@@ -21,6 +21,8 @@ These files are the current working data package for the Lord's Will name and pa
 - `patronage_assignment_audit_FINAL.csv`: per-day decision, source, confidence, and replacement trail.
 - `patronage_external_candidates_FINAL.csv`: supplemental candidate records used when a selected saint was not in the consolidated catalog.
 
+Latest reviewed patronage build: 315 of 366 days have a source-backed patronage entry, including 136 same-day replacements. The other 51 remain explicitly unresolved after the recorded searches and name-collision checks; their `Patron Saint Of` values are blank rather than inferred.
+
 ## Cognomens
 
 - `cognomens_categorized_FINAL.csv` is the full 140-entry source table with category, comment, and randomization rule. `The Gay`, `The Quiet`, `The Restless`, and `The Wild` are generic random-pool terms; `The Gay` is interpreted in its medieval sense of merry or cheerful.

@@ -22,6 +22,8 @@ Jesus is excluded from the name roster. John is assigned once, to John the Evang
 
 The data records the evidence status for every row, including confidence, source type, research notes, and the original saint when a replacement was made. A blank patronage is an unresolved research result, not a claim that the saint had no devotional associations. The patronage set is necessarily selective: source coverage varies greatly between famous saints and local medieval figures.
 
+The saved review currently contains 315 sourced patronage entries and 136 same-day replacements; 51 dates remain unresolved. These counts describe the evidence found in this pass, not an estimate that 51 saints lack any historical devotional association.
+
 ## Recommended significance model for future revisions
 
 Wikipedia article length alone is a poor importance score: it reflects modern editorial attention, language coverage, and source availability. A stronger, reviewable ranking would combine independent signals:
