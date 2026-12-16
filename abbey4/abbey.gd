@@ -142,6 +142,7 @@ var swing := 0.0
 var swing_id := 0
 var attack_linger_frames_left := 0
 var attack_pose_hold := false
+var hold_direction := Vector2.RIGHT
 const Cut = preload("res://blade.gd")
 var cut := 0
 var combo := false
@@ -715,7 +716,6 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 		attack_queue = 0
 		painting.touched.clear()
 		painting.inner_touched.clear()
-		painting.held_trail.clear()
 		swing_id += 1
 		guard = false
 	attack_queue = maxf(0,attack_queue-dt)
@@ -730,10 +730,14 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 	if swing > 0:
 		speed *= 0.32
 		var previous := swing
-		swing = maxf(0,swing-dt*settings.attack_speed)
-		if previous>0. and swing<=0.:
-			attack_linger_frames_left=roundi(settings.attack_linger_frames)
-			attack_pose_hold=attack_linger_frames_left>0
+		# Pause at full extension. Preserve the fractional tick for recovery.
+		if not pose_locked:
+			swing = maxf(0,swing-dt*settings.attack_speed)
+			var endpoint := .126 if cut==Cut.THRUST else .1824
+			if previous>endpoint and swing<=endpoint:
+				attack_linger_frames_left=roundi(settings.attack_linger_frames)
+				hold_direction=direction
+		attack_pose_hold=attack_linger_frames_left>0
 		if previous > 0.285 and swing <= 0.285:
 			if cut!=Cut.THRUST:
 				slash_index = (slash_index+1)%Cut.CLIPS.size()
@@ -769,6 +773,9 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 	stride += velocity.length()*dt*0.095
 
 func swing_phase() -> float:
+	# Baked attacks have 14 poses. Index 9 completes the stroke.
+	if attack_pose_hold:
+		return .705
 	if swing>.285:
 		return .285*(swing_duration-swing)/(swing_duration-.285)
 	if cut==Cut.THRUST:

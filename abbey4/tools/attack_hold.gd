@@ -43,47 +43,38 @@ func _initialize() -> void:
 	g._knight(DT,Vector2.ZERO,false)
 	g.attack_held=false
 	await _render()
-	var attack_ticks:=0
-	while g.swing>0. and attack_ticks<90:
+	for i in 90:
 		g._knight(DT,Vector2.ZERO,false)
-		attack_ticks+=1
 		await _render()
-	_check(g.swing==0.,"test slash reaches its terminal frame")
-	_check(g.attack_linger_frames_left==8,"nonzero slider loads eight fixed ticks")
-	_check(g.attack_pose_hold,"pose hold begins on the swing end tick")
-	_check(g.painting.last_attack_pose.get("swing_id",-1)==g.swing_id,"renderer captured the actual last attack pose")
-	_check(not g.painting.held_trail.is_empty(),"renderer captured the terminal slash trail")
-	var terminal_pose:Dictionary=g.painting.last_attack_pose.duplicate(true)
-	var trail:Dictionary=g.painting.held_trail.duplicate(true)
-	_check(float(trail.get("alpha",0.))>=.15,"terminal trail sample remains visibly opaque")
-	var output:=OS.get_environment("ABBEY_HOLD_CAPTURE")
-	if output!="":
-		get_root().get_texture().get_image().save_png(output.path_join("hold-start.png"))
-
-	# Multiple render calls without a simulation tick cannot consume linger.
-	var trail_alpha:=float(g.light.get_shader_parameter("trail_alpha"))
-	for i in 3:
-		await _render()
-		_check(g.attack_linger_frames_left==8,"redraw does not consume fixed-tick linger")
-		_check(g.painting.last_attack_pose==terminal_pose,"pose stays identical across redraws")
-		_check(is_equal_approx(float(g.light.get_shader_parameter("trail_alpha")),trail_alpha),"trail alpha stays identical across redraws")
-	if output!="":
-		get_root().get_texture().get_image().save_png(output.path_join("hold-redraw.png"))
-
+		if g.attack_pose_hold:break
+	var id=g.swing_id
+	var origin=g.light.get_shader_parameter("trail_origin")
+	var atlas=g.painting.TURNS[g.painting.IRON]
+	var clip=g.painting.ATTACK_CLIPS[g.cut]
+	var index=atlas.get_meta("clips")[clip].x+9*atlas.get_meta("directions")[clip]
+	_check(origin==Vector2(atlas.get_meta("cells")[index].position),"renderer uses strike frame 9")
 	g.attack_held=true
-	for tick in 8:
-		g._knight(DT,Vector2.ZERO,false)
-		_check(g.swing==0.,"no new attack before hold tick %d finishes"%(tick+1))
-		_check(g.attack_pose_hold,"pose remains held on fixed tick %d"%(tick+1))
-		_check(g.painting.last_attack_pose==terminal_pose,"held pose stays at the terminal sample")
-		_check(g.painting.held_trail==trail,"held trail sample remains unchanged")
+	for i in 8:
+		_check(g.attack_pose_hold and g.attack_linger_frames_left==8-i,"hold duration")
 		await _render()
-	_check(g.attack_linger_frames_left==0,"exactly eight fixed ticks are consumed")
+		_check(g.light.get_shader_parameter("trail_origin")==origin and g.swing_id==id,"same strike frame")
+		_check(g.light.get_shader_parameter("trail_alpha")>.99,"steady arc")
+		g._knight(DT,Vector2.ZERO,false)
+		await _render()
+	_check(not g.attack_pose_hold,"hold released")
+	var alpha:=1.
+	var samples:=0
+	for i in 60:
+		var a:float=g.light.get_shader_parameter("trail_alpha")
+		_check(a<=alpha+.001,"no flash")
+		if a<alpha and a>0.:samples+=1
+		alpha=a
+		if g.swing<=0.:break
+		g._knight(DT,Vector2.ZERO,false)
+		await _render()
+	_check(samples>=3 and alpha==0.,"gradual fade to zero")
 	g._knight(DT,Vector2.ZERO,false)
-	_check(g.swing>0.,"next attack can begin immediately after the eighth hold tick")
-	_check(g.swing_id==terminal_pose.swing_id+1,"next attack receives one new swing id")
-	g.attack_held=false
-
+	_check(g.swing_id==id+1,"next swing after recovery")
 	# A zero value disables both the pose lock and its persistent trail.
 	slider.value=0.
 	_check(is_zero_approx(g.settings.attack_linger_frames),"zero slider updates live settings")

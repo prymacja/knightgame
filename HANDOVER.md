@@ -5,6 +5,10 @@
 - **abbey4** starts with a cape-free pixel knight and the 16-direction Grinning Penitent, Cantor and Amphisbaena. F4 swaps the knight and both demons to the older painted versions. The retired Warden sprites and sentinel experiment are inactive. The dragon appears in wave three and F3 starts a fresh duel.
 - You start on the red runner. Follow it north through the passage to the enlarged crowned giant. T enters free exploration, T again restarts combat, F2 toggles the CRT, R restarts and Esc pauses. Go left through the breach around y=350 for the brazier. Go right around y=280 for the chapel.
 
+## Handover for 16 December
+
+Continue in abbey4 only. This folder has no local Git checkout. Use the GitHub connector for prymacja/knightgame and preserve unrelated changes. Attack linger now pauses the swing at full extension (zero-based atlas frame 9 of 14) for the selected number of physics ticks before playing recovery and fading the arc. The old code cached a recovered pose and applied an opacity floor. Run tools/attack_hold.gd with Godot 4.8 and --fixed-fps 60 using a renderer to verify the atlas cell, hold duration and fade. tools/slashes.gd disables intentional linger to detect impact stalls. If further tuning is requested, inspect moving and airborne attacks and double-click stabs at maximum attack speed. Preserve the existing inner and outer damage rules.
+
 ## Combat verification
 
 Down-left blade and trail draw over boots. Penitent Strike has 60 frames. Point-blank blocks compress from rest, interrupted launches unwind the crouch and airborne blocks continue into a landing. Hits refresh hit_stun while separation and impulse decay keep running. Wind, lunge and chant preserve velocity and timers. Verified three consecutive blocks through shield break and inspected the down-left swing in Godot captures. tools/leap.gd passed 36 impact cases and 19 landing sequences. With a renderer at 60 fps, tools/slashes.gd passed all six swings and tools/stun.gd passed 12 sustained chains and three committed attacks.

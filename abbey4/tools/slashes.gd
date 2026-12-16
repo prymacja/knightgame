@@ -8,6 +8,8 @@ func _initialize():
 	g.phase=g.Phase.FIGHT
 	g.exploration=true
 	g.settings.attack_speed=1.4
+	# Isolate impact stalls. attack_hold.gd tests the deliberate pause.
+	g.settings.attack_linger_frames=0.
 	g.settings.enemy_speed=1.
 	g.settings.godmode=true
 	g.settings.distance=16

@@ -50,16 +50,7 @@ var enemy_poses:Dictionary={}
 var touched:Dictionary={}
 var inner_touched:Dictionary={}
 var pending_trace:Array=[]
-var held_trail:Dictionary={}
-var last_attack_pose:Dictionary={}
 const INNER_SCALE:=0.922
-
-func _set_trail(data:Dictionary) -> void:
-	game.light.set_shader_parameter("over_boot",data["over_boot"])
-	game.light.set_shader_parameter("trail_turn",data["turn"])
-	game.light.set_shader_parameter("trail_rect",data["rect"])
-	game.light.set_shader_parameter("trail_origin",data["origin"])
-	game.light.set_shader_parameter("trail_alpha",data["alpha"])
 
 func _mask(tex:Texture2D) -> BitMap:
 	if not masks.has(tex):
@@ -427,29 +418,19 @@ func _turn(tex: Texture2D, p: Vector2, facing: Vector2, clip: String, phase: flo
 	# The trail is the swept volume behind the current blade and armour.
 	if tex==IRON and clip.trim_prefix("Air") in ATTACK_CLIPS:
 		var top := p.snapped(Vector2(2,2))-2.*pivot
-		var fade:=1.-smoothstep(.57,1.,phase)
-		# Keep the sampled end of the blade arc visible through the pose hold.
-		# The same floor is active before the swing ends, so the transition does
-		# not flash from a nearly transparent trail to a brighter snapshot.
-		if game.settings.attack_linger_frames>0. and phase>=.78 and game.cut!=Blade.THRUST:
-			fade=maxf(fade,.15)
+		var fade:=1.-smoothstep(.705,1.,phase)
 		# Rotate the baked sweep by the sub-heading angle. Both the
 		# lighting shader and the hit mask sample this same transform.
 		var center:=p.snapped(Vector2(2,2))-Vector2(0,36)
 		var angle:=angle_difference(side*TAU/sides,facing.angle())
 		var turn:=Vector4(center.x,center.y,cos(angle),sin(angle))
-		if game.attack_pose_hold and game.swing<=0. and game.cut!=Blade.THRUST and not held_trail.is_empty():
-			_set_trail(held_trail)
-		else:
-			game.light.set_shader_parameter("over_boot",facing.x<-.2 and facing.y>.2)
-			game.light.set_shader_parameter("trail_turn",turn)
-			game.light.set_shader_parameter("trail_rect",Vector4(top.x,top.y,src.size.x*2.,src.size.y*2.))
-			game.light.set_shader_parameter("trail_origin",src.position)
-			game.light.set_shader_parameter("trail_alpha",fade)
-			if game.swing>0. and game.cut!=Blade.THRUST and frame>=4 and fade>.005:
-				pending_trace=[top,src,center,angle]
-				if phase>=.78 and fade>.10:
-					held_trail={"over_boot":facing.x<-.2 and facing.y>.2,"turn":turn,"rect":Vector4(top.x,top.y,src.size.x*2.,src.size.y*2.),"origin":src.position,"alpha":fade}
+		game.light.set_shader_parameter("over_boot",facing.x<-.2 and facing.y>.2)
+		game.light.set_shader_parameter("trail_turn",turn)
+		game.light.set_shader_parameter("trail_rect",Vector4(top.x,top.y,src.size.x*2.,src.size.y*2.))
+		game.light.set_shader_parameter("trail_origin",src.position)
+		game.light.set_shader_parameter("trail_alpha",fade)
+		if game.swing>0. and game.cut!=Blade.THRUST and frame>=4 and fade>.005:
+			pending_trace=[top,src,center,angle]
 	_pose(p+Vector2(0,2.*(src.size.y-pivot.y)),tex,src,pivot.x,2.,1.,tint,1.,0.,tag)
 
 func _draw_knight(p: Vector2) -> void:
@@ -511,15 +492,8 @@ func _iron_knight(p: Vector2) -> void:
 	elif game.velocity.length()>10:
 		clip = "Walk"
 		phase = fposmod(game.stride/TAU,1.)
-	if game.swing>0. and clip.trim_prefix("Air") in ATTACK_CLIPS:
-		# Remember the pose that was actually drawn on the final strike frame.
-		# Atlas frame .999 can be a recovered/base pose, so it is not a valid
-		# substitute for the last rendered attack sample.
-		last_attack_pose={"swing_id":game.swing_id,"clip":clip,"phase":phase,"facing":facing}
-	elif game.swing<=0. and game.attack_pose_hold and last_attack_pose.get("swing_id",-1)==game.swing_id:
-		clip=last_attack_pose["clip"]
-		phase=last_attack_pose["phase"]
-		facing=last_attack_pose["facing"]
+	if game.attack_pose_hold:
+		facing=game.hold_direction
 	var tint := Color(1.05,1.06,1.09) if game.injury<.7 else Color(1.65,.53,.42)
 	_turn(IRON,p,facing,clip,phase,tint)
 
