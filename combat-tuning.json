@@ -1,0 +1,19 @@
+{
+  "attack_speed": 1.1,
+  "brightness": 0.5,
+  "distance": 18.0,
+  "dithering": 0.35,
+  "enemy_attack": 1.0,
+  "enemy_recovery": 1.0,
+  "enemy_speed": 1.0,
+  "godmode": true,
+  "jump_cost": 20.0,
+  "jump_distance": 0.85,
+  "jump_speed": 1.15,
+  "move_speed": 1.2,
+  "saturation": 0.8,
+  "slash_push": 1.0,
+  "slash_step": 0.2,
+  "stab_push": 1.25,
+  "wear": 0.05
+}

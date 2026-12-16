@@ -1,0 +1,40 @@
+﻿input_form,target_saint_id,target_saint_label,relationship,decision,notes,source_url
+Luca,C76,St. Luke,Italian/Romanian full given-name form,accept,Recognized regional form of Lucas/Luke and not a nickname.,https://www.behindthename.com/name/luca-1
+Lucas,C76,St. Luke,Latin full given-name form,accept,Latin form in the same name family as Luke.,https://www.behindthename.com/name/luke
+Luka,C76,St. Luke,Slavic full given-name form,accept,Full masculine form of Lucas in several languages.,https://www.behindthename.com/name/luka
+Lukas,C76,St. Luke,language spelling form,accept,Established full form in Germanic and Nordic languages.,https://www.behindthename.com/name/luke
+Lluc,C76,St. Luke,Catalan full given-name form,accept,Language form of Lucas/Luke.,https://www.behindthename.com/name/luke
+Łukasz,C76,St. Luke,Polish full given-name form,accept,Language form of Lucas/Luke.,https://www.behindthename.com/name/luke
+Mateo,C84,St. Matthew,Spanish full given-name form,accept,Spanish form of Matthew.,https://www.behindthename.com/name/mateo
+Matteo,C84,St. Matthew,Italian full given-name form,accept,Italian form in the Matthew name family.,https://www.behindthename.com/name/mateo
+Mateus,C84,St. Matthew,Portuguese full given-name form,accept,Portuguese form in the Matthew name family.,https://www.behindthename.com/name/mateo
+Santiago,C59,St. James the Greater,Spanish compound form,accept,Means Saint James and denotes James the Greater in this patron mapping.,https://www.behindthename.com/name/santiago
+Tiago,C59,St. James the Greater,Portuguese full given-name form,accept,Portuguese form of James derived through Santiago.,https://www.behindthename.com/name/tiago
+Thiago,C59,St. James the Greater,Brazilian Portuguese full given-name variant,review,"Independently used as a given name, though some name references classify it as a diminutive of Santiago. Confirm whether that violates the no-diminutives rule.",https://www.behindthename.com/name/tiago
+Austin,C25,St. Augustine of Canterbury,medieval English vernacular form,accept,Austin is a historical vernacular form of Augustine. Mapping to Augustine of Canterbury fits the English form's medieval use.,https://metseditions.org/read/94zK7v8ZUR2pNuWQgCVp7NuZpZmRX6jX
+Frederic,C349,St. Frederick of Utrecht,language form,accept,Full Catalan or Occitan form of Frederick.,https://www.behindthename.com/name/frederic
+Frederik,C349,St. Frederick of Utrecht,language form,accept,"Full Danish, Dutch, or Low German form of Frederick.",https://www.behindthename.com/name/frederik
+Frédéric,C349,St. Frederick of Utrecht,language form,accept,Full French form of Frederick.,https://www.behindthename.com/name/frederick
+Friedrich,C349,St. Frederick of Utrecht,language form,accept,Full German form of Frederick.,https://www.behindthename.com/name/friedrich
+Federico,C349,St. Frederick of Utrecht,language form,accept,Full Spanish or Italian form of Frederick.,https://www.behindthename.com/name/federico
+Fryderyk,C349,St. Frederick of Utrecht,language form,accept,Full Polish form of Frederick.,https://www.behindthename.com/name/fryderyk
+Ibrahim,BIB_ABRAHAM,Abraham the Patriarch,Arabic biblical-name form,accept,"Arabic form of Abraham. Shared across religious traditions, so record the language origin and map to the biblical patriarch specifically.",https://www.behindthename.com/name/ibrahim
+Yusuf,C4,St. Joseph of Nazareth,Arabic biblical-name form,accept,Arabic form of Joseph. Route to the selected Joseph family patron C4.,https://www.behindthename.com/name/yusuf
+Musa,BIB_MOSES,Moses the Prophet,Arabic biblical-name form,accept,Arabic form of Moses.,https://www.behindthename.com/name/musa
+Harun,BIB_AARON,Aaron,Arabic biblical-name form,accept,Arabic form of Aaron.,https://www.behindthename.com/names/usage/arabic/origin/biblical-hebrew
+Dawud,BIB_DAVID,David the King,Arabic biblical-name form,accept,Arabic form of David.,https://www.behindthename.com/name/dawud
+Sulayman,BIB_SOLOMON,Solomon,Arabic biblical-name form,accept,Arabic form of Solomon.,https://www.behindthename.com/name/sulayman
+Yaqub,BIB_JACOB,Jacob,Arabic biblical-name form,accept,Arabic form of Jacob.,https://www.behindthename.com/name/yaqub
+Ishaq,BIB_ISAAC,Isaac,Arabic biblical-name form,accept,Arabic form of Isaac.,https://www.behindthename.com/name/ishaq
+Nuh,BIB_NOAH,Noah,Arabic biblical-name form,accept,Arabic and Turkish form of Noah.,https://www.behindthename.com/names/usage/arabic/substring/n
+Ismail,BIB_ISHMAEL,Ishmael,Arabic biblical-name form,review,Arabic form of Ishmael. Confirm inclusion of Ishmael as a saintly patron candidate in the chosen church tradition.,https://www.behindthename.com/names/usage/arabic/substring/is%2Ciz
+Yuhanna,C67,St. John the Evangelist,Christian Arabic form,accept,Arabic Christian form of John. Route to the selected John family patron C67.,https://www.behindthename.com/name/yuhanna
+Yahya,C152,St. John the Baptist,Quranic Arabic figure-equivalent,review,"It names John the Baptist in Islamic usage. It is not the standard Christian Arabic form, which is Yuhanna. Make an explicit cross-religious equivalence policy before auto-accepting.",https://www.behindthename.com/name/yahya
+Isa,BIB_JESUS,Jesus Christ,Islamic Arabic figure-equivalent,review,"Corresponds to Jesus in Islamic usage. Jesus is a sacred figure rather than a saint, so keep this in a separate biblical-figure/name-recognition category.",https://www.behindthename.com/name/isa
+Arthur,C4058,Bl. John Thorne,monastic religious name,accept_exception,"Accepted as an explicit user-requested exception, with corrected identity: John Thorne used Arthur as a religious name, died in 1539, and was beatified in 1895. He is Blessed John Thorne, not a canonized Saint Arthur. Keep outside the strict pre-1500 canonized-saint pool.",https://history.glastonburyshrine.co.uk/Hid-BlessedRichardWhiting.php | https://www.catholic.org/saints/saint.php?saint_id=4058 | https://upload.wikimedia.org/wikipedia/commons/3/34/The_last_abbot_of_Glastonbury%2C_and_other_essays_%28IA_lastabbotofglast00gasq%29.pdf#page=96
+Freddie,,No automatic patron,diminutive,reject,Freddie is explicitly a diminutive of Frederick or Fred. The user rule excludes diminutives.,https://www.behindthename.com/name/freddie
+Fred,,No automatic patron,short form,reject,Fred is a short form of Frederick and other names. Keep the matching rule limited to full forms.,https://www.behindthename.com/names/description/frederic
+Mohammed,,No Christian saint-name equivalent,spelling variant,reject,"A spelling of Muhammad, which has no equivalent saint-name record in the Christian catalog.",https://www.behindthename.com/name/muhammad
+Mohammad,,No Christian saint-name equivalent,spelling variant,reject,"A spelling of Muhammad, which has no equivalent saint-name record in the Christian catalog.",https://www.behindthename.com/name/muhammad
+Muhammad,,No Christian saint-name equivalent,independent name,reject,Not a variant of a Christian saint name. Keep separate from names that are Arabic forms of biblical figures.,https://www.behindthename.com/name/muhammad
+Oscar,C257,St. Ansgar,established full name form in Catholic regional use,accept,"Oscar/Oskar is documented as an established name form of St. Ansgar in Catholic regional sources. Resolve to Ansgar, born 801 and died 865.",https://www.misioncatolicahh.de/cms4/e/pdf/Boletin_febrero__22.pdf#page=1 | https://www.medienstelle.at/org/619/informationen/namenspatronkarten/npkarteneinzeln/article/2284.html

@@ -1,0 +1,24 @@
+[gd_scene load_steps=4 format=2]
+
+[ext_resource path="res://pixel-art-skeleton-desktop-h2bwkci7rf990hcc.jpg" type="Texture" id=1]
+[ext_resource path="res://pixel-art-skeleton-desktop-h2bwkci7rf990hcc_specular.png" type="Texture" id=2]
+[ext_resource path="res://2d_lights_and_shadows_neutral_point_light_webp.png" type="Texture" id=3]
+
+[node name="skeleton" type="Node2D"]
+
+[node name="Sprite" type="Sprite" parent="."]
+position = Vector2( 529, 303 )
+scale = Vector2( 0.695312, 0.716667 )
+texture = ExtResource( 1 )
+normal_map = ExtResource( 2 )
+
+[node name="CanvasModulate" type="CanvasModulate" parent="."]
+position = Vector2( 150, 195 )
+color = Color( 0.0235294, 0.0235294, 0.0235294, 1 )
+
+[node name="Light2D" type="Light2D" parent="."]
+position = Vector2( 438, 297 )
+scale = Vector2( 2, 2 )
+texture = ExtResource( 3 )
+energy = 4.12
+shadow_enabled = true

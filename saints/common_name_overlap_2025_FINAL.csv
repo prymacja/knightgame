@@ -1,0 +1,161 @@
+﻿name,us_rank,us_births,england_wales_rank,england_wales_births,great_britain_rank,great_britain_combined_count,matched_pre1500_male_saint,matching_saint_ids,matching_saint_records
+Aaron,80,4041,,,,,False,,
+Adam,,,26,1431,25,1545,True,C32,St. Adam
+Adrian,74,4464,,,,,True,C253;C254;C255;C852;C1142,"St. Adrian;St. Adrian, Abbot;St. Adrian III;St. Adrian III;St. Adrian"
+Adriel,84,3921,,,,,False,,
+Aiden,62,5046,,,,,False,,
+Albert,,,57,884,59,896,True,C144;C533;C1207;C1208;C1209;C1211;C1212;C1213;C1214,St. Albert the Great;St. Albert of Jerusalem;St. Albert of Como;St. Albert of Gambron;St. Albert of Genoa;St. Albert of Jerusalem;St. Albert of Louvain;St. Albert of Montecorvino;St. Albert of Trapani
+Albie,,,21,1702,20,1825,False,,
+Alexander,30,7230,40,1271,34,1422,True,C165;C835;C962;C1230;C1232;C1236;C1238;C1239;C1240;C1246;C1247;C1248,St. Alexander of Jerusalem;St. Alexander I;St. Alexander Nevski;St. Alexander;St. Alexander;St. Alexander;St. Alexander;St. Alexander;St. Alexander Akimetes;St. Alexander of Alexandria;St. Alexander of Comana;St. Alexander of Constantinople
+Alfie,,,16,1955,16,2122,False,,
+Alfred,,,76,682,81,700,True,C1262,St. Alfred the Great
+Andrew,73,4497,,,,,True,C109;C859;C1387;C1391;C1404,St. Andrew the Apostle;St. Andrew of Crete;St. Andrew of Ireland;St. Andrew Dotti;St. Andrew Zorard
+Angel,67,4757,,,,,False,,
+Anthony,46,5967,,,,,True,C24;C146;C1439;C1448;C1463,St. Anthony of Padua;St. Anthony the Hermit;St. Anthony;St. Anthony Kauleas;St. Anthony Pechersky
+Archer,98,3627,,,,,False,,
+Archie,,,11,2465,11,2687,False,,
+Arlo,,,15,2083,15,2229,False,,
+Arthur,87,3847,5,3211,6,3369,False,,
+Asher,28,7456,,,,,False,,
+Atlas,75,4413,,,,,False,,
+August,81,3958,,,,,False,,
+Austin,,,86,612,86,670,False,,
+Axel,79,4140,,,,,False,,
+Beau,60,5165,,,,,False,,
+Benjamin,11,9762,61,808,63,850,True,C338,St. Benjamin
+Bennett,40,6268,,,,,False,,
+Bobby,,,94,544,,,False,,
+Brooks,64,4877,,,,,False,,
+Caleb,58,5217,82,624,79,715,False,,
+Cameron,76,4348,,,,,False,,
+Carter,45,6024,97,536,95,601,False,,
+Charles,48,5898,,,,,False,,
+Charlie,,,22,1679,18,1846,False,,
+Christian,96,3641,,,,,True,C4931,St. Christian
+Christopher,68,4748,,,,,True,C36,St. Christopher
+Cody,,,,,98,573,False,,
+Cooper,27,7472,,,100,558,False,,
+Daniel,22,8085,62,804,58,903,True,C2820;C2821,St. Daniel;St. Daniel
+David,35,6794,73,712,73,770,True,C220;C2832;C2835,St. David;St. David;St. David of Sweden
+Dylan,41,6208,72,717,74,763,False,,
+Edward,,,31,1385,36,1415,False,,
+Eithan,97,3636,,,,,False,,
+Elias,13,8837,69,738,75,758,False,,
+Elijah,7,11111,23,1659,24,1735,False,,
+Elliot,,,94,544,93,606,False,,
+Ellis,,,92,582,90,633,False,,
+Emiliano,94,3701,,,,,False,,
+Enzo,72,4556,84,617,89,648,False,,
+Ethan,24,7852,54,917,53,995,False,,
+Everett,77,4287,,,,,False,,
+Ezekiel,61,5091,,,,,False,,
+Ezra,20,8126,38,1300,41,1345,False,,
+Felix,,,59,811,64,846,True,C639;C972;C973;C3323;C3324;C3326;C3329;C3330;C3331;C3332;C3334;C3336;C3683,St. Felix of Nola;St. Felix I;St. Felix III;St. Felix of Bourges;St. Felix of Brescia;St. Felix of Fondi;St. Felix of Nantes;St. Felix of Pavia;St. Felix of Pistoia;St. Felix of Rhuys;St. Felix of Spoleto;St. Felix of Valois;St. Felix
+Finley,,,18,1733,22,1767,False,,
+Finn,,,74,706,61,865,False,,
+Frankie,,,56,887,55,941,False,,
+Freddie,,,10,2526,10,2727,False,,
+Frederick,,,52,954,54,972,True,C349;C3468,St. Frederick;St. Frederick
+Gabriel,37,6569,80,666,80,714,False,,
+Gael,86,3860,,,,,False,,
+George,,,7,3082,7,3170,True,C280;C3537;C3539;C3540,St. George;St. George Liminotes;St. George of Amastris;St. George of Antioch
+Grayson,51,5805,,,99,569,False,,
+Harrison,,,50,1007,47,1144,False,,
+Harry,,,19,1718,19,1838,False,,
+Henry,5,12020,13,2295,14,2355,True,C124;C817;C3719;C3720;C3721;C5694,St. Henry;St. Henry of Uppsala;St. Henry II;St. Henry of Cocket;St. Henry of Uppsala;St. Henry
+Hudson,17,8583,43,1204,43,1300,False,,
+Hugo,,,46,1094,48,1138,False,,
+Hunter,,,91,595,85,674,False,,
+Ian,83,3924,,,,,False,,
+Ibrahim,,,70,731,72,771,False,,
+Isaac,47,5953,36,1331,38,1408,True,C3867;C3868,St. Isaac;St. Isaac
+Isaiah,57,5267,,,,,False,,
+Jack,15,8748,24,1595,21,1795,False,,
+Jackson,36,6582,,,,,False,,
+Jacob,43,6152,41,1258,40,1356,True,C3881,St. Jacob of Nisibis
+James,6,11945,42,1211,37,1410,True,C59;C680;C3896;C3898;C3900;C3902;C3903,St. James the Greater;St. James of the Marches;St. James of Sasseau;St. James of Toul;St. James the Hermit;St. James the Less;St. James the Syrian
+Jasper,,,63,802,67,825,False,,
+Jaxon,,,88,605,87,653,False,,
+Jayden,70,4653,,,,,False,,
+Jeremiah,88,3840,,,,,False,,
+Jesse,,,51,980,52,998,False,,
+John,23,8027,,,,,True,C68;C152;C228;C358;C688;C690;C691;C692;C694;C695;C1054;C3928;C3938;C3945;C3951;C3952;C3953;C3955;C3957;C3959;C3960;C3965;C3968;C3973;C3984;C3985;C3990;C3999;C4000;C4001;C4002;C4019;C4021;C4026;C4027;C4028;C4029;C4040;C4042;C4055;C4056;C4057;C4060,"St. John of God;St. John the Baptist;St. John the Apostle;St. John Gaulbert, Abbot;St. John Fisher;St. John Nepomucene;St. John of Beverly;St. John of Capistrano;St. John of Sahagun;St. John the Dwarf;St. John of Rila;St. John of Pavia;St. John Angeloptes;St. John the Almoner;St. John Calabytes;St. John Camillus the Good;St. John Cantius;St. John Cassian;St. John Climacus;St. John of Bergamo;St. John of Bridlington;St. John of Constantinople;St. John de Atares;St. John de Ortega;St. John of Edessa;St. John of Egypt;St. John Houghton;St. John of Gorze;St. John of the Goths;St. John of the Grating;St. John the Iberian;St. John of Lodi;St. John of Monte Marano;St. John of Pulsano;St. John of Ratzeburg;St. John of Ravenna;St. John of Reomay;St. John of Tuy;St. John of Verona;St. John the Silent;St. John the Syrian of Pinna;St. John the Wonder-Worker;St. John Vincent"
+Jonathan,89,3822,,,,,False,,
+Jose,95,3678,,,,,False,,
+Joseph,29,7303,59,811,60,882,True,C4;C4066;C4081;C4085;C4086;C4088;C4092,St. Joseph;St. Joseph Abibos;St. Joseph of Arimathea;St. Joseph of Palestine;St. Joseph of Persia;St. Joseph of Volokolamsk;St. Joseph the Hymnographer
+Joshua,66,4773,53,938,51,1004,False,,
+Josiah,54,5509,,,,,False,,
+Jude,,,14,2153,13,2359,False,,
+Julian,25,7603,,,,,True,C4109;C4110;C4114;C4126;C4127,St. Julian of Antioch;St. Julian of Apamea;St. Julian of Cuenca;St. Julian of Toledo;St. Julian Sabas the Elder
+Kai,93,3768,78,672,71,773,False,,
+Leo,19,8173,3,3278,4,3514,True,C299;C4225;C4228;C4232;C4233;C4234,St. Leo the Great;St. Leo Luke;St. Leo of Catania;St. Leo of Rouen;St. Leo of Sens;St. Leo of Troyes
+Leon,,,,,97,581,False,,
+Leonardo,91,3789,,,,,False,,
+Levi,12,9642,,,,,False,,
+Liam,1,20818,68,763,65,844,False,,
+Lincoln,69,4703,,,,,False,,
+Logan,53,5576,87,609,78,720,False,,
+Louie,,,28,1418,28,1525,False,,
+Louis,,,49,1030,50,1094,True,C1011;C4313,St. Louis IX;St. Louis of Toulouse
+Luca,14,8759,4,3266,3,3568,False,,
+Lucas,10,10219,32,1381,30,1512,False,,
+Luka,85,3873,,,,,False,,
+Luke,33,6948,,,,,True,C4354,St. Luke the Younger
+Mason,39,6291,77,675,70,775,False,,
+Mateo,8,11045,,,,,False,,
+Matthew,32,7003,,,,,True,C4979,St. Matthew of Beauvais
+Maverick,49,5894,,,,,False,,
+Max,,,48,1061,46,1204,False,,
+Micah,90,3817,,,,,False,,
+Michael,21,8094,85,615,82,686,True,C5117,St. Michael of Synnada
+Miles,44,6072,,,,,False,,
+Milo,,,90,597,91,619,False,,
+Mohammad,,,55,895,56,927,False,,
+Mohammed,,,20,1712,23,1742,False,,
+Muhammad,,,1,5957,1,6248,False,,
+Musa,,,64,798,68,823,False,,
+Myles,100,3511,67,764,62,863,False,,
+Nathan,63,4975,99,528,94,605,False,,
+Noah,2,20358,2,4075,2,4393,False,,
+Nolan,65,4846,,,,,False,,
+Oakley,,,33,1377,33,1438,False,,
+Oliver,3,14939,6,3154,5,3423,False,,
+Oscar,,,8,2798,8,2955,False,,
+Otis,,,71,726,76,748,False,,
+Owen,31,7190,,,,,True,C4929,St. Owen
+Ralph,,,96,541,,,True,C4554,St. Ralph
+Reggie,,,37,1312,39,1378,False,,
+Reuben,,,29,1412,29,1519,False,,
+Riley,,,83,619,83,683,False,,
+Robert,92,3772,,,,,True,C765;C4615;C4616;C4617;C4618;C4619,St. Robert of Newminster;St. Robert of Chaise Dieu;St. Robert of Frassinoro;St. Robert of Molesmes;St. Robert of Newmister;St. Robert of Syracuse
+Roman,42,6162,27,1420,27,1532,False,,
+Ronnie,,,39,1281,42,1326,False,,
+Rory,,,17,1760,17,2061,False,,
+Rowan,59,5212,30,1398,32,1492,False,,
+Ruben,,,100,527,,,False,,
+Rupert,,,79,670,84,676,True,C4668,St. Rupert
+Ryan,99,3532,,,,,False,,
+Samuel,18,8334,66,768,66,839,False,,
+Santiago,26,7554,,,,,False,,
+Sebastian,16,8605,47,1077,49,1106,True,C103,St. Sebastian
+Silas,71,4639,,,,,True,C447,St. Silas
+Sonny,,,45,1137,45,1274,False,,
+Stanley,,,97,536,,,False,,
+Teddy,,,34,1360,35,1420,False,,
+Theo,82,3945,12,2398,12,2641,False,,
+Theodore,4,13355,9,2638,9,2740,True,C139;C736;C2210;C2212;C2213;C2214;C2215;C2216;C2219;C2220;C2222;C2223;C2225;C2226,St. Theodore of Pavia;St. Theodore;St. Theodore;St. Theodore of Bologna;St. Theodore of Cyrene;St. Theodore of Egypt;St. Theodore of Studites;St. Theodore of Sykeon;St. Theodore of Tabenna;St. Theodore of Tarsus;St. Theodore Stratelates;St. Theodore the Sacrist;St. Theodore Trichinas;St. Theodore Tyro
+Thiago,50,5835,,,,,False,,
+Thomas,34,6917,35,1344,31,1499,True,C2304;C2305;C2306;C2307;C2311;C2530,St. Thomas of Antioch;St. Thomas of Dover;St. Thomas of Farfa Abbey;St. Thomas of Hereford;St. Thomas of Villanueva;St. Thomas Aquinas
+Toby,,,89,600,92,618,False,,
+Tommy,,,44,1160,44,1297,False,,
+Vincent,,,93,560,96,590,True,C723;C724;C1993;C1997;C2000;C2002;C2004;C2005;C2006;C2008;C2011,St. Vincent Ferrer;St. Vincent Saragossa;St. Vincent;St. Vincent Kadlubek;St. Vincent Madelgarus;St. Vincent of Bevagna;St. Vincent of Digne;St. Vincent of Leon;St. Vincent of Lerins;St. Vincent of Troyes;St. Vincent the Deacon
+Vinnie,,,58,851,57,907,False,,
+Walker,78,4204,,,,,False,,
+Waylon,56,5408,,,,,False,,
+Wesley,52,5578,,,,,False,,
+Weston,55,5482,,,,,False,,
+William,9,10545,25,1456,26,1536,True,C250;C585;C589;C2132;C2134;C2135;C2138;C2141;C2142,"St. William, Abbot;St. William of Vercelli;St. William of Dijon;St. William of Eskilsoe;St. William of Gellone;St. William of Maleval;St. William of Pontoise;St. William of Roeskilde;St. William of Saint-Brieuc"
+Wyatt,38,6480,,,,,False,,
+Yahya,,,81,625,88,652,False,,
+Yusuf,,,64,798,69,818,False,,
+Zachary,,,75,703,77,738,True,C2070,St. Zachary

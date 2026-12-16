@@ -1,0 +1,701 @@
+extends Node2D
+
+const REGENT = preload("res://art/regent.png")
+const KNIGHT = preload("res://art/knight.png")
+const DEMON = preload("res://art/penitent.png")
+const CANTOR = preload("res://art/cantor.png")
+const DRAGON = preload("res://art/amphisbaena.png")
+const IRON = preload("res://art/iron.png")
+const PENITENT = preload("res://art/penitent_turn.png")
+const CHANTER = preload("res://art/cantor_turn.png")
+const TRAILS = preload("res://art/iron_trails.png")
+const Blade = preload("res://blade.gd")
+const ATTACK_CLIPS := Blade.CLIPS+["Jab"]
+const TURNS := {
+	IRON: preload("res://art/iron.tres"),
+	PENITENT: preload("res://art/penitent_turn.tres"),
+	CHANTER: preload("res://art/cantor_turn.tres")
+}
+var directional := true
+const ATLAS = preload("res://art/amphisbaena.tres")
+const DIRECTIONS := 16
+var dragon_cells: Array[Rect2i] = ATLAS.get_meta("cells")
+var dragon_anchors: PackedVector2Array = ATLAS.get_meta("anchors")
+const MAPS := {
+	IRON: preload("res://art/iron_spec.png"),
+	PENITENT: preload("res://art/penitent_turn_spec.png"),
+	CHANTER: preload("res://art/cantor_turn_spec.png"),
+	REGENT: preload("res://art/regent_spec.png"),
+	KNIGHT: preload("res://art/knight_spec.png"),
+	DEMON: preload("res://art/penitent_spec.png"),
+	CANTOR: preload("res://art/cantor_spec.png"),
+	DRAGON: preload("res://art/amphisbaena_spec.png")
+}
+var surfaces := Node2D.new()
+var surface_canvas := surfaces.get_canvas_item()
+# Atlas bounds and underfoot pivots, independent of the cape and outstretched limbs.
+const HERO_FRAMES := [
+	Rect2(5,35,398,433),Rect2(512,47,458,415),Rect2(1045,60,424,399),
+	Rect2(3,580,420,396),Rect2(490,515,395,465),Rect2(986,587,550,382)
+]
+const HERO_PIVOTS := [250,264,228,237,221,222]
+const DEVIL_FRAMES := [
+	Rect2(36,8,400,468),Rect2(555,7,425,466),Rect2(1034,6,498,467),
+	Rect2(55,500,395,505),Rect2(450,562,553,435),Rect2(1039,669,494,324)
+]
+const DEVIL_PIVOTS := [235,233,269,199,338,258]
+var game
+var masks:Dictionary={}
+var enemy_poses:Dictionary={}
+var touched:Dictionary={}
+var inner_touched:Dictionary={}
+var pending_trace:Array=[]
+var held_trail:Dictionary={}
+var last_attack_pose:Dictionary={}
+const INNER_SCALE:=0.922
+
+func _set_trail(data:Dictionary) -> void:
+	game.light.set_shader_parameter("over_boot",data["over_boot"])
+	game.light.set_shader_parameter("trail_turn",data["turn"])
+	game.light.set_shader_parameter("trail_rect",data["rect"])
+	game.light.set_shader_parameter("trail_origin",data["origin"])
+	game.light.set_shader_parameter("trail_alpha",data["alpha"])
+
+func _mask(tex:Texture2D) -> BitMap:
+	if not masks.has(tex):
+		var pixels:=tex.get_image()
+		if pixels.is_compressed():
+			pixels.decompress()
+		var bits:=BitMap.new()
+		bits.create_from_image_alpha(pixels,.13)
+		masks[tex]=bits
+	return masks[tex]
+
+func _trace_trail(top:Vector2,src:Rect2,center:Vector2,angle:float) -> void:
+	var turn:=Transform2D(angle,center-center.rotated(angle))
+	var inverse:=turn.affine_inverse()
+	var local_box:=Rect2(top,src.size*2.)
+	var box:=turn*local_box
+	for enemy in enemy_poses:
+		if enemy.last_hit==game.swing_id or enemy.hp<=0 or touched.get(enemy,-1)==game.swing_id:
+			continue
+		var data:Array=enemy_poses[enemy]
+		var overlap:=box.intersection(data[0])
+		if not overlap.has_area():
+			continue
+		var blade:=_mask(TRAILS)
+		var body:=_mask(data[1])
+		var inv:Transform2D=data[2]
+		var region:Rect2=data[3]
+		var found_outer:=false
+		var found_inner:=false
+		for y in range(floori(overlap.position.y/2.),ceili(overlap.end.y/2.)):
+			for x in range(floori(overlap.position.x/2.),ceili(overlap.end.x/2.)):
+				var pixel:=Vector2(x*2+1,y*2+1)
+				var sample:=inverse*pixel
+				if not local_box.has_point(sample) or not blade.get_bitv(Vector2i(src.position+(sample-top)*.5)):
+					continue
+				var point:Vector2=inv*pixel-data[4]+region.position
+				if region.has_point(point) and body.get_bitv(Vector2i(point)):
+					found_outer=true
+					var inner_sample:=center+(sample-center)/INNER_SCALE
+					if local_box.has_point(inner_sample) and blade.get_bitv(Vector2i(src.position+(inner_sample-top)*.5)):
+						found_inner=true
+						break
+			if found_inner:
+				break
+		if found_outer:
+			touched[enemy]=game.swing_id
+		if found_inner:
+			inner_touched[enemy]=game.swing_id
+var sparks: Array[Dictionary] = []
+const Paving = preload("res://paving.gd")
+const Masonry = preload("res://masonry.gd")
+var paving := Paving.new()
+var masonry := Masonry.new()
+var giant := preload("res://regent_fade.gd").new()
+var dust_motes: Array[Vector3] = []
+var echoes: Array[Dictionary] = []
+
+var tiles:=Paving.new()
+var wear_amount:=1.
+var chunks:Array[Dictionary]=[]
+func set_wear(amount:float) -> void:
+	if is_equal_approx(wear_amount,amount):return
+	wear_amount=amount
+	for node in [tiles,tiles.relief,masonry,masonry.materials]:
+		node.get_viewport().render_target_update_mode=SubViewport.UPDATE_ONCE
+	tiles.wear=amount
+	tiles.queue_redraw()
+	masonry.queue_redraw()
+
+func _ready() -> void:
+	# Pigment and registered relief are fixed. Blood and animated lights
+	# remain live, so a hit never forces a rebuild of the floor.
+	var field:=Masonry.page(self,Vector2i(1024,1536))
+	var bake:=ColorRect.new()
+	bake.size=Vector2(field.size)*2.
+	var weather:=ShaderMaterial.new()
+	weather.shader=preload("res://weather.gdshader")
+	weather.set_shader_parameter("seed",float(preload("res://weathering.gd").SEED%4096))
+	bake.material=weather
+	field.add_child(bake)
+	game.light.set_shader_parameter("weather_map",field.get_texture())
+	var base := Masonry.page(self,Vector2i(864,1300))
+	var floor_data:=Masonry.page(self,base.size)
+	tiles.relief=Node2D.new()
+	tiles.relief.position.y=2000.
+	floor_data.add_child(tiles.relief)
+	game.light.set_shader_parameter("flagstones",floor_data.get_texture())
+	tiles.position.y=2000.
+	base.add_child(tiles)
+	var floor_art:=Sprite2D.new()
+	floor_art.texture=base.get_texture()
+	floor_art.centered=false
+	floor_art.position.y=-2000.
+	floor_art.scale=Vector2(2,2)
+	floor_art.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	floor_art.show_behind_parent=true
+	add_child(floor_art)
+	masonry.build(self,game)
+	game.light.set_shader_parameter("trail_sheet",TRAILS)
+	paving.marks_only=true
+	paving.relief=Node2D.new()
+	paving.relief.show_behind_parent=true
+	surfaces.add_child(paving.relief)
+	paving.show_behind_parent = true
+	add_child(paving)
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var ink := ShaderMaterial.new()
+	ink.shader = preload("res://ink.gdshader")
+	ink.set_shader_parameter("skeleton",REGENT)
+	giant.prepare(REGENT,game.REGENT+Vector2(0,132))
+	giant.register_sheet(IRON)
+	giant.register_sheet(KNIGHT)
+	# Avoid reading whole GPU textures back on the first frame of contact.
+	if DisplayServer.get_name()!="headless":
+		for sheet in [TRAILS,PENITENT,CHANTER,DRAGON]:
+			_mask(sheet)
+	material = ink
+	surfaces.texture_filter = texture_filter
+	surfaces.material = ink.duplicate()
+	surfaces.material.set_shader_parameter("materials",true)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 13
+	for i in 240:
+		dust_motes.append(Vector3(rng.randf()*1728,rng.randf()*552,rng.randf_range(0.3,1.3)))
+	if get_tree().has_meta("amphisbaena"):
+		get_tree().remove_meta("amphisbaena")
+		_start_duel.call_deferred()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_F4:
+		directional = not directional
+		queue_redraw()
+
+func dragon_duel() -> void:
+	get_tree().set_meta("amphisbaena",true)
+	get_tree().reload_current_scene.call_deferred()
+
+func _start_duel() -> void:
+	game.player = Vector2(1402,322)
+	game.direction = Vector2.RIGHT
+	game.enemies.clear()
+	game.wave = 2
+	game._spawn()
+	var beast = game.enemies.back()
+	game.enemies.clear()
+	game.enemies.append(beast)
+	beast.pos = Vector2(1546,328)
+	beast.cooldown = 1.45
+	game.phase = game.Phase.FIGHT
+	game.cursor = Vector2(1546,310)
+
+func burst(at: Vector2, axis: Vector2, gold: bool) -> void:
+	for i in (19 if gold else 39):
+		var tint := Color("ffdda0") if i%2 else Color("de8f43")
+		if not gold:
+			tint = Color("9b2822") if i%3 else Color("5b1414")
+		var v := axis.rotated(randf_range(-.83,.83))*randf_range(55,265)
+		sparks.append({"pos":at,"v":v,"t":randf_range(0.12,0.38),"color":tint,"gold":gold})
+
+func bleed(at:Vector2, severity:float, hit:bool) -> void:
+	paving.bleed(at,severity,hit)
+
+func spill(at: Vector2, axis: Vector2, large: bool) -> void:
+	paving.spill(at,axis,large)
+	for i in (28 if large else 16):
+		var v:=axis.rotated(randf_range(-2.,2.))*randf_range(44.,196.)
+		chunks.append({"p":at,"v":v,"h":24.,"up":randf_range(40.,152.),"r":randf_range(2.,5.),"t":0.,"color":Color("912021") if i%4 else Color("b97650")})
+	for i in 12:
+		var v := axis.rotated(randf_range(-2.6,2.6))*randf_range(30.,135.)
+		sparks.append({"pos":at-Vector2(0,16),"v":v,"t":randf_range(.11,.29),"color":Color("9b2822"),"gold":false})
+
+func afterimage(at: Vector2, facing: Vector2) -> void:
+	echoes.append({"pos":at,"face":facing,"flip":1 if facing.x >= 0 else -1,"t":0.16})
+	sparks.append({"pos":at,"v":Vector2(randf_range(-17,17),-22),"t":0.21,"color":Color("857b68"),"gold":false})
+
+func advance(dt: float) -> void:
+	for i in range(chunks.size()-1,-1,-1):
+		var c:=chunks[i]
+		c.t+=dt
+		c.up-=600.*dt
+		c.h+=c.up*dt
+		var goal:Vector2=c.p+c.v*dt
+		c.p=game._resolve(goal,2.)
+		if c.p.distance_to(goal)>.2:c.v*=-.42
+		if c.h<=0.:
+			c.h=0.
+			c.up*=-.34
+			c.v*=.54
+			paving.bleed(c.p,.5,false)
+			if c.up<24. or c.t>1.:
+				paving._mark(c.p,c.r*2.,c.r,c.color.darkened(.27))
+				chunks.remove_at(i)
+	giant.advance(dt)
+	game.light.set_shader_parameter("bone_opacity",giant.opacity)
+	for i in range(echoes.size()-1,-1,-1):
+		echoes[i].t -= dt
+		if echoes[i].t <= 0:
+			echoes.remove_at(i)
+	for i in range(sparks.size()-1,-1,-1):
+		var s := sparks[i]
+		s.t -= dt
+		s.pos += s.v * dt
+		s.v.y += 230*dt
+		if s.t <= 0:
+			sparks.remove_at(i)
+
+# Subdivide the light grid once for the small ellipses touching the ground.
+# The shadow attenuates the floor's reflection before we draw the sprite.
+func _shadow_disk(center: Vector2, radius: Vector2, opacity: float, cell: int) -> void:
+	var color := Color(0,0,0,opacity)
+	var half_cell := cell*0.5
+	for y in range(floori((center.y-radius.y)/cell)*cell,ceili(center.y+radius.y),cell):
+		var dy := (y+half_cell-center.y)/radius.y
+		if absf(dy) >= 1.0:
+			continue
+		var width := radius.x*sqrt(1.0-dy*dy)
+		var x := roundf((center.x-width)/cell)*cell
+		var span := roundf((center.x+width)/cell)*cell-x
+		if span > 0.0:
+			var rect := Rect2(x,y,span,cell)
+			draw_rect(rect,color)
+			RenderingServer.canvas_item_add_rect(surface_canvas,rect,color)
+
+func _shade(p: Vector2, size: float) -> void:
+	var away: Vector2 = p - game.player - game.flame_offset
+	if p!=game.player and away.length() > 5 and away.length() < 300:
+		var strength: float = game.flame_power*(1.0 - smoothstep(25.0,235.0*game.flame_power,away.length()))
+		var axis := away.normalized()
+		for i in 5:
+			_shadow_disk(p+axis*(i+1)*size*.36*game.flame_power,Vector2(1,0.72)*size*(0.78-i*0.047),0.23*strength,game.LIGHT_CELL)
+	if p==game.player:
+		p-=game.flame_offset*.25
+	var contact_cell: int = game.LIGHT_CELL
+	_shadow_disk(p,Vector2(1,0.34)*size*1.25,0.37,contact_cell)
+	_shadow_disk(p,Vector2(1,0.34)*size,0.62,contact_cell)
+
+func _pose(at: Vector2, tex: Texture2D, region: Rect2, pivot: float, scale_by: float, flip: float, tint: Color, squash := 1.0, tilt := 0.0, tag := 0.4) -> void:
+	var dest := Rect2(Vector2(-pivot,-region.size.y),region.size)
+	var pose := Transform2D(tilt,Vector2(scale_by*flip,scale_by*squash),0.0,at.snapped(Vector2(2,2)))
+	if tex==IRON or tex==KNIGHT:
+		giant.sample(Rect2(game.camera,game.view_size),tex,region,pose,dest)
+	if tag>=.59:
+		var id:=roundi((tag-.59)/.027)
+		enemy_poses[game.enemies[id]]=[pose*dest,tex,pose.affine_inverse(),region,dest.position]
+	draw_set_transform_matrix(pose)
+	draw_texture_rect_region(tex,dest,region,tint)
+	draw_set_transform(Vector2.ZERO)
+	# Emit both commands together, preserving depth, coverage and flipping.
+	# Damage flashes, dust and warnings are absent from the material buffer.
+	RenderingServer.canvas_item_add_set_transform(surface_canvas,pose)
+	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,dest,MAPS[tex].get_rid(),region,Color(1,1,tag,tint.a))
+	RenderingServer.canvas_item_add_set_transform(surface_canvas,Transform2D.IDENTITY)
+
+func _draw() -> void:
+	game.light.set_shader_parameter("trail_alpha",0.)
+	enemy_poses.clear()
+	pending_trace.clear()
+	RenderingServer.canvas_item_clear(surface_canvas)
+	var objects: Array = []
+	var foreground:Array=[]
+	var view:=Rect2(game.camera,game.view_size).grow(4)
+	for i in masonry.bounds.size():
+		if not view.intersects(masonry.bounds[i]):
+			continue
+		if i<game.WALLS.size():
+			if game.player.y>=game.WALLS[i].end.y:
+				objects.append([game.WALLS[i].end,"stone",i])
+			else:
+				foreground.append([game.WALLS[i].end,"wall",i])
+		else:
+			var rock: Vector3=game.ROCKS[i-game.WALLS.size()]
+			var at:=Vector2(rock.x,rock.y)
+			objects.append([at,"stone",i])
+	for p in game.FIRES:
+		if not view.grow(100.).has_point(p):
+			continue
+		_shade(p,14)
+		objects.append([p, "fire"])
+	for d in game.enemies:
+		if not view.grow(200.).has_point(d.pos):
+			continue
+		if d.mode=="chant":
+			_ritual(d.mark, 1-d.timer/game.CHANT, false)
+		_shade(d.pos,d.radius*1.33)
+		if d.pos.y>game.player.y:
+			foreground.append([d.pos,"enemy",d])
+		else:
+			objects.append([d.pos,"enemy",d])
+	if game.eruption_time > 0:
+		_ritual(game.eruption,game.eruption_time/0.34,true)
+	_shade(game.player,15)
+	if view.intersects(giant.bounds):
+		var alpha:float=giant.opacity
+		# Short, translucent shadows follow the flame. Leave exposed floor
+		# visible through the gaps between the fingers and low ribs.
+		for bone in game.North.BONES:
+			var start:Vector2=game.REGENT+bone[0]
+			var end:Vector2=game.REGENT+bone[1]
+			var size:float=bone[2]
+			var away:Vector2=(game.player+game.flame_offset).direction_to((start+end)*.5)
+			var shift:Vector2=away*game.flame_power*minf(8.,size*.55)
+			draw_line(start+shift,end+shift,Color(0,0,0,.24*alpha),size*1.25)
+	for ghost in echoes:
+		var shade := Color(0.7,0.82,0.82,ghost.t*1.7)
+		if directional:
+			_turn(IRON,ghost.pos,ghost.face,"Jump",.5,shade)
+		else:
+			_pose(ghost.pos, KNIGHT, HERO_FRAMES[1], HERO_PIVOTS[1], 0.151, ghost.flip, shade,0.87)
+	# Godot's sort is unstable. Joined walls share the same baseline,
+	# so adding a distant object on zoom could flip their edge pixels.
+	objects.sort_custom(func(a,b):
+		if a[0].y!=b[0].y:
+			return a[0].y<b[0].y
+		if a[0].x!=b[0].x:
+			return a[0].x<b[0].x
+		return a[1]<b[1])
+	for obj in objects:
+		var p: Vector2 = obj[0]
+		match obj[1]:
+			"stone":
+				_draw_stone(obj[2])
+			"fire":
+				_brazier(p)
+			"enemy":
+				_draw_devil(obj[2])
+	# Composite bones and full-height walls over the knight in BOTH passes.
+	_draw_knight(game.player-Vector2(0,game.jump_height()))
+	if view.intersects(giant.bounds):
+		_pose(game.REGENT+Vector2(0,132),REGENT,Rect2(0,0,1254,1254),627,.552,1,Color(1,1,1,giant.opacity),1.,0.,.5)
+	foreground.sort_custom(func(a,b):return a[0].y<b[0].y if a[0].y!=b[0].y else a[0].x<b[0].x)
+	for obj in foreground:
+		if obj[1]=="wall":_draw_stone(obj[2])
+		else:_draw_devil(obj[2])
+	if not pending_trace.is_empty():_trace_trail(pending_trace[0],pending_trace[1],pending_trace[2],pending_trace[3])
+	for c in chunks:
+		draw_rect(Rect2(c.p-Vector2(c.r,2),Vector2(c.r*2.,3)),Color(0,0,0,.4))
+		draw_set_transform(c.p-Vector2(0,c.h),c.t*(9.+c.r))
+		draw_rect(Rect2(-c.r,-2,c.r*2,4),c.color)
+		draw_rect(Rect2(-c.r,-2,c.r,2),c.color.lightened(.15))
+		draw_set_transform(Vector2.ZERO)
+	for s in sparks:
+		draw_line(s.pos,s.pos-s.v*0.036,s.color,1.0 if s.gold else 1.65)
+	if view.end.y<0.:
+		return
+	for m in dust_motes:
+		var y := fposmod(m.y-game.clock*m.z*5,450)
+		var x := m.x + sin(0.7*game.clock+m.y)*6
+		draw_rect(Rect2(x,y,1,1),Color(0.96,0.84,0.57,0.26*m.z))
+
+func _draw_stone(i:int) -> void:
+	var box:=masonry.bounds[i]
+	var src:=masonry.crops[i]
+	draw_texture_rect_region(masonry.colors.get_texture(),box,src,Color(1,1,1,1. if i<game.WALLS.size() and game.player.y>=game.WALLS[i].end.y else game.cover[i]))
+	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,box,masonry.relief.get_texture().get_rid(),src)
+
+func _turn(tex: Texture2D, p: Vector2, facing: Vector2, clip: String, phase: float, tint: Color, tag := .4) -> void:
+	var atlas: Resource = TURNS[tex]
+	var span: Vector2i = atlas.get_meta("clips")[clip]
+	var sides: int = atlas.get_meta("directions")[clip] if tex==IRON else DIRECTIONS
+	var side := posmod(roundi(facing.angle()*sides/TAU),sides)
+	var frame := clampi(floori(phase*span.y),0,span.y-1)
+	var index := (span.x if tex==IRON else span.x*DIRECTIONS)+frame*sides+side
+	var src := Rect2(atlas.get_meta("cells")[index])
+	var pivot: Vector2 = atlas.get_meta("anchors")[index]
+	# The trail is the swept volume behind the current blade and armour.
+	if tex==IRON and clip.trim_prefix("Air") in ATTACK_CLIPS:
+		var top := p.snapped(Vector2(2,2))-2.*pivot
+		var fade:=1.-smoothstep(.57,1.,phase)
+		# Keep the sampled end of the blade arc visible through the pose hold.
+		# The same floor is active before the swing ends, so the transition does
+		# not flash from a nearly transparent trail to a brighter snapshot.
+		if game.settings.attack_linger_frames>0. and phase>=.78 and game.cut!=Blade.THRUST:
+			fade=maxf(fade,.15)
+		# Rotate the baked sweep by the sub-heading angle. Both the
+		# lighting shader and the hit mask sample this same transform.
+		var center:=p.snapped(Vector2(2,2))-Vector2(0,36)
+		var angle:=angle_difference(side*TAU/sides,facing.angle())
+		var turn:=Vector4(center.x,center.y,cos(angle),sin(angle))
+		if game.attack_pose_hold and game.swing<=0. and game.cut!=Blade.THRUST and not held_trail.is_empty():
+			_set_trail(held_trail)
+		else:
+			game.light.set_shader_parameter("over_boot",facing.x<-.2 and facing.y>.2)
+			game.light.set_shader_parameter("trail_turn",turn)
+			game.light.set_shader_parameter("trail_rect",Vector4(top.x,top.y,src.size.x*2.,src.size.y*2.))
+			game.light.set_shader_parameter("trail_origin",src.position)
+			game.light.set_shader_parameter("trail_alpha",fade)
+			if game.swing>0. and game.cut!=Blade.THRUST and frame>=4 and fade>.005:
+				pending_trace=[top,src,center,angle]
+				if phase>=.78 and fade>.10:
+					held_trail={"over_boot":facing.x<-.2 and facing.y>.2,"turn":turn,"rect":Vector4(top.x,top.y,src.size.x*2.,src.size.y*2.),"origin":src.position,"alpha":fade}
+	_pose(p+Vector2(0,2.*(src.size.y-pivot.y)),tex,src,pivot.x,2.,1.,tint,1.,0.,tag)
+
+func _draw_knight(p: Vector2) -> void:
+	if directional:
+		_iron_knight(p)
+		return
+	var frame := 0
+	var flip := 1 if game.direction.x >= 0 else -1
+	var stretch := 1+0.018*sin(game.clock*3.1)
+	var lean := 0.0
+	if game.hp <= 0:
+		_pose(p,KNIGHT,HERO_FRAMES[3],240,0.151,flip,Color("968880"),0.54,flip*1.23)
+		return
+	if game.velocity.length()>10:
+		frame = 1 + int(game.stride)%2
+		stretch += absf(sin(game.stride*1.57))*0.038
+	if game.dodge > 0:
+		frame = 1
+		lean = game.dash_dir.x*0.21
+		stretch = 0.87
+	if game.guard:
+		frame = 3
+	if game.swing > 0 or game.attack_pose_hold:
+		frame = 5 if game.swing<=0. else (4 if game.swing > 0.285 else 5)
+		if game.swing > 0 and game.swing < 0.075:
+			frame = 0
+		lean = flip*(0.07+game.direction.y*0.23) if frame==5 else 0
+		if game.attack_pose_hold and game.swing<=0. and game.cut!=Blade.THRUST:
+			_slash(p-Vector2(0,21),game.direction.angle(),.78,game.cut%2==1,Blade.REACH,Color("ffedbc"))
+		elif game.swing <= 0.285 and game.swing > 0.10:
+			if game.cut==game.Cut.THRUST:
+				var start := p-Vector2(0,29)
+				draw_line(start+game.direction*18.,start+game.direction*Blade.STAB_REACH,Color("fff6df"),3.)
+			else:
+				_slash(p-Vector2(0,21),game.direction.angle(),(0.285-game.swing)/0.185,game.cut%2==1,Blade.REACH,Color("ffedbc"))
+	var tint := Color(1.31,1.34,1.36) if game.injury < 0.7 else Color(1.7,0.55,0.48)
+	_pose(p,KNIGHT,HERO_FRAMES[frame],HERO_PIVOTS[frame],0.151,flip,tint,stretch,lean)
+
+func _iron_knight(p: Vector2) -> void:
+	var clip := "Idle"
+	var phase := fposmod(game.clock/1.65,1.)
+	var facing: Vector2 = game.direction
+	if game.phase==game.Phase.READY and not game.aimed:
+		facing = Vector2(1.,.43)
+	if game.hp<=0:
+		clip = "Fall"
+		phase = game.phase_time/.63
+	elif game.dodge>0:
+		clip = "AirGuard" if game.guard else "Jump"
+		if game.swing>0 or game.attack_pose_hold:
+			clip = "Air"+ATTACK_CLIPS[game.cut]
+			phase = .999 if game.swing<=0. else game.swing_phase()
+	elif game.swing>0 or game.attack_pose_hold:
+		clip = ATTACK_CLIPS[game.cut]
+		phase = game.swing_phase()
+	elif game.guard:
+		clip = "Guard"
+		phase = fposmod(game.stride/TAU,1.) if game.velocity.length()>10 else 0.
+	elif game.velocity.length()>10:
+		clip = "Walk"
+		phase = fposmod(game.stride/TAU,1.)
+	if game.swing>0. and clip.trim_prefix("Air") in ATTACK_CLIPS:
+		# Remember the pose that was actually drawn on the final strike frame.
+		# Atlas frame .999 can be a recovered/base pose, so it is not a valid
+		# substitute for the last rendered attack sample.
+		last_attack_pose={"swing_id":game.swing_id,"clip":clip,"phase":phase,"facing":facing}
+	elif game.swing<=0. and game.attack_pose_hold and last_attack_pose.get("swing_id",-1)==game.swing_id:
+		clip=last_attack_pose["clip"]
+		phase=last_attack_pose["phase"]
+		facing=last_attack_pose["facing"]
+	var tint := Color(1.05,1.06,1.09) if game.injury<.7 else Color(1.65,.53,.42)
+	_turn(IRON,p,facing,clip,phase,tint)
+
+func _slash(center: Vector2, angle: float, progress: float, reverse: bool, radius: float, tint: Color) -> void:
+	var sign_dir := -1.0 if reverse else 1.0
+	var tip := angle + sign_dir*lerpf(-Blade.HALF_ANGLE,Blade.HALF_ANGLE,ease(progress,0.46))
+	for i in 22:
+		var t := i/22.0
+		var point := tip-sign_dir*t*1.72
+		var a := Vector2.from_angle(point)*radius
+		var b := Vector2.from_angle(point-0.082*sign_dir)*radius
+		draw_line(center+a,center+b,Color(tint,(1.0-t)*(1.0-progress)),1+3*(1-t))
+		draw_line(center+a*0.87,center+b*0.87,Color(tint,0.55*(1.0-t)*(1.0-progress)),1)
+
+func dragon_frame(d) -> int:
+	# Original Blender clips sampled at 16 fps. The last bite windup frame
+	# leads into jaw closure at 45% of Bite, on the shared contact tick.
+	var facing: Vector2 = d.strike if d.mode in ["wind","lunge","recover"] else game.player-d.pos
+	var side := posmod(roundi(facing.angle()*DIRECTIONS/TAU),DIRECTIONS)
+	var frame := floori(game.clock*16.)%40
+	match d.mode:
+		"walk":
+			frame = 40+floori(fposmod(d.stride/3.34,1.)*20.)
+		"wind","lunge","recover":
+			var phase: float = (1.-d.timer/game.BITE_WIND)*.375
+			if d.mode=="lunge":
+				phase = .375+(.21-d.timer)
+			elif d.mode=="recover":
+				phase = .45+.55*(1.-d.timer/.47)
+			frame = 60+clampi(roundi(phase*32.),0,31)
+	return frame*DIRECTIONS+side
+
+func _draw_dragon(d) -> void:
+	var index := dragon_frame(d)
+	var src := Rect2(dragon_cells[index])
+	var pivot := dragon_anchors[index]
+	var tint := Color.WHITE
+	var height := 1.
+	if d.mode=="wind":
+		var ready: float = 1.-d.timer/game.BITE_WIND
+
+		tint = tint.lerp(Color(1.42,.84,.72),ready)
+	elif d.mode=="dead":
+		tint.a = smoothstep(.0,.42,d.timer)
+		height = .3+.7*smoothstep(.04,.55,d.timer)
+	elif d.hurt>.055:
+		tint = Color(1.97,1.41,1.14)
+	# The sheets were tightly packed around each moved silhouette. Register
+	# all poses at the rig's floor origin, not the lowest claw or wing.
+	var foot: Vector2 = d.pos+Vector2(0.,2.*(src.size.y-pivot.y)*height)
+	_pose(foot,DRAGON,src,pivot.x,2.,1.,tint,height,0.,game.actor_tag(d))
+
+func _draw_turning_enemy(d) -> void:
+	var facing: Vector2 = game.player-d.pos
+	if not d.cantor and d.mode in ["wind","lunge","recover"]:
+		facing = d.strike
+	var clip := "Idle"
+	var phase := fposmod(game.clock/1.78+d.stride,1.)
+	var tint := Color.WHITE
+	match d.mode:
+		"walk":
+			clip = "Walk"
+			phase = fposmod(d.stride*1.5/TAU,1.)
+		"chant":
+			clip = "Chant"
+			phase = (1.-d.timer/game.CHANT)*.69
+			tint = tint.lerp(Color(1.45,.84,.68),phase)
+		"lunge":
+			clip = "Strike"
+			phase = d.leap_pose()
+		"recover":
+			clip = "Chant" if d.cantor else "Strike"
+			phase = lerpf(.69 if d.cantor else .76,1.,1.-d.timer/.47)
+		"stagger":
+			clip = "Recoil"
+			phase = 1.-d.timer/d.stagger_time
+		"dead":
+			clip = "Fall"
+			phase = 1.-d.timer/.55
+			tint.a = smoothstep(0.,.24,d.timer)
+	if d.landing_phase>=0. and d.mode in ["stagger","recover"]:
+		facing=d.strike
+		if d.landing_time>0.:
+			clip="Strike"
+			phase=d.landing_pose()
+		else:
+			clip="Idle"
+			phase=0.
+	if d.hurt>.055 and d.hp>0:
+		tint = Color(2.3,1.6,1.2)
+	_turn(CHANTER if d.cantor else PENITENT,d.pos,facing,clip,phase,tint,game.actor_tag(d))
+
+func _draw_devil(d) -> void:
+	if d.dragon:
+		_draw_dragon(d)
+		_health(d,d.pos)
+		return
+	if directional:
+		_draw_turning_enemy(d)
+		_health(d,d.pos)
+		return
+	var frame := 0
+	var scale_by := 0.151 if not d.elite else 0.185
+	var tint := Color.WHITE if not d.elite else Color(1.36,0.76,0.64)
+	var stretch := 1.0 + 0.026*sin(3.2*game.clock+d.stride)
+	var p: Vector2 = d.pos
+	match d.mode:
+		"walk":
+			frame = [1,0,2,0][int(d.stride)%4]
+		"lunge", "recover":
+			frame = 4
+		"stagger":
+			frame = 5
+		"dead":
+			frame = 5
+			tint.a = clampf(d.timer*3,0,1)
+			stretch = 0.74+d.timer*0.4
+	if d.hurt > 0.055:
+		tint = Color(2.3,1.6,1.2)
+	if d.cantor:
+		var pose := 0
+		if d.mode == "chant":
+			pose = 1
+		elif d.mode == "recover" or d.mode == "stagger":
+			pose = 2
+		p.y -= 4+sin(game.clock*3.1)*3
+		if d.mode == "dead":
+			stretch *= d.timer*1.8
+		_pose(p,CANTOR,Rect2(pose*724,0,724,724),362,0.109,1,tint,stretch,0.,game.actor_tag(d))
+	else:
+		_pose(p,DEMON,DEVIL_FRAMES[frame],DEVIL_PIVOTS[frame],scale_by,-d.facing,tint,stretch,0.,game.actor_tag(d))
+	_health(d,p)
+
+func _health(d,p: Vector2) -> void:
+	if d.hp > 0 and d.hp < (7 if d.elite else 3) and game._clear_path(game.player,d.pos):
+		var length := 34 if d.elite else 23
+		draw_rect(Rect2(p.x-length*0.5-1,p.y+4,length+2,4),Color("130f0a"))
+		draw_rect(Rect2(p.x-length*0.5,p.y+5,length*d.hp/(7.0 if d.elite else 3.0),2),Color("d04835"))
+
+func _ritual(at: Vector2, progress: float, detonating: bool) -> void:
+	var ink := Color(1.0,0.31,0.12,0.55+0.45*progress)
+	if detonating:
+		draw_arc(at,game.BLAST_RADIUS,0,TAU,52,ink,1)
+	draw_arc(at,game.BLAST_RADIUS-4.,0,TAU*progress,52,Color("f7ce7f"),1.6)
+	for i in 8:
+		var ray := Vector2.from_angle(PI*i*0.25)
+		draw_line(at+ray*48,at+ray*58,Color("ccb784"),1)
+		if detonating:
+			var start := at+ray*28
+			draw_line(start,start+Vector2.UP*progress*(35+10*sin(i)),Color(1,0.46,0.16,progress),2)
+		else:
+			draw_line(at+ray*37,at+ray.rotated(PI*0.75)*37,Color("927e57",.52),1)
+
+func _brazier(p: Vector2) -> void:
+	# The ironwork never moves. Only the fire samples the animation clock.
+	draw_set_transform(p)
+	var iron := Color("433536")
+	var rim := Color("b88650")
+	for side in [-1,1]:
+		draw_line(Vector2(side*10,0),Vector2(side*6,-21),iron,5)
+		draw_line(Vector2(side*9,0),Vector2(side*5,-21),rim,2)
+	draw_rect(Rect2(-13,-4,26,4),iron)
+	draw_rect(Rect2(-10,-20,20,6),iron)
+	draw_rect(Rect2(-14,-26,28,8),Color("855338"))
+	draw_rect(Rect2(-16,-28,32,4),rim)
+	draw_rect(Rect2(-14,-30,28,4),Color("f67523"))
+	var t := floorf(game.clock*12.0)
+	for i in 5:
+		var x := i*5-10
+		var h := 8+int(4*sin(t*1.41+i*2.35))+6*(2-absi(i-2))
+		for j in range(0,h,2):
+			var drift := roundf(sin(i+j*0.31-t*0.98)*j*0.14)*2
+			var w := 2+floorf(4*(1.0-float(j)/h))*2
+			draw_rect(Rect2(x+drift-w*0.5,-30-j,w,2),Color("ee6b1f") if j>h/2 else Color("ffc44a"))
+		draw_rect(Rect2(x-2,-34,6,6),Color("fff3ae"))
+	for i in 6:
+		var f := fmod(game.clock*0.47+i*0.17,1.0)
+		draw_rect(Rect2(sin(f*9+i)*10,-36-f*46,2,2),Color(1,0.61,0.12,1-f))
+	draw_set_transform(Vector2.ZERO)

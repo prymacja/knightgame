@@ -1,0 +1,111 @@
+extends Node2D
+
+const RELICS = preload("res://art/relics.png")
+const PARCHMENT := Color("e1d3b1")
+const GOLD := Color("b19563")
+const DARK := Color("100f0d")
+var game
+var face := SystemFont.new()
+var reticle := Node2D.new()
+
+func _ready() -> void:
+	face.font_names = PackedStringArray(["Georgia", "Times New Roman", "serif"])
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	reticle.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	reticle.show_behind_parent = true
+	var mask:=ShaderMaterial.new()
+	mask.shader=preload("res://guard_mask.gdshader")
+	mask.set_shader_parameter("surfaces",game.surface_buffer.get_texture())
+	reticle.material=mask
+	reticle.draw.connect(_barrier)
+	add_child(reticle)
+
+func _words(words: String, center: Vector2, size: int, color := PARCHMENT) -> void:
+	var pos := (center-Vector2(face.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x/2,0)).round()
+	draw_string_outline(face,pos,words,HORIZONTAL_ALIGNMENT_LEFT,-1,size,4,Color(0,0,0,0.83))
+	draw_string(face,pos,words,HORIZONTAL_ALIGNMENT_LEFT,-1,size,color)
+
+func _diamond(p: Vector2,r: float,c: Color) -> void:
+	draw_colored_polygon(PackedVector2Array([p+Vector2.UP*r,p+Vector2.RIGHT*r,p+Vector2.DOWN*r,p+Vector2.LEFT*r]),c)
+
+func _bar(y: int, length: float, value: float, color: Color, h: float) -> void:
+	var start := Vector2(70,y)
+	var end := start+Vector2(length,0)
+	draw_line(start,end,DARK,h+7)
+	draw_line(start,end,GOLD.darkened(0.25),h+4)
+	draw_line(start,end,DARK,h+2)
+	if value > 0:
+		draw_line(start,start+Vector2(value*length/100,0),color,h)
+		draw_line(start-Vector2(0,h/2-1),start+Vector2(value*length/100,-h/2+1),color.lightened(0.28),1)
+	_diamond(end,h*0.52+3,GOLD)
+	_diamond(end,h*0.52+1,DARK)
+
+func _seal(center: Vector2) -> void:
+	draw_arc(center,20,0,TAU,48,GOLD,1.5,true)
+	draw_arc(center,12,0,TAU,36,GOLD,1.0,true)
+	for i in 16:
+		var ray := Vector2.from_angle(PI*i/8)
+		draw_line(center+ray*23,center+ray*(34 if i%2==0 else 27),GOLD,1.3,true)
+	_diamond(center,9,PARCHMENT)
+	_diamond(center,6,DARK)
+	for side in [-1,1]:
+		draw_line(center+Vector2(45*side,0),center+Vector2(154*side,0),GOLD,1)
+		_diamond(center+Vector2(159*side,0),4,GOLD)
+
+func _screen(world: Vector2) -> Vector2:
+	return (world-game.camera)*(game.VIEW*2./game.view_size)
+
+func _barrier() -> void:
+	if not game.guard or game.hp<=0:
+		return
+	var foreground:=0
+	for i in game.WALLS.size():
+		if game.player.y<game.WALLS[i].end.y:
+			foreground|=1<<i
+	reticle.material.set_shader_parameter("foreground_walls",foreground)
+	var center: Vector2 = _screen(game.player-game.CHEST-Vector2(0,game.jump_height()))
+	var mask: Texture2D = game.SHIELD
+	var size := mask.get_size()
+	reticle.draw_set_transform(center,game.direction.angle()-PI*.5,Vector2.ONE*game.SHIELD_SCALE*720./game.view_size.y)
+	reticle.draw_texture(mask,-game.SHIELD_ORIGIN,Color(.64,.64,.64,.52))
+	var extent: float = size.x*game.barrier_shown*.01
+	if extent>0.:
+		var crop := Rect2((size.x-extent)*.5,0,extent,size.y)
+		reticle.draw_texture_rect_region(mask,Rect2(crop.position-game.SHIELD_ORIGIN,crop.size),crop)
+	reticle.draw_set_transform(Vector2.ZERO)
+
+func _draw() -> void:
+	_bar(43,184,game.hp,Color("9d332a"),12)
+	_bar(62,142,game.stamina,Color("798d72"),6)
+	draw_texture_rect_region(RELICS,Rect2(17,9,83,86),Rect2(1474,0,685,695))
+	var title := "Level %d" % (game.wave+1)
+	if game.exploration:
+		title = "Exploration"
+	if game.settings.godmode:
+		_words("God mode",Vector2(1148,91),16,GOLD)
+	_words(title,Vector2(1148,44),17)
+	for i in 3:
+		_diamond(Vector2(1124+24*i,63),6,GOLD)
+		_diamond(Vector2(1124+24*i,63),4,PARCHMENT if i<=game.wave else DARK)
+	if game.paused or game.phase in [game.Phase.DEAD,game.Phase.WON]:
+		draw_rect(Rect2(0,0,1280,720),Color(0.015,0.017,0.016,0.72))
+		if not game.paused:
+			_seal(Vector2(640,256))
+			_words("Game over" if game.hp<=0 else "Victory",Vector2(640,355),50)
+			_words("R   Restart       Esc   Quit",Vector2(640,418),21,GOLD)
+		return
+	if game.exploration:
+		_words("T    Return to combat       ·       F2    Toggle CRT",Vector2(640,670),20)
+	elif game.phase==game.Phase.REST:
+		_words("Level complete",Vector2(640,127),28)
+	elif game.phase==game.Phase.READY or (game.wave==0 and game.phase_time<4):
+		_words("WASD   Move   ·   Hold LMB   Slash   ·   Double-click   Stab   ·   RMB   Block   ·   Space   Jump   ·   T   Explore   ·   Esc   Pause",Vector2(640,670),20)
+	if not game.mouse_in_window or (game.phase==game.Phase.READY and not game.aimed):
+		return
+	var pos := _screen(game.cursor)
+	if not Rect2(-10,-10,1300,740).has_point(pos):
+		return
+	_diamond(pos,9,DARK)
+	_diamond(pos,7,PARCHMENT)
+	_diamond(pos,5,DARK)
+	_diamond(pos,2,GOLD)

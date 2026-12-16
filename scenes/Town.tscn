@@ -1,0 +1,95 @@
+[gd_scene load_steps=11 format=2]
+
+[ext_resource path="res://art/places/selection_money.png" type="Texture" id=1]
+[ext_resource path="res://art/places/townsquare2.png" type="Texture" id=2]
+[ext_resource path="res://Town.gd" type="Script" id=3]
+[ext_resource path="res://art/places/selection_market.png" type="Texture" id=4]
+[ext_resource path="res://art/places/selection_beggar.png" type="Texture" id=5]
+[ext_resource path="res://art/places/selection_cloister.png" type="Texture" id=6]
+[ext_resource path="res://art/places/selection_castle.png" type="Texture" id=7]
+[ext_resource path="res://art/places/selection_alchemist.png" type="Texture" id=8]
+[ext_resource path="res://art/places/selection_smith.png" type="Texture" id=9]
+[ext_resource path="res://art/places/selection_church.png" type="Texture" id=10]
+
+[node name="Town" type="Node2D"]
+script = ExtResource( 3 )
+
+[node name="Background" type="Sprite" parent="."]
+texture = ExtResource( 2 )
+centered = false
+
+[node name="MoneyLender" type="Area2D" parent="."]
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="MoneyLender"]
+polygon = PoolVector2Array( 0, 133, 26, 131, 28, 89, 18, 63, 0, 65 )
+
+[node name="Sprite" type="Sprite" parent="MoneyLender"]
+visible = false
+texture = ExtResource( 1 )
+centered = false
+
+[node name="Market" type="Area2D" parent="."]
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Market"]
+polygon = PoolVector2Array( 31, 138, 44, 147, 97, 124, 89, 105, 78, 105, 66, 111, 52, 113, 44, 116, 34, 122, 30, 129 )
+
+[node name="Sprite" type="Sprite" parent="Market"]
+texture = ExtResource( 4 )
+centered = false
+
+[node name="Blacksmith" type="Area2D" parent="."]
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Blacksmith"]
+polygon = PoolVector2Array( 45, 115, 66, 111, 67, 108, 69, 89, 63, 81, 61, 67, 65, 67, 53, 54, 44, 54, 39, 61, 40, 70, 43, 83, 47, 88, 46, 104, 45, 105 )
+
+[node name="Sprite" type="Sprite" parent="Blacksmith"]
+texture = ExtResource( 9 )
+centered = false
+
+[node name="Castle" type="Area2D" parent="."]
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Castle"]
+polygon = PoolVector2Array( 91, 68, 88, 53, 89, 39, 112, 22, 130, 18, 145, 29, 145, 56, 142, 73, 96, 74 )
+
+[node name="Sprite" type="Sprite" parent="Castle"]
+texture = ExtResource( 7 )
+centered = false
+
+[node name="Alchemist" type="Area2D" parent="."]
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Alchemist"]
+polygon = PoolVector2Array( 142, 118, 174, 118, 177, 113, 178, 67, 187, 55, 188, 38, 181, 21, 162, 30, 152, 45, 146, 66, 146, 82, 138, 92, 139, 108 )
+
+[node name="Sprite" type="Sprite" parent="Alchemist"]
+texture = ExtResource( 8 )
+centered = false
+
+[node name="Church" type="Area2D" parent="."]
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Church"]
+polygon = PoolVector2Array( 177, 115, 178, 67, 187, 55, 195, 37, 203, 14, 217, 11, 221, 34, 225, 48, 220, 62, 216, 80, 216, 115, 211, 121, 185, 119 )
+
+[node name="Sprite" type="Sprite" parent="Church"]
+texture = ExtResource( 10 )
+centered = false
+
+[node name="Cloister" type="Area2D" parent="."]
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Cloister"]
+polygon = PoolVector2Array( 216, 122, 216, 115, 216, 81, 220, 62, 222, 56, 244, 59, 244, 125, 229, 127 )
+
+[node name="Sprite" type="Sprite" parent="Cloister"]
+texture = ExtResource( 6 )
+centered = false
+
+[node name="Beggar" type="Area2D" parent="."]
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Beggar"]
+polygon = PoolVector2Array( 217, 143, 225, 130, 236, 130, 243, 142, 243, 157, 229, 159, 219, 156 )
+
+[node name="Sprite" type="Sprite" parent="Beggar"]
+texture = ExtResource( 5 )
+centered = false
+
+[connection signal="mouse_entered" from="Market" to="Market" method="_on_Market_mouse_entered"]
+[connection signal="mouse_exited" from="Market" to="Market" method="_on_Market_mouse_exited"]

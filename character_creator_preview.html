@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Character Creator Preview</title>
+  <link rel="stylesheet" href="character_creator_preview.css">
+  <script src="character_creator_data.js"></script>
+  <script src="character_creator_preview.js" defer></script>
+</head>
+<body>
+  <main class="creator">
+    <header class="page-heading">
+      <h1>Character Creator</h1>
+      <p>Early preview</p>
+    </header>
+
+    <section class="panel identity-panel" aria-labelledby="identity-heading">
+      <h2 id="identity-heading">Identity</h2>
+
+      <div class="field-block">
+        <label for="character-name">Name</label>
+        <div class="input-with-dice">
+          <input id="character-name" type="text" autocomplete="off" value="John" aria-describedby="name-feedback">
+          <button id="random-name" class="dice-button" type="button" title="Choose a random name from the 366-name list" aria-label="Random name">🎲</button>
+        </div>
+        <div id="name-feedback" class="feedback" aria-live="polite"></div>
+      </div>
+
+      <div class="field-block">
+        <label for="cognomen">Cognomen</label>
+        <div class="input-with-dice">
+          <input id="cognomen" type="text" readonly value="The Brave" aria-describedby="cognomen-note">
+          <button id="random-cognomen" class="dice-button" type="button" title="Randomize cognomen" aria-label="Random cognomen">🎲</button>
+        </div>
+        <div id="cognomen-note" class="feedback quiet">Random rolls use generic cognomens and portrait-matched or tonsure-linked terms. Other reputation terms stay out of the pool.</div>
+      </div>
+
+      <div class="field-block coat-of-arms">
+        <label>Coat of Arms</label>
+        <div class="placeholder">WIP</div>
+      </div>
+
+      <div class="actions">
+        <button id="continue-button" class="primary-button" type="button">Continue</button>
+        <div id="continue-feedback" class="feedback" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="panel appearance-panel" aria-labelledby="appearance-heading">
+      <h2 id="appearance-heading">Appearance sample</h2>
+      <div class="appearance-layout">
+        <div class="appearance-controls">
+          <div class="field-block">
+            <label for="skin-tone">Skin tone</label>
+            <select id="skin-tone">
+              <option value="lightest">Light</option>
+              <option value="medium">Medium</option>
+              <option value="darkest">Dark</option>
+            </select>
+          </div>
+          <div class="field-block">
+            <label for="hairstyle">Hairstyle</label>
+            <select id="hairstyle">
+              <option value="short">Short</option>
+              <option value="long">Long</option>
+              <option value="bald">Bald</option>
+              <option value="shaved">Shaved</option>
+              <option value="tonsure">Tonsure</option>
+            </select>
+          </div>
+          <div class="field-block">
+            <label for="hair-color">Hair color</label>
+            <select id="hair-color">
+              <option value="brown">Brown</option>
+              <option value="blonde">Blonde</option>
+              <option value="dark">Dark</option>
+              <option value="red">Red</option>
+              <option value="gray">Gray</option>
+              <option value="white">White</option>
+            </select>
+          </div>
+          <div class="field-block">
+            <label for="beard-style">Beard</label>
+            <select id="beard-style">
+              <option value="none">None</option>
+              <option value="short">Short</option>
+              <option value="full">Full</option>
+            </select>
+          </div>
+          <div id="appearance-note" class="feedback quiet" aria-live="polite"></div>
+          <div class="unlocked-block">
+            <strong>Unlocked cognomens</strong>
+            <ul id="unlocked-cognomens"><li>None unlocked</li></ul>
+          </div>
+        </div>
+        <div class="portrait-wrap" aria-label="Simple appearance preview">
+          <div id="portrait" class="portrait skin-lightest hair-short hair-color-brown" role="img" aria-label="Simple character preview">
+            <div class="hair-shape"></div>
+            <div class="face-shape">
+              <span class="eye eye-left"></span><span class="eye eye-right"></span>
+              <span class="nose"></span><span class="mouth"></span>
+              <span class="beard-shape"></span>
+            </div>
+          </div>
+          <div class="portrait-caption">Sample only</div>
+        </div>
+      </div>
+    </section>
+
+    <footer id="data-status" class="data-status" aria-live="polite"></footer>
+  </main>
+</body>
+</html>

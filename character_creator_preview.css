@@ -1,0 +1,196 @@
+:root {
+  color-scheme: light;
+  font-family: Arial, Helvetica, sans-serif;
+  color: #242424;
+  background: #efede8;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 28px 16px;
+  background: #efede8;
+}
+
+.creator {
+  width: min(760px, 100%);
+  margin: 0 auto;
+}
+
+.page-heading { margin: 0 0 16px; }
+.page-heading h1 { font-size: 24px; margin: 0 0 4px; font-weight: 600; }
+.page-heading p { margin: 0; color: #666; font-size: 13px; }
+
+.panel {
+  background: #fff;
+  border: 1px solid #d5d2cc;
+  border-radius: 6px;
+  padding: 18px;
+  margin-bottom: 14px;
+}
+
+.panel h2 { font-size: 16px; margin: 0 0 16px; font-weight: 600; }
+.field-block { margin-bottom: 16px; }
+.field-block > label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+input, select, button { font: inherit; }
+input[type="text"], select {
+  min-height: 36px;
+  border: 1px solid #b9b6b0;
+  border-radius: 4px;
+  padding: 7px 9px;
+  color: #222;
+  background: #fff;
+}
+
+input[type="text"] { width: 100%; }
+input[readonly] { background: #f7f6f3; }
+input:focus, select:focus, button:focus-visible { outline: 2px solid #517b9d; outline-offset: 1px; }
+
+.input-with-dice { display: flex; gap: 6px; }
+.dice-button {
+  width: 38px;
+  min-width: 38px;
+  min-height: 36px;
+  border: 1px solid #b9b6b0;
+  border-radius: 4px;
+  background: #f7f6f3;
+  cursor: pointer;
+  font-size: 16px;
+}
+.dice-button:hover { background: #ece9e2; }
+
+.feedback { min-height: 18px; margin-top: 6px; font-size: 12px; line-height: 1.4; }
+.feedback.warning { color: #8d3b18; }
+.feedback.success { color: #275b36; }
+.feedback.error { color: #a12020; font-weight: 600; }
+.feedback.quiet { color: #6a6862; }
+.patron-line { color: #333; }
+.patron-of { display: block; color: #5e5a54; margin-top: 2px; }
+
+.placeholder {
+  display: inline-block;
+  padding: 7px 10px;
+  color: #666;
+  background: #f7f6f3;
+  border: 1px dashed #b9b6b0;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.actions { display: flex; align-items: center; gap: 12px; margin-top: 20px; }
+.actions .feedback { margin: 0; }
+.primary-button {
+  min-height: 36px;
+  padding: 7px 16px;
+  border: 1px solid #545b5f;
+  border-radius: 4px;
+  background: #545b5f;
+  color: #fff;
+  cursor: pointer;
+}
+.primary-button:hover:not(:disabled) { background: #3d4549; }
+.primary-button:disabled { opacity: .5; cursor: not-allowed; }
+
+.appearance-layout { display: grid; grid-template-columns: minmax(220px, 1fr) 150px; gap: 24px; align-items: start; }
+.appearance-controls select { width: 100%; }
+.unlocked-block { margin-top: 10px; font-size: 12px; }
+.unlocked-block strong { display: block; margin-bottom: 4px; }
+.unlocked-block ul { margin: 0; padding-left: 18px; color: #555; }
+.portrait-wrap { display: flex; flex-direction: column; align-items: center; padding-top: 6px; }
+.portrait {
+  position: relative;
+  width: 102px;
+  height: 118px;
+  overflow: hidden;
+  border: 1px solid #c5c1ba;
+  border-radius: 7px;
+  background: #e7e4dc;
+}
+.face-shape {
+  position: absolute;
+  z-index: 1;
+  left: 23px;
+  top: 24px;
+  width: 56px;
+  height: 76px;
+  border-radius: 46% 46% 43% 43%;
+  background: #efc9a9;
+  border: 1px solid rgba(0,0,0,.12);
+}
+.skin-lightest .face-shape { background: #f4d7bd; }
+.skin-medium .face-shape { background: #b97d58; }
+.skin-darkest .face-shape { background: #704633; }
+.eye { position: absolute; top: 29px; width: 5px; height: 4px; border-radius: 50%; background: #332b27; }
+.eye-left { left: 14px; }.eye-right { right: 14px; }
+.nose { position: absolute; left: 26px; top: 31px; width: 5px; height: 14px; border-right: 1px solid rgba(0,0,0,.28); }
+.mouth { position: absolute; left: 22px; bottom: 17px; width: 12px; height: 4px; border-bottom: 1px solid #653d38; border-radius: 50%; }
+.hair-shape {
+  position: absolute;
+  z-index: 2;
+  left: 21px;
+  top: 20px;
+  width: 60px;
+  height: 18px;
+  border-radius: 50% 50% 20% 20%;
+  background: #33271f;
+}
+.hair-color-blonde .hair-shape { background: #d7bd75; }
+.hair-color-brown .hair-shape { background: #6a4934; }
+.hair-color-dark .hair-shape { background: #29231f; }
+.hair-color-red .hair-shape { background: #9a4f3b; }
+.hair-color-gray .hair-shape { background: #a7a29a; }
+.hair-color-white .hair-shape { background: #e8e4da; }
+.beard-shape {
+  display: none;
+  position: absolute;
+  z-index: 3;
+  left: 10px;
+  bottom: 1px;
+  width: 36px;
+  height: 20px;
+  border-radius: 6px 6px 48% 48%;
+  background: #6a4934;
+}
+.beard-shape::before {
+  content: "";
+  position: absolute;
+  top: -3px;
+  left: 2px;
+  width: 32px;
+  height: 7px;
+  border-radius: 50%;
+  background: inherit;
+}
+.beard-short .beard-shape { display: block; height: 12px; width: 34px; left: 11px; }
+.beard-full .beard-shape { display: block; height: 22px; }
+.hair-color-blonde .beard-shape { background: #d7bd75; }
+.hair-color-brown .beard-shape { background: #6a4934; }
+.hair-color-dark .beard-shape { background: #29231f; }
+.hair-color-red .beard-shape { background: #9a4f3b; }
+.hair-color-gray .beard-shape { background: #a7a29a; }
+.hair-color-white .beard-shape { background: #e8e4da; }
+.hair-long .hair-shape {
+  z-index: 0; left: 13px; width: 76px; height: 82px;
+  border-radius: 48% 48% 8px 8px;
+}
+.hair-bald .hair-shape, .hair-shaved .hair-shape { display: none; }
+.hair-tonsure .hair-shape {
+  left: 24px; top: 20px; width: 54px; height: 12px;
+  border-radius: 50%; background: #33271f;
+}
+.portrait-caption { margin-top: 6px; color: #68645e; font-size: 11px; }
+.data-status { min-height: 18px; color: #77736c; font-size: 11px; }
+
+@media (max-width: 540px) {
+  body { padding: 16px 10px; }
+  .panel { padding: 14px; }
+  .appearance-layout { grid-template-columns: 1fr 112px; gap: 12px; }
+  .actions { align-items: flex-start; flex-direction: column; gap: 5px; }
+}
