@@ -1,0 +1,22 @@
+# Sep–Dec external patronage candidate notes
+
+This note accompanies [`patronage_external_candidates_batch3_sep_dec.csv`](patronage_external_candidates_batch3_sep_dec.csv). It records same-day candidates that were excluded or remain unresolved. The CSV now has 9 rows; the October 23 Allucio row was already merged by the parent.
+
+## Saved candidates and caveats
+
+- **Nov 22 — Michael of Tver:** investigated but excluded from the candidate CSV. The [Orthodox Church in America](https://www.oca.org/saints/lives/2009/11/22/103363-martyr-michael-prince-of-tver) verifies his identity and November 22 commemoration, and the [official Tver travel guide](https://welcometver.ru/upload/iblock/215/2151b6013eb44042bd121374333f27d6.pdf#page=8) calls Mikhail Yaroslavich the heavenly patron of Tver land. These sources establish Orthodox veneration and local patronage, but this pass did not establish Catholic recognition, which is the scope of the underlying Catholic saint catalog.
+- **Nov 28 — James of the Marches:** the [Vatican State biography](https://www.vaticanstate.va/en/component/content/article/november-28-saint-james-of-the-marches-franciscan.html?Itemid=216&catid=51) identifies the male Franciscan and records his death on November 28, 1476; the [Biblioteca Nazionale di Napoli](https://vecchiosito.bnnonline.it/news/premionapoli.htm) says he was proclaimed co-patron of Naples. The authoritative calendar's canonical-name uniqueness check passes, and the report-only preview selects James without a collision. The mirrored `significant_saints_366_calendar.csv` still carries stale Santiago/Tiago variants on Houardon until the next apply sync; the replacement metadata fix is in place.
+- **Dec 28 — Anthony the Hermit:** retained as a same-ID, tentative patronage claim. [Wikipedia](https://en.wikipedia.org/wiki/Anthony_the_Hermit) states “patron of hermits and miracle-seekers,” but its cited patronage reference is only Saintapedia. No stronger corroboration was found; do not treat this as high-confidence evidence.
+- **Oct 25 — Minias of Florence:** a candidate is already recorded in [`patronage_external_candidates_deep3_sep_dec.csv`](patronage_external_candidates_deep3_sep_dec.csv). The [Diocese of San Miniato](https://sanminiato.chiesacattolica.it/la-festa-di-san-miniato-compatrono-della-nostra-diocesi/) identifies him as a male martyr and compatron, but the local catalog's gender field is unknown and the biography is historically uncertain.
+
+## Dates without a qualifying no-collision candidate
+
+- **Sep 29 — Quiriacus:** no same-day male pre-1500 alternative with a supported patronage and a clear, non-colliding name was verified.
+- **Nov 2 — Victorinus of Pettau:** the [New Catholic Encyclopedia entry](https://www.encyclopedia.com/religion/encyclopedias-almanacs-transcripts-and-maps/victorinus-pettau-st) says there is no known cult outside Pettau; no recognized identity-specific patronage was established. Amicus of Avellana is sometimes listed for this date but Nominis labels November 2 his *former* feast, while the [Acta Sanctorum discussion](https://tobi.heiligenlexikon.de/ActaSanctorum/3.NovemberII.html) places the Avellana observance on November 3.
+- **Dec 6 — Abraham of Kratia:** Nicholas of Myra has explicit patronages, but Nicholas is already used on March 21; no non-colliding replacement was verified.
+- **Dec 10 — Mennas:** no supported patronage for the current Mennas was found. Menas of Egypt's better-known patronage claims refer to a distinct identity and a November commemoration.
+- **Dec 17 — Briarch:** John de Matha is a same-day patron saint associated with captives, but the canonical name John is already used on December 27.
+- **Dec 19 — Anastasius:** Berardo of Teramo has explicit patronage of Teramo and its diocese on this date, but is excluded pending a name-family decision because Bernard is already on May 28; see the [Diocese of Teramo-Atri notice](https://www.diocesiteramoatri.it/wp-content/uploads/2022/08/CS_47_2021-Celebrazioni-in-onore-di-San-Berardo.pdf#page=1).
+- **Dec 21 — Severinus:** Peter Canisius is associated with this date but was born in 1521, outside the pre-1500 scope; no qualifying alternative was found.
+- **Dec 22 — Chaeromon:** no same-day, male pre-1500 alternative with a source-backed patronage and no roster collision was verified.
+- **Dec 25 — Peter the Venerable:** the existing entry has no supported patronage assignment; no qualifying same-day male alternative was found.

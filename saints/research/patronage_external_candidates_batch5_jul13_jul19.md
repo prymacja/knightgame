@@ -1,0 +1,15 @@
+# July 13 and July 19 candidate review
+
+## Qualifying candidate saved
+
+- **July 13 — St. Dogfan (Doewan), C2918:** Proposed as a same-day alternative for Silas. The [History of Wales profile](https://historyofwales.cymru/en/people/dogfan), drawing on *Lives of the British Saints* by Baring-Gould and Fisher, identifies Dogfan/Doewan as patron of Llanrhaiadr ym Mochnant and reports July 13 in many 15th-century calendars (the 1546 Prymer gives July 12). [Catholic Online’s record](https://www.catholic.org/saints/saint.php?saint_id=2918) independently lists July 13 and death in the 5th century. The life is legendary and exact dates are uncertain, so confidence is medium. Name-family check against the current 366 roster found no Dogfan/Doewan/Dogwan family collision.
+
+## July 19 result
+
+No collision-free same-day alternative with sufficiently supported patronage was found; leave Arsenius unresolved in this pass.
+
+- **Bernold/Bernulf of Utrecht — excluded for name-family collision.** [Deutsche Biographie](https://www.deutsche-biographie.de/137161417.html?language=de) identifies Bernulf (Bernold, Benno) as bishop of Utrecht, records death on July 19, 1054, and says the Bernulphusgilde chose him as patron. The [New Catholic Encyclopedia entry](https://www.encyclopedia.com/religion/encyclopedias-almanacs-transcripts-and-maps/bernulf-st) also gives the guild patronage and July 19 feast, though it gives a conflicting July 13 death date. The 366 roster already uses **Benno** on June 16; because Benno is explicitly an alias in this identity family, Bernold/Bernulf is omitted from the candidate CSV.
+- **Lambert of Saragossa — excluded for disputed feast date.** Some secondary calendars assign July 19, but the [Archdiocese of Zaragoza](https://www.archizaragoza.org/diocesis/nuestra-historia) gives the Roman Martyrology date as June 19 and identifies him as traditional patron of Aragonese farmers; [Catholic Online](https://www.catholic.org/saints/saint.php?saint_id=4187) gives April 16. The Romanian Sinaxarion’s July 19 is explicitly Old Style (August 1 Gregorian) and its text says local processions occur in June. This does not establish a Gregorian July 19 feast.
+- **Turiaf/Thuriau — excluded for unsupported patronage.** The [French Bishops’ Conference Nominis profile](https://nominis.cef.fr/contenus/saint/7638/Saint-Thuriau-ou-Turiaf.html) supports his July 13 local feast and episcopal identity, but names no patronage. CatholicSaints.info lists Dol-de-Bretagne as patronage, while a recent [Lives of the Saints profile](https://www.livesofthesaints.com/saint-turiau/) says the sources do not name a particular patronage; no stronger corroboration was found.
+- **Henry II — excluded for name collision.** The [Vatican News July 13 page](https://www.vaticannews.va/en/saints/07/13/st-henry-ii-emperor.html) names him patron of rulers, but Henry is already used on January 19 in the roster.
+- Other July 19 leads checked (including Autpert Ambrose, Gonario II of Torres, Jerome of Pavia, and Epaphras) did not yield an explicit, source-backed patronage that satisfied the requested criteria.

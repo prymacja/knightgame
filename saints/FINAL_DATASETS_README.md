@@ -14,14 +14,14 @@ These files are the current working data package for the Lord's Will name and pa
 ## Recognition and supporting data
 
 - `biblical_figure_records_FINAL.csv`: biblical figures and chronology estimates, with date basis and sources. Jesus is in the separate `biblical_name_recognition_FINAL.csv`, not the saint roster.
-- `male_saint_name_aliases_FINAL.csv`: reviewed full-form aliases and special-case decisions. Luca is accepted for Luke; diminutives such as Freddie are rejected. Arthur is represented transparently as an exception for Blessed John Thorne, who used Arthur as a religious name and died after 1500; this is not a claim that he was a canonized Saint Arthur.
+- `male_saint_name_aliases_FINAL.csv`: reviewed full-form aliases and special-case decisions. Luca is accepted for Luke; diminutives such as Freddie are rejected. The newly selected Dogfan and Minias also accept documented forms Doewan/Dogwan and Miniato. Arthur is represented transparently as an exception for Blessed John Thorne, who used Arthur as a religious name and died after 1500; this is not a claim that he was a canonized Saint Arthur.
 - `common_name_resolutions_FINAL.csv`: decisions for common England and Wales names, including rejected names and exceptions.
 - The three 2025 US, England and Wales, and Great Britain top-100 files and `common_name_overlap_2025_FINAL.csv` retain the comparison inputs.
 - `patronage_evidence_FINAL.csv`: source-linked patronage claims used in the calendar, when available. Empty patronage fields mean no claim was admitted.
 - `patronage_assignment_audit_FINAL.csv`: per-day decision, source, confidence, and replacement trail.
 - `patronage_external_candidates_FINAL.csv`: supplemental candidate records used when a selected saint was not in the consolidated catalog.
 
-Latest reviewed patronage build: 315 of 366 days have a source-backed patronage entry, including 136 same-day replacements. The other 51 remain explicitly unresolved after the recorded searches and name-collision checks; their `Patron Saint Of` values are blank rather than inferred.
+Latest reviewed patronage build: 346 of 366 days have a source-backed patronage entry, including 162 same-day replacements. The other 20 remain explicitly unresolved after the recorded searches and name-collision checks; their `Patron Saint Of` values are blank rather than inferred. Recent assignments include Sulpicius of Bourges (Jan 17), Praejectus (Jan 25), Onesimus (Feb 16), Paterius (Feb 21), Porphyry of Gaza (Feb 26), Cædmon of Whitby (Feb 11), Fridolin of Säckingen (Mar 6), Pacian (Mar 9), Eulogius of Córdoba (Mar 11), Conon of Naso (Mar 28), Guy of Pomposa (Mar 31), Macarius of Ghent (Apr 10), Honorius of Brescia (Apr 24), Torpes of Pisa (Apr 29), Gerland/Gerlando of Agrigento (Feb 25), Eumenes of Gortyna (Sep 18), Albert of Butrio (Sep 5), Cannat (Oct 15), Allucio (Oct 23), Arbogast (July 21), James of the Marches (Nov 28), Ursus of Auxerre (July 30), Narcissus of Jerusalem (Oct 29), Constantian (Dec 2), Anthony of Lérins (Dec 28), Ebrulf of Ouche (Dec 29), Dogfan of Wales (July 13), and Minias of Florence / San Miniato (October 25); sources and confidence notes are retained in the research candidate and evidence files.
 
 ## Cognomens
 

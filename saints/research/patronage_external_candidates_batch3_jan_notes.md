@@ -1,0 +1,14 @@
+# January unresolved-date candidate pass
+
+## Qualifying candidates saved
+
+- **January 17 — St. Sulpicius the Pious of Bourges (C321).** Catholic Online identifies Sulpicius (also Sulpice and Pius), bishop of Bourges, and gives January 17 as his feast: [catalog record](https://www.catholic.org/saints/saint.php?saint_id=321). The *Acta Sanctorum* January 17 entry says that at his death he became the patron of Bourges: [Sulpitius Pius](https://actasanctorum.org/january/day-17/sulpitius-pius.html). No Sulpicius/Pius name-family conflict appears in the 366 roster. Caveat: the Diocese of Bourges page titles its local remembrance January 18, while stating that he died January 17: [Diocese of Bourges](https://www.diocese-bourges.org/diocese/figures-spirituelles/).
+- **January 25 — St. Praejectus of Clermont (C5458), also Saint Prix/Priest.** The catalog and [Wikipedia](https://en.wikipedia.org/wiki/Praejectus) identify the seventh-century bishop and January 25 date; the [local history PDF, p. 46](https://reseaucasadeen.eu/wp-content/uploads/2024/01/1_-Itineraires-casadeens-au-fil-de-lallier-et-de-la-Senouire.pdf#page=46) explicitly says Saint Préjet (Projectus) is patron of the parish of Saint-Préjet-d’Allier. The claim is restricted to that parish. Praejectus is a single individual despite being a companion of the current January 25 saint, Amarinus.
+
+## Searched but unsuitable
+
+- **January 17:** Julian Sabas has a January 17 commemoration but collides with Julian in the 366 roster (January 27); sources reviewed did not establish a patronage. Anthony the Abbot is also a same-day candidate but collides with Anthony (December 28). Pior of Nitria had no explicit patronage source located.
+- **January 25:** Ananias of Damascus is listed on January 25, but the reviewed source says no patronage is named ([Lives of the Saints](https://www.livesofthesaints.com/saint-ananias-of-damascus/)). Maurus collides with the current November 21 Maurus; Peter Thomas collides with Peter (December 25) and Thomas (March 7). Apollo, Bretannion and Poppo had no supported specific patronage found. Praejectus is the only qualifying candidate found.
+- **January 28:** Julian of Cuenca is blocked by Julian (January 27); Thomas Aquinas by Thomas (March 7); Peter Nolasco by Peter (December 25); and Odo of Beauvais by Odo (November 18). Glastian has a direct patronage claim in [Wikipedia](https://en.wikipedia.org/wiki/Glastian), but the University of Glasgow’s [Fife Place-name Data entry](https://fife-placenames.glasgow.ac.uk/placename/?id=672) cautions that the claim he was Kinglassie’s patron may be a medieval explanation of the place-name and that the actual saint is unknown. Because the patronage is materially disputed, Glastian is excluded. No qualifying collision-free January 28 alternative was substantiated.
+
+**Reviewed:** 3 dates; **qualifying candidates:** 2; **unresolved:** January 28.

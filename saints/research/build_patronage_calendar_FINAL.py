@@ -50,6 +50,16 @@ EXTERNAL_CANDIDATE_FILES = [
     RESEARCH / "patronage_external_candidates_deep3_jan_apr.csv",
     RESEARCH / "patronage_external_candidates_deep3_may_aug.csv",
     RESEARCH / "patronage_external_candidates_deep3_sep_dec.csv",
+    RESEARCH / "patronage_external_candidates_incremental.csv",
+    RESEARCH / "patronage_external_candidates_batch3_feb.csv",
+    RESEARCH / "patronage_external_candidates_batch3_july.csv",
+    RESEARCH / "patronage_external_candidates_batch3_mar_apr.csv",
+    RESEARCH / "patronage_external_candidates_batch3_jan.csv",
+    RESEARCH / "patronage_external_candidates_batch3_sep_dec.csv",
+    RESEARCH / "patronage_external_candidates_batch4_feb_mar_apr_jul.csv",
+    RESEARCH / "patronage_external_candidates_deep4_feb_apr.csv",
+    RESEARCH / "patronage_external_candidates_batch5_jul13_jul19.csv",
+    RESEARCH / "patronage_external_candidates_batch6_oct_dec.csv",
 ]
 
 FIELDS = [
@@ -101,6 +111,100 @@ REVIEWED_CANDIDATE_DATA = {
         "birth": "",
         "death": "c. 530",
         "pre_1500_evidence": "Sixth-century bishop; source-supported death c. 530. The catalog entry omitted dates and is labeled with an erroneous given-name spelling.",
+    },
+    "C909": {
+        "canonical_name": "Caedmon",
+        "display_name": "St. Cædmon of Whitby",
+        "gender": "male",
+        "gender_evidence": "The catalog record identifies Caedmon as a man; Bede's account and independent Catholic hagiographic sources identify him as an Anglo-Saxon poet and monk.",
+        "birth": "",
+        "death": "c. 680",
+        "pre_1500_evidence": "Died c. 680 according to the Catholic Online saint profile and Catholic Encyclopedia; clearly before 1500.",
+    },
+    "C321": {
+        "canonical_name": "Sulpicius",
+        "display_name": "St. Sulpicius the Pious of Bourges",
+        "gender": "male",
+        "gender_evidence": "The Catholic Online profile and ecclesiastical sources identify Sulpicius as a bishop of Bourges.",
+        "birth": "",
+        "death": "c. 647",
+        "pre_1500_evidence": "Acta Sanctorum and the Diocese of Bourges place his death in the seventh century (traditionally 647); unquestionably before 1500.",
+    },
+    "C2358": {
+        "canonical_name": "Torpes",
+        "display_name": "St. Torpes of Pisa",
+        "gender": "male",
+        "gender_evidence": "Catholic Online and the official cities of Pisa and Saint-Tropez identify Torpes/Torpè as a male martyr; gender is missing from the source catalog record.",
+        "birth": "",
+        "pre_1500_evidence": "The catalog and municipal sources place the martyrdom in the first century (with a traditional date in 65 or 68); before 1500.",
+    },
+    "EXT-ALBERT-OF-BUTRIO": {
+        "canonical_name": "Albert",
+        "display_name": "St. Albert of Butrio",
+        "gender": "male",
+        "gender_evidence": "Santi e Beati identifies Albert as an abbot and hermit.",
+        "birth": "c. 1030",
+        "death": "early 12th century",
+        "pre_1500_evidence": "Santi e Beati dates Albert to the 11th/early 12th century.",
+        "description": "Abbot and hermit; founded and led the Hermitage of Butrio. Biographical details are fragmentary and partly traditional.",
+    },
+    "EXT-MAURUS-OF-POREC": {
+        "canonical_name": "Maurus",
+        "display_name": "St. Maurus of Poreč",
+        "gender": "male",
+        "gender_evidence": "The Poreč–Pula diocesan publication identifies Maurus as a bishop and martyr.",
+        "birth": "3rd century",
+        "death": "c. 304",
+        "pre_1500_evidence": "The diocesan publication places Maurus in the 3rd century and gives his martyrdom around 304; his precise historical identity is uncertain.",
+        "description": "Early bishop and martyr of Poreč; the diocesan historical account notes medieval confusion with an identically named African monk.",
+    },
+    "EXT-JAMES-OF-MARCHES": {
+        "canonical_name": "James",
+        "display_name": "St. James of the Marches",
+        "gender": "male",
+        "gender_evidence": "The Governorate of Vatican City State identifies James as a Franciscan priest and preacher.",
+        "birth": "1393",
+        "death": "1476",
+        "pre_1500_evidence": "Vatican State gives his birth as 1393 and death as November 28, 1476.",
+        "description": "Franciscan priest, preacher, and diplomat; promoted peace between Italian cities and founded Monti di Pietà. The Governorate of Vatican City State gives his life dates as 1393–1476.",
+    },
+    "C3226": {
+        "canonical_name": "Eulogius",
+        "display_name": "St. Eulogius of Córdoba",
+        "gender": "male",
+        "gender_evidence": "Catholic Online identifies Eulogius as a priest; the Archdiocese of Baltimore identifies him as a priest and martyr of Córdoba.",
+        "birth": "",
+        "death": "859",
+        "pre_1500_evidence": "The Archdiocese of Baltimore and Catholic Online give his death as 859, establishing that he lived before 1500.",
+    },
+    "C6040": {
+        "canonical_name": "Conon",
+        "display_name": "St. Conon of Naso",
+        "gender": "male",
+        "gender_evidence": "Catholic Online and the local parish identify Conon as a Basilian monk; the Municipality of Naso names him as its patron.",
+        "birth": "1139",
+        "death": "1236",
+        "pre_1500_evidence": "Catholic Online and local Naso sources give his dates as 1139–1236.",
+    },
+    "C2918": {
+        "canonical_name": "Dogfan",
+        "display_name": "St. Dogfan (Doewan)",
+        "gender": "male",
+        "gender_evidence": "Catholic Online identifies Dogfan as a Welsh martyr; the History of Wales profile, citing Lives of the British Saints, identifies him as a male son of Brychan. The source catalog's gender field is blank.",
+        "birth": "5th century (traditional; uncertain)",
+        "death": "5th century (traditional; uncertain)",
+        "pre_1500_evidence": "The catalog and Welsh hagiographic tradition place Dogfan in the 5th century; exact dates and historicity are uncertain, but the traditional period is well before 1500.",
+        "source_name_variants": "Doewan; Dogwan; Doewon; Doefon; Dwywan; Dwywon",
+    },
+    "C5132": {
+        "canonical_name": "Minias",
+        "display_name": "St. Minias of Florence (San Miniato)",
+        "gender": "male",
+        "gender_evidence": "The Diocese of San Miniato identifies him as a male martyr of Florence; the source catalog's gender field is blank.",
+        "birth": "",
+        "death": "250 (traditional; uncertain)",
+        "pre_1500_evidence": "The Diocese of San Miniato gives the traditional martyrdom in 250 and cautions that the hagiography is legendary; in any case this is pre-1500.",
+        "source_name_variants": "Miniato",
     },
 }
 REVIEWED_MALE_PRE1500_EXCEPTIONS = set(REVIEWED_CANDIDATE_DATA)
@@ -229,7 +333,9 @@ def load_name_aliases(master_by_id, calendar_rows):
 
 
 def add_claim(claims, saint_id, value, source_url, source_type, confidence, notes):
-    if saint_id in EXCLUDED_PATRONAGE_RECORDS:
+    # Exclude only the raw catalog narrative for Aphrodisius. Its separate,
+    # reviewed local-source patronage claim is valid and must survive reruns.
+    if saint_id in EXCLUDED_PATRONAGE_RECORDS and clean(source_type).casefold().startswith("source catalog"):
         return
     value = clean(value)
     if not saint_id or not value or not urls(source_url):
@@ -511,14 +617,17 @@ def apply_candidate(row, candidate):
     row["canonical_name"] = candidate["canonical_name"]
     row["normalized_name_key"] = candidate["name_key"]
     row["primary_saint_name"] = candidate["saint_name"]
-    row["record_status"] = clean(record.get("status")) or "saint"
+    # Variants belong to the previous identity; retaining them would falsely
+    # attach aliases (e.g. Santiago/Tiago) to an unrelated replacement.
     reviewed = REVIEWED_CANDIDATE_DATA.get(candidate["saint_id"], {})
+    row["source_name_variants"] = reviewed.get("source_name_variants", "")
+    row["record_status"] = clean(record.get("status")) or "saint"
     row["gender"] = reviewed.get("gender") or clean(record.get("gender")) or "male"
     row["gender_evidence"] = reviewed.get("gender_evidence") or clean(record.get("gender_evidence")) or "Wikipedia / Catholic identity source"
     row["pre_1500_evidence"] = reviewed.get("pre_1500_evidence") or clean(record.get("birth_before_1500_evidence")) or "Sourced historical dates before 1500"
     row["birth"] = reviewed.get("birth", clean(record.get("birth_raw")))
     row["death"] = reviewed.get("death", clean(record.get("death_raw")))
-    row["description"] = clean(record.get("description")) or f"Supplemental same-day replacement. Patronage and feast sources: {candidate['source_urls']}"
+    row["description"] = reviewed.get("description") or clean(record.get("description")) or f"Supplemental same-day replacement. Patronage and feast sources: {candidate['source_urls']}"
     row["catalog_feast_day"] = clean(record.get("catholic_feast_raw"))
     row["catalog_record_url"] = clean(record.get("catholic_url"))
     row["feast_day_assignment"] = candidate["calendar_day"]
@@ -649,7 +758,7 @@ def build(args):
                 "feast_source_url": row["feast_assignment_source_url"],
                 "source_notes": row["patronage_research_notes"],
             })
-        if row["primary_saint_id"].startswith("R_"):
+        if row["primary_saint_id"].startswith(("R_", "EXT-")):
             external.append({
                 "saint_id": row["primary_saint_id"],
                 "canonical_name": row["canonical_name"],
