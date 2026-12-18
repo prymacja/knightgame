@@ -4,6 +4,20 @@
 
 Lord’s Will should look like a decayed, illustrated medieval dark-fantasy relic. The visual target is the **Vermis** aesthetic associated with Plastiboo’s illustrated books. It should remain readable as an overhead action game. Use [the Vermis cover](../insp/vermis1cover_1800x1800_png.png) and the [reference index](../insp/game-references/README.md) for visual comparison.
 
+### The target image
+
+The image should feel as though it has survived a destructive chain of reduction, compression and decay. Only a murky, grainy and hauntingly legible version remains. Build this quality into every landscape, creature, object and diagram.
+
+- **Tonal reduction.** Crush smooth gradients into a handful of discrete values through palette quantization and posterization. Use ordered dithering, error diffusion, stippled clusters and coarse halftone screens to describe depth and volume. Let dot density carry form. Keep stepped shadow boundaries and graphic transitions even in fog and light.
+- **Resolution.** Aim for visibly low resolution, chunky pixels, hard nearest neighbor edges and slight aliasing. Maintain consistent apparent pixel size across the scene. The image should suggest a small source enlarged without smoothing.
+- **Color and light.** Restrict each scene to a few related hues. Bottle green, swamp green and sickly olive are the core midtones, falling into flat, absorbing near-black. Use isolated amber, rust or brick red accents and muted, dingy highlights. Vary the limited palette between materials and locations using subdued related hues. Sparse torchlight and faint rim light fall quickly through stepped, dithered transitions. Heavy vignette and layered haze flatten depth and push the edges into black.
+- **Signal damage.** Layer fine grain, faint moiré from overlapping screens, slight channel misregistration, chromatic fringing, soft CRT halation and scanline noise over the reduced image. Suggest compression blocks and posterization in dark areas. Keep these effects subtle enough to preserve silhouettes and text.
+- **Surface decay.** Integrate crackle and craquelure, scratches, dust, speckle, scuffs, creases, stains and uneven density into the forms. Erode edges and vary the pattern of exposed detail. Texture should feel part of the image, with figures and architecture emerging from the grain and shadow.
+- **Subjects and composition.** Favor crumbling corridors, catacombs, graveyards, fetid swamps, overgrown forests and ruined fortresses. Populate them with solitary knights, skeletons, witches, grotesque corpse amalgams and tragic wanderers. Use iconic, frontal compositions, dominant silhouettes, receding walls and narrow passages wherever the gameplay camera permits.
+- **Interface.** Use thick rounded borders in oxidized rust red, small schematic icons, sparse labels and diagrammatic layouts. Corroded or moss-covered lettering can frame the world while essential interface text stays readable.
+
+The goal is a cohesive cursed relic appearance. These are art direction targets. Error diffusion, overlapping screens and full surface damage are options for future work, not claims that every effect is already implemented in the current shader.
+
 The 3D Model Test Codex chat (thread 01a26ed8-a2a3-7610-8b4a-66538a1e9b34) established the asset direction through the Amphisbaena and the Grinning Penitent. Its working brief combined recognizable silhouettes, plausible joints and motion, a PS1/PS2 level of geometric detail, and a deliberately degraded render. The original model brief emphasized swamp green and olive with sparse rust and amber. For the game, use a varied, muted palette across spaces and materials. A single green tint across the whole dungeon would lose the distinction between stone, fabric, flesh and metal.
 
 ### Visual rules for new assets
