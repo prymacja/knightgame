@@ -55,6 +55,10 @@ func _seal(center: Vector2) -> void:
 func _screen(world: Vector2) -> Vector2:
 	return (world-game.camera)*(game.VIEW*2./game.view_size)
 
+func _slash_marker() -> Vector2:
+	var origin: Vector2 = game.player-Vector2(0,36.+game.jump_height())
+	return _screen(origin+game.direction*game.Cut.REACH)
+
 func _barrier() -> void:
 	if not game.guard or game.hp<=0:
 		return
@@ -102,6 +106,10 @@ func _draw() -> void:
 		return
 	if game.paused:
 		return
+	if game.inventory.can_attack():
+		var marker := _slash_marker()
+		draw_circle(marker,4.,DARK,false,3.)
+		draw_circle(marker,4.,PARCHMENT,false,1.5)
 	if expedition:
 		var prompt: Dictionary = game.interaction_prompt()
 		if not prompt.is_empty():

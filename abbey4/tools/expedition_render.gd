@@ -27,7 +27,7 @@ func _test_wall_fade(game) -> void:
 			continue
 		var start := Vector2.ZERO
 		for x in range(int(wall.position.x)+30,int(wall.end.x)-200,20):
-			var trial := Vector2(x,wall.position.y-160.)
+			var trial := Vector2(x,wall.position.y-60.)
 			if game._clear_path(trial,Vector2(x,wall.position.y-12.),11.) and game._clear_path(trial,Vector2(x+48,wall.position.y-48.),8.) and game._clear_path(Vector2(x,wall.position.y-23.),Vector2(x+48,wall.position.y-48.),5.):
 				start=trial
 				break
@@ -43,8 +43,8 @@ func _test_wall_fade(game) -> void:
 		await settle()
 		var index: int = game.walls.find(wall)
 		var open := _wall_count(game,nearby,index)
-		check(open==0 and _wall_count(game,far,index)==0,
-			"north of a horizontal wall the projected face clears both buffers across its width")
+		check(open==0 and _wall_count(game,far,index)>60,
+			"only nearby wall columns fade while distant masonry stays solid")
 		game.player.y = wall.end.y+24.
 		for i in 15:
 			game._update_cover(1./60.)
@@ -77,6 +77,52 @@ func _wall_count(game, at: Vector2, wall: int) -> int:
 			if tag.b>.93 and roundi(tag.g*32.)==wall+1:
 				count+=1
 	return count
+
+func _test_joined_projection(game) -> void:
+	for i in game.walls.size():
+		var host: int = game.wall_join[i]
+		if host<0:
+			continue
+		var wall: Rect2 = game.walls[i]
+		var face: Rect2 = game.walls[host]
+		var sample := Vector2(wall.get_center().x,face.position.y-36.)
+		for dx in [-42.,42.]:
+			var approach := sample+Vector2(dx,0.)
+			if not game._clear_path(approach,sample,4.) or approach.distance_to(game._resolve(approach,11.))>.1:
+				continue
+			game.player=approach
+			await settle()
+			await settle()
+			check(_wall_count(game,sample,i)==0 and _wall_count(game,sample,host)==0,
+				"both the wall and its projecting vertical join clear together")
+			root.get_texture().get_image().save_png(OS.get_environment("TEMP").path_join("knight-joined-fade.png"))
+			return
+	check(false,"a joined wall has a clear north approach")
+
+func _test_slash_marker(game) -> void:
+	game.set_process(false)
+	game.direction=Vector2.RIGHT
+	game._process(0.)
+	await settle()
+	var marker: Vector2 = game.hud._slash_marker()
+	var origin: Vector2 = game.hud._screen(game.player-Vector2(0,36.+game.jump_height()))
+	var expected: float = game.Cut.REACH*720./game.view_size.y
+	var armed: Image = game.frame.get_texture().get_image()
+	var hand: String = game.inventory.location("sword")
+	game.inventory.move("sword","backpack")
+	game.hud.queue_redraw()
+	await settle()
+	var unarmed: Image = game.frame.get_texture().get_image()
+	var changed := 0
+	for y in range(-6,7):
+		for x in range(-6,7):
+			var pixel := Vector2i(marker)+Vector2i(x,y)
+			if armed.get_pixelv(pixel).get_luminance()>unarmed.get_pixelv(pixel).get_luminance()+.2:
+				changed+=1
+	check(absf(marker.distance_to(origin)-expected)<.01 and changed>8,
+		"the slash range ring tracks sword reach and disappears on unequip")
+	game.inventory.move("sword",hand)
+	game.set_process(true)
 
 func _test_gate(game) -> void:
 	var gate: Dictionary = game.plan.gates[0]
@@ -726,8 +772,10 @@ func _test() -> void:
 	game.floor_state.lit_fixtures.clear()
 	game._sync_fixtures()
 	demo.resume_stage()
+	await _test_slash_marker(game)
 	await _test_gate(game)
 	await _test_wall_fade(game)
+	await _test_joined_projection(game)
 	await _test_close_wall(game)
 	await _test_closed_light_joint(game)
 	await _test_vertical_rim(game,vertical_wall,source)

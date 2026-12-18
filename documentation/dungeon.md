@@ -4,7 +4,7 @@
 
 [Playable Demo](playable-demo.md) generates four persistent floors through a separate scene and layout adapter. It shares the arena renderer, collision and actor code while supplying its own footprints, state and encounters. The sections below describe the original Demo Dungeon.
 
-The procedural expedition paints 112-world-unit wall faces around its existing collision footprints. The gates scale with the masonry and keep their original interaction points. Wall-mounted candles use their host wall's draw order. Horizontal walls clear their projected height from the north and fade back in as the player travels south through an opening.
+The procedural expedition paints 112-world-unit wall faces around its existing collision footprints. The gates scale with the masonry and keep their original interaction points. Wall-mounted candles use their host wall's draw order. Nearby horizontal walls and their adjoining vertical projections clear together from the north and fade back in as the player travels south through an opening.
 
 ## Current construction
 

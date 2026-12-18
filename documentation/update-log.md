@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-18T21:06:26+01:00
+
+Localized the wall fade to nearby visible masonry, synchronized adjoining vertical projections and mounted torches, and added a sword-equipped aiming ring at regular slash reach. Added rendering checks for local fades, joins and weapon removal.
+
+Affected paths: abbey4/expedition/floor.gd, abbey4/ink.gdshader, abbey4/overlay.gd, abbey4/painting.gd, abbey4/tools/expedition_render.gd, documentation/combat.md, documentation/dungeon.md, documentation/lighting.md and documentation/update-log.md.
+
 ## 2026-12-18T20:55:58+01:00
 
 Cleared projected horizontal walls from the north and added a half-second southbound fade. Trimmed vertical doorway caps and extended joined rims up adjoining faces. Replaced masonry relief behind gates, centered candle pools on their flames and kept burning fixtures luminous at a distance. Added timing and rendering regression checks.

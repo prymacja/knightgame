@@ -25,6 +25,7 @@ const CANDLES := [preload("res://art/candle_0.png"), preload("res://art/candle_1
 const WALL_FADE_SECONDS := .5
 var wall_phase := PackedFloat32Array()
 var north_phase := PackedFloat32Array()
+var wall_join := PackedInt32Array()
 var wall_tops := PackedFloat32Array()
 var wall_exposure := PackedFloat32Array()
 var exit_path := PackedVector2Array()
@@ -74,11 +75,17 @@ func _ready() -> void:
 	wall_phase.resize(walls.size())
 	north_phase.resize(walls.size())
 	wall_tops.resize(walls.size())
+	wall_join.resize(walls.size())
 	for i in walls.size():
 		var wall: Rect2 = walls[i]
 		wall_phase[i] = _exposure(wall)
 		north_phase[i] = float(player.y<wall.position.y)
-		wall_tops[i] = _side_top(wall)
+		wall_join[i] = _adjoining_face(wall)
+		wall_tops[i] = wall.position.y
+		if wall_join[i]>=0:
+			wall_tops[i] = walls[wall_join[i]].end.y-wall_face_height()
+	for shader: ShaderMaterial in [painting.material,painting.surfaces.material]:
+		shader.set_shader_parameter("wall_join",wall_join)
 	light.set_shader_parameter("wall_tops",wall_tops)
 	_update_cover(0.)
 	_sync_exit_path()
@@ -87,17 +94,17 @@ func _ready() -> void:
 func wall_face_height() -> float:
 	return 112.
 
-func _side_top(wall: Rect2) -> float:
+func _adjoining_face(wall: Rect2) -> int:
 	if wall.size.y<=wall.size.x:
-		return wall.position.y
+		return -1
 	# Carry the rim to the crown of the adjoining face. A free end
 	# stops at its footprint so its projection cannot cover a doorway.
 	for across: Rect2 in walls:
 		if across.size.x<=across.size.y or across.position.y>wall.position.y or across.end.y<wall.position.y:
 			continue
 		if across.end.x>=wall.position.x and across.position.x<=wall.end.x:
-			return across.end.y-wall_face_height()
-	return wall.position.y
+			return walls.find(across)
+	return -1
 
 func _exposure(wall: Rect2) -> float:
 	return smoothstep(-16.,12.,player.y-wall.end.y)
@@ -297,10 +304,10 @@ func draw_mounted_candles(canvas, wall: int) -> void:
 			_flame(canvas,_wall_fixture_wick(fixture,foot),6.,wall,foot.y)
 
 func _sprite(canvas, texture: Texture2D, foot: Vector2, support := -1,
-		brightness := Vector2.ONE, lift := 0., lit_candle := false) -> void:
+		brightness := Vector2.ONE, lift := 0., lit_candle := false, mounted := false) -> void:
 	var size := texture.get_size()*2.
 	var top := (foot-Vector2(size.x*.5,size.y)).snapped(Vector2(2,2))
-	canvas.draw_prop_sprite(texture,Rect2(top,size),support,brightness,Rect2(),false,lift,lit_candle)
+	canvas.draw_prop_sprite(texture,Rect2(top,size),support,brightness,Rect2(),false,lift,lit_candle,mounted)
 
 func _candle_foot(fixture: Dictionary, index: int) -> Vector2:
 	var base: Vector2 = fixture.sill - Vector2(0,fixture.lift)
@@ -360,7 +367,7 @@ func draw_prop(canvas, foot: Vector2, prop: Dictionary) -> void:
 			match fixture.kind:
 				"torch":
 					_sprite(canvas,WALL_TORCH,foot+Vector2(0,1)-TORCH_MOUNT_LIFT,
-						fixture.wall,Vector2.ONE,TORCH_MOUNT_LIFT.y)
+						fixture.wall,Vector2.ONE,TORCH_MOUNT_LIFT.y,false,true)
 				"brazier":
 					if _bowl_variant(fixture):
 						_sprite(canvas,BRAZIER,foot+Vector2(0,2),fixture.wall)
@@ -386,7 +393,7 @@ func draw_prop_flame(canvas, foot: Vector2, prop: Dictionary) -> void:
 		var frame := floori(clock*12.)%3
 		var top := wick.snapped(Vector2(2,2))-Vector2(10.,30.)
 		canvas.draw_prop_sprite(TORCH_FLAME,Rect2(top,TORCH_FLAME_FRAME*2.),fixture.wall,
-			Vector2.ONE,Rect2(Vector2(frame*TORCH_FLAME_FRAME.x,0),TORCH_FLAME_FRAME),true,foot.y-wick.y)
+			Vector2.ONE,Rect2(Vector2(frame*TORCH_FLAME_FRAME.x,0),TORCH_FLAME_FRAME),true,foot.y-wick.y,false,true)
 	else:
 		_flame(canvas,wick,20.,fixture.wall,foot.y)
 

@@ -316,13 +316,18 @@ func _fixture_material(support: int, flame := false, lift := 0., lit_candle := f
 	return Color(clampf(lift/100.,0.,1.),float(support+1)/32.,FLAME_SURFACE if flame else surface)
 
 func draw_prop_sprite(texture: Texture2D, dest: Rect2, support := -1, brightness := Vector2.ONE,
-		region := Rect2(), flame := false, lift := 0., lit_candle := false) -> void:
+		region := Rect2(), flame := false, lift := 0., lit_candle := false, mounted := false) -> void:
 	var source := region if region.has_area() else Rect2(Vector2.ZERO,texture.get_size())
 	# The ink pass uses zero blue with both other channels at least one
 	# to distinguish native, opaque prop texels from filtered actor art.
-	draw_texture_rect_region(texture,dest,source,Color(brightness.x,brightness.y,0.))
-	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,dest,texture.get_rid(),source,
-		_fixture_material(support,flame,lift,lit_candle))
+	var pigment := Color(brightness.x,brightness.y,0.)
+	var metadata := _fixture_material(support,flame,lift,lit_candle)
+	if mounted:
+		# Both passes decode the host wall from the unused tint alpha.
+		pigment.a = metadata.g
+		metadata.a = metadata.g
+	draw_texture_rect_region(texture,dest,source,pigment)
+	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,dest,texture.get_rid(),source,metadata)
 
 func draw_prop_flame(points: PackedVector2Array, foot: Vector2, tip: Vector2,
 		support: int, ground_y: float) -> void:
@@ -343,6 +348,7 @@ func _draw() -> void:
 	var view:=Rect2(game.camera,game.view_size).grow(4)
 	if game.has_method("draw_wall_details"):
 		material.set_shader_parameter("wall_viewer",game.player)
+		surfaces.material.set_shader_parameter("wall_viewer",game.player)
 		material.set_shader_parameter("canvas_offset",position)
 		surfaces.material.set_shader_parameter("canvas_offset",position)
 		for parameter in ["walls","rocks","wick","brightness","carried_torch"]:

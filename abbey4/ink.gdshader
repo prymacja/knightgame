@@ -4,6 +4,7 @@ shader_type canvas_item;
 varying vec4 tint;
 varying vec2 canvas_position;
 #include "res://lantern_visibility.gdshaderinc"
+uniform int wall_join[15];
 uniform vec2 wall_viewer;
 uniform vec2 canvas_offset;
 uniform bool materials = false;
@@ -14,10 +15,25 @@ void vertex() {
 	canvas_position = (MODEL_MATRIX * vec4(VERTEX, 0., 1.)).xy;
 }
 
+// Use the nearest point of the face for visibility, including the
+// projecting end of an attached side wall. Keep the ground edge solid.
+bool hidden_face(int owner, vec2 world) {
+	vec4 box=walls[owner];
+	if (world.y>=box.y || north_phase[owner]<=0.) return false;
+	vec2 eye=vec2(wall_viewer.x,min(wall_viewer.y,box.y-.5));
+	vec2 foot=vec2(clamp(world.x,box.x+1.,box.z-1.),box.y-.5);
+	float local=1.-smoothstep(96.,160.,distance(eye,foot));
+	if (local<=0.) return false;
+	float fade=smoothstep(0.,1.,north_phase[owner])*local*wall_visibility(eye,foot,owner);
+	vec2 cell=floor(world*.5);
+	return fract(52.982*fract(dot(cell,vec2(.06711,.005837))))<fade;
+}
+
 void fragment() {
 	bool prop_material = materials && (abs(tint.b-.215)<.001 || abs(tint.b-.22)<.001 || abs(tint.b-.27)<.001);
 	bool prop_pigment = !materials && tint.b==0. && tint.r>=1. && tint.g>=1.;
 	if (prop_material || prop_pigment) {
+		if (tint.a<1. && hidden_face(int(round(tint.a*32.))-1,canvas_position-canvas_offset)) discard;
 		ivec2 size = textureSize(TEXTURE,0);
 		vec4 stamp = texelFetch(TEXTURE,clamp(ivec2(UV*vec2(size)),ivec2(0),size-ivec2(1)),0);
 		vec3 data = tint.rgb;
@@ -41,12 +57,9 @@ void fragment() {
 			int owner=int(round(tint.a*32.))-1;
 			vec4 box=walls[owner];
 			vec2 world=canvas_position-canvas_offset;
-			if (box.z-box.x>=box.w-box.y) {
-				// Fade both buffers on the same world texels. The floor,
-				// actors and candles underneath keep their own lighting.
-				vec2 cell=floor(world*.5);
-				float threshold=fract(52.982*fract(dot(cell,vec2(.06711,.005837))));
-				if (world.y<box.y && threshold<smoothstep(0.,1.,north_phase[owner])) discard;
+			int host=box.z-box.x>=box.w-box.y ? owner : wall_join[owner];
+			if (host>=0 && world.y<box.y) {
+				if (hidden_face(host,world)) discard;
 				COLOR=texel;
 			} else if (materials) {
 				COLOR=texel;
