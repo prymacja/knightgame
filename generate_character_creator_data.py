@@ -1,4 +1,4 @@
-"""Package the local saint and cognomen inputs for the file:// preview page."""
+"""Package the saint and cognomen inputs for the browser preview and Abbey4."""
 
 import csv
 import json
@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parent
 SAINTS = ROOT / "saints"
 RESEARCH = SAINTS / "research"
 OUT = ROOT / "character_creator_data.js"
+GODOT_OUT = ROOT / "abbey4" / "data" / "character_creator.json"
 SIGNIFICANT_NAMES = SAINTS / "saints_calendar_by_day_366_FINAL.csv"
 TITLE_ONLY_NAMES = {
     "pope", "the", "st", "sts", "saint", "saints", "blessed", "bishop",
@@ -27,6 +28,19 @@ def normalize(value):
     text = unicodedata.normalize("NFKD", str(value or ""))
     text = "".join(char for char in text if not unicodedata.combining(char))
     return re.sub(r"[^a-z0-9]", "", text.casefold())
+
+
+def browser_normalization_map():
+    """Map non-ASCII characters to the ASCII characters the preview retains."""
+    replacements = {}
+    for codepoint in range(128, 0x110000):
+        char = chr(codepoint)
+        if not char.isalnum() and not unicodedata.decomposition(char):
+            continue
+        key = re.sub(r"[^a-z0-9]", "", unicodedata.normalize("NFKD", char).lower())
+        if key:
+            replacements[char] = key
+    return replacements
 
 
 def clean(value):
@@ -317,6 +331,10 @@ def main():
     serialized = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
     OUT.write_text("// Generated locally by generate_character_creator_data.py.\n"
                    "window.CHARACTER_CREATOR_DATA = " + serialized + ";\n", encoding="utf-8")
+    GODOT_OUT.parent.mkdir(parents=True, exist_ok=True)
+    godot_payload = dict(payload, normalizationMap=browser_normalization_map())
+    GODOT_OUT.write_text(json.dumps(godot_payload, ensure_ascii=False, separators=(",", ":")) + "\n",
+                        encoding="utf-8")
     print(f"Wrote {OUT} with {len(significant_names)} random names, "
           f"{len(saint_names)} recognized canonical names, and {len(alias_entries)} accepted aliases.")
 

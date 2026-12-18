@@ -87,12 +87,15 @@ func _draw() -> void:
 	for i in 3:
 		_diamond(Vector2(1124+24*i,63),6,GOLD)
 		_diamond(Vector2(1124+24*i,63),4,PARCHMENT if i<=game.wave else DARK)
-	if game.paused or game.phase in [game.Phase.DEAD,game.Phase.WON]:
+	if game.phase in [game.Phase.DEAD,game.Phase.WON]:
 		draw_rect(Rect2(0,0,1280,720),Color(0.015,0.017,0.016,0.72))
 		if not game.paused:
 			_seal(Vector2(640,256))
 			_words("Game over" if game.hp<=0 else "Victory",Vector2(640,355),50)
-			_words("R   Restart       Esc   Quit",Vector2(640,418),21,GOLD)
+			var escape_label := "Pause" if game.flow else "Quit"
+			_words("R   Restart       Esc   " + escape_label,Vector2(640,418),21,GOLD)
+		return
+	if game.paused:
 		return
 	if game.exploration:
 		_words("T    Return to combat       ·       F2    Toggle CRT",Vector2(640,670),20)

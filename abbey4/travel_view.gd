@@ -1,0 +1,286 @@
+extends Control
+
+signal navigate(destination: String)
+
+const KNIGHT = preload("res://art/iron.png")
+const FRAMES = preload("res://art/iron.tres")
+const EquipmentData = preload("res://equipment_data.gd")
+const MAP_SIZE := Vector2(1280, 720)
+const WALK_SPEED := 215.0
+const INTERACTION_RADIUS := 112.0
+const TEXT := Color("ddd3b9")
+const ACCENT := Color("b49a68")
+
+const WORLD_LANDMARKS := [
+	{"position": Vector2(493, 336), "label": "Dungeon entrance", "prompt": "Embark?", "destination": "dungeon"},
+	{"position": Vector2(776, 451), "label": "Town", "prompt": "Enter town?", "destination": "town"},
+]
+const TOWN_LANDMARKS := [
+	{"position": Vector2(587, 305), "label": "Armorer", "prompt": "Enter shop?", "destination": "shop"},
+	{"position": Vector2(787, 304), "label": "Apothecary (closed)", "prompt": "The apothecary is closed.", "destination": ""},
+	{"position": Vector2(984, 347), "label": "Tavern (closed)", "prompt": "The tavern is closed.", "destination": ""},
+	{"position": Vector2(382, 505), "label": "Town gate", "prompt": "Leave town?", "destination": "world"},
+]
+
+var mode := "world"
+var inventory: EquipmentData
+var player := Vector2(585, 484)
+var facing := Vector2.DOWN
+var is_walking := false
+var elapsed := 0.0
+var landmarks: Array = []
+var texture_marks: PackedVector2Array = []
+var font := SystemFont.new()
+var prompt_layer: CenterContainer
+var pending_destination := ""
+var balance: Label
+var shop_status: Label
+var buy_buttons := {}
+
+
+func configure(view_mode: String, shared_inventory: EquipmentData) -> void:
+	mode = view_mode
+	inventory = shared_inventory
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	font.font_names = PackedStringArray(["Georgia", "Times New Roman", "serif"])
+	var view_theme := Theme.new()
+	view_theme.default_font = font
+	view_theme.default_font_size = 19
+	view_theme.set_color("font_color", "Label", TEXT)
+	theme = view_theme
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if mode == "shop":
+		_build_shop()
+		return
+	landmarks = WORLD_LANDMARKS if mode == "world" else TOWN_LANDMARKS
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 83 if mode == "world" else 347
+	for index in 210:
+		texture_marks.append(Vector2(rng.randf_range(35, 1245), rng.randf_range(115, 624)))
+
+
+func _process(delta: float) -> void:
+	if mode == "shop" or is_instance_valid(prompt_layer):
+		return
+	var motion := Vector2(
+		int(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)) -
+			int(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)),
+		int(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN)) -
+			int(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP))
+	).normalized()
+	is_walking = motion != Vector2.ZERO
+	if is_walking:
+		facing = motion
+		player = (player + motion * WALK_SPEED * delta).clamp(Vector2(50, 145), Vector2(1230, 620))
+	elapsed += delta
+	queue_redraw()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if mode == "shop" or is_instance_valid(prompt_layer):
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.physical_keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]:
+			var nearby := _nearest_landmark()
+			if not nearby.is_empty():
+				get_viewport().set_input_as_handled()
+				_ask(nearby)
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		var point := get_local_mouse_position() * MAP_SIZE / size
+		for landmark in landmarks:
+			if _marker_rect(landmark.position).grow(9.0).has_point(point):
+				get_viewport().set_input_as_handled()
+				_ask(landmark)
+				break
+
+
+func _nearest_landmark() -> Dictionary:
+	var nearest := {}
+	var shortest := INTERACTION_RADIUS
+	for landmark in landmarks:
+		var distance := player.distance_to(landmark.position)
+		if distance < shortest:
+			shortest = distance
+			nearest = landmark
+	return nearest
+
+
+func _marker_rect(at: Vector2) -> Rect2:
+	return Rect2(at - Vector2(26, 42), Vector2(52, 48))
+
+
+func _draw() -> void:
+	if mode == "shop" or size.x <= 0.0 or size.y <= 0.0:
+		return
+	draw_set_transform(Vector2.ZERO, 0.0, size / MAP_SIZE)
+	var world := mode == "world"
+	draw_rect(Rect2(Vector2.ZERO, MAP_SIZE), Color("45382b") if world else Color("393b3b"))
+	var grain := Color("514332") if world else Color("454747")
+	for index in texture_marks.size():
+		var point := texture_marks[index].floor()
+		draw_rect(Rect2(point, Vector2(2 + index % 4, 2)), grain)
+	var nearest := _nearest_landmark()
+	for landmark in landmarks:
+		var box := _marker_rect(landmark.position)
+		var enabled: bool = not landmark.destination.is_empty()
+		draw_rect(box, Color("292721") if enabled else Color("303232"))
+		draw_rect(box, ACCENT if nearest == landmark else Color("747164"), false, 2)
+		_draw_centered(landmark.label, Vector2(box.get_center().x, box.end.y + 24), 17, TEXT)
+	_draw_knight()
+	_draw_centered("World Map" if world else "Town Map", Vector2(640, 66), 34, TEXT)
+	_draw_centered("WASD or arrows to move   ·   Space or Enter nearby   ·   Click a marker", Vector2(640, 682), 19, TEXT)
+
+
+func _draw_centered(label: String, center: Vector2, height: int, color: Color) -> void:
+	var width := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, height).x
+	draw_string(font, center - Vector2(width * 0.5, 0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, height, color)
+
+
+func _draw_knight() -> void:
+	var clip := "Walk" if is_walking else "Idle"
+	var span: Vector2i = FRAMES.get_meta("clips")[clip]
+	var sides: int = FRAMES.get_meta("directions")[clip]
+	var heading := posmod(roundi(facing.angle() * sides / TAU), sides)
+	var frame := floori(elapsed * (12.0 if is_walking else 3.0)) % span.y
+	var index := span.x + frame * sides + heading
+	var source := Rect2(FRAMES.get_meta("cells")[index])
+	var anchor: Vector2 = FRAMES.get_meta("anchors")[index]
+	draw_rect(Rect2(player - Vector2(13, 2), Vector2(26, 5)), Color(0.0, 0.0, 0.0, 0.28))
+	draw_texture_rect_region(KNIGHT, Rect2((player - anchor * 2.0).round(), source.size * 2.0), source)
+
+
+func _ask(landmark: Dictionary) -> void:
+	pending_destination = landmark.destination
+	prompt_layer = CenterContainer.new()
+	add_child(prompt_layer)
+	prompt_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var content := _panel(prompt_layer, 365)
+	var message := _label(landmark.prompt, 25)
+	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(message)
+	var buttons := HBoxContainer.new()
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	buttons.add_theme_constant_override("separation", 12)
+	content.add_child(buttons)
+	if pending_destination.is_empty():
+		var okay := _button("OK", func(): dismiss_prompt())
+		buttons.add_child(okay)
+		okay.grab_focus()
+		return
+	var confirm := _button("Confirm", _confirm)
+	buttons.add_child(confirm)
+	buttons.add_child(_button("Cancel", func(): dismiss_prompt()))
+	confirm.grab_focus()
+
+
+func dismiss_prompt() -> bool:
+	if not is_instance_valid(prompt_layer):
+		return false
+	prompt_layer.queue_free()
+	prompt_layer.hide()
+	prompt_layer = null
+	pending_destination = ""
+	return true
+
+
+func _confirm() -> void:
+	var destination := pending_destination
+	dismiss_prompt()
+	navigate.emit(destination)
+
+
+func _build_shop() -> void:
+	var backdrop := ColorRect.new()
+	backdrop.color = Color("1d1b19")
+	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(backdrop)
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var center := CenterContainer.new()
+	add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var content := _panel(center, 610)
+	content.add_child(_label("Armorer", 32))
+	balance = _label("", 20)
+	content.add_child(balance)
+	if inventory:
+		for item in inventory.shop_items():
+			_add_stock(content, item)
+		inventory.changed.connect(_refresh_shop)
+	shop_status = _label("", 17)
+	shop_status.custom_minimum_size.y = 25
+	content.add_child(shop_status)
+	content.add_child(_button("Back to Town", func(): navigate.emit("town")))
+	_refresh_shop()
+
+
+func _add_stock(content: VBoxContainer, item: Dictionary) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	content.add_child(row)
+	var details := VBoxContainer.new()
+	details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(details)
+	details.add_child(_label(item.label, 21))
+	details.add_child(_label(item.description, 16))
+	var buy := _button("", _purchase.bind(item))
+	buy.custom_minimum_size.x = 142
+	row.add_child(buy)
+	buy_buttons[item.id] = buy
+
+
+func _purchase(item: Dictionary) -> void:
+	if inventory.buy(item.id):
+		shop_status.text = "%s added to your backpack." % item.label
+	else:
+		shop_status.text = "Purchase unavailable."
+
+
+func _refresh_shop() -> void:
+	if not inventory:
+		balance.text = "Inventory unavailable"
+		return
+	balance.text = "Gold  %d" % inventory.gold
+	for item in inventory.shop_items():
+		var buy: Button = buy_buttons[item.id]
+		var owned: bool = inventory.owns(item.id)
+		buy.text = "Owned" if owned else "Buy · %d gold" % item.price
+		buy.disabled = owned or inventory.gold < item.price
+
+
+func _panel(parent: Control, width: float) -> VBoxContainer:
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size.x = width
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("1c1c1b")
+	style.border_color = Color("746347")
+	style.set_border_width_all(1)
+	style.content_margin_top = 20
+	style.content_margin_bottom = 20
+	style.content_margin_left = 22
+	style.content_margin_right = 22
+	panel.add_theme_stylebox_override("panel", style)
+	parent.add_child(panel)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 13)
+	panel.add_child(content)
+	return content
+
+
+func _label(words: String, height: int) -> Label:
+	var label := Label.new()
+	label.text = words
+	label.add_theme_font_size_override("font_size", height)
+	return label
+
+
+func _button(words: String, action: Callable) -> Button:
+	var button := Button.new()
+	button.text = words
+	button.custom_minimum_size = Vector2(98, 36)
+	button.pressed.connect(action)
+	return button

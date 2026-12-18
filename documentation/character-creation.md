@@ -2,7 +2,7 @@
 
 ## Current state
 
-The character creator is a standalone browser preview and supporting saint database. It is not integrated into `abbey4` and Continue does not save a character. Open `character_creator_preview.html` directly with its sibling JavaScript, CSS and generated data files. See [the preview notes](../character_creator_preview.md) and [the final datasets](../saints/FINAL_DATASETS_README.md).
+The character creator is available from Abbey4's Navigation menu. It is a standalone in-game test screen that uses the same curated saints and cognomen inputs as the browser preview. Continue emits the selected profile to the navigation host. The profile contains the entered name, cognomen, appearance options and the selected patron record when applicable. Persistent character saves and gameplay effects are future work. The original browser preview remains available in [character_creator_preview.html](../character_creator_preview.html). See [the preview notes](../character_creator_preview.md) and [the final datasets](../saints/FINAL_DATASETS_README.md).
 
 The design comes from the **Consolidate saint database** chat (`01a27b41-b4f6-7fd1-b47f-8b64584f797f`). A player can enter a recognized Christian name and receive a patron saint. An unrecognized name requires confirmation and can continue without a patron. A dice button chooses a name from the 366-day roster. The preview also explores appearance-linked cognomens and a Coat of Arms placeholder.
 
@@ -31,19 +31,20 @@ The game design maps some historical ethnonyms to portrait choices. Their meanin
 | `saints/biblical_figure_records_FINAL.csv`, `male_saint_name_aliases_FINAL.csv`, `common_name_resolutions_FINAL.csv` | Biblical identities, reviewed name variants and common-name decisions. |
 | `saints/cognomens_categorized_FINAL.csv`, `cognomen_categories_FINAL.xlsx` | Categorized cognomens and explanatory notes. |
 | `saints/saints_game_catalog_FINAL.sqlite` | Game-oriented SQLite catalog, including the calendar and recognition tables. |
-| `generate_character_creator_data.py` → `character_creator_data.js` | Packages the CSV sources into the browser's local data bundle. |
+| `generate_character_creator_data.py` → `character_creator_data.js`, `abbey4/data/character_creator.json` | Packages the same CSV inputs for the browser and Abbey4. The Godot bundle includes a Unicode normalization lookup. |
 | `character_creator_preview.html`, `.css`, `.js` | Standalone interface, appearance controls and selection behavior. |
+| [abbey4/character_creator.gd](../abbey4/character_creator.gd) | Godot screen, interactive appearance sample, patron and cognomen rules, and profile confirmation. |
 
 ## Updating the data
 
 1. Review the source identity and feast date, then record evidence and any uncertainty in the appropriate `saints/research` files. Keep one name family and one person per calendar date. Record the original selection when replacing a saint.
 2. Preview the patronage rebuild with `python saints/research/build_patronage_calendar_FINAL.py`. Use `--apply` only after reviewing the report and intended changes. The script writes the calendar and evidence outputs.
-3. Rebuild the game catalog with `python saints/build_game_catalog_FINAL.py` and the browser bundle with `python generate_character_creator_data.py` from the repository root. Consult the dataset methodology for any additional workbook rebuild steps.
-4. Verify 366 unique dates, IDs and name families. Check the alias and exception behavior, sourced patronage, unresolved blanks and the appearance-specific random pool. Open the preview and exercise recognized, unrecognized and blocked names.
+3. Rebuild the game catalog with `python saints/build_game_catalog_FINAL.py` and both UI bundles with `python generate_character_creator_data.py` from the repository root. Consult the dataset methodology for any additional workbook rebuild steps. Commit both generated bundles when the shared inputs change.
+4. Verify 366 unique dates, IDs and name families. Check the alias and exception behavior, sourced patronage, unresolved blanks and the appearance-specific random pool. Open the browser preview and the in-game screen to exercise recognized, unrecognized and blocked names.
 
 ## Future integration
 
-Keep the curated source data and name resolution separate from the UI. When implementing the in-game creator, define a saved character schema, explicit confirmation for an unrecognized name, a stable patron ID and handling for missing patronage. Reuse the reviewed rules and retain provenance for debugging. Coat of Arms, persistence and Godot integration remain open work.
+Keep the curated source data and name resolution separate from the UI. Future saves should store a versioned character record, the name as entered and a stable patron ID when present. Retain the data provenance for debugging. The Coat of Arms remains a placeholder.
 
 ## Tracing a preview result
 
@@ -57,4 +58,6 @@ Keep the curated source data and name resolution separate from the UI. When impl
 
 Check the source identity and feast evidence before editing the daily roster. Preserve the audit trail for replacements and leave unsupported patronage blank. Rebuild the bundle, then test a roster name, a reviewed alias, an unknown name, Jesus and Arthur. Change hairstyle, hair color and beard independently to check the unlocked list and the random pool.
 
-The preview uses CSS classes for portrait choices. A Godot integration still needs a versioned character schema and assets for those choices. Decide how to store the selected patron ID, name as entered and cognomen before implementing persistence.
+The browser preview uses CSS classes for portrait choices. The in-game screen draws a basic preview using the same options. One appearance choice can unlock several cognomens. Removing its qualifying trait resets a selected cognomen when no other trait still qualifies it.
+
+The Godot screen can receive a previous profile before it enters the tree. `character_confirmed` emits the current confirmed profile and `back_requested` returns control to its navigation host. If exporting Abbey4, include `data/character_creator.json` in the export filters so it can be opened through `FileAccess`.

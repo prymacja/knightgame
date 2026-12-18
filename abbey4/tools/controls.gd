@@ -41,7 +41,10 @@ func _initialize():
     await physics_frame
     mouse(MOUSE_BUTTON_LEFT,false)
     check(g.swing>0,"mouse swing")
-    for i in 30:
+    # Saved attack speed and pose linger can extend the recovery past 30 ticks.
+    for i in 120:
+        if g.swing <= 0 and not g.attack_pose_hold:
+            break
         await physics_frame
     mouse(MOUSE_BUTTON_RIGHT,true)
     await physics_frame

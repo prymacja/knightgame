@@ -6,13 +6,13 @@ Lord’s Will is a dark medieval action RPG and roguelike about a knight sent in
 
 | Location | Role |
 | --- | --- |
-| [abbey4](abbey4/Play.cmd) | Active Godot 4.8 pixel art demo. Run Play.cmd or open abbey4/project.godot. |
+| [abbey4](abbey4/Play.cmd) | Active Godot 4.8 project. Run Play.cmd or open abbey4/project.godot. Startup opens the [prototype navigation menu](documentation/game-flow.md). |
 | [documentation](documentation/README.md) | System guides, working rules and update history. Start here for focused work. |
 | [abbey3d](abbey3d/README.md) | Retired 3D experiment. Keep for reference. |
 | [insp/game-references](insp/game-references/README.md) | Game screenshots and visual references. |
 | [insp/planning-visuals](insp/planning-visuals/torchlight-reveal.html) | Early torchlight planning study. |
 | [saints](saints/FINAL_DATASETS_README.md) | Research, curated saint datasets and character creator inputs. |
-| [character_creator_preview.html](character_creator_preview.html) | Standalone character creator preview. Integration with Godot remains future work. |
+| [character_creator_preview.html](character_creator_preview.html) | Browser reference for the [in-game character creator](documentation/character-creation.md). |
 | art, scenes, scripts, project.godot | Earlier root Godot project and assets, retained for reference. |
 | combat-tuning.json | Saved Abbey4 tuning preferences. |
 | HANDOVER.md | Historical development notes and handover. |
@@ -25,4 +25,4 @@ Every commit and push must include an entry in [the update log](documentation/up
 
 ## Design background
 
-The original Lord’s Will planning document describes a town and overworld, handcrafted dungeon layouts with randomized details, combat, looting and resting phases, noncombat companions, layered armor, crafting, hunger and sanity, and a persistent Codex after permadeath. These are design goals. The demo currently concentrates on movement, combat, enemies, lighting and exploration. The planned guardian of the Oil of Mercy is the Archangel Jophiel.
+The original Lord’s Will planning document describes a town and overworld, handcrafted dungeon layouts with randomized details, combat, looting and resting phases, noncombat companions, layered armor, crafting, hunger and sanity, and a persistent Codex after permadeath. Abbey4 currently includes the dungeon combat demo and playable prototypes for navigation, character creation, equipment and a shop. The planned guardian of the Oil of Mercy is the Archangel Jophiel.

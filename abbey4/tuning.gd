@@ -20,136 +20,220 @@ const OPTIONS := [
 	["attack_linger_frames","Attack pose linger",0.,30.,1.,6.]
 ]
 const WHITE := Color("eee5ce")
-const MUTED := Color("c2baaa")
 const GOLD := Color("d2ac70")
+const VISUALS := ["distance", "wear", "saturation", "brightness", "dithering"]
+const DESTINATIONS := [
+	["Demo Dungeon", "dungeon"], ["Character Creator", "creator"],
+	["World Map", "world"], ["Town Map", "town"], ["Shop view", "shop"]
+]
+
+signal resume_requested
+signal navigate(destination: String)
 var game
 var values := {}
 var sliders := {}
 var status: Label
-var god: Button
+var tabs: TabContainer
+var pause_page: VBoxContainer
+var settings_page: VBoxContainer
+var back_button: Button
+var resume_button: Button
+var admin_buttons: Array[Button] = []
+var limitless_button: Button
+var title: Label
+var startup := false
 var path := ProjectSettings.globalize_path("res://").path_join("../combat-tuning.json").simplify_path()
 
-func _label(words: String,x:int,y:int,size:int,color:Color=WHITE) -> Label:
-	var item := Label.new()
-	item.text=words
-	item.position=Vector2(x,y)
-	item.add_theme_color_override("font_color",color)
-	item.add_theme_font_size_override("font_size",size)
-	add_child(item)
-	return item
-
-func _box(fill: Color,border: Color) -> StyleBoxFlat:
+func _box(fill: Color, border: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
-	style.bg_color=fill
-	style.border_color=border
+	style.bg_color = fill
+	style.border_color = border
 	style.set_border_width_all(1)
+	style.set_corner_radius_all(3)
 	return style
 
-func _button(words:String,x:int,y:int,w:int,action:Callable,active:=false) -> Button:
-	var b := Button.new()
-	b.text=words
-	b.position=Vector2(x,y)
-	b.size=Vector2(w,33)
-	b.add_theme_font_size_override("font_size",15)
-	b.add_theme_color_override("font_color",WHITE)
-	b.add_theme_stylebox_override("normal",_box(Color("634424") if active else Color("222323"),GOLD if active else Color("615748")))
-	b.add_theme_stylebox_override("hover",_box(Color("55432c"),GOLD))
-	b.add_theme_stylebox_override("pressed",_box(Color("70532e"),GOLD))
-	b.add_theme_stylebox_override("hover_pressed",_box(Color("846039"),GOLD))
-	b.focus_mode=Control.FOCUS_NONE
-	b.pressed.connect(action)
-	add_child(b)
-	return b
+func _button(parent: Control, words: String, action: Callable) -> Button:
+	var button := Button.new()
+	button.text = words
+	button.custom_minimum_size.y = 31
+	button.pressed.connect(action)
+	parent.add_child(button)
+	return button
+
+func _page(parent: Control) -> VBoxContainer:
+	var page := VBoxContainer.new()
+	page.add_theme_constant_override("separation", 10)
+	page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	parent.add_child(page)
+	return page
+
+func _tab(words: String) -> VBoxContainer:
+	var margin := MarginContainer.new()
+	margin.name = words
+	for side in ["top", "bottom", "left", "right"]:
+		margin.add_theme_constant_override("margin_" + side, 12)
+	tabs.add_child(margin)
+	return _page(margin)
 
 func _ready() -> void:
-	visible=false
+	layer = 20
+	visible = false
 	var data = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else {}
 	if not data is Dictionary:
-		data={}
-	var panel := Panel.new()
-	panel.position=Vector2(208,54)
-	panel.size=Vector2(864,612)
-	panel.add_theme_stylebox_override("panel",_box(Color("111314fa"),Color("786444")))
-	add_child(panel)
-	_label("Paused",244,73,27)
-	_label("Debug menu",934,83,15,GOLD)
-	_label("Player",245,126,17,GOLD)
-	_label("Enemies",656,126,17,GOLD)
-	status=_label("Mouse wheel to zoom. Save to keep your settings.",245,533,14,MUTED)
-	for i in OPTIONS.size():
-		var entry: Array=OPTIONS[i]
-		var key:String=entry[0]
-		var x := 245 if i<6 or key=="distance" else 656
-		var y := 413 if key=="distance" else 204+33*i if i<6 else 204+39*(i-6)
-		y-=42
-		if key=="attack_linger_frames":
-			x=245
-			y=508
-		elif i>=12:
-			x=245 if i%2==0 else 656
-			y=442 if i<14 else 476
-		_label(entry[1],x,y,14)
-		var value := _label("",x+295,y,14,GOLD)
-		value.custom_minimum_size.x=84
-		value.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
-		var slider := HSlider.new()
-		slider.position=Vector2(x+144,y)
-		slider.size=Vector2(170,21)
-		slider.min_value=entry[2]
-		slider.max_value=entry[3]
-		slider.step=entry[4]
-		var saved = data.get(key,entry[5])
-		slider.value=float(saved) if typeof(saved) in [TYPE_INT,TYPE_FLOAT] else entry[5]
-		slider.modulate=GOLD
-		slider.focus_mode=Control.FOCUS_NONE
-		add_child(slider)
-		sliders[key]=slider
-		values[key]=slider.value
-		var fmt := "%.0f" if key in ["jump_cost","distance","attack_linger_frames"] else "%.2f×"
-		value.text=fmt%slider.value
-		slider.value_changed.connect(func(v:float):
-			values[key]=v
-			value.text=fmt%v
-			status.text="Unsaved changes"
-		)
-	_label("0",389,393,11,MUTED)
-	_label("100",540,393,11,MUTED)
-	god=_button("",656,365,154,_toggle_god)
-	god.toggle_mode=true
-	values.godmode=data.get("godmode",true)==true
-	_show_god()
-	_label("Environment",245,410,17,GOLD)
-	_button("Spawn random enemy",824,365,211,_spawn)
-	_button("Resume",245,556,139,game.resume_game)
-	_button("Reset defaults",716,556,164,_defaults)
-	_button("Save",894,556,141,_save,true)
-	_label("Esc   Resume       R   Restart       F3   Dragon fight       F11   Fullscreen       Q   Quit",245,617,14,MUTED)
+		data = {}
+	values.godmode = data.get("godmode", true) == true
 
-func _show_god() -> void:
-	god.set_pressed_no_signal(values.godmode)
-	god.text="God mode   On" if values.godmode else "God mode   Off"
+	var shade := ColorRect.new()
+	shade.color = Color(0, 0, 0, .66)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(shade)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.add_child(center)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size.x = 700
+	panel.add_theme_stylebox_override("panel", _box(Color("111314"), Color("786444")))
+	var style := Theme.new()
+	var font := SystemFont.new()
+	font.font_names = PackedStringArray(["Georgia", "Times New Roman", "serif"])
+	style.default_font = font
+	style.default_font_size = 17
+	style.set_color("font_color", "Label", WHITE)
+	style.set_color("font_color", "Button", WHITE)
+	style.set_stylebox("normal", "Button", _box(Color("222323"), Color("615748")))
+	style.set_stylebox("hover", "Button", _box(Color("43382a"), GOLD))
+	style.set_stylebox("pressed", "Button", _box(Color("634424"), GOLD))
+	panel.theme = style
+	center.add_child(panel)
+	var margin := MarginContainer.new()
+	for side in ["top", "bottom", "left", "right"]:
+		margin.add_theme_constant_override("margin_" + side, 24)
+	panel.add_child(margin)
+	var column := _page(margin)
+	title = Label.new()
+	title.add_theme_color_override("font_color", GOLD)
+	title.add_theme_font_size_override("font_size", 28)
+	column.add_child(title)
+	pause_page = _page(column)
+	resume_button = _button(pause_page, "Continue", _resume)
+	_button(pause_page, "Settings", show_settings)
+	_button(pause_page, "Save", _save)
+	_button(pause_page, "Quit", func(): get_tree().quit())
 
-func _toggle_god() -> void:
-	values.godmode=not values.godmode
-	_show_god()
-	status.text="Infinite health and stamina" if values.godmode else "God mode disabled"
-
-func _spawn() -> void:
-	status.text=game.spawn_random()
-
-func _defaults() -> void:
+	settings_page = _page(column)
+	tabs = TabContainer.new()
+	settings_page.add_child(tabs)
+	var visuals := _tab("Visuals")
+	var mechanics := _tab("Mechanics")
 	for entry in OPTIONS:
-		sliders[entry[0]].value=entry[5]
-	values.godmode=true
-	_show_god()
-	status.text="Defaults restored. Save to keep them."
+		_add_slider(visuals if entry[0] in VISUALS else mechanics, entry, data)
+	var admin := _tab("Admin Commands")
+	var god := _button(admin, "God mode", func(): values.godmode = not values.godmode)
+	god.toggle_mode = true
+	god.set_pressed_no_signal(values.godmode)
+	admin_buttons.append(_button(admin, "Spawn random enemy", func():
+		if is_instance_valid(game):
+			status.text = game.spawn_random()
+	))
+	limitless_button = _button(admin, "Limitless mode", func():
+		if is_instance_valid(game):
+			game.set_limitless(limitless_button.button_pressed)
+			status.text = "Limitless mode enabled" if game.limitless else "Limitless mode disabled"
+	)
+	limitless_button.toggle_mode = true
+	admin_buttons.append(limitless_button)
+	var navigation := _tab("Navigation")
+	for destination in DESTINATIONS:
+		_button(navigation, destination[0], navigate.emit.bind(destination[1]))
+
+	var actions := HBoxContainer.new()
+	settings_page.add_child(actions)
+	back_button = _button(actions, "Back", show_pause)
+	_button(actions, "Reset defaults", func():
+		for entry in OPTIONS:
+			sliders[entry[0]].value = entry[5]
+		values.godmode = true
+		god.set_pressed_no_signal(true)
+		status.text = "Defaults restored. Save to keep them."
+	)
+	_button(actions, "Save", _save)
+	status = Label.new()
+	column.add_child(status)
+
+func _add_slider(parent: Control, entry: Array, data: Dictionary) -> void:
+	var key: String = entry[0]
+	var row := HBoxContainer.new()
+	parent.add_child(row)
+	var label := Label.new()
+	label.text = entry[1]
+	if key.begins_with("enemy_"):
+		label.text = "Enemy " + label.text.to_lower()
+	label.custom_minimum_size.x = 225
+	row.add_child(label)
+	var slider := HSlider.new()
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.min_value = entry[2]
+	slider.max_value = entry[3]
+	slider.step = entry[4]
+	var saved = data.get(key, entry[5])
+	slider.value = float(saved) if typeof(saved) in [TYPE_INT, TYPE_FLOAT] else entry[5]
+	row.add_child(slider)
+	sliders[key] = slider
+	values[key] = slider.value
+	var readout := Label.new()
+	readout.custom_minimum_size.x = 53
+	var fmt := "%.0f" if key in ["jump_cost", "distance", "attack_linger_frames"] else "%.2f×"
+	readout.text = fmt % slider.value
+	row.add_child(readout)
+	slider.value_changed.connect(func(value: float):
+		values[key] = value
+		readout.text = fmt % value
+		status.text = "Unsaved changes"
+	)
+
+func show_startup() -> void:
+	startup = true
+	title.text = "Lord’s Will"
+	tabs.current_tab = 3
+	show_settings(false)
+
+func show_pause() -> void:
+	startup = false
+	title.text = "Paused"
+	visible = true
+	pause_page.show()
+	settings_page.hide()
+	resume_button.grab_focus()
+
+func show_settings(reset_tab := true) -> void:
+	visible = true
+	pause_page.hide()
+	settings_page.show()
+	back_button.visible = not startup
+	for button in admin_buttons:
+		button.disabled = not is_instance_valid(game)
+	limitless_button.set_pressed_no_signal(is_instance_valid(game) and game.limitless)
+	if reset_tab:
+		tabs.current_tab = 0
+
+func escape() -> void:
+	if startup:
+		tabs.current_tab = 3
+	elif settings_page.visible:
+		show_pause()
+	else:
+		_resume()
+
+func _resume() -> void:
+	hide()
+	resume_requested.emit()
 
 func _save() -> void:
-	var file:=FileAccess.open(path,FileAccess.WRITE)
+	var file := FileAccess.open(path, FileAccess.WRITE)
 	if not file:
-		status.text="Could not open combat-tuning.json"
+		status.text = "Could not open combat-tuning.json"
 		return
-	file.store_string(JSON.stringify(values,"  ")+"\n")
+	file.store_string(JSON.stringify(values, "  ") + "\n")
 	file.flush()
-	status.text="Saved to combat-tuning.json" if file.get_error()==OK else "Could not save settings"
+	status.text = "Saved to combat-tuning.json" if file.get_error() == OK else "Could not save settings"
 	file.close()

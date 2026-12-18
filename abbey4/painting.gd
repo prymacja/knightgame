@@ -628,10 +628,10 @@ func _draw_devil(d) -> void:
 	_health(d,p)
 
 func _health(d,p: Vector2) -> void:
-	if d.hp > 0 and d.hp < (7 if d.elite else 3) and game._clear_path(game.player,d.pos):
+	if d.hp > 0 and d.hp < d.max_hp and game._clear_path(game.player,d.pos):
 		var length := 34 if d.elite else 23
 		draw_rect(Rect2(p.x-length*0.5-1,p.y+4,length+2,4),Color("130f0a"))
-		draw_rect(Rect2(p.x-length*0.5,p.y+5,length*d.hp/(7.0 if d.elite else 3.0),2),Color("d04835"))
+		draw_rect(Rect2(p.x-length*0.5,p.y+5,length*d.hp/d.max_hp,2),Color("d04835"))
 
 func _ritual(at: Vector2, progress: float, detonating: bool) -> void:
 	var ink := Color(1.0,0.31,0.12,0.55+0.45*progress)

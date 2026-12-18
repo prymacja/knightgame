@@ -12,7 +12,7 @@ Enemy behavior is implemented in [abbey4/abbey.gd](../abbey4/abbey.gd). The nest
 | Cantor | Ranged caster with 3 health. It approaches into casting range, marks the player's position, then erupts at that fixed point. The marked area has a 56-unit radius. | `abbey4/art/cantor_turn.png`, matching `_spec.png` and `.tres` metadata |
 | Amphisbaena | Two-headed dragon with 7 health and an 18-unit collision radius. It approaches and winds up a bite, with contact timed to the bite animation. | `abbey4/art/amphisbaena.png`, matching `_spec.png` and `.tres` metadata |
 
-Normal play has three waves. The last wave includes the dragon. F3 starts a dragon duel, and the pause menu can spawn a random enemy near the player, up to 12 active enemies. T enables exploration and clears the current fight. The scene uses sprite atlases at runtime. Asset creation and source model guidance belong in the asset pipeline document.
+Normal play has three waves. The last wave includes the dragon. F3 starts a dragon duel. Pause → Settings → Admin Commands can spawn a random enemy near the player, up to 12 active enemies, or enable [Limitless mode](game-flow.md). T enables exploration and clears the current fight. The scene uses sprite atlases at runtime. Asset creation and source model guidance belong in the asset pipeline document.
 
 ## Movement and attacks
 

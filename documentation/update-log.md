@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-18T11:12:17+01:00
+
+Added the Abbey4 startup and pause flow, categorized settings, demo navigation and limitless dungeon waves. Added session equipment, kill gold, a Godot character creator, world and town prototypes, and an armorer that delivers purchases to the backpack. Added a game flow regression check and updated the controls test to wait for configured attack recovery.
+
+Affected paths include README.md, abbey4/project.godot, abbey4/game_flow.gd, abbey4/game_flow.tscn, abbey4/tuning.gd, abbey4/abbey.gd, abbey4/overlay.gd, abbey4/painting.gd, abbey4/equipment*.gd, abbey4/character_creator.gd, abbey4/data/character_creator.json, abbey4/travel_view.gd, abbey4/tools/controls.gd, abbey4/tools/game_flow.gd, generate_character_creator_data.py and the related guides under documentation/.
+
 ## 2026-12-18T10:33:10+01:00
 
 Expanded all ten inspiration studies with rendering observations, interface details, linked frame studies and source notes. Replaced the short aesthetic summaries with a reference index. Added implementation and review checklists to the system guides.

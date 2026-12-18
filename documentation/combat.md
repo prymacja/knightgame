@@ -14,7 +14,9 @@ The active implementation is [abbey4/abbey.gd](../abbey4/abbey.gd). It owns inpu
 - Space queues a short directional jump. Travel locks to the preceding movement direction while the sprite can face the mouse. Jump and attack inputs are latched independently, so simultaneous input can trigger both. An attack can continue in the air. Guard is compatible with a jump when the guard conditions permit it. Movement and jump tuning affect distance, duration and stamina use.
 - A slash can step the knight forward. Hits emit directional particles and blood on the floor. A kill spills blood and sends chunks into a short simulated bounce. Injured actors leave a trail based on damage and distance traveled. The floor retains the marks for the current run.
 
-The pause menu controls movement, attack speed, jump, push strength and pose linger. Save writes the values to the root `combat-tuning.json`. God mode supplies health and stamina while leaving shield damage active. `tuning.gd` contains fallback defaults and ranges, while an existing saved file takes precedence.
+Pause → Settings → Mechanics controls movement, attack speed, jump, push strength and pose linger. Save writes the values to the root `combat-tuning.json`. God mode under Admin Commands supplies health and stamina while leaving shield damage active. `tuning.gd` contains fallback defaults and ranges, while an existing saved file takes precedence.
+
+The [equipment model](equipment.md) gates new attacks and guard, and scales player damage from equipped armor. The starting loadout preserves previous combat values. Kills award 5 gold for a Penitent, 8 for a Cantor and 15 for a dragon. Gold carries to the [town shop](world-map.md) during the session.
 
 ## Implementation guidance
 

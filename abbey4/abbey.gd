@@ -38,6 +38,7 @@ class Devil:
 	var velocity := Vector2.ZERO
 	var facing := -1.0
 	var hp := 3.
+	var max_hp := 3.
 	var landing_phase := -1.
 	var landing_time := 0.
 	var hit_stun := 0.
@@ -77,7 +78,10 @@ class Devil:
 
 	var bleed_distance := 0.
 
-var tuning := preload("res://tuning.gd").new()
+var tuning
+var flow
+var inventory = preload("res://equipment_data.gd").new()
+var limitless := false
 var settings: Dictionary
 var last_walk := Vector2.ZERO
 var queued_dir := Vector2.ZERO
@@ -266,8 +270,14 @@ func _ready() -> void:
 	tube.shader = preload("res://tube.gdshader")
 	monitor.material = tube
 	add_child(monitor)
-	tuning.game=self
-	add_child(tuning)
+	if flow:
+		tuning = flow.tuning
+	else:
+		tuning = preload("res://tuning.gd").new()
+		tuning.game = self
+		tuning.resume_requested.connect(resume_game)
+		tuning.navigate.connect(_standalone_navigation)
+		add_child(tuning)
 	settings=tuning.values
 	for rock in ROCKS:
 		obstacles.append(rock)
@@ -285,6 +295,9 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 
 func _spawn() -> void:
+	if limitless and wave >= WAVES.size():
+		_spawn_limitless()
+		return
 	for source in WAVES[wave]:
 		var d := Devil.new()
 		d.pos = source
@@ -296,12 +309,48 @@ func _spawn() -> void:
 		d.cantor = (wave == 1 and source.x == 914) or (wave == 2 and source.x == 1068)
 		if d.elite:
 			d.hp = 7
+			d.max_hp = d.hp
 			d.radius = 18
 		d.pos = _resolve(d.pos,d.radius)
 		d.facing = 1.0 if player.x > d.pos.x else -1.0
 		d.stride = randf() * 5
 		d.cooldown = 0.9 if d.cantor else (.55 if d.dragon else 0.)
 		enemies.append(d)
+
+func _spawn_limitless() -> void:
+	var slots: Array = WAVES[0] + WAVES[1] + WAVES[2]
+	slots.sort_custom(func(a: Vector2, b: Vector2):
+		return a.distance_squared_to(player) > b.distance_squared_to(player)
+	)
+	var extra := wave - WAVES.size() + 1
+	for i in mini(slots.size(), 3 + extra):
+		var d := Devil.new()
+		d.dragon = i == 0 or (extra >= 5 and i == 4)
+		d.elite = d.dragon
+		d.cantor = not d.dragon and i % 3 == 2
+		d.radius = 18. if d.dragon else 13.
+		d.pos = _resolve(slots[i], d.radius)
+		d.facing = 1. if player.x > d.pos.x else -1.
+		d.max_hp = (7. if d.dragon else 3.) + float(extra) * .75
+		d.hp = d.max_hp
+		d.cooldown = .65 if d.dragon or d.cantor else 0.
+		enemies.append(d)
+
+func set_limitless(enabled: bool) -> void:
+	limitless = enabled
+	if not enabled:
+		return
+	exploration = false
+	if phase in [Phase.WON, Phase.REST]:
+		_start_next_wave()
+	elif phase == Phase.FIGHT and enemies.is_empty():
+		_spawn()
+
+func _start_next_wave() -> void:
+	wave += 1
+	_spawn()
+	phase = Phase.FIGHT
+	phase_time = 0.
 
 # Reserve a separate material tag per enemy, including debug spawns.
 func actor_tag(d: Devil) -> float:
@@ -317,6 +366,7 @@ func spawn_random() -> String:
 	d.dragon = d.elite
 	if d.elite:
 		d.hp=7
+		d.max_hp=d.hp
 		d.radius=18.
 	# Prefer a visible, unobstructed spot. Give the dragon room for its body.
 	var start := randf()*TAU
@@ -350,6 +400,25 @@ func resume_game() -> void:
 	tuning.visible=false
 	Input.mouse_mode=Input.MOUSE_MODE_HIDDEN
 
+func pause_game() -> void:
+	paused = true
+	attack_held = false
+	attack_queue = 0.
+	tap_left = 0.
+	queued_stab = false
+	dodge_queue = 0.
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _standalone_navigation(target: String) -> void:
+	if target == "dungeon":
+		get_tree().reload_current_scene.call_deferred()
+
+func _restart() -> void:
+	if flow:
+		flow.restart_dungeon()
+	else:
+		get_tree().reload_current_scene()
+
 func jump_height() -> float:
 	var t := clampf(dodge/jump_duration,0.,1.)
 	return 8.*(1.-pow(2.*t-1.,4.))
@@ -371,14 +440,9 @@ func _notification(what: int) -> void:
 		mouse_in_window = true
 	elif what == NOTIFICATION_WM_MOUSE_EXIT:
 		mouse_in_window = false
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and phase == Phase.FIGHT:
-		paused = true
-		attack_held = false
-		attack_queue = 0.0
-		tap_left = 0.
-		queued_stab = false
-		dodge_queue = 0.0
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and phase == Phase.FIGHT and not paused:
+		pause_game()
+		tuning.show_pause()
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouse:
@@ -395,7 +459,7 @@ func _input(event: InputEvent) -> void:
 		if not event.pressed:
 			attack_held=false
 			released_after_tap=true
-		elif not paused and not attack_held:
+		elif not paused and not attack_held and inventory.can_attack():
 			attack_held=true
 			if released_after_tap and tap_left>0. and (attack_queue>0. or swing>.285):
 				if attack_queue>0.:
@@ -425,16 +489,20 @@ func _unhandled_input(event: InputEvent) -> void:
 		match event.physical_keycode:
 			KEY_F3:
 				if painting.has_method("dragon_duel"):
-					resume_game()
-					painting.dragon_duel()
+					if flow:
+						flow.restart_dungeon(true)
+					else:
+						resume_game()
+						painting.dragon_duel()
 			KEY_F2:
 				crt = not crt
 				tube.set_shader_parameter("enabled",crt)
 			KEY_T:
 				if not paused:
 					if exploration:
-						get_tree().reload_current_scene()
+						_restart()
 					else:
+						limitless = false
 						exploration = true
 						phase = Phase.FIGHT
 						enemies.clear()
@@ -445,17 +513,18 @@ func _unhandled_input(event: InputEvent) -> void:
 				var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
 			KEY_ESCAPE:
+				if flow:
+					return
 				if phase in [Phase.WON, Phase.DEAD]:
 					get_tree().quit()
 					return
-				paused = not paused
-				attack_held=false
-				attack_queue=0.
-				tap_left=0.
-				queued_stab=false
-				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if paused else Input.MOUSE_MODE_HIDDEN
+				if paused:
+					tuning.escape()
+				else:
+					pause_game()
+					tuning.show_pause()
 			KEY_R:
-				get_tree().reload_current_scene()
+				_restart()
 			KEY_Q:
 				if paused:
 					get_tree().quit()
@@ -474,7 +543,6 @@ func _move_vector() -> Vector2:
 	).normalized()
 
 func _process(dt: float) -> void:
-	tuning.visible=paused
 	if not paused:
 		clock += minf(dt, 0.05)
 		_update_cover(minf(dt,0.05))
@@ -548,10 +616,7 @@ func _physics_process(dt: float) -> void:
 		phase_time = 0
 	_knight(dt, movement, holding)
 	if phase == Phase.REST and phase_time > 2.3:
-		wave += 1
-		_spawn()
-		phase = Phase.FIGHT
-		phase_time = 0
+		_start_next_wave()
 	if phase != Phase.FIGHT:
 		return
 	for d in enemies:
@@ -560,7 +625,10 @@ func _physics_process(dt: float) -> void:
 			return
 	enemies = enemies.filter(func(d): return d.hp > 0 or d.timer > 0)
 	if enemies.is_empty() and not exploration:
-		phase = Phase.WON if wave == WAVES.size()-1 else Phase.REST
+		if limitless:
+			_start_next_wave()
+			return
+		phase = Phase.WON if wave >= WAVES.size()-1 else Phase.REST
 		phase_time = 0
 		if phase == Phase.REST:
 			hp = mini(100, hp+15)
@@ -683,7 +751,7 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 	if repair_wait <= 0.:
 		barrier = minf(100.,barrier+dt*(25. if shield_lock>0. else 14.))
 	barrier_shown = move_toward(barrier_shown,barrier,dt*360.)
-	guard = holding and shield_lock <= 0. and swing <= 0 and not pose_locked and broken <= 0. and barrier > 0.
+	guard = holding and inventory.can_guard() and shield_lock <= 0. and swing <= 0 and not pose_locked and broken <= 0. and barrier > 0.
 	guard_age = guard_age + dt if guard else 0.0
 	var launch: bool = dodge_queue>0 and stamina>=settings.jump_cost and dodge<=0 and broken<=0
 	# A simultaneous click and jump may spend the last few stamina points.
@@ -702,7 +770,7 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 	if queued_stab and (attack_queue<=0. or (stamina<STAB_COST and not settings.godmode)):
 		queued_stab=false
 	var cost:=STAB_COST if queued_stab else ATTACK_COST
-	if (attack_queue>0 or attack_held) and swing<=0 and not pose_locked and broken<=0 and (stamina>=cost or paired):
+	if (attack_queue>0 or attack_held) and inventory.can_attack() and swing<=0 and not pose_locked and broken<=0 and (stamina>=cost or paired):
 		if not settings.godmode:
 			stamina=maxf(0.,stamina-cost)
 		combo = not combo and combo_window > 0
@@ -831,6 +899,7 @@ func _sweep() -> void:
 		if d.hp <= 0:
 			d.mode = "dead"
 			d.timer = 0.
+			inventory.award_gold(15 if d.dragon else (8 if d.cantor else 5))
 			painting.spill(d.pos,axis,d.dragon)
 		elif not committed and d.landing_time<=0. and d.mode!="stagger":
 			d.landing_phase=-1.
@@ -1043,7 +1112,7 @@ func _devil(d: Devil, dt: float) -> void:
 	if guard:
 		_separate_from_guard(d)
 
-	var damage := 1.-d.hp/(7. if d.elite else 3.)
+	var damage := clampf(1.-d.hp/d.max_hp, 0., 1.)
 	if damage>0.:
 		d.bleed_distance=_trail(before,d.pos,d.bleed_distance,damage)
 
@@ -1079,7 +1148,7 @@ func _receive(d: Devil) -> void:
 	if invulnerable>0.:return
 	impulse=-toward*(276. if not d.dragon and not d.cantor else 182.)
 	if settings.godmode:return
-	hp = maxi(0,hp-(28 if d.elite else 16))
+	hp = maxi(0,hp-roundi((28. if d.elite else 16.) * inventory.damage_multiplier()))
 	painting.bleed(player,1.-hp/100.,true)
 	invulnerable = 0.62
 	injury = 1

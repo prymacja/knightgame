@@ -9,6 +9,9 @@ Use the guide for the system you are working on. Each guide records the current 
 - [Asset creation pipeline](asset-pipeline.md)
 - [Dungeon](dungeon.md)
 - [Character creation](character-creation.md)
+- [Game flow and settings](game-flow.md)
+- [Equipment](equipment.md)
+- [World map, town and shop](world-map.md)
 - [Update log](update-log.md)
 
 ## Rules for contributors
