@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-18T11:38:14+01:00
+
+Stabilized menu height, revised the character identity controls, and expanded the scrolling world map. Reworked equipment grids, item icons and hover details. Kept attack hit detection active while slash and stab trails fade, with regression checks for late contacts.
+
+Affected paths: abbey4/abbey.gd, abbey4/painting.gd, abbey4/tuning.gd, abbey4/character_creator.gd, abbey4/equipment.gd, abbey4/equipment_data.gd, abbey4/travel_view.gd, abbey4/tools/game_flow.gd, abbey4/tools/slashes.gd, documentation/combat.md, documentation/equipment.md, documentation/world-map.md, documentation/update-log.md.
+
 ## 2026-12-18T11:12:17+01:00
 
 Added the Abbey4 startup and pause flow, categorized settings, demo navigation and limitless dungeon waves. Added session equipment, kill gold, a Godot character creator, world and town prototypes, and an armorer that delivers purchases to the backpack. Added a game flow regression check and updated the controls test to wait for configured attack recovery.

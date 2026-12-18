@@ -27,6 +27,14 @@ func _initialize() -> void:
 	check(flow.tuning.pause_page.visible and not flow.tuning.settings_page.visible, "Pause opens the standard menu")
 	flow.tuning.show_settings()
 	check(flow.tuning.tabs.get_tab_count() == 4, "Settings has four tabs")
+	await process_frame
+	await process_frame
+	var tab_rect: Rect2 = flow.tuning.tabs.get_global_rect()
+	for tab in [1, 2, 3]:
+		flow.tuning.tabs.current_tab = tab
+		await process_frame
+		await process_frame
+		check(flow.tuning.tabs.get_global_rect() == tab_rect, "Settings tab %d keeps the tab strip in place" % tab)
 	flow.tuning.escape()
 	check(flow.tuning.pause_page.visible and dungeon.paused, "Back returns to Pause")
 	flow.tuning.escape()
@@ -52,8 +60,11 @@ func _initialize() -> void:
 	dungeon.cut = dungeon.Cut.THRUST
 	dungeon.swing_id += 1
 	enemy.hp = 1.
-	dungeon._sweep()
-	check(enemy.hp <= 0. and inventory.gold == 5, "A dungeon kill awards gold")
+	dungeon.swing = .06
+	dungeon._knight(1. / 60., Vector2.ZERO, false)
+	check(enemy.hp <= 0. and inventory.gold == 5, "An enemy entering the fading thrust takes damage and awards gold")
+	dungeon._knight(1. / 60., Vector2.ZERO, false)
+	check(inventory.gold == 5, "The lingering trail awards kill gold only once")
 	dungeon.set_limitless(true)
 	dungeon.phase = dungeon.Phase.FIGHT
 	dungeon.wave = 2
@@ -64,6 +75,10 @@ func _initialize() -> void:
 
 	flow.open_destination("world")
 	var world = flow.active
+	check(world.landmarks[0].position.x > world.MAP_SIZE.x, "Dungeon entrance starts off-screen")
+	world.player = world.landmarks[0].position
+	world._process(0.)
+	check(world.camera_offset.x > 0. and world._nearest_landmark() == world.landmarks[0], "World camera follows the knight to the dungeon")
 	world._ask(world.landmarks[0])
 	world._confirm()
 	await process_frame
@@ -90,9 +105,17 @@ func _initialize() -> void:
 	equipment_key.pressed = true
 	root.push_input(equipment_key)
 	check(flow.equipment.visible and not flow.active.can_process(), "E opens equipment and suspends the shop")
+	var head = flow.equipment.body_cells["head"]
+	var backpack = flow.equipment.backpack_area.get_child(0).get_child(0)
+	check(head.item_id.is_empty() and head.tooltip_text.is_empty(), "An empty body slot has no item or tooltip")
+	check(backpack.get_child_count() == 30 and backpack.get_child(0).size.x < head.size.x, "Backpack has a visible grid of smaller square slots")
+	check(backpack.get_child(0).tooltip_text.contains("Resale"), "Item tooltip shows resale information")
 	flow.equipment.close()
 	check(not flow.equipment.visible and flow.active.can_process(), "Closing equipment resumes the shop")
 	flow.open_destination("creator")
+	flow.active._name_edit.text = "Aldred"
+	flow.active._refresh_name()
+	check(flow.active._identity_title.text.begins_with("Aldred "), "The identity heading follows the entered name")
 	flow.active.character_confirmed.emit({"name": "John"})
 	check(flow.character_profile.get("name") == "John", "Character selection reaches the session")
 	flow.active.back_requested.emit()

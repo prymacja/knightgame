@@ -15,6 +15,8 @@ The starting loadout contains a sword, a shield, a helmet and a chestplate. Thos
 
 The functioning town shop sells a Reinforced Helm for 5 gold, a Reinforced Cuirass for 7 and a Copper Ring for 3. Reinforced armor lowers incoming damage below the original base when worn. The ring occupies the accessory area. Gold and items belong to the current session.
 
+The body slots show larger square icons than the accessory and backpack grids. Hover over an occupied cell to see the item name, slot, effect, protection where applicable, price and resale value. Resale values are display-only and use half the listed price rounded down.
+
 ## Code ownership
 
 - [equipment_data.gd](../abbey4/equipment_data.gd) owns item definitions, equipped locations, currency, shop stock and transaction validation. It emits `changed` after a successful purchase, equipment move or gold award.

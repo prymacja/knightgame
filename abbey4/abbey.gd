@@ -732,6 +732,12 @@ func _cell(p: Vector2,routes: AStarGrid2D) -> Vector2i:
 	return nearest
 
 func _knight(dt: float, movement: Vector2, holding: bool) -> void:
+	# Finish contacts from the last rendered trail before another swing can
+	# clear its mask or change its attack ID.
+	if not painting.touched.is_empty():
+		_sweep()
+		painting.touched.clear()
+		painting.inner_touched.clear()
 	var pose_locked:=attack_linger_frames_left>0
 	attack_pose_hold=pose_locked
 	# Count in fixed physics ticks so the slider is stable at any display FPS.
@@ -812,18 +818,10 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 			if dodge<=0:
 				impulse += direction * (175. if cut==Cut.THRUST else 221.*float(settings.slash_step))
 			flash = 0.48
-		# The thrust only deals damage once the arm has extended.
 		if cut==Cut.THRUST:
-			if swing<=.225 and swing>.105:
+			if swing>0. and (swing_phase()>=4./14. if painting.directional else swing<=.285 and swing>.10):
 				_sweep()
-		elif painting.directional and DisplayServer.get_name()!="headless":
-			# Consume every contact since the previous physics tick, including
-			# the final visible frame and the first sliver during windup.
-			if not painting.touched.is_empty():
-				_sweep()
-				painting.touched.clear()
-				painting.inner_touched.clear()
-		elif swing<=.285 and swing>.135:
+		elif (not painting.directional or DisplayServer.get_name()=="headless") and swing<=.285 and swing>(0. if painting.directional else .10):
 			_sweep()
 	velocity = velocity.move_toward(movement * speed, 1300*dt)
 	if dodge > 0:
@@ -865,12 +863,14 @@ func _sweep() -> void:
 		var outer_hit:=false
 		var inner_hit:=false
 		if cut==Cut.THRUST:
-			var depth := offset.dot(direction)
-			var side_gap:=absf(offset.cross(direction))
-			if depth<=0. or depth>Cut.STAB_REACH+body or side_gap>body+3.:
+			var facing := hold_direction if attack_pose_hold else direction
+			var depth := offset.dot(facing)
+			var side_gap:=absf(offset.cross(facing))
+			var in_reach := depth>0. and depth<=Cut.STAB_REACH+body and side_gap<=body+3.
+			outer_hit = in_reach or painting.touched.get(d,-1)==swing_id
+			if not outer_hit:
 				continue
-			outer_hit=true
-			inner_hit=depth<=(Cut.STAB_REACH+body)*INNER_SCALE and side_gap<=(body+3.)*INNER_SCALE
+			inner_hit = (in_reach and depth<=(Cut.STAB_REACH+body)*INNER_SCALE and side_gap<=(body+3.)*INNER_SCALE) or painting.inner_touched.get(d,-1)==swing_id
 		elif painting.directional and DisplayServer.get_name()!="headless":
 			outer_hit=painting.touched.get(d,-1)==swing_id
 			inner_hit=painting.inner_touched.get(d,-1)==swing_id

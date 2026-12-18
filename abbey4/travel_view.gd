@@ -6,13 +6,14 @@ const KNIGHT = preload("res://art/iron.png")
 const FRAMES = preload("res://art/iron.tres")
 const EquipmentData = preload("res://equipment_data.gd")
 const MAP_SIZE := Vector2(1280, 720)
+const WORLD_SIZE := Vector2(2880, 720)
 const WALK_SPEED := 215.0
 const INTERACTION_RADIUS := 112.0
 const TEXT := Color("ddd3b9")
 const ACCENT := Color("b49a68")
 
 const WORLD_LANDMARKS := [
-	{"position": Vector2(493, 336), "label": "Dungeon entrance", "prompt": "Embark?", "destination": "dungeon"},
+	{"position": Vector2(2410, 336), "label": "Dungeon entrance", "prompt": "Embark?", "destination": "dungeon"},
 	{"position": Vector2(776, 451), "label": "Town", "prompt": "Enter town?", "destination": "town"},
 ]
 const TOWN_LANDMARKS := [
@@ -25,6 +26,8 @@ const TOWN_LANDMARKS := [
 var mode := "world"
 var inventory: EquipmentData
 var player := Vector2(585, 484)
+var map_extent := MAP_SIZE
+var camera_offset := Vector2.ZERO
 var facing := Vector2.DOWN
 var is_walking := false
 var elapsed := 0.0
@@ -58,10 +61,11 @@ func _ready() -> void:
 		_build_shop()
 		return
 	landmarks = WORLD_LANDMARKS if mode == "world" else TOWN_LANDMARKS
+	map_extent = WORLD_SIZE if mode == "world" else MAP_SIZE
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 83 if mode == "world" else 347
-	for index in 210:
-		texture_marks.append(Vector2(rng.randf_range(35, 1245), rng.randf_range(115, 624)))
+	for index in (470 if mode == "world" else 210):
+		texture_marks.append(Vector2(rng.randf_range(35, map_extent.x - 35), rng.randf_range(115, 624)))
 
 
 func _process(delta: float) -> void:
@@ -76,7 +80,8 @@ func _process(delta: float) -> void:
 	is_walking = motion != Vector2.ZERO
 	if is_walking:
 		facing = motion
-		player = (player + motion * WALK_SPEED * delta).clamp(Vector2(50, 145), Vector2(1230, 620))
+		player = (player + motion * WALK_SPEED * delta).clamp(Vector2(50, 145), Vector2(map_extent.x - 50, 620))
+	camera_offset.x = clampf(player.x - MAP_SIZE.x * .5, 0., map_extent.x - MAP_SIZE.x)
 	elapsed += delta
 	queue_redraw()
 
@@ -91,7 +96,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				_ask(nearby)
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		var point := get_local_mouse_position() * MAP_SIZE / size
+		var point := get_local_mouse_position() * MAP_SIZE / size + camera_offset
 		for landmark in landmarks:
 			if _marker_rect(landmark.position).grow(9.0).has_point(point):
 				get_viewport().set_input_as_handled()
@@ -117,9 +122,10 @@ func _marker_rect(at: Vector2) -> Rect2:
 func _draw() -> void:
 	if mode == "shop" or size.x <= 0.0 or size.y <= 0.0:
 		return
-	draw_set_transform(Vector2.ZERO, 0.0, size / MAP_SIZE)
+	var scale_factor := size / MAP_SIZE
+	draw_set_transform(-camera_offset * scale_factor, 0.0, scale_factor)
 	var world := mode == "world"
-	draw_rect(Rect2(Vector2.ZERO, MAP_SIZE), Color("45382b") if world else Color("393b3b"))
+	draw_rect(Rect2(Vector2.ZERO, map_extent), Color("45382b") if world else Color("393b3b"))
 	var grain := Color("514332") if world else Color("454747")
 	for index in texture_marks.size():
 		var point := texture_marks[index].floor()
@@ -132,6 +138,7 @@ func _draw() -> void:
 		draw_rect(box, ACCENT if nearest == landmark else Color("747164"), false, 2)
 		_draw_centered(landmark.label, Vector2(box.get_center().x, box.end.y + 24), 17, TEXT)
 	_draw_knight()
+	draw_set_transform(Vector2.ZERO, 0.0, scale_factor)
 	_draw_centered("World Map" if world else "Town Map", Vector2(640, 66), 34, TEXT)
 	_draw_centered("WASD or arrows to move   ·   Space or Enter nearby   ·   Click a marker", Vector2(640, 682), 19, TEXT)
 

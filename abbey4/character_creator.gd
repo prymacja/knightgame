@@ -33,6 +33,7 @@ var _name_edit: LineEdit
 var _cognomen: LineEdit
 var _name_feedback: Label
 var _cognomen_note: Label
+var _identity_title: Label
 var _unlocked: Label
 var _result: Label
 var _continue: Button
@@ -134,13 +135,26 @@ func _build_ui() -> void:
 	layout.add_child(columns)
 
 	var identity := _section(columns, "Identity")
-	_label(identity, "Name")
-	_name_edit = _field(identity, profile.get("name", "John"), true, _roll_name)
-	_name_feedback = _label(identity, "", 17, QUIET, true)
+	_identity_title = _label(identity, "", 30, GOLD)
+	_identity_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var rolls := HBoxContainer.new()
+	identity.add_child(rolls)
+	_button(rolls, "Roll Name", _roll_name).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_button(rolls, "Roll Cognomen", _roll_cognomen).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var details := HBoxContainer.new()
+	details.add_theme_constant_override("separation", 16)
+	identity.add_child(details)
+	var name_column := _column(details, 8)
+	var cognomen_column := _column(details, 8)
+	name_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cognomen_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_label(name_column, "Name")
+	_name_edit = _field(name_column, profile.get("name", "John"), true)
+	_name_feedback = _label(name_column, "", 17, QUIET, true)
 	_name_feedback.custom_minimum_size.y = 70
-	_label(identity, "Cognomen")
-	_cognomen = _field(identity, profile.get("cognomen", "The Brave"), false, _roll_cognomen)
-	_cognomen_note = _label(identity, "Roll from generic and appearance-linked cognomens.", 17, QUIET, true)
+	_label(cognomen_column, "Cognomen")
+	_cognomen = _field(cognomen_column, profile.get("cognomen", "The Brave"), false)
+	_cognomen_note = _label(cognomen_column, "Roll from generic and appearance-linked cognomens.", 17, QUIET, true)
 	_cognomen_note.custom_minimum_size.y = 44
 	_label(identity, "Coat of Arms")
 	_label(identity, "Coming later", 17, QUIET)
@@ -164,8 +178,8 @@ func _build_ui() -> void:
 	appearance_layout.add_child(_portrait)
 	_label(appearance, "Unlocked cognomens", 19, GOLD)
 	_unlocked = _label(appearance, "", 17, QUIET, true)
-	var status := "%d names available to roll" % _roster.size()
-	_label(layout, status if not _roster.is_empty() else "Name data is unavailable.", 16, QUIET)
+	if _roster.is_empty():
+		_label(layout, "Name data is unavailable.", 16, QUIET)
 
 	_confirmation = ConfirmationDialog.new()
 	_confirmation.title = "Continue without a patron?"
@@ -217,16 +231,16 @@ func _button(parent: Control, caption: String, action: Callable) -> Button:
 	return button
 
 
-func _field(parent: Control, initial: String, editable: bool, roll: Callable) -> LineEdit:
-	var row := HBoxContainer.new()
-	parent.add_child(row)
+func _field(parent: Control, initial: String, editable: bool) -> LineEdit:
 	var field := LineEdit.new()
 	field.text = initial
 	field.editable = editable
 	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(field)
-	_button(row, "Roll", roll)
+	parent.add_child(field)
 	return field
+
+func _refresh_identity_title() -> void:
+	_identity_title.text = ("%s %s" % [_name_edit.text.strip_edges(), _cognomen.text]).strip_edges()
 
 
 func _select(parent: Control, caption: String, key: String, labels: Array) -> void:
@@ -268,6 +282,7 @@ func _refresh_appearance() -> void:
 	if _feature_names.has(_cognomen.text) and not terms.has(_cognomen.text):
 		_cognomen.text = "The Brave"
 		_cognomen_note.text = "The previous cognomen no longer matches the appearance."
+		_refresh_identity_title()
 	_unlocked.text = "None unlocked" if terms.is_empty() else ", ".join(terms)
 	_result.text = ""
 	_portrait.queue_redraw()
@@ -345,6 +360,7 @@ func _name_status() -> Dictionary:
 
 
 func _refresh_name() -> void:
+	_refresh_identity_title()
 	var status := _name_status()
 	_name_feedback.text = status.message
 	_name_feedback.add_theme_color_override("font_color", WARNING if status.kind in ["blocked", "unknown"] else QUIET)
@@ -366,6 +382,7 @@ func _roll_cognomen() -> void:
 			pool.append(value)
 	if not pool.is_empty():
 		_cognomen.text = pool.pick_random()
+		_refresh_identity_title()
 		_cognomen_note.text = "Matches the current appearance." if terms.has(_cognomen.text) else "Generic cognomen."
 		_result.text = ""
 

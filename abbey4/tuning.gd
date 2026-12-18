@@ -91,7 +91,7 @@ func _ready() -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.add_child(center)
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size.x = 700
+	panel.custom_minimum_size = Vector2(700, 620)
 	panel.add_theme_stylebox_override("panel", _box(Color("111314"), Color("786444")))
 	var style := Theme.new()
 	var font := SystemFont.new()
@@ -122,6 +122,8 @@ func _ready() -> void:
 
 	settings_page = _page(column)
 	tabs = TabContainer.new()
+	tabs.use_hidden_tabs_for_min_size = true
+	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	settings_page.add_child(tabs)
 	var visuals := _tab("Visuals")
 	var mechanics := _tab("Mechanics")

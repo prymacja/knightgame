@@ -10,7 +10,7 @@
 
 Use WASD or the arrow keys to walk. Press Enter or Space near a landmark, or click its marker. Confirm with the focused button or use the mouse. Escape dismisses an open prompt and otherwise opens the pause menu. Travel uses the knight's existing directional idle and walk frames. The map has no combat input.
 
-The current maps are bounded surfaces with seeded, static texture marks. Each landmark has a map position, a label, a prompt and a destination. An empty destination shows a closed notice. Map coordinates use a 1280 × 720 reference space and scale with the active view. Reopening a map resets the knight to its starting position.
+The current maps are bounded surfaces with seeded, static texture marks. The viewport uses a 1280 × 720 reference space. The world extends across 2880 units and scrolls horizontally as the knight travels east from town toward the dungeon entrance. Each landmark has a map position, label, prompt and destination. An empty destination shows a closed notice. Reopening a map resets the knight to its starting position.
 
 The shop reads stock and prices from [equipment_data.gd](../abbey4/equipment_data.gd). The shared model checks funds and ownership, deducts gold and updates the backpack together. The shop refreshes when the model emits changed. See [equipment](equipment.md) for slots and combat effects.
 

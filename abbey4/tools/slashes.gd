@@ -56,4 +56,23 @@ func _initialize():
 		print("PASS " if ok else "FAIL ",g.Cut.CLIPS[i]," contact tick ",contact," HP ",target.hp," distant HP ",far_target.hp)
 		if not ok:
 			failures+=1
+	# Place a fresh target into the visible trail after the release has passed.
+	g.set_physics_process(false)
+	g.player = Vector2(824, -850)
+	g.direction = Vector2.RIGHT
+	g.cut = 0
+	g.swing = .06
+	g.swing_duration = .495
+	g.swing_id += 1
+	var late_target = g.Devil.new()
+	late_target.pos = g.player + Vector2(55, 0)
+	g.enemies.clear()
+	g.enemies.append(late_target)
+	await process_frame
+	await RenderingServer.frame_post_draw
+	g._knight(1. / 60., Vector2.ZERO, false)
+	var late_hit: bool = late_target.hp == 2.
+	print("PASS " if late_hit else "FAIL ", "Target entering the fading rendered slash")
+	if not late_hit:
+		failures += 1
 	quit(failures)

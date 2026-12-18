@@ -20,32 +20,60 @@ class DropArea extends Panel:
 	func _drop_data(_at: Vector2, data: Variant) -> void:
 		inventory.move(data, destination)
 
-class ItemButton extends Button:
-	var item_id: String
-	var area: DropArea
+class ItemCell extends DropArea:
+	const ART_SIZE := 128.0
+	var item_id := ""
+
+	func show_item(id: String) -> void:
+		item_id = id
+		tooltip_text = "" if id.is_empty() else inventory.item_tooltip(id)
+		queue_redraw()
 
 	func _get_drag_data(_at: Vector2) -> Variant:
 		if item_id.is_empty():
 			return null
-		var preview := Button.new()
-		preview.text = text
-		preview.custom_minimum_size = size
+		var preview := ItemCell.new()
+		preview.item_id = item_id
+		preview.size = size
+		preview.position = -size * .5
 		preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		set_drag_preview(preview)
 		return item_id
 
-	func _can_drop_data(at: Vector2, data: Variant) -> bool:
-		return area._can_drop_data(at, data)
-
-	func _drop_data(at: Vector2, data: Variant) -> void:
-		area._drop_data(at, data)
+	func _draw() -> void:
+		if item_id.is_empty():
+			return
+		var scale_factor := size / ART_SIZE
+		draw_set_transform(Vector2.ZERO, 0., scale_factor)
+		var gold := Color("bd9b60")
+		var metal := Color("a6b0ae")
+		var shadow := Color("586264")
+		var reinforced := item_id.begins_with("reinforced_")
+		var slot: String = Gear.ITEMS[item_id].slot
+		match slot:
+			"head":
+				draw_rect(Rect2(28, 27, 72, 76), gold if reinforced else shadow)
+				draw_rect(Rect2(36, 36, 56, 44), metal)
+				draw_rect(Rect2(35, 54, 57, 10), Color("171a19"))
+			"chest":
+				draw_colored_polygon(PackedVector2Array([Vector2(20, 33), Vector2(45, 28), Vector2(64, 41), Vector2(83, 28), Vector2(108, 33), Vector2(94, 103), Vector2(34, 103)]), gold if reinforced else metal)
+				draw_rect(Rect2(48, 68, 32, 24), shadow)
+			"right_arm":
+				draw_line(Vector2(36, 94), Vector2(95, 29), metal, 13)
+				draw_line(Vector2(32, 72), Vector2(58, 97), gold, 8)
+				draw_line(Vector2(39, 88), Vector2(27, 101), gold, 8)
+			"left_arm":
+				draw_colored_polygon(PackedVector2Array([Vector2(26, 34), Vector2(102, 34), Vector2(93, 79), Vector2(64, 108), Vector2(35, 79)]), shadow)
+				draw_line(Vector2(64, 39), Vector2(64, 91), metal, 9)
+			"accessories":
+				draw_arc(Vector2(64, 69), 27, 0., TAU, 28, gold, 10, true)
+				draw_rect(Rect2(52, 33, 24, 17), Color("924e36"))
 
 var inventory: Gear
 var window: Panel
 var gold_label: Label
 var protection_label: Label
-var slots: Dictionary[String, DropArea] = {}
-var slot_buttons: Dictionary[String, ItemButton] = {}
+var body_cells: Dictionary[String, ItemCell] = {}
 var accessories_area: DropArea
 var backpack_area: DropArea
 
@@ -98,8 +126,8 @@ func _ready() -> void:
 	figure.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	window.add_child(figure)
 
-	_body_slot("head", "Head", Vector2(137, 104))
-	_body_slot("chest", "Chest", Vector2(137, 202))
+	_body_slot("head", "Head", Vector2(137, 91))
+	_body_slot("chest", "Chest", Vector2(137, 214))
 	_body_slot("right_arm", "Right arm", Vector2(19, 183))
 	_body_slot("left_arm", "Left arm", Vector2(255, 183))
 	protection_label = _label(window, "", Vector2(25, 389), MUTED, 15)
@@ -125,61 +153,48 @@ func close() -> void:
 func _refresh() -> void:
 	gold_label.text = "Gold  %d" % inventory.gold
 	protection_label.text = "Damage taken  %d%%" % roundi(inventory.damage_multiplier() * 100)
-	for slot in slots:
-		var area := slots[slot]
-		area.inventory = inventory
-		var button := slot_buttons[slot]
-		button.item_id = inventory.body[slot]
-		button.text = inventory.item_label(button.item_id)
-		button.tooltip_text = inventory.item_description(button.item_id)
-	_render_items(accessories_area, inventory.accessories, "Drop an accessory here")
-	_render_items(backpack_area, inventory.backpack, "Drop inventory items here")
+	for slot in body_cells:
+		var cell := body_cells[slot]
+		cell.inventory = inventory
+		cell.show_item(inventory.body[slot])
+	_render_items(accessories_area, inventory.accessories, 5, 1, 60)
+	_render_items(backpack_area, inventory.backpack, 5, 6, 62)
 
-func _render_items(area: DropArea, items: Array[String], hint: String) -> void:
+func _render_items(area: DropArea, items: Array[String], columns: int, rows: int, side: int) -> void:
 	area.inventory = inventory
 	for child in area.get_children():
 		area.remove_child(child)
 		child.queue_free()
-	if items.is_empty():
-		_label(area, hint, Vector2(10, 10), MUTED, 14)
-		return
 	var scroll := ScrollContainer.new()
 	area.add_child(scroll)
 	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.mouse_filter = Control.MOUSE_FILTER_PASS
 	var grid := GridContainer.new()
-	grid.columns = 2
+	grid.columns = columns
 	grid.mouse_filter = Control.MOUSE_FILTER_PASS
 	scroll.add_child(grid)
-	for id in items:
-		var button := _item_button(area)
-		button.item_id = id
-		button.text = inventory.item_label(id)
-		button.tooltip_text = inventory.item_description(id)
-		button.custom_minimum_size = Vector2(166, 35)
-		grid.add_child(button)
+	for index in maxi(columns * rows, items.size()):
+		var cell := _cell(area.destination, side)
+		cell.inventory = inventory
+		cell.show_item(items[index] if index < items.size() else "")
+		grid.add_child(cell)
 
 func _body_slot(slot: String, heading: String, at: Vector2) -> void:
-	var area := _area(slot, at, Vector2(118, 72))
-	_label(area, heading, Vector2(8, 4), GOLD, 14)
-	var button := _item_button(area)
-	button.position = Vector2(4, 25)
-	button.size = Vector2(110, 42)
-	area.add_child(button)
-	slots[slot] = area
-	slot_buttons[slot] = button
+	_label(window, heading, at, GOLD, 15)
+	var cell := _cell(slot, 78)
+	cell.position = at + Vector2(20, 23)
+	window.add_child(cell)
+	body_cells[slot] = cell
 
-func _item_button(area: DropArea) -> ItemButton:
-	var button := ItemButton.new()
-	button.area = area
-	button.focus_mode = Control.FOCUS_NONE
-	button.mouse_filter = Control.MOUSE_FILTER_PASS
-	button.add_theme_font_size_override("font_size", 14)
-	button.add_theme_color_override("font_color", WHITE)
-	button.add_theme_stylebox_override("normal", _style(Color("242622"), Color("62583e")))
-	button.add_theme_stylebox_override("hover", _style(Color("382f20"), GOLD))
-	return button
+func _cell(destination: String, side: int) -> ItemCell:
+	var cell := ItemCell.new()
+	cell.destination = destination
+	cell.custom_minimum_size = Vector2(side, side)
+	cell.size = cell.custom_minimum_size
+	cell.mouse_filter = Control.MOUSE_FILTER_PASS
+	cell.add_theme_stylebox_override("panel", _style(Color("0b0c0b"), Color("62583e")))
+	return cell
 
 func _area(destination: String, at: Vector2, extent: Vector2) -> DropArea:
 	var area := DropArea.new()

@@ -3,10 +3,10 @@ extends RefCounted
 signal changed
 
 const ITEMS := {
-	"sword": {"label": "Sword", "slot": "right_arm", "description": "Enables sword attacks."},
-	"shield": {"label": "Shield", "slot": "left_arm", "description": "Enables guard."},
-	"helmet": {"label": "Helmet", "slot": "head", "protection": 0.20, "description": "Protects the head."},
-	"chestplate": {"label": "Chestplate", "slot": "chest", "protection": 0.30, "description": "Protects the chest."},
+	"sword": {"label": "Sword", "slot": "right_arm", "price": 5, "description": "Enables sword attacks."},
+	"shield": {"label": "Shield", "slot": "left_arm", "price": 5, "description": "Enables guard."},
+	"helmet": {"label": "Helmet", "slot": "head", "price": 3, "protection": 0.20, "description": "Protects the head."},
+	"chestplate": {"label": "Chestplate", "slot": "chest", "price": 4, "protection": 0.30, "description": "Protects the chest."},
 	"reinforced_helm": {"label": "Reinforced Helm", "slot": "head", "protection": 0.30, "price": 5, "description": "Adds head protection."},
 	"reinforced_cuirass": {"label": "Reinforced Cuirass", "slot": "chest", "protection": 0.45, "price": 7, "description": "Adds chest protection."},
 	"copper_ring": {"label": "Copper Ring", "slot": "accessories", "price": 3, "description": "An accessory for the equipped area."},
@@ -47,6 +47,16 @@ func item_label(item_id: String) -> String:
 func item_description(item_id: String) -> String:
 	var item: Dictionary = ITEMS.get(item_id, {})
 	return item.get("description", "")
+
+func item_tooltip(item_id: String) -> String:
+	var item: Dictionary = ITEMS[item_id]
+	var lines := PackedStringArray([item.label, "Slot  %s" % String(item.slot).replace("_", " ").capitalize(), item.description])
+	if item.has("protection"):
+		lines.append("Protection  −%d%% of base damage" % roundi(item.protection * 100))
+	if item_id == "copper_ring":
+		lines.append("No combat bonus")
+	lines.append("Price  %d gold   ·   Resale  %d gold" % [item.price, floori(item.price * .5)])
+	return "\n".join(lines)
 
 func shop_items() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []

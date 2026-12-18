@@ -429,7 +429,7 @@ func _turn(tex: Texture2D, p: Vector2, facing: Vector2, clip: String, phase: flo
 		game.light.set_shader_parameter("trail_rect",Vector4(top.x,top.y,src.size.x*2.,src.size.y*2.))
 		game.light.set_shader_parameter("trail_origin",src.position)
 		game.light.set_shader_parameter("trail_alpha",fade)
-		if game.swing>0. and game.cut!=Blade.THRUST and frame>=4 and fade>.005:
+		if frame>=4 and fade>0.:
 			pending_trace=[top,src,center,angle]
 	_pose(p+Vector2(0,2.*(src.size.y-pivot.y)),tex,src,pivot.x,2.,1.,tint,1.,0.,tag)
 
