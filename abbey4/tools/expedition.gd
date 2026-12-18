@@ -168,7 +168,11 @@ func _test() -> void:
 	dungeon.player.y = edge+14.
 	dungeon._update_cover(1./60.)
 	var first_step: float = dungeon.wall_exposure[gate_index]
-	for i in 45:
+	for i in 14:
+		dungeon._update_cover(1./60.)
+	check(absf(dungeon.wall_exposure[gate_index]-.5)<.02 and absf(dungeon.north_phase[gate_index]-.5)<.02,
+		"the two doorway transitions reach midpoint after a quarter second")
+	for i in 15:
 		dungeon._update_cover(1./60.)
 	check(first_step>.0 and first_step<.2 and dungeon.wall_exposure[gate_index]>.95,
 		"crossing the wall eases illumination over time")

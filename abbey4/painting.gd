@@ -309,18 +309,20 @@ func _pose(at: Vector2, tex: Texture2D, region: Rect2, pivot: float, scale_by: f
 
 const PROP_SURFACE := .215
 const FLAME_SURFACE := .27
+const LIT_CANDLE := .22
 
-func _fixture_material(support: int, flame := false, lift := 0.) -> Color:
-	return Color(clampf(lift/100.,0.,1.),float(support+1)/32.,FLAME_SURFACE if flame else PROP_SURFACE)
+func _fixture_material(support: int, flame := false, lift := 0., lit_candle := false) -> Color:
+	var surface := LIT_CANDLE if lit_candle else PROP_SURFACE
+	return Color(clampf(lift/100.,0.,1.),float(support+1)/32.,FLAME_SURFACE if flame else surface)
 
 func draw_prop_sprite(texture: Texture2D, dest: Rect2, support := -1, brightness := Vector2.ONE,
-		region := Rect2(), flame := false, lift := 0.) -> void:
+		region := Rect2(), flame := false, lift := 0., lit_candle := false) -> void:
 	var source := region if region.has_area() else Rect2(Vector2.ZERO,texture.get_size())
 	# The ink pass uses zero blue with both other channels at least one
 	# to distinguish native, opaque prop texels from filtered actor art.
 	draw_texture_rect_region(texture,dest,source,Color(brightness.x,brightness.y,0.))
 	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,dest,texture.get_rid(),source,
-		_fixture_material(support,flame,lift))
+		_fixture_material(support,flame,lift,lit_candle))
 
 func draw_prop_flame(points: PackedVector2Array, foot: Vector2, tip: Vector2,
 		support: int, ground_y: float) -> void:
@@ -342,6 +344,7 @@ func _draw() -> void:
 	if game.has_method("draw_wall_details"):
 		material.set_shader_parameter("wall_viewer",game.player)
 		material.set_shader_parameter("canvas_offset",position)
+		surfaces.material.set_shader_parameter("canvas_offset",position)
 		for parameter in ["walls","rocks","wick","brightness","carried_torch"]:
 			material.set_shader_parameter(parameter,game.light.get_shader_parameter(parameter))
 	if game.has_method("draw_floor_path"):
@@ -461,10 +464,17 @@ func _draw_stone(i:int) -> void:
 	var wall: bool = i < game.walls.size()
 	var tint := Color(1,1,1,1. if wall and game.player.y >= game.walls[i].end.y else game.cover[i])
 	if wall and game.has_method("draw_wall_details"):
-		# The ink pass recognizes the wall tint and fades locally per texel.
+		var wall_rect: Rect2 = game.walls[i]
+		if wall_rect.size.y>wall_rect.size.x:
+			var trim := maxf(0.,game.wall_tops[i]-box.position.y)
+			box.position.y += trim
+			box.size.y -= trim
+			src.position.y += trim*.5
+			src.size.y -= trim*.5
 		tint = Color(0.,1.,1.,float(i+1)/32.)
 	draw_texture_rect_region(masonry.colors.get_texture(),box,src,tint)
-	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,box,masonry.relief.get_texture().get_rid(),src)
+	var metadata_tint := tint if tint.r==0. else Color.WHITE
+	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,box,masonry.relief.get_texture().get_rid(),src,metadata_tint)
 	if wall and game.has_method("draw_mounted_candles"):
 		game.draw_mounted_candles(self,i)
 

@@ -5,6 +5,7 @@ uniform float span=.5;
 uniform float global_light = 0.;
 uniform bool show_exit_path = false;
 uniform bool highlight_enemies = false;
+uniform float wall_tops[15];
 uniform float face_exposure[15];
 uniform float wall_height = 56.;
 uniform bool local_wall_cover = false;
@@ -107,10 +108,13 @@ float barrier_light(vec2 world, vec2 source) {
 	float rim=0.;
 	for (int i=0;i<15;i++) {
 		vec4 box=walls[i];
-		if (any(lessThan(world,box.xy)) || any(greaterThanEqual(world,box.zw))) continue;
+		float top=box.y;
+		if (box.w-box.y>box.z-box.x && wall_tops[i]<box.y && wall_tops[i]>=box.y-wall_height)
+			top=wall_tops[i];
+		if (world.x<box.x || world.y<top || any(greaterThanEqual(world,box.zw))) continue;
 		vec2 boundary=world;
 		float facing=0.;
-		if (world.y<box.y+2. && player.y<box.y) {
+		if (world.y>=box.y && world.y<box.y+2. && player.y<box.y) {
 			boundary.y=box.y-.25;
 			facing=box.y-source.y;
 		} else if (world.x<box.x+2. && player.x<box.x) {
@@ -120,6 +124,16 @@ float barrier_light(vec2 world, vec2 source) {
 			boundary.x=box.z+.25;
 			facing=source.x-box.z;
 		} else continue;
+		// A side meets the south wall at its foot. All pixels up to
+		// the crown receive light along that same unobstructed ray.
+		if (boundary.x!=world.x) {
+			for (int j=0;j<15;j++) {
+				vec4 face=walls[j];
+				if (face.z-face.x<=face.w-face.y || boundary.x<face.x || boundary.x>face.z) continue;
+				if (world.y>=face.w-wall_height && world.y<face.w && source.y>face.w)
+					boundary.y=max(boundary.y,face.w+.25);
+			}
+		}
 		float halo=ground_halo(source-boundary);
 		if (halo>0.) rim=max(rim,halo*smoothstep(0.,10.,facing)*soft_visibility(source,boundary,-1,-1));
 	}
@@ -167,6 +181,7 @@ void fragment() {
 	bool bones=mat.b>.475 && mat.b<.575;
 	bool actor=mat.b>.575 && mat.b<.92;
 	bool prop=mat.b>.207 && mat.b<.224;
+	bool lit_candle=prop && mat.b>.218;
 	bool fixture_flame=mat.b>.265 && mat.b<.278;
 	bool route=show_exit_path && mat.b>.345 && mat.b<.367;
 	if (stone) {
@@ -181,7 +196,8 @@ void fragment() {
 		if (!rock) {
 			cutaway=1.-mask;
 			if (local_wall_cover) {
-				cutaway=wall_reveal(player+wick.xy,world,walls[owner].y)*smoothstep(0.,10.,walls[owner].y-player.y);
+				vec4 box=walls[owner];
+				cutaway=box.z-box.x>=box.w-box.y ? 0. : wall_reveal(player+wick.xy,world,owner);
 				mask=1.-cutaway;
 			}
 			// End the ray just outside the face instead of rounding
@@ -338,7 +354,7 @@ void fragment() {
 		// Light the exposed layer at its ground position with the same
 		// falloff as the surrounding floor, before mixing the two layers.
 		float exposed=ground_halo(source-world);
-		ground_beam=visible(source,world,-1)*wick_power
+		ground_beam=visible(vec2(source.x,min(source.y,walls[owner].y-.25)),world,-1)*wick_power
 			*(.65*exposed*exposed+.67*exposed);
 	} else if (!local_wall_cover) {
 		beam += cutaway*(1.-sight)*wick_power*(.65*halo*halo+.67*halo);
@@ -406,6 +422,7 @@ void fragment() {
 		gloss+=water*specular_strength*vec3(1.,.82,.52)*beam*
 			(.045+streak*(.60+1.26*smoothstep(.76,.97,water)));
 	}
+	vec3 fixture_light=vec3(0.);
 	for (int i=0; i<fixture_count; i++) {
 		vec4 lamp=fixtures[i];
 		vec3 ground=fixture_grounds[i];
@@ -413,14 +430,16 @@ void fragment() {
 		vec3 ray=vec3(offset.x,lamp.w-height,offset.y);
 		// Attenuate from the wick's 3D position. Raising a sconce must
 		// not translate the pool away from the floor underneath it.
-		float gap=length(ray);
+		// Candle pools follow the visible wick, including raised clusters.
+		float gap=lamp.z<100. ? distance(world,lamp.xy) : length(ray);
 		if (gap>=lamp.z) continue;
 		float seen=soft_visibility(ground.xy,receiver,owner,int(ground.z));
 		if (wall_face) seen*=smoothstep(0.,14.,offset.y);
-		float incidence=wall_face ? 1. : mix(.27,1.,max(0.,dot(shape,normalize(vec3(offset,lamp.w-height)))));
+		float incidence=(wall_face || prop || fixture_flame || lamp.z<100.) ? 1. : mix(.27,1.,max(0.,dot(shape,normalize(vec3(offset,lamp.w-height)))));
 		float strength=pow(1.-smoothstep(0.,lamp.z,gap),1.6)*seen*brightness*incidence;
 		strength*=.88+.09*sin(clock*7.+lamp.x)+.04*sin(clock*15.+lamp.y);
 		vec3 tint=mix(vec3(1.34,.73,.32),firelight,clamp((lamp.z-82.)/170.,0.,1.));
+		fixture_light+=strength*tint;
 		light+=strength*tint;
 		gloss+=shine(n,wall_face ? ray.xy : offset,mat.g,ior)*strength*tint*mat.r*specular_strength;
 	}
@@ -433,7 +452,7 @@ void fragment() {
 	vec3 c = ceiling ? vec3(0.) : ink*light*recess + gloss + flame*vec3(.12,.03,.004);
 	if (local_wall_cover && cutaway>0.) {
 		vec3 ground_light=lantern*ground_beam*brightness;
-		c=mix(c,ink*ground_light,smoothstep(0.,.35,cutaway));
+		c=mix(c,ink*ground_light,cutaway);
 	} else if (ceiling) {
 		c=ink*light*cutaway;
 	}
@@ -441,10 +460,16 @@ void fragment() {
 		// A mount can ignore its support to receive light, but the
 		// viewer still cannot see through the wall that supports it.
 		float viewer=soft_visibility(player,receiver,-1,owner);
-		if (fixture_flame) c+=paper*.62;
-		c*=max(viewer,global_light);
+		// A distant obstruction can shadow the carried lantern without
+		// extinguishing a visible flame or the light on its stand.
+		vec3 self_lit=(max(paper,vec3(.09))+.06)*fixture_light;
+		if (fixture_flame) self_lit+=paper*.85;
+		// Sprite coverage already accounts for opaque foreground walls.
+		// Keep burning wax and flame luminous through changes in viewer distance.
+		if (lit_candle) self_lit=max(self_lit,paper*vec3(1.25,.78,.39)*brightness);
+		c=max(c*max(viewer,global_light),self_lit);
 	}
-	if (local_wall_cover && stone && owner<15 && length(world-source)<radius*1.23) {
+	if (local_wall_cover && stone && owner<15 && length(world-source)<radius*1.23+wall_height) {
 		float rim=barrier_light(world,source);
 		c=max(c,vec3(1.,.72,.41)*rim*wick_power*brightness);
 	}

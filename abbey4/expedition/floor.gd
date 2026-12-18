@@ -22,6 +22,10 @@ const WALL_TORCH = preload("res://art/wall_torch.png")
 const BRAZIER = preload("res://art/brazier_unlit.png")
 const CHEST_ART = preload("res://art/loot_chest.png")
 const CANDLES := [preload("res://art/candle_0.png"), preload("res://art/candle_1.png"), preload("res://art/candle_2.png")]
+const WALL_FADE_SECONDS := .5
+var wall_phase := PackedFloat32Array()
+var north_phase := PackedFloat32Array()
+var wall_tops := PackedFloat32Array()
 var wall_exposure := PackedFloat32Array()
 var exit_path := PackedVector2Array()
 
@@ -67,23 +71,50 @@ func _ready() -> void:
 	painting.paving.queue_redraw()
 	light.set_shader_parameter("local_wall_cover", true)
 	wall_exposure.resize(walls.size())
+	wall_phase.resize(walls.size())
+	north_phase.resize(walls.size())
+	wall_tops.resize(walls.size())
 	for i in walls.size():
-		wall_exposure[i] = _exposure(walls[i])
-	light.set_shader_parameter("face_exposure", wall_exposure)
+		var wall: Rect2 = walls[i]
+		wall_phase[i] = _exposure(wall)
+		north_phase[i] = float(player.y<wall.position.y)
+		wall_tops[i] = _side_top(wall)
+	light.set_shader_parameter("wall_tops",wall_tops)
+	_update_cover(0.)
 	_sync_exit_path()
 	_sync_fixtures()
 
 func wall_face_height() -> float:
 	return 112.
 
+func _side_top(wall: Rect2) -> float:
+	if wall.size.y<=wall.size.x:
+		return wall.position.y
+	# Carry the rim to the crown of the adjoining face. A free end
+	# stops at its footprint so its projection cannot cover a doorway.
+	for across: Rect2 in walls:
+		if across.size.x<=across.size.y or across.position.y>wall.position.y or across.end.y<wall.position.y:
+			continue
+		if across.end.x>=wall.position.x and across.position.x<=wall.end.x:
+			return across.end.y-wall_face_height()
+	return wall.position.y
+
 func _exposure(wall: Rect2) -> float:
 	return smoothstep(-16.,12.,player.y-wall.end.y)
 
 func _update_cover(dt: float) -> void:
 	super._update_cover(dt)
+	var step := dt/WALL_FADE_SECONDS
 	for i in wall_exposure.size():
-		wall_exposure[i] = lerpf(wall_exposure[i], _exposure(walls[i]), 1.-exp(-dt*7.))
-	light.set_shader_parameter("face_exposure", wall_exposure)
+		var wall: Rect2 = walls[i]
+		wall_phase[i] = move_toward(wall_phase[i],_exposure(wall),step)
+		north_phase[i] = move_toward(north_phase[i],float(player.y<wall.position.y),step)
+		wall_exposure[i] = smoothstep(0.,1.,wall_phase[i])
+	light.set_shader_parameter("face_exposure",wall_exposure)
+	light.set_shader_parameter("north_phase",north_phase)
+	painting.material.set_shader_parameter("north_phase",north_phase)
+	painting.surfaces.material.set_shader_parameter("north_phase",north_phase)
+	painting.surfaces.material.set_shader_parameter("walls",light.get_shader_parameter("walls"))
 
 func _sync_exit_path() -> void:
 	var route: AStarGrid2D = grids[13]
@@ -248,6 +279,7 @@ func draw_wall_details(canvas: Node2D, wall: int) -> void:
 			for index in arch.size():
 				arch[index] = foot+arch[index]*scale
 			canvas.draw_colored_polygon(arch, Color("141412"))
+			canvas.gate_surface(arch,foot.y,wall)
 			canvas.draw_polyline(arch, Color("756148"), 6.)
 			for x in [-16, -8, 0, 8, 16]:
 				canvas.draw_line(foot+Vector2(x,-41)*scale, foot+Vector2(x,-2)*scale, Color("464039"), 3.)
@@ -259,15 +291,16 @@ func draw_mounted_candles(canvas, wall: int) -> void:
 		if fixture.wall!=wall or fixture.kind!="candle":
 			continue
 		var foot := _fixture_foot(fixture)
-		_sprite(canvas,CANDLES[0],foot-Vector2(0,3),wall)
-		if floor_state.lit_fixtures.has(fixture.id):
+		var lit: bool = floor_state.lit_fixtures.has(fixture.id)
+		_sprite(canvas,CANDLES[0],foot-Vector2(0,3),wall,Vector2.ONE,3.,lit)
+		if lit:
 			_flame(canvas,_wall_fixture_wick(fixture,foot),6.,wall,foot.y)
 
 func _sprite(canvas, texture: Texture2D, foot: Vector2, support := -1,
-		brightness := Vector2.ONE, lift := 0.) -> void:
+		brightness := Vector2.ONE, lift := 0., lit_candle := false) -> void:
 	var size := texture.get_size()*2.
 	var top := (foot-Vector2(size.x*.5,size.y)).snapped(Vector2(2,2))
-	canvas.draw_prop_sprite(texture,Rect2(top,size),support,brightness,Rect2(),false,lift)
+	canvas.draw_prop_sprite(texture,Rect2(top,size),support,brightness,Rect2(),false,lift,lit_candle)
 
 func _candle_foot(fixture: Dictionary, index: int) -> Vector2:
 	var base: Vector2 = fixture.sill - Vector2(0,fixture.lift)
@@ -289,7 +322,8 @@ func _candles(canvas, fixture: Dictionary, flames: bool) -> void:
 		if flames:
 			_flame(canvas,_candle_wick(fixture,i),6.,support,ground_y)
 		else:
-			_sprite(canvas,CANDLES[_candle_variant(fixture,i)],foot,support,Vector2.ONE,ground_y-foot.y)
+			_sprite(canvas,CANDLES[_candle_variant(fixture,i)],foot,support,Vector2.ONE,ground_y-foot.y,
+				floor_state.lit_fixtures.has(fixture.id))
 
 func _bowl_variant(fixture: Dictionary) -> bool:
 	# Placement fixes the style across visits and existing saves.

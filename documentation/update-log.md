@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-18T20:55:58+01:00
+
+Cleared projected horizontal walls from the north and added a half-second southbound fade. Trimmed vertical doorway caps and extended joined rims up adjoining faces. Replaced masonry relief behind gates, centered candle pools on their flames and kept burning fixtures luminous at a distance. Added timing and rendering regression checks.
+
+Affected paths: abbey4/expedition/floor.gd, abbey4/ink.gdshader, abbey4/lantern.gdshader, abbey4/lantern_visibility.gdshaderinc, abbey4/masonry.gd, abbey4/painting.gd, abbey4/tools/expedition.gd, abbey4/tools/expedition_render.gd, documentation/dungeon.md, documentation/lighting.md and documentation/update-log.md.
+
 ## 2026-12-18T20:32:27+01:00
 
 Corrected wall contact shadows and lantern falloff. Wall translucency follows the moving light and visibility. Added collision-aligned horizontal and vertical highlights that stop at openings. Added renderer checks for wall contact and doorway lighting.

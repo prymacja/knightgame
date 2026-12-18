@@ -79,6 +79,13 @@ func _brick(rect: Rect2, top: float, base: float, id: int, level: float) -> void
 	var q := rect.end
 	_receiver(PackedVector2Array([p,Vector2(q.x,p.y),q,Vector2(p.x,q.y)]),[top,top,base,base],id,level)
 
+func gate_surface(arch: PackedVector2Array, sill: float, wall: int) -> void:
+	# Replace the hidden brick normals and mortar with a continuous gate plane.
+	var heights := []
+	for point in arch:
+		heights.append(sill-point.y)
+	_receiver(arch,heights,wall,.34)
+
 func _wall(w: Rect2) -> void:
 	var rng:=Wear.stream(w.position,7)
 	var bottom:=w.end.y

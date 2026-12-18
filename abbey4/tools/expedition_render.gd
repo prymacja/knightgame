@@ -21,15 +21,6 @@ func peak(game, world: Vector2, width: int = 4) -> float:
 			result = maxf(result, image.get_pixel(x, y).get_luminance())
 	return result
 
-func pigment(game, at: Vector2) -> float:
-	var image: Image = game.world_buffer.get_texture().get_image()
-	var center := Vector2i((at + game.painting.position) * .5)
-	var total := 0.
-	for y in range(center.y - 3, center.y + 3):
-		for x in range(center.x - 4, center.x + 4):
-			total += image.get_pixel(x, y).get_luminance()
-	return total / 48.
-
 func _test_wall_fade(game) -> void:
 	for wall: Rect2 in game.walls:
 		if wall.size.x < 440. or wall.size.y > 25. or wall.position.y <= game.dungeon_bounds.position.y:
@@ -44,27 +35,64 @@ func _test_wall_fade(game) -> void:
 			continue
 		var nearby := Vector2(start.x+48.,wall.position.y-48.)
 		var far := nearby+Vector2(128.,0.)
+		game.set_process(false)
+		game.player = start
+		for i in 32:
+			game._update_cover(1./60.)
+		game._process(0.)
+		await settle()
+		var index: int = game.walls.find(wall)
+		var open := _wall_count(game,nearby,index)
+		check(open==0 and _wall_count(game,far,index)==0,
+			"north of a horizontal wall the projected face clears both buffers across its width")
+		game.player.y = wall.end.y+24.
+		for i in 15:
+			game._update_cover(1./60.)
+		game._process(0.)
+		await settle()
+		var midway := _wall_count(game,nearby,index)
+		for i in 17:
+			game._update_cover(1./60.)
+		game._process(0.)
+		await settle()
+		var solid := _wall_count(game,nearby,index)
+		print("Horizontal face coverage: ",open," / ",midway," / ",solid)
+		check(midway>0 and midway<solid and solid>60,"southbound passage restores the wall gradually")
+		game.set_process(true)
 		game.player = start
 		await settle()
-		var torch_pigment := pigment(game,nearby)
-		game.inventory.move("torch","backpack")
-		await settle()
-		var dim_pigment := pigment(game,nearby)
-		var far_base := pigment(game,far)
-		game.player.y = wall.position.y-23.
-		await settle()
-		print("Reveal at range, dim, close, far change: ",torch_pigment," / ",dim_pigment," / ",pigment(game,nearby)," / ",pigment(game,far)-far_base)
-		check(absf(torch_pigment-dim_pigment)>.003,
-			"the long torch reach starts revealing a wall beyond the old cover distance")
-		check(absf(pigment(game,nearby)-dim_pigment)>.008 and absf(pigment(game,far)-far_base)<.004,
-			"the dim lantern reveals only the nearby part of the wall")
-		check(peak(game,far)<.02,"unreached masonry stays dark")
-		game.inventory.move("torch","left_arm")
 		await settle()
 		var shot: Image = root.get_texture().get_image()
 		shot.save_png(OS.get_environment("TEMP").path_join("knight-local-wall-fade.png"))
 		return
 	check(false, "generated floor supplied a long wall for the cutaway test")
+
+func _wall_count(game, at: Vector2, wall: int) -> int:
+	var tags: Image = game.surface_buffer.get_texture().get_image()
+	var center := Vector2i((at+game.painting.position)*.5)
+	var count := 0
+	for y in range(center.y-5,center.y+5):
+		for x in range(center.x-5,center.x+5):
+			var tag := tags.get_pixel(x,y)
+			if tag.b>.93 and roundi(tag.g*32.)==wall+1:
+				count+=1
+	return count
+
+func _test_gate(game) -> void:
+	var gate: Dictionary = game.plan.gates[0]
+	game.player = gate.sill+Vector2(62,48)
+	await settle()
+	await settle()
+	var tags: Image = game.surface_buffer.get_texture().get_image()
+	var center := Vector2i((gate.sill+game.painting.position)*.5)
+	var uniform_surface := true
+	for y in range(center.y-39,center.y-5):
+		for x in range(center.x-8,center.x+8):
+			var tag := tags.get_pixel(x,y)
+			if absf(tag.b-.96)>.004 or roundi(tag.g*32.)!=gate.wall+1:
+				uniform_surface=false
+	check(uniform_surface,"the gate replaces every underlying brick and mortar relief sample")
+	root.get_texture().get_image().save_png(OS.get_environment("TEMP").path_join("knight-solid-gate.png"))
 
 func face_mean(game, world: Vector2) -> float:
 	var image: Image = game.lit.get_texture().get_image()
@@ -371,8 +399,12 @@ func _test_wall_candle(game, fixture: Dictionary) -> void:
 	game.player = foot+Vector2(70.,34.)
 	await settle()
 	var visible_flame := _candle_pixels(game,wick,fixture.wall,true)
-	check(hidden_body.y<.01 and hidden_flame.x>0 and hidden_flame.y<.01 and visible_flame.y>.10,
-		"a lit candle and its flame cannot show through the supporting wall")
+	check(hidden_body.y>.02 and hidden_flame.x>0 and hidden_flame.y>.10 and visible_flame.y>.10,
+		"a burning wall candle remains self-lit on both sides of the threshold")
+	game.player = foot+Vector2(310.,50.)
+	await settle()
+	var distant := _candle_pixels(game,wick,fixture.wall,false)
+	check(distant.x>0 and distant.y>.02,"a distant candle stays luminous beyond the carried lantern")
 	game.floor_state.lit_fixtures.erase(fixture.id)
 	game._sync_fixtures()
 
@@ -506,12 +538,16 @@ func _test_closed_light_joint(game) -> void:
 		var spot := Vector2i(44,32) if box.x>0 else Vector2i(32,20 if box.w<65 else 44)
 		check(rendered.get_pixelv(spot).get_luminance()>.08,
 			"open floor stays illuminated one world unit from wall %s" % box)
-	# A south jamb projects across this passage. The rim must stop at
-	# the collision gap even when that jamb fills the material buffer.
+	# A free jamb leaves paving visible across the entire opening.
 	boxes[0]=Vector4(90,-40,110,44)
 	boxes[1]=Vector4(90,84,110,170)
 	lamp.set_shader_parameter("walls",boxes)
-	canvas.fill_rect(Rect2i(45,0,10,64),Color(.5,2./32.,.98))
+	var tops := PackedFloat32Array()
+	for box in boxes:
+		tops.append(box.y)
+	lamp.set_shader_parameter("wall_tops",tops)
+	canvas.fill_rect(Rect2i(45,0,10,22),Color(.5,1./32.,.98))
+	canvas.fill_rect(Rect2i(45,42,10,22),Color(.5,2./32.,.98))
 	lamp.set_shader_parameter("material_map",ImageTexture.create_from_image(canvas))
 	exposures.fill(0.)
 	lamp.set_shader_parameter("face_exposure",exposures)
@@ -520,6 +556,48 @@ func _test_closed_light_joint(game) -> void:
 	check(rendered.get_pixel(45,18).get_luminance()>.1 and rendered.get_pixel(45,46).get_luminance()>.1
 		and rendered.get_pixel(45,32).get_luminance()>.01
 		and absf(rendered.get_pixel(45,32).get_luminance()-rendered.get_pixel(46,32).get_luminance())<.025,"the side highlight stops across a walkable door opening")
+	# A side wall joined to a north wall continues up the visible face.
+	boxes[0]=Vector4(5,98,90,118)
+	boxes[1]=Vector4(90,118,110,220)
+	tops[1]=6.
+	lamp.set_shader_parameter("wall_tops",tops)
+	lamp.set_shader_parameter("walls",boxes)
+	lamp.set_shader_parameter("player",Vector2(65,145))
+	lamp.set_shader_parameter("carried_torch",0.)
+	canvas.fill_rect(Rect2i(45,3,10,61),Color(1.,2./32.,.98))
+	lamp.set_shader_parameter("material_map",ImageTexture.create_from_image(canvas))
+	await settle()
+	rendered=buffer.get_texture().get_image()
+	var crown := rendered.get_pixel(45,3).get_luminance()
+	var lower := rendered.get_pixel(45,50).get_luminance()
+	print("Dim rim, crown and lower face: ",crown," / ",lower)
+	check(crown>.02 and lower>.02 and absf(crown-lower)<.025,
+		"the dim lantern reaches the crown of the adjoining south face along the side rim")
+	# A wall between the viewer and a distant burning fixture blocks
+	# carried light. The fixture still illuminates its own sprite.
+	boxes[0]=Vector4(0,90,128,110)
+	boxes[1]=Vector4(-9010,-9010,-9000,-9000)
+	lamp.set_shader_parameter("walls",boxes)
+	lamp.set_shader_parameter("player",Vector2(65,400))
+	canvas.fill(Color.BLACK)
+	canvas.set_pixel(32,32,Color(.2,0.,.27))
+	canvas.set_pixel(32,35,Color(.14,0.,.215))
+	lamp.set_shader_parameter("material_map",ImageTexture.create_from_image(canvas))
+	var lamps := PackedVector4Array()
+	lamps.resize(8)
+	lamps[0]=Vector4(65,65,82,20)
+	var grounds := PackedVector3Array()
+	grounds.resize(8)
+	grounds[0]=Vector3(65,85,-1)
+	lamp.set_shader_parameter("fixtures",lamps)
+	lamp.set_shader_parameter("fixture_grounds",grounds)
+	lamp.set_shader_parameter("fixture_count",1)
+	await settle()
+	rendered=buffer.get_texture().get_image()
+	check(rendered.get_pixel(32,32).get_luminance()>.1 and rendered.get_pixel(32,35).get_luminance()>.05,
+		"a distant burning fixture lights its flame and stand outside the player halo")
+	check(rendered.get_pixel(27,32).get_luminance()>rendered.get_pixel(27,42).get_luminance(),
+		"candle illumination peaks at the flame instead of its ground projection")
 	buffer.queue_free()
 
 func _initialize() -> void:
@@ -601,6 +679,8 @@ func _test() -> void:
 		return
 	game.player = source
 	await settle()
+	demo.resume_stage()
+	await settle()
 	var dim := peak(game, clear)
 	demo.buy_supply("torch")
 	demo.inventory.move("torch", "left_arm")
@@ -645,6 +725,8 @@ func _test() -> void:
 	check(gain > 4., "a lit wall fixture adds visible light to the floor")
 	game.floor_state.lit_fixtures.clear()
 	game._sync_fixtures()
+	demo.resume_stage()
+	await _test_gate(game)
 	await _test_wall_fade(game)
 	await _test_close_wall(game)
 	await _test_closed_light_joint(game)

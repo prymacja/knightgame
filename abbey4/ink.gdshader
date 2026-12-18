@@ -15,7 +15,7 @@ void vertex() {
 }
 
 void fragment() {
-	bool prop_material = materials && (abs(tint.b-.215)<.001 || abs(tint.b-.27)<.001);
+	bool prop_material = materials && (abs(tint.b-.215)<.001 || abs(tint.b-.22)<.001 || abs(tint.b-.27)<.001);
 	bool prop_pigment = !materials && tint.b==0. && tint.r>=1. && tint.g>=1.;
 	if (prop_material || prop_pigment) {
 		ivec2 size = textureSize(TEXTURE,0);
@@ -37,12 +37,23 @@ void fragment() {
 			float density=max(pigment.g,pigment.r*.57);
 			texel.a*=smoothstep(.043,.115,density);
 		}
-		if (!materials && tint.r==0. && tint.g==1. && tint.b==1. && tint.a<1.) {
+		if (tint.r==0. && tint.g==1. && tint.b==1. && tint.a<1.) {
 			int owner=int(round(tint.a*32.))-1;
-			float north=walls[owner].y;
-			float local=wall_reveal(wall_viewer+wick.xy,canvas_position-canvas_offset,north)
-				*smoothstep(0.,10.,north-wall_viewer.y);
-			COLOR = vec4(texel.rgb, texel.a*(1.-local));
+			vec4 box=walls[owner];
+			vec2 world=canvas_position-canvas_offset;
+			if (box.z-box.x>=box.w-box.y) {
+				// Fade both buffers on the same world texels. The floor,
+				// actors and candles underneath keep their own lighting.
+				vec2 cell=floor(world*.5);
+				float threshold=fract(52.982*fract(dot(cell,vec2(.06711,.005837))));
+				if (world.y<box.y && threshold<smoothstep(0.,1.,north_phase[owner])) discard;
+				COLOR=texel;
+			} else if (materials) {
+				COLOR=texel;
+			} else {
+				float local=wall_reveal(wall_viewer+wick.xy,world,owner);
+				COLOR=vec4(texel.rgb,texel.a*(1.-local));
+			}
 		} else {
 			COLOR = texel * tint;
 		}

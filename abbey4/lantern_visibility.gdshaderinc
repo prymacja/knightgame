@@ -1,3 +1,4 @@
+uniform float north_phase[15];
 uniform vec4 walls[15];
 uniform vec3 rocks[11];
 uniform vec3 wick = vec3(0.,0.,1.);
@@ -65,10 +66,13 @@ float ground_halo(vec2 offset) {
 
 // Only reveal paving on the viewer's side of the solid footprint.
 // Both passes use the same moving light, occluders and falloff.
-float wall_reveal(vec2 source, vec2 world, float north_y) {
-	if (world.y>=north_y) return 0.;
+float wall_reveal(vec2 source, vec2 world, int owner) {
+	float north_y=walls[owner].y;
+	if (world.y>=north_y || north_phase[owner]<=0.) return 0.;
 	float halo=ground_halo(source-world);
 	if (halo<=0.) return 0.;
-	float reachable=soft_visibility(source,world,-1,-1);
+	// Keep the fade continuous while the lamp crosses the jamb.
+	source.y=min(source.y,north_y-.25);
+	float reachable=soft_visibility(source,world,-1,-1)*smoothstep(0.,1.,north_phase[owner]);
 	return .94*smoothstep(0.,.38,halo*brightness*wick.z)*reachable;
 }
