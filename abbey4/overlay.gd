@@ -5,11 +5,11 @@ const PARCHMENT := Color("e1d3b1")
 const GOLD := Color("b19563")
 const DARK := Color("100f0d")
 var game
-var face := SystemFont.new()
+var face := preload("res://interface_font.tres")
 var reticle := Node2D.new()
 
 func _ready() -> void:
-	face.font_names = PackedStringArray(["Georgia", "Times New Roman", "serif"])
+
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	reticle.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	reticle.show_behind_parent = true

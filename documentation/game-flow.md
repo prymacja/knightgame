@@ -1,20 +1,29 @@
 # Game flow and settings
 
-[game_flow.tscn](../abbey4/game_flow.tscn) is Abbey4's startup scene. [game_flow.gd](../abbey4/game_flow.gd) owns navigation, pause and the shared session inventory. Startup opens the Navigation tab. It offers Demo Dungeon, Character Creator, World Map, Town Map, Shop view and [Playable Demo](playable-demo.md). Selecting a destination replaces the active stage. Selecting Demo Dungeon starts a fresh encounter at the abbey starting point. The dungeon scene remains directly runnable for its regression tools.
+Abbey4 starts at [game_flow.tscn](../abbey4/game_flow.tscn). Its launcher offers **Dungeon Demo**, **Game Demo**, and **Settings**.
 
-## Pause and settings
+- **Dungeon Demo** runs the curated single-floor arena with independent session equipment, the original combat encounters, and its combat debug tools. It has no connection to Game Demo saves or travel. Escape opens pause, where **Main Menu** returns to the launcher. The arena scene can also run directly.
+- **Game Demo** opens the [expedition run slots](playable-demo.md). It connects the character creator, world map, town services, and four procedural floors.
+- **Settings** opens the visual and combat tuning tabs without loading either demo. **Save** writes tuning values to the root `combat-tuning.json`.
 
-Escape opens the pause menu. Continue returns to the current stage. Save writes tuning values to the root `combat-tuning.json`. Settings opens the developer controls. Escape or Back returns from Settings to Pause. An active map prompt can be dismissed with Escape before opening Pause.
+## Game Demo Navigation
 
-| Tab | Controls |
+Press Escape and choose **Navigation**, or open the Navigation tab under in-run Settings. The teleports are for playtesting and bypass the normal travel and anchor requirements. They are available once a run is active.
+
+| Destination | Arrival |
 | --- | --- |
-| Visuals | Camera distance, wear, saturation, brightness and dithering |
-| Mechanics | Player movement, attacks, jump, enemy attack and recovery timing, knockback and pose linger |
-| Admin Commands | God mode, Spawn random enemy and Limitless mode |
-| Navigation | Direct access to the five prototype destinations and Playable Demo |
+| Character Creator | Edit the current knight. Confirm or go back to return to the same location. |
+| World Map | On the road outside town. |
+| Town | Just inside the town gate. |
+| Armorer, Provisioner, Tavern | Inside the chosen service. |
+| Floors 1–4 | At the last saved position on a visited floor or the arrival gate on a new floor. |
 
-Admin spawning and Limitless mode require an active dungeon. Limitless mode skips the inter-wave rest and starts the next wave immediately. The first three waves use the existing roster. Later waves increase enemy health and add enemies up to the number of fixed spawn positions. Turning the mode off lets the active wave finish under the normal stage rules. R restarts the active dungeon with its current Limitless setting. A fresh selection from Navigation starts in standard mode.
+The run keeps its identity, gold, supplies, inventory, and saved floor changes across teleports. On a regular expedition the map, stairs and unlocked anchors still work independently of Navigation.
 
-Developer destinations share session inventory, earned gold and the confirmed character profile. The Playable Demo stores separate profiles, inventories and run state in three resumable slots. Its pause screen offers Suspend and Return. Developer spawning, God mode and Limitless are available in the original arena. The Save button stores tuning preferences. Stage transitions preserve session data, and launching the game again creates a fresh session. See [Equipment](equipment.md), [World map and shop](world-map.md) and [Character creation](character-creation.md) for the corresponding stage behavior.
+## Pause and rendering
 
-Run `godot --path abbey4 --headless --fixed-fps 60 --script res://tools/game_flow.gd` from the repository root to verify startup, pause, equipment effects, limitless waves, navigation and purchases.
+The arena's debug settings include God mode, Spawn random enemy and Limitless mode. Arena restart preserves the current Limitless setting. Game Demo pause includes Suspend and Return, which saves the current expedition and returns to its slot list.
+
+Both demos and the launcher use the same screen CRT pass for scene, HUD and menus. Paused and menu views use flat sampling coordinates so visible button bounds stay aligned with mouse input. Signal effects still apply to the entire frame.
+
+Run `godot --path abbey4 --headless --fixed-fps 60 --script res://tools/game_flow.gd` from the repository root to verify the launcher, independent arena, and in-run teleports.

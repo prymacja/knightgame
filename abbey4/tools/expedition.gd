@@ -16,6 +16,8 @@ func _initialize() -> void:
 func _generation() -> void:
 	var valid := true
 	var deterministic := true
+	var wall_features := true
+	var existing_seeds := true
 	var alternate := false
 	var populations := {}
 	var signatures := {}
@@ -27,12 +29,23 @@ func _generation() -> void:
 				print("Invalid seed ", seed_value, " depth ", depth)
 				continue
 			deterministic = deterministic and plan == Layout.generate(seed_value, depth)
+			for attempt in 16:
+				var prior := Layout._layout(Layout._roll(seed_value, depth, 1, attempt))
+				Layout._populate(prior, seed_value, depth, attempt)
+				if Layout._valid(prior):
+					existing_seeds = existing_seeds and prior.walls == plan.walls and prior.enemies == plan.enemies and prior.containers == plan.containers
+					break
+			for feature: Dictionary in plan.gates + plan.fixtures:
+				var wall: Rect2 = plan.walls[feature.wall]
+				wall_features = wall_features and is_equal_approx(feature.sill.y,wall.end.y) and feature.position.y > wall.end.y
 			if depth == 0:
 				populations[plan.theme] = true
 				signatures[str(plan.walls)] = true
 				var routes := Layout.route_grid(plan, plan.route_alternates[0])
 				alternate = alternate or not routes.get_id_path(Layout.cell_at(plan.entry), Layout.cell_at(plan.exit)).is_empty()
 	check(valid, "48 layouts pass route, obstacle and spawn-clearance validation")
+	check(existing_seeds, "wall features preserve original geometry, foes and caches for tested seeds")
+	check(wall_features, "stairs and fixtures attach to south-facing masonry")
 	check(deterministic, "generated geometry, spawns and loot reproduce for the same seed")
 	check(signatures.size() == 12 and populations.size() == 3, "seeds vary geometry and monastery populations")
 	check(alternate, "at least one seed retains a route after an alternate door is blocked")
@@ -50,6 +63,12 @@ func _walk(game, target: Vector2) -> bool:
 		if steps == 40:
 			return false
 	return game.player.distance_to(target) < 30.
+
+func press(key: Key) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = key
+	event.pressed = true
+	root.push_input(event)
 
 func _test() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -71,6 +90,7 @@ func _test() -> void:
 		check(demo.run.location == "floor" and demo.run.depth == 0, "fresh process resumes the saved floor")
 		check(demo.stage.floor_state.broken.size() == 1 and demo.stage.floor_state.opened.size() == 1, "destroyed rubble and opened cache survive process restart")
 		check(demo.stage.enemies.size() + 1 == demo.stage.plan.enemies.size(), "killed enemy does not respawn")
+		check(demo.stage.floor_state.lit_fixtures.size() == 1, "lit wall fixture survives process restart")
 		demo.stage.hp = 0
 		demo._process(0.)
 		check(demo.store.load_slot(slot).is_empty(), "death removes the suspended slot")
@@ -84,30 +104,61 @@ func _test() -> void:
 		quit(failures)
 		return
 	demo._choose_knight(slot)
-	demo.selected_profile = {"name": "Martin", "cognomen": "The Quiet"}
-	demo.seed_text = "42"
-	demo._start_run()
+	check(is_instance_valid(demo.stage) and demo.stage.expedition_setup and demo.dialog == null, "selecting a new slot opens Character Creator immediately")
+	demo.stage.seed_override = "42"
+	demo.stage._name_edit.text = "Martin"
+	demo.stage._confirm({})
+	await process_frame
+	await process_frame
 	check(demo.run.location == "town" and demo.run.seed == 42 and demo.run.profile.name == "Martin", "start a seeded expedition with the selected knight")
 	check(demo.buy_supply("food") and demo.buy_supply("torch") and demo.buy_supply("fuel") and demo.buy_supply("fuel"), "purchase food, torch and fuel")
 	check(demo.inventory.gold == 9 and not demo.buy_supply("torch"), "shop charges prices and keeps one torch")
+	check(not demo.hud.visible and not demo.stage.show_instructions, "map and readout help start hidden")
+	press(KEY_F3)
+	check(demo.hud.visible and demo.stage.show_instructions, "F3 enables the map and player readouts")
+	press(KEY_F3)
+	demo._show_supplies()
+	press(KEY_E)
+	var backpack = flow.equipment.backpack_area.get_child(0).get_child(0)
+	check(flow.equipment.visible and backpack.get_child(0).quantity == 1 and backpack.get_child(2).quantity == 2,
+		"Provisioner purchases are visible as backpack stacks")
+	press(KEY_E)
+	demo._leave_supplies()
+	demo._travel("shop")
+	check(demo.stage.buy_buttons["reinforced_helm"].text == "Buy for 5 gold", "Armorer labels use readable prices")
+	demo.stage.buy_buttons["reinforced_helm"].pressed.emit()
+	press(KEY_E)
+	backpack = flow.equipment.backpack_area.get_child(0).get_child(0)
+	check(backpack.get_child(0).item_id == "reinforced_helm", "Armorer purchase appears in expedition equipment")
+	press(KEY_E)
+	demo._travel("town")
 	demo.stage.player = Vector2(382, 505)
 	demo.stage._ask(demo.stage.landmarks[3])
 	demo.stage._confirm()
 	await process_frame
 	await process_frame
-	demo.stage.player = Vector2(2410, 336)
+	demo.stage.player = demo.stage.landmarks[0].position
 	demo.stage._process(0.)
 	demo.stage._ask(demo.stage.landmarks[0])
 	demo.stage._confirm()
 	await process_frame
 	await process_frame
-	check(demo.run.location == "world" and is_instance_valid(demo.dialog), "fixed world map opens the expedition gate")
-	demo._enter_floor(0)
+	check(demo.run.location == "floor" and demo.run.depth == 0 and demo.dialog == null, "Embark goes directly to floor 1")
+	demo._interact()
+	check(demo.run.location == "world" and demo.stage.player.distance_to(demo.stage.landmarks[0].position) < 112.,
+		"ascending from floor 1 returns outside the monastery")
+	demo._travel("dungeon")
 	await process_frame
 	var dungeon = demo.stage
 	check(_walk(dungeon, dungeon.plan.exit) and dungeon.enemies.all(func(foe): return foe.hp == foe.max_hp), "knight movement follows a connected route without attacking")
 	check(dungeon.rocks.size() == 11 and dungeon.walls.size() == 15 and not dungeon.has_regent, "generated floor supplies registered shader footprints")
-	check(demo.light_torch() and demo.run.burn > 0. and demo.run.fuel == 1, "torch consumes fuel")
+	press(KEY_E)
+	check(flow.equipment.visible and flow.equipment.view_only and flow.equipment.body_cells.head._get_drag_data(Vector2.ZERO) == null,
+		"Alert inventory can be inspected with dragging disabled")
+	press(KEY_E)
+	var fixture: Dictionary = dungeon.plan.fixtures[0]
+	check(demo.light_fixture(fixture) and demo.run.fuel == 2 and dungeon.floor_state.lit_fixtures.has(fixture.id),
+		"torch lights a wall fixture without consuming fuel")
 	var cache: Dictionary = dungeon.plan.containers[0]
 	check(demo.open_cache(cache) and not demo.open_cache(cache), "a cache pays once")
 	var rubble: Dictionary = dungeon.plan.breakables[0]
@@ -120,7 +171,7 @@ func _test() -> void:
 	await process_frame
 	check(demo.run.depth == 1 and not demo.run.floors[0].anchor, "occupied stairs work without clearing or awarding an anchor")
 	check(demo.stage.is_calm() and demo.stage.floor_state.anchor, "visited safe storage floor unlocks a Calm anchor")
-	check(demo.light_camp() and demo.eat() and demo.run.fuel == 0, "camp and meal consume supplies")
+	check(demo.light_camp() and demo.eat() and demo.run.fuel >= 2, "torch lights camp and food supports recovery")
 	demo.stage.hp = 34
 	var before: float = demo.run.minutes
 	demo.sleep_until_dawn()

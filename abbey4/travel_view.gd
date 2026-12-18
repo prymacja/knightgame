@@ -9,6 +9,7 @@ const MAP_SIZE := Vector2(1280, 720)
 const WORLD_SIZE := Vector2(2880, 720)
 const WALK_SPEED := 215.0
 const INTERACTION_RADIUS := 112.0
+const EXPEDITION_MONASTERY := Vector2(1240, 340)
 const TEXT := Color("ddd3b9")
 const ACCENT := Color("b49a68")
 
@@ -25,6 +26,7 @@ const TOWN_LANDMARKS := [
 
 var mode := "world"
 var expedition_mode := false
+var show_instructions := false
 var inventory: EquipmentData
 var player := Vector2(585, 484)
 var map_extent := MAP_SIZE
@@ -34,7 +36,7 @@ var is_walking := false
 var elapsed := 0.0
 var landmarks: Array = []
 var texture_marks: PackedVector2Array = []
-var font := SystemFont.new()
+var font := preload("res://interface_font.tres")
 var prompt_layer: CenterContainer
 var pending_destination := ""
 var balance: Label
@@ -51,7 +53,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	font.font_names = PackedStringArray(["Georgia", "Times New Roman", "serif"])
+
 	var view_theme := Theme.new()
 	view_theme.default_font = font
 	view_theme.default_font_size = 19
@@ -66,6 +68,7 @@ func _ready() -> void:
 		landmarks = landmarks.duplicate(true)
 		if mode == "world":
 			landmarks[0].label = "Monastery"
+			landmarks[0].position = EXPEDITION_MONASTERY
 		else:
 			landmarks[1].label = "Provisioner"
 			landmarks[1].prompt = "Buy provisions?"
@@ -152,7 +155,8 @@ func _draw() -> void:
 	_draw_knight()
 	draw_set_transform(Vector2.ZERO, 0.0, scale_factor)
 	_draw_centered("World Map" if world else "Town Map", Vector2(640, 66), 34, TEXT)
-	_draw_centered("WASD or arrows to move   Ã‚Â·   Space or Enter nearby   Ã‚Â·   Click a marker", Vector2(640, 682), 19, TEXT)
+	if show_instructions:
+		_draw_centered("WASD or arrows to move   |   Space or Enter nearby   |   Click a marker", Vector2(640, 682), 19, TEXT)
 
 
 func _draw_centered(label: String, center: Vector2, height: int, color: Color) -> void:
@@ -178,7 +182,7 @@ func _ask(landmark: Dictionary) -> void:
 	prompt_layer = CenterContainer.new()
 	add_child(prompt_layer)
 	prompt_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var content := _panel(prompt_layer, 365)
+	var content := _panel(prompt_layer, 418)
 	var message := _label(landmark.prompt, 25)
 	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(message)
@@ -192,8 +196,11 @@ func _ask(landmark: Dictionary) -> void:
 		okay.grab_focus()
 		return
 	var confirm := _button("Confirm", _confirm)
+	confirm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	buttons.add_child(confirm)
-	buttons.add_child(_button("Cancel", func(): dismiss_prompt()))
+	var cancel := _button("Cancel", func(): dismiss_prompt())
+	cancel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	buttons.add_child(cancel)
 	confirm.grab_focus()
 
 
@@ -267,7 +274,7 @@ func _refresh_shop() -> void:
 	for item in inventory.shop_items():
 		var buy: Button = buy_buttons[item.id]
 		var owned: bool = inventory.owns(item.id)
-		buy.text = "Owned" if owned else "Buy Ã‚Â· %d gold" % item.price
+		buy.text = "Owned" if owned else "Buy for %d gold" % item.price
 		buy.disabled = owned or inventory.gold < item.price
 
 

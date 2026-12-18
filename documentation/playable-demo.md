@@ -1,26 +1,30 @@
 # Playable Demo
 
-Open Abbey4 in Godot 4.8 or run [Play.cmd](../abbey4/Play.cmd). Choose **Playable Demo** in the startup Navigation tab. **Demo Dungeon** still opens the original combat arena.
+Open Abbey4 in Godot 4.8 or run [Play.cmd](../abbey4/Play.cmd). Choose **Game Demo** on the launcher. **Dungeon Demo** opens the standalone curated combat arena.
 
 ## First expedition
 
-1. Choose one of three run slots. Use the starter knight, the character selected in the developer creator, or **Create Knight**. An optional signed 32-bit integer seed reproduces the initial layout, enemies, and loot. Leave it blank for a random seed.
-2. In town, walk to the **Provisioner**. Open the marker with Space or Enter, or click it while nearby. Buy food, a torch and fuel. The Armorer sells the existing equipment, and the Tavern offers a paid bed.
-3. Leave by the town gate. Walk east on the fixed world map until the Monastery comes into view. Confirm **Embark** and enter Floor 1. Eligible anchors appear at the gate after discovery.
-4. Use **L** in the dungeon to light the torch with one fuel. Move with WASD, hold Shift to sneak, click to slash, double-click to stab, hold right-click to block, and press Space to jump. Use **F** at stairs, caches and camps. **M** opens a survey of places the knight has seen. **E** opens equipment in town, on the world map, or on a Calm floor.
+1. Choose one of three run slots. A new slot opens Character Creator immediately. Confirm the knight to enter town. The optional signed 32-bit world seed reproduces the initial layout, enemies, and loot.
+2. In town, walk to the **Provisioner**. Open the marker with Space or Enter, or click it while nearby. Buy food and a torch. Provisioner purchases appear as stacks in the backpack. Fuel remains a provision item without a lighting effect. The Armorer sells the existing equipment, and the Tavern offers a paid bed.
+3. Leave by the town gate. Walk east a short distance to the monastery on the fixed world map. Confirm **Embark** to enter Floor 1 immediately. Ascending from Floor 1 returns to the monastery marker on the world map.
+4. Move with WASD, hold Shift to sneak, click to slash, double-click to stab, hold right-click to block, and press Space to jump. Use **F** at gates, caches, camps and unlit fixtures. **M** opens the floor survey. **E** opens equipment. On an Alert floor the inventory is read-only. **F3** toggles the readouts and control hints, which start hidden.
 5. Descend through four floors. Stairs work while enemies are alive. Use the lowest floor's stair marker to mark the descent complete, then return by the upstairs or a Calm camp anchor. Go back to the monastery after restocking to continue the same expedition.
+
+## Playtest teleports
+
+During a run, **Esc → Navigation** opens the teleport menu. Choose the character creator, world map, town services, or any of the four floors. A visited floor restores its last saved position and state. Navigation is available from the active run's Settings tab as well. See [Game flow and settings](game-flow.md).
 
 ## Floor safety, supplies and time
 
-**Danger** means the floor still contains hostile enemies. Reaching the stairs in Danger keeps the floor and its return route open. It leaves the anchor locked. **Calm** means there are no surviving enemies. A visited Calm floor unlocks its camp anchor. Floor 2 is a naturally empty storage floor that provides a return route on a pacifist run.
+**Alert** means the floor still contains hostile enemies. Reaching the stairs in Alert keeps the floor and its return route open. It leaves the anchor locked. **Calm** means there are no surviving enemies. A visited Calm floor unlocks its camp anchor. Floor 2 is a naturally empty storage floor that provides a return route on a pacifist run.
 
-At a Calm camp, spend one fuel to light the persistent campfire. Once lit, it allows sleeping until dawn. A meal uses one food and advances the clock ten game minutes. Rest restores health and stamina, while going too long without a meal or sleep lowers the stamina cap. The torch burns for six game hours underground. A faint close-range light remains when its fuel runs out. The default 20-minute cycle starts at 06:00, with ten real minutes from 06:00 to 18:00. Pause offers shorter cycles for testing. A slower or faster clock changes how quickly the in-game torch burns.
+At a Calm camp, use an owned torch to light the persistent campfire and sleep until dawn. An active camp anchor also connects to other unlocked camp anchors or town. A meal uses one food and advances the clock ten game minutes. Rest restores health and stamina, while going too long without a meal or sleep lowers the stamina cap. The default 20-minute cycle starts at 06:00, with ten real minutes from 06:00 to 18:00. Pause offers shorter cycles for testing.
 
-Caches offer supplies on upper floors and increasing gold rewards on deeper floors. Attacks can break marked loose rubble. Boulders, walls, blood and puddles reuse the Abbey4 renderer. Enemies sense the knight within a limited radius and need a clear view for initial detection. Sneaking or traveling without a lit torch shrinks that radius.
+Caches offer supplies on upper floors and increasing gold rewards on deeper floors. Attacks can break marked loose rubble. The knight carries the original full-strength lantern. A purchased torch lights wall candles, torches and braziers without consuming fuel. Campfires have the widest light radius. Enemies sense the knight within a limited radius and need a clear view for initial detection. Sneaking reduces that radius.
 
 ## Saves and outcomes
 
-A run tracks its knight, inventory, gold, supplies, time, unlocked floors and anchors, plus state per visited floor. Floors store remaining enemies and their state, searched caches, broken rubble, discovered exits, survey coverage, campfires, and blood and remains. Leaving a floor saves it. Returning rebuilds its initial geometry from the seed and generation version, then restores its changes.
+A run tracks its knight, inventory, gold, supplies, time, unlocked floors and anchors, plus state per visited floor. Floors store remaining enemies and their state, searched caches, broken rubble, discovered exits, survey coverage, lit wall fixtures, campfires, and blood and remains. Leaving a floor saves it. Returning rebuilds its initial geometry from the seed and generation version, then restores its changes. Gates and fixture slots attach to the south-facing sides of generated walls.
 
 **Esc → Suspend and Return** writes the save and returns to the run list. Resume the same slot after restarting Godot. Stage changes, periodic checkpoints and normal window close also save. Files live under `user://expeditions`. Death records one Codex outcome and removes the resumable slot. Removing a save externally creates no outcome. The Codex shows the most recent outcomes, one per dead expedition.
 

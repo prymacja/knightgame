@@ -6,7 +6,7 @@ Lord’s Will is a dark medieval action RPG and roguelike about a knight sent in
 
 | Location | Role |
 | --- | --- |
-| [abbey4](abbey4/Play.cmd) | Active Godot 4.8 project. Run Play.cmd or open abbey4/project.godot. Startup opens the [prototype navigation menu](documentation/game-flow.md). |
+| [abbey4](abbey4/Play.cmd) | Active Godot 4.8 project. Run Play.cmd or open abbey4/project.godot. Startup opens the [Dungeon Demo, Game Demo and Settings launcher](documentation/game-flow.md). |
 | [documentation](documentation/README.md) | System guides, working rules and update history. Start here for focused work. |
 | [abbey3d](abbey3d/README.md) | Retired 3D experiment. Keep for reference. |
 | [insp/game-references](insp/game-references/README.md) | Game screenshots and visual references. |

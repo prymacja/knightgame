@@ -22,6 +22,8 @@ const WARNING := Color("e99573")
 const UNKNOWN := "This name was not recognized. Continue without a patron saint?"
 
 var profile: Dictionary = {}
+var expedition_setup := false
+var seed_override := ""
 var _data: Dictionary = {}
 var _names: Dictionary = {}
 var _roster: Dictionary = {}
@@ -100,8 +102,8 @@ func _panel_style(fill: Color, edge: Color) -> StyleBoxFlat:
 
 func _build_ui() -> void:
 	var colors := Theme.new()
-	var face := SystemFont.new()
-	face.font_names = PackedStringArray(["Georgia", "Times New Roman", "serif"])
+	var face := preload("res://interface_font.tres")
+
 	colors.default_font = face
 	colors.default_font_size = 19
 	colors.set_color("font_color", "Label", INK)
@@ -181,7 +183,16 @@ func _build_ui() -> void:
 	if _roster.is_empty():
 		_label(layout, "Name data is unavailable.", 16, QUIET)
 
+	if expedition_setup:
+		var seed_field := LineEdit.new()
+		seed_field.placeholder_text = "World seed (optional)"
+		seed_field.max_length = 11
+		seed_field.text = seed_override
+		seed_field.text_changed.connect(func(value: String): seed_override = value)
+		identity.add_child(seed_field)
+
 	_confirmation = ConfirmationDialog.new()
+	_confirmation.theme = colors
 	_confirmation.title = "Continue without a patron?"
 	_confirmation.dialog_text = UNKNOWN
 	_confirmation.ok_button_text = "Continue"
@@ -397,6 +408,11 @@ func _submit() -> void:
 
 
 func _confirm(patron: Dictionary) -> void:
+	if expedition_setup and not seed_override.strip_edges().is_empty():
+		var seed_value := seed_override.strip_edges()
+		if not seed_value.is_valid_int() or seed_value.to_int() < -2147483648 or seed_value.to_int() > 2147483647:
+			_result.text = "Enter a whole-number seed from -2147483648 to 2147483647."
+			return
 	profile = {
 		"name": _name_edit.text.strip_edges(),
 		"cognomen": _cognomen.text,

@@ -25,7 +25,7 @@ static func generate(seed_value: int, floor_index: int) -> Dictionary:
 	for attempt in 16:
 		var plan := _layout(_roll(seed_value, floor_index, 1, attempt))
 		_populate(plan, seed_value, floor_index, attempt)
-		if _valid(plan):
+		if _valid(plan) and _add_wall_features(plan, _roll(seed_value, floor_index, 7, attempt)):
 			return plan
 	return {}
 
@@ -173,6 +173,76 @@ static func _populate(plan: Dictionary, seed_value: int, depth: int, attempt: in
 			elif kind == "dragon":
 				sprite = "dragon"
 			plan.enemies.append({"id": "foe_%d_%d" % [index, count], "position": spawn, "kind": kind, "sprite": sprite})
+
+static func _add_wall_features(plan: Dictionary, rng: RandomNumberGenerator) -> bool:
+	var candidates: Array[Dictionary] = []
+	var routes := route_grid(plan)
+	var main_cell := cell_at(plan.entry)
+	for index in plan.walls.size():
+		var wall: Rect2 = plan.walls[index]
+		if wall.size.x < 130. or wall.size.x < wall.size.y * 2.:
+			continue
+		for x in range(int(wall.position.x) + 38, int(wall.end.x) - 30, 52):
+			var sill := Vector2(x, wall.end.y)
+			var approach := sill + Vector2(0, 29)
+			if not _clear(approach, 22., plan.walls, plan.rocks):
+				continue
+			if not _clear(sill + Vector2(0, 12), 9., plan.walls, plan.rocks):
+				continue
+			var occupied := false
+			for point: Vector2 in [plan.camp] + plan.containers.map(func(cache): return cache.position):
+				if point.distance_to(approach) < 70.:
+					occupied = true
+					break
+			if not occupied and not routes.get_id_path(main_cell, cell_at(approach)).is_empty():
+				candidates.append({"wall": index, "sill": sill, "position": approach})
+	plan.gates = []
+	for kind: String in ["entry", "exit"]:
+		var goal: Vector2 = plan[kind]
+		var best := {}
+		var distance := INF
+		var separation := 310. if kind == "exit" else 0.
+		for candidate: Dictionary in candidates:
+			var p: Vector2 = candidate.position
+			if separation > 0. and p.distance_to(plan.entry) < separation:
+				continue
+			if plan.enemies.any(func(foe): return p.distance_to(foe.position) < (145. if kind == "entry" else 70.)):
+				continue
+			var score := p.distance_squared_to(goal)
+			if score < distance:
+				best = candidate.duplicate()
+				distance = score
+		if best.is_empty():
+			return false
+		best.kind = kind
+		plan[kind] = best.position
+		plan.gates.append(best)
+	plan.fixtures = []
+	var occupied_plan := plan.duplicate()
+	occupied_plan.rocks = plan.rocks.duplicate()
+	for spawn: Dictionary in plan.enemies:
+		occupied_plan.rocks.append(Vector3(spawn.position.x, spawn.position.y, 26. if spawn.sprite == "dragon" else 18.))
+	var occupied_routes := route_grid(occupied_plan)
+	if occupied_routes.get_id_path(cell_at(plan.entry), cell_at(plan.exit)).is_empty():
+		return false
+	for i in range(candidates.size() - 1, 0, -1):
+		var other := rng.randi_range(0, i)
+		var point := candidates[i]
+		candidates[i] = candidates[other]
+		candidates[other] = point
+	var kinds := ["candle", "torch", "brazier", "torch", "candle"]
+	for candidate: Dictionary in candidates:
+		var positions: Array = plan.gates + plan.fixtures
+		if positions.any(func(feature): return feature.position.distance_to(candidate.position) < 155.):
+			continue
+		var fixture := candidate.duplicate()
+		var index: int = plan.fixtures.size()
+		fixture.id = "wall_light_%d" % index
+		fixture.kind = kinds[index]
+		plan.fixtures.append(fixture)
+		if plan.fixtures.size() == kinds.size():
+			break
+	return plan.fixtures.size() >= 3
 
 static func route_grid(plan: Dictionary, blocked_door := Vector2.INF) -> AStarGrid2D:
 	var grid := AStarGrid2D.new()

@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-18T17:23:40+01:00
+
+Separated the curated Dungeon Demo from the saved Game Demo at startup. Added same-run Navigation teleports and a shared CRT compositor for the launcher, menus and HUD. Included the playtest fixes for character creation, travel, shop and Alert inventory, local wall fades, generated gates, and persistent light fixtures.
+
+Affected paths: README.md, abbey4/abbey.gd, abbey4/character_creator.gd, abbey4/equipment.gd, abbey4/expedition/, abbey4/game_flow.gd, abbey4/ink.gdshader, abbey4/interface_font.tres, abbey4/lantern.gdshader, abbey4/masonry.gd, abbey4/overlay.gd, abbey4/painting.gd, abbey4/screen_display.gd, abbey4/screen_tube.gdshader, abbey4/tools/expedition.gd, abbey4/tools/expedition_render.gd, abbey4/tools/game_flow.gd, abbey4/travel_view.gd, abbey4/tube.gdshader, abbey4/tube_pass.gdshaderinc, abbey4/tuning.gd, documentation/game-flow.md, documentation/lighting.md, documentation/playable-demo.md and documentation/update-log.md.
+
 ## 2026-12-18T15:14:42+01:00
 
 Added Playable Demo, a separate four-floor procedural expedition with town supplies, camp, anchors, resumable slots and a Codex. Reused the Abbey4 renderer and combat systems with validated floor footprints. Added headless generation and expedition tests, restart coverage and renderer checks alongside the original arena regressions.

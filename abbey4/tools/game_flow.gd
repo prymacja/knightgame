@@ -15,22 +15,29 @@ func _initialize() -> void:
 	if not is_instance_valid(flow):
 		quit(1)
 		return
-	check(flow.active == null and flow.tuning.visible and flow.tuning.tabs.current_tab == 3,
-		"startup shows Navigation without loading the dungeon")
-	flow.tuning.navigate.emit("dungeon")
+	var launcher: Array = flow.tuning.main_page.get_children()
+	check(flow.active == null and flow.tuning.main_page.visible
+		and launcher.map(func(button): return button.text) == ["Dungeon Demo", "Game Demo", "Settings"],
+		"startup offers Dungeon Demo, Game Demo and Settings")
+	launcher[2].pressed.emit()
+	check(flow.tuning.settings_page.visible and flow.tuning.tabs.is_tab_hidden(flow.tuning.teleport_tab),
+		"startup Settings has no run teleport")
+	flow.tuning.escape()
+	check(flow.tuning.main_page.visible, "settings Back returns to the launcher")
+	launcher[0].pressed.emit()
 	await process_frame
 	await process_frame
 	var dungeon = flow.active
-	check(flow.destination == "dungeon" and dungeon.enemies.size() == 2, "Navigation starts the demo dungeon")
+	check(flow.destination == "dungeon" and dungeon.enemies.size() == 2, "Dungeon Demo starts the curated arena")
 	dungeon.pause_game()
 	flow.tuning.show_pause()
 	check(flow.tuning.pause_page.visible and not flow.tuning.settings_page.visible, "Pause opens the standard menu")
 	flow.tuning.show_settings()
-	check(flow.tuning.tabs.get_tab_count() == 4, "Settings has four tabs")
+	check(flow.tuning.tabs.is_tab_hidden(flow.tuning.teleport_tab), "Dungeon Demo has no expedition Navigation")
 	await process_frame
 	await process_frame
 	var tab_rect: Rect2 = flow.tuning.tabs.get_global_rect()
-	for tab in [1, 2, 3]:
+	for tab in [1, 2]:
 		flow.tuning.tabs.current_tab = tab
 		await process_frame
 		await process_frame
@@ -73,53 +80,62 @@ func _initialize() -> void:
 	check(dungeon.wave == 3 and dungeon.enemies.size() == 4 and dungeon.enemies[0].max_hp > 7.,
 		"Limitless immediately starts a harder wave")
 
-	flow.open_destination("world")
-	var world = flow.active
-	check(world.landmarks[0].position.x > world.MAP_SIZE.x, "Dungeon entrance starts off-screen")
-	world.player = world.landmarks[0].position
-	world._process(0.)
-	check(world.camera_offset.x > 0. and world._nearest_landmark() == world.landmarks[0], "World camera follows the knight to the dungeon")
-	world._ask(world.landmarks[0])
-	world._confirm()
+	dungeon.pause_game()
+	flow.tuning.show_pause()
+	flow.tuning.dungeon_exit_button.pressed.emit()
 	await process_frame
 	await process_frame
-	check(flow.destination == "dungeon", "Embark opens the demo dungeon")
-	check(flow.active.inventory == inventory and inventory.gold == 5, "A new stage uses the same inventory and gold")
-	flow.open_destination("world")
-	world = flow.active
-	world._ask(world.landmarks[1])
-	world._confirm()
+	check(flow.active == null and flow.tuning.main_page.visible, "Dungeon Demo returns to the launcher")
+
+	launcher[1].pressed.emit()
 	await process_frame
 	await process_frame
-	check(flow.destination == "town", "Enter town opens the town map")
-	var town = flow.active
-	town._ask(town.landmarks[0])
-	town._confirm()
+	var demo = flow.active
+	check(flow.destination == "expedition" and demo.run.is_empty(), "Game Demo opens the saved run slots")
+	demo.store.directory = "user://launcher-regression"
+	demo.seed_text = "42"
+	demo._start_run()
+	var run_id: String = demo.run.id
+	check(demo.inventory != inventory and demo.inventory.gold == 20 and demo.inventory.body.head == "helmet",
+		"the Game Demo begins with its own inventory and gold")
+	demo.pause_stage()
+	demo._open_settings(true)
+	check(flow.tuning.tabs.current_tab == flow.tuning.teleport_tab
+		and not flow.tuning.tabs.is_tab_hidden(flow.tuning.teleport_tab), "Navigation is available in an active Game Demo")
+	flow.tuning.navigate.emit("floor:2")
 	await process_frame
 	await process_frame
-	check(flow.destination == "shop", "The Armorer opens the shop")
-	flow.active.buy_buttons["reinforced_helm"].pressed.emit()
-	check(inventory.gold == 0 and "reinforced_helm" in inventory.backpack, "A shop purchase spends kill gold and fills the backpack")
-	var equipment_key := InputEventKey.new()
-	equipment_key.physical_keycode = KEY_E
-	equipment_key.pressed = true
-	root.push_input(equipment_key)
-	check(flow.equipment.visible and not flow.active.can_process(), "E opens equipment and suspends the shop")
-	var head = flow.equipment.body_cells["head"]
-	var backpack = flow.equipment.backpack_area.get_child(0).get_child(0)
-	check(head.item_id.is_empty() and head.tooltip_text.is_empty(), "An empty body slot has no item or tooltip")
-	check(backpack.get_child_count() == 30 and backpack.get_child(0).size.x < head.size.x, "Backpack has a visible grid of smaller square slots")
-	check(backpack.get_child(0).tooltip_text.contains("Resale"), "Item tooltip shows resale information")
-	flow.equipment.close()
-	check(not flow.equipment.visible and flow.active.can_process(), "Closing equipment resumes the shop")
-	flow.open_destination("creator")
-	flow.active._name_edit.text = "Aldred"
-	flow.active._refresh_name()
-	check(flow.active._identity_title.text.begins_with("Aldred "), "The identity heading follows the entered name")
-	flow.active.character_confirmed.emit({"name": "John"})
-	check(flow.character_profile.get("name") == "John", "Character selection reaches the session")
-	flow.active.back_requested.emit()
+	check(demo.run.depth == 1 and demo.run.id == run_id and not flow.tuning.visible, "Navigation teleports to Floor 2 in the current run")
+	var past_position: Vector2 = demo.stage.player + Vector2(23., 0.)
+	demo.stage.player = past_position
+	demo.stage.hp = 63
+	demo.inventory.award_gold(9)
+	flow.tuning.navigate.emit("shop")
 	await process_frame
 	await process_frame
-	check(flow.active == null and flow.tuning.tabs.current_tab == 3, "Creator returns to Navigation")
+	check(demo.stage.mode == "shop" and demo.inventory.gold == 29, "Navigation opens the Armorer with current run gold")
+	demo.stage.buy_buttons["reinforced_helm"].pressed.emit()
+	flow.tuning.navigate.emit("floor:2")
+	await process_frame
+	await process_frame
+	check(demo.stage.player == past_position and demo.stage.hp == 63 and "reinforced_helm" in demo.inventory.backpack,
+		"teleporting back preserves floor position, health and purchases")
+
+	flow.tuning.navigate.emit("creator")
+	await process_frame
+	await process_frame
+	demo.stage._name_edit.text = "Aldred"
+	demo.stage._refresh_name()
+	check(demo.stage._identity_title.text.begins_with("Aldred "), "the Creator shows the live name")
+	demo.stage.character_confirmed.emit({"name": "John"})
+	await process_frame
+	await process_frame
+	check(demo.run.profile.name == "John" and demo.run.id == run_id and demo.stage.player == past_position,
+		"teleported Creator updates the current run and returns to the same floor")
+	for target in ["world", "town", "supplies", "tavern"]:
+		flow.tuning.navigate.emit(target)
+		await process_frame
+		await process_frame
+		check(demo.run.location == ("world" if target == "world" else "town") and demo.run.id == run_id,
+			"Navigation opens " + target + " in the current run")
 	quit(failures)

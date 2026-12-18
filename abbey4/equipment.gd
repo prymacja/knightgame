@@ -13,16 +13,19 @@ const EDGE := Color("786444")
 class DropArea extends Panel:
 	var inventory: Gear
 	var destination: String
+	var read_only := false
 
 	func _can_drop_data(_at: Vector2, data: Variant) -> bool:
-		return data is String and inventory != null and inventory.can_move(data, destination)
+		return not read_only and data is String and inventory != null and inventory.can_move(data, destination)
 
 	func _drop_data(_at: Vector2, data: Variant) -> void:
-		inventory.move(data, destination)
+		if not read_only:
+			inventory.move(data, destination)
 
 class ItemCell extends DropArea:
 	const ART_SIZE := 128.0
 	var item_id := ""
+	var quantity := 0
 
 	func show_item(id: String) -> void:
 		item_id = id
@@ -30,7 +33,7 @@ class ItemCell extends DropArea:
 		queue_redraw()
 
 	func _get_drag_data(_at: Vector2) -> Variant:
-		if item_id.is_empty():
+		if read_only or item_id.is_empty() or quantity > 0:
 			return null
 		var preview := ItemCell.new()
 		preview.item_id = item_id
@@ -39,6 +42,12 @@ class ItemCell extends DropArea:
 		preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		set_drag_preview(preview)
 		return item_id
+
+	func show_supply(id: String, count: int) -> void:
+		item_id = id
+		quantity = count
+		tooltip_text = "%s ×%d" % [id.capitalize(), count]
+		queue_redraw()
 
 	func _draw() -> void:
 		if item_id.is_empty():
@@ -49,6 +58,23 @@ class ItemCell extends DropArea:
 		var metal := Color("a6b0ae")
 		var shadow := Color("586264")
 		var reinforced := item_id.begins_with("reinforced_")
+		if quantity > 0:
+			match item_id:
+				"food":
+					draw_rect(Rect2(24, 48, 80, 40), Color("786441"))
+					draw_rect(Rect2(30, 42, 68, 34), Color("b18f58"))
+					for x in [45, 59, 73]:
+						draw_line(Vector2(x, 48), Vector2(x - 9, 62), Color("58462f"), 5)
+				"torch":
+					draw_line(Vector2(50, 93), Vector2(70, 38), Color("896149"), 12)
+					draw_rect(Rect2(58, 25, 27, 24), Color("b18050"))
+				"fuel":
+					draw_line(Vector2(32, 73), Vector2(92, 48), Color("765842"), 15)
+					draw_line(Vector2(38, 89), Vector2(101, 69), Color("a28462"), 13)
+			draw_set_transform(Vector2.ZERO)
+			draw_string(get_theme_default_font(), Vector2(6, size.y - 6), "%d" % quantity,
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 15, gold)
+			return
 		var slot: String = Gear.ITEMS[item_id].slot
 		match slot:
 			"head":
@@ -71,6 +97,9 @@ class ItemCell extends DropArea:
 
 var inventory: Gear
 var window: Panel
+var directions: Label
+var view_only := false
+var supply_stacks := {}
 var gold_label: Label
 var protection_label: Label
 var body_cells: Dictionary[String, ItemCell] = {}
@@ -94,14 +123,14 @@ func _ready() -> void:
 	window.offset_bottom = 288
 	window.add_theme_stylebox_override("panel", _style(Color("111314"), EDGE))
 	var theme := Theme.new()
-	var font := SystemFont.new()
-	font.font_names = PackedStringArray(["Georgia", "Times New Roman", "serif"])
+	var font := preload("res://interface_font.tres")
+
 	theme.default_font = font
 	theme.default_font_size = 16
 	window.theme = theme
 
 	_label(window, "Equipment", Vector2(26, 19), WHITE, 28)
-	_label(window, "Drag items between slots and the backpack.", Vector2(26, 59), MUTED, 15)
+	directions = _label(window, "Drag items between slots and the backpack.", Vector2(26, 59), MUTED, 15)
 	gold_label = _label(window, "", Vector2(490, 26), GOLD)
 	var close_button := Button.new()
 	close_button.text = "Close"
@@ -136,7 +165,10 @@ func _ready() -> void:
 	_label(window, "Backpack", Vector2(426, 91), GOLD, 20)
 	backpack_area = _area("backpack", Vector2(424, 125), Vector2(372, 425))
 
-func open(gear: Gear) -> void:
+func open(gear: Gear, locked := false, supplies := {}) -> void:
+	view_only = locked
+	supply_stacks = supplies.duplicate()
+	directions.text = "Inventory is read-only while the floor is Alert." if locked else "Drag items between slots and the backpack."
 	if inventory != gear:
 		if inventory != null:
 			inventory.changed.disconnect(_refresh)
@@ -156,12 +188,14 @@ func _refresh() -> void:
 	for slot in body_cells:
 		var cell := body_cells[slot]
 		cell.inventory = inventory
+		cell.read_only = view_only
 		cell.show_item(inventory.body[slot])
 	_render_items(accessories_area, inventory.accessories, 5, 1, 60)
-	_render_items(backpack_area, inventory.backpack, 5, 6, 62)
+	_render_items(backpack_area, inventory.backpack, 5, 6, 62, supply_stacks)
 
-func _render_items(area: DropArea, items: Array[String], columns: int, rows: int, side: int) -> void:
+func _render_items(area: DropArea, items: Array[String], columns: int, rows: int, side: int, stacks := {}) -> void:
 	area.inventory = inventory
+	area.read_only = view_only
 	for child in area.get_children():
 		area.remove_child(child)
 		child.queue_free()
@@ -174,10 +208,17 @@ func _render_items(area: DropArea, items: Array[String], columns: int, rows: int
 	grid.columns = columns
 	grid.mouse_filter = Control.MOUSE_FILTER_PASS
 	scroll.add_child(grid)
-	for index in maxi(columns * rows, items.size()):
+	var stocked: Array = stacks.keys().filter(func(id): return stacks[id] > 0)
+	for index in maxi(columns * rows, items.size() + stocked.size()):
 		var cell := _cell(area.destination, side)
 		cell.inventory = inventory
-		cell.show_item(items[index] if index < items.size() else "")
+		cell.read_only = view_only
+		var supply_index := index - items.size()
+		if supply_index >= 0 and supply_index < stocked.size():
+			var id: String = stocked[supply_index]
+			cell.show_supply(id, stacks[id])
+		else:
+			cell.show_item(items[index] if index < items.size() else "")
 		grid.add_child(cell)
 
 func _body_slot(slot: String, heading: String, at: Vector2) -> void:

@@ -8,7 +8,6 @@ const FloorScene = preload("res://expedition/floor.tscn")
 const Travel = preload("res://travel_view.gd")
 const Creator = preload("res://character_creator.gd")
 const Inventory = preload("res://equipment_data.gd")
-const TORCH_MINUTES := 360.
 const PARCHMENT := Color("ded3bb")
 const STARTER := {"name": "John", "cognomen": "The Brave"}
 
@@ -23,17 +22,24 @@ var stage: Node
 var ui := CanvasLayer.new()
 var dialog: CenterContainer
 var content: VBoxContainer
-var face := SystemFont.new()
+var face := preload("res://interface_font.tres")
 var hud: Label
 var hint: Label
-var status := ""
+var notice: Label
+var notice_time := 0.
+var status := "":
+	set(value):
+		status = value
+		notice_time = 4. if not value.is_empty() else 0.
+var surface_service := ""
+var show_readouts := false
 var error_label: Label
 var suspended := false
 var save_elapsed := 0.
 var hud_elapsed := 0.
 
 func _ready() -> void:
-	face.font_names = PackedStringArray(["Georgia", "Times New Roman", "serif"])
+
 	ui.layer = 3
 	add_child(ui)
 	hud = Label.new()
@@ -52,6 +58,14 @@ func _ready() -> void:
 	hint.add_theme_color_override("font_shadow_color", Color.BLACK)
 	hint.add_theme_constant_override("shadow_offset_y", 2)
 	ui.add_child(hint)
+	notice = Label.new()
+	_style_label(notice)
+	notice.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	notice.offset_top = 114
+	notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	notice.add_theme_color_override("font_shadow_color", Color.BLACK)
+	notice.add_theme_constant_override("shadow_offset_y", 2)
+	ui.add_child(notice)
 	_show_slots()
 
 func _show_slots() -> void:
@@ -61,52 +75,34 @@ func _show_slots() -> void:
 	run = {}
 	hud.hide()
 	hint.hide()
-	_panel("Playable Demo")
+	notice.hide()
+	_panel("Game Demo")
 	for slot in range(1, Store.SLOTS + 1):
 		var saved := store.load_slot(slot)
 		if saved.is_empty():
-			_button("Slot %d   ·   New expedition" % slot, _choose_knight.bind(slot))
+			_button("Slot %d   |   New expedition" % slot, _choose_knight.bind(slot))
 		elif store.supported(saved):
-			_button("Slot %d   ·   Resume %s   ·   Seed %s" % [slot, _identity(saved.profile), saved.seed], _resume_slot.bind(slot))
+			_button("Slot %d   |   Resume %s   |   Seed %s" % [slot, _identity(saved.profile), saved.seed], _resume_slot.bind(slot))
 		else:
-			_label("Slot %d   ·   Requires its original generation version" % slot)
+			_label("Slot %d   |   Requires its original generation version" % slot)
 	_button("Codex", _show_codex)
-	_button("Developer Navigation", func(): exit_requested.emit())
+	_button("Main Menu", func(): exit_requested.emit())
 
 func _choose_knight(slot: int) -> void:
 	selected_slot = slot
-	_panel("New Expedition")
-	_label("Knight  %s" % _identity(selected_profile if not selected_profile.is_empty() else STARTER))
-	var field := LineEdit.new()
-	field.placeholder_text = "Seed override (optional)"
-	field.max_length = 11
-	field.text = seed_text
-	field.text_changed.connect(func(value: String): seed_text = value)
-	content.add_child(field)
-	_button("Begin in Town", _start_run)
-	_button("Create Knight", _show_creator)
-	_button("Back", _show_slots)
-
-func _show_creator() -> void:
 	_hide_panel()
 	var creator := Creator.new()
 	creator.profile = selected_profile.duplicate(true)
-	creator.back_requested.connect(_return_from_creator.bind(false))
+	creator.expedition_setup = true
+	creator.seed_override = seed_text
+	creator.back_requested.connect(_show_slots.call_deferred)
 	creator.character_confirmed.connect(func(profile: Dictionary):
 		selected_profile = profile.duplicate(true)
-		_return_from_creator(true)
+		seed_text = creator.seed_override
+		_start_run.call_deferred()
 	)
 	stage = creator
 	add_child(creator)
-
-func _return_from_creator(confirmed: bool) -> void:
-	_finish_creator.call_deferred(confirmed)
-
-func _finish_creator(confirmed: bool) -> void:
-	_clear_stage()
-	_choose_knight(selected_slot)
-	if confirmed:
-		_message("Knight selected.")
 
 func _start_run() -> void:
 	var requested := seed_text.strip_edges()
@@ -132,10 +128,53 @@ func _resume_slot(slot: int) -> void:
 	run = saved
 	inventory = Inventory.new()
 	Store.restore_inventory(inventory, run.inventory)
+	_restore_location()
+
+func _restore_location() -> void:
 	if run.location == "floor":
 		_enter_floor(run.depth, "resume")
 	else:
 		_open_surface(run.location, run.get("map_position", Vector2.INF))
+
+func teleport(target: String) -> void:
+	if run.is_empty() or run.hp <= 0 or not checkpoint():
+		return
+	tuning.hide()
+	if target.begins_with("floor:"):
+		var floor_index := target.trim_prefix("floor:").to_int() - 1
+		if floor_index >= 0 and floor_index < Layout.FLOOR_COUNT:
+			var arrival := "resume" if run.floors.get(floor_index, {}).has("position") else "entry"
+			_enter_floor(floor_index, arrival)
+		return
+	match target:
+		"creator":
+			_edit_run_character()
+		"world":
+			_open_surface("world", Vector2(806, 451))
+		"town":
+			_open_surface("town", Vector2(416, 480))
+		"shop":
+			_open_surface("shop")
+		"supplies":
+			_open_surface("town", Vector2(787, 336))
+			_show_supplies()
+		"tavern":
+			_open_surface("town", Vector2(984, 379))
+			_show_tavern()
+
+func _edit_run_character() -> void:
+	pause_stage()
+	_hide_panel()
+	_clear_stage()
+	var creator := Creator.new()
+	creator.profile = run.profile.duplicate(true)
+	creator.back_requested.connect(_restore_location.call_deferred)
+	creator.character_confirmed.connect(func(profile: Dictionary):
+		run.profile = profile.duplicate(true)
+		_restore_location.call_deferred()
+	)
+	stage = creator
+	add_child(creator)
 
 func _show_codex() -> void:
 	_panel("Codex")
@@ -143,7 +182,7 @@ func _show_codex() -> void:
 	if records.is_empty():
 		_label("No outcomes recorded.")
 	for entry: Dictionary in records.slice(0, 7):
-		_label("%s   ·   %s   ·   Floor %d   ·   Seed %d" % [
+		_label("%s   |   %s   |   Floor %d   |   Seed %d" % [
 			_identity(entry.profile), entry.outcome, entry.depth, entry.seed])
 	_button("Back", _show_slots)
 
@@ -163,6 +202,7 @@ func _open_surface(location: String, position := Vector2.INF) -> void:
 	_clear_stage()
 	var travel := Travel.new()
 	travel.expedition_mode = true
+	travel.show_instructions = show_readouts
 	travel.configure(location, inventory)
 	if position != Vector2.INF:
 		travel.player = position
@@ -178,7 +218,7 @@ func _queue_travel(target: String) -> void:
 
 func _travel(target: String) -> void:
 	match target:
-		"dungeon": _show_gate()
+		"dungeon": _enter_floor(0)
 		"town":
 			_open_surface("town", Vector2(416, 480) if run.location == "world" else Vector2(535, 330))
 		"world": _open_surface("world", Vector2(806, 451))
@@ -200,7 +240,7 @@ func _enter_floor(index: int, arrival := "entry") -> void:
 		return
 	var plan := Layout.generate(run.seed, index)
 	if plan.is_empty():
-		_pause_stage()
+		pause_stage()
 		_panel("Floor unavailable")
 		_label("Floor %d could not be generated for seed %d." % [index + 1, run.seed])
 		_button("Return to Town", _return_to_town)
@@ -220,6 +260,10 @@ func _enter_floor(index: int, arrival := "entry") -> void:
 	_update_hud()
 	checkpoint()
 
+func _travel_to_anchor(index: int) -> void:
+	stage.snapshot()
+	_enter_floor(index, "camp")
+
 func _return_to_town() -> void:
 	if _in_floor():
 		stage.snapshot()
@@ -228,25 +272,21 @@ func _return_to_town() -> void:
 func _in_floor() -> bool:
 	return is_instance_valid(stage) and stage.has_method("snapshot")
 
-func _show_gate() -> void:
-	_pause_stage()
-	_panel("Monastery Gate")
-	_button("Enter Floor 1", _enter_floor.bind(0, "entry"))
-	for depth: int in run.floors:
-		if run.floors[depth].anchor:
-			_button("Travel to Floor %d Anchor" % (depth + 1), _enter_floor.bind(depth, "camp"))
-	_button("Back", resume_stage)
-
 func _show_supplies() -> void:
-	_pause_stage()
+	pause_stage()
 	_panel("Provisioner")
-	_label("Gold %d   ·   Food %d   ·   Torch %s   ·   Fuel %d" % [
+	surface_service = "supplies"
+	_label("Gold %d   |   Food %d   |   Torch %s   |   Fuel %d" % [
 		inventory.gold, run.food, "owned" if run.torch else "none", run.fuel])
 	for item: String in Store.SUPPLIES:
 		var price: int = Store.SUPPLIES[item]
-		var button := _button("Buy %s   ·   %d gold" % [item.capitalize(), price], _buy_and_refresh.bind(item))
+		var button := _button("Buy %s   |   %d gold" % [item.capitalize(), price], _buy_and_refresh.bind(item))
 		button.disabled = (item == "torch" and run.torch > 0) or inventory.gold < price
-	_button("Back", resume_stage)
+	_button("Back", _leave_supplies)
+
+func _leave_supplies() -> void:
+	surface_service = ""
+	resume_stage()
 
 func _buy_and_refresh(item: String) -> void:
 	if buy_supply(item):
@@ -265,10 +305,10 @@ func buy_supply(item: String) -> bool:
 	return true
 
 func _show_tavern() -> void:
-	_pause_stage()
+	pause_stage()
 	_panel("Tavern")
 	_label("A bed restores health and stamina until the next dawn.")
-	var bed := _button("Sleep   ·   2 gold", func():
+	var bed := _button("Sleep   |   2 gold", func():
 		inventory.gold -= 2
 		sleep_until_dawn()
 		checkpoint()
@@ -298,6 +338,9 @@ func _nearby() -> Array:
 	for cache: Dictionary in stage.plan.containers:
 		if not stage.floor_state.opened.has(cache.id):
 			choices.append([cache.position, "loot", cache])
+	for fixture: Dictionary in stage.plan.fixtures:
+		if not stage.floor_state.lit_fixtures.has(fixture.id):
+			choices.append([fixture.position, "fixture", fixture])
 	var nearest: Array = []
 	var distance := 62.
 	for choice: Array in choices:
@@ -317,7 +360,7 @@ func _interact() -> void:
 			if run.depth > 0:
 				_enter_floor(run.depth - 1, "exit")
 			else:
-				_return_to_town()
+				_open_surface("world", Travel.EXPEDITION_MONASTERY + Vector2(-74, 30))
 		"down":
 			stage.floor_state.discovered_exit = true
 			stage.snapshot()
@@ -333,6 +376,9 @@ func _interact() -> void:
 			else:
 				status = "Camp unavailable while threats remain."
 		"loot": open_cache(spot[2])
+		"fixture":
+			if not light_fixture(spot[2]):
+				status = "A torch is needed to light this fixture."
 
 func open_cache(cache: Dictionary) -> bool:
 	if stage.floor_state.opened.has(cache.id):
@@ -351,15 +397,17 @@ func open_cache(cache: Dictionary) -> bool:
 	return true
 
 func _show_camp() -> void:
-	_pause_stage()
+	pause_stage()
 	_panel("Camp")
-	_label("Calm   ·   Food %d   ·   Fuel %d" % [run.food, run.fuel])
-	var fire := _button("Light Campfire   ·   1 fuel", func():
+	_label("Calm   |   Food %d   |   Fuel %d" % [run.food, run.fuel])
+	var fire := _button("Light Campfire", func():
 		light_camp()
 		_show_camp()
 	)
-	fire.disabled = stage.floor_state.fire or run.fuel <= 0
-	var meal := _button("Eat   ·   1 food", func():
+	fire.disabled = stage.floor_state.fire or run.torch <= 0
+	if not run.torch:
+		_label("A torch is needed to light the campfire.")
+	var meal := _button("Eat   |   1 food", func():
 		eat()
 		_show_camp()
 	)
@@ -372,12 +420,14 @@ func _show_camp() -> void:
 	sleep.disabled = not stage.floor_state.fire
 	if stage.floor_state.anchor:
 		_button("Return to Town via Anchor", _return_to_town)
+		for index: int in run.floors:
+			if index != run.depth and run.floors[index].anchor:
+				_button("Travel to Floor %d Anchor" % (index + 1), _travel_to_anchor.bind(index))
 	_button("Continue", resume_stage)
 
 func light_camp() -> bool:
-	if not _in_floor() or not stage.is_calm() or stage.floor_state.fire or run.fuel <= 0:
+	if not _in_floor() or not stage.is_calm() or stage.floor_state.fire or run.torch <= 0:
 		return false
-	run.fuel -= 1
 	stage.light_camp()
 	checkpoint()
 	return true
@@ -389,19 +439,17 @@ func eat() -> bool:
 	run.last_meal = float(run.minutes) + 10.
 	run.minutes = run.last_meal
 	if _in_floor():
-		run.burn = maxf(0., run.burn - 10.)
 		stage.stamina = minf(100., stage.stamina + 25.)
 	else:
 		run.stamina = minf(100., run.stamina + 25.)
 	checkpoint()
 	return true
 
-func light_torch() -> bool:
-	if run.fuel <= 0 or run.torch == 0:
+func light_fixture(fixture: Dictionary) -> bool:
+	if run.torch <= 0 or not _in_floor() or stage.floor_state.lit_fixtures.has(fixture.id):
 		return false
-	run.fuel -= 1
-	run.burn = TORCH_MINUTES
-	status = "Torch lit."
+	stage.light_fixture(fixture)
+	status = "%s lit." % String(fixture.kind).capitalize()
 	checkpoint()
 	return true
 
@@ -409,7 +457,6 @@ func sleep_until_dawn() -> void:
 	var next_dawn := floorf((run.minutes - Store.START_TIME) / 1440. + 1.) * 1440. + Store.START_TIME
 	run.minutes = next_dawn
 	run.last_rest = next_dawn
-	run.burn = 0.
 	run.hp = 100
 	run.stamina = 100.
 	if _in_floor():
@@ -426,10 +473,10 @@ func _process(delta: float) -> void:
 		return
 	if suspended or is_instance_valid(dialog):
 		return
+	notice_time = maxf(0., notice_time - delta)
 	var minutes := delta * 1440. / float(run.cycle_seconds)
 	run.minutes += minutes
 	if _in_floor():
-		run.burn = maxf(0., run.burn - minutes)
 		_update_floor_status()
 	save_elapsed += delta
 	hud_elapsed += delta
@@ -484,31 +531,34 @@ func _update_hud() -> void:
 	var time := floori(run.minutes)
 	var hour := floori(float(time % 1440) / 60.)
 	var clock_text := "Day %d   %02d:%02d" % [floori(time / 1440.) + 1, hour, time % 60]
-	hud.text = "%s   ·   %s   ·   Gold %d   ·   Seed %d" % [_identity(run.profile), clock_text, inventory.gold, run.seed]
+	hud.text = "%s   |   %s   |   Gold %d   |   Seed %d" % [_identity(run.profile), clock_text, inventory.gold, run.seed]
 	hud.position.y = 95. if _in_floor() else 92.
-	hud.show()
-	hint.show()
+	hud.visible = show_readouts
+	hint.visible = show_readouts
+	hint.text = ""
 	if _in_floor():
 		var spot := _nearby()
 		var prompt := ""
 		if not spot.is_empty():
 			prompt = {"up": "F  Ascend", "down": "F  Descend" if run.depth + 1 < Layout.FLOOR_COUNT else "F  Mark Descent Complete",
-				"camp": "F  Camp", "loot": "F  Search"}[spot[1]] + "   ·   "
-		var torch := "%d min" % ceili(run.burn) if run.burn > 0. else "unlit"
-		hint.text = "%s%s   ·   L  Light Torch   ·   Fuel %d   ·   M  Survey   ·   %s" % [
-			prompt, "Calm" if stage.is_calm() else "Danger", run.fuel, torch]
-		if stage.phase_time < 8.:
-			hint.text += "\nWASD  Move   ·   Shift  Sneak   ·   LMB  Attack   ·   RMB  Guard   ·   Esc  Pause"
-	else:
-		hint.text = ""
-	if not status.is_empty():
-		hint.text += "\n" + status
+				"camp": "F  Camp", "loot": "F  Search", "fixture": "F  Light " + String(spot[2].get("kind", "fixture"))}[spot[1]] + "   |   "
+		hint.text = "%s%s   |   M  Survey   |   E  Inventory" % [prompt, "Calm" if stage.is_calm() else "Alert"]
+		hint.text += "\nWASD  Move   |   Shift  Sneak   |   LMB  Attack   |   RMB  Guard   |   Esc  Pause"
+	notice.text = status
+	notice.visible = notice_time > 0.
+
+func toggle_readouts() -> void:
+	show_readouts = not show_readouts
+	if is_instance_valid(stage) and stage is Travel:
+		stage.show_instructions = show_readouts
+		stage.queue_redraw()
+	_update_hud()
 
 func _show_survey() -> void:
-	_pause_stage()
+	pause_stage()
 	_panel("Floor Survey")
-	_label("%s   ·   Floor %d   ·   Seed %d" % [stage.plan.theme, run.depth + 1, run.seed])
-	_label("Rooms surveyed %d / %d   ·   Exit %s   ·   Anchor %s" % [
+	_label("%s   |   Floor %d   |   Seed %d" % [stage.plan.theme, run.depth + 1, run.seed])
+	_label("Rooms surveyed %d / %d   |   Exit %s   |   Anchor %s" % [
 		stage.floor_state.surveyed.size(), stage.plan.rooms.size(),
 		"discovered" if stage.floor_state.discovered_exit else "undiscovered",
 		"available" if stage.floor_state.anchor else "locked"])
@@ -516,7 +566,7 @@ func _show_survey() -> void:
 	var target: Vector2 = stage.plan.exit if stage.floor_state.discovered_exit else stage.plan.rooms[2]
 	var bearing: Vector2 = target - stage.player
 	var compass := ["E", "SE", "S", "SW", "W", "NW", "N", "NE"]
-	_label("%s   ·   %s   ·   %d units" % [signpost, compass[posmod(roundi(bearing.angle() * 4. / PI), 8)], roundi(bearing.length())])
+	_label("%s   |   %s   |   %d units" % [signpost, compass[posmod(roundi(bearing.angle() * 4. / PI), 8)], roundi(bearing.length())])
 	content.add_child(_survey_map())
 	_label("White marks your position. Gold marks the discovered exit.")
 	_label("Hold Shift to move quietly. Stairs are open in Danger.")
@@ -546,7 +596,7 @@ func _record_death() -> bool:
 	return result == OK
 
 func _finish_death() -> void:
-	_pause_stage()
+	pause_stage()
 	stage.snapshot()
 	_panel("Game Over")
 	_label("%s reached Floor %d." % [_identity(run.profile), run.max_depth])
@@ -556,7 +606,9 @@ func _finish_death() -> void:
 		_button("Retry Saving Outcome", _finish_death)
 
 func escape() -> void:
-	if run.is_empty():
+	if is_instance_valid(stage) and stage is Creator:
+		stage.back_requested.emit()
+	elif run.is_empty():
 		if is_instance_valid(stage):
 			stage.back_requested.emit()
 		else:
@@ -564,6 +616,7 @@ func escape() -> void:
 	elif run.hp <= 0:
 		return
 	elif is_instance_valid(dialog):
+		surface_service = ""
 		resume_stage()
 	elif is_instance_valid(stage) and stage.has_method("dismiss_prompt") and stage.dismiss_prompt():
 		return
@@ -571,27 +624,35 @@ func escape() -> void:
 		_show_pause()
 
 func _show_pause() -> void:
-	_pause_stage()
+	pause_stage()
 	_panel("Paused")
 	_button("Continue", resume_stage)
 	var clock := OptionButton.new()
+	clock.add_theme_font_override("font", face)
 	for seconds: int in [1200, 600, 120, 30]:
-		clock.add_item("Day–night cycle   ·   %s" % ("%d min" % (seconds / 60) if seconds >= 60 else "30 sec"), seconds)
+		clock.add_item("Day–night cycle   |   %s" % ("%d min" % (seconds / 60) if seconds >= 60 else "30 sec"), seconds)
 		if is_equal_approx(run.cycle_seconds, float(seconds)):
 			clock.select(clock.item_count - 1)
 	clock.item_selected.connect(func(index: int): run.cycle_seconds = float(clock.get_item_id(index)))
 	content.add_child(clock)
-	_button("Settings", func():
-		_hide_panel()
-		tuning.show_pause()
-		tuning.show_settings()
-	)
+	_button("Settings", _open_settings.bind(false))
+	_button("Navigation", _open_settings.bind(true))
 	_button("Suspend and Return", func():
 		if checkpoint():
 			_show_slots()
 	)
 
-func _pause_stage() -> void:
+func _open_settings(navigation: bool) -> void:
+	_hide_panel()
+	tuning.startup = false
+	tuning.title.text = "Paused"
+	tuning.show_teleports(true)
+	if navigation:
+		tuning.open_navigation()
+	else:
+		tuning.show_settings()
+
+func pause_stage() -> void:
 	suspended = true
 	if _in_floor():
 		stage.pause_game()
@@ -600,6 +661,9 @@ func _pause_stage() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func resume_stage() -> void:
+	if surface_service == "supplies":
+		# Equipment closes over the provisioner's shop.
+		return
 	_hide_panel()
 	suspended = false
 	if _in_floor():
@@ -608,7 +672,13 @@ func resume_stage() -> void:
 		stage.process_mode = Node.PROCESS_MODE_INHERIT
 
 func equipment_allowed() -> bool:
-	return not run.is_empty() and not suspended and run.hp > 0 and (not _in_floor() or stage.is_calm())
+	return not run.is_empty() and (not suspended or surface_service == "supplies") and run.hp > 0
+
+func equipment_locked() -> bool:
+	return _in_floor() and not stage.is_calm()
+
+func supplies() -> Dictionary:
+	return {"food": run.get("food", 0), "torch": run.get("torch", 0), "fuel": run.get("fuel", 0)}
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo or suspended or not _in_floor() or stage.hp <= 0:
@@ -616,13 +686,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	match event.physical_keycode:
 		KEY_F: _interact.call_deferred()
 		KEY_M: _show_survey()
-		KEY_L:
-			if not light_torch():
-				status = "Buy a torch and fuel from the provisioner."
 		_: return
 	get_viewport().set_input_as_handled()
 
 func _hide_panel() -> void:
+	surface_service = ""
 	if is_instance_valid(dialog):
 		dialog.hide()
 		dialog.queue_free()
@@ -644,7 +712,11 @@ func _panel(title: String) -> void:
 	background.content_margin_top = 18
 	background.content_margin_bottom = 18
 	panel.add_theme_stylebox_override("panel", background)
-	panel.custom_minimum_size.x = 530
+	panel.custom_minimum_size.x = 620
+	var style := Theme.new()
+	style.default_font = face
+	style.default_font_size = 18
+	panel.theme = style
 	dialog.add_child(panel)
 	content = VBoxContainer.new()
 	content.add_theme_constant_override("separation", 9)
@@ -670,7 +742,8 @@ func _button(words: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.text = words
 	button.add_theme_font_override("font", face)
-	button.custom_minimum_size.y = 33
+	button.custom_minimum_size.y = 38
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.pressed.connect(action)
 	content.add_child(button)
 	if not is_instance_valid(get_viewport().gui_get_focus_owner()):

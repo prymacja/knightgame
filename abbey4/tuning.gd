@@ -22,12 +22,13 @@ const OPTIONS := [
 const WHITE := Color("eee5ce")
 const GOLD := Color("d2ac70")
 const VISUALS := ["distance", "wear", "saturation", "brightness", "dithering"]
-const DESTINATIONS := [
-	["Demo Dungeon", "dungeon"], ["Character Creator", "creator"],
-	["World Map", "world"], ["Town Map", "town"], ["Shop view", "shop"],
-	["Playable Demo", "expedition"]
+const TELEPORTS := [
+	["Character Creator", "creator"], ["World Map", "world"], ["Town", "town"],
+	["Armorer", "shop"], ["Provisioner", "supplies"], ["Tavern", "tavern"],
 ]
 
+signal settings_closed
+signal launch_requested(target: String)
 signal resume_requested
 signal navigate(destination: String)
 var game
@@ -35,7 +36,11 @@ var values := {}
 var sliders := {}
 var status: Label
 var tabs: TabContainer
+var panel: PanelContainer
+var main_page: VBoxContainer
+var main_button: Button
 var pause_page: VBoxContainer
+var dungeon_exit_button: Button
 var settings_page: VBoxContainer
 var back_button: Button
 var resume_button: Button
@@ -43,6 +48,7 @@ var admin_buttons: Array[Button] = []
 var limitless_button: Button
 var title: Label
 var startup := false
+var teleport_tab := -1
 var path := ProjectSettings.globalize_path("res://").path_join("../combat-tuning.json").simplify_path()
 
 func _box(fill: Color, border: Color) -> StyleBoxFlat:
@@ -91,12 +97,12 @@ func _ready() -> void:
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.add_child(center)
-	var panel := PanelContainer.new()
+	panel = PanelContainer.new()
 	panel.custom_minimum_size = Vector2(700, 620)
 	panel.add_theme_stylebox_override("panel", _box(Color("111314"), Color("786444")))
 	var style := Theme.new()
-	var font := SystemFont.new()
-	font.font_names = PackedStringArray(["Georgia", "Times New Roman", "serif"])
+	var font := preload("res://interface_font.tres")
+
 	style.default_font = font
 	style.default_font_size = 17
 	style.set_color("font_color", "Label", WHITE)
@@ -115,11 +121,20 @@ func _ready() -> void:
 	title.add_theme_color_override("font_color", GOLD)
 	title.add_theme_font_size_override("font_size", 28)
 	column.add_child(title)
+	main_page = _page(column)
+	main_page.alignment = BoxContainer.ALIGNMENT_CENTER
+	main_button = _button(main_page, "Dungeon Demo", launch_requested.emit.bind("dungeon"))
+	_button(main_page, "Game Demo", launch_requested.emit.bind("expedition"))
+	_button(main_page, "Settings", show_settings)
+	for button: Button in main_page.get_children():
+		button.custom_minimum_size.y = 42
+
 	pause_page = _page(column)
 	resume_button = _button(pause_page, "Continue", _resume)
 	_button(pause_page, "Settings", show_settings)
 	_button(pause_page, "Save", _save)
-	_button(pause_page, "Quit", func(): get_tree().quit())
+	dungeon_exit_button = _button(pause_page, "Main Menu", launch_requested.emit.bind(""))
+	_button(pause_page, "Quit Game", func(): get_tree().quit())
 
 	settings_page = _page(column)
 	tabs = TabContainer.new()
@@ -146,12 +161,23 @@ func _ready() -> void:
 	limitless_button.toggle_mode = true
 	admin_buttons.append(limitless_button)
 	var navigation := _tab("Navigation")
-	for destination in DESTINATIONS:
-		_button(navigation, destination[0], navigate.emit.bind(destination[1]))
+	teleport_tab = tabs.get_tab_count() - 1
+	var locations := GridContainer.new()
+	locations.columns = 2
+	locations.add_theme_constant_override("h_separation", 12)
+	locations.add_theme_constant_override("v_separation", 8)
+	navigation.add_child(locations)
+	for target in TELEPORTS:
+		_button(locations, target[0], navigate.emit.bind(target[1])).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var floor_count: int = preload("res://expedition/layout.gd").FLOOR_COUNT
+	for floor_index in range(1, floor_count + 1):
+		_button(locations, "Floor %d" % floor_index, navigate.emit.bind("floor:" + str(floor_index))).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	show_teleports(false)
 
 	var actions := HBoxContainer.new()
+	actions.add_theme_constant_override("separation", 14)
 	settings_page.add_child(actions)
-	back_button = _button(actions, "Back", show_pause)
+	back_button = _button(actions, "Back", close_settings)
 	_button(actions, "Reset defaults", func():
 		for entry in OPTIONS:
 			sliders[entry[0]].value = entry[5]
@@ -160,6 +186,9 @@ func _ready() -> void:
 		status.text = "Defaults restored. Save to keep them."
 	)
 	_button(actions, "Save", _save)
+	for button: Button in actions.get_children():
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.custom_minimum_size = Vector2(158, 36)
 	status = Label.new()
 	column.add_child(status)
 
@@ -194,37 +223,68 @@ func _add_slider(parent: Control, entry: Array, data: Dictionary) -> void:
 		status.text = "Unsaved changes"
 	)
 
+func show_teleports(available: bool) -> void:
+	tabs.set_tab_hidden(teleport_tab, not available)
+
 func show_startup() -> void:
 	startup = true
-	title.text = "Lord’s Will"
-	tabs.current_tab = 3
-	show_settings(false)
+	visible = true
+	panel.custom_minimum_size = Vector2(560, 330)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 38)
+	title.text = "Lord's Will"
+	status.text = ""
+	main_page.show()
+	pause_page.hide()
+	settings_page.hide()
+	main_button.grab_focus()
 
 func show_pause() -> void:
 	startup = false
+	_restore_panel_size()
 	title.text = "Paused"
 	visible = true
+	main_page.hide()
 	pause_page.show()
 	settings_page.hide()
+	dungeon_exit_button.visible = launch_requested.has_connections()
 	resume_button.grab_focus()
 
 func show_settings(reset_tab := true) -> void:
 	visible = true
+	_restore_panel_size()
+	title.text = "Settings"
+	main_page.hide()
 	pause_page.hide()
 	settings_page.show()
-	back_button.visible = not startup
 	for button in admin_buttons:
 		button.disabled = not is_instance_valid(game)
 	limitless_button.set_pressed_no_signal(is_instance_valid(game) and game.limitless)
 	if reset_tab:
 		tabs.current_tab = 0
 
-func escape() -> void:
+func _restore_panel_size() -> void:
+	panel.custom_minimum_size = Vector2(700, 620)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	title.add_theme_font_size_override("font_size", 28)
+
+func open_navigation() -> void:
+	show_settings()
+	tabs.current_tab = teleport_tab
+
+func close_settings() -> void:
 	if startup:
-		tabs.current_tab = 3
-	elif settings_page.visible:
+		show_startup()
+	elif is_instance_valid(game):
 		show_pause()
 	else:
+		hide()
+		settings_closed.emit()
+
+func escape() -> void:
+	if settings_page.visible:
+		close_settings()
+	elif not startup:
 		_resume()
 
 func _resume() -> void:

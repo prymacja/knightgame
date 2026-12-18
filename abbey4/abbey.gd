@@ -115,6 +115,8 @@ var grids: Dictionary = {}
 var exploration := false
 var tube := ShaderMaterial.new()
 var crt := true
+var external_display := false
+var direct_menu_display: CanvasLayer
 var velocity := Vector2.ZERO
 var impulse := Vector2.ZERO
 var stride := 0.0
@@ -276,7 +278,8 @@ func _ready() -> void:
 	monitor.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	monitor.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tube.shader = preload("res://tube.gdshader")
-	monitor.material = tube
+	if not external_display:
+		monitor.material = tube
 	add_child(monitor)
 	if flow:
 		tuning = flow.tuning
@@ -284,8 +287,10 @@ func _ready() -> void:
 		tuning = preload("res://tuning.gd").new()
 		tuning.game = self
 		tuning.resume_requested.connect(resume_game)
-		tuning.navigate.connect(_standalone_navigation)
 		add_child(tuning)
+		direct_menu_display = preload("res://screen_display.gd").new()
+		direct_menu_display.hide()
+		add_child(direct_menu_display)
 	settings=tuning.values
 	_register_obstacles()
 	var wall_boxes := PackedVector4Array()
@@ -425,10 +430,6 @@ func pause_game() -> void:
 	dodge_queue = 0.
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
-func _standalone_navigation(target: String) -> void:
-	if target == "dungeon":
-		get_tree().reload_current_scene.call_deferred()
-
 func _restart() -> void:
 	if flow:
 		flow.restart_dungeon()
@@ -559,6 +560,10 @@ func _move_vector() -> Vector2:
 	).normalized()
 
 func _process(dt: float) -> void:
+	if direct_menu_display:
+		var paused_menu: bool = paused and tuning.visible
+		direct_menu_display.present(crt and paused_menu, false)
+		tube.set_shader_parameter("enabled", crt and not paused_menu)
 	if not paused:
 		clock += minf(dt, 0.05)
 		_update_cover(minf(dt,0.05))

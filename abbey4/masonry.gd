@@ -106,7 +106,10 @@ func _wall(w: Rect2) -> void:
 			draw_rect(Rect2(x,y+8.,span-2.,4.),tone.darkened(.24))
 			if Wear.stream(rect.position,15).randf()<game.settings.wear*.8:Wear.face(self,rect,9)
 			x+=span
-	if game.settings.wear<=0.:return
+	if game.settings.wear<=0.:
+		if game.has_method("draw_wall_details"):
+			game.draw_wall_details(self,index)
+		return
 	for j in roundi(maxi(1,int(w.size.x/46.))*game.settings.wear):
 		Wear.grit(self,Vector2(rng.randf_range(w.position.x+8.,w.end.x-8.),bottom+6.),rng,rng.randi_range(4,10))
 	var plants:=Wear.stream(w.position,112)
@@ -121,6 +124,9 @@ func _wall(w: Rect2) -> void:
 		var left:=rng.randf()<.5
 		var point:=Vector2(w.position.x if left else w.end.x,top)
 		Wear.web(self,point,Vector2(minf(w.size.x,42.)*(1 if left else -1),rng.randf_range(28,52)))
+
+	if game.has_method("draw_wall_details"):
+		game.draw_wall_details(self,index)
 
 func _rock(p: Vector2, r: float) -> void:
 	var rng:=Wear.stream(p,17)

@@ -22,7 +22,9 @@ Start with these files.
 5. The shader reconstructs normals from relief, sprite data or a simple body approximation. A diffuse incidence term and a Fresnel-weighted specular lobe create form and glints. Stone joints, dust and slab orientation interrupt the reflection. Blood and sparse water puddles have distinct reflection responses.
 6. The result is quantized into bands using world-anchored ordered dithering. Zoom samples the lit image before the interface and optional CRT pass. Avoid moving the dither pattern with the camera.
 
-The [procedural expedition](playable-demo.md) fills the same 15 wall and 11 rock slots. Unused and destroyed rock slots have zero radius and no visible masonry. Its torch strength scales the lantern radius and beam, while a lit camp uses the existing brazier light. The original arena keeps the default torch strength and its original brazier.
+The [procedural expedition](playable-demo.md) uses the same lantern. Generated candles, torches, braziers and campfires cast separate lights with increasing radii. Each source samples visibility across a finite width. Wall illumination eases in with the source's distance from the face. The overlap fade stays within a local radius around the knight and preserves the far end of long walls. The launcher composites the HUD and menus with the scene before applying its final CRT pass. The entire frame gets the same phosphor fringing, haze, scanlines and signal noise. Menu views keep flat sampling coordinates so text and pointer positions stay aligned.
+
+The finite-source penumbra and grazing fade are approximations for the registered 2D relief buffer. [Area Lights](https://www.pbr-book.org/4ed/Light_Sources/Area_Lights) and [Diffuse Reflection](https://www.pbr-book.org/4ed/Reflection_Models/Diffuse_Reflection) describe the underlying lighting principles.
 
 ## Material data
 

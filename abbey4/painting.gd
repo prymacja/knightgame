@@ -315,6 +315,8 @@ func _draw() -> void:
 	var objects: Array = []
 	var foreground:Array=[]
 	var view:=Rect2(game.camera,game.view_size).grow(4)
+	if game.has_method("draw_wall_details"):
+		material.set_shader_parameter("wall_viewer", game.player + position - Vector2(0, 24))
 	if game.has_method("draw_floor_features"):
 		game.draw_floor_features(self, view)
 	for i in masonry.bounds.size():
@@ -391,6 +393,8 @@ func _draw() -> void:
 	for obj in foreground:
 		if obj[1]=="wall":_draw_stone(obj[2])
 		else:_draw_devil(obj[2])
+	if game.has_method("draw_fixture_flames"):
+		game.draw_fixture_flames(self, view)
 	if not pending_trace.is_empty():_trace_trail(pending_trace[0],pending_trace[1],pending_trace[2],pending_trace[3])
 	for c in chunks:
 		draw_rect(Rect2(c.p-Vector2(c.r,2),Vector2(c.r*2.,3)),Color(0,0,0,.4))
@@ -410,7 +414,12 @@ func _draw() -> void:
 func _draw_stone(i:int) -> void:
 	var box:=masonry.bounds[i]
 	var src:=masonry.crops[i]
-	draw_texture_rect_region(masonry.colors.get_texture(),box,src,Color(1,1,1,1. if i<game.walls.size() and game.player.y>=game.walls[i].end.y else game.cover[i]))
+	var wall: bool = i < game.walls.size()
+	var tint := Color(1,1,1,1. if wall and game.player.y >= game.walls[i].end.y else game.cover[i])
+	if wall and game.has_method("draw_wall_details"):
+		# The ink pass recognizes the wall tint and fades locally per texel.
+		tint.r = 0.
+	draw_texture_rect_region(masonry.colors.get_texture(),box,src,tint)
 	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,box,masonry.relief.get_texture().get_rid(),src)
 
 func _turn(tex: Texture2D, p: Vector2, facing: Vector2, clip: String, phase: float, tint: Color, tag := .4) -> void:

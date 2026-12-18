@@ -21,6 +21,38 @@ func peak(game, world: Vector2, width: int = 4) -> float:
 			result = maxf(result, image.get_pixel(x, y).get_luminance())
 	return result
 
+func pigment(game, at: Vector2) -> float:
+	var image: Image = game.world_buffer.get_texture().get_image()
+	var center := Vector2i((at + game.painting.position) * .5)
+	var total := 0.
+	for y in range(center.y - 3, center.y + 3):
+		for x in range(center.x - 4, center.x + 4):
+			total += image.get_pixel(x, y).get_luminance()
+	return total / 48.
+
+func _test_wall_fade(game) -> void:
+	for wall: Rect2 in game.walls:
+		if wall.size.x < 440. or wall.size.y > 25. or wall.position.y <= game.dungeon_bounds.position.y:
+			continue
+		var middle := wall.get_center()
+		var base := Vector2(middle.x, wall.end.y - 20.)
+		var nearby := base + Vector2(70, 0)
+		var far := base + Vector2(174, 0)
+		game.player = Vector2(middle.x, wall.position.y - 110.)
+		await settle()
+		var near_base := pigment(game, nearby)
+		var far_base := pigment(game, far)
+		game.player.y = wall.position.y - 23.
+		await settle()
+		var near_delta := absf(pigment(game, nearby) - near_base)
+		var far_delta := absf(pigment(game, far) - far_base)
+		check(near_delta > .008 and far_delta < .004, "camera-facing wall fades locally while the far end stays opaque")
+		check(peak(game, far) < .02, "a wall approached from behind stays dark outside the local cutaway")
+		var shot: Image = root.get_texture().get_image()
+		shot.save_png(OS.get_environment("TEMP").path_join("knight-local-wall-fade.png"))
+		return
+	check(false, "generated floor supplied a long wall for the cutaway test")
+
 func _initialize() -> void:
 	call_deferred("_test")
 
@@ -29,7 +61,25 @@ func _test() -> void:
 	await process_frame
 	await process_frame
 	var flow = current_scene
-	flow.open_destination("expedition")
+	await settle()
+	check(flow.screen_display.visible and not flow.screen_display.effect.get_shader_parameter("curved"),
+		"the launcher uses the shared CRT pass with aligned controls")
+	var launcher: Image = root.get_texture().get_image()
+	launcher.save_png(OS.get_environment("TEMP").path_join("knight-main-menu.png"))
+	var option: Button = flow.tuning.main_page.get_child(1)
+	for pressed in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = pressed
+		click.position = option.get_global_rect().get_center()
+		click.global_position = click.position
+		root.push_input(click)
+	await process_frame
+	await process_frame
+	check(flow.destination == "expedition", "clicking Game Demo still works through the CRT pass")
+	if flow.destination != "expedition":
+		quit(1)
+		return
 	var demo = flow.active
 	demo.store.directory = "user://expedition-render-check"
 	demo.seed_text = "42"
@@ -60,16 +110,41 @@ func _test() -> void:
 		quit(1)
 		return
 	game.player = source
-	demo.run.burn = 100.
 	await settle()
 	var lit := peak(game, clear)
 	check(lit > .10 and peak(game, blocked) < .02, "generated wall blocks the torch while adjacent paving reflects it")
 	var png: Image = root.get_texture().get_image()
 	png.save_png(OS.get_environment("TEMP").path_join("knight-generated-floor.png"))
-	demo.run.burn = 0.
+	check(game.light.get_shader_parameter("wick").z > .8, "knight uses the original full-strength lantern without supplies")
+	var fixtures: Array = game.plan.fixtures
+	game.light_fixture(fixtures[0])
+	game.light_fixture(fixtures[1])
+	game.light_fixture(fixtures[2])
+	game.light_camp()
+	var lamps: PackedVector4Array = game.light.get_shader_parameter("fixtures")
+	check(lamps[0].z < lamps[1].z and lamps[1].z < lamps[2].z and lamps[2].z < lamps[3].z,
+		"candle, torch, brazier and campfire have increasing radii")
+	var lamp: Dictionary = fixtures[1]
+	var test_point: Vector2 = lamp.position + Vector2(0, 29)
+	game.player = game._resolve(test_point + Vector2(110, 75), 11.)
+	game.floor_state.lit_fixtures.clear()
+	game.floor_state.fire = false
+	game._sync_fixtures()
 	await settle()
-	check(peak(game, clear) < lit * .72, "running out of fuel visibly dims the actual light")
-	demo.run.burn = 100.
+	var baseline: Image = game.lit.get_texture().get_image()
+	game.light_fixture(lamp)
+	await settle()
+	var lit_image: Image = game.lit.get_texture().get_image()
+	var center := Vector2i((test_point + game.painting.position) * .5)
+	var gain := 0.
+	for y in range(center.y - 7, center.y + 12):
+		for x in range(center.x - 24, center.x + 25):
+			gain += maxf(0., lit_image.get_pixel(x,y).get_luminance() - baseline.get_pixel(x,y).get_luminance())
+	check(gain > 4., "a lit wall fixture adds visible light to the floor")
+	game.floor_state.lit_fixtures.clear()
+	game._sync_fixtures()
+	await _test_wall_fade(game)
+	game.player = source
 	var foe = game.Devil.new()
 	foe.pos = source + Vector2(55, 2)
 	foe.facing = -1.
@@ -85,11 +160,21 @@ func _test() -> void:
 	var pushed: Vector2 = game._resolve(game.player, 11.)
 	check(pushed.distance_to(game.player) > 5., "the same rendered wall blocks the knight")
 	game.player = source
+	demo.escape()
+	await settle()
+	var paused: Image = root.get_texture().get_image()
+	paused.save_png(OS.get_environment("TEMP").path_join("knight-pause-shared-crt.png"))
+	check(demo.dialog.visible and flow.screen_display.visible and game.external_display,
+		"the pause menu and floor HUD are composited together before CRT")
+	demo.resume_stage()
 	demo._survey_ground()
 	demo._show_survey()
 	await settle()
 	check(game.paused and not game.floor_state.mapped.is_empty() and demo.dialog.visible,
 		"survey draws seen ground and pauses the dungeon")
+	check(flow.screen_display.visible and not flow.screen_display.effect.get_shader_parameter("curved"), "pause and HUD share the unwarped screen CRT pass")
+	var menu: Image = root.get_texture().get_image()
+	menu.save_png(OS.get_environment("TEMP").path_join("knight-filtered-menu.png"))
 	demo.resume_stage()
 	check(not game.paused, "closing the survey resumes combat")
 	quit(failures)
