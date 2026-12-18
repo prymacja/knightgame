@@ -16,6 +16,32 @@ func _slab(rect:Rect2, tone:Color) -> void:
 	RenderingServer.canvas_item_add_rect(canvas,rect.grow(-2),tilt)
 
 var marks_only := false
+var generated_bounds := Rect2()
+var generated_seed := 0
+
+func _generated_floor() -> void:
+	var box := generated_bounds
+	draw_rect(box, INK)
+	rng.seed = generated_seed
+	var y := box.position.y
+	var row := 0
+	while y < box.end.y:
+		var x := box.position.x
+		var step := 36. if row % 2 else 26.
+		while x < box.end.x:
+			var width := minf(box.end.x - x, step + rng.randi_range(0, 14) * 2.)
+			var height := minf(box.end.y - y, 26.)
+			if width > 8. and height > 6.:
+				var slab := Rect2(x, y, width - 2., height - 2.)
+				var tone: Color = STONE[rng.randi() % STONE.size()]
+				_slab(slab, tone)
+				draw_rect(Rect2(x + 2., y, width - 6., 2.), tone.lightened(.11))
+				draw_rect(Rect2(x, y + height - 6., width - 2., 4.), tone.darkened(.24))
+				_wear(slab)
+			x += width
+			step = 40.
+		y += 26.
+		row += 1
 const Wear = preload("res://weathering.gd")
 
 func _wear(rect:Rect2) -> void:
@@ -94,6 +120,9 @@ func _draw() -> void:
 			RenderingServer.canvas_item_add_rect(layer,rect,wet)
 		return
 	RenderingServer.canvas_item_clear(relief.get_canvas_item())
+	if generated_bounds.has_area():
+		_generated_floor()
+		return
 	rng.seed = 1227
 	draw_rect(Rect2(0,0,1728,600),Color("0c1012"))
 	draw_rect(Rect2(26,136,1676,398),INK)

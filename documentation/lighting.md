@@ -22,6 +22,8 @@ Start with these files.
 5. The shader reconstructs normals from relief, sprite data or a simple body approximation. A diffuse incidence term and a Fresnel-weighted specular lobe create form and glints. Stone joints, dust and slab orientation interrupt the reflection. Blood and sparse water puddles have distinct reflection responses.
 6. The result is quantized into bands using world-anchored ordered dithering. Zoom samples the lit image before the interface and optional CRT pass. Avoid moving the dither pattern with the camera.
 
+The [procedural expedition](playable-demo.md) fills the same 15 wall and 11 rock slots. Unused and destroyed rock slots have zero radius and no visible masonry. Its torch strength scales the lantern radius and beam, while a lit camp uses the existing brazier light. The original arena keeps the default torch strength and its original brazier.
+
 ## Material data
 
 The buffer is an implementation detail shared by the renderer and shader. Keep its writes and reads synchronized.

@@ -1,5 +1,7 @@
 # World map, town and shop
 
+The [Playable Demo](playable-demo.md) reuses the fixed map shapes with a Monastery gate, Provisioner and Tavern. Its supplies and gold belong to the run. The developer maps still route to the original arena and prototype Armorer.
+
 [travel_view.gd](../abbey4/travel_view.gd) presents the three travel views and emits destination requests. [game_flow.gd](../abbey4/game_flow.gd) owns navigation between views and passes the same in-session equipment model to the dungeon and shop.
 
 | View | Interactions |

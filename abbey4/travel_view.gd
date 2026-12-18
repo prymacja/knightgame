@@ -24,6 +24,7 @@ const TOWN_LANDMARKS := [
 ]
 
 var mode := "world"
+var expedition_mode := false
 var inventory: EquipmentData
 var player := Vector2(585, 484)
 var map_extent := MAP_SIZE
@@ -61,6 +62,17 @@ func _ready() -> void:
 		_build_shop()
 		return
 	landmarks = WORLD_LANDMARKS if mode == "world" else TOWN_LANDMARKS
+	if expedition_mode:
+		landmarks = landmarks.duplicate(true)
+		if mode == "world":
+			landmarks[0].label = "Monastery"
+		else:
+			landmarks[1].label = "Provisioner"
+			landmarks[1].prompt = "Buy provisions?"
+			landmarks[1].destination = "supplies"
+			landmarks[2].label = "Tavern"
+			landmarks[2].prompt = "Rest at the tavern?"
+			landmarks[2].destination = "tavern"
 	map_extent = WORLD_SIZE if mode == "world" else MAP_SIZE
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 83 if mode == "world" else 347
@@ -98,7 +110,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		var point := get_local_mouse_position() * MAP_SIZE / size + camera_offset
 		for landmark in landmarks:
-			if _marker_rect(landmark.position).grow(9.0).has_point(point):
+			if _marker_rect(landmark.position).grow(9.0).has_point(point) and (not expedition_mode or player.distance_to(landmark.position) < INTERACTION_RADIUS):
 				get_viewport().set_input_as_handled()
 				_ask(landmark)
 				break
@@ -140,7 +152,7 @@ func _draw() -> void:
 	_draw_knight()
 	draw_set_transform(Vector2.ZERO, 0.0, scale_factor)
 	_draw_centered("World Map" if world else "Town Map", Vector2(640, 66), 34, TEXT)
-	_draw_centered("WASD or arrows to move   ·   Space or Enter nearby   ·   Click a marker", Vector2(640, 682), 19, TEXT)
+	_draw_centered("WASD or arrows to move   Ã‚Â·   Space or Enter nearby   Ã‚Â·   Click a marker", Vector2(640, 682), 19, TEXT)
 
 
 func _draw_centered(label: String, center: Vector2, height: int, color: Color) -> void:
@@ -255,7 +267,7 @@ func _refresh_shop() -> void:
 	for item in inventory.shop_items():
 		var buy: Button = buy_buttons[item.id]
 		var owned: bool = inventory.owns(item.id)
-		buy.text = "Owned" if owned else "Buy · %d gold" % item.price
+		buy.text = "Owned" if owned else "Buy Ã‚Â· %d gold" % item.price
 		buy.disabled = owned or inventory.gold < item.price
 
 

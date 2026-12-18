@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-18T15:14:42+01:00
+
+Added Playable Demo, a separate four-floor procedural expedition with town supplies, camp, anchors, resumable slots and a Codex. Reused the Abbey4 renderer and combat systems with validated floor footprints. Added headless generation and expedition tests, restart coverage and renderer checks alongside the original arena regressions.
+
+Affected paths: README.md, abbey4/expedition/, abbey4/abbey.gd, abbey4/game_flow.gd, abbey4/lantern.gdshader, abbey4/masonry.gd, abbey4/overlay.gd, abbey4/painting.gd, abbey4/paving.gd, abbey4/travel_view.gd, abbey4/tuning.gd, abbey4/tools/expedition.gd, abbey4/tools/expedition_render.gd, documentation/README.md, documentation/dungeon.md, documentation/enemies.md, documentation/equipment.md, documentation/game-flow.md, documentation/lighting.md, documentation/playable-demo.md, documentation/update-log.md and documentation/world-map.md.
+
 ## 2026-12-18T11:38:14+01:00
 
 Stabilized menu height, revised the character identity controls, and expanded the scrolling world map. Reworked equipment grids, item icons and hover details. Kept attack hit detection active while slash and stab trails fade, with regression checks for late contacts.

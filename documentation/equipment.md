@@ -1,4 +1,6 @@
-# Equipment and gold
+# Equipment
+
+The [Playable Demo](playable-demo.md) uses the same inventory and armor rules with a separate saved loadout for each run. Food, fuel and the torch are tracked as run supplies and displayed through expedition controls. and gold
 
 Press **E** to open or close equipment in the Demo Dungeon, World Map, Town Map or shop. Drag items between the backpack, four body slots and the shared equipped accessory area. The knight preview uses an idle frame from the existing armor sprite atlas. Equipment affects combat mechanics. The in-game sprite retains its original appearance.
 

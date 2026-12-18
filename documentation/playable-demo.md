@@ -1,0 +1,42 @@
+# Playable Demo
+
+Open Abbey4 in Godot 4.8 or run [Play.cmd](../abbey4/Play.cmd). Choose **Playable Demo** in the startup Navigation tab. **Demo Dungeon** still opens the original combat arena.
+
+## First expedition
+
+1. Choose one of three run slots. Use the starter knight, the character selected in the developer creator, or **Create Knight**. An optional signed 32-bit integer seed reproduces the initial layout, enemies, and loot. Leave it blank for a random seed.
+2. In town, walk to the **Provisioner**. Open the marker with Space or Enter, or click it while nearby. Buy food, a torch and fuel. The Armorer sells the existing equipment, and the Tavern offers a paid bed.
+3. Leave by the town gate. Walk east on the fixed world map until the Monastery comes into view. Confirm **Embark** and enter Floor 1. Eligible anchors appear at the gate after discovery.
+4. Use **L** in the dungeon to light the torch with one fuel. Move with WASD, hold Shift to sneak, click to slash, double-click to stab, hold right-click to block, and press Space to jump. Use **F** at stairs, caches and camps. **M** opens a survey of places the knight has seen. **E** opens equipment in town, on the world map, or on a Calm floor.
+5. Descend through four floors. Stairs work while enemies are alive. Use the lowest floor's stair marker to mark the descent complete, then return by the upstairs or a Calm camp anchor. Go back to the monastery after restocking to continue the same expedition.
+
+## Floor safety, supplies and time
+
+**Danger** means the floor still contains hostile enemies. Reaching the stairs in Danger keeps the floor and its return route open. It leaves the anchor locked. **Calm** means there are no surviving enemies. A visited Calm floor unlocks its camp anchor. Floor 2 is a naturally empty storage floor that provides a return route on a pacifist run.
+
+At a Calm camp, spend one fuel to light the persistent campfire. Once lit, it allows sleeping until dawn. A meal uses one food and advances the clock ten game minutes. Rest restores health and stamina, while going too long without a meal or sleep lowers the stamina cap. The torch burns for six game hours underground. A faint close-range light remains when its fuel runs out. The default 20-minute cycle starts at 06:00, with ten real minutes from 06:00 to 18:00. Pause offers shorter cycles for testing. A slower or faster clock changes how quickly the in-game torch burns.
+
+Caches offer supplies on upper floors and increasing gold rewards on deeper floors. Attacks can break marked loose rubble. Boulders, walls, blood and puddles reuse the Abbey4 renderer. Enemies sense the knight within a limited radius and need a clear view for initial detection. Sneaking or traveling without a lit torch shrinks that radius.
+
+## Saves and outcomes
+
+A run tracks its knight, inventory, gold, supplies, time, unlocked floors and anchors, plus state per visited floor. Floors store remaining enemies and their state, searched caches, broken rubble, discovered exits, survey coverage, campfires, and blood and remains. Leaving a floor saves it. Returning rebuilds its initial geometry from the seed and generation version, then restores its changes.
+
+**Esc → Suspend and Return** writes the save and returns to the run list. Resume the same slot after restarting Godot. Stage changes, periodic checkpoints and normal window close also save. Files live under `user://expeditions`. Death records one Codex outcome and removes the resumable slot. Removing a save externally creates no outcome. The Codex shows the most recent outcomes, one per dead expedition.
+
+## Implementation and verification
+
+- [layout.gd](../abbey4/expedition/layout.gd) partitions continuous space into rooms with a crooked divider and a connecting corridor. Random doorway positions, room sizes, rotations by a quarter turn, reflections and stair placement vary routes. It places loot, actors and rock obstacles with separate random streams and validates routes on a clearance grid, including a test with enemies treated as occupied space. Invalid layouts retry with deterministic seeds.
+- [floor.gd](../abbey4/expedition/floor.gd) adapts the layout to the shared actor, combat and painting code. Each valid floor has 15 wall footprints and at most 11 rock footprints. Off-map slots fill unused rock entries, including destroyed rubble. The renderer and swept collision read the same positions and dimensions. No Regent or fixed arena waves are loaded.
+- [expedition.gd](../abbey4/expedition/expedition.gd) owns expedition navigation, town services, the clock and floor transitions. [run_store.gd](../abbey4/expedition/run_store.gd) stores saves and the Codex. Version the generator when geometry or stable IDs change so older saves can be recognized.
+
+From the repository root with Godot 4.8 on PATH, run the checks below. The second and third commands use a separate test directory and should run in order.
+
+```text
+godot --path abbey4 --headless --script res://tools/expedition.gd -- generate
+godot --path abbey4 --headless --fixed-fps 60 --script res://tools/expedition.gd
+godot --path abbey4 --headless --fixed-fps 60 --script res://tools/expedition.gd -- resume
+godot --path abbey4 --fixed-fps 60 --script res://tools/expedition_render.gd
+```
+
+The slice reuses the demo bestiary for cultists, bandits, beasts and later threats. Floor themes carry encounter identities and weights. Room and service labels, the survey and supplies are functional placeholders. Negotiation, temporary Calm, recruitable followers, the liturgical calendar, and the narrative ending are deferred.

@@ -134,6 +134,8 @@ func _ready() -> void:
 	game.light.set_shader_parameter("weather_map",field.get_texture())
 	var base := Masonry.page(self,Vector2i(864,1300))
 	var floor_data:=Masonry.page(self,base.size)
+	if game.has_method("configure_paving"):
+		game.configure_paving(tiles)
 	tiles.relief=Node2D.new()
 	tiles.relief.position.y=2000.
 	floor_data.add_child(tiles.relief)
@@ -160,9 +162,10 @@ func _ready() -> void:
 	var ink := ShaderMaterial.new()
 	ink.shader = preload("res://ink.gdshader")
 	ink.set_shader_parameter("skeleton",REGENT)
-	giant.prepare(REGENT,game.REGENT+Vector2(0,132))
-	giant.register_sheet(IRON)
-	giant.register_sheet(KNIGHT)
+	if game.has_regent:
+		giant.prepare(REGENT,game.REGENT+Vector2(0,132))
+		giant.register_sheet(IRON)
+		giant.register_sheet(KNIGHT)
 	# Avoid reading whole GPU textures back on the first frame of contact.
 	if DisplayServer.get_name()!="headless":
 		for sheet in [TRAILS,PENITENT,CHANTER,DRAGON]:
@@ -175,7 +178,7 @@ func _ready() -> void:
 	rng.seed = 13
 	for i in 240:
 		dust_motes.append(Vector3(rng.randf()*1728,rng.randf()*552,rng.randf_range(0.3,1.3)))
-	if get_tree().has_meta("amphisbaena"):
+	if game.has_regent and get_tree().has_meta("amphisbaena"):
 		get_tree().remove_meta("amphisbaena")
 		_start_duel.call_deferred()
 
@@ -312,19 +315,23 @@ func _draw() -> void:
 	var objects: Array = []
 	var foreground:Array=[]
 	var view:=Rect2(game.camera,game.view_size).grow(4)
+	if game.has_method("draw_floor_features"):
+		game.draw_floor_features(self, view)
 	for i in masonry.bounds.size():
 		if not view.intersects(masonry.bounds[i]):
 			continue
-		if i<game.WALLS.size():
-			if game.player.y>=game.WALLS[i].end.y:
-				objects.append([game.WALLS[i].end,"stone",i])
+		if i<game.walls.size():
+			if game.player.y>=game.walls[i].end.y:
+				objects.append([game.walls[i].end,"stone",i])
 			else:
-				foreground.append([game.WALLS[i].end,"wall",i])
+				foreground.append([game.walls[i].end,"wall",i])
 		else:
-			var rock: Vector3=game.ROCKS[i-game.WALLS.size()]
+			var rock: Vector3=game.rocks[i-game.walls.size()]
+			if rock.z <= 0.:
+				continue
 			var at:=Vector2(rock.x,rock.y)
 			objects.append([at,"stone",i])
-	for p in game.FIRES:
+	for p in game.fires:
 		if not view.grow(100.).has_point(p):
 			continue
 		_shade(p,14)
@@ -342,7 +349,7 @@ func _draw() -> void:
 	if game.eruption_time > 0:
 		_ritual(game.eruption,game.eruption_time/0.34,true)
 	_shade(game.player,15)
-	if view.intersects(giant.bounds):
+	if game.has_regent and view.intersects(giant.bounds):
 		var alpha:float=giant.opacity
 		# Short, translucent shadows follow the flame. Leave exposed floor
 		# visible through the gaps between the fingers and low ribs.
@@ -378,7 +385,7 @@ func _draw() -> void:
 				_draw_devil(obj[2])
 	# Composite bones and full-height walls over the knight in BOTH passes.
 	_draw_knight(game.player-Vector2(0,game.jump_height()))
-	if view.intersects(giant.bounds):
+	if game.has_regent and view.intersects(giant.bounds):
 		_pose(game.REGENT+Vector2(0,132),REGENT,Rect2(0,0,1254,1254),627,.552,1,Color(1,1,1,giant.opacity),1.,0.,.5)
 	foreground.sort_custom(func(a,b):return a[0].y<b[0].y if a[0].y!=b[0].y else a[0].x<b[0].x)
 	for obj in foreground:
@@ -403,7 +410,7 @@ func _draw() -> void:
 func _draw_stone(i:int) -> void:
 	var box:=masonry.bounds[i]
 	var src:=masonry.crops[i]
-	draw_texture_rect_region(masonry.colors.get_texture(),box,src,Color(1,1,1,1. if i<game.WALLS.size() and game.player.y>=game.WALLS[i].end.y else game.cover[i]))
+	draw_texture_rect_region(masonry.colors.get_texture(),box,src,Color(1,1,1,1. if i<game.walls.size() and game.player.y>=game.walls[i].end.y else game.cover[i]))
 	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,box,masonry.relief.get_texture().get_rid(),src)
 
 func _turn(tex: Texture2D, p: Vector2, facing: Vector2, clip: String, phase: float, tint: Color, tag := .4) -> void:

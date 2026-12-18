@@ -193,6 +193,14 @@ var mouse_in_window := true
 var aimed := false
 var cover: Array[float] = []
 
+var walls: Array = WALLS
+var rocks: Array = ROCKS
+var fires: Array = FIRES
+var dungeon_bounds := BOUNDS
+var voids: Array = North.VOID
+var has_regent := true
+var stamina_cap := 100.
+
 func _update_cover(dt: float) -> void:
 	# Blend both in space and time so walking past a corner or dashing
 	# through the fade zone cannot switch an entire wall in a single frame.
@@ -200,13 +208,13 @@ func _update_cover(dt: float) -> void:
 		var gap: float
 		var above: float
 		var extent: float
-		if i<WALLS.size():
-			var wall: Rect2 = WALLS[i]
+		if i<walls.size():
+			var wall: Rect2 = walls[i]
 			gap = absf(player.x-wall.get_center().x)-wall.size.x*0.5
 			above = wall.position.y-player.y
 			extent = 62
 		else:
-			var rock: Vector3 = ROCKS[i-WALLS.size()]
+			var rock: Vector3 = rocks[i-walls.size()]
 			gap = absf(player.x-rock.x)-rock.z*0.83
 			above = rock.y-player.y
 			extent = rock.z*1.52
@@ -225,7 +233,7 @@ func _new_buffer() -> SubViewport:
 func _ready() -> void:
 	pointer=get_local_mouse_position()
 	_read_shield()
-	cover.resize(WALLS.size()+ROCKS.size())
+	cover.resize(walls.size()+rocks.size())
 	cover.fill(1.)
 	world_buffer = _new_buffer()
 	surface_buffer = _new_buffer()
@@ -279,20 +287,28 @@ func _ready() -> void:
 		tuning.navigate.connect(_standalone_navigation)
 		add_child(tuning)
 	settings=tuning.values
-	for rock in ROCKS:
-		obstacles.append(rock)
-	for p in FIRES:
-		obstacles.append(Vector3(p.x, p.y, 10))
-	var walls := PackedVector4Array()
-	for wall in WALLS:
-		walls.append(Vector4(wall.position.x,wall.position.y,wall.end.x,wall.end.y))
-	light.set_shader_parameter("walls",walls)
-	light.set_shader_parameter("rocks",PackedVector3Array(ROCKS))
-	light.set_shader_parameter("fire", FIRES[0])
-	North.bind_light(light)
+	_register_obstacles()
+	var wall_boxes := PackedVector4Array()
+	for wall in walls:
+		wall_boxes.append(Vector4(wall.position.x,wall.position.y,wall.end.x,wall.end.y))
+	light.set_shader_parameter("walls",wall_boxes)
+	light.set_shader_parameter("rocks",PackedVector3Array(rocks))
+	light.set_shader_parameter("fire", fires[0] if not fires.is_empty() else Vector2(-9000, -9000))
+	if has_regent:
+		North.bind_light(light)
+	else:
+		light.set_shader_parameter("regent", Vector2(-9000, -9000))
 	_build_routes()
 	_spawn()
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+
+func _register_obstacles() -> void:
+	obstacles.clear()
+	for rock in rocks:
+		if rock.z > 0.:
+			obstacles.append(rock)
+	for p in fires:
+		obstacles.append(Vector3(p.x, p.y, 10))
 
 func _spawn() -> void:
 	if limitless and wave >= WAVES.size():
@@ -464,9 +480,9 @@ func _input(event: InputEvent) -> void:
 			if released_after_tap and tap_left>0. and (attack_queue>0. or swing>.285):
 				if attack_queue>0.:
 					queued_stab=true
-				elif settings.godmode or stamina>=STAB_COST-ATTACK_COST:
+				elif god_mode() or stamina>=STAB_COST-ATTACK_COST:
 					# The first press already paid the ordinary swing cost.
-					if not settings.godmode:
+					if not god_mode():
 						stamina-=STAB_COST-ATTACK_COST
 					cut=Cut.THRUST
 					swing=minf(swing,.34)
@@ -651,10 +667,10 @@ func _push_box(pos: Vector2, wall: Rect2, radius: float) -> Vector2:
 	return best
 
 func _resolve(pos: Vector2, radius: float) -> Vector2:
-	pos = pos.clamp(BOUNDS.position,BOUNDS.end)
-	if pos.y< -480:
+	pos = pos.clamp(dungeon_bounds.position,dungeon_bounds.end)
+	if has_regent and pos.y< -480:
 		return North.resolve(pos,radius)
-	for outside in North.VOID:
+	for outside in voids:
 		pos=_push_box(pos,outside,radius)
 	for obstacle in obstacles:
 		var center := Vector2(obstacle.x, obstacle.y)
@@ -662,12 +678,12 @@ func _resolve(pos: Vector2, radius: float) -> Vector2:
 		var clearance := radius + obstacle.z
 		if delta.length_squared() < clearance*clearance:
 			pos = center + (delta.normalized() if delta != Vector2.ZERO else Vector2.RIGHT)*clearance
-	for wall in WALLS:
+	for wall in walls:
 		pos = _push_box(pos,wall,radius)
-	return pos.clamp(BOUNDS.position, BOUNDS.end)
+	return pos.clamp(dungeon_bounds.position, dungeon_bounds.end)
 
 func _clear_path(a: Vector2, b: Vector2, margin := 0.0) -> bool:
-	if North.blocks(a,b,margin):
+	if has_regent and North.blocks(a,b,margin):
 		return false
 	for rock in obstacles:
 		var p := Vector2(rock.x,rock.y)
@@ -678,7 +694,7 @@ func _clear_path(a: Vector2, b: Vector2, margin := 0.0) -> bool:
 		axis.x = 0.0001
 	if absf(axis.y)<0.0001:
 		axis.y = 0.0001
-	for wall in WALLS+North.VOID:
+	for wall in walls+voids:
 		var box: Rect2 = wall
 		if not box.grow(margin+.01).intersects(Rect2(a,b-a).abs().grow(.01)):
 			continue
@@ -706,14 +722,14 @@ func _navigation_grid(radius: int) -> AStarGrid2D:
 	# Anchor the grid on the boundary. The gap north of the large rock
 	# only has two free units for the elite's centre.
 	routes.cell_size = Vector2(8,8)
-	routes.offset = BOUNDS.position
-	routes.region = Rect2i(Vector2i.ZERO,Vector2i(BOUNDS.size/routes.cell_size)+Vector2i.ONE)
+	routes.offset = dungeon_bounds.position
+	routes.region = Rect2i(Vector2i.ZERO,Vector2i(dungeon_bounds.size/routes.cell_size)+Vector2i.ONE)
 	routes.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	routes.update()
 	for y in routes.region.size.y:
 		for x in routes.region.size.x:
 			var p := routes.get_point_position(Vector2i(x,y))
-			var solid: bool = North.VOID[0].has_point(p) or North.VOID[1].has_point(p)
+			var solid: bool = has_regent and (voids[0].has_point(p) or voids[1].has_point(p))
 			routes.set_point_solid(Vector2i(x,y),solid or p.distance_to(_resolve(p,radius+.35))>.1)
 	return routes
 
@@ -731,6 +747,9 @@ func _cell(p: Vector2,routes: AStarGrid2D) -> Vector2i:
 					distance = gap
 	return nearest
 
+func god_mode() -> bool:
+	return settings.godmode
+
 func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 	# Finish contacts from the last rendered trail before another swing can
 	# clear its mask or change its attack ID.
@@ -743,7 +762,7 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 	# Count in fixed physics ticks so the slider is stable at any display FPS.
 	if pose_locked:
 		attack_linger_frames_left-=1
-	if settings.godmode:
+	if god_mode():
 		hp=100
 		stamina=100.
 	invulnerable = maxf(0,invulnerable-dt)
@@ -771,13 +790,13 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 		jump_speed=92.8*settings.jump_distance/jump_duration
 		impulse=Vector2.ZERO
 		invulnerable = 0.19
-		if not settings.godmode:
+		if not god_mode():
 			stamina -= settings.jump_cost
-	if queued_stab and (attack_queue<=0. or (stamina<STAB_COST and not settings.godmode)):
+	if queued_stab and (attack_queue<=0. or (stamina<STAB_COST and not god_mode())):
 		queued_stab=false
 	var cost:=STAB_COST if queued_stab else ATTACK_COST
 	if (attack_queue>0 or attack_held) and inventory.can_attack() and swing<=0 and not pose_locked and broken<=0 and (stamina>=cost or paired):
-		if not settings.godmode:
+		if not god_mode():
 			stamina=maxf(0.,stamina-cost)
 		combo = not combo and combo_window > 0
 		cut = Cut.THRUST if queued_stab and attack_queue>0. else slash_index
@@ -797,7 +816,7 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 		queued_stab=false
 	dodge_queue = maxf(0,dodge_queue-dt)
 	if dodge <= 0 and broken <= 0 and swing <= 0 and not pose_locked:
-		stamina = minf(100,stamina+dt*(6 if guard else 30))
+		stamina = minf(stamina_cap,stamina+dt*(6 if guard else 30))
 	var speed: float = 122.*settings.move_speed
 	if guard:
 		speed *= 0.46
@@ -1147,7 +1166,7 @@ func _receive(d: Devil) -> void:
 		return
 	if invulnerable>0.:return
 	impulse=-toward*(276. if not d.dragon and not d.cantor else 182.)
-	if settings.godmode:return
+	if god_mode():return
 	hp = maxi(0,hp-roundi((28. if d.elite else 16.) * inventory.damage_multiplier()))
 	painting.bleed(player,1.-hp/100.,true)
 	invulnerable = 0.62

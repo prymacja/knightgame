@@ -1,0 +1,87 @@
+extends RefCounted
+
+const Layout = preload("res://expedition/layout.gd")
+const SLOTS := 3
+const VERSION := 1
+const START_TIME := 6. * 60.
+const SUPPLIES := {"food": 3, "torch": 4, "fuel": 2}
+
+var directory := "user://expeditions"
+
+func _path(slot: int) -> String:
+	return directory.path_join("run_%d.cfg" % slot)
+
+func _read(path: String, key: String, fallback: Variant) -> Variant:
+	var file := ConfigFile.new()
+	return file.get_value("expedition", key, fallback) if file.load(path) == OK else fallback
+
+func _write(path: String, key: String, data: Variant) -> Error:
+	var folder := ProjectSettings.globalize_path(directory)
+	var error := DirAccess.make_dir_recursive_absolute(folder)
+	if error != OK:
+		return error
+	var file := ConfigFile.new()
+	file.set_value("expedition", key, data)
+	var temporary := path + ".tmp"
+	error = file.save(temporary)
+	if error != OK:
+		return error
+	return DirAccess.rename_absolute(ProjectSettings.globalize_path(temporary), ProjectSettings.globalize_path(path))
+
+func new_run(slot: int, seed_value: int, profile: Dictionary) -> Dictionary:
+	return {
+		"version": VERSION, "generator": Layout.VERSION, "id": Crypto.new().generate_random_bytes(16).hex_encode(),
+		"slot": slot, "seed": seed_value, "profile": profile.duplicate(true), "location": "town", "depth": 0,
+		"floors": {}, "max_depth": 0, "finished": false, "minutes": START_TIME, "last_rest": START_TIME,
+		"last_meal": START_TIME, "cycle_seconds": 1200., "hp": 100, "stamina": 100.,
+		"barrier": 100., "shield_lock": 0., "repair_wait": 0.,
+		"food": 0, "torch": 0, "fuel": 0, "burn": 0., "inventory": {"gold": 20},
+	}
+
+func load_slot(slot: int) -> Dictionary:
+	var data: Dictionary = _read(_path(slot), "run", {})
+	if data.is_empty():
+		return {}
+	for entry: Dictionary in codex():
+		if entry.id == data.get("id"):
+			return {}
+	return data
+
+func supported(data: Dictionary) -> bool:
+	return data.get("version") == VERSION and data.get("generator") == Layout.VERSION
+
+func codex() -> Array:
+	return _read(directory.path_join("codex.cfg"), "outcomes", [])
+
+func save_run(data: Dictionary) -> Error:
+	if data.hp <= 0:
+		return ERR_INVALID_DATA
+	return _write(_path(data.slot), "run", data)
+
+func record_death(data: Dictionary) -> Error:
+	var records := codex()
+	if not records.any(func(entry: Dictionary): return entry.id == data.id):
+		records.push_front({
+			"id": data.id, "profile": data.profile.duplicate(true), "seed": data.seed,
+			"depth": data.max_depth, "minutes": data.minutes, "outcome": "Died in the monastery",
+			"reached_bottom": data.finished, "recorded_at": Time.get_datetime_string_from_system(false, true),
+		})
+		var result := _write(directory.path_join("codex.cfg"), "outcomes", records)
+		if result != OK:
+			return result
+	# The Codex entry takes precedence if an interruption happens between these writes.
+	var path := ProjectSettings.globalize_path(_path(data.slot))
+	return DirAccess.remove_absolute(path) if FileAccess.file_exists(path) else OK
+
+static func export_inventory(inventory) -> Dictionary:
+	return {
+		"gold": inventory.gold, "body": inventory.body.duplicate(),
+		"accessories": inventory.accessories.duplicate(), "backpack": inventory.backpack.duplicate(),
+	}
+
+static func restore_inventory(inventory, data: Dictionary) -> void:
+	inventory.gold = data.get("gold", 20)
+	if data.has("body"):
+		inventory.body.assign(data.body)
+		inventory.accessories.assign(data.accessories)
+		inventory.backpack.assign(data.backpack)

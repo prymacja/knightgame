@@ -1,6 +1,6 @@
 # Lord’s Will
 
-Lord’s Will is a dark medieval action RPG and roguelike about a knight sent into the Underworld to recover the Oil of Mercy and save a dying queen. The long-term vision combines deliberate sword and shield combat, descending dungeon expeditions, a living medieval town, companions and a moral system informed by Catholic theology. Choices of piety and sin shape encounters and the knight’s eventual fate. The current playable work explores the dungeon combat and visual identity of that larger game.
+Lord’s Will is a dark medieval action RPG and roguelike about a knight sent into the Underworld to recover the Oil of Mercy and save a dying queen. The long-term vision combines deliberate sword and shield combat, descending dungeon expeditions, a living medieval town, companions and a moral system informed by Catholic theology. Choices of piety and sin shape encounters and the knight’s eventual fate. The [Playable Demo](documentation/playable-demo.md) connects town preparation with a four-floor procedural expedition.
 
 ## Repository map
 
@@ -25,4 +25,4 @@ Every commit and push must include an entry in [the update log](documentation/up
 
 ## Design background
 
-The original Lord’s Will planning document describes a town and overworld, handcrafted dungeon layouts with randomized details, combat, looting and resting phases, noncombat companions, layered armor, crafting, hunger and sanity, and a persistent Codex after permadeath. Abbey4 currently includes the dungeon combat demo and playable prototypes for navigation, character creation, equipment and a shop. The planned guardian of the Oil of Mercy is the Archangel Jophiel.
+The original Lord’s Will planning document describes a town and overworld, handcrafted dungeon layouts with randomized details, combat, looting and resting phases, noncombat companions, layered armor, crafting, hunger and sanity, and a persistent Codex after permadeath. Abbey4 includes the original dungeon combat demo, the procedural expedition, and prototypes for character creation, equipment and travel. The planned guardian of the Oil of Mercy is the Archangel Jophiel.

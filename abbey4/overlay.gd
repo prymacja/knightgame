@@ -59,8 +59,8 @@ func _barrier() -> void:
 	if not game.guard or game.hp<=0:
 		return
 	var foreground:=0
-	for i in game.WALLS.size():
-		if game.player.y<game.WALLS[i].end.y:
+	for i in game.walls.size():
+		if game.player.y<game.walls[i].end.y:
 			foreground|=1<<i
 	reticle.material.set_shader_parameter("foreground_walls",foreground)
 	var center: Vector2 = _screen(game.player-game.CHEST-Vector2(0,game.jump_height()))
@@ -78,13 +78,14 @@ func _draw() -> void:
 	_bar(43,184,game.hp,Color("9d332a"),12)
 	_bar(62,142,game.stamina,Color("798d72"),6)
 	draw_texture_rect_region(RELICS,Rect2(17,9,83,86),Rect2(1474,0,685,695))
-	var title := "Level %d" % (game.wave+1)
-	if game.exploration:
+	var expedition: bool = game.has_method("floor_title")
+	var title := String(game.floor_title()) if expedition else "Level %d" % (game.wave+1)
+	if game.exploration and not expedition:
 		title = "Exploration"
-	if game.settings.godmode:
+	if game.god_mode():
 		_words("God mode",Vector2(1148,91),16,GOLD)
 	_words(title,Vector2(1148,44),17)
-	for i in 3:
+	for i in (0 if expedition else 3):
 		_diamond(Vector2(1124+24*i,63),6,GOLD)
 		_diamond(Vector2(1124+24*i,63),4,PARCHMENT if i<=game.wave else DARK)
 	if game.phase in [game.Phase.DEAD,game.Phase.WON]:
@@ -93,15 +94,16 @@ func _draw() -> void:
 			_seal(Vector2(640,256))
 			_words("Game over" if game.hp<=0 else "Victory",Vector2(640,355),50)
 			var escape_label := "Pause" if game.flow else "Quit"
-			_words("R   Restart       Esc   " + escape_label,Vector2(640,418),21,GOLD)
+			if not expedition:
+				_words("R   Restart       Esc   " + escape_label,Vector2(640,418),21,GOLD)
 		return
 	if game.paused:
 		return
-	if game.exploration:
+	if game.exploration and not expedition:
 		_words("T    Return to combat       ·       F2    Toggle CRT",Vector2(640,670),20)
 	elif game.phase==game.Phase.REST:
 		_words("Level complete",Vector2(640,127),28)
-	elif game.phase==game.Phase.READY or (game.wave==0 and game.phase_time<4):
+	elif not expedition and (game.phase==game.Phase.READY or (game.wave==0 and game.phase_time<4)):
 		_words("WASD   Move   ·   Hold LMB   Slash   ·   Double-click   Stab   ·   RMB   Block   ·   Space   Jump   ·   T   Explore   ·   Esc   Pause",Vector2(640,670),20)
 	if not game.mouse_in_window or (game.phase==game.Phase.READY and not game.aimed):
 		return

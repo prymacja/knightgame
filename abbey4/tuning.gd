@@ -24,7 +24,8 @@ const GOLD := Color("d2ac70")
 const VISUALS := ["distance", "wear", "saturation", "brightness", "dithering"]
 const DESTINATIONS := [
 	["Demo Dungeon", "dungeon"], ["Character Creator", "creator"],
-	["World Map", "world"], ["Town Map", "town"], ["Shop view", "shop"]
+	["World Map", "world"], ["Town Map", "town"], ["Shop view", "shop"],
+	["Playable Demo", "expedition"]
 ]
 
 signal resume_requested

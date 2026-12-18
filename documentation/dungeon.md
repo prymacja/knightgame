@@ -1,5 +1,9 @@
 # Dungeon
 
+## Procedural expedition
+
+[Playable Demo](playable-demo.md) generates four persistent floors through a separate scene and layout adapter. It shares the arena renderer, collision and actor code while supplying its own footprints, state and encounters. The sections below describe the original Demo Dungeon.
+
 ## Current construction
 
 The `abbey4` dungeon is a single 2D world drawn procedurally. `abbey4/abbey.gd` holds the authoritative `BOUNDS`, `WALLS`, `ROCKS`, `FIRES`, spawn waves and movement queries. Coordinates are in world units, with north toward negative Y. `north.gd` supplies the northern voids and the Regent's bone collision shapes. The layout is hand placed, while much of the surface detail is seeded.

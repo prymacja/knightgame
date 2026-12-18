@@ -2,6 +2,7 @@
 
 Use the guide for the system you are working on. Each guide records the current implementation and the rules for extending it.
 
+- [Playable Demo](playable-demo.md)
 - [Combat](combat.md)
 - [Enemies](enemies.md)
 - [Lighting](lighting.md)

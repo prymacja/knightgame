@@ -1,5 +1,7 @@
 # Enemies
 
+The [Playable Demo](playable-demo.md) uses weighted enemy roles and the existing sprite sets. Its enemies use limited initial detection and remember pursuit briefly. The expedition persists survivors and kills independently of the original arena.
+
 ## Scope and ownership
 
 Enemy behavior is implemented in [abbey4/abbey.gd](../abbey4/abbey.gd). The nested `Devil` class stores per-enemy state and `_devil()` advances it in physics. `_spawn()` builds the normal waves, while `spawn_random()` supports the debug menu. [painting.gd](../abbey4/painting.gd) selects and draws directional poses and handles hit particles. [north.gd](../abbey4/north.gd) defines the large stationary skeleton and its obstacle geometry. The skeleton is scenery and does not use the enemy AI.

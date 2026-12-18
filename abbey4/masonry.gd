@@ -22,9 +22,12 @@ static func page(owner_node:Node, size:Vector2i) -> SubViewport:
 
 func build(owner_node:Node, controller:Node) -> void:
 	game=controller
-	for wall in game.WALLS:
+	for wall in game.walls:
 		bounds.append(Rect2(wall.position-Vector2(6,60),wall.size+Vector2(36,80)))
-	for r in game.ROCKS:
+	for r in game.rocks:
+		if r.z <= 0.:
+			bounds.append(Rect2(Vector2(r.x,r.y),Vector2.ZERO))
+			continue
 		var outer:=ceilf(r.z*.75)*2.+8.
 		bounds.append(Rect2(Vector2(r.x,r.y)-Vector2.ONE*outer,Vector2.ONE*outer*2.))
 	var cursor:=Vector2(2,2)
@@ -44,13 +47,15 @@ func build(owner_node:Node, controller:Node) -> void:
 func _draw() -> void:
 	RenderingServer.canvas_item_clear(surface_canvas)
 	for i in bounds.size():
+		if not bounds[i].has_area():
+			continue
 		var offset:=crops[i].position*2.-bounds[i].position
 		draw_set_transform(offset)
 		RenderingServer.canvas_item_add_set_transform(surface_canvas,Transform2D(0.,offset))
-		if i<game.WALLS.size():
-			_wall(game.WALLS[i])
+		if i<game.walls.size():
+			_wall(game.walls[i])
 		else:
-			var r:Vector3=game.ROCKS[i-game.WALLS.size()]
+			var r:Vector3=game.rocks[i-game.walls.size()]
 			_rock(Vector2(r.x,r.y),r.z)
 
 func _receiver(points: PackedVector2Array, heights: Array, id: int, relief := 1.) -> void:
@@ -72,7 +77,7 @@ func _brick(rect: Rect2, top: float, base: float, id: int, level: float) -> void
 func _wall(w: Rect2) -> void:
 	var rng:=Wear.stream(w.position,7)
 	var bottom:=w.end.y
-	var index:int=game.WALLS.find(w)
+	var index:int=game.walls.find(w)
 	var top:=bottom-56.
 	var tones := [Color("504b44"),Color("665f51"),Color("444044"),Color("726e5e")]
 	_brick(Rect2(w.position-Vector2(0,56),w.size),100.,100.,index,0.)
@@ -120,7 +125,7 @@ func _wall(w: Rect2) -> void:
 func _rock(p: Vector2, r: float) -> void:
 	var rng:=Wear.stream(p,17)
 	var edge := PackedVector2Array()
-	var index: int = game.ROCKS.find(Vector3(p.x,p.y,r))+game.WALLS.size()
+	var index: int = game.rocks.find(Vector3(p.x,p.y,r))+game.walls.size()
 	var alpha: float = 1.
 	for i in 11:
 		var ray := Vector2.from_angle(i*TAU/11)

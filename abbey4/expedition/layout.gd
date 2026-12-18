@@ -1,0 +1,213 @@
+extends RefCounted
+
+const VERSION := 1
+const FLOOR_COUNT := 4
+const WALL_LIMIT := 15
+const ROCK_LIMIT := 11
+const BOUNDS := Rect2(96, -400, 1440, 928)
+const CELL := 16
+const ROUTE_RADIUS := 20.
+const THEMES := [
+	{"name": "Cultist monastery", "pool": ["cultist", "cultist", "cultist", "possessed"]},
+	{"name": "Wild monastery", "pool": ["wild beast", "wild beast", "wild beast", "cultist"]},
+	{"name": "Bandit monastery", "pool": ["bandit", "bandit", "bandit", "cultist"]},
+	{"name": "Pagan temple", "pool": ["reanimated", "reanimated", "possessed", "possessed", "dragon"]},
+	{"name": "Demonic cavern", "pool": ["demon", "demon", "demon", "possessed", "dragon"]},
+]
+const PURPOSES := ["Scriptorium", "Apothecary", "Dormitory", "Storage", "Passage"]
+
+static func _roll(seed_value: int, floor_index: int, stream: int, attempt: int = 0) -> RandomNumberGenerator:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(Vector4i(seed_value, floor_index, stream + VERSION * 97, attempt))
+	return rng
+
+static func generate(seed_value: int, floor_index: int) -> Dictionary:
+	for attempt in 16:
+		var plan := _layout(_roll(seed_value, floor_index, 1, attempt))
+		_populate(plan, seed_value, floor_index, attempt)
+		if _valid(plan):
+			return plan
+	return {}
+
+static func _horizontal(walls: Array[Rect2], y: float, left: float, right: float, doors: Array, half: float) -> void:
+	for center in doors:
+		walls.append(Rect2(left, y - 10, center - half - left, 20))
+		left = center + half
+	walls.append(Rect2(left, y - 10, right - left, 20))
+
+static func _layout(rng: RandomNumberGenerator) -> Dictionary:
+	var transpose := rng.randf() < .38
+	var flip := Vector2(-1 if rng.randi() % 2 else 1, -1 if rng.randi() % 2 else 1)
+	var span := BOUNDS.size if not transpose else Vector2(BOUNDS.size.y, BOUNDS.size.x)
+	var width := span.x
+	var height := span.y
+	var project := func(p: Vector2) -> Vector2:
+		var point := Vector2(p.y, p.x) if transpose else p
+		return (BOUNDS.get_center() + (point - BOUNDS.size * .5) * flip).snapped(Vector2(2, 2))
+	var walls: Array[Rect2] = [
+		Rect2(0, 0, width, 20), Rect2(0, height - 20, width, 20),
+		Rect2(0, 20, 20, height - 40), Rect2(width - 20, 20, 20, height - 40),
+	]
+	var hall_top := floorf(height * rng.randf_range(.33, .45) / 2.) * 2.
+	var hall_bottom := hall_top + rng.randi_range(56, 83) * 2.
+	var north_split := floorf(width * rng.randf_range(.40, .59) / 2.) * 2.
+	var south_split := floorf(width * rng.randf_range(.38, .62) / 2.) * 2.
+	var north_doors := [width * rng.randf_range(.17, .27), width * rng.randf_range(.73, .83)]
+	var south_doors := [width * rng.randf_range(.17, .27), width * rng.randf_range(.73, .83)]
+	var double_north := rng.randf() < .5
+	if double_north:
+		south_doors.remove_at(rng.randi_range(0, 1))
+	else:
+		north_doors.remove_at(rng.randi_range(0, 1))
+	_horizontal(walls, hall_top, 20, width - 20, north_doors, rng.randi_range(24, 31) * 2.)
+	_horizontal(walls, hall_bottom, 20, width - 20, south_doors, rng.randi_range(24, 31) * 2.)
+	var bend := floorf(hall_top * rng.randf_range(.30, .42) / 2.) * 2.
+	var offset := rng.randi_range(24, 49) * 2. * flip.x
+	var jog := north_split + offset
+	var upper_door := floorf(lerpf(bend, hall_top, rng.randf_range(.53, .58)) / 2.) * 2.
+	walls.append(Rect2(north_split - 10, 20, 20, bend - 10))
+	walls.append(Rect2(minf(north_split, jog) - 10, bend - 10, absf(offset) + 20, 20))
+	walls.append(Rect2(jog - 10, bend + 10, 20, upper_door - 46 - bend - 10))
+	walls.append(Rect2(jog - 10, upper_door + 46, 20, hall_top - upper_door - 46))
+	var lower_door := floorf(lerpf(hall_bottom, height - 20, rng.randf_range(.44, .57)) / 2.) * 2.
+	walls.append(Rect2(south_split - 10, hall_bottom, 20, lower_door - 47 - hall_bottom))
+	walls.append(Rect2(south_split - 10, lower_door + 47, 20, height - 20 - lower_door - 47))
+	for index in walls.size():
+		var box := walls[index]
+		walls[index] = Rect2(project.call(box.position), project.call(box.end) - project.call(box.position)).abs()
+	var rooms := [
+		project.call(Vector2(north_split * .43, hall_top * .48)),
+		project.call(Vector2(lerpf(north_split, width, .59), hall_top * .48)),
+		project.call(Vector2(width * .50, (hall_top + hall_bottom) * .5)),
+		project.call(Vector2(south_split * .45, lerpf(hall_bottom, height, .57))),
+		project.call(Vector2(lerpf(south_split, width, .6), lerpf(hall_bottom, height, .57))),
+	]
+	var arrival := rng.randi_range(0, 1)
+	var stairs := rng.randi_range(3, 4)
+	if rng.randf() < .5:
+		var exchange := arrival
+		arrival = stairs
+		stairs = exchange
+	var top_openings := north_doors.map(func(x): return project.call(Vector2(x, hall_top)))
+	var bottom_openings := south_doors.map(func(x): return project.call(Vector2(x, hall_bottom)))
+	return {
+		"walls": walls, "rooms": rooms, "entry": rooms[arrival], "exit": rooms[stairs],
+		"doorways": top_openings + bottom_openings + [project.call(Vector2(jog, upper_door)),
+			project.call(Vector2(south_split, lower_door))],
+		"route_alternates": top_openings if double_north else bottom_openings,
+	}
+
+static func _clear(p: Vector2, radius: float, walls: Array, rocks: Array) -> bool:
+	if not BOUNDS.grow(-radius).has_point(p):
+		return false
+	for wall: Rect2 in walls:
+		if wall.grow(radius).has_point(p):
+			return false
+	for rock: Vector3 in rocks:
+		if p.distance_to(Vector2(rock.x, rock.y)) < radius + rock.z:
+			return false
+	return true
+
+static func _site(center: Vector2, plan: Dictionary, used: Array, rng: RandomNumberGenerator, offset: float = 112.) -> Vector2:
+	for attempt in 32:
+		var p := (center + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(42., offset)).snapped(Vector2(2, 2))
+		if not _clear(p, 31., plan.walls, plan.rocks):
+			continue
+		var free := true
+		for point: Vector2 in used:
+			if p.distance_to(point) < 68.:
+				free = false
+				break
+		if free:
+			used.append(p)
+			return p
+	return Vector2.INF
+
+static func _loot(purpose: String, depth: int, rng: RandomNumberGenerator) -> Dictionary:
+	if depth < 2:
+		match purpose:
+			"Apothecary": return {"fuel": 1 + rng.randi_range(0, 1)}
+			"Dormitory": return {"food": 1 + rng.randi_range(0, 1)}
+			"Storage": return {"food": 1, "fuel": 1, "gold": 2}
+	return {"gold": rng.randi_range(3 + depth, 6 + depth * 2)}
+
+static func _populate(plan: Dictionary, seed_value: int, depth: int, attempt: int) -> void:
+	var population := _roll(seed_value, depth, 2, attempt)
+	var loot := _roll(seed_value, depth, 3, attempt)
+	var theme: Dictionary = THEMES[_roll(seed_value, 0, 6).randi_range(0, 2) if depth < 2 else depth + 1]
+	plan.theme = theme.name
+	plan.enemies = []
+	plan.containers = []
+	plan.rocks = []
+	plan.breakables = []
+	plan.camp = plan.rooms[0] if plan.entry != plan.rooms[0] and plan.exit != plan.rooms[0] else plan.rooms[1]
+	var used: Array = [plan.entry, plan.exit, plan.camp]
+	used.append_array(plan.doorways)
+	for index in plan.rooms.size():
+		var center: Vector2 = plan.rooms[index]
+		var purpose: String = PURPOSES[(loot.randi_range(0, 3) + index) % 4] if index != 2 else "Passage"
+		if depth == 1 and index == 0:
+			purpose = "Storage"
+		var chest := _site(center, plan, used, loot)
+		if chest != Vector2.INF:
+			var id := "cache_%d" % index
+			plan.containers.append({"id": id, "position": chest, "purpose": purpose, "loot": _loot(purpose, depth, loot)})
+		if index == 2:
+			continue
+		var rock_at := _site(center, plan, used, population, 150.)
+		if rock_at != Vector2.INF:
+			var rock_index: int = plan.rocks.size()
+			plan.rocks.append(Vector3(rock_at.x, rock_at.y, population.randi_range(13, 22)))
+			if index == (seed_value + depth) % 4 or (index == 4 and plan.breakables.is_empty()):
+				plan.breakables.append({"id": "rubble_%d" % index, "position": rock_at, "index": rock_index})
+		if depth == 1 or center == plan.entry:
+			continue
+		for count in (2 if depth == 3 and index != 0 else 1):
+			var spawn := _site(center, plan, used, population, 154.)
+			if spawn == Vector2.INF or spawn.distance_to(plan.entry) < 196.:
+				continue
+			var kind: String = theme.pool[population.randi_range(0, theme.pool.size() - 1)]
+			var sprite := "penitent"
+			if kind == "possessed" or (kind == "cultist" and population.randf() < .3):
+				sprite = "cantor"
+			elif kind == "dragon":
+				sprite = "dragon"
+			plan.enemies.append({"id": "foe_%d_%d" % [index, count], "position": spawn, "kind": kind, "sprite": sprite})
+
+static func route_grid(plan: Dictionary, blocked_door := Vector2.INF) -> AStarGrid2D:
+	var grid := AStarGrid2D.new()
+	grid.region = Rect2i(Vector2i.ZERO, Vector2i(BOUNDS.size / CELL))
+	grid.cell_size = Vector2.ONE * CELL
+	grid.offset = BOUNDS.position
+	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	grid.update()
+	for y in grid.region.size.y:
+		for x in grid.region.size.x:
+			var cell := Vector2i(x, y)
+			var p := grid.get_point_position(cell)
+			grid.set_point_solid(cell, (blocked_door != Vector2.INF and p.distance_to(blocked_door) < 75.) or not _clear(p, ROUTE_RADIUS, plan.walls, plan.rocks))
+	return grid
+
+static func cell_at(p: Vector2) -> Vector2i:
+	return Vector2i(((p - BOUNDS.position) / CELL).round())
+
+static func _valid(plan: Dictionary) -> bool:
+	if plan.walls.size() != WALL_LIMIT or plan.rocks.size() > ROCK_LIMIT or plan.containers.is_empty():
+		return false
+	for wall: Rect2 in plan.walls:
+		if not wall.has_area():
+			return false
+	var routes := route_grid(plan)
+	var start := cell_at(plan.entry)
+	var destinations := [plan.exit, plan.camp]
+	for site: Dictionary in plan.enemies + plan.containers:
+		destinations.append(site.position)
+	for destination: Vector2 in destinations:
+		if routes.get_id_path(start, cell_at(destination)).is_empty():
+			return false
+	# Stairs remain reachable when enemy bodies occupy their initial positions.
+	var occupied := plan.duplicate()
+	occupied.rocks = plan.rocks.duplicate()
+	for spawn: Dictionary in plan.enemies:
+		occupied.rocks.append(Vector3(spawn.position.x, spawn.position.y, 26. if spawn.sprite == "dragon" else 18.))
+	return not route_grid(occupied).get_id_path(start, cell_at(plan.exit)).is_empty()
