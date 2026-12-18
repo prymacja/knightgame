@@ -3,7 +3,9 @@ shader_type canvas_item;
 // Retain the ink contours while filtering high-frequency detail on the reduced sprites.
 varying vec4 tint;
 varying vec2 canvas_position;
+#include "res://lantern_visibility.gdshaderinc"
 uniform vec2 wall_viewer;
+uniform vec2 canvas_offset;
 uniform bool materials = false;
 uniform sampler2D skeleton : filter_linear, repeat_disable;
 
@@ -35,9 +37,12 @@ void fragment() {
 			float density=max(pigment.g,pigment.r*.57);
 			texel.a*=smoothstep(.043,.115,density);
 		}
-		if (!materials && tint.r==0. && tint.g==1. && tint.b==1.) {
-			float local = 1.-smoothstep(42., 118., distance(canvas_position, wall_viewer));
-			COLOR = vec4(texel.rgb, texel.a*(1.-(1.-tint.a)*local));
+		if (!materials && tint.r==0. && tint.g==1. && tint.b==1. && tint.a<1.) {
+			int owner=int(round(tint.a*32.))-1;
+			float north=walls[owner].y;
+			float local=wall_reveal(wall_viewer+wick.xy,canvas_position-canvas_offset,north)
+				*smoothstep(0.,10.,north-wall_viewer.y);
+			COLOR = vec4(texel.rgb, texel.a*(1.-local));
 		} else {
 			COLOR = texel * tint;
 		}

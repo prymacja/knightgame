@@ -129,36 +129,6 @@ func _wall(w: Rect2) -> void:
 			Wear.web(self,point,Vector2(minf(w.size.x,42.)*(1 if left else -1),rng.randf_range(28,52)))
 	if game.has_method("draw_wall_details"):
 		game.draw_wall_details(self,index)
-		if w.size.y>w.size.x:
-			_wall_side_edges(w,index)
-		else:
-			_wall_corner_edges(w,index)
-
-func _wall_corner_edges(w: Rect2, index: int) -> void:
-	# Continue a side rim around a joined corner, then fade it into the cut.
-	for neighbour: Rect2 in game.walls:
-		if neighbour.size.y<=neighbour.size.x or neighbour.end.y!=w.position.y:
-			continue
-		if neighbour.end.x<=w.position.x or neighbour.position.x>=w.end.x:
-			continue
-		for side: int in [-1,1]:
-			var join_x := neighbour.position.x-2. if side<0 else neighbour.end.x
-			for i in 12:
-				var x := join_x+side*i*2.
-				if x<w.position.x or x>=w.end.x:
-					break
-				var edge := Rect2(x,w.position.y-wall_height,2.,2.)
-				draw_rect(edge,Color("77705e").darkened(smoothstep(0.,12.,float(i))*.86))
-				RenderingServer.canvas_item_add_rect(surface_canvas,edge,Color(.905,(index+1)/32.,.98))
-
-func _wall_side_edges(w: Rect2, index: int) -> void:
-	# Two world units are one texel. The tags identify which side is exposed.
-	for side: int in [-1,1]:
-		var edge_x := w.position.x if side<0 else w.end.x-2.
-		var edge := Rect2(edge_x,w.position.y-wall_height,2.,w.size.y+wall_height)
-		draw_rect(edge,Color("77705e"))
-		var tag := .93 if side<0 else .96
-		RenderingServer.canvas_item_add_rect(surface_canvas,edge,Color(tag,(index+1)/32.,.98))
 
 func _rock(p: Vector2, r: float) -> void:
 	var rng:=Wear.stream(p,17)

@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-18T20:32:27+01:00
+
+Corrected wall contact shadows and lantern falloff. Wall translucency follows the moving light and visibility. Added collision-aligned horizontal and vertical highlights that stop at openings. Added renderer checks for wall contact and doorway lighting.
+
+Affected paths: abbey4/ink.gdshader, abbey4/lantern.gdshader, abbey4/lantern_visibility.gdshaderinc, abbey4/masonry.gd, abbey4/painting.gd, abbey4/tools/expedition_render.gd, documentation/lighting.md and documentation/update-log.md.
+
 ## 2026-12-18T20:19:11+01:00
 
 Refined expedition wall and candle rendering. Aligned lantern falloff across wall feet, added a light-responsive rim along vertical walls and joined corners, and hid fixtures behind occluding masonry. Raised wall torches and scaled walls and gates. Improved equipment dragging, persistent grid placement and immediate CRT-filtered tooltips. Verified the expedition, lighting, game-flow and renderer checks in Godot 4.8.

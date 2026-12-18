@@ -34,20 +34,33 @@ func _test_wall_fade(game) -> void:
 	for wall: Rect2 in game.walls:
 		if wall.size.x < 440. or wall.size.y > 25. or wall.position.y <= game.dungeon_bounds.position.y:
 			continue
-		var middle := wall.get_center()
-		var base := Vector2(middle.x, wall.end.y - 20.)
-		var nearby := base + Vector2(70, 0)
-		var far := base + Vector2(174, 0)
-		game.player = Vector2(middle.x, wall.position.y - 110.)
+		var start := Vector2.ZERO
+		for x in range(int(wall.position.x)+30,int(wall.end.x)-200,20):
+			var trial := Vector2(x,wall.position.y-160.)
+			if game._clear_path(trial,Vector2(x,wall.position.y-12.),11.) and game._clear_path(trial,Vector2(x+48,wall.position.y-48.),8.) and game._clear_path(Vector2(x,wall.position.y-23.),Vector2(x+48,wall.position.y-48.),5.):
+				start=trial
+				break
+		if start==Vector2.ZERO:
+			continue
+		var nearby := Vector2(start.x+48.,wall.position.y-48.)
+		var far := nearby+Vector2(128.,0.)
+		game.player = start
 		await settle()
-		var near_base := pigment(game, nearby)
-		var far_base := pigment(game, far)
-		game.player.y = wall.position.y - 23.
+		var torch_pigment := pigment(game,nearby)
+		game.inventory.move("torch","backpack")
 		await settle()
-		var near_delta := absf(pigment(game, nearby) - near_base)
-		var far_delta := absf(pigment(game, far) - far_base)
-		check(near_delta > .008 and far_delta < .004, "camera-facing wall fades locally while the far end stays opaque")
-		check(peak(game, far) < .02, "a wall approached from behind stays dark outside the local cutaway")
+		var dim_pigment := pigment(game,nearby)
+		var far_base := pigment(game,far)
+		game.player.y = wall.position.y-23.
+		await settle()
+		print("Reveal at range, dim, close, far change: ",torch_pigment," / ",dim_pigment," / ",pigment(game,nearby)," / ",pigment(game,far)-far_base)
+		check(absf(torch_pigment-dim_pigment)>.003,
+			"the long torch reach starts revealing a wall beyond the old cover distance")
+		check(absf(pigment(game,nearby)-dim_pigment)>.008 and absf(pigment(game,far)-far_base)<.004,
+			"the dim lantern reveals only the nearby part of the wall")
+		check(peak(game,far)<.02,"unreached masonry stays dark")
+		game.inventory.move("torch","left_arm")
+		await settle()
 		var shot: Image = root.get_texture().get_image()
 		shot.save_png(OS.get_environment("TEMP").path_join("knight-local-wall-fade.png"))
 		return
@@ -381,22 +394,11 @@ func _test_vertical_rim(game, wall: Rect2, source: Vector2) -> void:
 	var approach := Vector2(wall.position.x-14.,source.y)
 	game.player = approach
 	await settle()
-	var tags: Image = game.surface_buffer.get_texture().get_image()
 	var lit: Image = game.lit.get_texture().get_image()
-	var center_x := floori((wall.position.x+1.+game.painting.position.x)*.5)
-	var start_y := floori((wall.position.y-game.wall_face_height()+game.painting.position.y)*.5)
-	var end_y := floori((wall.end.y+game.painting.position.y)*.5)
-	var texels := 0
-	var peak_light := 0.
-	var thin := true
-	for y in range(maxi(start_y,0),mini(end_y,lit.get_height())):
-		var tag := tags.get_pixel(center_x,y)
-		if absf(tag.r-.93)<.01 and tag.b>.97:
-			texels += 1
-			peak_light = maxf(peak_light,lit.get_pixel(center_x,y).get_luminance())
-			var outer := tags.get_pixel(center_x-1,y)
-			thin = thin and absf(outer.r-.93)>=.01
-	check(texels>12 and peak_light>.08 and thin,"the vertical wall marks its collision edge with a lit one-texel rim")
+	var pixel := Vector2i((Vector2(wall.position.x+1.,source.y)+game.painting.position)*.5)
+	var rim := lit.get_pixelv(pixel).get_luminance()
+	var inside := lit.get_pixelv(pixel+Vector2i.RIGHT).get_luminance()
+	check(rim>.08 and inside<.01,"the vertical wall marks its collision edge with a lit one-texel rim")
 	var shot: Image = root.get_texture().get_image()
 	shot.save_png(OS.get_environment("TEMP").path_join("knight-wall-edge.png"))
 
@@ -419,13 +421,11 @@ func _test_corner_rim(game) -> void:
 					continue
 				game.player = approach
 				await settle()
-				var tags: Image = game.surface_buffer.get_texture().get_image()
 				var lit: Image = game.lit.get_texture().get_image()
-				var at := Vector2(side_x+signf(dx)*5.,across.position.y-game.wall_face_height()+1.)
+				var at := Vector2(side_x+signf(dx)*5.,across.position.y+1.)
 				var pixel := Vector2i((at+game.painting.position)*.5)
-				var tag := tags.get_pixelv(pixel)
-				check(absf(tag.r-.905)<.007 and tag.b>.97 and lit.get_pixelv(pixel).get_luminance()>.04,
-					"the lit rim turns the corner onto the adjoining horizontal wall")
+				check(lit.get_pixelv(pixel).get_luminance()>.04 and lit.get_pixelv(pixel+Vector2i.DOWN).get_luminance()<.01,
+					"the one-pixel barrier follows the north collision edge around a corner")
 				var shot: Image = root.get_texture().get_image()
 				shot.save_png(OS.get_environment("TEMP").path_join("knight-wall-junction.png"))
 				return
@@ -491,6 +491,35 @@ func _test_closed_light_joint(game) -> void:
 	print("Falloff at wall foot and adjacent floor: ",face_light," / ",floor_light)
 	check(floor_light>.005 and absf(face_light-floor_light)<.025,
 		"the lantern falloff stays continuous across the wall foot")
+	# Probe the very last open texel at each face, including a long
+	# wall whose near corner projects behind the source.
+	lamp.set_shader_parameter("carried_torch",1.)
+	lamp.set_shader_parameter("player",Vector2(65,65))
+	lamp.set_shader_parameter("span",2.)
+	canvas.fill(Color.BLACK)
+	lamp.set_shader_parameter("material_map",ImageTexture.create_from_image(canvas))
+	for box in [Vector4(-500,5,500,40),Vector4(-500,90,500,110),Vector4(90,-500,110,500)]:
+		boxes[0]=box
+		lamp.set_shader_parameter("walls",boxes)
+		await settle()
+		rendered=buffer.get_texture().get_image()
+		var spot := Vector2i(44,32) if box.x>0 else Vector2i(32,20 if box.w<65 else 44)
+		check(rendered.get_pixelv(spot).get_luminance()>.08,
+			"open floor stays illuminated one world unit from wall %s" % box)
+	# A south jamb projects across this passage. The rim must stop at
+	# the collision gap even when that jamb fills the material buffer.
+	boxes[0]=Vector4(90,-40,110,44)
+	boxes[1]=Vector4(90,84,110,170)
+	lamp.set_shader_parameter("walls",boxes)
+	canvas.fill_rect(Rect2i(45,0,10,64),Color(.5,2./32.,.98))
+	lamp.set_shader_parameter("material_map",ImageTexture.create_from_image(canvas))
+	exposures.fill(0.)
+	lamp.set_shader_parameter("face_exposure",exposures)
+	await settle()
+	rendered=buffer.get_texture().get_image()
+	check(rendered.get_pixel(45,18).get_luminance()>.1 and rendered.get_pixel(45,46).get_luminance()>.1
+		and rendered.get_pixel(45,32).get_luminance()>.01
+		and absf(rendered.get_pixel(45,32).get_luminance()-rendered.get_pixel(46,32).get_luminance())<.025,"the side highlight stops across a walkable door opening")
 	buffer.queue_free()
 
 func _initialize() -> void:

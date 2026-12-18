@@ -340,7 +340,10 @@ func _draw() -> void:
 	var foreground:Array=[]
 	var view:=Rect2(game.camera,game.view_size).grow(4)
 	if game.has_method("draw_wall_details"):
-		material.set_shader_parameter("wall_viewer", game.player + position - Vector2(0, 24))
+		material.set_shader_parameter("wall_viewer",game.player)
+		material.set_shader_parameter("canvas_offset",position)
+		for parameter in ["walls","rocks","wick","brightness","carried_torch"]:
+			material.set_shader_parameter(parameter,game.light.get_shader_parameter(parameter))
 	if game.has_method("draw_floor_path"):
 		game.draw_floor_path(self)
 		for prop: Array in game.visible_props(view):
@@ -459,7 +462,7 @@ func _draw_stone(i:int) -> void:
 	var tint := Color(1,1,1,1. if wall and game.player.y >= game.walls[i].end.y else game.cover[i])
 	if wall and game.has_method("draw_wall_details"):
 		# The ink pass recognizes the wall tint and fades locally per texel.
-		tint.r = 0.
+		tint = Color(0.,1.,1.,float(i+1)/32.)
 	draw_texture_rect_region(masonry.colors.get_texture(),box,src,tint)
 	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,box,masonry.relief.get_texture().get_rid(),src)
 	if wall and game.has_method("draw_mounted_candles"):

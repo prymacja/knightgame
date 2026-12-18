@@ -16,15 +16,17 @@ Start with these files.
 ## Current render path
 
 1. The color and material SubViewports draw registered pixels in the same world coordinates. The game uses one native texel per two world units. The material buffer contains different packed meanings for stone, actors and blood. Read both writers and shader branches before changing a channel.
-2. The lantern shader maps a screen texel back into world space. A warm, radial falloff illuminates the playerÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢s surroundings. The fixed brazier has a smaller, warmer light. The shader rejects distant black pixels early.
-3. The lightÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢s position and strength vary smoothly. The game combines several seeded, interpolated flicker rates into the lanternÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢s offset and power, then sends them as the `wick` uniform. The shader uses the same values for falloff, shadow visibility and highlights.
+2. The lantern shader maps a screen texel back into world space. A warm, radial falloff illuminates the playerÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢s surroundings. The fixed brazier has a smaller, warmer light. The shader rejects distant black pixels early.
+3. The lightÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢s position and strength vary smoothly. The game combines several seeded, interpolated flicker rates into the lanternÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢s offset and power, then sends them as the `wick` uniform. The shader uses the same values for falloff, shadow visibility and highlights.
 4. Visibility rays intersect the wall rectangles and boulder circles. Seven weighted samples across a finite lantern approximate a soft penumbra. Wall faces accept light from their exposed side and reject light from behind. The giant skeleton has special projected lighting and separate overlap handling.
 5. The shader reconstructs normals from relief, sprite data or a simple body approximation. A diffuse incidence term and a Fresnel-weighted specular lobe create form and glints. Stone joints, dust and slab orientation interrupt the reflection. Blood and sparse water puddles have distinct reflection responses.
 6. The result is quantized into bands using world-anchored ordered dithering. Zoom samples the lit image before the interface and optional CRT pass. Avoid moving the dither pattern with the camera.
 
 The [procedural expedition](playable-demo.md) starts with dim candle-like player light. Equipping a torch restores the original lantern strength. Generated candles, torches, braziers and campfires cast separate lights with increasing radii. Expedition lights use signed distance to the blocker silhouette for a continuous penumbra. Wall footprints block rays at their joins, and the penumbra feathers into open space.
 
-Wall faces ease into illumination as the knight crosses an edge, then get brighter as the knight approaches from the exposed side. Floor and masonry share the same lantern attenuation at the foot of the wall. The overlap fade stays within a local radius around the knight and uses floor lighting for the exposed layer. A one-texel rim on vertical walls responds to light from the exposed side and fades around a connected horizontal corner. The broad ceiling cut stays black.
+Wall faces ease into illumination as the knight crosses an edge, then get brighter as the knight approaches from the exposed side. Floor and masonry share the same lantern attenuation at the foot of the wall. A ray entirely on the open side of a wall reaches the paving right up to the contact edge. The distance beyond a blocking corner controls the width of its penumbra.
+
+The pigment and lighting passes share [lantern visibility](../abbey4/lantern_visibility.gdshaderinc). Approaching from the north reveals the floor under projected masonry according to the moving lamp's range, brightness and visibility. The one-texel highlights follow the exposed left, right and north edges of the collision rectangles. Openings interrupt the line even when a tall wall projects over the passage.
 
 The launcher composites the HUD and menus with the scene before applying its final CRT pass. The entire frame gets the same phosphor fringing, haze, scanlines and signal noise. The CRT pass keeps flat coordinates in gameplay and menus so the scene does not move when pause opens. Proximity prompts use the floor title's HUD rendering and hide on pause.
 
@@ -45,7 +47,7 @@ The buffer is an implementation detail shared by the renderer and shader. Keep i
 | Actors | Pose tags distinguish the knight, giant and enemies. Some directional enemy sheets encode camera-space normal XY in red and green. The shader reconstructs the normal and rotates it into the ground frame. Other poses use an approximation. |
 | Weathering | The seeded field packs moss, silt and wet stone into RGB. The shader applies it to appropriate substrates and reduces gloss in dusty areas. |
 
-The shaderÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢s `shine` function uses a half-vector, a roughness-like lobe control and a refractive-index-derived Fresnel term. Refractive index and roughness affect different parts of the response. The values in this demo are artistic controls chosen for readability. Match floor and wall response under comparable light angles before changing either independently.
+The shaderÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢s `shine` function uses a half-vector, a roughness-like lobe control and a refractive-index-derived Fresnel term. Refractive index and roughness affect different parts of the response. The values in this demo are artistic controls chosen for readability. Match floor and wall response under comparable light angles before changing either independently.
 
 ## Implementation guidance
 
