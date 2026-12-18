@@ -4,9 +4,13 @@ uniform vec2 camera;
 uniform float span=.5;
 uniform float brightness=1.;
 uniform float carried_torch = 1.;
+uniform float global_light = 0.;
+uniform bool show_exit_path = false;
+uniform bool highlight_enemies = false;
+uniform float face_exposure[15];
 uniform bool local_wall_cover = false;
 uniform int fixture_count = 0;
-uniform vec4 fixtures[6];
+uniform vec4 fixtures[8];
 uniform float saturation=1.;
 uniform float wear=1.;
 uniform sampler2D trail_sheet : filter_nearest, repeat_disable;
@@ -47,7 +51,41 @@ bool crosses(vec4 box, vec2 src, vec2 inv) {
 	return max(max(lo.x,lo.y),0.) < min(min(hi.x,hi.y),1.);
 }
 
+// Signed separation of the light segment and the blocker on the box axes
+// and the segment normal. Positive gaps miss the footprint. A continuous
+// penumbra around zero avoids separate bands from individual binary rays.
+float soft_visibility(vec2 src, vec2 target, int owner) {
+	vec2 ray=target-src;
+	float ray_length=max(length(ray),.01);
+	vec2 axis=ray/ray_length;
+	vec2 side=vec2(-axis.y,axis.x);
+	vec2 lo=min(src,target), hi=max(src,target);
+	float visibility=1.;
+	for(int i=0;i<15;i++) {
+		if(i==owner) continue;
+		vec4 box=walls[i];
+		vec2 center=(box.xy+box.zw)*.5;
+		vec2 half_size=(box.zw-box.xy)*.5;
+		float gap=max(max(box.x-hi.x,lo.x-box.z),max(box.y-hi.y,lo.y-box.w));
+		gap=max(gap,abs(dot(center-src,side))-dot(half_size,abs(side)));
+		float along=max(8.,dot(center-src,axis)-dot(half_size,abs(axis)));
+		float penumbra=clamp(2.+5.*(ray_length-along)/along,2.,24.);
+		visibility=min(visibility,smoothstep(-penumbra,penumbra,gap));
+		if(visibility<=0.) return 0.;
+	}
+	for(int i=0;i<11;i++) {
+		vec3 rock=rocks[i];
+		if(i+15==owner || rock.z<=0.) continue;
+		float along=clamp(dot(rock.xy-src,axis),0.,ray_length);
+		float gap=distance(src+axis*along,rock.xy)-rock.z;
+		float penumbra=clamp(2.+5.*(ray_length-along)/max(8.,along),2.,24.);
+		visibility=min(visibility,smoothstep(-penumbra,penumbra,gap));
+	}
+	return visibility;
+}
+
 float visible(vec2 src, vec2 target, int owner) {
+	if (local_wall_cover) return soft_visibility(src,target,owner);
 	// Visible brick faces point south. Skip self-intersection only from
 	// that half-space. A grazing light cannot illuminate the far corner.
 	if (!local_wall_cover && owner>=0 && owner<15 && src.y<=walls[owner].w) return 0.;
@@ -109,7 +147,7 @@ void fragment() {
 	for (int i=0; i<fixture_count; i++) {
 		near_fixture = near_fixture || distance(world,fixtures[i].xy)<fixtures[i].z+64.;
 	}
-	if (!near_fixture && !near_bones && dot(lamp_gap,lamp_gap)>420.*420. && distance(world,fire)>180.
+	if (global_light<=0. && !highlight_enemies && !show_exit_path && !near_fixture && !near_bones && dot(lamp_gap,lamp_gap)>420.*420. && distance(world,fire)>180.
 			&& injury<=0. && eruption_time<=0.) {
 		COLOR=vec4(0.,0.,0.,1.);
 	} else {
@@ -134,6 +172,7 @@ void fragment() {
 	bool hero=mat.b>.375 && mat.b<.475;
 	bool bones=mat.b>.475 && mat.b<.575;
 	bool actor=mat.b>.575 && mat.b<.92;
+	bool route=show_exit_path && mat.b>.345 && mat.b<.367;
 	if (stone) {
 		receiver.y += mat.r*100.;
 		owner=int(round(mat.g*32.))-1;
@@ -278,8 +317,8 @@ void fragment() {
 		// Seven weighted samples across a finite flame. The penumbra
 		// broadens beyond the blocker and stays tight at its foot.
 		vec2 side=vec2(-ray.y,ray.x)/max(1.,length(ray))*((local_wall_cover?4.6:2.45)+.65*(wick.z-1.));
-		sight=.22*visible(source,receiver,owner);
-		for(int j=1;j<=3;j++) {
+		sight=(local_wall_cover?1.:.22)*visible(source,receiver,owner);
+		for(int j=1;j<=3 && !local_wall_cover;j++) {
 			vec2 off=side*float(j);
 			float weight=j==1?.19:(j==2?.13:.07);
 			sight+=weight*(visible(source+off,receiver,owner)+visible(source-off,receiver,owner));
@@ -289,7 +328,7 @@ void fragment() {
 		float normal_distance=source.y-walls[owner].w;
 		// Full exposure begins at the closest legal standing position.
 		sight*=local_wall_cover
-			? smoothstep(0.,10.,player.y-walls[owner].w)
+			? face_exposure[owner]
 			: smoothstep(0.,3.,normal_distance);
 	}
 	// Fading walls reveal the floor below. Only the exposed layer
@@ -332,6 +371,7 @@ void fragment() {
 	float bounce = smoothstep(0.,.3,beam+flame);
 	vec3 lantern = mix(vec3(1.22,.81,.45),vec3(.92,.83,.66),smoothstep(68.,220.,d));
 	vec3 light = vec3(.026,.076,.085)*bounce+lantern*beam+firelight*flame;
+	light += global_light*vec3(.82,.88,.86)*mix(.58,1.,max(n.z,0.));
 	if (bones) light += vec3(.0,.115,.087)*bounce*bone_opacity;
 	light += sight*(1.-smoothstep(16.,104.,d))*(flash*vec3(.7,.57,.34)+parry*vec3(.47,.81,1.1));
 	light += vec3(2.4,.36,.11)*eruption_time*3.*(1.-smoothstep(14.,72.,length(world-eruption)))*sight;
@@ -366,9 +406,7 @@ void fragment() {
 		vec3 ray=vec3(offset.x,lamp.w-height,offset.y);
 		float gap=wall_face ? length(ray) : length(vec3(world-lamp.xy,lamp.w*.7));
 		if (gap>=lamp.z) continue;
-		vec2 spread=vec2(-offset.y,offset.x)*(2.+lamp.z*.019)/max(1.,length(offset));
-		float seen=.4*visible(lamp.xy,receiver,owner)
-			+.3*(visible(lamp.xy+spread,receiver,owner)+visible(lamp.xy-spread,receiver,owner));
+		float seen=visible(lamp.xy,receiver,owner);
 		if (wall_face) seen*=smoothstep(0.,26.,offset.y);
 		float incidence=wall_face ? 1. : mix(.27,1.,max(0.,dot(shape,normalize(vec3(offset,lamp.w-height)))));
 		float strength=pow(1.-smoothstep(0.,lamp.z,gap),1.6)*seen*brightness*incidence;
@@ -413,6 +451,6 @@ void fragment() {
 	threshold=clamp(.5+(threshold-.5)*dithering,0.,.999);
 	float band = floor(sqrt(lum)*9.+threshold)/9.;
 	vec3 out_ink = c/max(lum,.012)*band*band;
-	COLOR = vec4(max(vec3(0.),mix(vec3(dot(out_ink,LUMA)),out_ink,saturation)),1.);
+	COLOR = vec4(((highlight_enemies && actor) || route) ? vec3(1.,.026,.018) : max(vec3(0.),mix(vec3(dot(out_ink,LUMA)),out_ink,saturation)),1.);
 	}
 }

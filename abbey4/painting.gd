@@ -341,8 +341,6 @@ func _draw() -> void:
 	for d in game.enemies:
 		if not view.grow(200.).has_point(d.pos):
 			continue
-		if d.mode=="chant":
-			_ritual(d.mark, 1-d.timer/game.CHANT, false)
 		_shade(d.pos,d.radius*1.33)
 		if d.pos.y>game.player.y:
 			foreground.append([d.pos,"enemy",d])
@@ -385,6 +383,8 @@ func _draw() -> void:
 				_brazier(p)
 			"enemy":
 				_draw_devil(obj[2])
+	if game.has_method("draw_boulder_candles"):
+		game.draw_boulder_candles(self,view)
 	# Composite bones and full-height walls over the knight in BOTH passes.
 	_draw_knight(game.player-Vector2(0,game.jump_height()))
 	if game.has_regent and view.intersects(giant.bounds):
@@ -548,11 +548,7 @@ func _draw_dragon(d) -> void:
 	var pivot := dragon_anchors[index]
 	var tint := Color.WHITE
 	var height := 1.
-	if d.mode=="wind":
-		var ready: float = 1.-d.timer/game.BITE_WIND
-
-		tint = tint.lerp(Color(1.42,.84,.72),ready)
-	elif d.mode=="dead":
+	if d.mode=="dead":
 		tint.a = smoothstep(.0,.42,d.timer)
 		height = .3+.7*smoothstep(.04,.55,d.timer)
 	elif d.hurt>.055:
@@ -576,7 +572,6 @@ func _draw_turning_enemy(d) -> void:
 		"chant":
 			clip = "Chant"
 			phase = (1.-d.timer/game.CHANT)*.69
-			tint = tint.lerp(Color(1.45,.84,.68),phase)
 		"lunge":
 			clip = "Strike"
 			phase = d.leap_pose()
@@ -613,7 +608,7 @@ func _draw_devil(d) -> void:
 		return
 	var frame := 0
 	var scale_by := 0.151 if not d.elite else 0.185
-	var tint := Color.WHITE if not d.elite else Color(1.36,0.76,0.64)
+	var tint := Color.WHITE
 	var stretch := 1.0 + 0.026*sin(3.2*game.clock+d.stride)
 	var p: Vector2 = d.pos
 	match d.mode:

@@ -53,6 +53,15 @@ func _test_wall_fade(game) -> void:
 		return
 	check(false, "generated floor supplied a long wall for the cutaway test")
 
+func face_mean(game, world: Vector2) -> float:
+	var image: Image = game.lit.get_texture().get_image()
+	var center := Vector2i((world+game.painting.position)*.5)
+	var total := 0.
+	for y in range(center.y-7,center.y+7):
+		for x in range(center.x-12,center.x+12):
+			total += image.get_pixel(x,y).get_luminance()
+	return total/336.
+
 func _test_close_wall(game) -> void:
 	for wall: Rect2 in game.walls:
 		if wall.size.x < 160. or wall.size.y > 24.:
@@ -64,19 +73,34 @@ func _test_close_wall(game) -> void:
 			continue
 		game.set_process(false)
 		game.player = farther
+		for i in 45:
+			game._update_cover(1./60.)
 		game._process(0.)
 		await settle()
 		var sample := point + Vector2(38., -27.)
-		var distant := peak(game, sample)
+		var distant := face_mean(game,sample)
 		game.player = close
+		for i in 45:
+			game._update_cover(1./60.)
 		game._process(0.)
 		await settle()
-		var near := peak(game, sample)
+		var near := face_mean(game,sample)
 		print("South wall light readings at 12 and 62 units: ", near, " / ", distant)
 		check(near > distant and distant > .02, "a south-facing brick face gets brighter as the knight hugs the wall")
 		game.set_process(true)
 		return
 	check(false, "found a wall to test close-range light")
+
+func red_pixels(game, world: Vector2, width: int) -> int:
+	var image: Image = game.lit.get_texture().get_image()
+	var center := Vector2i((world+game.painting.position)*.5)
+	var count := 0
+	for y in range(maxi(0,center.y-width),mini(image.get_height(),center.y+width)):
+		for x in range(maxi(0,center.x-width),mini(image.get_width(),center.x+width)):
+			var rgb := image.get_pixel(x,y)
+			if rgb.r>.88 and rgb.g<.12 and rgb.b<.12:
+				count += 1
+	return count
 
 func hud_center(image: Image) -> Vector2:
 	var pixels := 0
@@ -152,7 +176,12 @@ func _test() -> void:
 	await settle()
 	var lit := peak(game, clear)
 	check(lit > dim + .05, "equipping the torch raises the dim lantern to full brightness")
-	check(lit > .10 and peak(game, blocked) < .02, "generated wall blocks the torch while adjacent paving reflects it")
+	var shadow := peak(game,blocked)
+	check(lit > .10 and shadow < .02, "generated wall blocks the torch while adjacent paving reflects it")
+	game.settings.global_light = .8
+	await settle()
+	check(peak(game,blocked)>shadow+.03, "Global light illuminates the dungeon beyond lantern shadows")
+	game.settings.global_light = 0.
 	var png: Image = root.get_texture().get_image()
 	png.save_png(OS.get_environment("TEMP").path_join("knight-generated-floor.png"))
 	check(game.light.get_shader_parameter("wick").z > .8, "equipped torch uses the original full-strength lantern")
@@ -186,6 +215,16 @@ func _test() -> void:
 	await _test_wall_fade(game)
 	await _test_close_wall(game)
 	game.player = source
+	var mount: Dictionary = game.plan.fixtures[1]
+	game.player = mount.position + Vector2(32.,28.)
+	await settle()
+	check(demo.prompt.visible and demo.prompt.text == "F - Light", "the fixture has one crisp proximity prompt")
+	var fixture_shot: Image = root.get_texture().get_image()
+	fixture_shot.save_png(OS.get_environment("TEMP").path_join("knight-unlit-wall-torch.png"))
+	game.player = game.plan.containers[0].position+Vector2(0,30)
+	await settle()
+	check(demo.prompt.visible and demo.prompt.text == "F - Loot", "the chest shows F - Loot without a room label")
+	game.player = source
 	var foe = game.Devil.new()
 	foe.pos = source + Vector2(55, 2)
 	foe.facing = -1.
@@ -197,6 +236,16 @@ func _test() -> void:
 	await settle()
 	check(game.painting.enemy_poses.has(foe), "existing enemy sprite is drawn on the generated floor")
 	check(game.light.get_shader_parameter("trail_alpha") > 0., "existing render-backed slash trail remains visible")
+	foe.pos = blocked
+	game.settings.highlight_enemies = true
+	await settle()
+	check(red_pixels(game,blocked-Vector2(0,25),25)>12, "Highlight enemies draws red silhouettes through darkness")
+	game.settings.highlight_enemies = false
+	game.settings.show_exit_path = true
+	game.player = game.plan.entry
+	await settle()
+	check(game.exit_path.size()>2 and red_pixels(game,game.plan.entry,48)>16, "Show path to exit draws a bright route from the arrival gate")
+	game.settings.show_exit_path = false
 	game.player = source.lerp(blocked, .72)
 	var pushed: Vector2 = game._resolve(game.player, 11.)
 	check(pushed.distance_to(game.player) > 5., "the same rendered wall blocks the knight")

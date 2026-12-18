@@ -171,6 +171,9 @@ const REPAIR_DELAY := 3.2
 const SHIELD_LOCK := 5.
 const CHEST := Vector2(0,29)
 var shield_runs: Array[Rect2] = []
+var weak_guard_runs: Array[Rect2] = []
+const WEAK_GUARD = preload("res://art/weak_guard.png")
+const WEAK_ORIGIN := Vector2(14.5,-2.)
 var shield_lock := 0.
 var barrier := 100.0
 var barrier_shown := 100.0
@@ -234,7 +237,8 @@ func _new_buffer() -> SubViewport:
 
 func _ready() -> void:
 	pointer=get_local_mouse_position()
-	_read_shield()
+	_read_guard_mask(SHIELD, SHIELD_ORIGIN, shield_runs)
+	_read_guard_mask(WEAK_GUARD, WEAK_ORIGIN, weak_guard_runs)
 	cover.resize(walls.size()+rocks.size())
 	cover.fill(1.)
 	world_buffer = _new_buffer()
@@ -580,6 +584,9 @@ func _process(dt: float) -> void:
 		light.set_shader_parameter("brightness",settings.brightness)
 		light.set_shader_parameter("saturation",settings.saturation)
 		light.set_shader_parameter("dithering",settings.dithering)
+		light.set_shader_parameter("global_light",settings.global_light)
+		light.set_shader_parameter("highlight_enemies",settings.highlight_enemies)
+		light.set_shader_parameter("show_exit_path",settings.show_exit_path)
 		light.set_shader_parameter("clock", clock)
 		light.set_shader_parameter("cover",PackedFloat32Array(cover))
 		light.set_shader_parameter("player", player)
@@ -934,8 +941,8 @@ func _sweep() -> void:
 
 
 # Read the exact silhouette once. The HUD uses the same scale and origin.
-func _read_shield() -> void:
-	var mask: Image = SHIELD.get_image()
+func _read_guard_mask(texture: Texture2D, origin: Vector2, runs: Array[Rect2]) -> void:
+	var mask := texture.get_image()
 	for y in mask.get_height():
 		var start := -1
 		for x in mask.get_width()+1:
@@ -943,11 +950,14 @@ func _read_shield() -> void:
 			if solid and start<0:
 				start=x
 			elif not solid and start>=0:
-				shield_runs.append(Rect2((Vector2(start,y)-SHIELD_ORIGIN)*SHIELD_SCALE,Vector2(x-start,1)*SHIELD_SCALE))
+				runs.append(Rect2((Vector2(start,y)-origin)*SHIELD_SCALE,Vector2(x-start,1)*SHIELD_SCALE))
 				start=-1
 
 func guard_scale() -> float:
 	return .62 if inventory.has_weak_guard() else 1.
+
+func guard_runs() -> Array[Rect2]:
+	return weak_guard_runs if inventory.has_weak_guard() else shield_runs
 
 func shield_pose() -> bool:
 	return guard and not inventory.has_weak_guard()
@@ -962,7 +972,7 @@ func _contact_distance(ray: Vector2, radius: float) -> float:
 	# Ray exit against the rectangular pixel runs expanded by a circular
 	# enemy body. Check straight sides and the four rounded corners.
 	var scale_by := guard_scale()
-	for run in shield_runs:
+	for run in guard_runs():
 		var low := run.position * scale_by
 		var high := run.end * scale_by
 		var along := (high.y+radius)/local.y
@@ -1173,7 +1183,7 @@ func _receive(d: Devil) -> void:
 		var to_local := PI*.5-direction.angle()
 		var target := toward.rotated(to_local)*65.
 		var impact := Vector2.ZERO
-		for run in shield_runs:
+		for run in guard_runs():
 			var point := target.clamp(run.position * guard_scale(),run.end * guard_scale())
 			if point.distance_squared_to(target)<impact.distance_squared_to(target):
 				impact=point

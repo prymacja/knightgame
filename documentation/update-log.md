@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-18T18:28:58+01:00
+
+Smoothed expedition shadow edges and wall light transitions. Added fixture and chest sprites, readable proximity prompts, a narrower guard mask, and Admin tools for exit routing, ambient light and enemy silhouettes. Unlocked equipment editing on Alert floors and removed enemy wind-up color flashes.
+
+Affected paths: abbey4/abbey.gd, abbey4/art/, abbey4/equipment.gd, abbey4/expedition/, abbey4/game_flow.gd, abbey4/lantern.gdshader, abbey4/overlay.gd, abbey4/painting.gd, abbey4/tools/expedition*.gd, abbey4/tuning.gd, documentation/lighting.md, documentation/playable-demo.md and documentation/update-log.md.
+
 ## 2026-12-18T18:03:20+01:00
 
 Kept CRT coordinates fixed through pause, corrected close-range wall lighting, and made the expedition torch equipable in either hand. A held torch restores the original light, ignites fixtures and enables one small guard block with a sword. Nearby descent gates take priority over other interactions, including on Alert floors.

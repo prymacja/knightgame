@@ -25,6 +25,8 @@ var content: VBoxContainer
 var face := preload("res://interface_font.tres")
 var hud: Label
 var hint: Label
+var prompt_layer := CanvasLayer.new()
+var prompt: Label
 var notice: Label
 var notice_time := 0.
 var status := "":
@@ -66,6 +68,17 @@ func _ready() -> void:
 	notice.add_theme_color_override("font_shadow_color", Color.BLACK)
 	notice.add_theme_constant_override("shadow_offset_y", 2)
 	ui.add_child(notice)
+	prompt_layer.layer = 31
+	add_child(prompt_layer)
+	prompt = Label.new()
+	_style_label(prompt)
+	prompt.add_theme_color_override("font_color",Color("fff3dc"))
+	prompt.add_theme_color_override("font_outline_color",Color("151311"))
+	prompt.add_theme_constant_override("outline_size",4)
+	prompt.add_theme_font_size_override("font_size",19)
+	prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	prompt_layer.add_child(prompt)
+	prompt.hide()
 	_show_slots()
 
 func _show_slots() -> void:
@@ -476,6 +489,7 @@ func sleep_until_dawn() -> void:
 	status = "Rested until dawn."
 
 func _process(delta: float) -> void:
+	_update_prompt()
 	if run.is_empty():
 		return
 	if _in_floor() and stage.hp <= 0 and run.hp > 0:
@@ -497,6 +511,23 @@ func _process(delta: float) -> void:
 		_update_hud()
 	if save_elapsed >= 12.:
 		checkpoint()
+
+func _update_prompt() -> void:
+	prompt.hide()
+	if not _in_floor() or suspended or stage.hp<=0:
+		return
+	var spot := _nearby()
+	if spot.is_empty():
+		return
+	var action: String = {"up":"Ascend","down":"Descend","loot":"Loot","camp":"Camp",
+		"fixture":"Light" if inventory.has_torch_equipped() else "Equip a torch"}[spot[1]]
+	if spot[1]=="down" and run.depth+1>=Layout.FLOOR_COUNT:
+		action = "Complete descent"
+	prompt.text = "F - "+action if action!="Equip a torch" else action
+	prompt.reset_size()
+	var screen: Vector2 = stage.hud._screen(spot[0]+Vector2(0,19))
+	prompt.position = (screen-Vector2(prompt.size.x*.5,0)).round()
+	prompt.show()
 
 func _survey_ground() -> void:
 	var mapped: Dictionary = stage.floor_state.get_or_add("mapped", {})
@@ -522,6 +553,11 @@ func _survey_map() -> Control:
 	var up: Vector2 = stage.plan.entry
 	var camp: Vector2 = stage.plan.camp if stage.floor_state.anchor else Vector2.INF
 	var discovered: bool = stage.floor_state.discovered_exit
+	var foes: Array[Vector2] = []
+	if tuning.values.highlight_enemies:
+		for foe in stage.enemies:
+			if foe.hp>0.:
+				foes.append(foe.pos)
 	sketch.draw.connect(func():
 		var scale_factor := minf(sketch.size.x / Layout.BOUNDS.size.x, sketch.size.y / Layout.BOUNDS.size.y)
 		var extent := Layout.BOUNDS.size * scale_factor
@@ -532,6 +568,8 @@ func _survey_map() -> Control:
 		for feature: Array in [[up, true, Color("a99d79")], [stairs, discovered, Color("c49b58")], [camp, camp != Vector2.INF, Color("84926b")], [player_at, true, Color("eee3bf")]]:
 			if feature[1]:
 				sketch.draw_circle(offset + (feature[0] - Layout.BOUNDS.position) * scale_factor, 4., feature[2])
+		for foe in foes:
+			sketch.draw_circle(offset+(foe-Layout.BOUNDS.position)*scale_factor,3.,Color("ff3930"))
 	)
 	return sketch
 
@@ -683,9 +721,6 @@ func resume_stage() -> void:
 
 func equipment_allowed() -> bool:
 	return not run.is_empty() and (not suspended or surface_service == "supplies") and run.hp > 0
-
-func equipment_locked() -> bool:
-	return _in_floor() and not stage.is_calm()
 
 func supplies() -> Dictionary:
 	return {"food": run.get("food", 0), "fuel": run.get("fuel", 0)}

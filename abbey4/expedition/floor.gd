@@ -14,7 +14,13 @@ var depth: int
 var actor_by_id: Dictionary = {}
 var alerted_until: Dictionary = {}
 var rubble_swing := -1
-var marker_font := preload("res://interface_font.tres")
+const TORCH_LIT = preload("res://art/torch_lit.png")
+const WALL_TORCH = preload("res://art/wall_torch.png")
+const BRAZIER = preload("res://art/brazier_unlit.png")
+const CHEST_ART = preload("res://art/loot_chest.png")
+const CANDLES := [preload("res://art/candle_0.png"), preload("res://art/candle_1.png"), preload("res://art/candle_2.png")]
+var wall_exposure := PackedFloat32Array()
+var exit_path := PackedVector2Array()
 
 func configure(host, floor_index: int, layout: Dictionary, state: Dictionary, arrival: String) -> void:
 	expedition = host
@@ -56,7 +62,28 @@ func _ready() -> void:
 	painting.paving.remains.assign(floor_state.get("marks", []))
 	painting.paving.queue_redraw()
 	light.set_shader_parameter("local_wall_cover", true)
+	wall_exposure.resize(walls.size())
+	for i in walls.size():
+		wall_exposure[i] = _exposure(walls[i])
+	light.set_shader_parameter("face_exposure", wall_exposure)
+	_sync_exit_path()
 	_sync_fixtures()
+
+func _exposure(wall: Rect2) -> float:
+	return smoothstep(-16.,12.,player.y-wall.end.y)
+
+func _update_cover(dt: float) -> void:
+	super._update_cover(dt)
+	for i in wall_exposure.size():
+		wall_exposure[i] = lerpf(wall_exposure[i], _exposure(walls[i]), 1.-exp(-dt*7.))
+	light.set_shader_parameter("face_exposure", wall_exposure)
+
+func _sync_exit_path() -> void:
+	var route: AStarGrid2D = grids[13]
+	exit_path = route.get_point_path(_cell(plan.entry, route), _cell(plan.exit, route))
+	if not exit_path.is_empty():
+		exit_path.insert(0,plan.entry)
+		exit_path.append(plan.exit)
 
 func _lantern() -> void:
 	super._lantern()
@@ -146,6 +173,7 @@ func break_rubble(rubble: Dictionary) -> void:
 	_register_obstacles()
 	light.set_shader_parameter("rocks", PackedVector3Array(rocks))
 	_build_routes()
+	_sync_exit_path()
 	painting.burst(rubble.position, direction, true)
 
 func light_camp() -> void:
@@ -166,7 +194,7 @@ func _sync_fixtures() -> void:
 		var p := _fire_position()
 		lamps.append(Vector4(p.x, p.y, FIXTURE_RADII.campfire, FIXTURE_HEIGHTS.campfire))
 	light.set_shader_parameter("fixture_count", lamps.size())
-	lamps.resize(6)
+	lamps.resize(8)
 	light.set_shader_parameter("fixtures", lamps)
 
 func _fixture_foot(fixture: Dictionary) -> Vector2:
@@ -189,24 +217,42 @@ func draw_wall_details(canvas: Node2D, wall: int) -> void:
 	for fixture: Dictionary in plan.fixtures:
 		if fixture.wall != wall:
 			continue
-		var base: Vector2 = fixture.sill - Vector2(0, 14)
-		var top := _fixture_foot(fixture) - Vector2(0, FIXTURE_HEIGHTS[fixture.kind])
-		var width := 7. if fixture.kind == "candle" else (10. if fixture.kind == "torch" else 20.)
-		canvas.draw_line(base, top, Color("403633"), 4.)
-		canvas.draw_rect(Rect2(top + Vector2(-width * .5, -1), Vector2(width, 5)), Color("9b8060"))
+		var at: Vector2 = fixture.sill
+		match fixture.kind:
+			"torch": _sprite(canvas,WALL_TORCH,at+Vector2(0.,13.),2.,Color(1.48,1.37,1.24))
+			"brazier": _sprite(canvas,BRAZIER,at+Vector2(0.,14.),2.)
+			_: _sprite(canvas,CANDLES[0],at+Vector2(0.,9.),2.)
+
+func _sprite(canvas: Node2D, texture: Texture2D, foot: Vector2, scale_by: float, tint := Color.WHITE) -> void:
+	var size := texture.get_size()*scale_by
+	canvas.draw_texture_rect(texture,Rect2((foot-Vector2(size.x*.5,size.y)).snapped(Vector2(2,2)),size),false,tint)
+
+func _candles(canvas: Node2D, fixture: Dictionary, flames: bool) -> void:
+	var base: Vector2 = fixture.sill - Vector2(0,fixture.lift)
+	for i in fixture.count:
+		var variant: int = (i+fixture.count)%CANDLES.size()
+		var foot := base+Vector2((i-(fixture.count-1)*.5)*12., i%2*4.)
+		if flames:
+			_flame(canvas,foot-Vector2(0,[24.,20.,14.][variant]),8.)
+		else:
+			_sprite(canvas,CANDLES[variant],foot,2.)
 
 func draw_fixture_flames(canvas: Node2D, view: Rect2) -> void:
 	for fixture: Dictionary in plan.fixtures:
 		if not view.has_point(fixture.sill) or not floor_state.lit_fixtures.has(fixture.id):
 			continue
+		if fixture.wall < 0:
+			_candles(canvas,fixture,true)
+			continue
+		if fixture.kind == "torch":
+			var foot: Vector2 = fixture.sill+Vector2(0.,13.)
+			var top := (foot-Vector2(19.,60.)).snapped(Vector2(2,2))
+			canvas.draw_texture_rect_region(TORCH_LIT,Rect2(top,Vector2(38,24)),Rect2(0,0,19,12))
 		var height := 9. if fixture.kind == "candle" else (14. if fixture.kind == "torch" else 20.)
 		var p := _fixture_foot(fixture) - Vector2(0, FIXTURE_HEIGHTS[fixture.kind] - 1.)
-		_flame(canvas, p, height)
+		_flame(canvas,p,height)
 	if floor_state.fire and view.has_point(_fire_position()):
-		var camp := _fire_position()
-		canvas.draw_line(camp + Vector2(-15, -6), camp + Vector2(14, -20), Color("655044"), 5.)
-		canvas.draw_line(camp + Vector2(-12, -20), camp + Vector2(16, -6), Color("715847"), 5.)
-		_flame(canvas, camp - Vector2(0, 14), 26.)
+		_flame(canvas,_fire_position()-Vector2(0,14),26.)
 
 func _flame(canvas: Node2D, p: Vector2, height: float) -> void:
 	var sway := sin(clock * 10. + p.x) * height * .14
@@ -220,43 +266,24 @@ func configure_paving(paving) -> void:
 	paving.generated_seed = hash(Vector2i(expedition.run.seed, depth))
 
 func draw_floor_features(canvas: Node2D, view: Rect2) -> void:
-	for gate: Dictionary in plan.gates:
-		var at: Vector2 = gate.position
-		if player.distance_to(at) < 84. and _clear_path(player, at):
-			var label := "F  Ascend" if gate.kind == "entry" else ("F  Descend" if depth + 1 < Layout.FLOOR_COUNT else "F  Complete Descent")
-			_feature_label(canvas, at + Vector2(0, 15), label)
-	for fixture: Dictionary in plan.fixtures:
-		var at: Vector2 = fixture.position
-		if not floor_state.lit_fixtures.has(fixture.id) and player.distance_to(at) < 54. and _clear_path(player, at):
-			var label := "F  Light " + String(fixture.kind).capitalize() if inventory.has_torch_equipped() else "Equip a torch"
-			_feature_label(canvas, at + Vector2(0, 15), label)
-			break
-	var markers: Array = [
-		[plan.camp, "Camp", Color("777a59")],
-	]
+	if settings.show_exit_path and exit_path.size() > 1:
+		canvas.draw_polyline(exit_path,Color("f62b22"),4.)
+		RenderingServer.canvas_item_add_polyline(canvas.surface_canvas,exit_path,PackedColorArray([Color(0,0,.355)]),4.)
 	for cache: Dictionary in plan.containers:
-		if not floor_state.opened.has(cache.id):
-			markers.append([cache.position, cache.purpose, Color("81745a")])
-	for rubble: Dictionary in plan.breakables:
-		if not floor_state.broken.has(rubble.id):
-			markers.append([rubble.position + Vector2(0, 23), "Loose rubble", Color("686757")])
-	for marker: Array in markers:
-		var p: Vector2 = marker[0]
-		if not view.has_point(p):
-			continue
-		var box := Rect2(p - Vector2(17, 7), Vector2(34, 14))
-		canvas.draw_rect(box, Color("302a24"))
-		canvas.draw_rect(box, marker[2], false, 2.)
-		for i in range(-10, 15, 7):
-			canvas.draw_line(p + Vector2(i, -5), p + Vector2(i, 5), marker[2], 2.)
-		if player.distance_to(p) < 108. and _clear_path(player, p):
-			var label: String = marker[1]
-			var width := marker_font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-			canvas.draw_string(marker_font, p - Vector2(width * .5, 14.), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, marker[2].lightened(.35))
+		if not floor_state.opened.has(cache.id) and view.has_point(cache.position):
+			_sprite(canvas,CHEST_ART,cache.position+Vector2(0,9),2.)
+	for fixture: Dictionary in plan.fixtures:
+		if fixture.wall < 0 and fixture.lift == 0. and view.has_point(fixture.sill):
+			_candles(canvas,fixture,false)
+	if view.has_point(_fire_position()):
+		var camp := _fire_position()
+		canvas.draw_line(camp+Vector2(-15,-6),camp+Vector2(14,-20),Color("655044"),5.)
+		canvas.draw_line(camp+Vector2(-12,-20),camp+Vector2(16,-6),Color("715847"),5.)
 
-func _feature_label(canvas: Node2D, at: Vector2, label: String) -> void:
-	var width := marker_font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-	canvas.draw_string(marker_font, at - Vector2(width * .5, 0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("bba580"))
+func draw_boulder_candles(canvas: Node2D, view: Rect2) -> void:
+	for fixture: Dictionary in plan.fixtures:
+		if fixture.wall < 0 and fixture.lift > 0. and view.has_point(fixture.sill):
+			_candles(canvas,fixture,false)
 
 func floor_title() -> String:
 	return "Floor %d / %d" % [depth + 1, Layout.FLOOR_COUNT]

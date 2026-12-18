@@ -112,9 +112,8 @@ func _input(event: InputEvent) -> void:
 				active.pause_game()
 				equipment.open(inventory)
 			elif destination == "expedition" and active.equipment_allowed():
-				var locked: bool = active.equipment_locked()
 				active.pause_stage()
-				equipment.open(active.inventory, locked, active.supplies())
+				equipment.open(active.inventory, false, active.supplies())
 			else:
 				return
 			get_viewport().set_input_as_handled()

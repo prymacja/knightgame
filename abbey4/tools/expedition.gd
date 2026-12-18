@@ -36,6 +36,9 @@ func _generation() -> void:
 					existing_seeds = existing_seeds and prior.walls == plan.walls and prior.enemies == plan.enemies and prior.containers == plan.containers
 					break
 			for feature: Dictionary in plan.gates + plan.fixtures:
+				if feature.wall < 0:
+					wall_features = wall_features and feature.kind == "candle" and feature.count >= 1
+					continue
 				var wall: Rect2 = plan.walls[feature.wall]
 				wall_features = wall_features and is_equal_approx(feature.sill.y,wall.end.y) and feature.position.y > wall.end.y
 			if depth == 0:
@@ -153,9 +156,23 @@ func _test() -> void:
 	check(_walk(dungeon, dungeon.plan.exit) and dungeon.enemies.all(func(foe): return foe.hp == foe.max_hp), "knight movement follows a connected route without attacking")
 	check(dungeon.rocks.size() == 11 and dungeon.walls.size() == 15 and not dungeon.has_regent, "generated floor supplies registered shader footprints")
 	press(KEY_E)
-	check(flow.equipment.visible and flow.equipment.view_only and flow.equipment.body_cells.head._get_drag_data(Vector2.ZERO) == null,
-		"Alert inventory can be inspected with dragging disabled")
+	check(flow.equipment.visible and not flow.equipment.view_only and not flow.equipment.body_cells.head.read_only,
+		"Alert inventory can be edited")
 	press(KEY_E)
+	var gate_index: int = dungeon.plan.gates[0].wall
+	var edge: float = dungeon.walls[gate_index].end.y
+	var old_player: Vector2 = dungeon.player
+	dungeon.player.y = edge-40.
+	for i in 45:
+		dungeon._update_cover(1./60.)
+	dungeon.player.y = edge+14.
+	dungeon._update_cover(1./60.)
+	var first_step: float = dungeon.wall_exposure[gate_index]
+	for i in 45:
+		dungeon._update_cover(1./60.)
+	check(first_step>.0 and first_step<.2 and dungeon.wall_exposure[gate_index]>.95,
+		"crossing the wall eases illumination over time")
+	dungeon.player = old_player
 	var fixture: Dictionary = dungeon.plan.fixtures[0]
 	check(dungeon.light.get_shader_parameter("fixture_count") == 0 and not demo.light_fixture(fixture),
 		"fixtures start unlit and ownership alone cannot light them")
@@ -169,7 +186,7 @@ func _test() -> void:
 	attacker.pos = dungeon.player + Vector2(30., 0.)
 	var health: int = dungeon.hp
 	var shield: float = dungeon.barrier
-	check(dungeon.guard and dungeon.guard_scale() < 1. and not dungeon.shield_pose(), "sword and torch use a smaller reticle without a shield pose")
+	check(dungeon.guard and dungeon.guard_runs() == dungeon.weak_guard_runs and not dungeon.shield_pose(), "sword and torch use a smaller reticle without a shield pose")
 	dungeon._receive(attacker)
 	check(dungeon.hp == health and not dungeon.guard and dungeon.shield_lock > 4.9 and dungeon.barrier == shield,
 		"the weak guard blocks once and enters recovery without damaging the stored shield")

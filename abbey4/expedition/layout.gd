@@ -242,7 +242,30 @@ static func _add_wall_features(plan: Dictionary, rng: RandomNumberGenerator) -> 
 		plan.fixtures.append(fixture)
 		if plan.fixtures.size() == kinds.size():
 			break
-	return plan.fixtures.size() >= 3
+	if plan.fixtures.size() < 3:
+		return false
+	# Keep existing wall-fixture IDs and add separate floor and stone candles.
+	for room: Vector2 in plan.rooms:
+		if room.distance_to(plan.camp) < 92. or not _clear(room, ROUTE_RADIUS, plan.walls, plan.rocks):
+			continue
+		if (plan.gates + plan.fixtures + plan.containers).any(func(feature): return room.distance_to(feature.position) < 88.):
+			continue
+		plan.fixtures.append({"id": "floor_candles", "kind": "candle", "wall": -1,
+			"sill": room, "position": room, "count": rng.randi_range(1, 4), "lift": 0.})
+		break
+	for index in plan.rocks.size():
+		if plan.breakables.any(func(rubble): return rubble.index == index):
+			continue
+		var boulder: Vector3 = plan.rocks[index]
+		var at := Vector2(boulder.x,boulder.y) + Vector2(0.,boulder.z+30.)
+		if not _clear(at, ROUTE_RADIUS, plan.walls, plan.rocks):
+			continue
+		if (plan.gates + plan.fixtures + plan.containers).any(func(feature): return at.distance_to(feature.position) < 72.):
+			continue
+		plan.fixtures.append({"id": "boulder_candles", "kind": "candle", "wall": -1,
+			"sill": at-Vector2(0,18), "position": at, "count": rng.randi_range(1, 3), "lift": boulder.z*2.+13.})
+		break
+	return true
 
 static func route_grid(plan: Dictionary, blocked_door := Vector2.INF) -> AStarGrid2D:
 	var grid := AStarGrid2D.new()

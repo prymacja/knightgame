@@ -4,6 +4,7 @@ signal closed
 
 const Gear = preload("res://equipment_data.gd")
 const KNIGHT = preload("res://art/iron.png")
+const TORCH_ICON = preload("res://art/torch_lit.png")
 const ATLAS = preload("res://art/iron.tres")
 const WHITE := Color("eee5ce")
 const GOLD := Color("d2ac70")
@@ -78,8 +79,7 @@ class ItemCell extends DropArea:
 		var slot: String = Gear.ITEMS[item_id].slot
 		match slot:
 			"hand":
-				draw_line(Vector2(50, 93), Vector2(70, 38), Color("896149"), 12)
-				draw_rect(Rect2(58, 25, 27, 24), Color("b18050"))
+				draw_texture_rect(TORCH_ICON,Rect2(34,12,60,98),false)
 			"head":
 				draw_rect(Rect2(28, 27, 72, 76), gold if reinforced else shadow)
 				draw_rect(Rect2(36, 36, 56, 44), metal)
@@ -237,6 +237,7 @@ func _cell(destination: String, side: int) -> ItemCell:
 	cell.custom_minimum_size = Vector2(side, side)
 	cell.size = cell.custom_minimum_size
 	cell.mouse_filter = Control.MOUSE_FILTER_PASS
+	cell.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	cell.add_theme_stylebox_override("panel", _style(Color("0b0c0b"), Color("62583e")))
 	return cell
 

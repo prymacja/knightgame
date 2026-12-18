@@ -146,6 +146,9 @@ func _ready() -> void:
 	for entry in OPTIONS:
 		_add_slider(visuals if entry[0] in VISUALS else mechanics, entry, data)
 	var admin := _tab("Admin Commands")
+	_add_slider(admin, ["global_light", "Global light", 0., 1., .05, 0.], data)
+	var path_toggle := _admin_toggle(admin, "Show path to exit", "show_exit_path", data)
+	var enemy_toggle := _admin_toggle(admin, "Highlight enemies", "highlight_enemies", data)
 	var god := _button(admin, "God mode", func(): values.godmode = not values.godmode)
 	god.toggle_mode = true
 	god.set_pressed_no_signal(values.godmode)
@@ -181,6 +184,11 @@ func _ready() -> void:
 	_button(actions, "Reset defaults", func():
 		for entry in OPTIONS:
 			sliders[entry[0]].value = entry[5]
+		sliders.global_light.value = 0.
+		path_toggle.set_pressed_no_signal(false)
+		enemy_toggle.set_pressed_no_signal(false)
+		values.show_exit_path = false
+		values.highlight_enemies = false
 		values.godmode = true
 		god.set_pressed_no_signal(true)
 		status.text = "Defaults restored. Save to keep them."
@@ -191,6 +199,13 @@ func _ready() -> void:
 		button.custom_minimum_size = Vector2(158, 36)
 	status = Label.new()
 	column.add_child(status)
+
+func _admin_toggle(parent: Control, label: String, key: String, data: Dictionary) -> Button:
+	values[key] = data.get(key, false) == true
+	var button := _button(parent, label, func(): values[key] = not values[key])
+	button.toggle_mode = true
+	button.set_pressed_no_signal(values[key])
+	return button
 
 func _add_slider(parent: Control, entry: Array, data: Dictionary) -> void:
 	var key: String = entry[0]
