@@ -263,7 +263,7 @@ static func _add_wall_features(plan: Dictionary, rng: RandomNumberGenerator) -> 
 		if (plan.gates + plan.fixtures + plan.containers).any(func(feature): return at.distance_to(feature.position) < 72.):
 			continue
 		plan.fixtures.append({"id": "boulder_candles", "kind": "candle", "wall": -1,
-			"sill": at-Vector2(0,18), "position": at, "count": rng.randi_range(1, 3), "lift": boulder.z*2.+13.})
+			"sill": at-Vector2(0,18), "position": at, "count": rng.randi_range(1, 3), "lift": boulder.z*2.+13., "rock": index})
 		break
 	return true
 

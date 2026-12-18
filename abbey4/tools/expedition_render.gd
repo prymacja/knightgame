@@ -112,6 +112,387 @@ func hud_center(image: Image) -> Vector2:
 				pixels += 1
 	return center / float(pixels) if pixels > 0 else Vector2.INF
 
+func _overlap_tags(game, region: Rect2, exposed: Image, prop: Image, combined: Image) -> Vector2i:
+	var result := Vector2i.ZERO
+	var low := Vector2i((region.position+game.painting.position)*.5)
+	var high := Vector2i((region.end+game.painting.position)*.5)
+	for y in range(low.y,high.y):
+		for x in range(low.x,high.x):
+			var actor_tag := exposed.get_pixel(x,y).b
+			var prop_tag := prop.get_pixel(x,y).b
+			if actor_tag <= .375 or actor_tag >= .475 or prop_tag < .209 or prop_tag > .221:
+				continue
+			result.x += 1
+			var visible := combined.get_pixel(x,y).b
+			if visible > .375 and visible < .475:
+				result.y += 1
+	return result
+
+func _test_chest_depth(game, cache: Dictionary) -> void:
+	var foot: Vector2 = cache.position+Vector2(0,9)
+	var box := Rect2(foot-Vector2(22,33),Vector2(44,30))
+	game.set_process(false)
+	var image: Image
+	for behind: bool in [true,false]:
+		game.player = foot+Vector2(0,-6. if behind else 16.)
+		game.floor_state.opened[cache.id] = true
+		game._process(0.)
+		await settle()
+		var exposed: Image = game.surface_buffer.get_texture().get_image()
+		# Hide the knight from the prop-only crop without moving the camera.
+		var actual: Vector2 = game.player
+		game.floor_state.opened.erase(cache.id)
+		game.player += Vector2(150,0)
+		game.painting.queue_redraw()
+		await settle()
+		var prop: Image = game.surface_buffer.get_texture().get_image()
+		game.player = actual
+		game.painting.queue_redraw()
+		await settle()
+		image = game.surface_buffer.get_texture().get_image()
+		var overlap := _overlap_tags(game,box,exposed,prop,image)
+		check(overlap.x>8 and (overlap.y==0 if behind else overlap.y==overlap.x),
+			"the chest is solid and covers the knight from behind" if behind
+			else "the knight covers the chest from the front")
+	game.set_process(true)
+
+func _test_flame_depth(game, fixture: Dictionary, offset_y: float, flame_in_front: bool) -> void:
+	var foot: Vector2 = game._fixture_foot(fixture)
+	var box := Rect2(foot-Vector2(27,90),Vector2(54,85))
+	game.light_fixture(fixture)
+	game.set_process(false)
+	var old_clock: float = game.clock
+	game.clock = 1.
+	game.direction = Vector2.DOWN
+	game.player = foot+Vector2(0,offset_y)
+	game._process(0.)
+	await settle()
+	var both: Image = game.surface_buffer.get_texture().get_image()
+	if flame_in_front or fixture.kind == "torch":
+		var file := "knight-standing-brazier.png" if flame_in_front else "knight-lit-wall-torch.png"
+		var depth_shot: Image = root.get_texture().get_image()
+		depth_shot.save_png(OS.get_environment("TEMP").path_join(file))
+	var knight: Vector2 = game.player
+	# Keep the sampled camera stationary while isolating the two silhouettes.
+	game.player += Vector2(150,0)
+	game.painting.queue_redraw()
+	await settle()
+	var flame_only: Image = game.surface_buffer.get_texture().get_image()
+	game.player = knight
+	game.floor_state.lit_fixtures.erase(fixture.id)
+	game._sync_fixtures()
+	game.painting.queue_redraw()
+	await settle()
+	var no_flame: Image = game.surface_buffer.get_texture().get_image()
+	var overlaps := 0
+	var correct := 0
+	var low := Vector2i((box.position+game.painting.position)*.5)
+	var high := Vector2i((box.end+game.painting.position)*.5)
+	for y in range(low.y,high.y):
+		for x in range(low.x,high.x):
+			var flame := flame_only.get_pixel(x,y).b
+			var actor := no_flame.get_pixel(x,y).b
+			if flame<=.265 or flame>=.278 or actor<=.375 or actor>=.475:
+				continue
+			overlaps += 1
+			var composed := both.get_pixel(x,y).b
+			if flame_in_front and composed>.265 and composed<.278 or not flame_in_front and composed>.375 and composed<.475:
+				correct += 1
+	var position := "in front of" if flame_in_front else "behind"
+	print("%s flame overlap: %d / %d" % [fixture.kind,correct,overlaps])
+	check(overlaps>=4 and correct==overlaps,
+		"%s flame sorts %s the knight at varying depth" % [fixture.kind.capitalize(),position])
+	game.clock = old_clock
+	game.set_process(true)
+
+func _test_boulder_candle(game) -> void:
+	var candidates: Array = game.plan.fixtures.filter(func(fixture): return fixture.get("rock",-1)>=0)
+	if candidates.is_empty():
+		check(false, "the rendered seed has a boulder-mounted candle")
+		return
+	var fixture: Dictionary = candidates[0]
+	var flame: Vector2 = game._fixture_emitter(fixture)
+	var foot: Vector2 = game._fixture_foot(fixture)
+	game.set_process(false)
+	game.player = foot+Vector2(180.,0.)
+	game._process(0.)
+	game.light.set_shader_parameter("carried_torch",0.)
+	await settle()
+	var material: Image = game.surface_buffer.get_texture().get_image()
+	var scene: Image = game.lit.get_texture().get_image()
+	var box := Rect2(foot-Vector2(39.,92.),Vector2(78.,92.))
+	var low := Vector2i((box.position+game.painting.position)*.5)
+	var high := Vector2i((box.end+game.painting.position)*.5)
+	var visible_texels := 0
+	var brightness := 0.
+	for y in range(low.y,high.y):
+		for x in range(low.x,high.x):
+			var tag := material.get_pixel(x,y)
+			if tag.b>.207 and tag.b<.224 and roundi(tag.g*32.)-1==game.walls.size()+fixture.rock:
+				visible_texels += 1
+				brightness = maxf(brightness,scene.get_pixel(x,y).get_luminance())
+	check(visible_texels>12 and brightness<=.01, "unlit boulder candles stay dark outside the knight's light")
+	game.light_fixture(fixture)
+	var lamps: PackedVector4Array = game.light.get_shader_parameter("fixtures")
+	var grounds: PackedVector3Array = game.light.get_shader_parameter("fixture_grounds")
+	var candle: Vector2 = game._candle_wick(fixture,floori(float(fixture.count)*.5))
+	check(Vector2(lamps[0].x,lamps[0].y).distance_to(candle-Vector2(0,4))<.01
+		and grounds[0].z == game.walls.size()+fixture.rock and grounds[0].y-flame.y>35.,
+		"boulder candle light begins at the painted flame with a separate ground projection")
+	await settle()
+	var shot: Image = root.get_texture().get_image()
+	shot.save_png(OS.get_environment("TEMP").path_join("knight-boulder-candles.png"))
+	game.floor_state.lit_fixtures.erase(fixture.id)
+	game._sync_fixtures()
+	game.set_process(true)
+
+func _test_guard_shape(game) -> void:
+	var mask: Image = game.WEAK_GUARD.get_image()
+	var bounds := mask.get_used_rect()
+	var tip := Vector2i(mask.get_width()/2,bounds.end.y-1)
+	var origin: Vector2 = game.WEAK_ORIGIN
+	var tip_reach: float = (bounds.end.y-origin.y)*game.SHIELD_SCALE*game.guard_scale()
+	game.guard = true
+	game.direction = Vector2.RIGHT
+	var forward: float = game._contact_distance(Vector2.RIGHT,0.)
+	var diagonal: float = game._contact_distance(Vector2.from_angle(PI*.25),0.)
+	check(mask.get_pixelv(tip).a>.5 and is_equal_approx(forward,tip_reach) and forward>40. and diagonal==0.,
+		"the outward guard tip and narrow arc match the extended collision mask")
+	await settle()
+	var shot: Image = root.get_texture().get_image()
+	shot.save_png(OS.get_environment("TEMP").path_join("knight-weak-guard-arc.png"))
+	var hides_north := true
+	for direction: Vector2 in [Vector2(-1,-1).normalized(),Vector2.UP,Vector2(1,-1).normalized()]:
+		game.direction = direction
+		await settle()
+		hides_north = hides_north and game.hud.reticle.material.get_shader_parameter("behind_knight")
+	check(hides_north, "weak guard uses the knight's silhouette mask when aimed north or diagonally north")
+	game.direction = Vector2.UP
+	await settle()
+	var north: Image = root.get_texture().get_image()
+	north.save_png(OS.get_environment("TEMP").path_join("knight-north-guard.png"))
+	game.guard = false
+
+func _mouse_button(at: Vector2, down: bool) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = down
+	event.position = at
+	event.global_position = at
+	root.push_input(event)
+
+func _mouse_motion(at: Vector2, held := false) -> void:
+	var event := InputEventMouseMotion.new()
+	event.position = at
+	event.global_position = at
+	event.button_mask = MOUSE_BUTTON_MASK_LEFT if held else 0
+	root.push_input(event)
+
+func _test_equipment_grid(flow) -> void:
+	var gear = preload("res://equipment_data.gd").new()
+	gear.gold = 20
+	gear.buy("copper_ring")
+	gear.buy("reinforced_helm")
+	var panel = flow.equipment
+	panel.open(gear)
+	await settle()
+	var ring = panel.grid_cells[5]
+	var from: Vector2 = ring.get_global_rect().get_center()
+	_mouse_motion(from)
+	await process_frame
+	await process_frame
+	check(panel.tooltip.visible and panel.tooltip_label.text.begins_with("Copper Ring")
+		and panel.tooltip.get_theme_stylebox("panel").bg_color.a == 1.
+		and panel.layer < flow.screen_display.layer and flow.screen_display.visible,
+		"item details appear immediately on an opaque panel before the shared CRT pass")
+	var invalid: Vector2 = panel.window.get_global_rect().position + Vector2(365,24)
+	_mouse_button(from,true)
+	_mouse_motion(invalid,true)
+	check(ring.drag_hidden and panel.preview != null
+		and (panel.preview.position+panel.preview.size*.5).is_equal_approx(invalid)
+		and not root.gui_is_dragging(),
+		"drag hides the source and centers the icon without entering native cursor feedback")
+	_mouse_button(invalid,false)
+	check(not ring.drag_hidden and panel.preview == null and gear.item_at("backpack",0) == "copper_ring",
+		"an invalid drop instantly restores the original cell")
+	var target: Vector2 = panel.grid_cells[5+17].get_global_rect().get_center()
+	_mouse_button(from,true)
+	_mouse_motion(target,true)
+	_mouse_button(target,false)
+	await settle()
+	check(gear.item_at("backpack",17) == "copper_ring" and gear.item_at("backpack",0) == ""
+		and gear.item_at("backpack",1) == "reinforced_helm","dropping in the backpack preserves the selected gap")
+	var accessory: Vector2 = panel.grid_cells[3].get_global_rect().get_center()
+	_mouse_button(target,true)
+	_mouse_motion(accessory,true)
+	_mouse_button(accessory,false)
+	await settle()
+	var moved: Vector2 = panel.grid_cells[4].get_global_rect().get_center()
+	_mouse_button(accessory,true)
+	_mouse_motion(moved,true)
+	_mouse_button(moved,false)
+	await settle()
+	var store = preload("res://expedition/run_store.gd")
+	var restored = preload("res://equipment_data.gd").new()
+	store.restore_inventory(restored,store.export_inventory(gear))
+	check(restored.item_at("accessories",4) == "copper_ring" and restored.item_at("accessories",3) == ""
+		and restored.item_at("backpack",1) == "reinforced_helm","accessory and backpack squares survive the run save format")
+	panel.hide()
+
+func _test_wall_candle(game, fixture: Dictionary) -> void:
+	var foot: Vector2 = game._fixture_foot(fixture)
+	var wick: Vector2 = game._wall_fixture_wick(fixture,foot)
+	game.player = foot+Vector2(70.,34.)
+	await settle()
+	var front := _candle_pixels(game,wick,fixture.wall,false)
+	game.player = foot+Vector2(70.,-100.)
+	await settle()
+	var behind := _candle_pixels(game,wick,fixture.wall,false)
+	check(front.x > 8 and behind.x == front.x,
+		"an attached candle keeps its full silhouette from both sides of the host wall")
+	check(front.y>.02 and behind.y<.01,"the supporting wall casts a full shadow over the candle from behind")
+	game.light_fixture(fixture)
+	await settle()
+	var hidden_body := _candle_pixels(game,wick,fixture.wall,false)
+	var hidden_flame := _candle_pixels(game,wick,fixture.wall,true)
+	game.player = foot+Vector2(70.,34.)
+	await settle()
+	var visible_flame := _candle_pixels(game,wick,fixture.wall,true)
+	check(hidden_body.y<.01 and hidden_flame.x>0 and hidden_flame.y<.01 and visible_flame.y>.10,
+		"a lit candle and its flame cannot show through the supporting wall")
+	game.floor_state.lit_fixtures.erase(fixture.id)
+	game._sync_fixtures()
+
+func _candle_pixels(game, wick: Vector2, owner: int, flame: bool) -> Vector2:
+	var image: Image = game.surface_buffer.get_texture().get_image()
+	var lit_image: Image = game.lit.get_texture().get_image()
+	var center := Vector2i((wick+game.painting.position)*.5)
+	var result := Vector2.ZERO
+	for y in range(center.y-5,center.y+10):
+		for x in range(center.x-8,center.x+8):
+			var tag := image.get_pixel(x,y)
+			var material := tag.b>.265 and tag.b<.278 if flame else tag.b>.207 and tag.b<.224
+			if material and roundi(tag.g*32.)-1==owner:
+				result.x += 1
+				result.y = maxf(result.y,lit_image.get_pixel(x,y).get_luminance())
+	return result
+
+func _test_vertical_rim(game, wall: Rect2, source: Vector2) -> void:
+	var approach := Vector2(wall.position.x-14.,source.y)
+	game.player = approach
+	await settle()
+	var tags: Image = game.surface_buffer.get_texture().get_image()
+	var lit: Image = game.lit.get_texture().get_image()
+	var center_x := floori((wall.position.x+1.+game.painting.position.x)*.5)
+	var start_y := floori((wall.position.y-game.wall_face_height()+game.painting.position.y)*.5)
+	var end_y := floori((wall.end.y+game.painting.position.y)*.5)
+	var texels := 0
+	var peak_light := 0.
+	var thin := true
+	for y in range(maxi(start_y,0),mini(end_y,lit.get_height())):
+		var tag := tags.get_pixel(center_x,y)
+		if absf(tag.r-.93)<.01 and tag.b>.97:
+			texels += 1
+			peak_light = maxf(peak_light,lit.get_pixel(center_x,y).get_luminance())
+			var outer := tags.get_pixel(center_x-1,y)
+			thin = thin and absf(outer.r-.93)>=.01
+	check(texels>12 and peak_light>.08 and thin,"the vertical wall marks its collision edge with a lit one-texel rim")
+	var shot: Image = root.get_texture().get_image()
+	shot.save_png(OS.get_environment("TEMP").path_join("knight-wall-edge.png"))
+
+
+func _test_corner_rim(game) -> void:
+	for upright: Rect2 in game.walls:
+		if upright.size.y<=upright.size.x:
+			continue
+		for across: Rect2 in game.walls:
+			if across.size.x<=across.size.y or across.position.y!=upright.end.y:
+				continue
+			if across.position.x>=upright.end.x or across.end.x<=upright.position.x:
+				continue
+			for dx: float in [-16.,16.]:
+				var side_x: float = upright.position.x if dx<0. else upright.end.x
+				var approach := Vector2(side_x+dx,across.position.y-18.)
+				if not across.has_point(Vector2(approach.x,across.position.y+2.)):
+					continue
+				if approach.distance_to(game._resolve(approach,11.))>.1:
+					continue
+				game.player = approach
+				await settle()
+				var tags: Image = game.surface_buffer.get_texture().get_image()
+				var lit: Image = game.lit.get_texture().get_image()
+				var at := Vector2(side_x+signf(dx)*5.,across.position.y-game.wall_face_height()+1.)
+				var pixel := Vector2i((at+game.painting.position)*.5)
+				var tag := tags.get_pixelv(pixel)
+				check(absf(tag.r-.905)<.007 and tag.b>.97 and lit.get_pixelv(pixel).get_luminance()>.04,
+					"the lit rim turns the corner onto the adjoining horizontal wall")
+				var shot: Image = root.get_texture().get_image()
+				shot.save_png(OS.get_environment("TEMP").path_join("knight-wall-junction.png"))
+				return
+	check(false,"found a walkable approach to a joined wall rim")
+
+func _test_closed_light_joint(game) -> void:
+	var buffer := SubViewport.new()
+	buffer.size = Vector2i(64,64)
+	buffer.disable_3d = true
+	buffer.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(buffer)
+	var layer := TextureRect.new()
+	var canvas := Image.create_empty(64,64,false,Image.FORMAT_RGBA8)
+	canvas.fill(Color("655f52"))
+	layer.texture = ImageTexture.create_from_image(canvas)
+	var lamp: ShaderMaterial = game.light.duplicate()
+	layer.material = lamp
+	buffer.add_child(layer)
+	canvas.fill(Color.BLACK)
+	lamp.set_shader_parameter("material_map",ImageTexture.create_from_image(canvas))
+	lamp.set_shader_parameter("camera",Vector2.ZERO)
+	lamp.set_shader_parameter("player",Vector2(45,45))
+	lamp.set_shader_parameter("wick",Vector3(0,0,1))
+	lamp.set_shader_parameter("carried_torch",1.)
+	lamp.set_shader_parameter("fire",Vector2(-9000,-9000))
+	lamp.set_shader_parameter("wear",0.)
+	var boxes := PackedVector4Array()
+	for i in 15:
+		boxes.append(Vector4(-9010,-9010,-9000,-9000))
+	boxes[0] = Vector4(5,63,63,79)
+	boxes[1] = Vector4(63,5,79,63)
+	lamp.set_shader_parameter("walls",boxes)
+	var stones := PackedVector3Array()
+	stones.resize(11)
+	lamp.set_shader_parameter("rocks",stones)
+	await settle()
+	var rendered: Image = buffer.get_texture().get_image()
+	var near := rendered.get_pixel(24,27).get_luminance()
+	var seam := rendered.get_pixel(42,42).get_luminance()
+	check(near>.10 and seam<.01,"grazing rays cannot brighten the seam where perpendicular walls meet")
+	# Sample the same pigment just above and below a wall's foot.
+	boxes[0] = Vector4(5,33,121,49)
+	boxes[1] = Vector4(-9010,-9010,-9000,-9000)
+	lamp.set_shader_parameter("walls",boxes)
+	lamp.set_shader_parameter("player",Vector2(63,95))
+	lamp.set_shader_parameter("carried_torch",0.)
+	lamp.set_shader_parameter("specular_strength",0.)
+	lamp.set_shader_parameter("dithering",0.)
+	var exposures := PackedFloat32Array()
+	exposures.resize(15)
+	exposures.fill(1.)
+	lamp.set_shader_parameter("face_exposure",exposures)
+	var covers := PackedFloat32Array()
+	covers.resize(26)
+	covers.fill(1.)
+	lamp.set_shader_parameter("cover",covers)
+	canvas.fill_rect(Rect2i(3,0,58,25),Color(.01,1./32.,.98))
+	lamp.set_shader_parameter("material_map",ImageTexture.create_from_image(canvas))
+	await settle()
+	rendered = buffer.get_texture().get_image()
+	var face_light := rendered.get_pixel(31,23).get_luminance()
+	var floor_light := rendered.get_pixel(31,25).get_luminance()
+	print("Falloff at wall foot and adjacent floor: ",face_light," / ",floor_light)
+	check(floor_light>.005 and absf(face_light-floor_light)<.025,
+		"the lantern falloff stays continuous across the wall foot")
+	buffer.queue_free()
+
 func _initialize() -> void:
 	call_deferred("_test")
 
@@ -123,6 +504,7 @@ func _test() -> void:
 	await settle()
 	check(flow.screen_display.visible,
 		"the launcher uses the shared CRT pass with aligned controls")
+	await _test_equipment_grid(flow)
 	var launcher: Image = root.get_texture().get_image()
 	launcher.save_png(OS.get_environment("TEMP").path_join("knight-main-menu.png"))
 	var option: Button = flow.tuning.main_page.get_child(1)
@@ -145,6 +527,8 @@ func _test() -> void:
 	demo._start_run()
 	demo._enter_floor(0)
 	var game = demo.stage
+	check(game.fires.is_empty() and game.light.get_shader_parameter("fixture_count")==0,
+		"the expedition has no inherited arena fire or pre-lit fixtures")
 	game.set_physics_process(false)
 	game.enemies.clear()
 	game.settings.distance = 20.
@@ -152,17 +536,35 @@ func _test() -> void:
 	var source := Vector2.ZERO
 	var clear := Vector2.ZERO
 	var blocked := Vector2.ZERO
+	var vertical_wall := Rect2()
 	for wall: Rect2 in game.walls:
 		if wall.size.x != 20. or wall.size.y < 115.:
 			continue
-		var middle := wall.get_center()
-		var a := middle - Vector2(102, 0)
-		var b := middle - Vector2(27, 0)
-		var c := middle + Vector2(44, 0)
-		if a.distance_to(game._resolve(a, 16.)) < .1 and c.distance_to(game._resolve(c, 16.)) < .1 and game._clear_path(a, b) and not game._clear_path(a, c):
-			source = a
-			clear = b
-			blocked = c
+		for offset in [0.,-48.,48.,-72.,72.]:
+			var middle := wall.get_center()+Vector2(0,offset)
+			if not wall.grow(-8.).has_point(middle):
+				continue
+			var a := middle - Vector2(102, 0)
+			var b := middle - Vector2(27, 0)
+			var c := middle + Vector2(44, 0)
+			if a.distance_to(game._resolve(a, 16.)) >= .1 or c.distance_to(game._resolve(c, 16.)) >= .1:
+				continue
+			if not game._clear_path(a,b) or game._clear_path(a,c):
+				continue
+			var covered := false
+			for footprint: Rect2 in game.walls:
+				var silhouette := Rect2(footprint.position-Vector2(0,game.wall_face_height()),
+					footprint.size+Vector2(0,game.wall_face_height())).grow(8.)
+				if silhouette.has_point(b) or silhouette.has_point(c):
+					covered = true
+					break
+			if not covered:
+				source = a
+				clear = b
+				blocked = c
+				vertical_wall = wall
+				break
+		if source != Vector2.ZERO:
 			break
 	check(source != Vector2.ZERO, "found a generated wall separating two walkable receivers")
 	if source == Vector2.ZERO:
@@ -177,6 +579,7 @@ func _test() -> void:
 	var lit := peak(game, clear)
 	check(lit > dim + .05, "equipping the torch raises the dim lantern to full brightness")
 	var shadow := peak(game,blocked)
+	print("Torch readings (dim, full, blocked) ",dim," / ",lit," / ",shadow, " at ", source, " / ", clear, " / ",blocked)
 	check(lit > .10 and shadow < .02, "generated wall blocks the torch while adjacent paving reflects it")
 	game.settings.global_light = .8
 	await settle()
@@ -209,22 +612,54 @@ func _test() -> void:
 	for y in range(center.y - 7, center.y + 12):
 		for x in range(center.x - 24, center.x + 25):
 			gain += maxf(0., lit_image.get_pixel(x,y).get_luminance() - baseline.get_pixel(x,y).get_luminance())
+	print("Wall fixture floor gain: ",gain)
 	check(gain > 4., "a lit wall fixture adds visible light to the floor")
 	game.floor_state.lit_fixtures.clear()
 	game._sync_fixtures()
 	await _test_wall_fade(game)
 	await _test_close_wall(game)
+	await _test_closed_light_joint(game)
+	await _test_vertical_rim(game,vertical_wall,source)
+	await _test_corner_rim(game)
+	# Losing desktop focus during the renderer run can open the pause menu.
+	demo.resume_stage()
 	game.player = source
 	var mount: Dictionary = game.plan.fixtures[1]
 	game.player = mount.position + Vector2(32.,28.)
 	await settle()
-	check(demo.prompt.visible and demo.prompt.text == "F - Light", "the fixture has one crisp proximity prompt")
+	check(demo.interaction_prompt().get("text") == "F - Light", "the fixture has one proximity prompt in the HUD")
 	var fixture_shot: Image = root.get_texture().get_image()
 	fixture_shot.save_png(OS.get_environment("TEMP").path_join("knight-unlit-wall-torch.png"))
+	game.player = mount.position + Vector2(52.,32.)
+	game.light_fixture(mount)
+	await settle()
+	var lit_torch: Image = root.get_texture().get_image()
+	lit_torch.save_png(OS.get_environment("TEMP").path_join("knight-redesigned-torch.png"))
+	game.floor_state.lit_fixtures.erase(mount.id)
+	game._sync_fixtures()
 	game.player = game.plan.containers[0].position+Vector2(0,30)
 	await settle()
-	check(demo.prompt.visible and demo.prompt.text == "F - Loot", "the chest shows F - Loot without a room label")
+	check(demo.interaction_prompt().get("text") == "F - Loot", "the chest shows F - Loot without a room label")
+	demo.escape()
+	await settle()
+	check(demo.interaction_prompt().is_empty(), "the HUD hides proximity prompts while paused")
+	demo.resume_stage()
+	await _test_chest_depth(game,game.plan.containers[0])
+	await _test_flame_depth(game,mount,-1.,false)
+	await _test_flame_depth(game,game.plan.fixtures[2],-1.,true)
+	await _test_flame_depth(game,game.plan.fixtures[2],12.,false)
+	await _test_boulder_candle(game)
+	await _test_wall_candle(game,game.plan.fixtures[0])
+	var mount_center: Vector2 = game._fixture_foot(mount)-game.TORCH_MOUNT_LIFT
+	mount_center.y += 1.-game.WALL_TORCH.get_height()
+	check(game.wall_face_height()>=70.*1.5 and absf(mount_center.y-(mount.sill.y+11.-42.))<=3.,
+		"expedition walls clear the knight by at least 50 percent and the sconce sits at shoulder height")
+	var torch_wall: Rect2 = game.walls[mount.wall]
+	var inside := Vector2(mount.sill.x,torch_wall.end.y-6.)
+	check(game._resolve(inside,11.).distance_to(inside)>11.,
+		"the wall blocks movement through its torch mount")
 	game.player = source
+	await _test_guard_shape(game)
 	var foe = game.Devil.new()
 	foe.pos = source + Vector2(55, 2)
 	foe.facing = -1.

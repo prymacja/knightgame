@@ -3,6 +3,8 @@ extends Node2D
 # y-sorting, cover opacity and blocker identity as the knight moves.
 const Wear = preload('res://weathering.gd')
 var game
+var wall_height: float
+var wall_height_scale: float
 var colors: SubViewport
 var relief: SubViewport
 var materials := Node2D.new()
@@ -22,8 +24,10 @@ static func page(owner_node:Node, size:Vector2i) -> SubViewport:
 
 func build(owner_node:Node, controller:Node) -> void:
 	game=controller
+	wall_height=game.wall_face_height()
+	wall_height_scale=maxf(100.,wall_height+16.)
 	for wall in game.walls:
-		bounds.append(Rect2(wall.position-Vector2(6,60),wall.size+Vector2(36,80)))
+		bounds.append(Rect2(wall.position-Vector2(6,wall_height+4.),wall.size+Vector2(36,wall_height+24.)))
 	for r in game.rocks:
 		if r.z <= 0.:
 			bounds.append(Rect2(Vector2(r.x,r.y),Vector2.ZERO))
@@ -61,8 +65,9 @@ func _draw() -> void:
 func _receiver(points: PackedVector2Array, heights: Array, id: int, relief := 1.) -> void:
 	# Store actual height and the collider index at the exact painted contour.
 	var colors := PackedColorArray()
+	var scale := wall_height_scale if id<game.walls.size() else 100.
 	for z in heights:
-		colors.append(Color(z/100.,(id+1)/32.,.94+.06*relief))
+		colors.append(Color(z/scale,(id+1)/32.,.94+.06*relief))
 	RenderingServer.canvas_item_add_polygon(surface_canvas,points,colors)
 
 # Height and blocker channels retain their original meaning. The upper
@@ -78,15 +83,16 @@ func _wall(w: Rect2) -> void:
 	var rng:=Wear.stream(w.position,7)
 	var bottom:=w.end.y
 	var index:int=game.walls.find(w)
-	var top:=bottom-56.
+	var top:=bottom-wall_height
 	var tones := [Color("504b44"),Color("665f51"),Color("444044"),Color("726e5e")]
-	_brick(Rect2(w.position-Vector2(0,56),w.size),100.,100.,index,0.)
-	draw_rect(Rect2(w.position-Vector2(0,56),w.size),Color.BLACK)
-	var face:=Rect2(w.position.x,top,w.size.x,56)
-	_brick(face,56.,0.,index,0.)
+	var ceiling := Rect2(w.position-Vector2(0,wall_height),w.size)
+	_brick(ceiling,wall_height_scale,wall_height_scale,index,0.)
+	draw_rect(ceiling,Color.BLACK)
+	var face:=Rect2(w.position.x,top,w.size.x,wall_height)
+	_brick(face,wall_height,0.,index,0.)
 	draw_rect(face,Color("20211f"))
 	# Stagger joints, varying the length and wear of each block.
-	for tier in 4:
+	for tier in roundi(wall_height/14.):
 		var y:=bottom-14.*(tier+1)
 		var x:=w.position.x
 		while x<w.end.x:
@@ -106,27 +112,53 @@ func _wall(w: Rect2) -> void:
 			draw_rect(Rect2(x,y+8.,span-2.,4.),tone.darkened(.24))
 			if Wear.stream(rect.position,15).randf()<game.settings.wear*.8:Wear.face(self,rect,9)
 			x+=span
-	if game.settings.wear<=0.:
-		if game.has_method("draw_wall_details"):
-			game.draw_wall_details(self,index)
-		return
-	for j in roundi(maxi(1,int(w.size.x/46.))*game.settings.wear):
-		Wear.grit(self,Vector2(rng.randf_range(w.position.x+8.,w.end.x-8.),bottom+6.),rng,rng.randi_range(4,10))
-	var plants:=Wear.stream(w.position,112)
-	for j in maxi(1,roundi(w.size.x/94.)):
-		var joint:=Vector2(w.position.x+plants.randf_range(8.,w.size.x-8.),bottom)
-		if plants.randf()<.61*game.settings.wear:
-			Wear.sprout(self,joint,plants)
-		var section:=Rect2(w.position.x+94.*j,top,minf(94.,w.size.x-j*94.),56.)
-		if section.size.x>24. and plants.randf()<.72*game.settings.wear:
-			Wear.vines(self,section,plants)
-	if rng.randf()<.56*game.settings.wear:
-		var left:=rng.randf()<.5
-		var point:=Vector2(w.position.x if left else w.end.x,top)
-		Wear.web(self,point,Vector2(minf(w.size.x,42.)*(1 if left else -1),rng.randf_range(28,52)))
-
+	if game.settings.wear>0.:
+		for j in roundi(maxi(1,int(w.size.x/46.))*game.settings.wear):
+			Wear.grit(self,Vector2(rng.randf_range(w.position.x+8.,w.end.x-8.),bottom+6.),rng,rng.randi_range(4,10))
+		var plants:=Wear.stream(w.position,112)
+		for j in maxi(1,roundi(w.size.x/94.)):
+			var joint:=Vector2(w.position.x+plants.randf_range(8.,w.size.x-8.),bottom)
+			if plants.randf()<.61*game.settings.wear:
+				Wear.sprout(self,joint,plants)
+			var section:=Rect2(w.position.x+94.*j,top,minf(94.,w.size.x-j*94.),wall_height)
+			if section.size.x>24. and plants.randf()<.72*game.settings.wear:
+				Wear.vines(self,section,plants)
+		if rng.randf()<.56*game.settings.wear:
+			var left:=rng.randf()<.5
+			var point:=Vector2(w.position.x if left else w.end.x,top)
+			Wear.web(self,point,Vector2(minf(w.size.x,42.)*(1 if left else -1),rng.randf_range(28,52)))
 	if game.has_method("draw_wall_details"):
 		game.draw_wall_details(self,index)
+		if w.size.y>w.size.x:
+			_wall_side_edges(w,index)
+		else:
+			_wall_corner_edges(w,index)
+
+func _wall_corner_edges(w: Rect2, index: int) -> void:
+	# Continue a side rim around a joined corner, then fade it into the cut.
+	for neighbour: Rect2 in game.walls:
+		if neighbour.size.y<=neighbour.size.x or neighbour.end.y!=w.position.y:
+			continue
+		if neighbour.end.x<=w.position.x or neighbour.position.x>=w.end.x:
+			continue
+		for side: int in [-1,1]:
+			var join_x := neighbour.position.x-2. if side<0 else neighbour.end.x
+			for i in 12:
+				var x := join_x+side*i*2.
+				if x<w.position.x or x>=w.end.x:
+					break
+				var edge := Rect2(x,w.position.y-wall_height,2.,2.)
+				draw_rect(edge,Color("77705e").darkened(smoothstep(0.,12.,float(i))*.86))
+				RenderingServer.canvas_item_add_rect(surface_canvas,edge,Color(.905,(index+1)/32.,.98))
+
+func _wall_side_edges(w: Rect2, index: int) -> void:
+	# Two world units are one texel. The tags identify which side is exposed.
+	for side: int in [-1,1]:
+		var edge_x := w.position.x if side<0 else w.end.x-2.
+		var edge := Rect2(edge_x,w.position.y-wall_height,2.,w.size.y+wall_height)
+		draw_rect(edge,Color("77705e"))
+		var tag := .93 if side<0 else .96
+		RenderingServer.canvas_item_add_rect(surface_canvas,edge,Color(tag,(index+1)/32.,.98))
 
 func _rock(p: Vector2, r: float) -> void:
 	var rng:=Wear.stream(p,17)

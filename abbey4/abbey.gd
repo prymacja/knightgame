@@ -173,7 +173,7 @@ const CHEST := Vector2(0,29)
 var shield_runs: Array[Rect2] = []
 var weak_guard_runs: Array[Rect2] = []
 const WEAK_GUARD = preload("res://art/weak_guard.png")
-const WEAK_ORIGIN := Vector2(14.5,-2.)
+const WEAK_ORIGIN := Vector2(16.5,-13.)
 var shield_lock := 0.
 var barrier := 100.0
 var barrier_shown := 100.0
@@ -206,6 +206,9 @@ var voids: Array = North.VOID
 var has_regent := true
 var stamina_cap := 100.
 
+func wall_face_height() -> float:
+	return 56.
+
 func _update_cover(dt: float) -> void:
 	# Blend both in space and time so walking past a corner or dashing
 	# through the fade zone cannot switch an entire wall in a single frame.
@@ -217,7 +220,7 @@ func _update_cover(dt: float) -> void:
 			var wall: Rect2 = walls[i]
 			gap = absf(player.x-wall.get_center().x)-wall.size.x*0.5
 			above = wall.position.y-player.y
-			extent = 62
+			extent = wall_face_height()+6.
 		else:
 			var rock: Vector3 = rocks[i-walls.size()]
 			gap = absf(player.x-rock.x)-rock.z*0.83
@@ -263,6 +266,7 @@ func _ready() -> void:
 	display.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	light.shader = LANTERN
 	light.set_shader_parameter("material_map", surface_buffer.get_texture())
+	light.set_shader_parameter("wall_height",wall_face_height())
 	display.material = light
 	lit.add_child(display)
 	var crop:=TextureRect.new()

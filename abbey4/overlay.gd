@@ -65,6 +65,7 @@ func _barrier() -> void:
 	reticle.material.set_shader_parameter("foreground_walls",foreground)
 	var center: Vector2 = _screen(game.player-game.CHEST-Vector2(0,game.jump_height()))
 	var weak: bool = game.inventory.has_weak_guard()
+	reticle.material.set_shader_parameter("behind_knight",weak and game.direction.y<-.195)
 	var mask: Texture2D = game.WEAK_GUARD if weak else game.SHIELD
 	var origin: Vector2 = game.WEAK_ORIGIN if weak else game.SHIELD_ORIGIN
 	var size := mask.get_size()
@@ -101,6 +102,12 @@ func _draw() -> void:
 		return
 	if game.paused:
 		return
+	if expedition:
+		var prompt: Dictionary = game.interaction_prompt()
+		if not prompt.is_empty():
+			var position := _screen(prompt.position)
+			if Rect2(0,0,1280,720).grow(-25.).has_point(position):
+				_words(prompt.text,position,17)
 	if game.exploration and not expedition:
 		_words("T    Return to combat       ·       F2    Toggle CRT",Vector2(640,670),20)
 	elif game.phase==game.Phase.REST:

@@ -11,47 +11,23 @@ const GOLD := Color("d2ac70")
 const MUTED := Color("b0a78f")
 const EDGE := Color("786444")
 
-class DropArea extends Panel:
-	var inventory: Gear
-	var destination: String
-	var read_only := false
-
-	func _can_drop_data(_at: Vector2, data: Variant) -> bool:
-		return not read_only and data is String and inventory != null and inventory.can_move(data, destination)
-
-	func _drop_data(_at: Vector2, data: Variant) -> void:
-		if not read_only:
-			inventory.move(data, destination)
-
-class ItemCell extends DropArea:
+class ItemCell extends Panel:
 	const ART_SIZE := 128.0
+	var destination: String
+	var slot_index := -1
 	var item_id := ""
 	var quantity := 0
+	var details := ""
+	var drag_hidden := false
 
-	func show_item(id: String) -> void:
+	func show_item(id: String, words: String, count := 0) -> void:
 		item_id = id
-		tooltip_text = "" if id.is_empty() else inventory.item_tooltip(id)
-		queue_redraw()
-
-	func _get_drag_data(_at: Vector2) -> Variant:
-		if read_only or item_id.is_empty() or quantity > 0:
-			return null
-		var preview := ItemCell.new()
-		preview.item_id = item_id
-		preview.size = size
-		preview.position = -size * .5
-		preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		set_drag_preview(preview)
-		return item_id
-
-	func show_supply(id: String, count: int) -> void:
-		item_id = id
+		details = words
 		quantity = count
-		tooltip_text = "%s ×%d" % [id.capitalize(), count]
 		queue_redraw()
 
 	func _draw() -> void:
-		if item_id.is_empty():
+		if item_id.is_empty() or drag_hidden:
 			return
 		var scale_factor := size / ART_SIZE
 		draw_set_transform(Vector2.ZERO, 0., scale_factor)
@@ -79,7 +55,7 @@ class ItemCell extends DropArea:
 		var slot: String = Gear.ITEMS[item_id].slot
 		match slot:
 			"hand":
-				draw_texture_rect(TORCH_ICON,Rect2(34,12,60,98),false)
+				draw_texture_rect(TORCH_ICON,Rect2(32,11,64,105),false)
 			"head":
 				draw_rect(Rect2(28, 27, 72, 76), gold if reinforced else shadow)
 				draw_rect(Rect2(36, 36, 56, 44), metal)
@@ -100,19 +76,27 @@ class ItemCell extends DropArea:
 
 var inventory: Gear
 var window: Panel
+var shade: ColorRect
+var tooltip: PanelContainer
+var tooltip_label: Label
+var preview: ItemCell
+var pressed_cell: ItemCell
+var press_point := Vector2.ZERO
+var pointer := Vector2.ZERO
+var grid_cells: Array[ItemCell] = []
 var directions: Label
 var view_only := false
 var supply_stacks := {}
 var gold_label: Label
 var protection_label: Label
 var body_cells: Dictionary[String, ItemCell] = {}
-var accessories_area: DropArea
-var backpack_area: DropArea
+var accessories_area: Panel
+var backpack_area: Panel
 
 func _ready() -> void:
 	layer = 20
 	hide()
-	var shade := ColorRect.new()
+	shade = ColorRect.new()
 	shade.color = Color(0.0, 0.0, 0.0, 0.70)
 	add_child(shade)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -164,20 +148,40 @@ func _ready() -> void:
 	_body_slot("left_arm", "Left arm", Vector2(255, 183))
 	protection_label = _label(window, "", Vector2(25, 389), MUTED, 15)
 	_label(window, "Equipped accessories", Vector2(25, 423), GOLD, 18)
-	accessories_area = _area("accessories", Vector2(25, 456), Vector2(371, 94))
+	accessories_area = _area(Vector2(25,456),Vector2(371,94))
 	_label(window, "Backpack", Vector2(426, 91), GOLD, 20)
-	backpack_area = _area("backpack", Vector2(424, 125), Vector2(372, 425))
+	backpack_area = _area(Vector2(424,125),Vector2(372,425))
+
+	tooltip = PanelContainer.new()
+	tooltip.theme = theme
+	tooltip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var background := _style(Color("0b0c0b"),EDGE)
+	background.set_content_margin_all(9.)
+	tooltip.add_theme_stylebox_override("panel",background)
+	shade.add_child(tooltip)
+	tooltip_label = Label.new()
+	tooltip_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tooltip.add_child(tooltip_label)
+	tooltip.hide()
+	visibility_changed.connect(func():
+		if not visible:
+			_reset_drag()
+			tooltip.hide()
+	)
 
 func open(gear: Gear, locked := false, supplies := {}) -> void:
+	_reset_drag()
 	view_only = locked
 	supply_stacks = supplies.duplicate()
-	directions.text = "Inventory is read-only while the floor is Alert." if locked else "Drag items between slots and the backpack."
+	directions.text = "Inventory is read-only." if locked else "Drag items between slots and the backpack."
 	if inventory != gear:
 		if inventory != null:
 			inventory.changed.disconnect(_refresh)
 		inventory = gear
-		inventory.changed.connect(_refresh, CONNECT_DEFERRED)
+		inventory.changed.connect(_refresh,CONNECT_DEFERRED)
+	inventory.sync_provisions(supply_stacks)
 	_refresh()
+	pointer = shade.get_global_mouse_position()
 	show()
 
 func close() -> void:
@@ -186,70 +190,151 @@ func close() -> void:
 		closed.emit()
 
 func _refresh() -> void:
+	_reset_drag()
+	tooltip.hide()
 	gold_label.text = "Gold  %d" % inventory.gold
-	protection_label.text = "Damage taken  %d%%" % roundi(inventory.damage_multiplier() * 100)
+	protection_label.text = "Damage taken  %d%%" % roundi(inventory.damage_multiplier()*100)
 	for slot in body_cells:
-		var cell := body_cells[slot]
-		cell.inventory = inventory
-		cell.read_only = view_only
-		cell.show_item(inventory.body[slot])
-	_render_items(accessories_area, inventory.accessories, 5, 1, 60)
-	_render_items(backpack_area, inventory.backpack, 5, 6, 62, supply_stacks)
+		_show_cell(body_cells[slot],inventory.body[slot])
+	grid_cells.clear()
+	_render_items(accessories_area,"accessories",inventory.accessories,5,1,60)
+	_render_items(backpack_area,"backpack",inventory.backpack,5,6,62)
 
-func _render_items(area: DropArea, items: Array[String], columns: int, rows: int, side: int, stacks := {}) -> void:
-	area.inventory = inventory
-	area.read_only = view_only
+func _show_cell(cell: ItemCell, id: String) -> void:
+	var count: int = supply_stacks.get(id,0)
+	var words := ""
+	if count > 0:
+		words = "%s Ã—%d" % [id.capitalize(),count]
+	elif not id.is_empty() and Gear.ITEMS.has(id):
+		words = inventory.item_tooltip(id)
+	cell.show_item(id,words,count)
+
+func _render_items(area: Panel, destination: String, items: Array[String], columns: int, rows: int, side: int) -> void:
+	var scroll_position := 0
 	for child in area.get_children():
+		if child is ScrollContainer:
+			scroll_position = child.scroll_vertical
 		area.remove_child(child)
 		child.queue_free()
 	var scroll := ScrollContainer.new()
 	area.add_child(scroll)
-	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
+	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT,Control.PRESET_MODE_MINSIZE,8)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.mouse_filter = Control.MOUSE_FILTER_PASS
 	var grid := GridContainer.new()
 	grid.columns = columns
 	grid.mouse_filter = Control.MOUSE_FILTER_PASS
 	scroll.add_child(grid)
-	var stocked: Array = stacks.keys().filter(func(id): return stacks[id] > 0)
-	for index in maxi(columns * rows, items.size() + stocked.size()):
-		var cell := _cell(area.destination, side)
-		cell.inventory = inventory
-		cell.read_only = view_only
-		var supply_index := index - items.size()
-		if supply_index >= 0 and supply_index < stocked.size():
-			var id: String = stocked[supply_index]
-			cell.show_supply(id, stacks[id])
-		else:
-			cell.show_item(items[index] if index < items.size() else "")
+	for index in maxi(columns*rows,items.size()):
+		var cell := _cell(destination,side)
+		cell.slot_index = index
+		_show_cell(cell,items[index] if index<items.size() else "")
 		grid.add_child(cell)
+		grid_cells.append(cell)
+	scroll.set_deferred("scroll_vertical",scroll_position)
 
 func _body_slot(slot: String, heading: String, at: Vector2) -> void:
-	_label(window, heading, at, GOLD, 15)
-	var cell := _cell(slot, 78)
-	cell.position = at + Vector2(20, 23)
+	_label(window,heading,at,GOLD,15)
+	var cell := _cell(slot,78)
+	cell.position = at+Vector2(20,23)
 	window.add_child(cell)
 	body_cells[slot] = cell
 
 func _cell(destination: String, side: int) -> ItemCell:
 	var cell := ItemCell.new()
 	cell.destination = destination
-	cell.custom_minimum_size = Vector2(side, side)
+	cell.custom_minimum_size = Vector2(side,side)
 	cell.size = cell.custom_minimum_size
 	cell.mouse_filter = Control.MOUSE_FILTER_PASS
 	cell.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	cell.add_theme_stylebox_override("panel", _style(Color("0b0c0b"), Color("62583e")))
+	cell.add_theme_stylebox_override("panel",_style(Color("0b0c0b"),Color("62583e")))
+	cell.gui_input.connect(_press_cell.bind(cell))
 	return cell
 
-func _area(destination: String, at: Vector2, extent: Vector2) -> DropArea:
-	var area := DropArea.new()
-	area.destination = destination
+func _area(at: Vector2, extent: Vector2) -> Panel:
+	var area := Panel.new()
 	area.position = at
 	area.size = extent
 	area.mouse_filter = Control.MOUSE_FILTER_STOP
-	area.add_theme_stylebox_override("panel", _style(Color("151612"), EDGE))
+	area.add_theme_stylebox_override("panel",_style(Color("151612"),EDGE))
 	window.add_child(area)
 	return area
+
+func _press_cell(event: InputEvent, cell: ItemCell) -> void:
+	if view_only or cell.item_id.is_empty() or not event is InputEventMouseButton:
+		return
+	if event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		pressed_cell = cell
+		press_point = cell.get_global_transform_with_canvas()*event.position
+		cell.accept_event()
+
+func _input(event: InputEvent) -> void:
+	if not visible:
+		return
+	if event is InputEventMouseMotion or event is InputEventMouseButton:
+		pointer = event.position
+	if not is_instance_valid(pressed_cell):
+		return
+	if event is InputEventMouseMotion:
+		if not is_instance_valid(preview) and pointer.distance_to(press_point)>=4.:
+			_begin_drag(pointer)
+		if is_instance_valid(preview):
+			preview.position = pointer-preview.size*.5
+			get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+		if is_instance_valid(preview):
+			var target := _cell_at(event.position)
+			if is_instance_valid(target):
+				inventory.move_to(pressed_cell.item_id,target.destination,target.slot_index)
+			get_viewport().set_input_as_handled()
+		_reset_drag()
+
+func _begin_drag(pointer: Vector2) -> void:
+	preview = ItemCell.new()
+	preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	preview.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	preview.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+	shade.add_child(preview)
+	preview.size = pressed_cell.size
+	preview.position = pointer-preview.size*.5
+	preview.show_item(pressed_cell.item_id,"",pressed_cell.quantity)
+	pressed_cell.drag_hidden = true
+	pressed_cell.queue_redraw()
+	tooltip.hide()
+
+func _reset_drag() -> void:
+	if is_instance_valid(pressed_cell):
+		pressed_cell.drag_hidden = false
+		pressed_cell.queue_redraw()
+	pressed_cell = null
+	if is_instance_valid(preview):
+		preview.hide()
+		preview.queue_free()
+		preview = null
+
+func _cell_at(point: Vector2) -> ItemCell:
+	for cell: ItemCell in body_cells.values():
+		if cell.get_global_rect().has_point(point):
+			return cell
+	for cell in grid_cells:
+		var scroller := cell.get_parent().get_parent() as ScrollContainer
+		if scroller.get_global_rect().has_point(point) and cell.get_global_rect().has_point(point):
+			return cell
+	return null
+
+func _process(_delta: float) -> void:
+	if not visible or is_instance_valid(preview):
+		return
+	var cell := _cell_at(pointer)
+	if not is_instance_valid(cell) or cell.details.is_empty():
+		tooltip.hide()
+		return
+	if tooltip_label.text != cell.details:
+		tooltip_label.text = cell.details
+		tooltip.reset_size()
+	tooltip.show()
+	var limit := get_viewport().get_visible_rect().size-tooltip.get_combined_minimum_size()-Vector2(8,8)
+	tooltip.position = (pointer+Vector2(14,18)).clamp(Vector2(8,8),limit.max(Vector2(8,8)))
 
 func _label(parent: Control, words: String, at: Vector2, color: Color, font_size := 17) -> Label:
 	var label := Label.new()

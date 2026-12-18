@@ -156,7 +156,7 @@ func _test() -> void:
 	check(_walk(dungeon, dungeon.plan.exit) and dungeon.enemies.all(func(foe): return foe.hp == foe.max_hp), "knight movement follows a connected route without attacking")
 	check(dungeon.rocks.size() == 11 and dungeon.walls.size() == 15 and not dungeon.has_regent, "generated floor supplies registered shader footprints")
 	press(KEY_E)
-	check(flow.equipment.visible and not flow.equipment.view_only and not flow.equipment.body_cells.head.read_only,
+	check(flow.equipment.visible and not flow.equipment.view_only,
 		"Alert inventory can be edited")
 	press(KEY_E)
 	var gate_index: int = dungeon.plan.gates[0].wall

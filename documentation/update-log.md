@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-18T20:19:11+01:00
+
+Refined expedition wall and candle rendering. Aligned lantern falloff across wall feet, added a light-responsive rim along vertical walls and joined corners, and hid fixtures behind occluding masonry. Raised wall torches and scaled walls and gates. Improved equipment dragging, persistent grid placement and immediate CRT-filtered tooltips. Verified the expedition, lighting, game-flow and renderer checks in Godot 4.8.
+
+Affected paths: abbey4/abbey.gd, abbey4/art/, abbey4/.godot/imported/, abbey4/equipment.gd, abbey4/equipment_data.gd, abbey4/expedition/, abbey4/guard_mask.gdshader, abbey4/ink.gdshader, abbey4/lantern.gdshader, abbey4/masonry.gd, abbey4/overlay.gd, abbey4/painting.gd, abbey4/tools/expedition.gd, abbey4/tools/expedition_render.gd, documentation/dungeon.md, documentation/equipment.md, documentation/lighting.md, documentation/playable-demo.md and documentation/update-log.md.
+
 ## 2026-12-18T18:28:58+01:00
 
 Smoothed expedition shadow edges and wall light transitions. Added fixture and chest sprites, readable proximity prompts, a narrower guard mask, and Admin tools for exit routing, ambient light and enemy silhouettes. Unlocked equipment editing on Alert floors and removed enemy wind-up color flashes.

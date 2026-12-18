@@ -8,9 +8,13 @@ uniform float global_light = 0.;
 uniform bool show_exit_path = false;
 uniform bool highlight_enemies = false;
 uniform float face_exposure[15];
+uniform float wall_height = 56.;
 uniform bool local_wall_cover = false;
 uniform int fixture_count = 0;
+// Surface-space flame center, radius, and projected height above the foot.
 uniform vec4 fixtures[8];
+// Ground projection for blocker rays and the source boulder ID, if any.
+uniform vec3 fixture_grounds[8];
 uniform float saturation=1.;
 uniform float wear=1.;
 uniform sampler2D trail_sheet : filter_nearest, repeat_disable;
@@ -54,7 +58,7 @@ bool crosses(vec4 box, vec2 src, vec2 inv) {
 // Signed separation of the light segment and the blocker on the box axes
 // and the segment normal. Positive gaps miss the footprint. A continuous
 // penumbra around zero avoids separate bands from individual binary rays.
-float soft_visibility(vec2 src, vec2 target, int owner) {
+float wall_visibility(vec2 src, vec2 target, int owner) {
 	vec2 ray=target-src;
 	float ray_length=max(length(ray),.01);
 	vec2 axis=ray/ray_length;
@@ -70,12 +74,22 @@ float soft_visibility(vec2 src, vec2 target, int owner) {
 		gap=max(gap,abs(dot(center-src,side))-dot(half_size,abs(side)));
 		float along=max(8.,dot(center-src,axis)-dot(half_size,abs(axis)));
 		float penumbra=clamp(2.+5.*(ray_length-along)/along,2.,24.);
-		visibility=min(visibility,smoothstep(-penumbra,penumbra,gap));
+		// Close flush joints before feathering the lit side of the silhouette.
+		visibility=min(visibility,smoothstep(.25,penumbra+.25,gap));
 		if(visibility<=0.) return 0.;
 	}
+	return visibility;
+}
+
+float soft_visibility(vec2 src, vec2 target, int owner, int source_support) {
+	float visibility=wall_visibility(src,target,owner);
+	if (visibility<=0.) return 0.;
+	vec2 ray=target-src;
+	float ray_length=max(length(ray),.01);
+	vec2 axis=ray/ray_length;
 	for(int i=0;i<11;i++) {
 		vec3 rock=rocks[i];
-		if(i+15==owner || rock.z<=0.) continue;
+		if(i+15==owner || i+15==source_support || rock.z<=0.) continue;
 		float along=clamp(dot(rock.xy-src,axis),0.,ray_length);
 		float gap=distance(src+axis*along,rock.xy)-rock.z;
 		float penumbra=clamp(2.+5.*(ray_length-along)/max(8.,along),2.,24.);
@@ -85,7 +99,7 @@ float soft_visibility(vec2 src, vec2 target, int owner) {
 }
 
 float visible(vec2 src, vec2 target, int owner) {
-	if (local_wall_cover) return soft_visibility(src,target,owner);
+	if (local_wall_cover) return soft_visibility(src,target,owner,-1);
 	// Visible brick faces point south. Skip self-intersection only from
 	// that half-space. A grazing light cannot illuminate the far corner.
 	if (!local_wall_cover && owner>=0 && owner<15 && src.y<=walls[owner].w) return 0.;
@@ -128,6 +142,11 @@ float shine(vec3 n,vec2 to_light,float gloss,float ior) {
 	return max(dot(n,l),0.)*lobe*fresnel*18.;
 }
 
+float light_falloff(float distance_to_lamp, float radius) {
+	return mix(1.-smoothstep(0.,radius,distance_to_lamp),
+		1.-smoothstep(0.,radius*1.23,distance_to_lamp),.42);
+}
+
 float bayer(vec2 p) {
 	vec2 b = mod(floor(p),2.);
 	return 2.*mod(b.x+b.y,2.)+b.y;
@@ -164,6 +183,7 @@ void fragment() {
 	float ior=mix(1.34,1.62,mat.r);
 	float recess=1.;
 	bool ceiling=false;
+	vec2 wall_edge=vec2(0.);
 	float water=0.;
 	float blood=0.;
 	float cutaway=0.;
@@ -172,12 +192,17 @@ void fragment() {
 	bool hero=mat.b>.375 && mat.b<.475;
 	bool bones=mat.b>.475 && mat.b<.575;
 	bool actor=mat.b>.575 && mat.b<.92;
+	bool prop=mat.b>.207 && mat.b<.224;
+	bool fixture_flame=mat.b>.265 && mat.b<.278;
 	bool route=show_exit_path && mat.b>.345 && mat.b<.367;
 	if (stone) {
-		receiver.y += mat.r*100.;
 		owner=int(round(mat.g*32.))-1;
 		bool rock=owner>=15;
 		ceiling=!rock && mat.r>.98;
+		// Side rims are tagged above the highest front-face height.
+		if (local_wall_cover && !rock && mat.r>.89 && !ceiling) {
+			wall_edge=mat.r<.915 ? vec2(0.,-1.) : vec2(mat.r<.945 ? -1. : 1.,0.);
+		}
 		vec2 slope=vec2(depth_at(uv-h,mat,rock)-depth_at(uv+h,mat,rock),
 		                depth_at(uv-v,mat,rock)-depth_at(uv+v,mat,rock));
 		vec2 bevel=vec2(dot(dx,LUMA),dot(dy,LUMA));
@@ -191,7 +216,14 @@ void fragment() {
 			}
 			// End the ray just outside the face instead of rounding
 			// an encoded height into the neighbouring wall.
-			receiver.y=walls[owner].w+.25;
+			vec4 wall=walls[owner];
+			receiver.y=wall.w+.25;
+			if (wall_edge.x!=0.) {
+				receiver.x=wall_edge.x<0. ? wall.x-.25 : wall.z+.25;
+				receiver.y=clamp(world.y+wall_height,wall.y,wall.w);
+			} else if (wall_edge.y<0.) {
+				receiver.y=wall.y-.25;
+			}
 			if (!local_wall_cover && cutaway>.001) receiver=mix(receiver,player,cutaway);
 		}
 		recess=mix(1.,mix(.57,1.,face),mask);
@@ -207,7 +239,7 @@ void fragment() {
 			receiver=b.xy+local*b.z;
 			n=shape;
 		} else {
-			height=mat.r*100.;
+			height=wall_edge!=vec2(0.) ? receiver.y-world.y : mat.r*max(100.,wall_height+16.);
 			shape=normalize(vec3(n.x*.72,-n.y*.72,1.));
 			n=shape;
 		}
@@ -239,6 +271,13 @@ void fragment() {
 		receiver=player;
 		shape=normalize(vec3((world-player+vec2(0.,36.))/vec2(21.,40.)+n.xy*.25,.8));
 		height=clamp(player.y-world.y,0.,70.);
+	} else if (prop || fixture_flame) {
+		owner=int(round(mat.g*32.))-1;
+		height=mat.r*100.;
+		receiver.y=(owner>=0 && owner<15) ? walls[owner].w+12. : world.y+height;
+		shape=normalize(vec3(n.xy*.65,1.));
+		mat=vec3(.18,.48,0.);
+		ior=1.48;
 	} else if (mat.b>.295 && mat.b<.34) {
 		blood=mat.r;
 		n=normalize(vec3(.02,-.13+(mat.g-.5)*.54,1.));
@@ -270,7 +309,7 @@ void fragment() {
 	vec3 coating=texture(weather_map,wear_uv+(stone ? vec2(.37,.21) : vec2(0.))).rgb;
 	float substrate=stone ? float(!ceiling)*smoothstep(.078,.167,value)*(1.-cutaway) :
 		smoothstep(.04,.26,mat.r)*(1.-smoothstep(.025,.07,paper.r-paper.g));
-	if (amount>0. && water==0. && blood==0. && !hero && !actor && !bones && substrate>.0) {
+	if (amount>0. && water==0. && blood==0. && !hero && !actor && !bones && !prop && !fixture_flame && substrate>.0) {
 		float green=smoothstep(.027,.064,paper.g-paper.r);
 		float moss=max(green*min(1.,amount),smoothstep(.35,.8,coating.r*amount))*substrate;
 		float silt=clamp(coating.g*amount,0.,1.)*substrate;
@@ -293,15 +332,15 @@ void fragment() {
 		float front=smoothstep(-96.,18.,source.y-regent.y);
 		delta.y=mix(delta.y,regent.y-source.y+24.+(world.y-regent.y)*.24,front*bone_opacity);
 	}
-	bool wall_face=owner>=0 && owner<15 && !ceiling;
-	// Wall-local axes are horizontal, vertical and outward. Measure
-	// incidence and falloff at the brick, independently of screen Y.
-	vec3 wall_ray=vec3(source.x-receiver.x,39.-height,source.y-receiver.y);
+	bool wall_face=stone && owner>=0 && owner<15 && !ceiling;
+	// Floor and masonry share a point light in ground space. At the
+	// foot of a wall the distance agrees with the neighbouring paving.
+	vec3 lamp_ray=vec3(source.x-receiver.x,39.-height,source.y-receiver.y);
 	vec3 wall_fire=vec3(fire.x-receiver.x,39.-height,fire.y-receiver.y);
-	float d=wall_face ? length(wall_ray) : length(delta);
+	float d=(local_wall_cover || wall_face) ? length(lamp_ray) : length(delta);
 	float radius=mix(94.,267.,carried_torch)*(1.+(wick.z-1.)*.68);
-	// Spread the last few dark bands over a wider shoulder.
-	float halo=mix(1.-smoothstep(0.,radius,d),1.-smoothstep(0.,radius*1.23,d),.42);
+	if (local_wall_cover) radius=length(vec2(radius,39.));
+	float halo=light_falloff(d,radius);
 	float sight=hero ? 1. : 0.;
 	// A thrust can project through a thin wall. Reject blade fragments
 	// that have emerged on the far side of the solid footprint.
@@ -327,18 +366,21 @@ void fragment() {
 	if (wall_face) {
 		float normal_distance=source.y-walls[owner].w;
 		// Full exposure begins at the closest legal standing position.
-		sight*=local_wall_cover
-			? face_exposure[owner]
-			: smoothstep(0.,3.,normal_distance);
+		sight*=wall_edge!=vec2(0.) ? smoothstep(0.,14.,dot(wall_edge,lamp_ray.xz))
+			: (local_wall_cover ? face_exposure[owner] : smoothstep(0.,3.,normal_distance));
 	}
-	// Fading walls reveal the floor below. Only the exposed layer
-	// receives this light, never the specular response of the back face.
-	float through=cutaway*(1.-sight);
+	float wick_power=mix(.38,1.,carried_torch)*wick.z;
+	float beam=sight*wick_power*(.65*halo*halo+.67*halo);
+	float ground_beam=0.;
 	if (local_wall_cover && cutaway>0.) {
-		// Read the exposed layer at its own position, and reject intervening stone.
-		through*=visible(source,world+vec2(0.,24.),owner);
+		// Light the exposed layer at its ground position with the same
+		// falloff as the surrounding floor, before mixing the two layers.
+		float ground_halo=light_falloff(length(vec3(source-world,39.)),radius);
+		ground_beam=visible(source,world,-1)*wick_power
+			*(.65*ground_halo*ground_halo+.67*ground_halo);
+	} else if (!local_wall_cover) {
+		beam += cutaway*(1.-sight)*wick_power*(.65*halo*halo+.67*halo);
 	}
-	float beam=(sight+through)*mix(.38,1.,carried_torch)*wick.z*(.65*halo*halo+.67*halo);
 	float flicker = .91+.08*sin(clock*7.)+.045*sin(clock*15.);
 	vec2 coal = world-fire+vec2(0.,34.);
 	float fd = wall_face ? length(wall_fire) : length(coal);
@@ -350,12 +392,14 @@ void fragment() {
 			+.3*(visible(fire+side,receiver,owner)+visible(fire-side,receiver,owner));
 		flame=pow(1.-smoothstep(0.,140.,fd),2.)*flicker*lit;
 	}
-	if (wall_face) flame*=smoothstep(0.,3.,fire.y-walls[owner].w);
+	if (wall_face) flame*=smoothstep(0.,3.,wall_edge==vec2(0.) ? wall_fire.z : dot(wall_edge,wall_fire.xz));
 	// Project lamp height and the receiving surface into the same space.
 	if (wall_face) {
 		// Finite light size softens grazing incidence at close range.
-		beam*=1.24/(1.+.004*max(0.,wall_ray.z));
-		flame*=1.24/(1.+.004*max(0.,wall_fire.z));
+		float from_source=wall_edge==vec2(0.) ? lamp_ray.z : dot(wall_edge,lamp_ray.xz);
+		float from_fire=wall_edge==vec2(0.) ? wall_fire.z : dot(wall_edge,wall_fire.xz);
+		beam*=1.24/(1.+.004*max(0.,from_source));
+		flame*=1.24/(1.+.004*max(0.,from_fire));
 	} else if ((stone && !ceiling) || actor || hero || bones) {
 		vec2 foot=stone ? receiver : world+vec2(0.,height*.65);
 		if (bones) shape=normalize(vec3(n.xy*1.35,.72));
@@ -375,11 +419,11 @@ void fragment() {
 	if (bones) light += vec3(.0,.115,.087)*bounce*bone_opacity;
 	light += sight*(1.-smoothstep(16.,104.,d))*(flash*vec3(.7,.57,.34)+parry*vec3(.47,.81,1.1));
 	light += vec3(2.4,.36,.11)*eruption_time*3.*(1.-smoothstep(14.,72.,length(world-eruption)))*sight;
-	vec3 gloss = shine(n,-delta,mat.g,ior)*beam*vec3(1.08,.72,.39)
+	vec3 gloss = shine(n,local_wall_cover ? lamp_ray.xz : -delta,mat.g,ior)*beam*vec3(1.08,.72,.39)
 	           + shine(n,-coal,mat.g,ior)*flame*firelight;
 	if (wall_face) {
 		// A broad wet lobe with the same Fresnel response as rock.
-		gloss=shine(n,wall_ray.xy*.86,mat.g,ior)*beam*vec3(1.08,.72,.39)
+		gloss=shine(n,lamp_ray.xy*.86,mat.g,ior)*beam*vec3(1.08,.72,.39)
 			+shine(n,wall_fire.xy*.86,mat.g,ior)*flame*firelight;
 	}
 	gloss *= mix(vec3(1.),vec3(1.,.72,.33),mat.b)*mat.r*specular_strength;
@@ -402,12 +446,15 @@ void fragment() {
 	}
 	for (int i=0; i<fixture_count; i++) {
 		vec4 lamp=fixtures[i];
-		vec2 offset=lamp.xy-receiver;
+		vec3 ground=fixture_grounds[i];
+		vec2 offset=ground.xy-receiver;
 		vec3 ray=vec3(offset.x,lamp.w-height,offset.y);
-		float gap=wall_face ? length(ray) : length(vec3(world-lamp.xy,lamp.w*.7));
+		// Attenuate from the wick's 3D position. Raising a sconce must
+		// not translate the pool away from the floor underneath it.
+		float gap=length(ray);
 		if (gap>=lamp.z) continue;
-		float seen=visible(lamp.xy,receiver,owner);
-		if (wall_face) seen*=smoothstep(0.,26.,offset.y);
+		float seen=soft_visibility(ground.xy,receiver,owner,int(ground.z));
+		if (wall_face) seen*=smoothstep(0.,14.,wall_edge==vec2(0.) ? offset.y : dot(wall_edge,offset));
 		float incidence=wall_face ? 1. : mix(.27,1.,max(0.,dot(shape,normalize(vec3(offset,lamp.w-height)))));
 		float strength=pow(1.-smoothstep(0.,lamp.z,gap),1.6)*seen*brightness*incidence;
 		strength*=.88+.09*sin(clock*7.+lamp.x)+.04*sin(clock*15.+lamp.y);
@@ -419,8 +466,22 @@ void fragment() {
 
 	vec3 dye = paper/max(.07,value);
 	vec3 ink = floor(value*7.+.4)/7.*clamp(dye,vec3(.18),vec3(2.1));
-	// The ceiling cut is solid void. Only the exposed brick courses catch light.
-	vec3 c = ceiling ? ink*light*cutaway : ink*light*recess + gloss + flame*vec3(.12,.03,.004);
+	// The cut has no wall response. A fading surface shows ground light
+	// only where the underlying geometry has a clear path to the lamp.
+	vec3 c = ceiling ? vec3(0.) : ink*light*recess + gloss + flame*vec3(.12,.03,.004);
+	if (local_wall_cover && cutaway>0.) {
+		vec3 ground_light=lantern*ground_beam*brightness;
+		c=mix(c,ink*ground_light,cutaway);
+	} else if (ceiling) {
+		c=ink*light*cutaway;
+	}
+	if (prop || fixture_flame) {
+		// A mount can ignore its support to receive light, but the
+		// viewer still cannot see through the wall that supports it.
+		float viewer=soft_visibility(player,receiver,-1,owner);
+		if (fixture_flame) c+=paper*.62;
+		c*=max(viewer,global_light);
+	}
 	c = max(vec3(0.),c*1.24-.028);
 	c /= 1.+.38*c;
 	// Blend the sweep over the already lit surface. A fading white

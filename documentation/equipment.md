@@ -1,6 +1,6 @@
 # Equipment
 
-The [Playable Demo](playable-demo.md) uses the same inventory and armor rules with a separate saved loadout for each run. Food, fuel and the torch are tracked as run supplies and displayed through expedition controls. and gold
+The [Playable Demo](playable-demo.md) uses the same inventory and armor rules with a separate saved loadout for each run. The expedition tracks food and fuel counts separately and displays them in the backpack. A purchased torch uses a regular backpack or hand slot.
 
 Press **E** to open or close equipment in the Demo Dungeon, World Map, Town Map or shop. Drag items between the backpack, four body slots and the shared equipped accessory area. The knight preview uses an idle frame from the existing armor sprite atlas. Equipment affects combat mechanics. The in-game sprite retains its original appearance.
 
@@ -11,13 +11,13 @@ Press **E** to open or close equipment in the Demo Dungeon, World Map, Town Map 
 | Right arm | Sword. Removing it disables attacks. |
 | Left arm | Shield. Removing it disables guard. |
 | Equipped accessories | Shared area for rings and future accessories. |
-| Backpack | Holds unequipped and purchased items. Equipping gear into an occupied body slot sends the replaced item here. |
+| Backpack | Holds unequipped and purchased items. Equipping gear into an occupied body slot swaps compatible items or moves the replaced item into the first free backpack cell. |
 
 The starting loadout contains a sword, a shield, a helmet and a chestplate. Those armor pieces preserve the demo's base damage. Removing the helmet raises damage to 120% of base, removing the chestplate raises it to 130%, and removing both raises it to 150%.
 
 The functioning town shop sells a Reinforced Helm for 5 gold, a Reinforced Cuirass for 7 and a Copper Ring for 3. Reinforced armor lowers incoming damage below the original base when worn. The ring occupies the accessory area. Gold and items belong to the current session.
 
-The body slots show larger square icons than the accessory and backpack grids. Hover over an occupied cell to see the item name, slot, effect, protection where applicable, price and resale value. Resale values are display-only and use half the listed price rounded down.
+The body slots show larger square icons than the accessory and backpack grids. Dragging picks the icon up from its original cell and centers it under the cursor. An invalid drop returns it to that cell. Both grids keep the chosen squares and save gaps between items. Hover over an occupied cell to immediately see the item name, slot, effect, protection where applicable, price and resale value. The tooltip has an opaque background and shares the menu's CRT pass. Resale values are display-only and use half the listed price rounded down.
 
 ## Code ownership
 

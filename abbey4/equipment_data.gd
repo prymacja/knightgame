@@ -80,7 +80,7 @@ func buy(item_id: String) -> bool:
 	if gold < price:
 		return false
 	gold -= price
-	backpack.append(item_id)
+	add_to_backpack(item_id)
 	changed.emit()
 	return true
 
@@ -96,33 +96,87 @@ func location(item_id: String) -> String:
 			return slot
 	return ""
 
-func can_move(item_id: String, destination: String) -> bool:
-	var source := location(item_id)
-	if source.is_empty() or source == destination or not ITEMS.has(item_id):
-		return false
-	if item_id in ["torch", "sword"] and destination in ["left_arm", "right_arm"]:
-		return true
-	return destination == "backpack" or ITEMS[item_id].slot == destination
+func _grid(area: String) -> Array[String]:
+	return backpack if area == "backpack" else accessories
 
-func move(item_id: String, destination: String) -> bool:
-	if not can_move(item_id, destination):
+func _first_free(area: String) -> int:
+	var cells := _grid(area)
+	var vacancy := cells.find("")
+	return vacancy if vacancy >= 0 else cells.size()
+
+func _slot_index(item_id: String, area: String) -> int:
+	return _grid(area).find(item_id) if area in ["backpack","accessories"] else -1
+
+func item_at(area: String, index: int = -1) -> String:
+	if area in ["backpack","accessories"]:
+		var cells := _grid(area)
+		return cells[index] if index >= 0 and index < cells.size() else ""
+	return body.get(area,"")
+
+func _put(area: String, index: int, item_id: String) -> void:
+	if area in ["backpack","accessories"]:
+		var cells := _grid(area)
+		while cells.size() <= index:
+			cells.append("")
+		cells[index] = item_id
+	else:
+		body[area] = item_id
+
+func add_to_backpack(item_id: String) -> void:
+	_put("backpack",_first_free("backpack"),item_id)
+
+func sync_provisions(stacks: Dictionary) -> void:
+	# Counts belong to the run; their backpack squares belong to equipment.
+	for item_id in ["food","fuel"]:
+		var index := backpack.find(item_id)
+		if int(stacks.get(item_id,0)) > 0:
+			if index < 0:
+				add_to_backpack(item_id)
+		elif index >= 0:
+			backpack[index] = ""
+
+func _accepts(item_id: String, area: String) -> bool:
+	if area == "backpack":
+		return ITEMS.has(item_id) or item_id in ["food","fuel"]
+	if not ITEMS.has(item_id):
+		return false
+	if area in ["left_arm","right_arm"] and item_id in ["sword","torch"]:
+		return true
+	return ITEMS[item_id].slot == area
+
+func can_move_to(item_id: String, destination: String, index: int) -> bool:
+	var source := location(item_id)
+	if source.is_empty() or not _accepts(item_id,destination):
+		return false
+	var source_index := _slot_index(item_id,source)
+	if source == destination and source_index == index:
+		return false
+	if destination in ["backpack","accessories"] and index < 0:
+		return false
+	var other := item_at(destination,index)
+	return other.is_empty() or _accepts(other,source) or body.has(destination)
+
+func move_to(item_id: String, destination: String, index: int) -> bool:
+	if not can_move_to(item_id,destination,index):
 		return false
 	var source := location(item_id)
-	match source:
-		"backpack":
-			backpack.erase(item_id)
-		"accessories":
-			accessories.erase(item_id)
-		_:
-			body[source] = ""
-	match destination:
-		"backpack":
-			backpack.append(item_id)
-		"accessories":
-			accessories.append(item_id)
-		_:
-			if not body[destination].is_empty():
-				backpack.append(body[destination])
-			body[destination] = item_id
+	var source_index := _slot_index(item_id,source)
+	var displaced := item_at(destination,index)
+	_put(destination,index,item_id)
+	if displaced.is_empty() or _accepts(displaced,source):
+		_put(source,source_index,displaced)
+	else:
+		_put(source,source_index,"")
+		add_to_backpack(displaced)
 	changed.emit()
 	return true
+
+func can_move(item_id: String, destination: String) -> bool:
+	var index := _first_free(destination) if destination in ["backpack","accessories"] else -1
+	return location(item_id) != destination and can_move_to(item_id,destination,index)
+
+func move(item_id: String, destination: String) -> bool:
+	if location(item_id) == destination:
+		return false
+	var index := _first_free(destination) if destination in ["backpack","accessories"] else -1
+	return move_to(item_id,destination,index)

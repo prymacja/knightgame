@@ -307,6 +307,30 @@ func _pose(at: Vector2, tex: Texture2D, region: Rect2, pivot: float, scale_by: f
 	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,dest,MAPS[tex].get_rid(),region,Color(1,1,tag,tint.a))
 	RenderingServer.canvas_item_add_set_transform(surface_canvas,Transform2D.IDENTITY)
 
+const PROP_SURFACE := .215
+const FLAME_SURFACE := .27
+
+func _fixture_material(support: int, flame := false, lift := 0.) -> Color:
+	return Color(clampf(lift/100.,0.,1.),float(support+1)/32.,FLAME_SURFACE if flame else PROP_SURFACE)
+
+func draw_prop_sprite(texture: Texture2D, dest: Rect2, support := -1, brightness := Vector2.ONE,
+		region := Rect2(), flame := false, lift := 0.) -> void:
+	var source := region if region.has_area() else Rect2(Vector2.ZERO,texture.get_size())
+	# The ink pass uses zero blue with both other channels at least one
+	# to distinguish native, opaque prop texels from filtered actor art.
+	draw_texture_rect_region(texture,dest,source,Color(brightness.x,brightness.y,0.))
+	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,dest,texture.get_rid(),source,
+		_fixture_material(support,flame,lift))
+
+func draw_prop_flame(points: PackedVector2Array, foot: Vector2, tip: Vector2,
+		support: int, ground_y: float) -> void:
+	draw_colored_polygon(points,Color("f2994e"))
+	draw_line(foot,foot.lerp(tip,.54),Color("ffcd82"),2.)
+	var coverage := PackedColorArray()
+	for point in points:
+		coverage.append(_fixture_material(support,true,ground_y-point.y))
+	RenderingServer.canvas_item_add_polygon(surface_canvas,points,coverage)
+
 func _draw() -> void:
 	game.light.set_shader_parameter("trail_alpha",0.)
 	enemy_poses.clear()
@@ -317,8 +341,19 @@ func _draw() -> void:
 	var view:=Rect2(game.camera,game.view_size).grow(4)
 	if game.has_method("draw_wall_details"):
 		material.set_shader_parameter("wall_viewer", game.player + position - Vector2(0, 24))
-	if game.has_method("draw_floor_features"):
-		game.draw_floor_features(self, view)
+	if game.has_method("draw_floor_path"):
+		game.draw_floor_path(self)
+		for prop: Array in game.visible_props(view):
+			var foot: Vector2 = prop[0]
+			var data: Dictionary = prop[1]
+			var base: Vector2 = data.get("sort_position",foot)
+			var item := [base,"prop",prop]
+			# A wall sconce stays behind the actors. Standing fixtures and
+			# their flames share a single depth position on the floor.
+			if base.y > game.player.y and not data.get("wall_mount",false):
+				foreground.append(item)
+			else:
+				objects.append(item)
 	for i in masonry.bounds.size():
 		if not view.intersects(masonry.bounds[i]):
 			continue
@@ -383,18 +418,18 @@ func _draw() -> void:
 				_brazier(p)
 			"enemy":
 				_draw_devil(obj[2])
-	if game.has_method("draw_boulder_candles"):
-		game.draw_boulder_candles(self,view)
+			"prop":
+				_draw_fixture(obj[2])
 	# Composite bones and full-height walls over the knight in BOTH passes.
 	_draw_knight(game.player-Vector2(0,game.jump_height()))
 	if game.has_regent and view.intersects(giant.bounds):
 		_pose(game.REGENT+Vector2(0,132),REGENT,Rect2(0,0,1254,1254),627,.552,1,Color(1,1,1,giant.opacity),1.,0.,.5)
 	foreground.sort_custom(func(a,b):return a[0].y<b[0].y if a[0].y!=b[0].y else a[0].x<b[0].x)
 	for obj in foreground:
-		if obj[1]=="wall":_draw_stone(obj[2])
-		else:_draw_devil(obj[2])
-	if game.has_method("draw_fixture_flames"):
-		game.draw_fixture_flames(self, view)
+		match obj[1]:
+			"wall": _draw_stone(obj[2])
+			"prop": _draw_fixture(obj[2])
+			"enemy": _draw_devil(obj[2])
 	if not pending_trace.is_empty():_trace_trail(pending_trace[0],pending_trace[1],pending_trace[2],pending_trace[3])
 	for c in chunks:
 		draw_rect(Rect2(c.p-Vector2(c.r,2),Vector2(c.r*2.,3)),Color(0,0,0,.4))
@@ -411,6 +446,12 @@ func _draw() -> void:
 		var x := m.x + sin(0.7*game.clock+m.y)*6
 		draw_rect(Rect2(x,y,1,1),Color(0.96,0.84,0.57,0.26*m.z))
 
+func _draw_fixture(item: Array) -> void:
+	var data: Dictionary = item[1]
+	game.draw_prop(self,item[0],data)
+	if data.get("lit",false):
+		game.draw_prop_flame(self,item[0],data)
+
 func _draw_stone(i:int) -> void:
 	var box:=masonry.bounds[i]
 	var src:=masonry.crops[i]
@@ -421,6 +462,8 @@ func _draw_stone(i:int) -> void:
 		tint.r = 0.
 	draw_texture_rect_region(masonry.colors.get_texture(),box,src,tint)
 	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,box,masonry.relief.get_texture().get_rid(),src)
+	if wall and game.has_method("draw_mounted_candles"):
+		game.draw_mounted_candles(self,i)
 
 func _turn(tex: Texture2D, p: Vector2, facing: Vector2, clip: String, phase: float, tint: Color, tag := .4) -> void:
 	var atlas: Resource = TURNS[tex]
@@ -658,19 +701,40 @@ func _ritual(at: Vector2, progress: float, detonating: bool) -> void:
 		else:
 			draw_line(at+ray*37,at+ray.rotated(PI*0.75)*37,Color("927e57",.52),1)
 
-func _brazier(p: Vector2) -> void:
-	# The ironwork never moves. Only the fire samples the animation clock.
-	draw_set_transform(p)
+func draw_brazier_body(p: Vector2, lit: bool, register_surface := true, wall := -1) -> void:
+	# The original arena and expedition use the same feet, bowl and rim.
 	var iron := Color("433536")
 	var rim := Color("b88650")
+	var coverage := _fixture_material(wall,false,16.)
 	for side in [-1,1]:
-		draw_line(Vector2(side*10,0),Vector2(side*6,-21),iron,5)
-		draw_line(Vector2(side*9,0),Vector2(side*5,-21),rim,2)
-	draw_rect(Rect2(-13,-4,26,4),iron)
-	draw_rect(Rect2(-10,-20,20,6),iron)
-	draw_rect(Rect2(-14,-26,28,8),Color("855338"))
-	draw_rect(Rect2(-16,-28,32,4),rim)
-	draw_rect(Rect2(-14,-30,28,4),Color("f67523"))
+		var start := p+Vector2(side*10,0)
+		var finish := p+Vector2(side*6,-21)
+		draw_line(start,finish,iron,5.)
+		draw_line(p+Vector2(side*9,0),p+Vector2(side*5,-21),rim,2.)
+		if register_surface:
+			RenderingServer.canvas_item_add_line(surface_canvas,start,finish,coverage,5.)
+	var courses := [
+		[Rect2(-13,-4,26,4),iron], [Rect2(-10,-20,20,6),iron],
+		[Rect2(-14,-26,28,8),Color("855338")], [Rect2(-16,-28,32,4),rim],
+		[Rect2(-14,-30,28,4),Color("f67523") if lit else Color("534639")],
+	]
+	for course in courses:
+		var box := Rect2(p+course[0].position,course[0].size)
+		draw_rect(box,course[1])
+		if register_surface:
+			RenderingServer.canvas_item_add_rect(surface_canvas,box,coverage)
+
+func draw_camp_logs(p: Vector2) -> void:
+	var coverage := _fixture_material(-1)
+	for log in [[Vector2(-15,-6),Vector2(14,-20),Color("655044")],
+			[Vector2(-12,-20),Vector2(16,-6),Color("715847")]]:
+		draw_line(p+log[0],p+log[1],log[2],5.)
+		RenderingServer.canvas_item_add_line(surface_canvas,p+log[0],p+log[1],coverage,5.)
+
+func _brazier(p: Vector2) -> void:
+	# Preserve the original arena fire treatment.
+	draw_brazier_body(p,true,false)
+	draw_set_transform(p)
 	var t := floorf(game.clock*12.0)
 	for i in 5:
 		var x := i*5-10
