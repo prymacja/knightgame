@@ -1,0 +1,146 @@
+<section id="knight-torch-reveal">
+  <style>
+    #knight-torch-reveal {
+      display: grid;
+      gap: var(--font-size-base, 1rem);
+    }
+    #knight-torch-reveal canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      image-rendering: pixelated;
+    }
+    #knight-torch-reveal .torch-position {
+      display: grid;
+      flex: 1 1 12rem;
+    }
+  </style>
+  <h2>Torchlight through a doorway</h2>
+  <canvas width="144" height="84" role="img"
+    aria-label="A pixel-art knight approaches a stone doorway. Torchlight falls away in dithered bands while the wall casts a shadow into the room beyond."></canvas>
+  <div class="viz-controls">
+    <label class="form-label torch-position">
+      Torch position
+      <input type="range" min="30" max="104" value="37" />
+    </label>
+    <label class="form-label">
+      <input class="form-check-input" type="checkbox" checked />
+      Wall shadows
+    </label>
+  </div>
+  <span class="sr-only" aria-live="polite"></span>
+  <script>
+    (() => {
+      const root = document.getElementById('knight-torch-reveal');
+      const canvas = root.querySelector('canvas');
+      const position = root.querySelector('input[type="range"]');
+      const shadows = root.querySelector('input[type="checkbox"]');
+      const status = root.querySelector('[aria-live]');
+      const context = canvas.getContext('2d');
+      const width = canvas.width;
+      const height = canvas.height;
+      const torchY = 53;
+      const wallX = 72;
+      const openingTop = 47;
+      const openingBottom = 63;
+      const creature = { x: 113, y: 29 };
+      const pattern = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+      const frame = context.createImageData(width, height);
+      const lightTheme = matchMedia('(prefers-color-scheme: light)');
+
+      function isPartition(x, y) {
+        return x >= 69 && x <= 75 && (y < openingTop || y > openingBottom);
+      }
+
+      function isShadowed(x, y, torchX) {
+        if (!shadows.checked || isPartition(x, y) || (x - wallX) * (torchX - wallX) >= 0) {
+          return false;
+        }
+        const crossingY = torchY + (y - torchY) * (wallX - torchX) / (x - torchX);
+        return crossingY < openingTop || crossingY > openingBottom;
+      }
+
+      function lightAt(x, y, torchX) {
+        if (isShadowed(x, y, torchX)) return 0;
+        const distance = Math.hypot(x - torchX, (y - torchY) * 1.14);
+        return Math.max(0, 1 - distance / 105) ** 1.5;
+      }
+
+      function surface(x, y, torchX) {
+        const wall = isPartition(x, y) || x < 5 || x > 138 || y < 5 || y > 78;
+        const brickJoint = y % 5 === 0 || (x + (Math.floor(y / 5) % 2) * 5) % 11 === 0;
+        if (wall) return brickJoint ? [62, 60, 53] : [118, 111, 94];
+
+        const knightX = x - torchX + 6;
+        const knightY = y - torchY;
+        if (Math.abs(knightX) <= 2 && knightY >= -4 && knightY <= -2) return [157, 165, 154];
+        if (Math.abs(knightX) <= 3 && knightY >= -1 && knightY <= 3) return [93, 114, 105];
+        if ((knightX === -2 || knightX === 2) && knightY >= 4 && knightY <= 5) return [74, 81, 77];
+
+        const dx = x - creature.x;
+        const dy = y - creature.y;
+        if (Math.abs(dx) === 4 && dy >= -7 && dy <= -4) return [133, 119, 96];
+        if (Math.abs(dx) <= 3 && dy >= -5 && dy <= -1) return [131, 109, 91];
+        if (Math.abs(dx) <= 5 + (dy % 2) && dy >= 0 && dy <= 6) return [108, 70, 61];
+        if (Math.abs(dx) === 3 && dy >= 7 && dy <= 9) return [90, 62, 52];
+        if (x > 92 && x < 133 && y > 38 && y < 67) {
+          const rugEdge = x === 93 || x === 132 || y === 39 || y === 66;
+          return rugEdge ? [101, 82, 62] : [91, 56, 49];
+        }
+
+        const slabJoint = y % 8 === 0 || (x + (Math.floor(y / 8) % 2) * 6) % 13 === 0;
+        return slabJoint ? [45, 50, 44] : x < wallX ? [84, 93, 72] : [76, 87, 94];
+      }
+
+      function draw() {
+        const torchX = Number(position.value);
+        const base = lightTheme.matches ? 0.14 : 0.12;
+        for (let y = 0; y < height; y++) {
+          for (let x = 0; x < width; x++) {
+            const index = (x + y * width) * 4;
+            const pixel = surface(x, y, torchX);
+            const threshold = pattern[(x % 4) + (y % 4) * 4] / 16;
+            const torch = Math.floor(lightAt(x, y, torchX) * 6 + threshold) / 6;
+            const grain = (((x * 53 + y * 31 + x * y * 23) % 29) - 14) / 2;
+            frame.data[index] = (pixel[0] + grain) * (base * 0.77 + torch * 1.16);
+            frame.data[index + 1] = (pixel[1] + grain) * (base * 0.89 + torch * 0.93);
+            frame.data[index + 2] = (pixel[2] + grain) * (base + torch * 0.65);
+            frame.data[index + 3] = 255;
+            if (Math.abs(x - torchX) + Math.abs(y - torchY) <= 1) {
+              frame.data.set([222, 164, 83, 255], index);
+            }
+          }
+        }
+        context.putImageData(frame, 0, 0);
+      }
+
+      function applyState(state) {
+        const saved = state?.privateContent;
+        if (Number.isFinite(saved?.position)) position.value = saved.position;
+        if (typeof saved?.shadows === 'boolean') shadows.checked = saved.shadows;
+        draw();
+      }
+
+      function announce() {
+        const torchX = Number(position.value);
+        status.textContent = isShadowed(creature.x, creature.y, torchX)
+          ? 'The wall blocks the torch from reaching the creature.'
+          : 'Torchlight reaches the creature, whose silhouette strengthens as the torch approaches.';
+        window.openai?.setWidgetState?.({
+          modelContent: null,
+          privateContent: { position: torchX, shadows: shadows.checked }
+        })?.catch(() => {});
+      }
+
+      position.addEventListener('input', draw);
+      position.addEventListener('change', announce);
+      shadows.addEventListener('change', () => {
+        draw();
+        announce();
+      });
+      lightTheme.addEventListener('change', draw);
+      window.addEventListener('openai:set_globals', (event) => applyState(event.detail?.widgetState));
+      applyState(window.openai?.widgetState);
+    })();
+  </script>
+</section>

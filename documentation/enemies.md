@@ -1,0 +1,37 @@
+# Enemies
+
+## Scope and ownership
+
+Enemy behavior is implemented in [abbey4/abbey.gd](../abbey4/abbey.gd). The nested `Devil` class stores per-enemy state and `_devil()` advances it in physics. `_spawn()` builds the normal waves, while `spawn_random()` supports the debug menu. [painting.gd](../abbey4/painting.gd) selects and draws directional poses and handles hit particles. [north.gd](../abbey4/north.gd) defines the large stationary skeleton and its obstacle geometry. The skeleton is scenery and does not use the enemy AI.
+
+## Current roster
+
+| Enemy | Behavior | Assets |
+| --- | --- | --- |
+| Grinning Penitent | Basic demon with 3 health and a 13-unit collision radius. It approaches, leaps immediately within range, extends its arms for contact, then slides and lands into recovery. | `abbey4/art/penitent_turn.png`, matching `_spec.png` and `.tres` metadata |
+| Cantor | Ranged caster with 3 health. It approaches into casting range, marks the player's position, then erupts at that fixed point. The marked area has a 56-unit radius. | `abbey4/art/cantor_turn.png`, matching `_spec.png` and `.tres` metadata |
+| Amphisbaena | Two-headed dragon with 7 health and an 18-unit collision radius. It approaches and winds up a bite, with contact timed to the bite animation. | `abbey4/art/amphisbaena.png`, matching `_spec.png` and `.tres` metadata |
+
+Normal play has three waves. The last wave includes the dragon. F3 starts a dragon duel, and the pause menu can spawn a random enemy near the player, up to 12 active enemies. T enables exploration and clears the current fight. The scene uses sprite atlases at runtime. Asset creation and source model guidance belong in the asset pipeline document.
+
+## Movement and attacks
+
+Enemies use direct pursuit when there is a clear path. Otherwise `_approach()` follows an `AStarGrid2D` route. Separate grids account for the 13- and 18-unit radii. Collision and path checks share the wall, rock and northern skeleton footprints. Separation forces keep enemies from stacking. Velocity decays each tick, including after an impact.
+
+The Penitent enters `lunge` without an idle pause at close range. Its reach increases as its arms extend. Contact is checked against the shield or body before separation can move it away. On contact it records the pose and heading, then carries momentum into landing or shield recoil. The Cantor uses `chant` and a stationary target marker. The dragon uses `wind`, `lunge` and `recover` for its bite. Both have independent timing from the Penitent.
+
+`_receive()` resolves shield contact, parries, shield break and player damage. A block preserves the player's health and sends force back toward the attacker. Unblocked hits push and injure the player, with a brief invulnerability period. The player can still be hit from the rear while guarding.
+
+Player attacks set `hit_stun` on the enemy. While stunned, an enemy cannot start a new attack. Existing `wind`, `lunge` and `chant` actions remain committed, including their timers and movement. A qualifying inner hit adds knockback. An outer-only hit still damages and refreshes stun without adding knockback. A kill removes the actor and calls `painting.spill()` to create persistent blood and bouncing chunks. Damaged enemies leave blood based on the distance they move.
+
+## Implementation guidance
+
+1. Add behavior through explicit states and timers. Keep attack contact, animation phase and recovery aligned, especially when an attack meets a shield mid-flight.
+2. Apply stun to new intent only. Keep physics, collision resolution and committed attack motion running. Preserve `last_hit` protection against duplicate damage from overlapping slash masks.
+3. Update route clearance and body radius together when introducing a larger enemy. Check paths around wall corners and skeleton bones. Keep the shield contact test ahead of separation.
+4. Keep each sprite's color and specular maps registered with the same atlas cells and ground anchors. Use directional poses and avoid detached pixels. Verify enemy sprites remain correctly occluded at corners.
+5. Test both unblocked and blocked contact, point-blank impacts, repeated hits and a committed attack during stun. Record changes in the update log.
+
+## Verification
+
+From `abbey4`, run Godot 4.8 with `--fixed-fps 60 --script res://tools/leap.gd` for leap and shield cases, `tools/stun.gd` for sustained chains and committed attacks, and `tools/dragon.gd` for the duel, atlas bounds and bite timing. `tools/slashes.gd` checks moving targets with the rendered slash mask. Use a display and GPU for visual and mask checks. Inspect corners and impacts in play as well as running the scripts.

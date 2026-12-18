@@ -1,0 +1,44 @@
+# Dungeon
+
+## Current construction
+
+The `abbey4` dungeon is a single 2D world drawn procedurally. `abbey4/abbey.gd` holds the authoritative `BOUNDS`, `WALLS`, `ROCKS`, `FIRES`, spawn waves and movement queries. Coordinates are in world units, with north toward negative Y. `north.gd` supplies the northern voids and the Regent's bone collision shapes. The layout is hand placed, while much of the surface detail is seeded.
+
+The starting position is near (806, 328) in the central area. Side rooms and breaches are formed by rectangular wall footprints and boulders. The player can follow the central passage north into a larger chamber. The Regent is centered at (824, -1100), with room to walk around it and into open portions of the ribs. The low bones stop movement using capsules in floor coordinates. Higher parts of the silhouette can overhang the player.
+
+The playable bounds are `Rect2(52, -1924, 1624, 2434)`. `North.VOID` excludes space on either side of the northern passage. The exact footprints in the code are the source of truth for changes.
+
+## Drawing and materials
+
+| File | Responsibility |
+| --- | --- |
+| `paving.gd` | Draws flagstones, the central runner, inlays, circular motifs and northern paving. Records the plane of each slab in a registered relief buffer and stores persistent blood marks. |
+| `masonry.gd` | Draws walls and boulders into pigment and relief pages. Each piece has a crop and world bounds for sorting, visibility and light blocking. |
+| `weathering.gd` | Uses a position-dependent seeded random stream for chips, cracks, grit, moss, roots, plants, vines, webs and sparse puddles. Puddles register a reflective surface in the relief data. |
+| `weather.gdshader` | Builds the shared weather field for uneven surface response. The lighting pass applies it to suitable surfaces. |
+| `painting.gd` | Composes the world, actors, fire, shadow disks and the Regent. It keeps foreground walls and bones in front of the knight and sorts other objects by ground position. |
+| `regent_fade.gd` | Samples the Regent silhouette against the knight and smoothly adjusts the whole sprite's opacity when they overlap. |
+| `lantern.gdshader` | Reads wall, rock and floor material data and evaluates light, visibility, relief and reflections. |
+
+Pigment and relief are drawn on matching coordinates. The paving records each slab separately so its shine follows the joints. Walls carry height and blocker identity, while boulders have faceted relief. The shader uses the same footprints to test visibility. A small set of light samples produces a feathered shadow edge. The moving lantern affects both direct light and reflections.
+
+The pause menu's Wear slider controls the density and strength of weathering. At zero, generated dirt, plants and puddles should disappear. The base architecture and intentional inlays remain. Use the same seed and world position for repeatable changes.
+
+## Collision, visibility and navigation
+
+- `_resolve` clamps positions to the world, pushes actors out of walls, rocks and other obstacles, and applies the Regent's low-bone capsules. `_push_box` resolves rounded corners for a circular actor.
+- `_clear_path` checks the same obstacles for line of sight and swept actor clearance. `North.blocks` handles the Regent's bones.
+- `_navigation_grid` builds an `AStarGrid2D` with eight-unit cells for actor radii 13 and 18. Diagonal movement cannot cut through blocked corners. `_approach` uses direct paths where clear and routes around obstacles otherwise.
+- `_update_cover` blends wall and rock opacity as the player passes behind them. Walls remain opaque from the south. The render and light passes use the cover values together.
+- The Regent uses low-bone capsules for collision and its full painted silhouette for draw order. Empty gaps in the sprite remain visible.
+
+## Extending the dungeon
+
+1. Add or adjust footprints in `abbey.gd` and check that routes, spawn locations and room exits remain passable for both actor sizes. Keep `north.gd`'s voids and bone capsules aligned with the painted scene.
+2. Keep the shader arrays in `lantern.gdshader` and the blocker indices in `masonry.gd` synchronized with the footprint counts. The current shader reserves 15 wall entries, 11 rock entries and 26 cover values. Changing the counts requires reviewing index offsets and loop bounds too.
+3. Generate new surface details from local seeds and preserve the common pixel grid. Give new materials matching relief and reflectance data, including recessed joints and matte wear. Do not scatter bright decorations independently of the light.
+4. Check draw ordering from both sides, occlusion at corners and zoom levels, the Wear slider at zero and maximum, and routing through all passages. Render tests need a real renderer.
+
+## Checks
+
+From the repository root, `godot --path abbey4 --headless --fixed-fps 60 --script res://tools/passages.gd` checks passages, routes, cover fades and exploration state. `tools/lighting.gd` and `tools/zoom.gd` exercise rendered lighting and zoom behavior. Run those with a working renderer and inspect the scene visually when changing surfaces or draw order.

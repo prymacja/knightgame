@@ -1,0 +1,46 @@
+# Character creation
+
+## Current state
+
+The character creator is a standalone browser preview and supporting saint database. It is not integrated into `abbey4` and Continue does not save a character. Open `character_creator_preview.html` directly with its sibling JavaScript, CSS and generated data files. See [the preview notes](../character_creator_preview.md) and [the final datasets](../saints/FINAL_DATASETS_README.md).
+
+The design comes from the **Consolidate saint database** chat (`01a27b41-b4f6-7fd1-b47f-8b64584f797f`). A player can enter a recognized Christian name and receive a patron saint. An unrecognized name requires confirmation and can continue without a patron. A dice button chooses a name from the 366-day roster. The preview also explores appearance-linked cognomens and a Coat of Arms placeholder.
+
+## Name and patron selection
+
+- The consolidated source catalog preserves identities and provenance. The male pre-1500 subset uses direct evidence of sex and a conservative birth-date bound, including a dated death when birth is unknown. A birth cutoff alone does not establish medieval veneration.
+- `saints_calendar_by_day_366_FINAL.csv` is the game roster with one distinct person and normalized name family for each date, including February 29. This is a curated Western Catholic game calendar. Local and historical feast traditions can differ.
+- The generated bundle also recognizes names from the wider male catalog, eligible biblical figures and reviewed additions. `male_saint_name_aliases_FINAL.csv` records accepted and rejected forms. Full linguistic variants can be accepted with evidence. Diminutives are not expanded automatically.
+- The preview normalizes case, accents and punctuation. It prefers the roster's patron for a matching name, then uses the reviewed source record or alias. Jesus is explicitly blocked. Arthur is a documented exception for Blessed John Thorne, who used Arthur as a religious name and died after 1500.
+- The latest calendar has 346 sourced patronages, 162 same-day replacements and 20 unresolved dates. Unresolved patronage stays blank. Identity, date, sources and historical caveats matter when adding or replacing a patron.
+
+## Appearance and cognomens
+
+The read-only cognomen field rolls from generic terms plus those unlocked by the selected appearance. The controls cover skin tone, hairstyle, hair color and beard. Beard color follows the hair color selection. Gray or white hair also unlocks the selected age-related terms, and tonsure unlocks The Pious, The Just, The Monk and The Orant. Reputation and story-event terms stay out of automatic rolls unless explicitly supported by the appearance rules.
+
+The game design maps some historical ethnonyms to portrait choices. Their meanings varied by period and context, so retain the notes in the cognomen workbook and review wording when changing the mapping. `cognomens_categorized_FINAL.csv` records category and randomization decisions. `generate_character_creator_data.py` contains the current appearance map and filters the generated pools.
+
+## Files and data flow
+
+| File | Role |
+| --- | --- |
+| `saints/saints_master_FINAL.csv` and `.sqlite` | Consolidated source records and identities. |
+| `saints/male_saints_before_1500_FINAL.csv` and `.sqlite` | Conservative filtered subset. |
+| `saints/saints_calendar_by_day_366_FINAL.csv` and `.xlsx` | Daily roster and source fields. |
+| `saints/patronage_evidence_FINAL.csv`, `patronage_assignment_audit_FINAL.csv` | Source-linked claims and decision history. |
+| `saints/biblical_figure_records_FINAL.csv`, `male_saint_name_aliases_FINAL.csv`, `common_name_resolutions_FINAL.csv` | Biblical identities, reviewed name variants and common-name decisions. |
+| `saints/cognomens_categorized_FINAL.csv`, `cognomen_categories_FINAL.xlsx` | Categorized cognomens and explanatory notes. |
+| `saints/saints_game_catalog_FINAL.sqlite` | Game-oriented SQLite catalog, including the calendar and recognition tables. |
+| `generate_character_creator_data.py` → `character_creator_data.js` | Packages the CSV sources into the browser's local data bundle. |
+| `character_creator_preview.html`, `.css`, `.js` | Standalone interface, appearance controls and selection behavior. |
+
+## Updating the data
+
+1. Review the source identity and feast date, then record evidence and any uncertainty in the appropriate `saints/research` files. Keep one name family and one person per calendar date. Record the original selection when replacing a saint.
+2. Preview the patronage rebuild with `python saints/research/build_patronage_calendar_FINAL.py`. Use `--apply` only after reviewing the report and intended changes. The script writes the calendar and evidence outputs.
+3. Rebuild the game catalog with `python saints/build_game_catalog_FINAL.py` and the browser bundle with `python generate_character_creator_data.py` from the repository root. Consult the dataset methodology for any additional workbook rebuild steps.
+4. Verify 366 unique dates, IDs and name families. Check the alias and exception behavior, sourced patronage, unresolved blanks and the appearance-specific random pool. Open the preview and exercise recognized, unrecognized and blocked names.
+
+## Future integration
+
+Keep the curated source data and name resolution separate from the UI. When implementing the in-game creator, define a saved character schema, explicit confirmation for an unrecognized name, a stable patron ID and handling for missing patronage. Reuse the reviewed rules and retain provenance for debugging. Coat of Arms, persistence and Godot integration remain open work.
