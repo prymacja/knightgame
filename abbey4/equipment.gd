@@ -77,6 +77,9 @@ class ItemCell extends DropArea:
 			return
 		var slot: String = Gear.ITEMS[item_id].slot
 		match slot:
+			"hand":
+				draw_line(Vector2(50, 93), Vector2(70, 38), Color("896149"), 12)
+				draw_rect(Rect2(58, 25, 27, 24), Color("b18050"))
 			"head":
 				draw_rect(Rect2(28, 27, 72, 76), gold if reinforced else shadow)
 				draw_rect(Rect2(36, 36, 56, 44), metal)

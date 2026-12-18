@@ -467,7 +467,7 @@ func _draw_knight(p: Vector2) -> void:
 		frame = 1
 		lean = game.dash_dir.x*0.21
 		stretch = 0.87
-	if game.guard:
+	if game.shield_pose():
 		frame = 3
 	if game.swing > 0 or game.attack_pose_hold:
 		frame = 5 if game.swing<=0. else (4 if game.swing > 0.285 else 5)
@@ -495,14 +495,14 @@ func _iron_knight(p: Vector2) -> void:
 		clip = "Fall"
 		phase = game.phase_time/.63
 	elif game.dodge>0:
-		clip = "AirGuard" if game.guard else "Jump"
+		clip = "AirGuard" if game.shield_pose() else "Jump"
 		if game.swing>0 or game.attack_pose_hold:
 			clip = "Air"+ATTACK_CLIPS[game.cut]
 			phase = .999 if game.swing<=0. else game.swing_phase()
 	elif game.swing>0 or game.attack_pose_hold:
 		clip = ATTACK_CLIPS[game.cut]
 		phase = game.swing_phase()
-	elif game.guard:
+	elif game.shield_pose():
 		clip = "Guard"
 		phase = fposmod(game.stride/TAU,1.) if game.velocity.length()>10 else 0.
 	elif game.velocity.length()>10:

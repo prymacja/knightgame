@@ -66,9 +66,9 @@ func _barrier() -> void:
 	var center: Vector2 = _screen(game.player-game.CHEST-Vector2(0,game.jump_height()))
 	var mask: Texture2D = game.SHIELD
 	var size := mask.get_size()
-	reticle.draw_set_transform(center,game.direction.angle()-PI*.5,Vector2.ONE*game.SHIELD_SCALE*720./game.view_size.y)
+	reticle.draw_set_transform(center,game.direction.angle()-PI*.5,Vector2.ONE*game.SHIELD_SCALE*game.guard_scale()*720./game.view_size.y)
 	reticle.draw_texture(mask,-game.SHIELD_ORIGIN,Color(.64,.64,.64,.52))
-	var extent: float = size.x*game.barrier_shown*.01
+	var extent: float = size.x*(1. if game.inventory.has_weak_guard() else game.barrier_shown*.01)
 	if extent>0.:
 		var crop := Rect2((size.x-extent)*.5,0,extent,size.y)
 		reticle.draw_texture_rect_region(mask,Rect2(crop.position-game.SHIELD_ORIGIN,crop.size),crop)

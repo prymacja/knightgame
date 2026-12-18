@@ -35,7 +35,7 @@ func new_run(slot: int, seed_value: int, profile: Dictionary) -> Dictionary:
 		"floors": {}, "max_depth": 0, "finished": false, "minutes": START_TIME, "last_rest": START_TIME,
 		"last_meal": START_TIME, "cycle_seconds": 1200., "hp": 100, "stamina": 100.,
 		"barrier": 100., "shield_lock": 0., "repair_wait": 0.,
-		"food": 0, "torch": 0, "fuel": 0, "inventory": {"gold": 20},
+		"food": 0, "fuel": 0, "inventory": {"gold": 20},
 	}
 
 func load_slot(slot: int) -> Dictionary:

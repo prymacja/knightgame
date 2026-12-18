@@ -3,6 +3,7 @@ render_mode unshaded;
 uniform vec2 camera;
 uniform float span=.5;
 uniform float brightness=1.;
+uniform float carried_torch = 1.;
 uniform bool local_wall_cover = false;
 uniform int fixture_count = 0;
 uniform vec4 fixtures[6];
@@ -259,7 +260,7 @@ void fragment() {
 	vec3 wall_ray=vec3(source.x-receiver.x,39.-height,source.y-receiver.y);
 	vec3 wall_fire=vec3(fire.x-receiver.x,39.-height,fire.y-receiver.y);
 	float d=wall_face ? length(wall_ray) : length(delta);
-	float radius=267.*(1.+(wick.z-1.)*.68);
+	float radius=mix(94.,267.,carried_torch)*(1.+(wick.z-1.)*.68);
 	// Spread the last few dark bands over a wider shoulder.
 	float halo=mix(1.-smoothstep(0.,radius,d),1.-smoothstep(0.,radius*1.23,d),.42);
 	float sight=hero ? 1. : 0.;
@@ -286,7 +287,10 @@ void fragment() {
 	}
 	if (wall_face) {
 		float normal_distance=source.y-walls[owner].w;
-		sight*=smoothstep(0.,local_wall_cover?32.:3.,normal_distance);
+		// Full exposure begins at the closest legal standing position.
+		sight*=local_wall_cover
+			? smoothstep(0.,10.,player.y-walls[owner].w)
+			: smoothstep(0.,3.,normal_distance);
 	}
 	// Fading walls reveal the floor below. Only the exposed layer
 	// receives this light, never the specular response of the back face.
@@ -295,7 +299,7 @@ void fragment() {
 		// Read the exposed layer at its own position, and reject intervening stone.
 		through*=visible(source,world+vec2(0.,24.),owner);
 	}
-	float beam=(sight+through)*wick.z*(.65*halo*halo+.67*halo);
+	float beam=(sight+through)*mix(.38,1.,carried_torch)*wick.z*(.65*halo*halo+.67*halo);
 	float flicker = .91+.08*sin(clock*7.)+.045*sin(clock*15.);
 	vec2 coal = world-fire+vec2(0.,34.);
 	float fd = wall_face ? length(wall_fire) : length(coal);

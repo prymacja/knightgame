@@ -547,10 +547,8 @@ func _unhandled_input(event: InputEvent) -> void:
 					get_tree().quit()
 
 func _aim_offset() -> Vector2:
-	# Undo CRT curvature before aiming, independent of pixel snapping.
+	# Aim in the same flat coordinates used by the CRT compositor.
 	var uv := pointer/(VIEW*2.)-Vector2.ONE*.5
-	if crt:
-		uv *= Vector2(1.026,1.034)+Vector2(uv.y*uv.y,uv.x*uv.x)*.125
 	return uv*view_size
 
 func _move_vector() -> Vector2:
@@ -562,7 +560,7 @@ func _move_vector() -> Vector2:
 func _process(dt: float) -> void:
 	if direct_menu_display:
 		var paused_menu: bool = paused and tuning.visible
-		direct_menu_display.present(crt and paused_menu, false)
+		direct_menu_display.present(crt and paused_menu)
 		tube.set_shader_parameter("enabled", crt and not paused_menu)
 	if not paused:
 		clock += minf(dt, 0.05)
@@ -781,7 +779,9 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 	if repair_wait <= 0.:
 		barrier = minf(100.,barrier+dt*(25. if shield_lock>0. else 14.))
 	barrier_shown = move_toward(barrier_shown,barrier,dt*360.)
-	guard = holding and inventory.can_guard() and shield_lock <= 0. and swing <= 0 and not pose_locked and broken <= 0. and barrier > 0.
+	var weak_guard: bool = inventory.has_weak_guard()
+	var guard_ready: bool = (inventory.can_guard() and barrier > 0.) or weak_guard
+	guard = holding and guard_ready and shield_lock <= 0. and swing <= 0 and not pose_locked and broken <= 0.
 	guard_age = guard_age + dt if guard else 0.0
 	var launch: bool = dodge_queue>0 and stamina>=settings.jump_cost and dodge<=0 and broken<=0
 	# A simultaneous click and jump may spend the last few stamina points.
@@ -946,6 +946,12 @@ func _read_shield() -> void:
 				shield_runs.append(Rect2((Vector2(start,y)-SHIELD_ORIGIN)*SHIELD_SCALE,Vector2(x-start,1)*SHIELD_SCALE))
 				start=-1
 
+func guard_scale() -> float:
+	return .62 if inventory.has_weak_guard() else 1.
+
+func shield_pose() -> bool:
+	return guard and not inventory.has_weak_guard()
+
 func _contact_distance(ray: Vector2, radius: float) -> float:
 	if not guard or ray.dot(direction)<=0.:
 		return 0.
@@ -955,9 +961,10 @@ func _contact_distance(ray: Vector2, radius: float) -> float:
 	var outer := 0.
 	# Ray exit against the rectangular pixel runs expanded by a circular
 	# enemy body. Check straight sides and the four rounded corners.
+	var scale_by := guard_scale()
 	for run in shield_runs:
-		var low := run.position
-		var high := run.end
+		var low := run.position * scale_by
+		var high := run.end * scale_by
 		var along := (high.y+radius)/local.y
 		if along*local.x>=low.x and along*local.x<=high.x:
 			outer=maxf(outer,along)
@@ -1145,26 +1152,29 @@ func _receive(d: Devil) -> void:
 		return
 	var toward := (d.pos-player).normalized()
 	if _contact_distance(toward,d.radius)>0.:
-		var perfect := guard_age <= 0.22
-		barrier = maxf(0.,barrier-(8. if perfect else 34.))
-		repair_wait = REPAIR_DELAY
+		var weak: bool = inventory.has_weak_guard()
+		var perfect := not weak and guard_age <= 0.22
+		if not weak:
+			barrier = maxf(0.,barrier-(8. if perfect else 34.))
+			repair_wait = REPAIR_DELAY
 		d.mode = "stagger"
 		d.timer = 1.05 if perfect else 0.36
 		d.stagger_time = d.timer
 		d.velocity = toward*(162 if perfect else 92)
 		impulse = -toward*(55. if perfect else 128.)
 		parry = 1 if perfect else 0.4
-		if barrier <= 0:
+		if weak or barrier <= 0:
 			shield_lock = SHIELD_LOCK
 			guard_age = 0.
-			repair_wait = 1.
+			if not weak:
+				repair_wait = 1.
 			broken = .45
 			guard = false
 		var to_local := PI*.5-direction.angle()
 		var target := toward.rotated(to_local)*65.
 		var impact := Vector2.ZERO
 		for run in shield_runs:
-			var point := target.clamp(run.position,run.end)
+			var point := target.clamp(run.position * guard_scale(),run.end * guard_scale())
 			if point.distance_squared_to(target)<impact.distance_squared_to(target):
 				impact=point
 		painting.burst(player-CHEST-Vector2(0,jump_height())+impact.rotated(-to_local),toward,true)

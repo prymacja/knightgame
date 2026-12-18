@@ -17,7 +17,5 @@ func _ready() -> void:
 	add_child(display)
 
 
-func present(enabled: bool, curved: bool) -> void:
+func present(enabled: bool) -> void:
 	visible = enabled
-	if effect.get_shader_parameter("curved") != curved:
-		effect.set_shader_parameter("curved", curved)

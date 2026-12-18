@@ -120,7 +120,7 @@ func _test() -> void:
 	demo._show_supplies()
 	press(KEY_E)
 	var backpack = flow.equipment.backpack_area.get_child(0).get_child(0)
-	check(flow.equipment.visible and backpack.get_child(0).quantity == 1 and backpack.get_child(2).quantity == 2,
+	check(flow.equipment.visible and backpack.get_child(0).item_id == "torch" and backpack.get_child(1).quantity == 1 and backpack.get_child(2).quantity == 2,
 		"Provisioner purchases are visible as backpack stacks")
 	press(KEY_E)
 	demo._leave_supplies()
@@ -129,7 +129,7 @@ func _test() -> void:
 	demo.stage.buy_buttons["reinforced_helm"].pressed.emit()
 	press(KEY_E)
 	backpack = flow.equipment.backpack_area.get_child(0).get_child(0)
-	check(backpack.get_child(0).item_id == "reinforced_helm", "Armorer purchase appears in expedition equipment")
+	check(backpack.get_children().any(func(cell): return cell.item_id == "reinforced_helm"), "Armorer purchase appears in expedition equipment")
 	press(KEY_E)
 	demo._travel("town")
 	demo.stage.player = Vector2(382, 505)
@@ -157,6 +157,25 @@ func _test() -> void:
 		"Alert inventory can be inspected with dragging disabled")
 	press(KEY_E)
 	var fixture: Dictionary = dungeon.plan.fixtures[0]
+	check(dungeon.light.get_shader_parameter("fixture_count") == 0 and not demo.light_fixture(fixture),
+		"fixtures start unlit and ownership alone cannot light them")
+	check(demo.inventory.move("torch", "right_arm") and demo.inventory.has_torch_equipped()
+		and demo.inventory.move("torch", "left_arm") and demo.inventory.move("sword", "right_arm"),
+		"the torch equips in either hand")
+	dungeon.direction = Vector2.RIGHT
+	dungeon._knight(1. / 60., Vector2.ZERO, true)
+	var attacker = dungeon.enemies[0]
+	var old_pos: Vector2 = attacker.pos
+	attacker.pos = dungeon.player + Vector2(30., 0.)
+	var health: int = dungeon.hp
+	var shield: float = dungeon.barrier
+	check(dungeon.guard and dungeon.guard_scale() < 1. and not dungeon.shield_pose(), "sword and torch use a smaller reticle without a shield pose")
+	dungeon._receive(attacker)
+	check(dungeon.hp == health and not dungeon.guard and dungeon.shield_lock > 4.9 and dungeon.barrier == shield,
+		"the weak guard blocks once and enters recovery without damaging the stored shield")
+	dungeon._knight(1. / 60., Vector2.ZERO, true)
+	check(not dungeon.guard, "holding guard cannot reset single-block recovery")
+	attacker.pos = old_pos
 	check(demo.light_fixture(fixture) and demo.run.fuel == 2 and dungeon.floor_state.lit_fixtures.has(fixture.id),
 		"torch lights a wall fixture without consuming fuel")
 	var cache: Dictionary = dungeon.plan.containers[0]

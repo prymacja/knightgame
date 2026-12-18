@@ -3,6 +3,7 @@ extends RefCounted
 signal changed
 
 const ITEMS := {
+	"torch": {"label": "Torch", "slot": "hand", "price": 4, "description": "Carry in either hand for light. With a sword and no shield, it allows one weak block."},
 	"sword": {"label": "Sword", "slot": "right_arm", "price": 5, "description": "Enables sword attacks."},
 	"shield": {"label": "Shield", "slot": "left_arm", "price": 5, "description": "Enables guard."},
 	"helmet": {"label": "Helmet", "slot": "head", "price": 3, "protection": 0.20, "description": "Protects the head."},
@@ -21,10 +22,16 @@ var backpack: Array[String] = []
 var gold: int = 0
 
 func can_attack() -> bool:
-	return body.right_arm == "sword"
+	return body.right_arm == "sword" or body.left_arm == "sword"
 
 func can_guard() -> bool:
 	return body.left_arm == "shield"
+
+func has_torch_equipped() -> bool:
+	return body.right_arm == "torch" or body.left_arm == "torch"
+
+func has_weak_guard() -> bool:
+	return not can_guard() and can_attack() and has_torch_equipped()
 
 func damage_multiplier() -> float:
 	var head: Dictionary = ITEMS.get(body.head, {})
@@ -93,6 +100,8 @@ func can_move(item_id: String, destination: String) -> bool:
 	var source := location(item_id)
 	if source.is_empty() or source == destination or not ITEMS.has(item_id):
 		return false
+	if item_id in ["torch", "sword"] and destination in ["left_arm", "right_arm"]:
+		return true
 	return destination == "backpack" or ITEMS[item_id].slot == destination
 
 func move(item_id: String, destination: String) -> bool:

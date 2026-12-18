@@ -58,6 +58,11 @@ func _ready() -> void:
 	light.set_shader_parameter("local_wall_cover", true)
 	_sync_fixtures()
 
+func _lantern() -> void:
+	super._lantern()
+	var level := 1.0 if inventory.has_torch_equipped() else 0.0
+	light.set_shader_parameter("carried_torch", level)
+
 func _fire_position() -> Vector2:
 	return plan.camp - Vector2(0, 25)
 
@@ -223,7 +228,7 @@ func draw_floor_features(canvas: Node2D, view: Rect2) -> void:
 	for fixture: Dictionary in plan.fixtures:
 		var at: Vector2 = fixture.position
 		if not floor_state.lit_fixtures.has(fixture.id) and player.distance_to(at) < 54. and _clear_path(player, at):
-			var label := "F  Light " + String(fixture.kind).capitalize() if expedition.run.torch else "Torch required"
+			var label := "F  Light " + String(fixture.kind).capitalize() if inventory.has_torch_equipped() else "Equip a torch"
 			_feature_label(canvas, at + Vector2(0, 15), label)
 			break
 	var markers: Array = [

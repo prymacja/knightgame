@@ -24,6 +24,6 @@ The run keeps its identity, gold, supplies, inventory, and saved floor changes a
 
 The arena's debug settings include God mode, Spawn random enemy and Limitless mode. Arena restart preserves the current Limitless setting. Game Demo pause includes Suspend and Return, which saves the current expedition and returns to its slot list.
 
-Both demos and the launcher use the same screen CRT pass for scene, HUD and menus. Paused and menu views use flat sampling coordinates so visible button bounds stay aligned with mouse input. Signal effects still apply to the entire frame.
+Both demos and the launcher use the same screen CRT pass for scene, HUD and menus. Gameplay and menus use the same flat sampling coordinates. Pausing keeps the HUD and scene in place and the button bounds aligned with mouse input. Signal effects still apply to the entire frame.
 
 Run `godot --path abbey4 --headless --fixed-fps 60 --script res://tools/game_flow.gd` from the repository root to verify the launcher, independent arena, and in-run teleports.

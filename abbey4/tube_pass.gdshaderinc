@@ -1,7 +1,7 @@
 void fragment() {
 	vec2 origin = TUBE_UV;
 	vec2 f = origin-.5;
-	vec2 uv = TUBE_CURVE ? f*(vec2(1.026,1.034)+f.yx*f.yx*.125)+.5 : origin;
+	vec2 uv = origin;
 	float line = floor(origin.y*720.);
 	float phase = floor(TIME*24.);
 	float jitter = fract(sin(dot(vec2(line,phase),vec2(17.91,31.12)))*4375.5)-.5;

@@ -53,6 +53,41 @@ func _test_wall_fade(game) -> void:
 		return
 	check(false, "generated floor supplied a long wall for the cutaway test")
 
+func _test_close_wall(game) -> void:
+	for wall: Rect2 in game.walls:
+		if wall.size.x < 160. or wall.size.y > 24.:
+			continue
+		var point := Vector2(wall.get_center().x, wall.end.y)
+		var close := point + Vector2(0, 12.)
+		var farther := point + Vector2(0, 62.)
+		if close.distance_to(game._resolve(close, 11.)) > .1 or farther.distance_to(game._resolve(farther, 11.)) > .1:
+			continue
+		game.set_process(false)
+		game.player = farther
+		game._process(0.)
+		await settle()
+		var sample := point + Vector2(38., -27.)
+		var distant := peak(game, sample)
+		game.player = close
+		game._process(0.)
+		await settle()
+		var near := peak(game, sample)
+		print("South wall light readings at 12 and 62 units: ", near, " / ", distant)
+		check(near > distant and distant > .02, "a south-facing brick face gets brighter as the knight hugs the wall")
+		game.set_process(true)
+		return
+	check(false, "found a wall to test close-range light")
+
+func hud_center(image: Image) -> Vector2:
+	var pixels := 0
+	var center := Vector2.ZERO
+	for y in range(18, 68):
+		for x in range(1050, 1230):
+			if image.get_pixel(x, y).get_luminance() > .27:
+				center += Vector2(x, y)
+				pixels += 1
+	return center / float(pixels) if pixels > 0 else Vector2.INF
+
 func _initialize() -> void:
 	call_deferred("_test")
 
@@ -62,7 +97,7 @@ func _test() -> void:
 	await process_frame
 	var flow = current_scene
 	await settle()
-	check(flow.screen_display.visible and not flow.screen_display.effect.get_shader_parameter("curved"),
+	check(flow.screen_display.visible,
 		"the launcher uses the shared CRT pass with aligned controls")
 	var launcher: Image = root.get_texture().get_image()
 	launcher.save_png(OS.get_environment("TEMP").path_join("knight-main-menu.png"))
@@ -111,11 +146,16 @@ func _test() -> void:
 		return
 	game.player = source
 	await settle()
+	var dim := peak(game, clear)
+	demo.buy_supply("torch")
+	demo.inventory.move("torch", "left_arm")
+	await settle()
 	var lit := peak(game, clear)
+	check(lit > dim + .05, "equipping the torch raises the dim lantern to full brightness")
 	check(lit > .10 and peak(game, blocked) < .02, "generated wall blocks the torch while adjacent paving reflects it")
 	var png: Image = root.get_texture().get_image()
 	png.save_png(OS.get_environment("TEMP").path_join("knight-generated-floor.png"))
-	check(game.light.get_shader_parameter("wick").z > .8, "knight uses the original full-strength lantern without supplies")
+	check(game.light.get_shader_parameter("wick").z > .8, "equipped torch uses the original full-strength lantern")
 	var fixtures: Array = game.plan.fixtures
 	game.light_fixture(fixtures[0])
 	game.light_fixture(fixtures[1])
@@ -144,6 +184,7 @@ func _test() -> void:
 	game.floor_state.lit_fixtures.clear()
 	game._sync_fixtures()
 	await _test_wall_fade(game)
+	await _test_close_wall(game)
 	game.player = source
 	var foe = game.Devil.new()
 	foe.pos = source + Vector2(55, 2)
@@ -160,9 +201,12 @@ func _test() -> void:
 	var pushed: Vector2 = game._resolve(game.player, 11.)
 	check(pushed.distance_to(game.player) > 5., "the same rendered wall blocks the knight")
 	game.player = source
+	await settle()
+	var live_hud := hud_center(root.get_texture().get_image())
 	demo.escape()
 	await settle()
 	var paused: Image = root.get_texture().get_image()
+	check(live_hud.distance_to(hud_center(paused)) < 2., "the floor HUD stays in place when pause opens")
 	paused.save_png(OS.get_environment("TEMP").path_join("knight-pause-shared-crt.png"))
 	check(demo.dialog.visible and flow.screen_display.visible and game.external_display,
 		"the pause menu and floor HUD are composited together before CRT")
@@ -172,7 +216,7 @@ func _test() -> void:
 	await settle()
 	check(game.paused and not game.floor_state.mapped.is_empty() and demo.dialog.visible,
 		"survey draws seen ground and pauses the dungeon")
-	check(flow.screen_display.visible and not flow.screen_display.effect.get_shader_parameter("curved"), "pause and HUD share the unwarped screen CRT pass")
+	check(flow.screen_display.visible, "pause and HUD share the unwarped screen CRT pass")
 	var menu: Image = root.get_texture().get_image()
 	menu.save_png(OS.get_environment("TEMP").path_join("knight-filtered-menu.png"))
 	demo.resume_stage()

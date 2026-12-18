@@ -128,6 +128,9 @@ func _resume_slot(slot: int) -> void:
 	run = saved
 	inventory = Inventory.new()
 	Store.restore_inventory(inventory, run.inventory)
+	if run.get("torch", 0) > 0 and not inventory.owns("torch"):
+		inventory.backpack.append("torch")
+	run.erase("torch")
 	_restore_location()
 
 func _restore_location() -> void:
@@ -277,11 +280,11 @@ func _show_supplies() -> void:
 	_panel("Provisioner")
 	surface_service = "supplies"
 	_label("Gold %d   |   Food %d   |   Torch %s   |   Fuel %d" % [
-		inventory.gold, run.food, "owned" if run.torch else "none", run.fuel])
+		inventory.gold, run.food, "equipped" if inventory.has_torch_equipped() else ("in backpack" if inventory.owns("torch") else "none"), run.fuel])
 	for item: String in Store.SUPPLIES:
 		var price: int = Store.SUPPLIES[item]
 		var button := _button("Buy %s   |   %d gold" % [item.capitalize(), price], _buy_and_refresh.bind(item))
-		button.disabled = (item == "torch" and run.torch > 0) or inventory.gold < price
+		button.disabled = (item == "torch" and inventory.owns("torch")) or inventory.gold < price
 	_button("Back", _leave_supplies)
 
 func _leave_supplies() -> void:
@@ -297,10 +300,13 @@ func buy_supply(item: String) -> bool:
 	if not Store.SUPPLIES.has(item):
 		return false
 	var price: int = Store.SUPPLIES[item]
-	if inventory.gold < price or (item == "torch" and run.torch > 0):
+	if inventory.gold < price or (item == "torch" and inventory.owns("torch")):
 		return false
 	inventory.gold -= price
-	run[item] += 1
+	if item == "torch":
+		inventory.backpack.append(item)
+	else:
+		run[item] += 1
 	inventory.changed.emit()
 	return true
 
@@ -333,7 +339,11 @@ func _update_floor_status() -> void:
 	stage.stamina = minf(stage.stamina, stage.stamina_cap)
 
 func _nearby() -> Array:
-	var choices: Array = [[stage.plan.entry, "up", {}], [stage.plan.exit, "down", {}],
+	# A reachable gate takes precedence over nearby props, even in Alert.
+	var exit_at: Vector2 = stage.plan.exit
+	if stage.player.distance_to(exit_at) < 62. and stage._clear_path(stage.player, exit_at):
+		return [exit_at, "down", {}]
+	var choices: Array = [[stage.plan.entry, "up", {}],
 		[stage.plan.camp, "camp", {}]]
 	for cache: Dictionary in stage.plan.containers:
 		if not stage.floor_state.opened.has(cache.id):
@@ -378,7 +388,7 @@ func _interact() -> void:
 		"loot": open_cache(spot[2])
 		"fixture":
 			if not light_fixture(spot[2]):
-				status = "A torch is needed to light this fixture."
+				status = "Equip a torch to light this fixture."
 
 func open_cache(cache: Dictionary) -> bool:
 	if stage.floor_state.opened.has(cache.id):
@@ -404,9 +414,9 @@ func _show_camp() -> void:
 		light_camp()
 		_show_camp()
 	)
-	fire.disabled = stage.floor_state.fire or run.torch <= 0
-	if not run.torch:
-		_label("A torch is needed to light the campfire.")
+	fire.disabled = stage.floor_state.fire or not inventory.has_torch_equipped()
+	if not inventory.has_torch_equipped():
+		_label("Equip a torch to light the campfire.")
 	var meal := _button("Eat   |   1 food", func():
 		eat()
 		_show_camp()
@@ -426,7 +436,7 @@ func _show_camp() -> void:
 	_button("Continue", resume_stage)
 
 func light_camp() -> bool:
-	if not _in_floor() or not stage.is_calm() or stage.floor_state.fire or run.torch <= 0:
+	if not _in_floor() or not stage.is_calm() or stage.floor_state.fire or not inventory.has_torch_equipped():
 		return false
 	stage.light_camp()
 	checkpoint()
@@ -446,7 +456,7 @@ func eat() -> bool:
 	return true
 
 func light_fixture(fixture: Dictionary) -> bool:
-	if run.torch <= 0 or not _in_floor() or stage.floor_state.lit_fixtures.has(fixture.id):
+	if not inventory.has_torch_equipped() or not _in_floor() or stage.floor_state.lit_fixtures.has(fixture.id):
 		return false
 	stage.light_fixture(fixture)
 	status = "%s lit." % String(fixture.kind).capitalize()
@@ -678,7 +688,7 @@ func equipment_locked() -> bool:
 	return _in_floor() and not stage.is_calm()
 
 func supplies() -> Dictionary:
-	return {"food": run.get("food", 0), "torch": run.get("torch", 0), "fuel": run.get("fuel", 0)}
+	return {"food": run.get("food", 0), "fuel": run.get("fuel", 0)}
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo or suspended or not _in_floor() or stage.hp <= 0:
