@@ -35,3 +35,13 @@ Player attacks set `hit_stun` on the enemy. While stunned, an enemy cannot start
 ## Verification
 
 From `abbey4`, run Godot 4.8 with `--fixed-fps 60 --script res://tools/leap.gd` for leap and shield cases, `tools/stun.gd` for sustained chains and committed attacks, and `tools/dragon.gd` for the duel, atlas bounds and bite timing. `tools/slashes.gd` checks moving targets with the rendered slash mask. Use a display and GPU for visual and mask checks. Inspect corners and impacts in play as well as running the scripts.
+
+## State and collision checklist
+
+- Start with `_devil` and the enemy's `mode`, `timer`, `cooldown`, `hit_stun`, `velocity` and landing fields. Attack speed scales active attack timers. Recovery tuning changes recovery timing. Check both timer expiry and movement when adding a state.
+- The Penitent can commit to a lunge from pursuit. A blocked leap retains its landing pose and motion long enough to finish the impact. Check shield contact before the separation pass and test a glancing hit on either side of the guard.
+- The Cantor stores a target position for its cast. Moving the knight after the cast begins should leave the marked blast at that position. The dragon has a larger footprint and a distinct bite timing. Verify route clearance with the larger radius.
+- Repeated player hits refresh stun. Existing windups, lunges and casts continue. Test a new attack request during stun separately from an attack that was already committed.
+- Inspect the sprite and material atlas at a wall corner. The visible upper body can extend beyond its ground footprint. Check both the collision path and the drawing order when a limb passes behind masonry.
+
+For a reproducible encounter, use the pause menu's random spawn control or F3 for the dragon duel. The normal waves provide a separate check of spawn placement and transitions. Debug spawns require a clear nearby location and stop at the active enemy limit.

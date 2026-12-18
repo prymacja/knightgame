@@ -42,3 +42,11 @@ The pause menu's Wear slider controls the density and strength of weathering. At
 ## Checks
 
 From the repository root, `godot --path abbey4 --headless --fixed-fps 60 --script res://tools/passages.gd` checks passages, routes, cover fades and exploration state. `tools/lighting.gd` and `tools/zoom.gd` exercise rendered lighting and zoom behavior. Run those with a working renderer and inspect the scene visually when changing surfaces or draw order.
+
+## Adding a room or obstacle
+
+1. Sketch the intended route and the space reserved for the knight and both enemy radii. Place wall and rock footprints in world coordinates. Check neighboring passages and the northern void boundaries before changing decorative geometry.
+2. Update the drawing and relief registration together. A wall's visible face can extend above its footprint. Keep its lighting blocker identity and the cover index aligned with the footprint arrays.
+3. Regenerate navigation through the existing startup path. Check a small enemy and the dragon on both sides of each new corner. Test direct pursuit and the detour around the obstacle.
+4. Inspect the room at the default distance and at wide zoom. Approach walls from the north and south, then walk behind the Regent's open ribs. Verify the cover fade, the silhouette and the low-bone collision independently.
+5. Compare the room with Wear at zero and at its normal setting. Surface defects should repeat from their seed and follow the material. They should not become collision obstacles unless explicitly represented in the world geometry.

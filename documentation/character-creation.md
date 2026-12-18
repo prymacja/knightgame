@@ -44,3 +44,17 @@ The game design maps some historical ethnonyms to portrait choices. Their meanin
 ## Future integration
 
 Keep the curated source data and name resolution separate from the UI. When implementing the in-game creator, define a saved character schema, explicit confirmation for an unrecognized name, a stable patron ID and handling for missing patronage. Reuse the reviewed rules and retain provenance for debugging. Coat of Arms, persistence and Godot integration remain open work.
+
+## Tracing a preview result
+
+1. The browser loads `character_creator_data.js` before the preview script. The generated bundle carries the calendar, recognized names, aliases, rejected inputs and appearance rules. A stale bundle can make a correct CSV edit appear to have no effect.
+2. The preview normalizes names with Unicode decomposition, removes combining marks and punctuation, and compares lowercase keys. It checks the explicit Jesus block, rejected inputs, accepted aliases and direct catalog matches. A match in the daily roster takes priority when choosing the patron.
+3. An alias can carry a documented exception. The Arthur entry points to Blessed John Thorne under his religious name. Keep the exception visible to the player and preserve its source record when editing the catalog.
+4. The cognomen roll combines generic terms with terms unlocked by the selected appearance. Hair color contributes when hair is present, and a beard can use the selected hair color's beard terms. Changing appearance can reset a previously selected feature cognomen that is no longer unlocked.
+5. Continue displays the preview result. Unknown names require confirmation and can proceed without a patron. A blank name and the blocked name stop the flow. No character is written to a save file.
+
+## Review a data change
+
+Check the source identity and feast evidence before editing the daily roster. Preserve the audit trail for replacements and leave unsupported patronage blank. Rebuild the bundle, then test a roster name, a reviewed alias, an unknown name, Jesus and Arthur. Change hairstyle, hair color and beard independently to check the unlocked list and the random pool.
+
+The preview uses CSS classes for portrait choices. A Godot integration still needs a versioned character schema and assets for those choices. Decide how to store the selected patron ID, name as entered and cognomen before implementing persistence.

@@ -27,3 +27,12 @@ The pause menu controls movement, attack speed, jump, push strength and pose lin
 ## Verification
 
 From `abbey4`, run the Godot 4.8 executable with `--fixed-fps 60 --script res://tools/attack_hold.gd` to check the held pose and trail fade. This test needs a renderer. Use `tools/slashes.gd` for the six swings and contact stalls, `tools/aim.gd` for aim, `tools/controls.gd` for input and guarding, and `tools/stun.gd` for repeated hits and committed attacks. `tools/leap.gd` covers leap and shield impacts. Run mask and visual checks with a display and GPU, and use `--headless` only for tests that support it. See [enemies.md](enemies.md) for enemy state behavior.
+
+## Tracing an attack
+
+1. Follow `_input` for the mouse press, release and double-click window. The queue is consumed by `_knight` in the physics step. Holding the button requests further ordinary cuts. Check the queued stab and stamina adjustment when changing input timing.
+2. Follow `swing`, `swing_duration`, `attack_linger_frames_left` and `attack_pose_hold` together. `swing_phase()` maps time into the baked animation. The hold freezes the attack clock at the endpoint, then recovery consumes the remaining time. Changing the clip length or endpoint requires checking the held frame and trail opacity together.
+3. Follow the renderer's touched and inner-touched dictionaries into `_sweep`. The dictionaries collect contacts between physics ticks. The target's `last_hit` is set once per `swing_id`, so overlapping masks cannot apply a second hit. Inner contact adds knockback only when the target is free to move. Stabs use a separate narrow geometric check.
+4. Follow `_receive` for incoming damage and `_contact_distance` for shield contact. The shield mask is transformed into the facing frame. Guard separation and attack contact share that shape, so test the front tip, sides and rear after any change.
+
+For visual regressions, compare one stationary target and one crossing the edge of a slash. Watch the final extension, the first recovery frame and the last visible trail. Repeat while jumping and while facing diagonally beside a wall. Save debug settings only when they should become the intended local preferences.

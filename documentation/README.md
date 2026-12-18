@@ -5,7 +5,7 @@ Use the guide for the system you are working on. Each guide records the current 
 - [Combat](combat.md)
 - [Enemies](enemies.md)
 - [Lighting](lighting.md)
-- [Aesthetics](aesthetics.md)
+- [Aesthetics and individual inspiration studies](aesthetics.md)
 - [Asset creation pipeline](asset-pipeline.md)
 - [Dungeon](dungeon.md)
 - [Character creation](character-creation.md)

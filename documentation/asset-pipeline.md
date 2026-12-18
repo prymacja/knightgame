@@ -39,3 +39,17 @@ Run commands from the repository root with Godot 4.8 available on PATH. The bake
 The knight's pixel plates can be rebuilt with `godot --path abbey4 --script res://tools/iron.gd`. The Penitent bake requires a working renderer and its source GLB, using `godot --path abbey4 --script res://tools/bake_penitent.gd`. The archived renderer tool can rebuild the Amphisbaena into `abbey4/art` with `godot --path abbey3d --script res://workshop/bake_sprites.gd -- amphisbaena`. This command writes the 2D output and leaves the 3D game code unchanged.
 
 `godot --path abbey4 --headless --script res://tools/bake_specular.gd -- knight` is the older image-based specular generator. Its outputs overwrite the selected map, so check the asset's current authoring route before using it. Import new assets with `godot --path abbey4 --headless --import`, then play and inspect the relevant clips. `tools/dragon.gd`, `tools/attack_hold.gd`, `tools/lighting.gd` and `tools/zoom.gd` provide targeted regression checks.
+
+## Registration and review
+
+| Output | Check before accepting the bake |
+| --- | --- |
+| Color atlas | Transparent padding surrounds every pose. The silhouette stays clear at gameplay scale and contains no detached pixels. |
+| Surface atlas | Pixel coverage and cell placement match the color atlas. The decoded normal or gloss response follows the intended material under a moving lantern. |
+| Metadata | Clip offsets, frame counts, direction counts, cell rectangles and anchors match the generated sheets. Verify the wrap from the last direction to the first. |
+| Trail atlas | Each trail uses the corresponding attack cell and anchor. The full-extension frame, contact samples and fade agree with the gameplay attack. |
+| Source | The editable mesh, rig or pixel-generation script remains available. Record the command and source version used to rebuild the output. |
+
+Review the front, back, left, right and diagonal poses first, then inspect every heading in motion. Compare the feet in idle, walk and attack. For the knight, check the right-hand sword and left-hand shield in the upper diagonal views, and compare the shield position on the ground and in the air. For the Penitent, inspect the four-limbed gait, forward leap and landing against the shield.
+
+The baked Penitent uses an orthographic Godot capture with separate color and surface passes. The knight's pixel plates are authored in `iron.gd`. These routes have different inputs and rebuild commands. Keep source and generated files together when changing a pose. After an import, inspect the atlas in the running game with the lantern moving across the sprite and with CRT both on and off.

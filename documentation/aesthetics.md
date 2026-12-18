@@ -43,52 +43,22 @@ Keep the CRT pass subordinate to the image. True unlit black should remain black
 
 ## Inspirations
 
-The [screenshot index](../insp/game-references/README.md) lists local images and links to their original Steam screenshots. The observations below come from inspecting those images. The files are references for study. Make original game assets and review rights before redistributing reference material in a release.
+The [screenshot index](../insp/game-references/README.md) contains local frames and links to the original storefront images. The guides below describe the visible art, framing, rendering cues and interface, with links to individual frames. They distinguish observations from suggested techniques. Still images cannot establish an engine's shader implementation or animation timing. Reference images are for study. Review rights before redistributing them.
 
-### Primary references
+| Reference | Role | Detailed study |
+| --- | --- | --- |
+| Dungeon Lurker | Primary action staging, scale and room readability | [Study](references/dungeon-lurker.md) |
+| Scorched Sun | Primary cold exploration and distressed encounter illustration | [Study](references/scorched-sun.md) |
+| Your Debt Is Paid | Primary CRT framing, color separation and pixel bleed | [Study](references/your-debt-is-paid.md) |
+| Mondrayn | Textured portraits and asymmetrical creature silhouettes | [Study](references/mondrayn.md) |
+| Ichorous | Organic edges, black space and strong attack shapes | [Study](references/ichorous.md) |
+| Age of Harvest | Graphic overhead architecture and diagrammatic menus | [Study](references/age-of-harvest.md) |
+| Cyclopean: The Great Abyss | Limited value ramps and patterned shading | [Study](references/cyclopean-the-great-abyss.md) |
+| Cyclopean II: The Dreamlands | Rust and cyan separation, framed maps and encounters | [Study](references/cyclopean-ii-the-dreamlands.md) |
+| Darkwood | Partial visibility, environmental storytelling and journal | [Study](references/darkwood.md) |
+| Fear & Hunger | Creature illustration, sparse light and ritual diagrams | [Study](references/fear-and-hunger.md) |
 
-#### Dungeon Lurker
-
-The screenshots show a high-angle combat view, chunky character silhouettes, dark shadows and rough, varied stone. Purple and green ruin lighting separates spaces, while torchlit arches frame the route. Boss scale is immediately readable against the player. Borrow the contrast between a quiet floor and clearly grouped threats, the broken stone contours, and localized warm light. Avoid copying interface icons or flooding every room with the same purple.
-
-#### Scorched Sun
-
-The reference images show cold, dim interiors with localized red accents, red danger areas and tightly framed figures. The detailed illustrated encounter views also use dark frames around the play area. Borrow the contrast between a dim route and a lit focal point, and the restraint in the surrounding architecture. Keep combat readability through position and silhouette without depending on red warning overlays.
-
-### Secondary references
-
-#### Mondrayn
-
-The portraits have dense tarnished detail, imposing asymmetric shapes and ornate frames. The overhead views are mostly dark with rust and muted violet focal points. Borrow the silhouette hierarchy and weathered metal treatment. Reduce fine detail for small sprites.
-
-#### Your Debt Is Paid
-
-The screenshots place brightly colored outlined creatures against dim masonry inside a rounded CRT frame. Scanlines, chromatic separation and soft bleed give the picture a worn display quality. Borrow the subtle signal distortion and limited pools of color, while preserving the game’s own pixel scale and readable UI.
-
-#### Ichorous
-
-The side-view screenshots use sparse black negative space, red and bone-colored edges, and sharply contrasting attack arcs. Dense organic growth frames the playfield. Borrow the separation of attack effects from the background and the restrained highlights on edges. Adapt the ideas to the overhead camera.
-
-#### Age of Harvest
-
-Dark overhead stonework and narrow bands of visibility make corridors and floor patterns legible. The screenshots also show diagrammatic interface elements. Borrow the readable architecture under limited light and the use of distinct floor materials. Preserve a clear route through the dark.
-
-#### Cyclopean: The Great Abyss
-
-The reference screens use green, ochre or cyan monochrome palettes, dense dithering and ornate framed panels. The first-person dungeon views emphasize textures, distance and bright doorways. Borrow limited value ramps and patterned shading. Lord’s Will should vary its muted hues by material and location.
-
-#### Cyclopean II: The Dreamlands
-
-Brick-red dungeon frames and cyan creatures or water form strong complementary pairs. The interface and world share fine engraved textures and narrow value ranges. Borrow the warm and cool separation, especially for silhouettes against masonry. Use the high contrast sparingly.
-
-#### Darkwood
-
-The overhead views show organic silhouettes, heavy occlusion, desaturated greens and isolated pools of light. Red illumination can mark an unsettling location. The illustrated journal has a physical, hand-drawn quality. Borrow uneven natural contours and partial visibility. The cone in some images is a reference for contrast, not a requirement for the knight’s circular light.
-
-#### Fear & Hunger
-
-The screenshots alternate between dim overhead corridors and large, hand-illustrated enemy portraits. Bone, gray stone, brown and muted red support a grim tone. The dungeon light pool makes a small portion of the scene readable. Borrow the sense of scale, unsettling anatomical shapes and sparse light. Preserve enough detail for combat at the game camera distance.
-
+Use Vermis as the shared direction when references disagree. Choose the reference's relevant feature for the scene, such as a silhouette, surface or menu treatment. Compare the result at gameplay scale and under the lantern. Keep varied muted hues across materials and locations, with isolated warm accents.
 ## Review checklist
 
 1. Compare the asset at native scale and in a normal play session. Check 8-direction consistency for actors and avoid outlines that do not match neighboring sprites.

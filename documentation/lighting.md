@@ -58,3 +58,11 @@ godot --path . --fixed-fps 60 --script res://tools/zoom.gd
 ~~~
 
 [lighting.gd](../abbey4/tools/lighting.gd) checks dark corners, front-facing brickwork, guard occlusion, skeleton overlap and trail compositing. [zoom.gd](../abbey4/tools/zoom.gd) covers zoom stability. Inspect a live session as well when changing a shader, since fixed fixtures cannot cover every angle.
+
+## Diagnosing a lighting change
+
+1. Isolate the material in a small scene or a reproducible position. Compare a floor slab, a wall face and a boulder under the same lantern. Check the color pass and its matching relief or material data before adjusting the shader.
+2. Move the lantern from the exposed side of a wall to the opposite side and around the corner. A face should receive direct light only when visible from the source. Check the blocker footprint, blocker identity and receiver height together when a corner leaks.
+3. For a missing glint, check the material tag, normal or slab tilt, light direction and roughness response. Move across a joint. The reflection should break at the joint and follow each face. Check a dusty patch against a smoother patch with Wear above zero.
+4. Compare the same position at several camera distances with CRT on and off. Look for texel crawling, moving dither and unstable sprite edges. The zoom pass samples the lit image, so check the lighting buffer separately from the display treatment.
+5. Set Wear to zero and inspect the scene again. Generated growth, grime and water should disappear. Intentional architecture and combat blood remain. Brightness controls light strength, while saturation and dithering affect separate aspects of the result.
