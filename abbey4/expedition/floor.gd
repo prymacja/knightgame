@@ -156,16 +156,24 @@ func _touches_face(section: FaceSection, reach: float) -> bool:
 		var side := wall.position.x-.5 if player.x<wall.position.x else wall.end.x+.5
 		var point := Vector2(side,player.y)
 		return side>=section.left-.5 and side<=section.right+.5 and player.distance_to(point)<=reach and _clear_path(player,point)
-	var y := wall.position.y-.5
-	var nearest := clampf(player.x,section.left+.5,section.right-.5)
-	if player.distance_squared_to(Vector2(nearest,y))>reach*reach:
+	# A wall can cover lit paving well before the lamp reaches its base.
+	# Probe the projected area on the player's side, including the end
+	# of a section where a corner can hide the ray to the base.
+	var base := wall.position.y-.5
+	var top := wall.position.y-wall_face_height()
+	var nearest_y := clampf(player.y,top,base)
+	var nearest_x := clampf(player.x,section.left+.5,section.right-.5)
+	var reach_squared := reach*reach
+	var nearest := Vector2(nearest_x,nearest_y)
+	if player.distance_squared_to(nearest)>reach_squared:
 		return false
-	# Sample the span as well as the nearest point to catch a partially
-	# exposed section around a corner or boulder.
-	for x: float in [nearest,section.left+.5,(section.left+section.right)*.5,section.right-.5]:
-		var target := Vector2(x,y)
-		if player.distance_squared_to(target)<=reach*reach and _clear_path(player,target):
-			return true
+	if _clear_path(player,nearest):
+		return true
+	for x: float in [section.left+.5,(section.left+section.right)*.5,section.right-.5,nearest_x]:
+		for y: float in [base,nearest_y,top]:
+			var target := Vector2(x,y)
+			if player.distance_squared_to(target)<=reach_squared and _clear_path(player,target):
+				return true
 	return false
 
 func _update_face_fades(step: float) -> void:

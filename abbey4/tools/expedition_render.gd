@@ -52,6 +52,19 @@ func _test_wall_fade(game) -> void:
 		print("Wall samples (near, torch far, dim far): ",open," / ",torch_far," / ",_wall_count(game,far,index))
 		check(open==0 and _wall_count(game,nearby,index)==0 and _wall_count(game,far,index)>60,
 			"direct light fully clears the near section while distant masonry stays solid")
+		# Approach diagonally with the dim lamp. The base is out of
+		# range but its projection overlaps visible paving.
+		game.player = Vector2(start.x,wall.position.y-112.)
+		for offset in [-6.,0.,6.]:
+			game.player.x = start.x+offset
+			for i in 32:
+				game._update_cover(1./60.)
+			game._process(0.)
+			await settle()
+			check(_wall_count(game,nearby,index)==0,
+				"no masonry strip obscures lit paving at lateral offset %d" % offset)
+		root.get_texture().get_image().save_png(OS.get_environment("TEMP").path_join("knight-wall-strip.png"))
+		game.player.x = start.x
 		game.inventory.move("torch","left_arm")
 		game.player.y = wall.end.y+24.
 		for i in 15:

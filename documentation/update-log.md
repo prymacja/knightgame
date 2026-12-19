@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-19T08:10:38+01:00
+
+Fixed a narrow black strip at the end of a wall by checking lantern reach across its projected height. Added a renderer regression for three lateral positions with the wall base outside the dim lantern's reach.
+
+Affected paths: abbey4/expedition/floor.gd, abbey4/tools/expedition_render.gd, documentation/lighting.md and documentation/update-log.md.
+
 ## 2026-12-19T08:04:36+01:00
 
 Restored dark, solid horizontal and vertical wall bases during cutaways. Kept the thin collision highlights and added renderer checks across both wall footprints.
