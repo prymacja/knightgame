@@ -32,7 +32,7 @@ float transmission(int id, vec4 box, vec2 src, vec2 ray, vec2 heights) {
 
 // A visual cutaway never changes a ray. Test the segment bounds and
 // segment normal against every footprint, including the receiver's wall.
-// Wall receivers sit just outside their south face. Closed corners block
+// Wall receivers sit just outside the visible face. Closed corners block
 // even an exactly tangent ray. Feather only on the clear side.
 float soft_visibility(vec2 src, vec2 target, int owner, int source_support, vec2 heights) {
 	vec2 ray=target-src;
@@ -43,16 +43,15 @@ float soft_visibility(vec2 src, vec2 target, int owner, int source_support, vec2
 	float visibility=1.;
 	for(int i=0;i<15;i++) {
 		vec4 box=walls[i];
-		// Include the penumbra outside the ray bounds. A hard AABB skip
-		// here used to remove an entire grazing shadow on one frame.
-		vec2 separation=max(box.xy-hi,lo-box.zw);
-		float edge=max(separation.x,separation.y);
-		if (edge>=2.) continue;
+		// Reject separated segments before measuring the silhouette. The
+		// infinite line may cross a long wall beyond the receiver, even
+		// when every point of the actual ray stays on the exposed side.
+		if (hi.x<box.x || lo.x>box.z || hi.y<box.y || lo.y>box.w) continue;
 		vec2 center=(box.xy+box.zw)*.5;
 		vec2 half_size=(box.zw-box.xy)*.5;
 		float projection=dot(center-src,side);
 		float gap=abs(projection)-dot(half_size,abs(side));
-		if (gap<=.001 && edge<=0.) {
+		if (gap<=.001) {
 			if (opening_count==0) return 0.;
 			visibility*=transmission(i,box,src,ray,heights);
 			if (visibility<=0.) return 0.;
@@ -61,11 +60,7 @@ float soft_visibility(vec2 src, vec2 target, int owner, int source_support, vec2
 		vec2 corner=center-sign(projection)*sign(side)*half_size;
 		float along=max(1.,dot(corner-src,axis));
 		float penumbra=clamp(5.*(ray_length-along)/along,.01,24.);
-		// Taper only outside the silhouette. At the receiver end the
-		// penumbra contracts to zero so paving stays lit up to contact.
-		float fade=max(smoothstep(0.,penumbra,gap),
-			smoothstep(0.,min(2.,penumbra),edge));
-		visibility=min(visibility,fade);
+		visibility=min(visibility,smoothstep(0.,penumbra,gap));
 	}
 	for(int i=0;i<11;i++) {
 		vec3 rock=rocks[i];

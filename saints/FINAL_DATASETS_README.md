@@ -2,6 +2,10 @@
 
 These files are the current working data package for the Lord's Will name and patron-saint feature. The game-facing calendar is `saints_calendar_by_day_366_FINAL.csv`: one distinct male saint or blessed, and one normalized given-name family, assigned to every Gregorian calendar date including February 29. It retains source dates, assignment dates, feast/commemoration sources, lifespan, description, status and sourced patronage when available.
 
+## Archived images
+
+The original saint images are stored in `saint_images.zip`. The game does not load them at runtime. To restore the files from the repository root in PowerShell, run `Expand-Archive -LiteralPath .\saints\saint_images.zip -DestinationPath .\saints\saint_images`. The extracted directory is ignored by Git.
+
 ## Main data
 
 - `saints_master_FINAL.csv` / `.sqlite`: consolidated source catalog.

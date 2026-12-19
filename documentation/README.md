@@ -17,7 +17,7 @@ Use the guide for the system you are working on. Each guide records the current 
 
 ## Rules for contributors
 
-1. Work on Abbey4 for the playable game. Treat the older projects as reference material.
+1. Work on Abbey4 for the playable game. Retired projects remain available in Git history.
 2. Read the relevant guide before editing. Check source files when a guide and the implementation disagree.
 3. Follow the Vermis style guide for every new asset. Keep the palette, pixel scale, lighting and silhouettes consistent with the game.
 4. Update the relevant guide when behavior or production steps change. Clearly mark proposals and unfinished work.

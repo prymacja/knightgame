@@ -20,20 +20,21 @@ func _clearance(game) -> void:
 	game.obstacles = [] as Array[Vector3]
 	var wall := Rect2(400,100,200,20)
 	game.walls = [wall]
-	check(game._resolve_player(Vector2(500,98)).y==89. and game._resolve_player(Vector2(500,122)).y==141.,
-		"north approach keeps the old stop and the south face gains five pixels")
+	check(game._resolve_player(Vector2(500,98)).y==89. and game._resolve_player(Vector2(500,122)).y==151.,
+		"north approach keeps the old stop and the south face gains ten pixels")
 	check(game._resolve_player(Vector2(399,110)).x==379. and game._resolve_player(Vector2(601,110)).x==621.,
 		"both ends keep five pixels of additional space")
 	game.walls = [Rect2(400,100,20,200)]
-	check(game._resolve_player(Vector2(410,99)).y==79. and game._resolve_player(Vector2(410,301)).y==321.
+	check(game._resolve_player(Vector2(410,99)).y==79. and game._resolve_player(Vector2(410,301)).y==331.
 		and game._resolve_player(Vector2(399,200)).x==379. and game._resolve_player(Vector2(421,200)).x==441.,
-		"vertical walls have clearance on all four sides")
+		"vertical walls use the same ten pixels from below and five from the sides")
 	game.walls = saved
 	game.obstacles = rocks
 
 func _generation() -> void:
 	var valid := true
 	var exposure_ok := true
+	var arches_ok := true
 	var deterministic := true
 	var wall_features := true
 	var existing_seeds := true
@@ -47,6 +48,11 @@ func _generation() -> void:
 				valid = false
 				print("Invalid seed ", seed_value, " depth ", depth)
 				continue
+			for gap: Rect2 in plan.arches:
+				arches_ok = arches_ok and plan.doorways.any(func(p): return gap.has_point(p))
+				for solid: Rect2 in plan.walls:
+					arches_ok = arches_ok and not gap.intersects(solid)
+			arches_ok = arches_ok and plan.arches.size()==plan.doorways.size()
 			for wall: Rect2 in plan.walls:
 				var runs := Floor.exposed_runs(wall,plan.walls)
 				for x in range(int(wall.position.x)+1,int(wall.end.x),2):
@@ -71,8 +77,11 @@ func _generation() -> void:
 					break
 			for feature: Dictionary in plan.gates + plan.fixtures:
 				if feature.wall < 0:
-					wall_features = wall_features and feature.kind == "candle" and feature.count >= 1
+					wall_features = wall_features and (feature.kind=="brazier" or (feature.kind=="candle" and feature.count>=1))
+					if feature.id.begins_with("wall_light_"):
+						wall_features = wall_features and Layout._clear(feature.sill,10.,plan.walls,plan.rocks)
 					continue
+				wall_features = wall_features and feature.kind in ["entry","exit","torch"]
 				var wall: Rect2 = plan.walls[feature.wall]
 				wall_features = wall_features and is_equal_approx(feature.sill.y,wall.end.y) and feature.position.y > wall.end.y
 			if depth == 0:
@@ -87,16 +96,17 @@ func _generation() -> void:
 	joins.reverse()
 	check(Floor.exposed_runs(edge,joins)==expected,"wall exposure is independent of neighbour order")
 	check(exposure_ok,"south edge visibility matches collision occupancy across all generated layouts")
+	check(arches_ok,"arches span the generated passages without covering wall footprints")
 	check(valid, "48 layouts pass route, obstacle and spawn-clearance validation")
 	check(existing_seeds, "wall features preserve original geometry, foes and caches for tested seeds")
-	check(wall_features, "stairs and fixtures attach to south-facing masonry")
+	check(wall_features, "only stairs and torches attach to masonry, candles and braziers have clear ground")
 	check(deterministic, "generated geometry, spawns and loot reproduce for the same seed")
 	check(signatures.size() == 12 and populations.size() == 3, "seeds vary geometry and monastery populations")
 	check(alternate, "at least one seed retains a route after an alternate door is blocked")
 
 func _walk(game, target: Vector2) -> bool:
-	var grid := Layout.route_grid(game.plan)
-	var path := grid.get_point_path(Layout.cell_at(game.player), Layout.cell_at(target))
+	var grid: AStarGrid2D = game.player_grid()
+	var path := grid.get_point_path(game._cell(game.player,grid),game._cell(target,grid))
 	if path.is_empty():
 		return false
 	for point in path:
@@ -134,7 +144,7 @@ func _test() -> void:
 		check(demo.run.location == "floor" and demo.run.depth == 0, "fresh process resumes the saved floor")
 		check(demo.stage.floor_state.broken.size() == 1 and demo.stage.floor_state.opened.size() == 1, "destroyed rubble and opened cache survive process restart")
 		check(demo.stage.enemies.size() + 1 == demo.stage.plan.enemies.size(), "killed enemy does not respawn")
-		check(demo.stage.floor_state.lit_fixtures.size() == 1, "lit wall fixture survives process restart")
+		check(demo.stage.floor_state.lit_fixtures.size() == 1, "lit fixture survives process restart")
 		demo.stage.hp = 0
 		demo._process(0.)
 		check(demo.store.load_slot(slot).is_empty(), "death removes the suspended slot")
@@ -228,7 +238,7 @@ func _test() -> void:
 	check(not dungeon.guard, "holding guard cannot reset single-block recovery")
 	attacker.pos = old_pos
 	check(demo.light_fixture(fixture) and demo.run.fuel == 2 and dungeon.floor_state.lit_fixtures.has(fixture.id),
-		"torch lights a wall fixture without consuming fuel")
+		"torch lights a fixture without consuming fuel")
 	var cache: Dictionary = dungeon.plan.containers[0]
 	check(demo.open_cache(cache) and not demo.open_cache(cache), "a cache pays once")
 	var rubble: Dictionary = dungeon.plan.breakables[0]

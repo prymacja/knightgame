@@ -434,18 +434,56 @@ func _test_foreground(game) -> void:
 		var tags: Image = game.surface_buffer.get_texture().get_image().get_region(rect)
 		var sword: Image = game.lit.get_texture().get_image().get_region(rect)
 		var leaks := 0
+		var guard_pixels := 0
 		for y in rect.size.y:
 			for x in rect.size.x:
 				var tag := tags.get_pixel(x,y)
-				if tag.b<.93 or roundi(tag.g*32.)!=id+1 or guarded.get_pixel(x,y)!=sword.get_pixel(x,y):
+				if guarded.get_pixel(x,y)!=sword.get_pixel(x,y): guard_pixels+=1
+				if tag.b<.93 or roundi(tag.g*32.)!=id+1:
 					leaks+=1
-		check(leaks==0,"a horizontal foreground wall hides both guard and downward thrust (%d leaks)" % leaks)
+		check(leaks==0 and guard_pixels>0,"foreground masonry hides the thrust and retains the guard (%d leaks, %d guard pixels)" % [leaks,guard_pixels])
 		game.swing = 0.
 		game.cut = 0
 		game.player = original
 		game.set_process(true)
 		return
 	check(false,"found a horizontal wall to check foreground clipping")
+
+func _test_archways(game) -> void:
+	var original: Vector2 = game.player
+	for gap: Rect2 in game.plan.arches:
+		game.player = gap.get_center()
+		await settle()
+		var tags: Image = game.surface_buffer.get_texture().get_image()
+		var cell := Vector2i((game.player+game.painting.position)*.5)
+		check(absf(tags.get_pixelv(cell).b-.18)<.004 and game._resolve_player(game.player)==game.player,
+			"arch obscures the knight over a walkable passage at %s" % game.player)
+	game.player = original
+
+func _test_guard_opacity() -> void:
+	var buffer := SubViewport.new()
+	buffer.size = Vector2i(16,16)
+	buffer.transparent_bg = true
+	buffer.disable_3d = true
+	buffer.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(buffer)
+	var surfaces := Image.create_empty(16,16,false,Image.FORMAT_RGBA8)
+	surfaces.fill(Color.BLACK)
+	surfaces.fill_rect(Rect2i(8,0,8,16),Color(.3,1./32.,.98))
+	var guard := ColorRect.new()
+	guard.size = Vector2(16,16)
+	var shader := ShaderMaterial.new()
+	shader.shader = preload("res://guard_mask.gdshader")
+	shader.set_shader_parameter("surfaces",ImageTexture.create_from_image(surfaces))
+	shader.set_shader_parameter("foreground_walls",1)
+	shader.set_shader_parameter("expedition",true)
+	guard.material = shader
+	buffer.add_child(guard)
+	await RenderingServer.frame_post_draw
+	var pixels := buffer.get_texture().get_image()
+	check(pixels.get_pixel(7,8).a>.99 and absf(pixels.get_pixel(8,8).a-.5)<.01,
+		"adjacent guard pixels are opaque over floor and half opaque over stone")
+	buffer.queue_free()
 
 func _test_guard_shape(game) -> void:
 	var mask: Image = game.weak_guard_mask.get_image()
@@ -540,7 +578,7 @@ func _test_equipment_grid(flow) -> void:
 		and restored.item_at("backpack",1) == "reinforced_helm","accessory and backpack squares survive the run save format")
 	panel.hide()
 
-func _test_wall_candle(game, fixture: Dictionary) -> void:
+func _test_floor_candle(game, fixture: Dictionary) -> void:
 	var foot: Vector2 = game._fixture_foot(fixture)
 	game.player = foot+Vector2(70.,34.)
 	await settle()
@@ -549,8 +587,8 @@ func _test_wall_candle(game, fixture: Dictionary) -> void:
 	await settle()
 	var behind := _candle_pixels(game,fixture,false)
 	check(front.x > 8 and behind.x == 0,
-		"a wall candle is visible only from its exposed side")
-	check(front.y>.02 and behind.y<.01,"the supporting wall casts a full shadow over the candle from behind")
+		"a floor candle is visible from the room and hidden behind masonry")
+	check(front.y>.02 and behind.y<.01,"the intervening wall casts a full shadow over the candle from behind")
 	game.light_fixture(fixture)
 	await settle()
 	var hidden_body := _candle_pixels(game,fixture,false)
@@ -571,7 +609,7 @@ func _candle_pixels(game, fixture: Dictionary, flame: bool) -> Vector2:
 	var image: Image = game.surface_buffer.get_texture().get_image()
 	var lit_image: Image = game.lit.get_texture().get_image()
 	var owner: int = fixture.wall
-	var wick: Vector2 = game.projected_wick(fixture)
+	var wick: Vector2 = game._candle_wick(fixture,0)
 	var center := Vector2i((wick+game.painting.position)*.5)
 	var result := Vector2.ZERO
 	for y in range(center.y-5,center.y+10):
@@ -663,6 +701,33 @@ func _test_area(buffer: SubViewport, lamp: ShaderMaterial, boxes: PackedVector4A
 		levels[roundi(value*100.)]=true
 	check(first<.01 and last>.08 and levels.size()>=4 and largest<last*.55,
 		"threshold shadow clears progressively (%d levels, largest change %.3f of %.3f)" % [levels.size(),largest,last])
+	# Long exposed faces, as in seed 1349064738. All rays end a quarter
+	# unit outside the wall. Their extensions beyond the receiver must
+	# contribute no shadow, including at the opposite ends of each face.
+	boxes[0]=Vector4(-9010,-9010,-9000,-9000)
+	lamp.set_shader_parameter("walls",boxes)
+	await RenderingServer.frame_post_draw
+	var loss := 0.
+	for box: Vector4 in [Vector4(-600,12.,600,32.75),Vector4(-600,95.25,600,115.),
+			Vector4(12.,-600,32.75,600),Vector4(95.25,-600,115.,600)]:
+		var vertical := box.w-box.y>box.z-box.x
+		var point := Vector2(65,53) if vertical else Vector2(25,53)
+		lamp.set_shader_parameter("player",point)
+		boxes[0]=Vector4(-9010,-9010,-9000,-9000)
+		lamp.set_shader_parameter("walls",boxes)
+		await RenderingServer.frame_post_draw
+		var reference := buffer.get_texture().get_image()
+		boxes[0]=box
+		lamp.set_shader_parameter("walls",boxes)
+		await RenderingServer.frame_post_draw
+		var actual := buffer.get_texture().get_image()
+		for i in range(2,62):
+			var cell := Vector2i(16 if box.x<65 else 47,i) if vertical else Vector2i(i,16 if box.y<53 else 47)
+			loss=maxf(loss,reference.get_pixelv(cell).get_luminance()-actual.get_pixelv(cell).get_luminance())
+	check(loss<.005,"no false shadows on four exposed wall planes (maximum loss %.4f)" % loss)
+	boxes[0]=Vector4(48.,65.,68.,128.)
+	lamp.set_shader_parameter("walls",boxes)
+	lamp.set_shader_parameter("player",Vector2(25,53))
 	lamp.set_shader_parameter("perspective",false)
 	await RenderingServer.frame_post_draw
 	var single := buffer.get_texture().get_image().get_pixel(52,32).get_luminance()
@@ -1021,7 +1086,7 @@ func _test() -> void:
 	await _test_flame_depth(game,game.plan.fixtures[2],-1.,true)
 	await _test_flame_depth(game,game.plan.fixtures[2],12.,false)
 	await _test_boulder_candle(game)
-	await _test_wall_candle(game,game.plan.fixtures[0])
+	await _test_floor_candle(game,game.plan.fixtures[0])
 	var mount_center: float = game.TORCH_MOUNT_LIFT.y+game.WALL_TORCH.get_height()
 	check(game.wall_face_height()>=70.*1.5 and absf(mount_center-42.)<=3.,
 		"expedition walls clear the knight by at least 50 percent and the sconce sits at shoulder height")
@@ -1030,7 +1095,9 @@ func _test() -> void:
 	check(game._resolve(inside,11.).distance_to(inside)>11.,
 		"the wall blocks movement through its torch mount")
 	game.player = source
+	await _test_archways(game)
 	await _test_foreground(game)
+	await _test_guard_opacity()
 	await _test_guard_shape(game)
 	var foe = game.Devil.new()
 	foe.pos = source + Vector2(55, 2)

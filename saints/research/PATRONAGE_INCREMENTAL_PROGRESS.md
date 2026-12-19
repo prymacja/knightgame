@@ -8,7 +8,6 @@ Updated: 2026-12-17
 - Patronage: 346 sourced entries; 162 same-day replacements; 20 unresolved.
 - User-directed pins remain John the Evangelist (Dec 27), Thomas Aquinas (Mar 7, medieval Dominican *Dies natalis*), and no Jesus entry.
 - Current final outputs: `../saints_calendar_by_day_366_FINAL.csv`, `../saints_calendar_by_day_366_FINAL.xlsx`, `../patronage_evidence_FINAL.csv`, `../patronage_assignment_audit_FINAL.csv`, `../patronage_external_candidates_FINAL.csv`, `../saints_game_catalog_FINAL.sqlite`, and `../../character_creator_data.js`.
-- The previous handover is `../HANDOVER_PROMPT_patronage_calendar.md`.
 
 ## Unresolved dates at this checkpoint
 

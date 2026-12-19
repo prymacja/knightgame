@@ -42,6 +42,7 @@ func _ready() -> void:
 	markers.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var mask:=ShaderMaterial.new()
 	mask.shader=preload("res://guard_mask.gdshader")
+	mask.set_shader_parameter("expedition",game.has_method("draw_wall_details"))
 	mask.set_shader_parameter("surfaces",game.surface_buffer.get_texture())
 	reticle.material=mask
 	reticle.draw.connect(_barrier.bind(reticle))
@@ -130,6 +131,11 @@ func _barrier(target: Node2D) -> void:
 	var origin: Vector2 = game.WEAK_ORIGIN if weak else game.SHIELD_ORIGIN
 	var size := mask.get_size()
 	target.draw_set_transform(center,game.direction.angle()-PI*.5)
+	if game.has_method("draw_wall_details"):
+		target.material.set_shader_parameter("fill",guard_fill)
+		target.draw_texture(mask,-origin)
+		target.draw_set_transform(Vector2.ZERO)
+		return
 	target.draw_texture(mask,-origin,Color(.64,.64,.64,.52))
 	var extent: float = size.x*guard_fill
 	if extent>0.:

@@ -4,7 +4,9 @@
 
 [Playable Demo](playable-demo.md) generates four persistent floors through a separate scene and layout adapter. It shares the arena renderer, collision and actor code while supplying its own footprints, state and encounters. The sections below describe the original Demo Dungeon.
 
-The procedural expedition projects all four sides of solid walls outward from the knight. The existing brick courses widen with height and disappear into darkness overhead. Gates retain their original interaction points. Horizontal walls south of the knight cover any portion of the knight or equipment crossing their near face. The player keeps five extra native pixels of clearance from walls except on the north edge of horizontal walls. Narrow gaps prioritize physical collision over this extra space. The buffer leaves enemy movement, shadow rays and interaction points unchanged. See [lighting](lighting.md) for projection, shadows and optional light openings.
+The procedural expedition projects all four sides of solid walls outward from the knight. The existing brick courses widen with height and disappear into darkness overhead. Gates retain their original interaction points. Horizontal walls south of the knight cover any portion of the knight or equipment crossing their near face. Approaching from below leaves ten extra native pixels of clearance. Side approaches and the north ends of vertical walls leave five. The top edge of a horizontal wall retains its original collision radius. The exit guide uses the same padded geometry as movement. Narrow gaps prioritize physical collision over this extra space. The buffer leaves enemy movement, shadow rays and interaction points unchanged. See [lighting](lighting.md) for projection, shadows and optional light openings.
+
+Each of the five generated doorways carries a curved stone arch. The arch uses the exact gap between the snapped jambs in either orientation. Its overhead span can hide the knight while leaving the passage open to movement, attacks and light below it.
 
 ## Current construction
 

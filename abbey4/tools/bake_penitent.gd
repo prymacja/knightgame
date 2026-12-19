@@ -17,7 +17,7 @@ func _initialize():
 	var kind:="penitent"
 	var doc:=GLTFDocument.new()
 	var state:=GLTFState.new()
-	if doc.append_from_file(ProjectSettings.globalize_path("res://../abbey3d/assets/penitent.glb").simplify_path(),state)!=OK:
+	if doc.append_from_file(ProjectSettings.globalize_path("res://../asset_sources/assets/penitent.glb").simplify_path(),state)!=OK:
 		quit(1)
 		return
 	var scene:=doc.generate_scene(state)

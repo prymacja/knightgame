@@ -29,8 +29,9 @@ static func generate(seed_value: int, floor_index: int) -> Dictionary:
 			return plan
 	return {}
 
-static func _horizontal(walls: Array[Rect2], y: float, left: float, right: float, doors: Array, half: float) -> void:
+static func _horizontal(walls: Array[Rect2], arches: Array[Rect2], y: float, left: float, right: float, doors: Array, half: float) -> void:
 	for center in doors:
+		arches.append(Rect2(center-half,y-10,2.*half,20))
 		walls.append(Rect2(left, y - 10, center - half - left, 20))
 		left = center + half
 	walls.append(Rect2(left, y - 10, right - left, 20))
@@ -59,8 +60,9 @@ static func _layout(rng: RandomNumberGenerator) -> Dictionary:
 		south_doors.remove_at(rng.randi_range(0, 1))
 	else:
 		north_doors.remove_at(rng.randi_range(0, 1))
-	_horizontal(walls, hall_top, 20, width - 20, north_doors, rng.randi_range(24, 31) * 2.)
-	_horizontal(walls, hall_bottom, 20, width - 20, south_doors, rng.randi_range(24, 31) * 2.)
+	var arches: Array[Rect2] = []
+	_horizontal(walls, arches, hall_top, 20, width - 20, north_doors, rng.randi_range(24, 31) * 2.)
+	_horizontal(walls, arches, hall_bottom, 20, width - 20, south_doors, rng.randi_range(24, 31) * 2.)
 	var bend := floorf(hall_top * rng.randf_range(.30, .42) / 2.) * 2.
 	var offset := rng.randi_range(24, 49) * 2. * flip.x
 	var jog := north_split + offset
@@ -72,6 +74,11 @@ static func _layout(rng: RandomNumberGenerator) -> Dictionary:
 	var lower_door := floorf(lerpf(hall_bottom, height - 20, rng.randf_range(.44, .57)) / 2.) * 2.
 	walls.append(Rect2(south_split - 10, hall_bottom, 20, lower_door - 47 - hall_bottom))
 	walls.append(Rect2(south_split - 10, lower_door + 47, 20, height - 20 - lower_door - 47))
+	arches.append(Rect2(jog-10,upper_door-46,20,92))
+	arches.append(Rect2(south_split-10,lower_door-47,20,94))
+	for index in arches.size():
+		var opening := arches[index]
+		arches[index] = Rect2(project.call(opening.position),project.call(opening.end)-project.call(opening.position)).abs()
 	for index in walls.size():
 		var box := walls[index]
 		walls[index] = Rect2(project.call(box.position), project.call(box.end) - project.call(box.position)).abs()
@@ -91,7 +98,7 @@ static func _layout(rng: RandomNumberGenerator) -> Dictionary:
 	var top_openings := north_doors.map(func(x): return project.call(Vector2(x, hall_top)))
 	var bottom_openings := south_doors.map(func(x): return project.call(Vector2(x, hall_bottom)))
 	return {
-		"walls": walls, "rooms": rooms, "entry": rooms[arrival], "exit": rooms[stairs],
+		"walls": walls, "arches": arches, "rooms": rooms, "entry": rooms[arrival], "exit": rooms[stairs],
 		"doorways": top_openings + bottom_openings + [project.call(Vector2(jog, upper_door)),
 			project.call(Vector2(south_split, lower_door))],
 		"route_alternates": top_openings if double_north else bottom_openings,
@@ -239,6 +246,14 @@ static func _add_wall_features(plan: Dictionary, rng: RandomNumberGenerator) -> 
 		var index: int = plan.fixtures.size()
 		fixture.id = "wall_light_%d" % index
 		fixture.kind = kinds[index]
+		# Keep the original seed, interaction point and save ID. Only torches
+		# attach to masonry. The others stand on the clear approach tile.
+		if fixture.kind!="torch":
+			fixture.wall = -1
+			fixture.sill += Vector2.DOWN*(36. if fixture.kind=="brazier" else 28.)
+			if fixture.kind=="candle":
+				fixture.count = 1
+				fixture.lift = 0.
 		plan.fixtures.append(fixture)
 		if plan.fixtures.size() == kinds.size():
 			break
@@ -267,7 +282,7 @@ static func _add_wall_features(plan: Dictionary, rng: RandomNumberGenerator) -> 
 		break
 	return true
 
-static func route_grid(plan: Dictionary, blocked_door := Vector2.INF) -> AStarGrid2D:
+static func route_grid(plan: Dictionary, blocked_door := Vector2.INF, radius := ROUTE_RADIUS) -> AStarGrid2D:
 	var grid := AStarGrid2D.new()
 	grid.region = Rect2i(Vector2i.ZERO, Vector2i(BOUNDS.size / CELL))
 	grid.cell_size = Vector2.ONE * CELL
@@ -278,7 +293,7 @@ static func route_grid(plan: Dictionary, blocked_door := Vector2.INF) -> AStarGr
 		for x in grid.region.size.x:
 			var cell := Vector2i(x, y)
 			var p := grid.get_point_position(cell)
-			grid.set_point_solid(cell, (blocked_door != Vector2.INF and p.distance_to(blocked_door) < 75.) or not _clear(p, ROUTE_RADIUS, plan.walls, plan.rocks))
+			grid.set_point_solid(cell, (blocked_door != Vector2.INF and p.distance_to(blocked_door) < 75.) or not _clear(p, radius, plan.walls, plan.rocks))
 	return grid
 
 static func cell_at(p: Vector2) -> Vector2i:

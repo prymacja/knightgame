@@ -10,14 +10,12 @@ On Windows, install Godot 4.8 and double-click [Play.cmd](Play.cmd). The launche
 | --- | --- |
 | [abbey4](abbey4/Play.cmd) | Active Godot 4.8 project. Startup opens the [Dungeon Demo, Game Demo and Settings launcher](documentation/game-flow.md). |
 | [documentation](documentation/README.md) | System guides, working rules and update history. Start here for focused work. |
-| [abbey3d](abbey3d/README.md) | Retired 3D experiment. Keep for reference. |
+| [asset_sources](asset_sources/README.md) | Editable models and the Penitent bake source. |
 | [insp/game-references](insp/game-references/README.md) | Game screenshots and visual references. |
 | [insp/planning-visuals](insp/planning-visuals/torchlight-reveal.html) | Early torchlight planning study. |
 | [saints](saints/FINAL_DATASETS_README.md) | Research, curated saint datasets and character creator inputs. |
 | [character_creator_preview.html](character_creator_preview.html) | Browser reference for the [in-game character creator](documentation/character-creation.md). |
-| art, scenes, scripts, project.godot3 | Earlier Godot 3 project and assets, retained for reference. Rename the configuration to project.godot to open it with Godot 3. |
 | combat-tuning.json | Saved Abbey4 tuning preferences. |
-| HANDOVER.md | Historical development notes and handover. |
 
 ## Working rules
 

@@ -12,3 +12,9 @@
 # Python bytecode
 __pycache__/
 *.py[cod]
+
+# Extracted research images and offline model exports
+/saints/saint_images/
+/asset_sources/assets/*
+!/asset_sources/assets/penitent.glb
+/asset_sources/workshop/*.blend1

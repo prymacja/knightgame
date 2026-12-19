@@ -169,6 +169,7 @@ void fragment() {
 	vec3 n = normalize(vec3(clamp(vec2(dot(dx,LUMA),dot(dy,LUMA))*1.65,vec2(-1.),vec2(1.)),1.));
 	vec2 receiver=world;
 	int owner=-1;
+	bool arch=perspective && abs(mat.b-.18)<.004;
 	bool stone=mat.b>.93;
 	float value=dot(paper,LUMA);
 	float ior=mix(1.34,1.62,mat.r);
@@ -191,7 +192,12 @@ void fragment() {
 	bool lit_candle=prop && mat.b>.218;
 	bool fixture_flame=mat.b>.265 && mat.b<.278;
 	bool route=show_exit_path && mat.b>.345 && mat.b<.367;
-	if (stone) {
+	if (arch) {
+		height=mat.r*eye_height;
+		receiver=mix(world,eye,mat.r);
+		mat=vec3(.09,.42,0.);
+		ior=1.42;
+	} else if (stone) {
 		owner=int(round(mat.g*32.))-1;
 		bool rock=owner>=15;
 		ceiling=!perspective && !rock && mat.r>.98;
@@ -517,7 +523,7 @@ void fragment() {
 	// trace must never remove an existing specular highlight.
 	vec2 rel=world-trail_turn.xy;
 	vec2 local=trail_turn.xy+vec2(dot(rel,trail_turn.zw),rel.y*trail_turn.z-rel.x*trail_turn.w)-trail_rect.xy;
-	if (trail_alpha>0. && (!hero || (over_boot && rel.y>7.)) && !bones && all(greaterThanEqual(local,vec2(0.)))
+	if (!arch && trail_alpha>0. && (!hero || (over_boot && rel.y>7.)) && !bones && all(greaterThanEqual(local,vec2(0.)))
 			&& all(lessThan(local,trail_rect.zw))) {
 		bool blocked=false;
 		vec2 ray=world+vec2(0.,24.)-player;

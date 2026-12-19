@@ -316,13 +316,12 @@ func _fixture_material(support: int, flame := false, lift := 0., lit_candle := f
 	return Color(clampf(lift/100.,0.,1.),float(support+1)/32.,FLAME_SURFACE if flame else surface)
 
 # Project both edges of each native row. UVs, relief and color share vertices.
-func draw_mount(texture: Texture2D, fixture: Dictionary, lift: float, lit: bool) -> void:
+func draw_mount(texture: Texture2D, fixture: Dictionary, lift: float) -> void:
 	var size := texture.get_size()
 	var host: int = fixture.wall
-	var candle: bool = fixture.kind=="candle"
-	var data := _fixture_material(host,false,lift,lit and candle)
+	var data := _fixture_material(host,false,lift)
 	data.a = data.g
-	data.g += (-.25 if candle else .25)/32.
+	data.g += .25/32.
 	var color := Color(1.,1.,0.,data.a)
 	var vertices := PackedVector2Array()
 	var uv := PackedVector2Array()
@@ -342,30 +341,28 @@ func draw_mount(texture: Texture2D, fixture: Dictionary, lift: float, lit: bool)
 		PackedInt32Array(),PackedFloat32Array(),texture.get_rid())
 
 func draw_prop_sprite(texture: Texture2D, dest: Rect2, support := -1, brightness := Vector2.ONE,
-		region := Rect2(), flame := false, lift := 0., lit_candle := false, mount_kind := "") -> void:
+		region := Rect2(), flame := false, lift := 0., lit_candle := false, mounted := false) -> void:
 	var source := region if region.has_area() else Rect2(Vector2.ZERO,texture.get_size())
 	# The ink pass uses zero blue with both other channels at least one
 	# to distinguish native, opaque prop texels from filtered actor art.
 	var pigment := Color(brightness.x,brightness.y,0.)
 	var metadata := _fixture_material(support,flame,lift,lit_candle)
-	if not mount_kind.is_empty():
+	if mounted:
 		# Both passes decode the host wall from the unused tint alpha.
 		pigment.a = metadata.g
 		metadata.a = metadata.g
 		# A quarter slot survives RGBA8 while rounding to the same wall ID.
-		metadata.g += (-.25 if mount_kind=="candle" else .25)/32.
+		metadata.g += .25/32.
 	draw_texture_rect_region(texture,dest,source,pigment)
 	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,dest,texture.get_rid(),source,metadata)
 
 func draw_prop_flame(points: PackedVector2Array, foot: Vector2, tip: Vector2,
-		support: int, ground_y: float, mounted := false) -> void:
+		support: int, ground_y: float) -> void:
 	draw_colored_polygon(points,Color("f2994e"))
 	draw_line(foot,foot.lerp(tip,.54),Color("ffcd82"),2.)
 	var coverage := PackedColorArray()
 	for point in points:
 		var tag := _fixture_material(support,true,ground_y-point.y)
-		if mounted:
-			tag.g -= .25/32.
 		coverage.append(tag)
 	RenderingServer.canvas_item_add_polygon(surface_canvas,points,coverage)
 
@@ -493,6 +490,8 @@ func _draw() -> void:
 			"wall": _draw_stone(obj[2])
 			"prop": _draw_fixture(obj[2])
 			"enemy": _draw_devil(obj[2])
+	if radial:
+		_draw_archways(view)
 	if not pending_trace.is_empty():_trace_trail(pending_trace[0],pending_trace[1],pending_trace[2],pending_trace[3])
 	for c in chunks:
 		draw_rect(Rect2(c.p-Vector2(c.r,2),Vector2(c.r*2.,3)),Color(0,0,0,.4))
@@ -508,6 +507,22 @@ func _draw() -> void:
 		var y := fposmod(m.y-game.clock*m.z*5,450)
 		var x := m.x + sin(0.7*game.clock+m.y)*6
 		draw_rect(Rect2(x,y,1,1),Color(0.96,0.84,0.57,0.26*m.z))
+
+func _draw_archways(view: Rect2) -> void:
+	# Enclose each projected vault between its lowest spring and crown.
+	# Draw after actors so the span also obscures the knight beneath it.
+	for i in game.plan.arches.size():
+		var box: Rect2 = game.plan.arches[i]
+		var bounds := Rect2(game.project_wall(box.position,64.),Vector2.ZERO)
+		for height in [64.,128.]:
+			bounds = bounds.expand(game.project_wall(box.position,height))
+			bounds = bounds.expand(game.project_wall(box.end,height))
+		bounds = bounds.grow(2.).intersection(view)
+		if not bounds.has_area():
+			continue
+		var tag := Color(0,0,1,float(i+1)/8.)
+		draw_texture_rect(masonry.colors.get_texture(),bounds,false,tag)
+		RenderingServer.canvas_item_add_texture_rect(surface_canvas,bounds,masonry.relief.get_texture().get_rid(),false,tag)
 
 func _draw_fixture(item: Array) -> void:
 	var data: Dictionary = item[1]

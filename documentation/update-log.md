@@ -2,6 +2,24 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-19T23:44:05+01:00
+
+Added projected stone arches at generated doorways, ten pixels of extra clearance on northward approaches, matching exit routing and half-opacity guard overlap on masonry.
+
+Affected files include abbey4/expedition/floor.gd, abbey4/expedition/layout.gd, abbey4/painting.gd, abbey4/ink.gdshader, abbey4/lantern.gdshader, abbey4/guard_mask.gdshader, abbey4/overlay.gd, abbey4/tools/expedition.gd, abbey4/tools/expedition_render.gd, documentation/dungeon.md, documentation/lighting.md and documentation/update-log.md.
+
+## 2026-12-19T22:13:45+01:00
+
+Removed the retired `abbey3d` and Godot 3 projects, obsolete handovers, generated previews, logs and Python caches. Preserved editable models in `asset_sources` and redirected the Penitent bake to its retained source. Archived the 2,934 saint images in `saints/saint_images.zip` and verified their contents before removing the extracted files.
+
+Affected paths include `.gitignore`, `README.md`, `abbey3d`, the old root project files, `asset_sources`, `abbey4/tools/bake_penitent.gd`, `saints`, `insp` and the asset and contributor guides.
+
+## 2026-12-19T22:10:47+01:00
+
+Fixed false self-shadowing on long exposed wall faces. Moved near-wall candles and braziers to ground-sorted sprites and preserved fixture save IDs. Added four-direction shadow and placement checks.
+
+Affected files include abbey4/lantern_visibility.gdshaderinc, abbey4/expedition/floor.gd, abbey4/expedition/layout.gd, abbey4/painting.gd, abbey4/tools/expedition.gd, abbey4/tools/expedition_render.gd, documentation/lighting.md, documentation/playable-demo.md and documentation/update-log.md.
+
 ## 2026-12-19T22:02:48+01:00
 
 Projected mounted torch and candle bodies onto the masonry and attached their flames to the projected wicks. Added a normalized ring of lantern samples, softened threshold shadows, extended player clearance and restored horizontal foreground walls over the knight. Added movement, lighting and occlusion regression checks.
