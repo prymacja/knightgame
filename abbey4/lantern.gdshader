@@ -124,6 +124,18 @@ float barrier_light(vec2 world, vec2 source) {
 			boundary.x=box.z+.25;
 			facing=source.x-box.z;
 		} else continue;
+		// Only the outside of the union of footprints is a barrier.
+		// Test the exposed side before projecting a south face to its foot.
+		bool internal=false;
+		for (int j=0;j<15;j++) {
+			if (j==i) continue;
+			vec4 face=walls[j];
+			if (all(greaterThanEqual(boundary,face.xy)) && all(lessThan(boundary,face.zw))) {
+				internal=true;
+				break;
+			}
+		}
+		if (internal && world.y>=box.y) continue;
 		// A side meets the south wall at its foot. All pixels up to
 		// the crown receive light along that same unobstructed ray.
 		if (boundary.x!=world.x) {

@@ -356,9 +356,9 @@ func _draw() -> void:
 			var data: Dictionary = prop[1]
 			var base: Vector2 = data.get("sort_position",foot)
 			var item := [base,"prop",prop]
-			# A wall sconce stays behind the actors. Standing fixtures and
-			# their flames share a single depth position on the floor.
-			if base.y > game.player.y and not data.get("wall_mount",false):
+			# Freestanding fixtures and flames share a floor position.
+			# Wall mounts draw immediately after their host in both passes.
+			if base.y > game.player.y:
 				foreground.append(item)
 			else:
 				objects.append(item)
@@ -477,8 +477,8 @@ func _draw_stone(i:int) -> void:
 	draw_texture_rect_region(masonry.colors.get_texture(),box,src,tint)
 	var metadata_tint := tint if tint.r==0. else Color.WHITE
 	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,box,masonry.relief.get_texture().get_rid(),src,metadata_tint)
-	if wall and game.has_method("draw_mounted_candles"):
-		game.draw_mounted_candles(self,i)
+	if wall and game.has_method("draw_wall_mounts"):
+		game.draw_wall_mounts(self,i)
 
 func _turn(tex: Texture2D, p: Vector2, facing: Vector2, clip: String, phase: float, tint: Color, tag := .4) -> void:
 	var atlas: Resource = TURNS[tex]

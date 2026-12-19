@@ -141,6 +141,38 @@ func _test_mounted_fade(game, mount: Dictionary) -> void:
 	game.floor_state.lit_fixtures.erase(mount.id)
 	game._sync_fixtures()
 
+func _test_short_sconce_wall(game) -> void:
+	# Seed 42 has a short torch-bearing wall ending at a doorway.
+	var mount: Dictionary = game.plan.fixtures[3]
+	var wall: Rect2 = game.walls[mount.wall]
+	var wick: Vector2 = game._fixture_emitter(mount)
+	game.light_fixture(mount)
+	game.inventory.move("torch","backpack")
+	game.player = Vector2(wall.end.x+128.,wall.position.y-30.)
+	await settle()
+	await settle()
+	var tags: Image = game.surface_buffer.get_texture().get_image()
+	var center := Vector2i((wick+game.painting.position)*.5)
+	var flame := 0
+	for y in range(center.y-12,center.y+4):
+		for x in range(center.x-6,center.x+6):
+			var tag := tags.get_pixel(x,y)
+			if absf(tag.b-.27)<.005 and roundi(tag.g*32.)==mount.wall+1:
+				flame+=1
+	check(flame>4 and _wall_count(game,wick+Vector2(24,0),mount.wall)>60,
+		"a solid foreground wall cannot paint over its burning sconce")
+	game.player = Vector2(wall.end.x+42.,wall.get_center().y)
+	await settle()
+	await settle()
+	var clear := true
+	for dx in range(12,int(wall.size.x)-10,20):
+		clear = clear and _wall_count(game,Vector2(wall.position.x+dx,wick.y),mount.wall)==0
+	check(clear,"side light at a jamb clears the entire short wall run")
+	root.get_texture().get_image().save_png(OS.get_environment("TEMP").path_join("knight-short-wall.png"))
+	game.floor_state.lit_fixtures.erase(mount.id)
+	game._sync_fixtures()
+	game.inventory.move("torch","left_arm")
+
 func _test_slash_marker(game) -> void:
 	game.set_process(false)
 	game.direction=Vector2.RIGHT
@@ -660,6 +692,19 @@ func _test_closed_light_joint(game) -> void:
 	var faded_side := rendered.get_pixel(32,52).get_luminance()
 	check(clear_side>.05 and absf(clear_side-faded_side)<.025,
 		"a faded wall releases its shadow on the exposed floor")
+	# A fading horizontal face still has a solid base. Its adjoining
+	# vertical rim must stop at that base and resume below the joint.
+	boxes[0]=Vector4(0,80,90,100)
+	boxes[1]=Vector4(90,0,110,128)
+	lamp.set_shader_parameter("walls",boxes)
+	canvas.fill_rect(Rect2i(45,0,10,64),Color(1.,2./32.,.98))
+	lamp.set_shader_parameter("material_map",ImageTexture.create_from_image(canvas))
+	await settle()
+	rendered=buffer.get_texture().get_image()
+	check(rendered.get_pixel(45,35).get_luminance()>.08 and rendered.get_pixel(45,45).get_luminance()<.01
+		and rendered.get_pixel(45,55).get_luminance()>.08,
+		"the side highlight stops inside a shared wall joint and resumes on open edges")
+	canvas.fill(Color.BLACK)
 	fades.fill(Color.BLACK)
 	lamp.set_shader_parameter("fade_map",ImageTexture.create_from_image(fades))
 	# A free jamb leaves paving visible across the entire opening.
@@ -856,6 +901,7 @@ func _test() -> void:
 	await _test_wall_fade(game)
 	await _test_joined_projection(game)
 	await _test_mounted_fade(game,fixtures[1])
+	await _test_short_sconce_wall(game)
 	await _test_close_wall(game)
 	await _test_closed_light_joint(game)
 	await _test_vertical_rim(game,vertical_wall,source)

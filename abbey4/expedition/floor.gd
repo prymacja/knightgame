@@ -128,7 +128,9 @@ func _build_face_sections() -> void:
 			continue
 		var left := wall.position.x
 		while left<wall.end.x:
-			var right := minf(left+64.,wall.end.x)
+			# A short run between corners or openings is one face. Splitting
+			# it at a texture boundary leaves a floating patch at the far end.
+			var right := wall.end.x if wall.size.x<=2.*wall_face_height() else minf(left+64.,wall.end.x)
 			# Keep a gate, torch or joined column inside one section.
 			for feature: Dictionary in plan.gates+plan.fixtures:
 				if feature.wall!=i:
@@ -155,7 +157,10 @@ func _touches_face(section: FaceSection, reach: float) -> bool:
 	if player.y>=wall.position.y:
 		var side := wall.position.x-.5 if player.x<wall.position.x else wall.end.x+.5
 		var point := Vector2(side,player.y)
-		return side>=section.left-.5 and side<=section.right+.5 and player.distance_to(point)<=reach and _clear_path(player,point)
+		# Once the jamb is visible, follow its continuous face only as
+		# far as the lamp reaches. A doorway starts a separate footprint.
+		var gap := absf(player.x-clampf(player.x,section.left,section.right))
+		return gap<=reach and _clear_path(player,point)
 	# A wall can cover lit paving well before the lamp reaches its base.
 	# Probe the projected area on the player's side, including the end
 	# of a section where a corner can hide the ray to the base.
@@ -375,12 +380,22 @@ func draw_wall_details(canvas: Node2D, wall: int) -> void:
 			canvas.draw_line(foot+Vector2(-25,-13)*scale, foot+Vector2(25,-13)*scale, Color("62523d"), 6.)
 			canvas.draw_rect(Rect2(foot+Vector2(-5,-25)*scale,Vector2(10,7)*scale), Color("9b784d"))
 
-func draw_mounted_candles(canvas, wall: int) -> void:
+func draw_wall_mounts(canvas, wall: int) -> void:
 	for fixture: Dictionary in plan.fixtures:
-		if fixture.wall!=wall or fixture.kind!="candle":
+		if fixture.wall!=wall or fixture.kind not in ["candle","torch"]:
 			continue
 		var foot := _fixture_foot(fixture)
 		var lit: bool = floor_state.lit_fixtures.has(fixture.id)
+		if fixture.kind=="torch":
+			_sprite(canvas,WALL_TORCH,foot+Vector2(0,1)-TORCH_MOUNT_LIFT,
+				wall,Vector2.ONE,TORCH_MOUNT_LIFT.y,false,true)
+			if lit:
+				var wick := _wall_fixture_wick(fixture,foot)
+				var frame := floori(clock*12.)%3
+				var top := wick.snapped(Vector2(2,2))-Vector2(10.,30.)
+				canvas.draw_prop_sprite(TORCH_FLAME,Rect2(top,TORCH_FLAME_FRAME*2.),wall,
+					Vector2.ONE,Rect2(Vector2(frame*TORCH_FLAME_FRAME.x,0),TORCH_FLAME_FRAME),true,foot.y-wick.y,false,true)
+			continue
 		_sprite(canvas,CANDLES[0],foot-Vector2(0,3),wall,Vector2.ONE,3.,lit)
 		if lit:
 			_flame(canvas,_wall_fixture_wick(fixture,foot),6.,wall,foot.y)
@@ -426,10 +441,9 @@ func visible_props(view: Rect2) -> Array:
 		if not floor_state.opened.has(cache.id) and area.has_point(cache.position):
 			result.append([cache.position+Vector2(0,9),{"kind":"chest"}])
 	for fixture: Dictionary in plan.fixtures:
-		if area.has_point(fixture.sill) and not (fixture.wall>=0 and fixture.kind=="candle"):
+		if area.has_point(fixture.sill) and not (fixture.wall>=0 and fixture.kind in ["candle","torch"]):
 			result.append([_fixture_foot(fixture),{"kind":"fixture","fixture":fixture,
 				"sort_position":_fixture_ground(fixture),
-				"wall_mount":fixture.kind=="torch",
 				"lit":floor_state.lit_fixtures.has(fixture.id)}])
 	if area.has_point(_fire_position()):
 		result.append([_fire_position(),{"kind":"camp","lit":floor_state.fire}])
@@ -446,15 +460,10 @@ func draw_prop(canvas, foot: Vector2, prop: Dictionary) -> void:
 			if fixture.wall < 0:
 				_candles(canvas,fixture,false)
 				return
-			match fixture.kind:
-				"torch":
-					_sprite(canvas,WALL_TORCH,foot+Vector2(0,1)-TORCH_MOUNT_LIFT,
-						fixture.wall,Vector2.ONE,TORCH_MOUNT_LIFT.y,false,true)
-				"brazier":
-					if _bowl_variant(fixture):
-						_sprite(canvas,BRAZIER,foot+Vector2(0,2),fixture.wall)
-					else:
-						canvas.draw_brazier_body(foot,prop.lit,true,fixture.wall)
+			if _bowl_variant(fixture):
+				_sprite(canvas,BRAZIER,foot+Vector2(0,2),fixture.wall)
+			else:
+				canvas.draw_brazier_body(foot,prop.lit,true,fixture.wall)
 
 func _wall_fixture_wick(fixture: Dictionary, foot: Vector2) -> Vector2:
 	match fixture.kind:
@@ -471,13 +480,7 @@ func draw_prop_flame(canvas, foot: Vector2, prop: Dictionary) -> void:
 		_candles(canvas,fixture,true)
 		return
 	var wick := _wall_fixture_wick(fixture,foot)
-	if fixture.kind == "torch":
-		var frame := floori(clock*12.)%3
-		var top := wick.snapped(Vector2(2,2))-Vector2(10.,30.)
-		canvas.draw_prop_sprite(TORCH_FLAME,Rect2(top,TORCH_FLAME_FRAME*2.),fixture.wall,
-			Vector2.ONE,Rect2(Vector2(frame*TORCH_FLAME_FRAME.x,0),TORCH_FLAME_FRAME),true,foot.y-wick.y,false,true)
-	else:
-		_flame(canvas,wick,20.,fixture.wall,foot.y)
+	_flame(canvas,wick,20.,fixture.wall,foot.y)
 
 func _flame(canvas, p: Vector2, height: float, support: int, ground_y: float) -> void:
 	var sway := sin(clock * 10. + p.x) * height * .14

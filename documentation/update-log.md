@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-19T08:16:56+01:00
+
+Stopped highlights at internal wall joints. Short wall runs now fade together, and wall torches and flames draw with their host wall. Added renderer checks for shared edges, foreground torches and doorway cutaways.
+
+Affected paths: abbey4/expedition/floor.gd, abbey4/lantern.gdshader, abbey4/painting.gd, abbey4/tools/expedition_render.gd, documentation/lighting.md and documentation/update-log.md.
+
 ## 2026-12-19T08:10:38+01:00
 
 Fixed a narrow black strip at the end of a wall by checking lantern reach across its projected height. Added a renderer regression for three lateral positions with the wall base outside the dim lantern's reach.
