@@ -58,10 +58,8 @@ void fragment() {
 			vec4 box=walls[owner];
 			vec2 world=canvas_position-canvas_offset;
 			int host=box.z-box.x>=box.w-box.y ? owner : wall_join[owner];
-			// Only the first ground texel carries the collision rim.
-			bool rim=world.y>=box.y && world.y<box.y+2.;
-			bool projection=host==owner ? !rim : world.y<box.y;
-			if (host>=0 && projection && hidden_face(host,world)) discard;
+			// Only the projection above the solid footprint can fade.
+			if (host>=0 && world.y<box.y && hidden_face(host,world)) discard;
 			COLOR=texel;
 		} else {
 			COLOR = texel * tint;

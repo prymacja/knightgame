@@ -517,8 +517,10 @@ func _test_vertical_rim(game, wall: Rect2, source: Vector2) -> void:
 	var lit: Image = game.lit.get_texture().get_image()
 	var pixel := Vector2i((Vector2(wall.position.x+1.,source.y)+game.painting.position)*.5)
 	var rim := lit.get_pixelv(pixel).get_luminance()
-	var inside := lit.get_pixelv(pixel+Vector2i.RIGHT).get_luminance()
-	check(rim>.08 and inside<.01,"the vertical wall marks its collision edge with a lit one-texel rim")
+	var inside := 0.
+	for x in range(1,int(wall.size.x*.5)-1):
+		inside = maxf(inside,lit.get_pixelv(pixel+Vector2i(x,0)).get_luminance())
+	check(rim>.08 and inside<.01,"the vertical base stays dark across its width behind the lit rim")
 	var shot: Image = root.get_texture().get_image()
 	shot.save_png(OS.get_environment("TEMP").path_join("knight-wall-edge.png"))
 
@@ -547,9 +549,12 @@ func _test_corner_rim(game) -> void:
 				var pixel := Vector2i((at+game.painting.position)*.5)
 				var tags: Image = game.surface_buffer.get_texture().get_image()
 				var edge := tags.get_pixelv(pixel)
-				var below := tags.get_pixelv(pixel+Vector2i.DOWN)
-				check(lit.get_pixelv(pixel).get_luminance()>.04 and edge.b>.93 and below.b<.93,
-					"the one-pixel barrier follows the corner with exposed floor immediately below")
+				var solid := true
+				for y in range(1,int(across.size.y*.5)):
+					var sample := pixel+Vector2i(0,y)
+					solid = solid and tags.get_pixelv(sample).b>.93 and lit.get_pixelv(sample).get_luminance()<.01
+				check(lit.get_pixelv(pixel).get_luminance()>.04 and edge.b>.93 and solid,
+					"the horizontal base stays solid and dark behind its lit rim after the face fades")
 				var shot: Image = root.get_texture().get_image()
 				shot.save_png(OS.get_environment("TEMP").path_join("knight-wall-junction.png"))
 				return

@@ -453,9 +453,14 @@ void fragment() {
 		if (lit_candle) self_lit=max(self_lit,paper*vec3(1.25,.78,.39)*brightness);
 		c=max(c*max(viewer,global_light),self_lit);
 	}
-	if (local_wall_cover && stone && owner<15 && length(world-source)<radius*1.23+wall_height) {
-		float rim=barrier_light(world,source);
-		c=max(c,vec3(1.,.72,.41)*rim*wick_power*brightness);
+	if (local_wall_cover && stone && owner>=0 && owner<15) {
+		// Darken the solid base before adding the edge highlight. A lamp
+		// on the far side must not turn the barrier into lit paving.
+		if (world.y>=walls[owner].y) c*=face_exposure[owner];
+		if (length(world-source)<radius*1.23+wall_height) {
+			float rim=barrier_light(world,source);
+			c=max(c,vec3(1.,.72,.41)*rim*wick_power*brightness);
+		}
 	}
 	c = max(vec3(0.),c*1.24-.028);
 	c /= 1.+.38*c;

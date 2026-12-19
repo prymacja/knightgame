@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-19T08:04:36+01:00
+
+Restored dark, solid horizontal and vertical wall bases during cutaways. Kept the thin collision highlights and added renderer checks across both wall footprints.
+
+Affected paths: abbey4/expedition/floor.gd, abbey4/ink.gdshader, abbey4/lantern.gdshader, abbey4/tools/expedition_render.gd, documentation/lighting.md and documentation/update-log.md.
+
 ## 2026-12-19T08:00:52+01:00
 
 Made directly lit wall sections clear completely, with synchronized fades for joined projections, gates, torches, flames and carried-light shadows. Added short transitions for the sword and both guard indicators. The sword ring hides during attacks, guards and obstructed strikes. Expanded Godot checks for wall coverage, shadow release, mounted fixtures and reticle transitions.

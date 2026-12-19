@@ -185,7 +185,7 @@ func _update_face_fades(step: float) -> void:
 		fade_texture.update(fade_map)
 
 func _exposure(wall: Rect2) -> float:
-	return smoothstep(-16.,12.,player.y-wall.end.y)
+	return smoothstep(0.,11.,player.y-wall.end.y)
 
 func _update_cover(dt: float) -> void:
 	super._update_cover(dt)
