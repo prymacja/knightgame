@@ -315,27 +315,58 @@ func _fixture_material(support: int, flame := false, lift := 0., lit_candle := f
 	var surface := LIT_CANDLE if lit_candle else PROP_SURFACE
 	return Color(clampf(lift/100.,0.,1.),float(support+1)/32.,FLAME_SURFACE if flame else surface)
 
+# Project both edges of each native row. UVs, relief and color share vertices.
+func draw_mount(texture: Texture2D, fixture: Dictionary, lift: float, lit: bool) -> void:
+	var size := texture.get_size()
+	var host: int = fixture.wall
+	var candle: bool = fixture.kind=="candle"
+	var data := _fixture_material(host,false,lift,lit and candle)
+	data.a = data.g
+	data.g += (-.25 if candle else .25)/32.
+	var color := Color(1.,1.,0.,data.a)
+	var vertices := PackedVector2Array()
+	var uv := PackedVector2Array()
+	var indices := PackedInt32Array()
+	for row in range(int(size.y)+1):
+		var z := lift+2.*(size.y-row)
+		for side in [0,1]:
+			var base: Vector2 = fixture.sill+Vector2((2.*side-1.)*size.x,0)
+			vertices.append(game.project_wall(base,z))
+			uv.append(Vector2(side,row/size.y))
+		if row>0:
+			var i := 2*row
+			indices.append_array(PackedInt32Array([i-2,i-1,i,i,i-1,i+1]))
+	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(),indices,vertices,PackedColorArray([color]),uv,
+		PackedInt32Array(),PackedFloat32Array(),texture.get_rid())
+	RenderingServer.canvas_item_add_triangle_array(surface_canvas,indices,vertices,PackedColorArray([data]),uv,
+		PackedInt32Array(),PackedFloat32Array(),texture.get_rid())
+
 func draw_prop_sprite(texture: Texture2D, dest: Rect2, support := -1, brightness := Vector2.ONE,
-		region := Rect2(), flame := false, lift := 0., lit_candle := false, mounted := false) -> void:
+		region := Rect2(), flame := false, lift := 0., lit_candle := false, mount_kind := "") -> void:
 	var source := region if region.has_area() else Rect2(Vector2.ZERO,texture.get_size())
 	# The ink pass uses zero blue with both other channels at least one
 	# to distinguish native, opaque prop texels from filtered actor art.
 	var pigment := Color(brightness.x,brightness.y,0.)
 	var metadata := _fixture_material(support,flame,lift,lit_candle)
-	if mounted:
+	if not mount_kind.is_empty():
 		# Both passes decode the host wall from the unused tint alpha.
 		pigment.a = metadata.g
 		metadata.a = metadata.g
+		# A quarter slot survives RGBA8 while rounding to the same wall ID.
+		metadata.g += (-.25 if mount_kind=="candle" else .25)/32.
 	draw_texture_rect_region(texture,dest,source,pigment)
 	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,dest,texture.get_rid(),source,metadata)
 
 func draw_prop_flame(points: PackedVector2Array, foot: Vector2, tip: Vector2,
-		support: int, ground_y: float) -> void:
+		support: int, ground_y: float, mounted := false) -> void:
 	draw_colored_polygon(points,Color("f2994e"))
 	draw_line(foot,foot.lerp(tip,.54),Color("ffcd82"),2.)
 	var coverage := PackedColorArray()
 	for point in points:
-		coverage.append(_fixture_material(support,true,ground_y-point.y))
+		var tag := _fixture_material(support,true,ground_y-point.y)
+		if mounted:
+			tag.g -= .25/32.
+		coverage.append(tag)
 	RenderingServer.canvas_item_add_polygon(surface_canvas,points,coverage)
 
 func _draw() -> void:
@@ -347,18 +378,7 @@ func _draw() -> void:
 	var foreground:Array=[]
 	var view:=Rect2(game.camera,game.view_size).grow(4)
 	var radial: bool = game.has_method("draw_wall_details")
-	if radial:
-		for shader: ShaderMaterial in [material,surfaces.material]:
-			shader.set_shader_parameter("eye",game.player)
-		# Draw the same analytic walls into pigment and relief before all actors.
-		var rect := Rect2(view.position.floor(),view.size.ceil()+Vector2.ONE)
-		var tag := Color(0,1,1,.5)
-		draw_texture_rect(masonry.colors.get_texture(),rect,false,tag)
-		RenderingServer.canvas_item_add_texture_rect(surface_canvas,rect,masonry.relief.get_texture().get_rid(),false,tag)
-		for index in game.walls.size():
-			game.draw_wall_mounts(self,index)
 	if game.has_method("draw_floor_path"):
-		game.draw_floor_path(self)
 		for prop: Array in game.visible_props(view):
 			var foot: Vector2 = prop[0]
 			var data: Dictionary = prop[1]
@@ -404,6 +424,21 @@ func _draw() -> void:
 	if game.eruption_time > 0:
 		_ritual(game.eruption,game.eruption_time/0.34,true)
 	_shade(game.player,15)
+	# Ground shadows must never overwrite projected material IDs.
+	if radial:
+		for shader: ShaderMaterial in [material,surfaces.material,game.light]:
+			shader.set_shader_parameter("eye",game.wall_eye())
+		material.set_shader_parameter("feet",game.player)
+		surfaces.material.set_shader_parameter("feet",game.player)
+		# Draw the same analytic walls into pigment and relief before all actors.
+		var rect := Rect2(view.position.floor(),view.size.ceil()+Vector2.ONE)
+		var tag := Color(0,1,1,.5)
+		draw_texture_rect(masonry.colors.get_texture(),rect,false,tag)
+		RenderingServer.canvas_item_add_texture_rect(surface_canvas,rect,masonry.relief.get_texture().get_rid(),false,tag)
+		for index in game.walls.size():
+			game.draw_wall_mounts(self,index)
+	if game.has_method("draw_floor_path"):
+		game.draw_floor_path(self)
 	if game.has_regent and view.intersects(giant.bounds):
 		var alpha:float=giant.opacity
 		# Short, translucent shadows follow the flame. Leave exposed floor
@@ -442,6 +477,14 @@ func _draw() -> void:
 				_draw_fixture(obj[2])
 	# Composite bones and full-height walls over the knight in BOTH passes.
 	_draw_knight(game.player-Vector2(0,game.jump_height()))
+	if radial:
+		# Restore only the near edge of a horizontal wall south of the knight.
+		# The same material ID now masks the guard in the post-light pass.
+		var foreground_rect := Rect2(game.player.floor()-Vector2(144,0),Vector2(288,144))
+		var front_tag := Color(0,1,1,.25)
+		draw_texture_rect(masonry.colors.get_texture(),foreground_rect,false,front_tag)
+		RenderingServer.canvas_item_add_texture_rect(surface_canvas,foreground_rect,
+			masonry.relief.get_texture().get_rid(),false,front_tag)
 	if game.has_regent and view.intersects(giant.bounds):
 		_pose(game.REGENT+Vector2(0,132),REGENT,Rect2(0,0,1254,1254),627,.552,1,Color(1,1,1,giant.opacity),1.,0.,.5)
 	foreground.sort_custom(func(a,b):return a[0].y<b[0].y if a[0].y!=b[0].y else a[0].x<b[0].x)

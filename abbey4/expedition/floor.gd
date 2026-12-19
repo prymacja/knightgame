@@ -3,6 +3,10 @@ extends "res://abbey.gd"
 const Layout = preload("res://expedition/layout.gd")
 const FIXTURE_RADII := {"candle": 82., "torch": 142., "brazier": 200., "campfire": 252.}
 const CANDLE_WICKS := [16.,14.,10.]
+const EYE_HEIGHT := 224.
+# Keep the eye inside the knight's collision radius even against a south wall.
+const EYE_OFFSET := Vector2(0,8)
+const PLAYER_CLEARANCE := 5.*LIGHT_CELL
 const TORCH_MOUNT_LIFT := Vector2(0,24.)
 const TORCH_WICK := Vector2(0,-29.)
 const TORCH_FLAME_FRAME := Vector2(11,16)
@@ -70,13 +74,34 @@ func _ready() -> void:
 	for i in walls.size():
 		var origin: Vector2 = painting.masonry.crops[i].position*2.-painting.masonry.bounds[i].position
 		atlas.append(origin+Vector2(walls[i].position.x,walls[i].end.y))
-	for shader: ShaderMaterial in [painting.material,painting.surfaces.material]:
+	light.set_shader_parameter("wall_relief",painting.masonry.relief.get_texture())
+	for shader: ShaderMaterial in [painting.material,painting.surfaces.material,light]:
+		shader.set_shader_parameter("eye_height",EYE_HEIGHT)
 		shader.set_shader_parameter("walls",light.get_shader_parameter("walls"))
 		shader.set_shader_parameter("atlas",atlas)
 		shader.set_shader_parameter("strip_y",painting.masonry.strip_y)
 	light.set_shader_parameter("perspective",true)
 	_sync_exit_path()
 	_sync_fixtures()
+
+func _resolve_player(pos: Vector2) -> Vector2:
+	# Leave the north edge of horizontal walls at the original clearance.
+	# Pad the actual box before the round player collision for smooth corners.
+	var physical := _resolve(pos,11.)
+	var padded := physical
+	for wall: Rect2 in walls:
+		var north := 0. if wall.size.x>=wall.size.y else PLAYER_CLEARANCE
+		padded = _push_box(padded,wall.grow_individual(PLAYER_CLEARANCE,north,
+			PLAYER_CLEARANCE,PLAYER_CLEARANCE),11.)
+	# Real obstacles take priority where a narrow gap cannot fit the buffer.
+	return _resolve(padded,11.) if padded!=physical else physical
+
+func wall_eye() -> Vector2:
+	return player.snapped(Vector2.ONE*LIGHT_CELL)+EYE_OFFSET
+
+func project_wall(base: Vector2, height: float) -> Vector2:
+	var eye := wall_eye()
+	return eye+(base-eye)/(1.-height/EYE_HEIGHT)
 
 func in_sight(point: Vector2) -> bool:
 	return _walls_clear(player,point)
@@ -240,7 +265,8 @@ func _sync_fixtures() -> void:
 		var ground := _fixture_ground(fixture)
 		var rock: int = fixture.get("rock",-1)
 		lamps.append(Vector4(flame.x,flame.y,FIXTURE_RADII[fixture.kind],ground.y-flame.y))
-		grounds.append(Vector3(ground.x,ground.y,rock+walls.size() if rock>=0 else -1))
+		var support: int = rock+walls.size() if rock>=0 else fixture.wall
+		grounds.append(Vector3(ground.x,ground.y,support))
 	if floor_state.fire:
 		var ground := _fire_position()
 		var flame := _camp_wick()-Vector2(0,5.)
@@ -294,33 +320,34 @@ func draw_wall_details(canvas: Node2D, wall: int) -> void:
 			canvas.draw_line(foot+Vector2(-25,-13)*scale, foot+Vector2(25,-13)*scale, Color("62523d"), 6.)
 			canvas.draw_rect(Rect2(foot+Vector2(-5,-25)*scale,Vector2(10,7)*scale), Color("9b784d"))
 
+func projected_wick(fixture: Dictionary) -> Vector2:
+	var foot := _fixture_foot(fixture)
+	return project_wall(fixture.sill,foot.y-_wall_fixture_wick(fixture,foot).y)
+
 func draw_wall_mounts(canvas, wall: int) -> void:
 	for fixture: Dictionary in plan.fixtures:
-		if fixture.wall!=wall or fixture.kind not in ["candle","torch"]:
-			continue
-		var foot := _fixture_foot(fixture)
-		if player.y<=walls[wall].end.y or not in_sight(fixture.sill+Vector2.DOWN):
+		if fixture.wall!=wall or fixture.kind not in ["candle","torch"] or player.y<=walls[wall].end.y:
 			continue
 		var lit: bool = floor_state.lit_fixtures.has(fixture.id)
-		if fixture.kind=="torch":
-			_sprite(canvas,WALL_TORCH,foot+Vector2(0,1)-TORCH_MOUNT_LIFT,
-				wall,Vector2.ONE,TORCH_MOUNT_LIFT.y,false,true)
-			if lit:
-				var wick := _wall_fixture_wick(fixture,foot)
-				var frame := floori(clock*12.)%3
-				var top := wick.snapped(Vector2(2,2))-Vector2(10.,30.)
-				canvas.draw_prop_sprite(TORCH_FLAME,Rect2(top,TORCH_FLAME_FRAME*2.),wall,
-					Vector2.ONE,Rect2(Vector2(frame*TORCH_FLAME_FRAME.x,0),TORCH_FLAME_FRAME),true,foot.y-wick.y,false,true)
+		var torch: bool = fixture.kind=="torch"
+		canvas.draw_mount(WALL_TORCH if torch else CANDLES[0],fixture,
+			TORCH_MOUNT_LIFT.y if torch else 3.,lit)
+		if not lit:
 			continue
-		_sprite(canvas,CANDLES[0],foot-Vector2(0,3),wall,Vector2.ONE,3.,lit)
-		if lit:
-			_flame(canvas,_wall_fixture_wick(fixture,foot),6.,wall,foot.y)
+		var wick := projected_wick(fixture)
+		var height: float = TORCH_MOUNT_LIFT.y-TORCH_WICK.y if torch else 3.+CANDLE_WICKS[0]
+		if torch:
+			var frame := floori(clock*12.)%3
+			canvas.draw_prop_sprite(TORCH_FLAME,Rect2(wick-Vector2(11.,30.),TORCH_FLAME_FRAME*2.),wall,
+				Vector2.ONE,Rect2(Vector2(frame*TORCH_FLAME_FRAME.x,0),TORCH_FLAME_FRAME),true,height,false,"torch")
+		elif in_sight(fixture.sill+Vector2.DOWN):
+			_flame(canvas,wick,6.,wall,wick.y+height,true)
 
 func _sprite(canvas, texture: Texture2D, foot: Vector2, support := -1,
-		brightness := Vector2.ONE, lift := 0., lit_candle := false, mounted := false) -> void:
+		brightness := Vector2.ONE, lift := 0., lit_candle := false, mount_kind := "") -> void:
 	var size := texture.get_size()*2.
 	var top := (foot-Vector2(size.x*.5,size.y)).snapped(Vector2(2,2))
-	canvas.draw_prop_sprite(texture,Rect2(top,size),support,brightness,Rect2(),false,lift,lit_candle,mounted)
+	canvas.draw_prop_sprite(texture,Rect2(top,size),support,brightness,Rect2(),false,lift,lit_candle,mount_kind)
 
 func _candle_foot(fixture: Dictionary, index: int) -> Vector2:
 	var base: Vector2 = fixture.sill - Vector2(0,fixture.lift)
@@ -398,11 +425,11 @@ func draw_prop_flame(canvas, foot: Vector2, prop: Dictionary) -> void:
 	var wick := _wall_fixture_wick(fixture,foot)
 	_flame(canvas,wick,20.,fixture.wall,foot.y)
 
-func _flame(canvas, p: Vector2, height: float, support: int, ground_y: float) -> void:
+func _flame(canvas, p: Vector2, height: float, support: int, ground_y: float, mounted := false) -> void:
 	var sway := sin(clock * 10. + p.x) * height * .14
 	var tip := p + Vector2(sway, -height * (1. + sin(clock * 13. + p.x) * .15))
 	var points := PackedVector2Array([p+Vector2(-height*.27,0),tip,p+Vector2(height*.27,0)])
-	canvas.draw_prop_flame(points,p,tip,support,ground_y)
+	canvas.draw_prop_flame(points,p,tip,support,ground_y,mounted)
 
 func configure_paving(paving) -> void:
 	paving.generated_bounds = dungeon_bounds

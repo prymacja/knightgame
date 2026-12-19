@@ -2,6 +2,18 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-19T22:02:48+01:00
+
+Projected mounted torch and candle bodies onto the masonry and attached their flames to the projected wicks. Added a normalized ring of lantern samples, softened threshold shadows, extended player clearance and restored horizontal foreground walls over the knight. Added movement, lighting and occlusion regression checks.
+
+Affected files include abbey4/abbey.gd, abbey4/expedition/floor.gd, abbey4/painting.gd, abbey4/ink.gdshader, abbey4/lantern.gdshader, abbey4/lantern_visibility.gdshaderinc, abbey4/wall_projection.gdshaderinc, abbey4/tools/expedition.gd, abbey4/tools/expedition_render.gd, documentation/dungeon.md, documentation/lighting.md and documentation/update-log.md.
+
+## 2026-12-19T21:43:01+01:00
+
+Registered expedition weathering, brick relief and mounted lights to the projected wall. Filtered compressed courses on the native grid, adjusted the camera angle and moved contact shadows below the masonry. Added motion and lighting checks.
+
+Affected files include abbey4/expedition/floor.gd, abbey4/painting.gd, abbey4/ink.gdshader, abbey4/lantern.gdshader, abbey4/wall_projection.gdshaderinc, abbey4/tools/expedition_render.gd, documentation/lighting.md and documentation/update-log.md.
+
 ## 2026-12-19T16:51:32+01:00
 
 Replaced expedition wall fades with player-centered perspective using the existing masonry. Anchored shadow rays during flicker and checked wall depth, gates and visible fixtures.

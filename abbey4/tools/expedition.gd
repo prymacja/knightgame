@@ -14,6 +14,23 @@ func check(condition: bool, words: String) -> void:
 func _initialize() -> void:
 	call_deferred("_test")
 
+func _clearance(game) -> void:
+	var saved: Array = game.walls
+	var rocks: Array = game.obstacles
+	game.obstacles = [] as Array[Vector3]
+	var wall := Rect2(400,100,200,20)
+	game.walls = [wall]
+	check(game._resolve_player(Vector2(500,98)).y==89. and game._resolve_player(Vector2(500,122)).y==141.,
+		"north approach keeps the old stop and the south face gains five pixels")
+	check(game._resolve_player(Vector2(399,110)).x==379. and game._resolve_player(Vector2(601,110)).x==621.,
+		"both ends keep five pixels of additional space")
+	game.walls = [Rect2(400,100,20,200)]
+	check(game._resolve_player(Vector2(410,99)).y==79. and game._resolve_player(Vector2(410,301)).y==321.
+		and game._resolve_player(Vector2(399,200)).x==379. and game._resolve_player(Vector2(421,200)).x==441.,
+		"vertical walls have clearance on all four sides")
+	game.walls = saved
+	game.obstacles = rocks
+
 func _generation() -> void:
 	var valid := true
 	var exposure_ok := true
@@ -183,6 +200,7 @@ func _test() -> void:
 	check(flow.equipment.visible and not flow.equipment.view_only,
 		"Alert inventory can be edited")
 	press(KEY_E)
+	_clearance(dungeon)
 	var gate: Dictionary = dungeon.plan.gates[0]
 	var old_player: Vector2 = dungeon.player
 	dungeon.player = gate.sill+Vector2.DOWN*14.

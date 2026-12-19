@@ -38,8 +38,16 @@ uniform float eruption_time;
 uniform sampler2D weather_map : filter_nearest, repeat_enable;
 uniform sampler2D flagstones : filter_nearest, repeat_disable;
 uniform sampler2D material_map : filter_nearest, repeat_disable;
+uniform sampler2D wall_relief : filter_linear, repeat_disable;
+uniform float dry_gloss = .19;
+uniform float damp_gloss = .70;
 uniform bool perspective = false;
 #include "res://wall_projection.gdshaderinc"
+
+float brick_depth(vec2 at, vec2 face, vec4 box, int id) {
+	vec2 p=brick_pixel(at,face,box,id);
+	return textureLod(wall_relief,p/vec2(textureSize(wall_relief,0)),0.).b;
+}
 
 vec3 surface_at(vec2 uv) {
 	return texture(material_map,uv).rgb;
@@ -167,6 +175,9 @@ void fragment() {
 	float recess=1.;
 	bool ceiling=false;
 	vec2 facing=vec2(0.,1.);
+	vec2 surface=world;
+	vec2 stride=vec2(0.);
+	bool projected=false;
 
 	float water=0.;
 	float blood=0.;
@@ -212,9 +223,17 @@ void fragment() {
 		} else {
 			height=mat.r*max(100.,wall_height+16.);
 			if (perspective) {
-				float t=wall_entry(walls[owner],player,inverse_ray(world-player),facing);
-				receiver=mix(player,world,t)+facing*.25;
-				height=(1.-t)*EYE_HEIGHT;
+				projected=true;
+				vec4 box=walls[owner];
+				float t=wall_entry(box,eye,inverse_ray(world-eye),facing);
+				receiver=mix(eye,world,t)+facing*.25;
+				surface=wall_uv(world,facing,t,stride);
+				height=surface.y;
+				// Derive the bevel in the wall plane, excluding floor and sprite edges.
+				vec2 du=vec2(2.,0.), dz=du.yx;
+				vec2 grad=vec2(brick_depth(surface-du,facing,box,owner)-brick_depth(surface+du,facing,box,owner),
+					brick_depth(surface-dz,facing,box,owner)-brick_depth(surface+dz,facing,box,owner));
+				n=normalize(vec3(grad*8.*min(1.,2./max(2.,length(stride))),1.));
 			}
 			shape=normalize(vec3(n.x*.72,-n.y*.72,1.));
 			n=shape;
@@ -250,6 +269,11 @@ void fragment() {
 	} else if (prop || fixture_flame) {
 		owner=int(round(mat.g*32.))-1;
 		height=mat.r*100.;
+		// Invert the bracket projection for the physical light receiver.
+		float mount=mat.g*32.-float(owner+1);
+		if (perspective && owner>=0 && owner<15 && abs(mount)>.125) {
+			receiver.x=mix(world.x,eye.x,height/eye_height);
+		}
 		receiver.y=(owner>=0 && owner<15) ? walls[owner].w+12. : world.y+height;
 		shape=normalize(vec3(n.xy*.65,1.));
 		mat=vec3(.18,.48,0.);
@@ -280,9 +304,17 @@ void fragment() {
 	}
 	// Keep pigment, roughness and reflectance registered to the same
 	// baked weather field. Leave cloth, blood, actors and mortar alone.
-	vec2 wear_uv=(world+vec2(128.,2048.))/vec2(2048.,3072.);
+	// Fixed offset per plane keeps adjacent sections continuous.
+	vec2 plane=surface;
+	if (projected) plane+=vec2(3.,7.)*round(dot(receiver,facing))+facing*137.;
+	vec2 wear_uv=(plane+vec2(128.,2048.))/vec2(2048.,3072.);
 	float amount=wear;
 	vec3 coating=texture(weather_map,wear_uv+(stone ? vec2(.37,.21) : vec2(0.))).rgb;
+	if (projected) {
+		vec2 offset=stride*.3/vec2(2048.,3072.);
+		vec2 uv_wall=wear_uv+vec2(.37,.21);
+		coating=(coating*2.+texture(weather_map,uv_wall-offset).rgb+texture(weather_map,uv_wall+offset).rgb)*.25;
+	}
 	float substrate=stone ? float(!ceiling)*smoothstep(.078,.167,value)*(1.-cutaway) :
 		smoothstep(.04,.26,mat.r)*(1.-smoothstep(.025,.07,paper.r-paper.g));
 	if (amount>0. && water==0. && blood==0. && !hero && !actor && !bones && !prop && !fixture_flame && substrate>.0) {
@@ -297,6 +329,12 @@ void fragment() {
 		mat.r*=finish;
 		mat.g=mix(.28,.91,coating.b)*(1.-.72*dust);
 		ior=mix(1.32,1.85,clamp(finish,0.,1.));
+	}
+	if (projected) {
+		float damp=smoothstep(.35,.8,coating.b)*clamp(amount,0.,1.);
+		mat.r*=mix(dry_gloss,damp_gloss,damp);
+		mat.g=mix(.25,.62,damp);
+		ior=mix(1.38,1.56,damp);
 	}
 	if (hero || bones) mat.b=clamp(fract((mat.b+.012)*10.)*2.-.24,0.,1.);
 	// Keep the falloff, penumbra, highlights and blocker rays coupled
@@ -333,7 +371,8 @@ void fragment() {
 		// Seven weighted samples across a finite flame. The penumbra
 		// broadens beyond the blocker and stays tight at its foot.
 		vec2 side=vec2(-ray.y,ray.x)/max(1.,length(ray))*((local_wall_cover?4.6:2.45)+.65*(wick.z-1.));
-		sight=local_wall_cover ? soft_visibility(perspective ? player : source,receiver,owner,-1,vec2(39.,height))
+		sight=perspective ? area_visibility(player,receiver,owner,height)
+			: local_wall_cover ? soft_visibility(source,receiver,owner,-1,vec2(39.,height))
 			: .22*visible(source,receiver,owner);
 		for(int j=1;j<=3 && !local_wall_cover;j++) {
 			vec2 off=side*float(j);
@@ -393,7 +432,7 @@ void fragment() {
 	           + shine(n,-coal,mat.g,ior)*flame*firelight;
 	if (wall_face) {
 		// A broad wet lobe with the same Fresnel response as rock.
-		gloss=shine(n,vec2(dot(source-receiver,vec2(facing.y,-facing.x)),lamp_ray.y)*.86,mat.g,ior)*beam*vec3(1.08,.72,.39)
+		gloss=shine(n,vec2(facing.x==0. ? lamp_ray.x : lamp_ray.z,lamp_ray.y)*.86,mat.g,ior)*beam*vec3(1.08,.72,.39)
 			+shine(n,wall_fire.xy*.86,mat.g,ior)*flame*firelight;
 	}
 	gloss *= mix(vec3(1.),vec3(1.,.72,.33),mat.b)*mat.r*specular_strength;
@@ -423,7 +462,7 @@ void fragment() {
 		// Attenuate from the wick's 3D position. Raising a sconce must
 		// not translate the pool away from the floor underneath it.
 		// Candle pools follow the visible wick, including raised clusters.
-		float gap=lamp.z<100. && !wall_face ? distance(world,lamp.xy) : length(ray);
+		float gap=lamp.z<100. && !wall_face && (ground.z<0. || ground.z>=15.) ? distance(world,lamp.xy) : length(ray);
 		if (gap>=lamp.z) continue;
 		float seen=soft_visibility(ground.xy,receiver,owner,int(ground.z),vec2(lamp.w,height));
 		if (wall_face) seen*=smoothstep(0.,14.,dot(offset,facing));
@@ -433,12 +472,14 @@ void fragment() {
 		vec3 tint=mix(vec3(1.34,.73,.32),firelight,clamp((lamp.z-82.)/170.,0.,1.));
 		fixture_light+=strength*tint;
 		light+=strength*tint;
-		gloss+=shine(n,wall_face ? ray.xy : offset,mat.g,ior)*strength*tint*mat.r*specular_strength;
+		gloss+=shine(n,wall_face ? vec2(facing.x==0. ? ray.x : ray.z,ray.y) : offset,mat.g,ior)*strength*tint*mat.r*specular_strength;
 	}
 	if (cutaway>0.) gloss*=smoothstep(0.,.1,sight);
 
 	vec3 dye = paper/max(.07,value);
 	vec3 ink = floor(value*7.+.4)/7.*clamp(dye,vec3(.18),vec3(2.1));
+	// Avoid a second abrupt quantization of averaged mortar at the base.
+	if (projected) ink=mix(ink,paper,smoothstep(2.,6.,length(stride)));
 	// The cut has no wall response. A fading surface shows ground light
 	// only where the underlying geometry has a clear path to the lamp.
 	vec3 c = ceiling ? vec3(0.) : ink*light*recess + gloss + flame*vec3(.12,.03,.004);
@@ -500,6 +541,12 @@ void fragment() {
 	threshold=clamp(.5+(threshold-.5)*dithering,0.,.999);
 	float band = floor(sqrt(lum)*9.+threshold)/9.;
 	vec3 out_ink = c/max(lum,.012)*band*band;
+	// Keep the full dither in open light and darkness. Within a moving
+	// penumbra, ease across band boundaries instead of popping a whole row.
+	if (perspective && sight>0. && sight<1.) {
+		float transition=smoothstep(0.,.16,min(sight,1.-sight));
+		out_ink=mix(out_ink,c,.72*transition);
+	}
 	COLOR = vec4(((highlight_enemies && actor) || route) ? vec3(1.,.026,.018) : max(vec3(0.),mix(vec3(dot(out_ink,LUMA)),out_ink,saturation)),1.);
 	}
 }

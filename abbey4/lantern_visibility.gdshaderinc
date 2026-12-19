@@ -43,12 +43,16 @@ float soft_visibility(vec2 src, vec2 target, int owner, int source_support, vec2
 	float visibility=1.;
 	for(int i=0;i<15;i++) {
 		vec4 box=walls[i];
-		if (hi.x<box.x || lo.x>box.z || hi.y<box.y || lo.y>box.w) continue;
+		// Include the penumbra outside the ray bounds. A hard AABB skip
+		// here used to remove an entire grazing shadow on one frame.
+		vec2 separation=max(box.xy-hi,lo-box.zw);
+		float edge=max(separation.x,separation.y);
+		if (edge>=2.) continue;
 		vec2 center=(box.xy+box.zw)*.5;
 		vec2 half_size=(box.zw-box.xy)*.5;
 		float projection=dot(center-src,side);
 		float gap=abs(projection)-dot(half_size,abs(side));
-		if (gap<=.001) {
+		if (gap<=.001 && edge<=0.) {
 			if (opening_count==0) return 0.;
 			visibility*=transmission(i,box,src,ray,heights);
 			if (visibility<=0.) return 0.;
@@ -57,7 +61,11 @@ float soft_visibility(vec2 src, vec2 target, int owner, int source_support, vec2
 		vec2 corner=center-sign(projection)*sign(side)*half_size;
 		float along=max(1.,dot(corner-src,axis));
 		float penumbra=clamp(5.*(ray_length-along)/along,.01,24.);
-		visibility=min(visibility,smoothstep(0.,penumbra,gap));
+		// Taper only outside the silhouette. At the receiver end the
+		// penumbra contracts to zero so paving stays lit up to contact.
+		float fade=max(smoothstep(0.,penumbra,gap),
+			smoothstep(0.,min(2.,penumbra),edge));
+		visibility=min(visibility,fade);
 	}
 	for(int i=0;i<11;i++) {
 		vec3 rock=rocks[i];
@@ -69,6 +77,18 @@ float soft_visibility(vec2 src, vec2 target, int owner, int source_support, vec2
 		visibility=min(visibility,smoothstep(0.,penumbra,gap));
 	}
 	return visibility;
+}
+
+// Equal-energy samples on a six-unit disk rim. Integrate visibility only,
+// so the original attenuation and shared wick are applied exactly once.
+float area_visibility(vec2 center, vec2 target, int owner, float height) {
+	vec2 offset=vec2(5.88471,1.17054);
+	float sum=0.;
+	for (int k=0;k<8;k++) {
+		sum+=soft_visibility(center+offset,target,owner,-1,vec2(39.,height));
+		offset=vec2(offset.x-offset.y,offset.x+offset.y)*.70710678;
+	}
+	return sum*.125;
 }
 
 float light_falloff(float distance_to_lamp, float radius) {

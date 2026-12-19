@@ -4,7 +4,7 @@
 
 [Playable Demo](playable-demo.md) generates four persistent floors through a separate scene and layout adapter. It shares the arena renderer, collision and actor code while supplying its own footprints, state and encounters. The sections below describe the original Demo Dungeon.
 
-The procedural expedition projects all four sides of solid walls outward from the knight. The existing brick courses widen with height and disappear into darkness overhead. Gates retain their original interaction points. The knight stays visible, and walls hide objects beyond the first obstruction. See [lighting](lighting.md) for projection, shadows and optional light openings.
+The procedural expedition projects all four sides of solid walls outward from the knight. The existing brick courses widen with height and disappear into darkness overhead. Gates retain their original interaction points. Horizontal walls south of the knight cover any portion of the knight or equipment crossing their near face. The player keeps five extra native pixels of clearance from walls except on the north edge of horizontal walls. Narrow gaps prioritize physical collision over this extra space. The buffer leaves enemy movement, shadow rays and interaction points unchanged. See [lighting](lighting.md) for projection, shadows and optional light openings.
 
 ## Current construction
 

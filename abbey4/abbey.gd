@@ -681,6 +681,9 @@ func _push_box(pos: Vector2, wall: Rect2, radius: float) -> Vector2:
 			best = p
 	return best
 
+func _resolve_player(pos: Vector2) -> Vector2:
+	return _resolve(pos,11.)
+
 func _resolve(pos: Vector2, radius: float) -> Vector2:
 	pos = pos.clamp(dungeon_bounds.position,dungeon_bounds.end)
 	if has_regent and pos.y< -480:
@@ -868,7 +871,7 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 		impulse = Vector2.ZERO
 	impulse = impulse.move_toward(Vector2.ZERO, 1050*dt)
 	var previous_pos := player
-	player = _resolve(player + (velocity + impulse)*dt, 11)
+	player = _resolve_player(player + (velocity + impulse)*dt)
 	if hp<100 and dodge<=0.:
 		bleed_distance=_trail(previous_pos,player,bleed_distance,1.-hp/100.)
 	if guard:
@@ -1026,7 +1029,7 @@ func _separate_from_guard(d: Devil) -> void:
 			d.pos = step
 	var shortfall := stand-(d.pos-player).dot(ray)
 	if shortfall>.1:
-		player = _resolve(player-ray*minf(4.,shortfall),11.)
+		player = _resolve_player(player-ray*minf(4.,shortfall))
 	d.velocity -= ray*minf(0.,d.velocity.dot(ray))
 
 func _approach(d: Devil) -> Vector2:
