@@ -1,0 +1,33 @@
+name: Abbey4 clean launch
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  windows-launch:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot 4.8
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $archive = Join-Path $env:RUNNER_TEMP 'godot.zip'
+          $destination = Join-Path $env:RUNNER_TEMP 'godot'
+          Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_win64.exe.zip' -OutFile $archive
+          if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne 'A7E86C1DCBF8A1846F5F26C3D35A2BDD222459B5FC74C52F13F4422941E38001') {
+            throw 'Godot archive checksum mismatch.'
+          }
+          Expand-Archive -LiteralPath $archive -DestinationPath $destination
+          "GODOT_BIN=$(Join-Path $destination 'Godot_v4.8-stable_win64.exe')" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Verify clean import and demos
+        shell: powershell
+        run: |
+          powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -File abbey4/Play.ps1 -Verify
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $changes = @(git status --porcelain --untracked-files=all -- abbey4)
+          if ($changes.Count -gt 0) {
+            $changes
+            throw 'Import changed project files. Commit the required source metadata.'
+          }

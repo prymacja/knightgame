@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-19T15:05:32+01:00
+
+Fixed Windows launch discovery and added resource-import and demo startup checks. Added a root Play shortcut and a Windows clean-checkout workflow. Archived the legacy Godot 3 configuration to prevent accidental conversion, excluded research folders from Godot imports, and removed generated caches from Git tracking. Added Abbey4 resource IDs and documented the launch process.
+
+Affected paths: .gitignore, .github/workflows/abbey4-check.yml, Play.cmd, abbey4/Play.cmd, abbey4/Play.ps1, abbey4/tools/launch_check.gd, abbey4/**/*.uid, .import/, abbey3d/.godot/, abbey4/.godot/, project.godot3, saints/.gdignore, insp/.gdignore, README.md, documentation/game-flow.md and documentation/update-log.md.
+
 ## 2026-12-19T08:16:56+01:00
 
 Stopped highlights at internal wall joints. Short wall runs now fade together, and wall torches and flames draw with their host wall. Added renderer checks for shared edges, foreground torches and doorway cutaways.

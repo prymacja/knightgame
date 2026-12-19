@@ -1,0 +1,2 @@
+# Godot rewrites these import settings with LF on every platform.
+abbey4/**/*.import text eol=lf

@@ -1,0 +1,134 @@
+param(
+    [string] $GodotPath,
+    [switch] $Verify
+)
+
+$ErrorActionPreference = 'Stop'
+$project = $PSScriptRoot
+
+try {
+    if (-not (Test-Path -LiteralPath (Join-Path $project 'project.godot') -PathType Leaf)) {
+        throw 'project.godot was not found beside the launcher.'
+    }
+
+    $candidates = New-Object 'System.Collections.Generic.List[string]'
+
+    function Add-GodotCandidate([string] $path) {
+        if (-not $path -or -not (Test-Path -LiteralPath $path -PathType Leaf)) { return }
+        $file = Get-Item -LiteralPath $path
+        if ($file.Extension -ieq '.exe' -and -not $candidates.Contains($file.FullName)) {
+            $candidates.Add($file.FullName)
+        }
+    }
+
+    function Add-GodotFolder([string] $folder) {
+        if (-not $folder -or -not (Test-Path -LiteralPath $folder -PathType Container)) { return }
+        Get-ChildItem -LiteralPath $folder -Filter 'Godot*.exe' -File -ErrorAction SilentlyContinue |
+            Sort-Object @{ Expression = { $_.BaseName -like '*_console' } }, Name |
+            ForEach-Object { Add-GodotCandidate $_.FullName }
+    }
+
+    if ($GodotPath -and -not (Test-Path -LiteralPath $GodotPath -PathType Leaf)) {
+        throw "The specified Godot executable does not exist: $GodotPath"
+    }
+    foreach ($location in @($GodotPath, $env:GODOT_BIN, $env:GODOT_PATH)) {
+        if ($location -and (Test-Path -LiteralPath $location -PathType Container)) {
+            Add-GodotFolder $location
+        } else {
+            Add-GodotCandidate $location
+        }
+    }
+
+    $parent = Split-Path -Parent $project
+    foreach ($folder in @($project, $parent, (Split-Path -Parent $parent),
+            [Environment]::GetFolderPath('DesktopDirectory'),
+            (Join-Path $env:USERPROFILE 'Downloads'),
+            (Join-Path $env:LOCALAPPDATA 'Programs\Godot'),
+            (Join-Path $env:ProgramFiles 'Godot'))) {
+        Add-GodotFolder $folder
+    }
+    foreach ($folder in ($env:Path -split ';')) {
+        Add-GodotFolder $folder.Trim('"')
+    }
+
+    function Get-GodotVersion([string] $path) {
+        $process = $null
+        try {
+            $info = New-Object System.Diagnostics.ProcessStartInfo
+            $info.FileName = $path
+            $info.Arguments = '--version'
+            $info.UseShellExecute = $false
+            $info.CreateNoWindow = $true
+            $info.RedirectStandardOutput = $true
+            $info.RedirectStandardError = $true
+            $process = [Diagnostics.Process]::Start($info)
+            $output = $process.StandardOutput.ReadToEndAsync()
+            $errors = $process.StandardError.ReadToEndAsync()
+            if (-not $process.WaitForExit(10000)) {
+                $process.Kill()
+                return $null
+            }
+            if ($process.ExitCode -eq 0) { return $output.Result.Trim() }
+        } catch {
+            return $null
+        } finally {
+            if ($process) { $process.Dispose() }
+        }
+    }
+
+    $engine = $null
+    foreach ($candidate in $candidates) {
+        $version = Get-GodotVersion $candidate
+        if ($version -match '^4\.(\d+)\.' -and [int]$Matches[1] -ge 8) {
+            $engine = $candidate
+            break
+        }
+    }
+    if (-not $engine) {
+        throw 'Godot 4.8 or newer was not found. Set GODOT_BIN to the full path of the Godot executable, then run Play.cmd again.'
+    }
+
+    $arguments = @('--path', ('"' + $project + '"'))
+
+    function Invoke-GodotCheck([string] $Name, [string[]] $Options, [string] $Expected = '') {
+        $stdout = [IO.Path]::GetTempFileName()
+        $stderr = [IO.Path]::GetTempFileName()
+        $process = Start-Process -FilePath $engine -ArgumentList ($arguments + $Options) -WorkingDirectory $project -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+        $null = $process.Handle
+        if (-not $process.WaitForExit(180000)) {
+            $process.Kill()
+            throw "$Name timed out. Logs: $stdout and $stderr"
+        }
+        $process.WaitForExit()
+        $output = [IO.File]::ReadAllText($stdout) + [Environment]::NewLine + [IO.File]::ReadAllText($stderr)
+        $output = $output -replace '\x1B\[[0-?]*[ -/]*[@-~]', ''
+        if ($process.ExitCode -ne 0 -or $output -match '(?m)^\s*(SCRIPT ERROR:|ERROR:|FAIL\b)' -or
+                ($Expected -and -not $output.Contains($Expected))) {
+            Write-Host ($output -split "\r?\n" | Select-Object -Last 25 | Out-String)
+            throw "$Name failed with exit code $($process.ExitCode). Logs: $stdout and $stderr"
+        }
+        Remove-Item -LiteralPath $stdout, $stderr
+    }
+
+    Write-Host "Using Godot $version"
+    Write-Host 'Preparing project resources...'
+    Invoke-GodotCheck 'Resource import' @('--headless', '--editor', '--import')
+    Write-Host 'Checking demo startup...'
+    Invoke-GodotCheck 'Launch check' @('--headless', '--fixed-fps', '60', '--quit-after', '300', '--script', 'res://tools/launch_check.gd') 'Abbey4 launch check passed'
+
+    if ($Verify) {
+        Write-Host 'Checking game flow...'
+        Invoke-GodotCheck 'Game-flow check' @('--headless', '--fixed-fps', '60', '--quit-after', '600', '--script', 'res://tools/game_flow.gd') 'PASS Navigation opens tavern in the current run'
+        Write-Host 'All Abbey4 checks passed.'
+        exit 0
+    }
+
+    Write-Host 'Starting Abbey4...'
+    $game = Start-Process -FilePath $engine -ArgumentList $arguments -WorkingDirectory $project -Wait -PassThru
+    if ($game.ExitCode -ne 0) {
+        throw "Godot exited with code $($game.ExitCode)."
+    }
+} catch {
+    Write-Host "Abbey4 could not start. $($_.Exception.Message)" -ForegroundColor Red
+    exit 1
+}

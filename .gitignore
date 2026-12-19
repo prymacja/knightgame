@@ -1,0 +1,14 @@
+# Godot's local import and editor caches
+.godot/
+.import/
+
+# Translation binaries generated from CSV files
+*.translation
+
+# Godot should not import research and reference collections.
+/saints/**/*.import
+/insp/**/*.import
+
+# Python bytecode
+__pycache__/
+*.py[cod]

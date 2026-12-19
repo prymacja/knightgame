@@ -2,18 +2,20 @@
 
 Lord’s Will is a dark medieval action RPG and roguelike about a knight sent into the Underworld to recover the Oil of Mercy and save a dying queen. The long-term vision combines deliberate sword and shield combat, descending dungeon expeditions, a living medieval town, companions and a moral system informed by Catholic theology. Choices of piety and sin shape encounters and the knight’s eventual fate. The [Playable Demo](documentation/playable-demo.md) connects town preparation with a four-floor procedural expedition.
 
+On Windows, install Godot 4.8 and double-click [Play.cmd](Play.cmd). The launcher prepares resources and checks both demos before opening the game. To work in the editor, import [abbey4/project.godot](abbey4/project.godot).
+
 ## Repository map
 
 | Location | Role |
 | --- | --- |
-| [abbey4](abbey4/Play.cmd) | Active Godot 4.8 project. Run Play.cmd or open abbey4/project.godot. Startup opens the [Dungeon Demo, Game Demo and Settings launcher](documentation/game-flow.md). |
+| [abbey4](abbey4/Play.cmd) | Active Godot 4.8 project. Startup opens the [Dungeon Demo, Game Demo and Settings launcher](documentation/game-flow.md). |
 | [documentation](documentation/README.md) | System guides, working rules and update history. Start here for focused work. |
 | [abbey3d](abbey3d/README.md) | Retired 3D experiment. Keep for reference. |
 | [insp/game-references](insp/game-references/README.md) | Game screenshots and visual references. |
 | [insp/planning-visuals](insp/planning-visuals/torchlight-reveal.html) | Early torchlight planning study. |
 | [saints](saints/FINAL_DATASETS_README.md) | Research, curated saint datasets and character creator inputs. |
 | [character_creator_preview.html](character_creator_preview.html) | Browser reference for the [in-game character creator](documentation/character-creation.md). |
-| art, scenes, scripts, project.godot | Earlier root Godot project and assets, retained for reference. |
+| art, scenes, scripts, project.godot3 | Earlier Godot 3 project and assets, retained for reference. Rename the configuration to project.godot to open it with Godot 3. |
 | combat-tuning.json | Saved Abbey4 tuning preferences. |
 | HANDOVER.md | Historical development notes and handover. |
 
