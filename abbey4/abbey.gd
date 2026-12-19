@@ -957,8 +957,8 @@ func _read_guard_mask(texture: Texture2D, origin: Vector2, runs: Array[Rect2]) -
 				runs.append(Rect2((Vector2(start,y)-origin)*SHIELD_SCALE,Vector2(x-start,1)*SHIELD_SCALE))
 				start=-1
 
-func guard_scale() -> float:
-	return .62 if inventory.has_weak_guard() else 1.
+func guard_scale(weak: bool = inventory.has_weak_guard()) -> float:
+	return .62 if weak else 1.
 
 func guard_runs() -> Array[Rect2]:
 	return weak_guard_runs if inventory.has_weak_guard() else shield_runs

@@ -1,4 +1,4 @@
-uniform float north_phase[15];
+uniform sampler2D fade_map : filter_nearest, repeat_disable;
 uniform vec4 walls[15];
 uniform vec3 rocks[11];
 uniform vec3 wick = vec3(0.,0.,1.);
@@ -8,7 +8,7 @@ uniform float brightness=1.;
 // Signed separation of the light segment and the blocker on the box axes
 // and the segment normal. Positive gaps miss the footprint. A continuous
 // penumbra around zero avoids separate bands from individual binary rays.
-float wall_visibility(vec2 src, vec2 target, int owner) {
+float wall_visibility(vec2 src, vec2 target, int owner, bool player_light) {
 	vec2 ray=target-src;
 	float ray_length=max(length(ray),.01);
 	vec2 axis=ray/ray_length;
@@ -25,17 +25,25 @@ float wall_visibility(vec2 src, vec2 target, int owner) {
 		vec2 half_size=(box.zw-box.xy)*.5;
 		vec2 corner=center-sign(dot(center-src,side))*sign(side)*half_size;
 		float gap=abs(dot(center-src,side))-dot(half_size,abs(side));
-		if (gap<=0.) return 0.;
+		// A cutaway releases its own shadow at the same rate. Other
+		// walls and boulders still occlude the exposed floor.
+		float reveal=0.;
+		if (player_light && half_size.x>=half_size.y) {
+			float t=abs(ray.y)>.001 ? clamp((box.y-src.y)/ray.y,0.,1.) : 0.;
+			float x=clamp(src.x+t*ray.x,box.x+1.,box.z-1.);
+			reveal=texelFetch(fade_map,ivec2(int(floor(x*.5)),i),0).r;
+		}
+		if (gap<=0. && reveal<=0.) return 0.;
 		// Only the distance beyond the actual silhouette corner spreads the shadow.
 		float along=max(1.,dot(corner-src,axis));
 		float penumbra=clamp(5.*(ray_length-along)/along,.01,24.);
-		visibility=min(visibility,smoothstep(0.,penumbra,gap));
+		visibility=min(visibility,mix(smoothstep(0.,penumbra,gap),1.,reveal));
 	}
 	return visibility;
 }
 
-float soft_visibility(vec2 src, vec2 target, int owner, int source_support) {
-	float visibility=wall_visibility(src,target,owner);
+float soft_visibility(vec2 src, vec2 target, int owner, int source_support, bool player_light) {
+	float visibility=wall_visibility(src,target,owner,player_light);
 	if (visibility<=0.) return 0.;
 	vec2 ray=target-src;
 	float ray_length=max(length(ray),.01);
@@ -62,17 +70,4 @@ float lantern_radius() {
 
 float ground_halo(vec2 offset) {
 	return light_falloff(length(vec3(offset,39.)),length(vec2(lantern_radius(),39.)));
-}
-
-// Only reveal paving on the viewer's side of the solid footprint.
-// Both passes use the same moving light, occluders and falloff.
-float wall_reveal(vec2 source, vec2 world, int owner) {
-	float north_y=walls[owner].y;
-	if (world.y>=north_y || north_phase[owner]<=0.) return 0.;
-	float halo=ground_halo(source-world);
-	if (halo<=0.) return 0.;
-	// Keep the fade continuous while the lamp crosses the jamb.
-	source.y=min(source.y,north_y-.25);
-	float reachable=soft_visibility(source,world,-1,-1)*smoothstep(0.,1.,north_phase[owner]);
-	return .94*smoothstep(0.,.38,halo*brightness*wick.z)*reachable;
 }

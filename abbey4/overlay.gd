@@ -7,6 +7,31 @@ const DARK := Color("100f0d")
 var game
 var face := preload("res://interface_font.tres")
 var reticle := Node2D.new()
+const RETICLE_FADE_SECONDS := .12
+var sword_alpha := 0.
+var guard_alpha := 0.
+var weak_display := false
+var guard_fill := 1.
+
+func _process(delta: float) -> void:
+	var step := delta/RETICLE_FADE_SECONDS
+	var active: bool = game.hp>0 and not game.paused and game.phase!=game.Phase.WON
+	var guarding: bool = active and game.guard
+	var aiming: bool = active and not guarding and game.inventory.can_attack() and game.swing<=0. and not game.attack_pose_hold
+	if aiming:
+		var target: Vector2 = game.player+game.direction*game.Cut.REACH
+		aiming = game._clear_path(game.player,target)
+	if guarding:
+		weak_display = game.inventory.has_weak_guard()
+		guard_fill = 1. if weak_display else game.barrier_shown*.01
+	var next_sword := move_toward(sword_alpha,float(aiming),step)
+	var next_guard := move_toward(guard_alpha,float(guarding),step)
+	if next_sword!=sword_alpha or next_guard!=guard_alpha:
+		sword_alpha = next_sword
+		guard_alpha = next_guard
+		reticle.modulate.a = smoothstep(0.,1.,guard_alpha)
+		reticle.queue_redraw()
+		queue_redraw()
 
 func _ready() -> void:
 
@@ -60,7 +85,7 @@ func _slash_marker() -> Vector2:
 	return _screen(origin+game.direction*game.Cut.REACH)
 
 func _barrier() -> void:
-	if not game.guard or game.hp<=0:
+	if guard_alpha<=0.:
 		return
 	var foreground:=0
 	for i in game.walls.size():
@@ -68,14 +93,14 @@ func _barrier() -> void:
 			foreground|=1<<i
 	reticle.material.set_shader_parameter("foreground_walls",foreground)
 	var center: Vector2 = _screen(game.player-game.CHEST-Vector2(0,game.jump_height()))
-	var weak: bool = game.inventory.has_weak_guard()
+	var weak := weak_display
 	reticle.material.set_shader_parameter("behind_knight",weak and game.direction.y<-.195)
 	var mask: Texture2D = game.WEAK_GUARD if weak else game.SHIELD
 	var origin: Vector2 = game.WEAK_ORIGIN if weak else game.SHIELD_ORIGIN
 	var size := mask.get_size()
-	reticle.draw_set_transform(center,game.direction.angle()-PI*.5,Vector2.ONE*game.SHIELD_SCALE*game.guard_scale()*720./game.view_size.y)
+	reticle.draw_set_transform(center,game.direction.angle()-PI*.5,Vector2.ONE*game.SHIELD_SCALE*game.guard_scale(weak)*720./game.view_size.y)
 	reticle.draw_texture(mask,-origin,Color(.64,.64,.64,.52))
-	var extent: float = size.x*(1. if game.inventory.has_weak_guard() else game.barrier_shown*.01)
+	var extent: float = size.x*guard_fill
 	if extent>0.:
 		var crop := Rect2((size.x-extent)*.5,0,extent,size.y)
 		reticle.draw_texture_rect_region(mask,Rect2(crop.position-origin,crop.size),crop)
@@ -106,10 +131,11 @@ func _draw() -> void:
 		return
 	if game.paused:
 		return
-	if game.inventory.can_attack():
+	if sword_alpha>0.:
 		var marker := _slash_marker()
-		draw_circle(marker,4.,DARK,false,3.)
-		draw_circle(marker,4.,PARCHMENT,false,1.5)
+		var opacity := smoothstep(0.,1.,sword_alpha)
+		draw_circle(marker,4.,Color(DARK,opacity),false,3.)
+		draw_circle(marker,4.,Color(PARCHMENT,opacity),false,1.5)
 	if expedition:
 		var prompt: Dictionary = game.interaction_prompt()
 		if not prompt.is_empty():
@@ -117,11 +143,11 @@ func _draw() -> void:
 			if Rect2(0,0,1280,720).grow(-25.).has_point(position):
 				_words(prompt.text,position,17)
 	if game.exploration and not expedition:
-		_words("T    Return to combat       ·       F2    Toggle CRT",Vector2(640,670),20)
+		_words("T    Return to combat       Â·       F2    Toggle CRT",Vector2(640,670),20)
 	elif game.phase==game.Phase.REST:
 		_words("Level complete",Vector2(640,127),28)
 	elif not expedition and (game.phase==game.Phase.READY or (game.wave==0 and game.phase_time<4)):
-		_words("WASD   Move   ·   Hold LMB   Slash   ·   Double-click   Stab   ·   RMB   Block   ·   Space   Jump   ·   T   Explore   ·   Esc   Pause",Vector2(640,670),20)
+		_words("WASD   Move   Â·   Hold LMB   Slash   Â·   Double-click   Stab   Â·   RMB   Block   Â·   Space   Jump   Â·   T   Explore   Â·   Esc   Pause",Vector2(640,670),20)
 	if not game.mouse_in_window or (game.phase==game.Phase.READY and not game.aimed):
 		return
 	var pos := _screen(game.cursor)

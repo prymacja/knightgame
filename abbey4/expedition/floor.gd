@@ -23,8 +23,19 @@ const BRAZIER = preload("res://art/brazier_unlit.png")
 const CHEST_ART = preload("res://art/loot_chest.png")
 const CANDLES := [preload("res://art/candle_0.png"), preload("res://art/candle_1.png"), preload("res://art/candle_2.png")]
 const WALL_FADE_SECONDS := .5
+# One row per footprint, one sample per native horizontal texel.
+var fade_map: Image
+var fade_texture: ImageTexture
+var face_sections: Array[FaceSection] = []
+
+class FaceSection:
+	var wall: int
+	var left: float
+	var right: float
+	var phase := 0.
+	var lit := false
+
 var wall_phase := PackedFloat32Array()
-var north_phase := PackedFloat32Array()
 var wall_join := PackedInt32Array()
 var wall_tops := PackedFloat32Array()
 var wall_exposure := PackedFloat32Array()
@@ -73,19 +84,21 @@ func _ready() -> void:
 	light.set_shader_parameter("local_wall_cover", true)
 	wall_exposure.resize(walls.size())
 	wall_phase.resize(walls.size())
-	north_phase.resize(walls.size())
 	wall_tops.resize(walls.size())
 	wall_join.resize(walls.size())
 	for i in walls.size():
 		var wall: Rect2 = walls[i]
 		wall_phase[i] = _exposure(wall)
-		north_phase[i] = float(player.y<wall.position.y)
 		wall_join[i] = _adjoining_face(wall)
 		wall_tops[i] = wall.position.y
 		if wall_join[i]>=0:
 			wall_tops[i] = walls[wall_join[i]].end.y-wall_face_height()
+	_build_face_sections()
 	for shader: ShaderMaterial in [painting.material,painting.surfaces.material]:
 		shader.set_shader_parameter("wall_join",wall_join)
+		shader.set_shader_parameter("walls",light.get_shader_parameter("walls"))
+		shader.set_shader_parameter("fade_map",fade_texture)
+	light.set_shader_parameter("fade_map",fade_texture)
 	light.set_shader_parameter("wall_tops",wall_tops)
 	_update_cover(0.)
 	_sync_exit_path()
@@ -106,22 +119,83 @@ func _adjoining_face(wall: Rect2) -> int:
 			return walls.find(across)
 	return -1
 
+func _build_face_sections() -> void:
+	fade_map = Image.create_empty(ceili(dungeon_bounds.end.x*.5),walls.size(),false,Image.FORMAT_R8)
+	fade_texture = ImageTexture.create_from_image(fade_map)
+	for i in walls.size():
+		var wall: Rect2 = walls[i]
+		if wall.size.x<wall.size.y:
+			continue
+		var left := wall.position.x
+		while left<wall.end.x:
+			var right := minf(left+64.,wall.end.x)
+			# Keep a gate, torch or joined column inside one section.
+			for feature: Dictionary in plan.gates+plan.fixtures:
+				if feature.wall!=i:
+					continue
+				var half_width := 36. if feature.kind in ["entry","exit"] else 18.
+				if absf(feature.sill.x-right)<half_width:
+					right = minf(wall.end.x,feature.sill.x+half_width)
+			for j in walls.size():
+				if wall_join[j]==i and right>walls[j].position.x and right<walls[j].end.x:
+					right = minf(wall.end.x,walls[j].end.x)
+			var section := FaceSection.new()
+			section.wall = i
+			section.left = left
+			section.right = right
+			face_sections.append(section)
+			left = right
+
+func _touches_face(section: FaceSection, reach: float) -> bool:
+	var wall: Rect2 = walls[section.wall]
+	# The projected masonry obstructs the view only from the north.
+	if player.y>=wall.end.y or settings.brightness<=0.:
+		return false
+	# At the threshold the light can still touch the end of the jamb.
+	if player.y>=wall.position.y:
+		var side := wall.position.x-.5 if player.x<wall.position.x else wall.end.x+.5
+		var point := Vector2(side,player.y)
+		return side>=section.left-.5 and side<=section.right+.5 and player.distance_to(point)<=reach and _clear_path(player,point)
+	var y := wall.position.y-.5
+	var nearest := clampf(player.x,section.left+.5,section.right-.5)
+	if player.distance_squared_to(Vector2(nearest,y))>reach*reach:
+		return false
+	# Sample the span as well as the nearest point to catch a partially
+	# exposed section around a corner or boulder.
+	for x: float in [nearest,section.left+.5,(section.left+section.right)*.5,section.right-.5]:
+		var target := Vector2(x,y)
+		if player.distance_squared_to(target)<=reach*reach and _clear_path(player,target):
+			return true
+	return false
+
+func _update_face_fades(step: float) -> void:
+	var changed := false
+	var reach := 267. if inventory.has_torch_equipped() else 94.
+	for section in face_sections:
+		# Use the stable lamp envelope so a flicker cannot toggle a sconce.
+		section.lit = _touches_face(section,reach+(8. if section.lit else 0.))
+		var next := move_toward(section.phase,float(section.lit),step)
+		if next==section.phase:
+			continue
+		section.phase = next
+		var row := Rect2i(int(section.left*.5),section.wall,int((section.right-section.left)*.5),1)
+		fade_map.fill_rect(row,Color(smoothstep(0.,1.,next),0,0))
+		changed = true
+	if changed:
+		fade_texture.update(fade_map)
+
 func _exposure(wall: Rect2) -> float:
 	return smoothstep(-16.,12.,player.y-wall.end.y)
 
 func _update_cover(dt: float) -> void:
 	super._update_cover(dt)
 	var step := dt/WALL_FADE_SECONDS
+	_update_face_fades(step)
 	for i in wall_exposure.size():
 		var wall: Rect2 = walls[i]
 		wall_phase[i] = move_toward(wall_phase[i],_exposure(wall),step)
-		north_phase[i] = move_toward(north_phase[i],float(player.y<wall.position.y),step)
 		wall_exposure[i] = smoothstep(0.,1.,wall_phase[i])
 	light.set_shader_parameter("face_exposure",wall_exposure)
-	light.set_shader_parameter("north_phase",north_phase)
-	painting.material.set_shader_parameter("north_phase",north_phase)
-	painting.surfaces.material.set_shader_parameter("north_phase",north_phase)
-	painting.surfaces.material.set_shader_parameter("walls",light.get_shader_parameter("walls"))
 
 func _sync_exit_path() -> void:
 	var route: AStarGrid2D = grids[13]

@@ -6,7 +6,7 @@ The active implementation is [abbey4/abbey.gd](../abbey4/abbey.gd). It owns inpu
 
 ## Current operation
 
-- With a sword equipped, a small ring follows the aim direction at the regular slash range of 73 world units from the swing pivot. It tracks jumps and zoom.
+- With a sword equipped, a small ring follows the aim direction at the regular slash range of 73 world units from the swing pivot. It tracks jumps and zoom. Attacking, guarding or aiming through a solid obstacle hides the ring. The ring, shield and weak guard fade over 120 ms while combat uses the immediate input state.
 - Left click starts a slash and holding repeats it when recovery and the pose hold allow. A second click during the tap window converts the attack to a stab. Ordinary attacks cycle through six horizontal and diagonal cuts. A held button never selects the stab by itself.
 - The six cuts share a 73-unit, nearly semicircular sweep. The stab uses a narrow, 124-unit reach. A slash costs 5 stamina and deals 1 damage. A stab costs 7.5 and deals 1.5 damage. The first click pays the slash cost, and converting to a stab charges the difference.
 - `swing` advances in physics. `swing_phase()` accelerates the cut through its strike and eases recovery. `attack_linger_frames` holds the full-extension pose for a number of physics ticks. The held frame is index 9 of the 14-frame attack clip. The trail remains visible during the hold and fades during recovery through `trail_alpha`.

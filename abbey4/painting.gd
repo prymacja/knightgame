@@ -347,12 +347,8 @@ func _draw() -> void:
 	var foreground:Array=[]
 	var view:=Rect2(game.camera,game.view_size).grow(4)
 	if game.has_method("draw_wall_details"):
-		material.set_shader_parameter("wall_viewer",game.player)
-		surfaces.material.set_shader_parameter("wall_viewer",game.player)
 		material.set_shader_parameter("canvas_offset",position)
 		surfaces.material.set_shader_parameter("canvas_offset",position)
-		for parameter in ["walls","rocks","wick","brightness","carried_torch"]:
-			material.set_shader_parameter(parameter,game.light.get_shader_parameter(parameter))
 	if game.has_method("draw_floor_path"):
 		game.draw_floor_path(self)
 		for prop: Array in game.visible_props(view):

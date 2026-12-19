@@ -3,9 +3,9 @@ shader_type canvas_item;
 // Retain the ink contours while filtering high-frequency detail on the reduced sprites.
 varying vec4 tint;
 varying vec2 canvas_position;
-#include "res://lantern_visibility.gdshaderinc"
+uniform vec4 walls[15];
+uniform sampler2D fade_map : filter_nearest, repeat_disable;
 uniform int wall_join[15];
-uniform vec2 wall_viewer;
 uniform vec2 canvas_offset;
 uniform bool materials = false;
 uniform sampler2D skeleton : filter_linear, repeat_disable;
@@ -15,18 +15,18 @@ void vertex() {
 	canvas_position = (MODEL_MATRIX * vec4(VERTEX, 0., 1.)).xy;
 }
 
-// Use the nearest point of the face for visibility, including the
-// projecting end of an attached side wall. Keep the ground edge solid.
+// Fade the projected face on the same texels in both render passes,
+// so the floor and actors beneath it keep their own lighting.
 bool hidden_face(int owner, vec2 world) {
 	vec4 box=walls[owner];
-	if (world.y>=box.y || north_phase[owner]<=0.) return false;
-	vec2 eye=vec2(wall_viewer.x,min(wall_viewer.y,box.y-.5));
-	vec2 foot=vec2(clamp(world.x,box.x+1.,box.z-1.),box.y-.5);
-	float local=1.-smoothstep(96.,160.,distance(eye,foot));
-	if (local<=0.) return false;
-	float fade=smoothstep(0.,1.,north_phase[owner])*local*wall_visibility(eye,foot,owner);
-	vec2 cell=floor(world*.5);
-	return fract(52.982*fract(dot(cell,vec2(.06711,.005837))))<fade;
+	float x=clamp(world.x,box.x+1.,box.z-1.);
+	float fade=texelFetch(fade_map,ivec2(int(floor(x*.5)),owner),0).r;
+	if (fade<=0.) return false;
+	if (fade>=1.) return true;
+	// A fixed texel order prevents moving stripes during the transition.
+	vec3 seed=fract(floor(world.xyx*.5)*vec3(.1031,.1030,.0973));
+	seed+=dot(seed,seed.yzx+33.33);
+	return fract((seed.x+seed.y)*seed.z)<fade;
 }
 
 void fragment() {
@@ -58,15 +58,11 @@ void fragment() {
 			vec4 box=walls[owner];
 			vec2 world=canvas_position-canvas_offset;
 			int host=box.z-box.x>=box.w-box.y ? owner : wall_join[owner];
-			if (host>=0 && world.y<box.y) {
-				if (hidden_face(host,world)) discard;
-				COLOR=texel;
-			} else if (materials) {
-				COLOR=texel;
-			} else {
-				float local=wall_reveal(wall_viewer+wick.xy,world,owner);
-				COLOR=vec4(texel.rgb,texel.a*(1.-local));
-			}
+			// Only the first ground texel carries the collision rim.
+			bool rim=world.y>=box.y && world.y<box.y+2.;
+			bool projection=host==owner ? !rim : world.y<box.y;
+			if (host>=0 && projection && hidden_face(host,world)) discard;
+			COLOR=texel;
 		} else {
 			COLOR = texel * tint;
 		}

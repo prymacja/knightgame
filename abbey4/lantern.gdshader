@@ -54,7 +54,7 @@ bool crosses(vec4 box, vec2 src, vec2 inv) {
 #include "res://lantern_visibility.gdshaderinc"
 
 float visible(vec2 src, vec2 target, int owner) {
-	if (local_wall_cover) return soft_visibility(src,target,owner,-1);
+	if (local_wall_cover) return soft_visibility(src,target,owner,-1,true);
 	// Visible brick faces point south. Skip self-intersection only from
 	// that half-space. A grazing light cannot illuminate the far corner.
 	if (!local_wall_cover && owner>=0 && owner<15 && src.y<=walls[owner].w) return 0.;
@@ -135,7 +135,7 @@ float barrier_light(vec2 world, vec2 source) {
 			}
 		}
 		float halo=ground_halo(source-boundary);
-		if (halo>0.) rim=max(rim,halo*smoothstep(0.,10.,facing)*soft_visibility(source,boundary,-1,-1));
+		if (halo>0.) rim=max(rim,halo*smoothstep(0.,10.,facing)*soft_visibility(source,boundary,-1,-1,true));
 	}
 	return rim;
 }
@@ -194,12 +194,8 @@ void fragment() {
 		float face=rock ? smoothstep(.075,.17,value) : smoothstep(.942,.984,mat.b);
 		float mask=cover[clamp(owner,0,25)];
 		if (!rock) {
-			cutaway=1.-mask;
-			if (local_wall_cover) {
-				vec4 box=walls[owner];
-				cutaway=box.z-box.x>=box.w-box.y ? 0. : wall_reveal(player+wick.xy,world,owner);
-				mask=1.-cutaway;
-			}
+			cutaway=local_wall_cover ? 0. : 1.-mask;
+			if (local_wall_cover) mask=1.;
 			// End the ray just outside the face instead of rounding
 			// an encoded height into the neighbouring wall.
 			receiver.y=walls[owner].w+.25;
@@ -349,14 +345,7 @@ void fragment() {
 	}
 	float wick_power=mix(.38,1.,carried_torch)*wick.z;
 	float beam=sight*wick_power*(.65*halo*halo+.67*halo);
-	float ground_beam=0.;
-	if (local_wall_cover && cutaway>0.) {
-		// Light the exposed layer at its ground position with the same
-		// falloff as the surrounding floor, before mixing the two layers.
-		float exposed=ground_halo(source-world);
-		ground_beam=visible(vec2(source.x,min(source.y,walls[owner].y-.25)),world,-1)*wick_power
-			*(.65*exposed*exposed+.67*exposed);
-	} else if (!local_wall_cover) {
+	if (!local_wall_cover) {
 		beam += cutaway*(1.-sight)*wick_power*(.65*halo*halo+.67*halo);
 	}
 	float flicker = .91+.08*sin(clock*7.)+.045*sin(clock*15.);
@@ -433,7 +422,7 @@ void fragment() {
 		// Candle pools follow the visible wick, including raised clusters.
 		float gap=lamp.z<100. ? distance(world,lamp.xy) : length(ray);
 		if (gap>=lamp.z) continue;
-		float seen=soft_visibility(ground.xy,receiver,owner,int(ground.z));
+		float seen=soft_visibility(ground.xy,receiver,owner,int(ground.z),false);
 		if (wall_face) seen*=smoothstep(0.,14.,offset.y);
 		float incidence=(wall_face || prop || fixture_flame || lamp.z<100.) ? 1. : mix(.27,1.,max(0.,dot(shape,normalize(vec3(offset,lamp.w-height)))));
 		float strength=pow(1.-smoothstep(0.,lamp.z,gap),1.6)*seen*brightness*incidence;
@@ -450,16 +439,11 @@ void fragment() {
 	// The cut has no wall response. A fading surface shows ground light
 	// only where the underlying geometry has a clear path to the lamp.
 	vec3 c = ceiling ? vec3(0.) : ink*light*recess + gloss + flame*vec3(.12,.03,.004);
-	if (local_wall_cover && cutaway>0.) {
-		vec3 ground_light=lantern*ground_beam*brightness;
-		c=mix(c,ink*ground_light,cutaway);
-	} else if (ceiling) {
-		c=ink*light*cutaway;
-	}
+	if (ceiling) c=ink*light*cutaway;
 	if (prop || fixture_flame) {
 		// A mount can ignore its support to receive light, but the
 		// viewer still cannot see through the wall that supports it.
-		float viewer=soft_visibility(player,receiver,-1,owner);
+		float viewer=soft_visibility(player,receiver,-1,owner,false);
 		// A distant obstruction can shadow the carried lantern without
 		// extinguishing a visible flame or the light on its stand.
 		vec3 self_lit=(max(paper,vec3(.09))+.06)*fixture_light;
