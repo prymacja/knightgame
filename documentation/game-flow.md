@@ -2,7 +2,7 @@
 
 Abbey4 starts at [game_flow.tscn](../abbey4/game_flow.tscn). Its launcher offers **Dungeon Demo**, **Game Demo**, and **Settings**.
 
-On Windows, double-click [Play.cmd](../Play.cmd). The launcher finds Godot 4.8 or newer beside the project, in common Windows locations, or on PATH. It imports project resources and checks that both demos initialize. If Godot is installed elsewhere, set the `GODOT_BIN` environment variable to the full executable path. Failed checks report log paths. Opening [project.godot](../abbey4/project.godot) in the Godot editor and pressing F5 also starts the launcher.
+On Windows, double-click [Play.cmd](../Play.cmd). The launcher finds Godot 4.8 or newer beside the project, in common Windows locations, or on PATH. It imports project resources before opening the game. If Godot is installed elsewhere, set the `GODOT_BIN` environment variable to the full executable path. An import failure reports log paths. Opening [project.godot](../abbey4/project.godot) in the Godot editor and pressing F5 also starts the launcher.
 
 Run `powershell -NoProfile -ExecutionPolicy Bypass -File abbey4/Play.ps1 -Verify` from the repository root to run the full game-flow checks without opening a window. The Windows GitHub Actions workflow runs the same checks from a fresh checkout with Godot 4.8.
 

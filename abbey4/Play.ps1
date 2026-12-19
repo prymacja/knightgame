@@ -113,10 +113,10 @@ try {
     Write-Host "Using Godot $version"
     Write-Host 'Preparing project resources...'
     Invoke-GodotCheck 'Resource import' @('--headless', '--editor', '--import')
-    Write-Host 'Checking demo startup...'
-    Invoke-GodotCheck 'Launch check' @('--headless', '--fixed-fps', '60', '--quit-after', '300', '--script', 'res://tools/launch_check.gd') 'Abbey4 launch check passed'
 
     if ($Verify) {
+        Write-Host 'Checking demo startup...'
+        Invoke-GodotCheck 'Launch check' @('--headless', '--fixed-fps', '60', '--quit-after', '300', '--script', 'res://tools/launch_check.gd') 'Abbey4 launch check passed'
         Write-Host 'Checking game flow...'
         Invoke-GodotCheck 'Game-flow check' @('--headless', '--fixed-fps', '60', '--quit-after', '600', '--script', 'res://tools/game_flow.gd') 'PASS Navigation opens tavern in the current run'
         Write-Host 'All Abbey4 checks passed.'

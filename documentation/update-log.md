@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-19T15:48:19+01:00
+
+Removed headless demo checks from the normal Play.cmd startup path. Resource import now proceeds directly to the game. Kept launch and game-flow checks in verification and CI.
+
+Affected paths: abbey4/Play.ps1, README.md, documentation/game-flow.md and documentation/update-log.md.
+
 ## 2026-12-19T15:05:32+01:00
 
 Fixed Windows launch discovery and added resource-import and demo startup checks. Added a root Play shortcut and a Windows clean-checkout workflow. Archived the legacy Godot 3 configuration to prevent accidental conversion, excluded research folders from Godot imports, and removed generated caches from Git tracking. Added Abbey4 resource IDs and documented the launch process.

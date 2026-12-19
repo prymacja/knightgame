@@ -2,7 +2,7 @@
 
 Lord’s Will is a dark medieval action RPG and roguelike about a knight sent into the Underworld to recover the Oil of Mercy and save a dying queen. The long-term vision combines deliberate sword and shield combat, descending dungeon expeditions, a living medieval town, companions and a moral system informed by Catholic theology. Choices of piety and sin shape encounters and the knight’s eventual fate. The [Playable Demo](documentation/playable-demo.md) connects town preparation with a four-floor procedural expedition.
 
-On Windows, install Godot 4.8 and double-click [Play.cmd](Play.cmd). The launcher prepares resources and checks both demos before opening the game. To work in the editor, import [abbey4/project.godot](abbey4/project.godot).
+On Windows, install Godot 4.8 and double-click [Play.cmd](Play.cmd). The launcher prepares resources and opens the game. To work in the editor, import [abbey4/project.godot](abbey4/project.godot).
 
 ## Repository map
 
