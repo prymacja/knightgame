@@ -19,6 +19,10 @@ Pause → Settings → Mechanics controls movement, attack speed, jump, push str
 
 The [equipment model](equipment.md) gates new attacks and guard, and scales player damage from equipped armor. The starting loadout preserves previous combat values. Kills award 5 gold for a Penitent, 8 for a Cantor and 15 for a dragon. Gold carries to the [town shop](world-map.md) during the session.
 
+## Reticle scale
+
+The sword ring, pointer and guards draw into the lit viewport before zoom. Each mask texel occupies two world units. The weak guard uses a compact 21 × 10 mask in `abbey.gd` with a 46-unit forward tip. Rendering, contact and impact particles use the same mask geometry. The shield uses its original texture. Check both guard silhouettes, north-facing overlap and the ring at multiple zoom levels with `tools/expedition_render.gd`.
+
 ## Implementation guidance
 
 1. Keep input collection separate from physics resolution. Preserve simultaneous jump and attack and the double-click distinction. Track one hit per target per swing across both masks.

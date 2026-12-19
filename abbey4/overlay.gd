@@ -7,6 +7,7 @@ const DARK := Color("100f0d")
 var game
 var face := preload("res://interface_font.tres")
 var reticle := Node2D.new()
+var markers := Node2D.new()
 const RETICLE_FADE_SECONDS := .12
 var sword_alpha := 0.
 var guard_alpha := 0.
@@ -31,19 +32,23 @@ func _process(delta: float) -> void:
 		guard_alpha = next_guard
 		reticle.modulate.a = smoothstep(0.,1.,guard_alpha)
 		reticle.queue_redraw()
+		markers.queue_redraw()
 		queue_redraw()
 
 func _ready() -> void:
 
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	reticle.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	reticle.show_behind_parent = true
+	markers.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var mask:=ShaderMaterial.new()
 	mask.shader=preload("res://guard_mask.gdshader")
 	mask.set_shader_parameter("surfaces",game.surface_buffer.get_texture())
 	reticle.material=mask
-	reticle.draw.connect(_barrier)
-	add_child(reticle)
+	reticle.draw.connect(_barrier.bind(reticle))
+	# World cues are composited after lighting, before the one shared zoom.
+	game.lit.add_child(reticle)
+	markers.draw.connect(_draw_markers.bind(markers))
+	game.lit.add_child(markers)
 
 func _words(words: String, center: Vector2, size: int, color := PARCHMENT) -> void:
 	var pos := (center-Vector2(face.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x/2,0)).round()
@@ -80,31 +85,57 @@ func _seal(center: Vector2) -> void:
 func _screen(world: Vector2) -> Vector2:
 	return (world-game.camera)*(game.VIEW*2./game.view_size)
 
+func _native(world: Vector2) -> Vector2:
+	return (world+game.painting.position)/game.LIGHT_CELL
+
 func _slash_marker() -> Vector2:
 	var origin: Vector2 = game.player-Vector2(0,36.+game.jump_height())
-	return _screen(origin+game.direction*game.Cut.REACH)
+	return _native(origin+game.direction*game.Cut.REACH)
 
-func _barrier() -> void:
-	if guard_alpha<=0.:
+func _draw_markers(target: Node2D) -> void:
+	if game.paused or game.phase in [game.Phase.DEAD,game.Phase.WON]:
+		return
+	if sword_alpha>0.:
+		var marker := _slash_marker().floor()
+		var opacity := smoothstep(0.,1.,sword_alpha)
+		for y in range(-3,4):
+			for x in range(-3,4):
+				var r2 := x*x+y*y
+				if r2>10 or r2==0:
+					continue
+				var ink := PARCHMENT if r2>=4 and r2<=5 else DARK
+				target.draw_rect(Rect2(marker+Vector2(x,y),Vector2.ONE),Color(ink,opacity))
+	if not game.mouse_in_window or (game.phase==game.Phase.READY and not game.aimed):
+		return
+	var cursor := _native(game.cursor).floor()
+	for y in range(-4,5):
+		for x in range(-4,5):
+			var d := absi(x)+absi(y)
+			if d<=4:
+				var ink := GOLD if d==0 else (PARCHMENT if d==3 else DARK)
+				target.draw_rect(Rect2(cursor+Vector2(x,y),Vector2.ONE),ink)
+
+func _barrier(target: Node2D) -> void:
+	if guard_alpha<=0. or game.paused or game.phase in [game.Phase.DEAD,game.Phase.WON]:
 		return
 	var foreground:=0
 	for i in game.walls.size():
-		if game.player.y<game.walls[i].end.y:
+		if game.has_method("draw_wall_details") or game.player.y<game.walls[i].end.y:
 			foreground|=1<<i
-	reticle.material.set_shader_parameter("foreground_walls",foreground)
-	var center: Vector2 = _screen(game.player-game.CHEST-Vector2(0,game.jump_height()))
+	target.material.set_shader_parameter("foreground_walls",foreground)
+	var center: Vector2 = _native(game.player-game.CHEST-Vector2(0,game.jump_height()))
 	var weak := weak_display
-	reticle.material.set_shader_parameter("behind_knight",weak and game.direction.y<-.195)
-	var mask: Texture2D = game.WEAK_GUARD if weak else game.SHIELD
+	target.material.set_shader_parameter("behind_knight",weak and game.direction.y<-.195)
+	var mask: Texture2D = game.weak_guard_mask if weak else game.SHIELD
 	var origin: Vector2 = game.WEAK_ORIGIN if weak else game.SHIELD_ORIGIN
 	var size := mask.get_size()
-	reticle.draw_set_transform(center,game.direction.angle()-PI*.5,Vector2.ONE*game.SHIELD_SCALE*game.guard_scale(weak)*720./game.view_size.y)
-	reticle.draw_texture(mask,-origin,Color(.64,.64,.64,.52))
+	target.draw_set_transform(center,game.direction.angle()-PI*.5)
+	target.draw_texture(mask,-origin,Color(.64,.64,.64,.52))
 	var extent: float = size.x*guard_fill
 	if extent>0.:
 		var crop := Rect2((size.x-extent)*.5,0,extent,size.y)
-		reticle.draw_texture_rect_region(mask,Rect2(crop.position-origin,crop.size),crop)
-	reticle.draw_set_transform(Vector2.ZERO)
+		target.draw_texture_rect_region(mask,Rect2(crop.position-origin,crop.size),crop)
+	target.draw_set_transform(Vector2.ZERO)
 
 func _draw() -> void:
 	_bar(43,184,game.hp,Color("9d332a"),12)
@@ -131,11 +162,6 @@ func _draw() -> void:
 		return
 	if game.paused:
 		return
-	if sword_alpha>0.:
-		var marker := _slash_marker()
-		var opacity := smoothstep(0.,1.,sword_alpha)
-		draw_circle(marker,4.,Color(DARK,opacity),false,3.)
-		draw_circle(marker,4.,Color(PARCHMENT,opacity),false,1.5)
 	if expedition:
 		var prompt: Dictionary = game.interaction_prompt()
 		if not prompt.is_empty():
@@ -148,12 +174,3 @@ func _draw() -> void:
 		_words("Level complete",Vector2(640,127),28)
 	elif not expedition and (game.phase==game.Phase.READY or (game.wave==0 and game.phase_time<4)):
 		_words("WASD   Move   Â·   Hold LMB   Slash   Â·   Double-click   Stab   Â·   RMB   Block   Â·   Space   Jump   Â·   T   Explore   Â·   Esc   Pause",Vector2(640,670),20)
-	if not game.mouse_in_window or (game.phase==game.Phase.READY and not game.aimed):
-		return
-	var pos := _screen(game.cursor)
-	if not Rect2(-10,-10,1300,740).has_point(pos):
-		return
-	_diamond(pos,9,DARK)
-	_diamond(pos,7,PARCHMENT)
-	_diamond(pos,5,DARK)
-	_diamond(pos,2,GOLD)

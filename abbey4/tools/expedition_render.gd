@@ -1,6 +1,8 @@
 extends SceneTree
 
 var failures := 0
+var test_game
+var test_demo
 
 func check(condition: bool, words: String) -> void:
 	print("PASS " if condition else "FAIL ", words)
@@ -9,6 +11,9 @@ func check(condition: bool, words: String) -> void:
 
 func settle() -> void:
 	for frame in 20:
+		# Hidden renderer windows can lose focus during automated runs.
+		if is_instance_valid(test_game) and test_game.paused and not test_demo.suspended:
+			test_game.resume_game()
 		await process_frame
 	await RenderingServer.frame_post_draw
 
@@ -21,157 +26,40 @@ func peak(game, world: Vector2, width: int = 4) -> float:
 			result = maxf(result, image.get_pixel(x, y).get_luminance())
 	return result
 
-func _test_wall_fade(game) -> void:
-	for wall: Rect2 in game.walls:
-		if wall.size.x < 440. or wall.size.y > 25. or wall.position.y <= game.dungeon_bounds.position.y:
-			continue
-		var start := Vector2.ZERO
-		for x in range(int(wall.position.x)+30,int(wall.end.x)-200,20):
-			var trial := Vector2(x,wall.position.y-60.)
-			if game._clear_path(trial,Vector2(x,wall.position.y-12.),11.) and game._clear_path(trial,Vector2(x+48,wall.position.y-48.),8.) and game._clear_path(Vector2(x,wall.position.y-23.),Vector2(x+48,wall.position.y-48.),5.):
-				start=trial
-				break
-		if start==Vector2.ZERO:
-			continue
-		var nearby := Vector2(start.x+48.,wall.position.y-48.)
-		var far := nearby+Vector2(128.,0.)
-		game.set_process(false)
-		game.player = start
-		for i in 32:
-			game._update_cover(1./60.)
-		game._process(0.)
-		await settle()
-		var index: int = game.walls.find(wall)
-		var open := _wall_count(game,nearby,index)
-		var torch_far := _wall_count(game,far,index)
-		game.inventory.move("torch","backpack")
-		for i in 32:
-			game._update_cover(1./60.)
-		game._process(0.)
-		await settle()
-		print("Wall samples (near, torch far, dim far): ",open," / ",torch_far," / ",_wall_count(game,far,index))
-		check(open==0 and _wall_count(game,nearby,index)==0 and _wall_count(game,far,index)>60,
-			"direct light fully clears the near section while distant masonry stays solid")
-		# Approach diagonally with the dim lamp. The base is out of
-		# range but its projection overlaps visible paving.
-		game.player = Vector2(start.x,wall.position.y-112.)
-		for offset in [-6.,0.,6.]:
-			game.player.x = start.x+offset
-			for i in 32:
-				game._update_cover(1./60.)
-			game._process(0.)
-			await settle()
-			check(_wall_count(game,nearby,index)==0,
-				"no masonry strip obscures lit paving at lateral offset %d" % offset)
-		root.get_texture().get_image().save_png(OS.get_environment("TEMP").path_join("knight-wall-strip.png"))
-		game.player.x = start.x
-		game.inventory.move("torch","left_arm")
-		game.player.y = wall.end.y+24.
-		for i in 15:
-			game._update_cover(1./60.)
-		game._process(0.)
-		await settle()
-		var midway := _wall_count(game,nearby,index)
-		for i in 17:
-			game._update_cover(1./60.)
-		game._process(0.)
-		await settle()
-		var solid := _wall_count(game,nearby,index)
-		print("Horizontal face coverage: ",open," / ",midway," / ",solid)
-		check(midway>0 and midway<solid and solid>60,"southbound passage restores the wall gradually")
-		game.set_process(true)
-		game.player = start
-		await settle()
-		await settle()
-		var shot: Image = root.get_texture().get_image()
-		shot.save_png(OS.get_environment("TEMP").path_join("knight-local-wall-fade.png"))
-		return
-	check(false, "generated floor supplied a long wall for the cutaway test")
-
-func _wall_count(game, at: Vector2, wall: int) -> int:
+func _test_projection(game, wall: Rect2, source: Vector2) -> void:
+	game.player = source
+	await settle()
 	var tags: Image = game.surface_buffer.get_texture().get_image()
-	var center := Vector2i((at+game.painting.position)*.5)
-	var count := 0
-	for y in range(center.y-5,center.y+5):
-		for x in range(center.x-5,center.x+5):
-			var tag := tags.get_pixel(x,y)
-			if tag.b>.93 and roundi(tag.g*32.)==wall+1:
-				count+=1
-	return count
-
-func _test_joined_projection(game) -> void:
-	for i in game.walls.size():
-		var host: int = game.wall_join[i]
-		if host<0:
-			continue
-		var wall: Rect2 = game.walls[i]
-		var face: Rect2 = game.walls[host]
-		var sample := Vector2(wall.get_center().x,face.position.y-36.)
-		for dx in [-42.,42.]:
-			var approach := sample+Vector2(dx,0.)
-			if not game._clear_path(approach,sample,4.) or approach.distance_to(game._resolve(approach,11.))>.1:
+	var id: int = game.walls.find(wall)
+	var matches := 0
+	var samples := 0
+	for y in range(-48,49,4):
+		for x in range(2,180,4):
+			var cell := Vector2i((source+Vector2(x,y)+game.painting.position)*.5)
+			var world: Vector2 = Vector2(cell)*2.+Vector2.ONE-game.painting.position
+			var hit := source+(world-source)*(wall.position.x-source.x)/(world.x-source.x)
+			if hit.x>world.x or hit.y<=wall.position.y or hit.y>=wall.end.y or not game.in_sight(hit.move_toward(source,.1)):
 				continue
-			game.player=approach
-			await settle()
-			await settle()
-			check(_wall_count(game,sample,i)==0 and _wall_count(game,sample,host)==0,
-				"both the wall and its projecting vertical join clear together")
-			root.get_texture().get_image().save_png(OS.get_environment("TEMP").path_join("knight-joined-fade.png"))
-			return
-	check(false,"a joined wall has a clear north approach")
-
-func _test_mounted_fade(game, mount: Dictionary) -> void:
-	var wall: Rect2 = game.walls[mount.wall]
-	var foot: Vector2 = game._fixture_foot(mount)
-	var wick: Vector2 = game._wall_fixture_wick(mount,foot)
-	game.player = Vector2(foot.x,wall.position.y-18.)
-	game.light_fixture(mount)
+			var tag := tags.get_pixelv(cell)
+			samples+=1
+			var height: float = 1.-source.distance_to(hit)/source.distance_to(world)
+			if roundi(tag.g*32.)==id+1 and tag.b>.93 and absf(tag.r-height)<.01:
+				matches+=1
+	check(samples>80 and matches>=samples*.98,"side wall depth agrees with collision rays (%d/%d)" % [matches,samples])
+	root.get_texture().get_image().save_png(OS.get_environment("TEMP").path_join("knight-perspective.png"))
+	game.set_process(false)
+	var before: Image = game.lit.get_texture().get_image()
+	game.light.set_shader_parameter("wick",Vector3(-5.,2.,game.flame_power))
 	await settle()
-	await settle()
-	var tags: Image = game.surface_buffer.get_texture().get_image()
-	var center := Vector2i((wick+game.painting.position)*.5)
-	var remaining := 0
-	for y in range(center.y-16,center.y+18):
-		for x in range(center.x-9,center.x+9):
-			var tag := tags.get_pixel(x,y)
-			if roundi(tag.g*32.)==mount.wall+1 and (absf(tag.b-.215)<.005 or absf(tag.b-.27)<.005):
-				remaining+=1
-	check(remaining==0 and _wall_count(game,wick,mount.wall)==0,
-		"the mounted torch, flame and directly lit wall all clear together")
-	game.floor_state.lit_fixtures.erase(mount.id)
-	game._sync_fixtures()
-
-func _test_short_sconce_wall(game) -> void:
-	# Seed 42 has a short torch-bearing wall ending at a doorway.
-	var mount: Dictionary = game.plan.fixtures[3]
-	var wall: Rect2 = game.walls[mount.wall]
-	var wick: Vector2 = game._fixture_emitter(mount)
-	game.light_fixture(mount)
-	game.inventory.move("torch","backpack")
-	game.player = Vector2(wall.end.x+128.,wall.position.y-30.)
-	await settle()
-	await settle()
-	var tags: Image = game.surface_buffer.get_texture().get_image()
-	var center := Vector2i((wick+game.painting.position)*.5)
-	var flame := 0
-	for y in range(center.y-12,center.y+4):
-		for x in range(center.x-6,center.x+6):
-			var tag := tags.get_pixel(x,y)
-			if absf(tag.b-.27)<.005 and roundi(tag.g*32.)==mount.wall+1:
-				flame+=1
-	check(flame>4 and _wall_count(game,wick+Vector2(24,0),mount.wall)>60,
-		"a solid foreground wall cannot paint over its burning sconce")
-	game.player = Vector2(wall.end.x+42.,wall.get_center().y)
-	await settle()
-	await settle()
-	var clear := true
-	for dx in range(12,int(wall.size.x)-10,20):
-		clear = clear and _wall_count(game,Vector2(wall.position.x+dx,wick.y),mount.wall)==0
-	check(clear,"side light at a jamb clears the entire short wall run")
-	root.get_texture().get_image().save_png(OS.get_environment("TEMP").path_join("knight-short-wall.png"))
-	game.floor_state.lit_fixtures.erase(mount.id)
-	game._sync_fixtures()
-	game.inventory.move("torch","left_arm")
+	var after: Image = game.lit.get_texture().get_image()
+	var changes := 0
+	for y in range(-100,101,2):
+		for x in range(-140,141,2):
+			var cell := Vector2i((source+Vector2(x,y)+game.painting.position)*.5)
+			if absf(before.get_pixelv(cell).get_luminance()-after.get_pixelv(cell).get_luminance())>.24:
+				changes+=1
+	check(changes<100,"wick motion preserves the wall shadow (%d large changes)" % changes)
+	game.set_process(true)
 
 func _test_slash_marker(game) -> void:
 	game.set_process(false)
@@ -179,14 +67,31 @@ func _test_slash_marker(game) -> void:
 	game._process(0.)
 	await settle()
 	var marker: Vector2 = game.hud._slash_marker()
-	var origin: Vector2 = game.hud._screen(game.player-Vector2(0,36.+game.jump_height()))
-	var expected: float = game.Cut.REACH*720./game.view_size.y
-	var armed: Image = game.frame.get_texture().get_image()
+	var origin: Vector2 = game.hud._native(game.player-Vector2(0,36.+game.jump_height()))
+	var expected: float = game.Cut.REACH/game.LIGHT_CELL
+	var armed: Image = game.lit.get_texture().get_image()
 	var hand: String = game.inventory.location("sword")
+	var saved_distance: float = game.settings.distance
+	var stable := true
+	for zoom in [0.,50.,100.]:
+		game.settings.distance = zoom
+		game._set_distance(1.)
+		game._process(0.)
+		await RenderingServer.frame_post_draw
+		var view: Image = game.lit.get_texture().get_image()
+		for y in range(-2,3):
+			for x in range(-2,3):
+				if x*x+y*y in [4,5]:
+					var texel := Vector2i(marker)+Vector2i(x,y)
+					stable = stable and view.get_pixelv(texel).is_equal_approx(armed.get_pixelv(texel))
+	game.settings.distance = saved_distance
+	game._set_distance(1.)
+	game._process(0.)
+	check(stable,"sword ring keeps the same native texels across zoom presets")
 	game.inventory.move("sword","backpack")
 	game.hud.queue_redraw()
 	await settle()
-	var unarmed: Image = game.frame.get_texture().get_image()
+	var unarmed: Image = game.lit.get_texture().get_image()
 	var changed := 0
 	for y in range(-6,7):
 		for x in range(-6,7):
@@ -217,24 +122,25 @@ func _test_gate(game) -> void:
 	await settle()
 	await settle()
 	var tags: Image = game.surface_buffer.get_texture().get_image()
-	var center := Vector2i((gate.sill+game.painting.position)*.5)
-	var uniform_surface := true
-	for y in range(center.y-39,center.y-5):
-		for x in range(center.x-8,center.x+8):
-			var tag := tags.get_pixel(x,y)
-			if absf(tag.b-.96)>.004 or roundi(tag.g*32.)!=gate.wall+1:
-				uniform_surface=false
-	check(uniform_surface,"the gate replaces every underlying brick and mortar relief sample")
+	var count := 0
+	for z in range(10,76,3):
+		for x in range(-12,13,3):
+			var p: Vector2 = game.player+(gate.sill+Vector2(x,0)-game.player)/(1.-z/224.)
+			var tag := tags.get_pixelv(Vector2i((p+game.painting.position)*.5))
+			if absf(tag.b-.96)<.004 and roundi(tag.g*32.)==gate.wall+1:
+				count+=1
+	check(count>150,"gate relief follows the projected face")
 	root.get_texture().get_image().save_png(OS.get_environment("TEMP").path_join("knight-solid-gate.png"))
 
-func face_mean(game, world: Vector2) -> float:
+func face_mean(game, point: Vector2) -> float:
 	var image: Image = game.lit.get_texture().get_image()
-	var center := Vector2i((world+game.painting.position)*.5)
 	var total := 0.
-	for y in range(center.y-7,center.y+7):
-		for x in range(center.x-12,center.x+12):
-			total += image.get_pixel(x,y).get_luminance()
-	return total/336.
+	# Compare the same bricks at both distances, accounting for foreshortening.
+	for z in range(14,64,2):
+		for x in range(28,66,2):
+			var p: Vector2 = game.player+(point+Vector2(x,0)-game.player)/(1.-z/224.)
+			total += image.get_pixelv(Vector2i((p+game.painting.position)*.5)).get_luminance()
+	return total/(25.*19.)
 
 func _test_close_wall(game) -> void:
 	for wall: Rect2 in game.walls:
@@ -251,14 +157,13 @@ func _test_close_wall(game) -> void:
 			game._update_cover(1./60.)
 		game._process(0.)
 		await settle()
-		var sample := point + Vector2(38., -27.)
-		var distant := face_mean(game,sample)
+		var distant := face_mean(game,point)
 		game.player = close
 		for i in 45:
 			game._update_cover(1./60.)
 		game._process(0.)
 		await settle()
-		var near := face_mean(game,sample)
+		var near := face_mean(game,point)
 		print("South wall light readings at 12 and 62 units: ", near, " / ", distant)
 		check(near > distant and distant > .02, "a south-facing brick face gets brighter as the knight hugs the wall")
 		game.set_process(true)
@@ -421,16 +326,16 @@ func _test_boulder_candle(game) -> void:
 	game.set_process(true)
 
 func _test_guard_shape(game) -> void:
-	var mask: Image = game.WEAK_GUARD.get_image()
+	var mask: Image = game.weak_guard_mask.get_image()
 	var bounds := mask.get_used_rect()
 	var tip := Vector2i(mask.get_width()/2,bounds.end.y-1)
 	var origin: Vector2 = game.WEAK_ORIGIN
-	var tip_reach: float = (bounds.end.y-origin.y)*game.SHIELD_SCALE*game.guard_scale()
+	var tip_reach: float = (bounds.end.y-origin.y)*game.LIGHT_CELL
 	game.guard = true
 	game.direction = Vector2.RIGHT
 	var forward: float = game._contact_distance(Vector2.RIGHT,0.)
 	var diagonal: float = game._contact_distance(Vector2.from_angle(PI*.25),0.)
-	check(mask.get_pixelv(tip).a>.5 and is_equal_approx(forward,tip_reach) and forward>40. and diagonal==0.,
+	check(mask.get_pixelv(tip).a>.5 and is_equal_approx(forward,tip_reach) and forward==46. and diagonal==0.,
 		"the outward guard tip and narrow arc match the extended collision mask")
 	await settle()
 	var shot: Image = root.get_texture().get_image()
@@ -522,8 +427,8 @@ func _test_wall_candle(game, fixture: Dictionary) -> void:
 	game.player = foot+Vector2(70.,-100.)
 	await settle()
 	var behind := _candle_pixels(game,wick,fixture.wall,false)
-	check(front.x > 8 and behind.x == front.x,
-		"an attached candle keeps its full silhouette from both sides of the host wall")
+	check(front.x > 8 and behind.x == 0,
+		"a wall candle is visible only from its exposed side")
 	check(front.y>.02 and behind.y<.01,"the supporting wall casts a full shadow over the candle from behind")
 	game.light_fixture(fixture)
 	await settle()
@@ -532,8 +437,8 @@ func _test_wall_candle(game, fixture: Dictionary) -> void:
 	game.player = foot+Vector2(70.,34.)
 	await settle()
 	var visible_flame := _candle_pixels(game,wick,fixture.wall,true)
-	check(hidden_body.y>.02 and hidden_flame.x>0 and hidden_flame.y>.10 and visible_flame.y>.10,
-		"a burning wall candle remains self-lit on both sides of the threshold")
+	check(hidden_body.x==0 and hidden_flame.x==0 and visible_flame.y>.10,
+		"the wall hides the burning candle from behind")
 	game.player = foot+Vector2(310.,50.)
 	await settle()
 	var distant := _candle_pixels(game,wick,fixture.wall,false)
@@ -555,55 +460,59 @@ func _candle_pixels(game, wick: Vector2, owner: int, flame: bool) -> Vector2:
 				result.y = maxf(result.y,lit_image.get_pixel(x,y).get_luminance())
 	return result
 
-func _test_vertical_rim(game, wall: Rect2, source: Vector2) -> void:
-	var approach := Vector2(wall.position.x-14.,source.y)
-	game.player = approach
-	await settle()
-	var lit: Image = game.lit.get_texture().get_image()
-	var pixel := Vector2i((Vector2(wall.position.x+1.,source.y)+game.painting.position)*.5)
-	var rim := lit.get_pixelv(pixel).get_luminance()
-	var inside := 0.
-	for x in range(1,int(wall.size.x*.5)-1):
-		inside = maxf(inside,lit.get_pixelv(pixel+Vector2i(x,0)).get_luminance())
-	check(rim>.08 and inside<.01,"the vertical base stays dark across its width behind the lit rim")
-	var shot: Image = root.get_texture().get_image()
-	shot.save_png(OS.get_environment("TEMP").path_join("knight-wall-edge.png"))
+func _hits(rect: Rect2, src: Vector2, target: Vector2) -> bool:
+	var ray := target-src
+	if ray.x==0. and (src.x<rect.position.x or src.x>rect.end.x): return false
+	if ray.y==0. and (src.y<rect.position.y or src.y>rect.end.y): return false
+	if ray.x==0.: ray.x=.00001
+	if ray.y==0.: ray.y=.00001
+	var a := (rect.position-src)/ray
+	var b := (rect.end-src)/ray
+	var near := a.min(b)
+	var far := a.max(b)
+	return maxf(0.,maxf(near.x,near.y))<=minf(1.,minf(far.x,far.y))
 
-
-func _test_corner_rim(game) -> void:
-	for upright: Rect2 in game.walls:
-		if upright.size.y<=upright.size.x:
-			continue
-		for across: Rect2 in game.walls:
-			if across.size.x<=across.size.y or across.position.y!=upright.end.y:
-				continue
-			if across.position.x>=upright.end.x or across.end.x<=upright.position.x:
-				continue
-			for dx: float in [-16.,16.]:
-				var side_x: float = upright.position.x if dx<0. else upright.end.x
-				var approach := Vector2(side_x+dx,across.position.y-18.)
-				if not across.has_point(Vector2(approach.x,across.position.y+2.)):
-					continue
-				if approach.distance_to(game._resolve(approach,11.))>.1:
-					continue
-				game.player = approach
-				await settle()
-				await settle()
-				var lit: Image = game.lit.get_texture().get_image()
-				var at := Vector2(side_x+signf(dx)*5.,across.position.y+1.)
-				var pixel := Vector2i((at+game.painting.position)*.5)
-				var tags: Image = game.surface_buffer.get_texture().get_image()
-				var edge := tags.get_pixelv(pixel)
-				var solid := true
-				for y in range(1,int(across.size.y*.5)):
-					var sample := pixel+Vector2i(0,y)
-					solid = solid and tags.get_pixelv(sample).b>.93 and lit.get_pixelv(sample).get_luminance()<.01
-				check(lit.get_pixelv(pixel).get_luminance()>.04 and edge.b>.93 and solid,
-					"the horizontal base stays solid and dark behind its lit rim after the face fades")
-				var shot: Image = root.get_texture().get_image()
-				shot.save_png(OS.get_environment("TEMP").path_join("knight-wall-junction.png"))
-				return
-	check(false,"found a walkable approach to a joined wall rim")
+# Compare actual GPU output with independent CPU segment intersections.
+# Include rotated corners, a staggered seam and a walkable opening.
+func _compare_rays(buffer: SubViewport, lamp: ShaderMaterial, boxes: PackedVector4Array) -> void:
+	var leaks := 0
+	var dark := 0
+	var blocked := 0
+	var clear := 0
+	var saved := boxes.duplicate()
+	for flip: Vector2 in [Vector2(1,1),Vector2(-1,1),Vector2(1,-1),Vector2(-1,-1)]:
+		var solids: Array[Rect2] = []
+		var center := Vector2(64,64)
+		var src := center+Vector2(-23,-21)*flip
+		for rect: Rect2 in [Rect2(0,66,56,12),Rect2(56,58,14,20),Rect2(70,58,58,10),Rect2(56,0,14,30)]:
+			var box := Rect2(center+(rect.position-center)*flip,rect.size*flip).abs()
+			boxes[solids.size()]=Vector4(box.position.x,box.position.y,box.end.x,box.end.y)
+			solids.append(box)
+		lamp.set_shader_parameter("walls",boxes)
+		lamp.set_shader_parameter("player",src)
+		await RenderingServer.frame_post_draw
+		var frame := buffer.get_texture().get_image()
+		for y in 64:
+			for x in 64:
+				var p := Vector2(2*x+1,2*y+1)
+				var hit := false
+				var grazing := false
+				for solid in solids:
+					hit = hit or _hits(solid,src,p)
+					grazing = grazing or _hits(solid.grow(6.),src,p)
+				var value := frame.get_pixel(x,y).get_luminance()
+				if hit:
+					blocked+=1
+					if value>.005: leaks+=1
+				elif not grazing:
+					clear+=1
+					if value<.005: dark+=1
+	check(leaks==0 and dark==0 and clear>500 and blocked>500,
+		"mirrored bends and doors, %d leaks across %d blocked rays, %d dark across %d clear rays" % [leaks,blocked,dark,clear])
+	for index in boxes.size():
+		boxes[index]=saved[index]
+	lamp.set_shader_parameter("walls",boxes)
+	lamp.set_shader_parameter("player",Vector2(65,65))
 
 func _test_closed_light_joint(game) -> void:
 	var buffer := SubViewport.new()
@@ -620,6 +529,8 @@ func _test_closed_light_joint(game) -> void:
 	buffer.add_child(layer)
 	canvas.fill(Color.BLACK)
 	lamp.set_shader_parameter("material_map",ImageTexture.create_from_image(canvas))
+	lamp.set_shader_parameter("perspective",false)
+	lamp.set_shader_parameter("clock",0.)
 	lamp.set_shader_parameter("camera",Vector2.ZERO)
 	lamp.set_shader_parameter("player",Vector2(45,45))
 	lamp.set_shader_parameter("wick",Vector3(0,0,1))
@@ -680,18 +591,56 @@ func _test_closed_light_joint(game) -> void:
 		var spot := Vector2i(44,32) if box.x>0 else Vector2i(32,20 if box.w<65 else 44)
 		check(rendered.get_pixelv(spot).get_luminance()>.08,
 			"open floor stays illuminated one world unit from wall %s" % box)
-	var fades := Image.create_empty(768,15,false,Image.FORMAT_R8)
-	fades.fill(Color.BLACK)
-	fades.fill_rect(Rect2i(0,0,768,1),Color.RED)
-	lamp.set_shader_parameter("fade_map",ImageTexture.create_from_image(fades))
 	boxes[0]=Vector4(0,80,128,92)
 	lamp.set_shader_parameter("walls",boxes)
 	await settle()
 	rendered=buffer.get_texture().get_image()
 	var clear_side := rendered.get_pixel(32,12).get_luminance()
 	var faded_side := rendered.get_pixel(32,52).get_luminance()
-	check(clear_side>.05 and absf(clear_side-faded_side)<.025,
-		"a faded wall releases its shadow on the exposed floor")
+	check(clear_side>.05 and faded_side<.01,
+		"solid wall shadows are independent of visual cover")
+	# The same footprint can have a deliberate, height-limited aperture.
+	var slots := PackedVector4Array()
+	var properties := PackedVector2Array()
+	slots.resize(8)
+	properties.resize(8)
+	slots[0]=Vector4(63,67,10,26)
+	properties[0]=Vector2(0,1)
+	lamp.set_shader_parameter("opening_count",1)
+	lamp.set_shader_parameter("openings",slots)
+	lamp.set_shader_parameter("opening_data",properties)
+	await settle()
+	rendered=buffer.get_texture().get_image()
+	var narrow := rendered.get_pixel(32,52).get_luminance()
+	check(narrow>.05 and rendered.get_pixel(34,52).get_luminance()<.01,
+		"a thin opening passes a straight ray but rejects one clipping the far jamb")
+	properties[0].y=.35
+	lamp.set_shader_parameter("opening_data",properties)
+	await settle()
+	var attenuated := buffer.get_texture().get_image().get_pixel(32,52).get_luminance()
+	check(attenuated>.01 and attenuated<narrow,"partial transmission attenuates the shaft")
+	slots[0].z=15.
+	lamp.set_shader_parameter("openings",slots)
+	await settle()
+	check(buffer.get_texture().get_image().get_pixel(32,52).get_luminance()<.01,
+		"a raised sill blocks a descending ray at the far plane")
+	# Rotate the aperture, reverse the light and place another wall behind it.
+	boxes[0]=Vector4(36,0,48,128)
+	slots[0]=Vector4(63,67,10,26)
+	properties[0].y=1.
+	lamp.set_shader_parameter("player",Vector2(63,65))
+	lamp.set_shader_parameter("walls",boxes)
+	lamp.set_shader_parameter("openings",slots)
+	lamp.set_shader_parameter("opening_data",properties)
+	await RenderingServer.frame_post_draw
+	var across := buffer.get_texture().get_image().get_pixel(11,32).get_luminance()
+	boxes[1]=Vector4(26,0,30,128)
+	lamp.set_shader_parameter("walls",boxes)
+	await RenderingServer.frame_post_draw
+	check(across>.05 and buffer.get_texture().get_image().get_pixel(11,32).get_luminance()<.01,
+		"a westbound ray through a vertical slit stops at the next solid wall")
+	lamp.set_shader_parameter("opening_count",0)
+	await _compare_rays(buffer,lamp,boxes)
 	# A fading horizontal face still has a solid base. Its adjoining
 	# vertical rim must stop at that base and resume below the joint.
 	boxes[0]=Vector4(0,80,90,100)
@@ -702,19 +651,13 @@ func _test_closed_light_joint(game) -> void:
 	await settle()
 	rendered=buffer.get_texture().get_image()
 	check(rendered.get_pixel(45,35).get_luminance()>.08 and rendered.get_pixel(45,45).get_luminance()<.01
-		and rendered.get_pixel(45,55).get_luminance()>.08,
-		"the side highlight stops inside a shared wall joint and resumes on open edges")
+		and rendered.get_pixel(45,55).get_luminance()<.01,
+		"a solid joint blocks highlights inside and beyond the joint")
 	canvas.fill(Color.BLACK)
-	fades.fill(Color.BLACK)
-	lamp.set_shader_parameter("fade_map",ImageTexture.create_from_image(fades))
 	# A free jamb leaves paving visible across the entire opening.
 	boxes[0]=Vector4(90,-40,110,44)
 	boxes[1]=Vector4(90,84,110,170)
 	lamp.set_shader_parameter("walls",boxes)
-	var tops := PackedFloat32Array()
-	for box in boxes:
-		tops.append(box.y)
-	lamp.set_shader_parameter("wall_tops",tops)
 	canvas.fill_rect(Rect2i(45,0,10,22),Color(.5,1./32.,.98))
 	canvas.fill_rect(Rect2i(45,42,10,22),Color(.5,2./32.,.98))
 	lamp.set_shader_parameter("material_map",ImageTexture.create_from_image(canvas))
@@ -725,23 +668,6 @@ func _test_closed_light_joint(game) -> void:
 	check(rendered.get_pixel(45,18).get_luminance()>.1 and rendered.get_pixel(45,46).get_luminance()>.1
 		and rendered.get_pixel(45,32).get_luminance()>.01
 		and absf(rendered.get_pixel(45,32).get_luminance()-rendered.get_pixel(46,32).get_luminance())<.025,"the side highlight stops across a walkable door opening")
-	# A side wall joined to a north wall continues up the visible face.
-	boxes[0]=Vector4(5,98,90,118)
-	boxes[1]=Vector4(90,118,110,220)
-	tops[1]=6.
-	lamp.set_shader_parameter("wall_tops",tops)
-	lamp.set_shader_parameter("walls",boxes)
-	lamp.set_shader_parameter("player",Vector2(65,145))
-	lamp.set_shader_parameter("carried_torch",0.)
-	canvas.fill_rect(Rect2i(45,3,10,61),Color(1.,2./32.,.98))
-	lamp.set_shader_parameter("material_map",ImageTexture.create_from_image(canvas))
-	await settle()
-	rendered=buffer.get_texture().get_image()
-	var crown := rendered.get_pixel(45,3).get_luminance()
-	var lower := rendered.get_pixel(45,50).get_luminance()
-	print("Dim rim, crown and lower face: ",crown," / ",lower)
-	check(crown>.02 and lower>.02 and absf(crown-lower)<.025,
-		"the dim lantern reaches the crown of the adjoining south face along the side rim")
 	# A wall between the viewer and a distant burning fixture blocks
 	# carried light. The fixture still illuminates its own sprite.
 	boxes[0]=Vector4(0,90,128,110)
@@ -767,6 +693,7 @@ func _test_closed_light_joint(game) -> void:
 		"a distant burning fixture lights its flame and stand outside the player halo")
 	check(rendered.get_pixel(27,32).get_luminance()>rendered.get_pixel(27,42).get_luminance(),
 		"candle illumination peaks at the flame instead of its ground projection")
+	check(rendered.get_pixel(32,56).get_luminance()<.01,"the candle cannot shine through its neighbouring wall")
 	buffer.queue_free()
 
 func _initialize() -> void:
@@ -803,6 +730,8 @@ func _test() -> void:
 	demo._start_run()
 	demo._enter_floor(0)
 	var game = demo.stage
+	test_game = game
+	test_demo = demo
 	check(game.fires.is_empty() and game.light.get_shader_parameter("fixture_count")==0,
 		"the expedition has no inherited arena fire or pre-lit fixtures")
 	game.set_physics_process(false)
@@ -858,10 +787,10 @@ func _test() -> void:
 	check(lit > dim + .05, "equipping the torch raises the dim lantern to full brightness")
 	var shadow := peak(game,blocked)
 	print("Torch readings (dim, full, blocked) ",dim," / ",lit," / ",shadow, " at ", source, " / ", clear, " / ",blocked)
-	check(lit > .10 and shadow < .02, "generated wall blocks the torch while adjacent paving reflects it")
+	check(lit > .10 and shadow > .01 and not game.in_sight(blocked), "the first wall catches the light and hides the far floor")
 	game.settings.global_light = .8
 	await settle()
-	check(peak(game,blocked)>shadow+.03, "Global light illuminates the dungeon beyond lantern shadows")
+	check(peak(game,blocked)>shadow+.03, "Global light brightens the projected wall")
 	game.settings.global_light = 0.
 	var png: Image = root.get_texture().get_image()
 	png.save_png(OS.get_environment("TEMP").path_join("knight-generated-floor.png"))
@@ -898,14 +827,9 @@ func _test() -> void:
 	game.player = source
 	await _test_slash_marker(game)
 	await _test_gate(game)
-	await _test_wall_fade(game)
-	await _test_joined_projection(game)
-	await _test_mounted_fade(game,fixtures[1])
-	await _test_short_sconce_wall(game)
+	await _test_projection(game,vertical_wall,source)
 	await _test_close_wall(game)
 	await _test_closed_light_joint(game)
-	await _test_vertical_rim(game,vertical_wall,source)
-	await _test_corner_rim(game)
 	# Losing desktop focus during the renderer run can open the pause menu.
 	demo.resume_stage()
 	game.player = source

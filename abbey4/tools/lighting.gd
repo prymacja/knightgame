@@ -39,6 +39,8 @@ func _initialize():
 	game.player = Vector2(1260,290)
 	game.settings.distance=10
 	game.direction = Vector2.RIGHT
+	if game.enemies.is_empty():
+		game._spawn()
 	game.enemies.resize(1)
 	var d = game.enemies[0]
 	d.pos = Vector2(1450,292)
@@ -110,5 +112,10 @@ func _initialize():
 			if diff<-.02:
 				darker+=1
 	check(brighter>50 and darker==0,"fading slash adds light without darkening the background")
+	var sample_wall: Rect2 = game.walls[0]
+	game.player = Vector2(sample_wall.get_center().x,sample_wall.position.y-20.)
+	game.cover.fill(1.)
+	game._update_cover(1.)
+	check(absf(game.cover[0]-.25)<.001,"arena wall cutaways retain 25% opacity")
 	print("Failures ",failures)
 	quit(failures)

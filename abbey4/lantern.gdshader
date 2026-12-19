@@ -5,7 +5,6 @@ uniform float span=.5;
 uniform float global_light = 0.;
 uniform bool show_exit_path = false;
 uniform bool highlight_enemies = false;
-uniform float wall_tops[15];
 uniform float face_exposure[15];
 uniform float wall_height = 56.;
 uniform bool local_wall_cover = false;
@@ -39,6 +38,12 @@ uniform float eruption_time;
 uniform sampler2D weather_map : filter_nearest, repeat_enable;
 uniform sampler2D flagstones : filter_nearest, repeat_disable;
 uniform sampler2D material_map : filter_nearest, repeat_disable;
+uniform bool perspective = false;
+#include "res://wall_projection.gdshaderinc"
+
+vec3 surface_at(vec2 uv) {
+	return texture(material_map,uv).rgb;
+}
 uniform float specular_strength : hint_range(0.0,2.0) = 1.0;
 const vec3 LUMA = vec3(.299,.587,.114);
 
@@ -54,10 +59,9 @@ bool crosses(vec4 box, vec2 src, vec2 inv) {
 #include "res://lantern_visibility.gdshaderinc"
 
 float visible(vec2 src, vec2 target, int owner) {
-	if (local_wall_cover) return soft_visibility(src,target,owner,-1,true);
 	// Visible brick faces point south. Skip self-intersection only from
 	// that half-space. A grazing light cannot illuminate the far corner.
-	if (!local_wall_cover && owner>=0 && owner<15 && src.y<=walls[owner].w) return 0.;
+	if (owner>=0 && owner<15 && src.y<=walls[owner].w) return 0.;
 	vec2 ray = target-src;
 	vec2 inv = 1.0 / mix(ray,vec2(.0001),lessThan(abs(ray),vec2(.0001)));
 	float len2 = max(dot(ray,ray),0.01);
@@ -80,7 +84,7 @@ float visible(vec2 src, vec2 target, int owner) {
 
 // Fine relief is independent of the height used for shadow projection.
 float depth_at(vec2 uv, vec3 center, bool rock) {
-	vec3 adjacent = texture(material_map,uv).rgb;
+	vec3 adjacent = surface_at(uv);
 	if (adjacent.b<.93 || abs(adjacent.g-center.g)>.01) adjacent=center;
 	return rock ? adjacent.r*12. : (adjacent.b-.94)/.06;
 }
@@ -108,10 +112,7 @@ float barrier_light(vec2 world, vec2 source) {
 	float rim=0.;
 	for (int i=0;i<15;i++) {
 		vec4 box=walls[i];
-		float top=box.y;
-		if (box.w-box.y>box.z-box.x && wall_tops[i]<box.y && wall_tops[i]>=box.y-wall_height)
-			top=wall_tops[i];
-		if (world.x<box.x || world.y<top || any(greaterThanEqual(world,box.zw))) continue;
+		if (any(lessThan(world,box.xy)) || any(greaterThanEqual(world,box.zw))) continue;
 		vec2 boundary=world;
 		float facing=0.;
 		if (world.y>=box.y && world.y<box.y+2. && player.y<box.y) {
@@ -124,30 +125,10 @@ float barrier_light(vec2 world, vec2 source) {
 			boundary.x=box.z+.25;
 			facing=source.x-box.z;
 		} else continue;
-		// Only the outside of the union of footprints is a barrier.
-		// Test the exposed side before projecting a south face to its foot.
-		bool internal=false;
-		for (int j=0;j<15;j++) {
-			if (j==i) continue;
-			vec4 face=walls[j];
-			if (all(greaterThanEqual(boundary,face.xy)) && all(lessThan(boundary,face.zw))) {
-				internal=true;
-				break;
-			}
-		}
-		if (internal && world.y>=box.y) continue;
-		// A side meets the south wall at its foot. All pixels up to
-		// the crown receive light along that same unobstructed ray.
-		if (boundary.x!=world.x) {
-			for (int j=0;j<15;j++) {
-				vec4 face=walls[j];
-				if (face.z-face.x<=face.w-face.y || boundary.x<face.x || boundary.x>face.z) continue;
-				if (world.y>=face.w-wall_height && world.y<face.w && source.y>face.w)
-					boundary.y=max(boundary.y,face.w+.25);
-			}
-		}
+		// The same visibility test rejects a boundary inside a neighbour.
+		// Never project a ground edge up a neighbouring face.
 		float halo=ground_halo(source-boundary);
-		if (halo>0.) rim=max(rim,halo*smoothstep(0.,10.,facing)*soft_visibility(source,boundary,-1,-1,true));
+		if (halo>0.) rim=max(rim,halo*smoothstep(0.,10.,facing)*soft_visibility(source,boundary,-1,-1,vec2(39.,0.)));
 	}
 	return rim;
 }
@@ -166,12 +147,14 @@ void fragment() {
 	for (int i=0; i<fixture_count; i++) {
 		near_fixture = near_fixture || distance(world,fixtures[i].xy)<fixtures[i].z+64.;
 	}
-	if (global_light<=0. && !highlight_enemies && !show_exit_path && !near_fixture && !near_bones && dot(lamp_gap,lamp_gap)>420.*420. && distance(world,fire)>180.
-			&& injury<=0. && eruption_time<=0.) {
+	// Only the zoom crop and its filter border are displayed.
+	if ((perspective && any(greaterThan(abs(uv-.5),vec2(span*.5)+3./RES))) ||
+			(!perspective && global_light<=0. && !highlight_enemies && !show_exit_path && !near_fixture && !near_bones && dot(lamp_gap,lamp_gap)>420.*420. && distance(world,fire)>180.
+			&& injury<=0. && eruption_time<=0.)) {
 		COLOR=vec4(0.,0.,0.,1.);
 	} else {
 	vec3 paper = texture(TEXTURE,uv).rgb;
-	vec3 mat = texture(material_map,uv).rgb;
+	vec3 mat = surface_at(uv);
 	vec2 h = vec2(TEXTURE_PIXEL_SIZE.x,0.), v = vec2(0.,TEXTURE_PIXEL_SIZE.y);
 	vec3 dx = texture(TEXTURE,uv-h).rgb-texture(TEXTURE,uv+h).rgb;
 	vec3 dy = texture(TEXTURE,uv-v).rgb-texture(TEXTURE,uv+v).rgb;
@@ -183,6 +166,7 @@ void fragment() {
 	float ior=mix(1.34,1.62,mat.r);
 	float recess=1.;
 	bool ceiling=false;
+	vec2 facing=vec2(0.,1.);
 
 	float water=0.;
 	float blood=0.;
@@ -199,7 +183,7 @@ void fragment() {
 	if (stone) {
 		owner=int(round(mat.g*32.))-1;
 		bool rock=owner>=15;
-		ceiling=!rock && mat.r>.98;
+		ceiling=!perspective && !rock && mat.r>.98;
 		vec2 slope=vec2(depth_at(uv-h,mat,rock)-depth_at(uv+h,mat,rock),
 		                depth_at(uv-v,mat,rock)-depth_at(uv+v,mat,rock));
 		vec2 bevel=vec2(dot(dx,LUMA),dot(dy,LUMA));
@@ -227,6 +211,11 @@ void fragment() {
 			n=shape;
 		} else {
 			height=mat.r*max(100.,wall_height+16.);
+			if (perspective) {
+				float t=wall_entry(walls[owner],player,inverse_ray(world-player),facing);
+				receiver=mix(player,world,t)+facing*.25;
+				height=(1.-t)*EYE_HEIGHT;
+			}
 			shape=normalize(vec3(n.x*.72,-n.y*.72,1.));
 			n=shape;
 		}
@@ -312,6 +301,7 @@ void fragment() {
 	if (hero || bones) mat.b=clamp(fract((mat.b+.012)*10.)*2.-.24,0.,1.);
 	// Keep the falloff, penumbra, highlights and blocker rays coupled
 	// to one moving flame. Deep occlusion remains black at any intensity.
+	// Anchor visibility to the knight. Wick motion affects shading only.
 	vec2 source=player+wick.xy;
 	vec2 delta=world-source+vec2(0.,24.);
 	if(bones && world.y<regent.y) {
@@ -331,7 +321,7 @@ void fragment() {
 	float sight=hero ? 1. : 0.;
 	// A thrust can project through a thin wall. Reject blade fragments
 	// that have emerged on the far side of the solid footprint.
-	if (hero && dot(lamp_gap,lamp_gap)>32.*32.) {
+	if (!perspective && hero && dot(lamp_gap,lamp_gap)>32.*32.) {
 		vec2 ray=world+vec2(0.,24.)-player;
 		vec2 inv=1./mix(ray,vec2(.0001),lessThan(abs(ray),vec2(.0001)));
 		for (int i=0;i<15;i++) {
@@ -343,7 +333,8 @@ void fragment() {
 		// Seven weighted samples across a finite flame. The penumbra
 		// broadens beyond the blocker and stays tight at its foot.
 		vec2 side=vec2(-ray.y,ray.x)/max(1.,length(ray))*((local_wall_cover?4.6:2.45)+.65*(wick.z-1.));
-		sight=(local_wall_cover?1.:.22)*visible(source,receiver,owner);
+		sight=local_wall_cover ? soft_visibility(perspective ? player : source,receiver,owner,-1,vec2(39.,height))
+			: .22*visible(source,receiver,owner);
 		for(int j=1;j<=3 && !local_wall_cover;j++) {
 			vec2 off=side*float(j);
 			float weight=j==1?.19:(j==2?.13:.07);
@@ -353,7 +344,7 @@ void fragment() {
 	if (wall_face) {
 		float normal_distance=source.y-walls[owner].w;
 		// Full exposure begins at the closest legal standing position.
-		sight*=local_wall_cover ? face_exposure[owner] : smoothstep(0.,3.,normal_distance);
+		sight*=perspective ? 1. : local_wall_cover ? face_exposure[owner] : smoothstep(0.,3.,normal_distance);
 	}
 	float wick_power=mix(.38,1.,carried_torch)*wick.z;
 	float beam=sight*wick_power*(.65*halo*halo+.67*halo);
@@ -375,7 +366,7 @@ void fragment() {
 	// Project lamp height and the receiving surface into the same space.
 	if (wall_face) {
 		// Finite light size softens grazing incidence at close range.
-		float from_source=lamp_ray.z;
+		float from_source=dot(source-receiver,facing);
 		float from_fire=wall_fire.z;
 		beam*=1.24/(1.+.004*max(0.,from_source));
 		flame*=1.24/(1.+.004*max(0.,from_fire));
@@ -402,7 +393,7 @@ void fragment() {
 	           + shine(n,-coal,mat.g,ior)*flame*firelight;
 	if (wall_face) {
 		// A broad wet lobe with the same Fresnel response as rock.
-		gloss=shine(n,lamp_ray.xy*.86,mat.g,ior)*beam*vec3(1.08,.72,.39)
+		gloss=shine(n,vec2(dot(source-receiver,vec2(facing.y,-facing.x)),lamp_ray.y)*.86,mat.g,ior)*beam*vec3(1.08,.72,.39)
 			+shine(n,wall_fire.xy*.86,mat.g,ior)*flame*firelight;
 	}
 	gloss *= mix(vec3(1.),vec3(1.,.72,.33),mat.b)*mat.r*specular_strength;
@@ -432,10 +423,10 @@ void fragment() {
 		// Attenuate from the wick's 3D position. Raising a sconce must
 		// not translate the pool away from the floor underneath it.
 		// Candle pools follow the visible wick, including raised clusters.
-		float gap=lamp.z<100. ? distance(world,lamp.xy) : length(ray);
+		float gap=lamp.z<100. && !wall_face ? distance(world,lamp.xy) : length(ray);
 		if (gap>=lamp.z) continue;
-		float seen=soft_visibility(ground.xy,receiver,owner,int(ground.z),false);
-		if (wall_face) seen*=smoothstep(0.,14.,offset.y);
+		float seen=soft_visibility(ground.xy,receiver,owner,int(ground.z),vec2(lamp.w,height));
+		if (wall_face) seen*=smoothstep(0.,14.,dot(offset,facing));
 		float incidence=(wall_face || prop || fixture_flame || lamp.z<100.) ? 1. : mix(.27,1.,max(0.,dot(shape,normalize(vec3(offset,lamp.w-height)))));
 		float strength=pow(1.-smoothstep(0.,lamp.z,gap),1.6)*seen*brightness*incidence;
 		strength*=.88+.09*sin(clock*7.+lamp.x)+.04*sin(clock*15.+lamp.y);
@@ -455,7 +446,7 @@ void fragment() {
 	if (prop || fixture_flame) {
 		// A mount can ignore its support to receive light, but the
 		// viewer still cannot see through the wall that supports it.
-		float viewer=soft_visibility(player,receiver,-1,owner,false);
+		float viewer=soft_visibility(player,receiver,-1,owner,vec2(39.,height));
 		// A distant obstruction can shadow the carried lantern without
 		// extinguishing a visible flame or the light on its stand.
 		vec3 self_lit=(max(paper,vec3(.09))+.06)*fixture_light;
@@ -465,7 +456,12 @@ void fragment() {
 		if (lit_candle) self_lit=max(self_lit,paper*vec3(1.25,.78,.39)*brightness);
 		c=max(c*max(viewer,global_light),self_lit);
 	}
-	if (local_wall_cover && stone && owner>=0 && owner<15) {
+	if (perspective && wall_face) {
+		// Keep the foot legible, taper the high courses into darkness.
+		c*=1.-smoothstep(82.,196.,height);
+		float rim=1.-smoothstep(.5,2.5,dot(receiver-world,facing));
+		c+=vec3(.16,.105,.055)*rim*beam;
+	} else if (local_wall_cover && stone && owner>=0 && owner<15) {
 		// Darken the solid base before adding the edge highlight. A lamp
 		// on the far side must not turn the barrier into lit paving.
 		if (world.y>=walls[owner].y) c*=face_exposure[owner];

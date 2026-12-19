@@ -1,14 +1,40 @@
-uniform sampler2D fade_map : filter_nearest, repeat_disable;
 uniform vec4 walls[15];
 uniform vec3 rocks[11];
 uniform vec3 wick = vec3(0.,0.,1.);
 uniform float carried_torch = 1.;
 uniform float brightness=1.;
 
-// Signed separation of the light segment and the blocker on the box axes
-// and the segment normal. Positive gaps miss the footprint. A continuous
-// penumbra around zero avoids separate bands from individual binary rays.
-float wall_visibility(vec2 src, vec2 target, int owner, bool player_light) {
+// Optional rectangular openings in otherwise solid footprints. Along-wall
+// coordinates and heights are in world units. The ray must fit at BOTH
+// planes, so a shallow diagonal cannot cut through a jamb or sill.
+uniform int opening_count = 0;
+uniform vec4 openings[8]; // tangent min/max, lower/upper height
+uniform vec2 opening_data[8]; // footprint index, transmitted fraction
+
+float transmission(int id, vec4 box, vec2 src, vec2 ray, vec2 heights) {
+	bool across=box.z-box.x>=box.w-box.y;
+	float normal=across ? ray.y : ray.x;
+	if (abs(normal)<.0001) return 0.;
+	vec2 times=((across ? box.yw : box.xz)-(across ? src.y : src.x))/normal;
+	if (min(times.x,times.y)<0. || max(times.x,times.y)>1.) return 0.;
+	vec2 along=(across ? src.x : src.y)+times*(across ? ray.x : ray.y);
+	vec2 z=heights.x+times*(heights.y-heights.x);
+	float through=0.;
+	for (int k=0;k<opening_count;k++) {
+		if (int(opening_data[k].x)!=id) continue;
+		vec4 aperture=openings[k];
+		if (min(along.x,along.y)>aperture.x && max(along.x,along.y)<aperture.y &&
+				min(z.x,z.y)>aperture.z && max(z.x,z.y)<aperture.w)
+			through=max(through,opening_data[k].y);
+	}
+	return through;
+}
+
+// A visual cutaway never changes a ray. Test the segment bounds and
+// segment normal against every footprint, including the receiver's wall.
+// Wall receivers sit just outside their south face. Closed corners block
+// even an exactly tangent ray. Feather only on the clear side.
+float soft_visibility(vec2 src, vec2 target, int owner, int source_support, vec2 heights) {
 	vec2 ray=target-src;
 	float ray_length=max(length(ray),.01);
 	vec2 axis=ray/ray_length;
@@ -16,45 +42,31 @@ float wall_visibility(vec2 src, vec2 target, int owner, bool player_light) {
 	vec2 lo=min(src,target), hi=max(src,target);
 	float visibility=1.;
 	for(int i=0;i<15;i++) {
-		if(i==owner) continue;
 		vec4 box=walls[i];
-		// If both ends are outside the same face, even a grazing ray
-		// reaches the floor. A nearby wall alone cannot cast a shadow.
 		if (hi.x<box.x || lo.x>box.z || hi.y<box.y || lo.y>box.w) continue;
 		vec2 center=(box.xy+box.zw)*.5;
 		vec2 half_size=(box.zw-box.xy)*.5;
-		vec2 corner=center-sign(dot(center-src,side))*sign(side)*half_size;
-		float gap=abs(dot(center-src,side))-dot(half_size,abs(side));
-		// A cutaway releases its own shadow at the same rate. Other
-		// walls and boulders still occlude the exposed floor.
-		float reveal=0.;
-		if (player_light && half_size.x>=half_size.y) {
-			float t=abs(ray.y)>.001 ? clamp((box.y-src.y)/ray.y,0.,1.) : 0.;
-			float x=clamp(src.x+t*ray.x,box.x+1.,box.z-1.);
-			reveal=texelFetch(fade_map,ivec2(int(floor(x*.5)),i),0).r;
+		float projection=dot(center-src,side);
+		float gap=abs(projection)-dot(half_size,abs(side));
+		if (gap<=.001) {
+			if (opening_count==0) return 0.;
+			visibility*=transmission(i,box,src,ray,heights);
+			if (visibility<=0.) return 0.;
+			continue;
 		}
-		if (gap<=0. && reveal<=0.) return 0.;
-		// Only the distance beyond the actual silhouette corner spreads the shadow.
+		vec2 corner=center-sign(projection)*sign(side)*half_size;
 		float along=max(1.,dot(corner-src,axis));
 		float penumbra=clamp(5.*(ray_length-along)/along,.01,24.);
-		visibility=min(visibility,mix(smoothstep(0.,penumbra,gap),1.,reveal));
+		visibility=min(visibility,smoothstep(0.,penumbra,gap));
 	}
-	return visibility;
-}
-
-float soft_visibility(vec2 src, vec2 target, int owner, int source_support, bool player_light) {
-	float visibility=wall_visibility(src,target,owner,player_light);
-	if (visibility<=0.) return 0.;
-	vec2 ray=target-src;
-	float ray_length=max(length(ray),.01);
-	vec2 axis=ray/ray_length;
 	for(int i=0;i<11;i++) {
 		vec3 rock=rocks[i];
 		if(i+15==owner || i+15==source_support || rock.z<=0.) continue;
 		float along=clamp(dot(rock.xy-src,axis),0.,ray_length);
 		float gap=distance(src+axis*along,rock.xy)-rock.z;
-		float penumbra=clamp(2.+5.*(ray_length-along)/max(8.,along),2.,24.);
-		visibility=min(visibility,smoothstep(-penumbra,penumbra,gap));
+		if (gap<=0.) return 0.;
+		float penumbra=clamp(5.*(ray_length-along)/max(8.,along),.01,24.);
+		visibility=min(visibility,smoothstep(0.,penumbra,gap));
 	}
 	return visibility;
 }

@@ -2,11 +2,29 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-19T16:51:32+01:00
+
+Replaced expedition wall fades with player-centered perspective using the existing masonry. Anchored shadow rays during flicker and checked wall depth, gates and visible fixtures.
+
+Affected files in abbey4 include abbey.gd, expedition/floor.gd, painting.gd, masonry.gd, overlay.gd, ink.gdshader, wall_projection.gdshaderinc, lantern.gdshader, zoom.gdshader, tools/expedition.gd and tools/expedition_render.gd. Updated documentation/lighting.md, documentation/dungeon.md and documentation/update-log.md.
+
+## 2026-12-19T16:22:36+01:00
+
+Changed expedition wall cutaways to blend smoothly between full opacity and 25% opacity. The renderer lights the revealed scene independently and keeps the wall footprint solid. Added renderer checks for the blend and both fade directions.
+
+Affected paths include abbey4/abbey.gd, abbey4/expedition/floor.gd, abbey4/overlay.gd, abbey4/painting.gd, abbey4/ink.gdshader, abbey4/lantern.gdshader, abbey4/zoom.gdshader, abbey4/tools/expedition_render.gd, abbey4/tools/lighting.gd, documentation/lighting.md, documentation/dungeon.md and documentation/update-log.md.
+
 ## 2026-12-19T15:48:19+01:00
 
 Removed headless demo checks from the normal Play.cmd startup path. Resource import now proceeds directly to the game. Kept launch and game-flow checks in verification and CI.
 
 Affected paths: abbey4/Play.ps1, README.md, documentation/game-flow.md and documentation/update-log.md.
+
+## 2026-12-19T15:18:45+01:00
+
+Separated expedition cutaways from physical shadow blocking. Removed buried wall projections and false side highlights, added optional height-limited light openings, and moved combat indicators onto the shared world pixel grid. The compact weak guard uses one mask for contact and drawing. Checked generated layouts, GPU visibility, fades, guard alignment and zoom.
+
+Affected paths include abbey4/abbey.gd, abbey4/expedition/floor.gd, abbey4/painting.gd, abbey4/overlay.gd, abbey4/guard_mask.gdshader, abbey4/ink.gdshader, abbey4/lantern.gdshader, abbey4/lantern_visibility.gdshaderinc, abbey4/tools/expedition.gd, abbey4/tools/expedition_render.gd, documentation/aesthetics.md, documentation/combat.md, documentation/dungeon.md, documentation/lighting.md and documentation/update-log.md.
 
 ## 2026-12-19T15:05:32+01:00
 

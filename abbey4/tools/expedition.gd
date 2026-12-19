@@ -1,5 +1,6 @@
 extends SceneTree
 
+const Floor = preload("res://expedition/floor.gd")
 const Layout = preload("res://expedition/layout.gd")
 const Store = preload("res://expedition/run_store.gd")
 const DIRECTORY := "user://expedition-regression"
@@ -15,6 +16,7 @@ func _initialize() -> void:
 
 func _generation() -> void:
 	var valid := true
+	var exposure_ok := true
 	var deterministic := true
 	var wall_features := true
 	var existing_seeds := true
@@ -28,6 +30,21 @@ func _generation() -> void:
 				valid = false
 				print("Invalid seed ", seed_value, " depth ", depth)
 				continue
+			for wall: Rect2 in plan.walls:
+				var runs := Floor.exposed_runs(wall,plan.walls)
+				for x in range(int(wall.position.x)+1,int(wall.end.x),2):
+					var below := Vector2(x,wall.end.y+.25)
+					var solid := false
+					for neighbour: Rect2 in plan.walls:
+						if neighbour.has_point(below):
+							solid = true
+							break
+					var exposed := false
+					for run in runs:
+						if x>=run.x and x<run.y:
+							exposed = true
+							break
+					exposure_ok = exposure_ok and exposed!=solid
 			deterministic = deterministic and plan == Layout.generate(seed_value, depth)
 			for attempt in 16:
 				var prior := Layout._layout(Layout._roll(seed_value, depth, 1, attempt))
@@ -46,6 +63,13 @@ func _generation() -> void:
 				signatures[str(plan.walls)] = true
 				var routes := Layout.route_grid(plan, plan.route_alternates[0])
 				alternate = alternate or not routes.get_id_path(Layout.cell_at(plan.entry), Layout.cell_at(plan.exit)).is_empty()
+	var edge := Rect2(-100,-20,200,20)
+	var joins := [Rect2(-80,-10,50,40),Rect2(-60,0,60,30),Rect2(5,0,20,20),Rect2(100,0,20,20)]
+	var expected := [Vector2(-100,-80),Vector2(0,5),Vector2(25,100)]
+	check(Floor.exposed_runs(edge,joins)==expected,"overlapping joins preserve a narrow gap and a corner touch")
+	joins.reverse()
+	check(Floor.exposed_runs(edge,joins)==expected,"wall exposure is independent of neighbour order")
+	check(exposure_ok,"south edge visibility matches collision occupancy across all generated layouts")
 	check(valid, "48 layouts pass route, obstacle and spawn-clearance validation")
 	check(existing_seeds, "wall features preserve original geometry, foes and caches for tested seeds")
 	check(wall_features, "stairs and fixtures attach to south-facing masonry")
@@ -159,23 +183,11 @@ func _test() -> void:
 	check(flow.equipment.visible and not flow.equipment.view_only,
 		"Alert inventory can be edited")
 	press(KEY_E)
-	var gate_index: int = dungeon.plan.gates[0].wall
-	var edge: float = dungeon.walls[gate_index].end.y
+	var gate: Dictionary = dungeon.plan.gates[0]
 	var old_player: Vector2 = dungeon.player
-	dungeon.player.y = edge-40.
-	for i in 45:
-		dungeon._update_cover(1./60.)
-	dungeon.player.y = edge+14.
-	dungeon._update_cover(1./60.)
-	var first_step: float = dungeon.wall_exposure[gate_index]
-	for i in 14:
-		dungeon._update_cover(1./60.)
-	check(absf(dungeon.wall_exposure[gate_index]-.5)<.02,
-		"the doorway illumination reaches midpoint after a quarter second")
-	for i in 15:
-		dungeon._update_cover(1./60.)
-	check(first_step>.0 and first_step<.2 and dungeon.wall_exposure[gate_index]>.95,
-		"crossing the wall eases illumination over time")
+	dungeon.player = gate.sill+Vector2.DOWN*14.
+	check(dungeon.in_sight(gate.sill+Vector2.DOWN) and not dungeon.in_sight(gate.sill-Vector2.DOWN*40.),
+		"the gate blocks the view beyond its threshold")
 	dungeon.player = old_player
 	var fixture: Dictionary = dungeon.plan.fixtures[0]
 	check(dungeon.light.get_shader_parameter("fixture_count") == 0 and not demo.light_fixture(fixture),

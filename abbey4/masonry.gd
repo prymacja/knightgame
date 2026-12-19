@@ -5,6 +5,7 @@ const Wear = preload('res://weathering.gd')
 var game
 var wall_height: float
 var wall_height_scale: float
+var strip_y := 0.
 var colors: SubViewport
 var relief: SubViewport
 var materials := Node2D.new()
@@ -42,6 +43,9 @@ func build(owner_node:Node, controller:Node) -> void:
 		crops.append(Rect2(cursor*.5,box.size*.5))
 		cursor.x+=box.size.x+4.
 		below=maxf(below,cursor.y+box.size.y+4.)
+	if game.has_method("draw_wall_details"):
+		strip_y = below + wall_height + 32.
+		below = strip_y + 12.
 	var size:=Vector2i(1024,ceili(below*.5))
 	relief=page(owner_node,size)
 	relief.add_child(materials)
@@ -61,6 +65,12 @@ func _draw() -> void:
 		else:
 			var r:Vector3=game.rocks[i-game.walls.size()]
 			_rock(Vector2(r.x,r.y),r.z)
+
+	if strip_y>0.:
+		# A seamless-width course for side faces and the upper storeys.
+		draw_set_transform(Vector2.ZERO)
+		RenderingServer.canvas_item_add_set_transform(surface_canvas,Transform2D.IDENTITY)
+		_wall(Rect2(0,strip_y-20.,1024.,20.),true)
 
 func _receiver(points: PackedVector2Array, heights: Array, id: int, relief := 1.) -> void:
 	# Store actual height and the collider index at the exact painted contour.
@@ -86,10 +96,10 @@ func gate_surface(arch: PackedVector2Array, sill: float, wall: int) -> void:
 		heights.append(sill-point.y)
 	_receiver(arch,heights,wall,.34)
 
-func _wall(w: Rect2) -> void:
+func _wall(w: Rect2, strip := false) -> void:
 	var rng:=Wear.stream(w.position,7)
 	var bottom:=w.end.y
-	var index:int=game.walls.find(w)
+	var index:int=0 if strip else game.walls.find(w)
 	var top:=bottom-wall_height
 	var tones := [Color("504b44"),Color("665f51"),Color("444044"),Color("726e5e")]
 	var ceiling := Rect2(w.position-Vector2(0,wall_height),w.size)
@@ -134,7 +144,7 @@ func _wall(w: Rect2) -> void:
 			var left:=rng.randf()<.5
 			var point:=Vector2(w.position.x if left else w.end.x,top)
 			Wear.web(self,point,Vector2(minf(w.size.x,42.)*(1 if left else -1),rng.randf_range(28,52)))
-	if game.has_method("draw_wall_details"):
+	if not strip and game.has_method("draw_wall_details"):
 		game.draw_wall_details(self,index)
 
 func _rock(p: Vector2, r: float) -> void:

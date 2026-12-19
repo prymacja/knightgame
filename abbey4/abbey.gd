@@ -156,7 +156,6 @@ var attack_queue := 0.0
 var guard := false
 var guard_age := 0.0
 const SHIELD = preload("res://art/shield.png")
-const SHIELD_SCALE := 2.
 const SHIELD_ORIGIN := Vector2(28.5,-4.)
 const BITE_WIND := .41
 const CHANT := .65
@@ -172,8 +171,8 @@ const SHIELD_LOCK := 5.
 const CHEST := Vector2(0,29)
 var shield_runs: Array[Rect2] = []
 var weak_guard_runs: Array[Rect2] = []
-const WEAK_GUARD = preload("res://art/weak_guard.png")
-const WEAK_ORIGIN := Vector2(16.5,-13.)
+var weak_guard_mask: ImageTexture
+const WEAK_ORIGIN := Vector2(10.5,-13.)
 var shield_lock := 0.
 var barrier := 100.0
 var barrier_shown := 100.0
@@ -227,7 +226,8 @@ func _update_cover(dt: float) -> void:
 			above = rock.y-player.y
 			extent = rock.z*1.52
 		var amount := (1.-smoothstep(4.,39.,gap))*smoothstep(-12.,10.,above)*(1.-smoothstep(extent-14.,extent+34.,above))
-		cover[i] = lerpf(cover[i],1.-amount*.79,1.-exp(-dt*9.))
+		var reduction := .75 if i<walls.size() else .79
+		cover[i] = lerpf(cover[i],1.-amount*reduction,1.-exp(-dt*9.))
 
 func _new_buffer() -> SubViewport:
 	var viewport := SubViewport.new()
@@ -241,7 +241,8 @@ func _new_buffer() -> SubViewport:
 func _ready() -> void:
 	pointer=get_local_mouse_position()
 	_read_guard_mask(SHIELD, SHIELD_ORIGIN, shield_runs)
-	_read_guard_mask(WEAK_GUARD, WEAK_ORIGIN, weak_guard_runs)
+	weak_guard_mask = _make_weak_guard()
+	_read_guard_mask(weak_guard_mask, WEAK_ORIGIN, weak_guard_runs)
 	cover.resize(walls.size()+rocks.size())
 	cover.fill(1.)
 	world_buffer = _new_buffer()
@@ -458,7 +459,6 @@ func _set_distance(dt:float) -> void:
 	view_size=VIEW*4.*span
 	zoom.set_shader_parameter("span",span)
 	light.set_shader_parameter("span",span)
-	hud.reticle.material.set_shader_parameter("span",span)
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_MOUSE_ENTER:
@@ -615,6 +615,7 @@ func _process(dt: float) -> void:
 		painting.queue_redraw()
 	hud.queue_redraw()
 	hud.reticle.queue_redraw()
+	hud.markers.queue_redraw()
 
 func _physics_process(dt: float) -> void:
 	if paused:
@@ -703,6 +704,9 @@ func _clear_path(a: Vector2, b: Vector2, margin := 0.0) -> bool:
 		var p := Vector2(rock.x,rock.y)
 		if Geometry2D.get_closest_point_to_segment(p,a,b).distance_to(p) < rock.z+margin:
 			return false
+	return _walls_clear(a,b,margin)
+
+func _walls_clear(a: Vector2, b: Vector2, margin := 0.) -> bool:
 	var axis := b-a
 	if absf(axis.x)<0.0001:
 		axis.x = 0.0001
@@ -944,6 +948,20 @@ func _sweep() -> void:
 		painting.burst(d.pos-Vector2(0,22),axis,false)
 
 
+# A compact arc with a 46-unit tip, authored directly on the same grid
+# as the shield. The outer arms taper to a single native texel.
+func _make_weak_guard() -> ImageTexture:
+	var mask := Image.create_empty(21,10,false,Image.FORMAT_RGBA8)
+	var rows := ["#...................#", ".##...............##.",
+		"..###...........###..", "....###.......###....", "......#########......",
+		".......#######.......", "........#####........", ".........###.........",
+		"..........#..........", "..........#.........."]
+	for y in rows.size():
+		for x in rows[y].length():
+			if rows[y][x]=="#":
+				mask.set_pixel(x,y,Color("eeddb8"))
+	return ImageTexture.create_from_image(mask)
+
 # Read the exact silhouette once. The HUD uses the same scale and origin.
 func _read_guard_mask(texture: Texture2D, origin: Vector2, runs: Array[Rect2]) -> void:
 	var mask := texture.get_image()
@@ -954,11 +972,8 @@ func _read_guard_mask(texture: Texture2D, origin: Vector2, runs: Array[Rect2]) -
 			if solid and start<0:
 				start=x
 			elif not solid and start>=0:
-				runs.append(Rect2((Vector2(start,y)-origin)*SHIELD_SCALE,Vector2(x-start,1)*SHIELD_SCALE))
+				runs.append(Rect2((Vector2(start,y)-origin)*LIGHT_CELL,Vector2(x-start,1)*LIGHT_CELL))
 				start=-1
-
-func guard_scale(weak: bool = inventory.has_weak_guard()) -> float:
-	return .62 if weak else 1.
 
 func guard_runs() -> Array[Rect2]:
 	return weak_guard_runs if inventory.has_weak_guard() else shield_runs
@@ -975,10 +990,9 @@ func _contact_distance(ray: Vector2, radius: float) -> float:
 	var outer := 0.
 	# Ray exit against the rectangular pixel runs expanded by a circular
 	# enemy body. Check straight sides and the four rounded corners.
-	var scale_by := guard_scale()
 	for run in guard_runs():
-		var low := run.position * scale_by
-		var high := run.end * scale_by
+		var low := run.position
+		var high := run.end
 		var along := (high.y+radius)/local.y
 		if along*local.x>=low.x and along*local.x<=high.x:
 			outer=maxf(outer,along)
@@ -1188,7 +1202,7 @@ func _receive(d: Devil) -> void:
 		var target := toward.rotated(to_local)*65.
 		var impact := Vector2.ZERO
 		for run in guard_runs():
-			var point := target.clamp(run.position * guard_scale(),run.end * guard_scale())
+			var point := target.clamp(run.position,run.end)
 			if point.distance_squared_to(target)<impact.distance_squared_to(target):
 				impact=point
 		painting.burst(player-CHEST-Vector2(0,jump_height())+impact.rotated(-to_local),toward,true)

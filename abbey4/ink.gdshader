@@ -4,36 +4,44 @@ shader_type canvas_item;
 varying vec4 tint;
 varying vec2 canvas_position;
 uniform vec4 walls[15];
-uniform sampler2D fade_map : filter_nearest, repeat_disable;
-uniform int wall_join[15];
-uniform vec2 canvas_offset;
+uniform vec2 eye;
+uniform vec2 atlas[15];
+uniform float strip_y;
+#include "res://wall_projection.gdshaderinc"
 uniform bool materials = false;
 uniform sampler2D skeleton : filter_linear, repeat_disable;
 
 void vertex() {
 	tint = COLOR;
-	canvas_position = (MODEL_MATRIX * vec4(VERTEX, 0., 1.)).xy;
-}
-
-// Fade the projected face on the same texels in both render passes,
-// so the floor and actors beneath it keep their own lighting.
-bool hidden_face(int owner, vec2 world) {
-	vec4 box=walls[owner];
-	float x=clamp(world.x,box.x+1.,box.z-1.);
-	float fade=texelFetch(fade_map,ivec2(int(floor(x*.5)),owner),0).r;
-	if (fade<=0.) return false;
-	if (fade>=1.) return true;
-	// A fixed texel order prevents moving stripes during the transition.
-	vec3 seed=fract(floor(world.xyx*.5)*vec3(.1031,.1030,.0973));
-	seed+=dot(seed,seed.yzx+33.33);
-	return fract((seed.x+seed.y)*seed.z)<fade;
+	canvas_position = VERTEX;
 }
 
 void fragment() {
 	bool prop_material = materials && (abs(tint.b-.215)<.001 || abs(tint.b-.22)<.001 || abs(tint.b-.27)<.001);
 	bool prop_pigment = !materials && tint.b==0. && tint.r>=1. && tint.g>=1.;
-	if (prop_material || prop_pigment) {
-		if (tint.a<1. && hidden_face(int(round(tint.a*32.))-1,canvas_position-canvas_offset)) discard;
+	if (tint.r==0. && tint.g==1. && tint.b==1. && tint.a<1.) {
+		vec2 delta=canvas_position-eye;
+		vec2 inv=inverse_ray(delta);
+		float nearest=2.;
+		int id=0;
+		vec2 normal=vec2(0.);
+		for (int i=0;i<15;i++) {
+			vec2 side;
+			float t=wall_entry(walls[i],eye,inv,side);
+			if (t<nearest) { nearest=t; normal=side; id=i; }
+		}
+		if (nearest>1.) discard;
+		vec2 foot=eye+delta*nearest;
+		float z=(1.-nearest)*EYE_HEIGHT;
+		vec4 box=walls[id];
+		float u=normal.x==0. ? foot.x : foot.y;
+		vec2 sample_at=vec2(mod(u,1024.),strip_y-mod(z,112.)-.001);
+		if (normal.y>0. && z<112.) {
+			sample_at=atlas[id]+vec2(clamp(u-box.x,0.,box.z-box.x-.01),-z-.001);
+		}
+		vec3 texel=texelFetch(TEXTURE,ivec2(floor(sample_at*.5)),0).rgb;
+		COLOR=vec4(materials ? vec3(z/EYE_HEIGHT,float(id+1)/32.,texel.b) : texel,1.);
+	} else if (prop_material || prop_pigment) {
 		ivec2 size = textureSize(TEXTURE,0);
 		vec4 stamp = texelFetch(TEXTURE,clamp(ivec2(UV*vec2(size)),ivec2(0),size-ivec2(1)),0);
 		vec3 data = tint.rgb;
@@ -53,17 +61,7 @@ void fragment() {
 			float density=max(pigment.g,pigment.r*.57);
 			texel.a*=smoothstep(.043,.115,density);
 		}
-		if (tint.r==0. && tint.g==1. && tint.b==1. && tint.a<1.) {
-			int owner=int(round(tint.a*32.))-1;
-			vec4 box=walls[owner];
-			vec2 world=canvas_position-canvas_offset;
-			int host=box.z-box.x>=box.w-box.y ? owner : wall_join[owner];
-			// Only the projection above the solid footprint can fade.
-			if (host>=0 && world.y<box.y && hidden_face(host,world)) discard;
-			COLOR=texel;
-		} else {
-			COLOR = texel * tint;
-		}
+		COLOR = texel * tint;
 		if (materials && tint.b<.93 && TEXTURE_PIXEL_SIZE.x < 0.01) {
 			COLOR.b = tint.b + texel.b * (tint.b > .575 ? .016 : .045);
 			// Metadata identifies one receiver even on cutout edges.

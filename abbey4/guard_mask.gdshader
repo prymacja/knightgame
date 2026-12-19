@@ -3,7 +3,6 @@ uniform sampler2D surfaces : filter_nearest, repeat_disable;
 
 uniform int foreground_walls;
 uniform bool behind_knight = false;
-uniform float span=.5;
 
 bool is_wall(vec2 uv) {
 	vec3 data=texture(surfaces,uv).rgb;
@@ -13,7 +12,7 @@ bool is_wall(vec2 uv) {
 }
 
 void fragment() {
-	vec2 screen=(SCREEN_UV-.5)*span+.5;
+	vec2 screen=SCREEN_UV;
 	vec3 mask=texture(surfaces,screen).rgb;
 	if (mask.b>.475 && mask.b<.575) discard;
 	if (behind_knight && mask.b>.375 && mask.b<.475) discard;

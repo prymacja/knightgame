@@ -22,23 +22,6 @@ const WALL_TORCH = preload("res://art/wall_torch.png")
 const BRAZIER = preload("res://art/brazier_unlit.png")
 const CHEST_ART = preload("res://art/loot_chest.png")
 const CANDLES := [preload("res://art/candle_0.png"), preload("res://art/candle_1.png"), preload("res://art/candle_2.png")]
-const WALL_FADE_SECONDS := .5
-# One row per footprint, one sample per native horizontal texel.
-var fade_map: Image
-var fade_texture: ImageTexture
-var face_sections: Array[FaceSection] = []
-
-class FaceSection:
-	var wall: int
-	var left: float
-	var right: float
-	var phase := 0.
-	var lit := false
-
-var wall_phase := PackedFloat32Array()
-var wall_join := PackedInt32Array()
-var wall_tops := PackedFloat32Array()
-var wall_exposure := PackedFloat32Array()
 var exit_path := PackedVector2Array()
 
 func configure(host, floor_index: int, layout: Dictionary, state: Dictionary, arrival: String) -> void:
@@ -82,133 +65,64 @@ func _ready() -> void:
 	painting.paving.remains.assign(floor_state.get("marks", []))
 	painting.paving.queue_redraw()
 	light.set_shader_parameter("local_wall_cover", true)
-	wall_exposure.resize(walls.size())
-	wall_phase.resize(walls.size())
-	wall_tops.resize(walls.size())
-	wall_join.resize(walls.size())
+	_bind_openings(plan.get("light_openings",[]))
+	var atlas := PackedVector2Array()
 	for i in walls.size():
-		var wall: Rect2 = walls[i]
-		wall_phase[i] = _exposure(wall)
-		wall_join[i] = _adjoining_face(wall)
-		wall_tops[i] = wall.position.y
-		if wall_join[i]>=0:
-			wall_tops[i] = walls[wall_join[i]].end.y-wall_face_height()
-	_build_face_sections()
+		var origin: Vector2 = painting.masonry.crops[i].position*2.-painting.masonry.bounds[i].position
+		atlas.append(origin+Vector2(walls[i].position.x,walls[i].end.y))
 	for shader: ShaderMaterial in [painting.material,painting.surfaces.material]:
-		shader.set_shader_parameter("wall_join",wall_join)
 		shader.set_shader_parameter("walls",light.get_shader_parameter("walls"))
-		shader.set_shader_parameter("fade_map",fade_texture)
-	light.set_shader_parameter("fade_map",fade_texture)
-	light.set_shader_parameter("wall_tops",wall_tops)
-	_update_cover(0.)
+		shader.set_shader_parameter("atlas",atlas)
+		shader.set_shader_parameter("strip_y",painting.masonry.strip_y)
+	light.set_shader_parameter("perspective",true)
 	_sync_exit_path()
 	_sync_fixtures()
+
+func in_sight(point: Vector2) -> bool:
+	return _walls_clear(player,point)
 
 func wall_face_height() -> float:
 	return 112.
 
-func _adjoining_face(wall: Rect2) -> int:
-	if wall.size.y<=wall.size.x:
-		return -1
-	# Carry the rim to the crown of the adjoining face. A free end
-	# stops at its footprint so its projection cannot cover a doorway.
-	for across: Rect2 in walls:
-		if across.size.x<=across.size.y or across.position.y>wall.position.y or across.end.y<wall.position.y:
+# Optional light-only openings leave the movement and combat geometry intact.
+func _bind_openings(entries: Array) -> void:
+	var spans := PackedVector4Array()
+	var data := PackedVector2Array()
+	for entry: Dictionary in entries:
+		var id: int = entry.wall
+		var span: Vector4 = entry.span
+		if id<0 or id>=walls.size() or span.x>=span.y or span.z>=span.w:
+			push_error("Invalid wall opening")
 			continue
-		if across.end.x>=wall.position.x and across.position.x<=wall.end.x:
-			return walls.find(across)
-	return -1
+		if spans.size()>=8:
+			push_error("Too many wall openings for the lantern shader")
+			break
+		spans.append(span)
+		data.append(Vector2(id,clampf(entry.get("transmission",1.),0.,1.)))
+	light.set_shader_parameter("opening_count",spans.size())
+	spans.resize(8)
+	data.resize(8)
+	light.set_shader_parameter("openings",spans)
+	light.set_shader_parameter("opening_data",data)
 
-func _build_face_sections() -> void:
-	fade_map = Image.create_empty(ceili(dungeon_bounds.end.x*.5),walls.size(),false,Image.FORMAT_R8)
-	fade_texture = ImageTexture.create_from_image(fade_map)
-	for i in walls.size():
-		var wall: Rect2 = walls[i]
-		if wall.size.x<wall.size.y:
+# Subtract the union of neighbouring solids from this south-facing edge.
+# Merely touching at a corner has zero width and creates no projected join.
+static func exposed_runs(box: Rect2, solids: Array) -> Array[Vector2]:
+	var runs: Array[Vector2] = [Vector2(box.position.x,box.end.x)]
+	for other: Rect2 in solids:
+		if other.position.y>box.end.y or other.end.y<=box.end.y:
 			continue
-		var left := wall.position.x
-		while left<wall.end.x:
-			# A short run between corners or openings is one face. Splitting
-			# it at a texture boundary leaves a floating patch at the far end.
-			var right := wall.end.x if wall.size.x<=2.*wall_face_height() else minf(left+64.,wall.end.x)
-			# Keep a gate, torch or joined column inside one section.
-			for feature: Dictionary in plan.gates+plan.fixtures:
-				if feature.wall!=i:
-					continue
-				var half_width := 36. if feature.kind in ["entry","exit"] else 18.
-				if absf(feature.sill.x-right)<half_width:
-					right = minf(wall.end.x,feature.sill.x+half_width)
-			for j in walls.size():
-				if wall_join[j]==i and right>walls[j].position.x and right<walls[j].end.x:
-					right = minf(wall.end.x,walls[j].end.x)
-			var section := FaceSection.new()
-			section.wall = i
-			section.left = left
-			section.right = right
-			face_sections.append(section)
-			left = right
-
-func _touches_face(section: FaceSection, reach: float) -> bool:
-	var wall: Rect2 = walls[section.wall]
-	# The projected masonry obstructs the view only from the north.
-	if player.y>=wall.end.y or settings.brightness<=0.:
-		return false
-	# At the threshold the light can still touch the end of the jamb.
-	if player.y>=wall.position.y:
-		var side := wall.position.x-.5 if player.x<wall.position.x else wall.end.x+.5
-		var point := Vector2(side,player.y)
-		# Once the jamb is visible, follow its continuous face only as
-		# far as the lamp reaches. A doorway starts a separate footprint.
-		var gap := absf(player.x-clampf(player.x,section.left,section.right))
-		return gap<=reach and _clear_path(player,point)
-	# A wall can cover lit paving well before the lamp reaches its base.
-	# Probe the projected area on the player's side, including the end
-	# of a section where a corner can hide the ray to the base.
-	var base := wall.position.y-.5
-	var top := wall.position.y-wall_face_height()
-	var nearest_y := clampf(player.y,top,base)
-	var nearest_x := clampf(player.x,section.left+.5,section.right-.5)
-	var reach_squared := reach*reach
-	var nearest := Vector2(nearest_x,nearest_y)
-	if player.distance_squared_to(nearest)>reach_squared:
-		return false
-	if _clear_path(player,nearest):
-		return true
-	for x: float in [section.left+.5,(section.left+section.right)*.5,section.right-.5,nearest_x]:
-		for y: float in [base,nearest_y,top]:
-			var target := Vector2(x,y)
-			if player.distance_squared_to(target)<=reach_squared and _clear_path(player,target):
-				return true
-	return false
-
-func _update_face_fades(step: float) -> void:
-	var changed := false
-	var reach := 267. if inventory.has_torch_equipped() else 94.
-	for section in face_sections:
-		# Use the stable lamp envelope so a flicker cannot toggle a sconce.
-		section.lit = _touches_face(section,reach+(8. if section.lit else 0.))
-		var next := move_toward(section.phase,float(section.lit),step)
-		if next==section.phase:
-			continue
-		section.phase = next
-		var row := Rect2i(int(section.left*.5),section.wall,int((section.right-section.left)*.5),1)
-		fade_map.fill_rect(row,Color(smoothstep(0.,1.,next),0,0))
-		changed = true
-	if changed:
-		fade_texture.update(fade_map)
-
-func _exposure(wall: Rect2) -> float:
-	return smoothstep(0.,11.,player.y-wall.end.y)
-
-func _update_cover(dt: float) -> void:
-	super._update_cover(dt)
-	var step := dt/WALL_FADE_SECONDS
-	_update_face_fades(step)
-	for i in wall_exposure.size():
-		var wall: Rect2 = walls[i]
-		wall_phase[i] = move_toward(wall_phase[i],_exposure(wall),step)
-		wall_exposure[i] = smoothstep(0.,1.,wall_phase[i])
-	light.set_shader_parameter("face_exposure",wall_exposure)
+		var remaining: Array[Vector2] = []
+		for run in runs:
+			if other.position.x>=run.y or other.end.x<=run.x:
+				remaining.append(run)
+				continue
+			if other.position.x>run.x:
+				remaining.append(Vector2(run.x,other.position.x))
+			if other.end.x<run.y:
+				remaining.append(Vector2(other.end.x,run.y))
+		runs = remaining
+	return runs
 
 func _sync_exit_path() -> void:
 	var route: AStarGrid2D = grids[13]
@@ -385,6 +299,8 @@ func draw_wall_mounts(canvas, wall: int) -> void:
 		if fixture.wall!=wall or fixture.kind not in ["candle","torch"]:
 			continue
 		var foot := _fixture_foot(fixture)
+		if player.y<=walls[wall].end.y or not in_sight(fixture.sill+Vector2.DOWN):
+			continue
 		var lit: bool = floor_state.lit_fixtures.has(fixture.id)
 		if fixture.kind=="torch":
 			_sprite(canvas,WALL_TORCH,foot+Vector2(0,1)-TORCH_MOUNT_LIFT,

@@ -346,15 +346,25 @@ func _draw() -> void:
 	var objects: Array = []
 	var foreground:Array=[]
 	var view:=Rect2(game.camera,game.view_size).grow(4)
-	if game.has_method("draw_wall_details"):
-		material.set_shader_parameter("canvas_offset",position)
-		surfaces.material.set_shader_parameter("canvas_offset",position)
+	var radial: bool = game.has_method("draw_wall_details")
+	if radial:
+		for shader: ShaderMaterial in [material,surfaces.material]:
+			shader.set_shader_parameter("eye",game.player)
+		# Draw the same analytic walls into pigment and relief before all actors.
+		var rect := Rect2(view.position.floor(),view.size.ceil()+Vector2.ONE)
+		var tag := Color(0,1,1,.5)
+		draw_texture_rect(masonry.colors.get_texture(),rect,false,tag)
+		RenderingServer.canvas_item_add_texture_rect(surface_canvas,rect,masonry.relief.get_texture().get_rid(),false,tag)
+		for index in game.walls.size():
+			game.draw_wall_mounts(self,index)
 	if game.has_method("draw_floor_path"):
 		game.draw_floor_path(self)
 		for prop: Array in game.visible_props(view):
 			var foot: Vector2 = prop[0]
 			var data: Dictionary = prop[1]
 			var base: Vector2 = data.get("sort_position",foot)
+			if radial and not game.in_sight(base):
+				continue
 			var item := [base,"prop",prop]
 			# Freestanding fixtures and flames share a floor position.
 			# Wall mounts draw immediately after their host in both passes.
@@ -366,13 +376,15 @@ func _draw() -> void:
 		if not view.intersects(masonry.bounds[i]):
 			continue
 		if i<game.walls.size():
+			if radial:
+				continue
 			if game.player.y>=game.walls[i].end.y:
 				objects.append([game.walls[i].end,"stone",i])
 			else:
 				foreground.append([game.walls[i].end,"wall",i])
 		else:
 			var rock: Vector3=game.rocks[i-game.walls.size()]
-			if rock.z <= 0.:
+			if rock.z <= 0. or (radial and not game.in_sight(Vector2(rock.x,rock.y))):
 				continue
 			var at:=Vector2(rock.x,rock.y)
 			objects.append([at,"stone",i])
@@ -382,7 +394,7 @@ func _draw() -> void:
 		_shade(p,14)
 		objects.append([p, "fire"])
 	for d in game.enemies:
-		if not view.grow(200.).has_point(d.pos):
+		if not view.grow(200.).has_point(d.pos) or (radial and not game.settings.highlight_enemies and not game.in_sight(d.pos)):
 			continue
 		_shade(d.pos,d.radius*1.33)
 		if d.pos.y>game.player.y:
@@ -463,22 +475,9 @@ func _draw_fixture(item: Array) -> void:
 func _draw_stone(i:int) -> void:
 	var box:=masonry.bounds[i]
 	var src:=masonry.crops[i]
-	var wall: bool = i < game.walls.size()
-	var tint := Color(1,1,1,1. if wall and game.player.y >= game.walls[i].end.y else game.cover[i])
-	if wall and game.has_method("draw_wall_details"):
-		var wall_rect: Rect2 = game.walls[i]
-		if wall_rect.size.y>wall_rect.size.x:
-			var trim := maxf(0.,game.wall_tops[i]-box.position.y)
-			box.position.y += trim
-			box.size.y -= trim
-			src.position.y += trim*.5
-			src.size.y -= trim*.5
-		tint = Color(0.,1.,1.,float(i+1)/32.)
+	var tint := Color(1,1,1,game.cover[i])
 	draw_texture_rect_region(masonry.colors.get_texture(),box,src,tint)
-	var metadata_tint := tint if tint.r==0. else Color.WHITE
-	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,box,masonry.relief.get_texture().get_rid(),src,metadata_tint)
-	if wall and game.has_method("draw_wall_mounts"):
-		game.draw_wall_mounts(self,i)
+	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,box,masonry.relief.get_texture().get_rid(),src,Color.WHITE)
 
 func _turn(tex: Texture2D, p: Vector2, facing: Vector2, clip: String, phase: float, tint: Color, tag := .4) -> void:
 	var atlas: Resource = TURNS[tex]
