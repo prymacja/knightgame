@@ -3,35 +3,83 @@ extends RefCounted
 signal changed
 
 const ITEMS := {
+	"tunic": {"label": "Belted tunic", "slot": "under", "price": 3, "description": "Long sleeves, leather boots and belt."},
+	"gambeson": {"label": "Gambeson", "slot": "chest", "price": 5, "description": "Sleeveless quilted padding.", "protection": 0.15},
+	"mail": {"label": "Chainmail", "slot": "chest", "price": 7, "description": "Linked rings over the torso.", "protection": 0.24},
+	"surcoat": {"label": "Heraldic tunic", "slot": "outer", "price": 4, "description": "Sleeveless outer layer. Undecorated."},
+	"cap": {"label": "Leather cap", "slot": "head", "price": 2, "description": "Soft leather head cover.", "protection": 0.05},
+	"coif": {"label": "Mail coif", "slot": "head", "price": 4, "description": "Linked hood with an open face.", "protection": 0.12},
+	"nasal": {"label": "Nasal helm", "slot": "head", "price": 6, "description": "Conical iron helm with a nasal bar.", "protection": 0.18},
+	"lantern": {"label": "Lantern", "slot": "hand", "price": 5, "description": "Light in either hand."},
+	"greatsword": {"label": "Two-handed sword", "slot": "right_arm", "price": 9, "description": "Locked for revision."},
+	"spear": {"label": "Spear", "slot": "right_arm", "price": 6, "description": "Locked for revision."},
+	"mace": {"label": "Mace", "slot": "right_arm", "price": 5, "description": "One-handed iron mace."},
+	"wooden_shield": {"label": "Wooden shield", "slot": "left_arm", "price": 4, "description": "Full guard. Lower durability."},
+	"buckler": {"label": "Buckler", "slot": "left_arm", "price": 3, "description": "Small guard arc. Can parry."},
 	"torch": {"label": "Torch", "slot": "hand", "price": 4, "description": "Carry in either hand for light. With a sword and no shield, it allows one weak block."},
 	"sword": {"label": "Sword", "slot": "right_arm", "price": 5, "description": "Enables sword attacks."},
-	"shield": {"label": "Shield", "slot": "left_arm", "price": 5, "description": "Enables guard."},
-	"helmet": {"label": "Helmet", "slot": "head", "price": 3, "protection": 0.20, "description": "Protects the head."},
-	"chestplate": {"label": "Chestplate", "slot": "chest", "price": 4, "protection": 0.30, "description": "Protects the chest."},
+	"shield": {"label": "Metal shield", "slot": "left_arm", "price": 5, "description": "Enables guard."},
+	"helmet": {"label": "Bucket helmet", "slot": "head", "price": 3, "protection": 0.20, "description": "Protects the head."},
+	"chestplate": {"label": "Plate armor", "slot": "chest", "price": 4, "protection": 0.30, "description": "Protects the chest."},
 	"reinforced_helm": {"label": "Reinforced Helm", "slot": "head", "protection": 0.30, "price": 5, "description": "Adds head protection."},
 	"reinforced_cuirass": {"label": "Reinforced Cuirass", "slot": "chest", "protection": 0.45, "price": 7, "description": "Adds chest protection."},
 	"copper_ring": {"label": "Copper Ring", "slot": "accessories", "price": 3, "description": "An accessory for the equipped area."},
 }
-const SHOP_STOCK := ["reinforced_helm", "reinforced_cuirass", "copper_ring"]
+const LOCKED := ["greatsword","spear"]
+const SHIELDS := ["shield","wooden_shield","buckler"]
+const HANDS := ["","sword","mace","torch","lantern","shield","wooden_shield","buckler"]
+const SHOP_STOCK := ["reinforced_helm", "reinforced_cuirass", "copper_ring", "sword","shield","helmet","chestplate","tunic","gambeson","mail","surcoat","cap","coif","nasal","lantern","mace","wooden_shield","buckler"]
 
 var body: Dictionary[String, String] = {
-	"head": "helmet", "chest": "chestplate", "right_arm": "sword", "left_arm": "shield"
+	"under":"", "outer":"", "head": "helmet", "chest": "chestplate", "right_arm": "sword", "left_arm": "shield"
 }
 var accessories: Array[String] = []
 var backpack: Array[String] = []
 var gold: int = 0
+var appearance := {}
+
+# Studio is a run-local loadout tool. Inventory IDs are unique.
+func equip_studio(look: Dictionary) -> bool:
+	var next := body.duplicate()
+	next.head=look.head
+	next.chest=look.chest
+	next.under="tunic" if look.tunic else ""
+	next.outer="surcoat" if look.surcoat else ""
+	next.right_arm=look.right_arm
+	next.left_arm=look.left_arm
+	if next.right_arm in SHIELDS and next.left_arm in SHIELDS: return false
+	if next.right_arm!="" and next.right_arm==next.left_arm: return false
+	for slot in next:
+		if next[slot]!="" and not _accepts(next[slot],slot): return false
+	for i in backpack.size():
+		if backpack[i] in next.values(): backpack[i]=""
+	for item in body.values():
+		if item!="" and item not in next.values() and item not in backpack:
+			add_to_backpack(item)
+	body.assign(next)
+	for key in ["skin","hair","beard","hair_color","beard_color","cloth","padding","steel","banner"]:
+		appearance[key]=look[key]
+	return true
+
+func has_weapon() -> bool:
+	return body.right_arm in ["sword","mace"] or body.left_arm in ["sword","mace"]
 
 func can_attack() -> bool:
-	return body.right_arm == "sword" or body.left_arm == "sword"
+	return has_weapon() or body.right_arm=="torch" or body.left_arm=="torch"
+
+func shield_item() -> String:
+	for item in [body.right_arm,body.left_arm]:
+		if item in SHIELDS: return item
+	return ""
 
 func can_guard() -> bool:
-	return body.left_arm == "shield"
+	return shield_item()!=""
 
 func has_torch_equipped() -> bool:
-	return body.right_arm == "torch" or body.left_arm == "torch"
+	return body.right_arm in ["torch","lantern"] or body.left_arm in ["torch","lantern"]
 
 func has_weak_guard() -> bool:
-	return not can_guard() and can_attack() and has_torch_equipped()
+	return not can_guard() and has_weapon() and has_torch_equipped()
 
 func damage_multiplier() -> float:
 	var head: Dictionary = ITEMS.get(body.head, {})
@@ -140,7 +188,8 @@ func _accepts(item_id: String, area: String) -> bool:
 		return ITEMS.has(item_id) or item_id in ["food","fuel"]
 	if not ITEMS.has(item_id):
 		return false
-	if area in ["left_arm","right_arm"] and item_id in ["sword","torch"]:
+	if item_id in LOCKED: return false
+	if area in ["left_arm","right_arm"] and item_id in HANDS:
 		return true
 	return ITEMS[item_id].slot == area
 
@@ -153,6 +202,9 @@ func can_move_to(item_id: String, destination: String, index: int) -> bool:
 		return false
 	if destination in ["backpack","accessories"] and index < 0:
 		return false
+	if destination in ["right_arm","left_arm"] and item_id in SHIELDS:
+		var opposite := "left_arm" if destination=="right_arm" else "right_arm"
+		if source!=opposite and body[opposite] in SHIELDS: return false
 	var other := item_at(destination,index)
 	return other.is_empty() or _accepts(other,source) or body.has(destination)
 

@@ -23,6 +23,9 @@ uniform float dithering=1.;
 uniform vec2 trail_origin;
 uniform float trail_alpha=0.;
 uniform vec2 player;
+uniform vec4 hand_lamp; // painted center and collision-safe shadow origin
+uniform int extra_count=0;
+uniform vec2 extra_lamps[9];
 uniform float cover[26];
 uniform vec2 fire;
 uniform float clock;
@@ -168,6 +171,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	vec3 shape=vec3(0.,0.,1.);
 	float height=0.;
 	bool hero=mat.b>.375 && mat.b<.475;
+	bool ember=hero && mat.b>.439;
 	bool bones=mat.b>.475 && mat.b<.575;
 	bool actor=mat.b>.575 && mat.b<.92;
 	bool prop=mat.b>.207 && mat.b<.224;
@@ -335,9 +339,10 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	if (hero || bones) mat.b=clamp(fract((mat.b+.012)*10.)*2.-.24,0.,1.);
 	// Keep the falloff, penumbra, highlights and blocker rays coupled
 	// to one moving flame. Deep occlusion remains black at any intensity.
-	// Anchor visibility to the knight. Wick motion affects shading only.
-	vec2 source=player+wick.xy;
-	vec2 delta=world-source+vec2(0.,24.);
+	bool carrying=hand_lamp!=vec4(0.);
+	vec2 anchor=carrying ? hand_lamp.zw : player;
+	vec2 source=anchor+wick.xy*(carrying ? .18 : 1.);
+	vec2 delta=carrying ? world-hand_lamp.xy : world-source+vec2(0.,24.);
 	if(bones && world.y<regent.y) {
 		// Project the upright torso onto the floor before attenuating.
 		float front=smoothstep(-96.,18.,source.y-regent.y);
@@ -349,6 +354,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	vec3 lamp_ray=vec3(source.x-receiver.x,39.-height,source.y-receiver.y);
 	vec3 wall_fire=vec3(fire.x-receiver.x,39.-height,fire.y-receiver.y);
 	float d=(local_wall_cover || wall_face) ? length(lamp_ray) : length(delta);
+	if (carrying && !wall_face && !hero && !actor && !bones) d=length(vec3(delta,39.-height));
 	float radius=lantern_radius();
 	if (local_wall_cover) radius=length(vec2(radius,39.));
 	float halo=light_falloff(d,radius);
@@ -367,7 +373,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		// Seven weighted samples across a finite flame. The penumbra
 		// broadens beyond the blocker and stays tight at its foot.
 		vec2 side=vec2(-ray.y,ray.x)/max(1.,length(ray))*((local_wall_cover?4.6:2.45)+.65*(wick.z-1.));
-		sight=perspective ? area_visibility(player,receiver,owner,height)
+		sight=perspective ? area_visibility(anchor,receiver,owner,height)
 			: local_wall_cover ? soft_visibility(source,receiver,owner,-1,vec2(39.,height))
 			: .22*visible(source,receiver,owner);
 		for(int j=1;j<=3 && !local_wall_cover;j++) {
@@ -470,6 +476,29 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		light+=strength*tint;
 		gloss+=shine(n,wall_face ? vec2(facing.x==0. ? ray.x : ray.z,ray.y) : offset,mat.g,ior)*strength*tint*mat.r*specular_strength;
 	}
+	// Additional full-strength torches share the player falloff, wick
+	// rhythm, occlusion and material response without any fixture sprite.
+	for (int i=0;i<extra_count;i++) {
+		vec2 center=extra_lamps[i];
+		vec3 ray=vec3(center.x-receiver.x,39.-height,center.y-receiver.y);
+		float gap=length(ray);
+		float reach=length(vec2(267.*(1.+(wick.z-1.)*.68),39.));
+		if (gap>reach*1.23) continue;
+		float fall=light_falloff(gap,reach);
+		float seen=perspective ? area_visibility(center,receiver,owner,height)
+			: soft_visibility(center,receiver,owner,-1,vec2(39.,height));
+		float power=brightness*wick.z*seen*(.65*fall*fall+.67*fall);
+		if (wall_face) {
+			float front=dot(center-receiver,facing);
+			power*=smoothstep(0.,3.,front)*1.24/(1.+.004*max(0.,front));
+		} else if (actor || hero || stone || bones) {
+			power*=mix(stone?.16:.46,1.26,smoothstep(-.05,.95,dot(shape,normalize(ray.xzy))));
+		}
+		vec3 tint=mix(vec3(1.22,.81,.45),vec3(.92,.83,.66),smoothstep(68.,220.,gap));
+		light+=power*tint+vec3(.026,.076,.085)*smoothstep(0.,.3,power);
+		vec2 incident=wall_face ? vec2(facing.x==0. ? ray.x : ray.z,ray.y)*.86 : ray.xz;
+		gloss+=shine(n,incident,mat.g,ior)*power*vec3(1.08,.72,.39)*mat.r*specular_strength;
+	}
 	if (cutaway>0.) gloss*=smoothstep(0.,.1,sight);
 
 	vec3 dye = paper/max(.07,value);
@@ -493,6 +522,8 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		if (lit_candle) self_lit=max(self_lit,paper*vec3(1.25,.78,.39)*brightness);
 		c=max(c*max(viewer,global_light),self_lit);
 	}
+	if (ember) c=max(c,vec3(2.4,1.44,.46)*wick.z);
+	if (carrying && hero) c+=vec3(.48,.22,.045)*exp2(-dot(world-hand_lamp.xy,world-hand_lamp.xy)*.012);
 	if (cap) c*=1.-smoothstep(LINTEL,WALL_TOP,height);
 	if (perspective && wall_face) {
 		// Keep the foot legible, taper the high courses into darkness.
@@ -557,7 +588,7 @@ void fragment() {
 	vec2 lamp_gap=world-player+vec2(0.,24.);
 	vec2 bone_gap=world-regent;
 	bool near_bones=abs(bone_gap.x)<350. && bone_gap.y> -565. && bone_gap.y<138.;
-	bool near_fixture = false;
+	bool near_fixture = extra_count>0;
 	for (int i=0; i<fixture_count; i++) {
 		near_fixture = near_fixture || distance(world,fixtures[i].xy)<fixtures[i].z+64.;
 	}

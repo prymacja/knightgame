@@ -60,7 +60,7 @@ class ItemCell extends Panel:
 				draw_rect(Rect2(28, 27, 72, 76), gold if reinforced else shadow)
 				draw_rect(Rect2(36, 36, 56, 44), metal)
 				draw_rect(Rect2(35, 54, 57, 10), Color("171a19"))
-			"chest":
+			"chest","outer","under":
 				draw_colored_polygon(PackedVector2Array([Vector2(20, 33), Vector2(45, 28), Vector2(64, 41), Vector2(83, 28), Vector2(108, 33), Vector2(94, 103), Vector2(34, 103)]), gold if reinforced else metal)
 				draw_rect(Rect2(48, 68, 32, 24), shadow)
 			"right_arm":
@@ -142,6 +142,8 @@ func _ready() -> void:
 	figure.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	window.add_child(figure)
 
+	_body_slot("under","Tunic",Vector2(19,80))
+	_body_slot("outer","Surcoat",Vector2(255,80))
 	_body_slot("head", "Head", Vector2(137, 91))
 	_body_slot("chest", "Chest", Vector2(137, 214))
 	_body_slot("right_arm", "Right arm", Vector2(19, 183))

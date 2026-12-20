@@ -173,6 +173,7 @@ var shield_runs: Array[Rect2] = []
 var weak_guard_runs: Array[Rect2] = []
 var weak_guard_mask: ImageTexture
 const WEAK_ORIGIN := Vector2(10.5,-13.)
+var cowering := false
 var shield_lock := 0.
 var barrier := 100.0
 var barrier_shown := 100.0
@@ -507,10 +508,29 @@ func _input(event: InputEvent) -> void:
 			queued_dir=last_walk if last_walk!=Vector2.ZERO else direction
 		dodge_queue=.22
 
+var placed_lights := PackedVector2Array()
+var studio_rng := RandomNumberGenerator.new()
+
+func _admin_key(code: int) -> bool:
+	if paused or phase in [Phase.WON,Phase.DEAD]: return false
+	if code==KEY_L and settings.get("light_placer",false):
+		if placed_lights.size()==8: placed_lights.remove_at(0)
+		placed_lights.append(player)
+		return true
+	if code==KEY_R and settings.get("guy_randomizer",false):
+		var look:=preload("res://wardrobe.gd").random_look(studio_rng)
+		if flow and flow.has_method("apply_studio"):
+			flow.apply_studio(look)
+		elif inventory.equip_studio(look):
+			inventory.changed.emit()
+		return true
+	return false
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and event.relative.length_squared()>1:
 		aimed = true
 	if event is InputEventKey and event.pressed and not event.echo:
+		if _admin_key(event.physical_keycode): return
 		match event.physical_keycode:
 			KEY_F3:
 				if painting.has_method("dragon_duel"):
@@ -565,6 +585,25 @@ func _move_vector() -> Vector2:
 		int(Input.is_physical_key_pressed(KEY_S)) - int(Input.is_physical_key_pressed(KEY_W))
 	).normalized()
 
+const Styles = preload("res://styles/catalog.gd")
+var arena_style := "Default"
+
+func _sync_style() -> void:
+	if not has_regent:
+		return
+	var chosen := Styles.valid_name(settings.get("style"))
+	if arena_style!=chosen:
+		arena_style = chosen
+		zoom.shader = Styles.PRESETS[chosen][0]
+		hud.set_arena_style(chosen)
+		zoom.set_shader_parameter("span",view_size.x/(VIEW.x*4.))
+		if chosen!="Default":
+			zoom.set_shader_parameter("surfaces",surface_buffer.get_texture())
+			zoom.set_shader_parameter("pigment",world_buffer.get_texture())
+		hud.queue_redraw()
+	if chosen!="Default":
+		zoom.set_shader_parameter("origin",-painting.position*.5)
+
 func _process(dt: float) -> void:
 	if direct_menu_display:
 		var paused_menu: bool = paused and tuning.visible
@@ -613,6 +652,7 @@ func _process(dt: float) -> void:
 		if painting.has_method("sync_world"):
 			painting.sync_world(dt)
 		painting.queue_redraw()
+	_sync_style()
 	hud.queue_redraw()
 	hud.reticle.queue_redraw()
 	hud.markers.queue_redraw()
@@ -800,6 +840,7 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 	var weak_guard: bool = inventory.has_weak_guard()
 	var guard_ready: bool = (inventory.can_guard() and barrier > 0.) or weak_guard
 	guard = holding and guard_ready and shield_lock <= 0. and swing <= 0 and not pose_locked and broken <= 0.
+	cowering = holding and not inventory.can_guard() and broken<=0.
 	guard_age = guard_age + dt if guard else 0.0
 	var launch: bool = dodge_queue>0 and stamina>=settings.jump_cost and dodge<=0 and broken<=0
 	# A simultaneous click and jump may spend the last few stamina points.
@@ -979,7 +1020,7 @@ func _read_guard_mask(texture: Texture2D, origin: Vector2, runs: Array[Rect2]) -
 				start=-1
 
 func guard_runs() -> Array[Rect2]:
-	return weak_guard_runs if inventory.has_weak_guard() else shield_runs
+	return weak_guard_runs if inventory.has_weak_guard() or inventory.shield_item()=="buckler" else shield_runs
 
 func shield_pose() -> bool:
 	return guard and not inventory.has_weak_guard()
@@ -1186,7 +1227,7 @@ func _receive(d: Devil) -> void:
 		var weak: bool = inventory.has_weak_guard()
 		var perfect := not weak and guard_age <= 0.22
 		if not weak:
-			barrier = maxf(0.,barrier-(8. if perfect else 34.))
+			barrier = maxf(0.,barrier-(8. if perfect else 34.)*(1.55 if inventory.shield_item()=="wooden_shield" else 1.))
 			repair_wait = REPAIR_DELAY
 		d.mode = "stagger"
 		d.timer = 1.05 if perfect else 0.36

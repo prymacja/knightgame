@@ -1,0 +1,201 @@
+extends PanelContainer
+
+signal closed
+var apply_loadout: Callable
+var feedback := Label.new()
+const Rig = preload("res://wardrobe.gd")
+const Gear = preload("res://equipment_data.gd")
+const GOLD := Color("ceb17a")
+const COMPASS := ["East","South-east","South","South-west","West","North-west","North","North-east"]
+var model := Rig.new()
+var clip := "Walk"
+var heading := 1
+var clock := 0.
+var playing := true
+var turning := false
+var rotation_time := 0.
+var image := TextureRect.new()
+var scrub := HSlider.new()
+var direction := OptionButton.new()
+var options := {}
+var frame_label := Label.new()
+
+func label(parent: Control,words: String,size:=17,color:=Color("d9cdb5")) -> Label:
+	var node:=Label.new()
+	node.text=words
+	node.add_theme_font_size_override("font_size",size)
+	node.add_theme_color_override("font_color",color)
+	parent.add_child(node)
+	return node
+
+func row(parent: Control,words: String) -> HBoxContainer:
+	var box:=HBoxContainer.new()
+	parent.add_child(box)
+	box.custom_minimum_size.y=33
+	label(box,words).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	return box
+
+func button(parent: Control,words: String,action: Callable) -> Button:
+	var b:=Button.new()
+	b.text=words
+	b.pressed.connect(action)
+	b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	b.custom_minimum_size.y=34
+	parent.add_child(b)
+	return b
+
+func choice(parent: Control,words: String,key: String,values: Array,names: Array=[]) -> void:
+	var box:=row(parent,words)
+	var select:=OptionButton.new()
+	select.custom_minimum_size.x=170
+	select.fit_to_longest_item=false
+	box.add_child(select)
+	for i in values.size():
+		select.add_item(names[i] if names.size() else Gear.ITEMS[values[i]].label if Gear.ITEMS.has(values[i]) else "None")
+	select.select(values.find(model.look[key]))
+	options[key]=select
+	select.item_selected.connect(func(i):
+		model.look[key]=values[i]
+		if key in ["right_arm","left_arm"] and values[i]!="":
+			var other := "left_arm" if key=="right_arm" else "right_arm"
+			if model.look[other]==values[i] or (values[i] in Rig.SHIELDS and model.look[other] in Rig.SHIELDS):
+				model.look[other]=""
+				options[other].select(0)
+	)
+
+func color_row(parent: Control,words: String,key: String,swatches: Array) -> void:
+	var box:=row(parent,words)
+	var picker:=ColorPickerButton.new()
+	picker.color=model.look[key]
+	picker.edit_alpha=false
+	picker.custom_minimum_size.x=60
+	picker.color_changed.connect(func(color): model.look[key]=color)
+	for value in swatches:
+		var b:=button(box,"",func():
+			model.look[key]=Color(value)
+			picker.color=Color(value))
+		b.size_flags_horizontal=Control.SIZE_SHRINK_CENTER
+		b.custom_minimum_size=Vector2(26,26)
+		var fill:=StyleBoxFlat.new()
+		fill.bg_color=Color(value)
+		for state in ["normal","hover","pressed"]: b.add_theme_stylebox_override(state,fill)
+	box.add_child(picker)
+
+func _ready() -> void:
+	position=Vector2(42,35)
+	size=Vector2(1196,650)
+	var panel:=StyleBoxFlat.new()
+	panel.bg_color=Color("121413")
+	panel.set_border_width_all(2)
+	panel.border_color=Color("806946")
+	panel.set_content_margin_all(24)
+	add_theme_stylebox_override("panel",panel)
+	var root:=VBoxContainer.new()
+	add_child(root)
+	var title:=row(root,"")
+	label(title,"Sprite Studio",30,GOLD)
+	title.move_child(title.get_child(-1),0)
+	label(title,"Preview     /     Back discards unsaved edits",16)
+	var back:=button(title,"Back to Navigation",func(): closed.emit())
+	back.size_flags_horizontal=Control.SIZE_SHRINK_END
+	back.custom_minimum_size.x=188
+	root.add_child(HSeparator.new())
+	var columns:=HBoxContainer.new()
+	columns.add_theme_constant_override("separation",24)
+	root.add_child(columns)
+	var left:=VBoxContainer.new()
+	var center:=VBoxContainer.new()
+	var right:=VBoxContainer.new()
+	for column in [left,center,right]:
+		column.add_theme_constant_override("separation",9)
+		column.custom_minimum_size.x=312
+		columns.add_child(column)
+	center.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	label(left,"I    /    Figure",20,GOLD)
+	choice(left,"Skin","skin",[0,1,2],["Pale","Tanned","Dark brown"])
+	choice(left,"Hair","hair",[false,true],["Shaved","Short"])
+	color_row(left,"Hair color","hair_color",["211d1a","664332","a18255","aaa59a"])
+	choice(left,"Beard","beard",[false,true],["Shaved","Full"])
+	color_row(left,"Beard color","beard_color",["211d1a","664332","a18255","aaa59a"])
+	left.add_child(HSeparator.new())
+	label(left,"II    /    Motion",20,GOLD)
+	var clips:=OptionButton.new()
+	for action in Rig.CLIPS:
+		clips.add_item(action.replace("Guard","Cower").replace("Jab","Stab").capitalize())
+	clips.select(Rig.CLIPS.keys().find(clip))
+	clips.item_selected.connect(func(i): clip=Rig.CLIPS.keys()[i];clock=0.)
+	left.add_child(clips)
+	choice(left,"Arms","raise",[0,1,2,3],["Automatic","Right raised","Left raised","Both raised"])
+	for name_key in COMPASS: direction.add_item(name_key)
+	direction.select(heading)
+	direction.item_selected.connect(func(i): heading=i)
+	left.add_child(direction)
+	var playbar:=HBoxContainer.new()
+	left.add_child(playbar)
+	var turn:=button(playbar,"Auto turn",func(): turning=not turning)
+	turn.toggle_mode=true
+	var pause:=button(playbar,"Pause",func(): playing=not playing)
+	pause.pressed.connect(func(): pause.text="Pause" if playing else "Play")
+	var stage:=ColorRect.new()
+	stage.color=Color("21231f")
+	stage.custom_minimum_size=Vector2(440,442)
+	stage.clip_contents=true
+	center.add_child(stage)
+	stage.add_child(image)
+	image.texture=model.art
+	image.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	image.scale=Vector2(6,6)
+	image.position=Vector2(220,332)-Vector2(Rig.ANCHOR)*6.
+	center.add_child(frame_label)
+	frame_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	scrub.step=1
+	scrub.value_changed.connect(func(value): clock=value;playing=false;pause.text="Play")
+	center.add_child(scrub)
+	label(right,"III    /    Clothing and armor",20,GOLD)
+	choice(right,"Head","head",["","cap","coif","helmet","nasal","reinforced_helm"])
+	choice(right,"Base","tunic",[false,true],["Loincloth","Tunic and boots"])
+	var cloth:=["7a3731","575e41","445667","ad9160"]
+	color_row(right,"Tunic","cloth",cloth)
+	choice(right,"Armor","chest",["","gambeson","mail","chestplate","reinforced_cuirass"])
+	color_row(right,"Gambeson","padding",["b8a37e","89563e","727661","69605d"])
+	color_row(right,"Plate","steel",["c5c6c1","969692","626562","393c3f"])
+	choice(right,"Surcoat","surcoat",[false,true],["None","Heraldic tunic"])
+	color_row(right,"Surcoat","banner",cloth)
+	right.add_child(HSeparator.new())
+	label(right,"IV    /    Hands",20,GOLD)
+	choice(right,"Right","right_arm",Gear.HANDS)
+	choice(right,"Left","left_arm",Gear.HANDS)
+
+	if apply_loadout.is_valid():
+		var actions:=row(root,"")
+		feedback.text="Grants missing gear for free. Replaced items go to your backpack."
+		feedback.add_theme_color_override("font_color",GOLD)
+		actions.add_child(feedback)
+		actions.move_child(feedback,0)
+		var save:=button(actions,"Save & Equip",save_and_equip)
+		save.custom_minimum_size.x=204
+		save.size_flags_horizontal=Control.SIZE_SHRINK_END
+
+func save_and_equip() -> void:
+	if apply_loadout.call(model.look):
+		closed.emit()
+	else:
+		feedback.text="Could not save this loadout. Equipment is unchanged."
+
+func _process(dt: float) -> void:
+	var count: int=Rig.CLIPS[clip]
+	if playing: clock=fposmod(clock+dt*(10. if count<12 else 18.),count)
+	if turning:
+		rotation_time+=dt
+		if rotation_time>=.7:
+			rotation_time=0.
+			heading=(heading+1)%8
+			direction.select(heading)
+	var frame:=clampi(int(clock),0,count-1)
+	var zoom := 4 if count==14 else 5
+	image.scale=Vector2.ONE*zoom
+	image.position=Vector2(220,221+zoom*15)-Vector2(Rig.ANCHOR)*zoom
+	scrub.max_value=count-1
+	scrub.set_value_no_signal(frame)
+	model.render(clip,frame,heading)
+	frame_label.text="%s     /     %s     /     %02d of %02d" % [COMPASS[heading],clip,frame+1,count]

@@ -48,6 +48,12 @@ var admin_buttons: Array[Button] = []
 var limitless_button: Button
 var title: Label
 var startup := false
+const Styles = preload("res://styles/catalog.gd")
+var style_tab := -1
+var style_buttons := {}
+var style_note := Label.new()
+var studio_host
+var studio: Control
 var teleport_tab := -1
 var path := ProjectSettings.globalize_path("res://").path_join("../combat-tuning.json").simplify_path()
 
@@ -149,6 +155,10 @@ func _ready() -> void:
 	_add_slider(admin, ["global_light", "Global light", 0., 1., .05, 0.], data)
 	var path_toggle := _admin_toggle(admin, "Show path to exit", "show_exit_path", data)
 	var enemy_toggle := _admin_toggle(admin, "Highlight enemies", "highlight_enemies", data)
+	var placer := _admin_toggle(admin,"Light-placer   [L]","light_placer",data)
+	var randomizer := _admin_toggle(admin,"Guy randomizer   [R]","guy_randomizer",data)
+	placer.tooltip_text="Place an invisible torch at your feet. Keeps the last eight on this floor."
+	randomizer.tooltip_text="Replace your appearance and equipment. Replaced items go to your backpack."
 	var god := _button(admin, "God mode", func(): values.godmode = not values.godmode)
 	god.toggle_mode = true
 	god.set_pressed_no_signal(values.godmode)
@@ -163,8 +173,10 @@ func _ready() -> void:
 	)
 	limitless_button.toggle_mode = true
 	admin_buttons.append(limitless_button)
+	_build_styles(data.get("style","Default"))
 	var navigation := _tab("Navigation")
 	teleport_tab = tabs.get_tab_count() - 1
+	_button(navigation,"Sprite Studio",open_studio)
 	var locations := GridContainer.new()
 	locations.columns = 2
 	locations.add_theme_constant_override("h_separation", 12)
@@ -187,8 +199,13 @@ func _ready() -> void:
 		sliders.global_light.value = 0.
 		path_toggle.set_pressed_no_signal(false)
 		enemy_toggle.set_pressed_no_signal(false)
+		placer.set_pressed_no_signal(false)
+		randomizer.set_pressed_no_signal(false)
+		values.light_placer=false
+		values.guy_randomizer=false
 		values.show_exit_path = false
 		values.highlight_enemies = false
+		_select_style("Default")
 		values.godmode = true
 		god.set_pressed_no_signal(true)
 		status.text = "Defaults restored. Save to keep them."
@@ -199,6 +216,46 @@ func _ready() -> void:
 		button.custom_minimum_size = Vector2(158, 36)
 	status = Label.new()
 	column.add_child(status)
+
+func _build_styles(saved: Variant) -> void:
+	var page := _tab("Style")
+	style_tab = tabs.get_tab_count()-1
+	var heading := Label.new()
+	heading.text = "Dungeon Demo"
+	heading.add_theme_color_override("font_color",GOLD)
+	page.add_child(heading)
+	var group := ButtonGroup.new()
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation",10)
+	grid.add_theme_constant_override("v_separation",7)
+	for key: String in Styles.PRESETS:
+		var button := _button(page if key=="Default" else grid,key,_select_style.bind(key))
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.custom_minimum_size.y = 39
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.add_theme_font_size_override("font_size",15)
+		button.toggle_mode = true
+		button.button_group = group
+		button.add_theme_stylebox_override("pressed",_box(Color("413425"),GOLD))
+		button.add_theme_color_override("font_pressed_color",GOLD)
+		var palette := Image.create_empty(54,16,false,Image.FORMAT_RGBA8)
+		for i in 3:
+			palette.fill_rect(Rect2i(i*18,0,17,16),Color(Styles.PRESETS[key][i+2]))
+		button.icon = ImageTexture.create_from_image(palette)
+		button.add_theme_constant_override("h_separation",10)
+		style_buttons[key]=button
+	page.add_child(grid)
+	style_note.clip_text = true
+	style_note.add_theme_font_size_override("font_size",16)
+	page.add_child(style_note)
+	_select_style(Styles.valid_name(saved))
+
+func _select_style(key: String) -> void:
+	values.style = key
+	for name_key in style_buttons:
+		style_buttons[name_key].set_pressed_no_signal(name_key==key)
+	style_note.text = Styles.PRESETS[key][1]
 
 func _admin_toggle(parent: Control, label: String, key: String, data: Dictionary) -> Button:
 	values[key] = data.get(key, false) == true
@@ -240,6 +297,7 @@ func _add_slider(parent: Control, entry: Array, data: Dictionary) -> void:
 
 func show_teleports(available: bool) -> void:
 	tabs.set_tab_hidden(teleport_tab, not available)
+	tabs.set_tab_hidden(style_tab, available)
 
 func show_startup() -> void:
 	startup = true
@@ -296,8 +354,28 @@ func close_settings() -> void:
 		hide()
 		settings_closed.emit()
 
+func open_studio() -> void:
+	if is_instance_valid(studio): return
+	var editor:=preload("res://sprite_studio.gd").new()
+	studio=editor
+	if is_instance_valid(studio_host):
+		editor.model.equip(studio_host.inventory.body)
+		editor.model.look.merge(studio_host.inventory.appearance,true)
+		editor.apply_loadout=studio_host.apply_studio
+	editor.theme=panel.theme
+	editor.closed.connect(close_studio)
+	panel.hide()
+	add_child(editor)
+
+func close_studio() -> void:
+	studio.queue_free()
+	studio=null
+	panel.show()
+
 func escape() -> void:
-	if settings_page.visible:
+	if is_instance_valid(studio):
+		close_studio()
+	elif settings_page.visible:
 		close_settings()
 	elif not startup:
 		_resume()

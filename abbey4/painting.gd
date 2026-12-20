@@ -5,6 +5,9 @@ const KNIGHT = preload("res://art/knight.png")
 const DEMON = preload("res://art/penitent.png")
 const CANTOR = preload("res://art/cantor.png")
 const DRAGON = preload("res://art/amphisbaena.png")
+const Wardrobe = preload("res://wardrobe.gd")
+var knight := Wardrobe.new()
+var echo_models := {}
 const IRON = preload("res://art/iron.png")
 const PENITENT = preload("res://art/penitent_turn.png")
 const CHANTER = preload("res://art/cantor_turn.png")
@@ -18,7 +21,8 @@ const TURNS := {
 }
 var directional := true
 const ATLAS = preload("res://art/amphisbaena.tres")
-const DIRECTIONS := 16
+const DIRECTIONS := 8
+const ATLAS_STRIDE := 16
 var dragon_cells: Array[Rect2i] = ATLAS.get_meta("cells")
 var dragon_anchors: PackedVector2Array = ATLAS.get_meta("anchors")
 const MAPS := {
@@ -290,10 +294,10 @@ func _shade(p: Vector2, size: float) -> void:
 	_shadow_disk(p,Vector2(1,0.34)*size*1.25,0.37,contact_cell)
 	_shadow_disk(p,Vector2(1,0.34)*size,0.62,contact_cell)
 
-func _pose(at: Vector2, tex: Texture2D, region: Rect2, pivot: float, scale_by: float, flip: float, tint: Color, squash := 1.0, tilt := 0.0, tag := 0.4) -> void:
+func _pose(at: Vector2, tex: Texture2D, region: Rect2, pivot: float, scale_by: float, flip: float, tint: Color, squash := 1.0, tilt := 0.0, tag := 0.4, response: Texture2D = null) -> void:
 	var dest := Rect2(Vector2(-pivot,-region.size.y),region.size)
 	var pose := Transform2D(tilt,Vector2(scale_by*flip,scale_by*squash),0.0,at.snapped(Vector2(2,2)))
-	if tex==IRON or tex==KNIGHT:
+	if game.has_regent and (tex==IRON or tex==KNIGHT or tex==knight.art):
 		giant.sample(Rect2(game.camera,game.view_size),tex,region,pose,dest)
 	if tag>=.59:
 		var id:=roundi((tag-.59)/.027)
@@ -304,7 +308,7 @@ func _pose(at: Vector2, tex: Texture2D, region: Rect2, pivot: float, scale_by: f
 	# Emit both commands together, preserving depth, coverage and flipping.
 	# Damage flashes, dust and warnings are absent from the material buffer.
 	RenderingServer.canvas_item_add_set_transform(surface_canvas,pose)
-	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,dest,MAPS[tex].get_rid(),region,Color(1,1,tag,tint.a))
+	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,dest,(response if response else MAPS[tex]).get_rid(),region,Color(1,1,tag,tint.a))
 	RenderingServer.canvas_item_add_set_transform(surface_canvas,Transform2D.IDENTITY)
 
 const PROP_SURFACE := .215
@@ -551,10 +555,11 @@ func _draw_stone(i:int) -> void:
 func _turn(tex: Texture2D, p: Vector2, facing: Vector2, clip: String, phase: float, tint: Color, tag := .4) -> void:
 	var atlas: Resource = TURNS[tex]
 	var span: Vector2i = atlas.get_meta("clips")[clip]
-	var sides: int = atlas.get_meta("directions")[clip] if tex==IRON else DIRECTIONS
-	var side := posmod(roundi(facing.angle()*sides/TAU),sides)
+	var sides: int = atlas.get_meta("directions")[clip] if tex==IRON else atlas.get_meta("directions",ATLAS_STRIDE)
+	var heading := posmod(roundi(facing.angle()*DIRECTIONS/TAU),DIRECTIONS)
+	var side := heading*sides/DIRECTIONS
 	var frame := clampi(floori(phase*span.y),0,span.y-1)
-	var index := (span.x if tex==IRON else span.x*DIRECTIONS)+frame*sides+side
+	var index := (span.x if tex==IRON else span.x*sides)+frame*sides+side
 	var src := Rect2(atlas.get_meta("cells")[index])
 	var pivot: Vector2 = atlas.get_meta("anchors")[index]
 	# The trail is the swept volume behind the current blade and armour.
@@ -573,12 +578,54 @@ func _turn(tex: Texture2D, p: Vector2, facing: Vector2, clip: String, phase: flo
 		game.light.set_shader_parameter("trail_alpha",fade)
 		if frame>=4 and fade>0.:
 			pending_trace=[top,src,center,angle]
+	if tex==IRON:
+		var model:=knight
+		if tint.a<1.:
+			if not echo_models.has(heading): echo_models[heading]=Wardrobe.new()
+			model=echo_models[heading]
+		model.look.merge(game.inventory.appearance,true)
+		model.equip(game.inventory.body)
+		if model.render(clip,frame,heading) and game.has_regent and model==knight:
+			var bits:=BitMap.new()
+			bits.create_from_image_alpha(model.pixels,.42)
+			giant.sheets[model.art]=bits
+		var cell:=Rect2(Vector2.ZERO,model.art.get_size())
+		_pose(p+Vector2(0,2.*(cell.size.y-model.ANCHOR.y)),model.art,cell,model.ANCHOR.x,2.,1.,tint,1.,0.,tag,model.spec)
+		return
 	_pose(p+Vector2(0,2.*(src.size.y-pivot.y)),tex,src,pivot.x,2.,1.,tint,1.,0.,tag)
+
+# Trace to the painted wick without letting an extended arm push the
+# shadow origin through a solid. Keep the six-unit emitter clear as well.
+func _lamp_anchor(point: Vector2) -> Vector2:
+	if game._clear_path(game.player,point,7.): return point
+	var a: Vector2=game.player
+	var b:=point
+	for i in 8:
+		var middle:=a.lerp(b,.5)
+		if game._clear_path(game.player,middle,7.): a=middle
+		else: b=middle
+	return a
+
+func _bind_lamps(p: Vector2) -> void:
+	var lamps: PackedVector2Array=game.placed_lights.duplicate()
+	var carried:=Vector4.ZERO
+	if directional and knight.wicks.size()>0:
+		var point:=p.snapped(Vector2(2,2))+knight.wicks[0]*2.
+		var anchor:=_lamp_anchor(point)
+		carried=Vector4(point.x,point.y,anchor.x,anchor.y)
+		if knight.wicks.size()>1:
+			lamps.append(_lamp_anchor(p.snapped(Vector2(2,2))+knight.wicks[1]*2.))
+	game.light.set_shader_parameter("hand_lamp",carried)
+	game.light.set_shader_parameter("extra_count",lamps.size())
+	lamps.resize(9)
+	game.light.set_shader_parameter("extra_lamps",lamps)
 
 func _draw_knight(p: Vector2) -> void:
 	if directional:
 		_iron_knight(p)
+		_bind_lamps(p)
 		return
+	_bind_lamps(p)
 	var frame := 0
 	var flip := 1 if game.direction.x >= 0 else -1
 	var stretch := 1+0.018*sin(game.clock*3.1)
@@ -621,14 +668,14 @@ func _iron_knight(p: Vector2) -> void:
 		clip = "Fall"
 		phase = game.phase_time/.63
 	elif game.dodge>0:
-		clip = "AirGuard" if game.shield_pose() else "Jump"
+		clip = "AirGuard" if game.guard or game.cowering else "Jump"
 		if game.swing>0 or game.attack_pose_hold:
 			clip = "Air"+ATTACK_CLIPS[game.cut]
 			phase = .999 if game.swing<=0. else game.swing_phase()
 	elif game.swing>0 or game.attack_pose_hold:
 		clip = ATTACK_CLIPS[game.cut]
 		phase = game.swing_phase()
-	elif game.shield_pose():
+	elif game.guard or game.cowering:
 		clip = "Guard"
 		phase = fposmod(game.stride/TAU,1.) if game.velocity.length()>10 else 0.
 	elif game.velocity.length()>10:
@@ -666,7 +713,8 @@ func dragon_frame(d) -> int:
 			elif d.mode=="recover":
 				phase = .45+.55*(1.-d.timer/.47)
 			frame = 60+clampi(roundi(phase*32.),0,31)
-	return frame*DIRECTIONS+side
+	var stride: int=ATLAS.get_meta("directions",ATLAS_STRIDE)
+	return frame*stride+side*stride/DIRECTIONS
 
 func _draw_dragon(d) -> void:
 	var index := dragon_frame(d)

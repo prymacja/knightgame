@@ -674,10 +674,22 @@ func _show_pause() -> void:
 			_show_slots()
 	)
 
+func apply_studio(look: Dictionary) -> bool:
+	if run.is_empty() or run.hp<=0: return false
+	var previous := Store.export_inventory(inventory)
+	if not inventory.equip_studio(look): return false
+	if not checkpoint():
+		Store.restore_inventory(inventory,previous)
+		run.inventory=previous
+		return false
+	inventory.changed.emit()
+	return true
+
 func _open_settings(navigation: bool) -> void:
 	_hide_panel()
 	tuning.startup = false
 	tuning.title.text = "Paused"
+	tuning.studio_host=self
 	tuning.show_teleports(true)
 	if navigation:
 		tuning.open_navigation()

@@ -10,6 +10,20 @@ Run `powershell -NoProfile -ExecutionPolicy Bypass -File abbey4/Play.ps1 -Verify
 - **Game Demo** opens the [expedition run slots](playable-demo.md). It connects the character creator, world map, town services, and four procedural floors.
 - **Settings** opens the visual and combat tuning tabs without loading either demo. **Save** writes tuning values to the root `combat-tuning.json`.
 
+## Dungeon Demo styles
+
+Choose **Settings → Style** at startup or while paused in Dungeon Demo. Select a swatch, then return to the arena. **Save** keeps the choice across launches. **Default** restores the original artwork and HUD. **Reset defaults** resets all tuning, including the style. Game Demo always uses its original rendering.
+
+[Compare all ten looks in the same encounter](dungeon-styles.png). The names on this sheet are test captions.
+
+The ten treatments follow the [reference studies](references/). Each reads the existing lit image, pigment and material tags at the same zoom. Patterns follow the dungeon grid. The knight and enemies retain their poses and use style-specific shading. Each look has its own HUD layout. Aiming and shield cues use a separate transparent layer with the original native coordinates, timing and guard mask. The [catalog](../abbey4/styles/catalog.gd) pairs each shader with its menu swatches and HUD colors.
+
+Run `godot --path abbey4 --fixed-fps 60 --script res://tools/styles.gd` with a renderer to compare one frozen encounter. The script checks the unmodified lighting buffer and the return to Default, then writes a labeled comparison to `%TEMP%/knight-styles.png`.
+
+## Admin Commands
+
+**Light-placer** enables L to place a torch-strength light at the knight’s feet. The latest eight persist until the floor is unloaded. **Guy randomizer** enables R to apply a random Sprite Studio appearance and equipment set. This immediately saves the active expedition. In Dungeon Demo the change lasts for the session and R still restarts after victory or defeat.
+
 ## Game Demo Navigation
 
 Press Escape and choose **Navigation**, or open the Navigation tab under in-run Settings. The teleports are for playtesting and bypass the normal travel and anchor requirements. They are available once a run is active.

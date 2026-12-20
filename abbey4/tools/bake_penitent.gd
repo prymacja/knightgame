@@ -3,7 +3,7 @@ extends SceneTree
 const CLIPS={"Idle":16,"Walk":20,"Strike":60,"Recoil":8,"Fall":2}
 var actors: Array[Node3D] = []
 const CELL := 128
-const SIDES := 16
+const SIDES := 8
 const PIVOT := Vector2(64,78)
 var views: Array[SubViewport] = []
 var sheets: Array[Image] = []
@@ -144,6 +144,7 @@ void fragment() {
 	var atlas := Resource.new()
 	var stem := kind if kind=="amphisbaena" else kind+"_turn"
 	atlas.set_meta("clips",offsets)
+	atlas.set_meta("directions",SIDES)
 	atlas.set_meta("cells",cells)
 	atlas.set_meta("anchors",anchors)
 	if ResourceSaver.save(atlas,dest.path_join(stem+".tres"))!=OK:

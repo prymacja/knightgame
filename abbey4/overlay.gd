@@ -1,5 +1,7 @@
 extends Node2D
 
+const StyleHUDCatalog = preload("res://styles/catalog.gd")
+var style_hud = preload("res://styles/hud.gd").new()
 const RELICS = preload("res://art/relics.png")
 const PARCHMENT := Color("e1d3b1")
 const GOLD := Color("b19563")
@@ -19,12 +21,9 @@ func _process(delta: float) -> void:
 	var active: bool = game.hp>0 and not game.paused and game.phase!=game.Phase.WON
 	var guarding: bool = active and game.guard
 	var aiming: bool = active and not guarding and game.inventory.can_attack() and game.swing<=0. and not game.attack_pose_hold
-	if aiming:
-		var target: Vector2 = game.player+game.direction*game.Cut.REACH
-		aiming = game._clear_path(game.player,target)
 	if guarding:
-		weak_display = game.inventory.has_weak_guard()
-		guard_fill = 1. if weak_display else game.barrier_shown*.01
+		weak_display = game.inventory.has_weak_guard() or game.inventory.shield_item()=="buckler"
+		guard_fill = 1. if game.inventory.has_weak_guard() else game.barrier_shown*.01
 	var next_sword := move_toward(sword_alpha,float(aiming),step)
 	var next_guard := move_toward(guard_alpha,float(guarding),step)
 	if next_sword!=sword_alpha or next_guard!=guard_alpha:
@@ -50,6 +49,33 @@ func _ready() -> void:
 	game.lit.add_child(reticle)
 	markers.draw.connect(_draw_markers.bind(markers))
 	game.lit.add_child(markers)
+
+var cues: SubViewport
+
+func set_arena_style(key: String) -> void:
+	# Keep the same native coordinates and wall mask as the default cues.
+	# A transparent layer lets them retain their ink through scene grading.
+	if not cues:
+		cues=SubViewport.new()
+		cues.size=game.lit.size
+		cues.disable_3d=true
+		cues.transparent_bg=true
+		game.add_child(cues)
+	var active := key!="Default"
+	cues.render_target_update_mode=SubViewport.UPDATE_ALWAYS if active else SubViewport.UPDATE_DISABLED
+	for node: Node2D in [reticle,markers]:
+		var parent: SubViewport=cues if active else game.lit
+		if node.get_parent()!=parent:
+			node.reparent(parent,false)
+		node.queue_redraw()
+	if active:
+		game.zoom.set_shader_parameter("cues",cues.get_texture())
+		var palette: Array=StyleHUDCatalog.PRESETS[key]
+		reticle.material.set_shader_parameter("guard_ink",Color(palette[4]))
+		reticle.material.set_shader_parameter("guard_shadow",Color(palette[3]))
+		reticle.material.set_shader_parameter("notches",style_hud.divisions(key))
+	else:
+		reticle.material.set_shader_parameter("notches",0)
 
 func _words(words: String, center: Vector2, size: int, color := PARCHMENT) -> void:
 	var pos := (center-Vector2(face.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x/2,0)).round()
@@ -96,6 +122,13 @@ func _slash_marker() -> Vector2:
 func _draw_markers(target: Node2D) -> void:
 	if game.paused or game.phase in [game.Phase.DEAD,game.Phase.WON]:
 		return
+	var show_cursor: bool=game.mouse_in_window and (game.phase!=game.Phase.READY or game.aimed)
+	if game.arena_style!="Default":
+		if show_cursor:
+			style_hud.aim(target,game.arena_style,_native(game.cursor).floor(),1.,true)
+		if sword_alpha>0.:
+			style_hud.aim(target,game.arena_style,_slash_marker().floor(),smoothstep(0.,1.,sword_alpha),false)
+		return
 	if sword_alpha>0.:
 		var marker := _slash_marker().floor()
 		var opacity := smoothstep(0.,1.,sword_alpha)
@@ -106,15 +139,15 @@ func _draw_markers(target: Node2D) -> void:
 					continue
 				var ink := PARCHMENT if r2>=4 and r2<=5 else DARK
 				target.draw_rect(Rect2(marker+Vector2(x,y),Vector2.ONE),Color(ink,opacity))
-	if not game.mouse_in_window or (game.phase==game.Phase.READY and not game.aimed):
-		return
-	var cursor := _native(game.cursor).floor()
-	for y in range(-4,5):
-		for x in range(-4,5):
-			var d := absi(x)+absi(y)
-			if d<=4:
-				var ink := GOLD if d==0 else (PARCHMENT if d==3 else DARK)
-				target.draw_rect(Rect2(cursor+Vector2(x,y),Vector2.ONE),ink)
+
+	if show_cursor:
+		var cursor := _native(game.cursor).floor()
+		for y in range(-4,5):
+			for x in range(-4,5):
+				var d := absi(x)+absi(y)
+				if d<=4:
+					var ink := GOLD if d==0 else (PARCHMENT if d==3 else DARK)
+					target.draw_rect(Rect2(cursor+Vector2(x,y),Vector2.ONE),ink)
 
 func _barrier(target: Node2D) -> void:
 	if guard_alpha<=0. or game.paused or game.phase in [game.Phase.DEAD,game.Phase.WON]:
@@ -144,19 +177,23 @@ func _barrier(target: Node2D) -> void:
 	target.draw_set_transform(Vector2.ZERO)
 
 func _draw() -> void:
-	_bar(43,184,game.hp,Color("9d332a"),12)
-	_bar(62,142,game.stamina,Color("798d72"),6)
-	draw_texture_rect_region(RELICS,Rect2(17,9,83,86),Rect2(1474,0,685,695))
 	var expedition: bool = game.has_method("floor_title")
 	var title := String(game.floor_title()) if expedition else "Level %d" % (game.wave+1)
 	if game.exploration and not expedition:
 		title = "Exploration"
-	if game.god_mode():
-		_words("God mode",Vector2(1148,91),16,GOLD)
-	_words(title,Vector2(1148,44),17)
-	for i in (0 if expedition else 3):
-		_diamond(Vector2(1124+24*i,63),6,GOLD)
-		_diamond(Vector2(1124+24*i,63),4,PARCHMENT if i<=game.wave else DARK)
+	if game.arena_style!="Default":
+		style_hud.draw(self,game,title)
+		return
+	else:
+		_bar(43,184,game.hp,Color("9d332a"),12)
+		_bar(62,142,game.stamina,Color("798d72"),6)
+		draw_texture_rect_region(RELICS,Rect2(17,9,83,86),Rect2(1474,0,685,695))
+		if game.god_mode():
+			_words("God mode",Vector2(1148,91),16,GOLD)
+		_words(title,Vector2(1148,44),17)
+		for i in (0 if expedition else 3):
+			_diamond(Vector2(1124+24*i,63),6,GOLD)
+			_diamond(Vector2(1124+24*i,63),4,PARCHMENT if i<=game.wave else DARK)
 	if game.phase in [game.Phase.DEAD,game.Phase.WON]:
 		draw_rect(Rect2(0,0,1280,720),Color(0.015,0.017,0.016,0.72))
 		if not game.paused:

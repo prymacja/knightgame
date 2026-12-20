@@ -234,8 +234,16 @@ func _build_shop() -> void:
 	balance = _label("", 20)
 	content.add_child(balance)
 	if inventory:
+		var scroll := ScrollContainer.new()
+		scroll.custom_minimum_size.y=416
+		scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+		content.add_child(scroll)
+		var stock := VBoxContainer.new()
+		stock.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		stock.add_theme_constant_override("separation",10)
+		scroll.add_child(stock)
 		for item in inventory.shop_items():
-			_add_stock(content, item)
+			_add_stock(stock, item)
 		inventory.changed.connect(_refresh_shop)
 	shop_status = _label("", 17)
 	shop_status.custom_minimum_size.y = 25
@@ -252,7 +260,9 @@ func _add_stock(content: VBoxContainer, item: Dictionary) -> void:
 	details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(details)
 	details.add_child(_label(item.label, 21))
-	details.add_child(_label(item.description, 16))
+	var description := _label(item.description,16)
+	description.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	details.add_child(description)
 	var buy := _button("", _purchase.bind(item))
 	buy.custom_minimum_size.x = 142
 	row.add_child(buy)

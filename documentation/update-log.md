@@ -2,6 +2,30 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-20T15:57:33+01:00
+
+Connected the bare torso and hips across walking poses, retained visible hair under caps and nasal helms, trimmed diagonal beards and placed sleeve seams under surcoats. Restored the aiming cursor and kept the range circle visible at walls.
+
+Affected paths include abbey4/wardrobe.gd, abbey4/overlay.gd, abbey4/tools/wardrobe.gd, abbey4/tools/expedition_render.gd and documentation/update-log.md.
+
+## 2026-12-20T15:41:53+01:00
+
+Added run-local Save & Equip, mirrored combat, high guards, torch strikes, wearable shading, pose-based lighting, admin tools and regression coverage. Locked long weapons for revision.
+
+Affected paths include abbey4/wardrobe.gd, abbey4/sprite_studio.gd, abbey4/abbey.gd, abbey4/painting.gd, abbey4/equipment_data.gd, abbey4/expedition/{expedition,floor,run_store}.gd, abbey4/lantern.gdshader, abbey4/overlay.gd, abbey4/tuning.gd, abbey4/tools/{wardrobe,studio_combat,studio_save,expedition_render}.gd and documentation/{asset-pipeline,equipment,game-flow,update-log}.md.
+
+## 2026-12-20T11:37:57+01:00
+
+Added eight-direction rendering, a shared knight rig, modular equipment sheets and Sprite Studio. Extended inventory, armorer stock and old save loading.
+
+Affected paths include abbey4/iron_rig.gd, abbey4/wardrobe.gd, abbey4/sprite_studio.gd, abbey4/painting.gd, abbey4/abbey.gd, abbey4/overlay.gd, abbey4/equipment*.gd, abbey4/expedition/run_store.gd, abbey4/travel_view.gd, abbey4/tuning.gd, abbey4/tools/{iron,bake_penitent,wardrobe}.gd, documentation/asset-pipeline.md and documentation/update-log.md.
+
+## 2026-12-20T11:15:07+01:00
+
+Added a Style tab for Dungeon Demo with ten reference-inspired treatments and Default. Each treatment combines surface shading, a themed HUD and combat cues. Added frozen-frame comparisons, launcher tests and a labeled preview sheet.
+
+Affected paths include abbey4/abbey.gd, abbey4/tuning.gd, abbey4/overlay.gd, abbey4/guard_mask.gdshader, abbey4/styles/, abbey4/tools/styles.gd, abbey4/tools/game_flow.gd, documentation/game-flow.md, documentation/dungeon-styles.png and documentation/update-log.md.
+
 ## 2026-12-20T10:42:58+01:00
 
 Removed the experimental walk and F6 toggle. Restored the original walk and placed the southeast shield rim in front of the far pauldron.

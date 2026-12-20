@@ -227,7 +227,10 @@ func _move_vector() -> Vector2:
 	return move
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.physical_keycode in [KEY_T, KEY_R, KEY_F3, KEY_Q]:
+	if event is InputEventKey and event.physical_keycode==KEY_R:
+		if event.pressed and not event.echo: _admin_key(KEY_R)
+		return
+	if event is InputEventKey and event.physical_keycode in [KEY_T, KEY_F3, KEY_Q]:
 		return
 	super._unhandled_input(event)
 

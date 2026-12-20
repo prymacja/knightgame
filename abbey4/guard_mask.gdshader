@@ -3,6 +3,9 @@ uniform sampler2D surfaces : filter_nearest, repeat_disable;
 
 uniform int foreground_walls;
 uniform bool expedition = false;
+uniform vec4 guard_ink : source_color;
+uniform vec4 guard_shadow : source_color;
+uniform int notches = 0;
 uniform float fill = 1.;
 uniform bool behind_knight = false;
 
@@ -15,6 +18,11 @@ bool is_wall(vec2 uv) {
 }
 
 void fragment() {
+	if (notches>0) {
+		// Inset ribs track the same shield texture through depleted crops.
+		float rib=step(.77,fract(UV.x*float(notches)));
+		COLOR.rgb*=mix(guard_ink.rgb,guard_shadow.rgb,rib);
+	}
 	vec2 screen=SCREEN_UV;
 	vec3 mask=texture(surfaces,screen).rgb;
 	if (mask.b>.475 && mask.b<.575) discard;

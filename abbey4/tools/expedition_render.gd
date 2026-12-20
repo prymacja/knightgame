@@ -158,6 +158,9 @@ func _test_slash_marker(game) -> void:
 	game._process(0.)
 	check(stable,"sword ring keeps the same native texels across zoom presets")
 	game.inventory.move("sword","backpack")
+	check(game.inventory.can_attack(),"the remaining torch can attack")
+	var light_hand: String=game.inventory.location("torch")
+	game.inventory.move("torch","backpack")
 	game.hud.queue_redraw()
 	await settle()
 	var unarmed: Image = game.lit.get_texture().get_image()
@@ -170,6 +173,7 @@ func _test_slash_marker(game) -> void:
 	check(absf(marker.distance_to(origin)-expected)<.01 and changed>8,
 		"the slash range ring tracks sword reach and disappears on unequip")
 	game.inventory.move("sword",hand)
+	game.inventory.move("torch",light_hand)
 	await settle()
 	game.guard = true
 	await process_frame
@@ -420,6 +424,11 @@ func _test_foreground(game) -> void:
 		game.player = point
 		game.direction = Vector2.DOWN
 		game.set_process(false)
+		game.guard = false
+		game._process(0.)
+		await settle()
+		check(not game._clear_path(point,point+game.direction*game.Cut.REACH) and game.hud.sword_alpha==1.,
+			"range ring stays visible while aiming through the adjacent wall")
 		game.guard = true
 		game._process(0.)
 		await settle()
@@ -847,6 +856,9 @@ func _test_closed_light_joint(game) -> void:
 	canvas.fill(Color("655f52"))
 	layer.texture = ImageTexture.create_from_image(canvas)
 	var lamp: ShaderMaterial = game.light.duplicate()
+	# Synthetic receiver coordinates have no attached sprite or equipment.
+	lamp.set_shader_parameter("hand_lamp",Vector4.ZERO)
+	lamp.set_shader_parameter("extra_count",0)
 	layer.material = lamp
 	buffer.add_child(layer)
 	canvas.fill(Color.BLACK)

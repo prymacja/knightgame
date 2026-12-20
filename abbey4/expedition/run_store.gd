@@ -75,13 +75,24 @@ func record_death(data: Dictionary) -> Error:
 
 static func export_inventory(inventory) -> Dictionary:
 	return {
+		"appearance": inventory.appearance.duplicate(),
 		"gold": inventory.gold, "body": inventory.body.duplicate(),
 		"accessories": inventory.accessories.duplicate(), "backpack": inventory.backpack.duplicate(),
 	}
 
 static func restore_inventory(inventory, data: Dictionary) -> void:
+	inventory.appearance = data.get("appearance",{}).duplicate()
 	inventory.gold = data.get("gold", 20)
 	if data.has("body"):
 		inventory.body.assign(data.body)
+		inventory.body.get_or_add("under","")
+		inventory.body.get_or_add("outer","")
 		inventory.accessories.assign(data.accessories)
 		inventory.backpack.assign(data.backpack)
+		if inventory.body.head=="norse": inventory.body.head="nasal"
+		for i in inventory.backpack.size():
+			if inventory.backpack[i]=="norse": inventory.backpack[i]="nasal"
+		for slot in ["right_arm","left_arm"]:
+			if inventory.body[slot] in inventory.LOCKED:
+				inventory.add_to_backpack(inventory.body[slot])
+				inventory.body[slot]=""

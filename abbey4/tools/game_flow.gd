@@ -22,6 +22,10 @@ func _initialize() -> void:
 	launcher[2].pressed.emit()
 	check(flow.tuning.settings_page.visible and flow.tuning.tabs.is_tab_hidden(flow.tuning.teleport_tab),
 		"startup Settings has no run teleport")
+	flow.tuning.tabs.current_tab = flow.tuning.style_tab
+	flow.tuning.style_buttons["Darkwood"].pressed.emit()
+	check(flow.tuning.values.style=="Darkwood" and flow.tuning.style_buttons.size()==11,
+		"Style offers Default and ten dungeon previews")
 	flow.tuning.escape()
 	check(flow.tuning.main_page.visible, "settings Back returns to the launcher")
 	launcher[0].pressed.emit()
@@ -29,6 +33,8 @@ func _initialize() -> void:
 	await process_frame
 	var dungeon = flow.active
 	check(flow.destination == "dungeon" and dungeon.enemies.size() == 2, "Dungeon Demo starts the curated arena")
+	dungeon._sync_style()
+	check(dungeon.arena_style=="Darkwood","launcher style reaches Dungeon Demo")
 	dungeon.pause_game()
 	flow.tuning.show_pause()
 	check(flow.tuning.pause_page.visible and not flow.tuning.settings_page.visible, "Pause opens the standard menu")
@@ -37,7 +43,7 @@ func _initialize() -> void:
 	await process_frame
 	await process_frame
 	var tab_rect: Rect2 = flow.tuning.tabs.get_global_rect()
-	for tab in [1, 2]:
+	for tab in [1, 2, flow.tuning.style_tab]:
 		flow.tuning.tabs.current_tab = tab
 		await process_frame
 		await process_frame
@@ -106,6 +112,9 @@ func _initialize() -> void:
 	await process_frame
 	await process_frame
 	check(demo.run.depth == 1 and demo.run.id == run_id and not flow.tuning.visible, "Navigation teleports to Floor 2 in the current run")
+	demo.stage._sync_style()
+	check(flow.tuning.tabs.is_tab_hidden(flow.tuning.style_tab) and demo.stage.arena_style=="Default",
+		"Game Demo ignores the selected arena style")
 	var past_position: Vector2 = demo.stage.player + Vector2(23., 0.)
 	demo.stage.player = past_position
 	demo.stage.hp = 63
