@@ -1,0 +1,412 @@
+[
+  {
+    "id": "roundel",
+    "name": "Roundel",
+    "category": "Symbol",
+    "source": "assets/art/roundel.png",
+    "page": "assets/art/roundel.png",
+    "attribution": "AI-generated for Heraldry Studio.",
+    "license": "AI-generated studio artwork",
+    "aiGenerated": true
+  },
+  {
+    "id": "lozenge",
+    "name": "Lozenge",
+    "category": "Symbol",
+    "source": "assets/art/lozenge.png",
+    "page": "assets/art/lozenge.png",
+    "attribution": "AI-generated for Heraldry Studio.",
+    "license": "AI-generated studio artwork",
+    "aiGenerated": true
+  },
+  {
+    "id": "billet",
+    "name": "Billet",
+    "category": "Symbol",
+    "source": "assets/art/billet.png",
+    "page": "assets/art/billet.png",
+    "attribution": "AI-generated for Heraldry Studio.",
+    "license": "AI-generated studio artwork",
+    "aiGenerated": true
+  },
+  {
+    "id": "annulet",
+    "name": "Annulet",
+    "category": "Symbol",
+    "source": "assets/art/annulet.png",
+    "page": "assets/art/annulet.png",
+    "attribution": "AI-generated for Heraldry Studio.",
+    "license": "AI-generated studio artwork",
+    "aiGenerated": true
+  },
+  {
+    "id": "label",
+    "name": "Label",
+    "category": "Symbol",
+    "source": "assets/art/label.png",
+    "page": "assets/art/label.png",
+    "attribution": "AI-generated for Heraldry Studio.",
+    "license": "AI-generated studio artwork",
+    "aiGenerated": true
+  },
+  {
+    "id": "mullet",
+    "name": "Mullet",
+    "category": "Symbol",
+    "source": "assets/art/mullet.png",
+    "page": "assets/art/mullet.png",
+    "attribution": "AI-generated for Heraldry Studio.",
+    "license": "AI-generated studio artwork",
+    "aiGenerated": true
+  },
+  {
+    "id": "chevron",
+    "name": "Chevron",
+    "category": "Symbol",
+    "source": "assets/art/chevron.png",
+    "page": "assets/art/chevron.png",
+    "attribution": "AI-generated for Heraldry Studio.",
+    "license": "AI-generated studio artwork",
+    "aiGenerated": true
+  },
+  {
+    "id": "gout",
+    "name": "Gout",
+    "category": "Symbol",
+    "source": "assets/art/gout.png",
+    "page": "assets/art/gout.png",
+    "attribution": "AI-generated for Heraldry Studio.",
+    "license": "AI-generated studio artwork",
+    "aiGenerated": true
+  },
+  {
+    "id": "escutcheon",
+    "name": "Escutcheon",
+    "category": "Symbol",
+    "source": "assets/art/escutcheon.png",
+    "page": "assets/art/escutcheon.png",
+    "attribution": "AI-generated for Heraldry Studio.",
+    "license": "AI-generated studio artwork",
+    "aiGenerated": true
+  },
+  {
+    "id": "cross-crosslet",
+    "name": "Cross crosslet",
+    "category": "Symbol",
+    "source": "assets/art/cross-crosslet.png",
+    "page": "assets/art/cross-crosslet.png",
+    "attribution": "AI-generated for Heraldry Studio.",
+    "license": "AI-generated studio artwork",
+    "aiGenerated": true
+  },
+  {
+    "id": "cross-crosslet-fitchy",
+    "name": "Cross crosslet fitchée",
+    "category": "Symbol",
+    "source": "assets/art/cross-crosslet-fitchy.png",
+    "page": "assets/art/cross-crosslet-fitchy.png",
+    "attribution": "AI-generated for Heraldry Studio.",
+    "license": "AI-generated studio artwork",
+    "aiGenerated": true
+  },
+  {
+    "id": "cross-formee",
+    "name": "Cross formée",
+    "category": "Symbol",
+    "source": "assets/art/cross-formee.png",
+    "page": "assets/art/cross-formee.png",
+    "attribution": "AI-generated for Heraldry Studio.",
+    "license": "AI-generated studio artwork",
+    "aiGenerated": true
+  },
+  {
+    "id": "cross-patonce",
+    "name": "Cross patonce",
+    "category": "Symbol",
+    "source": "assets/art/cross-patonce.png",
+    "page": "assets/art/cross-patonce.png",
+    "attribution": "AI-generated for Heraldry Studio.",
+    "license": "AI-generated studio artwork",
+    "aiGenerated": true
+  },
+  {
+    "id": "cross-bottony",
+    "name": "Cross bottony",
+    "category": "Symbol",
+    "source": "assets/art/cross-bottony.png",
+    "page": "assets/art/cross-bottony.png",
+    "attribution": "AI-generated for Heraldry Studio.",
+    "license": "AI-generated studio artwork",
+    "aiGenerated": true
+  },
+  {
+    "id": "cross-voided",
+    "name": "Cross voided",
+    "category": "Symbol",
+    "source": "assets/art/cross-voided.png",
+    "page": "assets/art/cross-voided.png",
+    "attribution": "AI-generated for Heraldry Studio.",
+    "license": "AI-generated studio artwork",
+    "aiGenerated": true
+  },
+  {
+    "id": "flaunches",
+    "name": "Flaunches",
+    "category": "Symbol",
+    "source": "assets/art/flaunches.png",
+    "page": "assets/art/flaunches.png",
+    "attribution": "AI-generated for Heraldry Studio.",
+    "license": "AI-generated studio artwork",
+    "aiGenerated": true
+  },
+  {
+    "id": "crescent",
+    "name": "Crescent",
+    "category": "Symbol",
+    "source": "assets/art/crescent.png",
+    "page": "assets/art/crescent.png",
+    "attribution": "AI-generated for Heraldry Studio.",
+    "license": "AI-generated studio artwork",
+    "aiGenerated": true
+  },
+  {
+    "id": "leopards-head",
+    "name": "Leopard’s head cabossed",
+    "category": "Animal",
+    "source": "assets/art/leopards-head.png",
+    "page": "assets/art/leopards-head.png",
+    "attribution": "AI-generated for Heraldry Studio.",
+    "license": "AI-generated studio artwork",
+    "aiGenerated": true
+  },
+  {
+    "id": "pike",
+    "name": "Pike",
+    "category": "Animal",
+    "source": "assets/art/pike.png",
+    "page": "assets/art/pike.png",
+    "attribution": "AI-generated for Heraldry Studio.",
+    "license": "AI-generated studio artwork",
+    "aiGenerated": true
+  },
+  {
+    "id": "acorn-slipped-and-leaved",
+    "name": "Acorn slipped and leaved",
+    "category": "Plant",
+    "source": "assets/art/acorn-slipped-and-leaved.png",
+    "page": "assets/art/acorn-slipped-and-leaved.png",
+    "attribution": "AI-generated for Heraldry Studio.",
+    "license": "AI-generated studio artwork",
+    "aiGenerated": true
+  },
+  {
+    "id": "maple-leaves-conjoined",
+    "name": "Maple leaves conjoined",
+    "category": "Plant",
+    "source": "assets/art/maple-leaves-conjoined.png",
+    "page": "assets/art/maple-leaves-conjoined.png",
+    "attribution": "AI-generated for Heraldry Studio.",
+    "license": "AI-generated studio artwork",
+    "aiGenerated": true
+  },
+  {
+    "id": "cross-of-toulouse",
+    "name": "Cross of Toulouse",
+    "category": "Symbol",
+    "source": "assets/art/cross-of-toulouse.png",
+    "page": "assets/art/cross-of-toulouse.png",
+    "attribution": "AI-generated for Heraldry Studio.",
+    "license": "AI-generated studio artwork",
+    "aiGenerated": true
+  },
+  {
+    "id": "chess-rook",
+    "name": "Chess rook",
+    "category": "Object",
+    "source": "assets/art/chess-rook.png",
+    "page": "assets/art/chess-rook.png",
+    "attribution": "AI-generated for Heraldry Studio.",
+    "license": "AI-generated studio artwork",
+    "aiGenerated": true
+  },
+  {
+    "id": "george-cross",
+    "name": "Cross of St George",
+    "category": "Symbol",
+    "source": "assets/art/george-cross.png",
+    "page": "assets/art/george-cross.png",
+    "attribution": "AI-generated for Heraldry Studio.",
+    "license": "AI-generated studio artwork",
+    "aiGenerated": true
+  },
+  {
+    "id": "crancelin",
+    "name": "Crancelin",
+    "category": "Plant",
+    "source": "assets/art/crancelin.png",
+    "page": "assets/art/crancelin.png",
+    "attribution": "AI-generated for Heraldry Studio.",
+    "license": "AI-generated studio artwork",
+    "aiGenerated": true
+  },
+  {
+    "id": "tun",
+    "name": "Tun or barrel",
+    "category": "Object",
+    "source": "assets/art/tun.png",
+    "page": "assets/art/tun.png",
+    "attribution": "AI-generated for Heraldry Studio.",
+    "license": "AI-generated studio artwork",
+    "aiGenerated": true
+  },
+  {
+    "id": "shinbone",
+    "name": "Shinbone",
+    "category": "Object",
+    "source": "assets/art/shinbone.png",
+    "page": "assets/art/shinbone.png",
+    "attribution": "AI-generated for Heraldry Studio.",
+    "license": "AI-generated studio artwork",
+    "aiGenerated": true
+  },
+  {
+    "id": "heart",
+    "name": "Heart",
+    "category": "Symbol",
+    "source": "assets/art/heart.png",
+    "page": "assets/art/heart.png",
+    "attribution": "AI-generated for Heraldry Studio.",
+    "license": "AI-generated studio artwork",
+    "aiGenerated": true
+  },
+  {
+    "id": "cross",
+    "name": "Cross",
+    "category": "Symbol",
+    "source": "assets/art/cross.png",
+    "page": "assets/art/cross.png",
+    "attribution": "AI-generated for Heraldry Studio.",
+    "license": "AI-generated studio artwork",
+    "aiGenerated": true
+  },
+  {
+    "id": "estoile",
+    "name": "Estoile",
+    "category": "Symbol",
+    "source": "assets/art/estoile.png",
+    "page": "assets/art/estoile.png",
+    "attribution": "AI-generated for Heraldry Studio.",
+    "license": "AI-generated studio artwork",
+    "aiGenerated": true
+  },
+  {
+    "id": "pentagram-interlaced",
+    "name": "Pentagram",
+    "category": "Symbol",
+    "source": "assets/art/pentagram-interlaced.png",
+    "page": "assets/art/pentagram-interlaced.png",
+    "attribution": "AI-generated for Heraldry Studio.",
+    "license": "AI-generated studio artwork",
+    "aiGenerated": true
+  },
+  {
+    "id": "patriarchal-cross",
+    "name": "Patriarchal cross",
+    "category": "Symbol",
+    "source": "assets/art/patriarchal-cross.png",
+    "page": "assets/art/patriarchal-cross.png",
+    "attribution": "AI-generated for Heraldry Studio.",
+    "license": "AI-generated studio artwork",
+    "aiGenerated": true
+  },
+  {
+    "id": "yin-yang",
+    "name": "Yin and yang",
+    "category": "Symbol",
+    "source": "assets/art/yin-yang.png",
+    "page": "assets/art/yin-yang.png",
+    "attribution": "AI-generated for Heraldry Studio.",
+    "license": "AI-generated studio artwork",
+    "aiGenerated": true
+  },
+  {
+    "id": "roman-letters-spqr",
+    "name": "SPQR",
+    "category": "Symbol",
+    "source": "assets/art/roman-letters-spqr.png",
+    "page": "assets/art/roman-letters-spqr.png",
+    "attribution": "AI-generated for Heraldry Studio.",
+    "license": "AI-generated studio artwork",
+    "aiGenerated": true
+  },
+  {
+    "id": "argent-cloth-face",
+    "name": "Face on a cloth",
+    "category": "Symbol",
+    "source": "assets/art/argent-cloth-face.png",
+    "page": "assets/art/argent-cloth-face.png",
+    "attribution": "AI-generated for Heraldry Studio.",
+    "license": "AI-generated studio artwork",
+    "aiGenerated": true
+  },
+  {
+    "id": "trinity-diagram",
+    "name": "Shield of the Trinity diagram",
+    "category": "Symbol",
+    "source": "assets/art/trinity-diagram.png",
+    "page": "assets/art/trinity-diagram.png",
+    "attribution": "AI-generated for Heraldry Studio.",
+    "license": "AI-generated studio artwork",
+    "aiGenerated": true
+  },
+  {
+    "id": "ugandan-shield-emblem",
+    "name": "Ugandan shield emblem",
+    "category": "Symbol",
+    "source": "assets/art/ugandan-shield-emblem.png",
+    "page": "assets/art/ugandan-shield-emblem.png",
+    "attribution": "AI-generated for Heraldry Studio.",
+    "license": "AI-generated studio artwork",
+    "aiGenerated": true
+  },
+  {
+    "id": "herring",
+    "name": "Herring",
+    "category": "Animal",
+    "source": "assets/art/herring.png",
+    "page": "assets/art/herring.png",
+    "attribution": "AI-generated for Heraldry Studio.",
+    "license": "AI-generated studio artwork",
+    "aiGenerated": true
+  },
+  {
+    "id": "arrow",
+    "name": "Arrow",
+    "category": "Object",
+    "source": "assets/art/arrow.png",
+    "page": "assets/art/arrow.png",
+    "attribution": "AI-generated for Heraldry Studio.",
+    "license": "AI-generated studio artwork",
+    "aiGenerated": true
+  },
+  {
+    "id": "covered-cup",
+    "name": "Covered cup",
+    "category": "Object",
+    "source": "assets/art/covered-cup.png",
+    "page": "assets/art/covered-cup.png",
+    "attribution": "AI-generated for Heraldry Studio.",
+    "license": "AI-generated studio artwork",
+    "aiGenerated": true
+  },
+  {
+    "id": "frog",
+    "name": "Frog",
+    "category": "Animal",
+    "source": "assets/art/frog.png",
+    "page": "assets/art/frog.png",
+    "attribution": "AI-generated for Heraldry Studio.",
+    "license": "AI-generated studio artwork",
+    "aiGenerated": true
+  }
+]

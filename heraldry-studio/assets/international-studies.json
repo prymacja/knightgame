@@ -1,0 +1,5382 @@
+[
+  {
+    "id": "ih-study-mermaid-02-jpg",
+    "name": "Mermaid (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/mermaid_02.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "azure"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "reference-mermaid",
+          "color": "proper",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-pope-jpg",
+    "name": "Papal keys and crown (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/pope.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "key-1",
+          "color": "or",
+          "count": 1,
+          "layout": "center",
+          "box": [
+            13,
+            32,
+            55,
+            66
+          ],
+          "rotate": 45
+        },
+        {
+          "type": "charges",
+          "art": "key-1",
+          "color": "argent",
+          "count": 1,
+          "layout": "center",
+          "box": [
+            32,
+            32,
+            55,
+            66
+          ],
+          "rotate": -45
+        },
+        {
+          "type": "charges",
+          "art": "crown-2",
+          "color": "or",
+          "count": 1,
+          "layout": "center",
+          "box": [
+            27,
+            9,
+            46,
+            34
+          ]
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "The papal tiara is approximated with a crown."
+  },
+  {
+    "id": "ih-study-jerusalem-03-jpg",
+    "name": "Jerusalem cross (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/jerusalem_03.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "reference-cross-of-jerusalem",
+          "color": "or",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-perpale-jpg",
+    "name": "Per pale (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/perpale.jpg",
+    "design": {
+      "field": {
+        "kind": "per-pale",
+        "colors": [
+          "gules",
+          "argent"
+        ]
+      },
+      "layers": []
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-perfess-jpg",
+    "name": "Per fess (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/perfess.jpg",
+    "design": {
+      "field": {
+        "kind": "per-fess",
+        "colors": [
+          "argent",
+          "gules"
+        ]
+      },
+      "layers": []
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-quarterly-02a-jpg",
+    "name": "Quarterly (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/quarterly_02a.jpg",
+    "design": {
+      "field": {
+        "kind": "quarterly",
+        "colors": [
+          "argent",
+          "gules"
+        ]
+      },
+      "layers": []
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-perbend-jpg",
+    "name": "Per bend (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/perbend.jpg",
+    "design": {
+      "field": {
+        "kind": "per-bend",
+        "colors": [
+          "gules",
+          "argent"
+        ]
+      },
+      "layers": []
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-perbends-jpg",
+    "name": "Per bend sinister (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/perbends.jpg",
+    "design": {
+      "field": {
+        "kind": "per-bend-sinister",
+        "colors": [
+          "argent",
+          "gules"
+        ]
+      },
+      "layers": []
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-persaltire-jpg",
+    "name": "Per saltire (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/persaltire.jpg",
+    "design": {
+      "field": {
+        "kind": "per-saltire",
+        "colors": [
+          "gules",
+          "argent"
+        ]
+      },
+      "layers": []
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-tierced-per-palll-jpg",
+    "name": "Tierced in pall (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/tierced_per_palll.jpg",
+    "design": {
+      "field": {
+        "kind": "tierced-pall",
+        "colors": [
+          "gules",
+          "argent",
+          "sable"
+        ]
+      },
+      "layers": []
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-tierced-per-pall-reversed-jpg",
+    "name": "Tierced in pall reversed (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/tierced_per_pall_reversed.jpg",
+    "design": {
+      "field": {
+        "kind": "tierced-pall-reversed",
+        "colors": [
+          "gules",
+          "argent",
+          "sable"
+        ]
+      },
+      "layers": []
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-terced-per-pale-jpg",
+    "name": "Tierced in pale (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/terced_per_pale.jpg",
+    "design": {
+      "field": {
+        "kind": "tierced-pale",
+        "colors": [
+          "argent",
+          "gules",
+          "sable"
+        ]
+      },
+      "layers": []
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-party-per-chevron-jpg",
+    "name": "Per chevron (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/party_per_chevron.jpg",
+    "design": {
+      "field": {
+        "kind": "per-chevron",
+        "colors": [
+          "argent",
+          "gules"
+        ]
+      },
+      "layers": []
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-gironny-copy-jpg",
+    "name": "Gyronny of eight (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/gironny%20copy.jpg",
+    "design": {
+      "field": {
+        "kind": "gyronny",
+        "colors": [
+          "argent",
+          "gules"
+        ],
+        "count": 8
+      },
+      "layers": []
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-girony12-jpg",
+    "name": "Gyronny of twelve (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/girony12.jpg",
+    "design": {
+      "field": {
+        "kind": "gyronny",
+        "colors": [
+          "argent",
+          "gules"
+        ],
+        "count": 12
+      },
+      "layers": []
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-emanche-jpg",
+    "name": "Émanché (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/emanche.jpg",
+    "design": {
+      "field": {
+        "kind": "per-pale",
+        "colors": [
+          "gules",
+          "argent"
+        ],
+        "line": "indented"
+      },
+      "layers": []
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-embattled-jpg",
+    "name": "Per fess embattled (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/embattled.jpg",
+    "design": {
+      "field": {
+        "kind": "per-fess",
+        "colors": [
+          "argent",
+          "gules"
+        ],
+        "line": "embattled"
+      },
+      "layers": []
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-nebuly-jpg",
+    "name": "Per fess nebuly (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/nebuly.jpg",
+    "design": {
+      "field": {
+        "kind": "per-fess",
+        "colors": [
+          "argent",
+          "gules"
+        ],
+        "line": "nebuly"
+      },
+      "layers": []
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-engrailed-jpg",
+    "name": "Per fess engrailed (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/engrailed.jpg",
+    "design": {
+      "field": {
+        "kind": "per-fess",
+        "colors": [
+          "argent",
+          "gules"
+        ],
+        "line": "engrailed"
+      },
+      "layers": []
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-potenty-jpg",
+    "name": "Per fess potenty (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/potenty.jpg",
+    "design": {
+      "field": {
+        "kind": "per-fess",
+        "colors": [
+          "argent",
+          "gules"
+        ],
+        "line": "potenty"
+      },
+      "layers": []
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-dovetailed-jpg",
+    "name": "Per fess dovetailed (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/dovetailed.jpg",
+    "design": {
+      "field": {
+        "kind": "per-fess",
+        "colors": [
+          "argent",
+          "gules"
+        ],
+        "line": "dovetailed"
+      },
+      "layers": []
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-invected-jpg",
+    "name": "Per fess invected (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/invected.jpg",
+    "design": {
+      "field": {
+        "kind": "per-fess",
+        "colors": [
+          "argent",
+          "gules"
+        ],
+        "line": "invected"
+      },
+      "layers": []
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-wavy-jpg",
+    "name": "Per fess wavy (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/wavy.jpg",
+    "design": {
+      "field": {
+        "kind": "per-fess",
+        "colors": [
+          "argent",
+          "gules"
+        ],
+        "line": "wavy"
+      },
+      "layers": []
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-indented-jpg",
+    "name": "Per fess indented (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/indented.jpg",
+    "design": {
+      "field": {
+        "kind": "per-fess",
+        "colors": [
+          "argent",
+          "gules"
+        ],
+        "line": "indented"
+      },
+      "layers": []
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-paly6-jpg",
+    "name": "Paly of six (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/paly6.jpg",
+    "design": {
+      "field": {
+        "kind": "paly",
+        "colors": [
+          "argent",
+          "gules"
+        ],
+        "count": 6
+      },
+      "layers": []
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-paly8-jpg",
+    "name": "Paly of eight (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/paly8.jpg",
+    "design": {
+      "field": {
+        "kind": "paly",
+        "colors": [
+          "argent",
+          "gules"
+        ],
+        "count": 8
+      },
+      "layers": []
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-bary4-jpg",
+    "name": "Barry of four (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/bary4.jpg",
+    "design": {
+      "field": {
+        "kind": "barry",
+        "colors": [
+          "argent",
+          "gules"
+        ],
+        "count": 4
+      },
+      "layers": []
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-bary8-jpg",
+    "name": "Barry of eight (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/bary8.jpg",
+    "design": {
+      "field": {
+        "kind": "barry",
+        "colors": [
+          "argent",
+          "gules"
+        ],
+        "count": 8
+      },
+      "layers": []
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-bary10-jpg",
+    "name": "Barry of ten (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/bary10.jpg",
+    "design": {
+      "field": {
+        "kind": "barry",
+        "colors": [
+          "argent",
+          "gules"
+        ],
+        "count": 10
+      },
+      "layers": []
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-chequy-02-jpg",
+    "name": "Chequy (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/chequy_02.jpg",
+    "design": {
+      "field": {
+        "kind": "chequy",
+        "colors": [
+          "argent",
+          "gules"
+        ],
+        "count": 8
+      },
+      "layers": []
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-lozengy-02-jpg",
+    "name": "Lozengy (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/lozengy_02.jpg",
+    "design": {
+      "field": {
+        "kind": "lozengy",
+        "colors": [
+          "argent",
+          "gules"
+        ],
+        "count": 8
+      },
+      "layers": []
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-fusilly-jpg",
+    "name": "Fusilly (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/fusilly.jpg",
+    "design": {
+      "field": {
+        "kind": "fusilly",
+        "colors": [
+          "argent",
+          "gules"
+        ],
+        "count": 6
+      },
+      "layers": []
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-bendy6-jpg",
+    "name": "Bendy of six (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/bendy6.jpg",
+    "design": {
+      "field": {
+        "kind": "bendy",
+        "colors": [
+          "argent",
+          "gules"
+        ],
+        "count": 6
+      },
+      "layers": []
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-fret-jpg",
+    "name": "Fretty (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/fret.jpg",
+    "design": {
+      "field": {
+        "kind": "fretty",
+        "colors": [
+          "gules",
+          "argent"
+        ]
+      },
+      "layers": []
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-gouttes-gif",
+    "name": "Semé of drops (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/gouttes.gif",
+    "design": {
+      "field": {
+        "kind": "semy",
+        "colors": [
+          "argent",
+          "gules"
+        ],
+        "charge": "gout",
+        "count": 24
+      },
+      "layers": []
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-seme-de-roses-jpg",
+    "name": "Semé of roses (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/seme_de_roses.jpg",
+    "design": {
+      "field": {
+        "kind": "semy",
+        "colors": [
+          "argent",
+          "gules"
+        ],
+        "charge": "rose-1",
+        "count": 24
+      },
+      "layers": []
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-chateaubriant-jpg",
+    "name": "Semé of fleurs-de-lis on red (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/chateaubriant.jpg",
+    "design": {
+      "field": {
+        "kind": "semy",
+        "colors": [
+          "gules",
+          "or"
+        ],
+        "charge": "fleur-de-lys-3",
+        "count": 24
+      },
+      "layers": []
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-seme-jpg",
+    "name": "Semé of fleurs-de-lis on blue (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/seme.jpg",
+    "design": {
+      "field": {
+        "kind": "semy",
+        "colors": [
+          "azure",
+          "or"
+        ],
+        "charge": "fleur-de-lys-3",
+        "count": 24
+      },
+      "layers": []
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-ronquerolles-jpg",
+    "name": "Papellony on red (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/ronquerolles.jpg",
+    "design": {
+      "field": {
+        "kind": "papellony",
+        "colors": [
+          "gules",
+          "argent"
+        ]
+      },
+      "layers": []
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-papelone-gif",
+    "name": "Papellony (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/papelone.gif",
+    "design": {
+      "field": {
+        "kind": "papellony",
+        "colors": [
+          "sable",
+          "argent"
+        ]
+      },
+      "layers": []
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-forditott-jpg",
+    "name": "Papellony alternate (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/forditott.jpg",
+    "design": {
+      "field": {
+        "kind": "papellony",
+        "colors": [
+          "argent",
+          "gules"
+        ]
+      },
+      "layers": []
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-masoned-gif",
+    "name": "Masoned (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/masoned.gif",
+    "design": {
+      "field": {
+        "kind": "masoned",
+        "colors": [
+          "or",
+          "gules"
+        ]
+      },
+      "layers": []
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-plumety-2-gif",
+    "name": "Plumetty (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/plumety_2.gif",
+    "design": {
+      "field": {
+        "kind": "plumetty",
+        "colors": [
+          "argent",
+          "sable"
+        ]
+      },
+      "layers": []
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-barry-bendy-01-jpg",
+    "name": "Barry bendy (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/barry_bendy_01.jpg",
+    "design": {
+      "field": {
+        "kind": "barry-bendy",
+        "colors": [
+          "or",
+          "gules"
+        ]
+      },
+      "layers": []
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-paly-bendy-jpg",
+    "name": "Paly bendy (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/paly_bendy.jpg",
+    "design": {
+      "field": {
+        "kind": "paly-bendy",
+        "colors": [
+          "or",
+          "gules"
+        ]
+      },
+      "layers": []
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-uteckba-jpg",
+    "name": "Stars above a patterned base (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/uteckba.jpg",
+    "design": {
+      "field": {
+        "kind": "per-fess",
+        "colors": [
+          "azure",
+          "or"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "mullet",
+          "color": "or",
+          "count": 4,
+          "layout": "fess",
+          "box": [
+            0,
+            0,
+            100,
+            64
+          ]
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "The patterned lower half is simplified."
+  },
+  {
+    "id": "ih-study-worcester-jpg",
+    "name": "Worcester roundels (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/worcester.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "roundel",
+          "color": "gules",
+          "count": 10,
+          "layout": "4-3-2-1"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-cross-jpg",
+    "name": "Cross (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/cross.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "cross",
+          "color": "gules",
+          "count": 1
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-o-chief-jpg",
+    "name": "Chief (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/o_chief.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "chief",
+          "color": "gules",
+          "count": 1
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-o-pale-jpg",
+    "name": "Pale (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/o_pale.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "pale",
+          "color": "gules",
+          "count": 1
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-o-bend-jpg",
+    "name": "Bend (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/o_bend.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "bend",
+          "color": "gules",
+          "count": 1
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-o-bend-s-jpg",
+    "name": "Bend sinister (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/o_bend_s.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "bend-sinister",
+          "color": "gules",
+          "count": 1
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-o-fess-jpg",
+    "name": "Fess (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/o_fess.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "fess",
+          "color": "gules",
+          "count": 1
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-inescutcheon-02-jpg",
+    "name": "Inescutcheon (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/inescutcheon_02.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "inescutcheon",
+          "color": "gules",
+          "count": 1
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-saltire-jpg",
+    "name": "Saltire (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/saltire.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "saltire",
+          "color": "gules",
+          "count": 1
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-o-chevron-jpg",
+    "name": "Chevron (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/o_chevron.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "chevron",
+          "color": "gules",
+          "count": 1
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-bordure-jpg",
+    "name": "Bordure (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/bordure.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "bordure",
+          "color": "gules",
+          "count": 1
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-pallets-jpg",
+    "name": "Two pallets (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/pallets.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "pale",
+          "color": "gules",
+          "count": 2
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-pallets4-jpg",
+    "name": "Four pallets (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/pallets4.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "pale",
+          "color": "gules",
+          "count": 4
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-bendlet-jpg",
+    "name": "Bendlet (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/bendlet.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "bend",
+          "color": "gules",
+          "count": 1
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-bars-jpg",
+    "name": "Two bars (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/bars.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "fess",
+          "color": "gules",
+          "count": 2
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-3-bars-jpg",
+    "name": "Three bars (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/3%20bars.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "fess",
+          "color": "gules",
+          "count": 3
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-bendlets2-jpg",
+    "name": "Two bendlets (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/bendlets2.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "bend",
+          "color": "gules",
+          "count": 2
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-bars2a-jpg",
+    "name": "Two broad bars (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/bars2a.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "fess",
+          "color": "gules",
+          "count": 2
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-bars3a-jpg",
+    "name": "Three broad bars (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/bars3a.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "fess",
+          "color": "gules",
+          "count": 3
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-bendlets3-jpg",
+    "name": "Three bendlets (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/bendlets3.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "bend",
+          "color": "gules",
+          "count": 3
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-chevronels-jpg",
+    "name": "Chevronels (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/chevronels.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "chevron",
+          "color": "gules",
+          "count": 3
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-bendlets3a-jpg",
+    "name": "Three diagonal bands (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/bendlets3a.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "bend",
+          "color": "gules",
+          "count": 3
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-bendlets-jpg",
+    "name": "Bendlets (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/bendlets.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "bend",
+          "color": "gules",
+          "count": 4
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-pall-jpg",
+    "name": "Pall (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/pall.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "pall",
+          "color": "gules",
+          "count": 1
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-pall-reversed-02-jpg",
+    "name": "Pall reversed (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/pall_reversed_02.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "pall-reversed",
+          "color": "gules",
+          "count": 1
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-flaunches-jpg",
+    "name": "Flaunches (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/flaunches.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "flaunches",
+          "color": "gules",
+          "count": 1
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-quarter-02-jpg",
+    "name": "Quarter (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/quarter_02.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "quarter",
+          "color": "gules",
+          "count": 1
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-canton-01-jpg",
+    "name": "Canton (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/canton_01.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "canton",
+          "color": "gules",
+          "count": 1
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-pile-02-jpg",
+    "name": "Pile (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/pile_02.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "pile",
+          "color": "gules",
+          "count": 1
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-pilerev-02-jpg",
+    "name": "Pile reversed (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/pilerev_02.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "pile-reversed",
+          "color": "gules",
+          "count": 1
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-gyron-jpg",
+    "name": "Gyron (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/gyron.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "gyron",
+          "color": "gules",
+          "count": 1
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-orl-02-jpg",
+    "name": "Orle (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/orl_02.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "orle",
+          "color": "gules",
+          "count": 1
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-tressure-jpg",
+    "name": "Tressure (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/tressure.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "tressure",
+          "color": "gules",
+          "count": 1
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-double-tressure-jpg",
+    "name": "Double tressure (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/double_tressure.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "double-tressure",
+          "color": "gules",
+          "count": 1
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-pile-jpg",
+    "name": "Pile, alternate (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/pile.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "pile",
+          "color": "gules",
+          "count": 1
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-pile-reversed-jpg",
+    "name": "Pile reversed, alternate (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/pile_reversed.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "pile-reversed",
+          "color": "gules",
+          "count": 1
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-inescutcheon-jpg",
+    "name": "Inescutcheon, alternate (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/inescutcheon.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "inescutcheon",
+          "color": "gules",
+          "count": 1
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-label-jpg",
+    "name": "Label (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/label.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "label",
+          "color": "gules",
+          "count": 1,
+          "layout": "center",
+          "box": [
+            0,
+            0,
+            100,
+            40
+          ],
+          "stretch": true
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-lozenge-jpg",
+    "name": "Lozenge (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/lozenge.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "lozenge",
+          "color": "gules",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-lozenge-01-jpg",
+    "name": "Lozenge, alternate (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/lozenge_01.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "lozenge",
+          "color": "gules",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-rustre-jpg",
+    "name": "Rustre (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/rustre.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "gules"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "reference-rustre",
+          "color": "argent",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-ente-en-pointe-jpg",
+    "name": "Base enarched (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/Ente_en_pointe.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "base",
+          "color": "gules",
+          "line": "wavy"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "The arched base is approximated with a decorated edge."
+  },
+  {
+    "id": "ih-study-billets-jpg",
+    "name": "Billets (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/billets.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "gules"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "billet",
+          "color": "argent",
+          "count": 3,
+          "layout": "2-1"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-bezants-jpg",
+    "name": "Bezants (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/bezants.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "gules"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "roundel",
+          "color": "or",
+          "count": 3,
+          "layout": "2-1"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-plates-jpg",
+    "name": "Plates (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/plates.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "gules"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "roundel",
+          "color": "argent",
+          "count": 3,
+          "layout": "2-1"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-hurts-jpg",
+    "name": "Hurts (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/hurts.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "roundel",
+          "color": "azure",
+          "count": 3,
+          "layout": "2-1"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-torteaux-jpg",
+    "name": "Torteaux (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/torteaux.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "gules"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "roundel",
+          "color": "gules",
+          "count": 3,
+          "layout": "2-1"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-pellets-jpg",
+    "name": "Pellets (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/pellets.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "gules"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "roundel",
+          "color": "sable",
+          "count": 3,
+          "layout": "2-1"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-pommes-jpg",
+    "name": "Pommes (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/pommes.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "gules"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "roundel",
+          "color": "vert",
+          "count": 3,
+          "layout": "2-1"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-golpes-jpg",
+    "name": "Golpes (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/golpes.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "gules"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "roundel",
+          "color": "purpure",
+          "count": 3,
+          "layout": "2-1"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-fountains-02-jpg",
+    "name": "Fountains (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/fountains_02.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "reference-roundel-barry-wavy-or-fountain",
+          "color": "argent",
+          "count": 3,
+          "layout": "2-1"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-annulets-jpg",
+    "name": "Annulets (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/annulets.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "azure"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "annulet",
+          "color": "or",
+          "count": 3,
+          "layout": "2-1"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-massets-jpg",
+    "name": "Mascles (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/massets.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "gules"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "reference-mascle",
+          "color": "argent",
+          "count": 3,
+          "layout": "2-1"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-mullets-pierced-jpg",
+    "name": "Pierced mullets (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/mullets%20pierced.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "gules"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "reference-mullet-pierced",
+          "color": "or",
+          "count": 3,
+          "layout": "2-1"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-courville-sur-eure-02-jpg",
+    "name": "Courville-sur-Eure annulets (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/courville-sur-eure_02.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "annulet",
+          "color": "gules",
+          "count": 10,
+          "layout": "4-3-2-1"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-star-jpg",
+    "name": "Star and crescent (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/star.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "azure"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "mullet",
+          "color": "or",
+          "count": 1,
+          "layout": "center",
+          "box": [
+            23,
+            4,
+            54,
+            60
+          ]
+        },
+        {
+          "type": "charges",
+          "art": "crescent",
+          "color": "or",
+          "count": 1,
+          "layout": "center",
+          "box": [
+            18,
+            60,
+            64,
+            56
+          ]
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-greek-cross-jpg",
+    "name": "Greek cross (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/greek_cross.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "reference-greek-cross",
+          "color": "sable",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-cross-moline-jpg",
+    "name": "Cross moline (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/cross-moline.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "reference-cross-moline",
+          "color": "sable",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-cross-patonce-jpg",
+    "name": "Cross patonce (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/cross-patonce.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "coverage-cross-patonce-1",
+          "color": "sable",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-cross-flory-jpg",
+    "name": "Cross flory (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/cross-flory.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "coverage-cross-flory-1",
+          "color": "sable",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-coss-pommee-jpg",
+    "name": "Cross pommée (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/coss-pommee.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "reference-cross-pomelly",
+          "color": "sable",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-cross-crosslet-jpg",
+    "name": "Cross crosslet (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/cross-crosslet.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "cross-crosslet",
+          "color": "sable",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-cross-potent-jpg",
+    "name": "Cross potent (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/cross-potent.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "reference-cross-potent",
+          "color": "sable",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-saltire-01-jpg",
+    "name": "Saltire charge (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/saltire_01.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "cross",
+          "color": "sable",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-cross-voided-jpg",
+    "name": "Cross voided (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/cross-voided.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "cross-voided",
+          "color": "sable",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-cross-fourchee-jpg",
+    "name": "Cross fourchy (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/cross-fourchee.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "reference-cross-fourchy",
+          "color": "sable",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-cross-pattee-jpg",
+    "name": "Cross patty (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/cross-pattee.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "cross-formee",
+          "color": "sable",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-maltese-cross-jpg",
+    "name": "Maltese cross (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/maltese_cross.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "reference-maltese-cross",
+          "color": "sable",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-cross-bottony-jpg",
+    "name": "Cross bottony (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/cross_bottony.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "cross-bottony",
+          "color": "sable",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-oneilancient-gif",
+    "name": "O'Neill red hand (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/oneilancient.gif",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "coverage-hand-couped-1",
+          "color": "gules",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-ulster-gif",
+    "name": "Ulster hand on cross (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/ulster.gif",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "or"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "cross",
+          "color": "gules"
+        },
+        {
+          "type": "escutcheon",
+          "box": [
+            36,
+            46,
+            28,
+            38
+          ],
+          "design": {
+            "field": {
+              "kind": "solid",
+              "colors": [
+                "argent"
+              ]
+            },
+            "layers": [
+              {
+                "type": "charges",
+                "art": "coverage-hand-couped-1",
+                "color": "gules",
+                "count": 1,
+                "layout": "center"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-escarbuncle-jpg",
+    "name": "Escarbuncle (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/escarbuncle.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "sable"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "extra-escarbuncle-6",
+          "color": "or",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-fasces-jpg",
+    "name": "Fasces (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/fasces.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "gules"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "reference-fasces",
+          "color": "argent",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-suninsplendour-jpg",
+    "name": "Sun in splendour (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/suninsplendour.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "reference-sun-in-his-splendor",
+          "color": "or",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-brady-jpg",
+    "name": "Sun and pointing hand (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/brady.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "sable"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "reference-sun-in-his-splendor",
+          "color": "or",
+          "count": 1,
+          "layout": "center",
+          "box": [
+            0,
+            0,
+            65,
+            68
+          ]
+        },
+        {
+          "type": "charges",
+          "art": "coverage-hand-couped-1",
+          "color": "proper",
+          "count": 1,
+          "layout": "center",
+          "box": [
+            40,
+            50,
+            60,
+            65
+          ],
+          "rotate": 70
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "The hand and sun are approximations."
+  },
+  {
+    "id": "ih-study-bunbury-jpg",
+    "name": "Bunbury bend and three mitres (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/bunbury.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "bend",
+          "color": "sable"
+        },
+        {
+          "type": "charges",
+          "art": "crown-2",
+          "color": "argent",
+          "count": 3,
+          "layout": "on-bend"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Mitres are approximated by crowns."
+  },
+  {
+    "id": "ih-study-oxfordu-jpg",
+    "name": "Oxford shield (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/oxfordu.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "azure"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "crown-2",
+          "color": "or",
+          "count": 3,
+          "layout": "2-1"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-yaleu-jpg",
+    "name": "Yale open book (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/yaleu.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "azure"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "coverage-open-book-1",
+          "color": "argent",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Book lettering is omitted."
+  },
+  {
+    "id": "ih-study-birminghamu-gif",
+    "name": "Birmingham shield (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/birminghamu.gif",
+    "design": {
+      "field": {
+        "kind": "quarterly",
+        "colors": [
+          "gules",
+          "azure"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "coverage-lion-2",
+          "color": "or",
+          "count": 1,
+          "layout": "center",
+          "box": [
+            0,
+            0,
+            50,
+            65
+          ]
+        },
+        {
+          "type": "charges",
+          "art": "coverage-lion-2",
+          "color": "or",
+          "count": 1,
+          "layout": "center",
+          "box": [
+            50,
+            0,
+            50,
+            65
+          ]
+        },
+        {
+          "type": "charges",
+          "art": "coverage-open-book-1",
+          "color": "argent",
+          "count": 1,
+          "layout": "center",
+          "box": [
+            14,
+            68,
+            72,
+            48
+          ]
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "The university shield is simplified."
+  },
+  {
+    "id": "ih-study-ireland-jpg",
+    "name": "Ireland (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/ireland.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "azure"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "harp-4",
+          "color": "or",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-norway-gif",
+    "name": "Norway (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/norway.gif",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "gules"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "coverage-lion-2",
+          "color": "or",
+          "count": 1,
+          "layout": "center"
+        },
+        {
+          "type": "charges",
+          "art": "extra-arch-with-open-doors-1",
+          "color": "or",
+          "count": 1,
+          "layout": "center",
+          "box": [
+            0,
+            0,
+            28,
+            38
+          ]
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "The lion's held axe is not yet modeled."
+  },
+  {
+    "id": "ih-study-hre-copy-jpg",
+    "name": "Holy Roman eagle (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/hre%20copy.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "or"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "eagle-1",
+          "color": "sable",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-unicorn-jpg",
+    "name": "Unicorn on green (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/unicorn.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "vert"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "unicorn-1",
+          "color": "argent",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-griffin-jpg",
+    "name": "Griffin on sable (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/griffin.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "sable"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "griffin-1",
+          "color": "or",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-dragon-jpg",
+    "name": "Dragon on gold (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/dragon.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "or"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "dragon-1",
+          "color": "gules",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-wyvern-jpg",
+    "name": "Wyvern on black (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/wyvern.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "sable"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "reference-wyvern",
+          "color": "or",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-cabossed-jpg",
+    "name": "Cabossed heads and chevrons (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/cabossed.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "sable"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "chevron",
+          "color": "argent",
+          "count": 2
+        },
+        {
+          "type": "charges",
+          "art": "reference-bull-s-head-cabossed",
+          "color": "argent",
+          "count": 2,
+          "layout": "fess",
+          "box": [
+            0,
+            0,
+            100,
+            49
+          ]
+        },
+        {
+          "type": "charges",
+          "art": "reference-bull-s-head-cabossed",
+          "color": "argent",
+          "count": 1,
+          "layout": "center",
+          "box": [
+            29,
+            79,
+            42,
+            45
+          ]
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-erased-jpg",
+    "name": "Erased heads beneath a chief (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/erased.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "sable"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "chief",
+          "color": "or"
+        },
+        {
+          "type": "charges",
+          "art": "reference-wolf-s-head-erased",
+          "color": "argent",
+          "count": 3,
+          "layout": "pale",
+          "box": [
+            18,
+            27,
+            64,
+            100
+          ]
+        },
+        {
+          "type": "charges",
+          "art": "lion-passant-1",
+          "color": "sable",
+          "count": 1,
+          "layout": "center",
+          "box": [
+            0,
+            0,
+            100,
+            32
+          ]
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "The heads use a related wolf drawing."
+  },
+  {
+    "id": "ih-study-healy3-jpg",
+    "name": "Three boar heads (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/healy3.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "azure"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "boar-s-head-cabossed-2",
+          "color": "argent",
+          "count": 3,
+          "layout": "pale"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-griffin-segreant-jpg",
+    "name": "Griffin segreant (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/griffin_segreant.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "azure"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "griffin-1",
+          "color": "or",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-lionrampant-jpg",
+    "name": "Lion rampant (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/lionrampant.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "azure"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "coverage-lion-2",
+          "color": "or",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-lion-rg-jpg",
+    "name": "Lion rampant guardant (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/lion_rg.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "azure"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "reference-lion-guardant",
+          "color": "or",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-lion-rre-jpg",
+    "name": "Lion rampant regardant (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/lion_rre.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "azure"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "reference-lion-regardant",
+          "color": "or",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-lion-coward-jpg",
+    "name": "Lion with lowered tail (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/lion_coward.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "azure"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "coverage-lion-2",
+          "color": "or",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-lion-queue-fourche-jpg",
+    "name": "Lion queue fourchée (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/lion_queue_fourche.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "azure"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "reference-lion-queue-forchy",
+          "color": "or",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-lion-queue-saltire-jpg",
+    "name": "Lion with crossed tail (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/lion_queue_saltire.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "azure"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "reference-lion-queue-nowed",
+          "color": "or",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-lion-courant-jpg",
+    "name": "Lion courant (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/lion_courant.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "azure"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "reference-lion-courant",
+          "color": "or",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-lion-salient-jpg",
+    "name": "Lion salient (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/lion_salient.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "azure"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "reference-lion-salient",
+          "color": "or",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-lion-passant-jpg",
+    "name": "Lion passant (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/lion_passant.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "azure"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "lion-passant-1",
+          "color": "or",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-lion-pg-jpg",
+    "name": "Lion passant guardant (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/lion_pg.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "azure"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "coverage-lion-passant-guardant-4",
+          "color": "or",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-lion-pre-jpg",
+    "name": "Lion passant regardant (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/lion_pre.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "azure"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "reference-lion-passant-reguardant",
+          "color": "or",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-lion-statant-jpg",
+    "name": "Lion statant (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/lion_statant.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "azure"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "reference-lion-statant",
+          "color": "or",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-lion-s-g-jpg",
+    "name": "Lion statant guardant (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/lion_s_g.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "azure"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "reference-lion-statant-guardant",
+          "color": "or",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-lion-sej-jpg",
+    "name": "Lion sejant (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/lion_sej.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "azure"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "reference-lion-sejant",
+          "color": "or",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-lion-sej-er-jpg",
+    "name": "Lion sejant erect (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/lion_sej_er.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "azure"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "reference-lion-sejant-erect",
+          "color": "or",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-lion-couchant-jpg",
+    "name": "Lion couchant (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/lion_couchant.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "azure"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "coverage-lion-couchant-2",
+          "color": "or",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-lion-dormant-jpg",
+    "name": "Lion dormant (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/lion_dormant.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "azure"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "coverage-lion-couchant-2",
+          "color": "or",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-germany-jpg",
+    "name": "Germany (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/germany.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "or"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "eagle-1",
+          "color": "sable",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-pelican-a-jpg",
+    "name": "Pelican in her piety (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/pelican_a.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "gules"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "reference-pelican-in-its-piety",
+          "color": "argent",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-dolphin-naiant-jpg",
+    "name": "Dolphin naiant (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/dolphin_naiant.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "azure"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "reference-natural-dolphin",
+          "color": "or",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-dauphin-jpg",
+    "name": "Dauphin (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/dauphin.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "or"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "extra-dolphin-6",
+          "color": "azure",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Fin and tail tinctures need separate coloring."
+  },
+  {
+    "id": "ih-study-conilhac-jpg",
+    "name": "Conilhac (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/conilhac.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "or"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "bend",
+          "color": "sable"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Reference study. Compare the rendering and the linked illustration for linework and proportions."
+  },
+  {
+    "id": "ih-study-arms-jpg",
+    "name": "Wavy fess and stars (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/arms.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "or"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "fess",
+          "color": "azure",
+          "line": "wavy"
+        },
+        {
+          "type": "charges",
+          "art": "mullet-of-4-points-1",
+          "color": "azure",
+          "count": 2,
+          "layout": "fess",
+          "box": [
+            5,
+            0,
+            90,
+            52
+          ]
+        },
+        {
+          "type": "charges",
+          "art": "mullet-of-4-points-1",
+          "color": "azure",
+          "count": 1,
+          "layout": "center",
+          "box": [
+            25,
+            87,
+            50,
+            40
+          ]
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Only the shield is represented."
+  },
+  {
+    "id": "ih-study-canadianheraldicauthority-jpg",
+    "name": "Canadian heraldic authority shield (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/canadianheraldicauthority.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "reference-maple-leaf",
+          "color": "gules",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "The maple leaf is approximated by the available leaf drawing."
+  },
+  {
+    "id": "ih-study-johnchiu-jpg",
+    "name": "John Chiu shield (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/johnchiu_.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "chevron",
+          "color": "gules"
+        },
+        {
+          "type": "charges",
+          "art": "crown-2",
+          "color": "or",
+          "count": 2,
+          "layout": "fess",
+          "box": [
+            21,
+            52,
+            58,
+            43
+          ]
+        },
+        {
+          "type": "charges",
+          "art": "coverage-cross-flory-1",
+          "color": "azure",
+          "count": 2,
+          "layout": "fess",
+          "box": [
+            0,
+            0,
+            100,
+            48
+          ]
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Small cross and crown details need review."
+  },
+  {
+    "id": "ih-study-thoms-jpg",
+    "name": "Thoms shield (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/thoms.jpg",
+    "design": {
+      "field": {
+        "kind": "per-chevron",
+        "colors": [
+          "azure",
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "chief",
+          "color": "or"
+        },
+        {
+          "type": "charges",
+          "art": "reference-bull-s-head-cabossed",
+          "color": "sable",
+          "count": 1,
+          "layout": "center",
+          "box": [
+            25,
+            56,
+            50,
+            63
+          ]
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "The chief and stag head are approximated."
+  },
+  {
+    "id": "ih-study-nelson-05-jpg",
+    "name": "Nelson augmented shield (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/nelson_05.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "bend",
+          "color": "gules"
+        },
+        {
+          "type": "charges",
+          "art": "coverage-cross-formy-1",
+          "color": "sable",
+          "count": 3,
+          "layout": "on-bend"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "The augmentation and surrounding insignia need review."
+  },
+  {
+    "id": "ih-study-nelson-07-jpg",
+    "name": "Nelson historical shield (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/nelson_07.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "or"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "bend-sinister",
+          "color": "gules",
+          "count": 2
+        },
+        {
+          "type": "charges",
+          "art": "coverage-cross-formy-1",
+          "color": "sable",
+          "count": 3,
+          "layout": "pale"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Only the shield is represented. Colors and charges need review."
+  },
+  {
+    "id": "ih-study-lane-01-jpg",
+    "name": "Lane shield (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/lane_01.jpg",
+    "design": {
+      "field": {
+        "kind": "per-fess",
+        "colors": [
+          "or",
+          "azure"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "chevron",
+          "color": "gules"
+        },
+        {
+          "type": "charges",
+          "art": "mullet",
+          "color": "azure",
+          "count": 2,
+          "layout": "fess",
+          "box": [
+            0,
+            0,
+            100,
+            49
+          ]
+        },
+        {
+          "type": "charges",
+          "art": "mullet",
+          "color": "or",
+          "count": 1,
+          "layout": "center",
+          "box": [
+            26,
+            86,
+            48,
+            38
+          ]
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "The lower charge needs comparison with the source."
+  },
+  {
+    "id": "ih-study-ba-jpg",
+    "name": "Combined divisions and bend (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/BA.jpg",
+    "design": {
+      "field": {
+        "kind": "per-fess",
+        "colors": [
+          "gules",
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "bend-sinister",
+          "color": "gules"
+        },
+        {
+          "type": "charges",
+          "art": "lozenge",
+          "color": "azure",
+          "count": 1,
+          "layout": "center",
+          "box": [
+            0,
+            47,
+            51,
+            70
+          ]
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "The combined field is approximated."
+  },
+  {
+    "id": "ih-study-alfred-gif",
+    "name": "Attributed arms of Alfred (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/alfred.gif",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "azure"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "cross",
+          "color": "or"
+        },
+        {
+          "type": "charges",
+          "art": "reference-natural-dolphin",
+          "color": "or",
+          "count": 4,
+          "layout": "between"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Attributed arms. The birds are approximated."
+  },
+  {
+    "id": "ih-study-arthur-jpg",
+    "name": "Attributed arms of Arthur (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/arthur.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "azure"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "crown-2",
+          "color": "or",
+          "count": 3,
+          "layout": "2-1"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Attributed arms. Only the shield is represented."
+  },
+  {
+    "id": "ih-study-hogwarts-png",
+    "name": "Hogwarts shield (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/hogwarts.png",
+    "design": {
+      "field": {
+        "kind": "quarterly",
+        "colors": [
+          "gules",
+          "sable",
+          "azure",
+          "vert"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "coverage-lion-2",
+          "color": "or",
+          "count": 1,
+          "layout": "center",
+          "box": [
+            0,
+            0,
+            50,
+            65
+          ]
+        },
+        {
+          "type": "charges",
+          "art": "reference-wolf-s-head-cabossed",
+          "color": "argent",
+          "count": 1,
+          "layout": "center",
+          "box": [
+            50,
+            0,
+            50,
+            65
+          ]
+        },
+        {
+          "type": "charges",
+          "art": "reference-natural-dolphin",
+          "color": "argent",
+          "count": 1,
+          "layout": "center",
+          "box": [
+            0,
+            65,
+            50,
+            65
+          ]
+        },
+        {
+          "type": "charges",
+          "art": "reference-wyvern",
+          "color": "or",
+          "count": 1,
+          "layout": "center",
+          "box": [
+            50,
+            65,
+            50,
+            65
+          ]
+        },
+        {
+          "type": "lettering",
+          "text": "H",
+          "color": "sable",
+          "box": [
+            35,
+            45,
+            30,
+            40
+          ]
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Fictional achievement. Animal substitutes and the central letter need review."
+  },
+  {
+    "id": "ih-study-iceland-gif",
+    "name": "Iceland (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/iceland.gif",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "azure"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "nordic-cross",
+          "color": "argent",
+          "thickness": 24
+        },
+        {
+          "type": "ordinary",
+          "kind": "nordic-cross",
+          "color": "gules",
+          "thickness": 12
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "The Nordic cross is placed inside the Heater outline."
+  },
+  {
+    "id": "ih-study-wales-jpg",
+    "name": "Wales royal shield (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/wales.jpg",
+    "design": {
+      "field": {
+        "kind": "quarterly",
+        "colors": [
+          "argent",
+          "gules"
+        ],
+        "parts": [
+          {
+            "field": {
+              "kind": "solid",
+              "colors": [
+                "gules"
+              ]
+            },
+            "layers": [
+              {
+                "type": "charges",
+                "art": "coverage-lion-passant-guardant-4",
+                "color": "or",
+                "count": 3,
+                "layout": "pale"
+              }
+            ]
+          },
+          {
+            "field": {
+              "kind": "solid",
+              "colors": [
+                "or"
+              ]
+            },
+            "layers": [
+              {
+                "type": "ordinary",
+                "kind": "double-tressure-flory",
+                "color": "gules",
+                "count": 1
+              },
+              {
+                "type": "charges",
+                "art": "lion-1",
+                "color": "gules",
+                "count": 1,
+                "layout": "center"
+              }
+            ]
+          },
+          {
+            "field": {
+              "kind": "solid",
+              "colors": [
+                "azure"
+              ]
+            },
+            "layers": [
+              {
+                "type": "charges",
+                "art": "harp-4",
+                "color": "or",
+                "count": 1,
+                "layout": "center"
+              }
+            ]
+          },
+          {
+            "field": {
+              "kind": "solid",
+              "colors": [
+                "gules"
+              ]
+            },
+            "layers": [
+              {
+                "type": "charges",
+                "art": "coverage-lion-passant-guardant-4",
+                "color": "or",
+                "count": 3,
+                "layout": "pale"
+              }
+            ]
+          }
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "label",
+          "color": "argent",
+          "count": 1,
+          "layout": "center",
+          "box": [
+            5,
+            0,
+            90,
+            25
+          ]
+        },
+        {
+          "type": "escutcheon",
+          "box": [
+            32,
+            43,
+            36,
+            44
+          ],
+          "design": {
+            "field": {
+              "kind": "per-fess",
+              "colors": [
+                "argent",
+                "vert"
+              ]
+            },
+            "layers": [
+              {
+                "type": "charges",
+                "art": "dragon-1",
+                "color": "gules",
+                "count": 1,
+                "layout": "center"
+              }
+            ]
+          }
+        },
+        {
+          "type": "charges",
+          "art": "label",
+          "color": "argent",
+          "count": 1,
+          "layout": "center",
+          "box": [
+            0,
+            0,
+            100,
+            24
+          ],
+          "stretch": true
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "The royal quarters and central Welsh shield are approximated. The label is included."
+  },
+  {
+    "id": "ih-study-uk-1816-1837-jpg",
+    "name": "United Kingdom, 1816–1837 (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/UK(1816-1837).jpg",
+    "design": {
+      "field": {
+        "kind": "quarterly",
+        "colors": [
+          "argent",
+          "gules"
+        ],
+        "parts": [
+          {
+            "field": {
+              "kind": "solid",
+              "colors": [
+                "gules"
+              ]
+            },
+            "layers": [
+              {
+                "type": "charges",
+                "art": "coverage-lion-passant-guardant-4",
+                "color": "or",
+                "count": 3,
+                "layout": "pale"
+              }
+            ]
+          },
+          {
+            "field": {
+              "kind": "solid",
+              "colors": [
+                "or"
+              ]
+            },
+            "layers": [
+              {
+                "type": "ordinary",
+                "kind": "double-tressure-flory",
+                "color": "gules",
+                "count": 1
+              },
+              {
+                "type": "charges",
+                "art": "lion-1",
+                "color": "gules",
+                "count": 1,
+                "layout": "center"
+              }
+            ]
+          },
+          {
+            "field": {
+              "kind": "solid",
+              "colors": [
+                "azure"
+              ]
+            },
+            "layers": [
+              {
+                "type": "charges",
+                "art": "harp-4",
+                "color": "or",
+                "count": 1,
+                "layout": "center"
+              }
+            ]
+          },
+          {
+            "field": {
+              "kind": "solid",
+              "colors": [
+                "gules"
+              ]
+            },
+            "layers": [
+              {
+                "type": "charges",
+                "art": "coverage-lion-passant-guardant-4",
+                "color": "or",
+                "count": 3,
+                "layout": "pale"
+              }
+            ]
+          }
+        ]
+      },
+      "layers": []
+    },
+    "status": "needs-review",
+    "notes": "The historical Hanover quarter and inescutcheon require review."
+  },
+  {
+    "id": "ih-study-bogus-01-gif",
+    "name": "Bogus arms with eagle and fleur-de-lis (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/bogus/bogus_01.gif",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "sable"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "eagle-1",
+          "color": "or",
+          "count": 1,
+          "layout": "center",
+          "box": [
+            14,
+            2,
+            72,
+            57
+          ]
+        },
+        {
+          "type": "charges",
+          "art": "fleur-de-lys-3",
+          "color": "or",
+          "count": 1,
+          "layout": "center",
+          "box": [
+            26,
+            74,
+            48,
+            50
+          ]
+        },
+        {
+          "type": "charges",
+          "art": "billet",
+          "color": "or",
+          "count": 1,
+          "layout": "center",
+          "box": [
+            0,
+            58,
+            100,
+            8
+          ],
+          "stretch": true
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Only the shield is shown."
+  },
+  {
+    "id": "ih-study-bogus-07-jpg",
+    "name": "Academy shield (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/bogus/bogus_07.jpg",
+    "design": {
+      "field": {
+        "kind": "per-fess",
+        "colors": [
+          "gules",
+          "or"
+        ],
+        "parts": [
+          {
+            "field": {
+              "kind": "per-pale",
+              "colors": [
+                "gules",
+                "sable"
+              ]
+            },
+            "layers": [
+              {
+                "type": "charges",
+                "art": "coverage-lion-2",
+                "color": "or",
+                "count": 2,
+                "layout": "fess",
+                "box": [
+                  0,
+                  0,
+                  100,
+                  64
+                ]
+              }
+            ]
+          },
+          {
+            "field": {
+              "kind": "solid",
+              "colors": [
+                "or"
+              ]
+            },
+            "layers": [
+              {
+                "type": "charges",
+                "art": "coverage-closed-book-1",
+                "color": "argent",
+                "count": 1,
+                "layout": "center"
+              }
+            ]
+          }
+        ]
+      },
+      "layers": []
+    },
+    "status": "needs-review",
+    "notes": "The lion and book details are approximated."
+  },
+  {
+    "id": "ih-study-bogus-06-jpg",
+    "name": "Initials BC shield (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/bogus/bogus_06.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "azure"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "pale",
+          "color": "gules"
+        },
+        {
+          "type": "charges",
+          "art": "fleur-de-lys-3",
+          "color": "or",
+          "count": 3,
+          "layout": "pale",
+          "box": [
+            0,
+            0,
+            42,
+            130
+          ]
+        },
+        {
+          "type": "lettering",
+          "text": "B",
+          "color": "or",
+          "box": [
+            61,
+            18,
+            30,
+            39
+          ]
+        },
+        {
+          "type": "lettering",
+          "text": "C",
+          "color": "or",
+          "box": [
+            61,
+            72,
+            30,
+            39
+          ]
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "The central partition and lettering need comparison."
+  },
+  {
+    "id": "ih-study-akps-jpg",
+    "name": "Shield with scales and ship (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/AKPs.jpg",
+    "design": {
+      "field": {
+        "kind": "per-fess",
+        "colors": [
+          "sable",
+          "azure"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "coverage-cushion-2",
+          "color": "or",
+          "count": 1,
+          "layout": "center",
+          "box": [
+            0,
+            0,
+            47,
+            63
+          ]
+        },
+        {
+          "type": "charges",
+          "art": "cross",
+          "color": "gules",
+          "count": 1,
+          "layout": "center",
+          "box": [
+            54,
+            0,
+            46,
+            63
+          ]
+        },
+        {
+          "type": "charges",
+          "art": "coverage-lymphad-1",
+          "color": "or",
+          "count": 1,
+          "layout": "center",
+          "box": [
+            7,
+            69,
+            86,
+            57
+          ]
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "The upper devices are approximations."
+  },
+  {
+    "id": "ih-study-bogus-04-jpg",
+    "name": "Blue shield with lion and bend (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/bogus/bogus_04.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "azure"
+        ]
+      },
+      "layers": [
+        {
+          "type": "ordinary",
+          "kind": "bend",
+          "color": "argent"
+        },
+        {
+          "type": "charges",
+          "art": "mullet",
+          "color": "or",
+          "count": 3,
+          "layout": "on-bend"
+        },
+        {
+          "type": "charges",
+          "art": "coverage-lion-2",
+          "color": "or",
+          "count": 1,
+          "layout": "center",
+          "box": [
+            5,
+            53,
+            65,
+            68
+          ]
+        },
+        {
+          "type": "charges",
+          "art": "reference-cross-of-jerusalem",
+          "color": "or",
+          "count": 1,
+          "layout": "center",
+          "box": [
+            65,
+            9,
+            32,
+            39
+          ]
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Only the shield is represented."
+  },
+  {
+    "id": "ih-study-macewenmackay-jpg",
+    "name": "MacEwen and MacKay (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/MacEwenMacKay.jpg",
+    "design": {
+      "field": {
+        "kind": "quarterly",
+        "colors": [
+          "or",
+          "azure"
+        ],
+        "parts": [
+          {
+            "field": {
+              "kind": "solid",
+              "colors": [
+                "or"
+              ]
+            },
+            "layers": [
+              {
+                "type": "charges",
+                "art": "coverage-lion-2",
+                "color": "azure",
+                "count": 1,
+                "layout": "center"
+              }
+            ]
+          },
+          {
+            "field": {
+              "kind": "solid",
+              "colors": [
+                "azure"
+              ]
+            },
+            "layers": [
+              {
+                "type": "ordinary",
+                "kind": "chevron",
+                "color": "or"
+              },
+              {
+                "type": "charges",
+                "art": "mullet",
+                "color": "argent",
+                "count": 2,
+                "layout": "fess",
+                "box": [
+                  0,
+                  0,
+                  100,
+                  45
+                ]
+              }
+            ]
+          },
+          {
+            "field": {
+              "kind": "solid",
+              "colors": [
+                "azure"
+              ]
+            },
+            "layers": [
+              {
+                "type": "ordinary",
+                "kind": "chevron",
+                "color": "or"
+              },
+              {
+                "type": "charges",
+                "art": "mullet",
+                "color": "argent",
+                "count": 2,
+                "layout": "fess",
+                "box": [
+                  0,
+                  0,
+                  100,
+                  45
+                ]
+              }
+            ]
+          },
+          {
+            "field": {
+              "kind": "solid",
+              "colors": [
+                "or"
+              ]
+            },
+            "layers": [
+              {
+                "type": "charges",
+                "art": "coverage-lion-2",
+                "color": "azure",
+                "count": 1,
+                "layout": "center"
+              }
+            ]
+          }
+        ]
+      },
+      "layers": []
+    },
+    "status": "needs-review",
+    "notes": "Small charges in the quarters need comparison."
+  },
+  {
+    "id": "ih-study-bogus-09-jpg",
+    "name": "Black shield with gold lion (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/bogus/bogus_09.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "sable"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "coverage-lion-2",
+          "color": "or",
+          "count": 1,
+          "layout": "center"
+        },
+        {
+          "type": "escutcheon",
+          "box": [
+            34,
+            70,
+            32,
+            42
+          ],
+          "design": {
+            "field": {
+              "kind": "solid",
+              "colors": [
+                "argent"
+              ]
+            },
+            "layers": [
+              {
+                "type": "ordinary",
+                "kind": "cross",
+                "color": "gules"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Only the shield is represented."
+  },
+  {
+    "id": "ih-study-bogus-08-jpg",
+    "name": "British-American university shield (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/bogus/bogus_08.jpg",
+    "design": {
+      "field": {
+        "kind": "quarterly",
+        "colors": [
+          "azure",
+          "azure",
+          "azure",
+          "azure"
+        ]
+      },
+      "layers": [
+        {
+          "type": "escutcheon",
+          "box": [
+            0,
+            0,
+            48,
+            51
+          ],
+          "design": {
+            "field": {
+              "kind": "solid",
+              "colors": [
+                "azure"
+              ]
+            },
+            "layers": [
+              {
+                "type": "ordinary",
+                "kind": "saltire",
+                "color": "argent"
+              },
+              {
+                "type": "ordinary",
+                "kind": "cross",
+                "color": "gules"
+              }
+            ]
+          }
+        },
+        {
+          "type": "escutcheon",
+          "box": [
+            52,
+            0,
+            48,
+            51
+          ],
+          "design": {
+            "field": {
+              "kind": "barry",
+              "colors": [
+                "argent",
+                "gules"
+              ],
+              "count": 13
+            },
+            "layers": [
+              {
+                "type": "ordinary",
+                "kind": "canton",
+                "color": "azure"
+              }
+            ]
+          }
+        },
+        {
+          "type": "charges",
+          "art": "coverage-lion-2",
+          "color": "or",
+          "count": 2,
+          "layout": "fess",
+          "box": [
+            0,
+            63,
+            100,
+            61
+          ]
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "The two flags and lower lions are simplified."
+  },
+  {
+    "id": "ih-study-bogus-02-jpg",
+    "name": "Pale shield with red stars (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/bogus/bogus_02.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "mullet",
+          "color": "gules",
+          "count": 4,
+          "layout": "between"
+        },
+        {
+          "type": "charges",
+          "art": "extra-oak-leaf-1",
+          "color": "or",
+          "count": 1,
+          "layout": "center",
+          "box": [
+            32,
+            43,
+            36,
+            44
+          ]
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "The central wreath is simplified."
+  },
+  {
+    "id": "ih-study-bogus-03-jpg",
+    "name": "Shield with pillars and harp (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/bogus/bogus_03.jpg",
+    "design": {
+      "field": {
+        "kind": "quarterly",
+        "colors": [
+          "sable",
+          "vert"
+        ],
+        "parts": [
+          {
+            "field": {
+              "kind": "solid",
+              "colors": [
+                "sable"
+              ]
+            },
+            "layers": [
+              {
+                "type": "charges",
+                "art": "tower-1",
+                "color": "argent",
+                "count": 3,
+                "layout": "fess"
+              }
+            ]
+          },
+          {
+            "field": {
+              "kind": "paly",
+              "colors": [
+                "vert",
+                "gules"
+              ],
+              "count": 3
+            },
+            "layers": []
+          },
+          {
+            "field": {
+              "kind": "solid",
+              "colors": [
+                "azure"
+              ]
+            },
+            "layers": [
+              {
+                "type": "charges",
+                "art": "cross-of-toulouse",
+                "color": "or",
+                "count": 1,
+                "layout": "center"
+              }
+            ]
+          },
+          {
+            "field": {
+              "kind": "solid",
+              "colors": [
+                "azure"
+              ]
+            },
+            "layers": [
+              {
+                "type": "charges",
+                "art": "harp-4",
+                "color": "or",
+                "count": 1,
+                "layout": "center"
+              }
+            ]
+          }
+        ]
+      },
+      "layers": []
+    },
+    "status": "needs-review",
+    "notes": "The pillars and the harp are approximated."
+  },
+  {
+    "id": "ih-study-assumed-arms-jpg",
+    "name": "Quartered shield with collar (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/assumed%20arms.jpg",
+    "design": {
+      "field": {
+        "kind": "quarterly",
+        "colors": [
+          "or",
+          "vert",
+          "azure",
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "extra-hedgehog-5",
+          "color": "sable",
+          "count": 1,
+          "layout": "center",
+          "box": [
+            0,
+            0,
+            48,
+            59
+          ]
+        },
+        {
+          "type": "charges",
+          "art": "reference-mascle",
+          "color": "argent",
+          "count": 1,
+          "layout": "center",
+          "box": [
+            53,
+            0,
+            46,
+            59
+          ]
+        },
+        {
+          "type": "charges",
+          "art": "key-1",
+          "color": "or",
+          "count": 1,
+          "layout": "center",
+          "box": [
+            0,
+            67,
+            48,
+            57
+          ]
+        },
+        {
+          "type": "charges",
+          "art": "coverage-cross-formy-1",
+          "color": "gules",
+          "count": 1,
+          "layout": "center",
+          "box": [
+            55,
+            65,
+            42,
+            55
+          ]
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "The small devices are approximated."
+  },
+  {
+    "id": "ih-study-bogus-05-jpg",
+    "name": "Onyx masonry shield (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/bogus/bogus_05.jpg",
+    "design": {
+      "field": {
+        "kind": "solid",
+        "colors": [
+          "sable"
+        ]
+      },
+      "layers": [
+        {
+          "type": "charges",
+          "art": "eagle-1",
+          "color": "or",
+          "count": 1,
+          "layout": "center"
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "The double-headed eagle is approximated by a single eagle."
+  },
+  {
+    "id": "ih-study-bogus-arms-jpg",
+    "name": "Quarterly initials shield (study)",
+    "source": "https://www.internationalheraldry.com/",
+    "image": "https://www.internationalheraldry.com/pics/bogus/bogus_arms.jpg",
+    "design": {
+      "field": {
+        "kind": "quarterly",
+        "colors": [
+          "argent",
+          "sable",
+          "sable",
+          "argent"
+        ]
+      },
+      "layers": [
+        {
+          "type": "lettering",
+          "text": "A",
+          "color": "or",
+          "box": [
+            6,
+            9,
+            36,
+            47
+          ]
+        },
+        {
+          "type": "lettering",
+          "text": "L",
+          "color": "or",
+          "box": [
+            54,
+            72,
+            36,
+            47
+          ]
+        }
+      ]
+    },
+    "status": "needs-review",
+    "notes": "Only the shield is represented."
+  }
+]

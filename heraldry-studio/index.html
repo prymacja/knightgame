@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#292929">
+  <title>Coat of Arms Studio · Heraldry Editor</title>
+  <link rel="stylesheet" href="studio.css">
+  <script defer src="studio.js"></script>
+  <script defer src="advanced.js"></script>
+  <script defer src="advanced-ui.js"></script>
+  <script defer src="builder.js"></script>
+  <link rel="stylesheet" href="advanced-ui.css">
+</head>
+<body>
+  <div class="utility-bar">
+    <button data-dialog="guide"><span class="utility-mark">✦</span> Heraldry Studio</button>
+    <button data-dialog="designs"><span class="utility-mark neutral">▣</span> Design library</button>
+    <button data-dialog="history"><span class="utility-mark neutral">◈</span> Medieval archive</button>
+  </div>
+  <header class="site-header">
+    <a class="brand" href="#editor" aria-label="Coat of Arms Studio home">
+      <svg class="brand-shield" viewBox="0 0 52 62" aria-hidden="true">
+        <path d="M2 3 Q14 0 26 5 Q38 0 50 3 V32 Q50 48 26 60 Q2 48 2 32Z" fill="#9d4c20" stroke="#bc6b39" stroke-width="1.5"/>
+        <path d="M24 13 C16 6 14 15 19 21 C11 16 7 19 8 25 C9 30 16 31 21 29 L19 35 23 35 20 44 26 41 32 44 29 35 33 35 31 29 C36 31 44 30 45 25 C46 19 41 16 33 21 C38 15 36 6 28 13 L26 19Z" fill="#fff3d4"/>
+        <path d="M18 32 H34 M22 36 H30" fill="none" stroke="#9d4c20" stroke-width="2"/>
+      </svg>
+      <span class="brand-words">COAT OF<br>ARMS<br>STUDIO<small>HERALDRY MAKER</small></span>
+    </a>
+    <nav class="header-links" aria-label="Studio navigation">
+      <button data-dialog="designs">My Designs</button><span>|</span>
+      <button data-dialog="guide">Help Center</button><span>|</span>
+      <button data-dialog="changes">Changelog</button>
+    </nav>
+    <div class="header-end"><span class="local-label"><i></i> Local workspace</span><button id="save-design" class="red-button">Save design</button></div>
+  </header>
+  <main>
+    <section id="editor" aria-label="Coat of arms editor">
+      <div class="export-bar">
+        <span class="project-label" id="project-label">Untitled coat of arms</span>
+        <div class="export-wrap">
+          <button id="export-button" class="dark-button" aria-expanded="false"><span data-icon="download"></span> Export <span class="caret">▾</span></button>
+          <div id="export-menu" class="floating-menu" hidden></div>
+        </div>
+      </div>
+      <div class="editor-layout">
+        <nav id="sidebar" class="sidebar" aria-label="Editor sections"></nav>
+        <aside id="library" class="library" aria-label="Element library">
+          <select id="mobile-sub" class="mobile-sub" aria-label="Library category" hidden></select>
+          <div id="library-content"></div>
+        </aside>
+        <button id="library-toggle" class="library-toggle" title="Collapse library" aria-label="Collapse library"><span>‹</span></button>
+        <div class="workbench">
+          <div id="toolbar" class="toolbar" role="toolbar" aria-label="Composition tools"></div>
+          <div id="workspace" class="workspace">
+            <div id="board" class="board">
+              <svg id="artboard" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" aria-label="Coat of arms preview" role="img"></svg>
+              <canvas id="pixel-preview" hidden role="img" aria-label="Pixel-art coat of arms preview"></canvas>
+            </div>
+            <div id="contrast-note" class="contrast-note" role="status" hidden></div>
+            <div id="zoom-control" class="zoom-control">
+              <span data-icon="zoomOut"></span>
+              <input id="zoom" type="range" min="20" max="100" value="43" aria-label="Canvas zoom">
+              <output id="zoom-value">43%</output>
+              <button id="fit" title="Fit canvas" aria-label="Fit canvas"><span data-icon="fit"></span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="intro">
+      <div class="intro-inner">
+        <p class="eyebrow">HERALDRY STUDIO · LOCAL EDITION</p>
+        <h1>Free Coat of Arms Maker and Family Crest Generator</h1>
+        <p class="intro-lead">Build a coat of arms for your house on a fixed Heater shield. Choose a simple design or compose divided fields, repeated charges and inner shields. Your designs stay in this browser.</p>
+        <div class="intro-actions"><a href="#editor" class="red-button">Start designing</a><button data-dialog="history" class="dark-button">Explore the medieval archive</button></div>
+        <p class="eyebrow">HOW IT WORKS</p>
+        <h2>Make a coat of arms in six steps</h2>
+        <div class="steps">
+          <article><b>1</b><h3>Choose a bearer</h3><p>Decide whether the arms represent a family, a town, or a fictional house.</p></article>
+          <article><b>2</b><h3>Choose a pattern</h3><p>Divide the fixed Heater shield with an ordinary or a field pattern.</p></article>
+          <article><b>3</b><h3>Add a charge</h3><p>Choose an animal, plant, or object from the library.</p></article>
+          <article><b>4</b><h3>Apply tinctures</h3><p>Use contrasting metals and colors to keep the design legible.</p></article>
+          <article><b>5</b><h3>Flip and preview</h3><p>Mirror the pattern or charge and try the pixel-art preview.</p></article>
+          <article><b>6</b><h3>Export your design</h3><p>Save a local project or download a high-resolution image.</p></article>
+        </div>
+      </div>
+    </section>
+  </main>
+  <div id="popover" class="popover" hidden></div>
+  <dialog id="dialog"><div id="dialog-content"></div></dialog>
+  <input id="import-file" type="file" accept=".json,application/json" hidden>
+  <div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

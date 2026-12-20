@@ -1,0 +1,1268 @@
+{
+  "acorn-slipped-and-leaved": {
+    "width": 1415,
+    "height": 1536,
+    "centerX": 0.4884,
+    "centerY": 0.4983
+  },
+  "anchor-1": {
+    "width": 1168,
+    "height": 1536,
+    "centerX": 0.4952,
+    "centerY": 0.552
+  },
+  "annulet": {
+    "width": 1536,
+    "height": 1536,
+    "centerX": 0.5,
+    "centerY": 0.5
+  },
+  "argent-cloth-face": {
+    "width": 1313,
+    "height": 1536,
+    "centerX": 0.495,
+    "centerY": 0.4847
+  },
+  "arrow": {
+    "width": 528,
+    "height": 1536,
+    "centerX": 0.5,
+    "centerY": 0.5443
+  },
+  "bear-rampant-8": {
+    "width": 1074,
+    "height": 1536,
+    "centerX": 0.6064,
+    "centerY": 0.4422
+  },
+  "billet": {
+    "width": 754,
+    "height": 1536,
+    "centerX": 0.5,
+    "centerY": 0.5
+  },
+  "boar-s-head-cabossed-2": {
+    "width": 1536,
+    "height": 1533,
+    "centerX": 0.5001,
+    "centerY": 0.517
+  },
+  "castle-3": {
+    "width": 1536,
+    "height": 1137,
+    "centerX": 0.5099,
+    "centerY": 0.5651
+  },
+  "chess-rook": {
+    "width": 1230,
+    "height": 1536,
+    "centerX": 0.5,
+    "centerY": 0.5784
+  },
+  "chevron": {
+    "width": 1536,
+    "height": 1095,
+    "centerX": 0.5,
+    "centerY": 0.51
+  },
+  "coverage-arm-embowed-3": {
+    "width": 1319,
+    "height": 1536,
+    "centerX": 0.5306,
+    "centerY": 0.6031
+  },
+  "coverage-boar-s-head-erased-4": {
+    "width": 1451,
+    "height": 1536,
+    "centerX": 0.5296,
+    "centerY": 0.5106
+  },
+  "coverage-bow-2": {
+    "width": 628,
+    "height": 1536,
+    "centerX": 0.4552,
+    "centerY": 0.5013
+  },
+  "coverage-buckle-2": {
+    "width": 1536,
+    "height": 1355,
+    "centerX": 0.5587,
+    "centerY": 0.4985
+  },
+  "coverage-buckle-5": {
+    "width": 1534,
+    "height": 1536,
+    "centerX": 0.5046,
+    "centerY": 0.4988
+  },
+  "coverage-calf-passant": {
+    "width": 1536,
+    "height": 903,
+    "centerX": 0.5197,
+    "centerY": 0.467
+  },
+  "coverage-chain-1": {
+    "width": 281,
+    "height": 1536,
+    "centerX": 0.4982,
+    "centerY": 0.5
+  },
+  "coverage-cinquefoil-2": {
+    "width": 1536,
+    "height": 1470,
+    "centerX": 0.4997,
+    "centerY": 0.5503
+  },
+  "coverage-closed-book-1": {
+    "width": 1536,
+    "height": 1166,
+    "centerX": 0.5029,
+    "centerY": 0.49
+  },
+  "coverage-cocks-head-erased-1": {
+    "width": 1536,
+    "height": 1505,
+    "centerX": 0.5244,
+    "centerY": 0.4916
+  },
+  "coverage-covered-tankard-1": {
+    "width": 841,
+    "height": 1536,
+    "centerX": 0.476,
+    "centerY": 0.5459
+  },
+  "coverage-cross-crosslet-fitchy-1": {
+    "width": 1136,
+    "height": 1536,
+    "centerX": 0.5003,
+    "centerY": 0.395
+  },
+  "coverage-cross-flory-1": {
+    "width": 1536,
+    "height": 1536,
+    "centerX": 0.4998,
+    "centerY": 0.5002
+  },
+  "coverage-cross-formy-1": {
+    "width": 1536,
+    "height": 1536,
+    "centerX": 0.4998,
+    "centerY": 0.5003
+  },
+  "coverage-cross-patonce-1": {
+    "width": 1535,
+    "height": 1536,
+    "centerX": 0.5001,
+    "centerY": 0.4993
+  },
+  "coverage-crossbow-1": {
+    "width": 1493,
+    "height": 1536,
+    "centerX": 0.5152,
+    "centerY": 0.4365
+  },
+  "coverage-crown-2": {
+    "width": 1536,
+    "height": 860,
+    "centerX": 0.5,
+    "centerY": 0.5893
+  },
+  "coverage-crozier-3": {
+    "width": 220,
+    "height": 1536,
+    "centerX": 0.5635,
+    "centerY": 0.371
+  },
+  "coverage-cushion-2": {
+    "width": 1536,
+    "height": 1525,
+    "centerX": 0.4976,
+    "centerY": 0.5011
+  },
+  "coverage-eagle-rising-2": {
+    "width": 1339,
+    "height": 1536,
+    "centerX": 0.4816,
+    "centerY": 0.4578
+  },
+  "coverage-eagle-trussing-an-infant": {
+    "width": 1489,
+    "height": 1536,
+    "centerX": 0.4807,
+    "centerY": 0.5225
+  },
+  "coverage-eagles-head-erased-2": {
+    "width": 1245,
+    "height": 1536,
+    "centerX": 0.5292,
+    "centerY": 0.4772
+  },
+  "coverage-eye-3": {
+    "width": 1536,
+    "height": 864,
+    "centerX": 0.5056,
+    "centerY": 0.5227
+  },
+  "coverage-eye-4": {
+    "width": 1536,
+    "height": 1290,
+    "centerX": 0.4829,
+    "centerY": 0.545
+  },
+  "coverage-falcons-head-erased-1": {
+    "width": 1536,
+    "height": 1187,
+    "centerX": 0.4653,
+    "centerY": 0.4474
+  },
+  "coverage-feather-1": {
+    "width": 378,
+    "height": 1536,
+    "centerX": 0.511,
+    "centerY": 0.4832
+  },
+  "coverage-fleece-1": {
+    "width": 1536,
+    "height": 1500,
+    "centerX": 0.5351,
+    "centerY": 0.462
+  },
+  "coverage-garb-of-wheat-3": {
+    "width": 1253,
+    "height": 1536,
+    "centerX": 0.5005,
+    "centerY": 0.4464
+  },
+  "coverage-hammer-8": {
+    "width": 746,
+    "height": 1536,
+    "centerX": 0.4486,
+    "centerY": 0.3866
+  },
+  "coverage-hand-couped-1": {
+    "width": 721,
+    "height": 1536,
+    "centerX": 0.4852,
+    "centerY": 0.5348
+  },
+  "coverage-helm-affronty-1": {
+    "width": 992,
+    "height": 1536,
+    "centerX": 0.494,
+    "centerY": 0.5589
+  },
+  "coverage-hooded-man-1": {
+    "width": 1107,
+    "height": 1536,
+    "centerX": 0.5185,
+    "centerY": 0.4596
+  },
+  "coverage-horses-head-erased": {
+    "width": 1355,
+    "height": 1536,
+    "centerX": 0.5354,
+    "centerY": 0.477
+  },
+  "coverage-icicle": {
+    "width": 660,
+    "height": 1536,
+    "centerX": 0.4923,
+    "centerY": 0.386
+  },
+  "coverage-lion-13": {
+    "width": 1368,
+    "height": 1536,
+    "centerX": 0.5442,
+    "centerY": 0.4455
+  },
+  "coverage-lion-2": {
+    "width": 1225,
+    "height": 1536,
+    "centerX": 0.5088,
+    "centerY": 0.4277
+  },
+  "coverage-lion-couchant-2": {
+    "width": 1536,
+    "height": 1067,
+    "centerX": 0.5215,
+    "centerY": 0.5719
+  },
+  "coverage-lion-passant-6": {
+    "width": 1536,
+    "height": 1031,
+    "centerX": 0.5145,
+    "centerY": 0.5409
+  },
+  "coverage-lion-passant-guardant-4": {
+    "width": 1536,
+    "height": 1273,
+    "centerX": 0.5233,
+    "centerY": 0.4697
+  },
+  "coverage-lymphad-1": {
+    "width": 1424,
+    "height": 1536,
+    "centerX": 0.4919,
+    "centerY": 0.5861
+  },
+  "coverage-martlet-1": {
+    "width": 1536,
+    "height": 1216,
+    "centerX": 0.4261,
+    "centerY": 0.5332
+  },
+  "coverage-moors-head-couped-1": {
+    "width": 1414,
+    "height": 1536,
+    "centerX": 0.485,
+    "centerY": 0.4922
+  },
+  "coverage-open-book-1": {
+    "width": 1536,
+    "height": 878,
+    "centerX": 0.5223,
+    "centerY": 0.4896
+  },
+  "coverage-paschal-lamb": {
+    "width": 1505,
+    "height": 1536,
+    "centerX": 0.5081,
+    "centerY": 0.5022
+  },
+  "coverage-pheon-4": {
+    "width": 1417,
+    "height": 1536,
+    "centerX": 0.5006,
+    "centerY": 0.4077
+  },
+  "coverage-pick-2": {
+    "width": 1046,
+    "height": 1536,
+    "centerX": 0.73,
+    "centerY": 0.3875
+  },
+  "coverage-ravens-head-erased-1": {
+    "width": 1536,
+    "height": 1074,
+    "centerX": 0.4898,
+    "centerY": 0.4478
+  },
+  "coverage-salamander-1": {
+    "width": 1502,
+    "height": 1536,
+    "centerX": 0.5063,
+    "centerY": 0.4842
+  },
+  "coverage-spade-1": {
+    "width": 449,
+    "height": 1536,
+    "centerX": 0.4988,
+    "centerY": 0.5794
+  },
+  "coverage-squirrel-2": {
+    "width": 1536,
+    "height": 1463,
+    "centerX": 0.527,
+    "centerY": 0.5088
+  },
+  "coverage-stags-head-cabossed-4": {
+    "width": 1536,
+    "height": 894,
+    "centerX": 0.5002,
+    "centerY": 0.5426
+  },
+  "coverage-water-bouget-8": {
+    "width": 1536,
+    "height": 1343,
+    "centerX": 0.5001,
+    "centerY": 0.5569
+  },
+  "covered-cup": {
+    "width": 1143,
+    "height": 1536,
+    "centerX": 0.5,
+    "centerY": 0.5135
+  },
+  "crancelin": {
+    "width": 1536,
+    "height": 1417,
+    "centerX": 0.4762,
+    "centerY": 0.5183
+  },
+  "crescent-1": {
+    "width": 1536,
+    "height": 1449,
+    "centerX": 0.5001,
+    "centerY": 0.6141
+  },
+  "crescent": {
+    "width": 1198,
+    "height": 1536,
+    "centerX": 0.4056,
+    "centerY": 0.5
+  },
+  "cross-bottony": {
+    "width": 1536,
+    "height": 1535,
+    "centerX": 0.5,
+    "centerY": 0.4996
+  },
+  "cross-couped-2": {
+    "width": 1536,
+    "height": 1536,
+    "centerX": 0.5,
+    "centerY": 0.5
+  },
+  "cross-crosslet-fitchy": {
+    "width": 1520,
+    "height": 1536,
+    "centerX": 0.4999,
+    "centerY": 0.4471
+  },
+  "cross-crosslet": {
+    "width": 1536,
+    "height": 1503,
+    "centerX": 0.5,
+    "centerY": 0.4934
+  },
+  "cross-formee": {
+    "width": 1536,
+    "height": 1536,
+    "centerX": 0.5,
+    "centerY": 0.5
+  },
+  "cross-of-toulouse": {
+    "width": 1517,
+    "height": 1536,
+    "centerX": 0.4958,
+    "centerY": 0.4933
+  },
+  "cross-patonce": {
+    "width": 1536,
+    "height": 1536,
+    "centerX": 0.5,
+    "centerY": 0.5
+  },
+  "cross-voided": {
+    "width": 1536,
+    "height": 1536,
+    "centerX": 0.5,
+    "centerY": 0.5
+  },
+  "cross": {
+    "width": 1536,
+    "height": 1536,
+    "centerX": 0.5,
+    "centerY": 0.5
+  },
+  "crown-2": {
+    "width": 1536,
+    "height": 860,
+    "centerX": 0.5,
+    "centerY": 0.5893
+  },
+  "crown-flory-7": {
+    "width": 1536,
+    "height": 925,
+    "centerX": 0.4998,
+    "centerY": 0.5964
+  },
+  "dragon-1": {
+    "width": 1349,
+    "height": 1536,
+    "centerX": 0.4987,
+    "centerY": 0.4469
+  },
+  "dragon-5": {
+    "width": 1536,
+    "height": 937,
+    "centerX": 0.499,
+    "centerY": 0.4614
+  },
+  "dragon-7": {
+    "width": 1251,
+    "height": 1536,
+    "centerX": 0.5265,
+    "centerY": 0.4248
+  },
+  "eagle-1": {
+    "width": 1536,
+    "height": 1325,
+    "centerX": 0.5373,
+    "centerY": 0.4587
+  },
+  "eagle-2": {
+    "width": 1471,
+    "height": 1536,
+    "centerX": 0.4993,
+    "centerY": 0.4279
+  },
+  "escutcheon": {
+    "width": 1403,
+    "height": 1536,
+    "centerX": 0.4996,
+    "centerY": 0.4302
+  },
+  "estoile": {
+    "width": 1521,
+    "height": 1536,
+    "centerX": 0.508,
+    "centerY": 0.5006
+  },
+  "extra-arch-with-open-doors-1": {
+    "width": 1536,
+    "height": 1258,
+    "centerX": 0.5,
+    "centerY": 0.5345
+  },
+  "extra-bat-sejant-1": {
+    "width": 1536,
+    "height": 1412,
+    "centerX": 0.5028,
+    "centerY": 0.4574
+  },
+  "extra-beaver-passant-1": {
+    "width": 1536,
+    "height": 510,
+    "centerX": 0.4475,
+    "centerY": 0.4537
+  },
+  "extra-bee-1": {
+    "width": 1536,
+    "height": 1060,
+    "centerX": 0.5,
+    "centerY": 0.4147
+  },
+  "extra-castle-14": {
+    "width": 1536,
+    "height": 1166,
+    "centerX": 0.5,
+    "centerY": 0.5391
+  },
+  "extra-cock-6": {
+    "width": 1248,
+    "height": 1536,
+    "centerX": 0.4544,
+    "centerY": 0.4188
+  },
+  "extra-crab-statant-1": {
+    "width": 1536,
+    "height": 1225,
+    "centerX": 0.4685,
+    "centerY": 0.3936
+  },
+  "extra-dolphin-6": {
+    "width": 1536,
+    "height": 927,
+    "centerX": 0.4925,
+    "centerY": 0.5759
+  },
+  "extra-double-cup-3": {
+    "width": 1126,
+    "height": 1536,
+    "centerX": 0.4541,
+    "centerY": 0.4893
+  },
+  "extra-escallop-4": {
+    "width": 1449,
+    "height": 1536,
+    "centerX": 0.4973,
+    "centerY": 0.585
+  },
+  "extra-escarbuncle-6": {
+    "width": 1536,
+    "height": 1536,
+    "centerX": 0.5,
+    "centerY": 0.5
+  },
+  "extra-floral-vine-1": {
+    "width": 677,
+    "height": 1536,
+    "centerX": 0.4903,
+    "centerY": 0.5628
+  },
+  "extra-fox-statant-3": {
+    "width": 1536,
+    "height": 1306,
+    "centerX": 0.5684,
+    "centerY": 0.5321
+  },
+  "extra-gonfalon-2": {
+    "width": 1170,
+    "height": 1536,
+    "centerX": 0.498,
+    "centerY": 0.3953
+  },
+  "extra-hand-mirror-2": {
+    "width": 743,
+    "height": 1536,
+    "centerX": 0.4992,
+    "centerY": 0.362
+  },
+  "extra-hedgehog-5": {
+    "width": 1536,
+    "height": 1097,
+    "centerX": 0.5058,
+    "centerY": 0.5324
+  },
+  "extra-horse-salient-1": {
+    "width": 1513,
+    "height": 1536,
+    "centerX": 0.5193,
+    "centerY": 0.4688
+  },
+  "extra-label-of-six-points-1": {
+    "width": 1536,
+    "height": 492,
+    "centerX": 0.5,
+    "centerY": 0.3865
+  },
+  "extra-ladder-2": {
+    "width": 405,
+    "height": 1536,
+    "centerX": 0.5,
+    "centerY": 0.5024
+  },
+  "extra-leek-2": {
+    "width": 1442,
+    "height": 1536,
+    "centerX": 0.5002,
+    "centerY": 0.3565
+  },
+  "extra-lily-slipped-and-leaved-1": {
+    "width": 918,
+    "height": 1536,
+    "centerX": 0.4996,
+    "centerY": 0.439
+  },
+  "extra-linden-leaf-1": {
+    "width": 1163,
+    "height": 1536,
+    "centerX": 0.4995,
+    "centerY": 0.4841
+  },
+  "extra-oak-leaf-1": {
+    "width": 866,
+    "height": 1536,
+    "centerX": 0.5004,
+    "centerY": 0.4367
+  },
+  "extra-owl-12": {
+    "width": 1131,
+    "height": 1536,
+    "centerX": 0.4519,
+    "centerY": 0.5248
+  },
+  "extra-peacock-3": {
+    "width": 961,
+    "height": 1536,
+    "centerX": 0.5481,
+    "centerY": 0.5633
+  },
+  "extra-pine-cone-1": {
+    "width": 659,
+    "height": 1536,
+    "centerX": 0.4917,
+    "centerY": 0.5223
+  },
+  "extra-rabbit-statant-1": {
+    "width": 1536,
+    "height": 1364,
+    "centerX": 0.4859,
+    "centerY": 0.4919
+  },
+  "extra-salmon-haurient-1": {
+    "width": 819,
+    "height": 1536,
+    "centerX": 0.4911,
+    "centerY": 0.4422
+  },
+  "extra-seeblatt-3": {
+    "width": 1392,
+    "height": 1536,
+    "centerX": 0.5008,
+    "centerY": 0.4137
+  },
+  "extra-stalk-of-wheat-1": {
+    "width": 864,
+    "height": 1536,
+    "centerX": 0.5,
+    "centerY": 0.5227
+  },
+  "extra-swan-4": {
+    "width": 1343,
+    "height": 1536,
+    "centerX": 0.6071,
+    "centerY": 0.4586
+  },
+  "extra-triskelion-of-legs-1": {
+    "width": 1536,
+    "height": 1363,
+    "centerX": 0.4942,
+    "centerY": 0.3697
+  },
+  "extra-turnip-2": {
+    "width": 1039,
+    "height": 1536,
+    "centerX": 0.4844,
+    "centerY": 0.3681
+  },
+  "extra-whale-2": {
+    "width": 1536,
+    "height": 756,
+    "centerX": 0.4994,
+    "centerY": 0.5342
+  },
+  "extra-wheel-2": {
+    "width": 1536,
+    "height": 1536,
+    "centerX": 0.5001,
+    "centerY": 0.5001
+  },
+  "extra-yoke-2": {
+    "width": 1536,
+    "height": 537,
+    "centerX": 0.4999,
+    "centerY": 0.5291
+  },
+  "flaunches": {
+    "width": 1536,
+    "height": 1505,
+    "centerX": 0.5,
+    "centerY": 0.4997
+  },
+  "fleur-de-lys-3": {
+    "width": 1195,
+    "height": 1536,
+    "centerX": 0.5015,
+    "centerY": 0.5231
+  },
+  "frog": {
+    "width": 1536,
+    "height": 1236,
+    "centerX": 0.5,
+    "centerY": 0.5037
+  },
+  "george-cross": {
+    "width": 1536,
+    "height": 1536,
+    "centerX": 0.5,
+    "centerY": 0.5
+  },
+  "gout": {
+    "width": 1036,
+    "height": 1536,
+    "centerX": 0.5,
+    "centerY": 0.5961
+  },
+  "griffin-1": {
+    "width": 1328,
+    "height": 1536,
+    "centerX": 0.5462,
+    "centerY": 0.4558
+  },
+  "harp-4": {
+    "width": 1225,
+    "height": 1536,
+    "centerX": 0.5149,
+    "centerY": 0.475
+  },
+  "heart": {
+    "width": 1536,
+    "height": 1444,
+    "centerX": 0.5,
+    "centerY": 0.4062
+  },
+  "helm-and-mantling-2": {
+    "width": 1536,
+    "height": 901,
+    "centerX": 0.5044,
+    "centerY": 0.5402
+  },
+  "helm-and-mantling-3": {
+    "width": 1536,
+    "height": 1416,
+    "centerX": 0.5034,
+    "centerY": 0.4369
+  },
+  "helm-and-mantling-4": {
+    "width": 1394,
+    "height": 1536,
+    "centerX": 0.5011,
+    "centerY": 0.4598
+  },
+  "herring": {
+    "width": 1536,
+    "height": 876,
+    "centerX": 0.5021,
+    "centerY": 0.5136
+  },
+  "key-1": {
+    "width": 419,
+    "height": 1536,
+    "centerX": 0.5039,
+    "centerY": 0.43
+  },
+  "label": {
+    "width": 1536,
+    "height": 902,
+    "centerX": 0.4991,
+    "centerY": 0.4332
+  },
+  "leopards-head": {
+    "width": 1357,
+    "height": 1536,
+    "centerX": 0.5004,
+    "centerY": 0.4486
+  },
+  "lion-1": {
+    "width": 1297,
+    "height": 1536,
+    "centerX": 0.5285,
+    "centerY": 0.4668
+  },
+  "lion-8": {
+    "width": 1322,
+    "height": 1536,
+    "centerX": 0.4915,
+    "centerY": 0.3993
+  },
+  "lion-passant-1": {
+    "width": 1536,
+    "height": 1267,
+    "centerX": 0.4977,
+    "centerY": 0.5792
+  },
+  "lozenge": {
+    "width": 1307,
+    "height": 1536,
+    "centerX": 0.4996,
+    "centerY": 0.5
+  },
+  "maple-leaves-conjoined": {
+    "width": 1322,
+    "height": 1536,
+    "centerX": 0.5065,
+    "centerY": 0.4376
+  },
+  "mullet-of-4-points-1": {
+    "width": 1536,
+    "height": 1536,
+    "centerX": 0.5,
+    "centerY": 0.5
+  },
+  "mullet-of-5-points-1-1": {
+    "width": 1536,
+    "height": 1462,
+    "centerX": 0.5001,
+    "centerY": 0.5514
+  },
+  "mullet": {
+    "width": 1536,
+    "height": 1465,
+    "centerX": 0.5,
+    "centerY": 0.5505
+  },
+  "patriarchal-cross": {
+    "width": 1244,
+    "height": 1536,
+    "centerX": 0.5001,
+    "centerY": 0.4536
+  },
+  "pentagram-interlaced": {
+    "width": 1536,
+    "height": 1464,
+    "centerX": 0.5,
+    "centerY": 0.5406
+  },
+  "pike": {
+    "width": 803,
+    "height": 1536,
+    "centerX": 0.521,
+    "centerY": 0.527
+  },
+  "reference-bull-s-head-cabossed": {
+    "width": 1382,
+    "height": 1536,
+    "centerX": 0.5001,
+    "centerY": 0.5156
+  },
+  "reference-cross-doubly-pommeled": {
+    "width": 1536,
+    "height": 1536,
+    "centerX": 0.5001,
+    "centerY": 0.4999
+  },
+  "reference-cross-fourchy": {
+    "width": 1536,
+    "height": 1536,
+    "centerX": 0.4999,
+    "centerY": 0.5003
+  },
+  "reference-cross-miller": {
+    "width": 1536,
+    "height": 1536,
+    "centerX": 0.5001,
+    "centerY": 0.4998
+  },
+  "reference-cross-moline": {
+    "width": 1536,
+    "height": 1536,
+    "centerX": 0.5,
+    "centerY": 0.5002
+  },
+  "reference-cross-of-four-lozenges": {
+    "width": 1536,
+    "height": 1536,
+    "centerX": 0.5,
+    "centerY": 0.5
+  },
+  "reference-cross-of-jerusalem": {
+    "width": 1536,
+    "height": 1536,
+    "centerX": 0.5016,
+    "centerY": 0.4992
+  },
+  "reference-cross-of-lorraine": {
+    "width": 1127,
+    "height": 1536,
+    "centerX": 0.4999,
+    "centerY": 0.4388
+  },
+  "reference-cross-of-santiago": {
+    "width": 995,
+    "height": 1536,
+    "centerX": 0.4999,
+    "centerY": 0.3816
+  },
+  "reference-cross-pomelly": {
+    "width": 1522,
+    "height": 1536,
+    "centerX": 0.5,
+    "centerY": 0.5
+  },
+  "reference-cross-potent": {
+    "width": 1536,
+    "height": 1536,
+    "centerX": 0.4998,
+    "centerY": 0.5
+  },
+  "reference-cross-swallowtailed": {
+    "width": 1536,
+    "height": 1490,
+    "centerX": 0.4997,
+    "centerY": 0.4996
+  },
+  "reference-fasces": {
+    "width": 584,
+    "height": 1536,
+    "centerX": 0.5066,
+    "centerY": 0.5031
+  },
+  "reference-fish": {
+    "width": 1536,
+    "height": 548,
+    "centerX": 0.4943,
+    "centerY": 0.5435
+  },
+  "reference-greek-cross": {
+    "width": 1536,
+    "height": 1535,
+    "centerX": 0.4999,
+    "centerY": 0.4997
+  },
+  "reference-griffin-passant": {
+    "width": 1536,
+    "height": 1168,
+    "centerX": 0.5189,
+    "centerY": 0.423
+  },
+  "reference-hand-of-benediction": {
+    "width": 757,
+    "height": 1536,
+    "centerX": 0.5078,
+    "centerY": 0.5545
+  },
+  "reference-horse-passant": {
+    "width": 1536,
+    "height": 1440,
+    "centerX": 0.4531,
+    "centerY": 0.5114
+  },
+  "reference-lion-courant": {
+    "width": 1536,
+    "height": 771,
+    "centerX": 0.4595,
+    "centerY": 0.4764
+  },
+  "reference-lion-guardant": {
+    "width": 1207,
+    "height": 1536,
+    "centerX": 0.5333,
+    "centerY": 0.4328
+  },
+  "reference-lion-passant-reguardant": {
+    "width": 1536,
+    "height": 1264,
+    "centerX": 0.4949,
+    "centerY": 0.5761
+  },
+  "reference-lion-queue-forchy": {
+    "width": 1423,
+    "height": 1536,
+    "centerX": 0.5199,
+    "centerY": 0.4348
+  },
+  "reference-lion-queue-nowed": {
+    "width": 1161,
+    "height": 1536,
+    "centerX": 0.5157,
+    "centerY": 0.4532
+  },
+  "reference-lion-regardant": {
+    "width": 1262,
+    "height": 1536,
+    "centerX": 0.4987,
+    "centerY": 0.4485
+  },
+  "reference-lion-salient": {
+    "width": 1409,
+    "height": 1536,
+    "centerX": 0.537,
+    "centerY": 0.4634
+  },
+  "reference-lion-sejant-erect": {
+    "width": 1356,
+    "height": 1536,
+    "centerX": 0.5258,
+    "centerY": 0.4914
+  },
+  "reference-lion-sejant-guardant": {
+    "width": 1137,
+    "height": 1536,
+    "centerX": 0.4567,
+    "centerY": 0.544
+  },
+  "reference-lion-sejant": {
+    "width": 1193,
+    "height": 1536,
+    "centerX": 0.4715,
+    "centerY": 0.5448
+  },
+  "reference-lion-statant-guardant": {
+    "width": 1536,
+    "height": 1457,
+    "centerX": 0.4769,
+    "centerY": 0.506
+  },
+  "reference-lion-statant": {
+    "width": 1508,
+    "height": 1536,
+    "centerX": 0.5006,
+    "centerY": 0.5707
+  },
+  "reference-maltese-cross": {
+    "width": 1536,
+    "height": 1536,
+    "centerX": 0.4998,
+    "centerY": 0.4998
+  },
+  "reference-maple-leaf": {
+    "width": 1428,
+    "height": 1536,
+    "centerX": 0.5,
+    "centerY": 0.4397
+  },
+  "reference-mascle": {
+    "width": 1041,
+    "height": 1536,
+    "centerX": 0.5,
+    "centerY": 0.5
+  },
+  "reference-mermaid": {
+    "width": 806,
+    "height": 1536,
+    "centerX": 0.4534,
+    "centerY": 0.4977
+  },
+  "reference-mullet-of-6-points": {
+    "width": 1336,
+    "height": 1536,
+    "centerX": 0.4999,
+    "centerY": 0.5
+  },
+  "reference-mullet-pierced": {
+    "width": 1536,
+    "height": 1463,
+    "centerX": 0.5001,
+    "centerY": 0.5508
+  },
+  "reference-mullet-voided": {
+    "width": 1536,
+    "height": 1463,
+    "centerX": 0.5001,
+    "centerY": 0.5508
+  },
+  "reference-natural-dolphin": {
+    "width": 1536,
+    "height": 433,
+    "centerX": 0.4682,
+    "centerY": 0.4526
+  },
+  "reference-pelican-in-its-piety": {
+    "width": 1536,
+    "height": 1251,
+    "centerX": 0.5048,
+    "centerY": 0.5628
+  },
+  "reference-roundel-barry-wavy-or-fountain": {
+    "width": 1536,
+    "height": 1536,
+    "centerX": 0.5004,
+    "centerY": 0.5
+  },
+  "reference-rustre": {
+    "width": 1041,
+    "height": 1536,
+    "centerX": 0.5,
+    "centerY": 0.5
+  },
+  "reference-sun-in-his-splendor": {
+    "width": 1482,
+    "height": 1536,
+    "centerX": 0.496,
+    "centerY": 0.5046
+  },
+  "reference-wolf-s-head-cabossed": {
+    "width": 1211,
+    "height": 1536,
+    "centerX": 0.4996,
+    "centerY": 0.4894
+  },
+  "reference-wolf-s-head-erased": {
+    "width": 1111,
+    "height": 1536,
+    "centerX": 0.5347,
+    "centerY": 0.4835
+  },
+  "reference-wyvern-erect": {
+    "width": 1127,
+    "height": 1536,
+    "centerX": 0.5078,
+    "centerY": 0.4841
+  },
+  "reference-wyvern": {
+    "width": 1536,
+    "height": 1309,
+    "centerX": 0.4951,
+    "centerY": 0.4947
+  },
+  "roman-letters-spqr": {
+    "width": 1536,
+    "height": 743,
+    "centerX": 0.5195,
+    "centerY": 0.4522
+  },
+  "rose-1": {
+    "width": 1536,
+    "height": 1512,
+    "centerX": 0.5094,
+    "centerY": 0.4653
+  },
+  "roundel": {
+    "width": 1536,
+    "height": 1536,
+    "centerX": 0.5,
+    "centerY": 0.5
+  },
+  "shinbone": {
+    "width": 802,
+    "height": 1536,
+    "centerX": 0.4984,
+    "centerY": 0.5157
+  },
+  "stag-courant-1": {
+    "width": 1536,
+    "height": 943,
+    "centerX": 0.4605,
+    "centerY": 0.51
+  },
+  "studio-crown": {
+    "width": 1536,
+    "height": 759,
+    "centerX": 0.5,
+    "centerY": 0.6179
+  },
+  "studio-helm": {
+    "width": 1536,
+    "height": 1424,
+    "centerX": 0.5004,
+    "centerY": 0.5305
+  },
+  "sun-1": {
+    "width": 1536,
+    "height": 1536,
+    "centerX": 0.5002,
+    "centerY": 0.5003
+  },
+  "sword-3": {
+    "width": 437,
+    "height": 1536,
+    "centerX": 0.499,
+    "centerY": 0.5486
+  },
+  "thistle-1": {
+    "width": 1330,
+    "height": 1536,
+    "centerX": 0.5096,
+    "centerY": 0.5278
+  },
+  "tower-1": {
+    "width": 921,
+    "height": 1536,
+    "centerX": 0.5024,
+    "centerY": 0.5408
+  },
+  "tree-eradicated-1": {
+    "width": 1285,
+    "height": 1536,
+    "centerX": 0.4896,
+    "centerY": 0.3975
+  },
+  "trinity-diagram": {
+    "width": 1536,
+    "height": 1444,
+    "centerX": 0.4999,
+    "centerY": 0.5951
+  },
+  "tun": {
+    "width": 1141,
+    "height": 1536,
+    "centerX": 0.5004,
+    "centerY": 0.5013
+  },
+  "ugandan-shield-emblem": {
+    "width": 1154,
+    "height": 1536,
+    "centerX": 0.4998,
+    "centerY": 0.498
+  },
+  "unicorn-1": {
+    "width": 1234,
+    "height": 1536,
+    "centerX": 0.5166,
+    "centerY": 0.4955
+  },
+  "wolf-rampant-1": {
+    "width": 1274,
+    "height": 1536,
+    "centerX": 0.5343,
+    "centerY": 0.471
+  },
+  "yin-yang": {
+    "width": 1536,
+    "height": 1536,
+    "centerX": 0.4998,
+    "centerY": 0.4998
+  }
+}

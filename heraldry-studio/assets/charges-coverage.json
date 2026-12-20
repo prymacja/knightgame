@@ -1,0 +1,525 @@
+[
+  {
+    "id": "coverage-martlet-1",
+    "name": "Martlet",
+    "category": "Animal",
+    "attribution": "Source: Viking Answer Lady SVG Images For Heralds. Artist: Gunnvôr silfrahárr. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/martlet/martlet-1.svg",
+    "page": "https://heraldicart.org/martlet/#martlet",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "id": "coverage-lion-passant-6",
+    "name": "Lion passant",
+    "category": "Animal",
+    "attribution": "Source: Viking Answer Lady SVG Images For Heralds. Artist: Gunnvôr silfrahárr. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/lion/lion-passant-6.svg",
+    "page": "https://heraldicart.org/lion/#lion-passant-6",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "id": "coverage-lion-2",
+    "name": "Lion rampant",
+    "category": "Animal",
+    "attribution": "Source: Viking Answer Lady SVG Images For Heralds. Artist: Gunnvôr silfrahárr. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/lion/lion-2.svg",
+    "page": "https://heraldicart.org/lion/#lion-2",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "id": "coverage-lion-13",
+    "name": "Lion rampant, Lambeth",
+    "category": "Animal",
+    "attribution": "Source: Lambeth MS774. Artist unknown. Adapted by Vémundr Syvursson. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/lion/lion-13.svg",
+    "page": "https://heraldicart.org/lion/#lion-13",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "coverage-lion-couchant-2",
+    "name": "Lion couchant",
+    "category": "Animal",
+    "attribution": "Source: Viking Answer Lady SVG Images For Heralds. Artist: Gunnvôr silfrahárr. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/lion/lion-couchant-2.svg",
+    "page": "https://heraldicart.org/lion/#lion-couchant-2",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "id": "coverage-lymphad-1",
+    "name": "Lymphad",
+    "category": "Object",
+    "attribution": "Source: Viking Answer Lady SVG Images For Heralds. Artist: Gunnvôr silfrahárr. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/lymphad/lymphad-with-sails-set-and-oars-shipped-1.svg",
+    "page": "https://heraldicart.org/lymphad/#lymphad-with-sails-set-and-oars-shipped",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "id": "coverage-fleece-1",
+    "name": "Fleece",
+    "category": "Object",
+    "attribution": "Source: A Complete Guide to Heraldry. Artist: Graham Johnston. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/fleece/fleece.svg",
+    "page": "https://heraldicart.org/fleece/#fleece",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "coverage-garb-of-wheat-3",
+    "name": "Garb of wheat",
+    "category": "Plant",
+    "attribution": "Source: Viking Answer Lady SVG Images For Heralds. Artist: Gunnvôr silfrahárr. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/wheat/wheat-garb-of-3.svg",
+    "page": "https://heraldicart.org/wheat/#garb-of-wheat-3",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "id": "coverage-cross-crosslet-fitchy-1",
+    "name": "Cross crosslet fitchée",
+    "category": "Symbol",
+    "attribution": "Source: Viking Answer Lady SVG Images For Heralds. Artist: Gunnvôr silfrahárr. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/cross-charge/cross-crosslet-fitchy-1.svg",
+    "page": "https://heraldicart.org/cross-charge/#cross-crosslet-fitchy",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "id": "coverage-buckle-5",
+    "name": "Buckle",
+    "category": "Object",
+    "attribution": "Source: Scheibler Armorial. Artist: Unknown. Adapted by Mathghamhain Ua Ruadháin. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/buckle/buckle-5.svg",
+    "page": "https://heraldicart.org/buckle/#buckle-5",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "coverage-buckle-2",
+    "name": "Buckle, alternate",
+    "category": "Object",
+    "attribution": "Source: A Complete Guide to Heraldry. Artist: Graham Johnston. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/buckle/buckle-2.svg",
+    "page": "https://heraldicart.org/buckle/#buckle-2",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "coverage-cushion-2",
+    "name": "Cushion",
+    "category": "Object",
+    "attribution": "Source: Harley MS 709. Artist unknown. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/cushion/cushion-2.svg",
+    "page": "https://heraldicart.org/cushion/#cushion-2",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "coverage-helm-affronty-1",
+    "name": "Helm affronty",
+    "category": "Object",
+    "attribution": "Source: Two Tudor Books of Arms. Artist: Robert Cooke. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/helm/helm-affronty.svg",
+    "page": "https://heraldicart.org/helm/#helm-affronty",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "coverage-hand-couped-1",
+    "name": "Hand couped",
+    "category": "Animal",
+    "attribution": "Source: A Complete Guide to Heraldry. Artist: Graham Johnston. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/hand/hand-couped-1.svg",
+    "page": "https://heraldicart.org/hand/#hand-couped",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "coverage-arm-embowed-3",
+    "name": "Arm embowed",
+    "category": "Animal",
+    "attribution": "Source: Viking Answer Lady SVG Images For Heralds. Artist: Gunnvôr silfrahárr. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/arm/arm-embowed-3.svg",
+    "page": "https://heraldicart.org/arm/#arm-embowed-3",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "id": "coverage-hooded-man-1",
+    "name": "Hooded figure",
+    "category": "Symbol",
+    "attribution": "Source: Zurich Roll. Artist unknown. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/man/man-hooded-maintaining-a-bowl-and-staff.svg",
+    "page": "https://heraldicart.org/man/#hooded-man-maintaining-a-bowl-and-staff",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "coverage-eagles-head-erased-2",
+    "name": "Eagle’s head",
+    "category": "Animal",
+    "attribution": "Source: A Treatise on Heraldry British and Foreign. Artist unknown. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/eagle/eagles-head-erased-2.svg",
+    "page": "https://heraldicart.org/eagle/#eagles-head-erased-2",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "coverage-ravens-head-erased-1",
+    "name": "Raven’s head",
+    "category": "Animal",
+    "attribution": "Source: Viking Answer Lady SVG Images For Heralds. Artist: Gunnvôr silfrahárr. Adapted by Vémundr Syvursson. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/raven/ravens-head-erased.svg",
+    "page": "https://heraldicart.org/raven/#ravens-head-erased",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "id": "coverage-cocks-head-erased-1",
+    "name": "Cock’s head",
+    "category": "Animal",
+    "attribution": "Source: Viking Answer Lady SVG Images For Heralds. Artist: Gunnvôr silfrahárr. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/cock/cocks-head-erased-1.svg",
+    "page": "https://heraldicart.org/cock/#cocks-head-erased",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "id": "coverage-falcons-head-erased-1",
+    "name": "Falcon’s head",
+    "category": "Animal",
+    "attribution": "Artist: Stephanie Fahey. Adapted by Vémundr Syvursson. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/falcon/falcons-head-erased.svg",
+    "page": "https://heraldicart.org/falcon/#falcons-head-erased",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "coverage-pheon-4",
+    "name": "Pheon",
+    "category": "Symbol",
+    "attribution": "Source: Viking Answer Lady SVG Images For Heralds. Artist: Gunnvôr silfrahárr. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/pheon/pheon-4.svg",
+    "page": "https://heraldicart.org/pheon/#pheon-4",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "id": "coverage-spade-1",
+    "name": "Spade",
+    "category": "Object",
+    "attribution": "Source: Viking Answer Lady SVG Images For Heralds. Artist: Gunnvôr silfrahárr. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/spade/spade-1.svg",
+    "page": "https://heraldicart.org/spade/#spade",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "id": "coverage-covered-tankard-1",
+    "name": "Covered tankard",
+    "category": "Object",
+    "attribution": "Source: Viking Answer Lady SVG Images For Heralds. Artist: Gunnvôr silfrahárr. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/tankard/tankard-covered.svg",
+    "page": "https://heraldicart.org/tankard/#covered-tankard",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "id": "coverage-water-bouget-8",
+    "name": "Water bouget",
+    "category": "Object",
+    "attribution": "Source: Fenwick Roll. Artist unknown. Adapted by Mathghamhain Ua Ruadháin. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/water-bouget/water-bouget-8.svg",
+    "page": "https://heraldicart.org/water-bouget/#water-bouget-8",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "coverage-squirrel-2",
+    "name": "Squirrel",
+    "category": "Animal",
+    "attribution": "Source: Viking Answer Lady SVG Images For Heralds. Artist: Gunnvôr silfrahárr. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/squirrel/squirrel-2.svg",
+    "page": "https://heraldicart.org/squirrel/#squirrel-2",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "id": "coverage-hammer-8",
+    "name": "Hammer",
+    "category": "Object",
+    "attribution": "Source: Book of Traceable Heraldic Art. Illustration: Mathghamhain Ua Ruadháin. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/hammer/hammer-8.svg",
+    "page": "https://heraldicart.org/hammer/#hammer-8",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "coverage-pick-2",
+    "name": "Pick",
+    "category": "Object",
+    "attribution": "Source: Stemmario Trivulziano. Artist: Gian Antonio da Tradate. Adapted by Mathghamhain Ua Ruadháin. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/pick/pick-2.svg",
+    "page": "https://heraldicart.org/pick/#pick-2",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "coverage-eagle-rising-2",
+    "name": "Eagle rising",
+    "category": "Animal",
+    "attribution": "Source: A Complete Guide to Heraldry. Artist: Graham Johnston. Adapted by Vémundr Syvursson. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/eagle/eagle-rising-2.svg",
+    "page": "https://heraldicart.org/eagle/#eagle-rising-2",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "coverage-cinquefoil-2",
+    "name": "Cinquefoil",
+    "category": "Plant",
+    "attribution": "Source: Workes of Armorie. Artist: John Bossewell. Adapted by Mathghamhain Ua Ruadháin. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/cinquefoil/cinquefoil-2.svg",
+    "page": "https://heraldicart.org/cinquefoil/#cinquefoil-2",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "coverage-stags-head-cabossed-4",
+    "name": "Stag’s head cabossed",
+    "category": "Animal",
+    "attribution": "Source: Viking Answer Lady SVG Images For Heralds. Artist: Gunnvôr silfrahárr. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/stag/stags-head-cabossed-4.svg",
+    "page": "https://heraldicart.org/stag/#stags-head-cabossed-4",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "id": "coverage-crown-2",
+    "name": "Crown",
+    "category": "Symbol",
+    "attribution": "Source: Book of Traceable Heraldic Art. Illustration: Mathghamhain Ua Ruadháin. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/crown/crown-2.svg",
+    "page": "https://heraldicart.org/crown/#crown-2",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "coverage-cross-flory-1",
+    "name": "Cross flory",
+    "category": "Symbol",
+    "attribution": "Source: Viking Answer Lady SVG Images For Heralds. Artist: Gunnvôr silfrahárr. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/cross-charge/cross-flory-1.svg",
+    "page": "https://heraldicart.org/cross-charge/#cross-flory",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "id": "coverage-cross-patonce-1",
+    "name": "Cross patonce",
+    "category": "Symbol",
+    "attribution": "Source: Viking Answer Lady SVG Images For Heralds. Artist: Gunnvôr silfrahárr. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/cross-charge/cross-patonce-1.svg",
+    "page": "https://heraldicart.org/cross-charge/#cross-patonce",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "id": "coverage-cross-formy-1",
+    "name": "Cross formy",
+    "category": "Symbol",
+    "attribution": "Source: Book of Traceable Heraldic Art. Illustration: Mathghamhain Ua Ruadháin. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/cross-charge/cross-formy-1.svg",
+    "page": "https://heraldicart.org/cross-charge/#cross-formy",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "coverage-open-book-1",
+    "name": "Open book",
+    "category": "Object",
+    "attribution": "Source: Guillim’s Display of Heraldry. Artist unknown. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/book/book-open-1.svg",
+    "page": "https://heraldicart.org/book/#open-book",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "coverage-closed-book-1",
+    "name": "Closed book",
+    "category": "Object",
+    "attribution": "Source: Pennsic Bored-Artist Collection. Artist unknown. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/book/book-closed-1.svg",
+    "page": "https://heraldicart.org/book/#closed-book",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "coverage-eagle-trussing-an-infant",
+    "name": "Eagle trussing an infant",
+    "category": "Animal",
+    "attribution": "Source: The Trade Signs of Essex. Artist unknown. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/eagle/eagle-trussing-an-infant.svg",
+    "page": "https://heraldicart.org/infant/#eagle-trussing-an-infant",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "coverage-eye-4",
+    "name": "Human eye",
+    "category": "Symbol",
+    "attribution": "Wapenboek B 89420 A, folio 44v, artist unknown, adapted by Iago ab Adam. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/eye/eye-4.svg",
+    "page": "https://heraldicart.org/eye/#eye-4",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "coverage-horses-head-erased",
+    "name": "Horse’s head erased",
+    "category": "Animal",
+    "attribution": "Vémundr Syvursson. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/horse/horses-head-erased.svg",
+    "page": "https://heraldicart.org/horse/#horses-head-erased",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "coverage-crozier-3",
+    "name": "Crozier",
+    "category": "Object",
+    "attribution": "Banderia Prutenorum, folio 6v, artist unknown, adapted by Waḫrii̯a of St Christina the Astonishing. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/crozier/crozier-3.svg",
+    "page": "https://heraldicart.org/crozier/#crozier-3",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "coverage-moors-head-couped-1",
+    "name": "Moor’s head couped",
+    "category": "Symbol",
+    "attribution": "A Complete Guide to Heraldry, Graham Johnston. Headband redrawn with AI assistance; rasterized for Heraldry Studio.",
+    "source": "https://heraldicart.org/moor/moors-head-couped-1.svg",
+    "page": "https://heraldicart.org/moor/#moors-head-couped",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "aiAssisted": true
+  },
+  {
+    "id": "coverage-paschal-lamb",
+    "name": "Paschal lamb",
+    "category": "Animal",
+    "attribution": "A Complete Guide to Heraldry, Graham Johnston. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/lamb/lamb-paschal.svg",
+    "page": "https://heraldicart.org/lamb/#paschal-lamb",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "coverage-feather-1",
+    "name": "Feather",
+    "category": "Symbol",
+    "attribution": "Pennsic Traceable Art, Roana d’Evreux (attributed). Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/feather/feather-1.svg",
+    "page": "https://heraldicart.org/feather/#feather",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "coverage-lion-passant-guardant-4",
+    "name": "Lion passant guardant",
+    "category": "Animal",
+    "attribution": "The Elements of Armories, page 77, artist unknown. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/lion/lion-passant-guardant-4.svg",
+    "page": "https://heraldicart.org/lion/#lion-passant-guardant-4",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "coverage-calf-passant",
+    "name": "Calf passant",
+    "category": "Animal",
+    "attribution": "AI-generated for Heraldry Studio.",
+    "source": "assets/art/coverage-calf-passant.png",
+    "page": "assets/art/coverage-calf-passant.png",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "aiGenerated": true
+  },
+  {
+    "id": "coverage-icicle",
+    "name": "Icicle",
+    "category": "Symbol",
+    "attribution": "AI-generated for Heraldry Studio.",
+    "source": "assets/art/coverage-icicle.png",
+    "page": "assets/art/coverage-icicle.png",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "aiGenerated": true
+  },
+  {
+    "id": "coverage-eye-3",
+    "name": "Human eye",
+    "category": "Symbol",
+    "attribution": "Guillim’s Display of Heraldry, artist unknown. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/eye/eye-3.svg",
+    "page": "https://heraldicart.org/eye/#eye-3",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "coverage-salamander-1",
+    "name": "Salamander",
+    "category": "Animal",
+    "attribution": "Source: A Complete Guide to Heraldry. Artist: Graham Johnston. Adapted by Saewynn aet Cnolle. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/salamander/salamander.svg",
+    "page": "https://heraldicart.org/salamander/#salamander",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "coverage-boar-s-head-erased-4",
+    "name": "Boar's Head Erased",
+    "category": "Animal",
+    "attribution": "Artist: Muirenn ingen Dunadaig. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/boar/boars-head-erased-4.svg",
+    "page": "https://heraldicart.org/boar/#boars-head-erased-4",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "coverage-crossbow-1",
+    "name": "Crossbow",
+    "category": "Object",
+    "attribution": "Source: Workes of Armorie. Artist: John Bossewell. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/crossbow/crossbow-1.svg",
+    "page": "https://heraldicart.org/crossbow/#crossbow",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "coverage-bow-2",
+    "name": "Bow",
+    "category": "Object",
+    "attribution": "Source: Viking Answer Lady SVG Images For Heralds. Artist: Gunnvôr silfrahárr. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/bow/bow-2.svg",
+    "page": "https://heraldicart.org/bow/#bow-2",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "id": "coverage-chain-1",
+    "name": "Chain",
+    "category": "Object",
+    "attribution": "Source: Book of Traceable Heraldic Art. Illustration: Mathghamhain Ua Ruadháin. Color-normalized and sanitized for Heraldry Studio.",
+    "source": "https://heraldicart.org/chain/chain-1.svg",
+    "page": "https://heraldicart.org/chain/#chain",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  }
+]

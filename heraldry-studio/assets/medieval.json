@@ -1,0 +1,887 @@
+{
+  "scope": "Selected Western European medieval heraldic motifs and conventions, chiefly 13th–15th centuries. Dates refer to cited witnesses, not the invention of a motif. Art IDs are motif matches only.",
+  "entries": [
+    {
+      "id": "lion",
+      "name": "Lion",
+      "category": "charge",
+      "summary": "Lions passant and rampant occur in Royal MS 3 D VI. The catalogue identifies Edward I’s three gold lions and Edmund of Cornwall’s red rampant lion.",
+      "date": "1283–1300",
+      "region": "England",
+      "evidence": [
+        {
+          "title": "British Library, Royal MS 3 D VI, f. 234",
+          "url": "https://searcharchives.bl.uk/catalog/040-002105959"
+        }
+      ],
+      "artIds": [
+        "lion-1",
+        "lion-passant-1"
+      ],
+      "confidence": "attested"
+    },
+    {
+      "id": "eagle",
+      "name": "Eagle",
+      "category": "charge",
+      "summary": "A black displayed eagle on gold is attributed to Richard, King of the Romans, in the same border.",
+      "date": "1283–1300",
+      "region": "England / Holy Roman Empire",
+      "evidence": [
+        {
+          "title": "British Library, Royal MS 3 D VI, f. 234",
+          "url": "https://searcharchives.bl.uk/catalog/040-002105959"
+        }
+      ],
+      "artIds": [
+        "eagle-1"
+      ],
+      "confidence": "attested"
+    },
+    {
+      "id": "wolf",
+      "name": "Wolf",
+      "category": "charge",
+      "summary": "A silver rampant wolf with red tongue on blue appears in a late-15th-century Flemish-work border.",
+      "date": "Late 15th c.",
+      "region": "Flanders / England",
+      "evidence": [
+        {
+          "title": "British Library, Royal MS 16 F V, f. 1",
+          "url": "https://searcharchives.bl.uk/catalog/040-002107216"
+        }
+      ],
+      "artIds": [
+        "wolf-rampant-1"
+      ],
+      "confidence": "attested"
+    },
+    {
+      "id": "stag",
+      "name": "Stag",
+      "category": "charge",
+      "summary": "The forequarters of a gold stag on blue appear in arms identified with the Maffei of Volterra. This is not a full stag at gaze.",
+      "date": "15th c. addition",
+      "region": "Tuscany",
+      "evidence": [
+        {
+          "title": "British Library, Burney MS 161, f. 3r",
+          "url": "https://searcharchives.bl.uk/catalog/040-002237042"
+        }
+      ],
+      "artIds": [],
+      "confidence": "qualified"
+    },
+    {
+      "id": "boar-head",
+      "name": "Boar’s head",
+      "category": "charge",
+      "summary": "A 14th- or 15th-century addition is catalogued as possibly two black boar heads above a red chevron. The arms are unidentified and the reading is tentative.",
+      "date": "14th–15th c.",
+      "region": "England",
+      "evidence": [
+        {
+          "title": "British Library, Harley MS 1013, f. 1r",
+          "url": "https://searcharchives.bl.uk/catalog/040-002046842"
+        }
+      ],
+      "artIds": [
+        "boar-s-head-cabossed-2"
+      ],
+      "confidence": "qualified"
+    },
+    {
+      "id": "griffin",
+      "name": "Griffin",
+      "category": "charge",
+      "summary": "A griffin segreant is described on William de Botreaux’s 14th-century seal. A monochrome impression cannot establish its tincture.",
+      "date": "14th c.",
+      "region": "England",
+      "evidence": [
+        {
+          "title": "British Library, Seal XXXVI.118, William de Botreaux",
+          "url": "https://searcharchives.bl.uk/catalog/040-002208278"
+        }
+      ],
+      "artIds": [
+        "griffin-1"
+      ],
+      "confidence": "attested"
+    },
+    {
+      "id": "fleur",
+      "name": "Fleur-de-lis",
+      "category": "charge",
+      "summary": "Golden fleurs-de-lis on blue were used in the French royal arms. Both repeated semy and a fixed group of three occur in medieval representations.",
+      "date": "13th–15th c.",
+      "region": "France",
+      "evidence": [
+        {
+          "title": "Metropolitan Museum of Art, The Garden in Heraldry",
+          "url": "https://blog.metmuseum.org/cloistersgardens/2010/04/26/the-garden-in-heraldry/"
+        },
+        {
+          "title": "Louvre, Petit écusson : trois fleurs de lys, 1385–1400",
+          "url": "https://collections.louvre.fr/en/ark%3A/53355/cl010100994"
+        }
+      ],
+      "artIds": [
+        "fleur-de-lys-3"
+      ],
+      "confidence": "attested"
+    },
+    {
+      "id": "rose",
+      "name": "Rose",
+      "category": "charge",
+      "summary": "The Beaufort arms described in a study of a circa 1375 armorial tapestry include six red roses on silver with a blue bend.",
+      "date": "c. 1375",
+      "region": "France / England",
+      "evidence": [
+        {
+          "title": "Metropolitan Museum Journal, vol. 5 (1972), p. 39, armorial tapestry discussion",
+          "url": "https://resources.metmuseum.org/resources/metpublications/pdf/a_harnes_all_gilte_The_Metropolitan_Museum_Journal_v_5_1972.pdf#page=39"
+        }
+      ],
+      "artIds": [
+        "rose-1"
+      ],
+      "confidence": "attested"
+    },
+    {
+      "id": "keys",
+      "name": "Joined keys",
+      "category": "charge",
+      "summary": "Two joined keys identify the de Clugny arms in a painting probably commissioned by Ferry de Clugny. The commission attribution is not certain.",
+      "date": "c. 1465–1470",
+      "region": "Burgundy / Low Countries",
+      "evidence": [
+        {
+          "title": "Metropolitan Museum of Art, Hans Memling, The Annunciation",
+          "url": "https://www.metmuseum.org/art/collection/search/437490"
+        }
+      ],
+      "artIds": [
+        "key-1"
+      ],
+      "confidence": "qualified"
+    },
+    {
+      "id": "castle",
+      "name": "Castle",
+      "category": "charge",
+      "summary": "A 14th-century shield in Royal MS 12 F VII is interpreted as bearing a three-towered gold castle for Alfonso. Its colours are described as imperfectly drawn.",
+      "date": "Early 14th c.",
+      "region": "Castile / England",
+      "evidence": [
+        {
+          "title": "British Library, Royal MS 12 F VII, heraldic border",
+          "url": "https://searcharchives.bl.uk/catalog/040-002106786"
+        }
+      ],
+      "artIds": [
+        "castle-3"
+      ],
+      "confidence": "qualified"
+    },
+    {
+      "id": "tree",
+      "name": "Tree",
+      "category": "charge",
+      "summary": "An unidentified gold tree on blue occurs twice in a late-15th-century manuscript in a Parisian set.",
+      "date": "Late 15th c.",
+      "region": "France",
+      "evidence": [
+        {
+          "title": "British Library, Harley MS 3806, ff. 141r and 250r",
+          "url": "https://searcharchives.bl.uk/catalog/040-002049639"
+        }
+      ],
+      "artIds": [
+        "tree-eradicated-1"
+      ],
+      "confidence": "attested"
+    },
+    {
+      "id": "crescent",
+      "name": "Crescent",
+      "category": "charge",
+      "summary": "Three silver crescents accompany a gold engrailed saltire in a 15th-century French book of hours. The catalogue notes later variations.",
+      "date": "15th c.",
+      "region": "France",
+      "evidence": [
+        {
+          "title": "British Library, Add MS 35216, f. 7",
+          "url": "https://searcharchives.bl.uk/catalog/040-002088651"
+        }
+      ],
+      "artIds": [
+        "crescent-1"
+      ],
+      "confidence": "attested"
+    },
+    {
+      "id": "mullet",
+      "name": "Mullet",
+      "category": "charge",
+      "summary": "Fiske’s arms in Royal MS 15 B VIII have three pierced gold mullets on a black pale. The points and piercing depend on the depiction.",
+      "date": "15th c.",
+      "region": "England",
+      "evidence": [
+        {
+          "title": "British Library, Royal MS 15 B VIII, f. 144",
+          "url": "https://searcharchives.bl.uk/catalog/040-002107050"
+        }
+      ],
+      "artIds": [
+        "mullet-of-5-points-1-1"
+      ],
+      "confidence": "qualified"
+    },
+    {
+      "id": "crosslet",
+      "name": "Cross crosslet",
+      "category": "charge",
+      "summary": "Beauchamp’s arms have a gold fess between six gold cross crosslets on red. A crosslet is a distinct form of cross.",
+      "date": "c. 1446–1470 manuscript",
+      "region": "England",
+      "evidence": [
+        {
+          "title": "British Library, Royal MS 18 D IV, f. 1",
+          "url": "https://searcharchives.bl.uk/catalog/040-002107556"
+        }
+      ],
+      "artIds": [],
+      "confidence": "qualified"
+    },
+    {
+      "id": "crown",
+      "name": "Crown",
+      "category": "charge",
+      "summary": "Three gold crowns are attributed to the legendary King Arthur in the Heroes Tapestries. This is evidence of imagined heraldry, not a historical king’s arms.",
+      "date": "c. 1400–1410",
+      "region": "South Netherlands",
+      "evidence": [
+        {
+          "title": "Metropolitan Museum of Art, King Arthur, Heroes Tapestries",
+          "url": "https://www.metmuseum.org/art/collection/search/467528"
+        }
+      ],
+      "artIds": [
+        "crown-2",
+        "crown-flory-7"
+      ],
+      "confidence": "qualified"
+    },
+    {
+      "id": "dragon",
+      "name": "Dragon",
+      "category": "charge",
+      "summary": "A dragon appears in the attributed arms of Joshua in a medieval tapestry. The Welsh red dragon also belonged to Tudor royal display from 1485, often as a supporter or badge. Neither example verifies this studio’s dragon drawing.",
+      "date": "c. 1400–1410; 1485 onward",
+      "region": "South Netherlands / Wales and England",
+      "evidence": [
+        {
+          "title": "Metropolitan Museum of Art, The Dragon and the Pearl",
+          "url": "https://resources.metmuseum.org/resources/metpublications/pdf/The_Dragon_and_the_Pearl_The_Metropolitan_Museum_Journal_v_26_1991.pdf#page=6"
+        },
+        {
+          "title": "Museum Wales, National emblems FAQ",
+          "url": "https://museum.wales/blog/1182/National-emblems-FAQ/"
+        }
+      ],
+      "artIds": [
+        "dragon-1",
+        "dragon-7"
+      ],
+      "confidence": "qualified"
+    },
+    {
+      "id": "unicorn",
+      "name": "Unicorn",
+      "category": "charge",
+      "summary": "James III of Scotland issued gold unicorn coins showing a unicorn alongside the royal shield. An early-16th-century French doorway also depicts unicorn supporters. Neither establishes the animal as a common medieval shield charge.",
+      "date": "Late 15th c.; early 16th c.",
+      "region": "Scotland / France",
+      "evidence": [
+        {
+          "title": "National Records of Scotland, The Court Doodler",
+          "url": "https://blog.nrscotland.gov.uk/2020/09/26/doors-open-days-the-court-doodler/"
+        },
+        {
+          "title": "Metropolitan Museum of Art, Unicorn Doorway",
+          "url": "https://www.metmuseum.org/art/collection/search/471316"
+        }
+      ],
+      "artIds": [
+        "unicorn-1"
+      ],
+      "confidence": "qualified"
+    },
+    {
+      "id": "pale",
+      "name": "Pale",
+      "category": "ordinary",
+      "summary": "A vertical central band. Fiske’s black pale carries three gold pierced mullets.",
+      "date": "15th c.",
+      "region": "England",
+      "evidence": [
+        {
+          "title": "British Library, Royal MS 15 B VIII, f. 144",
+          "url": "https://searcharchives.bl.uk/catalog/040-002107050"
+        }
+      ],
+      "artIds": [],
+      "confidence": "attested"
+    },
+    {
+      "id": "fess",
+      "name": "Fess",
+      "category": "ordinary",
+      "summary": "A horizontal central band. Beauchamp’s fess is shown between six cross crosslets.",
+      "date": "c. 1446–1470 manuscript",
+      "region": "England",
+      "evidence": [
+        {
+          "title": "British Library, Royal MS 18 D IV, f. 1",
+          "url": "https://searcharchives.bl.uk/catalog/040-002107556"
+        }
+      ],
+      "artIds": [],
+      "confidence": "attested"
+    },
+    {
+      "id": "bend",
+      "name": "Bend",
+      "category": "ordinary",
+      "summary": "A diagonal band from the bearer’s right shoulder to left base. De Vere’s arms include a bend between six cross crosslets.",
+      "date": "Late 15th c.",
+      "region": "England",
+      "evidence": [
+        {
+          "title": "British Library, Harley MS 3862, f. 1r",
+          "url": "https://searcharchives.bl.uk/catalog/040-002049698"
+        }
+      ],
+      "artIds": [],
+      "confidence": "attested"
+    },
+    {
+      "id": "bend-sinister",
+      "name": "Bend sinister",
+      "category": "ordinary",
+      "summary": "A diagonal band in the opposite direction. A late-15th-century Italian manuscript records a bend sinister checky in two quarters.",
+      "date": "Late 15th c.",
+      "region": "Italy",
+      "evidence": [
+        {
+          "title": "British Library, Burney MS 266, f. 107v",
+          "url": "https://searcharchives.bl.uk/catalog/040-002237147"
+        }
+      ],
+      "artIds": [],
+      "confidence": "attested"
+    },
+    {
+      "id": "chevron",
+      "name": "Chevron",
+      "category": "ordinary",
+      "summary": "An inverted V-shaped band. Three red chevrons on gold are attributed to Clare in the border of Royal MS 18 D IV.",
+      "date": "c. 1446–1470 manuscript",
+      "region": "England",
+      "evidence": [
+        {
+          "title": "British Library, Royal MS 18 D IV, f. 1",
+          "url": "https://searcharchives.bl.uk/catalog/040-002107556"
+        }
+      ],
+      "artIds": [],
+      "confidence": "attested"
+    },
+    {
+      "id": "chief",
+      "name": "Chief",
+      "category": "ordinary",
+      "summary": "A horizontal area across the top of the shield. Royal MS 3 D VII describes a gold chief on blue.",
+      "date": "14th c.",
+      "region": "England",
+      "evidence": [
+        {
+          "title": "British Library, Royal MS 3 D VII, f. 1",
+          "url": "https://searcharchives.bl.uk/catalog/040-002105960"
+        }
+      ],
+      "artIds": [],
+      "confidence": "attested"
+    },
+    {
+      "id": "saltire",
+      "name": "Saltire",
+      "category": "ordinary",
+      "summary": "An X-shaped ordinary. Tiptoft’s silver field bears a red engrailed saltire in Royal MS 18 D IV.",
+      "date": "c. 1446–1470 manuscript",
+      "region": "England",
+      "evidence": [
+        {
+          "title": "British Library, Royal MS 18 D IV, f. 1",
+          "url": "https://searcharchives.bl.uk/catalog/040-002107556"
+        }
+      ],
+      "artIds": [],
+      "confidence": "attested"
+    },
+    {
+      "id": "cross",
+      "name": "Cross",
+      "category": "ordinary",
+      "summary": "Vertical and horizontal bands meet at the centre. The Gonzaga arms in Burney MS 153 include a red cross between four black eagles on silver.",
+      "date": "1433–1510 arms, 15th-c. manuscript",
+      "region": "Mantua, Italy",
+      "evidence": [
+        {
+          "title": "British Library, Burney MS 153, f. 1r",
+          "url": "https://searcharchives.bl.uk/catalog/040-002237034"
+        }
+      ],
+      "artIds": [
+        "cross-couped-2"
+      ],
+      "confidence": "attested"
+    },
+    {
+      "id": "bordure",
+      "name": "Bordure",
+      "category": "ordinary",
+      "summary": "A band follows the inside edge of the shield. Edmund of Cornwall’s arms include a black bordure with two gold roundels.",
+      "date": "1283–1300",
+      "region": "England",
+      "evidence": [
+        {
+          "title": "British Library, Royal MS 3 D VI, f. 234",
+          "url": "https://searcharchives.bl.uk/catalog/040-002105959"
+        }
+      ],
+      "artIds": [],
+      "confidence": "attested"
+    },
+    {
+      "id": "fret",
+      "name": "Fret",
+      "category": "ordinary",
+      "summary": "An interlaced lozenge-and-diagonal form. Despenser’s gold fret occurs in the quarterly arms described in Royal MS 18 D IV.",
+      "date": "c. 1446–1470 manuscript",
+      "region": "England / Wales",
+      "evidence": [
+        {
+          "title": "British Library, Royal MS 18 D IV, f. 1",
+          "url": "https://searcharchives.bl.uk/catalog/040-002107556"
+        }
+      ],
+      "artIds": [],
+      "confidence": "qualified"
+    },
+    {
+      "id": "label",
+      "name": "Label",
+      "category": "ordinary",
+      "summary": "A horizontal bar with pendants often marks a difference in a related coat. Edward I’s son is distinguished by a label in Royal MS 3 D VI.",
+      "date": "1283–1300",
+      "region": "England",
+      "evidence": [
+        {
+          "title": "British Library, Royal MS 3 D VI, f. 234",
+          "url": "https://searcharchives.bl.uk/catalog/040-002105959"
+        }
+      ],
+      "artIds": [],
+      "confidence": "attested"
+    },
+    {
+      "id": "per-pale",
+      "name": "Per pale",
+      "category": "division",
+      "summary": "The field is divided vertically into two parts. A later manual reports Hugh de Fitz Mayhewe with a per-pale blue and red field in a roll from Henry III's reign.",
+      "date": "13th c., reported in a later manual",
+      "region": "England",
+      "evidence": [
+        {
+          "title": "A Manual of Heraldry, Historical and Popular, discussion of the Roll of Henry III",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/1/17/A_Manual_of_Heraldry%2C_Historical_and_Popular_%28IA_amanualheraldry00boutgoog%29.pdf#page=194"
+        }
+      ],
+      "artIds": [],
+      "confidence": "attested"
+    },
+    {
+      "id": "per-fess",
+      "name": "Per fess",
+      "category": "division",
+      "summary": "The field is divided horizontally. Burney MS 201 describes a silver and blue field with a lion counterchanged.",
+      "date": "By 1464",
+      "region": "Italy",
+      "evidence": [
+        {
+          "title": "British Library, Burney MS 201, f. 266r",
+          "url": "https://searcharchives.bl.uk/catalog/040-003696025"
+        }
+      ],
+      "artIds": [],
+      "confidence": "attested"
+    },
+    {
+      "id": "quarterly",
+      "name": "Quarterly",
+      "category": "division",
+      "summary": "A field or marshalled coat has four quarters. Tiptoft, Powys and other arms are combined in Royal MS 18 D IV.",
+      "date": "c. 1446–1470 manuscript",
+      "region": "England / Wales",
+      "evidence": [
+        {
+          "title": "British Library, Royal MS 18 D IV, f. 1",
+          "url": "https://searcharchives.bl.uk/catalog/040-002107556"
+        }
+      ],
+      "artIds": [],
+      "confidence": "attested"
+    },
+    {
+      "id": "per-saltire",
+      "name": "Per saltire",
+      "category": "division",
+      "summary": "A field divided by two diagonals. A catalogue describes a possible silver and black example in an early-14th-century manuscript. The tinctures are uncertain.",
+      "date": "Early 14th c.",
+      "region": "France (manuscript)",
+      "evidence": [
+        {
+          "title": "British Library, Add MS 17006, heraldic shield",
+          "url": "https://searcharchives.bl.uk/catalog/032-002094801"
+        }
+      ],
+      "artIds": [],
+      "confidence": "qualified"
+    },
+    {
+      "id": "impalement",
+      "name": "Impalement",
+      "category": "division",
+      "summary": "Two arms are placed side by side in one shield. Three paired coats appear in the border of Royal MS 3 D VII. This is marshalling with contextual meaning.",
+      "date": "14th c.",
+      "region": "England",
+      "evidence": [
+        {
+          "title": "British Library, Royal MS 3 D VII, f. 1",
+          "url": "https://searcharchives.bl.uk/catalog/040-002105960"
+        }
+      ],
+      "artIds": [],
+      "confidence": "attested"
+    },
+    {
+      "id": "counterchange",
+      "name": "Counterchanged",
+      "category": "pattern",
+      "summary": "A charge reverses the colours of the field beneath it. Burney MS 201 describes a lion countercharged on a field divided per fess.",
+      "date": "By 1464",
+      "region": "Italy",
+      "evidence": [
+        {
+          "title": "British Library, Burney MS 201, f. 266r",
+          "url": "https://searcharchives.bl.uk/catalog/040-003696025"
+        }
+      ],
+      "artIds": [],
+      "confidence": "attested"
+    },
+    {
+      "id": "paly",
+      "name": "Paly",
+      "category": "pattern",
+      "summary": "Alternating vertical pieces fill the field. Royal MS 3 D VII records paly of four red and gold.",
+      "date": "14th c.",
+      "region": "England",
+      "evidence": [
+        {
+          "title": "British Library, Royal MS 3 D VII, f. 1",
+          "url": "https://searcharchives.bl.uk/catalog/040-002105960"
+        }
+      ],
+      "artIds": [],
+      "confidence": "attested"
+    },
+    {
+      "id": "barry",
+      "name": "Barry",
+      "category": "pattern",
+      "summary": "Alternating horizontal pieces fill the field. The Gonzaga quarterings include a barry of six gold and black.",
+      "date": "1433–1510 arms, 15th-c. manuscript",
+      "region": "Mantua, Italy",
+      "evidence": [
+        {
+          "title": "British Library, Burney MS 153, f. 1r",
+          "url": "https://searcharchives.bl.uk/catalog/040-002237034"
+        }
+      ],
+      "artIds": [],
+      "confidence": "attested"
+    },
+    {
+      "id": "bendy",
+      "name": "Bendy",
+      "category": "pattern",
+      "summary": "Alternating diagonal pieces fill the field. Federico da Montefeltro’s pre-ducal arms are described as bendy gold and silver with a chief bearing an eagle.",
+      "date": "Before 1474",
+      "region": "Urbino, Italy",
+      "evidence": [
+        {
+          "title": "British Library, Burney MS 123, f. 3r",
+          "url": "https://searcharchives.bl.uk/catalog/040-002236975"
+        }
+      ],
+      "artIds": [],
+      "confidence": "attested"
+    },
+    {
+      "id": "chequy",
+      "name": "Chequy",
+      "category": "pattern",
+      "summary": "A grid of alternating tinctures. Fiske’s arms in Royal MS 15 B VIII have a silver and red chequy field.",
+      "date": "15th c.",
+      "region": "England",
+      "evidence": [
+        {
+          "title": "British Library, Royal MS 15 B VIII, f. 144",
+          "url": "https://searcharchives.bl.uk/catalog/040-002107050"
+        }
+      ],
+      "artIds": [],
+      "confidence": "attested"
+    },
+    {
+      "id": "lozengy",
+      "name": "Lozengy",
+      "category": "pattern",
+      "summary": "A field of adjoining lozenges. Egerton MS 1867 describes gold and red lozengy arms impaled with the possible Fieschi arms.",
+      "date": "15th c.",
+      "region": "Italy",
+      "evidence": [
+        {
+          "title": "British Library, Egerton MS 1867, f. 1r",
+          "url": "https://searcharchives.bl.uk/catalog/032-001982780"
+        }
+      ],
+      "artIds": [],
+      "confidence": "qualified"
+    },
+    {
+      "id": "semy",
+      "name": "Semy",
+      "category": "pattern",
+      "summary": "Small repeated charges are scattered across the field. A 15th-century manuscript describes gold semy of blue fleurs-de-lis. Semy differs from a fixed count of three.",
+      "date": "15th c.",
+      "region": "France",
+      "evidence": [
+        {
+          "title": "British Library, Add MS 15300, Le Quadrilogue invectif",
+          "url": "https://searcharchives.bl.uk/catalog/032-002087007"
+        }
+      ],
+      "artIds": [],
+      "confidence": "attested"
+    },
+    {
+      "id": "ermine",
+      "name": "Ermine",
+      "category": "tincture",
+      "summary": "A fur conventionally shown as black ermine tails on white. The Newburgh quarter in Royal MS 18 D IV has an ermine chevron.",
+      "date": "c. 1446–1470 manuscript",
+      "region": "England",
+      "evidence": [
+        {
+          "title": "British Library, Royal MS 18 D IV, f. 1",
+          "url": "https://searcharchives.bl.uk/catalog/040-002107556"
+        }
+      ],
+      "artIds": [],
+      "confidence": "attested"
+    },
+    {
+      "id": "vair",
+      "name": "Vair",
+      "category": "tincture",
+      "summary": "A fur represented by repeating bell-like shapes, conventionally silver and blue. A 15th-century English manuscript is catalogued with Marmion’s vair field and red fess.",
+      "date": "15th c.",
+      "region": "England",
+      "evidence": [
+        {
+          "title": "British Library, Cotton MS Tiberius B III, ff. 143–151",
+          "url": "https://searcharchives.bl.uk/catalog/041-001102204"
+        }
+      ],
+      "artIds": [],
+      "confidence": "attested"
+    },
+    {
+      "id": "or",
+      "name": "Or",
+      "category": "tincture",
+      "summary": "Gold, often rendered yellow. Richard’s eagle in Royal MS 3 D VI is on gold. Exact shades are not fixed.",
+      "date": "1283–1300",
+      "region": "England / Holy Roman Empire",
+      "evidence": [
+        {
+          "title": "British Library, Royal MS 3 D VI, f. 234",
+          "url": "https://searcharchives.bl.uk/catalog/040-002105959"
+        }
+      ],
+      "artIds": [],
+      "confidence": "attested"
+    },
+    {
+      "id": "argent",
+      "name": "Argent",
+      "category": "tincture",
+      "summary": "Silver, usually rendered white. Edmund of Cornwall’s red lion is on silver in Royal MS 3 D VI.",
+      "date": "1283–1300",
+      "region": "England",
+      "evidence": [
+        {
+          "title": "British Library, Royal MS 3 D VI, f. 234",
+          "url": "https://searcharchives.bl.uk/catalog/040-002105959"
+        }
+      ],
+      "artIds": [],
+      "confidence": "attested"
+    },
+    {
+      "id": "gules",
+      "name": "Gules",
+      "category": "tincture",
+      "summary": "Red. Edward I’s three gold lions appear on red in Royal MS 3 D VI.",
+      "date": "1283–1300",
+      "region": "England",
+      "evidence": [
+        {
+          "title": "British Library, Royal MS 3 D VI, f. 234",
+          "url": "https://searcharchives.bl.uk/catalog/040-002105959"
+        }
+      ],
+      "artIds": [],
+      "confidence": "attested"
+    },
+    {
+      "id": "azure",
+      "name": "Azure",
+      "category": "tincture",
+      "summary": "Blue. Royal MS 3 D VII records blue fields in paired arms, including a gold chief on blue.",
+      "date": "14th c.",
+      "region": "England",
+      "evidence": [
+        {
+          "title": "British Library, Royal MS 3 D VII, f. 1",
+          "url": "https://searcharchives.bl.uk/catalog/040-002105960"
+        }
+      ],
+      "artIds": [],
+      "confidence": "attested"
+    },
+    {
+      "id": "sable",
+      "name": "Sable",
+      "category": "tincture",
+      "summary": "Black. The displayed eagle attributed to Richard in Royal MS 3 D VI is black.",
+      "date": "1283–1300",
+      "region": "England / Holy Roman Empire",
+      "evidence": [
+        {
+          "title": "British Library, Royal MS 3 D VI, f. 234",
+          "url": "https://searcharchives.bl.uk/catalog/040-002105959"
+        }
+      ],
+      "artIds": [],
+      "confidence": "attested"
+    },
+    {
+      "id": "vert",
+      "name": "Vert",
+      "category": "tincture",
+      "summary": "Green. Monthermer’s arms in Royal MS 18 D IV are described as gold with a green displayed eagle.",
+      "date": "c. 1446–1470 manuscript",
+      "region": "England",
+      "evidence": [
+        {
+          "title": "British Library, Royal MS 18 D IV, f. 1",
+          "url": "https://searcharchives.bl.uk/catalog/040-002107556"
+        }
+      ],
+      "artIds": [],
+      "confidence": "attested"
+    },
+    {
+      "id": "purpure",
+      "name": "Purpure",
+      "category": "tincture",
+      "summary": "Purple is an uncommon heraldic colour. The museum’s overview notes occasional use. This entry does not identify a specific medieval coat or date.",
+      "date": "Medieval, occasional",
+      "region": "Western Europe",
+      "evidence": [
+        {
+          "title": "Metropolitan Museum of Art, Medieval Art: A Resource for Educators, heraldry lesson",
+          "url": "https://resources.metmuseum.org/resources/metpublications/pdf/Medieval_Art_A_Resource_for_Educators.pdf#page=169"
+        }
+      ],
+      "artIds": [],
+      "confidence": "qualified"
+    },
+    {
+      "id": "rule-tincture",
+      "name": "Rule of tincture",
+      "category": "tincture",
+      "summary": "The usual preference is metal on colour or colour on metal for legibility. Exceptions exist, especially in complex marshalling and particular historical arms. This is a design convention, not a hard validation rule.",
+      "date": "Medieval convention",
+      "region": "Western Europe",
+      "evidence": [
+        {
+          "title": "Metropolitan Museum of Art, Medieval Art: A Resource for Educators, heraldry lesson",
+          "url": "https://resources.metmuseum.org/resources/metpublications/pdf/Medieval_Art_A_Resource_for_Educators.pdf#page=169"
+        }
+      ],
+      "artIds": [],
+      "confidence": "qualified"
+    }
+  ],
+  "modernExamples": [
+    {
+      "name": "DNA double helix",
+      "status": "modern concept",
+      "summary": "The double-helix model was published in 1953. A helix-shaped ornament may be older, but a design explicitly representing DNA is modern.",
+      "evidence": [
+        {
+          "title": "National Human Genome Research Institute, 1953 DNA double helix",
+          "url": "https://www.genome.gov/25520255/online-education-kit-1953-dna-double-helix"
+        }
+      ]
+    },
+    {
+      "name": "Artificial satellite",
+      "status": "modern concept",
+      "summary": "Sputnik 1 was launched in 1957. A satellite as a literal spacecraft is modern even if its outline resembles an older ornament.",
+      "evidence": [
+        {
+          "title": "NASA, Dawn of the Space Age",
+          "url": "https://www.nasa.gov/history/dawn-of-the-space-age/"
+        }
+      ]
+    },
+    {
+      "name": "Computer mouse",
+      "status": "modern concept",
+      "summary": "The first Engelbart mouse prototype dates to about 1964. The animal mouse is a separate motif and should not receive this classification.",
+      "evidence": [
+        {
+          "title": "Computer History Museum, first Engelbart mouse",
+          "url": "https://www.computerhistory.org/revolution/input-output/14/350/1546"
+        }
+      ]
+    }
+  ]
+}
