@@ -6,42 +6,6 @@ varying vec2 canvas_position;
 uniform vec4 walls[15];
 #include "res://wall_projection.gdshaderinc"
 uniform vec2 feet;
-uniform vec4 arches[5];
-
-// Intersect the camera ray with a curved band of stone. In local coordinates
-// z + 32*u² is constant on each of the two concentric arch profiles.
-float arch_hit(vec4 box, vec2 ray, out vec3 coords) {
-	bool across=box.z-box.x>box.w-box.y;
-	vec2 center=(box.xy+box.zw)*.5;
-	vec2 radius=(box.zw-box.xy)*.5;
-	vec2 a=(box.xy-eye)*inverse_ray(ray);
-	vec2 b=(box.zw-eye)*inverse_ray(ray);
-	vec2 lo=min(a,b), hi=max(a,b);
-	float start=max(max(lo.x,lo.y),1.-128./eye_height);
-	float end=min(min(hi.x,hi.y),1.-64./eye_height);
-	if (start>end) return 2.;
-	vec2 local=(eye+ray*start-center)/radius;
-	vec2 rate=ray/radius;
-	float u=across ? local.x : local.y;
-	float du=across ? rate.x : rate.y;
-	float A=32.*du*du;
-	float B=64.*u*du-eye_height;
-	float C=eye_height*(1.-start)+32.*u*u;
-	float t=start;
-	if (C>128.) {
-		float det=B*B-4.*A*(C-128.);
-		if (B>=0. || det<0.) return 2.;
-		t+=2.*(C-128.)/(-B+sqrt(det));
-	} else if (C<96.) {
-		if (A<.00001) return 2.;
-		t+=(-B+sqrt(B*B-4.*A*(C-96.)))/(2.*A);
-	}
-	if (t>end) return 2.;
-	local+=rate*(t-start);
-	u=across ? local.x : local.y;
-	coords=vec3(u,across ? local.y : local.x,eye_height*(1.-t)+32.*u*u-96.);
-	return t;
-}
 uniform bool materials = false;
 uniform sampler2D skeleton : filter_linear, repeat_disable;
 
@@ -53,47 +17,44 @@ void vertex() {
 void fragment() {
 	bool prop_material = materials && (abs(tint.b-.215)<.001 || abs(tint.b-.22)<.001 || abs(tint.b-.27)<.001);
 	bool prop_pigment = !materials && tint.b==0. && tint.r>=1. && tint.g>=1.;
-	if (tint.r==0. && tint.g==0. && tint.b==1. && tint.a<1.) {
-		int id=int(round(tint.a*8.))-1;
-		vec2 ray=canvas_position-eye;
-		vec3 coord;
-		float t=arch_hit(arches[id],ray,coord);
-		if (t>1.) discard;
-		vec2 side;
-		vec2 inv=inverse_ray(ray);
-		for (int i=0;i<15;i++) {
-			if (wall_entry(walls[i],eye,inv,side)<t) discard;
-		}
-		// Nine wedge stones, a pale keystone and recessed mortar.
-		float course=(coord.x+1.)*4.5;
-		float joint=abs(fract(course)-.5);
-		bool cap=coord.z>31.99;
-		float v=cap ? coord.y*10.+10. : coord.z;
-		vec2 p=vec2(260.+coord.x*58.,strip_y-40.-v);
-		vec3 stone=textureLod(TEXTURE,p*.5/vec2(textureSize(TEXTURE,0)),0.).rgb;
-		float tone=1.+.18*cos(floor(course)*4.);
-		if (abs(coord.x)<1./9.) tone=1.38;
-		if (cap) tone*=.65;
-		if (joint>.44) tone*=.27;
-		else if (joint>.36 || (!cap && (v<2. || v>29.)) || (cap && abs(coord.y)>.82)) tone*=1.35;
-		vec3 pigment=mix(vec3(.33,.295,.25),stone,.46)*tone;
-		COLOR=vec4(materials ? vec3(1.-t,float(id+1)/32.,.18) : pigment,1.);
-	} else if (tint.r==0. && tint.g==1. && tint.b==1. && tint.a<1.) {
+	if (tint.r==0. && tint.b==1. && tint.a<1. && (tint.g==0. || tint.g==1.)) {
 		vec2 delta=canvas_position-eye;
 		vec2 inv=inverse_ray(delta);
 		float nearest=2.;
 		int id=0;
 		vec2 normal=vec2(0.);
-		for (int i=0;i<15;i++) {
-			vec2 side;
-			float t=wall_entry(walls[i],eye,inv,side);
-			if (t<nearest) { nearest=t; normal=side; id=i; }
+		vec4 hit=vec4(0.);
+		if (tint.g==0.) {
+			for (int i=0;i<5;i++) {
+				vec2 side;
+				float t=lintel_entry(arches[i],inv,side);
+				if (t<nearest) { nearest=t; normal=side; id=FIRST_LINTEL+i; hit=arches[i]; }
+			}
+			if (nearest>1.) discard;
+			for (int i=0;i<15;i++) {
+				vec2 side;
+				if (wall_entry(walls[i],eye,inv,side)<=nearest) discard;
+			}
+		} else {
+			for (int i=0;i<15;i++) {
+				vec2 side;
+				float t=wall_entry(walls[i],eye,inv,side);
+				if (t<nearest) { nearest=t; normal=side; id=i; hit=walls[i]; }
+			}
+			if (nearest>1.) discard;
+			if (tint.a<.375 && (hit.z-hit.x<hit.w-hit.y || feet.y>=hit.y ||
+					(normal!=vec2(0.) && normal.y>=0.))) discard;
 		}
-		if (nearest>1.) discard;
-		vec4 hit=walls[id];
-		if (tint.a<.375 && (hit.z-hit.x<hit.w-hit.y || feet.y>=hit.y || normal.y>=0.)) discard;
 		vec2 stride;
-		vec2 surface=wall_uv(canvas_position,normal,nearest,stride);
+		bool cap=normal==vec2(0.);
+		vec2 surface;
+		if (cap) {
+			vec2 foot=eye+delta*nearest;
+			surface=hit.z-hit.x>hit.w-hit.y ? foot : foot.yx;
+			stride=vec2(0.);
+		} else {
+			surface=wall_uv(canvas_position,normal,nearest,stride);
+		}
 		// Integrate only along the compressed axis. Retain the single
 		// native output pixel and keep tangent detail at grazing angles.
 		vec2 size=vec2(textureSize(TEXTURE,0));
@@ -102,11 +63,12 @@ void fragment() {
 		vec3 texel=vec3(0.);
 		for (int k=0;k<taps;k++) {
 			vec2 at=surface+stride*((float(k)+.5)/float(taps)-.5);
-			vec2 p=brick_pixel(at,normal,walls[id],id);
+			vec2 p=brick_pixel(at,normal,hit,id);
 			texel+=textureLod(TEXTURE,p/size,0.).rgb;
 		}
 		texel/=float(taps);
-		COLOR=vec4(materials ? vec3(surface.y/eye_height,float(id+1)/32.,texel.b) : texel,1.);
+		vec3 data=vec3(1.-nearest,float(id+1)/32.,cap ? .18 : texel.b);
+		COLOR=vec4(materials ? data : texel,1.);
 	} else if (prop_material || prop_pigment) {
 		if (tint.a<1.) {
 			// Clip individual mount pixels against nearer jambs. The host

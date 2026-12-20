@@ -508,21 +508,32 @@ func _draw() -> void:
 		var x := m.x + sin(0.7*game.clock+m.y)*6
 		draw_rect(Rect2(x,y,1,1),Color(0.96,0.84,0.57,0.26*m.z))
 
+var spans: Array[Node2D] = []
+var underpasses: Array[SubViewport] = []
+
+func setup_passages() -> void:
+	# Two extra views of the same canvases omit only the overhead stone.
+	# They update near a doorway so color and material IDs never blend.
+	for layer: Node2D in [self,surfaces]:
+		var under: SubViewport = game._new_buffer()
+		under.world_2d = layer.get_viewport().world_2d
+		under.canvas_transform = layer.get_viewport().canvas_transform
+		under.canvas_cull_mask = 1
+		under.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		underpasses.append(under)
+		game.light.set_shader_parameter("under_color" if layer==self else "under_material",under.get_texture())
+		var span := Node2D.new()
+		span.visibility_layer = 2
+		span.use_parent_material = true
+		layer.add_child(span)
+		spans.append(span)
+
 func _draw_archways(view: Rect2) -> void:
-	# Enclose each projected vault between its lowest spring and crown.
-	# Draw after actors so the span also obscures the knight beneath it.
-	for i in game.plan.arches.size():
-		var box: Rect2 = game.plan.arches[i]
-		var bounds := Rect2(game.project_wall(box.position,64.),Vector2.ZERO)
-		for height in [64.,128.]:
-			bounds = bounds.expand(game.project_wall(box.position,height))
-			bounds = bounds.expand(game.project_wall(box.end,height))
-		bounds = bounds.grow(2.).intersection(view)
-		if not bounds.has_area():
-			continue
-		var tag := Color(0,0,1,float(i+1)/8.)
-		draw_texture_rect(masonry.colors.get_texture(),bounds,false,tag)
-		RenderingServer.canvas_item_add_texture_rect(surface_canvas,bounds,masonry.relief.get_texture().get_rid(),false,tag)
+	for i in spans.size():
+		var canvas := spans[i].get_canvas_item()
+		RenderingServer.canvas_item_clear(canvas)
+		var page := masonry.colors if i==0 else masonry.relief
+		RenderingServer.canvas_item_add_texture_rect(canvas,view,page.get_texture().get_rid(),false,Color(0,0,1,.5))
 
 func _draw_fixture(item: Array) -> void:
 	var data: Dictionary = item[1]

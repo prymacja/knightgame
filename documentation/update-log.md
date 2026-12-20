@@ -2,6 +2,30 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-20T10:42:58+01:00
+
+Removed the experimental walk and F6 toggle. Restored the original walk and placed the southeast shield rim in front of the far pauldron.
+
+Affected paths include abbey4/art/iron*, abbey4/tools/iron.gd, abbey4/painting.gd, abbey4/expedition/floor.gd, abbey4/tools/expedition_render.gd, documentation/asset-pipeline.md and documentation/update-log.md.
+
+## 2026-12-20T10:33:00+01:00
+
+Added a distance fade to overhead passage stone, corrected boulder shadowing at contact and added an experimental eight-direction walk to Game Demo. F6 restores the original walk for comparison.
+
+Affected paths include abbey4/expedition/floor.gd, abbey4/painting.gd, abbey4/lantern.gdshader, abbey4/lantern_visibility.gdshaderinc, abbey4/tools/iron.gd, abbey4/art/iron_walk*, abbey4/tools/expedition_render.gd, documentation/asset-pipeline.md, documentation/lighting.md and documentation/update-log.md.
+
+## 2026-12-20T00:45:49+01:00
+
+Removed the distance-dependent cut plane above passages. Walls and lintels now share a fixed-height prism projection, including the dark top surface and foreground occlusion. Added close-approach height checks.
+
+Affected paths include abbey4/wall_projection.gdshaderinc, abbey4/ink.gdshader, abbey4/lantern.gdshader, abbey4/tools/expedition_render.gd, documentation/lighting.md and documentation/update-log.md.
+
+## 2026-12-19T23:50:08+01:00
+
+Replaced curved doorway arches with flat lintels and continuous brickwork above the rectangular openings. Added depth checks across both jambs.
+
+Affected paths include abbey4/expedition/floor.gd, abbey4/painting.gd, abbey4/ink.gdshader, abbey4/wall_projection.gdshaderinc, abbey4/lantern.gdshader, abbey4/guard_mask.gdshader, abbey4/tools/expedition_render.gd, documentation/dungeon.md, documentation/lighting.md and documentation/update-log.md.
+
 ## 2026-12-19T23:44:05+01:00
 
 Added projected stone arches at generated doorways, ten pixels of extra clearance on northward approaches, matching exit routing and half-opacity guard overlap on masonry.

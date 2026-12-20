@@ -65,11 +65,16 @@ float soft_visibility(vec2 src, vec2 target, int owner, int source_support, vec2
 	for(int i=0;i<11;i++) {
 		vec3 rock=rocks[i];
 		if(i+15==owner || i+15==source_support || rock.z<=0.) continue;
-		float along=clamp(dot(rock.xy-src,axis),0.,ray_length);
+		float projection=dot(rock.xy-src,axis);
+		// A rock behind the emitter cannot shade a departing ray.
+		if (projection<=0. && distance(src,rock.xy)>=rock.z) continue;
+		float along=clamp(projection,0.,ray_length);
 		float gap=distance(src+axis*along,rock.xy)-rock.z;
 		if (gap<=0.) return 0.;
 		float penumbra=clamp(5.*(ray_length-along)/max(8.,along),.01,24.);
-		visibility=min(visibility,smoothstep(0.,penumbra,gap));
+		// Ease into the penumbra as the rock moves alongside the ray.
+		penumbra*=smoothstep(0.,rock.z,along);
+		visibility=min(visibility,smoothstep(0.,max(.01,penumbra),gap));
 	}
 	return visibility;
 }

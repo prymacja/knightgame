@@ -9,6 +9,7 @@ uniform bool behind_knight = false;
 bool is_wall(vec2 uv) {
 	vec3 data=texture(surfaces,uv).rgb;
 	int index=int(round(data.g*32.))-1;
+	if (expedition && data.b>.93 && index>=26) return true;
 	if (data.b<=.93 || index<0 || index>=15) return false;
 	return (foreground_walls & (1<<index))!=0;
 }

@@ -279,8 +279,10 @@ func sword(shoulder: Vector2,grip: Vector2,blade: Vector2,far: bool) -> void:
 	pixel(grip-axis*3.,"o")
 	stamp(grip,FIST,1,1.,far)
 
-func buckler(shoulder: Vector2,p: Vector2,fore: Vector2,raised: bool,far: bool) -> void:
+func buckler(shoulder: Vector2,p: Vector2,fore: Vector2,raised: bool,far: bool, shoulder_behind := false) -> void:
 	limb(shoulder,p,far)
+	if shoulder_behind:
+		stamp(shoulder,PAULDRON,1,1.,true)
 	var width := .76+.24*absf(fore.y)
 	if raised:
 		width = .89+.11*absf(fore.y)
@@ -420,11 +422,14 @@ func pose(clip: String,f: int,side: int) -> void:
 			leg(hip+right*s*2.2,toe+fore*fallen*6.,fore,s!=near,crouch)
 	if over_boot and not sword_front:
 		sword(hand,grip,blade,true)
+	# Southeast poses keep the far shoulder behind the shield rim.
+	var shoulder_behind := side in [1,2,3] and not shield_front
 	if not shield_front:
-		buckler(off,shield,fore,guard,fore.y<-.1)
+		buckler(off,shield,fore,guard,fore.y<-.1,shoulder_behind)
 	stamp(torso+Vector2(0,4.),PLATE,flip,.95)
 	stroke(torso+Vector2(0,-2),neck,"n",4)
 	for s in [-near,near]:
+		if s==-1 and shoulder_behind: continue
 		stamp(hand if s==1 else off,PAULDRON,flip,1.,s!=near)
 	if sword_front:
 		sword(hand+Vector2.DOWN*2.,grip,blade,false)

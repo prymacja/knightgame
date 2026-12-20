@@ -37,6 +37,9 @@ uniform vec2 eruption;
 uniform float eruption_time;
 uniform sampler2D weather_map : filter_nearest, repeat_enable;
 uniform sampler2D flagstones : filter_nearest, repeat_disable;
+uniform sampler2D under_color : filter_nearest, repeat_disable;
+uniform sampler2D under_material : filter_nearest, repeat_disable;
+uniform float passage_opacity[5];
 uniform sampler2D material_map : filter_nearest, repeat_disable;
 uniform sampler2D wall_relief : filter_linear, repeat_disable;
 uniform float dry_gloss = .19;
@@ -91,8 +94,8 @@ float visible(vec2 src, vec2 target, int owner) {
 }
 
 // Fine relief is independent of the height used for shadow projection.
-float depth_at(vec2 uv, vec3 center, bool rock) {
-	vec3 adjacent = surface_at(uv);
+float depth_at(sampler2D tags,vec2 uv, vec3 center, bool rock) {
+	vec3 adjacent = texture(tags,uv).rgb;
 	if (adjacent.b<.93 || abs(adjacent.g-center.g)>.01) adjacent=center;
 	return rock ? adjacent.r*12. : (adjacent.b-.94)/.06;
 }
@@ -141,35 +144,14 @@ float barrier_light(vec2 world, vec2 source) {
 	return rim;
 }
 
-void fragment() {
-	vec2 RES = 1./TEXTURE_PIXEL_SIZE;
-	vec2 px = floor(UV*RES);
-	vec2 uv = (px+.5)/RES;
-	vec2 world = camera+px*2.+1.;
-	// Far zoom shows more black pixels. Skip their relief, visibility
-	// samples and specular work without discarding the injury overlay.
-	vec2 lamp_gap=world-player+vec2(0.,24.);
-	vec2 bone_gap=world-regent;
-	bool near_bones=abs(bone_gap.x)<350. && bone_gap.y> -565. && bone_gap.y<138.;
-	bool near_fixture = false;
-	for (int i=0; i<fixture_count; i++) {
-		near_fixture = near_fixture || distance(world,fixtures[i].xy)<fixtures[i].z+64.;
-	}
-	// Only the zoom crop and its filter border are displayed.
-	if ((perspective && any(greaterThan(abs(uv-.5),vec2(span*.5)+3./RES))) ||
-			(!perspective && global_light<=0. && !highlight_enemies && !show_exit_path && !near_fixture && !near_bones && dot(lamp_gap,lamp_gap)>420.*420. && distance(world,fire)>180.
-			&& injury<=0. && eruption_time<=0.)) {
-		COLOR=vec4(0.,0.,0.,1.);
-	} else {
-	vec3 paper = texture(TEXTURE,uv).rgb;
-	vec3 mat = surface_at(uv);
-	vec2 h = vec2(TEXTURE_PIXEL_SIZE.x,0.), v = vec2(0.,TEXTURE_PIXEL_SIZE.y);
-	vec3 dx = texture(TEXTURE,uv-h).rgb-texture(TEXTURE,uv+h).rgb;
-	vec3 dy = texture(TEXTURE,uv-v).rgb-texture(TEXTURE,uv+v).rgb;
+vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_size, vec2 world, vec2 lamp_gap) {
+	vec3 mat = texture(tags,uv).rgb;
+	vec2 h = vec2(pixel_size.x,0.), v = vec2(0.,pixel_size.y);
 	vec3 n = normalize(vec3(clamp(vec2(dot(dx,LUMA),dot(dy,LUMA))*1.65,vec2(-1.),vec2(1.)),1.));
 	vec2 receiver=world;
 	int owner=-1;
-	bool arch=perspective && abs(mat.b-.18)<.004;
+	bool cap=perspective && abs(mat.b-.18)<.004;
+	bool lintel=perspective && mat.b>.93 && round(mat.g*32.)>float(FIRST_LINTEL);
 	bool stone=mat.b>.93;
 	float value=dot(paper,LUMA);
 	float ior=mix(1.34,1.62,mat.r);
@@ -192,21 +174,21 @@ void fragment() {
 	bool lit_candle=prop && mat.b>.218;
 	bool fixture_flame=mat.b>.265 && mat.b<.278;
 	bool route=show_exit_path && mat.b>.345 && mat.b<.367;
-	if (arch) {
+	if (cap) {
 		height=mat.r*eye_height;
 		receiver=mix(world,eye,mat.r);
 		mat=vec3(.09,.42,0.);
 		ior=1.42;
 	} else if (stone) {
 		owner=int(round(mat.g*32.))-1;
-		bool rock=owner>=15;
+		bool rock=owner>=15 && !lintel;
 		ceiling=!perspective && !rock && mat.r>.98;
-		vec2 slope=vec2(depth_at(uv-h,mat,rock)-depth_at(uv+h,mat,rock),
-		                depth_at(uv-v,mat,rock)-depth_at(uv+v,mat,rock));
+		vec2 slope=vec2(depth_at(tags,uv-h,mat,rock)-depth_at(tags,uv+h,mat,rock),
+		                depth_at(tags,uv-v,mat,rock)-depth_at(tags,uv+v,mat,rock));
 		vec2 bevel=vec2(dot(dx,LUMA),dot(dy,LUMA));
 		float face=rock ? smoothstep(.075,.17,value) : smoothstep(.942,.984,mat.b);
 		float mask=cover[clamp(owner,0,25)];
-		if (!rock) {
+		if (!rock && !lintel) {
 			cutaway=local_wall_cover ? 0. : 1.-mask;
 			if (local_wall_cover) mask=1.;
 			// End the ray just outside the face instead of rounding
@@ -214,6 +196,7 @@ void fragment() {
 			receiver.y=walls[owner].w+.25;
 			if (!local_wall_cover && cutaway>.001) receiver=mix(receiver,player,cutaway);
 		}
+		if (lintel) mask=1.;
 		recess=mix(1.,mix(.57,1.,face),mask);
 		float facet=(value-.26)*.34;
 		n=normalize(vec3(clamp(slope*(rock?.95:.33)+bevel*.34,vec2(-.65),vec2(.65))
@@ -230,8 +213,15 @@ void fragment() {
 			height=mat.r*max(100.,wall_height+16.);
 			if (perspective) {
 				projected=true;
-				vec4 box=walls[owner];
-				float t=wall_entry(box,eye,inverse_ray(world-eye),facing);
+				vec4 box;
+				float t;
+				if (lintel) {
+					box=arches[owner-FIRST_LINTEL];
+					t=lintel_entry(box,inverse_ray(world-eye),facing);
+				} else {
+					box=walls[owner];
+					t=wall_entry(box,eye,inverse_ray(world-eye),facing);
+				}
 				receiver=mix(eye,world,t)+facing*.25;
 				surface=wall_uv(world,facing,t,stride);
 				height=surface.y;
@@ -353,7 +343,7 @@ void fragment() {
 		float front=smoothstep(-96.,18.,source.y-regent.y);
 		delta.y=mix(delta.y,regent.y-source.y+24.+(world.y-regent.y)*.24,front*bone_opacity);
 	}
-	bool wall_face=stone && owner>=0 && owner<15 && !ceiling;
+	bool wall_face=lintel || (stone && owner>=0 && owner<15 && !ceiling);
 	// Floor and masonry share a point light in ground space. At the
 	// foot of a wall the distance agrees with the neighbouring paving.
 	vec3 lamp_ray=vec3(source.x-receiver.x,39.-height,source.y-receiver.y);
@@ -386,7 +376,7 @@ void fragment() {
 			sight+=weight*(visible(source+off,receiver,owner)+visible(source-off,receiver,owner));
 		}
 	}
-	if (wall_face) {
+	if (wall_face && !perspective) {
 		float normal_distance=source.y-walls[owner].w;
 		// Full exposure begins at the closest legal standing position.
 		sight*=perspective ? 1. : local_wall_cover ? face_exposure[owner] : smoothstep(0.,3.,normal_distance);
@@ -503,9 +493,10 @@ void fragment() {
 		if (lit_candle) self_lit=max(self_lit,paper*vec3(1.25,.78,.39)*brightness);
 		c=max(c*max(viewer,global_light),self_lit);
 	}
+	if (cap) c*=1.-smoothstep(LINTEL,WALL_TOP,height);
 	if (perspective && wall_face) {
 		// Keep the foot legible, taper the high courses into darkness.
-		c*=1.-smoothstep(82.,196.,height);
+		c*=1.-smoothstep(82.,WALL_TOP,height);
 		float rim=1.-smoothstep(.5,2.5,dot(receiver-world,facing));
 		c+=vec3(.16,.105,.055)*rim*beam;
 	} else if (local_wall_cover && stone && owner>=0 && owner<15) {
@@ -523,7 +514,7 @@ void fragment() {
 	// trace must never remove an existing specular highlight.
 	vec2 rel=world-trail_turn.xy;
 	vec2 local=trail_turn.xy+vec2(dot(rel,trail_turn.zw),rel.y*trail_turn.z-rel.x*trail_turn.w)-trail_rect.xy;
-	if (!arch && trail_alpha>0. && (!hero || (over_boot && rel.y>7.)) && !bones && all(greaterThanEqual(local,vec2(0.)))
+	if (!cap && !lintel && trail_alpha>0. && (!hero || (over_boot && rel.y>7.)) && !bones && all(greaterThanEqual(local,vec2(0.)))
 			&& all(lessThan(local,trail_rect.zw))) {
 		bool blocked=false;
 		vec2 ray=world+vec2(0.,24.)-player;
@@ -553,6 +544,44 @@ void fragment() {
 		float transition=smoothstep(0.,.16,min(sight,1.-sight));
 		out_ink=mix(out_ink,c,.72*transition);
 	}
-	COLOR = vec4(((highlight_enemies && actor) || route) ? vec3(1.,.026,.018) : max(vec3(0.),mix(vec3(dot(out_ink,LUMA)),out_ink,saturation)),1.);
+	return ((highlight_enemies && actor) || route) ? vec3(1.,.026,.018) : max(vec3(0.),mix(vec3(dot(out_ink,LUMA)),out_ink,saturation));
+}
+
+void fragment() {
+	vec2 RES = 1./TEXTURE_PIXEL_SIZE;
+	vec2 px = floor(UV*RES);
+	vec2 uv = (px+.5)/RES;
+	vec2 world = camera+px*2.+1.;
+	// Far zoom shows more black pixels. Skip their relief, visibility
+	// samples and specular work without discarding the injury overlay.
+	vec2 lamp_gap=world-player+vec2(0.,24.);
+	vec2 bone_gap=world-regent;
+	bool near_bones=abs(bone_gap.x)<350. && bone_gap.y> -565. && bone_gap.y<138.;
+	bool near_fixture = false;
+	for (int i=0; i<fixture_count; i++) {
+		near_fixture = near_fixture || distance(world,fixtures[i].xy)<fixtures[i].z+64.;
+	}
+	// Only the zoom crop and its filter border are displayed.
+	if ((perspective && any(greaterThan(abs(uv-.5),vec2(span*.5)+3./RES))) ||
+			(!perspective && global_light<=0. && !highlight_enemies && !show_exit_path && !near_fixture && !near_bones && dot(lamp_gap,lamp_gap)>420.*420. && distance(world,fire)>180.
+			&& injury<=0. && eruption_time<=0.)) {
+		COLOR=vec4(0.,0.,0.,1.);
+	} else {
+		vec2 h=vec2(TEXTURE_PIXEL_SIZE.x,0.), v=vec2(0.,TEXTURE_PIXEL_SIZE.y);
+		vec3 result=shade(texture(TEXTURE,uv).rgb,
+			texture(TEXTURE,uv-h).rgb-texture(TEXTURE,uv+h).rgb,
+			texture(TEXTURE,uv-v).rgb-texture(TEXTURE,uv+v).rgb,material_map,uv,TEXTURE_PIXEL_SIZE,world,lamp_gap);
+		vec3 tag=surface_at(uv);
+		int span_id=int(round(tag.g*32.))-1-FIRST_LINTEL;
+		if (perspective && span_id>=0 && span_id<5 && (tag.b>.93 || abs(tag.b-.18)<.004)) {
+			float opacity=passage_opacity[span_id];
+			if (opacity<1.) {
+				vec3 below=shade(texture(under_color,uv).rgb,
+			texture(under_color,uv-h).rgb-texture(under_color,uv+h).rgb,
+			texture(under_color,uv-v).rgb-texture(under_color,uv+v).rgb,under_material,uv,TEXTURE_PIXEL_SIZE,world,lamp_gap);
+				result=mix(below,result,opacity);
+			}
+		}
+		COLOR=vec4(result,1.);
 	}
 }

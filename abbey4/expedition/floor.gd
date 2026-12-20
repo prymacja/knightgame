@@ -67,6 +67,7 @@ func configure(host, floor_index: int, layout: Dictionary, state: Dictionary, ar
 
 func _ready() -> void:
 	super._ready()
+	painting.setup_passages()
 	painting.paving.remains.assign(floor_state.get("marks", []))
 	painting.paving.queue_redraw()
 	light.set_shader_parameter("local_wall_cover", true)
@@ -74,14 +75,13 @@ func _ready() -> void:
 	var arches := PackedVector4Array()
 	for gap: Rect2 in plan.arches:
 		arches.append(Vector4(gap.position.x,gap.position.y,gap.end.x,gap.end.y))
-	for shader: ShaderMaterial in [painting.material,painting.surfaces.material]:
-		shader.set_shader_parameter("arches",arches)
 	var atlas := PackedVector2Array()
 	for i in walls.size():
 		var origin: Vector2 = painting.masonry.crops[i].position*2.-painting.masonry.bounds[i].position
 		atlas.append(origin+Vector2(walls[i].position.x,walls[i].end.y))
 	light.set_shader_parameter("wall_relief",painting.masonry.relief.get_texture())
 	for shader: ShaderMaterial in [painting.material,painting.surfaces.material,light]:
+		shader.set_shader_parameter("arches",arches)
 		shader.set_shader_parameter("eye_height",EYE_HEIGHT)
 		shader.set_shader_parameter("walls",light.get_shader_parameter("walls"))
 		shader.set_shader_parameter("atlas",atlas)
@@ -89,6 +89,20 @@ func _ready() -> void:
 	light.set_shader_parameter("perspective",true)
 	_sync_exit_path()
 	_sync_fixtures()
+
+const PASSAGE_FADE := 80.
+
+func _update_cover(_dt: float) -> void:
+	# Projected walls and boulders stay opaque. Only overhead spans fade.
+	var opacity := PackedFloat32Array()
+	var nearby := false
+	for gap: Rect2 in plan.arches:
+		var distance := player.distance_to(player.clamp(gap.position,gap.end))
+		opacity.append(.5+.5*smoothstep(0.,PASSAGE_FADE,distance))
+		nearby = nearby or distance<PASSAGE_FADE
+	light.set_shader_parameter("passage_opacity",opacity)
+	for under: SubViewport in painting.underpasses:
+		under.render_target_update_mode = SubViewport.UPDATE_ALWAYS if nearby else SubViewport.UPDATE_DISABLED
 
 func _player_box(wall: Rect2) -> Rect2:
 	var north := 0. if wall.size.x>=wall.size.y else PLAYER_CLEARANCE

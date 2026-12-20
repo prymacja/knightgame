@@ -439,7 +439,7 @@ func _test_foreground(game) -> void:
 			for x in rect.size.x:
 				var tag := tags.get_pixel(x,y)
 				if guarded.get_pixel(x,y)!=sword.get_pixel(x,y): guard_pixels+=1
-				if tag.b<.93 or roundi(tag.g*32.)!=id+1:
+				if (tag.b<.93 and absf(tag.b-.18)>.004) or roundi(tag.g*32.)!=id+1:
 					leaks+=1
 		check(leaks==0 and guard_pixels>0,"foreground masonry hides the thrust and retains the guard (%d leaks, %d guard pixels)" % [leaks,guard_pixels])
 		game.swing = 0.
@@ -456,8 +456,96 @@ func _test_archways(game) -> void:
 		await settle()
 		var tags: Image = game.surface_buffer.get_texture().get_image()
 		var cell := Vector2i((game.player+game.painting.position)*.5)
-		check(absf(tags.get_pixelv(cell).b-.18)<.004 and game._resolve_player(game.player)==game.player,
-			"arch obscures the knight over a walkable passage at %s" % game.player)
+		var top := tags.get_pixelv(cell)
+		check(absf(top.b-.18)<.004 and absf(top.r*game.EYE_HEIGHT-196.)<1.
+			and game._resolve_player(game.player)==game.player,
+			"flat lintel obscures the knight over a walkable passage at %s" % game.player)
+	# Freeze the scene and compare half opacity with both lit endpoints.
+	game.set_process(false)
+	game.hud.markers.hide()
+	game.hud.reticle.hide()
+	await settle()
+	var gap_id: int = game.plan.arches.size()-1
+	var opacity: PackedFloat32Array = game.light.get_shader_parameter("passage_opacity")
+	var center := Vector2i((game.player+game.painting.position)*.5)
+	var area := Rect2i(center-Vector2i(12,32),Vector2i(24,34))
+	root.get_texture().get_image().save_png(OS.get_environment("TEMP").path_join("knight-half-passage.png"))
+	var under: Image = game.painting.underpasses[1].get_texture().get_image().get_region(area)
+	var hero_pixels := 0
+	for y in area.size.y:
+		for x in area.size.x:
+			var tag := under.get_pixel(x,y).b
+			if tag>.375 and tag<.475: hero_pixels+=1
+	check(hero_pixels>100,"the view under the lintel aligns with the knight's silhouette")
+	var half_lit: Image = game.lit.get_texture().get_image().get_region(area)
+	var endpoints: Array[Image] = []
+	for alpha in [0.,1.]:
+		opacity[gap_id]=alpha
+		game.light.set_shader_parameter("passage_opacity",opacity)
+		await settle()
+		endpoints.append(game.lit.get_texture().get_image().get_region(area))
+	var visible := 0
+	var error := 0.
+	for y in area.size.y:
+		for x in area.size.x:
+			var a := endpoints[0].get_pixel(x,y).get_luminance()
+			var b := endpoints[1].get_pixel(x,y).get_luminance()
+			if absf(a-b)<.04: continue
+			visible+=1
+			error=maxf(error,absf(half_lit.get_pixel(x,y).get_luminance()-(a+b)*.5))
+	check(visible>15 and error<.01,"lit scene shows through overhead stone at half opacity (%d pixels, %.4f error)" % [visible,error])
+	game.hud.markers.show()
+	game.hud.reticle.show()
+	game.set_process(true)
+	# Probe both orientations from both sides. Sample the opening below
+	# the lintel and follow the same brick course across both jambs.
+	for gap: Rect2 in [game.plan.arches[0],game.plan.arches[-1]]:
+		var axis := Vector2.RIGHT if gap.size.x>gap.size.y else Vector2.DOWN
+		var half := gap.size.dot(axis)*.5
+		for sign_value in [-1.,1.]:
+			var normal: Vector2 = axis.orthogonal()*sign_value
+			var base := gap.get_center()+normal*10.
+			game.player = base+normal*40.-game.EYE_OFFSET
+			await settle()
+			var tags: Image = game.surface_buffer.get_texture().get_image()
+			var joined := true
+			for u in [-half-5.,-half+5.,0.,half-5.,half+5.]:
+				for z in [120.,144.,164.]:
+					var at: Vector2 = game.project_wall(base+axis*u,z)
+					var tag := tags.get_pixelv(Vector2i((at+game.painting.position)*.5))
+					joined = joined and tag.b>.93 and absf(tag.r*game.EYE_HEIGHT-z)<3.
+			var below: Vector2 = game.project_wall(base,100.)
+			var lower := tags.get_pixelv(Vector2i((below+game.painting.position)*.5))
+			check(joined and lower.b<.93,"continuous masonry above rectangular opening facing %s" % normal)
+	# Close approaches used to lower a camera cut plane through the face.
+	# Check actual projected heights at the sampled pixel, including near
+	# the threshold where a pixel can cover a large range of heights.
+	var samples := 0
+	var correct := 0
+	for gap: Rect2 in [game.plan.arches[0],game.plan.arches[-1]]:
+		var axis := Vector2.RIGHT if gap.size.x>gap.size.y else Vector2.DOWN
+		for sign_value in [-1.,1.]:
+			var normal: Vector2 = axis.orthogonal()*sign_value
+			var base := gap.get_center()+normal*10.
+			for distance in [6.,16.,32.]:
+				game.player = base+normal*distance-game.EYE_OFFSET
+				await settle()
+				var tags: Image = game.surface_buffer.get_texture().get_image()
+				var eye: Vector2 = game.wall_eye()
+				for z in [136.,168.]:
+					var at: Vector2 = game.project_wall(base,z)
+					var cell := Vector2i((at+game.painting.position)*.5)
+					if not Rect2i(Vector2i.ZERO,tags.get_size()).has_point(cell):
+						continue
+					var pixel: Vector2 = Vector2(cell)*2.+Vector2.ONE-game.painting.position
+					var t: float = (base-eye).dot(normal)/(pixel-eye).dot(normal)
+					var expected: float = (1.-t)*game.EYE_HEIGHT
+					var tag := tags.get_pixelv(cell)
+					samples+=1
+					if tag.b>.93 and roundi(tag.g*32.)>26 and absf(tag.r*game.EYE_HEIGHT-expected)<3.:
+						correct+=1
+	check(samples==24 and correct==samples,
+		"passage faces retain projected wall height near the threshold (%d/%d)" % [correct,samples])
 	game.player = original
 
 func _test_guard_opacity() -> void:
@@ -707,6 +795,15 @@ func _test_area(buffer: SubViewport, lamp: ShaderMaterial, boxes: PackedVector4A
 	boxes[0]=Vector4(-9010,-9010,-9000,-9000)
 	lamp.set_shader_parameter("walls",boxes)
 	await RenderingServer.frame_post_draw
+	var stones: PackedVector3Array = lamp.get_shader_parameter("rocks")
+	var clear := buffer.get_texture().get_image().get_pixel(52,26).get_luminance()
+	stones[0]=Vector3(-6,53,20)
+	lamp.set_shader_parameter("rocks",stones)
+	await RenderingServer.frame_post_draw
+	var beside := buffer.get_texture().get_image().get_pixel(52,26).get_luminance()
+	check(clear>.08 and absf(clear-beside)<.005,"touching a boulder keeps outward lantern rays at full strength")
+	stones[0]=Vector3.ZERO
+	lamp.set_shader_parameter("rocks",stones)
 	var loss := 0.
 	for box: Vector4 in [Vector4(-600,12.,600,32.75),Vector4(-600,95.25,600,115.),
 			Vector4(12.,-600,32.75,600),Vector4(95.25,-600,115.,600)]:
