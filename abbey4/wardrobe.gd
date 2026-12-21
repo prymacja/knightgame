@@ -1,5 +1,7 @@
 extends "res://iron_rig.gd"
 
+const Heraldry=preload("res://heraldry.gd")
+
 const SKIN := [Color("c19d81"),Color("986747"),Color("644334")]
 const LIGHTS := ["torch","lantern"]
 const SHIELDS := ["shield","wooden_shield","buckler"]
@@ -8,7 +10,7 @@ const DEFAULT := {
 	"skin":0,"hair":true,"beard":true,"hair_color":Color("50392b"),"beard_color":Color("50392b"),
 	"tunic":false,"cloth":Color("68735b"),"padding":Color("b8a37e"),"steel":Color("969692"),
 	"banner":Color("81392e"),"chest":"chestplate","head":"helmet","surcoat":false,
-	"right_arm":"sword","left_arm":"shield","raise":0
+	"right_arm":"sword","left_arm":"shield","raise":0,"crest":""
 }
 const FACE := ["..222..",".23332.",".23222.",".11011.",".21212.",".12221.","..111.."]
 const HAIR := [".23321.","2322221","21...11","1.....1"]
@@ -27,6 +29,33 @@ var art: ImageTexture
 var spec: ImageTexture
 var pixels := Image.create_empty(144,162,false,Image.FORMAT_RGBA8)
 var relief := pixels.duplicate()
+# Crest texels are the sole half-size pixels. Store only painted cells
+# alongside their part so a later glove, weapon or beard can cover them.
+var detail:=Image.create_empty(288,324,false,Image.FORMAT_RGBA8)
+var detail_texture:=ImageTexture.create_from_image(detail)
+var stamps:={}
+var visible_stamps:={}
+
+func fine_pixels() -> Image:
+	var result:=pixels.duplicate() as Image
+	result.resize(288,324,Image.INTERPOLATE_NEAREST)
+	result.blit_rect_mask(detail,detail,detail.get_used_rect(),detail.get_used_rect().position)
+	return result
+
+func _quartet(at:Vector2i,badge:Image,u:float,v:int,light:float,base:Color) -> void:
+	var samples:=PackedColorArray()
+	var average:=Color(0,0,0,0)
+	for i in 4:
+		var col:=clampi(floori(u)+(i%2),0,17)
+		var c:=badge.get_pixel(17-col if mirror else col,2*v+i/2)
+		if c.a==0.: c=base
+		c=(c*light).clamp()
+		c.a=1.
+		samples.append(c)
+		average+=c*.25
+	stamps[at]=samples
+	sheet.set_pixelv(at,average)
+
 var sheets := {}
 var last := []
 var key: Vector3i
@@ -99,7 +128,14 @@ func render(clip: String,frame: int,heading: int) -> bool:
 	key=Vector3i(CLIPS.keys().find(clip),frame,heading)
 	pixels.fill(Color.TRANSPARENT)
 	relief.fill(Color.TRANSPARENT)
+	visible_stamps.clear()
 	pose(clip,frame,heading*2)
+	detail.fill(Color.TRANSPARENT)
+	for at in visible_stamps:
+		for i in 4:
+			detail.set_pixelv(at*2+Vector2i(i%2,i/2),visible_stamps[at][i])
+	if mirror: detail.flip_x()
+	if not visible_stamps.is_empty(): detail_texture.update(detail)
 	if mirror:
 		pixels.flip_x()
 		relief.flip_x()
@@ -136,6 +172,7 @@ func part(name: String,draw: Callable,color := Color.WHITE,cloth := false) -> vo
 		dye=color
 		fabric=cloth
 		skin_layer=name in ["body","legs"]
+		stamps={}
 		draw.call()
 		skin_layer=false
 		fabric=false
@@ -146,7 +183,13 @@ func part(name: String,draw: Callable,color := Color.WHITE,cloth := false) -> vo
 					var c:=sheet.get_pixel(x,y)
 					if c.a>0.: sheet.set_pixel(x,y,c*color)
 		page.add(key,sheet,surface)
+		page.frames[key].append(stamps)
 	var cell: Array=page.frames[key]
+	var covered:=Rect2i(cell[1],cell[0].size)
+	for at in visible_stamps.keys():
+		if covered.has_point(at) and page.ink.get_pixelv(at-covered.position+cell[0].position).a>0.:
+			visible_stamps.erase(at)
+	visible_stamps.merge(cell[2],true)
 	pixels.blit_rect_mask(page.ink,page.ink,cell[0],cell[1])
 	relief.blit_rect_mask(page.map,page.ink,cell[0],cell[1])
 
@@ -192,15 +235,30 @@ func body() -> void:
 			if j.fore.y<-.4 and x==0: tone-=1
 			pixel(Vector2(center.x+x,ribs.y+y),"knstmpl"[clampi(tone,1,6)])
 
+func surcoat_dye() -> Color:
+	return look.banner if look.crest=="" else Heraldry.design(look.crest).dye
+
 func coat(kind: String) -> void:
 	var mail := kind=="mail"
 	var quilt := kind=="gambeson"
+	var badge: Image
+	# The top belt stitch is row 9. Reserve two rows below the visor,
+	# keeping the hem of the front design flush with that stitch.
+	var first_row:=0 if j.fore.y<-.3 else 2
+	if kind=="surcoat" and look.crest!="":
+		badge=Heraldry.design(look.crest)["cloth" if first_row==0 else "breast"]
+	var base:=dye
 	var height := 15 if mail or quilt else 19
+	if kind=="surcoat": height=21
 	for y in range(15 if kind=="hem" else 0,height):
-		var w: int=CHEST[y]
+		var w: int=CHEST[mini(y,18)]
 		if quilt or mail or kind=="surcoat": w+=1
 		if absf(j.fore.x)>.95 and w>2: w-=1
 		for x in range(-w,w+1):
+			if kind=="surcoat" and y>=15:
+				# A front vent opens over the knees and turns with the body.
+				var seam:=roundi(j.fore.x*w)
+				if j.fore.y>.3 and absi(x-seam)<=(y-15)/3: continue
 			var p: Vector2=j.torso+Vector2(x,y-4)
 			var tone:=clampi(5-absi(x+1)/2-int(y>7)-int(x==w)-int(y==0),1,6)
 			if mail:
@@ -211,10 +269,25 @@ func coat(kind: String) -> void:
 				if y in [7,11,14]: tone-=1
 			elif quilt:
 				if posmod(x+y,4)==0 or posmod(x-y,4)==0: tone-=1
+			elif kind=="surcoat" and y>10:
+				var fold:=posmod(x+roundi(j.fore.x*2.),4)
+				if fold==0: tone-=2
+				if fold==1 or y==19: tone+=1
+				if y==20: tone-=1
 			else:
 				if y>11 and (x+5)%4==1: tone-=1
 				if y==17: tone+=1
-			pixel(p,"knstmplh"[clampi(tone,0,6)])
+			var code: String="knstmplh"[clampi(tone,0,6)]
+			pixel(p,code)
+			if badge!=null and y>=first_row and y<9:
+				# Project the visible breast or back panel around the torso.
+				# The rear panel turns the other way across a diagonal.
+				var turn:=atan2(j.fore.x,j.fore.y)
+				if j.fore.y<-.3: turn=wrapf(turn+PI,-PI,PI)
+				var angle:=asin(float(x)/(w+.5))-turn
+				if absf(angle)<=PI/3.:
+					var u:=8.5+sin(angle)*9.2
+					_quartet(origin+Vector2i(p.round()),badge,u,y-first_row,.24+colors[code].v*1.22,base)
 
 func belt() -> void:
 	var p: Vector2=j.torso+Vector2(0,6)
@@ -293,14 +366,7 @@ func held(item: String,p: Vector2,axis: Vector2,far: bool) -> void:
 				sheet.set_pixelv(at,Color("ffe5a0"))
 				surface.set_pixelv(at,Color(.1,.3,1.))
 		"shield","wooden_shield":
-			var width: float=.76+.24*absf(j.fore.y)
-			stamp(p,SHIELD,1,width,far)
-			# Test the displayed direction after handedness reflection.
-			var west: bool=(j.side==0 if mirror else j.side==8)
-			if item=="wooden_shield" and j.fore.y<.3 and not west:
-				for x in range(-3,4):
-					stroke(p+Vector2(x,-5),p+Vector2(x,5-abs(x)),"r" if x%3 else "b")
-				stroke(p+Vector2(-3,0),p+Vector2(3,0),"o")
+			paint_shield(p.round(),item,far)
 		"buckler": stamp(p,BUCKLER)
 		"mace":
 			var end:=p+axis*.67
@@ -316,6 +382,61 @@ func held(item: String,p: Vector2,axis: Vector2,far: bool) -> void:
 			stroke(crossbar,crossbar.lerp(tip,.38),"m" if far else "l")
 			stroke(crossbar-normal*2.,crossbar+normal*2.,"o")
 			pixel(p-dir*3.,"g")
+
+# Project each scanline of the heater before assigning material. In the
+# canonical left-hand pose the east edge turns toward us, while the west
+# pose exposes almost the full face. Handedness reflects the whole pose.
+func paint_shield(p:Vector2,item:String,far:bool) -> void:
+	var back:bool=j.fore.y<-.3
+	var turned:bool=j.fore.x>.6 and not back
+	var width:=4 if j.fore.x>.99 or (mirror and j.fore.x<-.99) else (5 if turned or back else 6)
+	var badge:Image
+	if not back and look.crest!="": badge=Heraldry.design(look.crest).shield
+	for y in SHIELD.size():
+		var extent:int=(SHIELD[y].length()-1-SHIELD[y].count("."))/2
+		var half:=roundi(extent*width/6.)
+		if y==0: half=width-1
+		var row:=p+Vector2(0,y-9)
+		var bevel:bool=turned and j.fore.x<.99 and y>0 and y<17
+		for x in range(-half,half+1):
+			var q:=row+Vector2(x,0)
+			# Edge pixels are never part of the painted inset. The final
+			# three-wide row still has a center texel for the field color.
+			var hidden_lip:bool=turned and j.fore.x>.99 and x==-half and y>0 and half>=3
+			if y==0 or (abs(x)==half and not hidden_lip):
+				var edge:="m" if x<0 else ("t" if back else "m")
+				if y==0: edge="l" if x<0 else "m"
+				elif turned and x>0: edge="l" if y in [2,3,10] else "p"
+				elif j.fore.x<-.5 and j.fore.y>.3: edge="p" if y<12 else "m"
+				elif x>0 and y in [1,8,13]: edge="p"
+				elif x<0 and y in [2,3,10,14]: edge="p"
+				elif y>=17: edge="t"
+				pixel(q,edge)
+				continue
+			if back:
+				var code:="u" if x<0 else "d"
+				if y==1 or abs(x)==half-1: code="v"
+				if y in [2,14] and abs(x)==half-2: code="t"
+				if item=="wooden_shield": code="b" if x%3==0 else "r"
+				if y in [5,12] and abs(x)<4: code="b"
+				if y in [5,12] and abs(x)==3: code="t"
+				if abs(x)==2 and y>5 and y<12: code="r"
+				if x==0 and y>5 and y<12: code="o"
+				if y in [4,13] and x==0: code="m"
+				pixel(q,code)
+				continue
+			var u:=clampf(8.+x*8./(width-1),0.,16.)
+			var light:float=(1.03 if x<0 else .89)-.12*float(y>=12)-.08*float(abs(x)==half-1)
+			if far: light*=.81
+			pixel(q,"v" if x<0 and y<10 else ("u" if y<12 else "d"))
+			if badge:
+				_quartet(origin+Vector2i(q),badge,u,roundi((y-1)*12./16.),light,surcoat_dye())
+		if bevel: pixel(row+Vector2(half+1,0),"s" if y<12 else "n")
+		# Separate the near steel lip from the similarly bright cuirass.
+		if (j.fore.x<-.6 or (mirror and turned)) and j.fore.y>.3 and y>0 and y<18:
+			var lip:=-1 if mirror and turned else 1
+			pixel(row+Vector2(lip*half,0),"l" if y in [2,3,9,13] else "p")
+			pixel(row+Vector2(lip*(half+1),0),"n")
 
 func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 	var item:=primary if side==1 else secondary
@@ -355,7 +476,8 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 		part("lower"+name+str(plate),func():limb(elbow,grip,not front),steel if plate else sleeve,not plate)
 	if undercoat: return
 	if item!="":
-		part("held"+name+str(mirror),func():held(item,grip,blade,not front))
+		var crest:String=look.crest if item in ["shield","wooden_shield"] else ""
+		part("held"+name+str(mirror)+crest,func():held(item,grip,blade,not front))
 	if item not in SHIELDS:
 		part("fist"+name+str(plate),func():stamp(grip,FIST,1,1.,not front),steel if plate else skin,not plate)
 
@@ -383,7 +505,7 @@ func dress(joints: Dictionary) -> void:
 		if not plate:
 			if front_r: arm(1,true,false,true)
 			if front_l: arm(-1,true,false,true)
-		part("surcoat",func():coat("surcoat"),look.banner,true)
+		part("surcoat"+look.crest+str(mirror),func():coat("surcoat"),surcoat_dye(),true)
 	elif plate:
 		part("plate",func():
 			stamp(j.torso+Vector2(0,4),PLATE,j.flip)

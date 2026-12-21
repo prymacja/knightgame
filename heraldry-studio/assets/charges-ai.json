@@ -3,201 +3,201 @@
     "id": "roundel",
     "name": "Roundel",
     "category": "Symbol",
-    "source": "assets/art/roundel.png",
-    "page": "assets/art/roundel.png",
-    "attribution": "AI-generated for Heraldry Studio.",
-    "license": "AI-generated studio artwork",
-    "aiGenerated": true
+    "source": "https://heraldicart.org/roundel/roundel-1.svg",
+    "page": "https://heraldicart.org/roundel/#roundel",
+    "attribution": "Source: Book of Traceable Heraldic Art. Illustration: Mathghamhain Ua Ruadháin. Rasterized and recolored for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
   },
   {
     "id": "lozenge",
     "name": "Lozenge",
     "category": "Symbol",
-    "source": "assets/art/lozenge.png",
-    "page": "assets/art/lozenge.png",
-    "attribution": "AI-generated for Heraldry Studio.",
-    "license": "AI-generated studio artwork",
-    "aiGenerated": true
+    "source": "https://heraldicart.org/lozenge/lozenge-1.svg",
+    "page": "https://heraldicart.org/lozenge/#lozenge",
+    "attribution": "Source: Book of Traceable Heraldic Art. Illustration: Mathghamhain Ua Ruadháin. Rasterized and recolored for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
   },
   {
     "id": "billet",
     "name": "Billet",
     "category": "Symbol",
-    "source": "assets/art/billet.png",
-    "page": "assets/art/billet.png",
-    "attribution": "AI-generated for Heraldry Studio.",
-    "license": "AI-generated studio artwork",
-    "aiGenerated": true
+    "source": "https://heraldicart.org/billet/billet.svg",
+    "page": "https://heraldicart.org/billet/#billet",
+    "attribution": "Source: Book of Traceable Heraldic Art. Illustration: Mathghamhain Ua Ruadháin. Rasterized and recolored for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
   },
   {
     "id": "annulet",
     "name": "Annulet",
     "category": "Symbol",
-    "source": "assets/art/annulet.png",
-    "page": "assets/art/annulet.png",
-    "attribution": "AI-generated for Heraldry Studio.",
-    "license": "AI-generated studio artwork",
-    "aiGenerated": true
+    "source": "https://heraldicart.org/annulet/annulet-1.svg",
+    "page": "https://heraldicart.org/annulet/#annulet",
+    "attribution": "Source: Book of Traceable Heraldic Art. Illustration: Mathghamhain Ua Ruadháin. Rasterized and recolored for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
   },
   {
     "id": "label",
     "name": "Label",
     "category": "Symbol",
-    "source": "assets/art/label.png",
-    "page": "assets/art/label.png",
-    "attribution": "AI-generated for Heraldry Studio.",
-    "license": "AI-generated studio artwork",
-    "aiGenerated": true
+    "source": "https://heraldicart.org/label/label-1.svg",
+    "page": "https://heraldicart.org/label/#label",
+    "attribution": "Source: A Complete Guide to Heraldry. Artist: Graham Johnston. Rasterized and recolored for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
   },
   {
     "id": "mullet",
     "name": "Mullet",
     "category": "Symbol",
-    "source": "assets/art/mullet.png",
-    "page": "assets/art/mullet.png",
-    "attribution": "AI-generated for Heraldry Studio.",
-    "license": "AI-generated studio artwork",
-    "aiGenerated": true
+    "source": "https://heraldicart.org/mullet/mullet-of-5-points-1.svg",
+    "page": "https://heraldicart.org/mullet/#mullet-of-5-points-1",
+    "attribution": "Source: Book of Traceable Heraldic Art. Illustration: Mathghamhain Ua Ruadháin. Rasterized and recolored for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
   },
   {
     "id": "chevron",
     "name": "Chevron",
     "category": "Symbol",
-    "source": "assets/art/chevron.png",
-    "page": "assets/art/chevron.png",
-    "attribution": "AI-generated for Heraldry Studio.",
-    "license": "AI-generated studio artwork",
-    "aiGenerated": true
+    "source": "https://heraldicart.org/chevron/chevron-1-badge.svg",
+    "page": "https://heraldicart.org/chevron/#chevron",
+    "attribution": "Source: Book of Traceable Heraldic Art. Illustration: Mathghamhain Ua Ruadháin. Rasterized and recolored for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
   },
   {
     "id": "gout",
     "name": "Gout",
     "category": "Symbol",
-    "source": "assets/art/gout.png",
-    "page": "assets/art/gout.png",
-    "attribution": "AI-generated for Heraldry Studio.",
-    "license": "AI-generated studio artwork",
-    "aiGenerated": true
+    "source": "https://heraldicart.org/goutte/goutte-1.svg",
+    "page": "https://heraldicart.org/goutte/#goutte",
+    "attribution": "Source: Book of Traceable Heraldic Art. Illustration: Mathghamhain Ua Ruadháin. Rasterized and recolored for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
   },
   {
     "id": "escutcheon",
     "name": "Escutcheon",
     "category": "Symbol",
-    "source": "assets/art/escutcheon.png",
-    "page": "assets/art/escutcheon.png",
-    "attribution": "AI-generated for Heraldry Studio.",
-    "license": "AI-generated studio artwork",
-    "aiGenerated": true
+    "source": "https://heraldicart.org/escutcheon/escutcheon.svg",
+    "page": "https://heraldicart.org/escutcheon/#escutcheon",
+    "attribution": "Source: Book of Traceable Heraldic Art. Illustration: Mathghamhain Ua Ruadháin. Rasterized and recolored for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
   },
   {
     "id": "cross-crosslet",
     "name": "Cross crosslet",
     "category": "Symbol",
-    "source": "assets/art/cross-crosslet.png",
-    "page": "assets/art/cross-crosslet.png",
-    "attribution": "AI-generated for Heraldry Studio.",
-    "license": "AI-generated studio artwork",
-    "aiGenerated": true
+    "source": "https://heraldicart.org/cross-charge/cross-crosslet-1.svg",
+    "page": "https://heraldicart.org/cross-charge/#cross-crosslet",
+    "attribution": "Source: Book of Traceable Heraldic Art. Illustration: Mathghamhain Ua Ruadháin. Rasterized and recolored for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
   },
   {
     "id": "cross-crosslet-fitchy",
     "name": "Cross crosslet fitchée",
     "category": "Symbol",
-    "source": "assets/art/cross-crosslet-fitchy.png",
-    "page": "assets/art/cross-crosslet-fitchy.png",
-    "attribution": "AI-generated for Heraldry Studio.",
-    "license": "AI-generated studio artwork",
-    "aiGenerated": true
+    "source": "https://heraldicart.org/cross-charge/cross-crosslet-fitchy-1.svg",
+    "page": "https://heraldicart.org/cross-charge/#cross-crosslet-fitchy",
+    "attribution": "Source: Viking Answer Lady SVG Images For Heralds. Artist: Gunnvôr silfrahárr. Rasterized and recolored for Heraldry Studio.",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
   },
   {
     "id": "cross-formee",
     "name": "Cross formée",
     "category": "Symbol",
-    "source": "assets/art/cross-formee.png",
-    "page": "assets/art/cross-formee.png",
-    "attribution": "AI-generated for Heraldry Studio.",
-    "license": "AI-generated studio artwork",
-    "aiGenerated": true
+    "source": "https://heraldicart.org/cross-charge/cross-formy-1.svg",
+    "page": "https://heraldicart.org/cross-charge/#cross-formy",
+    "attribution": "Source: Book of Traceable Heraldic Art. Illustration: Mathghamhain Ua Ruadháin. Rasterized and recolored for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
   },
   {
     "id": "cross-patonce",
     "name": "Cross patonce",
     "category": "Symbol",
-    "source": "assets/art/cross-patonce.png",
-    "page": "assets/art/cross-patonce.png",
-    "attribution": "AI-generated for Heraldry Studio.",
-    "license": "AI-generated studio artwork",
-    "aiGenerated": true
+    "source": "https://heraldicart.org/cross-charge/cross-patonce-1.svg",
+    "page": "https://heraldicart.org/cross-charge/#cross-patonce",
+    "attribution": "Source: Viking Answer Lady SVG Images For Heralds. Artist: Gunnvôr silfrahárr. Rasterized and recolored for Heraldry Studio.",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
   },
   {
     "id": "cross-bottony",
     "name": "Cross bottony",
     "category": "Symbol",
-    "source": "assets/art/cross-bottony.png",
-    "page": "assets/art/cross-bottony.png",
-    "attribution": "AI-generated for Heraldry Studio.",
-    "license": "AI-generated studio artwork",
-    "aiGenerated": true
+    "source": "https://heraldicart.org/cross-charge/cross-bottony-1.svg",
+    "page": "https://heraldicart.org/cross-charge/#cross-bottony",
+    "attribution": "Source: Viking Answer Lady SVG Images For Heralds. Artist: Gunnvôr silfrahárr. Rasterized and recolored for Heraldry Studio.",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
   },
   {
     "id": "cross-voided",
     "name": "Cross voided",
     "category": "Symbol",
-    "source": "assets/art/cross-voided.png",
-    "page": "assets/art/cross-voided.png",
-    "attribution": "AI-generated for Heraldry Studio.",
-    "license": "AI-generated studio artwork",
-    "aiGenerated": true
+    "source": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/83/Cross-Voided.svg/1280px-Cross-Voided.svg.png",
+    "page": "https://commons.wikimedia.org/wiki/File:Cross-Voided.svg",
+    "attribution": "Erin Silversmith, based on AnonMoos. Rasterized and color-normalized for Heraldry Studio. Ends closed for use as a bounded charge.",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
   },
   {
     "id": "flaunches",
     "name": "Flaunches",
     "category": "Symbol",
-    "source": "assets/art/flaunches.png",
-    "page": "assets/art/flaunches.png",
-    "attribution": "AI-generated for Heraldry Studio.",
-    "license": "AI-generated studio artwork",
-    "aiGenerated": true
+    "source": "https://heraldicart.org/flaunch/flaunches-1-badge.svg",
+    "page": "https://heraldicart.org/flaunch/#flaunches",
+    "attribution": "Source: Book of Traceable Heraldic Art. Illustration: Mathghamhain Ua Ruadháin. Rasterized and recolored for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
   },
   {
     "id": "crescent",
     "name": "Crescent",
     "category": "Symbol",
-    "source": "assets/art/crescent.png",
-    "page": "assets/art/crescent.png",
-    "attribution": "AI-generated for Heraldry Studio.",
-    "license": "AI-generated studio artwork",
-    "aiGenerated": true
+    "source": "https://heraldicart.org/crescent/crescent-1.svg",
+    "page": "https://heraldicart.org/crescent/#crescent",
+    "attribution": "Source: Book of Traceable Heraldic Art. Illustration: Mathghamhain Ua Ruadháin. Rasterized and recolored for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
   },
   {
     "id": "leopards-head",
     "name": "Leopard’s head cabossed",
     "category": "Animal",
-    "source": "assets/art/leopards-head.png",
-    "page": "assets/art/leopards-head.png",
-    "attribution": "AI-generated for Heraldry Studio.",
-    "license": "AI-generated studio artwork",
-    "aiGenerated": true
+    "source": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4d/Heraldic_leopard%27s_head.svg/1920px-Heraldic_leopard%27s_head.svg.png",
+    "page": "https://commons.wikimedia.org/wiki/File:Heraldic_leopard%27s_head.svg",
+    "attribution": "Hogweard. Rasterized and color-normalized for Heraldry Studio.",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
   },
   {
     "id": "pike",
     "name": "Pike",
     "category": "Animal",
-    "source": "assets/art/pike.png",
-    "page": "assets/art/pike.png",
-    "attribution": "AI-generated for Heraldry Studio.",
-    "license": "AI-generated studio artwork",
-    "aiGenerated": true
+    "source": "https://heraldicart.org/lucy/lucy-4.svg",
+    "page": "https://heraldicart.org/lucy/#lucy-4",
+    "attribution": "Source: Wikimedia Commons. Artist: Orem. License: Public domain. Rasterized and recolored for Heraldry Studio.",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
   },
   {
     "id": "acorn-slipped-and-leaved",
     "name": "Acorn slipped and leaved",
     "category": "Plant",
-    "source": "assets/art/acorn-slipped-and-leaved.png",
-    "page": "assets/art/acorn-slipped-and-leaved.png",
-    "attribution": "AI-generated for Heraldry Studio.",
-    "license": "AI-generated studio artwork",
-    "aiGenerated": true
+    "source": "https://heraldicart.org/acorn/acorn-slipped-and-leaved-1.svg",
+    "page": "https://heraldicart.org/acorn/#acorn-slipped-and-leaved",
+    "attribution": "Source: A Complete Guide to Heraldry. Artist: Graham Johnston. Rasterized and recolored for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
   },
   {
     "id": "maple-leaves-conjoined",
@@ -213,111 +213,111 @@
     "id": "cross-of-toulouse",
     "name": "Cross of Toulouse",
     "category": "Symbol",
-    "source": "assets/art/cross-of-toulouse.png",
-    "page": "assets/art/cross-of-toulouse.png",
-    "attribution": "AI-generated for Heraldry Studio.",
-    "license": "AI-generated studio artwork",
-    "aiGenerated": true
+    "source": "https://heraldicart.org/cross-charge/cross-of-toulouse-1.svg",
+    "page": "https://heraldicart.org/cross-charge/#cross-of-toulouse",
+    "attribution": "Source: Viking Answer Lady SVG Images For Heralds. Artist: Gunnvôr silfrahárr. Rasterized and recolored for Heraldry Studio.",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
   },
   {
     "id": "chess-rook",
     "name": "Chess rook",
     "category": "Object",
-    "source": "assets/art/chess-rook.png",
-    "page": "assets/art/chess-rook.png",
-    "attribution": "AI-generated for Heraldry Studio.",
-    "license": "AI-generated studio artwork",
-    "aiGenerated": true
+    "source": "https://heraldicart.org/chess-piece/chess-rook-1.svg",
+    "page": "https://heraldicart.org/chess-piece/#chess-rook",
+    "attribution": "Source: A Complete Guide to Heraldry. Artist: Graham Johnston. Rasterized and recolored for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
   },
   {
     "id": "george-cross",
     "name": "Cross of St George",
     "category": "Symbol",
-    "source": "assets/art/george-cross.png",
-    "page": "assets/art/george-cross.png",
-    "attribution": "AI-generated for Heraldry Studio.",
-    "license": "AI-generated studio artwork",
-    "aiGenerated": true
+    "source": "https://heraldicart.org/cross-charge/greek-cross.svg",
+    "page": "https://heraldicart.org/cross-charge/#greek-cross",
+    "attribution": "Source: Book of Traceable Heraldic Art. Illustration: Mathghamhain Ua Ruadháin. Rasterized and recolored for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
   },
   {
     "id": "crancelin",
     "name": "Crancelin",
     "category": "Plant",
-    "source": "assets/art/crancelin.png",
-    "page": "assets/art/crancelin.png",
-    "attribution": "AI-generated for Heraldry Studio.",
-    "license": "AI-generated studio artwork",
-    "aiGenerated": true
+    "source": "https://heraldicart.org/crancelin/crancelin-1-badge.svg",
+    "page": "https://heraldicart.org/crancelin/#crancelin",
+    "attribution": "Source: Bergshammar Armorial. Artist unknown. Adapted by Mathghamhain Ua Ruadháin. Rasterized and recolored for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
   },
   {
     "id": "tun",
     "name": "Tun or barrel",
     "category": "Object",
-    "source": "assets/art/tun.png",
-    "page": "assets/art/tun.png",
-    "attribution": "AI-generated for Heraldry Studio.",
-    "license": "AI-generated studio artwork",
-    "aiGenerated": true
+    "source": "https://heraldicart.org/barrel/barrel-3.svg",
+    "page": "https://heraldicart.org/barrel/#barrel-3",
+    "attribution": "Source: Book of Traceable Heraldic Art. Illustration: Mathghamhain Ua Ruadháin. Rasterized and recolored for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
   },
   {
     "id": "shinbone",
     "name": "Shinbone",
     "category": "Object",
-    "source": "assets/art/shinbone.png",
-    "page": "assets/art/shinbone.png",
-    "attribution": "AI-generated for Heraldry Studio.",
-    "license": "AI-generated studio artwork",
-    "aiGenerated": true
+    "source": "https://heraldicart.org/bone/bone.svg",
+    "page": "https://heraldicart.org/bone/#bone",
+    "attribution": "Source: Guillim’s Display of Heraldry. Artist unknown. Adapted by Mathghamhain Ua Ruadháin. Rasterized and recolored for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
   },
   {
     "id": "heart",
     "name": "Heart",
     "category": "Symbol",
-    "source": "assets/art/heart.png",
-    "page": "assets/art/heart.png",
-    "attribution": "AI-generated for Heraldry Studio.",
-    "license": "AI-generated studio artwork",
-    "aiGenerated": true
+    "source": "https://heraldicart.org/heart/heart-1.svg",
+    "page": "https://heraldicart.org/heart/#heart",
+    "attribution": "Source: Book of Traceable Heraldic Art. Illustration: Mathghamhain Ua Ruadháin. Rasterized and recolored for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
   },
   {
     "id": "cross",
     "name": "Cross",
     "category": "Symbol",
-    "source": "assets/art/cross.png",
-    "page": "assets/art/cross.png",
-    "attribution": "AI-generated for Heraldry Studio.",
-    "license": "AI-generated studio artwork",
-    "aiGenerated": true
+    "source": "https://heraldicart.org/cross/cross-couped-2.svg",
+    "page": "https://heraldicart.org/cross/#cross-couped-2",
+    "attribution": "Source: Book of Traceable Heraldic Art. Illustration: Mathghamhain Ua Ruadháin. Rasterized and recolored for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
   },
   {
     "id": "estoile",
     "name": "Estoile",
     "category": "Symbol",
-    "source": "assets/art/estoile.png",
-    "page": "assets/art/estoile.png",
-    "attribution": "AI-generated for Heraldry Studio.",
-    "license": "AI-generated studio artwork",
-    "aiGenerated": true
+    "source": "https://heraldicart.org/estoile/estoile-1.svg",
+    "page": "https://heraldicart.org/estoile/#estoile",
+    "attribution": "Source: Viking Answer Lady SVG Images For Heralds. Artist: Gunnvôr silfrahárr. Rasterized and recolored for Heraldry Studio.",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
   },
   {
     "id": "pentagram-interlaced",
     "name": "Pentagram",
     "category": "Symbol",
-    "source": "assets/art/pentagram-interlaced.png",
-    "page": "assets/art/pentagram-interlaced.png",
-    "attribution": "AI-generated for Heraldry Studio.",
-    "license": "AI-generated studio artwork",
-    "aiGenerated": true
+    "source": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/59/Interlaced_Pentagram.svg/1920px-Interlaced_Pentagram.svg.png",
+    "page": "https://commons.wikimedia.org/wiki/File:Interlaced_Pentagram.svg",
+    "attribution": "AlQaun. Rasterized and color-normalized for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
   },
   {
     "id": "patriarchal-cross",
     "name": "Patriarchal cross",
     "category": "Symbol",
-    "source": "assets/art/patriarchal-cross.png",
-    "page": "assets/art/patriarchal-cross.png",
-    "attribution": "AI-generated for Heraldry Studio.",
-    "license": "AI-generated studio artwork",
-    "aiGenerated": true
+    "source": "https://heraldicart.org/cross-charge/cross-patriarchal-1.svg",
+    "page": "https://heraldicart.org/cross-charge/#patriarchal-cross",
+    "attribution": "Source: Viking Answer Lady SVG Images For Heralds. Artist: Gunnvôr silfrahárr. Rasterized and recolored for Heraldry Studio.",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
   },
   {
     "id": "yin-yang",
@@ -341,23 +341,23 @@
   },
   {
     "id": "argent-cloth-face",
-    "name": "Face on a cloth",
+    "name": "Veronica’s veil",
     "category": "Symbol",
-    "source": "assets/art/argent-cloth-face.png",
-    "page": "assets/art/argent-cloth-face.png",
-    "attribution": "AI-generated for Heraldry Studio.",
-    "license": "AI-generated studio artwork",
-    "aiGenerated": true
+    "source": "https://upload.wikimedia.org/wikipedia/commons/a/a1/Jesus_Coat_of_Arms_1.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Jesus_Coat_of_Arms_1.jpg",
+    "attribution": "Hyghalmen Roll, c. 1450, College of Arms, artist unknown. Veil cropped and color-normalized from the attributed arms of Christ.",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
   },
   {
     "id": "trinity-diagram",
     "name": "Shield of the Trinity diagram",
     "category": "Symbol",
-    "source": "assets/art/trinity-diagram.png",
-    "page": "assets/art/trinity-diagram.png",
-    "attribution": "AI-generated for Heraldry Studio.",
-    "license": "AI-generated studio artwork",
-    "aiGenerated": true
+    "source": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d6/Scutum_fidei_LAT.svg/1280px-Scutum_fidei_LAT.svg.png",
+    "page": "https://commons.wikimedia.org/wiki/File:Scutum_fidei_LAT.svg",
+    "attribution": "AnonMoos. Rasterized and color-normalized for Heraldry Studio.",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
   },
   {
     "id": "ugandan-shield-emblem",
@@ -373,40 +373,40 @@
     "id": "herring",
     "name": "Herring",
     "category": "Animal",
-    "source": "assets/art/herring.png",
-    "page": "assets/art/herring.png",
-    "attribution": "AI-generated for Heraldry Studio.",
-    "license": "AI-generated studio artwork",
-    "aiGenerated": true
+    "source": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/Herring_COA_Element.svg/1920px-Herring_COA_Element.svg.png",
+    "page": "https://commons.wikimedia.org/wiki/File:Herring_COA_Element.svg",
+    "attribution": "MaxxL. Rasterized and color-normalized for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
   },
   {
     "id": "arrow",
     "name": "Arrow",
     "category": "Object",
-    "source": "assets/art/arrow.png",
-    "page": "assets/art/arrow.png",
-    "attribution": "AI-generated for Heraldry Studio.",
-    "license": "AI-generated studio artwork",
-    "aiGenerated": true
+    "source": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/ba/H%C3%A9raldique_meuble_Fl%C3%A8che.svg/1920px-H%C3%A9raldique_meuble_Fl%C3%A8che.svg.png",
+    "page": "https://commons.wikimedia.org/wiki/File:H%C3%A9raldique_meuble_Fl%C3%A8che.svg",
+    "attribution": "Orror / Zigeuner. Rasterized and color-normalized for Heraldry Studio.",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
   },
   {
     "id": "covered-cup",
     "name": "Covered cup",
     "category": "Object",
-    "source": "assets/art/covered-cup.png",
-    "page": "assets/art/covered-cup.png",
-    "attribution": "AI-generated for Heraldry Studio.",
-    "license": "AI-generated studio artwork",
-    "aiGenerated": true
+    "source": "https://heraldicart.org/cup/cup-covered-2.svg",
+    "page": "https://heraldicart.org/cup/#covered-cup-2",
+    "attribution": "Source: Powell Roll. Artist unknown. Rasterized and recolored for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
   },
   {
     "id": "frog",
     "name": "Frog",
     "category": "Animal",
-    "source": "assets/art/frog.png",
-    "page": "assets/art/frog.png",
-    "attribution": "AI-generated for Heraldry Studio.",
-    "license": "AI-generated studio artwork",
-    "aiGenerated": true
+    "source": "https://heraldicart.org/frog/frog-sejant-2.svg",
+    "page": "https://heraldicart.org/frog/#frog-sejant-2",
+    "attribution": "Artist: Ilzolende. Rasterized and recolored for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
   }
 ]

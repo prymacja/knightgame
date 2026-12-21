@@ -9,7 +9,7 @@ const SLOTS = {
   Composition: [],
   'Reference designs': [],
   Templates: [['Classic','template'],['Fantasy','crown']],
-  'Medieval archive': [['Charges','animal'],['Ordinaries','cross'],['Divisions','shield'],['Patterns','template'],['Tinctures','palette'],['Modern examples','book']],
+  'Medieval archive': [['Charges','animal'],['Ordinaries','cross'],['Divisions','shield'],['Patterns','template'],['Tinctures','palette']],
   Settings: [],
   'How-to': []
 };
@@ -55,7 +55,7 @@ let pixelMode=false, pixelSize=96, pixelRevision=0;
 let internationalPresets=[];
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const patternName = (id) => PATTERNS.find((p) => p[1]===id)?.[0] || 'Plain';
-const artName = (id) => artMap.get(id)?.name || 'Unknown';
+  const artName = (id) => artMap.has(id) ? artDisplayName(artMap.get(id)) : 'Unknown';
 const nonCommercial = (art) => /CC BY-NC/i.test(art?.license || art?.attribution || '');
 function toast(message) {
   const el=$('#toast');el.textContent=message;el.classList.add('show');
@@ -319,11 +319,12 @@ function patternThumb(p,i) {
 }
 function artThumb(a) {
   const chosen=state.charge===a.id;
-  return '<button class="thumb charge '+(chosen?'selected':'')+'" data-art="'+esc(a.id)+'" title="'+esc(a.name)+'" aria-label="Choose '+esc(a.name)+'" aria-pressed="'+chosen+'">'+
+    const name=artDisplayName(a);
+    return '<button class="thumb charge '+(chosen?'selected':'')+'" data-art="'+esc(a.id)+'" title="'+esc(name)+'" aria-label="Choose '+esc(name)+'" aria-pressed="'+chosen+'">'+
     '<img alt="" src="'+esc(artUrl(a.id,state.colors.charge,state.colors.outline))+'">'+
     (nonCommercial(a)?'<span class="license-badge" title="Noncommercial license" aria-hidden="true">NC</span>':'')+
     (a.aiGenerated?'<span class="ai-badge">AI</span>':a.aiAssisted?'<span class="ai-badge">AI edit</span>':'')+
-    '<span class="thumb-label">'+esc(a.name)+'</span></button>';
+      '<span class="thumb-label">'+esc(name)+'</span></button>';
 }
 function renderResults() {
   const el=$('#results');if (!el) return;
@@ -333,7 +334,7 @@ function renderResults() {
       (!allowed||allowed.includes(p[1]))&&searchMatches(p[0])?patternThumb(p,i):'').join('')+'</div>';
   } else if (section==='Main charge') {
     const category={Animals:'Animal',Objects:'Object',Plants:'Plant',Symbols:'Symbol'}[sub];
-    const items=catalog.filter((a) => a.category===category && searchMatches(a.name));
+    const items=catalog.filter((a) => selectableArt(a) && a.category===category && searchMatches(artDisplayName(a)+' '+a.id+(a.id==='boreyko'?' Borejko Boreiko':'')));
     el.innerHTML='<div class="thumb-grid">'+items.map(artThumb).join('')+'</div>'+
       (!items.length?'<p class="panel-note">No matching artwork.</p>':'');
   } else if (section==='Templates') {
@@ -439,7 +440,7 @@ function archiveDialog(id) {
   let body='<p><strong>'+esc(e.category)+' · '+esc(e.confidence)+'</strong>'+(e.date?'<br>'+esc(e.date)+' · '+esc(e.region):'')+'</p><p>'+esc(e.summary)+'</p>'+
     '<h3>Evidence</h3><ul>'+(e.evidence||[]).filter((s) => /^https?:\/\//.test(s.url)).map((s) =>
       '<li><a href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer">'+esc(s.title)+'</a></li>').join('')+'</ul>';
-  const arts=state.advanced?[]:(e.artIds||[]).filter((a) => artMap.has(a) && artMap.get(a).category!=='Top');
+  const arts=state.advanced?[]:(e.artIds||[]).filter((a) => selectableArt(artMap.get(a)));
   if (arts.length) body+='<p>These are modern illustrations of related motifs. Their exact poses may differ from the evidence.</p>'+
     arts.map((a) => '<button class="panel-button" data-archive-art="'+esc(a)+'">Use '+esc(artName(a))+'</button>').join('');
   const patterns={pale:'pale',fess:'fess',bend:'bend','bend-sinister':'sinister',chevron:'chevron',chief:'chief',saltire:'saltire',cross:'cross',bordure:'bordure','per-pale':'perpale','per-fess':'perfess',quarterly:'quarterly','per-saltire':'persaltire',paly:'paly',barry:'barry',bendy:'bendy',chequy:'chequy',lozengy:'lozengy',semy:'semy'};
@@ -485,8 +486,9 @@ function randomize() {
   const pick=(a) => a[Math.floor(Math.random()*a.length)];
   change(() => {
     state.advanced=null;
+    state.reference=null;
     state.pattern=pick(PATTERNS)[1];
-    state.charge=pick(catalog.filter((a) => a.category!=='Top')).id;
+    state.charge=pick(catalog.filter(a=>selectableArt(a) && !nonCommercial(a))).id;
     state.flipPattern=false;state.flipCharge=false;
     const p=pick(PALETTES);
     Object.assign(state.colors,{field:p[1],pattern:p[2],charge:p[3],outline:'#101010'});
@@ -656,7 +658,7 @@ document.addEventListener('click',(event) => {
   if (d.section) {navigate(d.section,null,true);return;}
   if (d.sub) {navigate(d.parent,d.sub);return;}
   if (d.pattern) {change(() => {state.pattern=d.pattern;});return;}
-  if (d.art && artMap.has(d.art)) {
+  if (d.art && selectableArt(artMap.get(d.art))) {
     change(() => {state.charge=d.art;});return;
   }
   if (['flipPattern','flipCharge'].includes(d.flip)) {
@@ -671,7 +673,7 @@ document.addEventListener('click',(event) => {
   if (d.archive) {archiveDialog(d.archive);return;}
   if (d.archiveArt) {
     const a=artMap.get(d.archiveArt);if(!a)return;
-    if (a.category!=='Top') change(() => {state.charge=a.id;});
+    if (selectableArt(a)) change(() => {state.charge=a.id;});
     $('#dialog').close();return;
   }
   if (d.archivePattern) {change(() => {state.pattern=d.archivePattern;});$('#dialog').close();return;}
@@ -768,7 +770,7 @@ async function boot() {
     if (!response.ok) throw new Error('Catalog unavailable');
     catalog=(await response.json()).filter((a) => a.category!=='Top');
     const ids=new Set(catalog.map((a) => a.id));
-    for (const manifest of ['assets/charges-extra.json','assets/charges-coverage.json','assets/charges-ai.json','assets/charges-reference.json']) {
+    for (const manifest of ['assets/charges-extra.json','assets/charges-coverage.json','assets/charges-ai.json','assets/charges-reference.json','assets/charges-medieval.json','assets/charges-boreyko.json','assets/charges-site.json']) {
       try {
         const extra=await fetch(manifest);
         if (extra.ok) {
@@ -803,9 +805,16 @@ async function boot() {
     for (const path of ['assets/international-presets.json','assets/international-home-presets.json','assets/international-studies.json']) {
       try {
         const r=await fetch(path);
-        if (r.ok) internationalPresets.push(...(await r.json()).map((p) => ({...p,design:advNormalize(p.design)})));
+        if (r.ok) internationalPresets.push(...(await r.json()).map((p) => ({...p,design:advNormalize(advPrepareReference(p.design))})));
       } catch (error) {console.warn('Reference designs unavailable',error);}
     }
+    try {
+      const r=await fetch('assets/reference-scope.json');
+      if (r.ok) {
+        const scope=new Set(await r.json());
+        internationalPresets=internationalPresets.filter((p) => scope.has(p.id));
+      }
+    } catch (error) {console.warn('Reference selection unavailable',error);}
     try {
       const r=await fetch('assets/medieval.json');
       if (r.ok) {

@@ -37,8 +37,9 @@ function advUiArt(key,value) {
   const groups=['Animal','Object','Plant','Symbol'];
   let html='';
   if (value && !artMap.has(value)) html+='<option selected value="'+esc(value)+'">Missing artwork · '+esc(value)+'</option>';
+  else if (value && !selectableArt(artMap.get(value))) html+='<option selected disabled value="'+esc(value)+'">Legacy artwork · '+esc(artMap.get(value).name)+'</option>';
   for (const group of groups) {
-    const items=[...artMap.values()].filter((a) => a.category===group).sort((a,b) => a.name.localeCompare(b.name));
+    const items=[...artMap.values()].filter((a) => selectableArt(a) && a.category===group).sort((a,b) => a.name.localeCompare(b.name));
     if (items.length) html+='<optgroup label="'+group+'">'+items.map((a) =>
       '<option value="'+esc(a.id)+'"'+(a.id===value?' selected':'')+'>'+esc(a.name)+
       (a.aiGenerated?' · AI generated':a.aiAssisted?' · AI-assisted':'')+'</option>').join('')+'</optgroup>';
@@ -161,7 +162,7 @@ function renderAdvancedEditor() {
   });
   if (!design.layers?.length) html+='<p class="adv-ui-note">This region has no layers.</p>';
   html+='</div><div class="adv-ui-actions">'+advUiButton('add-ordinary','Add ordinary')+
-    advUiButton('add-charges','Add charge')+advUiButton('add-lettering','Add lettering')+
+    advUiButton('add-charges','Add charge')+
     advUiButton('add-escutcheon','Add inner shield')+'</div></div>';
   return html;
 }
@@ -245,7 +246,6 @@ function handleAdvancedClick(button) {
     const layers=design.layers, field=design.field, i=advUiLayer;
     if (action==='add-ordinary') {layers.push({type:'ordinary',kind:'fess',color:advColor('gules'),count:1,line:'straight'});advUiLayer=layers.length-1;}
     else if (action==='add-charges') {layers.push({type:'charges',art:state.charge||'roundel',color:state.colors.charge,count:1,layout:'center'});advUiLayer=layers.length-1;}
-    else if (action==='add-lettering') {layers.push({type:'lettering',text:'SPQR',color:state.colors.charge,box:[10,23,80,42]});advUiLayer=layers.length-1;}
     else if (action==='add-escutcheon') {layers.push({type:'escutcheon',box:[30,40,40,50],design:{field:{kind:'solid',colors:[advColor('argent')]},layers:[]}});advUiLayer=layers.length-1;}
     else if (action==='remove-layer' && layers[i]) {layers.splice(i,1);advUiLayer=Math.max(0,i-1);advUiPath=advUiPath.filter((p) => p!=='e'+i);}
     else if (action==='move-up' && layers[i] && i<layers.length-1) {[layers[i],layers[i+1]]=[layers[i+1],layers[i]];advUiLayer=i+1;}

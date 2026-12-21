@@ -6,7 +6,7 @@ const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
-const manifests = ['catalog','charges-extra','charges-coverage','charges-ai','charges-reference'];
+const manifests = ['catalog','charges-extra','charges-coverage','charges-ai','charges-reference','charges-medieval','charges-boreyko','charges-site'];
 const records = (name) => JSON.parse(read('assets/' + name + '.json').replace(/^\uFEFF/, ''));
 const extra = records('charges-extra');
 const coverage = records('charges-coverage');
@@ -76,6 +76,47 @@ test('pattern and charge flips are independent and included in composition', () 
   assert.match(run('composition()'), /translate\(600 0\) scale\(-1 1\)/);
 });
 
+test('historical selection hides excluded artwork while retaining legacy rendering', () => {
+  const run=studio();
+  for (const id of ['yin-yang','ugandan-shield-emblem','roman-letters-spqr']) {
+    assert.equal(run(`selectableArt(artMap.get('${id}'))`),false,id);
+  }
+  assert.equal(run("selectableArt(artMap.get('lion-1'))"),true);
+  assert.equal(run("selectableArt(artMap.get('coverage-helm-affronty-1'))"),true);
+  assert.ok(urlPng(run("artUrl('roman-letters-spqr', '#123456', '#234567')")).length>0);
+});
+
+test('repeated vertical charges use the available width', () => {
+  const run=studio();
+  const boxes=JSON.parse(run("JSON.stringify(advChargeBoxes({art:'lion-passant-1',count:3,layout:'pale'}))"));
+  assert.equal(boxes.length,3);
+  assert.ok(boxes.every(b => b[2]>=70 && b[3]<40));
+  assert.ok(boxes[0][1]<boxes[1][1] && boxes[1][1]<boxes[2][1]);
+  assert.equal(JSON.parse(run("JSON.stringify(advChargeBoxes({art:'roundel',count:6,layout:'center'}))")).length,6);
+});
+
+test('curated reference designs exclude removed artwork and retain source links', () => {
+  const run=studio();
+  const scope=new Set(records('reference-scope'));
+  const rows=['international-presets','international-home-presets','international-studies'].flatMap(records)
+    .filter(p=>scope.has(p.id));
+  assert.equal(rows.length,scope.size);
+  assert.ok(rows.length>400);
+  function check(design,id) {
+      if (design.field.charge) assert.equal(run(`!!artMap.get(${JSON.stringify(design.field.charge)}) && !OUT_OF_SCOPE_ART.has(${JSON.stringify(design.field.charge)})`),true,id);
+    for (const part of design.field.parts||[]) check(part,id);
+    for (const layer of design.layers||[]) {
+      assert.notEqual(layer.type,'lettering',id);
+        if (layer.type==='charges') assert.equal(run(`!!artMap.get(${JSON.stringify(layer.art)}) && !OUT_OF_SCOPE_ART.has(${JSON.stringify(layer.art)})`),true,id+': '+layer.art);
+      if (layer.type==='escutcheon') check(layer.design,id);
+    }
+  }
+  for (const row of rows) {
+    assert.match(row.source,/^https:\/\/www\.internationalheraldry\.com\//,row.id);
+    check(row.design,row.id);
+  }
+});
+
 test('optical fitting keeps artwork within its box and raises the default charge', () => {
   const run=studio();
   for (const art of artwork) {
@@ -136,8 +177,9 @@ test('artwork is high-resolution indexed PNG with unique IDs and provenance', ()
     assert.equal(crc32(b.subarray(plte.start,plte.end)),plte.crc,a.id);
     assert.ok(a.attribution && a.source && a.page,a.id);
   }
-  assert.ok(records('charges-ai').every((a) => a.aiGenerated));
-  assert.equal(artwork.find((a) => a.id==='coverage-moors-head-couped-1').aiAssisted,true);
+  assert.ok(artwork.find((a) => a.id==='coverage-moors-head-couped-1').source.startsWith('https://heraldicart.org/'));
+  assert.equal(artwork.find((a) => a.id==='coverage-moors-head-couped-1').aiAssisted,undefined);
+  assert.ok(artwork.some((a) => a.id==='latin-cross'));
 });
 
 test('AI provenance is visible in the library and exported credits', () => {
@@ -146,7 +188,19 @@ test('AI provenance is visible in the library and exported credits', () => {
   run("state.charge='roman-letters-spqr'");
   assert.match(run('creditText()'), /AI-generated artwork/);
   run("state.charge='coverage-moors-head-couped-1'");
-  assert.match(run('creditText()'), /AI-assisted adaptation/);
+  assert.doesNotMatch(run('creditText()'), /AI-assisted adaptation/);
+  for (const id of ['yin-yang','roman-letters-spqr','ugandan-shield-emblem','maple-leaves-conjoined',
+      'reference-maple-leaf','coverage-icicle']) {
+    assert.equal(run(`selectableArt(artMap.get('${id}'))`),false,id);
+  }
+  assert.equal(run("selectableArt(artMap.get('latin-cross'))"),true);
+  assert.equal(run("selectableArt(artMap.get('reference-fasces'))"),true);
+  assert.equal(run("selectableArt(artMap.get('boreyko'))"),true);
+  assert.equal(run("artDisplayName(artMap.get('latin-cross'))"),'Christian cross (Latin)');
+  assert.equal(run("selectableArt(artMap.get('castle-3'))"),false);
+  assert.equal(run("selectableArt(artMap.get('extra-castle-14'))"),true);
+  assert.deepEqual(artwork.filter(a => (a.aiGenerated || a.aiAssisted) &&
+    run(`selectableArt(artMap.get('${a.id}'))`)).map(a => a.id),[]);
 });
 
 test('credits preserve source licenses and flag noncommercial artwork', () => {

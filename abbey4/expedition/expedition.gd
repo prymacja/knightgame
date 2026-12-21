@@ -114,6 +114,7 @@ func _start_run() -> void:
 	inventory = Inventory.new()
 	run = store.new_run(selected_slot, seed_value, selected_profile if not selected_profile.is_empty() else STARTER)
 	Store.restore_inventory(inventory, run.inventory)
+	_sync_crest()
 	if not checkpoint():
 		run = {}
 		return
@@ -128,10 +129,14 @@ func _resume_slot(slot: int) -> void:
 	run = saved
 	inventory = Inventory.new()
 	Store.restore_inventory(inventory, run.inventory)
+	_sync_crest()
 	if run.get("torch", 0) > 0 and not inventory.owns("torch"):
 		inventory.add_to_backpack("torch")
 	run.erase("torch")
 	_restore_location()
+
+func _sync_crest() -> void:
+	inventory.appearance.crest=preload("res://heraldry.gd").profile_id(run.profile)
 
 func _restore_location() -> void:
 	if run.location == "floor":
@@ -174,6 +179,7 @@ func _edit_run_character() -> void:
 	creator.back_requested.connect(_restore_location.call_deferred)
 	creator.character_confirmed.connect(func(profile: Dictionary):
 		run.profile = profile.duplicate(true)
+		_sync_crest()
 		_restore_location.call_deferred()
 	)
 	stage = creator
@@ -639,6 +645,7 @@ func _finish_death() -> void:
 
 func escape() -> void:
 	if is_instance_valid(stage) and stage is Creator:
+		if stage.dismiss_prompt(): return
 		stage.back_requested.emit()
 	elif run.is_empty():
 		if is_instance_valid(stage):

@@ -1,0 +1,132 @@
+[
+  {
+    "id": "medieval-lion-guardant",
+    "name": "Lion Guardant",
+    "category": "Animal",
+    "source": "https://heraldicart.org/lion/lion-guardant.svg",
+    "page": "https://heraldicart.org/lion/#lion-guardant",
+    "attribution": "Source: A Complete Guide to Heraldry. Artist: Graham Johnston. Rasterized and recolored for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "medieval-lion-regardant",
+    "name": "Lion Regardant",
+    "category": "Animal",
+    "source": "https://heraldicart.org/lion/lion-regardant-1.svg",
+    "page": "https://heraldicart.org/lion/#lion-regardant",
+    "attribution": "Source: A Complete Guide to Heraldry. Artist: Graham Johnston. Rasterized and recolored for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "medieval-lion-sejant-guardant",
+    "name": "Lion Sejant Guardant",
+    "category": "Animal",
+    "source": "https://heraldicart.org/lion/lion-sejant-guardant.svg",
+    "page": "https://heraldicart.org/lion/#lion-sejant-guardant",
+    "attribution": "Source: A Complete Guide to Heraldry. Artist: Graham Johnston. Adapted by Saewynn aet Cnolle. Rasterized and recolored for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "medieval-lion-sejant-regardant",
+    "name": "Lion Sejant Regardant",
+    "category": "Animal",
+    "source": "https://heraldicart.org/lion/lion-sejant-regardant.svg",
+    "page": "https://heraldicart.org/lion/#lion-sejant-regardant",
+    "attribution": "Artist: Ræv Kolfinnsson. Rasterized and recolored for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "medieval-lion-statant-guardant",
+    "name": "Lion Statant Guardant",
+    "category": "Animal",
+    "source": "https://heraldicart.org/lion/lion-statant-guardant.svg",
+    "page": "https://heraldicart.org/lion/#lion-statant-guardant",
+    "attribution": "Source: A Complete Guide to Heraldry. Artist: Mr. G.W. Eve. Rasterized and recolored for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "medieval-lion-couchant-head-lowered",
+    "name": "Lion Couchant Head Lowered",
+    "category": "Animal",
+    "source": "https://heraldicart.org/lion/lion-couchant-head-lowered-1.svg",
+    "page": "https://heraldicart.org/lion/#lion-couchant-head-lowered",
+    "attribution": "Source: Workes of Armorie. Artist: John Bossewell. Rasterized and recolored for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "medieval-lion-queue-nowed",
+    "name": "Lion Queue Nowed",
+    "category": "Animal",
+    "source": "https://heraldicart.org/lion/lion-queue-nowed-2.svg",
+    "page": "https://heraldicart.org/lion/#lion-queue-nowed-2",
+    "attribution": "Source: A Complete Guide to Heraldry. Artist: Graham Johnston. Rasterized and recolored for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "medieval-lion-couchant",
+    "name": "Lion Couchant",
+    "category": "Animal",
+    "source": "https://heraldicart.org/lion/lion-couchant-1.svg",
+    "page": "https://heraldicart.org/lion/#lion-couchant",
+    "attribution": "Source: A Complete Guide to Heraldry. Artist: Graham Johnston. Rasterized and recolored for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "medieval-axe",
+    "name": "Axe",
+    "category": "Object",
+    "source": "https://heraldicart.org/axe/axe-2.svg",
+    "page": "https://heraldicart.org/axe/#axe-2",
+    "attribution": "Source: Viking Answer Lady SVG Images For Heralds. Artist: Gunnvôr silfrahárr. Rasterized and recolored for Heraldry Studio.",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "id": "medieval-mitre",
+    "name": "Mitre",
+    "category": "Object",
+    "source": "https://heraldicart.org/mitre/mitre-1.svg",
+    "page": "https://heraldicart.org/mitre/#mitre",
+    "attribution": "Source: Insignia Anglica. Artist unknown. Adapted by Forveleth Dunde. Rasterized and recolored for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "medieval-dolphin",
+    "name": "Dolphin",
+    "category": "Animal",
+    "source": "https://heraldicart.org/dolphin/dolphin-6.svg",
+    "page": "https://heraldicart.org/dolphin/#dolphin-6",
+    "attribution": "Source: The Deidis of Armorie. Artist: Adam Loutfut. Adapted by Saewynn aet Cnolle. Rasterized and recolored for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "medieval-ermine-spot",
+    "name": "Ermine Spot",
+    "category": "Symbol",
+    "source": "https://heraldicart.org/ermine-spot/ermine-spot-4.svg",
+    "page": "https://heraldicart.org/ermine-spot/#ermine-spot-4",
+    "attribution": "Source: Viking Answer Lady SVG Images For Heralds. Artist: Gunnvôr silfrahárr. Adapted from Armorial de Gilles Le Bouvier. Rasterized and recolored for Heraldry Studio.",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "id": "latin-cross",
+    "name": "Latin cross (Christian cross)",
+    "category": "Symbol",
+    "source": "https://heraldicart.org/cross-charge/cross-latin-or-passion-cross.svg",
+    "page": "https://heraldicart.org/cross-charge/#latin-cross-or-passion-cross",
+    "attribution": "Source: Book of Traceable Heraldic Art. Illustration: Mathghamhain Ua Ruadháin. Rasterized and recolored for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  }
+]

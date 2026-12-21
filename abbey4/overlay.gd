@@ -3,6 +3,7 @@ extends Node2D
 const StyleHUDCatalog = preload("res://styles/catalog.gd")
 var style_hud = preload("res://styles/hud.gd").new()
 const RELICS = preload("res://art/relics.png")
+const Arms=preload("res://heraldry.gd")
 const PARCHMENT := Color("e1d3b1")
 const GOLD := Color("b19563")
 const DARK := Color("100f0d")
@@ -176,6 +177,13 @@ func _barrier(target: Node2D) -> void:
 		target.draw_texture_rect_region(mask,Rect2(crop.position-origin,crop.size),crop)
 	target.draw_set_transform(Vector2.ZERO)
 
+func _draw_crest() -> void:
+	var icon:=Arms.shield_icon(game.inventory.appearance.get("crest",""))
+	var face_rect:=Rect2(27,15,66,82)
+	draw_texture_rect(icon,face_rect.grow(5.),false,Color.BLACK)
+	draw_texture_rect(icon,face_rect.grow(3.),false,Color("9e7042"))
+	draw_texture_rect(icon,face_rect,false)
+
 func _draw() -> void:
 	var expedition: bool = game.has_method("floor_title")
 	var title := String(game.floor_title()) if expedition else "Level %d" % (game.wave+1)
@@ -187,7 +195,7 @@ func _draw() -> void:
 	else:
 		_bar(43,184,game.hp,Color("9d332a"),12)
 		_bar(62,142,game.stamina,Color("798d72"),6)
-		draw_texture_rect_region(RELICS,Rect2(17,9,83,86),Rect2(1474,0,685,695))
+		_draw_crest()
 		if game.god_mode():
 			_words("God mode",Vector2(1148,91),16,GOLD)
 		_words(title,Vector2(1148,44),17)

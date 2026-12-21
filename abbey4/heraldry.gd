@@ -1,0 +1,168 @@
+extends RefCounted
+
+# The studio and the built-in designs share one input: a transparent heater.
+# Keep the undamaged pigments separate from the weathered menu illustration.
+const HOUSES := {"cross":"Ash Cross", "keep":"Blackpine", "moon":"Vigil"}
+const FIELDS := {"cross":Color("913b31"), "keep":Color("315846"), "moon":Color("344461")}
+const CHARGES := {"cross":Color("e2d5ad"), "keep":Color("dbad5e"), "moon":Color("d4d7c7")}
+static var _cache := {}
+
+static func resolve(id: String) -> String:
+	return id if HOUSES.has(id) or _cache.has(id) else "cross"
+
+static func design(id: String) -> Dictionary:
+	id = resolve(id)
+	if not _cache.has(id):
+		_cache[id] = from_image(_example(id))
+	return _cache[id]
+
+static func shield_icon(id:String) -> Texture2D:
+	if id!="": return design(id).icon
+	if not _cache.has("blank"):
+		var field:=_example("cross")
+		for y in field.get_height():
+			for x in field.get_width():
+				if field.get_pixel(x,y).a>0.: field.set_pixel(x,y,Color("52493b"))
+		_cache.blank=from_image(field)
+	return _cache.blank.icon
+
+static func register(data: Dictionary, preview:=false) -> String:
+	var encoded: String=data.get("png","")
+	if encoded.is_empty() or encoded.length()>200000 or not data.get("project") is Dictionary: return ""
+	var id: String="preview" if preview else "custom-"+encoded.sha256_text()
+	if not preview and _cache.has(id): return id
+	var source:=Image.new()
+	if source.load_png_from_buffer(Marshalls.base64_to_raw(encoded))!=OK: return ""
+	if source.get_size()!=Vector2i(128,128): return ""
+	# Subdue saturated editor tinctures while keeping light/dark contrasts.
+	for y in 128:
+		for x in 128:
+			var c:=source.get_pixel(x,y)
+			if c.a==0.: continue
+			c=c.lerp(Color(c.v,c.v*.94,c.v*.82),.19)
+			c*=.86
+			c.a=1.
+			source.set_pixel(x,y,c)
+	var result:=from_image(source)
+	if result.is_empty(): return ""
+	_cache[id]=result
+	return id
+
+static func profile_id(profile: Dictionary) -> String:
+	if profile.has("arms"):
+		var id:=register(profile.arms)
+		if id!="": return id
+	return resolve(profile.crest) if profile.get("crest","")!="" else ""
+
+static func starter(id: String) -> Dictionary:
+	var key:=id if HOUSES.has(id) else "cross"
+	var field: String="#"+FIELDS[key].to_html(false)
+	var ink: String="#"+CHARGES[key].to_html(false)
+	var art: String={"cross":"cross-formee","keep":"tower-1","moon":"crescent-1"}[key]
+	var project:={"version":2,"name":HOUSES[key],"charge":art,
+		"colors":{"field":field,"charge":ink,"outline":"#251f1b"}}
+	if key=="moon":
+		project.advanced={"field":{"kind":"solid","colors":[field]},"layers":[
+			{"type":"charges","color":ink,"art":art,"box":[4,24,92,98]},
+			{"type":"charges","color":ink,"art":"mullet-of-4-points-1","box":[30,5,40,44]}]}
+	return project
+
+static func _example(id: String) -> Image:
+	var image := Image.create_empty(33,41,false,Image.FORMAT_RGBA8)
+	for y in 41:
+		for i in 33:
+			var x := i-16
+			var a := absi(x)
+			if y > 19 and a > roundi(16.*sqrt(1.-pow((y-19.)/21.,2.))):
+				continue
+			var mark := false
+			match id:
+				"cross":
+					var b := absi(y-17)
+					var arm := maxi(a,b)
+					mark = arm <= 12 and mini(a,b) <= 1 + arm*arm/30
+					mark = mark or absi(a-10)+absi(b-10) <= 2
+				"keep":
+					# Battlements, arrow slits and an open, pointed gate.
+					mark = y >= 5 and y <= 13 and a <= 12 and (y >= 10 or a <= 2 or a >= 7)
+					if y >= 15 and y <= 29:
+						mark = a <= (9 if y >= 27 else 8)
+						if (a == 5 and y <= 18) or (y >= 19 and a <= mini(4,y-18)):
+							mark = false
+					if y == 14 and a <= 8: mark = a%4 != 2
+				"moon":
+					var b := absi(y-10)
+					mark = a+b <= 4 or (mini(a,b) <= 1 and maxi(a,b) <= 6)
+					mark = mark or (x*x+(y-18)*(y-18) <= 156 and x*x+(y-12)*(y-12) > 110)
+			image.set_pixel(i,y,CHARGES[id] if mark else FIELDS[id])
+	return image
+
+# Crop transparent export padding, then vote for actual pigments within each
+# cell. Averaging the colours themselves turns narrow charges into brown fog.
+static func _reduce(source: Image, w: int, h: int) -> Image:
+	var result := Image.create_empty(w,h,false,Image.FORMAT_RGBA8)
+	for y in h:
+		for x in w:
+			var votes := {}
+			var best := 0
+			var winner := Color.TRANSPARENT
+			for j in 5:
+				for i in 5:
+					var c := source.get_pixel(int((x+(i+.5)/5.)*source.get_width()/w),
+						int((y+(j+.5)/5.)*source.get_height()/h))
+					if c.a < .5: continue
+					c.a = 1.
+					var weight := 3 if i == 2 and j == 2 else 1
+					votes[c] = votes.get(c,0)+weight
+					if votes[c] > best:
+						best = votes[c]
+						winner = c
+			if best > 0: result.set_pixel(x,y,winner)
+	return result
+
+static func from_image(source: Image) -> Dictionary:
+	if source == null or source.is_empty(): return {}
+	var bounds := source.get_used_rect()
+	if bounds.size.x < 7 or bounds.size.y < 9: return {}
+	var cropped:=source.get_region(bounds)
+	var field := _reduce(cropped,33,41)
+	# Sample inside the rim. A large central charge can occupy more pixels
+	# than the field itself, especially on a small shield.
+	var dye := Color.TRANSPARENT
+	var samples := {}
+	var best := 0
+	for y in range(2,25):
+		for x in range(2,31):
+			if y>3 and x>3 and x<29: continue
+			var pigment := field.get_pixel(x,y)
+			if pigment.a==0.: continue
+			samples[pigment]=samples.get(pigment,0)+1
+			if samples[pigment]>best:
+				best=samples[pigment]
+				dye=pigment
+	if best==0: return {}
+	var icon := field.duplicate() as Image
+	for y in 41:
+		for x in 33:
+			var c := field.get_pixel(x,y)
+			if c.a == 0.: continue
+			var edge := false
+			var relief := 0.
+			for d in [Vector2i.UP,Vector2i.LEFT,Vector2i.DOWN,Vector2i.RIGHT]:
+				var p := Vector2i(x,y)+Vector2i(d)
+				if not Rect2i(0,0,33,41).has_point(p) or field.get_pixelv(p).a == 0.:
+					edge = true
+				elif field.get_pixelv(p) != c:
+					relief += .12 if d.x+d.y < 0 else -.14
+			var wear := posmod(x*73+y*37+x*y*11,97)
+			var light := .94 if x < 15 else .75
+			if (x+y)%2 == 0 and x >= 9 and x <= 20: light = .85
+			if wear < 8: light -= .23
+			if edge:
+				c = Color("ac8756") if (x < 15 or y == 0) and wear > 15 else Color("624936")
+			else:
+				c *= light+relief
+				c.a = 1.
+			icon.set_pixel(x,y,c)
+	return {"dye":dye, "icon":ImageTexture.create_from_image(icon), "shield":_reduce(cropped,18,26),
+		"cloth":_reduce(cropped,18,18), "breast":_reduce(cropped,18,14)}

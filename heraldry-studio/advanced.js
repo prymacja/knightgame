@@ -44,6 +44,20 @@ function advFromSimple(s) {
   layers.push({type:'charges',art:s.charge,color:c.charge,count:1,layout:'center',flip:s.flipCharge===true});
   return advNormalize({field,layers});
 }
+// The linked drawings use elongated passant lions in a pale. Their source
+// tracings have a compact silhouette, so fit these particular reference rows
+// to the horizontal space available.
+function advPrepareReference(design) {
+  if (!design) return design;
+  for (const part of design.field?.parts||[]) advPrepareReference(part);
+  const passant=new Set(['lion-passant-1','coverage-lion-passant-6',
+    'coverage-lion-passant-guardant-4','reference-lion-passant-reguardant']);
+  for (const layer of design.layers||[]) {
+    if (layer.type==='charges' && layer.layout==='pale' && layer.count>1 && passant.has(layer.art)) layer.stretch=true;
+    if (layer.type==='escutcheon') advPrepareReference(layer.design);
+  }
+  return design;
+}
 function advColor(value, fallback='#101010') {
   const key=String(value||'').toLowerCase().replace(/é/g,'e').replace(/\s+/g,'-');
   return /^#[\da-f]{6}$/i.test(key)?key:(ADV_COLORS[key]||fallback);
@@ -86,7 +100,7 @@ function advNormalize(raw, depth=0) {
       return out;
     }
     if (l.type==='lettering') {
-      return {type:'lettering',text:String(l.text||'SPQR').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6)||'SPQR',
+      return {type:'lettering',text:String(l.text||'A').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6)||'A',
         color,box:advBox(l.box||[10,23,80,42]),flip:l.flip===true,rotate:advNumber(l.rotate,0,-180,180)};
     }
     if (l.type==='escutcheon' && depth<5) {
@@ -164,7 +178,16 @@ function advRegions(kind,count=8,line='straight',boxes=null) {
     case 'quarterly': {
       const n=[4,6,9,11,12,16].includes(count)?count:4;
       const cols=n===4?2:n===6?3:n===9?3:n<=12?3:4, rows=Math.ceil(n/cols);
-      return Array.from({length:n},(_,i) => rect((i%cols)*W/cols,Math.floor(i/cols)*H/rows,W/cols,H/rows));
+      return Array.from({length:n},(_,i) => {
+        const x=(i%cols)*W/cols,y=Math.floor(i/cols)*H/rows,w=W/cols,h=H/rows;
+        if (line==='straight') return rect(x,y,w,h);
+        const hEdge=(a,b,inside) => inside?advEdge(a,b,line,2):[a,b];
+        const top=hEdge([x,y],[x+w,y],y>0);
+        const right=hEdge([x+w,y],[x+w,y+h],x+w<W-.01);
+        const bottom=hEdge([x,y+h],[x+w,y+h],y+h<H-.01).reverse();
+        const left=hEdge([x,y],[x,y+h],x>0).reverse();
+        return [...top.slice(0,-1),...right.slice(0,-1),...bottom.slice(0,-1),...left.slice(0,-1)];
+      });
     }
     case 'gyronny': {
       const n=Math.max(4,Math.min(24,count%2?count+1:count)), cx=50,cy=65;
@@ -406,6 +429,8 @@ function advChargeBoxes(layer) {
   const add=(x,y) => points.push([x,y]);
   let size;
   const row=(n,y) => {for(let i=0;i<n;i++) add((i+1)/(n+1),y);};
+  const boxes=(points,w,h) => points.map(([x,y]) =>
+    [rx+rw*(x-w/2),ry+rh*(y-h/2),rw*w,rh*h]);
   if (['2-1','1-2','2-2','3-2','3-2-1','4-3-2-1'].includes(layout)) {
     const rows=layout.split('-').map(Number);
     rows.forEach((n,j) => row(n,(j+1)/(rows.length+1)));
@@ -446,8 +471,8 @@ function advChargeBoxes(layer) {
     for(let i=0;i<count;i++) add(((i%cols)+.5+(Math.floor(i/cols)%2?.35:0))/cols,(Math.floor(i/cols)+.5)/rows);
     size=Math.min(.85/cols,.8/rows);
   } else if (['pale','on-pale'].includes(layout)) {
-    for(let i=0;i<count;i++) add(.5,(i+1)/(count+1));
-    size=Math.min(layout==='on-pale'?.22:.55,.8/count);
+    for(let i=0;i<count;i++) add(.5,(i+.5)/count);
+    return boxes(points,layout==='on-pale'?.22:.74,Math.min(.80,.86/count));
   } else if (['bend','on-bend','bend-sinister','on-bend-sinister','chevron','on-chevron'].includes(layout)) {
     for(let i=0;i<count;i++) {
       const t=(i+1)/(count+1),rev=layout.includes('sinister');
@@ -462,7 +487,13 @@ function advChargeBoxes(layer) {
     positions.forEach(([x,y]) => add(x,y));size=Math.min(.3,.8/Math.sqrt(count));
   } else if (['fess','on-fess','chief','base','in-chief','in-base'].includes(layout)) {
     const y=['chief','in-chief'].includes(layout)?.17:['base','in-base'].includes(layout)?.80:.5;
-    row(count,y);size=Math.min(layout==='on-fess'?.23:.48,.82/count);
+    row(count,y);
+    const height=['chief','in-chief','base','in-base'].includes(layout)?.24:layout==='on-fess'?.23:.55;
+    return boxes(points,Math.min(.80,.90/count),height);
+  } else if (count>1) {
+    const cols=Math.ceil(Math.sqrt(count*.8)),rows=Math.ceil(count/cols);
+    for(let i=0;i<count;i++) add((i%cols+.5)/cols,.06+.76*(Math.floor(i/cols)+.5)/rows);
+    return boxes(points,.86/cols,.68/rows);
   } else {add(.5,layer.box ? .5 : layer.art==='roman-letters-spqr' ? .35 : .44);size=layer.box ? .76 : .8;}
   return points.map(([x,y]) => [rx+rw*(x-size/2),ry+rh*(y-size/2),rw*size,rh*size]);
 }
@@ -485,7 +516,7 @@ function advChargeMarkup(layer,w,h,outline,color,id='charge-art') {
 function advLetteringMarkup(layer,w,h,outline) {
   const [x,y,bw,bh]=layer.box||[10,23,80,42];
   const width=bw*w/100,height=bh*h/130,cx=x*w/100+width/2,cy=y*h/130+height/2;
-  const text=String(layer.text||'SPQR').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6)||'SPQR';
+  const text=String(layer.text||'A').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6)||'A';
   const size=Math.min(height*1.12,width/(text.length*.76));
   const markup='<text x="'+cx+'" y="'+(cy+size*.35)+'" font-family="Georgia, serif" font-weight="bold" font-size="'+size+
     '" text-anchor="middle" fill="'+advColor(layer.color)+'" stroke="'+esc(outline)+'" stroke-width="'+(size*.045)+

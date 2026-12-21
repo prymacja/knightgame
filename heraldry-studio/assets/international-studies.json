@@ -2855,7 +2855,7 @@
         },
         {
           "type": "charges",
-          "art": "crown-2",
+          "art": "medieval-mitre",
           "color": "argent",
           "count": 3,
           "layout": "on-bend"
@@ -2863,7 +2863,7 @@
       ]
     },
     "status": "needs-review",
-    "notes": "Mitres are approximated by crowns."
+    "notes": "Three mitres sit on the bend. Compare their spacing with the source."
   },
   {
     "id": "ih-study-oxfordu-jpg",
@@ -3013,28 +3013,47 @@
       "layers": [
         {
           "type": "charges",
-          "art": "coverage-lion-2",
-          "color": "or",
+          "art": "medieval-axe",
+          "color": "argent",
           "count": 1,
-          "layout": "center"
+          "layout": "center",
+          "box": [
+            5,
+            14,
+            30,
+            78
+          ]
         },
         {
           "type": "charges",
-          "art": "extra-arch-with-open-doors-1",
+          "art": "coverage-lion-2",
           "color": "or",
           "count": 1,
           "layout": "center",
           "box": [
-            0,
-            0,
-            28,
-            38
+            15,
+            18,
+            72,
+            100
+          ]
+        },
+        {
+          "type": "charges",
+          "art": "crown-2",
+          "color": "or",
+          "count": 1,
+          "layout": "center",
+          "box": [
+            34,
+            8,
+            24,
+            24
           ]
         }
       ]
     },
     "status": "needs-review",
-    "notes": "The lion's held axe is not yet modeled."
+    "notes": "The crown and held axe are fitted separately. The axe shaft and the lion's pose need comparison with the reference."
   },
   {
     "id": "ih-study-hre-copy-jpg",
@@ -3825,7 +3844,7 @@
       "layers": [
         {
           "type": "charges",
-          "art": "extra-dolphin-6",
+          "art": "medieval-dolphin",
           "color": "azure",
           "count": 1,
           "layout": "center"

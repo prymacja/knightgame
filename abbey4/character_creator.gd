@@ -4,6 +4,8 @@ signal back_requested
 signal character_confirmed(profile: Dictionary)
 
 const CATALOG_PATH := "res://data/character_creator.json"
+const Studio=preload("res://heraldry_studio.gd")
+const Heraldry=preload("res://heraldry.gd")
 const CHOICES := {
 	"skinTone": ["lightest", "medium", "darkest"],
 	"hairstyle": ["short", "long", "bald", "shaved", "tonsure"],
@@ -40,6 +42,12 @@ var _unlocked: Label
 var _result: Label
 var _continue: Button
 var _portrait: Control
+var _crest_view:=TextureRect.new()
+var _crest_roll:Button
+var _crest:=""
+var _custom:={}
+var _studio_button:Button
+var studio:Control
 var _confirmation: ConfirmationDialog
 
 
@@ -52,6 +60,9 @@ func _ready() -> void:
 
 
 func dismiss_prompt() -> bool:
+	if is_instance_valid(studio):
+		studio.close()
+		return true
 	if not _confirmation.visible:
 		return false
 	_confirmation.hide()
@@ -158,8 +169,20 @@ func _build_ui() -> void:
 	_cognomen = _field(cognomen_column, profile.get("cognomen", "The Brave"), false)
 	_cognomen_note = _label(cognomen_column, "Roll from generic and appearance-linked cognomens.", 17, QUIET, true)
 	_cognomen_note.custom_minimum_size.y = 44
-	_label(identity, "Coat of Arms")
-	_label(identity, "Coming later", 17, QUIET)
+	_label(identity, "Coat of Arms", 23, GOLD)
+	var arms:=HBoxContainer.new()
+	identity.add_child(arms)
+	_crest_view.custom_minimum_size=Vector2(112,128)
+	_crest_view.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	_crest_view.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_crest_view.texture_filter=TEXTURE_FILTER_NEAREST
+	arms.add_child(_crest_view)
+	var actions:=_column(arms,8)
+	_studio_button=_button(actions,"Edit crest",_open_studio.bind(false))
+	_crest_roll=_button(actions,"Roll arms",_roll_crest)
+	_crest=Heraldry.profile_id(profile)
+	_custom=profile.get("arms",{}).duplicate(true)
+	_refresh_arms()
 	_continue = _button(identity, "Continue", _submit)
 	_result = _label(identity, "", 17, GOLD, true)
 
@@ -299,6 +322,39 @@ func _refresh_appearance() -> void:
 	_portrait.queue_redraw()
 
 
+func _refresh_arms() -> void:
+	_studio_button.text="Edit crest" if _crest!="" else "Heraldry Studio"
+	_crest_view.texture=Heraldry.shield_icon(_crest)
+	if _custom.has("png"):
+		var img:=Image.new()
+		if img.load_png_from_buffer(Marshalls.base64_to_raw(_custom.png))==OK:
+			_crest_view.texture=ImageTexture.create_from_image(img)
+	_studio_button.tooltip_text=str(_custom.get("project",{}).get("name","Design your arms"))
+
+func _roll_crest() -> void:
+	_custom=Studio.render_arms(Studio.random_project())
+	_crest=Heraldry.register(_custom)
+	_refresh_arms()
+	_result.text="Choose Continue to save these arms."
+
+func _open_studio(roll: bool) -> void:
+	if is_instance_valid(studio): return
+	studio=Studio.new()
+	add_child(studio)
+	studio.finished.connect(func(data: Dictionary,error: String):
+		studio=null
+		_result.text=error
+		if not data.is_empty():
+			_custom=data
+			_crest=Heraldry.register(data)
+			_result.text="Choose Continue to save these arms."
+			_refresh_arms()
+			_portrait.queue_redraw()
+		_studio_button.grab_focus()
+	)
+	studio.open(_custom.get("project",Heraldry.starter(_crest)),roll,_custom)
+
+
 func _draw_portrait() -> void:
 	var selected := _appearance()
 	var skin: Color = SKIN[selected.skinTone]
@@ -399,6 +455,7 @@ func _roll_cognomen() -> void:
 
 
 func _submit() -> void:
+	if is_instance_valid(studio): return
 	var status := _name_status()
 	match status.kind:
 		"recognized":
@@ -417,7 +474,9 @@ func _confirm(patron: Dictionary) -> void:
 		"name": _name_edit.text.strip_edges(),
 		"cognomen": _cognomen.text,
 		"appearance": _appearance(),
+		"crest": _crest,
 		"patron": patron.duplicate(true),
 	}
+	if not _custom.is_empty(): profile.arms=_custom.duplicate(true)
 	_result.text = "Character ready. Patron saint %s." % patron.name if not patron.is_empty() else "Character ready without a patron saint."
 	character_confirmed.emit(profile.duplicate(true))

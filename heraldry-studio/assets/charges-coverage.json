@@ -403,12 +403,11 @@
     "id": "coverage-moors-head-couped-1",
     "name": "Moor’s head couped",
     "category": "Symbol",
-    "attribution": "A Complete Guide to Heraldry, Graham Johnston. Headband redrawn with AI assistance; rasterized for Heraldry Studio.",
-    "source": "https://heraldicart.org/moor/moors-head-couped-1.svg",
-    "page": "https://heraldicart.org/moor/#moors-head-couped",
+    "attribution": "Source: Wappenbuch der Arlberg-Bruderschaft. Artist: Vigil Raber. Rasterized and recolored for Heraldry Studio. Historical band retained from the source illustration.",
+    "source": "https://heraldicart.org/moor/moors-head-couped-2.svg",
+    "page": "https://heraldicart.org/moor/#moors-head-couped-2",
     "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "aiAssisted": true
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
   },
   {
     "id": "coverage-paschal-lamb",
@@ -444,12 +443,11 @@
     "id": "coverage-calf-passant",
     "name": "Calf passant",
     "category": "Animal",
-    "attribution": "AI-generated for Heraldry Studio.",
-    "source": "assets/art/coverage-calf-passant.png",
-    "page": "assets/art/coverage-calf-passant.png",
-    "license": "CC0 1.0",
-    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-    "aiGenerated": true
+    "attribution": "Arthur Charles Fox-Davies, A Complete Guide to Heraldry, figure 378 (1909). One calf cropped, cleaned and rasterized for Heraldry Studio.",
+    "source": "https://commons.wikimedia.org/wiki/File:Complete_Guide_to_Heraldry_Fig378.png",
+    "page": "https://commons.wikimedia.org/wiki/File:Complete_Guide_to_Heraldry_Fig378.png",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
   },
   {
     "id": "coverage-icicle",

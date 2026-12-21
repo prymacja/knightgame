@@ -73,6 +73,63 @@ const TINCTURES = [
   ['Vert','#28642f'], ['Argent','#e9e9e5'], ['Purpure','#713d80'], ['Tenné','#b66a36'],
   ['Sanguine','#74313a'], ['Iron','#92979b'], ['Ivory','#f2e2bd'], ['Bronze','#8f5a2e']
 ];
+
+// Hidden artwork remains available when opening an older project.
+const OUT_OF_SCOPE_ART = new Set([
+  'yin-yang','ugandan-shield-emblem','roman-letters-spqr',
+  'maple-leaves-conjoined','reference-maple-leaf','coverage-icicle',
+  'helm-and-mantling-2','helm-and-mantling-3','helm-and-mantling-4',
+  'studio-helm','studio-crown'
+]);
+// Several source collections contain the same charge. Prefer a single
+// selectable illustration while retaining the other IDs for saved projects.
+const ART_ALIASES = {
+  'castle-3':'extra-castle-14',
+  'crown-2':'coverage-crown-2',
+  'crescent-1':'crescent',
+  'mullet-of-5-points-1-1':'mullet',
+  'cross':'reference-greek-cross','cross-couped-2':'reference-greek-cross',
+  'george-cross':'reference-greek-cross',
+  'cross-formee':'coverage-cross-formy-1',
+  'coverage-cross-crosslet-fitchy-1':'cross-crosslet-fitchy',
+  'coverage-cross-patonce-1':'cross-patonce',
+  'extra-dolphin-6':'medieval-dolphin',
+  'dragon-7':'dragon-1',
+  'coverage-lion-2':'lion-1','coverage-lion-13':'lion-1',
+  'coverage-lion-passant-6':'lion-passant-1',
+  'coverage-lion-couchant-2':'medieval-lion-couchant',
+  'reference-lion-guardant':'medieval-lion-guardant',
+  'reference-lion-regardant':'medieval-lion-regardant',
+  'reference-lion-queue-nowed':'medieval-lion-queue-nowed',
+  'reference-lion-sejant-guardant':'medieval-lion-sejant-guardant',
+  'reference-lion-statant-guardant':'medieval-lion-statant-guardant',
+  'coverage-eye-3':'coverage-eye-4'
+};
+const ART_NAMES = {
+  'latin-cross':'Christian cross (Latin)',
+  'lion-1':'Lion rampant','lion-8':'Lion rampant (Kolfinnsson)',
+  'eagle-1':'Eagle (Bossewell)','eagle-2':'Eagle (Viking Answer Lady)',
+  'dragon-1':'Dragon rampant','dragon-5':'Dragon walking',
+  'extra-horse-salient-1':'Horse salient',
+  'reference-greek-cross':'Greek cross',
+  'coverage-cross-formy-1':'Cross formée',
+  'cross-crosslet-fitchy':'Cross crosslet fitchée',
+  'coverage-moors-head-couped-1':"Moor's head couped",
+  'coverage-eagles-head-erased-2':"Eagle's head erased",
+  'coverage-cocks-head-erased-1':"Cock's head erased",
+  'coverage-falcons-head-erased-1':"Falcon's head erased",
+  'coverage-horses-head-erased':"Horse's head erased",
+  'coverage-ravens-head-erased-1':"Raven's head erased",
+  'leopards-head':"Leopard's head cabossed",
+  'argent-cloth-face':"Veronica's veil",
+  'extra-triskelion-of-legs-1':'Triskelion of legs'
+};
+function canonicalArtId(id) { return ART_ALIASES[id] || id; }
+function artDisplayName(art) { return ART_NAMES[art.id] || art.name; }
+function selectableArt(art) {
+  return !!art && art.category!=='Top' && !OUT_OF_SCOPE_ART.has(art.id)
+    && canonicalArtId(art.id)===art.id;
+}
 let nextClip = 0;
 function vairSvg(color, kind='vair', count=5) {
   const c=esc(color), size=100/clamp(Math.round(count),3,12);

@@ -1,0 +1,382 @@
+[
+  {
+    "id": "site-sea-lion",
+    "name": "Sea-Lion",
+    "category": "Animal",
+    "source": "https://heraldicart.org/sea-monster/sea-lion-3.svg",
+    "page": "https://heraldicart.org/sea-monster/#sea-lion-3",
+    "attribution": "Source: Viking Answer Lady SVG Images For Heralds. Artist: Gunnvôr silfrahárr. Rasterized and color-normalized for Heraldry Studio.",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "id": "site-sea-horse",
+    "name": "Sea-Horse",
+    "category": "Animal",
+    "source": "https://heraldicart.org/sea-monster/sea-horse-4.svg",
+    "page": "https://heraldicart.org/sea-monster/#sea-horse-4",
+    "attribution": "Source: Viking Answer Lady SVG Images For Heralds. Artist: Gunnvôr silfrahárr. Rasterized and color-normalized for Heraldry Studio.",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "id": "site-sea-dog",
+    "name": "Sea-Dog",
+    "category": "Animal",
+    "source": "https://heraldicart.org/sea-monster/sea-dog-1.svg",
+    "page": "https://heraldicart.org/sea-monster/#sea-dog",
+    "attribution": "Source: The Art of Heraldry. Artist unknown. Rasterized and color-normalized for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "site-sea-wolf",
+    "name": "Sea-Wolf",
+    "category": "Animal",
+    "source": "https://heraldicart.org/sea-monster/sea-wolf-4.svg",
+    "page": "https://heraldicart.org/sea-monster/#sea-wolf-4",
+    "attribution": "Artist: Iago ab Adam. Rasterized and color-normalized for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "site-maunch",
+    "name": "Maunch",
+    "category": "Object",
+    "source": "https://heraldicart.org/maunch/maunch-3.svg",
+    "page": "https://heraldicart.org/maunch/#maunch-3",
+    "attribution": "Source: Dering Roll. Adapted by Mathghamhain Ua Ruadháin. Rasterized and color-normalized for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "site-portcullis",
+    "name": "Portcullis",
+    "category": "Object",
+    "source": "https://heraldicart.org/portcullis/portcullis-1.svg",
+    "page": "https://heraldicart.org/portcullis/#portcullis",
+    "attribution": "Source: A Complete Guide to Heraldry. Artist: Graham Johnston. Rasterized and color-normalized for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "site-spur",
+    "name": "Spur",
+    "category": "Object",
+    "source": "https://heraldicart.org/spur/spur-1.svg",
+    "page": "https://heraldicart.org/spur/#spur",
+    "attribution": "Source: A Complete Guide to Heraldry. Artist: Graham Johnston. Rasterized and color-normalized for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "site-orb",
+    "name": "Orb",
+    "category": "Symbol",
+    "source": "https://heraldicart.org/orb/orb-1.svg",
+    "page": "https://heraldicart.org/orb/#orb",
+    "attribution": "Source: Book of Traceable Heraldic Art. Illustration: Mathghamhain Ua Ruadháin. Rasterized and color-normalized for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "site-bell",
+    "name": "Bell",
+    "category": "Object",
+    "source": "https://heraldicart.org/bell/bell-1.svg",
+    "page": "https://heraldicart.org/bell/#bell",
+    "attribution": "Source: A Complete Guide to Heraldry. Artist: Graham Johnston. Rasterized and color-normalized for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "site-trumpet",
+    "name": "Trumpet",
+    "category": "Object",
+    "source": "https://heraldicart.org/trumpet/trumpet-1.svg",
+    "page": "https://heraldicart.org/trumpet/#trumpet",
+    "attribution": "Source: Book of Traceable Heraldic Art. Illustration: Mathghamhain Ua Ruadháin. Rasterized and color-normalized for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "site-drum",
+    "name": "Drum",
+    "category": "Object",
+    "source": "https://heraldicart.org/drum/drum.svg",
+    "page": "https://heraldicart.org/drum/#drum",
+    "attribution": "Source: Guillim’s Display of Heraldry. Artist unknown. Rasterized and color-normalized for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "site-apple",
+    "name": "Apple",
+    "category": "Plant",
+    "source": "https://heraldicart.org/apple/apple-2.svg",
+    "page": "https://heraldicart.org/apple/#apple-2",
+    "attribution": "Source: Viking Answer Lady SVG Images For Heralds. Artist: Gunnvôr silfrahárr. Rasterized and color-normalized for Heraldry Studio.",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "id": "site-bunch-of-grapes",
+    "name": "Bunch of Grapes",
+    "category": "Plant",
+    "source": "https://heraldicart.org/grape/grapes-bunch-of.svg",
+    "page": "https://heraldicart.org/grape/#bunch-of-grapes",
+    "attribution": "Source: Guillim’s Display of Heraldry. Artist unknown. Adapted by Mathghamhain Ua Ruadháin. Rasterized and color-normalized for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "site-oak-tree",
+    "name": "Oak Tree",
+    "category": "Plant",
+    "source": "https://heraldicart.org/oak/oak-tree-1.svg",
+    "page": "https://heraldicart.org/oak/#oak-tree",
+    "attribution": "Source: Viking Answer Lady SVG Images For Heralds. Artist: Gunnvôr silfrahárr. Adapted by Mathghamhain Ua Ruadháin. Rasterized and color-normalized for Heraldry Studio.",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "id": "site-trefoil",
+    "name": "Trefoil",
+    "category": "Plant",
+    "source": "https://heraldicart.org/trefoil/trefoil-1.svg",
+    "page": "https://heraldicart.org/trefoil/#trefoil",
+    "attribution": "Source: A Complete Guide to Heraldry. Artist: Graham Johnston. Rasterized and color-normalized for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "site-quatrefoil",
+    "name": "Quatrefoil",
+    "category": "Plant",
+    "source": "https://heraldicart.org/quatrefoil/quatrefoil-1.svg",
+    "page": "https://heraldicart.org/quatrefoil/#quatrefoil",
+    "attribution": "Source: A Complete Guide to Heraldry. Artist: Graham Johnston. Rasterized and color-normalized for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "site-angel",
+    "name": "Angel",
+    "category": "Symbol",
+    "source": "https://heraldicart.org/angel/angel-1.svg",
+    "page": "https://heraldicart.org/angel/#angel",
+    "attribution": "Source: Guillim’s Display of Heraldry. Artist unknown. Rasterized and color-normalized for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "site-church",
+    "name": "Church",
+    "category": "Object",
+    "source": "https://heraldicart.org/church/church-1.svg",
+    "page": "https://heraldicart.org/church/#church",
+    "attribution": "Source: Opus Insignium Armorumque. Artist: Johann Weikhard von Valvasor. Rasterized and color-normalized for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "site-serpent-erect",
+    "name": "Serpent Erect",
+    "category": "Animal",
+    "source": "https://heraldicart.org/serpent/serpent-erect-2.svg",
+    "page": "https://heraldicart.org/serpent/#serpent-erect-2",
+    "attribution": "Artist: Jessimond of Emerickeskepe. Rasterized and color-normalized for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "site-serpent-glissant",
+    "name": "Serpent Glissant",
+    "category": "Animal",
+    "source": "https://heraldicart.org/serpent/serpent-glissant-4.svg",
+    "page": "https://heraldicart.org/serpent/#serpent-glissant-4",
+    "attribution": "Artist: Ræv Kolfinnsson. Adapted by Mathghamhain Ua Ruadháin. Rasterized and color-normalized for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "site-cockatrice",
+    "name": "Cockatrice",
+    "category": "Animal",
+    "source": "https://heraldicart.org/cockatrice/cockatrice.svg",
+    "page": "https://heraldicart.org/cockatrice/#cockatrice",
+    "attribution": "Source: Viking Answer Lady SVG Images For Heralds. Artist: Gunnvôr silfrahárr. Rasterized and color-normalized for Heraldry Studio.",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "id": "site-double-headed-eagle",
+    "name": "Double-Headed Eagle",
+    "category": "Animal",
+    "source": "https://heraldicart.org/eagle/eagle-double-headed-2.svg",
+    "page": "https://heraldicart.org/eagle/#double-headed-eagle-2",
+    "attribution": "Source: Workes of Armorie. Artist: John Bossewell. Rasterized and color-normalized for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "site-ragged-staff",
+    "name": "Ragged Staff",
+    "category": "Object",
+    "source": "https://heraldicart.org/staff/staff-ragged-1.svg",
+    "page": "https://heraldicart.org/staff/#ragged-staff",
+    "attribution": "Source: Viking Answer Lady SVG Images For Heralds. Artist: Gunnvôr silfrahárr. Rasterized and color-normalized for Heraldry Studio.",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "id": "site-cloud",
+    "name": "Cloud",
+    "category": "Symbol",
+    "source": "https://heraldicart.org/cloud/cloud-1.svg",
+    "page": "https://heraldicart.org/cloud/#cloud",
+    "attribution": "Source: Viking Answer Lady SVG Images For Heralds. Artist: Gunnvôr silfrahárr. Rasterized and color-normalized for Heraldry Studio.",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "id": "site-lizard",
+    "name": "Lizard Passant",
+    "category": "Animal",
+    "source": "https://heraldicart.org/lizard/lizard-passant-1.svg",
+    "page": "https://heraldicart.org/lizard/#lizard-passant",
+    "attribution": "Source: Viking Answer Lady SVG Images For Heralds. Artist: Gunnvôr silfrahárr. Adapted by Mathghamhain Ua Ruadháin. Rasterized and color-normalized for Heraldry Studio.",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "id": "site-moon-in-plenitude",
+    "name": "Moon In Her Plenitude",
+    "category": "Symbol",
+    "source": "https://heraldicart.org/moon/moon-in-her-plenitude-2.svg",
+    "page": "https://heraldicart.org/moon/#moon-in-her-plenitude-2",
+    "attribution": "Source: Le Blason Des Armoiries. Artist: Jérôme de Bara. Rasterized and color-normalized for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "site-mount",
+    "name": "Mount Couped",
+    "category": "Symbol",
+    "source": "https://heraldicart.org/mount/mount-couped-1.svg",
+    "page": "https://heraldicart.org/mount/#mount-couped",
+    "attribution": "Source: Libro de Armas y Blasones de Diversos Linajes y Retratos. Artist unknown. Rasterized and color-normalized for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "site-heraldic-tyger",
+    "name": "Tyger Rampant",
+    "category": "Animal",
+    "source": "https://heraldicart.org/tyger/tyger-rampant-1.svg",
+    "page": "https://heraldicart.org/tyger/#tyger-rampant",
+    "attribution": "Source: A Complete Guide to Heraldry. Artist: Graham Johnston. Adapted by Þórý Veðardóttir. Rasterized and color-normalized for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "site-ceremonial-mace",
+    "name": "Flanged Mace",
+    "category": "Object",
+    "source": "https://heraldicart.org/mace/mace-flanged-1.svg",
+    "page": "https://heraldicart.org/mace/#flanged-mace",
+    "attribution": "Source: Viking Answer Lady SVG Images For Heralds. Artist: Gunnvôr silfrahárr. Rasterized and color-normalized for Heraldry Studio.",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "id": "site-demi-eagle",
+    "name": "Demi-eagle",
+    "category": "Animal",
+    "source": "https://heraldicart.org/eagle/eagle-2.svg",
+    "page": "https://heraldicart.org/eagle/#eagle-2",
+    "attribution": "Source: Viking Answer Lady SVG Images For Heralds. Artist: Gunnvôr silfrahárr. Adapted to a demi-eagle by cutting the lower body. Rasterized and color-normalized for Heraldry Studio.",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "id": "site-eagle-wing",
+    "name": "Eagle wing",
+    "category": "Animal",
+    "source": "https://heraldicart.org/wing/wing-4.svg",
+    "page": "https://heraldicart.org/wing/#wing-4",
+    "attribution": "Source: Viking Answer Lady SVG Images For Heralds. Artist: Gunnvôr silfrahárr. Rasterized and color-normalized for Heraldry Studio.",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "id": "site-stag-antlers",
+    "name": "Stag antlers",
+    "category": "Animal",
+    "source": "https://heraldicart.org/stag/stags-attire-2.svg",
+    "page": "https://heraldicart.org/stag/#stags-attire-2",
+    "attribution": "Source: Guillim’s Display of Heraldry. Artist unknown. Mirrored and rotated into a pair. Rasterized and color-normalized for Heraldry Studio.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "site-lions-gamb",
+    "name": "Lion's gamb",
+    "category": "Animal",
+    "source": "https://heraldicart.org/lion/lions-jambe-couped-2.svg",
+    "page": "https://heraldicart.org/lion/#lions-jambe-couped-2",
+    "attribution": "Source: Viking Answer Lady SVG Images For Heralds. Artist: Gunnvôr silfrahárr. Rasterized and color-normalized for Heraldry Studio.",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "id": "site-lion-coward",
+    "name": "Lion Coward",
+    "category": "Animal",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/4/44/Lion_Coward.svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Lion_Coward.svg",
+    "attribution": "Sodacan. Rasterized and color-normalized for Heraldry Studio.",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "id": "site-lion-dormant",
+    "name": "Lion Dormant",
+    "category": "Animal",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/2/22/Lion_Dormant.svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Lion_Dormant.svg",
+    "attribution": "Sodacan. Rasterized and color-normalized for Heraldry Studio.",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "id": "site-lion-tail-saltire",
+    "name": "Lion Queue Saltire",
+    "category": "Animal",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/5/56/Lion_rampant_%28forked_tail_in_saltire%29.svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Lion_rampant_%28forked_tail_in_saltire%29.svg",
+    "attribution": "Inductiveload. Rasterized and color-normalized for Heraldry Studio.",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+  },
+  {
+    "id": "site-lion-statant-regardant",
+    "name": "Lion Statant Regardant",
+    "category": "Animal",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/7/7d/Lion_Statant_Regardant.svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Lion_Statant_Regardant.svg",
+    "attribution": "Jpgibert. Rasterized and color-normalized for Heraldry Studio.",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+  },
+  {
+    "id": "site-pine-tree",
+    "name": "Pine Tree",
+    "category": "Plant",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/c/c4/H%C3%A9raldique_meuble_pin_1.svg",
+    "page": "https://commons.wikimedia.org/wiki/File:H%C3%A9raldique_meuble_pin_1.svg",
+    "attribution": "Glesker. Rasterized and color-normalized for Heraldry Studio.",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  }
+]

@@ -1556,7 +1556,7 @@
       ]
     },
     "status": "needs-review",
-    "notes": "Royal tressure is double flory counter-flory, approximated by a single flory orle."
+    "notes": "The double tressure flory counter-flory is shown around the lion. Compare the detailed fleurs and spacing with the source."
   },
   {
     "id": "ih-home-rennes-le-ch-teau",
@@ -1645,7 +1645,7 @@
       "layers": [
         {
           "type": "charges",
-          "art": "lion-1",
+          "art": "reference-lion-queue-forchy",
           "color": "vert",
           "count": 1,
           "layout": "center"
@@ -1653,7 +1653,7 @@
       ]
     },
     "status": "needs-review",
-    "notes": "The source shows a double-tailed lion; available art does not guarantee a forked tail."
+    "notes": "The lion has a forked tail. Compare the detailed pose with the source."
   },
   {
     "id": "ih-home-thomas-de-beauchamp",
@@ -3452,13 +3452,186 @@
         "parts": [
           {
             "field": {
-              "kind": "ermine",
+              "kind": "solid",
               "colors": [
-                "argent",
-                "sable"
+                "argent"
               ]
             },
-            "layers": []
+            "layers": [
+              {
+                "type": "charges",
+                "art": "medieval-ermine-spot",
+                "color": "sable",
+                "count": 1,
+                "layout": "center",
+                "box": [
+                  40,
+                  5,
+                  20,
+                  25
+                ],
+                "rotate": 180
+              },
+              {
+                "type": "charges",
+                "art": "medieval-ermine-spot",
+                "color": "sable",
+                "count": 1,
+                "layout": "center",
+                "box": [
+                  70,
+                  38,
+                  25,
+                  24
+                ],
+                "rotate": -90
+              },
+              {
+                "type": "charges",
+                "art": "medieval-ermine-spot",
+                "color": "sable",
+                "count": 1,
+                "layout": "center",
+                "box": [
+                  40,
+                  70,
+                  20,
+                  25
+                ],
+                "rotate": 0
+              },
+              {
+                "type": "charges",
+                "art": "medieval-ermine-spot",
+                "color": "sable",
+                "count": 1,
+                "layout": "center",
+                "box": [
+                  5,
+                  38,
+                  25,
+                  24
+                ],
+                "rotate": 90
+              },
+              {
+                "type": "charges",
+                "art": "roundel",
+                "color": "sable",
+                "count": 1,
+                "layout": "center",
+                "box": [
+                  43,
+                  43,
+                  4,
+                  4
+                ]
+              },
+              {
+                "type": "charges",
+                "art": "roundel",
+                "color": "sable",
+                "count": 1,
+                "layout": "center",
+                "box": [
+                  48,
+                  43,
+                  4,
+                  4
+                ]
+              },
+              {
+                "type": "charges",
+                "art": "roundel",
+                "color": "sable",
+                "count": 1,
+                "layout": "center",
+                "box": [
+                  53,
+                  43,
+                  4,
+                  4
+                ]
+              },
+              {
+                "type": "charges",
+                "art": "roundel",
+                "color": "sable",
+                "count": 1,
+                "layout": "center",
+                "box": [
+                  43,
+                  48,
+                  4,
+                  4
+                ]
+              },
+              {
+                "type": "charges",
+                "art": "roundel",
+                "color": "sable",
+                "count": 1,
+                "layout": "center",
+                "box": [
+                  48,
+                  48,
+                  4,
+                  4
+                ]
+              },
+              {
+                "type": "charges",
+                "art": "roundel",
+                "color": "sable",
+                "count": 1,
+                "layout": "center",
+                "box": [
+                  53,
+                  48,
+                  4,
+                  4
+                ]
+              },
+              {
+                "type": "charges",
+                "art": "roundel",
+                "color": "sable",
+                "count": 1,
+                "layout": "center",
+                "box": [
+                  43,
+                  53,
+                  4,
+                  4
+                ]
+              },
+              {
+                "type": "charges",
+                "art": "roundel",
+                "color": "sable",
+                "count": 1,
+                "layout": "center",
+                "box": [
+                  48,
+                  53,
+                  4,
+                  4
+                ]
+              },
+              {
+                "type": "charges",
+                "art": "roundel",
+                "color": "sable",
+                "count": 1,
+                "layout": "center",
+                "box": [
+                  53,
+                  53,
+                  4,
+                  4
+                ]
+              }
+            ]
           },
           {
             "field": {
@@ -3502,20 +3675,193 @@
           },
           {
             "field": {
-              "kind": "ermine",
+              "kind": "solid",
               "colors": [
-                "argent",
-                "sable"
+                "argent"
               ]
             },
-            "layers": []
+            "layers": [
+              {
+                "type": "charges",
+                "art": "medieval-ermine-spot",
+                "color": "sable",
+                "count": 1,
+                "layout": "center",
+                "box": [
+                  40,
+                  5,
+                  20,
+                  25
+                ],
+                "rotate": 180
+              },
+              {
+                "type": "charges",
+                "art": "medieval-ermine-spot",
+                "color": "sable",
+                "count": 1,
+                "layout": "center",
+                "box": [
+                  70,
+                  38,
+                  25,
+                  24
+                ],
+                "rotate": -90
+              },
+              {
+                "type": "charges",
+                "art": "medieval-ermine-spot",
+                "color": "sable",
+                "count": 1,
+                "layout": "center",
+                "box": [
+                  40,
+                  70,
+                  20,
+                  25
+                ],
+                "rotate": 0
+              },
+              {
+                "type": "charges",
+                "art": "medieval-ermine-spot",
+                "color": "sable",
+                "count": 1,
+                "layout": "center",
+                "box": [
+                  5,
+                  38,
+                  25,
+                  24
+                ],
+                "rotate": 90
+              },
+              {
+                "type": "charges",
+                "art": "roundel",
+                "color": "sable",
+                "count": 1,
+                "layout": "center",
+                "box": [
+                  43,
+                  43,
+                  4,
+                  4
+                ]
+              },
+              {
+                "type": "charges",
+                "art": "roundel",
+                "color": "sable",
+                "count": 1,
+                "layout": "center",
+                "box": [
+                  48,
+                  43,
+                  4,
+                  4
+                ]
+              },
+              {
+                "type": "charges",
+                "art": "roundel",
+                "color": "sable",
+                "count": 1,
+                "layout": "center",
+                "box": [
+                  53,
+                  43,
+                  4,
+                  4
+                ]
+              },
+              {
+                "type": "charges",
+                "art": "roundel",
+                "color": "sable",
+                "count": 1,
+                "layout": "center",
+                "box": [
+                  43,
+                  48,
+                  4,
+                  4
+                ]
+              },
+              {
+                "type": "charges",
+                "art": "roundel",
+                "color": "sable",
+                "count": 1,
+                "layout": "center",
+                "box": [
+                  48,
+                  48,
+                  4,
+                  4
+                ]
+              },
+              {
+                "type": "charges",
+                "art": "roundel",
+                "color": "sable",
+                "count": 1,
+                "layout": "center",
+                "box": [
+                  53,
+                  48,
+                  4,
+                  4
+                ]
+              },
+              {
+                "type": "charges",
+                "art": "roundel",
+                "color": "sable",
+                "count": 1,
+                "layout": "center",
+                "box": [
+                  43,
+                  53,
+                  4,
+                  4
+                ]
+              },
+              {
+                "type": "charges",
+                "art": "roundel",
+                "color": "sable",
+                "count": 1,
+                "layout": "center",
+                "box": [
+                  48,
+                  53,
+                  4,
+                  4
+                ]
+              },
+              {
+                "type": "charges",
+                "art": "roundel",
+                "color": "sable",
+                "count": 1,
+                "layout": "center",
+                "box": [
+                  53,
+                  53,
+                  4,
+                  4
+                ]
+              }
+            ]
           }
         ]
       },
       "layers": []
     },
     "status": "needs-review",
-    "notes": "Editable approximation. First and fourth are a cross of four ermine spots; the third uses crossbows, which need art."
+    "notes": "The first and fourth quarters use four outward-facing ermine spots around a group of dots. The central spacing is approximate."
   },
   {
     "id": "ih-home-gera",
@@ -3700,23 +4046,88 @@
     "image": "https://www.internationalheraldry.com/pics/carmarthenshire.jpg",
     "design": {
       "field": {
-        "kind": "solid",
+        "kind": "quarterly",
+        "count": 4,
+        "line": "indented",
         "colors": [
+          "or",
           "gules"
+        ],
+        "parts": [
+          {
+            "field": {
+              "kind": "solid",
+              "colors": [
+                "or"
+              ]
+            },
+            "layers": [
+              {
+                "type": "charges",
+                "art": "dragon-1",
+                "color": "gules",
+                "count": 1,
+                "layout": "center"
+              }
+            ]
+          },
+          {
+            "field": {
+              "kind": "solid",
+              "colors": [
+                "gules"
+              ]
+            },
+            "layers": [
+              {
+                "type": "charges",
+                "art": "lion-1",
+                "color": "or",
+                "count": 1,
+                "layout": "center"
+              }
+            ]
+          },
+          {
+            "field": {
+              "kind": "solid",
+              "colors": [
+                "gules"
+              ]
+            },
+            "layers": [
+              {
+                "type": "charges",
+                "art": "lion-1",
+                "color": "or",
+                "count": 1,
+                "layout": "center"
+              }
+            ]
+          },
+          {
+            "field": {
+              "kind": "solid",
+              "colors": [
+                "or"
+              ]
+            },
+            "layers": [
+              {
+                "type": "charges",
+                "art": "dragon-1",
+                "color": "gules",
+                "count": 1,
+                "layout": "center"
+              }
+            ]
+          }
         ]
       },
-      "layers": [
-        {
-          "type": "charges",
-          "art": "lion-1",
-          "color": "or",
-          "count": 3,
-          "layout": "pale"
-        }
-      ]
+      "layers": []
     },
     "status": "needs-review",
-    "notes": "The civic shield is quartered and contains additional charges; only the initial lion field is represented."
+    "notes": "Quarterly indented with counterchanged dragons and lions. Compare the animal poses and tinctures with the source."
   },
   {
     "id": "ih-home-canada-achievement",
@@ -4589,12 +5000,25 @@
           "count": 1
         },
         {
+          "type": "charges",
+          "art": "coverage-lymphad-1",
+          "color": "sable",
+          "count": 1,
+          "layout": "center",
+          "box": [
+            17,
+            22,
+            66,
+            79
+          ]
+        },
+        {
           "type": "escutcheon",
           "box": [
-            31,
-            43,
-            38,
-            47
+            36,
+            36,
+            28,
+            37
           ],
           "design": {
             "field": {
@@ -4611,7 +5035,7 @@
       ]
     },
     "status": "needs-review",
-    "notes": "Editable approximation. The center includes a galley, which is not represented in this version."
+    "notes": "The galley is behind a gyronny inescutcheon. Compare the ship and shield proportions with the source."
   },
   {
     "id": "ih-home-charles-prince-of-wales",
@@ -5006,7 +5430,7 @@
       ]
     },
     "status": "needs-review",
-    "notes": "Double flory counter-flory tressure is approximated by a single orle."
+    "notes": "The shield uses a double tressure flory counter-flory. Compare the detailed fleurs and spacing with the source."
   },
   {
     "id": "ih-home-thomas-howard-duke-of-norfolk-augmentation",
@@ -6589,7 +7013,7 @@
             "layers": [
               {
                 "type": "charges",
-                "art": "extra-dolphin-6",
+                "art": "medieval-dolphin",
                 "color": "azure",
                 "count": 1,
                 "layout": "center"
@@ -6606,7 +7030,7 @@
             "layers": [
               {
                 "type": "charges",
-                "art": "extra-dolphin-6",
+                "art": "medieval-dolphin",
                 "color": "azure",
                 "count": 1,
                 "layout": "center"
@@ -7563,7 +7987,7 @@
       ]
     },
     "status": "needs-review",
-    "notes": "The face on the cloth uses a simplified original illustration. Compare its details with the reference."
+    "notes": "The veil is cropped from the Hyghalmen Roll, c. 1450. Compare its placement with the source."
   },
   {
     "id": "ih-home-holy-trinity-attributed",
