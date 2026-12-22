@@ -1,0 +1,5583 @@
+{
+  "seed": 9042,
+  "native_size": [
+    1200,
+    1176
+  ],
+  "grid_cell": 24,
+  "native_pixel_world_units": 2,
+  "terrain_id_legend": {
+    "1": "dense forest",
+    "2": "regular forest",
+    "3": "grassland",
+    "4": "wheat fields"
+  },
+  "villages": [
+    {
+      "name": "northwest",
+      "center": [
+        432,
+        306
+      ],
+      "houses": 8,
+      "branches": 4
+    },
+    {
+      "name": "northeast",
+      "center": [
+        811,
+        362
+      ],
+      "houses": 8,
+      "branches": 4
+    },
+    {
+      "name": "west",
+      "center": [
+        257,
+        670
+      ],
+      "houses": 7,
+      "branches": 4
+    },
+    {
+      "name": "central",
+      "center": [
+        568,
+        521
+      ],
+      "houses": 12,
+      "branches": 5
+    },
+    {
+      "name": "east",
+      "center": [
+        955,
+        521
+      ],
+      "houses": 6,
+      "branches": 3
+    },
+    {
+      "name": "south",
+      "center": [
+        577,
+        859
+      ],
+      "houses": 10,
+      "branches": 4
+    },
+    {
+      "name": "southeast",
+      "center": [
+        940,
+        830
+      ],
+      "houses": 8,
+      "branches": 3
+    }
+  ],
+  "paths": [
+    {
+      "name": "northwest-central",
+      "material": "cobble_road",
+      "width": 9,
+      "points": [
+        [
+          432.0,
+          306.0
+        ],
+        [
+          438.0,
+          324.0
+        ],
+        [
+          462.2,
+          350.2
+        ],
+        [
+          491.1,
+          371.7
+        ],
+        [
+          504.7,
+          408.5
+        ],
+        [
+          546.5,
+          417.1
+        ],
+        [
+          564.0,
+          450.0
+        ],
+        [
+          560.0,
+          479.9
+        ],
+        [
+          558.0,
+          510.0
+        ],
+        [
+          568.0,
+          521.0
+        ]
+      ]
+    },
+    {
+      "name": "northeast-central",
+      "material": "cobble_road",
+      "width": 9,
+      "points": [
+        [
+          811.0,
+          362.0
+        ],
+        [
+          798.0,
+          360.0
+        ],
+        [
+          773.5,
+          367.2
+        ],
+        [
+          762.0,
+          390.0
+        ],
+        [
+          738.0,
+          396.0
+        ],
+        [
+          712.3,
+          428.7
+        ],
+        [
+          682.1,
+          455.8
+        ],
+        [
+          635.7,
+          462.9
+        ],
+        [
+          612.0,
+          498.0
+        ],
+        [
+          588.0,
+          504.0
+        ],
+        [
+          568.0,
+          521.0
+        ]
+      ]
+    },
+    {
+      "name": "west-central",
+      "material": "cobble_road",
+      "width": 9,
+      "points": [
+        [
+          257.0,
+          670.0
+        ],
+        [
+          281.1,
+          663.1
+        ],
+        [
+          306.0,
+          666.0
+        ],
+        [
+          328.4,
+          640.4
+        ],
+        [
+          354.0,
+          618.0
+        ],
+        [
+          384.0,
+          620.9
+        ],
+        [
+          414.0,
+          630.2
+        ],
+        [
+          444.0,
+          618.0
+        ],
+        [
+          468.0,
+          594.0
+        ],
+        [
+          492.0,
+          588.0
+        ],
+        [
+          522.8,
+          574.8
+        ],
+        [
+          532.6,
+          540.6
+        ],
+        [
+          558.0,
+          522.0
+        ],
+        [
+          568.0,
+          521.0
+        ]
+      ]
+    },
+    {
+      "name": "central-east",
+      "material": "cobble_road",
+      "width": 9,
+      "points": [
+        [
+          568.0,
+          521.0
+        ],
+        [
+          588.0,
+          504.0
+        ],
+        [
+          630.0,
+          505.8
+        ],
+        [
+          672.0,
+          493.3
+        ],
+        [
+          714.0,
+          504.0
+        ],
+        [
+          720.0,
+          510.0
+        ],
+        [
+          732.0,
+          504.0
+        ],
+        [
+          770.4,
+          504.2
+        ],
+        [
+          808.8,
+          516.5
+        ],
+        [
+          847.2,
+          515.6
+        ],
+        [
+          885.6,
+          504.3
+        ],
+        [
+          924.0,
+          504.0
+        ],
+        [
+          955.0,
+          521.0
+        ]
+      ]
+    },
+    {
+      "name": "central-south",
+      "material": "cobble_road",
+      "width": 9,
+      "points": [
+        [
+          568.0,
+          521.0
+        ],
+        [
+          560.2,
+          557.5
+        ],
+        [
+          568.1,
+          593.7
+        ],
+        [
+          570.0,
+          630.0
+        ],
+        [
+          558.0,
+          642.0
+        ],
+        [
+          558.0,
+          654.0
+        ],
+        [
+          570.0,
+          666.0
+        ],
+        [
+          577.6,
+          700.9
+        ],
+        [
+          556.3,
+          734.5
+        ],
+        [
+          562.0,
+          769.3
+        ],
+        [
+          564.0,
+          804.0
+        ],
+        [
+          570.0,
+          810.0
+        ],
+        [
+          570.0,
+          852.0
+        ],
+        [
+          577.0,
+          859.0
+        ]
+      ]
+    },
+    {
+      "name": "south-southeast",
+      "material": "cobble_road",
+      "width": 9,
+      "points": [
+        [
+          577.0,
+          859.0
+        ],
+        [
+          618.0,
+          858.0
+        ],
+        [
+          631.5,
+          835.5
+        ],
+        [
+          654.0,
+          822.0
+        ],
+        [
+          689.5,
+          808.9
+        ],
+        [
+          725.9,
+          817.8
+        ],
+        [
+          762.4,
+          827.5
+        ],
+        [
+          798.0,
+          816.0
+        ],
+        [
+          810.0,
+          804.0
+        ],
+        [
+          828.0,
+          804.0
+        ],
+        [
+          846.0,
+          792.0
+        ],
+        [
+          873.7,
+          788.6
+        ],
+        [
+          900.0,
+          798.0
+        ],
+        [
+          923.9,
+          809.1
+        ],
+        [
+          940.0,
+          830.0
+        ]
+      ]
+    },
+    {
+      "name": "east-southeast",
+      "material": "cobble_road",
+      "width": 9,
+      "points": [
+        [
+          955.0,
+          521.0
+        ],
+        [
+          948.0,
+          528.0
+        ],
+        [
+          950.3,
+          555.0
+        ],
+        [
+          948.0,
+          582.0
+        ],
+        [
+          954.0,
+          588.0
+        ],
+        [
+          956.3,
+          612.1
+        ],
+        [
+          960.0,
+          636.0
+        ],
+        [
+          948.0,
+          648.0
+        ],
+        [
+          945.5,
+          681.0
+        ],
+        [
+          950.3,
+          714.0
+        ],
+        [
+          944.4,
+          747.0
+        ],
+        [
+          948.0,
+          780.0
+        ],
+        [
+          942.0,
+          786.0
+        ],
+        [
+          943.7,
+          808.1
+        ],
+        [
+          940.0,
+          830.0
+        ]
+      ]
+    },
+    {
+      "name": "west-northwest",
+      "material": "dirt_path",
+      "width": 6,
+      "points": [
+        [
+          257.0,
+          670.0
+        ],
+        [
+          283.1,
+          657.0
+        ],
+        [
+          294.0,
+          630.0
+        ],
+        [
+          294.0,
+          618.0
+        ],
+        [
+          306.0,
+          606.0
+        ],
+        [
+          306.0,
+          576.0
+        ],
+        [
+          336.0,
+          552.0
+        ],
+        [
+          348.0,
+          528.0
+        ],
+        [
+          336.0,
+          510.0
+        ],
+        [
+          348.0,
+          486.0
+        ],
+        [
+          338.2,
+          456.0
+        ],
+        [
+          339.9,
+          426.0
+        ],
+        [
+          348.0,
+          396.0
+        ],
+        [
+          378.9,
+          382.9
+        ],
+        [
+          385.6,
+          345.6
+        ],
+        [
+          414.0,
+          330.0
+        ],
+        [
+          432.0,
+          324.0
+        ],
+        [
+          432.0,
+          306.0
+        ]
+      ]
+    },
+    {
+      "name": "northwest-northeast",
+      "material": "dirt_path",
+      "width": 6,
+      "points": [
+        [
+          432.0,
+          306.0
+        ],
+        [
+          438.0,
+          324.0
+        ],
+        [
+          466.3,
+          337.1
+        ],
+        [
+          477.5,
+          369.0
+        ],
+        [
+          504.0,
+          384.0
+        ],
+        [
+          528.0,
+          378.0
+        ],
+        [
+          552.0,
+          390.0
+        ],
+        [
+          588.0,
+          390.0
+        ],
+        [
+          594.0,
+          396.0
+        ],
+        [
+          633.0,
+          395.6
+        ],
+        [
+          672.0,
+          391.9
+        ],
+        [
+          711.0,
+          393.1
+        ],
+        [
+          750.0,
+          396.0
+        ],
+        [
+          775.9,
+          390.5
+        ],
+        [
+          786.0,
+          366.0
+        ],
+        [
+          811.0,
+          362.0
+        ]
+      ]
+    },
+    {
+      "name": "northeast-east",
+      "material": "dirt_path",
+      "width": 6,
+      "points": [
+        [
+          811.0,
+          362.0
+        ],
+        [
+          838.2,
+          390.3
+        ],
+        [
+          864.0,
+          420.0
+        ],
+        [
+          864.0,
+          432.0
+        ],
+        [
+          880.8,
+          448.4
+        ],
+        [
+          900.0,
+          462.0
+        ],
+        [
+          894.0,
+          480.0
+        ],
+        [
+          918.0,
+          504.0
+        ],
+        [
+          942.0,
+          510.0
+        ],
+        [
+          955.0,
+          521.0
+        ]
+      ]
+    },
+    {
+      "name": "west-south",
+      "material": "dirt_path",
+      "width": 6,
+      "points": [
+        [
+          257.0,
+          670.0
+        ],
+        [
+          264.0,
+          678.0
+        ],
+        [
+          306.0,
+          678.0
+        ],
+        [
+          315.2,
+          704.8
+        ],
+        [
+          342.0,
+          714.0
+        ],
+        [
+          366.0,
+          720.0
+        ],
+        [
+          396.0,
+          750.0
+        ],
+        [
+          408.0,
+          750.0
+        ],
+        [
+          432.9,
+          777.6
+        ],
+        [
+          467.6,
+          793.8
+        ],
+        [
+          492.0,
+          822.0
+        ],
+        [
+          510.0,
+          822.0
+        ],
+        [
+          522.0,
+          834.0
+        ],
+        [
+          552.0,
+          834.0
+        ],
+        [
+          577.0,
+          859.0
+        ]
+      ]
+    },
+    {
+      "name": "west-west_track",
+      "material": "dirt_path",
+      "width": 6,
+      "points": [
+        [
+          257.0,
+          670.0
+        ],
+        [
+          246.0,
+          684.0
+        ],
+        [
+          246.0,
+          696.0
+        ],
+        [
+          228.4,
+          714.4
+        ],
+        [
+          210.0,
+          732.0
+        ],
+        [
+          218.8,
+          762.0
+        ],
+        [
+          218.1,
+          792.0
+        ],
+        [
+          210.0,
+          822.0
+        ],
+        [
+          194.0,
+          842.0
+        ]
+      ]
+    },
+    {
+      "name": "south-south_track",
+      "material": "dirt_path",
+      "width": 6,
+      "points": [
+        [
+          577.0,
+          859.0
+        ],
+        [
+          574.1,
+          900.5
+        ],
+        [
+          576.0,
+          942.0
+        ],
+        [
+          557.6,
+          971.6
+        ],
+        [
+          528.0,
+          990.0
+        ],
+        [
+          531.0,
+          1003.0
+        ]
+      ]
+    },
+    {
+      "name": "southeast-southeast_track",
+      "material": "dirt_path",
+      "width": 6,
+      "points": [
+        [
+          940.0,
+          830.0
+        ],
+        [
+          941.6,
+          808.0
+        ],
+        [
+          942.0,
+          786.0
+        ],
+        [
+          960.0,
+          780.0
+        ],
+        [
+          980.5,
+          749.4
+        ],
+        [
+          1009.0,
+          726.0
+        ]
+      ]
+    },
+    {
+      "name": "northwest-north_track",
+      "material": "dirt_path",
+      "width": 6,
+      "points": [
+        [
+          432.0,
+          306.0
+        ],
+        [
+          463.7,
+          283.9
+        ],
+        [
+          485.2,
+          251.0
+        ],
+        [
+          517.4,
+          229.6
+        ],
+        [
+          550.8,
+          209.3
+        ],
+        [
+          574.4,
+          178.6
+        ],
+        [
+          600.0,
+          150.0
+        ]
+      ]
+    },
+    {
+      "name": "north_track-forest_track",
+      "material": "dirt_path",
+      "width": 6,
+      "points": [
+        [
+          600.0,
+          150.0
+        ],
+        [
+          640.5,
+          149.0
+        ],
+        [
+          681.0,
+          160.2
+        ],
+        [
+          721.5,
+          148.5
+        ],
+        [
+          762.0,
+          150.0
+        ],
+        [
+          768.0,
+          156.0
+        ],
+        [
+          804.0,
+          150.0
+        ],
+        [
+          821.0,
+          159.0
+        ]
+      ]
+    },
+    {
+      "name": "forest_track-northeast",
+      "material": "dirt_path",
+      "width": 6,
+      "points": [
+        [
+          821.0,
+          159.0
+        ],
+        [
+          828.0,
+          156.0
+        ],
+        [
+          828.2,
+          180.0
+        ],
+        [
+          828.0,
+          204.0
+        ],
+        [
+          816.0,
+          216.0
+        ],
+        [
+          816.0,
+          234.0
+        ],
+        [
+          792.0,
+          264.0
+        ],
+        [
+          798.1,
+          297.0
+        ],
+        [
+          792.0,
+          330.0
+        ],
+        [
+          810.0,
+          348.0
+        ],
+        [
+          811.0,
+          362.0
+        ]
+      ]
+    }
+  ],
+  "road_crossings": [
+    [
+      599.8,
+      149.8
+    ],
+    [
+      782.4,
+      152.7
+    ],
+    [
+      822.0,
+      157.5
+    ],
+    [
+      825.0,
+      207.0
+    ],
+    [
+      816.2,
+      214.7
+    ],
+    [
+      817.0,
+      225.5
+    ],
+    [
+      793.3,
+      259.5
+    ],
+    [
+      476.0,
+      262.6
+    ],
+    [
+      441.8,
+      298.6
+    ],
+    [
+      427.9,
+      324.7
+    ],
+    [
+      441.4,
+      327.2
+    ],
+    [
+      780.9,
+      367.5
+    ],
+    [
+      383.3,
+      372.1
+    ],
+    [
+      484.1,
+      375.1
+    ],
+    [
+      781.7,
+      378.5
+    ],
+    [
+      380.8,
+      379.0
+    ],
+    [
+      534.0,
+      380.2
+    ],
+    [
+      538.8,
+      383.7
+    ],
+    [
+      703.5,
+      392.0
+    ],
+    [
+      754.5,
+      393.7
+    ],
+    [
+      622.3,
+      395.8
+    ],
+    [
+      498.2,
+      398.1
+    ],
+    [
+      501.7,
+      406.3
+    ],
+    [
+      895.4,
+      470.4
+    ],
+    [
+      558.5,
+      486.1
+    ],
+    [
+      345.8,
+      490.8
+    ],
+    [
+      727.5,
+      504.5
+    ],
+    [
+      583.2,
+      506.1
+    ],
+    [
+      816.2,
+      517.2
+    ],
+    [
+      948.8,
+      541.4
+    ],
+    [
+      318.5,
+      564.3
+    ],
+    [
+      307.2,
+      573.0
+    ],
+    [
+      349.5,
+      619.2
+    ],
+    [
+      562.2,
+      638.2
+    ],
+    [
+      957.1,
+      638.7
+    ],
+    [
+      950.8,
+      643.6
+    ],
+    [
+      285.3,
+      654.2
+    ],
+    [
+      285.6,
+      675.6
+    ],
+    [
+      576.5,
+      701.5
+    ],
+    [
+      355.3,
+      715.3
+    ],
+    [
+      364.0,
+      719.2
+    ],
+    [
+      403.5,
+      748.7
+    ],
+    [
+      218.5,
+      760.8
+    ],
+    [
+      446.4,
+      783.7
+    ],
+    [
+      841.5,
+      793.0
+    ],
+    [
+      706.9,
+      810.5
+    ],
+    [
+      569.9,
+      818.1
+    ],
+    [
+      734.5,
+      819.9
+    ],
+    [
+      608.5,
+      859.0
+    ],
+    [
+      530.9,
+      1002.8
+    ]
+  ],
+  "props": [
+    {
+      "kind": "house",
+      "position": [
+        458,
+        309
+      ],
+      "settlement": "northwest"
+    },
+    {
+      "kind": "house",
+      "position": [
+        409,
+        318
+      ],
+      "settlement": "northwest"
+    },
+    {
+      "kind": "house",
+      "position": [
+        415,
+        288
+      ],
+      "settlement": "northwest"
+    },
+    {
+      "kind": "house",
+      "position": [
+        397,
+        309
+      ],
+      "settlement": "northwest"
+    },
+    {
+      "kind": "house",
+      "position": [
+        414,
+        342
+      ],
+      "settlement": "northwest"
+    },
+    {
+      "kind": "house",
+      "position": [
+        439,
+        271
+      ],
+      "settlement": "northwest"
+    },
+    {
+      "kind": "house",
+      "position": [
+        395,
+        324
+      ],
+      "settlement": "northwest"
+    },
+    {
+      "kind": "house",
+      "position": [
+        443,
+        348
+      ],
+      "settlement": "northwest"
+    },
+    {
+      "kind": "well",
+      "position": [
+        452,
+        298
+      ],
+      "settlement": "northwest"
+    },
+    {
+      "kind": "house",
+      "position": [
+        821,
+        388
+      ],
+      "settlement": "northeast"
+    },
+    {
+      "kind": "house",
+      "position": [
+        840,
+        376
+      ],
+      "settlement": "northeast"
+    },
+    {
+      "kind": "house",
+      "position": [
+        804,
+        378
+      ],
+      "settlement": "northeast"
+    },
+    {
+      "kind": "house",
+      "position": [
+        826,
+        360
+      ],
+      "settlement": "northeast"
+    },
+    {
+      "kind": "house",
+      "position": [
+        830,
+        402
+      ],
+      "settlement": "northeast"
+    },
+    {
+      "kind": "house",
+      "position": [
+        855,
+        380
+      ],
+      "settlement": "northeast"
+    },
+    {
+      "kind": "house",
+      "position": [
+        780,
+        330
+      ],
+      "settlement": "northeast"
+    },
+    {
+      "kind": "house",
+      "position": [
+        782,
+        398
+      ],
+      "settlement": "northeast"
+    },
+    {
+      "kind": "well",
+      "position": [
+        806,
+        355
+      ],
+      "settlement": "northeast"
+    },
+    {
+      "kind": "direction_sign",
+      "position": [
+        815,
+        373
+      ],
+      "settlement": "northeast"
+    },
+    {
+      "kind": "house",
+      "position": [
+        232,
+        661
+      ],
+      "settlement": "west"
+    },
+    {
+      "kind": "house",
+      "position": [
+        232,
+        676
+      ],
+      "settlement": "west"
+    },
+    {
+      "kind": "house",
+      "position": [
+        248,
+        656
+      ],
+      "settlement": "west"
+    },
+    {
+      "kind": "house",
+      "position": [
+        222,
+        690
+      ],
+      "settlement": "west"
+    },
+    {
+      "kind": "house",
+      "position": [
+        300,
+        689
+      ],
+      "settlement": "west"
+    },
+    {
+      "kind": "house",
+      "position": [
+        263,
+        714
+      ],
+      "settlement": "west"
+    },
+    {
+      "kind": "house",
+      "position": [
+        248,
+        716
+      ],
+      "settlement": "west"
+    },
+    {
+      "kind": "well",
+      "position": [
+        251,
+        668
+      ],
+      "settlement": "west"
+    },
+    {
+      "kind": "direction_sign",
+      "position": [
+        266,
+        673
+      ],
+      "settlement": "west"
+    },
+    {
+      "kind": "house",
+      "position": [
+        548,
+        503
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house",
+      "position": [
+        582,
+        543
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house",
+      "position": [
+        540,
+        520
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house",
+      "position": [
+        571,
+        554
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house",
+      "position": [
+        589,
+        492
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house",
+      "position": [
+        584,
+        526
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house",
+      "position": [
+        585,
+        560
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house",
+      "position": [
+        527,
+        510
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house",
+      "position": [
+        577,
+        482
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house",
+      "position": [
+        523,
+        535
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house",
+      "position": [
+        550,
+        562
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house",
+      "position": [
+        572,
+        569
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "well",
+      "position": [
+        571,
+        526
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "direction_sign",
+      "position": [
+        565,
+        512
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house",
+      "position": [
+        927,
+        519
+      ],
+      "settlement": "east"
+    },
+    {
+      "kind": "house",
+      "position": [
+        934,
+        551
+      ],
+      "settlement": "east"
+    },
+    {
+      "kind": "house",
+      "position": [
+        970,
+        526
+      ],
+      "settlement": "east"
+    },
+    {
+      "kind": "house",
+      "position": [
+        959,
+        508
+      ],
+      "settlement": "east"
+    },
+    {
+      "kind": "house",
+      "position": [
+        911,
+        520
+      ],
+      "settlement": "east"
+    },
+    {
+      "kind": "house",
+      "position": [
+        975,
+        556
+      ],
+      "settlement": "east"
+    },
+    {
+      "kind": "well",
+      "position": [
+        955,
+        526
+      ],
+      "settlement": "east"
+    },
+    {
+      "kind": "direction_sign",
+      "position": [
+        944,
+        521
+      ],
+      "settlement": "east"
+    },
+    {
+      "kind": "house",
+      "position": [
+        597,
+        877
+      ],
+      "settlement": "south"
+    },
+    {
+      "kind": "house",
+      "position": [
+        552,
+        854
+      ],
+      "settlement": "south"
+    },
+    {
+      "kind": "house",
+      "position": [
+        583,
+        833
+      ],
+      "settlement": "south"
+    },
+    {
+      "kind": "house",
+      "position": [
+        553,
+        870
+      ],
+      "settlement": "south"
+    },
+    {
+      "kind": "house",
+      "position": [
+        585,
+        889
+      ],
+      "settlement": "south"
+    },
+    {
+      "kind": "house",
+      "position": [
+        593,
+        846
+      ],
+      "settlement": "south"
+    },
+    {
+      "kind": "house",
+      "position": [
+        536,
+        854
+      ],
+      "settlement": "south"
+    },
+    {
+      "kind": "house",
+      "position": [
+        585,
+        904
+      ],
+      "settlement": "south"
+    },
+    {
+      "kind": "house",
+      "position": [
+        617,
+        837
+      ],
+      "settlement": "south"
+    },
+    {
+      "kind": "house",
+      "position": [
+        599,
+        898
+      ],
+      "settlement": "south"
+    },
+    {
+      "kind": "well",
+      "position": [
+        581,
+        864
+      ],
+      "settlement": "south"
+    },
+    {
+      "kind": "direction_sign",
+      "position": [
+        579,
+        852
+      ],
+      "settlement": "south"
+    },
+    {
+      "kind": "house",
+      "position": [
+        960,
+        813
+      ],
+      "settlement": "southeast"
+    },
+    {
+      "kind": "house",
+      "position": [
+        965,
+        831
+      ],
+      "settlement": "southeast"
+    },
+    {
+      "kind": "house",
+      "position": [
+        945,
+        853
+      ],
+      "settlement": "southeast"
+    },
+    {
+      "kind": "house",
+      "position": [
+        925,
+        847
+      ],
+      "settlement": "southeast"
+    },
+    {
+      "kind": "house",
+      "position": [
+        931,
+        799
+      ],
+      "settlement": "southeast"
+    },
+    {
+      "kind": "house",
+      "position": [
+        918,
+        819
+      ],
+      "settlement": "southeast"
+    },
+    {
+      "kind": "house",
+      "position": [
+        929,
+        832
+      ],
+      "settlement": "southeast"
+    },
+    {
+      "kind": "house",
+      "position": [
+        950,
+        834
+      ],
+      "settlement": "southeast"
+    },
+    {
+      "kind": "well",
+      "position": [
+        939,
+        840
+      ],
+      "settlement": "southeast"
+    },
+    {
+      "kind": "direction_sign",
+      "position": [
+        948,
+        822
+      ],
+      "settlement": "southeast"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        836,
+        113
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        750,
+        116
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        757,
+        120
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        883,
+        121
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        760,
+        127
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        767,
+        125
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        778,
+        126
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        813,
+        131
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        885,
+        127
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        892,
+        130
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        676,
+        138
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        688,
+        138
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        743,
+        135
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        751,
+        136
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        779,
+        136
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        885,
+        136
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "dead_tree",
+      "position": [
+        698,
+        146
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        705,
+        143
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        865,
+        147
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        872,
+        149
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        885,
+        145
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        892,
+        145
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        902,
+        145
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        878,
+        153
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "dead_tree",
+      "position": [
+        894,
+        152
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        901,
+        154
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        730,
+        165
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        758,
+        164
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        768,
+        165
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        779,
+        163
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        794,
+        161
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        859,
+        162
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        877,
+        165
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        886,
+        161
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        894,
+        164
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        901,
+        163
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        739,
+        175
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        757,
+        176
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        777,
+        170
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        785,
+        175
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        809,
+        175
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        846,
+        175
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        858,
+        172
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        878,
+        175
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        899,
+        173
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        760,
+        182
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        777,
+        180
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        788,
+        182
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        836,
+        180
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        856,
+        181
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        866,
+        182
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        872,
+        185
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        883,
+        182
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        746,
+        190
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        759,
+        190
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        768,
+        193
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        777,
+        194
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        783,
+        192
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        791,
+        192
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        840,
+        192
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        846,
+        193
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        859,
+        194
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        866,
+        192
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        875,
+        191
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        883,
+        193
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        892,
+        190
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "dead_tree",
+      "position": [
+        901,
+        189
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        911,
+        189
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        588,
+        200
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        598,
+        201
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        665,
+        201
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        752,
+        201
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        768,
+        199
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        793,
+        199
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        806,
+        200
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        841,
+        198
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        847,
+        201
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        864,
+        202
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        876,
+        202
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        882,
+        199
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        890,
+        197
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        903,
+        200
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        946,
+        199
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        589,
+        207
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        777,
+        207
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        804,
+        208
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        842,
+        208
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        860,
+        212
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        887,
+        211
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        895,
+        207
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        949,
+        209
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        590,
+        217
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        638,
+        217
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        647,
+        217
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        658,
+        217
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        707,
+        215
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        755,
+        215
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        765,
+        221
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        778,
+        220
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        797,
+        221
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        828,
+        221
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        857,
+        219
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        869,
+        220
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        908,
+        215
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        919,
+        217
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        931,
+        218
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        948,
+        221
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        958,
+        221
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "dead_tree",
+      "position": [
+        589,
+        224
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        599,
+        230
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        611,
+        229
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        620,
+        228
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        630,
+        230
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        642,
+        224
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        677,
+        227
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        686,
+        225
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        698,
+        230
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        723,
+        225
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        827,
+        230
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        882,
+        226
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        892,
+        225
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        899,
+        226
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        914,
+        225
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        922,
+        229
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        928,
+        226
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        954,
+        229
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "dead_tree",
+      "position": [
+        972,
+        226
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        982,
+        227
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        586,
+        236
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        594,
+        235
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        607,
+        239
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        613,
+        235
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        622,
+        238
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        634,
+        235
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        648,
+        236
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        705,
+        234
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "dead_tree",
+      "position": [
+        713,
+        238
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        721,
+        236
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        739,
+        238
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        748,
+        239
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        783,
+        236
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        796,
+        236
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        831,
+        238
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        839,
+        233
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        851,
+        237
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        866,
+        235
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        873,
+        239
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        887,
+        233
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        895,
+        236
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        910,
+        239
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        931,
+        239
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        940,
+        234
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        959,
+        234
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        973,
+        236
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        982,
+        235
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "dead_tree",
+      "position": [
+        989,
+        235
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        414,
+        244
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        651,
+        242
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        720,
+        248
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        732,
+        245
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        752,
+        244
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        759,
+        245
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        768,
+        246
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        791,
+        246
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        830,
+        247
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        845,
+        245
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        857,
+        248
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        890,
+        246
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        901,
+        247
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        909,
+        246
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        921,
+        248
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        929,
+        247
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        941,
+        247
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        974,
+        247
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        371,
+        256
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        678,
+        255
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        730,
+        255
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        767,
+        252
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        813,
+        254
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        822,
+        254
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        849,
+        252
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        881,
+        253
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        895,
+        251
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        911,
+        253
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        920,
+        257
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        931,
+        254
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        967,
+        251
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        317,
+        261
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        327,
+        261
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        352,
+        266
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        359,
+        265
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        377,
+        261
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        770,
+        261
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        822,
+        261
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        855,
+        260
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        881,
+        261
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "dead_tree",
+      "position": [
+        894,
+        261
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        899,
+        266
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        909,
+        266
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        928,
+        264
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        945,
+        264
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        957,
+        266
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        347,
+        274
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        365,
+        272
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        373,
+        269
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        838,
+        274
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        849,
+        271
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        867,
+        273
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        884,
+        269
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        813,
+        278
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        964,
+        284
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        910,
+        290
+      ],
+      "forest": "dense"
+    },
+    {
+      "kind": "dead_tree",
+      "position": [
+        555,
+        34
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        544,
+        62
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        559,
+        54
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        574,
+        61
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        473,
+        80
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        492,
+        74
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        501,
+        69
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        555,
+        80
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        581,
+        77
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        646,
+        80
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        472,
+        96
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        491,
+        95
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        502,
+        86
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        518,
+        98
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        555,
+        98
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        600,
+        95
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        612,
+        90
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        632,
+        87
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        829,
+        94
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        488,
+        110
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        504,
+        111
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        529,
+        109
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        542,
+        108
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "dead_tree",
+      "position": [
+        560,
+        110
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        591,
+        105
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        620,
+        107
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        652,
+        109
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        665,
+        109
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        692,
+        116
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        790,
+        113
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        807,
+        115
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        493,
+        122
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        520,
+        133
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        601,
+        125
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        619,
+        127
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        629,
+        130
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        669,
+        122
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        710,
+        128
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        740,
+        123
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        796,
+        124
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        843,
+        126
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        475,
+        141
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        493,
+        141
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        519,
+        149
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        541,
+        144
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        555,
+        141
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        574,
+        146
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        635,
+        140
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        654,
+        140
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        680,
+        151
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        832,
+        144
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        844,
+        144
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        428,
+        168
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        486,
+        168
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        511,
+        167
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        527,
+        166
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        566,
+        158
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        629,
+        159
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        647,
+        160
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        673,
+        169
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        716,
+        160
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        811,
+        165
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        416,
+        179
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        431,
+        184
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        451,
+        188
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        512,
+        181
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        526,
+        179
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        545,
+        187
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        555,
+        183
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        596,
+        186
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "dead_tree",
+      "position": [
+        616,
+        186
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        689,
+        184
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        699,
+        177
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        725,
+        184
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        401,
+        205
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        437,
+        196
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        457,
+        199
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        504,
+        206
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        522,
+        194
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        546,
+        199
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        609,
+        199
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        628,
+        196
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        684,
+        204
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        706,
+        201
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        725,
+        206
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        417,
+        218
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        438,
+        219
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        452,
+        222
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        482,
+        223
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        508,
+        217
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "dead_tree",
+      "position": [
+        566,
+        223
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        610,
+        217
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        432,
+        231
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        475,
+        238
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        545,
+        234
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        512,
+        254
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        583,
+        253
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        597,
+        257
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "dead_tree",
+      "position": [
+        614,
+        256
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        644,
+        254
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        663,
+        256
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        699,
+        255
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        744,
+        252
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        500,
+        272
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        525,
+        278
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        562,
+        266
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        575,
+        276
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        600,
+        276
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        609,
+        270
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "dead_tree",
+      "position": [
+        644,
+        275
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        666,
+        271
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        705,
+        275
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        737,
+        275
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        760,
+        276
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        776,
+        272
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        935,
+        275
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        973,
+        267
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        322,
+        293
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        339,
+        294
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        362,
+        285
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        504,
+        291
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        529,
+        293
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        539,
+        294
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        591,
+        294
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        619,
+        296
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        649,
+        286
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        688,
+        288
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        710,
+        288
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        744,
+        291
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        758,
+        293
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        776,
+        293
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        815,
+        295
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        865,
+        293
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        925,
+        288
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        344,
+        306
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        368,
+        308
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        500,
+        306
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        520,
+        302
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        544,
+        307
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        563,
+        312
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        584,
+        311
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        597,
+        312
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        634,
+        302
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        656,
+        311
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        689,
+        308
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        709,
+        305
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        716,
+        314
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        764,
+        307
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        774,
+        303
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        844,
+        307
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        861,
+        304
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        880,
+        307
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        944,
+        302
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        961,
+        307
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        969,
+        313
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "dead_tree",
+      "position": [
+        323,
+        323
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        344,
+        321
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        493,
+        330
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        521,
+        326
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        547,
+        325
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        584,
+        323
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        656,
+        327
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        668,
+        326
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        690,
+        329
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        700,
+        332
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        721,
+        330
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        902,
+        327
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        915,
+        323
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "dead_tree",
+      "position": [
+        934,
+        331
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        956,
+        320
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        978,
+        325
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        361,
+        344
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        503,
+        339
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        635,
+        348
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        702,
+        343
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        903,
+        341
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        968,
+        344
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        345,
+        364
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        365,
+        359
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        393,
+        356
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        500,
+        357
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        543,
+        367
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        566,
+        357
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        584,
+        356
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        645,
+        362
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        941,
+        363
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        957,
+        356
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        972,
+        363
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        990,
+        362
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        1004,
+        363
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        366,
+        379
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        403,
+        382
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        439,
+        386
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        455,
+        384
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        1004,
+        374
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        327,
+        404
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        395,
+        395
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        415,
+        399
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        437,
+        398
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        451,
+        402
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        464,
+        401
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        205,
+        416
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        485,
+        422
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        1024,
+        414
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        241,
+        435
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        260,
+        431
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        276,
+        436
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        325,
+        428
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        377,
+        436
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        448,
+        437
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        470,
+        434
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        484,
+        434
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        203,
+        455
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        238,
+        449
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        277,
+        453
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        321,
+        446
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        367,
+        446
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        384,
+        455
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        410,
+        446
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        435,
+        455
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        493,
+        452
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        224,
+        472
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        236,
+        468
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        258,
+        470
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        272,
+        468
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        302,
+        467
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        357,
+        464
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        403,
+        475
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        212,
+        493
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        238,
+        493
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        249,
+        491
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        291,
+        492
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        332,
+        490
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        385,
+        485
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        179,
+        509
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        197,
+        510
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        220,
+        501
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        249,
+        504
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        294,
+        507
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "dead_tree",
+      "position": [
+        307,
+        510
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        1030,
+        501
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        186,
+        530
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        306,
+        520
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        323,
+        530
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        275,
+        547
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "dead_tree",
+      "position": [
+        314,
+        537
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        237,
+        566
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        285,
+        560
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        270,
+        583
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        284,
+        583
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        326,
+        615
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        1045,
+        609
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        1087,
+        616
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fir",
+      "position": [
+        311,
+        630
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        350,
+        653
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        989,
+        649
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        367,
+        665
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "oak",
+      "position": [
+        380,
+        680
+      ],
+      "forest": "regular"
+    },
+    {
+      "kind": "fallen_tree",
+      "position": [
+        463,
+        402
+      ]
+    },
+    {
+      "kind": "fallen_tree",
+      "position": [
+        303,
+        492
+      ]
+    },
+    {
+      "kind": "fallen_tree",
+      "position": [
+        530,
+        98
+      ]
+    },
+    {
+      "kind": "fallen_tree",
+      "position": [
+        685,
+        169
+      ]
+    },
+    {
+      "kind": "fallen_tree",
+      "position": [
+        427,
+        399
+      ]
+    },
+    {
+      "kind": "fallen_tree",
+      "position": [
+        516,
+        111
+      ]
+    },
+    {
+      "kind": "knight",
+      "position": [
+        528,
+        558
+      ]
+    }
+  ],
+  "source": "\u0141\u00f3dzkie mapa fizyczna, Aotearoa (Wikimedia Commons, CC BY-SA 3.0); fantasy reinterpretation"
+}

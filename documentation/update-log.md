@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-22T13:36:44.506+01:00
+
+Added the editable Łódzkie-inspired World Map art/data pack and offline reproducible assembly tools. Pruned minor waterways, added native miniature castle, town walls, towers, gatehouses, two-story timber house, ruined monastery, three ruins props, stone and plank bridge sprites. Replaced the central village with a fortified town (18 houses, five gates), replaced the southeast village with monastery ruins, upgraded one house per remaining village, and populated all 38 road-water crossings with bridge modules. The indexed terrain, territory and water masks, route/POI/bridge records, reusable native materials, props, preview, source attribution and Godot integration handoff are included. Validated the reviewed map against its offline renderer, all wet road centerline pixels against bridge footprints and town enclosure continuity. No Godot integration or gameplay change yet.
+
+Affected paths: abbey4/art/world_map/, asset_sources/world_map/, documentation/world-map.md, documentation/world-map-assembly.md, documentation/world-map-overview.png and documentation/update-log.md.
+
 ## 2026-12-22T12:45:17.898+01:00
 
 Added the second pack of natural broadleaf tree sprites: oak, linden, horse chestnut, beech and hornbeam. These transparent PNGs use the same native pixel pitch as pack 01, with 92–96-pixel silhouettes, straighter trunks and no fungi. Artwork is not yet wired into runtime scenes.

@@ -1,0 +1,406 @@
+{
+  "version": 3,
+  "native_extent": [
+    1200,
+    1176
+  ],
+  "logical_tile_size_native": 24,
+  "world_units_per_native_pixel": 2,
+  "terrain_id_color_legend": {
+    "1": {
+      "meaning": "dense forest",
+      "rgb": [
+        70,
+        92,
+        55
+      ]
+    },
+    "2": {
+      "meaning": "regular forest",
+      "rgb": [
+        117,
+        141,
+        74
+      ]
+    },
+    "3": {
+      "meaning": "grassland",
+      "rgb": [
+        174,
+        179,
+        93
+      ]
+    },
+    "4": {
+      "meaning": "wheat fields",
+      "rgb": [
+        220,
+        183,
+        77
+      ]
+    }
+  },
+  "map_data": "map.json",
+  "canonical_terrain_id": "data/terrain_ids.png (indexed)",
+  "godot_terrain_id": "data/terrain_ids_raw.png (grayscale exact ID values)",
+  "materials": {
+    "exemplar_size": [
+      96,
+      96
+    ],
+    "repeat_tiles_size": [
+      96,
+      96
+    ],
+    "atlas_columns": 3,
+    "atlas_rows": 3,
+    "atlas_order": [
+      "cobble_road",
+      "dirt_path",
+      "grass",
+      "forest_floor",
+      "barren_soil",
+      "wheatfield",
+      "rocky_terrain",
+      "river",
+      "lake"
+    ]
+  },
+  "corner_blend_mask": {
+    "file": "transition_masks/corner_blend_24.png",
+    "native_tile_size": 24,
+    "columns": 4,
+    "rows": 4,
+    "bits": {
+      "NW": 1,
+      "NE": 2,
+      "SE": 4,
+      "SW": 8
+    }
+  },
+  "props": {
+    "wooden_bridge": {
+      "texture": "props/wooden_bridge.png",
+      "dimensions": [
+        16,
+        10
+      ],
+      "visible_size": [
+        14,
+        8
+      ],
+      "ground_anchor": [
+        8,
+        9
+      ]
+    },
+    "oak": {
+      "texture": "props/oak.png",
+      "dimensions": [
+        17,
+        17
+      ],
+      "visible_size": [
+        15,
+        15
+      ],
+      "ground_anchor": [
+        8,
+        16
+      ]
+    },
+    "well": {
+      "texture": "props/well.png",
+      "dimensions": [
+        12,
+        15
+      ],
+      "visible_size": [
+        10,
+        13
+      ],
+      "ground_anchor": [
+        6,
+        14
+      ]
+    },
+    "stone_bridge": {
+      "texture": "props/stone_bridge.png",
+      "dimensions": [
+        20,
+        12
+      ],
+      "visible_size": [
+        18,
+        10
+      ],
+      "ground_anchor": [
+        10,
+        11
+      ]
+    },
+    "gatehouse": {
+      "texture": "props/gatehouse.png",
+      "dimensions": [
+        19,
+        16
+      ],
+      "visible_size": [
+        17,
+        14
+      ],
+      "ground_anchor": [
+        9,
+        15
+      ]
+    },
+    "fallen_tree": {
+      "texture": "props/fallen_tree.png",
+      "dimensions": [
+        19,
+        9
+      ],
+      "visible_size": [
+        17,
+        7
+      ],
+      "ground_anchor": [
+        9,
+        8
+      ]
+    },
+    "castle": {
+      "texture": "props/castle.png",
+      "dimensions": [
+        25,
+        25
+      ],
+      "visible_size": [
+        23,
+        23
+      ],
+      "ground_anchor": [
+        12,
+        24
+      ]
+    },
+    "tower_square": {
+      "texture": "props/tower_square.png",
+      "dimensions": [
+        10,
+        15
+      ],
+      "visible_size": [
+        8,
+        13
+      ],
+      "ground_anchor": [
+        5,
+        14
+      ]
+    },
+    "boulder": {
+      "texture": "props/boulder.png",
+      "dimensions": [
+        12,
+        9
+      ],
+      "visible_size": [
+        10,
+        7
+      ],
+      "ground_anchor": [
+        6,
+        8
+      ]
+    },
+    "wall_horizontal": {
+      "texture": "props/wall_horizontal.png",
+      "dimensions": [
+        18,
+        8
+      ],
+      "visible_size": [
+        16,
+        6
+      ],
+      "ground_anchor": [
+        9,
+        7
+      ]
+    },
+    "direction_sign": {
+      "texture": "props/direction_sign.png",
+      "dimensions": [
+        9,
+        14
+      ],
+      "visible_size": [
+        7,
+        12
+      ],
+      "ground_anchor": [
+        4,
+        13
+      ]
+    },
+    "wall_vertical": {
+      "texture": "props/wall_vertical.png",
+      "dimensions": [
+        6,
+        18
+      ],
+      "visible_size": [
+        4,
+        16
+      ],
+      "ground_anchor": [
+        3,
+        17
+      ]
+    },
+    "house": {
+      "texture": "props/house.png",
+      "dimensions": [
+        17,
+        15
+      ],
+      "visible_size": [
+        15,
+        13
+      ],
+      "ground_anchor": [
+        8,
+        14
+      ]
+    },
+    "fir": {
+      "texture": "props/fir.png",
+      "dimensions": [
+        11,
+        19
+      ],
+      "visible_size": [
+        9,
+        17
+      ],
+      "ground_anchor": [
+        5,
+        18
+      ]
+    },
+    "dead_tree": {
+      "texture": "props/dead_tree.png",
+      "dimensions": [
+        14,
+        18
+      ],
+      "visible_size": [
+        12,
+        16
+      ],
+      "ground_anchor": [
+        7,
+        17
+      ]
+    },
+    "broken_pillar": {
+      "texture": "props/broken_pillar.png",
+      "dimensions": [
+        6,
+        11
+      ],
+      "visible_size": [
+        4,
+        9
+      ],
+      "ground_anchor": [
+        3,
+        10
+      ]
+    },
+    "rubble": {
+      "texture": "props/rubble.png",
+      "dimensions": [
+        11,
+        6
+      ],
+      "visible_size": [
+        9,
+        4
+      ],
+      "ground_anchor": [
+        5,
+        5
+      ]
+    },
+    "ruined_monastery": {
+      "texture": "props/ruined_monastery.png",
+      "dimensions": [
+        30,
+        27
+      ],
+      "visible_size": [
+        28,
+        25
+      ],
+      "ground_anchor": [
+        15,
+        26
+      ]
+    },
+    "tower_round": {
+      "texture": "props/tower_round.png",
+      "dimensions": [
+        10,
+        15
+      ],
+      "visible_size": [
+        8,
+        13
+      ],
+      "ground_anchor": [
+        5,
+        14
+      ]
+    },
+    "broken_wall": {
+      "texture": "props/broken_wall.png",
+      "dimensions": [
+        14,
+        10
+      ],
+      "visible_size": [
+        12,
+        8
+      ],
+      "ground_anchor": [
+        7,
+        9
+      ]
+    },
+    "house_two_story": {
+      "texture": "props/house_two_story.png",
+      "dimensions": [
+        16,
+        19
+      ],
+      "visible_size": [
+        14,
+        17
+      ],
+      "ground_anchor": [
+        8,
+        18
+      ]
+    }
+  },
+  "anchor_convention": {
+    "ground": "bottom-center image anchor at (floor(width/2),height-1); matches Python placement x-floor(w/2),y-h+1",
+    "center": "image center; rotate at center with nearest sampling",
+    "angle": "clockwise degrees from positive X in map coordinates",
+    "bridges": "source long axis horizontal; place parts at center and rotate by angle"
+  },
+  "scale_reference": "37px idle knight",
+  "status": "offline art assembly prototype, Godot integration pending"
+}

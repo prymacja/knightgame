@@ -22,3 +22,8 @@ The shop reads stock and prices from [equipment_data.gd](../abbey4/equipment_dat
 2. Confirm **Embark?** and defeat enemies for gold. Use pause settings navigation to open **Town Map**.
 3. Check both closed buildings. Enter the Armorer and buy an affordable item. Return to town, open equipment with E and confirm that the purchased item is in the backpack.
 4. Enter the Armorer again and check the new balance and the purchased item's **Owned** state. Confirm that the town gate returns to World Map.
+
+
+## Editable regional map art prototype (not yet integrated)
+
+The Łódzkie-inspired V3 World Map assembly is staged in [abbey4/art/world_map](../abbey4/art/world_map/README.md), with native material exemplars, pruned hydrography and indexed terrain masks, editable route/bridge/prop/POI data, miniature castle, town wall and tower sprites, two-story timber houses, ruined monastery and fragments, and stone/wood bridge modules. The 1200×1176-native-pixel region has its own separate extent (2400×2352 world units) and is not yet the active fixed travel map described above. See [the Godot implementation handoff](world-map-assembly.md) and [overview image](world-map-overview.png). The offline [reference generation tools](../asset_sources/world_map/README.md) reproduce it from the editable data; use them to compare the live Godot rendering, not as a flattened background. Source geography attribution and CC BY-SA 3.0 terms are recorded with the map.
