@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-22T15:31:14+01:00
+
+Reviewed the ideas against the guides, recent changelog entries and commit history. Updated implemented scopes, formatted their notes in muted grey and appended the full original Obsidian draft with trailing whitespace normalized.
+
+Affected paths: documentation/ideas.md and documentation/update-log.md.
+
 ## 2026-12-22T14:24:47+00:00
 
 Reauthored the shared 11×16 torch flame as six bright native-pixel cells at 14 FPS, maintaining the stable physical wick and light strength while the tips lean, fork and collapse. Both wall and carried flames emit occasional one-texel embers, with randomized birth/lifetime, slow upward drift, four-step cooling and independent expiry. Carried sparks retain both their own world position and birth ground plane when the player walks, turns or attacks; mounted particles follow the projected sconce and keep the host-wall clipping. Color and material remain registered, with no fractional or oversized texels, damage, or new dynamic lights. At thresholds, selectively cut away only adjacent wall-top caps with a world-aligned ordered native mask in both ink and material passes. This prevents the eightfold projection of a nearby unlit top plane from covering the passage; genuine wall faces, light-ray blockers, collisions and distant caps remain unchanged. The focused torch and passage tests pass, including static/moving spark comparisons, bright core and six unique frames, mirrored poses and 15 generated openings from three seeds; existing weapon layering (zero drift), wardrobe (688 poses), northwest shield (160 poses), game flow and expedition integration checks also pass. Graphical renderer unavailable for live pixel verification.
