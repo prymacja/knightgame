@@ -12,8 +12,9 @@ func _initialize() -> void:
 	var editor=menu.studio
 	editor.playing=false
 	for i in 6: await process_frame
-	await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png(OS.get_environment("TEMP").path_join("knight-studio.png"))
+	if DisplayServer.get_name()!="headless":
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png(OS.get_temp_dir().path_join("knight-studio.png"))
 	var rig=editor.model
 	var sheet:=Image.create_empty(8*72,9*68,false,Image.FORMAT_RGBA8)
 	sheet.fill(Color("252622"))
@@ -31,7 +32,7 @@ func _initialize() -> void:
 			rig.render("Walk",2,side)
 			sheet.blit_rect_mask(rig.pixels,rig.pixels,Rect2i(36,38,72,68),Vector2i(side*72,row*68))
 	sheet.resize(sheet.get_width()*2,sheet.get_height()*2,Image.INTERPOLATE_NEAREST)
-	sheet.save_png(OS.get_environment("TEMP").path_join("knight-gear.png"))
+	sheet.save_png(OS.get_temp_dir().path_join("knight-gear.png"))
 	if not check_anatomy(rig):
 		quit(1)
 		return
@@ -89,7 +90,7 @@ func check_layers(rig) -> bool:
 				if frame==mini(6,rig.CLIPS[row[3]]-1):
 					grid.blit_rect_mask(rig.pixels,rig.pixels,Rect2i(24,30,96,76),Vector2i(side*96,i*76))
 	grid.resize(grid.get_width()*2,grid.get_height()*2,Image.INTERPOLATE_NEAREST)
-	grid.save_png(OS.get_environment("TEMP").path_join("knight-layers.png"))
+	grid.save_png(OS.get_temp_dir().path_join("knight-layers.png"))
 	# Opaque outer cloth must be independent of hidden torso materials.
 	rig.look=rig.DEFAULT.duplicate()
 	rig.look.surcoat=true
@@ -117,8 +118,13 @@ func check_layers(rig) -> bool:
 				var front: PackedByteArray=rig.pixels.get_data()
 				rig.look[hand]="wooden_shield"
 				rig.render(clip,3,heading)
-				if rig.pixels.get_data()!=front:
-					push_error("Side-facing shield shows its back")
+				# A carried right-hand west shield now exposes the
+				# lining; wood and steel should look different there.
+				# Guarding and every other side view still show the face.
+				var expect_back:bool=not left and heading==4 and clip!="Guard"
+				var same:bool=rig.pixels.get_data()==front
+				if same==expect_back:
+					push_error("Wrong side-facing shield surface")
 					return false
 	print("PASS ",tested," pose checks and opaque surcoat comparisons")
 	return true
@@ -161,6 +167,6 @@ func check_anatomy(rig) -> bool:
 				if frame==5:
 					poses.blit_rect_mask(rig.pixels,rig.pixels,Rect2i(49,42,46,56),Vector2i(side*46,row*56))
 	poses.resize(1472,1120,Image.INTERPOLATE_NEAREST)
-	poses.save_png(OS.get_environment("TEMP").path_join("knight-anatomy.png"))
+	poses.save_png(OS.get_temp_dir().path_join("knight-anatomy.png"))
 	print("PASS hip connections in all walking directions")
 	return true

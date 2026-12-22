@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-22T13:36:33.483Z
+
+Fixed detached red crossbar pixels on miniature shield and cloth crests. The reported Latin cross on a divided argent/sable shield reproduced 12 continuity failures: rounding the parent pixel position and replaying an entire source row pair caused non-monotonic sampling, while resizing the cloth UV radius from row to row broke narrow diagonal-view charges. Independently sample each half-texel center with a fixed shield inset and stable breast/back radius. The native 128px artwork, charge sizes, saved payloads, and pigment reductions remain unchanged. Also made the right-hand southwest/west heater torso-side rim visible, exposing the west shield lining at rest and the painted face when guarding or raised; adjusted the raised west grip to clear the helmet. Tested both shield materials, surcoat and armor silhouettes, 24 targeted right-hand poses, 80 assembled crest poses, all existing shield views, 688 wardrobe pose/occlusion checks, 320 divided-surcoat pairs, all 495 native plates, and studio roll/save/reload. All seven regression scripts passed.
+
+Affected paths: abbey4/{wardrobe.gd,tools/wardrobe.gd,tools/heraldry_projection_test.gd,tools/heraldry_projection_test.gd.uid,tools/right_shield_test.gd,tools/right_shield_test.gd.uid,art/heraldry/README.md}, documentation/{asset-pipeline.md,heraldry-projection-comparison.png,right-hand-shield-views.png,update-log.md}.
+
 ## 2026-12-22T13:17:24.013Z
 
 Added full-length divided surcoat pigments for the straight Per pale and Per fess studio patterns. Vertical colors follow the knight's anatomical sides through all eight headings and mirrored equipment; horizontal colors carry from breast to hem. The existing field and charge remain editable, and a transparent charge-only overlay avoids repainting a rectangular field on the rotating torso. Original shield reduction, folds, armor, relief, and save payloads are unchanged; other patterns and advanced compositions retain their prior rendering. Verified 320 divided/solid pose pairs, legacy profile reconstruction, shield pigment equivalence, all 495 native plates, and the character creator save/reload bridge. Compared 288 existing non-divided poses before and after: pixel, relief, and crest-detail digests are byte-identical.

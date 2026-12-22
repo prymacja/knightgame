@@ -105,3 +105,34 @@ profile registration, charge-only projection, unchanged shield pixels, and
 320 divided/solid pose pairs across the eight headings.
 
 [Eight-direction rig preview](../../../documentation/heraldry-divided-surcoat.png).
+
+## Miniature crest projection
+
+The native rig samples each of the four half-size crest texels independently
+from continuous projected coordinates. Rounding a parent shield row to a
+pair of source rows first can replay that pair and produce a detached
+crossbar; this is explicitly forbidden. The shield uses a fixed full-inset
+UV origin through the tapered rows, and the surcoat's breast/back panel
+uses a fixed projection radius so the changing cloth silhouette does
+not shift the charge between adjacent rows. Existing palette reduction,
+atlas dimensions, charge sizes, occlusion, relief, and save data are
+unchanged.
+
+`godot --headless --path abbey4 --script res://tools/heraldry_projection_test.gd`
+reproduces the reported red Latin cross on a divided argent/sable field,
+tests continuity on the shield and surcoat in all eight directions and
+both handednesses, and renders 80 complete assembled poses.
+
+[Before/after comparison](../../../documentation/heraldry-projection-comparison.png).
+
+For the right-hand heater shield, reflected southeast/east pose coordinates
+correspond to the actual southwest/west views. The torso-side right steel
+rim remains in front of the chest in both; the resting west carry shows
+the lined back and gripping arm, while guarding or explicitly raising the
+shield shows the painted face. The raised west grip is just far enough
+forward to clear the helmet. The left-handed poses and rear views are
+unchanged. Run `godot --headless --path abbey4 --script res://tools/right_shield_test.gd`
+for both heater materials, both armor/cloth silhouettes, and idle, guard,
+and explicitly raised poses.
+
+[Right-hand shield pose reference](../../../documentation/right-hand-shield-views.png).

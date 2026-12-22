@@ -41,12 +41,19 @@ func fine_pixels() -> Image:
 	result.blit_rect_mask(detail,detail,detail.get_used_rect(),detail.get_used_rect().position)
 	return result
 
-func _quartet(at:Vector2i,badge:Image,u:float,v:int,light:float,base:Color) -> void:
+# Source coordinates are evaluated per half texel, not per base texel.
+# Rounding a base row first and then reading a pair replays A,B,A,B when
+# the projected shield is taller than the reduced crest: the extra A was
+# the detached crossbar visible beneath narrow horizontal charges.
+func _quartet(at:Vector2i,badge:Image,u:Vector2,v:Vector2,light:float,base:Color) -> void:
 	var samples:=PackedColorArray()
 	var average:=Color(0,0,0,0)
+	var width:=badge.get_width()
+	var height:=badge.get_height()
 	for i in 4:
-		var col:=clampi(floori(u)+(i%2),0,17)
-		var c:=badge.get_pixel(17-col if mirror else col,2*v+i/2)
+		var col:=clampi(floori(u[i%2]),0,width-1)
+		var row:=clampi(floori(v[i/2]),0,height-1)
+		var c:=badge.get_pixel(width-1-col if mirror else col,row)
 		if c.a==0.: c=base
 		c=(c*light).clamp()
 		c.a=1.
@@ -303,10 +310,21 @@ func coat(kind: String) -> void:
 				# The rear panel turns the other way across a diagonal.
 				var turn:=atan2(j.fore.x,j.fore.y)
 				if j.fore.y<-.3: turn=wrapf(turn+PI,-PI,PI)
-				var angle:=asin(float(x)/(w+.5))-turn
+				# Keep one UV radius for the whole breast/back panel.
+				# Using the changing garment row width moved the same
+				# source column sideways on the diagonal views, splitting
+				# narrow vertical charges at a chest contour step.
+				var panel_radius:=4.5 if absf(j.fore.x)>.95 else 5.5
+				var angle:=asin(clampf(float(x)/panel_radius,-.999,.999))-turn
 				if absf(angle)<=PI/3.:
-					var u:=8.5+sin(angle)*9.2
-					_quartet(origin+Vector2i(p.round()),badge,u,y-first_row,.24+colors[code].v*1.22,cloth_dye)
+					# Each half texel gets its own curved torso coordinate.
+					# Keep the existing silhouette/occlusion gate on the
+					# parent native pixel, but never replay a source pair.
+					var left_angle:=asin(clampf((float(x)-.25)/panel_radius,-.999,.999))-turn
+					var right_angle:=asin(clampf((float(x)+.25)/panel_radius,-.999,.999))-turn
+					var u:=Vector2(.5+sin(left_angle)*.511111,.5+sin(right_angle)*.511111)*badge.get_width()
+					var v:=Vector2(y-first_row+.25,y-first_row+.75)*badge.get_height()/float(9-first_row)
+					_quartet(origin+Vector2i(p.round()),badge,u,v,.24+colors[code].v*1.22,cloth_dye)
 	dye=base
 
 # Anatomically attached field colors across the whole garment. For a vertical
@@ -438,7 +456,7 @@ func flame_center(item: String,p: Vector2,axis: Vector2) -> Vector2:
 		return p+REST_FLAME.slerp(weapon_offset(item,axis),torch_angle)
 	return p+REST_FLAME
 
-func held(item: String,p: Vector2,axis: Vector2,far: bool) -> void:
+func held(item: String,p: Vector2,axis: Vector2,far: bool,raised:bool=false) -> void:
 	var dir:=axis.normalized()
 	match item:
 		"torch","lantern":
@@ -457,7 +475,7 @@ func held(item: String,p: Vector2,axis: Vector2,far: bool) -> void:
 				sheet.set_pixelv(at,Color("ffe5a0"))
 				surface.set_pixelv(at,Color(.1,.3,1.))
 		"shield","wooden_shield":
-			paint_shield(p.round(),item,far)
+			paint_shield(p.round(),item,far,raised)
 		"buckler": stamp(p.round(),BUCKLER)
 		"mace":
 			var end:=p+weapon_offset(item,axis)
@@ -477,9 +495,21 @@ func held(item: String,p: Vector2,axis: Vector2,far: bool) -> void:
 # Project each scanline of the heater before assigning material. In the
 # canonical left-hand pose the east edge turns toward us, while the west
 # pose exposes almost the full face. Handedness reflects the whole pose.
-func paint_shield(p:Vector2,item:String,far:bool) -> void:
-	var back:bool=j.fore.y<-.3
+# In reflected pose space canonical east is the actual right-hand west
+# view. At rest the right arm carries the heater with the lining toward
+# the camera; actively raising/guarding turns the painted face outward.
+func right_hand_heater() -> bool:
+	return mirror and look.right_arm in ["shield","wooden_shield"]
+
+func shield_back(raised:bool=false) -> bool:
+	return j.fore.y<-.3 or (right_hand_heater() and j.fore.x>.99 and not raised and not j.get("guard",false))
+
+func paint_shield(p:Vector2,item:String,far:bool,raised:bool=false) -> void:
+	var back:=shield_back(raised)
 	var turned:bool=j.fore.x>.6 and not back
+	# The torso-side (actual right) rim must remain visible for both the
+	# right-hand west and southwest views, regardless of exposed face.
+	var right_lip:bool=right_hand_heater() and j.fore.x>.6 and j.fore.y>=-.01
 	var width:=4 if j.fore.x>.99 or (mirror and j.fore.x<-.99) else (5 if turned or back else 6)
 	var badge:Image
 	if not back and look.crest!="": badge=Heraldry.design(look.crest).shield
@@ -493,7 +523,7 @@ func paint_shield(p:Vector2,item:String,far:bool) -> void:
 			var q:=row+Vector2(x,0)
 			# Edge pixels are never part of the painted inset. The final
 			# three-wide row still has a center texel for the field color.
-			var hidden_lip:bool=turned and j.fore.x>.99 and x==-half and y>0 and half>=3
+			var hidden_lip:bool=turned and not right_lip and j.fore.x>.99 and x==-half and y>0 and half>=3
 			if y==0 or (abs(x)==half and not hidden_lip):
 				var edge:="m" if x<0 else ("t" if back else "m")
 				if y==0: edge="l" if x<0 else "m"
@@ -516,16 +546,20 @@ func paint_shield(p:Vector2,item:String,far:bool) -> void:
 				if y in [4,13] and x==0: code="m"
 				pixel(q,code)
 				continue
-			var u:=clampf(8.+x*8./(width-1),0.,16.)
 			var light:float=(1.03 if x<0 else .89)-.12*float(y>=12)-.08*float(abs(x)==half-1)
 			if far: light*=.81
 			pixel(q,"v" if x<0 and y<10 else ("u" if y<12 else "d"))
 			if badge:
-				_quartet(origin+Vector2i(q),badge,u,roundi((y-1)*12./16.),light,surcoat_dye())
+				# Use the full inset's fixed UV origin even as the heater
+				# tapers. Map the independent half-texel centers before
+				# rounding, so every source axis advances monotonically.
+				var u:=Vector2(x+width-1+.25,x+width-1+.75)*badge.get_width()/float(2*width-1)
+				var v:=Vector2(y-1+.25,y-1+.75)*badge.get_height()/float(SHIELD.size()-2)
+				_quartet(origin+Vector2i(q),badge,u,v,light,surcoat_dye())
 		if bevel: pixel(row+Vector2(half+1,0),"s" if y<12 else "n")
 		# Separate the near steel lip from the similarly bright cuirass.
-		if (j.fore.x<-.6 or (mirror and turned)) and j.fore.y>.3 and y>0 and y<18:
-			var lip:=-1 if mirror and turned else 1
+		if (right_lip or ((j.fore.x<-.6 or (mirror and turned)) and j.fore.y>.3)) and y>0 and y<18:
+			var lip:=-1 if right_lip or (mirror and turned) else 1
 			pixel(row+Vector2(lip*half,0),"l" if y in [2,3,9,13] else "p")
 			pixel(row+Vector2(lip*(half+1),0),"n")
 
@@ -551,6 +585,10 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 			grip=start+carry
 		elif item=="":
 			grip=start+Vector2(outward.x*3.6,9.)+j.fore*(1.4+side*j.gait*2.)
+		if side==-1 and item in ["shield","wooden_shield"] and right_hand_heater() and j.fore.x>.99 and raised:
+			# Raise the right-hand west shield just ahead of the helmet,
+			# retaining the connected grip rather than drawing over the face.
+			grip.x=maxf(grip.x,j.torso.x+11.)
 		elbow=start.lerp(grip,.52)+Vector2(0,4 if raised or j.guard else 2)
 		if item=="" and not raised: elbow+=outward*1.35
 		if item in ["shield","wooden_shield"] and j.fore.y<-.3:
@@ -581,8 +619,8 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 	if undercoat: return
 	if item!="":
 		var crest: String=look.crest if item in ["shield","wooden_shield"] else ""
-		part("held"+name+str(mirror)+crest,func():held(item,grip,blade,not front))
-	if item in ["shield","wooden_shield"] and j.fore.y<-.3:
+		part("held"+name+str(mirror)+crest,func():held(item,grip,blade,not front,raised))
+	if item in ["shield","wooden_shield"] and shield_back(raised):
 		# Look into the bowl. The forearm crosses the lining and the
 		# fingers wrap the vertical grip, behind the knight's shoulder.
 		part("grasp"+name+str(plate),func():
@@ -610,9 +648,11 @@ func dress(joints: Dictionary) -> void:
 		if rear or j.right.y<-.95: front_r=false
 		elif j.right.y>.95: front_r=true
 		elif attack_light and torch_angle<.5: front_r=true
-	# A right-hand southwest carry is solved in mirrored southeast space.
-	var right_sw:bool=mirror and secondary in ["shield","wooden_shield"] and j.fore.x>.6 and j.fore.y>.3
-	var front_l: bool=not rear and (right_sw or j.shield_front or secondary in LIGHTS or j.guard)
+	# Right-hand southwest/west are solved in mirrored southeast/east
+	# space. Keep the torso-side rim in front of the chest in both
+	# headings, including the carried (unraised) west-facing bowl.
+	var right_west:bool=right_hand_heater() and secondary in ["shield","wooden_shield"] and j.fore.x>.6 and j.fore.y>=-.01
+	var front_l: bool=not rear and (right_west or j.shield_front or secondary in LIGHTS or j.guard)
 	var near_shield:bool=rear and j.fore.x<-.5 and secondary in SHIELDS
 	if not front_r: arm(1,false,plate)
 	if near_shield:
