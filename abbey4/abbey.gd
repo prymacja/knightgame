@@ -833,6 +833,7 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 		painting.touched.clear()
 		painting.inner_touched.clear()
 		painting.sword_touched.clear()
+		painting.sword_motion=null
 	var pose_locked:=attack_linger_frames_left>0
 	attack_pose_hold=pose_locked
 	# Count in fixed physics ticks so the slider is stable at any display FPS.
@@ -890,6 +891,7 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 		painting.touched.clear()
 		painting.inner_touched.clear()
 		painting.sword_touched.clear()
+		painting.sword_motion=null
 		swing_id += 1
 		guard = false
 		shieldless_aim = false
@@ -926,6 +928,7 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 			painting.touched.clear()
 			painting.inner_touched.clear()
 			painting.sword_touched.clear()
+			painting.sword_motion=null
 	velocity = velocity.move_toward(movement * speed, 1300*dt)
 	if dodge > 0:
 		velocity = dash_dir*jump_speed*minf(1.,dodge/dt)

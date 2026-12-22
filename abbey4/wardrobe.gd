@@ -570,10 +570,16 @@ func _prepare_sword_sweep() -> void:
 		sword_frame_cache.erase(sword_frame_cache.keys()[0])
 	sword_frame_cache[frame_key]=[spark.duplicate(),sword_regions.duplicate(),sweep_pigments.duplicate()]
 
-# Rasterize the entire crossguard-to-tip steel segment across the part of
-# the strike already played. A short outer section is the tip hurtbox;
-# all remaining steel is body. The fading tail retracts only in recovery,
-# so the still-visible region and live contact always disappear together.
+# V1's silhouette grows from a single tip texel at the old end into a
+# broad, flat leading blade. The last 28% remains full-width. The taper
+# clips only the lingering arc; the actual advancing steel is separately
+# swept over newly traversed animation intervals for physical contacts.
+func sword_claw_width(progress:float) -> float:
+	return pow(clampf(progress/.72,0.,1.),.92)
+
+# Rasterize the visible and still-damaging tapered afterimage. A short
+# outer section is the tip hurtbox; all retained inner steel is body.
+# Retire old contact pixels together with the taper and recovery fade.
 func _paint_full_sword_sweep() -> void:
 	var size:=spark.get_size()
 	var count:=size.x*size.y
@@ -593,8 +599,13 @@ func _paint_full_sword_sweep() -> void:
 		for i in range(tail,steps+1):
 			if not samples.has(i):
 				samples[i]=_raster_sword_sample(float(i)/(6*SWORD_SAMPLES_PER_FRAME),size)
-			var age:=roundi(255.*float(i-tail)/maxi(1,steps-tail))
+			var progress:=float(i-tail)/maxi(1,steps-tail)
+			var age:=roundi(255.*progress)
+			var inner:=roundi(255.*(1.-sword_claw_width(progress)))
 			for entry:int in samples[i]:
+				# Retire the inner part of the oldest blade samples, leaving
+				# a clean pointed tail and a flat, full-length strike edge.
+				if ((entry>>17)&255)<inner: continue
 				var idx:=entry&32767
 				var zone: int=(entry>>15)&3
 				if zones[idx]==SwordZone.BODY*85 and zone==SwordZone.TIP: continue
@@ -614,6 +625,33 @@ func _paint_full_sword_sweep() -> void:
 		raw[at+2]=255
 		raw[at+3]=255
 	spark=Image.create_from_data(size.x,size.y,false,Image.FORMAT_RGBA8,raw)
+
+# Physical movement between displayed attack poses. Even if a fast swing
+# skips an animation index, sweep the *whole actual blade* once through
+# each newly crossed interval. This is not a persistent invisible trail:
+# after this interval is consumed, only the visible claw contacts remain.
+func sword_motion_regions(previous_frame:int,current_frame:int) -> Image:
+	if not split_sword_sweep: return null
+	var start:=clampi(previous_frame-3,0,6)*SWORD_SAMPLES_PER_FRAME
+	var end:=clampi(current_frame-3,0,6)*SWORD_SAMPLES_PER_FRAME
+	if end<=start: return null
+	var size:=spark.get_size()
+	var zones:=PackedByteArray()
+	zones.resize(size.x*size.y)
+	var trajectory:=Vector2i(Blade.CLIPS.find(j.clip),int(j.side))
+	if not sword_path_cache.has(trajectory): sword_path_cache[trajectory]={}
+	var samples:Dictionary=sword_path_cache[trajectory]
+	for i in range(start,end+1):
+		if not samples.has(i):
+			samples[i]=_raster_sword_sample(float(i)/(6*SWORD_SAMPLES_PER_FRAME),size)
+		for entry:int in samples[i]:
+			var idx:=entry&32767
+			var zone:int=(entry>>15)&3
+			if zones[idx]==SwordZone.BODY*85 and zone==SwordZone.TIP: continue
+			zones[idx]=zone*85
+	var motion:=Image.create_from_data(size.x,size.y,false,Image.FORMAT_L8,zones)
+	if mirror: motion.flip_x()
+	return motion
 
 # Traverse the exact pixel-cell crossings for all three sub-lines of the
 # tapered steel. Fixed-distance samples can miss a cell when a line passes
@@ -650,7 +688,7 @@ func _raster_sword_sample(t:float,size:Vector2i) -> PackedInt32Array:
 			u0=u1
 	return PackedInt32Array(covered.values())
 
-# V1's bold crescent, warm ivory outer lip and stepped inner wash, rebuilt
+# V1's pointed claw, warm ivory outer lip and shaded leading blade, rebuilt
 # from the actual full-blade contact plane. The bright rim identifies the
 # high-knockback tip. Interior steel is a softer field with a leading flash
 # and a restrained, crisp native-texel stipple, never detached spark pixels.

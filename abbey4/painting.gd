@@ -56,6 +56,11 @@ var touched:Dictionary={}
 var inner_touched:Dictionary={}
 # Explicit sword body/tip contacts; non-sword and thrust use old inner mask.
 var sword_touched:Dictionary={}
+# The actual blade motion since the last sampled strike frame is consumed
+# once, separately from the visible lingering claw.
+var sword_motion:Image
+var sword_motion_id:=-1
+var sword_motion_frame:=3
 var traced_id:=-1
 var tracing:=false
 var trace_top:=Vector2.ZERO
@@ -80,9 +85,31 @@ func overlaps_rock(p: Vector2,r: float) -> bool:
 	for y in range(floori(area.position.y*.5),ceili(area.end.y*.5)):
 		for x in range(floori(area.position.x*.5),ceili(area.end.x*.5)):
 			var point:=Vector2(x*2+1,y*2+1)
-			if knight.spark.get_pixelv(Vector2i((point-trace_top)*.5)).a>.13 and Geometry2D.is_point_in_polygon(point,edge):
+			var local:=Vector2i((point-trace_top)*.5)
+			if (knight.spark.get_pixelv(local).a>.13 or _sword_motion_zone(local)!=Wardrobe.SwordZone.NONE) and Geometry2D.is_point_in_polygon(point,edge):
 				return true
 	return false
+
+# Include fresh steel movement, never an old discarded fan. The game
+# clears the pending motion plane immediately after consuming contacts.
+func _sword_motion_zone(local:Vector2i) -> int:
+	if sword_motion==null or sword_motion_id!=game.swing_id or not knight.split_sword_sweep:
+		return Wardrobe.SwordZone.NONE
+	if not Rect2i(Vector2i.ZERO,sword_motion.get_size()).has_point(local): return Wardrobe.SwordZone.NONE
+	return roundi(sword_motion.get_pixelv(local).r*3.)
+
+func _advance_sword_motion() -> void:
+	if not knight.split_sword_sweep:
+		sword_motion=null
+		return
+	if sword_motion_id!=game.swing_id:
+		sword_motion_id=game.swing_id
+		sword_motion_frame=3
+		sword_motion=null
+	var frame:=clampi(int(knight.j.frame),3,9)
+	if frame<=sword_motion_frame: return
+	sword_motion=knight.sword_motion_regions(sword_motion_frame,frame)
+	sword_motion_frame=frame
 
 func _trace_trail() -> void:
 	traced_id=game.swing_id
@@ -90,6 +117,7 @@ func _trace_trail() -> void:
 	var center:=trace_top+Vector2(knight.ANCHOR)*2.-Vector2(0,36)
 	var blade:=knight.spark
 	var full_sword:bool=knight.split_sword_sweep
+	_advance_sword_motion()
 	for enemy in enemy_poses:
 		if enemy.last_hit==game.swing_id or enemy.hp<=0:
 			continue
@@ -113,13 +141,19 @@ func _trace_trail() -> void:
 			for x in range(floori(overlap.position.x/2.),ceili(overlap.end.x/2.)):
 				var pixel:=Vector2(x*2+1,y*2+1)
 				var local:=Vector2i((pixel-trace_top)*.5)
-				if not box.has_point(pixel) or blade.get_pixelv(local).a<=.13:
+				if not box.has_point(pixel): continue
+				var hit:int=Wardrobe.SwordZone.NONE
+				if full_sword:
+					var lingering:int=knight.sword_zone_at(local)
+					var motion:int=_sword_motion_zone(local)
+					hit=Wardrobe.SwordZone.BODY if lingering==Wardrobe.SwordZone.BODY or motion==Wardrobe.SwordZone.BODY else maxi(lingering,motion)
+					if hit==Wardrobe.SwordZone.NONE: continue
+				elif blade.get_pixelv(local).a<=.13:
 					continue
 				var point:Vector2=inv*pixel-data[4]+region.position
 				if region.has_point(point) and body.get_bitv(Vector2i(point)):
 					found_outer=true
 					if full_sword:
-						var hit:int=knight.sword_zone_at(local)
 						if hit==Wardrobe.SwordZone.BODY:
 							zone=hit
 							break

@@ -67,6 +67,11 @@ func _initialize():
 	g.swing = .06
 	g.swing_duration = .495
 	g.swing_id += 1
+	# The late entrant did not exist during the moving blade interval.
+	# Only the lingering visible claw may hit this target.
+	g.painting.sword_motion_id=g.swing_id
+	g.painting.sword_motion_frame=9
+	g.painting.sword_motion=null
 	var late_target = g.Devil.new()
 	late_target.pos = g.player + Vector2(55, 0)
 	g.enemies.clear()

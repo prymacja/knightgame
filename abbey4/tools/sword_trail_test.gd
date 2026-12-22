@@ -23,6 +23,9 @@ func run() -> void:
 	var body_count:=0
 	var tip_count:=0
 	var endpoint_count:=0
+	var claw_cases:=0
+	var retired_pixels:=0
+	check(r.sword_claw_width(0.)==0. and r.sword_claw_width(.15)<.3 and r.sword_claw_width(.72)==1.,"Claw profile has no pointed tail or flat leading edge")
 	var sheet:=Image.create_empty(8*100,3*100,false,Image.FORMAT_RGBA8)
 	sheet.fill(Color("27241f"))
 	var recovery:=Image.create_empty(11*100,3*100,false,Image.FORMAT_RGBA8)
@@ -69,6 +72,15 @@ func run() -> void:
 							check(r.sword_zone_at(point)!=r.SwordZone.NONE,"Sword steel missing contact")
 							if u<.6: check(r.sword_zone_at(point)==r.SwordZone.BODY,"Body steel classified as tip")
 							endpoint_count+=1
+					if frame==9:
+						var motion:=r.sword_motion_regions(3,9)
+						var full:=0
+						for value:int in motion.get_data():
+							if value>0: full+=1
+						check(body+tip<full*.85,"Claw did not substantially taper the old blade")
+						check(r.sword_zone_at(actual_pixel(r,r.sword_segment(0.)[1]))!=r.SwordZone.NONE,"Pointed beginning tip vanished")
+						retired_pixels+=full-body-tip
+						claw_cases+=1
 					if frame>3 and frame<10:
 						check(body+tip>=previous,"Active sweep lost previous contact pixels")
 					elif frame>9:
@@ -110,7 +122,7 @@ func run() -> void:
 	sheet.save_png(OS.get_temp_dir().path_join("sword-full-blade-headings.png"))
 	recovery.resize(recovery.get_width()*2,recovery.get_height()*2,Image.INTERPOLATE_NEAREST)
 	recovery.save_png(OS.get_temp_dir().path_join("sword-full-blade-motion.png"))
-	print("Sword sweep: ",pose_count," poses; ",body_count," body and ",tip_count," tip contact pixels; ",endpoint_count," exact steel points; failures ",failures)
+	print("Sword sweep: ",pose_count," poses; ",body_count," body and ",tip_count," tip contact pixels; ",endpoint_count," exact steel points; ",claw_cases," full claw shapes; ",retired_pixels," retired trailing pixels; failures ",failures)
 	await game_contacts()
 	quit(failures)
 
@@ -176,6 +188,9 @@ func game_contacts() -> void:
 		scene.touched.clear()
 		scene.inner_touched.clear()
 		scene.sword_touched.clear()
+		scene.sword_motion_id=game.swing_id
+		scene.sword_motion_frame=9
+		scene.sword_motion=null
 		var corner:Vector2=scene.trace_top+Vector2(sample[0])*2.
 		scene.enemy_poses[d]=[Rect2(corner,Vector2(2,2)),tex,Transform2D(0.,Vector2(.5,.5),0.,-corner*.5),Rect2(0,0,1,1),Vector2.ZERO]
 		scene._trace_trail()
@@ -196,6 +211,9 @@ func game_contacts() -> void:
 	scene.enemy_poses.clear()
 	scene.touched.clear()
 	scene.sword_touched.clear()
+	scene.sword_motion_id=game.swing_id
+	scene.sword_motion_frame=9
+	scene.sword_motion=null
 	for point in [edge_pair,edge_pair+edge_step]:
 		var corner:Vector2=scene.trace_top+Vector2(point)*2.
 		scene.enemy_poses[d]=[Rect2(corner,Vector2(2,2)),tex,Transform2D(0.,Vector2(.5,.5),0.,-corner*.5),Rect2(0,0,1,1),Vector2.ZERO]
@@ -211,6 +229,9 @@ func game_contacts() -> void:
 	scene.touched.clear()
 	scene.sword_touched.clear()
 	scene.enemy_poses.clear()
+	scene.sword_motion_id=game.swing_id
+	scene.sword_motion_frame=9
+	scene.sword_motion=null
 	var corner:Vector2=scene.trace_top+Vector2(body_point)*2.
 	scene.enemy_poses[blocked]=[Rect2(corner,Vector2(2,2)),tex,Transform2D(0.,Vector2(.5,.5),0.,-corner*.5),Rect2(0,0,1,1),Vector2.ZERO]
 	scene._trace_trail()
@@ -219,6 +240,40 @@ func game_contacts() -> void:
 	game._sweep()
 	check(blocked.hp==3. and blocked.velocity==Vector2.ZERO,"Full-blade contact leaked through wall")
 	game.walls=saved_walls
+	# The old base of the blade is no longer a lingering fan. When a
+	# fast strike skips from frame 3 to 9, that newly travelled steel
+	# still physically hits once, then cannot hurt a late entrant.
+	var full_motion:=r.sword_motion_regions(3,9)
+	var skipped:=Vector2i(-1,-1)
+	for y in range(box.position.y,box.end.y):
+		for x in range(box.position.x,box.end.x):
+			var point:=Vector2i(x,y)
+			if r.sword_zone_at(point)==r.SwordZone.NONE and roundi(full_motion.get_pixelv(point).r*3.)==r.SwordZone.BODY:
+				skipped=point
+	check(skipped.x>=0,"No tapered body pixel available for skipped-frame test")
+	var moving=game.Devil.new()
+	moving.pos=game.player+Vector2(40,0)
+	game.enemies.assign([moving])
+	game.swing_id+=1
+	scene.touched.clear()
+	scene.sword_touched.clear()
+	scene.enemy_poses.clear()
+	var skipped_corner:Vector2=scene.trace_top+Vector2(skipped)*2.
+	scene.enemy_poses[moving]=[Rect2(skipped_corner,Vector2(2,2)),tex,Transform2D(0.,Vector2(.5,.5),0.,-skipped_corner*.5),Rect2(0,0,1,1),Vector2.ZERO]
+	scene._trace_trail()
+	game._sweep()
+	check(moving.hp==2.,"Skipped-animation interval missed the full moving blade")
+	var late=game.Devil.new()
+	late.pos=moving.pos
+	game.enemies.assign([late])
+	scene.touched.clear()
+	scene.sword_touched.clear()
+	scene.sword_motion=null # exactly as the production physics tick consumes it
+	scene.enemy_poses.clear()
+	scene.enemy_poses[late]=[Rect2(skipped_corner,Vector2(2,2)),tex,Transform2D(0.,Vector2(.5,.5),0.,-skipped_corner*.5),Rect2(0,0,1,1),Vector2.ZERO]
+	scene._trace_trail()
+	game._sweep()
+	check(late.hp==3.,"Tapered-away blade remained an invisible hurtbox")
 	game.enemies.clear()
 	game.attack_pose_hold=false
 	game.swing=.001
