@@ -42,6 +42,16 @@ var detail:=Image.create_empty(288,324,false,Image.FORMAT_RGBA8)
 var detail_texture:=ImageTexture.create_from_image(detail)
 var stamps:={}
 var visible_stamps:={}
+# Strike depth is resolved only on the visible shield and its supporting arm.
+# Retain the normal shoulder/body/head occlusion everywhere else, including
+# rear-facing poses where the striking arm is anatomically on the far side.
+const BODY_LAYER := 0
+const STRIKE_LAYER := 1
+const SHIELD_LAYER := 2
+var strike_depth := false
+var depth_layer := BODY_LAYER
+var strike_ink: Dictionary = {}
+var shield_visible: Dictionary = {}
 
 func fine_pixels() -> Image:
 	var result:=pixels.duplicate() as Image
@@ -157,6 +167,9 @@ func render(clip: String,frame: int,heading: int,clock:float=0.) -> bool:
 	pixels.fill(Color.TRANSPARENT)
 	relief.fill(Color.TRANSPARENT)
 	visible_stamps.clear()
+	strike_ink.clear()
+	shield_visible.clear()
+	depth_layer=BODY_LAYER
 	pose(clip,frame,heading*2)
 	detail.fill(Color.TRANSPARENT)
 	for at in visible_stamps:
@@ -232,6 +245,30 @@ func part(name: String,draw: Callable,color := Color.WHITE,cloth := false) -> vo
 	visible_stamps.merge(cell[2],true)
 	pixels.blit_rect_mask(page.ink,page.ink,cell[0],cell[1])
 	relief.blit_rect_mask(page.map,page.ink,cell[0],cell[1])
+	if strike_depth and (depth_layer!=BODY_LAYER or not shield_visible.is_empty()):
+		for y in range(covered.position.y,covered.end.y):
+			for x in range(covered.position.x,covered.end.x):
+				var at:=Vector2i(x,y)
+				var src:Vector2i=at-covered.position+cell[0].position
+				var pigment:=page.ink.get_pixelv(src)
+				if pigment.a==0.: continue
+				if depth_layer==SHIELD_LAYER:
+					shield_visible[at]=true
+				else:
+					shield_visible.erase(at)
+					if depth_layer==STRIKE_LAYER:
+						strike_ink[at]=[pigment,page.map.get_pixelv(src)]
+
+# A weapon passing across a visible shield must cover its paint and relief
+# together, including the half-texel heraldry; never resurrect a hidden crest.
+func resolve_strike_depth() -> void:
+	if not strike_depth: return
+	for at in shield_visible:
+		if not strike_ink.has(at): continue
+		var layer:Array=strike_ink[at]
+		pixels.set_pixelv(at,layer[0])
+		relief.set_pixelv(at,layer[1])
+		visible_stamps.erase(at)
 
 func legs() -> void:
 	if j.jump:
@@ -641,6 +678,7 @@ func northwest_heater() -> bool:
 
 func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 	var item:=primary if side==1 else secondary
+	depth_layer=STRIKE_LAYER if side==1 else (SHIELD_LAYER if secondary in SHIELDS else BODY_LAYER)
 	var start: Vector2=j.hand if side==1 else j.off
 	var grip: Vector2=j.grip if side==1 else j.shield
 	var blade: Vector2=j.blade
@@ -706,7 +744,9 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 			,steel if plate else sleeve,not plate)
 	if not split or undercoat!=lifted:
 		part("lower"+name+str(plate),func():limb(elbow,grip,not front),steel if plate else sleeve,not plate)
-	if undercoat: return
+	if undercoat:
+		depth_layer=BODY_LAYER
+		return
 	if item!="":
 		var crest: String=look.crest if item in ["shield","wooden_shield"] else ""
 		# Only the torch part needs separate cached flame frames of a body pose.
@@ -722,6 +762,7 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 			,steel if plate else skin,not plate)
 	if item not in SHIELDS:
 		part("fist"+name+str(plate),func():stamp(grip,FIST,1,1.,not front),steel if plate else skin,not plate)
+	depth_layer=BODY_LAYER
 
 func dress(joints: Dictionary) -> void:
 	j=joints
@@ -730,6 +771,9 @@ func dress(joints: Dictionary) -> void:
 	var skin: Color=SKIN[look.skin]
 	cover_pose=j.guard and secondary not in SHIELDS
 	attack_light=j.cut and primary=="torch"
+	# All actual moving attack poses, including aerial clips and mirrored
+	# weapons, use the same local depth rule. Rest and Guard are unchanged.
+	strike_depth=j.cut and j.frame>0 and j.frame<13 and (primary in WEAPONS or primary=="torch") and secondary in SHIELDS
 	torch_angle=smoothstep(0.,3.,j.frame)*(1.-smoothstep(9.,13.,j.frame)) if attack_light else 0.
 	# Equipment behind the shoulder plane must not cover the head.
 	var rear: bool=j.fore.y<-.3
@@ -757,7 +801,9 @@ func dress(joints: Dictionary) -> void:
 	var near_shield:bool=rear and j.fore.x<-.5 and secondary in SHIELDS
 	if not front_r: arm(1,false,plate)
 	if near_shield:
+		depth_layer=SHIELD_LAYER
 		part("rear bowl"+secondary+nw_variant,func():held(secondary,j.shield,j.blade,true))
+		depth_layer=BODY_LAYER
 	elif not front_l: arm(-1,false,plate)
 	if plate: part("greaves",legs,steel)
 	elif look.tunic: part("boots",legs,Color("754e36"),true)
@@ -789,6 +835,7 @@ func dress(joints: Dictionary) -> void:
 		# The bowl is beyond the chest, but the left arm is nearest
 		# the camera. Draw it separately so it wraps around the rim.
 		var sleeve:Color=look.cloth if look.tunic else skin
+		depth_layer=SHIELD_LAYER
 		part("near shield arm"+str(plate)+nw_variant,func():
 			var shoulder:Vector2=j.torso+Vector2(-3,-1)
 			var elbow:Vector2=j.torso+Vector2(-7. if j.guard else -8.,4. if j.guard else 7.)
@@ -797,7 +844,9 @@ func dress(joints: Dictionary) -> void:
 			if plate: stamp(shoulder,PAULDRON,j.flip)
 			,steel if plate else sleeve,not plate)
 		part("near grip"+str(plate)+nw_variant,func():stamp(j.shield.round(),FIST),steel if plate else skin,not plate)
+		depth_layer=BODY_LAYER
 	head()
+	resolve_strike_depth()
 
 static func random_look(rng: RandomNumberGenerator) -> Dictionary:
 	var result:=DEFAULT.duplicate()
