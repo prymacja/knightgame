@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-22T12:37:32.363+01:00
+
+Added the first pack of five native-scale transparent tree sprites: ancient oak, fir, dead ash, swamp willow and birch. Visible silhouettes are 96–98 native pixels high, approximately 2.6 times the knight's 37-pixel idle sprite; artwork is not yet wired into runtime scenes.
+
+Affected paths: abbey4/art/trees/pack_01/ and documentation/update-log.md.
+
 ## 2026-12-20T15:57:33+01:00
 
 Connected the bare torso and hips across walking poses, retained visible hair under caps and nasal helms, trimmed diagonal beards and placed sleeve seams under surcoats. Restored the aiming cursor and kept the range circle visible at walls.
