@@ -654,6 +654,7 @@ func _turn(tex: Texture2D, p: Vector2, facing: Vector2, clip: String, phase: flo
 		if tint.a<1.:
 			if not echo_models.has(heading): echo_models[heading]=Wardrobe.new()
 			model=echo_models[heading]
+		model.set_sword_tattering(float(game.settings.get("sword_tattering",0.)))
 		model.look.merge(game.inventory.appearance,true)
 		model.equip(game.inventory.body)
 		if model.render(clip,frame,heading,game.clock) and game.has_regent and model==knight:

@@ -109,6 +109,8 @@ static var sword_path_cache:Dictionary={}
 # reflect a private copy so another actor/frame cannot mutate shared art.
 const SWORD_FRAME_CACHE_LIMIT := 80
 static var sword_frame_cache:Dictionary={}
+# Visual preference, quantized for the pose and canonical frame caches.
+var sword_tatter_percent:=0
 var sword_regions: Image
 var sword_age: PackedByteArray
 var sword_radial: PackedByteArray
@@ -169,7 +171,7 @@ func render(clip: String,frame: int,heading: int,clock:float=0.) -> bool:
 	# Flame time is independent of the body animation (including stationary
 	# guard, idle, and attack recovery). Other equipment ignores it.
 	var next_flame:=TorchFlame.frame_at(clock) if "torch" in [look.right_arm,look.left_arm] else 0
-	var state := [clip,frame,heading,look.hash(),next_flame]
+	var state := [clip,frame,heading,look.hash(),next_flame,sword_tatter_percent]
 	if state==last: return false
 	last=state
 	flame_frame=next_flame
@@ -554,7 +556,7 @@ func sword_zone_at(p:Vector2i) -> int:
 	return roundi(sword_regions.get_pixelv(p).r*3.)
 
 func _prepare_sword_sweep() -> void:
-	var frame_key:=Vector3i(Blade.CLIPS.find(j.clip),int(j.side),int(j.frame))
+	var frame_key:=Vector4i(Blade.CLIPS.find(j.clip),int(j.side),int(j.frame),sword_tatter_percent)
 	if sword_frame_cache.has(frame_key):
 		var cell:Array=sword_frame_cache[frame_key]
 		# Touch this frame in the small LRU as a held/recurring strike.
@@ -585,13 +587,22 @@ func sword_ink_grain(x:int,y:int,salt:int) -> float:
 	n=(n^(n>>13))*1274126177
 	return float((n^(n>>16))&1023)/1024.
 
+func set_sword_tattering(strength:float) -> void:
+	sword_tatter_percent=roundi(clampf(strength,0.,1.)*100.)
+
+func sword_tatter_fresh() -> int:
+	# 0% reproduces the existing trail exactly; each increment consumes
+	# that fraction of the former solid band. Even at 100% the actual
+	# steel at age 255 is completely intact.
+	return 196+roundi(59.*float(sword_tatter_percent)/100.)
+
 func sword_tatter_keeps(p:Vector2i,age:int,radial:int) -> bool:
-	const FRESH:=196
-	if age>=FRESH: return true
+	var fresh:=sword_tatter_fresh()
+	if age>=fresh: return true
 	var progress:=float(age)/255.
 	# Begin breaking the ink just outside the intact cutting edge. A
 	# shallower falloff leaves much less of the middle and old tail.
-	var wear:=pow(1.-smoothstep(.02,float(FRESH)/255.,progress),.64)
+	var wear:=pow(1.-smoothstep(.02,float(fresh)/255.,progress),.64/(1.+float(sword_tatter_percent)/100.))
 	var u:=float(radial)/255.
 	var edge:=u>.91 or u-(1.-sword_claw_width(progress))<.09
 	# Larger staggered tears with frayed borders, crossed by short
@@ -755,7 +766,7 @@ func sword_sweep_art() -> Image:
 		const ORDER := [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5]
 		var rank:float=(float(ORDER[(idx%size.x)%4+4*((idx/size.x)%4)])+.5)/16.
 		if stage<4 and level-stage>rank: stage+=1
-		var fresh:=sword_age[idx]>=196
+		var fresh:=sword_age[idx]>=sword_tatter_fresh()
 		if fresh: stage=4
 		var is_tip:=zones[idx]==SwordZone.TIP*85
 		var color:Color=TIP_TONES[stage] if is_tip else BODY_TONES[stage]

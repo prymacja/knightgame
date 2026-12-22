@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-22T17:54:53+01:00
+
+Added the Extra slash tattering slider under Settings → Visuals, with a 0–100% readout in five-percentage-point increments. Zero exactly preserves the previous weathered claw. At +25%, +50%, +75%, and +100% the formerly solid leading band shrinks progressively; the moving leading steel remains solid at every value. Save/Reset defaults use the existing combat-tuning.json flow, legacy preferences default to zero, and each pose/cache key includes the quantized setting so even a held strike refreshes. The shared player rig receives the current option through the normal rendering path; Sprite Studio inherits it. Full physical sword motion, damage, push and timing are unchanged; lingering contact remains paired with the visual ink, with stronger weathering removing only older contacts. The new headless audit passed 249,480 monotonic samples and 3,456 pose variants, verified unchanged fresh swept steel and live menu readout, Save/reload, Reset and same-pose cache refresh; default native previews are byte-identical to the previous commit. The 2,688-pose sword/contact audit, game flow and 12 sustained combat chains/three committed attacks also passed. Added the actual native variant comparison.
+
+Affected paths: abbey4/{tuning.gd,wardrobe.gd,painting.gd,tools/sword_tattering_test.gd,tools/sword_tattering_test.gd.uid}, documentation/{combat.md,sword-tatter-variants.png,update-log.md}.
+
 ## 2026-12-22T17:44:04+01:00
 
 Strengthened the sword claw's V1-inspired tattered ink: larger staggered holes, overlapping diagonal cuts and deep edge notches break up the middle and older tail, while the newest 24% remains solid ivory. Native pixel pitch, taper, full fresh-steel motion, contact classification and damage/knockback are unchanged; retired ink continues to retire lingering contact. The deterministic retention audit now retains approximately 26%, 29%, 47%, 76%, 100%, 100% from oldest to newest (previously 54%, 57%, 75%, 93%, 100%, 100%). All 2,688 poses, 192 complete claw cases, 24,192 actual blade points, 816,280 body and 459,068 tip contacts, 153,860 retired pixels and live contact/knockback/wall tests passed; the sustained combat regression passed. Updated the actual native sprite previews.

@@ -18,11 +18,12 @@ const OPTIONS := [
 	["saturation","Saturation",0.,2.,.05,1.],
 	["brightness","Brightness",.1,2.5,.05,1.],
 	["dithering","Dithering strength",0.,2.,.05,1.],
+	["sword_tattering","Extra slash tattering",0.,1.,.05,0.],
 	["attack_linger_frames","Attack pose linger",0.,30.,1.,6.]
 ]
 const WHITE := Color("eee5ce")
 const GOLD := Color("d2ac70")
-const VISUALS := ["distance", "tube_strength", "wear", "saturation", "brightness", "dithering"]
+const VISUALS := ["distance", "tube_strength", "wear", "saturation", "brightness", "dithering", "sword_tattering"]
 const TELEPORTS := [
 	["Character Creator", "creator"], ["World Map", "world"], ["Town", "town"],
 	["Map editor", "map_editor"],
@@ -303,8 +304,11 @@ func _add_slider(parent: Control, entry: Array, data: Dictionary) -> void:
 	var readout := Label.new()
 	readout.custom_minimum_size.x = 53
 	var fmt := "%.0f" if key in ["jump_cost", "distance", "attack_linger_frames"] else "%.2f×"
-	if key=="tube_strength": fmt="%.0f%%"
-	var scale_factor:=100. if key=="tube_strength" else 1.
+	if key in ["tube_strength","sword_tattering"]: fmt="%.0f%%"
+	if key=="sword_tattering":
+		slider.tooltip_text="Additional sword trail tattering. 0% is the existing trail; 100% frays up to the moving blade. Old trail contact follows the visible ink."
+		label.tooltip_text=slider.tooltip_text
+	var scale_factor:=100. if key in ["tube_strength","sword_tattering"] else 1.
 	readout.text = fmt % (slider.value*scale_factor)
 	row.add_child(readout)
 	slider.value_changed.connect(func(value: float):
@@ -378,6 +382,7 @@ func close_settings() -> void:
 func open_studio() -> void:
 	if is_instance_valid(studio): return
 	var editor:=preload("res://sprite_studio.gd").new()
+	editor.model.set_sword_tattering(float(values.get("sword_tattering",0.)))
 	studio=editor
 	if is_instance_valid(studio_host):
 		editor.model.equip(studio_host.inventory.body)
