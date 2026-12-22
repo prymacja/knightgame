@@ -4,6 +4,7 @@ const Region = preload("res://world_region.gd")
 const PITCH := Region.PITCH
 
 signal finished
+signal camp_requested
 
 var region: Region
 var editing := false
@@ -13,6 +14,24 @@ var ground := ColorRect.new()
 var selection := "oak"
 var editor_status: Label
 var picker: OptionButton
+
+# Read the actual world-map POI list in its stable source order. The
+# walled town and ruined monastery deliberately keep their own routes.
+static func village_sites(spec: Dictionary) -> Array[Dictionary]:
+	var sites: Array[Dictionary]=[]
+	for record: Dictionary in spec.get("villages",[]):
+		if record.get("kind", "")!="village": continue
+		var label_text:="Village "+String.chr(65+sites.size())
+		sites.append({"position":Region.point(record.center)*PITCH,"label":label_text,
+			"prompt":"Enter %s?" % label_text,"destination":"village:"+String(record.name),
+			"kind":"village","id":String(record.name)})
+	return sites
+
+static func village_label(id:String)->String:
+	var spec:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(Region.ROOT+"map.json"))
+	for site in village_sites(spec):
+		if site.id==id: return site.label
+	return "Village"
 
 func _ready() -> void:
 	mode = "world"
@@ -27,6 +46,7 @@ func _ready() -> void:
 		{"position": monastery, "label": "Monastery Gate", "prompt": "Enter the ruined monastery?", "destination": "dungeon", "kind": "ruined_monastery"},
 		{"position": town, "label": "Town Gate", "prompt": "Enter town?", "destination": "town", "kind": "castle"}
 	]
+	landmarks.append_array(village_sites(region.spec))
 	if from_monastery:
 		player = Region.point(region.spec.monastery.entrance_crossroads) * PITCH
 	elif player == Vector2.INF:
@@ -68,6 +88,10 @@ func _cursor() -> Vector2:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not editing and event is InputEventKey:
+		if event.pressed and not event.echo and event.physical_keycode==KEY_C and not is_instance_valid(prompt_layer):
+			get_viewport().set_input_as_handled()
+			camp_requested.emit()
+			return
 		super(event)
 
 func _gui_input(event: InputEvent) -> void:
@@ -83,10 +107,19 @@ func _gui_input(event: InputEvent) -> void:
 				_edit(selection, Vector2i(native.round()))
 			else:
 				for site in landmarks:
-					var sprite := region.decoration(site.kind, site.position / PITCH)
-					var hit := Rect2(sprite.origin, sprite.texture.get_size())
-					if player.distance_to(site.position) < INTERACTION_RADIUS and hit.has_point(native):
+					if player.distance_to(site.position)>=INTERACTION_RADIUS: continue
+					var hit:Rect2
+					if site.kind=="village":
+						# The village is a cluster of houses, not an individual
+						# sprite. Its centre label and surrounding crossroads
+						# are the interaction target.
+						hit=Rect2(site.position/PITCH-Vector2(45,45),Vector2(90,90))
+					else:
+						var sprite:=region.decoration(site.kind,site.position/PITCH)
+						hit=Rect2(sprite.origin,sprite.texture.get_size())
+					if hit.has_point(native):
 						_ask(site)
+						break
 		else:
 			return
 		get_viewport().set_input_as_handled()
@@ -117,10 +150,21 @@ func _draw() -> void:
 	if not drawn:
 		_draw_actor(origin)
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	# Village names remain legible at all camera zooms and are lowered
+	# behind the common HUD processing, just like other map markers.
+	for village in landmarks:
+		if village.kind!="village": continue
+		var screen_at: Vector2=(village.position-camera_offset)*zoom+Vector2(0,-24*zoom)
+		if not Rect2(Vector2(28,66),size-Vector2(56,140)).has_point(screen_at): continue
+		var width:=font.get_string_size(village.label,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x+14.
+		draw_rect(Rect2(screen_at-Vector2(width*.5,19),Vector2(width,24)),Color(0.08,0.07,0.05,.82))
+		_draw_centered(village.label,screen_at,17,TEXT)
 	var site := _nearest_landmark()
 	if not site.is_empty() and not is_instance_valid(prompt_layer):
 		draw_rect(Rect2(size.x/2 - 160, size.y - 85, 320, 38), Color(0.06, 0.05, 0.04, 0.9))
 		_draw_centered(site.label + "   |   Space to enter", Vector2(size.x/2, size.y - 59), 19, TEXT)
+	if not is_instance_valid(prompt_layer):
+		_draw_centered("C  Camp",Vector2(size.x-79,size.y-28),18,TEXT)
 	if show_instructions:
 		_draw_centered("WASD or arrows to move   |   Wheel to zoom   |   Space or Enter nearby", Vector2(size.x/2, size.y-20), 19, TEXT)
 

@@ -10,11 +10,11 @@ const ITEMS := {
 	"cap": {"label": "Leather cap", "slot": "head", "price": 2, "description": "Soft leather head cover.", "protection": 0.05},
 	"coif": {"label": "Mail coif", "slot": "head", "price": 4, "description": "Linked hood with an open face.", "protection": 0.12},
 	"nasal": {"label": "Nasal helm", "slot": "head", "price": 6, "description": "Conical iron helm with a nasal bar.", "protection": 0.18},
-	"lantern": {"label": "Lantern", "slot": "hand", "price": 5, "description": "Light in either hand."},
+	"lantern": {"label": "Lantern", "slot": "hand", "price": 5, "description": "Carry in either hand or hang above the head with an equipped back hook."},
 	"greatsword": {"label": "Two-handed sword", "slot": "right_arm", "price": 9, "description": "Locked for revision."},
-	"spear": {"label": "Spear", "slot": "right_arm", "price": 6, "description": "Locked for revision."},
-	"mace": {"label": "Mace", "slot": "right_arm", "price": 5, "description": "One-handed iron mace."},
-	"wooden_shield": {"label": "Wooden shield", "slot": "left_arm", "price": 4, "description": "Full guard. Lower durability."},
+	"spear": {"label": "Spear", "slot": "right_arm", "price": 6, "description": "One-handed spear. Long thrust; double-click for a head-only sweeping strike."},
+	"mace": {"label": "Mace", "slot": "right_arm", "price": 5, "description": "Head-only impact recoils on first enemy. Double-click for a charged overhead blow."},
+	"wooden_shield": {"label": "Wooden shield", "slot": "left_arm", "price": 4, "description": "Medium guard: 65 barrier points, rapid recovery; lower permanent durability."},
 	"buckler": {"label": "Buckler", "slot": "left_arm", "price": 3, "description": "Small guard arc. Can parry."},
 	"torch": {"label": "Torch", "slot": "hand", "price": 4, "description": "Carry in either hand for light. With a sword and no shield, it allows one weak block."},
 	"sword": {"label": "Sword", "slot": "right_arm", "price": 5, "description": "Enables sword attacks."},
@@ -25,10 +25,44 @@ const ITEMS := {
 	"reinforced_cuirass": {"label": "Reinforced Cuirass", "slot": "chest", "protection": 0.45, "price": 7, "description": "Adds chest protection."},
 	"copper_ring": {"label": "Copper Ring", "slot": "accessories", "price": 3, "description": "An accessory for the equipped area."},
 }
-const LOCKED := ["greatsword","spear"]
+# Collectibles and future consumables are stackable backpack materials,
+# separate from unique equipment. They currently have no active use effect.
+const MATERIALS := {
+	"toadstool": {"label":"Red toadstools", "description":"A harvested bunch of bright red mushrooms."},
+	"chanterelle": {"label":"Chanterelles", "description":"A bunch of golden woodland mushrooms."},
+	"brown_mushroom": {"label":"Brown mushrooms", "description":"A bunch of common edible-looking mushrooms."},
+	"yarrow": {"label":"Dried yarrow", "description":"A tied bundle of dried yarrow."},
+	"chamomile": {"label":"Dried chamomile", "description":"A tied bundle of dried chamomile blossoms."},
+	"sage": {"label":"Dried sage", "description":"A bunch of dried sage leaves."},
+	"incense": {"label":"Incense", "description":"Fragrant resin prepared for burning."},
+	"grimoire": {"label":"Grimoire", "description":"A closed, leather-bound volume."},
+	"sealed_scroll": {"label":"Sealed scroll", "description":"A rolled parchment bound with a wax seal."},
+	"bandage": {"label":"Bandage", "description":"A roll of clean cloth for dressing wounds."},
+	"water_bottle": {"label":"Water bottle", "description":"A stoppered glass bottle containing water."},
+	"blood_bottle": {"label":"Blood bottle", "description":"A stoppered glass bottle filled with dark red liquid."},
+	"ointment": {"label":"Ointment", "description":"A thick paste in a shallow ceramic bowl."},
+	"ceramic_bowl": {"label":"Ceramic bowl", "description":"An empty earthenware bowl."},
+	"diamond": {"label":"Diamond", "description":"A pale, hard gemstone."},
+	"amethyst": {"label":"Amethyst", "description":"A violet gemstone."},
+	"ruby": {"label":"Ruby", "description":"A deep red gemstone."},
+	"emerald": {"label":"Emerald", "description":"A green gemstone."},
+	"amber": {"label":"Amber", "description":"A piece of translucent golden resin."},
+	"raw_meat": {"label":"Raw meat", "description":"Uncooked cuts of meat."},
+	"cooked_meat": {"label":"Cooked meat", "description":"A browned portion of cooked meat."},
+}
+const PROVISION_INFO := {
+	"food": {"label":"Rations", "description":"Food for the road or camp."},
+	# Historic saved-run key; the only displayed item is Oil.
+	"fuel": {"label":"Oil", "description":"Lamp oil for refilling a lantern."},
+	"potion": {"label":"Potion", "description":"Restores up to 35 health."},
+}
+const WEAPON_HANDS := ["sword","spear","greatsword","mace"]
+const HAND_LIGHTS := ["torch","lantern"]
+const MAX_STACK := 999999
+const LOCKED := ["greatsword"]
 const SHIELDS := ["shield","wooden_shield","buckler"]
-const HANDS := ["","sword","mace","torch","lantern","shield","wooden_shield","buckler"]
-const SHOP_STOCK := ["reinforced_helm", "reinforced_cuirass", "copper_ring", "sword","shield","helmet","chestplate","tunic","gambeson","mail","surcoat","cap","coif","nasal","lantern","mace","wooden_shield","buckler"]
+const HANDS := ["","sword","spear","mace","torch","lantern","shield","wooden_shield","buckler"]
+const SHOP_STOCK := ["reinforced_helm", "reinforced_cuirass", "copper_ring", "sword","shield","helmet","chestplate","tunic","gambeson","mail","surcoat","cap","coif","nasal","lantern","spear","mace","wooden_shield","buckler"]
 
 var body: Dictionary[String, String] = {
 	"under":"", "outer":"", "padding":"", "mail_layer":"", "head": "helmet", "chest": "chestplate", "right_arm": "sword", "left_arm": "shield"
@@ -48,6 +82,7 @@ const PROVISIONS := ["food","fuel","potion"]
 const TORCH_SECONDS:=180.
 const LANTERN_SECONDS:=360.
 var condition:Dictionary={}
+var materials: Dictionary={}
 var torch_reserve:=0
 var accessories: Array[String] = []
 var backpack: Array[String] = []
@@ -67,8 +102,7 @@ func equip_studio(look: Dictionary) -> bool:
 	next.outer="surcoat" if look.surcoat else ""
 	next.right_arm=look.right_arm
 	next.left_arm=look.left_arm
-	if next.right_arm in SHIELDS and next.left_arm in SHIELDS: return false
-	if next.right_arm!="" and next.right_arm==next.left_arm: return false
+	if not legal_hands(next.right_arm,next.left_arm,"lantern" in accessories): return false
 	for slot in next:
 		if next[slot]!="" and not _accepts(next[slot],slot): return false
 	for i in backpack.size():
@@ -81,9 +115,96 @@ func equip_studio(look: Dictionary) -> bool:
 		appearance[key]=look[key]
 	return true
 
+# Empty hands and single items are valid. A full two-hand loadout
+# needs a weapon with either a shield or a light; never two of one type.
+static func legal_hands(right: String, left: String, mounted := false) -> bool:
+	for item: String in [right,left]:
+		if not item.is_empty() and not (item in WEAPON_HANDS or item in SHIELDS or item in HAND_LIGHTS): return false
+	if mounted and (right in HAND_LIGHTS or left in HAND_LIGHTS): return false
+	if right.is_empty() or left.is_empty(): return true
+	return (right in WEAPON_HANDS and (left in SHIELDS or left in HAND_LIGHTS)) or (left in WEAPON_HANDS and (right in SHIELDS or right in HAND_LIGHTS))
+
+func legal_loadout() -> bool:
+	return legal_hands(body.right_arm,body.left_arm,"lantern" in accessories)
+
+# Preserve every distinct old item and its condition. Prefer the already
+# mounted light, then a weapon, then the right hand when both conflict.
+func normalize_hand_loadout() -> void:
+	# Older programmatic callers could create a synthetic "hand" key.
+	# Stow its contents rather than treating an invisible slot as equipped.
+	for slot: String in body.keys():
+		if slot in ["under","outer","padding","mail_layer","head","chest","right_arm","left_arm"]: continue
+		var id: String=body[slot]
+		body.erase(slot)
+		if id=="torch" and owns(id): torch_reserve=mini(MAX_STACK-1,torch_reserve+1)
+		elif not id.is_empty() and not owns(id): _put("backpack",_first_free("backpack"),id)
+	for slot in ["right_arm","left_arm"]:
+		if body[slot]=="": continue
+		if not _accepts(body[slot],slot) or ("lantern" in accessories and body[slot] in HAND_LIGHTS):
+			_stow_hand(slot)
+	if not legal_loadout():
+		if body.left_arm in WEAPON_HANDS and body.right_arm not in WEAPON_HANDS: _stow_hand("right_arm")
+		else: _stow_hand("left_arm")
+
+# Earlier inventories allowed repeated catalogue IDs. Keep the equipped
+# unique item over duplicate backpack cells; all additional torches
+# remain actual spare torches, with their original active burn unchanged.
+func normalize_unique_items() -> void:
+	var seen: Dictionary={}
+	for slot in body:
+		var id: String=body[slot]
+		if not ITEMS.has(id): continue
+		if seen.has(id):
+			body[slot]=""
+			if id=="torch": torch_reserve=mini(MAX_STACK-1,torch_reserve+1)
+		else: seen[id]=true
+	for cells in [accessories,backpack]:
+		for i in cells.size():
+			var id: String=cells[i]
+			if not ITEMS.has(id): continue
+			if seen.has(id):
+				cells[i]=""
+				if id=="torch": torch_reserve=mini(MAX_STACK-1,torch_reserve+1)
+			else: seen[id]=true
+
+func _stow_hand(slot: String) -> void:
+	var item: String=body[slot]
+	body[slot]=""
+	# Identical legacy torches still count as physical spares; identical
+	# unique items use the single existing catalogue ID.
+	if item=="torch" and owns(item): torch_reserve+=1
+	elif not item.is_empty() and not owns(item): _put("backpack",_first_free("backpack"),item)
+
+static func registered_ids() -> Array:
+	return ITEMS.keys()+PROVISION_INFO.keys()+MATERIALS.keys()
+
+static func item_info(item_id: String) -> Dictionary:
+	return ITEMS.get(item_id,PROVISION_INFO.get(item_id,MATERIALS.get(item_id,{})))
+
+static func stackable(item_id: String) -> bool:
+	return item_id=="torch" or item_id in PROVISIONS or MATERIALS.has(item_id)
+
+func material_count(item_id: String) -> int:
+	return int(materials.get(item_id,0)) if MATERIALS.has(item_id) else 0
+
+func sync_materials() -> void:
+	# A single backpack square represents all copies of a material.
+	for item_id: String in MATERIALS:
+		var first:=backpack.find(item_id)
+		if material_count(item_id)>0:
+			if first<0:
+				_put("backpack",_first_free("backpack"),item_id)
+			else:
+				for i in range(first+1,backpack.size()):
+					if backpack[i]==item_id: backpack[i]=""
+		else:
+			materials.erase(item_id)
+			for i in backpack.size():
+				if backpack[i]==item_id: backpack[i]=""
+
 func has_weapon() -> bool:
 	var item:=weapon_item()
-	return item=="sword" or (item=="mace" and condition_of(item)>0.)
+	return item in ["sword","spear"] or (item=="mace" and condition_of(item)>0.)
 
 func can_attack() -> bool:
 	var item:=weapon_item()
@@ -107,11 +228,19 @@ func guard_speed_factor() -> float:
 func is_lit(item:String) -> bool:
 	return item in ["torch","lantern"] and condition_of(item)>0.
 
-func has_torch_equipped() -> bool:
+func lantern_mounted() -> bool:
+	return "lantern" in accessories
+
+func light_in_hands() -> bool:
 	return is_lit(body.right_arm) or is_lit(body.left_arm)
 
+func has_torch_equipped() -> bool:
+	return light_in_hands() or (lantern_mounted() and is_lit("lantern"))
+
 func has_weak_guard() -> bool:
-	return not can_guard() and has_weapon() and has_torch_equipped()
+	# Only a light physically held in the off hand contributes to a weak
+	# guard. The overhead mount provides light, not another blocking arm.
+	return not can_guard() and has_weapon() and light_in_hands()
 
 func condition_of(item:String) -> float:
 	return clampf(float(condition.get(item,1.)),0.,1.) if CONDITION_KIND.has(item) else 1.
@@ -188,10 +317,12 @@ func burn_lights(seconds:float) -> void:
 				condition.erase("torch")
 				changed.emit()
 			else: set_condition("torch",remaining,false)
-		elif item=="lantern" and condition_of(item)>0.:
-			var previous:=condition_of(item)
-			set_condition(item,previous-seconds/LANTERN_SECONDS,false)
-			if condition_of(item)==0.: changed.emit()
+	# There is one unique lantern, whether held or clipped into its mount.
+	# Consume oil once even when recovering a malformed legacy loadout.
+	if ("lantern" in body.values() or lantern_mounted()) and condition_of("lantern")>0.:
+		var previous:=condition_of("lantern")
+		set_condition("lantern",previous-seconds/LANTERN_SECONDS,false)
+		if condition_of("lantern")==0.: changed.emit()
 
 func can_refill_lantern() -> bool:
 	return owns("lantern") and condition_of("lantern")<1.
@@ -222,16 +353,21 @@ func owns(item_id: String) -> bool:
 	return not item_id.is_empty() and (item_id in body.values() or item_id in accessories or item_id in backpack)
 
 func item_label(item_id: String) -> String:
-	var item: Dictionary = ITEMS.get(item_id, {})
+	var item: Dictionary = item_info(item_id)
 	return item.get("label", "Empty")
 
 func item_description(item_id: String) -> String:
-	var item: Dictionary = ITEMS.get(item_id, {})
+	var item: Dictionary = item_info(item_id)
 	return item.get("description", "")
 
 func item_tooltip(item_id: String) -> String:
-	var item: Dictionary = ITEMS[item_id]
-	var lines := PackedStringArray([item.label, "Slot  %s" % String(item.slot).replace("_", " ").capitalize(), item.description])
+	var item: Dictionary = item_info(item_id)
+	if item.is_empty(): return ""
+	if MATERIALS.has(item_id):
+		return "%s ×%d\n%s\nBackpack material" % [item.label,material_count(item_id),item.description]
+	if PROVISION_INFO.has(item_id): return "%s\n%s" % [item.label,item.description]
+	var slot_label := "Hand / Equipped accessories" if item_id=="lantern" else String(item.slot).replace("_", " ").capitalize()
+	var lines := PackedStringArray([item.label, "Slot  %s" % slot_label, item.description])
 	if item.has("protection"):
 		lines.append("Protection  −%d%% of base damage" % roundi(item.protection * 100))
 	if CONDITION_KIND.has(item_id):
@@ -301,10 +437,18 @@ func _put(area: String, index: int, item_id: String) -> void:
 	else:
 		body[area] = item_id
 
-func add_to_backpack(item_id: String) -> void:
-	if item_id=="torch" and owns("torch"):
-		torch_reserve+=1
+func add_to_backpack(item_id: String, amount := 1) -> void:
+	if amount<=0: return
+	if MATERIALS.has(item_id):
+		materials[item_id]=mini(MAX_STACK,material_count(item_id)+amount)
+		if item_id not in backpack: _put("backpack",_first_free("backpack"),item_id)
 		return
+	if item_id=="torch":
+		if owns("torch"):
+			torch_reserve=mini(MAX_STACK-1,torch_reserve+amount)
+			return
+		torch_reserve=mini(MAX_STACK-1,torch_reserve+amount-1)
+	elif owns(item_id): return
 	_put("backpack",_first_free("backpack"),item_id)
 
 func sync_provisions(stacks: Dictionary) -> void:
@@ -314,20 +458,25 @@ func sync_provisions(stacks: Dictionary) -> void:
 		if int(stacks.get(item_id,0)) > 0:
 			if index < 0:
 				add_to_backpack(item_id)
-		elif index >= 0:
-			backpack[index] = ""
+			else:
+				for i in range(index+1,backpack.size()):
+					if backpack[i]==item_id: backpack[i]=""
+		else:
+			for i in backpack.size():
+				if backpack[i]==item_id: backpack[i]=""
 
 func _accepts(item_id: String, area: String) -> bool:
 	if area == "backpack":
-		return ITEMS.has(item_id) or item_id in PROVISIONS
+		return ITEMS.has(item_id) or item_id in PROVISIONS or MATERIALS.has(item_id)
 	if not ITEMS.has(item_id):
 		return false
 	if item_id in LOCKED: return false
+	if area=="accessories" and item_id=="lantern": return true
 	if area in ["left_arm","right_arm"] and item_id in HANDS:
 		return true
 	if area=="padding": return item_id=="gambeson"
 	if area=="mail_layer": return item_id=="mail"
-	return ITEMS[item_id].slot == area
+	return (body.has(area) or area=="accessories") and ITEMS[item_id].slot == area
 
 func can_move_to(item_id: String, destination: String, index: int) -> bool:
 	var source := location(item_id)
@@ -338,11 +487,25 @@ func can_move_to(item_id: String, destination: String, index: int) -> bool:
 		return false
 	if destination in ["backpack","accessories"] and index < 0:
 		return false
-	if destination in ["right_arm","left_arm"] and item_id in SHIELDS:
-		var opposite := "left_arm" if destination=="right_arm" else "right_arm"
-		if source!=opposite and body[opposite] in SHIELDS: return false
 	var other := item_at(destination,index)
-	return other.is_empty() or _accepts(other,source) or body.has(destination)
+	if not other.is_empty() and not _accepts(other,source) and not body.has(destination) and destination!="accessories": return false
+	# Validate the final state after a real swap or displacement, never
+	# mutate equipment and then discover that the opposite hand conflicts.
+	var next_right: String=body.right_arm
+	var next_left: String=body.left_arm
+	var mounted: bool="lantern" in accessories
+	var swapped: String=other if other.is_empty() or _accepts(other,source) else ""
+	if source=="right_arm": next_right=swapped
+	if source=="left_arm": next_left=swapped
+	if source=="accessories":
+		if item_id=="lantern": mounted=false
+		if swapped=="lantern": mounted=true
+	if destination=="right_arm": next_right=item_id
+	if destination=="left_arm": next_left=item_id
+	if destination=="accessories":
+		if other=="lantern" and source!="accessories": mounted=false
+		if item_id=="lantern": mounted=true
+	return legal_hands(next_right,next_left,mounted)
 
 func move_to(item_id: String, destination: String, index: int) -> bool:
 	if not can_move_to(item_id,destination,index):
@@ -355,7 +518,7 @@ func move_to(item_id: String, destination: String, index: int) -> bool:
 		_put(source,source_index,displaced)
 	else:
 		_put(source,source_index,"")
-		add_to_backpack(displaced)
+		_put("backpack",_first_free("backpack"),displaced)
 	changed.emit()
 	return true
 

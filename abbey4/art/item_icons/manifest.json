@@ -1,0 +1,506 @@
+{
+  "native_size": 32,
+  "columns": 8,
+  "palette": "muted material ramps, hard-alpha native raster",
+  "aliases": {
+    "oil": "fuel",
+    "rations": "food"
+  },
+  "items": [
+    {
+      "id": "sword",
+      "rect": [
+        0,
+        0,
+        32,
+        32
+      ],
+      "opaque_pixels": 196,
+      "sha256_rgba": "5b8f452adc8f479e837c2ab3278be157ea04748db50dde71116055bebf04d44f"
+    },
+    {
+      "id": "greatsword",
+      "rect": [
+        32,
+        0,
+        32,
+        32
+      ],
+      "opaque_pixels": 255,
+      "sha256_rgba": "7d4c6e0db4d46319b10a367da857b39cd2b893e4fb6a2ad092c75380a59a4f79"
+    },
+    {
+      "id": "spear",
+      "rect": [
+        64,
+        0,
+        32,
+        32
+      ],
+      "opaque_pixels": 151,
+      "sha256_rgba": "c7fb481d4d439da9039941ac3ca2510c1772958fcbc37780761c164a4f98d907"
+    },
+    {
+      "id": "mace",
+      "rect": [
+        96,
+        0,
+        32,
+        32
+      ],
+      "opaque_pixels": 252,
+      "sha256_rgba": "1b8b94c9d1a46785ed1eb0719a96eaadc5a6aa6cf1e62cee68d674ba68dc3f2f"
+    },
+    {
+      "id": "shield",
+      "rect": [
+        128,
+        0,
+        32,
+        32
+      ],
+      "opaque_pixels": 471,
+      "sha256_rgba": "801de1d8a60486bfe5bdad1e232cdd39bd3a3ce21cee45346664f31d951d11d9"
+    },
+    {
+      "id": "wooden_shield",
+      "rect": [
+        160,
+        0,
+        32,
+        32
+      ],
+      "opaque_pixels": 471,
+      "sha256_rgba": "c103890e97dd68edabd38d97b6b30ec5c1e80d90c10a6f45eaa2aba406ca0756"
+    },
+    {
+      "id": "buckler",
+      "rect": [
+        192,
+        0,
+        32,
+        32
+      ],
+      "opaque_pixels": 494,
+      "sha256_rgba": "076635df0e4614d3eaf8b071a028da17fcfe149712751d90f03e8f430373eb0b"
+    },
+    {
+      "id": "torch",
+      "rect": [
+        224,
+        0,
+        32,
+        32
+      ],
+      "opaque_pixels": 229,
+      "sha256_rgba": "c1c81bb164a49fd84299f211ebdad279dd885a5b9cbdf017c0fa7bf4804c4c2a"
+    },
+    {
+      "id": "lantern",
+      "rect": [
+        0,
+        32,
+        32,
+        32
+      ],
+      "opaque_pixels": 416,
+      "sha256_rgba": "0e1563679ea8a710554873e8e5afc084a77e89c801134b398f4ea7e4873e6fb2"
+    },
+    {
+      "id": "helmet",
+      "rect": [
+        32,
+        32,
+        32,
+        32
+      ],
+      "opaque_pixels": 499,
+      "sha256_rgba": "41caf8f892295d7ff242768eff0ed59256ca93b37d2cae5598035dd07a5bf989"
+    },
+    {
+      "id": "reinforced_helm",
+      "rect": [
+        64,
+        32,
+        32,
+        32
+      ],
+      "opaque_pixels": 499,
+      "sha256_rgba": "5a94c7798e04c23c818dbc8e15a7d64199b19ae06ddcd65417371eef381c779e"
+    },
+    {
+      "id": "nasal",
+      "rect": [
+        96,
+        32,
+        32,
+        32
+      ],
+      "opaque_pixels": 354,
+      "sha256_rgba": "75267e31c9c19f9fd2f223ea3a4beb1984b3fefd3774386dd5615c8b2ad55a80"
+    },
+    {
+      "id": "cap",
+      "rect": [
+        128,
+        32,
+        32,
+        32
+      ],
+      "opaque_pixels": 334,
+      "sha256_rgba": "f0ccc4cfef94d2103305ce6cab2b311f0d59771a1d6cabc3a8a875182616be71"
+    },
+    {
+      "id": "coif",
+      "rect": [
+        160,
+        32,
+        32,
+        32
+      ],
+      "opaque_pixels": 502,
+      "sha256_rgba": "c5d78c17dbe1bc21c3cd1ed607fb6c7c3632d956af7dc49d07684213283f753b"
+    },
+    {
+      "id": "chestplate",
+      "rect": [
+        192,
+        32,
+        32,
+        32
+      ],
+      "opaque_pixels": 438,
+      "sha256_rgba": "d381263a6d7e84d4732f4d8912e2964463fb30b3d65c5001476eb871b2e0ae77"
+    },
+    {
+      "id": "reinforced_cuirass",
+      "rect": [
+        224,
+        32,
+        32,
+        32
+      ],
+      "opaque_pixels": 438,
+      "sha256_rgba": "8f4febef16317d96fc4f5795d3db786c65ed42ae82653f0a436e477a794359ae"
+    },
+    {
+      "id": "tunic",
+      "rect": [
+        0,
+        64,
+        32,
+        32
+      ],
+      "opaque_pixels": 488,
+      "sha256_rgba": "67445aee4a448d697bf1743a2e6d51205ea71b799345dab191a52cecc661f8a8"
+    },
+    {
+      "id": "gambeson",
+      "rect": [
+        32,
+        64,
+        32,
+        32
+      ],
+      "opaque_pixels": 421,
+      "sha256_rgba": "72f39b907c09e33752c8b6e781ce4f57538c883b4ce4721ca75613e4c97a2238"
+    },
+    {
+      "id": "mail",
+      "rect": [
+        64,
+        64,
+        32,
+        32
+      ],
+      "opaque_pixels": 493,
+      "sha256_rgba": "f2cd0a44130ec68d7bf8fd64d48e65340f7f99744a69073c03e947945d58e959"
+    },
+    {
+      "id": "surcoat",
+      "rect": [
+        96,
+        64,
+        32,
+        32
+      ],
+      "opaque_pixels": 421,
+      "sha256_rgba": "98b51a066376f7e1756d98f4853cdc101adb4541e7f4aee557882bc111ce8e24"
+    },
+    {
+      "id": "copper_ring",
+      "rect": [
+        128,
+        64,
+        32,
+        32
+      ],
+      "opaque_pixels": 358,
+      "sha256_rgba": "2f07468854cf2216b510676f37a15bbd696e68cb06ba35e1af9349fbe7045018"
+    },
+    {
+      "id": "food",
+      "rect": [
+        160,
+        64,
+        32,
+        32
+      ],
+      "opaque_pixels": 470,
+      "sha256_rgba": "cfaba603fc408ae8e4ed9f64e1a9461175a5d7c3f93762a191edd9fe006d7c8a"
+    },
+    {
+      "id": "fuel",
+      "rect": [
+        192,
+        64,
+        32,
+        32
+      ],
+      "opaque_pixels": 426,
+      "sha256_rgba": "aa6e56679b7854f80a4efba9a50eae5d44c4556bdf8e4e64a96e13b6b0d6e103"
+    },
+    {
+      "id": "potion",
+      "rect": [
+        224,
+        64,
+        32,
+        32
+      ],
+      "opaque_pixels": 444,
+      "sha256_rgba": "20e650be6126570a4471f3fdb28cec79e7402fa3ab8d6faa04ea781a2d8d2e63"
+    },
+    {
+      "id": "toadstool",
+      "rect": [
+        0,
+        96,
+        32,
+        32
+      ],
+      "opaque_pixels": 363,
+      "sha256_rgba": "d24a503ba87775b148dccec826cd4f25513e6f7414b248cc476ecd1fe2b58df5"
+    },
+    {
+      "id": "chanterelle",
+      "rect": [
+        32,
+        96,
+        32,
+        32
+      ],
+      "opaque_pixels": 333,
+      "sha256_rgba": "480d8878dc94291057c1209929cb567cc72f58b8542200f8871ea1f34322594d"
+    },
+    {
+      "id": "brown_mushroom",
+      "rect": [
+        64,
+        96,
+        32,
+        32
+      ],
+      "opaque_pixels": 363,
+      "sha256_rgba": "c4b74575335dc97727fa2ad0cd06fe8be8dc1a7a1005c64c901e886d9fdfdfa4"
+    },
+    {
+      "id": "yarrow",
+      "rect": [
+        96,
+        96,
+        32,
+        32
+      ],
+      "opaque_pixels": 283,
+      "sha256_rgba": "9a7efb80917380e29333ef3e461c4b58d05f7d96e31a7f02c6621b1ac492e315"
+    },
+    {
+      "id": "chamomile",
+      "rect": [
+        128,
+        96,
+        32,
+        32
+      ],
+      "opaque_pixels": 272,
+      "sha256_rgba": "0a1776f9f203a36acd39887b215ea23feaa46d40ff4ff0d4924349a84c7ed3aa"
+    },
+    {
+      "id": "sage",
+      "rect": [
+        160,
+        96,
+        32,
+        32
+      ],
+      "opaque_pixels": 350,
+      "sha256_rgba": "e8a2ec7b5bbdcb2b01d71c2db751b152b90b3dae40d34de3943178c87e8f3e99"
+    },
+    {
+      "id": "incense",
+      "rect": [
+        192,
+        96,
+        32,
+        32
+      ],
+      "opaque_pixels": 330,
+      "sha256_rgba": "26abd7f88f3a924bf207c69151bcb410f90b7f38fa1444df9d24f8cedd214ee0"
+    },
+    {
+      "id": "grimoire",
+      "rect": [
+        224,
+        96,
+        32,
+        32
+      ],
+      "opaque_pixels": 511,
+      "sha256_rgba": "9545d101b410991d57b4c47e47a95869c74b97b056e168d41f60aee5619e9368"
+    },
+    {
+      "id": "sealed_scroll",
+      "rect": [
+        0,
+        128,
+        32,
+        32
+      ],
+      "opaque_pixels": 335,
+      "sha256_rgba": "8493ff2f1fd770a0281c7e29804ed05eec5c589b887811b03947cdd7674090e3"
+    },
+    {
+      "id": "bandage",
+      "rect": [
+        32,
+        128,
+        32,
+        32
+      ],
+      "opaque_pixels": 340,
+      "sha256_rgba": "09c31e9ab04a4b425ded6ab279fc781c598e1e80d07db2d127a9fda63429cf92"
+    },
+    {
+      "id": "water_bottle",
+      "rect": [
+        64,
+        128,
+        32,
+        32
+      ],
+      "opaque_pixels": 426,
+      "sha256_rgba": "11e6210dd38e16b3260e92ff729257eeb5c06a34b55f8d0f779e9ad3ce873111"
+    },
+    {
+      "id": "blood_bottle",
+      "rect": [
+        96,
+        128,
+        32,
+        32
+      ],
+      "opaque_pixels": 426,
+      "sha256_rgba": "66a520850ed78d49c94ef357bd0af8b22e2fd472a20a460d7fa78b0fbcce3019"
+    },
+    {
+      "id": "ointment",
+      "rect": [
+        128,
+        128,
+        32,
+        32
+      ],
+      "opaque_pixels": 413,
+      "sha256_rgba": "aa79f47a07b8ad9aea7109c1d43e8494b4b9d5438aded91e7a8f76cd27a498b3"
+    },
+    {
+      "id": "ceramic_bowl",
+      "rect": [
+        160,
+        128,
+        32,
+        32
+      ],
+      "opaque_pixels": 413,
+      "sha256_rgba": "24cdc3518b5b2a879c8ecda690e67e9ca7654c90acf06809988508838ab2de43"
+    },
+    {
+      "id": "diamond",
+      "rect": [
+        192,
+        128,
+        32,
+        32
+      ],
+      "opaque_pixels": 382,
+      "sha256_rgba": "d3a0c390a69e69d34890c7d4215a061bbada6401fac8982eee3340eaf8b3bb16"
+    },
+    {
+      "id": "amethyst",
+      "rect": [
+        224,
+        128,
+        32,
+        32
+      ],
+      "opaque_pixels": 470,
+      "sha256_rgba": "2693f3107f6125b045d7e2a1240b0705e688f713fe0fdd1f4ed92cacc0b9dc49"
+    },
+    {
+      "id": "ruby",
+      "rect": [
+        0,
+        160,
+        32,
+        32
+      ],
+      "opaque_pixels": 518,
+      "sha256_rgba": "3771f4142e6c50529167cad740d3b4ab128d9210dc3376d30f6815dc34203c7c"
+    },
+    {
+      "id": "emerald",
+      "rect": [
+        32,
+        160,
+        32,
+        32
+      ],
+      "opaque_pixels": 519,
+      "sha256_rgba": "4cf2a602c7cedd7fe96a298931b5c42051156298f801266b733fe21bfdf7b162"
+    },
+    {
+      "id": "amber",
+      "rect": [
+        64,
+        160,
+        32,
+        32
+      ],
+      "opaque_pixels": 481,
+      "sha256_rgba": "be479be1a49e87dbd29789f91eee6199ac38bd56e60a1aa9dc059dbd7154d708"
+    },
+    {
+      "id": "raw_meat",
+      "rect": [
+        96,
+        160,
+        32,
+        32
+      ],
+      "opaque_pixels": 469,
+      "sha256_rgba": "cc3a7400c4ef58d09c6a8f163ff2268292d2cf05ca1ca026aa2232dc86e2f722"
+    },
+    {
+      "id": "cooked_meat",
+      "rect": [
+        128,
+        160,
+        32,
+        32
+      ],
+      "opaque_pixels": 453,
+      "sha256_rgba": "68c726c31d20e3901d7275e2fcb7b15325d74086cefb2c2f0afc8665e279c945"
+    }
+  ]
+}

@@ -56,10 +56,13 @@ func choice(parent: Control,words: String,key: String,values: Array,names: Array
 	select.select(values.find(model.look[key]))
 	options[key]=select
 	select.item_selected.connect(func(i):
+		if key in ["right_arm","left_arm"] and model.get("lantern_mounted")==true and values[i] in Gear.HAND_LIGHTS:
+			select.select(values.find(model.look[key]))
+			return
 		model.look[key]=values[i]
 		if key in ["right_arm","left_arm"] and values[i]!="":
 			var other := "left_arm" if key=="right_arm" else "right_arm"
-			if model.look[other]==values[i] or (values[i] in Rig.SHIELDS and model.look[other] in Rig.SHIELDS):
+			if not Gear.legal_hands(model.look.right_arm,model.look.left_arm,model.get("lantern_mounted")==true):
 				model.look[other]=""
 				options[other].select(0)
 	)
@@ -166,6 +169,13 @@ func _ready() -> void:
 	label(right,"IV    /    Hands",20,GOLD)
 	choice(right,"Right","right_arm",Gear.HANDS)
 	choice(right,"Left","left_arm",Gear.HANDS)
+	# A mounted light is managed in Equipment, not duplicated by Studio.
+	# Property lookup remains tolerant of standalone/older preview rigs.
+	if model.get("lantern_mounted")==true:
+		for hand in ["right_arm","left_arm"]:
+			for id in Gear.HAND_LIGHTS:
+				var index:=Gear.HANDS.find(id)
+				if index>=0: options[hand].set_item_disabled(index,true)
 
 	if apply_loadout.is_valid():
 		var actions:=row(root,"")
@@ -201,7 +211,7 @@ func _process(dt: float) -> void:
 	scrub.set_value_no_signal(frame)
 	if model.render(clip,frame,heading,flame_clock):
 		var actor:=model.fine_pixels()
-		if model.j.cut and model.primary in ["sword","mace"]:
+		if model.j.cut and model.primary in ["sword","spear","mace"]:
 			var trail:=model.sweep_pigments.duplicate() as Image
 			trail.resize(actor.get_width(),actor.get_height(),Image.INTERPOLATE_NEAREST)
 			var box:=trail.get_used_rect()

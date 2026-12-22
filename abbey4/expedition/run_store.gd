@@ -86,33 +86,41 @@ static func export_inventory(inventory) -> Dictionary:
 		"gold": inventory.gold, "body": inventory.body.duplicate(),
 		"accessories": inventory.accessories.duplicate(), "backpack": inventory.backpack.duplicate(),
 		"condition": inventory.condition.duplicate(), "torch_reserve": inventory.torch_reserve,
+		"materials": inventory.materials.duplicate(),
 	}
 
 static func restore_inventory(inventory, data: Dictionary) -> void:
 	inventory.appearance = data.get("appearance",{}).duplicate()
 	inventory.gold = data.get("gold", 20)
 	inventory.condition={}
+	inventory.materials={}
+	var raw_materials: Variant=data.get("materials",{})
+	if raw_materials is Dictionary:
+		for id in raw_materials:
+			if inventory.MATERIALS.has(id) and typeof(raw_materials[id]) in [TYPE_INT,TYPE_FLOAT]:
+				var quantity:=clampi(int(raw_materials[id]),0,inventory.MAX_STACK)
+				if quantity>0: inventory.materials[id]=quantity
 	var saved_condition:Variant=data.get("condition",{})
 	if saved_condition is Dictionary:
 		for item in saved_condition:
 			if item in inventory.CONDITION_KIND and typeof(saved_condition[item]) in [TYPE_INT,TYPE_FLOAT]:
 				inventory.set_condition(item,float(saved_condition[item]),false)
-	inventory.torch_reserve=maxi(0,int(data.get("torch_reserve",0)))
+	inventory.torch_reserve=clampi(int(data.get("torch_reserve",0)),0,inventory.MAX_STACK-1)
 	if data.has("body"):
 		inventory.body.assign(data.body)
 		inventory.body.get_or_add("under","")
 		inventory.body.get_or_add("outer","")
 		inventory.body.get_or_add("padding","")
 		inventory.body.get_or_add("mail_layer","")
-		inventory.accessories.assign(data.accessories)
-		inventory.backpack.assign(data.backpack)
+		inventory.accessories.assign(data.get("accessories",[]))
+		inventory.backpack.assign(data.get("backpack",[]))
+		for slot in ["head","chest","right_arm","left_arm"]: inventory.body.get_or_add(slot,"")
 		if inventory.body.head=="norse": inventory.body.head="nasal"
 		for i in inventory.backpack.size():
 			if inventory.backpack[i]=="norse": inventory.backpack[i]="nasal"
-		for slot in ["right_arm","left_arm"]:
-			if inventory.body[slot] in inventory.LOCKED:
-				inventory.add_to_backpack(inventory.body[slot])
-				inventory.body[slot]=""
+		inventory.normalize_hand_loadout()
+		inventory.normalize_unique_items()
+	inventory.sync_materials()
 
 	if inventory.torch_reserve>0 and not inventory.owns("torch"):
 		inventory.torch_reserve-=1

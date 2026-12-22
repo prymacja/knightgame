@@ -123,7 +123,7 @@ The Obsidian draft is organized below by implementation status and then by theme
 - Refine hair and beard overlays across poses and add more distinct styles.
 - Support simultaneous armor layers so mail can cover the gambeson and plate can cover the appropriate underlayers. Refine the fit of the surcoat over plate across headings.
 - Add a distinct Norse helmet design if the nasal helm does not meet the intended appearance.
-- Make the spear and two-handed sword usable. They are currently locked for revision. Add other carried items with their corresponding poses and combat behavior.
+- ~~Make the one-handed spear usable.~~ The two-handed sword is still locked for revision. Add other carried items with their corresponding poses and combat behavior.
 
 ### Combat
 

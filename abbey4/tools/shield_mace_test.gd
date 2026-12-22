@@ -190,7 +190,7 @@ func live_contact()->void:
 		scene.enemy_poses[d]=[Rect2(corner,Vector2(2,2)),tex,Transform2D(0.,Vector2(.5,.5),0.,-corner*.5),Rect2(0,0,1,1),Vector2.ZERO]
 		scene._trace_trail()
 		game._sweep()
-		check(d.hp==(2. if fresh else 3.) and scene.sword_touched.is_empty(),"Mace fresh motion missed, used sword damage, or discarded ink hit late entrant")
+		check(is_equal_approx(d.hp,3.-game.Cut.MACE_DAMAGE if fresh else 3.) and scene.sword_touched.is_empty(),"Mace fresh motion missed, used sword damage, or discarded ink hit late entrant")
 		game._sweep()
-		check(d.hp==(2. if fresh else 3.),"Mace applied damage twice")
+		check(is_equal_approx(d.hp,3.-game.Cut.MACE_DAMAGE if fresh else 3.),"Mace applied damage twice")
 	print("Mace live skipped-frame and expired-tail contact: failures ",failures)

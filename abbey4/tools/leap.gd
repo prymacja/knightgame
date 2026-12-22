@@ -17,6 +17,10 @@ func _initialize():
 				g.guard_age=1.
 				g.barrier=100.
 				g.barrier_shown=100.
+				# Each independent experiment starts with intact gear.
+				# Otherwise earlier blocks/wounds wear armor and shields out.
+				for item: String in g.inventory.body.values():
+					g.inventory.set_condition(item,1.,false)
 				g.hp=100
 				g.invulnerable=0.
 				g.impulse=Vector2.ZERO

@@ -128,5 +128,5 @@ func _initialize() -> void:
 	key.physical_keycode=KEY_R
 	game._unhandled_input(key)
 	check(gear.appearance!= {} and gear.appearance.cloth!=look.cloth and demo.store.load_slot(demo.run.slot).inventory.body==gear.body,"randomized loadout saved")
-	check(not gear.buy("spear") and not gear.buy("greatsword"),"long weapons locked")
+	check("spear" in gear.HANDS and "spear" in gear.SHOP_STOCK and "spear" not in gear.LOCKED and not gear.buy("greatsword"),"one-handed spear unlocked, two-handed weapon remains locked")
 	quit(failures)

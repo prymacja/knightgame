@@ -64,6 +64,10 @@ var touched:Dictionary={}
 var inner_touched:Dictionary={}
 # Explicit sword body/tip contacts; non-sword and thrust use old inner mask.
 var sword_touched:Dictionary={}
+# Chronological first head contact per target. The rank combines the
+# render-call serial and native trajectory sample, not enemy list order.
+var head_touched:Dictionary={}
+var head_trace_serial:=0
 # The actual blade motion since the last sampled strike frame is consumed
 # once, separately from the visible lingering claw.
 var sword_motion:Image
@@ -126,12 +130,16 @@ func _sword_motion_zone(local:Vector2i) -> int:
 	return roundi(sword_motion.get_pixelv(local).r*3.)
 
 func _mace_motion_hit(local:Vector2i) -> bool:
-	if sword_motion==null or sword_motion_id!=game.swing_id or not sword_motion_is_mace or not knight.weathered_mace_sweep:
+	if sword_motion==null or sword_motion_id!=game.swing_id or not sword_motion_is_mace or not knight.tip_only_sweep:
 		return false
 	return Rect2i(Vector2i.ZERO,sword_motion.get_size()).has_point(local) and sword_motion.get_pixelv(local).r>0.
 
+func _head_motion_order(local:Vector2i) -> int:
+	if not _mace_motion_hit(local): return -1
+	return roundi(sword_motion.get_pixelv(local).r*255.)-1
+
 func _advance_sword_motion() -> void:
-	var mace:bool=knight.weathered_mace_sweep
+	var mace:bool=knight.tip_only_sweep
 	if not knight.split_sword_sweep and not mace:
 		sword_motion=null
 		return
@@ -139,19 +147,23 @@ func _advance_sword_motion() -> void:
 		sword_motion_id=game.swing_id
 		sword_motion_is_mace=mace
 		sword_motion_frame=3
+		head_trace_serial=0
 		sword_motion=null
 	var frame:=clampi(int(knight.j.frame),3,9)
 	if frame<=sword_motion_frame: return
-	sword_motion=knight.mace_motion_regions(sword_motion_frame,frame) if mace else knight.sword_motion_regions(sword_motion_frame,frame)
+	sword_motion=knight.tip_motion_regions(sword_motion_frame,frame) if mace else knight.sword_motion_regions(sword_motion_frame,frame)
 	sword_motion_frame=frame
 
 func _trace_trail() -> void:
+	if game._mace_recoiling(): return
 	traced_id=game.swing_id
 	var box:=Rect2(trace_top,Vector2(knight.spark.get_size())*2.)
 	var center:=trace_top+Vector2(knight.ANCHOR)*2.-Vector2(0,36)
 	var blade:=knight.spark
 	var full_sword:bool=knight.split_sword_sweep
+	var head_sweep:bool=knight.tip_only_sweep
 	_advance_sword_motion()
+	if head_sweep: head_trace_serial+=1
 	for enemy in enemy_poses:
 		if enemy.last_hit==game.swing_id or enemy.hp<=0:
 			continue
@@ -171,13 +183,23 @@ func _trace_trail() -> void:
 		var found_outer:=false
 		var found_inner:=false
 		var zone:=previous if full_sword else Wardrobe.SwordZone.NONE
+		var head_rank:=2147483647
 		for y in range(floori(overlap.position.y/2.),ceili(overlap.end.y/2.)):
 			for x in range(floori(overlap.position.x/2.),ceili(overlap.end.x/2.)):
 				var pixel:=Vector2(x*2+1,y*2+1)
 				var local:=Vector2i((pixel-trace_top)*.5)
 				if not box.has_point(pixel): continue
 				var hit:int=Wardrobe.SwordZone.NONE
-				if full_sword:
+				var sample_order:=-1
+				if head_sweep:
+					sample_order=_head_motion_order(local)
+					if sample_order<0 and blade.get_pixelv(local).a>.13:
+						# Old visible ribbon can still touch during the
+						# afterimage; real new motion takes priority.
+						var old:=knight.tip_lingering_order(local)
+						if old>=0: sample_order=256+old
+					if sample_order<0: continue
+				elif full_sword:
 					var lingering:int=knight.sword_zone_at(local)
 					var motion:int=_sword_motion_zone(local)
 					hit=Wardrobe.SwordZone.BODY if lingering==Wardrobe.SwordZone.BODY or motion==Wardrobe.SwordZone.BODY else maxi(lingering,motion)
@@ -187,7 +209,11 @@ func _trace_trail() -> void:
 				var point:Vector2=inv*pixel-data[4]+region.position
 				if region.has_point(point) and body.get_bitv(Vector2i(point)):
 					found_outer=true
-					if full_sword:
+					if head_sweep:
+						# Scan the whole enemy overlap for its earliest
+						# physical head sample, including skipped frames.
+						head_rank=mini(head_rank,head_trace_serial*1024+sample_order)
+					elif full_sword:
 						if hit==Wardrobe.SwordZone.BODY:
 							zone=hit
 							break
@@ -197,12 +223,13 @@ func _trace_trail() -> void:
 						if box.has_point(inner_sample) and (blade.get_pixelv(Vector2i((inner_sample-trace_top)*.5)).a>.13 or _mace_motion_hit(Vector2i((inner_sample-trace_top)*.5))):
 							found_inner=true
 							break
-			if found_inner or zone==Wardrobe.SwordZone.BODY:
+			if not head_sweep and (found_inner or zone==Wardrobe.SwordZone.BODY):
 				break
 		if found_outer:
 			touched[enemy]=game.swing_id
 			if full_sword: sword_touched[enemy]=Vector2i(game.swing_id,zone)
-		if found_inner:
+			if head_sweep: head_touched[enemy]=Vector2i(game.swing_id,head_rank)
+		if found_inner or (head_sweep and found_outer):
 			inner_touched[enemy]=game.swing_id
 var sparks: Array[Dictionary] = []
 const Paving = preload("res://paving.gd")
@@ -761,7 +788,7 @@ func _turn(tex: Texture2D, p: Vector2, facing: Vector2, clip: String, phase: flo
 		model.set_sword_tattering(1.-game.inventory.condition_of(weapon) if weapon in game.inventory.SHARP_ITEMS or weapon=="mace" else 0.)
 		model.lantern_lit=game.inventory.is_lit("lantern")
 		model.look.merge(game.inventory.appearance,true)
-		model.equip(game.inventory.body)
+		model.equip(game.inventory.body,game.inventory.accessories)
 		if model.render(clip,frame,heading,game.clock) and game.has_regent and model==knight:
 			var bits:=BitMap.new()
 			bits.create_from_image_alpha(model.pixels,.42)
@@ -780,13 +807,13 @@ func _turn(tex: Texture2D, p: Vector2, facing: Vector2, clip: String, phase: flo
 			var corner:=foot-Vector2(model.ANCHOR)*2.
 			var fade:=1.-smoothstep(.705,1.,phase)
 			trace_top=corner
-			tracing=frame>=4 and fade>0.
+			tracing=frame>=4 and fade>0. and not game._mace_recoiling()
 			# Sword and mace use their registered contact sweeps; a torch draws its own
 			# trailing flame inside the registered held part instead.
 			# A recovering sword still hits along its last contact arc. Keep
 			# that arc legible until the contact window really closes.
-			var visible_fade:=maxf(.24,fade) if model.primary=="sword" and clip.trim_prefix("Air")!="Jab" and tracing else fade
-			game.light.set_shader_parameter("trail_alpha",0. if model.primary=="torch" else visible_fade)
+			var visible_fade:=maxf(.24,fade) if (model.primary=="sword" and clip.trim_prefix("Air")!="Jab" or model.primary=="spear") and tracing else fade
+			game.light.set_shader_parameter("trail_alpha",0. if model.primary=="torch" or game._mace_recoiling() else visible_fade)
 			game.light.set_shader_parameter("trail_rect",Vector4(corner.x,corner.y,cell.size.x*2.,cell.size.y*2.))
 		_pose(p+Vector2(0,2.*(cell.size.y-model.ANCHOR.y)),model.art,cell,model.ANCHOR.x,2.,1.,tint,1.,0.,tag,model.spec)
 		return
@@ -804,6 +831,8 @@ func _bind_lamps(p: Vector2) -> void:
 	var right:String=game.inventory.body.get("right_arm","")
 	var left:String=game.inventory.body.get("left_arm","")
 	var count:=int(game.inventory.is_lit(right))+int(game.inventory.is_lit(left))
+	if game.inventory.lantern_mounted() and game.inventory.is_lit("lantern") and right!="lantern" and left!="lantern":
+		count+=1
 	if count>0:
 		var center:=p.snapped(Vector2(2,2))-Vector2(0,BODY_LIGHT_HEIGHT)
 		carried=Vector4(center.x,center.y,game.player.x,game.player.y)
@@ -830,7 +859,7 @@ func trace_headless() -> void:
 	mask_only=false
 
 func _draw_knight(p: Vector2) -> void:
-	if directional or game.swing>0 or game.attack_pose_hold:
+	if directional or game.swing>0 or game.attack_pose_hold or game.inventory.lantern_mounted():
 		_iron_knight(p)
 		_bind_lamps(p)
 		return
@@ -877,7 +906,7 @@ func _iron_knight(p: Vector2) -> void:
 	elif game.velocity.length()>10:
 		clip = "Walk"
 		phase = fposmod(game.stride/TAU,1.)
-	if game.attack_pose_hold:
+	if game.attack_pose_hold or game._mace_recoiling():
 		facing=game.hold_direction
 	var tint := Color(1.05,1.06,1.09) if game.injury<.7 else Color(1.65,.53,.42)
 	_turn(IRON,p,facing,clip,phase,tint)

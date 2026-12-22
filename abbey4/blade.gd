@@ -7,6 +7,53 @@ const HALF_ANGLE := 1.51
 const CLIPS := ["Across","Reverse","Rise","RiseReverse","FallCut","FallReverse"]
 const THRUST := 6
 
+# Durations are seconds at attack_speed=1, before the shared configured
+# full-extension pose hold. Sword/torch retain their exact prior timing.
+const SPEAR_THRUST_SECONDS := .60
+const SPEAR_SWEEP_SECONDS := .56
+const MACE_SWING_SECONDS := .455
+const MACE_CHARGE_SECONDS := .79
+const SPEAR_THRUST_DAMAGE := 2.2
+const SPEAR_SWEEP_DAMAGE := .7
+const MACE_DAMAGE := 1.4
+const MACE_CHARGE_DAMAGE := MACE_DAMAGE * 3.
+const SPEAR_THRUST_PUSH := 400.
+const SPEAR_SWEEP_PUSH := 330.
+const MACE_PUSH := 240.
+const MACE_CHARGE_PUSH := 420.
+const SPEAR_COST := 8.5
+const MACE_NORMAL_COST := 5.
+const MACE_CHARGE_COST := 10.
+
+static func attack_cost(weapon:String,alternate:bool) -> float:
+	match weapon:
+		"spear": return SPEAR_COST
+		"mace": return MACE_CHARGE_COST if alternate else MACE_NORMAL_COST
+	return 7.5 if alternate else 5.
+
+static func attack_duration(weapon:String,alternate:bool) -> float:
+	match weapon:
+		"spear": return SPEAR_SWEEP_SECONDS if alternate else SPEAR_THRUST_SECONDS
+		"mace": return MACE_CHARGE_SECONDS if alternate else MACE_SWING_SECONDS
+	return .37 if alternate else .495
+
+static func attack_cut(weapon:String,alternate:bool,slash:int) -> int:
+	match weapon:
+		"spear": return slash if alternate else THRUST
+		"mace": return CLIPS.find("FallCut") if alternate else slash
+	return THRUST if alternate else slash
+
+static func release_time(weapon:String) -> float:
+	# Shorter release on the mace still keeps a full 0.20s double-tap
+	# windup; a charged downstrike spends its extra time preparing.
+	return .245 if weapon=="mace" else .285
+
+static func marker_reach(weapon:String) -> float:
+	match weapon:
+		"spear": return 132.
+		"mace": return 56.
+	return REACH
+
 static func azimuth(cut:int, t:float) -> float:
 	return lerpf(-HALF_ANGLE,HALF_ANGLE,t)*(1. if cut%2==0 else -1.)
 

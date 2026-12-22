@@ -186,7 +186,7 @@ func _refresh() -> void:
 	tooltip.hide()
 	knight.look = knight.DEFAULT.duplicate()
 	knight.look.merge(inventory.appearance,true)
-	knight.equip(inventory.body)
+	knight.equip(inventory.body,inventory.accessories)
 	knight.lantern_lit=inventory.is_lit("lantern")
 	item_art.configure(knight.look)
 	if knight.render("Idle",0,2):
@@ -210,8 +210,11 @@ func _refresh() -> void:
 func _show_cell(cell: ItemCell, id: String) -> void:
 	var count: int = supply_stacks.get(id,0)
 	var words := ""
-	if count > 0:
-		words = "%s ×%d" % [{"food":"Rations","fuel":"Oil","potion":"Potions"}.get(id,id.capitalize()),count]
+	if Gear.MATERIALS.has(id):
+		count=inventory.material_count(id)
+		words=inventory.item_tooltip(id)
+	elif count > 0:
+		words = "%s ×%d\n%s" % [inventory.item_label(id),count,inventory.item_description(id)]
 	elif not id.is_empty() and Gear.ITEMS.has(id):
 		words = inventory.item_tooltip(id)
 	if id=="torch": count=inventory.torch_count()
@@ -235,7 +238,10 @@ func _render_items(area: Panel, destination: String, items: Array[String], colum
 	grid.columns = columns
 	grid.mouse_filter = Control.MOUSE_FILTER_PASS
 	scroll.add_child(grid)
-	for index in maxi(columns*rows,items.size()):
+	# Keep a visible empty destination even when the spawner has filled
+	# every existing row. New rows remain inside the scrollable backpack.
+	var cell_count:=maxi(columns*rows,ceili(float(items.size()+1)/columns)*columns)
+	for index in cell_count:
 		var cell := _cell(destination,side)
 		cell.slot_index = index
 		_show_cell(cell,items[index] if index<items.size() else "")

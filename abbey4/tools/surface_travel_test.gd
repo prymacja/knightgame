@@ -1,0 +1,167 @@
+extends SceneTree
+
+const Calendar=preload("res://expedition/run_calendar.gd")
+const World=preload("res://world_view.gd")
+const Village=preload("res://village_view.gd")
+const Region=preload("res://world_region.gd")
+var failures:=0
+
+func check(ok:bool, words:String)->void:
+	print("PASS " if ok else "FAIL ",words)
+	if not ok: failures+=1
+
+func _initialize()->void:
+	call_deferred("_test")
+
+func _press(keycode:int)->void:
+	var event:=InputEventKey.new()
+	event.physical_keycode=keycode
+	event.pressed=true
+	root.push_input(event,true)
+	event=event.duplicate()
+	event.pressed=false
+	root.push_input(event,true)
+
+func _wait_camp(demo, opened:bool)->bool:
+	var until:=Time.get_ticks_msec()+4000
+	while Time.get_ticks_msec()<until:
+		var exists:=is_instance_valid(demo.surface_camp)
+		if opened and exists and not demo.surface_camp.transitioning: return true
+		if not opened and not exists: return true
+		await process_frame
+	return false
+
+func _test()->void:
+	check(Calendar.label(360.)=="Day 1   |   Monday, 21 February","Campaign begins Monday 21 February")
+	check(Calendar.label(7.*1440.+360.)=="Day 8   |   Monday, 28 February","Week rollover stays Monday")
+	check(Calendar.label(8.*1440.+360.)=="Day 9   |   Tuesday, 1 March","Month rollover is deterministic")
+	var year:=Calendar.date(373.*1440.)
+	check(year.year==1404 and year.month==2 and year.day==29,"Gregorian leap day is preserved")
+	change_scene_to_file("res://game_flow.tscn")
+	await process_frame
+	await process_frame
+	var flow=current_scene
+	flow.open_destination("expedition")
+	var demo=flow.active
+	demo.store.directory="user://world-surface-camp-regression"
+	demo.seed_text="42"
+	demo._start_run()
+	check(demo.run.location=="town" and demo.date_hud.visible and demo.date_hud.text.begins_with("Day 1"),"Town Map date visible with debug readouts off")
+	_press(KEY_C)
+	await process_frame
+	check(not is_instance_valid(demo.surface_camp),"C does not camp in Town")
+	demo._travel("world")
+	await process_frame
+	var world=demo.stage
+	check(world is World and demo.date_hud.visible,"World Map date visible")
+	demo.run.minutes=1439.
+	demo._process(1.)
+	demo._update_hud()
+	check(demo.date_hud.text=="Day 2   |   Tuesday, 22 February","HUD advances across midnight from the run clock")
+	var site_list:Array=world.landmarks.filter(func(site):return site.kind=="village")
+	check(site_list.size()==5 and site_list.map(func(site):return site.label)==["Village A","Village B","Village C","Village D","Village E"],"All five village POIs have stable provisional labels")
+	# Village local coordinates and exact return point are kept separately.
+	for index in site_list.size():
+		world=demo.stage
+		var site:Dictionary=site_list[index]
+		var return_at:Vector2=world.region.valid_arrival(site.position+Vector2(6.,4.))
+		world.player=return_at
+		world._update_camera()
+		if index%2==0:
+			_press(KEY_SPACE)
+		else:
+			var click:=InputEventMouseButton.new()
+			click.button_index=MOUSE_BUTTON_LEFT
+			click.pressed=true
+			click.position=(site.position-world.camera_offset)*world.zoom
+			world._gui_input(click)
+		await process_frame
+		check(world.pending_destination==site.destination,"%s accepts nearby input"%site.label)
+		world._confirm()
+		await process_frame
+		await process_frame
+		check(demo.run.location=="village" and demo.stage is Village and demo.stage.village_label==site.label and demo.date_hud.visible,"%s opens reusable Village Map with calendar"%site.label)
+		check(demo.run.village_world_return==return_at,"%s retains exact overland arrival"%site.label)
+		if index==0:
+			demo.stage.player=demo.stage.landmarks[0].position+Vector2(4,8)
+			demo.checkpoint()
+			var local_return:Vector2=demo.stage.player
+			demo._resume_slot(1)
+			check(demo.stage is Village and demo.stage.player==local_return and demo.stage.village_label==site.label,"Village ID, position and calendar survive saved-run reopen")
+			_press(KEY_ENTER)
+			await process_frame
+			check(demo.stage.pending_destination=="supplies","Village provisioner accepts Enter")
+			demo.stage._confirm()
+			await process_frame
+			await process_frame
+			var prior:int=demo.run.food
+			check(demo.surface_service=="supplies" and demo.buy_supply("food") and demo.run.food==prior+1,"Village provisioner supplies real run inventory")
+			demo._leave_supplies()
+			_press(KEY_C)
+			await process_frame
+			check(not is_instance_valid(demo.surface_camp),"C does not camp inside a village")
+		demo.stage.player=demo.stage.landmarks[1].position
+		_press(KEY_SPACE)
+		await process_frame
+		check(demo.stage.pending_destination=="world","%s exit uses a real travel confirmation"%site.label)
+		demo.stage._confirm()
+		await process_frame
+		await process_frame
+		check(demo.stage is World and demo.stage.player==return_at,"%s returns to exact world position"%site.label)
+	# Camps are intentionally transient overlays: they freeze the current
+	# scene, checkpoint the world coordinates and leave no duplicate map.
+	world=demo.stage
+	var at:Vector2=world.player
+	demo.pause_stage()
+	_press(KEY_C)
+	await process_frame
+	check(not is_instance_valid(demo.surface_camp),"C cannot start a second camp while paused")
+	demo.resume_stage()
+	_press(KEY_C)
+	await process_frame
+	await process_frame
+	check(is_instance_valid(demo.surface_camp) and demo.suspended and demo.surface_camp.transitioning,"World C starts an actual fade and pauses travel")
+	check(await _wait_camp(demo,true),"Fade finishes with field camp menu")
+	var camp=demo.surface_camp
+	var stopped:float=demo.run.minutes
+	demo._process(10.)
+	check(demo.run.minutes==stopped and demo.stage==world and demo.stage.player==at,"Camp keeps the stage, clock and position frozen")
+	var frame:Image=camp.render_native_frame(0.35)
+	var different:Image=camp.render_native_frame(0.72)
+	check(frame.get_size()==Vector2i(320,180) and frame.get_data()!=different.get_data(),"Native camp image preserves pixel grid and animated fire")
+	if OS.get_cmdline_user_args().size()>0:
+		frame.resize(1280,720,Image.INTERPOLATE_NEAREST)
+		frame.save_png(OS.get_cmdline_user_args()[0].path_join("field-camp.png"))
+	camp.exit_button.pressed.emit()
+	check(await _wait_camp(demo,false) and demo.stage==world and demo.stage.player==at and not demo.suspended,"Exit Camp fades back to the same world location")
+	# Rest is the existing actual sleep mechanic, and must checkpoint the
+	# restored health/stamina and the next day rather than change maps.
+	demo.run.minutes=1440.+23.*60.
+	demo.run.hp=37
+	demo.run.stamina=24.
+	_press(KEY_C)
+	await process_frame
+	check(await _wait_camp(demo,true),"Second camp opens normally")
+	camp=demo.surface_camp
+	camp.rest_button.pressed.emit()
+	check(await _wait_camp(demo,false),"Rest Until Sunrise closes camp after saving")
+	var saved:Dictionary=demo.store.load_slot(1)
+	check(saved.minutes==3240. and saved.last_rest==3240. and saved.hp==100 and saved.stamina==100.,"Sleep advances to next 06:00, replenishes physiology and checkpoints")
+	check(demo.date_hud.visible and demo.date_hud.text=="Day 3   |   Wednesday, 23 February","Sunrise immediately updates calendar HUD")
+	check(saved.location=="world" and saved.map_position==at and demo.stage==world,"Camp save remains an exact overworld location")
+	_press(KEY_C)
+	await process_frame
+	check(await _wait_camp(demo,true),"Camp opens after sunrise")
+	demo.checkpoint()
+	demo._resume_slot(1)
+	check(not is_instance_valid(demo.surface_camp) and demo.stage is World and demo.stage.player==at and not demo.suspended,"Reopening a save from camp resumes the exact world location")
+	# The map editor is a separate World view and has no camp signal hookup.
+	demo.teleport("map_editor")
+	await process_frame
+	_press(KEY_C)
+	await process_frame
+	check(not is_instance_valid(demo.surface_camp),"C does not camp in the map editor")
+	demo.escape()
+	check(not demo.suspended,"World resumes after closing the editor")
+	print("Surface travel audit failures ",failures)
+	quit(failures)

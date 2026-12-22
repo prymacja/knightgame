@@ -228,9 +228,10 @@ func _test() -> void:
 	var fixture: Dictionary = dungeon.plan.fixtures[0]
 	check(dungeon.light.get_shader_parameter("fixture_count") == 0 and not demo.light_fixture(fixture),
 		"fixtures start unlit and ownership alone cannot light them")
-	check(demo.inventory.move("torch", "right_arm") and demo.inventory.has_torch_equipped()
-		and demo.inventory.move("torch", "left_arm") and demo.inventory.move("sword", "right_arm"),
-		"the torch equips in either hand")
+	check(demo.inventory.move("torch", "left_arm") and demo.inventory.has_torch_equipped()
+		and demo.inventory.move("torch", "right_arm") and demo.inventory.body.left_arm=="sword"
+		and demo.inventory.move("torch", "left_arm") and demo.inventory.body.right_arm=="sword",
+		"the torch equips in either hand with the sword, swapping both hands atomically")
 	dungeon.direction = Vector2.RIGHT
 	dungeon._knight(1. / 60., Vector2.ZERO, true)
 	var attacker = dungeon.enemies[0]

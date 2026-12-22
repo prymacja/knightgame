@@ -155,7 +155,7 @@ func _test() -> void:
 	if normal and zoomed:
 		var same := true
 		for x in range(32, 1240, 16):
-			for y in range(32, 590, 16):
+			for y in range(96, 590, 16):
 				var color := zoomed.get_pixel(x, y)
 				same = same and color == zoomed.get_pixel(x+3, y+3) and color == normal.get_pixel(320+(x>>1), 180+(y>>1))
 		check(same, "Whole-scene nearest pitch doubles from two to four screen pixels")

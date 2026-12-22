@@ -101,7 +101,9 @@ func run() -> void:
 	for item in ["torch","sword"]:
 		var look:Dictionary=rig.DEFAULT.duplicate()
 		look.right_arm=item
-		look.left_arm="shield"
+		# Torch-only remains a valid improvised attack; light+shield is
+		# now deliberately prohibited by the actual hand transaction.
+		look.left_arm="" if item=="torch" else "shield"
 		check(demo.apply_studio(look),"Failed to equip "+item)
 		game.painting.trace_headless()
 		var model=game.painting.knight

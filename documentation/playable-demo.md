@@ -5,9 +5,9 @@ Open Abbey4 in Godot 4.8 or run [Play.cmd](../abbey4/Play.cmd). Choose **Game De
 ## First expedition
 
 1. Choose one of three run slots. A new slot opens Character Creator immediately. Confirm the knight to enter town. The optional signed 32-bit world seed reproduces the initial layout, enemies, and loot.
-2. In town, walk to the **Provisioner**. Open the marker with Space or Enter, or click it while nearby. Every newly created run includes one full torch and a surcoat in the backpack, free of charge; existing equipment remains equipped. Buy rations, spare torches, oil and/or potions. Equip the torch in either hand before descending. Rations, oil and potions are stacks in the backpack. A torch burns out after active use and auto-replaces from your spares; oil refills a retained lantern. The Armorer sells the existing equipment, and the Tavern offers a paid bed.
+2. In town, walk to the **Provisioner**. Open the marker with Space or Enter, or click it while nearby. Every newly created run includes one full torch and a surcoat in the backpack, free of charge; existing equipment remains equipped. Buy rations, spare torches, oil and/or potions. Equip a torch in either hand before descending, or mount a lantern in Equipped accessories and keep both hands available. Rations, oil and potions are stacks in the backpack. A torch burns out after active use and auto-replaces from your spares; oil refills a retained lantern. The Armorer sells the existing equipment, and the Tavern offers a paid bed.
 3. Leave by the town gate. Walk east a short distance to the monastery on the fixed world map. Confirm **Embark** to enter Floor 1 immediately. Ascending from Floor 1 returns to the monastery marker on the world map.
-4. Move with WASD, hold Shift to sneak, click to slash, double-click to stab, hold right-click to block, and press Space to jump. Use **F** at gates, caches, camps and unlit fixtures. **M** opens the floor survey. **E** opens equipment. During playtesting, equipment can be edited on Alert floors. **F3** toggles the readouts and control hints, which start hidden.
+4. Move with WASD, hold Shift to sneak, click for the equipped weapon’s basic attack, double-click for its alternate attack (sword slash/stab, spear thrust/sweep, mace strike/charged overhead), hold right-click to block, and press Space to jump. Use **F** at gates, caches, camps and unlit fixtures. **M** opens the floor survey. **E** opens equipment. During playtesting, equipment can be edited on Alert floors. **F3** toggles the readouts and control hints, which start hidden.
 5. Descend through four floors. Stairs work while enemies are alive. Use the lowest floor's stair marker to mark the descent complete, then return by the upstairs or a Calm camp anchor. Go back to the monastery after restocking to continue the same expedition.
 
 ## Playtest teleports
@@ -44,3 +44,9 @@ godot --path abbey4 --fixed-fps 60 --script res://tools/expedition_render.gd
 ```
 
 The slice reuses the demo bestiary for cultists, bandits, beasts and later threats. Floor themes carry encounter identities and weights. Room and service labels, the survey and supplies are functional placeholders. Negotiation, temporary Calm, recruitable followers, the liturgical calendar, and the narrative ending are deferred.
+
+### Field camp and villages
+
+Press C on the overland World Map to rest at a temporary grassy field camp. A short fade reveals the actual current knight beside an animated bonfire. Exit camp returns to the same map point, and Rest until sunrise advances the clock to the next dawn, restores health/stamina and saves the run. The temporary camp is an overlay, not a new saved location; opening an old save never strands the player in camp. All five village landmarks (Village A–E) can be entered via Space/Enter or click confirmation. Their reusable provisional sub-map has a working provisioner and a path returning to the exact world approach. The top-centre date (Day, weekday and date) is always visible on world, town and village maps.
+
+New placeholder gathered goods, bottles, gems, bandages and other items are persisted counted collections in Equipment; use Navigation’s Item Spawner to playtest any registered item without paying.

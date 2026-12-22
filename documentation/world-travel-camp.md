@@ -1,0 +1,33 @@
+# World travel: villages, calendar and field camp
+
+## Surface calendar
+
+The existing run clock (`run.minutes`) drives the permanent top-center date on both World Map and local Town/Village maps. It starts at Day 1, Monday, 21 February, and advances at midnight, independent of the computer's timezone. A fixed proleptic Gregorian epoch of 1403-02-21 provides month lengths, weekdays and leap years; the placeholder HUD does not print the year. Sleep uses the pre-existing next-dawn calculation (06:00) and updates the HUD after the checkpoint.
+
+## Villages
+
+`world_view.gd` obtains the five records whose `kind` is `village` from `art/world_map/map.json` in their source order. The existing town and monastery remain separate markers. Provisional village labels are A–E; their existing native centres and world-unit centres (native pitch 2) are:
+
+| Label | Map ID | Native centre | World centre |
+| --- | --- | --- | --- |
+| Village A | northwest | 432, 306 | 864, 612 |
+| Village B | northeast | 811, 362 | 1622, 724 |
+| Village C | west | 257, 670 | 514, 1340 |
+| Village D | east | 955, 521 | 1910, 1042 |
+| Village E | south | 577, 859 | 1154, 1718 |
+
+Approach a village and press Space/Enter or click its crossroads. The standard confirmation opens the shared `village_view.gd` local placeholder. Its stone-and-timber houses, native-pixel dirt track, provisioner marker and exit path are intentionally temporary. The provisioner opens the same real inventory-backed supplies menu as the town. The exit confirms before returning to the exact world coordinate from which the player entered, rather than snapping to the centre or the castle. Save state uses `run.location="village"`, `run.village_id`, `run.village_world_return` as a Vector2 and the ordinary `run.map_position` for the local map's current position. Old saves need no migration or schema/version changes.
+
+## Field camp
+
+Press **C** on an active World Map (not local maps, paused menus, confirmation dialogues, or the map editor). The game first checkpoints the exact world coordinate and keeps the existing World scene suspended beneath a transient camp overlay. A dark fade reveals the close-up scene; **Exit Camp** fades back to the same scene and position. Escape also exits camp when the fade has finished. The world clock, gear burning, movement and passive recovery remain paused while the menu is open. **Rest Until Sunrise** applies the existing sleep physiology (sets HP/stamina to full, updates last rest, advances to next 06:00), checkpoints, then returns. If saving fails, the new clock/physiology values are rolled back, camp stays open, and an error is displayed. A checkpoint made while camping still saves the original world location; reopening resumes travel there, not a second map or duplicated inventory.
+
+The close-up `surface_camp.gd` creates a muted, stippled 160×90 native grass clearing, irregular warm firelight and charred crossed logs. It composites the current actual Wardrobe (including heraldry and equipped items), a six-tongue animated fire assembled from unscaled native flame cells and rising seeded sparks. The complete scene expands together with nearest filtering; only crest detail uses the existing permitted half-texels. The same interface font and existing screen tube pass are retained. The [native composited frame preview](field-camp-preview.png) omits menu and final GPU CRT treatment.
+
+## Regression
+
+```
+godot --headless --path abbey4 --script res://tools/surface_travel_test.gd
+```
+
+The audit uses actual input events and a disposable save directory. It covers the five sites, local and world coordinate persistence, running provisioner transactions, day/weekday/month/leap-year rollover, camp fade and action guards, animation, exact exit, dawn sleep checkpoint, and reopening while camp is active. The existing `world_v4.gd` and `game_flow.gd` audits preserve river walkability, existing markers, old strip save migration, editor and floor transitions. Full GPU visual verification remains separate.

@@ -4,7 +4,7 @@ const Heraldry = preload("res://heraldry.gd")
 const SKIN := [Color("c19d81"),Color("986747"),Color("644334")]
 const LIGHTS := ["torch","lantern"]
 const SHIELDS := ["shield","wooden_shield","buckler"]
-const WEAPONS := ["sword","mace"]
+const WEAPONS := ["sword","spear","mace"]
 # The randomizer uses exactly the same finite swatches as Sprite Studio.
 const BASIC_SWATCHES := {
 	"hair_color":["211d1a","664332","a18255","aaa59a"],
@@ -112,16 +112,23 @@ static var sword_frame_cache:Dictionary={}
 # Visual preference, quantized for the pose and canonical frame caches.
 var sword_tatter_percent:=0
 var lantern_lit:=true
+var lantern_mounted:=false
+# Visual wick location only, never the light/shadow source.
+var mounted_wick:=Vector2.INF
 var sword_regions: Image
 var sword_age: PackedByteArray
 var sword_radial: PackedByteArray
 var sword_pixels: PackedInt32Array
 var split_sword_sweep := false
 var weathered_mace_sweep:=false
-# Latest canonical sample for every unweathered mace-ribbon texel. This
-# also supplies fresh motion for skipped frames without invisible old hits.
+var tip_only_sweep:=false
+# Genuine head silhouettes, not arbitrary shaft ribbons. The canonical
+# trajectory is shared by the authored weapon pixels and hit samples.
+const HEAD_SAMPLES_PER_FRAME := 32
+static var head_path_cache:Dictionary={}
+# Latest retained canonical sample (the lingering ink). The first fresh
+# sample for a cell is separately encoded in the one-shot motion plane.
 var mace_samples:Dictionary={}
-var mace_sample_index:=0
 var strike_grip := Vector2.ZERO
 var strike_tip := Vector2.ZERO
 var torch_angle := 0.
@@ -167,7 +174,8 @@ func _init() -> void:
 	art=ImageTexture.create_from_image(pixels)
 	spec=ImageTexture.create_from_image(relief)
 
-func equip(body: Dictionary) -> void:
+func equip(body: Dictionary,accessories: Array = []) -> void:
+	lantern_mounted="lantern" in accessories
 	for slot in ["right_arm","left_arm","head","chest"]:
 		look[slot]=body.get(slot,"")
 	# The outermost worn armor supplies the visible torso sprite.
@@ -183,12 +191,13 @@ func render(clip: String,frame: int,heading: int,clock:float=0.) -> bool:
 	# Flame time is independent of the body animation (including stationary
 	# guard, idle, and attack recovery). Other equipment ignores it.
 	var next_flame:=TorchFlame.frame_at(clock) if "torch" in [look.right_arm,look.left_arm] else 0
-	var state := [clip,frame,heading,look.hash(),next_flame,sword_tatter_percent,lantern_lit]
+	var state := [clip,frame,heading,look.hash(),next_flame,sword_tatter_percent,lantern_lit,lantern_mounted]
 	if state==last: return false
 	last=state
 	flame_frame=next_flame
 	wicks.clear()
 	torch_cores.clear()
+	mounted_wick=Vector2.INF
 	# Solve handedness in one canonical pose space. Reflect the heading and
 	# reverse swing azimuth together to retain the original world-space sweep.
 	mirror=look.right_arm in SHIELDS or (look.left_arm in WEAPONS and look.right_arm not in WEAPONS) or (look.left_arm=="torch" and look.right_arm not in WEAPONS)
@@ -216,10 +225,12 @@ func render(clip: String,frame: int,heading: int,clock:float=0.) -> bool:
 	if not visible_stamps.is_empty(): detail_texture.update(detail)
 	split_sword_sweep=j.cut and primary=="sword" and j.clip!="Jab"
 	weathered_mace_sweep=j.cut and primary=="mace" and j.clip!="Jab"
+	tip_only_sweep=j.cut and primary in ["mace","spear"] and j.clip!="Jab"
 	mace_samples.clear()
 	if j.cut:
 		if j.clip=="Jab": _paint_thrust()
 		elif split_sword_sweep: _prepare_sword_sweep()
+		elif tip_only_sweep: _paint_head_sweep()
 		else: _paint_sweep()
 	if mirror:
 		pixels.flip_x()
@@ -230,6 +241,11 @@ func render(clip: String,frame: int,heading: int,clock:float=0.) -> bool:
 			sweep_pigments.flip_x()
 		for i in wicks.size(): wicks[i].x=-wicks[i].x
 		for hand in torch_cores: torch_cores[hand].x=-torch_cores[hand].x
+		if mounted_wick.is_finite(): mounted_wick.x=-mounted_wick.x
+	if mounted_wick.is_finite():
+		var at:=Vector2i(Vector2(ANCHOR)+mounted_wick.floor())
+		if relief.get_pixelv(at).b>.99: wicks.append(mounted_wick)
+		else: mounted_wick=Vector2.INF
 	# Only emit from a core actually visible after all body layers composite.
 	for hand in torch_cores.keys():
 		var at:=Vector2i(Vector2(ANCHOR)+Vector2(torch_cores[hand]).floor())
@@ -245,8 +261,6 @@ func render(clip: String,frame: int,heading: int,clock:float=0.) -> bool:
 func pixel(p: Vector2,code: String) -> void:
 	if not fabric:
 		super(p,code)
-		if trail and weathered_mace_sweep:
-			mace_samples[origin+Vector2i(p.round())]=mace_sample_index
 		return
 	var tone: float=float(code)*.21 if code.is_valid_int() else colors[code].v
 	var pigment:=dye
@@ -512,6 +526,10 @@ func weapon_offset(item: String, axis: Vector2) -> Vector2:
 	match item:
 		"torch": return axis.normalized()*14.
 		"mace": return axis*.67
+		# Jab already projects farther than a sweep. A slightly shorter
+		# extension factor keeps even the straight north thrust inside the
+		# existing 144×162 native canvas without resizing the visible sprite.
+		"spear": return axis*(1.33 if j.get("clip","")=="Jab" else 1.42)
 	return axis
 
 # Fill a tapered thrust from the actual grip to seven art pixels past
@@ -522,13 +540,25 @@ func _paint_thrust() -> void:
 	var axis:=strike_grip.direction_to(strike_tip)
 	var base:=strike_grip+axis*3.
 	var apex:=strike_tip+axis*7.
+	# The extended spear uses the same native thrust triangle, but a
+	# narrow channel running straight along the shaft. Fit the faint
+	# point extension into the existing fixed actor canvas.
+	if primary=="spear":
+		var room:=7.
+		var low:Vector2=-Vector2(origin)+Vector2.ONE
+		var high:Vector2=Vector2(spark.get_size()-origin)-Vector2.ONE*2.
+		if axis.x>.0001: room=minf(room,(high.x-strike_tip.x)/axis.x)
+		elif axis.x<-.0001: room=minf(room,(low.x-strike_tip.x)/axis.x)
+		if axis.y>.0001: room=minf(room,(high.y-strike_tip.y)/axis.y)
+		elif axis.y<-.0001: room=minf(room,(low.y-strike_tip.y)/axis.y)
+		apex=strike_tip+axis*maxf(0.,room)
 	var length:=base.distance_to(apex)
 	var side:=axis.orthogonal()
 	trail=true
 	for i in ceili(length*2.)+1:
 		var t:=minf(1.,i/(length*2.))
 		var p:=base.lerp(apex,t)
-		var edge:=side*(1.-t)*3.5
+		var edge:=side*(1.-t)*(2. if primary=="spear" else 3.5)
 		stroke(p-edge,p+edge,"j")
 		pixel(p-edge,"i")
 		pixel(p+edge,"i")
@@ -546,7 +576,6 @@ func _paint_sweep() -> void:
 	trail=true
 	var stage:=1+int(frames>2)+int(frames>4)
 	for i in steps+1:
-		mace_sample_index=i
 		var v:=path(j.clip,float(i)/(6*SAMPLES_PER_FRAME),j.fore)
 		var grip:=stroke_grip(j.clip,v,j.fore)
 		var tip:=grip+weapon_offset(primary,v*26.)
@@ -556,34 +585,105 @@ func _paint_sweep() -> void:
 		stroke(tip,tip-v*width,"i" if t<.33 else "a")
 		if i%8==0: pixel(tip-v*(width+1.),"j")
 	trail=false
-	if weathered_mace_sweep:
-		# Keep the existing narrow head ribbon, not the sword's full
-		# claw. Weather only already-traversed ink; actual new head
-		# movement is recorded above before any ink is removed.
-		var v:=path(j.clip,0.,j.fore)
-		var old_tip:=origin+Vector2i((stroke_grip(j.clip,v,j.fore)+weapon_offset(primary,v*26.)).round())
-		for p:Vector2i in mace_samples:
-			var age:=roundi(255.*float(mace_samples[p])/float(steps))
-			if p!=old_tip and not trail_tatter_keeps(p,age,true):
-				spark.set_pixelv(p,Color.TRANSPARENT)
 
-# Fresh mace-head motion uses the identical unweathered projected ribbon
-# from the current pose, restricted to the newly crossed sample interval.
-# It is consumed once by the same physics contact path as moving steel.
-func mace_motion_regions(previous_frame:int,current_frame:int) -> Image:
-	if not weathered_mace_sweep: return null
-	var start:=clampi(previous_frame-3,0,6)*32
-	var end:=clampi(current_frame-3,0,6)*32
+# Native one-hand spearhead: seven stepped steel rows from sharp tip
+# to socket, with a bright spine and dull asymmetric blade lip. Each
+# projection samples the leaf on the original integer sprite grid.
+func spear_head_cells(tip:Vector2,dir:Vector2) -> Dictionary:
+	var result:Dictionary={}
+	var normal:=dir.orthogonal()
+	var rows := ["l","pmp","smlmp","stlps","tmp","m","s"]
+	for y in rows.size():
+		var row:String=rows[y]
+		for x in row.length():
+			var p:=Vector2i((tip-dir*float(y)+normal*float(x-row.length()/2)).round())
+			result[p]=row[x]
+	return result
+
+func weapon_head_pixels(item:String,tip:Vector2,dir:Vector2) -> Dictionary:
+	if item=="spear": return spear_head_cells(tip,dir)
+	var result:Dictionary={}
+	for y in MACE.size():
+		for x in MACE[y].length():
+			if MACE[y][x]==".": continue
+			result[Vector2i((tip+Vector2(x-MACE[y].length()/2,y-MACE.size()/2)).round())]=MACE[y][x]
+	return result
+
+# Each sample's cells are the actual painted head (never the shaft).
+# Cache on item + canonical clip + heading, equally for ground/air and
+# mirrored handedness. The occupied native cells themselves stay exact.
+func _head_sample(index:int) -> PackedInt32Array:
+	var trajectory:Vector3i=Vector3i(int(primary=="spear"),Blade.CLIPS.find(j.clip),int(j.side))
+	if not head_path_cache.has(trajectory): head_path_cache[trajectory]={}
+	var samples:Dictionary=head_path_cache[trajectory]
+	if not samples.has(index):
+		var v:=path(j.clip,float(index)/(6*HEAD_SAMPLES_PER_FRAME),j.fore)
+		var grip:=stroke_grip(j.clip,v,j.fore)
+		var tip:=grip+weapon_offset(primary,v*26.)
+		var pixels:=PackedInt32Array()
+		var size:=spark.get_size()
+		for p:Vector2i in weapon_head_pixels(primary,tip,v.normalized()):
+			var at:=ANCHOR+p
+			if Rect2i(Vector2i.ZERO,size).has_point(at): pixels.append(at.y*size.x+at.x)
+		samples[index]=pixels
+	return samples[index]
+
+# A leaf-shaped sweep carries only the tip/head as it passes. Its
+# visible old tail narrows and tears just like the aged sword and mace,
+# retaining the youngest full head. Physical motion is undamaged.
+func _paint_head_sweep() -> void:
+	spark.fill(Color.TRANSPARENT)
+	var steps:=clampi(j.frame-3,0,6)*HEAD_SAMPLES_PER_FRAME
+	if steps==0: return
+	var tail:=roundi(steps*.42*smoothstep(9.,13.,j.frame))
+	var size:=spark.get_size()
+	var old_tip:=Vector2i(-1,-1)
+	for i in range(tail,steps+1):
+		var progress:=float(i-tail)/maxi(1,steps-tail)
+		var v:=path(j.clip,float(i)/(6*HEAD_SAMPLES_PER_FRAME),j.fore)
+		var head:=stroke_grip(j.clip,v,j.fore)+weapon_offset(primary,v*26.)
+		var unit:=v.normalized()
+		var point:=head if primary=="mace" else head-unit*.5
+		var width:=lerpf(.8,8. if primary=="spear" else 4.,smoothstep(0.,.70,progress))
+		for index:int in _head_sample(i):
+			var p:=Vector2i(index%size.x,index/size.x)
+			if (Vector2(p-ANCHOR)-point).length()>width: continue
+			if i==tail: old_tip=p
+			mace_samples[p]=i
+	for p:Vector2i in mace_samples.keys():
+		var age:=roundi(255.*float(int(mace_samples[p])-tail)/maxi(1,steps-tail))
+		if p!=old_tip and not trail_tatter_keeps(p,age,true):
+			mace_samples.erase(p)
+			continue
+		spark.set_pixelv(p,colors["a" if age>=210 else ("i" if age>=70 else "j")])
+
+# One-shot swept head motion. The first chronological sample in the
+# skipped interval is encoded as sample+1: zero means outside. This
+# lets a mace resolve whichever enemy was encountered first, not the
+# first in the scene's arbitrary enemy list.
+func tip_motion_regions(previous_frame:int,current_frame:int) -> Image:
+	if not tip_only_sweep: return null
+	var start:=clampi(previous_frame-3,0,6)*HEAD_SAMPLES_PER_FRAME
+	var end:=clampi(current_frame-3,0,6)*HEAD_SAMPLES_PER_FRAME
 	if end<=start: return null
 	var size:=spark.get_size()
 	var raw:=PackedByteArray()
 	raw.resize(size.x*size.y)
-	for p:Vector2i in mace_samples:
-		var sample:int=mace_samples[p]
-		if sample<start or sample>end: continue
-		var x:=size.x-1-p.x if mirror else p.x
-		raw[p.y*size.x+x]=255
+	for i in range(start,end+1):
+		for index:int in _head_sample(i):
+			var target:=index
+			if mirror: target=index/size.x*size.x+(size.x-1-index%size.x)
+			if raw[target]==0: raw[target]=i+1
 	return Image.create_from_data(size.x,size.y,false,Image.FORMAT_L8,raw)
+
+# Existing regression/debug entry point retains its name.
+func mace_motion_regions(previous_frame:int,current_frame:int) -> Image:
+	return tip_motion_regions(previous_frame,current_frame)
+
+func tip_lingering_order(p:Vector2i) -> int:
+	if not tip_only_sweep: return -1
+	if mirror: p.x=spark.get_width()-1-p.x
+	return int(mace_samples.get(p,-1))
 
 # The blade and its contact geometry share the exact same projected grip,
 # direction, crossguard and tip as the active poses (frames 3..9, action=1).
@@ -882,6 +982,62 @@ func stamp_strike_flame(center: Vector2) -> void:
 		# The moving and standing flame share the independent emissive tag.
 		surface.set_pixelv(at,TorchFlame.HOT_MATERIAL if tone=="W" else TorchFlame.TONGUE_MATERIAL)
 
+# A one-piece back hook mounted near the anatomical right shoulder.
+# Project its spine attachment and forward curve into all eight headings
+# before rasterizing. Its own handedness does not switch with the held
+# shield: compensate the rig reflection here, then reflect the entire pose.
+func mounted_hook_points() -> Array[Vector2]:
+	var fore:Vector2=j.fore*Vector2(1.,.51)
+	var lateral:Vector2=j.right*Vector2(3.6,.9)*(-1. if mirror else 1.)
+	var hip:Vector2=j.hip
+	var shoulder:Vector2=j.torso
+	var head_pos:Vector2=j.neck
+	var base:=hip-fore*4.5+lateral+Vector2(0.,-2.)
+	var collar:=shoulder-fore*4.5+lateral+Vector2(0.,-1.)
+	var rise:=head_pos-fore*5.+lateral+Vector2(0.,-14.)
+	var bend:=head_pos-fore*3.2+lateral+Vector2(0.,-18.)
+	var apex:=head_pos+fore*2.7+lateral+Vector2(0.,-19.)
+	var hook:=head_pos+fore*5.+lateral+Vector2(0.,-17.)
+	var points:Array[Vector2]=[base,collar,rise,bend,apex,hook]
+	# During death the rigid rod falls with the back; the suspended cage
+	# hangs down from the hook instead of rotating the lamp's vertical bars.
+	if j.fallen>0.:
+		var rotation:float=j.fallen*1.35*j.flip
+		for i in range(1,points.size()): points[i]=base+(points[i]-base).rotated(rotation)
+	return points
+
+func draw_mounted_lantern() -> void:
+	var points:=mounted_hook_points()
+	var center:Vector2=points[-1].round()+Vector2(0.,5.)
+	if lantern_lit: mounted_wick=center+Vector2(.5,.5)
+	# One native texel for the upright/curved iron rod, two at the worn
+	# harness socket. Brass rivets and a pale edge distinguish it from hair.
+	# The rear body layer is drawn over the attachment when viewed from front.
+	part("backhook"+str(mirror)+str(lantern_lit),func():
+		stroke(points[0],points[1],"b",2)
+		stroke(points[0]+Vector2.LEFT,points[1]+Vector2.LEFT,"r")
+		stroke(points[0],points[1],"s")
+		pixel(points[0],"o")
+		pixel(points[1],"o")
+		for i in range(1,points.size()-1):
+			stroke(points[i],points[i+1],"t")
+		# Sparse edge highlights at the elbow and tip keep a narrow hooked
+		# contour without creating another long thick vertical weapon.
+		pixel(points[2],"m")
+		pixel(points[3],"m")
+		pixel(points[4],"p")
+		pixel(points[5],"m")
+		stroke(points[-1],center+Vector2(0,-3),"o")
+		# This is the same brass-caged item as the hand-held lantern. Keep
+		# its oil-free housing visible with no independent emissive material.
+		stamp(center,LAMP if lantern_lit else ["..o..",".r.r.","rbvbr","rbvbr","rbvbr","roror","ororo"])
+		if lantern_lit:
+			for offset in [Vector2.ZERO,Vector2.UP,Vector2.DOWN]:
+				var at:=origin+Vector2i((center+offset).round())
+				sheet.set_pixelv(at,Color("ffe5a0"))
+				surface.set_pixelv(at,TorchFlame.HOT_MATERIAL)
+		)
+
 func held(item: String,p: Vector2,axis: Vector2,far: bool, striking:=false) -> void:
 	var dir:=axis.normalized()
 	match item:
@@ -911,6 +1067,21 @@ func held(item: String,p: Vector2,axis: Vector2,far: bool, striking:=false) -> v
 			var end:=p+weapon_offset(item,axis)
 			stroke(p-dir*3.,end,"r",2)
 			stamp(end,MACE)
+		"spear":
+			var tip:=p+weapon_offset(item,axis)
+			var socket:=tip-dir*6.
+			var heel:=p-dir*8.
+			# One native texel of oak all the way from butt to iron socket;
+			# only the small bound socket/wooden grip get a second texel.
+			stroke(heel,socket,"r" if far else "o")
+			stroke(heel,p-dir*3.,"r")
+			for k in range(5,roundi(p.distance_to(socket)),7):
+				pixel(p+dir*k,"r")
+			stroke(p-dir*2.,p+dir*2.,"b")
+			var leaf:=spear_head_cells(tip,dir)
+			for at:Vector2i in leaf:
+				var code:String=leaf[at]
+				pixel(Vector2(at),code if not far else {"l":"p","p":"m","m":"t"}.get(code,code))
 		"sword":
 			var normal:=Vector2(-dir.y,dir.x)
 			var tip:=p+weapon_offset(item,axis)
@@ -1128,6 +1299,9 @@ func dress(joints: Dictionary) -> void:
 	var right_west:bool=right_hand_heater() and secondary in ["shield","wooden_shield"] and j.fore.x>.6 and j.fore.y>=-.01 and not west_rest
 	var front_l: bool=not rear and (right_west or j.shield_front or secondary in LIGHTS or j.guard)
 	var near_shield:bool=rear and j.fore.x<-.5 and secondary in SHIELDS
+	# The mount is on the actor's back. In south/profile views it sits
+	# behind body and weapons; north-facing views reveal its lower socket.
+	if lantern_mounted and not rear: draw_mounted_lantern()
 	if not front_r: arm(1,false,plate)
 	if near_shield:
 		depth_layer=SHIELD_LAYER
@@ -1158,6 +1332,7 @@ func dress(joints: Dictionary) -> void:
 			else: part("mail",func():coat("mail"))
 		else: part("tunic",func():coat("tunic"),look.cloth,true)
 	if not bare and (not plate or look.surcoat): part("belt",belt)
+	if lantern_mounted and rear: draw_mounted_lantern()
 	if front_r: arm(1,true,plate)
 	# A southward-facing shield carried in front of the chest is also in
 	# front of the chin/helmet wherever their silhouettes meet. Keep the
@@ -1182,13 +1357,15 @@ func dress(joints: Dictionary) -> void:
 	if not head_behind_shield: head()
 	resolve_strike_depth()
 
-static func random_look(rng: RandomNumberGenerator) -> Dictionary:
+static func random_look(rng: RandomNumberGenerator, mounted := false) -> Dictionary:
 	var result:=DEFAULT.duplicate()
 	var choices: Dictionary={
 		"skin":[0,1,2],"hair":[true,false],"beard":[true,false],"tunic":[true,false],
 		"head":["","cap","nasal","coif","helmet","reinforced_helm"],
 		"chest":["","gambeson","mail","chestplate","reinforced_cuirass"],
-		"right_arm":["sword","mace","torch"],"left_arm":["shield","wooden_shield","buckler","lantern",""]
+		# Only the weapon hand may pair with a shield or a carried light.
+		"right_arm":preload("res://equipment_data.gd").HANDS.filter(func(id):return id in ["sword","mace","spear"]),
+		"left_arm":["shield","wooden_shield","buckler",""] if mounted else ["shield","wooden_shield","buckler","torch","lantern",""]
 	}
 	for field in choices:
 		var list: Array=choices[field]

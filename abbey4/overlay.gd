@@ -14,6 +14,7 @@ const RETICLE_FADE_SECONDS := .12
 var sword_alpha := 0.
 var guard_alpha := 0.
 var weak_display := false
+var guard_display_item := ""
 var guard_fill := 1.
 
 func _process(delta: float) -> void:
@@ -22,8 +23,12 @@ func _process(delta: float) -> void:
 	var guarding: bool = active and (game.guard or game.shieldless_aim)
 	var aiming: bool = active and not guarding and game.inventory.can_attack() and game.swing<=0. and not game.attack_pose_hold
 	if guarding:
-		weak_display = game.inventory.shield_item() in ["","buckler"]
-		guard_fill = game.barrier_shown*.01 if game.inventory.can_guard() else 1.
+		guard_display_item = game.inventory.shield_item()
+		weak_display = guard_display_item in ["","buckler"]
+	# Retain the last active shape while it fades, including the last
+	# absorbed impact. Normalize all fills to their own barrier capacity.
+	if guarding or guard_alpha>0.:
+		guard_fill = clampf(game.barrier_shown/game.guard_capacity(guard_display_item),0.,1.) if guard_display_item!="" else 1.
 	var next_sword := move_toward(sword_alpha,float(aiming),step)
 	var next_guard := move_toward(guard_alpha,float(guarding),step)
 	if next_sword!=sword_alpha or next_guard!=guard_alpha:
@@ -117,7 +122,7 @@ func _native(world: Vector2) -> Vector2:
 
 func _slash_marker() -> Vector2:
 	var origin: Vector2 = game.player-Vector2(0,36.+game.jump_height())
-	return _native(origin+game.direction*game.Cut.REACH)
+	return _native(origin+game.direction*game.Cut.marker_reach(game.inventory.weapon_item()))
 
 func _draw_markers(target: Node2D) -> void:
 	if game.paused or game.phase in [game.Phase.DEAD,game.Phase.WON]:
@@ -158,10 +163,9 @@ func _barrier(target: Node2D) -> void:
 			foreground|=1<<i
 	target.material.set_shader_parameter("foreground_walls",foreground)
 	var center: Vector2 = _native(game.player-game.CHEST-Vector2(0,game.jump_height()))
-	var weak := weak_display
-	target.material.set_shader_parameter("behind_knight",weak and game.direction.y<-.195)
-	var mask: Texture2D = game.weak_guard_mask if weak else game.SHIELD
-	var origin: Vector2 = game.WEAK_ORIGIN if weak else game.SHIELD_ORIGIN
+	target.material.set_shader_parameter("behind_knight",guard_display_item!="shield" and game.direction.y<-.195)
+	var mask: Texture2D = game.guard_texture(guard_display_item)
+	var origin: Vector2 = game.guard_origin(guard_display_item)
 	var size := mask.get_size()
 	target.draw_set_transform(center,game.direction.angle()-PI*.5)
 	if game.has_method("draw_wall_details"):

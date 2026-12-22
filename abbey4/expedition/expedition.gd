@@ -8,6 +8,9 @@ const Store = preload("res://expedition/run_store.gd")
 const FloorScene = preload("res://expedition/floor.tscn")
 const Travel = preload("res://travel_view.gd")
 const World = preload("res://world_view.gd")
+const Village = preload("res://village_view.gd")
+const FieldCamp = preload("res://surface_camp.gd")
+const Calendar = preload("res://expedition/run_calendar.gd")
 const Creator = preload("res://character_creator.gd")
 const Inventory = preload("res://equipment_data.gd")
 const HealthRecovery = preload("res://health_recovery.gd")
@@ -28,6 +31,8 @@ var dialog: CenterContainer
 var content: VBoxContainer
 var face := preload("res://interface_font.tres")
 var hud: Label
+var date_hud: Label
+var surface_camp: FieldCamp
 var hint: Label
 var notice: Label
 var notice_time := 0.
@@ -57,6 +62,18 @@ func _ready() -> void:
 	hud.add_theme_constant_override("shadow_offset_x", 2)
 	hud.add_theme_constant_override("shadow_offset_y", 2)
 	ui.add_child(hud)
+	date_hud=Label.new()
+	_style_label(date_hud)
+	date_hud.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	date_hud.add_theme_font_size_override("font_size",20)
+	date_hud.add_theme_color_override("font_shadow_color",Color.BLACK)
+	date_hud.add_theme_constant_override("shadow_offset_y",2)
+	date_hud.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	ui.add_child(date_hud)
+	date_hud.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	date_hud.offset_top=15
+	date_hud.offset_bottom=43
+	date_hud.hide()
 	hint = Label.new()
 	_style_label(hint)
 	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
@@ -83,6 +100,7 @@ func _show_slots() -> void:
 	run = {}
 	plan_cache.clear()
 	hud.hide()
+	date_hud.hide()
 	hint.hide()
 	notice.hide()
 	_panel("Game Demo")
@@ -166,7 +184,7 @@ func _restore_location(background := false) -> void:
 			_open_surface(run.location, saved)
 
 func teleport(target: String) -> void:
-	if loading_floor or run.is_empty() or run.hp <= 0 or not checkpoint():
+	if is_instance_valid(surface_camp) or loading_floor or run.is_empty() or run.hp <= 0 or not checkpoint():
 		return
 	tuning.hide()
 	if target == "map_editor":
@@ -233,6 +251,11 @@ func _identity(profile: Dictionary) -> String:
 	return ("%s %s" % [profile.get("name", ""), profile.get("cognomen", "")]).strip_edges()
 
 func _clear_stage() -> void:
+	if is_instance_valid(surface_camp):
+		surface_camp.hide()
+		surface_camp.queue_free()
+		surface_camp=null
+	if is_instance_valid(date_hud): date_hud.hide()
 	if is_instance_valid(stage):
 		remove_child(stage)
 		stage.queue_free()
@@ -243,10 +266,16 @@ func _open_surface(location: String, position := Vector2.INF, from_monastery := 
 	status = ""
 	_hide_panel()
 	_clear_stage()
-	var travel: Travel = World.new() if location == "world" else Travel.new()
+	var travel: Travel
+	if location=="world": travel=World.new()
+	elif location=="village":
+		travel=Village.new()
+		travel.village_label=World.village_label(run.get("village_id",""))
+	else: travel=Travel.new()
 	if travel is World:
 		travel.from_monastery = from_monastery
 		travel.player = position
+		travel.camp_requested.connect(_queue_surface_camp)
 		run.world_version = 4
 	travel.expedition_mode = true
 	travel.show_instructions = show_readouts
@@ -264,16 +293,68 @@ func _queue_travel(target: String) -> void:
 	_travel.call_deferred(target,true)
 
 func _travel(target: String, background := false) -> void:
+	if target.begins_with("village:"):
+		if not stage is World or stage.editing: return
+		for site:Dictionary in stage.landmarks:
+			if site.destination==target and stage.player.distance_to(site.position)<stage.INTERACTION_RADIUS:
+				if not checkpoint(): return
+				# Store the real arrival point instead of replacing it with a
+				# village centre. Local and world positions belong to different
+				# coordinate spaces and survive a checkpoint independently.
+				run.village_id=site.id
+				run.village_world_return=stage.player
+				_open_surface("village",Vector2(416,500))
+				return
+		return
 	match target:
 		"dungeon":
 			if background: _request_floor(0)
 			else: _enter_floor(0)
 		"town":
 			_open_surface("town", Vector2(416, 480) if run.location == "world" else Vector2(535, 330))
-		"world": _open_surface("world")
+		"world":
+			var return_at:Vector2=run.get("village_world_return",Vector2.INF) if run.location=="village" else Vector2.INF
+			_open_surface("world",return_at)
 		"supplies": _show_supplies()
 		"tavern": _show_tavern()
 		"shop": _open_surface("shop")
+
+# Camp is a transient overlay, not a second map coordinate space. Keep the
+# same World scene frozen beneath it so exiting and save/reopen cannot
+# accidentally reposition the knight or replace his active inventory.
+func _queue_surface_camp() -> void:
+	_start_surface_camp.call_deferred()
+
+func _start_surface_camp() -> void:
+	if run.is_empty() or run.hp<=0 or suspended or loading_floor or is_instance_valid(surface_camp): return
+	if not stage is World or stage.editing or is_instance_valid(stage.prompt_layer) or tuning.visible: return
+	if not checkpoint(): return
+	pause_stage()
+	var camp:=FieldCamp.new()
+	camp.configure(inventory,hash(Vector3i(run.seed,roundi(stage.player.x),roundi(stage.player.y))),run.minutes)
+	camp.rest_requested.connect(_rest_surface_camp)
+	camp.exited.connect(_exit_surface_camp)
+	surface_camp=camp
+	ui.add_child(camp)
+
+func _rest_surface_camp() -> void:
+	if not is_instance_valid(surface_camp) or surface_camp.transitioning: return
+	var before:Dictionary={"minutes":run.minutes,"last_rest":run.last_rest,"hp":run.hp,"stamina":run.stamina}
+	sleep_until_dawn()
+	if not checkpoint():
+		run.merge(before,true)
+		surface_camp.show_error("The expedition could not be saved. Try again.")
+		return
+	_update_hud()
+	surface_camp.request_exit()
+
+func _exit_surface_camp() -> void:
+	if not is_instance_valid(surface_camp): return
+	surface_camp.hide()
+	surface_camp.queue_free()
+	surface_camp=null
+	resume_stage()
+	_update_hud()
 
 func _state(index: int) -> Dictionary:
 	if not run.floors.has(index):
@@ -399,6 +480,37 @@ func buy_supply(item: String) -> bool:
 	inventory.changed.emit()
 	return true
 
+# Admin Navigation grants the exact catalogue item through the same
+# inventory and run-owned provision counters as gameplay. Unique gear
+# is never cloned, condition remains attached to its original ID.
+func spawn_item(item_id: String, quantity := 1) -> bool:
+	if run.is_empty() or run.hp<=0 or (_in_floor() and stage.hp<=0) or loading_floor or item_id not in Inventory.registered_ids() or quantity<1 or quantity>9999: return false
+	if not Inventory.stackable(item_id) and (quantity!=1 or inventory.owns(item_id)): return false
+	var previous:=Store.export_inventory(inventory)
+	var old_supplies:=supplies()
+	if item_id in Inventory.PROVISIONS:
+		if int(run.get(item_id,0))+quantity>Inventory.MAX_STACK: return false
+		run[item_id]=int(run.get(item_id,0))+quantity
+	elif item_id=="torch":
+		if inventory.torch_count()+quantity>Inventory.MAX_STACK: return false
+		inventory.add_to_backpack(item_id,quantity)
+	elif Inventory.MATERIALS.has(item_id):
+		if inventory.material_count(item_id)+quantity>Inventory.MAX_STACK: return false
+		inventory.add_to_backpack(item_id,quantity)
+	else:
+		inventory.add_to_backpack(item_id)
+		inventory.set_condition(item_id,1.,false)
+	inventory.sync_provisions(supplies())
+	if not checkpoint():
+		Store.restore_inventory(inventory,previous)
+		run.inventory=previous
+		for key in old_supplies: run[key]=old_supplies[key]
+		inventory.sync_provisions(old_supplies)
+		inventory.changed.emit()
+		return false
+	inventory.changed.emit()
+	return true
+
 func _show_tavern() -> void:
 	pause_stage()
 	_panel("Tavern")
@@ -499,7 +611,7 @@ static func cache_bonus(seed_value:int, depth:int, id:String, chest:bool)->Dicti
 	rng.seed=hash(Vector4i(seed_value,depth,hash(id),0x726577))
 	if rng.randf() >= (.75 if chest else .14): return {}
 	if rng.randf() < (.68 if chest else .27):
-		var gear:=["sword","mace","wooden_shield","buckler","cap","gambeson","coif","nasal","lantern","copper_ring"]
+		var gear:=["sword","mace","spear","wooden_shield","buckler","cap","gambeson","coif","nasal","lantern","copper_ring"]
 		if chest:
 			gear.append_array(["shield","helmet","chestplate","mail","reinforced_helm","reinforced_cuirass"])
 		elif depth>=2:
@@ -538,6 +650,10 @@ func open_cache(cache: Dictionary) -> bool:
 			inventory.award_gold(amount)
 		elif item=="torch":
 			for i in amount: inventory.add_to_backpack("torch")
+		elif Inventory.MATERIALS.has(item):
+			inventory.add_to_backpack(item,amount)
+			rewards.append("%d %s" % [amount,inventory.item_label(item)])
+			continue
 		elif Inventory.ITEMS.has(item):
 			# Equipment uses one unique instance per ID. Sell a duplicate
 			# in place for a small gold reward rather than create a clone.
@@ -766,6 +882,8 @@ func _update_hud() -> void:
 	hud.text = "%s   |   %s   |   Gold %d   |   Seed %d" % [_identity(run.profile), clock_text, inventory.gold, run.seed]
 	hud.position.y = 95. if _in_floor() else 92.
 	hud.visible = show_readouts
+	date_hud.visible=is_instance_valid(stage) and stage is Travel and stage.mode in ["town","world","village"]
+	if date_hud.visible: date_hud.text=Calendar.label(run.minutes)
 	hint.visible = show_readouts
 	hint.text = ""
 	if _in_floor():
@@ -844,6 +962,9 @@ func _close_map_editor() -> void:
 
 func escape() -> void:
 	if loading_floor: return
+	if is_instance_valid(surface_camp):
+		surface_camp.request_exit()
+		return
 	if is_instance_valid(map_editor):
 		_close_map_editor()
 		return

@@ -158,6 +158,12 @@ var swing_id := 0
 var strike_condition_id:=-1
 var strike_condition_weapon:=""
 var strike_condition_factor:=1.
+# Alternate is an input property, not inferred from the animation clip
+# (the mace also cycles ordinary overhead cuts).
+var swing_alt:=false
+var mace_recoil_swing:=-1
+var mace_recoil_duration:=.18
+var mace_recoil_phase:=0.
 var sharpness_wear_swing:=-1
 var attack_linger_frames_left := 0
 var attack_pose_hold := false
@@ -170,6 +176,7 @@ var guard := false
 var guard_age := 0.0
 const SHIELD = preload("res://art/shield.png")
 const SHIELD_ORIGIN := Vector2(28.5,-4.)
+const WOODEN_ORIGIN := Vector2(19.5,-9.)
 const BITE_WIND := .41
 const CHANT := .65
 const BLAST_RADIUS := 56.
@@ -181,9 +188,14 @@ var slash_index := 0
 var swing_duration := .49
 const REPAIR_DELAY := 3.2
 const SHIELD_LOCK := 5.
+const WOOD_BARRIER := 65.
+const WOOD_REPAIR_DELAY := 2.
+const WOOD_SHIELD_LOCK := 3.
 const CHEST := Vector2(0,29)
 var shield_runs: Array[Rect2] = []
 var weak_guard_runs: Array[Rect2] = []
+var wooden_guard_runs: Array[Rect2] = []
+var wooden_guard_mask: ImageTexture
 var weak_guard_mask: ImageTexture
 const WEAK_ORIGIN := Vector2(10.5,-13.)
 var shieldless_aim := false
@@ -255,6 +267,10 @@ func _new_buffer() -> SubViewport:
 func _ready() -> void:
 	pointer=get_local_mouse_position()
 	_read_guard_mask(SHIELD, SHIELD_ORIGIN, shield_runs)
+	wooden_guard_mask = _make_wooden_guard()
+	_read_guard_mask(wooden_guard_mask, WOODEN_ORIGIN, wooden_guard_runs)
+	barrier = clampf(barrier,0.,guard_capacity())
+	barrier_shown = clampf(barrier_shown,0.,guard_capacity())
 	weak_guard_mask = _make_weak_guard()
 	_read_guard_mask(weak_guard_mask, WEAK_ORIGIN, weak_guard_runs)
 	cover.resize(walls.size()+rocks.size())
@@ -500,15 +516,26 @@ func _input(event: InputEvent) -> void:
 			released_after_tap=true
 		elif not paused and not attack_held and inventory.can_attack():
 			attack_held=true
-			if released_after_tap and tap_left>0. and (attack_queue>0. or swing>.285):
+			var weapon: String=inventory.weapon_item()
+			if released_after_tap and tap_left>0. and (attack_queue>0. or (swing>Cut.release_time(_strike_weapon()) and not _mace_recoiling())):
 				if attack_queue>0.:
 					queued_stab=true
-				elif god_mode() or stamina>=STAB_COST-ATTACK_COST:
-					# The first press already paid the ordinary swing cost.
-					if not god_mode():
-						stamina-=STAB_COST-ATTACK_COST
-					cut=Cut.THRUST
-					swing=minf(swing,.34)
+				elif not swing_alt and weapon==_strike_weapon():
+					var extra:=Cut.attack_cost(weapon,true)-Cut.attack_cost(weapon,false)
+					if god_mode() or stamina>=extra:
+						# The first press paid the ordinary attack cost.
+						if not god_mode(): stamina-=extra
+						swing_alt=true
+						cut=Cut.attack_cut(weapon,true,slash_index)
+						if weapon in ["spear","mace"]:
+							# Convert only during windup. A charged mace
+							# retains its deliberate overhead preparation.
+							var elapsed:=maxf(0.,swing_duration-swing)
+							swing_duration=Cut.attack_duration(weapon,true)
+							swing=swing_duration-minf(elapsed,swing_duration-Cut.release_time(weapon)-.04)
+						else:
+							# Preserve original sword/torch quick stab timing.
+							swing=minf(swing,.34)
 				tap_left=0.
 			else:
 				attack_queue=maxf(.21,swing/settings.attack_speed+.04+settings.attack_linger_frames/60.)
@@ -531,7 +558,7 @@ func _admin_key(code: int) -> bool:
 		placed_lights.append(player)
 		return true
 	if code==KEY_R and settings.get("guy_randomizer",false):
-		var look:=preload("res://wardrobe.gd").random_look(studio_rng)
+		var look:=preload("res://wardrobe.gd").random_look(studio_rng,"lantern" in inventory.accessories)
 		var studio=preload("res://heraldry_studio.gd")
 		var arms: Dictionary=studio.render_arms(studio.random_project())
 		var crest:=preload("res://heraldry.gd").register(arms)
@@ -841,6 +868,7 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 		painting.touched.clear()
 		painting.inner_touched.clear()
 		painting.sword_touched.clear()
+		painting.head_touched.clear()
 		painting.sword_motion=null
 	var pose_locked:=attack_linger_frames_left>0
 	attack_pose_hold=pose_locked
@@ -858,9 +886,16 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 	combo_window = maxf(0,combo_window-dt)
 	shield_lock = maxf(0.,shield_lock-dt)
 	repair_wait = maxf(0.,repair_wait-dt)
+	# Barrier energy is shared across equipment changes: clamp to the worn
+	# shield's capacity, never refill on swap. Permanent item condition is
+	# separate and still requires the armorer when exhausted.
+	var maximum_barrier := guard_capacity()
+	barrier = clampf(barrier,0.,maximum_barrier)
 	if repair_wait <= 0.:
-		barrier = minf(100.,barrier+dt*(25. if shield_lock>0. else 14.))
-	barrier_shown = move_toward(barrier_shown,barrier,dt*360.)
+		var wooden := equipped_shield()=="wooden_shield"
+		var rate := (40. if shield_lock>0. else 22.) if wooden else (25. if shield_lock>0. else 14.)
+		barrier = minf(maximum_barrier,barrier+dt*rate)
+	barrier_shown = move_toward(clampf(barrier_shown,0.,maximum_barrier),barrier,dt*360.)
 	var ready := holding and swing <= 0 and not pose_locked and broken <= 0.
 	var weak_guard: bool = inventory.has_weak_guard()
 	guard = ready and shield_lock <= 0. and ((inventory.can_guard() and barrier > 0.) or weak_guard)
@@ -881,15 +916,17 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 		invulnerable = 0.19
 		if not god_mode():
 			stamina -= settings.jump_cost
-	if queued_stab and (attack_queue<=0. or (stamina<STAB_COST and not god_mode())):
+	var attack_weapon: String = inventory.weapon_item()
+	if queued_stab and (attack_queue<=0. or (stamina<Cut.attack_cost(attack_weapon,true) and not god_mode())):
 		queued_stab=false
-	var cost:=STAB_COST if queued_stab else ATTACK_COST
+	var cost:=Cut.attack_cost(attack_weapon,queued_stab)
 	if (attack_queue>0 or attack_held) and inventory.can_attack() and swing<=0 and not pose_locked and broken<=0 and (stamina>=cost or paired):
 		if not god_mode():
 			stamina=maxf(0.,stamina-cost)
 		combo = not combo and combo_window > 0
-		cut = Cut.THRUST if queued_stab and attack_queue>0. else slash_index
-		swing_duration = .495 if not queued_stab else .37
+		swing_alt=queued_stab and attack_queue>0.
+		cut=Cut.attack_cut(attack_weapon,swing_alt,slash_index)
+		swing_duration=Cut.attack_duration(attack_weapon,swing_alt)
 		swing = swing_duration
 		attack_linger_frames_left=0
 		attack_pose_hold=false
@@ -899,6 +936,7 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 		painting.touched.clear()
 		painting.inner_touched.clear()
 		painting.sword_touched.clear()
+		painting.head_touched.clear()
 		painting.sword_motion=null
 		swing_id += 1
 		strike_condition_id=swing_id
@@ -918,27 +956,32 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 	if swing > 0:
 		speed *= 0.32
 		var previous := swing
+		var recoil:=_mace_recoiling()
+		var release_time:=Cut.release_time(_strike_weapon())
 		# Pause at full extension. Preserve the fractional tick for recovery.
+		# Recoil reverses only the interrupted motion and cannot enter a
+		# subsequent strike/hold during this same attack.
 		if not pose_locked:
 			swing = maxf(0,swing-dt*settings.attack_speed)
-			var endpoint := .126 if cut==Cut.THRUST else .1824
-			if previous>endpoint and swing<=endpoint:
+			var endpoint:=release_time*(.126/.285 if cut==Cut.THRUST else .1824/.285)
+			if not recoil and previous>endpoint and swing<=endpoint:
 				attack_linger_frames_left=roundi(settings.attack_linger_frames)
 				hold_direction=direction
 		attack_pose_hold=attack_linger_frames_left>0
-		if previous > 0.285 and swing <= 0.285:
-			if cut!=Cut.THRUST:
+		if not recoil and previous > release_time and swing <= release_time:
+			if cut!=Cut.THRUST and not (_strike_weapon()=="mace" and swing_alt):
 				slash_index = (slash_index+1)%Cut.CLIPS.size()
 			if dodge<=0:
 				impulse += direction * (175. if cut==Cut.THRUST else 221.*float(settings.slash_step))
 			flash = 0.48
-		if DisplayServer.get_name()=="headless" and swing_phase()>=4./14.:
+		if not recoil and DisplayServer.get_name()=="headless" and swing_phase()>=4./14.:
 			painting.trace_headless()
 			_sweep()
 			painting.traced_id=-1
 			painting.touched.clear()
 			painting.inner_touched.clear()
 			painting.sword_touched.clear()
+			painting.head_touched.clear()
 			painting.sword_motion=null
 	velocity = velocity.move_toward(movement * speed, 1300*dt)
 	if dodge > 0:
@@ -955,23 +998,73 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 				_separate_from_guard(enemy)
 	stride += velocity.length()*dt*0.095
 
+# The condition/weapon snapshot remains authoritative through a swing.
+func _strike_weapon() -> String:
+	return strike_condition_weapon if strike_condition_id==swing_id else inventory.weapon_item()
+
+func _mace_recoiling() -> bool:
+	return mace_recoil_swing==swing_id and swing>0.
+
+func _head_hit_rank(d) -> int:
+	var contact:Vector2i=painting.head_touched.get(d,Vector2i(-1,2147483647))
+	return contact.y if contact.x==swing_id else 2147483647
+
+func _start_mace_recoil(enemy) -> void:
+	var phase_at_hit:=swing_phase()
+	var rank:=_head_hit_rank(enemy)
+	if rank<2147483647:
+		var sample:=posmod(rank,1024)
+		# A fresh skipped-frame impact can precede the displayed pose.
+		# Rewind to that exact native attack sample to start the recoil,
+		# rather than showing the head pass through later enemies.
+		if sample<256:
+			phase_at_hit=(3.+float(sample)/SwordRig.HEAD_SAMPLES_PER_FRAME+.5)/14.
+	mace_recoil_phase=clampf(phase_at_hit,3.5/14.,.705)
+	mace_recoil_swing=swing_id
+	mace_recoil_duration=.24 if swing_alt else .18
+	swing=mace_recoil_duration
+	attack_linger_frames_left=0
+	attack_pose_hold=false
+	hold_direction=direction
+	impulse=impulse*.18-direction*32. if dodge<=0. else Vector2.ZERO
+	# The floor's prop pass and further render calls must not consume
+	# any remaining samples from the interrupted swing.
+	painting.tracing=false
+	painting.traced_id=-1
+	painting.sword_motion=null
+	light.set_shader_parameter("trail_alpha",0.)
+
 func swing_phase() -> float:
 	# Baked attacks have 14 poses. Index 9 completes the stroke.
+	if _mace_recoiling():
+		return mace_recoil_phase*smoothstep(0.,1.,clampf(swing/mace_recoil_duration,0.,1.))
 	if attack_pose_hold:
 		return .705
-	if swing>.285:
-		return .285*(swing_duration-swing)/(swing_duration-.285)
+	var release_time:=Cut.release_time(_strike_weapon())
+	if swing>release_time:
+		return .285*(swing_duration-swing)/maxf(.001,swing_duration-release_time)
 	if cut==Cut.THRUST:
-		return .285+.715*(1.-swing/.285)
+		return .285+.715*(1.-swing/release_time)
 	# Compress the six sweep poses into the first third of release.
 	# Each trail frame still contains the arc swept since windup.
-	var t:=1.-swing/.285
+	var t:=1.-swing/release_time
 	if t<.36:
 		return lerpf(.286,.705,smoothstep(0.,.36,t))
 	return lerpf(.705,.999,smoothstep(.36,1.,t))
 
 func _sweep() -> void:
-	for d in enemies:
+	var weapon:=_strike_weapon()
+	if weapon=="mace" and mace_recoil_swing==swing_id: return
+	var targets:=enemies
+	if weapon=="mace":
+		# Enemy display order isn't hit order. Pick the earliest swept
+		# head sample, including several newly crossed poses this tick.
+		targets=enemies.duplicate()
+		targets.sort_custom(func(a,b):
+			var first:=_head_hit_rank(a)
+			var second:=_head_hit_rank(b)
+			return first<second or (first==second and player.distance_squared_to(a.pos)<player.distance_squared_to(b.pos)))
+	for d in targets:
 		var offset := d.pos-player
 		if d.hp<=0 or d.last_hit==swing_id or painting.touched.get(d,-1)!=swing_id:
 			continue
@@ -988,6 +1081,8 @@ func _sweep() -> void:
 			strike_condition_weapon=inventory.weapon_item()
 			strike_condition_factor=inventory.weapon_multiplier(strike_condition_weapon)
 		var base_damage:float=(SWORD_TIP_DAMAGE if sword_tip else SWORD_BODY_DAMAGE) if sword_hit else (STAB_MULTIPLIER if cut==Cut.THRUST else 1.)
+		if weapon=="spear": base_damage=Cut.SPEAR_THRUST_DAMAGE if cut==Cut.THRUST else Cut.SPEAR_SWEEP_DAMAGE
+		elif weapon=="mace": base_damage=Cut.MACE_CHARGE_DAMAGE if swing_alt else Cut.MACE_DAMAGE
 		d.hp-=base_damage*strike_condition_factor
 		# One condition expenditure per successful swing, not per target.
 		if sharpness_wear_swing!=swing_id:
@@ -997,6 +1092,10 @@ func _sweep() -> void:
 		painting.bleed(d.pos,1.,true)
 		d.hurt = 0.12
 		var force: float = 304.*settings.stab_push if cut==Cut.THRUST else 165.*settings.slash_push
+		if weapon=="spear":
+			force=Cut.SPEAR_THRUST_PUSH*settings.stab_push if cut==Cut.THRUST else Cut.SPEAR_SWEEP_PUSH*settings.slash_push
+		elif weapon=="mace":
+			force=(Cut.MACE_CHARGE_PUSH if swing_alt else Cut.MACE_PUSH)*settings.slash_push
 		# Refresh the lockout through the next held swing, but preserve
 		# committed attacks, including flight velocity and casting timers.
 		# Earliest Rise contact precedes the reverse cut by up to
@@ -1004,7 +1103,7 @@ func _sweep() -> void:
 		d.hit_stun=maxf(.32,.56/settings.attack_speed+settings.attack_linger_frames/60.)
 		var committed:=d.mode in ["wind","lunge","chant"]
 		if sword_hit: force*=SWORD_TIP_PUSH_SCALE if sword_tip else SWORD_BODY_PUSH_SCALE
-		if not committed and (inner_hit or sword_hit):
+		if not committed and (inner_hit or sword_hit or weapon in ["mace","spear"]):
 			d.velocity=(direction if cut==Cut.THRUST else offset.normalized())*force*(.55 if d.elite else 1.)
 		if d.hp <= 0:
 			d.mode = "dead"
@@ -1017,7 +1116,47 @@ func _sweep() -> void:
 			d.timer = 0.19
 			d.stagger_time = d.timer
 		painting.burst(d.pos-Vector2(0,22),axis,false)
+		if weapon=="mace":
+			_start_mace_recoil(d)
+			break
 
+
+# Medium wooden shield. Authored at 39 x 17 native texels, not a
+# resized iron mask. The narrower sides and 52-world-unit tip sit
+# between the 21 x 10 buckler/weak arc and 57 x 24 iron arc.
+func _make_wooden_guard() -> ImageTexture:
+	var mask := Image.create_empty(39,17,false,Image.FORMAT_RGBA8)
+	# Inclusive spans on the left half, mirrored around the central texel.
+	# Variable stroke thickness and a pointed nose match the iron silhouette.
+	var rows := [Vector2i(0,0),Vector2i(0,1),Vector2i(1,2),Vector2i(1,3),
+		Vector2i(2,4),Vector2i(3,5),Vector2i(4,6),Vector2i(5,7),
+		Vector2i(6,9),Vector2i(8,11),Vector2i(10,13),Vector2i(12,15),
+		Vector2i(14,19),Vector2i(15,19),Vector2i(17,19),Vector2i(18,19),Vector2i(19,19)]
+	for y in rows.size():
+		for x in range(rows[y].x,rows[y].y+1):
+			mask.set_pixel(x,y,Color("eeddb8"))
+			mask.set_pixel(38-x,y,Color("eeddb8"))
+	return ImageTexture.create_from_image(mask)
+
+# Include a worn-out shield for capacity and recovery policy. An unusable
+# shield still occupies the hand but inventory.can_guard() stays false.
+func equipped_shield() -> String:
+	for item: String in [inventory.body.right_arm,inventory.body.left_arm]:
+		if item in inventory.SHIELDS: return item
+	return ""
+
+func guard_capacity(item := "") -> float:
+	if item=="": item=equipped_shield()
+	return WOOD_BARRIER if item=="wooden_shield" else 100.
+
+# Rendering and collision select the same authored texture/anchor.
+func guard_texture(item: String) -> Texture2D:
+	if item=="wooden_shield": return wooden_guard_mask
+	return SHIELD if item=="shield" else weak_guard_mask
+
+func guard_origin(item: String) -> Vector2:
+	if item=="wooden_shield": return WOODEN_ORIGIN
+	return SHIELD_ORIGIN if item=="shield" else WEAK_ORIGIN
 
 # A compact arc with a 46-unit tip, authored directly on the same grid
 # as the shield. The outer arms taper to a single native texel.
@@ -1047,15 +1186,18 @@ func _read_guard_mask(texture: Texture2D, origin: Vector2, runs: Array[Rect2]) -
 				start=-1
 
 func guard_runs() -> Array[Rect2]:
-	return weak_guard_runs if inventory.has_weak_guard() or inventory.shield_item()=="buckler" else shield_runs
+	match inventory.shield_item():
+		"wooden_shield": return wooden_guard_runs
+		"shield": return shield_runs
+		_: return weak_guard_runs
 
 func shield_pose() -> bool:
 	return guard and inventory.can_guard()
 
 func _contact_distance(ray: Vector2, radius: float) -> float:
-	if not guard or ray.dot(direction)<=0.:
+	if not guard or not (inventory.can_guard() or inventory.has_weak_guard()) or ray.dot(direction)<=0.:
 		return 0.
-	var local := ray.rotated(PI*.5-direction.angle())
+	var local := ray.normalized().rotated(PI*.5-direction.angle())
 	if local.y<.00001:
 		return 0.
 	var outer := 0.
@@ -1085,14 +1227,20 @@ func _separate_from_guard(d: Devil) -> void:
 	var stand := _contact_distance(ray,d.radius)
 	if stand<=offset.length():
 		return
-	var next := _resolve(player+ray*stand,d.radius)
-	if _clear_path(d.pos,next,d.radius-.5) and _clear_path(player,next):
+	var target := player+ray*stand
+	var next := _resolve(target,d.radius)
+	var clearance := maxf(0.,d.radius-.5)
+	# If resolution jumps to the far side of a partition, reject it even
+	# when the target's centre is walkable. Enemy radius must clear too.
+	if _clear_path(d.pos,next,clearance) and _clear_path(player,next):
 		d.pos = next
 	else:
-		# Slide against intervening scenery instead of crossing a partition.
-		for i in 12:
-			var step := _resolve(d.pos.move_toward(player+ray*stand,4.),d.radius)
-			if not _clear_path(d.pos,step) or step.is_equal_approx(d.pos):
+		# Approach in small legal steps, without tunnelling through corners
+		# or props. If no room remains, the bounded player retreat below
+		# absorbs the shortfall instead of launching the trapped enemy.
+		for i in 20:
+			var step := _resolve(d.pos.move_toward(target,4.),d.radius)
+			if step.distance_to(d.pos)>6. or not _clear_path(d.pos,step,clearance) or not _clear_path(player,step) or step.is_equal_approx(d.pos):
 				break
 			d.pos = step
 	var shortfall := stand-(d.pos-player).dot(ray)
@@ -1253,11 +1401,16 @@ func _receive(d: Devil) -> void:
 	if _contact_distance(toward,d.radius)>0.:
 		var weak: bool = inventory.has_weak_guard()
 		var perfect := not weak and guard_age <= 0.22
+		var shield_item: String = inventory.shield_item()
+		var wooden := shield_item=="wooden_shield"
+		# Capture this reticle before wear can destroy the equipped shield.
+		var impact_runs := guard_runs()
 		if not weak:
-			var shield_item:String=inventory.shield_item()
-			barrier = maxf(0.,barrier-(8. if perfect else 34.)*(1.55 if shield_item=="wooden_shield" else 1.))
+			# Same block/parry costs as iron on a smaller wooden pool; don't
+			# multiply the temporary cost by the separate permanent wear rate.
+			barrier = maxf(0.,minf(barrier,guard_capacity(shield_item))-(8. if perfect else 34.))
 			inventory.wear_shield(shield_item,perfect)
-			repair_wait = REPAIR_DELAY
+			repair_wait = WOOD_REPAIR_DELAY if wooden else REPAIR_DELAY
 		d.mode = "stagger"
 		d.timer = 1.05 if perfect else 0.36
 		d.stagger_time = d.timer
@@ -1265,16 +1418,16 @@ func _receive(d: Devil) -> void:
 		impulse = -toward*(55. if perfect else 128.)
 		parry = 1 if perfect else 0.4
 		if weak or barrier <= 0 or not inventory.can_guard():
-			shield_lock = SHIELD_LOCK
+			shield_lock = WOOD_SHIELD_LOCK if wooden else SHIELD_LOCK
 			guard_age = 0.
 			if not weak:
-				repair_wait = 1.
+				repair_wait = .6 if wooden else 1.
 			broken = .45
 			guard = false
 		var to_local := PI*.5-direction.angle()
 		var target := toward.rotated(to_local)*65.
 		var impact := Vector2.ZERO
-		for run in guard_runs():
+		for run in impact_runs:
 			var point := target.clamp(run.position,run.end)
 			if point.distance_squared_to(target)<impact.distance_squared_to(target):
 				impact=point

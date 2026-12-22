@@ -6,7 +6,7 @@ class AuditedRig extends "res://wardrobe.gd":
 	var checked := 0
 	var overlaps := 0
 	var failures := 0
-	var by_weapon := {"torch":0,"sword":0,"mace":0}
+	var by_weapon := {"torch":0,"sword":0,"mace":0,"spear":0}
 	func resolve_strike_depth() -> void:
 		var expected := {}
 		if strike_depth:
@@ -47,7 +47,7 @@ func run() -> void:
 	var poses:=0
 	var sample:=Image.create_empty(14*64,8*64,false,Image.FORMAT_RGBA8)
 	sample.fill(Color("27241f"))
-	for item in ["torch","sword","mace"]:
+	for item in ["torch","sword","mace","spear"]:
 		for shield in r.SHIELDS:
 			for reflected in [false,true]:
 				r.look.right_arm=shield if reflected else item
@@ -75,7 +75,7 @@ func run() -> void:
 		r.look.tunic=outfit!=""
 		r.look.surcoat=outfit!=""
 		for reflected in [false,true]:
-			for item in ["sword","torch","mace"]:
+			for item in ["sword","torch","mace","spear"]:
 				r.look.right_arm="shield" if reflected else item
 				r.look.left_arm=item if reflected else "shield"
 				for heading in 8:
@@ -107,7 +107,7 @@ func run() -> void:
 	g.direction=Vector2.RIGHT
 	g.mouse_in_window=false
 	var durations:Dictionary={}
-	for type in ["sword","mace","torch","sword+torch","torch+ sword"]:
+	for type in ["sword","mace","spear","torch","sword+torch","torch+ sword"]:
 		var arms:PackedStringArray=type.split("+")
 		g.inventory.body.right_arm=arms[0].strip_edges()
 		g.inventory.body.left_arm=arms[1].strip_edges() if arms.size()>1 else "shield"
@@ -134,7 +134,11 @@ func run() -> void:
 	for stab in [false,true]:
 		var suffix:=str(stab)
 		var sword:int=durations["sword"+suffix]
-		check(durations["mace"+suffix]==sword and durations["sword+torch"+suffix]==sword and durations["torch+ sword"+suffix]==sword,"Steel weapon rate changed")
+		check(durations["sword+torch"+suffix]==sword and durations["torch+ sword"+suffix]==sword,"Steel weapon rate changed")
 		check(durations["torch"+suffix]==sword,"Torch strike speed differs from sword")
+	check(durations["macefalse"]<durations["swordfalse"],"Normal mace is slightly faster than sword")
+	check(durations["macetrue"]>durations["swordfalse"],"Charged mace is slower than sword")
+	check(durations["spearfalse"]>durations["swordtrue"],"Spear thrust is slower than sword stab")
+	check(durations["speartrue"]>durations["swordfalse"],"Long spear sweep timing")
 	print("60 Hz physics attack durations: ",durations,"; failures ",failures)
 	quit(failures)

@@ -68,7 +68,7 @@ func configure(host, floor_index: int, layout: Dictionary, state: Dictionary, ar
 		_: player = plan.entry
 	hp = host.run.hp
 	stamina = host.run.stamina
-	barrier = host.run.barrier
+	barrier = clampf(float(host.run.barrier),0.,guard_capacity())
 	barrier_shown = barrier
 	shield_lock = host.run.shield_lock
 	repair_wait = host.run.repair_wait
@@ -496,7 +496,7 @@ func _devil(foe: Devil, dt: float) -> void:
 
 func _sweep() -> void:
 	super._sweep()
-	if painting.traced_id!=swing_id: return
+	if _mace_recoiling() or painting.traced_id!=swing_id: return
 	var changed:=false
 	var hit:=false
 	var props:Array=plan.get("props",[]).duplicate()

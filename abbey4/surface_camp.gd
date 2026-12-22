@@ -1,0 +1,298 @@
+extends Control
+
+signal rest_requested
+signal exited
+
+const Rig = preload("res://wardrobe.gd")
+const Torch = preload("res://torch_flame.gd")
+const FONT = preload("res://interface_font.tres")
+const NATIVE := Vector2i(160,90)
+const KNIGHT_AT := Vector2i(53,58)
+const FIRE_AT := Vector2i(102,56)
+const PARCHMENT := Color("ded3bb")
+const NIGHT := [Color("1b211a"),Color("272d23"),Color("343829"),Color("414231")]
+const DAY := [Color("363c2c"),Color("454934"),Color("57563c"),Color("686247")]
+const GLOW := [Color("3e3827"),Color("57482f"),Color("735538"),Color("89663f")]
+
+var inventory
+var seed_value := 0
+var minutes := 360.
+var rig := Rig.new()
+var elapsed := 0.
+var last_tick := -1
+var transitioning := true
+var scene_visible := false
+var scene_art: ImageTexture
+var ground: Image
+var fade: ColorRect
+var menu: CenterContainer
+var rest_button: Button
+var exit_button: Button
+var message: Label
+var title_label: Label
+var flame_image: Image
+var spark_image: Image
+
+func configure(data, seed: int, clock: float) -> void:
+	inventory=data
+	seed_value=seed
+	minutes=clock
+
+# A simple flat grassy clearing, painted on the identical native grid as
+# the actual knight. The close camera enlarges the entire scene together;
+# only heraldic detail uses half-texels, exactly as the regular game.
+static func make_ground(seed: int, clock: float) -> Image:
+	var image := Image.create_empty(NATIVE.x,NATIVE.y,false,Image.FORMAT_RGBA8)
+	var rng := RandomNumberGenerator.new()
+	rng.seed=seed
+	var hour := fposmod(clock,1440.)/60.
+	var daylight := hour>=6. and hour<18.
+	var ramp := DAY if daylight else NIGHT
+	for y in NATIVE.y:
+		for x in NATIVE.x:
+			var p := Vector2(x,y)
+			var distance := (p-Vector2(FIRE_AT-Vector2i(0,5))).length()
+			# Irregular, flame-side wind breaks the circular penumbra.
+			distance+=sin(float(x)*.28)*2.1+cos(float(y)*.44)*2.3
+			var light:=clampf(1.-distance/67.,0.,1.)
+			var noise := rng.randf()
+			var fade_edge := 1.0 - clampf((p-Vector2(NATIVE)*.5).length()/76.,0.,1.)
+			var rank := mini(3, floori(noise*3. + fade_edge*.8))
+			var color: Color = ramp[rank]
+			# Coarse ordered stipple at the edge, instead of a smooth halo.
+			var ordered := float((x%2)*2+(y%2))*.25
+			if light>0. and (noise*.55+ordered*.45)<light*.93:
+				var band:=clampi(floori(light*3.4+ordered*.6),0,3)
+				color=GLOW[band]
+				if daylight: color=color.lerp(DAY[rank],.23)
+			if fade_edge<.2 and noise<.68:
+				color=color.darkened(.24)
+			image.set_pixel(x,y,color)
+	# Sparse, grouped blades and bare soil marks, in short native clusters.
+	for i in 310:
+		var p:=Vector2i(rng.randi_range(1,NATIVE.x-2),rng.randi_range(1,NATIVE.y-2))
+		if Vector2(p).distance_to(Vector2(FIRE_AT))<12.: continue
+		var base := image.get_pixelv(p)
+		image.set_pixelv(p,base.darkened(.26))
+		if i%3==0: image.set_pixelv(p-Vector2i(0,1),base.lightened(.10))
+	# Flat broken, charred logs and earth around the fire. No enlarged
+	# prop textures or non-native strokes are introduced.
+	for y in range(-4,5):
+		for x in range(-12,13):
+			if float(x*x)/150.+float(y*y)/22. < 1.:
+				var c := Color("211c17") if (x+y)%3==0 else Color("30261b")
+				image.set_pixelv(FIRE_AT+Vector2i(x,y),c)
+	for log in [Vector2i(-10,-2),Vector2i(-6,2),Vector2i(2,-3)]:
+		for i in 12:
+			var point: Vector2i = FIRE_AT+log+Vector2i(i,i/4 if log.y<0 else -i/3)
+			image.set_pixelv(point,Color("59402b"))
+			image.set_pixelv(point+Vector2i(0,1),Color("30231a"))
+			if i%4!=3: image.set_pixelv(point-Vector2i(0,1),Color("906540"))
+			if i in [3,7,10]: image.set_pixelv(point+Vector2i(0,1),Color("ac6035"))
+	for y in range(-2,3):
+		for x in range(-7,8):
+			if rng.randf()<.33: image.set_pixelv(FIRE_AT+Vector2i(x,y),Color("a6512b") if x%3!=0 else Color("d3863d"))
+	# Contact shadow: native, short, under the knight's boots.
+	for y in range(-1,3):
+		for x in range(-9,10):
+			if float(x*x)/90.+float(y*y)/7.<1.:
+				var p:=KNIGHT_AT+Vector2i(x,y)
+				image.set_pixelv(p,image.get_pixelv(p).darkened(.39))
+	return image
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	ground=make_ground(seed_value,minutes)
+	flame_image=Torch.pigments()
+	spark_image=Torch.SPARKS.get_image()
+	var image:=render_native_frame(0.)
+	scene_art=ImageTexture.create_from_image(image)
+	_build_menu()
+	fade=ColorRect.new()
+	fade.color=Color(0,0,0,0)
+	fade.mouse_filter=Control.MOUSE_FILTER_STOP
+	add_child(fade)
+	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_begin_enter.call_deferred()
+
+func _build_menu() -> void:
+	var view_theme:=Theme.new()
+	view_theme.default_font=FONT
+	view_theme.default_font_size=19
+	view_theme.set_color("font_color","Label",PARCHMENT)
+	theme=view_theme
+	title_label=Label.new()
+	title_label.text="Field Camp"
+	title_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	title_label.add_theme_font_size_override("font_size",28)
+	title_label.add_theme_color_override("font_shadow_color",Color.BLACK)
+	title_label.add_theme_constant_override("shadow_offset_y",2)
+	title_label.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	add_child(title_label)
+	title_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	title_label.offset_top=23
+	title_label.offset_bottom=64
+	menu=CenterContainer.new()
+	add_child(menu)
+	menu.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	menu.offset_top=-164
+	menu.offset_bottom=-27
+	var panel:=PanelContainer.new()
+	var style:=StyleBoxFlat.new()
+	style.bg_color=Color("1b1b19")
+	style.border_color=Color("746347")
+	style.set_border_width_all(1)
+	style.content_margin_top=12
+	style.content_margin_bottom=12
+	style.content_margin_left=22
+	style.content_margin_right=22
+	panel.add_theme_stylebox_override("panel",style)
+	menu.add_child(panel)
+	var content:=VBoxContainer.new()
+	content.add_theme_constant_override("separation",9)
+	panel.add_child(content)
+	var heading:=Label.new()
+	heading.text="The road can wait."
+	heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(heading)
+	var buttons:=HBoxContainer.new()
+	buttons.add_theme_constant_override("separation",12)
+	content.add_child(buttons)
+	exit_button=_button("Exit Camp",request_exit)
+	rest_button=_button("Rest Until Sunrise",request_rest)
+	buttons.add_child(exit_button)
+	buttons.add_child(rest_button)
+	message=Label.new()
+	message.add_theme_font_size_override("font_size",16)
+	message.modulate=Color("dfaa76")
+	message.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(message)
+	message.hide()
+	title_label.hide()
+	menu.hide()
+
+func _button(words:String, action:Callable)->Button:
+	var button:=Button.new()
+	button.text=words
+	button.custom_minimum_size=Vector2(205,40)
+	button.pressed.connect(action)
+	return button
+
+func _begin_enter() -> void:
+	if not is_inside_tree(): return
+	var tween:=create_tween()
+	tween.tween_property(fade,"color:a",1.,.20)
+	tween.tween_callback(func():
+		scene_visible=true
+		title_label.show()
+		menu.show()
+		queue_redraw())
+	tween.tween_property(fade,"color:a",0.,.24)
+	tween.tween_callback(func():
+		transitioning=false
+		fade.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		exit_button.grab_focus())
+
+func request_rest() -> void:
+	if not transitioning: rest_requested.emit()
+
+func request_exit() -> void:
+	if transitioning: return
+	transitioning=true
+	fade.mouse_filter=Control.MOUSE_FILTER_STOP
+	exit_button.disabled=true
+	rest_button.disabled=true
+	var tween:=create_tween()
+	tween.tween_property(fade,"color:a",1.,.20)
+	tween.tween_callback(func():
+		scene_visible=false
+		title_label.hide()
+		menu.hide()
+		queue_redraw())
+	tween.tween_property(fade,"color:a",0.,.24)
+	tween.tween_callback(exited.emit)
+
+func show_error(words:String) -> void:
+	message.text=words
+	message.show()
+
+func _process(delta:float) -> void:
+	if not scene_visible: return
+	elapsed+=delta
+	var tick:=floori(elapsed*Torch.FPS)
+	if tick!=last_tick:
+		last_tick=tick
+		scene_art.update(render_native_frame(elapsed))
+		queue_redraw()
+
+func _draw() -> void:
+	if scene_visible and scene_art:
+		draw_texture_rect(scene_art,Rect2(Vector2.ZERO,size),false)
+
+# Crop compositing safely when the knight atlas extends outside the tiny
+# scene. Blending at doubled native resolution preserves the crest detail.
+static func _composite(target:Image, source:Image, area:Rect2i, at:Vector2i)->void:
+	var dest:=Rect2i(at,area.size)
+	var clipped:=dest.intersection(Rect2i(Vector2i.ZERO,target.get_size()))
+	if not clipped.has_area(): return
+	var rect:=Rect2i(area.position+clipped.position-at,clipped.size)
+	target.blend_rect(source,rect,clipped.position)
+
+# Lit camp portrait uses the live equipped sprite; lighting is applied to
+# its pigment only, preserving every base pixel silhouette and allowing
+# the half-native heraldic detail to share the same light sample. A wick
+# remains self-luminous, as in the actual game.
+func _light_knight(image:Image)->void:
+	var used:=image.get_used_rect()
+	var origin:=KNIGHT_AT-rig.ANCHOR
+	var hour:=fposmod(minutes,1440.)/60.
+	var daylight:=hour>=6. and hour<18.
+	for y in range(used.position.y,used.end.y):
+		for x in range(used.position.x,used.end.x):
+			var color:=image.get_pixel(x,y)
+			if color.a<=0.: continue
+			var texel:=Vector2i(x/2,y/2)
+			var mat:Color=rig.relief.get_pixelv(texel)
+			if mat.g<.08 and mat.b>.8: continue
+			var distance:=Vector2(origin+texel).distance_to(Vector2(FIRE_AT-Vector2i(0,12)))
+			var heat:=clampf(1.-(distance-10.)/77.,0.,1.)
+			var dither:=float((texel.x%2)*2+(texel.y%2))*.25
+			heat=floorf(heat*4.+dither)/4.
+			var ambient:=Color(.90,.90,.86) if daylight else Color(.77,.80,.72)
+			var lit:=Color(1.22,1.06,.80)
+			var tone:=ambient.lerp(lit,heat)
+			color=Color(clampf(color.r*tone.r+.045*heat,0.,1.),clampf(color.g*tone.g+.018*heat,0.,1.),clampf(color.b*tone.b,0.,1.),color.a)
+			image.set_pixel(x,y,color)
+
+func render_native_frame(clock:float)->Image:
+	if ground==null: ground=make_ground(seed_value,minutes)
+	if flame_image==null: flame_image=Torch.pigments()
+	if spark_image==null: spark_image=Torch.SPARKS.get_image()
+	var result:=ground.duplicate() as Image
+	result.resize(NATIVE.x*2,NATIVE.y*2,Image.INTERPOLATE_NEAREST)
+	if inventory:
+		rig.look.merge(inventory.appearance,true)
+		rig.equip(inventory.body, inventory.accessories)
+		rig.lantern_lit=inventory.is_lit("lantern")
+	rig.render("Idle",posmod(floori(clock*3.),int(rig.CLIPS.Idle)),0,clock)
+	var knight_image:=rig.fine_pixels()
+	_light_knight(knight_image)
+	_composite(result,knight_image,Rect2i(Vector2i.ZERO,knight_image.get_size()),(KNIGHT_AT-rig.ANCHOR)*2)
+	# Bonfire is made from overlapping *native* tongues, not a single
+	# scaled-up torch. Offset/phases animate independently.
+	var cell:=Torch.CELL
+	var flames:=[Vector2i(-9,0),Vector2i(8,0),Vector2i(-5,-4),Vector2i(4,-3),Vector2i(0,-8),Vector2i(1,1)]
+	for index in flames.size():
+		var frame:=Torch.frame_at(clock+float(index)*.16)
+		var layer:=flame_image.get_region(Rect2i(Vector2i(frame*cell.x,0),cell))
+		layer.resize(cell.x*2,cell.y*2,Image.INTERPOLATE_NEAREST)
+		var pos:Vector2i=FIRE_AT+flames[index]-Torch.CORE
+		_composite(result,layer,Rect2i(Vector2i.ZERO,layer.get_size()),pos*2)
+	for spark in Torch.mounted_sparks(clock,seed_value,FIRE_AT*2):
+		var pos:=Vector2i(spark.position/2.)*2
+		var tint:=spark_image.get_pixel(spark.tone,0)
+		var rect:=Rect2i(pos,Vector2i(2,2)).intersection(Rect2i(Vector2i.ZERO,result.get_size()))
+		if rect.has_area(): result.fill_rect(rect,tint)
+	return result

@@ -7,7 +7,7 @@ On Windows, double-click [Play.cmd](../Play.cmd). The launcher finds Godot 4.8 o
 Run `powershell -NoProfile -ExecutionPolicy Bypass -File abbey4/Play.ps1 -Verify` from the repository root to run the full game-flow checks without opening a window. The Windows GitHub Actions workflow runs the same checks from a fresh checkout with Godot 4.8.
 
 - **Dungeon Demo** runs the curated single-floor arena with independent session equipment, the original combat encounters, and its combat debug tools. It has no connection to Game Demo saves or travel. Escape opens pause, where **Main Menu** returns to the launcher. The arena scene can also run directly.
-- **Game Demo** opens the [expedition run slots](playable-demo.md). It connects the character creator, world map, town services, and four procedural floors.
+- **Game Demo** opens the [expedition run slots](playable-demo.md). It connects the character creator, world map, town and five village services, a temporary field-camp scene and four procedural floors.
 - **Settings** opens the visual and combat tuning tabs without loading either demo. Studio trail tattering previews the condition-driven trail art; live attacks use equipped condition instead. **Save** writes tuning values to the root `combat-tuning.json`.
 
 ## Dungeon Demo styles
@@ -33,6 +33,7 @@ Press Escape and choose **Navigation**, or open the Navigation tab under in-run 
 | Character Creator | Edit the current knight. Confirm or go back to return to the same location. |
 | World Map | East of the castle within the walled town. |
 | Map editor | Pan, place decorative props and undo placements. Escape returns to the paused location. |
+| Item Spawner | Search the real inventory catalogue and grant unique items or stacks to the current saved run. |
 | Town | Just inside the town gate. |
 | Armorer, Provisioner, Tavern | Inside the chosen service. |
 | Floors 1–4 | At the last saved position on a visited floor or the arrival gate on a new floor. |
@@ -48,3 +49,5 @@ Both demos and the launcher use the same screen CRT pass for scene, HUD and menu
 Run `godot --path abbey4 --headless --fixed-fps 60 --script res://tools/game_flow.gd` from the repository root to verify the launcher, independent arena, and in-run teleports.
 
 In Game Demo on an active dungeon floor, **Settings → Admin Commands → Spawn Destructibles** places five random breakable props in distinct rooms with safe clearance and routes. They persist with the current run. The button is disabled outside a dungeon floor.
+
+World Map, Town Map and Village maps display a centred calendar header in the shared font and tube effect. The campaign starts on Day 1, Monday 21 February (a fixed fictional 1403 epoch; the year is not shown). The same persisted run minutes drive day, weekday and date across travel and rest. Press C only on the active World Map to fade into the close-up field camp; exit returns to the precise frozen world location, and Rest until sunrise uses the existing dawn/rest clock and checkpoint.

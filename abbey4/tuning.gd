@@ -54,12 +54,19 @@ var limitless_button: Button
 var title: Label
 var startup := false
 const Styles = preload("res://styles/catalog.gd")
+const Gear = preload("res://equipment_data.gd")
 var style_tab := -1
 var style_buttons := {}
 var style_note := Label.new()
 var studio_host
 var studio: Control
 var teleport_tab := -1
+var item_spawner_tab := -1
+var spawn_search: LineEdit
+var spawn_picker: OptionButton
+var spawn_quantity: SpinBox
+var spawn_button: Button
+var spawn_note: Label
 var path := ProjectSettings.globalize_path("res://").path_join("../combat-tuning.json").simplify_path()
 
 func _box(fill: Color, border: Color) -> StyleBoxFlat:
@@ -201,6 +208,7 @@ func _ready() -> void:
 	var navigation := _tab("Navigation")
 	teleport_tab = tabs.get_tab_count() - 1
 	_button(navigation,"Sprite Studio",open_studio)
+	_button(navigation,"Item Spawner",open_item_spawner)
 	var locations := GridContainer.new()
 	locations.columns = 2
 	locations.add_theme_constant_override("h_separation", 12)
@@ -211,6 +219,7 @@ func _ready() -> void:
 	var floor_count: int = preload("res://expedition/layout.gd").FLOOR_COUNT
 	for floor_index in range(1, floor_count + 1):
 		_button(locations, "Floor %d" % floor_index, navigate.emit.bind("floor:" + str(floor_index))).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_build_item_spawner()
 	show_teleports(false)
 
 	var actions := HBoxContainer.new()
@@ -324,11 +333,115 @@ func _add_slider(parent: Control, entry: Array, data: Dictionary) -> void:
 		status.text = "Unsaved changes"
 	)
 
+func _build_item_spawner() -> void:
+	var page:=_tab("Item Spawner")
+	item_spawner_tab=tabs.get_tab_count()-1
+	var title_label:=Label.new()
+	title_label.text="Inventory catalogue"
+	title_label.add_theme_font_size_override("font_size",22)
+	title_label.add_theme_color_override("font_color",GOLD)
+	page.add_child(title_label)
+	var explanation:=Label.new()
+	explanation.text="Grant an item to the backpack of the active saved run."
+	page.add_child(explanation)
+	spawn_search=LineEdit.new()
+	spawn_search.placeholder_text="Search item name or ID…"
+	page.add_child(spawn_search)
+	spawn_picker=OptionButton.new()
+	spawn_picker.fit_to_longest_item=false
+	spawn_picker.custom_minimum_size.y=34
+	page.add_child(spawn_picker)
+	var quantity_row:=HBoxContainer.new()
+	var quantity_label:=Label.new()
+	quantity_label.text="Quantity"
+	quantity_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	quantity_row.add_child(quantity_label)
+	spawn_quantity=SpinBox.new()
+	spawn_quantity.min_value=1
+	spawn_quantity.max_value=9999
+	spawn_quantity.step=1
+	spawn_quantity.value=1
+	quantity_row.add_child(spawn_quantity)
+	page.add_child(quantity_row)
+	spawn_note=Label.new()
+	spawn_note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	spawn_note.custom_minimum_size.y=56
+	spawn_note.add_theme_color_override("font_color",GOLD)
+	page.add_child(spawn_note)
+	spawn_button=_button(page,"Add item to backpack",_grant_spawn_choice)
+	_button(page,"Back to Navigation",open_navigation)
+	spawn_search.text_changed.connect(_populate_spawn_items)
+	spawn_picker.item_selected.connect(func(_index): _update_spawn_choice())
+	tabs.tab_changed.connect(func(index):
+		if index==item_spawner_tab: _populate_spawn_items(spawn_search.text))
+	_populate_spawn_items("")
+
+func _populate_spawn_items(filter: String) -> void:
+	var previous:=_spawn_item_id()
+	spawn_picker.clear()
+	var selected:=0
+	var query:=filter.strip_edges().to_lower()
+	for id: String in Gear.registered_ids():
+		var words: String=Gear.item_info(id).label
+		if not query.is_empty() and query not in words.to_lower() and query not in id.to_lower(): continue
+		spawn_picker.add_item(words)
+		var index:=spawn_picker.item_count-1
+		spawn_picker.set_item_metadata(index,id)
+		if id==previous: selected=index
+	if spawn_picker.item_count>0: spawn_picker.select(selected)
+	_update_spawn_choice()
+
+func _spawn_item_id() -> String:
+	if not is_instance_valid(spawn_picker) or spawn_picker.selected<0: return ""
+	return str(spawn_picker.get_item_metadata(spawn_picker.selected))
+
+func _spawn_host_available() -> bool:
+	return is_instance_valid(studio_host) and studio_host.has_method("spawn_item") and not studio_host.run.is_empty() and studio_host.run.hp>0
+
+func _update_spawn_choice() -> void:
+	var id:=_spawn_item_id()
+	var stack:=Gear.stackable(id)
+	spawn_quantity.max_value=9999 if stack else 1
+	spawn_quantity.editable=stack
+	spawn_button.disabled=id.is_empty() or not _spawn_host_available()
+	if id.is_empty():
+		spawn_note.text="No matching items."
+		return
+	var info:Dictionary=Gear.item_info(id)
+	spawn_note.text=info.description
+	if not _spawn_host_available(): return
+	var amount:int=0
+	if id in Gear.PROVISIONS: amount=int(studio_host.run.get(id,0))
+	elif id=="torch": amount=studio_host.inventory.torch_count()
+	elif Gear.MATERIALS.has(id): amount=studio_host.inventory.material_count(id)
+	else: amount=int(studio_host.inventory.owns(id))
+	spawn_note.text+="\nIn inventory: %d"%amount
+	if not stack and amount>0:
+		spawn_note.text+="  ·  Unique equipment already owned"
+		spawn_button.disabled=true
+	elif id in Gear.LOCKED: spawn_note.text+="  ·  Equipment revision locked (can be carried)"
+
+func _grant_spawn_choice() -> void:
+	var id:=_spawn_item_id()
+	if spawn_button.disabled or not _spawn_host_available(): return
+	var quantity:=int(spawn_quantity.value)
+	if studio_host.spawn_item(id,quantity):
+		status.text="Added %d × %s"%[quantity,Gear.item_info(id).label]
+	else: status.text="Item could not be added or saved."
+	_update_spawn_choice()
+
+func open_item_spawner() -> void:
+	if not _spawn_host_available(): return
+	show_settings(false)
+	tabs.current_tab=item_spawner_tab
+	_populate_spawn_items(spawn_search.text)
+
 func show_teleports(available: bool) -> void:
 	cycle_picker.visible=available and is_instance_valid(studio_host) and not studio_host.run.is_empty()
 	if cycle_picker.visible:
 		cycle_picker.select(cycle_picker.get_item_index(int(studio_host.run.cycle_seconds)))
 	tabs.set_tab_hidden(teleport_tab, not available)
+	tabs.set_tab_hidden(item_spawner_tab,not available)
 	tabs.set_tab_hidden(style_tab, available)
 
 func show_startup() -> void:
@@ -401,7 +514,8 @@ func open_studio() -> void:
 	editor.model.set_sword_tattering(float(values.get("sword_tattering",0.)))
 	studio=editor
 	if is_instance_valid(studio_host):
-		editor.model.equip(studio_host.inventory.body)
+		editor.model.equip(studio_host.inventory.body,studio_host.inventory.accessories)
+		editor.model.lantern_lit=studio_host.inventory.is_lit("lantern")
 		editor.model.look.merge(studio_host.inventory.appearance,true)
 		editor.apply_loadout=studio_host.apply_studio
 	editor.theme=panel.theme

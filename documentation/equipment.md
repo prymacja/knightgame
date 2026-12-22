@@ -1,8 +1,8 @@
 # Equipment
 
-The [Playable Demo](playable-demo.md) uses the same inventory and armor rules with a separate saved loadout for each run. The expedition tracks rations, oil and potions as integer stacks in the backpack. Torches have one active inventory entry and a count of full spares; they can be purchased repeatedly.
+The [Playable Demo](playable-demo.md) uses the same inventory and armor rules with a separate saved loadout for each run. The expedition tracks rations, oil and potions as integer stacks in the backpack. The 21 collectible/material IDs are separate persistent stacks, each represented by one backpack cell. They are registered and spawnable placeholders, not yet usable consumables. The historic internal `fuel` key exclusively means lamp Oil; the UI has no generic fuel item. Torches have one active inventory entry and a count of full spares; they can be purchased repeatedly.
 
-Press **E** to open or close equipment in the Demo Dungeon, World Map, Town Map or shop. Drag items between the backpack, eight body slots and the shared equipped accessory area. The preview uses the live wardrobe. Temporary icons in `item_icons.gd` render isolated gear with the selected dyes and heraldry. Supplies, the ring and locked weapons have dedicated pixel icons.
+Press **E** to open or close equipment in the Demo Dungeon, World Map, Town Map or shop. Drag items between the backpack, eight body slots and the shared equipped accessory area. The preview uses the live wardrobe. The inventory uses [45 individually authored 32×32 native illustrations](item-icons.md), independent of the current knight pose, dyes or heraldry. Backpack scrolling keeps every registered item accessible, even when the spawner grants the entire catalogue.
 
 | Area | Purpose |
 | --- | --- |
@@ -10,15 +10,15 @@ Press **E** to open or close equipment in the Demo Dungeon, World Map, Town Map 
 | Chest | Outer cuirass/plate, or an available torso armor piece. |
 | Padding and mail layer | Gambeson and mail can be worn underneath plate. All intact armor layers reduce incoming damage. |
 | Tunic and surcoat | Independent underlayer and outer garment. |
-| Either hand | Sword, mace, shield, torch or lantern. A torch can attack when there is no other weapon. Only one shield can be equipped. |
-| Equipped accessories | Shared area for rings and future accessories. |
+| Either hand | Sword, spear, mace, shield, torch or lantern. A single item or empty hands are valid; two occupied hands must be weapon + shield or weapon + handheld light, in either order. A torch can attack when there is no other weapon. Dual weapons, shields and lights (and shield + light without a weapon) are refused. |
+| Equipped accessories | Shared area for rings and the wearable lantern. The lantern can move from a hand or backpack to an accessory slot, hanging from a hooked back rod. It frees both hands and cannot coexist with a second equipped light. |
 | Backpack | Holds unequipped and purchased items. Equipping gear into an occupied body slot swaps compatible items or moves the replaced item into the first free backpack cell. |
 
 The starting loadout contains a sword, a shield, a helmet and a chestplate. Those armor pieces preserve the demo's base damage. Removing the helmet raises damage to 120% of base, removing the chestplate raises it to 130%, and removing both raises it to 150%.
 
 The functioning town shop sells a Reinforced Helm for 5 gold, a Reinforced Cuirass for 7 and a Copper Ring for 3. Reinforced armor lowers incoming damage below the original base when worn. The ring occupies the accessory area. Gold and items belong to the current session. Damaged armor, shields and maces can be repaired at the Armorer; the price is 60% of the item price times missing condition, rounded up to at least one gold.
 
-The body slots show larger square icons than the accessory and backpack grids. Dragging picks the icon up from its original cell and centers it under the cursor. An invalid drop returns it to that cell. Both grids keep the chosen squares and save gaps between items. Hover over an occupied cell to immediately see the item name, slot, effect, protection where applicable, price and resale value. The tooltip has an opaque background and shares the menu's CRT pass. Resale values are display-only and use half the listed price rounded down.
+The body slots show larger square icons than the accessory and backpack grids. Dragging picks the icon up from its original cell and centers it under the cursor. An invalid drop returns it to that cell. Both grids keep the chosen squares and save gaps between items. They scroll when needed. Hand validation is transactional, including swaps/Studio grants, and old illegal pairs are stowed without losing distinct items or their condition. Hover over an occupied cell to immediately see the item name, slot, effect, protection where applicable, price and resale value. The tooltip has an opaque background and shares the menu's CRT pass. Resale values are display-only and use half the listed price rounded down.
 
 
 New Game Demo runs start with a full torch and surcoat in the backpack in addition to the existing loadout. These gifts are granted once; loading an old run does not grant them again. Bonus chest and destructible equipment enters the usual inventory; duplicates of unique items convert to half-price gold.
@@ -30,10 +30,10 @@ Condition is tracked per unique gear ID, persists through slot changes, and is s
 | Item | Condition and depletion | Restoration |
 | --- | --- | --- |
 | Torch | 180 seconds of active lit play per torch; spent torches vanish and immediately draw the next full spare into the same hand. A stowed torch does not burn. | Buy additional torches at the Provisioner. |
-| Lantern | 360 seconds of active lit play per fill; at zero it stays equipped but has no lit wick or light. | Refill with one Oil from Equipment, Provisioner, or Calm camp. |
+| Lantern | 360 seconds of active lit play per fill in a hand or on the back-mounted hook; at zero it stays equipped but has no lit wick or light. A mounted lantern does not provide weak guard by itself. | Refill with one Oil from Equipment, Provisioner, or Calm camp. |
 | Armor | All intact worn protective pieces reduce HP damage together. The outermost intact torso layer alone loses condition on an unblocked hit (8% for a normal 16-point hit, 14% for an elite 28-point hit); plate → mail → gambeson → head protection. The breaking hit still benefits from its armor. Decorative tunic/surcoat do not wear. | Repair at Armorer; broken pieces give no protection until repaired. |
-| Shield | Separate permanent condition from the regenerative guard barrier: normal block 6%, perfect parry 1.8%; wooden shields wear 1.55×, bucklers 1.2×. Zero condition disables guard even if the barrier recovers. | Repair at Armorer. |
-| Sword / spear | Sharpness falls 2% once per successful swing, never on a miss or per enemy. Damage scales linearly from 100% at full sharpness to 50% when dull. | Sharpen Edged Weapons at a Calm camp restores all carried edged weapons. Spear and greatsword already support sharpness data and sharpening but remain locked pending their combat animation revision. |
+| Shield | Separate permanent condition from the regenerative guard barrier: normal block 6%, perfect parry 1.8%; wooden shields wear 1.55×, bucklers 1.2×. Wooden guard has a 65-point temporary pool versus metal/buckler 100, with faster recharge and a 3-second broken recovery (iron 5). Zero permanent condition disables guard even if the barrier recovers. | Repair at Armorer. |
+| Sword / spear | Sharpness falls 2% once per successful swing, never on a miss or per enemy. Damage scales linearly from 100% at full sharpness to 50% when dull. | Sharpen Edged Weapons at a Calm camp restores all carried edged weapons. The spear is now usable one-handed; the greatsword remains a carry-only placeholder. Both retain sharpness data. |
 | Mace | No sharpness. Structural condition falls 1% per successful swing; damage stays full while usable and it cannot begin a new attack at zero. | Repair at Armorer, not camp sharpening. |
 | Rations / oil / potions | Integer stack counts. One ration supports recovery; one oil fills the lantern; one potion restores up to 35 HP. | Buy at Provisioner, use oil and potions in Equipment or at a Calm camp. |
 
@@ -41,7 +41,7 @@ Game weapon-trail weathering is the exact inverse of equipped sword sharpness or
 
 ## Sprite Studio
 
-Use **Escape → Navigation → Sprite Studio** in Game Demo. **Save & Equip** grants selected items at no gold cost, moves displaced gear into free backpack cells and saves the active run. Undo unsaved edits by returning to Navigation. Studio skin, hair, beard and dye choices persist independently of subsequent equipment swaps. The admin R randomizer samples the same basic cosmetic swatches as Sprite Studio and rolls a fresh editable crest. A normal Save & Equip still preserves the character's existing heraldry.
+Use **Escape → Navigation → Sprite Studio** in Game Demo. **Save & Equip** grants selected items at no gold cost, moves displaced gear into free backpack cells and saves the active run. Undo unsaved edits by returning to Navigation. Studio skin, hair, beard and dye choices persist independently of subsequent equipment swaps. The admin R randomizer samples the same basic cosmetic swatches as Sprite Studio and rolls a fresh editable crest. A normal Save & Equip still preserves the character's existing heraldry. Studio disables handheld-light choices while the lantern is mounted and prevents illegal dual-hand pairs.
 
 ## Code ownership
 
@@ -50,3 +50,7 @@ Use **Escape → Navigation → Sprite Studio** in Game Demo. **Save & Equip** g
 - The game uses `can_attack()`, `can_guard()` and `damage_multiplier()` when resolving combat. The shop uses `shop_items()`, `owns()` and `buy()`. Add new items to the catalog and update the mechanical checks where warranted.
 
 To check the system, unequip the sword and shield and attempt each action, then restore both items. Compare damage with the starting set and with each armor slot empty. Earn gold, buy an item, confirm it appears in the backpack, then replace the equipped piece and confirm the original piece returns to the backpack.
+
+## Item Spawner and item illustrations
+
+In Game Demo, open **Escape → Navigation → Item Spawner**. Filter by label or ID, select an item, choose a quantity for stackable supplies or materials, and grant it to the active saved run. Unique gear cannot be duplicated; torches retain full reserve instances and materials use counted stacks. A failed save rolls back the grant. Locked greatswords can be carried for future development but not equipped. The new native icon sheet provides individual art for every registry ID.

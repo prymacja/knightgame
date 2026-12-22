@@ -123,6 +123,12 @@ try {
         Invoke-GodotCheck 'Game-flow check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/game_flow.gd') 'PASS Navigation opens tavern in the current run'
         Write-Host 'Checking cold and warm floor loading...'
         Invoke-GodotCheck 'Floor loading check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/floor_loading_test.gd') 'Floor loading audit failures 0'
+        Write-Host 'Checking combined combat and equipment expansion...'
+        Invoke-GodotCheck 'Major expansion integration check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/major_expansion_integration.gd') 'Major expansion integration failures 0'
+        Invoke-GodotCheck 'Spear/mace live contact check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/spear_mace_test.gd', '--', '--live-only') '; failures 0'
+        Write-Host 'Checking surface travel and inventory spawner...'
+        Invoke-GodotCheck 'Surface travel check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/surface_travel_test.gd') 'Surface travel audit failures 0'
+        Invoke-GodotCheck 'Inventory spawner and icon check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/inventory_spawner_test.gd', '--', '--icons-ready') 'Inventory/Spawner failures: 0'
         Write-Host 'All Abbey4 checks passed.'
         exit 0
     }

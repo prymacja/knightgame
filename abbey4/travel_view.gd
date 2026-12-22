@@ -150,7 +150,7 @@ func _draw() -> void:
 		_draw_centered(landmark.label, Vector2(box.get_center().x, box.end.y + 24), 17, TEXT)
 	_draw_knight()
 	draw_set_transform(Vector2.ZERO, 0.0, scale_factor)
-	_draw_centered("Town Map", Vector2(640, 66), 34, TEXT)
+	_draw_centered("Town Map", Vector2(640, 80 if expedition_mode else 66), 34, TEXT)
 	if show_instructions:
 		_draw_centered("WASD or arrows to move   |   Space or Enter nearby   |   Click a marker", Vector2(640, 682), 19, TEXT)
 
@@ -166,7 +166,7 @@ func _draw_knight() -> void:
 	var frame := floori(elapsed * (12.0 if is_walking else 3.0)) % int(knight.CLIPS[clip])
 	if inventory:
 		knight.look.merge(inventory.appearance, true)
-		knight.equip(inventory.body)
+		knight.equip(inventory.body,inventory.accessories)
 		knight.lantern_lit=inventory.is_lit("lantern")
 	if knight.render(clip, frame, heading, elapsed): fine_knight=ImageTexture.create_from_image(knight.fine_pixels())
 	draw_rect(Rect2(player - Vector2(13, 2), Vector2(26, 5)), Color(0.0, 0.0, 0.0, 0.28))
