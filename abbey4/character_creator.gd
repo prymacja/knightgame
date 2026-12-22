@@ -5,7 +5,7 @@ signal character_confirmed(profile: Dictionary)
 
 const CATALOG_PATH := "res://data/character_creator.json"
 const Studio=preload("res://heraldry_studio.gd")
-const Heraldry=preload("res://heraldry.gd")
+const Heraldry = preload("res://heraldry.gd")
 const CHOICES := {
 	"skinTone": ["lightest", "medium", "darkest"],
 	"hairstyle": ["short", "long", "bald", "shaved", "tonsure"],
@@ -44,10 +44,10 @@ var _continue: Button
 var _portrait: Control
 var _crest_view:=TextureRect.new()
 var _crest_roll:Button
-var _crest:=""
-var _custom:={}
-var _studio_button:Button
-var studio:Control
+var _crest := ""
+var _custom := {}
+var _studio_button: Button
+var studio: Control
 var _confirmation: ConfirmationDialog
 
 
@@ -107,7 +107,8 @@ func _panel_style(fill: Color, edge: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = fill
 	style.border_color = edge
-	style.set_border_width_all(1)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(5)
 	return style
 
 
@@ -120,11 +121,24 @@ func _build_ui() -> void:
 	colors.set_color("font_color", "Label", INK)
 	colors.set_color("font_color", "Button", INK)
 	colors.set_color("font_color", "OptionButton", INK)
-	colors.set_stylebox("panel", "PanelContainer", _panel_style(Color("171716"), Color("625442")))
+	for state in ["normal","focus","read_only"]:
+		var well:=_panel_style(Color("191715"),Color("513e30") if state!="focus" else GOLD)
+		well.content_margin_left=10
+		well.content_margin_right=10
+		colors.set_stylebox(state,"LineEdit",well)
+	colors.set_color("font_color","LineEdit",INK)
+	colors.set_color("font_uneditable_color","LineEdit",QUIET)
+	colors.set_stylebox("panel", "PanelContainer", _panel_style(Color("171716"), Color("644435")))
 	for control_type in ["Button", "OptionButton"]:
-		colors.set_stylebox("normal", control_type, _panel_style(Color("22211e"), Color("625442")))
+		colors.set_stylebox("normal", control_type, _panel_style(Color("22211e"), Color("644435")))
 		colors.set_stylebox("hover", control_type, _panel_style(Color("302a22"), Color("a18455")))
 		colors.set_stylebox("pressed", control_type, _panel_style(Color("3c3123"), Color("d2ac70")))
+	for state in ["normal","hover","pressed"]:
+		var dropdown:=colors.get_stylebox(state,"OptionButton") as StyleBoxFlat
+		dropdown.content_margin_left=11
+		dropdown.content_margin_right=10
+		dropdown.content_margin_top=5
+		dropdown.content_margin_bottom=5
 	theme = colors
 
 	var backdrop := ColorRect.new()
@@ -135,25 +149,22 @@ func _build_ui() -> void:
 	add_child(outer)
 	outer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["top", "bottom", "left", "right"]:
-		outer.add_theme_constant_override("margin_" + side, 55)
+		outer.add_theme_constant_override("margin_" + side, 44 if side in ["top","bottom"] else 55)
 	var layout := _column(outer, 18)
 	var header := HBoxContainer.new()
 	layout.add_child(header)
 	var title := _label(header, "Character Creator", 32, GOLD)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_button(header, "Back", func(): back_requested.emit())
+	_button(header, "Back without saving", func(): back_requested.emit())
 	var columns := HBoxContainer.new()
 	columns.add_theme_constant_override("separation", 20)
 	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	layout.add_child(columns)
 
 	var identity := _section(columns, "Identity")
+	identity.add_theme_constant_override("separation", 9)
 	_identity_title = _label(identity, "", 30, GOLD)
 	_identity_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	var rolls := HBoxContainer.new()
-	identity.add_child(rolls)
-	_button(rolls, "Roll Name", _roll_name).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_button(rolls, "Roll Cognomen", _roll_cognomen).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var details := HBoxContainer.new()
 	details.add_theme_constant_override("separation", 16)
 	identity.add_child(details)
@@ -162,53 +173,88 @@ func _build_ui() -> void:
 	name_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cognomen_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_label(name_column, "Name")
-	_name_edit = _field(name_column, profile.get("name", "John"), true)
-	_name_feedback = _label(name_column, "", 17, QUIET, true)
-	_name_feedback.custom_minimum_size.y = 70
+	var name_row:=HBoxContainer.new()
+	name_column.add_child(name_row)
+	_name_edit = _field(name_row, profile.get("name", "John"), true)
+	Studio.dice(name_row,"Roll name",_roll_name)
+	# Long patronage lists must leave the arms and world seed reachable.
+	var feedback_scroll := ScrollContainer.new()
+	feedback_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	feedback_scroll.custom_minimum_size.y = 92
+	name_column.add_child(feedback_scroll)
+	_name_feedback = _label(feedback_scroll, "", 17, QUIET, true)
+	_name_feedback.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_name_edit.text_changed.connect(func(_value: String): feedback_scroll.scroll_vertical = 0)
 	_label(cognomen_column, "Cognomen")
-	_cognomen = _field(cognomen_column, profile.get("cognomen", "The Brave"), false)
-	_cognomen_note = _label(cognomen_column, "Roll from generic and appearance-linked cognomens.", 17, QUIET, true)
+	var cognomen_row:=HBoxContainer.new()
+	cognomen_column.add_child(cognomen_row)
+	_cognomen = _field(cognomen_row, profile.get("cognomen", "The Brave"), false)
+	Studio.dice(cognomen_row,"Roll cognomen",_roll_cognomen)
+	_cognomen_note = _label(cognomen_column, "Roll a title from your appearance or the common pool.", 17, QUIET, true)
 	_cognomen_note.custom_minimum_size.y = 44
-	_label(identity, "Coat of Arms", 23, GOLD)
 	var arms:=HBoxContainer.new()
+	arms.size_flags_vertical=SIZE_EXPAND_FILL
+	arms.add_theme_constant_override("separation",24)
 	identity.add_child(arms)
-	_crest_view.custom_minimum_size=Vector2(112,128)
+	var frame:=PanelContainer.new()
+	frame.add_theme_stylebox_override("panel",_panel_style(Color("100f0e"),Color("694638")))
+	frame.custom_minimum_size=Vector2(222,170)
+	arms.add_child(frame)
 	_crest_view.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	_crest_view.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_crest_view.texture_filter=TEXTURE_FILTER_NEAREST
-	arms.add_child(_crest_view)
-	var actions:=_column(arms,8)
+	var inset:=MarginContainer.new()
+	for edge in ["top","bottom","left","right"]: inset.add_theme_constant_override("margin_"+edge,12)
+	frame.add_child(inset)
+	inset.add_child(_crest_view)
+	var tools:=_column(arms,12)
+	tools.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	tools.alignment=BoxContainer.ALIGNMENT_CENTER
+	_label(tools,"Coat of Arms",23,GOLD)
+	var actions:=HBoxContainer.new()
+	actions.add_theme_constant_override("separation",8)
+	tools.add_child(actions)
 	_studio_button=_button(actions,"Edit crest",_open_studio.bind(false))
-	_crest_roll=_button(actions,"Roll arms",_roll_crest)
-	_crest=Heraldry.profile_id(profile)
-	_custom=profile.get("arms",{}).duplicate(true)
+	_studio_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_crest_roll=Studio.dice(actions,"Roll coat of arms",_roll_crest)
+	_crest = Heraldry.profile_id(profile)
+	_custom = profile.get("arms",{}).duplicate(true)
 	_refresh_arms()
-	_continue = _button(identity, "Continue", _submit)
-	_result = _label(identity, "", 17, GOLD, true)
 
 	var appearance := _section(columns, "Appearance")
 	var appearance_layout := HBoxContainer.new()
 	appearance_layout.add_theme_constant_override("separation", 18)
 	appearance.add_child(appearance_layout)
-	var fields := _column(appearance_layout, 8)
+	var fields := _column(appearance_layout, 6)
 	fields.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_select(fields, "Skin tone", "skinTone", ["Light", "Medium", "Dark"])
 	_select(fields, "Hairstyle", "hairstyle", ["Short", "Long", "Bald", "Shaved", "Tonsure"])
 	_select(fields, "Hair color", "hairColor", ["Brown", "Blonde", "Dark", "Red", "Gray", "White"])
 	_select(fields, "Beard", "beard", ["None", "Short", "Full"])
+	var likeness:=_column(appearance_layout,12)
 	_portrait = Control.new()
-	_portrait.custom_minimum_size = Vector2(148, 180)
+	_portrait.custom_minimum_size = Vector2(178, 212)
 	_portrait.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_portrait.draw.connect(_draw_portrait)
-	appearance_layout.add_child(_portrait)
+	likeness.add_child(_portrait)
+	Studio.dice(likeness,"Roll appearance",_roll_appearance)
 	_label(appearance, "Unlocked cognomens", 19, GOLD)
 	_unlocked = _label(appearance, "", 17, QUIET, true)
+	_unlocked.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	_result = _label(appearance, "", 17, GOLD, true)
+	_continue = _button(appearance, "Continue  ·  Save character", _submit)
+	_continue.custom_minimum_size.y=54
+	_continue.add_theme_font_size_override("font_size",23)
+	for state in ["normal","hover","pressed","focus"]:
+		_continue.add_theme_color_override("font_"+state+"_color",Color("ebc98e"))
+		_continue.add_theme_stylebox_override(state,_panel_style(Color("3c3123") if state=="normal" else Color("503e27"),GOLD))
 	if _roster.is_empty():
 		_label(layout, "Name data is unavailable.", 16, QUIET)
 
 	if expedition_setup:
 		var seed_field := LineEdit.new()
 		seed_field.placeholder_text = "World seed (optional)"
+		seed_field.custom_minimum_size.y=36
 		seed_field.max_length = 11
 		seed_field.text = seed_override
 		seed_field.text_changed.connect(func(value: String): seed_override = value)
@@ -259,6 +305,13 @@ func _section(parent: Control, heading: String) -> VBoxContainer:
 func _button(parent: Control, caption: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.text = caption
+	for state in ["normal","hover","pressed"]:
+		var box:=theme.get_stylebox(state,"Button").duplicate() as StyleBoxFlat
+		box.content_margin_left=15
+		box.content_margin_right=15
+		box.content_margin_top=5
+		box.content_margin_bottom=5
+		button.add_theme_stylebox_override(state,box)
 	button.custom_minimum_size = Vector2(103, 37)
 	button.pressed.connect(action)
 	parent.add_child(button)
@@ -295,6 +348,26 @@ func _appearance() -> Dictionary:
 	for key in _choices:
 		selected[key] = CHOICES[key][_choices[key].selected]
 	return selected
+
+func _roll_appearance() -> void:
+	var before:=_appearance()
+	while before==_appearance():
+		for key in _choices:
+			_choices[key].select(randi_range(0,CHOICES[key].size()-1))
+	_refresh_appearance()
+
+static func apply_features(look: Dictionary, selected: Dictionary, previous: Dictionary={}) -> void:
+	if selected.is_empty(): return
+	# Editing only the arms must preserve custom Sprite Studio colours.
+	if selected.get("skinTone")!=previous.get("skinTone"):
+		look.skin=maxi(0,CHOICES.skinTone.find(selected.skinTone))
+	if selected.get("hairstyle")!=previous.get("hairstyle"):
+		look.hair=selected.hairstyle not in ["bald","shaved"]
+	if selected.get("beard")!=previous.get("beard"):
+		look.beard=selected.beard!="none"
+	if selected.get("hairColor")!=previous.get("hairColor"):
+		look.hair_color=HAIR.get(selected.hairColor,HAIR.brown)
+		look.beard_color=look.hair_color
 
 
 func _appearance_cognomens(selected: Dictionary) -> Array:
@@ -359,35 +432,44 @@ func _draw_portrait() -> void:
 	var selected := _appearance()
 	var skin: Color = SKIN[selected.skinTone]
 	var hair: Color = HAIR[selected.hairColor]
-	_portrait.draw_rect(Rect2(Vector2.ZERO, _portrait.size), Color("100f0e"))
-	_portrait.draw_rect(Rect2(36, 124, 76, 36), Color("45413b"))
-	_portrait.draw_rect(Rect2(60, 109, 28, 29), skin.darkened(0.25))
-	if selected.hairstyle == "long":
-		_portrait.draw_rect(Rect2(38, 40, 72, 92), hair)
-	_portrait.draw_rect(Rect2(48, 47, 52, 70), skin)
-	_portrait.draw_rect(Rect2(42, 69, 64, 15), skin)
-	_portrait.draw_rect(Rect2(54, 117, 40, 8), skin.darkened(0.11))
-	match selected.hairstyle:
-		"short", "long":
-			_portrait.draw_rect(Rect2(46, 37, 56, 20), hair)
-			_portrait.draw_rect(Rect2(46, 51, 8, 15), hair)
-			_portrait.draw_rect(Rect2(94, 51, 8, 15), hair)
-		"shaved":
-			_portrait.draw_rect(Rect2(49, 45, 50, 7), skin.lerp(hair, 0.30))
-		"tonsure":
-			_portrait.draw_rect(Rect2(46, 51, 9, 17), hair)
-			_portrait.draw_rect(Rect2(93, 51, 9, 17), hair)
-			_portrait.draw_rect(Rect2(53, 46, 42, 6), hair)
-	_portrait.draw_rect(Rect2(58, 76, 9, 4), Color("292523"))
-	_portrait.draw_rect(Rect2(81, 76, 9, 4), Color("292523"))
-	_portrait.draw_rect(Rect2(72, 87, 6, 9), skin.darkened(0.20))
-	match selected.beard:
-		"short":
-			_portrait.draw_rect(Rect2(57, 107, 34, 15), hair)
-		"full":
-			_portrait.draw_rect(Rect2(50, 98, 48, 22), hair)
-			_portrait.draw_rect(Rect2(57, 119, 34, 13), hair)
-	_portrait.draw_rect(Rect2(67, 103, 14, 3), skin.darkened(0.34))
+	_portrait.draw_rect(Rect2(Vector2.ZERO,_portrait.size),Color("100f0e"))
+	_portrait.draw_rect(Rect2(Vector2.ZERO,_portrait.size),Color("694638"),false,2.)
+	# A frontispiece cut on a six-pixel grid. Shade the brow, sockets
+	# and cheek planes independently of the chosen hair and skin.
+	var widths:=[3,6,8,9,10,10,11,11,11,11,11,11,11,11,10,10,10,10,10,9,9,9,8,8,7,6,5,3]
+	var center:=(_portrait.size*.5).floor()
+	for y in 31:
+		for x in range(-13,13):
+			var d:=absi(2*x+1)/2
+			var w:int=widths[mini(y,27)]
+			var dist:=w-d
+			var long_hair:bool=selected.hairstyle=="long" and y>=6 and y<=27 and d>=8 and d<=12-int(y>22)
+			var ear:=y>=12 and y<=17 and d==11
+			var beard:bool=selected.beard=="full" and y>=18 and d<=mini(9,31-y) and (y>22 or d>4)
+			if not long_hair and not beard and not ear and (y>=28 or dist<=0): continue
+			var c:=skin
+			var t:=.89 if x<0 else .7
+			if dist<=2 or y>=24: t-=.21
+			if y<8 and dist>3: t+=.14
+			if y in [10,11] and d>=1 and d<8: t=.46
+			if y in [12,13,14] and d>=2 and d<=7: t=.32
+			if y==13 and d in [3,4,5]: t=.13 if d==4 else .77
+			if d in [5,6,7] and y in [15,16]: t+=.18
+			if y in [17,18,19] and d>4: t-=.13
+			if d<=1 and y>=12 and y<=18: t=1.13 if x<0 else .51
+			if y==18 and d in [1,2]: t=.24
+			if (y==21 and d<4) or (y==23 and d<3): t=.32
+			if ear: t=.55 if y%3 else .35
+			if selected.hairstyle=="shaved" and y<5: c=c.lerp(hair,.24)
+			var crown:bool=selected.hairstyle in ["short","long"] and (y<5+(x+14)%3 or (dist<=2 and y<13))
+			var fringe:bool=selected.hairstyle=="tonsure" and ((dist<=2 and y>=4 and y<12) or (y==6 and d<=9))
+			var stubble:bool=selected.beard!="none" and y>=18 and (y>=24 or (dist<=2 and y>=18) or (y==20 and d<5))
+			if crown or fringe or beard or stubble or long_hair:
+				c=hair
+				t=(.82 if x<0 else .55)+.13*posmod(x*3+y/4,3)
+				if y>19 or long_hair: t*=.75
+			if (x+y)%2==0: t-=.06
+			_portrait.draw_rect(Rect2(center+Vector2(x*6,(y-15)*6),Vector2(6,6)),c*Color(t,t,t,1))
 
 
 func _name_status() -> Dictionary:

@@ -172,7 +172,18 @@ func leg(hip: Vector2,foot: Vector2,fore: Vector2,far: bool,crouch: float) -> vo
 func path(clip: String,t: float,fore: Vector2) -> Vector2:
 	if clip=="Jab":
 		return fore*lerpf(.52,1.13,smoothstep(.04,.55,t))
+	# In profile a vertical stroke projects through the visor. Keep
+	# both endpoints forward of the face, including mirrored swings.
+	if modular and absf(fore.x)>.99 and clip in ["Rise","RiseReverse"]:
+		t=.5+(t-.5)*.68
 	return Blade.projected(Blade.CLIPS.find(clip),t,fore)
+
+func stroke_grip(clip:String,v:Vector2,fore:Vector2) -> Vector2:
+	var grip:=Vector2(0,-18.)+v*10.5
+	if modular and absf(fore.x)>.99 and clip in ["Rise","RiseReverse"]:
+		# Extend the wrist as the raised shoulder turns toward the visor.
+		grip+=fore*4.5*smoothstep(.15,.83,-v.y)
+	return grip
 
 func flourish(clip: String, phase: float,center: Vector2,fore: Vector2) -> void:
 	trail=true
@@ -342,14 +353,37 @@ func pose(clip: String,f: int,side: int) -> void:
 	if cut:
 		var v := path(clip,t,fore)
 		var action := smoothstep(0.,3.,f)*(1.-smoothstep(9.,13.,f))
-		var aim := Vector2(0,-18.)+v*10.5
+		var aim := stroke_grip(clip,v,fore)
 		if clip=="Jab":
 			aim=torso+fore*lerpf(-3.,11.,smoothstep(.0,.45,t))
 		grip=grip.lerp(aim,action)
+		if modular and absf(fore.x)>.99 and clip in ["Rise","RiseReverse"]:
+			# Recover around the face instead of folding through it.
+			grip+=fore*5.*sin(PI*action)
 		blade=blade.lerp(v*(32. if clip=="Jab" else 26.),action)
 		shield-=fore*2.*action
 		if f>=4 and not modular:
 			flourish(clip,(f-3.)/6.,Vector2(0,-18.),fore)
+	if modular:
+		# The far arm carries the shield ahead of the ribs in profile.
+		# Turn the shield across the chest when guarding. The rear
+		# views show its inside, with the torso occluding the far half.
+		if rear:
+			var carry:=Vector2(-6.,3.5+breath)
+			var block:=Vector2(-2.,-2.)
+			if fore.x<-.5:
+				carry=Vector2(-5.,3.+breath)
+				block=Vector2(-4.,-1.)
+			elif fore.x>.5:
+				carry=Vector2(-3.,3.+breath)
+				block=Vector2(2.,-1.)
+			shield=torso+(block if guard else carry)
+		elif fore.x<-.6 and fore.y>.3:
+			shield.x=torso.x+(-4. if guard else -3.)
+		elif fore.x>.99:
+			shield.x=torso.x+(10. if guard else 8.5)
+		elif fore.x>.6:
+			shield.x=maxf(shield.x,torso.x+9.)
 	if fallen>.0:
 		grip=grip.lerp(Vector2(0,-4),fallen)
 		blade=blade.lerp(Vector2(flip*17.,1.),fallen)
@@ -359,11 +393,12 @@ func pose(clip: String,f: int,side: int) -> void:
 	var sword_front := right.y>.3 or (not rear and right.y>-.2)
 	if cut and f>=3 and f<=10:
 		sword_front=path(clip,t,fore).y>.05
-	var shield_front := (-right.y+fore.y*(1.5 if guard else .65)>.1) and not cut
+	var shield_front := (-right.y+fore.y*(1.5 if guard else .65)>.1) and (modular or not cut)
 	var over_boot:=fore.x<-.2 and fore.y>.2
 	if modular:
 		dress({"clip":clip,"frame":f,"side":side,"fore":fore,"right":right,"flip":flip,"near":near,
 			"hip":hip,"torso":torso,"neck":neck,"hand":hand,"off":off,"grip":grip,"shield":shield,
+			"rest_hand":Vector2(0,-25)+arm_offset,
 			"blade":blade,"guard":guard,"jump":jump,"walk":walk,"cut":cut,"gait":gait,
 			"stance":stance,"crouch":crouch,"fallen":fallen,"front":sword_front,"shield_front":shield_front})
 		return

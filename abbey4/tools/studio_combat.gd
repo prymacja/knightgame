@@ -13,6 +13,36 @@ func settle() -> void:
 	for i in 5: await process_frame
 	await RenderingServer.frame_post_draw
 
+func check_guard_movement() -> void:
+	var gear=game.inventory
+	var origin: Vector2=game.player
+	var initial: Dictionary=gear.body.duplicate()
+	for pair in [["shield",.46],["wooden_shield",.58],["buckler",.70],["",.80],["torch",.80]]:
+		gear.body.left_arm=pair[0]
+		game.player=origin
+		game.velocity=Vector2.ZERO
+		for i in 12: game._knight(1./60.,Vector2.RIGHT,true)
+		game.hud._process(.2)
+		var shield: bool=gear.can_guard()
+		check(is_equal_approx(game.velocity.x,122.*game.settings.move_speed*pair[1]),"guard speed "+str(pair))
+		check(game.guard==(shield or pair[0]=="torch") and game.hud.guard_alpha==1. and
+			game.hud.weak_display==(pair[0] in ["","torch","buckler"]),"reticle and block eligibility "+str(pair))
+		await settle()
+		check(game.painting.knight.last[0]==("Guard" if shield else "Walk"),"guard walk "+str(pair))
+		if not shield:
+			game.velocity=Vector2.ZERO
+			await settle()
+			check(game.painting.knight.last[0]=="Idle","no cower at rest")
+			game.dodge=.1
+			await settle()
+			check(game.painting.knight.last[0]=="Jump","no airborne cower")
+			game.dodge=0.
+	gear.body.assign(initial)
+	game.player=origin
+	game.velocity=Vector2.ZERO
+	game._knight(1./60.,Vector2.ZERO,false)
+	game.hud._process(.2)
+
 func _initialize() -> void:
 	change_scene_to_file("res://game_flow.tscn")
 	await process_frame
@@ -41,6 +71,7 @@ func _initialize() -> void:
 	game.paused=false
 	var rig=game.painting.knight
 	var gear=game.inventory
+	await check_guard_movement()
 	var look: Dictionary=rig.DEFAULT.duplicate()
 	look.merge({"head":"nasal","right_arm":"shield","left_arm":"sword"},true)
 	check(demo.apply_studio(look) and gear.can_attack() and gear.can_guard(),"left sword with right shield")
@@ -82,6 +113,6 @@ func _initialize() -> void:
 	game.settings.guy_randomizer=true
 	key.physical_keycode=KEY_R
 	game._unhandled_input(key)
-	check(gear.appearance!= {} and gear.appearance.banner!=look.banner and demo.store.load_slot(demo.run.slot).inventory.body==gear.body,"randomized loadout saved")
+	check(gear.appearance!= {} and gear.appearance.cloth!=look.cloth and demo.store.load_slot(demo.run.slot).inventory.body==gear.body,"randomized loadout saved")
 	check(not gear.buy("spear") and not gear.buy("greatsword"),"long weapons locked")
 	quit(failures)

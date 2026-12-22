@@ -60,7 +60,7 @@ func open(project:Dictionary,roll:bool,original:Dictionary={}) -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter=MOUSE_FILTER_STOP
 	draft=project.duplicate(true)
-	draft.merge({"pattern":"plain","charge":"lion-1","colors":{}})
+	draft.merge({"pattern":"plain","charge":"coverage-lion-2","colors":{}})
 	draft.colors.merge({"field":"#913b31","pattern":"#dbad5e","charge":"#e2d5ad","outline":"#251f1b","third":"#28642f"})
 	var shade:=ColorRect.new()
 	shade.color=Color("10100f")

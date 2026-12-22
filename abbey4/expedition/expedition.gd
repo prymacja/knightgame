@@ -116,6 +116,7 @@ func _start_run() -> void:
 	inventory = Inventory.new()
 	run = store.new_run(selected_slot, seed_value, selected_profile if not selected_profile.is_empty() else STARTER)
 	Store.restore_inventory(inventory, run.inventory)
+	Creator.apply_features(inventory.appearance,run.profile.get("appearance",{}))
 	_sync_crest()
 	if not checkpoint():
 		run = {}
@@ -138,7 +139,8 @@ func _resume_slot(slot: int) -> void:
 	_restore_location()
 
 func _sync_crest() -> void:
-	inventory.appearance.crest=preload("res://heraldry.gd").profile_id(run.profile)
+	# Identity survives equipment changes and the admin appearance randomizer.
+	inventory.appearance.crest = preload("res://heraldry.gd").profile_id(run.profile)
 
 func _restore_location() -> void:
 	if run.location == "floor":
@@ -197,6 +199,7 @@ func _edit_run_character() -> void:
 	creator.profile = run.profile.duplicate(true)
 	creator.back_requested.connect(_restore_location.call_deferred)
 	creator.character_confirmed.connect(func(profile: Dictionary):
+		Creator.apply_features(inventory.appearance,profile.get("appearance",{}),run.profile.get("appearance",{}))
 		run.profile = profile.duplicate(true)
 		_sync_crest()
 		_restore_location.call_deferred()
@@ -697,17 +700,9 @@ func _show_pause() -> void:
 	pause_stage()
 	_panel("Paused")
 	_button("Continue", resume_stage)
-	var clock := OptionButton.new()
-	clock.add_theme_font_override("font", face)
-	for seconds: int in [1200, 600, 120, 30]:
-		clock.add_item("Day–night cycle   |   %s" % ("%d min" % (seconds / 60) if seconds >= 60 else "30 sec"), seconds)
-		if is_equal_approx(run.cycle_seconds, float(seconds)):
-			clock.select(clock.item_count - 1)
-	clock.item_selected.connect(func(index: int): run.cycle_seconds = float(clock.get_item_id(index)))
-	content.add_child(clock)
 	_button("Settings", _open_settings.bind(false))
 	_button("Navigation", _open_settings.bind(true))
-	_button("Suspend and Return", func():
+	_button("Save and quit", func():
 		if checkpoint():
 			_show_slots()
 	)
@@ -754,7 +749,7 @@ func resume_stage() -> void:
 		stage.process_mode = Node.PROCESS_MODE_INHERIT
 
 func equipment_allowed() -> bool:
-	return not run.is_empty() and (not suspended or surface_service == "supplies") and run.hp > 0
+	return not run.is_empty() and not stage is Creator and (not suspended or surface_service == "supplies") and run.hp > 0
 
 func supplies() -> Dictionary:
 	return {"food": run.get("food", 0), "fuel": run.get("fuel", 0)}

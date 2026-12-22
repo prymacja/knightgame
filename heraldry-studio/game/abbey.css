@@ -1,0 +1,59 @@
+/* Only loaded by the embedded game window. */
+:root {
+  --panel:#171716; --line:#625442; --muted:#c2baaa; --accent:#773426;
+  --side-width:190px; --library-width:296px;
+  background:#100f0e; color:#eee5ce; font-size:17px;
+}
+body { overflow:hidden }
+body>canvas, #knight-screen { display:block; width:100vw; height:100vh; background:#10100f }
+* { scrollbar-width:thin; scrollbar-color:#725942 #171511; accent-color:#a27947 }
+.site-header { height:77px; padding:13px 45px 8px; background:#10100f }
+.brand { color:#d2ac70; font-size:29px; font-weight:normal; text-decoration:none }
+.header-links, .header-links button { font-size:15px; font-weight:normal; color:#c2baaa }
+.header-links span { color:#695437 }
+.export-bar { height:46px; background:#171613; padding:0 40px; border-block:1px solid var(--line) }
+.project-label { opacity:1; font-size:17px; color:#d2ac70 }
+.editor-layout { height:calc(100vh - 139px); min-height:0; margin:0 22px; border:1px solid var(--line); border-top:none }
+.sidebar,.library,.toolbar,.knight-rail,.zoom-control,dialog,.popover,.floating-menu {
+  background:#171716; border-color:var(--line); color:#eee5ce; border-radius:0;
+}
+.sidebar { border-right:1px solid var(--line); padding:10px 5px }
+.nav-parent,.nav-child { font-size:16px; color:#d8cfb9; border-radius:0 }
+.nav-parent.open,.panel-heading,.dialog-head h2,.adv-ui h4 { color:#d2ac70; font-weight:normal }
+.nav-child.active,.nav-parent:hover,.nav-child:hover,.adv-ui-layer-title[aria-expanded=true] { background:#38291c; color:#ebc488 }
+.nav-child.active { box-shadow:inset 2px 0 #b18b52 }
+.library { padding:12px 16px 16px 12px; background:#1b1916 }
+.workspace { background:radial-gradient(ellipse,#38332a,#171613 74%); color:#d2ac70 }
+.board { background:none; border:none; box-shadow:none }
+.knight-rail { width:244px; flex:none; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:20px; color:#d2ac70; font-size:21px; border-left:1px solid var(--line); padding:8px }
+.knight-rail img { background:#121310; border-block:1px solid var(--line); padding-block:14px }
+.contrast-note { font-size:14px; color:#c7b598; background:#211c16; border:1px solid var(--line); border-radius:0 }
+.thumb,.adv-ui-reference,.adv-ui-layer,.archive-entry,.search-box,.selected-credit,.text-input,
+.field-row input:not([type=color]), .field-row select, .adv-ui-label select,.adv-ui-label input[type=number] {
+  border:1px solid #554838; background:#121210; color:#e4dac3; border-radius:0;
+}
+.thumb { background:#26251f; height:67px; padding:5px }
+.thumb.charge { background:#595343 }
+.thumb.selected { box-shadow:inset 0 0 0 1px #d2ac70 }
+.thumb svg,.thumb img,.adv-ui-preview,#artboard,#pixel-preview,.thumb canvas { filter:saturate(.67) brightness(.84) }
+#artboard,#pixel-preview { filter:saturate(.72) brightness(.88) drop-shadow(0 6px 11px #000b) }
+.thumb:hover,.thumb.selected,.thumb:focus-visible { background:#40392b; border-color:#c89e62 }
+.adv-ui,.adv-ui-label>span,.adv-ui-note,.panel-note,dialog p,dialog li,.field-row label { color:#c2baaa; font-size:15px }
+.tool-btn,.toolbar button,.toolbar select,.fixed-shield { color:#e1d3b1; font-size:14px }
+.toolbar { height:auto; min-height:46px; flex-wrap:wrap; padding:4px 8px; border-bottom:1px solid var(--line) }
+.toolbar button:not(.swatch),.pixel-size { background:#201e1a; border-color:var(--line) }
+.dark-button,.red-button,.panel-button,.adv-ui-button,.library-toggle {
+  background:#22211e; color:#eee5ce; border:1px solid #625442; font-size:16px;
+  border-radius:0; font-weight:normal; padding:7px 12px;
+}
+.library-toggle { padding:0 }
+#apply-game { color:#ebc98e; border-color:#b08952; background:#3c3123 }
+button:not(.swatch):not(:disabled):hover,#apply-game:hover,.tool-btn:hover,.thumb:hover { color:#ffdfaa; background-color:#372a1e; border-color:#a18455 }
+button:focus-visible,select:focus-visible,input:focus-visible { outline-color:#b89662 }
+.soft-tube::after,dialog::after {
+  content:""; position:fixed; inset:0; z-index:9999; pointer-events:none;
+  background:repeating-linear-gradient(#0000,#0002 .28vh,#0000 .556vh);
+  box-shadow:inset 0 0 20px 4px #0009;
+}
+.soft-tube,dialog { text-shadow:-1px 0 #20445488,1px 0 #913c2977,0 0 5px #b8976233 }

@@ -92,22 +92,39 @@ func _initialize():
     key(KEY_R,false)
     g = current_scene
     check(g and g.hp==100 and g.phase==g.Phase.READY,"restart")
-    # Reach is measured up to the nearest point of the enemy body.
+    # A full-extension jab can only connect through the current mask.
     d = g.enemies[0]
     g.enemies.resize(1)
+    g.phase = g.Phase.FIGHT
     g.direction = Vector2.RIGHT
     g.cut = g.Cut.THRUST
+    g.swing = .126
     g.swing_id += 1
     var full_hp = d.hp
-    d.pos = g.player+Vector2(125+d.radius,0)
+    for offset in [Vector2(160,0),Vector2(70,80),Vector2(70,0)]:
+        d.pos = g.player+offset
+        g.painting.trace_headless()
+        g._sweep()
+        if offset.y!=0 or offset.x>100:
+            check(d.hp==full_hp,"thrust misses outside its triangle")
     g._sweep()
-    check(d.hp==full_hp,"thrust stops beyond tip")
-    d.pos = g.player+Vector2(120,d.radius+5)
-    g._sweep()
-    check(d.hp==full_hp,"thrust misses off axis")
-    d.pos = g.player+Vector2(124+d.radius,0)
-    g._sweep()
-    g._sweep()
-    check(d.hp==full_hp-1.5,"thrust connects once at visible tip")
+    check(d.hp==full_hp-1.5,"thrust connects once inside triangle")
+    # Probe the last visible pixel and its immediate neighbor with a
+    # one-pixel enemy. This also catches a cached mask from an earlier pose.
+    var scene = g.painting
+    var rig = scene.knight
+    var point = (rig.strike_tip+rig.strike_grip.direction_to(rig.strike_tip)*7.).round()
+    var dot_image = Image.create_empty(1,1,false,Image.FORMAT_RGBA8)
+    dot_image.fill(Color.WHITE)
+    var dot_tex = ImageTexture.create_from_image(dot_image)
+    var bits = BitMap.new()
+    bits.create_from_image_alpha(dot_image)
+    scene.masks[dot_tex] = bits
+    for extra in [0,1]:
+        g.swing_id+=1
+        var corner = scene.trace_top+(Vector2(rig.ANCHOR)+point+Vector2(extra,0))*2.
+        scene.enemy_poses[d]=[Rect2(corner,Vector2(2,2)),dot_tex,Transform2D(0.,Vector2(.5,.5),0.,-corner*.5),Rect2(0,0,1,1),Vector2.ZERO]
+        scene._trace_trail()
+        check((scene.touched.get(d,-1)==g.swing_id)==(extra==0),"thrust boundary pixel +%d"%extra)
     print("TOTAL FAILURES ",failed)
     quit(failed)

@@ -248,19 +248,14 @@ func _devil(foe: Devil, dt: float) -> void:
 
 func _sweep() -> void:
 	super._sweep()
-	if swing_id == rubble_swing:
+	if swing_id == rubble_swing or painting.traced_id!=swing_id:
 		return
 	for rubble: Dictionary in plan.breakables:
 		if floor_state.broken.has(rubble.id):
 			continue
 		var offset: Vector2 = rubble.position - player
-		var reach := Cut.STAB_REACH if cut == Cut.THRUST else Cut.REACH
-		if offset.length() > reach + 9. or offset.length() < 1.:
-			continue
-		if cut == Cut.THRUST:
-			if absf(offset.cross(direction)) > 13. or offset.dot(direction) <= 0.:
-				continue
-		elif offset.normalized().dot(direction) < cos(Cut.HALF_ANGLE):
+		var radius: float=rocks[rubble.index].z
+		if offset.length_squared()>pow(220.+radius,2) or not painting.overlaps_rock(rubble.position,radius):
 			continue
 		if not _clear_path(player, rubble.position - offset.normalized() * (rocks[rubble.index].z + 1.)):
 			continue

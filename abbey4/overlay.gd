@@ -2,7 +2,6 @@ extends Node2D
 
 const StyleHUDCatalog = preload("res://styles/catalog.gd")
 var style_hud = preload("res://styles/hud.gd").new()
-const RELICS = preload("res://art/relics.png")
 const Arms=preload("res://heraldry.gd")
 const PARCHMENT := Color("e1d3b1")
 const GOLD := Color("b19563")
@@ -20,11 +19,11 @@ var guard_fill := 1.
 func _process(delta: float) -> void:
 	var step := delta/RETICLE_FADE_SECONDS
 	var active: bool = game.hp>0 and not game.paused and game.phase!=game.Phase.WON
-	var guarding: bool = active and game.guard
+	var guarding: bool = active and (game.guard or game.shieldless_aim)
 	var aiming: bool = active and not guarding and game.inventory.can_attack() and game.swing<=0. and not game.attack_pose_hold
 	if guarding:
-		weak_display = game.inventory.has_weak_guard() or game.inventory.shield_item()=="buckler"
-		guard_fill = 1. if game.inventory.has_weak_guard() else game.barrier_shown*.01
+		weak_display = game.inventory.shield_item() in ["","buckler"]
+		guard_fill = game.barrier_shown*.01 if game.inventory.can_guard() else 1.
 	var next_sword := move_toward(sword_alpha,float(aiming),step)
 	var next_guard := move_toward(guard_alpha,float(guarding),step)
 	if next_sword!=sword_alpha or next_guard!=guard_alpha:

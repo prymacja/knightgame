@@ -111,14 +111,15 @@ func check_layers(rig) -> bool:
 		var hand: String="left_arm" if left else "right_arm"
 		if not left: rig.look.left_arm="sword"
 		for clip in ["Walk","Guard","Across"]:
-			rig.look[hand]="shield"
-			rig.render(clip,3,4)
-			var front: PackedByteArray=rig.pixels.get_data()
-			rig.look[hand]="wooden_shield"
-			rig.render(clip,3,4)
-			if rig.pixels.get_data()!=front:
-				push_error("West-facing shield shows its back")
-				return false
+			for heading in [0,4]:
+				rig.look[hand]="shield"
+				rig.render(clip,3,heading)
+				var front: PackedByteArray=rig.pixels.get_data()
+				rig.look[hand]="wooden_shield"
+				rig.render(clip,3,heading)
+				if rig.pixels.get_data()!=front:
+					push_error("Side-facing shield shows its back")
+					return false
 	print("PASS ",tested," pose checks and opaque surcoat comparisons")
 	return true
 
@@ -129,10 +130,20 @@ func check_anatomy(rig) -> bool:
 		rig.look=rig.DEFAULT.duplicate()
 		rig.look.merge({"head":["","","cap","nasal",""][row],"chest":"","tunic":row==4,
 			"surcoat":row==4,"right_arm":"torch" if row in [1,4] else "","left_arm":"",
-			"hair_color":Color("bd8852"),"cloth":Color("aa70ba"),"banner":Color("548875")},true)
+			"hair_color":Color("bd8852"),"cloth":Color("aa70ba"),"crest":"keep"},true)
 		for side in 8:
 			for frame in 8:
 				rig.render("Walk",frame,side)
+				if row in [2,3]:
+					var lower: int=rig.ANCHOR.y+roundi(rig.j.neck.y)
+					var cap: Image=rig.pixels.get_region(Rect2i(0,0,144,lower))
+					rig.look.hair=false
+					rig.render("Walk",frame,side)
+					if cap.get_data()!=rig.pixels.get_region(Rect2i(0,0,144,lower)).get_data():
+						push_error("Hair crosses headgear band")
+						return false
+					rig.look.hair=true
+					rig.render("Walk",frame,side)
 				if row<4:
 					for signum in [-1,1]:
 						var joint: Vector2=rig.j.hip+rig.j.right*signum*2.2

@@ -1,0 +1,227 @@
+{
+  "groups": [
+    {
+      "options": [
+        "coverage-buckle-2",
+        "coverage-buckle-5"
+      ],
+      "keep": [
+        "coverage-buckle-2",
+        "coverage-buckle-5"
+      ]
+    },
+    {
+      "options": [
+        "castle-3",
+        "extra-castle-14"
+      ],
+      "keep": [
+        "extra-castle-14"
+      ]
+    },
+    {
+      "options": [
+        "crescent",
+        "crescent-1"
+      ],
+      "keep": [
+        "crescent"
+      ]
+    },
+    {
+      "options": [
+        "cross",
+        "cross-couped-2",
+        "george-cross",
+        "reference-greek-cross"
+      ],
+      "keep": [
+        "reference-greek-cross"
+      ]
+    },
+    {
+      "options": [
+        "coverage-cross-crosslet-fitchy-1",
+        "cross-crosslet-fitchy"
+      ],
+      "keep": [
+        "cross-crosslet-fitchy"
+      ]
+    },
+    {
+      "options": [
+        "coverage-cross-formy-1",
+        "cross-formee"
+      ],
+      "keep": [
+        "coverage-cross-formy-1"
+      ]
+    },
+    {
+      "options": [
+        "coverage-cross-patonce-1",
+        "cross-patonce"
+      ],
+      "keep": [
+        "cross-patonce"
+      ]
+    },
+    {
+      "options": [
+        "coverage-crown-2",
+        "crown-2",
+        "crown-flory-7"
+      ],
+      "keep": [
+        "coverage-crown-2",
+        "crown-flory-7"
+      ]
+    },
+    {
+      "options": [
+        "extra-dolphin-6",
+        "medieval-dolphin"
+      ],
+      "keep": [
+        "medieval-dolphin"
+      ]
+    },
+    {
+      "options": [
+        "dragon-1",
+        "dragon-5",
+        "dragon-7"
+      ],
+      "keep": [
+        "dragon-1"
+      ]
+    },
+    {
+      "options": [
+        "eagle-1",
+        "eagle-2"
+      ],
+      "keep": [
+        "eagle-1",
+        "eagle-2"
+      ]
+    },
+    {
+      "options": [
+        "extra-horse-salient-1",
+        "reference-horse-passant"
+      ],
+      "keep": [
+        "extra-horse-salient-1"
+      ]
+    },
+    {
+      "options": [
+        "coverage-eye-3",
+        "coverage-eye-4"
+      ],
+      "keep": [
+        "coverage-eye-3"
+      ]
+    },
+    {
+      "options": [
+        "coverage-lion-couchant-2",
+        "medieval-lion-couchant"
+      ],
+      "keep": [
+        "medieval-lion-couchant"
+      ]
+    },
+    {
+      "options": [
+        "medieval-lion-guardant",
+        "reference-lion-guardant"
+      ],
+      "keep": [
+        "medieval-lion-guardant"
+      ]
+    },
+    {
+      "options": [
+        "coverage-lion-passant-6",
+        "lion-passant-1"
+      ],
+      "keep": [
+        "lion-passant-1"
+      ]
+    },
+    {
+      "options": [
+        "medieval-lion-queue-nowed",
+        "reference-lion-queue-nowed"
+      ],
+      "keep": []
+    },
+    {
+      "options": [
+        "coverage-lion-13",
+        "coverage-lion-2",
+        "lion-1",
+        "lion-8"
+      ],
+      "keep": [
+        "coverage-lion-2"
+      ]
+    },
+    {
+      "options": [
+        "medieval-lion-regardant",
+        "reference-lion-regardant"
+      ],
+      "keep": []
+    },
+    {
+      "options": [
+        "medieval-lion-sejant-guardant",
+        "reference-lion-sejant-guardant"
+      ],
+      "keep": [
+        "medieval-lion-sejant-guardant"
+      ]
+    },
+    {
+      "options": [
+        "medieval-lion-statant-guardant",
+        "reference-lion-statant-guardant"
+      ],
+      "keep": [
+        "medieval-lion-statant-guardant"
+      ]
+    },
+    {
+      "options": [
+        "mullet",
+        "mullet-of-5-points-1-1"
+      ],
+      "keep": [
+        "mullet"
+      ]
+    },
+    {
+      "options": [
+        "reference-sun-in-his-splendor",
+        "sun-1"
+      ],
+      "keep": [
+        "reference-sun-in-his-splendor",
+        "sun-1"
+      ]
+    },
+    {
+      "options": [
+        "reference-wyvern",
+        "reference-wyvern-erect"
+      ],
+      "keep": [
+        "reference-wyvern",
+        "reference-wyvern-erect"
+      ]
+    }
+  ]
+}

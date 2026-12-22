@@ -81,29 +81,40 @@ const OUT_OF_SCOPE_ART = new Set([
   'helm-and-mantling-2','helm-and-mantling-3','helm-and-mantling-4',
   'studio-helm','studio-crown'
 ]);
+// Review choices may hide every drawing in a group. Keep the IDs available
+// when loading older projects.
+const USER_HIDDEN_ART = new Set([
+  'medieval-lion-queue-nowed',
+  'medieval-lion-regardant',
+  'reference-lion-queue-nowed',
+  'reference-lion-regardant',
+]);
 // Several source collections contain the same charge. Prefer a single
 // selectable illustration while retaining the other IDs for saved projects.
 const ART_ALIASES = {
   'castle-3':'extra-castle-14',
-  'crown-2':'coverage-crown-2',
-  'crescent-1':'crescent',
-  'mullet-of-5-points-1-1':'mullet',
-  'cross':'reference-greek-cross','cross-couped-2':'reference-greek-cross',
-  'george-cross':'reference-greek-cross',
-  'cross-formee':'coverage-cross-formy-1',
   'coverage-cross-crosslet-fitchy-1':'cross-crosslet-fitchy',
   'coverage-cross-patonce-1':'cross-patonce',
-  'extra-dolphin-6':'medieval-dolphin',
-  'dragon-7':'dragon-1',
-  'coverage-lion-2':'lion-1','coverage-lion-13':'lion-1',
-  'coverage-lion-passant-6':'lion-passant-1',
+  'coverage-eye-4':'coverage-eye-3',
+  'coverage-lion-13':'coverage-lion-2',
   'coverage-lion-couchant-2':'medieval-lion-couchant',
+  'coverage-lion-passant-6':'lion-passant-1',
+  'crescent-1':'crescent',
+  'cross':'reference-greek-cross',
+  'cross-couped-2':'reference-greek-cross',
+  'cross-formee':'coverage-cross-formy-1',
+  'crown-2':'coverage-crown-2',
+  'dragon-5':'dragon-1',
+  'dragon-7':'dragon-1',
+  'extra-dolphin-6':'medieval-dolphin',
+  'george-cross':'reference-greek-cross',
+  'lion-1':'coverage-lion-2',
+  'lion-8':'coverage-lion-2',
+  'mullet-of-5-points-1-1':'mullet',
+  'reference-horse-passant':'extra-horse-salient-1',
   'reference-lion-guardant':'medieval-lion-guardant',
-  'reference-lion-regardant':'medieval-lion-regardant',
-  'reference-lion-queue-nowed':'medieval-lion-queue-nowed',
   'reference-lion-sejant-guardant':'medieval-lion-sejant-guardant',
   'reference-lion-statant-guardant':'medieval-lion-statant-guardant',
-  'coverage-eye-3':'coverage-eye-4'
 };
 const ART_NAMES = {
   'latin-cross':'Christian cross (Latin)',
@@ -128,6 +139,7 @@ function canonicalArtId(id) { return ART_ALIASES[id] || id; }
 function artDisplayName(art) { return ART_NAMES[art.id] || art.name; }
 function selectableArt(art) {
   return !!art && art.category!=='Top' && !OUT_OF_SCOPE_ART.has(art.id)
+    && !USER_HIDDEN_ART.has(art.id)
     && canonicalArtId(art.id)===art.id;
 }
 let nextClip = 0;

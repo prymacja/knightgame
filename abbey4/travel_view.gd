@@ -2,8 +2,8 @@ extends Control
 
 signal navigate(destination: String)
 
-const KNIGHT = preload("res://art/iron.png")
-const FRAMES = preload("res://art/iron.tres")
+var fine_knight:ImageTexture
+var knight := preload("res://wardrobe.gd").new()
 const EquipmentData = preload("res://equipment_data.gd")
 const MAP_SIZE := Vector2(1280, 720)
 const WALK_SPEED := 215.0
@@ -160,15 +160,14 @@ func _draw_centered(label: String, center: Vector2, height: int, color: Color) -
 
 func _draw_knight() -> void:
 	var clip := "Walk" if is_walking else "Idle"
-	var span: Vector2i = FRAMES.get_meta("clips")[clip]
-	var sides: int = FRAMES.get_meta("directions")[clip]
-	var heading := posmod(roundi(facing.angle() * sides / TAU), sides)
-	var frame := floori(elapsed * (12.0 if is_walking else 3.0)) % span.y
-	var index := span.x + frame * sides + heading
-	var source := Rect2(FRAMES.get_meta("cells")[index])
-	var anchor: Vector2 = FRAMES.get_meta("anchors")[index]
+	var heading := posmod(roundi(facing.angle() * 8 / TAU), 8)
+	var frame := floori(elapsed * (12.0 if is_walking else 3.0)) % int(knight.CLIPS[clip])
+	if inventory:
+		knight.look.merge(inventory.appearance, true)
+		knight.equip(inventory.body)
+	if knight.render(clip, frame, heading): fine_knight=ImageTexture.create_from_image(knight.fine_pixels())
 	draw_rect(Rect2(player - Vector2(13, 2), Vector2(26, 5)), Color(0.0, 0.0, 0.0, 0.28))
-	draw_texture_rect_region(KNIGHT, Rect2((player - anchor * 2.0).round(), source.size * 2.0), source)
+	draw_texture_rect(fine_knight, Rect2((player - Vector2(knight.ANCHOR) * 2.).round(), knight.art.get_size() * 2.), false)
 
 
 func _ask(landmark: Dictionary) -> void:

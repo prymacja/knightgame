@@ -1,10 +1,11 @@
+#include "res://crest.gdshaderinc"
 void fragment() {
 	// Keep the same crop and pixel boundary interpolation as zoom.gdshader.
 	vec2 cell=TEXTURE_PIXEL_SIZE;
 	vec2 pos=((UV-.5)*span+.5)/cell;
 	vec2 d=fract(pos)-.5;
 	vec2 uv=(floor(pos)+.5+sign(d)*max(vec2(0.),.5-(.5-abs(d))/span))*cell;
-	vec3 col=texture(TEXTURE,uv).rgb;
+	vec3 col=heraldry(texture(TEXTURE,uv).rgb,pos);
 	float lum=dot(col,LUMA);
 	if (lum<=.0001) {
 		COLOR=vec4(0.,0.,0.,1.);

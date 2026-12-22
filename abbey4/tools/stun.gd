@@ -1,5 +1,5 @@
 extends SceneTree
-# Headless uses sector contact. With a renderer the same test uses sprite masks.
+# Exercise the same pose masks in both modes.
 const DT:=1./60.
 var g
 var failures:=0
@@ -65,7 +65,10 @@ func _initialize():
 		var motion=enemy.velocity
 		g.swing_id+=1
 		g.cut=g.Cut.THRUST
+		g.swing=.126
+		g.painting.trace_headless()
 		g._sweep()
+		g.swing=0.
 		var preserved=enemy.mode==kind and enemy.hp==48.5 and enemy.velocity==motion and enemy.timer==remaining
 		for i in 90:
 			g._devil(enemy,DT)

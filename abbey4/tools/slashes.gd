@@ -5,6 +5,8 @@ func _initialize():
 	await process_frame
 	await process_frame
 	var g=current_scene
+	# Count physics steps, even if Windows presents the same frame twice.
+	g.set_physics_process(false)
 	g.phase=g.Phase.FIGHT
 	g.exploration=true
 	g.settings.attack_speed=1.4
@@ -31,6 +33,7 @@ func _initialize():
 		for wait_tick in 90:
 			g.mouse_in_window=false
 			g.paused=false
+			g._physics_process(1./60.)
 			await process_frame
 			if target.mode=="lunge":break
 		g.attack_queue=.21
@@ -41,6 +44,7 @@ func _initialize():
 		for tick in 44:
 			g.mouse_in_window=false
 			g.paused=false
+			g._physics_process(1./60.)
 			await process_frame
 			if previous>0. and g.swing>=previous:
 				stalled=true
@@ -57,7 +61,6 @@ func _initialize():
 		if not ok:
 			failures+=1
 	# Place a fresh target into the visible trail after the release has passed.
-	g.set_physics_process(false)
 	g.player = Vector2(824, -850)
 	g.direction = Vector2.RIGHT
 	g.cut = 0

@@ -12,6 +12,9 @@ func _check(ok:bool, message:String) -> void:
 		print("FAIL ",message)
 
 func _render() -> void:
+	# Hidden test windows can receive a focus-loss pause between ticks.
+	g.paused=false
+	g.painting.queue_redraw()
 	await process_frame
 	await RenderingServer.frame_post_draw
 
@@ -48,16 +51,14 @@ func _initialize() -> void:
 		await _render()
 		if g.attack_pose_hold:break
 	var id=g.swing_id
-	var origin=g.light.get_shader_parameter("trail_origin")
-	var atlas=g.painting.TURNS[g.painting.IRON]
-	var clip=g.painting.ATTACK_CLIPS[g.cut]
-	var index=atlas.get_meta("clips")[clip].x+9*atlas.get_meta("directions")[clip]
-	_check(origin==Vector2(atlas.get_meta("cells")[index].position),"renderer uses strike frame 9")
+	var rig=g.painting.knight
+	var strike=rig.spark.get_data()
+	_check(rig.j.frame==9 and not rig.spark.is_invisible() and g.light.get_shader_parameter("trail_sheet")==rig.sweep_texture,"renderer uses strike frame 9")
 	g.attack_held=true
 	for i in 8:
 		_check(g.attack_pose_hold and g.attack_linger_frames_left==8-i,"hold duration")
 		await _render()
-		_check(g.light.get_shader_parameter("trail_origin")==origin and g.swing_id==id,"same strike frame")
+		_check(rig.j.frame==9 and rig.spark.get_data()==strike and g.swing_id==id,"same strike frame")
 		_check(g.light.get_shader_parameter("trail_alpha")>.99,"steady arc")
 		g._knight(DT,Vector2.ZERO,false)
 		await _render()
@@ -87,6 +88,6 @@ func _initialize() -> void:
 	await _render()
 	_check(g.swing==0.,"zero-linger test swing ends")
 	_check(g.attack_linger_frames_left==0 and not g.attack_pose_hold,"zero slider creates no hold ticks")
-	_check(float(g.light.get_shader_parameter("trail_alpha"))<.001,"zero slider leaves no persistent trail")	
+	_check(float(g.light.get_shader_parameter("trail_alpha"))<.001,"zero slider leaves no persistent trail")
 	print("attack pose hold checks failures ",failures)
 	quit(failures)

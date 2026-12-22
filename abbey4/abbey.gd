@@ -173,7 +173,7 @@ var shield_runs: Array[Rect2] = []
 var weak_guard_runs: Array[Rect2] = []
 var weak_guard_mask: ImageTexture
 const WEAK_ORIGIN := Vector2(10.5,-13.)
-var cowering := false
+var shieldless_aim := false
 var shield_lock := 0.
 var barrier := 100.0
 var barrier_shown := 100.0
@@ -607,7 +607,8 @@ func _sync_style() -> void:
 func _process(dt: float) -> void:
 	if direct_menu_display:
 		var paused_menu: bool = paused and tuning.visible
-		direct_menu_display.present(crt and paused_menu)
+		direct_menu_display.present(crt and paused_menu,settings,true)
+		tube.set_shader_parameter("strength",settings.tube_strength)
 		tube.set_shader_parameter("enabled", crt and not paused_menu)
 	if not paused:
 		clock += minf(dt, 0.05)
@@ -814,8 +815,9 @@ func god_mode() -> bool:
 func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 	# Finish contacts from the last rendered trail before another swing can
 	# clear its mask or change its attack ID.
-	if not painting.touched.is_empty():
+	if painting.traced_id==swing_id or not painting.touched.is_empty():
 		_sweep()
+		painting.traced_id=-1
 		painting.touched.clear()
 		painting.inner_touched.clear()
 	var pose_locked:=attack_linger_frames_left>0
@@ -837,10 +839,11 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 	if repair_wait <= 0.:
 		barrier = minf(100.,barrier+dt*(25. if shield_lock>0. else 14.))
 	barrier_shown = move_toward(barrier_shown,barrier,dt*360.)
+	var ready := holding and swing <= 0 and not pose_locked and broken <= 0.
 	var weak_guard: bool = inventory.has_weak_guard()
-	var guard_ready: bool = (inventory.can_guard() and barrier > 0.) or weak_guard
-	guard = holding and guard_ready and shield_lock <= 0. and swing <= 0 and not pose_locked and broken <= 0.
-	cowering = holding and not inventory.can_guard() and broken<=0.
+	guard = ready and shield_lock <= 0. and ((inventory.can_guard() and barrier > 0.) or weak_guard)
+	# Empty hands can aim, but only a real guard can intercept a hit.
+	shieldless_aim = ready and not inventory.can_guard() and not weak_guard
 	guard_age = guard_age + dt if guard else 0.0
 	var launch: bool = dodge_queue>0 and stamina>=settings.jump_cost and dodge<=0 and broken<=0
 	# A simultaneous click and jump may spend the last few stamina points.
@@ -875,6 +878,7 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 		painting.inner_touched.clear()
 		swing_id += 1
 		guard = false
+		shieldless_aim = false
 	attack_queue = maxf(0,attack_queue-dt)
 	if attack_queue<=0:
 		queued_stab=false
@@ -882,8 +886,8 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 	if dodge <= 0 and broken <= 0 and swing <= 0 and not pose_locked:
 		stamina = minf(stamina_cap,stamina+dt*(6 if guard else 30))
 	var speed: float = 122.*settings.move_speed
-	if guard:
-		speed *= 0.46
+	if guard or shieldless_aim:
+		speed *= inventory.guard_speed_factor()
 	if swing > 0:
 		speed *= 0.32
 		var previous := swing
@@ -901,11 +905,12 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 			if dodge<=0:
 				impulse += direction * (175. if cut==Cut.THRUST else 221.*float(settings.slash_step))
 			flash = 0.48
-		if cut==Cut.THRUST:
-			if swing>0. and (swing_phase()>=4./14. if painting.directional else swing<=.285 and swing>.10):
-				_sweep()
-		elif (not painting.directional or DisplayServer.get_name()=="headless") and swing<=.285 and swing>(0. if painting.directional else .10):
+		if DisplayServer.get_name()=="headless" and swing_phase()>=4./14.:
+			painting.trace_headless()
 			_sweep()
+			painting.traced_id=-1
+			painting.touched.clear()
+			painting.inner_touched.clear()
 	velocity = velocity.move_toward(movement * speed, 1300*dt)
 	if dodge > 0:
 		velocity = dash_dir*jump_speed*minf(1.,dodge/dt)
@@ -937,34 +942,11 @@ func swing_phase() -> float:
 	return lerpf(.705,.999,smoothstep(.36,1.,t))
 
 func _sweep() -> void:
-	const INNER_SCALE:=0.922 # sqrt(.85), so the inset hitbox covers about 85% of the outer area.
 	for d in enemies:
 		var offset := d.pos-player
-		if d.hp<=0 or d.last_hit==swing_id:
+		if d.hp<=0 or d.last_hit==swing_id or painting.touched.get(d,-1)!=swing_id:
 			continue
-		var body := 30. if d.dragon else d.radius
-		var outer_hit:=false
-		var inner_hit:=false
-		if cut==Cut.THRUST:
-			var facing := hold_direction if attack_pose_hold else direction
-			var depth := offset.dot(facing)
-			var side_gap:=absf(offset.cross(facing))
-			var in_reach := depth>0. and depth<=Cut.STAB_REACH+body and side_gap<=body+3.
-			outer_hit = in_reach or painting.touched.get(d,-1)==swing_id
-			if not outer_hit:
-				continue
-			inner_hit = (in_reach and depth<=(Cut.STAB_REACH+body)*INNER_SCALE and side_gap<=(body+3.)*INNER_SCALE) or painting.inner_touched.get(d,-1)==swing_id
-		elif painting.directional and DisplayServer.get_name()!="headless":
-			outer_hit=painting.touched.get(d,-1)==swing_id
-			inner_hit=painting.inner_touched.get(d,-1)==swing_id
-			if not outer_hit:
-				continue
-		else:
-			var reach:=Cut.REACH+body
-			if offset.length()>reach or offset.normalized().dot(direction)<cos(Cut.HALF_ANGLE):
-				continue
-			outer_hit=true
-			inner_hit=offset.length()<=reach*INNER_SCALE
+		var inner_hit: bool=painting.inner_touched.get(d,-1)==swing_id
 		if not _clear_path(player,d.pos):
 			continue
 		d.last_hit = swing_id
@@ -975,7 +957,9 @@ func _sweep() -> void:
 		var force: float = 304.*settings.stab_push if cut==Cut.THRUST else 165.*settings.slash_push
 		# Refresh the lockout through the next held swing, but preserve
 		# committed attacks, including flight velocity and casting timers.
-		d.hit_stun=maxf(.32,.54/settings.attack_speed+settings.attack_linger_frames/60.)
+		# Earliest Rise contact precedes the reverse cut by up to
+		# three extra pose ticks at base speed.
+		d.hit_stun=maxf(.32,.56/settings.attack_speed+settings.attack_linger_frames/60.)
 		var committed:=d.mode in ["wind","lunge","chant"]
 		if not committed and inner_hit:
 			d.velocity=(direction if cut==Cut.THRUST else offset.normalized())*force*(.55 if d.elite else 1.)
@@ -1023,7 +1007,7 @@ func guard_runs() -> Array[Rect2]:
 	return weak_guard_runs if inventory.has_weak_guard() or inventory.shield_item()=="buckler" else shield_runs
 
 func shield_pose() -> bool:
-	return guard and not inventory.has_weak_guard()
+	return guard and inventory.can_guard()
 
 func _contact_distance(ray: Vector2, radius: float) -> float:
 	if not guard or ray.dot(direction)<=0.:

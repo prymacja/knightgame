@@ -23,6 +23,6 @@ The shield of the Trinity has a documented example in [Framlingham Church](https
 
 ## Duplicates
 
-`ART_ALIASES` in `studio.js` hides alternate IDs from the selectable gallery while preserving them for older projects. Distinct postures remain separate. The [visual review](reviews/charge-duplicates.html) shows the flagged groups and the current choices. Select any number of drawings in each group, keeping at least one, and download the choices for review.
+`ART_ALIASES` and `USER_HIDDEN_ART` in `studio.js` hide alternate IDs from the selectable gallery while preserving them for older projects. Distinct postures remain separate. The [visual review](reviews/charge-duplicates.html) shows the flagged groups and the current choices. Select any number of drawings in each group, including none, and download the choices to apply them.
 
 This is a scope and provenance review. It does not establish a medieval date for every individual drawing or every possible blazon. Reference studies retain separate records for complex arrangements and identify uncertainties.

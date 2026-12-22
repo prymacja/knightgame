@@ -147,14 +147,18 @@ func _wall(w: Rect2, strip := false) -> void:
 	if not strip and game.has_method("draw_wall_details"):
 		game.draw_wall_details(self,index)
 
-func _rock(p: Vector2, r: float) -> void:
-	var rng:=Wear.stream(p,17)
-	var edge := PackedVector2Array()
-	var index: int = game.rocks.find(Vector3(p.x,p.y,r))+game.walls.size()
-	var alpha: float = 1.
+static func rock_outline(p: Vector2,r: float,rng: RandomNumberGenerator) -> PackedVector2Array:
+	var edge:=PackedVector2Array()
 	for i in 11:
 		var ray := Vector2.from_angle(i*TAU/11)
 		edge.append((p+Vector2(0,-r*0.21)+ray*Vector2(1.0,1.12)*r*rng.randf_range(0.98,1.035)).snapped(Vector2(2,2)))
+	return edge
+
+func _rock(p: Vector2, r: float) -> void:
+	var rng:=Wear.stream(p,17)
+	var edge := rock_outline(p,r,rng)
+	var index: int = game.rocks.find(Vector3(p.x,p.y,r))+game.walls.size()
+	var alpha: float = 1.
 	var apex := p-Vector2(0.21,0.77)*r
 	var shades := ["434444","343537","23272a","383934","495049","767566","999080","7e7b6c","6f6a63","515751","424545"]
 	for i in 11:

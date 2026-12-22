@@ -60,7 +60,15 @@ Open Game Demo, start or load a run and choose Escape → Navigation → Sprite 
 
 The shared joint definitions in `iron_rig.gd` drive the legacy bake and the live renderer. `wardrobe.gd` packs independent cropped part frames and material masks into in-memory sheets on demand. A single current image pair is composed at the shared boot pivot. Changing equipment or dye never writes a combination sheet. The original attack atlas still supplies swept collision masks and trails.
 
-The Armorer sells the new equipment. The Provisioner sells the torch. The spear and greatsword are temporarily locked. Older saves retain those items in the backpack. Weapons currently share the existing attack timings, reach and damage. A wooden shield spends more barrier, a buckler uses the narrow guard arc and a shieldless knight uses a high guard pose. The plain heraldic tunic reserves the crest for future work.
+The Armorer sells the new equipment. The Provisioner sells the torch. The spear and greatsword are temporarily locked. Older saves retain those items in the backpack. Weapons share attack timings and damage. Reach follows each painted weapon. A wooden shield spends more barrier and a buckler uses the narrow guard arc. Cower is a preview-only pose.
+
+### Arms
+
+`heraldry.gd` converts transparent artwork into a distressed 33 × 41 portrait, an 18 × 26 shield face, an 18 × 14 breast motif and an 18 × 18 back motif. The field dye comes from votes near the inner rim. The front panel clears the visor and ends at the belt. Both panels follow the ribcage. Only crest pigment gets two samples per axis per art pixel. The zoom pass restores this detail after lighting and checks the visible material for occlusion. The belt, fold shadows, shield rim and material response remain separate. The skirt and vent take cues from the [Codex Manesse tournament](https://commons.wikimedia.org/wiki/File:Codex_Manesse_052r_Walther_von_Klingen_(detail_2).jpg) and [Stothard’s drawing of Aymer de Valence](https://commons.wikimedia.org/wiki/File:Portrait_of_Aymer_de_Valence,_Earl_of_Pembroke_(4672099).jpg).
+
+Run `tools/heraldry.gd` to check creator navigation, inventory art, layering and eight headings. Run `tools/studio_bridge.gd` for a native Studio roll, save, reload, tab captures and cancel check.
+
+To refresh the native catalog, run `node heraldry-studio/tools/game-catalog.cjs` from the repository root, then run Godot with `--headless --path abbey4 --script res://tools/bake_arms.gd`. Ship the compressed `abbey4/arms_catalog.res` with the game. Keep source credits in the original manifests. The gallery and renderer share the same 35 patterns and 211 charges.
 
 Run `godot --path abbey4 --fixed-fps 60 --script res://tools/wardrobe.gd` to capture the editor and eight-heading samples and check pose bounds.
 

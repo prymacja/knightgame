@@ -13,6 +13,7 @@ const OPTIONS := [
 	["slash_push","Slash knockback",0.,2.,.05,1.],
 	["stab_push","Stab knockback",0.,2.,.05,1.25],
 	["distance","Camera distance",0.,100.,1.,40.],
+	["tube_strength","VHS / CRT strength",0.,1.,.01,1.],
 	["wear","Wear",0.,2.,.05,1.],
 	["saturation","Saturation",0.,2.,.05,1.],
 	["brightness","Brightness",.1,2.5,.05,1.],
@@ -21,7 +22,7 @@ const OPTIONS := [
 ]
 const WHITE := Color("eee5ce")
 const GOLD := Color("d2ac70")
-const VISUALS := ["distance", "wear", "saturation", "brightness", "dithering"]
+const VISUALS := ["distance", "tube_strength", "wear", "saturation", "brightness", "dithering"]
 const TELEPORTS := [
 	["Character Creator", "creator"], ["World Map", "world"], ["Town", "town"],
 	["Map editor", "map_editor"],
@@ -45,6 +46,7 @@ var dungeon_exit_button: Button
 var settings_page: VBoxContainer
 var back_button: Button
 var resume_button: Button
+var cycle_picker:=OptionButton.new()
 var admin_buttons: Array[Button] = []
 var limitless_button: Button
 var title: Label
@@ -146,6 +148,13 @@ func _ready() -> void:
 	settings_page = _page(column)
 	tabs = TabContainer.new()
 	tabs.use_hidden_tabs_for_min_size = true
+	for state in ["selected","unselected","hovered"]:
+		var tab_style:=_box(Color("302a22") if state=="selected" else Color("1b1b19"),Color("665842"))
+		tab_style.content_margin_left=11
+		tab_style.content_margin_right=11
+		tab_style.content_margin_top=7
+		tab_style.content_margin_bottom=7
+		tabs.add_theme_stylebox_override("tab_"+state,tab_style)
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	settings_page.add_child(tabs)
 	var visuals := _tab("Visuals")
@@ -153,6 +162,12 @@ func _ready() -> void:
 	for entry in OPTIONS:
 		_add_slider(visuals if entry[0] in VISUALS else mechanics, entry, data)
 	var admin := _tab("Admin Commands")
+	for seconds:int in [1200,600,120,30]:
+		cycle_picker.add_item("Day–night cycle   |   %s" % ("%d min" % (seconds / 60) if seconds>=60 else "30 sec"),seconds)
+	cycle_picker.item_selected.connect(func(index:int):
+		if is_instance_valid(studio_host) and not studio_host.run.is_empty():
+			studio_host.run.cycle_seconds=float(cycle_picker.get_item_id(index)))
+	admin.add_child(cycle_picker)
 	_add_slider(admin, ["global_light", "Global light", 0., 1., .05, 0.], data)
 	var path_toggle := _admin_toggle(admin, "Show path to exit", "show_exit_path", data)
 	var enemy_toggle := _admin_toggle(admin, "Highlight enemies", "highlight_enemies", data)
@@ -288,15 +303,20 @@ func _add_slider(parent: Control, entry: Array, data: Dictionary) -> void:
 	var readout := Label.new()
 	readout.custom_minimum_size.x = 53
 	var fmt := "%.0f" if key in ["jump_cost", "distance", "attack_linger_frames"] else "%.2f×"
-	readout.text = fmt % slider.value
+	if key=="tube_strength": fmt="%.0f%%"
+	var scale_factor:=100. if key=="tube_strength" else 1.
+	readout.text = fmt % (slider.value*scale_factor)
 	row.add_child(readout)
 	slider.value_changed.connect(func(value: float):
 		values[key] = value
-		readout.text = fmt % value
+		readout.text = fmt % (value*scale_factor)
 		status.text = "Unsaved changes"
 	)
 
 func show_teleports(available: bool) -> void:
+	cycle_picker.visible=available and is_instance_valid(studio_host) and not studio_host.run.is_empty()
+	if cycle_picker.visible:
+		cycle_picker.select(cycle_picker.get_item_index(int(studio_host.run.cycle_seconds)))
 	tabs.set_tab_hidden(teleport_tab, not available)
 	tabs.set_tab_hidden(style_tab, available)
 

@@ -2,7 +2,7 @@
 
 The [Playable Demo](playable-demo.md) uses the same inventory and armor rules with a separate saved loadout for each run. The expedition tracks food and fuel counts separately and displays them in the backpack. A purchased torch uses a regular backpack or hand slot.
 
-Press **E** to open or close equipment in the Demo Dungeon, World Map, Town Map or shop. Drag items between the backpack, six body slots and the shared equipped accessory area. The knight preview uses an idle frame from the existing armor sprite atlas. Equipment affects combat mechanics. The live knight wears the equipped items.
+Press **E** to open or close equipment in the Demo Dungeon, World Map, Town Map or shop. Drag items between the backpack, six body slots and the shared equipped accessory area. The preview uses the live wardrobe. Temporary icons in `item_icons.gd` render isolated gear with the selected dyes and heraldry. Supplies, the ring and locked weapons have dedicated pixel icons.
 
 | Area | Purpose |
 | --- | --- |

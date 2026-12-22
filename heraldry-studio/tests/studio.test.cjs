@@ -81,7 +81,9 @@ test('historical selection hides excluded artwork while retaining legacy renderi
   for (const id of ['yin-yang','ugandan-shield-emblem','roman-letters-spqr']) {
     assert.equal(run(`selectableArt(artMap.get('${id}'))`),false,id);
   }
-  assert.equal(run("selectableArt(artMap.get('lion-1'))"),true);
+  const {groups}=JSON.parse(fs.readFileSync(require('node:path').join(__dirname,'../reviews/charge-choices.json'),'utf8'));
+  for(const {options,keep} of groups) for(const id of options)
+    assert.equal(run(`selectableArt(artMap.get('${id}'))`),keep.includes(id),id);
   assert.equal(run("selectableArt(artMap.get('coverage-helm-affronty-1'))"),true);
   assert.ok(urlPng(run("artUrl('roman-letters-spqr', '#123456', '#234567')")).length>0);
 });

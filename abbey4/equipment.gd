@@ -3,22 +3,20 @@ extends CanvasLayer
 signal closed
 
 const Gear = preload("res://equipment_data.gd")
-const KNIGHT = preload("res://art/iron.png")
-const TORCH_ICON = preload("res://art/torch_lit.png")
-const ATLAS = preload("res://art/iron.tres")
+var item_art := preload("res://item_icons.gd").new()
 const WHITE := Color("eee5ce")
 const GOLD := Color("d2ac70")
 const MUTED := Color("b0a78f")
 const EDGE := Color("786444")
 
 class ItemCell extends Panel:
-	const ART_SIZE := 128.0
 	var destination: String
 	var slot_index := -1
 	var item_id := ""
 	var quantity := 0
 	var details := ""
 	var drag_hidden := false
+	var icon: Texture2D
 
 	func show_item(id: String, words: String, count := 0) -> void:
 		item_id = id
@@ -29,52 +27,18 @@ class ItemCell extends Panel:
 	func _draw() -> void:
 		if item_id.is_empty() or drag_hidden:
 			return
-		var scale_factor := size / ART_SIZE
-		draw_set_transform(Vector2.ZERO, 0., scale_factor)
-		var gold := Color("bd9b60")
-		var metal := Color("a6b0ae")
-		var shadow := Color("586264")
-		var reinforced := item_id.begins_with("reinforced_")
-		if quantity > 0:
-			match item_id:
-				"food":
-					draw_rect(Rect2(24, 48, 80, 40), Color("786441"))
-					draw_rect(Rect2(30, 42, 68, 34), Color("b18f58"))
-					for x in [45, 59, 73]:
-						draw_line(Vector2(x, 48), Vector2(x - 9, 62), Color("58462f"), 5)
-				"torch":
-					draw_line(Vector2(50, 93), Vector2(70, 38), Color("896149"), 12)
-					draw_rect(Rect2(58, 25, 27, 24), Color("b18050"))
-				"fuel":
-					draw_line(Vector2(32, 73), Vector2(92, 48), Color("765842"), 15)
-					draw_line(Vector2(38, 89), Vector2(101, 69), Color("a28462"), 13)
-			draw_set_transform(Vector2.ZERO)
-			draw_string(get_theme_default_font(), Vector2(6, size.y - 6), "%d" % quantity,
-				HORIZONTAL_ALIGNMENT_LEFT, -1, 15, gold)
-			return
-		var slot: String = Gear.ITEMS[item_id].slot
-		match slot:
-			"hand":
-				draw_texture_rect(TORCH_ICON,Rect2(32,11,64,105),false)
-			"head":
-				draw_rect(Rect2(28, 27, 72, 76), gold if reinforced else shadow)
-				draw_rect(Rect2(36, 36, 56, 44), metal)
-				draw_rect(Rect2(35, 54, 57, 10), Color("171a19"))
-			"chest","outer","under":
-				draw_colored_polygon(PackedVector2Array([Vector2(20, 33), Vector2(45, 28), Vector2(64, 41), Vector2(83, 28), Vector2(108, 33), Vector2(94, 103), Vector2(34, 103)]), gold if reinforced else metal)
-				draw_rect(Rect2(48, 68, 32, 24), shadow)
-			"right_arm":
-				draw_line(Vector2(36, 94), Vector2(95, 29), metal, 13)
-				draw_line(Vector2(32, 72), Vector2(58, 97), gold, 8)
-				draw_line(Vector2(39, 88), Vector2(27, 101), gold, 8)
-			"left_arm":
-				draw_colored_polygon(PackedVector2Array([Vector2(26, 34), Vector2(102, 34), Vector2(93, 79), Vector2(64, 108), Vector2(35, 79)]), shadow)
-				draw_line(Vector2(64, 39), Vector2(64, 91), metal, 9)
-			"accessories":
-				draw_arc(Vector2(64, 69), 27, 0., TAU, 28, gold, 10, true)
-				draw_rect(Rect2(52, 33, 24, 17), Color("924e36"))
+		if icon:
+			var extent:=icon.get_size()
+			var zoom:=clampi(floori((size.x-8.)/maxf(extent.x,extent.y)),1,5)
+			var box:=Rect2(((size-extent*zoom)*.5).round(),extent*zoom)
+			draw_texture_rect(icon,box,false)
+		if quantity>0:
+			draw_string(get_theme_default_font(),Vector2(6,size.y-6),str(quantity),
+				HORIZONTAL_ALIGNMENT_LEFT,-1,15,GOLD)
 
 var inventory: Gear
+var knight := preload("res://wardrobe.gd").new()
+var figure := TextureRect.new()
 var window: Panel
 var shade: ColorRect
 var tooltip: PanelContainer
@@ -126,13 +90,6 @@ func _ready() -> void:
 	close_button.pressed.connect(close)
 	window.add_child(close_button)
 
-	var figure := TextureRect.new()
-	var art := AtlasTexture.new()
-	art.atlas = KNIGHT
-	var idle: Vector2i = ATLAS.get_meta("clips")["Idle"]
-	var side := roundi(float(ATLAS.get_meta("directions")["Idle"]) * 0.25)
-	art.region = Rect2(ATLAS.get_meta("cells")[idle.x + side])
-	figure.texture = art
 	figure.position = Vector2(128, 83)
 	figure.size = Vector2(140, 276)
 	figure.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -194,6 +151,16 @@ func close() -> void:
 func _refresh() -> void:
 	_reset_drag()
 	tooltip.hide()
+	knight.look = knight.DEFAULT.duplicate()
+	knight.look.merge(inventory.appearance,true)
+	knight.equip(inventory.body)
+	item_art.configure(knight.look)
+	if knight.render("Idle",0,2):
+		var art := AtlasTexture.new()
+		var figure_pixels:=knight.fine_pixels()
+		art.atlas = ImageTexture.create_from_image(figure_pixels)
+		art.region = Rect2(figure_pixels.get_used_rect())
+		figure.texture = art
 	gold_label.text = "Gold  %d" % inventory.gold
 	protection_label.text = "Damage taken  %d%%" % roundi(inventory.damage_multiplier()*100)
 	for slot in body_cells:
@@ -209,6 +176,7 @@ func _show_cell(cell: ItemCell, id: String) -> void:
 		words = "%s Ã—%d" % [id.capitalize(),count]
 	elif not id.is_empty() and Gear.ITEMS.has(id):
 		words = inventory.item_tooltip(id)
+	cell.icon = item_art.icon(id)
 	cell.show_item(id,words,count)
 
 func _render_items(area: Panel, destination: String, items: Array[String], columns: int, rows: int, side: int) -> void:
@@ -299,6 +267,7 @@ func _begin_drag(pointer: Vector2) -> void:
 	shade.add_child(preview)
 	preview.size = pressed_cell.size
 	preview.position = pointer-preview.size*.5
+	preview.icon = pressed_cell.icon
 	preview.show_item(pressed_cell.item_id,"",pressed_cell.quantity)
 	pressed_cell.drag_hidden = true
 	pressed_cell.queue_redraw()

@@ -125,7 +125,8 @@ func _process(_delta: float) -> void:
 	elif destination == "expedition" and active._in_floor():
 		floor_scene = active.stage
 	var crt: bool = not is_instance_valid(floor_scene) or floor_scene.crt
-	screen_display.present(crt)
+	var menu:=not is_instance_valid(floor_scene) or tuning.visible or equipment.visible or bool(floor_scene.paused)
+	screen_display.present(crt,tuning.values,menu)
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and destination == "expedition" and is_instance_valid(active):

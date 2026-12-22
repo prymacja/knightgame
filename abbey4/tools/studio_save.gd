@@ -20,7 +20,7 @@ func _initialize() -> void:
 	await process_frame
 	var editor=menu.studio
 	var look: Dictionary=editor.model.look
-	look.merge({"head":"coif","chest":"mail","tunic":true,"surcoat":true,"banner":Color("783547"),
+	look.merge({"head":"coif","chest":"mail","tunic":true,"surcoat":true,"cloth":Color("783547"),
 		"skin":2,"hair_color":Color("302118"),"right_arm":"mace","left_arm":"lantern"},true)
 	var slot: int=demo.run.slot
 	editor.save_and_equip()
@@ -37,7 +37,7 @@ func _initialize() -> void:
 	game._process(0.)
 	await RenderingServer.frame_post_draw
 	var actual: Dictionary=game.painting.knight.look
-	for key in ["skin","banner","hair_color","head","chest","surcoat","tunic","right_arm","left_arm"]:
+	for key in ["skin","cloth","hair_color","head","chest","surcoat","tunic","right_arm","left_arm"]:
 		ok=ok and actual[key]==look[key]
 	demo.pause_stage()
 	demo._open_settings(true)

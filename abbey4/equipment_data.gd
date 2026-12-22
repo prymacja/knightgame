@@ -6,7 +6,7 @@ const ITEMS := {
 	"tunic": {"label": "Belted tunic", "slot": "under", "price": 3, "description": "Long sleeves, leather boots and belt."},
 	"gambeson": {"label": "Gambeson", "slot": "chest", "price": 5, "description": "Sleeveless quilted padding.", "protection": 0.15},
 	"mail": {"label": "Chainmail", "slot": "chest", "price": 7, "description": "Linked rings over the torso.", "protection": 0.24},
-	"surcoat": {"label": "Heraldic tunic", "slot": "outer", "price": 4, "description": "Sleeveless outer layer. Undecorated."},
+	"surcoat": {"label": "Heraldic tunic", "slot": "outer", "price": 4, "description": "Sleeveless outer layer bearing your coat of arms."},
 	"cap": {"label": "Leather cap", "slot": "head", "price": 2, "description": "Soft leather head cover.", "protection": 0.05},
 	"coif": {"label": "Mail coif", "slot": "head", "price": 4, "description": "Linked hood with an open face.", "protection": 0.12},
 	"nasal": {"label": "Nasal helm", "slot": "head", "price": 6, "description": "Conical iron helm with a nasal bar.", "protection": 0.18},
@@ -57,7 +57,7 @@ func equip_studio(look: Dictionary) -> bool:
 		if item!="" and item not in next.values() and item not in backpack:
 			add_to_backpack(item)
 	body.assign(next)
-	for key in ["skin","hair","beard","hair_color","beard_color","cloth","padding","steel","banner"]:
+	for key in ["skin","hair","beard","hair_color","beard_color","cloth","padding","steel"]:
 		appearance[key]=look[key]
 	return true
 
@@ -74,6 +74,13 @@ func shield_item() -> String:
 
 func can_guard() -> bool:
 	return shield_item()!=""
+
+func guard_speed_factor() -> float:
+	match shield_item():
+		"shield": return .46
+		"wooden_shield": return .58
+		"buckler": return .70
+		_: return .80
 
 func has_torch_equipped() -> bool:
 	return body.right_arm in ["torch","lantern"] or body.left_arm in ["torch","lantern"]

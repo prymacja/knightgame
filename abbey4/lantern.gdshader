@@ -17,13 +17,11 @@ uniform float saturation=1.;
 uniform float wear=1.;
 uniform sampler2D trail_sheet : filter_nearest, repeat_disable;
 uniform vec4 trail_rect;
-uniform vec4 trail_turn;
-uniform bool over_boot=false;
 uniform float dithering=1.;
-uniform vec2 trail_origin;
 uniform float trail_alpha=0.;
 uniform vec2 player;
 uniform vec4 hand_lamp; // painted center and collision-safe shadow origin
+uniform bool held_torch;
 uniform int extra_count=0;
 uniform vec2 extra_lamps[9];
 uniform float cover[26];
@@ -387,7 +385,8 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		// Full exposure begins at the closest legal standing position.
 		sight*=perspective ? 1. : local_wall_cover ? face_exposure[owner] : smoothstep(0.,3.,normal_distance);
 	}
-	float wick_power=mix(.38,1.,carried_torch)*wick.z;
+	float pulse=held_torch ? 1.+.09*sin(clock*7.)+.04*sin(clock*15.) : 1.;
+	float wick_power=mix(.38,1.,carried_torch)*wick.z*pulse;
 	float beam=sight*wick_power*(.65*halo*halo+.67*halo);
 	if (!local_wall_cover) {
 		beam += cutaway*(1.-sight)*wick_power*(.65*halo*halo+.67*halo);
@@ -522,7 +521,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		if (lit_candle) self_lit=max(self_lit,paper*vec3(1.25,.78,.39)*brightness);
 		c=max(c*max(viewer,global_light),self_lit);
 	}
-	if (ember) c=max(c,vec3(2.4,1.44,.46)*wick.z);
+	if (ember) c=max(c,vec3(2.4,1.44,.46)*wick.z*pulse);
 	if (carrying && hero) c+=vec3(.48,.22,.045)*exp2(-dot(world-hand_lamp.xy,world-hand_lamp.xy)*.012);
 	if (cap) c*=1.-smoothstep(LINTEL,WALL_TOP,height);
 	if (perspective && wall_face) {
@@ -543,9 +542,8 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	c /= 1.+.38*c;
 	// Blend the sweep over the already lit surface. A fading white
 	// trace must never remove an existing specular highlight.
-	vec2 rel=world-trail_turn.xy;
-	vec2 local=trail_turn.xy+vec2(dot(rel,trail_turn.zw),rel.y*trail_turn.z-rel.x*trail_turn.w)-trail_rect.xy;
-	if (!cap && !lintel && trail_alpha>0. && (!hero || (over_boot && rel.y>7.)) && !bones && all(greaterThanEqual(local,vec2(0.)))
+	vec2 local=world-trail_rect.xy;
+	if (!cap && !lintel && trail_alpha>0. && !hero && !bones && all(greaterThanEqual(local,vec2(0.)))
 			&& all(lessThan(local,trail_rect.zw))) {
 		bool blocked=false;
 		vec2 ray=world+vec2(0.,24.)-player;
@@ -554,7 +552,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 			if (player.y<walls[i].w && (i==owner || crosses(walls[i],player,inv))) blocked=true;
 		}
 		if (!blocked) {
-			vec4 stroke=texelFetch(trail_sheet,ivec2(trail_origin+floor(local*.5)),0);
+			vec4 stroke=texelFetch(trail_sheet,ivec2(floor(local*.5)),0);
 			vec3 edge_color=stroke.rgb*vec3(1.42,1.31,1.12);
 
 			c=mix(c,max(c,edge_color),trail_alpha*smoothstep(.13,.83,stroke.a));

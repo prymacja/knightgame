@@ -11,7 +11,6 @@ var echo_models := {}
 const IRON = preload("res://art/iron.png")
 const PENITENT = preload("res://art/penitent_turn.png")
 const CHANTER = preload("res://art/cantor_turn.png")
-const TRAILS = preload("res://art/iron_trails.png")
 const Blade = preload("res://blade.gd")
 const ATTACK_CLIPS := Blade.CLIPS+["Jab"]
 const TURNS := {
@@ -53,7 +52,10 @@ var masks:Dictionary={}
 var enemy_poses:Dictionary={}
 var touched:Dictionary={}
 var inner_touched:Dictionary={}
-var pending_trace:Array=[]
+var traced_id:=-1
+var tracing:=false
+var trace_top:=Vector2.ZERO
+var mask_only:=false
 const INNER_SCALE:=0.922
 
 func _mask(tex:Texture2D) -> BitMap:
@@ -66,11 +68,23 @@ func _mask(tex:Texture2D) -> BitMap:
 		masks[tex]=bits
 	return masks[tex]
 
-func _trace_trail(top:Vector2,src:Rect2,center:Vector2,angle:float) -> void:
-	var turn:=Transform2D(angle,center-center.rotated(angle))
-	var inverse:=turn.affine_inverse()
-	var local_box:=Rect2(top,src.size*2.)
-	var box:=turn*local_box
+func overlaps_rock(p: Vector2,r: float) -> bool:
+	var edge:=Masonry.rock_outline(p,r,Masonry.Wear.stream(p,17))
+	var box:=Rect2(p-Vector2.ONE*r*1.5,Vector2.ONE*r*3.)
+	var area:=box.intersection(Rect2(trace_top,Vector2(knight.spark.get_size())*2.))
+	if not area.has_area(): return false
+	for y in range(floori(area.position.y*.5),ceili(area.end.y*.5)):
+		for x in range(floori(area.position.x*.5),ceili(area.end.x*.5)):
+			var point:=Vector2(x*2+1,y*2+1)
+			if knight.spark.get_pixelv(Vector2i((point-trace_top)*.5)).a>.13 and Geometry2D.is_point_in_polygon(point,edge):
+				return true
+	return false
+
+func _trace_trail() -> void:
+	traced_id=game.swing_id
+	var box:=Rect2(trace_top,Vector2(knight.spark.get_size())*2.)
+	var center:=trace_top+Vector2(knight.ANCHOR)*2.-Vector2(0,36)
+	var blade:=knight.spark
 	for enemy in enemy_poses:
 		if enemy.last_hit==game.swing_id or enemy.hp<=0 or touched.get(enemy,-1)==game.swing_id:
 			continue
@@ -78,7 +92,6 @@ func _trace_trail(top:Vector2,src:Rect2,center:Vector2,angle:float) -> void:
 		var overlap:=box.intersection(data[0])
 		if not overlap.has_area():
 			continue
-		var blade:=_mask(TRAILS)
 		var body:=_mask(data[1])
 		var inv:Transform2D=data[2]
 		var region:Rect2=data[3]
@@ -87,14 +100,13 @@ func _trace_trail(top:Vector2,src:Rect2,center:Vector2,angle:float) -> void:
 		for y in range(floori(overlap.position.y/2.),ceili(overlap.end.y/2.)):
 			for x in range(floori(overlap.position.x/2.),ceili(overlap.end.x/2.)):
 				var pixel:=Vector2(x*2+1,y*2+1)
-				var sample:=inverse*pixel
-				if not local_box.has_point(sample) or not blade.get_bitv(Vector2i(src.position+(sample-top)*.5)):
+				if not box.has_point(pixel) or blade.get_pixelv(Vector2i((pixel-trace_top)*.5)).a<=.13:
 					continue
 				var point:Vector2=inv*pixel-data[4]+region.position
 				if region.has_point(point) and body.get_bitv(Vector2i(point)):
 					found_outer=true
-					var inner_sample:=center+(sample-center)/INNER_SCALE
-					if local_box.has_point(inner_sample) and blade.get_bitv(Vector2i(src.position+(inner_sample-top)*.5)):
+					var inner_sample:=center+(pixel-center)/INNER_SCALE
+					if box.has_point(inner_sample) and blade.get_pixelv(Vector2i((inner_sample-trace_top)*.5)).a>.13:
 						found_inner=true
 						break
 			if found_inner:
@@ -155,7 +167,7 @@ func _ready() -> void:
 	floor_art.show_behind_parent=true
 	add_child(floor_art)
 	masonry.build(self,game)
-	game.light.set_shader_parameter("trail_sheet",TRAILS)
+	game.light.set_shader_parameter("trail_sheet",knight.sweep_texture)
 	paving.marks_only=true
 	paving.relief=Node2D.new()
 	paving.relief.show_behind_parent=true
@@ -172,7 +184,7 @@ func _ready() -> void:
 		giant.register_sheet(KNIGHT)
 	# Avoid reading whole GPU textures back on the first frame of contact.
 	if DisplayServer.get_name()!="headless":
-		for sheet in [TRAILS,PENITENT,CHANTER,DRAGON]:
+		for sheet in [PENITENT,CHANTER,DRAGON]:
 			_mask(sheet)
 	material = ink
 	surfaces.texture_filter = texture_filter
@@ -302,6 +314,7 @@ func _pose(at: Vector2, tex: Texture2D, region: Rect2, pivot: float, scale_by: f
 	if tag>=.59:
 		var id:=roundi((tag-.59)/.027)
 		enemy_poses[game.enemies[id]]=[pose*dest,tex,pose.affine_inverse(),region,dest.position]
+	if mask_only: return
 	draw_set_transform_matrix(pose)
 	draw_texture_rect_region(tex,dest,region,tint)
 	draw_set_transform(Vector2.ZERO)
@@ -371,9 +384,10 @@ func draw_prop_flame(points: PackedVector2Array, foot: Vector2, tip: Vector2,
 	RenderingServer.canvas_item_add_polygon(surface_canvas,points,coverage)
 
 func _draw() -> void:
+	game.zoom.set_shader_parameter("crest_visible",false)
 	game.light.set_shader_parameter("trail_alpha",0.)
 	enemy_poses.clear()
-	pending_trace.clear()
+	tracing=false
 	RenderingServer.canvas_item_clear(surface_canvas)
 	var objects: Array = []
 	var foreground:Array=[]
@@ -496,7 +510,7 @@ func _draw() -> void:
 			"enemy": _draw_devil(obj[2])
 	if radial:
 		_draw_archways(view)
-	if not pending_trace.is_empty():_trace_trail(pending_trace[0],pending_trace[1],pending_trace[2],pending_trace[3])
+	if tracing: _trace_trail()
 	for c in chunks:
 		draw_rect(Rect2(c.p-Vector2(c.r,2),Vector2(c.r*2.,3)),Color(0,0,0,.4))
 		draw_set_transform(c.p-Vector2(0,c.h),c.t*(9.+c.r))
@@ -562,22 +576,6 @@ func _turn(tex: Texture2D, p: Vector2, facing: Vector2, clip: String, phase: flo
 	var index := (span.x if tex==IRON else span.x*sides)+frame*sides+side
 	var src := Rect2(atlas.get_meta("cells")[index])
 	var pivot: Vector2 = atlas.get_meta("anchors")[index]
-	# The trail is the swept volume behind the current blade and armour.
-	if tex==IRON and clip.trim_prefix("Air") in ATTACK_CLIPS:
-		var top := p.snapped(Vector2(2,2))-2.*pivot
-		var fade:=1.-smoothstep(.705,1.,phase)
-		# Rotate the baked sweep by the sub-heading angle. Both the
-		# lighting shader and the hit mask sample this same transform.
-		var center:=p.snapped(Vector2(2,2))-Vector2(0,36)
-		var angle:=angle_difference(side*TAU/sides,facing.angle())
-		var turn:=Vector4(center.x,center.y,cos(angle),sin(angle))
-		game.light.set_shader_parameter("over_boot",facing.x<-.2 and facing.y>.2)
-		game.light.set_shader_parameter("trail_turn",turn)
-		game.light.set_shader_parameter("trail_rect",Vector4(top.x,top.y,src.size.x*2.,src.size.y*2.))
-		game.light.set_shader_parameter("trail_origin",src.position)
-		game.light.set_shader_parameter("trail_alpha",fade)
-		if frame>=4 and fade>0.:
-			pending_trace=[top,src,center,angle]
 	if tex==IRON:
 		var model:=knight
 		if tint.a<1.:
@@ -590,6 +588,22 @@ func _turn(tex: Texture2D, p: Vector2, facing: Vector2, clip: String, phase: flo
 			bits.create_from_image_alpha(model.pixels,.42)
 			giant.sheets[model.art]=bits
 		var cell:=Rect2(Vector2.ZERO,model.art.get_size())
+		if model==knight:
+			game.zoom.set_shader_parameter("crest_visible",not model.visible_stamps.is_empty())
+			if not model.visible_stamps.is_empty():
+				game.zoom.set_shader_parameter("crest_detail",model.detail_texture)
+				game.zoom.set_shader_parameter("crest_surface",game.surface_buffer.get_texture())
+				game.zoom.set_shader_parameter("crest_top",(p.snapped(Vector2(2,2))+position)*.5-Vector2(model.ANCHOR))
+		if model==knight and clip.trim_prefix("Air") in ATTACK_CLIPS:
+			# Align the visible ribbon to the same grid and heading as the
+			# weapon. No independent rotation toward the mouse between poses.
+			var foot:=p.snapped(Vector2(2,2))
+			var corner:=foot-Vector2(model.ANCHOR)*2.
+			var fade:=1.-smoothstep(.705,1.,phase)
+			trace_top=corner
+			tracing=frame>=4 and fade>0.
+			game.light.set_shader_parameter("trail_alpha",fade)
+			game.light.set_shader_parameter("trail_rect",Vector4(corner.x,corner.y,cell.size.x*2.,cell.size.y*2.))
 		_pose(p+Vector2(0,2.*(cell.size.y-model.ANCHOR.y)),model.art,cell,model.ANCHOR.x,2.,1.,tint,1.,0.,tag,model.spec)
 		return
 	_pose(p+Vector2(0,2.*(src.size.y-pivot.y)),tex,src,pivot.x,2.,1.,tint,1.,0.,tag)
@@ -616,12 +630,26 @@ func _bind_lamps(p: Vector2) -> void:
 		if knight.wicks.size()>1:
 			lamps.append(_lamp_anchor(p.snapped(Vector2(2,2))+knight.wicks[1]*2.))
 	game.light.set_shader_parameter("hand_lamp",carried)
+	game.light.set_shader_parameter("held_torch",directional and (knight.primary=="torch" or knight.secondary=="torch"))
 	game.light.set_shader_parameter("extra_count",lamps.size())
 	lamps.resize(9)
 	game.light.set_shader_parameter("extra_lamps",lamps)
 
+# Headless checks reuse the pose transforms without issuing draw calls.
+func trace_headless() -> void:
+	mask_only=true
+	tracing=false
+	enemy_poses.clear()
+	_iron_knight(game.player-Vector2(0,game.jump_height()))
+	if tracing:
+		for enemy in game.enemies:
+			if enemy.dragon: _draw_dragon(enemy)
+			else: _draw_turning_enemy(enemy)
+		_trace_trail()
+	mask_only=false
+
 func _draw_knight(p: Vector2) -> void:
-	if directional:
+	if directional or game.swing>0 or game.attack_pose_hold:
 		_iron_knight(p)
 		_bind_lamps(p)
 		return
@@ -642,19 +670,6 @@ func _draw_knight(p: Vector2) -> void:
 		stretch = 0.87
 	if game.shield_pose():
 		frame = 3
-	if game.swing > 0 or game.attack_pose_hold:
-		frame = 5 if game.swing<=0. else (4 if game.swing > 0.285 else 5)
-		if game.swing > 0 and game.swing < 0.075:
-			frame = 0
-		lean = flip*(0.07+game.direction.y*0.23) if frame==5 else 0
-		if game.attack_pose_hold and game.swing<=0. and game.cut!=Blade.THRUST:
-			_slash(p-Vector2(0,21),game.direction.angle(),.78,game.cut%2==1,Blade.REACH,Color("ffedbc"))
-		elif game.swing <= 0.285 and game.swing > 0.10:
-			if game.cut==game.Cut.THRUST:
-				var start := p-Vector2(0,29)
-				draw_line(start+game.direction*18.,start+game.direction*Blade.STAB_REACH,Color("fff6df"),3.)
-			else:
-				_slash(p-Vector2(0,21),game.direction.angle(),(0.285-game.swing)/0.185,game.cut%2==1,Blade.REACH,Color("ffedbc"))
 	var tint := Color(1.31,1.34,1.36) if game.injury < 0.7 else Color(1.7,0.55,0.48)
 	_pose(p,KNIGHT,HERO_FRAMES[frame],HERO_PIVOTS[frame],0.151,flip,tint,stretch,lean)
 
@@ -668,14 +683,14 @@ func _iron_knight(p: Vector2) -> void:
 		clip = "Fall"
 		phase = game.phase_time/.63
 	elif game.dodge>0:
-		clip = "AirGuard" if game.guard or game.cowering else "Jump"
+		clip = "AirGuard" if game.shield_pose() else "Jump"
 		if game.swing>0 or game.attack_pose_hold:
 			clip = "Air"+ATTACK_CLIPS[game.cut]
 			phase = .999 if game.swing<=0. else game.swing_phase()
 	elif game.swing>0 or game.attack_pose_hold:
 		clip = ATTACK_CLIPS[game.cut]
 		phase = game.swing_phase()
-	elif game.guard or game.cowering:
+	elif game.shield_pose():
 		clip = "Guard"
 		phase = fposmod(game.stride/TAU,1.) if game.velocity.length()>10 else 0.
 	elif game.velocity.length()>10:
@@ -685,17 +700,6 @@ func _iron_knight(p: Vector2) -> void:
 		facing=game.hold_direction
 	var tint := Color(1.05,1.06,1.09) if game.injury<.7 else Color(1.65,.53,.42)
 	_turn(IRON,p,facing,clip,phase,tint)
-
-func _slash(center: Vector2, angle: float, progress: float, reverse: bool, radius: float, tint: Color) -> void:
-	var sign_dir := -1.0 if reverse else 1.0
-	var tip := angle + sign_dir*lerpf(-Blade.HALF_ANGLE,Blade.HALF_ANGLE,ease(progress,0.46))
-	for i in 22:
-		var t := i/22.0
-		var point := tip-sign_dir*t*1.72
-		var a := Vector2.from_angle(point)*radius
-		var b := Vector2.from_angle(point-0.082*sign_dir)*radius
-		draw_line(center+a,center+b,Color(tint,(1.0-t)*(1.0-progress)),1+3*(1-t))
-		draw_line(center+a*0.87,center+b*0.87,Color(tint,0.55*(1.0-t)*(1.0-progress)),1)
 
 func dragon_frame(d) -> int:
 	# Original Blender clips sampled at 16 fps. The last bite windup frame

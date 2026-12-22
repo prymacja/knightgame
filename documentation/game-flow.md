@@ -41,7 +41,7 @@ The run keeps its identity, gold, supplies, inventory, and saved floor changes a
 
 ## Pause and rendering
 
-The arena's debug settings include God mode, Spawn random enemy and Limitless mode. Arena restart preserves the current Limitless setting. Game Demo pause includes Suspend and Return, which saves the current expedition and returns to its slot list.
+The arena's debug settings include God mode, Spawn random enemy and Limitless mode. Arena restart preserves the current Limitless setting. Game Demo pause includes Save and quit, which saves the current expedition and returns to its slot list.
 
 Both demos and the launcher use the same screen CRT pass for scene, HUD and menus. Gameplay and menus use the same flat sampling coordinates. Pausing keeps the HUD and scene in place and the button bounds aligned with mouse input. Signal effects still apply to the entire frame.
 

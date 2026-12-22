@@ -142,9 +142,9 @@ func _ready() -> void:
 	stage.clip_contents=true
 	center.add_child(stage)
 	stage.add_child(image)
-	image.texture=model.art
+	image.texture=ImageTexture.create_from_image(model.fine_pixels())
 	image.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
-	image.scale=Vector2(6,6)
+	image.scale=Vector2(3,3)
 	image.position=Vector2(220,332)-Vector2(Rig.ANCHOR)*6.
 	center.add_child(frame_label)
 	frame_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
@@ -160,7 +160,8 @@ func _ready() -> void:
 	color_row(right,"Gambeson","padding",["b8a37e","89563e","727661","69605d"])
 	color_row(right,"Plate","steel",["c5c6c1","969692","626562","393c3f"])
 	choice(right,"Surcoat","surcoat",[false,true],["None","Heraldic tunic"])
-	color_row(right,"Surcoat","banner",cloth)
+	var house: String=Rig.Heraldry.HOUSES.get(model.look.crest,"Custom" if model.look.crest!="" else "Unmarked")
+	label(right,"Arms    /    "+house,17,GOLD)
 	right.add_child(HSeparator.new())
 	label(right,"IV    /    Hands",20,GOLD)
 	choice(right,"Right","right_arm",Gear.HANDS)
@@ -193,9 +194,9 @@ func _process(dt: float) -> void:
 			direction.select(heading)
 	var frame:=clampi(int(clock),0,count-1)
 	var zoom := 4 if count==14 else 5
-	image.scale=Vector2.ONE*zoom
+	image.scale=Vector2.ONE*zoom*.5
 	image.position=Vector2(220,221+zoom*15)-Vector2(Rig.ANCHOR)*zoom
 	scrub.max_value=count-1
 	scrub.set_value_no_signal(frame)
-	model.render(clip,frame,heading)
+	if model.render(clip,frame,heading): image.texture.update(model.fine_pixels())
 	frame_label.text="%s     /     %s     /     %02d of %02d" % [COMPASS[heading],clip,frame+1,count]

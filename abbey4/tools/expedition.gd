@@ -271,9 +271,15 @@ func _test() -> void:
 	check(demo.stage.floor_state.broken.has(rubble.id) and demo.stage.floor_state.opened.has(cache.id) and demo.stage.enemies.size() + 1 == demo.stage.plan.enemies.size(), "revisited floor restores kills, opened caches and destruction")
 	var run_id: String = demo.run.id
 	demo.escape()
+	demo._open_settings(false)
+	var picker:OptionButton=flow.tuning.cycle_picker
+	check(picker.visible and picker.get_selected_id()==int(demo.run.cycle_seconds),"Admin cycle reflects current run")
+	picker.item_selected.emit(picker.get_item_index(120))
+	check(demo.run.cycle_seconds==120.,"Admin cycle updates run")
+	flow.tuning.close_settings()
 	for control in demo.content.get_children():
-		if control is Button and control.text == "Suspend and Return":
+		if control is Button and control.text == "Save and quit":
 			control.pressed.emit()
 			break
-	check(demo.run.is_empty() and demo.store.load_slot(slot).id == run_id, "Suspend and Return writes a resumable save")
+	check(demo.run.is_empty() and demo.store.load_slot(slot).id == run_id, "Save and quit writes a resumable save")
 	quit(failures)

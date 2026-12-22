@@ -23,7 +23,7 @@ The browser studio also includes composition tools, reference studies, project i
 
 ## Reviewing duplicate charges
 
-Open [Charge illustration review](reviews/charge-duplicates.html) to compare the drawings in each flagged group. Check every version you want to keep. Download the choices and share the JSON to apply them to the gallery. The current selections are preselected. Existing projects retain the original artwork IDs when a duplicate is hidden.
+Open [Charge illustration review](reviews/charge-duplicates.html) to compare the drawings in each flagged group. Check any versions you want to keep. A group can be left completely unchecked. Changes are saved in browser storage when available. Download or import the choices as JSON. Existing projects retain the original artwork IDs when a duplicate is hidden.
 
 The optional `tools/apply_duplicate_choices.py` previews changes from that JSON. Pass `--apply` to update the aliases, then rebuild the native catalog.
 

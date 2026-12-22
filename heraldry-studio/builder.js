@@ -34,7 +34,7 @@ const COLOR_SLOTS = [
   ['field','Field'],['pattern','Pattern'],['charge','Main charge'],['outline','Outline']
 ];
 const TEMPLATES = [
-  {name:'Red lion',kind:'Classic',pattern:'plain',charge:'lion-1',field:'#f1c400',ink:'#bb202d'},
+  {name:'Red lion',kind:'Classic',pattern:'plain',charge:'coverage-lion-2',field:'#f1c400',ink:'#bb202d'},
   {name:'Silver eagle',kind:'Classic',pattern:'plain',charge:'eagle-1',field:'#11488f',ink:'#e9e9e5'},
   {name:'Cross and rose',kind:'Classic',pattern:'cross',charge:'rose-1',field:'#bb202d',ink:'#e9e9e5'},
   {name:'Quartered tree',kind:'Classic',pattern:'quarterly',charge:'tree-eradicated-1',field:'#e9e9e5',ink:'#28642f'},

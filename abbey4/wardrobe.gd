@@ -1,7 +1,6 @@
 extends "res://iron_rig.gd"
 
-const Heraldry=preload("res://heraldry.gd")
-
+const Heraldry = preload("res://heraldry.gd")
 const SKIN := [Color("c19d81"),Color("986747"),Color("644334")]
 const LIGHTS := ["torch","lantern"]
 const SHIELDS := ["shield","wooden_shield","buckler"]
@@ -9,7 +8,7 @@ const WEAPONS := ["sword","mace"]
 const DEFAULT := {
 	"skin":0,"hair":true,"beard":true,"hair_color":Color("50392b"),"beard_color":Color("50392b"),
 	"tunic":false,"cloth":Color("68735b"),"padding":Color("b8a37e"),"steel":Color("969692"),
-	"banner":Color("81392e"),"chest":"chestplate","head":"helmet","surcoat":false,
+	"chest":"chestplate","head":"helmet","surcoat":false,
 	"right_arm":"sword","left_arm":"shield","raise":0,"crest":""
 }
 const FACE := ["..222..",".23332.",".23222.",".11011.",".21212.",".12221.","..111.."]
@@ -65,6 +64,10 @@ var fabric := false
 var skin_layer := false
 var wicks := PackedVector2Array()
 var attack_light := false
+var sweep_texture: ImageTexture
+var strike_grip := Vector2.ZERO
+var strike_tip := Vector2.ZERO
+var torch_angle := 0.
 var mirror := false
 var cover_pose := false
 var raised_mask := 0
@@ -100,6 +103,8 @@ func _init() -> void:
 	origin=ANCHOR
 	sheet=pixels.duplicate()
 	surface=pixels.duplicate()
+	spark=pixels.duplicate()
+	sweep_texture=ImageTexture.create_from_image(spark)
 	art=ImageTexture.create_from_image(pixels)
 	spec=ImageTexture.create_from_image(relief)
 
@@ -136,10 +141,16 @@ func render(clip: String,frame: int,heading: int) -> bool:
 			detail.set_pixelv(at*2+Vector2i(i%2,i/2),visible_stamps[at][i])
 	if mirror: detail.flip_x()
 	if not visible_stamps.is_empty(): detail_texture.update(detail)
+	if j.cut:
+		if j.clip=="Jab": _paint_thrust()
+		else: _paint_sweep()
 	if mirror:
 		pixels.flip_x()
 		relief.flip_x()
+		if j.cut:
+			spark.flip_x()
 		for i in wicks.size(): wicks[i].x=-wicks[i].x
+	if j.cut: sweep_texture.update(spark)
 	art.update(pixels)
 	spec.update(relief)
 	return true
@@ -236,7 +247,7 @@ func body() -> void:
 			pixel(Vector2(center.x+x,ribs.y+y),"knstmpl"[clampi(tone,1,6)])
 
 func surcoat_dye() -> Color:
-	return look.banner if look.crest=="" else Heraldry.design(look.crest).dye
+	return Heraldry.design(look.crest).dye
 
 func coat(kind: String) -> void:
 	var mail := kind=="mail"
@@ -315,7 +326,12 @@ func head() -> void:
 			pixel(n+Vector2(3*flip,1),"p")
 		,SKIN[look.skin],true)
 	if kind in ["","cap","nasal"] and look.hair:
-		part("hair",func():
+		part("hair"+kind,func():
+			# Capped hair starts at the first scanline below the brow band.
+			if kind!="":
+				var ends:=["1222111",".21111.","..1.1.."] if rear else ["12.....","11.....",".1....."] if profile else ["1.....1","1.....1","......."]
+				stamp(n+Vector2.DOWN,ends,flip)
+				return
 			stamp(n+Vector2(0,-2),HAIR,flip)
 			if rear: stamp(n+Vector2(0,1),["2322211","1222111",".21111.","..1.1.."],flip)
 			elif profile: stroke(n+Vector2(-2*flip,-1),n+Vector2(-2*flip,1),"s",2)
@@ -343,9 +359,61 @@ func head() -> void:
 				stamp(n+Vector2(-2*flip,1),["tmt","sts","tst","sns","nsn"],flip)
 			)
 
+const REST_FLAME:=Vector2(1,-12)
+
+func weapon_offset(item: String, axis: Vector2) -> Vector2:
+	match item:
+		"torch": return axis.normalized()*14.
+		"mace": return axis*.67
+	return axis
+
+# Fill a tapered thrust from the actual grip to seven art pixels past
+# the head. The triangle follows the retracting weapon as it fades.
+func _paint_thrust() -> void:
+	spark.fill(Color.TRANSPARENT)
+	if j.frame<4: return
+	var axis:=strike_grip.direction_to(strike_tip)
+	var base:=strike_grip+axis*3.
+	var apex:=strike_tip+axis*7.
+	var length:=base.distance_to(apex)
+	var side:=axis.orthogonal()
+	trail=true
+	for i in ceili(length*2.)+1:
+		var t:=minf(1.,i/(length*2.))
+		var p:=base.lerp(apex,t)
+		var edge:=side*(1.-t)*3.5
+		stroke(p-edge,p+edge,"j")
+		pixel(p-edge,"i")
+		pixel(p+edge,"i")
+	stroke(strike_tip,apex,"a")
+	trail=false
+
+# Resample only the part of the arc already traversed. Frames 3..9 are
+# the rig's extended stroke. Recovery leaves the last arc in place to fade.
+func _paint_sweep() -> void:
+	spark.fill(Color.TRANSPARENT)
+	const SAMPLES_PER_FRAME := 32
+	var frames:=clampi(j.frame-3,0,6)
+	var steps:=frames*SAMPLES_PER_FRAME
+	if steps==0: return
+	trail=true
+	var stage:=1+int(frames>2)+int(frames>4)
+	for i in steps+1:
+		var v:=path(j.clip,float(i)/(6*SAMPLES_PER_FRAME),j.fore)
+		var grip:=stroke_grip(j.clip,v,j.fore)
+		var tip:=grip+weapon_offset(primary,v*26.)
+		var t:=float(i)/steps
+		var width: float=(1.+stage)*sin(t*PI*.85)
+		if primary!="sword": width*=.72
+		stroke(tip,tip-v*width,"i" if t<.33 else "a")
+		if i%8==0: pixel(tip-v*(width+1.),"j")
+	trail=false
+
 func flame_center(item: String,p: Vector2,axis: Vector2) -> Vector2:
 	if item=="lantern": return p+Vector2(0,7)
-	return p+(axis.normalized()*14. if attack_light else Vector2(1,-12))
+	if attack_light and item==primary:
+		return p+REST_FLAME.slerp(weapon_offset(item,axis),torch_angle)
+	return p+REST_FLAME
 
 func held(item: String,p: Vector2,axis: Vector2,far: bool) -> void:
 	var dir:=axis.normalized()
@@ -367,14 +435,14 @@ func held(item: String,p: Vector2,axis: Vector2,far: bool) -> void:
 				surface.set_pixelv(at,Color(.1,.3,1.))
 		"shield","wooden_shield":
 			paint_shield(p.round(),item,far)
-		"buckler": stamp(p,BUCKLER)
+		"buckler": stamp(p.round(),BUCKLER)
 		"mace":
-			var end:=p+axis*.67
+			var end:=p+weapon_offset(item,axis)
 			stroke(p-dir*3.,end,"r",2)
 			stamp(end,MACE)
 		"sword":
 			var normal:=Vector2(-dir.y,dir.x)
-			var tip:=p+axis
+			var tip:=p+weapon_offset(item,axis)
 			var crossbar:=p+dir*3.
 			stroke(p-dir*3.,crossbar,"r")
 			stroke(crossbar+normal,tip,"s")
@@ -444,6 +512,9 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 	var grip: Vector2=j.grip if side==1 else j.shield
 	var blade: Vector2=j.blade
 	var raised: bool=item in LIGHTS or (raised_mask&(1 if side==1 else 2))!=0
+	var outward: Vector2=j.right*side
+	var carry:=Vector2(outward.x*7.+j.fore.x*6.,-6.+outward.y*2.)
+	if item=="torch" and absf(j.fore.x)>.99: carry.x+=j.fore.x*3.
 	var elbow: Vector2
 	if cover_pose:
 		# High guard. Fists at cheek height, elbows tucked over the ribs.
@@ -451,14 +522,24 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 		elbow=j.torso+j.right*side*4.+j.fore*2.+Vector2(0,5)
 		blade=-j.right*side*Vector2(16.,3.)+j.fore*4.+Vector2(0,-6.)
 	else:
-		if raised and not (side==1 and j.cut and (item in WEAPONS or attack_light)):
-			var outward: Vector2=j.right*side
-			grip=start+Vector2(outward.x*7.+j.fore.x*6.,-6.+outward.y*2.)
+		if side==1 and attack_light:
+			grip=(j.rest_hand+carry).lerp(grip,torch_angle)
+		elif raised and not (side==1 and j.cut and item in WEAPONS):
+			grip=start+carry
 		elif item=="":
-			grip=start+Vector2(0,10)+j.fore*(side*j.gait*2.)
+			grip=start+Vector2(outward.x*3.6,9.)+j.fore*(1.4+side*j.gait*2.)
 		elbow=start.lerp(grip,.52)+Vector2(0,4 if raised or j.guard else 2)
+		if item=="" and not raised: elbow+=outward*1.35
+		if item in ["shield","wooden_shield"] and j.fore.y<-.3:
+			elbow=j.torso+Vector2(-7. if j.guard else -8.,4. if j.guard else 7.)
+	if side==1 and j.cut and not undercoat:
+		strike_grip=grip
+		strike_tip=flame_center(item,grip,blade) if item=="torch" else grip+weapon_offset(item,blade)
 	if not undercoat and item in LIGHTS:
-		wicks.append(flame_center(item,grip,blade).round()+Vector2(.5,.5))
+		var light: Vector2=j.rest_hand+carry+REST_FLAME if side==1 and attack_light else flame_center(item,grip,blade)
+		var wick:=light.round()+Vector2(.5,.5)
+		if item=="torch": wicks.insert(0,wick)
+		else: wicks.append(wick)
 	var skin: Color=SKIN[look.skin]
 	var sleeve: Color=look.cloth if look.tunic else skin
 	var name:="arm%s%s%s%s%s" % [side,raised,cover_pose,item,front]
@@ -476,8 +557,16 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 		part("lower"+name+str(plate),func():limb(elbow,grip,not front),steel if plate else sleeve,not plate)
 	if undercoat: return
 	if item!="":
-		var crest:String=look.crest if item in ["shield","wooden_shield"] else ""
+		var crest: String=look.crest if item in ["shield","wooden_shield"] else ""
 		part("held"+name+str(mirror)+crest,func():held(item,grip,blade,not front))
+	if item in ["shield","wooden_shield"] and j.fore.y<-.3:
+		# Look into the bowl. The forearm crosses the lining and the
+		# fingers wrap the vertical grip, behind the knight's shoulder.
+		part("grasp"+name+str(plate),func():
+			var handle:=grip.round()
+			limb(elbow,handle,false)
+			stamp(handle,[".pts","lmtn","pttn",".nsn"],1)
+			,steel if plate else skin,not plate)
 	if item not in SHIELDS:
 		part("fist"+name+str(plate),func():stamp(grip,FIST,1,1.,not front),steel if plate else skin,not plate)
 
@@ -488,12 +577,24 @@ func dress(joints: Dictionary) -> void:
 	var skin: Color=SKIN[look.skin]
 	cover_pose=j.guard and secondary not in SHIELDS
 	attack_light=j.cut and primary=="torch"
+	torch_angle=smoothstep(0.,3.,j.frame)*(1.-smoothstep(9.,13.,j.frame)) if attack_light else 0.
 	# Equipment behind the shoulder plane must not cover the head.
 	var rear: bool=j.fore.y<-.3
-	var front_r: bool=j.front if j.cut else not rear and (j.front or primary in LIGHTS or cover_pose)
-	var front_l: bool=not rear and (j.shield_front or secondary in LIGHTS or j.guard)
+	var front_r: bool=j.front if j.cut else not rear and (j.front or (primary in LIGHTS and j.right.y>-.95) or cover_pose)
+	if j.cut:
+		# A far shoulder stays behind the ribs. The near shield keeps
+		# its own depth throughout the wind-up, strike and recovery.
+		if rear or j.right.y<-.95: front_r=false
+		elif j.right.y>.95: front_r=true
+		elif attack_light and torch_angle<.5: front_r=true
+	# A right-hand southwest carry is solved in mirrored southeast space.
+	var right_sw:bool=mirror and secondary in ["shield","wooden_shield"] and j.fore.x>.6 and j.fore.y>.3
+	var front_l: bool=not rear and (right_sw or j.shield_front or secondary in LIGHTS or j.guard)
+	var near_shield:bool=rear and j.fore.x<-.5 and secondary in SHIELDS
 	if not front_r: arm(1,false,plate)
-	if not front_l: arm(-1,false,plate)
+	if near_shield:
+		part("rear bowl"+secondary,func():held(secondary,j.shield,j.blade,true))
+	elif not front_l: arm(-1,false,plate)
 	if plate: part("greaves",legs,steel)
 	elif look.tunic: part("boots",legs,Color("754e36"),true)
 	else: part("legs",legs,skin,true)
@@ -520,6 +621,18 @@ func dress(joints: Dictionary) -> void:
 	if not bare and (not plate or look.surcoat): part("belt",belt)
 	if front_r: arm(1,true,plate)
 	if front_l: arm(-1,true,plate)
+	if near_shield:
+		# The bowl is beyond the chest, but the left arm is nearest
+		# the camera. Draw it separately so it wraps around the rim.
+		var sleeve:Color=look.cloth if look.tunic else skin
+		part("near shield arm"+str(plate),func():
+			var shoulder:Vector2=j.torso+Vector2(-3,-1)
+			var elbow:Vector2=j.torso+Vector2(-7. if j.guard else -8.,4. if j.guard else 7.)
+			limb(shoulder,elbow,false)
+			limb(elbow,j.shield.round(),false)
+			if plate: stamp(shoulder,PAULDRON,j.flip)
+			,steel if plate else sleeve,not plate)
+		part("near grip"+str(plate),func():stamp(j.shield.round(),FIST),steel if plate else skin,not plate)
 	head()
 
 static func random_look(rng: RandomNumberGenerator) -> Dictionary:
@@ -538,7 +651,7 @@ static func random_look(rng: RandomNumberGenerator) -> Dictionary:
 		var hand: String=result.right_arm
 		result.right_arm=result.left_arm
 		result.left_arm=hand
-	for field in ["cloth","banner","padding","hair_color","beard_color"]:
+	for field in ["cloth","padding","hair_color","beard_color"]:
 		var hair: bool=field in ["hair_color","beard_color"]
 		result[field]=Color.from_hsv(rng.randf_range(.04,.12) if hair else rng.randf(),rng.randf_range(.16,.54),rng.randf_range(.21,.76))
 	result.steel=Color("969692")*rng.randf_range(.47,1.3)

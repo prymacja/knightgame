@@ -32,6 +32,42 @@ Added the first pack of five native-scale transparent tree sprites: ancient oak,
 
 Affected paths: abbey4/art/trees/pack_01/ and documentation/update-log.md.
 
+## 2026-12-21T13:44:15+01:00
+
+Corrected the mirrored southwest shield position and rim depth in `abbey4/wardrobe.gd`. Added right-arm metal and wooden shield checks to `abbey4/tools/shield_views.gd`.
+
+## 2026-12-21T13:42:53+01:00
+
+Restored the circular range marker in `abbey4/overlay.gd` and `documentation/combat.md`. Brought the southwest shield rim across the torso and added a contrasting steel edge in `abbey4/{iron_rig,wardrobe}.gd`.
+
+## 2026-12-21T23:11:48+01:00
+
+Restored the right-hand southwest carry offset and narrowed the east profile in `abbey4/wardrobe.gd`. Removed Compose and References from `abbey4/heraldry_studio.gd`, retaining saved artwork. Moved the cycle picker into Admin Commands and renamed Save and quit in `abbey4/tuning.gd` and `abbey4/expedition/expedition.gd`. Updated `abbey4/tools/{shield_views,arms_composition_test,studio_bridge,expedition}.gd` and `documentation/{game-flow,playable-demo}.md`.
+
+## 2026-12-21T13:39:11+01:00
+
+Reposed rear shield carries, the northwest shoulder, north guard, southwest rim and unarmed hands in `abbey4/{iron_rig,wardrobe}.gd`. Replaced the round HUD portrait and range marker with crest shields in `abbey4/{overlay,heraldry}.gd`. Separated the head and arms previews, added dice and moved the save action in `abbey4/{character_creator,heraldry_studio}.gd`. Added stationary menu texture, dithering and pigment bleed in `abbey4/{game_flow,screen_display,abbey}.gd` and `abbey4/tube_pass.gdshaderinc`. Updated `abbey4/tools/{shield_views,studio_bridge}.gd` and `documentation/{character-creation,combat}.md`.
+
+## 2026-12-21T13:19:44+01:00
+
+Adjusted the carrying arm and grip in `abbey4/iron_rig.gd` and `abbey4/wardrobe.gd`. Projected the crest and rim together down to the shield point, exposed the leading edge in tilted views and drew the rear straps, hand and forearm. Added `abbey4/tools/shield_views.gd` to check the projection and render both hands across eight headings.
+
+## 2026-12-21T13:14:13+01:00
+
+Shortened profile rises, attached thrusts to the equipped weapon and unified enemy and rubble contact with the rendered mask. Extended the base stun allowance by 0.02 seconds before speed scaling for alternating hits. Updated `abbey4/{abbey,painting,iron_rig,wardrobe,masonry,expedition/floor}.gd`, `abbey4/lantern.gdshader` and the attack, controls and stun tests.
+
+Replaced the in-game web host with the native Pattern, Charge and Colors editor. Added the shared VHS / CRT strength slider and projected double-resolution crest details on shields and both sides of the surcoat. Updated `abbey4/{heraldry,heraldry_studio,character_creator,tuning,screen_display,game_flow,equipment,travel_view,item_icons,sprite_studio}.gd`, the tube, zoom, crest and style shaders, `abbey4/arms_catalog.res`, `abbey4/tools/{bake_arms,heraldry,studio_bridge,weapon_layers}.gd`, `heraldry-studio/{tools/game-catalog.cjs,README.md,builder.js,index.html}` and the combat, character creation and asset pipeline documentation.
+
+## 2026-12-21T12:41:30+01:00
+
+Fixed gaps in south-facing shield poses and attack depth in `abbey4/iron_rig.gd` and `abbey4/wardrobe.gd`. Added weapon-tip trails and stable flickering torch emission with `abbey4/painting.gd` and `abbey4/lantern.gdshader`. Simplified arms selection and emphasized saving in `abbey4/character_creator.gd` and `abbey4/heraldry.gd`. Updated `abbey4/tools/{weapon_layers,attack_hold,heraldry}.gd` and `documentation/{combat,character-creation}.md`.
+
+## 2026-12-20T21:20:47+01:00
+
+Embedded the full local Heraldry Studio in Windows character creation with the shared font and tube shader, editable saved arms, live previews and separate crest and appearance rolls. Applied the field dye and projected artwork to the surcoat, shield, portraits and inventory. Both shield profiles now face outward. Clipped hair at headgear bands, made cowering preview-only and varied guard movement by shield.
+
+Affected paths include abbey4/{character_creator,heraldry,heraldry_studio,wardrobe,sprite_studio,travel_view,equipment,equipment_data,item_icons,abbey,painting,overlay}.gd, abbey4/expedition/expedition.gd, abbey4/tools/{heraldry,studio_bridge,studio_combat,studio_save,wardrobe}.gd, heraldry-studio/{game,index.html,builder.js,README.md} and documentation/{character-creation,asset-pipeline,equipment,combat,update-log}.md.
+
 ## 2026-12-20T15:57:33+01:00
 
 Connected the bare torso and hips across walking poses, retained visible hair under caps and nasal helms, trimmed diagonal beards and placed sleeve seams under surcoats. Restored the aiming cursor and kept the range circle visible at walls.
