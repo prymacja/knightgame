@@ -28,7 +28,7 @@ def render(spec):
  minor=read('minor_river')>0;major=read('major_river')>0;lake=read('lake')>0
  H,W=terrain.shape;Y,X=np.indices((H,W),dtype='int64');seed=spec['seed']
  mats={}
- for index,n in enumerate(['grass','forest_floor','wheatfield','dirt_path','cobble_road','river','lake']):
+ for index,n in enumerate(['grass','forest_floor','wheatfield','dirt_path','cobble_road','river','lake','cobblestone']):
   mats[n]=load_material(n,X,Y,seed+index*41)
  # World-anchored, irregularly softened categorical regions. The palette
  # itself is data and remains editable. Distances are independent of texture.
@@ -54,10 +54,12 @@ def render(spec):
  if spec.get('town'):
   townmask=Image.new('L',(W,H));ImageDraw.Draw(townmask).polygon([tuple(p) for p in spec['town']['wall_polygon']],fill=255)
   td=signed(np.asarray(townmask)>127).astype(np.float32)
-  townfloor=blend(mats['grass'],mats['dirt_path'],np.full(X.shape,.68,dtype=np.float32))
-  land=blend(land,townfloor,weight(td-2,4,X,Y))
+  paving=np.array(Image.open(ROOT/'repeat_tiles'/'cobblestone.png').convert('RGB'))
+  townfloor=paving[Y%paving.shape[0],X%paving.shape[1]]
+  land=blend(land,townfloor,weight(td-1,2,X,Y))
   cx,cy=spec['town']['center'];plaza=20-np.hypot(X-cx,Y-cy)+warp*.45
-  land=blend(land,mats['cobble_road'],weight(plaza,2,X,Y))
+  court=blend(townfloor,mats['cobble_road'],np.full(X.shape,.32,dtype=np.float32))
+  land=blend(land,court,weight(plaza,2,X,Y))
  # Two route fields union all continuous spline strokes of the same kind.
  roadfields={}
  for mat in ('dirt_path','cobble_road'):
@@ -67,7 +69,8 @@ def render(spec):
    np.maximum(d,route['width']/2-dist,out=d)
   d+=(noise(X,Y,25,seed+50)-.5)*2.5
   roadfields[mat]=d
-  verge=blend(land,mats['dirt_path'],np.full(X.shape,.5,dtype=np.float32))
+  verge_material=np.where((td>0)[...,None],townfloor,mats['dirt_path']) if spec.get('town') else mats['dirt_path']
+  verge=blend(land,verge_material,np.full(X.shape,.5,dtype=np.float32))
   land=blend(land,verge,weight(d+2.0,2.1,X,Y))
   land=blend(land,mats[mat],weight(d,1.4,X,Y))
  # All rivers and lakes share one water field, keeping confluences continuous.
@@ -99,7 +102,7 @@ def render(spec):
   else:offset=(round(x-sprite.width//2),round(y-sprite.height+1))
   image.alpha_composite(sprite,offset)
  for bridge in spec.get('bridges',[]):
-  for part in bridge['parts']:draw_sprite(bridge['kind'],part,'center',bridge['angle'])
+  for part in bridge['parts']:draw_sprite(bridge['sprite'],part,'center',0)
  for obj in sorted(spec['props'],key=lambda x:x['position'][1]):
   draw_sprite(obj['kind'],obj['position'],obj.get('anchor','ground'),obj.get('angle',0))
  # Preserve the source outline so props do not extend into uncharted space.

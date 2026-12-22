@@ -27,3 +27,8 @@ The shop reads stock and prices from [equipment_data.gd](../abbey4/equipment_dat
 ## Editable regional map art prototype (not yet integrated)
 
 The Łódzkie-inspired V3 World Map assembly is staged in [abbey4/art/world_map](../abbey4/art/world_map/README.md), with native material exemplars, pruned hydrography and indexed terrain masks, editable route/bridge/prop/POI data, miniature castle, town wall and tower sprites, two-story timber houses, ruined monastery and fragments, and stone/wood bridge modules. The 1200×1176-native-pixel region has its own separate extent (2400×2352 world units) and is not yet the active fixed travel map described above. See [the Godot implementation handoff](world-map-assembly.md) and [overview image](world-map-overview.png). The offline [reference generation tools](../asset_sources/world_map/README.md) reproduce it from the editable data; use them to compare the live Godot rendering, not as a flattened background. Source geography attribution and CC BY-SA 3.0 terms are recorded with the map.
+
+
+### Town and bridge refinement (V4)
+
+The central town now uses a 33×36 native-pixel keep, an intact 21×28 Gothic cathedral, 37 tightly packed timber-framed houses, and full world-space cobblestone paving inside the walls. Bridge records choose from eight separately drawn headings for each of the stone and wooden bridge families. Use the `sprite` field at native scale and zero rotation; the geometric `angle` is route metadata, not visual orientation. The handoff and overview are updated. The offline validation checks all 147 wet road centerline pixels against the heading-specific bridge footprints, all 38 crossing records, and non-overlapping town ground lots.

@@ -52,14 +52,19 @@
         568,
         521
       ],
-      "houses": 18,
+      "houses": 37,
       "branches": 5,
       "kind": "walled_town",
       "castle": [
         568,
         533
       ],
-      "gates": 5
+      "gates": 5,
+      "cathedral": [
+        599,
+        491
+      ],
+      "ground_material": "cobblestone"
     },
     {
       "name": "east",
@@ -6004,166 +6009,6 @@
       "role": "castle"
     },
     {
-      "kind": "house_two_story",
-      "position": [
-        531.0,
-        508.0
-      ],
-      "settlement": "central"
-    },
-    {
-      "kind": "house_two_story",
-      "position": [
-        549.0,
-        565.0
-      ],
-      "settlement": "central"
-    },
-    {
-      "kind": "house_two_story",
-      "position": [
-        526.0,
-        532.0
-      ],
-      "settlement": "central"
-    },
-    {
-      "kind": "house_two_story",
-      "position": [
-        590.0,
-        564.0
-      ],
-      "settlement": "central"
-    },
-    {
-      "kind": "house_two_story",
-      "position": [
-        610.0,
-        532.0
-      ],
-      "settlement": "central"
-    },
-    {
-      "kind": "house_two_story",
-      "position": [
-        580.0,
-        488.0
-      ],
-      "settlement": "central"
-    },
-    {
-      "kind": "house_two_story",
-      "position": [
-        575.0,
-        569.0
-      ],
-      "settlement": "central"
-    },
-    {
-      "kind": "house_two_story",
-      "position": [
-        552.0,
-        487.0
-      ],
-      "settlement": "central"
-    },
-    {
-      "kind": "house_two_story",
-      "position": [
-        606.0,
-        550.0
-      ],
-      "settlement": "central"
-    },
-    {
-      "kind": "house_two_story",
-      "position": [
-        597.0,
-        491.0
-      ],
-      "settlement": "central"
-    },
-    {
-      "kind": "house_two_story",
-      "position": [
-        537.0,
-        490.0
-      ],
-      "settlement": "central"
-    },
-    {
-      "kind": "house_two_story",
-      "position": [
-        523.0,
-        550.0
-      ],
-      "settlement": "central"
-    },
-    {
-      "kind": "house_two_story",
-      "position": [
-        605.0,
-        567.0
-      ],
-      "settlement": "central"
-    },
-    {
-      "kind": "house_two_story",
-      "position": [
-        534.0,
-        568.0
-      ],
-      "settlement": "central"
-    },
-    {
-      "kind": "house_two_story",
-      "position": [
-        516.0,
-        510.0
-      ],
-      "settlement": "central"
-    },
-    {
-      "kind": "house_two_story",
-      "position": [
-        511.0,
-        527.0
-      ],
-      "settlement": "central"
-    },
-    {
-      "kind": "house_two_story",
-      "position": [
-        621.0,
-        552.0
-      ],
-      "settlement": "central"
-    },
-    {
-      "kind": "house_two_story",
-      "position": [
-        626.0,
-        525.0
-      ],
-      "settlement": "central"
-    },
-    {
-      "kind": "well",
-      "position": [
-        559.0,
-        543.0
-      ],
-      "settlement": "central"
-    },
-    {
-      "kind": "direction_sign",
-      "position": [
-        588.0,
-        506.0
-      ],
-      "settlement": "central"
-    },
-    {
       "kind": "ruined_monastery",
       "position": [
         940.0,
@@ -6402,6 +6247,320 @@
         505.21,
         585.35
       ]
+    },
+    {
+      "kind": "cathedral",
+      "position": [
+        599,
+        491
+      ],
+      "settlement": "central",
+      "role": "cathedral"
+    },
+    {
+      "kind": "house_two_story",
+      "position": [
+        551,
+        588
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house_two_story",
+      "position": [
+        548,
+        577
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house_two_story",
+      "position": [
+        547,
+        566
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house_two_story",
+      "position": [
+        579,
+        590
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house_two_story",
+      "position": [
+        579,
+        490
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house_two_story",
+      "position": [
+        579,
+        479
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house_two_story",
+      "position": [
+        577,
+        579
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house_two_story",
+      "position": [
+        574,
+        568
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house_two_story",
+      "position": [
+        514,
+        562
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house_two_story",
+      "position": [
+        516,
+        551
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house_two_story",
+      "position": [
+        519,
+        540
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house_two_story",
+      "position": [
+        505,
+        539
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house_two_story",
+      "position": [
+        526,
+        529
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house_two_story",
+      "position": [
+        512,
+        528
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house_two_story",
+      "position": [
+        526,
+        518
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house_two_story",
+      "position": [
+        512,
+        517
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house_two_story",
+      "position": [
+        528,
+        507
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house_two_story",
+      "position": [
+        514,
+        506
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house_two_story",
+      "position": [
+        516,
+        495
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house_two_story",
+      "position": [
+        530,
+        496
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house_two_story",
+      "position": [
+        593,
+        584
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house_two_story",
+      "position": [
+        591,
+        573
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house_two_story",
+      "position": [
+        588,
+        562
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house_two_story",
+      "position": [
+        544,
+        493
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house_two_story",
+      "position": [
+        547,
+        482
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house_two_story",
+      "position": [
+        530,
+        485
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house_two_story",
+      "position": [
+        605,
+        573
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house_two_story",
+      "position": [
+        602,
+        562
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house_two_story",
+      "position": [
+        600,
+        551
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house_two_story",
+      "position": [
+        616,
+        562
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house_two_story",
+      "position": [
+        614,
+        551
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house_two_story",
+      "position": [
+        606,
+        540
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house_two_story",
+      "position": [
+        628,
+        551
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house_two_story",
+      "position": [
+        620,
+        540
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house_two_story",
+      "position": [
+        634,
+        539
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house_two_story",
+      "position": [
+        620,
+        529
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "house_two_story",
+      "position": [
+        634,
+        528
+      ],
+      "settlement": "central"
+    },
+    {
+      "kind": "direction_sign",
+      "position": [
+        546,
+        531
+      ],
+      "settlement": "central",
+      "role": "civic"
     }
   ],
   "source": "\u0141\u00f3dzkie mapa fizyczna, Aotearoa (Wikimedia Commons, CC BY-SA 3.0); fantasy reinterpretation",
@@ -6509,7 +6668,17 @@
       568,
       533
     ],
-    "road_ring": "central-town-ring"
+    "road_ring": "central-town-ring",
+    "house_ground_footprint_native": [
+      13,
+      10
+    ],
+    "cathedral": [
+      599,
+      491
+    ],
+    "ground_material": "cobblestone",
+    "house_count": 37
   },
   "monastery": {
     "name": "southeast",
@@ -6547,7 +6716,10 @@
           441.05,
           328.05
         ]
-      ]
+      ],
+      "heading": "se",
+      "heading_angle": 45,
+      "sprite": "stone_bridge_se"
     },
     {
       "id": "bridge_002",
@@ -6568,7 +6740,10 @@
           502.45,
           405.95
         ]
-      ]
+      ],
+      "heading": "nw",
+      "heading_angle": 225,
+      "sprite": "stone_bridge_nw"
     },
     {
       "id": "bridge_003",
@@ -6589,7 +6764,10 @@
           779.07,
           364.17
         ]
-      ]
+      ],
+      "heading": "w",
+      "heading_angle": 180,
+      "sprite": "stone_bridge_w"
     },
     {
       "id": "bridge_004",
@@ -6611,7 +6789,10 @@
           753.1,
           392.33
         ]
-      ]
+      ],
+      "heading": "e",
+      "heading_angle": 0,
+      "sprite": "stone_bridge_e"
     },
     {
       "id": "bridge_005",
@@ -6632,7 +6813,10 @@
           349.51,
           620.44
         ]
-      ]
+      ],
+      "heading": "ne",
+      "heading_angle": 315,
+      "sprite": "stone_bridge_ne"
     },
     {
       "id": "bridge_006",
@@ -6653,7 +6837,10 @@
           728.03,
           504.99
         ]
-      ]
+      ],
+      "heading": "e",
+      "heading_angle": 0,
+      "sprite": "stone_bridge_e"
     },
     {
       "id": "bridge_007",
@@ -6674,7 +6861,10 @@
           816.64,
           517.33
         ]
-      ]
+      ],
+      "heading": "w",
+      "heading_angle": 180,
+      "sprite": "stone_bridge_w"
     },
     {
       "id": "bridge_008",
@@ -6695,7 +6885,10 @@
           577.43,
           701.51
         ]
-      ]
+      ],
+      "heading": "s",
+      "heading_angle": 90,
+      "sprite": "stone_bridge_s"
     },
     {
       "id": "bridge_009",
@@ -6716,7 +6909,10 @@
           570.26,
           818.17
         ]
-      ]
+      ],
+      "heading": "n",
+      "heading_angle": 270,
+      "sprite": "stone_bridge_n"
     },
     {
       "id": "bridge_010",
@@ -6737,7 +6933,10 @@
           702.0,
           810.32
         ]
-      ]
+      ],
+      "heading": "e",
+      "heading_angle": 0,
+      "sprite": "stone_bridge_e"
     },
     {
       "id": "bridge_011",
@@ -6758,7 +6957,10 @@
           708.94,
           812.38
         ]
-      ]
+      ],
+      "heading": "w",
+      "heading_angle": 180,
+      "sprite": "stone_bridge_w"
     },
     {
       "id": "bridge_012",
@@ -6779,7 +6981,10 @@
           734.48,
           820.47
         ]
-      ]
+      ],
+      "heading": "e",
+      "heading_angle": 0,
+      "sprite": "stone_bridge_e"
     },
     {
       "id": "bridge_013",
@@ -6800,7 +7005,10 @@
           841.96,
           794.13
         ]
-      ]
+      ],
+      "heading": "sw",
+      "heading_angle": 135,
+      "sprite": "stone_bridge_sw"
     },
     {
       "id": "bridge_014",
@@ -6821,7 +7029,10 @@
           949.03,
           541.53
         ]
-      ]
+      ],
+      "heading": "s",
+      "heading_angle": 90,
+      "sprite": "stone_bridge_s"
     },
     {
       "id": "bridge_015",
@@ -6842,7 +7053,10 @@
           957.06,
           639.11
         ]
-      ]
+      ],
+      "heading": "sw",
+      "heading_angle": 135,
+      "sprite": "stone_bridge_sw"
     },
     {
       "id": "bridge_016",
@@ -6863,7 +7077,10 @@
           307.96,
           573.51
         ]
-      ]
+      ],
+      "heading": "ne",
+      "heading_angle": 315,
+      "sprite": "wooden_bridge_ne"
     },
     {
       "id": "bridge_017",
@@ -6884,7 +7101,10 @@
           346.48,
           491.46
         ]
-      ]
+      ],
+      "heading": "sw",
+      "heading_angle": 135,
+      "sprite": "wooden_bridge_sw"
     },
     {
       "id": "bridge_018",
@@ -6902,14 +7122,17 @@
       "crossing_events": 1,
       "parts": [
         [
-          536.68,
-          382.08
+          536.83,
+          381.88
         ],
         [
-          538.46,
-          383.16
+          538.31,
+          383.36
         ]
-      ]
+      ],
+      "heading": "se",
+      "heading_angle": 45,
+      "sprite": "wooden_bridge_se"
     },
     {
       "id": "bridge_019",
@@ -6930,7 +7153,10 @@
           622.47,
           396.08
         ]
-      ]
+      ],
+      "heading": "e",
+      "heading_angle": 0,
+      "sprite": "wooden_bridge_e"
     },
     {
       "id": "bridge_020",
@@ -6951,7 +7177,10 @@
           703.44,
           392.69
         ]
-      ]
+      ],
+      "heading": "w",
+      "heading_angle": 180,
+      "sprite": "wooden_bridge_w"
     },
     {
       "id": "bridge_021",
@@ -6972,7 +7201,10 @@
           780.92,
           378.58
         ]
-      ]
+      ],
+      "heading": "n",
+      "heading_angle": 270,
+      "sprite": "wooden_bridge_n"
     },
     {
       "id": "bridge_022",
@@ -6993,7 +7225,10 @@
           782.88,
           371.51
         ]
-      ]
+      ],
+      "heading": "s",
+      "heading_angle": 90,
+      "sprite": "wooden_bridge_s"
     },
     {
       "id": "bridge_023",
@@ -7014,7 +7249,10 @@
           896.59,
           470.52
         ]
-      ]
+      ],
+      "heading": "sw",
+      "heading_angle": 135,
+      "sprite": "wooden_bridge_sw"
     },
     {
       "id": "bridge_024",
@@ -7035,7 +7273,10 @@
           354.85,
           715.96
         ]
-      ]
+      ],
+      "heading": "e",
+      "heading_angle": 0,
+      "sprite": "wooden_bridge_e"
     },
     {
       "id": "bridge_025",
@@ -7056,7 +7297,10 @@
           403.83,
           749.03
         ]
-      ]
+      ],
+      "heading": "ne",
+      "heading_angle": 315,
+      "sprite": "wooden_bridge_ne"
     },
     {
       "id": "bridge_026",
@@ -7077,7 +7321,10 @@
           218.48,
           760.57
         ]
-      ]
+      ],
+      "heading": "s",
+      "heading_angle": 90,
+      "sprite": "wooden_bridge_s"
     },
     {
       "id": "bridge_027",
@@ -7098,7 +7345,10 @@
           530.3,
           1001.83
         ]
-      ]
+      ],
+      "heading": "nw",
+      "heading_angle": 225,
+      "sprite": "wooden_bridge_nw"
     },
     {
       "id": "bridge_028",
@@ -7119,7 +7369,10 @@
           442.0,
           299.81
         ]
-      ]
+      ],
+      "heading": "ne",
+      "heading_angle": 315,
+      "sprite": "wooden_bridge_ne"
     },
     {
       "id": "bridge_029",
@@ -7140,7 +7393,10 @@
           476.76,
           263.07
         ]
-      ]
+      ],
+      "heading": "sw",
+      "heading_angle": 135,
+      "sprite": "wooden_bridge_sw"
     },
     {
       "id": "bridge_030",
@@ -7161,7 +7417,10 @@
           599.87,
           150.14
         ]
-      ]
+      ],
+      "heading": "ne",
+      "heading_angle": 315,
+      "sprite": "wooden_bridge_ne"
     },
     {
       "id": "bridge_031",
@@ -7182,7 +7441,10 @@
           600.62,
           149.97
         ]
-      ]
+      ],
+      "heading": "w",
+      "heading_angle": 180,
+      "sprite": "wooden_bridge_w"
     },
     {
       "id": "bridge_032",
@@ -7203,7 +7465,10 @@
           783.19,
           153.29
         ]
-      ]
+      ],
+      "heading": "e",
+      "heading_angle": 0,
+      "sprite": "wooden_bridge_e"
     },
     {
       "id": "bridge_033",
@@ -7224,7 +7489,10 @@
           820.31,
           158.53
         ]
-      ]
+      ],
+      "heading": "se",
+      "heading_angle": 45,
+      "sprite": "wooden_bridge_se"
     },
     {
       "id": "bridge_034",
@@ -7245,7 +7513,10 @@
           822.74,
           157.5
         ]
-      ]
+      ],
+      "heading": "sw",
+      "heading_angle": 135,
+      "sprite": "wooden_bridge_sw"
     },
     {
       "id": "bridge_035",
@@ -7266,7 +7537,10 @@
           825.64,
           207.5
         ]
-      ]
+      ],
+      "heading": "sw",
+      "heading_angle": 135,
+      "sprite": "wooden_bridge_sw"
     },
     {
       "id": "bridge_036",
@@ -7287,7 +7561,10 @@
           817.25,
           214.55
         ]
-      ]
+      ],
+      "heading": "ne",
+      "heading_angle": 315,
+      "sprite": "wooden_bridge_ne"
     },
     {
       "id": "bridge_037",
@@ -7308,7 +7585,10 @@
           817.06,
           225.67
         ]
-      ]
+      ],
+      "heading": "n",
+      "heading_angle": 270,
+      "sprite": "wooden_bridge_n"
     },
     {
       "id": "bridge_038",
@@ -7329,7 +7609,10 @@
           793.77,
           260.08
         ]
-      ]
+      ],
+      "heading": "sw",
+      "heading_angle": 135,
+      "sprite": "wooden_bridge_sw"
     }
   ]
 }

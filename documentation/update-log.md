@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-22T13:48:34.456+01:00
+
+Refined the central World Map town: re-exported its original castle artwork at 33×36 native pixels, added a 21×28 Gothic cathedral, doubled the compact two-story house count to 37, and paved the interior with a native cobblestone material derived from the road palette. Added 16 independently drawn directional bridge sprites (eight headings per family), and changed all 38 crossing records to select the closest heading and native module positions without rotating bridge art. Retained the pruned waterways and prior monastery/settlements. Verified all 147 detected wet road centerline pixels are covered, town lot footprints don't overlap, and wall/gate geometry remains continuous. Updated the visual reference and Godot handoff; no gameplay integration yet.
+
+Affected paths: abbey4/art/world_map/{props,materials,repeat_tiles,map.json,manifest.json,README.md}, asset_sources/world_map/{refine_town.py,render_region.py,validate_world_map.py,README.md}, documentation/{world-map.md,world-map-assembly.md,world-map-overview.png,update-log.md}.
+
 ## 2026-12-22T13:36:44.506+01:00
 
 Added the editable Łódzkie-inspired World Map art/data pack and offline reproducible assembly tools. Pruned minor waterways, added native miniature castle, town walls, towers, gatehouses, two-story timber house, ruined monastery, three ruins props, stone and plank bridge sprites. Replaced the central village with a fortified town (18 houses, five gates), replaced the southeast village with monastery ruins, upgraded one house per remaining village, and populated all 38 road-water crossings with bridge modules. The indexed terrain, territory and water masks, route/POI/bridge records, reusable native materials, props, preview, source attribution and Godot integration handoff are included. Validated the reviewed map against its offline renderer, all wet road centerline pixels against bridge footprints and town enclosure continuity. No Godot integration or gameplay change yet.

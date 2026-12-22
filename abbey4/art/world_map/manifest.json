@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "native_extent": [
     1200,
     1176
@@ -64,7 +64,11 @@
       "rocky_terrain",
       "river",
       "lake"
-    ]
+    ],
+    "extra_materials": [
+      "cobblestone"
+    ],
+    "extra_material_note": "Standalone world-space tile in materials/ and repeat_tiles/; not part of legacy 3x3 atlas"
   },
   "corner_blend_mask": {
     "file": "transition_masks/corner_blend_24.png",
@@ -172,16 +176,16 @@
     "castle": {
       "texture": "props/castle.png",
       "dimensions": [
-        25,
-        25
+        35,
+        38
       ],
       "visible_size": [
-        23,
-        23
+        33,
+        36
       ],
       "ground_anchor": [
-        12,
-        24
+        17,
+        37
       ]
     },
     "tower_square": {
@@ -393,14 +397,298 @@
         8,
         18
       ]
+    },
+    "wooden_bridge_sw": {
+      "texture": "props/wooden_bridge_sw.png",
+      "dimensions": [
+        14,
+        13
+      ],
+      "visible_size": [
+        12,
+        11
+      ],
+      "ground_anchor": [
+        7,
+        12
+      ]
+    },
+    "stone_bridge_se": {
+      "texture": "props/stone_bridge_se.png",
+      "dimensions": [
+        16,
+        15
+      ],
+      "visible_size": [
+        14,
+        13
+      ],
+      "ground_anchor": [
+        8,
+        14
+      ]
+    },
+    "wooden_bridge_s": {
+      "texture": "props/wooden_bridge_s.png",
+      "dimensions": [
+        9,
+        16
+      ],
+      "visible_size": [
+        7,
+        14
+      ],
+      "ground_anchor": [
+        4,
+        15
+      ]
+    },
+    "wooden_bridge_se": {
+      "texture": "props/wooden_bridge_se.png",
+      "dimensions": [
+        14,
+        13
+      ],
+      "visible_size": [
+        12,
+        11
+      ],
+      "ground_anchor": [
+        7,
+        12
+      ]
+    },
+    "wooden_bridge_w": {
+      "texture": "props/wooden_bridge_w.png",
+      "dimensions": [
+        16,
+        7
+      ],
+      "visible_size": [
+        14,
+        5
+      ],
+      "ground_anchor": [
+        8,
+        6
+      ]
+    },
+    "cathedral": {
+      "texture": "props/cathedral.png",
+      "dimensions": [
+        23,
+        30
+      ],
+      "visible_size": [
+        21,
+        28
+      ],
+      "ground_anchor": [
+        11,
+        29
+      ]
+    },
+    "wooden_bridge_ne": {
+      "texture": "props/wooden_bridge_ne.png",
+      "dimensions": [
+        14,
+        13
+      ],
+      "visible_size": [
+        12,
+        11
+      ],
+      "ground_anchor": [
+        7,
+        12
+      ]
+    },
+    "stone_bridge_sw": {
+      "texture": "props/stone_bridge_sw.png",
+      "dimensions": [
+        16,
+        15
+      ],
+      "visible_size": [
+        14,
+        13
+      ],
+      "ground_anchor": [
+        8,
+        14
+      ]
+    },
+    "stone_bridge_e": {
+      "texture": "props/stone_bridge_e.png",
+      "dimensions": [
+        20,
+        11
+      ],
+      "visible_size": [
+        18,
+        9
+      ],
+      "ground_anchor": [
+        10,
+        10
+      ]
+    },
+    "wooden_bridge_n": {
+      "texture": "props/wooden_bridge_n.png",
+      "dimensions": [
+        9,
+        16
+      ],
+      "visible_size": [
+        7,
+        14
+      ],
+      "ground_anchor": [
+        4,
+        15
+      ]
+    },
+    "stone_bridge_n": {
+      "texture": "props/stone_bridge_n.png",
+      "dimensions": [
+        12,
+        20
+      ],
+      "visible_size": [
+        10,
+        18
+      ],
+      "ground_anchor": [
+        6,
+        19
+      ]
+    },
+    "stone_bridge_ne": {
+      "texture": "props/stone_bridge_ne.png",
+      "dimensions": [
+        16,
+        15
+      ],
+      "visible_size": [
+        14,
+        13
+      ],
+      "ground_anchor": [
+        8,
+        14
+      ]
+    },
+    "wooden_bridge_nw": {
+      "texture": "props/wooden_bridge_nw.png",
+      "dimensions": [
+        14,
+        13
+      ],
+      "visible_size": [
+        12,
+        11
+      ],
+      "ground_anchor": [
+        7,
+        12
+      ]
+    },
+    "stone_bridge_s": {
+      "texture": "props/stone_bridge_s.png",
+      "dimensions": [
+        12,
+        20
+      ],
+      "visible_size": [
+        10,
+        18
+      ],
+      "ground_anchor": [
+        6,
+        19
+      ]
+    },
+    "stone_bridge_w": {
+      "texture": "props/stone_bridge_w.png",
+      "dimensions": [
+        20,
+        10
+      ],
+      "visible_size": [
+        18,
+        8
+      ],
+      "ground_anchor": [
+        10,
+        9
+      ]
+    },
+    "wooden_bridge_e": {
+      "texture": "props/wooden_bridge_e.png",
+      "dimensions": [
+        16,
+        7
+      ],
+      "visible_size": [
+        14,
+        5
+      ],
+      "ground_anchor": [
+        8,
+        6
+      ]
+    },
+    "stone_bridge_nw": {
+      "texture": "props/stone_bridge_nw.png",
+      "dimensions": [
+        16,
+        15
+      ],
+      "visible_size": [
+        14,
+        13
+      ],
+      "ground_anchor": [
+        8,
+        14
+      ]
     }
   },
   "anchor_convention": {
     "ground": "bottom-center image anchor at (floor(width/2),height-1); matches Python placement x-floor(w/2),y-h+1",
     "center": "image center; rotate at center with nearest sampling",
     "angle": "clockwise degrees from positive X in map coordinates",
-    "bridges": "source long axis horizontal; place parts at center and rotate by angle"
+    "bridges": "Use each bridge record sprite (e.g. stone_bridge_ne) and parts positions with a center anchor; DO NOT rotate textures. heading_angle records selected art direction, angle retains geometric route angle, headings e,se,s,sw,w,nw,n,ne."
   },
   "scale_reference": "37px idle knight",
-  "status": "offline art assembly prototype, Godot integration pending"
+  "status": "offline art assembly prototype, Godot integration pending",
+  "bridge_directions": {
+    "suffixes": [
+      "n",
+      "ne",
+      "e",
+      "se",
+      "s",
+      "sw",
+      "w",
+      "nw"
+    ],
+    "families": [
+      "stone_bridge",
+      "wooden_bridge"
+    ],
+    "source_legacy": [
+      "stone_bridge.png",
+      "wooden_bridge.png"
+    ],
+    "note": "All eight views independently drawn; do not use the legacy bridge images in current map."
+  },
+  "town": {
+    "ground": "cobblestone",
+    "house_ground_footprint_native": [
+      13,
+      10
+    ],
+    "roof_overhang": "Depth-sort bottom-center; roofs can overlap in projection but ground lots never overlap."
+  }
 }
