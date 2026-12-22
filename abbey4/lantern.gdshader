@@ -173,6 +173,8 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	bool ember=hero && mat.b>.439 && !held_flame;
 	bool bones=mat.b>.475 && mat.b<.575;
 	bool actor=mat.b>.575 && mat.b<.92;
+	int prop_index=int(round(mat.b*255.))-20;
+	bool solid_prop=local_wall_cover && prop_index>=0 && prop_index<solid_prop_count && solid_prop_heights[clamp(prop_index,0,23)]>0.;
 	bool prop=mat.b>.207 && mat.b<.224;
 	bool lit_candle=prop && mat.b>.218;
 	bool fixture_flame=mat.b>.265 && mat.b<.278;
@@ -242,6 +244,17 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		// The wet sample from the material comparison, with recessed mortar.
 		ior=1.82;
 		mat=vec3(mix(.012,.94,face)*mask*mask,.8,0.);
+	} else if (solid_prop) {
+		owner=FIRST_PROP_OWNER+prop_index;
+		vec4 box=solid_prop_boxes[prop_index];
+		height=mat.g*128.;
+		receiver=clamp(world+vec2(0.,height),box.xy,box.zw);
+		float packed_normal=round(mat.r*255.);
+		vec2 xy=vec2(mod(packed_normal,16.),floor(packed_normal/16.))/15.*2.-1.;
+		shape=normalize(vec3(xy,sqrt(max(0.,1.-dot(xy,xy)))));
+		n=shape;
+		mat=vec3(.18,.67,0.);
+		ior=1.48;
 	} else if (bones) {
 		owner=30;
 		receiver.y=clamp(world.y+24.,regent.y-45.,regent.y+122.);
@@ -318,7 +331,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	}
 	float substrate=stone ? float(!ceiling)*smoothstep(.078,.167,value)*(1.-cutaway) :
 		smoothstep(.04,.26,mat.r)*(1.-smoothstep(.025,.07,paper.r-paper.g));
-	if (amount>0. && water==0. && blood==0. && !hero && !actor && !bones && !prop && !fixture_flame && substrate>.0) {
+	if (amount>0. && water==0. && blood==0. && !hero && !actor && !bones && !prop && !solid_prop && !fixture_flame && substrate>.0) {
 		float green=smoothstep(.027,.064,paper.g-paper.r);
 		float moss=max(green*min(1.,amount),smoothstep(.35,.8,coating.r*amount))*substrate;
 		float silt=clamp(coating.g*amount,0.,1.)*substrate;
@@ -414,12 +427,12 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		float from_fire=wall_fire.z;
 		beam*=1.24/(1.+.004*max(0.,from_source));
 		flame*=1.24/(1.+.004*max(0.,from_fire));
-	} else if ((stone && !ceiling) || actor || hero || bones) {
-		vec2 foot=stone ? receiver : world+vec2(0.,height*.65);
+	} else if ((stone && !ceiling) || actor || hero || bones || solid_prop) {
+		vec2 foot=(stone || solid_prop) ? receiver : world+vec2(0.,height*.65);
 		if (bones) shape=normalize(vec3(n.xy*1.35,.72));
 		vec3 L=normalize(vec3(source-foot,39.-height));
 		vec3 F=normalize(vec3(fire-foot,39.-height));
-		float ambient=stone ? .16 : .46;
+		float ambient=(stone || solid_prop) ? .16 : .46;
 		beam*=mix(ambient,1.26,smoothstep(-.05,.95,dot(shape,L)));
 		flame*=mix(ambient,1.26,smoothstep(-.05,.95,dot(shape,F)));
 	}
@@ -494,8 +507,8 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		if (wall_face) {
 			float front=dot(center-receiver,facing);
 			power*=smoothstep(0.,3.,front)*1.24/(1.+.004*max(0.,front));
-		} else if (actor || hero || stone || bones) {
-			power*=mix(stone?.16:.46,1.26,smoothstep(-.05,.95,dot(shape,normalize(ray.xzy))));
+		} else if (actor || hero || stone || bones || solid_prop) {
+			power*=mix((stone || solid_prop)?.16:.46,1.26,smoothstep(-.05,.95,dot(shape,normalize(ray.xzy))));
 		}
 		vec3 tint=mix(vec3(1.22,.81,.45),vec3(.92,.83,.66),smoothstep(68.,220.,gap));
 		light+=power*tint+vec3(.026,.076,.085)*smoothstep(0.,.3,power);

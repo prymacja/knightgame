@@ -101,6 +101,16 @@ void fragment() {
 		texel/=float(taps);
 		vec3 data=vec3(1.-nearest,float(id+1)/32.,cap ? .18 : texel.b);
 		COLOR=vec4(materials ? data : texel,1.);
+	} else if (materials && abs(tint.b-.235)<.001) {
+		// Native solid-prop material atlas: RG = signed world-space
+		// horizontal normal; B = physical height / 128. Pack the two
+		// normal components as nibbles, retain full 8-bit height, and
+		// reserve B indices 20..43 for prop ownership.
+		ivec2 size=textureSize(TEXTURE,0);
+		vec4 stamp=texelFetch(TEXTURE,clamp(ivec2(UV*vec2(size)),ivec2(0),size-ivec2(1)),0);
+		vec2 q=round(clamp(stamp.rg,vec2(0.),vec2(1.))*15.);
+		float packed_normal=(q.x+q.y*16.)/255.;
+		COLOR=vec4(packed_normal,stamp.b,(20.+round(tint.r*255.))/255.,step(.5,stamp.a));
 	} else if (prop_material || prop_pigment) {
 		if (tint.a<1.) {
 			// Clip individual mount pixels against nearer jambs. The host
