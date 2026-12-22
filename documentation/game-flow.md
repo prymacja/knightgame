@@ -46,3 +46,5 @@ The arena's debug settings include God mode, Spawn random enemy and Limitless mo
 Both demos and the launcher use the same screen CRT pass for scene, HUD and menus. Gameplay and menus use the same flat sampling coordinates. Pausing keeps the HUD and scene in place and the button bounds aligned with mouse input. Signal effects still apply to the entire frame.
 
 Run `godot --path abbey4 --headless --fixed-fps 60 --script res://tools/game_flow.gd` from the repository root to verify the launcher, independent arena, and in-run teleports.
+
+In Game Demo on an active dungeon floor, **Settings → Admin Commands → Spawn Destructibles** places five random breakable props in distinct rooms with safe clearance and routes. They persist with the current run. The button is disabled outside a dungeon floor.

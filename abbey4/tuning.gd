@@ -49,6 +49,7 @@ var back_button: Button
 var resume_button: Button
 var cycle_picker:=OptionButton.new()
 var admin_buttons: Array[Button] = []
+var spawn_destructibles_button:Button
 var limitless_button: Button
 var title: Label
 var startup := false
@@ -183,6 +184,12 @@ func _ready() -> void:
 		if is_instance_valid(game):
 			status.text = game.spawn_random()
 	))
+	spawn_destructibles_button=_button(admin,"Spawn Destructibles",func():
+		var floor:=_destructible_floor()
+		if is_instance_valid(floor):
+			status.text=floor.spawn_destructibles())
+	spawn_destructibles_button.tooltip_text="Spawn five random breakable props in safe positions across the current Game Demo floor."
+	admin_buttons.append(spawn_destructibles_button)
 	limitless_button = _button(admin, "Limitless mode", func():
 		if is_instance_valid(game):
 			game.set_limitless(limitless_button.button_pressed)
@@ -348,6 +355,14 @@ func show_pause() -> void:
 	dungeon_exit_button.visible = launch_requested.has_connections()
 	resume_button.grab_focus()
 
+func _destructible_floor()->Node:
+	# The expedition intentionally does not bind tuning.game (arena
+	# admin commands must not accidentally apply to a saved run).
+	if is_instance_valid(studio_host) and is_instance_valid(studio_host.stage) and studio_host.stage.has_method("spawn_destructibles"):
+		return studio_host.stage
+	if is_instance_valid(game) and game.has_method("spawn_destructibles"): return game
+	return null
+
 func show_settings(reset_tab := true) -> void:
 	visible = true
 	_restore_panel_size()
@@ -357,6 +372,7 @@ func show_settings(reset_tab := true) -> void:
 	settings_page.show()
 	for button in admin_buttons:
 		button.disabled = not is_instance_valid(game)
+	spawn_destructibles_button.disabled=not is_instance_valid(_destructible_floor())
 	limitless_button.set_pressed_no_signal(is_instance_valid(game) and game.limitless)
 	if reset_tab:
 		tabs.current_tab = 0

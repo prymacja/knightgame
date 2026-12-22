@@ -110,7 +110,11 @@ void fragment() {
 		vec4 stamp=texelFetch(TEXTURE,clamp(ivec2(UV*vec2(size)),ivec2(0),size-ivec2(1)),0);
 		vec2 q=round(clamp(stamp.rg,vec2(0.),vec2(1.))*15.);
 		float packed_normal=(q.x+q.y*16.)/255.;
-		COLOR=vec4(packed_normal,stamp.b,(20.+round(tint.r*255.))/255.,step(.5,stamp.a));
+		// One bit of the height byte banks the 24 owner tags, retaining
+		// one-world-unit height precision (finer than a native texel).
+		float index=round(tint.r*255.);
+		float encoded_height=(clamp(round(stamp.b*128.),0.,127.)+128.*floor(index/24.))/255.;
+		COLOR=vec4(packed_normal,encoded_height,(20.+mod(index,24.))/255.,step(.5,stamp.a));
 	} else if (prop_material || prop_pigment) {
 		if (tint.a<1.) {
 			// Clip individual mount pixels against nearer jambs. The host

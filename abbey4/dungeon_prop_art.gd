@@ -1,39 +1,84 @@
 extends RefCounted
 
-# Eight headings, one native 64x64 cell each. The anchor is the
+# Eight headings per family; the original art uses 64×64 cells and the larger sets 96×96. The anchor is the
 # projected physical ground centre, independent of the sprite's roof.
-const KINDS:=["crate","barrel","chest","furniture","urn","sarcophagus","upright_sarcophagus","brazier"]
+const BASE_KINDS:=["crate","barrel","chest","furniture","urn","sarcophagus","upright_sarcophagus","brazier"]
+const STACK_KINDS:=["crate_stack_small","crate_stack_medium","crate_stack_large","barrel_side","barrel_stack"]
+const FURNITURE_KINDS:=["table_side","chair_broken","wardrobe_side","loom","bench_broken","stool_overturned","bookstand_damaged"]
+const EXTRA_STACK_KINDS:=["crate_stack_four","barrel_stack_three"]
+const EXTRA_FURNITURE_KINDS:=["spindle"]
+const KINDS:=BASE_KINDS+STACK_KINDS+FURNITURE_KINDS+EXTRA_STACK_KINDS+EXTRA_FURNITURE_KINDS
 const CELL:=Vector2i(64,64)
 const ANCHOR:=Vector2(32,48)
-const MAX_PROPS:=24
+const LARGE_CELL:=Vector2i(96,96)
+const LARGE_ANCHOR:=Vector2(48,72)
+const MAX_PROPS:=48
 const FIRST_OWNER:=64
 # World-unit heights cap physical shadow rays. Sprite material B stores
 # the per-texel projected height divided by 128.
-const HEIGHTS:=[30.,35.6,32.35,27.,37.6,35.8,70.,34.3]
+const HEIGHTS:=[30.,35.6,32.35,27.,37.6,35.8,70.,34.3,60.24,60.24,60.24,28.11,70.78,31.,39.,30.,64.,21.,16.,40.,60.24,49.19,40.]
 static var pigment_texture:Texture2D
 static var material_texture:Texture2D
 static var pigment_image:Image
 static var material_image:Image
 static var loot_texture:Texture2D
+static var stack_pigment:Texture2D
+static var stack_material:Texture2D
+static var stack_image:Image
+static var stack_material_image:Image
+static var furniture_pigment:Texture2D
+static var furniture_material:Texture2D
+static var furniture_image:Image
+static var furniture_material_image:Image
+
+static func _image(texture:Texture2D)->Image:
+	var im:=texture.get_image()
+	if im.is_compressed(): im.decompress()
+	return im
 
 static func load_atlases()->bool:
-	if pigment_texture!=null and material_texture!=null: return true
-	var albedo:="res://art/dungeon_props/props.png"
-	var response:="res://art/dungeon_props/props_material.png"
-	if not ResourceLoader.exists(albedo) or not ResourceLoader.exists(response): return false
-	pigment_texture=load(albedo)
-	material_texture=load(response)
-	pigment_image=pigment_texture.get_image()
-	material_image=material_texture.get_image()
-	if pigment_image.is_compressed(): pigment_image.decompress()
-	if material_image.is_compressed(): material_image.decompress()
+	if pigment_texture==null or material_texture==null:
+		if not ResourceLoader.exists("res://art/dungeon_props/props.png") or not ResourceLoader.exists("res://art/dungeon_props/props_material.png"): return false
+		pigment_texture=load("res://art/dungeon_props/props.png")
+		material_texture=load("res://art/dungeon_props/props_material.png")
+		pigment_image=_image(pigment_texture)
+		material_image=_image(material_texture)
+	if stack_pigment==null:
+		if not ResourceLoader.exists("res://art/dungeon_props/stacks.png") or not ResourceLoader.exists("res://art/dungeon_props/stacks_material.png"): return false
+		stack_pigment=load("res://art/dungeon_props/stacks.png")
+		stack_material=load("res://art/dungeon_props/stacks_material.png")
+		stack_image=_image(stack_pigment)
+		stack_material_image=_image(stack_material)
+	if furniture_pigment==null:
+		if not ResourceLoader.exists("res://art/dungeon_props/furniture.png") or not ResourceLoader.exists("res://art/dungeon_props/furniture_material.png"): return false
+		furniture_pigment=load("res://art/dungeon_props/furniture.png")
+		furniture_material=load("res://art/dungeon_props/furniture_material.png")
+		furniture_image=_image(furniture_pigment)
+		furniture_material_image=_image(furniture_material)
 	return true
 
+static func atlas_texture(prop:Dictionary,material:=false)->Texture2D:
+	if prop.kind in BASE_KINDS: return material_texture if material else pigment_texture
+	if prop.kind in STACK_KINDS or prop.kind in EXTRA_STACK_KINDS: return stack_material if material else stack_pigment
+	return furniture_material if material else furniture_pigment
+
+static func atlas_image(prop:Dictionary,material:=false)->Image:
+	if prop.kind in BASE_KINDS: return material_image if material else pigment_image
+	if prop.kind in STACK_KINDS or prop.kind in EXTRA_STACK_KINDS: return stack_material_image if material else stack_image
+	return furniture_material_image if material else furniture_image
+
 static func cell(prop:Dictionary)->Rect2i:
-	return Rect2i(Vector2i(posmod(int(prop.heading),8),KINDS.find(prop.kind))*CELL,CELL)
+	var heading:=posmod(int(prop.heading),8)
+	if prop.kind in BASE_KINDS:
+		return Rect2i(Vector2i(heading,BASE_KINDS.find(prop.kind))*CELL,CELL)
+	var kinds:Array=STACK_KINDS+EXTRA_STACK_KINDS if prop.kind in STACK_KINDS or prop.kind in EXTRA_STACK_KINDS else FURNITURE_KINDS+EXTRA_FURNITURE_KINDS
+	return Rect2i(Vector2i(heading,kinds.find(prop.kind))*LARGE_CELL,LARGE_CELL)
 
 static func dest(prop:Dictionary)->Rect2:
-	return Rect2(Vector2(prop.position).snapped(Vector2(2,2))-ANCHOR*2.,Vector2(CELL)*2.)
+	var small:bool=prop.kind in BASE_KINDS
+	var anchor:=ANCHOR if small else LARGE_ANCHOR
+	var size:=CELL if small else LARGE_CELL
+	return Rect2(Vector2(prop.position).snapped(Vector2(2,2))-anchor*2.,Vector2(size)*2.)
 
 static func height(prop:Dictionary)->float:
 	var id:=KINDS.find(prop.kind)
@@ -44,7 +89,7 @@ static func sample(prop:Dictionary,p:Vector2)->Color:
 	var rect:=dest(prop)
 	if not rect.has_point(p): return Color.TRANSPARENT
 	var texel:=Vector2i((p-rect.position)*.5)+cell(prop).position
-	return pigment_image.get_pixelv(texel)
+	return atlas_image(prop).get_pixelv(texel)
 
 static func loot_icon()->Texture2D:
 	if loot_texture!=null: return loot_texture

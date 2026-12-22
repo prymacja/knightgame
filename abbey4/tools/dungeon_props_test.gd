@@ -14,15 +14,18 @@ func _initialize()->void:
 
 func run()->void:
 	check(Art.load_atlases(),"Native albedo and normal/height atlases loaded")
-	var a:=Art.pigment_image
-	var b:=Art.material_image
-	check(a.get_size()==Vector2i(512,512) and b.get_size()==a.get_size(),"Eight-by-eight native atlas aligned")
+	check(Art.pigment_image.get_size()==Vector2i(512,512) and Art.material_image.get_size()==Art.pigment_image.get_size()
+		and Art.stack_image.get_size()==Vector2i(768,672) and Art.stack_material_image.get_size()==Art.stack_image.get_size()
+		and Art.furniture_image.get_size()==Vector2i(768,768) and Art.furniture_material_image.get_size()==Art.furniture_image.get_size(),"Three paired native atlases aligned")
 	var coverage:=0
 	var mismatch:=0
 	var distinct_normals:=0
 	for kind in Art.KINDS:
 		for heading in range(8):
-			var cell:=Art.cell({"kind":kind,"heading":heading})
+			var prop:={"kind":kind,"heading":heading}
+			var a:=Art.atlas_image(prop)
+			var b:=Art.atlas_image(prop,true)
+			var cell:=Art.cell(prop)
 			var used:=0
 			var normals:Dictionary={}
 			for y in range(cell.position.y,cell.end.y):
@@ -35,7 +38,7 @@ func run()->void:
 					normals[Vector2i(roundi(material.r*15.),roundi(material.g*15.))]=true
 			if used>0: coverage+=1
 			if normals.size()>=2: distinct_normals+=1
-	check(coverage==64 and mismatch==0 and distinct_normals==64,"64 aligned silhouettes and distinct physical face normals")
+	check(coverage==184 and mismatch==0 and distinct_normals==184,"184 aligned silhouettes and distinct physical face normals")
 	change_scene_to_file("res://game_flow.tscn")
 	await process_frame
 	await process_frame
@@ -56,9 +59,9 @@ func run()->void:
 	var props:Array=stage.plan.props
 	var kinds:Dictionary={}
 	for prop:Dictionary in props: kinds[prop.kind]=true
-	check(props.size()==24 and kinds.size()==8 and stage.prop_collision.size()==24,"Game Demo first floor contains every kind and 24 physical props")
+	check(props.size()>=27 and kinds.size()==23 and stage.prop_collision.size()==props.size(),"Game Demo first floor contains every kind and all physical props")
 	var heights:PackedFloat32Array=stage.light.get_shader_parameter("solid_prop_heights")
-	check(heights.size()==24 and stage.light.get_shader_parameter("solid_prop_count")==24 and heights.count(0.)==0,"All props registered as height-limited shadow blockers")
+	check(heights.size()==Art.MAX_PROPS and stage.light.get_shader_parameter("solid_prop_count")==props.size() and heights.count(0.)==Art.MAX_PROPS-props.size(),"All props registered as height-limited shadow blockers")
 	var grid:AStarGrid2D=stage.player_grid()
 	var start:Vector2i=stage._cell(stage.plan.entry,grid)
 	check(not grid.get_id_path(start,stage._cell(stage.plan.exit,grid)).is_empty(),"Actual runtime path grid preserves exit")
@@ -75,8 +78,8 @@ func run()->void:
 			if stage.prop_reachable(prop): approach+=1
 			else: print("Unreachable ",prop.id," ",prop.kind," from ",point)
 		else: print("No player-grid approach ",prop.id," ",prop.kind," at ",prop.position)
-	check(blocked==24,"All props repel the real player hitbox, including wall-snapped and elongated ones")
-	check(approach==24,"All props retain a reachable exposed interaction face (%d/24)" % approach)
+	check(blocked==props.size(),"All props repel the real player hitbox, including wall-snapped and elongated ones")
+	check(approach==props.size(),"All props retain a reachable exposed interaction face (%d/%d)" % [approach,props.size()])
 	var brazier:Dictionary={}
 	for prop:Dictionary in props:
 		if prop.kind=="brazier":
@@ -104,7 +107,7 @@ func run()->void:
 	stage.cut=0
 	var smashed:=0
 	var first_drop:Dictionary={}
-	for kind in Art.KINDS:
+	for kind in Art.BASE_KINDS:
 		if kind=="brazier": continue
 		var target:Dictionary={}
 		for prop:Dictionary in props:

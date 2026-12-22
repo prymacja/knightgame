@@ -5,14 +5,33 @@ const FLOOR_COUNT := 4
 const WALL_LIMIT := 15
 const ROCK_LIMIT := 11
 const PROP_LIMIT := 24
-const PROP_KINDS := ["crate", "barrel", "chest", "furniture", "urn", "sarcophagus", "upright_sarcophagus", "brazier"]
+const DEMO_PROP_LIMIT := 28
+const PROP_WALL_CLEARANCE := 16.
+const PROP_KINDS := ["crate", "barrel", "chest", "furniture", "urn", "sarcophagus", "upright_sarcophagus", "brazier",
+	"crate_stack_small", "crate_stack_medium", "crate_stack_large", "barrel_side", "barrel_stack",
+	"table_side", "chair_broken", "wardrobe_side", "loom", "bench_broken", "stool_overturned", "bookstand_damaged",
+	"crate_stack_four", "barrel_stack_three", "spindle"]
+const PROP_MAX_HITS := {"crate_stack_small": 2, "crate_stack_medium": 3, "crate_stack_large": 5, "barrel_side": 1, "barrel_stack": 6, "crate_stack_four": 4, "barrel_stack_three": 3}
+const DESTRUCTIBLES := ["crate","barrel","chest","furniture","urn","sarcophagus","upright_sarcophagus",
+	"crate_stack_small","crate_stack_medium","crate_stack_large","barrel_side","barrel_stack",
+	"table_side","chair_broken","wardrobe_side","loom","bench_broken","stool_overturned","bookstand_damaged",
+	"crate_stack_four","barrel_stack_three","spindle"]
 # Shared with the authored native sprite/material atlases. These are maximum
 # local half-extents in world units before rotation and .70 ground projection.
 const PROP_HALF := {
 	"crate": Vector2(13,13), "barrel": Vector2(12,12), "chest": Vector2(11,17),
 	"furniture": Vector2(17,15), "urn": Vector2(11,11),
 	"sarcophagus": Vector2(28,15), "upright_sarcophagus": Vector2(10,12),
-	"brazier": Vector2(13,13)
+	"brazier": Vector2(13,13),
+	"crate_stack_small": Vector2(14,15), "crate_stack_medium": Vector2(14,26.4),
+	"crate_stack_large": Vector2(14,39.8), "barrel_side": Vector2(18,14),
+	"barrel_stack": Vector2(18,39),
+	"table_side": Vector2(20,20), "chair_broken": Vector2(10,10),
+	"wardrobe_side": Vector2(35,14), "loom": Vector2(19,13),
+	"bench_broken": Vector2(24,9), "stool_overturned": Vector2(14,9),
+	"bookstand_damaged": Vector2(13,11),
+	"crate_stack_four": Vector2(26,26), "barrel_stack_three": Vector2(18,26.5),
+	"spindle": Vector2(19,10)
 }
 const ROUND_PROPS := ["barrel", "urn", "brazier"]
 const BOUNDS := Rect2(96, -400, 1440, 928)
@@ -318,19 +337,33 @@ static func prop_boxes(props: Array) -> Array[Rect2]:
 		result.append(prop_bounds(prop))
 	return result
 
+static func prop_max_hits(kind: String) -> int:
+	return PROP_MAX_HITS.get(kind,1)
+
 static func _prop(kind: String, heading: int, p: Vector2, id: String, loot: Dictionary, breakable := true) -> Dictionary:
 	return {
 		"id": id, "kind": kind, "position": p, "heading": heading,
 		"half_size": prop_half_size(kind, heading), "loot": loot,
+		"max_hits": prop_max_hits(kind),
 		"breakable": breakable, "wall_index": -1, "wall_normal": Vector2.ZERO
 	}
 
 static func _prop_loot(kind: String, depth: int, rng: RandomNumberGenerator) -> Dictionary:
+	# A stack contains that many actual containers, so each container
+	# rolls its own normal reward rather than multiplying a single roll.
+	if kind.begins_with("crate_stack") or kind in ["barrel_side","barrel_stack","barrel_stack_three"]:
+		var bundle:Dictionary={}
+		var unit: String="crate" if kind.begins_with("crate_stack") else "barrel"
+		for i in prop_max_hits(kind):
+			var reward:=_prop_loot(unit,depth,rng)
+			for item in reward:
+				bundle[item]=int(bundle.get(item,0))+int(reward[item])
+		return bundle
 	match kind:
 		"crate", "barrel":
 			if rng.randf() < .35: return {"fuel": 1}
 			return {"food": 1} if rng.randf() < .65 else {"gold": 1+depth}
-		"furniture":
+		"furniture", "table_side", "chair_broken", "wardrobe_side", "loom", "bench_broken", "stool_overturned", "bookstand_damaged", "spindle":
 			return {"gold": rng.randi_range(1,2)+depth}
 		"urn":
 			return {"potion": 1} if rng.randf()<.18 else ({"fuel": 1} if rng.randf()<.45 else {"gold": 1+depth})
@@ -341,17 +374,22 @@ static func _prop_loot(kind: String, depth: int, rng: RandomNumberGenerator) -> 
 static func _box_gap(box: Rect2, point: Vector2) -> float:
 	return point.distance_to(point.clamp(box.position,box.end))
 
-static func _prop_clear(plan: Dictionary, candidate: Dictionary) -> bool:
-	var box := prop_bounds(candidate)
+static func _freestanding(plan: Dictionary, box: Rect2) -> bool:
 	if not BOUNDS.grow(-1.).encloses(box): return false
 	for wall: Rect2 in plan.walls:
-		if box.grow(.5).intersects(wall): return false
+		if box.grow(PROP_WALL_CLEARANCE).intersects(wall): return false
+	return true
+
+static func _prop_clear(plan: Dictionary, candidate: Dictionary) -> bool:
+	var box := prop_bounds(candidate)
+	if not _freestanding(plan,box): return false
 	for rock: Vector3 in plan.rocks:
 		if _box_gap(box, Vector2(rock.x, rock.y)) < rock.z+4.: return false
 	for prop: Dictionary in plan.props:
 		if box.grow(6.).intersects(prop_bounds(prop)): return false
 	for foe: Dictionary in plan.enemies:
-		if _box_gap(box,foe.position) < (38. if foe.sprite=="dragon" else 30.): return false
+		var radius: float=foe.get("radius",26. if foe.get("sprite","")=="dragon" else 18.)
+		if _box_gap(box,foe.position)<radius+12.: return false
 	# Keep passages, interactions, and campfire approach clear, not just
 	# the two stair cells. A wall-adjacent prop cannot choke an arch.
 	for p: Vector2 in [plan.entry,plan.exit,plan.camp]:
@@ -362,37 +400,42 @@ static func _prop_clear(plan: Dictionary, candidate: Dictionary) -> bool:
 		if _box_gap(box,feature.position)<40. or _box_gap(box,feature.sill)<20.: return false
 	return true
 
-static func _wall_prop(plan: Dictionary, kind: String, cluster: Vector2, rng: RandomNumberGenerator) -> Dictionary:
-	var index := rng.randi_range(0,plan.walls.size()-1)
-	var wall: Rect2 = plan.walls[index]
-	var horizontal := wall.size.x>=wall.size.y*2.
-	if not horizontal and wall.size.y<wall.size.x*2.: return {}
-	var normal := (Vector2.DOWN if horizontal else Vector2.RIGHT) * (-1. if rng.randi_range(0,1)==0 else 1.)
-	var heading := posmod(roundi(normal.angle()/(PI/4.)),8)
-	# Lay the long axis of a horizontal coffin parallel to the masonry.
-	# Front-facing objects (chest/upright sarcophagus) face into the room.
-	if kind=="sarcophagus" or kind=="furniture": heading=posmod(heading+2,8)
-	var half := prop_half_size(kind,heading)
-	var tangent_half := half.x if horizontal else half.y
-	var low := (wall.position.x if horizontal else wall.position.y)+tangent_half+12.
-	var high := (wall.end.x if horizontal else wall.end.y)-tangent_half-12.
-	if ceilf(low*.5)>floorf(high*.5): return {}
-	var tangent := cluster.x if horizontal else cluster.y
-	if rng.randf()<.75:
-		tangent=clampf(tangent+rng.randf_range(-120.,120.),low,high)
-	else: tangent=rng.randf_range(low,high)
-	tangent = clampf(roundf(tangent*.5)*2.,ceilf(low*.5)*2.,floorf(high*.5)*2.)
-	# Round outward onto the native 2-world-unit grid, guaranteeing a
-	# physical 2--4 world unit gap instead of overlapping the wall.
-	var edge := (wall.end.y if normal.y>0. else wall.position.y) if horizontal else (wall.end.x if normal.x>0. else wall.position.x)
-	var signum := normal.y if horizontal else normal.x
-	var extent := half.y if horizontal else half.x
-	var normal_position := signum*ceilf((signum*edge+extent+2.)*.5)*2.
-	var position := Vector2(tangent,normal_position) if horizontal else Vector2(normal_position,tangent)
-	var prop := _prop(kind,heading,position,"",{},true)
-	prop.wall_index=index
-	prop.wall_normal=normal
-	return prop
+# Legacy chests and braziers keep their original interaction point, provided
+# the whole footprint can stand free of the wall. Try all 8 orientations
+# before moving a chest. Rare legacy braziers near a perpendicular wall are
+# shifted the minimum possible distance, with their fixture anchor following.
+static func _legacy_prop_site(plan: Dictionary, kind: String, heading: int, center: Vector2, id: String) -> Dictionary:
+	for k in 8:
+		var candidate := _prop(kind,posmod(heading+k,8),center,id,{},true)
+		if _freestanding(plan,prop_bounds(candidate)): return candidate
+	var offsets: Array[Vector2] = []
+	for y in range(-48,49,2):
+		for x in range(-48,49,2):
+			if x!=0 or y!=0: offsets.append(Vector2(x,y))
+	offsets.sort_custom(func(a: Vector2,b: Vector2):
+		if a.length_squared()!=b.length_squared(): return a.length_squared()<b.length_squared()
+		if a.y!=b.y: return a.y<b.y
+		return a.x<b.x)
+	for offset: Vector2 in offsets:
+		for k in (1 if kind in ROUND_PROPS else 8):
+			var candidate := _prop(kind,posmod(heading+k,8),center+offset,id,{},true)
+			var box:=prop_bounds(candidate)
+			if not _freestanding(plan,box): continue
+			var safe:=true
+			for rock:Vector3 in plan.rocks:
+				if _box_gap(box,Vector2(rock.x,rock.y))<rock.z+4.: safe=false
+			for prop:Dictionary in plan.props:
+				if box.grow(6.).intersects(prop_bounds(prop)): safe=false
+			for cache:Dictionary in plan.containers:
+				if cache.id!=id and _box_gap(box,cache.position)<26.: safe=false
+			for fixture:Dictionary in plan.gates+plan.fixtures:
+				if fixture.get("id","")!=id and (_box_gap(box,fixture.position)<22. or _box_gap(box,fixture.sill)<22.): safe=false
+			for foe:Dictionary in plan.enemies:
+				if _box_gap(box,foe.position)<(38. if foe.sprite=="dragon" else 30.): safe=false
+			for p:Vector2 in [plan.entry,plan.exit,plan.camp]+plan.doorways:
+				if _box_gap(box,p)<40.: safe=false
+			if safe: return candidate
+	return {}
 
 # A single candidate modifies only the grid cells covered by its footprint
 # plus player radius. Undo those changes if it closes any essential route.
@@ -518,15 +561,24 @@ static func _add_dungeon_props(plan: Dictionary, seed_value: int, depth: int, at
 	var rng := _roll(seed_value,depth,11,attempt)
 	var loot_rng := _roll(seed_value,depth,12,attempt)
 	plan.props=[]
-	# IDs, centers, loot and the original interaction records are strictly
-	# preserved. Only their rendered bodies become real physical objects.
+	# IDs and loot are strictly preserved. Only the rare old object whose
+	# entire footprint cannot clear the masonry is relocated.
 	for cache: Dictionary in plan.containers:
-		var chest := _prop("chest",rng.randi_range(0,7),cache.position,cache.id,cache.loot.duplicate(),true)
+		var chest := _legacy_prop_site(plan,"chest",rng.randi_range(0,7),cache.position,cache.id)
+		if chest.is_empty(): continue
+		cache.position=chest.position
 		chest.cache_id=cache.id
+		chest.loot=cache.loot.duplicate()
 		plan.props.append(chest)
 	for fixture: Dictionary in plan.fixtures:
 		if fixture.kind!="brazier": continue
-		var brazier := _prop("brazier",rng.randi_range(0,7),fixture.sill,"prop_"+String(fixture.id),{},false)
+		var brazier := _legacy_prop_site(plan,"brazier",rng.randi_range(0,7),fixture.sill,fixture.id)
+		if brazier.is_empty(): continue
+		var delta:Vector2=brazier.position-fixture.sill
+		fixture.sill=brazier.position
+		fixture.position+=delta
+		brazier.id="prop_"+String(fixture.id)
+		brazier.breakable=false
 		brazier.fixture_id=fixture.id
 		brazier.interaction_position=fixture.position
 		plan.props.append(brazier)
@@ -541,34 +593,32 @@ static func _add_dungeon_props(plan: Dictionary, seed_value: int, depth: int, at
 	# A handful of dense groupings instead of uniform scatter. Floor one is
 	# deliberately a gallery of every asset; others keep their depth theme.
 	var kinds: Array[String] = []
-	var pool: Array = ["crate","barrel","crate","furniture","barrel"] if depth<2 else ["urn","urn","sarcophagus","upright_sarcophagus","urn"]
+	var pool: Array = ["crate","barrel","crate","furniture","barrel","crate_stack_small","crate_stack_medium","barrel_side","barrel_stack","crate_stack_large","table_side","chair_broken","wardrobe_side","loom","bench_broken","stool_overturned","bookstand_damaged","crate_stack_four","barrel_stack_three","spindle"] if depth<2 else ["urn","urn","sarcophagus","upright_sarcophagus","urn"]
+	# Place larger stacks and long furniture first, then the smaller
+	# silhouettes. The demo first floor includes all 21 additional
+	# families alongside the five original chests and brazier.
+	var limit:=DEMO_PROP_LIMIT if depth==0 else PROP_LIMIT
 	if depth==0:
-		kinds.assign(["crate","barrel","furniture","urn","sarcophagus","upright_sarcophagus","crate","barrel","furniture","urn","sarcophagus","upright_sarcophagus"])
+		kinds.assign(["crate_stack_large","barrel_stack","crate_stack_four","wardrobe_side","crate_stack_medium","barrel_stack_three","sarcophagus","table_side","loom","bench_broken","crate_stack_small","barrel_side","furniture","upright_sarcophagus","crate","barrel","urn","chair_broken","stool_overturned","bookstand_damaged","spindle"])
 	elif depth==1:
-		kinds.assign(["crate","barrel","furniture","crate","barrel","furniture"])
+		kinds.assign(["crate_stack_large","barrel_stack","crate_stack_four","wardrobe_side","crate_stack_medium","barrel_stack_three","table_side","loom","bench_broken","crate_stack_small","barrel_side","furniture","crate","barrel","chair_broken","stool_overturned","bookstand_damaged","spindle"])
 	else:
 		kinds.assign(["urn","sarcophagus","upright_sarcophagus","urn","sarcophagus","upright_sarcophagus"])
-	while kinds.size()+plan.props.size()<PROP_LIMIT:
+	while kinds.size()+plan.props.size()<limit:
 		kinds.append(pool[rng.randi_range(0,pool.size()-1)])
 	var clusters: Array[Vector2] = []
 	for room: Vector2 in plan.rooms:
 		clusters.append((room+Vector2.from_angle(rng.randf()*TAU)*rng.randf_range(100.,162.)).snapped(Vector2(2,2)))
 	for i in kinds.size():
-		if plan.props.size()>=PROP_LIMIT: break
+		if plan.props.size()>=limit: break
 		var kind: String=kinds[i]
 		var cluster: Vector2=clusters[(i/4+depth)%clusters.size()]
 		# Each group occupies a small area around one room; when a cramped
 		# cluster cannot fit a required item, spread to the next room.
-		for tries in 110:
+		for tries in 180:
 			var center: Vector2=cluster if tries<44 else clusters[(i/4+depth+tries/22)%clusters.size()]
-			var candidate: Dictionary
-			if kind=="upright_sarcophagus" or (tries<60 and rng.randf()<.52):
-				candidate=_wall_prop(plan,kind,center,rng)
-			else:
-				var p: Vector2=(center+Vector2.from_angle(rng.randf()*TAU)*rng.randf_range(10.,125. if tries<44 else 190.)).snapped(Vector2(2,2))
-				candidate=_prop(kind,rng.randi_range(0,7),p,"",{},true)
-			if candidate.is_empty(): continue
-			if tries<44 and candidate.position.distance_to(center)>285.: continue
+			var p: Vector2=(center+Vector2.from_angle(rng.randf()*TAU)*rng.randf_range(10.,125. if tries<44 else 230.)).snapped(Vector2(2,2))
+			var candidate:=_prop(kind,rng.randi_range(0,7),p,"",{},true)
 			if not _prop_clear(plan,candidate): continue
 			candidate.id="decor_%02d_%s" % [i,kind]
 			# Only consume the loot stream on an accepted position.
@@ -583,6 +633,101 @@ static func _add_dungeon_props(plan: Dictionary, seed_value: int, depth: int, at
 			_undo_prop(occupied,changed_occupied)
 			_undo_prop(player_grid,changed_player)
 			plan.props.pop_back()
+
+# Admin-only placement uses the same physical footprints and freestanding
+# rules, but protects the actual player's location and current enemy bodies.
+# Supply the active (unbroken) object records; count is all-or-nothing and
+# the caller persists the returned records and advances serial by count.
+# Enemies may be live Devil objects or {"position":Vector2,"radius":float}.
+static func spawn_destructibles(plan: Dictionary, existing_active: Array, player: Vector2, enemies: Array, seed_value: int, depth: int, serial: int, count := 5) -> Array[Dictionary]:
+	var result: Array[Dictionary]=[]
+	if count<1 or count>20 or serial<0 or plan.is_empty() or plan.get("rooms",[]).is_empty(): return result
+	var occupied_ids: Dictionary={}
+	for prop:Dictionary in plan.get("props",[]):
+		occupied_ids[prop.id]=true
+	for prop:Dictionary in existing_active:
+		occupied_ids[prop.id]=true
+	for i in count:
+		if occupied_ids.has("admin_prop_%d"%[serial+i]): return result
+	var work:=plan.duplicate()
+	work.erase("prop_boxes")
+	work.props=existing_active.duplicate()
+	work.enemies=[]
+	for foe in enemies:
+		var point:=Vector2.INF
+		var radius:=18.
+		if foe is Dictionary:
+			if float(foe.get("hp",1.))<=0.: continue
+			point=foe.get("position",foe.get("pos",Vector2.INF))
+			radius=float(foe.get("radius",26. if foe.get("sprite","")=="dragon" else 18.))
+		elif foe is Object and is_instance_valid(foe):
+			if float(foe.get("hp"))<=0.: continue
+			point=foe.get("pos")
+			radius=float(foe.get("radius"))
+		elif foe is Vector2:
+			point=foe
+		elif foe is Vector3:
+			point=Vector2(foe.x,foe.y)
+			radius=foe.z
+		if point.is_finite(): work.enemies.append({"position":point,"radius":radius})
+	var grid:=player_route_grid(work)
+	var start:=nearest_cell(player,grid)
+	if not grid.is_in_boundsv(start) or grid.is_point_solid(start): return result
+	var needed: Array[Vector2]=[]
+	for p:Vector2 in [plan.entry,plan.exit,plan.camp]:
+		if _player_reaches(grid,start,p): needed.append(p)
+	# If combat/existing objects already divide the map, don't impose a
+	# route that never existed. Only preserve connectivity already present.
+	var entry_start:=nearest_cell(plan.entry,grid)
+	var protect_exit:=_player_reaches(grid,entry_start,plan.exit)
+	var protect_camp:=_player_reaches(grid,entry_start,plan.camp)
+	var required_ids: Dictionary={}
+	for prop:Dictionary in work.props:
+		if prop_approach(grid,start,prop,work)!=Vector2.INF: required_ids[prop.id]=true
+	var rng:=_roll(seed_value,depth,31,serial)
+	var loot_rng:=_roll(seed_value,depth,32,serial)
+	# Shuffle room order once per batch so the five objects normally go
+	# to five different parts of the whole floor, not around the player.
+	# In cramped/occupied rooms only, widen the search to other rooms.
+	var rooms:Array=plan.rooms.duplicate()
+	for j in range(rooms.size()-1,0,-1):
+		var other:=rng.randi_range(0,j)
+		var room:Vector2=rooms[j]
+		rooms[j]=rooms[other]
+		rooms[other]=room
+	for i in count:
+		var accepted:=false
+		for tries in 180:
+			var center:Vector2=rooms[i%rooms.size()] if tries<70 else rooms[rng.randi_range(0,rooms.size()-1)]
+			var p:Vector2=(center+Vector2.from_angle(rng.randf()*TAU)*rng.randf_range(35.,160. if tries<40 else 270.)).snapped(Vector2(2,2))
+			if tries<44 and rooms.any(func(room:Vector2):return room.distance_squared_to(p)<center.distance_squared_to(p)): continue
+			var kind:String=DESTRUCTIBLES[rng.randi_range(0,DESTRUCTIBLES.size()-1)]
+			var candidate:=_prop(kind,rng.randi_range(0,7),p,"admin_prop_%d"%[serial+i],{},true)
+			var box:=prop_bounds(candidate)
+			if _box_gap(box,player)<35. or not _prop_clear(work,candidate): continue
+			work.props.append(candidate)
+			var changed:=_mark_prop(grid,box,11.)
+			var safe:=true
+			if protect_exit and not _player_reaches(grid,nearest_cell(plan.entry,grid),plan.exit): safe=false
+			if protect_camp and not _player_reaches(grid,nearest_cell(plan.entry,grid),plan.camp): safe=false
+			for target:Vector2 in needed:
+				if not _player_reaches(grid,start,target): safe=false
+			if safe:
+				for prop:Dictionary in work.props:
+					if prop.id!=candidate.id and not required_ids.has(prop.id): continue
+					if prop_approach(grid,start,prop,work)==Vector2.INF:
+						safe=false
+						break
+			if safe:
+				candidate.loot=_prop_loot(kind,depth,loot_rng)
+				required_ids[candidate.id]=true
+				result.append(candidate)
+				accepted=true
+				break
+			_undo_prop(grid,changed)
+			work.props.pop_back()
+		if not accepted: return []
+	return result
 
 static func route_grid(plan: Dictionary, blocked_door := Vector2.INF, radius := ROUTE_RADIUS) -> AStarGrid2D:
 	var grid := AStarGrid2D.new()

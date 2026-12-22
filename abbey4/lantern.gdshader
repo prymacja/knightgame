@@ -173,8 +173,10 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	bool ember=hero && mat.b>.439 && !held_flame;
 	bool bones=mat.b>.475 && mat.b<.575;
 	bool actor=mat.b>.575 && mat.b<.92;
-	int prop_index=int(round(mat.b*255.))-20;
-	bool solid_prop=local_wall_cover && prop_index>=0 && prop_index<solid_prop_count && solid_prop_heights[clamp(prop_index,0,23)]>0.;
+	int prop_tag=int(round(mat.b*255.))-20;
+	float prop_height_byte=round(mat.g*255.);
+	int prop_index=prop_tag+24*int(floor(prop_height_byte/128.));
+	bool solid_prop=local_wall_cover && prop_tag>=0 && prop_tag<24 && prop_index<solid_prop_count && solid_prop_heights[clamp(prop_index,0,47)]>0.;
 	bool prop=mat.b>.207 && mat.b<.224;
 	bool lit_candle=prop && mat.b>.218;
 	bool fixture_flame=mat.b>.265 && mat.b<.278;
@@ -247,7 +249,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	} else if (solid_prop) {
 		owner=FIRST_PROP_OWNER+prop_index;
 		vec4 box=solid_prop_boxes[prop_index];
-		height=mat.g*128.;
+		height=mod(prop_height_byte,128.);
 		receiver=clamp(world+vec2(0.,height),box.xy,box.zw);
 		float packed_normal=round(mat.r*255.);
 		vec2 xy=vec2(mod(packed_normal,16.),floor(packed_normal/16.))/15.*2.-1.;

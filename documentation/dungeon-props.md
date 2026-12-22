@@ -1,47 +1,51 @@
 # Dungeon props
 
-The Game Demo's procedural floors now include physical, destructible native-pixel props. Floor one deliberately displays all eight families: wooden crates, barrels, ironbound chests, broken furniture, ceramic urns, horizontal stone sarcophagi, upright sarcophagi, and braziers. Subsequent upper floors use the wooden repertoire; deeper floors favor urns and stone coffins. Existing chests and braziers keep their deterministic legacy IDs, positions, loot or lit state.
-
-- **[Floor 1 placement preview (seed 42)](dungeon-props-floor-one.png)**
-- **[Close native-scale preview](dungeon-props-close.png)**
-- **[Opposing lamp directions and scale reference](dungeon-props-lighting.png)**
-
-These are CPU previews of the actual atlas, seeded positions and physical material data. They are not real-time GPU captures.
+The Game Demo's procedural floors contain physical, destructible native-pixel props. Floor one deliberately displays all 23 families (28 physical objects) and other floors have 24. Upper floors favor wood, storage, and furniture; deeper floors favor urns and stone coffins. **Wall-snapped solid prop placement is disabled** for now. Freestanding objects keep at least 16 world units from wall footprints; only torches remain mounted on walls. Existing cache and fixture IDs remain stable.
 
 ## Playing
 
-- A strike that intersects a destructible prop's actual native sprite silhouette smashes it. Walls and intervening physical props stop the attack from reaching through them.
-- Wood, ceramics and stone scatter chunks sampled directly from the struck sprite. Those chunks use the existing bouncing, collision-aware particle movement but settle as dry, native-pixel debris, not blood.
-- Broken props shed their hitbox and lighting blocker immediately, and leave loot visible on the floor. Approach and press **F** to collect the loot once. Existing chests can still be opened directly with **F** or smashed with a strike. Braziers are solid, lightable and indestructible.
-- Destruction and unclaimed/claimed loot survive floor travel and save/reload; prior saved opened chests remain opened. Old layout seeds preserve their original architecture, actors, cache records and fixture IDs.
+- A strike intersecting a destructible prop's actual native sprite silhouette damages it. Walls and intervening physical props stop attacks. Ordinary single pieces break in one hit. Two-, three-, four-, and five-crate piles require 2, 3, 4 and 5 separate successful swings respectively; the three- and six-cask pyramids require 3 and 6. Repeated sampling of the same swing cannot spend another hit. A partial hit leaves the whole pile intact; the final hit shatters every component at once and drops component-scaled loot.
+- Wood, ceramics and stone scatter chunks sampled directly from the struck sprite. Those chunks use the existing bouncing, collision-aware particle movement and settle as dry, native-pixel debris, not blood.
+- Broken props shed their hitbox and lighting blocker immediately, and leave loot visible on the floor. Approach and press **F** to collect once. Existing chests can still be opened directly with **F** or smashed. Braziers are solid, lightable and indestructible.
+- Destruction, partial hit counts and unclaimed/claimed loot survive floor travel and save/reload; prior saved opened chests remain opened.
+- **Settings → Admin Commands → Spawn Destructibles** attempts an all-or-none batch of five randomly selected destructibles, placed across five randomly ordered rooms with wall, actor and existing-prop clearance and protected routes. The button is available on an active Game Demo dungeon floor, not the surface or launcher. Spawned IDs, positions, loot and durability persist. There are 48 active shadow slots; smashing props frees slots for later batches.
 
 ## Assets and material contract
 
-Run `python asset_sources/dungeon_props/bake.py` from the repository root (requires NumPy and Pillow) to rebuild the paired sheets. The source models use a fixed oblique camera, rotate the geometry in eight directions, and resolve opaque surface texels directly, not by resampling an already painted sprite.
+- [Crate and barrel stack sheet](dungeon-props-stacks.png)
+- [Furniture and spindle sheet](dungeon-props-furniture.png)
+- [Old AABB vs shape-matched shadows](dungeon-props-shadow-comparison.png)
 
-| Asset | Path |
+The shadow comparison is a CPU rendering using actual native sprites and lighting approximations, not a live Godot screenshot. Earlier [lighting](dungeon-props-lighting.png) and [floor placement](dungeon-props-floor-one.png) studies document the previous 24-object pass.
+
+Run `python asset_sources/dungeon_props/bake.py`, `python asset_sources/dungeon_props/bake_stacks.py` and `python asset_sources/dungeon_props/bake_furniture.py` from the repository root (requires NumPy and Pillow) to rebuild the paired sheets. Source models use a fixed oblique camera, rotate the geometry in eight directions, and resolve opaque surface texels directly. Horizontal cask cradles and supporting wedges take original design inspiration from [a real barrel pyramid with wood wedges](https://funkfactorybrewing.blogspot.com/2015/04/pyramid-technique-to-stacking-barrels.html) and [historical-style cask stands](https://sketchfab.com/3d-models/3d-medieval-barrels-low-poly-barrels-7d8db07c6bed4fe98b2840f0c3128a8b); no source asset is copied.
+
+| Atlas | Rows and geometry |
 |---|---|
-| Pigment / albedo | `abbey4/art/dungeon_props/props.png` |
-| Physical material | `abbey4/art/dungeon_props/props_material.png` |
-| Bake source | `asset_sources/dungeon_props/bake.py` |
-| Native atlas adapter | `abbey4/dungeon_prop_art.gd` |
+| `props.png` + `props_material.png` | 512×512; eight 64×64 rows, ground anchor (32,48): crate, barrel, chest, broken furniture, urn, horizontal coffin, upright coffin, brazier |
+| `stacks.png` + `stacks_material.png` | 768×672; seven 96×96 rows, ground anchor (48,72): two-, three-, five-crate, horizontal cask on trestles, six-cask pyramid, four-crate staggered pile and three-cask pyramid |
+| `furniture.png` + `furniture_material.png` | 768×768; eight 96×96 rows, ground anchor (48,72): sideways perforated table, broken chair, fallen wardrobe, loom, broken bench, overturned stool, damaged bookstand, spinning wheel / spindle |
 
-Both sheets are 512×512 RGBA. Each 64×64 cell uses the same native pixel pitch (2 world units per texel), transparent background, and ground-center anchor (32,48). Columns are E, SE, S, SW, W, NW, N, NE. Rows are crate, barrel, chest, furniture, urn, sarcophagus, upright sarcophagus, brazier. Material RG encodes signed horizontal world normals; B encodes actual height / 128; alpha matches pigment exactly. This permits the faces to respond to light independently of the muted engraved surface colors. The waist-high models occupy roughly 30–38 world units of vertical height, and the upright coffin reaches 70.
+All 184 cells preserve the native pixel pitch (2 world units per texel), transparent background, matching binary pigment/material alpha and E, SE, S, SW, W, NW, N, NE columns. The three lower boxes in the four-crate pile share flush edges; the top box is offset (2,-2) and rotated 15° in local plan. Furnishings use realistic proportions; tall looms and wardrobes are larger than chairs/stools, with open frames, broken boards, physical gaps and varied silhouettes. Material RG encodes signed horizontal world normals; B encodes actual height / 128.
 
-The paired `ink.gdshader` material pass packs the horizontal normal axes into two four-bit values in R, per-pixel height into G, and a discrete registered owner index into B (byte slots 20–43). The lantern shader decodes those into a normal and world-space receiver, applies directional incidence, and uses the physical object's footprint and height to test shadows from the existing eight synchronized player-light samples and lit fixtures. Unlike a full-height wall, a short prop cannot block a ray that passes above it. Brazier emission carries the source support ID so its own physical bowl does not extinguish its light.
+The paired `ink.gdshader` material pass packs the horizontal normal axes into two four-bit values in R, world-unit height into the low seven bits of G, and a one-bit owner bank into the high bit of G. B holds discrete owner tags (byte slots 20–43), for 48 live owner slots in two banks. The lantern shader decodes normal, height, owner and receiver coordinates, then applies directional incidence to the actual facets.
 
-## Placement, collision and persistence
+**The prop AABB is only a broad-phase reject and collision footprint, never the light-obscuring volume.** The shadow ray is inverse-projected into the object's rotated local coordinates. `prop_shadow_shapes.gdshaderinc` traces actual oriented cuboids, height-tapered boxes, circular frusta, chamfered coffin sections, narrow leg/beam capsules and separate component shapes. The thin legs of furniture and elevated bowls do not create a full opaque rectangle at the bottom; light passes through physically open spaces. All shapes feed the existing height-limited eight-sample area-light shadow system, including the brazier's own emitter support exception.
 
-- `expedition/layout.gd` appends an independent deterministic placement stream after legacy generation. It outputs no more than 24 props per floor, including the original chests and brazier. It preserves room, rock, gate, enemy, cache and fixture generation. Clusters and flush cardinal wall-aligned arrangements have room for the original masonry clearance. Upright sarcophagi are wall-backed.
-- Each prop record has a stable ID, kind, eight-way heading, ground center, projected AABB half-size, loot and breakable flag, with optional links to old cache or fixture IDs. A wall-snap record also carries the wall index and normal.
-- `expedition/floor.gd` registers exactly the intact footprint AABBs with collision, obstruction rays and shadow uniforms, and resolves players/enemies outside them. The placement grid validates ordinary, enemy-occupied and actual asymmetric padded player routes, plus reachable approaches to every prop. When an object is removed, only the affected enemy navigation cells are updated and the player exit route refreshes.
-- `painting.gd` samples the same native opaque silhouette as the displayed sprite, with the current sword/mace transient motion included. Debris textures are cut from the same art, bounce via existing particle physics and settle in persistent dry marks.
-- `expedition/expedition.gd` stores broken and opened records separately and pays loot only once. The existing run/save format is additive.
+## Placement, persistence and implementation
 
-Blocker capacity is deliberately fixed: 15 walls, 11 boulders and up to 24 separate solid props. The prop owner indices are 64–87, separate from walls, rocks and doorway lintels. When extending the system, preserve these assignments or update the material and visibility shaders together.
+- `expedition/layout.gd` appends an independent deterministic placement stream after legacy generation, preserving room, rock, gate, enemy, cache and fixture records. Spawn positions are tested for projected footprint clearance, ordinary and padded player routes and reachable approaches. The rare legacy freestanding brazier with insufficient clearance is moved a minimum distance, with its stable fixture ID and matching emitter and interaction positions.
+- `expedition/floor.gd` registers intact physical AABBs and shape-shadow data, resolves movement, applies one damage point per prop per swing and locally updates the affected enemy navigation cells after placement/removal. A stable live slot dictionary permits reusing released shader slots for new admin objects.
+- `painting.gd` renders the actual native opaque silhouette as both pigment and material; the sweep checks that silhouette and newly swept sword/mace movement. Fragments are cut from the same material-colored art and settle in dry persistent marks.
+- `expedition/expedition.gd` stores broken and opened records separately and pays loot only once. The existing run/save format is additive, including partial hits and admin-spawned records.
+
+Blocker capacity: 15 walls, 11 boulders and up to 48 separate live prop owners (64–111). No new full rectangular shadow slab is introduced for a prop.
 
 ## Verification
 
-`godot --headless --path abbey4 --script res://tools/dungeon_prop_placement.gd` checks 100 seeds × 4 floors; its optional `-- START COUNT` arguments divide the matrix. `godot --headless --path abbey4 --script res://tools/dungeon_props_test.gd` checks all native cells, registration, actual hitboxes, reachable approaches, real sword strikes on all seven breakable families, indestructibility, texture fragments, loot pickup, local navigation updates, and persistence.
+- `godot --headless --path abbey4 --script res://tools/dungeon_prop_placement.gd` audits deterministic placement, wall clearance, exact original geometry, eight headings, padded player and enemy routes, loot and spread of spawned batches; optional `-- START COUNT` shards the matrix.
+- `godot --headless --path abbey4 --script res://tools/dungeon_props_test.gd` exercises paired atlas cells, runtime hitboxes, seven original breakable families, indestructibility, texture debris, persistence, route updates and loot.
+- `godot --headless --path abbey4 --script res://tools/dungeon_prop_expansion_test.gd` verifies actual Admin button presses, five distinct room placements, owner-bank encoding, multi-hit destruction, saved partial durability and spawned-object reload.
+- `python asset_sources/dungeon_props/validate_shadow_shapes.py` optionally compiles the actual GLSL shape functions through Linux Mesa EGL/GLES and executes the ray/shape cases. This is not a full Godot GPU render.
 
-Full GPU lighting screenshots should be checked on a machine with a graphical Godot renderer.
+Full Godot lighting screenshots should be checked on a machine with a graphical renderer.

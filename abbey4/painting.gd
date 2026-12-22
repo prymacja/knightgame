@@ -322,10 +322,10 @@ func spill(at: Vector2, axis: Vector2, large: bool) -> void:
 		var v := axis.rotated(randf_range(-2.6,2.6))*randf_range(30.,135.)
 		sparks.append({"pos":at-Vector2(0,16),"v":v,"t":randf_range(.11,.29),"color":Color("9b2822"),"gold":false})
 
-func burst_prop(prop:Dictionary,axis:Vector2) -> void:
+func burst_prop(prop:Dictionary,axis:Vector2,count:=18) -> void:
 	if not DungeonProps.load_atlases(): return
 	var sprite:=DungeonProps.cell(prop)
-	var image:=DungeonProps.pigment_image
+	var image:=DungeonProps.atlas_image(prop)
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=hash([prop.id,game.swing_id])
 	var pixels:Array[Vector2i]=[]
@@ -334,7 +334,7 @@ func burst_prop(prop:Dictionary,axis:Vector2) -> void:
 			var p:=Vector2i(x,y)
 			if image.get_pixelv(p).a>.5: pixels.append(p)
 	if pixels.is_empty(): return
-	for i in 18:
+	for i in count:
 		var p:Vector2i=pixels[rng.randi_range(0,pixels.size()-1)]
 		var size:=Vector2i(rng.randi_range(2,4),rng.randi_range(2,4))
 		var rect:=Rect2i(p-size/2,size).intersection(sprite)
@@ -495,9 +495,9 @@ func draw_solid_prop(prop:Dictionary,index:int) -> void:
 	if not DungeonProps.load_atlases(): return
 	var dest:=DungeonProps.dest(prop)
 	var source:=Rect2(DungeonProps.cell(prop))
-	draw_texture_rect_region(DungeonProps.pigment_texture,dest,source,Color(1.,1.,0.))
+	draw_texture_rect_region(DungeonProps.atlas_texture(prop),dest,source,Color(1.,1.,0.))
 	var metadata:=Color(float(index)/255.,1.,.235)
-	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,dest,DungeonProps.material_texture.get_rid(),source,metadata)
+	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,dest,DungeonProps.atlas_texture(prop,true).get_rid(),source,metadata)
 
 func draw_loot_drop(foot:Vector2) -> void:
 	var tex:=DungeonProps.loot_icon()

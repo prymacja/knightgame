@@ -1,9 +1,12 @@
 uniform vec4 walls[15];
 uniform vec3 rocks[11];
 uniform int solid_prop_count=0;
-uniform vec4 solid_prop_boxes[24]; // projected physical min/max
-uniform float solid_prop_heights[24]; // world-unit vertical occluder
+uniform vec4 solid_prop_boxes[48]; // projected physical min/max
+uniform float solid_prop_heights[48]; // world-unit vertical occluder
+uniform vec4 solid_prop_forms[48]; // centre x/y, cos/sin of native heading
+uniform int solid_prop_kinds[48];
 const int FIRST_PROP_OWNER=64;
+#include "res://prop_shadow_shapes.gdshaderinc"
 uniform vec3 wick = vec3(0.,0.,1.);
 uniform float carried_torch = 1.;
 uniform float brightness=1.;
@@ -98,7 +101,17 @@ float soft_visibility(vec2 src, vec2 target, int owner, int source_support, vec2
 		if (enter>=leave) continue;
 		float h0=mix(heights.x,heights.y,enter);
 		float h1=mix(heights.x,heights.y,leave);
-		if (min(h0,h1)<roof) return 0.;
+		if (min(h0,h1)>=roof) continue;
+		vec4 form=solid_prop_forms[i];
+		// Undo the fixed oblique depth projection and facing rotation
+		// before intersecting the actual authored local volume.
+		vec2 sp=(src-form.xy)/vec2(1.,.70);
+		vec2 dp=ray/vec2(1.,.70);
+		vec2 forward=form.zw;
+		vec2 side=vec2(-forward.y,forward.x);
+		vec3 local_src=vec3(dot(sp,forward),dot(sp,side),heights.x);
+		vec3 local_ray=vec3(dot(dp,forward),dot(dp,side),heights.y-heights.x);
+		if (prop_shape_hit(solid_prop_kinds[i],local_src,local_ray)) return 0.;
 	}
 	return visibility;
 }

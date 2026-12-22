@@ -25,6 +25,8 @@ var actor_by_id: Dictionary = {}
 var alerted_until: Dictionary = {}
 var rubble_swing := -1
 var prop_collision: Array[Rect2]=[]
+var prop_slots:Dictionary={}
+var prop_hit_swings:Dictionary={}
 const TORCH_FLAME = TorchFlame.ATLAS
 const WALL_TORCH = preload("res://art/wall_torch.png")
 const CANDLES := [preload("res://art/candle_0.png"), preload("res://art/candle_1.png"), preload("res://art/candle_2.png")]
@@ -54,6 +56,10 @@ func configure(host, floor_index: int, layout: Dictionary, state: Dictionary, ar
 	floor_state.get_or_add("lit_fixtures", {})
 	floor_state.get_or_add("broken",{})
 	floor_state.get_or_add("opened",{})
+	floor_state.get_or_add("prop_hits",{})
+	floor_state.get_or_add("spawned_props",[])
+	floor_state.get_or_add("admin_spawn_serial",0)
+	plan.props.append_array(floor_state.spawned_props)
 	match arrival:
 		"exit": player = plan.exit
 		"camp": player = plan.camp
@@ -268,17 +274,72 @@ func _register_obstacles() -> void:
 		if prop_active(prop): prop_collision.append(Layout.prop_bounds(prop))
 
 func _sync_prop_shadows()->void:
+	var props:Array=plan.get("props",[])
+	var alive:Dictionary={}
+	for prop:Dictionary in props:
+		if prop_active(prop): alive[prop.id]=true
+	# Keep live owner slots stable, reclaim a slot only after its prop
+	# disappears. Natural placements keep their original index whenever
+	# possible, while spawned props can reuse released shadow slots.
+	for id in prop_slots.keys():
+		if not alive.has(id): prop_slots.erase(id)
+	var occupied:Dictionary={}
+	for slot in prop_slots.values(): occupied[slot]=true
+	for index in props.size():
+		var prop:Dictionary=props[index]
+		if not prop_active(prop) or prop_slots.has(prop.id): continue
+		var preferred:=index
+		if preferred>=DungeonProps.MAX_PROPS or occupied.has(preferred):
+			preferred=-1
+			for i in DungeonProps.MAX_PROPS:
+				if not occupied.has(i):
+					preferred=i
+					break
+		if preferred<0: continue
+		prop_slots[prop.id]=preferred
+		occupied[preferred]=true
 	var boxes:=PackedVector4Array()
 	var heights:=PackedFloat32Array()
-	for prop:Dictionary in plan.get("props",[]):
-		var box:=Layout.prop_bounds(prop)
-		boxes.append(Vector4(box.position.x,box.position.y,box.end.x,box.end.y))
-		heights.append(DungeonProps.height(prop) if prop_active(prop) else 0.)
-	light.set_shader_parameter("solid_prop_count",boxes.size())
+	var forms:=PackedVector4Array()
+	var kinds:=PackedInt32Array()
 	boxes.resize(DungeonProps.MAX_PROPS)
 	heights.resize(DungeonProps.MAX_PROPS)
+	forms.resize(DungeonProps.MAX_PROPS)
+	kinds.resize(DungeonProps.MAX_PROPS)
+	var count:=0
+	for prop:Dictionary in props:
+		if not prop_active(prop) or not prop_slots.has(prop.id): continue
+		var slot:int=prop_slots[prop.id]
+		var box:=Layout.prop_bounds(prop)
+		boxes[slot]=Vector4(box.position.x,box.position.y,box.end.x,box.end.y)
+		heights[slot]=DungeonProps.height(prop)
+		var heading:=float(prop.heading)*PI/4.
+		forms[slot]=Vector4(prop.position.x,prop.position.y,cos(heading),sin(heading))
+		kinds[slot]=DungeonProps.KINDS.find(prop.kind)
+		count=maxi(count,slot+1)
+	light.set_shader_parameter("solid_prop_count",count)
 	light.set_shader_parameter("solid_prop_boxes",boxes)
 	light.set_shader_parameter("solid_prop_heights",heights)
+	light.set_shader_parameter("solid_prop_forms",forms)
+	light.set_shader_parameter("solid_prop_kinds",kinds)
+
+func spawn_destructibles()->String:
+	var active:Array=[]
+	for prop:Dictionary in plan.props:
+		if prop_active(prop): active.append(prop)
+	if active.size()+5>DungeonProps.MAX_PROPS:
+		return "Too many intact props. Smash some before spawning five more."
+	var serial:int=floor_state.admin_spawn_serial
+	var placement_plan:=plan.duplicate()
+	placement_plan.rocks=obstacles.duplicate()
+	var spawned:=Layout.spawn_destructibles(placement_plan,active,player,enemies,expedition.run.seed,depth,serial,5)
+	if spawned.size()!=5: return "Not enough safe space for five destructibles."
+	plan.props.append_array(spawned)
+	floor_state.spawned_props.append_array(spawned)
+	floor_state.admin_spawn_serial=serial+5
+	refresh_prop_collision()
+	if not expedition.checkpoint(): return "Spawned five destructibles; save failed."
+	return "Spawned 5 destructibles across this floor."
 
 func refresh_prop_collision()->void:
 	var previous:=prop_collision.duplicate()
@@ -390,15 +451,34 @@ func _sweep() -> void:
 	super._sweep()
 	if painting.traced_id!=swing_id: return
 	var changed:=false
+	var hit:=false
 	var props:Array=plan.get("props",[]).duplicate()
 	props.sort_custom(func(a,b): return player.distance_squared_to(a.position)<player.distance_squared_to(b.position))
 	for prop:Dictionary in props:
-		if not prop.breakable or not prop_active(prop): continue
+		if not prop.breakable or not prop_active(prop) or prop_hit_swings.get(prop.id,-1)==swing_id: continue
 		if player.distance_to(prop.position)>240. or not prop_reachable(prop) or not painting.overlaps_prop(prop): continue
-		if break_prop(prop,false): changed=true
-	if changed:
-		refresh_prop_collision()
-		expedition.status="Smashed container. F to collect the loot."
+		prop_hit_swings[prop.id]=swing_id
+		hit=true
+		var remaining:=maxi(0,prop_remaining_hits(prop)-1)
+		floor_state.prop_hits[prop.id]=remaining
+		if remaining==0:
+			if break_prop(prop,false): changed=true
+		else:
+			painting.burst_prop(prop,direction,3)
+			expedition.status="Stack damaged. %d hits remain."%remaining
+	if hit:
+		# A solid object costs a successful contact too, but never
+		# expend weapon condition twice in the same multi-target swing.
+		if strike_condition_id!=swing_id:
+			strike_condition_id=swing_id
+			strike_condition_weapon=inventory.weapon_item()
+			strike_condition_factor=inventory.weapon_multiplier(strike_condition_weapon)
+		if sharpness_wear_swing!=swing_id:
+			sharpness_wear_swing=swing_id
+			inventory.wear_weapon(strike_condition_weapon)
+		if changed:
+			refresh_prop_collision()
+			expedition.status="Smashed container. F to collect the loot."
 		expedition.checkpoint()
 	if swing_id==rubble_swing: return
 	for rubble: Dictionary in plan.breakables:
@@ -414,10 +494,16 @@ func _sweep() -> void:
 		break_rubble(rubble)
 		break
 
+func prop_remaining_hits(prop:Dictionary)->int:
+	if not prop_active(prop): return 0
+	return maxi(1,int(floor_state.prop_hits.get(prop.id,prop.get("max_hits",Layout.prop_max_hits(prop.kind)))))
+
 func break_prop(prop:Dictionary,refresh:=true)->bool:
 	if not prop.breakable or not prop_active(prop): return false
 	floor_state.broken[prop.id]=true
-	painting.burst_prop(prop,direction)
+	floor_state.prop_hits[prop.id]=0
+	var count:=clampi(18+6*(int(prop.get("max_hits",Layout.prop_max_hits(prop.kind)))-1),18,64)
+	painting.burst_prop(prop,direction,count)
 	if refresh:
 		refresh_prop_collision()
 		expedition.checkpoint()
@@ -455,7 +541,7 @@ func _sync_fixtures() -> void:
 			var props:Array=plan.get("props",[])
 			for i in props.size():
 				if props[i].get("fixture_id","")==fixture.id:
-					support=DungeonProps.FIRST_OWNER+i
+					support=DungeonProps.FIRST_OWNER+int(prop_slots.get(props[i].id,i))
 					break
 		grounds.append(Vector3(ground.x,ground.y,support))
 	if floor_state.fire:
@@ -563,14 +649,14 @@ func _candles(canvas, fixture: Dictionary, flames: bool) -> void:
 
 func visible_props(view: Rect2) -> Array:
 	var result := []
-	var area := view.grow(100.)
+	var area := view.grow(150.)
 	var props:Array=plan.get("props",[])
 	for i in props.size():
 		var prop:Dictionary=props[i]
 		var foot:Vector2=prop.position
 		if not area.has_point(foot): continue
-		if prop_active(prop):
-			var payload:Dictionary={"kind":"solid","prop":prop,"index":i,"sort_position":foot}
+		if prop_active(prop) and prop_slots.has(prop.id):
+			var payload:Dictionary={"kind":"solid","prop":prop,"index":prop_slots[prop.id],"sort_position":foot}
 			if prop.kind=="brazier":
 				for fixture:Dictionary in plan.fixtures:
 					if fixture.id==prop.get("fixture_id",""):

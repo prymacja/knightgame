@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+"""Optional Linux Mesa/EGL headless GLSL audit of the actual prop shape include.
+Run from the repository root; validates ray/volume branches, not the Godot renderer."""
+import os,ctypes as C
+from pathlib import Path
+os.environ['EGL_PLATFORM']='surfaceless';os.environ['LIBGL_ALWAYS_SOFTWARE']='1'
+E=C.CDLL('libEGL.so.1');G=C.CDLL('libGLESv2.so.2')
+def bind(lib,name,result,args):
+ f=getattr(lib,name);f.restype=result;f.argtypes=args;return f
+P=C.c_void_p;I=C.c_int;U=C.c_uint;F=C.c_float;B=C.c_char_p
+get=bind(E,'eglGetDisplay',P,[P]);init=bind(E,'eglInitialize',U,[P,C.POINTER(I),C.POINTER(I)]);choose=bind(E,'eglChooseConfig',U,[P,C.POINTER(I),C.POINTER(P),I,C.POINTER(I)]);api=bind(E,'eglBindAPI',U,[U]);surf=bind(E,'eglCreatePbufferSurface',P,[P,P,C.POINTER(I)]);ctx=bind(E,'eglCreateContext',P,[P,P,P,C.POINTER(I)]);current=bind(E,'eglMakeCurrent',U,[P,P,P,P])
+d=get(None);major=I();minor=I();assert init(d,C.byref(major),C.byref(minor))
+attrs=(I*13)(0x3033,1,0x3040,0x40,0x3024,8,0x3023,8,0x3022,8,0x3021,8,0x3038)
+cfg=P();num=I();assert choose(d,attrs,C.byref(cfg),1,C.byref(num)) and num.value
+assert api(0x30A0)
+s=surf(d,cfg,(I*5)(0x3057,32,0x3056,1,0x3038));c=ctx(d,cfg,None,(I*3)(0x3098,3,0x3038));assert s and c and current(d,s,s,c)
+get_string=bind(G,'glGetString',B,[U]);print('Renderer:',get_string(0x1F01))
+create=bind(G,'glCreateShader',U,[U]);source=bind(G,'glShaderSource',None,[U,I,C.POINTER(B),C.POINTER(I)]);compile=bind(G,'glCompileShader',None,[U]);getiv=bind(G,'glGetShaderiv',None,[U,U,C.POINTER(I)]);getlog=bind(G,'glGetShaderInfoLog',None,[U,I,C.POINTER(I),P])
+def shader(kind,src):
+ sh=create(kind);code=B(src.encode());source(sh,1,C.byref(code),None);compile(sh);ok=I();getiv(sh,0x8B81,C.byref(ok));length=I();getiv(sh,0x8B84,C.byref(length));buf=C.create_string_buffer(max(1,length.value));getlog(sh,len(buf),None,buf);print('compile',kind,ok.value,buf.value.decode());assert ok.value;return sh
+vs=shader(0x8B31,'#version 300 es\nvoid main(){ vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(p*2.-1.,0.,1.);}')
+shape=Path("abbey4/prop_shadow_shapes.gdshaderinc").read_text()
+test=[(0,(13.5,13.5,2),(.5,.5,0),False),(0,(18,0,10),(-12,0,0),True),(1,(10,0,.4),(1,0,0),False),(1,(13,0,18),(-4,0,0),True),(4,(8,0,1),(1,0,0),False),(4,(12,0,19),(-4,0,0),True),(3,(-5,0,3),(10,0,0),False),(3,(-18,-11,5),(8,0,0),True),(7,(-4,0,5),(8,0,0),False),(7,(-14,0,29),(20,0,0),True),(12,(0,0,1),(6,0,0),False),(12,(0,0,60),(0,14,0),True),(14,(-3,0,3),(6,0,0),False),(16,(-5,0,32),(10,0,0),False),(20,(-22,22,5),(0,3,0),False),(20,(2,-2,40),(3,0,0),True),(21,(0,0,37.5),(0,2,0),True),(22,(0,-1,32),(0,2,0),False),(22,(7,-4,27),(0,8,0),True)]
+def v(x):return 'vec3('+','.join(str(float(i)) for i in x)+')'
+body='void main(){ int q=int(gl_FragCoord.x); bool hit=false; bool expected=false;'
+for i,(k,p,r,h) in enumerate(test):body+=f'if(q=={i}){{hit=prop_shape_hit({k},{v(p)},{v(r)});expected={str(h).lower()};}}'
+body+='frag=hit==expected?vec4(0.,1.,0.,1.):vec4(1.,0.,0.,1.);}'
+fs=shader(0x8B30,'#version 300 es\nprecision highp float;precision highp int;\nout vec4 frag;\n'+shape+'\n'+body)
+program=bind(G,'glCreateProgram',U,[])();attach=bind(G,'glAttachShader',None,[U,U]);attach(program,vs);attach(program,fs);link=bind(G,'glLinkProgram',None,[U]);link(program);gp=bind(G,'glGetProgramiv',None,[U,U,C.POINTER(I)]);ok=I();gp(program,0x8B82,C.byref(ok));assert ok.value
+bind(G,'glUseProgram',None,[U])(program);vao=U();bind(G,'glGenVertexArrays',None,[I,C.POINTER(U)])(1,C.byref(vao));bind(G,'glBindVertexArray',None,[U])(vao)
+bind(G,'glViewport',None,[I,I,I,I])(0,0,len(test),1);bind(G,'glDrawArrays',None,[U,I,I])(4,0,3)
+out=(C.c_ubyte*(len(test)*4))();bind(G,'glReadPixels',None,[I,I,I,I,U,U,P])(0,0,len(test),1,0x1908,0x1401,out)
+results=[out[i*4+1]==255 for i in range(len(test))]
+print('Actual GLES shader shape cases:',results,'passes',sum(results),'/',len(results));assert all(results)
