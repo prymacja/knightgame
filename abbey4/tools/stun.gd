@@ -39,19 +39,25 @@ func _initialize():
 			g.settings.attack_speed=speed
 			g.attack_held=true
 			var ok:=true
-			for i in 400:
+			var hits:=0
+			var previous_hp:float=d.hp
+			for i in 600:
 				g._knight(DT,Vector2.ZERO,false)
+				if d.hp<previous_hp:
+					ok=ok and previous_hp-d.hp in [1.,.5]
+					hits+=1
+					previous_hp=d.hp
 				if d.hp<50.:
 					g._devil(d,DT)
 					if d.mode in ["wind","lunge","chant"]:
 						ok=false
 						break
-				if d.hp<=44.:break
+				if hits>=6:break
 				if DisplayServer.get_name()!="headless":
 					await process_frame
 					await RenderingServer.frame_post_draw
 			g.attack_held=false
-			ok=ok and d.hp==44.
+			ok=ok and hits==6
 			for i in 80:
 				g._devil(d,DT)
 				if d.mode==kind:break

@@ -56,7 +56,7 @@ func _initialize():
 			await RenderingServer.frame_post_draw
 			if OS.has_environment("ABBEY_CAPTURE"):
 				root.get_texture().get_image().save_png(OS.get_environment("ABBEY_CAPTURE")+"/swing%03d.png"%(i*44+tick))
-		var ok=not stalled and walked and target.hp==2 and far_target.hp==3 and g.cut==i and g.swing==0.
+		var ok=not stalled and walked and target.hp in [2.,2.5] and far_target.hp==3 and g.cut==i and g.swing==0.
 		print("PASS " if ok else "FAIL ",g.Cut.CLIPS[i]," contact tick ",contact," HP ",target.hp," distant HP ",far_target.hp)
 		if not ok:
 			failures+=1
@@ -74,7 +74,7 @@ func _initialize():
 	await process_frame
 	await RenderingServer.frame_post_draw
 	g._knight(1. / 60., Vector2.ZERO, false)
-	var late_hit: bool = late_target.hp == 2.
+	var late_hit: bool = late_target.hp in [2.,2.5]
 	print("PASS " if late_hit else "FAIL ", "Target entering the fading rendered slash")
 	if not late_hit:
 		failures += 1

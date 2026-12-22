@@ -96,6 +96,24 @@ var sweep_texture: ImageTexture
 # The collision mask (spark) and visible pigment have identical support;
 # only sword slashes receive the remastered ink. Keep CPU contact data intact.
 var sweep_pigments: Image
+# Disjoint, native collision classes in the same grid as spark and the art.
+# Body wins when projected samples of the moving blade overlap the tip.
+enum SwordZone { NONE, BODY, TIP }
+const SWORD_TIP_START := .76
+const SWORD_SAMPLES_PER_FRAME := 32
+# Cache compact canonical stroke samples shared by ground, air, clothing
+# and reflected rigs. Each packed int holds native pixel index, zone, and
+# radial position. Only the newly traversed samples need rasterization.
+static var sword_path_cache:Dictionary={}
+# Bounded canonical frame cache covers a full six-cut cycle in one heading;
+# reflect a private copy so another actor/frame cannot mutate shared art.
+const SWORD_FRAME_CACHE_LIMIT := 80
+static var sword_frame_cache:Dictionary={}
+var sword_regions: Image
+var sword_age: PackedByteArray
+var sword_radial: PackedByteArray
+var sword_pixels: PackedInt32Array
+var split_sword_sweep := false
 var strike_grip := Vector2.ZERO
 var strike_tip := Vector2.ZERO
 var torch_angle := 0.
@@ -136,6 +154,7 @@ func _init() -> void:
 	surface=pixels.duplicate()
 	spark=pixels.duplicate()
 	sweep_pigments=spark
+	sword_regions=Image.create_empty(spark.get_width(),spark.get_height(),false,Image.FORMAT_L8)
 	sweep_texture=ImageTexture.create_from_image(spark)
 	art=ImageTexture.create_from_image(pixels)
 	spec=ImageTexture.create_from_image(relief)
@@ -181,14 +200,18 @@ func render(clip: String,frame: int,heading: int,clock:float=0.) -> bool:
 			detail.set_pixelv(at*2+Vector2i(i%2,i/2),visible_stamps[at][i])
 	if mirror: detail.flip_x()
 	if not visible_stamps.is_empty(): detail_texture.update(detail)
+	split_sword_sweep=j.cut and primary=="sword" and j.clip!="Jab"
 	if j.cut:
 		if j.clip=="Jab": _paint_thrust()
+		elif split_sword_sweep: _prepare_sword_sweep()
 		else: _paint_sweep()
 	if mirror:
 		pixels.flip_x()
 		relief.flip_x()
-		if j.cut:
-			spark.flip_x()
+		if j.cut: spark.flip_x()
+		if split_sword_sweep:
+			sword_regions.flip_x()
+			sweep_pigments.flip_x()
 		for i in wicks.size(): wicks[i].x=-wicks[i].x
 		for hand in torch_cores: torch_cores[hand].x=-torch_cores[hand].x
 	# Only emit from a core actually visible after all body layers composite.
@@ -197,7 +220,7 @@ func render(clip: String,frame: int,heading: int,clock:float=0.) -> bool:
 		if not Rect2i(Vector2i.ZERO,relief.get_size()).has_point(at) or relief.get_pixelv(at).b<.99:
 			torch_cores.erase(hand)
 	if j.cut:
-		sweep_pigments=sword_sweep_art() if primary=="sword" and j.clip!="Jab" else spark
+		if not split_sword_sweep: sweep_pigments=spark
 		sweep_texture.update(sweep_pigments)
 	art.update(pixels)
 	spec.update(relief)
@@ -515,40 +538,151 @@ func _paint_sweep() -> void:
 		if i%8==0: pixel(tip-v*(width+1.),"j")
 	trail=false
 
-# The original iron_trails.png / IronRig.flourish used a cream crescent,
-# a muted inner wash and a brighter advancing lip. That art extended past the
-# later modular collision mask. Adapt its palette and angular layering to the
-# exact current contact pixels, without importing those extra stray flecks.
+# The blade and its contact geometry share the exact same projected grip,
+# direction, crossguard and tip as the active poses (frames 3..9, action=1).
+# Interpolate their analytic path between the authored animation frames;
+# the second steel stroke in held() is a one-pixel taper on one side.
+func sword_segment(t:float) -> PackedVector2Array:
+	var v:=path(j.clip,t,j.fore)
+	var grip:=stroke_grip(j.clip,v,j.fore)
+	var direction:=v.normalized()
+	return PackedVector2Array([grip+direction*3.,grip+v*26.,direction.orthogonal()])
+
+func sword_zone_at(p:Vector2i) -> int:
+	if not split_sword_sweep or not Rect2i(Vector2i.ZERO,sword_regions.get_size()).has_point(p):
+		return SwordZone.NONE
+	return roundi(sword_regions.get_pixelv(p).r*3.)
+
+func _prepare_sword_sweep() -> void:
+	var frame_key:=Vector3i(Blade.CLIPS.find(j.clip),int(j.side),int(j.frame))
+	if sword_frame_cache.has(frame_key):
+		var cell:Array=sword_frame_cache[frame_key]
+		# Touch this frame in the small LRU as a held/recurring strike.
+		sword_frame_cache.erase(frame_key)
+		sword_frame_cache[frame_key]=cell
+		spark=cell[0].duplicate()
+		sword_regions=cell[1].duplicate()
+		sweep_pigments=cell[2].duplicate()
+		return
+	_paint_full_sword_sweep()
+	sweep_pigments=sword_sweep_art()
+	if sword_frame_cache.size()>=SWORD_FRAME_CACHE_LIMIT:
+		sword_frame_cache.erase(sword_frame_cache.keys()[0])
+	sword_frame_cache[frame_key]=[spark.duplicate(),sword_regions.duplicate(),sweep_pigments.duplicate()]
+
+# Rasterize the entire crossguard-to-tip steel segment across the part of
+# the strike already played. A short outer section is the tip hurtbox;
+# all remaining steel is body. The fading tail retracts only in recovery,
+# so the still-visible region and live contact always disappear together.
+func _paint_full_sword_sweep() -> void:
+	var size:=spark.get_size()
+	var count:=size.x*size.y
+	var zones:=PackedByteArray()
+	zones.resize(count)
+	sword_pixels=PackedInt32Array()
+	sword_age=PackedByteArray()
+	sword_age.resize(count)
+	sword_radial=PackedByteArray()
+	sword_radial.resize(count)
+	var steps:=clampi(j.frame-3,0,6)*SWORD_SAMPLES_PER_FRAME
+	if steps>0:
+		var tail:=roundi(steps*.42*smoothstep(9.,13.,j.frame))
+		var trajectory:=Vector2i(Blade.CLIPS.find(j.clip),int(j.side))
+		if not sword_path_cache.has(trajectory): sword_path_cache[trajectory]={}
+		var samples:Dictionary=sword_path_cache[trajectory]
+		for i in range(tail,steps+1):
+			if not samples.has(i):
+				samples[i]=_raster_sword_sample(float(i)/(6*SWORD_SAMPLES_PER_FRAME),size)
+			var age:=roundi(255.*float(i-tail)/maxi(1,steps-tail))
+			for entry:int in samples[i]:
+				var idx:=entry&32767
+				var zone: int=(entry>>15)&3
+				if zones[idx]==SwordZone.BODY*85 and zone==SwordZone.TIP: continue
+				if zones[idx]==0: sword_pixels.append(idx)
+				zones[idx]=zone*85
+				sword_age[idx]=age
+				sword_radial[idx]=(entry>>17)&255
+	sword_regions=Image.create_from_data(size.x,size.y,false,Image.FORMAT_L8,zones)
+	var raw:=PackedByteArray()
+	raw.resize(count*4)
+	for idx in sword_pixels:
+		# Collision union is binary. Pigment is authored separately from
+		# this classification, without adding or removing contact pixels.
+		var at:=idx*4
+		raw[at]=255
+		raw[at+1]=255
+		raw[at+2]=255
+		raw[at+3]=255
+	spark=Image.create_from_data(size.x,size.y,false,Image.FORMAT_RGBA8,raw)
+
+# Traverse the exact pixel-cell crossings for all three sub-lines of the
+# tapered steel. Fixed-distance samples can miss a cell when a line passes
+# arbitrarily close to its corner. The cached set includes the center line
+# and the one-pixel taper used by the held sword, not arbitrary padding.
+func _raster_sword_sample(t:float,size:Vector2i) -> PackedInt32Array:
+	var segment:=sword_segment(t)
+	var root:Vector2=segment[0]
+	var tip:Vector2=segment[1]
+	var normal:Vector2=segment[2]
+	var covered:Dictionary={}
+	for side in [0.,.5,1.]:
+		var from:Vector2=root+normal*side
+		var delta:=tip-from
+		var step_x:=1./absf(delta.x) if absf(delta.x)>.00001 else INF
+		var step_y:=1./absf(delta.y) if absf(delta.y)>.00001 else INF
+		var next_x:float=((floorf(from.x+.5)+.5-from.x)/delta.x if delta.x>0. else (ceilf(from.x-.5)-.5-from.x)/delta.x) if step_x<INF else INF
+		var next_y:float=((floorf(from.y+.5)+.5-from.y)/delta.y if delta.y>0. else (ceilf(from.y-.5)-.5-from.y)/delta.y) if step_y<INF else INF
+		var u0:=0.
+		while u0<1.:
+			var u1:=minf(1.,minf(next_x,next_y))
+			if u0<SWORD_TIP_START: u1=minf(u1,SWORD_TIP_START)
+			# Every interval contains just one rounded cell. Include the
+			# exact boundaries too, respecting the native rounding ties.
+			for u in [u0,(u0+u1)*.5,u1]:
+				var p:=ANCHOR+Vector2i((from+delta*u).round())
+				if p.x<0 or p.x>=size.x or p.y<0 or p.y>=size.y: continue
+				var zone:=SwordZone.TIP if u>=SWORD_TIP_START else SwordZone.BODY
+				var idx:=p.y*size.x+p.x
+				if ((int(covered.get(idx,0))>>15)&3)==SwordZone.BODY and zone==SwordZone.TIP: continue
+				covered[idx]=idx|(zone<<15)|(roundi(u*255.)<<17)
+			if next_x<=u1: next_x+=step_x
+			if next_y<=u1: next_y+=step_y
+			u0=u1
+	return PackedInt32Array(covered.values())
+
+# V1's bold crescent, warm ivory outer lip and stepped inner wash, rebuilt
+# from the actual full-blade contact plane. The bright rim identifies the
+# high-knockback tip. Interior steel is a softer field with a leading flash
+# and a restrained, crisp native-texel stipple, never detached spark pixels.
 func sword_sweep_art() -> Image:
-	var ink:=spark.duplicate() as Image
-	var box:=spark.get_used_rect()
-	var center:=Vector2(ANCHOR)+Vector2(-1. if mirror else 0.,-18.)
-	for y in range(box.position.y,box.end.y):
-		for x in range(box.position.x,box.end.x):
-			var p:=Vector2i(x,y)
-			var old:=spark.get_pixelv(p)
-			if old.a<=.13: continue
-			var direction:Vector2=(Vector2(p)-center).normalized()
-			var toward:=Vector2i(direction.round())
-			var q:=p+toward
-			var rim:=not box.has_point(q) or spark.get_pixelv(q).a<=.13
-			var color:Color
-			if rim:
-				# Ivory contact edge, including the first part of the arc.
-				color=Color("fff3d4") if old.a>.9 else Color("e3d8ba")
-				color.a=1.
-			elif old.a<.65:
-				# Former low-alpha flecks still count as contact. Keep each
-				# visible as a subdued ochre wash, not an invisible hit pixel.
-				color=Color("bbaa8c")
-				color.a=.87
-			else:
-				color=Color("efe2c4") if old.a>.9 else Color("d0c3a7")
-				# Subtle coarse engraving within the band, never a hole.
-				if posmod(x+2*y,7)==0: color=color.darkened(.12)
-				color.a=.94
-			ink.set_pixelv(p,color)
-	return ink
+	var size:=spark.get_size()
+	var count:=size.x*size.y
+	var raw:=PackedByteArray()
+	raw.resize(count*4)
+	var zones:=sword_regions.get_data()
+	const BODY_TONES := [Color("a79a7b"),Color("b6a98a"),Color("ccc0a2"),Color("e1d5b6"),Color("f4e8cc")]
+	const TIP_TONES := [Color("d4c6a5"),Color("e3d6b7"),Color("f1e4c6"),Color("fff1d2"),Color("fff5dd")]
+	for idx in sword_pixels:
+		# Ordered two-color transitions soften the angular bands on the
+		# existing native grid without blurring the actual contact boundary.
+		var level:=float(sword_age[idx])*4./255.
+		var stage:=floori(level)
+		const ORDER := [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5]
+		var rank:float=(float(ORDER[(idx%size.x)%4+4*((idx/size.x)%4)])+.5)/16.
+		if stage<4 and level-stage>rank: stage+=1
+		var is_tip:=zones[idx]==SwordZone.TIP*85
+		var color:Color=TIP_TONES[stage] if is_tip else BODY_TONES[stage]
+		if not is_tip:
+			# Slightly stronger pale edge toward the outer half of the steel;
+			# controlled dithering in the aged wash, with no transparent holes.
+			if sword_radial[idx]<65 and stage<4: color=color.darkened(.10)
+			if stage in [1,2] and posmod(idx%size.x+2*(idx/size.x),7)==0: color=color.darkened(.10)
+		var at:=idx*4
+		raw[at]=roundi(color.r*255.)
+		raw[at+1]=roundi(color.g*255.)
+		raw[at+2]=roundi(color.b*255.)
+		raw[at+3]=255 if is_tip else (220+stage*8)
+	return Image.create_from_data(size.x,size.y,false,Image.FORMAT_RGBA8,raw)
 
 func flame_center(item: String,p: Vector2,axis: Vector2) -> Vector2:
 	if item=="lantern": return p+Vector2(0,7)

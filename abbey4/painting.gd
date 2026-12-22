@@ -54,6 +54,8 @@ var masks:Dictionary={}
 var enemy_poses:Dictionary={}
 var touched:Dictionary={}
 var inner_touched:Dictionary={}
+# Explicit sword body/tip contacts; non-sword and thrust use old inner mask.
+var sword_touched:Dictionary={}
 var traced_id:=-1
 var tracing:=false
 var trace_top:=Vector2.ZERO
@@ -87,8 +89,15 @@ func _trace_trail() -> void:
 	var box:=Rect2(trace_top,Vector2(knight.spark.get_size())*2.)
 	var center:=trace_top+Vector2(knight.ANCHOR)*2.-Vector2(0,36)
 	var blade:=knight.spark
+	var full_sword:bool=knight.split_sword_sweep
 	for enemy in enemy_poses:
-		if enemy.last_hit==game.swing_id or enemy.hp<=0 or touched.get(enemy,-1)==game.swing_id:
+		if enemy.last_hit==game.swing_id or enemy.hp<=0:
+			continue
+		# A tip-only contact may become a body contact in another rendered
+		# pose before the physics tick resolves it. Never apply two hits.
+		var prior:Vector2i=sword_touched.get(enemy,Vector2i(-1,Wardrobe.SwordZone.NONE))
+		var previous:int=prior.y if prior.x==game.swing_id else Wardrobe.SwordZone.NONE
+		if touched.get(enemy,-1)==game.swing_id and (not full_sword or previous==Wardrobe.SwordZone.BODY):
 			continue
 		var data:Array=enemy_poses[enemy]
 		var overlap:=box.intersection(data[0])
@@ -99,22 +108,32 @@ func _trace_trail() -> void:
 		var region:Rect2=data[3]
 		var found_outer:=false
 		var found_inner:=false
+		var zone:=previous if full_sword else Wardrobe.SwordZone.NONE
 		for y in range(floori(overlap.position.y/2.),ceili(overlap.end.y/2.)):
 			for x in range(floori(overlap.position.x/2.),ceili(overlap.end.x/2.)):
 				var pixel:=Vector2(x*2+1,y*2+1)
-				if not box.has_point(pixel) or blade.get_pixelv(Vector2i((pixel-trace_top)*.5)).a<=.13:
+				var local:=Vector2i((pixel-trace_top)*.5)
+				if not box.has_point(pixel) or blade.get_pixelv(local).a<=.13:
 					continue
 				var point:Vector2=inv*pixel-data[4]+region.position
 				if region.has_point(point) and body.get_bitv(Vector2i(point)):
 					found_outer=true
-					var inner_sample:=center+(pixel-center)/INNER_SCALE
-					if box.has_point(inner_sample) and blade.get_pixelv(Vector2i((inner_sample-trace_top)*.5)).a>.13:
-						found_inner=true
-						break
-			if found_inner:
+					if full_sword:
+						var hit:int=knight.sword_zone_at(local)
+						if hit==Wardrobe.SwordZone.BODY:
+							zone=hit
+							break
+						if hit==Wardrobe.SwordZone.TIP: zone=hit
+					else:
+						var inner_sample:=center+(pixel-center)/INNER_SCALE
+						if box.has_point(inner_sample) and blade.get_pixelv(Vector2i((inner_sample-trace_top)*.5)).a>.13:
+							found_inner=true
+							break
+			if found_inner or zone==Wardrobe.SwordZone.BODY:
 				break
 		if found_outer:
 			touched[enemy]=game.swing_id
+			if full_sword: sword_touched[enemy]=Vector2i(game.swing_id,zone)
 		if found_inner:
 			inner_touched[enemy]=game.swing_id
 var sparks: Array[Dictionary] = []
@@ -622,7 +641,7 @@ func _turn(tex: Texture2D, p: Vector2, facing: Vector2, clip: String, phase: flo
 			var fade:=1.-smoothstep(.705,1.,phase)
 			trace_top=corner
 			tracing=frame>=4 and fade>0.
-			# The collision sweep remains unchanged; a torch draws its own
+			# Sword and mace use their registered contact sweeps; a torch draws its own
 			# trailing flame inside the registered held part instead.
 			# A recovering sword still hits along its last contact arc. Keep
 			# that arc legible until the contact window really closes.

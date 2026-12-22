@@ -1,6 +1,7 @@
 extends Node2D
 
 const Painting = preload("res://painting.gd")
+const SwordRig = preload("res://wardrobe.gd")
 const Overlay = preload("res://overlay.gd")
 const LANTERN = preload("res://lantern.gdshader")
 const VIEW := Vector2(640, 360)
@@ -92,6 +93,11 @@ const LANDING_TIME := .32
 const ATTACK_COST := 5.
 const STAB_MULTIPLIER := 1.5
 const STAB_COST := ATTACK_COST*STAB_MULTIPLIER
+# Slash steel contacts: a solid body wound, or a grazing tip with more push.
+const SWORD_BODY_DAMAGE := 1.
+const SWORD_TIP_DAMAGE := .5
+const SWORD_BODY_PUSH_SCALE := .55
+const SWORD_TIP_PUSH_SCALE := 1.25
 const MAX_ENEMIES := 12
 var attack_held := false
 var jump_speed := 0.
@@ -826,6 +832,7 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 		painting.traced_id=-1
 		painting.touched.clear()
 		painting.inner_touched.clear()
+		painting.sword_touched.clear()
 	var pose_locked:=attack_linger_frames_left>0
 	attack_pose_hold=pose_locked
 	# Count in fixed physics ticks so the slider is stable at any display FPS.
@@ -882,6 +889,7 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 		attack_queue = 0
 		painting.touched.clear()
 		painting.inner_touched.clear()
+		painting.sword_touched.clear()
 		swing_id += 1
 		guard = false
 		shieldless_aim = false
@@ -917,6 +925,7 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 			painting.traced_id=-1
 			painting.touched.clear()
 			painting.inner_touched.clear()
+			painting.sword_touched.clear()
 	velocity = velocity.move_toward(movement * speed, 1300*dt)
 	if dodge > 0:
 		velocity = dash_dir*jump_speed*minf(1.,dodge/dt)
@@ -953,10 +962,14 @@ func _sweep() -> void:
 		if d.hp<=0 or d.last_hit==swing_id or painting.touched.get(d,-1)!=swing_id:
 			continue
 		var inner_hit: bool=painting.inner_touched.get(d,-1)==swing_id
+		var sword_contact:Vector2i=painting.sword_touched.get(d,Vector2i(-1,SwordRig.SwordZone.NONE))
+		var sword_zone:int=sword_contact.y if sword_contact.x==swing_id else SwordRig.SwordZone.NONE
 		if not _clear_path(player,d.pos):
 			continue
 		d.last_hit = swing_id
-		d.hp -= STAB_MULTIPLIER if cut==Cut.THRUST else 1.
+		var sword_hit:bool=cut!=Cut.THRUST and sword_zone!=SwordRig.SwordZone.NONE
+		var sword_tip:bool=sword_hit and sword_zone==SwordRig.SwordZone.TIP
+		d.hp -= (SWORD_TIP_DAMAGE if sword_tip else SWORD_BODY_DAMAGE) if sword_hit else (STAB_MULTIPLIER if cut==Cut.THRUST else 1.)
 		var axis:=direction if cut==Cut.THRUST else (offset.normalized()*.65+Vector2(-direction.y,direction.x)*(.75 if cut%2==0 else -.75)).normalized()
 		painting.bleed(d.pos,1.,true)
 		d.hurt = 0.12
@@ -967,7 +980,8 @@ func _sweep() -> void:
 		# three extra pose ticks at base speed.
 		d.hit_stun=maxf(.32,.56/settings.attack_speed+settings.attack_linger_frames/60.)
 		var committed:=d.mode in ["wind","lunge","chant"]
-		if not committed and inner_hit:
+		if sword_hit: force*=SWORD_TIP_PUSH_SCALE if sword_tip else SWORD_BODY_PUSH_SCALE
+		if not committed and (inner_hit or sword_hit):
 			d.velocity=(direction if cut==Cut.THRUST else offset.normalized())*force*(.55 if d.elite else 1.)
 		if d.hp <= 0:
 			d.mode = "dead"
