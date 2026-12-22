@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Optional Linux Mesa/EGL headless GLSL audit of the actual prop shape include.
 Run from the repository root; validates ray/volume branches, not the Godot renderer."""
-import os,ctypes as C
+import os,ctypes as C,json,re
 from pathlib import Path
 os.environ['EGL_PLATFORM']='surfaceless';os.environ['LIBGL_ALWAYS_SOFTWARE']='1'
 E=C.CDLL('libEGL.so.1');G=C.CDLL('libGLESv2.so.2')
@@ -19,7 +19,14 @@ create=bind(G,'glCreateShader',U,[U]);source=bind(G,'glShaderSource',None,[U,I,C
 def shader(kind,src):
  sh=create(kind);code=B(src.encode());source(sh,1,C.byref(code),None);compile(sh);ok=I();getiv(sh,0x8B81,C.byref(ok));length=I();getiv(sh,0x8B84,C.byref(length));buf=C.create_string_buffer(max(1,length.value));getlog(sh,len(buf),None,buf);print('compile',kind,ok.value,buf.value.decode());assert ok.value;return sh
 vs=shader(0x8B31,'#version 300 es\nvoid main(){ vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(p*2.-1.,0.,1.);}')
-shape=Path("abbey4/prop_shadow_shapes.gdshaderinc").read_text()
+shape=Path("abbey4/prop_shadow_shapes.gdshaderinc").read_text().replace(" : filter_nearest, repeat_disable", "")
+# Load the exact same primitive table used by the Godot runtime.
+data=Path("abbey4/prop_shadow_data.gd").read_text()
+w=int(re.search(r"const WIDTH := (\d+)",data)[1])
+rows=[json.loads(line.strip().rstrip(",")) for line in data.splitlines() if line.startswith("\t[")]
+assert len(rows)==23
+flat=[v for row in rows for v in row+[0.]*(4*w-len(row))]
+texels=(F*len(flat))(*flat)
 test=[(0,(13.5,13.5,2),(.5,.5,0),False),(0,(18,0,10),(-12,0,0),True),(1,(10,0,.4),(1,0,0),False),(1,(13,0,18),(-4,0,0),True),(4,(8,0,1),(1,0,0),False),(4,(12,0,19),(-4,0,0),True),(3,(-5,0,3),(10,0,0),False),(3,(-18,-11,5),(8,0,0),True),(7,(-4,0,5),(8,0,0),False),(7,(-14,0,29),(20,0,0),True),(12,(0,0,1),(6,0,0),False),(12,(0,0,60),(0,14,0),True),(14,(-3,0,3),(6,0,0),False),(16,(-5,0,32),(10,0,0),False),(20,(-22,22,5),(0,3,0),False),(20,(2,-2,40),(3,0,0),True),(21,(0,0,37.5),(0,2,0),True),(22,(0,-1,32),(0,2,0),False),(22,(7,-4,27),(0,8,0),True)]
 def v(x):return 'vec3('+','.join(str(float(i)) for i in x)+')'
 body='void main(){ int q=int(gl_FragCoord.x); bool hit=false; bool expected=false;'
@@ -28,7 +35,29 @@ body+='frag=hit==expected?vec4(0.,1.,0.,1.):vec4(1.,0.,0.,1.);}'
 fs=shader(0x8B30,'#version 300 es\nprecision highp float;precision highp int;\nout vec4 frag;\n'+shape+'\n'+body)
 program=bind(G,'glCreateProgram',U,[])();attach=bind(G,'glAttachShader',None,[U,U]);attach(program,vs);attach(program,fs);link=bind(G,'glLinkProgram',None,[U]);link(program);gp=bind(G,'glGetProgramiv',None,[U,U,C.POINTER(I)]);ok=I();gp(program,0x8B82,C.byref(ok));assert ok.value
 bind(G,'glUseProgram',None,[U])(program);vao=U();bind(G,'glGenVertexArrays',None,[I,C.POINTER(U)])(1,C.byref(vao));bind(G,'glBindVertexArray',None,[U])(vao)
+tex=U();bind(G,'glGenTextures',None,[I,C.POINTER(U)])(1,C.byref(tex))
+bind(G,'glBindTexture',None,[U,U])(0x0DE1,tex)
+param=bind(G,'glTexParameteri',None,[U,U,I]);param(0x0DE1,0x2801,0x2600);param(0x0DE1,0x2800,0x2600)
+bind(G,'glTexImage2D',None,[U,I,I,I,I,I,U,U,P])(0x0DE1,0,0x8814,w,len(rows),0,0x1908,0x1406,texels)
+loc=bind(G,'glGetUniformLocation',I,[U,B])(program,b'prop_shape_data');assert loc>=0
+bind(G,'glUniform1i',None,[I,I])(loc,0)
 bind(G,'glViewport',None,[I,I,I,I])(0,0,len(test),1);bind(G,'glDrawArrays',None,[U,I,I])(4,0,3)
 out=(C.c_ubyte*(len(test)*4))();bind(G,'glReadPixels',None,[I,I,I,I,U,U,P])(0,0,len(test),1,0x1908,0x1401,out)
 results=[out[i*4+1]==255 for i in range(len(test))]
 print('Actual GLES shader shape cases:',results,'passes',sum(results),'/',len(results));assert all(results)
+
+# Compile/link the complete lighting fragment, not just the shape helper.
+# Godot's canvas-item annotations and builtins are adapted to plain GLES.
+# This detects compiler expansion on compatibility drivers before gameplay.
+def include_shader(path):
+ return re.sub(r'#include "res://([^"]+)"',lambda m:include_shader(Path('abbey4')/m[1]),path.read_text())
+full=include_shader(Path('abbey4/lantern.gdshader'))
+full=re.sub(r'^\s*(shader_type|render_mode)\b[^;]+;','',full,flags=re.M)
+full=re.sub(r'(uniform\s+\w+\s+\w+(?:\[\d+\])?)\s*:[^;]+;',r'\1;',full)
+full=re.sub(r'(uniform\s+\w+\s+\w+(?:\[\d+\])?)\s*=[^;]+;',r'\1;',full)
+full=full.replace('void fragment()', 'void main()')
+header='#version 300 es\nprecision highp float;precision highp int;\nuniform sampler2D TEXTURE; uniform vec2 TEXTURE_PIXEL_SIZE; uniform vec2 UV; out vec4 COLOR;\n'
+import time
+start=time.monotonic();fragment=shader(0x8B30,header+full)
+complete=bind(G,'glCreateProgram',U,[])();attach(complete,vs);attach(complete,fragment);link(complete);gp(complete,0x8B82,C.byref(ok));assert ok.value
+print('Complete lighting GLSL linked in %.2fs'%(time.monotonic()-start))

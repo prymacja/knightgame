@@ -2,6 +2,7 @@ extends "res://abbey.gd"
 
 const Layout = preload("res://expedition/layout.gd")
 const DungeonProps=preload("res://dungeon_prop_art.gd")
+const PropShadowData=preload("res://prop_shadow_data.gd")
 const FIXTURE_RADII := {"candle": 82., "torch": 142., "brazier": 200., "campfire": 252.}
 const CANDLE_WICKS := [16.,14.,10.]
 const EYE_HEIGHT := 224.
@@ -317,6 +318,7 @@ func _sync_prop_shadows()->void:
 		forms[slot]=Vector4(prop.position.x,prop.position.y,cos(heading),sin(heading))
 		kinds[slot]=DungeonProps.KINDS.find(prop.kind)
 		count=maxi(count,slot+1)
+	light.set_shader_parameter("prop_shape_data",PropShadowData.texture())
 	light.set_shader_parameter("solid_prop_count",count)
 	light.set_shader_parameter("solid_prop_boxes",boxes)
 	light.set_shader_parameter("solid_prop_heights",heights)
