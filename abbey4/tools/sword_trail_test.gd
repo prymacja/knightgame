@@ -42,6 +42,7 @@ func run() -> void:
 					earlier=kept
 				samples+=1
 	check(retained[0]<retained[1] and retained[1]<retained[2] and retained[2]<retained[3] and retained[3]<retained[4] and retained[4]==samples and retained[5]==samples,"Tail erosion is not progressive or leading edge isn't solid")
+	check(retained[0]<samples*.34 and retained[2]<samples*.52 and retained[3]<samples*.83,"Tail is not sufficiently heavily tattered")
 	print("Ink retention by increasing freshness: ",retained," / ",samples)
 	var sheet:=Image.create_empty(8*100,3*100,false,Image.FORMAT_RGBA8)
 	sheet.fill(Color("27241f"))

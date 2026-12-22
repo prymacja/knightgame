@@ -589,18 +589,22 @@ func sword_tatter_keeps(p:Vector2i,age:int,radial:int) -> bool:
 	const FRESH:=196
 	if age>=FRESH: return true
 	var progress:=float(age)/255.
-	var wear:=1.-smoothstep(.05,float(FRESH)/255.,progress)
+	# Begin breaking the ink just outside the intact cutting edge. A
+	# shallower falloff leaves much less of the middle and old tail.
+	var wear:=pow(1.-smoothstep(.02,float(FRESH)/255.,progress),.64)
 	var u:=float(radial)/255.
 	var edge:=u>.91 or u-(1.-sword_claw_width(progress))<.09
-	# Short, staggered cuts along a diagonal grain, interspersed with
-	# small irregular clusters. Use a stronger loss of ink on ragged lips.
-	var cluster:=sword_ink_grain((p.x+p.y%2)/3,p.y/2,17)
+	# Larger staggered tears with frayed borders, crossed by short
+	# diagonal slits. Surviving clusters read as fragments of brush ink
+	# rather than evenly spaced stipple; the native grid never changes.
 	var fine:=sword_ink_grain(p.x,p.y,31)
-	var grain:=sword_ink_grain((p.x+2*p.y)/4,p.y/2,53)
-	var cutting:=.24 if edge else .15
-	if fine<wear*cutting: return false
-	if cluster<wear*(.23 if edge else .18) and fine<.88: return false
-	if grain<wear*.19 and posmod(p.x+p.y,4)!=3: return false
+	var cluster:=sword_ink_grain((p.x+p.y%3)/4,p.y/3,17)
+	var grain:=sword_ink_grain((p.x+2*p.y)/5,p.y/3,53)
+	var notch:=sword_ink_grain((p.x-p.y)/3,p.y/4,97)
+	if cluster<wear*(.48 if edge else .41) and fine<.94: return false
+	if grain<wear*.39 and posmod(p.x+p.y,5)!=4: return false
+	if notch<wear*(.26 if edge else .16) and fine<.80: return false
+	if fine<wear*(.23 if edge else .13): return false
 	return true
 
 # Rasterize the visible and still-damaging tapered afterimage. A short
