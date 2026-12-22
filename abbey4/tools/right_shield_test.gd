@@ -32,7 +32,17 @@ func inspect_rim(rig)->Dictionary:
 				tested+=1
 				if rig.pixels.get_pixelv(screen)==c and not rig.visible_stamps.has(at): visible+=1
 				break
-		return {"visible":visible,"tested":tested,"crest":not entry[2].is_empty()}
+		var area:=0
+		var exposed:=0
+		for y in rect.size.y:
+			for x in rect.size.x:
+				var c:Color=page.ink.get_pixelv(rect.position+Vector2i(x,y))
+				if c.a<=0.: continue
+				area+=1
+				var at:=start+Vector2i(x,y)
+				var screen:=Vector2i(rig.pixels.get_width()-1-at.x,at.y)
+				if rig.pixels.get_pixelv(screen)==c: exposed+=1
+		return {"visible":visible,"tested":tested,"area":area,"exposed":exposed,"crest":not entry[2].is_empty()}
 	return {}
 
 func run()->void:
@@ -58,7 +68,12 @@ func run()->void:
 					if not evidence.is_empty():
 						var front:bool=heading==3 or mode!="Idle"
 						check(evidence.crest==front,"Wrong exposed shield face %s %d %s"%[kind,heading,mode])
-						check(evidence.visible>=evidence.tested-2,"Right rim obscured %s %d %s: %s"%[kind,heading,mode,evidence])
+						if heading==4 and mode=="Idle":
+							check(evidence.visible<evidence.tested-2,"West carry rim was not obscured: "+str(evidence))
+							check(evidence.exposed>=evidence.area*.35 and evidence.exposed<evidence.area*.88,
+								"West bowl must be partially, not completely, obscured: "+str(evidence))
+						else:
+							check(evidence.visible>=evidence.tested-2,"Right rim obscured %s %d %s: %s"%[kind,heading,mode,evidence])
 					if kind=="shield":
 						var col:int=(heading-3)*2+["Idle","Guard"].find(mode)
 						var fine:=rig.fine_pixels()

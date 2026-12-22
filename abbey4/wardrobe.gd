@@ -648,9 +648,12 @@ func dress(joints: Dictionary) -> void:
 		elif j.right.y>.95: front_r=true
 		elif attack_light and torch_angle<.5: front_r=true
 	# Right-hand southwest/west are solved in mirrored southeast/east
-	# space. Keep the torso-side rim in front of the chest in both
-	# headings, including the carried (unraised) west-facing bowl.
-	var right_west:bool=right_hand_heater() and secondary in ["shield","wooden_shield"] and j.fore.x>.6 and j.fore.y>=-.01
+	# space. The west-facing non-blocking bowl rests two native pixels
+	# toward the torso (screen-right after reflection), behind the chest.
+	# Keep the connected arm/grip and the actual Guard pose unchanged.
+	var west_rest:bool=right_hand_heater() and j.side==0 and not j.guard and j.clip!="Fall"
+	if west_rest: j.shield=Vector2(j.shield)+Vector2(-2,0)
+	var right_west:bool=right_hand_heater() and secondary in ["shield","wooden_shield"] and j.fore.x>.6 and j.fore.y>=-.01 and not west_rest
 	var front_l: bool=not rear and (right_west or j.shield_front or secondary in LIGHTS or j.guard)
 	var near_shield:bool=rear and j.fore.x<-.5 and secondary in SHIELDS
 	if not front_r: arm(1,false,plate)

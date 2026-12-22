@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-22T13:51:54.483Z
+
+Refined the non-blocking right-hand west-facing heater carry: shifted the shield and connected grip two native pixels toward screen-right, then placed the lined bowl behind the chest so the torso partially obscures it. Blocking west, southwest, other directions and falling poses retain their previous placement/depth. Compared 1,232 unaffected Idle/Walk and all Guard poses before and after; their pigment, relief and crest-detail digests are byte-identical. Verified the resting west bowl is partly visible and partly occluded, both heater materials, manual raise suppression, existing shield views, crest projection, divided surcoats and all wardrobe checks. Updated the four-pose visual reference.
+
+Affected paths: abbey4/{wardrobe.gd,tools/right_shield_test.gd,art/heraldry/README.md}, documentation/{asset-pipeline.md,right-hand-shield-views.png,update-log.md}.
+
 ## 2026-12-22T13:47:22.393Z
 
 Removed the overhead heater-shield equipment variant and its misleading preview. The actual blocking action is the existing Guard clip (also AirGuard), not the manual Sprite Studio arm-raise flag. The manual flag no longer moves either metal or wooden heater overhead; the special raised-west grip override was removed and the west painted face is selected only by actual Guard. All other equipment retains its manual raise behavior. Audited 768 Idle/Guard poses across both hands, both heaters, coat/plate and all eight headings before and after: pigment, material relief and crest detail digests were identical. Right-hand rim/face, 64 manual-raise comparisons, crossbar, general shield views, wardrobe, divided surcoat and studio save/reload regressions passed. Corrected the preview to show only Idle and Guard poses.
