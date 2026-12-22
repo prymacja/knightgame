@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-22T12:45:17.898+01:00
+
+Added the second pack of natural broadleaf tree sprites: oak, linden, horse chestnut, beech and hornbeam. These transparent PNGs use the same native pixel pitch as pack 01, with 92–96-pixel silhouettes, straighter trunks and no fungi. Artwork is not yet wired into runtime scenes.
+
+Affected paths: abbey4/art/trees/pack_02/ and documentation/update-log.md.
+
 ## 2026-12-22T12:37:32.363+01:00
 
 Added the first pack of five native-scale transparent tree sprites: ancient oak, fir, dead ash, swamp willow and birch. Visible silhouettes are 96–98 native pixels high, approximately 2.6 times the knight's 37-pixel idle sprite; artwork is not yet wired into runtime scenes.
