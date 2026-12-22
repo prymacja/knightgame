@@ -128,11 +128,12 @@ both handednesses, and renders 80 complete assembled poses.
 For the right-hand heater shield, reflected southeast/east pose coordinates
 correspond to the actual southwest/west views. The torso-side right steel
 rim remains in front of the chest in both; the resting west carry shows
-the lined back and gripping arm, while guarding or explicitly raising the
-shield shows the painted face. The raised west grip is just far enough
-forward to clear the helmet. The left-handed poses and rear views are
-unchanged. Run `godot --headless --path abbey4 --script res://tools/right_shield_test.gd`
-for both heater materials, both armor/cloth silhouettes, and idle, guard,
-and explicitly raised poses.
+the lined back and gripping arm, while the actual chest-height **Guard**
+clip shows the painted face. The Sprite Studio's separate manual arm-raise
+flag does not lift heater shields overhead; it remains available for other
+equipment. The normal Idle and Guard poses are unchanged. Run
+`godot --headless --path abbey4 --script res://tools/right_shield_test.gd`
+for both heater materials, both armor/cloth silhouettes, Idle/Guard,
+and the regression that manual raise cannot alter the heater carry.
 
 [Right-hand shield pose reference](../../../documentation/right-hand-shield-views.png).

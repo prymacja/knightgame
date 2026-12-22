@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-22T13:47:22.393Z
+
+Removed the overhead heater-shield equipment variant and its misleading preview. The actual blocking action is the existing Guard clip (also AirGuard), not the manual Sprite Studio arm-raise flag. The manual flag no longer moves either metal or wooden heater overhead; the special raised-west grip override was removed and the west painted face is selected only by actual Guard. All other equipment retains its manual raise behavior. Audited 768 Idle/Guard poses across both hands, both heaters, coat/plate and all eight headings before and after: pigment, material relief and crest detail digests were identical. Right-hand rim/face, 64 manual-raise comparisons, crossbar, general shield views, wardrobe, divided surcoat and studio save/reload regressions passed. Corrected the preview to show only Idle and Guard poses.
+
+Affected paths: abbey4/{wardrobe.gd,tools/right_shield_test.gd,tools/heraldry_projection_test.gd,art/heraldry/README.md}, documentation/{asset-pipeline.md,right-hand-shield-views.png,update-log.md}.
+
 ## 2026-12-22T13:36:33.483Z
 
 Fixed detached red crossbar pixels on miniature shield and cloth crests. The reported Latin cross on a divided argent/sable shield reproduced 12 continuity failures: rounding the parent pixel position and replaying an entire source row pair caused non-monotonic sampling, while resizing the cloth UV radius from row to row broke narrow diagonal-view charges. Independently sample each half-texel center with a fixed shield inset and stable breast/back radius. The native 128px artwork, charge sizes, saved payloads, and pigment reductions remain unchanged. Also made the right-hand southwest/west heater torso-side rim visible, exposing the west shield lining at rest and the painted face when guarding or raised; adjusted the raised west grip to clear the helmet. Tested both shield materials, surcoat and armor silhouettes, 24 targeted right-hand poses, 80 assembled crest poses, all existing shield views, 688 wardrobe pose/occlusion checks, 320 divided-surcoat pairs, all 495 native plates, and studio roll/save/reload. All seven regression scripts passed.

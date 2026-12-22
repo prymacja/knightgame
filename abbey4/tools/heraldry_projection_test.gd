@@ -80,7 +80,8 @@ func run()->void:
 			rig.stamps={}
 			rig.sheet.fill(Color.TRANSPARENT)
 			rig.surface.fill(Color.TRANSPARENT)
-			rig.paint_shield(Vector2.ZERO,"shield",false,true)
+			rig.j.guard=true # Check the real chest-height blocking face.
+			rig.paint_shield(Vector2.ZERO,"shield",false)
 			var art:=stamp_image(rig)
 			if rig.j.fore.y>=-.3:
 				check(red_pixels(art)>0,"Cross disappeared heading %d mirror %s"%[heading,mirrored])

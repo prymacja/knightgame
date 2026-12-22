@@ -456,7 +456,7 @@ func flame_center(item: String,p: Vector2,axis: Vector2) -> Vector2:
 		return p+REST_FLAME.slerp(weapon_offset(item,axis),torch_angle)
 	return p+REST_FLAME
 
-func held(item: String,p: Vector2,axis: Vector2,far: bool,raised:bool=false) -> void:
+func held(item: String,p: Vector2,axis: Vector2,far: bool) -> void:
 	var dir:=axis.normalized()
 	match item:
 		"torch","lantern":
@@ -475,7 +475,7 @@ func held(item: String,p: Vector2,axis: Vector2,far: bool,raised:bool=false) -> 
 				sheet.set_pixelv(at,Color("ffe5a0"))
 				surface.set_pixelv(at,Color(.1,.3,1.))
 		"shield","wooden_shield":
-			paint_shield(p.round(),item,far,raised)
+			paint_shield(p.round(),item,far)
 		"buckler": stamp(p.round(),BUCKLER)
 		"mace":
 			var end:=p+weapon_offset(item,axis)
@@ -497,15 +497,15 @@ func held(item: String,p: Vector2,axis: Vector2,far: bool,raised:bool=false) -> 
 # pose exposes almost the full face. Handedness reflects the whole pose.
 # In reflected pose space canonical east is the actual right-hand west
 # view. At rest the right arm carries the heater with the lining toward
-# the camera; actively raising/guarding turns the painted face outward.
+# the camera; the actual chest-height Guard clip turns the face outward.
 func right_hand_heater() -> bool:
 	return mirror and look.right_arm in ["shield","wooden_shield"]
 
-func shield_back(raised:bool=false) -> bool:
-	return j.fore.y<-.3 or (right_hand_heater() and j.fore.x>.99 and not raised and not j.get("guard",false))
+func shield_back() -> bool:
+	return j.fore.y<-.3 or (right_hand_heater() and j.fore.x>.99 and not j.get("guard",false))
 
-func paint_shield(p:Vector2,item:String,far:bool,raised:bool=false) -> void:
-	var back:=shield_back(raised)
+func paint_shield(p:Vector2,item:String,far:bool) -> void:
+	var back:=shield_back()
 	var turned:bool=j.fore.x>.6 and not back
 	# The torso-side (actual right) rim must remain visible for both the
 	# right-hand west and southwest views, regardless of exposed face.
@@ -568,7 +568,10 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 	var start: Vector2=j.hand if side==1 else j.off
 	var grip: Vector2=j.grip if side==1 else j.shield
 	var blade: Vector2=j.blade
-	var raised: bool=item in LIGHTS or (raised_mask&(1 if side==1 else 2))!=0
+	# The studio's manual arm-raise is an overhead equipment pose, not
+	# shielding. Heaters use the established Guard clip for the block.
+	# Keep manual raise for weapons, lights and all other equipment.
+	var raised: bool=item in LIGHTS or (item not in ["shield","wooden_shield"] and (raised_mask&(1 if side==1 else 2))!=0)
 	var outward: Vector2=j.right*side
 	var carry:=Vector2(outward.x*7.+j.fore.x*6.,-6.+outward.y*2.)
 	if item=="torch" and absf(j.fore.x)>.99: carry.x+=j.fore.x*3.
@@ -585,10 +588,6 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 			grip=start+carry
 		elif item=="":
 			grip=start+Vector2(outward.x*3.6,9.)+j.fore*(1.4+side*j.gait*2.)
-		if side==-1 and item in ["shield","wooden_shield"] and right_hand_heater() and j.fore.x>.99 and raised:
-			# Raise the right-hand west shield just ahead of the helmet,
-			# retaining the connected grip rather than drawing over the face.
-			grip.x=maxf(grip.x,j.torso.x+11.)
 		elbow=start.lerp(grip,.52)+Vector2(0,4 if raised or j.guard else 2)
 		if item=="" and not raised: elbow+=outward*1.35
 		if item in ["shield","wooden_shield"] and j.fore.y<-.3:
@@ -619,8 +618,8 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 	if undercoat: return
 	if item!="":
 		var crest: String=look.crest if item in ["shield","wooden_shield"] else ""
-		part("held"+name+str(mirror)+crest,func():held(item,grip,blade,not front,raised))
-	if item in ["shield","wooden_shield"] and shield_back(raised):
+		part("held"+name+str(mirror)+crest,func():held(item,grip,blade,not front))
+	if item in ["shield","wooden_shield"] and shield_back():
 		# Look into the bowl. The forearm crosses the lining and the
 		# fingers wrap the vertical grip, behind the knight's shoulder.
 		part("grasp"+name+str(plate),func():
