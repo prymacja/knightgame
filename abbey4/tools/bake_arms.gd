@@ -6,7 +6,9 @@ func _initialize() -> void:
 	var rows:=ceili(float(data.patterns.size()+data.charges.size())/16.)
 	var atlas:=Image.create_empty(2560,rows*160,false,Image.FORMAT_RGBA8)
 	var i:=0
-	var mask:Image
+	var mask:=Image.new()
+	assert(mask.load_svg_from_string('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="-2 -2 104 134"><path fill="white" d="M0 0H100V64Q98 98 50 130Q2 98 0 64Z"/></svg>',2.)==OK)
+	mask.resize(160,160,Image.INTERPOLATE_LANCZOS)
 	for row in data.patterns+data.charges:
 		var at:=Vector2i(i%16,i/16)*160
 		row.index=i
@@ -15,7 +17,6 @@ func _initialize() -> void:
 			var svg:String='<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="-2 -2 104 134">'+row.svg+'</svg>'
 			if art.load_svg_from_string(svg,2.)!=OK: quit(1);return
 			art.resize(160,160,Image.INTERPOLATE_LANCZOS)
-			if not mask: mask=art
 			atlas.blit_rect_mask(art,mask,Rect2i(0,0,160,160),at)
 			row.erase("svg")
 		else:

@@ -221,11 +221,16 @@ function shieldSvg(obj, id) {
   const d = SHAPES.Heater;
   const clip = 'shield-clip-' + id;
   const stroke = esc(obj.stroke || '#101010');
+  // Native plates are clipped with a matching hard-alpha heater after
+  // rasterization. Keep their source field fully opaque to avoid a second
+  // anti-aliased clip producing stray colors at the tapered point.
+  if (obj.fieldPlate===true) return '<rect x="-2" y="-2" width="104" height="134" fill="'+esc(obj.color)+'"/>'+
+    (obj.flipPattern ? '<g transform="translate(100 0) scale(-1 1)">'+patternSvg(obj.pattern,obj.secondary)+'</g>' : patternSvg(obj.pattern,obj.secondary));
   return '<defs><clipPath id="' + clip + '"><path d="' + d + '"/></clipPath></defs>' +
     '<path d="' + d + '" fill="' + esc(obj.color) + '"/>' +
     '<g clip-path="url(#' + clip + ')">' +
     (obj.flipPattern ? '<g transform="translate(100 0) scale(-1 1)">' + patternSvg(obj.pattern, obj.secondary) + '</g>' : patternSvg(obj.pattern, obj.secondary)) + '</g>' +
-    '<path d="' + d + '" fill="none" stroke="' + stroke + '" stroke-width="' + (obj.strokeWidth ?? 1.1) + '" stroke-linejoin="round"/>';
+    (obj.outline===false ? '' : '<path d="' + d + '" fill="none" stroke="' + stroke + '" stroke-width="' + (obj.strokeWidth ?? 1.1) + '" stroke-linejoin="round"/>');
 }
 let catalog = [], archive = [], modernExamples = [], artMap = new Map(), imageCache = new Map();
 function pngPalette(bytes) {

@@ -93,6 +93,9 @@ var wicks := PackedVector2Array()
 var torch_cores: Dictionary = {}
 var attack_light := false
 var sweep_texture: ImageTexture
+# The collision mask (spark) and visible pigment have identical support;
+# only sword slashes receive the remastered ink. Keep CPU contact data intact.
+var sweep_pigments: Image
 var strike_grip := Vector2.ZERO
 var strike_tip := Vector2.ZERO
 var torch_angle := 0.
@@ -132,6 +135,7 @@ func _init() -> void:
 	sheet=pixels.duplicate()
 	surface=pixels.duplicate()
 	spark=pixels.duplicate()
+	sweep_pigments=spark
 	sweep_texture=ImageTexture.create_from_image(spark)
 	art=ImageTexture.create_from_image(pixels)
 	spec=ImageTexture.create_from_image(relief)
@@ -192,7 +196,9 @@ func render(clip: String,frame: int,heading: int,clock:float=0.) -> bool:
 		var at:=Vector2i(Vector2(ANCHOR)+Vector2(torch_cores[hand]).floor())
 		if not Rect2i(Vector2i.ZERO,relief.get_size()).has_point(at) or relief.get_pixelv(at).b<.99:
 			torch_cores.erase(hand)
-	if j.cut: sweep_texture.update(spark)
+	if j.cut:
+		sweep_pigments=sword_sweep_art() if primary=="sword" and j.clip!="Jab" else spark
+		sweep_texture.update(sweep_pigments)
 	art.update(pixels)
 	spec.update(relief)
 	return true
@@ -509,6 +515,41 @@ func _paint_sweep() -> void:
 		if i%8==0: pixel(tip-v*(width+1.),"j")
 	trail=false
 
+# The original iron_trails.png / IronRig.flourish used a cream crescent,
+# a muted inner wash and a brighter advancing lip. That art extended past the
+# later modular collision mask. Adapt its palette and angular layering to the
+# exact current contact pixels, without importing those extra stray flecks.
+func sword_sweep_art() -> Image:
+	var ink:=spark.duplicate() as Image
+	var box:=spark.get_used_rect()
+	var center:=Vector2(ANCHOR)+Vector2(-1. if mirror else 0.,-18.)
+	for y in range(box.position.y,box.end.y):
+		for x in range(box.position.x,box.end.x):
+			var p:=Vector2i(x,y)
+			var old:=spark.get_pixelv(p)
+			if old.a<=.13: continue
+			var direction:Vector2=(Vector2(p)-center).normalized()
+			var toward:=Vector2i(direction.round())
+			var q:=p+toward
+			var rim:=not box.has_point(q) or spark.get_pixelv(q).a<=.13
+			var color:Color
+			if rim:
+				# Ivory contact edge, including the first part of the arc.
+				color=Color("fff3d4") if old.a>.9 else Color("e3d8ba")
+				color.a=1.
+			elif old.a<.65:
+				# Former low-alpha flecks still count as contact. Keep each
+				# visible as a subdued ochre wash, not an invisible hit pixel.
+				color=Color("bbaa8c")
+				color.a=.87
+			else:
+				color=Color("efe2c4") if old.a>.9 else Color("d0c3a7")
+				# Subtle coarse engraving within the band, never a hole.
+				if posmod(x+2*y,7)==0: color=color.darkened(.12)
+				color.a=.94
+			ink.set_pixelv(p,color)
+	return ink
+
 func flame_center(item: String,p: Vector2,axis: Vector2) -> Vector2:
 	if item=="lantern": return p+Vector2(0,7)
 	if attack_light and item==primary:
@@ -773,7 +814,10 @@ func dress(joints: Dictionary) -> void:
 	attack_light=j.cut and primary=="torch"
 	# All actual moving attack poses, including aerial clips and mirrored
 	# weapons, use the same local depth rule. Rest and Guard are unchanged.
-	strike_depth=j.cut and j.frame>0 and j.frame<13 and (primary in WEAPONS or primary=="torch") and secondary in SHIELDS
+	# When the weapon is in the actual right hand and the shield in the
+	# left, SW and W face away behind the near bowl; retain ordinary depth.
+	var behind_left_shield:bool=not mirror and int(j.side) in [6,8]
+	strike_depth=j.cut and j.frame>0 and j.frame<13 and not behind_left_shield and (primary in WEAPONS or primary=="torch") and secondary in SHIELDS
 	torch_angle=smoothstep(0.,3.,j.frame)*(1.-smoothstep(9.,13.,j.frame)) if attack_light else 0.
 	# Equipment behind the shoulder plane must not cover the head.
 	var rear: bool=j.fore.y<-.3

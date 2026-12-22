@@ -129,7 +129,7 @@ func open(project:Dictionary,roll:bool,original:Dictionary={}) -> void:
 	use.add_theme_font_size_override("font_size",23)
 	use.custom_minimum_size.y=50
 	if roll: randomize_arms()
-	elif not original.is_empty():
+	elif not original.is_empty() and not (draft.get("pixelArtVersion",0)==1 and draft.get("fieldEdgeVersion",0)<1):
 		payload=original.duplicate(true)
 		_show()
 	else: _compose()
@@ -302,13 +302,14 @@ func _colors() -> void:
 		color_rows[slot]=row
 		page.add_child(row)
 		var label:=Label.new()
-		label.text=slot.capitalize()
+		label.text="Charge ink" if slot=="outline" else slot.capitalize()
 		label.custom_minimum_size.x=96
 		row.add_theme_constant_override("separation",7)
 		row.add_child(label)
 		var picker:=ColorPickerButton.new()
 		row.add_child(picker)
 		picker.edit_alpha=false
+		if slot=="outline": picker.tooltip_text="Changes only the charge linework, never the field or shield rim."
 		picker.custom_minimum_size=Vector2(70,46)
 		pickers[slot]=picker
 		picker.color_changed.connect(func(c:Color):
@@ -380,9 +381,13 @@ static func render_arms(draft:Dictionary) -> Dictionary:
 	var atlas:=Pixels.atlas()
 	var project:=draft.duplicate(true)
 	project["pixelArtVersion"]=1
+	project["fieldEdgeVersion"]=1
 	var composition=draft.get("advanced",null)
 	if composition is Dictionary and not composition.is_empty():
-		var raw:=Composer.native_image(composition,catalog,atlas)
+		var design:Dictionary=composition.duplicate(true)
+		var outline:Variant=draft.get("colors",{}).get("outline",null)
+		if outline!=null: design.outline=outline
+		var raw:=Composer.native_image(design,catalog,atlas)
 		return {"project":project,"png":Pixel.encoded(Pixel.finish_composition(raw)),
 			"pigment_png":Pixel.encoded(raw)}
 	var pattern_index:=maxi(0,_find(catalog.patterns,draft.get("pattern","plain")))
@@ -396,7 +401,8 @@ static func render_arms(draft:Dictionary) -> Dictionary:
 	var inks:Dictionary=draft.get("colors",{})
 	var ink:=Color(inks.get("outline","#251f1b"))
 	var symbol:=Color(inks.get("charge","#e2d5ad"))
-	var colors:Array=[ink,Color(inks.get("third","#28642f")),Color(inks.get("field","#913b31")),Color(inks.get("pattern","#dbad5e"))]
+	var base:=Color(inks.get("field","#913b31"))
+	var colors:Array=[base,Color(inks.get("third","#28642f")),base,Color(inks.get("pattern","#dbad5e"))]
 	var field:=Image.create_empty(Pixel.CELL,Pixel.CELL,false,Image.FORMAT_RGBA8)
 	var pigments:=field.duplicate() as Image
 	for y in Pixel.CELL:

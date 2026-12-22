@@ -57,7 +57,7 @@ func run() -> void:
 						if r.CLIPS[clip]!=14: continue
 						for frame in 14:
 							r.render(clip,frame,heading,.12)
-							check(r.strike_depth==(frame>0 and frame<13),"Missing attack depth policy")
+							check(r.strike_depth==(frame>0 and frame<13 and (reflected or heading not in [3,4])),"Missing attack depth policy")
 							poses+=1
 					# Rest and guard must not receive attack layering.
 					for clip in ["Idle","Walk","Guard","Jump","Fall"]:
@@ -135,6 +135,6 @@ func run() -> void:
 		var suffix:=str(stab)
 		var sword:int=durations["sword"+suffix]
 		check(durations["mace"+suffix]==sword and durations["sword+torch"+suffix]==sword and durations["torch+ sword"+suffix]==sword,"Steel weapon rate changed")
-		check(durations["torch"+suffix]>=sword+6,"Torch attack did not slow down")
+		check(durations["torch"+suffix]==sword,"Torch strike speed differs from sword")
 	print("60 Hz physics attack durations: ",durations,"; failures ",failures)
 	quit(failures)

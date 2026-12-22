@@ -20,9 +20,12 @@ The original artwork and the historical source/attribution records in
   orientation. No cropping, stretching or shield-edge overlap.
 - Pattern plates preserve the heraldic geometry of each original vector
   construction, including divisions, ordinaries, furs, semy, and tierced
-  regions. They encode four pigment regions plus finely stepped wear,
-  rather than baking a fixed palette into otherwise editable artwork.
-  Field/ordinary patterns may extend to the rim by definition; charges may not.
+  regions. They encode the field, pattern and third pigment regions plus
+  finely stepped wear, rather than baking a fixed palette into otherwise
+  editable artwork. The field extends completely to the heater silhouette
+  with no editable painted rim. Deliberate heraldic bordures remain legal
+  patterns; charges remain safely inset. The physical shield edge is drawn
+  separately by the knight rig. **Charge ink** affects only charge linework.
 - No CRT or interpolation is baked into the game plates. The catalog
   previews use nearest filtering. The editor recolors while retaining the
   engraving; selecting 48px preview is a separate low-resolution check.
@@ -36,11 +39,15 @@ The original artwork and the historical source/attribution records in
 `page_00.res`–`page_15.res` contain 16 columns by two rows of 128px
 cells, in the same index order as the baked historical catalog. The last
 page has transparent unused cells. Each cell has binary alpha. Pattern
-RGB grayscale is a region code (outline, third, field, pattern) plus
-a surface level. Charge grayscale is a recolorable ink/paint value ramp.
+RGB grayscale is a region code (third, field, pattern) plus a surface level.
+The original outline region code is reserved for legacy compatibility and
+never recolored as charge ink. Charge grayscale is a recolorable ink/paint value ramp.
 
 `arms_pixel_catalog.gd` loads the pages and combines them into a shared
-atlas. `heraldry_studio.gd` composes the patterned shield and main charge
+atlas. `pattern_edges.res` is a compact lossless coordinate/value repair
+for the original pattern pages, generated from their original vector geometry;
+it corrects only field pixels and leaves all 263 charge cells unchanged. New
+full bakes already contain the corrected values. `heraldry_studio.gd` composes the patterned shield and main charge
 directly at 128×128; no upscaled or blurred sprites. The advanced
 composer continues to render the existing historical arrangements, using
 native charge artwork and finishing at 128×128. Repeated main charges are
@@ -50,11 +57,13 @@ head visible with consistent size. Semé, a repeated field pattern, retains
 its customary edge-truncated repeats.
 
 New character arms payloads retain the editable project and their
-Vermis-style PNG, with `pixelArtVersion: 1`. A separate optional
+Vermis-style PNG, with `pixelArtVersion: 1` and `fieldEdgeVersion: 1`. A separate optional
 `pigment_png` retains flat region colors and a small charge value ramp.
 `heraldry.gd` uses that image for icon, shield and cloth reductions so
 grain does not swallow a tiny charge. Old payloads with only `png`
-continue to reopen exactly; an edit or roll creates the updated style.
+continue to load. Reopening an older known native editable design refreshes
+its preview without the painted rim; its saved PNG remains unchanged until
+confirmation. Older non-native artwork retains its original image until edited.
 
 ## Rebuild / validate
 
@@ -64,7 +73,9 @@ From the repository root:
 node --max-old-space-size=4096 heraldry-studio/tools/game-catalog.cjs
 godot --headless --path abbey4 --script res://tools/bake_arms.gd
 godot --headless --path abbey4 --script res://tools/bake_pixel_arms.gd
+godot --headless --path abbey4 --script res://tools/bake_pattern_edges.gd
 godot --headless --path abbey4 --script res://tools/heraldry_pixel_test.gd
+godot --headless --path abbey4 --script res://tools/heraldry_outline_test.gd
 godot --headless --path abbey4 --script res://tools/arms_composition_test.gd
 godot --headless --path abbey4 --script res://tools/studio_bridge.gd
 ```
@@ -79,6 +90,8 @@ The native plate test checks every cell, binary transparency, mirrored
 clearance, pigment PNG and legacy registration, then exports a sample
 contact sheet. The existing composition/bridge tests cover historical
 references, search, roll, edit, cancel, save/reload and character identity.
+The outline regression also exercises every field pattern in both orientations,
+charge-only recoloring, the advanced compositor, and old-save preview refresh.
 
 Visual checks: [native shield sample board](../../../documentation/heraldry-pixel-preview.png)
 and [Godot knight rig sample board](../../../documentation/heraldry-knight-preview.png).

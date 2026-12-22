@@ -20,8 +20,26 @@ static func atlas() -> Image:
 		var page:Image=load("res://art/heraldry/page_%02d.res"%i)
 		assert(page!=null and page.get_size()==Vector2i(Pixel.COLUMNS*Pixel.CELL,Pixel.PAGE_ROWS*Pixel.CELL),"Missing native heraldic atlas page")
 		_atlas.blit_rect(page,Rect2i(Vector2i.ZERO,page.get_size()),Vector2i(0,i*Pixel.PAGE_ROWS*Pixel.CELL))
+	_correct_pattern_edges(data.patterns.size())
 	_atlas.set_meta("catalog",data)
 	return _atlas
+
+# Existing atlas pages deliberately encoded a separate engraved field rim.
+# A small lossless coordinate/value patch brings these pages to the new
+# vector-backed, edge-to-edge pattern geometry without rebaking any charges.
+# New full bakes already contain the corrected values; applying the same
+# values a second time is harmless.
+static func _correct_pattern_edges(count:int) -> void:
+	var patch:Image=load("res://art/heraldry/pattern_edges.res")
+	assert(patch!=null and patch.get_format()==Image.FORMAT_L8 and patch.get_height()==count+2)
+	var pixels:=patch.get_data()
+	var width:=patch.get_width()
+	for i in count:
+		var at:=Pixel.rect(i).position
+		for j in width:
+			var value:=int(pixels[(i+2)*width+j])
+			if value==0: continue
+			_atlas.set_pixel(at.x+pixels[j],at.y+pixels[width+j],Color8(value,value,value))
 
 # The neutral native plates have an engraved, tonal appearance even before
 # a user chooses tinctures. Keeping nearest sampling is essential.

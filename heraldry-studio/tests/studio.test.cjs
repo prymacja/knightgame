@@ -338,3 +338,20 @@ test('all reference designs render and round-trip without broken SVG references'
   })())`));
   assert.deepEqual(problems, []);
 });
+
+test('the charge outline does not draw an editable heater rim', () => {
+  const run=studio();
+  run("state.pattern='bend';state.charge='';state.colors.outline='#12f4fe'");
+  const pattern=run('composition()');
+  run("state.colors.outline='#f024e0'");
+  assert.equal(run('composition()'),pattern,'changing outline must not recolor a bare patterned field');
+  run("state.advanced={field:{kind:'per-pale',colors:['azure','gules']},layers:[]}");
+  const advanced=run('composition()');
+  run("state.colors.outline='#12f4fe'");
+  assert.equal(run('composition()'),advanced,'advanced fields must not include an outline stroke');
+  run("state.advanced=null;state.charge='lion-1'");
+  const charged=run('composition()');
+  run("state.colors.outline='#f024e0'");
+  assert.notEqual(run('composition()'),charged,'charge linework must remain editable');
+  assert.doesNotMatch(run('composition()'),/stroke="#f024e0"/,'no separate editable shield stroke');
+});

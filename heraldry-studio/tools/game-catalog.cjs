@@ -9,7 +9,7 @@ vm.runInContext(read("tools/game-shapes.js"),ctx);
 vm.runInContext(read("tools/game-patterns.js"),ctx);
 const data=vm.runInContext(`({
   colors:TINCTURES,
-  patterns:PATTERNS.map(([name,id])=>({name,id,svg:shieldSvg({pattern:id,color:'#808080',secondary:'#ffffff',stroke:'#000000'},'p')}))
+  patterns:PATTERNS.map(([name,id])=>({name,id,svg:shieldSvg({pattern:id,color:'#808080',secondary:'#ffffff',fieldPlate:true},'p')}))
 })`,ctx);
 data.patterns.push(...vm.runInContext("buildAdditionalGamePatterns()",ctx));
 data.geometry=vm.runInContext("buildGameShapes()",ctx);

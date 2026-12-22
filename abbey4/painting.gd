@@ -624,7 +624,10 @@ func _turn(tex: Texture2D, p: Vector2, facing: Vector2, clip: String, phase: flo
 			tracing=frame>=4 and fade>0.
 			# The collision sweep remains unchanged; a torch draws its own
 			# trailing flame inside the registered held part instead.
-			game.light.set_shader_parameter("trail_alpha",0. if model.primary=="torch" else fade)
+			# A recovering sword still hits along its last contact arc. Keep
+			# that arc legible until the contact window really closes.
+			var visible_fade:=maxf(.24,fade) if model.primary=="sword" and clip.trim_prefix("Air")!="Jab" and tracing else fade
+			game.light.set_shader_parameter("trail_alpha",0. if model.primary=="torch" else visible_fade)
 			game.light.set_shader_parameter("trail_rect",Vector4(corner.x,corner.y,cell.size.x*2.,cell.size.y*2.))
 		_pose(p+Vector2(0,2.*(cell.size.y-model.ANCHOR.y)),model.art,cell,model.ANCHOR.x,2.,1.,tint,1.,0.,tag,model.spec)
 		return

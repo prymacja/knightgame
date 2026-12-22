@@ -1,20 +1,17 @@
 // Additional patterns for the game gallery. Evaluate after studio.js and
 // advanced.js, as game-catalog.cjs does. Coordinates match the 100 x 130
 // Heater used by the rest of the studio. Gray is the field, white is the
-// second tincture, black is the outline, and #595959 is a third tincture.
+// second tincture, and #595959 is a third tincture.
 //
 // Names and forms follow International Heraldry's Divisions of the Field,
 // Variations of the Field, Ordinaries & Subordinaries sections:
 // https://www.internationalheraldry.com/
 function buildAdditionalGamePatterns() {
   const rows=[];
-  const shield=SHAPES.Heater;
   const gray='#808080', white='#ffffff', third='#595959';
   const path=(d,fill=white,more='') => '<path d="'+d+'" fill="'+fill+'" '+more+'/>';
   const add=(id,name,body,extra={}) => {
-    const svg='<defs><clipPath id="game-pattern-shield"><path d="'+shield+'"/></clipPath></defs>'+
-      path(shield,gray)+'<g clip-path="url(#game-pattern-shield)">'+body+'</g>'+
-      path(shield,'none','stroke="#000000" stroke-width="1.1" stroke-linejoin="round"');
+    const svg='<rect x="-2" y="-2" width="104" height="134" fill="'+gray+'"/>'+body;
     rows.push({id:'ih-pattern-'+id,name,svg,...extra});
   };
   const region=(points,fill) => path(advPoly(points),fill);

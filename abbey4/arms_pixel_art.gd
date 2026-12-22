@@ -42,7 +42,7 @@ static func stipple(x:int,y:int) -> float:
 	return (BAYER[(y%4)*4+x%4]+.5)/16.
 
 # A restrained, directional field finish: broad stepped shading, sparse
-# clustered wear, and a narrow engraved rim; no simulated CRT baked in.
+# clustered wear; no simulated CRT or decorative shield edge baked in.
 static func grain(x:int,y:int,sx:int,sy:int,salt:int) -> float:
 	var fx:=float(x)/sx
 	var fy:=float(y)/sy
@@ -83,15 +83,10 @@ static func pattern_plate(svg_body:String,third:bool,salt:int,shield:Image) -> I
 			if shield.get_pixel(x,y).a<.5: continue
 			var c:=source.get_pixel(x,y)
 			var region:=pattern_region(c,third)
-			# The heater's outer one-pixel carved edge is distinct from the
-			# divisions and ordinaries, which retain their legal geometry.
-			var edge:=false
-			for d in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
-				var p:Vector2i=Vector2i(x,y)+d
-				if not Rect2i(0,0,CELL,CELL).has_point(p) or shield.get_pixelv(p).a<.5:
-					edge=true
-					break
-			if edge: region=0
+			# A pattern is made solely of field tinctures. Any rare transparent
+			# raster sample at the taper is filled by the base tincture rather
+			# than interpreted as editable charge ink.
+			if region==0: region=2
 			var value:=surface_value(x,y,salt)
 			var bases:=[12,72,120,228]
 			var encoded:int=bases[region]+value*2
@@ -106,7 +101,7 @@ static func region_of(v:int) -> int:
 
 static func pattern_color(v:int,colors:Array,weathered:bool) -> Color:
 	var region:=region_of(v)
-	var col:Color=colors[region]
+	var col:Color=colors[2 if region==0 else region]
 	if not weathered: return col
 	var base:int=[12,72,120,228][region]
 	var level:=clampi((v-base)/2,0,9)
@@ -115,7 +110,6 @@ static func pattern_color(v:int,colors:Array,weathered:bool) -> Color:
 	# converting distinct heraldic tinctures to the same hue.
 	var neutral:=Color(col.get_luminance()*.91,col.get_luminance()*.86,col.get_luminance()*.70)
 	var result:=col.lerp(neutral,.12)*factor
-	if region==0 and level>=7: result=col.lightened(.045)
 	result.a=1.
 	return result
 

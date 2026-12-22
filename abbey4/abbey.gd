@@ -499,9 +499,9 @@ func _input(event: InputEvent) -> void:
 					swing=minf(swing,.34)
 				tap_left=0.
 			else:
-				attack_queue=maxf(.21,swing/attack_rate()+.04+settings.attack_linger_frames/60.)
+				attack_queue=maxf(.21,swing/settings.attack_speed+.04+settings.attack_linger_frames/60.)
 				queued_stab=false
-				tap_left=DOUBLE_TAP/maxf(1.,attack_rate())
+				tap_left=DOUBLE_TAP/maxf(1.,settings.attack_speed)
 			released_after_tap=false
 	if event is InputEventKey and event.physical_keycode==KEY_SPACE and event.pressed and not event.echo and not paused:
 		queued_dir=_move_vector()
@@ -899,7 +899,7 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 		var previous := swing
 		# Pause at full extension. Preserve the fractional tick for recovery.
 		if not pose_locked:
-			swing = maxf(0,swing-dt*attack_rate())
+			swing = maxf(0,swing-dt*settings.attack_speed)
 			var endpoint := .126 if cut==Cut.THRUST else .1824
 			if previous>endpoint and swing<=endpoint:
 				attack_linger_frames_left=roundi(settings.attack_linger_frames)
@@ -931,13 +931,6 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 			if enemy.hp>0:
 				_separate_from_guard(enemy)
 	stride += velocity.length()*dt*0.095
-
-# A torch is a heavier, less balanced striking implement. Its flame
-# animation has its own real-time clock; slow the body attack alone.
-# Do not penalize swords or maces when a torch is merely held offhand.
-func attack_rate() -> float:
-	var torch_strike: bool = not inventory.has_weapon() and (inventory.body.right_arm=="torch" or inventory.body.left_arm=="torch")
-	return float(settings.attack_speed)*(.75 if torch_strike else 1.)
 
 func swing_phase() -> float:
 	# Baked attacks have 14 poses. Index 9 completes the stroke.
@@ -972,7 +965,7 @@ func _sweep() -> void:
 		# committed attacks, including flight velocity and casting timers.
 		# Earliest Rise contact precedes the reverse cut by up to
 		# three extra pose ticks at base speed.
-		d.hit_stun=maxf(.32,.56/attack_rate()+settings.attack_linger_frames/60.)
+		d.hit_stun=maxf(.32,.56/settings.attack_speed+settings.attack_linger_frames/60.)
 		var committed:=d.mode in ["wind","lunge","chant"]
 		if not committed and inner_hit:
 			d.velocity=(direction if cut==Cut.THRUST else offset.normalized())*force*(.55 if d.elite else 1.)

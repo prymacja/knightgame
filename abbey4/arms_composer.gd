@@ -8,7 +8,6 @@ const FULL := Rect2i(Vector2i.ZERO, SIZE)
 static var _masks := {}
 static var _art := {}
 static var _cells := {}
-static var _rims := {}
 
 static func blank(size: Vector2i = SIZE) -> Image:
 	var image := Image.create_empty(size.x,size.y,false,Image.FORMAT_RGBA8)
@@ -296,33 +295,11 @@ static func expanded(stencil: Image, radius: int=2) -> Image:
 				output[p+3]=alpha
 	return Image.create_from_data(SIZE.x,SIZE.y,false,Image.FORMAT_RGBA8,output)
 
-static func rim(stencil: Image, index: int) -> Image:
-	if _rims.has(index): return _rims[index]
-	var source:=stencil.get_data()
-	var output:=PackedByteArray()
-	output.resize(SIZE.x*SIZE.y*4)
-	for y in SIZE.y:
-		for x in SIZE.x:
-			var p:=(y*SIZE.x+x)*4
-			var outer:=int(source[p+3])
-			if outer==0: continue
-			var inner:=outer
-			for j in range(y-2,y+3):
-				for i in range(x-2,x+3):
-					if i<0 or j<0 or i>=SIZE.x or j>=SIZE.y: inner=0
-					else: inner=mini(inner,int(source[(j*SIZE.x+i)*4+3]))
-			output[p]=255
-			output[p+1]=255
-			output[p+2]=255
-			output[p+3]=outer-inner
-	var result:=Image.create_from_data(SIZE.x,SIZE.y,false,Image.FORMAT_RGBA8,output)
-	_rims[index]=result
-	return result
-
-static func render(design: Dictionary, catalog: Dictionary, atlas: Image, depth: int=0) -> Image:
+static func render(design: Dictionary, catalog: Dictionary, atlas: Image, depth: int=0, inherited_outline:Color=Color("101010")) -> Image:
 	var result:=blank()
 	if depth>5: return result
 	var g: Dictionary=catalog.geometry
+	var outline:=tone(design.outline,g) if design.has("outline") else inherited_outline
 	var f: Dictionary=design.get("field",{})
 	var kind:=str(f.get("kind","solid"))
 	var colors: Array=f.get("colors",["argent","gules"])
@@ -342,7 +319,7 @@ static func render(design: Dictionary, catalog: Dictionary, atlas: Image, depth:
 			var parts: Array=f.get("parts",[])
 			if not parts.is_empty():
 				var part: Dictionary=parts[ci%parts.size()] if parts.size()==2 else parts[i%parts.size()]
-				var sub:=render(part,catalog,atlas,depth+1)
+				var sub:=render(part,catalog,atlas,depth+1,outline)
 				var b: Array=r.box
 				var sz:=Vector2i(maxi(1,roundi(float(b[2])*2)),maxi(1,roundi(float(b[3])*2)))
 				sub.resize(sz.x,sz.y,Image.INTERPOLATE_LANCZOS)
@@ -356,11 +333,10 @@ static func render(design: Dictionary, catalog: Dictionary, atlas: Image, depth:
 				result.blend_rect(layer,FULL,Vector2i.ZERO)
 	elif kind=="semy":
 		var repeat:={"art":f.get("charge","roundel"),"count":f.get("count",20),"layout":"semy"}
-		result.blend_rect(charge(repeat,c1,Color("101010"),catalog,atlas),FULL,Vector2i.ZERO)
+		result.blend_rect(charge(repeat,c1,outline,catalog,atlas),FULL,Vector2i.ZERO)
 	else:
 		result.blend_rect(colored(field_stencil,c1),FULL,Vector2i.ZERO)
 	if f.get("flip",false) and not rs.is_empty(): result.flip_x()
-	var outline:=tone(design.get("outline","#101010"),g)
 	for layer in design.get("layers",[]):
 		var painted:=blank()
 		var type:=str(layer.get("type",""))
@@ -392,7 +368,7 @@ static func render(design: Dictionary, catalog: Dictionary, atlas: Image, depth:
 			painted=charge(layer,tone(layer.get("color","gules"),g),outline,catalog,atlas)
 		elif type=="escutcheon" and layer.get("design") is Dictionary:
 			var b: Array=layer.get("box",[30,40,40,50])
-			var inner:=render(layer.design,catalog,atlas,depth+1)
+			var inner:=render(layer.design,catalog,atlas,depth+1,outline)
 			inner=clipped(inner,mask(catalog,int(g.shield)))
 			if layer.get("flip",false): inner.flip_x()
 			inner.resize(maxi(1,roundi(float(b[2])*2)),maxi(1,roundi(float(b[3])*2)),Image.INTERPOLATE_LANCZOS)
@@ -416,7 +392,6 @@ static func native_image(design: Dictionary, catalog: Dictionary, atlas: Image) 
 	var index:=int(catalog.geometry.shield)
 	var shield:=mask(catalog,index)
 	image=clipped(image,shield)
-	image.blend_rect(colored(rim(shield,index),tone(design.get("outline","#101010"),catalog.geometry)),FULL,Vector2i.ZERO)
 	image.resize(98,128,Image.INTERPOLATE_NEAREST)
 	var square:=blank(Vector2i(128,128))
 	square.blit_rect(image,Rect2i(Vector2i.ZERO,image.get_size()),Vector2i(15,0))

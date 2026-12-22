@@ -31,7 +31,7 @@ const PALETTES = [
   ['Crimson','#bb202d','#e9e9e5','#f1c400']
 ];
 const COLOR_SLOTS = [
-  ['field','Field'],['pattern','Pattern'],['charge','Main charge'],['outline','Outline']
+  ['field','Field'],['pattern','Pattern'],['charge','Main charge'],['outline','Charge outline']
 ];
 const TEMPLATES = [
   {name:'Red lion',kind:'Classic',pattern:'plain',charge:'coverage-lion-2',field:'#f1c400',ink:'#bb202d'},
@@ -94,10 +94,9 @@ function composition(s=state) {
     const clip='advanced-shield-clip';
     return bg+'<g transform="translate('+b.x+' '+b.y+') scale('+(b.w/100)+' '+(b.h/130)+')">'+
       '<defs><clipPath id="'+clip+'"><path d="'+SHAPES.Heater+'"/></clipPath></defs>'+
-      '<g clip-path="url(#'+clip+')">'+renderAdvanced(s.advanced,100,130,'studio-advanced',c.outline)+'</g>'+
-      '<path d="'+SHAPES.Heater+'" fill="none" stroke="'+esc(c.outline)+'" stroke-width="1.1" stroke-linejoin="round"/></g>';
+      '<g clip-path="url(#'+clip+')">'+renderAdvanced(s.advanced,100,130,'studio-advanced',c.outline)+'</g></g>';
   }
-  const shield={shape:'Heater',pattern:s.pattern,flipPattern:s.flipPattern,color:c.field,secondary:c.pattern,stroke:c.outline,strokeWidth:1.1};
+  const shield={shape:'Heater',pattern:s.pattern,flipPattern:s.flipPattern,color:c.field,secondary:c.pattern,outline:false};
   let html=s.background==='transparent'?'':'<rect width="600" height="600" fill="'+esc(s.background)+'"/>';
   html+='<g transform="translate('+b.x+' '+b.y+') scale('+(b.w/100)+' '+(b.h/130)+')">'+shieldSvg(shield,'field')+'</g>';
   html+='<defs><clipPath id="charge-clip"><path d="'+SHAPES.Heater+'" transform="translate('+b.x+' '+b.y+') scale('+(b.w/100)+' '+(b.h/130)+')"/></clipPath></defs>'+
@@ -373,7 +372,7 @@ function renderLibrary() {
   }
   if (section==='Shield') {
     el.innerHTML='<h3 class="panel-heading">Heater shield</h3><div class="fixed-preview"><svg viewBox="-4 -4 108 138">'+
-      shieldSvg({color:state.colors.field,secondary:state.colors.pattern,pattern:state.pattern,flipPattern:state.flipPattern,stroke:state.colors.outline,strokeWidth:1.3},'fixed')+
+      shieldSvg({color:state.colors.field,secondary:state.colors.pattern,pattern:state.pattern,flipPattern:state.flipPattern,outline:false},'fixed')+
       '</svg></div><p class="panel-note">The Heater shape is locked for every coat of arms. The field and charges fit automatically.</p>';pixelateThumbnails();return;
   }
   if (section==='Colors') {
