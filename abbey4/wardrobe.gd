@@ -245,8 +245,12 @@ func coat(kind: String) -> void:
 	# The top belt stitch is row 9. Reserve two rows below the visor,
 	# keeping the hem of the front design flush with that stitch.
 	var first_row:=0 if j.fore.y<-.3 else 2
+	var split:Dictionary={}
 	if kind=="surcoat" and look.crest!="":
-		badge=Heraldry.design(look.crest)["cloth" if first_row==0 else "breast"]
+		var design:=Heraldry.design(look.crest)
+		split=design.get("surcoat_split",{})
+		var panel:="cloth" if first_row==0 else "breast"
+		badge=design[panel] if split.is_empty() else split[panel]
 	var base:=dye
 	var height := 15 if mail or quilt else 19
 	if kind=="surcoat": height=21
@@ -278,6 +282,10 @@ func coat(kind: String) -> void:
 				if y>11 and (x+5)%4==1: tone-=1
 				if y==17: tone+=1
 			var code: String="knstmplh"[clampi(tone,0,6)]
+			var cloth_dye:=base
+			if not split.is_empty():
+				cloth_dye=divided_dye(split,x,w,y,height)
+				dye=cloth_dye
 			pixel(p,code)
 			if badge!=null and y>=first_row and y<9:
 				# Project the visible breast or back panel around the torso.
@@ -287,7 +295,22 @@ func coat(kind: String) -> void:
 				var angle:=asin(float(x)/(w+.5))-turn
 				if absf(angle)<=PI/3.:
 					var u:=8.5+sin(angle)*9.2
-					_quartet(origin+Vector2i(p.round()),badge,u,y-first_row,.24+colors[code].v*1.22,base)
+					_quartet(origin+Vector2i(p.round()),badge,u,y-first_row,.24+colors[code].v*1.22,cloth_dye)
+	dye=base
+
+# Anatomically attached field colors across the whole garment. For a vertical
+# division sample the camera-facing surface of a round torso: its visible
+# right-hand half changes smoothly with the eight directions and is reversed
+# on the back. Mirrored weapon handedness reflects pose space, not the arms.
+func divided_dye(split:Dictionary,x:int,w:int,y:int,height:int) -> Color:
+	if split.axis=="horizontal":
+		return split.first if y*2<height else split.second
+	var u:=clampf(float(x)/(w+.5),-.999,.999)
+	var near:=sqrt(maxf(0.,1.-u*u))
+	var body_right:Vector2=j.right
+	var anatomical_right:=body_right.x*u+body_right.y*near
+	if mirror: anatomical_right=-anatomical_right
+	return split.first if anatomical_right>=0. else split.second
 
 func belt() -> void:
 	var p: Vector2=j.torso+Vector2(0,6)

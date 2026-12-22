@@ -84,3 +84,24 @@ Visual checks: [native shield sample board](../../../documentation/heraldry-pixe
 and [Godot knight rig sample board](../../../documentation/heraldry-knight-preview.png).
 
 [Corrected repeated-charge examples](../../../documentation/heraldry-group-fit.png).
+
+## Divided surcoats
+
+Straight **Per pale** (vertical) and **Per fess** (horizontal) selections
+also dye the entire surcoat, including the cloth below the belt. The
+vertical division follows the round torso as it turns; back and side views
+show the correct anatomical side, independently of weapon handedness.
+Mirroring the shield pattern swaps the vertical tinctures without mirroring
+the charge. The crest overlay contains only its painted charge so it has no
+separate rectangular field panel. Shield, armor, opaque cloth coverage,
+material relief, existing folds, and all other patterns are unchanged.
+The split is derived from the editable arms project on registration; no
+new save fields are required. Advanced compositions retain their existing
+behavior.
+
+Run `godot --headless --path abbey4 --script res://tools/divided_surcoat_test.gd`
+to check both divisions, a mirrored pattern, independent handedness, legacy
+profile registration, charge-only projection, unchanged shield pixels, and
+320 divided/solid pose pairs across the eight headings.
+
+[Eight-direction rig preview](../../../documentation/heraldry-divided-surcoat.png).
