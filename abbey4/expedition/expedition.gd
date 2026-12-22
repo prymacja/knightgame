@@ -146,7 +146,7 @@ func _start_run() -> void:
 	if not checkpoint():
 		run = {}
 		return
-	plan_cache.reset(seed_value)
+	plan_cache.reset(seed_value,_progression_mask())
 	plan_cache.request(0)
 	_open_surface("town")
 
@@ -157,7 +157,7 @@ func _resume_slot(slot: int, background := false) -> void:
 		_message("This expedition could not be resumed.")
 		return
 	run = saved
-	plan_cache.reset(run.seed)
+	plan_cache.reset(run.seed,_progression_mask())
 	inventory = Inventory.new()
 	Store.restore_inventory(inventory, run.inventory)
 	_sync_crest()
@@ -257,6 +257,12 @@ func _clear_stage() -> void:
 		surface_camp=null
 	if is_instance_valid(date_hud): date_hud.hide()
 	if is_instance_valid(stage):
+		# Direct floor entry and surface travel may bypass the stair UI.
+		# Snapshot only if this floor still belongs to the active run and
+		# inventory; loading another slot must never overwrite that save.
+		if _in_floor() and stage.inventory==inventory and is_same(run.get("floors",{}).get(stage.depth,{}),stage.floor_state):
+			_update_floor_status()
+			stage.snapshot()
 		remove_child(stage)
 		stage.queue_free()
 		stage = null
@@ -356,11 +362,22 @@ func _exit_surface_camp() -> void:
 	resume_stage()
 	_update_hud()
 
+# A floor with a persisted record from earlier versions regenerates its
+# exact original prop layout. New and as-yet unvisited floors use the new
+# themes; the first visit permanently records that choice.
+func _progression_mask() -> int:
+	var mask:=0
+	var floors:Dictionary=run.get("floors",{})
+	for index in Layout.FLOOR_COUNT:
+		if not floors.has(index) or floors[index].get("progression",false):
+			mask|=1<<index
+	return mask
+
 func _state(index: int) -> Dictionary:
 	if not run.floors.has(index):
 		run.floors[index] = {
 			"enemies": {}, "opened": {}, "broken": {}, "discovered_exit": false,
-			"anchor": false, "fire": false, "marks": [], "surveyed": {}, "mapped": {},
+			"anchor": false, "fire": false, "marks": [], "surveyed": {}, "mapped": {}, "progression": true,
 		}
 	return run.floors[index]
 
@@ -368,7 +385,7 @@ func _state(index: int) -> Dictionary:
 # Once all four are cached, revisits only duplicate immutable layouts.
 func _prefetch_floor() -> void:
 	if run.is_empty() or loading_floor: return
-	plan_cache.reset(run.seed)
+	plan_cache.reset(run.seed,_progression_mask())
 	var priorities: Array = [run.depth+1,run.depth-1,run.depth,0,1,2,3] if run.location=="floor" else [0,run.depth,1,2,3]
 	for index: int in priorities:
 		if index<0 or index>=Layout.FLOOR_COUNT or plan_cache.ready(index): continue
@@ -382,7 +399,7 @@ func _request_floor(index: int, arrival := "entry") -> void:
 	if _in_floor() and stage.hp<=0:
 		_finish_death()
 		return
-	plan_cache.reset(run.seed)
+	plan_cache.reset(run.seed,_progression_mask())
 	if plan_cache.ready(index):
 		_enter_floor(index,arrival)
 		return
@@ -404,7 +421,7 @@ func _enter_floor(index: int, arrival := "entry") -> void:
 	if _in_floor() and stage.hp <= 0:
 		_finish_death()
 		return
-	plan_cache.reset(run.seed)
+	plan_cache.reset(run.seed,_progression_mask())
 	var plan := plan_cache.obtain(index)
 	if plan.is_empty():
 		pause_stage()
@@ -551,7 +568,7 @@ func _nearby() -> Array:
 			choices.append([cache.position, "loot", cache])
 	# Admin-spawned chests can be searched directly just like the originals.
 	for prop:Dictionary in stage.plan.get("props",[]):
-		if prop.kind=="chest" and not prop.has("cache_id") and not stage.floor_state.opened.has(prop.id) and stage.prop_active(prop):
+		if prop.kind in ["chest","explorer_remains"] and not prop.has("cache_id") and not stage.floor_state.opened.has(prop.id) and stage.prop_active(prop):
 			choices.append([prop.position,"loot",prop])
 	for drop:Dictionary in stage.dropped_loot():
 		# A broken original cache is already listed above; other smashed
@@ -624,16 +641,21 @@ func cache_rewards(cache:Dictionary)->Dictionary:
 	var rewards:Dictionary=cache.loot.duplicate()
 	var prop:Dictionary=stage.prop_for_id(cache.id)
 	var is_chest:bool=cache.id.begins_with("cache_") or (not prop.is_empty() and prop.kind=="chest")
-	if is_chest or not prop.is_empty():
+	if is_chest or (not prop.is_empty() and prop.kind not in Layout.DEPTH_KINDS):
 		var bonus:=cache_bonus(run.seed,stage.depth,cache.id,is_chest)
 		for item in bonus: rewards[item]=int(rewards.get(item,0))+int(bonus[item])
 	return rewards
 
 func open_cache(cache: Dictionary) -> bool:
+	# Use the saved authoritative drop, not a caller's stale or modified
+	# payload. Corpse records remain present after collecting their loot.
+	if String(cache.get("id","")).begins_with("corpse_foe_") or String(cache.get("id","")).begins_with("corpse_debug_foe_"):
+		cache=stage.floor_state.corpses.get(cache.id,{})
+		if cache.is_empty() or cache.loot.is_empty(): return false
 	if stage.floor_state.opened.has(cache.id):
 		return false
 	var prop:Dictionary=stage.prop_for_id(cache.id)
-	if not prop.is_empty() and (prop.loot.is_empty() or (prop.kind!="chest" and stage.prop_active(prop))):
+	if not prop.is_empty() and (prop.loot.is_empty() or (prop.kind not in ["chest","explorer_remains"] and stage.prop_active(prop))):
 		return false
 	var was_solid:bool=not prop.is_empty() and stage.prop_active(prop)
 	var loot:=cache_rewards(cache)
@@ -642,6 +664,7 @@ func open_cache(cache: Dictionary) -> bool:
 	# raised-lid shadow geometry. Smashed objects remain absent.
 	if was_solid:
 		if prop.kind=="chest": stage._sync_prop_shadows()
+		elif prop.kind=="explorer_remains": pass
 		else: stage.refresh_prop_collision()
 	var rewards := PackedStringArray()
 	for item: String in loot:
@@ -660,12 +683,15 @@ func open_cache(cache: Dictionary) -> bool:
 			var added:=0 if inventory.owns(item) else 1
 			if added:
 				inventory.add_to_backpack(item)
-				inventory.set_condition(item,1.,false)
+				inventory.set_condition(item,float(cache.get("condition",{}).get(item,1.)),false)
 				rewards.append(inventory.item_label(item))
 			if amount>added:
-				var value:=maxi(1,floori(float(Inventory.ITEMS[item].price)*.5))*(amount-added)
+				var condition:float=cache.get("condition",{}).get(item,1.)
+				var unit:=floori(float(Inventory.ITEMS[item].price)*.5*condition)
+				if not cache.has("source_enemy"): unit=maxi(1,unit)
+				var value:=unit*(amount-added)
 				inventory.award_gold(value)
-				rewards.append("%d gold (spare %s)" % [value,inventory.item_label(item)])
+				rewards.append("%d gold (spare %s)" % [value,inventory.item_label(item)] if value>0 else "Broken spare %s discarded"%inventory.item_label(item))
 			continue
 		elif item in Inventory.PROVISIONS:
 			run[item] = int(run.get(item,0))+amount

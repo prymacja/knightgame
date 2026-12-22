@@ -102,6 +102,13 @@ func _wall(w: Rect2, strip := false) -> void:
 	var index:int=0 if strip else game.walls.find(w)
 	var top:=bottom-wall_height
 	var tones := [Color("504b44"),Color("665f51"),Color("444044"),Color("726e5e")]
+	# Keep physical courses and the registered wall heights unchanged.
+	# Catacomb masonry is ashen violet-brown; deep broken slate is cool.
+	var environment := int(game.dungeon_environment_theme()) if game.has_method("dungeon_environment_theme") else -1
+	if environment==1:
+		tones=[Color("494046"),Color("63524f"),Color("3c353d"),Color("776254")]
+	elif environment==2:
+		tones=[Color("39484a"),Color("465553"),Color("26343a"),Color("576460")]
 	var ceiling := Rect2(w.position-Vector2(0,wall_height),w.size)
 	_brick(ceiling,wall_height_scale,wall_height_scale,index,0.)
 	draw_rect(ceiling,Color.BLACK)
@@ -113,12 +120,13 @@ func _wall(w: Rect2, strip := false) -> void:
 		var y:=bottom-14.*(tier+1)
 		var x:=w.position.x
 		while x<w.end.x:
-			var span:=float(rng.randi_range(12,19)*2)
+			var span:=float(rng.randi_range(8,23)*2) if environment==2 else float(rng.randi_range(12,19)*2)
 			if tier%2 and x==w.position.x:
 				span=14.
 			if w.end.x-x<span+10.:
 				span=w.end.x-x
 			var rect:=Rect2(x,y,span-2.,12.)
+			if environment==2 and Wear.stream(rect.position,71).randf()<.26: rect=rect.grow_individual(0.,0.,-2.,0.)
 			var tone:Color=tones[rng.randi()%tones.size()].darkened(rng.randf_range(.06,.27))
 			var relief:=rng.randf_range(.59,.96)
 			_brick(rect,bottom-y,bottom-y-12.,index,relief)

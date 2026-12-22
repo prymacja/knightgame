@@ -45,7 +45,7 @@ func run()->void:
 				var point:=grid.get_point_position(cell)
 				if grid.is_point_solid(cell)!=(point.distance_to(stage._resolve(point,radius+.35))>.1): oracle_ok=false
 	check(oracle_ok,"Fast navigation grids exactly equal full collision solver across all enemy grid cells")
-	var original:=Layout.generate(42,0)
+	var original:=Layout.generate(42,0,true)
 	var route:=Layout.route_grid(original,original.doorways[0])
 	var route_ok:=true
 	var boxes:=Layout.prop_boxes(original.props)

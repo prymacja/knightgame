@@ -29,7 +29,9 @@ groups=("BASE_KINDS","STACK_KINDS","FURNITURE_KINDS","EXTRA_STACK_KINDS","EXTRA_
 kinds=[kind for group in groups for kind in json.loads(re.search(r"const "+group+r"\s*:=\s*(\[[^\n]+\])",art)[1])]
 assert len(kinds)==len(set(kinds))
 opened_index=int(re.search(r"const OPEN_CHEST_SHAPE\s*:=\s*(\d+)",art)[1])
-assert opened_index==len(kinds)==len(rows)-1
+depth_kinds=json.loads(re.search(r"const DEPTH_KINDS\s*:=\s*(\[[^\n]+\])",art)[1])
+assert opened_index==len(kinds) and len(rows)==len(kinds)+1+len(depth_kinds)
+assert depth_kinds==["mineral_deposit","spider_cocoon","explorer_remains"]
 for row in rows:
  assert len(row)==4+20*int(row[0]) and len(row)<=4*w
  for i in range(4,len(row),20):
@@ -41,6 +43,12 @@ test.extend([(opened_index,(7,0,9),(8,0,0),True),
              (opened_index,(0,-6,9),(0,12,0),False), # empty interior
              (opened_index,(-25,0,31),(15,0,0),True), # raised lid wall
              (opened_index,(2,0,25),(18,0,0),False)]) # opening now clear
+test.extend([(24,(3,-4,30),(1,0,0),True),  # crystal shaft
+             (24,(14,14,30),(1,0,0),False), # empty air beside it
+             (25,(0,0,20),(3,0,0),True),    # cocoon centre
+             (25,(15,15,20),(2,0,0),False), # no broad rectangular shadows
+             (26,(-20,-2,4),(1,0,0),True),  # explorer skull
+             (26,(16,0,12),(1,0,0),False)]) # air above fallen body
 def v(x):return 'vec3('+','.join(str(float(i)) for i in x)+')'
 body='void main(){ int q=int(gl_FragCoord.x); bool hit=false; bool expected=false;'
 for i,(k,p,r,h) in enumerate(test):body+=f'if(q=={i}){{hit=prop_shape_hit({k},{v(p)},{v(r)});expected={str(h).lower()};}}'

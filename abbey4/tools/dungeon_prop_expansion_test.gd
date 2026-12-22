@@ -70,6 +70,8 @@ func run()->void:
 	demo.selected_profile={"name":"Martin","cognomen":"The Brave"}
 	demo.seed_text="42"
 	demo._start_run()
+	# Preserve the legacy showcase fixture so every existing stack is tested.
+	demo._state(0).progression=false
 	await process_frame
 	demo._enter_floor(0)
 	await process_frame

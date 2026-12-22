@@ -8,6 +8,7 @@ const DRAGON = preload("res://art/amphisbaena.png")
 const Wardrobe = preload("res://wardrobe.gd")
 const TorchFlame = preload("res://torch_flame.gd")
 const DungeonProps=preload("res://dungeon_prop_art.gd")
+const CorpseLoot=preload("res://expedition/corpse_loot.gd")
 var held_embers := {-1: TorchFlame.Emitter.new(9253), 1: TorchFlame.Emitter.new(78541)}
 var knight := Wardrobe.new()
 var echo_models := {}
@@ -391,7 +392,7 @@ func burst_prop(prop:Dictionary,axis:Vector2,count:=18) -> void:
 		var at:=Vector2(prop.position)
 		var v:=axis.rotated(rng.randf_range(-2.2,2.2))*rng.randf_range(42.,170.)
 		chunks.append({"p":at,"v":v,"h":maxf(8.,DungeonProps.height(prop)*.65),"up":rng.randf_range(45.,138.),"r":float(size.x),"t":0.,
-			"color":tint,"debris":true,"fragment":ImageTexture.create_from_image(fragment)})
+			"color":tint,"debris":true,"fragment":ImageTexture.create_from_image(fragment),"fragment_image":fragment})
 
 func afterimage(at: Vector2, facing: Vector2) -> void:
 	echoes.append({"pos":at,"face":facing,"flip":1 if facing.x >= 0 else -1,"t":0.16})
@@ -416,7 +417,7 @@ func advance(dt: float) -> void:
 				if debris:
 					# Settle the real sampled native grains as dry persistent
 					# marks, never using the flesh/blood material mask.
-					var fragment:Image=c.fragment.get_image()
+					var fragment:Image=c.fragment_image
 					for y in fragment.get_height():
 						for x in fragment.get_width():
 							var ink:=fragment.get_pixel(x,y)
@@ -546,6 +547,36 @@ func draw_solid_prop(prop:Dictionary,index:int) -> void:
 	draw_texture_rect_region(DungeonProps.atlas_texture(prop),dest,source,Color(1.,1.,0.))
 	var metadata:=Color(float(index)/255.,1.,.235)
 	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,dest,DungeonProps.atlas_texture(prop,true).get_rid(),source,metadata)
+
+# Prone bodies are real floor props, not enemy actors (no hitboxes,
+# combat tags, artificial walls or light emitters).
+func draw_ground_corpse(body:Dictionary)->void:
+	var source:=CorpseLoot.cell(body)
+	var size:=source.size*2.
+	var foot:Vector2=body.position
+	draw_prop_sprite(CorpseLoot.SHEET,Rect2((foot-size*.5).snapped(Vector2(2,2)),size),-1,Vector2.ONE,source)
+
+# Snapshot falling debris as ground marks, without stopping the live
+# particle animation. A rapid transition cannot lose unsettled fragments.
+func snapshot_remains()->Array:
+	var marks:Array=paving.remains.duplicate()
+	for c:Dictionary in chunks:
+		var at:Vector2=c.p
+		if c.get("debris",false):
+			var fragment:Image=c.fragment_image
+			for y in fragment.get_height():
+				for x in fragment.get_width():
+					var ink:=fragment.get_pixel(x,y)
+					if ink.a>.5:
+						ink.a=1.
+						var p:=at+(Vector2(x,y)-Vector2(fragment.get_size())*.5)*2.
+						marks.append({"rect":Rect2((p-Vector2.ONE).snapped(Vector2(2,2)),Vector2(2,2)),"color":ink.darkened(.28)})
+		else:
+			var size:=Vector2(maxf(2.,c.r*2.),maxf(2.,c.r)).snapped(Vector2(2,2))
+			marks.append({"rect":Rect2((at-size*.5).snapped(Vector2(2,2)),size),"color":c.color.darkened(.27)})
+	# Keep snapshots bounded like the existing blood-mark budget.
+	# In-flight fragments count toward the same cap, not a second list.
+	return marks.slice(marks.size()-4800) if marks.size()>4800 else marks
 
 func draw_loot_drop(foot:Vector2) -> void:
 	var tex:=DungeonProps.loot_icon()

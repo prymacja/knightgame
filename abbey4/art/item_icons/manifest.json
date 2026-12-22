@@ -1,7 +1,7 @@
 {
   "native_size": 32,
   "columns": 8,
-  "palette": "muted material ramps, hard-alpha native raster",
+  "palette": "engraved chiaroscuro: deep material ink, crisp lit planes, hard-alpha native raster",
   "aliases": {
     "oil": "fuel",
     "rations": "food"
@@ -15,8 +15,10 @@
         32,
         32
       ],
-      "opaque_pixels": 196,
-      "sha256_rgba": "5b8f452adc8f479e837c2ab3278be157ea04748db50dde71116055bebf04d44f"
+      "opaque_pixels": 189,
+      "ink_texels": 92,
+      "highlight_texels": 43,
+      "sha256_rgba": "0b5002fbd2292782d0d6374b3bed43974cfc71becf15a6bcacbe97e0d91933ac"
     },
     {
       "id": "greatsword",
@@ -26,8 +28,10 @@
         32,
         32
       ],
-      "opaque_pixels": 255,
-      "sha256_rgba": "7d4c6e0db4d46319b10a367da857b39cd2b893e4fb6a2ad092c75380a59a4f79"
+      "opaque_pixels": 227,
+      "ink_texels": 138,
+      "highlight_texels": 46,
+      "sha256_rgba": "b9faff454521124b8e86522d12424fb6a97e49a641bb748c48f6c1f92931ed3a"
     },
     {
       "id": "spear",
@@ -37,8 +41,10 @@
         32,
         32
       ],
-      "opaque_pixels": 151,
-      "sha256_rgba": "c7fb481d4d439da9039941ac3ca2510c1772958fcbc37780761c164a4f98d907"
+      "opaque_pixels": 147,
+      "ink_texels": 69,
+      "highlight_texels": 45,
+      "sha256_rgba": "793446a38504001b6391f51851eacedcd1a0d4a2f16d776b95b81d938cc638a0"
     },
     {
       "id": "mace",
@@ -48,8 +54,10 @@
         32,
         32
       ],
-      "opaque_pixels": 252,
-      "sha256_rgba": "1b8b94c9d1a46785ed1eb0719a96eaadc5a6aa6cf1e62cee68d674ba68dc3f2f"
+      "opaque_pixels": 204,
+      "ink_texels": 122,
+      "highlight_texels": 26,
+      "sha256_rgba": "bd389c14da6649e1c9c3a48825f0f109376964b4486c57ff06a6edab63d1ebb4"
     },
     {
       "id": "shield",
@@ -60,7 +68,9 @@
         32
       ],
       "opaque_pixels": 471,
-      "sha256_rgba": "801de1d8a60486bfe5bdad1e232cdd39bd3a3ce21cee45346664f31d951d11d9"
+      "ink_texels": 125,
+      "highlight_texels": 88,
+      "sha256_rgba": "c78c408bdbbff9c285ca2fde74402f312158c698ef374b867e706a6b62afb986"
     },
     {
       "id": "wooden_shield",
@@ -71,7 +81,9 @@
         32
       ],
       "opaque_pixels": 471,
-      "sha256_rgba": "c103890e97dd68edabd38d97b6b30ec5c1e80d90c10a6f45eaa2aba406ca0756"
+      "ink_texels": 235,
+      "highlight_texels": 71,
+      "sha256_rgba": "3ff8bae43caba4db074697e1a48e8d8a5ae7226ddd70520a6d5782bc2abe8bfe"
     },
     {
       "id": "buckler",
@@ -81,8 +93,10 @@
         32,
         32
       ],
-      "opaque_pixels": 494,
-      "sha256_rgba": "076635df0e4614d3eaf8b071a028da17fcfe149712751d90f03e8f430373eb0b"
+      "opaque_pixels": 384,
+      "ink_texels": 203,
+      "highlight_texels": 69,
+      "sha256_rgba": "1f2f8390a488664e6577f61fefb69e63c9a96ba6539f46470bdfeaae4ab07a53"
     },
     {
       "id": "torch",
@@ -93,7 +107,9 @@
         32
       ],
       "opaque_pixels": 229,
-      "sha256_rgba": "c1c81bb164a49fd84299f211ebdad279dd885a5b9cbdf017c0fa7bf4804c4c2a"
+      "ink_texels": 105,
+      "highlight_texels": 72,
+      "sha256_rgba": "3321eafe03742980b52ab814250e08727bfbc0f91b3767afeb21193716e8c981"
     },
     {
       "id": "lantern",
@@ -103,8 +119,10 @@
         32,
         32
       ],
-      "opaque_pixels": 416,
-      "sha256_rgba": "0e1563679ea8a710554873e8e5afc084a77e89c801134b398f4ea7e4873e6fb2"
+      "opaque_pixels": 404,
+      "ink_texels": 249,
+      "highlight_texels": 85,
+      "sha256_rgba": "0c9fee62322170159b4a1723b91745e50e99e3909cab17bccbc6f49e7ec6ed15"
     },
     {
       "id": "helmet",
@@ -115,7 +133,9 @@
         32
       ],
       "opaque_pixels": 499,
-      "sha256_rgba": "41caf8f892295d7ff242768eff0ed59256ca93b37d2cae5598035dd07a5bf989"
+      "ink_texels": 152,
+      "highlight_texels": 76,
+      "sha256_rgba": "e8ed7fc9799b02832d51f2f9a1d7be53e515577464279fda0dfdd58f29704e83"
     },
     {
       "id": "reinforced_helm",
@@ -126,7 +146,9 @@
         32
       ],
       "opaque_pixels": 499,
-      "sha256_rgba": "5a94c7798e04c23c818dbc8e15a7d64199b19ae06ddcd65417371eef381c779e"
+      "ink_texels": 132,
+      "highlight_texels": 63,
+      "sha256_rgba": "f1071bf9674cd4d486ddce9f473a798e0f289cc372d0bc6019aa4ed58a24a32d"
     },
     {
       "id": "nasal",
@@ -137,7 +159,9 @@
         32
       ],
       "opaque_pixels": 354,
-      "sha256_rgba": "75267e31c9c19f9fd2f223ea3a4beb1984b3fefd3774386dd5615c8b2ad55a80"
+      "ink_texels": 138,
+      "highlight_texels": 94,
+      "sha256_rgba": "dbc76b48d0d4bf753cd3f546f91e566b9b3051d56dd02ed401c8ea08ec0843e7"
     },
     {
       "id": "cap",
@@ -148,7 +172,9 @@
         32
       ],
       "opaque_pixels": 334,
-      "sha256_rgba": "f0ccc4cfef94d2103305ce6cab2b311f0d59771a1d6cabc3a8a875182616be71"
+      "ink_texels": 121,
+      "highlight_texels": 16,
+      "sha256_rgba": "1e8a4597a3672e6d7d70ac757e60f9e199d133f78eb9347039d6b52946a587ad"
     },
     {
       "id": "coif",
@@ -159,7 +185,9 @@
         32
       ],
       "opaque_pixels": 502,
-      "sha256_rgba": "c5d78c17dbe1bc21c3cd1ed607fb6c7c3632d956af7dc49d07684213283f753b"
+      "ink_texels": 285,
+      "highlight_texels": 49,
+      "sha256_rgba": "21254d9df6518b96a725f9d3b85fe19410fdb23ef8ec621bffbc1dd14933b084"
     },
     {
       "id": "chestplate",
@@ -170,7 +198,9 @@
         32
       ],
       "opaque_pixels": 438,
-      "sha256_rgba": "d381263a6d7e84d4732f4d8912e2964463fb30b3d65c5001476eb871b2e0ae77"
+      "ink_texels": 171,
+      "highlight_texels": 100,
+      "sha256_rgba": "ae763cbca1e4784770e83be1c6ddaccda1f2ea6f73b422a1f81dc8bfdd7e0aa7"
     },
     {
       "id": "reinforced_cuirass",
@@ -181,7 +211,9 @@
         32
       ],
       "opaque_pixels": 438,
-      "sha256_rgba": "8f4febef16317d96fc4f5795d3db786c65ed42ae82653f0a436e477a794359ae"
+      "ink_texels": 157,
+      "highlight_texels": 93,
+      "sha256_rgba": "b184a70f714890799b37558d741013ccad367cbb604edfa11bb995077de02cf7"
     },
     {
       "id": "tunic",
@@ -192,7 +224,9 @@
         32
       ],
       "opaque_pixels": 488,
-      "sha256_rgba": "67445aee4a448d697bf1743a2e6d51205ea71b799345dab191a52cecc661f8a8"
+      "ink_texels": 227,
+      "highlight_texels": 48,
+      "sha256_rgba": "c00a45bf586a96e72d6c9fc5a6e35a6d717509b349923cc62b674b5260364c0e"
     },
     {
       "id": "gambeson",
@@ -203,7 +237,9 @@
         32
       ],
       "opaque_pixels": 421,
-      "sha256_rgba": "72f39b907c09e33752c8b6e781ce4f57538c883b4ce4721ca75613e4c97a2238"
+      "ink_texels": 111,
+      "highlight_texels": 61,
+      "sha256_rgba": "653475ec95508e63f82938936a1e264a3ce3ce04467a219868bdddae3c8cee73"
     },
     {
       "id": "mail",
@@ -214,7 +250,9 @@
         32
       ],
       "opaque_pixels": 493,
-      "sha256_rgba": "f2cd0a44130ec68d7bf8fd64d48e65340f7f99744a69073c03e947945d58e959"
+      "ink_texels": 228,
+      "highlight_texels": 54,
+      "sha256_rgba": "30efc10116dc9c134ea50e12fafe84ffcf5c35bc7a156891f14adf1dc6180606"
     },
     {
       "id": "surcoat",
@@ -225,7 +263,9 @@
         32
       ],
       "opaque_pixels": 421,
-      "sha256_rgba": "98b51a066376f7e1756d98f4853cdc101adb4541e7f4aee557882bc111ce8e24"
+      "ink_texels": 158,
+      "highlight_texels": 83,
+      "sha256_rgba": "d09bb5b0f145328a4dd3ccf5c16df7cbff27b3977a387394ad9ee4811d877c6e"
     },
     {
       "id": "copper_ring",
@@ -236,7 +276,9 @@
         32
       ],
       "opaque_pixels": 358,
-      "sha256_rgba": "2f07468854cf2216b510676f37a15bbd696e68cb06ba35e1af9349fbe7045018"
+      "ink_texels": 166,
+      "highlight_texels": 83,
+      "sha256_rgba": "a763a313cadff120f83c51d5a76373d04566c4ca9fa9e64d81004e1e410cab38"
     },
     {
       "id": "food",
@@ -247,7 +289,9 @@
         32
       ],
       "opaque_pixels": 470,
-      "sha256_rgba": "cfaba603fc408ae8e4ed9f64e1a9461175a5d7c3f93762a191edd9fe006d7c8a"
+      "ink_texels": 120,
+      "highlight_texels": 166,
+      "sha256_rgba": "e8a2f1b4791fd12fc31c6b0ab062648dd0bc9c2788ff5bdac3c6c9f7dbdaab50"
     },
     {
       "id": "fuel",
@@ -258,7 +302,9 @@
         32
       ],
       "opaque_pixels": 426,
-      "sha256_rgba": "aa6e56679b7854f80a4efba9a50eae5d44c4556bdf8e4e64a96e13b6b0d6e103"
+      "ink_texels": 99,
+      "highlight_texels": 123,
+      "sha256_rgba": "42a1740d71ebd4e44ae40d7a55b82ca74c48c3f042c64050a0ba7dd577ce1b43"
     },
     {
       "id": "potion",
@@ -269,7 +315,9 @@
         32
       ],
       "opaque_pixels": 444,
-      "sha256_rgba": "20e650be6126570a4471f3fdb28cec79e7402fa3ab8d6faa04ea781a2d8d2e63"
+      "ink_texels": 125,
+      "highlight_texels": 101,
+      "sha256_rgba": "5b17cd6aab5c560719b63c8df1357b69d89a7e020867ce5f472eb077ea6ec18f"
     },
     {
       "id": "toadstool",
@@ -280,7 +328,9 @@
         32
       ],
       "opaque_pixels": 363,
-      "sha256_rgba": "d24a503ba87775b148dccec826cd4f25513e6f7414b248cc476ecd1fe2b58df5"
+      "ink_texels": 83,
+      "highlight_texels": 103,
+      "sha256_rgba": "9e5702280a88d40108a2c7feadec519010383c9884c66d49ee77b28a88fbaad5"
     },
     {
       "id": "chanterelle",
@@ -291,7 +341,9 @@
         32
       ],
       "opaque_pixels": 333,
-      "sha256_rgba": "480d8878dc94291057c1209929cb567cc72f58b8542200f8871ea1f34322594d"
+      "ink_texels": 49,
+      "highlight_texels": 75,
+      "sha256_rgba": "f8fb6fc187f66da6d66135467411b3e232b5eb5a87537acea5dc236af694eee2"
     },
     {
       "id": "brown_mushroom",
@@ -302,7 +354,9 @@
         32
       ],
       "opaque_pixels": 363,
-      "sha256_rgba": "c4b74575335dc97727fa2ad0cd06fe8be8dc1a7a1005c64c901e886d9fdfdfa4"
+      "ink_texels": 109,
+      "highlight_texels": 113,
+      "sha256_rgba": "72234da74d73cf9017ac6db239787e894158bf1e872c5887d29d900dce028134"
     },
     {
       "id": "yarrow",
@@ -313,7 +367,9 @@
         32
       ],
       "opaque_pixels": 283,
-      "sha256_rgba": "9a7efb80917380e29333ef3e461c4b58d05f7d96e31a7f02c6621b1ac492e315"
+      "ink_texels": 78,
+      "highlight_texels": 25,
+      "sha256_rgba": "ae7b90a2e20a34f0cfaf2a4989622881b54d138d35642cb36624e5be64d5176e"
     },
     {
       "id": "chamomile",
@@ -324,7 +380,9 @@
         32
       ],
       "opaque_pixels": 272,
-      "sha256_rgba": "0a1776f9f203a36acd39887b215ea23feaa46d40ff4ff0d4924349a84c7ed3aa"
+      "ink_texels": 79,
+      "highlight_texels": 48,
+      "sha256_rgba": "b6190adf8c2eb3cebd5f47ef93017ddc1aaa488e57e3cb60d09dfbab7d3b686e"
     },
     {
       "id": "sage",
@@ -335,7 +393,9 @@
         32
       ],
       "opaque_pixels": 350,
-      "sha256_rgba": "e8a2ec7b5bbdcb2b01d71c2db751b152b90b3dae40d34de3943178c87e8f3e99"
+      "ink_texels": 125,
+      "highlight_texels": 14,
+      "sha256_rgba": "a1b982e28e214d38e3167d757f1b918358d5f204a26feacb00d0d533ff827d14"
     },
     {
       "id": "incense",
@@ -346,7 +406,9 @@
         32
       ],
       "opaque_pixels": 330,
-      "sha256_rgba": "26abd7f88f3a924bf207c69151bcb410f90b7f38fa1444df9d24f8cedd214ee0"
+      "ink_texels": 198,
+      "highlight_texels": 58,
+      "sha256_rgba": "ca9b490438e61c0499e86e9af67ba7f9d186300bcbf5a0ff4fcba824c482a8eb"
     },
     {
       "id": "grimoire",
@@ -357,7 +419,9 @@
         32
       ],
       "opaque_pixels": 511,
-      "sha256_rgba": "9545d101b410991d57b4c47e47a95869c74b97b056e168d41f60aee5619e9368"
+      "ink_texels": 157,
+      "highlight_texels": 19,
+      "sha256_rgba": "d50a4716e3f1e16a7feb2b5421e89150dedcdc3d3c11f58ddf6efe42fdc6f560"
     },
     {
       "id": "sealed_scroll",
@@ -368,7 +432,9 @@
         32
       ],
       "opaque_pixels": 335,
-      "sha256_rgba": "8493ff2f1fd770a0281c7e29804ed05eec5c589b887811b03947cdd7674090e3"
+      "ink_texels": 77,
+      "highlight_texels": 75,
+      "sha256_rgba": "9782744b97cad7c85ce341c3558513b75370966df698b40a31dbfb91c3b9434b"
     },
     {
       "id": "bandage",
@@ -379,7 +445,9 @@
         32
       ],
       "opaque_pixels": 340,
-      "sha256_rgba": "09c31e9ab04a4b425ded6ab279fc781c598e1e80d07db2d127a9fda63429cf92"
+      "ink_texels": 39,
+      "highlight_texels": 190,
+      "sha256_rgba": "f850853e92dae32afa55a3dbd8edc69a13164da8ed01f24597e5a2e17c4e4557"
     },
     {
       "id": "water_bottle",
@@ -390,7 +458,9 @@
         32
       ],
       "opaque_pixels": 426,
-      "sha256_rgba": "11e6210dd38e16b3260e92ff729257eeb5c06a34b55f8d0f779e9ad3ce873111"
+      "ink_texels": 89,
+      "highlight_texels": 115,
+      "sha256_rgba": "2e51d3581d58b9125958ec10bd58876858c481c2262110654e2bcaee55f5c8b4"
     },
     {
       "id": "blood_bottle",
@@ -401,7 +471,9 @@
         32
       ],
       "opaque_pixels": 426,
-      "sha256_rgba": "66a520850ed78d49c94ef357bd0af8b22e2fd472a20a460d7fa78b0fbcce3019"
+      "ink_texels": 94,
+      "highlight_texels": 75,
+      "sha256_rgba": "b6e79ecde4daa846579189c00d553134482b4a87d8498bb9e9224dc3d66c54e7"
     },
     {
       "id": "ointment",
@@ -412,7 +484,9 @@
         32
       ],
       "opaque_pixels": 413,
-      "sha256_rgba": "aa79f47a07b8ad9aea7109c1d43e8494b4b9d5438aded91e7a8f76cd27a498b3"
+      "ink_texels": 133,
+      "highlight_texels": 129,
+      "sha256_rgba": "738d33ed5ad2c69235d87a00bf2d5a48b6fbfa66fac22cc9cf94c2cd92cbc870"
     },
     {
       "id": "ceramic_bowl",
@@ -423,7 +497,9 @@
         32
       ],
       "opaque_pixels": 413,
-      "sha256_rgba": "24cdc3518b5b2a879c8ecda690e67e9ca7654c90acf06809988508838ab2de43"
+      "ink_texels": 177,
+      "highlight_texels": 83,
+      "sha256_rgba": "dfde4aabf909b628d6b7543d8ab8ca8268a479798c8e1be59089757b213ac2e8"
     },
     {
       "id": "diamond",
@@ -434,7 +510,9 @@
         32
       ],
       "opaque_pixels": 382,
-      "sha256_rgba": "d3a0c390a69e69d34890c7d4215a061bbada6401fac8982eee3340eaf8b3bb16"
+      "ink_texels": 78,
+      "highlight_texels": 150,
+      "sha256_rgba": "968f5444ca09c08a9b8f17768ddeb0aa5601954812ba3322bb7b67f5386e042f"
     },
     {
       "id": "amethyst",
@@ -445,7 +523,9 @@
         32
       ],
       "opaque_pixels": 470,
-      "sha256_rgba": "2693f3107f6125b045d7e2a1240b0705e688f713fe0fdd1f4ed92cacc0b9dc49"
+      "ink_texels": 108,
+      "highlight_texels": 101,
+      "sha256_rgba": "f37499a8a11bf3e0184ac4d4f4ec5b35bad50cd2632561f95a58f4da5c9667bd"
     },
     {
       "id": "ruby",
@@ -456,7 +536,9 @@
         32
       ],
       "opaque_pixels": 518,
-      "sha256_rgba": "3771f4142e6c50529167cad740d3b4ab128d9210dc3376d30f6815dc34203c7c"
+      "ink_texels": 120,
+      "highlight_texels": 33,
+      "sha256_rgba": "ad8475a6bc752eade24d39513c443d6fb38d3f1b647c4cd09445bce8d5f61e35"
     },
     {
       "id": "emerald",
@@ -467,7 +549,9 @@
         32
       ],
       "opaque_pixels": 519,
-      "sha256_rgba": "4cf2a602c7cedd7fe96a298931b5c42051156298f801266b733fe21bfdf7b162"
+      "ink_texels": 165,
+      "highlight_texels": 128,
+      "sha256_rgba": "c0a386a84ab7634eaaedee4a8b6dd91d43e0a4d9056b477b8acb6b7b3ce4e88f"
     },
     {
       "id": "amber",
@@ -478,7 +562,9 @@
         32
       ],
       "opaque_pixels": 481,
-      "sha256_rgba": "be479be1a49e87dbd29789f91eee6199ac38bd56e60a1aa9dc059dbd7154d708"
+      "ink_texels": 158,
+      "highlight_texels": 133,
+      "sha256_rgba": "7b2af82a0552f59748e693e129e342d69307e67a653899134dfdec89dada4294"
     },
     {
       "id": "raw_meat",
@@ -489,7 +575,9 @@
         32
       ],
       "opaque_pixels": 469,
-      "sha256_rgba": "cc3a7400c4ef58d09c6a8f163ff2268292d2cf05ca1ca026aa2232dc86e2f722"
+      "ink_texels": 116,
+      "highlight_texels": 139,
+      "sha256_rgba": "35c5d7221e91716edcb654747da1c02b884b8e5b97ae63c6faa32da892f8d0c2"
     },
     {
       "id": "cooked_meat",
@@ -499,8 +587,10 @@
         32,
         32
       ],
-      "opaque_pixels": 453,
-      "sha256_rgba": "68c726c31d20e3901d7275e2fcb7b15325d74086cefb2c2f0afc8665e279c945"
+      "opaque_pixels": 448,
+      "ink_texels": 154,
+      "highlight_texels": 97,
+      "sha256_rgba": "62e13d5858c8774ae2e90837f61f5f1695a87e4fcfe5d96a3557b0f924f97740"
     }
   ]
 }

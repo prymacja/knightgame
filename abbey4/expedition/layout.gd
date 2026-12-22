@@ -11,7 +11,9 @@ const PROP_KINDS := ["crate", "barrel", "chest", "furniture", "urn", "sarcophagu
 	"crate_stack_small", "crate_stack_medium", "crate_stack_large", "barrel_side", "barrel_stack",
 	"table_side", "chair_broken", "wardrobe_side", "loom", "bench_broken", "stool_overturned", "bookstand_damaged",
 	"crate_stack_four", "barrel_stack_three", "spindle"]
-const PROP_MAX_HITS := {"crate_stack_small": 2, "crate_stack_medium": 3, "crate_stack_large": 5, "barrel_side": 1, "barrel_stack": 6, "crate_stack_four": 4, "barrel_stack_three": 3}
+const PROP_MAX_HITS := {"mineral_deposit":2,"crate_stack_small": 2, "crate_stack_medium": 3, "crate_stack_large": 5, "barrel_side": 1, "barrel_stack": 6, "crate_stack_four": 4, "barrel_stack_three": 3}
+const DEPTH_KINDS := ["mineral_deposit", "spider_cocoon", "explorer_remains"]
+const DEPTH_DESTRUCTIBLES := ["mineral_deposit", "spider_cocoon"]
 const DESTRUCTIBLES := ["crate","barrel","chest","furniture","urn","sarcophagus","upright_sarcophagus",
 	"crate_stack_small","crate_stack_medium","crate_stack_large","barrel_side","barrel_stack",
 	"table_side","chair_broken","wardrobe_side","loom","bench_broken","stool_overturned","bookstand_damaged",
@@ -31,7 +33,7 @@ const PROP_HALF := {
 	"bench_broken": Vector2(24,9), "stool_overturned": Vector2(14,9),
 	"bookstand_damaged": Vector2(13,11),
 	"crate_stack_four": Vector2(26,26), "barrel_stack_three": Vector2(18,26.5),
-	"spindle": Vector2(19,10)
+	"spindle": Vector2(19,10), "mineral_deposit": Vector2(17,15), "spider_cocoon": Vector2(15,15), "explorer_remains": Vector2(29,15)
 }
 const ROUND_PROPS := ["barrel", "urn", "brazier"]
 const BOUNDS := Rect2(96, -400, 1440, 928)
@@ -51,13 +53,18 @@ static func _roll(seed_value: int, floor_index: int, stream: int, attempt: int =
 	rng.seed = hash(Vector4i(seed_value, floor_index, stream + VERSION * 97, attempt))
 	return rng
 
-static func generate(seed_value: int, floor_index: int) -> Dictionary:
+static func generate(seed_value: int, floor_index: int, progression := false) -> Dictionary:
 	for attempt in 16:
 		var plan := _layout(_roll(seed_value, floor_index, 1, attempt))
 		_populate(plan, seed_value, floor_index, attempt)
 		if _valid(plan) and _add_wall_features(plan, _roll(seed_value, floor_index, 7, attempt)):
 			# A completely separate stream decorates the already accepted
 			# layout. Props never re-roll saved rooms, foes, loot or fixtures.
+			if progression:
+				plan.progression=true
+				plan.environment=maxi(0, floor_index-1)
+				# Deeper chambers have no implausible wooden storage chests.
+				if floor_index>=2: plan.containers.clear()
 			_add_dungeon_props(plan, seed_value, floor_index, attempt)
 			return plan
 	return {}
@@ -360,6 +367,15 @@ static func _prop_loot(kind: String, depth: int, rng: RandomNumberGenerator) -> 
 				bundle[item]=int(bundle.get(item,0))+int(reward[item])
 		return bundle
 	match kind:
+		"mineral_deposit":
+			if rng.randf()<.60:
+				var gem:String=["amber","amethyst","ruby","emerald","diamond"][rng.randi_range(0,4)]
+				return {gem:1}
+			return {"gold":rng.randi_range(3,8)} if rng.randf()<.55 else {}
+		"spider_cocoon":
+			return {"bandage":1} if rng.randf()<.22 else ({"gold":rng.randi_range(2,5)} if rng.randf()<.32 else {})
+		"explorer_remains":
+			return {"gold":rng.randi_range(4,8),"fuel":1}
 		"crate", "barrel":
 			if rng.randf() < .35: return {"fuel": 1}
 			return {"food": 1} if rng.randf() < .65 else {"gold": 1+depth}
@@ -610,6 +626,19 @@ static func _add_dungeon_props(plan: Dictionary, seed_value: int, depth: int, at
 		kinds.assign(["crate_stack_large","barrel_stack","crate_stack_four","wardrobe_side","crate_stack_medium","barrel_stack_three","table_side","loom","bench_broken","crate_stack_small","barrel_side","furniture","crate","barrel","chair_broken","stool_overturned","bookstand_damaged","spindle"])
 	else:
 		kinds.assign(["urn","sarcophagus","upright_sarcophagus","urn","sarcophagus","upright_sarcophagus"])
+	if plan.get("progression",false):
+		# Two monastery floors retain the wood/utility families. Catacombs
+		# hold urns and coffins only; the deep cavern has sparse natural finds.
+		if depth<2:
+			kinds.assign(["crate_stack_large","barrel_stack","crate_stack_four","wardrobe_side","crate_stack_medium","barrel_stack_three","table_side","loom","bench_broken","crate_stack_small","barrel_side","furniture","crate","barrel","chair_broken","stool_overturned","bookstand_damaged","spindle"])
+		elif depth==2:
+			kinds.assign(["sarcophagus","upright_sarcophagus","sarcophagus","urn","urn","upright_sarcophagus","urn","sarcophagus","urn"])
+			limit=20
+		else:
+			kinds.assign(["mineral_deposit","spider_cocoon","mineral_deposit","spider_cocoon"])
+			if rng.randf()<.38: kinds.append("explorer_remains")
+			pool=DEPTH_DESTRUCTIBLES
+			limit=10
 	while kinds.size()+plan.props.size()<limit:
 		kinds.append(pool[rng.randi_range(0,pool.size()-1)])
 	var clusters: Array[Vector2] = []
@@ -624,7 +653,7 @@ static func _add_dungeon_props(plan: Dictionary, seed_value: int, depth: int, at
 		for tries in 180:
 			var center: Vector2=cluster if tries<44 else clusters[(i/4+depth+tries/22)%clusters.size()]
 			var p: Vector2=(center+Vector2.from_angle(rng.randf()*TAU)*rng.randf_range(10.,125. if tries<44 else 230.)).snapped(Vector2(2,2))
-			var candidate:=_prop(kind,rng.randi_range(0,7),p,"",{},true)
+			var candidate:=_prop(kind,rng.randi_range(0,7),p,"",{},kind!="explorer_remains")
 			if not _prop_clear(plan,candidate): continue
 			candidate.id="decor_%02d_%s" % [i,kind]
 			# Only consume the loot stream on an accepted position.
@@ -707,7 +736,8 @@ static func spawn_destructibles(plan: Dictionary, existing_active: Array, player
 			var center:Vector2=rooms[i%rooms.size()] if tries<70 else rooms[rng.randi_range(0,rooms.size()-1)]
 			var p:Vector2=(center+Vector2.from_angle(rng.randf()*TAU)*rng.randf_range(35.,160. if tries<40 else 270.)).snapped(Vector2(2,2))
 			if tries<44 and rooms.any(func(room:Vector2):return room.distance_squared_to(p)<center.distance_squared_to(p)): continue
-			var kind:String=DESTRUCTIBLES[rng.randi_range(0,DESTRUCTIBLES.size()-1)]
+			var spawn_pool: Array=DESTRUCTIBLES+DEPTH_DESTRUCTIBLES if plan.get("progression",false) else DESTRUCTIBLES
+			var kind:String=spawn_pool[rng.randi_range(0,spawn_pool.size()-1)]
 			var candidate:=_prop(kind,rng.randi_range(0,7),p,"admin_prop_%d"%[serial+i],{},true)
 			var box:=prop_bounds(candidate)
 			if _box_gap(box,player)<35. or not _prop_clear(work,candidate): continue

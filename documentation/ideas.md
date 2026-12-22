@@ -44,7 +44,7 @@ The Obsidian draft is organized below by implementation status and then by theme
 
 - ~~Chainmail, plate armor and a sleeveless heraldic tunic are available.~~
 
-  > <span style="color: #808080">The chest slot selects one armor type. The tunic and surcoat have separate slots.</span>
+  > <span style="color: #808080">The padding, mail and chest slots allow simultaneous armor layers. The tunic and surcoat have separate slots; fit refinements remain open.</span>
 
 - ~~Leather cap, mail coif, bucket helmet and nasal helm are available.~~
 - ~~The cap and coif leave the beard visible, while the bucket helmet covers the head.~~
@@ -52,7 +52,7 @@ The Obsidian draft is organized below by implementation status and then by theme
 
   > <span style="color: #808080">See [Equipment](equipment.md) and [Character creation](character-creation.md).</span>
 
-- ~~The sword, metal shield, wooden shield, buckler, torch, lantern and mace have equipment definitions and rendered representations.~~
+- ~~The sword, spear, metal shield, wooden shield, buckler, torch, lantern and mace have equipment definitions and rendered representations. Native 32×32 inventory icons cover the full registered item catalogue.~~
 - ~~Only one shield can be equipped at a time.~~
 
 ### Combat and light
@@ -60,18 +60,23 @@ The Obsidian draft is organized below by implementation status and then by theme
 - ~~Sword slashes and double-click stabs work, including attacks while jumping and directional guard.~~
 - ~~Wooden shields consume more of the blocking meter and slow movement less than metal shields.~~
 
-  > <span style="color: #808080">A wooden shield spends 1.55 times the normal barrier cost. The current recovery rate is shared.</span>
+  > <span style="color: #808080">Wood has a narrower physical guard, 65-point barrier, faster regeneration and a shorter break recovery. Permanent wood condition wear is 1.55 times normal.</span>
 
 - ~~The buckler has a compact guard.~~
 - ~~The mace is usable, and a torch can strike when no other weapon is equipped.~~
 
-  > <span style="color: #808080">Weapons share attack timing and damage, with reach based on the painted weapon. See [Equipment](equipment.md) and [Combat](combat.md).</span>
+  > <span style="color: #808080">Sword, spear and mace have distinct actual damage, timing, reach and alternate attacks. Mace strikes stop and recoil on their first enemy; the spear sweep uses only the spearhead. See [Equipment](equipment.md) and [Combat](combat.md).</span>
 
 - ~~A torch or lantern can be carried in either hand. A torch can light dungeon fixtures and campfires.~~
 
   > <span style="color: #808080">Held and mounted torches share animated flames and world-space embers. See [Lighting](lighting.md) and commit a043614.</span>
 
 - ~~An unlit knight retains a dim area of visibility.~~
+- ~~A back-mounted lantern frees both hands.~~
+- ~~The one-handed spear and mace have distinct basic and double-click attacks.~~
+- ~~Hand combinations reject two weapons, two shields or two light sources.~~
+- ~~Torches burn out and auto-replace from spares, and oil refills a retained lantern.~~
+- ~~Armor layers all protect, with the outermost layer wearing first. Sword and spear can be sharpened at a dungeon camp; shield wear and mace condition persist.~~
 
 ### Heraldry and character creation
 
@@ -103,7 +108,14 @@ The Obsidian draft is organized below by implementation status and then by theme
 
   > <span style="color: #808080">A torch lights the campfire without a separate cost. A Calm floor unlocks its camp anchor.</span>
 
-- ~~Food and fuel are tracked as counted stacks.~~
+- ~~Rations and lamp oil are tracked as counted stacks; generic fuel is no longer an item.~~
+- ~~All five villages can be entered, with a working provisioner.~~
+- ~~C opens a field camp on the World Map, with a close-up bonfire, exit and overnight rest. The calendar advances across travel and resting.~~
+- ~~Destructible wooden, ceramic and stone props reveal loot; intact opened chests retain their raised lids.~~
+- ~~Upper monastery, catacomb and deepest cavern have distinct native paving, masonry and thematic props.~~
+- ~~Crystal deposits and silk cocoons are breakable; an occasional long-dead explorer is searchable.~~
+- ~~Persistent non-demonic corpses, seeded loot and gold/red post-light loot markers persist across floor transitions and save/reload.~~
+  > <span style="color: #808080">See [Dungeon progression](dungeon-progression.md) and [Playable Demo](playable-demo.md). Existing enemy art is reused; human gear drops are simplified, and old visited layouts and previously awarded rewards are preserved.</span>
 - ~~Attacks can break marked dungeon rubble.~~
 
   > <span style="color: #808080">The [expedition](playable-demo.md) also preserves searched caches and other floor changes when the player returns.</span>
@@ -121,17 +133,15 @@ The Obsidian draft is organized below by implementation status and then by theme
 - Refine the unshielded cover pose with the left arm bent over the head. Use the raised-arm motions for carried objects during gameplay.
 - Finish or verify the loincloth artwork on the minimally clothed base used for clothing layers.
 - Refine hair and beard overlays across poses and add more distinct styles.
-- Support simultaneous armor layers so mail can cover the gambeson and plate can cover the appropriate underlayers. Refine the fit of the surcoat over plate across headings.
+- Refine the fit of the surcoat over plate across headings.
 - Add a distinct Norse helmet design if the nasal helm does not meet the intended appearance.
-- ~~Make the one-handed spear usable.~~ The two-handed sword is still locked for revision. Add other carried items with their corresponding poses and combat behavior.
+- The two-handed sword is still locked for revision. Add other carried items with their corresponding poses and combat behavior.
 
 ### Combat
 
-- Give the wooden shield a narrower reticle and faster regeneration and recovery. Refine buckler parry and recovery behavior as needed.
-- Give the one-handed spear a longer stab with stronger knockback. A double-click should produce a longer, lower-damage slash with its trail and hit area restricted to the tip. It should work with a shield.
-- Give the mace a short, heavy smash that stops and recoils on the first target. Make it slightly faster than the sword. A double-click should perform a slower, single-target overhead strike for triple damage.
+- Refine buckler parry and recovery behavior as needed.
 - Let a torch used as the only weapon make a weak mace-like strike that applies burning. It can be held with a shield.
-- Limit hand combinations to one weapon with a shield, light or empty hand, or one two-handed weapon. Prevent dual-wielding weapons or lights.
+- Unlock a two-handed weapon with appropriate poses and hand occupancy. The torch + shield exception remains open.
 
 ### Sacred and occult weapons
 
@@ -148,12 +158,12 @@ The Obsidian draft is organized below by implementation status and then by theme
 - Sell a horse at the Town and Village stables. It should speed up world travel and appear grazing beside the dismounted player at the monastery entrance. Town travel can remain mounted.
 - In above-ground combat, accelerate in a straight line and decelerate slowly. Scale normal attacks with speed and let a charge damage weaker enemies. Repositioning should make repeated passes possible.
 - Consider horse armor and a cloth covering. Horses need no food, health bar or maintenance.
-- Add a Cemetery screen, a separate Village map and stables.
+- Add a Cemetery screen and stables; refine the provisional village maps.
 
 ### Camping and supplies
 
-- Allow camping anywhere on the world map with C. Fade into a close view of the player and followers around a bonfire against grass. Show the normal camp menu. Do not allow this from Town Map.
-- Remove fuel as a provision. Give a torch one day of use.
+- Include future followers in the field camp composition and extend its existing rest menu.
+- Balance torch burn duration against the game day; the current provisional duration is 180 active seconds.
 - Let the player delay sleep for prayer at camp. Prayer consumes time and reduces the rest gained.
 
 ### Wilderness encounters
@@ -171,13 +181,9 @@ The Obsidian draft is organized below by implementation status and then by theme
 
 ### Dungeon breakables and loot
 
-- Add themed breakables that reveal loot. Upper floors can use crates, barrels, chests and damaged furniture. Middle floors can use urns and sarcophagi. Deep floors can use natural gems, spider cocoons and rare former explorers’ corpses.
-- Mark loot with a pulsing golden circle on the ground and a vertical line from its center. Consider rarity colors such as red for rare or epic items. Markers should remain visible in complete shadow.
-- Keep corpses persistent so a player can return after learning a recipe and harvest a previously killed creature.
-- Upper-floor bandits should drop their gear except basic clothing. Most gear should be close to breaking and worth little on resale. Occasionally include gold or provisions.
-- Let animals and monsters yield alchemical ingredients once the relevant recipe is known. Rats and similar animals may drop raw meat that can be cooked into one ration.
-- Middle-floor monsters may drop meat, gems, occasional gold and better ingredients. Reanimated people and skeletons may drop bandit-like gear. Demons disperse without a corpse or loot.
-- Deep floors should have scarcer, higher-quality loot and more demons that drop nothing.
+- Extend the simplified persistent corpse tables into actual enemy equipment instances, recipe-gated harvesting, priest/follower skills and distinct creatures.
+- Let animals and monsters yield alchemical ingredients after the relevant recipe is known. Raw meat already drops occasionally; cooking it into a ration remains open.
+- Further balance enemy-specific and depth-dependent rewards, including rarity and the economics of selling damaged equipment.
 
 ### Darkness and fear
 
@@ -186,11 +192,8 @@ The Obsidian draft is organized below by implementation status and then by theme
 
 ### Light and item wear
 
-- Add a pole-mounted lantern above the player so both hands remain free. Later, allow illumination gems to be set in a shield to cast a conical beam.
-- Give torches limited burn time and make them disappear when spent. Let lanterns survive depletion and refill them with oil.
+- Allow illumination gems to be set in a shield to cast a conical beam.
 - Give oil medicinal and culinary uses. Consider throwing it as an incendiary weapon.
-- Give armor durability. Each hit wears the outermost layer first, while all worn layers contribute protection. Expensive outer layers therefore wear out first.
-- Track sword and spear sharpness and let the player sharpen them at camp to restore damage. Maces need no sharpening. Add persistent shield wear from blocking.
 
 ### Patron saints
 

@@ -18,6 +18,35 @@ func _slab(rect:Rect2, tone:Color) -> void:
 var marks_only := false
 var generated_bounds := Rect2()
 var generated_seed := 0
+# A complete repeatable native pigment/material page for each new floor
+# theme; legacy saves still use the original procedurally painted slabs.
+var environment_theme := -1
+const DEPTH_TILES := [
+	preload("res://art/dungeon_props/depth_floor_0.png"),
+	preload("res://art/dungeon_props/depth_floor_1.png"),
+	preload("res://art/dungeon_props/depth_floor_2.png"),
+]
+const DEPTH_MATERIALS := [
+	preload("res://art/dungeon_props/depth_floor_0_material.png"),
+	preload("res://art/dungeon_props/depth_floor_1_material.png"),
+	preload("res://art/dungeon_props/depth_floor_2_material.png"),
+]
+
+func _themed_floor() -> void:
+	var pigment:Texture2D=DEPTH_TILES[environment_theme]
+	var material:Texture2D=DEPTH_MATERIALS[environment_theme]
+	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	relief.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	# World extent is always even. Repeat the 128-texel samples at exactly
+	# 2 world units per texel, clipped only by the static floor viewport.
+	var pitch:=int(pigment.get_width()*2)
+	var size:=Vector2(pigment.get_size())*2.
+	for y in range(int(generated_bounds.position.y),int(generated_bounds.end.y),pitch):
+		for x in range(int(generated_bounds.position.x),int(generated_bounds.end.x),pitch):
+			var rect:=Rect2(Vector2(x,y),size)
+			draw_texture_rect(pigment,rect,false)
+			RenderingServer.canvas_item_add_texture_rect(relief.get_canvas_item(),rect,material.get_rid(),false)
+
 
 func _generated_floor() -> void:
 	var box := generated_bounds
@@ -121,7 +150,8 @@ func _draw() -> void:
 		return
 	RenderingServer.canvas_item_clear(relief.get_canvas_item())
 	if generated_bounds.has_area():
-		_generated_floor()
+		if environment_theme>=0 and environment_theme<DEPTH_TILES.size(): _themed_floor()
+		else: _generated_floor()
 		return
 	rng.seed = 1227
 	draw_rect(Rect2(0,0,1728,600),Color("0c1012"))

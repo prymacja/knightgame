@@ -982,58 +982,75 @@ func stamp_strike_flame(center: Vector2) -> void:
 		# The moving and standing flame share the independent emissive tag.
 		surface.set_pixelv(at,TorchFlame.HOT_MATERIAL if tone=="W" else TorchFlame.TONGUE_MATERIAL)
 
-# A one-piece back hook mounted near the anatomical right shoulder.
-# Project its spine attachment and forward curve into all eight headings
-# before rasterizing. Its own handedness does not switch with the held
-# shield: compensate the rig reflection here, then reflect the entire pose.
-func mounted_hook_points() -> Array[Vector2]:
+# A straight lamp post buckled to the back, close to the right shoulder.
+# Project its ground-plane offset once, then extend the shaft vertically
+# in the native picture plane. Reflections preserve the anatomical mount.
+# The cage sits on its post rather than hanging from an overhead hook.
+func mounted_post_points() -> Array[Vector2]:
 	var fore:Vector2=j.fore*Vector2(1.,.51)
-	var lateral:Vector2=j.right*Vector2(3.6,.9)*(-1. if mirror else 1.)
+	var lateral:Vector2=j.right*Vector2(2.4,.9)*(-1. if mirror else 1.)
 	var hip:Vector2=j.hip
 	var shoulder:Vector2=j.torso
 	var head_pos:Vector2=j.neck
-	var base:=hip-fore*4.5+lateral+Vector2(0.,-2.)
-	var collar:=shoulder-fore*4.5+lateral+Vector2(0.,-1.)
-	var rise:=head_pos-fore*5.+lateral+Vector2(0.,-14.)
-	var bend:=head_pos-fore*3.2+lateral+Vector2(0.,-18.)
-	var apex:=head_pos+fore*2.7+lateral+Vector2(0.,-19.)
-	var hook:=head_pos+fore*5.+lateral+Vector2(0.,-17.)
-	var points:Array[Vector2]=[base,collar,rise,bend,apex,hook]
-	# During death the rigid rod falls with the back; the suspended cage
-	# hangs down from the hook instead of rotating the lamp's vertical bars.
+	var back:=shoulder-fore*4.5+lateral
+	var base:=Vector2(back.x,hip.y-fore.y*4.5+lateral.y-2.).round()
+	var collar:=Vector2(base.x,back.y-1.).round()
+	# Cage bottom is three texels below its center; keep the lamp just
+	# clear of even the tall nasal helmet while standing, walking or guarding.
+	var center:=Vector2(base.x,head_pos.y-10.).round()
+	# Keep the entire fixture rigid with the back as the knight falls.
+	# The fallen rig's neck lowers toward its hip; retain normal shaft length.
 	if j.fallen>0.:
 		var rotation:float=j.fallen*1.35*j.flip
-		for i in range(1,points.size()): points[i]=base+(points[i]-base).rotated(rotation)
-	return points
+		center.y=minf(center.y,base.y-24.)
+		collar.y=minf(collar.y,base.y-8.)
+		collar=base+(collar-base).rotated(rotation)
+		center=base+(center-base).rotated(rotation)
+	return [base,collar,center]
+
+const MOUNTED_LAMP := ["..o..",".ror.","orrro","rhahr","rgwgr","rohgr","ororo"]
+const MOUNTED_LAMP_EMPTY := ["..o..",".ror.","orrro","rbvbr","rbvbr","roror","ororo"]
 
 func draw_mounted_lantern() -> void:
-	var points:=mounted_hook_points()
-	var center:Vector2=points[-1].round()+Vector2(0.,5.)
+	var points:=mounted_post_points()
+	var base:=points[0]
+	var collar:=points[1]
+	var center:=points[2].round()
+	var axis:=base.direction_to(points[2])
+	var foot:=center-axis*3.
 	if lantern_lit: mounted_wick=center+Vector2(.5,.5)
-	# One native texel for the upright/curved iron rod, two at the worn
-	# harness socket. Brass rivets and a pale edge distinguish it from hair.
-	# The rear body layer is drawn over the attachment when viewed from front.
-	part("backhook"+str(mirror)+str(lantern_lit),func():
-		stroke(points[0],points[1],"b",2)
-		stroke(points[0]+Vector2.LEFT,points[1]+Vector2.LEFT,"r")
-		stroke(points[0],points[1],"s")
-		pixel(points[0],"o")
-		pixel(points[1],"o")
-		for i in range(1,points.size()-1):
-			stroke(points[i],points[i+1],"t")
-		# Sparse edge highlights at the elbow and tip keep a narrow hooked
-		# contour without creating another long thick vertical weapon.
-		pixel(points[2],"m")
-		pixel(points[3],"m")
-		pixel(points[4],"p")
-		pixel(points[5],"m")
-		stroke(points[-1],center+Vector2(0,-3),"o")
-		# This is the same brass-caged item as the hand-held lantern. Keep
-		# its oil-free housing visible with no independent emissive material.
-		stamp(center,LAMP if lantern_lit else ["..o..",".r.r.","rbvbr","rbvbr","rbvbr","roror","ororo"])
+	# Plain straight iron shaft, with two native bands over a thickened
+	# leather socket; no sideways hook or redundant dangling handle.
+	part("backpost"+str(mirror)+str(lantern_lit),func():
+		stroke(base,collar,"b",2)
+		stroke(base+Vector2.LEFT,collar+Vector2.LEFT,"r")
+		stroke(base,foot,"s")
+		stroke(collar,foot,"t")
+		# Tiny brass bands identify where the pole is secured at the belt
+		# and shoulder. The face of the straight pole has sparse highlights.
+		pixel(base,"o")
+		pixel(collar,"o")
+		pixel(collar.lerp(foot,.65),"m")
+		pixel(foot,"o")
+		# Hooded brass lantern, directly resting on the pole. In ordinary
+		# poses this is an untouched native 5x7 stamp. During the fall, the
+		# mounted housing rotates with its post, not independently under gravity.
+		var rows:=MOUNTED_LAMP if lantern_lit else MOUNTED_LAMP_EMPTY
+		var angle:float=j.fallen*1.35*j.flip
+		if absf(angle)<.001:
+			stamp(center,rows)
+		else:
+			# Nearest inverse rasterization covers the rotated cells without
+			# cracks or interpolation at the native pixel grid.
+			for y in range(-5,6):
+				for x in range(-5,6):
+					var local:=Vector2i(Vector2(x,y).rotated(-angle).round())
+					if absi(local.x)>2 or absi(local.y)>3: continue
+					var code:String=rows[local.y+3][local.x+2]
+					if code!=".": pixel(center+Vector2(x,y),code)
 		if lantern_lit:
 			for offset in [Vector2.ZERO,Vector2.UP,Vector2.DOWN]:
-				var at:=origin+Vector2i((center+offset).round())
+				var at:=origin+Vector2i((center+offset.rotated(angle)).round())
 				sheet.set_pixelv(at,Color("ffe5a0"))
 				surface.set_pixelv(at,TorchFlame.HOT_MATERIAL)
 		)

@@ -1,0 +1,210 @@
+extends SceneTree
+
+const Layout=preload("res://expedition/layout.gd")
+const Corpse=preload("res://expedition/corpse_loot.gd")
+const Inventory=preload("res://equipment_data.gd")
+const Store=preload("res://expedition/run_store.gd")
+var failures:=0
+func check(ok:bool,description:String)->void:
+	print("PASS " if ok else "FAIL ",description)
+	if not ok: failures+=1
+
+func _initialize()->void:
+	run_test.call_deferred()
+
+func _setup_game():
+	change_scene_to_file("res://game_flow.tscn")
+	await process_frame
+	await process_frame
+	var flow=current_scene
+	flow.open_destination("expedition")
+	await process_frame
+	var demo=flow.active
+	demo.store.directory="user://corpse-loot-regression"
+	return demo
+
+func _freeze(stage)->void:
+	stage.set_process(false)
+	stage.set_physics_process(false)
+
+func run_test()->void:
+	var art:=Corpse.SHEET.get_image()
+	var all_cells:=true
+	var unique:Dictionary={}
+	for sprite in ["penitent","cantor","dragon"]:
+		for heading in range(8):
+			var image:=art.get_region(Rect2i(Corpse.cell({"sprite":sprite,"heading":heading})))
+			all_cells=all_cells and not image.is_invisible() and image.get_used_rect().size.x<=96 and image.get_used_rect().size.y<=64
+			unique[image.get_data().hex_encode()]=true
+	check(all_cells and unique.size()==24,"All 24 native prone sprites derive from existing enemy art")
+	var valid:=true
+	var raw_count:=0
+	var demon_count:=0
+	for i in range(400):
+		var source:Dictionary={"id":"foe_%d"%i,"kind":"bandit","sprite":"penitent"}
+		var pos:=Vector2(i,130)
+		var a:=Corpse.record(source,pos,Vector2.UP,42,0)
+		var b:=Corpse.record(source,pos,Vector2.UP,42,0)
+		valid=valid and a==b and a.loot.size()>=2 and not a.condition.is_empty() and a.position==pos and a.heading==6
+		for gear:String in a.condition:
+			valid=valid and Inventory.ITEMS.has(gear) and a.condition[gear]>=.04 and a.condition[gear]<=.32
+		source.kind="wild beast"
+		var meat:=Corpse.record(source,pos,Vector2.UP,42,0)
+		if meat.loot.has("raw_meat"): raw_count+=1
+		source.kind="demon"
+		if Corpse.record(source,pos,Vector2.UP,42,3).is_empty(): demon_count+=1
+	check(valid and raw_count>110 and raw_count<250 and demon_count==400,
+		"Seeded bandit condition/loot, occasional meat, and zero demon drops (%d/400 raw meat)"%raw_count)
+	var demo=await _setup_game()
+	var args:=OS.get_cmdline_user_args()
+	if "resume" in args:
+		demo._resume_slot(1)
+		await process_frame
+		var stage=demo.stage
+		_freeze(stage)
+		var saved:Dictionary=demo.run.floors[0]
+		var count:int=saved.corpses.size()
+		check(saved.corpses.values().any(func(c):return saved.opened.has(c.id)),"Fresh process retains claimed corpse and dead enemy")
+		check(count>=2 and stage.actor_by_id.size()<stage.plan.enemies.size()+saved.spawned_enemies.size(),"Fresh process retains all death records but no living duplicate")
+		check(not stage.dropped_loot().any(func(c):return c.has("source_enemy") and saved.opened.has(c.id)),"Fresh resume never offers collected corpse")
+		check(saved.marks.size()>0 and saved.broken.size()>0 and saved.lit_fixtures.size()>0,"Blood/debris, destructibles and fixture state persist across processes")
+		print("Corpse loot resume audit failures ",failures)
+		quit(failures)
+		return
+	var candidate:=0
+	while candidate<200 and Layout._roll(candidate,0,6).randi_range(0,2)!=2: candidate+=1
+	demo.selected_profile={"name":"Martin","cognomen":"The Brave"}
+	demo.seed_text=str(candidate)
+	demo._start_run()
+	await process_frame
+	demo._enter_floor(0)
+	await process_frame
+	var stage=demo.stage
+	_freeze(stage)
+	var source:Dictionary={}
+	for foe_source:Dictionary in stage.plan.enemies:
+		if foe_source.kind=="bandit":
+			source=foe_source
+			break
+	check(not source.is_empty(),"Generated real bandit monastery")
+	if source.is_empty():quit(failures+1);return
+	var enemy=stage.actor_by_id[source.id]
+	var clear_axis:=Vector2.ZERO
+	for h in range(8):
+		var axis:=Vector2.from_angle(h*TAU/8.)
+		var p:Vector2=enemy.pos-axis*32.
+		if stage._resolve_player(p).distance_to(p)<1. and stage._clear_path(p,enemy.pos):
+			clear_axis=axis
+			stage.player=p
+			break
+	check(clear_axis!=Vector2.ZERO,"A bandit has reachable actual combat approach")
+	var before_gold:int=demo.inventory.gold
+	stage.direction=clear_axis
+	stage.cut=stage.Cut.THRUST
+	stage.swing_id+=1
+	stage.swing=.06
+	enemy.hp=.1
+	stage._knight(1./60.,Vector2.ZERO,false)
+	var id:String="corpse_"+source.id
+	check(enemy.hp<=0. and stage.floor_state.corpses.has(id),"Actual weapon physics kills existing enemy and writes corpse record")
+	check(demo.inventory.gold==before_gold,"Expedition kills no longer grant automatic gold")
+	if not stage.floor_state.corpses.has(id): quit(failures+1);return
+	var body:Dictionary=stage.floor_state.corpses[id].duplicate(true)
+	check(not body.loot.is_empty() and stage.dropped_loot().any(func(p):return p.id==id),"Unsearched body exposes loot")
+	check(stage.visible_props(Rect2(body.position-Vector2(50,50),Vector2(100,100))).any(func(p):return p[1].kind=="corpse" and p[1].corpse.id==id),"Prone corpse joins actual floor render list")
+	check(stage.loot_markers(Rect2(body.position-Vector2(50,50),Vector2(100,100))).any(func(m):return m.position==body.position),"Native post-light cue is offered under the unlit knight")
+	var walls=stage.walls.duplicate()
+	var midpoint:Vector2=(stage.player+body.position)*.5
+	stage.walls.append(Rect2(midpoint-Vector2(4,4),Vector2(8,8)))
+	check(not stage.loot_markers(Rect2(body.position-Vector2(50,50),Vector2(100,100))).any(func(m):return m.position==body.position),"Marker remains wall-occluded, not revealed through solid masonry")
+	stage.walls=walls
+	check(stage.painting.snapshot_remains().size()>=stage.painting.paving.remains.size(),"Snapshot also records freshly falling fragments")
+	var nearby:Array=demo._nearby()
+	check(not nearby.is_empty() and nearby[2].get("id","")==id,"F interaction selects corpse through reachability and nearest-target checks")
+	# Preserve a unique owned gear instance with a known low condition.
+	var owned:String=body.condition.keys()[0]
+	if not demo.inventory.owns(owned): demo.inventory.add_to_backpack(owned)
+	demo.inventory.set_condition(owned,.81)
+	var old_count:int=demo.inventory.backpack.count(owned)
+	var expected:Dictionary={}
+	for key:String in body.condition:
+		if not demo.inventory.owns(key): expected[key]=body.condition[key]
+	var keypress:=InputEventKey.new()
+	keypress.physical_keycode=KEY_F
+	keypress.pressed=true
+	demo._unhandled_input(keypress)
+	await process_frame
+	check(stage.floor_state.opened.has(id) and is_equal_approx(demo.inventory.condition_of(owned),.81) and demo.inventory.backpack.count(owned)==old_count,"Real F search preserves previously owned gear and condition")
+	var collected:=true
+	for item:String in expected:
+		collected=collected and demo.inventory.owns(item) and is_equal_approx(demo.inventory.condition_of(item),expected[item])
+	check(collected,"Newly collected gear retains exact seeded condition")
+	check(not demo.open_cache(body) and not stage.dropped_loot().any(func(p):return p.id==id),"No second reward via stale body object")
+	check(stage.visible_props(Rect2(body.position-Vector2(50,50),Vector2(100,100))).any(func(p):return p[1].kind=="corpse" and p[1].corpse.id==id),"Searched corpse still present")
+	# Debug-spawn and kill another foe (no new enemy designs), then switch
+	# directly to another floor without an ordinary stair snapshot.
+	stage.spawn_random()
+	var debug_id:String="debug_foe_0"
+	check(stage.actor_by_id.has(debug_id),"Existing admin enemy spawn receives a persistent ID")
+	var other=stage.actor_by_id[debug_id]
+	other.hp=0.
+	other.mode="dead"
+	stage._enemy_killed(other,Vector2.LEFT)
+	var body2:Dictionary=stage.floor_state.corpses["corpse_"+debug_id].duplicate(true)
+	var rubble:Dictionary=stage.plan.breakables[0]
+	stage.break_rubble(rubble)
+	var fixture:Dictionary=stage.plan.fixtures[0]
+	stage.floor_state.lit_fixtures[fixture.id]=true
+	stage.hp=64
+	stage.stamina=67.
+	var mark_count:int=stage.painting.snapshot_remains().size()
+	demo._enter_floor(1)
+	check(demo.stage.hp==64 and is_equal_approx(demo.stage.stamina,67.),"Direct floor entry snapshots previous HP and stamina (%s, %.3f)"%[demo.stage.hp,demo.stage.stamina])
+	await process_frame
+	_freeze(demo.stage)
+	check(demo.run.floors[0].corpses[id]==body and demo.run.floors[0].corpses[body2.id]==body2 and demo.run.floors[0].marks.size()>=mark_count,"Direct transition persists both bodies and unsettled debris")
+	demo.teleport("floor:1")
+	var until:=Time.get_ticks_msec()+10000
+	while demo.loading_floor and Time.get_ticks_msec()<until: await process_frame
+	await process_frame
+	stage=demo.stage
+	_freeze(stage)
+	check(demo.run.depth==0 and not stage.actor_by_id.has(source.id) and not stage.actor_by_id.has(debug_id),"Navigation returns to original floor without resurrecting either killed enemy")
+	check(stage.floor_state.corpses[id]==body and stage.floor_state.corpses[body2.id]==body2 and stage.floor_state.opened.has(id),"Returning restores both unclaimed and claimed corpse ledgers exactly")
+	check(stage.floor_state.broken.has(rubble.id) and stage.floor_state.lit_fixtures.has(fixture.id),"Destroyed rubble and lit fixture also restored")
+	demo._enter_floor(3)
+	_freeze(demo.stage)
+	var demons:int=0
+	var demon_before:int=demo.inventory.gold
+	for src:Dictionary in demo.stage.plan.enemies:
+		if src.kind!="demon": continue
+		var d=demo.stage.actor_by_id[src.id]
+		d.hp=0.
+		d.mode="dead"
+		demo.stage._enemy_killed(d,Vector2.UP)
+		if not demo.stage.floor_state.corpses.has("corpse_"+src.id): demons+=1
+	check(demons>0 and demo.inventory.gold==demon_before,"Generated deep demon deaths create neither corpses nor rewards")
+	demo._enter_floor(0,"resume")
+	stage=demo.stage
+	_freeze(stage)
+	check(demo.checkpoint(),"Full run saved successfully")
+	# Migrate a legacy dead-enemy record that lacks the new corpse ledger.
+	var saved:Dictionary=demo.store.load_slot(1)
+	var old:Dictionary=saved.floors[0].corpses[id].duplicate(true)
+	saved.floors[0].corpses.erase(id)
+	# Prior saves did not track corpse opened IDs. Remove it as well;
+	# migration must not grant any retroactive loot.
+	saved.floors[0].opened.erase(id)
+	check(demo.store.save_run(saved)==OK,"Created isolated legacy-style save")
+	demo._resume_slot(1)
+	await process_frame
+	stage=demo.stage
+	_freeze(stage)
+	var migrated:Dictionary=stage.floor_state.corpses[id]
+	check(migrated.loot.is_empty() and migrated.position==old.position and not stage.actor_by_id.has(source.id),"Legacy dead enemy receives visible body but no retroactive reward")
+	# Restore the original exact valid save for fresh-process check.
+	saved.floors[0].corpses[id]=old
+	saved.floors[0].opened[id]=true
+	demo.store.save_run(saved)
+	print("Corpse loot audit failures ",failures)
+	quit(failures)

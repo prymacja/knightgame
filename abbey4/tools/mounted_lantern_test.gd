@@ -57,7 +57,7 @@ func run()->void:
 	var restored:=Gear.new()
 	Store.restore_inventory(restored,Store.export_inventory(gear))
 	check(restored.lantern_mounted() and restored.location("lantern")=="accessories" and restored.body==gear.body and is_equal_approx(restored.condition_of("lantern"),.5),"Mounted slot and remaining oil survive inventory serialization")
-	check(restored.move("lantern","backpack") and not restored.lantern_mounted() and not restored.has_torch_equipped(),"Returning the lamp to the backpack removes the hook and light")
+	check(restored.move("lantern","backpack") and not restored.lantern_mounted() and not restored.has_torch_equipped(),"Returning the lamp to the backpack removes the backpost and light")
 	check(restored.move("lantern","left_arm") and restored.light_in_hands() and not restored.lantern_mounted(),"Handheld variant still equips normally on the same unique item")
 	# The overhead fixture uses one native 144x162 actor plane. Its glow has
 	# the exact hot material code consumed by the ordinary hero light shader.
@@ -66,6 +66,7 @@ func run()->void:
 	var failure_count:=0
 	var visible_mounted:=0
 	var occluded_mount:=0
+	var geometry_failures:=0
 	for mirror_arms in [false,true]:
 		rig.look=Rig.DEFAULT.duplicate()
 		rig.look.right_arm="shield" if mirror_arms else "sword"
@@ -79,6 +80,23 @@ func run()->void:
 					rig.render(clip,frame,heading)
 					pose_count+=1
 					var hot:=hot_count(rig)
+					var points:=rig.mounted_post_points()
+					if clip!="Fall":
+						# Every active pose projects one perfectly straight native
+						# vertical post, not a hook or displaced hanging cage.
+						if points[0].x!=points[1].x or points[1].x!=points[2].x: geometry_failures+=1
+						if points[2].y!=roundf(rig.j.neck.y-10.) or points[0].y<=points[1].y or points[1].y<=points[2].y: geometry_failures+=1
+					elif rig.j.fallen>0.:
+						# The dead pose retains a single rigid collinear object.
+						if absf((points[1]-points[0]).cross(points[2]-points[0]))>.01: geometry_failures+=1
+					if clip in ["Idle","Guard"]:
+						# The cage and post must have a continuous painted center
+						# line up to the skull; the final reflected texture keeps
+						# the exact native pixel centers of the canonical pose.
+						var x:=int(points[2].x)
+						if rig.mirror: x=-x-1
+						for y in range(int(points[2].y)-3,roundi(rig.j.neck.y)-4):
+							if rig.pixels.get_pixelv(Rig.ANCHOR+Vector2i(x,y)).a==0.: geometry_failures+=1
 					if hot>3 or rig.pixels.get_size()!=Vector2i(144,162): failure_count+=1
 					if rig.mounted_wick.is_finite():
 						visible_mounted+=1
@@ -102,7 +120,8 @@ func run()->void:
 			rig.lantern_lit=true
 			rig.lantern_mounted=true
 	check(failure_count==0,"All native poses and both handedness modes keep correct lit/unlit material and unequip without residue")
-	print("Mount pose samples: ",pose_count,", visible wick ",visible_mounted,", physically occluded wick ",occluded_mount)
+	check(geometry_failures==0,"All native poses retain straight collinear lamp posts with their cage directly atop; standing/guard silhouettes remain connected")
+	print("Mount pose samples: ",pose_count,", visible wick ",visible_mounted,", physically occluded wick ",occluded_mount,", geometry failures ",geometry_failures)
 	# Every helmet/portrait type and several clothing layers: hold the cage
 	# above the skull; the attached mount never replaces a garment pixel when
 	# viewed from the front. It is intentionally visible across a rear coat.

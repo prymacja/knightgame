@@ -7,7 +7,9 @@ const STACK_KINDS:=["crate_stack_small","crate_stack_medium","crate_stack_large"
 const FURNITURE_KINDS:=["table_side","chair_broken","wardrobe_side","loom","bench_broken","stool_overturned","bookstand_damaged"]
 const EXTRA_STACK_KINDS:=["crate_stack_four","barrel_stack_three"]
 const EXTRA_FURNITURE_KINDS:=["spindle"]
-const KINDS:=BASE_KINDS+STACK_KINDS+FURNITURE_KINDS+EXTRA_STACK_KINDS+EXTRA_FURNITURE_KINDS
+const DEPTH_KINDS:=["mineral_deposit","spider_cocoon","explorer_remains"]
+const LEGACY_KINDS:=BASE_KINDS+STACK_KINDS+FURNITURE_KINDS+EXTRA_STACK_KINDS+EXTRA_FURNITURE_KINDS
+const KINDS:=LEGACY_KINDS+DEPTH_KINDS
 const CELL:=Vector2i(64,64)
 const ANCHOR:=Vector2(32,48)
 const LARGE_CELL:=Vector2i(96,96)
@@ -19,7 +21,11 @@ const OPEN_CHEST_SHAPE:=23
 const OPEN_CHEST_HEIGHT:=43.5
 # World-unit heights cap physical shadow rays. Sprite material B stores
 # the per-texel projected height divided by 128.
-const HEIGHTS:=[30.,35.6,32.35,27.,37.6,35.8,70.,34.3,60.24,60.24,60.24,28.11,70.78,31.,39.,30.,64.,21.,16.,40.,60.24,49.19,40.]
+const HEIGHTS:=[30.,35.6,32.35,27.,37.6,35.8,70.,34.3,60.24,60.24,60.24,28.11,70.78,31.,39.,30.,64.,21.,16.,40.,60.24,49.19,40.,38.,40.75,10.]
+static var depth_pigment:Texture2D
+static var depth_material:Texture2D
+static var depth_pigment_image:Image
+static var depth_material_image:Image
 static var pigment_texture:Texture2D
 static var material_texture:Texture2D
 static var pigment_image:Image
@@ -68,22 +74,33 @@ static func load_atlases()->bool:
 		open_chest_material=load("res://art/dungeon_props/chest_open_material.png")
 		open_chest_image=_image(open_chest_pigment)
 		open_chest_material_image=_image(open_chest_material)
+	if depth_pigment==null:
+		if not ResourceLoader.exists("res://art/dungeon_props/depth_props.png") or not ResourceLoader.exists("res://art/dungeon_props/depth_props_material.png"): return false
+		depth_pigment=load("res://art/dungeon_props/depth_props.png")
+		depth_material=load("res://art/dungeon_props/depth_props_material.png")
+		depth_pigment_image=_image(depth_pigment)
+		depth_material_image=_image(depth_material)
 	return true
 
 static func is_open_chest(prop:Dictionary)->bool:
 	return prop.kind=="chest" and prop.get("lid_open",false)
 
 static func shape_index(prop:Dictionary)->int:
-	return OPEN_CHEST_SHAPE if is_open_chest(prop) else KINDS.find(prop.kind)
+	if is_open_chest(prop): return OPEN_CHEST_SHAPE
+	# Keep legacy indices 0–22 and open chest 23 stable.
+	var index:=KINDS.find(prop.kind)
+	return index+1 if prop.kind in DEPTH_KINDS else index
 
 static func atlas_texture(prop:Dictionary,material:=false)->Texture2D:
 	if is_open_chest(prop): return open_chest_material if material else open_chest_pigment
+	if prop.kind in DEPTH_KINDS: return depth_material if material else depth_pigment
 	if prop.kind in BASE_KINDS: return material_texture if material else pigment_texture
 	if prop.kind in STACK_KINDS or prop.kind in EXTRA_STACK_KINDS: return stack_material if material else stack_pigment
 	return furniture_material if material else furniture_pigment
 
 static func atlas_image(prop:Dictionary,material:=false)->Image:
 	if is_open_chest(prop): return open_chest_material_image if material else open_chest_image
+	if prop.kind in DEPTH_KINDS: return depth_material_image if material else depth_pigment_image
 	if prop.kind in BASE_KINDS: return material_image if material else pigment_image
 	if prop.kind in STACK_KINDS or prop.kind in EXTRA_STACK_KINDS: return stack_material_image if material else stack_image
 	return furniture_material_image if material else furniture_image
@@ -91,13 +108,15 @@ static func atlas_image(prop:Dictionary,material:=false)->Image:
 static func cell(prop:Dictionary)->Rect2i:
 	var heading:=posmod(int(prop.heading),8)
 	if is_open_chest(prop): return Rect2i(Vector2i(heading,0)*CELL,CELL)
+	if prop.kind in DEPTH_KINDS:
+		return Rect2i(Vector2i(heading,DEPTH_KINDS.find(prop.kind))*CELL,CELL)
 	if prop.kind in BASE_KINDS:
 		return Rect2i(Vector2i(heading,BASE_KINDS.find(prop.kind))*CELL,CELL)
 	var kinds:Array=STACK_KINDS+EXTRA_STACK_KINDS if prop.kind in STACK_KINDS or prop.kind in EXTRA_STACK_KINDS else FURNITURE_KINDS+EXTRA_FURNITURE_KINDS
 	return Rect2i(Vector2i(heading,kinds.find(prop.kind))*LARGE_CELL,LARGE_CELL)
 
 static func dest(prop:Dictionary)->Rect2:
-	var small:bool=prop.kind in BASE_KINDS
+	var small:bool=prop.kind in BASE_KINDS or prop.kind in DEPTH_KINDS
 	var anchor:=ANCHOR if small else LARGE_ANCHOR
 	var size:=CELL if small else LARGE_CELL
 	return Rect2(Vector2(prop.position).snapped(Vector2(2,2))-anchor*2.,Vector2(size)*2.)

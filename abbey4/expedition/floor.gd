@@ -1,6 +1,7 @@
 extends "res://abbey.gd"
 
 const Layout = preload("res://expedition/layout.gd")
+const CorpseLoot = preload("res://expedition/corpse_loot.gd")
 const DungeonProps=preload("res://dungeon_prop_art.gd")
 const PropShadowData=preload("res://prop_shadow_data.gd")
 const FIXTURE_RADII := {"candle": 82., "torch": 142., "brazier": 200., "campfire": 252.}
@@ -16,13 +17,15 @@ const TorchFlame = preload("res://torch_flame.gd")
 const TORCH_FLAME_FRAME := Vector2(TorchFlame.CELL)
 const NO_ROCK := Vector3(-9000., -9000., 0.)
 const ENEMY_STATE := ["pos", "hp", "mode", "timer", "velocity", "cooldown", "facing",
-	"strike", "mark", "landing_phase", "landing_time", "stagger_time", "hit_stun"]
+	"strike", "mark", "landing_phase", "landing_time", "stagger_time", "hit_stun",
+	"stride", "hurt", "waypoint", "repath", "bleed_distance"]
 
 var plan: Dictionary
 var floor_state: Dictionary
 var expedition
 var depth: int
 var actor_by_id: Dictionary = {}
+var enemy_source_by_id:Dictionary={}
 var alerted_until: Dictionary = {}
 var rubble_swing := -1
 var prop_collision: Array[Rect2]=[]
@@ -60,6 +63,15 @@ func configure(host, floor_index: int, layout: Dictionary, state: Dictionary, ar
 	floor_state.get_or_add("prop_hits",{})
 	floor_state.get_or_add("spawned_props",[])
 	floor_state.get_or_add("admin_spawn_serial",0)
+	floor_state.get_or_add("corpses",{})
+	floor_state.get_or_add("spawned_enemies",[])
+	floor_state.get_or_add("enemy_spawn_serial",0)
+	for source:Dictionary in plan.enemies+floor_state.spawned_enemies:
+		enemy_source_by_id[source.id]=source
+		var old:Dictionary=floor_state.enemies.get(source.id,{})
+		if not old.is_empty() and float(old.get("hp",1.))<=0.:
+			# Saves from before this feature already granted kill gold.
+			_remember_corpse(source,old.get("pos",source.position),Vector2(float(old.get("facing",1.)),0.),true)
 	plan.props.append_array(floor_state.spawned_props)
 	match arrival:
 		"exit": player = plan.exit
@@ -297,7 +309,7 @@ func _fire_position() -> Vector2:
 func prop_active(prop:Dictionary)->bool:
 	# A searched intact chest remains a solid, empty container; a smashed
 	# chest is still rubble, regardless of whether its loot was collected.
-	return not floor_state.broken.has(prop.id) and (prop.kind=="chest" or not floor_state.opened.has(prop.id))
+	return not floor_state.broken.has(prop.id) and (prop.kind in ["chest","explorer_remains"] or not floor_state.opened.has(prop.id))
 
 func prop_visual(prop:Dictionary)->Dictionary:
 	if prop.kind=="chest" and floor_state.opened.has(prop.id) and not floor_state.broken.has(prop.id):
@@ -438,15 +450,60 @@ func interaction_clear(at:Vector2,id:String="")->bool:
 		if not prop.is_empty(): return prop_reachable(prop)
 	return _clear_path(player,at)
 
+func _remember_corpse(source:Dictionary,at:Vector2,axis:Vector2,legacy:=false)->void:
+	var id:String="corpse_"+source.id
+	if floor_state.corpses.has(id): return
+	var corpse:=CorpseLoot.record(source,at,axis,expedition.run.seed,depth,legacy)
+	if not corpse.is_empty(): floor_state.corpses[id]=corpse
+
+func _enemy_killed(foe:Devil,axis:Vector2)->void:
+	for id:String in actor_by_id:
+		if actor_by_id[id]==foe:
+			_remember_corpse(enemy_source_by_id[id],foe.pos,axis)
+			return
+	# The curated arena has no persisted map; debug actors registered in
+	# this floor are handled above. Unregistered test actors retain base behavior.
+	super._enemy_killed(foe,axis)
+
+func spawn_random()->String:
+	var before:=enemies.size()
+	var info:=super.spawn_random()
+	if enemies.size()>before:
+		var foe:Devil=enemies[-1]
+		var id:String="debug_foe_%d"%int(floor_state.enemy_spawn_serial)
+		floor_state.enemy_spawn_serial=int(floor_state.enemy_spawn_serial)+1
+		var sprite:String="dragon" if foe.dragon else ("cantor" if foe.cantor else "penitent")
+		var source:Dictionary={"id":id,"sprite":sprite,"position":foe.pos,"kind":"dragon" if foe.dragon else ("cultist" if foe.cantor else "wild beast")}
+		floor_state.spawned_enemies.append(source)
+		enemy_source_by_id[id]=source
+		actor_by_id[id]=foe
+	return info
+
+func loot_markers(view:Rect2)->Array:
+	var result:Array=[]
+	for drop:Dictionary in dropped_loot():
+		if view.has_point(drop.position) and in_sight(drop.position):
+			result.append({"position":drop.position,"rare":CorpseLoot.rare(drop.loot)})
+	# A long-dead explorer is a searchable corpse-like environmental
+	# object, not a breakable. Its marker follows the same visibility
+	# and one-time-claim contract as a defeated enemy.
+	for prop:Dictionary in plan.get("props",[]):
+		if prop.kind=="explorer_remains" and prop_active(prop) and not floor_state.opened.has(prop.id) and not prop.loot.is_empty() and view.has_point(prop.position) and in_sight(prop.position):
+			result.append({"position":prop.position,"rare":CorpseLoot.rare(prop.loot)})
+	return result
+
 func dropped_loot()->Array:
 	var result:=[]
 	for prop:Dictionary in plan.get("props",[]):
 		if floor_state.broken.has(prop.id) and not floor_state.opened.has(prop.id) and not prop.loot.is_empty():
 			result.append(prop)
+	for corpse:Dictionary in floor_state.corpses.values():
+		if not floor_state.opened.has(corpse.id) and not corpse.loot.is_empty():
+			result.append(corpse)
 	return result
 
 func _spawn() -> void:
-	for source: Dictionary in plan.enemies:
+	for source: Dictionary in plan.enemies+floor_state.spawned_enemies:
 		var record: Dictionary = floor_state.enemies.get(source.id, {})
 		if record.get("hp", 1.) <= 0.:
 			continue
@@ -714,6 +771,9 @@ func visible_props(view: Rect2) -> Array:
 			result.append([foot,payload])
 		elif floor_state.broken.has(prop.id) and not floor_state.opened.has(prop.id) and not prop.loot.is_empty():
 			result.append([foot,{"kind":"dropped_loot"}])
+	for corpse:Dictionary in floor_state.corpses.values():
+		if area.has_point(corpse.position):
+			result.append([corpse.position,{"kind":"corpse","corpse":corpse}])
 	for fixture: Dictionary in plan.fixtures:
 		if area.has_point(fixture.sill) and fixture.kind!="torch" and fixture.kind!="brazier":
 			result.append([_fixture_foot(fixture),{"kind":"fixture","fixture":fixture,
@@ -727,6 +787,7 @@ func draw_prop(canvas, foot:Vector2, data:Dictionary)->void:
 	match data.kind:
 		"solid": canvas.draw_solid_prop(data.prop,data.index)
 		"dropped_loot": canvas.draw_loot_drop(foot)
+		"corpse": canvas.draw_ground_corpse(data.corpse)
 		"camp": canvas.draw_camp_logs(foot)
 		"fixture":
 			_candles(canvas,data.fixture,false)
@@ -756,6 +817,10 @@ func _flame(canvas, p: Vector2, height: float, support: int, ground_y: float) ->
 func configure_paving(paving) -> void:
 	paving.generated_bounds = dungeon_bounds
 	paving.generated_seed = hash(Vector2i(expedition.run.seed, depth))
+	paving.environment_theme=int(plan.get("environment",-1))
+
+func dungeon_environment_theme() -> int:
+	return int(plan.get("environment",-1))
 
 func draw_floor_path(canvas) -> void:
 	if settings.show_exit_path and exit_path.size() > 1:
@@ -782,7 +847,10 @@ func snapshot() -> void:
 		for key: String in ENEMY_STATE:
 			status[key] = foe.get(key)
 		floor_state.enemies[id] = status
-	floor_state.marks = painting.paving.remains.duplicate()
+		if foe.hp<=0.:
+			# Also capture a scripted death not routed through combat.
+			_remember_corpse(enemy_source_by_id[id],foe.pos,Vector2(foe.facing,0.))
+	floor_state.marks = painting.snapshot_remains()
 	expedition.run.hp = hp
 	expedition.run.stamina = stamina
 	expedition.run.barrier = barrier

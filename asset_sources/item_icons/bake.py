@@ -11,35 +11,36 @@ import hashlib, json, math, sys
 ROOT = Path(__file__).resolve().parents[2]
 SIZE = 32
 COLS = 8
-# All ramps move from colored, absorbing shadow to worn torchlit material.
-# Neither outline nor corrosion is uniformly black across the collection.
+# Ink-heavy, torchlit material ramps. Black is material-tinted, not a
+# universal RGB outline; strong separations between each shade behave like
+# gouache over a dark woodcut. Bright pigments occur on a small lit facet.
 def ramp(s): return tuple('#'+v for v in s.split())
-IRON=ramp('262b29 414742 59605a 767e72 9da093 c0bda6')
-STEEL=ramp('252d30 404c4d 606d6a 818f88 a5b3a5 d2d2b8')
-BRONZE=ramp('382820 514039 6f5940 9b7c51 ba985e d2b780')
-WOOD=ramp('30271d 4d3929 70503a 906b4a b58b60 c6aa7c')
-BARK=ramp('292b20 3b3c27 585137 756d48 99875d b6a278')
-LEATHER=ramp('291d1b 4a3128 69483b 8a624b ab805e c3a581')
-PADDING=ramp('383527 504937 776744 9a8159 bb9d6f d4b78d')
-LINEN=ramp('34332a 5a553d 7d7452 a19a72 c2b99a d9ceb0')
-RUST=ramp('351d18 563028 7c4634 a75e40 c47c51 d6a16c')
-BLOOD=ramp('351b1b 562829 7d3b39 a14c44 b96a57 d58d68')
-GREEN=ramp('242d24 3c4933 566347 78855a 9ba67a b9be93')
-HERB=ramp('272b20 444833 666747 85825a aaa27a c9bf91')
-GOLD=ramp('392b1b 5e4128 876138 ad884a c9aa69 e0c385')
-BREAD=ramp('412c20 67432b 96603a b7874c d0aa65 e2c791')
-CHEESE=ramp('473721 80623c aa8b4e c8aa65 dec58a ebdbac')
-BONE=ramp('343426 5b5b40 838062 a6a383 c7c5a5 e2dbb9')
-CLAY=ramp('352821 553e32 775445 9b7055 b88e69 d2ab85')
-GLASS=ramp('24332e 3d5044 5d7763 789282 9baa96 bcc5a9')
-WATER=ramp('1c3033 2c494b 466668 67908c 91b1ad c2c9b8')
-OIL=ramp('332b1c 514328 79613a a3844b c0a364 d8bd83')
-PURPLE=ramp('2b2536 483951 6a526e 8c6b8d b096af d1bec4')
-AMBER=ramp('3d2718 6c4420 956633 c1924c dbb166 e9cf90')
-FLESH=ramp('371d1d 5d322e 875249 aa6b59 c28a71 d8aa85')
-COOKED=ramp('38251d 5b3a29 825437 aa7746 c49560 d9b68a')
-PARCHMENT=ramp('383020 594a31 86724e ac9568 cdb789 dfcda5')
-FLAME=ramp('522f21 854424 a85a2c ca823d e3b260 f1d391')
+IRON=ramp('101311 232b27 414d40 687363 9b9f84 d2c9a0')
+STEEL=ramp('101619 202c2e 404e4e 6f7d75 a3b1a1 e2d9be')
+BRONZE=ramp('170e09 342218 62412c 986c40 c6a167 e5c994')
+WOOD=ramp('160f0a 352218 67462d 986c42 c09a64 e1bf88')
+BARK=ramp('11160f 292d1b 474b2d 746f45 9e8e5e c9b77d')
+LEATHER=ramp('170d0b 371c16 623726 936045 bf8d64 e1b78b')
+PADDING=ramp('19160d 3e3421 6a5434 988053 c0a36e e8c995')
+LINEN=ramp('17170d 36311e 655b3b 9e9066 cec09a f1debc')
+RUST=ramp('170b09 381814 672c22 9d4731 c9744c e7ad76')
+BLOOD=ramp('170a0b 390e14 6b2026 a13b39 cd6656 e6a17e')
+GREEN=ramp('0d160f 202d1f 394d32 667b4c 95a373 c3ca99')
+HERB=ramp('14170c 2f3420 515535 848355 b1a478 d9cba1')
+GOLD=ramp('1a1107 422c13 78501e b38438 d5b268 f4d18e')
+BREAD=ramp('170e09 412819 79472a ac733d d1a45a edcc8a')
+CHEESE=ramp('211707 503718 88652b b9994c e1c172 f2dfa8')
+BONE=ramp('17180f 3c3a23 6d6c48 a19d74 d1cca5 f6e5bb')
+CLAY=ramp('190f0c 3e281e 6d4735 9c6c4c c19569 e5bc8d')
+GLASS=ramp('0e1714 243d32 436453 719381 9fbaa4 e0e0b9')
+WATER=ramp('0b1417 16343a 325c63 609099 99bcbe e2e4c9')
+OIL=ramp('1a1207 382914 745328 ab8440 d0ae65 f2d28d')
+PURPLE=ramp('140f1a 32203b 603e67 956c91 bd96b6 e9d1da')
+AMBER=ramp('190c06 472611 7d461d b67c36 e1b65e f5d58b')
+FLESH=ramp('190b0b 421b19 743d32 ac6a54 d39677 efbe96')
+COOKED=ramp('180e08 41271a 6e452b a06b3d c89b5b e7c28c')
+PARCHMENT=ramp('1b1509 3d301b 735d36 a58b51 d1b679 f0dbaa')
+FLAME=ramp('39150c 773218 a9501d d28a38 f0bc62 fff0b2')
 BAYER=((0,8,2,10),(12,4,14,6),(3,11,1,9),(15,7,13,5))
 
 class Icon:
@@ -51,23 +52,72 @@ class Icon:
     def rect(self,b,col): self.d.rectangle(b,fill=col)
     def ellipse(self,b,col): self.d.ellipse(b,fill=col)
     def texture(self,pts,pal,lo=1,hi=4,axis=(.5,.7),grain=.08):
-        """Quantized light across an authored plane with sparse, ordered edges.
-        Every source coordinate is integral; no fractional coverage is created."""
+        """Draw a hard plane with an abrupt shadow terminator and engraved rim.
+
+        The shade bands are native, not resampled. One clustered dither
+        band separates the lit side from its large near-black shadow.
+        Stepped highlights and occasional directional hatches describe the
+        material; a dark return edge separates adjacent planes.
+        """
         mask=Image.new('1',(SIZE,SIZE)); ImageDraw.Draw(mask).polygon(pts,fill=1)
         corners=[x*axis[0]+y*axis[1] for x,y in pts]; a,b=min(corners),max(corners); b=max(b,a+1)
+        span=b-a
         for y in range(SIZE):
             for x in range(SIZE):
                 if not mask.getpixel((x,y)): continue
-                q=(x*axis[0]+y*axis[1]-a)/(b-a); v=hi+(lo-hi)*q
-                z=int(v); t=v-z
-                # Dither only the middle quarter of a tonal boundary; broad
-                # uninterrupted planes remain visible even after CRT grain.
-                frac=BAYER[y%4][x%4]/16
-                if .22<t<.78: z+=int(t>frac)
-                else: z+=int(t>=.78)
+                q=(x*axis[0]+y*axis[1]-a)/span
+                # Intentionally plateaulike light ramps instead of smooth
+                # gradients: small narrow highlight, broad lit face, deep
+                # relief shadow. Dither clustered only at the terminators.
+                bands=(.98,.78,.60,.27,.10,0.)
+                boundaries=(.14,.36,.53,.73,.89)
+                shade=sum(q>=edge for edge in boundaries)
+                z=round(lo+(hi-lo)*bands[shade])
+                # Dots occupy only the steps between solid planes. On a
+                # narrow stroke a dither boundary makes no sense.
+                if span>=7:
+                    for idx,edge in enumerate(boundaries):
+                        distance=(q-edge)*span
+                        if abs(distance)<.72:
+                            near=round(lo+(hi-lo)*bands[idx])
+                            far=round(lo+(hi-lo)*bands[idx+1])
+                            z=near if (distance+.72)/1.44<=BAYER[y%4][x%4]/16 else far
+                            break
+                # Select dark material contact edges on the away side. A
+                # bright lit return is retained, instead of a uniform halo.
+                missing=[(x+dx,y+dy) for dx,dy in [(1,0),(0,1),(-1,0),(0,-1)] if not (0<=x+dx<SIZE and 0<=y+dy<SIZE and mask.getpixel((x+dx,y+dy)))]
+                if span>=5 and missing and q>.42:
+                    z=min(z,max(0,lo))
                 h=(x*73856093 ^ y*19349663 ^ self.s)&0xffffffff
-                if h%113 < int(grain*113): z-=1
+                # Sparse bias toward the shadow direction; streaks are
+                # clustered in the face rather than floating over edges.
+                if q>.36 and (x+2*y+(self.s%5))%9==0 and h%17<6 and span>=9: z-=1
+                elif h%113 < int(grain*113): z-=1
                 self.point((x,y),pal[max(0,min(5,z))])
+
+    def ink_finish(self):
+        """Re-engrave the silhouette on its *own* pixel grid. Preserve
+        one-pixel stems, steel edges, sparks and other slender forms.
+        The contour is 1 px, materially colored, and discontinuous
+        across a torch-facing upper rim. No extra alpha or scaling.
+        """
+        old=self.im.copy()
+        for y in range(SIZE):
+            for x in range(SIZE):
+                c=old.getpixel((x,y))
+                if not c[3]: continue
+                ns=[old.getpixel((x+dx,y+dy))[3] if 0<=x+dx<SIZE and 0<=y+dy<SIZE else 0 for dx,dy in [(-1,0),(1,0),(0,-1),(0,1)]]
+                # Fine stems, hafts and sparks shouldn't vanish.
+                if sum(n>0 for n in ns)<=1 or (not ns[0] and not ns[1]) or (not ns[2] and not ns[3]): continue
+                # Lower and right-facing boundary is the strongest line;
+                # protect a bright top/left face and antique metal glints.
+                if all(ns): continue
+                r,g,b,_=c
+                lum=(3*r+6*g+b)/10
+                factor=.40 if not ns[1] or not ns[3] else (.67 if lum>110 else .55)
+                if self.id=='torch' and r>180 and r>b*1.6 and g>100 and y<12: continue
+                if not ns[2] and ns[1] and lum>=165: continue
+                self.point((x,y),(max(8,int(r*factor)),max(7,int(g*factor)),max(6,int(b*factor)),255))
     def faceted(self,pts,pal,faces,edge=None):
         self.texture(pts,pal,1,4,grain=.05)
         for sub,lo,hi in faces: self.texture(sub,pal,lo,hi,grain=.04)
@@ -76,37 +126,56 @@ class Icon:
         self.point((x,y),pal[1]); self.point((x+1,y+1),pal[3])
 
 def sword(g,great=False):
-    # Broad angled blade: straight edge, tapered spearpoint and central fuller.
+    # The rig has a slim straight double-edged blade, a modest crossguard
+    # and a compact pommel. Do not invent a broad fantasy cleaver.
     if great:
-        blade=[(12,18),(22,6),(29,2),(27,10),(16,22)]
-        left=[(12,18),(22,6),(29,2),(15,20)]
-        right=[(15,20),(29,2),(27,10),(16,22)]
+        blade=[(12,17),(25,4),(30,1),(28,7),(15,21)]
+        bright=[(12,17),(25,4),(30,1),(14,19)]
+        dark=[(14,19),(30,1),(28,7),(15,21)]
+        grip=[(2,27),(10,18),(14,20),(5,30)]
+        guard=[(8,13),(10,12),(21,23),(19,25)]
     else:
-        blade=[(11,17),(23,5),(29,2),(26,8),(14,20)]
-        left=[(11,17),(23,5),(29,2),(13,19)]
-        right=[(13,19),(29,2),(26,8),(14,20)]
-    g.faceted(blade,STEEL,[(left,3,5),(right,1,3)])
-    g.line([(12,17),(25,4),(28,3)],STEEL[5]); g.line([(14,19),(24,9)],IRON[2]); g.point((22,8),STEEL[4]); g.point((18,12),IRON[1]); g.point((19,13),STEEL[4])
-    # Grip sits on the same axis; guard spans the blade orthogonally.
-    if great:
-        g.poly([(4,29),(2,26),(12,16),(15,19)],LEATHER[1]); g.line([(4,27),(12,19)],LEATHER[3],2)
-        for i in [0,2,4,6]: g.line([(5+i,26-i),(7+i,28-i)],LEATHER[0])
-        g.poly([(5,13),(7,12),(21,25),(19,27),(16,23),(11,19)],BRONZE[1]);g.line([(6,13),(19,25)],BRONZE[4]);g.poly([(1,27),(5,30),(7,28),(3,24)],STEEL[2]);g.line([(2,26),(5,29)],STEEL[4])
-    else:
-        g.poly([(5,27),(2,25),(11,16),(14,19)],LEATHER[1]); g.line([(5,25),(11,19)],LEATHER[3],2)
-        for i in [0,2,4]: g.line([(5+i,25-i),(7+i,27-i)],LEATHER[0])
-        g.poly([(6,13),(8,12),(18,22),(17,24),(12,20),(10,18)],BRONZE[1]);g.line([(7,13),(17,22)],BRONZE[4]);g.poly([(2,24),(5,28),(8,27),(4,23)],STEEL[2]);g.line([(3,24),(5,26)],STEEL[4])
+        blade=[(9,20),(24,5),(30,1),(26,8),(13,23)]
+        bright=[(9,20),(24,5),(30,1),(11,21)]
+        dark=[(11,21),(30,1),(26,8),(13,23)]
+        grip=[(2,27),(8,21),(11,22),(5,29)]
+        guard=[(6,17),(7,16),(16,25),(15,26)]
+    g.poly(blade,STEEL[0]);g.texture(bright,STEEL,2,5,axis=(-.5,.5),grain=.02);g.texture(dark,STEEL,1,3,axis=(.7,.3),grain=.02)
+    g.line([bright[0],bright[1],bright[2]],STEEL[5])
+    g.line([dark[0],(26,5)],STEEL[3])
+    g.point((22,8),STEEL[1]);g.point((17,13),STEEL[2]);g.point((18,12),STEEL[4])
+    g.poly(grip,LEATHER[0]);g.line([(4,27),(10,20 if great else 22)],LEATHER[4])
+    for i in range(0,8 if great else 5,2):g.line([(4+i,26-i),(6+i,28-i)],LEATHER[1])
+    g.poly(guard,BRONZE[1]);g.line([guard[0],guard[2]],BRONZE[5]);g.point(guard[1],BRONZE[4])
+    g.poly([(1,27),(3,25),(6,28),(4,30),(2,29)],STEEL[1]);g.line([(1,27),(3,26),(5,28)],STEEL[5])
 
 def spear(g):
-    g.line([(3,29),(24,8)],WOOD[1],3); g.line([(3,28),(24,7)],WOOD[4]); g.line([(4,29),(19,14)],WOOD[2]);
-    g.poly([(20,12),(19,9),(23,5),(30,1),(27,8),(23,12)],IRON[1]);g.poly([(20,9),(23,5),(30,1),(22,10)],STEEL[4]);g.poly([(22,10),(30,1),(27,8),(23,12)],STEEL[2]);g.line([(20,9),(28,2)],STEEL[5]);g.line([(19,13),(22,10)],IRON[4],2);g.point((17,15),BRONZE[3]);g.point((6,26),WOOD[5])
+    # One native thin wooden shaft running almost the entire diagonal.
+    # Small, symmetrical socket and leaf head, matching Wardrobe's leaf.
+    g.line([(2,29),(24,7)],WOOD[0],3);g.line([(2,28),(24,6)],WOOD[4])
+    g.line([(4,28),(22,10)],WOOD[2]);g.point((6,25),WOOD[5]);g.point((15,16),WOOD[3])
+    g.poly([(21,11),(20,9),(23,5),(30,1),(27,8),(24,10),(22,10)],STEEL[0])
+    g.poly([(21,9),(23,5),(30,1),(23,9)],STEEL[4]);g.poly([(23,9),(30,1),(27,8),(24,10)],STEEL[2])
+    g.line([(21,9),(24,5),(30,1)],STEEL[5]);g.line([(21,12),(24,9)],IRON[4],2)
+    g.point((21,11),STEEL[5]);g.point((18,13),BRONZE[3])
 
 def mace(g):
-    g.line([(5,27),(22,10)],WOOD[0],4);g.line([(4,26),(21,9)],WOOD[3],2);g.line([(6,27),(16,17)],WOOD[1]);g.line([(5,26),(9,22)],LEATHER[4],2);g.line([(4,26),(6,28)],BRONZE[3]);g.line([(8,22),(10,24)],BRONZE[2]);
-    pts=[(18,5),(21,3),(27,3),(30,7),(30,12),(26,16),(20,17),(16,13),(16,8)]
-    g.faceted(pts,IRON,[([(18,5),(21,3),(27,3),(24,6),(20,8)],3,5), ([(26,7),(30,7),(30,12),(26,16),(23,12)],1,2), ([(17,8),(20,7),(21,13),(20,16),(16,13)],1,3)])
-    for sub in [[(18,5),(20,4),(21,10),(19,13)],[(24,3),(26,3),(25,9),(22,11)],[(28,5),(30,7),(27,12),(23,13)]]:g.texture(sub,STEEL,2,4,grain=.03)
-    g.line([(17,13),(20,16),(26,15)],IRON[1]);g.line([(18,5),(20,4)],STEEL[5]);g.point((24,4),STEEL[5]);g.point((26,10),STEEL[4])
+    # The real held mace is a long, narrow haft with a compact four-row
+    # flanged iron head (not the oversized spiked ball of the first pass).
+    g.poly([(1,28),(23,6),(26,9),(4,30)],WOOD[0])
+    g.line([(2,28),(24,6)],WOOD[4]);g.line([(3,29),(23,9)],WOOD[2])
+    g.line([(2,28),(8,22)],LEATHER[3],2)
+    for x,y in [(3,28),(5,26),(7,24)]:g.line([(x-1,y),(x+1,y+1)],LEATHER[0])
+    g.line([(2,29),(4,30)],BRONZE[3]);g.line([(8,22),(10,24)],IRON[2]);g.point((8,22),BRONZE[4])
+    # Small iron head sits orthogonal to the haft, not a decorative crown.
+    pts=[(21,5),(24,2),(27,2),(30,5),(30,8),(27,11),(24,11),(21,8)]
+    g.poly(pts,IRON[0])
+    g.poly([(21,5),(24,2),(27,3),(24,6)],STEEL[4])
+    g.poly([(24,6),(27,3),(30,5),(27,8)],IRON[2])
+    g.poly([(21,5),(24,6),(24,10),(21,8)],STEEL[2])
+    g.poly([(24,6),(27,8),(30,8),(27,11),(24,11)],IRON[1])
+    g.line([(22,5),(24,3),(26,3)],STEEL[5]);g.line([(24,4),(25,7),(28,9)],IRON[0])
+    g.line([(27,4),(29,5),(28,6)],STEEL[3]);g.point((24,9),STEEL[5]);g.point((27,8),STEEL[4])
 
 def torch(g):
     g.poly([(7,29),(4,26),(16,9),(20,12)],WOOD[1]);g.line([(6,27),(17,12)],WOOD[4],2);g.line([(8,26),(17,14)],WOOD[2]);g.line([(5,27),(8,28)],WOOD[0]);
@@ -115,19 +184,32 @@ def torch(g):
     g.poly([(15,9),(14,6),(17,2),(18,5),(23,1),(23,5),(27,3),(26,9),(23,12),(19,12)],FLAME[1]);g.poly([(17,9),(18,5),(20,7),(23,3),(23,8),(25,6),(24,10),(20,12)],FLAME[3]);g.poly([(20,11),(20,9),(22,7),(23,10)],FLAME[5]);g.point((17,3),FLAME[4]);g.point((27,1),FLAME[3])
 
 def lantern(g):
-    g.line([(10,8),(10,5),(13,2),(18,2),(21,5),(21,8)],BRONZE[2],2);g.line([(11,5),(14,2),(18,2)],BRONZE[4]);
-    g.texture([(7,9),(14,6),(22,6),(26,10),(24,12),(9,12)],IRON,1,4);g.line([(9,9),(14,7),(22,7)],BRONZE[3]);
-    g.poly([(9,12),(22,11),(24,24),(20,27),(10,26),(7,23)],IRON[1]);
-    g.texture([(11,13),(16,13),(16,23),(11,22)],OIL,1,4,axis=(-.5,0.8));g.texture([(18,13),(21,12),(22,23),(18,24)],OIL,1,3,axis=(.6,.7));g.poly([(13,20),(14,16),(16,19),(16,22),(12,22)],FLAME[3]);g.point((14,19),FLAME[5]);
-    g.line([(9,12),(9,23),(11,25)],BRONZE[3],2);g.line([(17,12),(17,24)],IRON[3],2);g.line([(23,11),(23,23)],IRON[2],2);g.texture([(7,23),(14,24),(23,23),(25,26),(21,28),(10,28),(6,26)],BRONZE,1,4);g.line([(7,24),(12,26),(21,26)],BRONZE[4]);g.point((10,13),IRON[5]);g.point((19,13),IRON[4])
+    # Tall caged lantern stamped in the live rig: narrow arch handle,
+    # brass roof and foot, dark fine ribs framing one glowing wick.
+    g.line([(11,9),(11,5),(14,2),(18,2),(21,5),(21,9)],IRON[0],3)
+    g.line([(12,5),(15,3),(18,3),(20,5)],BRONZE[5]);g.line([(20,5),(20,9)],BRONZE[2])
+    g.poly([(8,11),(11,7),(21,7),(24,10),(24,12),(8,12)],IRON[0])
+    g.poly([(8,10),(11,8),(21,8),(23,10)],BRONZE[4]);g.line([(10,11),(22,11)],BRONZE[1])
+    g.poly([(9,12),(22,12),(22,24),(24,26),(22,29),(8,29),(7,26),(9,24)],IRON[0])
+    g.poly([(11,13),(20,13),(21,24),(10,24)],OIL[1])
+    g.texture([(11,14),(15,13),(15,24),(11,23)],OIL,1,3)
+    g.texture([(17,13),(20,13),(20,23),(17,24)],OIL,0,3)
+    g.poly([(12,23),(12,20),(14,16),(15,19),(17,20),(18,23)],FLAME[3]);g.point((14,20),FLAME[5]);g.point((15,22),FLAME[5])
+    for x in (9,16,22):g.line([(x,12),(x,24)],IRON[0],2);g.line([(x,12),(x,22)],BRONZE[3 if x!=22 else 1])
+    g.line([(8,25),(10,24),(22,24),(24,26)],BRONZE[3]);g.poly([(7,26),(24,26),(22,29),(9,29)],BRONZE[1]);g.line([(8,26),(22,26)],BRONZE[4]);g.point((9,13),BRONZE[5])
+    g.point((16,13),IRON[4]);g.point((9,22),BRONZE[4])
 
 def shield(g,kind):
     if kind=='buckler':
-        g.texture([(6,6),(13,3),(21,4),(27,10),(28,18),(23,25),(16,28),(8,25),(3,18),(3,12)],IRON,1,5)
-        g.texture([(8,7),(13,5),(21,6),(25,11),(26,18),(22,23),(15,26),(8,22),(5,17),(5,12)],WOOD,1,3)
-        g.texture([(10,11),(15,8),(20,10),(23,15),(21,20),(15,23),(10,20),(8,15)],STEEL,1,5)
-        g.texture([(12,12),(17,10),(21,14),(20,18),(15,21),(11,18)],IRON,1,4,axis=(.7,.3));g.line([(10,14),(13,11),(17,10)],STEEL[5]);
-        for a,b in [(9,7),(22,9),(24,20),(11,24),(6,16)]:g.point((a,b),BRONZE[4]);g.point((a+1,b+1),IRON[1])
+        # The real buckler is notably smaller than a heater shield, a
+        # hand-sized iron disc with one dominant raised central boss.
+        g.poly([(9,8),(13,5),(20,5),(25,9),(27,14),(25,21),(21,25),(14,27),(8,23),(5,18),(5,13)],IRON[0])
+        g.texture([(9,9),(13,6),(20,6),(25,10),(26,14),(24,21),(20,24),(14,26),(9,22),(6,18),(6,13)],STEEL,1,4,axis=(.7,.5))
+        g.line([(7,13),(9,9),(13,6),(20,6)],STEEL[5]);g.line([(26,14),(24,21),(20,25),(14,26)],IRON[1])
+        g.poly([(12,11),(16,9),(20,11),(22,15),(21,19),(17,22),(12,20),(10,16)],IRON[0])
+        g.texture([(11,15),(13,11),(17,10),(20,12),(21,16),(19,19),(15,21),(12,18)],STEEL,1,5,axis=(.6,.6))
+        g.line([(12,14),(13,12),(16,10),(18,11)],STEEL[5]);g.line([(20,18),(17,21),(13,19)],IRON[1])
+        for x,y in [(9,11),(22,10),(24,18),(12,23),(7,18)]:g.point((x,y),IRON[4]);g.point((x,y+1),IRON[0])
         return
     pts=[(5,4),(13,3),(27,5),(27,14),(24,20),(19,26),(15,30),(10,25),(6,18),(4,12)]
     g.texture(pts,IRON if kind=='shield' else BARK,1,5,grain=.05)
@@ -135,7 +217,7 @@ def shield(g,kind):
     if kind=='wooden_shield':
         g.texture(inner,WOOD,1,4,grain=.1);g.poly([(7,7),(9,7),(10,18),(10,22),(8,17)],WOOD[1]);g.line([(13,6),(14,17),(14,26)],WOOD[1]);g.line([(15,6),(16,16),(16,25)],WOOD[3]);g.line([(21,7),(21,19),(18,24)],WOOD[1]);g.line([(8,11),(10,10),(10,17)],WOOD[4]);g.point((18,20),WOOD[0])
     else:
-        g.texture(inner,STEEL,1,4,axis=(.8,.5));g.poly([(15,5),(25,7),(25,14),(22,19),(18,24),(15,27),(15,17)],STEEL[2]);g.line([(15,6),(15,17),(15,25)],STEEL[4]);g.line([(8,7),(12,6)],STEEL[5]);g.line([(8,15),(11,17)],IRON[1]);g.line([(18,9),(20,10)],STEEL[3]);g.chip(18,17,IRON)
+        g.texture(inner,STEEL,1,4,axis=(.8,.5));g.poly([(15,5),(25,7),(25,14),(22,19),(18,24),(15,27),(15,17)],STEEL[2]);g.line([(15,6),(15,17),(15,25)],STEEL[4]);g.line([(16,9),(16,22)],STEEL[0]);g.line([(8,7),(12,6)],STEEL[5]);g.line([(8,15),(11,17)],IRON[1]);g.line([(18,9),(20,10)],STEEL[3]);g.chip(18,17,IRON)
     g.line([(5,5),(13,3),(24,5)],BRONZE[4]);g.line([(4,8),(5,16),(8,22)],BRONZE[3]);g.line([(26,7),(26,15),(23,21),(19,26),(15,29)],IRON[1]);
     for x,y in [(7,6),(13,5),(23,7),(7,13),(24,15),(11,23),(19,23)]:g.point((x,y),BRONZE[4]);g.point((x,y+1),IRON[0])
 
@@ -172,11 +254,11 @@ def garment(g,kind):
         return
     if kind=='tunic':
         pts=[(11,4),(15,3),(19,4),(27,8),(30,15),(25,19),(22,14),(23,25),(20,28),(12,28),(8,25),(10,14),(6,20),(1,15),(4,9)]
-        g.texture(pts,GREEN,1,4);g.poly([(11,5),(15,4),(19,5),(18,8),(15,9),(12,8)],GREEN[0]);g.line([(4,10),(6,17)],GREEN[4]);g.line([(26,9),(24,16)],GREEN[2]);g.line([(12,9),(11,16),(10,24)],GREEN[1]);g.line([(18,15),(19,26)],GREEN[1]);g.line([(13,20),(12,26)],GREEN[4]);g.line([(9,17),(22,17)],LEATHER[1],3);g.line([(10,16),(22,16)],LEATHER[3]);g.rect((14,16,17,18),BRONZE[4]);g.point((15,17),LEATHER[0]);return
+        g.texture(pts,GREEN,1,4);g.poly([(11,5),(15,4),(19,5),(18,8),(15,9),(12,8)],GREEN[0]);g.line([(4,10),(6,17)],GREEN[4]);g.line([(26,9),(24,16)],GREEN[2]);g.poly([(11,10),(13,13),(12,18),(10,24),(9,25),(10,14)],GREEN[0]);g.poly([(18,14),(20,16),(20,24),(22,26),(19,27)],GREEN[1]);g.line([(13,20),(12,26)],GREEN[4]);g.line([(9,17),(22,17)],LEATHER[1],3);g.line([(10,16),(22,16)],LEATHER[3]);g.rect((14,16,17,18),BRONZE[4]);g.point((15,17),LEATHER[0]);return
     pts=[(10,4),(14,3),(18,3),(23,5),(24,11),(22,16),(25,27),(19,29),(15,28),(9,29),(6,26),(9,16),(7,11),(7,6)]
     if kind=='surcoat':
         g.texture(pts,LINEN,1,4);g.texture([(16,5),(23,5),(24,11),(22,16),(25,27),(19,29),(16,28)],RUST,1,4)
-        g.poly([(12,4),(16,4),(20,4),(20,7),(16,9),(12,7)],IRON[0]);g.line([(10,6),(8,10),(10,14)],LINEN[4]);g.line([(23,7),(24,11),(22,15)],RUST[1]);g.line([(15,9),(15,28)],LINEN[2]);g.line([(12,18),(11,25),(13,28)],LINEN[1]);g.line([(20,17),(22,25)],RUST[1]);g.line([(7,27),(12,28)],LINEN[4]);
+        g.poly([(12,4),(16,4),(20,4),(20,7),(16,9),(12,7)],IRON[0]);g.line([(10,6),(8,10),(10,14)],LINEN[4]);g.line([(23,7),(24,11),(22,15)],RUST[1]);g.line([(15,9),(15,28)],LINEN[2]);g.poly([(12,18),(13,22),(11,28),(9,27)],LINEN[1]);g.poly([(20,17),(22,21),(24,27),(21,28)],RUST[1]);g.line([(7,27),(12,28)],LINEN[4]);
         # Reserved central seam, no literal coat of arms baked in.
         return
     if kind=='gambeson':
@@ -356,7 +438,7 @@ def gem(g,kind):
 def meat(g,cooked):
     if cooked:
         # Roast joint with carved exposed bone, dark seared edge and flecks.
-        g.texture([(5,23),(4,16),(8,10),(15,8),(21,5),(28,9),(30,16),(27,22),(22,25),(13,27)],COOKED,1,4,axis=(.55,.65),grain=.10);g.texture([(7,17),(10,11),(16,10),(22,7),(27,11),(28,15),(23,19),(17,22),(9,22)],COOKED,2,5,grain=.12);g.poly([(4,21),(6,23),(3,25),(4,28),(2,30),(0,28),(1,26),(0,24),(2,22)],BONE[3]);g.line([(1,23),(3,24),(1,27)],BONE[5]);
+        g.texture([(5,23),(4,16),(8,10),(15,8),(21,5),(28,9),(30,16),(27,22),(22,25),(13,27)],COOKED,1,4,axis=(.55,.65),grain=.10);g.texture([(7,17),(10,11),(16,10),(22,7),(27,11),(28,15),(23,19),(17,22),(9,22)],COOKED,2,5,grain=.12);g.poly([(4,21),(6,23),(3,25),(4,28),(2,30),(1,28),(2,26),(1,24),(2,22)],BONE[3]);g.line([(1,23),(3,24),(1,27)],BONE[5]);
         for a,b in [((9,13),(14,15)),((12,10),(17,12)),((14,16),(21,18)),((18,10),(24,12)),((21,16),(27,15))]:g.line([a,b],COOKED[1]);g.point((b[0],b[1]+1),COOKED[3]);
         g.line([(8,25),(15,26),(22,24)],COOKED[2]);return
     # Asymmetric bone-in cut: dark red muscle beneath a broken pink fat edge.
@@ -366,6 +448,81 @@ def meat(g,cooked):
     g.poly([(6,9),(9,6),(15,5),(21,7),(23,8),(20,9),(14,7),(10,9),(8,12),(5,13)],LINEN[3]);g.line([(8,8),(11,6),(15,6),(20,7)],BONE[4]);
     g.texture([(9,10),(14,9),(15,13),(19,15),(18,18),(14,19),(11,16),(11,13),(8,13)],BONE,1,5,grain=.03);g.poly([(12,11),(14,11),(14,13),(17,15),(16,17),(14,16),(13,13)],FLESH[3]);g.point((12,12),BONE[5]);
     g.line([(18,11),(23,11),(27,14),(25,16)],FLESH[2]);g.line([(7,15),(10,17),(12,19)],BLOOD[2]);g.line([(13,21),(18,23),(23,21),(27,19)],FLESH[1]);g.line([(6,20),(12,23),(17,24)],FLESH[2]);g.point((20,13),FLESH[5]);g.point((23,17),FLESH[4]);g.point((16,25),LINEN[2]);g.point((12,24),FLESH[3]);
+
+# Supplement the new brush with hand-engraved anatomical creases and
+# highlights, unique to every item. The entries describe recognizable
+# surfaces: weapon socket, visor, shoulder seam, folded cloth, bottle
+# meniscus, mushroom gills, botanical vein, cut facets and roasted fibres.
+# These lines are painted only inside the existing authored silhouette.
+ENGRAVING={
+    'sword':[(STEEL[1],[(15,17),(20,12),(23,9)]),(STEEL[5],[(20,10),(22,8)])],
+    'greatsword':[(STEEL[1],[(16,17),(23,10)]),(BRONZE[4],[(12,17),(14,19)])],
+    'spear':[(IRON[0],[(22,10),(24,12)]),(STEEL[5],[(25,6),(26,5)])],
+    'mace':[(IRON[0],[(24,6),(25,8)]),(WOOD[5],[(12,18),(14,16)])],
+    'shield':[(IRON[0],[(8,18),(10,22),(14,26)]),(STEEL[3],[(18,13),(19,14)])],
+    'wooden_shield':[(WOOD[0],[(10,8),(10,14),(12,19)]),(WOOD[4],[(17,9),(18,15)])],
+    'buckler':[(IRON[0],[(12,19),(15,22),(18,22)]),(STEEL[4],[(15,12),(17,11)])],
+    'torch':[(WOOD[0],[(9,23),(11,19),(15,15)]),(FLAME[5],[(20,10),(22,8)])],
+    'lantern':[(IRON[0],[(10,23),(14,24),(20,24)]),(BRONZE[5],[(11,9),(15,9)])],
+    'helmet':[(IRON[0],[(7,14),(12,14),(15,15),(24,14)]),(STEEL[4],[(8,19),(8,21)])],
+    'reinforced_helm':[(IRON[0],[(8,15),(13,15)]),(BRONZE[5],[(15,10),(15,11)]),(STEEL[3],[(21,23),(23,24)])],
+    'nasal':[(IRON[0],[(17,10),(17,15)]),(STEEL[5],[(16,20),(16,24)])],
+    'cap':[(LEATHER[0],[(8,13),(11,16),(14,17)]),(WOOD[4],[(8,10),(9,9)])],
+    'coif':[(IRON[0],[(10,22),(14,25),(19,24),(21,22)]),(STEEL[4],[(7,18),(7,19)])],
+    'chestplate':[(IRON[0],[(9,15),(12,19),(15,21)]),(STEEL[5],[(11,12),(12,13)])],
+    'reinforced_cuirass':[(IRON[0],[(20,18),(20,21),(18,22)]),(BRONZE[5],[(11,11),(13,12)])],
+    'tunic':[(GREEN[0],[(10,10),(11,13),(10,15)]),(GREEN[3],[(13,21),(12,24)]),(LEATHER[0],[(11,18),(13,18)])],
+    'gambeson':[(PADDING[0],[(11,10),(11,15)]),(PADDING[4],[(18,12),(18,14)])],
+    'mail':[(IRON[0],[(8,11),(10,15),(10,17)]),(STEEL[4],[(11,12),(12,13)])],
+    'surcoat':[(LINEN[0],[(14,15),(13,21),(14,25)]),(RUST[4],[(18,17),(19,21)])],
+    'copper_ring':[(BRONZE[0],[(10,11),(13,13),(17,14),(21,12)]),(BRONZE[5],[(8,9),(10,6)])],
+    'food':[(BREAD[0],[(21,4),(20,7)]),(COOKED[1],[(10,11),(13,14)]),(CHEESE[0],[(22,25),(25,27)])],
+    'fuel':[(OIL[1],[(18,22),(19,25)]),(GLASS[5],[(12,14),(10,16)])],
+    'potion':[(PURPLE[1],[(21,21),(23,22),(21,24)]),(GLASS[5],[(10,15),(12,13)])],
+    'toadstool':[(BLOOD[0],[(10,9),(13,9),(16,8)]),(BONE[5],[(17,5),(18,5)])],
+    'chanterelle':[(GOLD[1],[(11,7),(15,11),(16,12)]),(GOLD[5],[(13,6),(14,7)])],
+    'brown_mushroom':[(WOOD[0],[(11,9),(15,10),(18,9)]),(WOOD[4],[(12,4),(14,3)])],
+    'yarrow':[(HERB[1],[(14,20),(16,22),(17,23)]),(LINEN[5],[(18,3),(18,4)])],
+    'chamomile':[(HERB[0],[(16,21),(15,24)]),(LINEN[5],[(16,2),(18,3)])],
+    'sage':[(GREEN[0],[(10,8),(12,11),(13,15)]),(HERB[4],[(20,11),(19,14)])],
+    'incense':[(BRONZE[0],[(8,20),(13,22),(21,22),(25,20)]),(GOLD[4],[(15,18),(17,19)])],
+    'grimoire':[(LEATHER[0],[(12,10),(13,18),(13,24)]),(BRONZE[4],[(18,7),(21,9)])],
+    'sealed_scroll':[(PARCHMENT[0],[(10,14),(13,16)]),(BLOOD[0],[(19,20),(21,22)]),(PARCHMENT[5],[(11,11),(13,12)])],
+    'bandage':[(PARCHMENT[1],[(14,13),(18,15),(20,18)]),(LINEN[5],[(20,10),(23,10)])],
+    'water_bottle':[(WATER[2],[(11,22),(14,23),(17,23)]),(GLASS[5],[(10,15),(12,13)])],
+    'blood_bottle':[(BLOOD[0],[(17,21),(20,24)]),(GLASS[5],[(10,15),(12,13)])],
+    'ointment':[(HERB[2],[(14,13),(18,14),(21,13)]),(CLAY[1],[(9,21),(12,23)])],
+    'ceramic_bowl':[(CLAY[0],[(10,15),(14,16),(21,15)]),(CLAY[4],[(8,19),(12,21)])],
+    'diamond':[(STEEL[1],[(20,13),(17,24)]),(STEEL[5],[(10,8),(12,11)])],
+    'amethyst':[(PURPLE[0],[(22,12),(20,19),(15,26)]),(PURPLE[5],[(14,4),(14,7)])],
+    'ruby':[(BLOOD[0],[(23,17),(20,22),(14,27)]),(BLOOD[4],[(13,7),(17,7)])],
+    'emerald':[(GREEN[0],[(18,8),(21,11),(20,21),(17,24)]),(GREEN[5],[(9,5),(9,7)])],
+    'amber':[(AMBER[0],[(15,13),(17,14),(17,16)]),(AMBER[5],[(9,8),(11,7)])],
+    'raw_meat':[(FLESH[1],[(21,14),(24,17),(24,19)]),(BONE[4],[(10,8),(13,7)])],
+    'cooked_meat':[(COOKED[0],[(14,12),(18,14)]),(COOKED[1],[(9,19),(13,21),(17,20)]),(BREAD[4],[(21,10),(23,11)])],
+}
+
+def engrave(g):
+    mask=g.im.getchannel('A')
+    ink=Image.new('RGBA',(SIZE,SIZE));d=ImageDraw.Draw(ink)
+    for shade,points in ENGRAVING[g.id]: d.line(points,fill=shade,width=1)
+    for y in range(SIZE):
+        for x in range(SIZE):
+            c=ink.getpixel((x,y))
+            if c[3] and mask.getpixel((x,y)):
+                g.point((x,y),c)
+
+def keep_margin(g):
+    # Shift edge-adjacent herbs and smoke in by one native texel if needed;
+    # all other artwork remains at its authored pixel positions. No resize.
+    x0,y0,x1,y1=g.im.getchannel('A').getbbox()
+    dx=int(x0==0)-int(x1==32)
+    dy=int(y0==0)-int(y1==32)
+    if dx or dy:
+        shifted=Image.new('RGBA',(SIZE,SIZE))
+        shifted.paste(g.im,(dx,dy));g.im=shifted
+    x0,y0,x1,y1=g.im.getchannel('A').getbbox()
+    assert 1<=x0<x1<=31 and 1<=y0<y1<=31,g.id
 
 # Stable atlas order, shared with the Godot ItemIcons reader. New entries
 # append here, never reorder an existing item ID.
@@ -389,13 +546,15 @@ def build(dest):
     dest.mkdir(parents=True,exist_ok=True)
     rows=math.ceil(len(PAINTERS)/COLS); atlas=Image.new('RGBA',(COLS*SIZE,rows*SIZE)); records=[]; used_hash=set()
     for i,(id,paint) in enumerate(PAINTERS.items()):
-        g=Icon(id);paint(g)
+        g=Icon(id);paint(g);engrave(g);g.ink_finish();keep_margin(g)
         alpha=g.im.getchannel('A');alpha_bytes=alpha.tobytes();values=set(alpha_bytes);assert values=={0,255},(id,values)
         bounds=alpha.getbbox();assert bounds and sum(p>0 for p in alpha_bytes)>=100,(id,bounds)
         digest=hashlib.sha256(g.im.tobytes()).hexdigest();assert digest not in used_hash,id;used_hash.add(digest)
-        x,y=(i%COLS*SIZE,i//COLS*SIZE);atlas.paste(g.im,(x,y));records.append({'id':id,'rect':[x,y,SIZE,SIZE],'opaque_pixels':sum(p>0 for p in alpha_bytes),'sha256_rgba':digest})
+        opaque=[pixel for pixel in (g.im.getpixel((x,y)) for y in range(SIZE) for x in range(SIZE)) if pixel[3]]
+        luma=[(3*r+6*g+b)//10 for r,g,b,_ in opaque]
+        x,y=(i%COLS*SIZE,i//COLS*SIZE);atlas.paste(g.im,(x,y));records.append({'id':id,'rect':[x,y,SIZE,SIZE],'opaque_pixels':len(opaque),'ink_texels':sum(l<48 for l in luma),'highlight_texels':sum(l>=140 for l in luma),'sha256_rgba':digest})
     atlas.save(dest/'items.png',optimize=True)
-    (dest/'manifest.json').write_text(json.dumps({'native_size':SIZE,'columns':COLS,'palette':'muted material ramps, hard-alpha native raster','aliases':ALIASES,'items':records},indent=2)+'\n')
+    (dest/'manifest.json').write_text(json.dumps({'native_size':SIZE,'columns':COLS,'palette':'engraved chiaroscuro: deep material ink, crisp lit planes, hard-alpha native raster','aliases':ALIASES,'items':records},indent=2)+'\n')
     return atlas,records
 
 def preview(atlas,records,path):

@@ -127,6 +127,11 @@ func _slash_marker() -> Vector2:
 func _draw_markers(target: Node2D) -> void:
 	if game.paused or game.phase in [game.Phase.DEAD,game.Phase.WON]:
 		return
+	# Draw loot cues in the existing post-light native viewport. They are
+	# visible without a torch; wall occlusion and camera culling still apply.
+	if game.has_method("loot_markers"):
+		for marker:Dictionary in game.loot_markers(Rect2(game.camera,game.view_size).grow(18.)):
+			_draw_loot_marker(target,_native(marker.position).floor(),marker.rare)
 	var show_cursor: bool=game.mouse_in_window and (game.phase!=game.Phase.READY or game.aimed)
 	if game.arena_style!="Default":
 		if show_cursor:
@@ -153,6 +158,25 @@ func _draw_markers(target: Node2D) -> void:
 				if d<=4:
 					var ink := GOLD if d==0 else (PARCHMENT if d==3 else DARK)
 					target.draw_rect(Rect2(cursor+Vector2(x,y),Vector2.ONE),ink)
+
+func _draw_loot_marker(target:Node2D,at:Vector2,rare:bool)->void:
+	var pulse:=.5+.5*sin(game.clock*3.4)
+	var radius:=lerpf(3.,5.,pulse)
+	var ink:=Color("d96245") if rare else Color("ddb65c")
+	var shadow:=Color("382013")
+	# Snap every stroke to a single native cell. The circle is projected
+	# flat to the ground and the vertical stem points to its center.
+	for y in range(-4,5):
+		for x in range(-6,7):
+			var r:=Vector2(x,float(y)/.62).length()
+			if absf(r-radius)<.83:
+				target.draw_rect(Rect2(at+Vector2(x,y),Vector2.ONE),ink)
+			elif absf(r-radius)<1.65:
+				target.draw_rect(Rect2(at+Vector2(x,y),Vector2.ONE),shadow)
+	var height:=roundi(lerpf(8.,11.,pulse))
+	for y in range(-height,1):
+		target.draw_rect(Rect2(at+Vector2(-1,y),Vector2(3,1)),shadow)
+		target.draw_rect(Rect2(at+Vector2(0,y),Vector2.ONE),ink if y<-2 else ink.lightened(.22))
 
 func _barrier(target: Node2D) -> void:
 	if guard_alpha<=0. or game.paused or game.phase in [game.Phase.DEAD,game.Phase.WON]:

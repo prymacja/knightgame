@@ -1108,7 +1108,7 @@ func _sweep() -> void:
 		if d.hp <= 0:
 			d.mode = "dead"
 			d.timer = 0.
-			inventory.award_gold(15 if d.dragon else (8 if d.cantor else 5))
+			_enemy_killed(d,axis)
 			painting.spill(d.pos,axis,d.dragon)
 		elif not committed and d.landing_time<=0. and d.mode!="stagger":
 			d.landing_phase=-1.
@@ -1120,6 +1120,11 @@ func _sweep() -> void:
 			_start_mace_recoil(d)
 			break
 
+
+# Arena retains its original immediate kill reward; expedition overrides
+# this hook to leave a persistent, collectible corpse instead.
+func _enemy_killed(d:Devil,_axis:Vector2)->void:
+	inventory.award_gold(15 if d.dragon else (8 if d.cantor else 5))
 
 # Medium wooden shield. Authored at 39 x 17 native texels, not a
 # resized iron mask. The narrower sides and 52-world-unit tip sit

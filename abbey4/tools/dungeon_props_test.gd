@@ -38,7 +38,7 @@ func run()->void:
 					normals[Vector2i(roundi(material.r*15.),roundi(material.g*15.))]=true
 			if used>0: coverage+=1
 			if normals.size()>=2: distinct_normals+=1
-	check(coverage==184 and mismatch==0 and distinct_normals==184,"184 aligned silhouettes and distinct physical face normals")
+	check(coverage==Art.KINDS.size()*8 and mismatch==0 and distinct_normals==Art.KINDS.size()*8,"All legacy and new aligned silhouettes and distinct physical face normals")
 	change_scene_to_file("res://game_flow.tscn")
 	await process_frame
 	await process_frame
@@ -50,6 +50,9 @@ func run()->void:
 	demo.selected_profile={"name":"Martin","cognomen":"The Brave"}
 	demo.seed_text="42"
 	demo._start_run()
+	# Exercise the exact original saved-layout showcase. The new thematic
+	# progression has its own live integration test.
+	demo._state(0).progression=false
 	await process_frame
 	demo._enter_floor(0)
 	await process_frame

@@ -34,13 +34,24 @@ func test()->void:
 		var opaque:=0
 		var transparent:=0
 		var binary:=true
+		var ink:=0
+		var highlights:=0
 		for y in 32:
 			for x in 32:
-				var alpha:=image.get_pixel(x,y).a
-				if alpha==1.0: opaque+=1
+				var pigment:=image.get_pixel(x,y)
+				var alpha:=pigment.a
+				if alpha==1.0:
+					opaque+=1
+					var luma:=int((3*pigment.r8+6*pigment.g8+pigment.b8)/10.0)
+					if luma<48: ink+=1
+					if luma>=140: highlights+=1
 				elif alpha==0.0: transparent+=1
 				else: binary=false
 		check(binary and opaque==int(record.opaque_pixels) and opaque>=100 and transparent>0,id+" alpha, coverage and manifest")
+		var bounds:=image.get_used_rect()
+		check(bounds.position.x>=1 and bounds.position.y>=1 and bounds.end.x<=31 and bounds.end.y<=31,id+" transparent padding and no clipping")
+		check(ink==int(record.ink_texels) and ink>=opaque*.10,id+" dark engraved ink")
+		check(highlights==int(record.highlight_texels) and highlights>=10,id+" preserved isolated lit facet")
 		var hasher:=HashingContext.new()
 		hasher.start(HashingContext.HASH_SHA256)
 		hasher.update(image.get_data())
@@ -48,6 +59,18 @@ func test()->void:
 		check(hash==record.sha256_rgba,id+" exact source digest")
 		check(not unique.has(hash),id+" distinct artwork")
 		unique[hash]=id
+	# The mace's compact head is confined to the terminal ten native rows.
+	# This guards against regressing to a large fantasy ball on a stubby haft.
+	var mace:=catalog.icon("mace").get_image()
+	var head:=0
+	var haft:=0
+	for y in range(32):
+		for x in range(32):
+			if mace.get_pixel(x,y).a==0.0: continue
+			if y<12 and x>=20: head+=1
+			elif y>=12: haft+=1
+	check(head>=25 and head*2<haft+head,"mace head is smaller than the long haft")
+	check(mace.get_pixel(2,28).a==1.0 and mace.get_pixel(28,5).a==1.0,"mace extends from pommel to compact head")
 	for id in Gear.ITEMS.keys()+Gear.PROVISIONS:
 		check(catalog.icon(id)!=null,id+" registered coverage")
 	# New material keys are independently checked even in an isolated checkout
