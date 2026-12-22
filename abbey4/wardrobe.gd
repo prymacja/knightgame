@@ -79,6 +79,8 @@ var dye := Color.WHITE
 var fabric := false
 var skin_layer := false
 var wicks := PackedVector2Array()
+# Visual flame cores by anatomical hand, independent of stable lighting anchors.
+var torch_cores: Dictionary = {}
 var attack_light := false
 var sweep_texture: ImageTexture
 var strike_grip := Vector2.ZERO
@@ -139,6 +141,7 @@ func render(clip: String,frame: int,heading: int,clock:float=0.) -> bool:
 	last=state
 	flame_frame=next_flame
 	wicks.clear()
+	torch_cores.clear()
 	# Solve handedness in one canonical pose space. Reflect the heading and
 	# reverse swing azimuth together to retain the original world-space sweep.
 	mirror=look.right_arm in SHIELDS or (look.left_arm in WEAPONS and look.right_arm not in WEAPONS) or (look.left_arm=="torch" and look.right_arm not in WEAPONS)
@@ -170,6 +173,12 @@ func render(clip: String,frame: int,heading: int,clock:float=0.) -> bool:
 		if j.cut:
 			spark.flip_x()
 		for i in wicks.size(): wicks[i].x=-wicks[i].x
+		for hand in torch_cores: torch_cores[hand].x=-torch_cores[hand].x
+	# Only emit from a core actually visible after all body layers composite.
+	for hand in torch_cores.keys():
+		var at:=Vector2i(Vector2(ANCHOR)+Vector2(torch_cores[hand]).floor())
+		if not Rect2i(Vector2i.ZERO,relief.get_size()).has_point(at) or relief.get_pixelv(at).b<.99:
+			torch_cores.erase(hand)
 	if j.cut: sweep_texture.update(spark)
 	art.update(pixels)
 	spec.update(relief)
@@ -650,7 +659,10 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 	if not undercoat and item in LIGHTS:
 		var light: Vector2=j.rest_hand+carry+REST_FLAME if side==1 and attack_light else flame_center(item,grip,blade)
 		var wick:=light.round()+Vector2(.5,.5)
-		if item=="torch": wicks.insert(0,wick)
+		if item=="torch":
+			wicks.insert(0,wick)
+			var hand:=side*(-1 if mirror else 1)
+			torch_cores[hand]=flame_center(item,grip,blade).round()+Vector2(.5,.5)
 		else: wicks.append(wick)
 	var skin: Color=SKIN[look.skin]
 	var sleeve: Color=look.cloth if look.tunic else skin
@@ -673,7 +685,7 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 	if undercoat: return
 	if item!="":
 		var crest: String=look.crest if item in ["shield","wooden_shield"] else ""
-		# Only the torch part needs three cached versions of a body pose.
+		# Only the torch part needs separate cached flame frames of a body pose.
 		var flame_key: String="f%d"%flame_frame if item=="torch" else ""
 		part("held"+name+str(mirror)+crest+flame_key,func():held(item,grip,blade,not front))
 	if item in ["shield","wooden_shield"] and shield_back():

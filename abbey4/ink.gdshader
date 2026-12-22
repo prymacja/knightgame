@@ -9,6 +9,36 @@ uniform vec2 feet;
 uniform bool materials = false;
 uniform sampler2D skeleton : filter_linear, repeat_disable;
 
+// Only the camera's projected cap is removable, not the physical wall.
+// A top plane at 196/224 projects eightfold; close to an arch a small
+// jamb can otherwise cover hundreds of native pixels with unlit ceiling.
+float box_distance(vec2 p, vec4 box) {
+	return length(p-clamp(p,box.xy,box.zw));
+}
+float bayer_two(vec2 p) {
+	return p.y<1. ? (p.x<1. ? 0. : 2.) : (p.x<1. ? 3. : 1.);
+}
+bool cut_jamb_cap(vec4 box, vec2 point, float t, vec2 normal) {
+	if (t>1. || normal!=vec2(0.)) return false;
+	vec2 foot=eye+(point-eye)*t;
+	float fade=0.;
+	for (int i=0;i<5;i++) {
+		vec4 gap=arches[i];
+		if (gap.z<=gap.x || gap.w<=gap.y) continue;
+		vec2 overlap=min(box.zw,gap.zw)-max(box.xy,gap.xy);
+		// Share a nonzero edge, not just a corner or a nearby parallel wall.
+		if (min(overlap.x,overlap.y)<-.5 || max(overlap.x,overlap.y)<=.5) continue;
+		float near_gap=1.-smoothstep(16.,80.,box_distance(feet,gap));
+		float near_cap=1.-smoothstep(40.,96.,box_distance(foot,gap));
+		fade=max(fade,near_gap*near_cap);
+	}
+	// The same world-registered native pixel stencil selects pigment and
+	// material (including the underlying views). Do not blend material IDs.
+	vec2 p=mod(floor(point*.5),4.);
+	float threshold=(4.*bayer_two(mod(p,2.))+bayer_two(floor(p*.5))+.5)/16.;
+	return fade>threshold;
+}
+
 void vertex() {
 	tint = COLOR;
 	canvas_position = VERTEX;
@@ -33,12 +63,14 @@ void fragment() {
 			if (nearest>1.) discard;
 			for (int i=0;i<15;i++) {
 				vec2 side;
-				if (wall_entry(walls[i],eye,inv,side)<=nearest) discard;
+				float t=wall_entry(walls[i],eye,inv,side);
+				if (t<=nearest && !cut_jamb_cap(walls[i],canvas_position,t,side)) discard;
 			}
 		} else {
 			for (int i=0;i<15;i++) {
 				vec2 side;
 				float t=wall_entry(walls[i],eye,inv,side);
+				if (cut_jamb_cap(walls[i],canvas_position,t,side)) continue;
 				if (t<nearest) { nearest=t; normal=side; id=i; hit=walls[i]; }
 			}
 			if (nearest>1.) discard;
@@ -83,14 +115,11 @@ void fragment() {
 		}
 		ivec2 size = textureSize(TEXTURE,0);
 		vec4 stamp = texelFetch(TEXTURE,clamp(ivec2(UV*vec2(size)),ivec2(0),size-ivec2(1)),0);
-		if (tint.a<1.) {
-			// Filter coverage inside a flame frame without bleeding into its neighbours.
-			vec2 coord=UV;
-			if (size.x==33 && size.y==16) {
-				float frame=floor(UV.x*3.);
-				coord.x=(frame+clamp(UV.x*3.-frame,.5/11.,1.-.5/11.))/3.;
-			}
-			stamp=textureLod(TEXTURE,coord,0.);
+		// The projected metal bracket may filter coverage; the flame and
+		// one-texel embers stay nearest-sampled on the native grid. Never
+		// sample across adjoining animation cells.
+		if (tint.a<1. && !(size.x==66 && size.y==16) && size.y>1) {
+			stamp=textureLod(TEXTURE,UV,0.);
 		}
 		vec3 data = tint.rgb;
 		// All registered prop art uses two world units per texel.
@@ -98,7 +127,7 @@ void fragment() {
 		if (prop_material && size.y>1) {
 			float lift=(1.-UV.y)*float(size.y)*2.;
 			if (tint.a<1.) {
-				// The three flame frames share one physical wick height.
+				// All flame frames share one physical wick height.
 				if (tint.b>.26) lift=0.;
 			}
 			data.r=clamp(data.r+lift*.01,0.,1.);

@@ -4,6 +4,8 @@ signal navigate(destination: String)
 
 var fine_knight:ImageTexture
 var knight := preload("res://wardrobe.gd").new()
+const TorchFlame = preload("res://torch_flame.gd")
+var held_embers := {-1: TorchFlame.Emitter.new(9253), 1: TorchFlame.Emitter.new(78541)}
 const EquipmentData = preload("res://equipment_data.gd")
 const MAP_SIZE := Vector2(1280, 720)
 const WALK_SPEED := 215.0
@@ -168,6 +170,12 @@ func _draw_knight() -> void:
 	if knight.render(clip, frame, heading, elapsed): fine_knight=ImageTexture.create_from_image(knight.fine_pixels())
 	draw_rect(Rect2(player - Vector2(13, 2), Vector2(26, 5)), Color(0.0, 0.0, 0.0, 0.28))
 	draw_texture_rect(fine_knight, Rect2((player - Vector2(knight.ANCHOR) * 2.).round(), knight.art.get_size() * 2.), false)
+	for hand in held_embers:
+		var visible:bool=knight.torch_cores.has(hand)
+		var core:=player.round()+Vector2(knight.torch_cores.get(hand,Vector2.ZERO))*2.
+		for spark in held_embers[hand].update(elapsed,core,visible,player.y):
+			draw_texture_rect_region(TorchFlame.SPARKS,Rect2(spark.position,Vector2(2,2)),
+				Rect2(Vector2(spark.tone,0),Vector2.ONE))
 
 
 func _ask(landmark: Dictionary) -> void:

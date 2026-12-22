@@ -6,6 +6,8 @@ const DEMON = preload("res://art/penitent.png")
 const CANTOR = preload("res://art/cantor.png")
 const DRAGON = preload("res://art/amphisbaena.png")
 const Wardrobe = preload("res://wardrobe.gd")
+const TorchFlame = preload("res://torch_flame.gd")
+var held_embers := {-1: TorchFlame.Emitter.new(9253), 1: TorchFlame.Emitter.new(78541)}
 var knight := Wardrobe.new()
 var echo_models := {}
 const IRON = preload("res://art/iron.png")
@@ -373,6 +375,22 @@ func draw_prop_sprite(texture: Texture2D, dest: Rect2, support := -1, brightness
 	draw_texture_rect_region(texture,dest,source,pigment)
 	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,dest,texture.get_rid(),source,metadata)
 
+# Draw one actual native texel in the paired ink/material buffers. A wall
+# spark has the same host clip as its flame; carried embers are covered by
+# the ordinary later foreground walls and actors, not painted as HUD pixels.
+func draw_torch_spark(spark:Dictionary,support:=-1,lift:=0.,mounted:=false) -> void:
+	var dest:=Rect2(Vector2(spark.position),Vector2(2,2))
+	draw_prop_sprite(TorchFlame.SPARKS,dest,support,Vector2.ONE,
+		Rect2(Vector2(spark.tone,0),Vector2.ONE),true,lift,false,mounted)
+
+func _draw_held_embers(p:Vector2,active:bool) -> void:
+	var foot:=p.snapped(Vector2(2,2))
+	for hand in held_embers:
+		var visible:bool=active and knight.torch_cores.has(hand)
+		var core:Vector2=foot+Vector2(knight.torch_cores.get(hand,Vector2.ZERO))*2.
+		for spark in held_embers[hand].update(game.clock,core,visible,game.player.y):
+			draw_torch_spark(spark,-1,spark.lift)
+
 func draw_prop_flame(points: PackedVector2Array, foot: Vector2, tip: Vector2,
 		support: int, ground_y: float) -> void:
 	draw_colored_polygon(points,Color("f2994e"))
@@ -491,7 +509,9 @@ func _draw() -> void:
 			"prop":
 				_draw_fixture(obj[2])
 	# Composite bones and full-height walls over the knight in BOTH passes.
-	_draw_knight(game.player-Vector2(0,game.jump_height()))
+	var knight_foot:Vector2=game.player-Vector2(0,game.jump_height())
+	_draw_knight(knight_foot)
+	_draw_held_embers(knight_foot,directional and game.hp>0.)
 	if radial:
 		# Restore only the near edge of a horizontal wall south of the knight.
 		# The same material ID now masks the guard in the post-light pass.

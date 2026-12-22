@@ -358,9 +358,14 @@ func draw_wall_mounts(canvas, wall: int) -> void:
 		if floor_state.lit_fixtures.has(fixture.id):
 			var wick := projected_wick(fixture)
 			var frame := TorchFlame.frame_at(clock)
-			canvas.draw_prop_sprite(TORCH_FLAME,Rect2(wick-Vector2(11.,30.),TORCH_FLAME_FRAME*2.),wall,
+			var top:=wick-Vector2(11.,30.)
+			var core:=top+(Vector2(TorchFlame.CORE)+Vector2(.5,.5))*2.
+			var lift:=TORCH_MOUNT_LIFT.y-TORCH_WICK.y
+			canvas.draw_prop_sprite(TORCH_FLAME,Rect2(top,TORCH_FLAME_FRAME*2.),wall,
 				Vector2.ONE,Rect2(Vector2(frame*TORCH_FLAME_FRAME.x,0),TORCH_FLAME_FRAME),true,
-				TORCH_MOUNT_LIFT.y-TORCH_WICK.y,false,true)
+				lift,false,true)
+			for spark in TorchFlame.mounted_sparks(clock,hash(fixture.id),core):
+				canvas.draw_torch_spark(spark,wall,lift+core.y-spark.position.y,true)
 
 func _sprite(canvas, texture: Texture2D, foot: Vector2, support := -1,
 		brightness := Vector2.ONE, lift := 0., lit_candle := false) -> void:

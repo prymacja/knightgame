@@ -333,7 +333,7 @@ func _test_flame_depth(game, fixture: Dictionary, offset_y: float, flame_in_fron
 		var wick: Vector2 = game.projected_wick(fixture)
 		flame_origin = Vector2i((wick-Vector2(11,30)+game.painting.position)*.5)
 		var size := Vector2i(game.TORCH_FLAME_FRAME)
-		var frame := floori(game.clock*12.)%3
+		var frame: int = game.TorchFlame.frame_at(game.clock)
 		flame_only = game.TORCH_FLAME.get_image().get_region(Rect2i(Vector2i(frame*size.x,0),size))
 	else:
 		game.player += Vector2(150,0)
