@@ -1,6 +1,7 @@
 extends "res://abbey.gd"
 
 const Layout = preload("res://expedition/layout.gd")
+const DungeonProps=preload("res://dungeon_prop_art.gd")
 const FIXTURE_RADII := {"candle": 82., "torch": 142., "brazier": 200., "campfire": 252.}
 const CANDLE_WICKS := [16.,14.,10.]
 const EYE_HEIGHT := 224.
@@ -23,10 +24,9 @@ var depth: int
 var actor_by_id: Dictionary = {}
 var alerted_until: Dictionary = {}
 var rubble_swing := -1
+var prop_collision: Array[Rect2]=[]
 const TORCH_FLAME = TorchFlame.ATLAS
 const WALL_TORCH = preload("res://art/wall_torch.png")
-const BRAZIER = preload("res://art/brazier_unlit.png")
-const CHEST_ART = preload("res://art/loot_chest.png")
 const CANDLES := [preload("res://art/candle_0.png"), preload("res://art/candle_1.png"), preload("res://art/candle_2.png")]
 var exit_path := PackedVector2Array()
 
@@ -52,6 +52,8 @@ func configure(host, floor_index: int, layout: Dictionary, state: Dictionary, ar
 		if floor_state.broken.has(rubble.id):
 			rocks[rubble.index] = NO_ROCK
 	floor_state.get_or_add("lit_fixtures", {})
+	floor_state.get_or_add("broken",{})
+	floor_state.get_or_add("opened",{})
 	match arrival:
 		"exit": player = plan.exit
 		"camp": player = plan.camp
@@ -88,7 +90,13 @@ func _ready() -> void:
 		shader.set_shader_parameter("atlas",atlas)
 		shader.set_shader_parameter("strip_y",painting.masonry.strip_y)
 	light.set_shader_parameter("perspective",true)
+	# Older runs may have last saved where a newly added prop stands.
+	for box in prop_collision:
+		if box.grow(11.).has_point(player):
+			player=_resolve_player(player)
+			break
 	_sync_exit_path()
+	_sync_prop_shadows()
 	_sync_fixtures()
 
 const PASSAGE_FADE := 80.
@@ -108,6 +116,61 @@ func _update_cover(_dt: float) -> void:
 func _player_box(wall: Rect2) -> Rect2:
 	var north := 0. if wall.size.x>=wall.size.y else PLAYER_CLEARANCE
 	return wall.grow_individual(PLAYER_CLEARANCE,north,PLAYER_CLEARANCE,NORTHWARD_CLEARANCE)
+
+func _resolve(pos:Vector2,radius:float)->Vector2:
+	pos=super._resolve(pos,radius)
+	# Exact projected footprint AABBs (same as the route sampler and
+	# shadow uniforms), independent of the taller sprite silhouette.
+	for pass_index in 3:
+		var changed:=false
+		for box:Rect2 in prop_collision:
+			var grown:=box.grow(radius)
+			if not grown.has_point(pos): continue
+			var edge:=grown.grow(.1)
+			var candidates:=[Vector2(edge.position.x,pos.y),Vector2(edge.end.x,pos.y),Vector2(pos.x,edge.position.y),Vector2(pos.x,edge.end.y)]
+			var best:=pos
+			var distance:=INF
+			# A wall-snapped crate has no traversable space on its back
+			# side; choose a legal adjacent face instead of oscillating
+			# between the crate and its host wall.
+			for candidate:Vector2 in candidates:
+				var clear:=super._resolve(candidate,radius)
+				if grown.has_point(clear): continue
+				var cost:=pos.distance_squared_to(clear)
+				if cost<distance:
+					best=clear
+					distance=cost
+			if best!=pos:
+				pos=best
+				changed=true
+		if not changed: break
+	# A legacy saved position, or a test of the centre of two close
+	# clustered boxes, can start inside overlapping *expanded* shapes.
+	# Normal movement resolves above. If still trapped, choose the
+	# nearest free native-grid sample, rather than leave an actor inside.
+	if prop_collision.any(func(box): return box.grow(radius).has_point(pos)):
+		var origin:=pos
+		for distance in range(2,129,2):
+			for heading in range(16):
+				var candidate:=origin+Vector2.from_angle(heading*TAU/16.)*distance
+				var clear:=super._resolve(candidate,radius)
+				if not prop_collision.any(func(box): return box.grow(radius).has_point(clear)):
+					return clear
+	return pos
+
+func _clear_path(a:Vector2,b:Vector2,margin:=0.0)->bool:
+	if not super._clear_path(a,b,margin): return false
+	var ray:=b-a
+	var inv:=Vector2(1./(ray.x if absf(ray.x)>.0001 else .0001),1./(ray.y if absf(ray.y)>.0001 else .0001))
+	for raw:Rect2 in prop_collision:
+		var box:=raw.grow(margin)
+		if not box.grow(.01).intersects(Rect2(a,b-a).abs().grow(.01)): continue
+		var t0:Vector2=(box.position-a)*inv
+		var t1:Vector2=(box.end-a)*inv
+		var lo:=t0.min(t1)
+		var hi:=t0.max(t1)
+		if maxf(0.,maxf(lo.x,lo.y))<minf(1.,minf(hi.x,hi.y)): return false
+	return true
 
 func _resolve_player(pos: Vector2) -> Vector2:
 	# Leave the north edge of horizontal walls at the original clearance.
@@ -175,7 +238,7 @@ static func exposed_runs(box: Rect2, solids: Array) -> Array[Vector2]:
 func player_grid() -> AStarGrid2D:
 	# Leave generation and enemy routing independent of player clearance.
 	var boxes := walls.map(_player_box)
-	return Layout.route_grid({"walls":boxes,"rocks":obstacles},Vector2.INF,11.)
+	return Layout.route_grid({"walls":boxes,"rocks":obstacles,"prop_boxes":prop_collision},Vector2.INF,11.)
 
 func _sync_exit_path() -> void:
 	var route := player_grid()
@@ -192,11 +255,87 @@ func _lantern() -> void:
 func _fire_position() -> Vector2:
 	return plan.camp - Vector2(0, 25)
 
+func prop_active(prop:Dictionary)->bool:
+	return not floor_state.broken.has(prop.id) and not floor_state.opened.has(prop.id)
+
 func _register_obstacles() -> void:
 	obstacles.clear()
 	for rock: Vector3 in rocks:
 		if rock.z > 0.:
 			obstacles.append(rock)
+	prop_collision.clear()
+	for prop:Dictionary in plan.get("props",[]):
+		if prop_active(prop): prop_collision.append(Layout.prop_bounds(prop))
+
+func _sync_prop_shadows()->void:
+	var boxes:=PackedVector4Array()
+	var heights:=PackedFloat32Array()
+	for prop:Dictionary in plan.get("props",[]):
+		var box:=Layout.prop_bounds(prop)
+		boxes.append(Vector4(box.position.x,box.position.y,box.end.x,box.end.y))
+		heights.append(DungeonProps.height(prop) if prop_active(prop) else 0.)
+	light.set_shader_parameter("solid_prop_count",boxes.size())
+	boxes.resize(DungeonProps.MAX_PROPS)
+	heights.resize(DungeonProps.MAX_PROPS)
+	light.set_shader_parameter("solid_prop_boxes",boxes)
+	light.set_shader_parameter("solid_prop_heights",heights)
+
+func refresh_prop_collision()->void:
+	var previous:=prop_collision.duplicate()
+	_register_obstacles()
+	_sync_prop_shadows()
+	# Smashing a prop changes only the cells intersecting its old
+	# expanded footprint. Rebuild such cells, not every route on the
+	# entire floor during the strike animation.
+	var changed:Array[Rect2]=[]
+	for box:Rect2 in previous:
+		if box not in prop_collision: changed.append(box)
+	for box:Rect2 in prop_collision:
+		if box not in previous: changed.append(box)
+	if grids.is_empty(): _build_routes()
+	else:
+		for radius:int in grids:
+			var grid:AStarGrid2D=grids[radius]
+			for box:Rect2 in changed:
+				var area:=box.grow(float(radius)+1.)
+				var first:=Vector2i(((area.position-grid.offset)/grid.cell_size).floor())
+				var last:=Vector2i(((area.end-grid.offset)/grid.cell_size).ceil())
+				for y in range(maxi(grid.region.position.y,first.y),mini(grid.region.end.y-1,last.y)+1):
+					for x in range(maxi(grid.region.position.x,first.x),mini(grid.region.end.x-1,last.x)+1):
+						var cell:=Vector2i(x,y)
+						var point:=grid.get_point_position(cell)
+						grid.set_point_solid(cell,point.distance_to(_resolve(point,radius+.35))>.1)
+	_sync_exit_path()
+
+func prop_for_id(id:String)->Dictionary:
+	for prop:Dictionary in plan.get("props",[]):
+		if prop.id==id or prop.get("fixture_id","")==id: return prop
+	return {}
+
+func prop_reachable(prop:Dictionary)->bool:
+	if not prop_active(prop): return _clear_path(player,prop.position)
+	# Interaction and attack rays aim at the closest exposed face, not
+	# the obstructed centre of their own collision box.
+	var box:=Layout.prop_bounds(prop)
+	var ray:Vector2=prop.position-player
+	if ray.length_squared()<.001: return false
+	var inv:=Vector2(1./(ray.x if absf(ray.x)>.0001 else .0001),1./(ray.y if absf(ray.y)>.0001 else .0001))
+	var first:=((box.position-player)*inv).min((box.end-player)*inv)
+	var t:=clampf(maxf(first.x,first.y)-.75/ray.length(),0.,1.)
+	return _clear_path(player,player+ray*t)
+
+func interaction_clear(at:Vector2,id:String="")->bool:
+	if id!="":
+		var prop:=prop_for_id(id)
+		if not prop.is_empty(): return prop_reachable(prop)
+	return _clear_path(player,at)
+
+func dropped_loot()->Array:
+	var result:=[]
+	for prop:Dictionary in plan.get("props",[]):
+		if floor_state.broken.has(prop.id) and not floor_state.opened.has(prop.id) and not prop.loot.is_empty():
+			result.append(prop)
+	return result
 
 func _spawn() -> void:
 	for source: Dictionary in plan.enemies:
@@ -249,8 +388,19 @@ func _devil(foe: Devil, dt: float) -> void:
 
 func _sweep() -> void:
 	super._sweep()
-	if swing_id == rubble_swing or painting.traced_id!=swing_id:
-		return
+	if painting.traced_id!=swing_id: return
+	var changed:=false
+	var props:Array=plan.get("props",[]).duplicate()
+	props.sort_custom(func(a,b): return player.distance_squared_to(a.position)<player.distance_squared_to(b.position))
+	for prop:Dictionary in props:
+		if not prop.breakable or not prop_active(prop): continue
+		if player.distance_to(prop.position)>240. or not prop_reachable(prop) or not painting.overlaps_prop(prop): continue
+		if break_prop(prop,false): changed=true
+	if changed:
+		refresh_prop_collision()
+		expedition.status="Smashed container. F to collect the loot."
+		expedition.checkpoint()
+	if swing_id==rubble_swing: return
 	for rubble: Dictionary in plan.breakables:
 		if floor_state.broken.has(rubble.id):
 			continue
@@ -263,6 +413,15 @@ func _sweep() -> void:
 		rubble_swing = swing_id
 		break_rubble(rubble)
 		break
+
+func break_prop(prop:Dictionary,refresh:=true)->bool:
+	if not prop.breakable or not prop_active(prop): return false
+	floor_state.broken[prop.id]=true
+	painting.burst_prop(prop,direction)
+	if refresh:
+		refresh_prop_collision()
+		expedition.checkpoint()
+	return true
 
 func break_rubble(rubble: Dictionary) -> void:
 	floor_state.broken[rubble.id] = true
@@ -292,6 +451,12 @@ func _sync_fixtures() -> void:
 		var rock: int = fixture.get("rock",-1)
 		lamps.append(Vector4(flame.x,flame.y,FIXTURE_RADII[fixture.kind],ground.y-flame.y))
 		var support: int = rock+walls.size() if rock>=0 else fixture.wall
+		if fixture.kind=="brazier":
+			var props:Array=plan.get("props",[])
+			for i in props.size():
+				if props[i].get("fixture_id","")==fixture.id:
+					support=DungeonProps.FIRST_OWNER+i
+					break
 		grounds.append(Vector3(ground.x,ground.y,support))
 	if floor_state.fire:
 		var ground := _fire_position()
@@ -398,12 +563,25 @@ func _candles(canvas, fixture: Dictionary, flames: bool) -> void:
 
 func visible_props(view: Rect2) -> Array:
 	var result := []
-	var area := view.grow(64.)
-	for cache: Dictionary in plan.containers:
-		if not floor_state.opened.has(cache.id) and area.has_point(cache.position):
-			result.append([cache.position+Vector2(0,9),{"kind":"chest"}])
+	var area := view.grow(100.)
+	var props:Array=plan.get("props",[])
+	for i in props.size():
+		var prop:Dictionary=props[i]
+		var foot:Vector2=prop.position
+		if not area.has_point(foot): continue
+		if prop_active(prop):
+			var payload:Dictionary={"kind":"solid","prop":prop,"index":i,"sort_position":foot}
+			if prop.kind=="brazier":
+				for fixture:Dictionary in plan.fixtures:
+					if fixture.id==prop.get("fixture_id",""):
+						payload.fixture=fixture
+						payload.lit=floor_state.lit_fixtures.has(fixture.id)
+						break
+			result.append([foot,payload])
+		elif floor_state.broken.has(prop.id) and not floor_state.opened.has(prop.id) and not prop.loot.is_empty():
+			result.append([foot,{"kind":"dropped_loot"}])
 	for fixture: Dictionary in plan.fixtures:
-		if area.has_point(fixture.sill) and fixture.kind!="torch":
+		if area.has_point(fixture.sill) and fixture.kind!="torch" and fixture.kind!="brazier":
 			result.append([_fixture_foot(fixture),{"kind":"fixture","fixture":fixture,
 				"sort_position":_fixture_ground(fixture),
 				"lit":floor_state.lit_fixtures.has(fixture.id)}])
@@ -411,23 +589,18 @@ func visible_props(view: Rect2) -> Array:
 		result.append([_fire_position(),{"kind":"camp","lit":floor_state.fire}])
 	return result
 
-func draw_prop(canvas, foot: Vector2, prop: Dictionary) -> void:
-	match prop.kind:
-		"chest":
-			_sprite(canvas,CHEST_ART,foot)
-		"camp":
-			canvas.draw_camp_logs(foot)
+func draw_prop(canvas, foot:Vector2, data:Dictionary)->void:
+	match data.kind:
+		"solid": canvas.draw_solid_prop(data.prop,data.index)
+		"dropped_loot": canvas.draw_loot_drop(foot)
+		"camp": canvas.draw_camp_logs(foot)
 		"fixture":
-			var fixture: Dictionary = prop.fixture
-			if fixture.kind=="candle":
-				_candles(canvas,fixture,false)
-				return
-			_sprite(canvas,BRAZIER,foot)
+			_candles(canvas,data.fixture,false)
 
 func _fixture_wick(fixture: Dictionary, foot: Vector2) -> Vector2:
 	if fixture.kind=="torch":
 		return foot+TORCH_WICK-TORCH_MOUNT_LIFT
-	return foot-Vector2(0,28.)
+	return foot-Vector2(0,31.)
 
 func draw_prop_flame(canvas, foot: Vector2, prop: Dictionary) -> void:
 	if prop.kind == "camp":

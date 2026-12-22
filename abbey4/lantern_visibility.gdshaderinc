@@ -1,5 +1,9 @@
 uniform vec4 walls[15];
 uniform vec3 rocks[11];
+uniform int solid_prop_count=0;
+uniform vec4 solid_prop_boxes[24]; // projected physical min/max
+uniform float solid_prop_heights[24]; // world-unit vertical occluder
+const int FIRST_PROP_OWNER=64;
 uniform vec3 wick = vec3(0.,0.,1.);
 uniform float carried_torch = 1.;
 uniform float brightness=1.;
@@ -75,6 +79,26 @@ float soft_visibility(vec2 src, vec2 target, int owner, int source_support, vec2
 		// Ease into the penumbra as the rock moves alongside the ray.
 		penumbra*=smoothstep(0.,rock.z,along);
 		visibility=min(visibility,smoothstep(0.,max(.01,penumbra),gap));
+	}
+	// Low rectangular props cast height-limited shadows, unlike full
+	// masonry. Match the physical footprint and ignore the receiving
+	// object or the source's own brazier. The existing eight-sample
+	// area emitter softens these shadow boundaries without another pass.
+	for (int i=0;i<solid_prop_count;i++) {
+		float roof=solid_prop_heights[i];
+		if (roof<=0. || i+FIRST_PROP_OWNER==owner || i+FIRST_PROP_OWNER==source_support) continue;
+		vec4 box=solid_prop_boxes[i];
+		if (hi.x<box.x || lo.x>box.z || hi.y<box.y || lo.y>box.w) continue;
+		vec2 inv=1./mix(ray,vec2(.0001),lessThan(abs(ray),vec2(.0001)));
+		vec2 t0=(box.xy-src)*inv;
+		vec2 t1=(box.zw-src)*inv;
+		vec2 lower=min(t0,t1), upper=max(t0,t1);
+		float enter=max(0.,max(lower.x,lower.y));
+		float leave=min(1.,min(upper.x,upper.y));
+		if (enter>=leave) continue;
+		float h0=mix(heights.x,heights.y,enter);
+		float h1=mix(heights.x,heights.y,leave);
+		if (min(h0,h1)<roof) return 0.;
 	}
 	return visibility;
 }

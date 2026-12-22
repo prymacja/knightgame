@@ -7,6 +7,7 @@ const CANTOR = preload("res://art/cantor.png")
 const DRAGON = preload("res://art/amphisbaena.png")
 const Wardrobe = preload("res://wardrobe.gd")
 const TorchFlame = preload("res://torch_flame.gd")
+const DungeonProps=preload("res://dungeon_prop_art.gd")
 var held_embers := {-1: TorchFlame.Emitter.new(9253), 1: TorchFlame.Emitter.new(78541)}
 var knight := Wardrobe.new()
 var echo_models := {}
@@ -89,6 +90,23 @@ func overlaps_rock(p: Vector2,r: float) -> bool:
 			var local:=Vector2i((point-trace_top)*.5)
 			if (knight.spark.get_pixelv(local).a>.13 or _sword_motion_zone(local)!=Wardrobe.SwordZone.NONE or _mace_motion_hit(local)) and Geometry2D.is_point_in_polygon(point,edge):
 				return true
+	return false
+
+# Strike the actual registered pigment silhouette, including the raised
+# front face of a box. The sweep and both transient fresh weapon masks
+# stay on the same native two-world-unit grid as the prop sprite.
+func overlaps_prop(prop:Dictionary) -> bool:
+	if not tracing or not DungeonProps.load_atlases(): return false
+	var sprite:=DungeonProps.dest(prop)
+	var area:=sprite.intersection(Rect2(trace_top,Vector2(knight.spark.get_size())*2.))
+	if not area.has_area(): return false
+	for y in range(floori(area.position.y*.5),ceili(area.end.y*.5)):
+		for x in range(floori(area.position.x*.5),ceili(area.end.x*.5)):
+			var point:=Vector2(x*2+1,y*2+1)
+			var local:=Vector2i((point-trace_top)*.5)
+			if not Rect2i(Vector2i.ZERO,knight.spark.get_size()).has_point(local): continue
+			if knight.spark.get_pixelv(local).a<=.13 and _sword_motion_zone(local)==Wardrobe.SwordZone.NONE and not _mace_motion_hit(local): continue
+			if DungeonProps.sample(prop,point).a>.5: return true
 	return false
 
 # Include fresh steel movement, never an old discarded fan. The game
@@ -304,6 +322,29 @@ func spill(at: Vector2, axis: Vector2, large: bool) -> void:
 		var v := axis.rotated(randf_range(-2.6,2.6))*randf_range(30.,135.)
 		sparks.append({"pos":at-Vector2(0,16),"v":v,"t":randf_range(.11,.29),"color":Color("9b2822"),"gold":false})
 
+func burst_prop(prop:Dictionary,axis:Vector2) -> void:
+	if not DungeonProps.load_atlases(): return
+	var sprite:=DungeonProps.cell(prop)
+	var image:=DungeonProps.pigment_image
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=hash([prop.id,game.swing_id])
+	var pixels:Array[Vector2i]=[]
+	for y in range(sprite.position.y+2,sprite.end.y-2):
+		for x in range(sprite.position.x+2,sprite.end.x-2):
+			var p:=Vector2i(x,y)
+			if image.get_pixelv(p).a>.5: pixels.append(p)
+	if pixels.is_empty(): return
+	for i in 18:
+		var p:Vector2i=pixels[rng.randi_range(0,pixels.size()-1)]
+		var size:=Vector2i(rng.randi_range(2,4),rng.randi_range(2,4))
+		var rect:=Rect2i(p-size/2,size).intersection(sprite)
+		var fragment:=image.get_region(rect)
+		var tint:=image.get_pixelv(p)
+		var at:=Vector2(prop.position)
+		var v:=axis.rotated(rng.randf_range(-2.2,2.2))*rng.randf_range(42.,170.)
+		chunks.append({"p":at,"v":v,"h":maxf(8.,DungeonProps.height(prop)*.65),"up":rng.randf_range(45.,138.),"r":float(size.x),"t":0.,
+			"color":tint,"debris":true,"fragment":ImageTexture.create_from_image(fragment)})
+
 func afterimage(at: Vector2, facing: Vector2) -> void:
 	echoes.append({"pos":at,"face":facing,"flip":1 if facing.x >= 0 else -1,"t":0.16})
 	sparks.append({"pos":at,"v":Vector2(randf_range(-17,17),-22),"t":0.21,"color":Color("857b68"),"gold":false})
@@ -321,9 +362,21 @@ func advance(dt: float) -> void:
 			c.h=0.
 			c.up*=-.34
 			c.v*=.54
-			paving.bleed(c.p,.5,false)
+			var debris:bool=c.get("debris",false)
+			if not debris: paving.bleed(c.p,.5,false)
 			if c.up<24. or c.t>1.:
-				paving._mark(c.p,c.r*2.,c.r,c.color.darkened(.27))
+				if debris:
+					# Settle the real sampled native grains as dry persistent
+					# marks, never using the flesh/blood material mask.
+					var fragment:Image=c.fragment.get_image()
+					for y in fragment.get_height():
+						for x in fragment.get_width():
+							var ink:=fragment.get_pixel(x,y)
+							if ink.a>.5:
+								ink.a=1.
+								paving._mark(Vector2(c.p)+(Vector2(x,y)-Vector2(fragment.get_size())*.5)*2.,2.,2.,ink.darkened(.28))
+					paving.queue_redraw()
+				else: paving._mark(c.p,c.r*2.,c.r,c.color.darkened(.27))
 				chunks.remove_at(i)
 	giant.advance(dt)
 	game.light.set_shader_parameter("bone_opacity",giant.opacity)
@@ -435,6 +488,21 @@ func draw_prop_sprite(texture: Texture2D, dest: Rect2, support := -1, brightness
 		metadata.g += .25/32.
 	draw_texture_rect_region(texture,dest,source,pigment)
 	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,dest,texture.get_rid(),source,metadata)
+
+# Draw one registered full-normal prop. Pigment uses native nearest
+# sampling; the material pass packs normal, height and owner in RGBA8.
+func draw_solid_prop(prop:Dictionary,index:int) -> void:
+	if not DungeonProps.load_atlases(): return
+	var dest:=DungeonProps.dest(prop)
+	var source:=Rect2(DungeonProps.cell(prop))
+	draw_texture_rect_region(DungeonProps.pigment_texture,dest,source,Color(1.,1.,0.))
+	var metadata:=Color(float(index)/255.,1.,.235)
+	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,dest,DungeonProps.material_texture.get_rid(),source,metadata)
+
+func draw_loot_drop(foot:Vector2) -> void:
+	var tex:=DungeonProps.loot_icon()
+	var size:=tex.get_size()*2.
+	draw_prop_sprite(tex,Rect2((foot-size*.5).snapped(Vector2(2,2)),size))
 
 # Draw one actual native texel in the paired ink/material buffers. A wall
 # spark has the same host clip as its flame; carried embers are covered by
@@ -594,6 +662,12 @@ func _draw() -> void:
 	if tracing: _trace_trail()
 	for c in chunks:
 		draw_rect(Rect2(c.p-Vector2(c.r,2),Vector2(c.r*2.,3)),Color(0,0,0,.4))
+		if c.get("debris",false):
+			var tex:Texture2D=c.fragment
+			var size:=tex.get_size()*2.
+			var top:Vector2=(Vector2(c.p)-Vector2(0,c.h)-size*.5).snapped(Vector2(2,2))
+			draw_prop_sprite(tex,Rect2(top,size),-1,Vector2.ONE,Rect2(),false,c.h)
+			continue
 		draw_set_transform(c.p-Vector2(0,c.h),c.t*(9.+c.r))
 		draw_rect(Rect2(-c.r,-2,c.r*2,4),c.color)
 		draw_rect(Rect2(-c.r,-2,c.r,2),c.color.lightened(.15))

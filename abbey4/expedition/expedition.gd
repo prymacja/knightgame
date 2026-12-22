@@ -386,6 +386,11 @@ func _nearby() -> Array:
 	for cache: Dictionary in stage.plan.containers:
 		if not stage.floor_state.opened.has(cache.id):
 			choices.append([cache.position, "loot", cache])
+	for drop:Dictionary in stage.dropped_loot():
+		# A broken original cache is already listed above; other smashed
+		# props leave their own persistent pick-up record.
+		if not drop.has("cache_id"):
+			choices.append([drop.position,"loot",drop])
 	for fixture: Dictionary in stage.plan.fixtures:
 		if not stage.floor_state.lit_fixtures.has(fixture.id):
 			choices.append([fixture.position, "fixture", fixture])
@@ -393,7 +398,8 @@ func _nearby() -> Array:
 	var distance := 62.
 	for choice: Array in choices:
 		var gap: float = stage.player.distance_to(choice[0])
-		if gap < distance and stage._clear_path(stage.player, choice[0]):
+		var id:String=choice[2].get("id","")
+		if gap < distance and stage.interaction_clear(choice[0],id):
 			nearest = choice
 			distance = gap
 	return nearest
@@ -431,12 +437,19 @@ func _interact() -> void:
 func open_cache(cache: Dictionary) -> bool:
 	if stage.floor_state.opened.has(cache.id):
 		return false
+	var prop:Dictionary=stage.prop_for_id(cache.id)
+	if not prop.is_empty() and (prop.loot.is_empty() or (not prop.has("cache_id") and stage.prop_active(prop))):
+		return false
+	var was_solid:bool=not prop.is_empty() and stage.prop_active(prop)
 	stage.floor_state.opened[cache.id] = true
+	if was_solid: stage.refresh_prop_collision()
 	var rewards := PackedStringArray()
 	for item: String in cache.loot:
 		var amount: int = cache.loot[item]
 		if item == "gold":
 			inventory.award_gold(amount)
+		elif item=="torch":
+			for i in amount: inventory.add_to_backpack("torch")
 		else:
 			run[item] = int(run.get(item,0))+amount
 		rewards.append("%d %s" % [amount, {"food":"rations","fuel":"oil"}.get(item,item)])

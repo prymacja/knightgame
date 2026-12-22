@@ -4,6 +4,17 @@ const VERSION := 1
 const FLOOR_COUNT := 4
 const WALL_LIMIT := 15
 const ROCK_LIMIT := 11
+const PROP_LIMIT := 24
+const PROP_KINDS := ["crate", "barrel", "chest", "furniture", "urn", "sarcophagus", "upright_sarcophagus", "brazier"]
+# Shared with the authored native sprite/material atlases. These are maximum
+# local half-extents in world units before rotation and .70 ground projection.
+const PROP_HALF := {
+	"crate": Vector2(13,13), "barrel": Vector2(12,12), "chest": Vector2(11,17),
+	"furniture": Vector2(17,15), "urn": Vector2(11,11),
+	"sarcophagus": Vector2(28,15), "upright_sarcophagus": Vector2(10,12),
+	"brazier": Vector2(13,13)
+}
+const ROUND_PROPS := ["barrel", "urn", "brazier"]
 const BOUNDS := Rect2(96, -400, 1440, 928)
 const CELL := 16
 const ROUTE_RADIUS := 20.
@@ -26,6 +37,9 @@ static func generate(seed_value: int, floor_index: int) -> Dictionary:
 		var plan := _layout(_roll(seed_value, floor_index, 1, attempt))
 		_populate(plan, seed_value, floor_index, attempt)
 		if _valid(plan) and _add_wall_features(plan, _roll(seed_value, floor_index, 7, attempt)):
+			# A completely separate stream decorates the already accepted
+			# layout. Props never re-roll saved rooms, foes, loot or fixtures.
+			_add_dungeon_props(plan, seed_value, floor_index, attempt)
 			return plan
 	return {}
 
@@ -282,6 +296,294 @@ static func _add_wall_features(plan: Dictionary, rng: RandomNumberGenerator) -> 
 		break
 	return true
 
+# Physical footprints correspond to the projected ground silhouette of the
+# 8-direction albedo/height/normal sprite, not the tall screen-space rectangle.
+static func prop_half_size(kind: String, heading: int) -> Vector2:
+	var half: Vector2 = PROP_HALF[kind]
+	if kind in ROUND_PROPS:
+		return Vector2(half.x, half.y * .70)
+	var theta := float(posmod(heading,8))*PI/4.
+	var c := absf(cos(theta))
+	var sn := absf(sin(theta))
+	return Vector2(c*half.x+sn*half.y,.70*(sn*half.x+c*half.y))
+
+static func prop_bounds(prop: Dictionary) -> Rect2:
+	var half: Vector2 = prop.half_size
+	var p: Vector2 = prop.position
+	return Rect2(p-half, half*2.)
+
+static func prop_boxes(props: Array) -> Array[Rect2]:
+	var result: Array[Rect2] = []
+	for prop: Dictionary in props:
+		result.append(prop_bounds(prop))
+	return result
+
+static func _prop(kind: String, heading: int, p: Vector2, id: String, loot: Dictionary, breakable := true) -> Dictionary:
+	return {
+		"id": id, "kind": kind, "position": p, "heading": heading,
+		"half_size": prop_half_size(kind, heading), "loot": loot,
+		"breakable": breakable, "wall_index": -1, "wall_normal": Vector2.ZERO
+	}
+
+static func _prop_loot(kind: String, depth: int, rng: RandomNumberGenerator) -> Dictionary:
+	match kind:
+		"crate", "barrel":
+			if rng.randf() < .35: return {"fuel": 1}
+			return {"food": 1} if rng.randf() < .65 else {"gold": 1+depth}
+		"furniture":
+			return {"gold": rng.randi_range(1,2)+depth}
+		"urn":
+			return {"potion": 1} if rng.randf()<.18 else ({"fuel": 1} if rng.randf()<.45 else {"gold": 1+depth})
+		"sarcophagus", "upright_sarcophagus":
+			return {"gold": rng.randi_range(2,4)+depth}
+	return {"gold": 1+depth}
+
+static func _box_gap(box: Rect2, point: Vector2) -> float:
+	return point.distance_to(point.clamp(box.position,box.end))
+
+static func _prop_clear(plan: Dictionary, candidate: Dictionary) -> bool:
+	var box := prop_bounds(candidate)
+	if not BOUNDS.grow(-1.).encloses(box): return false
+	for wall: Rect2 in plan.walls:
+		if box.grow(.5).intersects(wall): return false
+	for rock: Vector3 in plan.rocks:
+		if _box_gap(box, Vector2(rock.x, rock.y)) < rock.z+4.: return false
+	for prop: Dictionary in plan.props:
+		if box.grow(6.).intersects(prop_bounds(prop)): return false
+	for foe: Dictionary in plan.enemies:
+		if _box_gap(box,foe.position) < (38. if foe.sprite=="dragon" else 30.): return false
+	# Keep passages, interactions, and campfire approach clear, not just
+	# the two stair cells. A wall-adjacent prop cannot choke an arch.
+	for p: Vector2 in [plan.entry,plan.exit,plan.camp]:
+		if _box_gap(box,p)<66.: return false
+	for p: Vector2 in plan.doorways:
+		if _box_gap(box,p)<69.: return false
+	for feature: Dictionary in plan.gates + plan.fixtures:
+		if _box_gap(box,feature.position)<40. or _box_gap(box,feature.sill)<20.: return false
+	return true
+
+static func _wall_prop(plan: Dictionary, kind: String, cluster: Vector2, rng: RandomNumberGenerator) -> Dictionary:
+	var index := rng.randi_range(0,plan.walls.size()-1)
+	var wall: Rect2 = plan.walls[index]
+	var horizontal := wall.size.x>=wall.size.y*2.
+	if not horizontal and wall.size.y<wall.size.x*2.: return {}
+	var normal := (Vector2.DOWN if horizontal else Vector2.RIGHT) * (-1. if rng.randi_range(0,1)==0 else 1.)
+	var heading := posmod(roundi(normal.angle()/(PI/4.)),8)
+	# Lay the long axis of a horizontal coffin parallel to the masonry.
+	# Front-facing objects (chest/upright sarcophagus) face into the room.
+	if kind=="sarcophagus" or kind=="furniture": heading=posmod(heading+2,8)
+	var half := prop_half_size(kind,heading)
+	var tangent_half := half.x if horizontal else half.y
+	var low := (wall.position.x if horizontal else wall.position.y)+tangent_half+12.
+	var high := (wall.end.x if horizontal else wall.end.y)-tangent_half-12.
+	if ceilf(low*.5)>floorf(high*.5): return {}
+	var tangent := cluster.x if horizontal else cluster.y
+	if rng.randf()<.75:
+		tangent=clampf(tangent+rng.randf_range(-120.,120.),low,high)
+	else: tangent=rng.randf_range(low,high)
+	tangent = clampf(roundf(tangent*.5)*2.,ceilf(low*.5)*2.,floorf(high*.5)*2.)
+	# Round outward onto the native 2-world-unit grid, guaranteeing a
+	# physical 2--4 world unit gap instead of overlapping the wall.
+	var edge := (wall.end.y if normal.y>0. else wall.position.y) if horizontal else (wall.end.x if normal.x>0. else wall.position.x)
+	var signum := normal.y if horizontal else normal.x
+	var extent := half.y if horizontal else half.x
+	var normal_position := signum*ceilf((signum*edge+extent+2.)*.5)*2.
+	var position := Vector2(tangent,normal_position) if horizontal else Vector2(normal_position,tangent)
+	var prop := _prop(kind,heading,position,"",{},true)
+	prop.wall_index=index
+	prop.wall_normal=normal
+	return prop
+
+# A single candidate modifies only the grid cells covered by its footprint
+# plus player radius. Undo those changes if it closes any essential route.
+static func _mark_prop(grid: AStarGrid2D, box: Rect2, radius: float) -> Array[Vector2i]:
+	var changed: Array[Vector2i] = []
+	var blocked := box.grow(radius)
+	var first := Vector2i(((blocked.position-BOUNDS.position)/CELL).floor())
+	var last := Vector2i(((blocked.end-BOUNDS.position)/CELL).ceil())
+	for y in range(maxi(0,first.y),mini(grid.region.size.y-1,last.y)+1):
+		for x in range(maxi(0,first.x),mini(grid.region.size.x-1,last.x)+1):
+			var cell := Vector2i(x,y)
+			if not grid.is_point_solid(cell) and blocked.has_point(grid.get_point_position(cell)):
+				grid.set_point_solid(cell,true)
+				changed.append(cell)
+	return changed
+
+static func _undo_prop(grid: AStarGrid2D, changed: Array[Vector2i]) -> void:
+	for cell: Vector2i in changed:
+		grid.set_point_solid(cell,false)
+
+# Slab intersection with the finite approaching segment. Ignore the target
+# prop itself, but never count an accessible cell on the far side of a wall
+# as a usable interaction/strike approach.
+static func _segment_box(a: Vector2, b: Vector2, box: Rect2) -> bool:
+	var ray := b-a
+	if absf(ray.x)<.00001: ray.x=.00001
+	if absf(ray.y)<.00001: ray.y=.00001
+	var u := (box.position-a)/ray
+	var v := (box.end-a)/ray
+	var lo := u.min(v)
+	var hi := u.max(v)
+	return maxf(maxf(lo.x,lo.y),0.) < minf(minf(hi.x,hi.y),1.)
+
+static func _clear_prop_approach(plan: Dictionary, point: Vector2, prop: Dictionary) -> bool:
+	var at: Vector2 = prop.get("interaction_position",prop.position)
+	for wall: Rect2 in plan.walls:
+		if _segment_box(point,at,wall): return false
+	for rock: Vector3 in plan.rocks:
+		if Geometry2D.get_closest_point_to_segment(Vector2(rock.x,rock.y),point,at).distance_to(Vector2(rock.x,rock.y))<rock.z:
+			return false
+	for other: Dictionary in plan.props:
+		if other.id!=prop.id and _segment_box(point,at,prop_bounds(other)): return false
+	return true
+
+# A solid chest is not itself a walkable grid goal. Require at least one
+# reachable cell on its perimeter inside the same interaction radius.
+static func prop_approach(grid: AStarGrid2D, start: Vector2i, prop: Dictionary, plan: Dictionary = {}) -> Vector2:
+	var box := prop_bounds(prop)
+	var area := box.grow(ROUTE_RADIUS+CELL*2.)
+	var first := Vector2i(((area.position-BOUNDS.position)/CELL).floor())
+	var last := Vector2i(((area.end-BOUNDS.position)/CELL).ceil())
+	var nearest := Vector2.INF
+	var distance := 62. if prop.has("cache_id") or prop.has("fixture_id") else 82.
+	for y in range(maxi(0,first.y),mini(grid.region.size.y-1,last.y)+1):
+		for x in range(maxi(0,first.x),mini(grid.region.size.x-1,last.x)+1):
+			var cell := Vector2i(x,y)
+			if grid.is_point_solid(cell): continue
+			var p := grid.get_point_position(cell)
+			var at: Vector2 = prop.get("interaction_position",prop.position)
+			var gap: float = p.distance_to(at)
+			if gap>=distance: continue
+			if not plan.is_empty() and not _clear_prop_approach(plan,p,prop): continue
+			if grid.get_id_path(start,cell).is_empty(): continue
+			nearest=p
+			distance=gap
+	return nearest
+
+static func _route_reaches(grid: AStarGrid2D, from: Vector2i, p: Vector2) -> bool:
+	var to:=cell_at(p)
+	return grid.is_in_boundsv(to) and not grid.is_point_solid(to) and not grid.get_id_path(from,to).is_empty()
+
+static func _prop_routes_ok(plan: Dictionary, grid: AStarGrid2D, occupied: AStarGrid2D) -> bool:
+	var start := cell_at(plan.entry)
+	if grid.is_point_solid(start) or occupied.is_point_solid(start): return false
+	if not _route_reaches(grid,start,plan.exit) or not _route_reaches(occupied,start,plan.exit): return false
+	if not _route_reaches(grid,start,plan.camp): return false
+	for foe: Dictionary in plan.enemies:
+		if not _route_reaches(grid,start,foe.position): return false
+	for prop: Dictionary in plan.props:
+		if prop_approach(grid,start,prop,plan)==Vector2.INF: return false
+	return true
+
+# Match Floor.player_grid exactly without importing the runtime scene: the
+# player's extra masonry buffer is deliberately not part of legacy layout
+# acceptance or enemy routes. Prop footprints only receive the 11-unit
+# player radius, never the asymmetric wall padding.
+static func player_route_grid(plan: Dictionary) -> AStarGrid2D:
+	var padded := plan.duplicate()
+	var walls: Array[Rect2]=[]
+	for wall: Rect2 in plan.walls:
+		walls.append(wall.grow_individual(10.,0. if wall.size.x>=wall.size.y else 10.,10.,20.))
+	padded.walls=walls
+	return route_grid(padded,Vector2.INF,11.)
+
+# Same nearest-free-cell projection used by Abbey._cell. Gate interaction
+# points can sit on the padding, so direct cell_at is not always legal.
+static func nearest_cell(p: Vector2, routes: AStarGrid2D) -> Vector2i:
+	var cell := Vector2i(((p-routes.offset)/routes.cell_size).round())
+	var nearest := cell
+	var distance := INF
+	for y in range(cell.y-3,cell.y+4):
+		for x in range(cell.x-3,cell.x+4):
+			var k := Vector2i(x,y)
+			if routes.is_in_boundsv(k) and not routes.is_point_solid(k):
+				var gap := p.distance_squared_to(routes.get_point_position(k))
+				if gap<distance:
+					nearest=k
+					distance=gap
+	return nearest
+
+static func _player_reaches(grid: AStarGrid2D, start: Vector2i, p: Vector2) -> bool:
+	var to:=nearest_cell(p,grid)
+	return grid.is_in_boundsv(start) and grid.is_in_boundsv(to) and not grid.is_point_solid(start) and not grid.is_point_solid(to) and not grid.get_id_path(start,to).is_empty()
+
+static func _player_prop_routes_ok(plan: Dictionary, grid: AStarGrid2D) -> bool:
+	var start := nearest_cell(plan.entry,grid)
+	if not _player_reaches(grid,start,plan.exit) or not _player_reaches(grid,start,plan.camp): return false
+	for prop: Dictionary in plan.props:
+		if prop_approach(grid,start,prop,plan)==Vector2.INF: return false
+	return true
+
+static func _add_dungeon_props(plan: Dictionary, seed_value: int, depth: int, attempt: int) -> void:
+	var rng := _roll(seed_value,depth,11,attempt)
+	var loot_rng := _roll(seed_value,depth,12,attempt)
+	plan.props=[]
+	# IDs, centers, loot and the original interaction records are strictly
+	# preserved. Only their rendered bodies become real physical objects.
+	for cache: Dictionary in plan.containers:
+		var chest := _prop("chest",rng.randi_range(0,7),cache.position,cache.id,cache.loot.duplicate(),true)
+		chest.cache_id=cache.id
+		plan.props.append(chest)
+	for fixture: Dictionary in plan.fixtures:
+		if fixture.kind!="brazier": continue
+		var brazier := _prop("brazier",rng.randi_range(0,7),fixture.sill,"prop_"+String(fixture.id),{},false)
+		brazier.fixture_id=fixture.id
+		brazier.interaction_position=fixture.position
+		plan.props.append(brazier)
+	# Validate against a second grid with initial enemy bodies occupied.
+	var grid := route_grid(plan)
+	var occupied_plan := plan.duplicate()
+	occupied_plan.rocks = plan.rocks.duplicate()
+	for spawn: Dictionary in plan.enemies:
+		occupied_plan.rocks.append(Vector3(spawn.position.x,spawn.position.y,26. if spawn.sprite=="dragon" else 18.))
+	var occupied := route_grid(occupied_plan)
+	var player_grid := player_route_grid(plan)
+	# A handful of dense groupings instead of uniform scatter. Floor one is
+	# deliberately a gallery of every asset; others keep their depth theme.
+	var kinds: Array[String] = []
+	var pool: Array = ["crate","barrel","crate","furniture","barrel"] if depth<2 else ["urn","urn","sarcophagus","upright_sarcophagus","urn"]
+	if depth==0:
+		kinds.assign(["crate","barrel","furniture","urn","sarcophagus","upright_sarcophagus","crate","barrel","furniture","urn","sarcophagus","upright_sarcophagus"])
+	elif depth==1:
+		kinds.assign(["crate","barrel","furniture","crate","barrel","furniture"])
+	else:
+		kinds.assign(["urn","sarcophagus","upright_sarcophagus","urn","sarcophagus","upright_sarcophagus"])
+	while kinds.size()+plan.props.size()<PROP_LIMIT:
+		kinds.append(pool[rng.randi_range(0,pool.size()-1)])
+	var clusters: Array[Vector2] = []
+	for room: Vector2 in plan.rooms:
+		clusters.append((room+Vector2.from_angle(rng.randf()*TAU)*rng.randf_range(100.,162.)).snapped(Vector2(2,2)))
+	for i in kinds.size():
+		if plan.props.size()>=PROP_LIMIT: break
+		var kind: String=kinds[i]
+		var cluster: Vector2=clusters[(i/4+depth)%clusters.size()]
+		# Each group occupies a small area around one room; when a cramped
+		# cluster cannot fit a required item, spread to the next room.
+		for tries in 110:
+			var center: Vector2=cluster if tries<44 else clusters[(i/4+depth+tries/22)%clusters.size()]
+			var candidate: Dictionary
+			if kind=="upright_sarcophagus" or (tries<60 and rng.randf()<.52):
+				candidate=_wall_prop(plan,kind,center,rng)
+			else:
+				var p: Vector2=(center+Vector2.from_angle(rng.randf()*TAU)*rng.randf_range(10.,125. if tries<44 else 190.)).snapped(Vector2(2,2))
+				candidate=_prop(kind,rng.randi_range(0,7),p,"",{},true)
+			if candidate.is_empty(): continue
+			if tries<44 and candidate.position.distance_to(center)>285.: continue
+			if not _prop_clear(plan,candidate): continue
+			candidate.id="decor_%02d_%s" % [i,kind]
+			# Only consume the loot stream on an accepted position.
+			plan.props.append(candidate)
+			var changed := _mark_prop(grid,prop_bounds(candidate),ROUTE_RADIUS)
+			var changed_occupied := _mark_prop(occupied,prop_bounds(candidate),ROUTE_RADIUS)
+			var changed_player := _mark_prop(player_grid,prop_bounds(candidate),11.)
+			if _prop_routes_ok(plan,grid,occupied) and _player_prop_routes_ok(plan,player_grid):
+				candidate.loot=_prop_loot(kind,depth,loot_rng)
+				break
+			_undo_prop(grid,changed)
+			_undo_prop(occupied,changed_occupied)
+			_undo_prop(player_grid,changed_player)
+			plan.props.pop_back()
+
 static func route_grid(plan: Dictionary, blocked_door := Vector2.INF, radius := ROUTE_RADIUS) -> AStarGrid2D:
 	var grid := AStarGrid2D.new()
 	grid.region = Rect2i(Vector2i.ZERO, Vector2i(BOUNDS.size / CELL))
@@ -289,11 +591,20 @@ static func route_grid(plan: Dictionary, blocked_door := Vector2.INF, radius := 
 	grid.offset = BOUNDS.position
 	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	grid.update()
+	# Optional per-instance prop footprints; runtime passes only intact
+	# rectangles while generated plans derive them from their props.
+	var boxes: Array = plan.get("prop_boxes",prop_boxes(plan.get("props",[])))
 	for y in grid.region.size.y:
 		for x in grid.region.size.x:
 			var cell := Vector2i(x, y)
 			var p := grid.get_point_position(cell)
-			grid.set_point_solid(cell, (blocked_door != Vector2.INF and p.distance_to(blocked_door) < 75.) or not _clear(p, radius, plan.walls, plan.rocks))
+			var solid := (blocked_door != Vector2.INF and p.distance_to(blocked_door) < 75.) or not _clear(p, radius, plan.walls, plan.rocks)
+			if not solid:
+				for box: Rect2 in boxes:
+					if box.grow(radius).has_point(p):
+						solid=true
+						break
+			grid.set_point_solid(cell,solid)
 	return grid
 
 static func cell_at(p: Vector2) -> Vector2i:
