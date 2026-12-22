@@ -34,6 +34,14 @@ static func register(data: Dictionary, preview:=false) -> String:
 	var source:=Image.new()
 	if source.load_png_from_buffer(Marshalls.base64_to_raw(encoded))!=OK: return ""
 	if source.get_size()!=Vector2i(128,128): return ""
+	# New native plates carry a separate unweathered pigment image. On
+	# miniature shields and cloth, vote for actual tinctures, not the
+	# studio engraving grain. Older saved payloads still use their PNG.
+	var pigments:String=data.get("pigment_png","")
+	if not pigments.is_empty() and pigments.length()<=200000:
+		var flat:=Image.new()
+		if flat.load_png_from_buffer(Marshalls.base64_to_raw(pigments))==OK and flat.get_size()==Vector2i(128,128):
+			source=flat
 	# Subdue saturated editor tinctures while keeping light/dark contrasts.
 	for y in 128:
 		for x in 128:

@@ -1,0 +1,5950 @@
+{
+  "cell": 128,
+  "charges": 263,
+  "columns": 16,
+  "patterns": 232,
+  "plates": [
+    {
+      "id": "plain",
+      "index": 0,
+      "kind": "pattern",
+      "page": 0,
+      "rect": [
+        0,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "pale",
+      "index": 1,
+      "kind": "pattern",
+      "page": 0,
+      "rect": [
+        128,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "fess",
+      "index": 2,
+      "kind": "pattern",
+      "page": 0,
+      "rect": [
+        256,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "bend",
+      "index": 3,
+      "kind": "pattern",
+      "page": 0,
+      "rect": [
+        384,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "cross",
+      "index": 4,
+      "kind": "pattern",
+      "page": 0,
+      "rect": [
+        512,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "saltire",
+      "index": 5,
+      "kind": "pattern",
+      "page": 0,
+      "rect": [
+        640,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "chevron",
+      "index": 6,
+      "kind": "pattern",
+      "page": 0,
+      "rect": [
+        768,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "pile",
+      "index": 7,
+      "kind": "pattern",
+      "page": 0,
+      "rect": [
+        896,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "chief",
+      "index": 8,
+      "kind": "pattern",
+      "page": 0,
+      "rect": [
+        1024,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "bordure",
+      "index": 9,
+      "kind": "pattern",
+      "page": 0,
+      "rect": [
+        1152,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "canton",
+      "index": 10,
+      "kind": "pattern",
+      "page": 0,
+      "rect": [
+        1280,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "flaunches",
+      "index": 11,
+      "kind": "pattern",
+      "page": 0,
+      "rect": [
+        1408,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "chequy",
+      "index": 12,
+      "kind": "pattern",
+      "page": 0,
+      "rect": [
+        1536,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "barry",
+      "index": 13,
+      "kind": "pattern",
+      "page": 0,
+      "rect": [
+        1664,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "perpale",
+      "index": 14,
+      "kind": "pattern",
+      "page": 0,
+      "rect": [
+        1792,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "perfess",
+      "index": 15,
+      "kind": "pattern",
+      "page": 0,
+      "rect": [
+        1920,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "quarterly",
+      "index": 16,
+      "kind": "pattern",
+      "page": 0,
+      "rect": [
+        0,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "gyronny",
+      "index": 17,
+      "kind": "pattern",
+      "page": 0,
+      "rect": [
+        128,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "sinister",
+      "index": 18,
+      "kind": "pattern",
+      "page": 0,
+      "rect": [
+        256,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "lozengy",
+      "index": 19,
+      "kind": "pattern",
+      "page": 0,
+      "rect": [
+        384,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "persaltire",
+      "index": 20,
+      "kind": "pattern",
+      "page": 0,
+      "rect": [
+        512,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "paly",
+      "index": 21,
+      "kind": "pattern",
+      "page": 0,
+      "rect": [
+        640,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "bendy",
+      "index": 22,
+      "kind": "pattern",
+      "page": 0,
+      "rect": [
+        768,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "semy",
+      "index": 23,
+      "kind": "pattern",
+      "page": 0,
+      "rect": [
+        896,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ermine",
+      "index": 24,
+      "kind": "pattern",
+      "page": 0,
+      "rect": [
+        1024,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "vair",
+      "index": 25,
+      "kind": "pattern",
+      "page": 0,
+      "rect": [
+        1152,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "countervair",
+      "index": 26,
+      "kind": "pattern",
+      "page": 0,
+      "rect": [
+        1280,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "potent",
+      "index": 27,
+      "kind": "pattern",
+      "page": 0,
+      "rect": [
+        1408,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "counterpotent",
+      "index": 28,
+      "kind": "pattern",
+      "page": 0,
+      "rect": [
+        1536,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "barry-bendy",
+      "index": 29,
+      "kind": "pattern",
+      "page": 0,
+      "rect": [
+        1664,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "paly-bendy",
+      "index": 30,
+      "kind": "pattern",
+      "page": 0,
+      "rect": [
+        1792,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "papellony",
+      "index": 31,
+      "kind": "pattern",
+      "page": 0,
+      "rect": [
+        1920,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "plumetty",
+      "index": 32,
+      "kind": "pattern",
+      "page": 1,
+      "rect": [
+        0,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "fretty",
+      "index": 33,
+      "kind": "pattern",
+      "page": 1,
+      "rect": [
+        128,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "masoned",
+      "index": 34,
+      "kind": "pattern",
+      "page": 1,
+      "rect": [
+        256,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-bend",
+      "index": 35,
+      "kind": "pattern",
+      "page": 1,
+      "rect": [
+        384,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-bend-sinister",
+      "index": 36,
+      "kind": "pattern",
+      "page": 1,
+      "rect": [
+        512,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-chevron",
+      "index": 37,
+      "kind": "pattern",
+      "page": 1,
+      "rect": [
+        640,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-tierced-pale",
+      "index": 38,
+      "kind": "pattern",
+      "page": 1,
+      "rect": [
+        768,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-tierced-fess",
+      "index": 39,
+      "kind": "pattern",
+      "page": 1,
+      "rect": [
+        896,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-tierced-pall",
+      "index": 40,
+      "kind": "pattern",
+      "page": 1,
+      "rect": [
+        1024,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-tierced-pall-reversed",
+      "index": 41,
+      "kind": "pattern",
+      "page": 1,
+      "rect": [
+        1152,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-gyronny-12",
+      "index": 42,
+      "kind": "pattern",
+      "page": 1,
+      "rect": [
+        1280,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-fess-wavy",
+      "index": 43,
+      "kind": "pattern",
+      "page": 1,
+      "rect": [
+        1408,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-fess-indented",
+      "index": 44,
+      "kind": "pattern",
+      "page": 1,
+      "rect": [
+        1536,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-fess-embattled",
+      "index": 45,
+      "kind": "pattern",
+      "page": 1,
+      "rect": [
+        1664,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-fess-engrailed",
+      "index": 46,
+      "kind": "pattern",
+      "page": 1,
+      "rect": [
+        1792,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-fess-nebuly",
+      "index": 47,
+      "kind": "pattern",
+      "page": 1,
+      "rect": [
+        1920,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-fess-potenty",
+      "index": 48,
+      "kind": "pattern",
+      "page": 1,
+      "rect": [
+        0,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-fess-dovetailed",
+      "index": 49,
+      "kind": "pattern",
+      "page": 1,
+      "rect": [
+        128,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-fess-invected",
+      "index": 50,
+      "kind": "pattern",
+      "page": 1,
+      "rect": [
+        256,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-fess-dancetty",
+      "index": 51,
+      "kind": "pattern",
+      "page": 1,
+      "rect": [
+        384,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-pale-wavy",
+      "index": 52,
+      "kind": "pattern",
+      "page": 1,
+      "rect": [
+        512,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-pale-indented",
+      "index": 53,
+      "kind": "pattern",
+      "page": 1,
+      "rect": [
+        640,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-pale-embattled",
+      "index": 54,
+      "kind": "pattern",
+      "page": 1,
+      "rect": [
+        768,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-pale-engrailed",
+      "index": 55,
+      "kind": "pattern",
+      "page": 1,
+      "rect": [
+        896,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-pale-nebuly",
+      "index": 56,
+      "kind": "pattern",
+      "page": 1,
+      "rect": [
+        1024,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-pale-potenty",
+      "index": 57,
+      "kind": "pattern",
+      "page": 1,
+      "rect": [
+        1152,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-pale-dovetailed",
+      "index": 58,
+      "kind": "pattern",
+      "page": 1,
+      "rect": [
+        1280,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-pale-invected",
+      "index": 59,
+      "kind": "pattern",
+      "page": 1,
+      "rect": [
+        1408,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-pale-dancetty",
+      "index": 60,
+      "kind": "pattern",
+      "page": 1,
+      "rect": [
+        1536,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-bend-wavy",
+      "index": 61,
+      "kind": "pattern",
+      "page": 1,
+      "rect": [
+        1664,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-bend-indented",
+      "index": 62,
+      "kind": "pattern",
+      "page": 1,
+      "rect": [
+        1792,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-bend-embattled",
+      "index": 63,
+      "kind": "pattern",
+      "page": 1,
+      "rect": [
+        1920,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-bend-engrailed",
+      "index": 64,
+      "kind": "pattern",
+      "page": 2,
+      "rect": [
+        0,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-bend-nebuly",
+      "index": 65,
+      "kind": "pattern",
+      "page": 2,
+      "rect": [
+        128,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-bend-potenty",
+      "index": 66,
+      "kind": "pattern",
+      "page": 2,
+      "rect": [
+        256,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-bend-dovetailed",
+      "index": 67,
+      "kind": "pattern",
+      "page": 2,
+      "rect": [
+        384,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-bend-invected",
+      "index": 68,
+      "kind": "pattern",
+      "page": 2,
+      "rect": [
+        512,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-bend-dancetty",
+      "index": 69,
+      "kind": "pattern",
+      "page": 2,
+      "rect": [
+        640,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-bend-sinister-wavy",
+      "index": 70,
+      "kind": "pattern",
+      "page": 2,
+      "rect": [
+        768,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-bend-sinister-indented",
+      "index": 71,
+      "kind": "pattern",
+      "page": 2,
+      "rect": [
+        896,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-bend-sinister-embattled",
+      "index": 72,
+      "kind": "pattern",
+      "page": 2,
+      "rect": [
+        1024,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-bend-sinister-engrailed",
+      "index": 73,
+      "kind": "pattern",
+      "page": 2,
+      "rect": [
+        1152,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-bend-sinister-nebuly",
+      "index": 74,
+      "kind": "pattern",
+      "page": 2,
+      "rect": [
+        1280,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-bend-sinister-potenty",
+      "index": 75,
+      "kind": "pattern",
+      "page": 2,
+      "rect": [
+        1408,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-bend-sinister-dovetailed",
+      "index": 76,
+      "kind": "pattern",
+      "page": 2,
+      "rect": [
+        1536,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-bend-sinister-invected",
+      "index": 77,
+      "kind": "pattern",
+      "page": 2,
+      "rect": [
+        1664,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-bend-sinister-dancetty",
+      "index": 78,
+      "kind": "pattern",
+      "page": 2,
+      "rect": [
+        1792,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-chevron-wavy",
+      "index": 79,
+      "kind": "pattern",
+      "page": 2,
+      "rect": [
+        1920,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-chevron-indented",
+      "index": 80,
+      "kind": "pattern",
+      "page": 2,
+      "rect": [
+        0,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-chevron-embattled",
+      "index": 81,
+      "kind": "pattern",
+      "page": 2,
+      "rect": [
+        128,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-chevron-engrailed",
+      "index": 82,
+      "kind": "pattern",
+      "page": 2,
+      "rect": [
+        256,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-chevron-nebuly",
+      "index": 83,
+      "kind": "pattern",
+      "page": 2,
+      "rect": [
+        384,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-chevron-potenty",
+      "index": 84,
+      "kind": "pattern",
+      "page": 2,
+      "rect": [
+        512,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-chevron-dovetailed",
+      "index": 85,
+      "kind": "pattern",
+      "page": 2,
+      "rect": [
+        640,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-chevron-invected",
+      "index": 86,
+      "kind": "pattern",
+      "page": 2,
+      "rect": [
+        768,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-per-chevron-dancetty",
+      "index": 87,
+      "kind": "pattern",
+      "page": 2,
+      "rect": [
+        896,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-paly-6",
+      "index": 88,
+      "kind": "pattern",
+      "page": 2,
+      "rect": [
+        1024,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-barry-4",
+      "index": 89,
+      "kind": "pattern",
+      "page": 2,
+      "rect": [
+        1152,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-barry-6",
+      "index": 90,
+      "kind": "pattern",
+      "page": 2,
+      "rect": [
+        1280,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-barry-8",
+      "index": 91,
+      "kind": "pattern",
+      "page": 2,
+      "rect": [
+        1408,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-bendy-6",
+      "index": 92,
+      "kind": "pattern",
+      "page": 2,
+      "rect": [
+        1536,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-bendy-sinister-6",
+      "index": 93,
+      "kind": "pattern",
+      "page": 2,
+      "rect": [
+        1664,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-chevronny-6",
+      "index": 94,
+      "kind": "pattern",
+      "page": 2,
+      "rect": [
+        1792,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-chevronny-8",
+      "index": 95,
+      "kind": "pattern",
+      "page": 2,
+      "rect": [
+        1920,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-honeycomb",
+      "index": 96,
+      "kind": "pattern",
+      "page": 3,
+      "rect": [
+        0,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-fusilly",
+      "index": 97,
+      "kind": "pattern",
+      "page": 3,
+      "rect": [
+        128,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-barry-nebuly-6",
+      "index": 98,
+      "kind": "pattern",
+      "page": 3,
+      "rect": [
+        256,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-tapisse-wheat",
+      "index": 99,
+      "kind": "pattern",
+      "page": 3,
+      "rect": [
+        384,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-papellony-reversed",
+      "index": 100,
+      "kind": "pattern",
+      "page": 3,
+      "rect": [
+        512,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ermines",
+      "index": 101,
+      "kind": "pattern",
+      "page": 3,
+      "rect": [
+        640,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-erminois",
+      "index": 102,
+      "kind": "pattern",
+      "page": 3,
+      "rect": [
+        768,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-pean",
+      "index": 103,
+      "kind": "pattern",
+      "page": 3,
+      "rect": [
+        896,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-semy-fleur-de-lis",
+      "index": 104,
+      "kind": "pattern",
+      "page": 3,
+      "rect": [
+        1024,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-semy-rose",
+      "index": 105,
+      "kind": "pattern",
+      "page": 3,
+      "rect": [
+        1152,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-semy-cross-crosslet",
+      "index": 106,
+      "kind": "pattern",
+      "page": 3,
+      "rect": [
+        1280,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-semy-roundels",
+      "index": 107,
+      "kind": "pattern",
+      "page": 3,
+      "rect": [
+        1408,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-semy-billets",
+      "index": 108,
+      "kind": "pattern",
+      "page": 3,
+      "rect": [
+        1536,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-semy-annulets",
+      "index": 109,
+      "kind": "pattern",
+      "page": 3,
+      "rect": [
+        1664,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-semy-gouttes",
+      "index": 110,
+      "kind": "pattern",
+      "page": 3,
+      "rect": [
+        1792,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-semy-estoiles",
+      "index": 111,
+      "kind": "pattern",
+      "page": 3,
+      "rect": [
+        1920,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-pall",
+      "index": 112,
+      "kind": "pattern",
+      "page": 3,
+      "rect": [
+        0,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-pall-reversed",
+      "index": 113,
+      "kind": "pattern",
+      "page": 3,
+      "rect": [
+        128,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-quarter",
+      "index": 114,
+      "kind": "pattern",
+      "page": 3,
+      "rect": [
+        256,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-gyron",
+      "index": 115,
+      "kind": "pattern",
+      "page": 3,
+      "rect": [
+        384,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-lozenge",
+      "index": 116,
+      "kind": "pattern",
+      "page": 3,
+      "rect": [
+        512,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-inescutcheon",
+      "index": 117,
+      "kind": "pattern",
+      "page": 3,
+      "rect": [
+        640,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-pile-reversed",
+      "index": 118,
+      "kind": "pattern",
+      "page": 3,
+      "rect": [
+        768,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-orle",
+      "index": 119,
+      "kind": "pattern",
+      "page": 3,
+      "rect": [
+        896,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-base",
+      "index": 120,
+      "kind": "pattern",
+      "page": 3,
+      "rect": [
+        1024,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-tressure-flory",
+      "index": 121,
+      "kind": "pattern",
+      "page": 3,
+      "rect": [
+        1152,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-double-tressure-flory",
+      "index": 122,
+      "kind": "pattern",
+      "page": 3,
+      "rect": [
+        1280,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-pale-count-2",
+      "index": 123,
+      "kind": "pattern",
+      "page": 3,
+      "rect": [
+        1408,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-pale-count-4",
+      "index": 124,
+      "kind": "pattern",
+      "page": 3,
+      "rect": [
+        1536,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-fess-count-2",
+      "index": 125,
+      "kind": "pattern",
+      "page": 3,
+      "rect": [
+        1664,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-fess-count-3",
+      "index": 126,
+      "kind": "pattern",
+      "page": 3,
+      "rect": [
+        1792,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-bend-count-2",
+      "index": 127,
+      "kind": "pattern",
+      "page": 3,
+      "rect": [
+        1920,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-bend-count-3",
+      "index": 128,
+      "kind": "pattern",
+      "page": 4,
+      "rect": [
+        0,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-bend-count-4",
+      "index": 129,
+      "kind": "pattern",
+      "page": 4,
+      "rect": [
+        128,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-bend-sinister-count-2",
+      "index": 130,
+      "kind": "pattern",
+      "page": 4,
+      "rect": [
+        256,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-bend-sinister-count-3",
+      "index": 131,
+      "kind": "pattern",
+      "page": 4,
+      "rect": [
+        384,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-chevron-count-2",
+      "index": 132,
+      "kind": "pattern",
+      "page": 4,
+      "rect": [
+        512,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-chevron-count-3",
+      "index": 133,
+      "kind": "pattern",
+      "page": 4,
+      "rect": [
+        640,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-tressure",
+      "index": 134,
+      "kind": "pattern",
+      "page": 4,
+      "rect": [
+        768,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-double-tressure",
+      "index": 135,
+      "kind": "pattern",
+      "page": 4,
+      "rect": [
+        896,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-label-3",
+      "index": 136,
+      "kind": "pattern",
+      "page": 4,
+      "rect": [
+        1024,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-label-5",
+      "index": 137,
+      "kind": "pattern",
+      "page": 4,
+      "rect": [
+        1152,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-rustre",
+      "index": 138,
+      "kind": "pattern",
+      "page": 4,
+      "rect": [
+        1280,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ente-en-pointe",
+      "index": 139,
+      "kind": "pattern",
+      "page": 4,
+      "rect": [
+        1408,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-fillet-pile",
+      "index": 140,
+      "kind": "pattern",
+      "page": 4,
+      "rect": [
+        1536,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-fillet-pile-reversed",
+      "index": 141,
+      "kind": "pattern",
+      "page": 4,
+      "rect": [
+        1664,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-cross-wavy",
+      "index": 142,
+      "kind": "pattern",
+      "page": 4,
+      "rect": [
+        1792,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-cross-indented",
+      "index": 143,
+      "kind": "pattern",
+      "page": 4,
+      "rect": [
+        1920,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-cross-embattled",
+      "index": 144,
+      "kind": "pattern",
+      "page": 4,
+      "rect": [
+        0,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-cross-engrailed",
+      "index": 145,
+      "kind": "pattern",
+      "page": 4,
+      "rect": [
+        128,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-cross-nebuly",
+      "index": 146,
+      "kind": "pattern",
+      "page": 4,
+      "rect": [
+        256,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-cross-potenty",
+      "index": 147,
+      "kind": "pattern",
+      "page": 4,
+      "rect": [
+        384,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-cross-dovetailed",
+      "index": 148,
+      "kind": "pattern",
+      "page": 4,
+      "rect": [
+        512,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-cross-invected",
+      "index": 149,
+      "kind": "pattern",
+      "page": 4,
+      "rect": [
+        640,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-cross-dancetty",
+      "index": 150,
+      "kind": "pattern",
+      "page": 4,
+      "rect": [
+        768,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-chief-wavy",
+      "index": 151,
+      "kind": "pattern",
+      "page": 4,
+      "rect": [
+        896,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-chief-indented",
+      "index": 152,
+      "kind": "pattern",
+      "page": 4,
+      "rect": [
+        1024,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-chief-embattled",
+      "index": 153,
+      "kind": "pattern",
+      "page": 4,
+      "rect": [
+        1152,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-chief-engrailed",
+      "index": 154,
+      "kind": "pattern",
+      "page": 4,
+      "rect": [
+        1280,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-chief-nebuly",
+      "index": 155,
+      "kind": "pattern",
+      "page": 4,
+      "rect": [
+        1408,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-chief-potenty",
+      "index": 156,
+      "kind": "pattern",
+      "page": 4,
+      "rect": [
+        1536,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-chief-dovetailed",
+      "index": 157,
+      "kind": "pattern",
+      "page": 4,
+      "rect": [
+        1664,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-chief-invected",
+      "index": 158,
+      "kind": "pattern",
+      "page": 4,
+      "rect": [
+        1792,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-chief-dancetty",
+      "index": 159,
+      "kind": "pattern",
+      "page": 4,
+      "rect": [
+        1920,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-pale-wavy",
+      "index": 160,
+      "kind": "pattern",
+      "page": 5,
+      "rect": [
+        0,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-pale-indented",
+      "index": 161,
+      "kind": "pattern",
+      "page": 5,
+      "rect": [
+        128,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-pale-embattled",
+      "index": 162,
+      "kind": "pattern",
+      "page": 5,
+      "rect": [
+        256,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-pale-engrailed",
+      "index": 163,
+      "kind": "pattern",
+      "page": 5,
+      "rect": [
+        384,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-pale-nebuly",
+      "index": 164,
+      "kind": "pattern",
+      "page": 5,
+      "rect": [
+        512,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-pale-potenty",
+      "index": 165,
+      "kind": "pattern",
+      "page": 5,
+      "rect": [
+        640,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-pale-dovetailed",
+      "index": 166,
+      "kind": "pattern",
+      "page": 5,
+      "rect": [
+        768,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-pale-invected",
+      "index": 167,
+      "kind": "pattern",
+      "page": 5,
+      "rect": [
+        896,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-pale-dancetty",
+      "index": 168,
+      "kind": "pattern",
+      "page": 5,
+      "rect": [
+        1024,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-bend-wavy",
+      "index": 169,
+      "kind": "pattern",
+      "page": 5,
+      "rect": [
+        1152,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-bend-indented",
+      "index": 170,
+      "kind": "pattern",
+      "page": 5,
+      "rect": [
+        1280,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-bend-embattled",
+      "index": 171,
+      "kind": "pattern",
+      "page": 5,
+      "rect": [
+        1408,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-bend-engrailed",
+      "index": 172,
+      "kind": "pattern",
+      "page": 5,
+      "rect": [
+        1536,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-bend-nebuly",
+      "index": 173,
+      "kind": "pattern",
+      "page": 5,
+      "rect": [
+        1664,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-bend-potenty",
+      "index": 174,
+      "kind": "pattern",
+      "page": 5,
+      "rect": [
+        1792,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-bend-dovetailed",
+      "index": 175,
+      "kind": "pattern",
+      "page": 5,
+      "rect": [
+        1920,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-bend-invected",
+      "index": 176,
+      "kind": "pattern",
+      "page": 5,
+      "rect": [
+        0,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-bend-dancetty",
+      "index": 177,
+      "kind": "pattern",
+      "page": 5,
+      "rect": [
+        128,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-bend-sinister-wavy",
+      "index": 178,
+      "kind": "pattern",
+      "page": 5,
+      "rect": [
+        256,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-bend-sinister-indented",
+      "index": 179,
+      "kind": "pattern",
+      "page": 5,
+      "rect": [
+        384,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-bend-sinister-embattled",
+      "index": 180,
+      "kind": "pattern",
+      "page": 5,
+      "rect": [
+        512,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-bend-sinister-engrailed",
+      "index": 181,
+      "kind": "pattern",
+      "page": 5,
+      "rect": [
+        640,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-bend-sinister-nebuly",
+      "index": 182,
+      "kind": "pattern",
+      "page": 5,
+      "rect": [
+        768,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-bend-sinister-potenty",
+      "index": 183,
+      "kind": "pattern",
+      "page": 5,
+      "rect": [
+        896,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-bend-sinister-dovetailed",
+      "index": 184,
+      "kind": "pattern",
+      "page": 5,
+      "rect": [
+        1024,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-bend-sinister-invected",
+      "index": 185,
+      "kind": "pattern",
+      "page": 5,
+      "rect": [
+        1152,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-bend-sinister-dancetty",
+      "index": 186,
+      "kind": "pattern",
+      "page": 5,
+      "rect": [
+        1280,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-fess-wavy",
+      "index": 187,
+      "kind": "pattern",
+      "page": 5,
+      "rect": [
+        1408,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-fess-indented",
+      "index": 188,
+      "kind": "pattern",
+      "page": 5,
+      "rect": [
+        1536,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-fess-embattled",
+      "index": 189,
+      "kind": "pattern",
+      "page": 5,
+      "rect": [
+        1664,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-fess-engrailed",
+      "index": 190,
+      "kind": "pattern",
+      "page": 5,
+      "rect": [
+        1792,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-fess-nebuly",
+      "index": 191,
+      "kind": "pattern",
+      "page": 5,
+      "rect": [
+        1920,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-fess-potenty",
+      "index": 192,
+      "kind": "pattern",
+      "page": 6,
+      "rect": [
+        0,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-fess-dovetailed",
+      "index": 193,
+      "kind": "pattern",
+      "page": 6,
+      "rect": [
+        128,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-fess-invected",
+      "index": 194,
+      "kind": "pattern",
+      "page": 6,
+      "rect": [
+        256,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-fess-dancetty",
+      "index": 195,
+      "kind": "pattern",
+      "page": 6,
+      "rect": [
+        384,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-saltire-wavy",
+      "index": 196,
+      "kind": "pattern",
+      "page": 6,
+      "rect": [
+        512,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-saltire-indented",
+      "index": 197,
+      "kind": "pattern",
+      "page": 6,
+      "rect": [
+        640,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-saltire-embattled",
+      "index": 198,
+      "kind": "pattern",
+      "page": 6,
+      "rect": [
+        768,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-saltire-engrailed",
+      "index": 199,
+      "kind": "pattern",
+      "page": 6,
+      "rect": [
+        896,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-saltire-nebuly",
+      "index": 200,
+      "kind": "pattern",
+      "page": 6,
+      "rect": [
+        1024,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-saltire-potenty",
+      "index": 201,
+      "kind": "pattern",
+      "page": 6,
+      "rect": [
+        1152,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-saltire-dovetailed",
+      "index": 202,
+      "kind": "pattern",
+      "page": 6,
+      "rect": [
+        1280,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-saltire-invected",
+      "index": 203,
+      "kind": "pattern",
+      "page": 6,
+      "rect": [
+        1408,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-saltire-dancetty",
+      "index": 204,
+      "kind": "pattern",
+      "page": 6,
+      "rect": [
+        1536,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-chevron-wavy",
+      "index": 205,
+      "kind": "pattern",
+      "page": 6,
+      "rect": [
+        1664,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-chevron-indented",
+      "index": 206,
+      "kind": "pattern",
+      "page": 6,
+      "rect": [
+        1792,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-chevron-embattled",
+      "index": 207,
+      "kind": "pattern",
+      "page": 6,
+      "rect": [
+        1920,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-chevron-engrailed",
+      "index": 208,
+      "kind": "pattern",
+      "page": 6,
+      "rect": [
+        0,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-chevron-nebuly",
+      "index": 209,
+      "kind": "pattern",
+      "page": 6,
+      "rect": [
+        128,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-chevron-potenty",
+      "index": 210,
+      "kind": "pattern",
+      "page": 6,
+      "rect": [
+        256,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-chevron-dovetailed",
+      "index": 211,
+      "kind": "pattern",
+      "page": 6,
+      "rect": [
+        384,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-chevron-invected",
+      "index": 212,
+      "kind": "pattern",
+      "page": 6,
+      "rect": [
+        512,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-chevron-dancetty",
+      "index": 213,
+      "kind": "pattern",
+      "page": 6,
+      "rect": [
+        640,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-bordure-wavy",
+      "index": 214,
+      "kind": "pattern",
+      "page": 6,
+      "rect": [
+        768,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-bordure-indented",
+      "index": 215,
+      "kind": "pattern",
+      "page": 6,
+      "rect": [
+        896,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-bordure-embattled",
+      "index": 216,
+      "kind": "pattern",
+      "page": 6,
+      "rect": [
+        1024,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-bordure-engrailed",
+      "index": 217,
+      "kind": "pattern",
+      "page": 6,
+      "rect": [
+        1152,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-bordure-nebuly",
+      "index": 218,
+      "kind": "pattern",
+      "page": 6,
+      "rect": [
+        1280,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-bordure-potenty",
+      "index": 219,
+      "kind": "pattern",
+      "page": 6,
+      "rect": [
+        1408,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-bordure-dovetailed",
+      "index": 220,
+      "kind": "pattern",
+      "page": 6,
+      "rect": [
+        1536,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-bordure-invected",
+      "index": 221,
+      "kind": "pattern",
+      "page": 6,
+      "rect": [
+        1664,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-bordure-dancetty",
+      "index": 222,
+      "kind": "pattern",
+      "page": 6,
+      "rect": [
+        1792,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-pile-wavy",
+      "index": 223,
+      "kind": "pattern",
+      "page": 6,
+      "rect": [
+        1920,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-pile-indented",
+      "index": 224,
+      "kind": "pattern",
+      "page": 7,
+      "rect": [
+        0,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-pile-embattled",
+      "index": 225,
+      "kind": "pattern",
+      "page": 7,
+      "rect": [
+        128,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-pile-engrailed",
+      "index": 226,
+      "kind": "pattern",
+      "page": 7,
+      "rect": [
+        256,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-pile-nebuly",
+      "index": 227,
+      "kind": "pattern",
+      "page": 7,
+      "rect": [
+        384,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-pile-potenty",
+      "index": 228,
+      "kind": "pattern",
+      "page": 7,
+      "rect": [
+        512,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-pile-dovetailed",
+      "index": 229,
+      "kind": "pattern",
+      "page": 7,
+      "rect": [
+        640,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-pile-invected",
+      "index": 230,
+      "kind": "pattern",
+      "page": 7,
+      "rect": [
+        768,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ih-pattern-ordinary-pile-dancetty",
+      "index": 231,
+      "kind": "pattern",
+      "page": 7,
+      "rect": [
+        896,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-arm-embowed-3",
+      "index": 232,
+      "kind": "charge",
+      "page": 7,
+      "rect": [
+        1024,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "extra-bat-sejant-1",
+      "index": 233,
+      "kind": "charge",
+      "page": 7,
+      "rect": [
+        1152,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "bear-rampant-8",
+      "index": 234,
+      "kind": "charge",
+      "page": 7,
+      "rect": [
+        1280,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "extra-beaver-passant-1",
+      "index": 235,
+      "kind": "charge",
+      "page": 7,
+      "rect": [
+        1408,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "extra-bee-1",
+      "index": 236,
+      "kind": "charge",
+      "page": 7,
+      "rect": [
+        1536,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "boar-s-head-cabossed-2",
+      "index": 237,
+      "kind": "charge",
+      "page": 7,
+      "rect": [
+        1664,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-boar-s-head-erased-4",
+      "index": 238,
+      "kind": "charge",
+      "page": 7,
+      "rect": [
+        1792,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "reference-bull-s-head-cabossed",
+      "index": 239,
+      "kind": "charge",
+      "page": 7,
+      "rect": [
+        1920,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-calf-passant",
+      "index": 240,
+      "kind": "charge",
+      "page": 7,
+      "rect": [
+        0,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "extra-cock-6",
+      "index": 241,
+      "kind": "charge",
+      "page": 7,
+      "rect": [
+        128,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-cocks-head-erased-1",
+      "index": 242,
+      "kind": "charge",
+      "page": 7,
+      "rect": [
+        256,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "site-cockatrice",
+      "index": 243,
+      "kind": "charge",
+      "page": 7,
+      "rect": [
+        384,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "extra-crab-statant-1",
+      "index": 244,
+      "kind": "charge",
+      "page": 7,
+      "rect": [
+        512,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "site-demi-eagle",
+      "index": 245,
+      "kind": "charge",
+      "page": 7,
+      "rect": [
+        640,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "extra-dolphin-6",
+      "index": 246,
+      "kind": "charge",
+      "page": 7,
+      "rect": [
+        768,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "medieval-dolphin",
+      "index": 247,
+      "kind": "charge",
+      "page": 7,
+      "rect": [
+        896,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "site-double-headed-eagle",
+      "index": 248,
+      "kind": "charge",
+      "page": 7,
+      "rect": [
+        1024,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "dragon-7",
+      "index": 249,
+      "kind": "charge",
+      "page": 7,
+      "rect": [
+        1152,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "dragon-1",
+      "index": 250,
+      "kind": "charge",
+      "page": 7,
+      "rect": [
+        1280,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "dragon-5",
+      "index": 251,
+      "kind": "charge",
+      "page": 7,
+      "rect": [
+        1408,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "eagle-1",
+      "index": 252,
+      "kind": "charge",
+      "page": 7,
+      "rect": [
+        1536,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "eagle-2",
+      "index": 253,
+      "kind": "charge",
+      "page": 7,
+      "rect": [
+        1664,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-eagle-rising-2",
+      "index": 254,
+      "kind": "charge",
+      "page": 7,
+      "rect": [
+        1792,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-eagle-trussing-an-infant",
+      "index": 255,
+      "kind": "charge",
+      "page": 7,
+      "rect": [
+        1920,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "site-eagle-wing",
+      "index": 256,
+      "kind": "charge",
+      "page": 8,
+      "rect": [
+        0,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-eagles-head-erased-2",
+      "index": 257,
+      "kind": "charge",
+      "page": 8,
+      "rect": [
+        128,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-falcons-head-erased-1",
+      "index": 258,
+      "kind": "charge",
+      "page": 8,
+      "rect": [
+        256,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "reference-fish",
+      "index": 259,
+      "kind": "charge",
+      "page": 8,
+      "rect": [
+        384,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "extra-fox-statant-3",
+      "index": 260,
+      "kind": "charge",
+      "page": 8,
+      "rect": [
+        512,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "frog",
+      "index": 261,
+      "kind": "charge",
+      "page": 8,
+      "rect": [
+        640,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "griffin-1",
+      "index": 262,
+      "kind": "charge",
+      "page": 8,
+      "rect": [
+        768,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "reference-griffin-passant",
+      "index": 263,
+      "kind": "charge",
+      "page": 8,
+      "rect": [
+        896,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-hand-couped-1",
+      "index": 264,
+      "kind": "charge",
+      "page": 8,
+      "rect": [
+        1024,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "extra-hedgehog-5",
+      "index": 265,
+      "kind": "charge",
+      "page": 8,
+      "rect": [
+        1152,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "herring",
+      "index": 266,
+      "kind": "charge",
+      "page": 8,
+      "rect": [
+        1280,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "reference-horse-passant",
+      "index": 267,
+      "kind": "charge",
+      "page": 8,
+      "rect": [
+        1408,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "extra-horse-salient-1",
+      "index": 268,
+      "kind": "charge",
+      "page": 8,
+      "rect": [
+        1536,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-horses-head-erased",
+      "index": 269,
+      "kind": "charge",
+      "page": 8,
+      "rect": [
+        1664,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "leopards-head",
+      "index": 270,
+      "kind": "charge",
+      "page": 8,
+      "rect": [
+        1792,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-lion-couchant-2",
+      "index": 271,
+      "kind": "charge",
+      "page": 8,
+      "rect": [
+        1920,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "medieval-lion-couchant",
+      "index": 272,
+      "kind": "charge",
+      "page": 8,
+      "rect": [
+        0,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "medieval-lion-couchant-head-lowered",
+      "index": 273,
+      "kind": "charge",
+      "page": 8,
+      "rect": [
+        128,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "reference-lion-courant",
+      "index": 274,
+      "kind": "charge",
+      "page": 8,
+      "rect": [
+        256,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "site-lion-coward",
+      "index": 275,
+      "kind": "charge",
+      "page": 8,
+      "rect": [
+        384,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "site-lion-dormant",
+      "index": 276,
+      "kind": "charge",
+      "page": 8,
+      "rect": [
+        512,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "reference-lion-guardant",
+      "index": 277,
+      "kind": "charge",
+      "page": 8,
+      "rect": [
+        640,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "medieval-lion-guardant",
+      "index": 278,
+      "kind": "charge",
+      "page": 8,
+      "rect": [
+        768,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-lion-passant-6",
+      "index": 279,
+      "kind": "charge",
+      "page": 8,
+      "rect": [
+        896,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "lion-passant-1",
+      "index": 280,
+      "kind": "charge",
+      "page": 8,
+      "rect": [
+        1024,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-lion-passant-guardant-4",
+      "index": 281,
+      "kind": "charge",
+      "page": 8,
+      "rect": [
+        1152,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "reference-lion-passant-reguardant",
+      "index": 282,
+      "kind": "charge",
+      "page": 8,
+      "rect": [
+        1280,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "reference-lion-queue-forchy",
+      "index": 283,
+      "kind": "charge",
+      "page": 8,
+      "rect": [
+        1408,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "reference-lion-queue-nowed",
+      "index": 284,
+      "kind": "charge",
+      "page": 8,
+      "rect": [
+        1536,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "medieval-lion-queue-nowed",
+      "index": 285,
+      "kind": "charge",
+      "page": 8,
+      "rect": [
+        1664,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "site-lion-tail-saltire",
+      "index": 286,
+      "kind": "charge",
+      "page": 8,
+      "rect": [
+        1792,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "lion-1",
+      "index": 287,
+      "kind": "charge",
+      "page": 8,
+      "rect": [
+        1920,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-lion-2",
+      "index": 288,
+      "kind": "charge",
+      "page": 9,
+      "rect": [
+        0,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "lion-8",
+      "index": 289,
+      "kind": "charge",
+      "page": 9,
+      "rect": [
+        128,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-lion-13",
+      "index": 290,
+      "kind": "charge",
+      "page": 9,
+      "rect": [
+        256,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "reference-lion-regardant",
+      "index": 291,
+      "kind": "charge",
+      "page": 9,
+      "rect": [
+        384,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "medieval-lion-regardant",
+      "index": 292,
+      "kind": "charge",
+      "page": 9,
+      "rect": [
+        512,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "reference-lion-salient",
+      "index": 293,
+      "kind": "charge",
+      "page": 9,
+      "rect": [
+        640,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "reference-lion-sejant",
+      "index": 294,
+      "kind": "charge",
+      "page": 9,
+      "rect": [
+        768,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "reference-lion-sejant-erect",
+      "index": 295,
+      "kind": "charge",
+      "page": 9,
+      "rect": [
+        896,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "reference-lion-sejant-guardant",
+      "index": 296,
+      "kind": "charge",
+      "page": 9,
+      "rect": [
+        1024,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "medieval-lion-sejant-guardant",
+      "index": 297,
+      "kind": "charge",
+      "page": 9,
+      "rect": [
+        1152,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "medieval-lion-sejant-regardant",
+      "index": 298,
+      "kind": "charge",
+      "page": 9,
+      "rect": [
+        1280,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "reference-lion-statant",
+      "index": 299,
+      "kind": "charge",
+      "page": 9,
+      "rect": [
+        1408,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "reference-lion-statant-guardant",
+      "index": 300,
+      "kind": "charge",
+      "page": 9,
+      "rect": [
+        1536,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "medieval-lion-statant-guardant",
+      "index": 301,
+      "kind": "charge",
+      "page": 9,
+      "rect": [
+        1664,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "site-lion-statant-regardant",
+      "index": 302,
+      "kind": "charge",
+      "page": 9,
+      "rect": [
+        1792,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "site-lions-gamb",
+      "index": 303,
+      "kind": "charge",
+      "page": 9,
+      "rect": [
+        1920,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "site-lizard",
+      "index": 304,
+      "kind": "charge",
+      "page": 9,
+      "rect": [
+        0,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-martlet-1",
+      "index": 305,
+      "kind": "charge",
+      "page": 9,
+      "rect": [
+        128,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "reference-mermaid",
+      "index": 306,
+      "kind": "charge",
+      "page": 9,
+      "rect": [
+        256,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "reference-natural-dolphin",
+      "index": 307,
+      "kind": "charge",
+      "page": 9,
+      "rect": [
+        384,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "extra-owl-12",
+      "index": 308,
+      "kind": "charge",
+      "page": 9,
+      "rect": [
+        512,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-paschal-lamb",
+      "index": 309,
+      "kind": "charge",
+      "page": 9,
+      "rect": [
+        640,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "extra-peacock-3",
+      "index": 310,
+      "kind": "charge",
+      "page": 9,
+      "rect": [
+        768,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "reference-pelican-in-its-piety",
+      "index": 311,
+      "kind": "charge",
+      "page": 9,
+      "rect": [
+        896,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "pike",
+      "index": 312,
+      "kind": "charge",
+      "page": 9,
+      "rect": [
+        1024,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "extra-rabbit-statant-1",
+      "index": 313,
+      "kind": "charge",
+      "page": 9,
+      "rect": [
+        1152,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-ravens-head-erased-1",
+      "index": 314,
+      "kind": "charge",
+      "page": 9,
+      "rect": [
+        1280,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-salamander-1",
+      "index": 315,
+      "kind": "charge",
+      "page": 9,
+      "rect": [
+        1408,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "extra-salmon-haurient-1",
+      "index": 316,
+      "kind": "charge",
+      "page": 9,
+      "rect": [
+        1536,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "site-sea-dog",
+      "index": 317,
+      "kind": "charge",
+      "page": 9,
+      "rect": [
+        1664,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "site-sea-horse",
+      "index": 318,
+      "kind": "charge",
+      "page": 9,
+      "rect": [
+        1792,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "site-sea-lion",
+      "index": 319,
+      "kind": "charge",
+      "page": 9,
+      "rect": [
+        1920,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "site-sea-wolf",
+      "index": 320,
+      "kind": "charge",
+      "page": 10,
+      "rect": [
+        0,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "site-serpent-erect",
+      "index": 321,
+      "kind": "charge",
+      "page": 10,
+      "rect": [
+        128,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "site-serpent-glissant",
+      "index": 322,
+      "kind": "charge",
+      "page": 10,
+      "rect": [
+        256,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-squirrel-2",
+      "index": 323,
+      "kind": "charge",
+      "page": 10,
+      "rect": [
+        384,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "site-stag-antlers",
+      "index": 324,
+      "kind": "charge",
+      "page": 10,
+      "rect": [
+        512,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "stag-courant-1",
+      "index": 325,
+      "kind": "charge",
+      "page": 10,
+      "rect": [
+        640,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-stags-head-cabossed-4",
+      "index": 326,
+      "kind": "charge",
+      "page": 10,
+      "rect": [
+        768,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "extra-swan-4",
+      "index": 327,
+      "kind": "charge",
+      "page": 10,
+      "rect": [
+        896,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "site-heraldic-tyger",
+      "index": 328,
+      "kind": "charge",
+      "page": 10,
+      "rect": [
+        1024,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "unicorn-1",
+      "index": 329,
+      "kind": "charge",
+      "page": 10,
+      "rect": [
+        1152,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "extra-whale-2",
+      "index": 330,
+      "kind": "charge",
+      "page": 10,
+      "rect": [
+        1280,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "wolf-rampant-1",
+      "index": 331,
+      "kind": "charge",
+      "page": 10,
+      "rect": [
+        1408,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "reference-wolf-s-head-cabossed",
+      "index": 332,
+      "kind": "charge",
+      "page": 10,
+      "rect": [
+        1536,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "reference-wolf-s-head-erased",
+      "index": 333,
+      "kind": "charge",
+      "page": 10,
+      "rect": [
+        1664,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "reference-wyvern",
+      "index": 334,
+      "kind": "charge",
+      "page": 10,
+      "rect": [
+        1792,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "reference-wyvern-erect",
+      "index": 335,
+      "kind": "charge",
+      "page": 10,
+      "rect": [
+        1920,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "anchor-1",
+      "index": 336,
+      "kind": "charge",
+      "page": 10,
+      "rect": [
+        0,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "arrow",
+      "index": 337,
+      "kind": "charge",
+      "page": 10,
+      "rect": [
+        128,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "medieval-axe",
+      "index": 338,
+      "kind": "charge",
+      "page": 10,
+      "rect": [
+        256,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "site-bell",
+      "index": 339,
+      "kind": "charge",
+      "page": 10,
+      "rect": [
+        384,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-bow-2",
+      "index": 340,
+      "kind": "charge",
+      "page": 10,
+      "rect": [
+        512,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-buckle-5",
+      "index": 341,
+      "kind": "charge",
+      "page": 10,
+      "rect": [
+        640,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-buckle-2",
+      "index": 342,
+      "kind": "charge",
+      "page": 10,
+      "rect": [
+        768,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "castle-3",
+      "index": 343,
+      "kind": "charge",
+      "page": 10,
+      "rect": [
+        896,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "extra-castle-14",
+      "index": 344,
+      "kind": "charge",
+      "page": 10,
+      "rect": [
+        1024,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-chain-1",
+      "index": 345,
+      "kind": "charge",
+      "page": 10,
+      "rect": [
+        1152,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "chess-rook",
+      "index": 346,
+      "kind": "charge",
+      "page": 10,
+      "rect": [
+        1280,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "site-church",
+      "index": 347,
+      "kind": "charge",
+      "page": 10,
+      "rect": [
+        1408,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-closed-book-1",
+      "index": 348,
+      "kind": "charge",
+      "page": 10,
+      "rect": [
+        1536,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "covered-cup",
+      "index": 349,
+      "kind": "charge",
+      "page": 10,
+      "rect": [
+        1664,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-covered-tankard-1",
+      "index": 350,
+      "kind": "charge",
+      "page": 10,
+      "rect": [
+        1792,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-crossbow-1",
+      "index": 351,
+      "kind": "charge",
+      "page": 10,
+      "rect": [
+        1920,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-crozier-3",
+      "index": 352,
+      "kind": "charge",
+      "page": 11,
+      "rect": [
+        0,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-cushion-2",
+      "index": 353,
+      "kind": "charge",
+      "page": 11,
+      "rect": [
+        128,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "extra-double-cup-3",
+      "index": 354,
+      "kind": "charge",
+      "page": 11,
+      "rect": [
+        256,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "site-drum",
+      "index": 355,
+      "kind": "charge",
+      "page": 11,
+      "rect": [
+        384,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "reference-fasces",
+      "index": 356,
+      "kind": "charge",
+      "page": 11,
+      "rect": [
+        512,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "site-ceremonial-mace",
+      "index": 357,
+      "kind": "charge",
+      "page": 11,
+      "rect": [
+        640,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-fleece-1",
+      "index": 358,
+      "kind": "charge",
+      "page": 11,
+      "rect": [
+        768,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "extra-gonfalon-2",
+      "index": 359,
+      "kind": "charge",
+      "page": 11,
+      "rect": [
+        896,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-hammer-8",
+      "index": 360,
+      "kind": "charge",
+      "page": 11,
+      "rect": [
+        1024,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "extra-hand-mirror-2",
+      "index": 361,
+      "kind": "charge",
+      "page": 11,
+      "rect": [
+        1152,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "harp-4",
+      "index": 362,
+      "kind": "charge",
+      "page": 11,
+      "rect": [
+        1280,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-helm-affronty-1",
+      "index": 363,
+      "kind": "charge",
+      "page": 11,
+      "rect": [
+        1408,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "key-1",
+      "index": 364,
+      "kind": "charge",
+      "page": 11,
+      "rect": [
+        1536,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "extra-ladder-2",
+      "index": 365,
+      "kind": "charge",
+      "page": 11,
+      "rect": [
+        1664,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-lymphad-1",
+      "index": 366,
+      "kind": "charge",
+      "page": 11,
+      "rect": [
+        1792,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "site-maunch",
+      "index": 367,
+      "kind": "charge",
+      "page": 11,
+      "rect": [
+        1920,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "medieval-mitre",
+      "index": 368,
+      "kind": "charge",
+      "page": 11,
+      "rect": [
+        0,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-open-book-1",
+      "index": 369,
+      "kind": "charge",
+      "page": 11,
+      "rect": [
+        128,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "extra-arch-with-open-doors-1",
+      "index": 370,
+      "kind": "charge",
+      "page": 11,
+      "rect": [
+        256,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-pick-2",
+      "index": 371,
+      "kind": "charge",
+      "page": 11,
+      "rect": [
+        384,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "site-portcullis",
+      "index": 372,
+      "kind": "charge",
+      "page": 11,
+      "rect": [
+        512,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "site-ragged-staff",
+      "index": 373,
+      "kind": "charge",
+      "page": 11,
+      "rect": [
+        640,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "shinbone",
+      "index": 374,
+      "kind": "charge",
+      "page": 11,
+      "rect": [
+        768,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-spade-1",
+      "index": 375,
+      "kind": "charge",
+      "page": 11,
+      "rect": [
+        896,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "site-spur",
+      "index": 376,
+      "kind": "charge",
+      "page": 11,
+      "rect": [
+        1024,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "sword-3",
+      "index": 377,
+      "kind": "charge",
+      "page": 11,
+      "rect": [
+        1152,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "tower-1",
+      "index": 378,
+      "kind": "charge",
+      "page": 11,
+      "rect": [
+        1280,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "site-trumpet",
+      "index": 379,
+      "kind": "charge",
+      "page": 11,
+      "rect": [
+        1408,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "tun",
+      "index": 380,
+      "kind": "charge",
+      "page": 11,
+      "rect": [
+        1536,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-water-bouget-8",
+      "index": 381,
+      "kind": "charge",
+      "page": 11,
+      "rect": [
+        1664,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "extra-wheel-2",
+      "index": 382,
+      "kind": "charge",
+      "page": 11,
+      "rect": [
+        1792,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "extra-yoke-2",
+      "index": 383,
+      "kind": "charge",
+      "page": 11,
+      "rect": [
+        1920,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "acorn-slipped-and-leaved",
+      "index": 384,
+      "kind": "charge",
+      "page": 12,
+      "rect": [
+        0,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "site-apple",
+      "index": 385,
+      "kind": "charge",
+      "page": 12,
+      "rect": [
+        128,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "site-bunch-of-grapes",
+      "index": 386,
+      "kind": "charge",
+      "page": 12,
+      "rect": [
+        256,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-cinquefoil-2",
+      "index": 387,
+      "kind": "charge",
+      "page": 12,
+      "rect": [
+        384,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "crancelin",
+      "index": 388,
+      "kind": "charge",
+      "page": 12,
+      "rect": [
+        512,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "fleur-de-lys-3",
+      "index": 389,
+      "kind": "charge",
+      "page": 12,
+      "rect": [
+        640,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "extra-floral-vine-1",
+      "index": 390,
+      "kind": "charge",
+      "page": 12,
+      "rect": [
+        768,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-garb-of-wheat-3",
+      "index": 391,
+      "kind": "charge",
+      "page": 12,
+      "rect": [
+        896,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "extra-leek-2",
+      "index": 392,
+      "kind": "charge",
+      "page": 12,
+      "rect": [
+        1024,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "extra-lily-slipped-and-leaved-1",
+      "index": 393,
+      "kind": "charge",
+      "page": 12,
+      "rect": [
+        1152,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "extra-linden-leaf-1",
+      "index": 394,
+      "kind": "charge",
+      "page": 12,
+      "rect": [
+        1280,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "maple-leaves-conjoined",
+      "index": 395,
+      "kind": "charge",
+      "page": 12,
+      "rect": [
+        1408,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "extra-oak-leaf-1",
+      "index": 396,
+      "kind": "charge",
+      "page": 12,
+      "rect": [
+        1536,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "site-oak-tree",
+      "index": 397,
+      "kind": "charge",
+      "page": 12,
+      "rect": [
+        1664,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "extra-pine-cone-1",
+      "index": 398,
+      "kind": "charge",
+      "page": 12,
+      "rect": [
+        1792,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "site-pine-tree",
+      "index": 399,
+      "kind": "charge",
+      "page": 12,
+      "rect": [
+        1920,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "site-quatrefoil",
+      "index": 400,
+      "kind": "charge",
+      "page": 12,
+      "rect": [
+        0,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "rose-1",
+      "index": 401,
+      "kind": "charge",
+      "page": 12,
+      "rect": [
+        128,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "extra-seeblatt-3",
+      "index": 402,
+      "kind": "charge",
+      "page": 12,
+      "rect": [
+        256,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "thistle-1",
+      "index": 403,
+      "kind": "charge",
+      "page": 12,
+      "rect": [
+        384,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "tree-eradicated-1",
+      "index": 404,
+      "kind": "charge",
+      "page": 12,
+      "rect": [
+        512,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "site-trefoil",
+      "index": 405,
+      "kind": "charge",
+      "page": 12,
+      "rect": [
+        640,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "extra-turnip-2",
+      "index": 406,
+      "kind": "charge",
+      "page": 12,
+      "rect": [
+        768,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "extra-stalk-of-wheat-1",
+      "index": 407,
+      "kind": "charge",
+      "page": 12,
+      "rect": [
+        896,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "site-angel",
+      "index": 408,
+      "kind": "charge",
+      "page": 12,
+      "rect": [
+        1024,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "annulet",
+      "index": 409,
+      "kind": "charge",
+      "page": 12,
+      "rect": [
+        1152,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "billet",
+      "index": 410,
+      "kind": "charge",
+      "page": 12,
+      "rect": [
+        1280,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "boreyko",
+      "index": 411,
+      "kind": "charge",
+      "page": 12,
+      "rect": [
+        1408,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "chevron",
+      "index": 412,
+      "kind": "charge",
+      "page": 12,
+      "rect": [
+        1536,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "latin-cross",
+      "index": 413,
+      "kind": "charge",
+      "page": 12,
+      "rect": [
+        1664,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "site-cloud",
+      "index": 414,
+      "kind": "charge",
+      "page": 12,
+      "rect": [
+        1792,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "crescent-1",
+      "index": 415,
+      "kind": "charge",
+      "page": 12,
+      "rect": [
+        1920,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "crescent",
+      "index": 416,
+      "kind": "charge",
+      "page": 13,
+      "rect": [
+        0,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "cross",
+      "index": 417,
+      "kind": "charge",
+      "page": 13,
+      "rect": [
+        128,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "cross-bottony",
+      "index": 418,
+      "kind": "charge",
+      "page": 13,
+      "rect": [
+        256,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "cross-couped-2",
+      "index": 419,
+      "kind": "charge",
+      "page": 13,
+      "rect": [
+        384,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "cross-crosslet",
+      "index": 420,
+      "kind": "charge",
+      "page": 13,
+      "rect": [
+        512,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-cross-crosslet-fitchy-1",
+      "index": 421,
+      "kind": "charge",
+      "page": 13,
+      "rect": [
+        640,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "cross-crosslet-fitchy",
+      "index": 422,
+      "kind": "charge",
+      "page": 13,
+      "rect": [
+        768,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "reference-cross-doubly-pommeled",
+      "index": 423,
+      "kind": "charge",
+      "page": 13,
+      "rect": [
+        896,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-cross-flory-1",
+      "index": 424,
+      "kind": "charge",
+      "page": 13,
+      "rect": [
+        1024,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-cross-formy-1",
+      "index": 425,
+      "kind": "charge",
+      "page": 13,
+      "rect": [
+        1152,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "cross-formee",
+      "index": 426,
+      "kind": "charge",
+      "page": 13,
+      "rect": [
+        1280,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "reference-cross-fourchy",
+      "index": 427,
+      "kind": "charge",
+      "page": 13,
+      "rect": [
+        1408,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "reference-cross-miller",
+      "index": 428,
+      "kind": "charge",
+      "page": 13,
+      "rect": [
+        1536,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "reference-cross-moline",
+      "index": 429,
+      "kind": "charge",
+      "page": 13,
+      "rect": [
+        1664,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "reference-cross-of-four-lozenges",
+      "index": 430,
+      "kind": "charge",
+      "page": 13,
+      "rect": [
+        1792,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "reference-cross-of-jerusalem",
+      "index": 431,
+      "kind": "charge",
+      "page": 13,
+      "rect": [
+        1920,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "reference-cross-of-lorraine",
+      "index": 432,
+      "kind": "charge",
+      "page": 13,
+      "rect": [
+        0,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "reference-cross-of-santiago",
+      "index": 433,
+      "kind": "charge",
+      "page": 13,
+      "rect": [
+        128,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "george-cross",
+      "index": 434,
+      "kind": "charge",
+      "page": 13,
+      "rect": [
+        256,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "cross-of-toulouse",
+      "index": 435,
+      "kind": "charge",
+      "page": 13,
+      "rect": [
+        384,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-cross-patonce-1",
+      "index": 436,
+      "kind": "charge",
+      "page": 13,
+      "rect": [
+        512,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "cross-patonce",
+      "index": 437,
+      "kind": "charge",
+      "page": 13,
+      "rect": [
+        640,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "reference-cross-pomelly",
+      "index": 438,
+      "kind": "charge",
+      "page": 13,
+      "rect": [
+        768,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "reference-cross-potent",
+      "index": 439,
+      "kind": "charge",
+      "page": 13,
+      "rect": [
+        896,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "reference-cross-swallowtailed",
+      "index": 440,
+      "kind": "charge",
+      "page": 13,
+      "rect": [
+        1024,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "cross-voided",
+      "index": 441,
+      "kind": "charge",
+      "page": 13,
+      "rect": [
+        1152,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "crown-2",
+      "index": 442,
+      "kind": "charge",
+      "page": 13,
+      "rect": [
+        1280,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-crown-2",
+      "index": 443,
+      "kind": "charge",
+      "page": 13,
+      "rect": [
+        1408,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "crown-flory-7",
+      "index": 444,
+      "kind": "charge",
+      "page": 13,
+      "rect": [
+        1536,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "medieval-ermine-spot",
+      "index": 445,
+      "kind": "charge",
+      "page": 13,
+      "rect": [
+        1664,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "extra-escallop-4",
+      "index": 446,
+      "kind": "charge",
+      "page": 13,
+      "rect": [
+        1792,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "extra-escarbuncle-6",
+      "index": 447,
+      "kind": "charge",
+      "page": 13,
+      "rect": [
+        1920,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "escutcheon",
+      "index": 448,
+      "kind": "charge",
+      "page": 14,
+      "rect": [
+        0,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "estoile",
+      "index": 449,
+      "kind": "charge",
+      "page": 14,
+      "rect": [
+        128,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-feather-1",
+      "index": 450,
+      "kind": "charge",
+      "page": 14,
+      "rect": [
+        256,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "flaunches",
+      "index": 451,
+      "kind": "charge",
+      "page": 14,
+      "rect": [
+        384,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "gout",
+      "index": 452,
+      "kind": "charge",
+      "page": 14,
+      "rect": [
+        512,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "reference-greek-cross",
+      "index": 453,
+      "kind": "charge",
+      "page": 14,
+      "rect": [
+        640,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "reference-hand-of-benediction",
+      "index": 454,
+      "kind": "charge",
+      "page": 14,
+      "rect": [
+        768,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "heart",
+      "index": 455,
+      "kind": "charge",
+      "page": 14,
+      "rect": [
+        896,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-hooded-man-1",
+      "index": 456,
+      "kind": "charge",
+      "page": 14,
+      "rect": [
+        1024,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-eye-4",
+      "index": 457,
+      "kind": "charge",
+      "page": 14,
+      "rect": [
+        1152,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-eye-3",
+      "index": 458,
+      "kind": "charge",
+      "page": 14,
+      "rect": [
+        1280,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-icicle",
+      "index": 459,
+      "kind": "charge",
+      "page": 14,
+      "rect": [
+        1408,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "label",
+      "index": 460,
+      "kind": "charge",
+      "page": 14,
+      "rect": [
+        1536,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "lozenge",
+      "index": 461,
+      "kind": "charge",
+      "page": 14,
+      "rect": [
+        1664,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "reference-maltese-cross",
+      "index": 462,
+      "kind": "charge",
+      "page": 14,
+      "rect": [
+        1792,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "reference-maple-leaf",
+      "index": 463,
+      "kind": "charge",
+      "page": 14,
+      "rect": [
+        1920,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "reference-mascle",
+      "index": 464,
+      "kind": "charge",
+      "page": 14,
+      "rect": [
+        0,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "site-moon-in-plenitude",
+      "index": 465,
+      "kind": "charge",
+      "page": 14,
+      "rect": [
+        128,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-moors-head-couped-1",
+      "index": 466,
+      "kind": "charge",
+      "page": 14,
+      "rect": [
+        256,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "site-mount",
+      "index": 467,
+      "kind": "charge",
+      "page": 14,
+      "rect": [
+        384,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "mullet",
+      "index": 468,
+      "kind": "charge",
+      "page": 14,
+      "rect": [
+        512,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "mullet-of-5-points-1-1",
+      "index": 469,
+      "kind": "charge",
+      "page": 14,
+      "rect": [
+        640,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "mullet-of-4-points-1",
+      "index": 470,
+      "kind": "charge",
+      "page": 14,
+      "rect": [
+        768,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "reference-mullet-of-6-points",
+      "index": 471,
+      "kind": "charge",
+      "page": 14,
+      "rect": [
+        896,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "reference-mullet-pierced",
+      "index": 472,
+      "kind": "charge",
+      "page": 14,
+      "rect": [
+        1024,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "reference-mullet-voided",
+      "index": 473,
+      "kind": "charge",
+      "page": 14,
+      "rect": [
+        1152,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "site-orb",
+      "index": 474,
+      "kind": "charge",
+      "page": 14,
+      "rect": [
+        1280,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "patriarchal-cross",
+      "index": 475,
+      "kind": "charge",
+      "page": 14,
+      "rect": [
+        1408,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "pentagram-interlaced",
+      "index": 476,
+      "kind": "charge",
+      "page": 14,
+      "rect": [
+        1536,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "coverage-pheon-4",
+      "index": 477,
+      "kind": "charge",
+      "page": 14,
+      "rect": [
+        1664,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "roundel",
+      "index": 478,
+      "kind": "charge",
+      "page": 14,
+      "rect": [
+        1792,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "reference-roundel-barry-wavy-or-fountain",
+      "index": 479,
+      "kind": "charge",
+      "page": 14,
+      "rect": [
+        1920,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "reference-rustre",
+      "index": 480,
+      "kind": "charge",
+      "page": 15,
+      "rect": [
+        0,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "trinity-diagram",
+      "index": 481,
+      "kind": "charge",
+      "page": 15,
+      "rect": [
+        128,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "extra-label-of-six-points-1",
+      "index": 482,
+      "kind": "charge",
+      "page": 15,
+      "rect": [
+        256,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "roman-letters-spqr",
+      "index": 483,
+      "kind": "charge",
+      "page": 15,
+      "rect": [
+        384,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "sun-1",
+      "index": 484,
+      "kind": "charge",
+      "page": 15,
+      "rect": [
+        512,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "reference-sun-in-his-splendor",
+      "index": 485,
+      "kind": "charge",
+      "page": 15,
+      "rect": [
+        640,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "extra-triskelion-of-legs-1",
+      "index": 486,
+      "kind": "charge",
+      "page": 15,
+      "rect": [
+        768,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "ugandan-shield-emblem",
+      "index": 487,
+      "kind": "charge",
+      "page": 15,
+      "rect": [
+        896,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "argent-cloth-face",
+      "index": 488,
+      "kind": "charge",
+      "page": 15,
+      "rect": [
+        1024,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "yin-yang",
+      "index": 489,
+      "kind": "charge",
+      "page": 15,
+      "rect": [
+        1152,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "studio-crown",
+      "index": 490,
+      "kind": "charge",
+      "page": 15,
+      "rect": [
+        1280,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "studio-helm",
+      "index": 491,
+      "kind": "charge",
+      "page": 15,
+      "rect": [
+        1408,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "helm-and-mantling-2",
+      "index": 492,
+      "kind": "charge",
+      "page": 15,
+      "rect": [
+        1536,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "helm-and-mantling-3",
+      "index": 493,
+      "kind": "charge",
+      "page": 15,
+      "rect": [
+        1664,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": "helm-and-mantling-4",
+      "index": 494,
+      "kind": "charge",
+      "page": 15,
+      "rect": [
+        1792,
+        0,
+        128,
+        128
+      ]
+    }
+  ],
+  "rows_per_page": 2,
+  "version": 1
+}

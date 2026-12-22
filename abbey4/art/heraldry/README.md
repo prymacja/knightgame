@@ -1,0 +1,86 @@
+# Vermis heraldic plates (native 128×128)
+
+This is the in-game pixel-art library. All 232 patterns and 263 charges
+(including hidden legacy illustrations) have a 128×128 cell. The 16
+losslessly compressed Godot Image pages are indexed by `manifest.json`.
+The original artwork and the historical source/attribution records in
+`heraldry-studio/assets/` are retained, not replaced by invented imagery.
+
+## Art direction
+
+- Historical charges are reference-preserving pixel reinterpretations:
+  the original silhouette, anatomy, attributes and negative spaces stay
+  intact. A discrete six-step engraved pigment ramp, directional relief,
+  hard alpha, ordered stipple, irregular stains and occasional abrasions
+  establish a worn medieval manuscript appearance. Deliberately
+  polychrome artwork retains its color details.
+- Every main charge is individually fitted to the actual tapered heater
+  silhouette, using its optical center and largest safe size. A five-pixel
+  clearance is required on all sides in both the original and mirrored
+  orientation. No cropping, stretching or shield-edge overlap.
+- Pattern plates preserve the heraldic geometry of each original vector
+  construction, including divisions, ordinaries, furs, semy, and tierced
+  regions. They encode four pigment regions plus finely stepped wear,
+  rather than baking a fixed palette into otherwise editable artwork.
+  Field/ordinary patterns may extend to the rim by definition; charges may not.
+- No CRT or interpolation is baked into the game plates. The catalog
+  previews use nearest filtering. The editor recolors while retaining the
+  engraving; selecting 48px preview is a separate low-resolution check.
+- The standalone browser studio remains the source/reference editor.
+  The native Godot studio has the full new pixel appearance. Existing
+  artwork IDs, aliases, metadata, credits and advanced compositions are
+  retained. Scope-hidden illustrations remain hidden.
+
+## Data and runtime
+
+`page_00.res`–`page_15.res` contain 16 columns by two rows of 128px
+cells, in the same index order as the baked historical catalog. The last
+page has transparent unused cells. Each cell has binary alpha. Pattern
+RGB grayscale is a region code (outline, third, field, pattern) plus
+a surface level. Charge grayscale is a recolorable ink/paint value ramp.
+
+`arms_pixel_catalog.gd` loads the pages and combines them into a shared
+atlas. `heraldry_studio.gd` composes the patterned shield and main charge
+directly at 128×128; no upscaled or blurred sprites. The advanced
+composer continues to render the existing historical arrangements, using
+native charge artwork and finishing at 128×128. Repeated main charges are
+composed as a complete group before any shield clipping; the whole group is
+uniformly reduced and gently inset if needed. This keeps every lion or boar
+head visible with consistent size. Semé, a repeated field pattern, retains
+its customary edge-truncated repeats.
+
+New character arms payloads retain the editable project and their
+Vermis-style PNG, with `pixelArtVersion: 1`. A separate optional
+`pigment_png` retains flat region colors and a small charge value ramp.
+`heraldry.gd` uses that image for icon, shield and cloth reductions so
+grain does not swallow a tiny charge. Old payloads with only `png`
+continue to reopen exactly; an edit or roll creates the updated style.
+
+## Rebuild / validate
+
+From the repository root:
+
+```sh
+node --max-old-space-size=4096 heraldry-studio/tools/game-catalog.cjs
+godot --headless --path abbey4 --script res://tools/bake_arms.gd
+godot --headless --path abbey4 --script res://tools/bake_pixel_arms.gd
+godot --headless --path abbey4 --script res://tools/heraldry_pixel_test.gd
+godot --headless --path abbey4 --script res://tools/arms_composition_test.gd
+godot --headless --path abbey4 --script res://tools/studio_bridge.gd
+```
+
+To export standalone 128px PNGs for art review, append
+`-- --export-plates=/absolute/path/to/output` to the pixel bake.
+`patterns/` and `charges/` will contain the corresponding individual
+cells. The raw pattern PNGs carry editable region codes; the rendered
+shield preview shows the chosen tinctures in their actual weathered palette.
+
+The native plate test checks every cell, binary transparency, mirrored
+clearance, pigment PNG and legacy registration, then exports a sample
+contact sheet. The existing composition/bridge tests cover historical
+references, search, roll, edit, cancel, save/reload and character identity.
+
+Visual checks: [native shield sample board](../../../documentation/heraldry-pixel-preview.png)
+and [Godot knight rig sample board](../../../documentation/heraldry-knight-preview.png).
+
+[Corrected repeated-charge examples](../../../documentation/heraldry-group-fit.png).

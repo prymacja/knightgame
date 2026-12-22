@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-22T13:08:53.921Z
+
+Rebuilt the complete native Heraldry Studio catalog as 495 individual 128×128 pixel-art cells (232 patterns and 263 charges, including hidden legacy designs), with historic-reference-preserving contours, discrete engraved pigment ramps, directional relief and restrained Vermis-style wear. Added exact heater-shaped fitting with five-pixel clearance in both orientations, lossless paged atlases and an optional standalone PNG export. Wired the Godot editor and advanced composer into the new library while retaining editable tinctures, aliases and source credits; new saves include a separate clean pigment image for readable miniature shield/surcoat rendering, and legacy saved PNGs remain compatible. Validated every native plate, all 495 advanced reference compositions, and the character creator roll/edit/save/reload/cancel flow, including on the latest World Map V4 integration. Corrected repeated-charge arrangements, notably the three lions of England and the three boar heads: compose the complete group before fitting, then scale it uniformly into the tapered heater with five-native-pixel clearance; checked all three figures stay distinct and visible and reran all 495 reference renders.
+
+Affected paths: abbey4/{arms_pixel_art.gd,arms_pixel_catalog.gd,arms_composer.gd,heraldry.gd,heraldry_studio.gd,art/heraldry/,tools/bake_pixel_arms.gd,tools/heraldry_pixel_test.gd,tools/arms_composition_test.gd,tools/studio_bridge.gd}, corresponding Godot UID metadata, heraldry-studio/README.md, documentation/{heraldry-pixel-preview.png,heraldry-knight-preview.png,heraldry-group-fit.png,update-log.md}.
+
 ## 2026-12-22T14:06:14.753+01:00
 
 Integrated the V4 region into Game Demo. Added native-scale materials, biome and route fields, open water beyond the territory, directional bridge decks, grounded collision, camera zoom, castle and monastery travel, old save migration and a Navigation map editor with persistent decorative placements. Ran the reference renderer, asset validator, Godot graphical and headless region checks and game flow and expedition regressions.
