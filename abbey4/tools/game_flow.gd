@@ -7,6 +7,14 @@ func check(condition: bool, description: String) -> void:
 	if not condition:
 		failures += 1
 
+# The headless fixed-fps runner can advance hundreds of simulation frames
+# while a real worker thread is still generating. Wait for wall-clock time.
+func _wait_for_floor(demo) -> bool:
+	var deadline:=Time.get_ticks_msec()+10000
+	while demo.loading_floor and Time.get_ticks_msec()<deadline:
+		await process_frame
+	return not demo.loading_floor and demo._in_floor()
+
 func _initialize() -> void:
 	change_scene_to_file("res://game_flow.tscn")
 	await process_frame
@@ -111,9 +119,10 @@ func _initialize() -> void:
 	flow.tuning.navigate.emit("floor:2")
 	await process_frame
 	await process_frame
-	for frame in 6000:
-		if not demo.loading_floor: break
-		await process_frame
+	if not await _wait_for_floor(demo):
+		check(false,"Navigation floor load completed within ten real seconds")
+		quit(failures)
+		return
 	check(demo.run.depth == 1 and demo.run.id == run_id and not flow.tuning.visible, "Navigation teleports to Floor 2 in the current run")
 	demo.stage._sync_style()
 	check(flow.tuning.tabs.is_tab_hidden(flow.tuning.style_tab) and demo.stage.arena_style=="Default",
@@ -130,9 +139,10 @@ func _initialize() -> void:
 	flow.tuning.navigate.emit("floor:2")
 	await process_frame
 	await process_frame
-	for frame in 6000:
-		if not demo.loading_floor: break
-		await process_frame
+	if not await _wait_for_floor(demo):
+		check(false,"Navigation floor load completed within ten real seconds")
+		quit(failures)
+		return
 	check(demo.stage.player == past_position and demo.stage.hp == 63 and "reinforced_helm" in demo.inventory.backpack,
 		"teleporting back preserves floor position, health and purchases")
 
