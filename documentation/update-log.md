@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-22T15:07:39+01:00
+
+Organized the Lord’s Will ideas into thematic sections and marked implemented Abbey4 features. Kept partial features and open design decisions visible alongside the completed work.
+
+Affected paths: documentation/ideas.md, documentation/README.md and documentation/update-log.md.
+
 ## 2026-12-22T13:51:54.483Z
 
 Refined the non-blocking right-hand west-facing heater carry: shifted the shield and connected grip two native pixels toward screen-right, then placed the lined bowl behind the chest so the torso partially obscures it. Blocking west, southwest, other directions and falling poses retain their previous placement/depth. Compared 1,232 unaffected Idle/Walk and all Guard poses before and after; their pigment, relief and crest-detail digests are byte-identical. Verified the resting west bowl is partly visible and partly occluded, both heater materials, manual raise suppression, existing shield views, crest projection, divided surcoats and all wardrobe checks. Updated the four-pose visual reference.
