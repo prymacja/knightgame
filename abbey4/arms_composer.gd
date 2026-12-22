@@ -2,6 +2,7 @@ extends RefCounted
 
 # The shared studio geometry is baked into the catalog. All drawing stays
 # local to Godot, including when a saved design is reopened without a browser.
+const Pixel=preload("res://arms_pixel_art.gd")
 const SIZE := Vector2i(200, 260)
 const FULL := Rect2i(Vector2i.ZERO, SIZE)
 static var _masks := {}
@@ -101,7 +102,7 @@ static func artwork(id: String, color: Color, outline: Color, catalog: Dictionar
 		for row in catalog.charges:
 			if row.id!=id: continue
 			var i:=int(row.index)
-			cell=atlas.get_region(Rect2i(i%16*160,int(i/16)*160,160,160))
+			cell=atlas.get_region(Pixel.rect(i))
 			var used:=cell.get_used_rect()
 			if used.has_area(): cell=cell.get_region(used)
 			_cells[id]=cell
@@ -111,15 +112,81 @@ static func artwork(id: String, color: Color, outline: Color, catalog: Dictionar
 	for y in result.get_height():
 		for x in result.get_width():
 			var c:=result.get_pixel(x,y)
-			if c.a<=0. or maxf(c.r,maxf(c.g,c.b))-minf(c.r,minf(c.g,c.b))>8./255.: continue
-			var t:=clampf(((c.r+c.g+c.b)/3.-32./255.)/(158./255.),0.,1.)
-			var ink:=outline
-			if color.get_luminance()<.035 and outline.get_luminance()<.035: ink=Color("a6a6a0")
-			var v:=ink.lerp(color,t)
-			v.a=c.a
-			result.set_pixel(x,y,v)
+			if c.a<=0.: continue
+			result.set_pixel(x,y,Pixel.charge_color(c,color,outline,false))
+
 	if _art.size()>=128: _art.clear()
 	_art[cache_key]=result
+	return result
+
+# Inset convex heater spans in composer coordinates (2 units per
+# heraldic geometry unit). Ten pixels here yields about five native pixels
+# after projection to the 128px shield. Cache once for all reference designs.
+static var _safe_spans:Array[Vector2i]=[]
+static func safe_spans(catalog:Dictionary) -> Array[Vector2i]:
+	if not _safe_spans.is_empty(): return _safe_spans
+	var shield:=mask(catalog,int(catalog.geometry.shield))
+	var spans:Array[Vector2i]=[]
+	for y in SIZE.y:
+		var left:=SIZE.x
+		var right:=-1
+		for x in SIZE.x:
+			if shield.get_pixel(x,y).a>=.5:
+				left=mini(left,x)
+				right=maxi(right,x)
+		spans.append(Vector2i(left,right))
+	for y in SIZE.y:
+		if y<10 or y>=SIZE.y-10:
+			_safe_spans.append(Vector2i(SIZE.x,-1))
+			continue
+		var left:=0
+		var right:=SIZE.x-1
+		for j in range(y-10,y+11):
+			left=maxi(left,spans[j].x+10)
+			right=mini(right,spans[j].y-10)
+		_safe_spans.append(Vector2i(left,right))
+	return _safe_spans
+
+static func occupied_spans(tile:Image) -> Array[Vector2i]:
+	var spans:Array[Vector2i]=[]
+	for y in tile.get_height():
+		var left:=tile.get_width()
+		var right:=-1
+		for x in tile.get_width():
+			if tile.get_pixel(x,y).a>.0:
+				left=mini(left,x)
+				right=maxi(right,x)
+		spans.append(Vector2i(left,right))
+	return spans
+
+static func group_fits(rows:Array[Vector2i],at:Vector2i,safe:Array[Vector2i]) -> bool:
+	for y in rows.size():
+		if rows[y].y<rows[y].x: continue
+		var py:=at.y+y
+		if py<0 or py>=SIZE.y: return false
+		if rows[y].x+at.x<safe[py].x or rows[y].y+at.x>safe[py].y: return false
+	return true
+
+# Apply one uniform scale to the COMPLETE arrangement, not just the
+# unfortunate bottom charge. Preserve the relative placement and size of
+# all lions, boar heads, or other figures and never cut off their silhouettes.
+static func fit_charge_group(group:Image,origin:Vector2i,catalog:Dictionary) -> Image:
+	var safe:=safe_spans(catalog)
+	var result:=blank()
+	var center:=Vector2(origin)+Vector2(group.get_size())*.5
+	var max_scale:=minf(1.,minf(float(SIZE.x-20)/group.get_width(),float(SIZE.y-20)/group.get_height()))
+	for step in 90:
+		var scale_factor:=max_scale*pow(.96,step)
+		var size:=Vector2i(maxi(1,roundi(group.get_width()*scale_factor)),maxi(1,roundi(group.get_height()*scale_factor)))
+		var tile:=group.duplicate() as Image
+		tile.resize(size.x,size.y,Image.INTERPOLATE_NEAREST)
+		var rows:=occupied_spans(tile)
+		for shift in [0.,.10,.20,.35,.55,.80,1.]:
+			var target:=center.lerp(Vector2(100,112),shift)
+			var at:=Vector2i((target-Vector2(size)*.5).round())
+			if group_fits(rows,at,safe):
+				over(result,tile,at)
+				return result
 	return result
 
 static func charge(layer: Dictionary, color: Color, outline: Color, catalog: Dictionary, atlas: Image) -> Image:
@@ -133,6 +200,8 @@ static func charge(layer: Dictionary, color: Color, outline: Color, catalog: Dic
 	var art:=artwork(str(layer.get("art","")),color,outline,catalog,atlas)
 	if art.is_empty(): return result
 	var custom: Array=layer.get("box",[])
+	var pieces:Array=[]
+	var union:=Rect2i()
 	for bounds in boxes:
 		var b:=Rect2(float(bounds[0]),float(bounds[1]),float(bounds[2]),float(bounds[3]))
 		if custom.size()==4:
@@ -148,13 +217,12 @@ static func charge(layer: Dictionary, color: Color, outline: Color, catalog: Dic
 		# Bound allocations for imported custom fitting areas.
 		sz=Vector2i(clampi(sz.x,1,400),clampi(sz.y,1,520))
 		var tile:=art.duplicate() as Image
-		tile.resize(sz.x,sz.y,Image.INTERPOLATE_LANCZOS)
+		tile.resize(sz.x,sz.y,Image.INTERPOLATE_NEAREST)
 		if layer.get("flip",false): tile.flip_x()
 		var angle:=deg_to_rad(float(layer.get("rotate",0)))
 		var center: Vector2=(b.position+b.size*.5)*2.
-		if absf(angle)<.001:
-			over(result,tile,Vector2i((center-Vector2(sz)*.5).round()))
-		else:
+		var at:=Vector2i((center-Vector2(sz)*.5).round())
+		if absf(angle)>=.001:
 			var radius:=ceili(Vector2(sz).length()*.5)
 			var rotated:=blank(Vector2i(radius*2+2,radius*2+2))
 			var mid:=Vector2(rotated.get_size())*.5
@@ -163,8 +231,26 @@ static func charge(layer: Dictionary, color: Color, outline: Color, catalog: Dic
 					var p: Vector2=(Vector2(x+.5,y+.5)-mid).rotated(-angle)+Vector2(sz)*.5
 					if Rect2(Vector2.ZERO,Vector2(sz)).has_point(p):
 						rotated.set_pixel(x,y,tile.get_pixelv(Vector2i(p)))
-			over(result,rotated,Vector2i((center-mid).round()))
-	return result
+			tile=rotated
+			at=Vector2i((center-mid).round())
+		if layout=="semy":
+			# Semé is a repeated field pattern, not a bounded group of
+			# individual main charges. Clipped repeats are intentional.
+			over(result,tile,at)
+			continue
+		var used:=tile.get_used_rect()
+		if not used.has_area(): continue
+		# Bound coordinates for externally authored/custom boxes.
+		at.x=clampi(at.x,-SIZE.x*2,SIZE.x*3)
+		at.y=clampi(at.y,-SIZE.y*2,SIZE.y*3)
+		var r:=Rect2i(at+used.position,used.size)
+		union=r if pieces.is_empty() else union.merge(r)
+		pieces.append({"image":tile.get_region(used),"at":r.position})
+	if layout=="semy" or pieces.is_empty(): return result
+	var group:=blank(union.size)
+	for piece in pieces:
+		over(group,piece.image,piece.at-union.position)
+	return fit_charge_group(group,union.position,catalog)
 
 static func ordinary_mask(layer: Dictionary, catalog: Dictionary) -> Image:
 	var g: Dictionary=catalog.geometry
@@ -325,13 +411,16 @@ static func render(design: Dictionary, catalog: Dictionary, atlas: Image, depth:
 	if design.get("flip",false): result.flip_x()
 	return result
 
-static func png(design: Dictionary, catalog: Dictionary, atlas: Image) -> String:
+static func native_image(design: Dictionary, catalog: Dictionary, atlas: Image) -> Image:
 	var image:=render(design,catalog,atlas)
 	var index:=int(catalog.geometry.shield)
 	var shield:=mask(catalog,index)
 	image=clipped(image,shield)
 	image.blend_rect(colored(rim(shield,index),tone(design.get("outline","#101010"),catalog.geometry)),FULL,Vector2i.ZERO)
-	image.resize(98,128,Image.INTERPOLATE_LANCZOS)
+	image.resize(98,128,Image.INTERPOLATE_NEAREST)
 	var square:=blank(Vector2i(128,128))
 	square.blit_rect(image,Rect2i(Vector2i.ZERO,image.get_size()),Vector2i(15,0))
-	return Marshalls.raw_to_base64(square.save_png_to_buffer())
+	return square
+
+static func png(design: Dictionary, catalog: Dictionary, atlas: Image) -> String:
+	return Pixel.encoded(Pixel.finish_composition(native_image(design,catalog,atlas)))

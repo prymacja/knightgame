@@ -34,19 +34,81 @@ static func register(data: Dictionary, preview:=false) -> String:
 	var source:=Image.new()
 	if source.load_png_from_buffer(Marshalls.base64_to_raw(encoded))!=OK: return ""
 	if source.get_size()!=Vector2i(128,128): return ""
+	# New native plates carry a separate unweathered pigment image. On
+	# miniature shields and cloth, vote for actual tinctures, not the
+	# studio engraving grain. Older saved payloads still use their PNG.
+	var pigments:String=data.get("pigment_png","")
+	if not pigments.is_empty() and pigments.length()<=200000:
+		var flat:=Image.new()
+		if flat.load_png_from_buffer(Marshalls.base64_to_raw(pigments))==OK and flat.get_size()==Vector2i(128,128):
+			source=flat
 	# Subdue saturated editor tinctures while keeping light/dark contrasts.
 	for y in 128:
 		for x in 128:
 			var c:=source.get_pixel(x,y)
 			if c.a==0.: continue
-			c=c.lerp(Color(c.v,c.v*.94,c.v*.82),.19)
-			c*=.86
-			c.a=1.
-			source.set_pixel(x,y,c)
+			source.set_pixel(x,y,_subdued(c))
 	var result:=from_image(source)
 	if result.is_empty(): return ""
+	var split:=_divided_surcoat(data.project,source.get_used_rect())
+	if not split.is_empty(): result.surcoat_split=split
 	_cache[id]=result
 	return id
+
+static func _subdued(c:Color) -> Color:
+	c=c.lerp(Color(c.v,c.v*.94,c.v*.82),.19)
+	c*=.86
+	c.a=1.
+	return c
+
+# Only the editor's simple two-field divisions change the whole garment.
+# Ordinary bands, quarters, furs, semé and advanced/legacy compositions keep
+# their existing behavior. Derive this at registration, not in the save schema.
+static func _divided_surcoat(project:Dictionary,shield_bounds:Rect2i) -> Dictionary:
+	if project.has("advanced") and project.advanced is Dictionary and not project.advanced.is_empty(): return {}
+	var pattern:=str(project.get("pattern",""))
+	if pattern not in ["perpale","perfess"]: return {}
+	var inks:Variant=project.get("colors",{})
+	if not inks is Dictionary: return {}
+	var first_text:=str(inks.get("field",""))
+	var second_text:=str(inks.get("pattern",""))
+	if not Color.html_is_valid(first_text) or not Color.html_is_valid(second_text): return {}
+	var first:=_subdued(Color(first_text))
+	var second:=_subdued(Color(second_text))
+	if first==second: return {}
+	if pattern=="perpale" and project.get("flipPattern",false):
+		var swap:=first
+		first=second
+		second=swap
+	var split:Dictionary={"axis":"vertical" if pattern=="perpale" else "horizontal",
+		"first":first,"second":second,"cloth":null,"breast":null}
+	var charge_id:=str(project.get("charge",""))
+	if charge_id.is_empty(): return split
+	# The shield already contains both field pigments; repainting that
+	# rectangle onto a curved surcoat would cause a mismatched panel when
+	# the wearer turns. Keep only the ink/charge in the cloth overlay.
+	var pixels=preload("res://arms_pixel_catalog.gd")
+	var pixel=preload("res://arms_pixel_art.gd")
+	var catalog:Dictionary=pixels.catalog()
+	for row in catalog.charges:
+		if row.id!=charge_id: continue
+		var cell:Image=pixels.atlas().get_region(pixel.rect(int(row.index)))
+		if project.get("flipCharge",false): cell.flip_x()
+		var symbol_text:=str(inks.get("charge","#e2d5ad"))
+		var outline_text:=str(inks.get("outline","#251f1b"))
+		var symbol:=Color(symbol_text) if Color.html_is_valid(symbol_text) else Color("e2d5ad")
+		var outline:=Color(outline_text) if Color.html_is_valid(outline_text) else Color("251f1b")
+		for y in cell.get_height():
+			for x in cell.get_width():
+				var c:=cell.get_pixel(x,y)
+				if c.a<=0.: continue
+				cell.set_pixel(x,y,_subdued(pixel.charge_color(c,symbol,outline,false)))
+		var cropped:=cell.get_region(shield_bounds)
+		split.cloth=_reduce(cropped,18,18)
+		split.breast=_reduce(cropped,18,14)
+		return split
+	# An unknown old charge ID should never erase a saved emblem.
+	return {}
 
 static func profile_id(profile: Dictionary) -> String:
 	if profile.has("arms"):

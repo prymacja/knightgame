@@ -2,8 +2,13 @@ extends SceneTree
 
 const Composer=preload("res://arms_composer.gd")
 const Studio=preload("res://heraldry_studio.gd")
-const ATLAS:Image=preload("res://arms_catalog.res")
+const Pixels=preload("res://arms_pixel_catalog.gd")
 var failures:=0
+
+func PixelFinish(design:Dictionary,catalog:Dictionary,atlas:Image)->Image:
+	var art:=Image.new()
+	art.load_png_from_buffer(Marshalls.base64_to_raw(Composer.png(design,catalog,atlas)))
+	return art
 
 func check(condition:bool, message:String) -> void:
 	if not condition:
@@ -14,7 +19,8 @@ func _initialize() -> void:
 	run.call_deferred()
 
 func run() -> void:
-	var catalog:Dictionary=ATLAS.get_meta("catalog")
+	var catalog:Dictionary=Pixels.catalog()
+	var atlas:=Pixels.atlas()
 	check(catalog.references.size()>300,"Reference catalog missing")
 	var found:={}
 	for row in catalog.charges:
@@ -33,7 +39,7 @@ func run() -> void:
 	divided.charge=""
 	divided.colors={"field":"#aa2222","pattern":"#eedd44","third":"#2266aa","outline":"#101010","charge":"#ffffff"}
 	var divided_image:=Image.new()
-	check(divided_image.load_png_from_buffer(Marshalls.base64_to_raw(Studio.render_arms(divided).png))==OK,
+	check(divided_image.load_png_from_buffer(Marshalls.base64_to_raw(Studio.render_arms(divided).pigment_png))==OK,
 		"Could not decode tierced pattern")
 	var pigments:={}
 	for y in divided_image.get_height():
@@ -42,6 +48,29 @@ func run() -> void:
 			pigments[pixel]=pigments.get(pixel,0)+1
 	for hex in ["#aa2222","#eedd44","#2266aa"]:
 		check(pigments.get(Color(hex),0)>100,"Missing tincture in tierced pattern: "+hex)
+	# Repeated historical main charges must remain entirely inside the
+	# tapered heater, including the lowest figure in a vertical group.
+	var group_sheet:=Composer.blank(Vector2i(128*2,128))
+	var group_targets:=["ih-home-england","ih-study-healy3-jpg"]
+	for i in group_targets.size():
+		var matches:Array=catalog.references.filter(func(ref):return ref.id==group_targets[i])
+		check(matches.size()==1,"Missing historical group "+group_targets[i])
+		if matches.is_empty(): continue
+		var design:Dictionary=matches[0].design
+		var layer:Dictionary=design.layers[0]
+		var group:=Composer.charge(layer,Color("d4bd7c"),Color("211d18"),catalog,atlas)
+		var spans:=Composer.safe_spans(catalog)
+		check(Composer.group_fits(Composer.occupied_spans(group),Vector2i.ZERO,spans),
+			"Clipped historical repeated charge: "+group_targets[i])
+		var segments:=0
+		var occupied:=false
+		for row in Composer.occupied_spans(group):
+			if row.x<=row.y and not occupied: segments+=1
+			occupied=row.x<=row.y
+		check(segments==3,"Missing or merged figures in "+group_targets[i])
+		var art:=PixelFinish(design,catalog,atlas)
+		group_sheet.blit_rect(art,Rect2i(0,0,128,128),Vector2i(i*128,0))
+	group_sheet.save_png(OS.get_temp_dir().path_join("heraldry-fitted-groups.png"))
 	var sheet:=Composer.blank(Vector2i(128*6,128*5))
 	var samples:=["John de Vaux","John de Beauchamp","France ancienne","England",
 		"Scrope and Grosvenor dispute","Per fess wavy (study)","Lion rampant guardant (study)",
@@ -54,7 +83,7 @@ func run() -> void:
 		"England","Cross (study)","Lion sejant (study)","Vair","Scotland"]
 	var tile:=0
 	for ref in catalog.references:
-		var png:=Composer.png(ref.design,catalog,ATLAS)
+		var png:=Composer.png(ref.design,catalog,atlas)
 		var image:=Image.new()
 		check(image.load_png_from_buffer(Marshalls.base64_to_raw(png))==OK,"Bad PNG "+str(ref.id))
 		check(image.get_used_rect().has_area(),"Empty render "+str(ref.id))

@@ -6,14 +6,15 @@ The game’s Heraldry Studio uses a fixed Heater shield. Choose a pattern, a mai
 
 Open Game Demo → Character Creator → Heraldry Studio. Search the Pattern and Charge galleries to find a design. The Colors tab includes a third tincture for three-part divisions. The game saves the project and its rendered shield with the character.
 
-The game uses `abbey4/arms_catalog.res`. To rebuild it from the repository root, run
+The game uses `abbey4/arms_catalog.res` for source metadata and `abbey4/art/heraldry/` for the native 128×128 pixel-art plates. To rebuild both from the repository root, run
 
 ```powershell
 node --max-old-space-size=4096 heraldry-studio/tools/game-catalog.cjs
 godot --headless --path abbey4 --script res://tools/bake_arms.gd
+godot --headless --path abbey4 --script res://tools/bake_pixel_arms.gd
 ```
 
-The first command writes the intermediate catalog to the system temporary directory. The second bakes the artwork and metadata into the game resource. Run `python heraldry-studio/tools/measure_art.py` first if PNG artwork has changed. Its dependencies are in `tools/requirements-raster.txt`.
+The first command writes the intermediate catalog to the system temporary directory. The second bakes the source artwork and metadata; the third recreates every charge and pattern as a native, lossless 128px plate. The original source PNGs and historical attribution remain intact. See [the native plate pipeline](../abbey4/art/heraldry/README.md). Run `python heraldry-studio/tools/measure_art.py` first if PNG artwork has changed. Its dependencies are in `tools/requirements-raster.txt`.
 
 ## Local browser studio
 
@@ -37,4 +38,4 @@ The optional `tools/apply_duplicate_choices.py` previews changes from that JSON.
 
 Artwork is stored as transparent PNGs. Source and license details are available in the studio’s Credits dialog. AI-generated and AI-assisted illustrations carry labels. Noncommercial artwork is marked **NC** and needs separate permission for commercial use. Keep attribution and share-alike notices with applicable artwork.
 
-Run the browser tests with `node --max-old-space-size=4096 --test tests/studio.test.cjs` from this folder. Run `res://tools/arms_composition_test.gd` in Godot’s headless mode for the native catalog and rendering tests. `res://tools/studio_bridge.gd` exercises the in-game editor, saving and reloading with rendering enabled.
+Run the browser tests with `node --max-old-space-size=4096 --test tests/studio.test.cjs` from this folder. Run `res://tools/heraldry_pixel_test.gd` and `res://tools/arms_composition_test.gd` in Godot’s headless mode for the complete native catalog and rendering tests. `res://tools/studio_bridge.gd` exercises the in-game editor, saving and reloading with rendering enabled.

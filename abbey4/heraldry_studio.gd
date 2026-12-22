@@ -4,10 +4,11 @@ signal finished(data: Dictionary,error: String)
 const Arms=preload("res://heraldry.gd")
 const Rig=preload("res://wardrobe.gd")
 const Composer=preload("res://arms_composer.gd")
-const ATLAS:Image=preload("res://arms_catalog.res")
+const Pixel=preload("res://arms_pixel_art.gd")
+const Pixels=preload("res://arms_pixel_catalog.gd")
 const SLOTS:=["field","pattern","charge","outline","third"]
 const PALETTES:=[["Traditional",0,2,4],["Royal",3,0,5],["Forest",4,5,0],["Imperial",6,0,5],["Crimson",2,5,0]]
-var catalog:Dictionary=ATLAS.get_meta("catalog")
+var catalog:Dictionary=Pixels.catalog()
 var draft:Dictionary
 var payload:Dictionary
 var preview:=TextureRect.new()
@@ -24,7 +25,7 @@ var charge_rows:Array=[]
 var pixel_mode:=false
 var display_image:Image
 static var pixel_atlas:ImageTexture
-var atlas_texture:=ImageTexture.create_from_image(ATLAS)
+var atlas_texture:ImageTexture=Pixels.gallery()
 var closing:=false
 var dirty:=false
 
@@ -113,7 +114,7 @@ func open(project:Dictionary,roll:bool,original:Dictionary={}) -> void:
 	notice.add_theme_font_size_override("font_size",16)
 	var tools_row:=HBoxContainer.new()
 	side.add_child(tools_row)
-	var pixels:=button(tools_row,"Pixel art",func():pass)
+	var pixels:=button(tools_row,"48px preview",func():pass)
 	pixels.toggle_mode=true
 	pixels.toggled.connect(_set_pixel_mode)
 	button(tools_row,"Credits",_credits)
@@ -174,23 +175,16 @@ func _set_preview(image:Image) -> void:
 func _update_preview() -> void:
 	if display_image==null: return
 	var image:=display_image.duplicate() as Image
-	if pixel_mode: image.resize(48,48,Image.INTERPOLATE_LANCZOS)
+	if pixel_mode: image.resize(48,48,Image.INTERPOLATE_NEAREST)
 	preview.texture=ImageTexture.create_from_image(image)
 	preview.texture_filter=TEXTURE_FILTER_NEAREST
 
 func _set_pixel_mode(enabled:bool) -> void:
 	pixel_mode=enabled
-	if enabled and pixel_atlas==null:
-		var rows:=ceili(float(catalog.patterns.size()+catalog.charges.size())/16.)
-		var image:=Image.create_empty(16*32,rows*32,false,Image.FORMAT_RGBA8)
-		for i in catalog.patterns.size()+catalog.charges.size():
-			var cell:=ATLAS.get_region(_rect(i))
-			cell.resize(32,32,Image.INTERPOLATE_LANCZOS)
-			image.blit_rect(cell,Rect2i(0,0,32,32),Vector2i(i%16,int(i/16))*32)
-		pixel_atlas=ImageTexture.create_from_image(image)
+	if enabled and pixel_atlas==null: pixel_atlas=Pixels.gallery(true)
 	for slot in lists:
 		var list:ItemList=lists[slot]
-		list.texture_filter=TEXTURE_FILTER_NEAREST if enabled else TEXTURE_FILTER_LINEAR
+		list.texture_filter=TEXTURE_FILTER_NEAREST
 		for i in list.item_count:
 			var texture:=list.get_item_icon(i) as AtlasTexture
 			if texture==null: continue
@@ -231,6 +225,7 @@ func _gallery(slot:String,rows:Array) -> void:
 	page.add_child(list)
 	list.size_flags_vertical=SIZE_EXPAND_FILL
 	list.allow_search=false
+	list.texture_filter=TEXTURE_FILTER_NEAREST
 	list.max_columns=4 if slot=="charge" else 5
 	list.max_text_lines=2 if slot=="charge" else 1
 	list.fixed_column_width=150 if slot=="charge" else 121
@@ -339,7 +334,7 @@ func _colors() -> void:
 		b.icon=ImageTexture.create_from_image(strip)
 
 static func _rect(index:int) -> Rect2i:
-	return Rect2i(index%16*160,index/16*160,160,160)
+	return Pixel.rect(index)
 
 static func _find(rows:Array,id:String) -> int:
 	for i in rows.size():
@@ -355,7 +350,7 @@ func randomize_arms() -> void:
 	_edit()
 
 static func random_project() -> Dictionary:
-	var catalog:Dictionary=ATLAS.get_meta("catalog")
+	var catalog:Dictionary=Pixels.catalog()
 	var draft:={"version":2,"name":"Personal arms","colors":{}}
 	draft.pattern=catalog.patterns.pick_random().id
 	var available:Array=catalog.charges.filter(func(a):return a.get("selectable",true) and not _noncommercial(a))
@@ -381,40 +376,43 @@ func _compose() -> void:
 	_show()
 
 static func render_arms(draft:Dictionary) -> Dictionary:
-	var catalog:Dictionary=ATLAS.get_meta("catalog")
+	var catalog:Dictionary=Pixels.catalog()
+	var atlas:=Pixels.atlas()
+	var project:=draft.duplicate(true)
+	project["pixelArtVersion"]=1
 	var composition=draft.get("advanced",null)
 	if composition is Dictionary and not composition.is_empty():
-		return {"project":draft.duplicate(true),"png":Composer.png(composition,catalog,ATLAS)}
-	var pattern_index:=maxi(0,_find(catalog.patterns,draft.pattern))
-	var field:=ATLAS.get_region(_rect(int(catalog.patterns[pattern_index].index)))
-	var third:bool=catalog.patterns[pattern_index].get("third",false)
-	if draft.get("flipPattern",false): field.flip_x()
-	var idx:=_find(catalog.charges,draft.charge)
+		var raw:=Composer.native_image(composition,catalog,atlas)
+		return {"project":project,"png":Pixel.encoded(Pixel.finish_composition(raw)),
+			"pigment_png":Pixel.encoded(raw)}
+	var pattern_index:=maxi(0,_find(catalog.patterns,draft.get("pattern","plain")))
+	var plate:=atlas.get_region(_rect(int(catalog.patterns[pattern_index].index)))
+	if draft.get("flipPattern",false): plate.flip_x()
+	var idx:=_find(catalog.charges,draft.get("charge",""))
 	var emblem:Image
 	if idx>=0:
-		emblem=ATLAS.get_region(_rect(int(catalog.charges[idx].index)))
-		emblem.resize(100,100,Image.INTERPOLATE_LANCZOS)
+		emblem=atlas.get_region(_rect(int(catalog.charges[idx].index)))
 		if draft.get("flipCharge",false): emblem.flip_x()
-	var base:=Color(draft.colors.field)
-	var stripe:=Color(draft.colors.pattern)
-	var ink:=Color(draft.colors.outline)
-	var symbol:=Color(draft.colors.charge)
-	var third_color:=Color(draft.colors.get("third","#28642f"))
-	for y in 160:
-		for x in 160:
-			var v:=field.get_pixel(x,y)
-			if v.a<.5:
-				field.set_pixel(x,y,Color.TRANSPARENT)
-				continue
-			var c:=ink if v.r<.25 else (third_color if third and v.r<.43 else (base if v.r<.75 else stripe))
-			if emblem and x>=30 and x<130 and y>=20 and y<120:
-				var p:=emblem.get_pixel(x-30,y-20)
-				if p.a>0.:
-					var hue:=ink.lerp(symbol,clampf((p.v-.125)/.62,0.,1.)) if p.s<.06 else p
-					c=c.lerp(hue,p.a)
+	var inks:Dictionary=draft.get("colors",{})
+	var ink:=Color(inks.get("outline","#251f1b"))
+	var symbol:=Color(inks.get("charge","#e2d5ad"))
+	var colors:Array=[ink,Color(inks.get("third","#28642f")),Color(inks.get("field","#913b31")),Color(inks.get("pattern","#dbad5e"))]
+	var field:=Image.create_empty(Pixel.CELL,Pixel.CELL,false,Image.FORMAT_RGBA8)
+	var pigments:=field.duplicate() as Image
+	for y in Pixel.CELL:
+		for x in Pixel.CELL:
+			var v:=plate.get_pixel(x,y)
+			if v.a<.5: continue
+			var c:=Pixel.pattern_color(roundi(v.r*255.),colors,true)
+			var plain:=Pixel.pattern_color(roundi(v.r*255.),colors,false)
+			if emblem:
+				var p:=emblem.get_pixel(x,y)
+				if p.a>.5:
+					c=Pixel.charge_color(p,symbol,ink,true)
+					plain=Pixel.charge_color(p,symbol,ink,false)
 			field.set_pixel(x,y,c)
-	field.resize(128,128,Image.INTERPOLATE_NEAREST)
-	return {"project":draft.duplicate(true),"png":Marshalls.raw_to_base64(field.save_png_to_buffer())}
+			pigments.set_pixel(x,y,plain)
+	return {"project":project,"png":Pixel.encoded(field),"pigment_png":Pixel.encoded(pigments)}
 
 func _show() -> void:
 	var source:=Image.new()
