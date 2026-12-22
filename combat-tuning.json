@@ -1,8 +1,8 @@
 {
   "attack_linger_frames": 6.0,
-  "attack_speed": 1.1,
+  "attack_speed": 1.35,
   "brightness": 0.5,
-  "distance": 0.0,
+  "distance": 22.0,
   "dithering": 0.35,
   "enemy_attack": 1.0,
   "enemy_recovery": 1.0,
@@ -22,6 +22,7 @@
   "slash_step": 0.2,
   "stab_push": 1.25,
   "style": "Default",
+  "sword_tattering": 1.0,
   "tube_strength": 0.75,
   "wear": 0.05
 }
