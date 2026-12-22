@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Layout = preload("res://expedition/layout.gd")
+const Inventory = preload("res://equipment_data.gd")
 const SLOTS := 3
 const VERSION := 1
 const START_TIME := 6. * 60.
@@ -29,13 +30,19 @@ func _write(path: String, key: String, data: Variant) -> Error:
 	return DirAccess.rename_absolute(ProjectSettings.globalize_path(temporary), ProjectSettings.globalize_path(path))
 
 func new_run(slot: int, seed_value: int, profile: Dictionary) -> Dictionary:
+	# Gift these once at run creation, without replacing an equipped item.
+	# The fully exported inventory uses exactly the usual backpack and torch rules.
+	var starter := Inventory.new()
+	starter.gold = 20
+	starter.add_to_backpack("torch")
+	starter.add_to_backpack("surcoat")
 	return {
 		"version": VERSION, "generator": Layout.VERSION, "id": Crypto.new().generate_random_bytes(16).hex_encode(),
 		"slot": slot, "seed": seed_value, "profile": profile.duplicate(true), "location": "town", "depth": 0,
 		"floors": {}, "max_depth": 0, "finished": false, "minutes": START_TIME, "last_rest": START_TIME,
 		"last_meal": START_TIME, "cycle_seconds": 1200., "hp": 100, "stamina": 100.,
 		"barrier": 100., "shield_lock": 0., "repair_wait": 0.,
-		"food": 0, "fuel": 0, "potion": 0, "inventory": {"gold": 20},
+		"food": 0, "fuel": 0, "potion": 0, "inventory": export_inventory(starter),
 	}
 
 func load_slot(slot: int) -> Dictionary:

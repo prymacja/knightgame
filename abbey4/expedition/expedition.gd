@@ -3,12 +3,14 @@ extends Node
 signal exit_requested
 
 const Layout = preload("res://expedition/layout.gd")
+const PlanCache = preload("res://expedition/floor_plan_cache.gd")
 const Store = preload("res://expedition/run_store.gd")
 const FloorScene = preload("res://expedition/floor.tscn")
 const Travel = preload("res://travel_view.gd")
 const World = preload("res://world_view.gd")
 const Creator = preload("res://character_creator.gd")
 const Inventory = preload("res://equipment_data.gd")
+const HealthRecovery = preload("res://health_recovery.gd")
 const PARCHMENT := Color("ded3bb")
 const STARTER := {"name": "John", "cognomen": "The Brave"}
 
@@ -39,6 +41,10 @@ var error_label: Label
 var suspended := false
 var save_elapsed := 0.
 var hud_elapsed := 0.
+var plan_cache := PlanCache.new()
+var loading_floor := false
+var surface_recovery := HealthRecovery.new()
+var surface_recovery_run := ""
 
 func _ready() -> void:
 
@@ -75,6 +81,7 @@ func _show_slots() -> void:
 	status = ""
 	_clear_stage()
 	run = {}
+	plan_cache.clear()
 	hud.hide()
 	hint.hide()
 	notice.hide()
@@ -84,7 +91,7 @@ func _show_slots() -> void:
 		if saved.is_empty():
 			_button("Slot %d   |   New expedition" % slot, _choose_knight.bind(slot))
 		elif store.supported(saved):
-			_button("Slot %d   |   Resume %s   |   Seed %s" % [slot, _identity(saved.profile), saved.seed], _resume_slot.bind(slot))
+			_button("Slot %d   |   Resume %s   |   Seed %s" % [slot, _identity(saved.profile), saved.seed], _resume_slot.bind(slot,true))
 		else:
 			_label("Slot %d   |   Requires its original generation version" % slot)
 	_button("Codex", _show_codex)
@@ -121,15 +128,18 @@ func _start_run() -> void:
 	if not checkpoint():
 		run = {}
 		return
+	plan_cache.reset(seed_value)
+	plan_cache.request(0)
 	_open_surface("town")
 
-func _resume_slot(slot: int) -> void:
+func _resume_slot(slot: int, background := false) -> void:
 	var saved := store.load_slot(slot)
 	if saved.is_empty() or not store.supported(saved):
 		_show_slots()
 		_message("This expedition could not be resumed.")
 		return
 	run = saved
+	plan_cache.reset(run.seed)
 	inventory = Inventory.new()
 	Store.restore_inventory(inventory, run.inventory)
 	_sync_crest()
@@ -137,15 +147,16 @@ func _resume_slot(slot: int) -> void:
 	for i in old_torches: inventory.add_to_backpack("torch")
 	run.erase("torch")
 	run.get_or_add("potion",0)
-	_restore_location()
+	_restore_location(background)
 
 func _sync_crest() -> void:
 	# The edited or rolled heraldic project is the persistent identity source.
 	inventory.appearance.crest = preload("res://heraldry.gd").profile_id(run.profile)
 
-func _restore_location() -> void:
+func _restore_location(background := false) -> void:
 	if run.location == "floor":
-		_enter_floor(run.depth, "resume")
+		if background: _request_floor(run.depth,"resume")
+		else: _enter_floor(run.depth, "resume")
 	else:
 		var saved: Vector2 = run.get("map_position", Vector2.INF)
 		if run.location == "world" and run.get("world_version", 0) < 4:
@@ -155,7 +166,7 @@ func _restore_location() -> void:
 			_open_surface(run.location, saved)
 
 func teleport(target: String) -> void:
-	if run.is_empty() or run.hp <= 0 or not checkpoint():
+	if loading_floor or run.is_empty() or run.hp <= 0 or not checkpoint():
 		return
 	tuning.hide()
 	if target == "map_editor":
@@ -174,7 +185,7 @@ func teleport(target: String) -> void:
 		var floor_index := target.trim_prefix("floor:").to_int() - 1
 		if floor_index >= 0 and floor_index < Layout.FLOOR_COUNT:
 			var arrival := "resume" if run.floors.get(floor_index, {}).has("position") else "entry"
-			_enter_floor(floor_index, arrival)
+			_request_floor(floor_index, arrival)
 		return
 	match target:
 		"creator":
@@ -250,11 +261,13 @@ func _open_surface(location: String, position := Vector2.INF, from_monastery := 
 	checkpoint()
 
 func _queue_travel(target: String) -> void:
-	_travel.call_deferred(target)
+	_travel.call_deferred(target,true)
 
-func _travel(target: String) -> void:
+func _travel(target: String, background := false) -> void:
 	match target:
-		"dungeon": _enter_floor(0)
+		"dungeon":
+			if background: _request_floor(0)
+			else: _enter_floor(0)
 		"town":
 			_open_surface("town", Vector2(416, 480) if run.location == "world" else Vector2(535, 330))
 		"world": _open_surface("world")
@@ -270,11 +283,48 @@ func _state(index: int) -> Dictionary:
 		}
 	return run.floors[index]
 
+# Keep one predicted floor generating while the current stage remains live.
+# Once all four are cached, revisits only duplicate immutable layouts.
+func _prefetch_floor() -> void:
+	if run.is_empty() or loading_floor: return
+	plan_cache.reset(run.seed)
+	var priorities: Array = [run.depth+1,run.depth-1,run.depth,0,1,2,3] if run.location=="floor" else [0,run.depth,1,2,3]
+	for index: int in priorities:
+		if index<0 or index>=Layout.FLOOR_COUNT or plan_cache.ready(index): continue
+		plan_cache.request(index)
+		break
+
+# Interactive entry never waits synchronously for a cold layout job.
+# A brief modal is drawn while the previous stage stays safely paused.
+func _request_floor(index: int, arrival := "entry") -> void:
+	if loading_floor or run.is_empty() or index<0 or index>=Layout.FLOOR_COUNT: return
+	if _in_floor() and stage.hp<=0:
+		_finish_death()
+		return
+	plan_cache.reset(run.seed)
+	if plan_cache.ready(index):
+		_enter_floor(index,arrival)
+		return
+	loading_floor=true
+	pause_stage()
+	_panel("Preparing Floor %d"%(index+1))
+	_label("Generating the next chamber layout…")
+	while is_inside_tree() and not plan_cache.ready(index):
+		plan_cache.request(index)
+		await get_tree().process_frame
+	if not is_inside_tree(): return
+	loading_floor=false
+	_enter_floor(index,arrival)
+
+func _exit_tree() -> void:
+	plan_cache.close()
+
 func _enter_floor(index: int, arrival := "entry") -> void:
 	if _in_floor() and stage.hp <= 0:
 		_finish_death()
 		return
-	var plan := Layout.generate(run.seed, index)
+	plan_cache.reset(run.seed)
+	var plan := plan_cache.obtain(index)
 	if plan.is_empty():
 		pause_stage()
 		_panel("Floor unavailable")
@@ -295,6 +345,7 @@ func _enter_floor(index: int, arrival := "entry") -> void:
 	_update_floor_status()
 	_update_hud()
 	checkpoint()
+	_prefetch_floor()
 
 func _travel_to_anchor(index: int) -> void:
 	stage.snapshot()
@@ -386,6 +437,10 @@ func _nearby() -> Array:
 	for cache: Dictionary in stage.plan.containers:
 		if not stage.floor_state.opened.has(cache.id):
 			choices.append([cache.position, "loot", cache])
+	# Admin-spawned chests can be searched directly just like the originals.
+	for prop:Dictionary in stage.plan.get("props",[]):
+		if prop.kind=="chest" and not prop.has("cache_id") and not stage.floor_state.opened.has(prop.id) and stage.prop_active(prop):
+			choices.append([prop.position,"loot",prop])
 	for drop:Dictionary in stage.dropped_loot():
 		# A broken original cache is already listed above; other smashed
 		# props leave their own persistent pick-up record.
@@ -404,7 +459,8 @@ func _nearby() -> Array:
 			distance = gap
 	return nearest
 
-func _interact() -> void:
+func _interact(background := false) -> void:
+	if loading_floor or not _in_floor(): return
 	var spot := _nearby()
 	if spot.is_empty():
 		return
@@ -412,14 +468,16 @@ func _interact() -> void:
 		"up":
 			stage.snapshot()
 			if run.depth > 0:
-				_enter_floor(run.depth - 1, "exit")
+				if background: _request_floor(run.depth - 1,"exit")
+				else: _enter_floor(run.depth - 1,"exit")
 			else:
 				_open_surface("world", Vector2.INF, true)
 		"down":
 			stage.floor_state.discovered_exit = true
 			stage.snapshot()
 			if run.depth + 1 < Layout.FLOOR_COUNT:
-				_enter_floor(run.depth + 1)
+				if background: _request_floor(run.depth+1)
+				else: _enter_floor(run.depth+1)
 			else:
 				run.finished = true
 				status = "Descent complete. Return by stairs or from a cleared camp."
@@ -434,25 +492,72 @@ func _interact() -> void:
 			if not light_fixture(spot[2]):
 				status = "Equip a torch to light this fixture."
 
+# Independently seeded bonus rewards preserve the pre-existing layout and
+# base loot streams. The same run/floor/object ID always rolls the same bonus.
+static func cache_bonus(seed_value:int, depth:int, id:String, chest:bool)->Dictionary:
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=hash(Vector4i(seed_value,depth,hash(id),0x726577))
+	if rng.randf() >= (.75 if chest else .14): return {}
+	if rng.randf() < (.68 if chest else .27):
+		var gear:=["sword","mace","wooden_shield","buckler","cap","gambeson","coif","nasal","lantern","copper_ring"]
+		if chest:
+			gear.append_array(["shield","helmet","chestplate","mail","reinforced_helm","reinforced_cuirass"])
+		elif depth>=2:
+			gear.append_array(["mail","shield"])
+		return {gear[rng.randi_range(0,gear.size()-1)]:1}
+	var supply: String=["food","fuel","torch","potion"][rng.randi_range(0,3)]
+	return {supply:rng.randi_range(1,2) if chest and supply in ["food","fuel"] else 1}
+
+func cache_rewards(cache:Dictionary)->Dictionary:
+	var rewards:Dictionary=cache.loot.duplicate()
+	var prop:Dictionary=stage.prop_for_id(cache.id)
+	var is_chest:bool=cache.id.begins_with("cache_") or (not prop.is_empty() and prop.kind=="chest")
+	if is_chest or not prop.is_empty():
+		var bonus:=cache_bonus(run.seed,stage.depth,cache.id,is_chest)
+		for item in bonus: rewards[item]=int(rewards.get(item,0))+int(bonus[item])
+	return rewards
+
 func open_cache(cache: Dictionary) -> bool:
 	if stage.floor_state.opened.has(cache.id):
 		return false
 	var prop:Dictionary=stage.prop_for_id(cache.id)
-	if not prop.is_empty() and (prop.loot.is_empty() or (not prop.has("cache_id") and stage.prop_active(prop))):
+	if not prop.is_empty() and (prop.loot.is_empty() or (prop.kind!="chest" and stage.prop_active(prop))):
 		return false
 	var was_solid:bool=not prop.is_empty() and stage.prop_active(prop)
+	var loot:=cache_rewards(cache)
 	stage.floor_state.opened[cache.id] = true
-	if was_solid: stage.refresh_prop_collision()
+	# An opened chest preserves its owner slot/hitbox and gets new
+	# raised-lid shadow geometry. Smashed objects remain absent.
+	if was_solid:
+		if prop.kind=="chest": stage._sync_prop_shadows()
+		else: stage.refresh_prop_collision()
 	var rewards := PackedStringArray()
-	for item: String in cache.loot:
-		var amount: int = cache.loot[item]
+	for item: String in loot:
+		var amount: int = loot[item]
 		if item == "gold":
 			inventory.award_gold(amount)
 		elif item=="torch":
 			for i in amount: inventory.add_to_backpack("torch")
-		else:
+		elif Inventory.ITEMS.has(item):
+			# Equipment uses one unique instance per ID. Sell a duplicate
+			# in place for a small gold reward rather than create a clone.
+			var added:=0 if inventory.owns(item) else 1
+			if added:
+				inventory.add_to_backpack(item)
+				inventory.set_condition(item,1.,false)
+				rewards.append(inventory.item_label(item))
+			if amount>added:
+				var value:=maxi(1,floori(float(Inventory.ITEMS[item].price)*.5))*(amount-added)
+				inventory.award_gold(value)
+				rewards.append("%d gold (spare %s)" % [value,inventory.item_label(item)])
+			continue
+		elif item in Inventory.PROVISIONS:
 			run[item] = int(run.get(item,0))+amount
+		else:
+			continue
 		rewards.append("%d %s" % [amount, {"food":"rations","fuel":"oil"}.get(item,item)])
+	inventory.sync_provisions(run)
+	inventory.changed.emit()
 	status = "Found " + ", ".join(rewards) + "."
 	checkpoint()
 	return true
@@ -562,6 +667,8 @@ func sleep_until_dawn() -> void:
 func _process(delta: float) -> void:
 	if run.is_empty():
 		return
+	_prefetch_floor()
+	if loading_floor: return
 	if _in_floor() and stage.hp <= 0 and run.hp > 0:
 		_finish_death()
 		return
@@ -572,8 +679,15 @@ func _process(delta: float) -> void:
 	run.minutes += minutes
 	if _in_floor():
 		_update_floor_status()
+		# Dungeon physics owns recovery while below ground; do not bank surface time.
+		surface_recovery.reset()
 	elif is_instance_valid(stage) and not stage is Creator:
 		inventory.burn_lights(delta)
+		if stage is Travel and stage.mode != "shop" and not is_instance_valid(stage.prompt_layer) and stage.can_process():
+			if surface_recovery_run != run.id:
+				surface_recovery.reset()
+				surface_recovery_run = run.id
+			run.hp = surface_recovery.advance(run.hp, delta)
 	save_elapsed += delta
 	hud_elapsed += delta
 	if hud_elapsed >= .15:
@@ -729,6 +843,7 @@ func _close_map_editor() -> void:
 	resume_stage()
 
 func escape() -> void:
+	if loading_floor: return
 	if is_instance_valid(map_editor):
 		_close_map_editor()
 		return
@@ -824,7 +939,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo or suspended or not _in_floor() or stage.hp <= 0:
 		return
 	match event.physical_keycode:
-		KEY_F: _interact.call_deferred()
+		KEY_F: _interact.call_deferred(true)
 		KEY_M: _show_survey()
 		_: return
 	get_viewport().set_input_as_handled()

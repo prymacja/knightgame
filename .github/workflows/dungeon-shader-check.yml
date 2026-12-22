@@ -1,0 +1,18 @@
+name: Dungeon compatibility lighting
+on:
+  push:
+  pull_request:
+
+jobs:
+  mesa-cold-shader:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install software EGL and GLES
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgles2 libgl1-mesa-dri
+      - name: Test prop geometry and cold-link the complete lighting fragment
+        # A previous branch-expanded shader took 49 seconds locally to link;
+        # the data-driven version links in under one. Leave runner headroom
+        # while catching another runaway Compatibility shader compile.
+        run: timeout --kill-after=5s 20s env MESA_SHADER_CACHE_DISABLE=true python3 -u asset_sources/dungeon_props/validate_shadow_shapes.py

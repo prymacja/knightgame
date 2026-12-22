@@ -2,7 +2,7 @@
 
 ## Current state
 
-Start a Game Demo slot or choose **Escape → Navigation → Character Creator** in a running expedition. The dice beside the name, cognomen, crest and head roll each choice separately. The appearance die updates skin, hair, beard and related cognomens. **Continue · Save character** at the bottom right saves identity, appearance, patron and arms to this run. The game sprite uses the available hair and beard layers. The portrait distinguishes additional cuts. The [browser preview](../character_creator_preview.html) remains a separate reference.
+Start a Game Demo slot or choose **Escape → Navigation → Character Creator** in a running expedition. The dice beside the name, cognomen, crest and head roll each choice separately. The appearance die updates skin, hair, beard and related cognomens. **Continue · Save character** at the bottom right saves identity, appearance, patron and arms to this run. The game sprite uses the available hair and beard layers. The portrait distinguishes additional cuts. Shaved is no longer a selectable cut; existing shaved profiles stay hairless and reopen as Bald. The redesigned [Long portrait swatches](creator-long-hair.png) use layered, tapered wavy locks while the actual in-game hair sprite is unchanged. The [browser preview](../character_creator_preview.html) remains a separate reference.
 
 ## Coat of Arms
 

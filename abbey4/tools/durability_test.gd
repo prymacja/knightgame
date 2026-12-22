@@ -203,6 +203,6 @@ func run()->void:
 	var stored:Dictionary=demo.store.load_slot(demo.run.slot)
 	var reloaded:=Gear.new()
 	Store.restore_inventory(reloaded,stored.inventory)
-	check(reloaded.condition_of("sword")==1. and reloaded.condition_of("mace")==.25 and reloaded.condition_of("torch")==.7 and reloaded.torch_count()==2 and stored.potion==0 and stored.fuel==0,"Real save/reload retains condition, spare torches and supply counts")
+	check(reloaded.condition_of("sword")==1. and reloaded.condition_of("mace")==.25 and reloaded.condition_of("torch")==.7 and reloaded.torch_count()==3 and stored.potion==0 and stored.fuel==0,"Real save/reload retains condition, spare torches and supply counts")
 	print("Durability failures ",failures)
 	quit(failures)

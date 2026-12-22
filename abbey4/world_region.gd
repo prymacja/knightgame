@@ -128,7 +128,10 @@ func walkable(cell: Vector2i) -> bool:
 	if not Rect2i(Vector2i.ZERO, SIZE).has_point(cell) or solids.get_pixelv(cell).r > 0.5:
 		return false
 	var nav := navigation.get_pixelv(cell)
-	return nav.r > 0.5 and nav.b < 0.5 and (nav.g < 0.5 or decks.get_pixelv(cell).r > 0.5)
+	# The red channel is the playable territory and blue marks lakes.
+	# Green water cells inside that territory are rivers and may be forded,
+	# including away from bridges. Editor placement still requires dry land.
+	return nav.r > 0.5 and nav.b < 0.5
 
 func valid_arrival(world: Vector2) -> Vector2:
 	if walkable(Vector2i((world / PITCH).round())):

@@ -1,6 +1,7 @@
 extends Node2D
 
 const Painting = preload("res://painting.gd")
+const HealthRecovery = preload("res://health_recovery.gd")
 const SwordRig = preload("res://wardrobe.gd")
 const Overlay = preload("res://overlay.gd")
 const LANTERN = preload("res://lantern.gdshader")
@@ -127,6 +128,7 @@ var velocity := Vector2.ZERO
 var impulse := Vector2.ZERO
 var stride := 0.0
 var hp := 100
+var health_recovery := HealthRecovery.new()
 var stamina := 100.0
 var phase := Phase.READY
 var wave := 0
@@ -689,6 +691,7 @@ func _physics_process(dt: float) -> void:
 	painting.advance(dt)
 	if phase in [Phase.WON, Phase.DEAD]:
 		return
+	hp = health_recovery.advance(hp, dt)
 	inventory.burn_lights(dt)
 	var movement := _move_vector()
 	if movement!=Vector2.ZERO and dodge<=0.:

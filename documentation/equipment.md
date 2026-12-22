@@ -20,6 +20,9 @@ The functioning town shop sells a Reinforced Helm for 5 gold, a Reinforced Cuira
 
 The body slots show larger square icons than the accessory and backpack grids. Dragging picks the icon up from its original cell and centers it under the cursor. An invalid drop returns it to that cell. Both grids keep the chosen squares and save gaps between items. Hover over an occupied cell to immediately see the item name, slot, effect, protection where applicable, price and resale value. The tooltip has an opaque background and shares the menu's CRT pass. Resale values are display-only and use half the listed price rounded down.
 
+
+New Game Demo runs start with a full torch and surcoat in the backpack in addition to the existing loadout. These gifts are granted once; loading an old run does not grant them again. Bonus chest and destructible equipment enters the usual inventory; duplicates of unique items convert to half-price gold.
+
 ## Equipment condition
 
 Condition is tracked per unique gear ID, persists through slot changes, and is saved with each expedition. Older saves start at full condition. Hovering over an item shows its condition/remaining fuel or sharpness, and a small native bar shows the remaining fraction. Zero-condition armor and shields stay in the inventory but cannot protect or block until repaired.

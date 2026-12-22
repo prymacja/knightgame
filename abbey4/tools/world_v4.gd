@@ -61,11 +61,38 @@ func _water(region: Region) -> void:
 				count += 1
 			for i in range(-18, 19):
 				var cell := Vector2i((center + axis.orthogonal() * i).round())
-				if region.navigation.get_pixelv(cell).g > 0.5 and region.decks.get_pixelv(cell).r < 0.5 and not region.walkable(cell):
+				if region.navigation.get_pixelv(cell).g > 0.5 and region.decks.get_pixelv(cell).r < 0.5 and region.walkable(cell):
 					wet += 1
 					break
 	check(count == 39 and region.bridges.size() == 39, "Cross all 39 modules of the 38 bridges")
-	check(wet > 0 and not region.walkable(Vector2i.ZERO), "Off-deck water and outside territory are blocked")
+	check(wet > 0, "Off-deck rivers allow travel")
+	# Walk bank to bank in both directions across varied, unbridged river
+	# stretches. The navigation masks keep lakes/outside region separate.
+	var ford_count := 0
+	for crossing in [[Vector2i(580,131), Vector2i.RIGHT], [Vector2i(268,501), Vector2i.DOWN],
+			[Vector2i(702,650), Vector2i.RIGHT], [Vector2i(340,850), Vector2i.RIGHT]]:
+		var center: Vector2i = crossing[0]
+		var axis: Vector2i = crossing[1]
+		var bank_a := center - axis * 9
+		var bank_b := center + axis * 9
+		var center_nav := region.navigation.get_pixelv(center)
+		var a := Vector2(bank_a) * Region.PITCH
+		var b := Vector2(bank_b) * Region.PITCH
+		if center_nav.r > .5 and center_nav.g > .5 and center_nav.b < .5 \
+				and region.decks.get_pixelv(center).r < .5 \
+				and region.navigation.get_pixelv(bank_a).g < .5 and region.navigation.get_pixelv(bank_b).g < .5 \
+				and region.move(a, b - a).distance_to(b) < .1 and region.move(b, a - b).distance_to(a) < .1:
+			ford_count += 1
+	check(ford_count == 4, "Cross four unbridged rivers bank-to-bank in both directions")
+	var river := Vector2i(580,131)
+	check(region.valid_arrival(Vector2(river) * Region.PITCH) == Vector2(river) * Region.PITCH, "A player saved in a river keeps their position on arrival")
+	check(not region.edit("oak", river), "River travel does not permit wet-land decorations")
+	var lakes := [Vector2i(739,231), Vector2i(299,430), Vector2i(868,688)]
+	var lake_count := 0
+	for lake in lakes:
+		if region.navigation.get_pixelv(lake).b > .5 and not region.walkable(lake):
+			lake_count += 1
+	check(lake_count == lakes.size() and not region.walkable(Vector2i.ZERO), "Lakes and outside territory remain blocked")
 	var output := OS.get_cmdline_user_args()
 	if not output.is_empty():
 		region.solids.save_png(output[0].path_join("solids.png"))
@@ -96,6 +123,28 @@ func _test() -> void:
 	check(world.player == Vector2(1182, 1070) and world._nearest_landmark().destination == "town", "Castle gate on arrival")
 	_town(region)
 	_water(region)
+	# Drive the actual World Map's movement from keyboard input across a
+	# non-deck river. Test with one deterministic frame and restore the town.
+	var old_player: Vector2 = world.player
+	world.set_process(false)
+	var bank_a := Vector2(571, 131) * Region.PITCH
+	var bank_b := Vector2(589, 131) * Region.PITCH
+	world.player = bank_a
+	var movement_key := InputEventKey.new()
+	movement_key.physical_keycode = KEY_D
+	movement_key.pressed = true
+	Input.parse_input_event(movement_key)
+	Input.flush_buffered_events()
+	await process_frame
+	world._process(bank_a.distance_to(bank_b) / world.WALK_SPEED)
+	var release_key: InputEventKey = movement_key.duplicate()
+	release_key.pressed = false
+	Input.parse_input_event(release_key)
+	Input.flush_buffered_events()
+	check(world.player.distance_to(bank_b) < .1 and world.is_walking, "Actual World Map keyboard movement fords a river")
+	world.player = old_player
+	world._update_camera()
+	world.set_process(true)
 	await _capture("town-crt")
 	flow.set_process(false)
 	flow.screen_display.hide()
@@ -126,6 +175,10 @@ func _test() -> void:
 	demo.stage._confirm()
 	await process_frame
 	await process_frame
+	var load_deadline:=Time.get_ticks_msec()+10000
+	while demo.loading_floor and Time.get_ticks_msec()<load_deadline:
+		await process_frame
+	check(demo._in_floor(),"Interactive monastery descent completed")
 	demo._interact()
 	check(demo.run.location == "world" and demo.stage.player == Vector2(1880, 1660), "Floor one exit returns to crossroads")
 	demo.teleport("world")

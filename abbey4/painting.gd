@@ -51,6 +51,13 @@ const DEVIL_FRAMES := [
 ]
 const DEVIL_PIVOTS := [235,233,269,199,338,258]
 var game
+# These immutable sheets are baked at the same alpha threshold as _mask.
+# Runtime custom/test textures still use the local lazy path.
+const BAKED_MASKS := {
+	PENITENT: preload("res://art/penitent_turn_hit_mask.res"),
+	CHANTER: preload("res://art/cantor_turn_hit_mask.res"),
+	DRAGON: preload("res://art/amphisbaena_hit_mask.res"),
+}
 var masks:Dictionary={}
 var enemy_poses:Dictionary={}
 var touched:Dictionary={}
@@ -70,6 +77,7 @@ var mask_only:=false
 const INNER_SCALE:=0.922
 
 func _mask(tex:Texture2D) -> BitMap:
+	if BAKED_MASKS.has(tex): return BAKED_MASKS[tex]
 	if not masks.has(tex):
 		var pixels:=tex.get_image()
 		if pixels.is_compressed():
@@ -217,10 +225,9 @@ func set_wear(amount:float) -> void:
 	tiles.queue_redraw()
 	masonry.queue_redraw()
 
-func _ready() -> void:
-	# Pigment and registered relief are fixed. Blood and animated lights
-	# remain live, so a hit never forces a rebuild of the floor.
-	var field:=Masonry.page(self,Vector2i(1024,1536))
+# Static, identical seed and resolution to the original per-floor bake.
+static func make_weather_page(owner_node: Node) -> SubViewport:
+	var field:=Masonry.page(owner_node,Vector2i(1024,1536))
 	var bake:=ColorRect.new()
 	bake.size=Vector2(field.size)*2.
 	var weather:=ShaderMaterial.new()
@@ -228,21 +235,39 @@ func _ready() -> void:
 	weather.set_shader_parameter("seed",float(preload("res://weathering.gd").SEED%4096))
 	bake.material=weather
 	field.add_child(bake)
+	return field
+
+func _ready() -> void:
+	# Pigment and registered relief are fixed. Blood and animated lights
+	# remain live, so a hit never forces a rebuild of the floor.
+	# The weather field is constant for all floors. Reuse the flow's single
+	# pre-warmed page; standalone arena/diagnostic scenes have a fallback.
+	var field: SubViewport
+	var host: Node = get_tree().current_scene
+	if is_instance_valid(host) and host.has_method("weather_texture_page"):
+		field=host.weather_texture_page()
+	else:
+		field=make_weather_page(self)
 	game.light.set_shader_parameter("weather_map",field.get_texture())
-	var base := Masonry.page(self,Vector2i(864,1300))
-	var floor_data:=Masonry.page(self,base.size)
+	# Generated floors occupy only a third of the historic arena atlas.
+	# Crop both pigment and material pages to the same aligned world rect.
 	if game.has_method("configure_paving"):
 		game.configure_paving(tiles)
+	var extent:=Rect2(0,-2000,1728,2600)
+	if tiles.generated_bounds.has_area(): extent=tiles.generated_bounds
+	var base := Masonry.page(self,Vector2i(extent.size*.5))
+	var floor_data:=Masonry.page(self,base.size)
 	tiles.relief=Node2D.new()
-	tiles.relief.position.y=2000.
+	tiles.relief.position=-extent.position
 	floor_data.add_child(tiles.relief)
 	game.light.set_shader_parameter("flagstones",floor_data.get_texture())
-	tiles.position.y=2000.
+	game.light.set_shader_parameter("flagstone_bounds",Vector4(extent.position.x,extent.position.y,extent.size.x,extent.size.y))
+	tiles.position=-extent.position
 	base.add_child(tiles)
 	var floor_art:=Sprite2D.new()
 	floor_art.texture=base.get_texture()
 	floor_art.centered=false
-	floor_art.position.y=-2000.
+	floor_art.position=extent.position
 	floor_art.scale=Vector2(2,2)
 	floor_art.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	floor_art.show_behind_parent=true
@@ -263,10 +288,6 @@ func _ready() -> void:
 		giant.prepare(REGENT,game.REGENT+Vector2(0,132))
 		giant.register_sheet(IRON)
 		giant.register_sheet(KNIGHT)
-	# Avoid reading whole GPU textures back on the first frame of contact.
-	if DisplayServer.get_name()!="headless":
-		for sheet in [PENITENT,CHANTER,DRAGON]:
-			_mask(sheet)
 	material = ink
 	surfaces.texture_filter = texture_filter
 	surfaces.material = ink.duplicate()

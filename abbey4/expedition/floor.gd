@@ -242,6 +242,38 @@ static func exposed_runs(box: Rect2, solids: Array) -> Array[Vector2]:
 		runs = remaining
 	return runs
 
+# Abbey's full solver is still authoritative at every potentially
+# blocked sample. Cells outside all expanded obstacle bounds cannot
+# move at all, so skip the expensive solver on open dungeon ground.
+func _navigation_grid(radius: int) -> AStarGrid2D:
+	var routes := AStarGrid2D.new()
+	routes.cell_size = Vector2(8,8)
+	routes.offset = dungeon_bounds.position
+	routes.region = Rect2i(Vector2i.ZERO,Vector2i(dungeon_bounds.size/routes.cell_size)+Vector2i.ONE)
+	routes.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	routes.update()
+	var pad := float(radius)+.35
+	var areas: Array[Rect2]=[]
+	for wall: Rect2 in walls: areas.append(wall.grow(pad))
+	for rock: Vector3 in obstacles:
+		var extent:=Vector2.ONE*(rock.z+pad)
+		areas.append(Rect2(Vector2(rock.x,rock.y)-extent,extent*2.))
+	for box: Rect2 in prop_collision: areas.append(box.grow(pad))
+	var marked:=PackedByteArray()
+	marked.resize(routes.region.size.x*routes.region.size.y)
+	for area: Rect2 in areas:
+		var first:=Vector2i(((area.position-routes.offset)/routes.cell_size).floor())
+		var last:=Vector2i(((area.end-routes.offset)/routes.cell_size).ceil())
+		for y in range(maxi(0,first.y),mini(routes.region.end.y-1,last.y)+1):
+			for x in range(maxi(0,first.x),mini(routes.region.end.x-1,last.x)+1):
+				var slot:=y*routes.region.size.x+x
+				if marked[slot]!=0: continue
+				marked[slot]=1
+				var cell:=Vector2i(x,y)
+				var point:=routes.get_point_position(cell)
+				routes.set_point_solid(cell,point.distance_to(_resolve(point,pad))>.1)
+	return routes
+
 func player_grid() -> AStarGrid2D:
 	# Leave generation and enemy routing independent of player clearance.
 	var boxes := walls.map(_player_box)
@@ -263,7 +295,16 @@ func _fire_position() -> Vector2:
 	return plan.camp - Vector2(0, 25)
 
 func prop_active(prop:Dictionary)->bool:
-	return not floor_state.broken.has(prop.id) and not floor_state.opened.has(prop.id)
+	# A searched intact chest remains a solid, empty container; a smashed
+	# chest is still rubble, regardless of whether its loot was collected.
+	return not floor_state.broken.has(prop.id) and (prop.kind=="chest" or not floor_state.opened.has(prop.id))
+
+func prop_visual(prop:Dictionary)->Dictionary:
+	if prop.kind=="chest" and floor_state.opened.has(prop.id) and not floor_state.broken.has(prop.id):
+		var opened:=prop.duplicate()
+		opened.lid_open=true
+		return opened
+	return prop
 
 func _register_obstacles() -> void:
 	obstacles.clear()
@@ -311,12 +352,16 @@ func _sync_prop_shadows()->void:
 	for prop:Dictionary in props:
 		if not prop_active(prop) or not prop_slots.has(prop.id): continue
 		var slot:int=prop_slots[prop.id]
+		var visual:=prop_visual(prop)
 		var box:=Layout.prop_bounds(prop)
+		# The raised lid overhangs its original footprint. Expand only the
+		# shadow broad phase; the chest's floor collision does not change.
+		if DungeonProps.is_open_chest(visual): box=box.grow(10.)
 		boxes[slot]=Vector4(box.position.x,box.position.y,box.end.x,box.end.y)
-		heights[slot]=DungeonProps.height(prop)
+		heights[slot]=DungeonProps.height(visual)
 		var heading:=float(prop.heading)*PI/4.
 		forms[slot]=Vector4(prop.position.x,prop.position.y,cos(heading),sin(heading))
-		kinds[slot]=DungeonProps.KINDS.find(prop.kind)
+		kinds[slot]=DungeonProps.shape_index(visual)
 		count=maxi(count,slot+1)
 	light.set_shader_parameter("prop_shape_data",PropShadowData.texture())
 	light.set_shader_parameter("solid_prop_count",count)
@@ -458,7 +503,7 @@ func _sweep() -> void:
 	props.sort_custom(func(a,b): return player.distance_squared_to(a.position)<player.distance_squared_to(b.position))
 	for prop:Dictionary in props:
 		if not prop.breakable or not prop_active(prop) or prop_hit_swings.get(prop.id,-1)==swing_id: continue
-		if player.distance_to(prop.position)>240. or not prop_reachable(prop) or not painting.overlaps_prop(prop): continue
+		if player.distance_to(prop.position)>240. or not prop_reachable(prop) or not painting.overlaps_prop(prop_visual(prop)): continue
 		prop_hit_swings[prop.id]=swing_id
 		hit=true
 		var remaining:=maxi(0,prop_remaining_hits(prop)-1)
@@ -480,7 +525,7 @@ func _sweep() -> void:
 			inventory.wear_weapon(strike_condition_weapon)
 		if changed:
 			refresh_prop_collision()
-			expedition.status="Smashed container. F to collect the loot."
+			expedition.status="Smashed container. F to collect the loot." if not dropped_loot().is_empty() else "Smashed empty container."
 		expedition.checkpoint()
 	if swing_id==rubble_swing: return
 	for rubble: Dictionary in plan.breakables:
@@ -502,10 +547,11 @@ func prop_remaining_hits(prop:Dictionary)->int:
 
 func break_prop(prop:Dictionary,refresh:=true)->bool:
 	if not prop.breakable or not prop_active(prop): return false
+	var visual:=prop_visual(prop)
 	floor_state.broken[prop.id]=true
 	floor_state.prop_hits[prop.id]=0
 	var count:=clampi(18+6*(int(prop.get("max_hits",Layout.prop_max_hits(prop.kind)))-1),18,64)
-	painting.burst_prop(prop,direction,count)
+	painting.burst_prop(visual,direction,count)
 	if refresh:
 		refresh_prop_collision()
 		expedition.checkpoint()
@@ -658,7 +704,7 @@ func visible_props(view: Rect2) -> Array:
 		var foot:Vector2=prop.position
 		if not area.has_point(foot): continue
 		if prop_active(prop) and prop_slots.has(prop.id):
-			var payload:Dictionary={"kind":"solid","prop":prop,"index":prop_slots[prop.id],"sort_position":foot}
+			var payload:Dictionary={"kind":"solid","prop":prop_visual(prop),"index":prop_slots[prop.id],"sort_position":foot}
 			if prop.kind=="brazier":
 				for fixture:Dictionary in plan.fixtures:
 					if fixture.id==prop.get("fixture_id",""):

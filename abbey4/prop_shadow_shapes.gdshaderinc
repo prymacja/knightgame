@@ -99,6 +99,8 @@ bool prop_shape_hit(int kind, vec3 p, vec3 d) {
 		vec4 a=texelFetch(prop_shape_data,ivec2(x+2,kind),0);
 		vec4 b=texelFetch(prop_shape_data,ivec2(x+3,kind),0);
 		vec3 q=p-offset, v=d;
+		// Lid panels hinge about the local Y axis instead of ground Z.
+		if (header.w==1.) { q=q.xzy; v=v.xzy; }
 		vec2 f=header.yz, side=vec2(-f.y,f.x);
 		q.xy=vec2(dot(q.xy,f),dot(q.xy,side));
 		v.xy=vec2(dot(v.xy,f),dot(v.xy,side));

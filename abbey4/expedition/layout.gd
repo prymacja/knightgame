@@ -487,21 +487,27 @@ static func prop_approach(grid: AStarGrid2D, start: Vector2i, prop: Dictionary, 
 	var area := box.grow(ROUTE_RADIUS+CELL*2.)
 	var first := Vector2i(((area.position-BOUNDS.position)/CELL).floor())
 	var last := Vector2i(((area.end-BOUNDS.position)/CELL).ceil())
-	var nearest := Vector2.INF
 	var distance := 62. if prop.has("cache_id") or prop.has("fixture_id") else 82.
+	var at: Vector2 = prop.get("interaction_position",prop.position)
+	# Check the best approach first. The previous scan performed several
+	# whole A* searches per prop before reaching the same nearest cell.
+	# Sorting by distance, then row-major order, preserves the exact tie
+	# choice and acceptance of all existing seeded layouts.
+	var candidates: Array[Vector3] = []
 	for y in range(maxi(0,first.y),mini(grid.region.size.y-1,last.y)+1):
 		for x in range(maxi(0,first.x),mini(grid.region.size.x-1,last.x)+1):
 			var cell := Vector2i(x,y)
 			if grid.is_point_solid(cell): continue
-			var p := grid.get_point_position(cell)
-			var at: Vector2 = prop.get("interaction_position",prop.position)
-			var gap: float = p.distance_to(at)
-			if gap>=distance: continue
-			if not plan.is_empty() and not _clear_prop_approach(plan,p,prop): continue
-			if grid.get_id_path(start,cell).is_empty(): continue
-			nearest=p
-			distance=gap
-	return nearest
+			var point := grid.get_point_position(cell)
+			var gap := point.distance_to(at)
+			if gap < distance: candidates.append(Vector3(x,y,gap))
+	candidates.sort_custom(func(a: Vector3,b: Vector3): return a.z<b.z or (a.z==b.z and (a.y<b.y or (a.y==b.y and a.x<b.x))))
+	for candidate: Vector3 in candidates:
+		var cell := Vector2i(candidate.x,candidate.y)
+		var point := grid.get_point_position(cell)
+		if not plan.is_empty() and not _clear_prop_approach(plan,point,prop): continue
+		if not grid.get_id_path(start,cell).is_empty(): return point
+	return Vector2.INF
 
 static func _route_reaches(grid: AStarGrid2D, from: Vector2i, p: Vector2) -> bool:
 	var to:=cell_at(p)
@@ -736,21 +742,35 @@ static func route_grid(plan: Dictionary, blocked_door := Vector2.INF, radius := 
 	grid.offset = BOUNDS.position
 	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	grid.update()
-	# Optional per-instance prop footprints; runtime passes only intact
-	# rectangles while generated plans derive them from their props.
+	# Mark only the affected grid ranges instead of testing every cell
+	# against every wall, rock and prop. Rect2's upper edge is exclusive.
+	var inner := _grid_region(grid,BOUNDS.grow(-radius))
+	grid.fill_solid_region(grid.region,true)
+	grid.fill_solid_region(inner,false)
+	for wall: Rect2 in plan.walls:
+		grid.fill_solid_region(_grid_region(grid,wall.grow(radius)),true)
+	for rock: Vector3 in plan.rocks:
+		_mark_circle(grid,Vector2(rock.x,rock.y),rock.z+radius)
+	if blocked_door != Vector2.INF:
+		_mark_circle(grid,blocked_door,75.)
 	var boxes: Array = plan.get("prop_boxes",prop_boxes(plan.get("props",[])))
-	for y in grid.region.size.y:
-		for x in grid.region.size.x:
-			var cell := Vector2i(x, y)
-			var p := grid.get_point_position(cell)
-			var solid := (blocked_door != Vector2.INF and p.distance_to(blocked_door) < 75.) or not _clear(p, radius, plan.walls, plan.rocks)
-			if not solid:
-				for box: Rect2 in boxes:
-					if box.grow(radius).has_point(p):
-						solid=true
-						break
-			grid.set_point_solid(cell,solid)
+	for box: Rect2 in boxes:
+		grid.fill_solid_region(_grid_region(grid,box.grow(radius)),true)
 	return grid
+
+static func _grid_region(grid: AStarGrid2D, box: Rect2) -> Rect2i:
+	var first := Vector2i(((box.position-grid.offset)/grid.cell_size).ceil())
+	var end := Vector2i(((box.end-grid.offset)/grid.cell_size).ceil())
+	return Rect2i(first,end-first).intersection(grid.region)
+
+static func _mark_circle(grid: AStarGrid2D, center: Vector2, radius: float) -> void:
+	if radius<=0.: return
+	var area := _grid_region(grid,Rect2(center-Vector2.ONE*radius,Vector2.ONE*radius*2.))
+	for y in range(area.position.y,area.end.y):
+		for x in range(area.position.x,area.end.x):
+			var cell := Vector2i(x,y)
+			if grid.get_point_position(cell).distance_to(center)<radius:
+				grid.set_point_solid(cell,true)
 
 static func cell_at(p: Vector2) -> Vector2i:
 	return Vector2i(((p - BOUNDS.position) / CELL).round())

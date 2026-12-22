@@ -24,10 +24,23 @@ shape=Path("abbey4/prop_shadow_shapes.gdshaderinc").read_text().replace(" : filt
 data=Path("abbey4/prop_shadow_data.gd").read_text()
 w=int(re.search(r"const WIDTH := (\d+)",data)[1])
 rows=[json.loads(line.strip().rstrip(",")) for line in data.splitlines() if line.startswith("\t[")]
-assert len(rows)==23
+art=Path("abbey4/dungeon_prop_art.gd").read_text()
+groups=("BASE_KINDS","STACK_KINDS","FURNITURE_KINDS","EXTRA_STACK_KINDS","EXTRA_FURNITURE_KINDS")
+kinds=[kind for group in groups for kind in json.loads(re.search(r"const "+group+r"\s*:=\s*(\[[^\n]+\])",art)[1])]
+assert len(kinds)==len(set(kinds))
+opened_index=int(re.search(r"const OPEN_CHEST_SHAPE\s*:=\s*(\d+)",art)[1])
+assert opened_index==len(kinds)==len(rows)-1
+for row in rows:
+ assert len(row)==4+20*int(row[0]) and len(row)<=4*w
+ for i in range(4,len(row),20):
+  assert int(row[i]) in range(1,7) and row[i+3] in (0,1)
 flat=[v for row in rows for v in row+[0.]*(4*w-len(row))]
 texels=(F*len(flat))(*flat)
 test=[(0,(13.5,13.5,2),(.5,.5,0),False),(0,(18,0,10),(-12,0,0),True),(1,(10,0,.4),(1,0,0),False),(1,(13,0,18),(-4,0,0),True),(4,(8,0,1),(1,0,0),False),(4,(12,0,19),(-4,0,0),True),(3,(-5,0,3),(10,0,0),False),(3,(-18,-11,5),(8,0,0),True),(7,(-4,0,5),(8,0,0),False),(7,(-14,0,29),(20,0,0),True),(12,(0,0,1),(6,0,0),False),(12,(0,0,60),(0,14,0),True),(14,(-3,0,3),(6,0,0),False),(16,(-5,0,32),(10,0,0),False),(20,(-22,22,5),(0,3,0),False),(20,(2,-2,40),(3,0,0),True),(21,(0,0,37.5),(0,2,0),True),(22,(0,-1,32),(0,2,0),False),(22,(7,-4,27),(0,8,0),True)]
+test.extend([(opened_index,(7,0,9),(8,0,0),True),
+             (opened_index,(0,-6,9),(0,12,0),False), # empty interior
+             (opened_index,(-25,0,31),(15,0,0),True), # raised lid wall
+             (opened_index,(2,0,25),(18,0,0),False)]) # opening now clear
 def v(x):return 'vec3('+','.join(str(float(i)) for i in x)+')'
 body='void main(){ int q=int(gl_FragCoord.x); bool hit=false; bool expected=false;'
 for i,(k,p,r,h) in enumerate(test):body+=f'if(q=={i}){{hit=prop_shape_hit({k},{v(p)},{v(r)});expected={str(h).lower()};}}'

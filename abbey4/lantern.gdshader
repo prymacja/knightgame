@@ -38,6 +38,7 @@ uniform vec2 eruption;
 uniform float eruption_time;
 uniform sampler2D weather_map : filter_nearest, repeat_enable;
 uniform sampler2D flagstones : filter_nearest, repeat_disable;
+uniform vec4 flagstone_bounds=vec4(0.,-2000.,1728.,2600.);
 uniform sampler2D under_color : filter_nearest, repeat_disable;
 uniform sampler2D under_material : filter_nearest, repeat_disable;
 uniform float passage_opacity[5];
@@ -302,7 +303,9 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	} else {
 		// The static map uses the same world origin and texels as the paving.
 		// One plane per stone. Surface wear, joints and inlays break the sheen.
-		vec3 slab=texture(flagstones,(world+vec2(0.,2000.))/vec2(1728.,2600.)).rgb;
+		vec2 floor_uv=(world-flagstone_bounds.xy)/flagstone_bounds.zw;
+		vec3 slab=texture(flagstones,floor_uv).rgb;
+		if (local_wall_cover && (any(lessThan(floor_uv,vec2(0.))) || any(greaterThanEqual(floor_uv,vec2(1.))))) slab=vec3(0.);
 		float face=smoothstep(.108,.175,value)*(1.-smoothstep(.028,.073,paper.r-paper.g));
 		float polish=slab.b*face;
 		if (slab.r<.1 && slab.b>.55 && paper.r<=paper.g && value>.10) {

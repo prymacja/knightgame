@@ -165,8 +165,9 @@ func _test() -> void:
 	await process_frame
 	await process_frame
 	check(demo.run.location == "town" and demo.run.seed == 42 and demo.run.profile.name == "Martin", "start a seeded expedition with the selected knight")
+	check(demo.inventory.torch_count()==1 and demo.inventory.owns("surcoat") and demo.inventory.gold == 20, "start with a free torch and surcoat in EQ")
 	check(demo.buy_supply("food") and demo.buy_supply("torch") and demo.buy_supply("fuel") and demo.buy_supply("fuel"), "purchase food, torch and fuel")
-	check(demo.inventory.gold == 9 and demo.inventory.torch_count()==1, "shop charges the correct provision prices")
+	check(demo.inventory.gold == 9 and demo.inventory.torch_count()==2, "shop charges the correct provision prices")
 	check(not demo.hud.visible and not demo.stage.show_instructions, "map and readout help start hidden")
 	press(KEY_F3)
 	check(demo.hud.visible and demo.stage.show_instructions, "F3 enables the map and player readouts")
@@ -174,7 +175,11 @@ func _test() -> void:
 	demo._show_supplies()
 	press(KEY_E)
 	var backpack = flow.equipment.backpack_area.get_child(0).get_child(0)
-	check(flow.equipment.visible and backpack.get_child(0).item_id == "torch" and backpack.get_child(1).quantity == 1 and backpack.get_child(2).quantity == 2,
+	var cells: Array = backpack.get_children()
+	check(flow.equipment.visible and cells.any(func(cell): return cell.item_id == "torch" and cell.quantity == 2)
+		and cells.any(func(cell): return cell.item_id == "surcoat")
+		and cells.any(func(cell): return cell.item_id == "food" and cell.quantity == 1)
+		and cells.any(func(cell): return cell.item_id == "fuel" and cell.quantity == 2),
 		"Provisioner purchases are visible as backpack stacks")
 	press(KEY_E)
 	demo._leave_supplies()
@@ -197,6 +202,9 @@ func _test() -> void:
 	demo.stage._confirm()
 	await process_frame
 	await process_frame
+	var load_deadline:=Time.get_ticks_msec()+10000
+	while demo.loading_floor and Time.get_ticks_msec()<load_deadline:
+		await process_frame
 	check(demo.run.location == "floor" and demo.run.depth == 0 and demo.dialog == null, "Embark goes directly to floor 1")
 	demo._interact()
 	check(demo.run.location == "world" and demo.stage.player.distance_to(demo.stage.landmarks[0].position) < 112.,

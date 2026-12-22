@@ -1,0 +1,63 @@
+extends RefCounted
+## One low-priority worker pre-generates pure layout data. No Nodes, GPU
+## resources or save records enter the worker. Never hand a mutable cached
+## plan directly to Floor.configure (it appends saved admin props).
+const Layout = preload("res://expedition/layout.gd")
+
+class Job extends RefCounted:
+	var seed_value: int
+	var floor_index: int
+	var result: Dictionary
+	func generate() -> void:
+		result=Layout.generate(seed_value,floor_index)
+
+var seed_value: int
+var enabled := false
+var plans: Dictionary = {}
+var task_id := -1
+var job: Job
+
+func reset(new_seed: int) -> void:
+	collect()
+	if not enabled or seed_value!=new_seed: plans.clear()
+	seed_value=new_seed
+	enabled=true
+
+func clear() -> void:
+	collect()
+	enabled=false
+	plans.clear()
+
+func collect() -> void:
+	if task_id==-1 or not WorkerThreadPool.is_task_completed(task_id): return
+	_finish()
+
+func _finish() -> void:
+	WorkerThreadPool.wait_for_task_completion(task_id)
+	if enabled and job.seed_value==seed_value: plans[job.floor_index]=job.result
+	task_id=-1
+	job=null
+
+func request(index: int) -> void:
+	collect()
+	if not enabled or index<0 or index>=Layout.FLOOR_COUNT or plans.has(index) or task_id!=-1: return
+	job=Job.new()
+	job.seed_value=seed_value
+	job.floor_index=index
+	task_id=WorkerThreadPool.add_task(job.generate,false,"Generate dungeon floor %d"%(index+1))
+
+func ready(index: int) -> bool:
+	collect()
+	return plans.has(index)
+
+func obtain(index: int) -> Dictionary:
+	collect()
+	if task_id!=-1 and job.seed_value==seed_value and job.floor_index==index: _finish()
+	if not plans.has(index): plans[index]=Layout.generate(seed_value,index)
+	return plans[index].duplicate(true)
+
+func close() -> void:
+	# Reap a pending task before the owning expedition is removed.
+	enabled=false
+	if task_id!=-1: _finish()
+	plans.clear()

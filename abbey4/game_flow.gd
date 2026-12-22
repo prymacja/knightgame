@@ -12,6 +12,7 @@ var equipment := EquipmentView.new()
 var screen_display := preload("res://screen_display.gd").new()
 var active: Node
 var destination := ""
+var shared_weather: SubViewport
 
 func _ready() -> void:
 	tuning.resume_requested.connect(_resume)
@@ -24,6 +25,35 @@ func _ready() -> void:
 	equipment.hide()
 	add_child(screen_display)
 	tuning.show_startup()
+	# Render this invariant texture once while the startup menu is visible.
+	weather_texture_page()
+	# Compile the two expensive canvas programs against a tiny offscreen
+	# page while the launcher is open, not on the first dungeon frame.
+	if DisplayServer.get_name()!="headless": _warm_dungeon_shaders.call_deferred()
+
+func _warm_dungeon_shaders() -> void:
+	for shader: Shader in [preload("res://lantern.gdshader"),preload("res://ink.gdshader")]:
+		await get_tree().process_frame
+		if not is_inside_tree(): return
+		var page:=SubViewport.new()
+		page.size=Vector2i(2,2)
+		page.disable_3d=true
+		page.render_target_update_mode=SubViewport.UPDATE_ONCE
+		add_child(page)
+		var quad:=ColorRect.new()
+		quad.size=Vector2(2,2)
+		var warm:=ShaderMaterial.new()
+		warm.shader=shader
+		if shader==preload("res://lantern.gdshader"):
+			warm.set_shader_parameter("camera",Vector2(-9000,-9000))
+		quad.material=warm
+		page.add_child(quad)
+		# Retain the tiny page/material to keep the compiled shader live.
+
+func weather_texture_page() -> SubViewport:
+	if not is_instance_valid(shared_weather):
+		shared_weather=preload("res://painting.gd").make_weather_page(self)
+	return shared_weather
 
 func _queue_launch(target: String) -> void:
 	open_destination.call_deferred(target)

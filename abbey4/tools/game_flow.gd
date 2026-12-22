@@ -111,6 +111,9 @@ func _initialize() -> void:
 	flow.tuning.navigate.emit("floor:2")
 	await process_frame
 	await process_frame
+	for frame in 6000:
+		if not demo.loading_floor: break
+		await process_frame
 	check(demo.run.depth == 1 and demo.run.id == run_id and not flow.tuning.visible, "Navigation teleports to Floor 2 in the current run")
 	demo.stage._sync_style()
 	check(flow.tuning.tabs.is_tab_hidden(flow.tuning.style_tab) and demo.stage.arena_style=="Default",
@@ -127,6 +130,9 @@ func _initialize() -> void:
 	flow.tuning.navigate.emit("floor:2")
 	await process_frame
 	await process_frame
+	for frame in 6000:
+		if not demo.loading_floor: break
+		await process_frame
 	check(demo.stage.player == past_position and demo.stage.hp == 63 and "reinforced_helm" in demo.inventory.backpack,
 		"teleporting back preserves floor position, health and purchases")
 

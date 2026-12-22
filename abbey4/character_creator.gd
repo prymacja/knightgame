@@ -8,7 +8,7 @@ const Studio=preload("res://heraldry_studio.gd")
 const Heraldry = preload("res://heraldry.gd")
 const CHOICES := {
 	"skinTone": ["lightest", "medium", "darkest"],
-	"hairstyle": ["short", "long", "bald", "shaved", "tonsure"],
+	"hairstyle": ["short", "long", "bald", "tonsure"],
 	"hairColor": ["brown", "blonde", "dark", "red", "gray", "white"],
 	"beard": ["none", "short", "full"],
 }
@@ -17,6 +17,46 @@ const HAIR := {
 	"brown": Color("604737"), "blonde": Color("ae9362"), "dark": Color("29252a"),
 	"red": Color("96513d"), "gray": Color("888782"), "white": Color("c0bdb0"),
 }
+# Hand-cut portrait-only hair plate on the existing six-screen-pixel grid.
+# Off-center crown part, overlapping waves, asymmetric tips and five values
+# retain clear brow/cheek negative space. No Wardrobe/game sprites are touched.
+const LONG_HAIR := [
+	"........233442321.........",
+	".....1234445544321121.....",
+	"...12344555443211223321...",
+	"..1234555443211123332321..",
+	".123455443321.12344323211.",
+	".1234544321....12443322321",
+	".234543321......1243322321",
+	"12344321..........13332211",
+	"2344321.............133221",
+	"233321...............13321",
+	".23321...............12321",
+	".34421...............12321",
+	".45431...............12321",
+	"345321................1321",
+	"244321................1221",
+	"233321...............12321",
+	".23321...............12321",
+	".344321..............12321",
+	".454321..............12321",
+	"3454321.............123321",
+	"2344321.............123321",
+	"2334321.............123221",
+	".233321.............133221",
+	".344321............1233221",
+	".454321............1233221",
+	"3454321............123221.",
+	"2344321............12321..",
+	".2334321..........123211..",
+	".233321...........12321...",
+	"..34321...........1231.1..",
+	"...32.21...........12.1...",
+	"...2...............1......",
+]
+const LONG_HAIR_LIGHT := [.32,.53,.73,.96,1.18]
+const LONG_HAIR_SHADE := [.30,.46,.60,.77,.94]
+const FACE_WIDTHS := [3,6,8,9,10,10,11,11,11,11,11,11,11,11,10,10,10,10,10,9,9,9,8,8,7,6,5,3]
 const INK := Color("eee5ce")
 const QUIET := Color("c2baaa")
 const GOLD := Color("d2ac70")
@@ -228,7 +268,7 @@ func _build_ui() -> void:
 	var fields := _column(appearance_layout, 6)
 	fields.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_select(fields, "Skin tone", "skinTone", ["Light", "Medium", "Dark"])
-	_select(fields, "Hairstyle", "hairstyle", ["Short", "Long", "Bald", "Shaved", "Tonsure"])
+	_select(fields, "Hairstyle", "hairstyle", ["Short", "Long", "Bald", "Tonsure"])
 	_select(fields, "Hair color", "hairColor", ["Brown", "Blonde", "Dark", "Red", "Gray", "White"])
 	_select(fields, "Beard", "beard", ["None", "Short", "Full"])
 	var likeness:=_column(appearance_layout,12)
@@ -337,7 +377,12 @@ func _select(parent: Control, caption: String, key: String, labels: Array) -> vo
 		control.add_item(item)
 	var options: Array = CHOICES[key]
 	var appearance: Dictionary = profile.get("appearance", {})
-	control.select(maxi(0, options.find(appearance.get(key, options[0]))))
+	var current = appearance.get(key, options[0])
+	# A saved shaved character still loads as hairless in the game. If the
+	# creator is reopened, show its surviving equivalent rather than turning
+	# that character into a short-haired one without asking.
+	if key == "hairstyle" and current == "shaved": current = "bald"
+	control.select(maxi(0, options.find(current)))
 	control.item_selected.connect(func(_choice: int): _refresh_appearance())
 	_choices[key] = control
 	parent.add_child(control)
@@ -430,47 +475,60 @@ func _open_studio(roll: bool) -> void:
 
 func _draw_portrait() -> void:
 	var selected := _appearance()
-	var skin: Color = SKIN[selected.skinTone]
-	var hair: Color = HAIR[selected.hairColor]
 	_portrait.draw_rect(Rect2(Vector2.ZERO,_portrait.size),Color("100f0e"))
 	_portrait.draw_rect(Rect2(Vector2.ZERO,_portrait.size),Color("694638"),false,2.)
-	# A frontispiece cut on a six-pixel grid. Shade the brow, sockets
-	# and cheek planes independently of the chosen hair and skin.
-	var widths:=[3,6,8,9,10,10,11,11,11,11,11,11,11,11,10,10,10,10,10,9,9,9,8,8,7,6,5,3]
+	# Frontispiece on the existing six-screen-pixel grid; the same native
+	# pigment function can be audited without a GPU or a redrawn screenshot.
 	var center:=(_portrait.size*.5).floor()
-	for y in 31:
+	for y in LONG_HAIR.size():
 		for x in range(-13,13):
-			var d:=absi(2*x+1)/2
-			var w:int=widths[mini(y,27)]
-			var dist:=w-d
-			var long_hair:bool=selected.hairstyle=="long" and y>=6 and y<=27 and d>=8 and d<=12-int(y>22)
-			var ear:=y>=12 and y<=17 and d==11
-			var beard:bool=selected.beard=="full" and y>=18 and d<=mini(9,31-y) and (y>22 or d>4)
-			if not long_hair and not beard and not ear and (y>=28 or dist<=0): continue
-			var c:=skin
-			var t:=.89 if x<0 else .7
-			if dist<=2 or y>=24: t-=.21
-			if y<8 and dist>3: t+=.14
-			if y in [10,11] and d>=1 and d<8: t=.46
-			if y in [12,13,14] and d>=2 and d<=7: t=.32
-			if y==13 and d in [3,4,5]: t=.13 if d==4 else .77
-			if d in [5,6,7] and y in [15,16]: t+=.18
-			if y in [17,18,19] and d>4: t-=.13
-			if d<=1 and y>=12 and y<=18: t=1.13 if x<0 else .51
-			if y==18 and d in [1,2]: t=.24
-			if (y==21 and d<4) or (y==23 and d<3): t=.32
-			if ear: t=.55 if y%3 else .35
-			if selected.hairstyle=="shaved" and y<5: c=c.lerp(hair,.24)
-			var crown:bool=selected.hairstyle in ["short","long"] and (y<5+(x+14)%3 or (dist<=2 and y<13))
-			var fringe:bool=selected.hairstyle=="tonsure" and ((dist<=2 and y>=4 and y<12) or (y==6 and d<=9))
-			var stubble:bool=selected.beard!="none" and y>=18 and (y>=24 or (dist<=2 and y>=18) or (y==20 and d<5))
-			if crown or fringe or beard or stubble or long_hair:
-				c=hair
-				t=(.82 if x<0 else .55)+.13*posmod(x*3+y/4,3)
-				if y>19 or long_hair: t*=.75
-			if (x+y)%2==0: t-=.06
-			_portrait.draw_rect(Rect2(center+Vector2(x*6,(y-15)*6),Vector2(6,6)),c*Color(t,t,t,1))
+			var color := portrait_pigment(selected,x,y)
+			if color.a > 0.:
+				_portrait.draw_rect(Rect2(center+Vector2(x*6,(y-15)*6),Vector2(6,6)),color)
 
+
+static func portrait_pigment(selected: Dictionary,x: int,y: int) -> Color:
+	var skin: Color = SKIN[selected.skinTone]
+	var hair: Color = HAIR[selected.hairColor]
+	# Apply the authored long-hair plate over the untouched face and beard.
+	# The plate describes individual directional value clusters, not noise.
+	if selected.hairstyle=="long":
+		var tone := int(LONG_HAIR[y].substr(x+13,1))
+		if tone > 0:
+			var intensity: float = LONG_HAIR_LIGHT[tone-1] if x<0 else LONG_HAIR_SHADE[tone-1]
+			if tone in [2,3] and (x+y)%2==0: intensity-=.055
+			return hair*Color(intensity,intensity,intensity,1)
+	# The extra final row is exclusively for the two tapered hair tips.
+	if y>=31: return Color.TRANSPARENT
+	var d:=absi(2*x+1)/2
+	var w:int=FACE_WIDTHS[mini(y,27)]
+	var dist:=w-d
+	var ear:=y>=12 and y<=17 and d==11
+	var beard:bool=selected.beard=="full" and y>=18 and d<=mini(9,31-y) and (y>22 or d>4)
+	if not beard and not ear and (y>=28 or dist<=0): return Color.TRANSPARENT
+	var c:=skin
+	var t:=.89 if x<0 else .7
+	if dist<=2 or y>=24: t-=.21
+	if y<8 and dist>3: t+=.14
+	if y in [10,11] and d>=1 and d<8: t=.46
+	if y in [12,13,14] and d>=2 and d<=7: t=.32
+	if y==13 and d in [3,4,5]: t=.13 if d==4 else .77
+	if d in [5,6,7] and y in [15,16]: t+=.18
+	if y in [17,18,19] and d>4: t-=.13
+	if d<=1 and y>=12 and y<=18: t=1.13 if x<0 else .51
+	if y==18 and d in [1,2]: t=.24
+	if (y==21 and d<4) or (y==23 and d<3): t=.32
+	if ear: t=.55 if y%3 else .35
+	if selected.hairstyle=="shaved" and y<5: c=c.lerp(hair,.24)
+	var crown:bool=selected.hairstyle=="short" and (y<5+(x+14)%3 or (dist<=2 and y<13))
+	var fringe:bool=selected.hairstyle=="tonsure" and ((dist<=2 and y>=4 and y<12) or (y==6 and d<=9))
+	var stubble:bool=selected.beard!="none" and y>=18 and (y>=24 or (dist<=2 and y>=18) or (y==20 and d<5))
+	if crown or fringe or beard or stubble:
+		c=hair
+		t=(.82 if x<0 else .55)+.13*posmod(x*3+y/4,3)
+		if y>19: t*=.75
+	if (x+y)%2==0: t-=.06
+	return c*Color(t,t,t,1)
 
 func _name_status() -> Dictionary:
 	var key := _normalize(_name_edit.text.strip_edges())

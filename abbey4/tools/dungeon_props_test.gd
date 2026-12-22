@@ -156,8 +156,13 @@ func run()->void:
 	var before_food:int=demo.run.food
 	var before_fuel:int=demo.run.fuel
 	var before_potion:int=demo.run.potion
+	var reward:Dictionary=demo.cache_rewards(first_drop)
+	var expected_gold:int=reward.get("gold",0)
+	for item in reward:
+		if demo.inventory.ITEMS.has(item) and item!="torch" and demo.inventory.owns(item):
+			expected_gold+=maxi(1,floori(float(demo.inventory.ITEMS[item].price)*.5))*int(reward[item])
 	check(demo.open_cache(first_drop) and not demo.open_cache(first_drop),"Dropped loot can be collected once")
-	check(demo.inventory.gold-before_gold==first_drop.loot.get("gold",0) and demo.run.food-before_food==first_drop.loot.get("food",0) and demo.run.fuel-before_fuel==first_drop.loot.get("fuel",0) and demo.run.potion-before_potion==first_drop.loot.get("potion",0),"Loot keeps exact saved stack/gold amounts")
+	check(demo.inventory.gold-before_gold==expected_gold and demo.run.food-before_food==reward.get("food",0) and demo.run.fuel-before_fuel==reward.get("fuel",0) and demo.run.potion-before_potion==reward.get("potion",0),"Loot awards exact base plus deterministic bonus and duplicate conversion")
 	# Settle debris without generating a flesh spill.
 	for i in 100: stage.painting.advance(1./60.)
 	check(stage.painting.chunks.is_empty() and not stage.painting.paving.remains.is_empty(),"Textured debris settles into persistent dry marks")
