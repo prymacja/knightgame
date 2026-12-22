@@ -26,6 +26,23 @@ func run() -> void:
 	var claw_cases:=0
 	var retired_pixels:=0
 	check(r.sword_claw_width(0.)==0. and r.sword_claw_width(.15)<.3 and r.sword_claw_width(.72)==1.,"Claw profile has no pointed tail or flat leading edge")
+	# The same local ink pixels can only erode as their motion gets older.
+	# Check both the narrow tip and inner wash, including the solid new edge.
+	var age_bands:=[0,50,100,150,196,255]
+	var retained:=PackedInt32Array([0,0,0,0,0,0])
+	var samples:=0
+	for y in range(20,84):
+		for x in range(26,98):
+			for radial in [85,180,244]:
+				var earlier:=false
+				for k in age_bands.size():
+					var kept:=r.sword_tatter_keeps(Vector2i(x,y),age_bands[k],radial)
+					check(not earlier or kept,"Ink reappeared on an older grain cell")
+					if kept: retained[k]+=1
+					earlier=kept
+				samples+=1
+	check(retained[0]<retained[1] and retained[1]<retained[2] and retained[2]<retained[3] and retained[3]<retained[4] and retained[4]==samples and retained[5]==samples,"Tail erosion is not progressive or leading edge isn't solid")
+	print("Ink retention by increasing freshness: ",retained," / ",samples)
 	var sheet:=Image.create_empty(8*100,3*100,false,Image.FORMAT_RGBA8)
 	sheet.fill(Color("27241f"))
 	var recovery:=Image.create_empty(11*100,3*100,false,Image.FORMAT_RGBA8)
@@ -71,6 +88,8 @@ func run() -> void:
 							var point:=actual_pixel(r,root.lerp(r.strike_tip,u))
 							check(r.sword_zone_at(point)!=r.SwordZone.NONE,"Sword steel missing contact")
 							if u<.6: check(r.sword_zone_at(point)==r.SwordZone.BODY,"Body steel classified as tip")
+							var fresh_color:=ink.get_pixelv(point)
+							check(fresh_color.a==1. and fresh_color.to_html(false) in ["f4e8cc","fff5dd"],"The current front edge is not uniformly inked")
 							endpoint_count+=1
 					if frame==9:
 						var motion:=r.sword_motion_regions(3,9)

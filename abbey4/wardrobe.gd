@@ -577,6 +577,32 @@ func _prepare_sword_sweep() -> void:
 func sword_claw_width(progress:float) -> float:
 	return pow(clampf(progress/.72,0.,1.),.92)
 
+# Stable native pixel grain: irregular clusters and ink streaks, not an
+# animated noise filter. The exact same coordinate can only lose coverage
+# as it ages, and the fresh quarter of the arc is left entirely solid.
+func sword_ink_grain(x:int,y:int,salt:int) -> float:
+	var n: int=(x*73856093)^(y*19349663)^(salt*83492791)
+	n=(n^(n>>13))*1274126177
+	return float((n^(n>>16))&1023)/1024.
+
+func sword_tatter_keeps(p:Vector2i,age:int,radial:int) -> bool:
+	const FRESH:=196
+	if age>=FRESH: return true
+	var progress:=float(age)/255.
+	var wear:=1.-smoothstep(.05,float(FRESH)/255.,progress)
+	var u:=float(radial)/255.
+	var edge:=u>.91 or u-(1.-sword_claw_width(progress))<.09
+	# Short, staggered cuts along a diagonal grain, interspersed with
+	# small irregular clusters. Use a stronger loss of ink on ragged lips.
+	var cluster:=sword_ink_grain((p.x+p.y%2)/3,p.y/2,17)
+	var fine:=sword_ink_grain(p.x,p.y,31)
+	var grain:=sword_ink_grain((p.x+2*p.y)/4,p.y/2,53)
+	var cutting:=.24 if edge else .15
+	if fine<wear*cutting: return false
+	if cluster<wear*(.23 if edge else .18) and fine<.88: return false
+	if grain<wear*.19 and posmod(p.x+p.y,4)!=3: return false
+	return true
+
 # Rasterize the visible and still-damaging tapered afterimage. A short
 # outer section is the tip hurtbox; all retained inner steel is body.
 # Retire old contact pixels together with the taper and recovery fade.
@@ -591,8 +617,10 @@ func _paint_full_sword_sweep() -> void:
 	sword_radial=PackedByteArray()
 	sword_radial.resize(count)
 	var steps:=clampi(j.frame-3,0,6)*SWORD_SAMPLES_PER_FRAME
+	var old_tip:=Vector2i(-1,-1)
 	if steps>0:
 		var tail:=roundi(steps*.42*smoothstep(9.,13.,j.frame))
+		old_tip=ANCHOR+Vector2i(sword_segment(float(tail)/(6*SWORD_SAMPLES_PER_FRAME))[1].round())
 		var trajectory:=Vector2i(Blade.CLIPS.find(j.clip),int(j.side))
 		if not sword_path_cache.has(trajectory): sword_path_cache[trajectory]={}
 		var samples:Dictionary=sword_path_cache[trajectory]
@@ -608,11 +636,26 @@ func _paint_full_sword_sweep() -> void:
 				if ((entry>>17)&255)<inner: continue
 				var idx:=entry&32767
 				var zone: int=(entry>>15)&3
-				if zones[idx]==SwordZone.BODY*85 and zone==SwordZone.TIP: continue
+				if zones[idx]==SwordZone.BODY*85 and zone==SwordZone.TIP:
+					# A fresh tip may pass across an old body pixel. Keep body
+					# contact precedence but refresh the ink at the actual blade.
+					sword_age[idx]=age
+					continue
 				if zones[idx]==0: sword_pixels.append(idx)
 				zones[idx]=zone*85
 				sword_age[idx]=age
 				sword_radial[idx]=(entry>>17)&255
+	# Weathering removes coverage from both the visual and the persistent
+	# hurtbox. The real moving steel plane is built separately and is never
+	# eroded; the pointed beginning retains its one exact endpoint texel.
+	var retained:=PackedInt32Array()
+	for idx in sword_pixels:
+		var p:=Vector2i(idx%size.x,idx/size.x)
+		if p==old_tip or sword_tatter_keeps(p,sword_age[idx],sword_radial[idx]):
+			retained.append(idx)
+		else:
+			zones[idx]=0
+	sword_pixels=retained
 	sword_regions=Image.create_from_data(size.x,size.y,false,Image.FORMAT_L8,zones)
 	var raw:=PackedByteArray()
 	raw.resize(count*4)
@@ -698,8 +741,8 @@ func sword_sweep_art() -> Image:
 	var raw:=PackedByteArray()
 	raw.resize(count*4)
 	var zones:=sword_regions.get_data()
-	const BODY_TONES := [Color("a79a7b"),Color("b6a98a"),Color("ccc0a2"),Color("e1d5b6"),Color("f4e8cc")]
-	const TIP_TONES := [Color("d4c6a5"),Color("e3d6b7"),Color("f1e4c6"),Color("fff1d2"),Color("fff5dd")]
+	const BODY_TONES := [Color("988b70"),Color("b0a387"),Color("c8bb9c"),Color("e1d5b6"),Color("f4e8cc")]
+	const TIP_TONES := [Color("b2a183"),Color("cdbd9a"),Color("e8dabb"),Color("fff1d2"),Color("fff5dd")]
 	for idx in sword_pixels:
 		# Ordered two-color transitions soften the angular bands on the
 		# existing native grid without blurring the actual contact boundary.
@@ -708,18 +751,23 @@ func sword_sweep_art() -> Image:
 		const ORDER := [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5]
 		var rank:float=(float(ORDER[(idx%size.x)%4+4*((idx/size.x)%4)])+.5)/16.
 		if stage<4 and level-stage>rank: stage+=1
+		var fresh:=sword_age[idx]>=196
+		if fresh: stage=4
 		var is_tip:=zones[idx]==SwordZone.TIP*85
 		var color:Color=TIP_TONES[stage] if is_tip else BODY_TONES[stage]
-		if not is_tip:
-			# Slightly stronger pale edge toward the outer half of the steel;
-			# controlled dithering in the aged wash, with no transparent holes.
+		if not fresh:
+			# Broken ink and irregular fine speckling toward the old trail.
+			if sword_age[idx]<155 and sword_ink_grain(idx%size.x,idx/size.x,71)<.20:
+				color=color.darkened(.13)
+		if not is_tip and not fresh:
+			# The old inner wash is darker; the fresh blade is uniform.
 			if sword_radial[idx]<65 and stage<4: color=color.darkened(.10)
 			if stage in [1,2] and posmod(idx%size.x+2*(idx/size.x),7)==0: color=color.darkened(.10)
 		var at:=idx*4
 		raw[at]=roundi(color.r*255.)
 		raw[at+1]=roundi(color.g*255.)
 		raw[at+2]=roundi(color.b*255.)
-		raw[at+3]=255 if is_tip else (220+stage*8)
+		raw[at+3]=255 if fresh else (218+stage*9)
 	return Image.create_from_data(size.x,size.y,false,Image.FORMAT_RGBA8,raw)
 
 func flame_center(item: String,p: Vector2,axis: Vector2) -> Vector2:
