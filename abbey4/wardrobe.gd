@@ -116,6 +116,11 @@ var sword_age: PackedByteArray
 var sword_radial: PackedByteArray
 var sword_pixels: PackedInt32Array
 var split_sword_sweep := false
+var weathered_mace_sweep:=false
+# Latest canonical sample for every unweathered mace-ribbon texel. This
+# also supplies fresh motion for skipped frames without invisible old hits.
+var mace_samples:Dictionary={}
+var mace_sample_index:=0
 var strike_grip := Vector2.ZERO
 var strike_tip := Vector2.ZERO
 var torch_angle := 0.
@@ -203,6 +208,8 @@ func render(clip: String,frame: int,heading: int,clock:float=0.) -> bool:
 	if mirror: detail.flip_x()
 	if not visible_stamps.is_empty(): detail_texture.update(detail)
 	split_sword_sweep=j.cut and primary=="sword" and j.clip!="Jab"
+	weathered_mace_sweep=j.cut and primary=="mace" and j.clip!="Jab"
+	mace_samples.clear()
 	if j.cut:
 		if j.clip=="Jab": _paint_thrust()
 		elif split_sword_sweep: _prepare_sword_sweep()
@@ -231,6 +238,8 @@ func render(clip: String,frame: int,heading: int,clock:float=0.) -> bool:
 func pixel(p: Vector2,code: String) -> void:
 	if not fabric:
 		super(p,code)
+		if trail and weathered_mace_sweep:
+			mace_samples[origin+Vector2i(p.round())]=mace_sample_index
 		return
 	var tone: float=float(code)*.21 if code.is_valid_int() else colors[code].v
 	var pigment:=dye
@@ -530,6 +539,7 @@ func _paint_sweep() -> void:
 	trail=true
 	var stage:=1+int(frames>2)+int(frames>4)
 	for i in steps+1:
+		mace_sample_index=i
 		var v:=path(j.clip,float(i)/(6*SAMPLES_PER_FRAME),j.fore)
 		var grip:=stroke_grip(j.clip,v,j.fore)
 		var tip:=grip+weapon_offset(primary,v*26.)
@@ -539,6 +549,34 @@ func _paint_sweep() -> void:
 		stroke(tip,tip-v*width,"i" if t<.33 else "a")
 		if i%8==0: pixel(tip-v*(width+1.),"j")
 	trail=false
+	if weathered_mace_sweep:
+		# Keep the existing narrow head ribbon, not the sword's full
+		# claw. Weather only already-traversed ink; actual new head
+		# movement is recorded above before any ink is removed.
+		var v:=path(j.clip,0.,j.fore)
+		var old_tip:=origin+Vector2i((stroke_grip(j.clip,v,j.fore)+weapon_offset(primary,v*26.)).round())
+		for p:Vector2i in mace_samples:
+			var age:=roundi(255.*float(mace_samples[p])/float(steps))
+			if p!=old_tip and not trail_tatter_keeps(p,age,true):
+				spark.set_pixelv(p,Color.TRANSPARENT)
+
+# Fresh mace-head motion uses the identical unweathered projected ribbon
+# from the current pose, restricted to the newly crossed sample interval.
+# It is consumed once by the same physics contact path as moving steel.
+func mace_motion_regions(previous_frame:int,current_frame:int) -> Image:
+	if not weathered_mace_sweep: return null
+	var start:=clampi(previous_frame-3,0,6)*32
+	var end:=clampi(current_frame-3,0,6)*32
+	if end<=start: return null
+	var size:=spark.get_size()
+	var raw:=PackedByteArray()
+	raw.resize(size.x*size.y)
+	for p:Vector2i in mace_samples:
+		var sample:int=mace_samples[p]
+		if sample<start or sample>end: continue
+		var x:=size.x-1-p.x if mirror else p.x
+		raw[p.y*size.x+x]=255
+	return Image.create_from_data(size.x,size.y,false,Image.FORMAT_L8,raw)
 
 # The blade and its contact geometry share the exact same projected grip,
 # direction, crossguard and tip as the active poses (frames 3..9, action=1).
@@ -581,7 +619,7 @@ func sword_claw_width(progress:float) -> float:
 
 # Stable native pixel grain: irregular clusters and ink streaks, not an
 # animated noise filter. The exact same coordinate can only lose coverage
-# as it ages, and the fresh quarter of the arc is left entirely solid.
+# as it ages, and the selected fresh band is left entirely solid.
 func sword_ink_grain(x:int,y:int,salt:int) -> float:
 	var n: int=(x*73856093)^(y*19349663)^(salt*83492791)
 	n=(n^(n>>13))*1274126177
@@ -597,14 +635,18 @@ func sword_tatter_fresh() -> int:
 	return 196+roundi(59.*float(sword_tatter_percent)/100.)
 
 func sword_tatter_keeps(p:Vector2i,age:int,radial:int) -> bool:
+	var progress:=float(age)/255.
+	var u:=float(radial)/255.
+	var edge:=u>.91 or u-(1.-sword_claw_width(progress))<.09
+	return trail_tatter_keeps(p,age,edge)
+
+func trail_tatter_keeps(p:Vector2i,age:int,edge:bool) -> bool:
 	var fresh:=sword_tatter_fresh()
 	if age>=fresh: return true
 	var progress:=float(age)/255.
 	# Begin breaking the ink just outside the intact cutting edge. A
 	# shallower falloff leaves much less of the middle and old tail.
 	var wear:=pow(1.-smoothstep(.02,float(fresh)/255.,progress),.64/(1.+float(sword_tatter_percent)/100.))
-	var u:=float(radial)/255.
-	var edge:=u>.91 or u-(1.-sword_claw_width(progress))<.09
 	# Larger staggered tears with frayed borders, crossed by short
 	# diagonal slits. Surviving clusters read as fragments of brush ink
 	# rather than evenly spaced stipple; the native grid never changes.
@@ -1109,6 +1151,11 @@ func dress(joints: Dictionary) -> void:
 		else: part("tunic",func():coat("tunic"),look.cloth,true)
 	if not bare and (not plate or look.surcoat): part("belt",belt)
 	if front_r: arm(1,true,plate)
+	# A southward-facing shield carried in front of the chest is also in
+	# front of the chin/helmet wherever their silhouettes meet. Keep the
+	# face in front of weapons and of all far/rear shields as before.
+	var head_behind_shield:bool=front_l and j.fore.y>.3 and secondary in SHIELDS
+	if head_behind_shield: head()
 	if front_l: arm(-1,true,plate)
 	if near_shield:
 		# The bowl is beyond the chest, but the left arm is nearest
@@ -1124,7 +1171,7 @@ func dress(joints: Dictionary) -> void:
 			,steel if plate else sleeve,not plate)
 		part("near grip"+str(plate)+nw_variant,func():stamp(j.shield.round(),FIST),steel if plate else skin,not plate)
 		depth_layer=BODY_LAYER
-	head()
+	if not head_behind_shield: head()
 	resolve_strike_depth()
 
 static func random_look(rng: RandomNumberGenerator) -> Dictionary:

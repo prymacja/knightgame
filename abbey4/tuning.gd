@@ -306,7 +306,7 @@ func _add_slider(parent: Control, entry: Array, data: Dictionary) -> void:
 	var fmt := "%.0f" if key in ["jump_cost", "distance", "attack_linger_frames"] else "%.2f×"
 	if key in ["tube_strength","sword_tattering"]: fmt="%.0f%%"
 	if key=="sword_tattering":
-		slider.tooltip_text="Additional sword trail tattering. 0% is the existing trail; 100% frays up to the moving blade. Old trail contact follows the visible ink."
+		slider.tooltip_text="Additional sword and mace trail tattering. 0% is the basic weathered trail; 100% frays up to the moving weapon. Old trail contact follows the visible ink."
 		label.tooltip_text=slider.tooltip_text
 	var scale_factor:=100. if key in ["tube_strength","sword_tattering"] else 1.
 	readout.text = fmt % (slider.value*scale_factor)
