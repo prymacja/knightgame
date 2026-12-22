@@ -22,7 +22,7 @@ Run `godot --path abbey4 --fixed-fps 60 --script res://tools/styles.gd` with a r
 
 ## Admin Commands
 
-**Light-placer** enables L to place a torch-strength light at the knight’s feet. The latest eight persist until the floor is unloaded. **Guy randomizer** enables R to apply a random Sprite Studio appearance and equipment set. This immediately saves the active expedition. In Dungeon Demo the change lasts for the session and R still restarts after victory or defeat.
+**Light-placer** enables L to place a torch-strength light at the knight’s feet. The latest eight persist until the floor is unloaded. **Guy randomizer** enables R to apply a new Sprite Studio appearance, equipment set and editable heraldic crest. Skin, hair/beard presence and gear choices are rolled from their existing options; hair, beard, tunic, gambeson and plate dyes are selected exclusively from the basic Sprite Studio swatches (not the full color picker). The active expedition checkpoints both the cosmetic loadout and the full new heraldic project and PNG; the name, cognomen, patron and expedition progress are not rerolled. In Dungeon Demo the change lasts for the session and R still restarts after victory or defeat. Run `tools/randomizer_test.gd` headlessly to verify fixed palettes, the actual R handler in both demos, and crest save/reload.
 
 ## Game Demo Navigation
 

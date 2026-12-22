@@ -165,7 +165,7 @@ func _draw_knight() -> void:
 	if inventory:
 		knight.look.merge(inventory.appearance, true)
 		knight.equip(inventory.body)
-	if knight.render(clip, frame, heading): fine_knight=ImageTexture.create_from_image(knight.fine_pixels())
+	if knight.render(clip, frame, heading, elapsed): fine_knight=ImageTexture.create_from_image(knight.fine_pixels())
 	draw_rect(Rect2(player - Vector2(13, 2), Vector2(26, 5)), Color(0.0, 0.0, 0.0, 0.28))
 	draw_texture_rect(fine_knight, Rect2((player - Vector2(knight.ANCHOR) * 2.).round(), knight.art.get_size() * 2.), false)
 

@@ -7,7 +7,7 @@ The active implementation is [abbey4/abbey.gd](../abbey4/abbey.gd). It owns inpu
 ## Current operation
 
 - The directional knight paints a three-stage ribbon along the projected weapon tip during frames 4–9, then fades it in recovery. The sword, mace and torch have different visible lengths. The profile Rise and Rise Reverse arcs use 68% of their original angular travel and recover in front of the visor. A thrust tapers from the grip to seven art pixels beyond the weapon tip.
-- A swinging torch keeps its emitter at the normal raised position relative to the knight. Its sprite moves with the striking hand. Held torch brightness pulses at the two fixture frequencies. The near shield keeps its depth during side-on attacks.
+- A swinging torch keeps its emitter at the normal raised position relative to the knight. Its sprite moves with the striking hand. Held torch brightness pulses at the two fixture frequencies; the native flame itself uses the mounted torch's three-frame 12 FPS loop independently of body frame and strike recovery. The near shield keeps its depth during side-on attacks.
 - Run `tools/weapon_layers.gd` headlessly for south shield coverage, either hand, all eight headings, ground and aerial strikes, torch position and trail contact. It writes `knight-weapons.png` in the Windows temporary directory.
 
 - The standard HUD shows the full crest beside the health and stamina bars. A small circular marker follows the aim direction at the regular slash range of 73 world units from the swing pivot. It tracks jumps and zoom. Attacking or guarding hides the marker. The marker, shield and weak guard fade over 120 ms while combat uses the immediate input state.

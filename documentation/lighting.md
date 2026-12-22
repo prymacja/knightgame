@@ -96,3 +96,7 @@ godot --path . --fixed-fps 60 --script res://tools/zoom.gd
 3. For a missing glint, check the material tag, normal or slab tilt, light direction and roughness response. Move across a joint. The reflection should break at the joint and follow each face. Check a dusty patch against a smoother patch with Wear above zero.
 4. Compare the same position at several camera distances with CRT on and off. Look for texel crawling, moving dither and unstable sprite edges. The zoom pass samples the lit image, so check the lighting buffer separately from the display treatment.
 5. Set Wear to zero and inspect the scene again. Generated growth, grime and water should disappear. Intentional architecture and combat blood remain. Brightness controls light strength, while saturation and dithering affect separate aspects of the result.
+
+### Held torch flame
+
+Both wall-mounted and hand-held torches select the same authored 11×16 native-pixel flame cells from `art/wall_torch_flame.png` using `torch_flame.gd` at 12 FPS. The held rig anchors the bright core to the existing painted light location; the three cached held-part variants change pigment and its registered material together, without changing body animation, shadow origin, attack-light anchor, or lamp flicker. The flame does not restart when the knight changes pose. The gameplay and travel renderers pass their elapsed clocks, and Sprite Studio pauses its preview clock with its animation controls. The torch remains behind foreground layers when its carrying arm is occluded.

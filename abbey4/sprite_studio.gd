@@ -11,6 +11,7 @@ var model := Rig.new()
 var clip := "Walk"
 var heading := 1
 var clock := 0.
+var flame_clock := 0.
 var playing := true
 var turning := false
 var rotation_time := 0.
@@ -114,9 +115,9 @@ func _ready() -> void:
 	label(left,"I    /    Figure",20,GOLD)
 	choice(left,"Skin","skin",[0,1,2],["Pale","Tanned","Dark brown"])
 	choice(left,"Hair","hair",[false,true],["Shaved","Short"])
-	color_row(left,"Hair color","hair_color",["211d1a","664332","a18255","aaa59a"])
+	color_row(left,"Hair color","hair_color",Rig.BASIC_SWATCHES.hair_color)
 	choice(left,"Beard","beard",[false,true],["Shaved","Full"])
-	color_row(left,"Beard color","beard_color",["211d1a","664332","a18255","aaa59a"])
+	color_row(left,"Beard color","beard_color",Rig.BASIC_SWATCHES.beard_color)
 	left.add_child(HSeparator.new())
 	label(left,"II    /    Motion",20,GOLD)
 	var clips:=OptionButton.new()
@@ -154,11 +155,10 @@ func _ready() -> void:
 	label(right,"III    /    Clothing and armor",20,GOLD)
 	choice(right,"Head","head",["","cap","coif","helmet","nasal","reinforced_helm"])
 	choice(right,"Base","tunic",[false,true],["Loincloth","Tunic and boots"])
-	var cloth:=["7a3731","575e41","445667","ad9160"]
-	color_row(right,"Tunic","cloth",cloth)
+	color_row(right,"Tunic","cloth",Rig.BASIC_SWATCHES.cloth)
 	choice(right,"Armor","chest",["","gambeson","mail","chestplate","reinforced_cuirass"])
-	color_row(right,"Gambeson","padding",["b8a37e","89563e","727661","69605d"])
-	color_row(right,"Plate","steel",["c5c6c1","969692","626562","393c3f"])
+	color_row(right,"Gambeson","padding",Rig.BASIC_SWATCHES.padding)
+	color_row(right,"Plate","steel",Rig.BASIC_SWATCHES.steel)
 	choice(right,"Surcoat","surcoat",[false,true],["None","Heraldic tunic"])
 	var house: String=Rig.Heraldry.HOUSES.get(model.look.crest,"Custom" if model.look.crest!="" else "Unmarked")
 	label(right,"Arms    /    "+house,17,GOLD)
@@ -184,6 +184,7 @@ func save_and_equip() -> void:
 		feedback.text="Could not save this loadout. Equipment is unchanged."
 
 func _process(dt: float) -> void:
+	if playing: flame_clock+=dt
 	var count: int=Rig.CLIPS[clip]
 	if playing: clock=fposmod(clock+dt*(10. if count<12 else 18.),count)
 	if turning:
@@ -198,5 +199,5 @@ func _process(dt: float) -> void:
 	image.position=Vector2(220,221+zoom*15)-Vector2(Rig.ANCHOR)*zoom
 	scrub.max_value=count-1
 	scrub.set_value_no_signal(frame)
-	if model.render(clip,frame,heading): image.texture.update(model.fine_pixels())
+	if model.render(clip,frame,heading,flame_clock): image.texture.update(model.fine_pixels())
 	frame_label.text="%s     /     %s     /     %02d of %02d" % [COMPASS[heading],clip,frame+1,count]

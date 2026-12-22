@@ -583,7 +583,7 @@ func _turn(tex: Texture2D, p: Vector2, facing: Vector2, clip: String, phase: flo
 			model=echo_models[heading]
 		model.look.merge(game.inventory.appearance,true)
 		model.equip(game.inventory.body)
-		if model.render(clip,frame,heading) and game.has_regent and model==knight:
+		if model.render(clip,frame,heading,game.clock) and game.has_regent and model==knight:
 			var bits:=BitMap.new()
 			bits.create_from_image_alpha(model.pixels,.42)
 			giant.sheets[model.art]=bits

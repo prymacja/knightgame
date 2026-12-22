@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-22T14:08:03.358Z
+
+Refined the northwest heater view in the live wardrobe: both hands move the complete shield and connected grip five native pixels screen-left; the far anatomical right elbow is tucked behind opaque chest pixels in normal and Guard views. Isolated the adjusted NW cache variants so mirrored northeast poses cannot reuse them. Unified mounted and handheld torches around the existing three 11×16 wall-flame cells and 12 FPS clock, preserving native pixel pitch, occlusion, grip/wick placement, the stable attack emitter, and companion material data. Extended the admin R randomizer to roll an editable, rendered heraldic crest as well as existing gear/face choices; hair, beard, tunic, gambeson and plate dyes now sample the exact finite Sprite Studio swatches. Expedition roll checkpoints save the crest in the profile and inventory together, with rollback on failure; arena rolls remain session-local and ordinary Save & Equip preserves the current crest. Reviewed all 25 documentation guides; added focused regression scripts and visuals. Twelve Godot headless regression scripts passed, including 160 northwest poses plus mirrored cache isolation, 3-frame exact native torch samples and stable wick tests, 64 palette rolls and live R/save/reload checks in both demos, 688 wardrobe pose/occlusion cases, zero shield gaps/torch drift/detached weapon tips, all 495 heraldry plates, and existing game navigation and Studio save/reload. Rendered native rig contact sheets for review; full GPU lighting tests were not run.
+
+Affected paths: abbey4/{abbey.gd,wardrobe.gd,painting.gd,torch_flame.gd,torch_flame.gd.uid,sprite_studio.gd,travel_view.gd,expedition/expedition.gd,expedition/floor.gd,tools/shield_views.gd,tools/northwest_shield_test.gd,tools/northwest_shield_test.gd.uid,tools/held_torch_test.gd,tools/held_torch_test.gd.uid,tools/randomizer_test.gd,tools/randomizer_test.gd.uid}, documentation/{game-flow.md,asset-pipeline.md,lighting.md,combat.md,equipment.md,northwest-shield-views.png,held-torch-frames.png,admin-randomizer.png,update-log.md}.
+
 ## 2026-12-22T15:07:39+01:00
 
 Organized the Lord’s Will ideas into thematic sections and marked implemented Abbey4 features. Kept partial features and open design decisions visible alongside the completed work.

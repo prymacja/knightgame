@@ -23,7 +23,12 @@ func _initialize() -> void:
 			if rig.mirror: center.x=rig.pixels.get_width()-1-center.x
 			if heading>=5 and row!=5:
 				var displacement:Vector2=rig.j.shield-rig.j.torso
-				if absf(displacement.x)>6.1 or (rig.j.guard and absf(displacement.x)>4.1):
+				if heading==5:
+					var expected_x:float=(7. if rig.j.guard else 2.) if rig.mirror else (-9. if rig.j.guard else -10.)
+					if absf(displacement.x-expected_x)>.1:
+						print("Northwest shield not at the corrected carry offset ",row)
+						failures+=1
+				elif absf(displacement.x)>6.1 or (rig.j.guard and absf(displacement.x)>4.1):
 					print("Shield outside guard ",row," ",heading)
 					failures+=1
 			if row==0 and heading in [0,1,3,4]:
@@ -31,7 +36,7 @@ func _initialize() -> void:
 				if rig.detail.get_pixelv(rim*2).a>0. or rig.pixels.get_pixelv(rim).v<.36:
 					print("Missing right rim ",heading)
 					failures+=1
-			if row==0 and heading==5 and absf(rig.j.shield.x-rig.j.torso.x+5.)>.5:
+			if row==0 and heading==5 and absf(rig.j.shield.x-rig.j.torso.x+10.)>.5:
 				print("Northwest shield left the chest")
 				failures+=1
 			if row==5 and heading==2:

@@ -21,7 +21,7 @@ The body slots show larger square icons than the accessory and backpack grids. D
 
 ## Sprite Studio
 
-Use **Escape → Navigation → Sprite Studio** in Game Demo. **Save & Equip** grants selected items at no gold cost, moves displaced gear into free backpack cells and saves the active run. Undo unsaved edits by returning to Navigation. Studio skin, hair, beard and dye choices persist independently of subsequent equipment swaps.
+Use **Escape → Navigation → Sprite Studio** in Game Demo. **Save & Equip** grants selected items at no gold cost, moves displaced gear into free backpack cells and saves the active run. Undo unsaved edits by returning to Navigation. Studio skin, hair, beard and dye choices persist independently of subsequent equipment swaps. The admin R randomizer samples the same basic cosmetic swatches as Sprite Studio and rolls a fresh editable crest. A normal Save & Equip still preserves the character's existing heraldry.
 
 ## Code ownership
 

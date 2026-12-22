@@ -519,9 +519,14 @@ func _admin_key(code: int) -> bool:
 		return true
 	if code==KEY_R and settings.get("guy_randomizer",false):
 		var look:=preload("res://wardrobe.gd").random_look(studio_rng)
+		var studio=preload("res://heraldry_studio.gd")
+		var arms: Dictionary=studio.render_arms(studio.random_project())
+		var crest:=preload("res://heraldry.gd").register(arms)
+		if crest.is_empty(): return true
 		if flow and flow.has_method("apply_studio"):
-			flow.apply_studio(look)
+			flow.apply_studio(look,arms)
 		elif inventory.equip_studio(look):
+			inventory.appearance.crest=crest
 			inventory.changed.emit()
 		return true
 	return false

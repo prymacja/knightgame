@@ -139,7 +139,7 @@ func _resume_slot(slot: int) -> void:
 	_restore_location()
 
 func _sync_crest() -> void:
-	# Identity survives equipment changes and the admin appearance randomizer.
+	# The edited or rolled heraldic project is the persistent identity source.
 	inventory.appearance.crest = preload("res://heraldry.gd").profile_id(run.profile)
 
 func _restore_location() -> void:
@@ -707,13 +707,25 @@ func _show_pause() -> void:
 			_show_slots()
 	)
 
-func apply_studio(look: Dictionary) -> bool:
+func apply_studio(look: Dictionary, rolled_arms: Dictionary={}) -> bool:
 	if run.is_empty() or run.hp<=0: return false
+	# Ordinary Save & Equip preserves the current arms. The admin R roll
+	# supplies an editable project and pigment images explicitly.
+	var crest: String=""
+	if not rolled_arms.is_empty():
+		crest=preload("res://heraldry.gd").register(rolled_arms)
+		if crest.is_empty(): return false
 	var previous := Store.export_inventory(inventory)
+	var previous_profile: Dictionary=run.profile.duplicate(true)
 	if not inventory.equip_studio(look): return false
+	if not rolled_arms.is_empty():
+		run.profile.arms=rolled_arms.duplicate(true)
+		run.profile.crest=crest
+		_sync_crest()
 	if not checkpoint():
 		Store.restore_inventory(inventory,previous)
 		run.inventory=previous
+		run.profile=previous_profile
 		return false
 	inventory.changed.emit()
 	return true

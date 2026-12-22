@@ -10,7 +10,8 @@ const PLAYER_CLEARANCE := 5.*LIGHT_CELL
 const NORTHWARD_CLEARANCE := 10.*LIGHT_CELL
 const TORCH_MOUNT_LIFT := Vector2(0,24.)
 const TORCH_WICK := Vector2(0,-29.)
-const TORCH_FLAME_FRAME := Vector2(11,16)
+const TorchFlame = preload("res://torch_flame.gd")
+const TORCH_FLAME_FRAME := Vector2(TorchFlame.CELL)
 const NO_ROCK := Vector3(-9000., -9000., 0.)
 const ENEMY_STATE := ["pos", "hp", "mode", "timer", "velocity", "cooldown", "facing",
 	"strike", "mark", "landing_phase", "landing_time", "stagger_time", "hit_stun"]
@@ -22,7 +23,7 @@ var depth: int
 var actor_by_id: Dictionary = {}
 var alerted_until: Dictionary = {}
 var rubble_swing := -1
-const TORCH_FLAME = preload("res://art/wall_torch_flame.png")
+const TORCH_FLAME = TorchFlame.ATLAS
 const WALL_TORCH = preload("res://art/wall_torch.png")
 const BRAZIER = preload("res://art/brazier_unlit.png")
 const CHEST_ART = preload("res://art/loot_chest.png")
@@ -356,7 +357,7 @@ func draw_wall_mounts(canvas, wall: int) -> void:
 		canvas.draw_mount(WALL_TORCH,fixture,TORCH_MOUNT_LIFT.y)
 		if floor_state.lit_fixtures.has(fixture.id):
 			var wick := projected_wick(fixture)
-			var frame := floori(clock*12.)%3
+			var frame := TorchFlame.frame_at(clock)
 			canvas.draw_prop_sprite(TORCH_FLAME,Rect2(wick-Vector2(11.,30.),TORCH_FLAME_FRAME*2.),wall,
 				Vector2.ONE,Rect2(Vector2(frame*TORCH_FLAME_FRAME.x,0),TORCH_FLAME_FRAME),true,
 				TORCH_MOUNT_LIFT.y-TORCH_WICK.y,false,true)

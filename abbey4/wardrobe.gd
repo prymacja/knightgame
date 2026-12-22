@@ -5,6 +5,14 @@ const SKIN := [Color("c19d81"),Color("986747"),Color("644334")]
 const LIGHTS := ["torch","lantern"]
 const SHIELDS := ["shield","wooden_shield","buckler"]
 const WEAPONS := ["sword","mace"]
+# The randomizer uses exactly the same finite swatches as Sprite Studio.
+const BASIC_SWATCHES := {
+	"hair_color":["211d1a","664332","a18255","aaa59a"],
+	"beard_color":["211d1a","664332","a18255","aaa59a"],
+	"cloth":["7a3731","575e41","445667","ad9160"],
+	"padding":["b8a37e","89563e","727661","69605d"],
+	"steel":["c5c6c1","969692","626562","393c3f"],
+}
 const DEFAULT := {
 	"skin":0,"hair":true,"beard":true,"hair_color":Color("50392b"),"beard_color":Color("50392b"),
 	"tunic":false,"cloth":Color("68735b"),"padding":Color("b8a37e"),"steel":Color("969692"),
@@ -20,7 +28,7 @@ const NASAL := ["...m...","..lmt..",".lpmtss","lpmtsts","pmtssns","trrorrr"]
 const MAIL_BACK := ["..pmt..",".plmts.","mtpmtst","ptmttsn","tmtstns","ststssn",".tstsn.","ststssn","nssnsnn"]
 const MAIL_OPEN := ["..pmt..",".plmts.","mtpmtst","ptnnnss","t.....s","s.....n","t.....s","st...sn","ns...nn"]
 const LAMP := ["..o..",".r.r.","ogogo","rhahr","rgwgr","rohgr","ororo"]
-const FLAME := ["..g..",".go..",".og.g","ogwgo","gwhgo",".ogo.",".rrr."]
+const TorchFlame = preload("res://torch_flame.gd")
 const MACE := [".mtm.","pmotp","tmomt",".tst."]
 const BUCKLER := ["..lpm..",".ptttt.","lttmtts","ptmpmts","mttmtts",".tstts.","..sss.."]
 var look := DEFAULT.duplicate()
@@ -64,6 +72,7 @@ func _quartet(at:Vector2i,badge:Image,u:Vector2,v:Vector2,light:float,base:Color
 
 var sheets := {}
 var last := []
+var flame_frame := 0
 var key: Vector3i
 var j: Dictionary
 var dye := Color.WHITE
@@ -121,10 +130,14 @@ func equip(body: Dictionary) -> void:
 	look.tunic=body.get("under","")=="tunic"
 	look.surcoat=body.get("outer","")=="surcoat"
 
-func render(clip: String,frame: int,heading: int) -> bool:
-	var state := [clip,frame,heading,look.hash()]
+func render(clip: String,frame: int,heading: int,clock:float=0.) -> bool:
+	# Flame time is independent of the body animation (including stationary
+	# guard, idle, and attack recovery). Other equipment ignores it.
+	var next_flame:=TorchFlame.frame_at(clock) if "torch" in [look.right_arm,look.left_arm] else 0
+	var state := [clip,frame,heading,look.hash(),next_flame]
 	if state==last: return false
 	last=state
+	flame_frame=next_flame
 	wicks.clear()
 	# Solve handedness in one canonical pose space. Reflect the heading and
 	# reverse swing azimuth together to retain the original world-space sweep.
@@ -456,6 +469,27 @@ func flame_center(item: String,p: Vector2,axis: Vector2) -> Vector2:
 		return p+REST_FLAME.slerp(weapon_offset(item,axis),torch_angle)
 	return p+REST_FLAME
 
+# The wall atlas has a stable bright core at (5,12) within every frame.
+# Anchor that core to the existing held light position, retaining the shaft,
+# native texel grid, and the rig's ordinary part-depth/occlusion ordering.
+func stamp_torch_flame(center: Vector2) -> void:
+	var source:=TorchFlame.pigments()
+	var top:=origin+Vector2i(center.round())-TorchFlame.CORE
+	for y in TorchFlame.CELL.y:
+		for x in TorchFlame.CELL.x:
+			# The final actor reflection must not reverse the world-space
+			# left/right motion of the rising flame.
+			var sx:=TorchFlame.CELL.x-1-x if mirror else x
+			var c:=source.get_pixel(flame_frame*TorchFlame.CELL.x+sx,y)
+			if c.a<.5: continue
+			var at:=top+Vector2i(x,y)
+			if not Rect2i(Vector2i.ZERO,sheet.get_size()).has_point(at): continue
+			sheet.set_pixelv(at,c)
+			# Preserve the wall art's warm orange palette and make its
+			# pale core emissive using the existing hero material channel.
+			var core:=c.r>.93 and c.g>.8 and c.b>.55
+			surface.set_pixelv(at,Color(.1,.3,1. if core else .72))
+
 func held(item: String,p: Vector2,axis: Vector2,far: bool) -> void:
 	var dir:=axis.normalized()
 	match item:
@@ -465,15 +499,15 @@ func held(item: String,p: Vector2,axis: Vector2,far: bool) -> void:
 				var shaft:=p.direction_to(center)
 				stroke(p-shaft*3.,center,"b",2)
 				stroke(p,center,"o")
-				stamp(center,FLAME)
+				stamp_torch_flame(center)
 			else:
 				stroke(p,p+Vector2(0,4),"o")
 				stamp(center,LAMP)
-			# Reserved hero material channel for the luminous core.
-			for offset in [Vector2.ZERO,Vector2.UP,Vector2.DOWN]:
-				var at:=origin+Vector2i((center+offset).round())
-				sheet.set_pixelv(at,Color("ffe5a0"))
-				surface.set_pixelv(at,Color(.1,.3,1.))
+				# The lantern's existing luminous core stays unchanged.
+				for offset in [Vector2.ZERO,Vector2.UP,Vector2.DOWN]:
+					var at:=origin+Vector2i((center+offset).round())
+					sheet.set_pixelv(at,Color("ffe5a0"))
+					surface.set_pixelv(at,Color(.1,.3,1.))
 		"shield","wooden_shield":
 			paint_shield(p.round(),item,far)
 		"buckler": stamp(p.round(),BUCKLER)
@@ -563,6 +597,15 @@ func paint_shield(p:Vector2,item:String,far:bool) -> void:
 			pixel(row+Vector2(lip*half,0),"l" if y in [2,3,9,13] else "p")
 			pixel(row+Vector2(lip*(half+1),0),"n")
 
+# The rig is reflected for right-hand shields; this identifies the actual
+# screen-facing northwest heading independent of the equipment hand.
+func northwest_view() -> bool:
+	return int(j.get("side",-1))==(14 if mirror else 10)
+
+func northwest_heater() -> bool:
+	return northwest_view() and secondary in ["shield","wooden_shield"] and j.clip!="Fall"
+
+
 func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 	var item:=primary if side==1 else secondary
 	var start: Vector2=j.hand if side==1 else j.off
@@ -592,6 +635,15 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 		if item=="" and not raised: elbow+=outward*1.35
 		if item in ["shield","wooden_shield"] and j.fore.y<-.3:
 			elbow=j.torso+Vector2(-7. if j.guard else -8.,4. if j.guard else 7.)
+		# The anatomical right elbow is on the far side in NW.
+		# Tuck it into the chest silhouette so the rear layer hides
+		# it in the carry and Guard instead of projecting a second elbow.
+		if northwest_heater() and not j.cut and side==(-1 if mirror else 1):
+			elbow=j.torso+Vector2(-1. if mirror else 1.,3.)
+			# Keep the far weapon wrist close enough to the ribs that
+			# the lower arm does not create a second protruding elbow.
+			if not mirror and not raised and (item in WEAPONS or item==""):
+				grip.x=minf(grip.x,j.torso.x+3.)
 	if side==1 and j.cut and not undercoat:
 		strike_grip=grip
 		strike_tip=flame_center(item,grip,blade) if item=="torch" else grip+weapon_offset(item,blade)
@@ -603,6 +655,9 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 	var skin: Color=SKIN[look.skin]
 	var sleeve: Color=look.cloth if look.tunic else skin
 	var name:="arm%s%s%s%s%s" % [side,raised,cover_pose,item,front]
+	# Reflected NE shares canonical indices with ordinary NW. Keep the
+	# adjusted NW elbow/grip parts separate when handedness is swapped.
+	if northwest_heater(): name+="nw"
 	var steel: Color=look.steel/Color("969692")
 	# A sleeveless surcoat overlaps the sleeve seam. Only a lifted
 	# forearm or an active strike crosses back over the fabric.
@@ -618,7 +673,9 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 	if undercoat: return
 	if item!="":
 		var crest: String=look.crest if item in ["shield","wooden_shield"] else ""
-		part("held"+name+str(mirror)+crest,func():held(item,grip,blade,not front))
+		# Only the torch part needs three cached versions of a body pose.
+		var flame_key: String="f%d"%flame_frame if item=="torch" else ""
+		part("held"+name+str(mirror)+crest+flame_key,func():held(item,grip,blade,not front))
 	if item in ["shield","wooden_shield"] and shield_back():
 		# Look into the bowl. The forearm crosses the lining and the
 		# fingers wrap the vertical grip, behind the knight's shoulder.
@@ -647,6 +704,12 @@ func dress(joints: Dictionary) -> void:
 		if rear or j.right.y<-.95: front_r=false
 		elif j.right.y>.95: front_r=true
 		elif attack_light and torch_angle<.5: front_r=true
+	# Screen-left is canonical right when equipment reflects the rig.
+	# Move the complete north-west bowl and connected grip, not just
+	# the painted crest. Apply the same offset to Idle and Guard.
+	var nw_variant:="nw" if northwest_heater() else ""
+	if not nw_variant.is_empty():
+		j.shield=Vector2(j.shield)+Vector2(5. if mirror else -5.,0.)
 	# Right-hand southwest/west are solved in mirrored southeast/east
 	# space. The west-facing non-blocking bowl rests two native pixels
 	# toward the torso (screen-right after reflection), behind the chest.
@@ -658,7 +721,7 @@ func dress(joints: Dictionary) -> void:
 	var near_shield:bool=rear and j.fore.x<-.5 and secondary in SHIELDS
 	if not front_r: arm(1,false,plate)
 	if near_shield:
-		part("rear bowl"+secondary,func():held(secondary,j.shield,j.blade,true))
+		part("rear bowl"+secondary+nw_variant,func():held(secondary,j.shield,j.blade,true))
 	elif not front_l: arm(-1,false,plate)
 	if plate: part("greaves",legs,steel)
 	elif look.tunic: part("boots",legs,Color("754e36"),true)
@@ -690,14 +753,14 @@ func dress(joints: Dictionary) -> void:
 		# The bowl is beyond the chest, but the left arm is nearest
 		# the camera. Draw it separately so it wraps around the rim.
 		var sleeve:Color=look.cloth if look.tunic else skin
-		part("near shield arm"+str(plate),func():
+		part("near shield arm"+str(plate)+nw_variant,func():
 			var shoulder:Vector2=j.torso+Vector2(-3,-1)
 			var elbow:Vector2=j.torso+Vector2(-7. if j.guard else -8.,4. if j.guard else 7.)
 			limb(shoulder,elbow,false)
 			limb(elbow,j.shield.round(),false)
 			if plate: stamp(shoulder,PAULDRON,j.flip)
 			,steel if plate else sleeve,not plate)
-		part("near grip"+str(plate),func():stamp(j.shield.round(),FIST),steel if plate else skin,not plate)
+		part("near grip"+str(plate)+nw_variant,func():stamp(j.shield.round(),FIST),steel if plate else skin,not plate)
 	head()
 
 static func random_look(rng: RandomNumberGenerator) -> Dictionary:
@@ -716,9 +779,7 @@ static func random_look(rng: RandomNumberGenerator) -> Dictionary:
 		var hand: String=result.right_arm
 		result.right_arm=result.left_arm
 		result.left_arm=hand
-	for field in ["cloth","padding","hair_color","beard_color"]:
-		var hair: bool=field in ["hair_color","beard_color"]
-		result[field]=Color.from_hsv(rng.randf_range(.04,.12) if hair else rng.randf(),rng.randf_range(.16,.54),rng.randf_range(.21,.76))
-	result.steel=Color("969692")*rng.randf_range(.47,1.3)
-	result.steel.a=1.
+	for field in BASIC_SWATCHES:
+		var swatches: Array=BASIC_SWATCHES[field]
+		result[field]=Color(swatches[rng.randi_range(0,swatches.size()-1)])
 	return result
