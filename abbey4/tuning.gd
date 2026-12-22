@@ -24,6 +24,7 @@ const GOLD := Color("d2ac70")
 const VISUALS := ["distance", "wear", "saturation", "brightness", "dithering"]
 const TELEPORTS := [
 	["Character Creator", "creator"], ["World Map", "world"], ["Town", "town"],
+	["Map editor", "map_editor"],
 	["Armorer", "shop"], ["Provisioner", "supplies"], ["Tavern", "tavern"],
 ]
 

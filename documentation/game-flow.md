@@ -31,7 +31,8 @@ Press Escape and choose **Navigation**, or open the Navigation tab under in-run 
 | Destination | Arrival |
 | --- | --- |
 | Character Creator | Edit the current knight. Confirm or go back to return to the same location. |
-| World Map | On the road outside town. |
+| World Map | East of the castle within the walled town. |
+| Map editor | Pan, place decorative props and undo placements. Escape returns to the paused location. |
 | Town | Just inside the town gate. |
 | Armorer, Provisioner, Tavern | Inside the chosen service. |
 | Floors 1–4 | At the last saved position on a visited floor or the arrival gate on a new floor. |

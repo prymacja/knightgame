@@ -6,17 +6,11 @@ const KNIGHT = preload("res://art/iron.png")
 const FRAMES = preload("res://art/iron.tres")
 const EquipmentData = preload("res://equipment_data.gd")
 const MAP_SIZE := Vector2(1280, 720)
-const WORLD_SIZE := Vector2(2880, 720)
 const WALK_SPEED := 215.0
 const INTERACTION_RADIUS := 112.0
-const EXPEDITION_MONASTERY := Vector2(1240, 340)
 const TEXT := Color("ddd3b9")
 const ACCENT := Color("b49a68")
 
-const WORLD_LANDMARKS := [
-	{"position": Vector2(2410, 336), "label": "Dungeon entrance", "prompt": "Embark?", "destination": "dungeon"},
-	{"position": Vector2(776, 451), "label": "Town", "prompt": "Enter town?", "destination": "town"},
-]
 const TOWN_LANDMARKS := [
 	{"position": Vector2(587, 305), "label": "Armorer", "prompt": "Enter shop?", "destination": "shop"},
 	{"position": Vector2(787, 304), "label": "Apothecary (closed)", "prompt": "The apothecary is closed.", "destination": ""},
@@ -24,7 +18,7 @@ const TOWN_LANDMARKS := [
 	{"position": Vector2(382, 505), "label": "Town gate", "prompt": "Leave town?", "destination": "world"},
 ]
 
-var mode := "world"
+var mode := "town"
 var expedition_mode := false
 var show_instructions := false
 var inventory: EquipmentData
@@ -63,35 +57,36 @@ func _ready() -> void:
 	if mode == "shop":
 		_build_shop()
 		return
-	landmarks = WORLD_LANDMARKS if mode == "world" else TOWN_LANDMARKS
+	if mode == "world":
+		return
+	landmarks = TOWN_LANDMARKS
 	if expedition_mode:
 		landmarks = landmarks.duplicate(true)
-		if mode == "world":
-			landmarks[0].label = "Monastery"
-			landmarks[0].position = EXPEDITION_MONASTERY
-		else:
-			landmarks[1].label = "Provisioner"
-			landmarks[1].prompt = "Buy provisions?"
-			landmarks[1].destination = "supplies"
-			landmarks[2].label = "Tavern"
-			landmarks[2].prompt = "Rest at the tavern?"
-			landmarks[2].destination = "tavern"
-	map_extent = WORLD_SIZE if mode == "world" else MAP_SIZE
+		landmarks[1].label = "Provisioner"
+		landmarks[1].prompt = "Buy provisions?"
+		landmarks[1].destination = "supplies"
+		landmarks[2].label = "Tavern"
+		landmarks[2].prompt = "Rest at the tavern?"
+		landmarks[2].destination = "tavern"
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 83 if mode == "world" else 347
-	for index in (470 if mode == "world" else 210):
+	rng.seed = 347
+	for index in 210:
 		texture_marks.append(Vector2(rng.randf_range(35, map_extent.x - 35), rng.randf_range(115, 624)))
 
 
-func _process(delta: float) -> void:
-	if mode == "shop" or is_instance_valid(prompt_layer):
-		return
-	var motion := Vector2(
+func _motion() -> Vector2:
+	return Vector2(
 		int(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)) -
 			int(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)),
 		int(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN)) -
 			int(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP))
 	).normalized()
+
+
+func _process(delta: float) -> void:
+	if mode == "shop" or is_instance_valid(prompt_layer):
+		return
+	var motion := _motion()
 	is_walking = motion != Vector2.ZERO
 	if is_walking:
 		facing = motion
@@ -139,9 +134,8 @@ func _draw() -> void:
 		return
 	var scale_factor := size / MAP_SIZE
 	draw_set_transform(-camera_offset * scale_factor, 0.0, scale_factor)
-	var world := mode == "world"
-	draw_rect(Rect2(Vector2.ZERO, map_extent), Color("45382b") if world else Color("393b3b"))
-	var grain := Color("514332") if world else Color("454747")
+	draw_rect(Rect2(Vector2.ZERO, map_extent), Color("393b3b"))
+	var grain := Color("454747")
 	for index in texture_marks.size():
 		var point := texture_marks[index].floor()
 		draw_rect(Rect2(point, Vector2(2 + index % 4, 2)), grain)
@@ -154,7 +148,7 @@ func _draw() -> void:
 		_draw_centered(landmark.label, Vector2(box.get_center().x, box.end.y + 24), 17, TEXT)
 	_draw_knight()
 	draw_set_transform(Vector2.ZERO, 0.0, scale_factor)
-	_draw_centered("World Map" if world else "Town Map", Vector2(640, 66), 34, TEXT)
+	_draw_centered("Town Map", Vector2(640, 66), 34, TEXT)
 	if show_instructions:
 		_draw_centered("WASD or arrows to move   |   Space or Enter nearby   |   Click a marker", Vector2(640, 682), 19, TEXT)
 

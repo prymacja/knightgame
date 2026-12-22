@@ -1,0 +1,184 @@
+extends RefCounted
+
+const ROOT := "res://art/world_map/"
+const EXTRAS := "user://world-map-props.json"
+const PITCH := 2.0
+const SIZE := Vector2i(1200, 1176)
+const GROUND := preload("res://world_ground.gdshader")
+
+var spec: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(ROOT + "map.json"))
+var material := ShaderMaterial.new()
+var navigation: Image
+var solids := Image.create_empty(SIZE.x, SIZE.y, false, Image.FORMAT_L8)
+var decks := Image.create_empty(SIZE.x, SIZE.y, false, Image.FORMAT_L8)
+var textures := {}
+var anchors := {}
+var bridges := []
+var props := []
+var extras := []
+var extras_path: String
+
+static func point(pair: Array) -> Vector2:
+	return Vector2(pair[0], pair[1])
+
+func _init(path := EXTRAS) -> void:
+	extras_path = path
+	material.shader = GROUND
+	navigation = preload("res://art/world_map/fields/navigation.png").get_image()
+	for key in ["biome", "roads", "settlement", "shore"]:
+		var field: Texture2D = load(ROOT + "fields/" + key + ".png")
+		material.set_shader_parameter(key, field)
+	for key in ["forest_floor", "grass", "wheatfield", "dirt_path", "cobblestone", "cobble_road", "river", "lake"]:
+		material.set_shader_parameter(key, load(ROOT + "repeat_tiles/" + key + ".png"))
+	_build_walls()
+	for crossing in spec.bridges:
+		var texture := _texture(crossing.sprite)
+		var axis := Vector2.from_angle(deg_to_rad(crossing.heading_angle))
+		var footprint := _deck_bounds(texture.get_image(), axis)
+		for part in crossing.parts:
+			var center := point(part)
+			bridges.append(_sprite(texture, center, true))
+			_stamp_deck(center, axis, footprint)
+	for prop in spec.props:
+		if prop.kind == "knight":
+			continue
+		var pos := point(prop.position)
+		anchors[prop.kind] = prop.get("anchor", "ground")
+		var image := _texture(prop.kind)
+		if absf(prop.get("angle", 0.0)) > 0.01:
+			image = _rotate_piece(image, deg_to_rad(prop.angle))
+		props.append(_sprite(image, pos, anchors[prop.kind] == "center"))
+		var lot := Vector2i.ZERO
+		match prop.kind:
+			"house_two_story": lot = Vector2i(point(spec.town.house_ground_footprint_native))
+			"house": lot = Vector2i(10, 7)
+			"castle": lot = Vector2i(29, 13)
+			"cathedral": lot = Vector2i(17, 10)
+			"ruined_monastery": lot = Vector2i(23, 8)
+			"well": lot = Vector2i(5, 3)
+		if lot != Vector2i.ZERO:
+			var start := Vector2i(pos.round()) - Vector2i(lot.x >> 1, lot.y - 1)
+			solids.fill_rect(Rect2i(start, lot), Color.WHITE)
+	if FileAccess.file_exists(extras_path):
+		var saved = JSON.parse_string(FileAccess.get_file_as_string(extras_path))
+		if saved is Array:
+			for entry in saved:
+				if entry is Dictionary and anchors.has(entry.get("kind")) and entry.get("position") is Array and entry.position.size() == 2:
+					extras.append(entry)
+	_refresh_props()
+
+func _texture(kind: String) -> Texture2D:
+	if not textures.has(kind):
+		textures[kind] = load(ROOT + "props/" + kind + ".png")
+	return textures[kind]
+
+# Sample rotated masonry once at native pitch. Bridges never take this path.
+func _rotate_piece(texture: Texture2D, angle: float) -> Texture2D:
+	var source := texture.get_image()
+	var half := texture.get_size() * 0.5
+	var extent := half.rotated(angle).abs().max(Vector2(half.x, -half.y).rotated(angle).abs())
+	var dims := Vector2i((extent * 2.0).ceil())
+	var target := Image.create_empty(dims.x, dims.y, false, Image.FORMAT_RGBA8)
+	for y in dims.y:
+		for x in dims.x:
+			var delta := Vector2(x, y) + Vector2.ONE * 0.5 - Vector2(dims) * 0.5
+			var sample := Vector2i((delta.rotated(-angle) + half).floor())
+			if Rect2i(Vector2i.ZERO, source.get_size()).has_point(sample):
+				target.set_pixel(x, y, source.get_pixelv(sample))
+	return ImageTexture.create_from_image(target)
+
+func _sprite(texture: Texture2D, pos: Vector2, centered: bool) -> Dictionary:
+	var dims := texture.get_size()
+	var offset := dims * 0.5 if centered else Vector2(floorf(dims.x * 0.5), dims.y - 1)
+	return {"texture": texture, "origin": (pos - offset).round(), "depth": pos.y}
+
+func _build_walls() -> void:
+	var polygon: Array = spec.town.wall_polygon
+	for i in polygon.size():
+		var a := point(polygon[i-1])
+		var b := point(polygon[i])
+		var steps := ceili(a.distance_to(b) * 2)
+		for j in steps:
+			var pos := a.lerp(b, float(j) / steps)
+			solids.fill_rect(Rect2i(Vector2i(pos.round()) - Vector2i(2, 2), Vector2i(5, 5)), Color.WHITE)
+	for gate in spec.town.gates:
+		solids.fill_rect(Rect2i(Vector2i(point(gate.position).round()) - Vector2i(5, 5), Vector2i(11, 11)), Color.BLACK)
+
+func _project(v: Vector2, axis: Vector2) -> Vector2:
+	return Vector2(v.dot(axis), axis.cross(v))
+
+func _deck_bounds(image: Image, axis: Vector2) -> Rect2:
+	var half := (Vector2(image.get_size()) - Vector2.ONE) * 0.5
+	var bounds := Rect2()
+	for y in image.get_height():
+		for x in image.get_width():
+			if image.get_pixel(x, y).a > 0.5:
+				bounds = bounds.expand(_project(Vector2(x, y) - half, axis))
+	return bounds.grow(0.5)
+
+func _stamp_deck(center: Vector2, axis: Vector2, bounds: Rect2) -> void:
+	var radius := ceili(bounds.size.length())
+	for y in range(-radius, radius+1):
+		for x in range(-radius, radius+1):
+			var cell := Vector2i(center) + Vector2i(x, y)
+			if bounds.has_point(_project(Vector2(cell) - center, axis)):
+				decks.set_pixelv(cell, Color.WHITE)
+
+func walkable(cell: Vector2i) -> bool:
+	if not Rect2i(Vector2i.ZERO, SIZE).has_point(cell) or solids.get_pixelv(cell).r > 0.5:
+		return false
+	var nav := navigation.get_pixelv(cell)
+	return nav.r > 0.5 and nav.b < 0.5 and (nav.g < 0.5 or decks.get_pixelv(cell).r > 0.5)
+
+func valid_arrival(world: Vector2) -> Vector2:
+	if walkable(Vector2i((world / PITCH).round())):
+		return world
+	for radius in range(1, 41):
+		for i in range(-radius, radius+1):
+			for offset in [Vector2i(i, radius), Vector2i(i, -radius), Vector2i(radius, i), Vector2i(-radius, i)]:
+				var cell := Vector2i((world / PITCH).round()) + Vector2i(offset)
+				if walkable(cell):
+					return Vector2(cell) * PITCH
+	return (point(spec.town.castle) + Vector2(0, 6)) * PITCH
+
+func move(world: Vector2, delta: Vector2) -> Vector2:
+	var steps := maxi(1, ceili(delta.length()))
+	var step := delta / steps
+	for i in steps:
+		for axis in [Vector2(step.x, 0), Vector2(0, step.y)]:
+			var next := world + Vector2(axis)
+			if walkable(Vector2i((next / PITCH).round())):
+				world = next
+	return world
+
+# User additions decorate the map without changing a run's routes or save validity.
+func decoration(kind: String, pos: Vector2) -> Dictionary:
+	return _sprite(_texture(kind), pos, anchors[kind] == "center")
+
+func _refresh_props() -> void:
+	props = props.filter(func(p): return not p.has("extra"))
+	for entry in extras:
+		var sprite := decoration(entry.kind, point(entry.position))
+		sprite.extra = true
+		props.append(sprite)
+	props.sort_custom(func(a, b): return a.depth < b.depth)
+
+func edit(kind: String, cell := Vector2i.ZERO) -> bool:
+	var changed := extras.duplicate()
+	if kind.is_empty():
+		if changed.is_empty():
+			return false
+		changed.pop_back()
+	else:
+		if not anchors.has(kind) or not walkable(cell) or navigation.get_pixelv(cell).g > 0.5:
+			return false
+		changed.append({"kind": kind, "position": [cell.x, cell.y]})
+	var file := FileAccess.open(extras_path + ".tmp", FileAccess.WRITE)
+	if not file or not file.store_string(JSON.stringify(changed, "\t")):
+		return false
+	file.close()
+	if DirAccess.rename_absolute(extras_path + ".tmp", extras_path) != OK:
+		return false
+	extras = changed
+	_refresh_props()
+	return true

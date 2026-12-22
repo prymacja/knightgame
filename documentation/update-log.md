@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-22T14:06:14.753+01:00
+
+Integrated the V4 region into Game Demo. Added native-scale materials, biome and route fields, open water beyond the territory, directional bridge decks, grounded collision, camera zoom, castle and monastery travel, old save migration and a Navigation map editor with persistent decorative placements. Ran the reference renderer, asset validator, Godot graphical and headless region checks and game flow and expedition regressions.
+
+Affected paths: abbey4/{art/world_map,world_ground.gdshader,world_region.gd,world_view.gd,travel_view.gd,tuning.gd,expedition/expedition.gd,tools/world_v4.gd}, Godot import and UID metadata, asset_sources/world_map/bake_fields.py, documentation/{game-flow.md,world-map.md,world-map-assembly.md,update-log.md}.
+
 ## 2026-12-22T13:48:34.456+01:00
 
 Refined the central World Map town: re-exported its original castle artwork at 33×36 native pixels, added a 21×28 Gothic cathedral, doubled the compact two-story house count to 37, and paved the interior with a native cobblestone material derived from the road palette. Added 16 independently drawn directional bridge sprites (eight headings per family), and changed all 38 crossing records to select the closest heading and native module positions without rotating bridge art. Retained the pruned waterways and prior monastery/settlements. Verified all 147 detected wet road centerline pixels are covered, town lot footprints don't overlap, and wall/gate geometry remains continuous. Updated the visual reference and Godot handoff; no gameplay integration yet.

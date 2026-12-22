@@ -1,6 +1,20 @@
-# World Map V4 — implementation handoff
+# World Map V4 — runtime and assembly
 
-The World Map art and editable region construction are prepared and committed. They **are not integrated in Godot yet**. Implement against the active Abbey4 project only and preserve the original game systems; do not make a single static PNG map or replace other demo scenes. Review `README.md`, `documentation/{world-map,aesthetics,game-flow,asset-pipeline}.md`, and the repository contributor rules first.
+V4 is active in Abbey4 Game Demo. See [travel and editor controls](world-map.md). Review `README.md`, `documentation/{world-map,aesthetics,game-flow,asset-pipeline}.md`, and the repository contributor rules first.
+
+## Rebuilding the inputs
+
+From the repository root, with Pillow, NumPy and SciPy installed, run the following after changing source masks, route geometry, town boundaries, village centers or seed.
+
+```sh
+python asset_sources/world_map/validate_world_map.py
+python asset_sources/world_map/render_region.py --out asset_sources/world_map/region.png
+python asset_sources/world_map/bake_fields.py
+```
+
+Reimport in Godot. Commit the updated numerical fields alongside source edits. The offline proof retains the transparent outline. In the game the lake field extends beyond the outline and joins the rivers, with a clamped deep-water band and continuous repeating UVs beyond the texture bounds. The original territory mask still limits travel.
+
+The five RGB textures in `fields/` contain weights or flags, with no terrain artwork. Biome stores dense forest, forest and grass weights with wheat as the remainder. Settlement stores the town polygon, plaza and village clearings. Roads stores dirt, cobble and combined verge weights from the route splines. Shore stores normalized signed depth, lake blend and silt. Navigation stores territory, blocked water and lake flags. Use lossless imports without mipmaps. The shader samples the seamless 96px materials directly, including the independent paving texture. Props, gates and decks are read from JSON at runtime. Prop-only edits need no field rebuild. The editor updates the prop list without regenerating ground.
 
 ## Actual data and paths
 

@@ -6,6 +6,7 @@ const Layout = preload("res://expedition/layout.gd")
 const Store = preload("res://expedition/run_store.gd")
 const FloorScene = preload("res://expedition/floor.tscn")
 const Travel = preload("res://travel_view.gd")
+const World = preload("res://world_view.gd")
 const Creator = preload("res://character_creator.gd")
 const Inventory = preload("res://equipment_data.gd")
 const PARCHMENT := Color("ded3bb")
@@ -19,6 +20,7 @@ var selected_profile: Dictionary
 var selected_slot := 1
 var seed_text := ""
 var stage: Node
+var map_editor: World
 var ui := CanvasLayer.new()
 var dialog: CenterContainer
 var content: VBoxContainer
@@ -142,12 +144,29 @@ func _restore_location() -> void:
 	if run.location == "floor":
 		_enter_floor(run.depth, "resume")
 	else:
-		_open_surface(run.location, run.get("map_position", Vector2.INF))
+		var saved: Vector2 = run.get("map_position", Vector2.INF)
+		if run.location == "world" and run.get("world_version", 0) < 4:
+			# The retired strip map only had a town and a monastery.
+			_open_surface("world", Vector2.INF, saved.is_finite() and saved.x > 1008)
+		else:
+			_open_surface(run.location, saved)
 
 func teleport(target: String) -> void:
 	if run.is_empty() or run.hp <= 0 or not checkpoint():
 		return
 	tuning.hide()
+	if target == "map_editor":
+		pause_stage()
+		_hide_panel()
+		map_editor = World.new()
+		map_editor.editing = true
+		map_editor.player = Vector2.INF
+		if stage is World:
+			map_editor.region = stage.region
+			map_editor.player = stage.player
+		map_editor.finished.connect(_close_map_editor)
+		ui.add_child(map_editor)
+		return
 	if target.begins_with("floor:"):
 		var floor_index := target.trim_prefix("floor:").to_int() - 1
 		if floor_index >= 0 and floor_index < Layout.FLOOR_COUNT:
@@ -158,7 +177,7 @@ func teleport(target: String) -> void:
 		"creator":
 			_edit_run_character()
 		"world":
-			_open_surface("world", Vector2(806, 451))
+			_open_surface("world")
 		"town":
 			_open_surface("town", Vector2(416, 480))
 		"shop":
@@ -204,12 +223,16 @@ func _clear_stage() -> void:
 		stage.queue_free()
 		stage = null
 
-func _open_surface(location: String, position := Vector2.INF) -> void:
+func _open_surface(location: String, position := Vector2.INF, from_monastery := false) -> void:
 	suspended = false
 	status = ""
 	_hide_panel()
 	_clear_stage()
-	var travel := Travel.new()
+	var travel: Travel = World.new() if location == "world" else Travel.new()
+	if travel is World:
+		travel.from_monastery = from_monastery
+		travel.player = position
+		run.world_version = 4
 	travel.expedition_mode = true
 	travel.show_instructions = show_readouts
 	travel.configure(location, inventory)
@@ -230,7 +253,7 @@ func _travel(target: String) -> void:
 		"dungeon": _enter_floor(0)
 		"town":
 			_open_surface("town", Vector2(416, 480) if run.location == "world" else Vector2(535, 330))
-		"world": _open_surface("world", Vector2(806, 451))
+		"world": _open_surface("world")
 		"supplies": _show_supplies()
 		"tavern": _show_tavern()
 		"shop": _open_surface("shop")
@@ -376,7 +399,7 @@ func _interact() -> void:
 			if run.depth > 0:
 				_enter_floor(run.depth - 1, "exit")
 			else:
-				_open_surface("world", Travel.EXPEDITION_MONASTERY + Vector2(-74, 30))
+				_open_surface("world", Vector2.INF, true)
 		"down":
 			stage.floor_state.discovered_exit = true
 			stage.snapshot()
@@ -643,7 +666,15 @@ func _finish_death() -> void:
 	else:
 		_button("Retry Saving Outcome", _finish_death)
 
+func _close_map_editor() -> void:
+	map_editor.queue_free()
+	map_editor = null
+	resume_stage()
+
 func escape() -> void:
+	if is_instance_valid(map_editor):
+		_close_map_editor()
+		return
 	if is_instance_valid(stage) and stage is Creator:
 		if stage.dismiss_prompt(): return
 		stage.back_requested.emit()
