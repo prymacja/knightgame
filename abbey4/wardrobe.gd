@@ -111,6 +111,7 @@ const SWORD_FRAME_CACHE_LIMIT := 80
 static var sword_frame_cache:Dictionary={}
 # Visual preference, quantized for the pose and canonical frame caches.
 var sword_tatter_percent:=0
+var lantern_lit:=true
 var sword_regions: Image
 var sword_age: PackedByteArray
 var sword_radial: PackedByteArray
@@ -169,6 +170,12 @@ func _init() -> void:
 func equip(body: Dictionary) -> void:
 	for slot in ["right_arm","left_arm","head","chest"]:
 		look[slot]=body.get(slot,"")
+	# The outermost worn armor supplies the visible torso sprite.
+	if look.chest=="":
+		look.chest=body.get("mail_layer","")
+		if look.chest=="": look.chest=body.get("padding","")
+	elif look.chest=="gambeson" and body.get("mail_layer","")!="":
+		look.chest=body.mail_layer
 	look.tunic=body.get("under","")=="tunic"
 	look.surcoat=body.get("outer","")=="surcoat"
 
@@ -176,7 +183,7 @@ func render(clip: String,frame: int,heading: int,clock:float=0.) -> bool:
 	# Flame time is independent of the body animation (including stationary
 	# guard, idle, and attack recovery). Other equipment ignores it.
 	var next_flame:=TorchFlame.frame_at(clock) if "torch" in [look.right_arm,look.left_arm] else 0
-	var state := [clip,frame,heading,look.hash(),next_flame,sword_tatter_percent]
+	var state := [clip,frame,heading,look.hash(),next_flame,sword_tatter_percent,lantern_lit]
 	if state==last: return false
 	last=state
 	flame_frame=next_flame
@@ -890,12 +897,13 @@ func held(item: String,p: Vector2,axis: Vector2,far: bool, striking:=false) -> v
 					stamp_torch_flame(center)
 			else:
 				stroke(p,p+Vector2(0,4),"o")
-				stamp(center,LAMP)
-				# Only the lantern's visible flame, never its frame, is emissive.
-				for offset in [Vector2.ZERO,Vector2.UP,Vector2.DOWN]:
-					var at:=origin+Vector2i((center+offset).round())
-					sheet.set_pixelv(at,Color("ffe5a0"))
-					surface.set_pixelv(at,TorchFlame.HOT_MATERIAL)
+				stamp(center,LAMP if lantern_lit else ["..o..",".r.r.","rbvbr","rbvbr","rbvbr","roror","ororo"])
+				# Empty lantern retains its housing, with no luminous wick.
+				if lantern_lit:
+					for offset in [Vector2.ZERO,Vector2.UP,Vector2.DOWN]:
+						var at:=origin+Vector2i((center+offset).round())
+						sheet.set_pixelv(at,Color("ffe5a0"))
+						surface.set_pixelv(at,TorchFlame.HOT_MATERIAL)
 		"shield","wooden_shield":
 			paint_shield(p.round(),item,far)
 		"buckler": stamp(p.round(),BUCKLER)
@@ -1043,7 +1051,7 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 			wicks.insert(0,wick)
 			var hand:=side*(-1 if mirror else 1)
 			torch_cores[hand]=flame_center(item,grip,blade).round()+Vector2(.5,.5)
-		else: wicks.append(wick)
+		elif lantern_lit: wicks.append(wick)
 	var skin: Color=SKIN[look.skin]
 	var sleeve: Color=look.cloth if look.tunic else skin
 	var name:="arm%s%s%s%s%s" % [side,raised,cover_pose,item,front]
@@ -1068,7 +1076,7 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 	if item!="":
 		var crest: String=look.crest if item in ["shield","wooden_shield"] else ""
 		# Only the torch part needs separate cached flame frames of a body pose.
-		var flame_key: String="f%d"%flame_frame if item=="torch" else ""
+		var flame_key: String="f%d"%flame_frame if item=="torch" else ("lit"+str(lantern_lit) if item=="lantern" else "")
 		part("held"+name+str(mirror)+crest+flame_key,func():held(item,grip,blade,not front,side==1 and attack_light))
 	if item in ["shield","wooden_shield"] and shield_back():
 		# Look into the bowl. The forearm crosses the lining and the

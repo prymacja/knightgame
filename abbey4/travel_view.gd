@@ -167,6 +167,7 @@ func _draw_knight() -> void:
 	if inventory:
 		knight.look.merge(inventory.appearance, true)
 		knight.equip(inventory.body)
+		knight.lantern_lit=inventory.is_lit("lantern")
 	if knight.render(clip, frame, heading, elapsed): fine_knight=ImageTexture.create_from_image(knight.fine_pixels())
 	draw_rect(Rect2(player - Vector2(13, 2), Vector2(26, 5)), Color(0.0, 0.0, 0.0, 0.28))
 	draw_texture_rect(fine_knight, Rect2((player - Vector2(knight.ANCHOR) * 2.).round(), knight.art.get_size() * 2.), false)
@@ -271,7 +272,9 @@ func _add_stock(content: VBoxContainer, item: Dictionary) -> void:
 
 
 func _purchase(item: Dictionary) -> void:
-	if inventory.buy(item.id):
+	if inventory.owns(item.id):
+		shop_status.text = "%s repaired." % item.label if inventory.repair(item.id) else "Repair unavailable."
+	elif inventory.buy(item.id):
 		shop_status.text = "%s added to your backpack." % item.label
 	else:
 		shop_status.text = "Purchase unavailable."
@@ -285,8 +288,9 @@ func _refresh_shop() -> void:
 	for item in inventory.shop_items():
 		var buy: Button = buy_buttons[item.id]
 		var owned: bool = inventory.owns(item.id)
-		buy.text = "Owned" if owned else "Buy for %d gold" % item.price
-		buy.disabled = owned or inventory.gold < item.price
+		var repair_cost:int=inventory.repair_price(item.id)
+		buy.text = ("Repair %d gold" % repair_cost if repair_cost>0 else "Owned") if owned else "Buy for %d gold" % item.price
+		buy.disabled = (repair_cost<=0 or inventory.gold<repair_cost) if owned else inventory.gold < item.price
 
 
 func _panel(parent: Control, width: float) -> VBoxContainer:

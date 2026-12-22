@@ -14,6 +14,7 @@ class ItemCell extends Panel:
 	var slot_index := -1
 	var item_id := ""
 	var quantity := 0
+	var condition_fraction:=-1.
 	var details := ""
 	var drag_hidden := false
 	var icon: Texture2D
@@ -32,6 +33,10 @@ class ItemCell extends Panel:
 			var zoom:=clampi(floori((size.x-8.)/maxf(extent.x,extent.y)),1,5)
 			var box:=Rect2(((size-extent*zoom)*.5).round(),extent*zoom)
 			draw_texture_rect(icon,box,false)
+		if condition_fraction>=0.:
+			var bar:=Rect2(Vector2(5,size.y-5),Vector2(size.x-10,2))
+			draw_rect(bar,Color("44392e"))
+			draw_rect(Rect2(bar.position,Vector2(bar.size.x*condition_fraction,2)),Color("c2ab71") if condition_fraction>.35 else Color("ad6652"))
 		if quantity>0:
 			draw_string(get_theme_default_font(),Vector2(6,size.y-6),str(quantity),
 				HORIZONTAL_ALIGNMENT_LEFT,-1,15,GOLD)
@@ -51,6 +56,9 @@ var grid_cells: Array[ItemCell] = []
 var directions: Label
 var view_only := false
 var supply_stacks := {}
+var supply_actions:Dictionary={}
+var refill_button:Button
+var potion_button:Button
 var gold_label: Label
 var protection_label: Label
 var body_cells: Dictionary[String, ItemCell] = {}
@@ -89,6 +97,18 @@ func _ready() -> void:
 	close_button.size = Vector2(98, 32)
 	close_button.pressed.connect(close)
 	window.add_child(close_button)
+	refill_button=Button.new()
+	refill_button.text="Refill lantern"
+	refill_button.position=Vector2(426,53)
+	refill_button.size=Vector2(170,31)
+	refill_button.pressed.connect(_use_supply.bind("refill"))
+	window.add_child(refill_button)
+	potion_button=Button.new()
+	potion_button.text="Drink potion"
+	potion_button.position=Vector2(610,53)
+	potion_button.size=Vector2(170,31)
+	potion_button.pressed.connect(_use_supply.bind("potion"))
+	window.add_child(potion_button)
 
 	figure.position = Vector2(128, 83)
 	figure.size = Vector2(140, 276)
@@ -105,6 +125,8 @@ func _ready() -> void:
 	_body_slot("chest", "Chest", Vector2(137, 214))
 	_body_slot("right_arm", "Right arm", Vector2(19, 183))
 	_body_slot("left_arm", "Left arm", Vector2(255, 183))
+	_body_slot("padding","Padding",Vector2(19,285))
+	_body_slot("mail_layer","Mail layer",Vector2(255,285))
 	protection_label = _label(window, "", Vector2(25, 389), MUTED, 15)
 	_label(window, "Equipped accessories", Vector2(25, 423), GOLD, 18)
 	accessories_area = _area(Vector2(25,456),Vector2(371,94))
@@ -128,10 +150,11 @@ func _ready() -> void:
 			tooltip.hide()
 	)
 
-func open(gear: Gear, locked := false, supplies := {}) -> void:
+func open(gear: Gear, locked := false, supplies := {}, actions:Dictionary={}) -> void:
 	_reset_drag()
 	view_only = locked
 	supply_stacks = supplies.duplicate()
+	supply_actions=actions
 	directions.text = "Inventory is read-only." if locked else "Drag items between slots and the backpack."
 	if inventory != gear:
 		if inventory != null:
@@ -142,6 +165,16 @@ func open(gear: Gear, locked := false, supplies := {}) -> void:
 	_refresh()
 	pointer = shade.get_global_mouse_position()
 	show()
+
+func _use_supply(action:String) -> void:
+	if view_only or not supply_actions.has(action): return
+	var use:Callable=supply_actions[action]
+	if use.call():
+		if supply_actions.has("counts"):
+			var counts:Callable=supply_actions.counts
+			supply_stacks=counts.call()
+		inventory.sync_provisions(supply_stacks)
+		_refresh()
 
 func close() -> void:
 	if visible:
@@ -154,6 +187,7 @@ func _refresh() -> void:
 	knight.look = knight.DEFAULT.duplicate()
 	knight.look.merge(inventory.appearance,true)
 	knight.equip(inventory.body)
+	knight.lantern_lit=inventory.is_lit("lantern")
 	item_art.configure(knight.look)
 	if knight.render("Idle",0,2):
 		var art := AtlasTexture.new()
@@ -161,6 +195,10 @@ func _refresh() -> void:
 		art.atlas = ImageTexture.create_from_image(figure_pixels)
 		art.region = Rect2(figure_pixels.get_used_rect())
 		figure.texture = art
+	refill_button.visible=supply_actions.has("refill")
+	potion_button.visible=supply_actions.has("potion")
+	refill_button.disabled=view_only or int(supply_stacks.get("fuel",0))<=0 or not inventory.can_refill_lantern()
+	potion_button.disabled=view_only or int(supply_stacks.get("potion",0))<=0
 	gold_label.text = "Gold  %d" % inventory.gold
 	protection_label.text = "Damage taken  %d%%" % roundi(inventory.damage_multiplier()*100)
 	for slot in body_cells:
@@ -173,9 +211,11 @@ func _show_cell(cell: ItemCell, id: String) -> void:
 	var count: int = supply_stacks.get(id,0)
 	var words := ""
 	if count > 0:
-		words = "%s Ã—%d" % [id.capitalize(),count]
+		words = "%s ×%d" % [{"food":"Rations","fuel":"Oil","potion":"Potions"}.get(id,id.capitalize()),count]
 	elif not id.is_empty() and Gear.ITEMS.has(id):
 		words = inventory.item_tooltip(id)
+	if id=="torch": count=inventory.torch_count()
+	cell.condition_fraction=inventory.condition_of(id) if Gear.CONDITION_KIND.has(id) else -1.
 	cell.icon = item_art.icon(id)
 	cell.show_item(id,words,count)
 

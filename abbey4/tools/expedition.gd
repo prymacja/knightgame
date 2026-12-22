@@ -166,7 +166,7 @@ func _test() -> void:
 	await process_frame
 	check(demo.run.location == "town" and demo.run.seed == 42 and demo.run.profile.name == "Martin", "start a seeded expedition with the selected knight")
 	check(demo.buy_supply("food") and demo.buy_supply("torch") and demo.buy_supply("fuel") and demo.buy_supply("fuel"), "purchase food, torch and fuel")
-	check(demo.inventory.gold == 9 and not demo.buy_supply("torch"), "shop charges prices and keeps one torch")
+	check(demo.inventory.gold == 9 and demo.inventory.torch_count()==1, "shop charges the correct provision prices")
 	check(not demo.hud.visible and not demo.stage.show_instructions, "map and readout help start hidden")
 	press(KEY_F3)
 	check(demo.hud.visible and demo.stage.show_instructions, "F3 enables the map and player readouts")

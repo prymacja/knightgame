@@ -662,7 +662,9 @@ func _turn(tex: Texture2D, p: Vector2, facing: Vector2, clip: String, phase: flo
 		if tint.a<1.:
 			if not echo_models.has(heading): echo_models[heading]=Wardrobe.new()
 			model=echo_models[heading]
-		model.set_sword_tattering(float(game.settings.get("sword_tattering",0.)))
+		var weapon:String=game.inventory.weapon_item()
+		model.set_sword_tattering(1.-game.inventory.condition_of(weapon) if weapon in game.inventory.SHARP_ITEMS or weapon=="mace" else 0.)
+		model.lantern_lit=game.inventory.is_lit("lantern")
 		model.look.merge(game.inventory.appearance,true)
 		model.equip(game.inventory.body)
 		if model.render(clip,frame,heading,game.clock) and game.has_regent and model==knight:
@@ -706,7 +708,7 @@ func _bind_lamps(p: Vector2) -> void:
 	# pixels. Occluded or missing art cannot extinguish the body emitter.
 	var right:String=game.inventory.body.get("right_arm","")
 	var left:String=game.inventory.body.get("left_arm","")
-	var count:=int(right in Wardrobe.LIGHTS)+int(left in Wardrobe.LIGHTS)
+	var count:=int(game.inventory.is_lit(right))+int(game.inventory.is_lit(left))
 	if count>0:
 		var center:=p.snapped(Vector2(2,2))-Vector2(0,BODY_LIGHT_HEIGHT)
 		carried=Vector4(center.x,center.y,game.player.x,game.player.y)

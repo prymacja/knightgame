@@ -204,6 +204,7 @@ func game_contacts() -> void:
 		d.pos=game.player+Vector2(40,0)
 		game.enemies.assign([d])
 		game.swing_id+=1
+		game.inventory.set_condition("sword",1.,false)
 		scene.enemy_poses.clear()
 		scene.touched.clear()
 		scene.inner_touched.clear()
@@ -228,6 +229,7 @@ func game_contacts() -> void:
 	d.pos=game.player+Vector2(40,0)
 	game.enemies.assign([d])
 	game.swing_id+=1
+	game.inventory.set_condition("sword",1.,false)
 	scene.enemy_poses.clear()
 	scene.touched.clear()
 	scene.sword_touched.clear()
@@ -246,6 +248,7 @@ func game_contacts() -> void:
 	blocked.pos=game.player+Vector2(40,0)
 	game.enemies.assign([blocked])
 	game.swing_id+=1
+	game.inventory.set_condition("sword",1.,false)
 	scene.touched.clear()
 	scene.sword_touched.clear()
 	scene.enemy_poses.clear()
@@ -275,6 +278,7 @@ func game_contacts() -> void:
 	moving.pos=game.player+Vector2(40,0)
 	game.enemies.assign([moving])
 	game.swing_id+=1
+	game.inventory.set_condition("sword",1.,false)
 	scene.touched.clear()
 	scene.sword_touched.clear()
 	scene.enemy_poses.clear()

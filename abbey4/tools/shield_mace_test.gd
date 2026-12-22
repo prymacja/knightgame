@@ -151,7 +151,7 @@ func live_contact()->void:
 	game.swing=.1824
 	game.attack_pose_hold=true
 	game.enemies.clear()
-	game.settings.sword_tattering=1.
+	game.inventory.set_condition("mace",.25,false)
 	game.inventory.body.right_arm="mace"
 	game.inventory.body.left_arm="shield"
 	var scene=game.painting

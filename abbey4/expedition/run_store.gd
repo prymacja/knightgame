@@ -4,7 +4,7 @@ const Layout = preload("res://expedition/layout.gd")
 const SLOTS := 3
 const VERSION := 1
 const START_TIME := 6. * 60.
-const SUPPLIES := {"food": 3, "torch": 4, "fuel": 2}
+const SUPPLIES := {"food": 3, "torch": 4, "fuel": 2, "potion": 5}
 
 var directory := "user://expeditions"
 
@@ -35,7 +35,7 @@ func new_run(slot: int, seed_value: int, profile: Dictionary) -> Dictionary:
 		"floors": {}, "max_depth": 0, "finished": false, "minutes": START_TIME, "last_rest": START_TIME,
 		"last_meal": START_TIME, "cycle_seconds": 1200., "hp": 100, "stamina": 100.,
 		"barrier": 100., "shield_lock": 0., "repair_wait": 0.,
-		"food": 0, "fuel": 0, "inventory": {"gold": 20},
+		"food": 0, "fuel": 0, "potion": 0, "inventory": {"gold": 20},
 	}
 
 func load_slot(slot: int) -> Dictionary:
@@ -78,15 +78,25 @@ static func export_inventory(inventory) -> Dictionary:
 		"appearance": inventory.appearance.duplicate(),
 		"gold": inventory.gold, "body": inventory.body.duplicate(),
 		"accessories": inventory.accessories.duplicate(), "backpack": inventory.backpack.duplicate(),
+		"condition": inventory.condition.duplicate(), "torch_reserve": inventory.torch_reserve,
 	}
 
 static func restore_inventory(inventory, data: Dictionary) -> void:
 	inventory.appearance = data.get("appearance",{}).duplicate()
 	inventory.gold = data.get("gold", 20)
+	inventory.condition={}
+	var saved_condition:Variant=data.get("condition",{})
+	if saved_condition is Dictionary:
+		for item in saved_condition:
+			if item in inventory.CONDITION_KIND and typeof(saved_condition[item]) in [TYPE_INT,TYPE_FLOAT]:
+				inventory.set_condition(item,float(saved_condition[item]),false)
+	inventory.torch_reserve=maxi(0,int(data.get("torch_reserve",0)))
 	if data.has("body"):
 		inventory.body.assign(data.body)
 		inventory.body.get_or_add("under","")
 		inventory.body.get_or_add("outer","")
+		inventory.body.get_or_add("padding","")
+		inventory.body.get_or_add("mail_layer","")
 		inventory.accessories.assign(data.accessories)
 		inventory.backpack.assign(data.backpack)
 		if inventory.body.head=="norse": inventory.body.head="nasal"
@@ -96,3 +106,7 @@ static func restore_inventory(inventory, data: Dictionary) -> void:
 			if inventory.body[slot] in inventory.LOCKED:
 				inventory.add_to_backpack(inventory.body[slot])
 				inventory.body[slot]=""
+
+	if inventory.torch_reserve>0 and not inventory.owns("torch"):
+		inventory.torch_reserve-=1
+		inventory.add_to_backpack("torch")

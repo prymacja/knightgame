@@ -120,17 +120,23 @@ func run() -> void:
 	game.inventory.body.left_arm="shield"
 	game.painting.trace_headless()
 	var knight:Rig=game.painting.knight
-	check(knight.sword_tatter_percent==75 and knight.split_sword_sweep and knight.j.frame==9,"Saved menu preference did not reach actual sword pose")
-	var hard:=knight.sweep_pigments.get_data()
+	check(knight.sword_tatter_percent==0 and knight.split_sword_sweep and knight.j.frame==9,"Full sharpness must override Studio preview preference")
+	var clean:=knight.sweep_pigments.get_data()
 	var steel:=knight.sword_motion_regions(3,9).get_data()
-	# Same exact held pose; changing the menu must refresh art immediately.
+	game.inventory.set_condition("sword",.25,false)
+	game.painting.trace_headless()
+	check(knight.sword_tatter_percent==75 and knight.sweep_pigments.get_data()!=clean,"Sharpness did not refresh held strike")
+	check(knight.sword_motion_regions(3,9).get_data()==steel,"Condition altered real moving steel")
+	var hard:=knight.sweep_pigments.get_data()
 	slider.value=0.
 	game.painting.trace_headless()
-	check(knight.sword_tatter_percent==0 and knight.sweep_pigments.get_data()!=hard,"Menu change did not refresh held strike")
-	check(knight.sword_motion_regions(3,9).get_data()==steel,"Menu altered real moving steel")
-	slider.value=.75
+	check(knight.sweep_pigments.get_data()==hard,"Studio slider changed live durability art")
+	game.inventory.set_condition("sword",0.,false)
 	game.painting.trace_headless()
-	check(knight.sweep_pigments.get_data()==hard,"Cached 75% art became stale")
+	check(knight.sword_tatter_percent==100,"Zero sharpness does not reach maximum weathering")
+	game.inventory.set_condition("sword",1.,false)
+	game.painting.trace_headless()
+	check(knight.sweep_pigments.get_data()==clean,"Sharpening did not restore cached clean art")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	print("Sword tattering: ",samples," monotonic samples; ",poses," pose variants; live slider, Save, reload, reset and cached held strikes; failures ",failures)
 	quit(failures)

@@ -199,5 +199,19 @@ func _process(dt: float) -> void:
 	image.position=Vector2(220,221+zoom*15)-Vector2(Rig.ANCHOR)*zoom
 	scrub.max_value=count-1
 	scrub.set_value_no_signal(frame)
-	if model.render(clip,frame,heading,flame_clock): image.texture.update(model.fine_pixels())
+	if model.render(clip,frame,heading,flame_clock):
+		var actor:=model.fine_pixels()
+		if model.j.cut and model.primary in ["sword","mace"]:
+			var trail:=model.sweep_pigments.duplicate() as Image
+			trail.resize(actor.get_width(),actor.get_height(),Image.INTERPOLATE_NEAREST)
+			var box:=trail.get_used_rect()
+			var fade:=1.-smoothstep(.705,1.,(float(frame)+.5)/14.)
+			for y in range(box.position.y,box.end.y):
+				for x in range(box.position.x,box.end.x):
+					var c:=trail.get_pixel(x,y)
+					c.a*=maxf(.24,fade) if model.split_sword_sweep and frame>=4 else fade
+					trail.set_pixel(x,y,c)
+			trail.blend_rect(actor,Rect2i(Vector2i.ZERO,actor.get_size()),Vector2i.ZERO)
+			image.texture.update(trail)
+		else: image.texture.update(actor)
 	frame_label.text="%s     /     %s     /     %02d of %02d" % [COMPASS[heading],clip,frame+1,count]

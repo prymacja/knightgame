@@ -8,7 +8,7 @@ Run `powershell -NoProfile -ExecutionPolicy Bypass -File abbey4/Play.ps1 -Verify
 
 - **Dungeon Demo** runs the curated single-floor arena with independent session equipment, the original combat encounters, and its combat debug tools. It has no connection to Game Demo saves or travel. Escape opens pause, where **Main Menu** returns to the launcher. The arena scene can also run directly.
 - **Game Demo** opens the [expedition run slots](playable-demo.md). It connects the character creator, world map, town services, and four procedural floors.
-- **Settings** opens the visual and combat tuning tabs without loading either demo. **Save** writes tuning values to the root `combat-tuning.json`.
+- **Settings** opens the visual and combat tuning tabs without loading either demo. Studio trail tattering previews the condition-driven trail art; live attacks use equipped condition instead. **Save** writes tuning values to the root `combat-tuning.json`.
 
 ## Dungeon Demo styles
 

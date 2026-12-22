@@ -113,7 +113,7 @@ func _input(event: InputEvent) -> void:
 				equipment.open(inventory)
 			elif destination == "expedition" and active.equipment_allowed():
 				active.pause_stage()
-				equipment.open(active.inventory, false, active.supplies())
+				equipment.open(active.inventory, false, active.supplies(), {"refill":active.refill_lantern,"potion":active.drink_potion,"counts":active.supplies})
 			else:
 				return
 			get_viewport().set_input_as_handled()

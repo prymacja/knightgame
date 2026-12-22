@@ -1,13 +1,14 @@
 # Equipment
 
-The [Playable Demo](playable-demo.md) uses the same inventory and armor rules with a separate saved loadout for each run. The expedition tracks food and fuel counts separately and displays them in the backpack. A purchased torch uses a regular backpack or hand slot.
+The [Playable Demo](playable-demo.md) uses the same inventory and armor rules with a separate saved loadout for each run. The expedition tracks rations, oil and potions as integer stacks in the backpack. Torches have one active inventory entry and a count of full spares; they can be purchased repeatedly.
 
-Press **E** to open or close equipment in the Demo Dungeon, World Map, Town Map or shop. Drag items between the backpack, six body slots and the shared equipped accessory area. The preview uses the live wardrobe. Temporary icons in `item_icons.gd` render isolated gear with the selected dyes and heraldry. Supplies, the ring and locked weapons have dedicated pixel icons.
+Press **E** to open or close equipment in the Demo Dungeon, World Map, Town Map or shop. Drag items between the backpack, eight body slots and the shared equipped accessory area. The preview uses the live wardrobe. Temporary icons in `item_icons.gd` render isolated gear with the selected dyes and heraldry. Supplies, the ring and locked weapons have dedicated pixel icons.
 
 | Area | Purpose |
 | --- | --- |
 | Head | Helmet. Removing it increases incoming damage. |
-| Chest | Chestplate. Removing it increases incoming damage. |
+| Chest | Outer cuirass/plate, or an available torso armor piece. |
+| Padding and mail layer | Gambeson and mail can be worn underneath plate. All intact armor layers reduce incoming damage. |
 | Tunic and surcoat | Independent underlayer and outer garment. |
 | Either hand | Sword, mace, shield, torch or lantern. A torch can attack when there is no other weapon. Only one shield can be equipped. |
 | Equipped accessories | Shared area for rings and future accessories. |
@@ -15,9 +16,25 @@ Press **E** to open or close equipment in the Demo Dungeon, World Map, Town Map 
 
 The starting loadout contains a sword, a shield, a helmet and a chestplate. Those armor pieces preserve the demo's base damage. Removing the helmet raises damage to 120% of base, removing the chestplate raises it to 130%, and removing both raises it to 150%.
 
-The functioning town shop sells a Reinforced Helm for 5 gold, a Reinforced Cuirass for 7 and a Copper Ring for 3. Reinforced armor lowers incoming damage below the original base when worn. The ring occupies the accessory area. Gold and items belong to the current session.
+The functioning town shop sells a Reinforced Helm for 5 gold, a Reinforced Cuirass for 7 and a Copper Ring for 3. Reinforced armor lowers incoming damage below the original base when worn. The ring occupies the accessory area. Gold and items belong to the current session. Damaged armor, shields and maces can be repaired at the Armorer; the price is 60% of the item price times missing condition, rounded up to at least one gold.
 
 The body slots show larger square icons than the accessory and backpack grids. Dragging picks the icon up from its original cell and centers it under the cursor. An invalid drop returns it to that cell. Both grids keep the chosen squares and save gaps between items. Hover over an occupied cell to immediately see the item name, slot, effect, protection where applicable, price and resale value. The tooltip has an opaque background and shares the menu's CRT pass. Resale values are display-only and use half the listed price rounded down.
+
+## Equipment condition
+
+Condition is tracked per unique gear ID, persists through slot changes, and is saved with each expedition. Older saves start at full condition. Hovering over an item shows its condition/remaining fuel or sharpness, and a small native bar shows the remaining fraction. Zero-condition armor and shields stay in the inventory but cannot protect or block until repaired.
+
+| Item | Condition and depletion | Restoration |
+| --- | --- | --- |
+| Torch | 180 seconds of active lit play per torch; spent torches vanish and immediately draw the next full spare into the same hand. A stowed torch does not burn. | Buy additional torches at the Provisioner. |
+| Lantern | 360 seconds of active lit play per fill; at zero it stays equipped but has no lit wick or light. | Refill with one Oil from Equipment, Provisioner, or Calm camp. |
+| Armor | All intact worn protective pieces reduce HP damage together. The outermost intact torso layer alone loses condition on an unblocked hit (8% for a normal 16-point hit, 14% for an elite 28-point hit); plate → mail → gambeson → head protection. The breaking hit still benefits from its armor. Decorative tunic/surcoat do not wear. | Repair at Armorer; broken pieces give no protection until repaired. |
+| Shield | Separate permanent condition from the regenerative guard barrier: normal block 6%, perfect parry 1.8%; wooden shields wear 1.55×, bucklers 1.2×. Zero condition disables guard even if the barrier recovers. | Repair at Armorer. |
+| Sword / spear | Sharpness falls 2% once per successful swing, never on a miss or per enemy. Damage scales linearly from 100% at full sharpness to 50% when dull. | Sharpen Edged Weapons at a Calm camp restores all carried edged weapons. Spear and greatsword already support sharpness data and sharpening but remain locked pending their combat animation revision. |
+| Mace | No sharpness. Structural condition falls 1% per successful swing; damage stays full while usable and it cannot begin a new attack at zero. | Repair at Armorer, not camp sharpening. |
+| Rations / oil / potions | Integer stack counts. One ration supports recovery; one oil fills the lantern; one potion restores up to 35 HP. | Buy at Provisioner, use oil and potions in Equipment or at a Calm camp. |
+
+Game weapon-trail weathering is the exact inverse of equipped sword sharpness or mace condition: full condition = 0% extra tattering, 0 condition = 100%. The former visual slider is now **Studio trail tattering** and previews the look in Sprite Studio without overriding the gameplay metric. Base attack timing and the original full fresh-motion mask are unaffected; lingering contact remains paired with visible ink. God mode still prevents health damage but not equipment wear. Durability numbers are initial balance values.
 
 ## Sprite Studio
 
@@ -25,7 +42,7 @@ Use **Escape → Navigation → Sprite Studio** in Game Demo. **Save & Equip** g
 
 ## Code ownership
 
-- [equipment_data.gd](../abbey4/equipment_data.gd) owns item definitions, equipped locations, currency, shop stock and transaction validation. It emits `changed` after a successful purchase, equipment move or gold award.
+- [equipment_data.gd](../abbey4/equipment_data.gd) owns item definitions, condition, layered armor, consumable slots, equipped locations, currency, shop stock and transaction validation. It emits `changed` after a successful purchase, equipment move or gold award.
 - [equipment.gd](../abbey4/equipment.gd) presents the current inventory, implements drag and drop, and emits `closed` for the caller to handle.
 - The game uses `can_attack()`, `can_guard()` and `damage_multiplier()` when resolving combat. The shop uses `shop_items()`, `owns()` and `buy()`. Add new items to the catalog and update the mechanical checks where warranted.
 

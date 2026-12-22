@@ -133,9 +133,10 @@ func _resume_slot(slot: int) -> void:
 	inventory = Inventory.new()
 	Store.restore_inventory(inventory, run.inventory)
 	_sync_crest()
-	if run.get("torch", 0) > 0 and not inventory.owns("torch"):
-		inventory.add_to_backpack("torch")
+	var old_torches:=maxi(0,int(run.get("torch",0))-int(inventory.owns("torch")))
+	for i in old_torches: inventory.add_to_backpack("torch")
 	run.erase("torch")
+	run.get_or_add("potion",0)
 	_restore_location()
 
 func _sync_crest() -> void:
@@ -311,12 +312,17 @@ func _show_supplies() -> void:
 	pause_stage()
 	_panel("Provisioner")
 	surface_service = "supplies"
-	_label("Gold %d   |   Food %d   |   Torch %s   |   Fuel %d" % [
-		inventory.gold, run.food, "equipped" if inventory.has_torch_equipped() else ("in backpack" if inventory.owns("torch") else "none"), run.fuel])
+	_label("Gold %d   |   Rations %d   |   Torches %d   |   Oil %d   |   Potions %d" % [
+		inventory.gold, run.food, inventory.torch_count(), run.fuel,run.get("potion",0)])
 	for item: String in Store.SUPPLIES:
 		var price: int = Store.SUPPLIES[item]
-		var button := _button("Buy %s   |   %d gold" % [item.capitalize(), price], _buy_and_refresh.bind(item))
-		button.disabled = (item == "torch" and inventory.owns("torch")) or inventory.gold < price
+		var label: String={"food":"Ration","fuel":"Oil","torch":"Torch","potion":"Potion"}.get(item,item.capitalize())
+		var button := _button("Buy %s   |   %d gold" % [label, price], _buy_and_refresh.bind(item))
+		button.disabled = inventory.gold < price
+	var refill:=_button("Refill Lantern   |   1 oil",func():
+		refill_lantern()
+		_show_supplies())
+	refill.disabled=run.fuel<=0 or not inventory.can_refill_lantern()
 	_button("Back", _leave_supplies)
 
 func _leave_supplies() -> void:
@@ -332,13 +338,13 @@ func buy_supply(item: String) -> bool:
 	if not Store.SUPPLIES.has(item):
 		return false
 	var price: int = Store.SUPPLIES[item]
-	if inventory.gold < price or (item == "torch" and inventory.owns("torch")):
+	if inventory.gold < price:
 		return false
 	inventory.gold -= price
 	if item == "torch":
 		inventory.add_to_backpack(item)
 	else:
-		run[item] += 1
+		run[item] = int(run.get(item,0))+1
 	inventory.changed.emit()
 	return true
 
@@ -432,8 +438,8 @@ func open_cache(cache: Dictionary) -> bool:
 		if item == "gold":
 			inventory.award_gold(amount)
 		else:
-			run[item] += amount
-		rewards.append("%d %s" % [amount, item])
+			run[item] = int(run.get(item,0))+amount
+		rewards.append("%d %s" % [amount, {"food":"rations","fuel":"oil"}.get(item,item)])
 	status = "Found " + ", ".join(rewards) + "."
 	checkpoint()
 	return true
@@ -441,7 +447,7 @@ func open_cache(cache: Dictionary) -> bool:
 func _show_camp() -> void:
 	pause_stage()
 	_panel("Camp")
-	_label("Calm   |   Food %d   |   Fuel %d" % [run.food, run.fuel])
+	_label("Calm   |   Rations %d   |   Oil %d   |   Potions %d" % [run.food, run.fuel,run.get("potion",0)])
 	var fire := _button("Light Campfire", func():
 		light_camp()
 		_show_camp()
@@ -454,6 +460,18 @@ func _show_camp() -> void:
 		_show_camp()
 	)
 	meal.disabled = run.food <= 0
+	var sharpen:=_button("Sharpen Edged Weapons",func():
+		sharpen_at_camp()
+		_show_camp())
+	sharpen.disabled=not inventory.can_sharpen()
+	var refill:=_button("Refill Lantern   |   1 oil",func():
+		refill_lantern()
+		_show_camp())
+	refill.disabled=run.fuel<=0 or not inventory.can_refill_lantern()
+	var potion:=_button("Drink Potion   |   1 potion",func():
+		drink_potion()
+		_show_camp())
+	potion.disabled=run.get("potion",0)<=0 or stage.hp>=100
 	var sleep := _button("Sleep Until Dawn", func():
 		sleep_until_dawn()
 		checkpoint()
@@ -466,6 +484,27 @@ func _show_camp() -> void:
 			if index != run.depth and run.floors[index].anchor:
 				_button("Travel to Floor %d Anchor" % (index + 1), _travel_to_anchor.bind(index))
 	_button("Continue", resume_stage)
+
+func sharpen_at_camp() -> bool:
+	if not _in_floor() or not stage.is_calm() or not inventory.sharpen_weapons(): return false
+	status="Edged weapons sharpened."
+	return checkpoint()
+
+func refill_lantern() -> bool:
+	if run.is_empty() or run.fuel<=0 or not inventory.can_refill_lantern(): return false
+	run.fuel-=1
+	inventory.refill_lantern()
+	status="Lantern refilled."
+	return checkpoint()
+
+func drink_potion() -> bool:
+	if run.is_empty() or run.get("potion",0)<=0: return false
+	var health:float=stage.hp if _in_floor() else run.hp
+	if health>=100 or health<=0: return false
+	run.potion-=1
+	if _in_floor(): stage.hp=mini(100,stage.hp+35)
+	else: run.hp=mini(100,run.hp+35)
+	return checkpoint()
 
 func light_camp() -> bool:
 	if not _in_floor() or not stage.is_calm() or stage.floor_state.fire or not inventory.has_torch_equipped():
@@ -520,6 +559,8 @@ func _process(delta: float) -> void:
 	run.minutes += minutes
 	if _in_floor():
 		_update_floor_status()
+	elif is_instance_valid(stage) and not stage is Creator:
+		inventory.burn_lights(delta)
 	save_elapsed += delta
 	hud_elapsed += delta
 	if hud_elapsed >= .15:
@@ -764,7 +805,7 @@ func equipment_allowed() -> bool:
 	return not run.is_empty() and not stage is Creator and (not suspended or surface_service == "supplies") and run.hp > 0
 
 func supplies() -> Dictionary:
-	return {"food": run.get("food", 0), "fuel": run.get("fuel", 0)}
+	return {"food": run.get("food", 0), "fuel": run.get("fuel", 0),"potion":run.get("potion",0)}
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo or suspended or not _in_floor() or stage.hp <= 0:

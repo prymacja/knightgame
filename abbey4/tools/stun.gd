@@ -9,6 +9,7 @@ func reset_enemy(kind):
 	g.direction=Vector2.RIGHT
 	g.impulse=Vector2.ZERO
 	g.hp=100
+	g.inventory.set_condition("sword",1.,false)
 	g.invulnerable=0.
 	g.guard=false
 	g.swing=0.
@@ -44,7 +45,8 @@ func _initialize():
 			for i in 600:
 				g._knight(DT,Vector2.ZERO,false)
 				if d.hp<previous_hp:
-					ok=ok and previous_hp-d.hp in [1.,.5]
+					var delta:=previous_hp-float(d.hp)
+					ok=ok and (is_equal_approx(delta,g.strike_condition_factor) or is_equal_approx(delta,.5*g.strike_condition_factor))
 					hits+=1
 					previous_hp=d.hp
 				if d.hp<50.:

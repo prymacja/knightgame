@@ -153,6 +153,10 @@ func _lantern() -> void:
 
 var swing := 0.0
 var swing_id := 0
+var strike_condition_id:=-1
+var strike_condition_weapon:=""
+var strike_condition_factor:=1.
+var sharpness_wear_swing:=-1
 var attack_linger_frames_left := 0
 var attack_pose_hold := false
 var hold_direction := Vector2.RIGHT
@@ -685,6 +689,7 @@ func _physics_process(dt: float) -> void:
 	painting.advance(dt)
 	if phase in [Phase.WON, Phase.DEAD]:
 		return
+	inventory.burn_lights(dt)
 	var movement := _move_vector()
 	if movement!=Vector2.ZERO and dodge<=0.:
 		last_walk=movement
@@ -893,6 +898,9 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 		painting.sword_touched.clear()
 		painting.sword_motion=null
 		swing_id += 1
+		strike_condition_id=swing_id
+		strike_condition_weapon=inventory.weapon_item()
+		strike_condition_factor=inventory.weapon_multiplier(strike_condition_weapon)
 		guard = false
 		shieldless_aim = false
 	attack_queue = maxf(0,attack_queue-dt)
@@ -972,7 +980,16 @@ func _sweep() -> void:
 		d.last_hit = swing_id
 		var sword_hit:bool=cut!=Cut.THRUST and sword_zone!=SwordRig.SwordZone.NONE
 		var sword_tip:bool=sword_hit and sword_zone==SwordRig.SwordZone.TIP
-		d.hp -= (SWORD_TIP_DAMAGE if sword_tip else SWORD_BODY_DAMAGE) if sword_hit else (STAB_MULTIPLIER if cut==Cut.THRUST else 1.)
+		if strike_condition_id!=swing_id:
+			strike_condition_id=swing_id
+			strike_condition_weapon=inventory.weapon_item()
+			strike_condition_factor=inventory.weapon_multiplier(strike_condition_weapon)
+		var base_damage:float=(SWORD_TIP_DAMAGE if sword_tip else SWORD_BODY_DAMAGE) if sword_hit else (STAB_MULTIPLIER if cut==Cut.THRUST else 1.)
+		d.hp-=base_damage*strike_condition_factor
+		# One condition expenditure per successful swing, not per target.
+		if sharpness_wear_swing!=swing_id:
+			sharpness_wear_swing=swing_id
+			inventory.wear_weapon(strike_condition_weapon)
 		var axis:=direction if cut==Cut.THRUST else (offset.normalized()*.65+Vector2(-direction.y,direction.x)*(.75 if cut%2==0 else -.75)).normalized()
 		painting.bleed(d.pos,1.,true)
 		d.hurt = 0.12
@@ -1234,7 +1251,9 @@ func _receive(d: Devil) -> void:
 		var weak: bool = inventory.has_weak_guard()
 		var perfect := not weak and guard_age <= 0.22
 		if not weak:
-			barrier = maxf(0.,barrier-(8. if perfect else 34.)*(1.55 if inventory.shield_item()=="wooden_shield" else 1.))
+			var shield_item:String=inventory.shield_item()
+			barrier = maxf(0.,barrier-(8. if perfect else 34.)*(1.55 if shield_item=="wooden_shield" else 1.))
+			inventory.wear_shield(shield_item,perfect)
 			repair_wait = REPAIR_DELAY
 		d.mode = "stagger"
 		d.timer = 1.05 if perfect else 0.36
@@ -1242,7 +1261,7 @@ func _receive(d: Devil) -> void:
 		d.velocity = toward*(162 if perfect else 92)
 		impulse = -toward*(55. if perfect else 128.)
 		parry = 1 if perfect else 0.4
-		if weak or barrier <= 0:
+		if weak or barrier <= 0 or not inventory.can_guard():
 			shield_lock = SHIELD_LOCK
 			guard_age = 0.
 			if not weak:
@@ -1260,8 +1279,11 @@ func _receive(d: Devil) -> void:
 		return
 	if invulnerable>0.:return
 	impulse=-toward*(276. if not d.dragon and not d.cantor else 182.)
+	var raw_damage:=28. if d.elite else 16.
+	var protection:float=inventory.damage_multiplier()
+	inventory.wear_armor(raw_damage)
 	if god_mode():return
-	hp = maxi(0,hp-roundi((28. if d.elite else 16.) * inventory.damage_multiplier()))
+	hp = maxi(0,hp-roundi(raw_damage * protection))
 	painting.bleed(player,1.-hp/100.,true)
 	invulnerable = 0.62
 	injury = 1

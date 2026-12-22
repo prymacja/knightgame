@@ -31,7 +31,8 @@ func icon(item: String) -> Texture2D:
 	var center:=Vector2.ZERO
 	match item:
 		"food": stamp(center,LOAF)
-		"fuel": stamp(center,LOGS)
+		"fuel": stamp(center,["..rrr..","..oro..","..ttt..",".ogroo.","ogggoro","ogwworo","ogggoro",".orrro.","..rrr.."])
+		"potion": stamp(center,["..ooo..","..trt..","..mmt..",".stpts.","rpggpro","rrgoro.","rrroorr",".rrrro.","..rrr.."])
 		"copper_ring": stamp(center,SIGNET)
 		"helmet","reinforced_helm":
 			stamp(center,HELM)

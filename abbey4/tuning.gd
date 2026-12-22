@@ -18,7 +18,7 @@ const OPTIONS := [
 	["saturation","Saturation",0.,2.,.05,1.],
 	["brightness","Brightness",.1,2.5,.05,1.],
 	["dithering","Dithering strength",0.,2.,.05,1.],
-	["sword_tattering","Extra slash tattering",0.,1.,.05,0.],
+	["sword_tattering","Studio trail tattering",0.,1.,.05,0.],
 	["attack_linger_frames","Attack pose linger",0.,30.,1.,6.]
 ]
 const WHITE := Color("eee5ce")
@@ -306,7 +306,7 @@ func _add_slider(parent: Control, entry: Array, data: Dictionary) -> void:
 	var fmt := "%.0f" if key in ["jump_cost", "distance", "attack_linger_frames"] else "%.2f×"
 	if key in ["tube_strength","sword_tattering"]: fmt="%.0f%%"
 	if key=="sword_tattering":
-		slider.tooltip_text="Additional sword and mace trail tattering. 0% is the basic weathered trail; 100% frays up to the moving weapon. Old trail contact follows the visible ink."
+		slider.tooltip_text="Sprite Studio preview only. In gameplay, trail tattering reflects sword sharpness or mace condition automatically."
 		label.tooltip_text=slider.tooltip_text
 	var scale_factor:=100. if key in ["tube_strength","sword_tattering"] else 1.
 	readout.text = fmt % (slider.value*scale_factor)
