@@ -20,7 +20,7 @@ uniform vec4 trail_rect;
 uniform float dithering=1.;
 uniform float trail_alpha=0.;
 uniform vec2 player;
-uniform vec4 hand_lamp; // painted center and collision-safe shadow origin
+uniform vec4 hand_lamp; // projected body center and the same player ground anchor
 uniform bool held_torch;
 uniform int extra_count=0;
 uniform vec2 extra_lamps[9];
@@ -169,12 +169,15 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	vec3 shape=vec3(0.,0.,1.);
 	float height=0.;
 	bool hero=mat.b>.375 && mat.b<.475;
-	bool ember=hero && mat.b>.439;
+	bool held_flame=hero && mat.g<.08 && mat.b>.429;
+	bool ember=hero && mat.b>.439 && !held_flame;
 	bool bones=mat.b>.475 && mat.b<.575;
 	bool actor=mat.b>.575 && mat.b<.92;
 	bool prop=mat.b>.207 && mat.b<.224;
 	bool lit_candle=prop && mat.b>.218;
 	bool fixture_flame=mat.b>.265 && mat.b<.278;
+	// Quarter-slot host ID marks a projected wall torch or its ember.
+	bool mounted_flame=fixture_flame && abs(mat.g*32.-round(mat.g*32.))>.125;
 	bool route=show_exit_path && mat.b>.345 && mat.b<.367;
 	if (cap) {
 		height=mat.r*eye_height;
@@ -335,11 +338,11 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		ior=mix(1.38,1.56,damp);
 	}
 	if (hero || bones) mat.b=clamp(fract((mat.b+.012)*10.)*2.-.24,0.,1.);
-	// Keep the falloff, penumbra, highlights and blocker rays coupled
-	// to one moving flame. Deep occlusion remains black at any intensity.
+	// Keep all physical illumination centered on the knight. The carried
+	// sprite/weapon can turn or swing independently. Flicker modulates the
+	// common energy, never the position of the sampled emitting disk.
 	bool carrying=hand_lamp!=vec4(0.);
-	vec2 anchor=carrying ? hand_lamp.zw : player;
-	vec2 source=anchor+wick.xy*(carrying ? .18 : 1.);
+	vec2 source=player;
 	vec2 delta=carrying ? world-hand_lamp.xy : world-source+vec2(0.,24.);
 	if(bones && world.y<regent.y) {
 		// Project the upright torso onto the floor before attenuating.
@@ -347,12 +350,13 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		delta.y=mix(delta.y,regent.y-source.y+24.+(world.y-regent.y)*.24,front*bone_opacity);
 	}
 	bool wall_face=lintel || (stone && owner>=0 && owner<15 && !ceiling);
-	// Floor and masonry share a point light in ground space. At the
+	// Floor and masonry share the same centered area emitter. At the
 	// foot of a wall the distance agrees with the neighbouring paving.
 	vec3 lamp_ray=vec3(source.x-receiver.x,39.-height,source.y-receiver.y);
 	vec3 wall_fire=vec3(fire.x-receiver.x,39.-height,fire.y-receiver.y);
 	float d=(local_wall_cover || wall_face) ? length(lamp_ray) : length(delta);
-	if (carrying && !wall_face && !hero && !actor && !bones) d=length(vec3(delta,39.-height));
+	// Expedition receivers use one physical distance on both floor and wall.
+	if (carrying && !local_wall_cover && !wall_face && !hero && !actor && !bones) d=length(vec3(delta,39.-height));
 	float radius=lantern_radius();
 	if (local_wall_cover) radius=length(vec2(radius,39.));
 	float halo=light_falloff(d,radius);
@@ -371,10 +375,10 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		// Seven weighted samples across a finite flame. The penumbra
 		// broadens beyond the blocker and stays tight at its foot.
 		vec2 side=vec2(-ray.y,ray.x)/max(1.,length(ray))*((local_wall_cover?4.6:2.45)+.65*(wick.z-1.));
-		sight=perspective ? area_visibility(anchor,receiver,owner,height)
+		sight=perspective ? area_visibility(player,receiver,owner,height)
 			: local_wall_cover ? soft_visibility(source,receiver,owner,-1,vec2(39.,height))
 			: .22*visible(source,receiver,owner);
-		for(int j=1;j<=3 && !local_wall_cover;j++) {
+		for(int j=1;j<=3 && !perspective && !local_wall_cover;j++) {
 			vec2 off=side*float(j);
 			float weight=j==1?.19:(j==2?.13:.07);
 			sight+=weight*(visible(source+off,receiver,owner)+visible(source-off,receiver,owner));
@@ -413,7 +417,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	} else if ((stone && !ceiling) || actor || hero || bones) {
 		vec2 foot=stone ? receiver : world+vec2(0.,height*.65);
 		if (bones) shape=normalize(vec3(n.xy*1.35,.72));
-		vec3 L=normalize(vec3(source-foot,50.-height));
+		vec3 L=normalize(vec3(source-foot,39.-height));
 		vec3 F=normalize(vec3(fire-foot,39.-height));
 		float ambient=stone ? .16 : .46;
 		beam*=mix(ambient,1.26,smoothstep(-.05,.95,dot(shape,L)));
@@ -522,7 +526,12 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		c=max(c*max(viewer,global_light),self_lit);
 	}
 	if (ember) c=max(c,vec3(2.4,1.44,.46)*wick.z*pulse);
-	if (carrying && hero) c+=vec3(.48,.22,.045)*exp2(-dot(world-hand_lamp.xy,world-hand_lamp.xy)*.012);
+	// The actual held or projected torch/lantern flame is self-luminous
+	// pigment, not a surface lit by its own remote emitter. Its brightness
+	// never rises/falls with the scene's power, flicker or occlusion.
+	// Cool tongues/embers keep their individual colors. Metal stays lit normally.
+	if (held_flame || mounted_flame) c=paper*1.65;
+	if (carrying && hero && !held_flame) c+=vec3(.48,.22,.045)*exp2(-dot(world-hand_lamp.xy,world-hand_lamp.xy)*.012);
 	if (cap) c*=1.-smoothstep(LINTEL,WALL_TOP,height);
 	if (perspective && wall_face) {
 		// Keep the foot legible, taper the high courses into darkness.

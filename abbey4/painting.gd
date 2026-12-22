@@ -622,35 +622,34 @@ func _turn(tex: Texture2D, p: Vector2, facing: Vector2, clip: String, phase: flo
 			var fade:=1.-smoothstep(.705,1.,phase)
 			trace_top=corner
 			tracing=frame>=4 and fade>0.
-			game.light.set_shader_parameter("trail_alpha",fade)
+			# The collision sweep remains unchanged; a torch draws its own
+			# trailing flame inside the registered held part instead.
+			game.light.set_shader_parameter("trail_alpha",0. if model.primary=="torch" else fade)
 			game.light.set_shader_parameter("trail_rect",Vector4(corner.x,corner.y,cell.size.x*2.,cell.size.y*2.))
 		_pose(p+Vector2(0,2.*(cell.size.y-model.ANCHOR.y)),model.art,cell,model.ANCHOR.x,2.,1.,tint,1.,0.,tag,model.spec)
 		return
 	_pose(p+Vector2(0,2.*(src.size.y-pivot.y)),tex,src,pivot.x,2.,1.,tint,1.,0.,tag)
 
-# Trace to the painted wick without letting an extended arm push the
-# shadow origin through a solid. Keep the six-unit emitter clear as well.
-func _lamp_anchor(point: Vector2) -> Vector2:
-	if game._clear_path(game.player,point,7.): return point
-	var a: Vector2=game.player
-	var b:=point
-	for i in 8:
-		var middle:=a.lerp(b,.5)
-		if game._clear_path(game.player,middle,7.): a=middle
-		else: b=middle
-	return a
-
+# The projected body center is 39 world units above the feet. Its shadow
+# origin is always the player's ground position, not an arm or wick pose.
+# Physical emission retains the original centered, six-unit eight-sample disk.
+const BODY_LIGHT_HEIGHT := 39.
 func _bind_lamps(p: Vector2) -> void:
 	var lamps: PackedVector2Array=game.placed_lights.duplicate()
 	var carried:=Vector4.ZERO
-	if directional and knight.wicks.size()>0:
-		var point:=p.snapped(Vector2(2,2))+knight.wicks[0]*2.
-		var anchor:=_lamp_anchor(point)
-		carried=Vector4(point.x,point.y,anchor.x,anchor.y)
-		if knight.wicks.size()>1:
-			lamps.append(_lamp_anchor(p.snapped(Vector2(2,2))+knight.wicks[1]*2.))
+	# The light is an equipment property, never inferred from visible wick
+	# pixels. Occluded or missing art cannot extinguish the body emitter.
+	var right:String=game.inventory.body.get("right_arm","")
+	var left:String=game.inventory.body.get("left_arm","")
+	var count:=int(right in Wardrobe.LIGHTS)+int(left in Wardrobe.LIGHTS)
+	if count>0:
+		var center:=p.snapped(Vector2(2,2))-Vector2(0,BODY_LIGHT_HEIGHT)
+		carried=Vector4(center.x,center.y,game.player.x,game.player.y)
+		# Retain the energy of a second equipped light at the same center.
+		# Placed admin lights/independent fixtures keep their own positions.
+		if count>1: lamps.append(game.player)
 	game.light.set_shader_parameter("hand_lamp",carried)
-	game.light.set_shader_parameter("held_torch",directional and (knight.primary=="torch" or knight.secondary=="torch"))
+	game.light.set_shader_parameter("held_torch",right=="torch" or left=="torch")
 	game.light.set_shader_parameter("extra_count",lamps.size())
 	lamps.resize(9)
 	game.light.set_shader_parameter("extra_lamps",lamps)

@@ -141,7 +141,8 @@ func _flicker(rate:float,seed_value:int) -> float:
 func _lantern() -> void:
 	var swell:=_flicker(1.65,19)*.15+_flicker(3.7,53)*.05+_flicker(6.2,13)*.018
 	flame_power=1.+swell
-	flame_offset=Vector2(4.8*_flicker(2.2,29)+1.1*_flicker(5.1,36),-swell*16.+2.3*_flicker(2.8,96)).limit_length(7.5)
+	# Flicker changes the shared energy, never the player-centered light disk.
+	flame_offset=Vector2.ZERO
 	light.set_shader_parameter("wick",Vector3(flame_offset.x,flame_offset.y,flame_power))
 
 var swing := 0.0

@@ -98,12 +98,26 @@ func _initialize() -> void:
 		demo.apply_studio(look)
 		await settle()
 		var lamp: Vector4=game.light.get_shader_parameter("hand_lamp")
-		var point:=Vector2(lamp.x,lamp.y)
+		var center:Vector2=(game.player-Vector2(0,game.jump_height())).snapped(Vector2(2,2))-Vector2(0,game.painting.BODY_LIGHT_HEIGHT)
+		check(Vector2(lamp.x,lamp.y)==center and Vector2(lamp.z,lamp.w)==game.player,"%s light is centered on the body" % item)
+		# The visible wick is no longer the lighting uniform. Sample the rig
+		# pigment/material at the independently rendered hand instead.
+		var foot:Vector2=(game.player-Vector2(0,game.jump_height())).snapped(Vector2(2,2))
+		var point:Vector2=foot+rig.wicks[0]*2.
 		var cell:=Vector2i((point+game.painting.position)*.5)
 		var lit: Image=game.lit.get_texture().get_image()
 		var val:=lit.get_pixelv(cell).get_luminance()
 		var local:=Vector2i(rig.wicks[0]+Vector2(rig.ANCHOR))
 		check(rig.relief.get_pixelv(local).b>.99 and val>.48,"%s wick has an emissive core (%.3f)" % [item,val])
+		# With the physical illumination disabled, the visible flame remains
+		# luminous (wall/candle lights do not determine the carried flame).
+		game.settings.brightness=0.
+		await settle()
+		var dark_flame:Image=game.lit.get_texture().get_image()
+		var dark_value:=dark_flame.get_pixelv(cell).get_luminance()
+		check(dark_value>.48 and absf(val-dark_value)<.04,"%s remains independently luminous with scene light disabled (%.3f / %.3f)" % [item,val,dark_value])
+		game.settings.brightness=1.
+		await settle()
 		root.get_texture().get_image().save_png(OS.get_environment("TEMP").path_join("knight-hand-"+item+".png"))
 		if item=="torch":
 			game.attack_queue=.15

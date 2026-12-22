@@ -79,8 +79,10 @@ float soft_visibility(vec2 src, vec2 target, int owner, int source_support, vec2
 	return visibility;
 }
 
-// Equal-energy samples on a six-unit disk rim. Integrate visibility only,
-// so the original attenuation and shared wick are applied exactly once.
+// Restored player-centered finite emitter (f86930f): eight equal-energy
+// samples on a six-world-unit disk rim. The caller supplies the unchanged
+// ground center, and integrates visibility only. Original attenuation and
+// synchronized wick/power are applied once, not eight times.
 float area_visibility(vec2 center, vec2 target, int owner, float height) {
 	vec2 offset=vec2(5.88471,1.17054);
 	float sum=0.;

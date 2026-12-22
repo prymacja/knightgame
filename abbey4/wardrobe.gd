@@ -494,12 +494,33 @@ func stamp_torch_flame(center: Vector2) -> void:
 			var at:=top+Vector2i(x,y)
 			if not Rect2i(Vector2i.ZERO,sheet.get_size()).has_point(at): continue
 			sheet.set_pixelv(at,c)
-			# Preserve the wall art's warm orange palette and make its
-			# pale core emissive using the existing hero material channel.
+			# Visible flame is independently emissive in every pose, while
+			# the pale core remains identifiable by the spark emitter.
 			var core:=c.r>.93 and c.g>.8 and c.b>.55
-			surface.set_pixelv(at,Color(.1,.3,1. if core else .72))
+			surface.set_pixelv(at,TorchFlame.HOT_MATERIAL if core else TorchFlame.TONGUE_MATERIAL)
 
-func held(item: String,p: Vector2,axis: Vector2,far: bool) -> void:
+# Sample the tangent of the same native strike path as the hit mask.
+# Jab heads trail behind the thrust, not along the white thrust triangle.
+func strike_motion() -> Vector2:
+	if j.clip=="Jab":
+		return j.fore
+	var t:=clampf((float(j.frame)-3.)/6.,0.,1.)
+	var before:=path(j.clip,maxf(0.,t-.09),j.fore)
+	var after:=path(j.clip,minf(1.,t+.09),j.fore)
+	var velocity:=after-before
+	return velocity.normalized() if velocity.length_squared()>.0001 else Vector2(j.fore)
+
+func stamp_strike_flame(center: Vector2) -> void:
+	var shape:=TorchFlame.strike_pixels(strike_motion(),j.frame,flame_frame)
+	for offset:Vector2i in shape:
+		var at:=origin+Vector2i(center.round())+offset
+		if not Rect2i(Vector2i.ZERO,sheet.get_size()).has_point(at): continue
+		var tone:String=shape[offset]
+		sheet.set_pixelv(at,TorchFlame.STRIKE_PALETTE[tone])
+		# The moving and standing flame share the independent emissive tag.
+		surface.set_pixelv(at,TorchFlame.HOT_MATERIAL if tone=="W" else TorchFlame.TONGUE_MATERIAL)
+
+func held(item: String,p: Vector2,axis: Vector2,far: bool, striking:=false) -> void:
 	var dir:=axis.normalized()
 	match item:
 		"torch","lantern":
@@ -508,15 +529,18 @@ func held(item: String,p: Vector2,axis: Vector2,far: bool) -> void:
 				var shaft:=p.direction_to(center)
 				stroke(p-shaft*3.,center,"b",2)
 				stroke(p,center,"o")
-				stamp_torch_flame(center)
+				if striking and j.frame>=2 and j.frame<=11:
+					stamp_strike_flame(center)
+				else:
+					stamp_torch_flame(center)
 			else:
 				stroke(p,p+Vector2(0,4),"o")
 				stamp(center,LAMP)
-				# The lantern's existing luminous core stays unchanged.
+				# Only the lantern's visible flame, never its frame, is emissive.
 				for offset in [Vector2.ZERO,Vector2.UP,Vector2.DOWN]:
 					var at:=origin+Vector2i((center+offset).round())
 					sheet.set_pixelv(at,Color("ffe5a0"))
-					surface.set_pixelv(at,Color(.1,.3,1.))
+					surface.set_pixelv(at,TorchFlame.HOT_MATERIAL)
 		"shield","wooden_shield":
 			paint_shield(p.round(),item,far)
 		"buckler": stamp(p.round(),BUCKLER)
@@ -687,7 +711,7 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 		var crest: String=look.crest if item in ["shield","wooden_shield"] else ""
 		# Only the torch part needs separate cached flame frames of a body pose.
 		var flame_key: String="f%d"%flame_frame if item=="torch" else ""
-		part("held"+name+str(mirror)+crest+flame_key,func():held(item,grip,blade,not front))
+		part("held"+name+str(mirror)+crest+flame_key,func():held(item,grip,blade,not front,side==1 and attack_light))
 	if item in ["shield","wooden_shield"] and shield_back():
 		# Look into the bowl. The forearm crosses the lining and the
 		# fingers wrap the vertical grip, behind the knight's shoulder.

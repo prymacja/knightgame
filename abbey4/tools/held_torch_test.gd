@@ -40,6 +40,8 @@ func run()->void:
 					var at:Vector2i=rig.ANCHOR-Flame.CORE+Vector2i(x,y)
 					var actual:Color=rig.sheet.get_pixelv(at)
 					check(actual==expected if expected.a>=.5 else actual.a==0.,"Native flame sample differs from wall atlas")
+					var mat:Color=rig.surface.get_pixelv(at)
+					check((mat.a==1. and mat.g<.08 and mat.b>.8) if expected.a>=.5 else mat.a==0.,"Standing flame pigment lacks registered independent emissive material")
 			check(rig.surface.get_pixelv(rig.ANCHOR).b>.99,"Flame core lost its hero-emissive channel")
 	# Frozen body frames must still cycle, without shifting the physical wick.
 	for right in [true,false]:

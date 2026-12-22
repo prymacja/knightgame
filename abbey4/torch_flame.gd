@@ -8,9 +8,67 @@ const CELL := Vector2i(11,16)
 const CORE := Vector2i(5,12)
 const FRAME_COUNT := 6
 const FPS := 14.
+# A reserved low-green hero material subtype marks flame pigment only.
+# Keep the pale source/core distinguishable for world-space spark births.
+const HOT_MATERIAL := Color(.1,.03,1.)
+const TONGUE_MATERIAL := Color(.1,.03,.85)
 const SLOT := .44
 const MAX_AGE := 1.35
 static var _pigments: Image
+
+# Compact torchhead and hand-authored native trajectories for each screen
+# direction of motion. The center is the unchanged visual flame core; long
+# tongues bend away from travel and rise as they cool. These are native
+# pixel offsets, not rotations or rescaled samples of the steady flame.
+const STRIKE_HEAD := [
+	"...o...",
+	"..ogo..",
+	".ogwgo.",
+	".ggwgg.",
+	"ogwWwgo",
+	".ogwgo.",
+	"..ogo..",
+]
+const STRIKE_PALETTE := {
+	"r":Color("9f3c21"), "o":Color("e76728"), "g":Color("ffb849"),
+	"w":Color("ffe6a1"), "W":Color("fff4d4"),
+}
+# E, SE, S, SW, W, NW, N, NE motion respectively.
+const STRIKE_TAILS := [
+	[Vector2i(-2,0),Vector2i(-3,-1),Vector2i(-4,-1),Vector2i(-5,-1),Vector2i(-6,-2),Vector2i(-7,-2),Vector2i(-8,-3)],
+	[Vector2i(-2,-2),Vector2i(-3,-3),Vector2i(-4,-4),Vector2i(-4,-5),Vector2i(-5,-6),Vector2i(-6,-7),Vector2i(-7,-8)],
+	[Vector2i(0,-2),Vector2i(0,-3),Vector2i(-1,-4),Vector2i(-1,-5),Vector2i(-2,-6),Vector2i(-1,-7),Vector2i(-2,-8)],
+	[Vector2i(2,-2),Vector2i(3,-3),Vector2i(4,-4),Vector2i(4,-5),Vector2i(5,-6),Vector2i(6,-7),Vector2i(7,-8)],
+	[Vector2i(2,0),Vector2i(3,-1),Vector2i(4,-1),Vector2i(5,-1),Vector2i(6,-2),Vector2i(7,-2),Vector2i(8,-3)],
+	[Vector2i(2,2),Vector2i(3,3),Vector2i(4,4),Vector2i(5,4),Vector2i(6,4),Vector2i(7,3),Vector2i(8,3)],
+	[Vector2i(0,2),Vector2i(0,3),Vector2i(1,4),Vector2i(1,5),Vector2i(2,6),Vector2i(3,6),Vector2i(3,5)],
+	[Vector2i(-2,2),Vector2i(-3,3),Vector2i(-4,4),Vector2i(-5,4),Vector2i(-6,4),Vector2i(-7,3),Vector2i(-8,3)],
+]
+
+# The six independent flame ticks vary the tongue length and hot fragments.
+# Wind-up/recovery retain a short tail rather than a full standing flame.
+static func strike_pixels(motion:Vector2, phase:int, tick:int) -> Dictionary:
+	var heading:=posmod(roundi(motion.angle()*8./TAU),8)
+	var tail:Array=STRIKE_TAILS[heading]
+	var extent:=mini(tail.size(),4+int(tick in [1,2,4])+int(tick in [2,5])+int(phase>=4 and phase<=9))
+	var result:Dictionary={}
+	for i in range(extent-1,-1,-1):
+		var p:Vector2i=tail[i]
+		var side:=Vector2i(Vector2(motion.normalized().orthogonal()).round())
+		if i<4:
+			result[p+side]="o" if i<2 else "r"
+			result[p-side]="r"
+		result[p]="g" if i<2 else ("o" if i<extent-1 else "r")
+	for y in STRIKE_HEAD.size():
+		for x in STRIKE_HEAD[y].length():
+			var c:String=STRIKE_HEAD[y][x]
+			if c!=".":
+				result[Vector2i(x-3,y-4)]=c
+	# Separate one-texel fork remains in the same part/depth, not a light.
+	if tick in [1,4] and extent>=5:
+		result[tail[extent-1]+Vector2i(0,-2)]="o"
+	return result
+
 
 static func frame_at(clock:float) -> int:
 	return posmod(floori(clock*FPS),FRAME_COUNT)

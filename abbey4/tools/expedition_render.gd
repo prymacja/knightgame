@@ -108,6 +108,31 @@ func _test_wall_motion(game, wall: Rect2, source: Vector2) -> void:
 	game.light.set_shader_parameter("wear",game.settings.wear)
 	game.set_process(true)
 
+# Freeze the camera/clock and isolate real mounted flame material pixels.
+func _test_wall_flame_emission(game,fixture:Dictionary) -> void:
+	game.set_process(false)
+	var saved:float=game.settings.brightness
+	var readings:Array[float]=[]
+	for brightness in [1.,0.]:
+		game.settings.brightness=brightness
+		game._process(0.)
+		await settle()
+		var tags:Image=game.surface_buffer.get_texture().get_image()
+		var lit:Image=game.lit.get_texture().get_image()
+		var wick:Vector2=game.projected_wick(fixture)
+		var center:=Vector2i((wick+game.painting.position)*.5)
+		var value:=0.
+		for y in range(center.y-18,center.y+4):
+			for x in range(center.x-8,center.x+9):
+				var tag:=tags.get_pixel(x,y)
+				if tag.b>.265 and tag.b<.278 and roundi(tag.g*32.)==fixture.wall+1:
+					value=maxf(value,lit.get_pixel(x,y).get_luminance())
+		readings.append(value)
+	check(readings[0]>.48 and absf(readings[0]-readings[1])<.04,
+		"wall torch flame remains bright with physical lighting disabled: %s" % str(readings))
+	game.settings.brightness=saved
+	game.set_process(true)
+
 func _test_mount_motion(game, fixture: Dictionary) -> void:
 	game.set_process(false)
 	var hits := 0
@@ -1180,6 +1205,7 @@ func _test() -> void:
 	await settle()
 	var lit_torch: Image = root.get_texture().get_image()
 	lit_torch.save_png(OS.get_environment("TEMP").path_join("knight-redesigned-torch.png"))
+	await _test_wall_flame_emission(game,mount)
 	await _test_mount_motion(game,mount)
 	game.floor_state.lit_fixtures.erase(mount.id)
 	game._sync_fixtures()
