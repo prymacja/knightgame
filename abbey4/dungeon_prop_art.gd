@@ -19,6 +19,8 @@ const FIRST_OWNER:=64
 # Opened chest is a visual/physical state, not another spawnable prop kind.
 const OPEN_CHEST_SHAPE:=23
 const OPEN_CHEST_HEIGHT:=43.5
+const LOCKED_CHEST_SHAPE:=27
+const LOCKED_CHEST_HEIGHT:=33.
 # World-unit heights cap physical shadow rays. Sprite material B stores
 # the per-texel projected height divided by 128.
 const HEIGHTS:=[30.,35.6,32.35,27.,37.6,35.8,70.,34.3,60.24,60.24,60.24,28.11,70.78,31.,39.,30.,64.,21.,16.,40.,60.24,49.19,40.,38.,40.75,10.]
@@ -35,6 +37,10 @@ static var open_chest_pigment:Texture2D
 static var open_chest_material:Texture2D
 static var open_chest_image:Image
 static var open_chest_material_image:Image
+static var locked_chest_pigment:Texture2D
+static var locked_chest_material:Texture2D
+static var locked_chest_image:Image
+static var locked_chest_material_image:Image
 static var stack_pigment:Texture2D
 static var stack_material:Texture2D
 static var stack_image:Image
@@ -74,6 +80,12 @@ static func load_atlases()->bool:
 		open_chest_material=load("res://art/dungeon_props/chest_open_material.png")
 		open_chest_image=_image(open_chest_pigment)
 		open_chest_material_image=_image(open_chest_material)
+	if locked_chest_pigment==null:
+		if not ResourceLoader.exists("res://art/dungeon_props/chest_locked.png") or not ResourceLoader.exists("res://art/dungeon_props/chest_locked_material.png"): return false
+		locked_chest_pigment=load("res://art/dungeon_props/chest_locked.png")
+		locked_chest_material=load("res://art/dungeon_props/chest_locked_material.png")
+		locked_chest_image=_image(locked_chest_pigment)
+		locked_chest_material_image=_image(locked_chest_material)
 	if depth_pigment==null:
 		if not ResourceLoader.exists("res://art/dungeon_props/depth_props.png") or not ResourceLoader.exists("res://art/dungeon_props/depth_props_material.png"): return false
 		depth_pigment=load("res://art/dungeon_props/depth_props.png")
@@ -85,14 +97,19 @@ static func load_atlases()->bool:
 static func is_open_chest(prop:Dictionary)->bool:
 	return prop.kind=="chest" and prop.get("lid_open",false)
 
+static func is_locked_chest(prop:Dictionary)->bool:
+	return prop.kind=="chest" and prop.get("locked",false) and not is_open_chest(prop)
+
 static func shape_index(prop:Dictionary)->int:
 	if is_open_chest(prop): return OPEN_CHEST_SHAPE
+	if is_locked_chest(prop): return LOCKED_CHEST_SHAPE
 	# Keep legacy indices 0–22 and open chest 23 stable.
 	var index:=KINDS.find(prop.kind)
 	return index+1 if prop.kind in DEPTH_KINDS else index
 
 static func atlas_texture(prop:Dictionary,material:=false)->Texture2D:
 	if is_open_chest(prop): return open_chest_material if material else open_chest_pigment
+	if is_locked_chest(prop): return locked_chest_material if material else locked_chest_pigment
 	if prop.kind in DEPTH_KINDS: return depth_material if material else depth_pigment
 	if prop.kind in BASE_KINDS: return material_texture if material else pigment_texture
 	if prop.kind in STACK_KINDS or prop.kind in EXTRA_STACK_KINDS: return stack_material if material else stack_pigment
@@ -100,6 +117,7 @@ static func atlas_texture(prop:Dictionary,material:=false)->Texture2D:
 
 static func atlas_image(prop:Dictionary,material:=false)->Image:
 	if is_open_chest(prop): return open_chest_material_image if material else open_chest_image
+	if is_locked_chest(prop): return locked_chest_material_image if material else locked_chest_image
 	if prop.kind in DEPTH_KINDS: return depth_material_image if material else depth_pigment_image
 	if prop.kind in BASE_KINDS: return material_image if material else pigment_image
 	if prop.kind in STACK_KINDS or prop.kind in EXTRA_STACK_KINDS: return stack_material_image if material else stack_image
@@ -107,7 +125,7 @@ static func atlas_image(prop:Dictionary,material:=false)->Image:
 
 static func cell(prop:Dictionary)->Rect2i:
 	var heading:=posmod(int(prop.heading),8)
-	if is_open_chest(prop): return Rect2i(Vector2i(heading,0)*CELL,CELL)
+	if is_open_chest(prop) or is_locked_chest(prop): return Rect2i(Vector2i(heading,0)*CELL,CELL)
 	if prop.kind in DEPTH_KINDS:
 		return Rect2i(Vector2i(heading,DEPTH_KINDS.find(prop.kind))*CELL,CELL)
 	if prop.kind in BASE_KINDS:
@@ -123,6 +141,7 @@ static func dest(prop:Dictionary)->Rect2:
 
 static func height(prop:Dictionary)->float:
 	if is_open_chest(prop): return OPEN_CHEST_HEIGHT
+	if is_locked_chest(prop): return LOCKED_CHEST_HEIGHT
 	var id:=KINDS.find(prop.kind)
 	return HEIGHTS[id] if id>=0 else 0.
 

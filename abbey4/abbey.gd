@@ -494,7 +494,7 @@ func spawn_random(sprite:="",at_player:=false) -> String:
 		if phase!=Phase.FIGHT:
 			phase=Phase.FIGHT
 			phase_time=0.
-		return "Spawned %s   ·   Enemies  %d"%[["Grinning Penitent","Cantor","Amphisbaena","Drake","Small Demon"][kind],enemies.size()]
+		return "Spawned %s   Â·   Enemies  %d"%[["Grinning Penitent","Cantor","Amphisbaena","Drake","Small Demon"][kind],enemies.size()]
 	return "No room nearby. Move to a more open area."
 
 func resume_game() -> void:
@@ -1090,7 +1090,7 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 			if dodge<=0:
 				impulse += direction * (175. if cut==Cut.THRUST else 221.*float(settings.slash_step))
 			flash = 0.48
-		if not recoil and DisplayServer.get_name()=="headless" and swing_phase()>=4./14.:
+		if not recoil and _strike_weapon()!="mace" and DisplayServer.get_name()=="headless" and swing_phase()>=4./14.:
 			painting.trace_headless()
 			_sweep()
 			painting.traced_id=-1
@@ -1106,6 +1106,19 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 	impulse = impulse.move_toward(Vector2.ZERO, 1050*dt)
 	var previous_pos := player
 	player = _resolve_player(player + (velocity + impulse)*dt)
+	# Resolve mace contacts with the same exact pose masks in live and
+	# headless physics, at the same snapped post-motion position the
+	# renderer uses. A full future ribbon can no longer reach the screen
+	# before the earliest new head impact starts recoil.
+	if swing>0. and _strike_weapon()=="mace" and not _mace_recoiling() and swing_phase()>=4./14.:
+		painting.trace_headless()
+		_sweep()
+		painting.traced_id=-1
+		painting.touched.clear()
+		painting.inner_touched.clear()
+		painting.sword_touched.clear()
+		painting.head_touched.clear()
+		painting.sword_motion=null
 	if hp<100 and dodge<=0.:
 		bleed_distance=_trail(previous_pos,player,bleed_distance,1.-hp/100.)
 	if guard:
@@ -1128,13 +1141,14 @@ func _head_hit_rank(d) -> int:
 func _start_mace_recoil(enemy) -> void:
 	var phase_at_hit:=swing_phase()
 	var rank:=_head_hit_rank(enemy)
+	var sample:=clampi(roundi((phase_at_hit*14.-3.5)*SwordRig.HEAD_SAMPLES_PER_FRAME),0,6*SwordRig.HEAD_SAMPLES_PER_FRAME)
 	if rank<2147483647:
-		var sample:=posmod(rank,1024)
-		# A fresh skipped-frame impact can precede the displayed pose.
-		# Rewind to that exact native attack sample to start the recoil,
-		# rather than showing the head pass through later enemies.
-		if sample<256:
-			phase_at_hit=(3.+float(sample)/SwordRig.HEAD_SAMPLES_PER_FRAME+.5)/14.
+		var order:=posmod(rank,1024)
+		# Older visible contact is encoded after fresh physical motion;
+		# both retain their exact native path sample.
+		sample=clampi(order if order<256 else order-256,0,6*SwordRig.HEAD_SAMPLES_PER_FRAME)
+		phase_at_hit=(3.+float(sample)/SwordRig.HEAD_SAMPLES_PER_FRAME+.5)/14.
+	painting.freeze_mace_impact(sample)
 	mace_recoil_phase=clampf(phase_at_hit,3.5/14.,.705)
 	mace_recoil_swing=swing_id
 	mace_recoil_duration=.24 if swing_alt else .18
@@ -1148,7 +1162,7 @@ func _start_mace_recoil(enemy) -> void:
 	painting.tracing=false
 	painting.traced_id=-1
 	painting.sword_motion=null
-	light.set_shader_parameter("trail_alpha",0.)
+	painting.bind_mace_impact()
 
 func swing_phase() -> float:
 	# Baked attacks have 14 poses. Index 9 completes the stroke.
@@ -1205,7 +1219,7 @@ func _sweep() -> void:
 			sharpness_wear_swing=swing_id
 			inventory.wear_weapon(strike_condition_weapon)
 		var axis:=direction if cut==Cut.THRUST else (offset.normalized()*.65+Vector2(-direction.y,direction.x)*(.75 if cut%2==0 else -.75)).normalized()
-		painting.bleed(d.pos,1.,true)
+		if d.hp>0.: painting.bleed(d.pos,1.,true)
 		d.hurt = 0.12
 		var force: float = 304.*settings.stab_push if cut==Cut.THRUST else 165.*settings.slash_push
 		if weapon=="spear":
@@ -1222,18 +1236,14 @@ func _sweep() -> void:
 		if not committed and (inner_hit or sword_hit or weapon in ["mace","spear"]):
 			d.velocity=(direction if cut==Cut.THRUST else offset.normalized())*force*(.55 if d.elite else 1.)
 		if d.hp <= 0:
-			_capture_creature_recoil(d)
-			d.mode = "dead"
-			d.timer = .55 if not d.creature.is_empty() else 0.
-			_enemy_killed(d,axis)
-			painting.spill(d.pos,axis,d.dragon or d.creature=="drake")
+			_finish_enemy_death(d,axis)
 		elif not committed and d.landing_time<=0. and d.mode!="stagger":
 			_capture_creature_recoil(d)
 			d.landing_phase=-1.
 			d.mode = "stagger"
 			d.timer = 0.19
 			d.stagger_time = d.timer
-		painting.burst(d.pos-Vector2(0,22),axis,false)
+		if d.hp>0.: painting.burst(d.pos-Vector2(0,22),axis,false)
 		if weapon=="mace":
 			# The heavy contact has the same gold impact particles and cool
 			# flash as a shield block. Only the first successful head hit
@@ -1252,8 +1262,19 @@ func _capture_creature_recoil(d:Devil)->void:
 	var pose:Dictionary=painting.creature_pose(d)
 	d.recoil_facing=Vector2(pose.facing).normalized()
 
+# Death presents a single native-pigment burst before the actor disappears.
+# The separate reward hook persists loot without storing another actor.
+func _finish_enemy_death(d:Devil,axis:Vector2)->void:
+	if d.mode=="dead": return
+	_capture_creature_recoil(d)
+	painting.spill_enemy(d,axis)
+	d.mode="dead"
+	d.timer=0.
+	d.velocity=Vector2.ZERO
+	_enemy_killed(d,axis)
+
 # Arena retains its original immediate kill reward; expedition overrides
-# this hook to leave a persistent, collectible corpse instead.
+# this hook to leave persistent, collectible dropped loot instead.
 func _enemy_killed(d:Devil,_axis:Vector2)->void:
 	inventory.award_gold(int(EnemyKind.profile(d.creature).get("gold",15 if d.dragon else (8 if d.cantor else 5))))
 

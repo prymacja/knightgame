@@ -42,7 +42,7 @@ func open_panel(tuning)->void:
 	click(tuning.enemy_spawner_button)
 	await process_frame
 	await process_frame
-	check(tuning.tabs.current_tab==tuning.enemy_spawner_tab and not tuning.settings_actions.visible,"Click opens visual enemy spawner without settings footer")
+	check(tuning.enemy_spawner_page.visible and not tuning.tabs.visible and not tuning.settings_actions.visible,"Click opens visual enemy spawner without settings footer")
 	if is_instance_valid(tuning.studio_host) and DisplayServer.get_name()!="headless" and "--navigation-captures" in OS.get_cmdline_user_args():
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(OS.get_environment("TEMP").path_join("knightgame-enemy-spawner-finished.png"))
@@ -85,7 +85,7 @@ func run()->void:
 	await process_frame
 	var flow=current_scene
 	var tuning=flow.tuning
-	check(tuning.tabs.is_tab_hidden(tuning.enemy_spawner_tab),"No enemy spawning on startup screen")
+	check(not tuning.enemy_spawner_page.visible,"No enemy spawning on startup screen")
 	flow.open_destination("dungeon")
 	await process_frame
 	var arena=flow.active
@@ -116,7 +116,7 @@ func run()->void:
 	demo._start_run()
 	demo.pause_stage()
 	demo._open_settings(false)
-	check(tuning.enemy_spawner_button.disabled and tuning.tabs.is_tab_hidden(tuning.enemy_spawner_tab),"Enemy spawner is unavailable on expedition surface")
+	check(tuning.enemy_spawner_button.disabled and not tuning.enemy_spawner_page.visible,"Enemy spawner is unavailable on expedition surface")
 	demo._enter_floor(0)
 	await process_frame
 	var stage=demo.stage

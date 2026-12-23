@@ -61,6 +61,7 @@ const BAKED_MASKS := {
 }
 var masks:Dictionary={}
 var creature_sheets:Dictionary={}
+var gore_source_images:Dictionary={}
 var enemy_poses:Dictionary={}
 var touched:Dictionary={}
 var inner_touched:Dictionary={}
@@ -78,6 +79,12 @@ var sword_motion_frame:=3
 var sword_motion_is_mace:=false
 var traced_id:=-1
 var tracing:=false
+# A stopped mace leaves only the traversed ribbon anchored at its hit.
+# This texture is never consumed by any of the contact samplers.
+var mace_impact_texture:ImageTexture
+var mace_impact_corner:=Vector2.ZERO
+var mace_impact_swing:=-1
+var mace_impact_sample:=-1
 var trace_top:=Vector2.ZERO
 var mask_only:=false
 const INNER_SCALE:=0.922
@@ -155,6 +162,26 @@ func _advance_sword_motion() -> void:
 	if frame<=sword_motion_frame: return
 	sword_motion=knight.tip_motion_regions(sword_motion_frame,frame) if mace else knight.sword_motion_regions(sword_motion_frame,frame)
 	sword_motion_frame=frame
+
+func freeze_mace_impact(sample:int) -> void:
+	var ink:Image=knight.mace_impact_ink(sample)
+	mace_impact_swing=-1
+	mace_impact_sample=-1
+	if ink==null: return
+	mace_impact_texture=ImageTexture.create_from_image(ink)
+	mace_impact_corner=trace_top
+	mace_impact_sample=sample
+	mace_impact_swing=game.swing_id
+
+func bind_mace_impact() -> float:
+	var opacity:=0.
+	if game._mace_recoiling() and mace_impact_swing==game.swing_id and mace_impact_texture!=null:
+		opacity=smoothstep(.08,1.,game.swing/maxf(.001,game.mace_recoil_duration))
+		var size:=Vector2(mace_impact_texture.get_size())*2.
+		game.light.set_shader_parameter("trail_sheet",mace_impact_texture)
+		game.light.set_shader_parameter("trail_rect",Vector4(mace_impact_corner.x,mace_impact_corner.y,size.x,size.y))
+	game.light.set_shader_parameter("trail_alpha",opacity)
+	return opacity
 
 func _trace_trail() -> void:
 	if game._mace_recoiling(): return
@@ -387,14 +414,82 @@ func burst(at: Vector2, axis: Vector2, gold: bool) -> void:
 func bleed(at:Vector2, severity:float, hit:bool) -> void:
 	paving.bleed(at,severity,hit)
 
-func spill(at: Vector2, axis: Vector2, large: bool) -> void:
-	paving.spill(at,axis,large)
-	for i in (28 if large else 16):
-		var v:=axis.rotated(randf_range(-2.,2.))*randf_range(44.,196.)
-		chunks.append({"p":at,"v":v,"h":24.,"up":randf_range(40.,152.),"r":randf_range(2.,5.),"t":0.,"color":Color("912021") if i%4 else Color("b97650")})
-	for i in 12:
-		var v := axis.rotated(randf_range(-2.6,2.6))*randf_range(30.,135.)
-		sparks.append({"pos":at-Vector2(0,16),"v":v,"t":randf_range(.11,.29),"color":Color("9b2822"),"gold":false})
+# Reuse the same atlas cell/pigment actually presented by the enemy renderer.
+# Lazy image cache avoids repeated GPU readbacks during a crowded fight.
+func _gore_source(d)->Dictionary:
+	var tex:Texture2D
+	var region:Rect2i
+	if d.dragon:
+		tex=DRAGON
+		region=dragon_cells[dragon_frame(d)]
+	elif not d.creature.is_empty():
+		var sheet:=_creature_sheet(d.creature)
+		if sheet.is_empty(): return {}
+		tex=sheet.texture
+		var info:=creature_pose(d)
+		var span:Vector2i=sheet.atlas.get_meta("clips")[info.clip]
+		var frame:=clampi(floori(float(info.phase)*span.y),0,span.y-1)
+		var heading:=posmod(roundi(Vector2(info.facing).angle()*8./TAU),8)
+		region=sheet.atlas.get_meta("cells")[(span.x+frame)*8+heading]
+	else:
+		tex=CHANTER if d.cantor else PENITENT
+		var atlas:Resource=TURNS[tex]
+		var info:=turning_enemy_pose(d)
+		var span:Vector2i=atlas.get_meta("clips")[info.clip]
+		var sides:int=atlas.get_meta("directions",ATLAS_STRIDE)
+		var heading:=posmod(roundi(Vector2(info.facing).angle()*8./TAU),8)
+		var frame:=clampi(floori(float(info.phase)*span.y),0,span.y-1)
+		region=atlas.get_meta("cells")[(span.x+frame)*sides+heading*sides/8]
+	if not gore_source_images.has(tex): gore_source_images[tex]=tex.get_image()
+	var image:Image=gore_source_images[tex]
+	return {"image":image,"region":region}
+
+func gore_size(d)->float:
+	if d.creature=="small_demon": return .52
+	if d.dragon or d.creature=="drake": return 1.65
+	return 1.
+
+func spill_enemy(d,axis:Vector2)->void:
+	var size:=gore_size(d)
+	var at:Vector2=d.pos
+	var ray:=axis.normalized()
+	if ray.length_squared()<.01: ray=Vector2.RIGHT
+	paving.spill(at,ray,false,size)
+	var source:=_gore_source(d)
+	var palette:Array[Color]=[]
+	if not source.is_empty():
+		var image:Image=source.image
+		var region:Rect2i=source.region
+		for y in range(region.position.y,region.end.y):
+			for x in range(region.position.x,region.end.x):
+				var color:=image.get_pixel(x,y)
+				if color.a<.85: continue
+				color.a=1.
+				palette.append(color)
+	if palette.is_empty(): palette.assign([Color("655348"),Color("aa8f72"),Color("402b28")])
+	var count:=roundi(19.*size)
+	var lift:=24.*size
+	for i in count:
+		var pigment:Color=palette[randi()%palette.size()]
+		# Most fragments preserve skin/scales/cloth; the torn edges carry
+		# a smaller amount of dark red shading, never a generic red cube.
+		var dimensions:=Vector2i(maxi(2,roundi(randf_range(2.5,4.6)*sqrt(size))),maxi(2,roundi(randf_range(2.,4.)*sqrt(size))))
+		var fragment:=Image.create_empty(dimensions.x,dimensions.y,false,Image.FORMAT_RGBA8)
+		for y in dimensions.y:
+			for x in dimensions.x:
+				var p:=Vector2(x,y)
+				var edge:=absf(p.x-(dimensions.x-1)*.5)/(dimensions.x*.5)+absf(p.y-(dimensions.y-1)*.5)/(dimensions.y*.5)
+				if edge>1.18 or (edge>.85 and randf()<.25): continue
+				var ink:=pigment.lightened(.14*(1.-float(y)/dimensions.y)).darkened(.14*float(y)/dimensions.y)
+				if edge>.75 and randf()<.4: ink=ink.lerp(Color("762020"),.48)
+				fragment.set_pixel(x,y,ink)
+		var v:=ray.rotated(randf_range(-2.5,2.5))*randf_range(44.,190.)*sqrt(size)
+		var spawn:=at+Vector2(randf_range(-5.,5.),randf_range(-3.,3.))*size
+		chunks.append({"p":spawn,"v":v,"h":lift*randf_range(.65,1.4),"up":randf_range(40.,152.)*sqrt(size),"r":float(dimensions.x),"t":0.,
+			"color":pigment,"gore":true,"fragment":ImageTexture.create_from_image(fragment),"fragment_image":fragment})
+	for i in roundi(26.*size):
+		var v:=ray.rotated(randf_range(-2.9,2.9))*randf_range(45.,210.)*sqrt(size)
+		sparks.append({"pos":at-Vector2(0,lift*.63),"v":v,"t":randf_range(.12,.34),"color":Color("9b2822") if i%3 else Color("54141a"),"gold":false})
 
 func burst_prop(prop:Dictionary,axis:Vector2,count:=18) -> void:
 	if not DungeonProps.load_atlases(): return
@@ -440,9 +535,9 @@ func advance(dt: float) -> void:
 			var debris:bool=c.get("debris",false)
 			if not debris: paving.bleed(c.p,.5,false)
 			if c.up<24. or c.t>1.:
-				if debris:
-					# Settle the real sampled native grains as dry persistent
-					# marks, never using the flesh/blood material mask.
+				if debris or c.get("gore",false):
+					# Persist the sampled native grains as solid fragments.
+					# Gore additionally bleeds at each bounce above.
 					var fragment:Image=c.fragment_image
 					for y in fragment.get_height():
 						for x in fragment.get_width():
@@ -600,7 +695,7 @@ func snapshot_remains()->Array:
 	var marks:Array=paving.remains.duplicate()
 	for c:Dictionary in chunks:
 		var at:Vector2=c.p
-		if c.get("debris",false):
+		if c.get("debris",false) or c.get("gore",false):
 			var fragment:Image=c.fragment_image
 			for y in fragment.get_height():
 				for x in fragment.get_width():
@@ -704,6 +799,7 @@ func _draw() -> void:
 		_shade(p,14)
 		objects.append([p, "fire"])
 	for d in game.enemies:
+		if d.hp<=0. or d.mode=="dead": continue
 		if not view.grow(200.).has_point(d.pos) or (radial and not game.settings.highlight_enemies and not game.in_sight(d.pos)):
 			continue
 		_shade(d.pos,d.radius*1.33)
@@ -788,10 +884,12 @@ func _draw() -> void:
 			"enemy": _draw_devil(obj[2])
 	if radial:
 		_draw_archways(view)
-	if tracing: _trace_trail()
+	# Mace contacts are resolved in physics before presentation, including
+	# skipped-frame samples. Re-tracing here would publish a future arc.
+	if tracing and game._strike_weapon()!="mace": _trace_trail()
 	for c in chunks:
 		draw_rect(Rect2(c.p-Vector2(c.r,2),Vector2(c.r*2.,3)),Color(0,0,0,.4))
-		if c.get("debris",false):
+		if c.get("debris",false) or c.get("gore",false):
 			var tex:Texture2D=c.fragment
 			var size:=tex.get_size()*2.
 			var top:Vector2=(Vector2(c.p)-Vector2(0,c.h)-size*.5).snapped(Vector2(2,2))
@@ -898,8 +996,13 @@ func _turn(tex: Texture2D, p: Vector2, facing: Vector2, clip: String, phase: flo
 			# that arc legible until the contact window really closes.
 			var visible_fade:=maxf(.24,fade) if (model.primary=="sword" and clip.trim_prefix("Air")!="Jab" or model.primary=="spear") and tracing else fade
 			var trail_alpha:float=0. if model.primary=="torch" or game._mace_recoiling() else visible_fade
+			game.light.set_shader_parameter("trail_sheet",model.sweep_texture)
 			game.light.set_shader_parameter("trail_alpha",trail_alpha)
 			game.light.set_shader_parameter("trail_rect",Vector4(corner.x,corner.y,cell.size.x*2.,cell.size.y*2.))
+			if game._mace_recoiling():
+				# The hand visibly reverses, but the already swept ink
+				# stays at the contact point and fades without new hits.
+				trail_alpha=bind_mace_impact()
 			var covers_shield:bool=model.trail_front_shield and tracing
 			game.light.set_shader_parameter("trail_shield_front",covers_shield)
 			if covers_shield:

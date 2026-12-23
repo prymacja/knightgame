@@ -90,6 +90,7 @@ func configure(host, floor_index: int, layout: Dictionary, state: Dictionary, ar
 				if saved_axis.length_squared()>.01: axis=saved_axis
 			_remember_corpse(source,old.get("pos",source.position),axis,true)
 	plan.props.append_array(floor_state.spawned_props)
+	Layout.apply_loot_rules(plan,floor_state,host.run.seed,depth)
 	match arrival:
 		"exit": player = plan.exit
 		"camp": player = plan.camp
@@ -368,6 +369,14 @@ func _bind_roof_fissures()->void:
 	light.set_shader_parameter("roof_fissures",geometry)
 	light.set_shader_parameter("roof_slants",slants)
 	light.set_shader_parameter("roof_count",roof_fissures.size())
+	var pools:=PackedVector4Array()
+	for pool:Dictionary in RoofFissures.puddles(roof_fissures):
+		pools.append(Vector4(pool.position.x,pool.position.y,pool.extent.x,pool.extent.y))
+	light.set_shader_parameter("roof_puddle_count",pools.size())
+	pools.resize(RoofFissures.PUDDLE_LIMIT)
+	light.set_shader_parameter("roof_puddles",pools)
+	light.set_shader_parameter("roof_light_radius",FIXTURE_RADII.campfire)
+	light.set_shader_parameter("roof_light_height",CAMP_EMITTER_HEIGHT)
 	_update_roof_daylight()
 
 func _update_roof_daylight()->void:
@@ -448,6 +457,7 @@ func _sync_prop_shadows()->void:
 		# The raised lid overhangs its original footprint. Expand only the
 		# shadow broad phase; the chest's floor collision does not change.
 		if DungeonProps.is_open_chest(visual): box=box.grow(10.)
+		elif DungeonProps.is_locked_chest(visual): box=box.grow(4.)
 		boxes[slot]=Vector4(box.position.x,box.position.y,box.end.x,box.end.y)
 		heights[slot]=DungeonProps.height(visual)
 		var heading:=float(prop.heading)*PI/4.
@@ -472,6 +482,8 @@ func spawn_destructibles()->String:
 	placement_plan.rocks=obstacles.duplicate()
 	var spawned:=Layout.spawn_destructibles(placement_plan,active,player,enemies,expedition.run.seed,depth,serial,5)
 	if spawned.size()!=5: return "Not enough safe space for five destructibles."
+	for prop:Dictionary in spawned:
+		Layout.assign_revised_loot(prop,expedition.run.seed,depth)
 	plan.props.append_array(spawned)
 	floor_state.spawned_props.append_array(spawned)
 	floor_state.admin_spawn_serial=serial+5
@@ -959,11 +971,8 @@ func visible_props(view: Rect2) -> Array:
 			result.append([foot,payload])
 		elif floor_state.broken.has(prop.id) and not floor_state.opened.has(prop.id) and not prop.loot.is_empty():
 			result.append([foot,{"kind":"dropped_loot"}])
-	for corpse:Dictionary in floor_state.corpses.values():
-		var dying:Devil=actor_by_id.get(corpse.get("source_enemy",""))
-		if dying!=null and dying.hp<=0. and dying.timer>0.: continue
-		if area.has_point(corpse.position):
-			result.append([corpse.position,{"kind":"corpse","corpse":corpse}])
+	# Enemy death ledgers are loot-only; their visual remains are saved
+	# paving marks, never persistent body sprites. Archaeological props stay.
 	for fixture: Dictionary in plan.fixtures:
 		if area.has_point(fixture.sill) and fixture.kind!="torch" and fixture.kind!="brazier" and int(fixture.get("rock",-1))<0:
 			result.append([_fixture_foot(fixture),{"kind":"fixture","fixture":fixture,
@@ -977,7 +986,7 @@ func draw_prop(canvas, foot:Vector2, data:Dictionary)->void:
 	match data.kind:
 		"solid": canvas.draw_solid_prop(data.prop,data.index)
 		"dropped_loot": canvas.draw_loot_drop(foot)
-		"corpse": canvas.draw_ground_corpse(data.corpse)
+		# Enemy corpses are deliberately not submitted to the render list.
 		"camp": canvas.draw_camp_ground(foot,data.get("lit",false))
 		"fixture":
 			_candles(canvas,data.fixture,false)

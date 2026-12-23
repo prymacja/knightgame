@@ -136,11 +136,11 @@ func run()->void:
 	demo.pause_stage()
 	demo._open_settings(true)
 	var tuning=flow.tuning
-	check(not tuning.tabs.is_tab_hidden(tuning.item_spawner_tab),"Item Spawner tab is visible only in active Game Demo Navigation")
+	check(tuning.item_spawner_button.visible and not tuning.item_spawner_page.visible,"Item Spawner reachable from Navigation, not as a tab")
 	tuning.open_item_spawner()
 	await process_frame
 	await process_frame
-	check(tuning.tabs.current_tab==tuning.item_spawner_tab and tuning.spawn_cells.size()==Gear.registered_ids().size(),"Visual spawner contains clickable sprites for all active IDs")
+	check(tuning.item_spawner_page.visible and not tuning.tabs.visible and tuning.spawn_cells.size()==Gear.registered_ids().size(),"Visual spawner contains clickable sprites for all active IDs")
 	check(not tuning.spawn_cells.has("copper_ring") and not tuning.spawn_cells.has("greatsword") and not demo.spawn_item("copper_ring") and not demo.spawn_item("greatsword"),"Retired items are not newly wired or spawned")
 	var granted:=true
 	var visual:=true
@@ -257,6 +257,6 @@ func run()->void:
 	panel.hide()
 	flow.open_destination("dungeon")
 	await process_frame
-	check(tuning.tabs.is_tab_hidden(tuning.item_spawner_tab),"Item Spawner is hidden outside a saved Game Demo run")
+	check(not tuning.item_spawner_button.visible and not tuning.item_spawner_page.visible,"Item Spawner is hidden outside a saved Game Demo run")
 	print("Inventory/Spawner failures: ",failures)
 	quit(failures)

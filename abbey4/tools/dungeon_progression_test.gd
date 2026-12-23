@@ -134,6 +134,8 @@ func run()->void:
 	# of the same campaign use progression. This models an actual old save.
 	demo._state(0).erase("progression")
 	demo._state(0).erase("nine_floor_v1")
+	demo._state(0).erase("loot_rules_v2")
+	demo._state(0).erase("rare_chests_v2")
 	check(demo._progression_mask()==510,"Old visited floor excluded, eight unvisited floors upgraded")
 	demo._enter_floor(0)
 	await process_frame
@@ -141,7 +143,8 @@ func run()->void:
 	stage.set_physics_process(false)
 	stage.set_process(false)
 	var old:=Layout.generate(selected_seed,0)
-	check(stage.plan==old and stage.painting.tiles.environment_theme==-1,"Legacy floor preserves exact old plan and art")
+	Layout.apply_loot_rules(old,stage.floor_state.duplicate(true),selected_seed,0)
+	check(stage.plan==old and stage.painting.tiles.environment_theme==-1,"Legacy floor preserves exact old geometry and art; unexposed loot gets revised rules")
 	var cache:Dictionary=stage.plan.containers[0]
 	check(demo.open_cache(cache) and stage.floor_state.opened.has(cache.id),"Legacy chest remains interactive")
 	# Exercise the saved pre-nine-floor themed variant independently.
@@ -171,9 +174,9 @@ func run()->void:
 	var cocoon:Dictionary={}
 	for p:Dictionary in stage.plan.props:
 		if p.kind=="explorer_remains": corpse=p
-		if p.kind=="mineral_deposit" and not p.loot.is_empty(): deposit=p
+		if p.kind=="mineral_deposit" and (deposit.is_empty() or not p.loot.is_empty()): deposit=p
 		if p.kind=="spider_cocoon": cocoon=p
-	check(not corpse.is_empty() and not deposit.is_empty() and not cocoon.is_empty(),"Live floor contains explorer, deposit with loot and silk cocoon")
+	check(not corpse.is_empty() and not deposit.is_empty() and not cocoon.is_empty() and cocoon.loot.is_empty(),"Live floor contains explorer, mineral deposit and empty silk cocoon")
 	if not corpse.is_empty():
 		var shadow_index:int=stage.prop_slots[corpse.id]
 		var shape_ids:PackedInt32Array=stage.light.get_shader_parameter("solid_prop_kinds")
@@ -189,7 +192,7 @@ func run()->void:
 	if not deposit.is_empty():
 		check(stage.prop_remaining_hits(deposit)==2 and stage.break_prop(deposit),"Mineral deposit has two-hit durability, can be destroyed")
 		check(not stage.prop_slots.has(deposit.id) and not stage.prop_active(deposit),"Broken deposit removes collision and shadow")
-		check(stage.dropped_loot().any(func(p):return p.id==deposit.id),"Destroyed deposit produces persistent authored material")
+		check(stage.dropped_loot().any(func(p):return p.id==deposit.id)==(not deposit.loot.is_empty()),"Destroyed deposit produces a drop only when its saved roll is nonempty")
 		if stage.dropped_loot().any(func(p):return p.id==deposit.id):
 			check(demo.open_cache(deposit) and not demo.open_cache(deposit),"Mineral loot collected once")
 	demo._enter_floor(0,"resume")
@@ -208,12 +211,13 @@ func run()->void:
 		check(stage.floor_state.opened.has(corpse.id) and stage.prop_active(restored) and not demo.open_cache(restored),"Searched explorer remains and claim survive floor round trip")
 	if not deposit.is_empty():
 		var restored:Dictionary=stage.prop_for_id(deposit.id)
-		check(stage.floor_state.opened.has(deposit.id) and not stage.prop_active(restored) and not demo.open_cache(restored),"Broken mineral and claim survive floor round trip")
+		check(stage.floor_state.opened.has(deposit.id)==(not deposit.loot.is_empty()) and not stage.prop_active(restored) and not demo.open_cache(restored),"Broken mineral and any claim survive floor round trip")
 	demo._enter_floor(2,"resume")
 	await process_frame
 	stage=demo.stage
 	stage.set_physics_process(false)
 	stage.set_process(false)
+	Layout.apply_loot_rules(legacy_coffins,stage.floor_state.duplicate(true),selected_seed,2)
 	check(demo._legacy_coffin_mask()&(1<<2)!=0 and stage.plan==legacy_coffins and stage.plan.props.any(func(prop):return prop.kind=="upright_sarcophagus"),"Earlier themed floor regenerates exact legacy object IDs, despite cache previously containing the new floor")
 	check(demo.checkpoint(),"Themed run checkpoint succeeds")
 	var saved:Dictionary=demo.store.load_slot(demo.run.slot)

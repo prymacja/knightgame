@@ -61,8 +61,12 @@ func _initialize()->void:
 	click(flow.tuning.enemy_spawner_button.get_global_rect().get_center())
 	await process_frame
 	await process_frame
-	check(flow.tuning.tabs.current_tab==flow.tuning.enemy_spawner_tab,"Dungeon Demo Navigation opens enemy spawner using real click")
+	check(flow.tuning.enemy_spawner_page.visible and not flow.tuning.tabs.visible,"Dungeon Demo Navigation opens enemy spawner using real click")
 	await probe(Vector2(640,350),"dungeon-enemy-spawner")
+	key(KEY_ESCAPE)
+	await process_frame
+	await process_frame
+	check(flow.tuning.tabs.visible and flow.tuning.tabs.current_tab==flow.tuning.teleport_tab,"Escape backs out of stand-alone enemy spawner to Navigation")
 	key(KEY_ESCAPE)
 	await process_frame
 	await process_frame
@@ -122,7 +126,7 @@ func _initialize()->void:
 	flow.tuning.open_item_spawner()
 	await process_frame
 	await process_frame
-	check(flow.tuning.tabs.current_tab==flow.tuning.item_spawner_tab,"Item spawner uses same cursor layer")
+	check(flow.tuning.item_spawner_page.visible and not flow.tuning.tabs.visible,"Item spawner uses same cursor layer")
 	await probe(Vector2(640,350),"item-spawner")
 	demo.teleport("floor:1")
 	var deadline:=Time.get_ticks_msec()+15000
@@ -139,7 +143,7 @@ func _initialize()->void:
 			click(flow.tuning.enemy_spawner_button.get_global_rect().get_center())
 			await process_frame
 			await process_frame
-			check(flow.tuning.tabs.current_tab==flow.tuning.enemy_spawner_tab,"Enemy spawner opens")
+			check(flow.tuning.enemy_spawner_page.visible and not flow.tuning.tabs.visible,"Enemy spawner opens")
 			await probe(Vector2(640,350),"enemy-spawner")
 	cursor._notification(Node.NOTIFICATION_WM_MOUSE_EXIT)
 	check(not cursor.pointer_is_visible(),"Reticle hides when mouse leaves the game window")

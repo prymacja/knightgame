@@ -134,11 +134,15 @@ func run()->void:
 	old_state.erase("coffin_pool_v2")
 	old_state.erase("plain_gear_pool_v1")
 	old_state.erase("recovered_enemy_pool_v1")
+	old_state.erase("loot_rules_v2")
+	old_state.erase("rare_chests_v2")
 	demo.run.finished=true
 	demo.run.max_depth=4
 	demo._enter_floor(3)
 	demo.stage.set_physics_process(false)
-	check(demo.stage.plan==old and demo.stage.floor_state.keys().has("progression"),"legacy visited fourth floor exact geometry, foes and loot")
+	var expected_live:Dictionary=old.duplicate(true)
+	Layout.apply_loot_rules(expected_live,demo.stage.floor_state.duplicate(true),42,3)
+	check(demo.stage.plan==expected_live and demo.stage.floor_state.keys().has("progression"),"legacy visited fourth floor exact geometry, foes and revised unexposed loot")
 	var old_source:Dictionary=old.enemies[0]
 	demo.stage.actor_by_id[old_source.id].hp=0.
 	demo.stage.snapshot()
@@ -148,7 +152,7 @@ func run()->void:
 	demo.stage.set_physics_process(false)
 	check(demo.stage.plan.nine_floor_v1 and demo.run.finished and demo.run.max_depth==5,"legacy completed run can explore new fifth floor without losing completion")
 	demo._enter_floor(3,"resume")
-	check(demo.stage.plan==old and not demo.stage.actor_by_id.has(old_source.id) and demo.stage.floor_state.corpses.get("corpse_"+old_source.id,{})==old_body,"legacy revisit preserves old kill and corpse record")
+	check(demo.stage.plan==expected_live and not demo.stage.actor_by_id.has(old_source.id) and demo.stage.floor_state.corpses.get("corpse_"+old_source.id,{})==old_body,"legacy revisit preserves old kill and corpse record")
 	var cache:Dictionary=demo.plan_cache.obtain(3)
 	cache.enemies.clear()
 	check(demo.plan_cache.obtain(3)==old,"cached plan immutable across caller changes")

@@ -77,6 +77,9 @@ func run()->void:
 			break
 	demo.seed_text=str(seed_value)
 	demo._start_run()
+	# Exercise multiple real chest pickups in a preserved visited-floor
+	# fixture; the new rare-chest policy is covered separately below.
+	demo._state(0).rare_chests_v2=false
 	await process_frame
 	demo._enter_floor(0)
 	await process_frame

@@ -3,19 +3,56 @@ extends RefCounted
 # no changed layout/version/collision or loot. Existing floor plans and saves
 # acquire the same roof on every visit without serializing transient light.
 const LIMIT := 3
+const PUDDLE_LIMIT := 15
 
 static func daylight(minutes:float)->float:
 	var hour:=fposmod(minutes,1440.)/60.
 	return smoothstep(6.,7.75,hour)*(1.-smoothstep(16.,18.,hour))
 
+static func puddles(fissures:Array)->Array:
+	var all:Array=[]
+	for fissure:Dictionary in fissures:
+		all.append_array(fissure.get("puddles",[]))
+	return all
+
 static func local_wear(point:Vector2, fissures:Array, base:float)->float:
 	var extra:=0.
-	for fissure:Dictionary in fissures:
-		var r:float=fissure.radius
-		var ellipse:=(point-Vector2(fissure.position))/Vector2(r*2.2,r*1.6)
-		extra=maxf(extra,1.25*(1.-smoothstep(.35,1.,ellipse.length())))
+	for pool:Dictionary in puddles(fissures):
+		var radius:Vector2=Vector2(pool.extent)*Vector2(1.05,1.35)
+		var ellipse:=(point-Vector2(pool.position))/radius
+		extra=maxf(extra,1.25*(1.-smoothstep(.24,1.,ellipse.length())))
 	return base+extra
 
+static func _pools_for(fissures:Array, plan:Dictionary, bounds:Rect2)->void:
+	# Repeated leak points make several smaller damp patches, never one
+	# identical circular pool per shaft. Use the same accepted plan for old saves.
+	var occupied:Array=[]
+	for fissure:Dictionary in fissures:
+		var rng:=RandomNumberGenerator.new()
+		rng.seed=int(fissure.seed)^0x79B5
+		var origin:Vector2=fissure.position
+		var patches:Array=[]
+		for k in range(5):
+			for attempt in range(96):
+				var distance:=rng.randf_range(12.,28.) if k==0 else rng.randf_range(37.,118.)
+				var p:Vector2=(origin+Vector2.from_angle(rng.randf()*TAU)*distance).snapped(Vector2(2,2))
+				var extent:=Vector2(float(rng.randi_range(17,24))*2.,float(rng.randi_range(10,17))*2.) if k==0 else Vector2(float(rng.randi_range(8,20))*2.,float(rng.randi_range(6,13))*2.)
+				var clear_radius:=maxf(extent.x,extent.y)*.5+4.
+				if not _clear(p,clear_radius,plan,bounds): continue
+				var crowded:=false
+				for pool:Dictionary in occupied:
+					if Rect2(p-extent*.5,extent).grow(6.).intersects(Rect2(pool.position-Vector2(pool.extent)*.5,pool.extent)):
+						crowded=true
+						break
+				if crowded: continue
+				for point:Vector2 in [plan.camp,plan.entry,plan.exit]:
+					if p.distance_to(point)<clear_radius+12.: crowded=true
+				if crowded: continue
+				var pool:Dictionary={"position":p,"extent":extent,"seed":rng.randi()}
+				patches.append(pool)
+				occupied.append(pool)
+				break
+		fissure["puddles"]=patches
 static func _clear(p:Vector2, r:float, plan:Dictionary, bounds:Rect2)->bool:
 	if not bounds.grow(-r).has_point(p): return false
 	for wall:Rect2 in plan.walls:
@@ -75,4 +112,5 @@ static func places(plan:Dictionary, seed_value:int, depth:int, bounds:Rect2)->Ar
 			if not _candidate(p,radius,rise,slant,plan,bounds,placed): continue
 			placed.append({"position":p,"radius":radius,"rise":rise,"slant":slant,"seed":rng.randi()})
 			if placed.size()>=LIMIT: break
+	_pools_for(placed,plan,bounds)
 	return placed

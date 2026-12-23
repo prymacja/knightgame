@@ -72,6 +72,8 @@ func run()->void:
 	demo._start_run()
 	# Preserve the legacy showcase fixture so every existing stack is tested.
 	demo._state(0).progression=false
+	demo._state(0).nine_floor_v1=false
+	demo._state(0).rare_chests_v2=false
 	await process_frame
 	demo._enter_floor(0)
 	await process_frame
@@ -109,7 +111,7 @@ func run()->void:
 		var slot:int=stage.prop_slots[prop.id]
 		var angle:float=prop.heading*PI/4.
 		var form:=forms[slot]
-		if not Vector2(form.x,form.y).is_equal_approx(prop.position) or not Vector2(form.z,form.w).is_equal_approx(Vector2.from_angle(angle)) or codes[slot]!=Art.KINDS.find(prop.kind) or not is_equal_approx(heights[slot],Art.height(prop)):
+		if not Vector2(form.x,form.y).is_equal_approx(prop.position) or not Vector2(form.z,form.w).is_equal_approx(Vector2.from_angle(angle)) or codes[slot]!=Art.shape_index(prop) or not is_equal_approx(heights[slot],Art.height(prop)):
 			uniforms_ok=false
 	check(uniforms_ok,"All objects use exact local heading, family, position and height")
 	tuning.hide()

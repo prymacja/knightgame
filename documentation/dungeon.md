@@ -30,7 +30,7 @@ The playable bounds are `Rect2(52, -1924, 1624, 2434)`. `North.VOID` excludes sp
 
 Pigment and relief are drawn on matching coordinates. The paving records each slab separately so its shine follows the joints. Walls carry height and blocker identity, while boulders have faceted relief. The shader uses the same footprints to test visibility. A small set of light samples produces a feathered shadow edge. The moving lantern affects both direct light and reflections.
 
-The pause menu's Wear slider controls the density and strength of weathering. At zero, ordinary procedural dirt, plants and sparse puddles disappear. Intentional roof-fissure puddles on generated floor one and their feathered local Wear boost remain, as do the base architecture and intentional inlays. Use the same seed and world position for repeatable changes.
+The pause menu's Wear slider controls the density and strength of weathering. At zero, ordinary procedural dirt, plants and sparse puddles disappear. Intentional dispersed roof-fissure puddles on generated floor one and their per-patch feathered local Wear boost remain, as do the base architecture and intentional inlays. Use the same seed and world position for repeatable changes.
 
 Wet ground reacts to actual grounded movement: water geometry and wet blood marks are indexed in world space, avoiding false splashes on dry inlays or dried stains. The knight and enemies emit short, directional ripples and a few native-pixel droplets on footsteps; water spreads faster, blood is more viscous. The lighting shader perturbs only the matching liquid material and preserves the paired material buffer; effects expire without adding persistent stains. The deterministic headless and rendered test is `res://tools/puddle_footsteps_test.gd`.
 

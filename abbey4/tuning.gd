@@ -66,8 +66,9 @@ var style_note := Label.new()
 var studio_host
 var studio: Control
 var teleport_tab := -1
-var item_spawner_tab := -1
-var enemy_spawner_tab := -1
+var item_spawner_page:VBoxContainer
+var item_spawner_button:Button
+var enemy_spawner_page:VBoxContainer
 var enemy_spawner_button:Button
 var enemy_spawn_cells:Dictionary={}
 const EnemySpawnCell=preload("res://enemy_spawn_cell.gd")
@@ -165,10 +166,11 @@ func _ready() -> void:
 	settings_page = _page(column)
 	tabs = TabContainer.new()
 	tabs.use_hidden_tabs_for_min_size = true
+	tabs.get_tab_bar().clip_tabs=false
 	for state in ["selected","unselected","hovered"]:
 		var tab_style:=_box(Color("302a22") if state=="selected" else Color("1b1b19"),Color("665842"))
-		tab_style.content_margin_left=11
-		tab_style.content_margin_right=11
+		tab_style.content_margin_left=8
+		tab_style.content_margin_right=8
 		tab_style.content_margin_top=7
 		tab_style.content_margin_bottom=7
 		tabs.add_theme_stylebox_override("tab_"+state,tab_style)
@@ -212,7 +214,8 @@ func _ready() -> void:
 	var navigation := _tab("Navigation")
 	teleport_tab = tabs.get_tab_count() - 1
 	expedition_navigation_controls.append(_button(navigation,"Sprite Studio",open_studio))
-	expedition_navigation_controls.append(_button(navigation,"Item Spawner",open_item_spawner))
+	item_spawner_button=_button(navigation,"Item Spawner",open_item_spawner)
+	expedition_navigation_controls.append(item_spawner_button)
 	enemy_spawner_button=_button(navigation,"Enemy Spawner",open_enemy_spawner)
 	# Fit the expanded navigation at the game's native viewport and keep
 	# every destination reachable on smaller displays and larger UI themes.
@@ -366,8 +369,9 @@ func _add_slider(parent: Control, entry: Array, data: Dictionary) -> void:
 	)
 
 func _build_item_spawner() -> void:
-	var page:=_tab("Item Spawner")
-	item_spawner_tab=tabs.get_tab_count()-1
+	item_spawner_page=_page(settings_page)
+	var page:=item_spawner_page
+	item_spawner_page.hide()
 	var scroller:=ScrollContainer.new()
 	scroller.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
 	scroller.size_flags_vertical=Control.SIZE_EXPAND_FILL
@@ -388,13 +392,13 @@ func _build_item_spawner() -> void:
 		cell.pressed.connect(_grant_spawn_choice.bind(id))
 		spawn_grid.add_child(cell)
 		spawn_cells[id]=cell
-	tabs.tab_changed.connect(func(index):
-		if index==item_spawner_tab: _update_spawn_cells())
+	_button(page,"Back to Navigation",open_navigation)
 	_update_spawn_cells()
 
 func _build_enemy_spawner()->void:
-	var page:=_tab("Enemy Spawner")
-	enemy_spawner_tab=tabs.get_tab_count()-1
+	enemy_spawner_page=_page(settings_page)
+	var page:=enemy_spawner_page
+	enemy_spawner_page.hide()
 	var scroller:=ScrollContainer.new()
 	scroller.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
 	scroller.size_flags_vertical=Control.SIZE_EXPAND_FILL
@@ -414,9 +418,7 @@ func _build_enemy_spawner()->void:
 		cell.pressed.connect(_spawn_enemy_choice.bind(id))
 		grid.add_child(cell)
 		enemy_spawn_cells[id]=cell
-	tabs.tab_changed.connect(func(index):
-		if index==enemy_spawner_tab: _update_enemy_spawn_cells())
-	tabs.set_tab_hidden(enemy_spawner_tab,true)
+	_button(page,"Back to Navigation",open_navigation)
 
 func _enemy_spawn_stage()->Node:
 	if is_instance_valid(game) and game.has_method("spawn_random") and game.hp>0: return game
@@ -441,7 +443,11 @@ func _spawn_enemy_choice(id:String)->void:
 func open_enemy_spawner()->void:
 	if not is_instance_valid(_enemy_spawn_stage()): return
 	show_settings(false)
-	tabs.current_tab=enemy_spawner_tab
+	tabs.hide()
+	enemy_spawner_page.show()
+	title.text="Enemy Spawner"
+	settings_actions.hide()
+	status.hide()
 	_update_enemy_spawn_cells()
 
 func _spawn_host_available() -> bool:
@@ -462,7 +468,11 @@ func _grant_spawn_choice(id:String) -> void:
 func open_item_spawner() -> void:
 	if not _spawn_host_available(): return
 	show_settings(false)
-	tabs.current_tab=item_spawner_tab
+	tabs.hide()
+	item_spawner_page.show()
+	title.text="Item Spawner"
+	settings_actions.hide()
+	status.hide()
 	_update_spawn_cells()
 
 func show_teleports(available: bool) -> void:
@@ -471,8 +481,12 @@ func show_teleports(available: bool) -> void:
 	if cycle_picker.visible:
 		cycle_picker.select(cycle_picker.get_item_index(int(studio_host.run.cycle_seconds)))
 	_update_navigation()
-	tabs.set_tab_hidden(item_spawner_tab,not available)
-	tabs.set_tab_hidden(enemy_spawner_tab,not is_instance_valid(_enemy_spawn_stage()))
+	if not available and item_spawner_page.visible:
+		item_spawner_page.hide()
+		tabs.show()
+	if not is_instance_valid(_enemy_spawn_stage()) and enemy_spawner_page.visible:
+		enemy_spawner_page.hide()
+		tabs.show()
 	tabs.set_tab_hidden(style_tab, available)
 
 func _update_navigation()->void:
@@ -485,7 +499,7 @@ func _update_navigation()->void:
 		dungeon_navigation_button.visible=arena_available
 
 func _update_settings_footer(index:int)->void:
-	var navigation_like:=index in [teleport_tab,item_spawner_tab,enemy_spawner_tab]
+	var navigation_like:=item_spawner_page.visible or enemy_spawner_page.visible or index==teleport_tab
 	settings_actions.visible=not navigation_like
 	status.visible=not navigation_like
 
@@ -529,11 +543,13 @@ func show_settings(reset_tab := true) -> void:
 	main_page.hide()
 	pause_page.hide()
 	settings_page.show()
+	item_spawner_page.hide()
+	enemy_spawner_page.hide()
+	tabs.show()
 	_update_navigation()
 	for button in admin_buttons:
 		button.disabled = not is_instance_valid(game)
 	spawn_destructibles_button.disabled=not is_instance_valid(_destructible_floor())
-	tabs.set_tab_hidden(enemy_spawner_tab,not is_instance_valid(_enemy_spawn_stage()))
 	_update_enemy_spawn_cells()
 	limitless_button.set_pressed_no_signal(is_instance_valid(game) and game.limitless)
 	god_button.set_pressed_no_signal(values.godmode)
@@ -551,6 +567,9 @@ func open_navigation() -> void:
 	tabs.current_tab = teleport_tab
 
 func close_settings() -> void:
+	if item_spawner_page.visible or enemy_spawner_page.visible:
+		open_navigation()
+		return
 	if startup:
 		show_startup()
 	elif is_instance_valid(game):

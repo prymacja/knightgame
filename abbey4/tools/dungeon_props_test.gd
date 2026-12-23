@@ -53,6 +53,8 @@ func run()->void:
 	# Exercise the exact original saved-layout showcase. The new thematic
 	# progression has its own live integration test.
 	demo._state(0).progression=false
+	demo._state(0).nine_floor_v1=false
+	demo._state(0).rare_chests_v2=false
 	await process_frame
 	demo._enter_floor(0)
 	await process_frame
@@ -114,7 +116,7 @@ func run()->void:
 		if kind=="brazier": continue
 		var target:Dictionary={}
 		for prop:Dictionary in props:
-			if prop.kind==kind and stage.prop_active(prop):
+			if prop.kind==kind and stage.prop_active(prop) and prop.breakable:
 				target=prop
 				break
 		if target.is_empty(): continue
@@ -139,7 +141,7 @@ func run()->void:
 					check(stage.prop_collision.size()<previous_count and stage.light.get_shader_parameter("solid_prop_heights")[props.find(target)]==0.,"Real strike removes "+kind+" collision and shadow")
 					var chunks:Array=stage.painting.chunks
 					check(chunks.any(func(c):return c.get("debris",false) and c.has("fragment")),"Real "+kind+" burst samples sprite texture")
-					if first_drop.is_empty(): first_drop=target
+					if first_drop.is_empty() and not target.loot.is_empty(): first_drop=target
 					smashed+=1
 					break
 		check(got,"Real sword swing intersects "+kind+" native silhouette")

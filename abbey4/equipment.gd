@@ -10,6 +10,11 @@ const MUTED := Color("b0a78f")
 const EDGE := Color("786444")
 const CELL_SIDE:=68
 const CELL_GAP:=6
+# Fixed native viewport around the ground pivot; a held item never changes
+# the paper doll's position or pixel size.
+const FIGURE_CROP:=Rect2i(0,0,288,324)
+const FIGURE_ZOOM:=2.
+const FIGURE_FOOT:=Vector2(276,397)
 
 class ItemCell extends Panel:
 	var destination: String
@@ -122,8 +127,8 @@ func _ready() -> void:
 	close_button.pressed.connect(close)
 	window.add_child(close_button)
 
-	figure.position = Vector2(224, 120)
-	figure.size = Vector2(120, 350)
+	figure.position = FIGURE_FOOT-(Vector2(knight.ANCHOR*2)-Vector2(FIGURE_CROP.position))*FIGURE_ZOOM
+	figure.size = Vector2(FIGURE_CROP.size)*FIGURE_ZOOM
 	figure.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	figure.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	figure.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -211,8 +216,8 @@ func _refresh() -> void:
 		var art := AtlasTexture.new()
 		var figure_pixels:=knight.fine_pixels()
 		art.atlas = ImageTexture.create_from_image(figure_pixels)
-		art.region = Rect2(figure_pixels.get_used_rect())
-		figure_mask=figure_pixels.get_region(figure_pixels.get_used_rect())
+		art.region = Rect2(FIGURE_CROP)
+		figure_mask=figure_pixels.get_region(FIGURE_CROP)
 		figure.texture = art
 	gold_label.text = "Gold  %d" % inventory.gold
 	protection_label.text = "Damage taken  %d%%" % roundi(inventory.damage_multiplier()*100)
@@ -348,7 +353,7 @@ func _consume_item(id:String)->bool:
 
 func _figure_hit(at:Vector2)->bool:
 	if figure_mask==null or figure_mask.is_empty() or not figure.is_visible_in_tree(): return false
-	# The texture is fitted/centred; the whole transparent rectangular
+	# The native crop has a fixed ground pivot; the whole transparent rectangular
 	# widget is not the knight. Test the actual opaque sprite with a small
 	# screen-space tolerance, so thin limbs/cloth don't require pixel hunts.
 	var native:=Vector2(figure_mask.get_size())

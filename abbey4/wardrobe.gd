@@ -812,15 +812,15 @@ func _head_sample(index:int) -> PackedInt32Array:
 # A leaf-shaped sweep carries only the tip/head as it passes. Its
 # visible old tail narrows and tears just like the aged sword and mace,
 # retaining the youngest full head. Physical motion is undamaged.
-func _paint_head_sweep() -> void:
+func _paint_head_sweep(maximum_sample:=-1) -> void:
 	spark.fill(Color.TRANSPARENT)
-	var steps:=clampi(j.frame-3,0,6)*HEAD_SAMPLES_PER_FRAME
-	if steps==0: return
-	var tail:=roundi(steps*.42*smoothstep(9.,13.,j.frame))
+	var steps:=clampi(j.frame-3,0,6)*HEAD_SAMPLES_PER_FRAME if maximum_sample<0 else clampi(maximum_sample,0,6*HEAD_SAMPLES_PER_FRAME)
+	if steps==0 and maximum_sample<0: return
+	var tail:=roundi(steps*.42*smoothstep(9.,13.,j.frame)) if maximum_sample<0 else 0
 	var size:=spark.get_size()
 	var old_tip:=Vector2i(-1,-1)
 	for i in range(tail,steps+1):
-		var progress:=float(i-tail)/maxi(1,steps-tail)
+		var progress:=1. if steps==0 else float(i-tail)/maxi(1,steps-tail)
 		var v:=path(j.clip,float(i)/(6*HEAD_SAMPLES_PER_FRAME),j.fore)
 		var head:=stroke_grip(j.clip,v,j.fore)+weapon_offset(primary,v*26.)
 		var unit:=v.normalized()
@@ -832,7 +832,7 @@ func _paint_head_sweep() -> void:
 			if i==tail: old_tip=p
 			mace_samples[p]=i
 	for p:Vector2i in mace_samples.keys():
-		var age:=roundi(255.*float(int(mace_samples[p])-tail)/maxi(1,steps-tail))
+		var age:=255 if steps==0 else roundi(255.*float(int(mace_samples[p])-tail)/maxi(1,steps-tail))
 		if p!=old_tip and not trail_tatter_keeps(p,age,true):
 			mace_samples.erase(p)
 			continue
@@ -842,14 +842,17 @@ func _paint_head_sweep() -> void:
 # following the exact same authored head trajectory. Its softer outer
 # fringe is not steel: never add those texels to spark or motion ranks.
 # The bright core still corresponds to the original physical mace head.
-func _paint_charged_mace_wake() -> void:
+func _paint_charged_mace_wake(maximum_sample:=-1) -> void:
 	sweep_pigments=spark.duplicate()
-	var steps:=clampi(j.frame-3,0,6)*HEAD_SAMPLES_PER_FRAME
-	if steps==0: return
-	var tail:=roundi(steps*.42*smoothstep(9.,13.,j.frame))
+	var steps:=clampi(j.frame-3,0,6)*HEAD_SAMPLES_PER_FRAME if maximum_sample<0 else clampi(maximum_sample,0,6*HEAD_SAMPLES_PER_FRAME)
+	if steps==0 and maximum_sample<0: return
+	var tail:=roundi(steps*.42*smoothstep(9.,13.,j.frame)) if maximum_sample<0 else 0
 	var size:=spark.get_size()
-	for i in range(tail,steps+1,3):
-		var progress:=float(i-tail)/maxi(1,steps-tail)
+	var path_samples:=range(tail,steps+1,3)
+	# Exact fractional-frame impact need not fall on an ordinary wake stamp.
+	if maximum_sample>=0 and path_samples[-1]!=steps: path_samples.append(steps)
+	for i in path_samples:
+		var progress:=1. if steps==0 else float(i-tail)/maxi(1,steps-tail)
 		var v:=path(j.clip,float(i)/(6*HEAD_SAMPLES_PER_FRAME),j.fore)
 		var head:=stroke_grip(j.clip,v,j.fore)+weapon_offset(primary,v*26.)
 		var center:=ANCHOR+Vector2i(head.round())
@@ -866,6 +869,25 @@ func _paint_charged_mace_wake() -> void:
 				var ink:=Color("e9d8b7") if distance<.68 else Color("bca27b")
 				ink.a=alpha
 				sweep_pigments.set_pixelv(p,ink)
+
+# Freeze the visual ribbon at an exact head sample, including sub-frame
+# impacts. This is separate world-space afterimage ink, never an active
+# motion/contact mask. The current rig may immediately animate backward.
+func mace_impact_ink(sample:int) -> Image:
+	if not tip_only_sweep or primary!="mace": return null
+	var old_mask:=spark
+	var old_samples:=mace_samples
+	var old_pigments:=sweep_pigments
+	spark=Image.create_empty(old_mask.get_width(),old_mask.get_height(),false,Image.FORMAT_RGBA8)
+	mace_samples={}
+	_paint_head_sweep(sample)
+	if charged_mace: _paint_charged_mace_wake(sample)
+	var result:Image=sweep_pigments if charged_mace else spark
+	if mirror: result.flip_x()
+	spark=old_mask
+	mace_samples=old_samples
+	sweep_pigments=old_pigments
+	return result
 
 # One-shot swept head motion. The first chronological sample in the
 # skipped interval is encoded as sample+1: zero means outside. This

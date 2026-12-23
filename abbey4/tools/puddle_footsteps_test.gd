@@ -174,7 +174,7 @@ func run()->void:
 	g.inventory.body.left_arm="torch"
 	demo.run.minutes=17.75*60.
 	await settle(g)
-	var roof:Vector2=g.roof_fissures[0].position
+	var roof:Vector2=g.roof_fissures[0].puddles[0].position
 	var water:=find_wet_center(g,roof,false)
 	check(water.is_finite(),"Live roof puddle participates in the real water-footprint registry")
 	if not water.is_finite():

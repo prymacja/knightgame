@@ -210,28 +210,76 @@ static func loot_marker_phase(seed:int)->float:
 static func loot_marker_noise(cell:Vector2i,tick:int,seed:int)->float:
 	return float(hash(Vector3i(cell.x+(seed&0x7fff),cell.y+((seed>>15)&0x7fff),tick))&0xffff)/65535.
 
-static func loot_marker_shimmer(cell:Vector2i,elapsed:float,seed:int)->float:
-	# One broad wave climbs 14 native cells/sec. Interpolated, seeded
-	# per-cell glints break its regularity without flickering or alpha snaps.
-	var phase:=loot_marker_phase(seed)
-	var wave:=pow(.5+.5*cos(TAU*(elapsed*.82+phase+float(cell.y)/17.)),2.2)
+# A single broad energy pulse crosses the entire shaft and fades out before
+# the next one begins. Every pulse has one fixed, height-tapered density pattern:
+# masks are three 38-bit columns (left, center, right), least significant bit
+# at ground level. Upper cells are increasingly sparse. Phase, starting
+# pattern, and slow glints are world-keyed, never camera- or frame-keyed.
+const LOOT_SHAFT_HEIGHT:=37
+const LOOT_PULSE_SECONDS:=8.25
+const LOOT_PULSE_HALF_WIDTH:=15.
+const LOOT_PATTERN_MASKS: Array = [
+	[0x091d16bfff, 0x0cbf59ffbf, 0x0c8ad4ffff],
+	[0x000b3dffff, 0x18b8f5dfff, 0x1028c2ffff],
+	[0x0458f36fff, 0x2506ff9fff, 0x239ae0e7ff],
+	[0x20318c2cff, 0x00b5efd7ff, 0x2084f8fbff],
+	[0x1a94fdffff, 0x069349bfff, 0x0242c69fff],
+	[0x1489bcffff, 0x22e1dfbfff, 0x0635f73dff],
+	[0x0c59f8ef7f, 0x16837fbfff, 0x12227a7aff],
+	[0x10b2437fff, 0x22c78f9fff, 0x04c4bb6eff],
+	[0x019177fbff, 0x00ef50ffff, 0x0c5850b77f],
+	[0x00475ff7ff, 0x05063cefff, 0x00030d9fff],
+	[0x02402277ff, 0x005c50afff, 0x0a4f8d77bf],
+	[0x127f54ffff, 0x33435e7f7f, 0x10e29eefff],
+	[0x00203fffff, 0x005845fbff, 0x095459bfff],
+	[0x210696bdbf, 0x2200b3efff, 0x04a2bf3fff],
+	[0x085499bfff, 0x0d0bdef7ff, 0x0220f1ff7f],
+	[0x0882f867ff, 0x3c1695e5ff, 0x0060dafddf],
+]
+
+static func loot_marker_cycle(elapsed:float,seed:int)->float:
+	return elapsed/LOOT_PULSE_SECONDS+loot_marker_phase(seed)
+
+static func loot_marker_pattern(elapsed:float,seed:int)->int:
+	return posmod(floori(loot_marker_cycle(elapsed,seed))+((seed>>16)&15),16)
+
+static func loot_marker_has_pixel(cell:Vector2i,elapsed:float,seed:int)->bool:
+	if cell.y>0 or absi(cell.x)>1: return true # persistent ground ring
+	if -cell.y>LOOT_SHAFT_HEIGHT: return false
+	var mask:int=LOOT_PATTERN_MASKS[loot_marker_pattern(elapsed,seed)][cell.x+1]
+	return (mask & (1<<(-cell.y)))!=0
+
+static func loot_marker_pulse(cell:Vector2i,elapsed:float,seed:int)->float:
+	var travel:=float(LOOT_SHAFT_HEIGHT)+2.*LOOT_PULSE_HALF_WIDTH
+	var center:=fposmod(loot_marker_cycle(elapsed,seed),1.)*travel-LOOT_PULSE_HALF_WIDTH
+	return 1.-smoothstep(0.,LOOT_PULSE_HALF_WIDTH,absf(float(-cell.y)-center))
+
+static func loot_marker_base(cell:Vector2i,elapsed:float,seed:int)->float:
 	var offset:=loot_marker_noise(cell,-1,seed)*2.5
-	var sample:=elapsed*1.45+offset
+	var sample:=elapsed*.75+offset
 	var tick:=floori(sample)
 	var glint:=lerpf(loot_marker_noise(cell,tick,seed),loot_marker_noise(cell,tick+1,seed),smoothstep(0.,1.,sample-float(tick)))
-	var strength:=smoothstep(.10,.86,.68*wave+.32*glint)
-	return lerpf(.085,1.,strength)
+	var feather:=1.-smoothstep(0.,18.,float(-cell.y))
+	return lerpf(.44,.84,glint)*feather
+
+static func loot_marker_shimmer(cell:Vector2i,elapsed:float,seed:int)->float:
+	# Circle/base use a persistent slow shimmer. Higher shaft pixels visibly
+	# follow the travelling pulse, with the missing-pixel mask held fixed
+	# until its next pulse. No dark "off" state at the bottom of the shaft.
+	var base:=loot_marker_base(cell,elapsed,seed)
+	if not loot_marker_has_pixel(cell,elapsed,seed): return base
+	if cell.y>=-4 and absi(cell.x)>1 or cell.y>0: return base
+	var pulse:=loot_marker_pulse(cell,elapsed,seed)
+	return maxf(base,pulse*lerpf(.82,1.,loot_marker_noise(cell,loot_marker_pattern(elapsed,seed),seed)))
 
 func _draw_loot_marker(target:Node2D,at:Vector2,rare:bool,opacity:float,seed:int)->void:
-	var pulse:=.5+.5*sin(game.clock*3.4+TAU*loot_marker_phase(seed))
-	var radius:=lerpf(3.,5.,pulse)
+	var radius:=4.
 	var ink:=Color("d96245") if rare else Color("ddb65c")
 	var shadow:=Color("382013")
-	var height:=roundi(lerpf(34.,37.,pulse)) # 68-74 world units, roughly knight height
 	# Snap every stroke to a single native cell. The vertical stem overrides
 	# the ring instead of double-painting its pixels (which would blend two
 	# 25%-opaque pixels at the join and make it incorrectly bright).
-	for y in range(-height,5):
+	for y in range(-LOOT_SHAFT_HEIGHT,5):
 		for x in range(-6,7):
 			var color:=Color.TRANSPARENT
 			if y<=0 and absi(x)<=1:
@@ -244,7 +292,9 @@ func _draw_loot_marker(target:Node2D,at:Vector2,rare:bool,opacity:float,seed:int
 					color=shadow
 			if color.a>0.:
 				color.a=opacity*loot_marker_shimmer(Vector2i(x,y),game.clock,seed)
-				target.draw_rect(Rect2(at+Vector2(x,y),Vector2.ONE),color)
+				if color.a>0.:
+					target.draw_rect(Rect2(at+Vector2(x,y),Vector2.ONE),color)
+
 
 # Widget coordinates are screen-space for crisp text and integer 2x
 # inventory art; only the stem/ground indicator is a native world sprite.

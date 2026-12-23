@@ -470,6 +470,92 @@ static func _prop_loot(kind: String, depth: int, rng: RandomNumberGenerator) -> 
 			return {"gold": rng.randi_range(2,4)+depth}
 	return {"gold": 1+depth}
 
+# New environmental loot is rolled once per breakable object (a pile counts
+# as one object), independently of placement, cache purpose and enemy drops.
+const CHEST_GEAR := ["sword","mace","spear","mail","chestplate","reinforced_cuirass","reinforced_helm","nasal","plain_shield","plain_wooden_shield","lantern"]
+const CHEST_PREMIUM := ["reinforced_cuirass","reinforced_helm","mail","chestplate","nasal"]
+const WARDROBE_CLOTHING := ["tunic","plain_surcoat","cassock","habit_brown","habit_black","habit_white","hood_up","cap"]
+const GEMS := ["amber","amethyst","ruby","emerald","diamond"]
+
+static func revised_prop_loot(kind:String,depth:int,rng:RandomNumberGenerator,locked:=false)->Dictionary:
+	if kind=="chest":
+		var gear:Array=CHEST_PREMIUM if locked else CHEST_GEAR
+		var reward:Dictionary={"gold":rng.randi_range(5,9)+depth}
+		reward[gear[rng.randi_range(0,gear.size()-1)]]=1
+		reward[["fuel","potion","torch"][rng.randi_range(0,2)]]=2 if locked else 1
+		if locked: reward[GEMS[rng.randi_range(1,GEMS.size()-1)]]=1
+		return reward
+	if kind=="explorer_remains":
+		return _prop_loot(kind,depth,rng)
+	if kind in ["brazier","spider_cocoon"]: return {}
+	if kind=="wardrobe_side":
+		if rng.randf()>=.25: return {}
+		return {"gold":rng.randi_range(2,5)} if rng.randf()<.35 else {WARDROBE_CLOTHING[rng.randi_range(0,WARDROBE_CLOTHING.size()-1)]:1}
+	if kind=="mineral_deposit":
+		if rng.randf()>=.25: return {}
+		return {GEMS[rng.randi_range(0,GEMS.size()-1)]:1} if rng.randf()<.65 else {"gold":rng.randi_range(3,8)}
+	if kind in ["crate","barrel","barrel_side","barrel_stack","barrel_stack_three","urn","sarcophagus","upright_sarcophagus"] or kind.begins_with("crate_stack"):
+		if rng.randf()>=.25: return {}
+		if kind in ["sarcophagus","upright_sarcophagus"]:
+			return {GEMS[rng.randi_range(0,GEMS.size()-1)]:1} if rng.randf()<.2 else {"gold":rng.randi_range(2,4)+depth}
+		var choices:=["fuel","food","gold"] if kind!="urn" else ["fuel","potion","gold"]
+		var item:String=choices[rng.randi_range(0,choices.size()-1)]
+		return {item:(1+depth if item=="gold" else rng.randi_range(1,mini(2,prop_max_hits(kind))))}
+	# Damaged benches, tables, chairs, stools and looms are just furniture.
+	return {}
+
+static func assign_revised_loot(prop:Dictionary,seed_value:int,depth:int)->void:
+	var rng:=_roll(seed_value,depth,74,hash(String(prop.id)))
+	prop.loot=revised_prop_loot(prop.kind,depth,rng,prop.get("locked",false))
+	prop.loot_v2=true
+
+# This post-layout pass runs on the private, duplicated plan before collision
+# or rendering is built. Removing surplus unused chests cannot invalidate the
+# already validated walk/attack routes. Prior visited layouts stay identical.
+static func apply_loot_rules(plan:Dictionary,state:Dictionary,seed_value:int,depth:int)->void:
+	var legacy:Dictionary=state.get_or_add("legacy_loot_ids",{})
+	if not state.get("loot_rules_v2",false):
+		# Preserve loot that an existing save had already exposed or partially
+		# claimed. Never replace or regenerate those saved rewards.
+		for key in ["broken","opened","loot_taken"]:
+			for id in state.get(key,{}): legacy[id]=true
+		state.loot_rules_v2=true
+		state.rare_chests_v2=false
+	var locked_ids:Dictionary={}
+	if state.get("rare_chests_v2",false) and not plan.containers.is_empty():
+		var candidates:Array=plan.containers.filter(func(c):return plan.props.any(func(p):return p.get("cache_id","")==c.id))
+		if candidates.is_empty(): candidates=plan.containers.duplicate()
+		var rng:=_roll(seed_value,depth,73)
+		var primary:Dictionary=candidates.pop_at(rng.randi_range(0,candidates.size()-1))
+		var keep:Dictionary={primary.id:true}
+		# Leave one guaranteed accessible chest and occasionally one extra,
+		# explicitly locked iron chest (lock-opening mechanics are deferred).
+		if not candidates.is_empty() and rng.randf()<.33:
+			var extra:Dictionary=candidates[rng.randi_range(0,candidates.size()-1)]
+			keep[extra.id]=true
+			locked_ids[extra.id]=true
+		plan.containers=plan.containers.filter(func(c):return keep.has(c.id))
+		plan.props=plan.props.filter(func(p):return not p.has("cache_id") or keep.has(p.cache_id))
+	var caches:Dictionary={}
+	for cache:Dictionary in plan.containers:
+		caches[cache.id]=cache
+		if legacy.has(cache.id): continue
+		var cache_rng:=_roll(seed_value,depth,74,hash(String(cache.id)))
+		cache.locked=locked_ids.has(cache.id)
+		cache.loot=revised_prop_loot("chest",depth,cache_rng,cache.locked)
+		cache.loot_v2=true
+	for prop:Dictionary in plan.props:
+		if legacy.has(prop.id): continue
+		if prop.has("cache_id") and caches.has(prop.cache_id):
+			var cache:Dictionary=caches[prop.cache_id]
+			prop.locked=cache.get("locked",false)
+			if prop.locked: prop.breakable=false
+			prop.loot=cache.loot.duplicate()
+			prop.loot_v2=cache.get("loot_v2",false)
+		elif prop.kind!="brazier" and prop.kind!="explorer_remains":
+			assign_revised_loot(prop,seed_value,depth)
+
+
 static func _box_gap(box: Rect2, point: Vector2) -> float:
 	return point.distance_to(point.clamp(box.position,box.end))
 

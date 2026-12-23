@@ -30,7 +30,8 @@ kinds=[kind for group in groups for kind in json.loads(re.search(r"const "+group
 assert len(kinds)==len(set(kinds))
 opened_index=int(re.search(r"const OPEN_CHEST_SHAPE\s*:=\s*(\d+)",art)[1])
 depth_kinds=json.loads(re.search(r"const DEPTH_KINDS\s*:=\s*(\[[^\n]+\])",art)[1])
-assert opened_index==len(kinds) and len(rows)==len(kinds)+1+len(depth_kinds)
+locked_index=int(re.search(r"const LOCKED_CHEST_SHAPE\s*:=\s*(\d+)",art)[1])
+assert opened_index==len(kinds) and locked_index==len(kinds)+1+len(depth_kinds) and len(rows)==locked_index+1
 assert depth_kinds==["mineral_deposit","spider_cocoon","explorer_remains"]
 for row in rows:
  assert len(row)==4+20*int(row[0]) and len(row)<=4*w

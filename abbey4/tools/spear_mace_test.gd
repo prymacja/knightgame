@@ -312,7 +312,7 @@ func live()->void:
 		var force:=Cut.MACE_CHARGE_PUSH if charged else Cut.MACE_PUSH
 		check(is_equal_approx(first.hp,8.-damage) and second.hp==8.,"Mace did not stop on first physical target")
 		check(is_equal_approx(first.velocity.length(),force),"Mace knockback incorrect")
-		check(game._mace_recoiling() and game.mace_recoil_swing==game.swing_id and not scene.tracing and scene.traced_id==-1 and scene.sword_motion==null and float(game.light.get_shader_parameter("trail_alpha"))==0.,"Mace recoil did not clear damaging arc")
+		check(game._mace_recoiling() and game.mace_recoil_swing==game.swing_id and not scene.tracing and scene.traced_id==-1 and scene.sword_motion==null and scene.mace_impact_swing==game.swing_id and scene.mace_impact_texture==game.light.get_shader_parameter("trail_sheet") and float(game.light.get_shader_parameter("trail_alpha"))>0.,"Mace recoil did not clear damaging arc and retain only the visual impact ribbon")
 		check(is_equal_approx(game.inventory.condition_of("mace"),.99),"Mace wear treated multiple contacts as multiple strikes")
 		game._sweep()
 		var impact_phase:float=game.swing_phase()

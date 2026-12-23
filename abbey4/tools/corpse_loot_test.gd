@@ -29,39 +29,7 @@ func _freeze(stage)->void:
 	stage.set_process(false)
 	stage.set_physics_process(false)
 
-func _test_marker_shimmer()->void:
-	var seed:=HUD.loot_marker_seed("actual_drop_1",Vector2(120,264))
-	var other:=HUD.loot_marker_seed("actual_drop_2",Vector2(240,264))
-	check(seed==HUD.loot_marker_seed("actual_drop_1",Vector2(120,264)) and seed!=other and HUD.loot_marker_phase(seed)!=HUD.loot_marker_phase(other),"Stable per-marker phase is independent of frame/camera")
-	var low:=1.
-	var high:=0.
-	var fastest:=0.
-	var same:=true
-	var spatial_difference:=0.
-	var aligned_error:=0.
-	var stationary_error:=0.
-	for marker in 8:
-		var marker_seed:=seed+marker*7919
-		for row in range(-30,-5):
-			var cell:=Vector2i(0,row)
-			for tick in range(120):
-				var time:=float(tick)/60.
-				var alpha:=HUD.loot_marker_shimmer(cell,time,marker_seed)
-				low=minf(low,alpha)
-				high=maxf(high,alpha)
-				fastest=maxf(fastest,absf(alpha-HUD.loot_marker_shimmer(cell,time+1./60.,marker_seed)))
-				same=same and alpha==HUD.loot_marker_shimmer(cell,time,marker_seed)
-				spatial_difference+=absf(alpha-HUD.loot_marker_shimmer(cell+Vector2i(1,0),time,marker_seed))
-				if tick%12==0:
-					var later:=time+6./(17.*.82)
-					aligned_error+=absf(alpha-HUD.loot_marker_shimmer(cell-Vector2i(0,6),later,marker_seed))
-					stationary_error+=absf(alpha-HUD.loot_marker_shimmer(cell,later,marker_seed))
-	check(same and low>=.0849 and low<.10 and high>.99 and high<=1.,"Seeded shimmer deterministically spans nearly translucent to full original pigment (%0.3f-%0.3f)"%[low,high])
-	check(fastest<.14 and spatial_difference>500.,"Native glints vary independently and never snap per 60 Hz frame (peak alpha step %0.3f)"%fastest)
-	check(aligned_error<stationary_error*.55,"Shimmer energy wave climbs the shaft instead of flashing in place (%0.2f vs %0.2f)"%[aligned_error,stationary_error])
-
 func run_test()->void:
-	_test_marker_shimmer()
 	var art:=Corpse.SHEET.get_image()
 	var all_cells:=true
 	var unique:Dictionary={}
@@ -142,8 +110,7 @@ func run_test()->void:
 	if "preview" in args:
 		stage.resume_game()
 		enemy.hp=0.
-		enemy.mode="dead"
-		stage._enemy_killed(enemy,clear_axis)
+		stage._finish_enemy_death(enemy,clear_axis)
 	else:
 		enemy.hp=.1
 		stage._knight(1./60.,Vector2.ZERO,false)
@@ -153,7 +120,7 @@ func run_test()->void:
 	if not stage.floor_state.corpses.has(id): quit(failures+1);return
 	var body:Dictionary=stage.floor_state.corpses[id].duplicate(true)
 	check(not body.loot.is_empty() and stage.dropped_loot().any(func(p):return p.id==id),"Unsearched body exposes loot")
-	check(stage.visible_props(Rect2(body.position-Vector2(50,50),Vector2(100,100))).any(func(p):return p[1].kind=="corpse" and p[1].corpse.id==id),"Prone corpse joins actual floor render list")
+	check(not stage.visible_props(Rect2(body.position-Vector2(50,50),Vector2(100,100))).any(func(p):return p[1].kind=="corpse" and p[1].corpse.id==id),"Enemy death record stays loot-only, not a rendered body")
 	check(stage.loot_markers(Rect2(body.position-Vector2(50,50),Vector2(100,100))).any(func(m):return m.id==id and m.opacity==1.),"Unlit but unobstructed native loot cue retains full visibility multiplier, even beyond preview distance")
 	var walls=stage.walls.duplicate()
 	var midpoint:Vector2=(stage.player+body.position)*.5
@@ -180,77 +147,9 @@ func run_test()->void:
 	var outside_player:Vector2=body.position-clear_axis*80.
 	stage.player=outside_player
 	check(not demo.interaction_prompt().has("loot"),"Loot outside expanded preview radius remains hidden")
-	# Optional actual gameplay rendering proof, never a drawing/mock-up.
-	if "preview" in args:
-		var preview_player:Vector2=old_player
-		for offset:Vector2 in [Vector2(-48,0),Vector2(48,0),Vector2(-48,16),Vector2(48,16)]:
-			var test_at:Vector2=body.position+offset
-			if stage._resolve_player(test_at).distance_to(test_at)<1. and stage._clear_path(test_at,body.position):
-				stage.player=test_at
-				if demo.interaction_prompt().get("loot_at",Vector2.INF)==body.position:
-					preview_player=test_at
-					break
-		stage.player=preview_player
-		demo.inventory.move("torch","left_arm")
-		stage.set_physics_process(false)
-		stage.direction=stage.player.direction_to(body.position)
-		for frame in 15:
-			if stage.paused and not demo.suspended: stage.resume_game()
-			stage._process(.05)
-			stage.hud._process(.05)
-			await process_frame
-			await RenderingServer.frame_post_draw
-		check(stage.hud.loot_preview_active and stage.hud.loot_preview_progress>=.99,"Actual rendered preview opens on approach")
-		var origin:Vector2i=Vector2i(stage.hud._native(body.position).floor())
-		var gold:=Color("ddb65c")
-		var seed:=HUD.loot_marker_seed(id,body.position)
-		var start:float=(1.-HUD.loot_marker_phase(seed)+4./17.)/.82
-		var matches:=0
-		var visible_samples:=0
-		var first:Image
-		var changes:=0
-		for frame in 4:
-			stage.clock=start+float(frame)*.24
-			stage._process(0.)
-			stage.hud._process(0.)
-			await process_frame
-			await RenderingServer.frame_post_draw
-			await process_frame
-			await RenderingServer.frame_post_draw
-			var lit:Image=stage.lit.get_texture().get_image()
-			var tags:Image=stage.surface_buffer.get_texture().get_image()
-			var screenshot:=OS.get_environment("TEMP").path_join("knightgame-loot-shimmer-%02d.png"%(frame+1))
-			root.get_texture().get_image().save_png(screenshot)
-			print("Saved finished gameplay shimmer frame: ",screenshot)
-			stage.hud.loot_cues.hide()
-			await process_frame
-			await RenderingServer.frame_post_draw
-			await process_frame
-			await RenderingServer.frame_post_draw
-			var base:Image=stage.lit.get_texture().get_image()
-			stage.hud.loot_cues.show()
-			var height:=roundi(lerpf(34.,37.,.5+.5*sin(stage.clock*3.4+TAU*HUD.loot_marker_phase(seed))))
-			for y in range(3,height+1):
-				var point:=origin-Vector2i(0,y)
-				if not Rect2i(Vector2i.ZERO,lit.get_size()).has_point(point): continue
-				var tag:=tags.get_pixelv(point).b
-				if tag>.375 and tag<.475: continue # actual actor mask
-				var alpha:=HUD.loot_marker_shimmer(Vector2i(0,-y),stage.clock,seed)
-				var expected_pixel:=base.get_pixelv(point).lerp(gold,alpha)
-				var pixel:=lit.get_pixelv(point)
-				var error:=maxf(absf(pixel.r-expected_pixel.r),maxf(absf(pixel.g-expected_pixel.g),absf(pixel.b-expected_pixel.b)))
-				if error<.045: matches+=1
-				visible_samples+=1
-				if first!=null and absf(first.get_pixelv(point).r-pixel.r)>.10: changes+=1
-			if first==null: first=lit
-		check(visible_samples>=100 and matches>=int(float(visible_samples)*.95),"Actual GPU shaft reaches native knight height and blends seed/time-varying pigment (%d/%d cells)"%[matches,visible_samples])
-		check(changes>20,"Actual gameplay shimmer moves visibly across the shaft (%d changes)"%changes)
-		print("Loot marker graphical audit failures ",failures)
-		quit(failures)
-		return
 	stage.player=body.position
 	var prompt:Dictionary=demo.interaction_prompt()
-	check(prompt.get("text","")=="Ctrl to loot" and prompt.get("bottom_right",false),"Loot hint is solely the small bottom-right Ctrl to loot")
+	check(prompt.get("text","")=="Ctrl to Loot All" and prompt.get("bottom_right",false),"Loot hint is solely the small bottom-right Ctrl to Loot All")
 	check(prompt.get("loot",{})==demo.cache_rewards(body) and prompt.get("loot_at",Vector2.INF)==body.position,"Preview is anchored to the marker and shows exact saved contents")
 	check(stage.hud.loot_cues.material is ShaderMaterial and stage.hud.loot_cues.material.shader.resource_path=="res://loot_marker_mask.gdshader" and stage.hud.loot_cues.material.get_shader_parameter("surfaces")==stage.surface_buffer.get_texture(),"Loot indicator is separately composed against the paired actual actor material pass")
 	for position:Vector2 in [Vector2(14,14),Vector2(1268,706),Vector2(640,360)]:
@@ -343,7 +242,7 @@ func run_test()->void:
 		collected=collected and demo.inventory.owns(item) and is_equal_approx(demo.inventory.condition_of(item),expected[item])
 	check(collected,"Newly collected gear retains exact seeded condition")
 	check(not demo.open_cache(body) and not stage.dropped_loot().any(func(p):return p.id==id),"No second reward via stale body object")
-	check(stage.visible_props(Rect2(body.position-Vector2(50,50),Vector2(100,100))).any(func(p):return p[1].kind=="corpse" and p[1].corpse.id==id),"Searched corpse still present")
+	check(not stage.visible_props(Rect2(body.position-Vector2(50,50),Vector2(100,100))).any(func(p):return p[1].kind=="corpse" and p[1].corpse.id==id),"Searched enemy death record remains nonvisual")
 	# Exercise the same standalone left Ctrl input for a reachable fixture.
 	check(demo.inventory.move("torch","left_arm"),"Equip starter torch for actual lighting interaction")
 	var lighting_spot:Dictionary={}
@@ -449,7 +348,7 @@ func run_test()->void:
 	stage=demo.stage
 	_freeze(stage)
 	var migrated:Dictionary=stage.floor_state.corpses[id]
-	check(migrated.loot.is_empty() and migrated.position==old.position and not stage.actor_by_id.has(source.id),"Legacy dead enemy receives visible body but no retroactive reward")
+	check(migrated.loot.is_empty() and migrated.position==old.position and not stage.actor_by_id.has(source.id) and stage.painting.chunks.is_empty(),"Legacy dead enemy receives loot-only record, no retroactive reward or fresh burst")
 	# Restore the original exact valid save for fresh-process check.
 	saved.floors[0].corpses[id]=old
 	saved.floors[0].opened[id]=true

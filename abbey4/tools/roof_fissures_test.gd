@@ -55,10 +55,20 @@ func run_test()->void:
 			var r:float=f.radius
 			check(Layout.BOUNDS.grow(-r).has_point(p) and Roof._clear(p,r+8.,plan,Layout.BOUNDS),"Pool and light clear of solids")
 			check(f.rise>=76. and absf(f.slant)>0.,"Tall slightly oblique native shaft")
-			var core:=Roof.local_wear(p,fissures,.65)
-			var mid:=Roof.local_wear(p+Vector2(r*1.35,0),[f],.65)
-			var distant:=Roof.local_wear(p+Vector2(r*2.3,0),[f],.65)
-			check(core>1.8 and core>mid and mid>.65 and is_equal_approx(distant,.65),"Wear feathered from pool to original baseline")
+			check(f.puddles.size()>=3 and f.puddles.size()<=5,"Several dispersed pools around each source")
+			var extents:Dictionary={}
+			for pool:Dictionary in f.puddles:
+				var center:Vector2=pool.position
+				var extent:Vector2=pool.extent
+				extents[extent]=true
+				check(center.distance_to(p)>=10. and center.distance_to(p)<=120. and extent.x<=48. and extent.y<=34.,"Shifted puddles remain small and scattered")
+				check(Roof._clear(center,maxf(extent.x,extent.y)*.5+4.,plan,Layout.BOUNDS),"Puddle avoids solid ground geometry")
+				var only:Array=[{"puddles":[pool]}]
+				var core:=Roof.local_wear(center,only,.65)
+				var mid:=Roof.local_wear(center+Vector2(extent.x*.70,0),only,.65)
+				var distant:=Roof.local_wear(center+Vector2(extent.x*1.1,0),only,.65)
+				check(core>1.8 and core>mid and mid>.65 and is_equal_approx(distant,.65),"Wear feathered around each patch into original baseline")
+			check(extents.size()>=2,"Puddle dimensions vary")
 	change_scene_to_file("res://game_flow.tscn")
 	await process_frame
 	await process_frame
@@ -78,6 +88,8 @@ func run_test()->void:
 	var saved:Array=game.roof_fissures.duplicate(true)
 	check(saved.size()>=2 and game.painting.tiles.roof_fissures==saved,"Live floor binds static roof puddles")
 	check(game.light.get_shader_parameter("roof_count")==saved.size(),"Production lighting uses real aperture count")
+	check(game.light.get_shader_parameter("roof_puddle_count")==Roof.puddles(saved).size(),"Live shader binds all independent Wear patches")
+	check(float(game.light.get_shader_parameter("roof_light_radius"))==game.FIXTURE_RADII.campfire and float(game.light.get_shader_parameter("roof_light_height"))==game.CAMP_EMITTER_HEIGHT,"Roof uses same real-light radius and emitter height as bonfire")
 	if saved.is_empty():
 		quit(failures+1)
 		return
@@ -107,12 +119,16 @@ func run_test()->void:
 		var relief:Texture2D=game.light.get_shader_parameter("flagstones")
 		var map:=relief.get_image()
 		var center:=Vector2i(((p-Layout.BOUNDS.position)*.5).round())
-		var water_count:=0
-		for y in range(-9,10):
-			for x in range(-15,16):
-				var color:=map.get_pixelv(center+Vector2i(x,y))
-				if color.r<.1 and color.b>.55: water_count+=1
-		check(water_count>45,"Real baked puddle material immediately beneath fissure")
+		var registered:=0
+		for pool:Dictionary in Roof.puddles(saved):
+			var at:=Vector2i(((Vector2(pool.position)-Layout.BOUNDS.position)*.5).round())
+			var water_count:=0
+			for y in range(-3,4):
+				for x in range(-5,6):
+					var color:=map.get_pixelv(at+Vector2i(x,y))
+					if color.r<.1 and color.b>.55: water_count+=1
+			if water_count>8: registered+=1
+		check(registered>=Roof.puddles(saved).size()-1,"All scattered puddle masks use real native water tags")
 		var stone_count:=0
 		for y in range(-32,33,3):
 			for x in range(-32,33,3):
@@ -133,10 +149,64 @@ func run_test()->void:
 		var lnight:=point_mean(night,game,p,8)
 		print("Roof pool luminance day/dusk/night: ",lday,", ",ldusk,", ",lnight)
 		check(lday>ldusk+.02 and ldusk>lnight+.02,"Actual GPU pool illuminates and smoothly dims")
-		var beam_at:=p+Vector2(float(fissure.slant)*.5,-float(fissure.rise)*.5)
+		var axis:Vector2=game.wall_eye()+(p+Vector2(fissure.slant,-fissure.rise)-game.wall_eye())/.11-p
+		axis.y=minf(axis.y,-maxf(170.,absf(axis.x)*.70))
+		axis.x=clampf(axis.x,axis.y*.40,-axis.y*.40)
+		var direction:Vector2=axis.normalized()
+		var beam_at:Vector2=p+direction*82.
 		check(point_mean(day,game,beam_at,4)>point_mean(night,game,beam_at,4)+.04,"Visible volumetric shaft independent of lantern")
-		check(absf(point_mean(day,game,p+Vector2(0,100),4)-point_mean(night,game,p+Vector2(0,100),4))<.035,"No broad whole-room daylight")
-		check(point_mean(day,game,p+Vector2(1.05*float(fissure.radius),0),3)>point_mean(night,game,p+Vector2(1.05*float(fissure.radius),0),3)+.025,"Daylight illuminates worn paving beyond the puddle")
+		var beyond:Vector2=p+direction*(float(fissure.rise)+38.)
+		check(point_mean(day,game,beyond,3)>point_mean(night,game,beyond,3)+.025,"Shaft extends beyond the former fixed-height cutoff")
+		var illuminated:=0
+		for ray in range(12):
+			var q:=p+Vector2.from_angle(ray*TAU/12.)*105.
+			if Roof._clear(q,8.,game.plan,Layout.BOUNDS) and game._walls_clear(p,q):
+				if point_mean(day,game,q,3)>point_mean(night,game,q,3)+.05: illuminated+=1
+		check(illuminated>=2,"Actual room light reaches paving far beyond the puddles")
+		# Stationary noon with no lit carried wick or fixtures: changing
+		# the shader clock cannot flicker the roof's own source.
+		demo.run.minutes=12.*60.
+		await settle(game)
+		game.light.set_shader_parameter("wick",Vector3(0.,0.,0.))
+		game.light.set_shader_parameter("clock",0.)
+		for t in range(3): await process_frame
+		await RenderingServer.frame_post_draw
+		var lit_a:=game.lit.get_texture().get_image() as Image
+		game.light.set_shader_parameter("clock",17.31)
+		for t in range(3): await process_frame
+		await RenderingServer.frame_post_draw
+		var lit_b:=game.lit.get_texture().get_image() as Image
+		check(absf(point_mean(lit_a,game,p,5)-point_mean(lit_b,game,p,5))<.005,"No source flicker during noon")
+		# Isolate one real source, close a physical blocker on its ray and
+		# check the same actual ground texel. The scene image does not change;
+		# only the normal production wall shadow uniforms are modified.
+		var q:=Vector2.INF
+		for offset:Vector2 in [Vector2(80,0),Vector2(-80,0),Vector2(40,70),Vector2(-40,70),Vector2(0,80)]:
+			var candidate:=p+offset
+			if Roof._clear(candidate,10.,game.plan,Layout.BOUNDS) and game._walls_clear(p,candidate):
+				q=candidate
+				break
+		check(q.is_finite(),"Find genuine unobstructed ground sample for real shadow comparison")
+		if q.is_finite():
+			game.light.set_shader_parameter("roof_count",1)
+			game.light.set_shader_parameter("wick",Vector3(0.,0.,0.))
+			for t in range(3): await process_frame
+			await RenderingServer.frame_post_draw
+			var open_image:=game.lit.get_texture().get_image() as Image
+			var wall_uniform:PackedVector4Array=game.light.get_shader_parameter("walls")
+			var blocked_walls:=wall_uniform.duplicate()
+			var mid:Vector2=(p+q)*.5
+			blocked_walls[0]=Vector4(mid.x-20.,mid.y-20.,mid.x+20.,mid.y+20.)
+			game.light.set_shader_parameter("walls",blocked_walls)
+			for t in range(3): await process_frame
+			await RenderingServer.frame_post_draw
+			var blocked_image:=game.lit.get_texture().get_image() as Image
+			var open_lum:=point_mean(open_image,game,q,3)
+			var blocked_lum:=point_mean(blocked_image,game,q,3)
+			print("Roof actual shadow luminance exposed/occluded: ",open_lum," / ",blocked_lum)
+			check(open_lum>blocked_lum+.035,"Real shadow blocker attenuates the white roof source")
+			game.light.set_shader_parameter("walls",wall_uniform)
+			game.light.set_shader_parameter("roof_count",saved.size())
 		# A separate normal-play capture with the torch in hand.
 		game.inventory.body.right_arm="torch"
 		game.inventory.set_condition("torch",1.)

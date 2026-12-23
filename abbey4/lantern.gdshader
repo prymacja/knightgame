@@ -18,11 +18,15 @@ uniform vec4 fixtures[8];
 uniform vec3 fixture_grounds[8];
 uniform float saturation=1.;
 uniform float wear=1.;
-// Floor one only: ground xy, pool radius, projected beam rise.
+// Floor one only: light landing xy, shaft radius, roof-axis northward rise.
 uniform int roof_count=0;
 uniform vec4 roof_fissures[3];
 uniform float roof_slants[3];
 uniform float roof_daylight=0.;
+uniform float roof_light_radius=360.;
+uniform float roof_light_height=30.;
+uniform int roof_puddle_count=0;
+uniform vec4 roof_puddles[15];
 uniform sampler2D trail_sheet : filter_nearest, repeat_disable;
 uniform sampler2D trail_shield_mask : filter_nearest, repeat_disable;
 uniform bool trail_shield_front=false;
@@ -333,6 +337,13 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		n=shape;
 		mat=vec3(.18,.67,0.);
 		ior=1.48;
+		// Locked chests have authored cool-neutral iron bands and rivets.
+		// Distinguish those pixels from the brown wood using their pigment;
+		// both still use the real registered normal and height data.
+		if (solid_prop_kinds[prop_index]==27 && paper.b>=paper.r*.94 && paper.g>=paper.r*.99) {
+			mat=vec3(.72,.36,.15);
+			ior=2.2;
+		}
 	} else if (bones) {
 		owner=30;
 		receiver.y=clamp(world.y+24.,regent.y-45.,regent.y+122.);
@@ -434,34 +445,60 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	if (projected) plane+=vec2(3.,7.)*round(dot(receiver,facing))+facing*137.;
 	vec2 wear_uv=(plane+vec2(128.,2048.))/vec2(2048.,3072.);
 	float amount=wear;
-	// Feather the same existing Wear field around each permanent pool.
-	// Light intensity is independent of the wear slider and calendar
-	// fading never changes the underlying wet ground.
-	float roof_wear=0., roof_direct=0., roof_scatter=0.;
-	for (int i=0;i<3 && i<roof_count;i++) {
-		vec4 fissure=roof_fissures[i];
-		vec2 local_roof=world-fissure.xy;
-		float radius_roof=fissure.z;
-		float radial=length(local_roof/vec2(radius_roof*2.2,radius_roof*1.6));
-		roof_wear=max(roof_wear,1.25*(1.-smoothstep(.35,1.,radial)));
-		if (roof_daylight<=0. || stone || cap || lintel) continue;
-		vec2 floor_roof=receiver-fissure.xy;
-		float pool_distance=length(floor_roof/vec2(radius_roof*1.8,radius_roof*1.35));
-		roof_direct=max(roof_direct,1.-smoothstep(.14,1.,pool_distance));
-		// Native-screen projection of several slightly separated shafts.
-		// Narrow higher up, broad where the streaks reach the damp floor.
-		float t=-local_roof.y/fissure.w;
-		if (t<=0. || t>=1.) continue;
-		float center_x=roof_slants[i]*t;
-		float width=mix(radius_roof*.85,radius_roof*.28,t);
-		float off=(local_roof.x-center_x)/width;
-		float edge=1.-smoothstep(.70,1.0,abs(off));
-		float strands=max(1.-smoothstep(.10,.29,abs(off+.52)),
-			max(1.-smoothstep(.13,.33,abs(off-.05)),.68*(1.-smoothstep(.07,.22,abs(off-.58)))));
-		float vertical=smoothstep(.0,.13,t)*(1.-smoothstep(.84,1.,t));
-		roof_scatter=max(roof_scatter,edge*vertical*(.23+.77*strands));
+	// Damp patches have their own feathered Wear, independent of the shaft
+	// landing position or calendar; no hard-edged wear rectangles.
+	float roof_wear=0., roof_scatter=0.;
+	if (!stone && !cap && !lintel) {
+		for (int i=0;i<15 && i<roof_puddle_count;i++) {
+			vec4 pool=roof_puddles[i];
+			vec2 local_pool=world-pool.xy;
+			vec2 radius_pool=pool.zw*vec2(1.05,1.35);
+			if (any(greaterThan(abs(local_pool),radius_pool))) continue;
+			float radial=length(local_pool/radius_pool);
+			roof_wear=max(roof_wear,1.25*(1.-smoothstep(.24,1.,radial)));
+		}
+		amount+=roof_wear;
 	}
-	if (!stone && !cap && !lintel) amount+=roof_wear;
+	// Project the axis from the actual ground point toward a roof opening.
+	// Its virtual upper endpoint lies close to the same eye plane as the
+	// projected masonry. Extrapolate past that endpoint to the screen edge,
+	// rather than stopping the visible shaft at an arbitrary screen height.
+	if (roof_daylight>0.) for (int i=0;i<3 && i<roof_count;i++) {
+		vec4 fissure=roof_fissures[i];
+		// Fade only the visible dust shaft when its landing lies beyond the
+		// camera crop; the physical white light is still active off screen.
+		vec2 view_center=camera+1./pixel_size;
+		vec2 view_half=vec2(span)/pixel_size;
+		vec2 outside=abs(fissure.xy-view_center)-view_half;
+		float crop_fade=1.-smoothstep(8.,40.,max(outside.x,outside.y));
+		if (crop_fade<=0.) continue;
+		vec2 roof_ground=fissure.xy+vec2(roof_slants[i],-fissure.w);
+		float roof_height=eye_height*.89;
+		float factor=max(.08,1.-roof_height/eye_height);
+		vec2 apex=perspective ? eye+(roof_ground-eye)/factor : roof_ground;
+		vec2 axis=apex-fissure.xy;
+		// Always lead upward out of the picture, even when the camera
+		// moves beyond the projected opening, but retain parallax in X.
+		axis.y=min(axis.y,-max(170.,abs(axis.x)*.70));
+		axis.x=clamp(axis.x,axis.y*.40,-axis.y*.40);
+		vec2 direction=normalize(axis);
+		vec2 side=vec2(-direction.y,direction.x);
+		vec2 local=world-fissure.xy;
+		float along=dot(local,direction);
+		if (along<=0.) continue;
+		float width=mix(fissure.z*.61,fissure.z*.40,smoothstep(0.,172.,along))+min(5.,along*.012);
+		float across=dot(local,side)/width;
+		if (abs(across)>=1.) continue;
+		float fraction=along/max(1.,length(axis));
+		float projected_height=roof_height*fraction/max(.001,factor+fraction*(1.-factor));
+		// An actual foreground wall or object can interrupt the beam.
+		if ((stone || cap || lintel || solid_prop || actor || hero || prop) && height>projected_height+5.) continue;
+		float edge=1.-smoothstep(.68,1.,abs(across));
+		float strands=max(1.-smoothstep(.09,.30,abs(across+.48)),
+			max(.90*(1.-smoothstep(.11,.33,abs(across+.02))),.62*(1.-smoothstep(.055,.20,abs(across-.59)))));
+		float floor_fade=smoothstep(1.,max(13.,fissure.z*.56),along);
+		roof_scatter=max(roof_scatter,edge*floor_fade*crop_fade*(.17+.83*strands));
+	}
 	vec3 coating=texture(weather_map,wear_uv+(stone ? vec2(.37,.21) : vec2(0.))).rgb;
 	if (projected) {
 		vec2 offset=stride*.3/vec2(2048.,3072.);
@@ -628,9 +665,14 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 			(.045+streak*(.60+1.26*smoothstep(.76,.97,water)));
 	}
 	vec3 fixture_light=vec3(0.);
-	for (int i=0; i<fixture_count; i++) {
-		vec4 lamp=fixtures[i];
-		vec3 ground=fixture_grounds[i];
+	int active_roof=roof_daylight>0. ? roof_count : 0;
+	for (int i=0; i<11 && i<fixture_count+active_roof; i++) {
+		bool daylight_source=i>=fixture_count;
+		int source_index=clamp(i-fixture_count,0,2);
+		int fixture_index=clamp(i,0,7);
+		vec2 opening=roof_fissures[source_index].xy;
+		vec4 lamp=daylight_source ? vec4(opening-vec2(0.,roof_light_height),roof_light_radius,roof_light_height) : fixtures[fixture_index];
+		vec3 ground=daylight_source ? vec3(opening,-1.) : fixture_grounds[fixture_index];
 		vec2 offset=ground.xy-receiver;
 		vec3 ray=vec3(offset.x,lamp.w-height,offset.y);
 		// Attenuate from the wick's 3D position. Raising a sconce must
@@ -643,9 +685,15 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		if (wall_face) seen*=smoothstep(0.,14.,dot(offset,facing));
 		float incidence=(wall_face || prop || fixture_flame || lamp.z<100.) ? 1. : mix(.27,1.,max(0.,dot(shape,normalize(vec3(offset,lamp.w-height)))));
 		float strength=pow(1.-smoothstep(0.,lamp.z,gap),1.6)*seen*brightness*incidence;
-		strength*=.88+.09*sin(clock*7.+lamp.x)+.04*sin(clock*15.+lamp.y);
-		if (i==campfire_fixture) strength*=campfire_power;
-		vec3 tint=mix(vec3(1.34,.73,.32),firelight,clamp((lamp.z-82.)/170.,0.,1.));
+		if (daylight_source) {
+			// Same shadow-aware falloff, output and radius as the bonfire,
+			// but steady (its mean intensity) and neutral white.
+			strength*=.88*campfire_power*roof_daylight;
+		} else {
+			strength*=.88+.09*sin(clock*7.+lamp.x)+.04*sin(clock*15.+lamp.y);
+			if (i==campfire_fixture) strength*=campfire_power;
+		}
+		vec3 tint=daylight_source ? vec3(1.) : mix(vec3(1.34,.73,.32),firelight,clamp((lamp.z-82.)/170.,0.,1.));
 		fixture_light+=strength*tint;
 		light+=strength*tint;
 		gloss+=shine(n,wall_face ? vec2(facing.x==0. ? ray.x : ray.z,ray.y) : offset,mat.g,ior)*strength*tint*mat.r*specular_strength;
@@ -677,14 +725,6 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		vec2 incident=wall_face ? vec2(facing.x==0. ? ray.x : ray.z,ray.y)*.86 : ray.xz;
 		gloss+=shine(n,incident,mat.g,ior)*power*vec3(1.08,.72,.39)*mat.r*specular_strength;
 	}
-	// Skylight illuminates a bounded floor footprint, not the whole scene.
-	// A soft neutral-yellow daylight lobe contrasts the warm carried flame.
-	float sky_power=roof_direct*roof_daylight*brightness*1.85;
-	if (sky_power>0.) {
-		vec3 daylight_tint=vec3(1.04,1.00,.82);
-		light+=sky_power*daylight_tint;
-		if (water>0.) gloss+=sky_power*water*.19*daylight_tint*specular_strength;
-	}
 	if (cutaway>0.) gloss*=smoothstep(0.,.1,sight);
 
 	// The raised crest catches the available lamp/sky light, while its
@@ -707,7 +747,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	// A faint volumetric veil; architecture masks it rather than
 	// allowing a painted polygon to leak across projected masonry.
 	if (roof_scatter>0. && !ceiling && !held_flame && !ember)
-		c+=vec3(.25,.22,.16)*roof_scatter*roof_daylight*brightness;
+		c+=vec3(.21,.21,.21)*roof_scatter*roof_daylight*brightness;
 	if (ceiling) c=ink*light*cutaway;
 	if (prop || fixture_flame) {
 		// A mount can ignore its support to receive light, but the
@@ -811,7 +851,7 @@ void fragment() {
 	if (roof_daylight>0.) { for (int i=0;i<3 && i<roof_count;i++) {
 		vec4 aperture=roof_fissures[i];
 		vec2 gap=world-aperture.xy;
-		near_roof=near_roof || (abs(gap.x)<max(aperture.z*2.,abs(roof_slants[i])+aperture.z) && gap.y > -aperture.w-4. && gap.y < aperture.z*1.35);
+		near_roof=near_roof || length(gap)<roof_light_radius+64. || gap.y<0.;
 	} }
 	// Only the zoom crop and its filter border are displayed.
 	if ((perspective && any(greaterThan(abs(uv-.5),vec2(span*.5)+3./RES))) ||

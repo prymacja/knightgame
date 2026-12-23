@@ -208,7 +208,7 @@ func run_test()->void:
 	var chest:Dictionary={}
 	for cache:Dictionary in stage.plan.containers:
 		var candidate:Dictionary=stage.prop_for_id(cache.id)
-		if not candidate.is_empty() and demo.cache_rewards(candidate).size()>=2:
+		if not candidate.is_empty() and not candidate.get("locked",false) and demo.cache_rewards(candidate).size()>=2:
 			chest=candidate
 			break
 	check(not chest.is_empty(),"Generated real chest has more than one reward stack")

@@ -199,7 +199,7 @@ func arena()->void:
 		check(found,"Live thrust interacts with independent native "+id+" silhouette")
 		if found:
 			g._sweep()
-			check(d.hp<=0. and d.mode=="dead" and d.timer>.0,"New enemy enters native Fall on death")
+			check(d.hp<=0. and d.mode=="dead" and d.timer==0. and not p.chunks.is_empty(),"New enemy explodes immediately into native pigment fragments on death")
 		g.attack_pose_hold=false
 		g.swing=0.
 		g.enemies.clear()
@@ -274,7 +274,7 @@ func expedition()->void:
 	actual.recoil_facing=Vector2.UP
 	stage._enemy_killed(actual,Vector2.RIGHT)
 	var body:Dictionary=stage.floor_state.corpses.get("corpse_"+source.id,{})
-	check(not body.is_empty() and body.sprite=="drake" and body.heading==6,"Drake has persistent native corpse facing")
+	check(not body.is_empty() and body.sprite=="drake" and body.heading==6,"Drake loot ledger retains native death facing")
 	# Debug-spawned creatures must persist independently from generated
 	# IDs, just like the existing spawn records. Use legal room centres.
 	var spawned:Dictionary={}
@@ -302,7 +302,7 @@ func expedition()->void:
 	stage=demo.stage
 	stage.set_process(false)
 	stage.set_physics_process(false)
-	check(stage.plan==original and stage.floor_state.corpses.get(body.id,{})==body and not stage.actor_by_id.has(body.source_enemy),"Revisited native corpse and ID remain exact")
+	check(stage.plan==original and stage.floor_state.corpses.get(body.id,{})==body and not stage.actor_by_id.has(body.source_enemy),"Revisited native death ledger and ID remain exact")
 	if not spawned.is_empty():
 		check(stage.actor_by_id.has(spawned.id) and stage.actor_by_id[spawned.id].creature=="small_demon" and stage.floor_state.spawned_enemies.has(spawned),"Revisit restores living debug creature identity and record")
 	# Simulate a previously visited nine-floor record from before this
@@ -314,5 +314,6 @@ func expedition()->void:
 	stage=demo.stage
 	stage.set_process(false)
 	stage.set_physics_process(false)
-	check(stage.plan==expected and not stage.floor_state.has("recovered_enemy_pool_v1"),"Previously visited nine-floor record regenerated exactly")
+	Layout.apply_loot_rules(expected,stage.floor_state.duplicate(true),42,4)
+	check(stage.plan==expected and not stage.floor_state.has("recovered_enemy_pool_v1"),"Previously visited nine-floor record regenerated exactly with current unopened-loot migration")
 	check(not stage.enemies.any(func(d):return Kind.known(d.creature)),"Legacy population unchanged")

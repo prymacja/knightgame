@@ -41,11 +41,12 @@ var roof_fissures:Array=[]
 
 func _draw_roof_puddles()->void:
 	for fissure:Dictionary in roof_fissures:
-		var center:Vector2=fissure.position
-		var extent:=Vector2(fissure.radius*1.75,fissure.radius*1.3).snapped(Vector2(2,2))
-		var dice:=RandomNumberGenerator.new()
-		dice.seed=int(fissure.seed)
-		Wear.puddle(self,_material_canvas(),Rect2(center-extent*.5,extent),dice)
+		for pool:Dictionary in fissure.puddles:
+			var center:Vector2=pool.position
+			var extent:Vector2=pool.extent
+			var dice:=RandomNumberGenerator.new()
+			dice.seed=int(pool.seed)
+			Wear.puddle(self,_material_canvas(),Rect2(center-extent*.5,extent),dice)
 const LIQUID_BIN:=32.
 var water_rows:Array[Rect2]=[]
 var water_bins:Dictionary={}
@@ -222,10 +223,10 @@ func bleed(at: Vector2, severity:float, hit:bool) -> void:
 		remains=remains.slice(350)
 	queue_redraw()
 
-func spill(at: Vector2, axis: Vector2, large: bool) -> void:
+func spill(at: Vector2, axis: Vector2, large: bool, size_scale:=1.) -> void:
 	var dice := RandomNumberGenerator.new()
 	dice.randomize()
-	var radius := dice.randf_range(26.,35.)*(1.46 if large else 1.)
+	var radius := dice.randf_range(26.,35.)*(1.46 if large else 1.)*size_scale
 	var center := at+axis*4.
 	# Overlapping washes let the paving show through the thinner patches.
 	for j in 6:
