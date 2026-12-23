@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-23T03:27:55+01:00
+
+Fixed an orphaned Sprite Studio feedback label in read-only/standalone preview mode. Create feedback only alongside the actual Save & Equip action. The strict headless garment and independent hood audits now exit cleanly, with 583 and 478 checks and no renderer/resource leaks; no visual or gameplay changes.
+
+Affected paths: abbey4/sprite_studio.gd, documentation/update-log.md.
+
 ## 2026-12-23T03:20:00+01:00
 
 Loot preview proximity increased from 22 to 56 world units (corpse edge 15 to 44), independently of existing pickup reach. The marker stem now spans 34–37 native texels, about player height; material masking, 25% occluded visibility, fade, hover and bottom-right hint remain intact.

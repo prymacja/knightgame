@@ -2,7 +2,7 @@ extends PanelContainer
 
 signal closed
 var apply_loadout: Callable
-var feedback := Label.new()
+var feedback:Label
 const Rig = preload("res://wardrobe.gd")
 const Gear = preload("res://equipment_data.gd")
 const GOLD := Color("ceb17a")
@@ -192,6 +192,7 @@ func _ready() -> void:
 				if index>=0: options[hand].set_item_disabled(index,true)
 
 	if apply_loadout.is_valid():
+		feedback=Label.new()
 		var actions:=row(root,"")
 		feedback.text="Grants missing gear for free. Replaced items go to your backpack."
 		feedback.add_theme_color_override("font_color",GOLD)
