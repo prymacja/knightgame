@@ -150,6 +150,18 @@ func run()->void:
 			await RenderingServer.frame_post_draw
 			check(game.painting.knight.last[0]=="AtEase","Actual terrain renders "+weapon+" rest")
 			root.get_texture().get_image().save_png(OS.get_temp_dir().path_join("at-ease-dungeon-reworked-"+weapon+".png"))
+		for left in [false,true]:
+			game.direction=Vector2(1.,-1.).normalized() if left else Vector2(-1.,-1.).normalized()
+			for weapon in ["sword","mace","spear"]:
+				game.inventory.body.right_arm="plain_wooden_shield" if left else weapon
+				game.inventory.body.left_arm=weapon if left else "plain_wooden_shield"
+				game.ease.seconds=11.
+				game._process(.016)
+				game.painting.queue_redraw()
+				await process_frame
+				await RenderingServer.frame_post_draw
+				check(game.painting.knight.primary_arm_pose.get("far_rear",false),"Actual terrain shows tucked rear diagonal "+weapon)
+				root.get_texture().get_image().save_png(OS.get_temp_dir().path_join(("at-ease-dungeon-ne-left-" if left else "at-ease-dungeon-nw-right-")+weapon+".png"))
 		game.inventory.body.assign(saved_body)
 		game.player=saved_position
 		game.direction=saved_direction

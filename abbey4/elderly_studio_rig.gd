@@ -26,6 +26,7 @@ const BACK:=["..hhh..",".hh33h.","hHHHHhh","hHHHHhh","hHHhHhh",".hhhhh.","..111.
 var look:={"skin":0,"cloth":Color("67684a"),"hairstyle":"thinning","hair_color":Color("aaa59a")}
 var pixels:=Image.create_empty(144,162,false,Image.FORMAT_RGBA8)
 var relief:=Image.create_empty(144,162,false,Image.FORMAT_RGBA8)
+var front_braid_layer:=Image.create_empty(144,162,false,Image.FORMAT_RGBA8)
 var art:=ImageTexture.create_from_image(pixels)
 var spec:=ImageTexture.create_from_image(relief)
 var last:Array=[]
@@ -164,6 +165,7 @@ func render(clip:String,frame:int,heading:int,_clock:float=0.,_aim:=Vector2.ZERO
 	var front_top:=shoulder+f*1.75
 	var front_bottom:=hip+f*1.35
 	var rear:=fore.y<-.4
+	var front_braids:=long_style and hair_style.ends_with("_braided") and fore.y>.4
 	var reach_steps:Array=[10.,8.75,7.5,6.25,5.,6.5,8.,10.]
 	var tip:=r*5.9+f*(float(reach_steps[frame]) if walk else 7.)
 	# Quarter views that project forward and right in opposite screen
@@ -215,15 +217,38 @@ func render(clip:String,frame:int,heading:int,_clock:float=0.,_aim:=Vector2.ZERO
 	for x in range(-3,4):
 		dot(belt_center+Vector2(x,0),BOOTS[2 if x<0 else 1],LEATHER)
 	if fore.y>=-.4: dot(belt_center+f,WOOD[2],LEATHER)
-	# The chest locks belong over cloth but below the near sleeve, hand and cane.
-	if long_style and not rear:
+	# Loose locks and profile views keep the natural arm occlusion. In
+	# frontal views the two plaits sit over the front-facing sleeves.
+	if long_style and not rear and not front_braids:
 		LongHair.front_drape(pixels,relief,ANCHOR,(head+Vector2.DOWN).round(),fore,hair_style,look.hair_color,gait,front_top,front_bottom)
 	arm(near,shoulder,hip,f,r,grip,tip,gait,cloth,skin,false)
+	if front_braids:
+		paint_braids_over_sleeves((head+Vector2.DOWN).round(),fore,hair_style,look.hair_color,gait,front_top,front_bottom)
 	head_plate(head,fore,skin)
 	art.update(pixels)
 	spec.update(relief)
 	return true
 
+# Composite the exact native plaits over upper sleeves, but never over skin
+# (especially the gripping hand) or the visible cane. Treat its material
+# mask as the occlusion boundary rather than changing the walking joints.
+func protected_front_hair_material(m:Color)->bool:
+	if m.a<.99: return false
+	for keep in [FLESH,CANE_MAT]:
+		if absf(m.r-keep.r)<.006 and absf(m.g-keep.g)<.006 and absf(m.b-keep.b)<.006: return true
+	return false
+
+func paint_braids_over_sleeves(n:Vector2,fore:Vector2,style:String,dye:Color,gait:float,front_top:Vector2,front_bottom:Vector2)->void:
+	front_braid_layer.fill(Color.TRANSPARENT)
+	LongHair.front_drape(front_braid_layer,null,ANCHOR,n,fore,style,dye,gait,front_top,front_bottom)
+	var bounds:=front_braid_layer.get_used_rect()
+	for y in range(bounds.position.y,bounds.end.y):
+		for x in range(bounds.position.x,bounds.end.x):
+			var p:=Vector2i(x,y)
+			var ink:=front_braid_layer.get_pixelv(p)
+			if ink.a<=0. or protected_front_hair_material(relief.get_pixelv(p)): continue
+			pixels.set_pixelv(p,ink)
+			relief.set_pixelv(p,LongHair.MATERIAL)
 func arm(side:int,shoulder:Vector2,hip:Vector2,f:Vector2,r:Vector2,grip:Vector2,tip:Vector2,gait:float,cloth:Array,skin:Array,far:bool)->void:
 	var start:=shoulder+r*side*3.15
 	if side==1:

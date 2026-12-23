@@ -44,6 +44,29 @@ func run()->void:
 						for x in range(bounds.position.x,bounds.end.x):
 							if (r.pixels.get_pixel(x,y).a>0.)!=(r.relief.get_pixel(x,y).a>0.):same=false
 					check(same and bounds.position.y>0 and bounds.end.y<162,"Native pigment/material alignment and no clipping")
+					var affected:bool=(not left and heading==5) or (left and heading==7)
+					check(p.far_rear==affected,"Only the anatomically far rear diagonal uses tucked planting")
+					if affected:
+						var actual_foot:Vector2=r.ease_foot_contact(1)
+						check(p.ground.distance_to(actual_foot)<=2.2 and p.ground.y>=actual_foot.y,"Far rear weapon planted at actual foot, not behind its heel")
+						var axis:Vector2=p.axis
+						if weapon=="spear":axis/=1.42
+						elif weapon=="mace":axis/=.67
+						r.sheet.fill(Color.TRANSPARENT)
+						r.surface.fill(Color.TRANSPARENT)
+						r.held(weapon,p.held_anchor,axis,true)
+						var ink:=r.sheet.duplicate() as Image
+						if left:ink.flip_x()
+						var exposed:=0
+						var total:=0
+						var bb:=ink.get_used_rect()
+						for y in range(bb.position.y,bb.end.y):
+							for x in range(bb.position.x,bb.end.x):
+								var pigment:=ink.get_pixel(x,y)
+								if pigment.a<=0.:continue
+								total+=1
+								if pigment==r.pixels.get_pixel(x,y):exposed+=1
+						check(exposed>0 and exposed<total*.64,"Far body occludes most but not every weapon pixel: %s %s/%s"%[weapon,exposed,total])
 					if armor:
 						var row:int=["sword","mace","spear"].find(weapon)*2+int(left)
 						var crop:=Rect2i(Vector2i(Rig.ANCHOR)-Vector2i(23,60),Vector2i(46,66))
@@ -113,6 +136,25 @@ func run()->void:
 		await process_frame
 		check(studio.model.j.clip=="AtEase" and studio.model.primary_arm_pose.has("ground"),"Actual Studio renders armed ease "+weapon)
 		await snap("studio-"+weapon)
+	# The two affected real Studio headings, using actual UI gear/direction
+	# controls and their correct handedness, not a cropped mock-up.
+	for left in [false,true]:
+		var heading:=7 if left else 5
+		studio.direction.select(heading)
+		studio.direction.item_selected.emit(heading)
+		for weapon in ["sword","mace","spear"]:
+			var armed:String="left_arm" if left else "right_arm"
+			var shield:String="right_arm" if left else "left_arm"
+			var i:int=studio.option_values[armed].find(weapon)
+			studio.options[armed].select(i)
+			studio.options[armed].item_selected.emit(i)
+			i=studio.option_values[shield].find("plain_wooden_shield")
+			studio.options[shield].select(i)
+			studio.options[shield].item_selected.emit(i)
+			await process_frame
+			await process_frame
+			check(studio.model.primary_arm_pose.far_rear,"Actual Studio affected heading uses tuck")
+			await snap(("studio-ne-left-" if left else "studio-nw-right-")+weapon)
 	if DisplayServer.get_name()!="headless":
 		var path:=OS.get_temp_dir().path_join("knightgame-atease")
 		sheet.save_png(path.path_join("all-directions-native.png"))

@@ -1,8 +1,8 @@
 extends SceneTree
-# Opt-in review only: the production rig is never swapped outside this
+# Legacy A is opt-in review only: the production B rig is never swapped outside this
 # isolated test scene. Compare identical native pose, history and lighting.
-const Current=preload("res://wardrobe.gd")
-const Candidate=preload("res://wardrobe_review.gd")
+const Current=preload("res://wardrobe_review.gd")
+const Candidate=preload("res://wardrobe.gd")
 var checks:=0
 var failures:=0
 func check(ok:bool,what:String)->void:
@@ -17,6 +17,12 @@ func alpha_bytes(im:Image)->PackedByteArray:
 	dst.resize(src.size()/4)
 	for i in dst.size(): dst[i]=src[i*4+3]
 	return dst
+
+func digest(im:Image)->String:
+	var ctx:=HashingContext.new()
+	ctx.start(HashingContext.HASH_SHA256)
+	ctx.update(im.get_data())
+	return ctx.finish().hex_encode()
 
 func helmet_bias(rig)->float:
 	var page=rig.sheets["bucket@ffffffff"]
@@ -44,6 +50,8 @@ func render_sheet()->void:
 	var sheet:=Image.create_empty(crop.size.x*8,crop.size.y*samples.size()*2,false,Image.FORMAT_RGBA8)
 	sheet.fill(Color("373632"))
 	var changed:=0
+	var fixture:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://tools/wardrobe_approved_b.json"))
+	check(fixture.samples.size()==samples.size()*8,"Frozen approved comparison covers all sample poses")
 	var old_left:=0
 	var candidate_left:=0
 	var reflected_count:=0
@@ -60,7 +68,11 @@ func render_sheet()->void:
 			alt.render(clip,frame,heading,0.)
 			old_repeat.render(clip,frame,heading,0.)
 			var label:="%s %d hand %s heading %d" % [clip,frame,swapped,heading]
-			check(old.pixels.get_data()==old_repeat.pixels.get_data() and old.relief.get_data()==old_repeat.relief.get_data(),"Production default unchanged: "+label)
+			check(old.pixels.get_data()==old_repeat.pixels.get_data() and old.relief.get_data()==old_repeat.relief.get_data(),"Legacy A is stable: "+label)
+			var frozen:Dictionary=fixture.samples[row*8+heading]
+			check([digest(old.pixels),digest(old.relief),digest(old.detail)]==frozen.a,"Legacy A exactly reproduces frozen original: "+label)
+			check([digest(alt.pixels),digest(alt.relief),digest(alt.detail)]==frozen.b,"Production Wardrobe exactly matches frozen approved B: "+label)
+			check(alt.sheets.size()+alt.alternate_sheets.size()<=48,"Combined handedness cache stays bounded")
 			check(alpha_bytes(old.pixels)==alpha_bytes(alt.pixels),"Native silhouette preserved: "+label)
 			check(old.detail.get_data()==alt.detail.get_data(),"Crest untouched: "+label)
 			check(old.primary_arm_pose==alt.primary_arm_pose and old.shield_face_pixels==alt.shield_face_pixels,"Arm contact and shield precise placement unchanged: "+label)
@@ -103,7 +115,34 @@ func capture_town(town,rig,heading:int,path:String)->void:
 	root.get_texture().get_image().save_png(OS.get_temp_dir().path_join(path))
 	check(rig.last.size()>0 and rig.last[0]=="Idle","Actual Town renderer draws requested comparison in Idle")
 
+func audit_warm_handedness()->void:
+	var r:=Candidate.new()
+	var looks:Array[Dictionary]=[]
+	var expected:Array[Array]=[]
+	var buckets:Array=[]
+	for left in [false,true]:
+		var outfit:=Candidate.DEFAULT.duplicate(true)
+		outfit.merge({"right_arm":"shield" if left else "sword","left_arm":"sword" if left else "shield","head":"helmet","chest":"chestplate","tunic":true,"surcoat":false},true)
+		looks.append(outfit)
+		r.look=outfit.duplicate(true)
+		r.render("Idle",0,2,0.)
+		buckets.append(r.sheets["bucket@ffffffff"])
+		expected.append([digest(r.pixels),digest(r.relief),digest(r.detail)])
+	var elapsed:Array[float]=[]
+	for i in 48:
+		var hand:=i%2
+		r.look=looks[hand].duplicate(true)
+		var before:=Time.get_ticks_usec()
+		r.render("Idle",0,2,0.)
+		elapsed.append(float(Time.get_ticks_usec()-before)/1000.)
+		check(is_same(r.sheets["bucket@ffffffff"],buckets[hand]),"Warm handedness swap reuses original part atlas")
+		check([digest(r.pixels),digest(r.relief),digest(r.detail)]==expected[hand],"Alternating handedness remains bit-exact")
+		check(r.sheets.size()+r.alternate_sheets.size()<=48,"Warm alternating banks retain combined page cap")
+	elapsed.sort()
+	print("Warm alternating-handedness native render ms p50 ",elapsed[elapsed.size()/2]," p95 ",elapsed[floori(elapsed.size()*.95)])
+
 func run()->void:
+	audit_warm_handedness()
 	render_sheet()
 	if DisplayServer.get_name()!="headless":
 		change_scene_to_file("res://game_flow.tscn")
@@ -125,6 +164,8 @@ func run()->void:
 		demo.inventory.body.left_arm="shield"
 		demo.inventory.body.under="tunic"
 		demo.inventory.body.outer=""
+		check(not town.knight.legacy_normal_shading,"Local Town begins with approved B without opting in")
+		await capture_town(town,town.knight,5,"wardrobe-production-town.png")
 		var current_town:=Current.new()
 		var candidate_town:=Candidate.new()
 		var town_position:Vector2=town.player
@@ -158,6 +199,8 @@ func run()->void:
 		game._process(0.)
 		var before:Vector2=game.player
 		var camera:Vector2=game.camera
+		check(not game.painting.knight.legacy_normal_shading,"Actual dungeon begins with approved B without opting in")
+		await capture_pose(game,game.painting.knight,1,"wardrobe-production-dungeon.png")
 		var old:=Current.new()
 		var alt:=Candidate.new()
 		for h in [1,5,7]:

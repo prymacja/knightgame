@@ -60,6 +60,60 @@ const WOOD_FRONT := [
 ]
 const WOOD_RAMP := {"A":"76563c","B":"4a352a","U":"916a46","Z":"31251d","c":"a18050"}
 
+const RAMP:="nstmplh"
+# Rear plate preserves the original stamp outline and belt; the spine
+# seam and broad shoulder plates replace the frontal breastplate emboss.
+const REAR_PLATE:=[
+	"...stss...",
+	"..tsnts...",
+	".snstmtss.",
+	"nstmpttssn",
+	"sttmplmtsn",
+	"ntmptmttsn",
+	".tmpmttsn.",
+	".stmptssn.",
+	".nmtstnnn.",
+	".nsstnnn..",
+	"..nbrrob..",
+	".mtstssnn.",
+	".mmtstnnn.",
+	"pmtssnsnnn",
+	"mmttsnknnn",
+	"ttsnnnknnn",
+	"ssn.nk.nns",
+	"n...n...nn"]
+# The profile has a narrow raised front panel and a receding rear panel,
+# without cutting away the outer silhouette or exposing skin.
+const PROFILE_PLATE:=[
+	"...stss...",
+	"..tsnnts..",
+	".snstttsn.",
+	"nsttmpttsn",
+	"sttmmptsnn",
+	"ntmplmtsnn",
+	".tmpmtsnn.",
+	".stptssnn.",
+	".nmssnknn.",
+	".nsnnknn..",
+	"..nbrrob..",
+	".mtstssnn.",
+	".mmtstnnn.",
+	"pmtssnsnnn",
+	"mmttsnknnn",
+	"ttsnnnknnn",
+	"ssn.nk.nns",
+	"n...n...nn"]
+
+# The approved B artwork is the default across the shared rig. A is retained
+# only for explicit comparison/audit, never as an ordinary UI setting.
+var legacy_normal_shading:=false
+var cached_legacy_normal_shading:=false
+var cached_reflection:=false
+# Keep each handedness's authored native frames in its own bounded bank.
+# The shared 48-page cap applies to both banks together, preserving the
+# existing memory budget even when wandering NPCs alternate handedness.
+var alternate_sheets:Dictionary={}
+
 var look := DEFAULT.duplicate()
 var art: ImageTexture
 var spec: ImageTexture
@@ -301,7 +355,18 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 	var next_flame:=TorchFlame.frame_at(clock) if not resting and "torch" in [look.right_arm,look.left_arm] else 0
 	var directed:Vector2=aim.normalized() if clip.ends_with("Jab") and (look.left_arm in ["sword","spear"] or look.right_arm in ["sword","spear"]) else Vector2.ZERO
 	var final_settle:=clampf(settle,0.,1.) if clip.ends_with("Jab") and frame==13 and directed!=Vector2.ZERO else 1.
-	var state := [clip,frame,heading,look.hash(),next_flame,sword_tatter_percent,lantern_lit,lantern_mounted,charged_mace,directed,final_settle]
+	var reflected:bool=not resting and (look.right_arm in SHIELDS or (look.left_arm in WEAPONS and look.right_arm not in WEAPONS) or (look.left_arm=="torch" and look.right_arm not in WEAPONS))
+	if legacy_normal_shading!=cached_legacy_normal_shading:
+		sheets.clear()
+		alternate_sheets.clear()
+		cached_legacy_normal_shading=legacy_normal_shading
+		cached_reflection=reflected
+	elif not legacy_normal_shading and reflected!=cached_reflection:
+		var old_bank:=sheets
+		sheets=alternate_sheets
+		alternate_sheets=old_bank
+		cached_reflection=reflected
+	var state := [clip,frame,heading,look.hash(),next_flame,sword_tatter_percent,lantern_lit,lantern_mounted,charged_mace,directed,final_settle,legacy_normal_shading]
 	if state==last:
 		if build_charge_wake and charge_wake_deferred: _finish_charge_wake()
 		return false
@@ -314,7 +379,7 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 	mounted_wick=Vector2.INF
 	# Solve handedness in one canonical pose space. Reflect the heading and
 	# reverse swing azimuth together to retain the original world-space sweep.
-	mirror=not resting and (look.right_arm in SHIELDS or (look.left_arm in WEAPONS and look.right_arm not in WEAPONS) or (look.left_arm=="torch" and look.right_arm not in WEAPONS))
+	mirror=reflected
 	primary="" if resting else (look.left_arm if mirror else look.right_arm)
 	secondary="" if resting else (look.right_arm if mirror else look.left_arm)
 	thrust_aim=Vector2(-directed.x,directed.y) if mirror else directed
@@ -399,6 +464,69 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 	spec.update(relief)
 	return true
 
+func stamp(p:Vector2,rows:Array,flip:=1,width:=1.,shade:=false)->void:
+	# Leave pose-specific planted artwork, heraldry, grip, visor apertures,
+	# fine shield lips, wood and non-metal stamps exactly as authored.
+	if legacy_normal_shading or j.get("clip","")=="AtEase" or rows not in [HELM,PROFILE,QUARTER,BACK,PLATE,PAULDRON,KNEE]:
+		super(p,rows,flip,width,shade)
+		return
+	var source:=rows
+	if rows==PLATE:
+		if j.fore.y<-.3: source=REAR_PLATE
+		elif absf(j.fore.x)>.95: source=PROFILE_PLATE
+	# Anatomical shape turns with the rig; illumination does not. Repaint
+	# native palette steps in local projected coordinates before composing,
+	# preserving material tags, transparent cells and cavity/surcoat inks.
+	var h:int=source.size()
+	var w:int=source[0].length()
+	var target:=roundi(w*width)
+	for y in h:
+		for x in target:
+			var index:=floori((x+.5)*w/target)
+			var original:String=rows[y][index]
+			if original==".": continue
+			var code:String=source[y][index]
+			if code==".": code=original
+			if code==".": continue
+			var screen_x:=float(x+.5)/target
+			if flip<0: screen_x=1.-screen_x
+			if mirror: screen_x=1.-screen_x
+			# Retain material edges and hard recessed apertures as drawn,
+			# but derive highlight ridges from screen-space left.
+			var rank:=RAMP.find(code)
+			if rank>=1:
+				var upper:=1.-float(y)/maxf(1.,h-1.)
+				var old_left:=float(x+.5)/target
+				# Correct the authored left-side ramp for mirrored panels;
+				# a stronger upper shoulder glint provides curved volume.
+				var direction:=roundi((old_left-screen_x)*2.8)
+				var ridge:=1 if screen_x<.40 and upper>.48 and rank>=2 else 0
+				var recess:=-1 if screen_x>.72 and upper<.62 and rank>=2 else 0
+				rank=clampi(rank+direction+ridge+recess,1,6)
+				code=RAMP[rank]
+			if shade:
+				code={"h":"p","l":"m","p":"t","m":"s","t":"n","g":"o","w":"m"}.get(code,code)
+			var point:=p+Vector2((x-target/2)*flip,y-h/2)
+			pixel(point,code)
+			if not fabric:
+				if shade: original={"h":"p","l":"m","p":"t","m":"s","t":"n","g":"o","w":"m"}.get(original,original)
+				surface.set_pixelv(origin+Vector2i(point.round()),metal[original])
+
+func limb(a:Vector2,b:Vector2,far:bool)->void:
+	if legacy_normal_shading or j.get("clip","")=="AtEase":
+		super(a,b,far)
+		return
+	# Full left/right stroke footprint remains unchanged. Place the metal
+	# ridge (or dyed sleeve's brighter fabric thread) on screen left.
+	var lit:=Vector2.RIGHT if mirror else Vector2.LEFT
+	var dark:=-lit
+	stroke(a,b,"n",3)
+	stroke(a+dark,b+dark,"s" if far else "n")
+	stroke(a,b,"s" if far else "t")
+	stroke(a+lit,b+lit,"t" if far else "m")
+	stroke(a+lit,a.lerp(b,.43)+lit,"m" if far else "p")
+	pixel(a.lerp(b,.64)+lit,"s")
+
 func pixel(p: Vector2,code: String) -> void:
 	if not fabric:
 		super(p,code)
@@ -429,7 +557,9 @@ func part(name: String,draw: Callable,color := Color.WHITE,cloth := false,shield
 		page.bottom=0
 	else:
 		if not sheets.has(id):
-			if sheets.size()>=48: sheets.erase(sheets.keys()[0])
+			if sheets.size()+alternate_sheets.size()>=48:
+				if not alternate_sheets.is_empty(): alternate_sheets.erase(alternate_sheets.keys()[0])
+				else: sheets.erase(sheets.keys()[0])
 			sheets[id]=Parts.new()
 		page=sheets[id]
 	if not page.frames.has(key):
@@ -523,12 +653,19 @@ func ease_stamp(at:Vector2,rows:Array,flip:=1,width:=1.,far:=false)->void:
 				code="knstmplh"[clampi(level,2,6)]
 			pixel(at+Vector2(x,y-h/2),code)
 
-func ease_legs()->void:
+func ease_foot_across()->Vector2:
 	var across:=Vector2(j.right.x*3.8,j.right.y*1.6)
 	if absf(across.x)<1.6:across.x=signf(j.fore.x)*1.6
+	return across
+
+func ease_foot_contact(side:int)->Vector2:
+	return Vector2(0,-2.5)+ease_foot_across()*side
+
+func ease_legs()->void:
+	var across:=ease_foot_across()
 	var near:int=j.near
 	for side in [-near,near]:
-		var foot:Vector2=Vector2(0,-2.5)+across*side
+		var foot:Vector2=ease_foot_contact(side)
 		var root:Vector2=j.hip+across*side*.53
 		var knee:=root.lerp(foot,.53)+Vector2(j.fore.x*.35,0)
 		var ankle:Vector2=foot+Vector2.UP
@@ -1773,10 +1910,24 @@ func clip_hood_upper()->void:
 # space; planted slightly forward in depth it projects 20 vertical texels.
 # This allows the palm to rest lower without resizing the authored sprite.
 const EASE_SWORD_PROJECTION:=20.
+func ease_far_rear_diagonal()->bool:
+	return j.clip=="AtEase" and j.fore.y<-.3 and j.right.y<-.25 and absf(j.fore.x)<.95
+
+func ease_far_plant(item:String)->Vector2:
+	# Reuse the actual foot used by ease_legs, not a separate drawing pivot.
+	# In the rear diagonal the right foot is behind the near foot. Plant
+	# just at its visible heel's front edge (toward the screen plane), with
+	# the upright shaft inside the outline, in front of the foot line but
+	# anatomically behind the ribs. The reflected NE uses the same rule.
+	var foot:=ease_foot_contact(1)
+	return Vector2(foot.x+(0. if item=="spear" else signf(j.right.x)),foot.y+1.6).round()
+
 func at_ease_arm(item:String,shoulder:Vector2)->Dictionary:
 	var lateral:=signf(j.right.x*10.+j.fore.x*4.)
 	if lateral==0.:lateral=signf(j.fore.x)
 	var ground:=Vector2(lateral*11.+j.fore.x*1.4,clampf(roundf(.5+j.fore.y*.55),0.,1.)).round()
+	var far_rear:=ease_far_rear_diagonal()
+	if far_rear:ground=ease_far_plant(item)
 	var grip:=Vector2.ZERO
 	var elbow:=Vector2.ZERO
 	var anchor:=Vector2.ZERO
@@ -1795,7 +1946,7 @@ func at_ease_arm(item:String,shoulder:Vector2)->Dictionary:
 			grip=anchor-axis.normalized()*3.
 			elbow=shoulder.lerp(grip,.48)+Vector2(0,3.)
 		"spear":
-			ground=Vector2(lateral*10.5,-1.+j.right.y*.7).round()
+			if not far_rear:ground=Vector2(lateral*10.5,-1.+j.right.y*.7).round()
 			axis=Vector2.UP*(SPEAR_STAB_LENGTH/1.42)
 			anchor=ground+Vector2.UP*8.
 			grip=Vector2(ground.x,shoulder.y+1.)
@@ -1873,6 +2024,7 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 		if planted:
 			primary_arm_pose.held_anchor=held_anchor
 			primary_arm_pose.ground=planted_ground
+			primary_arm_pose.far_rear=ease_far_rear_diagonal()
 			primary_arm_pose.physical_length=SWORD_STAB_LENGTH if item=="sword" else weapon_offset(item,blade).length()
 	if side==1 and j.cut and not undercoat:
 		strike_grip=grip
@@ -2121,7 +2273,7 @@ func dress(joints: Dictionary) -> void:
 	# A weapon attack retains its independent strike-depth policy.
 	var east_bowl:bool=(not mirror and j.fore.x>.99 or j.fore.x>.6 and j.fore.y>.3) and secondary in SHIELDS and not front_l and j.clip!="Fall"
 	if j.clip=="AtEase":
-		front_r=j.right.y>.25 or j.fore.y>.85
+		front_r=(j.right.y>.25 or j.fore.y>.85) and not ease_far_rear_diagonal()
 		front_l=j.right.y<-.25 or j.fore.y>.85
 		near_shield=false
 		east_bowl=false
