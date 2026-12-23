@@ -2,6 +2,7 @@ extends CanvasLayer
 
 const MenuTheme=preload("res://menu_theme.gd")
 const Bindings=preload("res://input_bindings.gd")
+const TITLE_STUDY_PATH="res://../asset_sources/fonts/specimen_study/CairnSpecimenStudy.ttf"
 
 const OPTIONS := [
 	["move_speed","Movement speed",.5,2.,.05,1.2],
@@ -68,6 +69,7 @@ var spawn_destructibles_button:Button
 var god_button:Button
 var limitless_button: Button
 var title: Label
+var _title_study_font:FontFile
 var startup := false
 var startup_tapestries: Array[TextureRect] = []
 const Styles = preload("res://styles/catalog.gd")
@@ -660,12 +662,32 @@ func _update_settings_footer(index:int)->void:
 	settings_actions.visible=not navigation_like
 	status.visible=not navigation_like
 
+# Optional local specimen test. Do not ship the reconstructed commercial
+# typeface: the normal Alagard title remains the portable fallback.
+func _apply_startup_title_font()->void:
+	MenuTheme.heading(title,44)
+	if _title_study_font==null and FileAccess.file_exists(TITLE_STUDY_PATH):
+		var candidate:=FontFile.new()
+		if candidate.load_dynamic_font(ProjectSettings.globalize_path(TITLE_STUDY_PATH))==OK:
+			candidate.set_antialiasing(TextServer.FONT_ANTIALIASING_NONE)
+			candidate.set_hinting(TextServer.HINTING_NONE)
+			candidate.set_subpixel_positioning(TextServer.SUBPIXEL_POSITIONING_DISABLED)
+			candidate.set_generate_mipmaps(false)
+			candidate.set_oversampling(1.)
+			candidate.set_allow_system_fallback(false)
+			_title_study_font=candidate
+	if _title_study_font!=null:
+		title.add_theme_font_override("font",_title_study_font)
+		# The source is authored at 20px; 40px gives exactly 2 logical
+		# pixels per original texel, as on the other menu assets.
+		title.add_theme_font_size_override("font_size",40)
+
 func show_startup() -> void:
 	startup = true
 	visible = true
 	panel.custom_minimum_size = Vector2(560, 350)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	MenuTheme.heading(title,44)
+	_apply_startup_title_font()
 	title.text = "Lord's Will"
 	status.text = ""
 	main_page.show()

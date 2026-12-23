@@ -33,7 +33,11 @@ func inspect(name:String,lab:Control)->int:
 	return count
 func view(name:String,lab:Control)->void:
 	var expected:Font=Menu.FONT if name in ["heraldry","equipment"] else Menu.HEADER
-	check(lab.is_visible_in_tree() and lab.get_theme_font("font")==expected and expected.get_oversampling()==1.,"Actual "+name+" uses correct authored font role at fixed oversampling")
+	var local_title_ok:=true
+	if name=="launcher" and FileAccess.file_exists("res://../asset_sources/fonts/specimen_study/CairnSpecimenStudy.ttf"):
+		expected=current_scene.tuning._title_study_font
+		local_title_ok=expected!=null and expected.get_font_name().contains("Cairn") and lab.get_theme_font_size("font_size")==40
+	check(local_title_ok and expected!=null and lab.is_visible_in_tree() and lab.get_theme_font("font")==expected and expected.get_oversampling()==1.,"Actual "+name+" uses correct authored font role at fixed oversampling")
 	if DisplayServer.get_name()=="headless": return
 	root.mode=Window.MODE_WINDOWED
 	root.size=Vector2i(1280,720)
