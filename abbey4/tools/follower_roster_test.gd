@@ -107,13 +107,16 @@ func run()->void:
 	check(demo.run.location=="town" and demo.run.followers.is_empty(),"Actual Game Demo starts in Town with empty party")
 	demo.inventory.gold=100
 	demo._show_tavern()
-	# Exercise the longest downward-facing spear silhouette, not a random
-	# short weapon that would miss a portrait/hand-caption overlap.
-	for seed_value in range(100):
-		var offers:=Roster.make_offers(seed_value)
-		if "spear" in [offers[0].look.right_arm,offers[0].look.left_arm]:
-			demo.hire_offers=offers
-			break
+	var town_offer_snapshot:Array=demo.hire_offers.duplicate(true)
+	var matches:=true
+	for offer:Dictionary in town_offer_snapshot:
+		if offer.role!="knight":continue
+		var actors:Array=demo.stage.inhabitants.actors.filter(func(actor):return actor.get("offer_id","")==offer.id)
+		matches=matches and actors.size()==1 and actors[0].look==offer.look and actors[0].name==offer.name and actors[0].cognomen==offer.cognomen
+	check(matches and demo.stage.inhabitants.actors.filter(func(actor):return actor.role=="knight").size()==3,"Three town hire knights are the actual wandering knights with identical names, equipment and crest")
+	demo.resume_stage()
+	demo._show_tavern()
+	check(town_offer_snapshot==demo.hire_offers,"Reopening Tavern within same town visit does not reroll knights")
 	await frames()
 	check(press(demo.dialog,"Hire followers"),"Actual Tavern Hire followers button opens recruitment")
 	await frames()
@@ -143,6 +146,8 @@ func run()->void:
 	await frames()
 	check(preview.visible and preview.displayed_id==initial[3].id and preview.portrait.texture!=null and preview.displayed_gear.is_empty() and preview.gear_root.get_child_count()==0,"Actual woman hover shows only portrait with no equipment descriptor")
 	check(knight_button.get_global_rect()==row_rect,"Row geometry remains fixed when preview changes")
+	check(preview.size==preview.CIVIL_EXTENT and absf(preview.get_global_rect().get_center().y-woman_button.get_global_rect().get_center().y)<2.,"Civilian portrait is a compact row-centered window")
+	check(preview.get_global_rect().encloses(preview.portrait.get_global_rect()),"Civilian portrait keeps its full silhouette")
 	await snap("knight-tavern-woman")
 	var all_previews:=true
 	for offer:Dictionary in initial:
@@ -177,6 +182,13 @@ func run()->void:
 	click(knight_button.get_global_rect().get_center())
 	await frames()
 	check(demo.run.followers.size()==1,"Actual row click hires the first available knight")
+	check(demo.stage.inhabitants.actors.filter(func(actor):return actor.get("offer_id","")==one.id).is_empty() and demo.stage.inhabitants.actors.filter(func(actor):return actor.role=="knight").size()==2,"Hired knight leaves town wandering population and joins party")
+	var arms:=preload("res://heraldry.gd")
+	var fingerprint:int=hash(arms.design(one.look.crest).shield.get_data())
+	var restored:=one.duplicate(true)
+	arms._cache.erase(one.look.crest)
+	Roster.restore_crest(restored)
+	check(restored.look.crest==one.look.crest and hash(arms.design(restored.look.crest).shield.get_data())==fingerprint,"Recruited random crest reconstructs exactly after a fresh process")
 	check(demo.inventory.gold==before-int(one.price) and demo.run.followers.size()==1 and demo.run.followers[0].look==one.look,"One upfront payment and unchanged recruited appearance")
 	check(not demo._hire_offer(one.id) and demo.run.followers.size()==1,"Repeated click cannot hire the same offer or charge twice")
 	var woman:Dictionary=initial[3]
@@ -221,6 +233,7 @@ func run()->void:
 	await frames()
 	check(demo.run.location=="village" and press(demo.dialog,"Hire followers"),"Village Tavern opens same recruitment menu in-place")
 	check(demo.run.followers==retained,"Village recruitment preserves previously hired members")
+	check(demo.hire_offers.size()==5 and demo.hire_offers.all(func(offer):return offer.role!="knight"),"Village list contains no recruitable knights")
 	await snap("knight-village-tavern")
 	print("Follower roster audit: ",checks," checks, failures ",failures)
 	quit(failures)

@@ -162,7 +162,7 @@ static func _example(id: String) -> Image:
 
 # Settlement heraldry is transient. A town entry owns exactly three slots;
 # new colored designs replace only those slots, never player/custom crests.
-static func town_crest(slot:int,rng:RandomNumberGenerator,shape:String="")->String:
+static func town_crest(slot:int,rng:RandomNumberGenerator,shape:String="",persistent_id:="")->String:
 	if slot<0 or slot>=3:return ""
 	var keys:=HOUSES.keys()
 	if not HOUSES.has(shape):shape=str(keys[rng.randi_range(0,keys.size()-1)])
@@ -183,7 +183,7 @@ static func town_crest(slot:int,rng:RandomNumberGenerator,shape:String="")->Stri
 			else:
 				var use_second:bool=(division==1 and x>=16) or (division==2 and y>=18)
 				source.set_pixel(x,y,second if use_second else first)
-	var id:="town-knight-%d"%slot
+	var id:="town-knight-%d"%slot if persistent_id.is_empty() else persistent_id
 	_cache[id]=from_image(source)
 	return id
 

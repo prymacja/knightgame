@@ -106,10 +106,10 @@
         32,
         32
       ],
-      "opaque_pixels": 229,
-      "ink_texels": 105,
-      "highlight_texels": 72,
-      "sha256_rgba": "3321eafe03742980b52ab814250e08727bfbc0f91b3767afeb21193716e8c981"
+      "opaque_pixels": 233,
+      "ink_texels": 99,
+      "highlight_texels": 81,
+      "sha256_rgba": "7ca6af74543cea67b837584a0666d304167a12f2cb60e1e9f7f72fba2fba1382"
     },
     {
       "id": "lantern",
@@ -431,10 +431,10 @@
         32,
         32
       ],
-      "opaque_pixels": 340,
-      "ink_texels": 105,
-      "highlight_texels": 100,
-      "sha256_rgba": "725e4e2263206a71bd502d095ddb8d66c6bfa28a540f90bbdccac92e21fccad2"
+      "opaque_pixels": 393,
+      "ink_texels": 119,
+      "highlight_texels": 167,
+      "sha256_rgba": "27bac90d491d975d2ac03054beae72be3572f172e1c240ab066879f2f33a243c"
     },
     {
       "id": "bandage",

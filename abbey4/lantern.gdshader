@@ -6,6 +6,7 @@ uniform float global_light = 0.;
 // Wilderness only: diffuse sunlight and weaker local vignette. Zero
 // preserves every pre-existing dungeon/arena lighting path.
 uniform float outdoor_daylight = 0.;
+uniform float tree_opacity[48];
 uniform bool show_exit_path = false;
 uniform bool highlight_enemies = false;
 uniform float face_exposure[15];
@@ -901,14 +902,26 @@ void fragment() {
 			texture(TEXTURE,uv-v).rgb-texture(TEXTURE,uv+v).rgb,material_map,uv,TEXTURE_PIXEL_SIZE,world,lamp_gap);
 		vec3 tag=surface_at(uv);
 		int span_id=int(round(tag.g*32.))-1-FIRST_LINTEL;
+		float cover_opacity=1.;
 		if (perspective && span_id>=0 && span_id<5 && (tag.b>.93 || abs(tag.b-.18)<.004)) {
-			float opacity=passage_opacity[span_id];
-			if (opacity<1.) {
-				vec3 below=shade(texture(under_color,uv).rgb,
-			texture(under_color,uv-h).rgb-texture(under_color,uv+h).rgb,
-			texture(under_color,uv-v).rgb-texture(under_color,uv+v).rgb,under_material,uv,TEXTURE_PIXEL_SIZE,world,lamp_gap);
-				result=mix(below,result,opacity);
+			cover_opacity=passage_opacity[span_id];
+		}
+		// Tree ownership is encoded exactly as solid props. The full
+		// tree silhouette and the under-view are lit independently first.
+		if (outdoor_daylight>0.) {
+			int tree_tag=int(round(tag.b*255.))-20;
+			int tree_index=tree_tag+24*int(floor(round(tag.g*255.)/128.));
+			if (tree_tag>=0 && tree_tag<24 && tree_index>=28 && tree_index<solid_prop_count && tree_index<48) {
+				cover_opacity=tree_opacity[tree_index];
 			}
+		}
+		// SHARE the one under-surface shading branch: compatibility GL
+		// drivers inline the entire lighting function at each call site.
+		if (cover_opacity<.999) {
+			vec3 below=shade(texture(under_color,uv).rgb,
+				texture(under_color,uv-h).rgb-texture(under_color,uv+h).rgb,
+				texture(under_color,uv-v).rgb-texture(under_color,uv+v).rgb,under_material,uv,TEXTURE_PIXEL_SIZE,world,lamp_gap);
+			result=mix(below,result,cover_opacity);
 		}
 		COLOR=vec4(result,1.);
 	}

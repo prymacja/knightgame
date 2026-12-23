@@ -5,6 +5,8 @@ const WildernessArt=preload("res://expedition/wilderness_art.gd")
 const TREE_FIRST_SLOT:=28
 var wilderness:Dictionary={}
 var tree_slots:Dictionary={}
+var tree_opacity:Dictionary={}
+var faded_trees:Array=[]
 
 static func new_state()->Dictionary:
 	return WildernessLayout.state()
@@ -38,7 +40,7 @@ func _ready()->void:
 	light.set_shader_parameter("roof_daylight",0.)
 
 func daylight()->float:
-	return RoofFissures.daylight(float(expedition.run.minutes))
+	return 1. # Combat encounters use fixed noon; the world clock is unchanged.
 
 func ambient_light()->float:
 	return lerpf(.045,.94,daylight())
@@ -64,8 +66,8 @@ func _sync_prop_shadows()->void:
 		var tree:Dictionary=plan.trees[index]
 		var slot:int=tree_slots[index]
 		var p:Vector2=tree.position
-		var r:float=tree.radius
-		boxes[slot]=Vector4(p.x-r,p.y-r,p.x+r,p.y+r)
+		var bounds:Rect2=WildernessArt.volume(int(tree.species)).bounds
+		boxes[slot]=Vector4(p.x+bounds.position.x,p.y+bounds.position.y,p.x+bounds.end.x,p.y+bounds.end.y)
 		heights[slot]=WildernessArt.tree_height(int(tree.species))
 		forms[slot]=Vector4(p.x,p.y,1.,0.)
 		kinds[slot]=WildernessArt.TREE_SHAPE_BASE+int(tree.species)
@@ -95,37 +97,63 @@ func visible_props(view:Rect2)->Array:
 			result.append([tree.position,{"kind":"tree","tree":tree,"index":tree_slots[index],"sort_position":tree.position}])
 	return result
 
+func _update_cover(dt:float)->void:
+	var opacity:=PackedFloat32Array()
+	opacity.resize(DungeonProps.MAX_PROPS)
+	opacity.fill(1.)
+	var active:=false
+	for index:int in tree_slots:
+		var record:Dictionary=plan.trees[index]
+		var slot:int=tree_slots[index]
+		var target:=1.-.77*WildernessArt.tree_fade(record,player)
+		var previous:float=tree_opacity.get(slot,1.)
+		var current:=lerpf(previous,target,1.-exp(-dt*12.))
+		if absf(current-target)<.008: current=target
+		tree_opacity[slot]=current
+		opacity[slot]=current
+		active=active or current<.999
+	light.set_shader_parameter("tree_opacity",opacity)
+	for under:SubViewport in painting.underpasses:
+		under.render_target_update_mode=SubViewport.UPDATE_ALWAYS if active else SubViewport.UPDATE_DISABLED
+
 func draw_prop(canvas,foot:Vector2,data:Dictionary)->void:
 	if data.kind!="tree":
 		super.draw_prop(canvas,foot,data)
 		return
+	if float(tree_opacity.get(data.index,1.))<.999:
+		faded_trees.append(data)
+		return
+	_draw_tree(canvas.get_canvas_item(),canvas.surface_canvas,data)
+
+func _draw_tree(pigment:RID,material:RID,data:Dictionary)->void:
 	var tree:Dictionary=data.tree
-	var info:=WildernessArt.tree(int(tree.species),WildernessArt.tree_fade(tree,player))
+	var info:=WildernessArt.tree(int(tree.species))
 	var dest:=WildernessArt.tree_rect(tree)
 	var source:=Rect2(Vector2.ZERO,info.texture.get_size())
-	canvas.draw_texture_rect_region(info.texture,dest,source,Color(1.,1.,0.))
-	RenderingServer.canvas_item_add_texture_rect_region(canvas.surface_canvas,dest,info.material.get_rid(),source,Color(float(data.index)/255.,1.,.235))
+	RenderingServer.canvas_item_add_texture_rect_region(pigment,dest,info.texture.get_rid(),source,Color(1.,1.,0.))
+	RenderingServer.canvas_item_add_texture_rect_region(material,dest,info.material.get_rid(),source,Color(float(data.index)/255.,1.,.235))
+
+# Use the same paired material/pigment underpasses as a dungeon arch.
+# Full native tree art is drawn into the overlay; the lighting shader
+# blends the two independently lit views continuously at every texel.
+func draw_tree_fades(canvas)->void:
+	var pigment:RID=canvas.spans[0].get_canvas_item()
+	var material:RID=canvas.spans[1].get_canvas_item()
+	RenderingServer.canvas_item_clear(pigment)
+	RenderingServer.canvas_item_clear(material)
+	for data:Dictionary in faded_trees:
+		_draw_tree(pigment,material,data)
+	faded_trees.clear()
 
 func draw_floor_path(canvas)->void:
-	# Native, dithered canopy/contact shadows on open ground in daylight.
-	# The actual trunk's lamp shadow is still cast by its analytic shape.
-	var daylight:=RoofFissures.daylight(float(expedition.run.minutes))
-	var axis:=Vector2(-.8,.55).normalized()
-	var view:=Rect2(camera,view_size).grow(130.)
+	var view:=Rect2(camera,view_size).grow(260.)
 	for tree:Dictionary in plan.trees:
 		if not view.has_point(tree.position): continue
+		var info:=WildernessArt.sun_shadow(int(tree.species))
+		var at:Vector2=Vector2(tree.position)+Vector2(info.offset)
+		canvas.draw_texture_rect(info.texture,Rect2(at.snapped(Vector2(2,2)),info.size),false,Color(0,0,0,.32))
 		var r:float=tree.radius
-		canvas._shadow_disk(tree.position,Vector2(r*1.7,r*.65),lerpf(.28,.14,daylight),2)
-		if daylight>.1:
-			if int(tree.species)==WildernessArt.STUMP:
-				canvas._shadow_disk(Vector2(tree.position)+axis*8.,Vector2(15.,7.),.12*daylight,2)
-				continue
-			# Soft connected ground penumbra; avoid detached black disks.
-			var shade:Vector2=tree.position+axis*(12.+float(tree.species%4)*4.)
-			canvas._shadow_disk(Vector2(tree.position)+axis*8.,Vector2(13.,6.),.09*daylight,2)
-			canvas._shadow_disk(shade,Vector2(33.,14.),.09*daylight,2)
-			canvas._shadow_disk(shade+axis*16.,Vector2(27.,12.),.055*daylight,2)
-
+		canvas._shadow_disk(tree.position,Vector2(r*1.25,r*.65),.23,2)
 
 func _remember_corpse(source:Dictionary,at:Vector2,axis:Vector2,legacy:=false)->void:
 	super._remember_corpse(source,at,axis,legacy)

@@ -147,78 +147,122 @@ def stone_face(img,cx,cy,rx,ry,stone):
         px,py=round(cx-rx*.35),round(cy-ry*.37)
         shade(img,px,py,accent if kind in {"clear","honey","warm","pyrite","iron"} else r[3])
 
+def ring_band(img, metal, stone=False):
+    """Three-quarter view of a real annular band. A visible lip and
+    inside wall are related by a single projected extrusion; the aperture
+    remains open. Plain rings have no bezel or protruding crown."""
+    r=METALS[metal]
+    cx,cy=16.0,18.3 if stone else 15.0
+    rx,ry=(12.7,8.2) if stone else (13.0,9.3)
+    # Tilt the major axis slightly away from the viewer, not a front-on O.
+    ca,sa=.9781,-.2079
+    def uv(x,y,z):
+        dx,dy=x-cx,y-cy-z
+        return (dx*ca+dy*sa)/rx,(-dx*sa+dy*ca)/ry
+    def annular(x,y,z):
+        u,v=uv(x,y,z)
+        return u*u+v*v<=1 and (u/.76)**2+(v/.70)**2>=1
+    # Solid outer wall and inside wall are the exact visible extrusion of
+    # the annulus. Back wall is darker than the near polished band.
+    for z in (3,2,1,0):
+        for y in range(2,30):
+            for x in range(2,30):
+                if not annular(x,y,z):continue
+                u,v=uv(x,y,z)
+                d=(u/.76)**2+(v/.70)**2
+                if z:
+                    t=3+int(u<-.38)-int(u>.50)
+                    if v<-.05:t=1+int(u<-.4)
+                    if z==3:t=max(0,t-1)
+                else:
+                    t=3+int(u+v<-.3)-int(u+v>.65)
+                    # Bright narrow upper-left rim and dark far inside hem.
+                    if d<1.38:t=1+int(v<0)+int(u<-.65)
+                    elif u*u+v*v>.78:t=2+int(u+v<0)+int(u+v<-.55)
+                    if v>.35 and -.62<u<-.12:t=5 if (x+y)%6 else 4
+                    if v<-.45 and -.45<u<.25:t=4
+                if hash2(x,y)==2 and t not in (0,5):t-=1
+                shade(img,x,y,r[max(0,min(t,5))])
+
 def ring(metal,stone=""):
     r=METALS[metal]
     img=Image.new("RGBA",(32,32))
-    # Solid band, thick on the near-lower edge; transparent aperture.
-    for y in range(2,30):
-        for x in range(2,30):
-            u,v=(x-15.5)/12.6,(y-19.0)/10.5
-            d=u*u+v*v
-            inner=ellipse(x,y,15.5,17.2,8.05,6.8)
-            if d>1 or inner<1: continue
-            t=2+int(u<-.3)+int(u<-.7)-int(u>.45)
-            if d>.82 and u+v>.35:t=1
-            elif inner<1.2:t=0 if u+v>.1 else 2
-            elif v>.38:t=3+int(u<0)
-            if hash2(x,y)==2:t-=1
-            shade(img,x,y,r[max(0,min(t,5))])
-    # Bezel with shoulder taper, flattened back wall; the identical
-    # gemstone aperture is used for every specimen and every metal.
-    metal_face(img,15.5,10,8.7,7.8,r)
-    metal_face(img,15.5,8.8,6.5,5.9,r)
-    if stone:
-        stone_face(img,15.5,8.8,6.5,5.9,stone)
-    else:
-        # Unset signet, quietly worn top without engraved nonsense.
-        for x,y in [(13,7),(14,6),(15,6),(12,8),(19,10)]:shade(img,x,y,r[4 if x<16 else 1])
+    ring_band(img,metal,bool(stone))
+    if not stone:
+        return img
+    # The cabochon rises above the far side of the shank. Tapered shoulders
+    # join the real curved band, and the bezel's lower side remains visible
+    # beneath the dome. This gives it physical depth rather than a gem
+    # flattened onto a front-view ring.
+    d=ImageDraw.Draw(img)
+    d.polygon([(5,13),(6,10),(10,8),(20,8),(24,11),(26,14),
+               (24,17),(21,15),(18,14),(12,14),(9,17),(6,19)],
+              fill=rgb(r[1]))
+    d.polygon([(5,13),(8,11),(10,11),(12,13),(9,16),(7,18),(6,17)],
+              fill=rgb(r[3]))
+    d.polygon([(20,10),(23,11),(25,13),(25,15),(23,16),(20,13)],
+              fill=rgb(r[2]))
+    d.line([(6,13),(8,12),(10,12)],fill=rgb(r[4]))
+    d.line([(23,12),(24,13)],fill=rgb(r[3]))
+    # Bezel is an oval setting with a rolled upper lip and an extruded wall.
+    metal_face(img,15.2,10.7,8.5,6.6,r)
+    metal_face(img,15.2,8.3,8.5,6.3,r)
+    for y in range(3,16):
+        for x in range(6,25):
+            if ellipse(x,y,15.2,10.7,8.5,6.6)<=1 and ellipse(x,y,15.2,8.3,8.5,6.3)>1:
+                shade(img,x,y,r[2+int(x<13)-int(x>19)])
+    stone_face(img,15.2,8.0,6.7,5.6,stone)
+    # Antique reflected metal lip, with the brightest cluster at the
+    # upper-left and enough return on the lower-right to read at 2x.
+    for x,y,t in [(9,5,4),(10,4,5),(11,3,4),(12,3,4),
+                  (9,10,3),(10,12,4),(11,13,4),(19,13,2),(22,10,2)]:
+        shade(img,x,y,r[t])
     return img
 
 def chain(img,r):
     draw=ImageDraw.Draw(img)
-    # A laid-out chain curves around the bauble, both ends joined at bail.
-    outer=[(20,16),(18,12),(18,8),(16,5),(12,3),(8,3),(5,5),(3,8),(3,12),(5,15),(8,17),(12,18),(16,17),(20,16)]
-    inner=[(20,16),(17,14),(15,11),(14,8),(11,6),(8,6),(6,8),(6,11),(7,13),(10,15),(14,16),(20,16)]
-    for line in (outer,inner):draw.line(line,fill=rgb(r[1]),width=1)
-    # Individual links, alternate highlighted and dark sides, no smooth
-    # line art or temporary scaling.
-    for i,(x,y) in enumerate(outer):
-        shade(img,x,y,r[4 if i%2==0 else 3])
-        if i not in (0,len(outer)-1):
-            shade(img,x+(1 if x<12 else -1),y,r[2])
-    for i,(x,y) in enumerate(inner):
-        shade(img,x,y,r[3 if i%2 else 2])
-    # Ring-shaped joining bail is a fixed part of the silhouette.
-    for x,y,t in [(19,15,4),(20,14,4),(21,15,2),(22,16,1),(21,17,3),(20,17,4),(19,16,3)]:
+    # The disk lies on the lower left of the table, with a loose oblong
+    # chain loop well away in the upper-right. Its narrow connecting
+    # length leaves clear negative space between loop and pendant.
+    pts=[(13,15),(14,12),(16,10),(17,6),(20,3),(24,2),(28,3),
+         (28,6),(27,9),(25,11),(21,12),(17,11),(15,12),(13,15)]
+    draw.line(pts,fill=rgb(r[1]),width=2)
+    draw.line(pts,fill=rgb(r[3]),width=1)
+    for i,(x,y) in enumerate(pts):
+        shade(img,x,y,r[4 if i%2==0 else 2])
+        if i not in (0,len(pts)-1) and x<29 and y<29:
+            shade(img,x+1,y,r[2])
+    for x,y,t in [(12,15,4),(13,14,4),(14,15,2),(14,16,1),
+                  (13,17,3),(12,17,3),(11,16,2)]:
         shade(img,x,y,r[t])
+
 def pendant(metal,stone="",cross=False):
     r=METALS[metal]
     img=Image.new("RGBA",(32,32))
     chain(img,r)
     if cross:
-        # The cross occupies the same disk anchor, thickness, shadow
-        # and chain registration as the round pendant: a Latin cross.
+        # A true Latin cross: the arm below the crossbar is more than
+        # twice the length above it. Keep the existing shared bail.
         d=ImageDraw.Draw(img)
-        d.polygon([(18,17),(22,17),(23,18),(23,20),(26,20),(27,21),(29,21),
-                   (29,24),(24,24),(24,28),(22,29),(19,29),(18,28),(18,24),
-                   (14,24),(13,23),(13,20),(18,20)],fill=rgb(r[0]))
-        d.polygon([(19,17),(22,17),(22,21),(28,21),(28,23),(22,23),(22,28),
-                   (19,28),(19,23),(14,23),(14,21),(19,21)],fill=rgb(r[3]))
-        d.line([(19,17),(19,21),(14,21)],fill=rgb(r[4]))
-        d.line([(19,23),(19,28),(21,28)],fill=rgb(r[4]))
-        d.line([(22,21),(28,21)],fill=rgb(r[4]))
-        for x,y in [(21,18),(21,19),(21,24),(21,26),(21,27),(26,22)]:
-            shade(img,x,y,r[2])
-        shade(img,20,22,r[5])
-        shade(img,18,22,r[2])
+        d.polygon([(11,16),(14,16),(15,17),(15,19),(19,19),(20,20),
+                   (20,22),(15,22),(15,28),(14,29),(11,29),(10,28),
+                   (10,22),(6,22),(5,21),(5,19),(10,19),(10,17)],
+                   fill=rgb(r[0]))
+        d.polygon([(11,17),(14,17),(14,20),(19,20),(19,21),(14,21),
+                   (14,28),(11,28),(11,21),(6,21),(6,20),(11,20)],fill=rgb(r[3]))
+        d.line([(11,17),(11,19),(6,19)],fill=rgb(r[4]))
+        d.line([(11,22),(11,28),(13,28)],fill=rgb(r[4]))
+        d.line([(14,19),(19,19)],fill=rgb(r[4]))
+        for x,y in [(13,18),(13,24),(13,26),(18,21)]:shade(img,x,y,r[2])
+        shade(img,12,20,r[5])
     else:
-        metal_face(img,20.5,23,9.3,6.9,r)
-        metal_face(img,20.5,22.2,7.3,5.15,r)
+        metal_face(img,12.0,23,9.3,6.9,r)
+        metal_face(img,12.0,22.0,8.4,6.25,r)
+        metal_face(img,12.0,22.0,7.3,5.15,r)
         if stone:
-            stone_face(img,20.5,22.2,7.3,5.15,stone)
+            stone_face(img,12.0,22.0,7.3,5.15,stone)
         else:
-            # Plain disk: a little edge tooling and a reflected highlight.
-            for x,y in [(16,21),(17,20),(18,19),(19,19),(17,23)]:
+            for x,y in [(8,21),(9,20),(10,19),(11,19),(9,23)]:
                 shade(img,x,y,r[4 if (x+y)%2 else 3])
     return img
 

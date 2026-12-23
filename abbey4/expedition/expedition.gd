@@ -107,6 +107,7 @@ func _show_slots() -> void:
 	status = ""
 	_clear_stage()
 	run = {}
+	Roster.release_offers(hire_offers)
 	hire_offers.clear()
 	plan_cache.clear()
 	hud.hide()
@@ -174,7 +175,8 @@ func _resume_slot(slot: int, background := false) -> void:
 	for i in old_torches: inventory.add_to_backpack("torch")
 	run.erase("torch")
 	run.get_or_add("potion",0)
-	run.get_or_add("followers",[])
+	for record:Dictionary in run.get_or_add("followers",[]):
+		Roster.restore_crest(record)
 	run.get_or_add("follower_serial",0)
 	run.get_or_add("encounter_serial",0)
 	_restore_location(background)
@@ -295,6 +297,13 @@ func _open_surface(location: String, position := Vector2.INF, from_monastery := 
 	travel.expedition_mode = true
 	travel.show_instructions = show_readouts
 	travel.configure(location, inventory,run.get("followers",[]))
+	Roster.release_offers(hire_offers)
+	hire_offers.clear()
+	if location in ["town","village"]:
+		var roll:=RandomNumberGenerator.new()
+		roll.randomize()
+		hire_offers=Roster.make_offers(roll.randi(),location=="town",true)
+		travel.settlement_offers=hire_offers.duplicate(true)
 	if position != Vector2.INF:
 		travel.player = position
 	travel.navigate.connect(_queue_travel)
@@ -664,14 +673,12 @@ func spawn_item(item_id: String, quantity := 1) -> bool:
 	inventory.changed.emit()
 	return true
 
-func _show_tavern(new_offers:=true) -> void:
+func _show_tavern(_new_offers:=true) -> void:
 	pause_stage()
 	_panel("Tavern")
 	surface_service="tavern"
-	if new_offers or hire_offers.is_empty():
-		var roll:=RandomNumberGenerator.new()
-		roll.randomize()
-		hire_offers=Roster.make_offers(roll.randi())
+	# The settlement owns its roster for this visit; reopening Tavern does
+	# not silently replace candidates or conjure more wandering knights.
 	_label("A bed restores health and stamina until the next dawn.")
 	var bed := _button("Sleep   |   2 gold", func():
 		inventory.gold -= 2
@@ -713,9 +720,9 @@ func _show_hire_menu()->void:
 		var b:=_button("%s   |   %d gold"%[Roster.label(offer),offer.price],_hire_offer.bind(offer.id))
 		b.add_theme_font_size_override("font_size",16)
 		b.disabled=inventory.gold<int(offer.price) or Roster.living(records).size()>=Roster.MAX_PARTY
-		b.mouse_entered.connect(preview.show_offer.bind(offer))
+		b.mouse_entered.connect(preview.show_offer.bind(offer,b))
 		b.mouse_exited.connect(preview.dismiss_offer.bind(offer.id))
-		b.focus_entered.connect(preview.show_offer.bind(offer))
+		b.focus_entered.connect(preview.show_offer.bind(offer,b))
 		b.focus_exited.connect(preview.dismiss_offer.bind(offer.id))
 	var back:=_button("Back",_show_tavern.bind(false))
 	back.mouse_entered.connect(preview.clear_offer)
@@ -740,6 +747,8 @@ func _hire_offer(id:String)->bool:
 		stage.set_party(run.followers)
 		return false
 	hire_offers.remove_at(index)
+	if offer.role=="knight" and stage.inhabitants!=null:
+		stage.inhabitants.remove_recruited_knight(id)
 	inventory.changed.emit()
 	stage.set_party(run.followers)
 	_show_hire_menu()
@@ -1116,7 +1125,7 @@ func _process(delta: float) -> void:
 		# Dungeon physics owns recovery while below ground; do not bank surface time.
 		surface_recovery.reset()
 	elif is_instance_valid(stage) and not stage is Creator:
-		inventory.burn_lights(delta)
+		# Daylight travel and camps never consume carried torch/oil condition.
 		if stage is Travel and stage.mode != "shop" and not is_instance_valid(stage.prompt_layer) and stage.can_process():
 			if surface_recovery_run != run.id:
 				surface_recovery.reset()

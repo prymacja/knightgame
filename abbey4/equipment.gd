@@ -215,7 +215,7 @@ func _refresh() -> void:
 	knight.equip(inventory.body,inventory.accessories)
 	knight.lantern_lit=inventory.is_lit("lantern")
 	item_art.configure(knight.look)
-	if knight.render("Idle",0,2):
+	if knight.render("Idle",0,1):
 		var art := AtlasTexture.new()
 		var figure_pixels:=knight.fine_pixels()
 		art.atlas = ImageTexture.create_from_image(figure_pixels)

@@ -134,7 +134,7 @@ func _spot(player:Vector2)->Vector2:
 			best_gap=gap
 	return best
 
-func populate(town:bool,bounds:Rect2,solid:Array[Rect2],player:Vector2,seed_value:=-1)->void:
+func populate(town:bool,bounds:Rect2,solid:Array[Rect2],player:Vector2,seed_value:=-1,offers:Array[Dictionary]=[])->void:
 	var initial_started:=Time.get_ticks_usec()
 	actors.clear()
 	renderers.clear()
@@ -161,23 +161,39 @@ func populate(town:bool,bounds:Rect2,solid:Array[Rect2],player:Vector2,seed_valu
 		roles[j]=role
 	var crests:Array=Arms.HOUSES.keys()
 	var knight_slot:=0
+	var recruitable_knights:=offers.filter(func(offer):return offer.role=="knight")
 	for role:String in roles:
 		var at:=_spot(player)
 		if not at.is_finite(): continue
 		var crest:=""
+		var offer:Dictionary={}
 		if role=="knight":
-			if crests.is_empty(): crests=Arms.HOUSES.keys()
-			var shape:=String(crests.pop_at(rng.randi_range(0,crests.size()-1)))
-			crest=Arms.town_crest(knight_slot,rng,shape)
+			if knight_slot<recruitable_knights.size():
+				offer=recruitable_knights[knight_slot]
+			else:
+				if crests.is_empty(): crests=Arms.HOUSES.keys()
+				var shape:=String(crests.pop_at(rng.randi_range(0,crests.size()-1)))
+				crest=Arms.town_crest(knight_slot,rng,shape)
 			knight_slot+=1
-		var actor:Dictionary={"role":role,"body":_body(role),"look":_look_for(role,crest),"position":at,"home":at,
+		var look:Dictionary=_look_for(role,crest) if offer.is_empty() else offer.look.duplicate(true)
+		var actor:Dictionary={"role":role,"body":_body(role),"look":look,"position":at,"home":at,
 			"target":at,"heading":rng.randi_range(0,7),"wait":rng.randf_range(.15,3.8),"walking":false,
 			"speed":rng.randf_range(26.,38.) if role=="elder" else rng.randf_range(48.,78.),"phase":rng.randf_range(0.,8.),"cache":{},"pose":{},"at_ease":false,"until_ease":rng.randf_range(8.,18.) if role=="knight" else 0.}
+		if not offer.is_empty():
+			actor.offer_id=offer.id
+			actor.name=offer.name
+			actor.cognomen=offer.cognomen
 		actors.append(actor)
 		# Everyone has a stable first frame before the settlement is shown.
 		# Subsequent misses are serviced by the per-frame budget.
 		_prepare_pose(actor,_pose_key(actor))
 	initial_ms=float(Time.get_ticks_usec()-initial_started)/1000.
+
+func remove_recruited_knight(id:String)->void:
+	var index:=actors.find_custom(func(actor):return actor.get("offer_id","")==id)
+	if index<0:return
+	actors.remove_at(index)
+	render_cursor=posmod(render_cursor,maxi(1,actors.size()))
 
 func _clear_segment(a:Vector2,b:Vector2)->bool:
 	var samples:=maxi(1,ceili(a.distance_to(b)/9.))

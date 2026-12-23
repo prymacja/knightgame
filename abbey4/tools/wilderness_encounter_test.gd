@@ -45,26 +45,26 @@ func test()->void:
 	check(layout_good,"120 deterministic terrain/seed/heading layouts have exact tree/stump counts, five rocks, two breakable rocks, one empty supply prop, no walls and one foe")
 	check(corridor_good,"Every layout leaves the player's approach and retreat corridor clear")
 	var paired:=true
-	var fades:=true
-	for species in Trees.TREE_PATHS.size():
-		var full:=Trees.tree(species,0)
-		var faded:=Trees.tree(species,2)
+	var shapes:=true
+	for species in Trees.TREE_PATHS.size()+1:
+		var full:=Trees.tree(species)
 		var a:Image=full.texture.get_image()
-		var b:Image=faded.texture.get_image()
-		var m:Image=faded.material.get_image()
-		var n:=0
-		var reduced:=0
+		var m:Image=full.material.get_image()
 		for y in a.get_height():
 			for x in a.get_width():
-				if a.get_pixel(x,y).a>.5: n+=1
-				if b.get_pixel(x,y).a>.5: reduced+=1
-				paired=paired and (b.get_pixel(x,y).a>.5)==(m.get_pixel(x,y).a>.5)
-		fades=fades and reduced>0 and reduced<n and full.size==Vector2(a.get_size())*2.
-	check(paired and fades,"Every species retains exact native pixel pitch and identical binary pigment/material fade masks")
+				paired=paired and (a.get_pixel(x,y).a>.5)==(m.get_pixel(x,y).a>.5)
+		paired=paired and full.size==Vector2(a.get_size())*2.
+		var volume:=Trees.volume(species)
+		var projected:=Trees.sun_shadow(species)
+		shapes=shapes and volume.row[0]>2. and volume.bounds.size.x>12. and projected.size.x>12. and projected.size.y>8.
+		var shadow_image:Image=projected.texture.get_image()
+		shapes=shapes and shadow_image.get_used_rect().size.x*shadow_image.get_used_rect().size.y>15
+	check(paired,"Full original silhouettes and categorical material masks match at native pixel pitch")
+	check(shapes,"All 11 silhouettes produce species-specific native sun shadows and multi-section trunk/canopy blockers")
 	var stump:=Trees.tree(Trees.STUMP)
 	check(stump.size==Vector2(60,48) and Trees.tree_height(Trees.STUMP)==30.,"Native cut-oak stump uses its own short shadow height")
 	var shape:=Trees.shadow_texture().get_image()
-	check(shape.get_height()>=Trees.TREE_SHAPE_BASE+Trees.TREE_PATHS.size()+1 and shape.get_pixel(0,Trees.TREE_SHAPE_BASE).r==1.,"Encounter-specific analytic trunk rows appended without modifying original shape table")
+	check(shape.get_height()>=Trees.TREE_SHAPE_BASE+Trees.TREE_PATHS.size()+1 and shape.get_pixel(0,Trees.TREE_SHAPE_BASE).r>2.,"Encounter-specific canopy and trunk rows appended without modifying original shape table")
 	change_scene_to_file("res://game_flow.tscn")
 	await process_frame
 	await process_frame
@@ -111,14 +111,23 @@ func test()->void:
 		check(stage.dungeon_bounds==Land.BOUNDS and stage.roof_fissures.is_empty() and stage.ambient_light()>.9 and stage.light.get_shader_parameter("outdoor_daylight")==1.,"Daylit outdoor bounds use isolated sunlight shader")
 		demo.run.minutes=0.
 		stage._process(.01)
-		check(stage.daylight()==0. and stage.ambient_light()<.1 and stage.light.get_shader_parameter("outdoor_daylight")==0.,"Midnight removes sunlight and preserves ordinary lamp path")
+		check(stage.daylight()==1. and stage.ambient_light()>.9 and stage.light.get_shader_parameter("outdoor_daylight")==1. and demo.run.minutes==0.,"Midnight world time remains unchanged while encounter stays daylit")
 		demo.run.minutes=720.
 		stage._process(.01)
 		check(stage._clear_path(stage.plan.entry,stage.enemies[0].pos),"Real collision path to the foe is clear")
 		var tree:Dictionary=stage.plan.trees[0]
 		var point:Vector2=tree.position
 		check(stage._resolve(point,11.).distance_to(point)>=float(tree.radius)+10.9,"Tree's root is a real solid movement obstacle")
-		check(Trees.tree_fade(tree,point-Vector2(0,40))>0 and Trees.tree_fade(tree,point+Vector2(0,20))==0,"Foreground canopy fades when the knight stands behind it")
+		check(Trees.tree_fade(tree,point-Vector2(0,40))>0 and Trees.tree_fade(tree,point+Vector2(0,20))==0,"Foreground tree coverage includes all native pixels")
+		stage.player=point-Vector2(0,40)
+		for _i in range(10): stage._update_cover(.05)
+		var op:PackedFloat32Array=stage.light.get_shader_parameter("tree_opacity")
+		var slot:int=stage.tree_slots[0]
+		check(op[slot]>.15 and op[slot]<.8 and stage.painting.underpasses[0].render_target_update_mode==SubViewport.UPDATE_ALWAYS,"Real tree opacity and separate under-material buffer ease in")
+		stage.player=point+Vector2(0,20)
+		for _i in range(14):stage._update_cover(.05)
+		op=stage.light.get_shader_parameter("tree_opacity")
+		check(op[slot]>.99,"Whole tree returns smoothly to full opacity")
 		var kind_rows:PackedInt32Array=stage.light.get_shader_parameter("solid_prop_kinds")
 		var tree_slot:int=stage.tree_slots[0]
 		check(kind_rows[tree_slot]==Trees.TREE_SHAPE_BASE+int(tree.species),"Actual light shader has tree's analytic trunk blocker")
@@ -152,14 +161,14 @@ func test()->void:
 			root.get_texture().get_image().save_png(out.path_join(terrain+".png"))
 			if terrain=="forest":
 				# Same location and framing, with only time and actual held
-				# light changed. This distinguishes sunlight from lamp glow.
+				# light changed. Encounter daylight remains fixed.
 				demo.run.minutes=0.
 				stage._process(.01)
 				stage.painting.queue_redraw()
 				await process_frame
 				await process_frame
 				await RenderingServer.frame_post_draw
-				root.get_texture().get_image().save_png(out.path_join("forest-night.png"))
+				root.get_texture().get_image().save_png(out.path_join("forest-midnight-world.png"))
 				var accessories:Array[String]=stage.inventory.accessories.duplicate()
 				var old_condition:Dictionary=stage.inventory.condition.duplicate()
 				stage.inventory.accessories.assign(["lantern"])
@@ -169,10 +178,33 @@ func test()->void:
 				await process_frame
 				await process_frame
 				await RenderingServer.frame_post_draw
-				root.get_texture().get_image().save_png(out.path_join("forest-night-lamp.png"))
+				root.get_texture().get_image().save_png(out.path_join("forest-midnight-world-lamp.png"))
 				stage.inventory.accessories.assign(accessories)
 				stage.inventory.condition=old_condition
 				demo.run.minutes=720.
+				var target:Dictionary=stage.plan.trees[0]
+				stage.player=Vector2(target.position)-Vector2(0.,36.)
+				for _i in range(16):stage._update_cover(.05)
+				stage._process(.01)
+				stage.painting.queue_redraw()
+				await process_frame
+				await process_frame
+				await RenderingServer.frame_post_draw
+				root.get_texture().get_image().save_png(out.path_join("forest-faded.png"))
+				var full_tags:Image=stage.surface_buffer.get_texture().get_image()
+				var under_tags:Image=stage.painting.underpasses[1].get_texture().get_image()
+				var hero_cells:=0
+				var faded_cells:=0
+				for y in full_tags.get_height():
+					for x in full_tags.get_width():
+						var tag:=full_tags.get_pixel(x,y)
+						var code:=roundi(tag.b*255.)-20
+						var index:=code+24*floori(roundi(tag.g*255.)/128.)
+						if code>=0 and code<24 and index==stage.tree_slots[0]:
+							faded_cells+=1
+							var beneath:=under_tags.get_pixel(x,y).b
+							if beneath>.375 and beneath<.475:hero_cells+=1
+				check(faded_cells>100 and hero_cells>10,"Graphical pass retains whole tree owner and visible underlying hero without mixed tags")
 				var stump_record:Dictionary=stage.plan.trees[-1]
 				stage.player=Vector2(stump_record.position)-Vector2(45.,-8.)
 				stage._process(.01)

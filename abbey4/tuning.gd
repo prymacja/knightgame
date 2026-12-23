@@ -617,8 +617,7 @@ func open_enemy_spawner()->void:
 	tabs.hide()
 	enemy_spawner_page.show()
 	title.text="Enemy Spawner"
-	settings_actions.hide()
-	status.hide()
+	_update_settings_footer(tabs.current_tab)
 	_update_enemy_spawn_cells()
 
 func _spawn_host_available() -> bool:
@@ -642,8 +641,7 @@ func open_item_spawner() -> void:
 	tabs.hide()
 	item_spawner_page.show()
 	title.text="Item Spawner"
-	settings_actions.hide()
-	status.hide()
+	_update_settings_footer(tabs.current_tab)
 	_update_spawn_cells()
 
 func show_teleports(available: bool) -> void:
@@ -671,8 +669,16 @@ func _update_navigation()->void:
 
 func _update_settings_footer(index:int)->void:
 	var navigation_like:=item_spawner_page.visible or enemy_spawner_page.visible or index==teleport_tab
+	# Navigation has no action buttons, but its scrollable content takes
+	# the space they would occupy rather than shrinking the framed window.
 	settings_actions.visible=not navigation_like
 	status.visible=not navigation_like
+	var separation:int=(status.get_parent() as BoxContainer).get_theme_constant("separation")+settings_page.get_theme_constant("separation")
+	var footer_height:float=settings_actions.get_combined_minimum_size().y+status.get_combined_minimum_size().y+separation
+	var content_height:float=tabs.get_minimum_size().y+footer_height
+	tabs.custom_minimum_size.y=content_height if navigation_like else 0.
+	item_spawner_page.custom_minimum_size.y=content_height
+	enemy_spawner_page.custom_minimum_size.y=content_height
 
 func show_startup() -> void:
 	startup = true

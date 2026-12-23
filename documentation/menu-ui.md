@@ -13,7 +13,7 @@ py asset_sources/menu_ui/bake_menu_art.py
 & $godot --headless --path abbey4 --script res://tools/bake_menu_font.gd
 ```
 
-The actual game uses this theme in launcher/settings/navigation/item and enemy spawners, character creator and patron selector, equipment paper doll, expedition dialogs and pause/save slots, travel shop/prompt windows, camp, heraldry and Sprite Studio. Existing interaction, asset scales, slot layout and HUD artwork are preserved. Wide Studio palettes use compact chips and retain the trailing continuous color picker; the Hair color label uses the identical explicit small-text face as adjacent labels.
+The actual game uses this theme in launcher/settings/navigation/item and enemy spawners, character creator and patron selector, equipment paper doll, expedition dialogs and pause/save slots, travel shop/prompt windows, camp, heraldry and Sprite Studio. Existing interaction, asset scales, slot layout and HUD artwork are preserved. Settings uses one window height across tabs; Navigation reclaims the hidden footer for its scrollable floor grid. Sprite Studio retains one fixed native pitch across equipped items, poses and body types. Wide Studio palettes use compact chips and retain the trailing continuous color picker; the Hair color label uses the identical explicit small-text face as adjacent labels.
 
 `tools/menu_theme_test.gd` audits pixel grids, glyph coverage, selectable/disabled/conventional highlight behavior through real GUI events, and shared HUD font selection. Graphical mode renders menu screenshots from actual Godot controls. Creator patronage, equipment preview/navigation, heraldry bridge, surface travel, dungeon camp and Controls regression tests also exercise the themed screens.
 

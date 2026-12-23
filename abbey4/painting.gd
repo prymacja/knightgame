@@ -1176,6 +1176,9 @@ func setup_passages() -> void:
 		spans.append(span)
 
 func _draw_archways(view: Rect2) -> void:
+	if game.has_method("draw_tree_fades"):
+		game.draw_tree_fades(self)
+		return
 	for i in spans.size():
 		var canvas := spans[i].get_canvas_item()
 		RenderingServer.canvas_item_clear(canvas)

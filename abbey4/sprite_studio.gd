@@ -427,7 +427,9 @@ func _process(dt: float) -> void:
 			heading=(heading+1)%8
 			direction.select(heading)
 	var frame:=clampi(int(clock),0,count-1)
-	var zoom := 4 if count==14 else 5
+	# One native pixel pitch for all tools, body types and motions. A long
+	# polearm must never rescale the figure or clip its tip in the preview.
+	var zoom := 4
 	image.scale=Vector2.ONE*zoom*.5
 	image.position=Vector2(220,221+zoom*15)-Vector2(Rig.ANCHOR)*zoom
 	scrub.max_value=count-1

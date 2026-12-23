@@ -69,7 +69,9 @@ static func width_at(id:String,row:int,profile:bool)->int:
 	elif row<15: w=4
 	elif row<23: w=5
 	else: w=5 if id=="cassock" else 6
-	if habit(id) and row>12: w+=int(row>20)
+	# A monk wears the same unpadded shoulder and ribcage cut as a tunic.
+	if habit(id) and row<15: w=[2,3,4,4,4,4,3,3,3,3,3,3,4,4,4][row]
+	if habit(id) and row>20: w+=1
 	if id=="bishop_vestments" and row<14: w+=int(row>=2)
 	if id=="tattered_robes" and row>=11: w=maxi(3,w-1)
 	if profile and w>2: w-=1
@@ -194,6 +196,12 @@ static func sleeve(ink:Image,mat:Image,o:Vector2i,a:Vector2,b:Vector2,id:String,
 		var inward:=signf(body_x-at.x)
 		if not lower: at.x+=inward*(1.15 if id=="cassock" else .85)*(1.-t)
 		var r:=lerpf(1.7,1.35,t) if id=="cassock" else (lerpf(2.2,1.8,t) if not flare and not lower else (1.7 if not flare else lerpf(2.3 if not lower else 2.1,2.15 if not lower else 2.9,t)))
+		if habit(id):
+			# Same unpadded 3-pixel upper sleeve as the tunic; only the cuff flares.
+			if not lower:
+				at=a.lerp(b,t)
+				r=1.5
+			else: r=lerpf(1.5,2.65,smoothstep(.15,1.,t))
 		for y in range(-ceili(r),ceili(r)+1):
 			for x in range(-ceili(r),ceili(r)+1):
 				if x*x+y*y>r*r: continue

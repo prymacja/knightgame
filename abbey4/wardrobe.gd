@@ -1054,7 +1054,7 @@ func spear_head_cells(tip:Vector2,dir:Vector2) -> Dictionary:
 
 # The single cutting edge follows the actual tangent, including the
 # alternating six cuts, recovery and reflected anatomical hand. At rest
-# turn the edge toward the direction of travel rather than behind the body.
+# the edge points down (gravity), never forward along the facing direction.
 func axe_edge_side(dir:Vector2,t:float=-1.) -> float:
 	if j.cut and j.clip in Blade.CLIPS:
 		var time:=clampf((float(j.frame)-3.)/6.,0.,1.) if t<0. else t
@@ -1065,8 +1065,12 @@ func axe_edge_side(dir:Vector2,t:float=-1.) -> float:
 	if j.clip=="AtEase" and primary=="battle_axe":
 		var ground:=ease_default_plant("battle_axe")
 		return ease_axe_ground_side(ground)
-	var dot:=dir.orthogonal().dot(j.fore)
-	return -1. if dot<-.01 else 1.
+	var down:=dir.orthogonal().dot(Vector2.DOWN)
+	if absf(down)>.01:return signf(down)
+	# A vertical projected shaft cannot show a vertical side face.
+	# Keep its broad cutting edge away from the torso in that end-on view.
+	var outward:=dir.orthogonal().dot(j.right)
+	return -1. if outward<0. else 1.
 
 func weapon_head_pixels(item:String,tip:Vector2,dir:Vector2,t:float=-1.) -> Dictionary:
 	if item=="spear": return spear_head_cells(tip,dir)
@@ -1681,6 +1685,10 @@ func draw_axe_weapon(item:String,p:Vector2,axis:Vector2,far:bool)->void:
 	stroke(heel,socket,"r" if far else "o")
 	stroke(heel,p+dir*2.,"b")
 	if item=="battle_axe":stroke(heel,tip,"r",2)
+	else:
+		# Small steel butt cap, seated exactly on the same shaft endpoint.
+		pixel(heel,"m")
+		pixel(heel+dir,"t")
 	for k in range(5,roundi(p.distance_to(socket)),7):pixel(p+dir*k,"r")
 	var cells:=weapon_head_pixels(item,tip,dir)
 	var lit:=Vector2.RIGHT if mirror else Vector2.LEFT
@@ -1987,13 +1995,21 @@ func ease_far_plant(item:String)->Vector2:
 	# the upright shaft inside the outline, in front of the foot line but
 	# anatomically behind the ribs. The reflected NE uses the same rule.
 	var foot:=ease_foot_contact(1)
-	return Vector2(foot.x+(0. if item in POLE_WEAPONS else signf(j.right.x)),foot.y+1.6).round()
+	if item in POLE_WEAPONS:
+		# Ground polearms just ahead of that foot in the true facing plane.
+		return (foot+Vector2(j.fore.x,j.fore.y)*1.5).round()
+	return Vector2(foot.x+signf(j.right.x),foot.y+1.6).round()
 
 func ease_default_plant(item:String)->Vector2:
 	if ease_far_rear_diagonal():return ease_far_plant(item)
 	var lateral:=signf(j.right.x*10.+j.fore.x*4.)
 	if lateral==0.:lateral=signf(j.fore.x)
-	if item in POLE_WEAPONS:return Vector2(lateral*10.5,-1.+j.right.y*.7).round()
+	if item in POLE_WEAPONS:
+		# Plant relative to the visible foot line, not a hardcoded screen y.
+		# Any lateral clearance is in the ground plane; the front component
+		# follows heading, including the rear and diagonal views.
+		var foot:=ease_foot_contact(1)
+		return (foot+Vector2(j.right.x*3.4,0.)+Vector2(j.fore.x*6.2,j.fore.y*1.6)).round()
 	return Vector2(lateral*11.+j.fore.x*1.4,clampf(roundf(.5+j.fore.y*.55),0.,1.)).round()
 
 func ease_axe_ground_side(ground:Vector2)->float:
@@ -2357,7 +2373,7 @@ func dress(joints: Dictionary) -> void:
 		front_r=(j.right.y>.25 or j.fore.y>.85) and not ease_far_rear_diagonal()
 		front_l=j.right.y<-.25 or j.fore.y>.85
 		near_shield=false
-		east_bowl=false
+		east_bowl=(not mirror and j.fore.x>.99 or j.fore.x>.6 and j.fore.y>.3) and secondary in SHIELDS and not front_l
 		if secondary in SHIELDS:
 			j.shield=j.off+Vector2(-j.right.x*2.7+j.fore.x*1.8,8.5+j.fore.y*.7)
 			if absf(j.fore.x)>.95:j.shield.x+=j.fore.x*1.8
@@ -2409,12 +2425,13 @@ func dress(joints: Dictionary) -> void:
 	if lantern_mounted and rear:
 		head()
 		draw_mounted_lantern()
+	if front_r and j.clip=="AtEase":arm(1,true,plate)
 	if east_bowl:
 		depth_layer=SHIELD_LAYER
 		var crest:String=look.crest if secondary in ["shield","wooden_shield"] and not (secondary=="wooden_shield" and plain_wooden_shield()) else ""
 		part("east front bowl"+secondary+crest,func():held(secondary,j.shield,j.blade,true),Color.WHITE,false,true)
 		depth_layer=BODY_LAYER
-	if front_r: arm(1,true,plate)
+	if front_r and j.clip!="AtEase": arm(1,true,plate)
 	# A southward-facing shield carried in front of the chest is also in
 	# front of the chin/helmet wherever their silhouettes meet. Keep the
 	# face in front of weapons and of all far/rear shields as before.

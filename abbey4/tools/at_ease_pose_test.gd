@@ -48,7 +48,7 @@ func run()->void:
 					check(p.far_rear==affected,"Only the anatomically far rear diagonal uses tucked planting")
 					if affected:
 						var actual_foot:Vector2=r.ease_foot_contact(1)
-						check(p.ground.distance_to(actual_foot)<=2.2 and p.ground.y>=actual_foot.y,"Far rear weapon planted at actual foot, not behind its heel")
+						check(p.ground.distance_to(actual_foot)<=2.2 and ((Vector2(p.ground)-actual_foot).dot(r.j.fore)>0. if weapon=="spear" else p.ground.y>=actual_foot.y),"Far rear weapon planted at actual foot, not behind its heel")
 						var axis:Vector2=p.axis
 						if weapon=="spear":axis/=1.42
 						elif weapon=="mace":axis/=.67
@@ -76,6 +76,36 @@ func run()->void:
 					check(r.j.guard and not r.primary_arm_pose.has("ground"),"Guard remains ordinary active pose")
 					r.render("Idle",0,heading)
 					check(not r.primary_arm_pose.has("ground"),"Normal carry restored")
+	# Verify the raw painted spear/halberd butt equals the actual ground point
+	# and the pole is planted ahead of its right/left supporting foot.
+	for weapon in ["spear","halberd"]:
+		for left in [false,true]:
+			for heading in 8:
+				r.look=Rig.DEFAULT.duplicate()
+				r.look.tunic=true
+				r.look.right_arm="plain_wooden_shield" if left else weapon
+				r.look.left_arm=weapon if left else "plain_wooden_shield"
+				r.render("AtEase",0,heading)
+				var pose:Dictionary=r.primary_arm_pose
+				var front:Vector2=r.j.fore
+				var foot:=r.ease_foot_contact(1)
+				var offset:Vector2=pose.ground-foot
+				check(offset.dot(front)>-.1,"Grounded polearm ahead of supporting foot %s hand %s heading %s"%[weapon,left,heading])
+				check(absf(pose.axis.length()-Rig.SPEAR_STAB_LENGTH)<.001,"AtEase polearm fixed length")
+				var shield_count:=r.shield_face_pixels.size()
+				if not left and heading in [0,1]:
+					r.sheet.fill(Color.TRANSPARENT);r.surface.fill(Color.TRANSPARENT)
+					r.held("plain_wooden_shield",r.j.shield,r.j.blade,true)
+					var raw:=0
+					var rect:=r.sheet.get_used_rect()
+					for y in range(rect.position.y,rect.end.y):
+						for x in range(rect.position.x,rect.end.x):
+							if r.sheet.get_pixel(x,y).a>0.:raw+=1
+					check(shield_count>=raw*.9,"AtEase east or southeast shield is foreground (%d/%d)"%[shield_count,raw])
+				r.sheet.fill(Color.TRANSPARENT);r.surface.fill(Color.TRANSPARENT)
+				r.held(weapon,pose.held_anchor,pose.axis/1.42,false)
+				var endpoint:=Rig.ANCHOR+Vector2i(Vector2(pose.ground).round())
+				check(r.sheet.get_pixelv(endpoint).a>0. and r.sheet.get_used_rect().end.y==endpoint.y+1,"Polearm actual butt reaches, but does not cross, ground")
 	# Inspect held part raster itself (not just combined actor), so the
 	# weapon's exact painted bounds cannot hide floor penetration in boots.
 	for weapon in ["sword","mace","spear"]:

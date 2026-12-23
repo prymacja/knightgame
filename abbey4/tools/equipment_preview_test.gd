@@ -41,7 +41,7 @@ func run()->void:
 		["mace","buckler",false],["torch","shield",false],["shield","torch",false],
 		["lantern","",false],["","lantern",false],["spear","",true],["","spear",true],
 		["sword","plain_shield",true],["plain_wooden_shield","sword",true],
-		["","",true]
+		["","",true],["halberd","shield",false],["shield","halberd",false],["battle_axe","shield",false],["shield","battle_axe",false]
 	]
 	var fixed_rect:=Rect2()
 	var stable_foot:=Vector2.ZERO
@@ -69,6 +69,7 @@ func run()->void:
 			native_foot_y=feet_y
 		check(rect==fixed_rect and foot==stable_foot and pitch==Vector2(2,2),"Pixel pitch and ground pivot unchanged: "+str(pair))
 		check(panel.FIGURE_CROP.encloses(native.get_used_rect()),"Full held/mounted silhouette stays in fixed crop: "+str(pair))
+		check(panel.knight.j.clip=="Idle" and panel.knight.key.z in [1,3],"Paper doll uses actual quarter ready/prone pose")
 		check(is_equal_approx(feet_y,native_foot_y),"Knight rig hip height stable across gear choices: "+str(pair))
 		check(not panel._figure_hit(rect.position+Vector2(2,2)),"Transparent margin still not a drop target")
 		if DisplayServer.get_name()!="headless" and i in [0,1,2,11]:
@@ -98,6 +99,18 @@ func run()->void:
 	tuning.open_navigation()
 	await settle()
 	tabs_audit(tuning)
+	var heights:Dictionary={}
+	for i in tuning.tabs.get_tab_count():
+		if tuning.tabs.is_tab_hidden(i):continue
+		tuning.tabs.current_tab=i
+		await settle()
+		heights[tuning.tabs.get_tab_title(i)]=tuning.panel.size.y
+		if DisplayServer.get_name()!="headless":
+			root.get_texture().get_image().save_png(out.path_join("settings-"+tuning.tabs.get_tab_title(i).to_lower().replace(" ","-")+".png"))
+	var target_height:float=heights.values()[0]
+	check(heights.values().all(func(h):return is_equal_approx(h,target_height)),"Settings window has identical height across all tabs: "+str(heights))
+	tuning.tabs.current_tab=tuning.teleport_tab
+	await settle()
 	check(tuning.item_spawner_button.is_visible_in_tree(),"Spawner button on Navigation page")
 	if DisplayServer.get_name()!="headless":
 		root.get_texture().get_image().save_png(out.path_join("navigation-without-arrows.png"))

@@ -203,5 +203,23 @@ func test()->void:
 	food_menu.close()
 	food_menu.queue_free()
 	await process_frame
+	if "--icon-revision-preview" in OS.get_cmdline_user_args() and DisplayServer.get_name()!="headless":
+		var sample:=Gear.new()
+		for slot in sample.body:sample.body[slot]=""
+		sample.body.under="tunic"
+		for id in ["sword","spear","mace","halberd","battle_axe","torch","sealed_scroll","ring_gold","ring_silver","ring_bronze","ring_gold_ruby","ring_silver_sapphire","ring_bronze_heliotrope","cross_gold","cross_silver","cross_bronze","pendant_gold","pendant_silver","pendant_bronze_amber"]:
+			sample.add_to_backpack(id)
+		var art_menu=preload("res://equipment.gd").new()
+		root.add_child(art_menu)
+		art_menu.open(sample,false,{})
+		await process_frame
+		await process_frame
+		var art_screenshot:=root.get_texture()
+		await RenderingServer.frame_post_draw
+		var screen_path:=OS.get_temp_dir().path_join("knightgame-revised-icons-eq.png")
+		check(art_screenshot.get_image().save_png(screen_path)==OK,"Finished icon-comparison Equipment screenshot")
+		art_menu.close()
+		art_menu.queue_free()
+		await process_frame
 	print("Inventory art audit: ",checks," checks; ",failures," failures")
 	quit(failures)

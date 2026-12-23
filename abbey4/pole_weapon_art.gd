@@ -2,11 +2,11 @@ extends RefCounted
 
 # Native singleton-blade shapes. Rows run from the foremost longitudinal
 # point backwards along the haft; columns run toward the cutting edge.
-# Neither an opposed second blade nor a symmetrical axe head is present.
+# The compact crescent cutting edge has a short opposed hook, not a second blade.
 const HALBERD_ROWS := [
-	"..p.......", "..l.......", ".plm......", ".tpl......", "..p.......",
-	"..t..tl...", "..mlpmll..", "..mpmtmhl.", "..mptmtplh", "..sptstmlh",
-	"..smsttpmh", "..smssmll.", "..t..tpl..", "..t.......", "..s......."
+	"..l.....", "..l.....", "..p.....", ".plm....", ".mpl....", ".tml....", "..mt...h",
+	"tmmt..pl", "plmtmplh", ".tmtmmlh", "..tmtplh", "..smtplh",
+	"..smmpl.", "..sm..l.", "..t.....", "..s.....", "..t....."
 ]
 const AXE_ROWS := [
 	".......tl.", "......tplh", "..m..tmtlh", "..mptmtplh", "..smsttpmh",
@@ -64,8 +64,8 @@ static func _shaft(image:Image,a:Vector2,b:Vector2,width:int) -> void:
 
 static func icon_image(item:String) -> Image:
 	var image:=Image.create_empty(32,32,false,Image.FORMAT_RGBA8)
-	var shaft_end:=Vector2(4,27)
-	var tip:=Vector2(26,3) if item=="halberd" else Vector2(26,9)
+	var shaft_end:=Vector2(2,29) if item=="halberd" else Vector2(3,28)
+	var tip:=Vector2(28,3) if item=="halberd" else Vector2(21,10)
 	var axis:=shaft_end.direction_to(tip)
 	_shaft(image,shaft_end,tip-axis*5. if item=="halberd" else tip,2)
 	# Slightly worn butt band and leather grip, with no black frame.
@@ -73,7 +73,7 @@ static func icon_image(item:String) -> Image:
 	for i in range(3,8):
 		var p:=Vector2i((shaft_end+axis*i).round())
 		image.set_pixelv(p,Color("4a3b2b") if i%2==0 else Color("8b7250"))
-	var cells:=head_cells(item,tip,axis,1.)
+	var cells:=head_cells(item,tip,axis,signf(axis.orthogonal().y))
 	for pos:Vector2i in cells:
 		if not Rect2i(0,0,32,32).has_point(pos):continue
 		# One head stamp is shared with the actor; steel tonal keys carry

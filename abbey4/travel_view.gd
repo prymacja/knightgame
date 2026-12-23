@@ -54,6 +54,7 @@ func at_ease_active()->bool:
 var landmarks: Array = []
 var texture_marks: PackedVector2Array = []
 var inhabitants: SettlementPopulation
+var settlement_offers:Array[Dictionary]=[]
 var party:Array=[]
 var followers:=SurfaceParty.new()
 var font := MenuTheme.FONT
@@ -205,7 +206,7 @@ func _settlement_obstacles()->Array[Rect2]:
 func _populate_settlement(seed_value:=-1)->void:
 	if mode not in ["town","village"]: return
 	inhabitants=SettlementPopulation.new()
-	inhabitants.populate(mode=="town",Rect2(50,145,map_extent.x-100,475),_settlement_obstacles(),player,seed_value)
+	inhabitants.populate(mode=="town",Rect2(50,145,map_extent.x-100,475),_settlement_obstacles(),player,seed_value,settlement_offers)
 
 func _draw_settlement_scenery(_scenery:Dictionary)->void: pass
 

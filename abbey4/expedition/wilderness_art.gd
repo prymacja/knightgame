@@ -7,7 +7,6 @@ const TREE_PATHS:=[
 	"res://art/trees/pack_02/tree_beech.png","res://art/trees/pack_02/tree_chestnut.png",
 	"res://art/trees/pack_02/tree_hornbeam.png","res://art/trees/pack_02/tree_linden.png","res://art/trees/pack_02/tree_oak.png"]
 const TERRAIN_PATH:="res://art/world_map/repeat_tiles/"
-const THRESHOLD:=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5]
 const TREE_SHAPE_BASE:=28
 const TREE_RADII:=[7.,10.,7.,13.,10.,10.,12.,8.,9.,12.,12.]
 const STUMP:=10
@@ -16,6 +15,8 @@ const TREE_HEIGHT:=127.
 static var _images:Dictionary={}
 static var _trees:Dictionary={}
 static var _shadow_data:ImageTexture
+static var _sun_shadows:Dictionary={}
+static var _volumes:Dictionary={}
 static var _ground_cache:Dictionary={}
 
 static func _image(path:String)->Image:
@@ -28,7 +29,7 @@ static func _image(path:String)->Image:
 	return _images[path]
 
 static func tree_height(species:int)->float:
-	return STUMP_HEIGHT if species==STUMP else TREE_HEIGHT
+	return STUMP_HEIGHT if species==STUMP else float(_image(TREE_PATHS[species]).get_used_rect().size.y*2)
 
 # Author a native 30x24 stump using the original oak trunk bark pigment
 # and a separately drawn open cut surface. No world-map icon is scaled.
@@ -70,8 +71,8 @@ static func _stump_image()->Image:
 	_images.cut_stump=art
 	return art
 
-static func tree(species:int,fade:int=0)->Dictionary:
-	var key:=Vector2i(species,fade)
+static func tree(species:int)->Dictionary:
+	var key:=species
 	if _trees.has(key): return _trees[key]
 	var source:=_stump_image() if species==STUMP else _image(TREE_PATHS[species])
 	var box:=source.get_used_rect()
@@ -86,6 +87,7 @@ static func tree(species:int,fade:int=0)->Dictionary:
 				xsum+=x
 				count+=1
 	var anchor:=Vector2(roundf(xsum/maxi(1,count)),float(bottom))
+	var physical_height:=tree_height(species)
 	var pigment:=source.duplicate() as Image
 	var material:=Image.create_empty(source.get_width(),source.get_height(),false,Image.FORMAT_RGBA8)
 	for y in range(box.position.y,box.end.y):
@@ -94,18 +96,13 @@ static func tree(species:int,fade:int=0)->Dictionary:
 			if ink.a<=.5:
 				pigment.set_pixel(x,y,Color.TRANSPARENT)
 				continue
-			# Native binary stencil: no blending of the actor's underlying
-			# categorical material and the tree's owner tag.
-			if fade>0 and y<bottom-8 and THRESHOLD[(y%4)*4+x%4]>= (9 if fade==1 else 4):
-				pigment.set_pixel(x,y,Color.TRANSPARENT)
-				continue
 			ink.a=1.
 			pigment.set_pixel(x,y,ink)
 			var dx:float=(source.get_pixel(clampi(x+1,0,source.get_width()-1),y).get_luminance()-source.get_pixel(maxi(0,x-1),y).get_luminance())*.6
 			var dy:float=(source.get_pixel(x,clampi(y+1,0,source.get_height()-1)).get_luminance()-source.get_pixel(x,maxi(0,y-1)).get_luminance())*.6
-			material.set_pixel(x,y,Color(.5+clampf(dx,-.35,.35),.5+clampf(dy,-.35,.35),minf(tree_height(species),(bottom-y)*2.)/128.,1.))
+			material.set_pixel(x,y,Color(.5+clampf(dx,-.35,.35),.5+clampf(dy,-.35,.35),minf(127.,minf(physical_height,(bottom-y)*2.))/128.,1.))
 	var info:Dictionary={"texture":ImageTexture.create_from_image(pigment),"material":ImageTexture.create_from_image(material),
-		"anchor":anchor,"size":Vector2(source.get_size())*2.}
+		"anchor":anchor,"size":Vector2(source.get_size())*2.,"image":pigment}
 	_trees[key]=info
 	return info
 
@@ -113,21 +110,106 @@ static func tree_rect(tree_record:Dictionary)->Rect2:
 	var info:=tree(int(tree_record.species))
 	return Rect2((Vector2(tree_record.position)-Vector2(info.anchor)*2.).snapped(Vector2(2,2)),info.size)
 
-static func tree_fade(tree_record:Dictionary,player:Vector2)->int:
-	# A foreground tree fades only if its actual projected canopy covers
-	# the player silhouette; a real trunk remains solid to movement.
-	if int(tree_record.species)==STUMP or float(tree_record.position.y)<=player.y: return 0
+# Detect coverage of the actual silhouette, including roots and stump. The
+# continuous fade itself is eased per tree by the floor, not by deleting
+# texture pixels or blending its categorical material with the knight.
+static func tree_fade(tree_record:Dictionary,player:Vector2)->float:
+	var depth:=float(tree_record.position.y)-player.y
+	if depth<=0.: return 0.
 	var rect:=tree_rect(tree_record)
 	var hero:=Rect2(player-Vector2(12.,72.),Vector2(24.,72.))
-	if not rect.intersects(hero): return 0
-	var box:Rect2=rect.intersection(hero)
-	return 2 if box.size.y>18. and box.size.x>8. else 1
+	if not rect.intersects(hero): return 0.
+	var area:=rect.intersection(hero)
+	var image:Image=tree(int(tree_record.species)).image
+	var hits:=0
+	for y in range(floori(area.position.y),ceili(area.end.y),6):
+		for x in range(floori(area.position.x),ceili(area.end.x),6):
+			var cell:=Vector2i((Vector2(x,y)-rect.position)*.5)
+			if image.get_pixel(clampi(cell.x,0,image.get_width()-1),clampi(cell.y,0,image.get_height()-1)).a>.5:
+				hits+=1
+	return smoothstep(0.,6.,float(hits))*smoothstep(0.,14.,depth)
+
+# Project the authored tree's complete native silhouette along the same
+# upper-left sun direction used by lantern.gdshader. Sample its canopy
+# depth without inventing a circular blob unrelated to its branches.
+static func sun_shadow(species:int)->Dictionary:
+	if _sun_shadows.has(species): return _sun_shadows[species]
+	var info:=tree(species)
+	var img:Image=info.image
+	var anchor:Vector2=info.anchor
+	var marks:Dictionary={}
+	var low:=Vector2i.ZERO
+	var high:=Vector2i.ZERO
+	var box:=img.get_used_rect()
+	for y in range(box.position.y,box.end.y):
+		var h:=maxf(0.,anchor.y-float(y))
+		for x in range(box.position.x,box.end.x):
+			if img.get_pixel(x,y).a<=.5: continue
+			var projected:=Vector2(float(x)-anchor.x+h*.52,h*.38)
+			var spread:=1 if h>8. else 0
+			for depth in range(-spread,spread+1):
+				var cell:=Vector2i(projected.round())+Vector2i(0,depth)
+				marks[cell]=true
+				low=low.min(cell)
+				high=high.max(cell)
+	var shadow:=Image.create_empty(high.x-low.x+3,high.y-low.y+3,false,Image.FORMAT_RGBA8)
+	for cell:Vector2i in marks:
+		shadow.set_pixelv(cell-low+Vector2i.ONE,Color.WHITE)
+	var result:Dictionary={"texture":ImageTexture.create_from_image(shadow),"offset":Vector2(low-Vector2i.ONE)*2.,"size":Vector2(shadow.get_size())*2.}
+	_sun_shadows[species]=result
+	return result
+
+# Height slices derive from the source alpha rather than a single
+# full-height trunk cylinder. Disjoint major branches remain separate
+# where possible. Circular volumes are an approximation in depth (the
+# source is only 2D); sunlight additionally uses the precise silhouette.
+static func volume(species:int)->Dictionary:
+	if _volumes.has(species): return _volumes[species]
+	var info:=tree(species)
+	var img:Image=info.image
+	var box:=img.get_used_rect()
+	var anchor:Vector2=info.anchor
+	var radius:float=TREE_RADII[species]
+	var h:=tree_height(species)
+	var row:Array=[1.,0.,0.,0.,3.,1.,0.,0.,0.,0.,0.,0.,0.,minf(h,20.),radius,radius*.7,0.,0.,0.,0.,0.,0.,0.,0.]
+	var min_x:float=-radius
+	var max_x:float=radius
+	var max_depth:=radius
+	var slice:=maxi(5,ceili(float(box.size.y)/12.))
+	for lower in range(0,box.size.y,slice):
+		var upper:=mini(lower+slice,box.size.y)
+		var occupied:=PackedByteArray()
+		occupied.resize(img.get_width())
+		for yy in range(maxi(box.position.y,roundi(anchor.y)-upper+1),roundi(anchor.y)-lower+1):
+			for x in range(box.position.x,box.end.x):
+				if img.get_pixel(x,yy).a>.5: occupied[x]=1
+		var left:=-1
+		var right:=-1
+		for x in range(box.position.x,box.end.x+5):
+			if x<occupied.size() and occupied[x]>0:
+				if left<0:left=x
+				right=x
+			elif left>=0 and x-right>4:
+				var a:float=(float(left)-anchor.x)*2.
+				var b:float=(float(right)-anchor.x+1.)*2.
+				var center:float=(a+b)*.5
+				var r:float=maxf(2.,(b-a)*.5)
+				var z0:=float(lower)*h/float(box.size.y)
+				var z1:=float(upper)*h/float(box.size.y)
+				if row[0]<50.:
+					row.append_array([3.,1.,0.,0.,center,0.,0.,0.,z0,z1,r,r,0.,0.,0.,0.,0.,0.,0.,0.])
+					row[0]+=1.
+					min_x=minf(min_x,center-r)
+					max_x=maxf(max_x,center+r)
+					max_depth=maxf(max_depth,r*.70)
+				left=-1
+				right=-1
+	var result:Dictionary={"row":row,"bounds":Rect2(min_x,-max_depth,max_x-min_x,max_depth*2.)}
+	_volumes[species]=result
+	return result
 
 static func shadow_texture()->ImageTexture:
 	if _shadow_data!=null: return _shadow_data
-	# Append only encounter-local cylindrical trunk rows to the existing
-	# primitive table. Legacy prop indices and shader instructions do not
-	# change, and the same analytic height-limited light rays are reused.
 	var count:=PropShadowData.ROWS.size()+TREE_RADII.size()
 	var width:=PropShadowData.WIDTH
 	var data:=PackedFloat32Array()
@@ -136,8 +218,7 @@ static func shadow_texture()->ImageTexture:
 		var row:Array=PropShadowData.ROWS[y]
 		for x in row.size(): data[y*width*4+x]=float(row[x])
 	for i in TREE_RADII.size():
-		var radius:float=TREE_RADII[i]
-		var row:Array=[1.,0.,0.,0.,3.,1.,0.,0.,0.,0.,0.,0.,0.,tree_height(i),radius,radius*.68,0.,0.,0.,0.,0.,0.,0.,0.]
+		var row:Array=volume(i).row
 		for x in row.size(): data[(PropShadowData.ROWS.size()+i)*width*4+x]=float(row[x])
 	_shadow_data=ImageTexture.create_from_image(Image.create_from_data(width,count,false,Image.FORMAT_RGBAF,data.to_byte_array()))
 	return _shadow_data

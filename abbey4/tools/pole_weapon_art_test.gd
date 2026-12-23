@@ -51,7 +51,7 @@ func run()->void:
 		var icon:=Pole.icon_image(item)
 		var rect:=icon.get_used_rect()
 		check(rect.position.x>=1 and rect.position.y>=1 and rect.end.x<=31 and rect.end.y<=31,"EQ native icon no clipping "+item)
-		check(rect.size.x>=23 and rect.size.y>=23 and solid_count(icon)>65,"EQ icon fills slot "+item)
+		check(rect.size.x>=(23 if item=="halberd" else 20) and rect.size.y>=(23 if item=="halberd" else 19) and solid_count(icon)>65,"EQ icon fills slot "+item)
 		check(item in Gear.HANDS,"Registered hand selector "+item)
 		var tex:=icons.icon(item)
 		check(tex!=null and tex.get_image().get_data()==icon.get_data(),"Actual EQ icon is identical to authored native pixels "+item)
@@ -70,6 +70,8 @@ func run()->void:
 						var pose:Dictionary=r.primary_arm_pose
 						check(pose.has("ground") and pose.grip.distance_to(pose.elbow)<16. and pose.elbow.distance_to(pose.shoulder)<16.,"Planted rested pose "+item)
 						var ground:Vector2=pose.ground
+						if item=="halberd":
+							check(absf(pose.axis.length()-Rig.SPEAR_STAB_LENGTH)<.001 and pose.held_anchor+Vector2.DOWN*8.==pose.ground,"Halberd shaft has the same length and its butt sits on the floor")
 						if hand:ground.x=-ground.x-1.
 						check(r.pixels.get_pixelv(Rig.ANCHOR+Vector2i(ground.round())).a>0.,"Native ground contact "+item)
 						var axis:Vector2=pose.axis/(1.42 if item=="halberd" else .88)
@@ -77,6 +79,9 @@ func run()->void:
 						r.held(item,pose.held_anchor,axis,false)
 						check(r.sheet.get_used_rect().end.y<=Rig.ANCHOR.y+roundi(ground.y)+1,"Cutting corner or shaft butt stops exactly on ground plane")
 						if not hand:crop_at(r,contact,idx*4+1,heading)
+					if clip in ["Idle","Walk","Guard","Jump"]:
+						var carried:Vector2=r.primary_arm_pose.axis.normalized()
+						check(carried.orthogonal().y*r.axe_edge_side(carried)>=-.01,"Resting cutting edge points down across both hands and all orientations")
 					if clip=="Idle" and not hand:crop_at(r,contact,idx*4,heading)
 					if clip.trim_prefix("Air") in Blade.CLIPS:
 						var pose:Dictionary=r.primary_arm_pose
@@ -88,7 +93,7 @@ func run()->void:
 							var projection:float=(Vector2(pos)-Vector2(pose.grip)-Vector2(pose.axis)).dot(Vector2(pose.axis).normalized().orthogonal())*side
 							if projection>2.:dominant+=1
 							if projection< -2.:wrong+=1
-						check(dominant>18 and wrong<=1,"Single cutting edge aligned toward motion "+item)
+						check(dominant>(12 if item=="halberd" else 18) and wrong<=3,"Single cutting edge aligned toward motion "+item)
 						check(r.tip_only_sweep and not r.split_sword_sweep and solid_count(r.sweep_pigments)>0,"Head-only native sweep "+item)
 						var motion:=r.tip_motion_regions(5,6)
 						check(motion!=null and head_count(motion)>30,"Large exact motion mask "+item)

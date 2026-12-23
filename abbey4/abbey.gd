@@ -841,6 +841,10 @@ func _process(dt: float) -> void:
 	hud.reticle.queue_redraw()
 	hud.markers.queue_redraw()
 
+# Standalone Abbey and generated dungeon floors are underground. The
+# wilderness subclass expressly opts out of burning carried lights.
+func is_wilderness()->bool: return false
+
 func _physics_process(dt: float) -> void:
 	if paused:
 		return
@@ -858,7 +862,7 @@ func _physics_process(dt: float) -> void:
 	if phase in [Phase.WON, Phase.DEAD]:
 		return
 	hp = health_recovery.advance(hp, dt)
-	inventory.burn_lights(dt)
+	if not is_wilderness(): inventory.burn_lights(dt)
 	var movement := _move_vector()
 	ease.advance(dt,_ease_busy() or movement!=Vector2.ZERO,inventory.body)
 	if movement!=Vector2.ZERO and dodge<=0.:

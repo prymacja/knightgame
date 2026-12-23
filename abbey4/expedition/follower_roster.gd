@@ -20,11 +20,11 @@ static func _pick(rng:RandomNumberGenerator,values:Array)->Variant:
 static func living(records:Array)->Array:
 	return records.filter(func(record):return record is Dictionary and float(record.get("hp",0.))>0.)
 
-static func make_offers(seed_value:int)->Array[Dictionary]:
+static func make_offers(seed_value:int,town:=true,persistent_crests:=false)->Array[Dictionary]:
 	var shape:=Population.new()
 	shape.rng.seed=seed_value
 	var rng:=shape.rng
-	var roles:Array=["knight","knight","knight","woman","elder","priest","monk","nun"]
+	var roles:Array=["knight","knight","knight","woman","elder","priest","monk","nun"] if town else ["woman","elder","priest","monk","nun"]
 	var result:Array[Dictionary]=[]
 	var names:Dictionary={}
 	var catalog:Variant=JSON.parse_string(FileAccess.get_file_as_string(CATALOG_PATH))
@@ -61,9 +61,30 @@ static func make_offers(seed_value:int)->Array[Dictionary]:
 			fee=12+(4 if look.mail_layer!="" else 0)+(8 if look.chest!="" else 0)+(2 if look.head!="" else 0)
 		var title:String=""
 		if role=="knight":title=str(cognomens.pop_at(cognomen_rng.randi_range(0,cognomens.size()-1)))
-		result.append({"id":"offer-%d-%d"%[seed_value,i],"name":given,"cognomen":title,"role":role,"body":body,
-			"look":look,"combat":role=="knight","hp":100.,"price":fee})
+		var offer:Dictionary={"id":"offer-%d-%d"%[seed_value,i],"name":given,"cognomen":title,"role":role,"body":body,
+			"look":look,"combat":role=="knight","hp":100.,"price":fee}
+		if role=="knight" and persistent_crests:
+			# Preserve the exact wandering heraldry even after the settlement
+			# rerolls on re-entry or the save is reloaded in a new process.
+			offer.crest_origin={"seed":seed_value,"slot":i,"shape":look.crest}
+			restore_crest(offer)
+		result.append(offer)
 	return result
+
+static func restore_crest(record:Dictionary)->void:
+	var origin:Dictionary=record.get("crest_origin",{})
+	if origin.is_empty():return
+	var seed_value:int=int(origin.seed)
+	var slot:int=int(origin.slot)
+	var id:="town-knight-%d-%d"%[seed_value,slot]
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=seed_value ^ (0x419c31 + slot*1349)
+	record.look.crest=Heraldry.town_crest(slot,rng,str(origin.shape),id)
+
+static func release_offers(offers:Array)->void:
+	for offer:Dictionary in offers:
+		if offer.has("crest_origin"):
+			Heraldry._cache.erase(str(offer.look.crest))
 
 static func label(record:Dictionary)->String:
 	var given:=str(record.get("name",""))

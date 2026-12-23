@@ -97,11 +97,21 @@ func run()->void:
 		check(d==rec.rgba_sha256 and not unique.has(d),"Exact independent authored raster: "+id)
 		unique[d]=true
 		var shape:String=id.split("_")[0]
+		if shape=="ring" and id.split("_",false,2).size()==3:shape="cabochon_ring"
 		var a:=alpha_hash(im)
 		if not alphas.has(shape):alphas[shape]=a
 		check(a==alphas[shape],"Same silhouette regardless of stone or metal: "+id)
 		check(Gear.item_info(id).label==rec.label and Gear.item_info(id).slot=="accessories" and id in Gear.registered_ids() and not Gear.stackable(id),"Unique accessory catalog: "+id)
 		owned.add_to_backpack(id)
+	for metal in Jewel.METALS:
+		var plain:=icons.icon("ring_"+metal).get_image()
+		var mounted:=icons.icon("ring_"+metal+"_ruby").get_image()
+		check(plain.get_pixel(16,15).a==0. and plain.get_pixel(15,4).a==0. and mounted.get_pixel(15,4).a==1.,"Plain wedding band has open aperture and no gem crown: "+metal)
+		for pendant in ["pendant_"+metal,"pendant_"+metal+"_ruby","cross_"+metal]:
+			var im:=icons.icon(pendant).get_image()
+			check(im.get_pixel(26,7).a==0. and im.get_pixel(24,2).a==1. and im.get_pixel(16,14).a==0.,"Separate chain loop reaches upper-right, leaves visible negative space: "+pendant)
+		var cross:=icons.icon("cross_"+metal).get_image()
+		check(cross.get_pixel(12,28).a==1. and cross.get_pixel(12,29).a==1. and cross.get_pixel(8,24).a==0.,"Latin cross long lower arm: "+metal)
 	check(owned.backpack.size()==171 and Jewel.is_ring("copper_ring") and not Jewel.is_ring("ring_gold_fake"),"Legacy ring recognized; no invalid IDs")
 	var saved:=Gear.new()
 	Store.restore_inventory(saved,Store.export_inventory(owned))

@@ -178,7 +178,7 @@ def mace(g):
     g.line([(27,4),(29,5),(28,6)],STEEL[3]);g.point((24,9),STEEL[5]);g.point((27,8),STEEL[4])
 
 def torch(g):
-    g.poly([(7,29),(4,26),(16,9),(20,12)],WOOD[1]);g.line([(6,27),(17,12)],WOOD[4],2);g.line([(8,26),(17,14)],WOOD[2]);g.line([(5,27),(8,28)],WOOD[0]);
+    g.poly([(5,29),(2,26),(17,11),(20,14)],WOOD[1]);g.line([(3,28),(18,13)],WOOD[4],2);g.line([(5,28),(19,14)],WOOD[2]);g.line([(2,27),(5,29)],WOOD[0]);
     g.poly([(14,13),(15,8),(19,5),(24,9),(22,14),(18,16)],LEATHER[1]);
     for a,b in [((14,11),(22,14)),((16,8),(23,12)),((17,7),(21,8))]: g.line([a,b],LINEN[2])
     g.poly([(15,9),(14,6),(17,2),(18,5),(23,1),(23,5),(27,3),(26,9),(23,12),(19,12)],FLAME[1]);g.poly([(17,9),(18,5),(20,7),(23,3),(23,8),(25,6),(24,10),(20,12)],FLAME[3]);g.poly([(20,11),(20,9),(22,7),(23,10)],FLAME[5]);g.point((17,3),FLAME[4]);g.point((27,1),FLAME[3])
@@ -483,45 +483,39 @@ def grimoire(g):
         g.point((x+1,y),BRONZE[4]);g.point((x+2,y+1),BRONZE[1])
 
 def scroll(g):
-    # Rolled vellum with curled, flaring ends: substantially wider than
-    # the tightly tied waist. A warm textured surface and contrasted
-    # roll interiors keep it from reading as a cigar or a solid rod.
-    shape=[(2,18),(6,17),(10,17),(22,5),(24,1),(29,2),(30,6),(28,11),
-           (24,12),(16,20),(10,26),(9,30),(4,30),(1,26),(1,23)]
+    # A rolled piece of parchment, like the supplied cylindrical reference:
+    # full, gently flared ends, a visible foreground roll and the far end
+    # turned away. The scarlet sealing ribbon wraps the central waist.
+    shape=[(3,22),(3,19),(18,4),(21,2),(25,2),(28,4),(29,8),(27,11),
+           (12,27),(10,29),(6,29),(3,27),(2,25)]
     g.poly(shape,PARCHMENT[0])
-    g.texture([(3,19),(7,18),(11,18),(23,6),(25,2),(28,3),(29,6),
-               (27,10),(23,11),(16,18),(9,25),(8,29),(4,29),(2,25)],
-              PARCHMENT,2,5,axis=(.35,.8),grain=.18)
-    # A shadow edge along the body creates the round parchment tube.
-    g.texture([(7,23),(9,25),(17,18),(24,11),(27,9),(28,6),
-               (25,7),(20,12),(14,17)],PARCHMENT,1,3,axis=(.8,.4),grain=.14)
-    g.line([(5,19),(8,19),(12,16),(22,6),(25,3)],PARCHMENT[5])
-    g.line([(7,21),(11,18),(14,15)],PARCHMENT[4])
-    g.line([(18,13),(22,9),(25,8)],PARCHMENT[3])
-    # Near roll: a broad flaring curl, wavy offset paper edges and a
-    # dark recessed concentric arc (not a circular stamped cylinder).
-    g.poly([(2,18),(5,18),(8,20),(10,24),(9,28),(7,30),(3,30),(1,26),(1,22)],PARCHMENT[1])
-    g.texture([(2,19),(5,19),(8,21),(9,24),(8,27),(6,29),(3,28),(2,25)],
-              PARCHMENT,2,5,axis=(.55,.65),grain=.17)
-    g.line([(2,20),(5,20),(7,22),(8,25),(6,27),(4,26),(3,23),(4,22),(6,23)],PARCHMENT[2])
-    g.line([(3,20),(5,21),(7,23)],PARCHMENT[5])
-    g.line([(2,26),(4,28),(7,28)],PARCHMENT[3])
-    # The far end also widens; an upper curl rises away from the tube.
-    g.poly([(24,1),(28,2),(30,4),(29,8),(26,10),(24,9),(23,6)],PARCHMENT[1])
-    g.texture([(25,2),(28,3),(29,4),(28,7),(26,9),(24,7),(24,5)],PARCHMENT,2,5,axis=(.5,.6),grain=.16)
-    g.line([(25,3),(27,3),(28,5),(27,7),(25,6)],PARCHMENT[2])
-    g.line([(25,2),(28,3),(29,4)],PARCHMENT[5])
-    # Hand-placed fibers and marks on the vellum, lightly mottled.
-    for pt in [(11,18),(12,17),(18,12),(20,10),(22,8),(8,22),(6,25),(26,6)]:
+    g.texture([(4,20),(19,5),(22,3),(25,3),(27,5),(28,8),(26,10),
+               (11,26),(9,28),(5,27),(3,25)],PARCHMENT,2,5,axis=(.45,.78),grain=.12)
+    # The cylinder is lit across its length; mottled warm vellum, with
+    # broad shadow on the return side rather than a hard black contour.
+    g.texture([(6,24),(10,27),(26,10),(28,7),(27,5),(24,8),(9,23)],
+              PARCHMENT,1,4,axis=(.64,.77),grain=.10)
+    g.line([(4,20),(19,5),(22,3)],PARCHMENT[5])
+    g.line([(7,20),(22,5),(24,4)],PARCHMENT[4])
+    g.line([(9,25),(24,10),(26,8)],PARCHMENT[2])
+    # Round near-facing rolled end. The inner spiral is paper, not a
+    # carved hole: a lit curved lip wraps around a narrow dark crevice.
+    g.poly([(3,19),(6,19),(9,20),(11,23),(11,26),(9,29),(5,29),(2,26),(2,22)],PARCHMENT[1])
+    g.poly([(3,20),(6,20),(9,22),(10,25),(8,28),(5,28),(3,26),(3,23)],PARCHMENT[4])
+    g.line([(3,21),(6,20),(8,22),(9,25),(7,27),(5,25),(5,23),(7,23),(7,25)],PARCHMENT[2])
+    g.line([(4,21),(6,21),(8,23)],PARCHMENT[5])
+    g.point((6,24),PARCHMENT[1])
+    g.line([(4,27),(6,28),(8,27)],PARCHMENT[3])
+    # A narrow sealing ribbon physically wraps the barrel, its shadow
+    # continuing on the lower face; wax seal sits on the central fulcrum.
+    g.poly([(12,11),(14,9),(19,15),(21,17),(18,20),(15,18),(11,14),(11,12)],BLOOD[0])
+    g.poly([(12,12),(14,10),(18,14),(20,17),(18,19),(16,17),(12,14)],BLOOD[3])
+    g.line([(12,12),(15,14),(18,18)],BLOOD[4])
+    g.poly([(13,14),(16,12),(19,13),(21,16),(19,19),(16,20),(13,18),(12,16)],BLOOD[1])
+    g.texture([(14,14),(16,13),(19,14),(20,16),(18,18),(15,19),(13,17)],BLOOD,2,4,axis=(.4,.8),grain=.07)
+    g.line([(14,15),(16,14),(18,15)],BLOOD[5]);g.point((16,16),BLOOD[1]);g.line([(17,15),(18,17),(16,18)],BLOOD[2])
+    for pt in [(10,18),(11,17),(19,9),(24,7),(20,10),(12,24)]:
         g.point(pt,PARCHMENT[3])
-    # Wax at the narrow center; distinctly round, slightly battered.
-    g.line([(12,13),(18,19)],BLOOD[0],3)
-    g.line([(12,13),(17,18)],BLOOD[3])
-    g.poly([(14,13),(18,12),(21,14),(22,17),(20,20),(16,21),(13,19),(12,16)],BLOOD[0])
-    g.texture([(14,14),(18,13),(20,15),(21,17),(19,19),(16,20),(13,18)],
-              BLOOD,2,4,axis=(.4,.8),grain=.14)
-    g.line([(14,15),(16,14),(19,15)],BLOOD[5]);g.point((16,17),BLOOD[1])
-    g.line([(18,15),(18,18)],BLOOD[2]);g.point((19,18),BLOOD[4])
 
 def bandage(g):
     # Chalk/ivory linen, not pristine white plastic: folded rolls have
@@ -722,7 +716,7 @@ ENGRAVING={
     'shield':[(IRON[0],[(8,18),(10,22),(14,26)]),(STEEL[3],[(18,13),(19,14)])],
     'wooden_shield':[(WOOD[0],[(10,8),(10,14),(12,19)]),(WOOD[4],[(17,9),(18,15)])],
     'buckler':[(IRON[0],[(12,19),(15,22),(18,22)]),(STEEL[4],[(15,12),(17,11)])],
-    'torch':[(WOOD[0],[(9,23),(11,19),(15,15)]),(FLAME[5],[(20,10),(22,8)])],
+    'torch':[(WOOD[0],[(8,24),(11,21),(15,17)]),(FLAME[5],[(20,10),(22,8)])],
     'lantern':[(IRON[0],[(10,23),(14,24),(20,24)]),(BRONZE[5],[(11,9),(15,9)])],
     'helmet':[(IRON[0],[(7,14),(12,14),(15,15),(24,14)]),(STEEL[4],[(8,19),(8,21)])],
     'reinforced_helm':[(IRON[0],[(8,15),(13,15)]),(BRONZE[5],[(15,10),(15,11)]),(STEEL[3],[(21,23),(23,24)])],

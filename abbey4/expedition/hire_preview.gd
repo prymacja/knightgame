@@ -8,6 +8,7 @@ const Equipment=preload("res://equipment.gd")
 const Artists=preload("res://item_icons.gd")
 const SurfaceParty=preload("res://surface_party.gd")
 const EXTENT:=Vector2(440,520)
+const CIVIL_EXTENT:=Vector2(192,190)
 const FOOT:=Vector2(220,230)
 const CELL:=68.
 const GAP:=6.
@@ -36,19 +37,30 @@ func _ready()->void:
 	add_child(gear_root)
 	hide()
 
-func show_offer(offer:Dictionary)->void:
+func show_offer(offer:Dictionary,row:Control=null)->void:
 	var id:=str(offer.get("id",""))
 	if id==displayed_id and visible:return
 	clear_offer()
 	displayed_id=id
-	var pose:=rigs.pixels_for(offer,"Idle",0,2)
+	var knight:bool=offer.role=="knight"
+	size=EXTENT if knight else CIVIL_EXTENT
+	position=Vector2.ZERO
+	if not knight and is_instance_valid(row):
+		# The holder remains reserved so changing portrait size never shifts
+		# the list underneath the pointer.
+		var parent_control:=get_parent() as Control
+		var desired_y:=row.get_global_rect().get_center().y-parent_control.global_position.y-size.y*.5
+		position.y=clampf(desired_y,-parent_control.global_position.y+8.,get_viewport_rect().size.y-parent_control.global_position.y-size.y-8.)
+	var pose:=rigs.pixels_for(offer,"Idle",0,1 if knight else 2)
 	if pose.is_empty():return
 	var used:Rect2i=pose.used
 	var crop:Image=pose.image.get_region(used)
 	portrait.texture=ImageTexture.create_from_image(crop)
 	portrait.size=Vector2(used.size)*Equipment.FIGURE_ZOOM
-	var foot:=FOOT if offer.role=="knight" else Vector2(220,340)
-	portrait.position=foot+Vector2(used.position-pose.anchor*2)*Equipment.FIGURE_ZOOM
+	if knight:
+		portrait.position=FOOT+Vector2(used.position-pose.anchor*2)*Equipment.FIGURE_ZOOM
+	else:
+		portrait.position=((size-portrait.size)*.5).snapped(Vector2.ONE*Equipment.FIGURE_ZOOM)
 	if offer.role=="knight":
 		var look:Dictionary=offer.look
 		art.configure(look)
