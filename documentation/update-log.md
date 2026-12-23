@@ -2,6 +2,10 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-23T18:00:00+01:00
+
+Heraldry Colors panel now has aligned, equally spaced field/charge pickers, omits the Bronze swatch (legacy color/index remains available via picker), uses three separately pointed native palette chips and omits the 48px preview/Credits buttons; source and attribution records retained. Added bounded three-slot randomized native town crest helper, preserving the player crest cache. Heraldry palette audit 8/8 headless and actual. Female medieval dress gains exposed neck and lightly lowered neckline with a single native dress-color row, preserving nun coverage and apron strap margins; all 104 frames audited, neckline 11 actual/7 headless. Corrected stale elderly Studio assertion to accept the deliberately introduced female Idle while preserving look, 16/16 headless.
+
 ## 2026-12-23T17:46:00+01:00
 
 Female apron narrowed to a five-native-pixel fall and lowered three-pixel bib, exposing dress all along the sides and upper chest with two one-pixel shoulder straps; rear shows straps/waist tie rather than front panel. Added four distinct grounded female Idle poses in all eight headings, 3fps Studio playback and detached Test Idle/Walk/Pray transitions. Apron/Idle audit 10 headless /12 actual, clothing 19 headless /26 actual, female body 7/7, hair 11/11, isolated Test 29/29. Settings tab/spawner margins doubled to 24px with 14px row spacing; actual native viewport remains fitted. Native ColorPickerButton subclass paints the chosen color continuously to the pointed rim with transparent corner mask, without changing built-in popup, signals or selected dye; shared tint mask avoids arbitrary color cache growth. Actual picker+padding audit 11/11, headless 8/8, menu theme 38/38 and actual resize/fullscreen 58/58, enemy spawner 26/26 and inventory 671/671.

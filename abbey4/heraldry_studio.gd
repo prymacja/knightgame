@@ -9,6 +9,7 @@ const Composer=preload("res://arms_composer.gd")
 const Pixel=preload("res://arms_pixel_art.gd")
 const Pixels=preload("res://arms_pixel_catalog.gd")
 const SLOTS:=["field","pattern","charge","outline","third"]
+const HIDDEN_SWATCH:="Bronze" # Keep the catalog index stable for saved arts and existing templates.
 const PALETTES:=[["Traditional",0,2,4],["Royal",3,0,5],["Forest",4,5,0],["Imperial",6,0,5],["Crimson",2,5,0]]
 var catalog:Dictionary=Pixels.catalog()
 var draft:Dictionary
@@ -116,12 +117,6 @@ func open(project:Dictionary,roll:bool,original:Dictionary={}) -> void:
 	side.add_child(notice)
 	notice.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	notice.add_theme_font_size_override("font_size",16)
-	var tools_row:=HBoxContainer.new()
-	side.add_child(tools_row)
-	var pixels:=button(tools_row,"48px preview",func():pass)
-	pixels.toggle_mode=true
-	pixels.toggled.connect(_set_pixel_mode)
-	button(tools_row,"Credits",_credits)
 	var actions:=HBoxContainer.new()
 	actions.add_theme_constant_override("separation",10)
 	side.add_child(actions)
@@ -308,7 +303,7 @@ func _colors() -> void:
 		page.add_child(row)
 		var label:=Label.new()
 		label.text="Charge ink" if slot=="outline" else slot.capitalize()
-		label.custom_minimum_size.x=96
+		label.custom_minimum_size.x=124
 		row.add_theme_constant_override("separation",7)
 		row.add_child(label)
 		var picker:=preload("res://pointed_color_picker.gd").new()
@@ -321,6 +316,7 @@ func _colors() -> void:
 			draft.colors[slot]="#"+c.to_html(false)
 			_edit())
 		for tone in catalog.colors:
+			if str(tone[0])==HIDDEN_SWATCH:continue
 			var swatch:=button(row,"",func():
 				draft.colors[slot]=tone[1]
 				_edit())
@@ -334,9 +330,26 @@ func _colors() -> void:
 		var b:=button(page,palette[0],func():
 			for i in 3: draft.colors[SLOTS[i]]=catalog.colors[palette[i+1]][1]
 			_edit())
-		var strip:=Image.create_empty(108,20,false,Image.FORMAT_RGBA8)
-		for i in 3: strip.fill_rect(Rect2i(i*36,0,36,20),Color(catalog.colors[palette[i+1]][1]))
-		b.icon=ImageTexture.create_from_image(strip)
+		var dyes:Array[Color]=[]
+		for i in 3:dyes.append(Color(catalog.colors[palette[i+1]][1]))
+		b.icon=ImageTexture.create_from_image(palette_chips(dyes))
+
+static func palette_chips(dyes:Array[Color])->Image:
+	# Three separately tapered native chips with a 2-logical-pixel gap.
+	# Author the short silhouette directly at the established pixel pitch.
+	var strip:=Image.create_empty(108,20,false,Image.FORMAT_RGBA8)
+	for i in mini(dyes.size(),3):
+		var dye:=dyes[i]
+		var rim:=dye.darkened(.25)
+		for y in 10:
+			var inset:=maxi(0,3-mini(y,9-y))
+			for x in range(inset,17-inset):
+				var top:=y==0 or x<maxi(0,3-mini(y-1,10-y)) or x>=17-maxi(0,3-mini(y-1,10-y))
+				var bottom:=y==9 or x<maxi(0,3-mini(y+1,8-y)) or x>=17-maxi(0,3-mini(y+1,8-y))
+				var edge:=x==inset or x==16-inset or top or bottom
+				var c:=dye if not edge else (rim.lightened(.11) if top or x==inset else rim.darkened(.10))
+				strip.fill_rect(Rect2i(i*36+x*2,y*2,2,2),c)
+	return strip
 
 static func _rect(index:int) -> Rect2i:
 	return Pixel.rect(index)

@@ -160,6 +160,34 @@ static func _example(id: String) -> Image:
 			image.set_pixel(i,y,CHARGES[id] if mark else FIELDS[id])
 	return image
 
+# Settlement heraldry is transient. A town entry owns exactly three slots;
+# new colored designs replace only those slots, never player/custom crests.
+static func town_crest(slot:int,rng:RandomNumberGenerator,shape:String="")->String:
+	if slot<0 or slot>=3:return ""
+	var keys:=HOUSES.keys()
+	if not HOUSES.has(shape):shape=str(keys[rng.randi_range(0,keys.size()-1)])
+	var source:=_example(shape)
+	var field_colors:Array[Color]=[Color("913b31"),Color("315846"),Color("344461"),Color("5a3f63"),Color("292a2b"),Color("65472d")]
+	var charge_colors:Array[Color]=[Color("dbad5e"),Color("e2d5ad"),Color("d4d7c7")]
+	var first:=field_colors[rng.randi_range(0,field_colors.size()-1)]
+	field_colors.erase(first)
+	var second:=field_colors[rng.randi_range(0,field_colors.size()-1)]
+	var charge:=charge_colors[rng.randi_range(0,charge_colors.size()-1)]
+	var division:=rng.randi_range(0,3)
+	for y in source.get_height():
+		for x in source.get_width():
+			var c:=source.get_pixel(x,y)
+			if c.a<=0.:continue
+			if c.to_rgba32()==CHARGES[shape].to_rgba32():
+				source.set_pixel(x,y,charge)
+			else:
+				var use_second:bool=(division==1 and x>=16) or (division==2 and y>=18)
+				source.set_pixel(x,y,second if use_second else first)
+	var id:="town-knight-%d"%slot
+	_cache[id]=from_image(source)
+	return id
+
+
 # Crop transparent export padding, then vote for actual pigments within each
 # cell. Averaging the colours themselves turns narrow charges into brown fog.
 static func _reduce(source: Image, w: int, h: int) -> Image:

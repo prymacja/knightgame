@@ -174,7 +174,7 @@ func run()->void:
 	area.queue_free()
 	await process_frame
 	studio._set_body_type("female")
-	check(studio.female_model.look==female_before and studio.motion_values==["Walk","Pray"],"Female wardrobe and supported clips unchanged")
+	check(studio.female_model.look==female_before and studio.motion_values==["Idle","Walk","Pray"],"Female wardrobe preserved, including newly supported Idle")
 	studio._set_body_type("male")
 	check(studio.model.look==male_before and studio.motion_values.size()>2,"Male wardrobe and supported clips unchanged")
 	studio.queue_free()

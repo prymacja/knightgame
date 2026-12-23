@@ -210,6 +210,8 @@ func bodice(torso:Vector2,fore:Vector2)->void:
 
 	var widths:=[2,3,4,4,4,4,3,3,3,2,2,3]
 	var shift:=fore.x
+	var neckline_mid:=roundi(shift*1.4)
+	var flesh:=skin_ramp()
 	for row in widths.size():
 		var y:=row-3
 		var half_w:int=widths[row] - int(profile and row in [1,2,3,4,5,6])
@@ -230,9 +232,18 @@ func bodice(torso:Vector2,fore:Vector2)->void:
 			if row in [6,7] and not rear and x*shift>=0: level-=1
 			if posmod(x*13+row*7,23)==0: level-=1
 			dot(torso+Vector2(x,y),cloth_at(level))
-			# White chemise inset follows the square/slightly curved neckline.
-			if not rear and row<=3 and abs(x-roundi(shift*1.4))<=1+int(row==1) and not is_nun():
-				dot(torso+Vector2(x,y),LINEN[3-int(x>0)])
+			# Ordinary dress has an open, slightly lowered square neckline.
+			# Real skin continues from throat into the upper chest; a single
+			# dress-pigment row closes the neckline beneath it. The monastic
+			# habit keeps its established covered bodice unchanged.
+			if not is_nun():
+				var aperture:=1 if rear or profile or y<=-2 else 2
+				var exposed:=y<=(-2 if rear else 0)
+				if exposed and absi(x-neckline_mid)<=aperture:
+					var light:=clampi(2+int(x<neckline_mid)-int(x>neckline_mid and y==0),1,3)
+					dot(torso+Vector2(x,y),flesh[light],SKIN_MAT)
+				elif not rear and y==1 and absi(x-neckline_mid)<=(1 if profile else 2):
+					dot(torso+Vector2(x,y),cloth_at(2+int(x<neckline_mid)-int(x>neckline_mid)))
 	# The leather belt belongs to the ordinary dress. A monastic habit
 	# uses a visibly knotted rope in the same position instead.
 	if is_nun():
@@ -484,6 +495,10 @@ func paint_apron(torso:Vector2,fore:Vector2,resting:bool)->void:
 		for side in [-1,1]:
 			var x:=roundi(float(side)*lerpf(2.,1.,smoothstep(0.,3.,float(y))))
 			if profile and side==int(signf(fore.x)): continue
+			# Keep the thin strap against the actual shoulder fabric,
+			# outside the exposed neckline. It then narrows toward the bib.
+			if not is_nun():
+				x=side*(3 if (profile and y<=0) or y in [-1,0] else 2 if y<=1 else 1)
 			apron_dot(Vector2(mid+x,torso.y+y),3 if side<0 else 2)
 	for y in range(3,6):
 		for x in range(-bib_width,bib_width+1):
