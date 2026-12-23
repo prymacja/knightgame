@@ -44,7 +44,7 @@ func run()->void:
 						if a.a!=c.a or (a.a>0. and a!=c): valid=false
 			distinct[cell.get_data()]=true
 		check(valid and distinct.size()>=125,"Native "+name+" atlas: 128 cells, 125 genuinely distinct, shared bank seams, binary alpha and padded top/sides")
-	check(Fire.texture()==Fire.ATLAS,"No production flame default change")
+	check(Fire.texture()==Fire.ATLAS and Fire.ATLAS==textures[2],"Selected Ragged Flare is the production default")
 	change_scene_to_file("res://game_flow.tscn")
 	await process_frame
 	await process_frame
@@ -111,6 +111,6 @@ func run()->void:
 			check(hashes.size()==3,"Three genuinely distinct live renderer captures")
 			strip.save_png(out.path_join("bonfire-godot-comparison.png"))
 	Fire.preview_atlas=null
-	check(Fire.texture()==Fire.ATLAS,"Preview closes with original game flame untouched")
+	check(Fire.texture()==Fire.ATLAS,"Preview closes with selected game flame restored")
 	print("Bonfire alternatives audit failures ",failures)
 	quit(failures)

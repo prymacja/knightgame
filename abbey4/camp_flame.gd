@@ -1,8 +1,8 @@
 extends RefCounted
-# Four coherent torn-ribbon sequences share a common seam. The selected
+# Ragged Flare: four coherent turbulent flame sequences share a common seam. The selected
 # bank varies deterministically by world seed and elapsed time, never
 # immediately repeating. Clock warping slightly varies the cadence.
-const ATLAS=preload("res://art/dungeon_props/camp_flame.png")
+const ATLAS=preload("res://art/dungeon_props/flame_candidates/camp_flame_flare.png")
 const CELL:=Vector2i(36,30)
 const HEARTH:=Vector2i(18,26)
 const FPS:=14.

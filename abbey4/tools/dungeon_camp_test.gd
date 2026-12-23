@@ -134,9 +134,9 @@ func _test()->void:
 							perimeter+=1
 					if c.r>.92 and c.g>.65: hot+=1
 					if c.r>.92 and c.g>.91: pale+=1
-		frame_art_ok=frame_art_ok and box.size.x>=21 and box.size.x<=28 and box.size.y>=22 and box.size.y<=30 and hot>=120 and pale>=10 and pale<35 and opaque<box.size.x*box.size.y*.65 and float(perimeter)/maxi(1,opaque)>.70
+		frame_art_ok=frame_art_ok and box.size.x>=21 and box.size.x<=28 and box.size.y>=22 and box.size.y<=30 and hot>=120 and pale>=10 and pale<55 and opaque<box.size.x*box.size.y*.70 and float(perimeter)/maxi(1,opaque)>.30
 		all_frames[cell.get_data()]=true
-	check(frame_art_ok and all_frames.size()>=125,"128 native 36x30 cells, at least 125 distinct; tattered perimeter, compact ribbons and bounded hot cores")
+	check(frame_art_ok and all_frames.size()>=125,"128 native 36x30 cells, at least 125 distinct; ragged perimeter, volumetric silhouettes and bounded hot cores")
 	var seam:=pixels.get_region(CampFlame.rect_at(0))
 	var seam_ok:=true
 	for bank in range(CampFlame.BANKS):
@@ -148,7 +148,7 @@ func _test()->void:
 				# Godot's alpha-border import may modify RGB under fully
 				# transparent pixels; visible colors must match exactly.
 				if a.a!=b.a or (a.a>0. and a!=b): seam_ok=false
-	check(seam_ok,"Every ribbon bank shares the same coherent transition frame")
+	check(seam_ok,"Every flame bank shares the same coherent transition frame")
 	var banks:Dictionary={}
 	var never_repeated:=true
 	var last:=-1

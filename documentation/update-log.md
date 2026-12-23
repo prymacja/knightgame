@@ -2,6 +2,15 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-23T15:12:22+01:00
+
+Selected the requested C: Ragged Flare campfire animation as the production default for both dungeon and surface camps. The shared hearth anchor, pixel pitch, seeded 128-frame playback, spark cadence, material identity and actual physical light are unchanged; all prior and alternate atlases remain available for comparison. Updated the native flame audit to enforce the measured broader, bright-cored and ragged silhouette of the selected fire rather than the obsolete ribbon-specific perimeter limits.
+
+Selected default and preview reset verified in headless Godot, followed by 41 actual Compatibility dungeon camp checks and the complete actual surface travel camp audit; all passed. Updated the field camp renderer preview with the chosen flame.
+
+Affected paths: abbey4/camp_flame.gd, abbey4/tools/bonfire_alternatives_preview.gd, abbey4/tools/dungeon_camp_test.gd, documentation/bonfire-candidates.md, documentation/field-camp-preview.png, documentation/world-travel-camp.md, documentation/update-log.md.
+
+
 ## 2026-12-23T15:09:13+01:00
 
 Unified the screen-space mouse reticle at two logical display pixels per native cell in the launcher, menus, popups and every gameplay zoom, retaining the shared pointer style, precise input and the separate scaled native world guard/motion indicators. The loot-marker pulse now repeats every seven seconds, retaining its exact 38-native-pixel height, longer pulse, tattered pattern sequence, and persistent base shimmer. World-map paths now cross all interior water, architecture and scenery; only the outer territory outline/image boundary blocks movement. Map editor placement and dungeon/local settlement collision rules remain distinct. Removed the Lantern refilled and Rested until dawn success notices.
