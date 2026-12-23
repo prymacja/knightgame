@@ -2,6 +2,10 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-23T18:06:00+01:00
+
+Town and Village now each reroll 20 Pale-skinned native residents on entry: common men and women with the requested independent clothing/headwear probabilities, one bareheaded priest, one monk in matching explicit cowl and habit, one nun with white cowl, habit, matching veil and apron, and two elderly residents with male/female haircut families. Town adds three armed randomized knights with guaranteed tunics and transient rerolled crest pigments. Native rig poses are cropped at their real foot anchors, ground-Y sorted with scenery and the player, spread through walkable space and wander/idle without blocking the player or altering save/inventory state. Bounded pose cache, rolling diagnostics, staggered maximum two builds/one expensive raster per frame. Optimized CPU stress median 3.08ms Town/2.86ms Village (p95 15.48ms/10.42ms); actual Intel UHD median ~16.6ms with active residents, versus ~16.6ms with population updates paused; 28/28 headless and actual GL, surface travel, action hints, Studio isolation and game flow regressions passed. World map, Shop and isolated Studio Test remain unpopulated. See world-map.md.
+
 ## 2026-12-23T18:00:00+01:00
 
 Heraldry Colors panel now has aligned, equally spaced field/charge pickers, omits the Bronze swatch (legacy color/index remains available via picker), uses three separately pointed native palette chips and omits the 48px preview/Credits buttons; source and attribution records retained. Added bounded three-slot randomized native town crest helper, preserving the player crest cache. Heraldry palette audit 8/8 headless and actual. Female medieval dress gains exposed neck and lightly lowered neckline with a single native dress-color row, preserving nun coverage and apron strap margins; all 104 frames audited, neckline 11 actual/7 headless. Corrected stale elderly Studio assertion to accept the deliberately introduced female Idle while preserving look, 16/16 headless.

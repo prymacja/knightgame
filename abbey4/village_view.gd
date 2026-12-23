@@ -12,6 +12,18 @@ func _ready() -> void:
 	mode = "village"
 	super()
 	landmarks = VILLAGE_LANDMARKS.duplicate(true)
+	_populate_settlement()
+
+func _settlement_scenery()->Array[Dictionary]:
+	var houses:Array[Dictionary]=[]
+	for record:Array in [[Vector2(478,292),124.,Color("594736")],[Vector2(216,342),112.,Color("554634")],[Vector2(778,362),136.,Color("68503a")],[Vector2(1010,262),112.,Color("504837")]]:
+		var at:Vector2=record[0]
+		var width:float=record[1]
+		houses.append({"at":at,"width":width,"roof":record[2],"bounds":Rect2(at-Vector2(8,92),Vector2(width+16,104))})
+	return houses
+
+func _draw_settlement_scenery(scenery:Dictionary)->void:
+	_house(scenery.at,scenery.width,scenery.roof)
 
 func _house(at: Vector2, width: float, roof: Color) -> void:
 	# Native two-world-unit texels, not enlarged versions of the tiny
@@ -45,17 +57,7 @@ func _draw() -> void:
 	for point in texture_marks:
 		if Rect2(352,470,220,82).has_point(point) or Rect2(510,330,62,220).has_point(point):
 			draw_rect(Rect2(point.snapped(Vector2(2,2)),Vector2(4,2)),Color("686047"))
-	_house(Vector2(478,292),124.,Color("594736"))
-	_house(Vector2(216,342),112.,Color("554634"))
-	_house(Vector2(778,362),136.,Color("68503a"))
-	_house(Vector2(1010,262),112.,Color("504837"))
-	var nearest := _nearest_landmark()
-	for landmark in landmarks:
-		var box := _marker_rect(landmark.position)
-		draw_rect(box,Color("292721"))
-		draw_rect(box,ACCENT if nearest==landmark else Color("747164"),false,2)
-		_draw_centered(landmark.label,Vector2(box.get_center().x,box.end.y+24),17,TEXT)
-	_draw_knight()
+	_draw_settlement()
 	draw_set_transform(Vector2.ZERO,0.,scale_factor)
 	_draw_centered(village_label,Vector2(640,80),34,TEXT)
 	_draw_travel_hint()

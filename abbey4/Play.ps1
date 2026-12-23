@@ -151,6 +151,7 @@ try {
         Invoke-GodotCheck 'Player directional equipment light check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/hero_equipment_light_test.gd') 'failures 0'
         Write-Host 'Checking surface travel and inventory spawner...'
         Invoke-GodotCheck 'World map terrain traversal and border check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/world_v4.gd') 'World map audit failures 0'
+        Invoke-GodotCheck 'Town and village wandering residents and temporary crests' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/settlement_population_test.gd') 'Settlement population audit 28 checks; failures 0'
         Invoke-GodotCheck 'Surface travel check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/surface_travel_test.gd') 'Surface travel audit failures 0'
         Invoke-GodotCheck 'Inventory spawner and icon check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/inventory_spawner_test.gd', '--', '--icons-ready') 'Inventory/Spawner failures: 0'
         Invoke-GodotCheck 'Ordered equipment model and save migration check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/equipment_layers_test.gd') 'failures 0'

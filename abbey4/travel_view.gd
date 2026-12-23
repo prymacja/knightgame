@@ -10,6 +10,7 @@ var held_embers := {-1: TorchFlame.Emitter.new(9253), 1: TorchFlame.Emitter.new(
 const EquipmentData = preload("res://equipment_data.gd")
 const ActionHint=preload("res://action_hint.gd")
 const MenuTheme=preload("res://menu_theme.gd")
+const SettlementPopulation=preload("res://settlement_population.gd")
 const MAP_SIZE := Vector2(1280, 720)
 const WALK_SPEED := 215.0
 const INTERACTION_RADIUS := 112.0
@@ -35,6 +36,7 @@ var is_walking := false
 var elapsed := 0.0
 var landmarks: Array = []
 var texture_marks: PackedVector2Array = []
+var inhabitants: SettlementPopulation
 var font := preload("res://interface_font.tres")
 var prompt_layer: CenterContainer
 var pending_destination := ""
@@ -76,6 +78,7 @@ func _ready() -> void:
 	rng.seed = 347
 	for index in 210:
 		texture_marks.append(Vector2(rng.randf_range(35, map_extent.x - 35), rng.randf_range(115, 624)))
+	if mode=="town": _populate_settlement()
 
 
 func _motion() -> Vector2:
@@ -97,6 +100,7 @@ func _process(delta: float) -> void:
 		player = (player + motion * WALK_SPEED * delta).clamp(Vector2(50, 145), Vector2(map_extent.x - 50, 620))
 	camera_offset.x = clampf(player.x - MAP_SIZE.x * .5, 0., map_extent.x - MAP_SIZE.x)
 	elapsed += delta
+	if inhabitants!=null: inhabitants.advance(minf(delta,.1),player)
 	queue_redraw()
 
 
@@ -144,20 +148,56 @@ func _draw() -> void:
 	for index in texture_marks.size():
 		var point := texture_marks[index].floor()
 		draw_rect(Rect2(point, Vector2(2 + index % 4, 2)), grain)
-	var nearest := _nearest_landmark()
-	for landmark in landmarks:
-		var box := _marker_rect(landmark.position)
-		var enabled: bool = not landmark.destination.is_empty()
-		draw_rect(box, Color("292721") if enabled else Color("303232"))
-		draw_rect(box, ACCENT if nearest == landmark else Color("747164"), false, 2)
-		_draw_centered(landmark.label, Vector2(box.get_center().x, box.end.y + 24), 17, TEXT)
-	_draw_knight()
+	_draw_settlement()
 	draw_set_transform(Vector2.ZERO, 0.0, scale_factor)
 	_draw_centered("Town Map", Vector2(640, 80 if expedition_mode else 66), 34, TEXT)
 	_draw_travel_hint()
 	if show_instructions:
 		_draw_centered("WASD or arrows to move", Vector2(640, 682), 19, TEXT)
 
+
+# Local scenery footprints are conservative visual obstacles for decorative
+# inhabitants only; the player's established travel remains unchanged.
+func _settlement_scenery()->Array[Dictionary]: return []
+
+func _settlement_obstacles()->Array[Rect2]:
+	var boxes:Array[Rect2]=[]
+	for marker:Dictionary in landmarks: boxes.append(_marker_rect(marker.position).grow(4.))
+	for scenery:Dictionary in _settlement_scenery(): boxes.append(scenery.bounds)
+	return boxes
+
+func _populate_settlement(seed_value:=-1)->void:
+	if mode not in ["town","village"]: return
+	inhabitants=SettlementPopulation.new()
+	inhabitants.populate(mode=="town",Rect2(50,145,map_extent.x-100,475),_settlement_obstacles(),player,seed_value)
+
+func _draw_settlement_scenery(_scenery:Dictionary)->void: pass
+
+func _draw_settlement()->void:
+	var ordered:Array[Dictionary]=[{"kind":"player","y":player.y}]
+	for marker:Dictionary in landmarks:
+		ordered.append({"kind":"marker","y":_marker_rect(marker.position).end.y,"record":marker})
+	for scenery:Dictionary in _settlement_scenery():
+		ordered.append({"kind":"scenery","y":scenery.bounds.end.y,"record":scenery})
+	if inhabitants!=null:
+		for actor:Dictionary in inhabitants.actors: ordered.append({"kind":"inhabitant","y":actor.position.y,"record":actor})
+	ordered.sort_custom(func(a,b):return float(a.y)<float(b.y))
+	var nearest:=_nearest_landmark()
+	for entry:Dictionary in ordered:
+		match entry.kind:
+			"player": _draw_knight()
+			"inhabitant": inhabitants.draw_actor(self,entry.record)
+			"scenery": _draw_settlement_scenery(entry.record)
+			"marker":
+				var marker:Dictionary=entry.record
+				var box:=_marker_rect(marker.position)
+				var enabled:bool=not marker.destination.is_empty()
+				draw_rect(box,Color("292721") if enabled else Color("303232"))
+				draw_rect(box,ACCENT if nearest==marker else Color("747164"),false,2)
+	# Marker text remains legible even when a figure briefly passes in front.
+	for marker:Dictionary in landmarks:
+		var box:=_marker_rect(marker.position)
+		_draw_centered(marker.label,Vector2(box.get_center().x,box.end.y+24),17,TEXT)
 
 func interaction_hint_lines()->Array:
 	if mode=="shop" or is_instance_valid(prompt_layer): return []
