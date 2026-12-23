@@ -2,6 +2,8 @@ extends Control
 
 signal rest_requested
 signal exited
+signal dungeon_action_requested(action: String)
+signal dungeon_anchor_requested(index: int)
 
 const Rig = preload("res://wardrobe.gd")
 const Torch = preload("res://torch_flame.gd")
@@ -32,11 +34,22 @@ var message: Label
 var title_label: Label
 var flame_image: Image
 var spark_image: Image
+var dungeon_stage
+var dungeon_host
+var dungeon_buttons:Dictionary={}
+
 
 func configure(data, seed: int, clock: float) -> void:
 	inventory=data
 	seed_value=seed
 	minutes=clock
+
+# Same controls and theme as the world camp, but the live dungeon already
+# supplies the scene, actor, fire and physical lighting below this overlay.
+func configure_dungeon(host, stage, clock:float) -> void:
+	configure(host.inventory,host.run.seed,clock)
+	dungeon_stage=stage
+	dungeon_host=host
 
 # A simple flat grassy clearing, painted on the identical native grid as
 # the actual knight. The close camera enlarges the entire scene together;
@@ -104,11 +117,12 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
-	ground=make_ground(seed_value,minutes)
-	flame_image=Torch.pigments()
-	spark_image=Torch.SPARKS.get_image()
-	var image:=render_native_frame(0.)
-	scene_art=ImageTexture.create_from_image(image)
+	if dungeon_stage==null:
+		ground=make_ground(seed_value,minutes)
+		flame_image=Torch.pigments()
+		spark_image=Torch.SPARKS.get_image()
+		var image:=render_native_frame(0.)
+		scene_art=ImageTexture.create_from_image(image)
 	_build_menu()
 	fade=ColorRect.new()
 	fade.color=Color(0,0,0,0)
@@ -124,7 +138,7 @@ func _build_menu() -> void:
 	view_theme.set_color("font_color","Label",PARCHMENT)
 	theme=view_theme
 	title_label=Label.new()
-	title_label.text="Field Camp"
+	title_label.text="Dungeon Camp" if dungeon_stage!=null else "Field Camp"
 	title_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	title_label.add_theme_font_size_override("font_size",28)
 	title_label.add_theme_color_override("font_shadow_color",Color.BLACK)
@@ -137,7 +151,7 @@ func _build_menu() -> void:
 	menu=CenterContainer.new()
 	add_child(menu)
 	menu.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	menu.offset_top=-164
+	menu.offset_top=-245 if dungeon_stage!=null else -164
 	menu.offset_bottom=-27
 	var panel:=PanelContainer.new()
 	var style:=StyleBoxFlat.new()
@@ -154,7 +168,7 @@ func _build_menu() -> void:
 	content.add_theme_constant_override("separation",9)
 	panel.add_child(content)
 	var heading:=Label.new()
-	heading.text="The road can wait."
+	heading.text="The fire is warm." if dungeon_stage!=null else "The road can wait."
 	heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(heading)
 	var buttons:=HBoxContainer.new()
@@ -164,6 +178,29 @@ func _build_menu() -> void:
 	rest_button=_button("Rest Until Sunrise",request_rest)
 	buttons.add_child(exit_button)
 	buttons.add_child(rest_button)
+	if dungeon_stage!=null:
+		var supplies:=HBoxContainer.new()
+		supplies.add_theme_constant_override("separation",8)
+		content.add_child(supplies)
+		for action in ["eat","sharpen","refill","potion"]:
+			var words:String={"eat":"Eat","sharpen":"Sharpen","refill":"Refill","potion":"Potion"}[action]
+			var utility:=_button(words,_request_dungeon_action.bind(action))
+			utility.custom_minimum_size=Vector2(100,33)
+			supplies.add_child(utility)
+			dungeon_buttons[action]=utility
+		if dungeon_stage.floor_state.anchor:
+			var anchors:=HBoxContainer.new()
+			anchors.add_theme_constant_override("separation",8)
+			content.add_child(anchors)
+			var town:=_button("Town Anchor",_request_dungeon_anchor.bind(-1))
+			town.custom_minimum_size=Vector2(118,30)
+			anchors.add_child(town)
+			for index:int in dungeon_host.run.floors:
+				if index==dungeon_host.run.depth or not dungeon_host.run.floors[index].anchor: continue
+				var anchor:=_button("Floor %d Anchor"%(index+1),_request_dungeon_anchor.bind(index))
+				anchor.custom_minimum_size=Vector2(118,30)
+				anchors.add_child(anchor)
+		refresh_dungeon_buttons()
 	message=Label.new()
 	message.add_theme_font_size_override("font_size",16)
 	message.modulate=Color("dfaa76")
@@ -183,6 +220,16 @@ func _button(words:String, action:Callable)->Button:
 func _begin_enter() -> void:
 	if not is_inside_tree(): return
 	var tween:=create_tween()
+	if dungeon_stage!=null:
+		dungeon_stage.begin_camp_view()
+		tween.tween_method(dungeon_stage.set_camp_zoom,0.,1.,1.15).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tween.tween_callback(func():
+			title_label.show()
+			menu.show()
+			transitioning=false
+			fade.mouse_filter=Control.MOUSE_FILTER_IGNORE
+			exit_button.grab_focus())
+		return
 	tween.tween_property(fade,"color:a",1.,.20)
 	tween.tween_callback(func():
 		scene_visible=true
@@ -195,6 +242,19 @@ func _begin_enter() -> void:
 		fade.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		exit_button.grab_focus())
 
+func _request_dungeon_action(action:String) -> void:
+	if not transitioning: dungeon_action_requested.emit(action)
+
+func _request_dungeon_anchor(index:int) -> void:
+	if not transitioning: dungeon_anchor_requested.emit(index)
+
+func refresh_dungeon_buttons() -> void:
+	if dungeon_stage==null: return
+	dungeon_buttons.eat.disabled=dungeon_host.run.food<=0
+	dungeon_buttons.sharpen.disabled=not inventory.can_sharpen()
+	dungeon_buttons.refill.disabled=dungeon_host.run.fuel<=0 or not inventory.can_refill_lantern()
+	dungeon_buttons.potion.disabled=dungeon_host.run.get("potion",0)<=0 or dungeon_stage.hp>=100
+
 func request_rest() -> void:
 	if not transitioning: rest_requested.emit()
 
@@ -205,6 +265,13 @@ func request_exit() -> void:
 	exit_button.disabled=true
 	rest_button.disabled=true
 	var tween:=create_tween()
+	if dungeon_stage!=null:
+		title_label.hide()
+		menu.hide()
+		tween.tween_method(dungeon_stage.set_camp_zoom,1.,0.,.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tween.tween_callback(dungeon_stage.end_camp_view)
+		tween.tween_callback(exited.emit)
+		return
 	tween.tween_property(fade,"color:a",1.,.20)
 	tween.tween_callback(func():
 		scene_visible=false

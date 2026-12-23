@@ -5,6 +5,7 @@ extends SceneTree
 const Layout=preload("res://expedition/layout.gd")
 const Art=preload("res://dungeon_prop_art.gd")
 const Paving=preload("res://paving.gd")
+const Masonry=preload("res://masonry.gd")
 const ShapeData=preload("res://prop_shadow_data.gd")
 var failures:=0
 var checks:=0
@@ -52,6 +53,33 @@ func run()->void:
 			if previous.is_compressed(): previous.decompress()
 			if art.get_data()==previous.get_data(): tile_ok=false
 	check(tile_ok,"Three distinct repeatable native floor pigment/material tiles")
+	var registration_ok:=true
+	var face:=Rect2(-50,124,810,112)
+	var strip:=Rect2(0,0,1024,256)
+	for theme in range(3):
+		var raw:Image=Paving.DEPTH_MATERIALS[theme].get_image()
+		if raw.is_compressed(): raw.decompress()
+		var registered:=Masonry.registered_wall_tile(theme).get_image()
+		var pixels:=0
+		for region:Dictionary in Masonry.tiled_face_regions(face,Vector2i(128,128)):
+			var dest:Rect2=region.dest
+			var src:Rect2=region.source
+			if dest.size!=src.size*2. or not face.encloses(dest): registration_ok=false
+			for y in range(int(src.size.y)):
+				for x in range(int(src.size.x)):
+					var p:=Vector2i(src.position)+Vector2i(x,y)
+					var world:=Vector2i(dest.position)+Vector2i(x,y)*2
+					var expected:=Vector2i(posmod(world.x,256)/2,posmod(world.y-int(face.end.y),256)/2)
+					if p!=expected: registration_ok=false
+					var c:=registered.get_pixelv(p)
+					var old_pixel:=raw.get_pixelv(p)
+					if absi(roundi(c.b*255.)-(240+roundi(old_pixel.b*15.)))>0 or c.g!=1.: registration_ok=false
+					if absi(roundi(c.r*255.)-clampi(roundi((128-p.y-.5)*2./128.*255.),0,255))>0: registration_ok=false
+					pixels+=1
+		if pixels!=int(face.get_area()*.25): registration_ok=false
+		var strip_regions:=Masonry.tiled_face_regions(strip,Vector2i(128,128))
+		if strip_regions.size()!=4 or strip_regions[0].source!=Rect2(0,0,128,128): registration_ok=false
+	check(registration_ok,"Wall face crops use exact native floor samples, with aligned elevation/owner/mortar data and full-height side repeat")
 	# Stable IDs and actor/wall geometry of new vs old; only prop stream
 	# differs, plus removed wooden caches in lower environments.
 	var generation_ok:=true
@@ -72,7 +100,7 @@ func run()->void:
 			for prop:Dictionary in plan.props:
 				found[prop.kind]=true
 				if depth<2 and prop.kind in ["urn","sarcophagus","upright_sarcophagus"]+Layout.DEPTH_KINDS: generation_ok=false
-				if depth==2 and prop.kind not in ["urn","sarcophagus","upright_sarcophagus","brazier"]: generation_ok=false
+				if depth==2 and prop.kind not in ["urn","sarcophagus","brazier"]: generation_ok=false
 				if depth==3 and prop.kind not in Layout.DEPTH_KINDS+["brazier"]: generation_ok=false
 			if depth==3:
 				if not found.has("mineral_deposit") or not found.has("spider_cocoon") or plan.props.size()>10 or not plan.containers.is_empty(): generation_ok=false
@@ -84,7 +112,11 @@ func run()->void:
 			if not Layout._player_prop_routes_ok(plan,grid):
 				print("Route fault seed ",seed_value," depth ",depth)
 				generation_ok=false
-	check(generation_ok,"28 new plans use only thematic objects; wall, rock, gate, enemy and route geometry remain valid")
+	check(generation_ok,"28 new plans use only thematic objects, no upright coffin; wall, rock, gate, enemy and route geometry remain valid")
+	var legacy_coffins:=Layout.generate(selected_seed,2,true,true)
+	var revised_coffins:=Layout.generate(selected_seed,2,true)
+	check(legacy_coffins.props.any(func(prop):return prop.kind=="upright_sarcophagus") and not revised_coffins.props.any(func(prop):return prop.kind=="upright_sarcophagus"),"Original themed layout regenerates standing coffins, new plans do not")
+	check(not Layout.DESTRUCTIBLES.has("upright_sarcophagus") and Art.shape_index({"kind":"upright_sarcophagus","heading":0})>=0,"Random admin pool excludes standing coffin while authored art remains registered")
 	check(rare_count>0 and rare_count<7,"Explorer remains appear only occasionally (%d/7 seeds)"%rare_count)
 	change_scene_to_file("res://game_flow.tscn")
 	await process_frame
@@ -117,12 +149,19 @@ func run()->void:
 	stage.set_physics_process(false)
 	stage.set_process(false)
 	check(stage.plan.get("progression",false) and stage.painting.tiles.environment_theme==1 and stage.floor_state.progression,"Actual middle floor has persisted catacomb theme")
+	check(stage.painting.masonry.environment_theme==1 and stage.painting.masonry.wall_pigment==Paving.DEPTH_TILES[1] and stage.painting.masonry.strip_height==256.,"Live catacomb walls bind the same pigment page and complete strip as floor")
+	check(stage.light.get_shader_parameter("strip_height")==256. and stage.painting.material.get_shader_parameter("strip_height")==256. and stage.painting.surfaces.material.get_shader_parameter("strip_height")==256.,"Every projected wall shader receives the native strip period")
+	check(stage.floor_state.coffin_pool_v2 and not stage.plan.props.any(func(prop):return prop.kind=="upright_sarcophagus"),"Newly visited middle floor persists revised coffin pool")
+	# Model an earlier themed saved floor to prove cache invalidation and
+	# floor ID compatibility even when revisiting it from a new deeper plan.
+	stage.floor_state.erase("coffin_pool_v2")
 	demo._enter_floor(3)
 	await process_frame
 	stage=demo.stage
 	stage.set_physics_process(false)
 	stage.set_process(false)
 	check(stage.painting.tiles.environment_theme==2 and stage.floor_state.progression,"Actual deepest playable floor uses native scree material")
+	check(stage.painting.masonry.wall_pigment==Paving.DEPTH_TILES[2] and stage.painting.masonry.wall_material==Masonry.registered_wall_tile(2),"Live cavern wall registers native scree pigment and paired bevel map")
 	var corpse:Dictionary={}
 	var deposit:Dictionary={}
 	var cocoon:Dictionary={}
@@ -166,8 +205,14 @@ func run()->void:
 	if not deposit.is_empty():
 		var restored:Dictionary=stage.prop_for_id(deposit.id)
 		check(stage.floor_state.opened.has(deposit.id) and not stage.prop_active(restored) and not demo.open_cache(restored),"Broken mineral and claim survive floor round trip")
+	demo._enter_floor(2,"resume")
+	await process_frame
+	stage=demo.stage
+	stage.set_physics_process(false)
+	stage.set_process(false)
+	check(demo._legacy_coffin_mask()&(1<<2)!=0 and stage.plan==legacy_coffins and stage.plan.props.any(func(prop):return prop.kind=="upright_sarcophagus"),"Earlier themed floor regenerates exact legacy object IDs, despite cache previously containing the new floor")
 	check(demo.checkpoint(),"Themed run checkpoint succeeds")
 	var saved:Dictionary=demo.store.load_slot(demo.run.slot)
-	check(saved.floors[3].progression and not saved.floors[0].has("progression"),"On-disk record distinguishes legacy and progression floors")
+	check(saved.floors[3].progression and saved.floors[3].coffin_pool_v2 and not saved.floors[0].has("progression") and not saved.floors[2].has("coffin_pool_v2"),"On-disk record distinguishes original legacy, earlier themed and revised themed floors")
 	print("Dungeon progression audit: ",checks," checks, ",failures," failures")
 	quit(failures)

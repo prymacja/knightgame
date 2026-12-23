@@ -14,7 +14,7 @@ const PROP_KINDS := ["crate", "barrel", "chest", "furniture", "urn", "sarcophagu
 const PROP_MAX_HITS := {"mineral_deposit":2,"crate_stack_small": 2, "crate_stack_medium": 3, "crate_stack_large": 5, "barrel_side": 1, "barrel_stack": 6, "crate_stack_four": 4, "barrel_stack_three": 3}
 const DEPTH_KINDS := ["mineral_deposit", "spider_cocoon", "explorer_remains"]
 const DEPTH_DESTRUCTIBLES := ["mineral_deposit", "spider_cocoon"]
-const DESTRUCTIBLES := ["crate","barrel","chest","furniture","urn","sarcophagus","upright_sarcophagus",
+const DESTRUCTIBLES := ["crate","barrel","chest","furniture","urn","sarcophagus",
 	"crate_stack_small","crate_stack_medium","crate_stack_large","barrel_side","barrel_stack",
 	"table_side","chair_broken","wardrobe_side","loom","bench_broken","stool_overturned","bookstand_damaged",
 	"crate_stack_four","barrel_stack_three","spindle"]
@@ -53,7 +53,7 @@ static func _roll(seed_value: int, floor_index: int, stream: int, attempt: int =
 	rng.seed = hash(Vector4i(seed_value, floor_index, stream + VERSION * 97, attempt))
 	return rng
 
-static func generate(seed_value: int, floor_index: int, progression := false) -> Dictionary:
+static func generate(seed_value: int, floor_index: int, progression := false, legacy_coffins := false) -> Dictionary:
 	for attempt in 16:
 		var plan := _layout(_roll(seed_value, floor_index, 1, attempt))
 		_populate(plan, seed_value, floor_index, attempt)
@@ -62,6 +62,7 @@ static func generate(seed_value: int, floor_index: int, progression := false) ->
 			# layout. Props never re-roll saved rooms, foes, loot or fixtures.
 			if progression:
 				plan.progression=true
+				if not legacy_coffins: plan.coffin_pool_v2=true
 				plan.environment=maxi(0, floor_index-1)
 				# Deeper chambers have no implausible wooden storage chests.
 				if floor_index>=2: plan.containers.clear()
@@ -639,6 +640,13 @@ static func _add_dungeon_props(plan: Dictionary, seed_value: int, depth: int, at
 			if rng.randf()<.38: kinds.append("explorer_remains")
 			pool=DEPTH_DESTRUCTIBLES
 			limit=10
+	# Already-visited plans must regenerate exactly, including their old
+	# upright coffins and IDs. Only new themed floors use the revised pool.
+	if plan.get("coffin_pool_v2",false):
+		for i in kinds.size():
+			if kinds[i]=="upright_sarcophagus": kinds[i]="sarcophagus"
+		for i in pool.size():
+			if pool[i]=="upright_sarcophagus": pool[i]="sarcophagus"
 	while kinds.size()+plan.props.size()<limit:
 		kinds.append(pool[rng.randi_range(0,pool.size()-1)])
 	var clusters: Array[Vector2] = []

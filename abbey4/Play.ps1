@@ -130,11 +130,13 @@ try {
         Write-Host 'Checking surface travel and inventory spawner...'
         Invoke-GodotCheck 'Surface travel check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/surface_travel_test.gd') 'Surface travel audit failures 0'
         Invoke-GodotCheck 'Inventory spawner and icon check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/inventory_spawner_test.gd', '--', '--icons-ready') 'Inventory/Spawner failures: 0'
-        Invoke-GodotCheck 'Native item icon check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/item_icons_test.gd') '575 checks; 0 failures'
+        Invoke-GodotCheck 'Native item icon check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/item_icons_test.gd') '0 failures'
         Write-Host 'Checking themed floors and persistent corpses...'
         Invoke-GodotCheck 'Dungeon progression check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/dungeon_progression_test.gd') '0 failures'
         Invoke-GodotCheck 'Corpse loot and floor persistence check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/corpse_loot_test.gd') 'Corpse loot audit failures 0'
         Invoke-GodotCheck 'Fresh process corpse resume check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/corpse_loot_test.gd', '--', 'resume') 'Corpse loot resume audit failures 0'
+        Invoke-GodotCheck 'Combat polish check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/combat_polish_test.gd') '0 failures'
+        Invoke-GodotCheck 'Dungeon camp check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/dungeon_camp_test.gd') '0 failures'
         Write-Host 'All Abbey4 checks passed.'
         exit 0
     }

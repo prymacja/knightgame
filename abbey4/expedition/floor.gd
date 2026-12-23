@@ -35,6 +35,12 @@ const TORCH_FLAME = TorchFlame.ATLAS
 const WALL_TORCH = preload("res://art/wall_torch.png")
 const CANDLES := [preload("res://art/candle_0.png"), preload("res://art/candle_1.png"), preload("res://art/candle_2.png")]
 var exit_path := PackedVector2Array()
+# Transient presentation state only. It never writes to the run/save.
+var camp_zoom_active:=false
+var camp_view_before:=Vector2.ZERO
+var camp_center_before:=Vector2.ZERO
+var camp_visual_clock:=0.
+
 
 func configure(host, floor_index: int, layout: Dictionary, state: Dictionary, arrival: String) -> void:
 	expedition = host
@@ -108,6 +114,7 @@ func _ready() -> void:
 		shader.set_shader_parameter("walls",light.get_shader_parameter("walls"))
 		shader.set_shader_parameter("atlas",atlas)
 		shader.set_shader_parameter("strip_y",painting.masonry.strip_y)
+		shader.set_shader_parameter("strip_height",painting.masonry.strip_height)
 	light.set_shader_parameter("perspective",true)
 	# Older runs may have last saved where a newly added prop stands.
 	for box in prop_collision:
@@ -306,6 +313,47 @@ func _lantern() -> void:
 func _fire_position() -> Vector2:
 	return plan.camp - Vector2(0, 25)
 
+func camp_nearby() -> bool:
+	return player.distance_to(_fire_position())<=64. and in_sight(_fire_position())
+
+func begin_camp_view() -> void:
+	camp_view_before=view_size
+	camp_center_before=camera+view_size*.5
+	camp_visual_clock=clock
+	camp_zoom_active=true
+
+func set_camp_zoom(amount:float) -> void:
+	if not camp_zoom_active: return
+	var target:=((player-Vector2(0,26.)+_fire_position()-Vector2(0,20.))*.5).snapped(Vector2(2,2))
+	var center:=camp_center_before.lerp(target,amount).snapped(Vector2(2,2))
+	# Keep both knight and fire in frame even at the closest existing preset.
+	var close_width:=minf(camp_view_before.x,maxf(200.,camp_view_before.x*.58))
+	view_size=camp_view_before.lerp(camp_view_before*(close_width/camp_view_before.x),amount)
+	camera=center-view_size*.5
+	painting.position=VIEW*2.-center
+	painting.surfaces.position=painting.position
+	var span:float=view_size.x/(VIEW.x*4.)
+	zoom.set_shader_parameter("span",span)
+	light.set_shader_parameter("span",span)
+	light.set_shader_parameter("camera",-painting.position)
+	painting.queue_redraw()
+
+func end_camp_view() -> void:
+	if not camp_zoom_active: return
+	set_camp_zoom(0.)
+	camp_zoom_active=false
+	light.set_shader_parameter("clock",clock)
+
+func _process(dt:float) -> void:
+	super._process(dt)
+	if paused and camp_zoom_active:
+		# Only visual bonfire time progresses. Physics, burn, HP and the
+		# expedition's calendar remain frozen beneath the camp menu.
+		camp_visual_clock+=minf(dt,.05)
+		painting.queue_redraw()
+		light.set_shader_parameter("clock",camp_visual_clock)
+
+
 func prop_active(prop:Dictionary)->bool:
 	# A searched intact chest remains a solid, empty container; a smashed
 	# chest is still rubble, regardless of whether its loot was collected.
@@ -479,17 +527,20 @@ func spawn_random()->String:
 		actor_by_id[id]=foe
 	return info
 
+func loot_marker_records()->Array:
+	# The marker is a discovery cue rather than a physical light. Visibility
+	# never depends on line of sight; pickup still requires a reachable path.
+	var result:Array=dropped_loot()
+	for prop:Dictionary in plan.get("props",[]):
+		if prop.kind=="explorer_remains" and prop_active(prop) and not floor_state.opened.has(prop.id) and not prop.loot.is_empty():
+			result.append(prop)
+	return result
+
 func loot_markers(view:Rect2)->Array:
 	var result:Array=[]
-	for drop:Dictionary in dropped_loot():
-		if view.has_point(drop.position) and in_sight(drop.position):
-			result.append({"position":drop.position,"rare":CorpseLoot.rare(drop.loot)})
-	# A long-dead explorer is a searchable corpse-like environmental
-	# object, not a breakable. Its marker follows the same visibility
-	# and one-time-claim contract as a defeated enemy.
-	for prop:Dictionary in plan.get("props",[]):
-		if prop.kind=="explorer_remains" and prop_active(prop) and not floor_state.opened.has(prop.id) and not prop.loot.is_empty() and view.has_point(prop.position) and in_sight(prop.position):
-			result.append({"position":prop.position,"rare":CorpseLoot.rare(prop.loot)})
+	for drop:Dictionary in loot_marker_records():
+		if view.has_point(drop.position):
+			result.append({"id":drop.id,"position":drop.position,"rare":CorpseLoot.rare(drop.loot)})
 	return result
 
 func dropped_loot()->Array:
@@ -582,7 +633,7 @@ func _sweep() -> void:
 			inventory.wear_weapon(strike_condition_weapon)
 		if changed:
 			refresh_prop_collision()
-			expedition.status="Smashed container. F to collect the loot." if not dropped_loot().is_empty() else "Smashed empty container."
+			expedition.status=""
 		expedition.checkpoint()
 	if swing_id==rubble_swing: return
 	for rubble: Dictionary in plan.breakables:
@@ -683,7 +734,7 @@ func _fixture_emitter(fixture: Dictionary) -> Vector2:
 	return _fixture_wick(fixture,_fixture_foot(fixture))-Vector2(0,5)
 
 func _camp_wick() -> Vector2:
-	return _fire_position()-Vector2(0,14)
+	return _fire_position()-Vector2(0,4)
 
 func draw_wall_details(canvas: Node2D, wall: int) -> void:
 	for gate: Dictionary in plan.gates:
@@ -788,7 +839,7 @@ func draw_prop(canvas, foot:Vector2, data:Dictionary)->void:
 		"solid": canvas.draw_solid_prop(data.prop,data.index)
 		"dropped_loot": canvas.draw_loot_drop(foot)
 		"corpse": canvas.draw_ground_corpse(data.corpse)
-		"camp": canvas.draw_camp_logs(foot)
+		"camp": canvas.draw_camp_ground(foot,data.get("lit",false))
 		"fixture":
 			_candles(canvas,data.fixture,false)
 
@@ -798,8 +849,20 @@ func _fixture_wick(fixture: Dictionary, foot: Vector2) -> Vector2:
 	return foot-Vector2(0,31.)
 
 func draw_prop_flame(canvas, foot: Vector2, prop: Dictionary) -> void:
-	if prop.kind == "camp":
-		_flame(canvas,_camp_wick(),26.,-1,foot.y)
+	if prop.kind in ["camp","camp_flame"]:
+		# Several real native flame cells make the large fire; no scaled
+		# torch sprites or aliased triangles. Ember effects use the same
+		# world-space deterministic spark sampler as wall torches.
+		var t:float=camp_visual_clock if camp_zoom_active else clock
+		var offsets:=[Vector2(-14,0),Vector2(12,2),Vector2(-7,-6),Vector2(6,-6),Vector2(0,-12),Vector2(1,3)]
+		for i in offsets.size():
+			var core:Vector2=_camp_wick()+offsets[i]
+			var top:Vector2=(core-Vector2(TorchFlame.CORE)*2.).snapped(Vector2(2,2))
+			var frame:=TorchFlame.frame_at(t+float(i)*.16)
+			canvas.draw_prop_sprite(TORCH_FLAME,Rect2(top,TORCH_FLAME_FRAME*2.),-1,Vector2.ONE,
+				Rect2(Vector2(frame*TORCH_FLAME_FRAME.x,0),TORCH_FLAME_FRAME),true,maxf(0.,foot.y-core.y))
+		for spark in TorchFlame.mounted_sparks(t,hash(Vector2i(foot)),_camp_wick()-Vector2(0,8)):
+			canvas.draw_torch_spark(spark,-1,maxf(0.,foot.y-spark.position.y))
 		return
 	var fixture: Dictionary = prop.fixture
 	if fixture.kind=="candle":

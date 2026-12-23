@@ -17,7 +17,7 @@ const DEFAULT := {
 	"skin":0,"hair":true,"beard":true,"hair_color":Color("50392b"),"beard_color":Color("50392b"),
 	"tunic":false,"cloth":Color("68735b"),"padding":Color("b8a37e"),"steel":Color("969692"),
 	"chest":"chestplate","head":"helmet","surcoat":false,
-	"right_arm":"sword","left_arm":"shield","raise":0,"crest":""
+	"right_arm":"sword","left_arm":"shield","raise":0,"crest":"","plain_wooden_shield":false
 }
 const FACE := ["..222..",".23332.",".23222.",".11011.",".21212.",".12221.","..111.."]
 const HAIR := [".23321.","2322221","21...11","1.....1"]
@@ -31,6 +31,31 @@ const LAMP := ["..o..",".r.r.","ogogo","rhahr","rgwgr","rohgr","ororo"]
 const TorchFlame = preload("res://torch_flame.gd")
 const MACE := [".mtm.","pmotp","tmomt",".tst."]
 const BUCKLER := ["..lpm..",".ptttt.","lttmtts","ptmpmts","mttmtts",".tstts.","..sss.."]
+# Native eleven-texel interior of a plain oak heater. The iron rim stays
+# in the real projected shield silhouette; ordinary boards, black seams,
+# old chips and four rivets are painted at the same texel pitch. Iron boss
+# marks use the shared steel palette, never masquerade as wood.
+const WOOD_FRONT := [
+	"AAZAABUABAA",
+	"AZZAABUABZA",
+	"AAZAcBUABAA",
+	"cAZABBUABAA",
+	"AAZABBUABAc",
+	"AAZAAAUABAA",
+	"AZZAAtmABAA",
+	"AAZAtlmtBAA",
+	"AAZApsmtBAA",
+	"AAZAtstABAA",
+	"AZZAABUABAA",
+	"AAZAcBUABAc",
+	"AAZAABUABAA",
+	"AAZAABUABAA",
+	"AAZAABUABAA",
+	"AAZAcBUABAA",
+	"AAZAABUABAA",
+]
+const WOOD_RAMP := {"A":"76563c","B":"4a352a","U":"916a46","Z":"31251d","c":"a18050"}
+
 var look := DEFAULT.duplicate()
 var art: ImageTexture
 var spec: ImageTexture
@@ -122,6 +147,8 @@ var sword_pixels: PackedInt32Array
 var split_sword_sweep := false
 var weathered_mace_sweep:=false
 var tip_only_sweep:=false
+# Explicit live gesture; ordinary FallCut and charge share the same body pose.
+var charged_mace:=false
 # Genuine head silhouettes, not arbitrary shaft ribbons. The canonical
 # trajectory is shared by the authored weapon pixels and hit samples.
 const HEAD_SAMPLES_PER_FRAME := 32
@@ -163,6 +190,9 @@ class Parts:
 
 func _init() -> void:
 	super()
+	for ink in WOOD_RAMP:
+		colors[ink]=Color(WOOD_RAMP[ink])
+		metal[ink]=Color(.025,.39,.04,1.)
 	modular=true
 	origin=ANCHOR
 	sheet=pixels.duplicate()
@@ -191,7 +221,7 @@ func render(clip: String,frame: int,heading: int,clock:float=0.) -> bool:
 	# Flame time is independent of the body animation (including stationary
 	# guard, idle, and attack recovery). Other equipment ignores it.
 	var next_flame:=TorchFlame.frame_at(clock) if "torch" in [look.right_arm,look.left_arm] else 0
-	var state := [clip,frame,heading,look.hash(),next_flame,sword_tatter_percent,lantern_lit,lantern_mounted]
+	var state := [clip,frame,heading,look.hash(),next_flame,sword_tatter_percent,lantern_lit,lantern_mounted,charged_mace]
 	if state==last: return false
 	last=state
 	flame_frame=next_flame
@@ -230,7 +260,9 @@ func render(clip: String,frame: int,heading: int,clock:float=0.) -> bool:
 	if j.cut:
 		if j.clip=="Jab": _paint_thrust()
 		elif split_sword_sweep: _prepare_sword_sweep()
-		elif tip_only_sweep: _paint_head_sweep()
+		elif tip_only_sweep:
+			_paint_head_sweep()
+			if primary=="mace" and charged_mace: _paint_charged_mace_wake()
 		else: _paint_sweep()
 	if mirror:
 		pixels.flip_x()
@@ -238,6 +270,8 @@ func render(clip: String,frame: int,heading: int,clock:float=0.) -> bool:
 		if j.cut: spark.flip_x()
 		if split_sword_sweep:
 			sword_regions.flip_x()
+			sweep_pigments.flip_x()
+		elif tip_only_sweep and primary=="mace" and charged_mace:
 			sweep_pigments.flip_x()
 		for i in wicks.size(): wicks[i].x=-wicks[i].x
 		for hand in torch_cores: torch_cores[hand].x=-torch_cores[hand].x
@@ -252,7 +286,7 @@ func render(clip: String,frame: int,heading: int,clock:float=0.) -> bool:
 		if not Rect2i(Vector2i.ZERO,relief.get_size()).has_point(at) or relief.get_pixelv(at).b<.99:
 			torch_cores.erase(hand)
 	if j.cut:
-		if not split_sword_sweep: sweep_pigments=spark
+		if not split_sword_sweep and not (tip_only_sweep and primary=="mace" and charged_mace): sweep_pigments=spark
 		sweep_texture.update(sweep_pigments)
 	art.update(pixels)
 	spec.update(relief)
@@ -656,6 +690,35 @@ func _paint_head_sweep() -> void:
 			mace_samples.erase(p)
 			continue
 		spark.set_pixelv(p,colors["a" if age>=210 else ("i" if age>=70 else "j")])
+
+# The charged blow has a broader, brighter visual pressure/wake trail,
+# following the exact same authored head trajectory. Its softer outer
+# fringe is not steel: never add those texels to spark or motion ranks.
+# The bright core still corresponds to the original physical mace head.
+func _paint_charged_mace_wake() -> void:
+	sweep_pigments=spark.duplicate()
+	var steps:=clampi(j.frame-3,0,6)*HEAD_SAMPLES_PER_FRAME
+	if steps==0: return
+	var tail:=roundi(steps*.42*smoothstep(9.,13.,j.frame))
+	var size:=spark.get_size()
+	for i in range(tail,steps+1,3):
+		var progress:=float(i-tail)/maxi(1,steps-tail)
+		var v:=path(j.clip,float(i)/(6*HEAD_SAMPLES_PER_FRAME),j.fore)
+		var head:=stroke_grip(j.clip,v,j.fore)+weapon_offset(primary,v*26.)
+		var center:=ANCHOR+Vector2i(head.round())
+		var width:=lerpf(1.,9.,smoothstep(0.,.78,progress))
+		var age:=roundi(255.*progress)
+		for y in range(-ceili(width),ceili(width)+1):
+			for x in range(-ceili(width),ceili(width)+1):
+				var p:=center+Vector2i(x,y)
+				if not Rect2i(Vector2i.ZERO,size).has_point(p) or spark.get_pixelv(p).a>.13: continue
+				var distance:=Vector2(x,y).length()/width
+				if distance>1. or not trail_tatter_keeps(p,age,true): continue
+				var alpha:=lerpf(.18,.68,1.-distance)*lerpf(.45,1.,smoothstep(0.,.55,progress))
+				if alpha<=sweep_pigments.get_pixelv(p).a: continue
+				var ink:=Color("e9d8b7") if distance<.68 else Color("bca27b")
+				ink.a=alpha
+				sweep_pigments.set_pixelv(p,ink)
 
 # One-shot swept head motion. The first chronological sample in the
 # skipped interval is encoded as sample+1: zero means outside. This
@@ -1122,6 +1185,15 @@ func right_hand_heater() -> bool:
 func shield_back() -> bool:
 	return j.fore.y<-.3 or (right_hand_heater() and j.fore.x>.99 and not j.get("guard",false))
 
+# Future bandits can opt into this regardless of the character's crest.
+# Blank or unknown designs automatically use the same plain wood face.
+func plain_wooden_shield() -> bool:
+	return bool(look.get("plain_wooden_shield",false)) or look.crest=="" or Heraldry.resolve(look.crest)!=look.crest
+
+func wooden_front_ink(x:int,y:int,width:int) -> String:
+	var column:=clampi(floori((float(x+width-1)+.5)*11./float(2*width-1)),0,10)
+	return WOOD_FRONT[clampi(y-1,0,WOOD_FRONT.size()-1)][column]
+
 func paint_shield(p:Vector2,item:String,far:bool) -> void:
 	var back:=shield_back()
 	var turned:bool=j.fore.x>.6 and not back
@@ -1130,7 +1202,7 @@ func paint_shield(p:Vector2,item:String,far:bool) -> void:
 	var right_lip:bool=right_hand_heater() and j.fore.x>.6 and j.fore.y>=-.01
 	var width:=4 if j.fore.x>.99 or (mirror and j.fore.x<-.99) else (5 if turned or back else 6)
 	var badge:Image
-	if not back and look.crest!="": badge=Heraldry.design(look.crest).shield
+	if not back and look.crest!="" and not (item=="wooden_shield" and plain_wooden_shield()): badge=Heraldry.design(look.crest).shield
 	for y in SHIELD.size():
 		var extent:int=(SHIELD[y].length()-1-SHIELD[y].count("."))/2
 		var half:=roundi(extent*width/6.)
@@ -1163,6 +1235,16 @@ func paint_shield(p:Vector2,item:String,far:bool) -> void:
 				if x==0 and y>5 and y<12: code="o"
 				if y in [4,13] and x==0: code="m"
 				pixel(q,code)
+				continue
+			if item=="wooden_shield" and not badge:
+				var grain:=wooden_front_ink(x,y,width)
+				# Darken the far edge and bottom in broad stepped planes
+				# without sacrificing the authored plank seams or boss.
+				if grain in ["A","U"] and (far or x>1 and y>=10):
+					grain="A" if grain=="U" else "B"
+				if (y in [3,12] and abs(x)==mini(half-1,width-2) and half>=3):
+					grain="t"
+				pixel(q,grain)
 				continue
 			var light:float=(1.03 if x<0 else .89)-.12*float(y>=12)-.08*float(abs(x)==half-1)
 			if far: light*=.81
@@ -1262,7 +1344,7 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 		depth_layer=BODY_LAYER
 		return
 	if item!="":
-		var crest: String=look.crest if item in ["shield","wooden_shield"] else ""
+		var crest: String=look.crest if item in ["shield","wooden_shield"] and not (item=="wooden_shield" and plain_wooden_shield()) else ""
 		# Only the torch part needs separate cached flame frames of a body pose.
 		var flame_key: String="f%d"%flame_frame if item=="torch" else ("lit"+str(lantern_lit) if item=="lantern" else "")
 		part("held"+name+str(mirror)+crest+flame_key,func():held(item,grip,blade,not front,side==1 and attack_light))

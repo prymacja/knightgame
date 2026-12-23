@@ -20,7 +20,7 @@ Approach a village and press Space/Enter or click its crossroads. The standard c
 
 ## Field camp
 
-Press **C** on an active World Map (not local maps, paused menus, confirmation dialogues, or the map editor). The game first checkpoints the exact world coordinate and keeps the existing World scene suspended beneath a transient camp overlay. A dark fade reveals the close-up scene; **Exit Camp** fades back to the same scene and position. Escape also exits camp when the fade has finished. The world clock, gear burning, movement and passive recovery remain paused while the menu is open. **Rest Until Sunrise** applies the existing sleep physiology (sets HP/stamina to full, updates last rest, advances to next 06:00), checkpoints, then returns. If saving fails, the new clock/physiology values are rolled back, camp stays open, and an error is displayed. A checkpoint made while camping still saves the original world location; reopening resumes travel there, not a second map or duplicated inventory.
+Press **C** on an active World Map (not town/village maps, paused menus, confirmation dialogues, or the map editor). The game first checkpoints the exact world coordinate and keeps the existing World scene suspended beneath a transient camp overlay. A dark fade reveals the close-up scene; **Exit Camp** fades back to the same scene and position. Escape also exits camp when the fade has finished. The world clock, gear burning, movement and passive recovery remain paused while the menu is open. **Rest Until Sunrise** applies the existing sleep physiology (sets HP/stamina to full, updates last rest, advances to next 06:00), checkpoints, then returns. If saving fails, the new clock/physiology values are rolled back, camp stays open, and an error is displayed. A checkpoint made while camping still saves the original world location; reopening resumes travel there, not a second map or duplicated inventory.
 
 The close-up `surface_camp.gd` creates a muted, stippled 160×90 native grass clearing, irregular warm firelight and charred crossed logs. It composites the current actual Wardrobe (including heraldry and equipped items), a six-tongue animated fire assembled from unscaled native flame cells and rising seeded sparks. The complete scene expands together with nearest filtering; only crest detail uses the existing permitted half-texels. The same interface font and existing screen tube pass are retained. The [native composited frame preview](field-camp-preview.png) omits menu and final GPU CRT treatment.
 
@@ -31,3 +31,14 @@ godot --headless --path abbey4 --script res://tools/surface_travel_test.gd
 ```
 
 The audit uses actual input events and a disposable save directory. It covers the five sites, local and world coordinate persistence, running provisioner transactions, day/weekday/month/leap-year rollover, camp fade and action guards, animation, exact exit, dawn sleep checkpoint, and reopening while camp is active. The existing `world_v4.gd` and `game_flow.gd` audits preserve river walkability, existing markers, old strip save migration, editor and floor transitions. Full GPU visual verification remains separate.
+
+
+## Dungeon camp
+
+On a Calm dungeon floor, tap Left Ctrl to ignite the bonfire with an equipped usable light, then press **C** while close to the lit campfire. A 1.15-second gradual close-up of the actual live dungeon leads into the same shared camp menu, without changing the saved location or permanent camera setting. Dungeon-only meal, sharpen, refill, potion and unlocked camp anchor actions remain available. On exit, the camera reverses to its exact earlier distance and the player remains in the same scene. Rest checkpoints the actual run to the next sunrise, respecting the existing stamina cap and hunger mechanics.
+
+The [native fireplace artwork](dungeon-camp-preview.png) comprises paired 72×48 unlit and glowing charred ground beds, irregular stones, bedrolls and small debris. The ground sprite is drawn ahead of actor feet and shadows, not sorted as a tall prop. Only the animated flames participate in vertical scene ordering. Existing area light and embers are retained.
+
+    godot --headless --path abbey4 --script res://tools/dungeon_camp_test.gd
+
+The 19 checks exercise C input, actual zoom and menu, environmental gating, no time drift, meal/rest and exact exit. Full GPU gameplay rendering is separate.

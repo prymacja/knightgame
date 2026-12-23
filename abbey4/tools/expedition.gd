@@ -240,9 +240,10 @@ func _test() -> void:
 	var health: int = dungeon.hp
 	var shield: float = dungeon.barrier
 	check(dungeon.guard and dungeon.guard_runs() == dungeon.weak_guard_runs and not dungeon.shield_pose(), "sword and torch use a smaller reticle without a shield pose")
+	var leakage:=roundi((28. if attacker.elite else 16.)*.25*demo.inventory.damage_multiplier())
 	dungeon._receive(attacker)
-	check(dungeon.hp == health and not dungeon.guard and dungeon.shield_lock > 4.9 and dungeon.barrier == shield,
-		"the weak guard blocks once and enters recovery without damaging the stored shield")
+	check(dungeon.hp == health-leakage and not dungeon.guard and dungeon.shield_lock > 4.9 and dungeon.barrier == shield,
+		"the weak guard absorbs 75% once and enters recovery without damaging the stored shield")
 	dungeon._knight(1. / 60., Vector2.ZERO, true)
 	check(not dungeon.guard, "holding guard cannot reset single-block recovery")
 	attacker.pos = old_pos

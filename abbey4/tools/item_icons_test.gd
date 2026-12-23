@@ -59,6 +59,21 @@ func test()->void:
 		check(hash==record.sha256_rgba,id+" exact source digest")
 		check(not unique.has(hash),id+" distinct artwork")
 		unique[hash]=id
+	# All bottle contents share the same physical glass-and-cork silhouette.
+	# Raw and cooked meat use one body and bone, with distinct pigment.
+	for pair in [["potion","water_bottle"],["potion","blood_bottle"],["potion","fuel"],["raw_meat","cooked_meat"]]:
+		var a:=catalog.icon(pair[0]).get_image()
+		var b:=catalog.icon(pair[1]).get_image()
+		var aligned:=true
+		var colors_differ:=false
+		for y in 32:
+			for x in 32:
+				var p:=a.get_pixel(x,y)
+				var q:=b.get_pixel(x,y)
+				if p.a!=q.a: aligned=false
+				if p!=q: colors_differ=true
+		check(aligned and colors_differ,pair[0]+" and "+pair[1]+" share silhouette but distinct pigment")
+	check(catalog.icon("gold")!=null and not Gear.ITEMS.has("gold") and not Gear.PROVISIONS.has("gold"),"gold purse art is display-only, not an inventory item")
 	# The mace's compact head is confined to the terminal ten native rows.
 	# This guards against regressing to a large fantasy ball on a stubby haft.
 	var mace:=catalog.icon("mace").get_image()
@@ -100,6 +115,9 @@ func test()->void:
 		check(cell.icon==equipment.item_art.icon(cell.item_id) and cell.icon.get_size()==Vector2(32,32),cell.item_id+" uses real atlas in Equipment")
 		check(cell.texture_filter==CanvasItem.TEXTURE_FILTER_NEAREST,cell.item_id+" nearest Equipment filter")
 	for id in Gear.ITEMS.keys()+Gear.PROVISIONS:
+		# Greatsword and copper ring can remain historical saves, but need
+		# not be new grantable or equippable entries.
+		if id in ["greatsword","copper_ring"] and not gear.owns(id): continue
 		check(displayed.has(id),id+" displayed in actual Equipment")
 	equipment.close()
 	equipment.queue_free()

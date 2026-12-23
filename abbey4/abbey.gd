@@ -1117,6 +1117,12 @@ func _sweep() -> void:
 			d.stagger_time = d.timer
 		painting.burst(d.pos-Vector2(0,22),axis,false)
 		if weapon=="mace":
+			# The heavy contact has the same gold impact particles and cool
+			# flash as a shield block. Only the first successful head hit
+			# gets these cues, before the existing recoil retires the swing.
+			painting.burst(d.pos-Vector2(0,22),axis,true)
+			parry=maxf(parry,.68 if swing_alt else .4)
+			flash=maxf(flash,.68 if swing_alt else .48)
 			_start_mace_recoil(d)
 			break
 
@@ -1437,10 +1443,17 @@ func _receive(d: Devil) -> void:
 			if point.distance_squared_to(target)<impact.distance_squared_to(target):
 				impact=point
 		painting.burst(player-CHEST-Vector2(0,jump_height())+impact.rotated(-to_local),toward,true)
+		# A weapon + held light can deflect one blow without a shield,
+		# but only absorbs 75% of its raw force. The remaining quarter
+		# passes through the ordinary armor/damage path; no shield wears.
+		if weak:
+			_apply_hit_damage((28. if d.elite else 16.)*.25,toward,d)
 		return
 	if invulnerable>0.:return
 	impulse=-toward*(276. if not d.dragon and not d.cantor else 182.)
-	var raw_damage:=28. if d.elite else 16.
+	_apply_hit_damage(28. if d.elite else 16.,toward,d)
+
+func _apply_hit_damage(raw_damage:float,toward:Vector2,d:Devil)->void:
 	var protection:float=inventory.damage_multiplier()
 	inventory.wear_armor(raw_damage)
 	if god_mode():return

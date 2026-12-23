@@ -339,6 +339,8 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	if (amount>0. && water==0. && blood==0. && !hero && !actor && !bones && !prop && !solid_prop && !fixture_flame && substrate>.0) {
 		float green=smoothstep(.027,.064,paper.g-paper.r);
 		float moss=max(green*min(1.,amount),smoothstep(.35,.8,coating.r*amount))*substrate;
+		// Walls retain dirt/weathering, but no default green growth.
+		if (projected) moss=0.;
 		float silt=clamp(coating.g*amount,0.,1.)*substrate;
 		float dust=max(moss,silt);
 		paper=mix(paper,paper*vec3(.58,.47,.36),silt);

@@ -95,7 +95,17 @@ func run()->void:
 	var reachable:Vector2=Layout.prop_approach(stage.player_grid(),stage._cell(stage.player,stage.player_grid()),chest,stage.plan)
 	check(reachable.is_finite(),"Opened chest is approachable")
 	if reachable.is_finite(): stage.player=reachable
-	check(demo.open_cache(cache) and not demo.open_cache(cache),"Intact chest loots once via production open_cache")
+	var chest_hint:Dictionary=demo.interaction_prompt()
+	check(chest_hint.get("text","")=="Ctrl to loot" and chest_hint.get("bottom_right",false) and not chest_hint.has("loot"),"Closed chest only has bottom-right prompt; its hidden loot is not previewed")
+	var ctrl:=InputEventKey.new()
+	ctrl.physical_keycode=KEY_CTRL
+	ctrl.location=KEY_LOCATION_LEFT
+	ctrl.pressed=true
+	root.push_input(ctrl)
+	ctrl.pressed=false
+	root.push_input(ctrl)
+	await process_frame
+	check(stage.floor_state.opened.has(cache.id) and not demo.open_cache(cache) and demo.status=="","Intact chest loots once via actual Left Ctrl without a Found notice")
 	var visual:Dictionary=stage.prop_visual(chest)
 	check(Art.is_open_chest(visual) and visual.heading==original_heading and visual.position==original_position,"Opening raises lid without moving or rotating chest")
 	check(stage.prop_active(chest) and stage.prop_slots[chest.id]==initial_slot and stage.prop_collision.size()==initial_boxes,"Opened chest keeps exact physical floor collision and stable owner")

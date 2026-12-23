@@ -276,7 +276,7 @@ func live()->void:
 		for alt in [false,true]:
 			timings[weapon+str(alt)]=click_timing(game,weapon,alt,false)
 			if alt: click_timing(game,weapon,true,true)
-	check(timings.macefalse<timings.swordfalse and timings.macetrue>timings.swordfalse,"Mace normal/charged timing incorrect")
+	check(timings.macefalse<timings.swordfalse and timings.macetrue>=70 and timings.macetrue>timings.swordfalse,"Mace charge must have a genuinely longer windup")
 	check(timings.spearfalse>timings.swordtrue and timings.speartrue>timings.swordfalse,"Spear timing incorrect")
 	check(timings.torchfalse==timings.swordfalse and timings.torchtrue==timings.swordtrue,"Sword or torch timing changed")
 	print("Actual mouse timing ticks at 60Hz: ",timings)
@@ -302,7 +302,12 @@ func live()->void:
 		game.enemies.assign([second,first])
 		scene._trace_trail()
 		check(scene.head_touched.has(first) and scene.head_touched.has(second) and game._head_hit_rank(first)<game._head_hit_rank(second),"Mace rank is not chronological across skipped frames")
+		var prior_gold:int=scene.sparks.filter(func(p):return p.gold).size()
+		game.parry=0.
+		game.flash=0.
 		game._sweep()
+		check(scene.sparks.filter(func(p):return p.gold).size()==prior_gold+19 and game.parry>0. and game.flash>0.,"Mace first impact must produce guard-like gold sparks and flash once")
+		check(scene.knight.charged_mace==charged,"Actual game pose didn't receive charged-attack gesture flag")
 		var damage:=Cut.MACE_CHARGE_DAMAGE if charged else Cut.MACE_DAMAGE
 		var force:=Cut.MACE_CHARGE_PUSH if charged else Cut.MACE_PUSH
 		check(is_equal_approx(first.hp,8.-damage) and second.hp==8.,"Mace did not stop on first physical target")

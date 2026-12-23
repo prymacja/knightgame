@@ -287,9 +287,6 @@ def ring(g):
 def bottle(g,liquid,kind):
     # Shared glass anatomy, with the same rim and highlights for water, blood,
     # and lamp-oil. Colors occupy the liquid volume, not the cork or glass.
-    if kind=='potion':
-        pts=[(11,3),(20,3),(20,9),(23,11),(27,17),(27,23),(24,27),(18,29),(10,28),(5,23),(5,17),(9,11),(11,9)]
-        g.texture(pts,GLASS,1,4,axis=(.8,.4));g.texture([(8,17),(12,14),(20,14),(24,17),(25,22),(22,26),(17,27),(11,26),(7,22)],liquid,1,5,axis=(.8,.3));g.line([(8,17),(12,15),(20,16),(24,17)],liquid[5]);g.line([(7,19),(8,23),(11,25)],GLASS[4]);g.line([(9,14),(12,12)],GLASS[5]);g.line([(24,18),(25,22),(22,25)],GLASS[2]);g.poly([(10,3),(21,3),(20,7),(11,7)],WOOD[1]);g.line([(11,3),(20,3)],WOOD[4]);g.line([(11,8),(20,8)],GLASS[3],2);g.point((13,20),liquid[4]);g.point((18,23),liquid[3]);return
     pts=[(11,3),(20,3),(20,5),(18,7),(18,10),(24,14),(26,19),(25,26),(22,29),(9,29),(6,26),(5,19),(7,14),(13,10),(13,7),(11,5)]
     g.texture(pts,GLASS,1,4,axis=(.85,.35));g.texture([(9,16),(13,14),(18,14),(23,17),(24,21),(23,26),(20,27),(11,27),(8,25),(7,20)],liquid,1,5,axis=(.8,.35));
     g.line([(9,16),(13,15),(18,15),(22,17)],liquid[4]);g.poly([(8,15),(9,13),(14,10),(14,7),(16,7),(16,10),(12,14),(10,18),(9,23),(8,23)],GLASS[4]);g.line([(8,16),(10,13),(14,11)],GLASS[5]);g.line([(8,18),(7,21),(8,25),(11,27)],GLASS[3]);g.line([(24,18),(24,25),(21,28)],GLASS[1]);g.line([(10,28),(20,28)],GLASS[3]);g.poly([(12,1),(19,1),(19,4),(12,4)],WOOD[2]);g.line([(12,1),(18,1)],WOOD[4]);g.line([(11,5),(20,5)],GLASS[5]);g.line([(12,6),(19,6)],GLASS[2]);g.point((13,17),liquid[5]);g.point((12,18),GLASS[5]);g.point((21,23),liquid[2]);
@@ -399,19 +396,80 @@ def incense(g):
     g.line([(7,23),(14,25),(22,25),(26,23)],BRONZE[4]);g.point((6,20),BRONZE[5]);g.point((26,20),BRONZE[4])
 
 def grimoire(g):
-    pts=[(4,8),(18,3),(28,9),(28,23),(13,29),(4,23)]
-    g.texture(pts,LEATHER,1,4,axis=(.6,.6));g.texture([(4,8),(12,12),(13,29),(4,23)],LEATHER,1,3);g.texture([(12,25),(26,19),(28,23),(13,29)],PARCHMENT,2,4);g.line([(13,27),(27,22)],PARCHMENT[2]);g.line([(14,28),(26,23)],PARCHMENT[4]);
-    g.texture([(4,8),(18,3),(27,9),(26,21),(13,27),(12,12)],LEATHER,1,4);g.line([(5,8),(17,4),(25,9)],BRONZE[3]);g.line([(7,8),(18,5),(24,9),(23,18),(14,23),(13,12)],BRONZE[2]);g.line([(14,13),(18,9),(21,11),(20,16),(16,19),(14,17)],BRONZE[3]);g.point((18,13),BRONZE[4]);g.point((15,18),LEATHER[1]);g.line([(5,13),(11,16)],BRONZE[3],2);g.line([(5,20),(11,23)],BRONZE[3],2);g.poly([(23,15),(27,14),(28,17),(23,18)],BRONZE[2]);g.point((25,16),BRONZE[5]);g.chip(7,10,LEATHER)
+    # A thin, closed, leather-bound codex. Paper block is visibly distinct
+    # from the raised covers, and the long rounded spine bears worn bands.
+    corners=[(4,9),(20,2),(28,7),(28,23),(11,30),(3,24)]
+    g.poly(corners,LEATHER[0])
+    # Bottom board, the cream page block held between the two thin boards.
+    g.poly([(4,22),(11,26),(28,19),(28,23),(11,29),(4,24)],LEATHER[2])
+    g.poly([(11,20),(26,16),(27,22),(11,28)],PARCHMENT[3])
+    g.line([(11,25),(27,20)],PARCHMENT[1])
+    g.line([(12,26),(26,21)],PARCHMENT[5])
+    g.line([(12,27),(26,22)],PARCHMENT[2])
+    # Upper leather cover is oblique and flat rather than a thick box.
+    g.poly([(3,8),(20,2),(28,7),(27,19),(10,26),(3,21)],LEATHER[0])
+    g.poly([(4,9),(20,3),(27,7),(26,18),(11,24),(4,20)],LEATHER[3])
+    g.poly([(8,11),(20,5),(25,8),(24,17),(12,22),(8,19)],LEATHER[2])
+    g.line([(4,9),(20,3),(26,6)],LEATHER[5])
+    g.line([(8,10),(20,5),(25,8),(24,17),(12,22)],BRONZE[4])
+    g.line([(11,12),(19,8),(21,10),(20,16),(14,19),(12,16)],BRONZE[2])
+    g.line([(14,12),(18,10),(17,17)],BRONZE[3])
+    g.line([(13,14),(20,11)],BRONZE[3])
+    g.point((18,10),BRONZE[5])
+    # Rounded spine, with two raised leather binding cords and a scuff.
+    g.poly([(3,8),(7,10),(11,24),(10,27),(4,23),(3,21)],LEATHER[1])
+    g.line([(4,10),(5,14),(8,22),(10,25)],LEATHER[4])
+    for y in (13,19):
+        g.line([(4,y),(6,y+2),(8,y+3)],LEATHER[0],2)
+        g.line([(4,y),(6,y+1),(8,y+2)],LEATHER[3])
+    g.point((14,6),LEATHER[5])
+    g.point((25,18),LEATHER[5])
+    g.point((22,20),PARCHMENT[5])
 
 def scroll(g):
-    pts=[(4,9),(7,5),(24,11),(28,15),(28,20),(24,25),(8,18),(4,16)]
-    g.texture(pts,PARCHMENT,1,5,axis=(.45,.8));g.texture([(4,9),(7,5),(11,8),(11,14),(8,18),(4,16)],PARCHMENT,1,4);g.poly([(5,9),(7,7),(9,9),(9,13),(7,15),(5,14)],PARCHMENT[2]);g.line([(6,9),(8,9),(8,12),(7,13)],PARCHMENT[5]);g.line([(10,10),(23,15),(26,18)],PARCHMENT[5]);g.line([(12,16),(25,22)],PARCHMENT[1]);
-    g.line([(15,9),(13,12),(13,19),(18,21),(21,19),(21,13)],BLOOD[2],2);g.line([(16,10),(14,14),(14,19)],BLOOD[4]);g.poly([(16,18),(20,17),(23,20),(22,24),(18,26),(15,23)],BLOOD[1]);g.texture([(16,19),(20,18),(22,21),(21,24),(18,25),(16,22)],BLOOD,1,4);g.point((18,20),BLOOD[5]);g.point((20,22),BLOOD[2]);g.line([(18,25),(17,28)],BLOOD[2]);g.line([(21,24),(24,27)],BLOOD[3])
+    # Long rolled vellum runs corner-to-corner with illuminated surface.
+    # Wax is centered over the tie, not floating off the end.
+    g.poly([(2,23),(3,18),(23,3),(27,2),(30,5),(29,10),(9,28),(5,30)],PARCHMENT[0])
+    g.poly([(3,22),(4,19),(24,4),(27,3),(29,5),(28,9),(8,27),(5,28)],PARCHMENT[4])
+    g.poly([(4,22),(6,25),(26,8),(28,5),(28,9),(8,27),(5,28)],PARCHMENT[2])
+    g.line([(4,20),(24,4),(27,3)],PARCHMENT[5],2)
+    g.line([(5,21),(24,6),(26,5)],PARCHMENT[5])
+    # Tangible concentric paper curl on the closer end.
+    g.poly([(2,22),(4,19),(7,20),(9,24),(8,28),(5,30),(2,27)],PARCHMENT[1])
+    g.poly([(3,22),(4,20),(7,21),(8,24),(7,27),(5,28),(3,26)],PARCHMENT[4])
+    g.line([(4,22),(6,22),(7,24),(6,26),(4,25),(4,23)],PARCHMENT[2])
+    g.point((4,22),PARCHMENT[5]);g.point((6,26),PARCHMENT[5])
+    # Narrow crimson binding and central embossed round wax seal.
+    g.line([(12,12),(18,19)],BLOOD[0],3)
+    g.line([(12,12),(17,18)],BLOOD[4])
+    g.poly([(14,14),(17,12),(20,13),(22,16),(21,19),(18,21),(15,20),(13,17)],BLOOD[0])
+    g.poly([(14,15),(17,13),(20,14),(21,16),(20,19),(17,20),(14,18)],BLOOD[3])
+    g.line([(15,15),(17,14),(19,15)],BLOOD[5]);g.point((17,17),BLOOD[1]);g.line([(18,15),(18,18)],BLOOD[2]);g.point((19,18),BLOOD[4])
 
 def bandage(g):
-    # Rough linen roll and trailing end with creases, no blood mark.
-    g.texture([(5,14),(12,9),(23,9),(27,13),(28,19),(24,24),(17,24),(13,20),(5,24),(2,21)],LINEN,1,4)
-    g.texture([(12,10),(20,7),(26,10),(28,14),(27,19),(23,22),(16,22),(12,18)],LINEN,2,5);g.texture([(18,8),(24,9),(27,12),(27,17),(24,20),(20,19),(17,15)],PARCHMENT,1,4);g.line([(18,10),(23,9),(26,12),(26,16),(23,18),(20,17),(19,14),(21,12),(24,13)],LINEN[5]);g.line([(12,13),(15,12),(17,15)],LINEN[3]);g.line([(4,16),(12,16),(15,18)],LINEN[2]);g.line([(5,19),(10,19),(13,18)],LINEN[4]);g.line([(3,22),(7,23),(12,21)],LINEN[1]);g.point((5,21),PARCHMENT[2]);g.point((8,22),PARCHMENT[3])
+    # Three individual pale linen rolls; the front roll unspools toward
+    # the bottom-right in an asymmetric hanging S-fold.
+    CLOTH=ramp('161917 363a32 73796a a7ac99 dddfce f7f4df')
+    def roll(x,y,w,h):
+        def p(a,b):return (x+a,y+b)
+        g.poly([p(0,2),p(4,0),p(w-3,0),p(w-1,2),p(w-1,h-2),p(w-4,h),p(3,h),p(0,h-2)],CLOTH[0])
+        g.poly([p(1,2),p(4,1),p(w-4,1),p(w-4,h-1),p(3,h-1),p(1,h-3)],CLOTH[3])
+        g.poly([p(1,2),p(4,1),p(w-5,1),p(w-4,3),p(2,4)],CLOTH[5])
+        g.line([p(2,h-4),p(w-5,h-3)],CLOTH[2])
+        g.poly([p(w-5,1),p(w-2,2),p(w-1,4),p(w-1,h-2),p(w-4,h),p(w-6,h-2),p(w-6,3)],CLOTH[2])
+        g.line([p(w-5,2),p(w-3,2),p(w-2,4),p(w-2,h-3),p(w-4,h-2),p(w-5,h-4)],CLOTH[5])
+        g.line([p(w-4,3),p(w-3,4),p(w-3,h-4),p(w-4,h-3)],CLOTH[1])
+        g.point(p(w-4,4),CLOTH[4])
+    roll(10,4,13,9)
+    roll(3,10,14,9)
+    # The loose strip descends from the foreground cylinder and turns.
+    g.poly([(11,19),(18,17),(24,20),(22,24),(27,25),(30,28),(26,30),(19,27),(17,23),(14,22),(10,25),(6,23)],CLOTH[0])
+    g.poly([(11,19),(18,18),(23,20),(21,24),(26,26),(29,28),(26,29),(20,26),(18,22),(14,21),(10,24),(7,23)],CLOTH[4])
+    g.poly([(18,18),(23,20),(21,24),(26,26),(28,28),(25,27),(20,25),(19,22)],CLOTH[2])
+    g.line([(11,19),(18,18),(22,20)],CLOTH[5])
+    g.line([(22,25),(26,27),(28,28)],CLOTH[5])
+    g.line([(8,23),(10,22),(14,20)],CLOTH[3])
+    roll(11,12,16,10)
 
 def bowl(g,ointment=False):
     pts=[(3,13),(5,10),(10,8),(21,8),(28,11),(29,15),(27,21),(22,26),(12,27),(6,23),(4,19)]
@@ -422,32 +480,103 @@ def bowl(g,ointment=False):
     g.line([(5,12),(10,10),(22,10),(27,12)],CLAY[5]);g.line([(5,17),(11,20),(21,20),(27,17)],CLAY[4]);g.line([(6,21),(12,24),(20,24),(26,21)],CLAY[1]);g.line([(11,25),(20,25)],CLAY[3]);g.chip(7,20,CLAY);g.point((23,22),CLAY[2])
 
 def gem(g,kind):
-    pal={'diamond':STEEL,'amethyst':PURPLE,'ruby':BLOOD,'emerald':GREEN,'amber':AMBER}[kind]
-    # Distinct lapidary cuts rather than a recolored common diamond.
+    # Jeweller's hard cut planes: absolutely no noise or dithering across
+    # a polished facet. Narrow cold glints and inky return planes make the
+    # geometry read even when the icon is viewed at its native 32px.
+    p={
+        'diamond':ramp('101920 233746 456777 85aab1 c8d9cb f9fff1'),
+        'amethyst':ramp('190f23 342047 62427b 976aae d0a1d2 f9dcec'),
+        'ruby':ramp('230912 510d20 9d1c30 e1494e ff8e7c fff3d8'),
+        'emerald':ramp('071e16 10442d 237953 44b57d 9bdfb5 F0ffe1'),
+        'amber':ramp('271207 633414 a76222 dc9e3b f4cb70 fff3bb')
+    }[kind]
     if kind=='diamond':
-        pts=[(3,13),(8,6),(23,6),(29,13),(16,29)];g.faceted(pts,pal,[([(3,13),(8,6),(12,12)],3,5), ([(8,6),(23,6),(20,12),(12,12)],3,5), ([(3,13),(12,12),(16,29)],2,4), ([(12,12),(20,12),(16,29)],1,4), ([(20,12),(29,13),(16,29)],1,2)]);g.line([(3,13),(12,12),(20,12),(28,13)],pal[5]);g.line([(8,6),(12,12),(16,29)],pal[4]);g.point((13,15),pal[5]);return
-    if kind=='amethyst':
-        pts=[(5,9),(14,2),(22,5),(28,12),(24,23),(15,29),(6,23),(3,15)];g.faceted(pts,pal,[([(5,9),(14,2),(14,11),(8,15)],3,5), ([(14,2),(22,5),(21,12),(14,11)],2,4), ([(21,12),(28,12),(24,23),(20,19)],1,3), ([(8,15),(14,11),(21,12),(20,19),(14,22)],2,4), ([(6,23),(14,22),(15,29)],1,2)]);g.line([(5,9),(14,2),(22,5)],pal[5]);g.line([(14,3),(14,11),(8,15)],pal[4]);g.point((18,16),pal[1]);return
-    if kind=='ruby':
-        pts=[(6,7),(12,3),(21,4),(27,10),(29,19),(22,26),(13,29),(5,23),(3,14)];g.faceted(pts,pal,[([(6,7),(12,3),(12,11),(8,14),(3,14)],2,5), ([(12,3),(21,4),(22,11),(12,11)],3,5), ([(12,11),(22,11),(24,17),(18,22),(11,21),(8,14)],2,4), ([(24,17),(29,19),(22,26),(18,22)],1,2), ([(3,14),(8,14),(11,21),(5,23)],1,3), ([(13,29),(11,21),(18,22),(22,26)],1,3)]);g.line([(6,7),(12,3),(21,4)],pal[5]);g.line([(11,11),(21,11),(24,17)],pal[4]);g.point((14,14),pal[5]);return
-    if kind=='emerald':
-        pts=[(8,3),(20,3),(26,9),(25,23),(20,28),(9,28),(4,22),(4,8)];g.faceted(pts,pal,[([(8,3),(20,3),(18,8),(10,8)],3,5), ([(4,8),(8,3),(10,8),(9,23),(4,22)],2,4), ([(4,22),(9,23),(11,27),(9,28)],1,3), ([(18,8),(20,3),(26,9),(25,23),(20,28),(18,23)],1,2), ([(10,8),(18,8),(21,11),(20,22),(17,24),(10,23),(8,20)],2,4)]);g.line([(8,3),(20,3)],pal[5]);g.line([(10,8),(18,8),(21,11)],pal[4]);g.line([(9,9),(8,19)],pal[4]);g.line([(14,14),(12,18)],pal[1]);g.point((15,18),pal[5]);return
-    pts=[(7,6),(14,3),(22,5),(27,10),(27,17),(23,24),(17,28),(9,27),(4,22),(3,15)]
-    g.texture(pts,pal,1,5,axis=(.6,.7),grain=.13);g.texture([(7,7),(14,5),(21,7),(23,11),(21,16),(16,19),(8,17),(6,13)],pal,2,5,axis=(.4,.8),grain=.06);g.line([(7,8),(12,5),(16,5)],pal[5]);g.line([(4,15),(5,20),(8,24)],pal[3]);g.poly([(14,13),(17,11),(18,14),(17,16),(13,17)],AMBER[1]);g.point((16,13),AMBER[3]);g.point((17,18),AMBER[2]);g.line([(20,22),(22,20)],AMBER[4]);g.point((10,22),AMBER[4])
+        g.poly([(3,12),(10,5),(23,5),(29,12),(16,30)],p[0])
+        g.poly([(4,12),(10,6),(13,12)],p[4])
+        g.poly([(10,6),(23,6),(20,12),(13,12)],p[5])
+        g.poly([(23,6),(28,12),(20,12)],p[3])
+        g.poly([(4,13),(12,13),(16,28)],p[3])
+        g.poly([(13,13),(19,13),(16,28)],p[2])
+        g.poly([(20,13),(28,13),(16,28)],p[1])
+        g.poly([(5,13),(12,13),(13,20)],p[4]);g.poly([(14,14),(19,13),(16,23)],p[3])
+        g.line([(10,6),(12,12),(4,12)],p[5]);g.line([(13,13),(16,27)],p[4])
+        g.line([(20,13),(16,27)],p[0]);g.line([(15,7),(21,7)],'#ffffff')
+        g.point((7,13),'#ffffff');g.point((10,10),'#ffffff')
+    elif kind=='amethyst':
+        g.poly([(4,9),(12,2),(23,5),(29,13),(24,25),(15,30),(5,23),(2,15)],p[0])
+        g.poly([(4,9),(12,3),(13,10),(8,14)],p[4]);g.poly([(12,3),(23,6),(21,11),(13,10)],p[5])
+        g.poly([(23,6),(28,13),(21,11)],p[2]);g.poly([(8,14),(13,10),(21,11),(20,20),(13,23)],p[3])
+        g.poly([(3,15),(8,14),(13,23),(5,23)],p[2]);g.poly([(21,11),(28,13),(24,24),(20,20)],p[1])
+        g.poly([(5,23),(13,23),(15,29)],p[1]);g.poly([(13,23),(20,20),(24,24),(15,29)],p[2])
+        g.line([(4,9),(12,3),(13,10),(8,14)],p[5]);g.line([(14,11),(20,12),(19,19)],p[4])
+        g.line([(21,11),(20,20),(13,23)],p[1]);g.line([(14,4),(19,5)],'#fff0fb');g.point((10,9),p[5])
+    elif kind=='ruby':
+        g.poly([(5,7),(12,3),(23,4),(29,11),(29,20),(22,27),(13,30),(5,24),(2,15)],p[0])
+        g.poly([(5,8),(12,4),(12,11),(7,15),(3,15)],p[4]);g.poly([(12,4),(22,5),(22,11),(12,11)],p[5])
+        g.poly([(23,5),(28,11),(22,11)],p[3]);g.poly([(12,11),(22,11),(24,17),(18,23),(11,22),(7,15)],p[3])
+        g.poly([(2,15),(7,15),(11,22),(5,23)],p[2]);g.poly([(24,17),(28,11),(28,20),(22,26),(18,23)],p[1])
+        g.poly([(5,24),(11,22),(13,29)],p[1]);g.poly([(11,22),(18,23),(22,26),(13,29)],p[2])
+        g.poly([(12,12),(19,12),(10,18),(8,15)],p[4]);g.line([(5,8),(12,4),(12,10)],p[5]);g.line([(12,12),(22,12),(24,17)],p[4])
+        g.line([(24,17),(18,23),(11,22)],p[1]);g.line([(13,5),(19,5)],'#fff2d6');g.point((8,13),p[5])
+    elif kind=='emerald':
+        g.poly([(7,2),(23,2),(28,7),(28,24),(23,29),(8,29),(3,24),(3,7)],p[0])
+        g.poly([(7,3),(22,3),(19,8),(11,8)],p[5])
+        g.poly([(4,8),(7,3),(11,8),(11,23),(7,27),(4,23)],p[3])
+        g.poly([(22,3),(27,8),(27,23),(23,28),(19,23),(19,8)],p[1])
+        g.poly([(11,8),(19,8),(21,11),(21,21),(19,23),(11,23),(9,21),(9,11)],p[3])
+        g.poly([(7,27),(11,23),(19,23),(23,28),(8,28)],p[2])
+        g.poly([(11,9),(19,9),(9,19),(9,12)],p[4])
+        g.poly([(19,10),(21,12),(21,21),(19,23),(13,23)],p[2])
+        g.line([(7,3),(11,8),(19,8)],p[5]);g.line([(11,8),(9,11),(9,21),(11,23)],p[4]);g.line([(21,11),(21,21),(19,23),(11,23)],p[0])
+        g.line([(9,4),(20,4)],'#f5ffe7');g.line([(5,9),(5,15)],p[4])
+    else:
+        # Transparent golden resin in a crisp carved octagonal cabochon
+        # with an asymmetrical internal inclusion and radiant amber crown.
+        g.poly([(6,7),(14,3),(24,5),(29,12),(28,21),(21,28),(10,29),(4,24),(2,15)],p[0])
+        g.poly([(6,8),(14,4),(24,6),(18,12),(9,13)],p[5])
+        g.poly([(3,15),(6,8),(9,13),(6,22)],p[3])
+        g.poly([(9,13),(18,12),(24,6),(28,12),(21,19),(12,22),(6,22)],p[4])
+        g.poly([(28,12),(27,21),(21,27),(21,19)],p[1])
+        g.poly([(6,22),(12,22),(21,19),(21,27),(10,28),(4,24)],p[2])
+        g.poly([(9,14),(14,13),(15,17),(12,19)],p[3])
+        g.poly([(17,13),(19,14),(19,16),(16,19),(14,18),(16,16)],p[1]);g.point((16,18),p[2]);g.point((19,13),p[3])
+        g.line([(6,8),(14,4),(22,6)],p[5]);g.line([(9,13),(18,12),(24,6)],p[4]);g.line([(21,19),(21,27)],p[0]);g.line([(12,6),(16,5),(20,6)],'#fff6ba');g.point((6,13),p[5])
 
 def meat(g,cooked):
-    if cooked:
-        # Roast joint with carved exposed bone, dark seared edge and flecks.
-        g.texture([(5,23),(4,16),(8,10),(15,8),(21,5),(28,9),(30,16),(27,22),(22,25),(13,27)],COOKED,1,4,axis=(.55,.65),grain=.10);g.texture([(7,17),(10,11),(16,10),(22,7),(27,11),(28,15),(23,19),(17,22),(9,22)],COOKED,2,5,grain=.12);g.poly([(4,21),(6,23),(3,25),(4,28),(2,30),(1,28),(2,26),(1,24),(2,22)],BONE[3]);g.line([(1,23),(3,24),(1,27)],BONE[5]);
-        for a,b in [((9,13),(14,15)),((12,10),(17,12)),((14,16),(21,18)),((18,10),(24,12)),((21,16),(27,15))]:g.line([a,b],COOKED[1]);g.point((b[0],b[1]+1),COOKED[3]);
-        g.line([(8,25),(15,26),(22,24)],COOKED[2]);return
-    # Asymmetric bone-in cut: dark red muscle beneath a broken pink fat edge.
-    # The upper plane recedes from the front edge along an oblique axis.
-    g.texture([(5,13),(4,9),(10,4),(17,4),(24,7),(28,11),(30,16),(26,22),(19,26),(12,26),(7,23),(4,19)],FLESH,1,4,axis=(.6,.8),grain=.08)
-    g.texture([(4,9),(10,4),(17,4),(23,7),(28,11),(29,15),(24,19),(18,21),(13,20),(7,17),(4,13)],FLESH,2,5,grain=.07)
-    g.poly([(6,9),(9,6),(15,5),(21,7),(23,8),(20,9),(14,7),(10,9),(8,12),(5,13)],LINEN[3]);g.line([(8,8),(11,6),(15,6),(20,7)],BONE[4]);
-    g.texture([(9,10),(14,9),(15,13),(19,15),(18,18),(14,19),(11,16),(11,13),(8,13)],BONE,1,5,grain=.03);g.poly([(12,11),(14,11),(14,13),(17,15),(16,17),(14,16),(13,13)],FLESH[3]);g.point((12,12),BONE[5]);
-    g.line([(18,11),(23,11),(27,14),(25,16)],FLESH[2]);g.line([(7,15),(10,17),(12,19)],BLOOD[2]);g.line([(13,21),(18,23),(23,21),(27,19)],FLESH[1]);g.line([(6,20),(12,23),(17,24)],FLESH[2]);g.point((20,13),FLESH[5]);g.point((23,17),FLESH[4]);g.point((16,25),LINEN[2]);g.point((12,24),FLESH[3]);
+    # A single identical authored silhouette and bone geometry for raw
+    # and cooked joints. Roast scoring remains, red muscle replaces
+    # browned cooked planes and raw fat catches pale rose highlights.
+    shell=COOKED if cooked else BLOOD
+    face=COOKED if cooked else FLESH
+    g.texture([(5,23),(4,16),(8,10),(15,8),(21,5),(28,9),(30,16),(27,22),(22,25),(13,27)],shell,1,4,axis=(.55,.65),grain=.10)
+    g.texture([(7,17),(10,11),(16,10),(22,7),(27,11),(28,15),(23,19),(17,22),(9,22)],face,2,5,grain=.12)
+    g.poly([(4,21),(6,23),(3,25),(4,28),(2,30),(1,28),(2,26),(1,24),(2,22)],BONE[3]);g.line([(1,23),(3,24),(1,27)],BONE[5])
+    for a,b in [((9,13),(14,15)),((12,10),(17,12)),((14,16),(21,18)),((18,10),(24,12)),((21,16),(27,15))]:
+        g.line([a,b],shell[1] if cooked else FLESH[4]);g.point((b[0],b[1]+1),shell[3] if cooked else BLOOD[2])
+    g.line([(8,25),(15,26),(22,24)],shell[2])
+    if not cooked:
+        g.line([(9,12),(12,11),(15,11)],FLESH[5]);g.line([(22,9),(25,10)],FLESH[5])
+
+def purse(g):
+    # Sagging leather drawstring purse, mouth visibly parted around
+    # glinting gold, several independent coins and two little stacks.
+    g.poly([(6,8),(9,5),(18,4),(23,7),(22,12),(25,16),(25,22),(20,26),(10,27),(4,23),(2,18),(3,13)],LEATHER[0])
+    g.poly([(4,13),(8,9),(10,11),(19,10),(22,14),(23,21),(19,24),(10,25),(5,22),(3,18)],LEATHER[3])
+    g.poly([(4,15),(8,10),(9,15),(7,20),(9,24),(5,22),(3,18)],LEATHER[4]);g.poly([(20,12),(22,15),(23,21),(19,24),(17,23),(20,19)],LEATHER[1])
+    g.line([(5,15),(5,19),(7,22)],LEATHER[5]);g.line([(11,14),(10,19),(12,23)],LEATHER[1]);g.line([(14,14),(15,18),(14,23)],LEATHER[2])
+    g.poly([(6,8),(9,5),(19,4),(23,7),(22,11),(18,13),(10,12)],LEATHER[1])
+    g.poly([(8,8),(11,6),(18,5),(21,7),(21,10),(17,11),(10,11)],LEATHER[0])
+    # Several overlapping gold rims peep out before closing the front lip.
+    for x,y in [(10,7),(14,6),(17,6),(18,8),(13,8)]:
+        g.ellipse((x,y,x+4,y+3),GOLD[2]);g.line([(x,y+1),(x+1,y),(x+3,y)],GOLD[5]);g.point((x+2,y+2),GOLD[3])
+    g.line([(7,9),(11,12),(17,12),(22,9)],LEATHER[4]);g.line([(8,10),(12,12),(17,12)],LEATHER[5])
+    g.line([(8,9),(5,8),(3,10),(4,12)],LEATHER[2]);g.line([(20,9),(24,8),(26,11),(25,14)],LEATHER[4]);g.line([(23,12),(26,15),(24,17)],LEATHER[2])
+    # In foreground, small piles and individually scattered broad pennies.
+    def coin(x,y,w=6):
+        g.ellipse((x,y,x+w,y+3),GOLD[0]);g.ellipse((x,y,x+w,y+2),GOLD[3]);g.line([(x+1,y),(x+w-1,y)],GOLD[5]);g.point((x+w//2,y+1),GOLD[4])
+    for y in (25,23,21):coin(22,y,7)
+    for y in (28,26):coin(13,y,6)
+    coin(4,27,6);coin(23,16,5);coin(24,28,5)
 
 # Supplement the new brush with hand-engraved anatomical creases and
 # highlights, unique to every item. The entries describe recognizable
@@ -486,20 +615,21 @@ ENGRAVING={
     'chamomile':[(HERB[0],[(16,21),(15,24)]),(LINEN[5],[(16,2),(18,3)])],
     'sage':[(GREEN[0],[(10,8),(12,11),(13,15)]),(HERB[4],[(20,11),(19,14)])],
     'incense':[(BRONZE[0],[(8,20),(13,22),(21,22),(25,20)]),(GOLD[4],[(15,18),(17,19)])],
-    'grimoire':[(LEATHER[0],[(12,10),(13,18),(13,24)]),(BRONZE[4],[(18,7),(21,9)])],
-    'sealed_scroll':[(PARCHMENT[0],[(10,14),(13,16)]),(BLOOD[0],[(19,20),(21,22)]),(PARCHMENT[5],[(11,11),(13,12)])],
-    'bandage':[(PARCHMENT[1],[(14,13),(18,15),(20,18)]),(LINEN[5],[(20,10),(23,10)])],
+    'grimoire':[],
+    'sealed_scroll':[],
+    'bandage':[],
     'water_bottle':[(WATER[2],[(11,22),(14,23),(17,23)]),(GLASS[5],[(10,15),(12,13)])],
     'blood_bottle':[(BLOOD[0],[(17,21),(20,24)]),(GLASS[5],[(10,15),(12,13)])],
     'ointment':[(HERB[2],[(14,13),(18,14),(21,13)]),(CLAY[1],[(9,21),(12,23)])],
     'ceramic_bowl':[(CLAY[0],[(10,15),(14,16),(21,15)]),(CLAY[4],[(8,19),(12,21)])],
-    'diamond':[(STEEL[1],[(20,13),(17,24)]),(STEEL[5],[(10,8),(12,11)])],
-    'amethyst':[(PURPLE[0],[(22,12),(20,19),(15,26)]),(PURPLE[5],[(14,4),(14,7)])],
-    'ruby':[(BLOOD[0],[(23,17),(20,22),(14,27)]),(BLOOD[4],[(13,7),(17,7)])],
-    'emerald':[(GREEN[0],[(18,8),(21,11),(20,21),(17,24)]),(GREEN[5],[(9,5),(9,7)])],
-    'amber':[(AMBER[0],[(15,13),(17,14),(17,16)]),(AMBER[5],[(9,8),(11,7)])],
-    'raw_meat':[(FLESH[1],[(21,14),(24,17),(24,19)]),(BONE[4],[(10,8),(13,7)])],
-    'cooked_meat':[(COOKED[0],[(14,12),(18,14)]),(COOKED[1],[(9,19),(13,21),(17,20)]),(BREAD[4],[(21,10),(23,11)])],
+    'diamond':[],
+    'amethyst':[],
+    'ruby':[],
+    'emerald':[],
+    'amber':[],
+    'raw_meat':[],
+    'cooked_meat':[],
+    'gold':[],
 }
 
 def engrave(g):
@@ -538,7 +668,7 @@ PAINTERS={
     'sealed_scroll':scroll,'bandage':bandage,'water_bottle':lambda g:bottle(g,WATER,'water_bottle'),'blood_bottle':lambda g:bottle(g,BLOOD,'blood_bottle'),
     'ointment':lambda g:bowl(g,True),'ceramic_bowl':bowl,'diamond':lambda g:gem(g,'diamond'),'amethyst':lambda g:gem(g,'amethyst'),
     'ruby':lambda g:gem(g,'ruby'),'emerald':lambda g:gem(g,'emerald'),'amber':lambda g:gem(g,'amber'),
-    'raw_meat':lambda g:meat(g,False),'cooked_meat':lambda g:meat(g,True),
+    'raw_meat':lambda g:meat(g,False),'cooked_meat':lambda g:meat(g,True),'gold':purse,
 }
 ALIASES={'oil':'fuel','rations':'food'}
 

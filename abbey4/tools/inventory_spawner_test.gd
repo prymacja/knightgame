@@ -28,7 +28,37 @@ func _expect_pair(right:String,left:String,mounted:bool)->bool:
 	var a:int=group.call(right)
 	var b:int=group.call(left)
 	if a<0 or b<0 or (mounted and (a==3 or b==3)): return false
-	return a==0 or b==0 or (a==1 and b in [2,3]) or (b==1 and a in [2,3])
+	return a==0 or b==0 or (a==1 and b in [2,3]) or (b==1 and a in [2,3]) or (right=="torch" and b==2) or (left=="torch" and a==2)
+
+func mouse(at:Vector2,down:bool)->void:
+	var event:=InputEventMouseButton.new()
+	event.button_index=MOUSE_BUTTON_LEFT
+	event.pressed=down
+	event.position=at
+	event.global_position=at
+	root.push_input(event,true)
+
+func motion(at:Vector2,held:=false)->void:
+	var event:=InputEventMouseMotion.new()
+	event.position=at
+	event.global_position=at
+	event.button_mask=MOUSE_BUTTON_MASK_LEFT if held else 0
+	root.push_input(event,true)
+
+func point(control:Control)->Vector2:
+	return control.get_global_transform_with_canvas()*(control.size*.5)
+
+func drag(from:Control,to:Vector2)->void:
+	var source:=point(from)
+	motion(source)
+	mouse(source,true)
+	motion(to,true)
+	mouse(to,false)
+
+func cell_for(panel,id:String)->Control:
+	for c in panel.body_cells.values()+panel.grid_cells:
+		if c.item_id==id: return c
+	return null
 
 func run()->void:
 	var ids:Array=["","sword","mace","spear","greatsword","shield","wooden_shield","buckler","torch","lantern","unknown"]
@@ -49,8 +79,9 @@ func run()->void:
 	check(not gear.move("mace","left_arm") and not gear.move("wooden_shield","right_arm") and Store.export_inventory(gear)==before,"Invalid dual weapons/shields are refused transactionally")
 	check(gear.move("torch","left_arm") and gear.body.left_arm=="torch" and gear.owns("shield"),"Weapon plus light swaps old shield into backpack")
 	before=Store.export_inventory(gear)
-	check(not gear.move("lantern","accessories") and not gear.move("lantern","right_arm") and not gear.move("shield","right_arm") and Store.export_inventory(gear)==before,"Mounted + handheld light, dual light and shield + light disallowed")
-	check(gear.move("torch","backpack") and gear.move("lantern","accessories") and gear.move("shield","left_arm") and gear.legal_loadout(),"Mounted lantern frees hands for weapon and shield")
+	check(not gear.move("lantern","right_arm") and Store.export_inventory(gear)==before,"Dual handheld lights disallowed")
+	check(gear.move("shield","right_arm") and gear.body.right_arm=="shield" and gear.body.left_arm=="torch" and gear.can_attack() and gear.can_guard(),"Torch can act as a weapon with a shield in either hand")
+	check(gear.move("lantern","accessories") and gear.location("torch")=="backpack" and gear.body.left_arm=="" and gear.move("shield","left_arm") and gear.move("sword","right_arm") and gear.legal_loadout(),"Mounting lantern automatically stows handheld torch, freeing both hands")
 	check(gear.condition_of("lantern")==.4 and not gear.move("torch","left_arm"),"Mount preserves oil and blocks a second light")
 	check(gear.move("sword","left_arm") and gear.body.left_arm=="sword" and gear.body.right_arm=="shield","Both legal hand assignments swap weapon and shield")
 	check(gear.move("lantern","backpack") and gear.move("torch","right_arm") and gear.move("lantern","right_arm") and gear.torch_count()==3,"Replacing one light with another preserves all spare torches")
@@ -107,26 +138,38 @@ func run()->void:
 	var tuning=flow.tuning
 	check(not tuning.tabs.is_tab_hidden(tuning.item_spawner_tab),"Item Spawner tab is visible only in active Game Demo Navigation")
 	tuning.open_item_spawner()
-	check(tuning.tabs.current_tab==tuning.item_spawner_tab and tuning.spawn_picker.item_count==Gear.registered_ids().size(),"Actual spawner lists the full registered catalogue")
-	tuning._populate_spawn_items("mushroom")
-	check(tuning.spawn_picker.item_count>=1,"Item search filters by label or ID")
-	tuning._populate_spawn_items("")
+	await process_frame
+	await process_frame
+	check(tuning.tabs.current_tab==tuning.item_spawner_tab and tuning.spawn_cells.size()==Gear.registered_ids().size(),"Visual spawner contains clickable sprites for all active IDs")
+	check(not tuning.spawn_cells.has("copper_ring") and not tuning.spawn_cells.has("greatsword") and not demo.spawn_item("copper_ring") and not demo.spawn_item("greatsword"),"Retired items are not newly wired or spawned")
 	var granted:=true
-	for index in tuning.spawn_picker.item_count:
-		tuning.spawn_picker.select(index)
-		tuning.spawn_picker.item_selected.emit(index)
-		var id:String=tuning.spawn_picker.get_item_metadata(index)
+	var visual:=true
+	for id in tuning.spawn_cells:
+		var cell:Button=tuning.spawn_cells[id]
+		visual=visual and cell.icon!=null and cell.text.is_empty() and cell.expand_icon and cell.texture_filter==CanvasItem.TEXTURE_FILTER_NEAREST
+		# Exercise the real clickable icon, including lower scroll rows.
+		var scroller:ScrollContainer=cell.get_parent().get_parent()
+		scroller.ensure_control_visible(cell)
+		await process_frame
+		var where:=point(cell)
 		if Gear.stackable(id):
-			tuning.spawn_quantity.value=3
-			tuning.spawn_button.pressed.emit()
+			for click in 3:
+				motion(where)
+				mouse(where,true)
+				mouse(where,false)
 			if id in Gear.PROVISIONS: granted=granted and int(demo.run[id])==3
 			elif id=="torch": granted=granted and demo.inventory.torch_count()==4
 			else: granted=granted and demo.inventory.material_count(id)==3
 		else:
-			if not tuning.spawn_button.disabled: tuning.spawn_button.pressed.emit()
-			granted=granted and demo.inventory.owns(id) and count_owned(demo.inventory,id)==1 and tuning.spawn_button.disabled
-	check(granted,"Real spawn button grants every catalogue item and exact stack quantities without cloning unique gear")
+			if not cell.disabled:
+				motion(where)
+				mouse(where,true)
+				mouse(where,false)
+			granted=granted and demo.inventory.owns(id) and count_owned(demo.inventory,id)==1 and cell.disabled
+	check(visual,"Grid uses real large nearest-filtered item sprites and no text picker")
+	check(granted,"Clicking every real icon grants exact one-at-a-time stacks and never clones unique gear")
 	check(not demo.spawn_item("sword",1) and not demo.spawn_item("not_an_item",1) and not demo.spawn_item("ruby",-4) and not demo.spawn_item("ruby",10000),"Direct spawner validates catalog, duplicate, negative and excessive quantities")
+	tuning.hide()
 	flow.equipment.open(demo.inventory,false,demo.supplies())
 	await process_frame
 	var cells:Array=flow.equipment.grid_cells
@@ -154,7 +197,64 @@ func run()->void:
 	var slot:int=demo.run.slot
 	demo._resume_slot(slot)
 	await process_frame
-	check(demo.inventory.materials.size()==Gear.MATERIALS.size() and demo.inventory.material_count("amber")==3 and demo.inventory.torch_count()==4 and demo.run.fuel==3 and demo.inventory.owns("greatsword"),"All granted items, spare torches and Oil survive a real resume")
+	check(demo.inventory.materials.size()==Gear.MATERIALS.size() and demo.inventory.material_count("amber")==3 and demo.inventory.torch_count()==4 and demo.run.fuel==3 and not demo.inventory.owns("greatsword"),"All granted items, spare torches and Oil survive a real resume")
+	# Real user input, not a call to move_to: perform the exact gestures
+	# originally reported failing in the Equipment screen.
+	flow.equipment.open(demo.inventory,false,demo.supplies())
+	await process_frame
+	await process_frame
+	var panel=flow.equipment
+	var shield_cell:=cell_for(panel,"wooden_shield")
+	if shield_cell==null:
+		quit(1)
+		return
+	shield_cell.get_parent().get_parent().ensure_control_visible(shield_cell)
+	await process_frame
+	var icon_fills:bool=shield_cell.icon_rect().size.x>=shield_cell.size.x-5
+	check(icon_fills,"Inventory art fills nearly the full slot")
+	check(not "Backpack material" in demo.inventory.item_tooltip("ruby") and demo.inventory.item_tooltip("ruby")=="Ruby ×3" and not demo.inventory.item_description("wooden_shield") in demo.inventory.item_tooltip("wooden_shield"),"Tooltips retain concise labels, counts and technical values only")
+	drag(shield_cell,point(panel.body_cells.left_arm))
+	await process_frame
+	await process_frame
+	check(demo.inventory.body.left_arm=="wooden_shield" and demo.inventory.owns("shield"),"Real drag equips wooden shield and retains replaced metal shield")
+	var metal_cell:=cell_for(panel,"shield")
+	metal_cell.get_parent().get_parent().ensure_control_visible(metal_cell)
+	await process_frame
+	drag(metal_cell,point(panel.body_cells.right_arm))
+	await process_frame
+	await process_frame
+	check(demo.inventory.body.left_arm=="shield" and demo.inventory.body.right_arm=="sword","Dropping a replacement shield on the other arm correctly replaces worn shield")
+	shield_cell=cell_for(panel,"wooden_shield")
+	shield_cell.get_parent().get_parent().ensure_control_visible(shield_cell)
+	await process_frame
+	drag(shield_cell,point(panel.body_cells.left_arm))
+	await process_frame
+	await process_frame
+	var torch_cell:=cell_for(panel,"torch")
+	torch_cell.get_parent().get_parent().ensure_control_visible(torch_cell)
+	await process_frame
+	drag(torch_cell,point(panel.body_cells.right_arm))
+	await process_frame
+	await process_frame
+	check(demo.inventory.body.right_arm=="torch" and demo.inventory.body.left_arm=="wooden_shield","Real drag equips torch with wooden shield")
+	var lamp_cell:=cell_for(panel,"lantern")
+	lamp_cell.get_parent().get_parent().ensure_control_visible(lamp_cell)
+	await process_frame
+	# Drop in the strip gutter rather than a square; all of the strip
+	# is an accessible mounting target.
+	var gutter:Vector2=panel.accessories_area.get_global_transform_with_canvas()*Vector2(3,3)
+	drag(lamp_cell,gutter)
+	await process_frame
+	await process_frame
+	check(demo.inventory.lantern_mounted() and demo.inventory.location("torch")=="backpack" and demo.inventory.body.left_arm=="wooden_shield" and demo.inventory.torch_count()==4,"Real drag into accessory strip gutter mounts lantern and safely stows active torch")
+	var sword_cell:=cell_for(panel,"sword")
+	sword_cell.get_parent().get_parent().ensure_control_visible(sword_cell)
+	await process_frame
+	drag(sword_cell,point(panel.body_cells.right_arm))
+	await process_frame
+	await process_frame
+	check(demo.inventory.body.right_arm=="sword" and demo.inventory.body.left_arm=="wooden_shield" and demo.inventory.lantern_mounted(),"Real drag restores sword+wooden shield with mounted lantern")
+	panel.hide()
 	flow.open_destination("dungeon")
 	await process_frame
 	check(tuning.tabs.is_tab_hidden(tuning.item_spawner_tab),"Item Spawner is hidden outside a saved Game Demo run")

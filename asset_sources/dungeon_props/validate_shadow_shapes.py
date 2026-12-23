@@ -82,3 +82,33 @@ import time
 start=time.monotonic();fragment=shader(0x8B30,header+full)
 complete=bind(G,'glCreateProgram',U,[])();attach(complete,vs);attach(complete,fragment);link(complete);gp(complete,0x8B82,C.byref(ok));assert ok.value
 print('Complete lighting GLSL linked in %.2fs'%(time.monotonic()-start))
+
+# The pickup marker intentionally ignores walls while the knight covers it.
+# Execute the actual marker fragment with exact RGBA8 material tags, rather
+# than a reimplementation of its predicate. This checks edge tags as well as
+# floor/fixture/prop/wall tags and the native knight's crest/weapon pixels.
+tags=[0,20,55,80,95,96,102,109,115,121,122,147,240,255]
+expected=[True,True,True,True,True,False,False,False,False,False,True,True,True,True]
+mask=Path('abbey4/loot_marker_mask.gdshader').read_text()
+mask=re.sub(r'^\s*shader_type\b[^;]+;','',mask,flags=re.M)
+mask=re.sub(r'(uniform\s+\w+\s+\w+)\s*:[^;]+;',r'\1;',mask)
+mask=mask.replace('SCREEN_UV','vec2(gl_FragCoord.x/'+str(float(len(tags)))+',.5)')
+mask=mask.replace('void fragment()','void main()').replace('void main() {','void main() {\n COLOR=vec4(0.,1.,0.,1.);')
+mf=shader(0x8B30,'#version 300 es\nprecision highp float; out vec4 COLOR;\n'+mask)
+mp=bind(G,'glCreateProgram',U,[])();attach(mp,vs);attach(mp,mf);link(mp);gp(mp,0x8B82,C.byref(ok));assert ok.value
+bind(G,'glUseProgram',None,[U])(mp)
+mt=U();bind(G,'glGenTextures',None,[I,C.POINTER(U)])(1,C.byref(mt));bind(G,'glBindTexture',None,[U,U])(0x0DE1,mt)
+param(0x0DE1,0x2801,0x2600);param(0x0DE1,0x2800,0x2600)
+tag_data=(C.c_ubyte*(4*len(tags)))(*[x for tag in tags for x in (0,0,tag,255)])
+bind(G,'glTexImage2D',None,[U,I,I,I,I,I,U,U,P])(0x0DE1,0,0x8058,len(tags),1,0,0x1908,0x1401,tag_data)
+mloc=bind(G,'glGetUniformLocation',I,[U,B])(mp,b'surfaces');assert mloc>=0
+bind(G,'glUniform1i',None,[I,I])(mloc,0)
+bind(G,'glClearColor',None,[F,F,F,F])(0.,0.,0.,1.)
+bind(G,'glClear',None,[U])(0x4000)
+bind(G,'glViewport',None,[I,I,I,I])(0,0,len(tags),1)
+bind(G,'glDrawArrays',None,[U,I,I])(4,0,3)
+mask_out=(C.c_ubyte*(4*len(tags)))()
+bind(G,'glReadPixels',None,[I,I,I,I,U,U,P])(0,0,len(tags),1,0x1908,0x1401,mask_out)
+actual=[mask_out[i*4+1]==255 for i in range(len(tags))]
+assert actual==expected,(tags,actual,expected)
+print('Loot marker native material mask: %d / %d cases passed'%(len(tags),len(tags)))

@@ -62,7 +62,8 @@ const MAX_STACK := 999999
 const LOCKED := ["greatsword"]
 const SHIELDS := ["shield","wooden_shield","buckler"]
 const HANDS := ["","sword","spear","mace","torch","lantern","shield","wooden_shield","buckler"]
-const SHOP_STOCK := ["reinforced_helm", "reinforced_cuirass", "copper_ring", "sword","shield","helmet","chestplate","tunic","gambeson","mail","surcoat","cap","coif","nasal","lantern","spear","mace","wooden_shield","buckler"]
+const RETIRED := ["greatsword","copper_ring"]
+const SHOP_STOCK := ["reinforced_helm", "reinforced_cuirass", "sword","shield","helmet","chestplate","tunic","gambeson","mail","surcoat","cap","coif","nasal","lantern","spear","mace","wooden_shield","buckler"]
 
 var body: Dictionary[String, String] = {
 	"under":"", "outer":"", "padding":"", "mail_layer":"", "head": "helmet", "chest": "chestplate", "right_arm": "sword", "left_arm": "shield"
@@ -122,7 +123,7 @@ static func legal_hands(right: String, left: String, mounted := false) -> bool:
 		if not item.is_empty() and not (item in WEAPON_HANDS or item in SHIELDS or item in HAND_LIGHTS): return false
 	if mounted and (right in HAND_LIGHTS or left in HAND_LIGHTS): return false
 	if right.is_empty() or left.is_empty(): return true
-	return (right in WEAPON_HANDS and (left in SHIELDS or left in HAND_LIGHTS)) or (left in WEAPON_HANDS and (right in SHIELDS or right in HAND_LIGHTS))
+	return (right in WEAPON_HANDS and (left in SHIELDS or left in HAND_LIGHTS)) or (left in WEAPON_HANDS and (right in SHIELDS or right in HAND_LIGHTS)) or (right=="torch" and left in SHIELDS) or (left=="torch" and right in SHIELDS)
 
 func legal_loadout() -> bool:
 	return legal_hands(body.right_arm,body.left_arm,"lantern" in accessories)
@@ -176,7 +177,7 @@ func _stow_hand(slot: String) -> void:
 	elif not item.is_empty() and not owns(item): _put("backpack",_first_free("backpack"),item)
 
 static func registered_ids() -> Array:
-	return ITEMS.keys()+PROVISION_INFO.keys()+MATERIALS.keys()
+	return ITEMS.keys().filter(func(id):return id not in RETIRED)+PROVISION_INFO.keys()+MATERIALS.keys()
 
 static func item_info(item_id: String) -> Dictionary:
 	return ITEMS.get(item_id,PROVISION_INFO.get(item_id,MATERIALS.get(item_id,{})))
@@ -364,19 +365,16 @@ func item_tooltip(item_id: String) -> String:
 	var item: Dictionary = item_info(item_id)
 	if item.is_empty(): return ""
 	if MATERIALS.has(item_id):
-		return "%s ×%d\n%s\nBackpack material" % [item.label,material_count(item_id),item.description]
-	if PROVISION_INFO.has(item_id): return "%s\n%s" % [item.label,item.description]
-	var slot_label := "Hand / Equipped accessories" if item_id=="lantern" else String(item.slot).replace("_", " ").capitalize()
-	var lines := PackedStringArray([item.label, "Slot  %s" % slot_label, item.description])
+		return "%s ×%d" % [item.label,material_count(item_id)]
+	if PROVISION_INFO.has(item_id): return item.label
+	var slot_label := "Hand / Equipped accessories" if item_id=="lantern" else ("Either hand" if item_id in HANDS else String(item.slot).replace("_", " ").capitalize())
+	var lines := PackedStringArray([item.label, "Slot  %s" % slot_label])
 	if item.has("protection"):
 		lines.append("Protection  −%d%% of base damage" % roundi(item.protection * 100))
 	if CONDITION_KIND.has(item_id):
 		lines.append("%s  %d%%" % [CONDITION_KIND[item_id],roundi(condition_of(item_id)*100.)])
 		if item_id=="torch": lines.append("Torches available  %d" % torch_count())
 		if item_id in SHARP_ITEMS: lines.append("Weapon damage  %d%%" % roundi(weapon_multiplier(item_id)*100.))
-		if condition_of(item_id)<=0. and CONDITION_KIND[item_id]=="Durability": lines.append("Worn out — repair at the Armorer")
-	if item_id == "copper_ring":
-		lines.append("No combat bonus")
 	lines.append("Price  %d gold   ·   Resale  %d gold" % [item.price, floori(item.price * .5)])
 	return "\n".join(lines)
 
@@ -504,7 +502,12 @@ func can_move_to(item_id: String, destination: String, index: int) -> bool:
 	if destination=="left_arm": next_left=item_id
 	if destination=="accessories":
 		if other=="lantern" and source!="accessories": mounted=false
-		if item_id=="lantern": mounted=true
+		if item_id=="lantern":
+			mounted=true
+			# Mounting a lantern replaces any handheld torch by stowing it.
+			# The final loadout always contains only one light.
+			if next_right=="torch": next_right=""
+			if next_left=="torch": next_left=""
 	return legal_hands(next_right,next_left,mounted)
 
 func move_to(item_id: String, destination: String, index: int) -> bool:
@@ -519,6 +522,9 @@ func move_to(item_id: String, destination: String, index: int) -> bool:
 	else:
 		_put(source,source_index,"")
 		_put("backpack",_first_free("backpack"),displaced)
+	if destination=="accessories" and item_id=="lantern":
+		for slot in ["right_arm","left_arm"]:
+			if body[slot]=="torch": _stow_hand(slot)
 	changed.emit()
 	return true
 

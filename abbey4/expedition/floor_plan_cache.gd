@@ -8,22 +8,25 @@ class Job extends RefCounted:
 	var seed_value: int
 	var floor_index: int
 	var progression: bool
+	var legacy_coffins: bool
 	var result: Dictionary
 	func generate() -> void:
-		result=Layout.generate(seed_value,floor_index,progression)
+		result=Layout.generate(seed_value,floor_index,progression,legacy_coffins)
 
 var seed_value: int
 var enabled := false
 var progression_mask:=0
+var legacy_coffin_mask:=0
 var plans: Dictionary = {}
 var task_id := -1
 var job: Job
 
-func reset(new_seed: int, new_progression_mask := 0) -> void:
+func reset(new_seed: int, new_progression_mask := 0, new_legacy_coffin_mask := 0) -> void:
 	collect()
-	if not enabled or seed_value!=new_seed or progression_mask!=new_progression_mask: plans.clear()
+	if not enabled or seed_value!=new_seed or progression_mask!=new_progression_mask or legacy_coffin_mask!=new_legacy_coffin_mask: plans.clear()
 	seed_value=new_seed
 	progression_mask=new_progression_mask
+	legacy_coffin_mask=new_legacy_coffin_mask
 	enabled=true
 
 func clear() -> void:
@@ -37,12 +40,15 @@ func collect() -> void:
 
 func _finish() -> void:
 	WorkerThreadPool.wait_for_task_completion(task_id)
-	if enabled and job.seed_value==seed_value and job.progression==_themed(job.floor_index): plans[job.floor_index]=job.result
+	if enabled and job.seed_value==seed_value and job.progression==_themed(job.floor_index) and job.legacy_coffins==_legacy_coffins(job.floor_index): plans[job.floor_index]=job.result
 	task_id=-1
 	job=null
 
 func _themed(index: int) -> bool:
 	return (progression_mask & (1<<index)) != 0
+
+func _legacy_coffins(index: int) -> bool:
+	return (legacy_coffin_mask & (1<<index)) != 0
 
 func request(index: int) -> void:
 	collect()
@@ -51,6 +57,7 @@ func request(index: int) -> void:
 	job.seed_value=seed_value
 	job.floor_index=index
 	job.progression=_themed(index)
+	job.legacy_coffins=_legacy_coffins(index)
 	task_id=WorkerThreadPool.add_task(job.generate,false,"Generate dungeon floor %d"%(index+1))
 
 func ready(index: int) -> bool:
@@ -59,8 +66,8 @@ func ready(index: int) -> bool:
 
 func obtain(index: int) -> Dictionary:
 	collect()
-	if task_id!=-1 and job.seed_value==seed_value and job.floor_index==index and job.progression==_themed(index): _finish()
-	if not plans.has(index): plans[index]=Layout.generate(seed_value,index,_themed(index))
+	if task_id!=-1 and job.seed_value==seed_value and job.floor_index==index and job.progression==_themed(index) and job.legacy_coffins==_legacy_coffins(index): _finish()
+	if not plans.has(index): plans[index]=Layout.generate(seed_value,index,_themed(index),_legacy_coffins(index))
 	return plans[index].duplicate(true)
 
 func close() -> void:

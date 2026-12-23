@@ -3,6 +3,9 @@ uniform vec2 eye;
 uniform float eye_height = 224.;
 uniform vec2 atlas[15];
 uniform float strip_y;
+// Legacy masonry uses 112-unit courses; themed textures use the entire
+// 128-texel native repeat (256 physical units).
+uniform float strip_height = 112.;
 uniform vec4 arches[5];
 // The opening ends at the joint between the eighth and ninth courses.
 const float LINTEL = 112.;
@@ -50,5 +53,5 @@ vec2 brick_pixel(vec2 surface, vec2 face, vec4 box, int id) {
 	if (id<FIRST_LINTEL && face.y>0. && z<LINTEL) {
 		return (atlas[id]+vec2(clamp(surface.x-box.x,1.,box.z-box.x-1.),-clamp(z,1.,111.)))*.5;
 	}
-	return vec2(clamp(mod(surface.x,1024.),1.,1023.),strip_y-clamp(mod(z,112.),1.,111.))*.5;
+	return vec2(clamp(mod(surface.x,1024.),1.,1023.),strip_y-clamp(mod(z,strip_height),1.,strip_height-1.))*.5;
 }

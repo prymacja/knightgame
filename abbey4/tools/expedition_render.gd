@@ -652,7 +652,7 @@ func _mouse_motion(at: Vector2, held := false) -> void:
 func _test_equipment_grid(flow) -> void:
 	var gear = preload("res://equipment_data.gd").new()
 	gear.gold = 20
-	gear.buy("copper_ring")
+	gear.add_to_backpack("copper_ring") # legacy save fixture
 	gear.buy("reinforced_helm")
 	var panel = flow.equipment
 	panel.open(gear)
@@ -1197,7 +1197,7 @@ func _test() -> void:
 	var mount: Dictionary = game.plan.fixtures[1]
 	game.player = mount.position + Vector2(32.,28.)
 	await settle()
-	check(demo.interaction_prompt().get("text") == "F - Light", "the fixture has one proximity prompt in the HUD")
+	check(demo.interaction_prompt().get("text") == "Ctrl to light", "the fixture has one proximity prompt in the HUD")
 	var fixture_shot: Image = root.get_texture().get_image()
 	fixture_shot.save_png(OS.get_environment("TEMP").path_join("knight-unlit-wall-torch.png"))
 	game.player = mount.position + Vector2(52.,32.)
@@ -1211,7 +1211,7 @@ func _test() -> void:
 	game._sync_fixtures()
 	game.player = game.plan.containers[0].position+Vector2(0,30)
 	await settle()
-	check(demo.interaction_prompt().get("text") == "F - Loot", "the chest shows F - Loot without a room label")
+	check(demo.interaction_prompt().get("text") == "Ctrl to loot", "the chest shows Ctrl to loot without a room label")
 	demo.escape()
 	await settle()
 	check(demo.interaction_prompt().is_empty(), "the HUD hides proximity prompts while paused")

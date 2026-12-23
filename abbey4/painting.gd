@@ -626,6 +626,15 @@ func _draw() -> void:
 			var base: Vector2 = data.get("sort_position",foot)
 			if radial and not game.in_sight(base):
 				continue
+			# A campsite is a ground decal, not a standing prop. Draw its
+			# stones, bedrolls and logs now, before all shadows and actors.
+			# Only the raised flames join the ordinary depth-sorted list.
+			if data.get("kind")=="camp":
+				game.draw_prop(self,foot,data)
+				if not data.get("lit",false): continue
+				data=data.duplicate()
+				data.kind="camp_flame"
+				prop=[foot,data]
 			var item := [base,"prop",prop]
 			# Freestanding fixtures and flames share a floor position.
 			# Wall mounts draw immediately after their host in both passes.
@@ -818,6 +827,7 @@ func _turn(tex: Texture2D, p: Vector2, facing: Vector2, clip: String, phase: flo
 		var weapon:String=game.inventory.weapon_item()
 		model.set_sword_tattering(1.-game.inventory.condition_of(weapon) if weapon in game.inventory.SHARP_ITEMS or weapon=="mace" else 0.)
 		model.lantern_lit=game.inventory.is_lit("lantern")
+		model.charged_mace=weapon=="mace" and game.swing_alt and clip.trim_prefix("Air") in ATTACK_CLIPS
 		model.look.merge(game.inventory.appearance,true)
 		model.equip(game.inventory.body,game.inventory.accessories)
 		if model.render(clip,frame,heading,game.clock) and game.has_regent and model==knight:
@@ -1100,12 +1110,12 @@ func draw_brazier_body(p: Vector2, lit: bool, register_surface := true, wall := 
 		if register_surface:
 			RenderingServer.canvas_item_add_rect(surface_canvas,box,coverage)
 
-func draw_camp_logs(p: Vector2) -> void:
-	var coverage := _fixture_material(-1)
-	for log in [[Vector2(-15,-6),Vector2(14,-20),Color("655044")],
-			[Vector2(-12,-20),Vector2(16,-6),Color("715847")]]:
-		draw_line(p+log[0],p+log[1],log[2],5.)
-		RenderingServer.canvas_item_add_line(surface_canvas,p+log[0],p+log[1],coverage,5.)
+# The native two-state ground decal has no elevated coverage.
+func draw_camp_ground(p:Vector2,lit:bool) -> void:
+	var texture:Texture2D=preload("res://art/dungeon_props/camp_lit.png") if lit else preload("res://art/dungeon_props/camp_unlit.png")
+	var size:=texture.get_size()*2.
+	var top:Vector2=(p-size*.5).snapped(Vector2(2,2))
+	draw_prop_sprite(texture,Rect2(top,size),-1,Vector2.ONE)
 
 func _brazier(p: Vector2) -> void:
 	# Preserve the original arena fire treatment.

@@ -33,6 +33,7 @@ var face := preload("res://interface_font.tres")
 var hud: Label
 var date_hud: Label
 var surface_camp: FieldCamp
+var camp_after_exit:=Callable()
 var hint: Label
 var notice: Label
 var notice_time := 0.
@@ -44,6 +45,9 @@ var surface_service := ""
 var show_readouts := false
 var error_label: Label
 var suspended := false
+# Arm the standalone left Ctrl tap on press and act on release. Other
+# keyboard commands while it is held cancel the interaction.
+var interaction_ctrl_stage: Node
 var save_elapsed := 0.
 var hud_elapsed := 0.
 var plan_cache := PlanCache.new()
@@ -146,7 +150,7 @@ func _start_run() -> void:
 	if not checkpoint():
 		run = {}
 		return
-	plan_cache.reset(seed_value,_progression_mask())
+	plan_cache.reset(seed_value,_progression_mask(),_legacy_coffin_mask())
 	plan_cache.request(0)
 	_open_surface("town")
 
@@ -157,7 +161,7 @@ func _resume_slot(slot: int, background := false) -> void:
 		_message("This expedition could not be resumed.")
 		return
 	run = saved
-	plan_cache.reset(run.seed,_progression_mask())
+	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask())
 	inventory = Inventory.new()
 	Store.restore_inventory(inventory, run.inventory)
 	_sync_crest()
@@ -251,6 +255,7 @@ func _identity(profile: Dictionary) -> String:
 	return ("%s %s" % [profile.get("name", ""), profile.get("cognomen", "")]).strip_edges()
 
 func _clear_stage() -> void:
+	camp_after_exit=Callable()
 	if is_instance_valid(surface_camp):
 		surface_camp.hide()
 		surface_camp.queue_free()
@@ -343,12 +348,48 @@ func _start_surface_camp() -> void:
 	surface_camp=camp
 	ui.add_child(camp)
 
+func _start_dungeon_camp() -> void:
+	if run.is_empty() or suspended or loading_floor or is_instance_valid(surface_camp) or not _in_floor(): return
+	if stage.hp<=0 or not stage.camp_nearby() or not stage.floor_state.fire or not stage.is_calm(): return
+	if not checkpoint(): return
+	pause_stage()
+	var camp:=FieldCamp.new()
+	camp.configure_dungeon(self,stage,run.minutes)
+	camp.rest_requested.connect(_rest_surface_camp)
+	camp.exited.connect(_exit_surface_camp)
+	camp.dungeon_action_requested.connect(_dungeon_camp_action)
+	camp.dungeon_anchor_requested.connect(_dungeon_camp_anchor)
+	surface_camp=camp
+	ui.add_child(camp)
+
+func _dungeon_camp_action(action:String) -> void:
+	if not _in_floor() or not is_instance_valid(surface_camp) or surface_camp.transitioning: return
+	match action:
+		"eat": eat()
+		"sharpen": sharpen_at_camp()
+		"refill": refill_lantern()
+		"potion": drink_potion()
+	surface_camp.refresh_dungeon_buttons()
+	_update_hud()
+
+func _dungeon_camp_anchor(index:int) -> void:
+	if not _in_floor() or not is_instance_valid(surface_camp) or surface_camp.transitioning: return
+	if not stage.floor_state.anchor: return
+	if index<0: camp_after_exit=_return_to_town
+	elif index!=run.depth and run.floors.get(index,{}).get("anchor",false):
+		camp_after_exit=_travel_to_anchor.bind(index)
+	else: return
+	surface_camp.request_exit()
+
 func _rest_surface_camp() -> void:
 	if not is_instance_valid(surface_camp) or surface_camp.transitioning: return
 	var before:Dictionary={"minutes":run.minutes,"last_rest":run.last_rest,"hp":run.hp,"stamina":run.stamina}
 	sleep_until_dawn()
 	if not checkpoint():
 		run.merge(before,true)
+		if _in_floor():
+			stage.hp=before.hp
+			stage.stamina=before.stamina
 		surface_camp.show_error("The expedition could not be saved. Try again.")
 		return
 	_update_hud()
@@ -361,6 +402,10 @@ func _exit_surface_camp() -> void:
 	surface_camp=null
 	resume_stage()
 	_update_hud()
+	if camp_after_exit.is_valid():
+		var action:=camp_after_exit
+		camp_after_exit=Callable()
+		action.call_deferred()
 
 # A floor with a persisted record from earlier versions regenerates its
 # exact original prop layout. New and as-yet unvisited floors use the new
@@ -373,11 +418,20 @@ func _progression_mask() -> int:
 			mask|=1<<index
 	return mask
 
+# Previously visited themed floors still use their original object IDs.
+func _legacy_coffin_mask() -> int:
+	var mask:=0
+	var floors:Dictionary=run.get("floors",{})
+	for index in Layout.FLOOR_COUNT:
+		if floors.has(index) and floors[index].get("progression",false) and not floors[index].get("coffin_pool_v2",false):
+			mask|=1<<index
+	return mask
+
 func _state(index: int) -> Dictionary:
 	if not run.floors.has(index):
 		run.floors[index] = {
 			"enemies": {}, "opened": {}, "broken": {}, "discovered_exit": false,
-			"anchor": false, "fire": false, "marks": [], "surveyed": {}, "mapped": {}, "progression": true,
+			"anchor": false, "fire": false, "marks": [], "surveyed": {}, "mapped": {}, "progression": true, "coffin_pool_v2": true,
 		}
 	return run.floors[index]
 
@@ -385,7 +439,7 @@ func _state(index: int) -> Dictionary:
 # Once all four are cached, revisits only duplicate immutable layouts.
 func _prefetch_floor() -> void:
 	if run.is_empty() or loading_floor: return
-	plan_cache.reset(run.seed,_progression_mask())
+	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask())
 	var priorities: Array = [run.depth+1,run.depth-1,run.depth,0,1,2,3] if run.location=="floor" else [0,run.depth,1,2,3]
 	for index: int in priorities:
 		if index<0 or index>=Layout.FLOOR_COUNT or plan_cache.ready(index): continue
@@ -399,7 +453,7 @@ func _request_floor(index: int, arrival := "entry") -> void:
 	if _in_floor() and stage.hp<=0:
 		_finish_death()
 		return
-	plan_cache.reset(run.seed,_progression_mask())
+	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask())
 	if plan_cache.ready(index):
 		_enter_floor(index,arrival)
 		return
@@ -421,7 +475,7 @@ func _enter_floor(index: int, arrival := "entry") -> void:
 	if _in_floor() and stage.hp <= 0:
 		_finish_death()
 		return
-	plan_cache.reset(run.seed,_progression_mask())
+	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask())
 	var plan := plan_cache.obtain(index)
 	if plan.is_empty():
 		pause_stage()
@@ -562,7 +616,7 @@ func _nearby() -> Array:
 	if stage.player.distance_to(exit_at) < 62. and stage._clear_path(stage.player, exit_at):
 		return [exit_at, "down", {}]
 	var choices: Array = [[stage.plan.entry, "up", {}],
-		[stage.plan.camp, "camp", {}]]
+		[stage._fire_position(), "camp", {}]]
 	for cache: Dictionary in stage.plan.containers:
 		if not stage.floor_state.opened.has(cache.id):
 			choices.append([cache.position, "loot", cache])
@@ -612,10 +666,12 @@ func _interact(background := false) -> void:
 				status = "Descent complete. Return by stairs or from a cleared camp."
 				checkpoint()
 		"camp":
-			if stage.is_calm():
-				_show_camp()
-			else:
+			if not stage.is_calm():
 				status = "Camp unavailable while threats remain."
+			elif stage.floor_state.fire:
+				_start_dungeon_camp()
+			elif not light_camp():
+				status = "Equip a torch to light the campfire."
 		"loot": open_cache(spot[2])
 		"fixture":
 			if not light_fixture(spot[2]):
@@ -628,7 +684,7 @@ static func cache_bonus(seed_value:int, depth:int, id:String, chest:bool)->Dicti
 	rng.seed=hash(Vector4i(seed_value,depth,hash(id),0x726577))
 	if rng.randf() >= (.75 if chest else .14): return {}
 	if rng.randf() < (.68 if chest else .27):
-		var gear:=["sword","mace","spear","wooden_shield","buckler","cap","gambeson","coif","nasal","lantern","copper_ring"]
+		var gear:=["sword","mace","spear","wooden_shield","buckler","cap","gambeson","coif","nasal","lantern"]
 		if chest:
 			gear.append_array(["shield","helmet","chestplate","mail","reinforced_helm","reinforced_cuirass"])
 		elif depth>=2:
@@ -666,7 +722,6 @@ func open_cache(cache: Dictionary) -> bool:
 		if prop.kind=="chest": stage._sync_prop_shadows()
 		elif prop.kind=="explorer_remains": pass
 		else: stage.refresh_prop_collision()
-	var rewards := PackedStringArray()
 	for item: String in loot:
 		var amount: int = loot[item]
 		if item == "gold":
@@ -675,7 +730,6 @@ func open_cache(cache: Dictionary) -> bool:
 			for i in amount: inventory.add_to_backpack("torch")
 		elif Inventory.MATERIALS.has(item):
 			inventory.add_to_backpack(item,amount)
-			rewards.append("%d %s" % [amount,inventory.item_label(item)])
 			continue
 		elif Inventory.ITEMS.has(item):
 			# Equipment uses one unique instance per ID. Sell a duplicate
@@ -684,23 +738,20 @@ func open_cache(cache: Dictionary) -> bool:
 			if added:
 				inventory.add_to_backpack(item)
 				inventory.set_condition(item,float(cache.get("condition",{}).get(item,1.)),false)
-				rewards.append(inventory.item_label(item))
 			if amount>added:
 				var condition:float=cache.get("condition",{}).get(item,1.)
 				var unit:=floori(float(Inventory.ITEMS[item].price)*.5*condition)
 				if not cache.has("source_enemy"): unit=maxi(1,unit)
 				var value:=unit*(amount-added)
 				inventory.award_gold(value)
-				rewards.append("%d gold (spare %s)" % [value,inventory.item_label(item)] if value>0 else "Broken spare %s discarded"%inventory.item_label(item))
 			continue
 		elif item in Inventory.PROVISIONS:
 			run[item] = int(run.get(item,0))+amount
 		else:
 			continue
-		rewards.append("%d %s" % [amount, {"food":"rations","fuel":"oil"}.get(item,item)])
 	inventory.sync_provisions(run)
 	inventory.changed.emit()
-	status = "Found " + ", ".join(rewards) + "."
+	status = ""
 	checkpoint()
 	return true
 
@@ -790,7 +841,7 @@ func light_fixture(fixture: Dictionary) -> bool:
 	if not inventory.has_torch_equipped() or not _in_floor() or stage.floor_state.lit_fixtures.has(fixture.id):
 		return false
 	stage.light_fixture(fixture)
-	status = "%s lit." % String(fixture.kind).capitalize()
+	status = ""
 	checkpoint()
 	return true
 
@@ -847,13 +898,33 @@ func interaction_prompt() -> Dictionary:
 	if spot.is_empty():
 		return {}
 	var action: String = {
-		"up": "Ascend", "down": "Descend", "loot": "Loot", "camp": "Camp",
-		"fixture": "Light" if inventory.has_torch_equipped() else "Equip a torch",
+		"up": "ascend", "down": "descend", "loot": "loot", "camp": "camp",
+		"fixture": "light" if inventory.has_torch_equipped() else "Equip a torch",
 	}[spot[1]]
 	if spot[1] == "down" and run.depth+1 >= Layout.FLOOR_COUNT:
-		action = "Complete descent"
-	var text := "F - " + action if action != "Equip a torch" else action
-	return {"text": text, "position": spot[0] + Vector2(0,28)}
+		action = "complete descent"
+	var text := "Ctrl to " + action if action != "Equip a torch" else action
+	if spot[1]=="camp":
+		text="C to camp" if stage.floor_state.fire else ("Ctrl to light campfire" if inventory.has_torch_equipped() else "Equip a torch")
+	var prompt:Dictionary={"text":text,"position":spot[0] + Vector2(0,28),"kind":spot[1],"bottom_right":spot[1]=="loot"}
+	# Only preview exposed, unclaimed loot under the player's feet. A
+	# closed chest offers an interaction but does not reveal contents.
+	if spot[1]=="loot":
+		var candidate:Dictionary=spot[2]
+		for drop:Dictionary in stage.loot_marker_records():
+			if drop.id!=candidate.id: continue
+			var distance:float=stage.player.distance_to(drop.position)
+			var close:bool=distance<=22.
+			if drop.get("kind","")=="explorer_remains" and stage.prop_active(drop):
+				# Remains are a solid environmental prop. Stand immediately
+				# beside the visible footprint instead of inside its hitbox.
+				var box:=Layout.prop_bounds(drop)
+				close=stage.player.distance_to(stage.player.clamp(box.position,box.end))<=15.
+			if close:
+				prompt["loot_at"]=drop.position
+				prompt["loot"]=cache_rewards(drop)
+			break
+	return prompt
 
 func _survey_ground() -> void:
 	var mapped: Dictionary = stage.floor_state.get_or_add("mapped", {})
@@ -915,9 +986,9 @@ func _update_hud() -> void:
 	if _in_floor():
 		var spot := _nearby()
 		var prompt := ""
-		if not spot.is_empty():
-			prompt = {"up": "F  Ascend", "down": "F  Descend" if run.depth + 1 < Layout.FLOOR_COUNT else "F  Mark Descent Complete",
-				"camp": "F  Camp", "loot": "F  Search", "fixture": "F  Light " + String(spot[2].get("kind", "fixture"))}[spot[1]] + "   |   "
+		if not spot.is_empty() and spot[1]!="loot":
+			prompt = {"up": "Ctrl  Ascend", "down": "Ctrl  Descend" if run.depth + 1 < Layout.FLOOR_COUNT else "Ctrl  Mark Descent Complete",
+				"camp": "C  Camp" if stage.floor_state.fire else "Ctrl  Light Campfire", "fixture": "Ctrl  Light " + String(spot[2].get("kind", "fixture"))}[spot[1]] + "   |   "
 		hint.text = "%s%s   |   M  Survey   |   E  Inventory" % [prompt, "Calm" if stage.is_calm() else "Alert"]
 		hint.text += "\nWASD  Move   |   Shift  Sneak   |   LMB  Attack   |   RMB  Guard   |   Esc  Pause"
 	notice.text = status
@@ -1082,11 +1153,34 @@ func equipment_allowed() -> bool:
 func supplies() -> Dictionary:
 	return {"food": run.get("food", 0), "fuel": run.get("fuel", 0),"potion":run.get("potion",0)}
 
+func _input(event:InputEvent)->void:
+	if not event is InputEventKey: return
+	if event.physical_keycode!=KEY_CTRL:
+		if event.pressed and not event.echo: interaction_ctrl_stage=null
+		return
+	# KEY_CTRL is shared by the left and right physical modifier. Godot
+	# reports the location independently; UNSPECIFIED is a fallback for
+	# platforms which do not distinguish modifier sides.
+	if event.location==KEY_LOCATION_RIGHT:
+		interaction_ctrl_stage=null
+		return
+	if event.echo: return
+	if event.pressed:
+		if not suspended and _in_floor() and not stage.paused and stage.hp>0 and not event.alt_pressed and not event.shift_pressed and not event.meta_pressed:
+			interaction_ctrl_stage=stage
+		else: interaction_ctrl_stage=null
+		return
+	var armed:=is_instance_valid(interaction_ctrl_stage) and interaction_ctrl_stage==stage
+	interaction_ctrl_stage=null
+	if armed and not suspended and _in_floor() and not stage.paused and stage.hp>0:
+		_interact.call_deferred(true)
+		get_viewport().set_input_as_handled()
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo or suspended or not _in_floor() or stage.hp <= 0:
 		return
 	match event.physical_keycode:
-		KEY_F: _interact.call_deferred(true)
+		KEY_C: _start_dungeon_camp.call_deferred()
 		KEY_M: _show_survey()
 		_: return
 	get_viewport().set_input_as_handled()

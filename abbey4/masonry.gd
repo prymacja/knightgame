@@ -2,6 +2,14 @@ extends Node2D
 # Bake once at the native pixel scale. Each crop remains independent for
 # y-sorting, cover opacity and blocker identity as the knight moves.
 const Wear = preload('res://weathering.gd')
+const Paving = preload("res://paving.gd")
+# Every themed wall samples the SAME native floor pigment and relief page in
+# its physical surface plane (horizontal distance, downward from elevation).
+var environment_theme := -1
+var strip_height := 112.
+var wall_pigment: Texture2D
+var wall_material: Texture2D
+static var _registered_tiles: Dictionary = {}
 var game
 var wall_height: float
 var wall_height_scale: float
@@ -27,6 +35,15 @@ func build(owner_node:Node, controller:Node) -> void:
 	game=controller
 	wall_height=game.wall_face_height()
 	wall_height_scale=maxf(100.,wall_height+16.)
+	environment_theme=int(game.dungeon_environment_theme()) if game.has_method("dungeon_environment_theme") else -1
+	if environment_theme>=0 and environment_theme<Paving.DEPTH_TILES.size():
+		wall_pigment=Paving.DEPTH_TILES[environment_theme]
+		wall_material=registered_wall_tile(environment_theme,wall_height_scale)
+		# The side-face strip carries the whole repeat, not a 112-unit
+		# slice which would restart the catacomb pattern at the lintel.
+		strip_height=wall_pigment.get_height()*2.
+		texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+		materials.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	for wall in game.walls:
 		bounds.append(Rect2(wall.position-Vector2(6,wall_height+4.),wall.size+Vector2(36,wall_height+24.)))
 	for r in game.rocks:
@@ -44,7 +61,7 @@ func build(owner_node:Node, controller:Node) -> void:
 		cursor.x+=box.size.x+4.
 		below=maxf(below,cursor.y+box.size.y+4.)
 	if game.has_method("draw_wall_details"):
-		strip_y = below + wall_height + 32.
+		strip_y = below + strip_height + 32.
 		below = strip_y + 12.
 	var size:=Vector2i(1024,ceili(below*.5))
 	relief=page(owner_node,size)
@@ -70,7 +87,10 @@ func _draw() -> void:
 		# A seamless-width course for side faces and the upper storeys.
 		draw_set_transform(Vector2.ZERO)
 		RenderingServer.canvas_item_add_set_transform(surface_canvas,Transform2D.IDENTITY)
-		_wall(Rect2(0,strip_y-20.,1024.,20.),true)
+		if wall_pigment:
+			_themed_face(Rect2(0,strip_y-strip_height,1024.,strip_height),0)
+		else:
+			_wall(Rect2(0,strip_y-20.,1024.,20.),true)
 
 func _receiver(points: PackedVector2Array, heights: Array, id: int, relief := 1.) -> void:
 	# Store actual height and the collider index at the exact painted contour.
@@ -96,37 +116,85 @@ func gate_surface(arch: PackedVector2Array, sill: float, wall: int) -> void:
 		heights.append(sill-point.y)
 	_receiver(arch,heights,wall,.34)
 
+# Build a registered wall tile from the exact authored floor relief.
+# B retains mortar/bevel samples for the projection shader's gradients,
+# R is physical elevation and G is modulated by wall ID at draw time.
+# Share the prebuilt page across all walls/floors of a given theme.
+static func registered_wall_tile(theme:int, height_scale:float=128.) -> Texture2D:
+	var key:=Vector2i(theme,roundi(height_scale))
+	if _registered_tiles.has(key): return _registered_tiles[key]
+	var source:Image=Paving.DEPTH_MATERIALS[theme].get_image()
+	if source.is_compressed(): source.decompress()
+	source.convert(Image.FORMAT_RGBA8)
+	var bytes:=source.get_data()
+	var width:=source.get_width()
+	var height:=source.get_height()
+	for y in height:
+		var elevation:=clampi(roundi((height-y-.5)*2./height_scale*255.),0,255)
+		for x in width:
+			var index:int=(y*width+x)*4
+			bytes[index]=elevation
+			bytes[index+1]=255
+			bytes[index+2]=240+roundi(15.*bytes[index+2]/255.)
+	var page:=Image.create_from_data(width,height,false,Image.FORMAT_RGBA8,bytes)
+	var tex:=ImageTexture.create_from_image(page)
+	_registered_tiles[key]=tex
+	return tex
+
+# Map clipped pieces of the 128-texel page onto an aligned wall face;
+# x is the shared world coordinate, y runs down to the physical sill.
+# The same phase is used by the full-height side/lintel strip.
+static func tiled_face_regions(face:Rect2, period:Vector2i) -> Array[Dictionary]:
+	var regions:Array[Dictionary]=[]
+	var y:=int(face.position.y)
+	var bottom:=int(face.end.y)
+	while y<bottom:
+		var sy:=posmod(y-bottom,period.y*2)
+		var height:=mini(bottom-y,period.y*2-sy)
+		var x:=int(face.position.x)
+		while x<int(face.end.x):
+			var sx:=posmod(x,period.x*2)
+			var width:=mini(int(face.end.x)-x,period.x*2-sx)
+			var dest:=Rect2(Vector2(x,y),Vector2(width,height))
+			var src:=Rect2(Vector2(sx,sy)*.5,Vector2(width,height)*.5)
+			regions.append({"dest":dest,"source":src})
+			x+=width
+		y+=height
+	return regions
+
+func _themed_face(face:Rect2,index:int) -> void:
+	for region:Dictionary in tiled_face_regions(face,Vector2i(wall_pigment.get_size())):
+		draw_texture_rect_region(wall_pigment,region.dest,region.source)
+		RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,region.dest,wall_material.get_rid(),region.source,Color(1.,(index+1)/32.,1.))
+
 func _wall(w: Rect2, strip := false) -> void:
 	var rng:=Wear.stream(w.position,7)
 	var bottom:=w.end.y
 	var index:int=0 if strip else game.walls.find(w)
 	var top:=bottom-wall_height
 	var tones := [Color("504b44"),Color("665f51"),Color("444044"),Color("726e5e")]
-	# Keep physical courses and the registered wall heights unchanged.
-	# Catacomb masonry is ashen violet-brown; deep broken slate is cool.
-	var environment := int(game.dungeon_environment_theme()) if game.has_method("dungeon_environment_theme") else -1
-	if environment==1:
-		tones=[Color("494046"),Color("63524f"),Color("3c353d"),Color("776254")]
-	elif environment==2:
-		tones=[Color("39484a"),Color("465553"),Color("26343a"),Color("576460")]
 	var ceiling := Rect2(w.position-Vector2(0,wall_height),w.size)
 	_brick(ceiling,wall_height_scale,wall_height_scale,index,0.)
 	draw_rect(ceiling,Color.BLACK)
 	var face:=Rect2(w.position.x,top,w.size.x,wall_height)
 	_brick(face,wall_height,0.,index,0.)
 	draw_rect(face,Color("20211f"))
+	if wall_pigment:
+		_themed_face(face,index)
+		if not strip and game.has_method("draw_wall_details"):
+			game.draw_wall_details(self,index)
+		return
 	# Stagger joints, varying the length and wear of each block.
 	for tier in roundi(wall_height/14.):
 		var y:=bottom-14.*(tier+1)
 		var x:=w.position.x
 		while x<w.end.x:
-			var span:=float(rng.randi_range(8,23)*2) if environment==2 else float(rng.randi_range(12,19)*2)
+			var span:=float(rng.randi_range(12,19)*2)
 			if tier%2 and x==w.position.x:
 				span=14.
 			if w.end.x-x<span+10.:
 				span=w.end.x-x
 			var rect:=Rect2(x,y,span-2.,12.)
-			if environment==2 and Wear.stream(rect.position,71).randf()<.26: rect=rect.grow_individual(0.,0.,-2.,0.)
 			var tone:Color=tones[rng.randi()%tones.size()].darkened(rng.randf_range(.06,.27))
 			var relief:=rng.randf_range(.59,.96)
 			_brick(rect,bottom-y,bottom-y-12.,index,relief)
@@ -140,14 +208,7 @@ func _wall(w: Rect2, strip := false) -> void:
 	if game.settings.wear>0.:
 		for j in roundi(maxi(1,int(w.size.x/46.))*game.settings.wear):
 			Wear.grit(self,Vector2(rng.randf_range(w.position.x+8.,w.end.x-8.),bottom+6.),rng,rng.randi_range(4,10))
-		var plants:=Wear.stream(w.position,112)
-		for j in maxi(1,roundi(w.size.x/94.)):
-			var joint:=Vector2(w.position.x+plants.randf_range(8.,w.size.x-8.),bottom)
-			if plants.randf()<.61*game.settings.wear:
-				Wear.sprout(self,joint,plants)
-			var section:=Rect2(w.position.x+94.*j,top,minf(94.,w.size.x-j*94.),wall_height)
-			if section.size.x>24. and plants.randf()<.72*game.settings.wear:
-				Wear.vines(self,section,plants)
+		# No rooted plants or hanging vines on wall faces by default.
 		if rng.randf()<.56*game.settings.wear:
 			var left:=rng.randf()<.5
 			var point:=Vector2(w.position.x if left else w.end.x,top)

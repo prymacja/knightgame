@@ -3,6 +3,7 @@ extends Node2D
 const StyleHUDCatalog = preload("res://styles/catalog.gd")
 var style_hud = preload("res://styles/hud.gd").new()
 const Arms=preload("res://heraldry.gd")
+const ItemArt=preload("res://item_icons.gd")
 const PARCHMENT := Color("e1d3b1")
 const GOLD := Color("b19563")
 const DARK := Color("100f0d")
@@ -10,6 +11,12 @@ var game
 var face := preload("res://interface_font.tres")
 var reticle := Node2D.new()
 var markers := Node2D.new()
+# Independent material-aware loot layer: the usual aim cursor stays
+# above the actor, while loot cues must be behind its visible silhouette.
+var loot_cues := Node2D.new()
+var loot_preview_layer := Node2D.new()
+var loot_art := ItemArt.new()
+var loot_prompt:Dictionary={}
 const RETICLE_FADE_SECONDS := .12
 var sword_alpha := 0.
 var guard_alpha := 0.
@@ -18,6 +25,10 @@ var guard_display_item := ""
 var guard_fill := 1.
 
 func _process(delta: float) -> void:
+	if game.has_method("loot_markers"):
+		loot_cues.queue_redraw()
+		loot_prompt=game.interaction_prompt()
+		loot_preview_layer.queue_redraw()
 	var step := delta/RETICLE_FADE_SECONDS
 	var active: bool = game.hp>0 and not game.paused and game.phase!=game.Phase.WON
 	var guarding: bool = active and (game.guard or game.shieldless_aim)
@@ -44,6 +55,8 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	reticle.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	markers.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	loot_cues.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	loot_preview_layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var mask:=ShaderMaterial.new()
 	mask.shader=preload("res://guard_mask.gdshader")
 	mask.set_shader_parameter("expedition",game.has_method("draw_wall_details"))
@@ -54,6 +67,19 @@ func _ready() -> void:
 	game.lit.add_child(reticle)
 	markers.draw.connect(_draw_markers.bind(markers))
 	game.lit.add_child(markers)
+	# Reuse the already-rasterized actor/material buffer rather than a
+	# rectangular cutout; individual hand, shield, weapon and body pixels
+	# cover the loot cue while holes and wall silhouette remain untouched.
+	var loot_mask:=ShaderMaterial.new()
+	loot_mask.shader=preload("res://loot_marker_mask.gdshader")
+	loot_mask.set_shader_parameter("surfaces",game.surface_buffer.get_texture())
+	loot_cues.material=loot_mask
+	loot_cues.draw.connect(_draw_loot_markers.bind(loot_cues))
+	game.lit.add_child(loot_cues)
+	# Preserve the existing cursor as the topmost native input cue.
+	game.lit.move_child(loot_cues,markers.get_index())
+	loot_preview_layer.draw.connect(_draw_loot_preview)
+	add_child(loot_preview_layer)
 
 var cues: SubViewport
 
@@ -68,7 +94,7 @@ func set_arena_style(key: String) -> void:
 		game.add_child(cues)
 	var active := key!="Default"
 	cues.render_target_update_mode=SubViewport.UPDATE_ALWAYS if active else SubViewport.UPDATE_DISABLED
-	for node: Node2D in [reticle,markers]:
+	for node: Node2D in [reticle,loot_cues,markers]:
 		var parent: SubViewport=cues if active else game.lit
 		if node.get_parent()!=parent:
 			node.reparent(parent,false)
@@ -127,11 +153,6 @@ func _slash_marker() -> Vector2:
 func _draw_markers(target: Node2D) -> void:
 	if game.paused or game.phase in [game.Phase.DEAD,game.Phase.WON]:
 		return
-	# Draw loot cues in the existing post-light native viewport. They are
-	# visible without a torch; wall occlusion and camera culling still apply.
-	if game.has_method("loot_markers"):
-		for marker:Dictionary in game.loot_markers(Rect2(game.camera,game.view_size).grow(18.)):
-			_draw_loot_marker(target,_native(marker.position).floor(),marker.rare)
 	var show_cursor: bool=game.mouse_in_window and (game.phase!=game.Phase.READY or game.aimed)
 	if game.arena_style!="Default":
 		if show_cursor:
@@ -159,6 +180,12 @@ func _draw_markers(target: Node2D) -> void:
 					var ink := GOLD if d==0 else (PARCHMENT if d==3 else DARK)
 					target.draw_rect(Rect2(cursor+Vector2(x,y),Vector2.ONE),ink)
 
+func _draw_loot_markers(target:Node2D)->void:
+	if game.paused or game.phase in [game.Phase.DEAD,game.Phase.WON] or not game.has_method("loot_markers"):
+		return
+	for marker:Dictionary in game.loot_markers(Rect2(game.camera,game.view_size).grow(18.)):
+		_draw_loot_marker(target,_native(marker.position).floor(),marker.rare)
+
 func _draw_loot_marker(target:Node2D,at:Vector2,rare:bool)->void:
 	var pulse:=.5+.5*sin(game.clock*3.4)
 	var radius:=lerpf(3.,5.,pulse)
@@ -177,6 +204,59 @@ func _draw_loot_marker(target:Node2D,at:Vector2,rare:bool)->void:
 	for y in range(-height,1):
 		target.draw_rect(Rect2(at+Vector2(-1,y),Vector2(3,1)),shadow)
 		target.draw_rect(Rect2(at+Vector2(0,y),Vector2.ONE),ink if y<-2 else ink.lightened(.22))
+
+# Widget coordinates are screen-space for crisp text and unscaled 32×32
+# inventory art; only the stem/ground indicator is a native world sprite.
+func loot_preview_geometry(at:Vector2,count:int,side_offset:=38.)->Dictionary:
+	if count<=0: return {}
+	const CELL:=Vector2(42,43)
+	const MARGIN:=6.
+	var columns:=mini(5,count)
+	var rows:=ceili(float(count)/float(columns))
+	var size:=Vector2(columns,rows)*CELL+Vector2.ONE*MARGIN*2.
+	var x:=at.x+side_offset
+	if x+size.x>1268.: x=at.x-side_offset-size.x
+	var rect:=Rect2(Vector2(clampf(x,12.,1268.-size.x),clampf(at.y-size.y-12.,12.,708.-size.y)).round(),size)
+	var endpoint:=Vector2(rect.position.x if at.x<rect.get_center().x else rect.end.x,clampf(at.y-18.,rect.position.y+7.,rect.end.y-7.)).round()
+	return {"rect":rect,"anchor":at.round(),"endpoint":endpoint,"columns":columns,"cell":CELL,"margin":MARGIN}
+
+func _draw_loot_preview()->void:
+	if game.paused or game.hp<=0 or game.phase in [game.Phase.DEAD,game.Phase.WON] or loot_prompt.is_empty() or not loot_prompt.has("loot"):
+		return
+	var loot:Dictionary=loot_prompt.loot
+	var items:Array=[]
+	for id:String in loot:
+		if int(loot[id])<=0: continue
+		var icon:=loot_art.icon(id)
+		if icon!=null: items.append({"id":id,"count":int(loot[id]),"icon":icon})
+	if items.is_empty(): return
+	var at:=_screen(loot_prompt.loot_at)
+	var side_offset:=maxf(38.,32.*game.VIEW.x*2./game.view_size.x)
+	var layout:=loot_preview_geometry(at,items.size(),side_offset)
+	if layout.is_empty(): return
+	var target:=loot_preview_layer
+	var box:Rect2=layout.rect
+	var anchor:Vector2=layout.anchor
+	var endpoint:Vector2=layout.endpoint
+	# Thin connector ends at the marker's stem instead of floating above
+	# the character. It stays offset from the knight toward the panel.
+	var stem:=anchor+Vector2(0,8)
+	var bend:=Vector2(endpoint.x,stem.y)
+	target.draw_polyline(PackedVector2Array([stem,bend,endpoint]),DARK,3.)
+	target.draw_polyline(PackedVector2Array([stem,bend,endpoint]),GOLD,1.)
+	target.draw_rect(box.grow(2.),DARK,true)
+	target.draw_rect(box,Color("141310"),true)
+	target.draw_rect(box,Color("8e7753"),false,1.)
+	for i in items.size():
+		var origin:Vector2=box.position+Vector2.ONE*layout.margin+Vector2(i%int(layout.columns),i/int(layout.columns))*Vector2(layout.cell)
+		var cell:=Rect2(origin,layout.cell-Vector2(2,2))
+		target.draw_rect(cell,Color("1c1a14"),true)
+		target.draw_rect(cell,Color("53452e"),false,1.)
+		target.draw_texture_rect(items[i].icon,Rect2(origin+Vector2(4,2),Vector2(32,32)),false)
+		var quantity:=str(items[i].count)
+		var pos:=origin+Vector2(36.-face.get_string_size(quantity,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x,37.)
+		target.draw_string_outline(face,pos,quantity,HORIZONTAL_ALIGNMENT_LEFT,-1,12,3,Color.BLACK)
+		target.draw_string(face,pos,quantity,HORIZONTAL_ALIGNMENT_LEFT,-1,12,PARCHMENT)
 
 func _barrier(target: Node2D) -> void:
 	if guard_alpha<=0. or game.paused or game.phase in [game.Phase.DEAD,game.Phase.WON]:
@@ -241,11 +321,15 @@ func _draw() -> void:
 	if game.paused:
 		return
 	if expedition:
-		var prompt: Dictionary = game.interaction_prompt()
+		var prompt:Dictionary=loot_prompt
 		if not prompt.is_empty():
-			var position := _screen(prompt.position)
-			if Rect2(0,0,1280,720).grow(-25.).has_point(position):
-				_words(prompt.text,position,17)
+			if prompt.get("bottom_right",false):
+				var width:=face.get_string_size(prompt.text,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x
+				_words(prompt.text,Vector2(1253.-width*.5,690.),17)
+			else:
+				var position := _screen(prompt.position)
+				if Rect2(0,0,1280,720).grow(-25.).has_point(position):
+					_words(prompt.text,position,17)
 	if game.exploration and not expedition:
 		_words("T    Return to combat       Â·       F2    Toggle CRT",Vector2(640,670),20)
 	elif game.phase==game.Phase.REST:

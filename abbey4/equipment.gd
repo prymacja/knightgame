@@ -25,14 +25,20 @@ class ItemCell extends Panel:
 		quantity = count
 		queue_redraw()
 
+	func icon_rect() -> Rect2:
+		if not icon: return Rect2()
+		var extent:=icon.get_size()
+		# The atlas remains native 32 px; nearest filtering at the actual
+		# slot size keeps the illustration large rather than jumping 1×/2×.
+		var zoom:=maxf(0.,(minf(size.x,size.y)-4.)/maxf(extent.x,extent.y))
+		var dimensions:Vector2=(extent*zoom).floor()
+		return Rect2(((size-dimensions)*.5).round(),dimensions)
+
 	func _draw() -> void:
 		if item_id.is_empty() or drag_hidden:
 			return
 		if icon:
-			var extent:=icon.get_size()
-			var zoom:=clampi(floori((size.x-8.)/maxf(extent.x,extent.y)),1,5)
-			var box:=Rect2(((size-extent*zoom)*.5).round(),extent*zoom)
-			draw_texture_rect(icon,box,false)
+			draw_texture_rect(icon,icon_rect(),false)
 		if condition_fraction>=0.:
 			var bar:=Rect2(Vector2(5,size.y-5),Vector2(size.x-10,2))
 			draw_rect(bar,Color("44392e"))
@@ -214,7 +220,7 @@ func _show_cell(cell: ItemCell, id: String) -> void:
 		count=inventory.material_count(id)
 		words=inventory.item_tooltip(id)
 	elif count > 0:
-		words = "%s ×%d\n%s" % [inventory.item_label(id),count,inventory.item_description(id)]
+		words = "%s ×%d" % [inventory.item_label(id),count]
 	elif not id.is_empty() and Gear.ITEMS.has(id):
 		words = inventory.item_tooltip(id)
 	if id=="torch": count=inventory.torch_count()
@@ -295,13 +301,13 @@ func _input(event: InputEvent) -> void:
 		if not is_instance_valid(preview) and pointer.distance_to(press_point)>=4.:
 			_begin_drag(pointer)
 		if is_instance_valid(preview):
-			preview.position = pointer-preview.size*.5
+			preview.position = shade.get_global_transform_with_canvas().affine_inverse()*pointer-preview.size*.5
 			get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
 		if is_instance_valid(preview):
-			var target := _cell_at(event.position)
+			var target := _drop_cell_at(event.position)
 			if is_instance_valid(target):
-				inventory.move_to(pressed_cell.item_id,target.destination,target.slot_index)
+				_equip_drop(pressed_cell.item_id,target)
 			get_viewport().set_input_as_handled()
 		_reset_drag()
 
@@ -312,7 +318,7 @@ func _begin_drag(pointer: Vector2) -> void:
 	preview.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
 	shade.add_child(preview)
 	preview.size = pressed_cell.size
-	preview.position = pointer-preview.size*.5
+	preview.position = shade.get_global_transform_with_canvas().affine_inverse()*pointer-preview.size*.5
 	preview.icon = pressed_cell.icon
 	preview.show_item(pressed_cell.item_id,"",pressed_cell.quantity)
 	pressed_cell.drag_hidden = true
@@ -329,15 +335,43 @@ func _reset_drag() -> void:
 		preview.queue_free()
 		preview = null
 
+# Input positions are viewport coordinates, not each control's local
+# coordinates. Canvas-aware conversion works with content scaling and
+# scrolling, including the actual left/right cells and accessory strip.
+func _contains(control: Control, point:Vector2)->bool:
+	return control.is_visible_in_tree() and Rect2(Vector2.ZERO,control.size).has_point(control.get_global_transform_with_canvas().affine_inverse()*point)
+
 func _cell_at(point: Vector2) -> ItemCell:
 	for cell: ItemCell in body_cells.values():
-		if cell.get_global_rect().has_point(point):
+		if _contains(cell,point):
 			return cell
 	for cell in grid_cells:
 		var scroller := cell.get_parent().get_parent() as ScrollContainer
-		if scroller.get_global_rect().has_point(point) and cell.get_global_rect().has_point(point):
+		if _contains(scroller,point) and _contains(cell,point):
 			return cell
 	return null
+
+func _drop_cell_at(point: Vector2)->ItemCell:
+	var cell:=_cell_at(point)
+	if is_instance_valid(cell): return cell
+	# Treat the accessory strip's padding/gutters as part of the drop
+	# area: choose the first visible free cell rather than silently fail.
+	if _contains(accessories_area,point):
+		for accessory in grid_cells:
+			if accessory.destination=="accessories" and accessory.item_id.is_empty() and _contains(accessories_area,accessory.get_global_transform_with_canvas()*(accessory.size*.5)):
+				return accessory
+	return null
+
+func _equip_drop(id:String,target:ItemCell)->bool:
+	if inventory.move_to(id,target.destination,target.slot_index): return true
+	# A shield dropped on the weapon arm while another shield is worn
+	# naturally replaces the shield; don't require users to infer which
+	# of the two paper-doll slots currently contains the real shield.
+	if id in Gear.SHIELDS and inventory.location(id)=="backpack" and target.destination in ["right_arm","left_arm"]:
+		var opposite:="left_arm" if target.destination=="right_arm" else "right_arm"
+		if inventory.body[opposite] in Gear.SHIELDS:
+			return inventory.move_to(id,opposite,-1)
+	return false
 
 func _process(_delta: float) -> void:
 	if not visible or is_instance_valid(preview):

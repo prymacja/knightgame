@@ -13,7 +13,7 @@ const IDS := [
 	"tunic","gambeson","mail","surcoat","copper_ring","food","fuel","potion",
 	"toadstool","chanterelle","brown_mushroom","yarrow","chamomile","sage","incense","grimoire",
 	"sealed_scroll","bandage","water_bottle","blood_bottle","ointment","ceramic_bowl","diamond","amethyst",
-	"ruby","emerald","amber","raw_meat","cooked_meat",
+	"ruby","emerald","amber","raw_meat","cooked_meat","gold",
 ]
 # "fuel" is the existing legacy oil save key; both label paths use one oil art.
 const ALIASES := {"oil":"fuel","rations":"food"}

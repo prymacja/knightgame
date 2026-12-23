@@ -116,11 +116,12 @@ func run_test()->void:
 	var walls=stage.walls.duplicate()
 	var midpoint:Vector2=(stage.player+body.position)*.5
 	stage.walls.append(Rect2(midpoint-Vector2(4,4),Vector2(8,8)))
-	check(not stage.loot_markers(Rect2(body.position-Vector2(50,50),Vector2(100,100))).any(func(m):return m.position==body.position),"Marker remains wall-occluded, not revealed through solid masonry")
+	check(stage.loot_markers(Rect2(body.position-Vector2(50,50),Vector2(100,100))).any(func(m):return m.position==body.position),"Marker remains visible across solid masonry")
+	check(not demo.interaction_prompt().has("loot"),"Through-wall marker does not reveal contents or grant interaction")
 	stage.walls=walls
 	check(stage.painting.snapshot_remains().size()>=stage.painting.paving.remains.size(),"Snapshot also records freshly falling fragments")
 	var nearby:Array=demo._nearby()
-	check(not nearby.is_empty() and nearby[2].get("id","")==id,"F interaction selects corpse through reachability and nearest-target checks")
+	check(not nearby.is_empty() and nearby[2].get("id","")==id,"Ctrl interaction selects corpse through reachability and nearest-target checks")
 	# Preserve a unique owned gear instance with a known low condition.
 	var owned:String=body.condition.keys()[0]
 	if not demo.inventory.owns(owned): demo.inventory.add_to_backpack(owned)
@@ -129,18 +130,78 @@ func run_test()->void:
 	var expected:Dictionary={}
 	for key:String in body.condition:
 		if not demo.inventory.owns(key): expected[key]=body.condition[key]
+	# Preview only while standing on a marker, not merely near a chest.
+	var old_player:Vector2=stage.player
+	stage.player=body.position
+	var prompt:Dictionary=demo.interaction_prompt()
+	check(prompt.get("text","")=="Ctrl to loot" and prompt.get("bottom_right",false),"Loot hint is solely the small bottom-right Ctrl to loot")
+	check(prompt.get("loot",{})==demo.cache_rewards(body) and prompt.get("loot_at",Vector2.INF)==body.position,"Preview is anchored to the marker and shows exact saved contents")
+	check(stage.hud.loot_cues.material is ShaderMaterial and stage.hud.loot_cues.material.shader.resource_path=="res://loot_marker_mask.gdshader" and stage.hud.loot_cues.material.get_shader_parameter("surfaces")==stage.surface_buffer.get_texture(),"Loot indicator is separately composed against the paired actual actor material pass")
+	for position:Vector2 in [Vector2(14,14),Vector2(1268,706),Vector2(640,360)]:
+		var geometry:Dictionary=stage.hud.loot_preview_geometry(position,6)
+		check(Rect2(10,10,1260,700).encloses(geometry.rect) and geometry.anchor==position,"Tooltip bounds remain anchored and on screen")
+	stage.player=old_player
+	# Physical Right Ctrl and old F cannot claim loot.
 	var keypress:=InputEventKey.new()
 	keypress.physical_keycode=KEY_F
 	keypress.pressed=true
-	demo._unhandled_input(keypress)
+	root.push_input(keypress)
+	keypress.physical_keycode=KEY_CTRL
+	keypress.location=KEY_LOCATION_RIGHT
+	root.push_input(keypress)
+	keypress.pressed=false
+	root.push_input(keypress)
 	await process_frame
-	check(stage.floor_state.opened.has(id) and is_equal_approx(demo.inventory.condition_of(owned),.81) and demo.inventory.backpack.count(owned)==old_count,"Real F search preserves previously owned gear and condition")
+	check(not stage.floor_state.opened.has(id),"Right Ctrl and old F do not collect")
+	# Chord cancellation: Ctrl+an unrelated key should not trigger action.
+	keypress.location=KEY_LOCATION_LEFT
+	keypress.pressed=true
+	root.push_input(keypress)
+	var other_key:=InputEventKey.new()
+	other_key.physical_keycode=KEY_A
+	other_key.pressed=true
+	root.push_input(other_key)
+	other_key.pressed=false
+	root.push_input(other_key)
+	keypress.pressed=false
+	root.push_input(keypress)
+	await process_frame
+	check(not stage.floor_state.opened.has(id),"Ctrl chord does not accidentally loot")
+	keypress.pressed=true
+	root.push_input(keypress)
+	keypress.pressed=false
+	root.push_input(keypress)
+	await process_frame
+	check(stage.floor_state.opened.has(id) and is_equal_approx(demo.inventory.condition_of(owned),.81) and demo.inventory.backpack.count(owned)==old_count,"Real Left Ctrl search preserves previously owned gear and condition")
+	check(demo.status=="" and not demo.interaction_prompt().has("loot"),"Successful loot shows no Found notice or stale preview")
 	var collected:=true
 	for item:String in expected:
 		collected=collected and demo.inventory.owns(item) and is_equal_approx(demo.inventory.condition_of(item),expected[item])
 	check(collected,"Newly collected gear retains exact seeded condition")
 	check(not demo.open_cache(body) and not stage.dropped_loot().any(func(p):return p.id==id),"No second reward via stale body object")
 	check(stage.visible_props(Rect2(body.position-Vector2(50,50),Vector2(100,100))).any(func(p):return p[1].kind=="corpse" and p[1].corpse.id==id),"Searched corpse still present")
+	# Exercise the same standalone left Ctrl input for a reachable fixture.
+	check(demo.inventory.move("torch","left_arm"),"Equip starter torch for actual lighting interaction")
+	var lighting_spot:Dictionary={}
+	for fixture:Dictionary in stage.plan.fixtures:
+		if not lighting_spot.is_empty(): break
+		for heading in range(8):
+			var fixture_approach:Vector2=fixture.position+Vector2.from_angle(TAU*heading/8.)*36.
+			if stage._resolve_player(fixture_approach).distance_to(fixture_approach)>1.: continue
+			stage.player=fixture_approach
+			var light_target:Array=demo._nearby()
+			if not light_target.is_empty() and light_target[1]=="fixture" and light_target[2].id==fixture.id:
+				lighting_spot=fixture
+				break
+	check(not lighting_spot.is_empty() and demo.interaction_prompt().get("text","")=="Ctrl to light","Reachable unlit fixture shows new Ctrl lighting prompt")
+	if not lighting_spot.is_empty():
+		keypress.pressed=true
+		root.push_input(keypress)
+		keypress.pressed=false
+		root.push_input(keypress)
+		await process_frame
+		check(stage.floor_state.lit_fixtures.has(lighting_spot.id) and demo.status=="","Actual Left Ctrl lights a fixture without an X lit notice")
+	stage.player=old_player
 	# Debug-spawn and kill another foe (no new enemy designs), then switch
 	# directly to another floor without an ordinary stair snapshot.
 	stage.spawn_random()
