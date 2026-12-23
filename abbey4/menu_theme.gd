@@ -38,41 +38,52 @@ static func button(fill:=BUTTON,border:=EDGE)->StyleBoxFlat:
 # Selected C: fixed pointed heraldic ends at the native two-logical-pixel pitch.
 # A flat interior, with no freestanding ornament pixels. Only the rim is bevelled.
 const BUTTON_NATIVE:=Vector2i(16,17)
+const COMPACT_NATIVE:=Vector2i(16,13)
 static var _button_textures:Dictionary={}
 
-static func _pointed_mask(p:Vector2i)->bool:
-	if not Rect2i(Vector2i.ZERO,BUTTON_NATIVE).has_point(p):return false
-	var inset:=maxi(0,6-mini(p.y,BUTTON_NATIVE.y-1-p.y))
-	return p.x>=inset and p.x<BUTTON_NATIVE.x-inset
+static func _pointed_mask(p:Vector2i,native_size:Vector2i,taper:int)->bool:
+	if not Rect2i(Vector2i.ZERO,native_size).has_point(p):return false
+	var inset:=maxi(0,taper-mini(p.y,native_size.y-1-p.y))
+	return p.x>=inset and p.x<native_size.x-inset
 
-static func pointed_button(fill:=BUTTON,border:=EDGE)->StyleBoxTexture:
-	var key:Vector2i=Vector2i(fill.to_rgba32(),border.to_rgba32())
+static func _pointed_frame(fill:Color,border:Color,compact:bool)->StyleBoxTexture:
+	var native_size:=COMPACT_NATIVE if compact else BUTTON_NATIVE
+	var taper:=4 if compact else 6
+	var key:=Vector3i(fill.to_rgba32(),border.to_rgba32(),int(compact))
 	if not _button_textures.has(key):
-		var native:=Image.create_empty(BUTTON_NATIVE.x,BUTTON_NATIVE.y,false,Image.FORMAT_RGBA8)
-		for y in BUTTON_NATIVE.y:
-			for x in BUTTON_NATIVE.x:
+		var native:=Image.create_empty(native_size.x,native_size.y,false,Image.FORMAT_RGBA8)
+		for y in native_size.y:
+			for x in native_size.x:
 				var p:=Vector2i(x,y)
-				if not _pointed_mask(p):continue
-				var upper:=not _pointed_mask(p+Vector2i.UP)
-				var lower:=not _pointed_mask(p+Vector2i.DOWN)
-				var left:=not _pointed_mask(p+Vector2i.LEFT)
-				var right:=not _pointed_mask(p+Vector2i.RIGHT)
+				if not _pointed_mask(p,native_size,taper):continue
+				var upper:=not _pointed_mask(p+Vector2i.UP,native_size,taper)
+				var lower:=not _pointed_mask(p+Vector2i.DOWN,native_size,taper)
+				var left:=not _pointed_mask(p+Vector2i.LEFT,native_size,taper)
+				var right:=not _pointed_mask(p+Vector2i.RIGHT,native_size,taper)
 				var pigment:=fill
 				if upper or left:pigment=border.lightened(.11)
 				elif lower or right:pigment=border.darkened(.13)
 				native.set_pixelv(p,pigment)
-		native.resize(BUTTON_NATIVE.x*2,BUTTON_NATIVE.y*2,Image.INTERPOLATE_NEAREST)
+		native.resize(native_size.x*2,native_size.y*2,Image.INTERPOLATE_NEAREST)
 		_button_textures[key]=ImageTexture.create_from_image(native)
 	var out:=StyleBoxTexture.new()
 	out.texture=_button_textures[key]
-	for side in [SIDE_LEFT,SIDE_RIGHT,SIDE_TOP,SIDE_BOTTOM]:out.set_texture_margin(side,14.)
-	out.content_margin_left=10.
-	out.content_margin_right=10.
+	for side in [SIDE_LEFT,SIDE_RIGHT,SIDE_TOP,SIDE_BOTTOM]:out.set_texture_margin(side,10. if compact else 14.)
+	out.content_margin_left=8. if compact else 10.
+	out.content_margin_right=8. if compact else 10.
 	out.content_margin_top=3.
 	out.content_margin_bottom=3.
 	out.axis_stretch_horizontal=StyleBoxTexture.AXIS_STRETCH_MODE_TILE
 	out.axis_stretch_vertical=StyleBoxTexture.AXIS_STRETCH_MODE_TILE
 	return out
+
+static func pointed_button(fill:=BUTTON,border:=EDGE)->StyleBoxTexture:
+	return _pointed_frame(fill,border,false)
+
+# Separate authored grid for narrow tabs, list choices, and colour chips:
+# smaller native shoulders rather than compressing the taller source.
+static func pointed_compact(fill:=BUTTON,border:=EDGE)->StyleBoxTexture:
+	return _pointed_frame(fill,border,true)
 
 static func pointed_focus()->StyleBoxTexture:
 	return pointed_button(Color.TRANSPARENT,Color("9d865a"))
@@ -109,43 +120,39 @@ static func make(base_size:int=18)->Theme:
 		result.set_color("font_disabled_color",control_type,MUTED)
 	result.set_stylebox("panel","PanelContainer",window())
 	result.set_stylebox("panel","Panel",window())
-	var field:=button(WELL,EDGE)
+	var field:=pointed_compact(WELL,EDGE)
 	result.set_stylebox("normal","LineEdit",field)
 	result.set_stylebox("read_only","LineEdit",field)
-	result.set_stylebox("focus","LineEdit",_focus())
+	result.set_stylebox("focus","LineEdit",pointed_compact(Color.TRANSPARENT,Color("9d865a")))
 	result.set_color("font_color","LineEdit",INK)
 	result.set_color("font_uneditable_color","LineEdit",MUTED)
 	result.set_color("caret_color","LineEdit",GOLD)
 	result.set_color("selection_color","LineEdit",Color("514537"))
 	result.set_stylebox("normal","TextEdit",field)
 	result.set_stylebox("read_only","TextEdit",field)
-	result.set_stylebox("focus","TextEdit",_focus())
+	result.set_stylebox("focus","TextEdit",pointed_compact(Color.TRANSPARENT,Color("9d865a")))
 	result.set_color("font_color","TextEdit",INK)
 	result.set_color("font_color","RichTextLabel",INK)
 	result.set_color("default_color","RichTextLabel",INK)
 	for t in ["TabBar","TabContainer"]:
-		var unselected:=button(Color("202121"),EDGE)
-		unselected.content_margin_left=6.
-		unselected.content_margin_right=6.
-		for state in ["tab_unselected","tab_disabled"]: result.set_stylebox(state,t,unselected)
-		var tab_hover:=unselected.duplicate() as StyleBoxFlat
-		tab_hover.bg_color=HOVER
-		tab_hover.border_color=GOLD
-		result.set_stylebox("tab_hovered",t,tab_hover)
-		var selected:=unselected.duplicate() as StyleBoxFlat
-		selected.bg_color=SELECTED
-		selected.border_color=GOLD
-		result.set_stylebox("tab_selected",t,selected)
+		for state in ["tab_unselected","tab_disabled","tab_hovered","tab_selected"]:
+			var bg:=Color("202121") if state=="tab_unselected" else (Color("222322") if state=="tab_disabled" else (HOVER if state=="tab_hovered" else SELECTED))
+			var rim:=EDGE if state=="tab_unselected" else (Color("494335") if state=="tab_disabled" else GOLD)
+			var tab:=pointed_compact(bg,rim)
+			tab.content_margin_left=8.
+			tab.content_margin_right=8.
+			result.set_stylebox(state,t,tab)
+		result.set_stylebox("tab_focus",t,pointed_compact(Color.TRANSPARENT,Color("9d865a")))
 		for state in ["font_unselected_color","font_hovered_color","font_selected_color"]: result.set_color(state,t,INK)
 		result.set_color("font_disabled_color",t,MUTED)
 		result.set_stylebox("panel",t,window(5.))
 	var list_panel:=button(WELL,EDGE)
 	list_panel.set_content_margin_all(4.)
 	result.set_stylebox("panel","ItemList",list_panel)
-	result.set_stylebox("selected","ItemList",button(SELECTED,GOLD))
-	result.set_stylebox("selected_focus","ItemList",button(SELECTED,GOLD))
-	result.set_stylebox("hovered","ItemList",button(HOVER,GOLD))
-	result.set_stylebox("hovered_selected","ItemList",button(SELECTED,GOLD))
+	result.set_stylebox("selected","ItemList",pointed_compact(SELECTED,GOLD))
+	result.set_stylebox("selected_focus","ItemList",pointed_compact(SELECTED,GOLD))
+	result.set_stylebox("hovered","ItemList",pointed_compact(HOVER,GOLD))
+	result.set_stylebox("hovered_selected","ItemList",pointed_compact(SELECTED,GOLD))
 	result.set_color("font_color","ItemList",INK)
 	result.set_color("font_hovered_color","ItemList",INK)
 	result.set_color("font_selected_color","ItemList",INK)
@@ -154,7 +161,7 @@ static func make(base_size:int=18)->Theme:
 	var popup:=window(14.)
 	popup.content_margin_left=14.
 	result.set_stylebox("panel","PopupMenu",popup)
-	var popup_hover:=button(HOVER,GOLD)
+	var popup_hover:=pointed_compact(HOVER,GOLD)
 	popup_hover.set_content_margin_all(0.)
 	result.set_stylebox("hover","PopupMenu",popup_hover)
 	# Compact selected markers; no pointer art or reserved gauntlet gutter.

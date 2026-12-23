@@ -6,6 +6,30 @@ func check(ok:bool,msg:String)->void:
 	checks+=1
 	print("PASS " if ok else "FAIL ",msg)
 	if not ok: failures+=1
+func compact_frame(style:StyleBox)->bool:
+	var box:=style as StyleBoxTexture
+	if box==null:return false
+	var img:=box.texture.get_image()
+	if img.get_size()!=Vector2i(32,26): return false
+	var fill:=img.get_pixel(16,12)
+	for y in range(13):
+		for x in range(16):
+			var p:=Vector2i(x,y)
+			var c:=img.get_pixelv(p*2)
+			var inset:=maxi(0,4-mini(y,12-y))
+			var inside:=x>=inset and x<16-inset
+			var interior:=inside and y>0 and y<12
+			for d in [Vector2i.UP,Vector2i.DOWN,Vector2i.LEFT,Vector2i.RIGHT]:
+				var q:Vector2i=p+d
+				var next_inset:=maxi(0,4-mini(q.y,12-q.y))
+				interior=interior and q.y>=0 and q.y<13 and q.x>=next_inset and q.x<16-next_inset
+			if not inside and c.a!=0.: return false
+			if interior and c!=fill:return false
+			if inside and not interior and c.a!=1.:return false
+			for offset in [Vector2i(1,0),Vector2i(0,1),Vector2i.ONE]:
+				if c!=img.get_pixelv(p*2+offset):return false
+	return true
+
 func frames()->void:
 	await process_frame
 	await process_frame
@@ -58,7 +82,18 @@ func run()->void:
 					else:all_valid=all_valid and dim.a==1.
 					for q in [Vector2i(1,0),Vector2i(0,1),Vector2i.ONE]:all_valid=all_valid and dim==img.get_pixelv(p*2+q)
 		check(all_valid,"Pointed native rim with flat undecorated interior in all states: "+control_type)
-	check(theme.get_stylebox("normal","LineEdit") is StyleBoxFlat and theme.get_stylebox("tab_selected","TabContainer") is StyleBoxFlat and theme.get_stylebox("slider","HSlider") is StyleBoxFlat,"Input, tab, and slider geometry unchanged")
+	check(theme.get_stylebox("normal","LineEdit") is StyleBoxTexture and theme.get_stylebox("tab_selected","TabContainer") is StyleBoxTexture and theme.get_stylebox("slider","HSlider") is StyleBoxFlat,"Fields and tabs use pointed frames; functional slider geometry retained")
+	for type in ["LineEdit","TextEdit"]:
+		var ok:=true
+		for state in ["normal","read_only","focus"]:ok=ok and compact_frame(theme.get_stylebox(state,type))
+		check(ok,"All editable/read-only/focus compact frames: "+type)
+	for type in ["TabBar","TabContainer"]:
+		var ok:=true
+		for state in ["tab_unselected","tab_disabled","tab_hovered","tab_selected","tab_focus"]:ok=ok and compact_frame(theme.get_stylebox(state,type))
+		check(ok,"All compact tab states: "+type)
+	var list_ok:=true
+	for state in ["selected","selected_focus","hovered","hovered_selected"]:list_ok=list_ok and compact_frame(theme.get_stylebox(state,"ItemList"))
+	check(list_ok and compact_frame(theme.get_stylebox("hover","PopupMenu")),"Pointed selector rows, no dots and exact compact pixel grid")
 	var window:=PanelContainer.new()
 	window.position=Vector2(220,180)
 	window.size=Vector2(340,210)
@@ -96,7 +131,7 @@ func run()->void:
 	popup.push_input(popup_event,true)
 	popup.set_focused_item(0)
 	await frames()
-	check(theme.get_stylebox("hover","PopupMenu") is StyleBoxFlat,"Dropdown uses conventional hover highlight")
+	check(theme.get_stylebox("hover","PopupMenu") is StyleBoxTexture,"Dropdown uses pointed hover highlight")
 	check(popup.get_focused_item()==0,"Dropdown focused row retains visible selection")
 	if DisplayServer.get_name()!="headless":
 		await RenderingServer.frame_post_draw
@@ -128,6 +163,15 @@ func actual_menus()->void:
 	change_scene_to_file("res://game_flow.tscn")
 	await frames()
 	var flow=current_scene
+	var tuning=flow.tuning
+	tuning.show_settings()
+	await frames()
+	var actual_tabs:=true
+	for state in ["tab_selected","tab_unselected","tab_hovered"]:
+		actual_tabs=actual_tabs and compact_frame(tuning.tabs.get_theme_stylebox(state))
+	check(actual_tabs,"Actual settings Visuals/Mechanics/Controls tab overrides all pointed")
+	await capture("menu-pointed-settings")
+	tuning.close_settings()
 	flow.open_destination("expedition")
 	await frames()
 	var demo=flow.active
@@ -135,6 +179,27 @@ func actual_menus()->void:
 	demo._show_slots()
 	await capture("menu-save-slots")
 	check(demo.face==preload("res://interface_font.tres"),"Expedition HUD uses original readable interface font")
+	demo._choose_knight(1)
+	await frames()
+	var creator=demo.stage
+	var fields:=true
+	for field in [creator._name_edit,creator._cognomen,creator._patron_search]:
+		for state in ["normal","read_only","focus"]:fields=fields and compact_frame(field.get_theme_stylebox(state))
+	check(fields,"Actual Name, Cognomen and Patron search normal/read-only/focus frames are pointed")
+	creator._name_edit.grab_focus()
+	await capture("menu-pointed-creator")
+	creator._open_patron_selector()
+	await frames()
+	check(compact_frame(creator._patron_list.get_theme_stylebox("selected")) and compact_frame(creator._patron_list.get_theme_stylebox("selected_focus")),"Actual patron selector rows use pointed highlight")
+	creator._patron_popup.hide()
+	creator._open_studio(false)
+	await frames()
+	var heraldry=creator.studio
+	check(compact_frame(heraldry.tabs.get_theme_stylebox("tab_selected")) and compact_frame(heraldry.tabs.get_theme_stylebox("tab_unselected")),"Actual Heraldry tabs use pointed frames")
+	heraldry.tabs.current_tab=2
+	await capture("menu-pointed-heraldry")
+	demo._show_slots()
+	await frames()
 	demo.seed_text="42"
 	demo._start_run()
 	await frames()

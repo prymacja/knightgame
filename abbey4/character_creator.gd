@@ -193,7 +193,7 @@ func _build_ui() -> void:
 	colors.set_color("font_color", "Button", INK)
 	colors.set_color("font_color", "OptionButton", INK)
 	for state in ["normal","focus","read_only"]:
-		var well:=_panel_style(Color("191715"),Color("513e30") if state!="focus" else GOLD)
+		var well:=MenuTheme.pointed_compact(Color.TRANSPARENT if state=="focus" else Color("191715"),Color("513e30") if state!="focus" else GOLD)
 		well.content_margin_left=10
 		well.content_margin_right=10
 		colors.set_stylebox(state,"LineEdit",well)
@@ -750,8 +750,8 @@ func _build_patron_selector(colors: Theme) -> void:
 	_patron_search.text_changed.connect(func(_value: String): _populate_patron_selector())
 	_patron_list = ItemList.new()
 	_patron_list.add_theme_stylebox_override("panel", _panel_style(Color("10100f"), Color("644435")))
-	_patron_list.add_theme_stylebox_override("selected", _panel_style(Color("403322"), GOLD))
-	_patron_list.add_theme_stylebox_override("selected_focus", _panel_style(Color("403322"), GOLD))
+	_patron_list.add_theme_stylebox_override("selected", MenuTheme.pointed_compact(Color("403322"), GOLD))
+	_patron_list.add_theme_stylebox_override("selected_focus", MenuTheme.pointed_compact(Color("403322"), GOLD))
 	_patron_list.custom_minimum_size = Vector2(420, 230)
 	_patron_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_patron_list.item_selected.connect(_preview_patron_selection)

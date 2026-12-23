@@ -83,7 +83,7 @@ func open(project:Dictionary,roll:bool,original:Dictionary={}) -> void:
 	tabs.size_flags_horizontal=SIZE_EXPAND_FILL
 	tabs.add_theme_stylebox_override("panel",get_theme_stylebox("panel","PanelContainer"))
 	for state in ["selected","unselected","hovered"]:
-		var style:=MenuTheme.button(MenuTheme.SELECTED if state=="selected" else (MenuTheme.HOVER if state=="hovered" else MenuTheme.BUTTON),MenuTheme.EDGE if state=="unselected" else MenuTheme.GOLD)
+		var style:=MenuTheme.pointed_compact(MenuTheme.SELECTED if state=="selected" else (MenuTheme.HOVER if state=="hovered" else MenuTheme.BUTTON),MenuTheme.EDGE if state=="unselected" else MenuTheme.GOLD)
 		style.content_margin_left=26
 		style.content_margin_right=26
 		style.content_margin_top=8
@@ -241,8 +241,8 @@ func _gallery(slot:String,rows:Array) -> void:
 	list.icon_mode=ItemList.ICON_MODE_TOP
 	list.add_theme_font_size_override("font_size",17)
 	list.add_theme_stylebox_override("panel",get_theme_stylebox("panel","PanelContainer"))
-	list.add_theme_stylebox_override("selected",get_theme_stylebox("pressed","Button"))
-	list.add_theme_stylebox_override("selected_focus",get_theme_stylebox("pressed","Button"))
+	list.add_theme_stylebox_override("selected",MenuTheme.pointed_compact(MenuTheme.SELECTED,MenuTheme.GOLD))
+	list.add_theme_stylebox_override("selected_focus",MenuTheme.pointed_compact(MenuTheme.SELECTED,MenuTheme.GOLD))
 	list.add_theme_color_override("font_color",Color("d4c6ac"))
 	list.item_selected.connect(func(i:int):
 		if slot=="charge": i-=1
@@ -326,10 +326,9 @@ func _colors() -> void:
 				_edit())
 			swatch.tooltip_text=tone[0]
 			for state in ["normal","hover","pressed"]:
-				var box:=StyleBoxFlat.new()
-				box.bg_color=Color(tone[1])
-				box.border_color=Color("ddc28f")
-				box.set_border_width_all(0 if state=="normal" else 2)
+				var dye:=Color(tone[1])
+				var box:=MenuTheme.pointed_compact(dye,dye.darkened(.25) if state=="normal" else Color("ddc28f"))
+				box.set_content_margin_all(0.)
 				swatch.add_theme_stylebox_override(state,box)
 	for palette in PALETTES:
 		var b:=button(page,palette[0],func():

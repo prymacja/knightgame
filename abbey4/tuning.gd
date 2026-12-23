@@ -175,7 +175,7 @@ func _ready() -> void:
 	tabs.use_hidden_tabs_for_min_size = true
 	tabs.get_tab_bar().clip_tabs=false
 	for state in ["selected","unselected","hovered"]:
-		var tab_style:=_box(Color("302a22") if state=="selected" else (MenuTheme.HOVER if state=="hovered" else Color("1b1b19")),MenuTheme.GOLD if state=="hovered" else Color("665842"))
+		var tab_style:=MenuTheme.pointed_compact(Color("302a22") if state=="selected" else (MenuTheme.HOVER if state=="hovered" else Color("1b1b19")),MenuTheme.GOLD if state!="unselected" else Color("665842"))
 		tab_style.content_margin_left=8
 		tab_style.content_margin_right=8
 		tab_style.content_margin_top=7
@@ -556,9 +556,9 @@ func _build_enemy_spawner()->void:
 		cell.configure(id)
 		# A warm neutral panel makes the nearly black demon readable
 		# without changing its authored pigment or native sprite scale.
-		var card:=_box(Color("373632"),Color("615748"))
+		var card:=MenuTheme.pointed_button(Color("373632"),Color("615748"))
 		cell.add_theme_stylebox_override("normal",card)
-		cell.add_theme_stylebox_override("hover",_box(Color("494037"),MenuTheme.GOLD))
+		cell.add_theme_stylebox_override("hover",MenuTheme.pointed_button(Color("494037"),MenuTheme.GOLD))
 		cell.pressed.connect(_spawn_enemy_choice.bind(id))
 		grid.add_child(cell)
 		enemy_spawn_cells[id]=cell

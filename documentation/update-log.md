@@ -2,6 +2,10 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-23T17:29:00+01:00
+
+Completed the pointed-control audit beyond standalone buttons: Name, Cognomen, world seed and patron search inputs, all normal/read-only/focus styles, Settings and Heraldry tabs, selector highlights, dropdown hover rows, Heraldry color swatches, and enemy-spawn cards now share the pointed look. Added a 16x13 native compact shape with four-pixel taper and 10-logical-pixel tiled nine-patch margins instead of compressing the taller button mask. Preserve flat unornamented centers, exact 2x2 logical texels, existing fonts and state colors. Retain the intentionally rectangular inventory cells, window panels and slider tracks. Shared theme 38/38 headless and actual, 58/58 actual resize/fullscreen, Creator patronage 0 failures.
+
 ## 2026-12-23T17:20:00+01:00
 
 Selected C pointed-tab button frames applied throughout shared standalone menu buttons and Creator/Heraldry custom actions. Fixed 16x17 native source with symmetric tapered ends, gold bevel rim, no interior ornament pixels, two logical pixels per texel and 14px tiled nine-patch margins. Normal, hover, pressed, disabled and transparent keyboard-focus variants share cached textures; input wells, tabs, item cards, sliders and panels retain appropriate geometry. Menu theme graphical audit 29/29 verifies every button type and state against the exact silhouette, flat interior and pixel blocks. Actual resize/fullscreen 58/58; Creator patronage, Studio isolation, and inventory art passed.
