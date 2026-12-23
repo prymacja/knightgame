@@ -478,11 +478,18 @@ const CHEST_PREMIUM := ["reinforced_cuirass","reinforced_helm","mail","chestplat
 const WARDROBE_CLOTHING := ["tunic","plain_surcoat","cassock","habit","hood_up","cap"]
 const GEMS := ["amber","amethyst","ruby","emerald","diamond"]
 
-static func revised_prop_loot(kind:String,depth:int,rng:RandomNumberGenerator,locked:=false,round_shield_pool:=false)->Dictionary:
+static func revised_prop_loot(kind:String,depth:int,rng:RandomNumberGenerator,locked:=false,round_shield_pool:=false,polearm_pool:=false)->Dictionary:
 	if kind=="chest":
 		var gear:Array=CHEST_PREMIUM if locked else (CHEST_GEAR if round_shield_pool else LEGACY_CHEST_GEAR)
 		var reward:Dictionary={"gold":rng.randi_range(5,9)+depth}
-		reward[gear[rng.randi_range(0,gear.size()-1)]]=1
+		var pick:String=gear[rng.randi_range(0,gear.size()-1)]
+		# Separate rare rolls affect only newly created floors, and old
+		# save/cached reward streams remain exactly as previously generated.
+		if polearm_pool:
+			var chance:=rng.randf()
+			if chance<(.08 if locked else .025+float(depth)*.005): pick="halberd"
+			elif chance<(.20 if locked else .12+float(depth)*.005): pick="battle_axe"
+		reward[pick]=1
 		reward[["fuel","potion","torch"][rng.randi_range(0,2)]]=2 if locked else 1
 		if locked: reward[GEMS[rng.randi_range(1,GEMS.size()-1)]]=1
 		return reward
@@ -505,9 +512,9 @@ static func revised_prop_loot(kind:String,depth:int,rng:RandomNumberGenerator,lo
 	# Damaged benches, tables, chairs, stools and looms are just furniture.
 	return {}
 
-static func assign_revised_loot(prop:Dictionary,seed_value:int,depth:int,round_shield_pool:=false)->void:
+static func assign_revised_loot(prop:Dictionary,seed_value:int,depth:int,round_shield_pool:=false,polearm_pool:=false)->void:
 	var rng:=_roll(seed_value,depth,74,hash(String(prop.id)))
-	prop.loot=revised_prop_loot(prop.kind,depth,rng,prop.get("locked",false),round_shield_pool)
+	prop.loot=revised_prop_loot(prop.kind,depth,rng,prop.get("locked",false),round_shield_pool,polearm_pool)
 	prop.loot_v2=true
 
 # This post-layout pass runs on the private, duplicated plan before collision
@@ -543,7 +550,7 @@ static func apply_loot_rules(plan:Dictionary,state:Dictionary,seed_value:int,dep
 		if legacy.has(cache.id): continue
 		var cache_rng:=_roll(seed_value,depth,74,hash(String(cache.id)))
 		cache.locked=locked_ids.has(cache.id)
-		cache.loot=revised_prop_loot("chest",depth,cache_rng,cache.locked,state.get("round_shield_loot_v1",false))
+		cache.loot=revised_prop_loot("chest",depth,cache_rng,cache.locked,state.get("round_shield_loot_v1",false),state.get("polearm_loot_v1",false))
 		cache.loot_v2=true
 	for prop:Dictionary in plan.props:
 		if legacy.has(prop.id): continue
@@ -554,7 +561,7 @@ static func apply_loot_rules(plan:Dictionary,state:Dictionary,seed_value:int,dep
 			prop.loot=cache.loot.duplicate()
 			prop.loot_v2=cache.get("loot_v2",false)
 		elif prop.kind!="brazier" and prop.kind!="explorer_remains":
-			assign_revised_loot(prop,seed_value,depth,state.get("round_shield_loot_v1",false))
+			assign_revised_loot(prop,seed_value,depth,state.get("round_shield_loot_v1",false),state.get("polearm_loot_v1",false))
 
 
 static func _box_gap(box: Rect2, point: Vector2) -> float:

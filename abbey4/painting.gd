@@ -108,6 +108,12 @@ var sword_touched:Dictionary={}
 # Chronological first head contact per target. The rank combines the
 # render-call serial and native trajectory sample, not enemy list order.
 var head_touched:Dictionary={}
+var contact_points:Dictionary={}
+var follower_contact_point:=Vector2.ZERO
+var prop_contact_point:=Vector2.ZERO
+func clear_head_contacts()->void:
+	head_touched.clear()
+	contact_points.clear()
 var head_trace_serial:=0
 # The actual blade motion since the last sampled strike frame is consumed
 # once, separately from the visible lingering claw.
@@ -149,6 +155,7 @@ func overlaps_rock(p: Vector2,r: float) -> bool:
 			var point:=Vector2(x*2+1,y*2+1)
 			var local:=Vector2i((point-trace_top)*.5)
 			if (knight.spark.get_pixelv(local).a>.13 or _sword_motion_zone(local)!=Wardrobe.SwordZone.NONE or _mace_motion_hit(local)) and Geometry2D.is_point_in_polygon(point,edge):
+				prop_contact_point=point
 				return true
 	return false
 
@@ -190,7 +197,9 @@ func overlaps_prop(prop:Dictionary) -> bool:
 			if local_x<0 or local_x>=size.x: continue
 			var index:=row+local_x
 			if alpha[index*4+3]<34 and (motion.is_empty() or motion[index]<threshold): continue
-			if image.get_pixelv(Vector2i((Vector2(world_x,world_y)-sprite.position)*.5)+origin).a>.5: return true
+			if image.get_pixelv(Vector2i((Vector2(world_x,world_y)-sprite.position)*.5)+origin).a>.5:
+				prop_contact_point=Vector2(world_x,world_y)
+				return true
 	return false
 
 # Include fresh steel movement, never an old discarded fan. The game
@@ -273,6 +282,7 @@ func _trace_head_stroke(box:Rect2)->void:
 		var inv:Transform2D=data[2]
 		var region:Rect2=data[3]
 		var best:=2147483647
+		var best_point:=Vector2.ZERO
 		for p:Vector2i in contacts:
 			var order:int=contacts[p]
 			if order>=best or p.x<first.x or p.y<first.y or p.x>=last.x or p.y>=last.y: continue
@@ -280,9 +290,11 @@ func _trace_head_stroke(box:Rect2)->void:
 			var point:Vector2=inv*pixel-data[4]+region.position
 			if region.has_point(point) and body.get_bitv(Vector2i(point)):
 				best=order
+				best_point=pixel
 		if best==2147483647: continue
 		touched[enemy]=game.swing_id
 		head_touched[enemy]=Vector2i(game.swing_id,head_trace_serial*1024+best)
+		contact_points[enemy]=best_point
 		inner_touched[enemy]=game.swing_id
 
 func follower_hit_zone(model,foot:Vector2,enemy)->int:
@@ -318,6 +330,7 @@ func follower_hit_zone(model,foot:Vector2,enemy)->int:
 			if hit==0:continue
 			var point:Vector2=inv*pixel-data[4]+region.position
 			if region.has_point(point) and body.get_bitv(Vector2i(point)):
+				follower_contact_point=pixel
 				if hit==Wardrobe.SwordZone.BODY:return hit
 				zone=hit
 	return zone
@@ -334,6 +347,7 @@ func _trace_trail() -> void:
 	if head_sweep:
 		_trace_head_stroke(box)
 		return
+	var torch_jab:bool=game._strike_weapon()=="torch"
 	for enemy in enemy_poses:
 		if enemy.last_hit==game.swing_id or enemy.hp<=0:
 			continue
@@ -354,6 +368,8 @@ func _trace_trail() -> void:
 		var found_inner:=false
 		var zone:=previous if full_sword else Wardrobe.SwordZone.NONE
 		var head_rank:=2147483647
+		var first_point:=Vector2.ZERO
+		var first_gap:=INF
 		for y in range(floori(overlap.position.y/2.),ceili(overlap.end.y/2.)):
 			for x in range(floori(overlap.position.x/2.),ceili(overlap.end.x/2.)):
 				var pixel:=Vector2(x*2+1,y*2+1)
@@ -379,6 +395,11 @@ func _trace_trail() -> void:
 				var point:Vector2=inv*pixel-data[4]+region.position
 				if region.has_point(point) and body.get_bitv(Vector2i(point)):
 					found_outer=true
+					if torch_jab:
+						var gap:=center.distance_squared_to(pixel)
+						if gap<first_gap:
+							first_gap=gap
+							first_point=pixel
 					if head_sweep:
 						# Scan the whole enemy overlap for its earliest
 						# physical head sample, including skipped frames.
@@ -392,11 +413,16 @@ func _trace_trail() -> void:
 						var inner_sample:=center+(pixel-center)/INNER_SCALE
 						if box.has_point(inner_sample) and (blade.get_pixelv(Vector2i((inner_sample-trace_top)*.5)).a>.13 or _mace_motion_hit(Vector2i((inner_sample-trace_top)*.5))):
 							found_inner=true
-							break
-			if not head_sweep and (found_inner or zone==Wardrobe.SwordZone.BODY):
+							if not torch_jab: break
+			if not head_sweep and not torch_jab and (found_inner or zone==Wardrobe.SwordZone.BODY):
 				break
 		if found_outer:
 			touched[enemy]=game.swing_id
+			# A torch jab is a single direct thrust. Rank the simultaneously
+			# overlapped targets by their nearest physical contact, not list order.
+			if torch_jab:
+				contact_points[enemy]=first_point
+				head_touched[enemy]=Vector2i(game.swing_id,roundi(first_gap))
 			if full_sword: sword_touched[enemy]=Vector2i(game.swing_id,zone)
 			if head_sweep: head_touched[enemy]=Vector2i(game.swing_id,head_rank)
 		if found_inner or (head_sweep and found_outer):
@@ -551,6 +577,12 @@ func burst(at: Vector2, axis: Vector2, gold: bool) -> void:
 			tint = Color("9b2822") if i%3 else Color("5b1414")
 		var v := axis.rotated(randf_range(-.83,.83))*randf_range(55,265)
 		sparks.append({"pos":at,"v":v,"t":randf_range(0.12,0.38),"color":tint,"gold":gold})
+
+func impact_sparks(at:Vector2,axis:Vector2,count:int)->void:
+	for i in count:
+		var tint:=Color("ff9e38") if i%3 else Color("c75b20")
+		var v:=axis.rotated(randf_range(-.90,.90))*randf_range(70.,235.)
+		sparks.append({"pos":at,"v":v,"t":randf_range(.12,.32),"color":tint,"gold":true})
 
 func bleed(at:Vector2, severity:float, hit:bool) -> void:
 	paving.bleed(at,severity,hit)
@@ -1100,7 +1132,7 @@ func _draw() -> void:
 		_draw_archways(view)
 	# Mace contacts are resolved in physics before presentation, including
 	# skipped-frame samples. Re-tracing here would publish a future arc.
-	if tracing and game._strike_weapon()!="mace": _trace_trail()
+	if tracing and not game.Cut.recoils(game._strike_weapon()): _trace_trail()
 	for c in chunks:
 		draw_rect(Rect2(c.p-Vector2(c.r,2),Vector2(c.r*2.,3)),Color(0,0,0,.4))
 		if c.get("debris",false) or c.get("gore",false):
@@ -1179,7 +1211,7 @@ func _turn(tex: Texture2D, p: Vector2, facing: Vector2, clip: String, phase: flo
 		var weapon:String=game.inventory.weapon_item()
 		model.set_sword_tattering(1.-game.inventory.condition_of(weapon) if weapon in game.inventory.SHARP_ITEMS or weapon=="mace" else 0.)
 		model.lantern_lit=game.inventory.is_lit("lantern")
-		model.charged_mace=weapon=="mace" and game.swing_alt and clip.trim_prefix("Air") in ATTACK_CLIPS
+		model.charged_mace=game.Cut.charged_weapon(weapon) and game.swing_alt and clip.trim_prefix("Air") in ATTACK_CLIPS
 		model.look.merge(game.inventory.appearance,true)
 		model.equip(game.inventory.body,game.inventory.accessories)
 		if model.render(clip,frame,heading,game.clock,facing,clampf(phase*span.y-frame,0.,1.),not contact_trace_only and not game._mace_recoiling()) and game.has_regent and model==knight:
@@ -1200,12 +1232,12 @@ func _turn(tex: Texture2D, p: Vector2, facing: Vector2, clip: String, phase: flo
 			var corner:=foot-Vector2(model.ANCHOR)*2.
 			var fade:=1.-smoothstep(.705,1.,phase)
 			trace_top=corner
-			tracing=frame>=4 and fade>0. and not game._mace_recoiling() and not (clip.ends_with("Jab") and model.primary in ["sword","spear"] and frame>=13)
+			tracing=frame>=4 and fade>0. and not game._mace_recoiling() and not (clip.ends_with("Jab") and model.primary in ["sword","spear","halberd","torch"] and frame>=13)
 			# Sword and mace use their registered contact sweeps; a torch draws its own
 			# trailing flame inside the registered held part instead.
 			# A recovering sword still hits along its last contact arc. Keep
 			# that arc legible until the contact window really closes.
-			var visible_fade:=maxf(.24,fade) if (model.primary=="sword" and clip.trim_prefix("Air")!="Jab" or model.primary=="spear") and tracing else fade
+			var visible_fade:=maxf(.24,fade) if (model.primary=="sword" and clip.trim_prefix("Air")!="Jab" or model.primary in ["spear","halberd","battle_axe"]) and tracing else fade
 			var trail_alpha:float=0. if model.primary=="torch" or game._mace_recoiling() else visible_fade
 			game.light.set_shader_parameter("trail_sheet",model.sweep_texture)
 			game.light.set_shader_parameter("trail_alpha",trail_alpha)

@@ -36,7 +36,7 @@ func build(weapon:String,offhand:String,left:bool,frame:int,aim:Vector2)->void:
 		if REVERSED.has(clip):clip=REVERSED[clip]
 	pose(clip,frame,heading*2)
 	split_sword_sweep=j.cut and primary=="sword" and j.clip!="Jab"
-	tip_only_sweep=j.cut and primary in ["mace","spear"] and j.clip!="Jab"
+	tip_only_sweep=j.cut and primary in ["mace","spear","halberd","battle_axe"] and j.clip!="Jab"
 	mace_samples.clear()
 	if j.clip=="Jab":_paint_thrust()
 	elif split_sword_sweep:_prepare_sword_sweep()

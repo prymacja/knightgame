@@ -59,3 +59,9 @@ In Game Demo, open **Escape → Navigation → Item Spawner**. The catalog opens
 The Round wooden shield (`round_wooden_shield`) is an independent unique item, sold for 4 gold, available through Item Spawner and new dungeon shield drops. The explicit new-floor loot revision leaves previously seeded chest contents and partial claims unchanged. It is always unpainted oak with iron rim and a raised central boss. Its 15-row native directional rig and separately drawn 32×32 EQ icon preserve the existing pixel pitch; both hand placements, rear grip and guard presentation use the ordinary layered shield rig. It has exactly the medium wooden shield's 65-point barrier, guard movement, 1.55× permanent wear, recovery, reticle silhouette and bash force. Existing heraldic and plain heater shields remain unchanged. `tools/round_wooden_shield_test.gd` audits both hands, eight headings, material/crest exclusion and real guard behavior; `tools/shield_bash_test.gd` exercises the same knockback and contact tests for the round shield.
 
 Run `tools/lantern_toggle_test.gd` for real right-click gestures in all four valid placements, legacy and saved wick/oil state, both exact light uniforms and hot native material changes, and unchanged housing/icon alpha. Optional `-- --preview` captures actual finished EQ and dungeon lit/unlit states.
+
+## Jewelry and additional weapons
+
+The independent [jewelry atlas and accessory rules](jewelry.md) cover the plain bronze, silver and gold rings, disks and crosses, plus every registered specimen mounted in both forms. The cap of ten rings applies to the final accessory loadout; pendants retain the ordinary slot limit.
+
+Halberds and battle-axes are separate equipment IDs, with condition, ordinary hand/guard validation, independent native icon geometry and supported Studio/test-area animations. See [combat](combat.md) for action timings and the new contact behavior.

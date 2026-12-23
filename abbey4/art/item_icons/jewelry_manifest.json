@@ -1,0 +1,2057 @@
+{
+  "columns": 12,
+  "items": [
+    {
+      "id": "ring_bronze",
+      "label": "Bronze ring",
+      "price": 3,
+      "rect": [
+        0,
+        0,
+        32,
+        32
+      ],
+      "rgba_sha256": "fbc142bc889044eef71813ff1025396d87283831c59ff99a2ed4d35bf6289fba"
+    },
+    {
+      "id": "pendant_bronze",
+      "label": "Bronze pendant",
+      "price": 3,
+      "rect": [
+        32,
+        0,
+        32,
+        32
+      ],
+      "rgba_sha256": "6e4717d1c41893a6f816e63bbc4f70bda931fccafc7d0d17a67f07fb45b23363"
+    },
+    {
+      "id": "cross_bronze",
+      "label": "Bronze cross pendant",
+      "price": 3,
+      "rect": [
+        64,
+        0,
+        32,
+        32
+      ],
+      "rgba_sha256": "704fa953d42961941eb8d4f18e2e5fbf09f77f5a90325f21aa93706f9f9924cc"
+    },
+    {
+      "id": "ring_bronze_diamond",
+      "label": "Bronze diamond ring",
+      "price": 6,
+      "rect": [
+        96,
+        0,
+        32,
+        32
+      ],
+      "rgba_sha256": "92565dbb4630791451ffb4d33bcfad7bd47a9a141636d8952a8c3154f0a20b5b"
+    },
+    {
+      "id": "pendant_bronze_diamond",
+      "label": "Bronze diamond amulet",
+      "price": 6,
+      "rect": [
+        128,
+        0,
+        32,
+        32
+      ],
+      "rgba_sha256": "58862d225869170472f6cb8c4ea1d5569bdca34f66ac6d141179f72e084bfc9d"
+    },
+    {
+      "id": "ring_bronze_amethyst",
+      "label": "Bronze amethyst ring",
+      "price": 6,
+      "rect": [
+        160,
+        0,
+        32,
+        32
+      ],
+      "rgba_sha256": "f21388a344749e220918251fe425b4832ca2a951fe55797b3fe28463b62cf432"
+    },
+    {
+      "id": "pendant_bronze_amethyst",
+      "label": "Bronze amethyst amulet",
+      "price": 6,
+      "rect": [
+        192,
+        0,
+        32,
+        32
+      ],
+      "rgba_sha256": "9133f45f747f7439a95a7f175c4b24929514a14e899fb66967d73168b1b2d717"
+    },
+    {
+      "id": "ring_bronze_ruby",
+      "label": "Bronze ruby ring",
+      "price": 6,
+      "rect": [
+        224,
+        0,
+        32,
+        32
+      ],
+      "rgba_sha256": "b09972c4e02a4c87ece7c1c0e8715ef5403222a0fb37a358ce569b0ea667a38b"
+    },
+    {
+      "id": "pendant_bronze_ruby",
+      "label": "Bronze ruby amulet",
+      "price": 6,
+      "rect": [
+        256,
+        0,
+        32,
+        32
+      ],
+      "rgba_sha256": "064e0b2703e8c12ff93137d571b423fa9698e78c8c611e3c367ed96467a36771"
+    },
+    {
+      "id": "ring_bronze_emerald",
+      "label": "Bronze emerald ring",
+      "price": 6,
+      "rect": [
+        288,
+        0,
+        32,
+        32
+      ],
+      "rgba_sha256": "e23df6e303cb970df9d6330516ae29247b8d9632166b2696678caa6485fa48e6"
+    },
+    {
+      "id": "pendant_bronze_emerald",
+      "label": "Bronze emerald amulet",
+      "price": 6,
+      "rect": [
+        320,
+        0,
+        32,
+        32
+      ],
+      "rgba_sha256": "a2250c9604352a3f4a047f358dda0ec75e0dff747dc5b786481ee8308db8d0d3"
+    },
+    {
+      "id": "ring_bronze_amber",
+      "label": "Bronze amber ring",
+      "price": 4,
+      "rect": [
+        352,
+        0,
+        32,
+        32
+      ],
+      "rgba_sha256": "cd63cd5d681896a979134d4f970511a92fc6614407e2448e413d828660f68ce5"
+    },
+    {
+      "id": "pendant_bronze_amber",
+      "label": "Bronze amber amulet",
+      "price": 4,
+      "rect": [
+        0,
+        32,
+        32,
+        32
+      ],
+      "rgba_sha256": "ab673f152552d2f47c069b121aba55c86b43008b5e12f08df6d8294571cfa1b6"
+    },
+    {
+      "id": "ring_bronze_agate",
+      "label": "Bronze agate ring",
+      "price": 4,
+      "rect": [
+        32,
+        32,
+        32,
+        32
+      ],
+      "rgba_sha256": "78a90a61e8a1adce0230a0d15b74b3a4cadee1dbbd9b7e6b32a3662d25816242"
+    },
+    {
+      "id": "pendant_bronze_agate",
+      "label": "Bronze agate amulet",
+      "price": 4,
+      "rect": [
+        64,
+        32,
+        32,
+        32
+      ],
+      "rgba_sha256": "21542c26abc59dc8a06a66a125b041aefb000f6776efdc4ab4179263f2a8a872"
+    },
+    {
+      "id": "ring_bronze_bezoar",
+      "label": "Bronze bezoar stone ring",
+      "price": 4,
+      "rect": [
+        96,
+        32,
+        32,
+        32
+      ],
+      "rgba_sha256": "2fd7b99c0940dc55ced2fa5550b8363ea5b3af44acd961ba26f5a5e9ecdf403f"
+    },
+    {
+      "id": "pendant_bronze_bezoar",
+      "label": "Bronze bezoar stone amulet",
+      "price": 4,
+      "rect": [
+        128,
+        32,
+        32,
+        32
+      ],
+      "rgba_sha256": "bf9b251bae30be148fa5fff2b8cabe27eb4c1a1fc697152bc9d66a3f2d265b07"
+    },
+    {
+      "id": "ring_bronze_chalazia",
+      "label": "Bronze chalazia stone ring",
+      "price": 4,
+      "rect": [
+        160,
+        32,
+        32,
+        32
+      ],
+      "rgba_sha256": "94401bdab076085bba2221e07c885feed241f0aa27a841e2881d1f48cb8dacda"
+    },
+    {
+      "id": "pendant_bronze_chalazia",
+      "label": "Bronze chalazia stone amulet",
+      "price": 4,
+      "rect": [
+        192,
+        32,
+        32,
+        32
+      ],
+      "rgba_sha256": "c27fdd5a91214c99440eb6b4dec37321884fdffe653437fc1a73f70846ac6305"
+    },
+    {
+      "id": "ring_bronze_coral",
+      "label": "Bronze coral ring",
+      "price": 4,
+      "rect": [
+        224,
+        32,
+        32,
+        32
+      ],
+      "rgba_sha256": "2c3090150e12a57840c2fbdc7c79c15d77a644ed4835496cc522ec330cded246"
+    },
+    {
+      "id": "pendant_bronze_coral",
+      "label": "Bronze coral amulet",
+      "price": 4,
+      "rect": [
+        256,
+        32,
+        32,
+        32
+      ],
+      "rgba_sha256": "fb887dffdbf029c1e9f7ff3e808e95468b84bd817329522bdeede1537228b9f0"
+    },
+    {
+      "id": "ring_bronze_emery",
+      "label": "Bronze emery stone ring",
+      "price": 4,
+      "rect": [
+        288,
+        32,
+        32,
+        32
+      ],
+      "rgba_sha256": "ed3bab940ed1d826a12f3192ab80a1c9f688152c49c968dedd638790f16a6e5a"
+    },
+    {
+      "id": "pendant_bronze_emery",
+      "label": "Bronze emery stone amulet",
+      "price": 4,
+      "rect": [
+        320,
+        32,
+        32,
+        32
+      ],
+      "rgba_sha256": "318a5548b43ef97d21ea14af3181d43c8d7277e7baae57a763283b8ccb38f070"
+    },
+    {
+      "id": "ring_bronze_eumetis",
+      "label": "Bronze eumetis stone ring",
+      "price": 4,
+      "rect": [
+        352,
+        32,
+        32,
+        32
+      ],
+      "rgba_sha256": "1ae05de4591e401089362bef1009de295e8a04877aae872272e7b7ddd0bff27d"
+    },
+    {
+      "id": "pendant_bronze_eumetis",
+      "label": "Bronze eumetis stone amulet",
+      "price": 4,
+      "rect": [
+        0,
+        64,
+        32,
+        32
+      ],
+      "rgba_sha256": "c2d8e0e488da5c8dc3992a2a2284390efd303706c001944ec2437ceadcb62ce1"
+    },
+    {
+      "id": "ring_bronze_fire_stones",
+      "label": "Bronze fire stones ring",
+      "price": 4,
+      "rect": [
+        32,
+        64,
+        32,
+        32
+      ],
+      "rgba_sha256": "ab5be11a2eb2b673bd0d932fc6a5424ab0d8cceac2762c01a5d0f9c675c9e098"
+    },
+    {
+      "id": "pendant_bronze_fire_stones",
+      "label": "Bronze fire stones amulet",
+      "price": 4,
+      "rect": [
+        64,
+        64,
+        32,
+        32
+      ],
+      "rgba_sha256": "15be79b0379b5ad04e961990b9df09a3e310f4b9af6b3ea5e710e2f370836173"
+    },
+    {
+      "id": "ring_bronze_haematite",
+      "label": "Bronze hematite stone ring",
+      "price": 4,
+      "rect": [
+        96,
+        64,
+        32,
+        32
+      ],
+      "rgba_sha256": "c6af85cdcb1a24c1ea3dba749c42a6f2958fa7883dbd0665f868c2429b6a2600"
+    },
+    {
+      "id": "pendant_bronze_haematite",
+      "label": "Bronze hematite stone amulet",
+      "price": 4,
+      "rect": [
+        128,
+        64,
+        32,
+        32
+      ],
+      "rgba_sha256": "09eedf2a1ebb355548f8e2ea59de45a7fd95541d0f99a4c58b4ed7f5b1a6769b"
+    },
+    {
+      "id": "ring_bronze_heliotrope",
+      "label": "Bronze heliotrope stone ring",
+      "price": 4,
+      "rect": [
+        160,
+        64,
+        32,
+        32
+      ],
+      "rgba_sha256": "a8e4adc9bdb227fa207103a68b36eb352a02fe8d9b25f17997af06ab9696806c"
+    },
+    {
+      "id": "pendant_bronze_heliotrope",
+      "label": "Bronze heliotrope stone amulet",
+      "price": 4,
+      "rect": [
+        192,
+        64,
+        32,
+        32
+      ],
+      "rgba_sha256": "96f47a628ba04e14b525e150b6bb3dae5964a69cfbad3bc809f1424237a7980d"
+    },
+    {
+      "id": "ring_bronze_jasper",
+      "label": "Bronze jasper ring",
+      "price": 4,
+      "rect": [
+        224,
+        64,
+        32,
+        32
+      ],
+      "rgba_sha256": "fead096e7b40205a0732aa592fdd539a901c08ada1caecec95273089ef5fe4a1"
+    },
+    {
+      "id": "pendant_bronze_jasper",
+      "label": "Bronze jasper amulet",
+      "price": 4,
+      "rect": [
+        256,
+        64,
+        32,
+        32
+      ],
+      "rgba_sha256": "77f531c668a2c72900c3e778019febb7e5353dc6e2de99fe00b9ba0e776b905f"
+    },
+    {
+      "id": "ring_bronze_nusae",
+      "label": "Bronze nusae stone ring",
+      "price": 4,
+      "rect": [
+        288,
+        64,
+        32,
+        32
+      ],
+      "rgba_sha256": "9731e1dbeb72d971560386c3feb1a2af40e5e898af1607f245bd96975125315d"
+    },
+    {
+      "id": "pendant_bronze_nusae",
+      "label": "Bronze nusae stone amulet",
+      "price": 4,
+      "rect": [
+        320,
+        64,
+        32,
+        32
+      ],
+      "rgba_sha256": "736d7e416d73d6a69f21c1412372b9b5a17d00a8c1676abbcb652826ac088407"
+    },
+    {
+      "id": "ring_bronze_onyx",
+      "label": "Bronze onyx ring",
+      "price": 4,
+      "rect": [
+        352,
+        64,
+        32,
+        32
+      ],
+      "rgba_sha256": "ee9323a992c0af8230df01c23b9f1312e80964b9f23b3503958ef7043f475c7f"
+    },
+    {
+      "id": "pendant_bronze_onyx",
+      "label": "Bronze onyx amulet",
+      "price": 4,
+      "rect": [
+        0,
+        96,
+        32,
+        32
+      ],
+      "rgba_sha256": "106fca5e827fb835b51be42227aa276388a5ab9d2990e340bb2471b7358ce7cc"
+    },
+    {
+      "id": "ring_bronze_pontica",
+      "label": "Bronze pontica stone ring",
+      "price": 4,
+      "rect": [
+        32,
+        96,
+        32,
+        32
+      ],
+      "rgba_sha256": "a6e29d81221f01884891c6a896f864eff3875db893a97e10dedfdacc99794d98"
+    },
+    {
+      "id": "pendant_bronze_pontica",
+      "label": "Bronze pontica stone amulet",
+      "price": 4,
+      "rect": [
+        64,
+        96,
+        32,
+        32
+      ],
+      "rgba_sha256": "99fe21a4aa51860b8d18b5dfd6d2057ad4249455422a8a80fb453e7d11f98217"
+    },
+    {
+      "id": "ring_bronze_pyrites",
+      "label": "Bronze pyrite stone ring",
+      "price": 4,
+      "rect": [
+        96,
+        96,
+        32,
+        32
+      ],
+      "rgba_sha256": "4891cc2b5365ddd2c34fa004f2fc5f6563187cd819eb160d41273f8e7d1d81ea"
+    },
+    {
+      "id": "pendant_bronze_pyrites",
+      "label": "Bronze pyrite stone amulet",
+      "price": 4,
+      "rect": [
+        128,
+        96,
+        32,
+        32
+      ],
+      "rgba_sha256": "cae0d35556eaae5a56dda7330a237483e3b8f344bad2eed4884daa2692958c9c"
+    },
+    {
+      "id": "ring_bronze_sapphire",
+      "label": "Bronze sapphire ring",
+      "price": 6,
+      "rect": [
+        160,
+        96,
+        32,
+        32
+      ],
+      "rgba_sha256": "a3f22b500213c4fb8ad2df93cd8f5a0a638bb018607c1fba1b88ecffc59bdbf1"
+    },
+    {
+      "id": "pendant_bronze_sapphire",
+      "label": "Bronze sapphire amulet",
+      "price": 6,
+      "rect": [
+        192,
+        96,
+        32,
+        32
+      ],
+      "rgba_sha256": "de6e19dfbe616b740360f0850cc99e8685a628b1e2ed3a226f4f61db20e25bd6"
+    },
+    {
+      "id": "ring_bronze_sarcophagus",
+      "label": "Bronze sarcophagus stone ring",
+      "price": 4,
+      "rect": [
+        224,
+        96,
+        32,
+        32
+      ],
+      "rgba_sha256": "8fdb94a808faf714ac3fc68eafdbc517924be995a48c1f92d5f3467caf444776"
+    },
+    {
+      "id": "pendant_bronze_sarcophagus",
+      "label": "Bronze sarcophagus stone amulet",
+      "price": 4,
+      "rect": [
+        256,
+        96,
+        32,
+        32
+      ],
+      "rgba_sha256": "5868a03d6c917ac90b8f15203990eacc8e49697731149d0cc7a8607fd807a2c3"
+    },
+    {
+      "id": "ring_bronze_sard",
+      "label": "Bronze sard stone ring",
+      "price": 4,
+      "rect": [
+        288,
+        96,
+        32,
+        32
+      ],
+      "rgba_sha256": "f7fd350b228a196bb49b7221172cb080e1daeb5b276711bdde1d4d439582e850"
+    },
+    {
+      "id": "pendant_bronze_sard",
+      "label": "Bronze sard stone amulet",
+      "price": 4,
+      "rect": [
+        320,
+        96,
+        32,
+        32
+      ],
+      "rgba_sha256": "89a114bdf8f23015da8b084c360dabb3a717bbb0bf79086f75c1535eaae525a1"
+    },
+    {
+      "id": "ring_bronze_sardonyx",
+      "label": "Bronze sardonyx stone ring",
+      "price": 4,
+      "rect": [
+        352,
+        96,
+        32,
+        32
+      ],
+      "rgba_sha256": "c7b02063d38fd552244721be70f2a8c95e970799bc5b974610a004f15a710f9f"
+    },
+    {
+      "id": "pendant_bronze_sardonyx",
+      "label": "Bronze sardonyx stone amulet",
+      "price": 4,
+      "rect": [
+        0,
+        128,
+        32,
+        32
+      ],
+      "rgba_sha256": "7dd8520ea6add6f66321bd1b29c2c7ae541f9e69c0923a752cfb2b6a97ddf0eb"
+    },
+    {
+      "id": "ring_bronze_sideritis",
+      "label": "Bronze sideritis stone ring",
+      "price": 4,
+      "rect": [
+        32,
+        128,
+        32,
+        32
+      ],
+      "rgba_sha256": "d0453f939166bbdf82cb58daa595db53baeb3a36723011a33b09c5901edc8fa9"
+    },
+    {
+      "id": "pendant_bronze_sideritis",
+      "label": "Bronze sideritis stone amulet",
+      "price": 4,
+      "rect": [
+        64,
+        128,
+        32,
+        32
+      ],
+      "rgba_sha256": "3bd36f9733df9165a292c6ce90fb5f9a93e0361750f0cab29d8cf125dcd65697"
+    },
+    {
+      "id": "ring_bronze_thirsitis",
+      "label": "Bronze thirsitis stone ring",
+      "price": 4,
+      "rect": [
+        96,
+        128,
+        32,
+        32
+      ],
+      "rgba_sha256": "a1adf568f2e781d90f5c367220b7250ee9713cc1d68f78b4208510cffc284ac8"
+    },
+    {
+      "id": "pendant_bronze_thirsitis",
+      "label": "Bronze thirsitis stone amulet",
+      "price": 4,
+      "rect": [
+        128,
+        128,
+        32,
+        32
+      ],
+      "rgba_sha256": "766178ffe6f241ff9d19e4fdb48dfd54895b4fa2c751c39ba58890aaa0dc992f"
+    },
+    {
+      "id": "ring_bronze_topaz",
+      "label": "Bronze topaz ring",
+      "price": 6,
+      "rect": [
+        160,
+        128,
+        32,
+        32
+      ],
+      "rgba_sha256": "0a0df03a7681c74d48c0b097461690d5558f315a8f98fd099ee00ce07585544f"
+    },
+    {
+      "id": "pendant_bronze_topaz",
+      "label": "Bronze topaz amulet",
+      "price": 6,
+      "rect": [
+        192,
+        128,
+        32,
+        32
+      ],
+      "rgba_sha256": "65d369327cf7b2f074887f5a4c9a957e139e5eafa2219e8d4ed92cc8377eb8c3"
+    },
+    {
+      "id": "ring_bronze_turquoise",
+      "label": "Bronze turquoise ring",
+      "price": 4,
+      "rect": [
+        224,
+        128,
+        32,
+        32
+      ],
+      "rgba_sha256": "c8f6fd12f081fe33f1d4f1bf243dcc7b7aefa3419953025ac7b8030270d21716"
+    },
+    {
+      "id": "pendant_bronze_turquoise",
+      "label": "Bronze turquoise amulet",
+      "price": 4,
+      "rect": [
+        256,
+        128,
+        32,
+        32
+      ],
+      "rgba_sha256": "1bb3c538eb1328c6e4b9ded44abe8b007f4f0f1423e0d24abcd516b44c097ff6"
+    },
+    {
+      "id": "ring_silver",
+      "label": "Silver ring",
+      "price": 5,
+      "rect": [
+        288,
+        128,
+        32,
+        32
+      ],
+      "rgba_sha256": "698a868acc78439cb437abc00d08532a6e515a9a3ac5c7ec8700dbe5b69886a3"
+    },
+    {
+      "id": "pendant_silver",
+      "label": "Silver pendant",
+      "price": 5,
+      "rect": [
+        320,
+        128,
+        32,
+        32
+      ],
+      "rgba_sha256": "c5eac3344624697b742b94ffcff43fac36dc9da22ab81c226e377fd9973081c2"
+    },
+    {
+      "id": "cross_silver",
+      "label": "Silver cross pendant",
+      "price": 5,
+      "rect": [
+        352,
+        128,
+        32,
+        32
+      ],
+      "rgba_sha256": "14e4a152c0cf8c036654d69a41cf992fc735eb77adb9f61fdd402374123f1a7e"
+    },
+    {
+      "id": "ring_silver_diamond",
+      "label": "Silver diamond ring",
+      "price": 8,
+      "rect": [
+        0,
+        160,
+        32,
+        32
+      ],
+      "rgba_sha256": "95085e4d597487b630074832bcee900608c5cc9fc1ecc15ccd8c501c0526bf65"
+    },
+    {
+      "id": "pendant_silver_diamond",
+      "label": "Silver diamond amulet",
+      "price": 8,
+      "rect": [
+        32,
+        160,
+        32,
+        32
+      ],
+      "rgba_sha256": "99868c719f86c1b83be3d904eea74c63c06bc13eeaa1b2db1c376076de489dea"
+    },
+    {
+      "id": "ring_silver_amethyst",
+      "label": "Silver amethyst ring",
+      "price": 8,
+      "rect": [
+        64,
+        160,
+        32,
+        32
+      ],
+      "rgba_sha256": "0716f30f108ff2a9c9b99ab81ee082a0f55690f6f8ae96aa5af166a83d1d90e6"
+    },
+    {
+      "id": "pendant_silver_amethyst",
+      "label": "Silver amethyst amulet",
+      "price": 8,
+      "rect": [
+        96,
+        160,
+        32,
+        32
+      ],
+      "rgba_sha256": "3a7d95c3e67e1cc1375e509ae0d24d4075b3a624e67f071a54ae97aaec5d668c"
+    },
+    {
+      "id": "ring_silver_ruby",
+      "label": "Silver ruby ring",
+      "price": 8,
+      "rect": [
+        128,
+        160,
+        32,
+        32
+      ],
+      "rgba_sha256": "bcd1deb5dded7deec7fed6f14b6d1fe1351667d3a5c34ba73bebc0840c932bc1"
+    },
+    {
+      "id": "pendant_silver_ruby",
+      "label": "Silver ruby amulet",
+      "price": 8,
+      "rect": [
+        160,
+        160,
+        32,
+        32
+      ],
+      "rgba_sha256": "cdda298db6cc33451a53f05c93628b720a4777103535f99ff9a7aca34aa2d4c1"
+    },
+    {
+      "id": "ring_silver_emerald",
+      "label": "Silver emerald ring",
+      "price": 8,
+      "rect": [
+        192,
+        160,
+        32,
+        32
+      ],
+      "rgba_sha256": "352a528c121ebccc16efd0d7c87e5f0defa890bc87d37a0a5a1f0356381af051"
+    },
+    {
+      "id": "pendant_silver_emerald",
+      "label": "Silver emerald amulet",
+      "price": 8,
+      "rect": [
+        224,
+        160,
+        32,
+        32
+      ],
+      "rgba_sha256": "ebda832b2ed79634ac1d8bed47ba125249a9853e8b978318af2ea099e09f0ed1"
+    },
+    {
+      "id": "ring_silver_amber",
+      "label": "Silver amber ring",
+      "price": 6,
+      "rect": [
+        256,
+        160,
+        32,
+        32
+      ],
+      "rgba_sha256": "6a9dc046c5d1bc8eb40c690a7a9880c2a664d1acccad436b54e881a946fdf801"
+    },
+    {
+      "id": "pendant_silver_amber",
+      "label": "Silver amber amulet",
+      "price": 6,
+      "rect": [
+        288,
+        160,
+        32,
+        32
+      ],
+      "rgba_sha256": "37756d165d015138516398d6ef87f1e84706ca296467ce6802801f10a5b84be6"
+    },
+    {
+      "id": "ring_silver_agate",
+      "label": "Silver agate ring",
+      "price": 6,
+      "rect": [
+        320,
+        160,
+        32,
+        32
+      ],
+      "rgba_sha256": "d280b3bd59ed0178cd8c2121a93e86ab035f9ee6ba72f0819c071f8128a62587"
+    },
+    {
+      "id": "pendant_silver_agate",
+      "label": "Silver agate amulet",
+      "price": 6,
+      "rect": [
+        352,
+        160,
+        32,
+        32
+      ],
+      "rgba_sha256": "a809a19e35bb5fc527b2e72b05a90988a952e785c965e552af5ed91674175979"
+    },
+    {
+      "id": "ring_silver_bezoar",
+      "label": "Silver bezoar stone ring",
+      "price": 6,
+      "rect": [
+        0,
+        192,
+        32,
+        32
+      ],
+      "rgba_sha256": "4a6a2fb77bafadda95eede53ce39e71d00dd8c511359250d229d7d210dea6beb"
+    },
+    {
+      "id": "pendant_silver_bezoar",
+      "label": "Silver bezoar stone amulet",
+      "price": 6,
+      "rect": [
+        32,
+        192,
+        32,
+        32
+      ],
+      "rgba_sha256": "7fc5fde328fa9c3ec2c4deb342702b207cc052a11aafd2ed28b8ecf000246608"
+    },
+    {
+      "id": "ring_silver_chalazia",
+      "label": "Silver chalazia stone ring",
+      "price": 6,
+      "rect": [
+        64,
+        192,
+        32,
+        32
+      ],
+      "rgba_sha256": "8688482c7970ec803fc07f82b5c64ee5bb625914af7f4be2aa07cbb84ff33734"
+    },
+    {
+      "id": "pendant_silver_chalazia",
+      "label": "Silver chalazia stone amulet",
+      "price": 6,
+      "rect": [
+        96,
+        192,
+        32,
+        32
+      ],
+      "rgba_sha256": "b879977c815aa5f4fc93bac397b628970c8f7c55dd7c351f22f32c53887f1536"
+    },
+    {
+      "id": "ring_silver_coral",
+      "label": "Silver coral ring",
+      "price": 6,
+      "rect": [
+        128,
+        192,
+        32,
+        32
+      ],
+      "rgba_sha256": "f245869438bad91ab674451f990d016aa380905c49f3e428e2cdd27f7bcde080"
+    },
+    {
+      "id": "pendant_silver_coral",
+      "label": "Silver coral amulet",
+      "price": 6,
+      "rect": [
+        160,
+        192,
+        32,
+        32
+      ],
+      "rgba_sha256": "5c0c7ebb0359c97fe75de356a744b64aa0e5fd3ef62cde3d764236232e26c017"
+    },
+    {
+      "id": "ring_silver_emery",
+      "label": "Silver emery stone ring",
+      "price": 6,
+      "rect": [
+        192,
+        192,
+        32,
+        32
+      ],
+      "rgba_sha256": "905396b5c25a8c57aac79dd80555de0056503526e7e0f94d7f2c7e83eecc7d54"
+    },
+    {
+      "id": "pendant_silver_emery",
+      "label": "Silver emery stone amulet",
+      "price": 6,
+      "rect": [
+        224,
+        192,
+        32,
+        32
+      ],
+      "rgba_sha256": "60aa040fee86bb27e058a86a4d47513c320d679452723b276785c22ed5d46fc8"
+    },
+    {
+      "id": "ring_silver_eumetis",
+      "label": "Silver eumetis stone ring",
+      "price": 6,
+      "rect": [
+        256,
+        192,
+        32,
+        32
+      ],
+      "rgba_sha256": "7f9ab1be8171621cf5c49245898cb5de954404e5574ae82319666c2dec219d00"
+    },
+    {
+      "id": "pendant_silver_eumetis",
+      "label": "Silver eumetis stone amulet",
+      "price": 6,
+      "rect": [
+        288,
+        192,
+        32,
+        32
+      ],
+      "rgba_sha256": "e6c549f6357c149bc2c364fd36b3e3f49659e0f75f64ca1a830b60d6c41457f7"
+    },
+    {
+      "id": "ring_silver_fire_stones",
+      "label": "Silver fire stones ring",
+      "price": 6,
+      "rect": [
+        320,
+        192,
+        32,
+        32
+      ],
+      "rgba_sha256": "ad7b2242af0aca77c19026a7d873faef28af7c48c6442b5c61663a28ffbea4ae"
+    },
+    {
+      "id": "pendant_silver_fire_stones",
+      "label": "Silver fire stones amulet",
+      "price": 6,
+      "rect": [
+        352,
+        192,
+        32,
+        32
+      ],
+      "rgba_sha256": "20493ac07e6809ea7fa031bc8fb42e16044a4a6cdfcbc5357ed099a6a022039e"
+    },
+    {
+      "id": "ring_silver_haematite",
+      "label": "Silver hematite stone ring",
+      "price": 6,
+      "rect": [
+        0,
+        224,
+        32,
+        32
+      ],
+      "rgba_sha256": "ecfdd104a095d1d9746eec2f592d1512a35be5b7877d9445616fd073a5ef7738"
+    },
+    {
+      "id": "pendant_silver_haematite",
+      "label": "Silver hematite stone amulet",
+      "price": 6,
+      "rect": [
+        32,
+        224,
+        32,
+        32
+      ],
+      "rgba_sha256": "927bdb4685b15a32a0ac4c78de06b466126bf5311821eeafa9312e567a68385b"
+    },
+    {
+      "id": "ring_silver_heliotrope",
+      "label": "Silver heliotrope stone ring",
+      "price": 6,
+      "rect": [
+        64,
+        224,
+        32,
+        32
+      ],
+      "rgba_sha256": "c43ed89c87662a52190f17c6f017556aac91943b592a63c60adce8a0172ed0da"
+    },
+    {
+      "id": "pendant_silver_heliotrope",
+      "label": "Silver heliotrope stone amulet",
+      "price": 6,
+      "rect": [
+        96,
+        224,
+        32,
+        32
+      ],
+      "rgba_sha256": "dee27a9fc90134ccf4f310d00170ae6865543472960a0ddfcc838f5cacf2f751"
+    },
+    {
+      "id": "ring_silver_jasper",
+      "label": "Silver jasper ring",
+      "price": 6,
+      "rect": [
+        128,
+        224,
+        32,
+        32
+      ],
+      "rgba_sha256": "43fb7dc94707bb5c383c390dc101ffd864662e588426eddb8869470c02eb114c"
+    },
+    {
+      "id": "pendant_silver_jasper",
+      "label": "Silver jasper amulet",
+      "price": 6,
+      "rect": [
+        160,
+        224,
+        32,
+        32
+      ],
+      "rgba_sha256": "4bae74b82f77e6d429b0f95075b203b56c8ebaeaf46c6bcfab551d0d9cdb2b54"
+    },
+    {
+      "id": "ring_silver_nusae",
+      "label": "Silver nusae stone ring",
+      "price": 6,
+      "rect": [
+        192,
+        224,
+        32,
+        32
+      ],
+      "rgba_sha256": "a8af0b7d873be44f6962584fb76638756d6f7c217e8030c33419ccf18cdc43a0"
+    },
+    {
+      "id": "pendant_silver_nusae",
+      "label": "Silver nusae stone amulet",
+      "price": 6,
+      "rect": [
+        224,
+        224,
+        32,
+        32
+      ],
+      "rgba_sha256": "193a241ad3d849a8aa0e02744d748dc53ea1780249cf3d89cf98bfb3c75d5c09"
+    },
+    {
+      "id": "ring_silver_onyx",
+      "label": "Silver onyx ring",
+      "price": 6,
+      "rect": [
+        256,
+        224,
+        32,
+        32
+      ],
+      "rgba_sha256": "9b3ae02a36334a4d9f8d0805c80200228db6746ad7900ea71f9b5c1249fce429"
+    },
+    {
+      "id": "pendant_silver_onyx",
+      "label": "Silver onyx amulet",
+      "price": 6,
+      "rect": [
+        288,
+        224,
+        32,
+        32
+      ],
+      "rgba_sha256": "00b578aa2245734075f71598ea479d34bbafba163010ca20d6752448226b59fa"
+    },
+    {
+      "id": "ring_silver_pontica",
+      "label": "Silver pontica stone ring",
+      "price": 6,
+      "rect": [
+        320,
+        224,
+        32,
+        32
+      ],
+      "rgba_sha256": "872377b58eb32b5cc72a2a7589585b2c69f64b2b80c1df41fe2aff222d76d91c"
+    },
+    {
+      "id": "pendant_silver_pontica",
+      "label": "Silver pontica stone amulet",
+      "price": 6,
+      "rect": [
+        352,
+        224,
+        32,
+        32
+      ],
+      "rgba_sha256": "90d44727063fead8fe62382bf9e403ec7efdccf2f5c55dfd96f0f15a93af0e3d"
+    },
+    {
+      "id": "ring_silver_pyrites",
+      "label": "Silver pyrite stone ring",
+      "price": 6,
+      "rect": [
+        0,
+        256,
+        32,
+        32
+      ],
+      "rgba_sha256": "8899dc87f8f4e3ae17df5af1f4cf96f0d9112fcb6dbe013c62bcd2e3b778accf"
+    },
+    {
+      "id": "pendant_silver_pyrites",
+      "label": "Silver pyrite stone amulet",
+      "price": 6,
+      "rect": [
+        32,
+        256,
+        32,
+        32
+      ],
+      "rgba_sha256": "53fa664d5fcce8d0f1852e13e3af9fcbeb75045220117769e7427303a4001131"
+    },
+    {
+      "id": "ring_silver_sapphire",
+      "label": "Silver sapphire ring",
+      "price": 8,
+      "rect": [
+        64,
+        256,
+        32,
+        32
+      ],
+      "rgba_sha256": "1d4695ab8820b36c650283562da8954a1f00c5681d5269d68b62f753f2ed461d"
+    },
+    {
+      "id": "pendant_silver_sapphire",
+      "label": "Silver sapphire amulet",
+      "price": 8,
+      "rect": [
+        96,
+        256,
+        32,
+        32
+      ],
+      "rgba_sha256": "63eeb1966f2719355e929d91c8e3985de193d5ca2802893492a328be0e7d62ca"
+    },
+    {
+      "id": "ring_silver_sarcophagus",
+      "label": "Silver sarcophagus stone ring",
+      "price": 6,
+      "rect": [
+        128,
+        256,
+        32,
+        32
+      ],
+      "rgba_sha256": "6c3116abb0492dc51e29938af64ff1ec5b7625f2cfee5df7f100c92c32bef4de"
+    },
+    {
+      "id": "pendant_silver_sarcophagus",
+      "label": "Silver sarcophagus stone amulet",
+      "price": 6,
+      "rect": [
+        160,
+        256,
+        32,
+        32
+      ],
+      "rgba_sha256": "586458a32f467fb9c729e465f494109c09fb9d806f129f75e0d53c3965f58955"
+    },
+    {
+      "id": "ring_silver_sard",
+      "label": "Silver sard stone ring",
+      "price": 6,
+      "rect": [
+        192,
+        256,
+        32,
+        32
+      ],
+      "rgba_sha256": "20354970bf92447f8b6c99740eda267692b9cf9a0010e4344b3840d355fd6876"
+    },
+    {
+      "id": "pendant_silver_sard",
+      "label": "Silver sard stone amulet",
+      "price": 6,
+      "rect": [
+        224,
+        256,
+        32,
+        32
+      ],
+      "rgba_sha256": "5dbc79349e7e31a649702914597fde9311fa5604e896f20a9d0630c44a634f7a"
+    },
+    {
+      "id": "ring_silver_sardonyx",
+      "label": "Silver sardonyx stone ring",
+      "price": 6,
+      "rect": [
+        256,
+        256,
+        32,
+        32
+      ],
+      "rgba_sha256": "ee1ba57c0e011eeb8fecf21d3917f004b823655d05cf878d7427e5ce614159be"
+    },
+    {
+      "id": "pendant_silver_sardonyx",
+      "label": "Silver sardonyx stone amulet",
+      "price": 6,
+      "rect": [
+        288,
+        256,
+        32,
+        32
+      ],
+      "rgba_sha256": "e68f4581f11d766e583d0b08a78bcd925fe516fab1a25fe518c209be6fff6567"
+    },
+    {
+      "id": "ring_silver_sideritis",
+      "label": "Silver sideritis stone ring",
+      "price": 6,
+      "rect": [
+        320,
+        256,
+        32,
+        32
+      ],
+      "rgba_sha256": "1dfe1b098b8872fbbe30bf511906ec6fdfec01bc129b6186d83339d4b66dcc9b"
+    },
+    {
+      "id": "pendant_silver_sideritis",
+      "label": "Silver sideritis stone amulet",
+      "price": 6,
+      "rect": [
+        352,
+        256,
+        32,
+        32
+      ],
+      "rgba_sha256": "2e423e7b3dd58eea4f9fb46c5f2a6a19ebdac488bbcf5cee64830fa44c43e4f5"
+    },
+    {
+      "id": "ring_silver_thirsitis",
+      "label": "Silver thirsitis stone ring",
+      "price": 6,
+      "rect": [
+        0,
+        288,
+        32,
+        32
+      ],
+      "rgba_sha256": "2d34f4d51b228c8fb1542439318826008d57fffe09fafdc844d18371b1e5fe79"
+    },
+    {
+      "id": "pendant_silver_thirsitis",
+      "label": "Silver thirsitis stone amulet",
+      "price": 6,
+      "rect": [
+        32,
+        288,
+        32,
+        32
+      ],
+      "rgba_sha256": "d9a2865ef6bb58fbc6fab83673a9671ddc0b5b5a955057fea9bc13fee921f24f"
+    },
+    {
+      "id": "ring_silver_topaz",
+      "label": "Silver topaz ring",
+      "price": 8,
+      "rect": [
+        64,
+        288,
+        32,
+        32
+      ],
+      "rgba_sha256": "e1119a9da4634cf718fb7e250d6e66851b98ec51d84d27c18c8888bb0bab7beb"
+    },
+    {
+      "id": "pendant_silver_topaz",
+      "label": "Silver topaz amulet",
+      "price": 8,
+      "rect": [
+        96,
+        288,
+        32,
+        32
+      ],
+      "rgba_sha256": "518ac8f8dabe903966627d179928e9d335cab35d081a0875dcc7e22f2f8c0fcd"
+    },
+    {
+      "id": "ring_silver_turquoise",
+      "label": "Silver turquoise ring",
+      "price": 6,
+      "rect": [
+        128,
+        288,
+        32,
+        32
+      ],
+      "rgba_sha256": "5edf0aab069780036fe18ad47b7b4b475c44391da4ad62622d01d61314d0ef60"
+    },
+    {
+      "id": "pendant_silver_turquoise",
+      "label": "Silver turquoise amulet",
+      "price": 6,
+      "rect": [
+        160,
+        288,
+        32,
+        32
+      ],
+      "rgba_sha256": "2aafb011ea64b64d85e53b7e1a49aaab83a473e763b93abfbaa1b663d4e9cef5"
+    },
+    {
+      "id": "ring_gold",
+      "label": "Gold ring",
+      "price": 9,
+      "rect": [
+        192,
+        288,
+        32,
+        32
+      ],
+      "rgba_sha256": "3f8d4766d9ff9e596730af07ebd26d2892da9e3aafd332ffdf8cb835230d367b"
+    },
+    {
+      "id": "pendant_gold",
+      "label": "Gold pendant",
+      "price": 9,
+      "rect": [
+        224,
+        288,
+        32,
+        32
+      ],
+      "rgba_sha256": "2e9829002aba346a373aeaaf8bb3db6d5a1460a62bbd4d3175d5a87b5d6e1329"
+    },
+    {
+      "id": "cross_gold",
+      "label": "Gold cross pendant",
+      "price": 9,
+      "rect": [
+        256,
+        288,
+        32,
+        32
+      ],
+      "rgba_sha256": "15c4e2075b0e6e4d17127756abc7c526a9532f54c05975c8b93f27ca5a15f4a8"
+    },
+    {
+      "id": "ring_gold_diamond",
+      "label": "Gold diamond ring",
+      "price": 12,
+      "rect": [
+        288,
+        288,
+        32,
+        32
+      ],
+      "rgba_sha256": "70696bce70c8c302b2c26e43ea96c9e2c61f1a48c9a0af73e3e7169fd3670320"
+    },
+    {
+      "id": "pendant_gold_diamond",
+      "label": "Gold diamond amulet",
+      "price": 12,
+      "rect": [
+        320,
+        288,
+        32,
+        32
+      ],
+      "rgba_sha256": "7d0df2765db1cce724733e1c1be5961403fb52c5eef35c0d354869698c3392d2"
+    },
+    {
+      "id": "ring_gold_amethyst",
+      "label": "Gold amethyst ring",
+      "price": 12,
+      "rect": [
+        352,
+        288,
+        32,
+        32
+      ],
+      "rgba_sha256": "37327153306ced3530a3dfa12e67ebfb7d60c859e97349ee07af4d2767a0589e"
+    },
+    {
+      "id": "pendant_gold_amethyst",
+      "label": "Gold amethyst amulet",
+      "price": 12,
+      "rect": [
+        0,
+        320,
+        32,
+        32
+      ],
+      "rgba_sha256": "4ec19db7c34ca5dd243bd353cd76602d2a1a46421220a8dfd8a7bfbb4e301cd0"
+    },
+    {
+      "id": "ring_gold_ruby",
+      "label": "Gold ruby ring",
+      "price": 12,
+      "rect": [
+        32,
+        320,
+        32,
+        32
+      ],
+      "rgba_sha256": "61d88b67724281209f941820a669bc450dc9f496686d22b429cd18f65660e135"
+    },
+    {
+      "id": "pendant_gold_ruby",
+      "label": "Gold ruby amulet",
+      "price": 12,
+      "rect": [
+        64,
+        320,
+        32,
+        32
+      ],
+      "rgba_sha256": "d9aab1b04ae2c1ad01aae179b6b82708c3b1559e61a68e6bf3634e16fe99f8a0"
+    },
+    {
+      "id": "ring_gold_emerald",
+      "label": "Gold emerald ring",
+      "price": 12,
+      "rect": [
+        96,
+        320,
+        32,
+        32
+      ],
+      "rgba_sha256": "1199cc59c555e6da00ad4f51c2529a15079844a76379d4fbee89629da312f136"
+    },
+    {
+      "id": "pendant_gold_emerald",
+      "label": "Gold emerald amulet",
+      "price": 12,
+      "rect": [
+        128,
+        320,
+        32,
+        32
+      ],
+      "rgba_sha256": "92718b5a12706d5b78e126a018a77d26b15cb774fcc3620eb03dae0702e20995"
+    },
+    {
+      "id": "ring_gold_amber",
+      "label": "Gold amber ring",
+      "price": 10,
+      "rect": [
+        160,
+        320,
+        32,
+        32
+      ],
+      "rgba_sha256": "a8dc68ec3ea74c93fd6399fe5ed0eb300a749866c4bb26d18cdcdcaf30915f21"
+    },
+    {
+      "id": "pendant_gold_amber",
+      "label": "Gold amber amulet",
+      "price": 10,
+      "rect": [
+        192,
+        320,
+        32,
+        32
+      ],
+      "rgba_sha256": "ee7623d167c140342365285a69ef7e8cbb29a0e0616c053dfc67a9137f002bce"
+    },
+    {
+      "id": "ring_gold_agate",
+      "label": "Gold agate ring",
+      "price": 10,
+      "rect": [
+        224,
+        320,
+        32,
+        32
+      ],
+      "rgba_sha256": "5b32f2c3f42809f32a58f6bcfb7d118f89524a70b99140db0249bfba0484674d"
+    },
+    {
+      "id": "pendant_gold_agate",
+      "label": "Gold agate amulet",
+      "price": 10,
+      "rect": [
+        256,
+        320,
+        32,
+        32
+      ],
+      "rgba_sha256": "f5266083ff0cc779c0348a4c9d674d746aba9b62e69a8bdf00ca6d0ed0a999c2"
+    },
+    {
+      "id": "ring_gold_bezoar",
+      "label": "Gold bezoar stone ring",
+      "price": 10,
+      "rect": [
+        288,
+        320,
+        32,
+        32
+      ],
+      "rgba_sha256": "b5a65e2e5ee28fdcf90fb7aee30773c9c8e799b573708aac4a9c116410d8a675"
+    },
+    {
+      "id": "pendant_gold_bezoar",
+      "label": "Gold bezoar stone amulet",
+      "price": 10,
+      "rect": [
+        320,
+        320,
+        32,
+        32
+      ],
+      "rgba_sha256": "12f8a1547d7b8c020cc0cecaddf93b9c351cd07b700188a2e54a8d240e533ea8"
+    },
+    {
+      "id": "ring_gold_chalazia",
+      "label": "Gold chalazia stone ring",
+      "price": 10,
+      "rect": [
+        352,
+        320,
+        32,
+        32
+      ],
+      "rgba_sha256": "d8a8c00769607dbec6b4a30d03d0f571f20fb299eec4ff5ccc8765b574afe13f"
+    },
+    {
+      "id": "pendant_gold_chalazia",
+      "label": "Gold chalazia stone amulet",
+      "price": 10,
+      "rect": [
+        0,
+        352,
+        32,
+        32
+      ],
+      "rgba_sha256": "4f499a9e7390b7525a49d62905516cac1eecc9f024188956966ba65391610f57"
+    },
+    {
+      "id": "ring_gold_coral",
+      "label": "Gold coral ring",
+      "price": 10,
+      "rect": [
+        32,
+        352,
+        32,
+        32
+      ],
+      "rgba_sha256": "2d8729d4d23d6c1558d110ca0864e070263ca3be680a3dcb57872aeb0595f28d"
+    },
+    {
+      "id": "pendant_gold_coral",
+      "label": "Gold coral amulet",
+      "price": 10,
+      "rect": [
+        64,
+        352,
+        32,
+        32
+      ],
+      "rgba_sha256": "6e6ccb308c36df66785960bfb8188513e3b517f38e8f17b6a72903620c95691a"
+    },
+    {
+      "id": "ring_gold_emery",
+      "label": "Gold emery stone ring",
+      "price": 10,
+      "rect": [
+        96,
+        352,
+        32,
+        32
+      ],
+      "rgba_sha256": "20bf4519eee287da2fe441542971c98ff9bc3d8eb9021916950e2fbb66f26b75"
+    },
+    {
+      "id": "pendant_gold_emery",
+      "label": "Gold emery stone amulet",
+      "price": 10,
+      "rect": [
+        128,
+        352,
+        32,
+        32
+      ],
+      "rgba_sha256": "d983258c105cef7a2dde935fd9f978a41965b5a45259b262bb90dce5ce4238f9"
+    },
+    {
+      "id": "ring_gold_eumetis",
+      "label": "Gold eumetis stone ring",
+      "price": 10,
+      "rect": [
+        160,
+        352,
+        32,
+        32
+      ],
+      "rgba_sha256": "38711d485a02c64a45c835c429666fa02eee8c104bd004f440fd88c9247ee6a1"
+    },
+    {
+      "id": "pendant_gold_eumetis",
+      "label": "Gold eumetis stone amulet",
+      "price": 10,
+      "rect": [
+        192,
+        352,
+        32,
+        32
+      ],
+      "rgba_sha256": "c70af80f24c0f0464db1c6895e26e72e6ef299834001a5a9e82a9467daa04db2"
+    },
+    {
+      "id": "ring_gold_fire_stones",
+      "label": "Gold fire stones ring",
+      "price": 10,
+      "rect": [
+        224,
+        352,
+        32,
+        32
+      ],
+      "rgba_sha256": "24cbfd8d90ed9cea83fb900c615509e37e32f9c29e32c51c2cde150514546239"
+    },
+    {
+      "id": "pendant_gold_fire_stones",
+      "label": "Gold fire stones amulet",
+      "price": 10,
+      "rect": [
+        256,
+        352,
+        32,
+        32
+      ],
+      "rgba_sha256": "c69eda1667d5d1f08ca1d9823e49e9ee256e731c9c315a2890808a925b1ec45f"
+    },
+    {
+      "id": "ring_gold_haematite",
+      "label": "Gold hematite stone ring",
+      "price": 10,
+      "rect": [
+        288,
+        352,
+        32,
+        32
+      ],
+      "rgba_sha256": "61d44ef9ce9d53fd763572567ed0d82641be24c7b50c453e56adfae5dcc56347"
+    },
+    {
+      "id": "pendant_gold_haematite",
+      "label": "Gold hematite stone amulet",
+      "price": 10,
+      "rect": [
+        320,
+        352,
+        32,
+        32
+      ],
+      "rgba_sha256": "98ef28fc6dc6e010305f4d58b105dadea9427cadcdd0c31ff482562caed552d5"
+    },
+    {
+      "id": "ring_gold_heliotrope",
+      "label": "Gold heliotrope stone ring",
+      "price": 10,
+      "rect": [
+        352,
+        352,
+        32,
+        32
+      ],
+      "rgba_sha256": "9dfb1963312c1b7ef90b36b6e43ccc79a59598f9ed2d13c91a4fb3f1ac4e18e6"
+    },
+    {
+      "id": "pendant_gold_heliotrope",
+      "label": "Gold heliotrope stone amulet",
+      "price": 10,
+      "rect": [
+        0,
+        384,
+        32,
+        32
+      ],
+      "rgba_sha256": "3f636a179b851d111b7f925d35d4a7cee016c4e0e3b133064acad7c7c0e12a11"
+    },
+    {
+      "id": "ring_gold_jasper",
+      "label": "Gold jasper ring",
+      "price": 10,
+      "rect": [
+        32,
+        384,
+        32,
+        32
+      ],
+      "rgba_sha256": "b43131ec9933335b39040a155cea33041d2470263989e84e2495a6dd9fbb02e0"
+    },
+    {
+      "id": "pendant_gold_jasper",
+      "label": "Gold jasper amulet",
+      "price": 10,
+      "rect": [
+        64,
+        384,
+        32,
+        32
+      ],
+      "rgba_sha256": "94a9aa979fbe9e3c332f989ee2629b5f5e6a0d15ee84eb6fb3dc0e4c5e1364d0"
+    },
+    {
+      "id": "ring_gold_nusae",
+      "label": "Gold nusae stone ring",
+      "price": 10,
+      "rect": [
+        96,
+        384,
+        32,
+        32
+      ],
+      "rgba_sha256": "d5daee16cfe9d08c04d0bb57442f56818a9dc8aa3a48173e899ee1392b139641"
+    },
+    {
+      "id": "pendant_gold_nusae",
+      "label": "Gold nusae stone amulet",
+      "price": 10,
+      "rect": [
+        128,
+        384,
+        32,
+        32
+      ],
+      "rgba_sha256": "c738347ffcdefd1530ae63ad7bb381b369f666949df66509bce2a2b4c8b5da4d"
+    },
+    {
+      "id": "ring_gold_onyx",
+      "label": "Gold onyx ring",
+      "price": 10,
+      "rect": [
+        160,
+        384,
+        32,
+        32
+      ],
+      "rgba_sha256": "d4ab6414bb59a80fbb55480ac918a12254a63135eacddd15cebc97c5f99d77b1"
+    },
+    {
+      "id": "pendant_gold_onyx",
+      "label": "Gold onyx amulet",
+      "price": 10,
+      "rect": [
+        192,
+        384,
+        32,
+        32
+      ],
+      "rgba_sha256": "70886d4e487798b6fe06d36ea7f97fde7921c514a8dea57a22e40a75e294bba2"
+    },
+    {
+      "id": "ring_gold_pontica",
+      "label": "Gold pontica stone ring",
+      "price": 10,
+      "rect": [
+        224,
+        384,
+        32,
+        32
+      ],
+      "rgba_sha256": "7fb5bb581a0eda61211f9703c9f32f12a2006c38f09e063f867c87f259d03036"
+    },
+    {
+      "id": "pendant_gold_pontica",
+      "label": "Gold pontica stone amulet",
+      "price": 10,
+      "rect": [
+        256,
+        384,
+        32,
+        32
+      ],
+      "rgba_sha256": "c21f4b1c5412487b3d65c97fd757848c8cda641b2db4a8c847a501a1e4055e39"
+    },
+    {
+      "id": "ring_gold_pyrites",
+      "label": "Gold pyrite stone ring",
+      "price": 10,
+      "rect": [
+        288,
+        384,
+        32,
+        32
+      ],
+      "rgba_sha256": "67892aa85906ae8a61db0e3527f28678b4c7445ac6c0b7d349e1602b51f7fb0a"
+    },
+    {
+      "id": "pendant_gold_pyrites",
+      "label": "Gold pyrite stone amulet",
+      "price": 10,
+      "rect": [
+        320,
+        384,
+        32,
+        32
+      ],
+      "rgba_sha256": "1e9c083fba1da2de15c96f0aa4f14b4c44e4130ca8171ce8f2d1fa2e20b5bcc3"
+    },
+    {
+      "id": "ring_gold_sapphire",
+      "label": "Gold sapphire ring",
+      "price": 12,
+      "rect": [
+        352,
+        384,
+        32,
+        32
+      ],
+      "rgba_sha256": "d71605765ba6a20e1203941c8d655eb9fe8e8f054a0ba6a67e4f0fa3f84f09b6"
+    },
+    {
+      "id": "pendant_gold_sapphire",
+      "label": "Gold sapphire amulet",
+      "price": 12,
+      "rect": [
+        0,
+        416,
+        32,
+        32
+      ],
+      "rgba_sha256": "dbbcae19d35eb426481d83f8f3bbfe05b09f65567c37d158685d71c3010c9be2"
+    },
+    {
+      "id": "ring_gold_sarcophagus",
+      "label": "Gold sarcophagus stone ring",
+      "price": 10,
+      "rect": [
+        32,
+        416,
+        32,
+        32
+      ],
+      "rgba_sha256": "6b9f91f2d610f8b84dc740ae418b7ff19c18ee9bb0d86eae9220072752bea0fc"
+    },
+    {
+      "id": "pendant_gold_sarcophagus",
+      "label": "Gold sarcophagus stone amulet",
+      "price": 10,
+      "rect": [
+        64,
+        416,
+        32,
+        32
+      ],
+      "rgba_sha256": "6cb4106c6ea01ad62d829f5dadc74b7d53962aec4ebe4d1b5496e74e6f5bdf4f"
+    },
+    {
+      "id": "ring_gold_sard",
+      "label": "Gold sard stone ring",
+      "price": 10,
+      "rect": [
+        96,
+        416,
+        32,
+        32
+      ],
+      "rgba_sha256": "876f536675e07ff62e9f2c30cee0d4f999a2ae1d13ccf0aec9b53afba3b3433d"
+    },
+    {
+      "id": "pendant_gold_sard",
+      "label": "Gold sard stone amulet",
+      "price": 10,
+      "rect": [
+        128,
+        416,
+        32,
+        32
+      ],
+      "rgba_sha256": "b251a3e32bac54e9c5391d5466b3b909c4331d821bf4a4d1206f0dfff448b802"
+    },
+    {
+      "id": "ring_gold_sardonyx",
+      "label": "Gold sardonyx stone ring",
+      "price": 10,
+      "rect": [
+        160,
+        416,
+        32,
+        32
+      ],
+      "rgba_sha256": "30c05a79b3bea01fe0d797b55f5882466b4d7e1f1be7e23eb22bc30e06c3cbe8"
+    },
+    {
+      "id": "pendant_gold_sardonyx",
+      "label": "Gold sardonyx stone amulet",
+      "price": 10,
+      "rect": [
+        192,
+        416,
+        32,
+        32
+      ],
+      "rgba_sha256": "8d330af0ea8dc85bd60d0ee3b6abfe8f1ffc4951c639842ac42105cd9bcef398"
+    },
+    {
+      "id": "ring_gold_sideritis",
+      "label": "Gold sideritis stone ring",
+      "price": 10,
+      "rect": [
+        224,
+        416,
+        32,
+        32
+      ],
+      "rgba_sha256": "952d1c94f942f4fdc5ba99c3b9efff5159c534190021153cf9c0e6bc4805faf1"
+    },
+    {
+      "id": "pendant_gold_sideritis",
+      "label": "Gold sideritis stone amulet",
+      "price": 10,
+      "rect": [
+        256,
+        416,
+        32,
+        32
+      ],
+      "rgba_sha256": "3139dc6a7aa44a4fffcffd4f611f3f2259e60f0e180c0ad9a60f91fe980e5e6c"
+    },
+    {
+      "id": "ring_gold_thirsitis",
+      "label": "Gold thirsitis stone ring",
+      "price": 10,
+      "rect": [
+        288,
+        416,
+        32,
+        32
+      ],
+      "rgba_sha256": "9a22871ae025a1d8902841610501f9d15a119c9d8cfe031113dac3d651921ade"
+    },
+    {
+      "id": "pendant_gold_thirsitis",
+      "label": "Gold thirsitis stone amulet",
+      "price": 10,
+      "rect": [
+        320,
+        416,
+        32,
+        32
+      ],
+      "rgba_sha256": "9fdbe8680d4a751ec39b00e497a0b2769638c3e302ecca32e8a4037b7ef26a27"
+    },
+    {
+      "id": "ring_gold_topaz",
+      "label": "Gold topaz ring",
+      "price": 12,
+      "rect": [
+        352,
+        416,
+        32,
+        32
+      ],
+      "rgba_sha256": "85a36f807797c1e3764a23af7f29db667d8e1dcc83bddb37ee81dcc20238920f"
+    },
+    {
+      "id": "pendant_gold_topaz",
+      "label": "Gold topaz amulet",
+      "price": 12,
+      "rect": [
+        0,
+        448,
+        32,
+        32
+      ],
+      "rgba_sha256": "4b38c4219505c59772863248e777d002b63570a0abf881231a27c2d44b36483b"
+    },
+    {
+      "id": "ring_gold_turquoise",
+      "label": "Gold turquoise ring",
+      "price": 10,
+      "rect": [
+        32,
+        448,
+        32,
+        32
+      ],
+      "rgba_sha256": "117beb50b2c1b74f2d58ad19cc3894bf7ea1df5e96b5e16f9025541a8231482d"
+    },
+    {
+      "id": "pendant_gold_turquoise",
+      "label": "Gold turquoise amulet",
+      "price": 10,
+      "rect": [
+        64,
+        448,
+        32,
+        32
+      ],
+      "rgba_sha256": "9b4e72efb3c014be2dbfefb0eba5c8d98529131819767b284caf75a1a8012071"
+    }
+  ]
+}

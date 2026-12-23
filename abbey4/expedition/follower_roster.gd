@@ -8,7 +8,8 @@ const Heraldry=preload("res://heraldry.gd")
 const Gear=preload("res://equipment_data.gd")
 const MAX_PARTY:=8
 const ROLES:=["knight","woman","elder","priest","monk","nun"]
-const LABELS:={"knight":"Knight","woman":"Peasant woman","elder":"Elderly woman","priest":"Priest","monk":"Monk","nun":"Nun"}
+const CATALOG_PATH:="res://data/character_creator.json"
+const PREFIXES:={"knight":"Sir","priest":"Father","monk":"Brother","nun":"Sister"}
 const MEN:=["Adalbert","Benedict","Hugh","Martin","Peter","Thomas","Stephen","Matthew","Nicholas","Gregory","Anselm","Simon","Andrew","Edmund","Herman","Bernard"]
 const WOMEN:=["Agnes","Cecilia","Matilda","Margaret","Clare","Isabel","Adelaide","Brigid","Agatha","Barbara","Elizabeth","Katherine","Lucy","Joan"]
 const FEES:={"woman":4,"elder":6,"priest":8,"monk":7,"nun":7}
@@ -26,6 +27,13 @@ static func make_offers(seed_value:int)->Array[Dictionary]:
 	var roles:Array=["knight","knight","knight","woman","elder","priest","monk","nun"]
 	var result:Array[Dictionary]=[]
 	var names:Dictionary={}
+	var catalog:Variant=JSON.parse_string(FileAccess.get_file_as_string(CATALOG_PATH))
+	var cognomens:Array=catalog.get("cognomens",{}).get("generic",[]).duplicate() if catalog is Dictionary else []
+	if cognomens.size()<3:cognomens=["The Brave","The Bold","The Guard"]
+	var cognomen_rng:=RandomNumberGenerator.new()
+	# Use an independent deterministic stream: titles never change preexisting
+	# seeded equipment, names, armor or fees.
+	cognomen_rng.seed=seed_value ^ 0x714b31
 	for i in roles.size():
 		var role:String=roles[i]
 		var body:String=shape._body(role)
@@ -51,23 +59,18 @@ static func make_offers(seed_value:int)->Array[Dictionary]:
 				look.mail_layer="mail"
 			else:look.chest="chestplate"
 			fee=12+(4 if look.mail_layer!="" else 0)+(8 if look.chest!="" else 0)+(2 if look.head!="" else 0)
-		result.append({"id":"offer-%d-%d"%[seed_value,i],"name":given,"role":role,"body":body,
+		var title:String=""
+		if role=="knight":title=str(cognomens.pop_at(cognomen_rng.randi_range(0,cognomens.size()-1)))
+		result.append({"id":"offer-%d-%d"%[seed_value,i],"name":given,"cognomen":title,"role":role,"body":body,
 			"look":look,"combat":role=="knight","hp":100.,"price":fee})
 	return result
 
 static func label(record:Dictionary)->String:
-	var result:="%s  |  %s"%[record.name,LABELS.get(record.role,"Follower")]
-	if record.combat:
-		var look:Dictionary=record.look
-		var weapons:Array=[]
-		for hand in [look.get("right_arm",""),look.get("left_arm","")]:
-			if Gear.ITEMS.has(hand):weapons.append(str(Gear.ITEMS[hand].label))
-		var armor:String=str(look.get("chest",""))
-		if armor=="": armor=str(look.get("mail_layer",""))
-		if armor=="": armor=str(look.get("padding_layer",""))
-		if Gear.ITEMS.has(armor):weapons.append(str(Gear.ITEMS[armor].label))
-		if not weapons.is_empty():result+="  |  "+", ".join(weapons)
-	return result
+	var given:=str(record.get("name",""))
+	var role:=str(record.get("role",""))
+	var prefix:=str(PREFIXES.get(role,""))
+	var title:=str(record.get("cognomen","")) if role=="knight" else ""
+	return ("%s %s %s"%[prefix,given,title]).strip_edges()
 
 static func validate(record:Dictionary)->bool:
 	return record.get("role","") in ROLES and record.get("body","") in ["male","female","elder"] and record.get("look") is Dictionary and record.get("id") is String and record.get("name") is String and record.get("price",0) is int and int(record.price)>0 and bool(record.get("combat",false))==(record.role=="knight")

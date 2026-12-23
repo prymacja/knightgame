@@ -232,7 +232,7 @@ func held_trace(game,item:String,cut:int,alternate:bool,reflected:=false)->void:
 	var scene=game.painting
 	scene.sword_motion_frame=3
 	scene.sword_motion_id=game.swing_id
-	scene.sword_motion_is_mace=item in ["spear","mace"] and cut!=Cut.THRUST
+	scene.sword_motion_is_mace=item in ["spear","mace","halberd","battle_axe","torch"] and cut!=Cut.THRUST
 	scene.sword_motion=null
 
 func contact_probe(game,scene,tex:Texture2D,cell:Vector2i,pos:Vector2):
@@ -308,7 +308,7 @@ func live()->void:
 		game.parry=0.
 		game.flash=0.
 		game._sweep()
-		check(scene.sparks.filter(func(p):return p.gold).size()==prior_gold+19 and game.parry>0. and game.flash>0.,"Mace first impact must produce guard-like gold sparks and flash once")
+		check(scene.sparks.filter(func(p):return p.gold).size()==prior_gold+9 and game.parry>0. and game.flash>0.,"Mace first impact must produce nine contact sparks and flash once")
 		check(scene.knight.charged_mace==charged,"Actual game pose didn't receive charged-attack gesture flag")
 		var damage:=Cut.MACE_CHARGE_DAMAGE if charged else Cut.MACE_DAMAGE
 		var force:=Cut.MACE_CHARGE_PUSH if charged else Cut.MACE_PUSH

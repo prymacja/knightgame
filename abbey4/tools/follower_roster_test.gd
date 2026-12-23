@@ -19,6 +19,25 @@ func press(node:Node,words:String)->bool:
 	for child in node.get_children():
 		if press(child,words):return true
 	return false
+func point(at:Vector2)->void:
+	var motion:=InputEventMouseMotion.new()
+	motion.position=at
+	motion.global_position=at
+	root.push_input(motion,true)
+func click(at:Vector2)->void:
+	point(at)
+	for down in [true,false]:
+		var event:=InputEventMouseButton.new()
+		event.button_index=MOUSE_BUTTON_LEFT
+		event.position=at
+		event.global_position=at
+		event.pressed=down
+		root.push_input(event,true)
+func button_for(demo,offer:Dictionary)->Button:
+	for child in demo.content.get_children():
+		if child is Button and child.text.begins_with(Roster.label(offer)+"   |"):
+			return child
+	return null
 func frames(n:=2)->void:
 	for i in n:await process_frame
 func snap(name:String)->void:
@@ -29,24 +48,43 @@ func snap(name:String)->void:
 func run()->void:
 	var samples:=true
 	var colors:Dictionary={}
+	var title_samples:Dictionary={}
+	var names_ok:=true
 	for seed_value in range(100):
 		var offers:=Roster.make_offers(seed_value)
 		var unique:Dictionary={}
 		var roles:Dictionary={}
 		var fees:Array=[]
+		var session_titles:Dictionary={}
 		for offer in offers:
 			samples=samples and Roster.validate(offer) and offer.look.skin==0
 			roles[offer.role]=roles.get(offer.role,0)+1
 			unique[offer.id]=true
+			var shown:=Roster.label(offer)
 			if offer.combat:
+				names_ok=names_ok and shown=="Sir %s %s"%[offer.name,offer.cognomen] and not str(offer.cognomen).is_empty()
+				session_titles[offer.cognomen]=true
+				title_samples[offer.cognomen]=true
 				fees.append(offer.price)
 				var arms=[offer.look.right_arm,offer.look.left_arm]
 				samples=samples and offer.look.tunic and arms.any(func(item):return item in ["sword","spear","mace"]) and arms.any(func(item):return item in Gear.SHIELDS)
 			elif offer.role=="elder":
+				names_ok=names_ok and shown==offer.name
 				samples=samples and Hair.STYLES.has(offer.look.hairstyle)
-			elif offer.role=="woman":colors[offer.look.cloth]=true
-			elif offer.role=="nun":samples=samples and offer.look.apron and offer.look.veil and offer.look.hood=="hood_up"
+			elif offer.role=="woman":
+				names_ok=names_ok and shown==offer.name
+				colors[offer.look.cloth]=true
+			elif offer.role=="nun":
+				names_ok=names_ok and shown=="Sister "+offer.name
+				samples=samples and offer.look.apron and offer.look.veil and offer.look.hood=="hood_up"
+			elif offer.role=="monk":names_ok=names_ok and shown=="Brother "+offer.name
+			elif offer.role=="priest":names_ok=names_ok and shown=="Father "+offer.name
+		names_ok=names_ok and session_titles.size()==3
 		samples=samples and offers.size()==8 and unique.size()==8 and roles.size()==6 and roles.knight==3 and fees[0]<fees[1] and fees[1]<fees[2]
+	var prior_offer:=Roster.make_offers(17)[0]
+	prior_offer.erase("cognomen")
+	check(Roster.validate(prior_offer) and Roster.label(prior_offer)=="Sir "+prior_offer.name,"Legacy follower without title retains valid name and prefix")
+	check(names_ok and title_samples.size()>10,"All six role labels use simple names, seeded unique knight titles and proper clerical prefixes")
 	check(samples and colors.size()>5,"100 offers sessions retain all role, fee and clothing constraints with varied dyes")
 	check(Roster.make_offers(124)==Roster.make_offers(124) and Roster.make_offers(124)!=Roster.make_offers(125),"Independent seed determinism and varied recruitment")
 	var test_run=Store.new().new_run(1,42,{"name":"John","cognomen":"The Brave"})
@@ -69,21 +107,89 @@ func run()->void:
 	check(demo.run.location=="town" and demo.run.followers.is_empty(),"Actual Game Demo starts in Town with empty party")
 	demo.inventory.gold=100
 	demo._show_tavern()
+	# Exercise the longest downward-facing spear silhouette, not a random
+	# short weapon that would miss a portrait/hand-caption overlap.
+	for seed_value in range(100):
+		var offers:=Roster.make_offers(seed_value)
+		if "spear" in [offers[0].look.right_arm,offers[0].look.left_arm]:
+			demo.hire_offers=offers
+			break
 	await frames()
 	check(press(demo.dialog,"Hire followers"),"Actual Tavern Hire followers button opens recruitment")
 	await frames()
 	var initial:Array=demo.hire_offers.duplicate(true)
 	check(initial.size()==8 and demo.surface_service=="hire","All six roles including three knights visible in Tavern")
-	await snap("knight-tavern-recruitment")
+	var preview=demo.dialog.find_child("HirePreview",true,false)
 	var one:Dictionary=initial[0]
+	var knight_button:=button_for(demo,one)
+	check(knight_button!=null and preview!=null,"Simplified roster row and dedicated preview pane exist")
+	var row_rect:=knight_button.get_global_rect()
+	point(row_rect.get_center())
+	await frames()
+	check(preview.visible and preview.displayed_id==one.id and preview.portrait.texture!=null,"Actual pointer hover opens knight native portrait")
+	var expected:Array[String]=[]
+	for field in ["head","coif_layer","hood","chest","mail_layer","padding_layer","right_arm","left_arm"]:
+		if not str(one.look.get(field,"")).is_empty():expected.append(str(one.look[field]))
+	if one.look.tunic:expected.append("tunic")
+	if one.look.surcoat:expected.append("surcoat")
+	expected.sort()
+	var shown:Array[String]=preview.displayed_gear.duplicate()
+	shown.sort()
+	check(shown==expected,"Knight panel shows only actual equipment including armor layers and both arms")
+	check(preview.get_global_rect().position.x>row_rect.end.x and root.get_visible_rect().encloses(preview.get_global_rect()),"Hover panel is immediately to the right and within the viewport")
+	await snap("knight-tavern-recruitment")
+	var woman_button:=button_for(demo,initial[3])
+	point(woman_button.get_global_rect().get_center())
+	await frames()
+	check(preview.visible and preview.displayed_id==initial[3].id and preview.portrait.texture!=null and preview.displayed_gear.is_empty() and preview.gear_root.get_child_count()==0,"Actual woman hover shows only portrait with no equipment descriptor")
+	check(knight_button.get_global_rect()==row_rect,"Row geometry remains fixed when preview changes")
+	await snap("knight-tavern-woman")
+	var all_previews:=true
+	for offer:Dictionary in initial:
+		var row:=button_for(demo,offer)
+		point(row.get_global_rect().get_center())
+		await frames()
+		all_previews=all_previews and preview.visible and preview.displayed_id==offer.id and preview.portrait.texture!=null
+		if offer.combat:
+			for slot in preview.gear_root.get_children():
+				var clear:bool=preview.get_global_rect().encloses(slot.get_global_rect()) and not preview.portrait.get_global_rect().intersects(slot.get_global_rect())
+				if not clear:print("Overlap ",offer.name," ",slot.name," portrait=",preview.portrait.get_global_rect()," slot=",slot.get_global_rect())
+				all_previews=all_previews and clear
+		else:
+			all_previews=all_previews and preview.displayed_gear.is_empty()
+	check(all_previews,"Every knight gear cell and every noncombat portrait fits the preview without clipping")
+	point(Vector2(8,8))
+	await frames()
+	check(not preview.visible and preview.displayed_id.is_empty() and knight_button.get_global_rect()==row_rect,"Pointer leaving person hides preview without moving list")
+	knight_button.release_focus()
+	knight_button.grab_focus()
+	await frames()
+	check(preview.displayed_id==one.id and preview.visible,"Keyboard focus can inspect knight")
+	if DisplayServer.get_name()!="headless":
+		var previous_size:=root.size
+		root.size=Vector2i(1024,576)
+		await frames(4)
+		check(root.get_visible_rect().encloses(preview.get_global_rect()) and root.get_visible_rect().encloses(knight_button.get_global_rect()),"Smaller window preserves right-hand preview and list within viewport")
+		root.size=previous_size
+		await frames(4)
+
 	var before:int=demo.inventory.gold
-	check(demo._hire_offer(one.id),"Hire the first available knight")
+	click(knight_button.get_global_rect().get_center())
+	await frames()
+	check(demo.run.followers.size()==1,"Actual row click hires the first available knight")
 	check(demo.inventory.gold==before-int(one.price) and demo.run.followers.size()==1 and demo.run.followers[0].look==one.look,"One upfront payment and unchanged recruited appearance")
 	check(not demo._hire_offer(one.id) and demo.run.followers.size()==1,"Repeated click cannot hire the same offer or charge twice")
 	var woman:Dictionary=initial[3]
 	var saved_gold:int=demo.inventory.gold
 	demo.inventory.gold=0
 	check(not demo._hire_offer(woman.id) and demo.inventory.gold==0 and demo.run.followers.size()==1,"Insufficient gold cannot recruit")
+	demo._show_hire_menu()
+	await frames()
+	var unaffordable:=button_for(demo,woman)
+	var poor_preview=demo.dialog.find_child("HirePreview",true,false)
+	point(unaffordable.get_global_rect().get_center())
+	await frames()
+	check(unaffordable.disabled and poor_preview.displayed_id==woman.id and poor_preview.visible,"Unaffordable disabled row remains inspectable on mouse hover")
 	demo.inventory.gold=saved_gold
 	# A private temporary filename, deliberately not a directory, forces
 	# the save transaction to fail without touching any real run data.

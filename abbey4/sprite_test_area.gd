@@ -52,7 +52,7 @@ func configure_preview(source,body_type:String,settings:Dictionary)->void:
 		preview_model.lantern_lit=source.lantern_lit
 		preview_model.set_sword_tattering(float(source.sword_tatter_percent)/100.)
 		for item in [preview_model.look.right_arm,preview_model.look.left_arm]:
-			if item in ["sword","spear","mace","torch"]: active_weapon=item; break
+			if (item in EquipmentData.WEAPON_HANDS and item not in EquipmentData.LOCKED) or item=="torch": active_weapon=item; break
 	test_settings=settings.duplicate(true)
 	player=TEST_EXTENT*Vector2(.5,.60)
 	pose_clip="Idle"
@@ -123,7 +123,7 @@ func _attack_press()->void:
 		attack_cut=Cut.attack_cut(active_weapon,true,slash_index)
 		attack_duration=Cut.attack_duration(active_weapon,true)
 		attack_left=attack_duration-minf(used,attack_duration-Cut.release_time(active_weapon)-.04)
-		if active_weapon not in ["mace","spear"]: attack_left=minf(attack_left,.34)
+		if active_weapon not in ["mace","spear","halberd","battle_axe"]: attack_left=minf(attack_left,.34)
 		tap_left=0.
 
 func _release_attack(event:InputEvent)->void:
@@ -200,7 +200,7 @@ func advance_preview(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->vo
 			var endpoint:=release*(.126/.285 if attack_cut==Cut.THRUST else .1824/.285)
 			if old>endpoint and attack_left<=endpoint:
 				attack_hold=float(test_settings.get("attack_linger_frames",6.))/60.
-			if old>release and attack_left<=release and attack_cut!=Cut.THRUST and not (active_weapon=="mace" and attack_alternate):
+			if old>release and attack_left<=release and attack_cut!=Cut.THRUST and not (Cut.charged_weapon(active_weapon) and attack_alternate):
 				slash_index=(slash_index+1)%Cut.CLIPS.size()
 	var attacking:=attack_left>0. or attack_hold>0.
 	var has_shield:bool=not civilian and (preview_model.look.right_arm in EquipmentData.SHIELDS or preview_model.look.left_arm in EquipmentData.SHIELDS)
@@ -276,7 +276,7 @@ func _draw()->void:
 	draw_set_transform(Vector2.ZERO,0.,scale_factor)
 	draw_rect(Rect2(Vector2.ZERO,TEST_EXTENT),Color("686868"))
 	var heading:=posmod(roundi(facing.angle()*8./TAU),8)
-	if not civilian: preview_model.charged_mace=attack_alternate and active_weapon=="mace"
+	if not civilian: preview_model.charged_mace=attack_alternate and Cut.charged_weapon(active_weapon)
 	var settle:=clampf(attack_left/.03,0.,1.) if pose_frame==13 else 1.
 	if preview_model.render(pose_clip,pose_frame,heading,elapsed,facing,settle) or preview_texture==null:
 		var pixels:Image=preview_model.fine_pixels()

@@ -78,7 +78,7 @@ func configure(host,records:Array,start:Vector2)->void:
 				var right:String=a.rig.look.get("right_arm","")
 				var left:String=a.rig.look.get("left_arm","")
 				a.weapon=right if right in Gear.WEAPON_HANDS else left
-				if a.weapon not in ["sword","spear","mace"]:
+				if a.weapon not in ["sword","spear","mace","halberd","battle_axe"]:
 					a.weapon="sword"
 					a.rig.look.right_arm="sword"
 					if a.rig.look.left_arm in Gear.WEAPON_HANDS: a.rig.look.left_arm=""
@@ -153,7 +153,7 @@ func receive(d,a:Actor)->void:
 	game.painting.bleed(a.pos,1.,true)
 	game.painting.burst(a.pos-Vector2(0,22),d.pos.direction_to(a.pos),false)
 func _reach(a:Actor,d)->float:
-	return (60. if a.weapon=="spear" else (42. if a.weapon=="mace" else 45.))+float(d.radius)*.65
+	return (65. if a.weapon=="halberd" else (60. if a.weapon=="spear" else (42. if a.weapon=="mace" else 45.)))+float(d.radius)*.65
 func _formation(a:Actor)->Vector2:
 	var turn:Vector2=game.direction.normalized()
 	if turn==Vector2.ZERO:turn=Vector2.RIGHT

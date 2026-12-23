@@ -24,34 +24,56 @@ const MACE_CHARGE_PUSH := 420.
 const SPEAR_COST := 8.5
 const MACE_NORMAL_COST := 5.
 const MACE_CHARGE_COST := 10.
+# Halberd's head uses the authored sword body damage for a sweep; the
+# thrust retains spear damage. Axe trades impact for multi-target cuts.
+const HALBERD_SWEEP_COST := 9.5
+const HALBERD_THRUST_COST := 10.5
+const AXE_DAMAGE := .95
+const AXE_CHARGE_DAMAGE := 2.8
+const AXE_PUSH := 190.
+const AXE_CHARGE_PUSH := 300.
+
+static func recoils(weapon:String) -> bool:
+	return weapon in ["mace","torch"]
+
+static func charged_weapon(weapon:String) -> bool:
+	return weapon in ["mace","battle_axe"]
+
+static func smashes(weapon:String) -> bool:
+	return weapon in ["mace","halberd","battle_axe"]
 
 static func attack_cost(weapon:String,alternate:bool) -> float:
 	match weapon:
 		"spear": return SPEAR_COST
-		"mace": return MACE_CHARGE_COST if alternate else MACE_NORMAL_COST
+		"mace","battle_axe": return MACE_CHARGE_COST if alternate else MACE_NORMAL_COST
+		"halberd": return HALBERD_THRUST_COST if alternate else HALBERD_SWEEP_COST
 	return 7.5 if alternate else 5.
 
 static func attack_duration(weapon:String,alternate:bool) -> float:
 	match weapon:
 		"spear": return SPEAR_SWEEP_SECONDS if alternate else SPEAR_THRUST_SECONDS
-		"mace": return MACE_CHARGE_SECONDS if alternate else MACE_SWING_SECONDS
+		"mace","battle_axe": return MACE_CHARGE_SECONDS if alternate else MACE_SWING_SECONDS
+		"halberd": return SPEAR_THRUST_SECONDS if alternate else SPEAR_SWEEP_SECONDS
 	return .37 if alternate else .585
 
 static func attack_cut(weapon:String,alternate:bool,slash:int) -> int:
 	match weapon:
 		"spear": return slash if alternate else THRUST
-		"mace": return CLIPS.find("FallCut") if alternate else slash
+		"mace","battle_axe": return CLIPS.find("FallCut") if alternate else slash
+		"halberd": return THRUST if alternate else slash
 	return THRUST if alternate else slash
 
 static func release_time(weapon:String) -> float:
 	# Shorter release on the mace still keeps a full 0.30s double-tap
 	# windup; a charged downstrike spends its extra time preparing.
-	return .245 if weapon=="mace" else .285
+	return .245 if charged_weapon(weapon) else .285
 
 static func marker_reach(weapon:String) -> float:
 	match weapon:
 		"spear": return 132.
 		"mace": return 56.
+		"battle_axe": return 72.
+		"halberd": return 132.
 	return REACH
 
 static func azimuth(cut:int, t:float) -> float:

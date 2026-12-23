@@ -2,6 +2,10 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-23T20:57:00+01:00
+
+Implemented halberd and battle-axe with independent native single-edge head geometry, 32px item icons, exact sweep-facing blade direction and contact-aligned trails, both hands and eight headings, rest/carry/guard/walking/air/action poses and detached Studio testing. Halberds use sword body slash and spear thrust damage at higher stamina cost; battle-axes use lower damage than mace for normal and charged pass-through swings. Both smash large dungeon obstacles on contact, integrate shop/spawner and a backward-compatible rare chest pool. Mace and torch recoil at first enemy contact with orange sparks from the real collision point; shield block and bash use orange impact particles. Added 171 reproducible native jewelry icons covering all 27 stones and plain ring/disk/cross in bronze, silver and gold; preserved old icon atlas, wired equipment, spawner, save-safe ten-ring cap and native worn metal crosses over bare body/tunic, hidden by armor. Simplified recruitment rows, seeded role titles and cognomens, right-side actual portrait and knight-only EQ details with fixed native pitch and clearance. Expanded focused verification for new weapons, Studio, follower rasters, jewelry and hiring; existing gameplay and persistence tests retained.
+
 ## 2026-12-23T20:33:00+01:00
 
 Corrected the far-side rear-diagonal AtEase weapon depth and ground anchor: north-west/right hand and reflected north-east/left hand now plant sword, mace and spear beside the actual foot, with the torso and near leg occluding most of the far-side weapon. Other headings, authored weapon lengths and approved B normal artwork are unchanged. Expanded native pose and actual dungeon runtime audits with foot-plane and body-occlusion assertions.

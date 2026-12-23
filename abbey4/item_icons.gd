@@ -23,6 +23,8 @@ const ALIASES := {"oil":"fuel","rations":"food","plain_shield":"shield","plain_w
 const Heraldry = preload("res://heraldry.gd")
 const Garments = preload("res://garment_art.gd")
 const RoundShield = preload("res://round_shield_art.gd")
+const JewelryArt=preload("res://jewelry_art.gd")
+const WeaponArt=preload("res://pole_weapon_art.gd")
 var icons: Dictionary = {}
 
 var crest := ""
@@ -53,6 +55,12 @@ func configure(style: Dictionary) -> void:
 
 func icon(item: String,lantern_lit:=true) -> Texture2D:
 	if item.is_empty(): return null
+	if item in ["halberd","battle_axe"]:
+		if not icons.has(item):icons[item]=ImageTexture.create_from_image(WeaponArt.icon_image(item))
+		return icons[item]
+	if JewelryArt.index_of(item)>=0:
+		if not icons.has(item):icons[item]=JewelryArt.icon(item)
+		return icons[item]
 	if item=="lantern" and not lantern_lit:
 		if not icons.has("lantern_unlit"): icons["lantern_unlit"]=_unlit_lantern_icon()
 		return icons["lantern_unlit"]

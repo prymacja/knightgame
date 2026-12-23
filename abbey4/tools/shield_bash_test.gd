@@ -129,6 +129,7 @@ func audit(g)->void:
 			for i in 6: g._knight(DT,Vector2.ZERO,false)
 			check(g.bash_reticle_alpha()>.95 and early_alpha<.6,"Reticle rapidly fades in")
 			check(near.mode=="stagger" and near.hp==20. and near.velocity.x>0. and g.parry>1. and g.painting.sparks.size()==38,"Hit pushes without damage, stronger block particles emitted exactly once")
+			check(g.painting.sparks.all(func(s):return s.gold and s.color.r>s.color.g and s.color.g>s.color.b*1.6),"Bash emits orange, never white, contact sparks")
 			check(behind.mode=="idle" and far.mode=="idle" and flank.mode=="idle" and behind.velocity==Vector2.ZERO and far.velocity==Vector2.ZERO and flank.velocity==Vector2.ZERO,"No AoE, distant, flanking or rear hits")
 			check(is_equal_approx(g.inventory.condition_of(item),1.) and is_equal_approx(g.barrier,g.guard_capacity()),"Bash uses stamina rather than permanent shield wear")
 			var speed:float=near.velocity.length()

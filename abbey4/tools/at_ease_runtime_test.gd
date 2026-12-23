@@ -16,7 +16,7 @@ func motion()->InputEventMouseMotion:
 	return e
 func run()->void:
 	var clock:=Ease.new()
-	for weapon in ["sword","spear","mace"]:
+	for weapon in ["sword","spear","mace","halberd","battle_axe"]:
 		for side in ["right_arm","left_arm"]:
 			var body:={"right_arm":"","left_arm":""}
 			body[side]=weapon

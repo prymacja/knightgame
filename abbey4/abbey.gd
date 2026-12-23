@@ -624,7 +624,7 @@ func _input(event: InputEvent) -> void:
 						if not god_mode(): stamina-=extra
 						swing_alt=true
 						cut=Cut.attack_cut(weapon,true,slash_index)
-						if weapon in ["spear","mace"]:
+						if weapon in ["spear","mace","halberd","battle_axe"]:
 							# Convert only during windup. A charged mace
 							# retains its deliberate overhead preparation.
 							var elapsed:=maxf(0.,swing_duration-swing)
@@ -635,7 +635,7 @@ func _input(event: InputEvent) -> void:
 							swing=minf(swing,.34)
 				tap_left=0.
 			else:
-				var impact_delay:=mace_hit_cooldown if weapon=="mace" else 0.
+				var impact_delay:=mace_hit_cooldown if Cut.recoils(weapon) else 0.
 				attack_queue=maxf(.21,swing/settings.attack_speed+.04+settings.attack_linger_frames/60.+impact_delay)
 				queued_stab=false
 				tap_left=ATTACK_DOUBLE_TAP/maxf(1.,settings.attack_speed)
@@ -1011,7 +1011,7 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 		painting.touched.clear()
 		painting.inner_touched.clear()
 		painting.sword_touched.clear()
-		painting.head_touched.clear()
+		painting.clear_head_contacts()
 		painting.sword_motion=null
 	var pose_locked:=attack_linger_frames_left>0
 	attack_pose_hold=pose_locked
@@ -1074,7 +1074,7 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 	if queued_stab and (attack_queue<=0. or (stamina<Cut.attack_cost(attack_weapon,true) and not god_mode())):
 		queued_stab=false
 	var cost:=Cut.attack_cost(attack_weapon,queued_stab)
-	if (attack_queue>0 or attack_held) and inventory.can_attack() and swing<=0 and not pose_locked and broken<=0 and (attack_weapon!="mace" or mace_hit_cooldown<=0.) and (stamina>=cost or paired):
+	if (attack_queue>0 or attack_held) and inventory.can_attack() and swing<=0 and not pose_locked and broken<=0 and (not Cut.recoils(attack_weapon) or mace_hit_cooldown<=0.) and (stamina>=cost or paired):
 		if not god_mode():
 			stamina=maxf(0.,stamina-cost)
 		combo = not combo and combo_window > 0
@@ -1090,7 +1090,7 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 		painting.touched.clear()
 		painting.inner_touched.clear()
 		painting.sword_touched.clear()
-		painting.head_touched.clear()
+		painting.clear_head_contacts()
 		painting.sword_motion=null
 		swing_id += 1
 		strike_condition_id=swing_id
@@ -1123,19 +1123,19 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 				hold_direction=direction
 		attack_pose_hold=attack_linger_frames_left>0
 		if not recoil and previous > release_time and swing <= release_time:
-			if cut!=Cut.THRUST and not (_strike_weapon()=="mace" and swing_alt):
+			if cut!=Cut.THRUST and not (Cut.charged_weapon(_strike_weapon()) and swing_alt):
 				slash_index = (slash_index+1)%Cut.CLIPS.size()
 			if dodge<=0:
 				impulse += direction * (175. if cut==Cut.THRUST else 221.*float(settings.slash_step))
 			flash = 0.48
-		if not recoil and _strike_weapon()!="mace" and DisplayServer.get_name()=="headless" and swing_phase()>=4./14.:
+		if not recoil and not Cut.recoils(_strike_weapon()) and DisplayServer.get_name()=="headless" and swing_phase()>=4./14.:
 			painting.trace_headless()
 			_sweep()
 			painting.traced_id=-1
 			painting.touched.clear()
 			painting.inner_touched.clear()
 			painting.sword_touched.clear()
-			painting.head_touched.clear()
+			painting.clear_head_contacts()
 			painting.sword_motion=null
 	velocity = velocity.move_toward(movement * speed, 1300*dt)
 	if dodge > 0:
@@ -1148,14 +1148,14 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 	# headless physics, at the same snapped post-motion position the
 	# renderer uses. A full future ribbon can no longer reach the screen
 	# before the earliest new head impact starts recoil.
-	if swing>0. and _strike_weapon()=="mace" and not _mace_recoiling() and swing_phase()>=4./14.:
+	if swing>0. and Cut.recoils(_strike_weapon()) and not _mace_recoiling() and swing_phase()>=4./14.:
 		painting.trace_headless(true)
 		_sweep()
 		painting.traced_id=-1
 		painting.touched.clear()
 		painting.inner_touched.clear()
 		painting.sword_touched.clear()
-		painting.head_touched.clear()
+		painting.clear_head_contacts()
 		painting.sword_motion=null
 	if hp<100 and dodge<=0.:
 		bleed_distance=_trail(previous_pos,player,bleed_distance,1.-hp/100.)
@@ -1180,14 +1180,16 @@ func _start_mace_recoil(enemy) -> void:
 	var phase_at_hit:=swing_phase()
 	var rank:=_head_hit_rank(enemy)
 	var sample:=clampi(roundi((phase_at_hit*14.-3.5)*SwordRig.HEAD_SAMPLES_PER_FRAME),0,6*SwordRig.HEAD_SAMPLES_PER_FRAME)
-	if rank<2147483647:
+	if cut!=Cut.THRUST and rank<2147483647:
 		var order:=posmod(rank,1024)
 		# Older visible contact is encoded after fresh physical motion;
 		# both retain their exact native path sample.
 		sample=clampi(order if order<256 else order-256,0,6*SwordRig.HEAD_SAMPLES_PER_FRAME)
 		phase_at_hit=(3.+float(sample)/SwordRig.HEAD_SAMPLES_PER_FRAME+.5)/14.
-	painting.freeze_mace_impact(sample)
-	mace_recoil_phase=clampf(phase_at_hit,3.5/14.,.705)
+	# Torches already draw emissive flame wisps around the held head, not
+	# a separate slash ribbon. A torch thrust recoils from its actual phase.
+	if _strike_weapon()=="mace": painting.freeze_mace_impact(sample)
+	mace_recoil_phase=clampf(phase_at_hit,3.5/14.,.98 if cut==Cut.THRUST else .705)
 	mace_recoil_swing=swing_id
 	mace_recoil_duration=.24 if swing_alt else .18
 	mace_hit_cooldown=MACE_HIT_COOLDOWN
@@ -1223,9 +1225,9 @@ func swing_phase() -> float:
 
 func _sweep() -> void:
 	var weapon:=_strike_weapon()
-	if weapon=="mace" and mace_recoil_swing==swing_id: return
+	if Cut.recoils(weapon) and mace_recoil_swing==swing_id: return
 	var targets:=enemies
-	if weapon=="mace":
+	if Cut.recoils(weapon):
 		# Enemy display order isn't hit order. Pick the earliest swept
 		# head sample, including several newly crossed poses this tick.
 		targets=enemies.duplicate()
@@ -1252,6 +1254,8 @@ func _sweep() -> void:
 		var base_damage:float=(SWORD_TIP_DAMAGE if sword_tip else SWORD_BODY_DAMAGE) if sword_hit else (STAB_MULTIPLIER if cut==Cut.THRUST else 1.)
 		if weapon=="spear": base_damage=Cut.SPEAR_THRUST_DAMAGE if cut==Cut.THRUST else Cut.SPEAR_SWEEP_DAMAGE
 		elif weapon=="mace": base_damage=Cut.MACE_CHARGE_DAMAGE if swing_alt else Cut.MACE_DAMAGE
+		elif weapon=="halberd": base_damage=Cut.SPEAR_THRUST_DAMAGE if cut==Cut.THRUST else SWORD_BODY_DAMAGE
+		elif weapon=="battle_axe": base_damage=Cut.AXE_CHARGE_DAMAGE if swing_alt else Cut.AXE_DAMAGE
 		d.hp-=base_damage*strike_condition_factor
 		# One condition expenditure per successful swing, not per target.
 		if sharpness_wear_swing!=swing_id:
@@ -1265,6 +1269,10 @@ func _sweep() -> void:
 			force=Cut.SPEAR_THRUST_PUSH*settings.stab_push if cut==Cut.THRUST else Cut.SPEAR_SWEEP_PUSH*settings.slash_push
 		elif weapon=="mace":
 			force=(Cut.MACE_CHARGE_PUSH if swing_alt else Cut.MACE_PUSH)*settings.slash_push
+		elif weapon=="halberd":
+			force=Cut.SPEAR_THRUST_PUSH*settings.stab_push if cut==Cut.THRUST else 165.*settings.slash_push
+		elif weapon=="battle_axe":
+			force=(Cut.AXE_CHARGE_PUSH if swing_alt else Cut.AXE_PUSH)*settings.slash_push
 		# Refresh the lockout through the next held swing, but preserve
 		# committed attacks, including flight velocity and casting timers.
 		# Earliest Rise contact precedes the reverse cut by up to
@@ -1272,7 +1280,7 @@ func _sweep() -> void:
 		d.hit_stun=maxf(.32,.56/settings.attack_speed+settings.attack_linger_frames/60.)
 		var committed:=d.mode in ["wind","lunge","chant"]
 		if sword_hit: force*=SWORD_TIP_PUSH_SCALE if sword_tip else SWORD_BODY_PUSH_SCALE
-		if not committed and (inner_hit or sword_hit or weapon in ["mace","spear"]):
+		if not committed and (inner_hit or sword_hit or weapon in ["mace","spear","halberd","battle_axe","torch"]):
 			d.velocity=(direction if cut==Cut.THRUST else offset.normalized())*force*(.55 if d.elite else 1.)
 		if d.hp <= 0:
 			_finish_enemy_death(d,axis)
@@ -1283,13 +1291,13 @@ func _sweep() -> void:
 			d.timer = 0.19
 			d.stagger_time = d.timer
 		if d.hp>0.: painting.burst(d.pos-Vector2(0,22),axis,false)
-		if weapon=="mace":
-			# The heavy contact has the same gold impact particles and cool
-			# flash as a shield block. Only the first successful head hit
-			# gets these cues, before the existing recoil retires the swing.
-			painting.burst(d.pos-Vector2(0,22),axis,true)
-			parry=maxf(parry,.68 if swing_alt else .4)
-			flash=maxf(flash,.68 if swing_alt else .48)
+		if Cut.recoils(weapon):
+			# Contact comes from the actual intersecting native weapon/foe
+			# pixel, not the enemy's center. A successful strike alone sparks.
+			painting.impact_sparks(painting.contact_points.get(d,d.pos-Vector2(0,22)),axis,9 if weapon=="mace" else 7)
+			if weapon=="mace":
+				parry=maxf(parry,.68 if swing_alt else .4)
+				flash=maxf(flash,.68 if swing_alt else .48)
 			_start_mace_recoil(d)
 			break
 
@@ -1302,6 +1310,8 @@ func apply_follower_hit(d:Devil,origin:Vector2,axis:Vector2,weapon:String,zone:i
 	var damage:=SWORD_TIP_DAMAGE if tip else SWORD_BODY_DAMAGE
 	if weapon=="spear":damage=Cut.SPEAR_THRUST_DAMAGE
 	elif weapon=="mace":damage=Cut.MACE_DAMAGE
+	elif weapon=="halberd":damage=SWORD_BODY_DAMAGE
+	elif weapon=="battle_axe":damage=Cut.AXE_DAMAGE
 	d.hp-=damage*.76
 	d.hurt=.12
 	d.hit_stun=maxf(d.hit_stun,.32)
@@ -1318,7 +1328,7 @@ func apply_follower_hit(d:Devil,origin:Vector2,axis:Vector2,weapon:String,zone:i
 			d.timer=.19
 			d.stagger_time=d.timer
 		painting.burst(d.pos-Vector2(0,22),axis,false)
-		if weapon=="mace":painting.burst(d.pos-Vector2(0,22),axis,true)
+	if weapon=="mace":painting.impact_sparks(painting.follower_contact_point,axis,9)
 
 func _capture_creature_recoil(d:Devil)->void:
 	if d.creature.is_empty(): return
@@ -1501,8 +1511,7 @@ func _bash_contacts()->void:
 		# swing; reuse the existing light and physical pixel sparks.
 		parry=maxf(parry,1.7)
 		var point:Vector2=player-CHEST+hit.impact
-		painting.burst(point,knockback,true)
-		painting.burst(point,knockback,true)
+		painting.impact_sparks(point,knockback,38)
 
 func _advance_bash(dt:float)->void:
 	if inventory.shield_item()!=bash_shield or broken>0. or hp<=0:
@@ -1820,7 +1829,7 @@ func _receive(d: Devil) -> void:
 			var point := target.clamp(run.position,run.end)
 			if point.distance_squared_to(target)<impact.distance_squared_to(target):
 				impact=point
-		painting.burst(player-CHEST-Vector2(0,jump_height())+impact.rotated(-to_local),toward,true)
+		painting.impact_sparks(player-CHEST-Vector2(0,jump_height())+impact.rotated(-to_local),toward,19)
 		# A weapon + held light can deflect one blow without a shield,
 		# but only absorbs 75% of its raw force. The remaining quarter
 		# passes through the ordinary armor/damage path; no shield wears.

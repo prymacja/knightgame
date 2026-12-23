@@ -11,6 +11,7 @@ const HOODS := ["hood_up","hood_down"]
 const HEAD_BASE := HOODS+["cap"]
 const HEAD_TOP := ["helmet","reinforced_helm","nasal","mitre"]
 const HEAD_LAYERS := ["hood","coif_layer","head"]
+const JewelryArt=preload("res://jewelry_art.gd")
 const BODY_LAYERS := ["under","padding","mail_layer","chest","outer"]
 const DEFAULT_HOOD_COLOR:=Color("625040")
 const ITEMS := {
@@ -39,6 +40,8 @@ const ITEMS := {
 	"greatsword": {"label": "Two-handed sword", "slot": "right_arm", "price": 9, "description": "Locked for revision."},
 	"spear": {"label": "Spear", "slot": "right_arm", "price": 6, "description": "One-handed spear. Long thrust; double-click for a head-only sweeping strike."},
 	"mace": {"label": "Mace", "slot": "right_arm", "price": 5, "description": "Head-only impact recoils on first enemy. Double-click for a charged overhead blow."},
+	"halberd": {"label": "Halberd", "slot": "right_arm", "price": 28, "description": "Long single-edged sweep; double-click for a spear thrust."},
+	"battle_axe": {"label": "Battle-axe", "slot": "right_arm", "price": 10, "description": "Single-edged sweeping and charged blows."},
 	"plain_wooden_shield": {"label": "Plain wooden shield", "slot": "left_arm", "price": 4, "description": "Unpainted medium guard."},
 	"round_wooden_shield": {"label": "Round wooden shield", "slot": "left_arm", "price": 4, "description": "Unpainted circular wooden guard with iron boss and rim."},
 	"wooden_shield": {"label": "Heraldic wooden shield", "slot": "left_arm", "price": 4, "description": "Medium guard: 65 barrier points, rapid recovery; lower permanent durability."},
@@ -51,6 +54,178 @@ const ITEMS := {
 	"chestplate": {"label": "Plate armor", "slot": "chest", "price": 4, "protection": 0.30, "description": "Protects the chest."},
 	"reinforced_helm": {"label": "Reinforced Helm", "slot": "head", "protection": 0.30, "price": 5, "description": "Adds head protection."},
 	"reinforced_cuirass": {"label": "Reinforced Cuirass", "slot": "chest", "protection": 0.45, "price": 7, "description": "Adds chest protection."},
+	# Native jewelry, generated from the independent atlas manifest.
+	"ring_bronze": {"label":"Bronze ring","slot":"accessories","price":3,"description":"","jewelry":"ring"},
+	"pendant_bronze": {"label":"Bronze pendant","slot":"accessories","price":3,"description":"","jewelry":"pendant"},
+	"cross_bronze": {"label":"Bronze cross pendant","slot":"accessories","price":3,"description":"","jewelry":"cross"},
+	"ring_bronze_diamond": {"label":"Bronze diamond ring","slot":"accessories","price":6,"description":"","jewelry":"ring"},
+	"pendant_bronze_diamond": {"label":"Bronze diamond amulet","slot":"accessories","price":6,"description":"","jewelry":"pendant"},
+	"ring_bronze_amethyst": {"label":"Bronze amethyst ring","slot":"accessories","price":6,"description":"","jewelry":"ring"},
+	"pendant_bronze_amethyst": {"label":"Bronze amethyst amulet","slot":"accessories","price":6,"description":"","jewelry":"pendant"},
+	"ring_bronze_ruby": {"label":"Bronze ruby ring","slot":"accessories","price":6,"description":"","jewelry":"ring"},
+	"pendant_bronze_ruby": {"label":"Bronze ruby amulet","slot":"accessories","price":6,"description":"","jewelry":"pendant"},
+	"ring_bronze_emerald": {"label":"Bronze emerald ring","slot":"accessories","price":6,"description":"","jewelry":"ring"},
+	"pendant_bronze_emerald": {"label":"Bronze emerald amulet","slot":"accessories","price":6,"description":"","jewelry":"pendant"},
+	"ring_bronze_amber": {"label":"Bronze amber ring","slot":"accessories","price":4,"description":"","jewelry":"ring"},
+	"pendant_bronze_amber": {"label":"Bronze amber amulet","slot":"accessories","price":4,"description":"","jewelry":"pendant"},
+	"ring_bronze_agate": {"label":"Bronze agate ring","slot":"accessories","price":4,"description":"","jewelry":"ring"},
+	"pendant_bronze_agate": {"label":"Bronze agate amulet","slot":"accessories","price":4,"description":"","jewelry":"pendant"},
+	"ring_bronze_bezoar": {"label":"Bronze bezoar stone ring","slot":"accessories","price":4,"description":"","jewelry":"ring"},
+	"pendant_bronze_bezoar": {"label":"Bronze bezoar stone amulet","slot":"accessories","price":4,"description":"","jewelry":"pendant"},
+	"ring_bronze_chalazia": {"label":"Bronze chalazia stone ring","slot":"accessories","price":4,"description":"","jewelry":"ring"},
+	"pendant_bronze_chalazia": {"label":"Bronze chalazia stone amulet","slot":"accessories","price":4,"description":"","jewelry":"pendant"},
+	"ring_bronze_coral": {"label":"Bronze coral ring","slot":"accessories","price":4,"description":"","jewelry":"ring"},
+	"pendant_bronze_coral": {"label":"Bronze coral amulet","slot":"accessories","price":4,"description":"","jewelry":"pendant"},
+	"ring_bronze_emery": {"label":"Bronze emery stone ring","slot":"accessories","price":4,"description":"","jewelry":"ring"},
+	"pendant_bronze_emery": {"label":"Bronze emery stone amulet","slot":"accessories","price":4,"description":"","jewelry":"pendant"},
+	"ring_bronze_eumetis": {"label":"Bronze eumetis stone ring","slot":"accessories","price":4,"description":"","jewelry":"ring"},
+	"pendant_bronze_eumetis": {"label":"Bronze eumetis stone amulet","slot":"accessories","price":4,"description":"","jewelry":"pendant"},
+	"ring_bronze_fire_stones": {"label":"Bronze fire stones ring","slot":"accessories","price":4,"description":"","jewelry":"ring"},
+	"pendant_bronze_fire_stones": {"label":"Bronze fire stones amulet","slot":"accessories","price":4,"description":"","jewelry":"pendant"},
+	"ring_bronze_haematite": {"label":"Bronze hematite stone ring","slot":"accessories","price":4,"description":"","jewelry":"ring"},
+	"pendant_bronze_haematite": {"label":"Bronze hematite stone amulet","slot":"accessories","price":4,"description":"","jewelry":"pendant"},
+	"ring_bronze_heliotrope": {"label":"Bronze heliotrope stone ring","slot":"accessories","price":4,"description":"","jewelry":"ring"},
+	"pendant_bronze_heliotrope": {"label":"Bronze heliotrope stone amulet","slot":"accessories","price":4,"description":"","jewelry":"pendant"},
+	"ring_bronze_jasper": {"label":"Bronze jasper ring","slot":"accessories","price":4,"description":"","jewelry":"ring"},
+	"pendant_bronze_jasper": {"label":"Bronze jasper amulet","slot":"accessories","price":4,"description":"","jewelry":"pendant"},
+	"ring_bronze_nusae": {"label":"Bronze nusae stone ring","slot":"accessories","price":4,"description":"","jewelry":"ring"},
+	"pendant_bronze_nusae": {"label":"Bronze nusae stone amulet","slot":"accessories","price":4,"description":"","jewelry":"pendant"},
+	"ring_bronze_onyx": {"label":"Bronze onyx ring","slot":"accessories","price":4,"description":"","jewelry":"ring"},
+	"pendant_bronze_onyx": {"label":"Bronze onyx amulet","slot":"accessories","price":4,"description":"","jewelry":"pendant"},
+	"ring_bronze_pontica": {"label":"Bronze pontica stone ring","slot":"accessories","price":4,"description":"","jewelry":"ring"},
+	"pendant_bronze_pontica": {"label":"Bronze pontica stone amulet","slot":"accessories","price":4,"description":"","jewelry":"pendant"},
+	"ring_bronze_pyrites": {"label":"Bronze pyrite stone ring","slot":"accessories","price":4,"description":"","jewelry":"ring"},
+	"pendant_bronze_pyrites": {"label":"Bronze pyrite stone amulet","slot":"accessories","price":4,"description":"","jewelry":"pendant"},
+	"ring_bronze_sapphire": {"label":"Bronze sapphire ring","slot":"accessories","price":6,"description":"","jewelry":"ring"},
+	"pendant_bronze_sapphire": {"label":"Bronze sapphire amulet","slot":"accessories","price":6,"description":"","jewelry":"pendant"},
+	"ring_bronze_sarcophagus": {"label":"Bronze sarcophagus stone ring","slot":"accessories","price":4,"description":"","jewelry":"ring"},
+	"pendant_bronze_sarcophagus": {"label":"Bronze sarcophagus stone amulet","slot":"accessories","price":4,"description":"","jewelry":"pendant"},
+	"ring_bronze_sard": {"label":"Bronze sard stone ring","slot":"accessories","price":4,"description":"","jewelry":"ring"},
+	"pendant_bronze_sard": {"label":"Bronze sard stone amulet","slot":"accessories","price":4,"description":"","jewelry":"pendant"},
+	"ring_bronze_sardonyx": {"label":"Bronze sardonyx stone ring","slot":"accessories","price":4,"description":"","jewelry":"ring"},
+	"pendant_bronze_sardonyx": {"label":"Bronze sardonyx stone amulet","slot":"accessories","price":4,"description":"","jewelry":"pendant"},
+	"ring_bronze_sideritis": {"label":"Bronze sideritis stone ring","slot":"accessories","price":4,"description":"","jewelry":"ring"},
+	"pendant_bronze_sideritis": {"label":"Bronze sideritis stone amulet","slot":"accessories","price":4,"description":"","jewelry":"pendant"},
+	"ring_bronze_thirsitis": {"label":"Bronze thirsitis stone ring","slot":"accessories","price":4,"description":"","jewelry":"ring"},
+	"pendant_bronze_thirsitis": {"label":"Bronze thirsitis stone amulet","slot":"accessories","price":4,"description":"","jewelry":"pendant"},
+	"ring_bronze_topaz": {"label":"Bronze topaz ring","slot":"accessories","price":6,"description":"","jewelry":"ring"},
+	"pendant_bronze_topaz": {"label":"Bronze topaz amulet","slot":"accessories","price":6,"description":"","jewelry":"pendant"},
+	"ring_bronze_turquoise": {"label":"Bronze turquoise ring","slot":"accessories","price":4,"description":"","jewelry":"ring"},
+	"pendant_bronze_turquoise": {"label":"Bronze turquoise amulet","slot":"accessories","price":4,"description":"","jewelry":"pendant"},
+	"ring_silver": {"label":"Silver ring","slot":"accessories","price":5,"description":"","jewelry":"ring"},
+	"pendant_silver": {"label":"Silver pendant","slot":"accessories","price":5,"description":"","jewelry":"pendant"},
+	"cross_silver": {"label":"Silver cross pendant","slot":"accessories","price":5,"description":"","jewelry":"cross"},
+	"ring_silver_diamond": {"label":"Silver diamond ring","slot":"accessories","price":8,"description":"","jewelry":"ring"},
+	"pendant_silver_diamond": {"label":"Silver diamond amulet","slot":"accessories","price":8,"description":"","jewelry":"pendant"},
+	"ring_silver_amethyst": {"label":"Silver amethyst ring","slot":"accessories","price":8,"description":"","jewelry":"ring"},
+	"pendant_silver_amethyst": {"label":"Silver amethyst amulet","slot":"accessories","price":8,"description":"","jewelry":"pendant"},
+	"ring_silver_ruby": {"label":"Silver ruby ring","slot":"accessories","price":8,"description":"","jewelry":"ring"},
+	"pendant_silver_ruby": {"label":"Silver ruby amulet","slot":"accessories","price":8,"description":"","jewelry":"pendant"},
+	"ring_silver_emerald": {"label":"Silver emerald ring","slot":"accessories","price":8,"description":"","jewelry":"ring"},
+	"pendant_silver_emerald": {"label":"Silver emerald amulet","slot":"accessories","price":8,"description":"","jewelry":"pendant"},
+	"ring_silver_amber": {"label":"Silver amber ring","slot":"accessories","price":6,"description":"","jewelry":"ring"},
+	"pendant_silver_amber": {"label":"Silver amber amulet","slot":"accessories","price":6,"description":"","jewelry":"pendant"},
+	"ring_silver_agate": {"label":"Silver agate ring","slot":"accessories","price":6,"description":"","jewelry":"ring"},
+	"pendant_silver_agate": {"label":"Silver agate amulet","slot":"accessories","price":6,"description":"","jewelry":"pendant"},
+	"ring_silver_bezoar": {"label":"Silver bezoar stone ring","slot":"accessories","price":6,"description":"","jewelry":"ring"},
+	"pendant_silver_bezoar": {"label":"Silver bezoar stone amulet","slot":"accessories","price":6,"description":"","jewelry":"pendant"},
+	"ring_silver_chalazia": {"label":"Silver chalazia stone ring","slot":"accessories","price":6,"description":"","jewelry":"ring"},
+	"pendant_silver_chalazia": {"label":"Silver chalazia stone amulet","slot":"accessories","price":6,"description":"","jewelry":"pendant"},
+	"ring_silver_coral": {"label":"Silver coral ring","slot":"accessories","price":6,"description":"","jewelry":"ring"},
+	"pendant_silver_coral": {"label":"Silver coral amulet","slot":"accessories","price":6,"description":"","jewelry":"pendant"},
+	"ring_silver_emery": {"label":"Silver emery stone ring","slot":"accessories","price":6,"description":"","jewelry":"ring"},
+	"pendant_silver_emery": {"label":"Silver emery stone amulet","slot":"accessories","price":6,"description":"","jewelry":"pendant"},
+	"ring_silver_eumetis": {"label":"Silver eumetis stone ring","slot":"accessories","price":6,"description":"","jewelry":"ring"},
+	"pendant_silver_eumetis": {"label":"Silver eumetis stone amulet","slot":"accessories","price":6,"description":"","jewelry":"pendant"},
+	"ring_silver_fire_stones": {"label":"Silver fire stones ring","slot":"accessories","price":6,"description":"","jewelry":"ring"},
+	"pendant_silver_fire_stones": {"label":"Silver fire stones amulet","slot":"accessories","price":6,"description":"","jewelry":"pendant"},
+	"ring_silver_haematite": {"label":"Silver hematite stone ring","slot":"accessories","price":6,"description":"","jewelry":"ring"},
+	"pendant_silver_haematite": {"label":"Silver hematite stone amulet","slot":"accessories","price":6,"description":"","jewelry":"pendant"},
+	"ring_silver_heliotrope": {"label":"Silver heliotrope stone ring","slot":"accessories","price":6,"description":"","jewelry":"ring"},
+	"pendant_silver_heliotrope": {"label":"Silver heliotrope stone amulet","slot":"accessories","price":6,"description":"","jewelry":"pendant"},
+	"ring_silver_jasper": {"label":"Silver jasper ring","slot":"accessories","price":6,"description":"","jewelry":"ring"},
+	"pendant_silver_jasper": {"label":"Silver jasper amulet","slot":"accessories","price":6,"description":"","jewelry":"pendant"},
+	"ring_silver_nusae": {"label":"Silver nusae stone ring","slot":"accessories","price":6,"description":"","jewelry":"ring"},
+	"pendant_silver_nusae": {"label":"Silver nusae stone amulet","slot":"accessories","price":6,"description":"","jewelry":"pendant"},
+	"ring_silver_onyx": {"label":"Silver onyx ring","slot":"accessories","price":6,"description":"","jewelry":"ring"},
+	"pendant_silver_onyx": {"label":"Silver onyx amulet","slot":"accessories","price":6,"description":"","jewelry":"pendant"},
+	"ring_silver_pontica": {"label":"Silver pontica stone ring","slot":"accessories","price":6,"description":"","jewelry":"ring"},
+	"pendant_silver_pontica": {"label":"Silver pontica stone amulet","slot":"accessories","price":6,"description":"","jewelry":"pendant"},
+	"ring_silver_pyrites": {"label":"Silver pyrite stone ring","slot":"accessories","price":6,"description":"","jewelry":"ring"},
+	"pendant_silver_pyrites": {"label":"Silver pyrite stone amulet","slot":"accessories","price":6,"description":"","jewelry":"pendant"},
+	"ring_silver_sapphire": {"label":"Silver sapphire ring","slot":"accessories","price":8,"description":"","jewelry":"ring"},
+	"pendant_silver_sapphire": {"label":"Silver sapphire amulet","slot":"accessories","price":8,"description":"","jewelry":"pendant"},
+	"ring_silver_sarcophagus": {"label":"Silver sarcophagus stone ring","slot":"accessories","price":6,"description":"","jewelry":"ring"},
+	"pendant_silver_sarcophagus": {"label":"Silver sarcophagus stone amulet","slot":"accessories","price":6,"description":"","jewelry":"pendant"},
+	"ring_silver_sard": {"label":"Silver sard stone ring","slot":"accessories","price":6,"description":"","jewelry":"ring"},
+	"pendant_silver_sard": {"label":"Silver sard stone amulet","slot":"accessories","price":6,"description":"","jewelry":"pendant"},
+	"ring_silver_sardonyx": {"label":"Silver sardonyx stone ring","slot":"accessories","price":6,"description":"","jewelry":"ring"},
+	"pendant_silver_sardonyx": {"label":"Silver sardonyx stone amulet","slot":"accessories","price":6,"description":"","jewelry":"pendant"},
+	"ring_silver_sideritis": {"label":"Silver sideritis stone ring","slot":"accessories","price":6,"description":"","jewelry":"ring"},
+	"pendant_silver_sideritis": {"label":"Silver sideritis stone amulet","slot":"accessories","price":6,"description":"","jewelry":"pendant"},
+	"ring_silver_thirsitis": {"label":"Silver thirsitis stone ring","slot":"accessories","price":6,"description":"","jewelry":"ring"},
+	"pendant_silver_thirsitis": {"label":"Silver thirsitis stone amulet","slot":"accessories","price":6,"description":"","jewelry":"pendant"},
+	"ring_silver_topaz": {"label":"Silver topaz ring","slot":"accessories","price":8,"description":"","jewelry":"ring"},
+	"pendant_silver_topaz": {"label":"Silver topaz amulet","slot":"accessories","price":8,"description":"","jewelry":"pendant"},
+	"ring_silver_turquoise": {"label":"Silver turquoise ring","slot":"accessories","price":6,"description":"","jewelry":"ring"},
+	"pendant_silver_turquoise": {"label":"Silver turquoise amulet","slot":"accessories","price":6,"description":"","jewelry":"pendant"},
+	"ring_gold": {"label":"Gold ring","slot":"accessories","price":9,"description":"","jewelry":"ring"},
+	"pendant_gold": {"label":"Gold pendant","slot":"accessories","price":9,"description":"","jewelry":"pendant"},
+	"cross_gold": {"label":"Gold cross pendant","slot":"accessories","price":9,"description":"","jewelry":"cross"},
+	"ring_gold_diamond": {"label":"Gold diamond ring","slot":"accessories","price":12,"description":"","jewelry":"ring"},
+	"pendant_gold_diamond": {"label":"Gold diamond amulet","slot":"accessories","price":12,"description":"","jewelry":"pendant"},
+	"ring_gold_amethyst": {"label":"Gold amethyst ring","slot":"accessories","price":12,"description":"","jewelry":"ring"},
+	"pendant_gold_amethyst": {"label":"Gold amethyst amulet","slot":"accessories","price":12,"description":"","jewelry":"pendant"},
+	"ring_gold_ruby": {"label":"Gold ruby ring","slot":"accessories","price":12,"description":"","jewelry":"ring"},
+	"pendant_gold_ruby": {"label":"Gold ruby amulet","slot":"accessories","price":12,"description":"","jewelry":"pendant"},
+	"ring_gold_emerald": {"label":"Gold emerald ring","slot":"accessories","price":12,"description":"","jewelry":"ring"},
+	"pendant_gold_emerald": {"label":"Gold emerald amulet","slot":"accessories","price":12,"description":"","jewelry":"pendant"},
+	"ring_gold_amber": {"label":"Gold amber ring","slot":"accessories","price":10,"description":"","jewelry":"ring"},
+	"pendant_gold_amber": {"label":"Gold amber amulet","slot":"accessories","price":10,"description":"","jewelry":"pendant"},
+	"ring_gold_agate": {"label":"Gold agate ring","slot":"accessories","price":10,"description":"","jewelry":"ring"},
+	"pendant_gold_agate": {"label":"Gold agate amulet","slot":"accessories","price":10,"description":"","jewelry":"pendant"},
+	"ring_gold_bezoar": {"label":"Gold bezoar stone ring","slot":"accessories","price":10,"description":"","jewelry":"ring"},
+	"pendant_gold_bezoar": {"label":"Gold bezoar stone amulet","slot":"accessories","price":10,"description":"","jewelry":"pendant"},
+	"ring_gold_chalazia": {"label":"Gold chalazia stone ring","slot":"accessories","price":10,"description":"","jewelry":"ring"},
+	"pendant_gold_chalazia": {"label":"Gold chalazia stone amulet","slot":"accessories","price":10,"description":"","jewelry":"pendant"},
+	"ring_gold_coral": {"label":"Gold coral ring","slot":"accessories","price":10,"description":"","jewelry":"ring"},
+	"pendant_gold_coral": {"label":"Gold coral amulet","slot":"accessories","price":10,"description":"","jewelry":"pendant"},
+	"ring_gold_emery": {"label":"Gold emery stone ring","slot":"accessories","price":10,"description":"","jewelry":"ring"},
+	"pendant_gold_emery": {"label":"Gold emery stone amulet","slot":"accessories","price":10,"description":"","jewelry":"pendant"},
+	"ring_gold_eumetis": {"label":"Gold eumetis stone ring","slot":"accessories","price":10,"description":"","jewelry":"ring"},
+	"pendant_gold_eumetis": {"label":"Gold eumetis stone amulet","slot":"accessories","price":10,"description":"","jewelry":"pendant"},
+	"ring_gold_fire_stones": {"label":"Gold fire stones ring","slot":"accessories","price":10,"description":"","jewelry":"ring"},
+	"pendant_gold_fire_stones": {"label":"Gold fire stones amulet","slot":"accessories","price":10,"description":"","jewelry":"pendant"},
+	"ring_gold_haematite": {"label":"Gold hematite stone ring","slot":"accessories","price":10,"description":"","jewelry":"ring"},
+	"pendant_gold_haematite": {"label":"Gold hematite stone amulet","slot":"accessories","price":10,"description":"","jewelry":"pendant"},
+	"ring_gold_heliotrope": {"label":"Gold heliotrope stone ring","slot":"accessories","price":10,"description":"","jewelry":"ring"},
+	"pendant_gold_heliotrope": {"label":"Gold heliotrope stone amulet","slot":"accessories","price":10,"description":"","jewelry":"pendant"},
+	"ring_gold_jasper": {"label":"Gold jasper ring","slot":"accessories","price":10,"description":"","jewelry":"ring"},
+	"pendant_gold_jasper": {"label":"Gold jasper amulet","slot":"accessories","price":10,"description":"","jewelry":"pendant"},
+	"ring_gold_nusae": {"label":"Gold nusae stone ring","slot":"accessories","price":10,"description":"","jewelry":"ring"},
+	"pendant_gold_nusae": {"label":"Gold nusae stone amulet","slot":"accessories","price":10,"description":"","jewelry":"pendant"},
+	"ring_gold_onyx": {"label":"Gold onyx ring","slot":"accessories","price":10,"description":"","jewelry":"ring"},
+	"pendant_gold_onyx": {"label":"Gold onyx amulet","slot":"accessories","price":10,"description":"","jewelry":"pendant"},
+	"ring_gold_pontica": {"label":"Gold pontica stone ring","slot":"accessories","price":10,"description":"","jewelry":"ring"},
+	"pendant_gold_pontica": {"label":"Gold pontica stone amulet","slot":"accessories","price":10,"description":"","jewelry":"pendant"},
+	"ring_gold_pyrites": {"label":"Gold pyrite stone ring","slot":"accessories","price":10,"description":"","jewelry":"ring"},
+	"pendant_gold_pyrites": {"label":"Gold pyrite stone amulet","slot":"accessories","price":10,"description":"","jewelry":"pendant"},
+	"ring_gold_sapphire": {"label":"Gold sapphire ring","slot":"accessories","price":12,"description":"","jewelry":"ring"},
+	"pendant_gold_sapphire": {"label":"Gold sapphire amulet","slot":"accessories","price":12,"description":"","jewelry":"pendant"},
+	"ring_gold_sarcophagus": {"label":"Gold sarcophagus stone ring","slot":"accessories","price":10,"description":"","jewelry":"ring"},
+	"pendant_gold_sarcophagus": {"label":"Gold sarcophagus stone amulet","slot":"accessories","price":10,"description":"","jewelry":"pendant"},
+	"ring_gold_sard": {"label":"Gold sard stone ring","slot":"accessories","price":10,"description":"","jewelry":"ring"},
+	"pendant_gold_sard": {"label":"Gold sard stone amulet","slot":"accessories","price":10,"description":"","jewelry":"pendant"},
+	"ring_gold_sardonyx": {"label":"Gold sardonyx stone ring","slot":"accessories","price":10,"description":"","jewelry":"ring"},
+	"pendant_gold_sardonyx": {"label":"Gold sardonyx stone amulet","slot":"accessories","price":10,"description":"","jewelry":"pendant"},
+	"ring_gold_sideritis": {"label":"Gold sideritis stone ring","slot":"accessories","price":10,"description":"","jewelry":"ring"},
+	"pendant_gold_sideritis": {"label":"Gold sideritis stone amulet","slot":"accessories","price":10,"description":"","jewelry":"pendant"},
+	"ring_gold_thirsitis": {"label":"Gold thirsitis stone ring","slot":"accessories","price":10,"description":"","jewelry":"ring"},
+	"pendant_gold_thirsitis": {"label":"Gold thirsitis stone amulet","slot":"accessories","price":10,"description":"","jewelry":"pendant"},
+	"ring_gold_topaz": {"label":"Gold topaz ring","slot":"accessories","price":12,"description":"","jewelry":"ring"},
+	"pendant_gold_topaz": {"label":"Gold topaz amulet","slot":"accessories","price":12,"description":"","jewelry":"pendant"},
+	"ring_gold_turquoise": {"label":"Gold turquoise ring","slot":"accessories","price":10,"description":"","jewelry":"ring"},
+	"pendant_gold_turquoise": {"label":"Gold turquoise amulet","slot":"accessories","price":10,"description":"","jewelry":"pendant"},
 	"copper_ring": {"label": "Copper Ring", "slot": "accessories", "price": 3, "description": "An accessory for the equipped area."},
 }
 # Collectibles and future consumables are stackable backpack materials,
@@ -106,14 +281,14 @@ const PROVISION_INFO := {
 	"fuel": {"label":"Oil", "description":"Lamp oil for refilling a lantern."},
 	"potion": {"label":"Potion", "description":"Restores up to 35 health."},
 }
-const WEAPON_HANDS := ["sword","spear","greatsword","mace"]
+const WEAPON_HANDS := ["sword","spear","greatsword","mace","halberd","battle_axe"]
 const HAND_LIGHTS := ["torch","lantern"]
 const MAX_STACK := 999999
 const LOCKED := ["greatsword"]
 const SHIELDS := ["shield","wooden_shield","plain_shield","plain_wooden_shield","buckler","round_wooden_shield"]
-const HANDS := ["","sword","spear","mace","torch","lantern","shield","wooden_shield","plain_shield","plain_wooden_shield","buckler","round_wooden_shield"]
+const HANDS := ["","sword","spear","mace","halberd","battle_axe","torch","lantern","shield","wooden_shield","plain_shield","plain_wooden_shield","buckler","round_wooden_shield"]
 const RETIRED := ["greatsword","copper_ring","hood_down"]+LEGACY_GARMENTS
-const SHOP_STOCK := ["reinforced_helm", "reinforced_cuirass", "sword","shield","helmet","chestplate","tunic","gambeson","mail","surcoat","cap","coif","nasal","lantern","spear","mace","wooden_shield","buckler","plain_shield","plain_wooden_shield","round_wooden_shield","plain_surcoat","mitre"]+GARMENTS+["hood_up"]
+const SHOP_STOCK := ["reinforced_helm", "reinforced_cuirass", "sword","shield","helmet","chestplate","tunic","gambeson","mail","surcoat","cap","coif","nasal","lantern","spear","mace","halberd","battle_axe","wooden_shield","buckler","plain_shield","plain_wooden_shield","round_wooden_shield","plain_surcoat","mitre"]+GARMENTS+["hood_up"]
 
 var body: Dictionary[String, String] = {
 	"under":"", "outer":"", "padding":"", "mail_layer":"", "hood":"", "coif_layer":"", "head": "helmet", "chest": "chestplate", "right_arm": "sword", "left_arm": "shield"
@@ -122,13 +297,13 @@ var body: Dictionary[String, String] = {
 # condition follows the item through equipment moves, not its body slot.
 const CONDITION_KIND := {
 	"torch":"Burn time", "lantern":"Oil", "sword":"Sharpness", "spear":"Sharpness",
-	"greatsword":"Sharpness", "mace":"Durability", "shield":"Durability", "wooden_shield":"Durability", "plain_shield":"Durability", "plain_wooden_shield":"Durability", "round_wooden_shield":"Durability",
+	"greatsword":"Sharpness", "halberd":"Sharpness", "battle_axe":"Sharpness", "mace":"Durability", "shield":"Durability", "wooden_shield":"Durability", "plain_shield":"Durability", "plain_wooden_shield":"Durability", "round_wooden_shield":"Durability",
 	"buckler":"Durability", "gambeson":"Durability", "mail":"Durability",
 	"chestplate":"Durability", "reinforced_cuirass":"Durability", "cap":"Durability",
 	"coif":"Durability", "nasal":"Durability", "helmet":"Durability", "reinforced_helm":"Durability"
 }
 const ARMOR_PRIORITY := ["reinforced_cuirass","chestplate","mail","gambeson","reinforced_helm","helmet","nasal","coif","cap"]
-const SHARP_ITEMS := ["sword","spear","greatsword"]
+const SHARP_ITEMS := ["sword","spear","greatsword","halberd","battle_axe"]
 const PROVISIONS := ["food","fuel","potion"]
 const TORCH_SECONDS:=180.
 const LANTERN_SECONDS:=360.
@@ -273,7 +448,7 @@ func normalize_wear_layers()->void:
 
 func legal_loadout() -> bool:
 	var state:=_wear_state()
-	return legal_hands(body.right_arm,body.left_arm,"lantern" in accessories) and state.stowed.is_empty() and _legal_wear(state.body)
+	return legal_hands(body.right_arm,body.left_arm,"lantern" in accessories) and state.stowed.is_empty() and _legal_wear(state.body) and JewelryArt.ring_count(accessories)<=JewelryArt.RINGS_MAX
 
 func column_layers(column:String)->Array[String]:
 	# Actual occupied slots are returned in visible bottom-to-top order.
@@ -339,6 +514,17 @@ func normalize_unique_items() -> void:
 				if id=="torch": torch_reserve=mini(MAX_STACK-1,torch_reserve+1)
 			else: seen[id]=true
 
+	# Malformed/imported saves retain their physical jewelry rather than
+	# deleting the excess: only the first ten rings stay worn.
+	var rings:=0
+	for i in accessories.size():
+		var ring:String=accessories[i]
+		if not JewelryArt.is_ring(ring):continue
+		rings+=1
+		if rings>JewelryArt.RINGS_MAX:
+			accessories[i]=""
+			_put("backpack",_first_free("backpack"),ring)
+
 func _stow_hand(slot: String) -> void:
 	var item: String=body[slot]
 	body[slot]=""
@@ -348,7 +534,9 @@ func _stow_hand(slot: String) -> void:
 	elif not item.is_empty() and not owns(item): _put("backpack",_first_free("backpack"),item)
 
 static func registered_ids() -> Array:
-	return ITEMS.keys().filter(func(id):return id not in RETIRED)+PROVISION_INFO.keys()+MATERIALS.keys()
+	var regular:=ITEMS.keys().filter(func(id):return id not in RETIRED and not ITEMS[id].has("jewelry"))
+	# Keep existing gear and materials at the front of the scrollable picker.
+	return regular+PROVISION_INFO.keys()+MATERIALS.keys()+ITEMS.keys().filter(func(id):return ITEMS[id].has("jewelry"))
 
 static func item_info(item_id: String) -> Dictionary:
 	return ITEMS.get(item_id,PROVISION_INFO.get(item_id,MATERIALS.get(item_id,{})))
@@ -376,7 +564,7 @@ func sync_materials() -> void:
 
 func has_weapon() -> bool:
 	var item:=weapon_item()
-	return item in ["sword","spear"] or (item=="mace" and condition_of(item)>0.)
+	return item in ["sword","spear","halberd","battle_axe"] or (item=="mace" and condition_of(item)>0.)
 
 func can_attack() -> bool:
 	var item:=weapon_item()
@@ -434,7 +622,7 @@ func set_condition(item:String,value:float,notify:=true) -> void:
 
 func weapon_item() -> String:
 	for item in [body.right_arm,body.left_arm]:
-		if item in ["sword","spear","greatsword","mace"]: return item
+		if item in WEAPON_HANDS: return item
 	for item in [body.right_arm,body.left_arm]:
 		if item=="torch": return item
 	return ""
@@ -762,6 +950,7 @@ func _move_plan(item_id:String,destination:String,index:int)->Dictionary:
 				draft.body[slot]=""
 				_draft_stow(draft,"torch")
 	if not legal_hands(draft.body.right_arm,draft.body.left_arm,"lantern" in draft.accessories) or not _legal_wear(draft.body): return {}
+	if JewelryArt.ring_count(draft.accessories)>JewelryArt.RINGS_MAX:return {}
 	return draft
 
 func can_move_to(item_id:String,destination:String,index:int=-1)->bool:

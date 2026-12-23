@@ -438,7 +438,7 @@ func _process(dt: float) -> void:
 			image.texture.update(preview.fine_pixels())
 	elif model.render(clip,frame,heading,flame_clock):
 		var actor:=model.fine_pixels()
-		if model.j.cut and model.primary in ["sword","spear","mace"]:
+		if model.j.cut and model.primary in Rig.WEAPONS:
 			var trail:=model.sweep_pigments.duplicate() as Image
 			trail.resize(actor.get_width(),actor.get_height(),Image.INTERPOLATE_NEAREST)
 			var box:=trail.get_used_rect()

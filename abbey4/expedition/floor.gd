@@ -529,7 +529,7 @@ func spawn_destructibles()->String:
 	var spawned:=Layout.spawn_destructibles(placement_plan,active,player,enemies,expedition.run.seed,depth,serial,5)
 	if spawned.size()!=5: return "Not enough safe space for five destructibles."
 	for prop:Dictionary in spawned:
-		Layout.assign_revised_loot(prop,expedition.run.seed,depth,floor_state.get("round_shield_loot_v1",false))
+		Layout.assign_revised_loot(prop,expedition.run.seed,depth,floor_state.get("round_shield_loot_v1",false),floor_state.get("polearm_loot_v1",false))
 	plan.props.append_array(spawned)
 	floor_state.spawned_props.append_array(spawned)
 	floor_state.admin_spawn_serial=serial+5
@@ -764,7 +764,10 @@ func _sweep() -> void:
 		if player.distance_to(prop.position)>240. or not painting.overlaps_prop(prop_visual(prop)) or not prop_reachable(prop): continue
 		prop_hit_swings[prop.id]=swing_id
 		hit=true
-		var remaining:=0 if _strike_weapon()=="mace" else maxi(0,prop_remaining_hits(prop)-1)
+		var weapon:=_strike_weapon()
+		var remaining:=0 if Cut.smashes(weapon) else maxi(0,prop_remaining_hits(prop)-1)
+		if Cut.recoils(weapon):
+			painting.impact_sparks(painting.prop_contact_point,direction,7 if weapon=="torch" else 9)
 		floor_state.prop_hits[prop.id]=remaining
 		if remaining==0:
 			if break_prop(prop,false): changed=true
@@ -795,6 +798,7 @@ func _sweep() -> void:
 		if not _clear_path(player, rubble.position - offset.normalized() * (rocks[rubble.index].z + 1.)):
 			continue
 		rubble_swing = swing_id
+		if Cut.recoils(_strike_weapon()): painting.impact_sparks(painting.prop_contact_point,direction,7 if _strike_weapon()=="torch" else 9)
 		break_rubble(rubble)
 		break
 

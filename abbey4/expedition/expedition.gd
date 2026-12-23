@@ -7,6 +7,7 @@ const Layout = preload("res://expedition/layout.gd")
 const PlanCache = preload("res://expedition/floor_plan_cache.gd")
 const Store = preload("res://expedition/run_store.gd")
 const Roster=preload("res://expedition/follower_roster.gd")
+const HirePreview=preload("res://expedition/hire_preview.gd")
 const FloorScene = preload("res://expedition/floor.tscn")
 const Travel = preload("res://travel_view.gd")
 const World = preload("res://world_view.gd")
@@ -456,7 +457,7 @@ func _state(index: int) -> Dictionary:
 	if not run.floors.has(index):
 		run.floors[index] = {
 			"enemies": {}, "opened": {}, "broken": {}, "discovered_exit": false,
-			"anchor": false, "fire": false, "marks": [], "surveyed": {}, "mapped": {}, "progression": true, "coffin_pool_v2": true, "plain_gear_pool_v1": true, "nine_floor_v1":true,"recovered_enemy_pool_v1":true,"loot_rules_v2":true,"rare_chests_v2":true,"round_shield_loot_v1":true,
+			"anchor": false, "fire": false, "marks": [], "surveyed": {}, "mapped": {}, "progression": true, "coffin_pool_v2": true, "plain_gear_pool_v1": true, "nine_floor_v1":true,"recovered_enemy_pool_v1":true,"loot_rules_v2":true,"rare_chests_v2":true,"round_shield_loot_v1":true,"polearm_loot_v1":true,
 		}
 	return run.floors[index]
 
@@ -687,13 +688,38 @@ func _show_hire_menu()->void:
 	pause_stage()
 	_panel("Hire followers")
 	surface_service="hire"
+	# Reserve a right-hand pane even while no row is hovered, so the list
+	# never jumps beneath the cursor as the preview opens or closes.
+	var list_panel:=content.get_parent() as PanelContainer
+	dialog.remove_child(list_panel)
+	var pair:=HBoxContainer.new()
+	pair.add_theme_constant_override("separation",16)
+	dialog.add_child(pair)
+	pair.add_child(list_panel)
+	list_panel.custom_minimum_size.x=530
+	list_panel.size_flags_vertical=Control.SIZE_SHRINK_CENTER
+	var preview_holder:=Control.new()
+	preview_holder.name="HirePreviewHolder"
+	preview_holder.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	preview_holder.custom_minimum_size=HirePreview.EXTENT
+	preview_holder.size_flags_vertical=Control.SIZE_SHRINK_CENTER
+	pair.add_child(preview_holder)
+	var preview:=HirePreview.new()
+	preview.name="HirePreview"
+	preview_holder.add_child(preview)
 	var records:Array=run.get_or_add("followers",[])
 	_label("Gold %d   |   Followers %d / %d"%[inventory.gold,Roster.living(records).size(),Roster.MAX_PARTY])
 	for offer:Dictionary in hire_offers:
 		var b:=_button("%s   |   %d gold"%[Roster.label(offer),offer.price],_hire_offer.bind(offer.id))
 		b.add_theme_font_size_override("font_size",16)
 		b.disabled=inventory.gold<int(offer.price) or Roster.living(records).size()>=Roster.MAX_PARTY
-	_button("Back",_show_tavern.bind(false))
+		b.mouse_entered.connect(preview.show_offer.bind(offer))
+		b.mouse_exited.connect(preview.dismiss_offer.bind(offer.id))
+		b.focus_entered.connect(preview.show_offer.bind(offer))
+		b.focus_exited.connect(preview.dismiss_offer.bind(offer.id))
+	var back:=_button("Back",_show_tavern.bind(false))
+	back.mouse_entered.connect(preview.clear_offer)
+	back.focus_entered.connect(preview.clear_offer)
 
 func _hire_offer(id:String)->bool:
 	if surface_service!="hire" or run.is_empty() or not stage is Travel or stage.mode not in ["town","village"]:return false

@@ -10,7 +10,7 @@ func run()->void:
 	var v=Visual.new()
 	var checks:=0
 	var failures:=0
-	for weapon in ["sword","spear","mace"]:
+	for weapon in ["sword","spear","mace","halberd","battle_axe"]:
 		for left in [false,true]:
 			for heading in 8:
 				var aim:=Vector2.from_angle(heading*TAU/8.+.10)

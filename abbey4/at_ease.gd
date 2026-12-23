@@ -1,7 +1,7 @@
 extends RefCounted
 # Runtime-only inactivity, never part of a run save.
 const DELAY:=10.
-const WEAPONS:=["sword","spear","mace"]
+const WEAPONS:=["sword","spear","mace","halberd","battle_axe"]
 var seconds:=0.
 
 static func supported(body:Dictionary)->bool:
