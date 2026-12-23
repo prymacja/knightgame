@@ -201,12 +201,12 @@ func _build_ui() -> void:
 	colors.set_color("font_uneditable_color","LineEdit",QUIET)
 	colors.set_stylebox("panel","PanelContainer",MenuTheme.window(2.))
 	for control_type in ["Button", "OptionButton"]:
-		var normal:=_panel_style(MenuTheme.BUTTON,MenuTheme.EDGE)
+		var normal:=MenuTheme.pointed_button(MenuTheme.BUTTON,MenuTheme.EDGE)
 		colors.set_stylebox("normal",control_type,normal)
-		colors.set_stylebox("hover",control_type,_panel_style(MenuTheme.HOVER,MenuTheme.GOLD))
-		colors.set_stylebox("pressed", control_type, _panel_style(Color("3c3123"), Color("d2ac70")))
+		colors.set_stylebox("hover",control_type,MenuTheme.pointed_button(MenuTheme.HOVER,MenuTheme.GOLD))
+		colors.set_stylebox("pressed", control_type, MenuTheme.pointed_button(Color("3c3123"), Color("d2ac70")))
 	for state in ["normal","hover","pressed"]:
-		var dropdown:=colors.get_stylebox(state,"OptionButton") as StyleBoxFlat
+		var dropdown:=colors.get_stylebox(state,"OptionButton") as StyleBoxTexture
 		dropdown.content_margin_left=11
 		dropdown.content_margin_right=10
 		dropdown.content_margin_top=5
@@ -330,8 +330,8 @@ func _build_ui() -> void:
 	_continue.add_theme_font_size_override("font_size",23)
 	for state in ["normal","hover","pressed","focus"]:
 		_continue.add_theme_color_override("font_"+state+"_color",Color("ebc98e"))
-		if state=="focus": _continue.add_theme_stylebox_override(state,MenuTheme._focus())
-		else: _continue.add_theme_stylebox_override(state,_panel_style(Color("3c3123") if state=="normal" else (Color("4b3b26") if state=="hover" else Color("503e27")),GOLD))
+		if state=="focus": _continue.add_theme_stylebox_override(state,MenuTheme.pointed_focus())
+		else: _continue.add_theme_stylebox_override(state,MenuTheme.pointed_button(Color("3c3123") if state=="normal" else (Color("4b3b26") if state=="hover" else Color("503e27")),GOLD))
 	if _random_names.is_empty():
 		_label(layout, "Name data is unavailable.", 16, QUIET)
 
@@ -389,7 +389,7 @@ func _button(parent: Control, caption: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.text = caption
 	for state in ["normal","hover","pressed"]:
-		var box:=theme.get_stylebox(state,"Button").duplicate() as StyleBoxFlat
+		var box:=theme.get_stylebox(state,"Button").duplicate() as StyleBoxTexture
 		box.content_margin_left=15
 		box.content_margin_right=15
 		box.content_margin_top=5

@@ -344,7 +344,7 @@ func _build_styles(saved: Variant) -> void:
 		button.add_theme_font_size_override("font_size",15)
 		button.toggle_mode = true
 		button.button_group = group
-		button.add_theme_stylebox_override("pressed",_box(Color("413425"),GOLD))
+		button.add_theme_stylebox_override("pressed",MenuTheme.pointed_button(Color("413425"),GOLD))
 		button.add_theme_color_override("font_pressed_color",GOLD)
 		var palette := Image.create_empty(54,16,false,Image.FORMAT_RGBA8)
 		for i in 3:

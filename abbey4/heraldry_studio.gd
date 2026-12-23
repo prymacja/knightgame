@@ -83,7 +83,7 @@ func open(project:Dictionary,roll:bool,original:Dictionary={}) -> void:
 	tabs.size_flags_horizontal=SIZE_EXPAND_FILL
 	tabs.add_theme_stylebox_override("panel",get_theme_stylebox("panel","PanelContainer"))
 	for state in ["selected","unselected","hovered"]:
-		var style:=get_theme_stylebox({"selected":"pressed","unselected":"normal","hovered":"hover"}[state],"Button").duplicate() as StyleBoxFlat
+		var style:=MenuTheme.button(MenuTheme.SELECTED if state=="selected" else (MenuTheme.HOVER if state=="hovered" else MenuTheme.BUTTON),MenuTheme.EDGE if state=="unselected" else MenuTheme.GOLD)
 		style.content_margin_left=26
 		style.content_margin_right=26
 		style.content_margin_top=8
@@ -129,7 +129,7 @@ func open(project:Dictionary,roll:bool,original:Dictionary={}) -> void:
 	dice(actions,"Roll arms",randomize_arms)
 	var use:=button(side,"Use these arms",apply)
 	use.add_theme_stylebox_override("normal",get_theme_stylebox("pressed","Button"))
-	use.add_theme_stylebox_override("hover",MenuTheme.button(Color("51442e"),MenuTheme.GOLD))
+	use.add_theme_stylebox_override("hover",MenuTheme.pointed_button(Color("51442e"),MenuTheme.GOLD))
 	use.add_theme_color_override("font_color",Color("ebc98e"))
 	use.add_theme_font_size_override("font_size",23)
 	use.custom_minimum_size.y=50

@@ -2,6 +2,10 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-23T17:20:00+01:00
+
+Selected C pointed-tab button frames applied throughout shared standalone menu buttons and Creator/Heraldry custom actions. Fixed 16x17 native source with symmetric tapered ends, gold bevel rim, no interior ornament pixels, two logical pixels per texel and 14px tiled nine-patch margins. Normal, hover, pressed, disabled and transparent keyboard-focus variants share cached textures; input wells, tabs, item cards, sliders and panels retain appropriate geometry. Menu theme graphical audit 29/29 verifies every button type and state against the exact silhouette, flat interior and pixel blocks. Actual resize/fullscreen 58/58; Creator patronage, Studio isolation, and inventory art passed.
+
 ## 2026-12-23T17:15:00+01:00
 
 Replaced the all-Alagard trial with a deliberate two-tier hierarchy. Large game/menu titles, enlarged main-menu choices, Creator and character titles, patron selector, Equipment, expedition dialogs, Armorer, camping and Sprite Studio/Test titles use Alagard at 28–44 logical pixels. Ordinary labels, controls, item names, values, small buttons, tabs, help and tooltips use the restored native manuscript serif, subtly redrawn with curved bowl joins and wedge-like serif details on fifteen ASCII letters, preserving the original x-height, counters and spacing. The existing pre-trial HUD and map fonts are restored to preserve the established legibility/layout. Both menu faces retain exact two-logical-pixel glyphs and fixed 1.0 oversampling. Native two-face audit 11/11; actual menu resize/fullscreen 58/58; menu theme, Creator patronage, inventory, action hints and Studio isolation passed.

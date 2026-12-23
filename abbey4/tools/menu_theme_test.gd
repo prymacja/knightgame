@@ -32,6 +32,33 @@ func run()->void:
 	for type in ["Button","OptionButton","CheckButton","CheckBox","ColorPickerButton"]:
 		check(theme.get_stylebox("normal",type)!=theme.get_stylebox("hover",type),"Conventional hover highlight: "+type)
 		check(theme.get_stylebox("pressed",type)!=theme.get_stylebox("normal",type),"Selected/pressed distinction preserved: "+type)
+	# C is a silhouette, not a speckled fill. Test every ordinary button type
+	# and state, including transparent keyboard focus, against the native mask.
+	var states:Dictionary={"normal":Menu.BUTTON,"hover":Menu.HOVER,"pressed":Menu.SELECTED,"hover_pressed":Color("51442e"),"disabled":Color("222322"),"focus":Color.TRANSPARENT}
+	for control_type in ["Button","OptionButton","CheckButton","CheckBox","ColorPickerButton"]:
+		var all_valid:=true
+		for state in states:
+			var box:=theme.get_stylebox(state,control_type) as StyleBoxTexture
+			if box==null:all_valid=false;continue
+			var img:=box.texture.get_image()
+			all_valid=all_valid and img.get_size()==Vector2i(32,34)
+			for y in 17:
+				for x in 16:
+					var p:=Vector2i(x,y)
+					var dim:=img.get_pixelv(p*2)
+					var inset:=maxi(0,6-mini(y,16-y))
+					var inside:=x>=inset and x<16-inset
+					var interior:=inside and y>0 and y<16
+					for d in [Vector2i.UP,Vector2i.DOWN,Vector2i.LEFT,Vector2i.RIGHT]:
+						var q:Vector2i=p+d
+						var next_inset:=maxi(0,6-mini(q.y,16-q.y))
+						interior=interior and q.y>=0 and q.y<17 and q.x>=next_inset and q.x<16-next_inset
+					if not inside:all_valid=all_valid and dim.a==0.
+					elif interior:all_valid=all_valid and dim.to_rgba32()==states[state].to_rgba32()
+					else:all_valid=all_valid and dim.a==1.
+					for q in [Vector2i(1,0),Vector2i(0,1),Vector2i.ONE]:all_valid=all_valid and dim==img.get_pixelv(p*2+q)
+		check(all_valid,"Pointed native rim with flat undecorated interior in all states: "+control_type)
+	check(theme.get_stylebox("normal","LineEdit") is StyleBoxFlat and theme.get_stylebox("tab_selected","TabContainer") is StyleBoxFlat and theme.get_stylebox("slider","HSlider") is StyleBoxFlat,"Input, tab, and slider geometry unchanged")
 	var window:=PanelContainer.new()
 	window.position=Vector2(220,180)
 	window.size=Vector2(340,210)
