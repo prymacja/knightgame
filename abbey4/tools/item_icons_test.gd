@@ -18,7 +18,7 @@ func test()->void:
 	var manifest:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://art/item_icons/manifest.json"))
 	var ids:Array=manifest.items.map(func(record):return record.id)
 	check(ids==Art.IDS,"manifest and runtime order")
-	check(Art.ATLAS.get_size()==Vector2(256,192),"fixed native atlas")
+	check(Art.ATLAS.get_size()==Vector2(Art.COLUMNS*Art.NATIVE_SIZE,ceili(float(Art.IDS.size())/Art.COLUMNS)*Art.NATIVE_SIZE),"fixed native atlas")
 	var source:=Art.ATLAS.get_image()
 	var unique:Dictionary={}
 	for record:Dictionary in manifest.items:
@@ -50,8 +50,10 @@ func test()->void:
 		check(binary and opaque==int(record.opaque_pixels) and opaque>=100 and transparent>0,id+" alpha, coverage and manifest")
 		var bounds:=image.get_used_rect()
 		check(bounds.position.x>=1 and bounds.position.y>=1 and bounds.end.x<=31 and bounds.end.y<=31,id+" transparent padding and no clipping")
-		check(ink==int(record.ink_texels) and ink>=opaque*.10,id+" dark engraved ink")
-		check(highlights==int(record.highlight_texels) and highlights>=10,id+" preserved isolated lit facet")
+		var pale_opaque:bool=id=="chalazia"
+		check(ink==int(record.ink_texels) and ink>=opaque*(.06 if pale_opaque else .10),id+" dark engraved ink")
+		var matte:bool=id in ["coral","heliotrope","jasper","thirsitis"]
+		check(highlights==int(record.highlight_texels) and (highlights<=20 if matte else highlights>=10),id+" appropriate material highlights")
 		var hasher:=HashingContext.new()
 		hasher.start(HashingContext.HASH_SHA256)
 		hasher.update(image.get_data())

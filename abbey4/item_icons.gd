@@ -14,6 +14,9 @@ const IDS := [
 	"toadstool","chanterelle","brown_mushroom","yarrow","chamomile","sage","incense","grimoire",
 	"sealed_scroll","bandage","water_bottle","blood_bottle","ointment","ceramic_bowl","diamond","amethyst",
 	"ruby","emerald","amber","raw_meat","cooked_meat","gold",
+	"agate","bezoar","chalazia","coral","emery","eumetis","fire_stones","haematite",
+	"heliotrope","jasper","nusae","onyx","pontica","pyrites","sapphire","sarcophagus",
+	"sard","sardonyx","sideritis","thirsitis","topaz","turquoise",
 ]
 # "fuel" is the existing legacy oil save key; both label paths use one oil art.
 const ALIASES := {"oil":"fuel","rations":"food","plain_shield":"shield","plain_wooden_shield":"wooden_shield","plain_surcoat":"surcoat"}

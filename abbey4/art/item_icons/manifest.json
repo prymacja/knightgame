@@ -604,6 +604,292 @@
       "ink_texels": 188,
       "highlight_texels": 266,
       "sha256_rgba": "4a887e70115bc02843f79b8c30bd05ae738093dc3f743ca809504cc813ebd828"
+    },
+    {
+      "id": "agate",
+      "rect": [
+        192,
+        160,
+        32,
+        32
+      ],
+      "opaque_pixels": 513,
+      "ink_texels": 98,
+      "highlight_texels": 66,
+      "sha256_rgba": "dd0e224ed81dab4c5aa4c7e9506d8a46cfcb432c474f59167d5ec2a76d428cbf"
+    },
+    {
+      "id": "bezoar",
+      "rect": [
+        224,
+        160,
+        32,
+        32
+      ],
+      "opaque_pixels": 508,
+      "ink_texels": 152,
+      "highlight_texels": 16,
+      "sha256_rgba": "813eba438c6830dd6be9adfb9ee357445732d8c0dc2293b37eca0d4424c4b20b"
+    },
+    {
+      "id": "chalazia",
+      "rect": [
+        0,
+        192,
+        32,
+        32
+      ],
+      "opaque_pixels": 513,
+      "ink_texels": 39,
+      "highlight_texels": 218,
+      "sha256_rgba": "08f4878a8625232e4f1d7693569fe484b252d3ba91aeeeba4286b3a20c136522"
+    },
+    {
+      "id": "coral",
+      "rect": [
+        32,
+        192,
+        32,
+        32
+      ],
+      "opaque_pixels": 473,
+      "ink_texels": 152,
+      "highlight_texels": 6,
+      "sha256_rgba": "2e515a4f11259de8c87c69908c34ff2b0c6f1e2f8e437f56d842c5b8864e9160"
+    },
+    {
+      "id": "emery",
+      "rect": [
+        64,
+        192,
+        32,
+        32
+      ],
+      "opaque_pixels": 488,
+      "ink_texels": 122,
+      "highlight_texels": 10,
+      "sha256_rgba": "e3d38911bfd0d5e5ef81202564d94dff08661e4305ed24479b1a3d1710059115"
+    },
+    {
+      "id": "eumetis",
+      "rect": [
+        96,
+        192,
+        32,
+        32
+      ],
+      "opaque_pixels": 519,
+      "ink_texels": 285,
+      "highlight_texels": 30,
+      "sha256_rgba": "f0f924eb32d812dcfa42135972d785ee33b65ed853cbbb5ccbe057705b1f8266"
+    },
+    {
+      "id": "fire_stones",
+      "rect": [
+        128,
+        192,
+        32,
+        32
+      ],
+      "opaque_pixels": 415,
+      "ink_texels": 119,
+      "highlight_texels": 76,
+      "sha256_rgba": "c882c6895dd4ac7332665e27269df42335cc5e05294f9b750b6471f0f6d3538c"
+    },
+    {
+      "id": "haematite",
+      "rect": [
+        160,
+        192,
+        32,
+        32
+      ],
+      "opaque_pixels": 503,
+      "ink_texels": 246,
+      "highlight_texels": 73,
+      "sha256_rgba": "f21e286f1c628cb22c7e4cf0c05fa8752fe479b14b9b52ef602c89f5f163516f"
+    },
+    {
+      "id": "heliotrope",
+      "rect": [
+        192,
+        192,
+        32,
+        32
+      ],
+      "opaque_pixels": 532,
+      "ink_texels": 60,
+      "highlight_texels": 7,
+      "sha256_rgba": "c95159de913167fa4fa15f624093dbdf7fa0aece3b27f41e3fec58c6805600c2"
+    },
+    {
+      "id": "jasper",
+      "rect": [
+        224,
+        192,
+        32,
+        32
+      ],
+      "opaque_pixels": 502,
+      "ink_texels": 194,
+      "highlight_texels": 8,
+      "sha256_rgba": "9865657ae669dea8bbb203cff8435df05a216b853dcd8519a520cb1b1448736c"
+    },
+    {
+      "id": "nusae",
+      "rect": [
+        0,
+        224,
+        32,
+        32
+      ],
+      "opaque_pixels": 502,
+      "ink_texels": 52,
+      "highlight_texels": 220,
+      "sha256_rgba": "aca68a376d0c4183b7cf2632d3e0fa1409610a989893331cff4db3e882dfdae4"
+    },
+    {
+      "id": "onyx",
+      "rect": [
+        32,
+        224,
+        32,
+        32
+      ],
+      "opaque_pixels": 501,
+      "ink_texels": 172,
+      "highlight_texels": 51,
+      "sha256_rgba": "450a046970b114e65c02c471bf71991125178acec7d707c6ea11912b83d79b8f"
+    },
+    {
+      "id": "pontica",
+      "rect": [
+        64,
+        224,
+        32,
+        32
+      ],
+      "opaque_pixels": 473,
+      "ink_texels": 99,
+      "highlight_texels": 144,
+      "sha256_rgba": "eb408c1e414e37374c90040f307c85cd4d635409ebfbb53f68308859c418bc31"
+    },
+    {
+      "id": "pyrites",
+      "rect": [
+        96,
+        224,
+        32,
+        32
+      ],
+      "opaque_pixels": 514,
+      "ink_texels": 58,
+      "highlight_texels": 177,
+      "sha256_rgba": "643264ef50c8dbfacb9bf3a26505b166c719d8f554d61d77dd9e67bca19d4374"
+    },
+    {
+      "id": "sapphire",
+      "rect": [
+        128,
+        224,
+        32,
+        32
+      ],
+      "opaque_pixels": 521,
+      "ink_texels": 85,
+      "highlight_texels": 185,
+      "sha256_rgba": "b8471fc944e6b13ce701dcf85c1cd9c36e29c953376b8a143734f9525135d274"
+    },
+    {
+      "id": "sarcophagus",
+      "rect": [
+        160,
+        224,
+        32,
+        32
+      ],
+      "opaque_pixels": 476,
+      "ink_texels": 109,
+      "highlight_texels": 64,
+      "sha256_rgba": "9415fce4a053b3e2a59efee25c45069022b244006105ecad709a57e503af31c6"
+    },
+    {
+      "id": "sard",
+      "rect": [
+        192,
+        224,
+        32,
+        32
+      ],
+      "opaque_pixels": 482,
+      "ink_texels": 96,
+      "highlight_texels": 139,
+      "sha256_rgba": "c00d2799f441c9e7caa278e8f0f7b02be226d1a1930559626f27c93a5ba96280"
+    },
+    {
+      "id": "sardonyx",
+      "rect": [
+        224,
+        224,
+        32,
+        32
+      ],
+      "opaque_pixels": 528,
+      "ink_texels": 118,
+      "highlight_texels": 117,
+      "sha256_rgba": "c91d175447231cb30e5810bee9724f2c80178035968dfa7524b16e559db04670"
+    },
+    {
+      "id": "sideritis",
+      "rect": [
+        0,
+        256,
+        32,
+        32
+      ],
+      "opaque_pixels": 505,
+      "ink_texels": 96,
+      "highlight_texels": 63,
+      "sha256_rgba": "6c596a73e95484f7b5965f8462c73dc32924c734927d32d9a2b77b7a71a3e878"
+    },
+    {
+      "id": "thirsitis",
+      "rect": [
+        32,
+        256,
+        32,
+        32
+      ],
+      "opaque_pixels": 361,
+      "ink_texels": 81,
+      "highlight_texels": 6,
+      "sha256_rgba": "f762354db0a5f3baccde36163a65381167fe74408bc6909d52586a6f7e13dc96"
+    },
+    {
+      "id": "topaz",
+      "rect": [
+        64,
+        256,
+        32,
+        32
+      ],
+      "opaque_pixels": 419,
+      "ink_texels": 74,
+      "highlight_texels": 226,
+      "sha256_rgba": "dbf4cedf022636535abb87d57493d7d828f798da1232dac7fbcda5a18d2f7e5a"
+    },
+    {
+      "id": "turquoise",
+      "rect": [
+        96,
+        256,
+        32,
+        32
+      ],
+      "opaque_pixels": 476,
+      "ink_texels": 92,
+      "highlight_texels": 204,
+      "sha256_rgba": "e84f5700080bbd154dfb59b81ff067e3cdab13e3bca6eb2893088ac27647fdc5"
     }
   ]
 }

@@ -766,7 +766,7 @@ ENGRAVING={
 def engrave(g):
     mask=g.im.getchannel('A')
     ink=Image.new('RGBA',(SIZE,SIZE));d=ImageDraw.Draw(ink)
-    for shade,points in ENGRAVING[g.id]: d.line(points,fill=shade,width=1)
+    for shade,points in ENGRAVING.get(g.id,[]): d.line(points,fill=shade,width=1)
     for y in range(SIZE):
         for x in range(SIZE):
             c=ink.getpixel((x,y))
@@ -801,6 +801,8 @@ PAINTERS={
     'ruby':lambda g:gem(g,'ruby'),'emerald':lambda g:gem(g,'emerald'),'amber':lambda g:gem(g,'amber'),
     'raw_meat':lambda g:meat(g,False),'cooked_meat':lambda g:meat(g,True),'gold':coin_pile,
 }
+from gem_art import GEM_PAINTERS
+PAINTERS.update(GEM_PAINTERS)
 ALIASES={'oil':'fuel','rations':'food'}
 
 def build(dest):
