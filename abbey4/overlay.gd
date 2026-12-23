@@ -10,7 +10,7 @@ const PARCHMENT := Color("e1d3b1")
 const GOLD := Color("b19563")
 const DARK := Color("100f0d")
 var game
-var face := preload("res://interface_font.tres")
+var face := preload("res://art/menu_ui/alagard_ui.res")
 var reticle := Node2D.new()
 var markers := Node2D.new()
 # Independent material-aware loot layer: the usual aim cursor stays

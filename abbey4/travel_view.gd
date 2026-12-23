@@ -35,7 +35,7 @@ var is_walking := false
 var elapsed := 0.0
 var landmarks: Array = []
 var texture_marks: PackedVector2Array = []
-var font := preload("res://interface_font.tres")
+var font := preload("res://art/menu_ui/alagard_ui.res")
 var prompt_layer: CenterContainer
 var pending_destination := ""
 var balance: Label

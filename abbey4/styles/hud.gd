@@ -77,11 +77,6 @@ var accent: Color
 var base: Color
 var font: Font
 var level: String
-var mono := SystemFont.new()
-
-func _init() -> void:
-	mono.font_names=PackedStringArray(["Consolas","DejaVu Sans Mono","monospace"])
-
 func text_at(words: String,x: int,y: int,size: int,color: Color,center := false) -> void:
 	var p := Vector2(x,y)
 	if center: p.x-=roundf(font.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x*.5)
@@ -252,7 +247,7 @@ func draw(canvas: Node2D,game,title: String) -> void:
 	base=Color(palette[2])
 	accent=Color(palette[3])
 	bright=Color(palette[4])
-	font=c.face if key in ["Fear & Hunger","Mondrayn","Scorched Sun","Ichorous"] else mono
+	font=c.face
 	frame(c,key,base,accent,bright)
 	match key:
 		"Age of Harvest": harvest()

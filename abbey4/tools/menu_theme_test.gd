@@ -107,7 +107,7 @@ func actual_menus()->void:
 	demo.store.directory="user://menu-theme-audit"
 	demo._show_slots()
 	await capture("menu-save-slots")
-	check(demo.face==preload("res://interface_font.tres"),"Expedition HUD still uses original interface font")
+	check(demo.face==preload("res://art/menu_ui/alagard_ui.res"),"Expedition HUD uses the shared Alagard font")
 	demo.seed_text="42"
 	demo._start_run()
 	await frames()

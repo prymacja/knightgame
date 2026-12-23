@@ -31,7 +31,7 @@ var map_editor: World
 var ui := CanvasLayer.new()
 var dialog: CenterContainer
 var content: VBoxContainer
-var face := preload("res://interface_font.tres")
+var face := preload("res://art/menu_ui/alagard_ui.res")
 var hud: Label
 var date_hud: Label
 var surface_camp: FieldCamp

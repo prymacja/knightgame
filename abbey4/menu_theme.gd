@@ -1,6 +1,6 @@
 extends RefCounted
-# Shared UI only. World HUD and action hints keep their own resources.
-const FONT=preload("res://art/menu_ui/menu_font.res")
+# Shared pixel font for menus, world HUD and interaction hints.
+const FONT=preload("res://art/menu_ui/alagard_ui.res")
 const FRAME=preload("res://art/menu_ui/menu_window.png")
 const INK:=Color("e1d8bf")
 const GOLD:=Color("c0a472")

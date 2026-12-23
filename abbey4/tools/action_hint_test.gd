@@ -15,7 +15,7 @@ func _initialize()->void:
 	_test.call_deferred()
 
 func _test()->void:
-	var font:Font=preload("res://interface_font.tres")
+	var font:Font=preload("res://art/menu_ui/alagard_ui.res")
 	for text in ["Ctrl to loot","Ctrl to ascend","Ctrl to descend","Ctrl to light campfire","C to camp","Armorer  |  Space or click"]:
 		var at:=Hint.baseline(font,text)
 		var width:=font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,Hint.FONT_SIZE).x

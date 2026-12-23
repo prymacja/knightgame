@@ -2,6 +2,10 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-23T17:05:00+01:00
+
+Reversible Alagard typography experiment: Hewett Tsoi's supplied 16px bitmap Gothic font is now the shared menu, default Godot Control and gameplay/HUD typeface, including all HUD style variants, quantities, travel labels and bottom-right interaction hints. Native glyph masks are rasterized and baked as identical 2x2 logical pixel blocks (8–64 logical size caches); fixed 1.0 oversampling preserves text at non-native window and fullscreen scaling. Compacted shelf-packed pages share native-size/outline images; previous font assets retained solely for uncovered characters and easy rollback. Source credit in abbey4/art/menu_ui/ALAGARD-CREDIT.txt. Eight grid and font-coverage checks plus 58 actual resize/fullscreen checks passed; existing patronage layout passed.
+
 ## 2026-12-23T16:58:00+01:00
 
 Expanded Sprite Studio hair to six female styles (three lengths and three braided), vibrant orange-red dye, plus male and female hairstyles for the elderly. Removed the female shaved option. Rebuilt symmetrical north/south female arms and rear diagonal bodice, separated cardinal elderly feet, added foot/cane contact shading. Pointer-directed preview heading matches combat. Character Creator short portrait now uses medieval bowl cut; tonsure derives from the same style with a shaved crown. Female audit 19 actual/0 failures; elderly 16 headless and 21 actual/0 failures; Creator bowl audit 8 headless and 10 actual/0 failures. See female-hairstyles.md, elderly-studio.md and character-creation.md.
