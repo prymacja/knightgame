@@ -2,6 +2,7 @@ extends SceneTree
 const Layout=preload("res://expedition/layout.gd")
 const Store=preload("res://expedition/run_store.gd")
 const Cache=preload("res://expedition/floor_plan_cache.gd")
+const EnemyKind=preload("res://enemy_kind.gd")
 var failures:=0
 var checks:=0
 
@@ -95,7 +96,7 @@ func run()->void:
 		check(stage.enemies.size()==3+depth and stage.painting.tiles.environment_theme==depth/3 and stage.painting.masonry.environment_theme==depth/3,"actual actors and native theme")
 		for source:Dictionary in stage.plan.enemies:
 			var actor=stage.actor_by_id[source.id]
-			check(is_equal_approx(actor.max_hp,(7. if source.sprite=="dragon" else 3.)*source.hp_scale),"actual max health")
+			check(is_equal_approx(actor.max_hp,float(EnemyKind.profile(source.sprite).get("hp",7. if source.sprite=="dragon" else 3.))*source.hp_scale),"actual max health")
 		if depth==0:
 			original=stage.plan.duplicate(true)
 			var source:Dictionary=stage.plan.enemies[0]
@@ -132,6 +133,7 @@ func run()->void:
 	old_state.erase("nine_floor_v1")
 	old_state.erase("coffin_pool_v2")
 	old_state.erase("plain_gear_pool_v1")
+	old_state.erase("recovered_enemy_pool_v1")
 	demo.run.finished=true
 	demo.run.max_depth=4
 	demo._enter_floor(3)

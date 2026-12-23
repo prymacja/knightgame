@@ -2,9 +2,10 @@ extends SceneTree
 
 # Bake the exact gameplay contact threshold from imported source sheets;
 # avoid reading giant GPU textures back and rebuilding these on every floor.
-const NAMES := ["penitent_turn", "cantor_turn", "amphisbaena"]
+const NAMES := ["penitent_turn", "cantor_turn", "amphisbaena", "drake_turn", "small_demon_turn"]
 func _initialize() -> void:
-	for name: String in NAMES:
+	var names:Array=["drake_turn","small_demon_turn"] if "--recovered-only" in OS.get_cmdline_user_args() else NAMES
+	for name: String in names:
 		var tex: Texture2D = load("res://art/%s.png" % name)
 		var pixels := tex.get_image()
 		if pixels.is_compressed(): pixels.decompress()

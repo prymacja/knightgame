@@ -1,6 +1,6 @@
 # Enemies
 
-The [Playable Demo](playable-demo.md) uses weighted enemy roles and the existing sprite sets. Its enemies use limited initial detection and remember pursuit briefly. The expedition persists survivors and kills independently of the original arena.
+The [Playable Demo](playable-demo.md) uses weighted enemy roles and native directional sprite sets, including the recovered Drake and Small Demon on new middle/deep visits. Its enemies use limited initial detection and remember pursuit briefly. The expedition persists survivors and kills independently of the original arena.
 
 ## Scope and ownership
 
@@ -13,8 +13,10 @@ Enemy behavior is implemented in [abbey4/abbey.gd](../abbey4/abbey.gd). The nest
 | Grinning Penitent | Basic demon with 3 health and a 13-unit collision radius. It approaches, leaps immediately within range, extends its arms for contact, then slides and lands into recovery. | `abbey4/art/penitent_turn.png`, matching `_spec.png` and `.tres` metadata |
 | Cantor | Ranged caster with 3 health. It approaches into casting range, marks the player's position, then erupts at that fixed point. The marked area has a 56-unit radius. | `abbey4/art/cantor_turn.png`, matching `_spec.png` and `.tres` metadata |
 | Amphisbaena | Two-headed dragon with 7 health and an 18-unit collision radius. It approaches and winds up a bite, with contact timed to the bite animation. | `abbey4/art/amphisbaena.png`, matching `_spec.png` and `.tres` metadata |
+| Drake | Single-headed winged dragon, base 8 health, 20-unit radius; visible wing-flare windup, short snap forward and recovery. | `drake_turn` pigment/material/metadata and native hit mask; [editable pipeline](drake-assets.md). |
+| Small Demon | Near-black, red-eyed scurrying creature, base 2.5 health, 10-unit radius; quick close-reaching claw swipe and brief recovery. | `small_demon_turn` pigment/material/metadata and native hit mask; [reconstruction](../asset_sources/small_demon/README.md). |
 
-Normal play has three waves. The last wave includes the dragon. F3 starts a dragon duel. Pause → Settings → Admin Commands can spawn a random enemy near the player, up to 12 active enemies, or enable [Limitless mode](game-flow.md). T enables exploration and clears the current fight. The scene uses sprite atlases at runtime. Asset creation and source model guidance belong in the asset pipeline document.
+Normal play has three waves. The second introduces the Small Demon; the third includes both the Drake and the original Amphisbaena. [Recovered enemy implementation and verification](recovered-enemies.md). F3 starts a dragon duel. Pause → Settings → Admin Commands can spawn a random enemy near the player, up to 12 active enemies, or enable [Limitless mode](game-flow.md). T enables exploration and clears the current fight. The scene uses sprite atlases at runtime. Asset creation and source model guidance belong in the asset pipeline document.
 
 ## Movement and attacks
 

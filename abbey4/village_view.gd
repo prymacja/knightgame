@@ -58,5 +58,6 @@ func _draw() -> void:
 	_draw_knight()
 	draw_set_transform(Vector2.ZERO,0.,scale_factor)
 	_draw_centered(village_label,Vector2(640,80),34,TEXT)
+	_draw_travel_hint()
 	if show_instructions:
-		_draw_centered("WASD or arrows to move   |   Space or Enter nearby   |   Click a marker",Vector2(640,682),19,TEXT)
+		_draw_centered("WASD or arrows to move",Vector2(640,682),19,TEXT)

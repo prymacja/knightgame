@@ -42,6 +42,7 @@ uniform float flash;
 uniform float parry;
 uniform vec2 figures[12];
 uniform int normal_sheets;
+uniform int small_demon_sheets; // registered red-eyed small demon actor slots only
 uniform vec2 regent;
 uniform float bone_opacity = 1.;
 uniform vec2 eruption;
@@ -140,28 +141,38 @@ float hero_specular(vec3 n,vec3 l,float gloss,float ior) {
 }
 
 void hero_self_light(vec2 world,vec3 n,vec3 mat,float ior,float pulse,float sight,
-		out vec3 diffuse,out vec3 gloss) {
+		out vec3 diffuse,out vec3 gloss,out vec3 haze) {
 	diffuse=vec3(0.);
 	gloss=vec3(0.);
+	haze=vec3(0.);
 	vec2 body=(world-hero_sprite_foot+vec2(0.,36.))/vec2(21.,40.);
 	vec3 normal=normalize(vec3(body+n.xy*.3,.8));
 	float energy=0.;
+	float reflected=0.;
 	for(int k=0;k<hero_lamp_count;k++) {
 		vec4 lamp=hero_lamps[k];
 		vec3 ray=vec3(lamp.xy-world,lamp.z);
 		float gap=length(ray);
 		vec3 l=normalize(ray+vec3(.001));
-		// Close range is bright but material remains legible; the opposite
-		// side receives only modest reflected fill, not a centered glow.
-		float fall=1.-smoothstep(8.,95.,gap);
+		// Reflected warm light reaches all of the visible silhouette and
+		// its weapons. It is not a second point source and has no central
+		// hotspot. Two held lights cannot double this material fill.
+		float strength=sight*brightness*wick.z*mix(1.,pulse,lamp.w);
+		reflected=max(reflected,strength);
+		float fall=1.-smoothstep(8.,105.,gap);
 		float incidence=mix(.22,1.3,smoothstep(-.25,.85,dot(normal,l)));
-		float power=sight*brightness*wick.z*mix(1.,pulse,lamp.w)*fall*incidence;
+		float power=strength*fall*incidence*.86;
+		// A bright golden haze surrounds the actual projected wick rather
+		// than the player's body center, clipped to registered hero pixels.
+		vec2 glow_ray=lamp.xy-world;
+		haze+=vec3(.48,.23,.045)*strength*exp2(-dot(glow_ray,glow_ray)*.0045);
 		vec3 tint=vec3(1.22,.81,.45);
 		energy+=power;
 		diffuse+=tint*power;
 		gloss+=hero_specular(normal,l,mat.g,ior)*power*vec3(1.08,.72,.39);
 	}
 	diffuse+=vec3(.026,.076,.085)*smoothstep(0.,.3,energy);
+	diffuse+=vec3(1.08,.91,.72)*.67*reflected;
 	gloss*=mix(vec3(1.),vec3(1.,.72,.33),mat.b)*mat.r*specular_strength;
 }
 
@@ -225,6 +236,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	bool ember=hero && mat.b>.439 && !held_flame;
 	bool bones=mat.b>.475 && mat.b<.575;
 	bool actor=mat.b>.575 && mat.b<.92;
+	bool demon_eye=false;
 	int prop_tag=int(round(mat.b*255.))-20;
 	float prop_height_byte=round(mat.g*255.);
 	int prop_index=prop_tag+24*int(floor(prop_height_byte/128.));
@@ -314,6 +326,9 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		receiver.y=clamp(world.y+24.,regent.y-45.,regent.y+122.);
 	} else if (actor) {
 		int id=clamp(int(floor((mat.b-.585)/.027)),0,11);
+		// Only the tiny authored red lenses, with their registered eye material,
+		// stay readable against the near-black demon. Never light its body.
+		demon_eye=(small_demon_sheets & (1<<id))!=0 && abs(mat.g-45./255.)<.035 && paper.r>.25 && paper.r>paper.g*2.5 && paper.r>paper.b*2.2;
 		receiver=figures[id];
 		vec2 body=(world-receiver+vec2(0.,22.))/vec2(22.,31.);
 		shape=normalize(vec3(body*.8+n.xy*.35,.7));
@@ -516,10 +531,12 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	}
 	gloss *= mix(vec3(1.),vec3(1.,.72,.33),mat.b)*mat.r*specular_strength;
 	if (bones) gloss*=bone_opacity;
-	if (hero && hero_lamp_count>0 && !held_flame && !ember) {
+	vec3 self_haze=vec3(0.);
+	bool hero_self_lit=hero && hero_lamp_count>0 && !held_flame && !ember && sight>0. && brightness>0. && wick.z>0.;
+	if (hero_self_lit) {
 		vec3 self_diffuse;
 		vec3 self_gloss;
-		hero_self_light(world,n,mat,ior,pulse,sight,self_diffuse,self_gloss);
+		hero_self_light(world,n,mat,ior,pulse,sight,self_diffuse,self_gloss,self_haze);
 		light+=self_diffuse;
 		gloss+=self_gloss;
 	}
@@ -593,9 +610,12 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	vec3 ink = floor(value*7.+.4)/7.*clamp(dye,vec3(.18),vec3(2.1));
 	// Avoid a second abrupt quantization of averaged mortar at the base.
 	if (projected) ink=mix(ink,paper,smoothstep(2.,6.,length(stride)));
+	// Keep the low-value native garment/weapon pigments legible in the
+	// reflected fill, without washing out their authored dark outlines.
+	if (hero_self_lit) ink=mix(ink,paper,.55*(1.-smoothstep(.08,.25,value)));
 	// The cut has no wall response. A fading surface shows ground light
 	// only where the underlying geometry has a clear path to the lamp.
-	vec3 c = ceiling ? vec3(0.) : ink*light*recess + gloss + flame*vec3(.12,.03,.004);
+	vec3 c = ceiling ? vec3(0.) : ink*light*recess + gloss + self_haze + flame*vec3(.12,.03,.004);
 	if (ceiling) c=ink*light*cutaway;
 	if (prop || fixture_flame) {
 		// A mount can ignore its support to receive light, but the
@@ -616,6 +636,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	// never rises/falls with the scene's power, flicker or occlusion.
 	// Cool tongues/embers keep their individual colors. Metal stays lit normally.
 	if (held_flame || mounted_flame) c=paper*1.65;
+	if (demon_eye) c=max(c,paper*vec3(.90,.65,.65));
 	if (cap) c*=1.-smoothstep(LINTEL,WALL_TOP,height);
 	if (perspective && wall_face) {
 		// Keep the foot legible, taper the high courses into darkness.
@@ -631,7 +652,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 			c=max(c,vec3(1.,.72,.41)*rim*wick_power*brightness);
 		}
 	}
-	c = max(vec3(0.),c*1.24-.028);
+	c = max(vec3(0.),c*1.24-mix(.028,.008,hero_self_lit ? clamp(brightness*wick.z*sight,0.,1.) : 0.));
 	c /= 1.+.38*c;
 	// Blend the sweep over the already lit surface. A fading white
 	// trace must never remove an existing specular highlight.

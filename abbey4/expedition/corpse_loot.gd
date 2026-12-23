@@ -32,9 +32,9 @@ static func record(source:Dictionary, position:Vector2, axis:Vector2, seed_value
 			if rng.randf()<.35: loot.gold=rng.randi_range(1,3)
 			if rng.randf()<.25: loot.food=1
 			if rng.randf()<.25: loot.plain_surcoat=1
-		"wild beast","dragon":
-			if rng.randf()<(.8 if kind=="dragon" else .45): loot.raw_meat=rng.randi_range(1,2) if kind=="dragon" else 1
-			if depth>=2 and rng.randf()<(.72 if kind=="dragon" else .24): loot[GEMS[rng.randi_range(0,GEMS.size()-1)]]=1
+		"wild beast","dragon","drake":
+			if rng.randf()<(.8 if kind in ["dragon","drake"] else .45): loot.raw_meat=rng.randi_range(1,2) if kind in ["dragon","drake"] else 1
+			if depth>=2 and rng.randf()<(.72 if kind in ["dragon","drake"] else .24): loot[GEMS[rng.randi_range(0,GEMS.size()-1)]]=1
 		"cultist","possessed":
 			if rng.randf()<.45: loot.gold=rng.randi_range(1,2+depth)
 			if rng.randf()<.28: loot[["bandage","incense","sealed_scroll"][rng.randi_range(0,2)]]=1

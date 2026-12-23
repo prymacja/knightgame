@@ -159,15 +159,19 @@ func _draw() -> void:
 		var width:=font.get_string_size(village.label,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x+14.
 		draw_rect(Rect2(screen_at-Vector2(width*.5,19),Vector2(width,24)),Color(0.08,0.07,0.05,.82))
 		_draw_centered(village.label,screen_at,17,TEXT)
-	var site := _nearest_landmark()
-	if not site.is_empty() and not is_instance_valid(prompt_layer):
-		draw_rect(Rect2(size.x/2 - 160, size.y - 85, 320, 38), Color(0.06, 0.05, 0.04, 0.9))
-		_draw_centered(site.label + "   |   Space to enter", Vector2(size.x/2, size.y - 59), 19, TEXT)
-	if not is_instance_valid(prompt_layer):
-		_draw_centered("C  Camp",Vector2(size.x-79,size.y-28),18,TEXT)
+	draw_set_transform(Vector2.ZERO,0.,size/MAP_SIZE)
+	_draw_travel_hint()
 	if show_instructions:
-		_draw_centered("WASD or arrows to move   |   Wheel to zoom   |   Space or Enter nearby", Vector2(size.x/2, size.y-20), 19, TEXT)
+		_draw_centered("WASD or arrows to move   |   Wheel to zoom", Vector2(640,682),19,TEXT)
+	draw_set_transform(Vector2.ZERO)
 
+func interaction_hint_lines()->Array:
+	if editing or is_instance_valid(prompt_layer): return []
+	var lines:Array=[]
+	var site:=_nearest_landmark()
+	if not site.is_empty(): lines.append("%s  |  Space or click to enter" % site.label)
+	lines.append("C to camp")
+	return lines
 func _draw_actor(origin: Vector2) -> void:
 	draw_set_transform(origin, 0, Vector2.ONE * zoom)
 	var precise := player

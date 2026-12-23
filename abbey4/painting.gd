@@ -60,6 +60,7 @@ const BAKED_MASKS := {
 	DRAGON: preload("res://art/amphisbaena_hit_mask.res"),
 }
 var masks:Dictionary={}
+var creature_sheets:Dictionary={}
 var enemy_poses:Dictionary={}
 var touched:Dictionary={}
 var inner_touched:Dictionary={}
@@ -551,6 +552,17 @@ func draw_solid_prop(prop:Dictionary,index:int) -> void:
 # Prone bodies are real floor props, not enemy actors (no hitboxes,
 # combat tags, artificial walls or light emitters).
 func draw_ground_corpse(body:Dictionary)->void:
+	if body.get("sprite","")=="drake":
+		var sheet:=_creature_sheet("drake")
+		if not sheet.is_empty():
+			var atlas:Resource=sheet.atlas
+			var span:Vector2i=atlas.get_meta("clips")["Fall"]
+			var index:=(span.x+span.y-1)*8+posmod(int(body.get("heading",0)),8)
+			var region:=Rect2(atlas.get_meta("cells")[index])
+			var pivot:Vector2=atlas.get_meta("anchors")[index]
+			var foot:Vector2=body.position
+			draw_prop_sprite(sheet.texture,Rect2((foot-pivot*2.).snapped(Vector2(2,2)),region.size*2.),-1,Vector2.ONE,region)
+		return
 	var source:=CorpseLoot.cell(body)
 	var size:=source.size*2.
 	var foot:Vector2=body.position
@@ -925,7 +937,8 @@ func trace_headless() -> void:
 	_iron_knight(game.player-Vector2(0,game.jump_height()))
 	if tracing:
 		for enemy in game.enemies:
-			if enemy.dragon: _draw_dragon(enemy)
+			if not enemy.creature.is_empty(): _draw_creature(enemy)
+			elif enemy.dragon: _draw_dragon(enemy)
 			else: _draw_turning_enemy(enemy)
 		_trace_trail()
 	mask_only=false
@@ -1057,7 +1070,69 @@ func _draw_turning_enemy(d) -> void:
 		tint = Color(2.3,1.6,1.2)
 	_turn(CHANTER if d.cantor else PENITENT,d.pos,facing,clip,phase,tint,game.actor_tag(d))
 
+# Load one matched native pigment/material/anchor atlas and pre-baked
+# silhouette for each recovered creature. No old actor art is substituted.
+func _creature_sheet(id:String)->Dictionary:
+	if not creature_sheets.has(id):
+		var path:="res://art/%s_turn"%id
+		if not ResourceLoader.exists(path+".png") or not ResourceLoader.exists(path+"_spec.png") or not ResourceLoader.exists(path+".tres"):
+			push_error("Missing native enemy atlas: "+id)
+			creature_sheets[id]={}
+			return {}
+		var texture:Texture2D=load(path+".png")
+		var spec:Texture2D=load(path+"_spec.png")
+		var atlas:Resource=load(path+".tres")
+		creature_sheets[id]={"texture":texture,"spec":spec,"atlas":atlas}
+		var baked_path:=path+"_hit_mask.res"
+		if ResourceLoader.exists(baked_path): masks[texture]=load(baked_path)
+	return creature_sheets[id]
+
+func creature_pose(d)->Dictionary:
+	var profile:Dictionary=game.EnemyKind.profile(d.creature)
+	var facing:Vector2=game.player-d.pos
+	if d.mode in ["wind","recover","stagger","dead"] and d.strike.length_squared()>.01: facing=d.strike
+	if facing.length_squared()<.01: facing=Vector2(d.facing,0.)
+	var clip:="Idle"
+	var phase:=fposmod(game.clock/1.6+d.stride,1.)
+	match d.mode:
+		"walk":
+			clip="Walk"
+			phase=fposmod(d.stride*1.5/TAU,1.)
+		"wind":
+			clip="Strike"
+			phase=(1.-d.timer/float(profile.wind))*float(profile.contact_phase)
+		"recover":
+			clip="Strike"
+			phase=lerpf(float(profile.contact_phase),1.,1.-d.timer/float(profile.recover))
+		"stagger":
+			clip="Recoil"
+			phase=1.-d.timer/maxf(.001,d.stagger_time)
+		"dead":
+			clip="Fall"
+			phase=1.-d.timer/.55
+	return {"clip":clip,"phase":clampf(phase,0.,.999999),"facing":facing}
+
+func _draw_creature(d)->void:
+	var sheet:=_creature_sheet(d.creature)
+	if sheet.is_empty(): return
+	var info:=creature_pose(d)
+	var atlas:Resource=sheet.atlas
+	var span:Vector2i=atlas.get_meta("clips")[info.clip]
+	var heading:=posmod(roundi(Vector2(info.facing).angle()*8./TAU),8)
+	var frame:=clampi(floori(float(info.phase)*span.y),0,span.y-1)
+	var index:=(span.x+frame)*8+heading
+	var region:=Rect2(atlas.get_meta("cells")[index])
+	var pivot:Vector2=atlas.get_meta("anchors")[index]
+	var tint:=Color.WHITE
+	if d.mode=="dead" and d.creature=="small_demon": tint.a=smoothstep(0.,.18,d.timer)
+	elif d.hurt>.055 and d.hp>0.: tint=Color(2.3,1.6,1.2)
+	_pose(d.pos+Vector2(0,2.*(region.size.y-pivot.y)),sheet.texture,region,pivot.x,2.,1.,tint,1.,0.,game.actor_tag(d),sheet.spec)
+
 func _draw_devil(d) -> void:
+	if not d.creature.is_empty():
+		_draw_creature(d)
+		if d.hp>0.: _health(d,d.pos)
+		return
 	if d.dragon:
 		_draw_dragon(d)
 		_health(d,d.pos)

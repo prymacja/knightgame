@@ -1,5 +1,6 @@
 extends RefCounted
 
+const EnemyKind = preload("res://enemy_kind.gd")
 const VERSION := 1
 const FLOOR_COUNT := 9
 const LEGACY_FLOOR_COUNT := 4
@@ -55,7 +56,7 @@ static func _roll(seed_value: int, floor_index: int, stream: int, attempt: int =
 	rng.seed = hash(Vector4i(seed_value, floor_index, stream + VERSION * 97, attempt))
 	return rng
 
-static func generate(seed_value: int, floor_index: int, progression := false, legacy_coffins := false, nine_floor := false) -> Dictionary:
+static func generate(seed_value: int, floor_index: int, progression := false, legacy_coffins := false, nine_floor := false, recovered_enemies := false) -> Dictionary:
 	if floor_index<0 or floor_index>=FLOOR_COUNT: return {}
 	# Beyond the original four floors there is no legacy interpretation.
 	nine_floor=nine_floor or floor_index>=LEGACY_FLOOR_COUNT
@@ -70,11 +71,12 @@ static func generate(seed_value: int, floor_index: int, progression := false, le
 				plan.progression=true
 				if not legacy_coffins: plan.coffin_pool_v2=true
 				if nine_floor: plan.nine_floor_v1=true
+				if nine_floor and recovered_enemies: plan.recovered_enemy_pool_v1=true
 				plan.environment=environment_for(floor_index) if nine_floor else maxi(0, floor_index-1)
 				# Deeper chambers have no implausible wooden storage chests.
 				if plan.environment>=1: plan.containers.clear()
 			_add_dungeon_props(plan, seed_value, floor_index, attempt)
-			if nine_floor and not _add_nine_enemies(plan,seed_value,floor_index,attempt): continue
+			if nine_floor and not _add_nine_enemies(plan,seed_value,floor_index,attempt,recovered_enemies): continue
 			return plan
 	return {}
 
@@ -237,7 +239,7 @@ static func _populate(plan: Dictionary, seed_value: int, depth: int, attempt: in
 # Nine-floor progression never changes legacy population or decoration streams.
 # Initial bodies are added after the physical map is complete so the larger
 # later groups cannot relocate a chest, fixture, or gate.
-static func _add_nine_enemies(plan:Dictionary,seed_value:int,depth:int,attempt:int) -> bool:
+static func _add_nine_enemies(plan:Dictionary,seed_value:int,depth:int,attempt:int,recovered_enemies:=false) -> bool:
 	var rng:=_roll(seed_value,depth,19,attempt)
 	var monastery:Array=THEMES[_roll(seed_value,0,6).randi_range(0,2)].pool
 	var pools:Array=[
@@ -252,6 +254,9 @@ static func _add_nine_enemies(plan:Dictionary,seed_value:int,depth:int,attempt:i
 		["demon","demon","demon","dragon","dragon"],
 	]
 	var pool:Array=pools[depth]
+	if recovered_enemies:
+		if depth in [3,4,5]: pool=pool+["drake","drake","small_demon"]
+		elif depth>=6: pool=pool+["small_demon","small_demon","drake"]
 	var target:=mini(3+depth,ENEMY_LIMIT-1)
 	var routes:=route_grid(plan)
 	var player_routes:=player_route_grid(plan)
@@ -278,12 +283,19 @@ static func _add_nine_enemies(plan:Dictionary,seed_value:int,depth:int,attempt:i
 		if not _route_reaches(routes,start,p) or not _player_reaches(player_routes,player_start,p): continue
 		var kind:String=pool[rng.randi_range(0,pool.size()-1)]
 		var sprite:="dragon" if kind=="dragon" else ("cantor" if kind=="possessed" or (kind=="cultist" and depth>=1 and rng.randf()<.35) else "penitent")
+		if recovered_enemies:
+			if depth==3 and serial==0: kind="drake"
+			elif depth==6 and serial==0: kind="small_demon"
+			if kind=="drake": sprite="drake"
+			elif kind=="small_demon":
+				sprite="small_demon"
+				kind="demon"
 		# A final-floor dragon is guaranteed, but only one is required;
 		# all other draws retain a mix of existing enemy behaviors.
 		if depth==FLOOR_COUNT-1 and serial==0:
 			kind="dragon"
 			sprite="dragon"
-		occupied_plan.rocks.append(Vector3(p.x,p.y,26. if sprite=="dragon" else 18.))
+		occupied_plan.rocks.append(Vector3(p.x,p.y,EnemyKind.clearance(sprite)))
 		var occupied:=route_grid(occupied_plan)
 		if not _route_reaches(occupied,start,plan.exit) or not _route_reaches(occupied,start,plan.camp):
 			occupied_plan.rocks.pop_back()
@@ -339,7 +351,7 @@ static func _add_wall_features(plan: Dictionary, rng: RandomNumberGenerator) -> 
 	var occupied_plan := plan.duplicate()
 	occupied_plan.rocks = plan.rocks.duplicate()
 	for spawn: Dictionary in plan.enemies:
-		occupied_plan.rocks.append(Vector3(spawn.position.x, spawn.position.y, 26. if spawn.sprite == "dragon" else 18.))
+		occupied_plan.rocks.append(Vector3(spawn.position.x, spawn.position.y, EnemyKind.clearance(spawn.sprite)))
 	var occupied_routes := route_grid(occupied_plan)
 	if occupied_routes.get_id_path(cell_at(plan.entry), cell_at(plan.exit)).is_empty():
 		return false
@@ -475,7 +487,7 @@ static func _prop_clear(plan: Dictionary, candidate: Dictionary) -> bool:
 	for prop: Dictionary in plan.props:
 		if box.grow(6.).intersects(prop_bounds(prop)): return false
 	for foe: Dictionary in plan.enemies:
-		var radius: float=foe.get("radius",26. if foe.get("sprite","")=="dragon" else 18.)
+		var radius: float=foe.get("radius",EnemyKind.clearance(foe.get("sprite","")))
 		if _box_gap(box,foe.position)<radius+12.: return false
 	# Keep passages, interactions, and campfire approach clear, not just
 	# the two stair cells. A wall-adjacent prop cannot choke an arch.
@@ -518,7 +530,7 @@ static func _legacy_prop_site(plan: Dictionary, kind: String, heading: int, cent
 			for fixture:Dictionary in plan.gates+plan.fixtures:
 				if fixture.get("id","")!=id and (_box_gap(box,fixture.position)<22. or _box_gap(box,fixture.sill)<22.): safe=false
 			for foe:Dictionary in plan.enemies:
-				if _box_gap(box,foe.position)<(38. if foe.sprite=="dragon" else 30.): safe=false
+				if _box_gap(box,foe.position)<(EnemyKind.clearance(foe.sprite)+12.): safe=false
 			for p:Vector2 in [plan.entry,plan.exit,plan.camp]+plan.doorways:
 				if _box_gap(box,p)<40.: safe=false
 			if safe: return candidate
@@ -680,7 +692,7 @@ static func _add_dungeon_props(plan: Dictionary, seed_value: int, depth: int, at
 	var occupied_plan := plan.duplicate()
 	occupied_plan.rocks = plan.rocks.duplicate()
 	for spawn: Dictionary in plan.enemies:
-		occupied_plan.rocks.append(Vector3(spawn.position.x,spawn.position.y,26. if spawn.sprite=="dragon" else 18.))
+		occupied_plan.rocks.append(Vector3(spawn.position.x,spawn.position.y,EnemyKind.clearance(spawn.sprite)))
 	var occupied := route_grid(occupied_plan)
 	var player_grid := player_route_grid(plan)
 	# A handful of dense groupings instead of uniform scatter. Floor one is
@@ -774,7 +786,7 @@ static func spawn_destructibles(plan: Dictionary, existing_active: Array, player
 		if foe is Dictionary:
 			if float(foe.get("hp",1.))<=0.: continue
 			point=foe.get("position",foe.get("pos",Vector2.INF))
-			radius=float(foe.get("radius",26. if foe.get("sprite","")=="dragon" else 18.))
+			radius=float(foe.get("radius",EnemyKind.clearance(foe.get("sprite",""))))
 		elif foe is Object and is_instance_valid(foe):
 			if float(foe.get("hp"))<=0.: continue
 			point=foe.get("pos")
@@ -903,5 +915,5 @@ static func _valid(plan: Dictionary) -> bool:
 	var occupied := plan.duplicate()
 	occupied.rocks = plan.rocks.duplicate()
 	for spawn: Dictionary in plan.enemies:
-		occupied.rocks.append(Vector3(spawn.position.x, spawn.position.y, 26. if spawn.sprite == "dragon" else 18.))
+		occupied.rocks.append(Vector3(spawn.position.x, spawn.position.y, EnemyKind.clearance(spawn.sprite)))
 	return not route_grid(occupied).get_id_path(start, cell_at(plan.exit)).is_empty()

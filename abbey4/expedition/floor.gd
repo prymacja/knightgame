@@ -511,21 +511,26 @@ func _remember_corpse(source:Dictionary,at:Vector2,axis:Vector2,legacy:=false)->
 func _enemy_killed(foe:Devil,axis:Vector2)->void:
 	for id:String in actor_by_id:
 		if actor_by_id[id]==foe:
-			_remember_corpse(enemy_source_by_id[id],foe.pos,axis)
+			var fall_axis:=axis
+			if foe.creature=="drake":
+				fall_axis=foe.strike if foe.strike.length_squared()>.01 else foe.pos.direction_to(player)
+				foe.strike=fall_axis.normalized()
+			_remember_corpse(enemy_source_by_id[id],foe.pos,fall_axis)
 			return
 	# The curated arena has no persisted map; debug actors registered in
 	# this floor are handled above. Unregistered test actors retain base behavior.
 	super._enemy_killed(foe,axis)
 
-func spawn_random()->String:
+func spawn_random(sprite:="")->String:
 	var before:=enemies.size()
-	var info:=super.spawn_random()
+	var info:=super.spawn_random(sprite)
 	if enemies.size()>before:
 		var foe:Devil=enemies[-1]
 		var id:String="debug_foe_%d"%int(floor_state.enemy_spawn_serial)
 		floor_state.enemy_spawn_serial=int(floor_state.enemy_spawn_serial)+1
-		var sprite:String="dragon" if foe.dragon else ("cantor" if foe.cantor else "penitent")
-		var source:Dictionary={"id":id,"sprite":sprite,"position":foe.pos,"kind":"dragon" if foe.dragon else ("cultist" if foe.cantor else "wild beast")}
+		var spawned_sprite:=_enemy_sprite(foe)
+		var kind:="drake" if spawned_sprite=="drake" else ("demon" if spawned_sprite=="small_demon" else ("dragon" if foe.dragon else ("cultist" if foe.cantor else "wild beast")))
+		var source:Dictionary={"id":id,"sprite":spawned_sprite,"position":foe.pos,"kind":kind}
 		floor_state.spawned_enemies.append(source)
 		enemy_source_by_id[id]=source
 		actor_by_id[id]=foe
@@ -566,13 +571,9 @@ func _spawn() -> void:
 			continue
 		var foe := Devil.new()
 		foe.pos = source.position
-		foe.cantor = source.sprite == "cantor"
-		foe.dragon = source.sprite == "dragon"
-		foe.elite = foe.dragon
-		foe.radius = 18. if foe.dragon else 13.
-		foe.max_hp = (7. if foe.dragon else 3.)*float(source.get("hp_scale",1.))
-		foe.hp = foe.max_hp
-		foe.cooldown = .9 if foe.cantor or foe.dragon else 0.
+		_configure_enemy(foe,source.sprite)
+		foe.max_hp*=float(source.get("hp_scale",1.))
+		foe.hp=foe.max_hp
 		for key: String in ENEMY_STATE:
 			if record.has(key):
 				foe.set(key, record[key])
@@ -836,6 +837,8 @@ func visible_props(view: Rect2) -> Array:
 		elif floor_state.broken.has(prop.id) and not floor_state.opened.has(prop.id) and not prop.loot.is_empty():
 			result.append([foot,{"kind":"dropped_loot"}])
 	for corpse:Dictionary in floor_state.corpses.values():
+		var dying:Devil=actor_by_id.get(corpse.get("source_enemy",""))
+		if dying!=null and dying.hp<=0. and dying.timer>0.: continue
 		if area.has_point(corpse.position):
 			result.append([corpse.position,{"kind":"corpse","corpse":corpse}])
 	for fixture: Dictionary in plan.fixtures:

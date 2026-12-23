@@ -150,7 +150,7 @@ func _start_run() -> void:
 	if not checkpoint():
 		run = {}
 		return
-	plan_cache.reset(seed_value,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask())
+	plan_cache.reset(seed_value,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask())
 	plan_cache.request(0)
 	_open_surface("town")
 
@@ -161,7 +161,7 @@ func _resume_slot(slot: int, background := false) -> void:
 		_message("This expedition could not be resumed.")
 		return
 	run = saved
-	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask())
+	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask())
 	inventory = Inventory.new()
 	Store.restore_inventory(inventory, run.inventory)
 	_sync_crest()
@@ -434,11 +434,18 @@ func _nine_floor_mask()->int:
 		if not floors.has(index) or floors[index].get("nine_floor_v1",false): mask|=1<<index
 	return mask
 
+func _recovered_enemy_mask()->int:
+	var mask:=0
+	var floors:Dictionary=run.get("floors",{})
+	for index in Layout.FLOOR_COUNT:
+		if not floors.has(index) or floors[index].get("recovered_enemy_pool_v1",false): mask|=1<<index
+	return mask
+
 func _state(index: int) -> Dictionary:
 	if not run.floors.has(index):
 		run.floors[index] = {
 			"enemies": {}, "opened": {}, "broken": {}, "discovered_exit": false,
-			"anchor": false, "fire": false, "marks": [], "surveyed": {}, "mapped": {}, "progression": true, "coffin_pool_v2": true, "plain_gear_pool_v1": true, "nine_floor_v1":true,
+			"anchor": false, "fire": false, "marks": [], "surveyed": {}, "mapped": {}, "progression": true, "coffin_pool_v2": true, "plain_gear_pool_v1": true, "nine_floor_v1":true,"recovered_enemy_pool_v1":true,
 		}
 	return run.floors[index]
 
@@ -446,7 +453,7 @@ func _state(index: int) -> Dictionary:
 # Once all nine are cached, revisits only duplicate immutable layouts.
 func _prefetch_floor() -> void:
 	if run.is_empty() or loading_floor: return
-	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask())
+	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask())
 	var priorities: Array = [run.depth+1,run.depth-1,run.depth] if run.location=="floor" else [0,run.depth]
 	priorities.append_array(range(Layout.FLOOR_COUNT))
 	for index: int in priorities:
@@ -461,7 +468,7 @@ func _request_floor(index: int, arrival := "entry") -> void:
 	if _in_floor() and stage.hp<=0:
 		_finish_death()
 		return
-	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask())
+	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask())
 	if plan_cache.ready(index):
 		_enter_floor(index,arrival)
 		return
@@ -484,7 +491,7 @@ func _enter_floor(index: int, arrival := "entry") -> void:
 	if _in_floor() and stage.hp <= 0:
 		_finish_death()
 		return
-	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask())
+	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask())
 	var plan := plan_cache.obtain(index)
 	if plan.is_empty():
 		pause_stage()
@@ -931,7 +938,7 @@ func interaction_prompt() -> Dictionary:
 	var text := "Ctrl to " + action if action != "Equip a torch" else action
 	if spot[1]=="camp":
 		text="C to camp" if stage.floor_state.fire else ("Ctrl to light campfire" if inventory.has_torch_equipped() else "Equip a torch")
-	var prompt:Dictionary={"text":text,"position":spot[0] + Vector2(0,28),"kind":spot[1],"bottom_right":spot[1]=="loot"}
+	var prompt:Dictionary={"text":text,"position":spot[0] + Vector2(0,28),"kind":spot[1],"bottom_right":true}
 	# Only preview exposed, unclaimed loot under the player's feet. A
 	# closed chest offers an interaction but does not reveal contents.
 	if spot[1]=="loot":
@@ -1009,12 +1016,7 @@ func _update_hud() -> void:
 	hint.visible = show_readouts
 	hint.text = ""
 	if _in_floor():
-		var spot := _nearby()
-		var prompt := ""
-		if not spot.is_empty() and spot[1]!="loot":
-			prompt = {"up": "Ctrl  Ascend", "down": "Ctrl  Descend" if run.depth + 1 < Layout.FLOOR_COUNT else "Ctrl  Mark Descent Complete",
-				"camp": "C  Camp" if stage.floor_state.fire else "Ctrl  Light Campfire", "fixture": "Ctrl  Light " + String(spot[2].get("kind", "fixture"))}[spot[1]] + "   |   "
-		hint.text = "%s%s   |   M  Survey   |   E  Inventory" % [prompt, "Calm" if stage.is_calm() else "Alert"]
+		hint.text = "%s   |   M  Survey   |   E  Inventory" % ("Calm" if stage.is_calm() else "Alert")
 		hint.text += "\nWASD  Move   |   Shift  Sneak   |   LMB  Attack   |   RMB  Guard   |   Esc  Pause"
 	notice.text = status
 	notice.visible = notice_time > 0.

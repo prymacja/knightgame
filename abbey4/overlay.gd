@@ -5,6 +5,7 @@ var style_hud = preload("res://styles/hud.gd").new()
 const Arms=preload("res://heraldry.gd")
 const ItemArt=preload("res://item_icons.gd")
 const Gear=preload("res://equipment_data.gd")
+const ActionHint=preload("res://action_hint.gd")
 const PARCHMENT := Color("e1d3b1")
 const GOLD := Color("b19563")
 const DARK := Color("100f0d")
@@ -16,6 +17,9 @@ var markers := Node2D.new()
 # above the actor, while loot cues must be behind its visible silhouette.
 var loot_cues := Node2D.new()
 var loot_preview_layer := Node2D.new()
+var action_hint_layer:=Node2D.new()
+var pointer_layer:=CanvasLayer.new()
+var pointer_reticle:=Node2D.new()
 var loot_art := ItemArt.new()
 var loot_prompt:Dictionary={}
 # Cache only the visible preview. The current prompt remains authoritative
@@ -33,11 +37,13 @@ var guard_display_item := ""
 var guard_fill := 1.
 
 func _process(delta: float) -> void:
+	pointer_reticle.queue_redraw()
 	if game.has_method("loot_markers"):
 		loot_cues.queue_redraw()
 		loot_prompt=game.interaction_prompt()
 		_update_loot_preview(delta)
 		loot_preview_layer.queue_redraw()
+		action_hint_layer.queue_redraw()
 	var step := delta/RETICLE_FADE_SECONDS
 	var active: bool = game.hp>0 and not game.paused and game.phase!=game.Phase.WON
 	var guarding: bool = active and (game.guard or game.shieldless_aim)
@@ -85,10 +91,20 @@ func _ready() -> void:
 	loot_cues.material=loot_mask
 	loot_cues.draw.connect(_draw_loot_markers.bind(loot_cues))
 	game.lit.add_child(loot_cues)
-	# Preserve the existing cursor as the topmost native input cue.
+	# Keep the native strike marker above the loot cue.
 	game.lit.move_child(loot_cues,markers.get_index())
 	loot_preview_layer.draw.connect(_draw_loot_preview)
 	add_child(loot_preview_layer)
+	action_hint_layer.draw.connect(_draw_action_hint)
+	add_child(action_hint_layer)
+	# The pointer belongs to the actual game viewport, never the lit/crop frame.
+	# This leaves all in-world attack and guard cues unchanged, but elevates the
+	# mouse pointer above loot, HUD, and the optional screen grading layer.
+	pointer_layer.layer=1000
+	pointer_reticle.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	pointer_reticle.draw.connect(_draw_pointer)
+	pointer_layer.add_child(pointer_reticle)
+	game.add_child(pointer_layer)
 
 var cues: SubViewport
 
@@ -162,10 +178,7 @@ func _slash_marker() -> Vector2:
 func _draw_markers(target: Node2D) -> void:
 	if game.paused or game.phase in [game.Phase.DEAD,game.Phase.WON]:
 		return
-	var show_cursor: bool=game.mouse_in_window and (game.phase!=game.Phase.READY or game.aimed)
 	if game.arena_style!="Default":
-		if show_cursor:
-			style_hud.aim(target,game.arena_style,_native(game.cursor).floor(),1.,true)
 		if sword_alpha>0.:
 			style_hud.aim(target,game.arena_style,_slash_marker().floor(),smoothstep(0.,1.,sword_alpha),false)
 		return
@@ -180,14 +193,30 @@ func _draw_markers(target: Node2D) -> void:
 				var ink := PARCHMENT if r2>=4 and r2<=5 else DARK
 				target.draw_rect(Rect2(marker+Vector2(x,y),Vector2.ONE),Color(ink,opacity))
 
-	if show_cursor:
-		var cursor := _native(game.cursor).floor()
+func pointer_is_visible()->bool:
+	return Input.mouse_mode==Input.MOUSE_MODE_HIDDEN and game.mouse_in_window and not game.paused
+
+func _draw_pointer()->void:
+	if not pointer_is_visible(): return
+	var target:=pointer_reticle
+	var cell:=maxf(2.,roundf(float(game.LIGHT_CELL)*game.VIEW.x*2./game.view_size.x))
+	# Centre the native pixel design exactly on the actual root input point.
+	target.draw_set_transform((Vector2(game.pointer)-Vector2.ONE*cell*.5).round(),0.,Vector2.ONE*cell)
+	if game.arena_style!="Default":
+		style_hud.aim(target,game.arena_style,Vector2.ZERO,1.,true)
+	else:
 		for y in range(-4,5):
 			for x in range(-4,5):
-				var d := absi(x)+absi(y)
+				var d:=absi(x)+absi(y)
 				if d<=4:
-					var ink := GOLD if d==0 else (PARCHMENT if d==3 else DARK)
-					target.draw_rect(Rect2(cursor+Vector2(x,y),Vector2.ONE),ink)
+					var ink:=GOLD if d==0 else (PARCHMENT if d==3 else DARK)
+					target.draw_rect(Rect2(Vector2(x,y),Vector2.ONE),ink)
+	target.draw_set_transform(Vector2.ZERO)
+
+func _draw_action_hint()->void:
+	if game.paused or game.hp<=0 or game.phase in [game.Phase.DEAD,game.Phase.WON]: return
+	if not loot_prompt.is_empty():
+		ActionHint.draw_lines(action_hint_layer,face,[loot_prompt.text],PARCHMENT)
 
 func _draw_loot_markers(target:Node2D)->void:
 	if game.paused or game.phase in [game.Phase.DEAD,game.Phase.WON] or not game.has_method("loot_markers"):
@@ -219,12 +248,12 @@ func _draw_loot_marker(target:Node2D,at:Vector2,rare:bool,opacity:float)->void:
 				color.a=opacity
 				target.draw_rect(Rect2(at+Vector2(x,y),Vector2.ONE),color)
 
-# Widget coordinates are screen-space for crisp text and unscaled 32×32
+# Widget coordinates are screen-space for crisp text and integer 2x
 # inventory art; only the stem/ground indicator is a native world sprite.
-func loot_preview_geometry(at:Vector2,count:int,side_offset:=14.)->Dictionary:
+func loot_preview_geometry(at:Vector2,count:int,side_offset:=22.)->Dictionary:
 	if count<=0: return {}
-	const CELL:=Vector2(42,43)
-	const SLOT:=Vector2(40,41)
+	const CELL:=Vector2(74,75)
+	const SLOT:=Vector2(72,73)
 	var columns:=mini(5,count)
 	var rows:=ceili(float(count)/float(columns))
 	# Keep individual slots beside and just below the floor marker. The
@@ -232,7 +261,7 @@ func loot_preview_geometry(at:Vector2,count:int,side_offset:=14.)->Dictionary:
 	var size:=Vector2(columns,rows)*CELL-(CELL-SLOT)
 	var x:=at.x+side_offset
 	if x+size.x>1268.: x=at.x-side_offset-size.x
-	var rect:=Rect2(Vector2(clampf(x,12.,1268.-size.x),clampf(at.y+8.,12.,708.-size.y)).round(),size)
+	var rect:=Rect2(Vector2(clampf(x,12.,1268.-size.x),clampf(at.y+14.,12.,708.-size.y)).round(),size)
 	return {"rect":rect,"anchor":at.round(),"columns":columns,"cell":CELL,"slot":SLOT}
 
 func loot_preview_cell(layout:Dictionary,index:int)->Rect2:
@@ -247,11 +276,11 @@ func loot_preview_hover(layout:Dictionary,items:Array,mouse:Vector2)->String:
 	return ""
 
 func loot_hover_geometry(name:String,mouse:Vector2)->Rect2:
-	var text_width:=ceilf(face.get_string_size(name,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x)
-	var size:=Vector2(text_width+12.,23.)
-	var y:=mouse.y+12.
-	if y+size.y>708.: y=mouse.y-size.y-6.
-	return Rect2(Vector2(clampf(mouse.x+12.,12.,1268.-size.x),clampf(y,12.,708.-size.y)).round(),size)
+	var text_width:=ceilf(face.get_string_size(name,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x)
+	var size:=Vector2(text_width+12.,27.)
+	var y:=mouse.y+20.
+	if y+size.y>708.: y=mouse.y-size.y-20.
+	return Rect2(Vector2(clampf(mouse.x+22.,12.,1268.-size.x),clampf(y,12.,708.-size.y)).round(),size)
 
 func _clear_loot_preview()->void:
 	loot_preview_snapshot={}
@@ -293,7 +322,7 @@ func _draw_loot_preview()->void:
 	# coherent throughout fade-out.
 	var at:=_screen(loot_preview_snapshot.loot_at)
 	if not Rect2(Vector2.ZERO,game.VIEW*2.).grow(18.).has_point(at): return
-	var side_offset:=maxf(14.,8.*game.VIEW.x*2./game.view_size.x)
+	var side_offset:=maxf(22.,12.*game.VIEW.x*2./game.view_size.x)
 	var layout:=loot_preview_geometry(at,items.size(),side_offset)
 	if layout.is_empty(): return
 	var target:=loot_preview_layer
@@ -302,11 +331,11 @@ func _draw_loot_preview()->void:
 		var origin:=cell.position
 		target.draw_rect(cell,Color("1c1a14"),true)
 		target.draw_rect(cell,Color("53452e"),false,1.)
-		target.draw_texture_rect(items[i].icon,Rect2(origin+Vector2(4,2),Vector2(32,32)),false)
+		target.draw_texture_rect(items[i].icon,Rect2(origin+Vector2(4,2),Vector2(64,64)),false)
 		var quantity:=str(items[i].count)
-		var pos:=origin+Vector2(36.-face.get_string_size(quantity,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x,37.)
-		target.draw_string_outline(face,pos,quantity,HORIZONTAL_ALIGNMENT_LEFT,-1,12,3,Color.BLACK)
-		target.draw_string(face,pos,quantity,HORIZONTAL_ALIGNMENT_LEFT,-1,12,PARCHMENT)
+		var pos:=origin+Vector2(68.-face.get_string_size(quantity,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x,68.)
+		target.draw_string_outline(face,pos,quantity,HORIZONTAL_ALIGNMENT_LEFT,-1,14,3,Color.BLACK)
+		target.draw_string(face,pos,quantity,HORIZONTAL_ALIGNMENT_LEFT,-1,14,PARCHMENT)
 	# Draw the name only while the pointer lies over an actual slot. No
 	# Control nodes or input handlers: the preview never consumes attacks.
 	var mouse:Vector2=game.pointer
@@ -315,7 +344,7 @@ func _draw_loot_preview()->void:
 		var label:=loot_hover_geometry(hovered,mouse)
 		target.draw_rect(label,Color("141310"))
 		target.draw_rect(label,Color("53452e"),false,1.)
-		target.draw_string(face,label.position+Vector2(6,16),hovered,HORIZONTAL_ALIGNMENT_LEFT,-1,13,PARCHMENT)
+		target.draw_string(face,label.position+Vector2(6,18),hovered,HORIZONTAL_ALIGNMENT_LEFT,-1,15,PARCHMENT)
 
 func _barrier(target: Node2D) -> void:
 	if guard_alpha<=0. or game.paused or game.phase in [game.Phase.DEAD,game.Phase.WON]:
@@ -379,19 +408,9 @@ func _draw() -> void:
 		return
 	if game.paused:
 		return
-	if expedition:
-		var prompt:Dictionary=loot_prompt
-		if not prompt.is_empty():
-			if prompt.get("bottom_right",false):
-				var width:=face.get_string_size(prompt.text,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x
-				_words(prompt.text,Vector2(1253.-width*.5,690.),17)
-			else:
-				var position := _screen(prompt.position)
-				if Rect2(0,0,1280,720).grow(-25.).has_point(position):
-					_words(prompt.text,position,17)
 	if game.exploration and not expedition:
-		_words("T    Return to combat       Â·       F2    Toggle CRT",Vector2(640,670),20)
+		_words("T    Return to combat       ·       F2    Toggle CRT",Vector2(640,670),20)
 	elif game.phase==game.Phase.REST:
 		_words("Level complete",Vector2(640,127),28)
 	elif not expedition and (game.phase==game.Phase.READY or (game.wave==0 and game.phase_time<4)):
-		_words("WASD   Move   Â·   Hold LMB   Slash   Â·   Double-click   Stab   Â·   RMB   Block   Â·   Space   Jump   Â·   T   Explore   Â·   Esc   Pause",Vector2(640,670),20)
+		_words("WASD   Move   ·   Hold LMB   Slash   ·   Double-click   Stab   ·   RMB   Block   ·   Space   Jump   ·   T   Explore   ·   Esc   Pause",Vector2(640,670),20)

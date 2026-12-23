@@ -142,15 +142,17 @@ func run_test()->void:
 		var geometry:Dictionary=stage.hud.loot_preview_geometry(position,6)
 		check(Rect2(10,10,1260,700).encloses(geometry.rect) and geometry.anchor==position,"Tooltip bounds remain anchored and on screen")
 	var geometry:Dictionary=stage.hud.loot_preview_geometry(Vector2(640,360),6)
-	check(geometry.rect.position==Vector2(654,368) and not geometry.has("endpoint") and not geometry.has("margin"),"Bare slots anchor closely beside/below the marker without wrapper or connector")
+	check(geometry.rect.position==Vector2(662,374) and not geometry.has("endpoint") and not geometry.has("margin"),"Larger bare slots sit a little farther beside/below the marker without wrapper or connector")
 	var items:Array=[{"id":"sword"},{"id":"gold"},{"id":"torch"},{"id":"wooden_shield"},{"id":"oil"},{"id":"surcoat"}]
 	var first:Rect2=stage.hud.loot_preview_cell(geometry,0)
 	var second:Rect2=stage.hud.loot_preview_cell(geometry,1)
 	var next_row:Rect2=stage.hud.loot_preview_cell(geometry,5)
-	check(first.size==Vector2(40,41) and second.position.x-first.end.x==2. and next_row.position.y-first.end.y==2.,"Only individual slots occupy the compact grid with two-pixel gaps")
+	check(first.size==Vector2(72,73) and second.position.x-first.end.x==2. and next_row.position.y-first.end.y==2.,"Only individual slots occupy the compact grid with two-pixel gaps")
 	check(stage.hud.loot_preview_hover(geometry,items,first.get_center())==Inventory.item_info("sword").label and stage.hud.loot_preview_hover(geometry,items,second.get_center())=="Gold","Hover returns actual equipment label and Gold")
-	check(stage.hud.loot_preview_hover(geometry,items,Vector2(first.end.x+1.,first.get_center().y))=="" and stage.hud.loot_preview_hover(geometry,items,next_row.get_center()+Vector2(42.,0))=="","Hover excludes grid gaps and unoccupied cells")
+	check(stage.hud.loot_preview_hover(geometry,items,Vector2(first.end.x+1.,first.get_center().y))=="" and stage.hud.loot_preview_hover(geometry,items,next_row.get_center()+Vector2(74.,0))=="","Hover excludes grid gaps and unoccupied cells")
 	check(stage.hud.loot_preview_layer is Node2D,"Preview has no input-consuming Control")
+	check(stage.hud.pointer_layer.get_parent()==stage and stage.hud.pointer_layer.layer>30 and stage.hud.pointer_reticle.get_parent()==stage.hud.pointer_layer and stage.hud.pointer_reticle is Node2D,"Pointer is a non-input-consuming foreground canvas above both the loot preview and common screen shader")
+	check(stage.hud.action_hint_layer.get_parent()==stage.hud and stage.hud.action_hint_layer.get_index()>stage.hud.loot_preview_layer.get_index(),"Action hint gets a dedicated style-independent HUD layer")
 	var motion:=InputEventMouseMotion.new()
 	motion.position=second.get_center()
 	root.push_input(motion,true)
@@ -240,7 +242,7 @@ func run_test()->void:
 			if not light_target.is_empty() and light_target[1]=="fixture" and light_target[2].id==fixture.id:
 				lighting_spot=fixture
 				break
-	check(not lighting_spot.is_empty() and demo.interaction_prompt().get("text","")=="Ctrl to light","Reachable unlit fixture shows new Ctrl lighting prompt")
+	check(not lighting_spot.is_empty() and demo.interaction_prompt().get("text","")=="Ctrl to light" and demo.interaction_prompt().get("bottom_right",false),"Reachable unlit fixture shows bottom-right Ctrl lighting prompt")
 	if not lighting_spot.is_empty():
 		keypress.pressed=true
 		root.push_input(keypress)
@@ -248,10 +250,33 @@ func run_test()->void:
 		root.push_input(keypress)
 		await process_frame
 		check(stage.floor_state.lit_fixtures.has(lighting_spot.id) and demo.status=="","Actual Left Ctrl lights a fixture without an X lit notice")
+	# Check actual stair and camp proximity prompts, not just style text.
+	for target:Array in [["up",stage.plan.entry,"Ctrl to ascend"],["down",stage.plan.exit,"Ctrl to descend"],["camp",stage._fire_position(),"Ctrl to light campfire"]]:
+		var expected_kind:String=target[0]
+		var at:Vector2=target[1]
+		var was_lit:bool=stage.floor_state.fire
+		if expected_kind=="camp": stage.floor_state.fire=false
+		var reached:=false
+		for radius:float in [0.,16.,32.,48.]:
+			if reached: break
+			for heading in range(8):
+				var point:=at+Vector2.from_angle(heading*TAU/8.)*radius
+				if stage._resolve_player(point).distance_to(point)>1.: continue
+				stage.player=point
+				var actual:Dictionary=demo.interaction_prompt()
+				if actual.get("kind","")!=expected_kind: continue
+				reached=actual.get("text","")==target[2] and actual.get("bottom_right",false)
+				if reached: break
+		check(reached,"Actual "+expected_kind+" interaction hint is bottom-right")
+		if expected_kind=="camp":
+			stage.floor_state.fire=true
+			var lit_hint:Dictionary=demo.interaction_prompt()
+			check(lit_hint.get("kind","")=="camp" and lit_hint.get("text","")=="C to camp" and lit_hint.get("bottom_right",false),"Actual lit camp uses bottom-right C action")
+			stage.floor_state.fire=was_lit
 	stage.player=old_player
 	# Debug-spawn and kill another foe (no new enemy designs), then switch
 	# directly to another floor without an ordinary stair snapshot.
-	stage.spawn_random()
+	stage.spawn_random("penitent")
 	var debug_id:String="debug_foe_0"
 	check(stage.actor_by_id.has(debug_id),"Existing admin enemy spawn receives a persistent ID")
 	var other=stage.actor_by_id[debug_id]

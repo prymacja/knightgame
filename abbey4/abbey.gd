@@ -1,6 +1,7 @@
 extends Node2D
 
 const Painting = preload("res://painting.gd")
+const EnemyKind = preload("res://enemy_kind.gd")
 const HealthRecovery = preload("res://health_recovery.gd")
 const SwordRig = preload("res://wardrobe.gd")
 const Overlay = preload("res://overlay.gd")
@@ -47,6 +48,7 @@ class Devil:
 	var elite := false
 	var dragon := false
 	var cantor := false
+	var creature := "" # drake / small_demon; legacy actors retain their flags
 	var mark := Vector2.ZERO
 	var mode := "idle"
 	var timer := 0.0
@@ -354,6 +356,28 @@ func _register_obstacles() -> void:
 	for p in fires:
 		obstacles.append(Vector3(p.x, p.y, 10))
 
+func _configure_enemy(d:Devil,sprite:String) -> void:
+	d.creature=sprite if EnemyKind.known(sprite) else ""
+	d.dragon=sprite=="dragon"
+	d.cantor=sprite=="cantor"
+	d.elite=d.dragon or d.creature=="drake"
+	var profile:=EnemyKind.profile(d.creature)
+	d.radius=float(profile.get("radius",18. if d.dragon else 13.))
+	d.max_hp=float(profile.get("hp",7. if d.dragon else 3.))
+	d.hp=d.max_hp
+	d.cooldown=.9 if d.dragon or d.cantor else (.5 if not d.creature.is_empty() else 0.)
+	if not profile.is_empty():
+		# Prewarm only new species actually present in this floor/arena.
+		# Mid-strike pathfinding and rendering do not pay these setup costs.
+		var radius:=int(d.radius)
+		if grids.has(13) and not grids.has(radius): grids[radius]=_navigation_grid(radius)
+		var path:="res://art/%s_turn"%d.creature
+		if painting!=null and ResourceLoader.exists(path+".png") and ResourceLoader.exists(path+"_spec.png") and ResourceLoader.exists(path+".tres"):
+			painting._creature_sheet(d.creature)
+
+func _enemy_sprite(d:Devil)->String:
+	return d.creature if not d.creature.is_empty() else ("dragon" if d.dragon else ("cantor" if d.cantor else "penitent"))
+
 func _spawn() -> void:
 	if limitless and wave >= WAVES.size():
 		_spawn_limitless()
@@ -371,10 +395,12 @@ func _spawn() -> void:
 			d.hp = 7
 			d.max_hp = d.hp
 			d.radius = 18
+		if wave==1 and source.x==497: _configure_enemy(d,"small_demon")
+		elif wave==2 and source.x==648: _configure_enemy(d,"drake")
 		d.pos = _resolve(d.pos,d.radius)
 		d.facing = 1.0 if player.x > d.pos.x else -1.0
 		d.stride = randf() * 5
-		d.cooldown = 0.9 if d.cantor else (.55 if d.dragon else 0.)
+		d.cooldown = .5 if not d.creature.is_empty() else (0.9 if d.cantor else (.55 if d.dragon else 0.))
 		enemies.append(d)
 
 func _spawn_limitless() -> void:
@@ -389,11 +415,13 @@ func _spawn_limitless() -> void:
 		d.elite = d.dragon
 		d.cantor = not d.dragon and i % 3 == 2
 		d.radius = 18. if d.dragon else 13.
+		if i==1: _configure_enemy(d,"small_demon")
+		elif i==3 and extra>=2: _configure_enemy(d,"drake")
 		d.pos = _resolve(slots[i], d.radius)
 		d.facing = 1. if player.x > d.pos.x else -1.
-		d.max_hp = (7. if d.dragon else 3.) + float(extra) * .75
+		d.max_hp = float(EnemyKind.profile(d.creature).get("hp",7. if d.dragon else 3.)) + float(extra) * .75
 		d.hp = d.max_hp
-		d.cooldown = .65 if d.dragon or d.cantor else 0.
+		d.cooldown = .65 if d.dragon or d.cantor or not d.creature.is_empty() else 0.
 		enemies.append(d)
 
 func set_limitless(enabled: bool) -> void:
@@ -416,18 +444,14 @@ func _start_next_wave() -> void:
 func actor_tag(d: Devil) -> float:
 	return .59+.027*enemies.find(d)
 
-func spawn_random() -> String:
+func spawn_random(sprite:="") -> String:
 	if enemies.size()>=MAX_ENEMIES:
 		return "Enemy limit reached (%d)"%MAX_ENEMIES
-	var kind := randi_range(0,2)
+	var sprites:=["penitent","cantor","dragon","drake","small_demon"]
+	var kind:=randi_range(0,sprites.size()-1) if sprite.is_empty() else sprites.find(sprite)
+	if kind<0: return "Unknown enemy"
 	var d := Devil.new()
-	d.cantor = kind==1
-	d.elite = kind==2
-	d.dragon = d.elite
-	if d.elite:
-		d.hp=7
-		d.max_hp=d.hp
-		d.radius=18.
+	_configure_enemy(d,sprites[kind])
 	# Prefer a visible, unobstructed spot. Give the dragon room for its body.
 	var start := randf()*TAU
 	for i in 96:
@@ -439,7 +463,7 @@ func spawn_random() -> String:
 			continue
 		var clear := true
 		for other in enemies:
-			if target.distance_to(other.pos)<(76. if d.dragon or other.dragon else 40.):
+			if target.distance_to(other.pos)<(76. if d.elite or other.elite else 40.):
 				clear=false
 				break
 		if not clear:
@@ -447,12 +471,12 @@ func spawn_random() -> String:
 		d.pos=target
 		d.facing=-signf(ray.x)
 		d.stride=randf()*5.
-		d.cooldown=.85 if d.dragon or d.cantor else 0.
+		d.cooldown=.85 if d.dragon or d.cantor or not d.creature.is_empty() else 0.
 		enemies.append(d)
 		if phase!=Phase.FIGHT:
 			phase=Phase.FIGHT
 			phase_time=0.
-		return "Spawned %s   ·   Enemies  %d"%[["Grinning Penitent","Cantor","Amphisbaena"][kind],enemies.size()]
+		return "Spawned %s   ·   Enemies  %d"%[["Grinning Penitent","Cantor","Amphisbaena","Drake","Small Demon"][kind],enemies.size()]
 	return "No room nearby. Move to a more open area."
 
 func resume_game() -> void:
@@ -686,11 +710,14 @@ func _process(dt: float) -> void:
 		light.set_shader_parameter("eruption_time", eruption_time)
 		var figures := PackedVector2Array()
 		var normals:=0
+		var demon_eyes:=0
 		for d in enemies:
-			if painting.directional and not d.dragon and not d.cantor:
+			if d.creature=="drake" or (painting.directional and d.creature.is_empty() and not d.dragon and not d.cantor):
 				normals|=1<<figures.size()
+			if d.creature=="small_demon": demon_eyes|=1<<figures.size()
 			figures.append(d.pos)
 		light.set_shader_parameter("normal_sheets",normals)
+		light.set_shader_parameter("small_demon_sheets",demon_eyes)
 		while figures.size() < MAX_ENEMIES:
 			figures.append(Vector2(-500,-500))
 		light.set_shader_parameter("figures",figures)
@@ -1107,9 +1134,9 @@ func _sweep() -> void:
 			d.velocity=(direction if cut==Cut.THRUST else offset.normalized())*force*(.55 if d.elite else 1.)
 		if d.hp <= 0:
 			d.mode = "dead"
-			d.timer = 0.
+			d.timer = .55 if not d.creature.is_empty() else 0.
 			_enemy_killed(d,axis)
-			painting.spill(d.pos,axis,d.dragon)
+			painting.spill(d.pos,axis,d.dragon or d.creature=="drake")
 		elif not committed and d.landing_time<=0. and d.mode!="stagger":
 			d.landing_phase=-1.
 			d.mode = "stagger"
@@ -1130,7 +1157,7 @@ func _sweep() -> void:
 # Arena retains its original immediate kill reward; expedition overrides
 # this hook to leave a persistent, collectible corpse instead.
 func _enemy_killed(d:Devil,_axis:Vector2)->void:
-	inventory.award_gold(15 if d.dragon else (8 if d.cantor else 5))
+	inventory.award_gold(int(EnemyKind.profile(d.creature).get("gold",15 if d.dragon else (8 if d.cantor else 5))))
 
 # Medium wooden shield. Authored at 39 x 17 native texels, not a
 # resized iron mask. The narrower sides and 52-world-unit tip sit
@@ -1267,7 +1294,11 @@ func _approach(d: Devil) -> Vector2:
 		return d.pos.direction_to(player)
 	if d.repath <= 0 or d.pos.distance_to(d.waypoint)<6:
 		d.repath = 0.25
-		var routes: AStarGrid2D = grids[int(d.radius)]
+		var radius:=int(d.radius)
+		# Normally prewarmed at species setup; this fallback covers an
+		# externally configured actor or a reset navigation registry.
+		if not grids.has(radius): grids[radius]=_navigation_grid(radius)
+		var routes: AStarGrid2D = grids[radius]
 		var path := routes.get_point_path(_cell(d.pos,routes),_cell(player,routes),true)
 		d.waypoint = player
 		for point in path:
@@ -1305,7 +1336,8 @@ func _devil(d: Devil, dt: float) -> void:
 	var to_player := player-d.pos
 	var dist := to_player.length()
 	var shield_range := _contact_distance(-to_player.normalized(),d.radius)
-	var reach := 86. if d.dragon else 116.
+	var profile:=EnemyKind.profile(d.creature)
+	var reach := float(profile.get("trigger",86. if d.dragon else 116.))
 	var walk := Vector2.ZERO
 	match d.mode:
 		"idle", "walk":
@@ -1322,15 +1354,15 @@ func _devil(d: Devil, dt: float) -> void:
 				else:
 					d.mode = "idle"
 			elif not d.cantor and dist <= maxf(reach,shield_range+2.) and d.cooldown <= 0 and _clear_path(d.pos,player):
-				d.mode = "wind" if d.dragon else "lunge"
-				d.timer = BITE_WIND if d.dragon else .30
+				d.mode = "wind" if d.dragon or not profile.is_empty() else "lunge"
+				d.timer = float(profile.get("wind",BITE_WIND if d.dragon else .30))
 				pace=settings.enemy_attack
 				d.landing_phase=-1.
 				d.strike = to_player.normalized()
-			elif dist > maxf(76. if d.dragon else 24.,shield_range+.25) or not _clear_path(d.pos,player):
+			elif dist > maxf(float(profile.get("contact",76. if d.dragon else 24.)),shield_range+.25) or not _clear_path(d.pos,player):
 				d.mode = "walk"
-				walk = _approach(d)*(52 + 6*wave)*settings.enemy_speed
-				d.stride += dt*(6. if d.elite else 3.65)*settings.enemy_speed
+				walk = _approach(d)*(float(profile.get("speed",52.)) + 6*wave)*settings.enemy_speed
+				d.stride += dt*float(profile.get("stride",6. if d.elite else 3.65))*settings.enemy_speed
 			else:
 				d.mode = "idle"
 		"chant":
@@ -1343,7 +1375,19 @@ func _devil(d: Devil, dt: float) -> void:
 				if player.distance_to(d.mark) <= BLAST_RADIUS and _clear_path(d.mark,player):
 					_receive(d)
 		"wind":
-			if d.timer <= 0:
+			if not profile.is_empty():
+				# The strike clip's authored impact frame is the only damage
+				# tick. A missed or blocked strike enters the same recovery;
+				# no concealed extra hit shape is used after contact.
+				if d.timer<=0.:
+					d.mode="recover"
+					d.timer=profile.recover
+					d.cooldown=profile.cooldown
+					if dist<=maxf(float(profile.contact),shield_range+5.) and d.strike.dot(to_player.normalized())>float(profile.alignment) and _clear_path(d.pos,player):
+						_receive(d)
+				elif d.timer<float(profile.wind)*.4:
+					walk=d.strike*float(profile.attack_step)*pace
+			elif d.timer <= 0:
 				d.mode = "lunge"
 				d.timer = .21
 				d.velocity = d.strike*230
@@ -1357,7 +1401,7 @@ func _devil(d: Devil, dt: float) -> void:
 		"stagger", "recover":
 			if d.timer <= 0 and d.landing_time<=0.:
 				d.mode = "idle"
-	var leaping:=d.mode=="lunge" and not d.dragon
+	var leaping:=d.mode=="lunge" and not d.dragon and profile.is_empty()
 	if leaping:
 		var progress:=clampf(1.-d.timer/.30,0.,1.)
 		walk=d.strike*pace*(125.+250.*sin(PI*progress))
@@ -1408,6 +1452,7 @@ func _devil(d: Devil, dt: float) -> void:
 		d.bleed_distance=_trail(before,d.pos,d.bleed_distance,damage)
 
 func _receive(d: Devil) -> void:
+	var raw_damage:float=EnemyKind.profile(d.creature).get("damage",28. if d.elite else 16.)
 	if invulnerable > 0 and not guard:
 		return
 	var toward := (d.pos-player).normalized()
@@ -1449,11 +1494,11 @@ func _receive(d: Devil) -> void:
 		# but only absorbs 75% of its raw force. The remaining quarter
 		# passes through the ordinary armor/damage path; no shield wears.
 		if weak:
-			_apply_hit_damage((28. if d.elite else 16.)*.25,toward,d)
+			_apply_hit_damage(raw_damage*.25,toward,d)
 		return
 	if invulnerable>0.:return
 	impulse=-toward*(276. if not d.dragon and not d.cantor else 182.)
-	_apply_hit_damage(28. if d.elite else 16.,toward,d)
+	_apply_hit_damage(raw_damage,toward,d)
 
 func _apply_hit_damage(raw_damage:float,toward:Vector2,d:Devil)->void:
 	var protection:float=inventory.damage_multiplier()

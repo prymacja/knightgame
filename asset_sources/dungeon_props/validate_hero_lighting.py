@@ -90,13 +90,27 @@ lamps([]);bare=capture([-15.,-35.])
 lamps([[-28.,-35.,12.,0.]]);left=capture([-15.,-35.])
 lamps([[28.,-35.,12.,0.]]);right=capture([-15.,-35.])
 assert bare[0]==(0,0,0),bare
-assert lum(left[0])>lum(right[0])*1.5 and lum(left[0])>30,(left,right)
+assert lum(left[0])>lum(right[0])*1.25 and lum(right[0])>45,(left,right)
 assert bare[1:]==left[1:]==right[1:],(bare,left,right)
 # The center lamp still lights a floor and other actors normally, with
 # exact same pixels irrespective of the hero's directional light state.
 assert lum(bare[2])>30 and lum(bare[4])>10,bare
 lamps([[0.,-82.,3.,0.]]);top=capture([0.,-58.]);bottom=capture([0.,-10.])
-assert lum(top[0])>lum(bottom[0])*1.5,(top,bottom)
+assert lum(top[0])>lum(bottom[0])*1.25 and lum(bottom[0])>45,(top,bottom)
+# The silhouette remains lit even at a distant weapon tip and below the
+# overhead lamp. Haze must follow the actual wick, not the old body center.
+tip=capture([110.,-12.]);assert lum(tip[0])>40,tip
+lamps([[28.,-35.,12.,0.]]);near_wick=capture([27.,-35.])
+lamps([[-90.,-35.,12.,0.]]);far_wick=capture([27.,-35.])
+assert near_wick[0][0]>far_wick[0][0]+25 and near_wick[0][0]>near_wick[0][1]>near_wick[0][2],(near_wick,far_wick)
+# A dark native garment or weapon pigment must not be crushed entirely
+# to black by the lighting toe. Preserve the actual pigment, not a flat tint.
+texture(0,'TEXTURE',bytes((48,36,23,255))*width,width,1)
+dark=capture([110.,-12.]);assert lum(dark[0])>15,dark
+texture(0,'TEXTURE',bytes((156,144,122,255))*width,width,1)
+set_uniform('brightness',0.);disabled=capture([-15.,-35.]);lamps([]);disabled_bare=capture([-15.,-35.])
+assert disabled==disabled_bare and disabled[0]==(0,0,0),(disabled,disabled_bare)
+set_uniform('brightness',1.)
 # Empty own light: external fixtures/placed lights still contribute to
 # the hero, and the second *carried* world emitter is counted only there.
 lamps([]);set_uniform('extra_count',1,'i');set_uniform('extra_lamps',[[20.,0.]]+[[0.,0.]]*8,array=True)
@@ -109,7 +123,7 @@ set_uniform('fixtures',[[20.,-26.,160.,40.]]+[[0.,0.,0.,0.]]*7,array=True)
 set_uniform('fixture_grounds',[[20.,0.,-1.]]+[[0.,0.,0.]]*7,array=True)
 set_uniform('campfire_fixture',-1,'i');set_uniform('campfire_power',1.65)
 fixture=capture([15.,-35.]);assert lum(fixture[0])>10,fixture
-print('Hero GLSL audit: isolated body glow removed; left/right and top/bottom incidence correct; native flame tags, all nonhero tags and external light unchanged')
+print('Hero GLSL audit: reflected silhouette and weapon fill, wick-local gold haze, directional shading; native flame tags, no-light controls, nonhero tags and external light unchanged')
 print('  directional luminance: left %.1f/right %.1f; overhead top %.1f/bottom %.1f'%(lum(left[0]),lum(right[0]),lum(top[0]),lum(bottom[0])))
 
 if '--preview-dir' in sys.argv:

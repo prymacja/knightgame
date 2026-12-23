@@ -7,6 +7,7 @@ var knight := preload("res://wardrobe.gd").new()
 const TorchFlame = preload("res://torch_flame.gd")
 var held_embers := {-1: TorchFlame.Emitter.new(9253), 1: TorchFlame.Emitter.new(78541)}
 const EquipmentData = preload("res://equipment_data.gd")
+const ActionHint=preload("res://action_hint.gd")
 const MAP_SIZE := Vector2(1280, 720)
 const WALK_SPEED := 215.0
 const INTERACTION_RADIUS := 112.0
@@ -151,9 +152,19 @@ func _draw() -> void:
 	_draw_knight()
 	draw_set_transform(Vector2.ZERO, 0.0, scale_factor)
 	_draw_centered("Town Map", Vector2(640, 80 if expedition_mode else 66), 34, TEXT)
+	_draw_travel_hint()
 	if show_instructions:
-		_draw_centered("WASD or arrows to move   |   Space or Enter nearby   |   Click a marker", Vector2(640, 682), 19, TEXT)
+		_draw_centered("WASD or arrows to move", Vector2(640, 682), 19, TEXT)
 
+
+func interaction_hint_lines()->Array:
+	if mode=="shop" or is_instance_valid(prompt_layer): return []
+	var landmark:=_nearest_landmark()
+	if landmark.is_empty(): return []
+	return ["%s  |  Space or click" % landmark.label]
+
+func _draw_travel_hint()->void:
+	ActionHint.draw_lines(self,font,interaction_hint_lines(),TEXT)
 
 func _draw_centered(label: String, center: Vector2, height: int, color: Color) -> void:
 	var width := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, height).x
@@ -184,6 +195,7 @@ func _ask(landmark: Dictionary) -> void:
 	prompt_layer = CenterContainer.new()
 	add_child(prompt_layer)
 	prompt_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	queue_redraw()
 	var content := _panel(prompt_layer, 418)
 	var message := _label(landmark.prompt, 25)
 	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -213,6 +225,7 @@ func dismiss_prompt() -> bool:
 	prompt_layer.hide()
 	prompt_layer = null
 	pending_destination = ""
+	queue_redraw()
 	return true
 
 
