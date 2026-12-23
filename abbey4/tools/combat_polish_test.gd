@@ -105,8 +105,11 @@ func native_audit()->void:
 				proof.blit_rect_mask(r.pixels,r.pixels,area,Vector2i(heading*100,96))
 	check(fronts>0,"No crest/front overlap poses were audited")
 	print("Native shield and charge: ",poses," shield poses, ",fronts," visible crest faces, ",charged_big," enlarged charge wakes")
-	proof.resize(proof.get_width()*2,proof.get_height()*2,Image.INTERPOLATE_NEAREST)
-	proof.save_png("/tmp/combat-polish-native.png")
+	# The verifier performs the same raster checks without exporting files.
+	# Optional native preview uses the portable writable data directory.
+	if "--preview" in OS.get_cmdline_user_args():
+		proof.resize(proof.get_width()*2,proof.get_height()*2,Image.INTERPOLATE_NEAREST)
+		check(proof.save_png("user://combat-polish-native.png")==OK,"Could not export native combat preview")
 
 func run()->void:
 	native_audit()

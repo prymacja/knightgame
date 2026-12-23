@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-23T01:11:52+01:00
+
+Windows CI reported a false failure after all 1,023 combat polish assertions passed: the optional native preview tried to write a Linux-only /tmp path. Standard verification now performs the same raster and live gameplay assertions without file export. Explicit `-- --preview` exports to Godot's writable `user://combat-polish-native.png` and checks the result. No gameplay, asset, or save changes; cold lighting/loot mask CI already passed.
+
+Affected paths: abbey4/tools/combat_polish_test.gd, documentation/update-log.md.
+
 ## 2026-12-23T01:01:26+01:00
 
 Polished inventory interaction and the active catalogue. Item art fills the available square (nearest-filtered UI fit at roughly 58–74 pixels depending on slot; original art remains true native 32×32). Canvas-aware hit testing makes real drag/drop work at stretched window sizes and scroll positions, including accessory gutters and replacement shields; dropping a replacement shield on the opposite weapon arm may route to the currently equipped shield. Explicit torch+shield improvised weapon pairing is legal in either hand. Mounting a lantern stows the active handheld torch while preserving its exact condition/reserves, allowing sword+wood shield+lantern. Item Spawner is now a simple visual grid of 43 active icons; click grants one item/unit and checkpoints, with duplicate unique items refused. Removed extra search/quantity controls and flavor/generic material text from tooltips, retaining technical info. Copper ring and locked greatsword no longer appear in new grants/shop/loot options; existing saved instances and source art are retained.
