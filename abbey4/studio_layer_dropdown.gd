@@ -111,6 +111,9 @@ func add_palette(key:String,values:Array,names:Array,pigments:Array,garment:Stri
 		strip.add_child(b)
 		controls[key][value]=b
 	content.add_child(strip)
+	# Keep a garment-owned dye row immediately under its selection.
+	var garment_button:Control=controls["garment"][garment]
+	content.move_child(strip,garment_button.get_index()+1)
 	var quick:=HBoxContainer.new()
 	quick.add_theme_constant_override("separation",2)
 	var quick_buttons:Dictionary={}

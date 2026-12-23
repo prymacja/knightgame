@@ -2,6 +2,10 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-23T19:12:00+01:00
+
+Moved the native Habit dye row immediately below its matching Monk or Nun habit selector in the Body dropdown. Added explicit control ordering checks to habit_palette_test.gd.
+
 ## 2026-12-23T19:04:00+01:00
 
 Consolidated the black, brown and white monk and nun clothing choices in Sprite Studio into one garment each with three exact native fabric dye palettes. The male Monk's habit is one new inventory/shop/spawner/wardrobe-drop item; legacy owned colored robes and old save/settlement/roster IDs remain compatible and retain their original rendering. No changes to the existing native garment geometry, materials or silhouettes, and Sprite Studio remains detached from live inventory. Added habit_palette_test.gd coverage for visual parity, selectors, icons and save compatibility.

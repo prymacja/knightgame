@@ -77,6 +77,7 @@ func run()->void:
 	male.open()
 	await process_frame
 	check(male.palettes.habit_color.row.visible and male.palettes.habit_color.quick.visible and not male.quick_dyers.cloth.visible and not male.dyers.cloth.get_parent().visible,"Popup and quick swatches replace generic clothing dye on habit")
+	check(male.palettes.habit_color.row.get_index()==male.controls.garment.habit.get_index()+1,"Monk dye directly beneath monk habit")
 	await snap("monk-dye-picker",male.popup)
 	male.popup.hide()
 	studio._set_body_type("female")
@@ -89,6 +90,7 @@ func run()->void:
 		await snap("nun-"+dye)
 	female.open()
 	await process_frame
+	check(female.palettes.habit_color.row.get_index()==female.controls.garment.nun_habit.get_index()+1,"Nun dye directly beneath nun habit")
 	await snap("nun-dye-picker",female.popup)
 	female.popup.hide()
 	studio.queue_free()
