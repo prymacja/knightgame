@@ -21,7 +21,6 @@ func choose(studio,key:String,value:Variant)->void:
 func run()->void:
 	var gear:=Gear.new()
 	var studio:=preload("res://sprite_studio.gd").new()
-	studio.apply_loadout=func(look):return gear.equip_studio(look)
 	studio.model.equip(gear.body,gear.accessories)
 	root.add_child(studio)
 	await process_frame
@@ -39,14 +38,15 @@ func run()->void:
 	await process_frame
 	check(studio.model.look.hood=="cap" and studio.model.look.coif_layer=="coif" and studio.model.look.head=="helmet","Preview retains three head layers")
 	check(studio.model.look.tunic and studio.model.look.padding_layer=="gambeson" and studio.model.look.mail_layer=="mail" and studio.model.look.chest=="chestplate" and studio.model.look.surcoat,"Preview retains all five body layers")
-	studio.save_and_equip()
-	check(gear.body.hood=="cap" and gear.body.coif_layer=="coif" and gear.body.head=="helmet","Save & Equip applies head layer order")
-	check(gear.body.under=="tunic" and gear.body.padding=="gambeson" and gear.body.mail_layer=="mail" and gear.body.chest=="chestplate" and gear.body.outer=="surcoat","Save & Equip applies body layer order")
+	check(gear.body.hood!="cap" and gear.body.padding!="gambeson","Studio itself never changes detached gear")
+	check(gear.equip_studio(studio.model.look),"Explicit detached inventory transaction succeeds")
+	check(gear.body.hood=="cap" and gear.body.coif_layer=="coif" and gear.body.head=="helmet","Independent inventory transaction applies head layer order")
+	check(gear.body.under=="tunic" and gear.body.padding=="gambeson" and gear.body.mail_layer=="mail" and gear.body.chest=="chestplate" and gear.body.outer=="surcoat","Independent inventory transaction applies body layer order")
 	choose(studio,"head","mitre")
 	choose(studio,"garment","bishop_vestments")
 	check(studio.model.look.hood=="" and studio.model.look.coif_layer=="" and studio.model.look.head=="mitre","Mitre preview is exclusive")
 	check(studio.model.look.padding_layer=="" and studio.model.look.mail_layer=="" and studio.model.look.chest=="" and not studio.model.look.surcoat,"Bishop preview clears armor layers")
-	studio.save_and_equip()
+	check(gear.equip_studio(studio.model.look),"Explicit detached inventory transaction succeeds")
 	check(gear.body.head=="mitre" and gear.body.hood=="" and gear.body.coif_layer=="","Mitre saved alone")
 	check(gear.body.under=="bishop_vestments" and gear.body.padding=="" and gear.body.mail_layer=="" and gear.body.chest=="" and gear.body.outer=="","Vestments saved alone")
 	for id in ["cap","coif","helmet","tunic","gambeson","mail","chestplate","surcoat"]:
@@ -55,7 +55,7 @@ func run()->void:
 	choose(studio,"hood","hood_up")
 	choose(studio,"padding_layer","gambeson")
 	check(studio.model.look.head=="" and studio.model.look.garment=="","Layer choices displace exclusive preview pieces")
-	studio.save_and_equip()
+	check(gear.equip_studio(studio.model.look),"Explicit detached inventory transaction succeeds")
 	check(gear.body.hood=="hood_up" and gear.body.padding=="gambeson" and gear.owns("mitre") and gear.owns("bishop_vestments"),"Changed layer selection safely saves old pieces")
 	studio.queue_free()
 	await process_frame

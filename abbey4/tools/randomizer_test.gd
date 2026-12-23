@@ -67,9 +67,9 @@ func run()->void:
 		check(saved.inventory.body==demo.inventory.body and saved.inventory.appearance.crest==previous_id,"rolled gear and crest checkpointed")
 		check(saved.profile.arms==previous_arms and saved.profile.crest==previous_id,"rolled editable arms checkpointed")
 	var normal_look:=Rig.random_look(rng)
-	check(demo.apply_studio(normal_look) and demo.inventory.appearance.crest==previous_id and demo.run.profile.arms==previous_arms,"ordinary studio equip preserves rolled crest")
+	check(demo.apply_admin_loadout(normal_look) and demo.inventory.appearance.crest==previous_id and demo.run.profile.arms==previous_arms,"admin equip without reroll preserves rolled crest")
 	var previous_body: Dictionary=demo.inventory.body.duplicate(true)
-	check(not demo.apply_studio(normal_look,{"png":"","project":{}}),"invalid rolled arms rejected")
+	check(not demo.apply_admin_loadout(normal_look,{"png":"","project":{}}),"invalid rolled arms rejected")
 	check(demo.inventory.body==previous_body and demo.run.profile.arms==previous_arms,"invalid crest leaves run unchanged")
 	var slot: int=demo.run.slot
 	Arms._cache.erase(previous_id)

@@ -52,7 +52,7 @@ func _initialize() -> void:
 	var look:=Rig.DEFAULT.duplicate()
 	look.surcoat=true
 	look.left_arm="wooden_shield"
-	check(demo.apply_studio(look), "Equip surcoat")
+	check(demo.inventory.equip_studio(look) and demo.checkpoint(), "Equip surcoat through inventory")
 	demo._enter_floor(0)
 	await process_frame
 	var game=demo.stage

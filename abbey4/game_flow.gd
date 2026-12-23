@@ -1,4 +1,5 @@
 extends Node
+const Bindings=preload("res://input_bindings.gd")
 
 const Dungeon = preload("res://abbey.tscn")
 const Settings = preload("res://tuning.gd")
@@ -114,14 +115,18 @@ func _resume() -> void:
 		active.resume_game()
 
 func _input(event: InputEvent) -> void:
-	if not event is InputEventKey or not event.pressed or event.echo:
+	if tuning.visible and not tuning.binding_action.is_empty(): return
+	if event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT] and (tuning.visible or equipment.visible): return
+	if not event.is_pressed() or event.is_echo():
 		return
-	match event.physical_keycode:
-		KEY_F3:
+	var action:=Bindings.action_for(event,["debug","pause","inventory","fullscreen"])
+	if event is InputEventKey and event.physical_keycode==KEY_ESCAPE and (tuning.visible or equipment.visible): action="pause"
+	match action:
+		"debug":
 			if destination == "expedition" and not tuning.visible:
 				active.toggle_readouts()
 				get_viewport().set_input_as_handled()
-		KEY_ESCAPE:
+		"pause":
 			get_viewport().set_input_as_handled()
 			if equipment.visible:
 				equipment.close()
@@ -132,7 +137,11 @@ func _input(event: InputEvent) -> void:
 			elif destination == "dungeon":
 				active.pause_game()
 				tuning.show_pause()
-		KEY_E:
+		"fullscreen":
+			var full:=DisplayServer.window_get_mode()==DisplayServer.WINDOW_MODE_FULLSCREEN
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
+			get_viewport().set_input_as_handled()
+		"inventory":
 			if tuning.visible:
 				return
 			if equipment.visible:
@@ -142,12 +151,15 @@ func _input(event: InputEvent) -> void:
 				equipment.open(inventory)
 			elif destination == "expedition" and active.equipment_allowed():
 				active.pause_stage()
-				equipment.open(active.inventory, false, active.supplies(), {"refill":active.refill_lantern,"potion":active.drink_potion,"ration":active.eat,"counts":active.supplies})
+				equipment.open(active.inventory, false, active.supplies(), {"refill":active.refill_lantern,"lantern_toggle":active.toggle_lantern,"potion":active.drink_potion,"ration":active.eat,"counts":active.supplies})
 			else:
 				return
 			get_viewport().set_input_as_handled()
 
 func _process(_delta: float) -> void:
+	if is_instance_valid(tuning.studio_test):
+		screen_display.present(false,tuning.values,false)
+		return
 	var floor_scene: Node
 	if destination == "dungeon":
 		floor_scene = active

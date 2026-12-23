@@ -1,5 +1,7 @@
 extends Control
 
+const MenuTheme=preload("res://menu_theme.gd")
+
 signal finished(data: Dictionary,error: String)
 const Arms=preload("res://heraldry.gd")
 const Rig=preload("res://wardrobe.gd")
@@ -58,6 +60,8 @@ static func dice(parent:Control,caption:String,action:Callable) -> Button:
 	return die
 
 func open(project:Dictionary,roll:bool,original:Dictionary={}) -> void:
+	theme=MenuTheme.make(19)
+	MenuTheme.attach(self)
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter=MOUSE_FILTER_STOP
 	draft=project.duplicate(true)
@@ -125,6 +129,7 @@ func open(project:Dictionary,roll:bool,original:Dictionary={}) -> void:
 	dice(actions,"Roll arms",randomize_arms)
 	var use:=button(side,"Use these arms",apply)
 	use.add_theme_stylebox_override("normal",get_theme_stylebox("pressed","Button"))
+	use.add_theme_stylebox_override("hover",get_theme_stylebox("pressed","Button"))
 	use.add_theme_color_override("font_color",Color("ebc98e"))
 	use.add_theme_font_size_override("font_size",23)
 	use.custom_minimum_size.y=50

@@ -134,14 +134,17 @@ func _speed_cases(region:Region)->Dictionary:
 	if cases.has("path"):
 		var center:=Vector2i(Vector2(cases.path)/Region.PITCH)
 		var feather:=false
-		for dy in range(-9,10):
-			for dx in range(-9,10):
+		var expanded:=false
+		for dy in range(-14,15):
+			for dx in range(-14,15):
 				var cell:=center+Vector2i(dx,dy)
 				if not region.walkable(cell): continue
 				var native:=Vector2(cell)*Region.PITCH
 				var adjusted:=region.travel_multiplier(native)
 				feather=feather or (is_equal_approx(region._road_speed(cell),Region.ROUGH_SPEED) and adjusted>Region.ROUGH_SPEED+.015 and adjusted<Region.PATH_SPEED)
+				expanded=expanded or (Vector2(dx,dy).length()>=8. and Vector2(dx,dy).length()<=14. and is_equal_approx(region._road_speed(cell),Region.ROUGH_SPEED) and adjusted>Region.ROUGH_SPEED+.015 and adjusted<Region.PATH_SPEED)
 		check(feather,"Native road shoulder grants a feathered partial boost where road ink itself is absent")
+		check(is_equal_approx(Region.ROAD_FEATHER_NATIVE,14.) and expanded,"Doubled road shoulder still gives a gradual speed boost beyond the old seven-cell range")
 	return cases
 
 func _advance_to(world,target:Vector2)->void:

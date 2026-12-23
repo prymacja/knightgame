@@ -1,0 +1,128 @@
+extends SceneTree
+const Menu=preload("res://menu_theme.gd")
+var checks:=0
+var failures:=0
+func check(ok:bool,msg:String)->void:
+	checks+=1
+	print("PASS " if ok else "FAIL ",msg)
+	if not ok: failures+=1
+func frames()->void:
+	await process_frame
+	await process_frame
+func point(at:Vector2)->void:
+	var e:=InputEventMouseMotion.new()
+	e.position=at
+	e.global_position=at
+	root.push_input(e,true)
+func _initialize()->void:
+	run.call_deferred()
+func run()->void:
+	var theme:=Menu.make(18)
+	check(theme.default_font==Menu.FONT,"Shared menu font active")
+	check(Menu.FONT.has_char(0x0142) and Menu.FONT.has_char(0xe9),"Polish and accented Latin glyphs available")
+	for asset in [Menu.FRAME,Menu.GAUNTLET]:
+		var img:Image=asset.get_image()
+		var native_grid:=true
+		for y in range(0,img.get_height(),2):
+			for x in range(0,img.get_width(),2):
+				var c:=img.get_pixel(x,y)
+				for other in [img.get_pixel(x+1,y),img.get_pixel(x,y+1),img.get_pixel(x+1,y+1)]:
+					native_grid=native_grid and (c==other or (c.a==0. and other.a==0.))
+		check(native_grid,"Texture uses uniform two-logical-pixel native texels")
+	for type in ["Button","OptionButton","CheckButton","CheckBox","ColorPickerButton"]:
+		check(theme.get_stylebox("normal",type)==theme.get_stylebox("hover",type),"No ordinary hover highlight: "+type)
+		check(theme.get_stylebox("pressed",type)!=theme.get_stylebox("normal",type),"Selected/pressed distinction preserved: "+type)
+	var window:=PanelContainer.new()
+	window.position=Vector2(220,180)
+	window.size=Vector2(340,210)
+	window.theme=theme
+	root.add_child(window)
+	var content:=VBoxContainer.new()
+	window.add_child(content)
+	var item:=Button.new()
+	item.text="Rest until sunrise"
+	content.add_child(item)
+	var disabled:=Button.new()
+	disabled.text="Unavailable"
+	disabled.disabled=true
+	content.add_child(disabled)
+	var options:=OptionButton.new()
+	options.add_item("Crimson")
+	options.add_item("Gules")
+	content.add_child(options)
+	var marker=Menu.attach(window)
+	await frames()
+	point(item.get_global_rect().get_center())
+	await frames()
+	check(marker.target==item,"Passive gauntlet follows actual GUI hover")
+	check(marker.marker_at.x==roundf(marker.marker_at.x/2.)*2.,"Pointer snaps to native menu pixel grid")
+	if DisplayServer.get_name()!="headless":
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png(OS.get_temp_dir().path_join("menu-hover-audit.png"))
+	await create_timer(.4).timeout
+	var popup:PopupMenu=options.get_popup()
+	popup.popup(Rect2i(Vector2i(options.global_position+Vector2(0,options.size.y)),Vector2i(options.size.x,90)))
+	await frames()
+	var popup_event:=InputEventMouseMotion.new()
+	popup_event.position=Vector2(55,20)
+	popup_event.global_position=popup_event.position
+	popup.push_input(popup_event,true)
+	popup.set_focused_item(0)
+	await frames()
+	check(theme.get_stylebox("hover","PopupMenu") is StyleBoxTexture,"Option dropdown has passive gauntlet renderer")
+	check(marker.target==null,"Regular gauntlet hides while dropdown is open")
+	if DisplayServer.get_name()!="headless":
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png(OS.get_temp_dir().path_join("menu-popup-audit.png"))
+	popup.hide()
+	await frames()
+	point(disabled.get_global_rect().get_center())
+	await frames()
+	check(marker.target==null,"Disabled item receives no gauntlet")
+	point(Vector2(30,30))
+	await frames()
+	check(marker.target==null,"No gauntlet outside actionable menu")
+	point(item.get_global_rect().get_center())
+	await frames()
+	window.hide()
+	await frames()
+	check(marker.target==null,"Hidden menu clears pointer")
+	window.queue_free()
+	await frames()
+	await actual_menus()
+	print("Menu theme audit: ",checks," checks; ",failures," failures")
+	quit(failures)
+func capture(name:String)->void:
+	await frames()
+	if DisplayServer.get_name()!="headless":
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png(OS.get_temp_dir().path_join(name+".png"))
+func actual_menus()->void:
+	change_scene_to_file("res://game_flow.tscn")
+	await frames()
+	var flow=current_scene
+	flow.open_destination("expedition")
+	await frames()
+	var demo=flow.active
+	demo.store.directory="user://menu-theme-audit"
+	demo._show_slots()
+	await capture("menu-save-slots")
+	check(demo.face==preload("res://interface_font.tres"),"Expedition HUD still uses original interface font")
+	demo.seed_text="42"
+	demo._start_run()
+	await frames()
+	demo._show_pause()
+	await capture("menu-expedition-pause")
+	demo._show_supplies()
+	await capture("menu-provisioner")
+	demo._show_tavern()
+	await capture("menu-tavern")
+	demo.resume_stage()
+	demo.teleport("shop")
+	await capture("menu-armorer")
+	demo._open_settings(true)
+	await frames()
+	flow.tuning.open_studio()
+	await frames()
+	check(is_instance_valid(flow.tuning.studio) and flow.tuning.studio.is_visible_in_tree(),"Real Sprite Studio is visible")
+	await capture("menu-sprite-studio")

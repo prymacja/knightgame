@@ -1,4 +1,5 @@
 extends Node
+const Bindings=preload("res://input_bindings.gd")
 
 signal exit_requested
 
@@ -10,6 +11,7 @@ const Travel = preload("res://travel_view.gd")
 const World = preload("res://world_view.gd")
 const Village = preload("res://village_view.gd")
 const FieldCamp = preload("res://surface_camp.gd")
+const MenuTheme=preload("res://menu_theme.gd")
 const Calendar = preload("res://expedition/run_calendar.gd")
 const Creator = preload("res://character_creator.gd")
 const Inventory = preload("res://equipment_data.gd")
@@ -634,19 +636,18 @@ func _update_floor_status() -> void:
 	stage.stamina_cap = 100. if stage.god_mode() else maxf(52., 100. - maxf(0., awake_hours - 14.) * 2. - maxf(0., hungry_hours - 10.))
 	stage.stamina = minf(stage.stamina, stage.stamina_cap)
 
-func _nearby() -> Array:
+func _nearby(loot_only:=false) -> Array:
 	# A reachable gate takes precedence over nearby props, even in Alert.
 	var exit_at: Vector2 = stage.plan.exit
-	if stage.player.distance_to(exit_at) < 62. and stage._clear_path(stage.player, exit_at):
+	if not loot_only and stage.player.distance_to(exit_at) < 62. and stage._clear_path(stage.player, exit_at):
 		return [exit_at, "down", {}]
-	var choices: Array = [[stage.plan.entry, "up", {}],
-		[stage._fire_position(), "camp", {}]]
+	var choices:Array=[] if loot_only else [[stage.plan.entry,"up",{}],[stage._fire_position(),"camp",{}]]
 	for cache: Dictionary in stage.plan.containers:
-		if not stage.floor_state.opened.has(cache.id):
+		if not stage.floor_state.opened.has(cache.id) and (not loot_only or not cache.get("locked",false)):
 			choices.append([cache.position, "loot", cache])
 	# Admin-spawned chests can be searched directly just like the originals.
 	for prop:Dictionary in stage.plan.get("props",[]):
-		if prop.kind in ["chest","explorer_remains"] and not prop.has("cache_id") and not stage.floor_state.opened.has(prop.id) and stage.prop_active(prop):
+		if prop.kind in ["chest","explorer_remains"] and not prop.has("cache_id") and not stage.floor_state.opened.has(prop.id) and stage.prop_active(prop) and (not loot_only or not prop.get("locked",false)):
 			choices.append([prop.position,"loot",prop])
 	for drop:Dictionary in stage.dropped_loot():
 		# A broken original cache is already listed above; other smashed
@@ -654,7 +655,7 @@ func _nearby() -> Array:
 		if not drop.has("cache_id"):
 			choices.append([drop.position,"loot",drop])
 	for fixture: Dictionary in stage.plan.fixtures:
-		if not stage.floor_state.lit_fixtures.has(fixture.id):
+		if not loot_only and not stage.floor_state.lit_fixtures.has(fixture.id):
 			choices.append([fixture.position, "fixture", fixture])
 	var nearest: Array = []
 	var distance := 62.
@@ -859,6 +860,19 @@ func sharpen_at_camp() -> bool:
 	status="Edged weapons sharpened."
 	return checkpoint()
 
+# EQ right-click uses a transactional checkpoint on the whole unique item.
+func toggle_lantern()->bool:
+	if run.is_empty(): return false
+	var previous:=inventory.lantern_enabled
+	if not inventory.toggle_lantern(false): return false
+	if checkpoint():
+		inventory.changed.emit()
+		return true
+	inventory.lantern_enabled=previous
+	run.inventory=Store.export_inventory(inventory)
+	inventory.changed.emit()
+	return false
+
 func refill_lantern() -> bool:
 	if run.is_empty() or run.fuel<=0 or not inventory.can_refill_lantern(): return false
 	var previous:=inventory.condition_of("lantern")
@@ -1002,9 +1016,9 @@ func interaction_prompt() -> Dictionary:
 	}[spot[1]]
 	if spot[1] == "down" and run.depth+1 >= Layout.FLOOR_COUNT:
 		action = "complete descent"
-	var text := "Ctrl to " + action if action != "Equip a torch" else action
+	var text := Bindings.hint("interact")+" to "+action if action!="Equip a torch" else action
 	if spot[1]=="camp":
-		text="C to camp" if stage.floor_state.fire else ("Ctrl to light campfire" if inventory.has_torch_equipped() else "Equip a torch")
+		text=Bindings.hint("camp")+" to camp" if stage.floor_state.fire else (Bindings.hint("interact")+" to light campfire" if inventory.has_torch_equipped() else "Equip a torch")
 	if spot[1]=="loot" and spot[2].get("locked",false): text="Locked chest"
 	var prompt:Dictionary={"text":text,"position":spot[0] + Vector2(0,28),"kind":spot[1],"bottom_right":true}
 	# Preview reachable exposed loot across nearly the full pickup radius. A
@@ -1013,7 +1027,7 @@ func interaction_prompt() -> Dictionary:
 		var candidate:Dictionary=spot[2]
 		for drop:Dictionary in stage.loot_marker_records():
 			if drop.id!=candidate.id: continue
-			prompt["text"]="Ctrl to Loot All"
+			prompt["text"]=Bindings.hint("interact")+" to Loot All"
 			var distance:float=stage.player.distance_to(drop.position)
 			var close:bool=distance<=56.
 			if drop.get("kind","")=="explorer_remains" and stage.prop_active(drop):
@@ -1191,10 +1205,10 @@ func _show_pause() -> void:
 			_show_slots()
 	)
 
-func apply_studio(look: Dictionary, rolled_arms: Dictionary={}) -> bool:
+func apply_admin_loadout(look: Dictionary, rolled_arms: Dictionary={}) -> bool:
 	if run.is_empty() or run.hp<=0: return false
-	# Ordinary Save & Equip preserves the current arms. The admin R roll
-	# supplies an editable project and pigment images explicitly.
+	# Explicit Admin R loadout transaction only. The randomizer
+	# supplies editable arms and pigment; the isolated Sprite Studio never calls this.
 	var crest: String=""
 	if not rolled_arms.is_empty():
 		crest=preload("res://heraldry.gd").register(rolled_arms)
@@ -1249,20 +1263,28 @@ func equipment_allowed() -> bool:
 func supplies() -> Dictionary:
 	return {"food": run.get("food", 0), "fuel": run.get("fuel", 0),"potion":run.get("potion",0)}
 
+func _quick_pickup()->void:
+	if loading_floor or suspended or not _in_floor() or stage.paused or stage.hp<=0: return
+	var spot:=_nearby(true)
+	# Alternate pickup keys are deliberately not generic interaction: they
+	# must never enter a stair, light a fixture or camp accidentally.
+	if not spot.is_empty() and spot[1]=="loot": open_cache(spot[2])
+
 func _input(event:InputEvent)->void:
-	if not event is InputEventKey: return
-	if event.physical_keycode!=KEY_CTRL:
-		if event.pressed and not event.echo: interaction_ctrl_stage=null
+	if not (event is InputEventKey or event is InputEventMouseButton) or event.is_echo(): return
+	var key_code:int=event.physical_keycode if event is InputEventKey else 0
+	var clean_chord:bool=(not event.ctrl_pressed or key_code==KEY_CTRL) and (not event.alt_pressed or key_code==KEY_ALT) and (not event.meta_pressed or key_code==KEY_META)
+	if not Bindings.matches(event,"interact"):
+		if event.is_pressed(): interaction_ctrl_stage=null
+		if Bindings.pressed(event,"pickup") and clean_chord:
+			if not suspended and _in_floor() and not stage.paused and stage.hp>0:
+				_quick_pickup.call_deferred()
+				get_viewport().set_input_as_handled()
 		return
-	# KEY_CTRL is shared by the left and right physical modifier. Godot
-	# reports the location independently; UNSPECIFIED is a fallback for
-	# platforms which do not distinguish modifier sides.
-	if event.location==KEY_LOCATION_RIGHT:
-		interaction_ctrl_stage=null
-		return
-	if event.echo: return
-	if event.pressed:
-		if not suspended and _in_floor() and not stage.paused and stage.hp>0 and not event.alt_pressed and not event.shift_pressed and not event.meta_pressed:
+	# The primary interaction remains a standalone tap. With the default
+	# physical Left Ctrl, chords cancel and Right Ctrl never interacts.
+	if event.is_pressed():
+		if not suspended and _in_floor() and not stage.paused and stage.hp>0 and clean_chord and (not event.shift_pressed or key_code==KEY_SHIFT):
 			interaction_ctrl_stage=stage
 		else: interaction_ctrl_stage=null
 		return
@@ -1273,11 +1295,11 @@ func _input(event:InputEvent)->void:
 		get_viewport().set_input_as_handled()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not event is InputEventKey or not event.pressed or event.echo or suspended or not _in_floor() or stage.hp <= 0:
+	if not event.is_pressed() or event.is_echo() or suspended or not _in_floor() or stage.hp <= 0:
 		return
-	match event.physical_keycode:
-		KEY_C: _start_dungeon_camp.call_deferred()
-		KEY_M: _show_survey()
+	match Bindings.action_for(event,["camp","survey"]):
+		"camp": _start_dungeon_camp.call_deferred()
+		"survey": _show_survey()
 		_: return
 	get_viewport().set_input_as_handled()
 
@@ -1294,21 +1316,16 @@ func _panel(title: String) -> void:
 	ui.add_child(dialog)
 	dialog.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var panel := PanelContainer.new()
-	var background := StyleBoxFlat.new()
-	background.bg_color = Color("1b1b19")
-	background.border_color = Color("746347")
-	background.set_border_width_all(1)
+	var background:=MenuTheme.window()
 	background.content_margin_left = 22
 	background.content_margin_right = 22
 	background.content_margin_top = 18
 	background.content_margin_bottom = 18
 	panel.add_theme_stylebox_override("panel", background)
 	panel.custom_minimum_size.x = 620
-	var style := Theme.new()
-	style.default_font = face
-	style.default_font_size = 18
-	panel.theme = style
+	panel.theme=MenuTheme.make(18)
 	dialog.add_child(panel)
+	MenuTheme.attach(panel)
 	content = VBoxContainer.new()
 	content.add_theme_constant_override("separation", 9)
 	panel.add_child(content)
@@ -1321,6 +1338,7 @@ func _panel(title: String) -> void:
 func _label(words: String) -> Label:
 	var label := Label.new()
 	_style_label(label)
+	label.add_theme_font_override("font",MenuTheme.FONT)
 	label.text = words
 	content.add_child(label)
 	return label
@@ -1332,7 +1350,7 @@ func _style_label(label: Label) -> void:
 func _button(words: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.text = words
-	button.add_theme_font_override("font", face)
+	button.add_theme_font_override("font", MenuTheme.FONT)
 	button.custom_minimum_size.y = 38
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.pressed.connect(action)

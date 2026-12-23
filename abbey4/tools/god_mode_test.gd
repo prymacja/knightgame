@@ -24,7 +24,10 @@ func click(control:Control)->void:
 
 func set_god(tuning,on:bool)->void:
 	tuning.show_settings()
-	tuning.tabs.current_tab=2
+	for index in tuning.tabs.get_tab_count():
+		if tuning.tabs.get_tab_title(index)=="Admin Commands":
+			tuning.tabs.current_tab=index
+			break
 	await frames()
 	if tuning.values.godmode!=on:
 		click(tuning.god_button)

@@ -2,6 +2,7 @@ extends SceneTree
 
 const Art=preload("res://dungeon_prop_art.gd")
 const Layout=preload("res://expedition/layout.gd")
+const Cut=preload("res://blade.gd")
 var failures:=0
 func check(ok:bool,word:String)->void:
 	print("PASS " if ok else "FAIL ",word)
@@ -23,18 +24,19 @@ func count_room_regions(stage,props:Array)->int:
 		seen[best]=true
 	return seen.size()
 
-func find_attack(stage,prop:Dictionary)->bool:
-	stage.inventory.body.right_arm="sword"
+func find_attack(stage,prop:Dictionary,weapon:="sword",charged:=false)->bool:
+	stage.inventory.body.right_arm=weapon
 	stage.inventory.body.left_arm="shield"
-	stage.inventory.set_condition("sword",1.,false)
+	stage.inventory.set_condition(weapon,1.,false)
 	stage.phase=stage.Phase.FIGHT
-	stage.swing_duration=.495
+	stage.swing_duration=Cut.attack_duration(weapon,charged)
 	stage.attack_pose_hold=true
-	stage.swing=.1824
-	stage.cut=0
+	stage.swing=Cut.release_time(weapon)*.64
+	stage.cut=4 if charged else 0
+	stage.swing_alt=charged
 	for heading in range(8):
 		var direction:=Vector2.from_angle(heading*PI/4.)
-		for distance in [38.,48.,58.,68.,78.,90.]:
+		for distance in [38.,48.,58.,68.,78.,90.] if weapon=="sword" else [28.,34.,40.,46.,52.,58.,66.,78.,90.]:
 			var desired:Vector2=(prop.position-direction*distance).snapped(Vector2(2,2))
 			if stage._resolve_player(desired).distance_to(desired)>1.: continue
 			stage.player=desired
@@ -160,6 +162,29 @@ func run()->void:
 			if not stage.prop_active(p): destroyed_stacks+=1
 			break
 	check(hits_tested>=12 and destroyed_stacks==6 and authored_hits==23,"All six multi-hit stacks destroyed (23 total hits, including collateral swings)")
+	# Restore each fixture in the disposable run to prove both mace gestures
+	# demolish intact multi-hit objects, not a nearly destroyed stack.
+	var mace_stacks:=0
+	for kind in ["crate_stack_small","crate_stack_medium","crate_stack_large","crate_stack_four","barrel_stack_three","barrel_stack"]:
+		for p:Dictionary in initial:
+			if p.kind!=kind: continue
+			var prop:Dictionary=stage.prop_for_id(p.id)
+			stage.floor_state.broken.erase(prop.id)
+			stage.floor_state.prop_hits.erase(prop.id)
+			stage.refresh_prop_collision()
+			var charged:=mace_stacks%2==1
+			check(stage.prop_remaining_hits(prop)==Layout.prop_max_hits(kind),"Mace audit begins with intact "+kind)
+			if not find_attack(stage,prop,"mace",charged):
+				check(false,"No registered mace contact for "+kind)
+				break
+			stage._sweep()
+			check(not stage.prop_active(prop) and int(stage.floor_state.prop_hits[prop.id])==0 and not stage.prop_slots.has(prop.id),"Single mace hit shatters intact "+kind)
+			check(stage.mace_hit_cooldown==0.,"Environmental mace impact doesn't impose enemy-hit delay")
+			check(is_equal_approx(stage.inventory.condition_of("mace"),.99),"Stack demolition wears mace only once per swing")
+			check(demo.store.load_slot(demo.run.slot).floors[0].broken.has(prop.id),"Mace stack demolition persisted atomically")
+			mace_stacks+=1
+			break
+	check(mace_stacks==6,"Both mace gestures demolish all six multi-hit stack families")
 	var saved:Dictionary=demo.store.load_slot(demo.run.slot)
 	check(saved.floors[0].spawned_props.size()==10,"Spawn records survive save")
 	demo._enter_floor(0,"resume")

@@ -1,0 +1,220 @@
+extends "res://travel_view.gd"
+
+# Isolated full-screen variant of the provisional Town movement area.
+# No inventory, expedition, game-flow host, enemies or save callbacks exist.
+signal return_to_studio
+signal return_to_game
+const Cut=preload("res://blade.gd")
+const ATTACK_CLIPS:=Cut.CLIPS+["Jab"]
+const JUMP_TIME:=.54
+# Camera-only integer zoom, not an asset or native-pixel rescale.
+const TEST_CAMERA_ZOOM:=2.
+const TEST_EXTENT:=MAP_SIZE/TEST_CAMERA_ZOOM
+var preview_model
+var female:=false
+var test_settings:Dictionary={}
+var preview_texture:ImageTexture
+var pose_clip:="Idle"
+var pose_frame:=0
+var attack_left:=0.
+var attack_duration:=0.
+var attack_hold:=0.
+var attack_alternate:=false
+var attack_cut:=0
+var slash_index:=0
+var tap_left:=0.
+var attack_facing:=Vector2.RIGHT
+var jump_left:=0.
+var jump_duration:=JUMP_TIME
+var jump_axis:=Vector2.DOWN
+var praying:=false
+var guard_held:=false
+var move_clock:=0.
+var active_weapon:=""
+
+func configure_preview(source,body_type:String,settings:Dictionary)->void:
+	female=body_type=="female"
+	preview_model=source.get_script().new()
+	preview_model.look=source.look.duplicate(true)
+	if not female:
+		preview_model.lantern_mounted=source.lantern_mounted
+		preview_model.lantern_lit=source.lantern_lit
+		preview_model.set_sword_tattering(float(source.sword_tatter_percent)/100.)
+		for item in [preview_model.look.right_arm,preview_model.look.left_arm]:
+			if item in ["sword","spear","mace","torch"]: active_weapon=item; break
+	test_settings=settings.duplicate(true)
+	player=TEST_EXTENT*Vector2(.5,.60)
+	pose_clip="Walk" if female else "Idle"
+
+func _ready()->void:
+	# Reuse Town's fixed 1280x720 map, native foot anchor, movement binding
+	# reader and nearest-filtered drawing. Empty stage: no land or shop POIs.
+	mode="world"
+	super._ready()
+	mode="test"
+	mouse_filter=Control.MOUSE_FILTER_IGNORE
+	var header:=HBoxContainer.new()
+	add_child(header)
+	header.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	header.offset_left=34.
+	header.offset_right=-34.
+	header.offset_top=24.
+	header.offset_bottom=64.
+	header.add_theme_constant_override("separation",16)
+	header.theme=MenuTheme.make(17)
+	var title:=Label.new()
+	title.text="Sprite Studio  /  Test area"
+	title.add_theme_font_size_override("font_size",27)
+	title.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	header.add_child(title)
+	for pair in [["Return to Studio",func(): return_to_studio.emit()],["Return to game",func(): return_to_game.emit()]]:
+		var button:=Button.new()
+		button.text=pair[0]
+		button.custom_minimum_size=Vector2(196,42)
+		button.pressed.connect(pair[1])
+		header.add_child(button)
+	queue_redraw()
+
+func _process(_dt:float)->void:
+	# Town's ordinary movement/POIs never run in this isolated variant.
+	pass
+
+func _physics_process(dt:float)->void:
+	advance_preview(dt,_motion(),not female and Bindings.held("guard"),not female and Bindings.held("attack"))
+
+func _aim()->Vector2:
+	var cursor:=get_local_mouse_position()*TEST_EXTENT/size
+	return player.direction_to(cursor) if player.distance_to(cursor)>3. else facing
+
+func _begin_attack(alternate:=false)->void:
+	if female or active_weapon.is_empty(): return
+	attack_alternate=alternate
+	attack_cut=Cut.attack_cut(active_weapon,alternate,slash_index)
+	attack_duration=Cut.attack_duration(active_weapon,alternate)
+	attack_left=attack_duration
+	attack_hold=0.
+	attack_facing=_aim()
+	praying=false
+
+func _attack_press()->void:
+	if female or active_weapon.is_empty(): return
+	var speed:=float(test_settings.get("attack_speed",1.))
+	if attack_left<=0. and attack_hold<=0.:
+		_begin_attack()
+		tap_left=.30/maxf(1.,speed)
+	elif tap_left>0. and not attack_alternate and attack_left>Cut.release_time(active_weapon):
+		var used:=attack_duration-attack_left
+		attack_alternate=true
+		attack_cut=Cut.attack_cut(active_weapon,true,slash_index)
+		attack_duration=Cut.attack_duration(active_weapon,true)
+		attack_left=attack_duration-minf(used,attack_duration-Cut.release_time(active_weapon)-.04)
+		if active_weapon not in ["mace","spear"]: attack_left=minf(attack_left,.34)
+		tap_left=0.
+
+func _unhandled_input(event:InputEvent)->void:
+	if Bindings.pressed(event,"camp"):
+		if attack_left<=0. and jump_left<=0.: praying=not praying
+		get_viewport().set_input_as_handled()
+	elif Bindings.pressed(event,"attack"):
+		_attack_press()
+		get_viewport().set_input_as_handled()
+	elif Bindings.pressed(event,"dodge"):
+		if not female and jump_left<=0.:
+			jump_duration=JUMP_TIME/float(test_settings.get("jump_speed",1.))
+			jump_left=jump_duration
+			var motion:=_motion()
+			jump_axis=motion if motion!=Vector2.ZERO else facing
+			praying=false
+		get_viewport().set_input_as_handled()
+
+func _attack_phase()->float:
+	if attack_hold>0.: return .705
+	var release:=Cut.release_time(active_weapon)
+	if attack_left>release: return .285*(attack_duration-attack_left)/maxf(.001,attack_duration-release)
+	if attack_cut==Cut.THRUST: return .285+.715*(1.-attack_left/release)
+	var t:=1.-attack_left/release
+	return lerpf(.286,.705,smoothstep(0.,.36,t)) if t<.36 else lerpf(.705,.999,smoothstep(.36,1.,t))
+
+func advance_preview(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->void:
+	if preview_model==null: return
+	elapsed+=dt
+	tap_left=maxf(0.,tap_left-dt)
+	if not female and holding_attack and attack_left<=0. and attack_hold<=0.: _begin_attack()
+	if attack_left>0.:
+		if attack_hold>0.: attack_hold=maxf(0.,attack_hold-dt)
+		else:
+			var old:=attack_left
+			attack_left=maxf(0.,attack_left-dt*float(test_settings.get("attack_speed",1.)))
+			var release:=Cut.release_time(active_weapon)
+			var endpoint:=release*(.126/.285 if attack_cut==Cut.THRUST else .1824/.285)
+			if old>endpoint and attack_left<=endpoint:
+				attack_hold=float(test_settings.get("attack_linger_frames",6.))/60.
+			if old>release and attack_left<=release and attack_cut!=Cut.THRUST and not (active_weapon=="mace" and attack_alternate):
+				slash_index=(slash_index+1)%Cut.CLIPS.size()
+	var attacking:=attack_left>0. or attack_hold>0.
+	var has_shield:bool=not female and (preview_model.look.right_arm in EquipmentData.SHIELDS or preview_model.look.left_arm in EquipmentData.SHIELDS)
+	guard_held=guard and has_shield and not attacking
+	if motion!=Vector2.ZERO:
+		praying=false
+		if not attacking and not guard: facing=motion
+	if guard and not attacking and not female: facing=_aim()
+	if attacking: facing=attack_facing
+	var speed:=122.*float(test_settings.get("move_speed",1.))
+	if attacking: speed*=.32
+	elif guard and not female:
+		var shield:String=preview_model.look.right_arm if preview_model.look.right_arm in EquipmentData.SHIELDS else preview_model.look.left_arm
+		match EquipmentData.shield_type(shield):
+			"shield": speed*=.46
+			"wooden_shield": speed*=.58
+			"buckler": speed*=.70
+			_: speed*=.80
+	var step:=motion*speed*dt
+	if jump_left>0.:
+		step=jump_axis*(92.8*float(test_settings.get("jump_distance",1.))/jump_duration)*minf(dt,jump_left)
+		jump_left=maxf(0.,jump_left-dt)
+	player=(player+step).clamp(Vector2(28,85),Vector2(TEST_EXTENT.x-28,TEST_EXTENT.y-28))
+	is_walking=motion!=Vector2.ZERO
+	if is_walking: move_clock+=dt
+	pose_frame=0
+	if praying: pose_clip="Pray"
+	elif attacking:
+		pose_clip=("Air" if jump_left>0. else "")+ATTACK_CLIPS[attack_cut]
+		pose_frame=clampi(floori(_attack_phase()*14.),0,13)
+	elif jump_left>0.: pose_clip="AirGuard" if guard_held else "Jump"
+	elif guard_held:
+		pose_clip="Guard"
+		pose_frame=floori(move_clock*12.)%8 if is_walking else 0
+	elif is_walking or female:
+		pose_clip="Walk"
+		pose_frame=floori(move_clock*12.)%8 if is_walking else 0
+	else:
+		pose_clip="Idle"
+		pose_frame=floori(elapsed*3.)%4
+	queue_redraw()
+
+func _draw()->void:
+	if preview_model==null or size.x<=0. or size.y<=0.: return
+	var scale_factor:=size/TEST_EXTENT
+	draw_set_transform(Vector2.ZERO,0.,scale_factor)
+	draw_rect(Rect2(Vector2.ZERO,TEST_EXTENT),Color("686868"))
+	var heading:=posmod(roundi(facing.angle()*8./TAU),8)
+	if not female: preview_model.charged_mace=attack_alternate and active_weapon=="mace"
+	var settle:=clampf(attack_left/.03,0.,1.) if pose_frame==13 else 1.
+	if preview_model.render(pose_clip,pose_frame,heading,elapsed,facing,settle) or preview_texture==null:
+		var pixels:Image=preview_model.fine_pixels()
+		if preview_texture==null: preview_texture=ImageTexture.create_from_image(pixels)
+		else: preview_texture.update(pixels)
+	draw_rect(Rect2(player-Vector2(13,2),Vector2(26,5)),Color(0,0,0,.28))
+	var lift:=8.*(1.-pow(2.*clampf(jump_left/jump_duration,0.,1.)-1.,4.)) if jump_left>0. else 0.
+	var foot:Vector2=(player-Vector2(0,lift)).snapped(Vector2(2,2))
+	var dest:=Rect2(foot-Vector2(preview_model.ANCHOR)*2.,Vector2(preview_model.art.get_size())*2.)
+	if attack_left>0. and not female and active_weapon!="torch":
+		var fade:=1.-smoothstep(.705,1.,_attack_phase())
+		draw_texture_rect(preview_model.sweep_texture,dest,false,Color(1,1,1,maxf(.24,fade)))
+	draw_texture_rect(preview_texture,dest,false)
+	if not female:
+		for hand in held_embers:
+			var visible:bool=preview_model.torch_cores.has(hand)
+			var core:=foot+Vector2(preview_model.torch_cores.get(hand,Vector2.ZERO))*2.
+			for spark in held_embers[hand].update(elapsed,core,visible,player.y):
+				draw_texture_rect_region(TorchFlame.SPARKS,Rect2(spark.position,Vector2(2,2)),Rect2(Vector2(spark.tone,0),Vector2.ONE))

@@ -104,7 +104,7 @@ func run() -> void:
 		# Torch-only remains a valid improvised attack; light+shield is
 		# now deliberately prohibited by the actual hand transaction.
 		look.left_arm="" if item=="torch" else "shield"
-		check(demo.apply_studio(look),"Failed to equip "+item)
+		check(demo.inventory.equip_studio(look),"Failed to equip "+item)
 		game.painting.trace_headless()
 		var model=game.painting.knight
 		check(model.primary==item and model.j.frame==9,"Real attack did not use requested held weapon")

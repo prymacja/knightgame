@@ -5,6 +5,7 @@ signal character_confirmed(profile: Dictionary)
 
 const CATALOG_PATH := "res://data/character_creator.json"
 const Studio=preload("res://heraldry_studio.gd")
+const MenuTheme=preload("res://menu_theme.gd")
 const Heraldry = preload("res://heraldry.gd")
 const CHOICES := {
 	"skinTone": ["lightest", "medium", "darkest"],
@@ -76,6 +77,8 @@ var _choices: Dictionary = {}
 var _name_edit: LineEdit
 var _cognomen: LineEdit
 var _name_feedback: Label
+var _patron_info_scroll: ScrollContainer
+var _patron_detail_scroll: ScrollContainer
 var _cognomen_note: Label
 var _identity_title: Label
 var _unlocked: Label
@@ -95,6 +98,8 @@ var _patron: Dictionary = {}
 var _patron_explicit := false
 var _patron_name_key := ""
 var _patron_button: Button
+var _patron_roll: Button
+var _patron_popup_roll: Button
 var _patron_popup: PopupPanel
 var _patron_search: LineEdit
 var _patron_list: ItemList
@@ -157,20 +162,11 @@ func _normalize(value: String) -> String:
 
 
 func _panel_style(fill: Color, edge: Color) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = fill
-	style.border_color = edge
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(5)
-	return style
+	return MenuTheme.button(fill,edge)
 
 
 func _build_ui() -> void:
-	var colors := Theme.new()
-	var face := preload("res://interface_font.tres")
-
-	colors.default_font = face
-	colors.default_font_size = 19
+	var colors:=MenuTheme.make(19)
 	colors.set_color("font_color", "Label", INK)
 	colors.set_color("font_color", "Button", INK)
 	colors.set_color("font_color", "OptionButton", INK)
@@ -181,10 +177,11 @@ func _build_ui() -> void:
 		colors.set_stylebox(state,"LineEdit",well)
 	colors.set_color("font_color","LineEdit",INK)
 	colors.set_color("font_uneditable_color","LineEdit",QUIET)
-	colors.set_stylebox("panel", "PanelContainer", _panel_style(Color("171716"), Color("644435")))
+	colors.set_stylebox("panel","PanelContainer",MenuTheme.window(2.))
 	for control_type in ["Button", "OptionButton"]:
-		colors.set_stylebox("normal", control_type, _panel_style(Color("22211e"), Color("644435")))
-		colors.set_stylebox("hover", control_type, _panel_style(Color("302a22"), Color("a18455")))
+		var normal:=_panel_style(MenuTheme.BUTTON,MenuTheme.EDGE)
+		colors.set_stylebox("normal",control_type,normal)
+		colors.set_stylebox("hover",control_type,normal.duplicate())
 		colors.set_stylebox("pressed", control_type, _panel_style(Color("3c3123"), Color("d2ac70")))
 	for state in ["normal","hover","pressed"]:
 		var dropdown:=colors.get_stylebox(state,"OptionButton") as StyleBoxFlat
@@ -193,6 +190,7 @@ func _build_ui() -> void:
 		dropdown.content_margin_top=5
 		dropdown.content_margin_bottom=5
 	theme = colors
+	MenuTheme.attach(self)
 
 	var backdrop := ColorRect.new()
 	backdrop.color = Color("10100f")
@@ -206,7 +204,7 @@ func _build_ui() -> void:
 	var layout := _column(outer, 18)
 	var header := HBoxContainer.new()
 	layout.add_child(header)
-	var title := _label(header, "Character Creator", 32, GOLD)
+	var title := _label(header, "Character Creator", 38, GOLD)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_button(header, "Back without saving", func(): back_requested.emit())
 	var columns := HBoxContainer.new()
@@ -214,9 +212,9 @@ func _build_ui() -> void:
 	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	layout.add_child(columns)
 
-	var identity := _section(columns, "Identity")
+	var identity := _section(columns, "")
 	identity.add_theme_constant_override("separation", 9)
-	_identity_title = _label(identity, "", 30, GOLD)
+	_identity_title = _label(identity, "", 38, GOLD)
 	_identity_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var details := HBoxContainer.new()
 	details.add_theme_constant_override("separation", 16)
@@ -225,17 +223,29 @@ func _build_ui() -> void:
 	var cognomen_column := _column(details, 8)
 	name_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cognomen_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Leave room for "Choose Patron Saint" and the dice at the native menu font.
+	name_column.size_flags_stretch_ratio = 1.24
+	cognomen_column.size_flags_stretch_ratio = 0.76
 	_label(name_column, "Name")
 	var name_row:=HBoxContainer.new()
 	name_column.add_child(name_row)
 	_name_edit = _field(name_row, profile.get("name", "John"), true)
 	Studio.dice(name_row,"Roll name",_roll_name)
 	_label(name_column, "Patronage")
-	_patron_button = _button(name_column, "Choose patron", _open_patron_selector)
+	var patron_row := HBoxContainer.new()
+	name_column.add_child(patron_row)
+	_patron_button = _button(patron_row, "Choose Patron Saint", _open_patron_selector)
+	_patron_button.custom_minimum_size.x = 0
+	_patron_button.add_theme_font_size_override("font_size", 17)
 	_patron_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_patron_button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_name_feedback = _label(name_column, "", 16, QUIET, true)
-	_name_feedback.custom_minimum_size.y = 44
+	_patron_roll = Studio.dice(patron_row, "Roll patron saint", _roll_patron)
+	_patron_info_scroll = ScrollContainer.new()
+	_patron_info_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_patron_info_scroll.custom_minimum_size.y = 88
+	identity.add_child(_patron_info_scroll)
+	_name_feedback = _label(_patron_info_scroll, "", 17, QUIET, true)
+	_name_feedback.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_label(cognomen_column, "Cognomen")
 	var cognomen_row:=HBoxContainer.new()
 	cognomen_column.add_child(cognomen_row)
@@ -298,7 +308,8 @@ func _build_ui() -> void:
 	_continue.add_theme_font_size_override("font_size",23)
 	for state in ["normal","hover","pressed","focus"]:
 		_continue.add_theme_color_override("font_"+state+"_color",Color("ebc98e"))
-		_continue.add_theme_stylebox_override(state,_panel_style(Color("3c3123") if state=="normal" else Color("503e27"),GOLD))
+		if state=="focus": _continue.add_theme_stylebox_override(state,MenuTheme._focus())
+		else: _continue.add_theme_stylebox_override(state,_panel_style(Color("3c3123") if state in ["normal","hover"] else Color("503e27"),GOLD))
 	if _random_names.is_empty():
 		_label(layout, "Name data is unavailable.", 16, QUIET)
 
@@ -346,7 +357,8 @@ func _section(parent: Control, heading: String) -> VBoxContainer:
 	for side in ["top", "bottom", "left", "right"]:
 		margin.add_theme_constant_override("margin_" + side, 22)
 	var column := _column(margin, 9)
-	_label(column, heading, 23, GOLD)
+	if not heading.is_empty():
+		_label(column, heading, 23, GOLD)
 	return column
 
 
@@ -627,10 +639,12 @@ func _refresh_name() -> void:
 
 
 func _update_patron_display(status: Dictionary) -> void:
-	_name_feedback.text = status.message
+	_name_feedback.text = status.message if status.kind == "blocked" else _describe_patron(_patron)
 	_name_feedback.add_theme_color_override("font_color", WARNING if status.kind == "blocked" else QUIET)
+	_patron_info_scroll.scroll_vertical = 0
 	_patron_button.disabled = status.kind == "blocked" or status.ids.is_empty()
-	_patron_button.text = str(_patron.get("name", "Choose patron"))
+	_patron_roll.disabled = _patron_button.disabled
+	_patron_button.text = str(_patron.get("name", "Choose Patron Saint"))
 	_patron_button.tooltip_text = _describe_patron(_patron)
 	_continue.disabled = status.kind == "blocked" or _patron.is_empty() or _name_edit.text.strip_edges().is_empty()
 
@@ -638,17 +652,60 @@ func _update_patron_display(status: Dictionary) -> void:
 func _describe_patron(patron: Dictionary) -> String:
 	if patron.is_empty():
 		return ""
-	var result := str(patron.get("name", ""))
-	if not str(patron.get("feast", "")).is_empty():
-		result += "\nFeast: " + str(patron.feast)
-	if not str(patron.get("patronOf", "")).is_empty():
-		result += "\nPatron of " + str(patron.patronOf)
-	return result
+	return str(patron.get("name", "")) + "\n" + _patron_details(patron)
+
+
+func _patron_details(patron: Dictionary) -> String:
+	if patron.is_empty():
+		return ""
+	var feast := str(patron.get("feast", "")).strip_edges()
+	var patronage := str(patron.get("patronOf", "")).strip_edges()
+	return "Feast: %s\nPatron of: %s" % [feast if not feast.is_empty() else "Not recorded", patronage if not patronage.is_empty() else "Not recorded"]
+
+
+func _pick_patron(status: Dictionary, avoid_id: String) -> Dictionary:
+	var ids: Array = status.ids.duplicate()
+	if ids.size() > 1:
+		ids.erase(avoid_id)
+	if ids.is_empty():
+		return {}
+	return _candidate(str(ids.pick_random()), status).duplicate(true)
+
+
+func _roll_patron() -> void:
+	var status := _name_status()
+	var rolled := _pick_patron(status, str(_patron.get("id", "")))
+	if rolled.is_empty():
+		return
+	_patron = rolled
+	_patron_explicit = true
+	_update_patron_display(status)
+	_result.text = ""
+
+
+func _roll_modal_patron() -> void:
+	var status := _name_status()
+	var avoid_id := str(_patron.get("id", ""))
+	var selected := _patron_list.get_selected_items()
+	if not selected.is_empty():
+		avoid_id = str(_patron_visible[selected[0]].id)
+	var rolled := _pick_patron(status, avoid_id)
+	if rolled.is_empty():
+		return
+	# Roll from the whole eligible pool, not just a narrowed search.
+	_patron_search.clear()
+	_populate_patron_selector()
+	for i in _patron_visible.size():
+		if _patron_visible[i].id == rolled.id:
+			_patron_list.select(i)
+			_patron_list.ensure_current_is_visible()
+			_preview_patron_selection(i)
+			return
 
 
 func _build_patron_selector(colors: Theme) -> void:
 	_patron_popup = PopupPanel.new()
-	colors.set_stylebox("panel", "PopupPanel", _panel_style(Color("171716"), GOLD))
+	colors.set_stylebox("panel","PopupPanel",MenuTheme.window(4.))
 	_patron_popup.theme = colors
 	add_child(_patron_popup)
 	var panel := MarginContainer.new()
@@ -656,8 +713,10 @@ func _build_patron_selector(colors: Theme) -> void:
 	for edge in ["top","bottom","left","right"]:
 		panel.add_theme_constant_override("margin_" + edge, 16)
 	_patron_popup.add_child(panel)
+	panel.theme=colors
+	MenuTheme.attach(panel)
 	var column := _column(panel, 8)
-	_label(column, "Choose a patron", 23, GOLD)
+	_label(column, "Choose Patron Saint", 25, GOLD)
 	_patron_search = _field(column, "", true)
 	_patron_search.placeholder_text = "Search saints"
 	_patron_search.text_changed.connect(func(_value: String): _populate_patron_selector())
@@ -670,22 +729,26 @@ func _build_patron_selector(colors: Theme) -> void:
 	_patron_list.item_selected.connect(_preview_patron_selection)
 	_patron_list.item_activated.connect(func(index: int): _select_patron(index))
 	column.add_child(_patron_list)
-	_patron_detail = _label(column, "", 16, QUIET, true)
-	_patron_detail.custom_minimum_size.y = 68
-	_patron_detail.max_lines_visible = 3
+	_patron_detail_scroll = ScrollContainer.new()
+	_patron_detail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_patron_detail_scroll.custom_minimum_size.y = 100
+	column.add_child(_patron_detail_scroll)
+	_patron_detail = _label(_patron_detail_scroll, "", 17, QUIET, true)
+	_patron_detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var buttons := HBoxContainer.new()
 	column.add_child(buttons)
 	_patron_choose = _button(buttons, "Choose", func():
 		var selection := _patron_list.get_selected_items()
 		if not selection.is_empty():
 			_select_patron(selection[0]))
+	_patron_popup_roll = _button(buttons, "Roll", _roll_modal_patron)
 	_button(buttons, "Cancel", func(): _patron_popup.hide())
 
 
 func _open_patron_selector() -> void:
 	_patron_search.clear()
 	_populate_patron_selector()
-	_patron_popup.popup_centered(Vector2i(530, 440))
+	_patron_popup.popup_centered(Vector2i(550, 478))
 	_patron_search.grab_focus()
 
 
@@ -709,6 +772,7 @@ func _populate_patron_selector() -> void:
 	if selected < 0 and not _patron_visible.is_empty():
 		selected = 0
 	_patron_choose.disabled = selected < 0
+	_patron_popup_roll.disabled = status.ids.is_empty()
 	if selected >= 0:
 		_patron_list.select(selected)
 		_patron_list.ensure_current_is_visible()
@@ -719,6 +783,7 @@ func _populate_patron_selector() -> void:
 
 func _preview_patron_selection(index: int) -> void:
 	_patron_detail.text = _describe_patron(_patron_visible[index])
+	_patron_detail_scroll.scroll_vertical = 0
 	_patron_choose.disabled = false
 
 

@@ -197,9 +197,9 @@ func run_test()->void:
 	stage.player=body.position
 	stage.hud.loot_prompt=demo.interaction_prompt()
 	stage.hud._update_loot_preview(.18)
-	# Physical Right Ctrl and old F cannot claim loot.
+	# Physical Right Ctrl and an unbound key cannot claim loot.
 	var keypress:=InputEventKey.new()
-	keypress.physical_keycode=KEY_F
+	keypress.physical_keycode=KEY_G
 	keypress.pressed=true
 	root.push_input(keypress)
 	keypress.physical_keycode=KEY_CTRL
@@ -208,7 +208,7 @@ func run_test()->void:
 	keypress.pressed=false
 	root.push_input(keypress)
 	await process_frame
-	check(not stage.floor_state.opened.has(id),"Right Ctrl and old F do not collect")
+	check(not stage.floor_state.opened.has(id),"Right Ctrl and unbound G do not collect")
 	# Chord cancellation: Ctrl+an unrelated key should not trigger action.
 	keypress.location=KEY_LOCATION_LEFT
 	keypress.pressed=true

@@ -72,6 +72,7 @@ func prepare(game,charged:bool,heading:=Vector2.RIGHT)->void:
 	game.broken=0.
 	game.stamina=100.
 	game.swing=0.
+	game.mace_hit_cooldown=0.
 	game.swing_id+=1
 	game.strike_condition_id=-1
 	game.attack_linger_frames_left=0

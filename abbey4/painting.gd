@@ -485,7 +485,7 @@ func _ready() -> void:
 		_start_duel.call_deferred()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_F4:
+	if preload("res://input_bindings.gd").pressed(event,"lighting"):
 		directional = not directional
 		queue_redraw()
 
@@ -1223,7 +1223,7 @@ func _bind_lamps(p: Vector2,use_rig:=true) -> void:
 			lamps.append(game.player)
 	game.light.set_shader_parameter("hand_lamp",carried)
 	game.light.set_shader_parameter("held_torch",not resting and (right=="torch" or left=="torch"))
-	if resting: game.light.set_shader_parameter("carried_torch",1. if count>0 else 0.)
+	game.light.set_shader_parameter("carried_torch",1. if count>0 else 0.)
 	game.light.set_shader_parameter("extra_count",lamps.size())
 	lamps.resize(9)
 	game.light.set_shader_parameter("extra_lamps",lamps)

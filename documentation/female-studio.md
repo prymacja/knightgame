@@ -1,0 +1,7 @@
+# Female Studio body and medieval dress
+
+Sprite Studio's Female body type is preview-only and has its own look and garment registry. For this body, Medieval dress is the sole supported outfit. The garment's wine-red overdress can be dyed using the swatches or picker; the pale linen sleeves, neckline, belt and leather shoe tips remain independent materials. The male wardrobe and equipment catalog are not modified, and nothing new can enter live inventory. The same skin and hair palette is available; the female silhouette uses a shoulder-length hair plate and narrower shoulders, shaped waist and naturally projected bodice.
+
+female_studio_rig.gd solves Walk (8 native frames per heading) and Pray (one kneeling pose per heading) with the existing IronRig pose/ground anchor. A distinct outfit painter consumes the solved skeleton, keeping the body-type and outfit concepts separate so new clothing can be added later. Native 144x162 canvas, one opaque art texel per two world units, and a matching material pixel plane. Fine display uses nearest-neighbor exactly as the male Studio. The unsupported clips default to the first Walk frame rather than invoking male combat or armor logic.
+
+female_studio_test.gd audits all 72 frame/direction combinations, animation uniqueness, native coverage, matching materials, invariant linen across dyes and isolation from the male look. It captures the actual Studio and exports a contact sheet of all rendered poses; columns follow E, SE, S, SW, W, NW, N, NE, first eight rows Walk, ninth row Pray.

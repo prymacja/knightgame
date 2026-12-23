@@ -8,7 +8,7 @@ const GROUND := preload("res://world_ground.gdshader")
 const ROUGH_SPEED:=.75
 const PATH_SPEED:=1.15
 const COBBLE_SPEED:=1.30
-const ROAD_FEATHER_NATIVE:=7.
+const ROAD_FEATHER_NATIVE:=14.
 
 var spec: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(ROOT + "map.json"))
 var material := ShaderMaterial.new()
@@ -168,8 +168,8 @@ func travel_multiplier(world:Vector2)->float:
 	if maxf(nav.g,nav.b)>.5 and decks.get_pixelv(cell).r<.5: return ROUGH_SPEED
 	var speed:=_road_speed(cell)
 	# Small radial shoulder, with a smooth taper from paved/path speed to
-	# rough land. Sample only 24 neighbours of existing static native fields.
-	for radius:int in [2,4,6]:
+	# rough land. Sample only 32 neighbours of existing static native fields.
+	for radius:int in [2,4,8,12]:
 		var weight:=1.-smoothstep(0.,ROAD_FEATHER_NATIVE,float(radius))
 		for direction in 8:
 			var offset:=Vector2i((Vector2.from_angle(float(direction)*TAU/8.)*radius).round())

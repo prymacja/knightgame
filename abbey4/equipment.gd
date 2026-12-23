@@ -1,5 +1,7 @@
 extends CanvasLayer
 
+const MenuTheme=preload("res://menu_theme.gd")
+
 signal closed
 
 const Gear = preload("res://equipment_data.gd")
@@ -108,13 +110,10 @@ func _ready() -> void:
 	window.offset_top = -352
 	window.offset_right = 550
 	window.offset_bottom = 352
-	window.add_theme_stylebox_override("panel", _style(Color("111314"), EDGE))
-	var theme := Theme.new()
-	var font := preload("res://interface_font.tres")
-
-	theme.default_font = font
-	theme.default_font_size = 16
-	window.theme = theme
+	window.add_theme_stylebox_override("panel",MenuTheme.window(2.))
+	var theme:=MenuTheme.make(16)
+	window.theme=theme
+	MenuTheme.attach(window)
 
 	_label(window, "Equipment", Vector2(26, 19), WHITE, 28)
 	directions = _label(window, "Inventory is read-only.", Vector2(26, 59), MUTED, 15)
@@ -244,7 +243,7 @@ func _show_cell(cell: ItemCell, id: String) -> void:
 		words = inventory.item_tooltip(id)
 	if id=="torch": count=inventory.torch_count()
 	cell.condition_fraction=inventory.condition_of(id) if Gear.CONDITION_KIND.has(id) else -1.
-	cell.icon = item_art.icon(id)
+	cell.icon = item_art.icon(id,inventory.is_lit("lantern"))
 	cell.show_item(id,words,count)
 
 func _render_items(area: Panel, destination: String, items: Array[String], columns: int, rows: int, side: int) -> void:
@@ -331,6 +330,7 @@ func _layout_column(column:String) -> void:
 func _cell(destination: String, side: int) -> ItemCell:
 	var cell := ItemCell.new()
 	cell.destination = destination
+	cell.set_meta("menu_clickable",true)
 	cell.custom_minimum_size = Vector2(side,side)
 	cell.size = cell.custom_minimum_size
 	cell.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -376,6 +376,15 @@ func _figure_hit(at:Vector2)->bool:
 
 func _press_cell(event: InputEvent, cell: ItemCell) -> void:
 	if view_only or cell.item_id.is_empty() or not event is InputEventMouseButton or not event.pressed:
+		return
+	if event.button_index==MOUSE_BUTTON_RIGHT and cell.item_id=="lantern":
+		cell.accept_event()
+		_reset_drag()
+		if inventory.item_at(cell.destination,cell.slot_index)!="lantern": return
+		if supply_actions.has("lantern_toggle"):
+			var toggle:Callable=supply_actions["lantern_toggle"]
+			toggle.call()
+		else: inventory.toggle_lantern()
 		return
 	if event.button_index==MOUSE_BUTTON_RIGHT and Gear.is_cowl(cell.item_id):
 		cell.accept_event()
@@ -525,8 +534,4 @@ func _label(parent: Control, words: String, at: Vector2, color: Color, font_size
 	return label
 
 func _style(fill: Color, border: Color) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = fill
-	style.border_color = border
-	style.set_border_width_all(1)
-	return style
+	return MenuTheme.button(fill,border)

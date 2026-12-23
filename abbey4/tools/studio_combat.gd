@@ -74,7 +74,7 @@ func _initialize() -> void:
 	await check_guard_movement()
 	var look: Dictionary=rig.DEFAULT.duplicate()
 	look.merge({"head":"nasal","right_arm":"shield","left_arm":"sword"},true)
-	check(demo.apply_studio(look) and gear.can_attack() and gear.can_guard(),"left sword with right shield")
+	check(demo.inventory.equip_studio(look) and gear.can_attack() and gear.can_guard(),"left sword with right shield")
 	var key:=InputEventKey.new()
 	key.pressed=true
 	key.physical_keycode=KEY_L
@@ -95,7 +95,7 @@ func _initialize() -> void:
 	for item in ["torch","lantern"]:
 		look.right_arm=item
 		look.left_arm=""
-		demo.apply_studio(look)
+		demo.inventory.equip_studio(look)
 		await settle()
 		var lamp: Vector4=game.light.get_shader_parameter("hand_lamp")
 		var center:Vector2=(game.player-Vector2(0,game.jump_height())).snapped(Vector2(2,2))-Vector2(0,game.painting.BODY_LIGHT_HEIGHT)

@@ -86,42 +86,44 @@ func _process(delta: float) -> void:
 func _cursor() -> Vector2:
 	return camera_offset + get_local_mouse_position() / zoom
 
+func _surface_action(event:InputEvent,local:Vector2)->bool:
+	if is_instance_valid(prompt_layer) or not event.is_pressed() or event.is_echo(): return false
+	if Bindings.matches(event,"zoom_in") or Bindings.matches(event,"zoom_out"):
+		zoom=clampi(zoom+(1 if Bindings.matches(event,"zoom_in") else -1),1,3)
+		_update_camera()
+		return true
+	if not editing and Bindings.matches(event,"camp"):
+		camp_requested.emit()
+		return true
+	if not editing and Bindings.matches(event,"surface_interact"):
+		var nearby:=_nearest_landmark()
+		if not nearby.is_empty(): _ask(nearby);return true
+	if Bindings.matches(event,"surface_point"):
+		var native:Vector2=(camera_offset+local/zoom)/PITCH
+		if editing:
+			_edit(selection,Vector2i(native.round()))
+		else:
+			for site in landmarks:
+				if player.distance_to(site.position)>=INTERACTION_RADIUS: continue
+				var hit:Rect2
+				if site.kind=="village":
+					hit=Rect2(site.position/PITCH-Vector2(45,45),Vector2(90,90))
+				else:
+					var sprite:=region.decoration(site.kind,site.position/PITCH)
+					hit=Rect2(sprite.origin,sprite.texture.get_size())
+				if hit.has_point(native): _ask(site);break
+		return true
+	return false
+
 func _unhandled_input(event: InputEvent) -> void:
-	if not editing and event is InputEventKey:
-		if event.pressed and not event.echo and event.physical_keycode==KEY_C and not is_instance_valid(prompt_layer):
-			get_viewport().set_input_as_handled()
-			camp_requested.emit()
-			return
-		super(event)
+	if _surface_action(event,_pointer_at(event)):
+		get_viewport().set_input_as_handled()
+		return
+	super(event)
 
 func _gui_input(event: InputEvent) -> void:
-	if is_instance_valid(prompt_layer):
-		return
-	if event is InputEventMouseButton and event.pressed:
-		if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-			zoom = clampi(zoom + (1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1), 1, 3)
-			_update_camera()
-		elif event.button_index == MOUSE_BUTTON_LEFT:
-			var native: Vector2 = (camera_offset + event.position / zoom) / PITCH
-			if editing:
-				_edit(selection, Vector2i(native.round()))
-			else:
-				for site in landmarks:
-					if player.distance_to(site.position)>=INTERACTION_RADIUS: continue
-					var hit:Rect2
-					if site.kind=="village":
-						# The village is a cluster of houses, not an individual
-						# sprite. Its centre label and surrounding crossroads
-						# are the interaction target.
-						hit=Rect2(site.position/PITCH-Vector2(45,45),Vector2(90,90))
-					else:
-						var sprite:=region.decoration(site.kind,site.position/PITCH)
-						hit=Rect2(sprite.origin,sprite.texture.get_size())
-					if hit.has_point(native):
-						_ask(site)
-						break
-		else:
-			return
+	# GUI mouse events are already in this control's local coordinates.
+	if event is InputEventMouse and _surface_action(event,event.position):
 		get_viewport().set_input_as_handled()
 
 func _draw() -> void:
@@ -169,8 +171,8 @@ func interaction_hint_lines()->Array:
 	if editing or is_instance_valid(prompt_layer): return []
 	var lines:Array=[]
 	var site:=_nearest_landmark()
-	if not site.is_empty(): lines.append("%s  |  Space or click to enter" % site.label)
-	lines.append("C to camp")
+	if not site.is_empty(): lines.append("%s  |  %s or %s to enter" % [site.label,Bindings.hint("surface_interact"),"click" if Bindings.hint("surface_point")=="Left mouse" else Bindings.hint("surface_point")])
+	lines.append(Bindings.hint("camp")+" to camp")
 	return lines
 func _draw_actor(origin: Vector2) -> void:
 	draw_set_transform(origin, 0, Vector2.ONE * zoom)

@@ -184,7 +184,7 @@ static func export_inventory(inventory) -> Dictionary:
 		"appearance": inventory.appearance.duplicate(),
 		"gold": inventory.gold, "body": inventory.body.duplicate(),
 		"accessories": inventory.accessories.duplicate(), "backpack": inventory.backpack.duplicate(),
-		"condition": inventory.condition.duplicate(), "torch_reserve": inventory.torch_reserve,
+		"condition": inventory.condition.duplicate(), "torch_reserve": inventory.torch_reserve, "lantern_enabled": inventory.lantern_enabled,
 		"materials": inventory.materials.duplicate(),
 	}
 
@@ -192,6 +192,7 @@ static func restore_inventory(inventory, data: Dictionary) -> void:
 	inventory.appearance = data.get("appearance",{}).duplicate()
 	inventory.gold = data.get("gold", 20)
 	inventory.condition={}
+	inventory.lantern_enabled=bool(data.get("lantern_enabled",true))
 	inventory.materials={}
 	var raw_materials: Variant=data.get("materials",{})
 	if raw_materials is Dictionary:

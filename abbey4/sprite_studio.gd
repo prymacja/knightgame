@@ -1,13 +1,24 @@
 extends PanelContainer
 
+const MenuTheme=preload("res://menu_theme.gd")
+
 signal closed
-var apply_loadout: Callable
-var feedback:Label
+signal test_requested
+signal return_requested
 const Rig = preload("res://wardrobe.gd")
+const FemaleRig = preload("res://female_studio_rig.gd")
 const Gear = preload("res://equipment_data.gd")
 const GOLD := Color("ceb17a")
 const COMPASS := ["East","South-east","South","South-west","West","North-west","North","North-east"]
 var model := Rig.new()
+var female_model := FemaleRig.new()
+var body_type := "male"
+var body_picker: OptionButton
+var motion_values: Array = []
+var male_figure: VBoxContainer
+var female_figure: VBoxContainer
+var male_clothes: VBoxContainer
+var female_clothes: VBoxContainer
 var clip := "Walk"
 var motion_picker:OptionButton
 var heading := 1
@@ -59,8 +70,7 @@ func _set_layer_choice(key:String,value:Variant)->void:
 		options[key].select(option_values[key].find(_choice_value(key)))
 
 # Studio previews the identical ordered layers used by Equipment. Selecting
-# an exclusive cloth/mitre clears incompatible preview layers; Save & Equip
-# then stows the displaced real items in the backpack, never discards them.
+# an exclusive cloth/mitre clears incompatible preview layers, without touching inventory.
 func _update_layer_preview(key:String,value:Variant)->void:
 	if key=="garment":
 		model.look.tunic=value!=""
@@ -102,16 +112,17 @@ func choice(parent: Control,words: String,key: String,values: Array,names: Array
 				options[other].select(0)
 	)
 
-func color_row(parent: Control,words: String,key: String,swatches: Array) -> void:
+func color_row(parent: Control,words: String,key: String,swatches: Array,target: Variant=null) -> void:
+	var target_model = model if target==null else target
 	var box:=row(parent,words)
 	var picker:=ColorPickerButton.new()
-	picker.color=model.look[key]
+	picker.color=target_model.look[key]
 	picker.edit_alpha=false
 	picker.custom_minimum_size.x=60
-	picker.color_changed.connect(func(color): model.look[key]=color)
+	picker.color_changed.connect(func(color): target_model.look[key]=color)
 	for value in swatches:
 		var b:=button(box,"",func():
-			model.look[key]=Color(value)
+			target_model.look[key]=Color(value)
 			picker.color=Color(value))
 		b.size_flags_horizontal=Control.SIZE_SHRINK_CENTER
 		b.custom_minimum_size=Vector2(26,26)
@@ -120,21 +131,56 @@ func color_row(parent: Control,words: String,key: String,swatches: Array) -> voi
 		for state in ["normal","hover","pressed"]: b.add_theme_stylebox_override(state,fill)
 	box.add_child(picker)
 
+func active_preview_model() -> RefCounted:
+	return female_model if body_type=="female" else model
+
+
+func _female_choice(parent:Control,words:String,key:String,values:Array,names:Array)->void:
+	var box:=row(parent,words)
+	var picker:=OptionButton.new()
+	picker.custom_minimum_size.x=170
+	picker.fit_to_longest_item=false
+	box.add_child(picker)
+	for name_key:String in names: picker.add_item(name_key)
+	picker.select(values.find(female_model.look.get(key)))
+	picker.item_selected.connect(func(i:int): female_model.look[key]=values[i])
+
+
+func _refresh_motions()->void:
+	motion_values=FemaleRig.MOTIONS.keys() if body_type=="female" else Rig.CLIPS.keys()+Rig.REST_CLIPS.keys()
+	motion_picker.clear()
+	for action:String in motion_values:
+		motion_picker.add_item(action.replace("Guard","Cower").replace("Jab","Stab").capitalize())
+	if clip not in motion_values: clip="Walk"
+	motion_picker.select(motion_values.find(clip))
+
+
+func _set_body_type(value:String)->void:
+	body_type=value if value in ["male","female"] else "male"
+	var female:=body_type=="female"
+	body_picker.select(1 if female else 0)
+	male_figure.visible=not female
+	female_figure.visible=female
+	male_clothes.visible=not female
+	female_clothes.visible=female
+	options.raise.get_parent().visible=not female
+	clip="Walk"
+	clock=0.
+	_refresh_motions()
+	active_preview_model().set("last",[])
+
+
 func _ready() -> void:
 	position=Vector2(42,35)
 	size=Vector2(1196,650)
-	var panel:=StyleBoxFlat.new()
-	panel.bg_color=Color("121413")
-	panel.set_border_width_all(2)
-	panel.border_color=Color("806946")
-	panel.set_content_margin_all(24)
-	add_theme_stylebox_override("panel",panel)
+	theme=MenuTheme.make(17)
+	add_theme_stylebox_override("panel",MenuTheme.window(24.))
+	MenuTheme.attach(self)
 	var root:=VBoxContainer.new()
 	add_child(root)
 	var title:=row(root,"")
 	label(title,"Sprite Studio",30,GOLD)
 	title.move_child(title.get_child(-1),0)
-	label(title,"Preview     /     Back discards unsaved edits",16)
 	var back:=button(title,"Back to Navigation",func(): closed.emit())
 	back.size_flags_horizontal=Control.SIZE_SHRINK_END
 	back.custom_minimum_size.x=188
@@ -152,7 +198,7 @@ func _ready() -> void:
 	columns.add_child(left)
 	columns.add_child(center)
 	# Keep the larger layered wardrobe inside the fixed logical panel; only
-	# clothing controls scroll, so character preview and Save stay visible.
+	# clothing controls scroll, so character preview and test actions stay visible.
 	var right_scroll:=ScrollContainer.new()
 	right_scroll.custom_minimum_size.x=326
 	right_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
@@ -162,21 +208,34 @@ func _ready() -> void:
 	right.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	center.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	label(left,"I    /    Figure",20,GOLD)
-	choice(left,"Skin","skin",[0,1,2],["Pale","Tanned","Dark brown"])
-	choice(left,"Hair","hair",[false,true],["Shaved","Short"])
-	color_row(left,"Hair color","hair_color",Rig.BASIC_SWATCHES.hair_color)
-	choice(left,"Beard","beard",[false,true],["Shaved","Full"])
-	color_row(left,"Beard color","beard_color",Rig.BASIC_SWATCHES.beard_color)
-	color_row(left,"Hood dye","hood_color",Rig.BASIC_SWATCHES.hood_color)
+	var body_row:=row(left,"Body type")
+	body_picker=OptionButton.new()
+	body_picker.custom_minimum_size.x=170
+	body_picker.add_item("Male")
+	body_picker.add_item("Female")
+	body_row.add_child(body_picker)
+	body_picker.item_selected.connect(func(i:int): _set_body_type("female" if i==1 else "male"))
+	male_figure=VBoxContainer.new()
+	male_figure.add_theme_constant_override("separation",9)
+	left.add_child(male_figure)
+	choice(male_figure,"Skin","skin",[0,1,2],["Pale","Tanned","Dark brown"])
+	choice(male_figure,"Hair","hair",[false,true],["Shaved","Short"])
+	color_row(male_figure,"Hair color","hair_color",Rig.BASIC_SWATCHES.hair_color)
+	choice(male_figure,"Beard","beard",[false,true],["Shaved","Full"])
+	color_row(male_figure,"Beard color","beard_color",Rig.BASIC_SWATCHES.beard_color)
+	color_row(male_figure,"Hood dye","hood_color",Rig.BASIC_SWATCHES.hood_color)
+	female_figure=VBoxContainer.new()
+	female_figure.add_theme_constant_override("separation",9)
+	left.add_child(female_figure)
+	_female_choice(female_figure,"Skin","skin",[0,1,2],["Pale","Tanned","Dark brown"])
+	_female_choice(female_figure,"Hair","hair",[false,true],["Shaved","Long"])
+	color_row(female_figure,"Hair color","hair_color",Rig.BASIC_SWATCHES.hair_color,female_model)
 	left.add_child(HSeparator.new())
 	label(left,"II    /    Motion",20,GOLD)
 	var clips:=OptionButton.new()
 	motion_picker=clips
-	var motions:Array=Rig.CLIPS.keys()+Rig.REST_CLIPS.keys()
-	for action in motions:
-		clips.add_item(action.replace("Guard","Cower").replace("Jab","Stab").capitalize())
-	clips.select(motions.find(clip))
-	clips.item_selected.connect(func(i): clip=motions[i];clock=0.)
+	_refresh_motions()
+	clips.item_selected.connect(func(i): clip=motion_values[i];clock=0.)
 	left.add_child(clips)
 	choice(left,"Arms","raise",[0,1,2,3],["Automatic","Right raised","Left raised","Both raised"])
 	for name_key in COMPASS: direction.add_item(name_key)
@@ -204,27 +263,36 @@ func _ready() -> void:
 	scrub.step=1
 	scrub.value_changed.connect(func(value): clock=value;playing=false;pause.text="Play")
 	center.add_child(scrub)
-	label(right,"III    /    Clothing and armor",20,GOLD)
-	choice(right,"Head base","hood",["","hood_up","hood_down","cap"])
-	choice(right,"Mail coif","coif_layer",["","coif"])
-	choice(right,"Helmet / mitre","head",["","helmet","nasal","reinforced_helm","mitre"])
+	male_clothes=VBoxContainer.new()
+	male_clothes.add_theme_constant_override("separation",9)
+	right.add_child(male_clothes)
+	female_clothes=VBoxContainer.new()
+	female_clothes.add_theme_constant_override("separation",9)
+	right.add_child(female_clothes)
+	label(female_clothes,"III    /    Clothing",20,GOLD)
+	_female_choice(female_clothes,"Base","garment",FemaleRig.GARMENTS.keys(),FemaleRig.GARMENTS.values())
+	color_row(female_clothes,"Dress dye","cloth",FemaleRig.DRESS_SWATCHES,female_model)
+	label(male_clothes,"III    /    Clothing and armor",20,GOLD)
+	choice(male_clothes,"Head base","hood",["","hood_up","hood_down","cap"])
+	choice(male_clothes,"Mail coif","coif_layer",["","coif"])
+	choice(male_clothes,"Helmet / mitre","head",["","helmet","nasal","reinforced_helm","mitre"])
 	var garments:Array=Gear.GARMENTS.duplicate()
 	if model.look.garment in Gear.LEGACY_GARMENTS: garments.append(model.look.garment)
-	choice(right,"Base","garment",["","tunic"]+garments,["Loincloth","Tunic and boots"]+garments.map(func(id):return Gear.ITEMS[id].label))
-	color_row(right,"Tunic dye","cloth",Rig.BASIC_SWATCHES.cloth)
-	choice(right,"Padding","padding_layer",["","gambeson"])
-	choice(right,"Mail","mail_layer",["","mail"])
-	choice(right,"Plate","chest",["","chestplate","reinforced_cuirass"])
-	color_row(right,"Gambeson","padding",Rig.BASIC_SWATCHES.padding)
-	color_row(right,"Plate","steel",Rig.BASIC_SWATCHES.steel)
-	choice(right,"Surcoat","surcoat",[false,true],["None","Surcoat"])
-	choice(right,"Surcoat style","plain_surcoat",[false,true],["Heraldic","Plain single color"])
+	choice(male_clothes,"Base","garment",["","tunic"]+garments,["Loincloth","Tunic and boots"]+garments.map(func(id):return Gear.ITEMS[id].label))
+	color_row(male_clothes,"Tunic dye","cloth",Rig.BASIC_SWATCHES.cloth)
+	choice(male_clothes,"Padding","padding_layer",["","gambeson"])
+	choice(male_clothes,"Mail","mail_layer",["","mail"])
+	choice(male_clothes,"Plate","chest",["","chestplate","reinforced_cuirass"])
+	color_row(male_clothes,"Gambeson","padding",Rig.BASIC_SWATCHES.padding)
+	color_row(male_clothes,"Plate","steel",Rig.BASIC_SWATCHES.steel)
+	choice(male_clothes,"Surcoat","surcoat",[false,true],["None","Surcoat"])
+	choice(male_clothes,"Surcoat style","plain_surcoat",[false,true],["Heraldic","Plain single color"])
 	var house: String=Rig.Heraldry.HOUSES.get(model.look.crest,"Custom" if model.look.crest!="" else "Unmarked")
-	label(right,"Arms    /    "+house,17,GOLD)
-	right.add_child(HSeparator.new())
-	label(right,"IV    /    Hands",20,GOLD)
-	choice(right,"Right","right_arm",Gear.HANDS)
-	choice(right,"Left","left_arm",Gear.HANDS)
+	label(male_clothes,"Arms    /    "+house,17,GOLD)
+	male_clothes.add_child(HSeparator.new())
+	label(male_clothes,"IV    /    Hands",20,GOLD)
+	choice(male_clothes,"Right","right_arm",Gear.HANDS)
+	choice(male_clothes,"Left","left_arm",Gear.HANDS)
 	# A mounted light is managed in Equipment, not duplicated by Studio.
 	# Property lookup remains tolerant of standalone/older preview rigs.
 	if model.get("lantern_mounted")==true:
@@ -233,26 +301,18 @@ func _ready() -> void:
 				var index:=Gear.HANDS.find(id)
 				if index>=0: options[hand].set_item_disabled(index,true)
 
-	if apply_loadout.is_valid():
-		feedback=Label.new()
-		var actions:=row(root,"")
-		feedback.text="Grants missing gear for free. Replaced items go to your backpack."
-		feedback.add_theme_color_override("font_color",GOLD)
-		actions.add_child(feedback)
-		actions.move_child(feedback,0)
-		var save:=button(actions,"Save & Equip",save_and_equip)
-		save.custom_minimum_size.x=204
-		save.size_flags_horizontal=Control.SIZE_SHRINK_END
-
-func save_and_equip() -> void:
-	if apply_loadout.call(model.look):
-		closed.emit()
-	else:
-		feedback.text="Could not save this loadout. Equipment is unchanged."
+	_set_body_type(body_type)
+	var actions:=row(root,"")
+	var test:=button(actions,"Test",func(): test_requested.emit())
+	test.custom_minimum_size.x=152
+	test.size_flags_horizontal=Control.SIZE_SHRINK_END
+	var leave:=button(actions,"Return to game",func(): return_requested.emit())
+	leave.custom_minimum_size.x=204
+	leave.size_flags_horizontal=Control.SIZE_SHRINK_END
 
 func _process(dt: float) -> void:
 	if playing: flame_clock+=dt
-	var count: int=Rig.REST_CLIPS[clip] if clip in Rig.REST_CLIPS else Rig.CLIPS[clip]
+	var count: int=FemaleRig.MOTIONS[clip] if body_type=="female" else (Rig.REST_CLIPS[clip] if clip in Rig.REST_CLIPS else Rig.CLIPS[clip])
 	if playing: clock=minf(clock+dt*10.,count-1.) if clip in Rig.REST_CLIPS else fposmod(clock+dt*(10. if count<12 else 18.),count)
 	if turning:
 		rotation_time+=dt
@@ -266,7 +326,10 @@ func _process(dt: float) -> void:
 	image.position=Vector2(220,221+zoom*15)-Vector2(Rig.ANCHOR)*zoom
 	scrub.max_value=count-1
 	scrub.set_value_no_signal(frame)
-	if model.render(clip,frame,heading,flame_clock):
+	if body_type=="female":
+		if female_model.render(clip,frame,heading,flame_clock):
+			image.texture.update(female_model.fine_pixels())
+	elif model.render(clip,frame,heading,flame_clock):
 		var actor:=model.fine_pixels()
 		if model.j.cut and model.primary in ["sword","spear","mace"]:
 			var trail:=model.sweep_pigments.duplicate() as Image

@@ -1,5 +1,8 @@
 extends CanvasLayer
 
+const MenuTheme=preload("res://menu_theme.gd")
+const Bindings=preload("res://input_bindings.gd")
+
 const OPTIONS := [
 	["move_speed","Movement speed",.5,2.,.05,1.2],
 	["attack_speed","Attack speed",.5,2.,.05,1.4],
@@ -37,6 +40,12 @@ signal resume_requested
 signal navigate(destination: String)
 var game
 var values := {}
+var control_buttons:Dictionary={}
+var controls_tab_index:=-1
+var control_hint:Label
+var binding_action:=""
+var binding_slot:=-1
+var binding_release:Array=[]
 var sliders := {}
 var status: Label
 var tabs: TabContainer
@@ -59,6 +68,7 @@ var god_button:Button
 var limitless_button: Button
 var title: Label
 var startup := false
+var startup_tapestries: Array[TextureRect] = []
 const Styles = preload("res://styles/catalog.gd")
 const Gear = preload("res://equipment_data.gd")
 var style_tab := -1
@@ -66,6 +76,9 @@ var style_buttons := {}
 var style_note := Label.new()
 var studio_host
 var studio: Control
+var studio_test:Control
+var studio_input_stage:Node
+var studio_input_flags:=Vector2i.ZERO
 var teleport_tab := -1
 var item_spawner_page:VBoxContainer
 var item_spawner_button:Button
@@ -79,12 +92,7 @@ var spawn_art:=preload("res://item_icons.gd").new()
 var path := ProjectSettings.globalize_path("res://").path_join("../combat-tuning.json").simplify_path()
 
 func _box(fill: Color, border: Color) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = fill
-	style.border_color = border
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(3)
-	return style
+	return MenuTheme.button(fill,border)
 
 func _button(parent: Control, words: String, action: Callable) -> Button:
 	var button := Button.new()
@@ -116,29 +124,24 @@ func _ready() -> void:
 	if not data is Dictionary:
 		data = {}
 	values.godmode = data.get("godmode", true) == true
+	Bindings.load_saved(data.get("bindings",{}))
+	values.bindings=Bindings.bindings().duplicate(true)
 
 	var shade := ColorRect.new()
 	shade.color = Color(0, 0, 0, .66)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(shade)
+	_build_startup_tapestries(shade)
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.add_child(center)
 	panel = PanelContainer.new()
 	panel.custom_minimum_size = Vector2(700, 620)
-	panel.add_theme_stylebox_override("panel", _box(Color("111314"), Color("786444")))
-	var style := Theme.new()
-	var font := preload("res://interface_font.tres")
-
-	style.default_font = font
-	style.default_font_size = 17
-	style.set_color("font_color", "Label", WHITE)
-	style.set_color("font_color", "Button", WHITE)
-	style.set_stylebox("normal", "Button", _box(Color("222323"), Color("615748")))
-	style.set_stylebox("hover", "Button", _box(Color("43382a"), GOLD))
-	style.set_stylebox("pressed", "Button", _box(Color("634424"), GOLD))
-	panel.theme = style
+	panel.add_theme_stylebox_override("panel",MenuTheme.window(2.))
+	var style:=MenuTheme.make(17)
+	panel.theme=style
 	center.add_child(panel)
+	MenuTheme.attach(panel)
 	var margin := MarginContainer.new()
 	for side in ["top", "bottom", "left", "right"]:
 		margin.add_theme_constant_override("margin_" + side, 24)
@@ -149,12 +152,14 @@ func _ready() -> void:
 	title.add_theme_font_size_override("font_size", 28)
 	column.add_child(title)
 	main_page = _page(column)
+	main_page.visibility_changed.connect(_refresh_startup_tapestries)
 	main_page.alignment = BoxContainer.ALIGNMENT_CENTER
 	main_button = _button(main_page, "Dungeon Demo", launch_requested.emit.bind("dungeon"))
 	_button(main_page, "Game Demo", launch_requested.emit.bind("expedition"))
 	_button(main_page, "Settings", show_settings)
 	for button: Button in main_page.get_children():
-		button.custom_minimum_size.y = 42
+		button.custom_minimum_size.y = 46
+		button.add_theme_font_size_override("font_size",22)
 
 	pause_page = _page(column)
 	resume_button = _button(pause_page, "Continue", _resume)
@@ -181,6 +186,11 @@ func _ready() -> void:
 	var mechanics := _tab("Mechanics")
 	for entry in OPTIONS:
 		_add_slider(visuals if entry[0] in VISUALS else mechanics, entry, data)
+	var controls:=_tab("Controls")
+	controls_tab_index=tabs.get_tab_count()-1
+	_build_controls(controls)
+	tabs.tab_changed.connect(func(index:int):
+		if index!=controls_tab_index: _cancel_binding())
 	var admin := _tab("Admin Commands")
 	for seconds:int in [1200,600,120,30]:
 		cycle_picker.add_item("Day–night cycle   |   %s" % ("%d min" % (seconds / 60) if seconds>=60 else "30 sec"),seconds)
@@ -261,6 +271,7 @@ func _ready() -> void:
 	settings_page.add_child(actions)
 	back_button = _button(actions, "Back", close_settings)
 	_button(actions, "Reset defaults", func():
+		_reset_controls()
 		for entry in OPTIONS:
 			sliders[entry[0]].value = entry[5]
 		sliders.global_light.value = 0.
@@ -285,6 +296,32 @@ func _ready() -> void:
 	column.add_child(status)
 	tabs.tab_changed.connect(_update_settings_footer)
 	_update_settings_footer(tabs.current_tab)
+
+# These are original native-grid tapestries, not enlarged background art.
+# At 2x nearest they use the same two logical pixels per texel as inventory icons.
+func _build_startup_tapestries(parent: Control) -> void:
+	for i in 2:
+		var hanging := TextureRect.new()
+		hanging.name = "MillefleurLeft" if i == 0 else "MillefleurRight"
+		var texture_path := "res://art/menu/millefleur_%s.png" % ("left" if i == 0 else "right")
+		if ResourceLoader.exists(texture_path): hanging.texture = load(texture_path)
+		hanging.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		hanging.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		hanging.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		hanging.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		parent.add_child(hanging)
+		hanging.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		var center_x := -440. if i == 0 else 440.
+		hanging.offset_left = center_x - 104.
+		hanging.offset_right = center_x + 104.
+		hanging.offset_top = -252.
+		hanging.offset_bottom = 252.
+		hanging.hide()
+		startup_tapestries.append(hanging)
+
+func _refresh_startup_tapestries() -> void:
+	for hanging in startup_tapestries:
+		hanging.visible = startup and main_page.visible
 
 func _build_styles(saved: Variant) -> void:
 	var page := _tab("Style")
@@ -332,6 +369,103 @@ func _admin_toggle(parent: Control, label: String, key: String, data: Dictionary
 	button.toggle_mode = true
 	button.set_pressed_no_signal(values[key])
 	return button
+
+func _build_controls(parent:VBoxContainer)->void:
+	var head:=HBoxContainer.new()
+	parent.add_child(head)
+	var title:=Label.new()
+	title.text="Action"
+	title.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	for words in ["Primary","Alternate"]:
+		var label:=Label.new()
+		label.text=words
+		label.custom_minimum_size.x=152
+		label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		head.add_child(label)
+	var scroll:=ScrollContainer.new()
+	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	scroll.custom_minimum_size.y=284
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	parent.add_child(scroll)
+	var list:=VBoxContainer.new()
+	list.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation",4)
+	scroll.add_child(list)
+	for action:Array in Bindings.ACTIONS:
+		var id:String=action[0]
+		var row:=HBoxContainer.new()
+		list.add_child(row)
+		var label:=Label.new()
+		label.text=action[1]
+		label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		row.add_child(label)
+		var buttons:Array[Button]=[]
+		for slot in 2:
+			var button:=_button(row,"",_start_binding.bind(id,slot))
+			button.custom_minimum_size=Vector2(146,32)
+			buttons.append(button)
+		control_buttons[id]=buttons
+	var fixed:=Label.new()
+	fixed.text="Menu / inventory click-drag: Left mouse  |  Item context: Right mouse"
+	fixed.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	list.add_child(fixed)
+	control_hint=Label.new()
+	control_hint.custom_minimum_size.y=30
+	control_hint.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	parent.add_child(control_hint)
+	_button(parent,"Reset controls",_reset_controls)
+	_refresh_controls()
+
+func _refresh_controls()->void:
+	for id:String in control_buttons:
+		for slot in 2:
+			var button:Button=control_buttons[id][slot]
+			button.text="Press input..." if id==binding_action and slot==binding_slot else Bindings.describe(Bindings.bindings()[id][slot])
+
+func _start_binding(id:String,slot:int)->void:
+	binding_action=id
+	binding_slot=slot
+	control_hint.text="Press a key or mouse button. Esc cancels; Backspace clears."
+	_refresh_controls()
+
+func _cancel_binding(message:="")->void:
+	binding_action=""
+	binding_slot=-1
+	if is_instance_valid(control_hint): control_hint.text=message
+	_refresh_controls()
+
+func _reset_controls()->void:
+	Bindings.reset()
+	values.bindings=Bindings.bindings().duplicate(true)
+	_cancel_binding()
+	if is_instance_valid(status): status.text="Unsaved changes"
+
+func _input(event:InputEvent)->void:
+	if not binding_release.is_empty() and not event.is_pressed() and Bindings.collides(Bindings.token(event),binding_release):
+		binding_release=[]
+		get_viewport().set_input_as_handled()
+		return
+	if binding_action.is_empty() or not visible or not is_instance_valid(tabs) or tabs.current_tab!=controls_tab_index:
+		return
+	if not (event is InputEventKey or event is InputEventMouseButton): return
+	get_viewport().set_input_as_handled()
+	if not event.is_pressed() or event.is_echo(): return
+	var pair:=Bindings.token(event)
+	if pair.is_empty(): return
+	binding_release=pair
+	if event is InputEventKey and event.physical_keycode==KEY_ESCAPE:
+		_cancel_binding()
+		return
+	if event is InputEventKey and event.physical_keycode in [KEY_BACKSPACE,KEY_DELETE]:
+		pair=[]
+	var issue:=Bindings.set_slot(binding_action,binding_slot,pair)
+	if not issue.is_empty():
+		control_hint.text=issue+" Choose another input, or Esc to cancel."
+		return
+	values.bindings=Bindings.bindings().duplicate(true)
+	_cancel_binding()
+	status.text="Unsaved changes"
 
 func _add_slider(parent: Control, entry: Array, data: Dictionary) -> void:
 	var key: String = entry[0]
@@ -421,7 +555,9 @@ func _build_enemy_spawner()->void:
 		cell.configure(id)
 		# A warm neutral panel makes the nearly black demon readable
 		# without changing its authored pigment or native sprite scale.
-		cell.add_theme_stylebox_override("normal",_box(Color("37332e"),Color("615748")))
+		var card:=_box(Color("373632"),Color("615748"))
+		cell.add_theme_stylebox_override("normal",card)
+		cell.add_theme_stylebox_override("hover",card)
 		cell.pressed.connect(_spawn_enemy_choice.bind(id))
 		grid.add_child(cell)
 		enemy_spawn_cells[id]=cell
@@ -513,12 +649,13 @@ func _update_settings_footer(index:int)->void:
 func show_startup() -> void:
 	startup = true
 	visible = true
-	panel.custom_minimum_size = Vector2(560, 330)
+	panel.custom_minimum_size = Vector2(560, 350)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 38)
+	title.add_theme_font_size_override("font_size", 44)
 	title.text = "Lord's Will"
 	status.text = ""
 	main_page.show()
+	_refresh_startup_tapestries()
 	pause_page.hide()
 	settings_page.hide()
 	main_button.grab_focus()
@@ -590,23 +727,73 @@ func open_studio() -> void:
 	var editor:=preload("res://sprite_studio.gd").new()
 	editor.model.set_sword_tattering(float(values.get("sword_tattering",0.)))
 	studio=editor
-	if is_instance_valid(studio_host):
-		editor.model.equip(studio_host.inventory.body,studio_host.inventory.accessories)
-		editor.model.lantern_lit=studio_host.inventory.is_lit("lantern")
-		editor.model.look.merge(studio_host.inventory.appearance,true)
-		editor.apply_loadout=studio_host.apply_studio
+	# Only read a detached preview of the current gear. No live equip or
+	# checkpoint callback can be reached from this panel or its test area.
+	var source
+	if is_instance_valid(studio_host) and "inventory" in studio_host:
+		source=studio_host.inventory
+		studio_input_stage=studio_host.stage
+	elif is_instance_valid(game) and "inventory" in game:
+		source=game.inventory
+		studio_input_stage=game
+	if source!=null:
+		editor.model.equip(source.body.duplicate(true),source.accessories.duplicate())
+		editor.model.lantern_lit=source.is_lit("lantern")
+		editor.model.look.merge(source.appearance.duplicate(true),true)
+	if is_instance_valid(studio_input_stage):
+		studio_input_flags=Vector2i(int(studio_input_stage.is_processing_input()),int(studio_input_stage.is_processing_unhandled_input()))
+		studio_input_stage.set_process_input(false)
+		studio_input_stage.set_process_unhandled_input(false)
 	editor.theme=panel.theme
 	editor.closed.connect(close_studio)
+	editor.test_requested.connect(open_studio_test)
+	editor.return_requested.connect(return_studio_game)
 	panel.hide()
 	add_child(editor)
 
+func open_studio_test()->void:
+	if not is_instance_valid(studio) or is_instance_valid(studio_test): return
+	var area:=preload("res://sprite_test_area.gd").new()
+	area.configure_preview(studio.active_preview_model(),studio.body_type,values)
+	area.return_to_studio.connect(close_studio_test)
+	area.return_to_game.connect(return_studio_game)
+	studio.hide()
+	studio.set_process(false)
+	studio_test=area
+	add_child(area)
+
+func close_studio_test()->void:
+	if not is_instance_valid(studio_test): return
+	studio_test.set_physics_process(false)
+	studio_test.set_process_unhandled_input(false)
+	studio_test.hide()
+	studio_test.queue_free()
+	studio_test=null
+	if is_instance_valid(studio):
+		studio.show()
+		studio.set_process(true)
+
 func close_studio() -> void:
-	studio.queue_free()
+	close_studio_test()
+	if is_instance_valid(studio):
+		studio.hide()
+		studio.queue_free()
 	studio=null
+	if is_instance_valid(studio_input_stage):
+		studio_input_stage.set_process_input(bool(studio_input_flags.x))
+		studio_input_stage.set_process_unhandled_input(bool(studio_input_flags.y))
+	studio_input_stage=null
 	panel.show()
 
+func return_studio_game()->void:
+	close_studio()
+	if startup: show_startup()
+	else: _resume()
+
 func escape() -> void:
-	if is_instance_valid(studio):
+	if is_instance_valid(studio_test):
+		close_studio_test()
+	elif is_instance_valid(studio):
 		close_studio()
 	elif settings_page.visible:
 		close_settings()

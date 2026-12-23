@@ -45,8 +45,11 @@ func configure(style: Dictionary) -> void:
 	design_key=next_key
 	configured=true
 
-func icon(item: String) -> Texture2D:
+func icon(item: String,lantern_lit:=true) -> Texture2D:
 	if item.is_empty(): return null
+	if item=="lantern" and not lantern_lit:
+		if not icons.has("lantern_unlit"): icons["lantern_unlit"]=_unlit_lantern_icon()
+		return icons["lantern_unlit"]
 	if item=="round_wooden_shield":
 		if not icons.has(item): icons[item]=ImageTexture.create_from_image(RoundShield.icon_image())
 		return icons[item]
@@ -65,6 +68,20 @@ func icon(item: String) -> Texture2D:
 			dynamic_icons[item]=_heraldic_icon(item)
 		return dynamic_icons[item]
 	return _atlas_icon(item)
+
+# Retain every authored frame/iron/handle pixel. The two glass panes
+# lose the interior flame and emission, not their metal struts or outline.
+func _unlit_lantern_icon()->ImageTexture:
+	var texture:AtlasTexture=_atlas_icon("lantern")
+	var image:=texture.atlas.get_image().get_region(Rect2i(texture.region))
+	for y in range(13,25):
+		for x in range(10,22):
+			# The native bars are at x=9,16,22, and their dark right rims.
+			if x in [10,16,17,21]: continue
+			var c:=image.get_pixel(x,y)
+			if c.a<=0.: continue
+			image.set_pixel(x,y,Color("36332b") if (x+y)%5!=0 else Color("4a4435"))
+	return ImageTexture.create_from_image(image)
 
 func _heraldic_icon(item: String) -> ImageTexture:
 	var texture: AtlasTexture = _atlas_icon(item)

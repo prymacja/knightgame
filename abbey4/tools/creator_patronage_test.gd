@@ -43,6 +43,10 @@ func run()->void:
 	var johns:Array=creator._name_status().ids
 	check(johns.size()>=44 and johns.has("C432") and johns.has("C67"),"John includes every John identity, including Pope John I and Evangelist")
 	check(johns.has(creator._patron.id),"Initial John auto-matches a John saint")
+	check(creator._identity_title.get_theme_font_size("font_size")>=38 and creator._name_feedback.text.contains("Feast:") and creator._name_feedback.text.contains("Patron of:") and not creator._name_feedback.text.contains("Recognized"),"Larger identity title and selected patron details replace redundant recognition text")
+	var prior_id:String=creator._patron.id
+	creator._roll_patron()
+	check(johns.has(creator._patron.id) and creator._patron.id!=prior_id and creator._patron_explicit,"Patronage roll chooses a different same-name saint")
 	await capture("patron-creator-john.png")
 	creator._open_patron_selector()
 	await process_frame
@@ -50,14 +54,23 @@ func run()->void:
 	creator._patron_search.text="evangelist"
 	creator._populate_patron_selector()
 	check(creator._patron_visible.size()==1 and creator._patron_visible[0].id=="C67","Search filters to John the Evangelist")
+	var committed_id:String=creator._patron.id
+	creator._roll_modal_patron()
+	var rolled_index:int=creator._patron_list.get_selected_items()[0]
+	check(creator._patron_search.text.is_empty() and creator._patron_visible.size()==johns.size() and johns.has(creator._patron_visible[rolled_index].id) and creator._patron.id==committed_id and creator._patron_detail.text.contains("Feast:"),"Roll in selector ignores search filter, previews a matching patron with details, and waits for Choose")
 	creator._patron_search.clear()
 	creator._populate_patron_selector()
-	await capture("patron-creator-selector.png")
 	var chosen:=-1
 	for i in creator._patron_visible.size():
 		if creator._patron_visible[i].id=="C67": chosen=i
 	check(chosen>=0,"Chosen historical identity appears in menu")
+	creator._patron_list.select(chosen)
+	creator._patron_list.ensure_current_is_visible()
+	creator._preview_patron_selection(chosen)
+	await capture("patron-creator-selector.png")
 	creator._select_patron(chosen)
+	check(creator._name_feedback.text.begins_with(str(creator._patron.name)+"\n"),"Main details include full selected patron identity independent of button ellipsis")
+	await capture("patron-creator-john.png")
 	creator.character_confirmed.connect(func(profile:Dictionary):confirmed=profile)
 	creator._submit()
 	check(confirmed.patron.id=="C67" and confirmed.patronExplicit,"Chosen patron emitted in actual save profile")
@@ -78,12 +91,23 @@ func run()->void:
 	creator._name_edit.text="Zypherton"
 	creator._refresh_name()
 	check(creator._name_status().ids.size()>=2043,"Unrecognized invented name offers every eligible medieval patron")
+	check(creator._patron_button.text=="Choose Patron Saint" and creator._name_feedback.text.is_empty(),"Unrecognized name shows explicit choice control without redundant notification")
+	await process_frame
+	var choice_button: Button=creator._patron_button
+	var choice_font: Font=choice_button.get_theme_font("font")
+	var style: StyleBox=choice_button.get_theme_stylebox("normal")
+	var choice_width: float=choice_font.get_string_size(choice_button.text,HORIZONTAL_ALIGNMENT_LEFT,-1,choice_button.get_theme_font_size("font_size")).x
+	check(choice_width+style.get_margin(SIDE_LEFT)+style.get_margin(SIDE_RIGHT)<=choice_button.size.x,"Full Choose Patron Saint text fits real shared menu font")
 	await capture("patron-creator-unknown.png")
+	creator._roll_patron()
+	check(creator._name_status().ids.has(creator._patron.id) and creator._patron_explicit and not creator._continue.disabled,"Unrecognized name may roll any eligible historical patron")
 	creator._open_patron_selector()
 	creator._patron_search.text="George"
 	creator._populate_patron_selector()
 	check(creator._patron_visible.size()>1 and creator._patron_visible.size()<100,"Global selector searches full medieval patron collection")
-	creator._select_patron(0)
+	creator._roll_modal_patron()
+	check(creator._patron_visible.size()>=2043 and creator._patron_search.text.is_empty(),"Global modal roll returns to whole eligible patron pool, not search subset")
+	creator._select_patron(creator._patron_list.get_selected_items()[0])
 	var picked:String=creator._patron.id
 	creator._name_edit.text="Newlyinvented"
 	creator._refresh_name()

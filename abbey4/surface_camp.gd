@@ -9,7 +9,7 @@ const Rig = preload("res://wardrobe.gd")
 const Torch = preload("res://torch_flame.gd")
 const CampFlame = preload("res://camp_flame.gd")
 const CAMP_GROUND = preload("res://art/dungeon_props/camp_lit.png")
-const FONT = preload("res://interface_font.tres")
+const MenuTheme=preload("res://menu_theme.gd")
 const NATIVE := Vector2i(176,99)
 const KNIGHT_AT := Vector2i(122,38)
 const KNIGHT_HEADING:=3 # south-west, toward the hearth
@@ -164,11 +164,10 @@ func _ready() -> void:
 	_begin_enter.call_deferred()
 
 func _build_menu() -> void:
-	var view_theme:=Theme.new()
-	view_theme.default_font=FONT
-	view_theme.default_font_size=19
+	var view_theme:=MenuTheme.make(19)
 	view_theme.set_color("font_color","Label",PARCHMENT)
 	theme=view_theme
+	MenuTheme.attach(self)
 	title_label=Label.new()
 	title_label.text="Dungeon Camp" if dungeon_stage!=null else ""
 	title_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
@@ -186,10 +185,7 @@ func _build_menu() -> void:
 	menu.offset_top=-245 if dungeon_stage!=null else -164
 	menu.offset_bottom=-27
 	var panel:=PanelContainer.new()
-	var style:=StyleBoxFlat.new()
-	style.bg_color=Color("1b1b19")
-	style.border_color=Color("746347")
-	style.set_border_width_all(1)
+	var style:=MenuTheme.window()
 	style.content_margin_top=12
 	style.content_margin_bottom=12
 	style.content_margin_left=22

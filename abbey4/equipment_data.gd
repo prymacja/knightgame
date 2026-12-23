@@ -108,6 +108,8 @@ const PROVISIONS := ["food","fuel","potion"]
 const TORCH_SECONDS:=180.
 const LANTERN_SECONDS:=360.
 var condition:Dictionary={}
+# Manual wick state belongs to the unique lantern, independently of oil or slot.
+var lantern_enabled:=true
 var materials: Dictionary={}
 var torch_reserve:=0
 var accessories: Array[String] = []
@@ -115,7 +117,7 @@ var backpack: Array[String] = []
 var gold: int = 0
 var appearance := {}
 
-# Studio is a run-local loadout tool. Inventory IDs are unique.
+# Explicit administrative loadout helper. Sprite Studio is isolated. Inventory IDs are unique.
 func equip_studio(look: Dictionary) -> bool:
 	var state:=_wear_state()
 	var next:Dictionary=state.body
@@ -374,7 +376,13 @@ func guard_speed_factor() -> float:
 		_: return .80
 
 func is_lit(item:String) -> bool:
-	return item in ["torch","lantern"] and condition_of(item)>0.
+	return item in ["torch","lantern"] and condition_of(item)>0. and (item!="lantern" or lantern_enabled)
+
+func toggle_lantern(notify:=true)->bool:
+	if not owns("lantern") or condition_of("lantern")<=0.: return false
+	lantern_enabled=not lantern_enabled
+	if notify: changed.emit()
+	return true
 
 func lantern_mounted() -> bool:
 	return "lantern" in accessories
@@ -469,7 +477,7 @@ func burn_lights(seconds:float) -> void:
 			else: set_condition("torch",remaining,false)
 	# There is one unique lantern, whether held or clipped into its mount.
 	# Consume oil once even when recovering a malformed legacy loadout.
-	if ("lantern" in body.values() or lantern_mounted()) and condition_of("lantern")>0.:
+	if ("lantern" in body.values() or lantern_mounted()) and is_lit("lantern"):
 		var previous:=condition_of("lantern")
 		set_condition("lantern",previous-seconds/LANTERN_SECONDS,false)
 		if condition_of("lantern")==0.: changed.emit()
@@ -523,6 +531,7 @@ func item_tooltip(item_id: String) -> String:
 	if CONDITION_KIND.has(item_id):
 		lines.append("%s  %d%%" % [CONDITION_KIND[item_id],roundi(condition_of(item_id)*100.)])
 		if item_id=="torch": lines.append("Torches available  %d" % torch_count())
+		if item_id=="lantern": lines.append("Wick  %s" % ("Lit" if is_lit(item_id) else "Unlit"))
 		if item_id in SHARP_ITEMS: lines.append("Weapon damage  %d%%" % roundi(weapon_multiplier(item_id)*100.))
 	lines.append("Price  %d gold   ·   Resale  %d gold" % [item.price, floori(item.price * .5)])
 	return "\n".join(lines)

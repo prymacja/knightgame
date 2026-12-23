@@ -46,6 +46,7 @@ func prep(game,item:String,charged:bool=false,clear_enemies:=true)->void:
 	game.stamina=100.
 	game.invulnerable=0.
 	game.swing=0.
+	game.mace_hit_cooldown=0.
 	game.swing_id+=1
 	game.strike_condition_id=-1
 	game.attack_linger_frames_left=0

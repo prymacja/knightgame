@@ -673,7 +673,7 @@ func god_mode() -> bool:
 
 func _move_vector() -> Vector2:
 	var move := super._move_vector()
-	if Input.is_physical_key_pressed(KEY_SHIFT):
+	if Bindings.held("sneak"):
 		move *= .52
 	return move
 
@@ -685,40 +685,42 @@ func collect_preview_item(id:String,item:String)->bool:
 func _input(event:InputEvent)->void:
 	# The arena latches LMB in _input, before GUI dispatch. Intercept both
 	# edges here, even if the clicked marker disappeared on press.
-	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
-		if event.pressed and not paused and is_instance_valid(hud) and hud.loot_preview_click(event.position):
-			pointer=event.position
+	if Bindings.matches(event,"loot_pointer") and not event.is_echo():
+		if event.is_pressed() and not paused and is_instance_valid(hud) and hud.loot_preview_click(event.position if event is InputEventMouse else pointer):
+			if event is InputEventMouse: pointer=event.position
 			expedition.interaction_ctrl_stage=null
 			loot_click_held=true
-			attack_held=false
-			released_after_tap=false
-			tap_left=0.
+			if attack_bindings_down.is_empty():
+				attack_held=false
+				released_after_tap=false
+				tap_left=0.
 			get_viewport().set_input_as_handled()
 			return
-		elif not event.pressed and loot_click_held:
-			pointer=event.position
+		elif not event.is_pressed() and loot_click_held:
+			if event is InputEventMouse: pointer=event.position
 			loot_click_held=false
-			attack_held=false
-			released_after_tap=false
-			tap_left=0.
+			if attack_bindings_down.is_empty():
+				attack_held=false
+				released_after_tap=false
+				tap_left=0.
 			get_viewport().set_input_as_handled()
 			return
-		elif event.pressed:
+		elif event.is_pressed():
 			loot_click_held=false
 	super._input(event)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.physical_keycode==KEY_R:
-		if event.pressed and not event.echo: _admin_key(KEY_R)
+	if Bindings.matches(event,"restart"):
+		if event.is_pressed() and not event.is_echo(): _admin_key(KEY_R)
 		return
-	if event is InputEventKey and event.physical_keycode in [KEY_T, KEY_F3, KEY_Q]:
+	if Bindings.matches(event,"explore") or Bindings.matches(event,"debug"):
 		return
 	super._unhandled_input(event)
 
 func _devil(foe: Devil, dt: float) -> void:
 	if foe.mode in ["idle", "walk"] and foe.hp > 0.:
 		var sensing := 230.
-		if Input.is_physical_key_pressed(KEY_SHIFT):
+		if Bindings.held("sneak"):
 			sensing *= .63
 		if player.distance_to(foe.pos) < sensing and _clear_path(foe.pos, player):
 			alerted_until[foe] = clock + 3.2
@@ -735,11 +737,11 @@ func _sweep() -> void:
 	var props:Array=plan.get("props",[]).duplicate()
 	props.sort_custom(func(a,b): return player.distance_squared_to(a.position)<player.distance_squared_to(b.position))
 	for prop:Dictionary in props:
-		if not prop.breakable or not prop_active(prop) or prop_hit_swings.get(prop.id,-1)==swing_id: continue
+		if not prop.breakable or prop.get("locked",false) or not prop_active(prop) or prop_hit_swings.get(prop.id,-1)==swing_id: continue
 		if player.distance_to(prop.position)>240. or not painting.overlaps_prop(prop_visual(prop)) or not prop_reachable(prop): continue
 		prop_hit_swings[prop.id]=swing_id
 		hit=true
-		var remaining:=maxi(0,prop_remaining_hits(prop)-1)
+		var remaining:=0 if _strike_weapon()=="mace" else maxi(0,prop_remaining_hits(prop)-1)
 		floor_state.prop_hits[prop.id]=remaining
 		if remaining==0:
 			if break_prop(prop,false): changed=true
@@ -778,7 +780,7 @@ func prop_remaining_hits(prop:Dictionary)->int:
 	return maxi(1,int(floor_state.prop_hits.get(prop.id,prop.get("max_hits",Layout.prop_max_hits(prop.kind)))))
 
 func break_prop(prop:Dictionary,refresh:=true)->bool:
-	if not prop.breakable or not prop_active(prop): return false
+	if not prop.breakable or prop.get("locked",false) or not prop_active(prop): return false
 	var visual:=prop_visual(prop)
 	floor_state.broken[prop.id]=true
 	floor_state.prop_hits[prop.id]=0

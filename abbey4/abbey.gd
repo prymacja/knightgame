@@ -1,4 +1,5 @@
 extends Node2D
+const Bindings=preload("res://input_bindings.gd")
 
 const Painting = preload("res://painting.gd")
 const EnemyKind = preload("res://enemy_kind.gd")
@@ -168,6 +169,8 @@ var swing_alt:=false
 var mace_recoil_swing:=-1
 var mace_recoil_duration:=.18
 var mace_recoil_phase:=0.
+const MACE_HIT_COOLDOWN:=.18
+var mace_hit_cooldown:=0.
 var sharpness_wear_swing:=-1
 var attack_linger_frames_left := 0
 var attack_pose_hold := false
@@ -503,6 +506,8 @@ func resume_game() -> void:
 	tuning.visible=false
 
 func pause_game() -> void:
+	attack_bindings_down.clear()
+	guard_bindings_down.clear()
 	paused = true
 	attack_held = false
 	attack_queue = 0.
@@ -545,20 +550,33 @@ func _notification(what: int) -> void:
 		pause_game()
 		tuning.show_pause()
 
+# A held primary and alternate binding are one logical held action. Only
+# the first physical press and last physical release can arm a double tap.
+var attack_bindings_down:Dictionary={}
+var guard_bindings_down:Dictionary={}
+func _binding_edge(event:InputEvent,down:Dictionary)->bool:
+	var token:=str(Bindings.token(event))
+	if event.is_pressed():
+		if paused: return false
+		var first:=down.is_empty()
+		down[token]=true
+		return first
+	down.erase(token)
+	return down.is_empty()
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouse:
 		pointer=event.position
-	if not paused and event is InputEventMouseButton and event.pressed:
-		if event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
-			var step := -2 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 2
+	if not paused and event.is_pressed() and not event.is_echo():
+		if Bindings.matches(event,"zoom_in") or Bindings.matches(event,"zoom_out"):
+			var step := -2 if Bindings.matches(event,"zoom_in") else 2
 			tuning.sliders.distance.value=clampf(settings.distance+step,0.,100.)
 			get_viewport().set_input_as_handled()
 			return
 	# Track physical right-button press/release independently of attacks.
 	# Holding a button or pressing it repeatedly without release cannot
 	# trigger another bash, and paused/equipment input never primes one.
-	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_RIGHT:
-		if not event.pressed:
+	if Bindings.matches(event,"guard") and not event.is_echo() and _binding_edge(event,guard_bindings_down):
+		if not event.is_pressed():
 			bash_rmb_held=false
 			bash_released=true
 		elif not paused and phase not in [Phase.WON,Phase.DEAD] and not bash_rmb_held:
@@ -574,8 +592,8 @@ func _input(event: InputEvent) -> void:
 			bash_released=false
 	# Latch the two actions independently before a GUI handler can consume
 	# either event. Resolve them together in the next physics step.
-	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
-		if not event.pressed:
+	if Bindings.matches(event,"attack") and not event.is_echo() and _binding_edge(event,attack_bindings_down):
+		if not event.is_pressed():
 			attack_held=false
 			released_after_tap=true
 		elif not paused and not attack_held and inventory.can_attack():
@@ -602,11 +620,12 @@ func _input(event: InputEvent) -> void:
 							swing=minf(swing,.34)
 				tap_left=0.
 			else:
-				attack_queue=maxf(.21,swing/settings.attack_speed+.04+settings.attack_linger_frames/60.)
+				var impact_delay:=mace_hit_cooldown if weapon=="mace" else 0.
+				attack_queue=maxf(.21,swing/settings.attack_speed+.04+settings.attack_linger_frames/60.+impact_delay)
 				queued_stab=false
 				tap_left=ATTACK_DOUBLE_TAP/maxf(1.,settings.attack_speed)
 			released_after_tap=false
-	if event is InputEventKey and event.physical_keycode==KEY_SPACE and event.pressed and not event.echo and not paused:
+	if Bindings.pressed(event,"dodge") and not paused:
 		queued_dir=_move_vector()
 		if queued_dir==Vector2.ZERO:
 			queued_dir=last_walk if last_walk!=Vector2.ZERO else direction
@@ -627,8 +646,8 @@ func _admin_key(code: int) -> bool:
 		var arms: Dictionary=studio.render_arms(studio.random_project())
 		var crest:=preload("res://heraldry.gd").register(arms)
 		if crest.is_empty(): return true
-		if flow and flow.has_method("apply_studio"):
-			flow.apply_studio(look,arms)
+		if flow and flow.has_method("apply_admin_loadout"):
+			flow.apply_admin_loadout(look,arms)
 		elif inventory.equip_studio(look):
 			inventory.appearance.crest=crest
 			inventory.changed.emit()
@@ -638,20 +657,21 @@ func _admin_key(code: int) -> bool:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and event.relative.length_squared()>.01:
 		aimed = true
-	if event is InputEventKey and event.pressed and not event.echo:
-		if _admin_key(event.physical_keycode): return
-		match event.physical_keycode:
-			KEY_F3:
+	if event.is_pressed() and not event.is_echo():
+		if Bindings.matches(event,"place_light") and _admin_key(KEY_L): return
+		if Bindings.matches(event,"restart") and _admin_key(KEY_R): return
+		match Bindings.action_for(event,["debug","crt","explore","fullscreen","pause","restart"]):
+			"debug":
 				if painting.has_method("dragon_duel"):
 					if flow:
 						flow.restart_dungeon(true)
 					else:
 						resume_game()
 						painting.dragon_duel()
-			KEY_F2:
+			"crt":
 				crt = not crt
 				tube.set_shader_parameter("enabled",crt)
-			KEY_T:
+			"explore":
 				if not paused:
 					if exploration:
 						_restart()
@@ -662,10 +682,10 @@ func _unhandled_input(event: InputEvent) -> void:
 						enemies.clear()
 						hp = 100
 						eruption_time = 0.0
-			KEY_F11:
+			"fullscreen":
 				var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
-			KEY_ESCAPE:
+			"pause":
 				if flow:
 					return
 				if phase in [Phase.WON, Phase.DEAD]:
@@ -676,11 +696,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				else:
 					pause_game()
 					tuning.show_pause()
-			KEY_R:
+			"restart":
 				_restart()
-			KEY_Q:
-				if paused:
-					get_tree().quit()
 
 func _aim_offset() -> Vector2:
 	# Aim in the same flat coordinates used by the CRT compositor.
@@ -689,8 +706,8 @@ func _aim_offset() -> Vector2:
 
 func _move_vector() -> Vector2:
 	return Vector2(
-		int(Input.is_physical_key_pressed(KEY_D)) - int(Input.is_physical_key_pressed(KEY_A)),
-		int(Input.is_physical_key_pressed(KEY_S)) - int(Input.is_physical_key_pressed(KEY_W))
+		int(Bindings.held("move_right")) - int(Bindings.held("move_left")),
+		int(Bindings.held("move_down")) - int(Bindings.held("move_up"))
 	).normalized()
 
 const Styles = preload("res://styles/catalog.gd")
@@ -754,7 +771,7 @@ func _bind_actor_shadows() -> void:
 func _process(dt: float) -> void:
 	if direct_menu_display:
 		var paused_menu: bool = paused and tuning.visible
-		direct_menu_display.present(crt and paused_menu,settings,true)
+		direct_menu_display.present(crt and paused_menu and not is_instance_valid(tuning.studio_test),settings,true)
 		tube.set_shader_parameter("strength",settings.tube_strength)
 		tube.set_shader_parameter("enabled", crt and not paused_menu)
 	if not paused:
@@ -830,7 +847,7 @@ func _physics_process(dt: float) -> void:
 	var movement := _move_vector()
 	if movement!=Vector2.ZERO and dodge<=0.:
 		last_walk=movement
-	var holding := Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+	var holding := Bindings.held("guard")
 	if bash_remaining>0.:
 		direction=bash_direction
 	elif (swing<=0 or cut!=Cut.THRUST or dodge>0 or dodge_queue>0) and mouse_in_window and (aimed or phase != Phase.READY or holding or attack_queue > 0 or bash_queued):
@@ -990,6 +1007,9 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 		stamina_cap=100.
 	invulnerable = maxf(0,invulnerable-dt)
 	broken = maxf(0,broken-dt)
+	# A successful enemy impact has a brief recovery gap after recoil;
+	# other weapons, missed swings and environmental strikes are unchanged.
+	if not _mace_recoiling(): mace_hit_cooldown=maxf(0.,mace_hit_cooldown-dt)
 	if dodge>0. and dodge<=dt:
 		velocity=Vector2.ZERO
 	dodge = maxf(0,dodge-dt)
@@ -1037,7 +1057,7 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 	if queued_stab and (attack_queue<=0. or (stamina<Cut.attack_cost(attack_weapon,true) and not god_mode())):
 		queued_stab=false
 	var cost:=Cut.attack_cost(attack_weapon,queued_stab)
-	if (attack_queue>0 or attack_held) and inventory.can_attack() and swing<=0 and not pose_locked and broken<=0 and (stamina>=cost or paired):
+	if (attack_queue>0 or attack_held) and inventory.can_attack() and swing<=0 and not pose_locked and broken<=0 and (attack_weapon!="mace" or mace_hit_cooldown<=0.) and (stamina>=cost or paired):
 		if not god_mode():
 			stamina=maxf(0.,stamina-cost)
 		combo = not combo and combo_window > 0
@@ -1153,6 +1173,7 @@ func _start_mace_recoil(enemy) -> void:
 	mace_recoil_phase=clampf(phase_at_hit,3.5/14.,.705)
 	mace_recoil_swing=swing_id
 	mace_recoil_duration=.24 if swing_alt else .18
+	mace_hit_cooldown=MACE_HIT_COOLDOWN
 	swing=mace_recoil_duration
 	attack_linger_frames_left=0
 	attack_pose_hold=false

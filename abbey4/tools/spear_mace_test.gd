@@ -168,6 +168,7 @@ func prep(game,item:String)->void:
 	game.broken=0.
 	game.stamina=100.
 	game.swing=0.
+	game.mace_hit_cooldown=0.
 	game.swing_id+=1
 	game.strike_condition_id=-1
 	game.attack_linger_frames_left=0
@@ -210,6 +211,7 @@ func click_timing(game,item:String,alternate:bool,late:bool)->int:
 		game._knight(1./60.,Vector2.ZERO,false)
 		ticks+=1
 	check(ticks<100,"Attack never completed")
+	check(game.mace_hit_cooldown==0.,"Whiff does not trigger enemy-hit cooldown")
 	return ticks
 
 func held_trace(game,item:String,cut:int,alternate:bool,reflected:=false)->void:
@@ -321,6 +323,21 @@ func live()->void:
 		while game.swing>0.: game._knight(1./60.,Vector2.ZERO,false)
 		game._sweep()
 		check(second.hp==8. and is_equal_approx(first.hp,8.-damage),"Mace attacked again after recoil")
+		check(is_equal_approx(game.mace_hit_cooldown,game.MACE_HIT_COOLDOWN),"Enemy hit cooldown starts after exact recoil")
+		var hit_id:int=game.swing_id
+		game.enemies.clear()
+		tap(game)
+		for tick in 9:
+			game._knight(1./60.,Vector2.ZERO,false)
+			check(game.swing_id==hit_id and game.swing==0.,"Repeated mace input can't skip hit cooldown")
+		for tick in 4: game._knight(1./60.,Vector2.ZERO,false)
+		check(game.swing_id==hit_id+1 and game.swing>0.,"Buffered attack resumes after short cooldown")
+		# An independent melee weapon isn't locked by a recent mace hit.
+		prep(game,"sword")
+		game.mace_hit_cooldown=.18
+		tap(game)
+		game._knight(1./60.,Vector2.ZERO,false)
+		check(game.swing>0. and game._strike_weapon()=="sword","Mace hit cooldown does not affect sword")
 	for case in [[false,false],[true,false],[false,true],[true,true]]:
 		var thrust:bool=case[0]
 		held_trace(game,"spear",Cut.THRUST if thrust else 0,not thrust,case[1])

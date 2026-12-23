@@ -1,4 +1,5 @@
 extends Control
+const Bindings=preload("res://input_bindings.gd")
 
 signal navigate(destination: String)
 
@@ -8,6 +9,7 @@ const TorchFlame = preload("res://torch_flame.gd")
 var held_embers := {-1: TorchFlame.Emitter.new(9253), 1: TorchFlame.Emitter.new(78541)}
 const EquipmentData = preload("res://equipment_data.gd")
 const ActionHint=preload("res://action_hint.gd")
+const MenuTheme=preload("res://menu_theme.gd")
 const MAP_SIZE := Vector2(1280, 720)
 const WALK_SPEED := 215.0
 const INTERACTION_RADIUS := 112.0
@@ -78,10 +80,10 @@ func _ready() -> void:
 
 func _motion() -> Vector2:
 	return Vector2(
-		int(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)) -
-			int(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)),
-		int(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN)) -
-			int(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP))
+		int(Bindings.held("move_right")) -
+			int(Bindings.held("move_left")),
+		int(Bindings.held("move_down")) -
+			int(Bindings.held("move_up"))
 	).normalized()
 
 
@@ -98,23 +100,24 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+func _pointer_at(event:InputEvent)->Vector2:
+	var p:Vector2=event.position if event is InputEventMouse else get_tree().root.get_node("GamePointer").pointer_position
+	return get_global_transform_with_canvas().affine_inverse()*p
+
 func _unhandled_input(event: InputEvent) -> void:
-	if mode == "shop" or is_instance_valid(prompt_layer):
-		return
-	if event is InputEventKey and event.pressed and not event.echo:
-		if event.physical_keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]:
-			var nearby := _nearest_landmark()
-			if not nearby.is_empty():
-				get_viewport().set_input_as_handled()
-				_ask(nearby)
-	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		var point := get_local_mouse_position() * MAP_SIZE / size + camera_offset
+	if mode == "shop" or is_instance_valid(prompt_layer): return
+	if Bindings.pressed(event,"surface_interact"):
+		var nearby:=_nearest_landmark()
+		if not nearby.is_empty():
+			get_viewport().set_input_as_handled()
+			_ask(nearby)
+	elif Bindings.pressed(event,"surface_point"):
+		var point:=_pointer_at(event)*MAP_SIZE/size+camera_offset
 		for landmark in landmarks:
-			if _marker_rect(landmark.position).grow(9.0).has_point(point) and (not expedition_mode or player.distance_to(landmark.position) < INTERACTION_RADIUS):
+			if _marker_rect(landmark.position).grow(9.0).has_point(point) and (not expedition_mode or player.distance_to(landmark.position)<INTERACTION_RADIUS):
 				get_viewport().set_input_as_handled()
 				_ask(landmark)
 				break
-
 
 func _nearest_landmark() -> Dictionary:
 	var nearest := {}
@@ -160,7 +163,7 @@ func interaction_hint_lines()->Array:
 	if mode=="shop" or is_instance_valid(prompt_layer): return []
 	var landmark:=_nearest_landmark()
 	if landmark.is_empty(): return []
-	return ["%s  |  Space or click" % landmark.label]
+	return ["%s  |  %s or %s" % [landmark.label,Bindings.hint("surface_interact"),"click" if Bindings.hint("surface_point")=="Left mouse" else Bindings.hint("surface_point")]]
 
 func _draw_travel_hint()->void:
 	ActionHint.draw_lines(self,font,interaction_hint_lines(),TEXT)
@@ -308,16 +311,15 @@ func _refresh_shop() -> void:
 func _panel(parent: Control, width: float) -> VBoxContainer:
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size.x = width
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("1c1c1b")
-	style.border_color = Color("746347")
-	style.set_border_width_all(1)
+	var style:=MenuTheme.window()
 	style.content_margin_top = 20
 	style.content_margin_bottom = 20
 	style.content_margin_left = 22
 	style.content_margin_right = 22
-	panel.add_theme_stylebox_override("panel", style)
+	panel.add_theme_stylebox_override("panel",style)
+	panel.theme=MenuTheme.make(19)
 	parent.add_child(panel)
+	MenuTheme.attach(panel)
 	var content := VBoxContainer.new()
 	content.add_theme_constant_override("separation", 13)
 	panel.add_child(content)
