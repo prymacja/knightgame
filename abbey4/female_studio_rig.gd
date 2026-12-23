@@ -9,9 +9,10 @@ const DRESS_SWATCHES := ["793b46","575e41","445667","ad9160"]
 # Outfit registry is distinct from the female skeleton/skin/hair body type.
 # Future garments can supply their own bodice, hem and sleeve painter.
 const GARMENTS := {"medieval_dress":"Medieval dress","nun_habit_brown":"Nun habit: brown","nun_habit_white":"Nun habit: white","nun_habit_black":"Nun habit: black"}
-const VEIL_SWATCHES := ["793b46","575e41","445667","ad9160","d4c8ae","393735"]
+const VEIL_SWATCHES := ["793b46","575e41","445667","69503a","d4c8ae","393735"]
 const APRON_MAT := Color(.019,.31,.015,1.)
 const VEIL_MAT := Color(.021,.34,.018,1.)
+const COWL_MAT := Color(.024,.32,.008,1.)
 const VEIL_LINING_MAT := Color(.018,.31,.038,1.)
 const PENDANT_MAT := Color(.16,.51,.08,1.)
 const SKIN := [Color("c19d81"),Color("986747"),Color("644334")]
@@ -79,6 +80,7 @@ var last: Array = []
 var j: Dictionary={}
 var primary := ""
 var sweep_pigments: Image
+var apron_overlay:Dictionary={}
 
 func _init() -> void:
 	super()
@@ -202,6 +204,16 @@ func draw_shoes(standing:bool,fore:Vector2,right:Vector2,gait:float)->void:
 		segment(p+Vector2.UP*1.4,p,.78,[SHOE[0],SHOE[1],SHOE[2]],side!=j.near,LEATHER_MAT)
 		segment(p,toe,.9,[SHOE[0],SHOE[1],SHOE[2]],side!=j.near,LEATHER_MAT)
 
+func bodice_span(fore:Vector2,y:int)->Vector2i:
+	var row:=y+3
+	var widths:=[2,3,4,4,4,4,3,3,3,2,2,3]
+	var profile:=absf(fore.x)>.9
+	var rear:=fore.y<-.4
+	var half_w:int=widths[clampi(row,0,widths.size()-1)]-int(profile and row in [1,2,3,4,5,6])
+	var projection:=0 if rear else roundi(absf(fore.x)*(1.55 if row==4 else 1. if row in [3,5,6] else 0.))
+	return Vector2i(-half_w-projection*int(fore.x<-.25),half_w+projection*int(fore.x>.25))
+
+
 func bodice(torso:Vector2,fore:Vector2)->void:
 	# Narrow waist, rounded bust and softly sloping shoulders. Profile
 	# silhouette is asymmetrical toward chest, not a mirrored male tunic.
@@ -210,14 +222,13 @@ func bodice(torso:Vector2,fore:Vector2)->void:
 
 	var widths:=[2,3,4,4,4,4,3,3,3,2,2,3]
 	var shift:=fore.x
-	var neckline_mid:=roundi(shift*1.4)
+	var neckline_mid:=roundi(shift*(2. if profile else 1.4))
 	var flesh:=skin_ramp()
 	for row in widths.size():
 		var y:=row-3
-		var half_w:int=widths[row] - int(profile and row in [1,2,3,4,5,6])
-		var projection:=0 if rear else roundi(absf(shift)*(1.55 if row==4 else 1. if row in [3,5,6] else 0.))
-		var left:=-half_w-projection*int(shift<-.25)
-		var right_edge:=half_w+projection*int(shift>.25)
+		var span:=bodice_span(fore,y)
+		var left:=span.x
+		var right_edge:=span.y
 		for x in range(left,right_edge+1):
 			var side_edge:=x==left or x==right_edge
 			var level:=2-int(side_edge)+int(x==-1 and row>1)-int(x>=2)
@@ -238,12 +249,19 @@ func bodice(torso:Vector2,fore:Vector2)->void:
 			# habit keeps its established covered bodice unchanged.
 			if not is_nun():
 				var aperture:=1 if rear or profile or y<=-2 else 2
-				var exposed:=y<=(-2 if rear else 0)
+				var exposed:=y<=(-2 if rear else -1 if profile else 0)
 				if exposed and absi(x-neckline_mid)<=aperture:
 					var light:=clampi(2+int(x<neckline_mid)-int(x>neckline_mid and y==0),1,3)
 					dot(torso+Vector2(x,y),flesh[light],SKIN_MAT)
-				elif not rear and y==1 and absi(x-neckline_mid)<=(1 if profile else 2):
+				elif not rear and y==(0 if profile else 1) and absi(x-neckline_mid)<=(1 if profile else 2):
 					dot(torso+Vector2(x,y),cloth_at(2+int(x<neckline_mid)-int(x>neckline_mid)))
+	# At true side-on angles the fabric lies over the actual shoulder,
+	# not low behind the throat. Two native shoulder cells raise the rear
+	# collar by one texel while preserving the forward exposed neck.
+	if profile and not is_nun():
+		var flip:=signf(shift)
+		dot(torso+Vector2(-flip,-4),cloth_at(2))
+		dot(torso+Vector2(-flip*2.,-3),cloth_at(3))
 	# The leather belt belongs to the ordinary dress. A monastic habit
 	# uses a visibly knotted rope in the same position instead.
 	if is_nun():
@@ -404,6 +422,13 @@ func paint_medieval_dress(torso:Vector2,neck:Vector2,fore:Vector2,right:Vector2,
 	var near_side:int=int(j.near)
 	var cardinal:=absf(fore.x)<.01
 	var rear:=fore.y<-.4
+	var hood:=str(look.get("hood",""))
+	var raised:=hood=="hood_up"
+	var veiled:=bool(look.get("veil",false))
+	var free_hair:bool=look.hair and not raised and not veiled
+	# Hair descends away from the face. In front and profile views it is
+	# solved behind the shoulder/torso; the cap is applied at head depth.
+	if free_hair and not rear: paint_female_hair_back(neck,fore)
 	draw_shoes(not resting,fore,right,float(j.gait))
 	# Both N/S arms are the same depth and must not occlude one another or
 	# be clipped under only one edge of the bodice.
@@ -418,25 +443,24 @@ func paint_medieval_dress(torso:Vector2,neck:Vector2,fore:Vector2,right:Vector2,
 		paint_apron(torso,fore,resting)
 	if cardinal: dress_arm(far,torso,fore,right,resting,true)
 	dress_arm(near_side,torso,fore,right,resting,false)
-	var hood:=str(look.get("hood",""))
-	var raised:=hood=="hood_up"
-	var veiled:=bool(look.get("veil",false))
+	# Her walking arms swing beside/behind the frontal apron plane. Keep
+	# the exact garment-solved pixels over the projected walking sleeve;
+	# only joined praying hands and foreground drape occlude the bib.
+	if look.get("apron",false) and not resting:
+		for p:Vector2i in apron_overlay:
+			pixels.set_pixelv(p,apron_overlay[p])
+			relief.set_pixelv(p,APRON_MAT)
 	if not hood.is_empty():
-		var adjusted:=j.duplicate()
-		adjusted.torso=torso
-		adjusted.neck=neck
-		GarmentArt.hood_cape(pixels,relief,ANCHOR,adjusted,look.hood_color,hood=="hood_down")
-		face_plate(neck,fore,raised or veiled)
-		if raised:
-			GarmentArt.hood_head(pixels,relief,ANCHOR,adjusted,look.hood_color)
-	else:
-		face_plate(neck,fore,veiled)
-	# Suppress the actual hair painter entirely under a raised cowl or
-	# veil. Even waist-length braids cannot escape from its underside.
-	if look.hair and not raised and not veiled:
-		LongHair.paint(pixels,relief,ANCHOR,neck,fore,str(look.get("hairstyle","shoulder")),look.hair_color,float(j.gait))
+		paint_cowl_cape(torso,neck,fore,right,resting,hood=="hood_down",look.hood_color)
+	face_plate(neck,fore,raised or veiled)
+	if raised: paint_cowl_head(neck,fore,look.hood_color)
+	# Rear views see the drape on the back of the dress. Front/side
+	# drapes were painted behind the body, never as two chest strands.
+	if free_hair:
+		if rear: paint_female_hair_back(neck,fore)
+		LongHair.cap(pixels,relief,ANCHOR,neck.round(),fore,look.hair_color)
 	if veiled:
-		paint_veil(neck,fore,raised,look.veil_color)
+		paint_veil(torso,neck,fore,right,resting,raised,look.veil_color)
 	if is_nun() and not rear:
 		paint_pendant(torso,fore)
 	if resting and not rear: palms(fore)
@@ -456,17 +480,54 @@ func paint_rope(torso:Vector2,fore:Vector2)->void:
 	dot(knot+Vector2(-1,5),GarmentArt.ROPE)
 
 
-func apron_dot(at:Vector2,level:int)->void:
-	# The apron is draped on the dress, never a floating slab extending
-	# beyond her particular standing or folded skirt silhouette.
+func apron_dot(at:Vector2,level:int,strap:bool=false)->void:
+	# Apron follows opaque body cloth and exact native row bounds. Thin
+	# shoulder straps can legitimately cross the edge of bare skin.
 	var p:=ANCHOR+Vector2i(at.round())
 	if pixels.get_pixelv(p).a<=.0: return
 	var existing:=relief.get_pixelv(p)
-	if absf(existing.g-SKIN_MAT.g)<.012: return
-	dot(at,LINEN[clampi(level,0,4)],APRON_MAT)
+	if not strap and absf(existing.g-SKIN_MAT.g)<.012: return
+	var pigment:Color=LINEN[clampi(level,0,4)]
+	dot(at,pigment,APRON_MAT)
+	apron_overlay[p]=pigment
+
+
+func apron_skirt_span(waist:Vector2,fore:Vector2,resting:bool,y:int,mid:int,panel_width:int)->Vector2i:
+	# Solve the same width and drift as the underlying standing skirt,
+	# rather than painting a rectangle at a separately rounded origin.
+	# During prayer use the contiguous native pixels of its folded skirt.
+	var py:=roundi(waist.y+y)
+	var left:=roundi(waist.x)-10
+	var right:=roundi(waist.x)+10
+	if not resting:
+		var h:=maxi(15,roundi(-1.2+fore.y*.4-waist.y))
+		var t:=float(y)/h
+		var real_w:=floori(lerpf(2.4,6.6 if absf(fore.x)<.95 else 5.2,smoothstep(0.,1.,t))+.1)
+		var sway:=fore.x*float(j.gait)*1.15*t + .45*sin(t*PI)*float(j.gait)
+		var real_mid:=roundi(waist.x+roundf(sway))
+		left=real_mid-real_w
+		right=real_mid+real_w
+	var best:=Vector2i(1,0)
+	var best_score:=1e9
+	for center in range(left,right+1):
+		var l:=center-panel_width
+		var rr:=center+panel_width
+		if l<left or rr>right: continue
+		var complete:=true
+		for x in range(l,rr+1):
+			var p:=ANCHOR+Vector2i(x,py)
+			var mat:=relief.get_pixelv(p)
+			complete=complete and pixels.get_pixelv(p).a>.0 and absf(mat.g-SKIN_MAT.g)>=.012
+		if complete and absf(center-mid)<best_score:
+			best_score=absf(center-mid)
+			best=Vector2i(l,rr)
+	if best.x>best.y and panel_width>0:
+		return apron_skirt_span(waist,fore,resting,y,mid,panel_width-1)
+	return best
 
 
 func paint_apron(torso:Vector2,fore:Vector2,resting:bool)->void:
+	apron_overlay.clear()
 	var rear:=fore.y<-.4
 	var profile:=absf(fore.x)>.95
 	var waist:=torso+Vector2(0,6)
@@ -475,64 +536,80 @@ func paint_apron(torso:Vector2,fore:Vector2,resting:bool)->void:
 	for x in range(-2,3):
 		apron_dot(waist+Vector2(x,0),3 if x<1 else 2)
 	if rear:
-		# Two one-pixel straps return from the shoulder to the waist tie.
-		# Rear views never display a solid apron panel.
 		for side in [-1,1]:
 			for y in range(-2,6):
 				var x:=roundi(float(side)*lerpf(2.,1.5,smoothstep(0.,5.,float(y))))
-				apron_dot(torso+Vector2(x,y),2 if side>0 else 3)
+				apron_dot(torso+Vector2(x,y),2 if side>0 else 3,true)
 		var knot:=waist+Vector2(roundi(-fore.x),0)
 		for p in [Vector2(-1,0),Vector2(0,0),Vector2(1,0),Vector2(-1,1),Vector2(1,1),Vector2(-1,2),Vector2(1,2)]:
 			apron_dot(knot+p,3 if p.x<1 else 2)
 		return
-	var face_shift:=fore.x*(1.7 if profile else 1.2)
-	var bib_width:=1
-	var mid:=torso.x+roundf(face_shift)
-	# Low, narrow rectangular bib: the entire upper chest now displays
-	# the underlying dress. The only apron pigment there is two single
-	# native-pixel shoulder straps, converging slightly onto the bib.
-	for y in range(-2,3):
+	var flip:=signf(fore.x)
+	var upper_mid:=roundi(fore.x*1.2)
+	var chest_mid:=roundi(fore.x*2.7)
+	# Upper apron expands over the actual bust plane (most noticeably
+	# edge-on), then pulls back into a slim three-texel waist bib. It is
+	# not allowed to extend outside the solved body silhouette.
+	for y in range(1,6):
+		var body:=bodice_span(fore,y)
+		var width:=2 if y in [1,2] else 1
+		var center:=chest_mid if y in [1,2] else upper_mid
+		var row_l:=0
+		var row_r:=0
+		if profile:
+			var end:=body.y if flip>0 else body.x
+			var start:=end-int(flip)*(3 if y==1 else 2)
+			row_l=mini(start,end)
+			row_r=maxi(start,end)
+		else:
+			center=clampi(center,body.x+width,body.y-width)
+			row_l=center-width
+			row_r=center+width
+		for x in range(row_l,row_r+1):
+			var level:=3-int(x==row_r)-int(y==5)
+			if y in [1,2] and x==row_l+1: level=4
+			apron_dot(torso+Vector2(x,y),level)
+	# Two one-pixel shoulder straps connect to the widened bust bib without
+	# becoming an opaque cloth panel on the upper exposed neckline.
+	for y in range(-2,1):
 		for side in [-1,1]:
-			var x:=roundi(float(side)*lerpf(2.,1.,smoothstep(0.,3.,float(y))))
-			if profile and side==int(signf(fore.x)): continue
-			# Keep the thin strap against the actual shoulder fabric,
-			# outside the exposed neckline. It then narrows toward the bib.
-			if not is_nun():
-				x=side*(3 if (profile and y<=0) or y in [-1,0] else 2 if y<=1 else 1)
-			apron_dot(Vector2(mid+x,torso.y+y),3 if side<0 else 2)
-	for y in range(3,6):
-		for x in range(-bib_width,bib_width+1):
-			var level:=3-int(x==bib_width)-int(y==3 and x==-bib_width)
-			apron_dot(Vector2(mid+x,torso.y+y),level)
+			if profile and side==int(flip): continue
+			var x:=roundi(lerpf(float(upper_mid+side*2),float(chest_mid+side*2),float(y+2)/2.))
+			if profile: x=int(flip)*(0 if y<0 else 1)
+			apron_dot(torso+Vector2(x,y),3 if side<0 else 2,true)
 	# Front rectangular fall from the waist to just above the knee; on
 	# bent legs the same apron drapes over the front of the folded skirt.
 	var length:=10 if not resting else 6
-	var panel_width:=1 if profile else 2
+	var width:=1 if profile else 2
 	for y in range(1,length+1):
 		var t:=float(y)/float(length)
 		var drift:=fore.x*(1.8 if profile else 1.15)
 		if resting: drift+=fore.x*t*2.0
 		else: drift+=fore.x*float(j.gait)*t*.55
-		var panel_mid:=waist.x+roundf(drift)
-		var width:=float(panel_width)
-		for x in range(-panel_width,panel_width+1):
-			if absf(x)>width: continue
-			var level:=3-int(x==panel_width)-int(y==length)
-			if x==-panel_width+1 and y%4!=3: level=4
-			if x==1 and y in [4,5,6,7]: level-=1
+		var span:=apron_skirt_span(waist,fore,resting,y,roundi(waist.x+drift),width)
+		if span.x>span.y: continue
+		for x in range(span.x,span.y+1):
+			var level:=3-int(x==span.y)-int(y==length)
+			if x==span.x+1 and y%4!=3: level=4
 			if y==length and posmod(x,3)==0: level-=1
-			apron_dot(Vector2(panel_mid+x,waist.y+y),level)
-	# Tensioned waist seam over bib and apron panel.
+			apron_dot(Vector2(x,waist.y+y),level)
+	# Tight waist seam joins the upper bib and lower panel.
 	for x in range(-2,3):
 		apron_dot(waist+Vector2(x,0),2 if x>0 else 3)
 
 
 func paint_pendant(torso:Vector2,fore:Vector2)->void:
-	# Same cassock cross proportions and subdued brass palette as the
-	# priestly garment. Crucifix remains legible over apron and cowl.
+	# Profile sees the same pendant edge-on against the forward bust,
+	# never a wide frontal cross glued to the center of the side view.
+	if absf(fore.x)>.95:
+		var flip:=signf(fore.x)
+		for y in range(-2,1):
+			dot(torso+Vector2(flip*(2. if y<0 else 3.),y),GarmentArt.GOLD_SHADOW,PENDANT_MAT)
+		for y in range(1,5):
+			dot(torso+Vector2(flip*(4. if y<=2 else 3.),y),GarmentArt.GOLD if y in [1,2,4] else GarmentArt.GOLD_SHADOW,PENDANT_MAT)
+		return
 	var cx:=roundi(fore.x*1.6)
 	var anchor:=torso+Vector2(cx,0)
-	var profile:=absf(fore.x)>.95
 	for side in [-1,1]:
 		var shoulder:=torso+Vector2(float(side)*2.,-3.)
 		for i in range(3):
@@ -540,51 +617,137 @@ func paint_pendant(torso:Vector2,fore:Vector2)->void:
 	for y in range(1,5):
 		dot(anchor+Vector2(0,y),GarmentArt.GOLD,PENDANT_MAT)
 	dot(anchor+Vector2(-1,2),GarmentArt.GOLD,PENDANT_MAT)
-	if not profile:
-		dot(anchor+Vector2(1,2),GarmentArt.GOLD_SHADOW,PENDANT_MAT)
-	elif fore.x>0:
-		dot(anchor+Vector2(1,2),GarmentArt.GOLD,PENDANT_MAT)
+	dot(anchor+Vector2(1,2),GarmentArt.GOLD_SHADOW,PENDANT_MAT)
 
 
-func paint_veil(neck:Vector2,fore:Vector2,raised:bool,dye:Color)->void:
-	# Independent veil, lying above even a raised hood. The outer fabric
-	# is dyed; its underside is permanently white linen. Open-faced
-	# shelter falls from a broad crown onto the shoulders without a hood
-	# peak, with a bright turned lining around the visible aperture.
+func paint_female_hair_back(neck:Vector2,fore:Vector2)->void:
+	var n:=neck.round()
+	var style:=str(look.get("hairstyle","shoulder"))
+	if not LongHair.STYLES.has(style): return
+	var length:=LongHair.length_for(style)
+	var braided:=style.ends_with("_braided")
+	var dye:Color=look.hair_color
+	var gait:float=j.gait
+	if fore.y<-.4 or absf(fore.x)<.35:
+		# Both rearward plaits (or a full loose fall) share the same back
+		# of the head. Front views naturally hide most of their length.
+		if braided:
+			for side in [-1,1]:
+				LongHair.strand(pixels,relief,ANCHOR,n,float(side)*2.,float(side),2,length,dye,gait,true,true,false)
+		else:
+			LongHair.loose_back(pixels,relief,ANCHOR,n,fore,length,dye,gait)
+	else:
+		# Oblique and side silhouettes show only the hair flowing away
+		# from the face. Both braids, if visible, project behind the head.
+		var back:=-signf(fore.x)
+		LongHair.strand(pixels,relief,ANCHOR,n,back*3.,back,1,length,dye,gait,braided,true,false)
+		if braided:
+			LongHair.strand(pixels,relief,ANCHOR,n,back*2.,back,2,length-1,dye,gait,true,false,true)
+		else:
+			LongHair.strand(pixels,relief,ANCHOR,n,back*4.,back,2,length-1,dye,gait,false,false,true)
+
+
+func female_shoulders(torso:Vector2,fore:Vector2,right:Vector2,resting:bool)->Array:
+	var offset:Vector2
+	if absf(fore.x)<.01:
+		torso=torso.round()
+		offset=Vector2(signf(right.x)*3.9,0.)
+	elif resting:
+		offset=Vector2(right.x*3.65-fore.x*1.35,right.y*1.16)
+	else:
+		offset=Vector2(right.x*3.9-fore.x*1.45,right.y*1.15)
+	return [torso-offset,torso+offset]
+
+
+func shoulder_half_width(torso:Vector2,fore:Vector2,right:Vector2,resting:bool)->int:
+	var reach:=0.
+	for point:Vector2 in female_shoulders(torso,fore,right,resting):
+		reach=maxf(reach,absf(point.x-torso.x))
+	# Cover the one-texel shoulder cap while staying slimmer than the
+	# six-texel male cape and broad former veil.
+	return clampi(ceili(reach+.9),3,5)
+
+
+func paint_cowl_cape(torso:Vector2,neck:Vector2,fore:Vector2,right:Vector2,resting:bool,folded:bool,dye:Color)->void:
+	var peak:=shoulder_half_width(torso,fore,right,resting)
+	var start:=roundi(neck.y+3.)
+	var shoulder_y:=roundi(torso.y)
+	var finish:=shoulder_y+3
+	for py in range(start,finish+1):
+		var w:int
+		if py<shoulder_y-1:
+			w=roundi(lerpf(2.,float(peak),smoothstep(float(start),float(shoulder_y-1),float(py))))
+		elif py<=shoulder_y+1: w=peak
+		else: w=maxi(2,peak-(py-shoulder_y-1))
+		var mix_t:=clampf(float(py-start)/maxf(1.,shoulder_y-start),0.,1.)
+		var cx:=roundi(lerpf(neck.x,torso.x,mix_t))
+		for x in range(-w,w+1):
+			var tone:=2+int(x<0)-int(abs(x)==w)
+			if folded and fore.y<-.4 and abs(x)<=2: tone=3 if py<shoulder_y else 2
+			elif folded and py<=start+1: tone=3 if x<1 else 2
+			if py==finish: tone=1
+			dot(Vector2(cx+x,py),GarmentArt.hood_shade(dye,tone),COWL_MAT)
+
+
+func paint_cowl_head(neck:Vector2,fore:Vector2,dye:Color)->void:
+	var n:=neck.round()
+	var rear:=fore.y<-.4
+	var cx:=roundi(fore.x*1.35)
+	var widths:=[1,2,3,4,4,4,4,4,3,2]
+	for row in widths.size():
+		var y:=row-5
+		var w:int=widths[row]
+		for x in range(-w,w+1):
+			var aperture:=2 if y>=-2 and y<=2 else 1
+			if not rear and y>=-3 and y<=3 and abs(x-cx)<=aperture: continue
+			var tone:=2+int(x<0)-int(abs(x)==w)
+			dot(n+Vector2(x,y),GarmentArt.hood_shade(dye,tone),COWL_MAT)
+
+
+func paint_veil(torso:Vector2,neck:Vector2,fore:Vector2,right:Vector2,resting:bool,raised:bool,dye:Color)->void:
+	# Separate slimmer veil sits over the cowl, moving with the solved
+	# neck at the crown and actual shoulder silhouette at the drape.
+	# The lining remains white regardless of outer fabric dye.
 	var n:=neck.round()
 	var rear:=fore.y<-.4
 	var profile:=absf(fore.x)>.95
 	var flip:=1 if fore.x>=0 else -1
 	var center:=roundi(fore.x*1.6)
-	var widths:=[2,3,4,5,5,5,5,5,5,5,7,7,7,7,6,5,4]
-	for row in widths.size():
-		var y:=row-6
-		var w:int=widths[row]+int(raised and row in [2,3,4,5,6,7,8])
-		if profile and y>2: w-=1
-		var drift:=roundi(-fore.x*.7*smoothstep(3.,10.,float(y)))
+	var peak:=mini(5,shoulder_half_width(torso,fore,right,resting)+1)
+	var shoulder_y:=roundi(torso.y)
+	var finish:=shoulder_y+4
+	var start:=roundi(n.y)-6
+	for py in range(start,finish+1):
+		var y:=py-roundi(n.y)
+		var w:int
+		if y<-3:
+			w=2+int(y>-6)+int(y>-5)
+		elif py<shoulder_y-1:
+			w=4+int(raised)
+		elif py<=shoulder_y+1:
+			w=peak
+		else:
+			w=maxi(3,peak-maxi(0,py-shoulder_y-1)/2)
+		if profile and y>2: w=maxi(3,w-1)
+		var mix_t:=clampf(float(py-(roundi(n.y)+3))/maxf(1.,shoulder_y-(n.y+3.)),0.,1.)
+		var cx:=roundi(lerpf(n.x,torso.x,mix_t))
 		var aperture:=0
 		if y in [-3,3]: aperture=1
 		elif y>=-2 and y<=2: aperture=2
-		elif y>=4: aperture=2 if profile else 3+int(y>=6)
+		elif y>=4: aperture=2 if profile else 3
 		for x in range(-w,w+1):
 			var local:=x-center
 			var opening:bool=not rear and y>=-3 and abs(local)<=aperture
 			if opening: continue
-			# Leave the chest and front face open in profile instead of a
-			# long opaque curtain extending past the visible nose.
 			if profile and y>=4 and float(x)*float(flip)>=3.: continue
-			if y>=8 and abs(x)<w-2 and not rear: continue
-			if y>=9 and abs(x)>w-1 and posmod(x+y,4)==1: continue
-			var level:=2-int(x>1)-int(abs(x)==w)
-			if posmod(x+int(y*.35),5)==1: level+=1
-			if posmod(x*11+y*7,23)==0: level-=1
-			var at:=n+Vector2(x+drift,y)
+			if py==finish and not rear and abs(x)<w-1: continue
+			var tone:=2-int(x>1)-int(abs(x)==w)
+			if posmod(x+int(y*.35),5)==1: tone+=1
+			if posmod(x*11+y*7,23)==0: tone-=1
 			var lining:bool=not rear and ((y>=-3 and abs(local)==aperture+1) or (y==-4 and abs(local)<=2))
-			# The folded lower hem exposes the matching white underside
-			# even from the back; never dye this seam.
-			if rear and y>=8 and (abs(x)==w-1 or (y==10 and abs(x)<=w-1)):
+			if rear and py>=finish-1 and (abs(x)==w-1 or (py==finish and abs(x)<=w-1)):
 				lining=posmod(x+y,3)!=0
 			if lining:
-				dot(at,LINEN[3-int(x>0) if not rear else 2],VEIL_LINING_MAT)
+				dot(Vector2(cx+x,py),LINEN[3-int(x>0) if not rear else 2],VEIL_LINING_MAT)
 			else:
-				dot(at,GarmentArt.hood_shade(dye,level),VEIL_MAT)
+				dot(Vector2(cx+x,py),GarmentArt.hood_shade(dye,tone),VEIL_MAT)

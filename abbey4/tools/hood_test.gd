@@ -83,12 +83,13 @@ func run()->void:
 	studio.model.look.merge(gear.appearance,true)
 	root.add_child(studio)
 	await process_frame
-	check(studio.options.hood.item_count==4 and studio.options.hood.selected==1 and studio.options.coif_layer.selected==1,"Actual Studio base and coif choices and equipped selection")
-	studio.options.hood.item_selected.emit(3)
+	var selector=studio.layer_selectors["male_head"]
+	check(selector.values_for("hood")==["","hood_up","hood_down","cap"] and selector.current_value("hood")=="hood_up" and selector.current_value("coif_layer")=="coif","Actual Studio grouped base and coif choices and equipped selection")
+	selector.select_layer("hood","cap")
 	check(studio.model.look.hood=="cap" and studio.model.look.coif_layer=="coif","Studio cap replaces hood, preserves independent coif")
-	studio.options.hood.item_selected.emit(2)
+	selector.select_layer("hood","hood_down")
 	check(studio.model.look.hood=="hood_down" and studio.model.look.coif_layer=="coif","Studio hood choice replaces cap, preserves independent coif")
-	studio.options.head.item_selected.emit(4)
+	selector.select_layer("head","mitre")
 	check(studio.model.look.head=="mitre" and studio.model.look.hood=="" and studio.model.look.coif_layer=="","Studio mitre choice excludes other head layers")
 	check(studio.model.look.hood_color==gear.appearance.hood_color,"Studio displays active dye")
 	studio.queue_free()

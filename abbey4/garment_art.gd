@@ -76,6 +76,23 @@ static func body(ink:Image,mat:Image,o:Vector2i,j:Dictionary,id:String,hem_only:
 	for y in range(15 if hem_only else 0,height):
 		var w:=width_at(id,y,profile)
 		var drift:=fore.x*float(j.get("gait",0.))*smoothstep(10.,24.,float(y))*.65 + fore.x*fall*y*.33
+		var cassock_origin:=torso+Vector2(drift,(y-4)*lerpf(1.,.52,fall))
+		if id=="cassock":
+			# Project the high closed collar toward the neck, not onto the
+			# side of the bare stroke. Snap each entire row as one unit so
+			# a fractional half-pixel can never divide neighboring cloth cells.
+			if profile and y<2:
+				cassock_origin.x=lerpf(torso.x,Vector2(j.neck).x,.7 if y==0 else .4)
+			if j.get("walk",false) and y>=13:
+				# The heavy hem loosely follows the two projected feet. Its
+				# lower flare opens on the extended stride, not as floating
+				# isolated texture pixels or bare legs through a narrow skirt.
+				var stance:Vector2=j.get("stance",Vector2.ZERO)
+				var travel:=fore*float(j.get("gait",0.))*(.62 if int(j.side)==12 else 1.)*5.2
+				var spread:=absf(stance.x+travel.x)
+				var flare:=smoothstep(12.,24.,float(y))
+				w+=roundi(clampf(spread-float(w),0.,4.)*flare*.85)
+				cassock_origin.x+=fore.x*float(j.gait)*flare*.75
 		var seam:=roundi(fore.x*minf(2.5,w*.55)) if fore.y>-.5 else 0
 		for x in range(-w,w+1):
 			if id=="tattered_robes" and y>=height-3 and posmod(x*3+y*5,7)<y-(height-4): continue
@@ -83,6 +100,11 @@ static func body(ink:Image,mat:Image,o:Vector2i,j:Dictionary,id:String,hem_only:
 			var p:=torso+Vector2(x+drift,(y-4)*lerpf(1.,.52,fall))
 			if j.get("rest",false) and y>=10:
 				p+=(Vector2(0.,-(y-10)*(.75 if j.seated else .5))+Vector2(j.ground_fore)*(y-10)*.43)*float(j.rest_t)
+			if id=="cassock":
+				# Reuse the rest offset from the same analytic pose, then
+				# quantize only the row center before adding integer x.
+				var rest_offset:=p-(torso+Vector2(x+drift,(y-4)*lerpf(1.,.52,fall)))
+				p=(cassock_origin+rest_offset).round()+Vector2(x,0)
 			var level:=2-int(abs(x)==w and (y<2 or y>=11))+int(x==-1 and y<12)-int(y>=20)
 			if y>=12 and posmod(x+roundi(fore.x*2.),4)==0: level-=1
 			if y>=12 and posmod(x+roundi(fore.x*2.),4)==1 and (y%4!=3): level+=1
@@ -90,8 +112,19 @@ static func body(ink:Image,mat:Image,o:Vector2i,j:Dictionary,id:String,hem_only:
 			var c:=shade(id,level)
 			if id=="cassock":
 				# Closed front, central button/placket; no dark slab.
+				if y>=12:
+					# Broad longitudinal folds travel with the widening hem;
+					# not fixed high-contrast alternating columns or stray dots.
+					var u:=float(x)/maxf(1.,float(w))
+					var fold:=2-int(absf(u)>.78)
+					if absf(u+.42)<.18: fold=1
+					elif absf(u-.18)<.2: fold=3
+					if y>=22: fold=maxi(1,fold-1)
+					if y==24: fold=mini(fold,2)
+					c=shade(id,fold)
 				if fore.y>-.35 and x==seam: c=shade(id,1 if y%3!=1 else 4)
-				if y==1 and absi(x-seam)<=1: c=shade(id,4)
+				if y==1 and (x==seam if profile else absi(x-seam)<=1): c=shade(id,4)
+				if profile and y==0: c=shade(id,1 if x!=int(signf(fore.x))*w else 3)
 			elif habit(id):
 				# A hoodless ankle-length robe. The separate Hood slot owns
 				# every cowl, raised or lowered.
@@ -124,11 +157,22 @@ static func body(ink:Image,mat:Image,o:Vector2i,j:Dictionary,id:String,hem_only:
 			dot(ink,mat,o,knot+Vector2(1,3),ROPE)
 			dot(ink,mat,o,knot+Vector2(1,5),ROPE)
 	elif id=="cassock" and fore.y>-.35:
-		var p:=torso+Vector2(roundf(fore.x*2.),1.)
-		line(ink,mat,o,torso+Vector2(-2,-3),p,GOLD_SHADOW)
-		line(ink,mat,o,torso+Vector2(2,-3),p,GOLD_SHADOW)
-		line(ink,mat,o,p,p+Vector2(0,4),GOLD,1,true)
-		line(ink,mat,o,p+Vector2(-1,1),p+Vector2(1,1),GOLD,1,true)
+		var base:=torso.round()
+		if profile:
+			# Only the forward edge of the pendant is visible in profile.
+			# A single chain emerges from the closed front of the collar,
+			# attached at the actual front chest edge. No frontal crossbar.
+			var sign_x:=signf(fore.x)
+			var front:=base+Vector2(sign_x*width_at(id,5,true),1.)
+			line(ink,mat,o,base+Vector2(sign_x*2.,-3.),front,GOLD_SHADOW)
+			for k in range(5):
+				dot(ink,mat,o,front+Vector2(0,k),GOLD if k in [1,2,3] else GOLD_SHADOW,true)
+		else:
+			var p:=base+Vector2(roundf(fore.x*2.),1.)
+			line(ink,mat,o,base+Vector2(-2,-3),p,GOLD_SHADOW)
+			line(ink,mat,o,base+Vector2(2,-3),p,GOLD_SHADOW)
+			line(ink,mat,o,p,p+Vector2(0,4),GOLD,1,true)
+			line(ink,mat,o,p+Vector2(-1,1),p+Vector2(1,1),GOLD,1,true)
 
 static func sleeve(ink:Image,mat:Image,o:Vector2i,a:Vector2,b:Vector2,id:String,far:bool,lower:bool,body_x:float)->void:
 	var count:=maxi(1,ceili(a.distance_to(b)*2.))
@@ -306,12 +350,15 @@ static func hood_shade(dye:Color,t:int)->Color:
 # The cape is attached to the chest and neck, not to the moving hands.
 # Paint as one continuous garment over other torso layers but behind
 # foreground weapons and shields. Its tapered hem ends at mid-chest.
-static func hood_cape(ink:Image,mat:Image,o:Vector2i,j:Dictionary,dye:Color,folded:bool)->void:
+static func hood_cape(ink:Image,mat:Image,o:Vector2i,j:Dictionary,dye:Color,folded:bool,plate:=false)->void:
 	var torso:Vector2=j.torso
 	var neck:Vector2=j.neck
 	var fore:Vector2=j.fore
 	var fallen:float=j.get("fallen",0.)
-	var span:=[2,3,4,5,5,6,6,6,5,4,3,2,1]
+	# Keep the already-approved unarmored cape exactly the same.
+	# Its wool flares out by two texels over the broad steel shoulder
+	# silhouette only when rigid pauldrons are underneath.
+	var span:=[2,3,4,6,7,8,8,8,7,5,3,2,1] if plate else [2,3,4,5,5,6,6,6,5,4,3,2,1]
 	for row in span.size():
 		var y:=row-6
 		var width:int=span[row]

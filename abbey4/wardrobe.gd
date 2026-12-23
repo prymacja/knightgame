@@ -64,9 +64,9 @@ var art: ImageTexture
 var spec: ImageTexture
 var pixels := Image.create_empty(144,162,false,Image.FORMAT_RGBA8)
 var relief := pixels.duplicate()
-# Native shoulder-cape coverage for the resting foreground sleeve. Only
-# this upper arm cloth/pauldron is clipped; forearms, hands and weapons
-# keep the established draw order and active strikes can cross the cape.
+# Native shoulder-cape coverage for the foreground upper arm. Rigid
+# pauldrons sit inside the tailored cape; forearms, hands and weapons
+# retain their normal independent depth and may cross its fabric.
 var hood_overlap:=Image.create_empty(144,162,false,Image.FORMAT_RGBA8)
 var hood_blocks_upper:=false
 # Crest texels are the sole half-size pixels. Store only painted cells
@@ -1598,6 +1598,14 @@ func northwest_heater() -> bool:
 	return northwest_view() and secondary in HEATERS and j.clip!="Fall"
 
 
+func clip_hood_upper()->void:
+	var area:=sheet.get_used_rect().intersection(hood_overlap.get_used_rect())
+	for y in range(area.position.y,area.end.y):
+		for x in range(area.position.x,area.end.x):
+			if hood_overlap.get_pixel(x,y).a>0.:
+				sheet.set_pixel(x,y,Color.TRANSPARENT)
+				surface.set_pixel(x,y,Color.TRANSPARENT)
+
 func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 	var item:=primary if side==1 else secondary
 	depth_layer=STRIKE_LAYER if side==1 else (SHIELD_LAYER if secondary in SHIELDS else BODY_LAYER)
@@ -1690,14 +1698,9 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 	if not split or undercoat:
 		part("upper"+name+str(plate),func():
 			garment_limb(start,elbow,not front,plate,false)
-			if plate: stamp(start,PAULDRON,j.flip,1.,side!=j.near)
-			if hood_blocks_upper and front and not raised and not lifted and not undercoat:
-				var area:=sheet.get_used_rect().intersection(hood_overlap.get_used_rect())
-				for y in range(area.position.y,area.end.y):
-					for x in range(area.position.x,area.end.x):
-						if hood_overlap.get_pixel(x,y).a>0.:
-							sheet.set_pixel(x,y,Color.TRANSPARENT)
-							surface.set_pixel(x,y,Color.TRANSPARENT)
+			if plate and not has_hood_cape(): stamp(start,PAULDRON,j.flip,1.,side!=j.near)
+			if hood_blocks_upper and front and not undercoat and (plate or (not raised and not lifted)):
+				clip_hood_upper()
 			,steel if plate else sleeve,not plate)
 	if not split or undercoat!=lifted:
 		part("lower"+name+str(plate),func():garment_limb(elbow,grip,not front,plate,true),steel if plate else sleeve,not plate)
@@ -1763,15 +1766,9 @@ func rest_arm(side:int,front:bool,plate:bool,steel:Color,skin:Color)->void:
 	var name:="rest arm"+str(side)+str(look.garment)+visible_chest()+str(look.hood)
 	part(name,func():
 		garment_limb(shoulder,elbow,not front,plate,false)
+		if plate and not has_hood_cape(): stamp(shoulder,PAULDRON,j.flip,1.,not front)
+		if hood_blocks_upper and front: clip_hood_upper()
 		garment_limb(elbow,wrist,not front,plate,true)
-		if plate: stamp(shoulder,PAULDRON,j.flip,1.,not front)
-		if hood_blocks_upper and front:
-			var area:=sheet.get_used_rect().intersection(hood_overlap.get_used_rect())
-			for y in range(area.position.y,area.end.y):
-				for x in range(area.position.x,area.end.x):
-					if hood_overlap.get_pixel(x,y).a>0.:
-						sheet.set_pixel(x,y,Color.TRANSPARENT)
-						surface.set_pixel(x,y,Color.TRANSPARENT)
 		,steel if plate else sleeve,not plate)
 	if not j.seated: return # Joined hands use one anatomically connected plate.
 	part("rest hand"+str(side)+str(plate),func():
@@ -1804,11 +1801,11 @@ func rest_dress(joints:Dictionary)->void:
 	j=joints
 	strike_depth=false
 	torch_angle=0.
+	var plate:bool=visible_chest() in ["chestplate","reinforced_cuirass"]
 	hood_blocks_upper=has_hood_cape()
 	if hood_blocks_upper:
 		hood_overlap.fill(Color.TRANSPARENT)
-		GarmentArt.hood_cape(hood_overlap,null,origin,j,look.hood_color,look.hood=="hood_down")
-	var plate:bool=visible_chest() in ["chestplate","reinforced_cuirass"]
+		GarmentArt.hood_cape(hood_overlap,null,origin,j,look.hood_color,look.hood=="hood_down",plate)
 	var steel:Color=look.steel/Color("969692")
 	var skin:Color=SKIN[look.skin]
 	var rear:bool=j.fore.y<-.3
@@ -1838,8 +1835,10 @@ func rest_dress(joints:Dictionary)->void:
 		part("rest surcoat"+str(look.get("plain_surcoat",false))+look.crest,func():coat("surcoat"),surcoat_dye(),true)
 	if not bare and (not plate or look.surcoat) and (not GarmentArt.special(look.garment) or look.surcoat or visible_chest()!=""):
 		part("rest belt",belt)
-	if has_hood_cape(): part("rest cowl"+look.hood+look.hood_color.to_html(),func():GarmentArt.hood_cape(sheet,surface,origin,j,look.hood_color,look.hood=="hood_down"))
-	if lantern_mounted and rear: draw_mounted_lantern()
+	if has_hood_cape(): part("rest cowl"+look.hood+look.hood_color.to_html()+str(plate),func():GarmentArt.hood_cape(sheet,surface,origin,j,look.hood_color,look.hood=="hood_down",plate))
+	if lantern_mounted and rear:
+		head()
+		draw_mounted_lantern()
 	# Near/front bent knee and shins cross the draped hem. Only repaint
 	# below the knee, never cut the torso or replace its heraldry.
 	if float(j.rest_t)>.25:
@@ -1849,18 +1848,18 @@ func rest_dress(joints:Dictionary)->void:
 		elif absf(j.fore.x)>.6:
 			var side:int=j.near
 			part("rest front leg"+str(side)+str(plate),func():rest_leg(side,true),leg_color,not plate)
-	head()
+	if not (lantern_mounted and rear): head()
 	if front_r: rest_arm(1,true,plate,steel,skin)
 	if front_l: rest_arm(-1,true,plate,steel,skin)
 	if not j.seated and not rear: prayer_palms(plate,steel,skin)
 
 func dress(joints: Dictionary) -> void:
-	hood_blocks_upper=has_hood_cape() and not joints.cut and not joints.guard
+	var plate:bool=visible_chest() in ["chestplate","reinforced_cuirass"]
+	hood_blocks_upper=has_hood_cape() and (plate or (not joints.cut and not joints.guard))
 	if hood_blocks_upper:
 		hood_overlap.fill(Color.TRANSPARENT)
-		GarmentArt.hood_cape(hood_overlap,null,origin,joints,look.hood_color,look.hood=="hood_down")
+		GarmentArt.hood_cape(hood_overlap,null,origin,joints,look.hood_color,look.hood=="hood_down",plate)
 	j=joints
-	var plate: bool=visible_chest() in ["chestplate","reinforced_cuirass"]
 	var steel: Color=look.steel/Color("969692")
 	var skin: Color=SKIN[look.skin]
 	cover_pose=j.guard and secondary not in SHIELDS
@@ -1946,8 +1945,10 @@ func dress(joints: Dictionary) -> void:
 		part("surcoat"+("plain" if look.get("plain_surcoat",false) else look.crest)+str(mirror),func():coat("surcoat"),surcoat_dye(),true)
 	if not bare and (not plate or look.surcoat) and (not GarmentArt.special(look.garment) or look.surcoat or visible_chest()!=""): part("belt",belt)
 	if has_hood_cape():
-		part("hood cape "+look.hood+look.hood_color.to_html(),func():GarmentArt.hood_cape(sheet,surface,origin,j,look.hood_color,look.hood=="hood_down"))
-	if lantern_mounted and rear: draw_mounted_lantern()
+		part("hood cape "+look.hood+look.hood_color.to_html()+str(plate),func():GarmentArt.hood_cape(sheet,surface,origin,j,look.hood_color,look.hood=="hood_down",plate))
+	if lantern_mounted and rear:
+		head()
+		draw_mounted_lantern()
 	if east_bowl:
 		depth_layer=SHIELD_LAYER
 		var crest:String=look.crest if secondary in ["shield","wooden_shield"] and not (secondary=="wooden_shield" and plain_wooden_shield()) else ""
@@ -1969,12 +1970,14 @@ func dress(joints: Dictionary) -> void:
 			var shoulder:Vector2=j.torso+Vector2(-3,-1)
 			var elbow:Vector2=j.torso+Vector2(-7. if j.guard else -8.,4. if j.guard else 7.)
 			garment_limb(shoulder,elbow,false,plate,false)
+			if plate and hood_blocks_upper:
+				clip_hood_upper()
 			garment_limb(elbow,j.shield.round(),false,plate,true)
-			if plate: stamp(shoulder,PAULDRON,j.flip)
+			if plate and not has_hood_cape(): stamp(shoulder,PAULDRON,j.flip)
 			,steel if plate else sleeve,not plate)
 		part("near grip"+str(plate)+nw_variant,func():stamp(j.shield.round(),FIST),steel if plate else skin,not plate)
 		depth_layer=BODY_LAYER
-	if not head_behind_shield: head()
+	if not head_behind_shield and not (lantern_mounted and rear): head()
 	resolve_strike_depth()
 
 static func random_look(rng: RandomNumberGenerator, mounted := false) -> Dictionary:

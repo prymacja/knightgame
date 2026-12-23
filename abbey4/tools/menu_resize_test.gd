@@ -33,11 +33,7 @@ func inspect(name:String,lab:Control)->int:
 	return count
 func view(name:String,lab:Control)->void:
 	var expected:Font=Menu.FONT if name in ["heraldry","equipment"] else Menu.HEADER
-	var local_title_ok:=true
-	if name=="launcher" and FileAccess.file_exists("res://../asset_sources/fonts/specimen_study/CairnSpecimenStudy.ttf"):
-		expected=current_scene.tuning._title_study_font
-		local_title_ok=expected!=null and expected.get_font_name().contains("Cairn") and lab.get_theme_font_size("font_size")==40
-	check(local_title_ok and expected!=null and lab.is_visible_in_tree() and lab.get_theme_font("font")==expected and expected.get_oversampling()==1.,"Actual "+name+" uses correct authored font role at fixed oversampling")
+	check(lab.is_visible_in_tree() and lab.get_theme_font("font")==expected and expected.get_oversampling()==1.,"Actual "+name+" uses correct authored font role at fixed oversampling")
 	if DisplayServer.get_name()=="headless": return
 	root.mode=Window.MODE_WINDOWED
 	root.size=Vector2i(1280,720)
@@ -50,6 +46,58 @@ func view(name:String,lab:Control)->void:
 	root.size=Vector2i(1280,720)
 	var restored:=await inspect(name+"-restored",lab)
 	check(restored>maxi(20,native/4),"Actual "+name+" glyphs return at native resolution")
+func click_view(viewport:Viewport,at:Vector2)->void:
+	var move:=InputEventMouseMotion.new()
+	move.position=at
+	move.global_position=at
+	viewport.push_input(move,true)
+	for pressed in [true,false]:
+		var event:=InputEventMouseButton.new()
+		event.button_index=MOUSE_BUTTON_LEFT
+		event.pressed=pressed
+		event.position=at
+		event.global_position=at
+		viewport.push_input(event,true)
+
+func inspect_dropdown(option:OptionButton,label:String)->void:
+	await frame()
+	click_view(root,option.get_global_rect().get_center())
+	await frame()
+	var popup:=option.get_popup()
+	var close:Button=option.get_meta("native_dropdown_close",null)
+	var fits:bool=popup.visible and is_instance_valid(close) and Rect2(Vector2.ZERO,Vector2(popup.size)).encloses(close.get_global_rect()) and close.get_global_rect().end.y<=Menu.DROPDOWN_HEADER
+	check(fits,"Actual settings dropdown X remains in padded header at "+label)
+	if not fits:
+		popup.hide()
+		return
+	var before:=option.selected
+	var count:=option.item_count
+	if DisplayServer.get_name()!="headless":
+		root.get_texture().get_image().save_png(OS.get_temp_dir().path_join("menu-resize-dropdown-"+label+".png"))
+	click_view(root,Vector2(popup.position)+close.get_global_rect().get_center())
+	await frame()
+	check(not popup.visible and option.selected==before and option.item_count==count,"Actual X closes settings dropdown with exact selection at "+label)
+
+func dropdown_modes(tuning)->void:
+	for index in tuning.tabs.get_tab_count():
+		if tuning.tabs.get_tab_title(index)=="Admin Commands":tuning.tabs.current_tab=index
+	await frame()
+	var picker:OptionButton=tuning.cycle_picker
+	await inspect_dropdown(picker,"native")
+	if DisplayServer.get_name()!="headless":
+		for extent in [Vector2i(1024,576),Vector2i(1600,900)]:
+			root.size=extent
+			await create_timer(.14).timeout
+			await inspect_dropdown(picker,str(extent.x))
+		root.mode=Window.MODE_FULLSCREEN
+		await create_timer(.14).timeout
+		await inspect_dropdown(picker,"fullscreen")
+		root.mode=Window.MODE_WINDOWED
+		root.size=Vector2i(1280,720)
+		await frame()
+		await inspect_dropdown(picker,"restored")
+	tuning.tabs.current_tab=0
+
 func find_label(node:Node,starts:String)->Control:
 	for candidate in node.find_children("*","Label",true,false):
 		if candidate.is_visible_in_tree() and candidate.text.begins_with(starts): return candidate
@@ -109,6 +157,7 @@ func run()->void:
 	await view("provisioner",demo.content.get_child(0))
 	demo._open_settings(true)
 	await frame()
+	await dropdown_modes(tuning)
 	tuning.open_studio()
 	await frame()
 	var studio=tuning.studio

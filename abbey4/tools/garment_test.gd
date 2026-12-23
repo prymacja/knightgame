@@ -137,14 +137,16 @@ func run()->void:
 	var studio:=preload("res://sprite_studio.gd").new()
 	root.add_child(studio)
 	await process_frame
-	check(studio.options.head.item_count==5 and studio.options.coif_layer.item_count==2 and studio.options.hood.item_count==4,"Studio head options include independent mitre")
-	check(studio.options.garment.item_count==Gear.GARMENTS.size()+2,"Studio includes all garments and legacy tunic/loincloth")
+	var head=studio.layer_selectors["male_head"]
+	var body_layer=studio.layer_selectors["male_body"]
+	check(head.values_for("head").size()==5 and head.values_for("coif_layer").size()==2 and head.values_for("hood").size()==4,"Studio head groups include independent mitre")
+	check(body_layer.values_for("garment").size()==Gear.GARMENTS.size()+2,"Studio includes all garments and legacy tunic/loincloth")
 	for i in Gear.GARMENTS.size():
-		studio.options.garment.item_selected.emit(i+2)
+		body_layer.select_layer("garment",Gear.GARMENTS[i])
 		check(studio.model.look.garment==Gear.GARMENTS[i] and studio.model.look.tunic,"Studio selects "+Gear.GARMENTS[i])
-	studio.options.garment.item_selected.emit(1)
+	body_layer.select_layer("garment","tunic")
 	check(studio.model.look.garment=="" and studio.model.look.tunic,"Studio legacy tunic")
-	studio.options.garment.item_selected.emit(0)
+	body_layer.select_layer("garment","")
 	check(studio.model.look.garment=="" and not studio.model.look.tunic,"Studio loincloth")
 	studio.queue_free()
 	await process_frame

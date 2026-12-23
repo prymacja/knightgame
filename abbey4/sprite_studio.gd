@@ -1,6 +1,7 @@
 extends PanelContainer
 
 const MenuTheme=preload("res://menu_theme.gd")
+const LayerDropdown=preload("res://studio_layer_dropdown.gd")
 
 signal closed
 signal test_requested
@@ -38,6 +39,7 @@ var preview_stage:ColorRect
 var mouse_aim_active:=false
 var options := {}
 var option_values := {}
+var layer_selectors:Dictionary={}
 var frame_label := Label.new()
 
 func label(parent: Control,words: String,size:=17,color:=Color("d9cdb5")) -> Label:
@@ -97,7 +99,7 @@ func _update_layer_preview(key:String,value:Variant)->void:
 func choice(parent: Control,words: String,key: String,values: Array,names: Array=[]) -> void:
 	var box:=row(parent,words)
 	var select:=OptionButton.new()
-	select.custom_minimum_size.x=170
+	select.custom_minimum_size.x=206
 	select.fit_to_longest_item=false
 	box.add_child(select)
 	for i in values.size():
@@ -117,6 +119,27 @@ func choice(parent: Control,words: String,key: String,values: Array,names: Array
 				model.look[other]=""
 				options[other].select(0)
 	)
+
+# Wardrobe choices are grouped into two multi-select menus, but each
+# independent gear key retains its ordering and incompatibility rules.
+func _layer_selector(parent:Control,id:String,words:String,target:RefCounted)->Control:
+	var selector:=LayerDropdown.new()
+	parent.add_child(selector)
+	var get_value:=func(key:String)->Variant:
+		return _choice_value(key) if target==model else target.look.get(key)
+	var set_value:=func(key:String,value:Variant)->void:
+		target.look[key]=value
+		if target==model:_update_layer_preview(key,value)
+	selector.setup(words,target,get_value,set_value)
+	layer_selectors[id]=selector
+	selector.changed.connect(_refresh_layer_selectors)
+	return selector
+
+func _refresh_layer_selectors()->void:
+	for selector in layer_selectors.values():selector.refresh()
+
+func _gear_names(values:Array)->Array:
+	return values.map(func(id):return Gear.ITEMS[id].label if Gear.ITEMS.has(id) else "None")
 
 func color_row(parent: Control,words: String,key: String,swatches: Array,target: Variant=null) -> void:
 	var target_model = model if target==null else target
@@ -150,7 +173,7 @@ func _female_choice(parent:Control,words:String,key:String,values:Array,names:Ar
 	var rig= female_model if target==null else target
 	var box:=row(parent,words)
 	var picker:=OptionButton.new()
-	picker.custom_minimum_size.x=170
+	picker.custom_minimum_size.x=252 if words=="Hair" else 206
 	picker.fit_to_longest_item=false
 	box.add_child(picker)
 	for name_key:String in names: picker.add_item(name_key)
@@ -169,6 +192,7 @@ func _refresh_motions()->void:
 
 func _set_body_type(value:String)->void:
 	body_type=value if value in ["male","female","elderly"] else "male"
+	for selector in layer_selectors.values():selector.popup.hide()
 	var female:=body_type=="female"
 	var elderly:=body_type=="elderly"
 	var male:=body_type=="male"
@@ -240,7 +264,6 @@ func _ready() -> void:
 	color_row(male_figure,"Hair color","hair_color",Rig.BASIC_SWATCHES.hair_color)
 	choice(male_figure,"Beard","beard",[false,true],["Shaved","Full"])
 	color_row(male_figure,"Beard color","beard_color",Rig.BASIC_SWATCHES.beard_color)
-	color_row(male_figure,"Hood dye","hood_color",Rig.BASIC_SWATCHES.hood_color)
 	female_figure=VBoxContainer.new()
 	female_figure.add_theme_constant_override("separation",9)
 	left.add_child(female_figure)
@@ -300,45 +323,42 @@ func _ready() -> void:
 	female_clothes.add_theme_constant_override("separation",9)
 	right.add_child(female_clothes)
 	label(female_clothes,"III    /    Clothing",20,GOLD)
-	_female_choice(female_clothes,"Base","garment",FemaleRig.GARMENTS.keys(),FemaleRig.GARMENTS.values())
-	var female_base:OptionButton=female_clothes.get_child(-1).get_child(1)
-	color_row(female_clothes,"Dress dye","cloth",FemaleRig.DRESS_SWATCHES,female_model)
-	var dress_dye:Control=female_clothes.get_child(-1)
-	female_base.item_selected.connect(func(i:int): dress_dye.visible=FemaleRig.GARMENTS.keys()[i]=="medieval_dress")
-	_female_choice(female_clothes,"Apron","apron",[false,true],["None","White apron"])
-	_female_choice(female_clothes,"Cowl","hood",["","hood_up","hood_down"],["None","Raised cowl","Lowered cowl"])
-	var female_hood:OptionButton=female_clothes.get_child(-1).get_child(1)
-	color_row(female_clothes,"Cowl dye","hood_color",Rig.BASIC_SWATCHES.hood_color,female_model)
-	var hood_dye:Control=female_clothes.get_child(-1)
-	hood_dye.visible=not str(female_model.look.hood).is_empty()
-	female_hood.item_selected.connect(func(i:int): hood_dye.visible=i!=0)
-	_female_choice(female_clothes,"Veil","veil",[false,true],["None","Veil"])
-	var female_veil:OptionButton=female_clothes.get_child(-1).get_child(1)
-	# Six discrete fabrics, with any custom dye available in the picker.
-	color_row(female_clothes,"Veil dye","veil_color",FemaleRig.VEIL_SWATCHES,female_model)
-	var veil_dye:Control=female_clothes.get_child(-1)
-	veil_dye.visible=bool(female_model.look.veil)
-	female_veil.item_selected.connect(func(i:int): veil_dye.visible=i!=0)
+	var fbody=_layer_selector(female_clothes,"female_body","Body",female_model)
+	fbody.add_group("garment",FemaleRig.GARMENTS.keys(),FemaleRig.GARMENTS.values(),"",false)
+	fbody.add_dye(self,"Dress dye","cloth",FemaleRig.DRESS_SWATCHES)
+	fbody.add_group("apron",[false,true],["None","White apron"],false)
+	var fhead=_layer_selector(female_clothes,"female_head","Head",female_model)
+	fhead.add_group("hood",["","hood_up","hood_down"],["None","Raised cowl","Lowered cowl"],"")
+	fhead.add_dye(self,"Cowl dye","hood_color",Rig.BASIC_SWATCHES.hood_color)
+	fhead.add_group("veil",[false,true],["None","Veil"],false)
+	fhead.add_dye(self,"Veil dye","veil_color",FemaleRig.VEIL_SWATCHES)
+	female_clothes.move_child(fhead,1)
 	elderly_clothes=VBoxContainer.new()
 	elderly_clothes.add_theme_constant_override("separation",9)
 	right.add_child(elderly_clothes)
 	label(elderly_clothes,"III    /    Clothing",20,GOLD)
 	color_row(elderly_clothes,"Coat dye","cloth",ElderlyRig.CLOTH_SWATCHES,elderly_model)
 	label(male_clothes,"III    /    Clothing and armor",20,GOLD)
-	choice(male_clothes,"Head base","hood",["","hood_up","hood_down","cap"])
-	choice(male_clothes,"Mail coif","coif_layer",["","coif"])
-	choice(male_clothes,"Helmet / mitre","head",["","helmet","nasal","reinforced_helm","mitre"])
+	var mhead=_layer_selector(male_clothes,"male_head","Head",model)
+	var head_base=["","hood_up","hood_down","cap"]
+	mhead.add_group("hood",head_base,_gear_names(head_base),"")
+	mhead.add_dye(self,"Cowl dye","hood_color",Rig.BASIC_SWATCHES.hood_color)
+	mhead.add_group("coif_layer",["","coif"],["None","Mail coif"],"")
+	var head_outer=["","helmet","nasal","reinforced_helm","mitre"]
+	mhead.add_group("head",head_outer,_gear_names(head_outer),"")
+	var mbody=_layer_selector(male_clothes,"male_body","Body",model)
 	var garments:Array=Gear.GARMENTS.duplicate()
 	if model.look.garment in Gear.LEGACY_GARMENTS: garments.append(model.look.garment)
-	choice(male_clothes,"Base","garment",["","tunic"]+garments,["Loincloth","Tunic and boots"]+garments.map(func(id):return Gear.ITEMS[id].label))
-	color_row(male_clothes,"Tunic dye","cloth",Rig.BASIC_SWATCHES.cloth)
-	choice(male_clothes,"Padding","padding_layer",["","gambeson"])
-	choice(male_clothes,"Mail","mail_layer",["","mail"])
-	choice(male_clothes,"Plate","chest",["","chestplate","reinforced_cuirass"])
-	color_row(male_clothes,"Gambeson","padding",Rig.BASIC_SWATCHES.padding)
-	color_row(male_clothes,"Plate","steel",Rig.BASIC_SWATCHES.steel)
-	choice(male_clothes,"Surcoat","surcoat",[false,true],["None","Surcoat"])
-	choice(male_clothes,"Surcoat style","plain_surcoat",[false,true],["Heraldic","Plain single color"])
+	mbody.add_group("garment",["","tunic"]+garments,["Loincloth","Tunic and boots"]+garments.map(func(id):return Gear.ITEMS[id].label),"")
+	mbody.add_dye(self,"Tunic dye","cloth",Rig.BASIC_SWATCHES.cloth)
+	mbody.add_group("padding_layer",["","gambeson"],["None","Gambeson"],"")
+	mbody.add_dye(self,"Gambeson dye","padding",Rig.BASIC_SWATCHES.padding)
+	mbody.add_group("mail_layer",["","mail"],["None","Chainmail"],"")
+	var plate=["","chestplate","reinforced_cuirass"]
+	mbody.add_group("chest",plate,_gear_names(plate),"")
+	mbody.add_dye(self,"Plate dye","steel",Rig.BASIC_SWATCHES.steel)
+	mbody.add_group("surcoat",[false,true],["None","Surcoat"],false)
+	mbody.add_group("plain_surcoat",[false,true],["Heraldic","Plain single color"],false)
 	var house: String=Rig.Heraldry.HOUSES.get(model.look.crest,"Custom" if model.look.crest!="" else "Unmarked")
 	label(male_clothes,"Arms    /    "+house,17,GOLD)
 	male_clothes.add_child(HSeparator.new())

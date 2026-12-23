@@ -161,20 +161,20 @@ func run()->void:
 	studio.heading=2
 	studio.direction.select(2)
 	studio.clock=0.
-	var rows:Control=studio.female_clothes
-	select_row(rows,1,0) # ordinary dress
-	select_row(rows,3,1) # apron
+	var body=studio.layer_selectors["female_body"]
+	var head=studio.layer_selectors["female_head"]
+	body.select_layer("garment","medieval_dress")
+	body.select_layer("apron",true)
 	studio.motion_picker.select(studio.motion_values.find("Idle"))
 	studio.motion_picker.item_selected.emit(studio.motion_values.find("Idle"))
 	studio._process(0.)
 	await capture("female-apron-studio.png")
-	select_row(rows,1,3) # black habit
-	select_row(rows,6,1) # independent veil
+	body.select_layer("garment","nun_habit_black")
+	head.select_layer("veil",true)
 	studio._process(0.)
 	await capture("female-nun-veil-studio.png")
-	select_row(rows,4,1) # raised cowl under veil
-	var black_cowl:Button=rows.get_child(5).get_child(1)
-	black_cowl.pressed.emit()
+	head.select_layer("hood","hood_up")
+	head.select_dye("hood_color",Color("292824"))
 	studio._process(0.)
 	await capture("female-nun-studio.png")
 	studio.heading=6

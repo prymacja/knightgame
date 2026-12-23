@@ -16,12 +16,12 @@ func compact_frame(style:StyleBox)->bool:
 		for x in range(16):
 			var p:=Vector2i(x,y)
 			var c:=img.get_pixelv(p*2)
-			var inset:=maxi(0,4-mini(y,12-y))
+			var inset:=maxi(0,Menu.TAPER_NATIVE-mini(y,12-y))
 			var inside:=x>=inset and x<16-inset
 			var interior:=inside and y>0 and y<12
 			for d in [Vector2i.UP,Vector2i.DOWN,Vector2i.LEFT,Vector2i.RIGHT]:
 				var q:Vector2i=p+d
-				var next_inset:=maxi(0,4-mini(q.y,12-q.y))
+				var next_inset:=maxi(0,Menu.TAPER_NATIVE-mini(q.y,12-q.y))
 				interior=interior and q.y>=0 and q.y<13 and q.x>=next_inset and q.x<16-next_inset
 			if not inside and c.a!=0.: return false
 			if interior and c!=fill:return false
@@ -38,6 +38,36 @@ func point(at:Vector2)->void:
 	e.position=at
 	e.global_position=at
 	root.push_input(e,true)
+func mouse_click(viewport:Viewport,at:Vector2)->void:
+	var move:=InputEventMouseMotion.new()
+	move.position=at
+	move.global_position=at
+	viewport.push_input(move,true)
+	for pressed in [true,false]:
+		var event:=InputEventMouseButton.new()
+		event.button_index=MOUSE_BUTTON_LEFT
+		event.pressed=pressed
+		event.position=at
+		event.global_position=at
+		viewport.push_input(event,true)
+
+func native_texels(img:Image)->bool:
+	for y in range(0,img.get_height(),2):
+		for x in range(0,img.get_width(),2):
+			var c:=img.get_pixel(x,y)
+			for offset in [Vector2i.RIGHT,Vector2i.DOWN,Vector2i.ONE]:
+				if c!=img.get_pixelv(Vector2i(x,y)+offset):return false
+	return true
+
+func dropdown_layout(option:OptionButton)->bool:
+	if not option.has_meta("native_dropdown_close"):return false
+	var popup:=option.get_popup()
+	var close:Button=option.get_meta("native_dropdown_close")
+	for state in ["normal","hover","pressed","disabled","focus"]:
+		var frame:=option.get_theme_stylebox(state)
+		if frame.content_margin_left<Menu.DROPDOWN_PAD or frame.content_margin_right<Menu.DROPDOWN_PAD:return false
+	return option.get_theme_constant("arrow_margin")>=Menu.DROPDOWN_ARROW_MARGIN and popup.get_theme_stylebox("panel").content_margin_top>=Menu.DROPDOWN_HEADER and close.text=="X"
+
 func _initialize()->void:
 	run.call_deferred()
 func run()->void:
@@ -70,18 +100,32 @@ func run()->void:
 				for x in 16:
 					var p:=Vector2i(x,y)
 					var dim:=img.get_pixelv(p*2)
-					var inset:=maxi(0,6-mini(y,16-y))
+					var inset:=maxi(0,Menu.TAPER_NATIVE-mini(y,16-y))
 					var inside:=x>=inset and x<16-inset
 					var interior:=inside and y>0 and y<16
 					for d in [Vector2i.UP,Vector2i.DOWN,Vector2i.LEFT,Vector2i.RIGHT]:
 						var q:Vector2i=p+d
-						var next_inset:=maxi(0,6-mini(q.y,16-q.y))
+						var next_inset:=maxi(0,Menu.TAPER_NATIVE-mini(q.y,16-q.y))
 						interior=interior and q.y>=0 and q.y<17 and q.x>=next_inset and q.x<16-next_inset
 					if not inside:all_valid=all_valid and dim.a==0.
 					elif interior:all_valid=all_valid and dim.to_rgba32()==states[state].to_rgba32()
 					else:all_valid=all_valid and dim.a==1.
 					for q in [Vector2i(1,0),Vector2i(0,1),Vector2i.ONE]:all_valid=all_valid and dim==img.get_pixelv(p*2+q)
 		check(all_valid,"Pointed native rim with flat undecorated interior in all states: "+control_type)
+	var same_taper:=true
+	for style:StyleBoxTexture in [Menu.pointed_button(),Menu.pointed_compact()]:
+		for side in [SIDE_LEFT,SIDE_RIGHT,SIDE_TOP,SIDE_BOTTOM]:same_taper=same_taper and is_equal_approx(style.get_texture_margin(side),Menu.TAPER_SLICE)
+		var image:Image=style.texture.get_image()
+		for y in Menu.TAPER_NATIVE:
+			for x in image.get_width()/2:
+				var inside:bool=x>=Menu.TAPER_NATIVE-y and x<image.get_width()/2-(Menu.TAPER_NATIVE-y)
+				same_taper=same_taper and (image.get_pixel(x*2,y*2).a>0.)==inside
+	check(same_taper,"Regular and compact frames have identical four-native-step taper and fixed 10px nine-slice geometry")
+	var arrow:=theme.get_icon("arrow","OptionButton").get_image()
+	check(arrow.get_size()==Vector2i(14,10) and native_texels(arrow) and theme.get_constant("arrow_margin","OptionButton")==Menu.DROPDOWN_ARROW_MARGIN,"Dropdown arrow is native 2px gold art with a safe side gutter")
+	var tick:=theme.get_icon("checked","CheckBox").get_image()
+	var empty:=theme.get_icon("unchecked","CheckBox").get_image()
+	check(tick.get_size()==Vector2i(20,20) and native_texels(tick) and native_texels(empty) and tick.get_data()!=empty.get_data() and empty.get_pixel(2,2).is_equal_approx(Menu.GOLD),"Checked and unchecked CheckBox states use readable native gold outlined squares")
 	check(theme.get_stylebox("normal","LineEdit") is StyleBoxTexture and theme.get_stylebox("tab_selected","TabContainer") is StyleBoxTexture and theme.get_stylebox("slider","HSlider") is StyleBoxFlat,"Fields and tabs use pointed frames; functional slider geometry retained")
 	for type in ["LineEdit","TextEdit"]:
 		var ok:=true
@@ -111,6 +155,7 @@ func run()->void:
 	var options:=OptionButton.new()
 	options.add_item("Crimson")
 	options.add_item("Gules")
+	options.select(1)
 	content.add_child(options)
 	Menu.attach(window)
 	await frames()
@@ -123,7 +168,8 @@ func run()->void:
 		root.get_texture().get_image().save_png(OS.get_temp_dir().path_join("menu-hover-audit.png"))
 	await create_timer(.4).timeout
 	var popup:PopupMenu=options.get_popup()
-	popup.popup(Rect2i(Vector2i(options.global_position+Vector2(0,options.size.y)),Vector2i(options.size.x,90)))
+	check(dropdown_layout(options),"Actual OptionButton has padded text/arrows and independent X header")
+	mouse_click(root,options.get_global_rect().get_center())
 	await frames()
 	var popup_event:=InputEventMouseMotion.new()
 	popup_event.position=Vector2(55,20)
@@ -136,8 +182,21 @@ func run()->void:
 	if DisplayServer.get_name()!="headless":
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(OS.get_temp_dir().path_join("menu-popup-audit.png"))
-	popup.hide()
+	var close:Button=options.get_meta("native_dropdown_close")
+	check(close.get_global_rect().end.y<=Menu.DROPDOWN_HEADER and close.get_global_rect().end.x<=popup.size.x,"Popup X lies entirely in reserved header, away from item rows")
+	var original_index:=options.selected
+	var original_count:=options.item_count
+	mouse_click(root,Vector2(popup.position)+close.get_global_rect().get_center())
 	await frames()
+	check(not popup.visible and options.selected==original_index and options.item_count==original_count,"Actual popup X click closes without changing option indices or selection")
+	mouse_click(root,options.get_global_rect().get_center())
+	await frames()
+	check(popup.visible,"The same actual OptionButton reopens normally after X")
+	await create_timer(.30).timeout
+	var first_row:=Vector2(float(popup.size.x)*.5,popup.get_theme_stylebox("panel").content_margin_top+10.)
+	mouse_click(root,Vector2(popup.position)+first_row)
+	await frames()
+	check(not popup.visible and options.selected==0 and options.item_count==original_count,"Actual native first-row click still selects original logical item after adding X")
 	point(disabled.get_global_rect().get_center())
 	await frames()
 	check(disabled.get_draw_mode()==BaseButton.DRAW_DISABLED,"Disabled item retains disabled style")

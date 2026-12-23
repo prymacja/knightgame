@@ -90,12 +90,13 @@ func run()->void:
 				var torso_y:=roundi(float(r.j.torso.y))+Female.ANCHOR.y+1
 				var torso_x:=roundi(float(r.j.torso.x))+Female.ANCHOR.x
 				if heading in [1,2,3]:
-					# Upper chest, below the neckline, remains dress with
-					# at most two single-pixel suspender lines.
-					for y in range(torso_y-2,torso_y+3):
+					# Upper neckline still exposes at most two one-pixel
+					# straps; the bib now covers the bust beneath it.
+					for y in range(torso_y-2,torso_y+1):
 						straps=straps and int(row_counts.get(y,0))<=2
 					if not str(garment).begins_with("nun_") and heading==2 and clip!="Pray":
-						straps=straps and not apron.has(Vector2i(torso_x,torso_y+1)) and mat_eq(r.relief.get_pixel(torso_x,torso_y+1),Female.CLOTH_MAT)
+						straps=straps and not apron.has(Vector2i(torso_x,torso_y)) and mat_eq(r.relief.get_pixel(torso_x,torso_y),Female.SKIN_MAT)
+						straps=straps and apron.has(Vector2i(torso_x,torso_y+1))
 					# Rectangular panel is at most five native pixels wide.
 					var rows_with_margins:=0
 					for y in range(torso_y+9,torso_y+13 if clip=="Pray" else torso_y+16):
@@ -121,9 +122,7 @@ func run()->void:
 	await process_frame
 	studio._set_body_type("female")
 	studio.playing=false
-	var apron_picker:OptionButton=studio.female_clothes.get_child(3).get_child(1)
-	apron_picker.select(1)
-	apron_picker.item_selected.emit(1)
+	studio.layer_selectors["female_body"].select_layer("apron",true)
 	check(studio.motion_values==["Idle","Walk","Pray"],"Actual female selector includes Idle")
 	studio.motion_picker.select(0)
 	studio.motion_picker.item_selected.emit(0)

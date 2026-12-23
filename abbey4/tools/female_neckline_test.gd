@@ -49,7 +49,8 @@ func run()->void:
 				var fore:=Vector2(r.j.fore)
 				var rear:=fore.y<-.4
 				var forward:=Vector2.UP if rear else fore
-				var cx:=roundi(forward.x*1.4)
+				var profile:=absf(forward.x)>.95
+				var cx:=roundi(forward.x*(2. if profile else 1.4))
 				# The actual frontal view must expose skin and a colored
 				# dress row; no leftover linen panel at the neckline.
 				if heading==2 and clip!="Pray":
@@ -62,9 +63,11 @@ func run()->void:
 				if rear:
 					modest_rear=modest_rear and mat_eq(material_at(r,torso+Vector2(0,-2)),Female.SKIN_MAT) and mat_eq(material_at(r,torso+Vector2(0,0)),Female.CLOTH_MAT)
 				else:
-					for y in range(-3,1):
+					for y in range(-3,0 if profile else 1):
 						opening=opening and mat_eq(material_at(r,torso+Vector2(cx,y)),Female.SKIN_MAT)
-					border=border and mat_eq(material_at(r,torso+Vector2(cx,1)),Female.CLOTH_MAT)
+					border=border and mat_eq(material_at(r,torso+Vector2(cx,0 if profile else 1)),Female.CLOTH_MAT)
+					if profile:
+						border=border and mat_eq(material_at(r,torso+Vector2(-signf(fore.x),-4)),Female.CLOTH_MAT)
 				r.look.garment="nun_habit_black"
 				r.pixels.fill(Color.TRANSPARENT)
 				r.relief.fill(Color.TRANSPARENT)
@@ -128,9 +131,7 @@ func run()->void:
 	await capture("female-neckline-profile-studio.png")
 	studio.heading=2
 	studio.direction.select(2)
-	var apron_picker:OptionButton=studio.female_clothes.get_child(3).get_child(1)
-	apron_picker.select(1)
-	apron_picker.item_selected.emit(1)
+	studio.layer_selectors["female_body"].select_layer("apron",true)
 	studio._process(0.)
 	await capture("female-neckline-apron-studio.png")
 	check(Store.export_inventory(demo.inventory)==old_profile and live.player==old_player,"Actual Studio neckline rendering leaves live profile, equipment and player unchanged")

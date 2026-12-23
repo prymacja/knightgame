@@ -39,6 +39,11 @@ static func button(fill:=BUTTON,border:=EDGE)->StyleBoxFlat:
 # A flat interior, with no freestanding ornament pixels. Only the rim is bevelled.
 const BUTTON_NATIVE:=Vector2i(16,17)
 const COMPACT_NATIVE:=Vector2i(16,13)
+const TAPER_NATIVE:=4
+const TAPER_SLICE:=10.
+const DROPDOWN_PAD:=14.
+const DROPDOWN_ARROW_MARGIN:=12
+const DROPDOWN_HEADER:=38.
 static var _button_textures:Dictionary={}
 
 static func _pointed_mask(p:Vector2i,native_size:Vector2i,taper:int)->bool:
@@ -48,7 +53,7 @@ static func _pointed_mask(p:Vector2i,native_size:Vector2i,taper:int)->bool:
 
 static func _pointed_frame(fill:Color,border:Color,compact:bool)->StyleBoxTexture:
 	var native_size:=COMPACT_NATIVE if compact else BUTTON_NATIVE
-	var taper:=4 if compact else 6
+	var taper:=TAPER_NATIVE
 	var key:=Vector3i(fill.to_rgba32(),border.to_rgba32(),int(compact))
 	if not _button_textures.has(key):
 		var native:=Image.create_empty(native_size.x,native_size.y,false,Image.FORMAT_RGBA8)
@@ -68,7 +73,7 @@ static func _pointed_frame(fill:Color,border:Color,compact:bool)->StyleBoxTextur
 		_button_textures[key]=ImageTexture.create_from_image(native)
 	var out:=StyleBoxTexture.new()
 	out.texture=_button_textures[key]
-	for side in [SIDE_LEFT,SIDE_RIGHT,SIDE_TOP,SIDE_BOTTOM]:out.set_texture_margin(side,10. if compact else 14.)
+	for side in [SIDE_LEFT,SIDE_RIGHT,SIDE_TOP,SIDE_BOTTOM]:out.set_texture_margin(side,TAPER_SLICE)
 	out.content_margin_left=8. if compact else 10.
 	out.content_margin_right=8. if compact else 10.
 	out.content_margin_top=3.
@@ -85,6 +90,22 @@ static func pointed_button(fill:=BUTTON,border:=EDGE)->StyleBoxTexture:
 static func pointed_compact(fill:=BUTTON,border:=EDGE)->StyleBoxTexture:
 	return _pointed_frame(fill,border,true)
 
+static func dropdown_button(fill:=BUTTON,border:=EDGE)->StyleBoxTexture:
+	var frame:=pointed_button(fill,border)
+	frame.content_margin_left=DROPDOWN_PAD
+	frame.content_margin_right=DROPDOWN_PAD
+	return frame
+
+static var _arrow:ImageTexture
+static func _dropdown_arrow()->ImageTexture:
+	if _arrow!=null:return _arrow
+	var native:=Image.create_empty(7,5,false,Image.FORMAT_RGBA8)
+	# A five-row stepped arrow, two logical screen pixels per native cell.
+	for y in 4:
+		for x in range(y,7-y):native.set_pixel(x,y,GOLD if y>0 else INK)
+	native.resize(14,10,Image.INTERPOLATE_NEAREST)
+	_arrow=ImageTexture.create_from_image(native)
+	return _arrow
 static func pointed_focus()->StyleBoxTexture:
 	return pointed_button(Color.TRANSPARENT,Color("9d865a"))
 
@@ -100,7 +121,18 @@ static func _icon(fill:Color,outline:Color)->Texture2D:
 	im.fill_rect(Rect2i(2,2,6,10),fill)
 	return ImageTexture.create_from_image(im)
 
+static func _check_icon(selected:bool,disabled:=false)->ImageTexture:
+	var native:=Image.create_empty(10,10,false,Image.FORMAT_RGBA8)
+	var rim:=MUTED if disabled else GOLD
+	native.fill_rect(Rect2i(1,1,8,8),rim)
+	native.fill_rect(Rect2i(2,2,6,6),WELL)
+	if selected:
+		for cell:Vector2i in [Vector2i(3,5),Vector2i(4,6),Vector2i(5,5),Vector2i(6,4),Vector2i(7,3)]:
+			native.set_pixelv(cell,rim)
+	native.resize(20,20,Image.INTERPOLATE_NEAREST)
+	return ImageTexture.create_from_image(native)
 static func make(base_size:int=18)->Theme:
+	_watch_dropdowns()
 	var result:=Theme.new()
 	result.default_font=FONT
 	result.default_font_size=base_size
@@ -118,6 +150,23 @@ static func make(base_size:int=18)->Theme:
 			result.set_color(key,control_type,INK)
 		result.set_color("font_pressed_color",control_type,GOLD)
 		result.set_color("font_disabled_color",control_type,MUTED)
+	# Options have their own larger text/arrow gutter; ordinary buttons and
+	# small compact swatches retain their original minimum content margins.
+	result.set_stylebox("normal","OptionButton",dropdown_button())
+	result.set_stylebox("hover","OptionButton",dropdown_button(HOVER,GOLD))
+	result.set_stylebox("pressed","OptionButton",dropdown_button(SELECTED,GOLD))
+	result.set_stylebox("hover_pressed","OptionButton",dropdown_button(Color("51442e"),GOLD))
+	result.set_stylebox("disabled","OptionButton",dropdown_button(Color("222322"),Color("494335")))
+	result.set_stylebox("focus","OptionButton",dropdown_button(Color.TRANSPARENT,Color("9d865a")))
+	result.set_constant("arrow_margin","OptionButton",DROPDOWN_ARROW_MARGIN)
+	result.set_constant("h_separation","OptionButton",8)
+	result.set_icon("arrow","OptionButton",_dropdown_arrow())
+	# Explicit native gold outlined toggles remain readable in compact
+	# multiselect rows, including the otherwise faint unchecked state.
+	for key in ["checked","unchecked","radio_checked","radio_unchecked","checked_disabled","unchecked_disabled","radio_checked_disabled","radio_unchecked_disabled"]:
+		var selected:bool=not String(key).contains("unchecked")
+		result.set_icon(key,"CheckBox",_check_icon(selected,String(key).ends_with("disabled")))
+	result.set_constant("h_separation","CheckBox",8)
 	result.set_stylebox("panel","PanelContainer",window())
 	result.set_stylebox("panel","Panel",window())
 	var field:=pointed_compact(WELL,EDGE)
@@ -158,8 +207,8 @@ static func make(base_size:int=18)->Theme:
 	result.set_color("font_selected_color","ItemList",INK)
 	result.set_color("font_hovered_selected_color","ItemList",INK)
 	result.set_stylebox("focus","ItemList",_focus())
-	var popup:=window(14.)
-	popup.content_margin_left=14.
+	var popup:=window(DROPDOWN_PAD)
+	popup.content_margin_left=DROPDOWN_PAD
 	result.set_stylebox("panel","PopupMenu",popup)
 	var popup_hover:=pointed_compact(HOVER,GOLD)
 	popup_hover.set_content_margin_all(0.)
@@ -198,6 +247,109 @@ static func make(base_size:int=18)->Theme:
 		for state in ["grabber","grabber_highlight","grabber_pressed"]: result.set_stylebox(state,t,grab)
 	return result
 
+# Native dropdown header closes the real PopupMenu without adding an item,
+# changing logical item indices, or interfering with its ordinary navigation.
+class PopupClose extends Button:
+	var owner_popup:PopupMenu
+	var armed:=false
+	var hovered:=false
+	var normal_style:StyleBoxTexture
+	var hover_style:StyleBoxTexture
+	func update_hover(on:bool)->void:
+		if hovered==on:return
+		hovered=on
+		add_theme_stylebox_override("normal",hover_style if on else normal_style)
+	func reset()->void:
+		armed=false
+		update_hover(false)
+	func place()->void:
+		if not is_instance_valid(owner_popup):return
+		position=Vector2(maxf(6.,float(owner_popup.size.x)-size.x-8.),6.)
+	func _input(event:InputEvent)->void:
+		if not is_instance_valid(owner_popup) or not owner_popup.visible:return
+		if event is InputEventMouseMotion:
+			update_hover(get_global_rect().has_point(event.position))
+		elif event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
+			var inside:=get_global_rect().has_point(event.position)
+			if event.pressed and inside:
+				armed=true
+				owner_popup.set_input_as_handled()
+			elif not event.pressed and armed:
+				armed=false
+				owner_popup.set_input_as_handled()
+				if inside:owner_popup.hide()
+
+static var _dropdown_tree:WeakRef
+
+static func _watch_dropdowns()->void:
+	var tree:=Engine.get_main_loop() as SceneTree
+	if tree==null:return
+	if _dropdown_tree!=null and _dropdown_tree.get_ref()==tree:return
+	_dropdown_tree=weakref(tree)
+	tree.node_added.connect(_on_dropdown_node)
+
+static func _on_dropdown_node(node:Node)->void:
+	if node is OptionButton: decorate_option.call_deferred(node)
+
+static func _configure_close(close:Button)->void:
+	close.text="X"
+	close.focus_mode=Control.FOCUS_NONE
+	close.custom_minimum_size=Vector2(32,28)
+	close.size=Vector2(32,28)
+	close.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	close.add_theme_font_override("font",FONT)
+	close.add_theme_font_size_override("font_size",18)
+	close.add_theme_color_override("font_color",INK)
+	close.add_theme_color_override("font_hover_color",INK)
+	for state in ["normal","hover","pressed","focus"]:
+		var frame:=pointed_compact(SELECTED if state=="pressed" else (HOVER if state=="hover" else BUTTON),GOLD if state!="normal" else EDGE)
+		frame.set_content_margin_all(0.)
+		close.add_theme_stylebox_override(state,frame)
+
+# Normal Control button for custom multiselect Panel popups; callers attach
+# it to their corner and connect .pressed to the appropriate close action.
+static func dropdown_close_button()->Button:
+	var close:=Button.new()
+	_configure_close(close)
+	return close
+
+static func decorate_option(option:OptionButton)->void:
+	if not is_instance_valid(option) or not option.is_inside_tree() or option.has_meta("native_dropdown_close"):return
+	# Keep the visual arrow and text fully inside both tapered shoulders,
+	# even where a particular menu supplied its own palette-specific frame.
+	for state in ["normal","hover","pressed","hover_pressed","disabled","focus"]:
+		var source:=option.get_theme_stylebox(state)
+		if source==null:continue
+		var frame:=source.duplicate() as StyleBox
+		frame.content_margin_left=maxf(DROPDOWN_PAD,frame.content_margin_left)
+		frame.content_margin_right=maxf(DROPDOWN_PAD,frame.content_margin_right)
+		option.add_theme_stylebox_override(state,frame)
+	option.add_theme_constant_override("arrow_margin",DROPDOWN_ARROW_MARGIN)
+	option.add_theme_constant_override("h_separation",8)
+	option.add_theme_icon_override("arrow",_dropdown_arrow())
+	option.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	var popup:=option.get_popup()
+	var panel:=popup.get_theme_stylebox("panel").duplicate() as StyleBox
+	panel.content_margin_top=maxf(DROPDOWN_HEADER, panel.content_margin_top)
+	panel.content_margin_left=maxf(DROPDOWN_PAD,panel.content_margin_left)
+	panel.content_margin_right=maxf(DROPDOWN_PAD,panel.content_margin_right)
+	popup.add_theme_stylebox_override("panel",panel)
+	var close:=PopupClose.new()
+	close.owner_popup=popup
+	_configure_close(close)
+	close.normal_style=close.get_theme_stylebox("normal") as StyleBoxTexture
+	close.hover_style=close.get_theme_stylebox("hover") as StyleBoxTexture
+	close.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	popup.add_child(close)
+	# GamePointer's separate popup viewport preprocessor must see adjusted
+	# relative mouse events first. Keep its foreground/input plane last.
+	popup.move_child(close,0)
+	popup.size_changed.connect(close.place)
+	popup.about_to_popup.connect(func():close.place.call_deferred())
+	popup.visibility_changed.connect(close.reset)
+	close.place.call_deferred()
+	option.set_meta("native_dropdown_close",close)
+
 static func heading(control:Control, size_px:int=30)->void:
 	control.add_theme_font_override("font",HEADER)
 	control.add_theme_font_size_override("font_size",maxi(28,size_px))
@@ -205,3 +357,4 @@ static func heading(control:Control, size_px:int=30)->void:
 static func attach(menu_root:Control)->void:
 	# Native nearest sampling, no additional hover overlay or input node.
 	menu_root.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	_watch_dropdowns()

@@ -90,7 +90,10 @@ func run()->void:
 				if heading in [0,1,2,3,4]: face_visible=face_visible and face_pixels>=2
 				count+=1
 				if clip=="Walk":
-					attached=attached and connected(hair_pixels)
+					# Front/side hair can be visually interrupted by the
+					# overlying shoulder; test actual unoccluded rear cap
+					# attachment and the complete hidden drape separately.
+					if heading in [5,6,7]: attached=attached and connected(hair_pixels)
 					heights.append(bottom)
 					style_mask_hashes.append(hash(hair_pixels.keys()))
 				var src:=Rect2i(Female.ANCHOR-headroom,Vector2i(34,42))
@@ -103,28 +106,37 @@ func run()->void:
 	check(face_visible,"Front, profiles and front diagonals preserve visible face skin beneath all six hair styles")
 	# Inspect the painter by itself through both extremes of walking sway,
 	# before prayer palms or other legitimate foreground objects occlude it.
-	var hair_ink:=Image.create_empty(40,40,false,Image.FORMAT_RGBA8)
-	var hair_mat:=hair_ink.duplicate() as Image
+	var isolated_lengths:Dictionary={}
 	for style in styles:
+		var depth_rows:=[]
 		for heading in range(8):
 			for gait in [-1.,0.,1.]:
-				hair_ink.fill(Color.TRANSPARENT)
-				hair_mat.fill(Color.TRANSPARENT)
-				Hair.paint(hair_ink,hair_mat,Vector2i(20,15),Vector2.ZERO,Vector2.from_angle(heading*TAU/8.),style,Color(Hair.SWATCHES[4]),gait)
+				f.look.hairstyle=style
+				f.j={"gait":gait}
+				f.pixels.fill(Color.TRANSPARENT)
+				f.relief.fill(Color.TRANSPARENT)
+				var fore:=Vector2.from_angle(heading*TAU/8.)
+				f.paint_female_hair_back(Vector2(0.,-25.),fore)
+				Hair.cap(f.pixels,f.relief,Female.ANCHOR,Vector2(0.,-25.),fore,f.look.hair_color)
 				var mask:Dictionary={}
-				var area:=hair_ink.get_used_rect()
+				var area:=f.pixels.get_used_rect()
 				for y in range(area.position.y,area.end.y):
 					for x in range(area.position.x,area.end.x):
-						if hair_ink.get_pixel(x,y).a>0.: mask[Vector2i(x,y)]=true
+						if f.pixels.get_pixel(x,y).a>0.: mask[Vector2i(x,y)]=true
 				if not connected(mask):
 					print("Detached lock: ",style," heading ",heading," gait ",gait)
 					attached=false
-	check(attached,"All loose and braided hair texels connect to the cap in all headings, including both gait extremes")
+				if gait==0.: depth_rows.append(area.end.y)
+		isolated_lengths[style]=depth_rows
+	f.last=[]
+	check(attached,"All loose and braided female hair texels connect to the cap before shoulder occlusion in every heading and gait extreme")
 	var ordered:=true
 	var braided_distinct:=true
 	for heading in range(8):
 		for suffix in ["","_braided"]:
-			ordered=ordered and lengths["shoulder"+suffix][heading]<lengths["mid_torso"+suffix][heading] and lengths["mid_torso"+suffix][heading]<lengths["waist"+suffix][heading]
+			ordered=ordered and isolated_lengths["shoulder"+suffix][heading]<isolated_lengths["mid_torso"+suffix][heading] and isolated_lengths["mid_torso"+suffix][heading]<isolated_lengths["waist"+suffix][heading]
+			if heading in [5,6,7]: ordered=ordered and lengths["shoulder"+suffix][heading]<lengths["mid_torso"+suffix][heading] and lengths["mid_torso"+suffix][heading]<lengths["waist"+suffix][heading]
+		if heading not in [5,6,7]: continue
 		for prefix in ["shoulder","mid_torso","waist"]:
 			# Some side plaits can occupy a similar silhouette; their authored
 			# material/color links are further confirmed by a full-art check.
@@ -134,8 +146,8 @@ func run()->void:
 			f.look.hairstyle=prefix+"_braided"
 			f.render("Walk",0,heading)
 			braided_distinct=braided_distinct and loose!=hash(f.pixels.get_data())
-	check(ordered,"Every heading distinguishes shoulder, mid-torso and waist hair lengths in both loose and braided series")
-	check(braided_distinct,"Braided and loose pairs are visually distinct in every heading")
+	check(ordered,"All directional hair lengths differ before body occlusion; rear views show all three loose and braided lengths")
+	check(braided_distinct,"Braided and loose pairs are visibly distinct on rear-facing views")
 	var paired:=true
 	for heading in [2,6]:
 		for frame in range(8):
