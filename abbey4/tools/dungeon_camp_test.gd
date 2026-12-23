@@ -1,5 +1,6 @@
 extends SceneTree
 const TorchFlame = preload("res://torch_flame.gd")
+const CampFlame = preload("res://camp_flame.gd")
 
 var failures:=0
 var checks:=0
@@ -53,12 +54,12 @@ func _test()->void:
 			if a.a!=b.a or a.a not in [0.,1.]: alpha_ok=false
 			if a!=b: changed+=1
 	check(alpha_ok and changed>30,"Unlit and lit fire share stable opaque ground, with energized ember pixels")
-	var flame=preload("res://art/dungeon_props/camp_flame.png")
+	var flame=CampFlame.ATLAS
 	var pixels:=flame.get_image()
 	var all_frames:Dictionary={}
-	var frame_art_ok:=pixels.get_size()==Vector2i(36*8,30)
-	for frame in range(8):
-		var cell:=pixels.get_region(Rect2i(frame*36,0,36,30))
+	var frame_art_ok:=pixels.get_size()==Vector2i(36*32,30*48)
+	for frame in range(CampFlame.BANKS*CampFlame.BANK_LENGTH):
+		var cell:=pixels.get_region(CampFlame.rect_at(frame))
 		var box:=cell.get_used_rect()
 		var hot:=0
 		var pale:=0
@@ -67,13 +68,35 @@ func _test()->void:
 			for x in range(cell.get_width()):
 				var c:=cell.get_pixel(x,y)
 				if c.a not in [0.,1.]: frame_art_ok=false
+				if c.a==0.: cell.set_pixel(x,y,Color(0,0,0,0))
 				if c.a==1.:
 					opaque+=1
 					if c.r>.92 and c.g>.65: hot+=1
 					if c.r>.92 and c.g>.91: pale+=1
-		frame_art_ok=frame_art_ok and box.size.x>=20 and box.size.x<=26 and box.size.y>=23 and box.size.y<=30 and hot>=120 and pale>=10 and pale<35 and opaque<box.size.x*box.size.y*.70
+		frame_art_ok=frame_art_ok and box.size.x>=20 and box.size.x<=30 and box.size.y>=20 and box.size.y<=30 and hot>=65 and pale<50 and opaque<box.size.x*box.size.y*.72
 		all_frames[cell.get_data()]=true
-	check(frame_art_ok and all_frames.size()==8,"Eight distinct 36x30 native, compact asymmetric cells with tattered gaps and small hot cores")
+	check(frame_art_ok and all_frames.size()>=1533,"1536 native 36x30 cells, at least 1533 distinct; ragged gaps, compact flame body and bounded hot cores")
+	var seam:=pixels.get_region(CampFlame.rect_at(0))
+	var seam_ok:=true
+	for bank in range(CampFlame.BANKS):
+		var next_seam:=pixels.get_region(CampFlame.rect_at(bank*CampFlame.BANK_LENGTH))
+		for y in range(CampFlame.CELL.y):
+			for x in range(CampFlame.CELL.x):
+				var a:=seam.get_pixel(x,y)
+				var b:=next_seam.get_pixel(x,y)
+				# Godot's alpha-border import may modify RGB under fully
+				# transparent pixels; visible colors must match exactly.
+				if a.a!=b.a or (a.a>0. and a!=b): seam_ok=false
+	check(seam_ok,"Every turbulence bank shares the same coherent transition frame")
+	var banks:Dictionary={}
+	var never_repeated:=true
+	var last:=-1
+	for epoch in range(128):
+		var next:=CampFlame.bank_at(epoch,42)
+		never_repeated=never_repeated and next!=last
+		banks[next]=true
+		last=next
+	check(banks.size()==CampFlame.BANKS and never_repeated,"Seeded playback chooses all four banks and never repeats adjacent banks")
 
 	change_scene_to_file("res://game_flow.tscn")
 	await process_frame

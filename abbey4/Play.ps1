@@ -126,6 +126,7 @@ try {
         Write-Host 'Checking combined combat and equipment expansion...'
         Invoke-GodotCheck 'Major expansion integration check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/major_expansion_integration.gd') 'Major expansion integration failures 0'
         Invoke-GodotCheck 'Spear/mace live contact check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/spear_mace_test.gd', '--', '--live-only') '; failures 0'
+        Invoke-GodotCheck 'Spear carry and low thrust raster check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/thrust_pose_test.gd') 'failures 0'
         Invoke-GodotCheck 'Mounted lantern art and light check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/mounted_lantern_test.gd') 'Mounted lantern failures 0'
         Write-Host 'Checking surface travel and inventory spawner...'
         Invoke-GodotCheck 'Surface travel check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/surface_travel_test.gd') 'Surface travel audit failures 0'

@@ -7,6 +7,7 @@ signal dungeon_anchor_requested(index: int)
 
 const Rig = preload("res://wardrobe.gd")
 const Torch = preload("res://torch_flame.gd")
+const CampFlame = preload("res://camp_flame.gd")
 const FONT = preload("res://interface_font.tres")
 const NATIVE := Vector2i(160,90)
 const KNIGHT_AT := Vector2i(53,58)
@@ -119,7 +120,7 @@ func _ready() -> void:
 	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	if dungeon_stage==null:
 		ground=make_ground(seed_value,minutes)
-		flame_image=Torch.pigments()
+		flame_image=CampFlame.ATLAS.get_image()
 		spark_image=Torch.SPARKS.get_image()
 		var image:=render_native_frame(0.)
 		scene_art=ImageTexture.create_from_image(image)
@@ -335,7 +336,7 @@ func _light_knight(image:Image)->void:
 
 func render_native_frame(clock:float)->Image:
 	if ground==null: ground=make_ground(seed_value,minutes)
-	if flame_image==null: flame_image=Torch.pigments()
+	if flame_image==null: flame_image=CampFlame.ATLAS.get_image()
 	if spark_image==null: spark_image=Torch.SPARKS.get_image()
 	var result:=ground.duplicate() as Image
 	result.resize(NATIVE.x*2,NATIVE.y*2,Image.INTERPOLATE_NEAREST)
@@ -347,17 +348,13 @@ func render_native_frame(clock:float)->Image:
 	var knight_image:=rig.fine_pixels()
 	_light_knight(knight_image)
 	_composite(result,knight_image,Rect2i(Vector2i.ZERO,knight_image.get_size()),(KNIGHT_AT-rig.ANCHOR)*2)
-	# Bonfire is made from overlapping *native* tongues, not a single
-	# scaled-up torch. Offset/phases animate independently.
-	var cell:=Torch.CELL
-	var flames:=[Vector2i(-9,0),Vector2i(8,0),Vector2i(-5,-4),Vector2i(4,-3),Vector2i(0,-8),Vector2i(1,1)]
-	for index in flames.size():
-		var frame:=Torch.frame_at(clock+float(index)*.16)
-		var layer:=flame_image.get_region(Rect2i(Vector2i(frame*cell.x,0),cell))
-		layer.resize(cell.x*2,cell.y*2,Image.INTERPOLATE_NEAREST)
-		var pos:Vector2i=FIRE_AT+flames[index]-Torch.CORE
-		_composite(result,layer,Rect2i(Vector2i.ZERO,layer.get_size()),pos*2)
-	for spark in Torch.mounted_sparks(clock,seed_value,FIRE_AT*2):
+	# Same native-pitch turbulent campfire as the dungeon, anchored
+	# precisely over the surface hearth. The scene uses double-size
+	# nearest pixels except for the fine heraldry readback.
+	var layer:=flame_image.get_region(CampFlame.source_at(clock,seed_value))
+	layer.resize(CampFlame.CELL.x*2,CampFlame.CELL.y*2,Image.INTERPOLATE_NEAREST)
+	_composite(result,layer,Rect2i(Vector2i.ZERO,layer.get_size()),(FIRE_AT-CampFlame.HEARTH)*2)
+	for spark in CampFlame.sparks(clock,seed_value,FIRE_AT*2):
 		var pos:=Vector2i(spark.position/2.)*2
 		var tint:=spark_image.get_pixel(spark.tone,0)
 		var rect:=Rect2i(pos,Vector2i(2,2)).intersection(Rect2i(Vector2i.ZERO,result.get_size()))

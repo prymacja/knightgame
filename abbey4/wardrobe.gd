@@ -157,6 +157,7 @@ static var head_path_cache:Dictionary={}
 # Latest retained canonical sample (the lingering ink). The first fresh
 # sample for a cell is separately encoded in the one-shot motion plane.
 var mace_samples:Dictionary={}
+var primary_arm_pose:Dictionary={}
 var strike_grip := Vector2.ZERO
 var strike_tip := Vector2.ZERO
 var torch_angle := 0.
@@ -622,13 +623,13 @@ func _paint_sweep() -> void:
 		if i%8==0: pixel(tip-v*(width+1.),"j")
 	trail=false
 
-# Native one-hand spearhead: seven stepped steel rows from sharp tip
+# Native one-hand spearhead: seven narrow stepped steel rows from sharp tip
 # to socket, with a bright spine and dull asymmetric blade lip. Each
 # projection samples the leaf on the original integer sprite grid.
 func spear_head_cells(tip:Vector2,dir:Vector2) -> Dictionary:
 	var result:Dictionary={}
 	var normal:=dir.orthogonal()
-	var rows := ["l","pmp","smlmp","stlps","tmp","m","s"]
+	var rows := ["l","m","plm","slp","tmp","m","s"]
 	for y in rows.size():
 		var row:String=rows[y]
 		for x in row.length():
@@ -1120,6 +1121,44 @@ func draw_mounted_lantern() -> void:
 				surface.set_pixelv(at,TorchFlame.HOT_MATERIAL)
 		)
 
+# The rear carry is deliberately not the sword's down-sloping rest
+# vector: that projection foreshortened the spear into a stub. Keep a
+# long narrow shaft in all three northern views. Canonical right-hand
+# north tips slightly right; render() mirrors the entire left-hand pose.
+func rest_spear_axis(fore:Vector2, sword_axis:Vector2) -> Vector2:
+	if fore.y<-.3:
+		if absf(fore.x)<.01: return Vector2(.10,-1.).normalized()*32.5
+		return fore.normalized()*33.5
+	return sword_axis
+
+# Keep the shoulder anchored to the ribcage and articulate the two arm
+# segments independently. The elbow moves backwards first, then the
+# forearm and upper arm unfold into one low forward line. The y
+# foreshortening affects the arm only, not the actual facing of the tip.
+# No overhead windup and no knife-like swing through the helmet.
+func low_thrust_pose(start:Vector2,rest_grip:Vector2,rest_axis:Vector2) -> Dictionary:
+	var f:float=j.frame
+	var fore:Vector2=j.fore
+	var plan:=Vector2(fore.x,fore.y*.42)
+	var bend:=smoothstep(0.,3.,f)
+	var extension:=smoothstep(3.,6.,f)
+	var recovery:=smoothstep(9.,13.,f)
+	var rest_elbow:=start.lerp(rest_grip,.52)+Vector2(0,2.)
+	if northwest_heater() and not mirror: rest_elbow=j.torso+Vector2(1.,3.)
+	var drawn_elbow:=start-plan*6.+Vector2(0,4.5)
+	var drawn_grip:=start+plan*1.4+Vector2(0,5.)
+	var extended_grip:=start+plan*12.5+Vector2(0,3.8+maxf(0.,-fore.y)*1.6)
+	var extended_elbow:=start.lerp(extended_grip,.52)+Vector2(0,.35)
+	var elbow:=rest_elbow.lerp(drawn_elbow,bend).lerp(extended_elbow,extension).lerp(rest_elbow,recovery)
+	var grip:=rest_grip.lerp(drawn_grip,bend).lerp(extended_grip,extension).lerp(rest_grip,recovery)
+	var pointed:=fore*36.16
+	# Rotate towards the facing rather than blending opposing vectors to
+	# zero. Once pointed forward at frame 3, the weapon retains this
+	# exact projected length through extension: only the grip advances.
+	var turn:=bend*(1.-recovery)
+	var axis:=Vector2.from_angle(lerp_angle(rest_axis.angle(),pointed.angle(),turn))*lerpf(rest_axis.length(),pointed.length(),turn)
+	return {"elbow":elbow,"grip":grip,"axis":axis}
+
 func held(item: String,p: Vector2,axis: Vector2,far: bool, striking:=false) -> void:
 	var dir:=axis.normalized()
 	match item:
@@ -1290,7 +1329,23 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 	var carry:=Vector2(outward.x*7.+j.fore.x*6.,-6.+outward.y*2.)
 	if item=="torch" and absf(j.fore.x)>.99: carry.x+=j.fore.x*3.
 	var elbow: Vector2
-	if cover_pose:
+	var low_jab:bool=side==1 and j.clip=="Jab" and item in ["sword","spear"]
+	if side==1 and item=="spear" and not j.cut and not raised and not cover_pose and j.clip!="Fall":
+		blade=rest_spear_axis(j.fore,blade)
+	if low_jab:
+		# Undo only the generic strike shoulder displacement. The body,
+		# feet, opposing shield, and existing attack timing are unchanged.
+		start=j.hand-j.fore*(4.5*smoothstep(3.,6.,j.frame)*(1.-smoothstep(9.,13.,j.frame)))
+		var rest_grip:Vector2=start+Vector2(j.right.x*4.1,7.3+j.fore.y*1.1)+j.fore*1.4
+		if northwest_heater() and not mirror: rest_grip.x=minf(rest_grip.x,j.torso.x+3.)
+		var rest_axis:Vector2=(j.fore*Vector2(1.,.51)+Vector2(0.,.86))*(26./sqrt(2.))
+		if j.side==12: rest_axis=Vector2(10.,7.5)
+		if item=="spear": rest_axis=rest_spear_axis(j.fore,rest_axis)/1.33*1.42
+		var jab:=low_thrust_pose(start,rest_grip,rest_axis)
+		grip=jab.grip
+		elbow=jab.elbow
+		blade=jab.axis
+	elif cover_pose:
 		# High guard. Fists at cheek height, elbows tucked over the ribs.
 		grip=j.neck+j.fore*3.5+j.right*side*3.7+Vector2(0,2.5)
 		elbow=j.torso+j.right*side*4.+j.fore*2.+Vector2(0,5)
@@ -1315,6 +1370,8 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 			# the lower arm does not create a second protruding elbow.
 			if not mirror and not raised and (item in WEAPONS or item==""):
 				grip.x=minf(grip.x,j.torso.x+3.)
+	if side==1 and not undercoat:
+		primary_arm_pose={"shoulder":start,"elbow":elbow,"grip":grip,"axis":weapon_offset(item,blade)}
 	if side==1 and j.cut and not undercoat:
 		strike_grip=grip
 		strike_tip=flame_center(item,grip,blade) if item=="torch" else grip+weapon_offset(item,blade)

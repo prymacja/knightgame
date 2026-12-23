@@ -6,11 +6,8 @@ const DungeonProps=preload("res://dungeon_prop_art.gd")
 const PropShadowData=preload("res://prop_shadow_data.gd")
 const FIXTURE_RADII := {"candle": 82., "torch": 142., "brazier": 200., "campfire": 360.}
 const CAMP_POWER := 1.65
-const CAMP_FLAME = preload("res://art/dungeon_props/camp_flame.png")
-const CAMP_FLAME_FRAME := Vector2(36,30)
-const CAMP_FLAME_HEARTH_ROW := 26.
-const CAMP_FLAME_FRAMES := 8
-const CAMP_FLAME_FPS := 14.
+const CampFlame = preload("res://camp_flame.gd")
+const CAMP_FLAME_FPS := CampFlame.FPS
 const CAMP_EMITTER_HEIGHT := 30.
 const CANDLE_WICKS := [16.,14.,10.]
 const EYE_HEIGHT := 224.
@@ -864,19 +861,15 @@ func _fixture_wick(fixture: Dictionary, foot: Vector2) -> Vector2:
 
 func draw_prop_flame(canvas, foot: Vector2, prop: Dictionary) -> void:
 	if prop.kind in ["camp","camp_flame"]:
-		# Seven overlapping turbulent tongues have their roots across
-		# the hearth. The center row aligns with the ground decal anchor;
-		# the shader's flame material keeps the hot pigment self-luminous.
+		# Native turbulent volume; its hearth row aligns with the ground
+		# decal. The deterministic bank selection has no short repeat.
 		var t:float=camp_visual_clock if camp_zoom_active else clock
-		var frame:=posmod(floori(t*CAMP_FLAME_FPS),CAMP_FLAME_FRAMES)
-		var top:Vector2=(foot-Vector2(CAMP_FLAME_FRAME.x,CAMP_FLAME_HEARTH_ROW*2.)).snapped(Vector2(2,2))
-		canvas.draw_prop_sprite(CAMP_FLAME,Rect2(top,CAMP_FLAME_FRAME*2.),-1,Vector2.ONE,
-			Rect2(Vector2(frame*CAMP_FLAME_FRAME.x,0),CAMP_FLAME_FRAME),true)
-		# More than a torch: irregular sparks rise from seven separate roots with
-		# stable world anchors, including while the camp menu animates.
-		for offset:Vector2 in [Vector2(-14,-16),Vector2(-10,-28),Vector2(-4,-36),Vector2(0,-18),Vector2(4,-30),Vector2(10,-21),Vector2(14,-12)]:
-			for spark in TorchFlame.mounted_sparks(t,hash(Vector2i(foot+offset)),foot+offset):
-				canvas.draw_torch_spark(spark,-1,maxf(0.,foot.y-spark.position.y))
+		var seed_value:=hash(Vector2i(foot))
+		var top:Vector2=(foot-Vector2(CampFlame.HEARTH)*2.).snapped(Vector2(2,2))
+		canvas.draw_prop_sprite(CampFlame.ATLAS,Rect2(top,Vector2(CampFlame.CELL)*2.),-1,Vector2.ONE,
+			Rect2(CampFlame.source_at(t,seed_value)),true)
+		for spark in CampFlame.sparks(t,seed_value,foot):
+			canvas.draw_torch_spark(spark,-1,maxf(0.,foot.y-spark.position.y))
 		return
 	var fixture: Dictionary = prop.fixture
 	if fixture.kind=="candle":
