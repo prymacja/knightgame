@@ -11,6 +11,7 @@ const EquipmentData = preload("res://equipment_data.gd")
 const ActionHint=preload("res://action_hint.gd")
 const MenuTheme=preload("res://menu_theme.gd")
 const SettlementPopulation=preload("res://settlement_population.gd")
+const SurfaceParty=preload("res://surface_party.gd")
 const MAP_SIZE := Vector2(1280, 720)
 const WALK_SPEED := 215.0
 const INTERACTION_RADIUS := 112.0
@@ -37,6 +38,8 @@ var elapsed := 0.0
 var landmarks: Array = []
 var texture_marks: PackedVector2Array = []
 var inhabitants: SettlementPopulation
+var party:Array=[]
+var followers:=SurfaceParty.new()
 var font := preload("res://interface_font.tres")
 var prompt_layer: CenterContainer
 var pending_destination := ""
@@ -45,9 +48,10 @@ var shop_status: Label
 var buy_buttons := {}
 
 
-func configure(view_mode: String, shared_inventory: EquipmentData) -> void:
+func configure(view_mode: String, shared_inventory: EquipmentData, records:Array=[]) -> void:
 	mode = view_mode
 	inventory = shared_inventory
+	party=records
 
 
 func _ready() -> void:
@@ -79,7 +83,21 @@ func _ready() -> void:
 	for index in 210:
 		texture_marks.append(Vector2(rng.randf_range(35, map_extent.x - 35), rng.randf_range(115, 624)))
 	if mode=="town": _populate_settlement()
+	set_party(party)
 
+
+func _valid_party_position(at:Vector2)->bool:
+	return at.x>=50. and at.x<=map_extent.x-50. and at.y>=145. and at.y<=620.
+
+func set_party(records:Array)->void:
+	party=records
+	if mode=="shop": return
+	followers.set_party(party,player,facing,_valid_party_position)
+	queue_redraw()
+
+func _advance_party(delta:float)->void:
+	if not followers.actors.is_empty():
+		followers.advance(player,facing,delta,_valid_party_position)
 
 func _motion() -> Vector2:
 	return Vector2(
@@ -100,6 +118,7 @@ func _process(delta: float) -> void:
 		player = (player + motion * WALK_SPEED * delta).clamp(Vector2(50, 145), Vector2(map_extent.x - 50, 620))
 	camera_offset.x = clampf(player.x - MAP_SIZE.x * .5, 0., map_extent.x - MAP_SIZE.x)
 	elapsed += delta
+	_advance_party(delta)
 	if inhabitants!=null: inhabitants.advance(minf(delta,.1),player)
 	queue_redraw()
 
@@ -175,6 +194,7 @@ func _draw_settlement_scenery(_scenery:Dictionary)->void: pass
 
 func _draw_settlement()->void:
 	var ordered:Array[Dictionary]=[{"kind":"player","y":player.y}]
+	for actor:Dictionary in followers.actors: ordered.append({"kind":"follower","y":actor.position.y,"record":actor})
 	for marker:Dictionary in landmarks:
 		ordered.append({"kind":"marker","y":_marker_rect(marker.position).end.y,"record":marker})
 	for scenery:Dictionary in _settlement_scenery():
@@ -186,6 +206,7 @@ func _draw_settlement()->void:
 	for entry:Dictionary in ordered:
 		match entry.kind:
 			"player": _draw_knight()
+			"follower": followers.draw_actor(self,entry.record)
 			"inhabitant": inhabitants.draw_actor(self,entry.record)
 			"scenery": _draw_settlement_scenery(entry.record)
 			"marker":

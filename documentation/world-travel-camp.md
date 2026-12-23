@@ -16,7 +16,7 @@ The existing run clock (`run.minutes`) drives the permanent top-center date on b
 | Village D | east | 955, 521 | 1910, 1042 |
 | Village E | south | 577, 859 | 1154, 1718 |
 
-Approach a village and press Space/Enter or click its crossroads. The standard confirmation opens the shared `village_view.gd` local placeholder. Its stone-and-timber houses, native-pixel dirt track, provisioner marker and exit path are intentionally temporary. The provisioner opens the same real inventory-backed supplies menu as the town. The exit confirms before returning to the exact world coordinate from which the player entered, rather than snapping to the centre or the castle. Save state uses `run.location="village"`, `run.village_id`, `run.village_world_return` as a Vector2 and the ordinary `run.map_position` for the local map's current position. Old saves need no migration or schema/version changes.
+Approach a village and press Space/Enter or click its crossroads. The standard confirmation opens the shared `village_view.gd` local placeholder. Its stone-and-timber houses, native-pixel dirt track, provisioner marker, Tavern marker and exit path are intentionally temporary. The Tavern opens the shared recruitment/rest interface. The provisioner opens the same real inventory-backed supplies menu as the town. The exit confirms before returning to the exact world coordinate from which the player entered, rather than snapping to the centre or the castle. Save state uses `run.location="village"`, `run.village_id`, `run.village_world_return` as a Vector2 and the ordinary `run.map_position` for the local map's current position. Old saves need no migration or schema/version changes.
 
 ## Field camp
 
@@ -44,3 +44,40 @@ The [native fireplace artwork](dungeon-camp-preview.png) comprises paired 72×48
 The second fire refinement takes visual cues from [actual burning wood and overlapping flame tongues](https://unsplash.com/photos/burning-wood-during-night-time-ltHFSvnSvl8), not copied photographic pixels.
 
 The 43 headless checks exercise the actual flame frames and lamp registration, as well as C input, actual zoom and menu, environmental gating, no time drift, actual intermediate lowering and reverse rising, settled seated pose, held flame/lighting suppression, mounted-lantern retention, unchanged inventory and aiming direction, meal/rest and exact exit. The 46-check graphical run also samples the rendered blackout, verifies the actual native pigment through the formerly jittering bank seam (95 consecutive GPU transitions changed 111–173 visible texels when capturing two full banks), and measures the seated actor's fixture response: temporarily disabling only the actual bonfire fixture reduces the luminance of the same material-registered seated hero pixels, verifying that the lowered pose is properly illuminated. The graphical run supports an optional output directory after -- for actual rendered camp screenshots and a 96-frame sequence of the actual lit dungeon viewport around a bank handoff. The surface compositor regression also measures its cached steady-state cost against the 21 FPS frame budget.
+
+
+## Surface followers
+
+A run carries the same recruited living followers between Town, Village,
+World Map and field camp. `surface_party.gd` holds only presentation state:
+the run-owned ID, look, body and HP records remain the source of truth.
+The leader's actual traversed path is recorded as a bounded polyline; each
+follower is positioned at a fixed 48-world-unit arc-length interval, so
+the chain follows turns rather than diagonally chasing the next character.
+The trail stops when the leader stands still, rebuilds cleanly at a new
+map arrival, and respects the existing world boundary. A new recruit starts
+behind the current leader, while existing member IDs retain their cached
+poses and positions when the roster updates. Dead records are never drawn.
+
+The original male Wardrobe, female and elderly native rigs supply their own
+appearance, directional idle/walk silhouettes and shared ground pivots.
+Pose crops retain the same 2-unit native pixel pitch, including fine
+heraldry where present; only one missing pose is built per party update.
+Settlement followers sort individually with player, population and scenery;
+World Map followers merge independently by the ground depth of each prop.
+The decorative population generator and its RNG remain unchanged.
+
+Field camp composites up to eight standing followers facing the fire at
+separate foot anchors, while the player uses the existing seated transition.
+Followers have the same native camp lighting/contact shadows and hand-held
+gear is visually stowed; the static party is cached with the camp ground.
+The flame correctly overlays rear figures and is itself behind foreground
+figures. Camp entry, exit and resting do not change the surface party state.
+
+    godot --headless --path abbey4 --script res://tools/surface_party_test.gd
+
+This focused regression checks arc spacing, right-angle corners, roster
+updates, death filtering, empty-roster first hire, bounded pose caches, live
+Town/Village/World rendering, Tavern reachability, world border validity,
+native camp silhouette fit, cache retention and actual camp menu transition.
+The graphical variant captures four actual rendered scenes.

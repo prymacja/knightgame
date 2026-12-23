@@ -17,6 +17,7 @@ const ACTIONS: Array = [
 	["surface_interact","Enter nearby location",[[KEY_SPACE,0],[KEY_ENTER,0]],"surface"],
 	["surface_point","Click location / map edit",[[-MOUSE_BUTTON_LEFT,0],[]],"surface"],
 	["camp","Camp",[[KEY_C,0],[]],"both"],
+	["encounter","Wilderness encounter",[[KEY_V,0],[]],"surface"],
 	["survey","Dungeon survey",[[KEY_M,0],[]],"floor"],
 	["inventory","Equipment",[[KEY_E,0],[]],"all"],
 	["pause","Pause / back",[[KEY_ESCAPE,0],[]],"all"],
@@ -104,7 +105,7 @@ static func conflict(action:String,slot:int,pair:Array,table:Dictionary={})->Str
 static func set_slot(action:String,slot:int,pair:Array)->String:
 	if not bindings().has(action) or slot not in [0,1]: return "Invalid control."
 	var next:=normalize(pair)
-	if next.is_empty() and bindings()[action][1-slot].is_empty() and action not in ["pickup","loot_pointer","surface_point"]:
+	if next.is_empty() and bindings()[action][1-slot].is_empty() and action not in ["pickup","loot_pointer","surface_point","encounter"]:
 		return "Keep at least one binding for "+name_for(action)+"."
 	var issue:=conflict(action,slot,next)
 	if not issue.is_empty(): return issue
@@ -118,9 +119,13 @@ static func load_saved(saved)->void:
 			var slots=saved.get(action)
 			if not slots is Array or slots.size()!=2: continue
 			var pair:=[normalize(slots[0]),normalize(slots[1])]
-			if pair[0].is_empty() and pair[1].is_empty() and action not in ["pickup","loot_pointer","surface_point"]: continue
+			if pair[0].is_empty() and pair[1].is_empty() and action not in ["pickup","loot_pointer","surface_point","encounter"]: continue
 			if not supported(action,pair[0]) or not supported(action,pair[1]): continue
 			result[action]=pair
+		# Adding a new optional action must not discard an old player's
+		# remapped V. Unbind only the newly introduced default on collision.
+		if not saved.has("encounter") and not conflict("encounter",0,result.encounter[0],result).is_empty():
+			result.encounter=[[],[]]
 		for action:String in result:
 			for slot in 2:
 				if not conflict(action,slot,result[action][slot],result).is_empty():

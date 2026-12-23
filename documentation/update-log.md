@@ -2,6 +2,10 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-23T18:58:00+01:00
+
+Implemented hireable persistent parties in Town and Village Taverns (`expedition/follower_roster.gd`, `expedition/expedition.gd`, `run_store.gd`): randomized equipped knights and future specialist roles, upfront gold, eight active members maximum. Native directional followers trail on the world and settlement maps; all living members stand around campfires. Dungeon knights fight autonomously with native contact, shared enemy loot and persistent HP; noncombatants wait by the entrance until Calm and then regroup using navigable routes. Added outdoor forest, road and plains encounters on V (`expedition/wilderness_*.gd`, scene, `world_region.gd`): single existing enemy, native trees and stump with collision/lighting, fading canopies, natural props and soft daytime sunlight, shared combat and one-time loot, separate checkpoint and exact World Map return anywhere after clearing the encounter. Added five focused integration checks and the 288-case native contact regression to Play.ps1, with separate follower stress profiler. Actual graphical follower (51), wilderness (74) and surface party (19) checks passed; stress walking physics p95 reduced to 1.29 ms with eight knights; intentionally synchronized eight-knight strikes remain costly on Intel UHD (48.46 ms physics p95). See followers.md and wilderness-encounters.md. Cooking, herbalism and clerical specialist abilities remain future mechanics.
+
 ## 2026-12-23T18:43:00+01:00
 
 Alchemy design review only: created alchemy/herb_powers_roguelike_V2.xlsx (43 reviewed, 13 recommended, 30 excluded) and alchemy/gem_powers_roguelike_recommendations_V2.xlsx (207 reviewed, 28 recommended, 179 excluded, 113 archived). Preserved historical source evidence, mapped powers to current or proposed game mechanics, marked exclusions and overlapping effects with rationales, and excluded undescribed gems from the active list. Verified both new Excel files on reopen. No effects wired into gameplay.

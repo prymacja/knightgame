@@ -53,6 +53,8 @@ var generated_seed := 0
 # A complete repeatable native pigment/material page for each new floor
 # theme; legacy saves still use the original procedurally painted slabs.
 var environment_theme := -1
+# Optional pre-baked native wilderness ground; never affects dungeon floors.
+var wilderness_ground:Texture2D
 # Decorative water is baked with its paired exact material rows.
 var roof_fissures:Array=[]
 
@@ -300,6 +302,11 @@ func _draw() -> void:
 	water_bins.clear()
 	RenderingServer.canvas_item_clear(_material_canvas())
 	if generated_bounds.has_area():
+		if wilderness_ground!=null:
+			texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+			draw_texture_rect(wilderness_ground,generated_bounds,false)
+			RenderingServer.canvas_item_add_rect(_material_canvas(),generated_bounds,Color(.5,.46,.10))
+			return
 		if environment_theme>=0 and environment_theme<DEPTH_TILES.size(): _themed_floor()
 		else: _generated_floor()
 		_draw_roof_puddles()

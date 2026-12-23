@@ -59,7 +59,11 @@ func _ready() -> void:
 	add_child(ground)
 	if editing:
 		_build_editor()
+	else: set_party(party)
 	_update_camera()
+
+func _valid_party_position(at:Vector2)->bool:
+	return region!=null and region.walkable(Vector2i((at/PITCH).round()))
 
 func _update_camera() -> void:
 	var visible_size := size / zoom
@@ -81,6 +85,7 @@ func _process(delta: float) -> void:
 			player = region.travel(player,motion,WALK_SPEED,delta)
 		is_walking = before != player
 		elapsed += delta
+		_advance_party(delta)
 	_update_camera()
 
 func _cursor() -> Vector2:
@@ -136,21 +141,30 @@ func _draw() -> void:
 	for sprite in region.bridges:
 		if view.has_point(sprite.origin):
 			draw_texture(sprite.texture, sprite.origin)
-	var drawn := editing
+	# Merge actor feet into the already depth-ordered prop stream.
+	# Each party member can independently pass behind/in front of a tree,
+	# wall or house; never draw the entire party as a single layer.
+	var ordered:Array[Dictionary]=[]
+	if not editing:
+		ordered.append({"depth":roundf(player.y/PITCH),"player":true})
+		for actor:Dictionary in followers.actors:
+			ordered.append({"depth":roundf(actor.position.y/PITCH),"player":false,"record":actor})
+		ordered.sort_custom(func(a,b):return float(a.depth)<float(b.depth))
+	var next:=0
 	for sprite in region.props:
-		if not view.has_point(sprite.origin):
-			continue
-		if not drawn and sprite.depth > roundf(player.y / PITCH):
-			_draw_actor(origin)
-			draw_set_transform(origin, 0, pitch)
-			drawn = true
-		draw_texture(sprite.texture, sprite.origin)
+		if not view.has_point(sprite.origin): continue
+		while next<ordered.size() and float(ordered[next].depth)<float(sprite.depth):
+			_draw_party_entry(origin,ordered[next])
+			next+=1
+		draw_set_transform(origin,0,pitch)
+		draw_texture(sprite.texture,sprite.origin)
 	if editing:
 		var preview := region.decoration(selection, (_cursor() / PITCH).round())
 		draw_texture(preview.texture, preview.origin, Color(1, 1, 1, 0.68))
 		return
-	if not drawn:
-		_draw_actor(origin)
+	while next<ordered.size():
+		_draw_party_entry(origin,ordered[next])
+		next+=1
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 	# Village names remain legible at all camera zooms and are lowered
 	# behind the common HUD processing, just like other map markers.
@@ -174,6 +188,12 @@ func interaction_hint_lines()->Array:
 	if not site.is_empty(): lines.append("%s  |  %s or %s to enter" % [site.label,Bindings.hint("surface_interact"),"click" if Bindings.hint("surface_point")=="Left mouse" else Bindings.hint("surface_point")])
 	lines.append(Bindings.hint("camp")+" to camp")
 	return lines
+func _draw_party_entry(origin:Vector2,entry:Dictionary)->void:
+	if entry.player: _draw_actor(origin)
+	else:
+		draw_set_transform(origin,0,Vector2.ONE*zoom)
+		followers.draw_actor(self,entry.record)
+
 func _draw_actor(origin: Vector2) -> void:
 	draw_set_transform(origin, 0, Vector2.ONE * zoom)
 	var precise := player

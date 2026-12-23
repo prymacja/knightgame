@@ -1,0 +1,134 @@
+extends SceneTree
+const Party=preload("res://surface_party.gd")
+const Population=preload("res://settlement_population.gd")
+const Gear=preload("res://equipment_data.gd")
+const Travel=preload("res://travel_view.gd")
+const World=preload("res://world_view.gd")
+const Village=preload("res://village_view.gd")
+const Camp=preload("res://surface_camp.gd")
+var failures:=0
+var checks:=0
+
+func check(ok:bool,what:String)->void:
+	checks+=1
+	print("PASS " if ok else "FAIL ",what)
+	if not ok: failures+=1
+
+func _initialize()->void: run.call_deferred()
+
+func _party()->Array[Dictionary]:
+	var pop:=Population.new()
+	pop.rng.seed=177
+	var records:Array[Dictionary]=[]
+	var roles:=["knight","woman","elder","priest","monk","nun","knight","woman"]
+	for i in roles.size():
+		var role:String=roles[i]
+		var look:Dictionary=pop._look_for(role)
+		records.append({"id":"surface-test-%d"%i,"name":"Companion %d"%i,"role":role,"body":pop._body(role),"look":look,"combat":role=="knight","hp":100.,"price":40})
+	return records
+
+func _capture(name:String)->void:
+	if DisplayServer.get_name()=="headless": return
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var filename:=OS.get_temp_dir().path_join("party-"+name+".png")
+	root.get_texture().get_image().save_png(filename)
+	print("Actual surface party screenshot: ",filename)
+
+func run()->void:
+	var roster:=_party()
+	var model:=Party.new()
+	var valid:=func(at:Vector2)->bool:return Rect2(0,0,1800,1800).has_point(at)
+	var leader:=Vector2(650,650)
+	model.set_party(roster,leader,Vector2.RIGHT,valid)
+	check(model.actors.size()==8 and model.actors.all(func(actor):return not actor.pose.is_empty()),"All eight native follower poses available on first draw")
+	var gaps:=true
+	for i in model.actors.size():
+		gaps=gaps and is_equal_approx(leader.distance_to(model.actors[i].position),Party.SPACING*(i+1))
+	check(gaps,"Initial fixed-distance single-file positions")
+	for step in 90:
+		leader.x+=4.
+		model.advance(leader,Vector2.RIGHT,1./60.,valid)
+	for step in 15:
+		leader.y+=4.
+		model.advance(leader,Vector2.DOWN,1./60.,valid)
+	check(Vector2(model.actors[0].position).is_equal_approx(leader-Vector2(0,48)) and Vector2(model.actors[1].position).is_equal_approx(Vector2(974,650)),"Spacing follows actual right-angle route rather than cutting corner")
+	var before:Vector2=model.actors[0].position
+	var cache:Dictionary=model.actors[0].cache
+	model.set_party(roster.slice(0,7),leader,Vector2.DOWN,valid)
+	check(model.actors.size()==7 and model.actors[0].position==before and is_same(cache,model.actors[0].cache),"Roster changes retain existing follower positions/poses")
+	model.set_party(roster,leader,Vector2.DOWN,valid)
+	model.advance(leader,Vector2.DOWN,1./60.,valid)
+	check(model.actors.size()==8 and model.actors[0].position==before and not model.actors[0].walking,"Leader stop immediately stops chain without drift")
+	model.advance(Vector2(1300,1300),Vector2.RIGHT,1./60.,valid)
+	check(model.actors.all(func(a):return valid.call(a.position) and a.position.distance_to(Vector2(1300,1300))<=Party.HISTORY_LENGTH),"Scene jumps rebuild bounded valid formation")
+	var empty:=Party.new()
+	empty.set_party([],Vector2(350,350),Vector2.RIGHT,valid)
+	empty.set_party(roster.slice(0,1),Vector2(600,600),Vector2.RIGHT,valid)
+	check(empty.actors[0].position.distance_to(Vector2(600,600))==Party.SPACING,"First hire starts at current leader rather than obsolete empty-roster arrival")
+	var deceased:=roster.duplicate(true)
+	deceased[0].hp=0.
+	model.set_party(deceased,Vector2(1300,1300),Vector2.RIGHT,valid)
+	check(model.actors.size()==7 and model.actors.all(func(a):return a.record.id!=deceased[0].id),"Dead roster records never reappear on surface")
+	check(model.history.size()<300 and model.last_build_count<=1 and model.actors.all(func(a):return a.cache.size()<=Party.CACHE_LIMIT),"Bounded trail and incremental pose cache")
+	# Instantiate real surface controls with live inventory and their normal
+	# production draw routines. No static mock images are used.
+	var inventory:=Gear.new()
+	var town:=Travel.new()
+	town.expedition_mode=true
+	town.configure("town",inventory,roster)
+	root.add_child(town)
+	town.set_process(false)
+	check(town.followers.actors.size()==8 and town.inhabitants.actors.size()==23,"Town party is independent of existing population")
+	await _capture("town")
+	town.free()
+	var village:=Village.new()
+	village.expedition_mode=true
+	village.configure("village",inventory,roster)
+	root.add_child(village)
+	village.set_process(false)
+	check(village.followers.actors.size()==8 and village.inhabitants.actors.size()==20,"Village party is independent of existing population")
+	var tavern:Array=village.landmarks.filter(func(site):return site.destination=="tavern")
+	check(tavern.size()==1 and tavern[0].label=="Tavern","Village has functional Tavern marker")
+	village.player=tavern[0].position+Vector2(0,8)
+	check(village._nearest_landmark().destination=="tavern","Tavern reachable in ordinary interaction system")
+	village.player=Vector2(585,484)
+	village.followers.reset(village.player,Vector2.DOWN,village._valid_party_position)
+	village.queue_redraw()
+	await _capture("village")
+	village.free()
+	var world:=World.new()
+	world.configure("world",inventory,roster)
+	world.player=Vector2.INF
+	root.add_child(world)
+	world.set_process(false)
+	check(world.followers.actors.size()==8 and world.followers.actors.all(func(a):return world._valid_party_position(a.position)),"World arrival produces eight valid party positions without scenery collision")
+	var valid_step:=true
+	for frame in 60:
+		world.player=world.region.travel(world.player,Vector2.RIGHT,world.WALK_SPEED,1./60.)
+		world._advance_party(1./60.)
+		valid_step=valid_step and world.followers.actors.all(func(a):return world._valid_party_position(a.position))
+	check(valid_step,"Followers traverse actual world path without crossing the map edge")
+	world._update_camera()
+	await _capture("world")
+	world.free()
+	var camp:=Camp.new()
+	camp.configure(inventory,577,1320.,roster)
+	root.add_child(camp)
+	camp.surface_pose_amount=1.
+	camp.scene_visible=true
+	camp.scene_art.update(camp.render_native_frame(0.))
+	camp.queue_redraw()
+	check(camp.party_layers.size()==8 and camp.party_layers.all(func(a):return a.image.get_used_rect().has_area()),"Camp paints all eight standing followers with native art")
+	check(camp.party_layers.all(func(a):return Rect2i(Vector2i.ZERO,Camp.NATIVE*2).encloses(Rect2i(a.at,a.image.get_size()))),"Every standing camp follower silhouette fits native frame")
+	var camp_cache:Image=camp.cached_base_scene
+	for i in 12: camp.render_native_frame(float(i)*.08)
+	check(camp.cached_base_scene==camp_cache,"Camp base and static follower poses stay cached while flame animates")
+	# Wait until actual menu transition completes.
+	var stop:=Time.get_ticks_msec()+4000
+	while camp.transitioning and Time.get_ticks_msec()<stop: await process_frame
+	check(not camp.transitioning and camp.menu.visible,"Real field camp transition and menu")
+	await _capture("camp")
+	camp.free()
+	print("Surface party audit ",checks," checks, ",failures," failures")
+	quit(failures)

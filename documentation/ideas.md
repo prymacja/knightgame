@@ -122,6 +122,14 @@ The Obsidian draft is organized below by implementation status and then by theme
   > <span style="color: #808080">The [expedition](playable-demo.md) also preserves searched caches and other floor changes when the player returns.</span>
 
 
+- ~~Hire a randomized party at Town/Village Taverns: combat knights and noncombat women, elderly herbalists, priests, monks and nuns.~~
+
+  > <span style="color: #808080">Upfront payment, persisted roles/appearance/HP, surface breadcrumb formation, camps and safe dungeon entry waiting/regrouping are implemented. Vocation effects and affinity remain planned.</span>
+
+- ~~Trigger a terrain-sensitive one-enemy wilderness encounter with V on the World Map, retain its state and loot, then return to the exact entry point.~~
+
+  > <span style="color: #808080">The provisional forest/plains/road combat scene uses native trees, outdoor illumination, solid obstacles and the existing combat/loot engine. Natural random trigger rates and pacification remain future work.</span>
+
 ## Not yet implemented
 
 ### Visual direction
@@ -163,14 +171,14 @@ The Obsidian draft is organized below by implementation status and then by theme
 
 ### Camping and supplies
 
-- Include future followers in the field camp composition and extend its existing rest menu.
+- Extend the existing shared camp menu with future follower skills, affinity and prayer.
 - Balance torch burn duration against the game day; the current provisional duration is 180 active seconds.
 - Let the player delay sleep for prayer at camp. Prayer consumes time and reduces the rest gained.
 
 ### Wilderness encounters
 
-- Generate small Woods and Plains combat scenes with varied obstacles such as boulders and fallen trees.
-- Place non-combat followers on the side from which the party entered. For eastward travel, the party begins on the left and enemies on the right. Combat followers may advance normally.
+- Extend the provisional Woods/Plains/Road combat scenes with richer obstacle and encounter variety.
+- Expand the existing entry-side noncombat and fighting-follower formation for more varied encounter sizes and situations.
 - Keep the encounter active until all enemies are killed or pacified, including by fear or sleep. Limit loot to enemy drops and occasional herbs.
 
 ### Followers and skills

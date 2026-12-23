@@ -1,0 +1,140 @@
+extends "res://expedition/floor.gd"
+
+const WildernessLayout=preload("res://expedition/wilderness_layout.gd")
+const WildernessArt=preload("res://expedition/wilderness_art.gd")
+const TREE_FIRST_SLOT:=28
+var wilderness:Dictionary={}
+var tree_slots:Dictionary={}
+
+static func new_state()->Dictionary:
+	return WildernessLayout.state()
+
+func is_wilderness()->bool: return true
+
+func configure_wilderness(host,encounter:Dictionary,state:Dictionary,arrival:="entry")->void:
+	wilderness=encounter
+	var generated:=WildernessLayout.generate(encounter)
+	var no_bonus:Dictionary=state.get_or_add("legacy_loot_ids",{})
+	no_bonus.merge({"wild_crate":true,"wild_barrel":true},true)
+	# Configure against the same combat and loot ledgers, not run.floors.
+	super.configure(host,0,generated,state,arrival)
+	dungeon_bounds=WildernessLayout.BOUNDS
+	roof_fissures=[]
+	# The fixed shadow/material registry reserves IDs 0–14 for walls.
+	# Empty off-map sentinels keep the rocks at their original IDs. There
+	# is no visible/colliding masonry anywhere in the wilderness.
+	walls=[]
+	for index in Layout.WALL_LIMIT:
+		walls.append(Rect2(-9000.-index*4.,-9000.,0.,0.))
+	for index in plan.trees.size():
+		tree_slots[index]=TREE_FIRST_SLOT+index
+
+func _ready()->void:
+	super._ready()
+	light.set_shader_parameter("global_light",ambient_light())
+	light.set_shader_parameter("outdoor_daylight",daylight())
+	light.set_shader_parameter("roof_count",0)
+	light.set_shader_parameter("roof_puddle_count",0)
+	light.set_shader_parameter("roof_daylight",0.)
+
+func daylight()->float:
+	return RoofFissures.daylight(float(expedition.run.minutes))
+
+func ambient_light()->float:
+	return lerpf(.045,.94,daylight())
+
+func _process(dt:float)->void:
+	super._process(dt)
+	light.set_shader_parameter("global_light",maxf(float(settings.global_light),ambient_light()))
+	light.set_shader_parameter("outdoor_daylight",daylight())
+
+func _register_obstacles()->void:
+	super._register_obstacles()
+	for tree:Dictionary in plan.trees:
+		obstacles.append(Vector3(tree.position.x,tree.position.y,tree.radius))
+
+func _sync_prop_shadows()->void:
+	super._sync_prop_shadows()
+	var boxes:PackedVector4Array=light.get_shader_parameter("solid_prop_boxes")
+	var heights:PackedFloat32Array=light.get_shader_parameter("solid_prop_heights")
+	var forms:PackedVector4Array=light.get_shader_parameter("solid_prop_forms")
+	var kinds:PackedInt32Array=light.get_shader_parameter("solid_prop_kinds")
+	var count:int=light.get_shader_parameter("solid_prop_count")
+	for index in plan.trees.size():
+		var tree:Dictionary=plan.trees[index]
+		var slot:int=tree_slots[index]
+		var p:Vector2=tree.position
+		var r:float=tree.radius
+		boxes[slot]=Vector4(p.x-r,p.y-r,p.x+r,p.y+r)
+		heights[slot]=WildernessArt.tree_height(int(tree.species))
+		forms[slot]=Vector4(p.x,p.y,1.,0.)
+		kinds[slot]=WildernessArt.TREE_SHAPE_BASE+int(tree.species)
+		count=maxi(count,slot+1)
+	light.set_shader_parameter("prop_shape_data",WildernessArt.shadow_texture())
+	light.set_shader_parameter("solid_prop_boxes",boxes)
+	light.set_shader_parameter("solid_prop_heights",heights)
+	light.set_shader_parameter("solid_prop_forms",forms)
+	light.set_shader_parameter("solid_prop_kinds",kinds)
+	light.set_shader_parameter("solid_prop_count",count)
+
+func spawn_destructibles()->String:
+	return "Wilderness scenery is fixed for this encounter."
+
+func configure_paving(paving)->void:
+	paving.generated_bounds=dungeon_bounds.grow(192.)
+	paving.generated_seed=int(wilderness.seed)
+	paving.environment_theme=-1
+	paving.wilderness_ground=WildernessArt.ground(plan,paving.generated_bounds)
+
+func visible_props(view:Rect2)->Array:
+	var result:Array=super.visible_props(view).filter(func(p):return p[1].kind!="camp")
+	for index in plan.trees.size():
+		var tree:Dictionary=plan.trees[index]
+		var rect:=WildernessArt.tree_rect(tree)
+		if rect.intersects(view.grow(10.)):
+			result.append([tree.position,{"kind":"tree","tree":tree,"index":tree_slots[index],"sort_position":tree.position}])
+	return result
+
+func draw_prop(canvas,foot:Vector2,data:Dictionary)->void:
+	if data.kind!="tree":
+		super.draw_prop(canvas,foot,data)
+		return
+	var tree:Dictionary=data.tree
+	var info:=WildernessArt.tree(int(tree.species),WildernessArt.tree_fade(tree,player))
+	var dest:=WildernessArt.tree_rect(tree)
+	var source:=Rect2(Vector2.ZERO,info.texture.get_size())
+	canvas.draw_texture_rect_region(info.texture,dest,source,Color(1.,1.,0.))
+	RenderingServer.canvas_item_add_texture_rect_region(canvas.surface_canvas,dest,info.material.get_rid(),source,Color(float(data.index)/255.,1.,.235))
+
+func draw_floor_path(canvas)->void:
+	# Native, dithered canopy/contact shadows on open ground in daylight.
+	# The actual trunk's lamp shadow is still cast by its analytic shape.
+	var daylight:=RoofFissures.daylight(float(expedition.run.minutes))
+	var axis:=Vector2(-.8,.55).normalized()
+	var view:=Rect2(camera,view_size).grow(130.)
+	for tree:Dictionary in plan.trees:
+		if not view.has_point(tree.position): continue
+		var r:float=tree.radius
+		canvas._shadow_disk(tree.position,Vector2(r*1.7,r*.65),lerpf(.28,.14,daylight),2)
+		if daylight>.1:
+			if int(tree.species)==WildernessArt.STUMP:
+				canvas._shadow_disk(Vector2(tree.position)+axis*8.,Vector2(15.,7.),.12*daylight,2)
+				continue
+			# Soft connected ground penumbra; avoid detached black disks.
+			var shade:Vector2=tree.position+axis*(12.+float(tree.species%4)*4.)
+			canvas._shadow_disk(Vector2(tree.position)+axis*8.,Vector2(13.,6.),.09*daylight,2)
+			canvas._shadow_disk(shade,Vector2(33.,14.),.09*daylight,2)
+			canvas._shadow_disk(shade+axis*16.,Vector2(27.,12.),.055*daylight,2)
+
+
+func _remember_corpse(source:Dictionary,at:Vector2,axis:Vector2,legacy:=false)->void:
+	super._remember_corpse(source,at,axis,legacy)
+	var id:String="corpse_"+String(source.id)
+	if not legacy and floor_state.corpses.has(id) and floor_state.corpses[id].loot.is_empty():
+		floor_state.corpses[id].loot={"raw_meat":1} if source.kind=="wild beast" else {"gold":2}
+
+func exit_reachable()->bool:
+	return is_calm()
+
+func floor_title()->String:
+	return {"forest":"Wilderness — Forest","plains":"Wilderness — Plains","road":"Wilderness — Road"}.get(plan.terrain,"Wilderness")

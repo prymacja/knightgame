@@ -1,0 +1,21 @@
+# Wilderness encounters
+
+From the World Map, **V** (rebindable as Wilderness encounter) enters a small, terrain-specific combat space. Forest, plains, or road is selected from the actual authored world-map biome, road, settlement and bridge fields at the player's native map coordinate. The run saves that exact return position, travel heading, zoom, encounter seed and separate state. The original dungeon floors are never recreated, overwritten or used as encounter IDs.
+
+The encounter uses the ordinary living enemy, player, wardrobe, weapon contact, health, stamina, light, collision, loot, and follower systems. It starts with one existing foe. Forest provides a wild beast; the road provides a bandit; plains uses a cultist from the existing art. All can be killed and expose normal loot; an empty wild beast/cultist roll receives a modest ordinary material/coin drop. The enemy starts across the clearing from the direction of approach. Neither retreat nor special exits are available while it is alive. Once Calm, search the loot normally or select the exit option from anywhere in the arena; it returns to the exact World Map position. Reloading an active encounter restores the foe/drop/destruction state instead of generating another battle or loot award.
+
+## Native environment
+
+- The local terrain is pre-baked at one texel per two world units from the existing native forest-floor, meadow and dirt-road repeat tiles. Deterministic clusters, winding road shoulders and grass mottling distinguish the scenery without polished dungeon stone. Daylight follows the run clock with open-sky directional sunlight, a muted wide-field fill and reduced daytime vignette/near-player lamp contribution. At night the outdoor-only sunlight uniform is zero and existing carried lamps and darkness behavior remain.
+- Eighteen forest trees, ten road-side trees and four plains trees use the existing two five-tree asset packs, at exact native pitch. Forest and road each also feature one authored 30×24 native cut-oak stump. Their root anchor comes from the actual opaque bottom rows. Each tree has a small physical trunk collision, a registered analytic lamp-shadow primitive, and a subtle ground/canopy shadow; the stump uses a low, separate height-matched shadow primitive. If a tree lies in front of the player and covers his sprite, binary native dithering applies to both pigment and material together; it never creates a blended or false material ID.
+- Five natural boulders are physical blockers, two of which can be smashed. A barrel in the forest and a crate on road/plains use the canonical destructible prop factory. All are empty, leaving the enemy as the only loot-bearing source. These obstacles leave a clear approach and exit strip. Natural walls, dungeon stairs, roof apertures and artificial camp props are absent; unused wall shader slots are zero-size off-map sentinels only, preserving the existing rock-owner ID registry.
+
+## Runtime and verification
+
+`abbey4/expedition/wilderness_layout.gd` is the deterministic, independent layout builder, `wilderness_art.gd` owns the native ground/tree caches and additional prop-shadow rows, and `wilderness_floor.gd` adapts the existing shared floor and encounter combat. The regular dungeon layout/cache and save-format version are unchanged.
+
+```text
+Godot_v4.8-stable_win64.exe --headless --path abbey4 --fixed-fps 60 --script res://tools/wilderness_encounter_test.gd
+```
+
+The audit exercises 120 deterministic seed/heading/terrain plans, all existing native tree silhouettes and binary fade masks, actual map entry in the three terrains, collision, real light-tree registration, ordinary weapon damage, one-time loot, broken obstacle persistence, active encounter resume, locked retreat before Calm, immediate exit from anywhere once Calm, exact return and unchanged dungeon floor ledgers. The expanded audit checks stump geometry and collision, noon/midnight shader isolation, and empty destructible supply props. The headless run passed all 74 checks. Run the same script without `--headless` and add `-- --preview` for actual rendered screenshots in the temporary `knightgame-wilderness` folder.

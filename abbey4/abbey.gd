@@ -64,6 +64,9 @@ class Devil:
 	var radius := 13.0
 	var waypoint := Vector2.ZERO
 	var repath := 0.0
+	# Runtime ally target, deliberately absent from persisted enemy state.
+	var ally_target=null
+	var ally_mark:=Vector2.ZERO
 
 	func leap_pose() -> float:
 		# Enter the crouch over the first two ticks without delaying collision.
@@ -108,6 +111,7 @@ const MAX_ENEMIES := 12
 var attack_held := false
 var jump_speed := 0.
 var painting
+var follower_party=null
 var hud
 var light := ShaderMaterial.new()
 # One world texel covers two game units in every camera preset.
@@ -864,6 +868,7 @@ func _physics_process(dt: float) -> void:
 		_start_next_wave()
 	if phase != Phase.FIGHT:
 		return
+	if follower_party!=null: follower_party.advance(dt)
 	for d in enemies:
 		_devil(d, dt)
 		if phase == Phase.DEAD:
@@ -1279,6 +1284,30 @@ func _sweep() -> void:
 
 # Capture the actual presented heading BEFORE changing the clip. An idle
 # or walking creature may still store an unrelated historic attack vector.
+func apply_follower_hit(d:Devil,origin:Vector2,axis:Vector2,weapon:String,zone:int)->void:
+	if d.hp<=0. or d.mode=="dead" or not _clear_path(origin,d.pos):return
+	var tip:=weapon=="sword" and zone==SwordRig.SwordZone.TIP
+	var damage:=SWORD_TIP_DAMAGE if tip else SWORD_BODY_DAMAGE
+	if weapon=="spear":damage=Cut.SPEAR_THRUST_DAMAGE
+	elif weapon=="mace":damage=Cut.MACE_DAMAGE
+	d.hp-=damage*.76
+	d.hurt=.12
+	d.hit_stun=maxf(d.hit_stun,.32)
+	var committed:=d.mode in ["wind","lunge","chant"]
+	if not committed:
+		d.velocity=axis*(125. if tip else 78.)*(.55 if d.elite else 1.)
+	if d.hp<=0.:
+		_finish_enemy_death(d,axis)
+	else:
+		painting.bleed(d.pos,1.,true)
+		if not committed and d.landing_time<=0. and d.mode!="stagger":
+			_capture_creature_recoil(d)
+			d.mode="stagger"
+			d.timer=.19
+			d.stagger_time=d.timer
+		painting.burst(d.pos-Vector2(0,22),axis,false)
+		if weapon=="mace":painting.burst(d.pos-Vector2(0,22),axis,true)
+
 func _capture_creature_recoil(d:Devil)->void:
 	if d.creature.is_empty(): return
 	var pose:Dictionary=painting.creature_pose(d)
@@ -1555,10 +1584,11 @@ func _separate_from_guard(d: Devil) -> void:
 		player = _resolve_player(player-ray*minf(4.,shortfall))
 	d.velocity -= ray*minf(0.,d.velocity.dot(ray))
 
-func _approach(d: Devil) -> Vector2:
-	if _clear_path(d.pos,player,d.radius):
+func _approach(d: Devil,target:Vector2=Vector2.INF) -> Vector2:
+	if target==Vector2.INF:target=player
+	if _clear_path(d.pos,target,d.radius):
 		d.repath = 0.
-		return d.pos.direction_to(player)
+		return d.pos.direction_to(target)
 	if d.repath <= 0 or d.pos.distance_to(d.waypoint)<6:
 		d.repath = 0.25
 		var radius:=int(d.radius)
@@ -1566,16 +1596,16 @@ func _approach(d: Devil) -> Vector2:
 		# externally configured actor or a reset navigation registry.
 		if not grids.has(radius): grids[radius]=_navigation_grid(radius)
 		var routes: AStarGrid2D = grids[radius]
-		var path := routes.get_point_path(_cell(d.pos,routes),_cell(player,routes),true)
-		d.waypoint = player
+		var path := routes.get_point_path(_cell(d.pos,routes),_cell(target,routes),true)
+		d.waypoint = target
 		for point in path:
 			if not _clear_path(d.pos,point,d.radius-1.0):
-				if d.waypoint == player:
+				if d.waypoint == target:
 					d.waypoint = point
 				break
 			d.waypoint = point
 		if path.size() < 2:
-			d.waypoint = player
+			d.waypoint = target
 	return d.pos.direction_to(d.waypoint)
 
 func _trail(start:Vector2, end:Vector2, distance:float, severity:float) -> float:
@@ -1600,9 +1630,18 @@ func _devil(d: Devil, dt: float) -> void:
 	d.hurt = maxf(d.hurt-dt,0)
 	if d.hp <= 0:
 		return
-	var to_player := player-d.pos
+	# Commit to the chosen living combat ally through wind/lunge/chant;
+	# a defeated ally leaves the original target point, never retargets
+	# the player midway through an enemy attack.
+	if d.mode in ["idle","walk"]:
+		var next=follower_party.target_for_enemy(d) if follower_party!=null else null
+		if next!=d.ally_target:d.repath=0.
+		d.ally_target=next
+	var target:=_enemy_target_point(d)
+	if d.ally_target!=null and d.ally_target.alive():d.ally_mark=target
+	var to_player := target-d.pos
 	var dist := to_player.length()
-	var shield_range := _contact_distance(-to_player.normalized(),d.radius)
+	var shield_range := _contact_distance(-to_player.normalized(),d.radius) if d.ally_target==null else 0.
 	var profile:=EnemyKind.profile(d.creature)
 	var reach := float(profile.get("trigger",86. if d.dragon else 116.))
 	var walk := Vector2.ZERO
@@ -1613,22 +1652,22 @@ func _devil(d: Devil, dt: float) -> void:
 			if d.hit_stun>0.:
 				# Disable intent only. Separation and impulse decay still run.
 				d.mode="idle"
-			elif d.cantor and dist < 208 and _clear_path(d.pos,player):
+			elif d.cantor and dist < 208 and _clear_path(d.pos,target):
 				if d.cooldown <= 0:
 					d.mode = "chant"
 					d.timer = CHANT
-					d.mark = player
+					d.mark = target
 				else:
 					d.mode = "idle"
-			elif not d.cantor and dist <= maxf(reach,shield_range+2.) and d.cooldown <= 0 and _clear_path(d.pos,player):
+			elif not d.cantor and dist <= maxf(reach,shield_range+2.) and d.cooldown <= 0 and _clear_path(d.pos,target):
 				d.mode = "wind" if d.dragon or not profile.is_empty() else "lunge"
 				d.timer = float(profile.get("wind",BITE_WIND if d.dragon else .30))
 				pace=settings.enemy_attack
 				d.landing_phase=-1.
 				d.strike = to_player.normalized()
-			elif dist > maxf(float(profile.get("contact",76. if d.dragon else 24.)),shield_range+.25) or not _clear_path(d.pos,player):
+			elif dist > maxf(float(profile.get("contact",76. if d.dragon else 24.)),shield_range+.25) or not _clear_path(d.pos,target):
 				d.mode = "walk"
-				walk = _approach(d)*(float(profile.get("speed",52.)) + 6*wave)*settings.enemy_speed
+				walk = _approach(d,target)*(float(profile.get("speed",52.)) + 6*wave)*settings.enemy_speed
 				d.stride += dt*float(profile.get("stride",6. if d.elite else 3.65))*settings.enemy_speed
 			else:
 				d.mode = "idle"
@@ -1639,8 +1678,8 @@ func _devil(d: Devil, dt: float) -> void:
 				d.mode = "recover"
 				d.timer = 0.47
 				d.cooldown = 1.66
-				if player.distance_to(d.mark) <= BLAST_RADIUS and _clear_path(d.mark,player):
-					_receive(d)
+				if target.distance_to(d.mark) <= BLAST_RADIUS and _clear_path(d.mark,target):
+					_receive_enemy_target(d)
 		"wind":
 			if not profile.is_empty():
 				# The strike clip's authored impact frame is the only damage
@@ -1650,8 +1689,8 @@ func _devil(d: Devil, dt: float) -> void:
 					d.mode="recover"
 					d.timer=profile.recover
 					d.cooldown=profile.cooldown
-					if dist<=maxf(float(profile.contact),shield_range+5.) and d.strike.dot(to_player.normalized())>float(profile.alignment) and _clear_path(d.pos,player):
-						_receive(d)
+					if dist<=maxf(float(profile.contact),shield_range+5.) and d.strike.dot(to_player.normalized())>float(profile.alignment) and _clear_path(d.pos,target):
+						_receive_enemy_target(d)
 				elif d.timer<float(profile.wind)*.4:
 					walk=d.strike*float(profile.attack_step)*pace
 			elif d.timer <= 0:
@@ -1663,8 +1702,8 @@ func _devil(d: Devil, dt: float) -> void:
 				d.mode = "recover"
 				d.timer = 0.47
 				d.cooldown = 1.12
-				if dist <= 115. and d.strike.dot(to_player.normalized()) > .37 and _clear_path(player,d.pos):
-					_receive(d)
+				if dist <= 115. and d.strike.dot(to_player.normalized()) > .37 and _clear_path(target,d.pos):
+					_receive_enemy_target(d)
 		"stagger", "recover":
 			if d.timer <= 0 and d.landing_time<=0.:
 				d.mode = "idle"
@@ -1682,15 +1721,15 @@ func _devil(d: Devil, dt: float) -> void:
 	var before := d.pos
 	d.pos = _resolve(d.pos + (walk+d.velocity+separate)*dt,d.radius)
 	if leaping:
-		var offset:=player-d.pos
+		var offset:=target-d.pos
 		var distance:=offset.length()
 		var ray:=offset.normalized()
-		var barrier_range:=_contact_distance(-ray,d.radius)
+		var barrier_range:=_contact_distance(-ray,d.radius) if d.ally_target==null else 0.
 		# Reach grows as the forearms extend. Test before body separation
 		# can push the attacker back out of contact with the reticle.
 		var extension:=24.*smoothstep(.0,.105,.30-d.timer)
 		var contact:=distance<=maxf(d.radius+11.,barrier_range)+extension
-		if contact and ray.dot(d.strike)>.12 and _clear_path(d.pos,player):
+		if contact and ray.dot(d.strike)>.12 and _clear_path(d.pos,target):
 			# Preserve the airborne pose and heading while collision response
 			# takes effect immediately, including a block or timed parry.
 			d.landing_phase=d.leap_pose()
@@ -1699,7 +1738,7 @@ func _devil(d: Devil, dt: float) -> void:
 			d.timer=.47
 			d.cooldown=1.12
 			d.velocity=d.strike*156.
-			_receive(d)
+			_receive_enemy_target(d)
 		elif d.timer<=0.:
 			d.mode="recover"
 			d.timer=.47
@@ -1708,15 +1747,27 @@ func _devil(d: Devil, dt: float) -> void:
 	var space := 60.0 if d.dragon else d.radius+11.
 	if d.pos.distance_to(player) < space and _clear_path(player,d.pos):
 		var away := player.direction_to(d.pos)
-		var target := player + (away if away!=Vector2.ZERO else Vector2.RIGHT)*space
-		if _clear_path(d.pos,target):
-			d.pos = _resolve(target, d.radius)
+		var player_separation := player + (away if away!=Vector2.ZERO else Vector2.RIGHT)*space
+		if _clear_path(d.pos,player_separation):
+			d.pos = _resolve(player_separation, d.radius)
+	if d.ally_target!=null and d.ally_target.alive() and d.pos.distance_to(d.ally_target.pos)<space and _clear_path(d.ally_target.pos,d.pos):
+		var away:Vector2=d.ally_target.pos.direction_to(d.pos)
+		var separation:Vector2=d.ally_target.pos+(away if away!=Vector2.ZERO else Vector2.RIGHT)*space
+		if _clear_path(d.pos,separation):d.pos=_resolve(separation,d.radius)
 	if guard:
 		_separate_from_guard(d)
 
 	var damage := clampf(1.-d.hp/d.max_hp, 0., 1.)
 	if damage>0.:
 		d.bleed_distance=_trail(before,d.pos,d.bleed_distance,damage)
+
+func _enemy_target_point(d:Devil)->Vector2:
+	if d.ally_target==null:return player
+	return d.ally_target.pos if d.ally_target.alive() else d.ally_mark
+
+func _receive_enemy_target(d:Devil)->void:
+	if d.ally_target==null:_receive(d)
+	elif follower_party!=null:follower_party.receive(d,d.ally_target)
 
 func _receive(d: Devil) -> void:
 	var raw_damage:float=EnemyKind.profile(d.creature).get("damage",28. if d.elite else 16.)

@@ -1,0 +1,348 @@
+extends RefCounted
+## Per-stage follower actors. Records are the sole persisted data; native
+## rigs, paths, poses and enemy commitments live only on the active floor.
+const Rig=preload("res://wardrobe.gd")
+const VisibleRig=preload("res://expedition/follower_visual_rig.gd")
+const ContactRig=preload("res://expedition/follower_contact_rig.gd")
+const Female=preload("res://female_studio_rig.gd")
+const Elder=preload("res://elderly_studio_rig.gd")
+const Gear=preload("res://equipment_data.gd")
+const Blade=preload("res://blade.gd")
+const MAX_FOLLOWERS:=8
+const RADIUS:=11.
+const LEASH:=170.
+const CONTACT_TIME:=.53
+class Actor:
+	var record:Dictionary
+	var index:int
+	var pos:=Vector2.ZERO
+	var facing:=Vector2.RIGHT
+	var moving:=false
+	var waiting:=false
+	var walk_time:=0.
+	var repath:=0.
+	var waypoint:=Vector2.ZERO
+	var goal:=Vector2.INF
+	var target
+	var attack_time:=-1.
+	var recovery:=0.
+	var hit:Dictionary={}
+	var hit_stun:=0.
+	var invulnerable:=0.
+	var velocity:=Vector2.ZERO
+	var rig
+	var clip:="Idle"
+	var frame:=0
+	var weapon:="sword"
+	var camp_position:=Vector2.INF
+	var camp_rig=null
+	var pose_signature:Array=[]
+	var displayed_signature:Array=[]
+	var trail_texture:ImageTexture
+	var trail_frame:=-1
+	func alive()->bool:
+		return float(record.get("hp",0.))>0.
+	func combat()->bool:
+		return bool(record.get("combat",false))
+var game
+var actors:Array[Actor]=[]
+var entry:=Vector2.ZERO
+var initialized:=false
+var contact:=ContactRig.new()
+
+func configure(host,records:Array,start:Vector2)->void:
+	game=host
+	entry=start
+	actors.clear()
+	initialized=false
+	for i in mini(records.size(),MAX_FOLLOWERS):
+		var raw:Dictionary=records[i]
+		var a:=Actor.new()
+		a.record=raw
+		a.index=i
+		# Offset the eight independent walking phases and initial path queries.
+		a.walk_time=fposmod(float(i)*2.37,8.)
+		a.repath=float(i)*.047
+		a.recovery=float(i)*.045
+		a.waiting=not a.combat()
+		a.pos=start
+		match str(raw.get("body","male")):
+			"female": a.rig=Female.new()
+			"elder","elderly": a.rig=Elder.new()
+			_: a.rig=VisibleRig.new()
+		a.rig.look.merge(raw.get("look",{}),true)
+		if a.rig is Rig:
+			a.rig.lantern_mounted=false
+			a.rig.lantern_lit=false
+			if a.combat():
+				var right:String=a.rig.look.get("right_arm","")
+				var left:String=a.rig.look.get("left_arm","")
+				a.weapon=right if right in Gear.WEAPON_HANDS else left
+				if a.weapon not in ["sword","spear","mace"]:
+					a.weapon="sword"
+					a.rig.look.right_arm="sword"
+					if a.rig.look.left_arm in Gear.WEAPON_HANDS: a.rig.look.left_arm=""
+			else:
+				a.rig.look.right_arm=""
+				a.rig.look.left_arm=""
+		actors.append(a)
+func initialize()->void:
+	if initialized: return
+	initialized=true
+	var placed:Array[Vector2]=[game.player]
+	for a in actors:
+		var root:Vector2=game.player if a.combat() else entry
+		a.pos=_safe_place(root,a.index,placed)
+		a.waypoint=a.pos
+		placed.append(a.pos)
+		if a.alive():_pose(a,"Idle",0,a.facing)
+func _safe_place(center:Vector2,index:int,placed:Array[Vector2])->Vector2:
+	for radius in [42.,54.,68.,82.,98.,116.,132.]:
+		for i in 16:
+			var p:Vector2=center+Vector2.from_angle((i+index*3)*TAU/16.)*radius
+			if game._resolve(p,RADIUS).distance_to(p)>.2 or not game._clear_path(center,p): continue
+			if placed.any(func(q):return p.distance_to(q)<34.): continue
+			return p
+	return game._resolve(center+Vector2.from_angle(index*TAU/8.)*30.,RADIUS)
+func _alive_enemies()->Array:
+	return game.enemies.filter(func(e):return e.hp>0.)
+func _combat_target(a:Actor)->Variant:
+	var best=null
+	var score:=INF
+	for d in game.enemies:
+		if d.hp<=0. or d.pos.distance_to(game.player)>LEASH+50. or d.pos.distance_to(a.pos)>LEASH: continue
+		var distance:float=d.pos.distance_to(a.pos)
+		var clear:bool=game._clear_path(a.pos,d.pos)
+		var rank:=distance+(0. if clear else 48.)
+		if rank<score:
+			score=rank
+			best=d
+	return best
+func find_actor(id:String)->Variant:
+	for a in actors:
+		if a.record.get("id","")==id:return a
+	return null
+func target_for_enemy(d,max_distance:=180.)->Variant:
+	if actors.is_empty():return null
+	# Player normally wins. Only nearby visible living combat followers
+	# can pull an idle enemy; noncombat followers are never a target.
+	var chosen=null
+	var distance:float=d.pos.distance_to(game.player) if game._clear_path(d.pos,game.player) else INF
+	for a in actors:
+		if not a.alive() or not a.combat() or a.waiting: continue
+		var gap:float=d.pos.distance_to(a.pos)
+		if gap>max_distance or gap+8.>=distance or not game._clear_path(d.pos,a.pos):continue
+		chosen=a
+		distance=gap
+	return chosen
+func receive(d,a:Actor)->void:
+	if a==null or not a.alive() or not a.combat() or a.invulnerable>0.:return
+	var raw:float=game.EnemyKind.profile(d.creature).get("damage",28. if d.elite else 16.)
+	var armor:=str(a.rig.look.get("chest",""))
+	var reduction:float=Gear.ITEMS.get(armor,{}).get("protection",0.)
+	for key in ["padding_layer","mail_layer","head","coif_layer"]:
+		var id:String=a.rig.look.get(key,"")
+		if id!=armor: reduction+=float(Gear.ITEMS.get(id,{}).get("protection",0.))
+	a.record.hp=maxf(0.,float(a.record.hp)-maxf(1.,raw*maxf(.25,1.-reduction)))
+	a.invulnerable=.62
+	a.hit_stun=.28
+	a.velocity=d.pos.direction_to(a.pos)*120.
+	a.attack_time=-1.
+	a.recovery=.32
+	a.target=null
+	game.painting.bleed(a.pos,1.,true)
+	game.painting.burst(a.pos-Vector2(0,22),d.pos.direction_to(a.pos),false)
+func _reach(a:Actor,d)->float:
+	return (60. if a.weapon=="spear" else (42. if a.weapon=="mace" else 45.))+float(d.radius)*.65
+func _formation(a:Actor)->Vector2:
+	var turn:Vector2=game.direction.normalized()
+	if turn==Vector2.ZERO:turn=Vector2.RIGHT
+	var side:Vector2=turn.orthogonal()*(1. if a.index%2==0 else -1.)
+	var rank:=floori(float(a.index)/2.)
+	var p:Vector2=game.player-turn*(41.+rank*19.)+side*(28.+float(rank%2)*10.)
+	if not game._clear_path(game.player,p,5.) or game._resolve(p,RADIUS).distance_to(p)>1.: return game.player
+	return p
+func _route(a:Actor,goal:Vector2,dt:float)->Vector2:
+	if a.pos.distance_to(goal)<4.: return Vector2.ZERO
+	if game._clear_path(a.pos,goal,RADIUS):
+		a.repath=0.
+		return a.pos.direction_to(goal)
+	a.repath-=dt
+	if a.repath<=0. or a.pos.distance_to(a.waypoint)<6. or a.goal.distance_to(goal)>24.:
+		a.repath=.38
+		a.goal=goal
+		var grid:AStarGrid2D=game.grids.get(13)
+		if grid==null: return a.pos.direction_to(goal)
+		var route:Array=Array(grid.get_point_path(game._cell(a.pos,grid),game._cell(goal,grid),true))
+		a.waypoint=a.pos
+		for point:Vector2 in route:
+			if game._clear_path(a.pos,point,RADIUS-1.): a.waypoint=point
+			else:
+				if a.waypoint==a.pos: a.waypoint=point
+				break
+		if route.size()<2 and game._clear_path(a.pos,goal,0.):a.waypoint=goal
+	return a.pos.direction_to(a.waypoint)
+func _move(a:Actor,goal:Vector2,dt:float,speed:float)->void:
+	var axis:=_route(a,goal,dt)
+	var step:=axis*speed*dt
+	for b in actors:
+		if b==a or not b.alive():continue
+		var gap:Vector2=a.pos-b.pos
+		if gap.length()<29. and gap.length_squared()>.01:
+			step+=gap.normalized()*maxf(0.,29.-gap.length())*dt*4.
+	var hero_gap:Vector2=a.pos-game.player
+	if hero_gap.length()<25. and hero_gap.length_squared()>.01:step+=hero_gap.normalized()*maxf(0.,25.-hero_gap.length())*dt*5.
+	a.velocity=a.velocity.move_toward(Vector2.ZERO,dt*550.)
+	step+=a.velocity*dt
+	var old:=a.pos
+	# A resolved four-unit ground microstep cannot cross a partition or
+	# carry follower contact through an obstacle, even at low framerates.
+	var steps:=maxi(1,ceili(step.length()/4.))
+	for k in steps:
+		var target:Vector2=game._resolve(a.pos+step/steps,RADIUS)
+		if game._clear_path(a.pos,target,RADIUS-1.):a.pos=target
+	a.moving=old.distance_squared_to(a.pos)>.06
+	if a.moving:
+		a.facing=old.direction_to(a.pos)
+		a.walk_time+=dt*8.
+func _pose(a:Actor,clip:String,frame:int,axis:Vector2)->void:
+	a.clip=clip
+	a.frame=frame
+	var heading:=posmod(roundi(axis.angle()*8./TAU),8)
+	var signature:=[clip,frame,heading,axis if clip=="Jab" else Vector2.ZERO]
+	if signature==a.pose_signature:return
+	a.pose_signature=signature
+func prepare_visual(a:Actor)->void:
+	if a.pose_signature.is_empty():_pose(a,"Idle",0,a.facing)
+	if a.displayed_signature==a.pose_signature:return
+	# Spread noncritical walking/idle texture updates over adjacent draw
+	# frames. Active attack art is never deferred.
+	if not a.displayed_signature.is_empty() and a.clip in ["Idle","Walk"] and (Engine.get_process_frames()+a.index)%2!=0:return
+	a.displayed_signature=a.pose_signature.duplicate()
+	a.rig.render(a.clip,a.frame,int(a.pose_signature[2]),game.clock,Vector2(a.pose_signature[3]) if a.clip=="Jab" else Vector2.from_angle(float(a.pose_signature[2])*TAU/8.),1.,true)
+func _contact_at(a:Actor,frame:int)->void:
+	var left:bool=a.rig.look.left_arm==a.weapon and a.rig.look.right_arm!=a.weapon
+	var offhand:String=a.rig.look.right_arm if left else a.rig.look.left_arm
+	contact.build(a.weapon,offhand,left,frame,a.facing)
+	if a.trail_frame!=frame:
+		a.trail_frame=frame
+		# CPU physics needs only spark/regions. Upload the independent
+		# visible native ribbon once when a new frame is actually used.
+		if a.trail_texture==null:a.trail_texture=ImageTexture.create_from_image(contact.sweep_pigments)
+		else:a.trail_texture.update(contact.sweep_pigments)
+func _attack(a:Actor,dt:float)->void:
+	var before:=a.attack_time
+	a.attack_time+=dt
+	var frame:=clampi(floori(a.attack_time/CONTACT_TIME*14.),0,13)
+	var prev_frame:=clampi(floori(before/CONTACT_TIME*14.),0,13)
+	var clip:="Jab" if a.weapon=="spear" else "Across"
+	# Process each crossed native frame so a skipped tick cannot tunnel.
+	for f in range(maxi(4,prev_frame),mini(9,frame)+1):
+		_pose(a,clip,f,a.facing)
+		_contact_at(a,f)
+		var targets:Array=game.enemies
+		if a.weapon=="mace":
+			targets=targets.duplicate()
+			targets.sort_custom(func(x,y):return a.pos.distance_squared_to(x.pos)<a.pos.distance_squared_to(y.pos))
+		for d in targets:
+			if d.hp<=0. or a.hit.has(d) or a.pos.distance_to(d.pos)>105. or not game._clear_path(a.pos,d.pos):continue
+			var zone:int=game.painting.follower_hit_zone(contact,a.pos,d)
+			if zone<=0:continue
+			a.hit[d]=true
+			game.apply_follower_hit(d,a.pos,a.facing,a.weapon,zone)
+			if a.weapon=="mace":
+				a.attack_time=CONTACT_TIME
+				break
+		if a.weapon=="mace" and not a.hit.is_empty():break
+	if a.attack_time>=CONTACT_TIME:
+		a.attack_time=-1.
+		a.recovery=.32
+		a.target=null
+	else:
+		_pose(a,clip,frame,a.facing)
+func advance(dt:float)->void:
+	if not initialized:initialize()
+	if actors.is_empty():return
+	var calm:bool=game.is_calm()
+	for a in actors:
+		if not a.alive():continue
+		a.invulnerable=maxf(0.,a.invulnerable-dt)
+		a.hit_stun=maxf(0.,a.hit_stun-dt)
+		a.recovery=maxf(0.,a.recovery-dt)
+		a.moving=false
+		if a.waiting:
+			if not calm:
+				_pose(a,"Idle",0,a.facing)
+				continue
+			a.waiting=false
+		if a.hit_stun>0.:
+			_move(a,a.pos,dt,0.)
+			_pose(a,"Idle",0,a.facing)
+			continue
+		if a.attack_time>=0.:
+			_attack(a,dt)
+			continue
+		if a.combat() and a.pos.distance_to(game.player)<LEASH+40.:
+			a.target=_combat_target(a)
+			if a.target!=null:
+				var d=a.target
+				var distance:float=a.pos.distance_to(d.pos)
+				if distance<=_reach(a,d) and game._clear_path(a.pos,d.pos):
+					a.facing=a.pos.direction_to(d.pos)
+					if a.recovery<=0.:
+						a.hit.clear()
+						a.trail_frame=-1
+						a.attack_time=0.
+						_pose(a,"Jab" if a.weapon=="spear" else "Across",0,a.facing)
+						continue
+					_pose(a,"Idle",0,a.facing)
+					continue
+				_move(a,d.pos,dt,112.)
+		else:a.target=null
+		if a.target==null or not a.combat():
+			var goal:=_formation(a)
+			if a.pos.distance_to(goal)>14.:
+				var rate:=122. if a.combat() else (88. if a.record.get("body","")!="elder" else 74.)
+				if a.pos.distance_to(game.player)>150.:rate=maxf(rate,120.)
+				_move(a,goal,dt,rate)
+		_pose(a,"Walk" if a.moving else "Idle",floori(a.walk_time)%8 if a.moving else 0,a.facing)
+func setup_camp(center:Vector2)->void:
+	var placed:Array[Vector2]=[game.player]
+	for a in actors:
+		if not a.alive():continue
+		a.camp_position=_safe_place(center,a.index,placed)
+		placed.append(a.camp_position)
+func clear_camp()->void:
+	for a in actors:a.camp_position=Vector2.INF
+func render_entries()->Array:
+	var result:Array=[]
+	for a in actors:
+		if not a.alive():continue
+		var point:=a.pos
+		var camping:bool=game.get("camp_zoom_active")==true and a.camp_position.is_finite()
+		var model=a.rig
+		if camping:
+			point=a.camp_position
+			var center:Vector2=game._fire_position()
+			var facing:=point.direction_to(center)
+			# Everyone remains standing, facing the fire. Use a separate
+			# display-only rig so the real equipped Knight look/pose and
+			# persisted items never change as the player sits down.
+			if a.camp_rig==null:
+				match str(a.record.get("body","male")):
+					"female":a.camp_rig=Female.new()
+					"elder","elderly":a.camp_rig=Elder.new()
+					_:a.camp_rig=VisibleRig.new()
+				a.camp_rig.look=a.rig.look.duplicate(true)
+				if a.camp_rig is Rig:
+					a.camp_rig.look.right_arm=""
+					a.camp_rig.look.left_arm=""
+					a.camp_rig.lantern_mounted=false
+			model=a.camp_rig
+			model.render("Idle",0,posmod(roundi(facing.angle()*8./TAU),8),game.clock)
+		result.append({"position":point,"index":a.index,"rig":model,"actor":a,"camp":camping})
+	return result
+func snapshot()->void:
+	# record dictionaries are shared with the host's ordered run list;
+	# keep sanitized numeric HP and never serialize temporary objects.
+	for a in actors:a.record.hp=clampf(float(a.record.get("hp",0.)),0.,100.)

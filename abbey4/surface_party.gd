@@ -1,0 +1,162 @@
+extends RefCounted
+
+# Surface actors use the leader's actually travelled polyline, rather than
+# a time-delayed target that cuts across corners or changes spacing with speed.
+const Male=preload("res://wardrobe.gd")
+const Female=preload("res://female_studio_rig.gd")
+const Elder=preload("res://elderly_studio_rig.gd")
+const MAX_PARTY:=8
+const PITCH:=2.
+const SPACING:=48.
+const CACHE_LIMIT:=48
+const HISTORY_LENGTH:=SPACING*(MAX_PARTY+2)
+var actors:Array[Dictionary]=[]
+var history:Array[Vector2]=[]
+var renderers:Dictionary={}
+var cursor:=0
+var last_build_count:=0
+
+static func heading(direction:Vector2)->int:
+	return posmod(roundi(direction.angle()*8./TAU),8)
+
+func _rig(body:String):
+	if not renderers.has(body):
+		match body:
+			"female": renderers[body]=Female.new()
+			"elder": renderers[body]=Elder.new()
+			_: renderers[body]=Male.new()
+	return renderers[body]
+
+# Same full Wardrobe output and native foot anchor as player; only heraldry
+# has half-texels. Crop transparent padding, never scale an actor sprite.
+func pixels_for(record:Dictionary,clip:String,frame:int,angle:int,camp:=false)->Dictionary:
+	var rig=_rig(String(record.get("body","male")))
+	rig.look=record.get("look",{}).duplicate(true)
+	if camp and record.get("body","male")=="male":
+		rig.look.right_arm=""
+		rig.look.left_arm=""
+		rig.look.raise=0
+	rig.render(clip,frame,angle,0.)
+	var image:Image=rig.fine_pixels()
+	var used:=image.get_used_rect()
+	if not used.has_area(): return {}
+	return {"image":image,"used":used,"anchor":Vector2i(rig.ANCHOR),"relief":rig.relief}
+
+func _key(actor:Dictionary)->Vector3i:
+	var moving:bool=actor.walking
+	# Four walk silhouettes (every other actual gait frame) and two idle
+	# poses are enough on the surface, matching the decorative population.
+	return Vector3i(actor.heading,posmod(floori(actor.phase),4 if moving else 2)*2,int(moving))
+
+func _prepare(actor:Dictionary,key:Vector3i)->void:
+	var art:=pixels_for(actor.record,"Walk" if key.z else "Idle",key.y,key.x)
+	if art.is_empty(): return
+	var used:Rect2i=art.used
+	var crop:Image=art.image.get_region(used)
+	var pose:Dictionary={"texture":ImageTexture.create_from_image(crop),"offset":Vector2(used.position-art.anchor*2),"size":Vector2(used.size),"key":key}
+	if actor.cache.size()>=CACHE_LIMIT: actor.cache.erase(actor.cache.keys()[0])
+	actor.cache[key]=pose
+	actor.pose=pose
+
+# Initial history is behind the leader, choosing a valid heading if the
+# arrival is near a world border. Subsequent points are actual leader feet.
+func reset(leader:Vector2,facing:Vector2,valid:Callable)->void:
+	history.clear()
+	history.append(leader)
+	var back:Vector2=-facing.normalized() if facing!=Vector2.ZERO else Vector2.UP
+	var best:=back
+	var farthest:=-1.
+	for angle in [0.,PI/4.,-PI/4.,PI/2.,-PI/2.,3.*PI/4.,-3.*PI/4.,PI]:
+		var direction:=back.rotated(angle)
+		var tested:=0.
+		while tested<HISTORY_LENGTH and valid.call(leader+direction*(tested+PITCH)):
+			tested+=PITCH
+		if tested>farthest:
+			farthest=tested
+			best=direction
+		if farthest>=HISTORY_LENGTH: break
+	for distance in range(2,int(farthest)+1,2):
+		history.append(leader+best*distance)
+	for i in actors.size():
+		var actor:Dictionary=actors[i]
+		actor.position=_sample(SPACING*(i+1))
+		actor.heading=heading(-best)
+		actor.walking=false
+
+func _sample(distance:float)->Vector2:
+	for i in range(1,history.size()):
+		var length:=history[i-1].distance_to(history[i])
+		if length>=distance and length>.001: return history[i-1].lerp(history[i],distance/length)
+		distance-=length
+	return history.back() if not history.is_empty() else Vector2.ZERO
+
+func set_party(records:Array,leader:Vector2,facing:Vector2,valid:Callable)->void:
+	if history.is_empty() or (actors.is_empty() and not history[0].is_equal_approx(leader)): reset(leader,facing,valid)
+	var prior:Dictionary={}
+	for actor:Dictionary in actors: prior[actor.record.id]=actor
+	actors.clear()
+	for record:Dictionary in records:
+		if actors.size()>=MAX_PARTY: break
+		if String(record.get("id","")).is_empty() or float(record.get("hp",100.))<=0.: continue
+		var existing:Dictionary=prior.get(record.id,{})
+		if not existing.is_empty() and existing.record.get("look",{})==record.get("look",{}) and existing.record.get("body","male")==record.get("body","male"):
+			existing.record=record.duplicate(true)
+			actors.append(existing)
+			continue
+		var at:=_sample(SPACING*(actors.size()+1))
+		var toward:=_sample(SPACING*actors.size())-at
+		var actor:Dictionary={"record":record.duplicate(true),"position":at,"heading":heading(toward if toward!=Vector2.ZERO else facing),"walking":false,"phase":float(actors.size()%2),"cache":{},"pose":{}}
+		if not existing.is_empty(): actor.position=existing.position
+		actors.append(actor)
+		_prepare(actor,_key(actor))
+	cursor=0
+
+func advance(leader:Vector2,facing:Vector2,delta:float,valid:Callable)->void:
+	if history.is_empty() or history[0].distance_to(leader)>SPACING*3.:
+		reset(leader,facing,valid)
+	if not history[0].is_equal_approx(leader):
+		history.push_front(leader)
+		# Keep one point beyond the largest needed arc length. Small slow
+		# steps merge on straight segments, bounding even long slow walks.
+		if history.size()>=3:
+			var before:=history[1]-history[2]
+			var after:=leader-history[1]
+			if before.normalized().dot(after.normalized())>.9999 and absf(before.cross(after))<.01:
+				history.remove_at(1)
+		var length:=0.
+		for i in range(1,history.size()):
+			length+=history[i-1].distance_to(history[i])
+			if length>=HISTORY_LENGTH:
+				history.resize(i+1)
+				break
+	for i in actors.size():
+		var actor:Dictionary=actors[i]
+		var at:=_sample(SPACING*(i+1))
+		# Interpolation is along real leader movement. At the irregular
+		# outer border a rounded cell can be invalid; retain valid feet.
+		if not valid.call(at): at=actor.position
+		var movement:=at-Vector2(actor.position)
+		actor.position=at
+		actor.walking=movement.length_squared()>.0001
+		if actor.walking: actor.heading=heading(movement)
+		var key:=_key(actor)
+		if actor.cache.has(key):
+			actor.pose=actor.cache[key]
+			actor.phase+=delta*(6. if actor.walking else 1.5)
+	last_build_count=0
+	# Never rebuild eight Wardrobes on a display tick. Keep last pose
+	# until its next requested frame is ready (no disappearing follower).
+	for i in actors.size():
+		var actor:Dictionary=actors[cursor]
+		cursor=(cursor+1)%actors.size()
+		var key:=_key(actor)
+		if actor.cache.has(key): continue
+		_prepare(actor,key)
+		last_build_count=1
+		break
+
+func draw_actor(canvas:Control,actor:Dictionary)->void:
+	if actor.pose.is_empty(): return
+	var foot:Vector2=Vector2(actor.position).snapped(Vector2.ONE*PITCH)
+	canvas.draw_rect(Rect2(foot-Vector2(13,2),Vector2(26,5)),Color(0,0,0,.24))
+	canvas.draw_texture_rect(actor.pose.texture,Rect2(foot+Vector2(actor.pose.offset),actor.pose.size),false)

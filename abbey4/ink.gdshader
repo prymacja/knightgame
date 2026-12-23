@@ -161,7 +161,9 @@ void fragment() {
 		}
 		COLOR = texel * tint;
 		if (materials && tint.b<.93 && TEXTURE_PIXEL_SIZE.x < 0.01) {
-			COLOR.b = tint.b + texel.b * (tint.b > .575 ? .016 : .045);
+			int follower_code=int(round(tint.b*255.));
+			bool follower=follower_code>=58 && follower_code<=66 && follower_code!=60;
+			COLOR.b = tint.b + texel.b * (follower ? 0. : (tint.b > .575 ? .016 : .045));
 			// Metadata identifies one receiver even on cutout edges.
 			COLOR.a = step(0.42, giant ? texel.a : COLOR.a);
 		}

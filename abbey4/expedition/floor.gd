@@ -1,6 +1,7 @@
 extends "res://abbey.gd"
 
 const Layout = preload("res://expedition/layout.gd")
+const FollowerParty=preload("res://expedition/follower_party.gd")
 const CorpseLoot = preload("res://expedition/corpse_loot.gd")
 const RoofFissures=preload("res://roof_fissures.gd")
 const DungeonProps=preload("res://dungeon_prop_art.gd")
@@ -109,6 +110,11 @@ func configure(host, floor_index: int, layout: Dictionary, state: Dictionary, ar
 	exploration = true
 	phase = Phase.FIGHT
 
+# Host calls this after configuring the floor and before it joins the tree.
+func configure_followers(records:Array,entry:Vector2)->void:
+	follower_party=FollowerParty.new()
+	follower_party.configure(self,records,entry)
+
 func _ready() -> void:
 	super._ready()
 	painting.setup_passages()
@@ -141,6 +147,20 @@ func _ready() -> void:
 	_sync_prop_shadows()
 	_sync_fixtures()
 	_bind_roof_fissures()
+	if follower_party!=null:
+		follower_party.initialize()
+		# Committed enemy target survives checkpoint using only the stable
+		# roster ID and position, not the live actor object.
+		for id:String in actor_by_id:
+			var old:Dictionary=floor_state.enemies.get(id,{})
+			var ally_id:String=old.get("ally_target_id","")
+			if ally_id.is_empty():continue
+			var foe:Devil=actor_by_id[id]
+			foe.ally_target=follower_party.find_actor(ally_id)
+			foe.ally_mark=old.get("ally_mark",foe.pos)
+			if foe.ally_target==null and foe.mode in ["wind","lunge","chant"]:
+				foe.mode="recover"
+				foe.timer=.3
 
 const PASSAGE_FADE := 80.
 
@@ -343,6 +363,7 @@ func begin_camp_view() -> void:
 	camp_pose_from=direction.normalized() if direction.length_squared()>.01 else Vector2.RIGHT
 	camp_pose_toward=player.direction_to(_fire_position()) if player.distance_to(_fire_position())>4. else camp_pose_from
 	camp_zoom_active=true
+	if follower_party!=null and is_calm():follower_party.setup_camp(_fire_position())
 
 func set_camp_zoom(amount:float) -> void:
 	if not camp_zoom_active: return
@@ -366,6 +387,7 @@ func end_camp_view() -> void:
 	set_camp_zoom(0.)
 	camp_pose_amount=0.
 	camp_zoom_active=false
+	if follower_party!=null:follower_party.clear_camp()
 	_lantern()
 	painting.queue_redraw()
 
@@ -722,7 +744,7 @@ func _devil(foe: Devil, dt: float) -> void:
 		var sensing := 230.
 		if Bindings.held("sneak"):
 			sensing *= .63
-		if player.distance_to(foe.pos) < sensing and _clear_path(foe.pos, player):
+		if (player.distance_to(foe.pos) < sensing and _clear_path(foe.pos, player)) or (follower_party!=null and follower_party.target_for_enemy(foe,230.)!=null):
 			alerted_until[foe] = clock + 3.2
 		if clock >= alerted_until.get(foe, 0.) and foe.velocity.length_squared() < 4.:
 			foe.mode = "idle"
@@ -1081,12 +1103,16 @@ func is_calm() -> bool:
 	return true
 
 func snapshot() -> void:
+	if follower_party!=null:follower_party.snapshot()
 	floor_state.position = player
 	for id: String in actor_by_id:
 		var foe: Devil = actor_by_id[id]
 		var status := {}
 		for key: String in ENEMY_STATE:
 			status[key] = foe.get(key)
+		if foe.ally_target!=null:
+			status["ally_target_id"]=str(foe.ally_target.record.get("id",""))
+			status["ally_mark"]=foe.ally_mark
 		floor_state.enemies[id] = status
 		if foe.hp<=0.:
 			# Also capture a scripted death not routed through combat.

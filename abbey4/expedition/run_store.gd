@@ -40,6 +40,7 @@ func new_run(slot: int, seed_value: int, profile: Dictionary) -> Dictionary:
 		"version": VERSION, "generator": Layout.VERSION, "id": Crypto.new().generate_random_bytes(16).hex_encode(),
 		"slot": slot, "seed": seed_value, "profile": profile.duplicate(true), "location": "town", "depth": 0,
 		"floors": {}, "max_depth": 0, "finished": false, "minutes": START_TIME, "last_rest": START_TIME,
+		"followers": [], "follower_serial": 0, "encounter_serial": 0,
 		"last_meal": START_TIME, "cycle_seconds": 1200., "hp": 100, "stamina": 100.,
 		"barrier": 100., "shield_lock": 0., "repair_wait": 0.,
 		"food": 0, "fuel": 0, "potion": 0, "inventory": export_inventory(starter),
@@ -168,7 +169,7 @@ func record_death(data: Dictionary) -> Error:
 	if not records.any(func(entry: Dictionary): return entry.id == data.id):
 		records.push_front({
 			"id": data.id, "profile": data.profile.duplicate(true), "seed": data.seed,
-			"depth": data.max_depth, "minutes": data.minutes, "outcome": "Died in the monastery",
+			"depth": data.max_depth, "minutes": data.minutes, "outcome": "Died in the wilderness" if data.get("location")=="encounter" else "Died in the monastery",
 			"reached_bottom": data.finished, "recorded_at": Time.get_datetime_string_from_system(false, true),
 		})
 		var result := _write(directory.path_join("codex.cfg"), "outcomes", records)

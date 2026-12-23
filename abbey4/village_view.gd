@@ -5,6 +5,7 @@ extends "res://travel_view.gd"
 const VILLAGE_LANDMARKS := [
 	{"position": Vector2(540, 324), "label": "Provisioner", "prompt": "Buy provisions?", "destination": "supplies"},
 	{"position": Vector2(380, 540), "label": "Village path", "prompt": "Return to the world map?", "destination": "world"},
+	{"position": Vector2(846, 396), "label": "Tavern", "prompt": "Enter the tavern?", "destination": "tavern"},
 ]
 var village_label := "Village"
 
@@ -50,12 +51,14 @@ func _draw() -> void:
 	for index in texture_marks.size():
 		var point := texture_marks[index].snapped(Vector2(2,2))
 		draw_rect(Rect2(point,Vector2(2+2*(index%3),2)),Color("515341") if index%3==0 else Color("343a2f"))
-	# A broad dirt track connects the exit and provisioner.
+	# A broad dirt track connects the exit, provisioner and tavern.
 	draw_rect(Rect2(352,470,220,82),Color("59533e"))
 	draw_rect(Rect2(510,330,62,220),Color("59533e"))
 	draw_rect(Rect2(352,550,48,70),Color("59533e"))
+	draw_rect(Rect2(560,470,310,52),Color("59533e"))
+	draw_rect(Rect2(818,404,52,118),Color("59533e"))
 	for point in texture_marks:
-		if Rect2(352,470,220,82).has_point(point) or Rect2(510,330,62,220).has_point(point):
+		if Rect2(352,470,220,82).has_point(point) or Rect2(510,330,62,220).has_point(point) or Rect2(560,470,310,52).has_point(point) or Rect2(818,404,52,118).has_point(point):
 			draw_rect(Rect2(point.snapped(Vector2(2,2)),Vector2(4,2)),Color("686047"))
 	_draw_settlement()
 	draw_set_transform(Vector2.ZERO,0.,scale_factor)

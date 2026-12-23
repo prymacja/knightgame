@@ -6,6 +6,7 @@ signal exit_requested
 const Layout = preload("res://expedition/layout.gd")
 const PlanCache = preload("res://expedition/floor_plan_cache.gd")
 const Store = preload("res://expedition/run_store.gd")
+const Roster=preload("res://expedition/follower_roster.gd")
 const FloorScene = preload("res://expedition/floor.tscn")
 const Travel = preload("res://travel_view.gd")
 const World = preload("res://world_view.gd")
@@ -44,6 +45,7 @@ var status := "":
 		status = value
 		notice_time = 4. if not value.is_empty() else 0.
 var surface_service := ""
+var hire_offers:Array[Dictionary]=[]
 var show_readouts := false
 var error_label: Label
 var suspended := false
@@ -104,6 +106,7 @@ func _show_slots() -> void:
 	status = ""
 	_clear_stage()
 	run = {}
+	hire_offers.clear()
 	plan_cache.clear()
 	hud.hide()
 	date_hud.hide()
@@ -171,6 +174,9 @@ func _resume_slot(slot: int, background := false) -> void:
 	for i in old_torches: inventory.add_to_backpack("torch")
 	run.erase("torch")
 	run.get_or_add("potion",0)
+	run.get_or_add("followers",[])
+	run.get_or_add("follower_serial",0)
+	run.get_or_add("encounter_serial",0)
 	_restore_location(background)
 
 func _sync_crest() -> void:
@@ -178,7 +184,12 @@ func _sync_crest() -> void:
 	inventory.appearance.crest = preload("res://heraldry.gd").profile_id(run.profile)
 
 func _restore_location(background := false) -> void:
-	if run.location == "floor":
+	if run.location=="encounter":
+		var encounter:Dictionary=run.get("encounter",{})
+		if not encounter.is_empty() and encounter.get("state") is Dictionary:
+			_enter_wilderness(encounter,"resume")
+		else:_open_surface("world",run.get("map_position",Vector2.INF))
+	elif run.location == "floor":
 		if background: _request_floor(run.depth,"resume")
 		else: _enter_floor(run.depth, "resume")
 	else:
@@ -190,7 +201,7 @@ func _restore_location(background := false) -> void:
 			_open_surface(run.location, saved)
 
 func teleport(target: String) -> void:
-	if is_instance_valid(surface_camp) or loading_floor or run.is_empty() or run.hp <= 0 or not checkpoint():
+	if is_instance_valid(surface_camp) or loading_floor or run.is_empty() or run.hp <= 0 or _in_encounter() or not checkpoint():
 		return
 	tuning.hide()
 	if target == "map_editor":
@@ -267,7 +278,8 @@ func _clear_stage() -> void:
 		# Direct floor entry and surface travel may bypass the stair UI.
 		# Snapshot only if this floor still belongs to the active run and
 		# inventory; loading another slot must never overwrite that save.
-		if _in_floor() and stage.inventory==inventory and is_same(run.get("floors",{}).get(stage.depth,{}),stage.floor_state):
+		var current_state:Dictionary=run.get("encounter",{}).get("state",{}) if _in_encounter() else run.get("floors",{}).get(stage.depth,{}) if _in_floor() else {}
+		if _in_floor() and stage.inventory==inventory and is_same(current_state,stage.floor_state):
 			_update_floor_status()
 			stage.snapshot()
 		remove_child(stage)
@@ -292,7 +304,7 @@ func _open_surface(location: String, position := Vector2.INF, from_monastery := 
 		run.world_version = 4
 	travel.expedition_mode = true
 	travel.show_instructions = show_readouts
-	travel.configure(location, inventory)
+	travel.configure(location, inventory,run.get("followers",[]))
 	if position != Vector2.INF:
 		travel.player = position
 	travel.navigate.connect(_queue_travel)
@@ -344,14 +356,14 @@ func _start_surface_camp() -> void:
 	if not checkpoint(): return
 	pause_stage()
 	var camp:=FieldCamp.new()
-	camp.configure(inventory,hash(Vector3i(run.seed,roundi(stage.player.x),roundi(stage.player.y))),run.minutes)
+	camp.configure(inventory,hash(Vector3i(run.seed,roundi(stage.player.x),roundi(stage.player.y))),run.minutes,run.get("followers",[]))
 	camp.rest_requested.connect(_rest_surface_camp)
 	camp.exited.connect(_exit_surface_camp)
 	surface_camp=camp
 	ui.add_child(camp)
 
 func _start_dungeon_camp() -> void:
-	if run.is_empty() or suspended or loading_floor or is_instance_valid(surface_camp) or not _in_floor(): return
+	if run.is_empty() or suspended or loading_floor or is_instance_valid(surface_camp) or not _in_floor() or _in_encounter(): return
 	if stage.hp<=0 or not stage.camp_nearby() or not stage.floor_state.fire or not stage.is_calm(): return
 	if not checkpoint(): return
 	pause_stage()
@@ -519,6 +531,7 @@ func _enter_floor(index: int, arrival := "entry") -> void:
 	run.depth = index
 	run.max_depth = maxi(run.max_depth, index + 1)
 	dungeon.configure(self, index, plan, _state(index), arrival)
+	if dungeon.has_method("configure_followers"):dungeon.configure_followers(run.get("followers",[]),plan.entry)
 	add_child(dungeon)
 	_update_floor_status()
 	_update_hud()
@@ -536,6 +549,59 @@ func _return_to_town() -> void:
 
 func _in_floor() -> bool:
 	return is_instance_valid(stage) and stage.has_method("snapshot")
+
+func _in_encounter()->bool:
+	return is_instance_valid(stage) and stage.has_method("is_wilderness") and stage.is_wilderness()
+
+func _start_wilderness()->void:
+	if run.is_empty() or run.hp<=0 or suspended or loading_floor or is_instance_valid(surface_camp):return
+	if not stage is World or stage.editing or is_instance_valid(stage.prompt_layer) or (is_instance_valid(tuning) and tuning.visible):return
+	if not checkpoint():return
+	var wilderness=load("res://expedition/wilderness_floor.gd")
+	if wilderness==null:return
+	var serial:int=int(run.get("encounter_serial",0))
+	run.encounter_serial=serial+1
+	var at:Vector2=stage.player
+	var heading:Vector2=stage.facing
+	if heading.length_squared()<.01:heading=Vector2.RIGHT
+	var terrain:String=stage.region.encounter_terrain(at)
+	var encounter:Dictionary={"seed":hash(Vector4i(run.seed,serial,roundi(at.x),roundi(at.y))),
+		"terrain":terrain,"approach":heading.normalized(),"return_position":at,
+		"return_zoom":stage.zoom,"state":wilderness.new_state()}
+	_enter_wilderness(encounter,"entry")
+
+func _enter_wilderness(encounter:Dictionary,arrival:String)->void:
+	var scene=load("res://expedition/wilderness_floor.tscn")
+	if scene==null:return
+	_hide_panel()
+	_clear_stage()
+	suspended=false
+	status=""
+	run.encounter=encounter
+	run.location="encounter"
+	var combat=scene.instantiate()
+	stage=combat
+	combat.configure_wilderness(self,encounter,encounter.state,arrival)
+	if combat.has_method("configure_followers"):combat.configure_followers(run.get("followers",[]),combat.plan.entry)
+	add_child(combat)
+	_update_floor_status()
+	_update_hud()
+	checkpoint()
+
+func _leave_wilderness()->void:
+	if not _in_encounter() or not stage.is_calm() or not stage.exit_reachable():return
+	if not checkpoint():return
+	var encounter:Dictionary=run.encounter
+	var return_at:Vector2=encounter.return_position
+	var previous_zoom:int=int(encounter.get("return_zoom",1))
+	var previous_facing:Vector2=encounter.approach
+	run.erase("encounter")
+	_open_surface("world",return_at)
+	if stage is World:
+		stage.zoom=clampi(previous_zoom,1,3)
+		stage.facing=previous_facing
+		stage._update_camera()
+		checkpoint()
 
 func _show_supplies() -> void:
 	pause_stage()
@@ -608,9 +674,14 @@ func spawn_item(item_id: String, quantity := 1) -> bool:
 	inventory.changed.emit()
 	return true
 
-func _show_tavern() -> void:
+func _show_tavern(new_offers:=true) -> void:
 	pause_stage()
 	_panel("Tavern")
+	surface_service="tavern"
+	if new_offers or hire_offers.is_empty():
+		var roll:=RandomNumberGenerator.new()
+		roll.randomize()
+		hire_offers=Roster.make_offers(roll.randi())
 	_label("A bed restores health and stamina until the next dawn.")
 	var bed := _button("Sleep   |   2 gold", func():
 		inventory.gold -= 2
@@ -619,18 +690,57 @@ func _show_tavern() -> void:
 		resume_stage()
 	)
 	bed.disabled = inventory.gold < 2
+	_button("Hire followers",_show_hire_menu)
 	_button("Back", resume_stage)
+
+func _show_hire_menu()->void:
+	if not stage is Travel or stage.mode not in ["town","village"] or run.is_empty():return
+	pause_stage()
+	_panel("Hire followers")
+	surface_service="hire"
+	var records:Array=run.get_or_add("followers",[])
+	_label("Gold %d   |   Followers %d / %d"%[inventory.gold,Roster.living(records).size(),Roster.MAX_PARTY])
+	for offer:Dictionary in hire_offers:
+		var b:=_button("%s   |   %d gold"%[Roster.label(offer),offer.price],_hire_offer.bind(offer.id))
+		b.add_theme_font_size_override("font_size",16)
+		b.disabled=inventory.gold<int(offer.price) or Roster.living(records).size()>=Roster.MAX_PARTY
+	_button("Back",_show_tavern.bind(false))
+
+func _hire_offer(id:String)->bool:
+	if surface_service!="hire" or run.is_empty() or not stage is Travel or stage.mode not in ["town","village"]:return false
+	var index:=hire_offers.find_custom(func(candidate):return candidate.id==id)
+	if index<0:return false
+	var offer:Dictionary=hire_offers[index]
+	if inventory.gold<int(offer.price):return false
+	var prior_records:Array=run.get_or_add("followers",[]).duplicate(true)
+	var prior_serial:int=int(run.get("follower_serial",0))
+	var record:=Roster.recruit(run,offer)
+	if record.is_empty():return false
+	inventory.gold-=int(offer.price)
+	if not checkpoint():
+		inventory.gold+=int(offer.price)
+		run.followers=prior_records
+		run.follower_serial=prior_serial
+		run.inventory=Store.export_inventory(inventory)
+		stage.set_party(run.followers)
+		return false
+	hire_offers.remove_at(index)
+	inventory.changed.emit()
+	stage.set_party(run.followers)
+	_show_hire_menu()
+	return true
 
 func _update_floor_status() -> void:
 	if not _in_floor():
 		return
-	if stage.is_calm():
-		stage.floor_state.anchor = true
-	for index in stage.plan.rooms.size():
-		if stage.player.distance_to(stage.plan.rooms[index]) < 88.:
-			stage.floor_state.surveyed[index] = true
-	if stage.player.distance_to(stage.plan.exit) < 115. and stage._clear_path(stage.player, stage.plan.exit):
-		stage.floor_state.discovered_exit = true
+	if not _in_encounter():
+		if stage.is_calm():
+			stage.floor_state.anchor = true
+		for index in stage.plan.rooms.size():
+			if stage.player.distance_to(stage.plan.rooms[index]) < 88.:
+				stage.floor_state.surveyed[index] = true
+		if stage.player.distance_to(stage.plan.exit) < 115. and stage._clear_path(stage.player, stage.plan.exit):
+			stage.floor_state.discovered_exit = true
 	var awake_hours: float = (run.minutes - run.last_rest) / 60.
 	var hungry_hours: float = (run.minutes - run.last_meal) / 60.
 	stage.stamina_cap = 100. if stage.god_mode() else maxf(52., 100. - maxf(0., awake_hours - 14.) * 2. - maxf(0., hungry_hours - 10.))
@@ -639,9 +749,9 @@ func _update_floor_status() -> void:
 func _nearby(loot_only:=false) -> Array:
 	# A reachable gate takes precedence over nearby props, even in Alert.
 	var exit_at: Vector2 = stage.plan.exit
-	if not loot_only and stage.player.distance_to(exit_at) < 62. and stage._clear_path(stage.player, exit_at):
+	if not _in_encounter() and not loot_only and stage.player.distance_to(exit_at) < 62. and stage._clear_path(stage.player, exit_at):
 		return [exit_at, "down", {}]
-	var choices:Array=[] if loot_only else [[stage.plan.entry,"up",{}],[stage._fire_position(),"camp",{}]]
+	var choices:Array=[] if loot_only or _in_encounter() else [[stage.plan.entry,"up",{}],[stage._fire_position(),"camp",{}]]
 	for cache: Dictionary in stage.plan.containers:
 		if not stage.floor_state.opened.has(cache.id) and (not loot_only or not cache.get("locked",false)):
 			choices.append([cache.position, "loot", cache])
@@ -655,7 +765,7 @@ func _nearby(loot_only:=false) -> Array:
 		if not drop.has("cache_id"):
 			choices.append([drop.position,"loot",drop])
 	for fixture: Dictionary in stage.plan.fixtures:
-		if not loot_only and not stage.floor_state.lit_fixtures.has(fixture.id):
+		if not loot_only and not _in_encounter() and not stage.floor_state.lit_fixtures.has(fixture.id):
 			choices.append([fixture.position, "fixture", fixture])
 	var nearest: Array = []
 	var distance := 62.
@@ -665,6 +775,8 @@ func _nearby(loot_only:=false) -> Array:
 		if gap < distance and stage.interaction_clear(choice[0],id):
 			nearest = choice
 			distance = gap
+	if nearest.is_empty() and not loot_only and _in_encounter() and stage.exit_reachable():
+		return [stage.player,"encounter_exit",{}]
 	return nearest
 
 func _interact(background := false) -> void:
@@ -673,6 +785,7 @@ func _interact(background := false) -> void:
 	if spot.is_empty():
 		return
 	match spot[1]:
+		"encounter_exit": _leave_wilderness()
 		"up":
 			stage.snapshot()
 			if run.depth > 0:
@@ -998,7 +1111,7 @@ func _process(delta: float) -> void:
 	hud_elapsed += delta
 	if hud_elapsed >= .15:
 		hud_elapsed = 0.
-		if _in_floor():
+		if _in_floor() and not _in_encounter():
 			_survey_ground()
 		_update_hud()
 	if save_elapsed >= 12.:
@@ -1011,7 +1124,7 @@ func interaction_prompt() -> Dictionary:
 	if spot.is_empty():
 		return {}
 	var action: String = {
-		"up": "ascend", "down": "descend", "loot": "loot", "camp": "camp",
+		"up": "ascend", "down": "descend", "loot": "loot", "camp": "camp", "encounter_exit":"return to World Map",
 		"fixture": "light" if inventory.has_torch_equipped() else "Equip a torch",
 	}[spot[1]]
 	if spot[1] == "down" and run.depth+1 >= Layout.FLOOR_COUNT:
@@ -1100,7 +1213,7 @@ func _update_hud() -> void:
 	hint.visible = show_readouts
 	hint.text = ""
 	if _in_floor():
-		hint.text = "%s   |   M  Survey   |   E  Inventory" % ("Calm" if stage.is_calm() else "Alert")
+		hint.text = "%s   |   E  Inventory" % ("Calm" if stage.is_calm() else "Alert") if _in_encounter() else "%s   |   M  Survey   |   E  Inventory" % ("Calm" if stage.is_calm() else "Alert")
 		hint.text += "\nWASD  Move   |   Shift  Sneak   |   LMB  Attack   |   RMB  Guard   |   Esc  Pause"
 	notice.text = status
 	notice.visible = notice_time > 0.
@@ -1157,7 +1270,7 @@ func _finish_death() -> void:
 	pause_stage()
 	stage.snapshot()
 	_panel("Game Over")
-	_label("%s reached Floor %d." % [_identity(run.profile), run.max_depth])
+	_label("%s fell in the wilderness." % _identity(run.profile) if _in_encounter() else "%s reached Floor %d." % [_identity(run.profile), run.max_depth])
 	if _record_death():
 		_button("Return to Expeditions", _show_slots)
 	else:
@@ -1274,6 +1387,11 @@ func _input(event:InputEvent)->void:
 	if not (event is InputEventKey or event is InputEventMouseButton) or event.is_echo(): return
 	var key_code:int=event.physical_keycode if event is InputEventKey else 0
 	var clean_chord:bool=(not event.ctrl_pressed or key_code==KEY_CTRL) and (not event.alt_pressed or key_code==KEY_ALT) and (not event.meta_pressed or key_code==KEY_META)
+	if stage is World and Bindings.pressed(event,"encounter") and clean_chord and not event.shift_pressed:
+		if not stage.editing and not suspended and not is_instance_valid(stage.prompt_layer):
+			_start_wilderness.call_deferred()
+			get_viewport().set_input_as_handled()
+		return
 	if not Bindings.matches(event,"interact"):
 		if event.is_pressed(): interaction_ctrl_stage=null
 		if Bindings.pressed(event,"pickup") and clean_chord:
@@ -1295,7 +1413,7 @@ func _input(event:InputEvent)->void:
 		get_viewport().set_input_as_handled()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not event.is_pressed() or event.is_echo() or suspended or not _in_floor() or stage.hp <= 0:
+	if not event.is_pressed() or event.is_echo() or suspended or not _in_floor() or _in_encounter() or stage.hp <= 0:
 		return
 	match Bindings.action_for(event,["camp","survey"]):
 		"camp": _start_dungeon_camp.call_deferred()

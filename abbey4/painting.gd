@@ -285,6 +285,43 @@ func _trace_head_stroke(box:Rect2)->void:
 		head_touched[enemy]=Vector2i(game.swing_id,head_trace_serial*1024+best)
 		inner_touched[enemy]=game.swing_id
 
+func follower_hit_zone(model,foot:Vector2,enemy)->int:
+	if enemy.hp<=0. or not game.enemies.has(enemy):return 0
+	var old_mask:=mask_only
+	var had:=enemy_poses.has(enemy)
+	var prior:Variant=enemy_poses.get(enemy)
+	mask_only=true
+	if not enemy.creature.is_empty():_draw_creature(enemy)
+	elif enemy.dragon:_draw_dragon(enemy)
+	else:_draw_turning_enemy(enemy)
+	mask_only=old_mask
+	var data:Array=enemy_poses.get(enemy,[])
+	if had:enemy_poses[enemy]=prior
+	else:enemy_poses.erase(enemy)
+	if data.is_empty():return 0
+	var top:=foot.snapped(Vector2(2,2))-Vector2(model.ANCHOR)*2.
+	var ink_box:Rect2i=model.spark.get_used_rect()
+	if not ink_box.has_area():return 0
+	var box:=Rect2(top+Vector2(ink_box.position)*2.,Vector2(ink_box.size)*2.)
+	var overlap:=box.intersection(data[0])
+	if not overlap.has_area():return 0
+	var body:=_mask(data[1])
+	var inv:Transform2D=data[2]
+	var region:Rect2=data[3]
+	var zone:=0
+	for y in range(floori(overlap.position.y/2.),ceili(overlap.end.y/2.)):
+		for x in range(floori(overlap.position.x/2.),ceili(overlap.end.x/2.)):
+			var pixel:=Vector2(x*2+1,y*2+1)
+			if not box.has_point(pixel):continue
+			var local:=Vector2i((pixel-top)*.5)
+			var hit:int=model.sword_zone_at(local) if model.split_sword_sweep else (Wardrobe.SwordZone.BODY if model.spark.get_pixelv(local).a>.13 else 0)
+			if hit==0:continue
+			var point:Vector2=inv*pixel-data[4]+region.position
+			if region.has_point(point) and body.get_bitv(Vector2i(point)):
+				if hit==Wardrobe.SwordZone.BODY:return hit
+				zone=hit
+	return zone
+
 func _trace_trail() -> void:
 	if game._mace_recoiling(): return
 	traced_id=game.swing_id
@@ -722,17 +759,19 @@ func _shadow_disk(center: Vector2, radius: Vector2, opacity: float, cell: int) -
 			draw_rect(rect,color)
 
 func _shade(p: Vector2, size: float) -> void:
+	var sunlight:float=game.daylight() if game.has_method("daylight") else 0.
+	var contact_strength:=lerpf(1.,.36,sunlight)
 	var away: Vector2 = p - game.player - game.flame_offset
 	if p!=game.player and away.length() > 5 and away.length() < 300:
 		var strength: float = game.flame_power*(1.0 - smoothstep(25.0,235.0*game.flame_power,away.length()))
 		var axis := away.normalized()
 		for i in 5:
-			_shadow_disk(p+axis*(i+1)*size*.36*game.flame_power,Vector2(1,0.72)*size*(0.78-i*0.047),0.23*strength,game.LIGHT_CELL)
+			_shadow_disk(p+axis*(i+1)*size*.36*game.flame_power,Vector2(1,0.72)*size*(0.78-i*0.047),0.23*strength*lerpf(1.,.15,sunlight),game.LIGHT_CELL)
 	if p==game.player:
 		p-=game.flame_offset*.25
 	var contact_cell: int = game.LIGHT_CELL
-	_shadow_disk(p,Vector2(1,0.34)*size*1.25,0.37,contact_cell)
-	_shadow_disk(p,Vector2(1,0.34)*size,0.62,contact_cell)
+	_shadow_disk(p,Vector2(1,0.34)*size*1.25,0.37*contact_strength,contact_cell)
+	_shadow_disk(p,Vector2(1,0.34)*size,0.62*contact_strength,contact_cell)
 
 func _pose(at: Vector2, tex: Texture2D, region: Rect2, pivot: float, scale_by: float, flip: float, tint: Color, squash := 1.0, tilt := 0.0, tag := 0.4, response: Texture2D = null) -> void:
 	var dest := Rect2(Vector2(-pivot,-region.size.y),region.size)
@@ -962,6 +1001,22 @@ func _draw() -> void:
 			foreground.append([d.pos,"enemy",d])
 		else:
 			objects.append([d.pos,"enemy",d])
+	var follower_feet:=PackedVector2Array()
+	follower_feet.resize(8)
+	var follower_count:=0
+	if game.follower_party!=null:
+		for entry:Dictionary in game.follower_party.render_entries():
+			var foot:Vector2=entry.position
+			var index:int=entry.index
+			follower_feet[index]=foot
+			follower_count=maxi(follower_count,index+1)
+			if not view.grow(100.).has_point(foot) or (radial and not game.in_sight(foot)):continue
+			_shade(foot,12.)
+			var item:=[foot,"follower",entry]
+			if foot.y>game.player.y:foreground.append(item)
+			else:objects.append(item)
+	game.light.set_shader_parameter("follower_count",follower_count)
+	game.light.set_shader_parameter("follower_feet",follower_feet)
 	if game.eruption_time > 0:
 		_ritual(game.eruption,game.eruption_time/0.34,true)
 	_shade(game.player,15)
@@ -1015,6 +1070,8 @@ func _draw() -> void:
 				_brazier(p)
 			"enemy":
 				_draw_devil(obj[2])
+			"follower":
+				_draw_follower(obj[2])
 			"prop":
 				_draw_fixture(obj[2])
 	# Composite bones and full-height walls over the knight in BOTH passes.
@@ -1038,6 +1095,7 @@ func _draw() -> void:
 			"wall": _draw_stone(obj[2])
 			"prop": _draw_fixture(obj[2])
 			"enemy": _draw_devil(obj[2])
+			"follower": _draw_follower(obj[2])
 	if radial:
 		_draw_archways(view)
 	# Mace contacts are resolved in physics before presentation, including
@@ -1252,6 +1310,21 @@ func trace_headless(skip_charge_wake:=false) -> void:
 func _camp_avatar_active() -> bool:
 	return game.has_method("camp_avatar_pose") and bool(game.get("camp_zoom_active"))
 
+func _draw_follower(entry:Dictionary)->void:
+	if not entry.get("camp",false):game.follower_party.prepare_visual(entry.actor)
+	var model=entry.rig
+	var foot:Vector2=entry.position
+	var cell:=Rect2(Vector2.ZERO,model.art.get_size())
+	var tag:float=(58.+float(entry.index)+float(int(entry.index)>=2))/255.
+	_pose(foot+Vector2(0,2.*(cell.size.y-model.ANCHOR.y)),model.art,cell,model.ANCHOR.x,2.,1.,Color.WHITE,1.,0.,tag,model.spec)
+	# The ally's authored active sweep is independent of the player's
+	# global reticle/trail slot. Draw only the tiny native local ribbon.
+	var a=entry.actor
+	if not entry.get("camp",false) and a.combat() and a.attack_time>=0. and a.frame>=4 and a.frame<=10 and a.trail_texture!=null:
+		var texture:Texture2D=a.trail_texture
+		var top:=foot.snapped(Vector2(2,2))-Vector2(model.ANCHOR)*2.
+		draw_texture_rect(texture,Rect2(top,texture.get_size()*2.),false,Color(1,1,1,.6))
+
 func _draw_knight(p: Vector2) -> void:
 	if _camp_avatar_active():
 		_iron_knight(game.player)
@@ -1317,7 +1390,7 @@ func _iron_knight(p: Vector2) -> void:
 func dragon_frame(d) -> int:
 	# Original Blender clips sampled at 16 fps. The last bite windup frame
 	# leads into jaw closure at 45% of Bite, on the shared contact tick.
-	var facing: Vector2 = d.strike if d.mode in ["wind","lunge","recover"] else game.player-d.pos
+	var facing: Vector2 = d.strike if d.mode in ["wind","lunge","recover"] else game._enemy_target_point(d)-d.pos
 	var side := posmod(roundi(facing.angle()*DIRECTIONS/TAU),DIRECTIONS)
 	var frame := floori(game.clock*16.)%40
 	match d.mode:
@@ -1350,7 +1423,7 @@ func _draw_dragon(d) -> void:
 	_pose(foot,DRAGON,src,pivot.x,2.,1.,tint,height,0.,game.actor_tag(d))
 
 func turning_enemy_pose(d) -> Dictionary:
-	var facing: Vector2 = game.player-d.pos
+	var facing: Vector2 = game._enemy_target_point(d)-d.pos
 	if not d.cantor and d.mode in ["wind","lunge","recover"]:
 		facing = d.strike
 	var clip := "Idle"
@@ -1430,7 +1503,7 @@ func _creature_sheet(id:String)->Dictionary:
 
 func creature_pose(d)->Dictionary:
 	var profile:Dictionary=game.EnemyKind.profile(d.creature)
-	var facing:Vector2=game.player-d.pos
+	var facing:Vector2=game._enemy_target_point(d)-d.pos
 	if d.mode in ["wind","recover"] and d.strike.length_squared()>.01: facing=d.strike
 	elif d.mode in ["stagger","dead"] and d.recoil_facing.length_squared()>.01: facing=d.recoil_facing
 	elif d.mode=="dead" and d.strike.length_squared()>.01: facing=d.strike # scripted/legacy fall

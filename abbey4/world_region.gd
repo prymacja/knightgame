@@ -14,6 +14,7 @@ var spec: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(ROOT + "m
 var material := ShaderMaterial.new()
 var navigation: Image
 var road_field:Image
+var biome_field:Image
 var settlement_field:Image
 var solids := Image.create_empty(SIZE.x, SIZE.y, false, Image.FORMAT_L8)
 var decks := Image.create_empty(SIZE.x, SIZE.y, false, Image.FORMAT_L8)
@@ -35,6 +36,7 @@ func _init(path := EXTRAS) -> void:
 		var field: Texture2D = load(ROOT + "fields/" + key + ".png")
 		material.set_shader_parameter(key, field)
 		if key=="roads": road_field=field.get_image()
+		elif key=="biome": biome_field=field.get_image()
 		elif key=="settlement": settlement_field=field.get_image()
 	for key in ["forest_floor", "grass", "wheatfield", "dirt_path", "cobblestone", "cobble_road", "river", "lake"]:
 		material.set_shader_parameter(key, load(ROOT + "repeat_tiles/" + key + ".png"))
@@ -160,6 +162,18 @@ func _road_speed(cell:Vector2i)->float:
 	var dirt:=maxf(maxf(road.r,road.b*.5),deck)
 	var cobble:=maxf(road.g,settlement.r)
 	return maxf(lerpf(ROUGH_SPEED,PATH_SPEED,dirt),lerpf(ROUGH_SPEED,COBBLE_SPEED,cobble))
+
+# Classify encounters using the exact same authored native terrain/road
+# weights as the world-ground shader, rather than screen positions.
+func encounter_terrain(world:Vector2)->String:
+	var cell:=Vector2i((world/PITCH).round())
+	if not walkable(cell): return "plains"
+	var road:=road_field.get_pixelv(cell)
+	var town:=settlement_field.get_pixelv(cell)
+	if maxf(maxf(road.r,road.g),town.r)>.42 or decks.get_pixelv(cell).r>.5:
+		return "road"
+	var biome:=biome_field.get_pixelv(cell)
+	return "forest" if biome.r+biome.g>.55 else "plains"
 
 func travel_multiplier(world:Vector2)->float:
 	var cell:=Vector2i((world/PITCH).round())

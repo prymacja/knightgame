@@ -8,18 +8,26 @@ signal dungeon_anchor_requested(index: int)
 const Rig = preload("res://wardrobe.gd")
 const Torch = preload("res://torch_flame.gd")
 const CampFlame = preload("res://camp_flame.gd")
+const SurfaceParty=preload("res://surface_party.gd")
 const CAMP_GROUND = preload("res://art/dungeon_props/camp_lit.png")
 const MenuTheme=preload("res://menu_theme.gd")
 const NATIVE := Vector2i(176,99)
 const KNIGHT_AT := Vector2i(122,38)
 const KNIGHT_HEADING:=3 # south-west, toward the hearth
 const FIRE_AT := Vector2i(88,62)
+# Distinct foot anchors around the hearth; the existing upper-right player
+# remains the same. Stagger rear and side rows so heads and feet fit the
+# 176x99 native frame, clear of the lower menu.
+const PARTY_FEET:=[Vector2i(52,45),Vector2i(112,75),Vector2i(35,73),Vector2i(88,43),Vector2i(159,47),Vector2i(69,75),Vector2i(18,44),Vector2i(146,75)]
 const PARCHMENT := Color("ded3bb")
 const NIGHT := [Color("1b211a"),Color("272d23"),Color("343829"),Color("414231")]
 const DAY := [Color("363c2c"),Color("454934"),Color("57563c"),Color("686247")]
 const GLOW := [Color("3e3827"),Color("57482f"),Color("735538"),Color("89663f")]
 
 var inventory
+var party:Array=[]
+var party_layers:Array[Dictionary]=[]
+var party_cache_ready:=false
 var seed_value := 0
 var minutes := 360.
 var rig := Rig.new()
@@ -49,10 +57,13 @@ var dungeon_host
 var dungeon_buttons:Dictionary={}
 
 
-func configure(data, seed: int, clock: float) -> void:
+func configure(data, seed: int, clock: float, records:Array=[]) -> void:
 	inventory=data
 	seed_value=seed
 	minutes=clock
+	party=records
+	party_cache_ready=false
+	cached_base_scene=null
 
 # Same controls and theme as the world camp, but the live dungeon already
 # supplies the scene, actor, fire and physical lighting below this overlay.
@@ -392,8 +403,11 @@ static func _composite(target:Image, source:Image, area:Rect2i, at:Vector2i)->vo
 # the half-native heraldic detail to share the same light sample. A wick
 # remains self-luminous, as in the actual game.
 func _light_knight(image:Image)->void:
+	_light_actor(image,rig.relief,KNIGHT_AT,rig.ANCHOR)
+
+func _light_actor(image:Image,relief:Image,feet:Vector2i,anchor:Vector2i)->void:
 	var used:=image.get_used_rect()
-	var origin:=KNIGHT_AT-rig.ANCHOR
+	var origin:=feet-anchor
 	var hour:=fposmod(minutes,1440.)/60.
 	var daylight:=hour>=6. and hour<18.
 	for y in range(used.position.y,used.end.y):
@@ -401,7 +415,7 @@ func _light_knight(image:Image)->void:
 			var color:=image.get_pixel(x,y)
 			if color.a<=0.: continue
 			var texel:=Vector2i(x/2,y/2)
-			var mat:Color=rig.relief.get_pixelv(texel)
+			var mat:Color=relief.get_pixelv(texel)
 			if mat.g<.08 and mat.b>.8: continue
 			var distance:=Vector2(origin+texel).distance_to(Vector2(FIRE_AT-Vector2i(0,12)))
 			var heat:=clampf(1.-(distance-10.)/77.,0.,1.)
@@ -413,7 +427,40 @@ func _light_knight(image:Image)->void:
 			color=Color(clampf(color.r*tone.r+.045*heat,0.,1.),clampf(color.g*tone.g+.018*heat,0.,1.),clampf(color.b*tone.b,0.,1.),color.a)
 			image.set_pixel(x,y,color)
 
+func _prepare_party_layers()->void:
+	party_layers.clear()
+	var painter:=SurfaceParty.new()
+	var living:=party.filter(func(record):return float(record.get("hp",100.))>0.)
+	for i in mini(living.size(),PARTY_FEET.size()):
+		var feet:Vector2i=PARTY_FEET[i]
+		var direction:=Vector2(FIRE_AT-feet).normalized()
+		var art:=painter.pixels_for(living[i],"Idle",0,SurfaceParty.heading(direction),true)
+		if art.is_empty(): continue
+		var image:Image=art.image
+		_light_actor(image,art.relief,feet,art.anchor)
+		var used:Rect2i=art.used
+		party_layers.append({"image":image.get_region(used),"feet":feet,"at":(feet-Vector2i(art.anchor))*2+used.position})
+	party_layers.sort_custom(func(a,b):return int(a.feet.y)<int(b.feet.y))
+	party_cache_ready=true
+
+func _camp_shadow(target:Image,feet:Vector2i)->void:
+	for y in range(-1,3):
+		for x in range(-9,10):
+			if float(x*x)/90.+float(y*y)/7.>=1.: continue
+			for dx in 2:
+				for dy in 2:
+					var at:Vector2i=(feet+Vector2i(x,y))*2+Vector2i(dx,dy)
+					if Rect2i(Vector2i.ZERO,target.get_size()).has_point(at):
+						target.set_pixelv(at,target.get_pixelv(at).darkened(.39))
+
+func _composite_party(target:Image,minimum:int,maximum:int)->void:
+	for record:Dictionary in party_layers:
+		if record.feet.y<minimum or record.feet.y>=maximum: continue
+		var image:Image=record.image
+		_composite(target,image,Rect2i(Vector2i.ZERO,image.get_size()),record.at)
+
 func render_native_frame(clock:float)->Image:
+	if not party_cache_ready: _prepare_party_layers()
 	if ground==null: ground=make_ground(seed_value,minutes)
 	if cached_ground_source!=ground:
 		cached_ground_source=ground
@@ -438,10 +485,13 @@ func render_native_frame(clock:float)->Image:
 	# actual pose/equipment change, then stamp the small flame and sparks.
 	if pose_changed or cached_base_scene==null:
 		cached_base_scene=cached_ground_fine.duplicate() as Image
+		for layer:Dictionary in party_layers: _camp_shadow(cached_base_scene,layer.feet)
+		_composite_party(cached_base_scene,-999,KNIGHT_AT.y)
 		var knight_image:=rig.fine_pixels()
 		_light_knight(knight_image)
 		var used:=knight_image.get_used_rect()
 		_composite(cached_base_scene,knight_image,used,(KNIGHT_AT-rig.ANCHOR)*2+used.position)
+		_composite_party(cached_base_scene,KNIGHT_AT.y,FIRE_AT.y)
 	var result:=cached_base_scene.duplicate() as Image
 	# Same native-pitch turbulent campfire as the dungeon, anchored
 	# precisely over the surface hearth. The scene uses double-size
@@ -458,4 +508,5 @@ func render_native_frame(clock:float)->Image:
 		var tint:=spark_image.get_pixel(spark.tone,0)
 		var rect:=Rect2i(pos,Vector2i(2,2)).intersection(Rect2i(Vector2i.ZERO,result.get_size()))
 		if rect.has_area(): result.fill_rect(rect,tint)
+	_composite_party(result,FIRE_AT.y,999)
 	return result

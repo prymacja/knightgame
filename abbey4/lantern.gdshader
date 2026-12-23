@@ -3,6 +3,9 @@ render_mode unshaded;
 uniform vec2 camera;
 uniform float span=.5;
 uniform float global_light = 0.;
+// Wilderness only: diffuse sunlight and weaker local vignette. Zero
+// preserves every pre-existing dungeon/arena lighting path.
+uniform float outdoor_daylight = 0.;
 uniform bool show_exit_path = false;
 uniform bool highlight_enemies = false;
 uniform float face_exposure[15];
@@ -60,6 +63,8 @@ uniform float injury;
 uniform float flash;
 uniform float parry;
 uniform vec2 figures[12];
+uniform int follower_count=0;
+uniform vec2 follower_feet[8];
 uniform int normal_sheets;
 uniform int small_demon_sheets; // registered red-eyed small demon actor slots only
 uniform vec2 regent;
@@ -274,6 +279,9 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	float cutaway=0.;
 	vec3 shape=vec3(0.,0.,1.);
 	float height=0.;
+	int follower_code=int(round(mat.b*255.));
+	int follower_id=follower_code-58-(follower_code>60 ? 1 : 0);
+	bool follower=follower_code>=58 && follower_code<=66 && follower_code!=60 && follower_id<follower_count;
 	bool hero=mat.b>.375 && mat.b<.475;
 	bool held_flame=hero && mat.g<.08 && mat.b>.429;
 	bool ember=hero && mat.b>.439 && !held_flame;
@@ -396,6 +404,11 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 			mat.g=.61;
 			ior=1.46;
 		}
+	} else if (follower) {
+		receiver=follower_feet[clamp(follower_id,0,7)];
+		shape=normalize(vec3((world-receiver+vec2(0.,36.))/vec2(21.,40.)+n.xy*.25,.8));
+		height=clamp(receiver.y-world.y,0.,70.);
+		mat.b=0.;
 	} else if (hero) {
 		receiver=player;
 		shape=normalize(vec3((world-player+vec2(0.,36.))/vec2(21.,40.)+n.xy*.25,.8));
@@ -633,6 +646,9 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	// The emitting disk still illuminates every non-hero receiver exactly
 	// as before. On the knight, replace this one contribution only.
 	if (hero) beam=0.;
+	// A carried lamp is still a real source, but at noon sunlight
+	// dominates its near-body pool. Night restores the full lamp.
+	beam*=mix(1.,.12,outdoor_daylight);
 	beam*=brightness;
 	flame*=brightness;
 	vec3 firelight = vec3(1.42,.51,.127);
@@ -640,6 +656,11 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	vec3 lantern = mix(vec3(1.22,.81,.45),vec3(.92,.83,.66),smoothstep(68.,220.,d));
 	vec3 light = vec3(.026,.076,.085)*bounce+lantern*beam+firelight*flame;
 	light += global_light*vec3(.82,.88,.86)*mix(.58,1.,max(n.z,0.));
+	// Open-sky diffuse fill plus gentle directional warm sun. It reaches
+	// all outdoor terrain, trees and actors equally far from the player.
+	vec3 sun=normalize(vec3(-.43,-.32,.84));
+	float incidence=mix(.66,1.08,smoothstep(-.2,.95,dot(n,sun)));
+	light += outdoor_daylight*vec3(1.02,.92,.72)*incidence;
 	if (bones) light += vec3(.0,.115,.087)*bounce*bone_opacity;
 	light += sight*(1.-smoothstep(16.,104.,d))*(flash*vec3(.7,.57,.34)+parry*vec3(.47,.81,1.1));
 	light += vec3(2.4,.36,.11)*eruption_time*3.*(1.-smoothstep(14.,72.,length(world-eruption)))*sight;
@@ -658,8 +679,10 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		vec3 self_diffuse;
 		vec3 self_gloss;
 		hero_self_light(world,n,mat,ior,pulse,sight,self_diffuse,self_gloss,self_haze);
-		light+=self_diffuse;
-		gloss+=self_gloss;
+		float self_weight=mix(1.,.18,outdoor_daylight);
+		light+=self_diffuse*self_weight;
+		gloss+=self_gloss*self_weight;
+		self_haze*=self_weight;
 	}
 	if (blood>0.) {
 		// Fine ripples reflect the two actual lamps, even on a matte rug.
@@ -828,7 +851,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		}
 	}
 	float edge = smoothstep(.25,.68,length((uv-.5)*vec2(.96,1.1)/span));
-	c *= 1.-edge*.8;
+	c *= 1.-edge*mix(.8,.16,outdoor_daylight);
 	c += vec3(.43,.025,.008)*injury*(edge+.12);
 	vec2 q = floor(world*.5);
 	float threshold = (bayer(q)*4.+bayer(floor(q*.5))+.5)/16.;
