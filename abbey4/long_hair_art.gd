@@ -4,12 +4,12 @@ extends RefCounted
 ## The drape is painted after the clothed silhouette; the cap leaves the
 ## face opening alone. A strand is rasterized at native pitch, not scaled.
 const STYLES := {
-	"shoulder":"Shoulder-length",
-	"mid_torso":"Mid-torso",
-	"waist":"Waist-length",
-	"shoulder_braided":"Shoulder braid",
-	"mid_torso_braided":"Mid-torso braid",
-	"waist_braided":"Waist braid",
+	"shoulder":"Short",
+	"mid_torso":"Medium",
+	"waist":"Long",
+	"shoulder_braided":"Short Braided",
+	"mid_torso_braided":"Medium Braided",
+	"waist_braided":"Long Braided",
 }
 const GREY:="85878a"
 const SWATCHES := ["211d1a","664332","a18255","aaa59a","db7034",GREY]
@@ -143,6 +143,27 @@ static func rear_drape(ink:Image,mat:Image,o:Vector2i,n:Vector2,fore:Vector2,fin
 	for side in [far_side,-far_side]:
 		var separation:=1.6 if diagonal else 2.
 		strand(ink,mat,o,n,float(side)*separation,float(side)*(.65 if diagonal else 1.),2,finish,dye,gait,true,true,diagonal and side==far_side,back_top,back_bottom)
+# Elderly hair is deliberately parted forward, unlike adult female hair.
+# Callers choose depth: before shoulders for rear headings; after the coat
+# but before the near arm for the front and profiles. The same style IDs,
+# lengths, pigment ramp, and braid weave are retained.
+static func front_drape(ink:Image,mat:Image,o:Vector2i,n:Vector2,fore:Vector2,style:String,dye:Color,gait:float,front_top:Vector2,front_bottom:Vector2)->void:
+	if not STYLES.has(style): return
+	var finish:=length_for(style)
+	var braided:=style.ends_with("_braided")
+	var diagonal:=absf(fore.x)>.35 and absf(fore.x)<.95
+	var profile:=absf(fore.x)>.95
+	var flip:=1. if fore.x>=0. else -1.
+	if profile:
+		# One near-side lock wraps forward over the visible shoulder/chest.
+		# Its origin contacts the side hair cap behind the cheek.
+		strand(ink,mat,o,n,-flip*1.6,flip*.25,1,finish,dye,gait,braided,true,false,front_top,front_bottom)
+		return
+	var far_side:=1 if fore.x>0. else -1
+	for side in [far_side,-far_side]:
+		var separation:=1.65 if diagonal else 2.45
+		var is_far:bool=diagonal and side==far_side
+		strand(ink,mat,o,n,float(side)*separation,float(side)*(.45 if diagonal else .55),1,finish,dye,gait,braided,not is_far,is_far,front_top,front_bottom)
 static func paint(ink:Image,mat:Image,o:Vector2i,neck:Vector2,fore:Vector2,style:String,dye:Color,gait:float=0.,back_top:=Vector2.INF,back_bottom:=Vector2.INF)->void:
 	if not STYLES.has(style): return
 	var n:=neck.round()

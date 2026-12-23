@@ -16,6 +16,8 @@ const MAP_SIZE := Vector2(1280, 720)
 const WALK_SPEED := 215.0
 const INTERACTION_RADIUS := 112.0
 const TEXT := Color("ddd3b9")
+const MAP_HEADING_FONT=MenuTheme.HEADER
+const MAP_HEADING_SIZE:=40
 const ACCENT := Color("b49a68")
 
 const TOWN_LANDMARKS := [
@@ -184,7 +186,7 @@ func _draw() -> void:
 		draw_rect(Rect2(point, Vector2(2 + index % 4, 2)), grain)
 	_draw_settlement()
 	draw_set_transform(Vector2.ZERO, 0.0, scale_factor)
-	_draw_centered("Town Map", Vector2(640, 80 if expedition_mode else 66), 34, TEXT)
+	_draw_map_heading("Town Map",Vector2(640,80 if expedition_mode else 70))
 	_draw_travel_hint()
 	if show_instructions:
 		_draw_centered("WASD or arrows to move", Vector2(640, 682), 19, TEXT)
@@ -243,6 +245,12 @@ func interaction_hint_lines()->Array:
 
 func _draw_travel_hint()->void:
 	ActionHint.draw_lines(self,font,interaction_hint_lines(),TEXT)
+
+# Only the settlement location title uses the display face. Service
+# markers, date and interaction hints retain the readable small-text font.
+func _draw_map_heading(label:String,center:Vector2)->void:
+	var width:=MAP_HEADING_FONT.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,MAP_HEADING_SIZE).x
+	MenuTheme.draw_native_text(self,MAP_HEADING_FONT,center-Vector2(width*.5,0),label,MAP_HEADING_SIZE,TEXT)
 
 func _draw_centered(label: String, center: Vector2, height: int, color: Color) -> void:
 	var width := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, height).x

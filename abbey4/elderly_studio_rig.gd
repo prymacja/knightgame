@@ -67,10 +67,10 @@ func segment(a:Vector2,b:Vector2,radius:float,colors:Array,mat:Color,dark:=false
 
 static func hairstyles()->Dictionary:
 	var result:=MALE_HAIRSTYLES.duplicate()
-	result.merge(LongHair.STYLES)
+	for key in LongHair.STYLES: result[key]=LongHair.STYLES[key]+" (F)"
 	return result
 
-func head_plate(at:Vector2,fore:Vector2,skin:Array,back_top:=Vector2.INF,back_bottom:=Vector2.INF)->void:
+func head_plate(at:Vector2,fore:Vector2,skin:Array)->void:
 	var rows:Array=FRONT
 	if fore.y<-.4: rows=BACK
 	elif absf(fore.x)>.95: rows=SIDE
@@ -114,9 +114,9 @@ func head_plate(at:Vector2,fore:Vector2,skin:Array,back_top:=Vector2.INF,back_bo
 			dot(at+Vector2(0,2),skin[1],FLESH)
 	if style=="thinning": dot(at+Vector2(-2*flip,-1),hair[3],FABRIC)
 	if long_style:
-		# Shared native directional drape, mounted on this shorter rig's
+		# Shared directional cap mounted on this shorter rig's
 		# own head anchor rather than resized adult art.
-		LongHair.paint(pixels,relief,ANCHOR,at+Vector2.DOWN,fore,style,dye,joints.get("gait",0.),back_top,back_bottom)
+		LongHair.cap(pixels,relief,ANCHOR,(at+Vector2.DOWN).round(),fore,dye)
 
 func cane(grip:Vector2,tip:Vector2,fore:Vector2)->void:
 	# Pixel-wise Bresenham-style samples ensure a continuous slender shaft
@@ -159,6 +159,11 @@ func render(clip:String,frame:int,heading:int,_clock:float=0.,_aim:=Vector2.ZERO
 	var under:=ramp(Color("675344"))
 	var skin:=ramp(SKIN[clampi(int(look.skin),0,2)])
 	var near:=1 if right.y>=0. else -1
+	var hair_style:=str(look.get("hairstyle","thinning"))
+	var long_style:=LongHair.STYLES.has(hair_style)
+	var front_top:=shoulder+f*1.75
+	var front_bottom:=hip+f*1.35
+	var rear:=fore.y<-.4
 	var reach_steps:Array=[10.,8.75,7.5,6.25,5.,6.5,8.,10.]
 	var tip:=r*5.9+f*(float(reach_steps[frame]) if walk else 7.)
 	# Quarter views that project forward and right in opposite screen
@@ -185,6 +190,10 @@ func render(clip:String,frame:int,heading:int,_clock:float=0.,_aim:=Vector2.ZERO
 		segment(hip+r*side*1.8,knee,1.8,under,FABRIC,side!=near)
 		segment(knee,foot+Vector2.UP*1.1,1.38,under,FABRIC,side!=near)
 		segment(foot+Vector2.UP*1.5,foot+f*1.35,1.3,BOOTS,LEATHER,side!=near)
+	# Rearward cameras see the upper cap, not loose hair spread over the back.
+	# The parted front locks sit behind the projected rear torso and arms.
+	if long_style and rear:
+		LongHair.front_drape(pixels,relief,ANCHOR,(head+Vector2.DOWN).round(),fore,hair_style,look.hair_color,gait,front_top,front_bottom)
 	# Foreground depth is anatomical and independent of left/right screen.
 	arm(-near,shoulder,hip,f,r,grip,tip,gait,cloth,skin,true)
 	# Hem rows form a patched, tapered coat. No scaling of adult art.
@@ -206,8 +215,11 @@ func render(clip:String,frame:int,heading:int,_clock:float=0.,_aim:=Vector2.ZERO
 	for x in range(-3,4):
 		dot(belt_center+Vector2(x,0),BOOTS[2 if x<0 else 1],LEATHER)
 	if fore.y>=-.4: dot(belt_center+f,WOOD[2],LEATHER)
+	# The chest locks belong over cloth but below the near sleeve, hand and cane.
+	if long_style and not rear:
+		LongHair.front_drape(pixels,relief,ANCHOR,(head+Vector2.DOWN).round(),fore,hair_style,look.hair_color,gait,front_top,front_bottom)
 	arm(near,shoulder,hip,f,r,grip,tip,gait,cloth,skin,false)
-	head_plate(head,fore,skin,shoulder-f*2.35,hip-f*1.9)
+	head_plate(head,fore,skin)
 	art.update(pixels)
 	spec.update(relief)
 	return true
@@ -216,7 +228,19 @@ func arm(side:int,shoulder:Vector2,hip:Vector2,f:Vector2,r:Vector2,grip:Vector2,
 	var start:=shoulder+r*side*3.15
 	if side==1:
 		cane(grip,tip,f)
-		var elbow:=start+Vector2.DOWN*4.4+r*1.35+f*1.4
+		# Solve the projected elbow on the actual shoulder-to-grip chain.
+		# Rearward bend is perpendicular to reach, so lifting the cane cannot
+		# turn the upper/lower arm into an impossible backwards elbow.
+		var reach:=grip-start
+		var axis:=reach.normalized()
+		var desired:Vector2=-f*.9+r*.45
+		var bend:=desired-axis*desired.dot(axis)
+		bend=bend.limit_length(minf(1.25,reach.length()*.32))
+		if absf(bend.y)>absf(reach.y)*.37:
+			bend*=absf(reach.y)*.37/maxf(.001,absf(bend.y))
+		var elbow:=start+reach*.5+bend
+		joints["right_shoulder"] = start
+		joints["right_elbow"] = elbow
 		segment(start,elbow,1.6,cloth,FABRIC,far)
 		segment(elbow,grip,1.28,cloth,FABRIC,far)
 		segment(grip+Vector2.LEFT*.6,grip+Vector2.RIGHT*.5,.92,skin,FLESH,far)

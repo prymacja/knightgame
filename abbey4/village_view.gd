@@ -62,7 +62,7 @@ func _draw() -> void:
 			draw_rect(Rect2(point.snapped(Vector2(2,2)),Vector2(4,2)),Color("686047"))
 	_draw_settlement()
 	draw_set_transform(Vector2.ZERO,0.,scale_factor)
-	_draw_centered(village_label,Vector2(640,80),34,TEXT)
+	_draw_map_heading(village_label,Vector2(640,80))
 	_draw_travel_hint()
 	if show_instructions:
 		_draw_centered("WASD or arrows to move",Vector2(640,682),19,TEXT)

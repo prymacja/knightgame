@@ -181,7 +181,9 @@ func run()->void:
 	redhead.pressed.emit()
 	check(studio.female_model.look.hair_color==Color(Hair.SWATCHES[4]) and dye_picker.color==Color(Hair.SWATCHES[4]),"Actual orange swatch changes both rig pigment and visible color picker")
 	var picker:OptionButton=studio.female_figure.get_child(1).get_child(1)
-	check(picker.item_count==6 and picker.get_item_text(0)=="Shoulder-length","Actual female selector exposes all six hairstyles without a shaved option")
+	var labels:Array=[]
+	for i in picker.item_count: labels.append(picker.get_item_text(i))
+	check(labels==Hair.STYLES.values(),"Actual female selector exposes six renamed hairstyles without a shaved option")
 	for i in styles.size():
 		picker.select(i)
 		picker.item_selected.emit(i)

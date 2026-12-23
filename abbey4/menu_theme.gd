@@ -295,6 +295,8 @@ static func _on_dropdown_node(node:Node)->void:
 
 static func _configure_close(close:Button)->void:
 	close.text="X"
+	# Fixed glyph opacity; hover may change hue but never opacity.
+	close.self_modulate=Color(1.,1.,1.,.5)
 	close.focus_mode=Control.FOCUS_NONE
 	close.custom_minimum_size=CLOSE_SIZE
 	close.size=CLOSE_SIZE

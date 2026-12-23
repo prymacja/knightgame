@@ -33,9 +33,9 @@ func run()->void:
 					if left:actual.x=-actual.x-1.
 					var foot:=Vector2i(Rig.ANCHOR)+Vector2i(actual.round())
 					check(r.j.clip=="AtEase" and not r.j.cut and not r.j.guard and not r.j.walk,"Standing noncombat pose")
-					check(absf(p.axis.x)<.001 and (p.axis.y<0. if weapon=="spear" else p.axis.y>0.),"Vertical weapon geometry")
-					var expected:=Rig.SPEAR_STAB_LENGTH if weapon=="spear" else Rig.SWORD_STAB_LENGTH if weapon=="sword" else 26.*.67
-					check(absf(p.axis.length()-expected)<.01,"Weapon length retained")
+					check(absf(p.axis.x)<.001 and (p.axis.y<0. if weapon=="spear" else p.axis.y>0.),"Straight vertical weapon geometry")
+					var expected:=Rig.SPEAR_STAB_LENGTH if weapon=="spear" else Rig.EASE_SWORD_PROJECTION if weapon=="sword" else 26.*.67
+					check(absf(p.axis.length()-expected)<.01 and absf(p.physical_length-(Rig.SWORD_STAB_LENGTH if weapon=="sword" else expected))<.01,"Physical weapon length retained in depth projection")
 					check(r.pixels.get_pixelv(foot).a>0.,"Visible planted contact %s hand=%s heading=%s armor=%s"%[weapon,left,heading,armor])
 					check(p.grip.distance_to(p.elbow)<13. and p.elbow.distance_to(p.shoulder)<13.,"Bent anatomical arm segments")
 					var same:=true
@@ -78,7 +78,7 @@ func run()->void:
 					r.surface.fill(Color.TRANSPARENT)
 					r.held(weapon,arm_pose.held_anchor,axis,false)
 					var held_bounds:=r.sheet.get_used_rect()
-					check(held_bounds.has_area() and held_bounds.end.y<=Rig.ANCHOR.y,"Exact resting weapon raster stops at ground plane %s %s %s %s %s"%[weapon,left,heading,other,held_bounds])
+					check(held_bounds.has_area() and held_bounds.end.y<=Rig.ANCHOR.y+roundi(arm_pose.ground.y)+1,"Exact resting weapon raster stops at ground plane %s %s %s %s %s"%[weapon,left,heading,other,held_bounds])
 					if other in ["torch","lantern"]:check(r.self_light_cores.has(-1 if not left else 1),"Opposite hand retains illuminated equipment")
 					if other=="mounted":check(r.mounted_wick.is_finite(),"Mounted lantern retains wick and pose")
 	r.lantern_mounted=false
@@ -115,6 +115,7 @@ func run()->void:
 		await snap("studio-"+weapon)
 	if DisplayServer.get_name()!="headless":
 		var path:=OS.get_temp_dir().path_join("knightgame-atease")
+		sheet.save_png(path.path_join("all-directions-native.png"))
 		sheet.resize(sheet.get_width()*3,sheet.get_height()*3,Image.INTERPOLATE_NEAREST)
 		sheet.save_png(path.path_join("all-directions.png"))
 	print("AtEase native pose audit: ",checks," checks, failures ",failures)

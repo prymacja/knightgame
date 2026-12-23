@@ -28,7 +28,7 @@ func relative_motion(base:Vector2,delta:Vector2,viewport:Window=null)->Vector2:
 	event.position=base+delta
 	event.global_position=event.position
 	event.relative=delta
-	event.screen_relative=delta
+	event.screen_relative=viewport.get_screen_transform().basis_xform(delta)
 	viewport.push_input(event,true)
 	return base+delta
 
@@ -41,15 +41,10 @@ func button(at:Vector2,down:bool,viewport:Window=null)->void:
 	event.pressed=down
 	viewport.push_input(event,true)
 
-func click_adjusted(target:Vector2,multiplier:float)->void:
-	# Use the raw coordinates before OS warp feedback, deliberately outside
-	# the button. The adjusted click must still hit the displayed point.
-	var base:=target-Vector2(0,80)
-	var delta:=Vector2(0,80./multiplier)
-	var raw:=relative_motion(base,delta)
-	check(cursor.pointer_position.distance_to(target)<1. and raw.distance_to(target)>20.,"Scaled physical motion lands at intended UI coordinate, not raw coordinates")
-	button(raw,true)
-	button(raw,false)
+func click_native(target:Vector2)->void:
+	absolute(target)
+	button(target,true)
+	button(target,false)
 
 func key(code:Key)->void:
 	var e:=InputEventKey.new()
@@ -68,7 +63,7 @@ func capture(name:String,at:Vector2,sync_absolute:=true)->void:
 	var image:=root.get_texture().get_image()
 	check(image.get_pixelv(Vector2i(at)).is_equal_approx(Color("b19563")),"Visible gold cursor center aligns with event coordinate in "+name)
 	image.save_png(out_dir.path_join(name+".png"))
-	cursor.set_process(true)
+	cursor.set_process(false)
 
 func _initialize()->void:
 	run_test.call_deferred()
@@ -96,58 +91,53 @@ func run_test()->void:
 	var launch:Button=tuning.main_page.get_children()[0]
 	var hovered:=[false]
 	launch.mouse_entered.connect(func(): hovered[0]=true)
+	cursor.set_process(false) # Synthetic audit never changes real capture mode.
 	slider.value=2.
-	check(cursor.sensitivity==2.,"Slider live value immediately changes pointer gain")
-	click_adjusted(launch.get_global_rect().get_center(),2.)
+	check(cursor.sensitivity==2. and not cursor._wants_relative(),"Saved high gain leaves launcher native")
+	click_native(launch.get_global_rect().get_center())
 	await frames()
-	check(flow.destination=="dungeon" and is_instance_valid(flow.active),"Real launcher button receives adjusted 2x click, not raw outside coordinate")
-	check(hovered[0],"Adjusted pointer motion produces actual menu hover at the displayed button")
+	check(flow.destination=="dungeon" and is_instance_valid(flow.active),"Real launcher click remains native at 2x setting")
+	check(hovered[0],"Native reticle and menu hover agree")
 	if flow.destination!="dungeon": quit(1);return
 	var dungeon=flow.active
-	cursor.set_process(false)
+	check(cursor._wants_relative(),"Active dungeon permits captured gain")
 	cursor.mouse_inside=true
-	relative_motion(Vector2(620,330),Vector2(10,10))
-	check(cursor.pointer_position==Vector2(640,350) and dungeon.pointer==cursor.pointer_position,"At 2x both rendered pointer and actual combat aim receive scaled event")
-	button(Vector2(630,340),true)
-	check(dungeon.pointer==Vector2(640,350) and dungeon.attack_held,"Actual LMB before warp feedback attacks at adjusted pointer coordinate")
-	button(Vector2(630,340),false)
-	# Simulate the OS feedback event independently without moving the physical mouse.
-	cursor._motion_state.pending=true
-	cursor._motion_state.warped=true
-	cursor._motion_state.raw=Vector2(630,340)
-	cursor._motion_state.target=Vector2(640,350)
-	var echo:=InputEventMouseMotion.new()
-	echo.position=Vector2(640,350)
-	echo.global_position=echo.position
-	echo.relative=Vector2(10,10)
-	root.push_input(echo,true)
-	check(cursor.pointer_position==Vector2(640,350) and not cursor._motion_state.pending,"Warp feedback cannot create recursive gain or an extra cursor jump")
+	absolute(Vector2(620,330))
+	cursor._set_relative_mode(true,false)
+	var center:=root.get_visible_rect().get_center()
+	relative_motion(center-Vector2(10,10),Vector2(10,10))
+	check(cursor.pointer_position==Vector2(640,350) and dungeon.pointer==cursor.pointer_position,"At 2x the locked native point and adjusted combat aim remain independent")
+	button(center,true)
+	check(dungeon.pointer==Vector2(640,350) and dungeon.attack_held,"Actual LMB at native center attacks at displayed virtual position")
+	button(center,false)
+	absolute(center)
+	check(cursor.pointer_position==Vector2(640,350),"Zero-motion capture notification does not move virtual cursor")
 	await capture("gameplay-2x",Vector2(640,350),false)
-	cursor.set_process(true)
 	slider.value=.5
-	relative_motion(Vector2(620,330),Vector2(40,40))
-	check(cursor.pointer_position==Vector2(640,350) and dungeon.pointer==cursor.pointer_position,"At 0.5x actual combat aim shares half-speed pointer position")
-	await capture("gameplay-half",Vector2(640,350),false)
-	# Four tiny 1-pixel deltas must accumulate to two logical pixels rather
-	# than being rounded away by the platform warp.
-	absolute(Vector2(500,300))
-	for i in 4:
-		var step:=InputEventMouseMotion.new()
-		step.position=cursor.pointer_position+Vector2(1,0)
-		step.global_position=step.position
-		step.relative=Vector2(1,0)
-		root.push_input(step,true)
-	check(cursor.pointer_position==Vector2(502,300),"0.5x preserves fractional movement across repeated small deltas")
+	relative_motion(center-Vector2(40,40),Vector2(40,40))
+	check(cursor.pointer_position==Vector2(660,370) and dungeon.pointer==cursor.pointer_position,"0.5x applies half-speed relative distance without resetting origin")
+	await capture("gameplay-half",Vector2(660,370),false)
+	for i in 4: relative_motion(center-Vector2(1,0),Vector2(1,0))
+	check(cursor.pointer_position==Vector2(662,370),"0.5x preserves fractional movement across repeated small deltas")
 	cursor._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	check(not cursor._relative_mode and not cursor._wants_relative(),"Focus loss immediately releases virtual capture")
 	cursor._notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
 	absolute(Vector2(730,400))
-	check(cursor.pointer_position==Vector2(730,400) and not cursor._motion_state.pending,"Focus regain accepts new absolute cursor with no warp or jump")
+	check(cursor.pointer_position==Vector2(730,400),"Focus regain accepts new native position")
+	cursor._set_relative_mode(true,false)
 	key(KEY_ESCAPE)
 	await frames()
-	check(dungeon.paused and tuning.pause_page.visible,"Pause still opens with active sensitivity")
-	click_adjusted(tuning.resume_button.get_global_rect().get_center(),.5)
+	check(dungeon.paused and tuning.pause_page.visible and not cursor._wants_relative(),"Escape opens Pause which forbids relative capture")
+	cursor._set_relative_mode(false,false)
+	click_native(tuning.resume_button.get_global_rect().get_center())
 	await frames()
-	check(not dungeon.paused,"Real Continue button receives adjusted 0.5x click")
+	check(not dungeon.paused and cursor._wants_relative(),"Continue native click resumes eligible gameplay")
+	key(KEY_E)
+	await frames()
+	check(flow.equipment.visible and not cursor._wants_relative(),"Inventory opens and releases relative capture policy")
+	key(KEY_ESCAPE)
+	await frames()
+	check(not flow.equipment.visible and cursor._wants_relative(),"Inventory Escape returns to eligible gameplay")
 	key(KEY_ESCAPE)
 	await frames()
 	tuning.show_settings()
@@ -161,7 +151,7 @@ func run_test()->void:
 	# ensure its callback takes effect and no remapped click leaks to combat.
 	var before:float=slider.value
 	var target:=slider.get_global_rect().position+Vector2(slider.size.x*.78,slider.size.y*.5)
-	click_adjusted(target,.5)
+	click_native(target)
 	await frames()
 	check(slider.value>before and is_equal_approx(slider.value,cursor.sensitivity),"Actual Visuals slider click updates live sensitivity")
 	var handle:Vector2=slider.get_global_rect().position+Vector2(slider.size.x*.85,slider.size.y*.5)
@@ -175,7 +165,7 @@ func run_test()->void:
 	drag.button_mask=MOUSE_BUTTON_MASK_LEFT
 	root.push_input(drag,true)
 	button(cursor.pointer_position,false)
-	check(slider.value<pressed_value and is_equal_approx(cursor.sensitivity,slider.value),"Dragging the actual Visuals slider at non-default sensitivity updates it and releases cleanly")
+	check(slider.value<pressed_value and is_equal_approx(cursor.sensitivity,slider.value),"Native dragging at non-default gameplay sensitivity updates the slider and releases cleanly")
 	slider.value=1.35
 	tuning._save()
 	var persisted=JSON.parse_string(FileAccess.get_file_as_string(tuning.path))
@@ -192,22 +182,11 @@ func run_test()->void:
 	if cursor._popup_pointers.has(popup):
 		var overlay=cursor._popup_pointers[popup]
 		slider.value=2.
-		var p:=Vector2(10,10)
-		relative_motion(p,Vector2(5,5),popup)
-		check(overlay.at==Vector2(20,20),"Popup-local real motion uses same 2x adjustment")
-		relative_motion(Vector2(1,1),Vector2(-1,0),popup)
-		check(popup.get_visible_rect().has_point(overlay.at),"Scaled popup coordinates remain inside its own boundaries")
-		# PopupMenu's native row selection is not exposed to synthetic
-		# Window.push_input in headless mode; verify shared coordinates
-		# and dispatch via a real popup button event instead.
-		var pressed:=InputEventMouseButton.new()
-		pressed.position=Vector2(12,12)
-		pressed.global_position=pressed.position
-		pressed.button_index=MOUSE_BUTTON_LEFT
-		pressed.pressed=true
-		relative_motion(Vector2(8,8),Vector2(4,4),popup)
-		cursor._adjust_mouse(pressed,popup,overlay.motion)
-		check(pressed.position==overlay.at and pressed.position==Vector2(16,16),"Popup-local click targets the logical reticle before warp feedback")
+		relative_motion(Vector2(10,10),Vector2(5,5),popup)
+		check(overlay.at==Vector2(15,15) and not cursor._wants_relative(),"Popup-local 2x setting maintains native coordinates and prevents capture")
+		button(Vector2(15,15),true,popup)
+		button(Vector2(15,15),false,popup)
+		check(overlay.at==Vector2(15,15),"Popup reticle uses exact native click coordinates")
 	popup.hide()
 	await frames()
 	slider.value=1.

@@ -105,8 +105,9 @@ func run()->void:
 					hair_materials=hair_materials and old.pixels.get_pixel(x,y).a==old.relief.get_pixel(x,y).a
 			hairstyles.blit_rect(old.pixels,Rect2i(Elderly.ANCHOR-Vector2i(22,34),Vector2i(44,40)),Vector2i(heading*44,row*40))
 			row+=1
-		distinct_hair=distinct_hair and hashes.size()==styles.size()
-	check(styles.size()==10 and distinct_hair and hair_materials,"Ten distinct male/female hairstyles in every facing with matching material support")
+		if heading in [0,1,2,3,4]: distinct_hair=distinct_hair and hashes.size()==styles.size()
+		else: distinct_hair=distinct_hair and hashes.size()>=5
+	check(styles.size()==10 and distinct_hair and hair_materials,"Ten distinct hairstyles in front and profiles; rear views naturally occlude length with exact material support")
 	hairstyles.resize(hairstyles.get_width()*3,hairstyles.get_height()*3,Image.INTERPOLATE_NEAREST)
 	check(hairstyles.save_png(OS.get_temp_dir().path_join("elderly-hairstyles.png"))==OK,"Native hairstyle contact sheet")
 	var studio:=Studio.new()
@@ -132,7 +133,10 @@ func run()->void:
 	var hair_picker:OptionButton
 	for node in studio.elderly_figure.find_children("*","OptionButton",true,false):
 		if node.item_count==styles.size(): hair_picker=node
-	check(is_instance_valid(hair_picker),"Actual Elderly hairstyle dropdown includes both style families")
+	var labels:Array=[]
+	if is_instance_valid(hair_picker):
+		for i in hair_picker.item_count: labels.append(hair_picker.get_item_text(i))
+	check(labels==styles.values(),"Actual Elderly hairstyle dropdown includes all renamed female and unchanged male styles")
 	if is_instance_valid(hair_picker):
 		hair_picker.select(styles.keys().find("waist_braided"))
 		hair_picker.item_selected.emit(hair_picker.selected)

@@ -35,7 +35,7 @@ func motion(raw:Vector2,relative:=Vector2.ZERO,viewport:Window=null)->void:
 	event.position=raw
 	event.global_position=raw
 	event.relative=relative
-	event.screen_relative=relative
+	event.screen_relative=viewport.get_screen_transform().basis_xform(relative)
 	viewport.push_input(event,true)
 
 func click(at:Vector2,viewport:Window=null)->void:
@@ -71,16 +71,18 @@ func run_test()->void:
 	var settings=flow.tuning
 	var saved:float=cursor.sensitivity
 	cursor.set_sensitivity(2.)
-	# High-rate physical sweeps queued at the same display frame. The raw
-	# device positions deliberately lag the displayed 2x virtual point.
+	# Capture is inappropriate in launcher menus. For the isolated
+	# synthetic motion audit, activate the logical mode without taking
+	# the real desktop cursor. Captured raw point is always the center.
+	check(not cursor._wants_relative(),"Launcher rejects capture even at high gain")
 	var base:=Vector2(300,300)
 	motion(base)
-	var raw:=base
+	cursor._set_relative_mode(true,false)
+	var center:=root.get_visible_rect().get_center()
 	var logical:=base
 	var monotonic:=true
 	var precise:=true
 	var count:=0
-	var before_warps:int=cursor._motion_state.warp_count
 	var before_events:=spy.genuine
 	var started:=Time.get_ticks_usec()
 	for pass_id in range(120):
@@ -88,58 +90,40 @@ func run_test()->void:
 		for tick in range(80):
 			var delta:=Vector2(.375*sign_value,.125*sign_value)
 			var before:Vector2=cursor.pointer_position
-			raw+=delta
 			logical+=delta*2.
-			motion(raw,delta)
+			motion(center,delta)
 			count+=1
 			precise=precise and cursor.pointer_position.distance_to(logical)<.001 and spy.last_at.distance_to(logical)<.001
 			monotonic=monotonic and (cursor.pointer_position-before).dot(delta)>0.
 	var elapsed_us:=Time.get_ticks_usec()-started
-	check(precise and monotonic,"All %d queued high-gain real root input events produce exact monotonic logical positions"%count)
-	check(spy.genuine-before_events==count and cursor._motion_state.warp_count==before_warps,"No duplicated input and no per-motion hardware warp in the event path")
-	print("Synthetic root event-to-reticle+GUI dispatch: ",count," events in ",elapsed_us," us (",float(elapsed_us)/count," us/event; not physical latency)")
-	# Simulate one real frame synchronization and both ways Windows can
-	# deliver queued old positions / native warp feedback.
-	motion(Vector2(400,200))
-	motion(Vector2(410,200),Vector2(10,0))
-	var state=cursor._motion_state
-	state.warped=true
-	state.warp_source=state.raw
-	state.warp_target=state.target.round()
-	var old_target:Vector2=state.warp_target
-	motion(Vector2(411,200),Vector2(1,0))
-	check(cursor.pointer_position==Vector2(422,200),"Physical motion queued before the warp does not jump backwards")
+	check(precise and monotonic,"All %d captured-style motions produce exact monotonic logical positions"%count)
+	check(spy.genuine-before_events==count,"No duplicated input events")
+	print("Synthetic event dispatch: ",count," events in ",elapsed_us," us (",float(elapsed_us)/count," us/event; not physical latency)")
 	var activity:=spy.genuine
-	motion(old_target,old_target-Vector2(411,200))
-	check(cursor.pointer_position==Vector2(422,200) and spy.last_motion==Vector2.ZERO and spy.genuine==activity,"Delayed native warp echo is consumed with zero logical activity")
-	motion(Vector2(430,200),Vector2(10,0))
-	state.warped=true
-	state.warp_source=state.raw
-	state.warp_target=state.target.round()
-	var target:Vector2=state.target
-	var hardware_after:Vector2=state.warp_target+Vector2(3,2)
-	motion(hardware_after,hardware_after-state.raw)
-	check(cursor.pointer_position.distance_to(target+Vector2(6,4))<.001,"Coalesced warp feedback and real motion apply gain only to the actual physical delta")
-	var shown:Vector2=cursor.pointer_position
-	motion(hardware_after)
-	check(cursor.pointer_position==shown and spy.last_motion==Vector2.ZERO,"Redundant zero-motion platform event cannot restore stale hardware point")
-	# Saturation does not bank pressure in an invisible position.
+	motion(center)
+	check(cursor.pointer_position==logical and spy.last_motion==Vector2.ZERO and spy.genuine==activity,"Zero-motion native center notification preserves aim and adds no AtEase activity")
 	var right:=root.get_visible_rect().end.x-1.
-	motion(Vector2(right-6,300))
-	motion(Vector2(right-2,300),Vector2(4,0))
+	motion(center,Vector2(4000,0))
 	check(cursor.pointer_position.x==right,"Fast pointer clamps at the actual logical viewport edge")
-	motion(Vector2(right-3,300),Vector2(-1,0))
-	check(is_equal_approx(cursor.pointer_position.x,right-2.),"A one-unit reverse movement responds immediately after edge clamp")
+	motion(center,Vector2(-1,0))
+	check(is_equal_approx(cursor.pointer_position.x,right-2.),"Reverse movement responds immediately after edge clamp")
 	cursor._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	check(not cursor._relative_mode,"Focus loss releases captured policy immediately")
 	cursor._notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
 	motion(Vector2(420,260))
-	check(cursor.pointer_position==Vector2(420,260) and not state.pending,"Focus regain reanchors virtual cursor without a synthetic jump")
-	cursor._reset_all_motion()
-	motion(Vector2(560,300))
-	check(cursor.pointer_position==Vector2(560,300),"Viewport-size reset discards old pending gain before fresh logical input")
+	check(cursor.pointer_position==Vector2(420,260),"Native coordinate accepted on focus regain")
+	var edge:=Vector2(12.,root.get_visible_rect().end.y-15.)
+	motion(edge)
+	cursor._set_relative_mode(true,false)
+	motion(center)
+	check(cursor.pointer_position==edge,"Capture-centering notification preserves far-edge initial virtual point")
+	motion(center,Vector2(1,-2))
+	check(cursor.pointer_position.distance_to(edge+Vector2(2,-4))<.001,"First genuine motion after capture is not discarded")
+	root.size_changed.emit()
+	check(root.get_visible_rect().has_point(cursor.pointer_position),"Viewport size change clamps the current virtual point without a warp")
 	check(cursor.pointer_cell()==2. and cursor.reticle.scale==Vector2(2,2),"Native 2-logical-pixel cursor pitch unchanged")
-	if DisplayServer.get_name()!="headless":
-		await capture("pointer-stress")
+	cursor._set_relative_mode(false,false)
+	if DisplayServer.get_name()!="headless": await capture("pointer-stress")
 	# Actual test area from the real Studio menu; no changes to the main
 	# preview panel's direction controls and no inventory/save mutations.
 	flow.open_destination("dungeon")
@@ -166,6 +150,8 @@ func run_test()->void:
 		await frames()
 		var area=settings.studio_test
 		area.set_physics_process(false)
+		check(cursor._wants_relative(),body_type+" Studio Test permits relative capture")
+		cursor._set_relative_mode(true,false)
 		var all_headings:=true
 		var shared_coordinates:=true
 		var origin:Vector2=area.player-Vector2(0.,30.)
@@ -173,9 +159,7 @@ func run_test()->void:
 			var axis:=Vector2.from_angle(heading*TAU/8.)
 			var local:Vector2=(origin+axis*75.)*area.size/area.TEST_EXTENT
 			var target_at:Vector2=area.get_global_transform_with_canvas()*local
-			var start_at:=target_at-Vector2(12.,8.)
-			motion(start_at)
-			motion(start_at+Vector2(6.,4.),Vector2(6.,4.))
+			motion(center,(target_at-cursor.pointer_position)*.5)
 			area.advance_preview(0.,Vector2.ZERO,false,false)
 			if area.facing.dot(axis)<=.999 or cursor.pointer_position.distance_to(target_at)>=.001 or area.aim_local.distance_to(local)>=.001:
 				print("Aim probe ",body_type," heading ",heading," facing ",area.facing," expected ",axis," cursor ",cursor.pointer_position," expected screen ",target_at," aim ",area.aim_local," expected local ",local," valid ",area.aim_valid," sensitivity ",cursor.sensitivity)
@@ -186,18 +170,19 @@ func run_test()->void:
 		check(all_headings and shared_coordinates,body_type+" Test actor turns through every stationary/walking heading exactly toward adjusted reticle")
 		var aim_origin:Vector2=area.player-Vector2(0.,30.)
 		var target_at:Vector2=area.get_global_transform_with_canvas()*((aim_origin+Vector2(80.,0.))*area.size/area.TEST_EXTENT)
-		motion(target_at)
+		motion(center,(target_at-cursor.pointer_position)*.5)
 		area.advance_preview(0.,Vector2.ZERO,false,false)
 		await capture("studio-"+body_type+"-east")
 		if body_type=="male":
 			area._begin_attack()
 			var locked:Vector2=area.attack_facing
-			motion(area.get_global_transform_with_canvas()*((aim_origin-Vector2(80.,0.))*area.size/area.TEST_EXTENT))
+			motion(center,(area.get_global_transform_with_canvas()*((aim_origin-Vector2(80.,0.))*area.size/area.TEST_EXTENT)-cursor.pointer_position)*.5)
 			area.advance_preview(0.,Vector2.ZERO,false,false)
 			check(area.attack_left>0. and area.facing==locked,"Committed male attack does not turn with a later mouse move")
 		settings.close_studio_test()
+		cursor._set_relative_mode(false,false)
 		await frames()
-		check(settings.studio==studio and studio.visible,"Returning preserves main studio and its body selector")
+		check(settings.studio==studio and studio.visible and not cursor._wants_relative(),"Returning preserves main studio and its body selector")
 	settings.close_studio()
 	cursor.set_sensitivity(saved)
 	cursor.set_process(true)

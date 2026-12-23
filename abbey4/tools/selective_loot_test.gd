@@ -134,7 +134,25 @@ func run_test()->void:
 	stage.view_size=old_zoom
 	await capture("before")
 	var gold:int=demo.inventory.gold
-	check(click("ruby") and demo.inventory.material_count("ruby")==1,"Clicking ruby grants only ruby")
+	var cursor=root.get_node("GamePointer")
+	cursor.set_process(false)
+	var saved_gain:float=cursor.sensitivity
+	cursor.set_sensitivity(2.)
+	check(cursor._wants_relative(),"Active expedition floor permits captured gain")
+	cursor._set_relative_mode(true,false)
+	var ruby_at:=point_for("ruby")
+	var motion:=InputEventMouseMotion.new()
+	motion.position=root.get_visible_rect().get_center()
+	motion.global_position=motion.position
+	motion.relative=(ruby_at-cursor.pointer_position)*.5
+	motion.screen_relative=root.get_screen_transform().basis_xform(motion.relative)
+	root.push_input(motion,true)
+	check(cursor.pointer_position.distance_to(ruby_at)<.01,"High gain aims at actual loot cell despite locked native center")
+	mouse(motion.position,true)
+	mouse(motion.position,false)
+	check(demo.inventory.material_count("ruby")==1 and not stage.attack_held,"Captured native-center click grants only ruby and never attacks")
+	cursor._set_relative_mode(false,false)
+	cursor.set_sensitivity(saved_gain)
 	check(demo.cache_rewards(body).size()==5 and not demo.cache_rewards(body).has("ruby") and not marker(ID).is_empty() and not marker(ID).rare,"Remaining marker persists, rare cue no longer advertises taken ruby")
 	check(stage.hud.loot_preview_items.size()==5 and point_for("ruby")==Vector2.INF,"Same pile immediately reflows only remaining stacks")
 	check(not demo.collect_preview_item(ID,"ruby"),"Already-taken item cannot be granted by stale call")

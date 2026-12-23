@@ -121,6 +121,43 @@ func run()->void:
 		await process_frame
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(OS.get_temp_dir().path_join("at-ease-dungeon-lit.png"))
+		# Finished native turn shown on uninterrupted terrain, rather than
+		# the shadowed arrival threshold. This is the actual game renderer
+		# at a normal close-distance setting, not a rescaled asset mockup.
+		var saved_position:Vector2=game.player
+		var saved_direction:Vector2=game.direction
+		var saved_aimed:bool=game.aimed
+		var saved_zoom:float=game.settings.distance
+		var saved_global:float=game.settings.global_light
+		var saved_body:Dictionary=game.inventory.body.duplicate()
+		for room:Vector2 in game.plan.rooms:
+			if game._resolve(room+Vector2.RIGHT*45.,13.).distance_to(room+Vector2.RIGHT*45.)<1. and game._resolve(room-Vector2.RIGHT*45.,13.).distance_to(room-Vector2.RIGHT*45.)<1.:
+				game.player=room
+				break
+		game.direction=Vector2.DOWN
+		game.aimed=true
+		game.settings.distance=16.
+		game.settings.global_light=.38
+		game.zoom_distance=-1.
+		game._set_distance(1.)
+		for weapon in ["sword","mace","spear"]:
+			game.inventory.body.right_arm=weapon
+			game.inventory.body.left_arm="plain_wooden_shield"
+			game.ease.seconds=11.
+			game._process(.016)
+			game.painting.queue_redraw()
+			await process_frame
+			await RenderingServer.frame_post_draw
+			check(game.painting.knight.last[0]=="AtEase","Actual terrain renders "+weapon+" rest")
+			root.get_texture().get_image().save_png(OS.get_temp_dir().path_join("at-ease-dungeon-reworked-"+weapon+".png"))
+		game.inventory.body.assign(saved_body)
+		game.player=saved_position
+		game.direction=saved_direction
+		game.aimed=saved_aimed
+		game.settings.distance=saved_zoom
+		game.settings.global_light=saved_global
+		game.zoom_distance=-1.
+		game._set_distance(1.)
 		game.inventory.accessories=saved_accessories
 		game.inventory.condition=saved_condition
 		game.inventory.lantern_enabled=saved_lantern

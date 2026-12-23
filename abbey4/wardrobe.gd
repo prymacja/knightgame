@@ -416,7 +416,7 @@ func pixel(p: Vector2,code: String) -> void:
 	surface.set_pixelv(origin+Vector2i(p.round()),Color(.018,.28,0.))
 
 func part(name: String,draw: Callable,color := Color.WHITE,cloth := false,shield_part:=false) -> void:
-	var id := name+"@"+color.to_html()
+	var id := name+"@"+color.to_html()+("ease"+str(mirror) if j.clip=="AtEase" else "")
 	var transient:bool=name.begins_with("heldarm1") and j.clip=="Jab" and primary in ["sword","spear"]
 	var page:Parts
 	if transient:
@@ -494,7 +494,58 @@ func resolve_strike_depth() -> void:
 		visible_stamps.erase(at)
 		shield_face_pixels.erase(at)
 
+func ease_light_x()->float:
+	return 1. if mirror else -1.
+
+# Solid native plates and connected, screen-lit limbs. All colors remain
+# the existing Wardrobe ramps/material encoding, never a post-render tint.
+func ease_limb(a:Vector2,b:Vector2,far:bool)->void:
+	var light:=Vector2(ease_light_x(),0)
+	stroke(a,b,"s",3)
+	stroke(a,b,"t" if not far else "s")
+	stroke(a+light,b+light,"m" if not far else "t")
+	stroke(a+light,a.lerp(b,.40)+light,"p" if not far else "m")
+	stroke(a-light,b-light,"s" if not far else "n")
+
+func ease_stamp(at:Vector2,rows:Array,flip:=1,width:=1.,far:=false)->void:
+	var h:=rows.size()
+	var w:int=rows[0].length()
+	var target:=roundi(w*width)
+	for y in h:
+		for i in target:
+			var code:String=rows[y][floori((i+.5)*w/target)]
+			if code==".":continue
+			var x:float=float((i-target/2)*flip)
+			if code in ["t","m","p","l","h"]:
+				# Retain a continuous upper-left broad reflection and two
+				# levels below it rather than reflecting old baked highlights.
+				var level:=3+int(x*ease_light_x()>=0)+int(y<maxi(2,h/3))-int(y>=h*.72)-int(far)
+				code="knstmplh"[clampi(level,2,6)]
+			pixel(at+Vector2(x,y-h/2),code)
+
+func ease_legs()->void:
+	var across:=Vector2(j.right.x*3.8,j.right.y*1.6)
+	if absf(across.x)<1.6:across.x=signf(j.fore.x)*1.6
+	var near:int=j.near
+	for side in [-near,near]:
+		var foot:Vector2=Vector2(0,-2.5)+across*side
+		var root:Vector2=j.hip+across*side*.53
+		var knee:=root.lerp(foot,.53)+Vector2(j.fore.x*.35,0)
+		var ankle:Vector2=foot+Vector2.UP
+		var toe:Vector2=foot+Vector2(j.fore.x*2.1,j.fore.y*.55)
+		var far:bool=side!=near
+		ease_limb(root,knee,far)
+		ease_limb(knee,ankle,far)
+		if j.fore.y>.1 or absf(j.fore.x)>.95:ease_stamp(knee,KNEE,1,1.,far)
+		else:stroke(knee+Vector2(ease_light_x(),0),knee-Vector2(ease_light_x(),0),"t" if far else "m")
+		stroke(ankle,toe,"s",2)
+		stroke(ankle+Vector2(ease_light_x(),0),toe,"m" if not far else "t")
+		pixel(toe,"t")
+
 func legs() -> void:
+	if j.clip=="AtEase":
+		ease_legs()
+		return
 	if j.jump:
 		air_legs(Vector2(0,-16.),j.fore,j.right)
 		return
@@ -515,6 +566,23 @@ func legs() -> void:
 # The torso narrows under the ribs. Outer layers replace hidden cloth
 # rather than relying on independently rounded silhouettes to coincide.
 const CHEST := [2,3,4,4,4,4,3,3,3,3,3,3,4,4,4,5,5,5,4]
+const EASE_PLATE_FRONT := ["...ttt...","..ttmtt..",".ttmmttt.","stmmmttts","stmmmttts",".stmmtts.",".sttttts.","..sttts..","..tttts..","..ttstt..","..brorb..",".ttstttt.",".ttstttt.","sttstttts","sttstttts",".tts.stt.",".ts...st."]
+const EASE_PLATE_BACK := ["...ttt...","..ttmtt..",".ttmtttt.","sttmtmtts","sttmtmtts",".ttmtmtt.",".ttmtmtt.","..tmtmt..","..ttttt..","..ttttt..","..brorb..",".ttttttt.",".ttttttt.","sttttttts","sttttttts",".tts.stt.",".ts...st."]
+const EASE_PLATE_PROFILE := ["..ttt..",".ttmtt.",".ttmtt.","stmmtts","stmmtts",".ttmtts",".ttttts","..tttts","..ttts.","..ttts.","..bror.",".ttttt.",".ttttt.","sttttts","sttttts",".tt.tt.",".s...s."]
+func ease_plate()->void:
+	var profile:bool=absf(j.fore.x)>.95
+	var rear:bool=j.fore.y<-.3
+	var rows:Array=EASE_PLATE_PROFILE if profile else EASE_PLATE_BACK if rear else EASE_PLATE_FRONT
+	var width:=.89 if absf(j.fore.x)>.3 and not profile else 1.
+	ease_stamp(j.torso+Vector2(0,4),rows,j.flip,width)
+	if rear and not profile:
+		stroke(j.torso+Vector2(0,-1),j.torso+Vector2(0,4),"t")
+		stroke(j.torso+Vector2(ease_light_x(),0),j.torso+Vector2(ease_light_x(),3),"p")
+		stroke(j.torso+Vector2(-2,4),j.torso+Vector2(2,4),"t")
+	# Screen-oriented shoulder/collar highlights and rear nape band.
+	stroke(j.torso+Vector2(0,-2),j.neck,"s",3)
+	stroke(j.torso+Vector2(ease_light_x(),-2),j.neck+Vector2(ease_light_x(),1),"t")
+
 func body() -> void:
 	# Follow the ribcage down to the actual hip joint, including attack lean.
 	var ribs: Vector2=j.torso
@@ -649,6 +717,21 @@ func draw_coif(n:Vector2,flip:int,rear:bool,profile:bool)->void:
 			stamp(n+Vector2(-2*flip,1),["tmt","sts","tst","sns","nsn"],flip)
 		)
 
+const EASE_NASAL_FRONT := ["...m...","..tmt..",".tmmtt.","tmmmmts","ttmmmtt","sstmtts"]
+const EASE_NASAL_QUARTER := ["...m...","..tmtt.",".tmmtt.","tmmmtts","ttmttts","sstmtts"]
+const EASE_NASAL_SIDE := ["..mm...",".tmmtt.",".tmmmtt","ttmmmts","tttmtts",".ssmtts"]
+const EASE_NASAL_BACK := ["..mmm..",".tmmmtt","ttmmmtt","ttmmmtt","sttttts",".sttts."]
+func ease_nasal(n:Vector2,flip:int,rear:bool,profile:bool)->void:
+	var rows:Array=EASE_NASAL_BACK if rear else EASE_NASAL_SIDE if profile else EASE_NASAL_QUARTER if absf(j.fore.x)>.3 else EASE_NASAL_FRONT
+	ease_stamp(n+Vector2(0,-3),rows,flip)
+	if not rear:
+		var bar:=n+Vector2(roundf(j.fore.x*2.5),-.5)
+		stroke(bar,bar+Vector2.DOWN*2,"m")
+		pixel(bar,"p")
+	else:
+		stroke(n+Vector2(-2,0),n+Vector2(2,0),"s")
+		pixel(n+Vector2(ease_light_x(),0),"t")
+
 func head() -> void:
 	var n: Vector2=j.neck
 	var flip: int=j.flip
@@ -665,7 +748,9 @@ func head() -> void:
 		# The mail collar can protrude below the bucket's lower rim.
 		if coif: draw_coif(n,flip,rear,profile)
 		var helm:=BACK if rear else PROFILE if profile else QUARTER if absf(j.fore.x)>.2 else HELM
-		part("bucket",func():stamp(n,helm,flip))
+		part("bucket",func():
+			if j.clip=="AtEase":ease_stamp(n,helm,flip)
+			else:stamp(n,helm,flip))
 		return
 	if coif: kind="coif" if kind=="" else kind
 	elif cap: kind="cap"
@@ -698,6 +783,9 @@ func head() -> void:
 	if coif: draw_coif(n,flip,rear,profile)
 	if kind=="nasal":
 		part(kind,func():
+			if j.clip=="AtEase":
+				ease_nasal(n,flip,rear,profile)
+				return
 			stamp(n+Vector2(0,-3),NASAL,flip)
 			if not rear:
 				var bar:=n+Vector2(roundf(j.fore.x*3.),0)
@@ -719,7 +807,8 @@ func garment_limb(a:Vector2,b:Vector2,far:bool,plate:bool,lower:bool)->void:
 	if not plate and visible_chest() not in ["gambeson","mail"] and GarmentArt.special(garment_id()):
 		GarmentArt.sleeve(sheet,surface,origin,a,b,garment_id(),far,lower,j.torso.x)
 	else:
-		limb(a,b,far)
+		if j.clip=="AtEase":ease_limb(a,b,far)
+		else:limb(a,b,far)
 
 func garment_hem()->void:
 	if GarmentArt.special(garment_id()):
@@ -1399,8 +1488,62 @@ func low_thrust_pose(item:String,start:Vector2,rest_grip:Vector2,rest_axis:Vecto
 	var axis:=Vector2.from_angle(lerp_angle(rest_axis.angle(),pointed.angle(),turn))*pointed.length()
 	return {"elbow":elbow,"grip":grip,"axis":axis}
 
+# Native, planted weapon plates. The sword edge is contiguous and tapers
+# into one tip; guard width is projected by the actual heading.
+func ease_held(item:String,p:Vector2,axis:Vector2,far:bool)->void:
+	var dir:=axis.normalized()
+	var tip:=p+weapon_offset(item,axis)
+	var light:=Vector2(ease_light_x(),0.)
+	match item:
+		"sword":
+			var cross:=p+dir*3.
+			var pommel:=p-dir*3.
+			stroke(pommel,cross,"b")
+			pixel(pommel,"m")
+			pixel(pommel+light,"p")
+			pixel(pommel+Vector2.UP,"t")
+			var guard_width:=maxf(1.,roundf(absf(j.fore.y)*2.))
+			stroke(cross-Vector2(guard_width,0),cross+Vector2(guard_width,0),"m")
+			pixel(cross+Vector2(ease_light_x()*guard_width,0),"p")
+			var shoulder:Vector2=(cross+dir).round()
+			var end:=tip.round()
+			for y in range(roundi(shoulder.y),roundi(end.y)+1):
+				var q:=Vector2(end.x,y)
+				var terminal:=roundi(end.y)-y
+				# Exactly two contiguous native columns until the tip.
+				# No diagonally stepped side stripe or widening near the point.
+				pixel(q,"p" if terminal>0 else "m")
+				if terminal>2:pixel(q+light,"l" if y<shoulder.y+4 and not far else "m")
+			pixel(end,"m")
+		"mace":
+			var center:=tip.round()
+			stroke(p-dir*3.,center-Vector2.DOWN,"b",2)
+			stroke(p-dir*2.+light,center-Vector2.DOWN+light,"r")
+			pixel(p-dir*3.,"m")
+			# Flanged metal striking head, bright top/left faces and
+			# dark socket, with the exact last texel above the contact.
+			var rows:=[".tmt.","tstst","tstst",".tmt."]
+			ease_stamp(center,rows,1,1.,far)
+			pixel(center+light,"p" if not far else "m")
+		"spear":
+			var heel:=p-dir*8.
+			var socket:=tip-dir*6.
+			stroke(heel,socket,"r")
+			for k in range(3,roundi(heel.distance_to(socket)),7):pixel(heel+dir*k,"o")
+			# A narrow triangular point, not a bulky circular head.
+			for k in range(6):
+				var q:=tip-dir*k
+				pixel(q,"p" if k<4 else "m")
+				if k in [3,4]:
+					pixel(q+light,"l" if not far else "m")
+					pixel(q-light,"t")
+			pixel(tip,"p")
+
 func held(item: String,p: Vector2,axis: Vector2,far: bool, striking:=false) -> void:
 	var dir:=axis.normalized()
+	if j.clip=="AtEase" and item in WEAPONS:
+		ease_held(item,p,axis,far)
+		return
 	match item:
 		"torch","lantern":
 			var center:=flame_center(item,p,axis)
@@ -1465,7 +1608,7 @@ func right_hand_heater() -> bool:
 	return mirror and look.right_arm in HEATERS
 
 func shield_back() -> bool:
-	return j.fore.y<-.3 or (right_hand_heater() and j.fore.x>.99 and not j.get("guard",false))
+	return j.fore.y<-.3 if j.clip=="AtEase" else j.fore.y<-.3 or (right_hand_heater() and j.fore.x>.99 and not j.get("guard",false))
 
 # Future bandits can opt into this regardless of the character's crest.
 # Blank or unknown designs automatically use the same plain wood face.
@@ -1483,6 +1626,7 @@ func paint_round_wooden_shield(p:Vector2,far:bool)->void:
 	var back:=shield_back()
 	var turned:bool=absf(j.fore.x)>.6
 	var width:=4 if absf(j.fore.x)>.99 else (6 if turned or back else 7)
+	if j.clip=="AtEase":width=2 if absf(j.fore.x)>.95 else 5 if absf(j.fore.x)>.3 else 7
 	var near_lip:bool=j.fore.x>.6 and j.fore.y>=-.01
 	for row in ROUND_EXTENTS.size():
 		var y:=row-7
@@ -1535,6 +1679,11 @@ func paint_shield(p:Vector2,item:String,far:bool) -> void:
 	var right_lip:bool=right_hand_heater() and j.fore.x>.6 and j.fore.y>=-.01
 	var east_left_lip:bool=not mirror and j.fore.x>.6 and j.fore.y>=-.01
 	var width:=4 if j.fore.x>.99 or (mirror and j.fore.x<-.99) else (5 if turned or back else 6)
+	if j.clip=="AtEase":
+		width=2 if absf(j.fore.x)>.95 else 4 if absf(j.fore.x)>.3 else 6
+		turned=false
+		right_lip=false
+		east_left_lip=false
 	var badge:Image
 	if not back and not plain and look.crest!="" and Heraldry.resolve(look.crest)==look.crest and not (item=="wooden_shield" and plain_wooden_shield()): badge=Heraldry.design(look.crest).shield
 	for y in SHIELD.size():
@@ -1555,6 +1704,7 @@ func paint_shield(p:Vector2,item:String,far:bool) -> void:
 				elif x>0 and y in [1,8,13]: edge="p"
 				elif x<0 and y in [2,3,10,14]: edge="p"
 				elif y>=17: edge="t"
+				if j.clip=="AtEase":edge="p" if x*ease_light_x()>0 and y<5 else "m" if x*ease_light_x()>=0 else "t"
 				pixel(q,edge)
 				continue
 			if back:
@@ -1570,16 +1720,18 @@ func paint_shield(p:Vector2,item:String,far:bool) -> void:
 				pixel(q,code)
 				continue
 			if item=="wooden_shield" and not badge:
-				var grain:=wooden_front_ink(x,y,width)
+				var lit_x:= -x if j.clip=="AtEase" and mirror else x
+				var grain:=wooden_front_ink(lit_x,y,width)
 				# Darken the far edge and bottom in broad stepped planes
 				# without sacrificing the authored plank seams or boss.
-				if grain in ["A","U"] and (far or x>1 and y>=10):
+				if grain in ["A","U"] and (far or lit_x>1 and y>=10):
 					grain="A" if grain=="U" else "B"
 				if (y in [3,12] and abs(x)==mini(half-1,width-2) and half>=3):
 					grain="t"
 				pixel(q,grain)
 				continue
-			var light:float=(1.03 if x<0 else .89)-.12*float(y>=12)-.08*float(abs(x)==half-1)
+			var light_x:float=-x if j.clip=="AtEase" and mirror else x
+			var light:float=(1.03 if light_x<0 else .89)-.12*float(y>=12)-.08*float(abs(x)==half-1)
 			if far: light*=.81
 			pixel(q,"v" if x<0 and y<10 else ("u" if y<12 else "d"))
 			if badge:
@@ -1591,7 +1743,7 @@ func paint_shield(p:Vector2,item:String,far:bool) -> void:
 				_quartet(origin+Vector2i(q),badge,u,v,light,Heraldry.design(look.crest).dye)
 		if bevel: pixel(row+Vector2(half+1,0),"s" if y<12 else "n")
 		# Separate the near steel lip from the similarly bright cuirass.
-		if (east_left_lip or right_lip or ((j.fore.x<-.6 or (mirror and turned)) and j.fore.y>.3)) and y>0 and y<18:
+		if j.clip!="AtEase" and (east_left_lip or right_lip or ((j.fore.x<-.6 or (mirror and turned)) and j.fore.y>.3)) and y>0 and y<18:
 			var lip:=-1 if east_left_lip or right_lip or (mirror and turned) else 1
 			pixel(row+Vector2(lip*half,0),"l" if y in [2,3,9,13] else "p")
 			pixel(row+Vector2(lip*(half+1),0),"n")
@@ -1617,31 +1769,37 @@ func clip_hood_upper()->void:
 # native geometry is reused at its unscaled length; only its orientation
 # and the anatomical contact point change. The spear butt rests on the
 # floor while the wrist grips higher on the continuous shaft.
+# The sword remains a 25-native-texel grip-to-point weapon in physical
+# space; planted slightly forward in depth it projects 20 vertical texels.
+# This allows the palm to rest lower without resizing the authored sprite.
+const EASE_SWORD_PROJECTION:=20.
 func at_ease_arm(item:String,shoulder:Vector2)->Dictionary:
-	var projected:float=j.right.x*10.+j.fore.x*4.
-	var lateral:=signf(projected) if absf(projected)>.1 else signf(j.fore.x)
-	var x:float=j.torso.x+lateral*(10.5 if item=="spear" else 11.)
-	var ground:=Vector2(x,-1.)
+	var lateral:=signf(j.right.x*10.+j.fore.x*4.)
+	if lateral==0.:lateral=signf(j.fore.x)
+	var ground:=Vector2(lateral*11.+j.fore.x*1.4,clampf(roundf(.5+j.fore.y*.55),0.,1.)).round()
 	var grip:=Vector2.ZERO
 	var elbow:=Vector2.ZERO
 	var anchor:=Vector2.ZERO
 	var axis:=Vector2.ZERO
 	match item:
 		"sword":
-			axis=Vector2.DOWN*SWORD_STAB_LENGTH
+			# A straight blade in screen space, angled only in depth.
+			# Palm sits directly above the little exposed pommel.
+			axis=Vector2.DOWN*EASE_SWORD_PROJECTION
 			anchor=ground-axis
-			grip=anchor-Vector2.DOWN*3.
-			elbow=shoulder.lerp(grip,.50)+Vector2(0,5.)
+			grip=anchor-Vector2.DOWN*4.
+			elbow=shoulder.lerp(grip,.44)+Vector2(0,5.)
 		"mace":
 			axis=Vector2.DOWN*26.
 			anchor=ground-Vector2.DOWN-weapon_offset(item,axis)
-			grip=anchor-Vector2.DOWN*3.
-			elbow=shoulder.lerp(grip,.48)+Vector2(0,4.)
+			grip=anchor-axis.normalized()*3.
+			elbow=shoulder.lerp(grip,.48)+Vector2(0,3.)
 		"spear":
+			ground=Vector2(lateral*10.5,-1.+j.right.y*.7).round()
 			axis=Vector2.UP*(SPEAR_STAB_LENGTH/1.42)
 			anchor=ground+Vector2.UP*8.
-			grip=Vector2(x,shoulder.y+1.)
-			elbow=shoulder.lerp(grip,.42)+Vector2(0,6.)
+			grip=Vector2(ground.x,shoulder.y+1.)
+			elbow=shoulder.lerp(grip,.42)+Vector2(0,5.)
 	return {"grip":grip,"elbow":elbow,"axis":axis,"anchor":anchor,"ground":ground}
 
 func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
@@ -1715,6 +1873,7 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 		if planted:
 			primary_arm_pose.held_anchor=held_anchor
 			primary_arm_pose.ground=planted_ground
+			primary_arm_pose.physical_length=SWORD_STAB_LENGTH if item=="sword" else weapon_offset(item,blade).length()
 	if side==1 and j.cut and not undercoat:
 		strike_grip=grip
 		strike_tip=flame_center(item,grip,blade) if item=="torch" else grip+weapon_offset(item,blade)
@@ -1749,7 +1908,9 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 	if not split or undercoat:
 		part("upper"+name+str(plate),func():
 			garment_limb(start,elbow,not front,plate,false)
-			if plate and not has_hood_cape(): stamp(start,PAULDRON,j.flip,1.,side!=j.near)
+			if plate and not has_hood_cape():
+				if j.clip=="AtEase":ease_stamp(start,PAULDRON,j.flip,1.,side!=j.near)
+				else:stamp(start,PAULDRON,j.flip,1.,side!=j.near)
 			if hood_blocks_upper and front and not undercoat and (plate or (not raised and not lifted)):
 				clip_hood_upper()
 			,steel if plate else sleeve,not plate)
@@ -1772,7 +1933,9 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 			stamp(handle,[".pts","lmtn","pttn",".nsn"],1)
 			,steel if plate else skin,not plate)
 	if item not in SHIELDS:
-		part("fist"+name+str(plate),func():stamp(grip,FIST,1,1.,not front),steel if plate else skin,not plate)
+		part("fist"+name+str(plate),func():
+			if j.clip=="AtEase" and plate:ease_stamp(grip,FIST,1,1.,not front)
+			else:stamp(grip,FIST,1,1.,not front),steel if plate else skin,not plate)
 	depth_layer=BODY_LAYER
 
 # Canonical E/NE are the anatomical right shoulder on the visible side.
@@ -1957,6 +2120,16 @@ func dress(joints: Dictionary) -> void:
 	# southwest/east counterpart already follows its existing front-arm rule.
 	# A weapon attack retains its independent strike-depth policy.
 	var east_bowl:bool=(not mirror and j.fore.x>.99 or j.fore.x>.6 and j.fore.y>.3) and secondary in SHIELDS and not front_l and j.clip!="Fall"
+	if j.clip=="AtEase":
+		front_r=j.right.y>.25 or j.fore.y>.85
+		front_l=j.right.y<-.25 or j.fore.y>.85
+		near_shield=false
+		east_bowl=false
+		if secondary in SHIELDS:
+			j.shield=j.off+Vector2(-j.right.x*2.7+j.fore.x*1.8,8.5+j.fore.y*.7)
+			if absf(j.fore.x)>.95:j.shield.x+=j.fore.x*1.8
+		# Held lights keep the existing forward hand visibility.
+		if secondary in LIGHTS:front_l=not rear or j.right.y<-.25
 	# The mount is on the actor's back. In south/profile views it sits
 	# behind body and weapons; north-facing views reveal its lower socket.
 	if lantern_mounted and not rear: draw_mounted_lantern()
@@ -1986,8 +2159,10 @@ func dress(joints: Dictionary) -> void:
 		part("mail stack "+str(plate),func():coat("mail"))
 	if plate:
 		part("plate",func():
-			stamp(j.torso+Vector2(0,4),PLATE,j.flip)
-			stroke(j.torso+Vector2(0,-2),j.neck,"n",4)
+			if j.clip=="AtEase":ease_plate()
+			else:
+				stamp(j.torso+Vector2(0,4),PLATE,j.flip)
+				stroke(j.torso+Vector2(0,-2),j.neck,"n",4)
 			,steel)
 	if look.surcoat:
 		if not plate:

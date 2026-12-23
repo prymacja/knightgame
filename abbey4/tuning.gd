@@ -16,7 +16,7 @@ const OPTIONS := [
 	["slash_push","Slash knockback",0.,2.,.05,1.],
 	["stab_push","Stab knockback",0.,2.,.05,1.25],
 	["distance","Camera distance",0.,100.,1.,40.],
-	["mouse_sensitivity","Mouse sensitivity",.5,2.,.05,1.],
+	["mouse_sensitivity","Gameplay mouse sensitivity",.5,2.,.05,1.],
 	["tube_strength","VHS / CRT strength",0.,1.,.01,1.],
 	["wear","Wear",0.,2.,.05,1.],
 	["saturation","Saturation",0.,2.,.05,1.],
@@ -522,7 +522,7 @@ func _add_slider(parent: Control, entry: Array, data: Dictionary) -> void:
 	if key in ["tube_strength","sword_tattering"]: fmt="%.0f%%"
 	if key=="mouse_sensitivity":
 		fmt="%.2fx"
-		slider.tooltip_text="Game-local pointer speed in menus and gameplay. 1.00x preserves the normal mouse movement."
+		slider.tooltip_text="Combat and Sprite Studio Test pointer speed. Menus and world travel use the normal desktop mouse; 1.00x keeps native motion everywhere."
 		label.tooltip_text=slider.tooltip_text
 	if key=="sword_tattering":
 		slider.tooltip_text="Sprite Studio preview only. In gameplay, trail tattering reflects sword sharpness or mace condition automatically."

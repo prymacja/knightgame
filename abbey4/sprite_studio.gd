@@ -293,7 +293,7 @@ func _ready() -> void:
 	left.add_child(elderly_figure)
 	_female_choice(elderly_figure,"Skin","skin",[0,1,2],["Pale","Tanned","Dark brown"],elderly_model)
 	var old_hairstyles:=ElderlyRig.hairstyles()
-	_female_choice(elderly_figure,"Hairstyle","hairstyle",old_hairstyles.keys(),old_hairstyles.values(),elderly_model)
+	_female_choice(elderly_figure,"Hair","hairstyle",old_hairstyles.keys(),old_hairstyles.values(),elderly_model)
 	color_row(elderly_figure,"Hair color","hair_color",ElderlyRig.HAIR_SWATCHES,elderly_model)
 	left.add_child(HSeparator.new())
 	label(left,"II    /    Motion",20,GOLD)
