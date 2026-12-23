@@ -43,6 +43,9 @@ const CANDLES := [preload("res://art/candle_0.png"), preload("res://art/candle_1
 var exit_path := PackedVector2Array()
 # Transient presentation state only. It never writes to the run/save.
 var camp_zoom_active:=false
+var camp_pose_amount:=0.
+var camp_pose_from:=Vector2.RIGHT
+var camp_pose_toward:=Vector2.RIGHT
 var camp_view_before:=Vector2.ZERO
 var camp_center_before:=Vector2.ZERO
 var camp_visual_clock:=0.
@@ -333,10 +336,14 @@ func begin_camp_view() -> void:
 	camp_view_before=view_size
 	camp_center_before=camera+view_size*.5
 	camp_visual_clock=clock
+	camp_pose_amount=0.
+	camp_pose_from=direction.normalized() if direction.length_squared()>.01 else Vector2.RIGHT
+	camp_pose_toward=player.direction_to(_fire_position()) if player.distance_to(_fire_position())>4. else camp_pose_from
 	camp_zoom_active=true
 
 func set_camp_zoom(amount:float) -> void:
 	if not camp_zoom_active: return
+	camp_pose_amount=clampf(amount,0.,1.)
 	var target:=((player-Vector2(0,26.)+_fire_position()-Vector2(0,20.))*.5).snapped(Vector2(2,2))
 	var center:=camp_center_before.lerp(target,amount).snapped(Vector2(2,2))
 	# Keep both knight and fire in frame even at the closest existing preset.
@@ -354,8 +361,19 @@ func set_camp_zoom(amount:float) -> void:
 func end_camp_view() -> void:
 	if not camp_zoom_active: return
 	set_camp_zoom(0.)
+	camp_pose_amount=0.
 	camp_zoom_active=false
 	light.set_shader_parameter("clock",clock)
+	_lantern()
+	painting.queue_redraw()
+
+# This is a presentation-only pose. Aiming, equipment, physiology, and
+# the recorded player coordinate remain untouched during the camp tween.
+func camp_avatar_pose() -> Dictionary:
+	var turn:=smoothstep(0.,.20,camp_pose_amount)
+	var facing:=Vector2.from_angle(lerp_angle(camp_pose_from.angle(),camp_pose_toward.angle(),turn))
+	var sit:=smoothstep(.15,1.,camp_pose_amount)
+	return {"clip":"Sit" if camp_pose_amount>=.999 else "SitDown","phase":0. if camp_pose_amount>=.999 else sit,"facing":facing}
 
 func _bind_roof_fissures()->void:
 	var geometry:=PackedVector4Array()

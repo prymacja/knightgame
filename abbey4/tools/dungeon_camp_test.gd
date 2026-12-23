@@ -41,6 +41,62 @@ func _wait(demo, opened:bool)->bool:
 		await process_frame
 	return false
 
+func _wait_pose(stage, low:float, high:float)->bool:
+	var until:=Time.get_ticks_msec()+4000
+	while Time.get_ticks_msec()<until:
+		if stage.camp_zoom_active and stage.camp_pose_amount>low and stage.camp_pose_amount<high: return true
+		await process_frame
+	return false
+
+func _capture(name:String)->void:
+	if DisplayServer.get_name()=="headless" or OS.get_cmdline_user_args().is_empty(): return
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var path:String=OS.get_cmdline_user_args()[0]
+	root.get_texture().get_image().save_png(path.path_join(name))
+
+func _audit_seated_fixture_light(stage)->void:
+	if DisplayServer.get_name()=="headless": return
+	# Compare the real post-light buffer with just the bonfire disabled.
+	# Keep the same silhouette, camera, clock, other fixtures and all
+	# material pixels. The visible camp art itself remains unchanged.
+	var was_processing:bool=stage.is_processing()
+	stage.set_process(false)
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var tags:Image=stage.surface_buffer.get_texture().get_image()
+	var lit:Image=stage.lit.get_texture().get_image()
+	var lamps:PackedVector4Array=stage.light.get_shader_parameter("fixtures")
+	var camp_idx:int=stage.light.get_shader_parameter("campfire_fixture")
+	var without:=lamps.duplicate()
+	var disabled:Vector4=without[camp_idx]
+	disabled.z=0.
+	without[camp_idx]=disabled
+	stage.light.set_shader_parameter("fixtures",without)
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var unlit:Image=stage.lit.get_texture().get_image()
+	stage.light.set_shader_parameter("fixtures",lamps)
+	await process_frame
+	await RenderingServer.frame_post_draw
+	stage.set_process(was_processing)
+	var center:=Vector2i((stage.player+stage.painting.position)*.5)
+	var area:=Rect2i(center-Vector2i(35,65),Vector2i(70,80)).intersection(Rect2i(Vector2i.ZERO,tags.get_size()))
+	var count:=0
+	var increased:=0
+	var total:=0.
+	for y in range(area.position.y,area.end.y):
+		for x in range(area.position.x,area.end.x):
+			var m:=tags.get_pixel(x,y)
+			if m.b<=.375 or m.b>=.475 or (m.g<.08 and m.b>.429): continue
+			var diff:=lit.get_pixel(x,y).get_luminance()-unlit.get_pixel(x,y).get_luminance()
+			total+=diff
+			count+=1
+			if diff>1./255.: increased+=1
+	var gain:=total/maxi(count,1)
+	print("Seated fixture illumination: ",count," registered hero pixels, mean gain ",gain,", brighter ",increased)
+	check(count>=35 and gain>.01 and increased>=count*.5,"Actual bonfire independently brightens the seated avatar's material-registered pixels")
+
 func _test()->void:
 	var dark:=preload("res://art/dungeon_props/camp_unlit.png").get_image()
 	var embers:=preload("res://art/dungeon_props/camp_lit.png").get_image()
@@ -172,19 +228,50 @@ func _test()->void:
 	_press(KEY_C)
 	await process_frame
 	check(not is_instance_valid(demo.surface_camp),"C cannot open camp from far away")
-	floor_stage.player=floor_stage.plan.camp
+	floor_stage.player=floor_stage._fire_position()+Vector2(-56,16)
+	floor_stage.direction=Vector2.RIGHT
 	await process_frame
 	var before:Vector2=floor_stage.view_size
 	var before_pos:Vector2=floor_stage.player
 	var before_setting:float=floor_stage.settings.distance
 	var mins:float=demo.run.minutes
+	# Actual held torch and shield exercise visual-only suppression of
+	# hand-held parts and their self-light/physical emission.
+	demo.inventory.body.right_arm="torch"
+	demo.inventory.body.left_arm="shield"
+	demo.inventory.accessories.erase("lantern")
+	demo.inventory.set_condition("torch",.67,false)
+	demo.inventory.set_condition("lantern",.74,false)
+	var gear_before:Dictionary=demo.inventory.body.duplicate(true)
+	var accessory_before:Array=demo.inventory.accessories.duplicate(true)
+	var condition_before:Dictionary=demo.inventory.condition.duplicate(true)
+	var direction_before:Vector2=floor_stage.direction
 	_press(KEY_C)
 	await process_frame
 	await process_frame
 	check(is_instance_valid(demo.surface_camp) and demo.suspended and floor_stage.paused and demo.surface_camp.transitioning,"C starts gradual close-up and suspends the actual dungeon")
+	check(await _wait_pose(floor_stage,.45,.72),"Real zoom tween passes intermediate seated phase")
+	floor_stage.painting.trace_headless()
+	var middle:int=floor_stage.painting.knight.j.frame
+	check(floor_stage.painting.knight.j.clip=="SitDown" and middle>0 and middle<8,"Actual painting rig lowers the knight through an intermediate unarmed pose")
+	await _capture("dungeon-camp-lowering.png")
 	check(await _wait(demo,true),"Actual menu enters after slow zoom")
 	check(demo.stage==floor_stage and floor_stage.view_size.x<before.x and floor_stage.settings.distance==before_setting and floor_stage.player==before_pos,"Live scene zooms with no teleport or settings mutation")
 	check(demo.surface_camp.dungeon_stage==floor_stage and not demo.surface_camp.scene_visible and demo.surface_camp.menu.visible,"Same field camp menu overlays live dungeon, not fabricated background")
+	floor_stage.painting.trace_headless()
+	floor_stage.painting._bind_lamps(floor_stage.player)
+	check(floor_stage.camp_pose_amount>=.999 and floor_stage.painting.knight.j.clip in ["Sit","SitDown"] and floor_stage.camp_avatar_pose().clip=="Sit","Finished actual scene is seated, not a held combat pose")
+	check(floor_stage.painting.knight.primary.is_empty() and floor_stage.painting.knight.secondary.is_empty() and floor_stage.painting.knight.torch_cores.is_empty() and floor_stage.painting.knight.self_light_cores.is_empty() and floor_stage.light.get_shader_parameter("hero_lamp_count")==0 and floor_stage.light.get_shader_parameter("hand_lamp")==Vector4.ZERO and floor_stage.light.get_shader_parameter("carried_torch")==0.,"Seated avatar suppresses held flame and separate hand-carried light")
+	check(demo.inventory.body==gear_before and demo.inventory.accessories==accessory_before and demo.inventory.condition==condition_before and floor_stage.direction==direction_before,"Camp changes presentation only; gear, burn condition and aiming direction remain intact")
+	await _audit_seated_fixture_light(floor_stage)
+	await _capture("dungeon-camp-seated-menu.png")
+	# Capture the same live finished scene unobscured by menu for auditing.
+	if DisplayServer.get_name()!="headless" and not OS.get_cmdline_user_args().is_empty():
+		demo.surface_camp.menu.hide()
+		demo.surface_camp.title_label.hide()
+		await _capture("dungeon-camp-seated.png")
+		demo.surface_camp.menu.show()
+		demo.surface_camp.title_label.show()
 	check(demo.run.minutes-mins<2.,"Dungeon camp transition freezes expedition clock")
 	var t:float=floor_stage.camp_visual_clock
 	floor_stage._process(.05)
@@ -194,12 +281,36 @@ func _test()->void:
 	demo.surface_camp.dungeon_buttons.eat.pressed.emit()
 	check(demo.run.food==1,"Actual menu action retains dungeon meal mechanics")
 	demo.surface_camp.exit_button.pressed.emit()
+	check(await _wait_pose(floor_stage,.36,.63),"Exit runs the same native seated sequence backwards while still paused")
+	floor_stage.painting.trace_headless()
+	check(floor_stage.painting.knight.j.clip=="SitDown" and int(floor_stage.painting.knight.j.frame)<8 and int(floor_stage.painting.knight.j.frame)>0 and floor_stage.paused,"Actual painting rig rises through intermediate frame before gameplay resumes")
+	await _capture("dungeon-camp-rising.png")
 	check(await _wait(demo,false) and demo.stage==floor_stage and not demo.suspended and floor_stage.view_size==before and not floor_stage.camp_zoom_active and floor_stage.player==before_pos,"Exit reverses zoom and resumes exact same scene, position, and camera distance")
+	floor_stage.painting.trace_headless()
+	floor_stage.painting._bind_lamps(floor_stage.player)
+	check(floor_stage.camp_pose_amount==0. and floor_stage.painting.knight.j.clip not in ["SitDown","Sit","StandUp"] and floor_stage.painting.knight.torch_cores.has(1) and floor_stage.light.get_shader_parameter("hero_lamp_count")>0 and demo.inventory.body==gear_before and demo.inventory.accessories==accessory_before,"Exit restores original loaded gear and lighting, no stranded rest phase")
+	# A separately mounted lantern is not a hand-held item, so it remains
+	# visually attached and lit while the hands stay empty.
+	demo.inventory.accessories.append("lantern")
+	# A second valid hearth approach gives the proof an alternate angle.
+	var alternate:Vector2=floor_stage._fire_position()+Vector2(-40,-39)
+	var previous:Vector2=floor_stage.player
+	floor_stage.player=alternate
+	if not floor_stage.camp_nearby(): floor_stage.player=previous
 	floor_stage.hp=44
 	floor_stage.stamina=17.
 	_press(KEY_C)
 	await process_frame
 	check(await _wait(demo,true),"Dungeon C can be reused")
+	floor_stage.painting.trace_headless()
+	floor_stage.painting._bind_lamps(floor_stage.player)
+	check(floor_stage.painting.knight.self_light_cores.has(0) and floor_stage.painting.knight.torch_cores.is_empty() and floor_stage.light.get_shader_parameter("hero_lamp_count")==1 and floor_stage.light.get_shader_parameter("carried_torch")==1. and demo.inventory.lantern_mounted(),"Mounted lantern stays attached and lit, independently of absent held torch")
+	if DisplayServer.get_name()!="headless" and not OS.get_cmdline_user_args().is_empty():
+		demo.surface_camp.menu.hide()
+		demo.surface_camp.title_label.hide()
+		await _capture("dungeon-camp-seated-mounted-lantern.png")
+		demo.surface_camp.menu.show()
+		demo.surface_camp.title_label.show()
 	demo.surface_camp.rest_button.pressed.emit()
 	check(await _wait(demo,false),"Rest until sunrise exits dungeon camp after checkpoint")
 	var saved:Dictionary=demo.store.load_slot(1)

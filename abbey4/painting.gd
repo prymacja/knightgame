@@ -863,9 +863,10 @@ func _draw() -> void:
 			"prop":
 				_draw_fixture(obj[2])
 	# Composite bones and full-height walls over the knight in BOTH passes.
-	var knight_foot:Vector2=game.player-Vector2(0,game.jump_height())
+	var resting:=_camp_avatar_active()
+	var knight_foot:Vector2=game.player-Vector2(0,0. if resting else game.jump_height())
 	_draw_knight(knight_foot)
-	_draw_held_embers(knight_foot,directional and game.hp>0.)
+	if not resting: _draw_held_embers(knight_foot,directional and game.hp>0.)
 	if radial:
 		# Restore only the near edge of a horizontal wall south of the knight.
 		# The same material ID now masks the guard in the post-light pass.
@@ -952,14 +953,10 @@ func _draw_stone(i:int) -> void:
 
 func _turn(tex: Texture2D, p: Vector2, facing: Vector2, clip: String, phase: float, tint: Color, tag := .4) -> void:
 	var atlas: Resource = TURNS[tex]
-	var span: Vector2i = atlas.get_meta("clips")[clip]
-	var sides: int = atlas.get_meta("directions")[clip] if tex==IRON else atlas.get_meta("directions",ATLAS_STRIDE)
-	var heading := posmod(roundi(facing.angle()*DIRECTIONS/TAU),DIRECTIONS)
-	var side := heading*sides/DIRECTIONS
-	var frame := clampi(floori(phase*span.y),0,span.y-1)
-	var index := (span.x if tex==IRON else span.x*sides)+frame*sides+side
-	var src := Rect2(atlas.get_meta("cells")[index])
-	var pivot: Vector2 = atlas.get_meta("anchors")[index]
+	var rest_clip:=tex==IRON and Wardrobe.REST_CLIPS.has(clip)
+	var span:Vector2i=Vector2i(0,Wardrobe.REST_CLIPS[clip]) if rest_clip else atlas.get_meta("clips")[clip]
+	var heading:=posmod(roundi(facing.angle()*DIRECTIONS/TAU),DIRECTIONS)
+	var frame:=clampi(floori(phase*span.y),0,span.y-1)
 	if tex==IRON:
 		var model:=knight
 		if tint.a<1.:
@@ -1012,6 +1009,11 @@ func _turn(tex: Texture2D, p: Vector2, facing: Vector2, clip: String, phase: flo
 			game.zoom.set_shader_parameter("crest_sweep_alpha",trail_alpha if covers_shield else 0.)
 		_pose(p+Vector2(0,2.*(cell.size.y-model.ANCHOR.y)),model.art,cell,model.ANCHOR.x,2.,1.,tint,1.,0.,tag,model.spec)
 		return
+	var sides:int=atlas.get_meta("directions",ATLAS_STRIDE)
+	var side:=heading*sides/DIRECTIONS
+	var index:=span.x*sides+frame*sides+side
+	var src:=Rect2(atlas.get_meta("cells")[index])
+	var pivot:Vector2=atlas.get_meta("anchors")[index]
 	_pose(p+Vector2(0,2.*(src.size.y-pivot.y)),tex,src,pivot.x,2.,1.,tint,1.,0.,tag)
 
 # The projected body center is 39 world units above the feet. Its shadow
@@ -1045,8 +1047,11 @@ func _bind_lamps(p: Vector2,use_rig:=true) -> void:
 	var left:String=game.inventory.body.get("left_arm","")
 	var foot:=p.snapped(Vector2(2,2))
 	var hero_sources:=PackedVector4Array()
-	if game.inventory.is_lit(right): hero_sources.append(_hero_self_lamp(foot,1,right,use_rig))
-	if game.inventory.is_lit(left): hero_sources.append(_hero_self_lamp(foot,-1,left,use_rig))
+	var resting:=_camp_avatar_active()
+	# Only hand-carried equipment is put aside. A mounted accessory may
+	# remain attached to the torso and preserve its normal fuel/light.
+	if not resting and game.inventory.is_lit(right): hero_sources.append(_hero_self_lamp(foot,1,right,use_rig))
+	if not resting and game.inventory.is_lit(left): hero_sources.append(_hero_self_lamp(foot,-1,left,use_rig))
 	if game.inventory.lantern_mounted() and game.inventory.is_lit("lantern") and right!="lantern" and left!="lantern":
 		hero_sources.append(_hero_self_lamp(foot,0,"lantern",use_rig))
 	var count:=hero_sources.size()
@@ -1061,7 +1066,8 @@ func _bind_lamps(p: Vector2,use_rig:=true) -> void:
 			own_extra=lamps.size()
 			lamps.append(game.player)
 	game.light.set_shader_parameter("hand_lamp",carried)
-	game.light.set_shader_parameter("held_torch",right=="torch" or left=="torch")
+	game.light.set_shader_parameter("held_torch",not resting and (right=="torch" or left=="torch"))
+	if resting: game.light.set_shader_parameter("carried_torch",1. if count>0 else 0.)
 	game.light.set_shader_parameter("extra_count",lamps.size())
 	lamps.resize(9)
 	game.light.set_shader_parameter("extra_lamps",lamps)
@@ -1085,7 +1091,14 @@ func trace_headless() -> void:
 		_trace_trail()
 	mask_only=false
 
+func _camp_avatar_active() -> bool:
+	return game.has_method("camp_avatar_pose") and bool(game.get("camp_zoom_active"))
+
 func _draw_knight(p: Vector2) -> void:
+	if _camp_avatar_active():
+		_iron_knight(game.player)
+		_bind_lamps(game.player)
+		return
 	if directional or game.swing>0 or game.attack_pose_hold or game.inventory.lantern_mounted():
 		_iron_knight(p)
 		_bind_lamps(p)
@@ -1111,6 +1124,11 @@ func _draw_knight(p: Vector2) -> void:
 	_pose(p,KNIGHT,HERO_FRAMES[frame],HERO_PIVOTS[frame],0.151,flip,tint,stretch,lean)
 
 func _iron_knight(p: Vector2) -> void:
+	if _camp_avatar_active():
+		var state:Dictionary=game.camp_avatar_pose()
+		var camp_tint:=Color(1.05,1.06,1.09) if game.injury<.7 else Color(1.65,.53,.42)
+		_turn(IRON,game.player,state.facing,state.clip,state.phase,camp_tint)
+		return
 	var clip := "Idle"
 	var phase := fposmod(game.clock/1.65,1.)
 	var facing: Vector2 = game.direction

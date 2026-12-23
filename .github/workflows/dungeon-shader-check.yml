@@ -12,10 +12,10 @@ jobs:
       - name: Install software EGL and GLES
         run: sudo apt-get update && sudo apt-get install -y libegl1 libgles2 libgl1-mesa-dri
       - name: Test prop geometry, cold-link and player-only lighting
-        # A previous branch-expanded shader took 49 seconds locally to link;
-        # the data-driven version links in under one. Leave runner headroom
-        # while catching another runaway Compatibility shader compile.
-        run: timeout --kill-after=5s 20s env MESA_SHADER_CACHE_DISABLE=true python3 -u asset_sources/dungeon_props/validate_hero_lighting.py
+        # This lodges a separate 8s budget for the actual cold shader link in
+        # validate_shadow_shapes.py. The enclosing limit also covers software
+        # EGL startup, dozens of native material/shadow draws, and teardown.
+        run: timeout --kill-after=5s 35s env MESA_SHADER_CACHE_DISABLE=true python3 -u asset_sources/dungeon_props/validate_hero_lighting.py
 
   production-compat-render:
     # Render the real Abbey scene, not just the native pose mask or a

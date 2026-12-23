@@ -150,20 +150,20 @@ func run_test()->void:
 	stage.player=body.position
 	var prompt:Dictionary=demo.interaction_prompt()
 	check(prompt.get("text","")=="Ctrl to Loot All" and prompt.get("bottom_right",false),"Loot hint is solely the small bottom-right Ctrl to Loot All")
-	check(prompt.get("loot",{})==demo.cache_rewards(body) and prompt.get("loot_at",Vector2.INF)==body.position,"Preview is anchored to the marker and shows exact saved contents")
+	check(prompt.get("loot",{})==demo.cache_rewards(body) and prompt.get("loot_at",Vector2.INF)==body.position,"Preview selects the reachable marker ID and exact saved contents")
 	check(stage.hud.loot_cues.material is ShaderMaterial and stage.hud.loot_cues.material.shader.resource_path=="res://loot_marker_mask.gdshader" and stage.hud.loot_cues.material.get_shader_parameter("surfaces")==stage.surface_buffer.get_texture(),"Loot indicator is separately composed against the paired actual actor material pass")
-	for position:Vector2 in [Vector2(14,14),Vector2(1268,706),Vector2(640,360)]:
-		var geometry:Dictionary=stage.hud.loot_preview_geometry(position,6)
-		check(Rect2(10,10,1260,700).encloses(geometry.rect) and geometry.anchor==position,"Tooltip bounds remain anchored and on screen")
-	var geometry:Dictionary=stage.hud.loot_preview_geometry(Vector2(640,360),6)
-	check(geometry.rect.position==Vector2(662,374) and not geometry.has("endpoint") and not geometry.has("margin"),"Larger bare slots sit a little farther beside/below the marker without wrapper or connector")
+	var geometry:Dictionary=stage.hud.loot_preview_geometry(6)
+	check(geometry.rect.position==Vector2(18,629) and geometry.rect.end.y==702. and geometry.columns==6,"Six exposed item slots form one fixed row in the bottom-left")
+	check(not geometry.has("anchor") and not geometry.has("endpoint") and not geometry.has("margin"),"Loot strip no longer references world anchor or wrapper")
+	var overflow:Dictionary=stage.hud.loot_preview_geometry(16)
+	check(overflow.columns==14 and stage.hud.loot_preview_cell(overflow,14).end.y<stage.hud.loot_preview_cell(overflow,0).position.y,"Exceptional large piles wrap upward, preserving action-hint space")
 	var items:Array=[{"id":"sword"},{"id":"gold"},{"id":"torch"},{"id":"wooden_shield"},{"id":"oil"},{"id":"surcoat"}]
 	var first:Rect2=stage.hud.loot_preview_cell(geometry,0)
 	var second:Rect2=stage.hud.loot_preview_cell(geometry,1)
-	var next_row:Rect2=stage.hud.loot_preview_cell(geometry,5)
-	check(first.size==Vector2(72,73) and second.position.x-first.end.x==2. and next_row.position.y-first.end.y==2.,"Only individual slots occupy the compact grid with two-pixel gaps")
+	var last:Rect2=stage.hud.loot_preview_cell(geometry,5)
+	check(first.size==Vector2(72,73) and second.position.x-first.end.x==2. and last.position.y==first.position.y and last.position.x-first.position.x==370.,"Only individual slots occupy the fixed row with two-pixel gaps")
 	check(stage.hud.loot_preview_hover(geometry,items,first.get_center())==Inventory.item_info("sword").label and stage.hud.loot_preview_hover(geometry,items,second.get_center())=="Gold","Hover returns actual equipment label and Gold")
-	check(stage.hud.loot_preview_hover(geometry,items,Vector2(first.end.x+1.,first.get_center().y))=="" and stage.hud.loot_preview_hover(geometry,items,next_row.get_center()+Vector2(74.,0))=="","Hover excludes grid gaps and unoccupied cells")
+	check(stage.hud.loot_preview_hover(geometry,items,Vector2(first.end.x+1.,first.get_center().y))=="" and stage.hud.loot_preview_hover(geometry,items,last.get_center()+Vector2(74.,0))=="","Hover excludes grid gaps and unoccupied cells")
 	check(stage.hud.loot_preview_layer is Node2D,"Preview has no input-consuming Control")
 	check(stage.get_node("/root/GamePointer").get_parent()==root and stage.get_node("/root/GamePointer").layer>30 and stage.get_node("/root/GamePointer").reticle is Node2D,"Pointer is a non-input-consuming foreground canvas above both the loot preview and common screen shader")
 	check(stage.hud.action_hint_layer.get_parent()==stage.hud and stage.hud.action_hint_layer.get_index()>stage.hud.loot_preview_layer.get_index(),"Action hint gets a dedicated style-independent HUD layer")
@@ -185,7 +185,7 @@ func run_test()->void:
 	stage.player=outside_player
 	stage.hud.loot_prompt=demo.interaction_prompt()
 	stage.hud._update_loot_preview(.045)
-	check(not stage.hud.loot_preview_active and stage.hud.loot_preview_snapshot.loot_at==body.position and not stage.hud.loot_preview_items.is_empty() and stage.hud.loot_preview_layer.modulate.a>0. and stage.hud.loot_preview_layer.modulate.a<1.,"Leaving preview range preserves its world anchor/content during fade-out but disables hover")
+	check(not stage.hud.loot_preview_active and stage.hud.loot_preview_snapshot.loot_at==body.position and not stage.hud.loot_preview_items.is_empty() and stage.hud.loot_preview_layer.modulate.a>0. and stage.hud.loot_preview_layer.modulate.a<1.,"Leaving preview range preserves the source identity/content during fade-out but disables hover")
 	stage.player=body.position
 	stage.hud.loot_prompt=demo.interaction_prompt()
 	stage.hud._update_loot_preview(.045)

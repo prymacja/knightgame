@@ -45,7 +45,13 @@ func run()->void:
 				var point:=grid.get_point_position(cell)
 				if grid.is_point_solid(cell)!=(point.distance_to(stage._resolve(point,radius+.35))>.1): oracle_ok=false
 	check(oracle_ok,"Fast navigation grids exactly equal full collision solver across all enemy grid cells")
+	# The worker cache owns raw accepted layouts; Floor.configure applies
+	# the deterministic rare-chest/loot revision to its private copy.
 	var original:=Layout.generate(42,0,true,false,true,true)
+	var live_original:Dictionary=stage.plan.duplicate(true)
+	var expected_live:Dictionary=original.duplicate(true)
+	Layout.apply_loot_rules(expected_live,stage.floor_state.duplicate(true),42,0)
+	check(live_original==expected_live,"Cold entry matches the exact deterministic post-layout loot policy without modifying the worker plan")
 	var route:=Layout.route_grid(original,original.doorways[0])
 	var route_ok:=true
 	var boxes:=Layout.prop_boxes(original.props)
@@ -82,6 +88,10 @@ func run()->void:
 	check(old_weather==flow.shared_weather,"Invariant weather texture page survives floor transition")
 	# Return to the original floor to verify no extra records appeared.
 	demo._enter_floor(0,"resume")
-	check(demo.stage.plan.props.size()==original.props.size(),"Revisited cached floor has original stable props without duplicates")
+	var ids:Dictionary={}
+	for prop:Dictionary in demo.stage.plan.props: ids[prop.id]=true
+	check(demo.stage.plan==live_original and ids.size()==demo.stage.plan.props.size(),
+		"Revisited cached floor preserves exact initial live positions, headings, IDs, loot and lock state without duplicates")
+	check(demo.plan_cache.obtain(0)==original,"Revisiting did not mutate the raw worker-cache layout")
 	print("Floor loading audit failures ",failures)
 	quit(failures)

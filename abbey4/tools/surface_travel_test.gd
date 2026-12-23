@@ -121,18 +121,35 @@ func _test()->void:
 	await process_frame
 	await process_frame
 	check(is_instance_valid(demo.surface_camp) and demo.suspended and demo.surface_camp.transitioning,"World C starts an actual fade and pauses travel")
+	var surface_started:=Time.get_ticks_msec()+4000
+	var lowering_seen:=false
+	while Time.get_ticks_msec()<surface_started:
+		if is_instance_valid(demo.surface_camp) and demo.surface_camp.scene_visible and demo.surface_camp.surface_pose_amount>.25 and demo.surface_camp.surface_pose_amount<.85:
+			lowering_seen=true
+			break
+		await process_frame
+	check(lowering_seen,"Field camp avatar visibly lowers during its entrance")
 	check(await _wait_camp(demo,true),"Fade finishes with field camp menu")
 	var camp=demo.surface_camp
 	var stopped:float=demo.run.minutes
 	demo._process(10.)
 	check(demo.run.minutes==stopped and demo.stage==world and demo.stage.player==at,"Camp keeps the stage, clock and position frozen")
 	var frame:Image=camp.render_native_frame(0.35)
+	check(camp.surface_pose_amount>=.999 and camp.rig.j.clip in ["Sit","SitDown"] and camp.rig.primary.is_empty() and camp.rig.secondary.is_empty() and camp.rig.torch_cores.is_empty(),"Actual field camp renderer settles seated with no held flame")
 	var different:Image=camp.render_native_frame(0.72)
 	check(frame.get_size()==Vector2i(320,180) and frame.get_data()!=different.get_data(),"Native camp image preserves pixel grid and animated fire")
 	if OS.get_cmdline_user_args().size()>0:
 		frame.resize(1280,720,Image.INTERPOLATE_NEAREST)
 		frame.save_png(OS.get_cmdline_user_args()[0].path_join("field-camp.png"))
 	camp.exit_button.pressed.emit()
+	var surface_exit:=Time.get_ticks_msec()+4000
+	var rising_seen:=false
+	while Time.get_ticks_msec()<surface_exit:
+		if is_instance_valid(camp) and camp.scene_visible and camp.surface_pose_amount>.25 and camp.surface_pose_amount<.80:
+			rising_seen=true
+			break
+		await process_frame
+	check(rising_seen,"Field camp avatar visibly stands before its exit fade")
 	check(await _wait_camp(demo,false) and demo.stage==world and demo.stage.player==at and not demo.suspended,"Exit Camp fades back to the same world location")
 	# Rest is the existing actual sleep mechanic, and must checkpoint the
 	# restored health/stamina and the next day rather than change maps.

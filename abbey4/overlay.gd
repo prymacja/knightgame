@@ -212,29 +212,30 @@ static func loot_marker_noise(cell:Vector2i,tick:int,seed:int)->float:
 
 # A single broad energy pulse crosses the entire shaft and fades out before
 # the next one begins. Every pulse has one fixed, height-tapered density pattern:
-# masks are three 38-bit columns (left, center, right), least significant bit
-# at ground level. Upper cells are increasingly sparse. Phase, starting
+# masks are three 39-bit columns (left, center, right), least significant bit
+# at ground level. Upper cells are increasingly sparse except the tip, kept in each pulse
+# at the measured head height so tattering cannot shorten the shaft. Phase, starting
 # pattern, and slow glints are world-keyed, never camera- or frame-keyed.
-const LOOT_SHAFT_HEIGHT:=37
-const LOOT_PULSE_SECONDS:=8.25
+const LOOT_SHAFT_HEIGHT:=38 # actual opaque standing body max (8 headings, 4 Idle frames)
+const LOOT_PULSE_SECONDS:=8.5
 const LOOT_PULSE_HALF_WIDTH:=15.
 const LOOT_PATTERN_MASKS: Array = [
-	[0x091d16bfff, 0x0cbf59ffbf, 0x0c8ad4ffff],
-	[0x000b3dffff, 0x18b8f5dfff, 0x1028c2ffff],
-	[0x0458f36fff, 0x2506ff9fff, 0x239ae0e7ff],
-	[0x20318c2cff, 0x00b5efd7ff, 0x2084f8fbff],
-	[0x1a94fdffff, 0x069349bfff, 0x0242c69fff],
-	[0x1489bcffff, 0x22e1dfbfff, 0x0635f73dff],
-	[0x0c59f8ef7f, 0x16837fbfff, 0x12227a7aff],
-	[0x10b2437fff, 0x22c78f9fff, 0x04c4bb6eff],
-	[0x019177fbff, 0x00ef50ffff, 0x0c5850b77f],
-	[0x00475ff7ff, 0x05063cefff, 0x00030d9fff],
-	[0x02402277ff, 0x005c50afff, 0x0a4f8d77bf],
-	[0x127f54ffff, 0x33435e7f7f, 0x10e29eefff],
-	[0x00203fffff, 0x005845fbff, 0x095459bfff],
-	[0x210696bdbf, 0x2200b3efff, 0x04a2bf3fff],
-	[0x085499bfff, 0x0d0bdef7ff, 0x0220f1ff7f],
-	[0x0882f867ff, 0x3c1695e5ff, 0x0060dafddf],
+	[0x091d16bfff, 0x4cbf59ffbf, 0x0c8ad4ffff],
+	[0x000b3dffff, 0x58b8f5dfff, 0x1028c2ffff],
+	[0x0458f36fff, 0x6506ff9fff, 0x239ae0e7ff],
+	[0x20318c2cff, 0x40b5efd7ff, 0x2084f8fbff],
+	[0x1a94fdffff, 0x469349bfff, 0x0242c69fff],
+	[0x1489bcffff, 0x62e1dfbfff, 0x0635f73dff],
+	[0x0c59f8ef7f, 0x56837fbfff, 0x12227a7aff],
+	[0x10b2437fff, 0x62c78f9fff, 0x04c4bb6eff],
+	[0x019177fbff, 0x40ef50ffff, 0x0c5850b77f],
+	[0x00475ff7ff, 0x45063cefff, 0x00030d9fff],
+	[0x02402277ff, 0x405c50afff, 0x0a4f8d77bf],
+	[0x127f54ffff, 0x73435e7f7f, 0x10e29eefff],
+	[0x00203fffff, 0x405845fbff, 0x095459bfff],
+	[0x210696bdbf, 0x6200b3efff, 0x04a2bf3fff],
+	[0x085499bfff, 0x4d0bdef7ff, 0x0220f1ff7f],
+	[0x0882f867ff, 0x7c1695e5ff, 0x0060dafddf],
 ]
 
 static func loot_marker_cycle(elapsed:float,seed:int)->float:
@@ -296,25 +297,26 @@ func _draw_loot_marker(target:Node2D,at:Vector2,rare:bool,opacity:float,seed:int
 					target.draw_rect(Rect2(at+Vector2(x,y),Vector2.ONE),color)
 
 
-# Widget coordinates are screen-space for crisp text and integer 2x
-# inventory art; only the stem/ground indicator is a native world sprite.
-func loot_preview_geometry(at:Vector2,count:int,side_offset:=22.)->Dictionary:
+# The loot strip is a fixed screen HUD, not a world-space tooltip. Real
+# slots retain the integer 2x inventory icon pitch and two-pixel gaps.
+# Reserve the bottom-right action-hint space; exceptionally many stacks
+# wrap upward rather than spilling past the viewport.
+func loot_preview_geometry(count:int)->Dictionary:
 	if count<=0: return {}
 	const CELL:=Vector2(74,75)
 	const SLOT:=Vector2(72,73)
-	var columns:=mini(5,count)
+	const MARGIN:=18.
+	const COLUMNS:=14
+	var columns:=mini(COLUMNS,count)
 	var rows:=ceili(float(count)/float(columns))
-	# Keep individual slots beside and just below the floor marker. The
-	# actor's silhouette rises above it; do not put a panel over the torso.
 	var size:=Vector2(columns,rows)*CELL-(CELL-SLOT)
-	var x:=at.x+side_offset
-	if x+size.x>1268.: x=at.x-side_offset-size.x
-	var rect:=Rect2(Vector2(clampf(x,12.,1268.-size.x),clampf(at.y+14.,12.,708.-size.y)).round(),size)
-	return {"rect":rect,"anchor":at.round(),"columns":columns,"cell":CELL,"slot":SLOT}
+	var rect:=Rect2(Vector2(MARGIN,game.VIEW.y*2.-MARGIN-size.y),size)
+	return {"rect":rect,"columns":columns,"cell":CELL,"slot":SLOT}
 
 func loot_preview_cell(layout:Dictionary,index:int)->Rect2:
 	var columns:=int(layout.columns)
-	return Rect2(Vector2(layout.rect.position)+Vector2(index%columns,floori(float(index)/float(columns)))*Vector2(layout.cell),Vector2(layout.slot))
+	return Rect2(Vector2(layout.rect.position.x,layout.rect.end.y-layout.slot.y)+Vector2(index%columns,-floori(float(index)/float(columns)))*Vector2(layout.cell),Vector2(layout.slot))
+
 
 func loot_preview_index(layout:Dictionary,items:Array,mouse:Vector2)->int:
 	if layout.is_empty(): return -1
@@ -372,11 +374,8 @@ func _update_loot_preview(delta:float)->void:
 func _loot_preview_layout()->Dictionary:
 	if game.paused or game.hp<=0 or game.phase in [game.Phase.DEAD,game.Phase.WON] or loot_preview_snapshot.is_empty() or loot_preview_progress<=0.:
 		return {}
-	# One shared layout for draw, hover and click at all camera zooms.
-	var at:=_screen(loot_preview_snapshot.loot_at)
-	if not Rect2(Vector2.ZERO,game.VIEW*2.).grow(18.).has_point(at): return {}
-	var side_offset:=maxf(22.,12.*game.VIEW.x*2./game.view_size.x)
-	return loot_preview_geometry(at,loot_preview_items.size(),side_offset)
+	# Fixed viewport geometry is shared by drawing, hover and picking.
+	return loot_preview_geometry(loot_preview_items.size())
 
 func loot_preview_click(mouse:Vector2)->bool:
 	var layout:=_loot_preview_layout()
@@ -415,6 +414,8 @@ func _draw_loot_preview()->void:
 	var hovered:=loot_preview_hover(layout,items,mouse) if game.mouse_in_window and loot_preview_active else ""
 	if not hovered.is_empty():
 		var label:=loot_hover_geometry(hovered,mouse)
+		# Keep the item name above the entire strip, never over another slot.
+		label.position.y=maxf(12.,minf(label.position.y,layout.rect.position.y-label.size.y-6.))
 		target.draw_rect(label,Color("141310"))
 		target.draw_rect(label,Color("53452e"),false,1.)
 		target.draw_string(face,label.position+Vector2(6,18),hovered,HORIZONTAL_ALIGNMENT_LEFT,-1,15,PARCHMENT)

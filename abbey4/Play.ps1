@@ -148,6 +148,7 @@ try {
         Invoke-GodotCheck 'Oil drag refill check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/oil_drag_test.gd') '0 failures'
         Invoke-GodotCheck 'Native item icon check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/item_icons_test.gd') '0 failures'
         Invoke-GodotCheck 'Clerical clothing and tattered robes check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/garment_test.gd') 'failures 0'
+        Invoke-GodotCheck 'Native eight-direction prayer, sitting and transition poses' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/rest_poses_test.gd') 'failures 0'
         Invoke-GodotCheck 'Layered independent hood and dye check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/hood_test.gd') 'failures 0'
         Write-Host 'Checking themed floors and persistent loot...'
         Invoke-GodotCheck 'Dungeon progression check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/dungeon_progression_test.gd') '0 failures'

@@ -290,7 +290,8 @@ func equip(body: Dictionary,accessories: Array = []) -> void:
 func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZERO,settle:=1.) -> bool:
 	# Flame time is independent of the body animation (including stationary
 	# guard, idle, and attack recovery). Other equipment ignores it.
-	var next_flame:=TorchFlame.frame_at(clock) if "torch" in [look.right_arm,look.left_arm] else 0
+	var resting:bool=clip in REST_CLIPS
+	var next_flame:=TorchFlame.frame_at(clock) if not resting and "torch" in [look.right_arm,look.left_arm] else 0
 	var directed:Vector2=aim.normalized() if clip.ends_with("Jab") and (look.left_arm in ["sword","spear"] or look.right_arm in ["sword","spear"]) else Vector2.ZERO
 	var final_settle:=clampf(settle,0.,1.) if clip.ends_with("Jab") and frame==13 and directed!=Vector2.ZERO else 1.
 	var state := [clip,frame,heading,look.hash(),next_flame,sword_tatter_percent,lantern_lit,lantern_mounted,charged_mace,directed,final_settle]
@@ -303,9 +304,9 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 	mounted_wick=Vector2.INF
 	# Solve handedness in one canonical pose space. Reflect the heading and
 	# reverse swing azimuth together to retain the original world-space sweep.
-	mirror=look.right_arm in SHIELDS or (look.left_arm in WEAPONS and look.right_arm not in WEAPONS) or (look.left_arm=="torch" and look.right_arm not in WEAPONS)
-	primary=look.left_arm if mirror else look.right_arm
-	secondary=look.right_arm if mirror else look.left_arm
+	mirror=not resting and (look.right_arm in SHIELDS or (look.left_arm in WEAPONS and look.right_arm not in WEAPONS) or (look.left_arm=="torch" and look.right_arm not in WEAPONS))
+	primary="" if resting else (look.left_arm if mirror else look.right_arm)
+	secondary="" if resting else (look.right_arm if mirror else look.left_arm)
 	thrust_aim=Vector2(-directed.x,directed.y) if mirror else directed
 	thrust_settle=final_settle
 	raised_mask=int(look.raise)
@@ -314,7 +315,7 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 		if raised_mask in [1,2]: raised_mask=3-raised_mask
 		var base:=clip.trim_prefix("Air")
 		if REVERSED.has(base): clip=clip.trim_suffix(base)+REVERSED[base]
-	key=Vector3i(CLIPS.keys().find(clip),frame,heading)
+	key=Vector3i(CLIPS.size()+REST_CLIPS.keys().find(clip) if resting else CLIPS.keys().find(clip),frame,heading)
 	pixels.fill(Color.TRANSPARENT)
 	relief.fill(Color.TRANSPARENT)
 	visible_stamps.clear()
@@ -323,7 +324,8 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 	shield_face_pixels.clear()
 	trail_front_shield=false
 	depth_layer=BODY_LAYER
-	pose(clip,frame,heading*2)
+	if resting: rest_dress(rest_joints(clip,frame,heading*2))
+	else: pose(clip,frame,heading*2)
 	detail.fill(Color.TRANSPARENT)
 	for at in visible_stamps:
 		for i in 4:
@@ -550,6 +552,8 @@ func coat(kind: String) -> void:
 				var seam:=roundi(j.fore.x*w)
 				if j.fore.y>.3 and absi(x-seam)<=(y-15)/3: continue
 			var p: Vector2=j.torso+Vector2(x,y-4)
+			if j.get("rest",false) and y>=10:
+				p+=(Vector2(0.,-(y-10)*(.65 if j.seated else .35))+Vector2(j.ground_fore)*(y-10)*.45)*float(j.rest_t)
 			var tone:=clampi(5-absi(x+1)/2-int(y>7)-int(x==w)-int(y==0),1,6)
 			if mail:
 				# Alternating links follow the curved ribcage and drape.
@@ -1625,6 +1629,134 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 # Reflection applies the identical rule to the left weapon hand in W/NW.
 func primary_sleeve_front(side:int) -> bool:
 	return side==1 and look.surcoat and visible_chest() in ["mail","gambeson"] and j.clip!="Fall" and int(j.side) in [0,14] and (primary in WEAPONS or primary in LIGHTS)
+
+# Explicit rest joints, separately occluded arms and legs, and the same
+# pigment/material routines as the moving wardrobe. There is no held item; worn lantern harness stays attached.
+func rest_leg(side:int,lower_only:=false)->void:
+	var leg_:Dictionary=j.rest_legs[side]
+	var root:Vector2=leg_.hip
+	var knee:Vector2=leg_.knee
+	var ankle:Vector2=leg_.ankle
+	var toe:Vector2=leg_.toe
+	var far:bool=side!=j.near
+	if not lower_only:
+		stroke(root,knee,"n",3)
+		stroke(root+Vector2.LEFT,knee+Vector2.LEFT,"s")
+		stroke(root+Vector2.LEFT,root.lerp(knee,.45)+Vector2.LEFT,"t")
+	if j.seated or j.fore.y<.45 or not lower_only:
+		limb(knee,ankle,far)
+		stroke(ankle,toe,"n",2)
+		stroke(ankle+Vector2.LEFT,toe,"s")
+		stroke(ankle+Vector2.UP,ankle.lerp(toe,.65)+Vector2.UP,"s" if far else "t")
+	if visible_chest() in ["chestplate","reinforced_cuirass"]: stamp(knee,KNEE,j.flip,1.,far)
+	else:
+		if not j.seated:
+			stroke(knee-Vector2(1,0),knee+Vector2(1,0),"n",3)
+			stroke(knee-Vector2(1,1),knee+Vector2(1,-1),"t" if not far else "s")
+		pixel(knee+Vector2.LEFT,"m" if not far else "t")
+		pixel(knee,"s" if far else "t")
+
+func rest_arm(side:int,front:bool,plate:bool,steel:Color,skin:Color)->void:
+	var a:Dictionary=j.rest_arms[side]
+	var shoulder:Vector2=a.shoulder
+	var elbow:Vector2=a.elbow
+	var wrist:Vector2=a.wrist
+	var sleeve:Color=look.cloth if look.tunic else skin
+	if visible_chest()=="gambeson": sleeve=look.padding
+	elif visible_chest()=="mail": sleeve=look.steel.darkened(.28)
+	var name:="rest arm"+str(side)+str(look.garment)+visible_chest()+str(look.hood)
+	part(name,func():
+		garment_limb(shoulder,elbow,not front,plate,false)
+		garment_limb(elbow,wrist,not front,plate,true)
+		if plate: stamp(shoulder,PAULDRON,j.flip,1.,not front)
+		if hood_blocks_upper and front:
+			var area:=sheet.get_used_rect().intersection(hood_overlap.get_used_rect())
+			for y in range(area.position.y,area.end.y):
+				for x in range(area.position.x,area.end.x):
+					if hood_overlap.get_pixel(x,y).a>0.:
+						sheet.set_pixel(x,y,Color.TRANSPARENT)
+						surface.set_pixel(x,y,Color.TRANSPARENT)
+		,steel if plate else sleeve,not plate)
+	if not j.seated: return # Joined hands use one anatomically connected plate.
+	part("rest hand"+str(side)+str(plate),func():
+		if float(j.rest_t)>.5 and side==-1:
+			# Palm flat onto the floor, fingers fan away behind the hip.
+			var tip:Vector2=wrist-Vector2(j.ground_fore)*1.8-Vector2(j.right)*.6
+			stroke(wrist,tip,"n",3)
+			stroke(wrist+Vector2.LEFT,tip+Vector2.LEFT,"t")
+		else:
+			# Relaxed, open hand lies over the top of the raised knee.
+			var tip:Vector2=wrist+Vector2.DOWN*2.+Vector2(j.ground_fore)*.8
+			stroke(wrist,tip,"n",3)
+			stroke(wrist+Vector2.LEFT,tip+Vector2.LEFT,"t")
+		,steel if plate else skin,not plate)
+
+func prayer_palms(plate:bool,steel:Color,skin:Color)->void:
+	part("prayer palms"+str(plate),func():
+		var p:Vector2=j.palms
+		# Two resting wrists converge under two upright joined palms.
+		# The tips form a single narrow steeple, not a held object.
+		stroke(Vector2(j.rest_arms[-1].wrist),p+Vector2.DOWN,"s",2)
+		stroke(Vector2(j.rest_arms[1].wrist),p+Vector2.DOWN,"t",2)
+		stroke(p+Vector2.DOWN,p+Vector2.UP*3.,"n",3)
+		stroke(p+Vector2.LEFT,p+Vector2(-1,-2),"t")
+		stroke(p,p+Vector2.UP*3.,"m")
+		pixel(p+Vector2(1,-1),"s")
+		,steel if plate else skin,not plate)
+
+func rest_dress(joints:Dictionary)->void:
+	j=joints
+	strike_depth=false
+	torch_angle=0.
+	hood_blocks_upper=has_hood_cape()
+	if hood_blocks_upper:
+		hood_overlap.fill(Color.TRANSPARENT)
+		GarmentArt.hood_cape(hood_overlap,null,origin,j,look.hood_color,look.hood=="hood_down")
+	var plate:bool=visible_chest() in ["chestplate","reinforced_cuirass"]
+	var steel:Color=look.steel/Color("969692")
+	var skin:Color=SKIN[look.skin]
+	var rear:bool=j.fore.y<-.3
+	var front_r:bool=j.right.y>.3 or j.fore.y>.3
+	var front_l:bool=j.right.y<-.3 or (absf(j.fore.y)>.6 and j.seated) or (not j.seated and j.fore.y>.3)
+	if lantern_mounted and not rear: draw_mounted_lantern()
+	if not front_r: rest_arm(1,false,plate,steel,skin)
+	if not front_l: rest_arm(-1,false,plate,steel,skin)
+	if not j.seated and rear: prayer_palms(plate,steel,skin)
+	var leg_color:Color=steel if plate else Color("754e36") if look.tunic else skin
+	for side:int in [-int(j.near),int(j.near)]:
+		part("rest leg"+str(side)+str(plate),func():rest_leg(side),leg_color,not plate)
+	var bare:bool=not plate and not look.tunic and visible_chest()=="" and not look.surcoat
+	if bare: part("rest body",body,skin,true)
+	part("rest neck",func():stroke(j.torso,j.neck,"s",4),skin,true)
+	if look.tunic:
+		if GarmentArt.special(look.garment):
+			part("rest garment "+look.garment,func():GarmentArt.body(sheet,surface,origin,j,look.garment))
+		else: part("rest tunic",func():coat("tunic"),look.cloth,true)
+	if has_padding(): part("rest quilt"+str(has_mail()),func():coat("gambeson"),look.padding,true)
+	if has_mail(): part("rest mail"+str(plate),func():coat("mail"))
+	if plate:
+		part("rest plate",func():
+			stamp(j.torso+Vector2(0,4),PLATE,j.flip)
+			stroke(j.torso+Vector2(0,-2),j.neck,"n",4),steel)
+	if look.surcoat:
+		part("rest surcoat"+str(look.get("plain_surcoat",false))+look.crest,func():coat("surcoat"),surcoat_dye(),true)
+	if not bare and (not plate or look.surcoat) and (not GarmentArt.special(look.garment) or look.surcoat or visible_chest()!=""):
+		part("rest belt",belt)
+	if has_hood_cape(): part("rest cowl"+look.hood+look.hood_color.to_html(),func():GarmentArt.hood_cape(sheet,surface,origin,j,look.hood_color,look.hood=="hood_down"))
+	if lantern_mounted and rear: draw_mounted_lantern()
+	# Near/front bent knee and shins cross the draped hem. Only repaint
+	# below the knee, never cut the torso or replace its heraldry.
+	if float(j.rest_t)>.25:
+		if j.fore.y>.25:
+			for side:int in [-int(j.near),int(j.near)]:
+				part("rest front leg"+str(side)+str(plate),func():rest_leg(side,true),leg_color,not plate)
+		elif absf(j.fore.x)>.6:
+			var side:int=j.near
+			part("rest front leg"+str(side)+str(plate),func():rest_leg(side,true),leg_color,not plate)
+	head()
+	if front_r: rest_arm(1,true,plate,steel,skin)
+	if front_l: rest_arm(-1,true,plate,steel,skin)
+	if not j.seated and not rear: prayer_palms(plate,steel,skin)
 
 func dress(joints: Dictionary) -> void:
 	hood_blocks_upper=has_hood_cape() and not joints.cut and not joints.guard

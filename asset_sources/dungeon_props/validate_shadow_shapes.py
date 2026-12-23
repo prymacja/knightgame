@@ -82,7 +82,9 @@ header='#version 300 es\nprecision highp float;precision highp int;\nuniform sam
 import time
 start=time.monotonic();fragment=shader(0x8B30,header+full)
 complete=bind(G,'glCreateProgram',U,[])();attach(complete,vs);attach(complete,fragment);link(complete);gp(complete,0x8B82,C.byref(ok));assert ok.value
-print('Complete lighting GLSL linked in %.2fs'%(time.monotonic()-start))
+cold_link_seconds=time.monotonic()-start
+print('Complete lighting GLSL linked in %.2fs'%cold_link_seconds)
+assert cold_link_seconds<8.,('Cold Compatibility shader compile/link exceeded 8s',cold_link_seconds)
 
 # The pickup marker intentionally ignores walls while the knight covers it.
 # Execute the actual marker fragment with exact RGBA8 material tags, rather

@@ -81,6 +81,8 @@ static func body(ink:Image,mat:Image,o:Vector2i,j:Dictionary,id:String,hem_only:
 			if id=="tattered_robes" and y>=height-3 and posmod(x*3+y*5,7)<y-(height-4): continue
 			if id=="tattered_robes" and posmod(x*17+y*5,41)<2 and y>12: continue
 			var p:=torso+Vector2(x+drift,(y-4)*lerpf(1.,.52,fall))
+			if j.get("rest",false) and y>=10:
+				p+=(Vector2(0.,-(y-10)*(.75 if j.seated else .5))+Vector2(j.ground_fore)*(y-10)*.43)*float(j.rest_t)
 			var level:=2-int(abs(x)==w and (y<2 or y>=11))+int(x==-1 and y<12)-int(y>=20)
 			if y>=12 and posmod(x+roundi(fore.x*2.),4)==0: level-=1
 			if y>=12 and posmod(x+roundi(fore.x*2.),4)==1 and (y%4!=3): level+=1

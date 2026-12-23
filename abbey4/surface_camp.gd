@@ -22,6 +22,7 @@ var seed_value := 0
 var minutes := 360.
 var rig := Rig.new()
 var elapsed := 0.
+var surface_pose_amount:=0.
 var last_tick := -1
 var transitioning := true
 var scene_visible := false
@@ -234,11 +235,12 @@ func _begin_enter() -> void:
 	tween.tween_property(fade,"color:a",1.,.20)
 	tween.tween_callback(func():
 		scene_visible=true
-		title_label.show()
-		menu.show()
 		queue_redraw())
 	tween.tween_property(fade,"color:a",0.,.24)
+	tween.parallel().tween_property(self,"surface_pose_amount",1.,.88).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tween.tween_callback(func():
+		title_label.show()
+		menu.show()
 		transitioning=false
 		fade.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		exit_button.grab_focus())
@@ -273,6 +275,9 @@ func request_exit() -> void:
 		tween.tween_callback(dungeon_stage.end_camp_view)
 		tween.tween_callback(exited.emit)
 		return
+	title_label.hide()
+	menu.hide()
+	tween.tween_property(self,"surface_pose_amount",0.,.78).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tween.tween_property(fade,"color:a",1.,.20)
 	tween.tween_callback(func():
 		scene_visible=false
@@ -344,7 +349,9 @@ func render_native_frame(clock:float)->Image:
 		rig.look.merge(inventory.appearance,true)
 		rig.equip(inventory.body, inventory.accessories)
 		rig.lantern_lit=inventory.is_lit("lantern")
-	rig.render("Idle",posmod(floori(clock*3.),int(rig.CLIPS.Idle)),0,clock)
+	var clip:="Sit" if surface_pose_amount>=.999 else "SitDown"
+	var frame:=0 if clip=="Sit" else clampi(floori(surface_pose_amount*int(Rig.REST_CLIPS.SitDown)),0,int(Rig.REST_CLIPS.SitDown)-1)
+	rig.render(clip,frame,0,clock)
 	var knight_image:=rig.fine_pixels()
 	_light_knight(knight_image)
 	_composite(result,knight_image,Rect2i(Vector2i.ZERO,knight_image.get_size()),(KNIGHT_AT-rig.ANCHOR)*2)

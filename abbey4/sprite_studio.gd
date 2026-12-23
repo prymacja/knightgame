@@ -9,6 +9,7 @@ const GOLD := Color("ceb17a")
 const COMPASS := ["East","South-east","South","South-west","West","North-west","North","North-east"]
 var model := Rig.new()
 var clip := "Walk"
+var motion_picker:OptionButton
 var heading := 1
 var clock := 0.
 var flame_clock := 0.
@@ -170,10 +171,12 @@ func _ready() -> void:
 	left.add_child(HSeparator.new())
 	label(left,"II    /    Motion",20,GOLD)
 	var clips:=OptionButton.new()
-	for action in Rig.CLIPS:
+	motion_picker=clips
+	var motions:Array=Rig.CLIPS.keys()+Rig.REST_CLIPS.keys()
+	for action in motions:
 		clips.add_item(action.replace("Guard","Cower").replace("Jab","Stab").capitalize())
-	clips.select(Rig.CLIPS.keys().find(clip))
-	clips.item_selected.connect(func(i): clip=Rig.CLIPS.keys()[i];clock=0.)
+	clips.select(motions.find(clip))
+	clips.item_selected.connect(func(i): clip=motions[i];clock=0.)
 	left.add_child(clips)
 	choice(left,"Arms","raise",[0,1,2,3],["Automatic","Right raised","Left raised","Both raised"])
 	for name_key in COMPASS: direction.add_item(name_key)
@@ -249,8 +252,8 @@ func save_and_equip() -> void:
 
 func _process(dt: float) -> void:
 	if playing: flame_clock+=dt
-	var count: int=Rig.CLIPS[clip]
-	if playing: clock=fposmod(clock+dt*(10. if count<12 else 18.),count)
+	var count: int=Rig.REST_CLIPS[clip] if clip in Rig.REST_CLIPS else Rig.CLIPS[clip]
+	if playing: clock=minf(clock+dt*10.,count-1.) if clip in Rig.REST_CLIPS else fposmod(clock+dt*(10. if count<12 else 18.),count)
 	if turning:
 		rotation_time+=dt
 		if rotation_time>=.7:

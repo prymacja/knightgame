@@ -2,6 +2,7 @@ extends SceneTree
 # Tattered marker: deterministic masks, upward pulse, independent base glint,
 # actual spawned-floor scene and GPU pigment from the production compositor.
 const HUD=preload("res://overlay.gd")
+const Wardrobe=preload("res://wardrobe.gd")
 const Layout=preload("res://expedition/layout.gd")
 var checks:=0
 var failures:=0
@@ -12,6 +13,26 @@ func check(ok:bool,description:String)->void:
 func _initialize()->void:
 	run_test.call_deferred()
 
+func _test_standing_height()->void:
+	# Measure opaque body pixels, not padding, weapons, flames or mounted
+	# lights; this exact render uses the same native pitch as gameplay.
+	var model:=Wardrobe.new()
+	var tallest:=0
+	for outfit:Dictionary in [{"head":"helmet","chest":"chestplate"},{"under":"tunic"}]:
+		model.equip(outfit,[])
+		for heading in 8:
+			for frame in 4:
+				model.render("Idle",frame,heading)
+				tallest=maxi(tallest,model.pixels.get_used_rect().size.y)
+	check(HUD.LOOT_SHAFT_HEIGHT==tallest,"Shaft height equals actual maximum standing body: %d native pixels"%tallest)
+	var seed:=HUD.loot_marker_seed("measured_head",Vector2(12,48))
+	var peak_offset:float=(float(tallest)+HUD.LOOT_PULSE_HALF_WIDTH)/(float(tallest)+2.*HUD.LOOT_PULSE_HALF_WIDTH)
+	var start:=HUD.LOOT_PULSE_SECONDS*(1.-HUD.loot_marker_phase(seed))
+	var visible:=true
+	for cycle in 16:
+		var peak:=start+HUD.LOOT_PULSE_SECONDS*(float(cycle)+peak_offset)
+		visible=visible and HUD.loot_marker_shimmer(Vector2i(0,-tallest),peak,seed)>.8
+	check(visible,"Every tattering pattern visibly reaches the measured head height at its pulse peak")
 func _test_math()->void:
 	var seed:=HUD.loot_marker_seed("test_loot",Vector2(120,264))
 	var offset:=HUD.loot_marker_phase(seed)*HUD.LOOT_PULSE_SECONDS
@@ -80,6 +101,7 @@ func frames()->void:
 
 func run_test()->void:
 	_test_math()
+	_test_standing_height()
 	change_scene_to_file("res://game_flow.tscn")
 	await frames()
 	var flow=current_scene
@@ -139,9 +161,10 @@ func run_test()->void:
 		var samples:=0
 		var visibly_lit:=0
 		var visibly_missing:=0
-		var dir:=OS.get_environment("TEMP").path_join("knightgame-tattered-marker")
+		var dir:=OS.get_environment("TEMP").path_join("knightgame-fixed-loot-row")
 		DirAccess.make_dir_recursive_absolute(dir)
-		var sample_phases:Array[float]=[.08,.32,.54,.73,1.73]
+		var top_phase:float=(float(HUD.LOOT_SHAFT_HEIGHT)+HUD.LOOT_PULSE_HALF_WIDTH)/(float(HUD.LOOT_SHAFT_HEIGHT)+2.*HUD.LOOT_PULSE_HALF_WIDTH)
+		var sample_phases:Array[float]=[.08,.32,.54,top_phase,1.+top_phase]
 		for frame in sample_phases.size():
 			stage.clock=start+sample_phases[frame]*HUD.LOOT_PULSE_SECONDS
 			stage._process(0.)

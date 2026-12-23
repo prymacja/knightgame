@@ -81,7 +81,7 @@ func capture(name:String)->void:
 		stage.hud._process(.03)
 		await process_frame
 		await RenderingServer.frame_post_draw
-	var dir:=OS.get_environment("TEMP").path_join("knightgame-selective-loot")
+	var dir:=OS.get_environment("TEMP").path_join("knightgame-selective-fixed-row")
 	DirAccess.make_dir_recursive_absolute(dir)
 	root.get_texture().get_image().save_png(dir.path_join(name+".png"))
 
@@ -124,6 +124,14 @@ func run_test()->void:
 	if not found: quit(1);return
 	stage.direction=stage.player.direction_to(body.position)
 	check(marker(ID).get("rare",false) and stage.hud.loot_preview_items.size()==6,"Initial real preview has all six item stacks and rare marker")
+	var original_layout:Dictionary=stage.hud._loot_preview_layout()
+	var old_camera:Vector2=stage.camera
+	var old_zoom:Vector2=stage.view_size
+	stage.camera+=Vector2(800.,-500.)
+	stage.view_size*=.55
+	check(stage.hud._loot_preview_layout()==original_layout and original_layout.rect.position==Vector2(18,629) and original_layout.columns==6,"Six items remain in one bottom-left row through arbitrary camera pan and zoom")
+	stage.camera=old_camera
+	stage.view_size=old_zoom
 	await capture("before")
 	var gold:int=demo.inventory.gold
 	check(click("ruby") and demo.inventory.material_count("ruby")==1,"Clicking ruby grants only ruby")

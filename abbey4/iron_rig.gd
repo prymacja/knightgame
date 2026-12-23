@@ -6,6 +6,9 @@ const Blade = preload("res://blade.gd")
 const CLIPS := {"Idle":4,"Walk":8,"Guard":8,"Fall":8,
 	"Rise":14,"RiseReverse":14,"FallCut":14,"FallReverse":14,"Across":14,"Reverse":14,"Jab":14,
 	"Jump":1,"AirGuard":1,"AirRise":14,"AirRiseReverse":14,"AirFallCut":14,"AirFallReverse":14,"AirAcross":14,"AirReverse":14,"AirJab":14}
+# Wardrobe-only authored rest clips; the archival fixed combat atlas keeps
+# its original frame registry. All four use the same foot origin.
+const REST_CLIPS := {"Pray":1,"Sit":1,"SitDown":9,"StandUp":9}
 const PALETTE := {
 	"k":"25242a","n":"333336","s":"454747","t":"656668",
 	"m":"86847d","p":"aaa596","l":"d1c9b2","h":"eee4c6",
@@ -278,6 +281,86 @@ func air_legs(hip: Vector2, fore: Vector2, right: Vector2) -> void:
 var modular := false
 func dress(_j: Dictionary) -> void:
 	pass
+
+# Orthographic resting skeleton. Ground-plane movement is foreshortened
+# independently of vertical elevation; feet and bend points remain rooted
+# to the same player ground anchor rather than resizing the actor.
+func rest_joints(clip:String,f:int,side:int)->Dictionary:
+	var fore:=Vector2.from_angle(side*TAU/16.)
+	var right:=Vector2(-fore.y,fore.x)
+	var gf:=fore*Vector2(1.,.51)
+	var gr:=right*Vector2(1.,.51)
+	var flip:=1 if fore.x>=-.001 else -1
+	var near:=1 if right.y>=0. else -1
+	var sit:=clip!="Pray"
+	var progress:=1.
+	if clip=="SitDown": progress=smoothstep(0.,8.,float(f))
+	elif clip=="StandUp": progress=1.-smoothstep(0.,8.,float(f))
+	var hip_st:=Vector2(0,-16.)
+	var torso_st:=Vector2(0,-25.)
+	var neck_st:=torso_st+Vector2(0,-7)+fore*1.4
+	var hip_end:=Vector2(0,-4.) if sit else Vector2(0,-3.9)-gf*2.3
+	var torso_end:=hip_end+Vector2(0,-9.)+gf*(-2.2 if sit else 1.6)
+	var neck_end:=torso_end+Vector2(0,-7.)+gf*(.7 if sit else 2.)+Vector2.DOWN*(0. if sit else 1.4)
+	var hip:=hip_st.lerp(hip_end,progress)
+	var torso:=torso_st.lerp(torso_end,progress)
+	var neck:=neck_st.lerp(neck_end,progress)
+	var offset:=Vector2(right.x*5.25-fore.x*1.95,right.y*1.55)
+	var palm_center:=torso_end+gf*5.7+Vector2(0,-2.5)
+	var stance:=Vector2(-flip*4.,right.y*1.2-fore.y*1.4)
+	if side==12: stance=Vector2(3.2,.55)
+	var legs:Dictionary={}
+	var arms:Dictionary={}
+	for k:int in [-1,1]:
+		var root:=hip+right*k*2.2
+		var foot_st:=Vector2(0,-2)+stance*k
+		var knee_st:Vector2=(hip_st+right*k*2.2).lerp(foot_st,.5)+Vector2(fore.x*1.3,fore.y)
+		var ankle_st:=foot_st+Vector2.UP
+		var toe_st:=foot_st+Vector2(fore.x*3.,fore.y)
+		var knee_end:Vector2
+		var ankle_end:Vector2
+		var toe_end:Vector2
+		if not sit:
+			# Kneel on both knees, heel and pointed toes tucked back.
+			knee_end=gf*4.8+gr*k*4.1+Vector2(0,.1)
+			ankle_end=-gf*5.2+gr*k*3.1+Vector2(0,-1.)
+			toe_end=-gf*8.2+gr*k*3.1
+		elif k==1:
+			# Anatomical right leg: raised knee, planted foot ahead.
+			knee_end=gf*5.7+gr*5.4+Vector2(0,-10.)
+			ankle_end=gf*10.4+gr*7.1+Vector2(0,-1.)
+			toe_end=gf*13.+gr*7.3+Vector2(0,.3)
+		else:
+			# Anatomical left leg is folded along the ground, toes
+			# tucked toward the upright leg rather than both legs mirrored.
+			knee_end=gf*3.8-gr*8.2+Vector2(0,-2.1)
+			ankle_end=gf*8.5-gr*1.6+Vector2(0,-.8)
+			toe_end=gf*10.3-gr*.5+Vector2(0,.1)
+		legs[k]={"hip":root,"knee":knee_st.lerp(knee_end,progress),
+			"ankle":ankle_st.lerp(ankle_end,progress),"toe":toe_st.lerp(toe_end,progress)}
+		var shoulder:=torso+offset*k
+		var wrist_st:=torso_st+offset*k+Vector2(0,9.)+gr*k*2.
+		var elbow_st:Vector2=(torso_st+offset*k).lerp(wrist_st,.54)+gr*k*.8
+		var elbow_end:Vector2
+		var wrist_end:Vector2
+		if not sit:
+			wrist_end=palm_center+gr*k*.75+Vector2(0,1.3)
+			elbow_end=torso_end+gr*k*4.6+gf*2.+Vector2(0,5.1)
+		elif k==1:
+			wrist_end=knee_end+Vector2(0,-1.3)+gf*.35
+			elbow_end=torso_end+gr*4.4+gf*2.7+Vector2(0,5.2)
+		else:
+			wrist_end=-gf*5.2-gr*8.+Vector2(0,.8)
+			elbow_end=torso_end-gf*5.5-gr*6.8+Vector2(0,5.1)
+		arms[k]={"shoulder":shoulder,"elbow":elbow_st.lerp(elbow_end,progress),
+			"wrist":wrist_st.lerp(wrist_end,progress)}
+	return {"clip":clip,"frame":f,"side":side,"fore":fore,"right":right,"flip":flip,"near":near,
+		"hip":hip,"torso":torso,"neck":neck,"hand":arms[1].shoulder,"off":arms[-1].shoulder,
+		"grip":arms[1].wrist,"shield":arms[-1].wrist,"rest_hand":arms[1].wrist,"blade":Vector2.ZERO,
+		"guard":false,"jump":false,"walk":false,"cut":false,"gait":0.,
+		"stance":stance,"crouch":progress,"fallen":0.,"front":false,"shield_front":false,
+		"rest":true,"rest_t":progress,"seated":sit,"ground_fore":gf,"rest_arms":arms,"rest_legs":legs,
+		"palms":palm_center}
 
 func pose(clip: String,f: int,side: int) -> void:
 	var jump := clip=="Jump" or clip.begins_with("Air")
