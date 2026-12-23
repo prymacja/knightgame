@@ -25,9 +25,9 @@ func _initialize() -> void:
 		return
 	var launcher: Array = flow.tuning.main_page.get_children()
 	check(flow.active == null and flow.tuning.main_page.visible
-		and launcher.map(func(button): return button.text) == ["Dungeon Demo", "Game Demo", "Settings"],
-		"startup offers Dungeon Demo, Game Demo and Settings")
-	launcher[2].pressed.emit()
+		and launcher.map(func(button): return button.text) == ["Dungeon Demo", "Game Demo", "Codex", "Settings"],
+		"startup offers Dungeon Demo, Game Demo, Codex and Settings")
+	launcher[3].pressed.emit()
 	check(flow.tuning.settings_page.visible and flow.tuning.tabs.is_tab_hidden(flow.tuning.teleport_tab),
 		"startup Settings has no run teleport")
 	flow.tuning.tabs.current_tab = flow.tuning.style_tab

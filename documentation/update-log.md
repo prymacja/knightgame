@@ -2,6 +2,10 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-23T19:52:00+01:00
+
+Moved the read-only run Codex directly to the main menu and kept Game Demo slot navigation intact. HUD and World Map text use the same small native menu font; Hair color labels use the same typography. Native and custom dropdown close controls are plain inset X glyphs with no empty header padding; wide swatch strips fit the available columns. Added the common eight natural cloth colors (brown, beige/yellow, white, black, red, green, blue, grey), including black and white elderly coats; fixed ritual clothing and arbitrary saved dyes remain intact. Female and elderly loose/plaited hair follows the posed back plane in the rear diagonal headings; all Studio body types have a neutral-grey swatch. Added native AtEase poses for sword, spear and mace in both hands and eight headings, activated after more than ten seconds of inactivity and immediately interrupted by movement or input. Existing wandering town knights pause in this pose for 5–18 seconds at randomized intervals; ordinary residents and recruited formations are unaffected. Male Sprite Studio Test can also exercise the idle pose. Reworked the custom pointer to keep adjusted motion authoritative, coalesce native cursor synchronization, and avoid treating warp echoes as physical movement; all body types in the Studio test area face the adjusted cursor. Added focused pose, runtime, hair, cloth, UI and pointer stress checks to the verification script. See the accompanying combat, natural-clothing and rear-hair documentation.
+
 ## 2026-12-23T19:33:00+01:00
 
 Repainted Heliotrope into a slanted green bloodstone slab with irregular inclusions and waxy reflection; added branching red seams to metallic Hematite. Only those two atlas digests changed. Clarified lesser-known gem display labels with Stone suffix (including Pyrite Stone); kept every save/material ID. Updated contact sheet and name regression.

@@ -84,6 +84,7 @@ func _process(delta: float) -> void:
 			facing = motion
 			player = region.travel(player,motion,WALK_SPEED,delta)
 		is_walking = before != player
+		_advance_ease(delta,motion!=Vector2.ZERO)
 		elapsed += delta
 		_advance_party(delta)
 	_update_camera()

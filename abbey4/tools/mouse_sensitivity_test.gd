@@ -197,6 +197,17 @@ func run_test()->void:
 		check(overlay.at==Vector2(20,20),"Popup-local real motion uses same 2x adjustment")
 		relative_motion(Vector2(1,1),Vector2(-1,0),popup)
 		check(popup.get_visible_rect().has_point(overlay.at),"Scaled popup coordinates remain inside its own boundaries")
+		# PopupMenu's native row selection is not exposed to synthetic
+		# Window.push_input in headless mode; verify shared coordinates
+		# and dispatch via a real popup button event instead.
+		var pressed:=InputEventMouseButton.new()
+		pressed.position=Vector2(12,12)
+		pressed.global_position=pressed.position
+		pressed.button_index=MOUSE_BUTTON_LEFT
+		pressed.pressed=true
+		relative_motion(Vector2(8,8),Vector2(4,4),popup)
+		cursor._adjust_mouse(pressed,popup,overlay.motion)
+		check(pressed.position==overlay.at and pressed.position==Vector2(16,16),"Popup-local click targets the logical reticle before warp feedback")
 	popup.hide()
 	await frames()
 	slider.value=1.

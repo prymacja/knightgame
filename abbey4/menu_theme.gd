@@ -43,7 +43,10 @@ const TAPER_NATIVE:=4
 const TAPER_SLICE:=10.
 const DROPDOWN_PAD:=14.
 const DROPDOWN_ARROW_MARGIN:=12
-const DROPDOWN_HEADER:=38.
+const DROPDOWN_HEADER:=14. # ordinary interior padding, no empty extra header
+const CLOSE_SIZE:=Vector2(32,28)
+const CLOSE_INSET:=14.
+const CLOSE_GUTTER:=52.
 static var _button_textures:Dictionary={}
 
 static func _pointed_mask(p:Vector2i,native_size:Vector2i,taper:int)->bool:
@@ -247,24 +250,23 @@ static func make(base_size:int=18)->Theme:
 		for state in ["grabber","grabber_highlight","grabber_pressed"]: result.set_stylebox(state,t,grab)
 	return result
 
-# Native dropdown header closes the real PopupMenu without adding an item,
+# Native dropdown gutter closes the real PopupMenu without adding an item,
 # changing logical item indices, or interfering with its ordinary navigation.
 class PopupClose extends Button:
 	var owner_popup:PopupMenu
 	var armed:=false
 	var hovered:=false
-	var normal_style:StyleBoxTexture
-	var hover_style:StyleBoxTexture
+
 	func update_hover(on:bool)->void:
 		if hovered==on:return
 		hovered=on
-		add_theme_stylebox_override("normal",hover_style if on else normal_style)
+		add_theme_color_override("font_color",GOLD if on else INK)
 	func reset()->void:
 		armed=false
 		update_hover(false)
 	func place()->void:
 		if not is_instance_valid(owner_popup):return
-		position=Vector2(maxf(6.,float(owner_popup.size.x)-size.x-8.),6.)
+		position=Vector2(maxf(CLOSE_INSET,float(owner_popup.size.x)-size.x-CLOSE_INSET),CLOSE_INSET)
 	func _input(event:InputEvent)->void:
 		if not is_instance_valid(owner_popup) or not owner_popup.visible:return
 		if event is InputEventMouseMotion:
@@ -294,17 +296,20 @@ static func _on_dropdown_node(node:Node)->void:
 static func _configure_close(close:Button)->void:
 	close.text="X"
 	close.focus_mode=Control.FOCUS_NONE
-	close.custom_minimum_size=Vector2(32,28)
-	close.size=Vector2(32,28)
+	close.custom_minimum_size=CLOSE_SIZE
+	close.size=CLOSE_SIZE
 	close.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	close.add_theme_font_override("font",FONT)
 	close.add_theme_font_size_override("font_size",18)
 	close.add_theme_color_override("font_color",INK)
-	close.add_theme_color_override("font_hover_color",INK)
-	for state in ["normal","hover","pressed","focus"]:
-		var frame:=pointed_compact(SELECTED if state=="pressed" else (HOVER if state=="hover" else BUTTON),GOLD if state!="normal" else EDGE)
-		frame.set_content_margin_all(0.)
-		close.add_theme_stylebox_override(state,frame)
+	close.add_theme_color_override("font_hover_color",GOLD)
+	close.add_theme_color_override("font_pressed_color",GOLD)
+	close.add_theme_color_override("font_focus_color",INK)
+	# X is only a glyph, with a comfortably large invisible click target.
+	for state in ["normal","hover","pressed","hover_pressed","focus","disabled"]:
+		var empty:=StyleBoxEmpty.new()
+		empty.set_content_margin_all(0.)
+		close.add_theme_stylebox_override(state,empty)
 
 # Normal Control button for custom multiselect Panel popups; callers attach
 # it to their corner and connect .pressed to the appropriate close action.
@@ -332,13 +337,11 @@ static func decorate_option(option:OptionButton)->void:
 	var panel:=popup.get_theme_stylebox("panel").duplicate() as StyleBox
 	panel.content_margin_top=maxf(DROPDOWN_HEADER, panel.content_margin_top)
 	panel.content_margin_left=maxf(DROPDOWN_PAD,panel.content_margin_left)
-	panel.content_margin_right=maxf(DROPDOWN_PAD,panel.content_margin_right)
+	panel.content_margin_right=maxf(CLOSE_GUTTER,panel.content_margin_right)
 	popup.add_theme_stylebox_override("panel",panel)
 	var close:=PopupClose.new()
 	close.owner_popup=popup
 	_configure_close(close)
-	close.normal_style=close.get_theme_stylebox("normal") as StyleBoxTexture
-	close.hover_style=close.get_theme_stylebox("hover") as StyleBoxTexture
 	close.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	popup.add_child(close)
 	# GamePointer's separate popup viewport preprocessor must see adjusted
@@ -349,6 +352,17 @@ static func decorate_option(option:OptionButton)->void:
 	popup.visibility_changed.connect(close.reset)
 	close.place.call_deferred()
 	option.set_meta("native_dropdown_close",close)
+
+# Authored glyph bitmaps start/end on a two-logical-pixel grid. A manual
+# one-native-cell shadow uses the same glyph atlas, not an engine-generated
+# scalable outline which would reintroduce a mismatched font raster.
+static func draw_native_text(target:CanvasItem,font:Font,position:Vector2,words:String,size_px:int,color:Color,shadow:=Color.TRANSPARENT)->void:
+	var at:=position.snapped(Vector2(2,2))
+	var native_size:=clampi(size_px,12,48)
+	if shadow.a>0.:
+		for offset:Vector2 in [Vector2(-2,0),Vector2(2,0),Vector2(0,-2),Vector2(0,2)]:
+			target.draw_string(font,at+offset,words,HORIZONTAL_ALIGNMENT_LEFT,-1,native_size,shadow)
+	target.draw_string(font,at,words,HORIZONTAL_ALIGNMENT_LEFT,-1,native_size,color)
 
 static func heading(control:Control, size_px:int=30)->void:
 	control.add_theme_font_override("font",HEADER)

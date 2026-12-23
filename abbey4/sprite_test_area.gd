@@ -35,6 +35,10 @@ var praying:=false
 var guard_held:=false
 var move_clock:=0.
 var active_weapon:=""
+# Same root logical event that draws the custom reticle. Device polling
+# can return a stale pre-adjustment position at non-default gain.
+var aim_local:=Vector2.ZERO
+var aim_valid:=false
 
 func configure_preview(source,body_type:String,settings:Dictionary)->void:
 	female=body_type=="female"
@@ -91,8 +95,11 @@ func _physics_process(dt:float)->void:
 	advance_preview(dt,_motion(),not civilian and Bindings.held("guard"),not civilian and not attack_bindings_down.is_empty())
 
 func _aim()->Vector2:
-	var cursor:=get_local_mouse_position()*TEST_EXTENT/size
-	return player.direction_to(cursor) if player.distance_to(cursor)>3. else facing
+	if not aim_valid or size.x<=0. or size.y<=0.: return facing
+	var cursor:=aim_local*TEST_EXTENT/size
+	# Match gameplay's body-centred aim, not the actor's ground foot.
+	var origin:=player-Vector2(0.,30.)
+	return origin.direction_to(cursor) if origin.distance_to(cursor)>3. else facing
 
 func _begin_attack(alternate:=false)->void:
 	if civilian or active_weapon.is_empty(): return
@@ -133,7 +140,12 @@ func _attack_edge(event:InputEvent,allow_start:=true)->void:
 		_release_attack(event)
 
 func _input(event:InputEvent)->void:
-	if not is_visible_in_tree() or not Bindings.matches(event,"attack") or event.is_echo(): return
+	if AtEase.activity(event): ease.reset()
+	if not is_visible_in_tree(): return
+	if event is InputEventMouse:
+		aim_local=get_global_transform_with_canvas().affine_inverse()*event.position
+		aim_valid=Rect2(Vector2.ZERO,size).has_point(aim_local)
+	if not Bindings.matches(event,"attack") or event.is_echo(): return
 	# Match live first-down/last-up behavior. Mouse events over return
 	# controls remain ordinary GUI clicks, not preview attacks.
 	var over_return:=false
@@ -144,8 +156,10 @@ func _input(event:InputEvent)->void:
 	if not over_return and event.is_pressed(): get_viewport().set_input_as_handled()
 
 func _notification(what:int)->void:
-	if what==NOTIFICATION_APPLICATION_FOCUS_OUT:
+	super._notification(what)
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_WM_MOUSE_EXIT]:
 		attack_bindings_down.clear()
+		aim_valid=false
 		tap_left=0.
 
 func _unhandled_input(event:InputEvent)->void:
@@ -193,8 +207,11 @@ func advance_preview(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->vo
 	guard_held=guard and has_shield and not attacking
 	if motion!=Vector2.ZERO:
 		praying=false
-		if not attacking and not guard: facing=motion
-	if guard and not attacking and not civilian: facing=_aim()
+		if not attacking and not aim_valid: facing=motion
+	# Male, female and elderly actors turn toward the same logical
+	# reticle whether standing or walking. A committed strike or jump
+	# keeps its captured heading rather than snapping mid-action.
+	if not attacking and jump_left<=0. and aim_valid: facing=_aim()
 	if attacking: facing=attack_facing
 	var speed:=(42. if elderly else 122.)*float(test_settings.get("move_speed",1.))
 	if attacking: speed*=.32
@@ -212,6 +229,7 @@ func advance_preview(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->vo
 	player=(player+step).clamp(Vector2(28,85),Vector2(TEST_EXTENT.x-28,TEST_EXTENT.y-28))
 	is_walking=motion!=Vector2.ZERO
 	if is_walking: move_clock+=dt
+	ease.advance(dt,civilian or praying or attacking or holding_attack or guard or jump_left>0. or is_walking or step!=Vector2.ZERO,preview_model.look)
 	pose_frame=0
 	if praying: pose_clip="Pray"
 	elif attacking:
@@ -224,6 +242,8 @@ func advance_preview(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->vo
 	elif is_walking:
 		pose_clip="Walk"
 		pose_frame=floori(move_clock*(8. if elderly else 12.))%8
+	elif not civilian and ease.active(preview_model.look):
+		pose_clip="AtEase"
 	else:
 		pose_clip="Idle"
 		pose_frame=floori(elapsed*3.)%4

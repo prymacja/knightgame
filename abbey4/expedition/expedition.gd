@@ -32,7 +32,7 @@ var map_editor: World
 var ui := CanvasLayer.new()
 var dialog: CenterContainer
 var content: VBoxContainer
-var face := preload("res://interface_font.tres")
+var face := MenuTheme.FONT
 var hud: Label
 var date_hud: Label
 var surface_camp: FieldCamp
@@ -121,7 +121,6 @@ func _show_slots() -> void:
 			_button("Slot %d   |   Resume %s   |   Seed %s" % [slot, _identity(saved.profile), saved.seed], _resume_slot.bind(slot,true))
 		else:
 			_label("Slot %d   |   Requires its original generation version" % slot)
-	_button("Codex", _show_codex)
 	_button("Main Menu", func(): exit_requested.emit())
 
 func _choose_knight(slot: int) -> void:
@@ -253,16 +252,6 @@ func _edit_run_character() -> void:
 	)
 	stage = creator
 	add_child(creator)
-
-func _show_codex() -> void:
-	_panel("Codex")
-	var records := store.codex()
-	if records.is_empty():
-		_label("No outcomes recorded.")
-	for entry: Dictionary in records.slice(0, 7):
-		_label("%s   |   %s   |   Floor %d   |   Seed %d" % [
-			_identity(entry.profile), entry.outcome, entry.depth, entry.seed])
-	_button("Back", _show_slots)
 
 func _identity(profile: Dictionary) -> String:
 	return ("%s %s" % [profile.get("name", ""), profile.get("cognomen", "")]).strip_edges()
@@ -1463,6 +1452,8 @@ func _label(words: String) -> Label:
 
 func _style_label(label: Label) -> void:
 	label.add_theme_font_override("font", face)
+	label.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	label.add_theme_font_size_override("font_size",18)
 	label.add_theme_color_override("font_color", PARCHMENT)
 
 func _button(words: String, action: Callable) -> Button:

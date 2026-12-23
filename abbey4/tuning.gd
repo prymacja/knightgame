@@ -52,6 +52,9 @@ var status: Label
 var tabs: TabContainer
 var panel: PanelContainer
 var main_page: VBoxContainer
+var codex_page:VBoxContainer
+var codex_rows:VBoxContainer
+var codex_store:=preload("res://expedition/run_store.gd").new()
 var main_button: Button
 var pause_page: VBoxContainer
 var dungeon_exit_button: Button
@@ -164,11 +167,22 @@ func _ready() -> void:
 	main_page.alignment = BoxContainer.ALIGNMENT_CENTER
 	main_button = _button(main_page, "Dungeon Demo", launch_requested.emit.bind("dungeon"))
 	_button(main_page, "Game Demo", launch_requested.emit.bind("expedition"))
+	_button(main_page,"Codex",show_codex)
 	_button(main_page, "Settings", show_settings)
 	for button: Button in main_page.get_children():
 		button.custom_minimum_size.y = 46
 		MenuTheme.heading(button,30)
 		button.custom_minimum_size.y=50
+
+	codex_page=_page(column)
+	var codex_scroll:=ScrollContainer.new()
+	codex_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	codex_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	codex_page.add_child(codex_scroll)
+	codex_rows=_page(codex_scroll)
+	codex_rows.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_button(codex_page,"Back",show_startup)
+	codex_page.hide()
 
 	pause_page = _page(column)
 	resume_button = _button(pause_page, "Continue", _resume)
@@ -669,10 +683,40 @@ func show_startup() -> void:
 	title.text = "Lord's Will"
 	status.text = ""
 	main_page.show()
+	codex_page.hide()
 	_refresh_startup_tapestries()
 	pause_page.hide()
 	settings_page.hide()
 	main_button.grab_focus()
+
+func show_codex()->void:
+	if not startup: return
+	visible=true
+	panel.custom_minimum_size=Vector2(720,460)
+	title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	MenuTheme.heading(title,30)
+	title.text="Codex"
+	status.text=""
+	main_page.hide()
+	pause_page.hide()
+	settings_page.hide()
+	for child in codex_rows.get_children():
+		codex_rows.remove_child(child)
+		child.queue_free()
+	var records:=codex_store.codex()
+	if records.is_empty():
+		var empty:=Label.new()
+		empty.text="No outcomes recorded."
+		codex_rows.add_child(empty)
+	for entry:Dictionary in records:
+		var profile:Dictionary=entry.get("profile",{})
+		var identity:=("%s %s"%[profile.get("name",""),profile.get("cognomen","")]).strip_edges()
+		var row:=Label.new()
+		row.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		row.text="%s\n%s   |   Floor %d   |   Seed %d"%[identity,entry.get("outcome",""),entry.get("depth",0),entry.get("seed",0)]
+		codex_rows.add_child(row)
+	codex_page.show()
+	codex_page.get_child(-1).grab_focus()
 
 func show_pause() -> void:
 	startup = false
@@ -680,6 +724,7 @@ func show_pause() -> void:
 	title.text = "Paused"
 	visible = true
 	main_page.hide()
+	codex_page.hide()
 	pause_page.show()
 	settings_page.hide()
 	_update_navigation()
@@ -699,6 +744,7 @@ func show_settings(reset_tab := true) -> void:
 	_restore_panel_size()
 	title.text = "Settings"
 	main_page.hide()
+	codex_page.hide()
 	pause_page.hide()
 	settings_page.show()
 	item_spawner_page.hide()
@@ -809,6 +855,8 @@ func escape() -> void:
 		close_studio_test()
 	elif is_instance_valid(studio):
 		close_studio()
+	elif codex_page.visible:
+		show_startup()
 	elif settings_page.visible:
 		close_settings()
 	elif not startup:

@@ -2,6 +2,7 @@ extends "res://iron_rig.gd"
 
 const Heraldry = preload("res://heraldry.gd")
 const GarmentArt = preload("res://garment_art.gd")
+const NaturalCloth = preload("res://natural_cloth.gd")
 const SKIN := [Color("c19d81"),Color("986747"),Color("644334")]
 const LIGHTS := ["torch","lantern"]
 const HEATERS := ["shield","wooden_shield","plain_shield","plain_wooden_shield","round_wooden_shield"]
@@ -9,10 +10,10 @@ const SHIELDS := HEATERS+["buckler"]
 const WEAPONS := ["sword","spear","mace"]
 # The randomizer uses exactly the same finite swatches as Sprite Studio.
 const BASIC_SWATCHES := {
-	"hair_color":["211d1a","664332","a18255","aaa59a"],
-	"beard_color":["211d1a","664332","a18255","aaa59a"],
-	"cloth":["7a3731","575e41","445667","ad9160"],
-	"hood_color":["292824","625040","b8af97","6d3932","485441"],
+	"hair_color":["211d1a","664332","a18255","aaa59a","85878a"],
+	"beard_color":["211d1a","664332","a18255","aaa59a","85878a"],
+	"cloth":NaturalCloth.SWATCHES,
+	"hood_color":NaturalCloth.SWATCHES,
 	"padding":["b8a37e","89563e","727661","69605d"],
 	"steel":["c5c6c1","969692","626562","393c3f"],
 }
@@ -295,7 +296,8 @@ func equip(body: Dictionary,accessories: Array = []) -> void:
 func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZERO,settle:=1.,build_charge_wake:=true) -> bool:
 	# Flame time is independent of the body animation (including stationary
 	# guard, idle, and attack recovery). Other equipment ignores it.
-	var resting:bool=clip in REST_CLIPS
+	if clip=="AtEase" and not (look.right_arm in WEAPONS or look.left_arm in WEAPONS):clip="Idle"
+	var resting:bool=clip in REST_CLIPS and clip!="AtEase"
 	var next_flame:=TorchFlame.frame_at(clock) if not resting and "torch" in [look.right_arm,look.left_arm] else 0
 	var directed:Vector2=aim.normalized() if clip.ends_with("Jab") and (look.left_arm in ["sword","spear"] or look.right_arm in ["sword","spear"]) else Vector2.ZERO
 	var final_settle:=clampf(settle,0.,1.) if clip.ends_with("Jab") and frame==13 and directed!=Vector2.ZERO else 1.
@@ -323,7 +325,7 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 		if raised_mask in [1,2]: raised_mask=3-raised_mask
 		var base:=clip.trim_prefix("Air")
 		if REVERSED.has(base): clip=clip.trim_suffix(base)+REVERSED[base]
-	key=Vector3i(CLIPS.size()+REST_CLIPS.keys().find(clip) if resting else CLIPS.keys().find(clip),frame,heading)
+	key=Vector3i(CLIPS.size()+REST_CLIPS.keys().find(clip) if clip in REST_CLIPS else CLIPS.keys().find(clip),frame,heading)
 	pixels.fill(Color.TRANSPARENT)
 	relief.fill(Color.TRANSPARENT)
 	visible_stamps.clear()
@@ -1611,6 +1613,37 @@ func clip_hood_upper()->void:
 				sheet.set_pixel(x,y,Color.TRANSPARENT)
 				surface.set_pixel(x,y,Color.TRANSPARENT)
 
+# Stand with the planted weapon outside the ribs. The weapon's normal
+# native geometry is reused at its unscaled length; only its orientation
+# and the anatomical contact point change. The spear butt rests on the
+# floor while the wrist grips higher on the continuous shaft.
+func at_ease_arm(item:String,shoulder:Vector2)->Dictionary:
+	var projected:float=j.right.x*10.+j.fore.x*4.
+	var lateral:=signf(projected) if absf(projected)>.1 else signf(j.fore.x)
+	var x:float=j.torso.x+lateral*(10.5 if item=="spear" else 11.)
+	var ground:=Vector2(x,-1.)
+	var grip:=Vector2.ZERO
+	var elbow:=Vector2.ZERO
+	var anchor:=Vector2.ZERO
+	var axis:=Vector2.ZERO
+	match item:
+		"sword":
+			axis=Vector2.DOWN*SWORD_STAB_LENGTH
+			anchor=ground-axis
+			grip=anchor-Vector2.DOWN*3.
+			elbow=shoulder.lerp(grip,.50)+Vector2(0,5.)
+		"mace":
+			axis=Vector2.DOWN*26.
+			anchor=ground-Vector2.DOWN-weapon_offset(item,axis)
+			grip=anchor-Vector2.DOWN*3.
+			elbow=shoulder.lerp(grip,.48)+Vector2(0,4.)
+		"spear":
+			axis=Vector2.UP*(SPEAR_STAB_LENGTH/1.42)
+			anchor=ground+Vector2.UP*8.
+			grip=Vector2(x,shoulder.y+1.)
+			elbow=shoulder.lerp(grip,.42)+Vector2(0,6.)
+	return {"grip":grip,"elbow":elbow,"axis":axis,"anchor":anchor,"ground":ground}
+
 func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 	var item:=primary if side==1 else secondary
 	depth_layer=STRIKE_LAYER if side==1 else (SHIELD_LAYER if secondary in SHIELDS else BODY_LAYER)
@@ -1625,10 +1658,20 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 	var carry:=Vector2(outward.x*7.+j.fore.x*6.,-6.+outward.y*2.)
 	if item=="torch" and absf(j.fore.x)>.99: carry.x+=j.fore.x*3.
 	var elbow: Vector2
+	var planted:bool=side==1 and j.clip=="AtEase" and item in WEAPONS and not raised
+	var held_anchor:=Vector2.INF
+	var planted_ground:=Vector2.INF
 	var low_jab:bool=side==1 and j.clip=="Jab" and item in ["sword","spear"]
 	if side==1 and item in ["sword","spear"] and not j.cut and not raised and not cover_pose and j.clip!="Fall":
 		blade=fixed_carry_axis(item,j.fore,blade)
-	if low_jab:
+	if planted:
+		var pose_:=at_ease_arm(item,start)
+		grip=pose_.grip
+		elbow=pose_.elbow
+		blade=pose_.axis
+		held_anchor=pose_.anchor
+		planted_ground=pose_.ground
+	elif low_jab:
 		# Undo only the generic strike shoulder displacement. The body,
 		# feet, opposing shield, and existing attack timing are unchanged.
 		start=j.hand-j.fore*(4.5*smoothstep(3.,6.,j.frame)*(1.-smoothstep(9.,13.,j.frame)))
@@ -1669,6 +1712,9 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 				grip.x=minf(grip.x,j.torso.x+3.)
 	if side==1 and not undercoat:
 		primary_arm_pose={"shoulder":start,"elbow":elbow,"grip":grip,"axis":weapon_offset(item,blade)}
+		if planted:
+			primary_arm_pose.held_anchor=held_anchor
+			primary_arm_pose.ground=planted_ground
 	if side==1 and j.cut and not undercoat:
 		strike_grip=grip
 		strike_tip=flame_center(item,grip,blade) if item=="torch" else grip+weapon_offset(item,blade)
@@ -1694,7 +1740,7 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 	# A sleeveless surcoat overlaps the sleeve seam. Only a lifted
 	# forearm or an active strike crosses back over the fabric.
 	var split: bool=front and look.surcoat and not plate and not primary_sleeve_front(side)
-	var lifted: bool=raised or j.guard or j.cut
+	var lifted: bool=raised or j.guard or j.cut or planted
 	# The near sleeve is wholly in front of the sleeveless garment in
 	# profile and rear-diagonal canonical east; don't paint it twice.
 	if undercoat and not split:
@@ -1716,7 +1762,7 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 		var crest: String=look.crest if item in ["shield","wooden_shield"] and not (item=="wooden_shield" and plain_wooden_shield()) else ""
 		# Only the torch part needs separate cached flame frames of a body pose.
 		var flame_key: String="f%d"%flame_frame if item=="torch" else ("lit"+str(lantern_lit) if item=="lantern" else "")
-		part("held"+name+str(mirror)+crest+flame_key,func():held(item,grip,blade,not front,side==1 and attack_light),Color.WHITE,false,item in SHIELDS)
+		part("held"+name+str(mirror)+crest+flame_key,func():held(item,held_anchor if planted else grip,blade,not front,side==1 and attack_light),Color.WHITE,false,item in SHIELDS)
 	if item in HEATERS and shield_back():
 		# Look into the bowl. The forearm crosses the lining and the
 		# fingers wrap the vertical grip, behind the knight's shoulder.

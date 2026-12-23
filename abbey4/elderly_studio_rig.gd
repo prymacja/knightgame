@@ -7,7 +7,8 @@ const MOTIONS:={"Walk":8,"Idle":4}
 const LongHair=preload("res://long_hair_art.gd")
 const MALE_HAIRSTYLES:={"thinning":"Thinning","bald":"Bald","short":"Bowl cut","tonsure":"Tonsure"}
 const HAIR_SWATCHES=LongHair.SWATCHES
-const CLOTH_SWATCHES:=["67684a","625443","514c56","755443"]
+const NaturalCloth=preload("res://natural_cloth.gd")
+const CLOTH_SWATCHES:=NaturalCloth.SWATCHES
 const SKIN:=[Color("c19d81"),Color("986747"),Color("644334")]
 const WOOD:=[Color("33271d"),Color("674731"),Color("94704a"),Color("b89a67")]
 const HAIR:=[Color("4b4842"),Color("74716a"),Color("a7a196"),Color("c3b9a2")]
@@ -41,9 +42,7 @@ func dot(at:Vector2,c:Color,mat:=FABRIC)->void:
 	relief.set_pixelv(q,mat)
 
 func tone(base:Color,level:int)->Color:
-	var rates:=[.43,.61,.80,1.,1.21]
-	var t:float=rates[clampi(level,0,4)]
-	return Color(clampf(base.r*t,0.,1.),clampf(base.g*t,0.,1.),clampf(base.b*t,0.,1.))
+	return NaturalCloth.shade(base,level)
 
 func ramp(base:Color)->Array:
 	var result:Array=[]
@@ -71,7 +70,7 @@ static func hairstyles()->Dictionary:
 	result.merge(LongHair.STYLES)
 	return result
 
-func head_plate(at:Vector2,fore:Vector2,skin:Array)->void:
+func head_plate(at:Vector2,fore:Vector2,skin:Array,back_top:=Vector2.INF,back_bottom:=Vector2.INF)->void:
 	var rows:Array=FRONT
 	if fore.y<-.4: rows=BACK
 	elif absf(fore.x)>.95: rows=SIDE
@@ -117,7 +116,7 @@ func head_plate(at:Vector2,fore:Vector2,skin:Array)->void:
 	if long_style:
 		# Shared native directional drape, mounted on this shorter rig's
 		# own head anchor rather than resized adult art.
-		LongHair.paint(pixels,relief,ANCHOR,at+Vector2.DOWN,fore,style,dye,joints.get("gait",0.))
+		LongHair.paint(pixels,relief,ANCHOR,at+Vector2.DOWN,fore,style,dye,joints.get("gait",0.),back_top,back_bottom)
 
 func cane(grip:Vector2,tip:Vector2,fore:Vector2)->void:
 	# Pixel-wise Bresenham-style samples ensure a continuous slender shaft
@@ -208,7 +207,7 @@ func render(clip:String,frame:int,heading:int,_clock:float=0.,_aim:=Vector2.ZERO
 		dot(belt_center+Vector2(x,0),BOOTS[2 if x<0 else 1],LEATHER)
 	if fore.y>=-.4: dot(belt_center+f,WOOD[2],LEATHER)
 	arm(near,shoulder,hip,f,r,grip,tip,gait,cloth,skin,false)
-	head_plate(head,fore,skin)
+	head_plate(head,fore,skin,shoulder-f*2.35,hip-f*1.9)
 	art.update(pixels)
 	spec.update(relief)
 	return true

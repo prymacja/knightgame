@@ -5,11 +5,12 @@ extends "res://iron_rig.gd"
 const MOTIONS := {"Idle":4,"Walk":8,"Pray":1}
 const LongHair = preload("res://long_hair_art.gd")
 const GarmentArt = preload("res://garment_art.gd")
-const DRESS_SWATCHES := ["793b46","575e41","445667","ad9160"]
+const NaturalCloth = preload("res://natural_cloth.gd")
+const DRESS_SWATCHES := NaturalCloth.SWATCHES
 # Outfit registry is distinct from the female skeleton/skin/hair body type.
 # Future garments can supply their own bodice, hem and sleeve painter.
 const GARMENTS := {"medieval_dress":"Medieval dress","nun_habit_brown":"Nun habit: brown","nun_habit_white":"Nun habit: white","nun_habit_black":"Nun habit: black"}
-const VEIL_SWATCHES := ["793b46","575e41","445667","69503a","d4c8ae","393735"]
+const VEIL_SWATCHES := NaturalCloth.SWATCHES
 const APRON_MAT := Color(.019,.31,.015,1.)
 const VEIL_MAT := Color(.021,.34,.018,1.)
 const COWL_MAT := Color(.024,.32,.008,1.)
@@ -123,9 +124,7 @@ func dot(at:Vector2,c:Color,mat:=CLOTH_MAT)->void:
 	relief.set_pixelv(q,mat)
 
 func tinted(base:Color,level:int)->Color:
-	var rates:=[.46,.65,.84,1.05,1.26]
-	var t:float=rates[clampi(level,0,4)]
-	return Color(clampf(base.r*t,0.,1.),clampf(base.g*t,0.,1.),clampf(base.b*t,0.,1.))
+	return NaturalCloth.shade(base,level,NaturalCloth.DRESS_RATES)
 
 func is_nun()->bool:
 	return str(look.get("garment","")).begins_with("nun_habit")
@@ -457,7 +456,7 @@ func paint_medieval_dress(torso:Vector2,neck:Vector2,fore:Vector2,right:Vector2,
 	# Rear views see the drape on the back of the dress. Front/side
 	# drapes were painted behind the body, never as two chest strands.
 	if free_hair:
-		if rear: paint_female_hair_back(neck,fore)
+		if rear: paint_female_hair_back(neck,fore,torso+Vector2(-fore.x*1.35,-2.),Vector2(j.hip)+Vector2(-fore.x*.8,0.))
 		LongHair.cap(pixels,relief,ANCHOR,neck.round(),fore,look.hair_color)
 	if veiled:
 		paint_veil(torso,neck,fore,right,resting,raised,look.veil_color)
@@ -620,7 +619,7 @@ func paint_pendant(torso:Vector2,fore:Vector2)->void:
 	dot(anchor+Vector2(1,2),GarmentArt.GOLD_SHADOW,PENDANT_MAT)
 
 
-func paint_female_hair_back(neck:Vector2,fore:Vector2)->void:
+func paint_female_hair_back(neck:Vector2,fore:Vector2,back_top:=Vector2.INF,back_bottom:=Vector2.INF)->void:
 	var n:=neck.round()
 	var style:=str(look.get("hairstyle","shoulder"))
 	if not LongHair.STYLES.has(style): return
@@ -628,14 +627,11 @@ func paint_female_hair_back(neck:Vector2,fore:Vector2)->void:
 	var braided:=style.ends_with("_braided")
 	var dye:Color=look.hair_color
 	var gait:float=j.gait
-	if fore.y<-.4 or absf(fore.x)<.35:
-		# Both rearward plaits (or a full loose fall) share the same back
-		# of the head. Front views naturally hide most of their length.
-		if braided:
-			for side in [-1,1]:
-				LongHair.strand(pixels,relief,ANCHOR,n,float(side)*2.,float(side),2,length,dye,gait,true,true,false)
-		else:
-			LongHair.loose_back(pixels,relief,ANCHOR,n,fore,length,dye,gait)
+	if fore.y<-.4:
+		LongHair.rear_drape(pixels,relief,ANCHOR,n,fore,length,dye,gait,braided,back_top,back_bottom)
+	elif absf(fore.x)<.35:
+		# South hair remains behind the body plane, not chest strands.
+		LongHair.rear_drape(pixels,relief,ANCHOR,n,fore,length,dye,gait,braided)
 	else:
 		# Oblique and side silhouettes show only the hair flowing away
 		# from the face. Both braids, if visible, project behind the head.

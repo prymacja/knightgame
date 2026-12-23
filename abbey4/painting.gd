@@ -1382,6 +1382,9 @@ func _iron_knight(p: Vector2) -> void:
 	elif game.velocity.length()>10:
 		clip = "Walk"
 		phase = fposmod(game.stride/TAU,1.)
+	elif game.at_ease_active():
+		clip = "AtEase"
+		phase = 0.
 	if game.attack_pose_hold or game._mace_recoiling():
 		facing=game.hold_direction
 	var tint := Color(1.05,1.06,1.09) if game.injury<.7 else Color(1.65,.53,.42)

@@ -66,7 +66,7 @@ func dropdown_layout(option:OptionButton)->bool:
 	for state in ["normal","hover","pressed","disabled","focus"]:
 		var frame:=option.get_theme_stylebox(state)
 		if frame.content_margin_left<Menu.DROPDOWN_PAD or frame.content_margin_right<Menu.DROPDOWN_PAD:return false
-	return option.get_theme_constant("arrow_margin")>=Menu.DROPDOWN_ARROW_MARGIN and popup.get_theme_stylebox("panel").content_margin_top>=Menu.DROPDOWN_HEADER and close.text=="X"
+	return option.get_theme_constant("arrow_margin")>=Menu.DROPDOWN_ARROW_MARGIN and popup.get_theme_stylebox("panel").content_margin_right>=Menu.CLOSE_GUTTER and close.text=="X" and close.get_theme_stylebox("normal") is StyleBoxEmpty
 
 func _initialize()->void:
 	run.call_deferred()
@@ -168,7 +168,7 @@ func run()->void:
 		root.get_texture().get_image().save_png(OS.get_temp_dir().path_join("menu-hover-audit.png"))
 	await create_timer(.4).timeout
 	var popup:PopupMenu=options.get_popup()
-	check(dropdown_layout(options),"Actual OptionButton has padded text/arrows and independent X header")
+	check(dropdown_layout(options),"Actual OptionButton has padded text/arrows and plain independent X gutter")
 	mouse_click(root,options.get_global_rect().get_center())
 	await frames()
 	var popup_event:=InputEventMouseMotion.new()
@@ -183,7 +183,7 @@ func run()->void:
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(OS.get_temp_dir().path_join("menu-popup-audit.png"))
 	var close:Button=options.get_meta("native_dropdown_close")
-	check(close.get_global_rect().end.y<=Menu.DROPDOWN_HEADER and close.get_global_rect().end.x<=popup.size.x,"Popup X lies entirely in reserved header, away from item rows")
+	check(close.position.y>=Menu.CLOSE_INSET and close.get_global_rect().end.x<=popup.size.x-Menu.CLOSE_INSET and close.position.x>=popup.size.x-popup.get_theme_stylebox("panel").content_margin_right and close.get_theme_stylebox("hover") is StyleBoxEmpty,"Popup X is plain and entirely within right-hand gutter, clear of gilded frame and item text")
 	var original_index:=options.selected
 	var original_count:=options.item_count
 	mouse_click(root,Vector2(popup.position)+close.get_global_rect().get_center())
@@ -237,7 +237,7 @@ func actual_menus()->void:
 	demo.store.directory="user://menu-theme-audit"
 	demo._show_slots()
 	await capture("menu-save-slots")
-	check(demo.face==preload("res://interface_font.tres"),"Expedition HUD uses original readable interface font")
+	check(demo.face==Menu.FONT,"Expedition HUD uses the native small-text menu font")
 	demo._choose_knight(1)
 	await frames()
 	var creator=demo.stage

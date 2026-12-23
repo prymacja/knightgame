@@ -177,7 +177,7 @@ func run()->void:
 	studio.playing=false
 	var dye_row:HBoxContainer=studio.female_figure.get_child(2)
 	var redhead:Button=dye_row.get_child(5)
-	var dye_picker:ColorPickerButton=dye_row.get_child(6)
+	var dye_picker:ColorPickerButton=dye_row.get_child(-1)
 	redhead.pressed.emit()
 	check(studio.female_model.look.hair_color==Color(Hair.SWATCHES[4]) and dye_picker.color==Color(Hair.SWATCHES[4]),"Actual orange swatch changes both rig pigment and visible color picker")
 	var picker:OptionButton=studio.female_figure.get_child(1).get_child(1)

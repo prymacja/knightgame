@@ -144,6 +144,14 @@ var wave := 0
 var phase_time := 0.0
 var enemies: Array[Devil] = []
 var clock := 0.0
+const AtEase=preload("res://at_ease.gd")
+var ease:=AtEase.new()
+
+func at_ease_active()->bool:
+	return not paused and hp>0 and not _ease_busy() and ease.active(inventory.body)
+
+func _ease_busy()->bool:
+	return swing>0. or attack_pose_hold or attack_queue>0. or attack_held or dodge>0. or dodge_queue>0. or guard or shieldless_aim or bash_remaining>0. or bash_queued or broken>0. or velocity.length_squared()>.01 or impulse.length_squared()>.01 or Bindings.held("guard") or Bindings.held("sneak")
 var flame_offset := Vector2.ZERO
 var flame_power := 1.
 
@@ -506,10 +514,12 @@ func spawn_random(sprite:="",at_player:=false) -> String:
 	return "No room nearby. Move to a more open area."
 
 func resume_game() -> void:
+	ease.reset()
 	paused=false
 	tuning.visible=false
 
 func pause_game() -> void:
+	ease.reset()
 	attack_bindings_down.clear()
 	guard_bindings_down.clear()
 	paused = true
@@ -568,6 +578,7 @@ func _binding_edge(event:InputEvent,down:Dictionary)->bool:
 	down.erase(token)
 	return down.is_empty()
 func _input(event: InputEvent) -> void:
+	if AtEase.activity(event): ease.reset()
 	if event is InputEventMouse:
 		pointer=event.position
 	if not paused and event.is_pressed() and not event.is_echo():
@@ -849,6 +860,7 @@ func _physics_process(dt: float) -> void:
 	hp = health_recovery.advance(hp, dt)
 	inventory.burn_lights(dt)
 	var movement := _move_vector()
+	ease.advance(dt,_ease_busy() or movement!=Vector2.ZERO,inventory.body)
 	if movement!=Vector2.ZERO and dodge<=0.:
 		last_walk=movement
 	var holding := Bindings.held("guard")

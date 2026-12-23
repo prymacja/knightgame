@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Styles = preload("res://styles/catalog.gd")
+const Menu=preload("res://menu_theme.gd")
 const INK := Color("09090c")
 
 # These flourishes stay outside the combat area and never change the crop.
@@ -77,16 +78,11 @@ var accent: Color
 var base: Color
 var font: Font
 var level: String
-var mono := SystemFont.new()
-
-func _init() -> void:
-	mono.font_names=PackedStringArray(["Consolas","DejaVu Sans Mono","monospace"])
 
 func text_at(words: String,x: int,y: int,size: int,color: Color,center := false) -> void:
 	var p := Vector2(x,y)
 	if center: p.x-=roundf(font.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x*.5)
-	c.draw_string_outline(font,p,words,HORIZONTAL_ALIGNMENT_LEFT,-1,size,3,INK)
-	c.draw_string(font,p,words,HORIZONTAL_ALIGNMENT_LEFT,-1,size,color)
+	Menu.draw_native_text(c,font,p,words,size,color,INK)
 
 func panel(rect: Rect2,line: Color,cut := 3) -> void:
 	c.draw_rect(rect,Color(INK,.93))
@@ -252,7 +248,7 @@ func draw(canvas: Node2D,game,title: String) -> void:
 	base=Color(palette[2])
 	accent=Color(palette[3])
 	bright=Color(palette[4])
-	font=c.face if key in ["Fear & Hunger","Mondrayn","Scorched Sun","Ichorous"] else mono
+	font=Menu.FONT
 	frame(c,key,base,accent,bright)
 	match key:
 		"Age of Harvest": harvest()

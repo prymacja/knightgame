@@ -359,6 +359,8 @@ func _build_ui() -> void:
 func _label(parent: Control, words: String, size_px := 19, color := INK, wrap := false) -> Label:
 	var label := Label.new()
 	label.text = words
+	label.add_theme_font_override("font",MenuTheme.FONT)
+	label.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	label.add_theme_font_size_override("font_size", size_px)
 	if size_px>=25: MenuTheme.heading(label,size_px)
 	label.add_theme_color_override("font_color", color)

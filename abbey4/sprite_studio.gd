@@ -46,7 +46,9 @@ var frame_label := Label.new()
 func label(parent: Control,words: String,size:=17,color:=Color("d9cdb5")) -> Label:
 	var node:=Label.new()
 	node.text=words
+	node.add_theme_font_override("font",MenuTheme.FONT)
 	node.add_theme_font_size_override("font_size",size)
+	node.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	node.add_theme_color_override("font_color",color)
 	parent.add_child(node)
 	return node
@@ -156,17 +158,21 @@ func _gear_names(values:Array)->Array:
 func color_row(parent: Control,words: String,key: String,swatches: Array,target: Variant=null) -> void:
 	var target_model = model if target==null else target
 	var box:=row(parent,words)
+	# Wide native palette strips must fit the normal 312px column.
+	# Preserve the full text label and the trailing continuous picker.
+	var broad:=swatches.size()>5
+	if broad: box.add_theme_constant_override("separation",2)
 	var picker:=preload("res://pointed_color_picker.gd").new()
 	picker.color=target_model.look[key]
 	picker.edit_alpha=false
-	picker.custom_minimum_size.x=60
+	picker.custom_minimum_size.x=44 if broad else 60
 	picker.color_changed.connect(func(color): target_model.look[key]=color)
 	for value in swatches:
 		var b:=button(box,"",func():
 			target_model.look[key]=Color(value)
 			picker.color=Color(value))
 		b.size_flags_horizontal=Control.SIZE_SHRINK_CENTER
-		b.custom_minimum_size=Vector2(26,26)
+		b.custom_minimum_size=Vector2(18 if broad else 26,26)
 		var pigment:=Color(value)
 		var fill:=MenuTheme.pointed_compact(pigment,pigment.darkened(.25))
 		fill.set_content_margin_all(0.)

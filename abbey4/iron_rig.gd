@@ -7,8 +7,8 @@ const CLIPS := {"Idle":4,"Walk":8,"Guard":8,"Fall":8,
 	"Rise":14,"RiseReverse":14,"FallCut":14,"FallReverse":14,"Across":14,"Reverse":14,"Jab":14,
 	"Jump":1,"AirGuard":1,"AirRise":14,"AirRiseReverse":14,"AirFallCut":14,"AirFallReverse":14,"AirAcross":14,"AirReverse":14,"AirJab":14}
 # Wardrobe-only authored rest clips; the archival fixed combat atlas keeps
-# its original frame registry. All four use the same foot origin.
-const REST_CLIPS := {"Pray":1,"Sit":1,"SitDown":9,"StandUp":9}
+# its original frame registry. All five use the same foot origin.
+const REST_CLIPS := {"Pray":1,"Sit":1,"SitDown":9,"StandUp":9,"AtEase":1}
 const PALETTE := {
 	"k":"25242a","n":"333336","s":"454747","t":"656668",
 	"m":"86847d","p":"aaa596","l":"d1c9b2","h":"eee4c6",

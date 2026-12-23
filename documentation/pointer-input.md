@@ -1,0 +1,15 @@
+# Local cursor responsiveness and Sprite Studio aim
+
+## Research
+
+Godot's [InputEventMouseMotion](https://docs.godotengine.org/en/stable/classes/class_inputeventmousemotion.html) documents frame accumulation, zero-motion notification, and viewport-scaled `relative` versus unscaled `screen_relative`; the [Input](https://docs.godotengine.org/en/stable/classes/class_input.html) API describes disabling input accumulation to receive individual motion events. [Mouse and input coordinates](https://docs.godotengine.org/en/stable/tutorials/inputs/mouse_and_input_coordinates.html) explains the distinct coordinate spaces and captured mouse mode. [Viewport.push_input](https://docs.godotengine.org/en/stable/classes/class_viewport.html#class-viewport-method-push-input) accepts viewport-local coordinates. Captured mode is not used here because the reticle must remain an absolute menu cursor. Godot editor issue [#78768](https://github.com/godotengine/godot/issues/78768) is a related high-DPI warp-loop report, not evidence that the game has that identical engine bug.
+
+## Implementation
+
+The pointer's former per-motion hardware warp could feed old hardware coordinates back into the logical cursor, particularly at high gain. The root and each popup now retain their own floating logical position, preserve sub-pixel movement at 0.5x, and recognize delayed/merged warp feedback. Input dispatch is immediate, with at most one hardware synchronization per process frame, only for the focused window. Adjusted coordinates reach gameplay and GUI together, including clicks before hardware feedback. Focus, window size and pointer entry changes invalidate the old hardware state. No system mouse setting changes; the native reticle remains two logical pixels per ink cell and above all HUD.
+
+Sprite Studio Test uses the actual adjusted local mouse event and aims from the upper body, not the feet or a later hardware sample. The male, female and elderly bodies use the same facing logic while idle/walking; committed attack/jump poses retain their established heading. The main Studio preview is unchanged.
+
+## Regression audit
+
+Run `godot --headless --path abbey4 --fixed-fps 60 --script res://tools/pointer_motion_stress_test.gd` and `godot --headless --path abbey4 --fixed-fps 60 --script res://tools/mouse_sensitivity_test.gd`. For in-engine screenshots the stress test also accepts `--rendering-method gl_compatibility --resolution 960x540` and `-- --preview` (no physical mouse movement). The 21-check synthetic stress run passed Windows Godot 4.8 headless and Intel UHD OpenGL. The 9,600 events across 120 high-gain bursts took 1.264 s headless and 1.241 s graphical (about 132 and 129 microseconds per event respectively). These are synthetic event dispatch/runtime measurements, not physical mouse-to-photon latency; a human-driven fullscreen/popup session remains worthwhile. The test checks ordered logical motion, warp feedback, boundary clamping, focus/size resets, visible fixed pitch and all eight Studio directions on every body type while standing and walking.

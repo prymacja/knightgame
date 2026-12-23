@@ -65,8 +65,8 @@ func inspect_dropdown(option:OptionButton,label:String)->void:
 	await frame()
 	var popup:=option.get_popup()
 	var close:Button=option.get_meta("native_dropdown_close",null)
-	var fits:bool=popup.visible and is_instance_valid(close) and Rect2(Vector2.ZERO,Vector2(popup.size)).encloses(close.get_global_rect()) and close.get_global_rect().end.y<=Menu.DROPDOWN_HEADER
-	check(fits,"Actual settings dropdown X remains in padded header at "+label)
+	var fits:bool=popup.visible and is_instance_valid(close) and Rect2(Vector2.ZERO,Vector2(popup.size)).encloses(close.get_global_rect()) and close.position.y>=Menu.CLOSE_INSET and close.get_global_rect().end.x<=popup.size.x-Menu.CLOSE_INSET and close.position.x>=popup.size.x-popup.get_theme_stylebox("panel").content_margin_right and close.get_theme_stylebox("normal") is StyleBoxEmpty
+	check(fits,"Actual settings dropdown plain X remains in side gutter at "+label)
 	if not fits:
 		popup.hide()
 		return

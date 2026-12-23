@@ -8,6 +8,7 @@ const Elder=preload("res://elderly_studio_rig.gd")
 const Hair=preload("res://long_hair_art.gd")
 const Arms=preload("res://heraldry.gd")
 const Garments=preload("res://garment_art.gd")
+const Ease=preload("res://at_ease.gd")
 const COUNT:=20
 const TOWN_KNIGHTS:=3
 const NATIVE_PITCH:=2.
@@ -15,7 +16,8 @@ const CACHE_LIMIT:=48
 const FRAME_BUDGET:=2
 const BUILD_BUDGET_USEC:=4000
 const FOOT_RADIUS:=17.
-const NATURAL_DYES:=["775044","715c45","8c7954","a18f70","66684c","535c46","727b68","4b6061","536372","6a5868","804b46","9a6b48","51493c","78746a","aa9477"]
+const NaturalCloth=preload("res://natural_cloth.gd")
+const NATURAL_DYES:=NaturalCloth.SWATCHES
 const HABITS:=["habit_black","habit_brown","habit_white"]
 const WHITE_COWL:=Color("d4c8ae")
 
@@ -37,7 +39,7 @@ var next_knight_build:=0
 func _one(list:Array)->Variant:
 	return list[rng.randi_range(0,list.size()-1)]
 
-func _dye()->Color: return Color(_one(NATURAL_DYES))
+func _dye()->Color: return NaturalCloth.random_dye(rng)
 
 func _male_base()->Dictionary:
 	var look:Dictionary=Male.DEFAULT.duplicate(true)
@@ -170,7 +172,7 @@ func populate(town:bool,bounds:Rect2,solid:Array[Rect2],player:Vector2,seed_valu
 			knight_slot+=1
 		var actor:Dictionary={"role":role,"body":_body(role),"look":_look_for(role,crest),"position":at,"home":at,
 			"target":at,"heading":rng.randi_range(0,7),"wait":rng.randf_range(.15,3.8),"walking":false,
-			"speed":rng.randf_range(26.,38.) if role=="elder" else rng.randf_range(48.,78.),"phase":rng.randf_range(0.,8.),"cache":{},"pose":{}}
+			"speed":rng.randf_range(26.,38.) if role=="elder" else rng.randf_range(48.,78.),"phase":rng.randf_range(0.,8.),"cache":{},"pose":{},"at_ease":false,"until_ease":rng.randf_range(8.,18.) if role=="knight" else 0.}
 		actors.append(actor)
 		# Everyone has a stable first frame before the settlement is shown.
 		# Subsequent misses are serviced by the per-frame budget.
@@ -196,6 +198,7 @@ func _choose_target(actor:Dictionary,player:Vector2)->void:
 				crowded=true
 				break
 		if crowded: continue
+		actor.at_ease=false
 		actor.target=point
 		actor.walking=true
 		actor.heading=posmod(roundi(direction.angle()*8./TAU),8)
@@ -206,11 +209,20 @@ func _stop(actor:Dictionary,wait:float)->void:
 	actor.target=actor.position
 	actor.walking=false
 	actor.wait=wait
+	actor.at_ease=false
+	if actor.role=="knight" and actor.until_ease<=0. and Ease.supported(actor.look):
+		actor.at_ease=true
+		actor.wait=rng.randf_range(5.,18.)
+		actor.until_ease=rng.randf_range(12.,30.)
 
 func _update_actor(actor:Dictionary,dt:float,player:Vector2)->void:
+	if actor.role=="knight" and not actor.at_ease:
+		actor.until_ease-=dt
 	if not actor.walking:
 		actor.wait-=dt
-		if actor.wait<=0.: _choose_target(actor,player)
+		if actor.wait<=0.:
+			actor.at_ease=false
+			_choose_target(actor,player)
 	if actor.walking:
 		var delta:Vector2=actor.target-actor.position
 		var step:Vector2=delta.limit_length(float(actor.speed)*dt)
@@ -238,6 +250,7 @@ func _update_actor(actor:Dictionary,dt:float,player:Vector2)->void:
 		actor.phase+=dt*(6. if actor.walking else 1.7)
 
 func _pose_key(actor:Dictionary)->Vector3i:
+	if actor.get("at_ease",false): return Vector3i(actor.heading,0,2)
 	var stride:=2 if actor.body=="male" else 1
 	var frames:=4 if actor.walking else 2
 	if stride==1: frames*=2
@@ -256,7 +269,7 @@ func _prepare_pose(actor:Dictionary,key:Vector3i)->void:
 	var pose_started:=Time.get_ticks_usec()
 	var rig=_renderer(actor.body)
 	rig.look=actor.look.duplicate(true)
-	rig.render("Walk" if key.z==1 else "Idle",key.y,key.x,0.)
+	rig.render("Walk" if key.z==1 else ("AtEase" if key.z==2 else "Idle"),key.y,key.x,0.)
 	# Only knights have half-texel heraldry; all other figures use the
 	# exact original native canvas and integer 2x nearest screen pitch.
 	var detailed:bool=actor.role=="knight"

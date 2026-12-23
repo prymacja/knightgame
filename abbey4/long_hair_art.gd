@@ -11,7 +11,8 @@ const STYLES := {
 	"mid_torso_braided":"Mid-torso braid",
 	"waist_braided":"Waist braid",
 }
-const SWATCHES := ["211d1a","664332","a18255","aaa59a","db7034"]
+const GREY:="85878a"
+const SWATCHES := ["211d1a","664332","a18255","aaa59a","db7034",GREY]
 const MATERIAL := Color(.022,.36,0.,1.)
 const CAP_FRONT := [
 	"..hhh..",
@@ -80,11 +81,12 @@ static func cap(ink:Image,mat:Image,o:Vector2i,n:Vector2,fore:Vector2,dye:Color)
 			if ch=="H" and posmod(x*7+y*11,9)==0: level=3
 			dot(ink,mat,o,n+Vector2((x-3)*flip,y-4),tone(dye,level))
 
-static func loose_back(ink:Image,mat:Image,o:Vector2i,n:Vector2,fore:Vector2,finish:int,dye:Color,gait:float)->void:
+static func loose_back(ink:Image,mat:Image,o:Vector2i,n:Vector2,fore:Vector2,finish:int,dye:Color,gait:float,back_top:=Vector2.INF,back_bottom:=Vector2.INF)->void:
 	for y in range(2,finish+1):
 		var t:=float(y-2)/maxf(1.,finish-2.)
 		var width:=3.6+sin(t*PI)*.5-t*1.35
-		var sway:=roundi(-fore.x*t*.9+gait*t*.55)
+		var shift:=rear_center(n,y,back_top,back_bottom) if back_top.is_finite() else -fore.x*t*.9
+		var sway:=roundi(shift+gait*t*.55)
 		for x in range(-4,5):
 			if absf(x)>width: continue
 			if y==finish and (abs(x)>1 or x==0): continue
@@ -94,12 +96,13 @@ static func loose_back(ink:Image,mat:Image,o:Vector2i,n:Vector2,fore:Vector2,fin
 			if posmod(x*7+y*11,23)==0: level-=1
 			dot(ink,mat,o,n+Vector2(x+sway,y),tone(dye,level))
 
-static func strand(ink:Image,mat:Image,o:Vector2i,n:Vector2,start_x:float,dir:float,start_y:int,finish:int,dye:Color,gait:float,braided:bool,wide:bool,far:bool)->void:
+static func strand(ink:Image,mat:Image,o:Vector2i,n:Vector2,start_x:float,dir:float,start_y:int,finish:int,dye:Color,gait:float,braided:bool,wide:bool,far:bool,back_top:=Vector2.INF,back_bottom:=Vector2.INF)->void:
 	for y in range(start_y,finish+1):
 		var t:=float(y-start_y)/maxf(1.,finish-start_y)
 		# A lock falls under gravity from its attachment; a small stepped
 		# deflection at shoulder and gait-dependent ends avoid rigid ribbons.
-		var cx:=roundi(start_x+dir*(sin(t*PI)*.95-.4*t)+gait*t*.38)
+		var shift:=rear_center(n,y,back_top,back_bottom) if back_top.is_finite() else 0.
+		var cx:=roundi(start_x+shift+dir*(sin(t*PI)*.95-.4*t)+gait*t*.38)
 		var taper:=int(y>=finish-1)
 		var radius:=1 if wide and not taper else 0
 		if not wide and not braided and y<finish-1: radius=1
@@ -118,7 +121,29 @@ static func strand(ink:Image,mat:Image,o:Vector2i,n:Vector2,start_x:float,dir:fl
 				if y==finish and posmod(int(start_x),2)==0: level-=1
 			dot(ink,mat,o,n+Vector2(cx+x,y),tone(dye,level))
 
-static func paint(ink:Image,mat:Image,o:Vector2i,neck:Vector2,fore:Vector2,style:String,dye:Color,gait:float=0.)->void:
+# Rear-quarter hair follows the model's real back plane, not a vertical
+# ribbon projected from the forward head. Blend from the nape into the
+# shoulder/back line, including the elderly model's curved forward spine.
+static func rear_center(n:Vector2,row:int,back_top:Vector2,back_bottom:Vector2)->float:
+	if not back_top.is_finite(): return 0.
+	var bottom:=back_bottom if back_bottom.is_finite() else back_top
+	var t:=clampf((n.y+float(row)-back_top.y)/maxf(1.,bottom.y-back_top.y),0.,1.)
+	var surface_x:=lerpf(back_top.x,bottom.x,t)
+	var attached:=clampf((float(row)-1.)/6.,0.,1.)
+	return (surface_x-n.x)*attached
+
+static func rear_drape(ink:Image,mat:Image,o:Vector2i,n:Vector2,fore:Vector2,finish:int,dye:Color,gait:float,braided:bool,back_top:=Vector2.INF,back_bottom:=Vector2.INF)->void:
+	if not braided:
+		loose_back(ink,mat,o,n,fore,finish,dye,gait,back_top,back_bottom)
+		return
+	# Foreshortened separation on quarter views, but both plaits attach
+	# to the nape. Paint the far plait first with a quieter pigment ramp.
+	var diagonal:=absf(fore.x)>.35
+	var far_side:=1 if fore.x>0. else -1
+	for side in [far_side,-far_side]:
+		var separation:=1.6 if diagonal else 2.
+		strand(ink,mat,o,n,float(side)*separation,float(side)*(.65 if diagonal else 1.),2,finish,dye,gait,true,true,diagonal and side==far_side,back_top,back_bottom)
+static func paint(ink:Image,mat:Image,o:Vector2i,neck:Vector2,fore:Vector2,style:String,dye:Color,gait:float=0.,back_top:=Vector2.INF,back_bottom:=Vector2.INF)->void:
 	if not STYLES.has(style): return
 	var n:=neck.round()
 	var finish:=length_for(style)
@@ -127,13 +152,8 @@ static func paint(ink:Image,mat:Image,o:Vector2i,neck:Vector2,fore:Vector2,style
 	var profile:=absf(fore.x)>.95
 	var diagonal:=absf(fore.x)>.35 and not profile
 	var flip:=1. if fore.x>=0 else -1.
-	if rear and not braided:
-		loose_back(ink,mat,o,n,fore,finish,dye,gait)
-	elif rear:
-		# Two plaits emerge from the left/right hair sections and remain
-		# visible over the back of the dress even in diagonal views.
-		for side in [-1,1]:
-			strand(ink,mat,o,n,float(side)*2.,float(side),2,finish,dye,gait,true,true,false)
+	if rear:
+		rear_drape(ink,mat,o,n,fore,finish,dye,gait,braided,back_top,back_bottom)
 	elif profile:
 		# Hair descends behind the cheek/jaw; the front-facing cheek and
 		# lower sleeve remain readable rather than being painted over.

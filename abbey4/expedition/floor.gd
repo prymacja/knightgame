@@ -705,6 +705,7 @@ func collect_preview_item(id:String,item:String)->bool:
 	return expedition.collect_preview_item(id,item)
 
 func _input(event:InputEvent)->void:
+	if AtEase.activity(event): ease.reset()
 	# The arena latches LMB in _input, before GUI dispatch. Intercept both
 	# edges here, even if the clicked marker disappeared on press.
 	if Bindings.matches(event,"loot_pointer") and not event.is_echo():

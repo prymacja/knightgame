@@ -35,12 +35,26 @@ var camera_offset := Vector2.ZERO
 var facing := Vector2.DOWN
 var is_walking := false
 var elapsed := 0.0
+const AtEase=preload("res://at_ease.gd")
+var ease:=AtEase.new()
+
+func _input(event:InputEvent)->void:
+	if AtEase.activity(event): ease.reset()
+
+func _notification(what:int)->void:
+	if ease!=null and what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_PAUSED,NOTIFICATION_DISABLED,NOTIFICATION_ENABLED]: ease.reset()
+
+func _advance_ease(dt:float,busy:bool)->void:
+	ease.advance(dt,busy,inventory.body if inventory!=null else {})
+
+func at_ease_active()->bool:
+	return inventory!=null and not is_instance_valid(prompt_layer) and not is_walking and ease.active(inventory.body)
 var landmarks: Array = []
 var texture_marks: PackedVector2Array = []
 var inhabitants: SettlementPopulation
 var party:Array=[]
 var followers:=SurfaceParty.new()
-var font := preload("res://interface_font.tres")
+var font := MenuTheme.FONT
 var prompt_layer: CenterContainer
 var pending_destination := ""
 var balance: Label
@@ -113,6 +127,7 @@ func _process(delta: float) -> void:
 		return
 	var motion := _motion()
 	is_walking = motion != Vector2.ZERO
+	_advance_ease(delta,is_walking)
 	if is_walking:
 		facing = motion
 		player = (player + motion * WALK_SPEED * delta).clamp(Vector2(50, 145), Vector2(map_extent.x - 50, 620))
@@ -231,13 +246,13 @@ func _draw_travel_hint()->void:
 
 func _draw_centered(label: String, center: Vector2, height: int, color: Color) -> void:
 	var width := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, height).x
-	draw_string(font, center - Vector2(width * 0.5, 0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, height, color)
+	MenuTheme.draw_native_text(self,font,center-Vector2(width*.5,0),label,height,color)
 
 
 func _draw_knight() -> void:
-	var clip := "Walk" if is_walking else "Idle"
+	var clip := "Walk" if is_walking else ("AtEase" if at_ease_active() else "Idle")
 	var heading := posmod(roundi(facing.angle() * 8 / TAU), 8)
-	var frame := floori(elapsed * (12.0 if is_walking else 3.0)) % int(knight.CLIPS[clip])
+	var frame := 0 if clip=="AtEase" else floori(elapsed * (12.0 if is_walking else 3.0)) % int(knight.CLIPS[clip])
 	if inventory:
 		knight.look.merge(inventory.appearance, true)
 		knight.equip(inventory.body,inventory.accessories)
@@ -254,6 +269,7 @@ func _draw_knight() -> void:
 
 
 func _ask(landmark: Dictionary) -> void:
+	ease.reset()
 	pending_destination = landmark.destination
 	prompt_layer = CenterContainer.new()
 	add_child(prompt_layer)

@@ -6,11 +6,12 @@ const Arms=preload("res://heraldry.gd")
 const ItemArt=preload("res://item_icons.gd")
 const Gear=preload("res://equipment_data.gd")
 const ActionHint=preload("res://action_hint.gd")
+const Menu=preload("res://menu_theme.gd")
 const PARCHMENT := Color("e1d3b1")
 const GOLD := Color("b19563")
 const DARK := Color("100f0d")
 var game
-var face := preload("res://interface_font.tres")
+var face := Menu.FONT
 var reticle := Node2D.new()
 var markers := Node2D.new()
 # Independent material-aware loot layer: the usual aim cursor stays
@@ -70,6 +71,7 @@ func _ready() -> void:
 	markers.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	loot_cues.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	loot_preview_layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	action_hint_layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var mask:=ShaderMaterial.new()
 	mask.shader=preload("res://guard_mask.gdshader")
 	mask.set_shader_parameter("expedition",game.has_method("draw_wall_details"))
@@ -127,9 +129,9 @@ func set_arena_style(key: String) -> void:
 		reticle.material.set_shader_parameter("notches",0)
 
 func _words(words: String, center: Vector2, size: int, color := PARCHMENT) -> void:
-	var pos := (center-Vector2(face.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x/2,0)).round()
-	draw_string_outline(face,pos,words,HORIZONTAL_ALIGNMENT_LEFT,-1,size,4,Color(0,0,0,0.83))
-	draw_string(face,pos,words,HORIZONTAL_ALIGNMENT_LEFT,-1,size,color)
+	var native_size:=clampi(size,12,48)
+	var pos := center-Vector2(face.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,native_size).x/2,0)
+	Menu.draw_native_text(self,face,pos,words,native_size,color,Color(0,0,0,.83))
 
 func _diamond(p: Vector2,r: float,c: Color) -> void:
 	draw_colored_polygon(PackedVector2Array([p+Vector2.UP*r,p+Vector2.RIGHT*r,p+Vector2.DOWN*r,p+Vector2.LEFT*r]),c)
@@ -406,8 +408,7 @@ func _draw_loot_preview()->void:
 		target.draw_texture_rect(items[i].icon,Rect2(origin+Vector2(4,2),Vector2(64,64)),false)
 		var quantity:=str(items[i].count)
 		var pos:=origin+Vector2(68.-face.get_string_size(quantity,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x,68.)
-		target.draw_string_outline(face,pos,quantity,HORIZONTAL_ALIGNMENT_LEFT,-1,14,3,Color.BLACK)
-		target.draw_string(face,pos,quantity,HORIZONTAL_ALIGNMENT_LEFT,-1,14,PARCHMENT)
+		Menu.draw_native_text(target,face,pos,quantity,14,PARCHMENT,Color.BLACK)
 	# Draw the name only while the pointer lies over an actual live slot.
 	# Input is resolved on the floor before it can latch a combat attack.
 	var mouse:Vector2=game.pointer
@@ -418,7 +419,7 @@ func _draw_loot_preview()->void:
 		label.position.y=maxf(12.,minf(label.position.y,layout.rect.position.y-label.size.y-6.))
 		target.draw_rect(label,Color("141310"))
 		target.draw_rect(label,Color("53452e"),false,1.)
-		target.draw_string(face,label.position+Vector2(6,18),hovered,HORIZONTAL_ALIGNMENT_LEFT,-1,15,PARCHMENT)
+		Menu.draw_native_text(target,face,label.position+Vector2(6,18),hovered,15,PARCHMENT)
 
 func _barrier(target: Node2D) -> void:
 	if guard_alpha<=0. or game.paused or game.phase in [game.Phase.DEAD,game.Phase.WON]:

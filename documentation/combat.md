@@ -94,3 +94,9 @@ For visual regressions, compare one stationary target and one crossing the edge 
 The focused `tools/thrust_pose_test.gd` checks the northern carries, mirrored tip lean, rest endpoints, low extended arm, and registered grip/tip across eight headings, both hands, and all ground and aerial sword/spear Jab frames. Its optional `-- --preview` writes an actual native rig contact sheet to the Godot user directory.
 
 `tools/continuous_aim_test.gd` runs exact off-heading raster, length, contact-free settle, bounded native cache and shield rim probes, plus real click/double-click and jump input through the game’s physics, normal painting trace and actual damage consumption. [Native off-heading registered contact sheet](continuous-thrust-native.png).
+
+### At-ease inactivity
+
+The armed idle appearance is a native eight-direction single-frame pose. The player enters it only after more than ten seconds without input, movement, knockback, attacks, guard or dodge, while carrying a sword, spear or mace in either hand. Physical pointer motion, keyboard/button events, or a pause immediately resets this runtime-only clock. It does not affect damage, stamina, equipment, save records, or recovery. It also works in local settlements, overland travel, and the isolated male Sprite Studio play-test. The existing Town knights can briefly plant their weapons for 5–18 seconds between wander segments; non-knight inhabitants and recruited companions keep their normal behavior. Cached NPC poses use the existing bounded per-frame rendering budget.
+
+Regression: `res://tools/at_ease_runtime_test.gd` validates the strict threshold, supported hands, runtime interruption, Town/World/Dungeon/Studio paths, ephemeral NPC pause duration and inventory invariance.

@@ -14,13 +14,23 @@ const POINTER_CELL:=2.
 class MotionState extends RefCounted:
 	var pending:=false
 	var warped:=false
+	var valid:=false
 	var raw:=Vector2.ZERO
 	var target:=Vector2.ZERO
-	var remainder:=Vector2.ZERO
+	var warp_source:=Vector2.ZERO
+	var warp_target:=Vector2.INF
+	var last_warp_frame:=-1
+	var warp_count:=0
 	func reset()->void:
 		pending=false
 		warped=false
-		remainder=Vector2.ZERO
+		valid=false
+		warp_target=Vector2.INF
+	func synchronize(at:Vector2)->void:
+		reset()
+		valid=true
+		raw=at
+		target=at
 
 class PopupReticle extends Node2D:
 	var controller:Node
@@ -31,7 +41,7 @@ class PopupReticle extends Node2D:
 	var replaying:=false
 	func _input(event:InputEvent)->void:
 		if event is InputEventMouse:
-			if not replaying and not is_equal_approx(controller.sensitivity,1.):
+			if not replaying and (not is_equal_approx(controller.sensitivity,1.) or motion.pending or motion.warped):
 				var adjusted:InputEventMouse=event.duplicate()
 				controller._adjust_mouse(adjusted,window,motion)
 				if controller._changed_mouse(event,adjusted):
@@ -74,6 +84,7 @@ func _ready() -> void:
 	Input.mouse_mode=Input.MOUSE_MODE_HIDDEN
 	Input.use_accumulated_input=false
 	get_tree().node_added.connect(_on_node_added)
+	get_viewport().size_changed.connect(_reset_all_motion)
 	_ensure_input_priority.call_deferred()
 
 func _on_node_added(node: Node) -> void:
@@ -97,8 +108,9 @@ func _attach_popup_pointer(window) -> void:
 	plane.add_child(target)
 	target.draw.connect(_draw_shape.bind(target))
 	_popup_pointers[window]=target
-	window.focus_entered.connect(target.motion.reset)
-	window.focus_exited.connect(target.motion.reset)
+	window.focus_entered.connect(_reset_all_motion)
+	window.size_changed.connect(target.motion.reset)
+	window.focus_exited.connect(_reset_all_motion)
 	window.mouse_entered.connect(target.motion.reset)
 	window.mouse_exited.connect(target.motion.reset)
 	window.tree_exiting.connect(func(): _popup_pointers.erase(window),CONNECT_ONE_SHOT)
@@ -136,8 +148,14 @@ func set_sensitivity(value:float)->void:
 	for target:PopupReticle in _popup_pointers.values(): _reset_gain_state(target.motion)
 
 func _reset_gain_state(state:MotionState)->void:
-	if state.pending and state.warped: state.remainder=Vector2.ZERO
-	else: state.reset()
+	# A live slider can change gain halfway through a drag. Retain the
+	# already displayed logical point and outstanding OS echo, but never
+	# multiply the old displacement by the new sensitivity.
+	if not state.valid and not state.pending: state.reset()
+
+func _reset_all_motion()->void:
+	_motion_state.reset()
+	for target:PopupReticle in _popup_pointers.values(): target.motion.reset()
 
 func _move_event(event:InputEventMouse,at:Vector2)->void:
 	var shift:=at-event.position
@@ -148,7 +166,7 @@ func _changed_mouse(original:InputEventMouse,adjusted:InputEventMouse)->bool:
 	if original.position!=adjusted.position: return true
 	return original is InputEventMouseMotion and original.relative!=adjusted.relative
 func _adjust_mouse(event:InputEventMouse,viewport:Window,state:MotionState)->void:
-	if is_equal_approx(sensitivity,1.):
+	if is_equal_approx(sensitivity,1.) and not state.pending and not state.warped:
 		state.reset()
 		return
 	var raw:=event.position
@@ -157,59 +175,97 @@ func _adjust_mouse(event:InputEventMouse,viewport:Window,state:MotionState)->voi
 		state.reset()
 		return
 	if event is InputEventMouseButton:
-		# A physical button transition can arrive before the warp feedback
-		# motion. It must hit the position the player actually sees.
-		if state.pending and raw.distance_to(state.raw)<.75:
-			_move_event(event,state.target)
-		elif state.pending and raw.distance_to(state.target)>.75:
-			state.reset()
+		# A click may precede the coalesced window synchronization, or
+		# arrive on either side of its echo. Always use the visible point
+		# if the hardware point matches an outstanding motion/warp.
+		if state.valid or state.pending:
+			var matches:=raw.distance_to(state.raw)<1. or raw.distance_to(state.target)<1.
+			matches=matches or (state.warped and state.warp_target.is_finite() and raw.distance_to(state.warp_target)<1.)
+			if matches or state.pending: _move_event(event,state.target)
+			else: state.synchronize(raw)
+		else: state.synchronize(raw)
+		# Opening a native/embedded popup must start at the hardware
+		# point represented by the click. Reuse the same per-frame
+		# budget; holding or dragging cannot create a warp storm.
+		if event.pressed: _flush_warp(viewport,state)
 		return
 	if not event is InputEventMouseMotion: return
-	if state.pending and state.warped and raw.distance_to(state.target)<.75:
-		# The platform's own warp echo is already our chosen cursor point,
-		# not further hand movement. Do not feed it into sensitivity again.
-		_move_event(event,state.target)
-		event.relative=Vector2.ZERO
-		event.screen_relative=Vector2.ZERO
-		state.pending=false
-		state.warped=false
+	var delta:Vector2=event.relative
+	var base:Vector2=state.target if state.valid or state.pending else raw-delta
+	if state.warped:
+		# The native target is rounded separately from the fractional
+		# logical aim. Exact hardware feedback is never physical gain.
+		var echo:Vector2=state.warp_target if state.warp_target.is_finite() else state.target
+		if raw.distance_to(echo)<.75:
+			_move_event(event,base)
+			event.relative=Vector2.ZERO
+			event.screen_relative=Vector2.ZERO
+			event.velocity=Vector2.ZERO
+			event.screen_velocity=Vector2.ZERO
+			state.valid=true
+			state.raw=raw
+			state.pending=raw.distance_to(base)>.75
+			state.warped=false
+			state.warp_target=Vector2.INF
+			return
+		# A physical movement can be delivered before the warp feedback,
+		# or Godot can coalesce the feedback and first real movement.
+		# A queued old event continues from its own old raw point, not
+		# from the advanced virtual point (which causes backward jitter).
+		var previous_raw:=raw-delta
+		var queued_old:=previous_raw.distance_to(state.raw)<1. and raw.distance_to(state.raw)<maxf(2.,state.raw.distance_to(echo)*.6)
+		if not queued_old:
+			delta=raw-echo
+			state.warped=false
+			state.warp_target=Vector2.INF
+	if delta.is_zero_approx():
+		# Redundant platform events with no physical displacement must
+		# not reset a valid virtual cursor to its pre-warp coordinates.
+		if state.valid and (raw.distance_to(state.raw)<.75 or raw.distance_to(state.target)<.75):
+			_move_event(event,base)
+			event.relative=Vector2.ZERO
+			event.screen_relative=Vector2.ZERO
+			return
+		# A true absolute relocation, re-entry or synthetic absolute test
+		# initializes both coordinate spaces without applying gain.
+		state.synchronize(raw)
 		return
-	if event.relative.is_zero_approx():
-		# Absolute position, re-entry and simulated absolute moves are
-		# synchronization events, never sensitivity-scaled jumps.
-		state.reset()
-		return
-	var base:Vector2=raw-event.relative
-	var relative:Vector2=event.relative
-	if state.pending:
-		base=state.target
-		if state.warped: relative=raw-base
-	var desired:Vector2=base+relative*sensitivity+state.remainder
+	var desired:Vector2=base+delta*sensitivity
 	var upper:=bounds.end-Vector2.ONE
-	var bounded:Vector2=desired.clamp(bounds.position,upper)
-	var target:Vector2=bounded.round().clamp(bounds.position,upper)
-	# Keep fractional movements at slow sensitivity but never accumulate
-	# pressure against the window's edge.
-	state.remainder=bounded-target
+	var target:Vector2=desired.clamp(bounds.position,upper)
+	# Preserve the fractional logical point. Only the displayed native
+	# pixel and eventual OS warp are rounded, so high/low gain changes
+	# cannot accumulate a stale rounding remainder.
 	_move_event(event,target)
 	event.relative=target-base
 	event.screen_relative*=sensitivity
 	event.velocity*=sensitivity
 	event.screen_velocity*=sensitivity
+	state.valid=true
 	state.raw=raw
 	state.target=target
-	state.pending=not target.is_equal_approx(raw)
-	state.warped=false
-	# Warp only the focused game window, never the operating-system
-	# sensitivity or mouse mode. The game-window edge remains escapable.
-	if state.pending and viewport.has_focus() and DisplayServer.get_name()!="headless" and bounds.has_point(viewport.get_mouse_position()):
-		state.warped=true
-		viewport.warp_mouse(target)
+	state.pending=target.distance_to(raw)>.75
 
+func _flush_warp(viewport:Window,state:MotionState)->void:
+	# Synchronize once per rendered frame, AFTER the input queue. Never
+	# synchronously warp for each 1000Hz/8000Hz physical event. Every
+	# adjusted GUI/aim event and the native reticle is still immediate.
+	if not state.pending or state.warped or not state.valid: return
+	var frame:=Engine.get_process_frames()
+	if state.last_warp_frame==frame: return
+	if DisplayServer.get_name()=="headless" or not viewport.has_focus() or not viewport.visible: return
+	var bounds:=viewport.get_visible_rect()
+	if not bounds.has_point(viewport.get_mouse_position()) or not bounds.has_point(state.target): return
+	var target:=state.target.round().clamp(bounds.position,bounds.end-Vector2.ONE)
+	state.warp_source=state.raw
+	state.warp_target=target
+	state.warped=true
+	state.last_warp_frame=frame
+	state.warp_count+=1
+	viewport.warp_mouse(target)
 func _notification(what: int) -> void:
 	if what in [NOTIFICATION_WM_MOUSE_ENTER,NOTIFICATION_WM_MOUSE_EXIT,NOTIFICATION_APPLICATION_FOCUS_IN,NOTIFICATION_APPLICATION_FOCUS_OUT]:
-		_motion_state.reset()
-		for target:PopupReticle in _popup_pointers.values(): target.motion.reset()
+		_reset_all_motion()
 	if what==NOTIFICATION_WM_MOUSE_ENTER:
 		mouse_inside=true
 		if is_inside_tree(): pointer_position=get_viewport().get_mouse_position()
@@ -218,7 +274,7 @@ func _notification(what: int) -> void:
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouse:
-		if not _replaying and not is_equal_approx(sensitivity,1.):
+		if not _replaying and (not is_equal_approx(sensitivity,1.) or _motion_state.pending or _motion_state.warped):
 			var adjusted:InputEventMouse=event.duplicate()
 			_adjust_mouse(adjusted,get_viewport() as Window,_motion_state)
 			if _changed_mouse(event,adjusted):
@@ -251,8 +307,12 @@ func _process(_delta: float) -> void:
 	# Root device polling is a fallback only for frames in which another GUI
 	# or gameplay handler consumed input before our _input. Never replace an
 	# actual event position with a possibly older device sample.
-	if not _received_event and DisplayServer.get_name()!="headless":
+	# The adjusted logical point is authoritative even on frames with
+	# no movement. Polling raw device coordinates while a warp is queued
+	# used to reintroduce the old point and visibly oscillate.
+	if not _received_event and DisplayServer.get_name()!="headless" and (not _motion_state.valid or (is_equal_approx(sensitivity,1.) and not _motion_state.pending and not _motion_state.warped)):
 		pointer_position=get_viewport().get_mouse_position()
+	_flush_warp(get_viewport() as Window,_motion_state)
 	_received_event=false
 	if Input.mouse_mode!=Input.MOUSE_MODE_HIDDEN:
 		Input.mouse_mode=Input.MOUSE_MODE_HIDDEN
@@ -260,7 +320,9 @@ func _process(_delta: float) -> void:
 	for window:Window in _popup_pointers:
 		if not is_instance_valid(window): continue
 		var target:PopupReticle=_popup_pointers[window]
-		if not target.received_event and DisplayServer.get_name()!="headless": target.at=window.get_mouse_position()
+		if not target.received_event and DisplayServer.get_name()!="headless" and (not target.motion.valid or (is_equal_approx(sensitivity,1.) and not target.motion.pending and not target.motion.warped)):
+			target.at=window.get_mouse_position()
+		_flush_warp(window,target.motion)
 		target.received_event=false
 		_place(target,target.at,window.visible and window.get_visible_rect().has_point(target.at))
 

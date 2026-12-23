@@ -1,0 +1,121 @@
+extends SceneTree
+const Rig=preload("res://wardrobe.gd")
+var checks:=0
+var failures:=0
+func check(ok:bool,what:String)->void:
+	checks+=1
+	if not ok:failures+=1;push_error(what)
+func _initialize()->void:run.call_deferred()
+func snap(name:String)->void:
+	if DisplayServer.get_name()=="headless":return
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var path:=OS.get_temp_dir().path_join("knightgame-atease")
+	DirAccess.make_dir_recursive_absolute(path)
+	root.get_texture().get_image().save_png(path.path_join(name+".png"))
+func run()->void:
+	var r:=Rig.new()
+	var sheet:=Image.create_empty(8*46,6*66,false,Image.FORMAT_RGBA8)
+	sheet.fill(Color("21231f"))
+	for weapon in ["sword","mace","spear"]:
+		for left in [false,true]:
+			for heading in 8:
+				for armor in [false,true]:
+					r.look=Rig.DEFAULT.duplicate()
+					r.look.head="nasal" if armor else ""
+					r.look.chest="chestplate" if armor else ""
+					r.look.tunic=true
+					r.look.right_arm="plain_wooden_shield" if left else weapon
+					r.look.left_arm=weapon if left else "plain_wooden_shield"
+					r.render("AtEase",0,heading)
+					var p:Dictionary=r.primary_arm_pose
+					var actual:Vector2=p.ground
+					if left:actual.x=-actual.x-1.
+					var foot:=Vector2i(Rig.ANCHOR)+Vector2i(actual.round())
+					check(r.j.clip=="AtEase" and not r.j.cut and not r.j.guard and not r.j.walk,"Standing noncombat pose")
+					check(absf(p.axis.x)<.001 and (p.axis.y<0. if weapon=="spear" else p.axis.y>0.),"Vertical weapon geometry")
+					var expected:=Rig.SPEAR_STAB_LENGTH if weapon=="spear" else Rig.SWORD_STAB_LENGTH if weapon=="sword" else 26.*.67
+					check(absf(p.axis.length()-expected)<.01,"Weapon length retained")
+					check(r.pixels.get_pixelv(foot).a>0.,"Visible planted contact %s hand=%s heading=%s armor=%s"%[weapon,left,heading,armor])
+					check(p.grip.distance_to(p.elbow)<13. and p.elbow.distance_to(p.shoulder)<13.,"Bent anatomical arm segments")
+					var same:=true
+					var bounds:=r.pixels.get_used_rect()
+					for y in range(bounds.position.y,bounds.end.y):
+						for x in range(bounds.position.x,bounds.end.x):
+							if (r.pixels.get_pixel(x,y).a>0.)!=(r.relief.get_pixel(x,y).a>0.):same=false
+					check(same and bounds.position.y>0 and bounds.end.y<162,"Native pigment/material alignment and no clipping")
+					if armor:
+						var row:int=["sword","mace","spear"].find(weapon)*2+int(left)
+						var crop:=Rect2i(Vector2i(Rig.ANCHOR)-Vector2i(23,60),Vector2i(46,66))
+						sheet.blit_rect_mask(r.pixels,r.pixels,crop,Vector2i(heading*46,row*66))
+					# Returning to guard and idle does not inherit the planted pose.
+					r.render("Guard",1,heading)
+					check(r.j.guard and not r.primary_arm_pose.has("ground"),"Guard remains ordinary active pose")
+					r.render("Idle",0,heading)
+					check(not r.primary_arm_pose.has("ground"),"Normal carry restored")
+	# Inspect held part raster itself (not just combined actor), so the
+	# weapon's exact painted bounds cannot hide floor penetration in boots.
+	for weapon in ["sword","mace","spear"]:
+		for left in [false,true]:
+			for heading in 8:
+				for other in ["shield","buckler","wooden_shield","round_wooden_shield","torch","lantern","","mounted"]:
+					r.look=Rig.DEFAULT.duplicate()
+					r.look.tunic=true
+					r.look.hood="hood_up"
+					r.lantern_mounted=other=="mounted"
+					var equipped:String="" if r.lantern_mounted else other
+					r.look.right_arm=equipped if left else weapon
+					r.look.left_arm=weapon if left else equipped
+					r.render("AtEase",0,heading)
+					check(r.primary==weapon and r.secondary==equipped,"Both weapon and opposite equipment retained")
+					# Compose the same exact native held part directly in the
+					# scratch page; normal bounded frame cache may evict it.
+					var arm_pose:Dictionary=r.primary_arm_pose
+					var axis:Vector2=arm_pose.axis
+					if weapon=="spear":axis/=1.42
+					elif weapon=="mace":axis/=.67
+					r.sheet.fill(Color.TRANSPARENT)
+					r.surface.fill(Color.TRANSPARENT)
+					r.held(weapon,arm_pose.held_anchor,axis,false)
+					var held_bounds:=r.sheet.get_used_rect()
+					check(held_bounds.has_area() and held_bounds.end.y<=Rig.ANCHOR.y,"Exact resting weapon raster stops at ground plane %s %s %s %s %s"%[weapon,left,heading,other,held_bounds])
+					if other in ["torch","lantern"]:check(r.self_light_cores.has(-1 if not left else 1),"Opposite hand retains illuminated equipment")
+					if other=="mounted":check(r.mounted_wick.is_finite(),"Mounted lantern retains wick and pose")
+	r.lantern_mounted=false
+	for heading in 8:
+		r.look.right_arm="torch"
+		r.look.left_arm="plain_wooden_shield"
+		r.render("Idle",0,heading,.2)
+		var digest:=r.pixels.get_data()
+		r.render("AtEase",0,heading,.2)
+		check(r.pixels.get_data()==digest,"Unsupported weapon uses exact normal Idle")
+	var studio=preload("res://sprite_studio.gd").new()
+	studio.model.look=Rig.DEFAULT.duplicate()
+	studio.model.look.head="nasal"
+	root.add_child(studio)
+	await process_frame
+	await process_frame
+	var index:int=studio.motion_values.find("AtEase")
+	check(index>=0,"AtEase is available through actual Sprite Studio motion picker")
+	studio.motion_picker.select(index)
+	studio.motion_picker.item_selected.emit(index)
+	studio.playing=false
+	studio.direction.select(2)
+	studio.direction.item_selected.emit(2)
+	for weapon in ["sword","mace","spear"]:
+		var right_index:int=studio.option_values.right_arm.find(weapon)
+		studio.options.right_arm.select(right_index)
+		studio.options.right_arm.item_selected.emit(right_index)
+		var left_index:int=studio.option_values.left_arm.find("plain_wooden_shield")
+		studio.options.left_arm.select(left_index)
+		studio.options.left_arm.item_selected.emit(left_index)
+		await process_frame
+		await process_frame
+		check(studio.model.j.clip=="AtEase" and studio.model.primary_arm_pose.has("ground"),"Actual Studio renders armed ease "+weapon)
+		await snap("studio-"+weapon)
+	if DisplayServer.get_name()!="headless":
+		var path:=OS.get_temp_dir().path_join("knightgame-atease")
+		sheet.resize(sheet.get_width()*3,sheet.get_height()*3,Image.INTERPOLATE_NEAREST)
+		sheet.save_png(path.path_join("all-directions.png"))
+	print("AtEase native pose audit: ",checks," checks, failures ",failures)
+	quit(failures)

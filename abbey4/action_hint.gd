@@ -1,4 +1,5 @@
 extends RefCounted
+const Menu=preload("res://menu_theme.gd")
 
 # Every gameplay interaction hint shares the same logical 1280x720 corner,
 # independent of world zoom, CRT style, or text length. Menu dialogs stay put.
@@ -13,5 +14,4 @@ static func draw_lines(target:CanvasItem,font:Font,lines:Array,color:Color)->voi
 	for i in lines.size():
 		var text:String=lines[i]
 		var at:=baseline(font,text,lines.size()-1-i)
-		target.draw_string_outline(font,at,text,HORIZONTAL_ALIGNMENT_LEFT,-1,FONT_SIZE,4,Color(0,0,0,.83))
-		target.draw_string(font,at,text,HORIZONTAL_ALIGNMENT_LEFT,-1,FONT_SIZE,color)
+		Menu.draw_native_text(target,font,at,text,FONT_SIZE,color,Color(0,0,0,.83))
