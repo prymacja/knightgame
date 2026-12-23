@@ -977,7 +977,7 @@ func weapon_offset(item: String, axis: Vector2) -> Vector2:
 	match item:
 		"torch": return axis.normalized()*14.
 		"mace": return axis*.67
-		"battle_axe": return axis*.88
+		"battle_axe": return axis*AXE_HAFT_SCALE
 		# Jab already projects farther than a sweep. A slightly shorter
 		# extension factor keeps even the straight north thrust inside the
 		# existing 144×162 native canvas without resizing the visible sprite.
@@ -1056,7 +1056,7 @@ func spear_head_cells(tip:Vector2,dir:Vector2) -> Dictionary:
 # alternating six cuts, recovery and reflected anatomical hand. At rest
 # the edge points down (gravity), never forward along the facing direction.
 func axe_edge_side(dir:Vector2,t:float=-1.) -> float:
-	if j.cut and j.clip in Blade.CLIPS:
+	if j.cut and j.clip in Blade.CLIPS and not (primary=="battle_axe" and t<0. and int(j.frame) in [0,13]):
 		var time:=clampf((float(j.frame)-3.)/6.,0.,1.) if t<0. else t
 		var tangent:=path(j.clip,minf(1.,time+.04),j.fore)-path(j.clip,maxf(0.,time-.04),j.fore)
 		var dot:=dir.orthogonal().dot(tangent)
@@ -1624,6 +1624,18 @@ func draw_mounted_lantern() -> void:
 # north tips slightly right; render() mirrors the entire left-hand pose.
 const SWORD_STAB_LENGTH:=25. # grip to point; pommel extends 3 additional texels
 const SPEAR_STAB_LENGTH:=48.0928 # grip to point; butt extends 8 more
+# The relaxed axe carry is almost level in world space, held nine degrees
+# above the floor rather than pitched steeply down like a sword. Project
+# its constant-length haft through the same .51 ground-depth factor: side
+# views stay nearly horizontal, north/south naturally foreshorten.
+const AXE_CARRY_PITCH:=PI/20.
+# Total haft-to-head reach is now 22.6 native texels, down from 29.88.
+# Retain the native steel head; shorten only its wooden haft.
+const AXE_HAFT_SCALE:=.48
+const AXE_BUTT_LENGTH:=6.
+func axe_carry_axis(fore:Vector2)->Vector2:
+	return (fore*Vector2(1.,.51)*cos(AXE_CARRY_PITCH)+Vector2.UP*sin(AXE_CARRY_PITCH))*26.
+
 func fixed_carry_axis(item:String,fore:Vector2,sword_axis:Vector2) -> Vector2:
 	var direction:=sword_axis.normalized()
 	if item in AIMED_WEAPONS and fore.y<-.99:
@@ -1680,7 +1692,7 @@ func low_thrust_pose(item:String,start:Vector2,rest_grip:Vector2,rest_axis:Vecto
 func draw_axe_weapon(item:String,p:Vector2,axis:Vector2,far:bool)->void:
 	var dir:=axis.normalized()
 	var tip:=p+weapon_offset(item,axis)
-	var heel:=p-dir*(8. if item=="halberd" else 3.)
+	var heel:=p-dir*(8. if item=="halberd" else AXE_BUTT_LENGTH)
 	var socket:=tip-dir*(6. if item=="halberd" else 0.)
 	stroke(heel,socket,"r" if far else "o")
 	stroke(heel,p+dir*2.,"b")
@@ -2069,6 +2081,18 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 	var low_jab:bool=side==1 and j.clip=="Jab" and item in AIMED_WEAPONS
 	if side==1 and item in AIMED_WEAPONS and not j.cut and not raised and not cover_pose and j.clip!="Fall":
 		blade=fixed_carry_axis(item,j.fore,blade)
+	# Preserve real sweep samples 3..9, but transition from/to the same
+	# near-horizontal carry at the start and end of all ordinary cuts.
+	if item=="battle_axe" and not raised and not cover_pose:
+		if j.clip in ["Idle","Walk","Jump"]:
+			blade=axe_carry_axis(j.fore)
+		elif side==1 and j.cut and j.clip in Blade.CLIPS:
+			var action:=smoothstep(0.,3.,j.frame)*(1.-smoothstep(9.,13.,j.frame))
+			if action<1.:
+				var resting:=axe_carry_axis(j.fore)
+				var t:=clampf((j.frame-3.)/6.,0.,1.)
+				var strike:=path(j.clip,t,j.fore)*26.
+				blade=Vector2.from_angle(lerp_angle(resting.angle(),strike.angle(),action))*lerpf(resting.length(),strike.length(),action)
 	if planted:
 		var pose_:=at_ease_arm(item,start)
 		grip=pose_.grip

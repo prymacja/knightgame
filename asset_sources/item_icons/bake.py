@@ -502,10 +502,9 @@ def scroll(g):
     # carved hole: a lit curved lip wraps around a narrow dark crevice.
     g.poly([(3,19),(6,19),(9,20),(11,23),(11,26),(9,29),(5,29),(2,26),(2,22)],PARCHMENT[1])
     g.poly([(3,20),(6,20),(9,22),(10,25),(8,28),(5,28),(3,26),(3,23)],PARCHMENT[4])
-    g.line([(3,21),(6,20),(8,22),(9,25),(7,27),(5,25),(5,23),(7,23),(7,25)],PARCHMENT[2])
-    g.line([(4,21),(6,21),(8,23)],PARCHMENT[5])
-    g.point((6,24),PARCHMENT[1])
-    g.line([(4,27),(6,28),(8,27)],PARCHMENT[3])
+    g.line([(3,23),(3,21),(5,20),(7,21),(9,23),(9,25),(7,27),(5,26),(5,23),(6,22),(7,23),(7,25),(6,25)],PARCHMENT[2])
+    g.line([(4,22),(4,24),(5,26)],PARCHMENT[5])
+    g.line([(5,28),(7,28),(8,27)],PARCHMENT[3])
     # A narrow sealing ribbon physically wraps the barrel, its shadow
     # continuing on the lower face; wax seal sits on the central fulcrum.
     g.poly([(12,11),(14,9),(19,15),(21,17),(18,20),(15,18),(11,14),(11,12)],BLOOD[0])
@@ -514,8 +513,7 @@ def scroll(g):
     g.poly([(13,14),(16,12),(19,13),(21,16),(19,19),(16,20),(13,18),(12,16)],BLOOD[1])
     g.texture([(14,14),(16,13),(19,14),(20,16),(18,18),(15,19),(13,17)],BLOOD,2,4,axis=(.4,.8),grain=.07)
     g.line([(14,15),(16,14),(18,15)],BLOOD[5]);g.point((16,16),BLOOD[1]);g.line([(17,15),(18,17),(16,18)],BLOOD[2])
-    for pt in [(10,18),(11,17),(19,9),(24,7),(20,10),(12,24)]:
-        g.point(pt,PARCHMENT[3])
+    # No disconnected speckling on the exposed roll or its bottom-left edge.
 
 def bandage(g):
     # Chalk/ivory linen, not pristine white plastic: folded rolls have

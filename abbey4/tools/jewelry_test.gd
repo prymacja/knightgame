@@ -22,6 +22,24 @@ func alpha_hash(im:Image)->int:
 		for x in im.get_width():alpha.append(im.get_pixel(x,y).a8)
 	return hash(alpha)
 
+# Four-connected silhouette; intentional surface grain is internal pigment,
+# and unsupported opaque specks cannot silently enter the baked atlas.
+func connected_opaque(im:Image)->bool:
+	var remaining:Dictionary={}
+	for y in range(im.get_height()):
+		for x in range(im.get_width()):
+			if im.get_pixel(x,y).a>0.:remaining[Vector2i(x,y)]=true
+	if remaining.is_empty():return false
+	var seed:Vector2i=remaining.keys()[0]
+	var queue:Array[Vector2i]=[seed]
+	remaining.erase(seed)
+	while not queue.is_empty():
+		var at:Vector2i=queue.pop_back()
+		for delta in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
+			var q:Vector2i=at+delta
+			if remaining.erase(q):queue.append(q)
+	return remaining.is_empty()
+
 func digest(im:Image)->String:
 	var h:=HashingContext.new()
 	h.start(HashingContext.HASH_SHA256)
@@ -80,7 +98,7 @@ func run()->void:
 	var icons:=Art.new()
 	var manifest:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://art/item_icons/jewelry_manifest.json"))
 	var records:Array=manifest.items
-	check(records.size()==171 and Jewel.STONES.size()==27,"Three metals, complete existing gem and stone inventory")
+	check(records.size()==198 and Jewel.STONES.size()==27,"Three metals, complete existing gem and stone inventory")
 	var unique:Dictionary={}
 	var alphas:Dictionary={}
 	var owned:=Gear.new()
@@ -93,14 +111,26 @@ func run()->void:
 		var im:=icon.get_image()
 		var rect:=im.get_used_rect()
 		check(rect.position.x>=2 and rect.position.y>=2 and rect.end.x<=30 and rect.end.y<=30,"Native padded silhouette: "+id)
+		check(connected_opaque(im),"No detached silhouette pixels: "+id)
+		if Jewel.is_ring(id):
+			var no_nubs:=true
+			for y in range(2,30):
+				for x in range(2,30):
+					if im.get_pixel(x,y).a==0.:continue
+					var neighbours:=0
+					for delta in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
+						if im.get_pixelv(Vector2i(x,y)+delta).a>0.:neighbours+=1
+					if neighbours<2:no_nubs=false
+			check(no_nubs,"Rounded ring and thin shoulders have no lone edge tangents: "+id)
 		var d:=digest(im)
 		check(d==rec.rgba_sha256 and not unique.has(d),"Exact independent authored raster: "+id)
 		unique[d]=true
 		var shape:String=id.split("_")[0]
 		if shape=="ring" and id.split("_",false,2).size()==3:shape="cabochon_ring"
 		var a:=alpha_hash(im)
-		if not alphas.has(shape):alphas[shape]=a
-		check(a==alphas[shape],"Same silhouette regardless of stone or metal: "+id)
+		if not id.begins_with("pendant_rope_"):
+			if not alphas.has(shape):alphas[shape]=a
+			check(a==alphas[shape],"Same silhouette regardless of stone or metal: "+id)
 		check(Gear.item_info(id).label==rec.label and Gear.item_info(id).slot=="accessories" and id in Gear.registered_ids() and not Gear.stackable(id),"Unique accessory catalog: "+id)
 		owned.add_to_backpack(id)
 	for metal in Jewel.METALS:
@@ -109,13 +139,24 @@ func run()->void:
 		check(plain.get_pixel(16,15).a==0. and plain.get_pixel(15,4).a==0. and mounted.get_pixel(15,4).a==1.,"Plain wedding band has open aperture and no gem crown: "+metal)
 		for pendant in ["pendant_"+metal,"pendant_"+metal+"_ruby","cross_"+metal]:
 			var im:=icons.icon(pendant).get_image()
-			check(im.get_pixel(26,7).a==0. and im.get_pixel(24,2).a==1. and im.get_pixel(16,14).a==0.,"Separate chain loop reaches upper-right, leaves visible negative space: "+pendant)
+			check(im.get_pixel(26,7).a==0. and im.get_pixel(18,2).a==1. and im.get_pixel(20,8).a==0.,"Oval chain loop reaches upper-right and leaves negative space: "+pendant)
 		var cross:=icons.icon("cross_"+metal).get_image()
-		check(cross.get_pixel(12,28).a==1. and cross.get_pixel(12,29).a==1. and cross.get_pixel(8,24).a==0.,"Latin cross long lower arm: "+metal)
-	check(owned.backpack.size()==171 and Jewel.is_ring("copper_ring") and not Jewel.is_ring("ring_gold_fake"),"Legacy ring recognized; no invalid IDs")
+		check(cross.get_pixel(12,15).a==1. and cross.get_pixel(7,20).a==1. and cross.get_pixel(17,20).a==1. and cross.get_pixel(6,20).a==0. and cross.get_pixel(18,20).a==0. and cross.get_pixel(12,29).a==1. and cross.get_pixel(8,24).a==0.,"Latin cross has three equal 5px arms and elongated 9px lower arm: "+metal)
+	for gem in Jewel.STONES:
+		var id:String="pendant_rope_"+gem
+		var cord:=icons.icon(id).get_image()
+		check(not Jewel.is_ring(id) and cord.get_pixel(18,2).a==1. and cord.get_pixel(20,8).a==0. and cord.get_pixel(11,17).a==1.,"Rope pendant has open chain loop and physical knot: "+id)
+	var cord_loadout:=Gear.new()
+	for i in range(Jewel.STONES.size()):
+		if i>=14:break
+		var id:String="pendant_rope_"+Jewel.STONES[i]
+		cord_loadout.add_to_backpack(id)
+		check(cord_loadout.move_to(id,"accessories",i),"Cord pendants have no type cap: "+id)
+	check(cord_loadout.legal_loadout(),"Fourteen cord pendants are a legal loadout")
+	check(owned.backpack.size()==198 and Jewel.is_ring("copper_ring") and not Jewel.is_ring("ring_gold_fake"),"Legacy ring recognized; no invalid IDs")
 	var saved:=Gear.new()
 	Store.restore_inventory(saved,Store.export_inventory(owned))
-	check(saved.backpack==owned.backpack,"All 171 owned jewelry IDs round-trip")
+	check(saved.backpack==owned.backpack,"All 198 owned jewelry IDs round-trip")
 	for id in Jewel.STONES:check(Gear.MATERIALS.has(id),"Existing specimen preserved: "+id)
 	# Real EQ scroll and all items/caches. Existing non-jewelry registry
 	# precedes jewelry in the item-spawner grid.
@@ -127,7 +168,7 @@ func run()->void:
 	panel.open(saved,false,{})
 	await frames()
 	var cells:Array=panel.grid_cells.filter(func(c):return Jewel.index_of(c.item_id)>=0)
-	check(cells.size()==171 and cells.all(func(c):return c.icon==panel.item_art.icon(c.item_id) and c.texture_filter==CanvasItem.TEXTURE_FILTER_NEAREST),"All real Equipment cells use native jewelry images")
+	check(cells.size()==198 and cells.all(func(c):return c.icon==panel.item_art.icon(c.item_id) and c.texture_filter==CanvasItem.TEXTURE_FILTER_NEAREST),"All real Equipment cells use native jewelry images")
 	var scroll:ScrollContainer=panel.backpack_area.get_child(0)
 	check(scroll.get_v_scroll_bar().max_value>scroll.get_v_scroll_bar().page,"Expanded backpack remains scrollable")
 	panel.close()
@@ -184,6 +225,8 @@ func run()->void:
 		for i in chosen.size():
 			sample.add_to_backpack(chosen[i])
 			sample.move_to(chosen[i],"accessories",i)
+		for gem in ["diamond","sapphire","heliotrope","coral","agate","bezoar","haematite"]:
+			sample.add_to_backpack("pendant_rope_"+gem)
 		for r in records:
 			if str(r.id).begins_with("pendant_silver") or str(r.id) in ["ring_bronze","ring_silver","ring_gold","pendant_bronze","pendant_gold","pendant_gold_turquoise","pendant_bronze_jasper","pendant_gold_topaz"]:
 				sample.add_to_backpack(r.id)

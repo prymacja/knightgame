@@ -201,7 +201,7 @@ func run()->void:
 	check(demo.stage.knight.lantern_mounted and demo.stage.knight.mounted_wick.is_finite(),"World Map draws the mounted actor and preserves the accessory")
 	inventory.set_condition("lantern",.4,false)
 	for i in 180: demo._process(.1)
-	check(inventory.condition_of("lantern")<.4,"Surface travel consumes mounted lantern oil during active play")
+	check(is_equal_approx(inventory.condition_of("lantern"),.4),"Surface travel preserves mounted lantern oil during active play")
 	demo._enter_floor(0)
 	var until:=Time.get_ticks_msec()+10000
 	while not demo._in_floor() and Time.get_ticks_msec()<until: await process_frame

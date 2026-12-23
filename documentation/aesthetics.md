@@ -65,4 +65,5 @@ Use Vermis as the shared direction when references disagree. Choose the referenc
 2. Place it in light and shadow. Check the normal or relief data against the color silhouette and inspect corners for light leaks.
 3. Check wear at zero and at the default setting. The zero setting should remove optional procedural debris and growth.
 4. Toggle CRT and vary camera distance, brightness, saturation and dithering. Check readability, stable pixel placement and preserved black levels.
-5. Update [the change log](update-log.md) when committing work. If the intended appearance changes, update this guide and the relevant source reference.
+5. Inspect the native sprite alpha channel and perimeter at nearest-neighbor magnification. Every opaque pixel should have a visual purpose: remove accidental detached components, one-pixel spikes and edge debris, unless intentionally depicting a separate object, spark or naturally jagged material. Keep wear and grain inside the intended silhouette instead of adding random floating pixels.
+6. Update [the change log](update-log.md) when committing work. If the intended appearance changes, update this guide and the relevant source reference.

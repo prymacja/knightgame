@@ -72,7 +72,7 @@ static func marker_reach(weapon:String) -> float:
 	match weapon:
 		"spear": return 132.
 		"mace": return 56.
-		"battle_axe": return 72.
+		"battle_axe": return 51.2
 		"halberd": return 132.
 	return REACH
 

@@ -4,6 +4,7 @@ Run with Python + Pillow from the repository root.
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 import json, hashlib, math
+from functools import lru_cache
 
 ROOT = Path(__file__).resolve().parents[2]
 ART = ROOT / "abbey4/art/item_icons"
@@ -147,125 +148,258 @@ def stone_face(img,cx,cy,rx,ry,stone):
         px,py=round(cx-rx*.35),round(cy-ry*.37)
         shade(img,px,py,accent if kind in {"clear","honey","warm","pyrite","iron"} else r[3])
 
-def ring_band(img, metal, stone=False):
-    """Three-quarter view of a real annular band. A visible lip and
-    inside wall are related by a single projected extrusion; the aperture
-    remains open. Plain rings have no bezel or protruding crown."""
-    r=METALS[metal]
-    cx,cy=16.0,18.3 if stone else 15.0
-    rx,ry=(12.7,8.2) if stone else (13.0,9.3)
-    # Tilt the major axis slightly away from the viewer, not a front-on O.
-    ca,sa=.9781,-.2079
-    def uv(x,y,z):
-        dx,dy=x-cx,y-cy-z
-        return (dx*ca+dy*sa)/rx,(-dx*sa+dy*ca)/ry
-    def annular(x,y,z):
-        u,v=uv(x,y,z)
-        return u*u+v*v<=1 and (u/.76)**2+(v/.70)**2>=1
-    # Solid outer wall and inside wall are the exact visible extrusion of
-    # the annulus. Back wall is darker than the near polished band.
-    for z in (3,2,1,0):
-        for y in range(2,30):
-            for x in range(2,30):
-                if not annular(x,y,z):continue
-                u,v=uv(x,y,z)
-                d=(u/.76)**2+(v/.70)**2
-                if z:
-                    t=3+int(u<-.38)-int(u>.50)
-                    if v<-.05:t=1+int(u<-.4)
-                    if z==3:t=max(0,t-1)
-                else:
-                    t=3+int(u+v<-.3)-int(u+v>.65)
-                    # Bright narrow upper-left rim and dark far inside hem.
-                    if d<1.38:t=1+int(v<0)+int(u<-.65)
-                    elif u*u+v*v>.78:t=2+int(u+v<0)+int(u+v<-.55)
-                    if v>.35 and -.62<u<-.12:t=5 if (x+y)%6 else 4
-                    if v<-.45 and -.45<u<.25:t=4
-                if hash2(x,y)==2 and t not in (0,5):t-=1
-                shade(img,x,y,r[max(0,min(t,5))])
-
+@lru_cache(maxsize=6)
+def ring_band(metal, mounted=False):
+    """Native ray cast through a rounded, solid annular band. All pixels
+    come from the closest visible surface; inner wall and near outer wall
+    cannot accidentally share arbitrary painted reflections."""
+    img=Image.new("RGBA",(32,32))
+    ramp=METALS[metal]
+    cx,cy=16.,18.1 if mounted else 15.8
+    # Camera elevated over the ring, plus the same slight screen roll
+    # established for the inventory shape. Actual band cross-section.
+    angle=math.radians(49 if mounted else 44)
+    st,ct=math.sin(angle),math.cos(angle)
+    rot=math.radians(-12)
+    sa,ca=math.sin(rot),math.cos(rot)
+    rad=11.15 if mounted else 11.35
+    rw=1.55 if mounted else 1.65
+    height=2.55 if mounted else 2.95
+    bevel=1.0
+    def coords(x,y,z):
+        u=(x-cx)*ca+(y-cy)*sa
+        V=-(x-cx)*sa+(y-cy)*ca
+        v=V*ct+z*st
+        h=-V*st+z*ct
+        return u,v,h
+    def sdf(x,y,z):
+        u,v,h=coords(x,y,z)
+        A=abs(math.hypot(u,v)-rad)-rw+bevel
+        B=abs(h)-height+bevel
+        return math.hypot(max(A,0),max(B,0))+min(max(A,B),0)-bevel
+    def normalize(x,y,z):
+        mag=math.sqrt(x*x+y*y+z*z) or 1
+        return x/mag,y/mag,z/mag
+    # Metallic directional reflections: a large upper-left softbox, a
+    # skinny bright window in it, and muted lower/back environment. The
+    # far inner wall reflects from its own normal and is self-shadowed.
+    L=normalize(-.55,-.58,.60)
+    S=normalize(-.43,-.40,.80)
+    F=normalize(-.52,.62,.60)
+    for y in range(2,30):
+        for x in range(2,30):
+            z=18.
+            while z>=-18.:
+                dist=sdf(x,y,z)
+                if dist<.025:break
+                z-=max(.09,dist*.75)
+            if z<-18.:continue
+            u,v,h=coords(x,y,z)
+            nx,ny,nz=normalize(sdf(x+.02,y,z)-sdf(x-.02,y,z),
+                               sdf(x,y+.02,z)-sdf(x,y-.02,z),
+                               sdf(x,y,z+.02)-sdf(x,y,z-.02))
+            nr=math.hypot(u,v)
+            # Reflected viewing direction in the same fixed light frame.
+            rx,ry,rz=2*nz*nx,2*nz*ny,2*nz*nz-1
+            env=max(0,rx*L[0]+ry*L[1]+rz*L[2])
+            spec=max(0,rx*S[0]+ry*S[1]+rz*S[2])
+            diffuse=max(0,nx*L[0]+ny*L[1]+nz*L[2])
+            # Bright and dark panels in the environment reflect as long,
+            # physically oriented ribbons around the curved surface.
+            reflection=.15+.29*env**1.5+.17*diffuse+.64*spec**16
+            reflection+=.11 if ry<-.45 and rz>-.35 else 0
+            fill=max(0,rx*F[0]+ry*F[1]+rz*F[2])
+            reflection+=.29*fill**1.5+.45*fill**10
+            reflection-=.13 if abs(ry)<.12 and rz<.5 else 0
+            # The back inside face is exposed but shadowed by the rim;
+            # own geometry casts shadow in the main light direction.
+            blocker=False
+            for k in (0.6,1.2,2.1,3.8,5.5,8.,11.):
+                if sdf(x+L[0]*k,y+L[1]*k,z+L[2]*k)<-.08:
+                    blocker=True;break
+            if blocker:reflection*=.53
+            if nr<rad and h<.4:reflection*=.84
+            t=min(5,max(0,int(reflection*6.)))
+            if hash2(x,y)==2 and 1<t<5:t-=1
+            shade(img,x,y,ramp[t])
+    # Remove a one-texel projection tangent that otherwise produces a
+    # connected but visually stray peak at the upper or lower rim.
+    alpha=img.getchannel("A")
+    for y in range(2,30):
+        for x in range(2,30):
+            if alpha.getpixel((x,y)) and sum(bool(alpha.getpixel((x+dx,y+dy))) for dx,dy in ((1,0),(-1,0),(0,1),(0,-1)))<=1:
+                img.putpixel((x,y),(0,0,0,0))
+    return img
 def ring(metal,stone=""):
     r=METALS[metal]
-    img=Image.new("RGBA",(32,32))
-    ring_band(img,metal,bool(stone))
+    img=ring_band(metal,bool(stone)).copy()
     if not stone:
         return img
-    # The cabochon rises above the far side of the shank. Tapered shoulders
-    # join the real curved band, and the bezel's lower side remains visible
-    # beneath the dome. This gives it physical depth rather than a gem
-    # flattened onto a front-view ring.
+    # Tapered slender shoulders stay inside the rounded shank's envelope;
+    # small curves bend upward into the socket. Avoid heavy triangular
+    # wings or any protruding lone pixel at either side of the crown.
     d=ImageDraw.Draw(img)
-    d.polygon([(5,13),(6,10),(10,8),(20,8),(24,11),(26,14),
-               (24,17),(21,15),(18,14),(12,14),(9,17),(6,19)],
-              fill=rgb(r[1]))
-    d.polygon([(5,13),(8,11),(10,11),(12,13),(9,16),(7,18),(6,17)],
-              fill=rgb(r[3]))
-    d.polygon([(20,10),(23,11),(25,13),(25,15),(23,16),(20,13)],
+    d.polygon([(7,13),(9,10),(11,10),(12,12),(10,15),(8,17),(7,17)],
               fill=rgb(r[2]))
-    d.line([(6,13),(8,12),(10,12)],fill=rgb(r[4]))
-    d.line([(23,12),(24,13)],fill=rgb(r[3]))
-    # Bezel is an oval setting with a rolled upper lip and an extruded wall.
-    metal_face(img,15.2,10.7,8.5,6.6,r)
-    metal_face(img,15.2,8.3,8.5,6.3,r)
+    d.polygon([(20,11),(22,10),(24,12),(25,15),(24,16),(22,13)],
+              fill=rgb(r[2]))
+    d.line([(8,13),(9,12),(10,12)],fill=rgb(r[4]))
+    d.line([(23,12),(24,14)],fill=rgb(r[3]))
+    # A thin cast bezel surrounds the domed stone; the return wall is
+    # minimized and its reflected strip runs along the actual rim.
+    metal_face(img,15.2,10.1,7.9,5.9,r)
+    metal_face(img,15.2,8.3,8.15,6.15,r)
     for y in range(3,16):
-        for x in range(6,25):
-            if ellipse(x,y,15.2,10.7,8.5,6.6)<=1 and ellipse(x,y,15.2,8.3,8.5,6.3)>1:
+        for x in range(7,24):
+            if ellipse(x,y,15.2,10.1,7.9,5.9)<=1 and ellipse(x,y,15.2,8.3,8.15,6.15)>1:
                 shade(img,x,y,r[2+int(x<13)-int(x>19)])
     stone_face(img,15.2,8.0,6.7,5.6,stone)
-    # Antique reflected metal lip, with the brightest cluster at the
-    # upper-left and enough return on the lower-right to read at 2x.
+    # Highlight only already occupied metal pixels.
     for x,y,t in [(9,5,4),(10,4,5),(11,3,4),(12,3,4),
                   (9,10,3),(10,12,4),(11,13,4),(19,13,2),(22,10,2)]:
-        shade(img,x,y,r[t])
+        if img.getpixel((x,y))[3] and ellipse(x,y,15.2,8.0,6.7,5.6)>1:
+            shade(img,x,y,r[t])
+    alpha=img.getchannel("A")
+    for y in range(2,30):
+        for x in range(2,30):
+            if alpha.getpixel((x,y)) and sum(bool(alpha.getpixel((x+dx,y+dy))) for dx,dy in ((1,0),(-1,0),(0,1),(0,-1)))<=1:
+                img.putpixel((x,y),(0,0,0,0))
     return img
 
-def chain(img,r):
+CHAIN_PATH=[(12,15),(9,12),(8,9),(9,6),(13,3),(18,2),(24,3),(28,5),
+            (28,8),(27,11),(25,13),(21,15),(17,16),(13,15)]
+ROPE=("493b2c","786244","a68c62","c7a77b")
+
+def chain(img,r,rope=False):
+    """Loose tilted oval necklace loop, resting beyond a front-readable
+    pendant. Tiny alternating link edges versus rough plant fiber."""
     draw=ImageDraw.Draw(img)
-    # The disk lies on the lower left of the table, with a loose oblong
-    # chain loop well away in the upper-right. Its narrow connecting
-    # length leaves clear negative space between loop and pendant.
-    pts=[(13,15),(14,12),(16,10),(17,6),(20,3),(24,2),(28,3),
-         (28,6),(27,9),(25,11),(21,12),(17,11),(15,12),(13,15)]
-    draw.line(pts,fill=rgb(r[1]),width=2)
+    pts=CHAIN_PATH
+    if rope:
+        draw.line(pts,fill=rgb(ROPE[0]),width=2)
+        draw.line(pts,fill=rgb(ROPE[2]),width=1)
+        for i,(x,y) in enumerate(pts):
+            shade(img,x,y,ROPE[3 if i%3==0 else 1])
+        for x,y,t in [(12,15,2),(11,16,2),(12,17,0),(13,16,3),(14,17,1),
+                      (12,18,3),(11,19,2),(13,18,0)]:
+            shade(img,x,y,ROPE[t])
+        return
+    draw.line(pts,fill=rgb(r[0]),width=2)
     draw.line(pts,fill=rgb(r[3]),width=1)
+    # Opposing thin link edges and intermittent pinpoint reflections.
     for i,(x,y) in enumerate(pts):
         shade(img,x,y,r[4 if i%2==0 else 2])
-        if i not in (0,len(pts)-1) and x<29 and y<29:
+        if i not in (0,len(pts)-1) and x<28 and y<29:
             shade(img,x+1,y,r[2])
-    for x,y,t in [(12,15,4),(13,14,4),(14,15,2),(14,16,1),
+    for x,y,t in [(11,14,4),(12,14,3),(13,15,2),(14,16,1),
                   (13,17,3),(12,17,3),(11,16,2)]:
         shade(img,x,y,r[t])
+
+def disk_face(img,metal,stone=""):
+    """Circular front-facing disk. A small right/lower side return, then
+    a matching bevel and darker inside hem; never an oblique flattened oval."""
+    r=METALS[metal]
+    cx,cy=10.4,21.5
+    rx,ry=8.3,7.9
+    for y in range(2,30):
+        for x in range(2,30):
+            d=ellipse(x,y,cx+.7,cy+.65,rx,ry)
+            if d<=1:shade(img,x,y,r[1 if x>cx else 2])
+    for y in range(2,30):
+        for x in range(2,30):
+            u,v=(x-cx)/rx,(y-cy)/ry
+            d=u*u+v*v
+            if d>1:continue
+            # Round lip normal and light on the left-facing metal edge.
+            near=math.sqrt(d)
+            key=-(u*.67+v*.74)
+            if near>.80:
+                t=4 if key>.32 else 2 if key>-.35 else 1
+                if key>.72 and .82<near<.99:t=5
+            elif near>.68:t=2 if key>.14 else 3
+            else:
+                t=3+int(key>.35)-int(key<-.30)
+                if hash2(x,y) in (0,5):t-=1
+            shade(img,x,y,r[t])
+    if stone:
+        stone_face(img,cx,cy,6.35,6.15,stone)
+        # Clear crystals retain the stones' established palettes, but the
+        # presentation is now a front-facing cut with discernible facets.
+        _,colors,accent,kind=STONES[stone]
+        if kind=="clear":
+            d=ImageDraw.Draw(img)
+            d.polygon([(7,17),(10,16),(13,17),(11,20),(8,20)],fill=rgb(colors[3]))
+            d.polygon([(13,17),(15,19),(15,23),(11,21)],fill=rgb(colors[1]))
+            d.polygon([(8,20),(11,20),(13,24),(9,26),(6,23)],fill=rgb(colors[2]))
+            d.polygon([(11,21),(15,23),(13,26),(9,26)],fill=rgb(colors[1]))
+            d.line([(7,18),(9,17)],fill=rgb(accent))
+    else:
+        for x,y,t in [(7,18,4),(7,19,4),(9,17,4),(10,18,3),(12,24,2)]:
+            shade(img,x,y,r[t])
 
 def pendant(metal,stone="",cross=False):
     r=METALS[metal]
     img=Image.new("RGBA",(32,32))
     chain(img,r)
     if cross:
-        # A true Latin cross: the arm below the crossbar is more than
-        # twice the length above it. Keep the existing shared bail.
+        # Standard Latin cross. From the center (12,20), the three
+        # shorter arms terminate five texels away (top, left, right);
+        # the lower arm extends nine texels. The chain eyelet above
+        # the upright is deliberately separate from the top arm.
         d=ImageDraw.Draw(img)
-        d.polygon([(11,16),(14,16),(15,17),(15,19),(19,19),(20,20),
-                   (20,22),(15,22),(15,28),(14,29),(11,29),(10,28),
-                   (10,22),(6,22),(5,21),(5,19),(10,19),(10,17)],
-                   fill=rgb(r[0]))
-        d.polygon([(11,17),(14,17),(14,20),(19,20),(19,21),(14,21),
-                   (14,28),(11,28),(11,21),(6,21),(6,20),(11,20)],fill=rgb(r[3]))
-        d.line([(11,17),(11,19),(6,19)],fill=rgb(r[4]))
-        d.line([(11,22),(11,28),(13,28)],fill=rgb(r[4]))
-        d.line([(14,19),(19,19)],fill=rgb(r[4]))
-        for x,y in [(13,18),(13,24),(13,26),(18,21)]:shade(img,x,y,r[2])
+        d.polygon([(11,15),(13,15),(14,16),(14,18),(17,18),(17,21),
+                   (14,21),(14,28),(13,29),(11,29),(10,28),(10,21),
+                   (7,21),(7,18),(10,18),(10,16)],fill=rgb(r[0]))
+        d.polygon([(11,16),(13,16),(13,19),(16,19),(16,20),(13,20),
+                   (13,28),(11,28),(11,20),(8,20),(8,19),(11,19)],fill=rgb(r[3]))
+        d.line([(11,15),(11,18),(8,18)],fill=rgb(r[4]))
+        d.line([(11,21),(11,28),(12,28)],fill=rgb(r[4]))
+        d.line([(14,18),(16,18)],fill=rgb(r[4]))
+        for x,y in [(13,17),(13,24),(13,26),(16,20)]:shade(img,x,y,r[2])
         shade(img,12,20,r[5])
     else:
-        metal_face(img,12.0,23,9.3,6.9,r)
-        metal_face(img,12.0,22.0,8.4,6.25,r)
-        metal_face(img,12.0,22.0,7.3,5.15,r)
-        if stone:
-            stone_face(img,12.0,22.0,7.3,5.15,stone)
-        else:
-            for x,y in [(8,21),(9,20),(10,19),(11,19),(9,23)]:
-                shade(img,x,y,r[4 if (x+y)%2 else 3])
+        disk_face(img,metal,stone)
     return img
 
+# A rough undrilled mounting is not a miniature metal amulet: it is a
+# naturally shaped specimen with a neck/hole and cord knotted through it.
+# Six natural silhouettes distinguish crystal cuts, smooth pebbles, lumps,
+# flat mineral fragments and branching coral without any metal bezel.
+RAW_SHAPES={
+    "clear":[(11,15),(15,17),(17,22),(14,28),(8,29),(4,24),(4,19),(7,16)],
+    "honey":[(11,16),(15,18),(17,22),(15,27),(10,29),(5,26),(4,21),(7,18)],
+    "agate":[(11,16),(15,17),(17,21),(16,25),(13,28),(7,27),(4,23),(5,19)],
+    "grain":[(11,16),(13,17),(17,20),(18,25),(14,28),(8,29),(4,26),(3,21),(6,18)],
+    "coral":[(11,16),(13,18),(13,20),(16,18),(17,21),(14,24),(15,28),(12,29),
+             (10,25),(7,26),(4,23),(4,21),(7,20),(8,22),(10,18)],
+    "rock":[(11,16),(16,18),(18,22),(15,27),(10,29),(5,27),(4,24),(3,20),(7,17)]
+}
+def bare_pendant(stone):
+    img=Image.new("RGBA",(32,32))
+    chain(img,None,True)
+    _,r,accent,kind=STONES[stone]
+    form=kind if kind in RAW_SHAPES else "clear" if kind in ("pyrite","iron","hematite","flint") else "rock"
+    points=RAW_SHAPES[form]
+    d=ImageDraw.Draw(img)
+    d.polygon(points,fill=rgb(r[0]))
+    mask=Image.new("1",(32,32))
+    ImageDraw.Draw(mask).polygon(points,fill=1)
+    gem=Image.new("RGBA",(32,32))
+    stone_face(gem,10.6,22.0,8.0,7.4,stone)
+    for y in range(15,30):
+        for x in range(3,19):
+            if mask.getpixel((x,y)) and gem.getpixel((x,y))[3]:
+                img.putpixel((x,y),gem.getpixel((x,y)))
+    if form=="clear":
+        d.polygon([(7,17),(11,16),(14,18),(11,20),(6,21)],fill=rgb(r[3]))
+        d.polygon([(14,18),(16,22),(12,27),(11,22)],fill=rgb(r[1]))
+        d.line([(6,19),(9,17)],fill=rgb(accent if kind=="clear" else r[2]))
+    # A short, irregular knot over the neck or drilled hole retains
+    # several exposed rope pixels and contrasting tan fiber.
+    for x,y,t in [(11,15,1),(12,16,3),(11,17,2),(12,18,0),
+                  (13,17,2),(14,18,1),(11,19,2),(12,19,3)]:
+        shade(img,x,y,ROPE[t])
+    return img
 def all_items():
     for metal in METALS:
         price={"bronze":3,"silver":5,"gold":9}[metal]
@@ -277,6 +411,11 @@ def all_items():
             premium=3 if gem in {"diamond","ruby","emerald","sapphire","amethyst","topaz"} else 1
             yield f"ring_{metal}_{gem}",f"{title} {name.lower()} ring",price+premium,ring(metal,gem)
             yield f"pendant_{metal}_{gem}",f"{title} {name.lower()} amulet",price+premium,pendant(metal,gem)
+
+    # Appended, preserving every legacy metal jewelry atlas index.
+    for gem,(name,*_) in STONES.items():
+        price=4 if gem in {"diamond","ruby","emerald","sapphire","amethyst","topaz"} else 2
+        yield f"pendant_rope_{gem}",f"{name} cord pendant",price,bare_pendant(gem)
 
 def main():
     items=list(all_items())

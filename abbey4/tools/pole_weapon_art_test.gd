@@ -51,7 +51,7 @@ func run()->void:
 		var icon:=Pole.icon_image(item)
 		var rect:=icon.get_used_rect()
 		check(rect.position.x>=1 and rect.position.y>=1 and rect.end.x<=31 and rect.end.y<=31,"EQ native icon no clipping "+item)
-		check(rect.size.x>=(23 if item=="halberd" else 20) and rect.size.y>=(23 if item=="halberd" else 19) and solid_count(icon)>65,"EQ icon fills slot "+item)
+		check(rect.size.x>=(23 if item=="halberd" else 16) and rect.size.y>=(23 if item=="halberd" else 14) and solid_count(icon)>(65 if item=="halberd" else 50),"EQ icon fills slot "+item)
 		check(item in Gear.HANDS,"Registered hand selector "+item)
 		var tex:=icons.icon(item)
 		check(tex!=null and tex.get_image().get_data()==icon.get_data(),"Actual EQ icon is identical to authored native pixels "+item)
@@ -74,7 +74,7 @@ func run()->void:
 							check(absf(pose.axis.length()-Rig.SPEAR_STAB_LENGTH)<.001 and pose.held_anchor+Vector2.DOWN*8.==pose.ground,"Halberd shaft has the same length and its butt sits on the floor")
 						if hand:ground.x=-ground.x-1.
 						check(r.pixels.get_pixelv(Rig.ANCHOR+Vector2i(ground.round())).a>0.,"Native ground contact "+item)
-						var axis:Vector2=pose.axis/(1.42 if item=="halberd" else .88)
+						var axis:Vector2=pose.axis/(1.42 if item=="halberd" else Rig.AXE_HAFT_SCALE)
 						r.sheet.fill(Color.TRANSPARENT);r.surface.fill(Color.TRANSPARENT)
 						r.held(item,pose.held_anchor,axis,false)
 						check(r.sheet.get_used_rect().end.y<=Rig.ANCHOR.y+roundi(ground.y)+1,"Cutting corner or shaft butt stops exactly on ground plane")
@@ -118,6 +118,36 @@ func run()->void:
 					check(r.tip_only_sweep and solid_count(r.sweep_pigments)>solid_count(r.spark),"Charged axe uses broader wake only")
 					if not hand:crop_at(r,contact,idx*4+3,heading,true)
 					r.charged_mace=false
+	check(absf((26.*Rig.AXE_HAFT_SCALE+Rig.AXE_BUTT_LENGTH+float(Pole.AXE_FORWARD))/(26.*.88+7.)-.75)<.02,"Axe shortened by one quarter with unchanged steel head")
+	check(Rig.AXE_BUTT_LENGTH>=6. and Rig.AXE_BUTT_LENGTH>26.*Rig.AXE_HAFT_SCALE*.4,"Balanced grip leaves roughly one third of wooden haft behind the hand")
+	# The relaxed carry comes from one physical pitch, not a tilted sword
+	# frame. Audit every walk/idle frame and both transitions into each cut.
+	for hand in [false,true]:
+		for heading in 8:
+			r.look=Rig.DEFAULT.duplicate()
+			r.look.tunic=true
+			r.look.right_arm="plain_wooden_shield" if hand else "battle_axe"
+			r.look.left_arm="battle_axe" if hand else "plain_wooden_shield"
+			for clip in ["Idle","Walk","Jump"]:
+				for frame in Rig.CLIPS[clip]:
+					r.render(clip,frame,heading)
+					var pose:Dictionary=r.primary_arm_pose
+					var axis:Vector2=pose.axis
+					var fore:Vector2=r.j.fore
+					var expected:=Vector2(fore.x*cos(Rig.AXE_CARRY_PITCH),fore.y*.51*cos(Rig.AXE_CARRY_PITCH)-sin(Rig.AXE_CARRY_PITCH))*26.*Rig.AXE_HAFT_SCALE
+					check(axis.is_equal_approx(expected),"Fixed pitch and true directional projection of axe carry")
+					if heading in [0,4]:check(absf(axis.y/axis.x)<.2,"Side-view weapon is almost horizontal")
+					r.sheet.fill(Color.TRANSPARENT);r.surface.fill(Color.TRANSPARENT)
+					r.held("battle_axe",pose.grip,axis/Rig.AXE_HAFT_SCALE,false)
+					check(r.sheet.get_used_rect().end.y<=Rig.ANCHOR.y,"Entire carried axe clear of ground in %s hand %s heading %s frame %s"%[clip,hand,heading,frame])
+					var heel:=Rig.ANCHOR+Vector2i((Vector2(pose.grip)-axis.normalized()*Rig.AXE_BUTT_LENGTH).round())
+					check(r.sheet.get_pixelv(heel).a>0.,"Six native pixels of shaft behind grip")
+			for clip in Blade.CLIPS:
+				for frame in [0,13]:
+					r.render(clip,frame,heading)
+					var carry:Vector2=r.axe_carry_axis(r.j.fore)*Rig.AXE_HAFT_SCALE
+					check(r.primary_arm_pose.axis.is_equal_approx(carry),"Cut returns to matching carry, no visual snap")
+					check(carry.normalized().orthogonal().y*r.axe_edge_side(carry.normalized())>=-.01,"Blade remains down at start/end of swing")
 	# The complete head-only slash collision area and visible pigment
 	# must both exceed the ordinary narrow spear-head sweep.
 	for heading in 8:
@@ -128,9 +158,14 @@ func run()->void:
 			r.render("Across",9,heading)
 			areas[weapon]=head_count(r.tip_motion_regions(3,9))
 			inks[weapon]=solid_count(r.sweep_pigments)
-		for weapon in ["halberd","battle_axe"]:
-			check(areas[weapon]>areas.spear,"Slash contact area larger than spear %s %s: %s"%[weapon,heading,areas])
-			check(inks[weapon]>inks.spear,"Slash trail larger than spear %s %s: %s"%[weapon,heading,inks])
+		# The shorter axe has a tighter arc; its head itself is wider than
+		# the spear and all chronological contacts remain its exact pixels.
+		check(areas.halberd>areas.spear and inks.halberd>inks.spear,"Halberd broad slash remains larger than spear")
+		check(areas.battle_axe>300 and inks.battle_axe>180,"Short axe retains a substantial real sweep and matching visible trail")
+		var unit:=Vector2.from_angle(heading*TAU/8.)
+		var spear_cells:=r.spear_head_cells(Vector2.ZERO,unit)
+		var axe_cells:=Pole.head_cells("battle_axe",Vector2.ZERO,unit,1.)
+		check(axe_cells.size()>spear_cells.size()*2,"Short axe retains a much broader physical striking head than spear")
 	# Torch masks follow the same head, not trailing tongues.
 	r.look=Rig.DEFAULT.duplicate();r.look.right_arm="torch";r.look.left_arm="shield"
 	r.render("Across",7,0)

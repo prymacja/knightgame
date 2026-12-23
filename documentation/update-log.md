@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-23T23:39:44+01:00
+
+Re-rendered ring bands from native projected rounded metal geometry and specular reflections, narrowed gem-setting shoulders, rebuilt front-facing pendant bezels and chain loops with correct Latin-cross proportions, and added 27 unmounted gemstone cord pendants. All 198 jewelry icons have clean connected alpha silhouettes, save-safe unique IDs and native inventory cells. Cleaned sealed-scroll corner pixels; added an alpha/perimeter inspection rule to the art checklist. Shortened battle-axe total length by about 25%, extended six native shaft pixels behind the grip, and moved normal carry to near-horizontal; all attacks, visible contact geometry, inventory icon and reach marker reflect the shorter shaft. Bishop vestments share the tunic shoulder fit with monk habits, preserving cuff flare and embroidery. Updated the older mounted-lantern regression to expect preservation of oil above ground in accordance with the preceding user-requested change.
+
+Affected paths: abbey4/wardrobe.gd, blade.gd, pole_weapon_art.gd, equipment_data.gd, jewelry_art.gd, garment_art.gd, item art atlases and bake sources, tools/, Play.ps1, documentation/.
+
 ## 2026-12-23T23:27:47+01:00
 
 Reworked single-sided axe and reference-based halberd heads to turn their blades downward in carry and follow the swing during attacks. Grounded full-length polearms and corrected At Ease shield layers in both hands and eight directions. Rebuilt 171 jewelry icons around plain wedding bands and rounded gem settings, revised diagonal chains, elongated Christian crosses in icons and native clothing, standardized weapon icon angle and remade sealed scroll. EQ and hiring portraits use normal ready poses, non-knight hover panes are compact and row-aligned, town hire offers exactly match all three wandering knights (recruits leave the wandering pool and retain saved crests), village offers exclude knights. Settings keeps a consistent frame across tabs, Studio uses one fixed pixel pitch. Lit torches and lanterns consume condition only underground, monk shoulders use the tunic cut, and wilderness trees use complete smooth opacity with silhouette-projected shadows and fixed daytime lighting. Added focused ground-light/habit regression plus expanded direction, icon, UI, roster and wilderness tests.

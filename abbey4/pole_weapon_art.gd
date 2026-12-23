@@ -64,8 +64,8 @@ static func _shaft(image:Image,a:Vector2,b:Vector2,width:int) -> void:
 
 static func icon_image(item:String) -> Image:
 	var image:=Image.create_empty(32,32,false,Image.FORMAT_RGBA8)
-	var shaft_end:=Vector2(2,29) if item=="halberd" else Vector2(3,28)
-	var tip:=Vector2(28,3) if item=="halberd" else Vector2(21,10)
+	var shaft_end:=Vector2(2,29) if item=="halberd" else Vector2(6,25)
+	var tip:=Vector2(28,3) if item=="halberd" else Vector2(18,13)
 	var axis:=shaft_end.direction_to(tip)
 	_shaft(image,shaft_end,tip-axis*5. if item=="halberd" else tip,2)
 	# Slightly worn butt band and leather grip, with no black frame.

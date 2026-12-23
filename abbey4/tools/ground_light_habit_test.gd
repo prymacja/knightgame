@@ -97,9 +97,11 @@ func run()->void:
 			var w:int=Rig.CHEST[row]
 			if profile and w>2: w-=1
 			check(Art.width_at("habit_black",row,profile)==w,"Monk body has tunic width at row %d"%row)
+			check(Art.width_at("bishop_vestments",row,profile)==w,"Bishop body has tunic width at row %d"%row)
 	# Upper garment width is measured on the very same rig and joints.
 	var tunic:=Rig.new()
 	var habit:=Rig.new()
+	var bishop:=Rig.new()
 	var naked_gear:=Gear.new()
 	naked_gear.body.head=""
 	naked_gear.body.chest=""
@@ -109,21 +111,30 @@ func run()->void:
 	tunic.equip(naked_gear.body)
 	naked_gear.body.under="habit"
 	habit.equip(naked_gear.body)
+	naked_gear.body.under="bishop_vestments"
+	bishop.equip(naked_gear.body)
 	for h in range(8):
 		for pose in [["Idle",0],["Walk",3]]:
 			tunic.render(pose[0],pose[1],h)
 			habit.render(pose[0],pose[1],h)
+			bishop.render(pose[0],pose[1],h)
 			var a:=tunic.pixels
 			var b:=habit.pixels
+			var c:=bishop.pixels
 			var center:=Vector2i(Rig.ANCHOR)+Vector2i(tunic.j.torso.round())
 			var same:=true
+			var bishop_same:=true
 			for y in range(center.y-3,center.y+1):
 				var aw:=0
 				var bw:=0
+				var cw:=0
 				for x in range(center.x-12,center.x+13):
 					aw+=int(a.get_pixel(x,y).a>.5)
 					bw+=int(b.get_pixel(x,y).a>.5)
+					cw+=int(c.get_pixel(x,y).a>.5)
 				same=same and bw<=aw+1
+				bishop_same=bishop_same and cw<=aw+1
 			check(same,"Habit shoulders no broader than tunic %s %d"%[pose[0],h])
+			check(bishop_same,"Bishop shoulders no broader than tunic %s %d"%[pose[0],h])
 	print("Ground light and habit fit audit: ",checks," checks, failures ",failures)
 	quit(failures)

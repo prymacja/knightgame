@@ -432,9 +432,9 @@
         32
       ],
       "opaque_pixels": 393,
-      "ink_texels": 119,
-      "highlight_texels": 167,
-      "sha256_rgba": "27bac90d491d975d2ac03054beae72be3572f172e1c240ab066879f2f33a243c"
+      "ink_texels": 120,
+      "highlight_texels": 162,
+      "sha256_rgba": "8b2d31775e634400c44bb05897415b98e0beb27c72e3df4bf4e207b5c4869c3d"
     },
     {
       "id": "bandage",

@@ -17,6 +17,9 @@ static func index_of(id:String)->int:
 	var tokens:=id.split("_",false,2)
 	if tokens.size()<2:return -1
 	var kind:String=tokens[0]
+	if kind=="pendant" and tokens[1]=="rope" and tokens.size()==3:
+		var raw_index:=STONES.find(tokens[2])
+		return METALS.size()*(3+STONES.size()*2)+raw_index if raw_index>=0 else -1
 	var metal_index:=METALS.find(tokens[1])
 	if metal_index<0:return -1
 	var offset:=metal_index*(3+STONES.size()*2)

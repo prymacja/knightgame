@@ -61,6 +61,31 @@ func test()->void:
 		check(hash==record.sha256_rgba,id+" exact source digest")
 		check(not unique.has(hash),id+" distinct artwork")
 		unique[hash]=id
+	# The rolled parchment must be one cohesive four-connected silhouette
+	# with no stray corner texels. Internal ink and fibers are not alpha.
+	var scroll_art:=catalog.icon("sealed_scroll").get_image()
+	var pixels:Dictionary={}
+	for y in 32:
+		for x in 32:
+			if scroll_art.get_pixel(x,y).a>0.:pixels[Vector2i(x,y)]=true
+	var seed:Vector2i=pixels.keys()[0]
+	var queue:Array[Vector2i]=[seed]
+	pixels.erase(seed)
+	while not queue.is_empty():
+		var at:Vector2i=queue.pop_back()
+		for delta in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
+			var q:Vector2i=at+delta
+			if pixels.erase(q):queue.append(q)
+	check(pixels.is_empty(),"Sealed scroll has no detached opaque pixels")
+	var neat_edge:=true
+	for y in range(19,30):
+		for x in range(1,12):
+			if scroll_art.get_pixel(x,y).a==0.:continue
+			var neighbours:=0
+			for delta in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
+				if scroll_art.get_pixelv(Vector2i(x,y)+delta).a>0.:neighbours+=1
+			if neighbours<2:neat_edge=false
+	check(neat_edge,"Scroll foreground spiral has no isolated edge nubs")
 	# All bottle contents share the same physical glass-and-cork silhouette.
 	# Raw and cooked meat use one body and bone, with distinct pigment.
 	for pair in [["potion","water_bottle"],["potion","blood_bottle"],["potion","fuel"],["raw_meat","cooked_meat"]]:
