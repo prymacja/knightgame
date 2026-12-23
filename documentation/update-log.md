@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-23T23:44:59+01:00
+
+Reduced the native pendant disks, bezels, embedded gems and Christian crosses by approximately 25%, preserving the elongated Latin-cross shape. Redrew metallic chains and fibre cords as the user's asymmetrically laid-out reference loop, with a much longer arch and a loose rounded turn on the right. Bare cord pendants now use the same individually patterned polished cabochons rather than irregular raw specimens. Redrew plain and gem-set ring bands from exactly the same north-near camera orientation, with physically consistent near-outer and far-inner-wall reflections. Preserved item IDs and the native 32-pixel grid. Removed the heavy dark parchment outline from the sealed scroll in favor of restrained warm edge shading. Expanded icon audit for the revised connected silhouettes and palette.
+
+Affected paths: abbey4/art/item_icons/, abbey4/tools/item_icons_test.gd, abbey4/tools/jewelry_test.gd, asset_sources/item_icons/bake.py, asset_sources/item_icons/bake_jewelry.py, documentation/item-icons.md, documentation/jewelry.md, documentation/update-log.md.
+
 ## 2026-12-23T23:39:44+01:00
 
 Re-rendered ring bands from native projected rounded metal geometry and specular reflections, narrowed gem-setting shoulders, rebuilt front-facing pendant bezels and chain loops with correct Latin-cross proportions, and added 27 unmounted gemstone cord pendants. All 198 jewelry icons have clean connected alpha silhouettes, save-safe unique IDs and native inventory cells. Cleaned sealed-scroll corner pixels; added an alpha/perimeter inspection rule to the art checklist. Shortened battle-axe total length by about 25%, extended six native shaft pixels behind the grip, and moved normal carry to near-horizontal; all attacks, visible contact geometry, inventory icon and reach marker reflect the shorter shaft. Bishop vestments share the tunic shoulder fit with monk habits, preserving cuff flare and embroidery. Updated the older mounted-lantern regression to expect preservation of oil above ground in accordance with the preceding user-requested change.

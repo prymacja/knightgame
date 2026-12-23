@@ -101,6 +101,7 @@ class Icon:
         The contour is 1 px, materially colored, and discontinuous
         across a torch-facing upper rim. No extra alpha or scaling.
         """
+        if self.id=="sealed_scroll": return # vellum has its own selective material shading
         old=self.im.copy()
         for y in range(SIZE):
             for x in range(SIZE):
@@ -488,26 +489,26 @@ def scroll(g):
     # turned away. The scarlet sealing ribbon wraps the central waist.
     shape=[(3,22),(3,19),(18,4),(21,2),(25,2),(28,4),(29,8),(27,11),
            (12,27),(10,29),(6,29),(3,27),(2,25)]
-    g.poly(shape,PARCHMENT[0])
+    g.poly(shape,PARCHMENT[2])
     g.texture([(4,20),(19,5),(22,3),(25,3),(27,5),(28,8),(26,10),
                (11,26),(9,28),(5,27),(3,25)],PARCHMENT,2,5,axis=(.45,.78),grain=.12)
     # The cylinder is lit across its length; mottled warm vellum, with
     # broad shadow on the return side rather than a hard black contour.
     g.texture([(6,24),(10,27),(26,10),(28,7),(27,5),(24,8),(9,23)],
-              PARCHMENT,1,4,axis=(.64,.77),grain=.10)
+              PARCHMENT,2,4,axis=(.64,.77),grain=.10)
     g.line([(4,20),(19,5),(22,3)],PARCHMENT[5])
     g.line([(7,20),(22,5),(24,4)],PARCHMENT[4])
     g.line([(9,25),(24,10),(26,8)],PARCHMENT[2])
     # Round near-facing rolled end. The inner spiral is paper, not a
     # carved hole: a lit curved lip wraps around a narrow dark crevice.
-    g.poly([(3,19),(6,19),(9,20),(11,23),(11,26),(9,29),(5,29),(2,26),(2,22)],PARCHMENT[1])
+    g.poly([(3,19),(6,19),(9,20),(11,23),(11,26),(9,29),(5,29),(2,26),(2,22)],PARCHMENT[2])
     g.poly([(3,20),(6,20),(9,22),(10,25),(8,28),(5,28),(3,26),(3,23)],PARCHMENT[4])
     g.line([(3,23),(3,21),(5,20),(7,21),(9,23),(9,25),(7,27),(5,26),(5,23),(6,22),(7,23),(7,25),(6,25)],PARCHMENT[2])
     g.line([(4,22),(4,24),(5,26)],PARCHMENT[5])
     g.line([(5,28),(7,28),(8,27)],PARCHMENT[3])
     # A narrow sealing ribbon physically wraps the barrel, its shadow
     # continuing on the lower face; wax seal sits on the central fulcrum.
-    g.poly([(12,11),(14,9),(19,15),(21,17),(18,20),(15,18),(11,14),(11,12)],BLOOD[0])
+    g.poly([(12,11),(14,9),(19,15),(21,17),(18,20),(15,18),(11,14),(11,12)],BLOOD[1])
     g.poly([(12,12),(14,10),(18,14),(20,17),(18,19),(16,17),(12,14)],BLOOD[3])
     g.line([(12,12),(15,14),(18,18)],BLOOD[4])
     g.poly([(13,14),(16,12),(19,13),(21,16),(19,19),(16,20),(13,18),(12,16)],BLOOD[1])

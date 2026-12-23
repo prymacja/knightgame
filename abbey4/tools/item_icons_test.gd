@@ -51,7 +51,7 @@ func test()->void:
 		var bounds:=image.get_used_rect()
 		check(bounds.position.x>=1 and bounds.position.y>=1 and bounds.end.x<=31 and bounds.end.y<=31,id+" transparent padding and no clipping")
 		var pale_opaque:bool=id=="chalazia"
-		check(ink==int(record.ink_texels) and ink>=opaque*(.06 if pale_opaque else .10),id+" dark engraved ink")
+		check(ink==int(record.ink_texels) and ink>=opaque*(.06 if pale_opaque or id=="sealed_scroll" else .10),id+" dark engraved ink")
 		var matte:bool=id in ["coral","heliotrope","jasper","thirsitis"]
 		check(highlights==int(record.highlight_texels) and (highlights<=20 if matte else highlights>=10),id+" appropriate material highlights")
 		var hasher:=HashingContext.new()
@@ -86,6 +86,19 @@ func test()->void:
 				if scroll_art.get_pixelv(Vector2i(x,y)+delta).a>0.:neighbours+=1
 			if neighbours<2:neat_edge=false
 	check(neat_edge,"Scroll foreground spiral has no isolated edge nubs")
+	# Vellum is self-shaded without the global dark ink contour. Verify
+	# that every exposed parchment perimeter cell remains visibly warm,
+	# allowing only the naturally dark red wax to touch the silhouette.
+	var dark_paper_edges:=0
+	for y in range(2,30):
+		for x in range(2,30):
+			var c:=scroll_art.get_pixel(x,y)
+			if c.a==0. or c.r8>c.g8*1.65:continue
+			for delta in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
+				if scroll_art.get_pixelv(Vector2i(x,y)+delta).a==0.:
+					if c.get_luminance()<.10:dark_paper_edges+=1
+					break
+	check(dark_paper_edges==0,"Scroll parchment has no artificial black perimeter")
 	# All bottle contents share the same physical glass-and-cork silhouette.
 	# Raw and cooked meat use one body and bone, with distinct pigment.
 	for pair in [["potion","water_bottle"],["potion","blood_bottle"],["potion","fuel"],["raw_meat","cooked_meat"]]:

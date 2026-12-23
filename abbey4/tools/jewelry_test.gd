@@ -128,24 +128,41 @@ func run()->void:
 		var shape:String=id.split("_")[0]
 		if shape=="ring" and id.split("_",false,2).size()==3:shape="cabochon_ring"
 		var a:=alpha_hash(im)
-		if not id.begins_with("pendant_rope_"):
-			if not alphas.has(shape):alphas[shape]=a
-			check(a==alphas[shape],"Same silhouette regardless of stone or metal: "+id)
+		if id.begins_with("pendant_rope_"):shape="rope_pendant"
+		if not alphas.has(shape):alphas[shape]=a
+		check(a==alphas[shape],"Same silhouette regardless of stone or metal: "+id)
 		check(Gear.item_info(id).label==rec.label and Gear.item_info(id).slot=="accessories" and id in Gear.registered_ids() and not Gear.stackable(id),"Unique accessory catalog: "+id)
 		owned.add_to_backpack(id)
 	for metal in Jewel.METALS:
 		var plain:=icons.icon("ring_"+metal).get_image()
 		var mounted:=icons.icon("ring_"+metal+"_ruby").get_image()
 		check(plain.get_pixel(16,15).a==0. and plain.get_pixel(15,4).a==0. and mounted.get_pixel(15,4).a==1.,"Plain wedding band has open aperture and no gem crown: "+metal)
+		check(plain.get_pixel(20,23).get_luminance()>plain.get_pixel(15,26).get_luminance()+.1 and mounted.get_pixel(20,25).get_luminance()>mounted.get_pixel(15,28).get_luminance()+.1,"Both ring types show the same reflected far-side inner wall: "+metal)
 		for pendant in ["pendant_"+metal,"pendant_"+metal+"_ruby","cross_"+metal]:
 			var im:=icons.icon(pendant).get_image()
-			check(im.get_pixel(26,7).a==0. and im.get_pixel(18,2).a==1. and im.get_pixel(20,8).a==0.,"Oval chain loop reaches upper-right and leaves negative space: "+pendant)
+			check(im.get_pixel(18,3).a==1. and im.get_pixel(16,8).a==1. and im.get_pixel(25,23).a==1. and im.get_pixel(17,12).a==0. and im.get_pixel(24,17).a==0.,"Floppy closed chain follows reference outer and inner arcs: "+pendant)
 		var cross:=icons.icon("cross_"+metal).get_image()
-		check(cross.get_pixel(12,15).a==1. and cross.get_pixel(7,20).a==1. and cross.get_pixel(17,20).a==1. and cross.get_pixel(6,20).a==0. and cross.get_pixel(18,20).a==0. and cross.get_pixel(12,29).a==1. and cross.get_pixel(8,24).a==0.,"Latin cross has three equal 5px arms and elongated 9px lower arm: "+metal)
+		check(cross.get_pixel(10,18).a==1. and cross.get_pixel(6,22).a==1. and cross.get_pixel(14,22).a==1. and cross.get_pixel(5,22).a==0. and cross.get_pixel(15,22).a==0. and cross.get_pixel(10,29).a==1. and cross.get_pixel(7,26).a==0.,"Latin cross has three equal 4px arms and elongated 7px lower arm: "+metal)
 	for gem in Jewel.STONES:
 		var id:String="pendant_rope_"+gem
 		var cord:=icons.icon(id).get_image()
-		check(not Jewel.is_ring(id) and cord.get_pixel(18,2).a==1. and cord.get_pixel(20,8).a==0. and cord.get_pixel(11,17).a==1.,"Rope pendant has open chain loop and physical knot: "+id)
+		check(not Jewel.is_ring(id) and cord.get_pixel(18,3).a==1. and cord.get_pixel(16,8).a==1. and cord.get_pixel(25,23).a==1. and cord.get_pixel(17,12).a==0. and cord.get_pixel(9,17).a==1.,"Rope pendant has asymmetric chain loop and physical knot: "+id)
+	# For both jewellery styles the lower-left pendant occupies the
+	# smaller native 12px-wide region; polished unmounted stones share
+	# their round silhouette and never acquire a metal embedding.
+	var metal_disk:=icons.icon("pendant_gold").get_image()
+	var bare_disk:=icons.icon("pendant_rope_ruby").get_image()
+	var metal_width:=0
+	var bare_width:=0
+	for x in range(20):
+		metal_width+=int(metal_disk.get_pixel(x,23).a>0.)
+		bare_width+=int(bare_disk.get_pixel(x,23).a>0.)
+	check(metal_width<=14 and metal_width>=11 and bare_width<=12 and bare_width>=10,"Reduced metal face and oval unmounted specimen width")
+	var same_loop:=true
+	for y in range(2,16):
+		for x in range(32):
+			if metal_disk.get_pixel(x,y).a!=bare_disk.get_pixel(x,y).a:same_loop=false
+	check(same_loop,"Textile and metal use identical reference path")
 	var cord_loadout:=Gear.new()
 	for i in range(Jewel.STONES.size()):
 		if i>=14:break

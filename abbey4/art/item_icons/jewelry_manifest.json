@@ -11,7 +11,7 @@
         32,
         32
       ],
-      "rgba_sha256": "417e33a5d84a6260b15b4bc00d7b324a05da1562d680e9756daddd59aa5e169d"
+      "rgba_sha256": "42697e2a714be929a2d664e369ac31db051fd75af244906fa2d76479fc0e5fa6"
     },
     {
       "id": "pendant_bronze",
@@ -23,7 +23,7 @@
         32,
         32
       ],
-      "rgba_sha256": "b0d7104191b3df6f610a61db4dc28a879c0b098cbde3b4be51a21e04a1290a5c"
+      "rgba_sha256": "ea079979626275d1eb8adcbee784efeaa4afd7189989a56d1e6d8409c2ae4c0e"
     },
     {
       "id": "cross_bronze",
@@ -35,7 +35,7 @@
         32,
         32
       ],
-      "rgba_sha256": "96294feff6f87b64bed07438b61525b54f69e069cd8a542ed14c6f6f3275e1a7"
+      "rgba_sha256": "61f69be5fd403f6383210e5dd9382f6a056863181f8f5e6a891f6005c890cb52"
     },
     {
       "id": "ring_bronze_diamond",
@@ -47,7 +47,7 @@
         32,
         32
       ],
-      "rgba_sha256": "c2cf75b5030bec1c4a9cc3ec658ffb16e1913805f6166d3b34f4b6d65355e6db"
+      "rgba_sha256": "6f5de7db0a4f0c1c7dbff213ec72050797e13b038036e45512b5d4a5fb0822f5"
     },
     {
       "id": "pendant_bronze_diamond",
@@ -59,7 +59,7 @@
         32,
         32
       ],
-      "rgba_sha256": "1486129e0f634f23eabadf95c3cd93d4eba10dc8cc468a1f05de487b2950b2c0"
+      "rgba_sha256": "b99ab296a809a5bd7f9359abe37f53af92fea26150bcbb7fbe205fb206dbcec4"
     },
     {
       "id": "ring_bronze_amethyst",
@@ -71,7 +71,7 @@
         32,
         32
       ],
-      "rgba_sha256": "59a6f2477636b50af8680b978bd56e28156df6baa8a051604d0b361422de24b9"
+      "rgba_sha256": "9f8dd5af489442402f4735cb9bc502b22f341145bd04e49c2c9a88c3eefea504"
     },
     {
       "id": "pendant_bronze_amethyst",
@@ -83,7 +83,7 @@
         32,
         32
       ],
-      "rgba_sha256": "a57384870278c2c6f3f5b46e2ce7f92244b2b9d6d9ed2fc60d63fb692b4dc0dc"
+      "rgba_sha256": "bcb214d5ecb32eec67eba42dfc70f5da7bcd68266976400479fa22074bda99c0"
     },
     {
       "id": "ring_bronze_ruby",
@@ -95,7 +95,7 @@
         32,
         32
       ],
-      "rgba_sha256": "81664e1d419e2947f895c82405b3bbb4ce56e1ab8fdba19262c58beda9338790"
+      "rgba_sha256": "7d4ad4371897b960d88f47bf21a1a97211d0518768d226d576441d24b037fba2"
     },
     {
       "id": "pendant_bronze_ruby",
@@ -107,7 +107,7 @@
         32,
         32
       ],
-      "rgba_sha256": "2d1d2bbc09c464d65868bbe19801e8ed8b073c19daad830f1a262c1d6881bdbe"
+      "rgba_sha256": "91fa5c787cb237273312b3c117318170d5618de86067e1dc90e2428519a72a82"
     },
     {
       "id": "ring_bronze_emerald",
@@ -119,7 +119,7 @@
         32,
         32
       ],
-      "rgba_sha256": "c103eb604e754dcd9a0e0cb9d145987c78062d324c433a841f2bb9c9b6811c58"
+      "rgba_sha256": "8e940b757313e82f887d7aae748db990484b3de03e2306ddf2bfa9ff8584644c"
     },
     {
       "id": "pendant_bronze_emerald",
@@ -131,7 +131,7 @@
         32,
         32
       ],
-      "rgba_sha256": "11c407d38ecf95c756a348ee5e8359ee543c3a96aaf9891392465042f5d7a969"
+      "rgba_sha256": "c14f7b3327cc2be1b85fb4cc7ed76627931911f385032436bf9705987200869c"
     },
     {
       "id": "ring_bronze_amber",
@@ -143,7 +143,7 @@
         32,
         32
       ],
-      "rgba_sha256": "31607e46ca0e4e964d52d166c677bd0a32cf7b516ab69dadea90d4627188ab04"
+      "rgba_sha256": "2ccf11ebc332b7a6a5975f3dda644948f1dc3da39ac6af1d0ea2b35bdf253381"
     },
     {
       "id": "pendant_bronze_amber",
@@ -155,7 +155,7 @@
         32,
         32
       ],
-      "rgba_sha256": "5cf1a99cce19f57a304c2c4d64587b6d9b50f91ae7075f937105a48e4e0d08a9"
+      "rgba_sha256": "f8e901cfa117829c15afbb9416bbef4819be959664d3d1aa14aec7befd070800"
     },
     {
       "id": "ring_bronze_agate",
@@ -167,7 +167,7 @@
         32,
         32
       ],
-      "rgba_sha256": "3bbc907e0d921dc45204470e2103d439d98c3dcaabcdd25f580d45a65328fe90"
+      "rgba_sha256": "d7f62b9939994f03708d2967ee15cedf3e2e43b77532062b0a7541d45b257c6f"
     },
     {
       "id": "pendant_bronze_agate",
@@ -179,7 +179,7 @@
         32,
         32
       ],
-      "rgba_sha256": "c257f19c9c759bdbc75a541c368ad87cfdf3701c57989fa4d712f262b28dd178"
+      "rgba_sha256": "89432d6d8f752626bcb8363b41b66a16d9cce7ca46007743984df6468c474e7c"
     },
     {
       "id": "ring_bronze_bezoar",
@@ -191,7 +191,7 @@
         32,
         32
       ],
-      "rgba_sha256": "0fb227db3d93be7a0d180b49c361fa11446890f27a1ef120ba382cd6d571936a"
+      "rgba_sha256": "b24230528daa27d2bc93b883e1428c27b2efc61b2d73c0de6566696487c41852"
     },
     {
       "id": "pendant_bronze_bezoar",
@@ -203,7 +203,7 @@
         32,
         32
       ],
-      "rgba_sha256": "6989b2aa57e8a7219ff93099d00826a75620ec8fbbe00eb38a595ed85900cb61"
+      "rgba_sha256": "ffbaf8c0c34cd15ebdfe0cea3948cf49bb1522330fa8488731f58a5dc2e74c76"
     },
     {
       "id": "ring_bronze_chalazia",
@@ -215,7 +215,7 @@
         32,
         32
       ],
-      "rgba_sha256": "3c3ad8feea113acc90350a83c538575ef462dda901552c85d3033a11d0994318"
+      "rgba_sha256": "8a25595871ace822b7aee64c45347b36f33c6b80802d6a3f8c4f6057b4081060"
     },
     {
       "id": "pendant_bronze_chalazia",
@@ -227,7 +227,7 @@
         32,
         32
       ],
-      "rgba_sha256": "21ae99c5628a9e4ad27bf1acc89256f0f52091e641d2ce8fb10746c20f8f3eb9"
+      "rgba_sha256": "b609c07e1c8b84a47828c266ff2da6cccf79e200179e1ee05a8bc2c319609b18"
     },
     {
       "id": "ring_bronze_coral",
@@ -239,7 +239,7 @@
         32,
         32
       ],
-      "rgba_sha256": "e61ee2701a18c0dc90001b31f3ff15a58f5175d812302fbaa265d2f068249599"
+      "rgba_sha256": "79538ae4470e1fd0d47157d3360d6402a2a7488286bc35776c054c99b759e2a6"
     },
     {
       "id": "pendant_bronze_coral",
@@ -251,7 +251,7 @@
         32,
         32
       ],
-      "rgba_sha256": "d4dbf9d6b35f993d01adbcf6060a95c8faa36c6090c3183129944e45640a9fa3"
+      "rgba_sha256": "f5d310336dce9b483b2c5f02f492e0655a4e8c20b5a50593dfc4fdf45e85a9d9"
     },
     {
       "id": "ring_bronze_emery",
@@ -263,7 +263,7 @@
         32,
         32
       ],
-      "rgba_sha256": "9557d21dbe040c94a6c58d3848857f8864055bb54bb7a791fde1d2907aa72bc7"
+      "rgba_sha256": "71a11c6c8030e0113a784054fa3e5afb2f6f47ff1ae5a65f2c112459dc795286"
     },
     {
       "id": "pendant_bronze_emery",
@@ -275,7 +275,7 @@
         32,
         32
       ],
-      "rgba_sha256": "1086d9ca03dd1c3bcc61988a116412299754ede391ae7a6772006f549a01e563"
+      "rgba_sha256": "675ed2517b45ac4be9e1d8467e35fc3f6d0f5908499fcfe8bf9f6b92fd4fd964"
     },
     {
       "id": "ring_bronze_eumetis",
@@ -287,7 +287,7 @@
         32,
         32
       ],
-      "rgba_sha256": "6a37813b577a29c68b8e3bbc7cfdeb7f9513688fe95e1923828be031e7ed1e6f"
+      "rgba_sha256": "03feaf6d3b31a7e68d6577fbb16b858162efab57b7f9a3e8f2f3488a75d45812"
     },
     {
       "id": "pendant_bronze_eumetis",
@@ -299,7 +299,7 @@
         32,
         32
       ],
-      "rgba_sha256": "deaf53a5cbeb528574e073899449d9ed1001b370d4f44fc9a32eb5c809ea1607"
+      "rgba_sha256": "c85c5f193ce50116ee0ee0040be2f3fdf29b951a42fdceac8fc7d31b79f2e73a"
     },
     {
       "id": "ring_bronze_fire_stones",
@@ -311,7 +311,7 @@
         32,
         32
       ],
-      "rgba_sha256": "51f54fd4d563d072b4ed69e5be5ebd4a0c597b258054cd97b94acac2b6f4e2c8"
+      "rgba_sha256": "448eed6d7acc23e4350612a975ee9def3c2b099d2a0e2b38ca1b880c64b53897"
     },
     {
       "id": "pendant_bronze_fire_stones",
@@ -323,7 +323,7 @@
         32,
         32
       ],
-      "rgba_sha256": "348d9fb56e400c3788a6ac907acf1ce6507d822546197aa8926e5c23335fa17e"
+      "rgba_sha256": "3f388facc35a95e70a95253ce53ca27ffb4b706daee57b8a0699c7778f1b2f59"
     },
     {
       "id": "ring_bronze_haematite",
@@ -335,7 +335,7 @@
         32,
         32
       ],
-      "rgba_sha256": "d02bc27eaf5e1e20097278170f4935637b1d1f96bb32c085a7ff04cae5b04376"
+      "rgba_sha256": "00e484fedad2a4606b17a4ae5f215cd5594ca83e5dcfc655a421e51032f30ef5"
     },
     {
       "id": "pendant_bronze_haematite",
@@ -347,7 +347,7 @@
         32,
         32
       ],
-      "rgba_sha256": "51a239192e9324b5ac7ed27b44b6d6b9c6c964d787abb8832e5ac48b6cbd4353"
+      "rgba_sha256": "69aa205caf52cba03dda5cf5aae7056d6770864695467acdb7118f5a3df5c76d"
     },
     {
       "id": "ring_bronze_heliotrope",
@@ -359,7 +359,7 @@
         32,
         32
       ],
-      "rgba_sha256": "54dee0df34efbfc28645182254ee19277906f97fa98223bbf89e9fdaac8f5818"
+      "rgba_sha256": "f0f1769b81ff7d4227730b942d610ac16f1d08e2701e697ec49eb61798f657b4"
     },
     {
       "id": "pendant_bronze_heliotrope",
@@ -371,7 +371,7 @@
         32,
         32
       ],
-      "rgba_sha256": "0f5653014d9d4c71608c6d9f7d67a59bbb1805415cacd5fc590d804fb84c3748"
+      "rgba_sha256": "377c8eb87dc695c890ba130eb6c4903bd8450bd9f2deab137001b616fdbe5602"
     },
     {
       "id": "ring_bronze_jasper",
@@ -383,7 +383,7 @@
         32,
         32
       ],
-      "rgba_sha256": "5d081c140200bf88df0d918e4a6b5152e1326426fcb93405b7690e8a45b5902d"
+      "rgba_sha256": "e74272370f1dc41ffecfef803c838f28d2b005f955681951225e764cdebe6c9c"
     },
     {
       "id": "pendant_bronze_jasper",
@@ -395,7 +395,7 @@
         32,
         32
       ],
-      "rgba_sha256": "aae91d2791327fb42424b752461eb051aaed28787412b86e55acbe1d52b98172"
+      "rgba_sha256": "5c3b5d9968363df809515069e3ca7d65bb6ceb68c42fcdccec1363148ce2be89"
     },
     {
       "id": "ring_bronze_nusae",
@@ -407,7 +407,7 @@
         32,
         32
       ],
-      "rgba_sha256": "3ac71a16b5395c5fa4e202b69a3645176c8cd19b4b10200021f39fef6d4a7341"
+      "rgba_sha256": "8d8756da32a42789065a0da8428a8d7b0523e0f1602f0504ac1a18749ab414c8"
     },
     {
       "id": "pendant_bronze_nusae",
@@ -419,7 +419,7 @@
         32,
         32
       ],
-      "rgba_sha256": "236a044f40220122ab62ad6e94b653cf97dc831b1166d3a17264f743386be94b"
+      "rgba_sha256": "40497ace139170dc874651c5f8d1e48e397e4f7d3b7dec2400b91868120ecffa"
     },
     {
       "id": "ring_bronze_onyx",
@@ -431,7 +431,7 @@
         32,
         32
       ],
-      "rgba_sha256": "288d449f6b3edd8a8f0947372566b4171682df095d991d7f00e051b9329aa140"
+      "rgba_sha256": "68546bc70e0ed73e1bdff683ebf9e11f7a0ff67be6bdb6b6ab63aaee237eb99a"
     },
     {
       "id": "pendant_bronze_onyx",
@@ -443,7 +443,7 @@
         32,
         32
       ],
-      "rgba_sha256": "d1b5e51ade3c3c2913fc12b4e8a2df5234bf2755dc89ff663be26d446b9721b3"
+      "rgba_sha256": "b81b7b1bafdfff95708f8a74121a88ed275f9f8aa9b332b90bd920b57eb8512b"
     },
     {
       "id": "ring_bronze_pontica",
@@ -455,7 +455,7 @@
         32,
         32
       ],
-      "rgba_sha256": "0f31faf522497ad47f64caaea625dfb33a13140e7149dc3500fc63a075c3ba53"
+      "rgba_sha256": "1847c873e947f6799a9b440243a6a6383930987da405522d3fdd4c12cdf67e97"
     },
     {
       "id": "pendant_bronze_pontica",
@@ -467,7 +467,7 @@
         32,
         32
       ],
-      "rgba_sha256": "fa12c6d4e2f49b43c86c1e3260a0802bc850f1012b99ac9550f269c9c88fb3ba"
+      "rgba_sha256": "b02ab8c5535becb28101645bf8e1d0d859ae05f51f9f996d9262a6f8bed8a4a9"
     },
     {
       "id": "ring_bronze_pyrites",
@@ -479,7 +479,7 @@
         32,
         32
       ],
-      "rgba_sha256": "94a0a63fdab4fa7cac7b413c8a7878f1cb0e8b19d50a26e491ba037583b3969a"
+      "rgba_sha256": "e9de07e6ff330b6fda78a56923bfb3fe983c761fbc7ad98cb853232ba9b02425"
     },
     {
       "id": "pendant_bronze_pyrites",
@@ -491,7 +491,7 @@
         32,
         32
       ],
-      "rgba_sha256": "f1d1029e4140952f42dec5650bf2dc09b14b5176e73f7374a17d3c754318e375"
+      "rgba_sha256": "819befd8e38a1298ce3db53cbb69223e13ad64bd91c89edbc35cb033effe33c1"
     },
     {
       "id": "ring_bronze_sapphire",
@@ -503,7 +503,7 @@
         32,
         32
       ],
-      "rgba_sha256": "6a986f2a754ac931ab494189c08c4c55575b78ae67aa6607dfab367c669aa7bf"
+      "rgba_sha256": "dc1c31b8857190767785fa2c297dff3c8dddbcff91ae7b204f02ce31f72d337e"
     },
     {
       "id": "pendant_bronze_sapphire",
@@ -515,7 +515,7 @@
         32,
         32
       ],
-      "rgba_sha256": "f225b01138daa87c261b43bd580d08f035abb63ff4ff3400f99dbb3e9c60a2aa"
+      "rgba_sha256": "c9e7377e4db8d6288f6e1162aba8a39cb0e69f78262df054b92cba874206d1ae"
     },
     {
       "id": "ring_bronze_sarcophagus",
@@ -527,7 +527,7 @@
         32,
         32
       ],
-      "rgba_sha256": "cc8f64b3cb546bc6b9a5faf6f2ced60bf6d0f10a1b5ffb1eaecdc395f6486383"
+      "rgba_sha256": "8d34854986929202324da912ab8ef4179bd2c332cc54b47f151b54261744645b"
     },
     {
       "id": "pendant_bronze_sarcophagus",
@@ -539,7 +539,7 @@
         32,
         32
       ],
-      "rgba_sha256": "25e9e17046ba3e1f6cc691d368928acfd95cf78a52e05ccf4036501d60493458"
+      "rgba_sha256": "6cf02f43fdabfa52e36b72f465c5e45b077c4381fc6aa2eb46a28c6902e9adde"
     },
     {
       "id": "ring_bronze_sard",
@@ -551,7 +551,7 @@
         32,
         32
       ],
-      "rgba_sha256": "6b7fc49c9a445e4a2e68c0b61866070ef0996443b643ed4ce2d7f201957106e2"
+      "rgba_sha256": "c127f9c54d8ae1458c3be7187dfbe59bb04088e05b32ce42066458ea4eb9630b"
     },
     {
       "id": "pendant_bronze_sard",
@@ -563,7 +563,7 @@
         32,
         32
       ],
-      "rgba_sha256": "6439e7319267525b387e2810670ad3077579c055732b97e304b99074ea534d43"
+      "rgba_sha256": "7782ff74fb0bb67f442afa788db979df21e0c813fe4aed623f8f76dd020b71f4"
     },
     {
       "id": "ring_bronze_sardonyx",
@@ -575,7 +575,7 @@
         32,
         32
       ],
-      "rgba_sha256": "f20c7ce08c11c83bb042ec7fa8e23a2598301fbbc42b8c6696e5703fee95de89"
+      "rgba_sha256": "5af2471bf869aa5539828b534cc0a231f3155303b0ee81b05636d0b5781b77d1"
     },
     {
       "id": "pendant_bronze_sardonyx",
@@ -587,7 +587,7 @@
         32,
         32
       ],
-      "rgba_sha256": "7eed560130ff8e843a9fe26d1bf0b8ae57f82999ebcae96408d59ae0adf9177c"
+      "rgba_sha256": "ea011285e34171f4d74eea7695137ad3cf39fa88b5934d8ee10a14a9e7ddf5a7"
     },
     {
       "id": "ring_bronze_sideritis",
@@ -599,7 +599,7 @@
         32,
         32
       ],
-      "rgba_sha256": "088ccb72d8105a11aeb7cc4fb08d99d07f5a7fd69871eb21cb1c88f1945bf8e2"
+      "rgba_sha256": "6479e3cf9b590dabfaf464204e163c5f9c89fc784c2af23f0db64472e6ce9359"
     },
     {
       "id": "pendant_bronze_sideritis",
@@ -611,7 +611,7 @@
         32,
         32
       ],
-      "rgba_sha256": "78d0dc85cd46e6f73984376923c62c3800ac1a3d2a2744bd2399fdd9a58b78a6"
+      "rgba_sha256": "3c0a4dcec27e0ee0907259a8c4ae077c4b173627b70014099ee23da69180eb63"
     },
     {
       "id": "ring_bronze_thirsitis",
@@ -623,7 +623,7 @@
         32,
         32
       ],
-      "rgba_sha256": "a67e1d62888ad4b471eed99bb189f4659e7c2434ca1b967f443c4a2e33c4dc8e"
+      "rgba_sha256": "5f67369612f9e448cb8e625b414e961462e6968329cfc3c98743a248811e1299"
     },
     {
       "id": "pendant_bronze_thirsitis",
@@ -635,7 +635,7 @@
         32,
         32
       ],
-      "rgba_sha256": "b6a8cddea6ccb8c8f9ce249d4f634135593b981c956e149364885a75020f755c"
+      "rgba_sha256": "e1dea80113d3d49dbfadb9083a9e66d7dfc43e9d0f1fb38a7e57c78e16301de9"
     },
     {
       "id": "ring_bronze_topaz",
@@ -647,7 +647,7 @@
         32,
         32
       ],
-      "rgba_sha256": "b21c445e29650e69e385103a44eb2a328704e67e96623b03088adc06b070a2e8"
+      "rgba_sha256": "cccfc89daba262ae1f57f200f1a0af172fc7009c77c8b7be99931eb48e1fa87f"
     },
     {
       "id": "pendant_bronze_topaz",
@@ -659,7 +659,7 @@
         32,
         32
       ],
-      "rgba_sha256": "2084f28641d22d19743077326f9f78e37435623e49ce69e98758f1fe4c0b81b7"
+      "rgba_sha256": "2fd8e172cd29de2f9236bdc47940b284a595e26e4124fa11753486e70a48e282"
     },
     {
       "id": "ring_bronze_turquoise",
@@ -671,7 +671,7 @@
         32,
         32
       ],
-      "rgba_sha256": "afb2cec53acfc6636a917bafe951ac59d3f6f326e9e57d282bc9c9cb3918bc8e"
+      "rgba_sha256": "fb250e52df70dda2fffe45fac945f1b7b5db7e231f3fa40bc1a122169c66ad31"
     },
     {
       "id": "pendant_bronze_turquoise",
@@ -683,7 +683,7 @@
         32,
         32
       ],
-      "rgba_sha256": "e92c13575f8a349a62b681f028ad5c164f724ead4e0e353a26393871b12c72ce"
+      "rgba_sha256": "7bc80c946ac9fc0e1870dd932eb02c3cdc9665f148a10c07125abfdcfd0fae8a"
     },
     {
       "id": "ring_silver",
@@ -695,7 +695,7 @@
         32,
         32
       ],
-      "rgba_sha256": "666600254edc214c8789fd5a41b2c0197b397c83374d39206685efa5dba74e4d"
+      "rgba_sha256": "f337247d066f68c2ba541aff4e973e0fd867d40682b68b1cfa9eb92c91a9fc1f"
     },
     {
       "id": "pendant_silver",
@@ -707,7 +707,7 @@
         32,
         32
       ],
-      "rgba_sha256": "0b20f3157eb248d2375f65e190a3938bcb8fcf75e1f6ce56ed990166ee1b9894"
+      "rgba_sha256": "d90ad59183dbf670f44d157008d66829738509d591e0283e2050c504bd475dc4"
     },
     {
       "id": "cross_silver",
@@ -719,7 +719,7 @@
         32,
         32
       ],
-      "rgba_sha256": "78b869704a9b46bf9b6f53a4acf6b1917c249cfcd7fd2b6cf298a3037f6abbc3"
+      "rgba_sha256": "ab23db1b43c06446bed6844c0e89264696a4cfbe9fcde84ae8692e879fc5be3b"
     },
     {
       "id": "ring_silver_diamond",
@@ -731,7 +731,7 @@
         32,
         32
       ],
-      "rgba_sha256": "db70512d60012b7b3403a432c1ef06c760dde299f6755499efc52350ef9ddb05"
+      "rgba_sha256": "ba753e38eaefac10f4cf5fc3766b6caa679f9a12f2fd5378fe044a756d9ea49d"
     },
     {
       "id": "pendant_silver_diamond",
@@ -743,7 +743,7 @@
         32,
         32
       ],
-      "rgba_sha256": "2ad830ddd999d3a5d33243fac747369b5ba3cd0b234db8f70c21bc730cf46fba"
+      "rgba_sha256": "edcc9f873a75d1c3e44adcd7c57dae5f86f12974e8baaacd9b9f978233dd2eb6"
     },
     {
       "id": "ring_silver_amethyst",
@@ -755,7 +755,7 @@
         32,
         32
       ],
-      "rgba_sha256": "373feb2c0af4d66631143865b864fe0939370b85b8e97315580b0e0cf21b2547"
+      "rgba_sha256": "b39ea50fc598bd98c798b9c5b4d967de21648a96034f4480b2531b69c6b6674e"
     },
     {
       "id": "pendant_silver_amethyst",
@@ -767,7 +767,7 @@
         32,
         32
       ],
-      "rgba_sha256": "93ea806dd968fafd6494672686188b44b5c389cfe8e0b8bd1c050b5150c6d7c4"
+      "rgba_sha256": "3a94534a94c334e5504f631248719d478c15a9d5413e4a5bd60609984a273baf"
     },
     {
       "id": "ring_silver_ruby",
@@ -779,7 +779,7 @@
         32,
         32
       ],
-      "rgba_sha256": "85d5d4eb77c723e101f19fca0e905b59d95fe7315e4fd0c5d2b8c7b10f93ed1a"
+      "rgba_sha256": "427151c20724e527f7c25b6df56bbb07347a2c82f12c7a5a8971cf4fce8d229b"
     },
     {
       "id": "pendant_silver_ruby",
@@ -791,7 +791,7 @@
         32,
         32
       ],
-      "rgba_sha256": "a8d5c582055052d3c6cf8c6af82055d12d4f9d6d34e628caed528b3120ab9291"
+      "rgba_sha256": "5959bd7aa3a41ac58bc02f6416176d514eee7e15c4a2caa77fb65796dcf02031"
     },
     {
       "id": "ring_silver_emerald",
@@ -803,7 +803,7 @@
         32,
         32
       ],
-      "rgba_sha256": "4ea57ddb9ed532acab48e5eb3b88a4e0459b6622a556f3a3e076202e063d76ae"
+      "rgba_sha256": "3ffbf0fae2589ab60f1790aac592d390e4e3e772b95c234c9c269493a4104022"
     },
     {
       "id": "pendant_silver_emerald",
@@ -815,7 +815,7 @@
         32,
         32
       ],
-      "rgba_sha256": "55c9b3ff1675a7af38b055ffa2b760c53404d6b0d6bdcdf3a879b8f95608eadd"
+      "rgba_sha256": "937b2c4e72e89363c5095379a798ee46b5c203b86ff1236cba12b9429c1083a7"
     },
     {
       "id": "ring_silver_amber",
@@ -827,7 +827,7 @@
         32,
         32
       ],
-      "rgba_sha256": "ec7b2d7994a128504341e93408ef6b147121f474b138287ddcc2f6a88aef6f51"
+      "rgba_sha256": "ba2a63f9a1c0f2b3058efbb9dd6d15aaa26087ae5d147ccb585b597807dc6f0f"
     },
     {
       "id": "pendant_silver_amber",
@@ -839,7 +839,7 @@
         32,
         32
       ],
-      "rgba_sha256": "77fb206f1838cc815b828152e897667a6b746125b2f5e8901c6b3d2a221155a3"
+      "rgba_sha256": "c0b572760bd250101333d8f89f78a298c433403b5f31f96d66fce3988496f21e"
     },
     {
       "id": "ring_silver_agate",
@@ -851,7 +851,7 @@
         32,
         32
       ],
-      "rgba_sha256": "1ad737b5a95e7775c6c91587707742876d00a14ba4ee29827a980683071a0a8c"
+      "rgba_sha256": "cd40ad6bde6b11892fab728a45967e5c00eb4075578c462b4451f5f1e7a347d7"
     },
     {
       "id": "pendant_silver_agate",
@@ -863,7 +863,7 @@
         32,
         32
       ],
-      "rgba_sha256": "478259c95ff533b12d85377f6e07b272db39b701f55034130cf556ab1878cc5b"
+      "rgba_sha256": "625813310eecd658654f6e16bfb0b00e1400839020d96a547193e40d25d6bbcb"
     },
     {
       "id": "ring_silver_bezoar",
@@ -875,7 +875,7 @@
         32,
         32
       ],
-      "rgba_sha256": "e8d14e6e2c0a9da1baaa4a8f67f43790f0cc75ae6373077ce2bce6b5a74e0f8c"
+      "rgba_sha256": "19eb42dfa9f3ff82f592eac2881d3223bd841ba41a361a8ad7c398b7d72c3223"
     },
     {
       "id": "pendant_silver_bezoar",
@@ -887,7 +887,7 @@
         32,
         32
       ],
-      "rgba_sha256": "9662b24692907f81f7bfb01ab9c65cc7d63724cb3ab93bb25e563cd6a60680fd"
+      "rgba_sha256": "4ea4f42222d327f3cd60ded00842c9a909169b40b3c9d9c276a1b512e15a6255"
     },
     {
       "id": "ring_silver_chalazia",
@@ -899,7 +899,7 @@
         32,
         32
       ],
-      "rgba_sha256": "acf9eff7078c1c808abd0f1cfc29370eddc4e4a5e8e8e3ee84da3c4671883be8"
+      "rgba_sha256": "a58191cefb1a79964e02bb855acd10fcc4dec0b3684ac0eceb5eeff2e268eadf"
     },
     {
       "id": "pendant_silver_chalazia",
@@ -911,7 +911,7 @@
         32,
         32
       ],
-      "rgba_sha256": "f63664b254164220b10597bf6a716522358fbb94277ffa27b8b214824da99268"
+      "rgba_sha256": "6dfa922791cbc105005074534825da3d4d29e7dd2b9d190a6741c1fd53e9b23f"
     },
     {
       "id": "ring_silver_coral",
@@ -923,7 +923,7 @@
         32,
         32
       ],
-      "rgba_sha256": "12876a7118a83614811dc725207ffc042894bc718ecbe9a144403fca151f2b0e"
+      "rgba_sha256": "3d8699ce26cd52e7138c586b5fa045abacdb394225ae5f31f6018ea1cb5b0fc5"
     },
     {
       "id": "pendant_silver_coral",
@@ -935,7 +935,7 @@
         32,
         32
       ],
-      "rgba_sha256": "5db55c5727bd5d8e0ad9bcad682d22e34e327d422803e8966fc698b31ebbbaa9"
+      "rgba_sha256": "ea88870287d7877c4dea0977cb660c75917c4a79fc16f1ea1c5b67e78edee00d"
     },
     {
       "id": "ring_silver_emery",
@@ -947,7 +947,7 @@
         32,
         32
       ],
-      "rgba_sha256": "5cfa1ffc5c78dc84e6903f5768c735bc39715db7719fd0ef792ab6c244b6f1f0"
+      "rgba_sha256": "6e979c05b8afa700693a4b8bf36c255d899531c3ec1773a9813a69452f810dc0"
     },
     {
       "id": "pendant_silver_emery",
@@ -959,7 +959,7 @@
         32,
         32
       ],
-      "rgba_sha256": "7751132bed5318cdb666e2afb03ea74f431b3c2de923d0fc9802801d70ac34b4"
+      "rgba_sha256": "1af76717f4f548ed2edec0fe28a5a8e017a72740d12918ab86e71d024f17ee49"
     },
     {
       "id": "ring_silver_eumetis",
@@ -971,7 +971,7 @@
         32,
         32
       ],
-      "rgba_sha256": "4b4554c5e6881da1a99f238d187adb92e639a79a7961133059cc7720e336e34a"
+      "rgba_sha256": "6a6439b4c065eb13d2528a3ba55afe03a406e63373e6909c9e450014a1b16e9c"
     },
     {
       "id": "pendant_silver_eumetis",
@@ -983,7 +983,7 @@
         32,
         32
       ],
-      "rgba_sha256": "95de10d7aeb0ea663779aa4e530adb517159ce0932ca2d4796b8898984117e0f"
+      "rgba_sha256": "c8ac538023b70ceaca15813e6d7efdc6de6484b19f87c15c0225b8164322affb"
     },
     {
       "id": "ring_silver_fire_stones",
@@ -995,7 +995,7 @@
         32,
         32
       ],
-      "rgba_sha256": "91ca388ee4ec3c6fad0d6d200403215b7ba3cccd6c3730870a389250679fa9f8"
+      "rgba_sha256": "0f9434b4b21a8b485cf264783adaa4d11342a226a0a9898c6f8887566aff9615"
     },
     {
       "id": "pendant_silver_fire_stones",
@@ -1007,7 +1007,7 @@
         32,
         32
       ],
-      "rgba_sha256": "4d65b304b9cff07e80b399dc397e833368bf6f6cfc8fd9aa3b842f02f11ff8c8"
+      "rgba_sha256": "3cff070f18f6f8675af4b4d3dfae54efe836ae8113fdd48672d5153a64f43543"
     },
     {
       "id": "ring_silver_haematite",
@@ -1019,7 +1019,7 @@
         32,
         32
       ],
-      "rgba_sha256": "be8a2fe05bd79b8a6728c486c89ffd6e7191cb58c3b4587e62640876e4660262"
+      "rgba_sha256": "38892e07b1d973d0175f3a7f13664643cdf3c58e1c0bfaf645d67f6c4586bad5"
     },
     {
       "id": "pendant_silver_haematite",
@@ -1031,7 +1031,7 @@
         32,
         32
       ],
-      "rgba_sha256": "a500c4159ff27757cb725094e362d4bd73a25fd12871426f35f67199157956a4"
+      "rgba_sha256": "4022416d3af5e7907522a6aa0d7dc91d720782830053a2af1ea564974b21d006"
     },
     {
       "id": "ring_silver_heliotrope",
@@ -1043,7 +1043,7 @@
         32,
         32
       ],
-      "rgba_sha256": "68cf17bfadefebf82e19f8e57b1f19ecbe74f29b2a52042d275818915c8888fc"
+      "rgba_sha256": "e938637333bf3fc923fae15d11900d6a148791165dfcc49c5675351618bfcddf"
     },
     {
       "id": "pendant_silver_heliotrope",
@@ -1055,7 +1055,7 @@
         32,
         32
       ],
-      "rgba_sha256": "ef18f0e24bb63602fd6324b35b219d634f8a805c68ce2bb33e516b0e72bafaed"
+      "rgba_sha256": "4c7c421ec0319de1a384ae198e3a208b4521f2b8ed957a152541bc08f32043d7"
     },
     {
       "id": "ring_silver_jasper",
@@ -1067,7 +1067,7 @@
         32,
         32
       ],
-      "rgba_sha256": "f7628068b8234b418fece8d088b834cebfb9da9e1ea5a855a0f7e0e4e9b8b201"
+      "rgba_sha256": "f21068dd3d00633dcb4f3854aec7ce251c0f7291aa907dd184de6409bd8c4ca5"
     },
     {
       "id": "pendant_silver_jasper",
@@ -1079,7 +1079,7 @@
         32,
         32
       ],
-      "rgba_sha256": "ddda9ca318222ecf0b8fc5b85577072858291ad28a6585aae2a622d8223fb060"
+      "rgba_sha256": "6efb961c0f53f10a04810edde6a2e1bc4e4936f68a8debe632940096fad60e0d"
     },
     {
       "id": "ring_silver_nusae",
@@ -1091,7 +1091,7 @@
         32,
         32
       ],
-      "rgba_sha256": "8f62404734cccbbd414f23c8950574788f32f8d40eea3ed9d3ef239a0918a96c"
+      "rgba_sha256": "cadf0bf46fb88ff35fd16897cbcc6f02c8138d3630c60ed63f90f1822d95e2c4"
     },
     {
       "id": "pendant_silver_nusae",
@@ -1103,7 +1103,7 @@
         32,
         32
       ],
-      "rgba_sha256": "84983d3a9383e5d4bed2421ec93bd9de888872daac4f6753f07b4c611806f83d"
+      "rgba_sha256": "497b71b027ceda857b0bc5fa76d2e24ad1b9c0fc4e19324506ac178dee268354"
     },
     {
       "id": "ring_silver_onyx",
@@ -1115,7 +1115,7 @@
         32,
         32
       ],
-      "rgba_sha256": "d606b90c882f4fb618c684d64ec2ae0089211ba2fe8cf55dfe42ebd224aa6d36"
+      "rgba_sha256": "deab81083e818f9085e607ebe1e00eecc1d76d6cabe9a20aac4d35e54c78bf5e"
     },
     {
       "id": "pendant_silver_onyx",
@@ -1127,7 +1127,7 @@
         32,
         32
       ],
-      "rgba_sha256": "02119964f6a0e4abdf45f716317a1acd3b2cf322b087698a9fb429f4f92e84ca"
+      "rgba_sha256": "6386689fe0fc5fbbd5a8ec5e3fec0fc538f2081fba8edfe6329d7e1f6c23c227"
     },
     {
       "id": "ring_silver_pontica",
@@ -1139,7 +1139,7 @@
         32,
         32
       ],
-      "rgba_sha256": "cc02a518adb71f6aa594a8f279e9a64c124abeefd2311b850f93d7e5e2b7a34d"
+      "rgba_sha256": "2ec3c33c239b4aef75b2af6994c5c16d5ee4ef8b93fe204360d596a478118d52"
     },
     {
       "id": "pendant_silver_pontica",
@@ -1151,7 +1151,7 @@
         32,
         32
       ],
-      "rgba_sha256": "11becc21f4af27a22551c321842cd7d5ee72243e1e18487a1f5c389fc570ad5d"
+      "rgba_sha256": "6949e09a68e957b7c9a756336bc5669d42e5d18461047bbc812972e02b6b400b"
     },
     {
       "id": "ring_silver_pyrites",
@@ -1163,7 +1163,7 @@
         32,
         32
       ],
-      "rgba_sha256": "deb3d2dfe19f4818b552e57ec04add6ce42dfa61346a144c43332fc0fb818d73"
+      "rgba_sha256": "8ccd26908e1b717befaa8fb6908b387ec80baa5e3ad8eb2cf7c7486993f90b83"
     },
     {
       "id": "pendant_silver_pyrites",
@@ -1175,7 +1175,7 @@
         32,
         32
       ],
-      "rgba_sha256": "ff6b6a1ce1ba28e34e4dc37ce7e1afb81955c52bf85b6a58e0bc343ec69ea44c"
+      "rgba_sha256": "17eeceffc27e3bca4fe465bca68052b2a4c353fa84d0e09f73cc1ca9698699cc"
     },
     {
       "id": "ring_silver_sapphire",
@@ -1187,7 +1187,7 @@
         32,
         32
       ],
-      "rgba_sha256": "5e9faf0433290ccd10d80ac9a5b816357f705561f36bdfae286f35865870892e"
+      "rgba_sha256": "c1e6922c3280db8d70cf4c383f277556625f6375f8b8d8599aa311ec75f2d97a"
     },
     {
       "id": "pendant_silver_sapphire",
@@ -1199,7 +1199,7 @@
         32,
         32
       ],
-      "rgba_sha256": "bd5bf3b7facc6f36a8f096cfe8ea51bae8e8e277bebd6011fc08c653df1e9b99"
+      "rgba_sha256": "752b947cd94459de25d76e54422ab7f5184785bb8c8ee5e5e9d25ff1614499d5"
     },
     {
       "id": "ring_silver_sarcophagus",
@@ -1211,7 +1211,7 @@
         32,
         32
       ],
-      "rgba_sha256": "1080cdfb3c9ba13a7537711fef480a60cdf767be179d48cac83e57a2a55aadd5"
+      "rgba_sha256": "8c7eb18e917e016f82f42056c11d5947d2d5092ad1cd81e057751963f9d2aa32"
     },
     {
       "id": "pendant_silver_sarcophagus",
@@ -1223,7 +1223,7 @@
         32,
         32
       ],
-      "rgba_sha256": "26a67379f124064ed7cf792ca505fe3a68f781ab9cc9887f72b6129191d78ba2"
+      "rgba_sha256": "4c098198a543bcae2c5db4bbedbce42aa2fe530cbe4567917ca13b6ec5500c58"
     },
     {
       "id": "ring_silver_sard",
@@ -1235,7 +1235,7 @@
         32,
         32
       ],
-      "rgba_sha256": "645752dcbce99618caec895dff035a7affda7c62f0c3f657e14865236b0827d7"
+      "rgba_sha256": "da38860081629ffe2ebc174895d94c9939bf5e774a616d340524d3d7b32415cd"
     },
     {
       "id": "pendant_silver_sard",
@@ -1247,7 +1247,7 @@
         32,
         32
       ],
-      "rgba_sha256": "4930454fd2d633c7fb322da25504dd3e65fc14bdc20553c328a6dd99a87f9885"
+      "rgba_sha256": "5f4566aebbd3c14410074cd84b5dae007612227e58b10ec604a41198eac7beff"
     },
     {
       "id": "ring_silver_sardonyx",
@@ -1259,7 +1259,7 @@
         32,
         32
       ],
-      "rgba_sha256": "b2c4bf83e28f2dadef3991804cbfec904e49aab964c6081dfb6ebb8e9857f39a"
+      "rgba_sha256": "64eb8e7aa37e04c09739e72798f0d3815a1a88066639b4dffc3e4e9febb6652b"
     },
     {
       "id": "pendant_silver_sardonyx",
@@ -1271,7 +1271,7 @@
         32,
         32
       ],
-      "rgba_sha256": "651f37ff0eee75b4555a0a8181d74f284572803beb66f85573b67d439e2aee24"
+      "rgba_sha256": "c7a8c02517a114e50d06ebb40e789cf0023269e9556ee75c053ed9f8699beb4d"
     },
     {
       "id": "ring_silver_sideritis",
@@ -1283,7 +1283,7 @@
         32,
         32
       ],
-      "rgba_sha256": "fa6005f96f509535610fb2cabb36747d47f7be2835e1aea323336f2b6a5ee053"
+      "rgba_sha256": "5a7821c0411f4130211211f49bc5efacf8857510be7fa2fc38bfa772bf8aa00d"
     },
     {
       "id": "pendant_silver_sideritis",
@@ -1295,7 +1295,7 @@
         32,
         32
       ],
-      "rgba_sha256": "2164adc20afef2e0a7af43a33587e41be732afcca1703462e211d0bdfb21104a"
+      "rgba_sha256": "6fe9c293c0a45f1b8cbb621bc9aab23865f9a116595594e35ac1c259a2768664"
     },
     {
       "id": "ring_silver_thirsitis",
@@ -1307,7 +1307,7 @@
         32,
         32
       ],
-      "rgba_sha256": "2f9184d60e15b953a884304df0a48b2f3d7394d444c3467751716b3eaa35486a"
+      "rgba_sha256": "f5c8a364028e7558914d3eb152393c5830bc13e0d0c8a07c0848162e08bd914c"
     },
     {
       "id": "pendant_silver_thirsitis",
@@ -1319,7 +1319,7 @@
         32,
         32
       ],
-      "rgba_sha256": "39abdba75957179a3d6be274bef2182ce6edb74dbca138fa3b1eefd5bd5faa9c"
+      "rgba_sha256": "803262c16f0045fd058387f8b0732ef90f5ce31939678fcd3be615c059393fab"
     },
     {
       "id": "ring_silver_topaz",
@@ -1331,7 +1331,7 @@
         32,
         32
       ],
-      "rgba_sha256": "3f15591c32c345fd92d065a54973ae0d6fa10f8da206c24d3ddc22ce5fd6e399"
+      "rgba_sha256": "b4a42fe8c87b15b6f98c31a9eb596c39072448955280786d5cf4cfe7dfab639d"
     },
     {
       "id": "pendant_silver_topaz",
@@ -1343,7 +1343,7 @@
         32,
         32
       ],
-      "rgba_sha256": "193587940da22ea73cc985e5fad995aa335f2f7df5acd5175be84b27dae8e3c5"
+      "rgba_sha256": "0709d0ff4398826cf67d1fd89467048a02ddc39418acc6f8fabbd1971cd7ad38"
     },
     {
       "id": "ring_silver_turquoise",
@@ -1355,7 +1355,7 @@
         32,
         32
       ],
-      "rgba_sha256": "0636aef3fadb6956969b0ba07e39a86a24ccf178bdf3811a5aab7665ab731e4b"
+      "rgba_sha256": "c4e54f889a9226dda892eef69fe29df6961585e4379027a97748b555c671280a"
     },
     {
       "id": "pendant_silver_turquoise",
@@ -1367,7 +1367,7 @@
         32,
         32
       ],
-      "rgba_sha256": "1063a31182cd34c7940497638c87de6cbc4500814bcdc258870b7ab7bf6ebc70"
+      "rgba_sha256": "43824867a709d4086c5b401f514177c00aafe8c1d8faa6a1cf815468e94a8120"
     },
     {
       "id": "ring_gold",
@@ -1379,7 +1379,7 @@
         32,
         32
       ],
-      "rgba_sha256": "38e379416814f2ce593006ac6d116552e109a5e00f4fe8511721b0227882b9db"
+      "rgba_sha256": "8086b468985c9d62aa63405ec0d9ab5ccd452cc653a2bfcf0e73565832a94c33"
     },
     {
       "id": "pendant_gold",
@@ -1391,7 +1391,7 @@
         32,
         32
       ],
-      "rgba_sha256": "384dee51a90fca3f69080752f13963aae17b318049197ff9a6bda6712748a2cb"
+      "rgba_sha256": "3b92a3680794885e0aea17fbf3bd66dc3d03d2a05d4be199e5f0c5368b0f3b28"
     },
     {
       "id": "cross_gold",
@@ -1403,7 +1403,7 @@
         32,
         32
       ],
-      "rgba_sha256": "fcd84b1f9428f9ed2be4db28c2f6aeecbd11e2fd2b296e74d9f7847ad3b045c4"
+      "rgba_sha256": "f296ead46bf9cac408c84839df9426074fd062e35368f8b430a54c6ae3b3d0e5"
     },
     {
       "id": "ring_gold_diamond",
@@ -1415,7 +1415,7 @@
         32,
         32
       ],
-      "rgba_sha256": "a027fbd5640cc7f0267f515ce4cc08db8f14141ecd2da0545e3396ed96959b76"
+      "rgba_sha256": "c72d35532b5c4cf161270f593d9c72ee57c8b66cff4eef5823858eb98858a261"
     },
     {
       "id": "pendant_gold_diamond",
@@ -1427,7 +1427,7 @@
         32,
         32
       ],
-      "rgba_sha256": "a82b376760a4cefeed88b9d3f3352f3468553c551b4c103fdd063266f82e1ffa"
+      "rgba_sha256": "e050b32ae707366217772e22c942028810e0a3d611c474d351ed97060729120f"
     },
     {
       "id": "ring_gold_amethyst",
@@ -1439,7 +1439,7 @@
         32,
         32
       ],
-      "rgba_sha256": "f3e0bb6ae2c43ac963cae2cd169c03e1057bd48179c283be497051ae702deb1a"
+      "rgba_sha256": "e26ae78db984afa8341cd6853f16e941bd91b5822a375c9b91a8238b9cde5718"
     },
     {
       "id": "pendant_gold_amethyst",
@@ -1451,7 +1451,7 @@
         32,
         32
       ],
-      "rgba_sha256": "41355b242d9740f7d57365b39b18d82fbd69ee5dc64ddfcdb05fe6818a7e1de2"
+      "rgba_sha256": "fd090acd0c058be391d8606fa570a94086c045af9ed5566a5f6521cba59c5c61"
     },
     {
       "id": "ring_gold_ruby",
@@ -1463,7 +1463,7 @@
         32,
         32
       ],
-      "rgba_sha256": "9df137b590db7a1c79df5d89ed89e9fd6d12fb19539eb4a2f068e9803b0c7e37"
+      "rgba_sha256": "2711dec56327408012f966d28dfd0914a17fd7d6f5b22b51a63136a6be00d65e"
     },
     {
       "id": "pendant_gold_ruby",
@@ -1475,7 +1475,7 @@
         32,
         32
       ],
-      "rgba_sha256": "67823f32521b84b81c25a9433ef6d1a2933e9009e5c11fa857713c920df2b6f1"
+      "rgba_sha256": "cc13f2b59d20282d3a0efd332b0c266b56de5a1fe5581a2de995488844b699c4"
     },
     {
       "id": "ring_gold_emerald",
@@ -1487,7 +1487,7 @@
         32,
         32
       ],
-      "rgba_sha256": "5bc68e9ed53476434f9652ad2fbe3c067f0a2375061e2d01563f2fbd8b88b8f2"
+      "rgba_sha256": "cb41c53f289fab40e15d37001cd81cea5d65eecbfd3c5b65c50f5668a5d30657"
     },
     {
       "id": "pendant_gold_emerald",
@@ -1499,7 +1499,7 @@
         32,
         32
       ],
-      "rgba_sha256": "f21f1a70b2f848917976ffcc703491ed9e82227f111ff7408b51311a4c8e0579"
+      "rgba_sha256": "80721cc3046325d4f3b5e2ffeea89b0de967823566a64dac538bedf67cd9ff6b"
     },
     {
       "id": "ring_gold_amber",
@@ -1511,7 +1511,7 @@
         32,
         32
       ],
-      "rgba_sha256": "25d952c8f77b1a0a336819c7aab06e59ff43e63e9b566e54749b41d7e9465cd4"
+      "rgba_sha256": "75c906a767f0b55f5be78670128547fa72a5533eeb32c8963bbd7a442883af48"
     },
     {
       "id": "pendant_gold_amber",
@@ -1523,7 +1523,7 @@
         32,
         32
       ],
-      "rgba_sha256": "a1839ea10aa90b02feef1428e79b090c5c02e6b508fdc8970aa6f9f8bc3ca057"
+      "rgba_sha256": "06a5f68eab960ecb8c814a6ed639502540719dc86ba3afcbd6a5c5b6c0ceefcf"
     },
     {
       "id": "ring_gold_agate",
@@ -1535,7 +1535,7 @@
         32,
         32
       ],
-      "rgba_sha256": "9cbce04d793dd4437ea51c10dfe8f4d49b6b0322c2e863211b164da55dce1ca8"
+      "rgba_sha256": "79267467b2c858cb131b48766d337d67dea735cf792edf7775fc72957785ba00"
     },
     {
       "id": "pendant_gold_agate",
@@ -1547,7 +1547,7 @@
         32,
         32
       ],
-      "rgba_sha256": "c9bc17c8b028d460bc0be8d8320b038bd3dd8ce00537b3c5fda120f2e360db1b"
+      "rgba_sha256": "53a2711a5046c34d0c3692ef1b64a89770f6092fe97cc9a7f79af6a6fadf45c5"
     },
     {
       "id": "ring_gold_bezoar",
@@ -1559,7 +1559,7 @@
         32,
         32
       ],
-      "rgba_sha256": "82d274bb2f583a3bb050718b54e83e6676975e4103896a484c900563c3376847"
+      "rgba_sha256": "3cb7a1a0c5ed85c005a7a6d92f459686ed2e729f5042fe9b91a43ddc08547d2c"
     },
     {
       "id": "pendant_gold_bezoar",
@@ -1571,7 +1571,7 @@
         32,
         32
       ],
-      "rgba_sha256": "823cffded722443f1aad88115a1cc316b2592b531796d85a0470f6d0c70de518"
+      "rgba_sha256": "61888d3bf0ef18654f9eaf3f4eb144487d8329a450c97083e58e6a00cd2ca9eb"
     },
     {
       "id": "ring_gold_chalazia",
@@ -1583,7 +1583,7 @@
         32,
         32
       ],
-      "rgba_sha256": "96efc2dd46ed58697505ec1f9f1b80c7221bd5ed45c7b3d461c700a88bba618e"
+      "rgba_sha256": "b4f72eb330f9932e6f3c23b01be0dcad4ee62f83e588ad36a81b39e1e614d347"
     },
     {
       "id": "pendant_gold_chalazia",
@@ -1595,7 +1595,7 @@
         32,
         32
       ],
-      "rgba_sha256": "1de417313b82376412fbb8a32a68fcdae0f7436f6cc357dd48518f64ff361f20"
+      "rgba_sha256": "72cbeba5e8e1cad753ff6a927f113510d683f4be5bda0c44ff4b387bf6da2a89"
     },
     {
       "id": "ring_gold_coral",
@@ -1607,7 +1607,7 @@
         32,
         32
       ],
-      "rgba_sha256": "45311c195d51998fb358faafd5141db19313c6d2b28f1f94ce4a1e93804b0398"
+      "rgba_sha256": "302de58109bfbc0a974d216e08e5aaedf7610debab140c59e0446c3e998a6f50"
     },
     {
       "id": "pendant_gold_coral",
@@ -1619,7 +1619,7 @@
         32,
         32
       ],
-      "rgba_sha256": "1ee904af64273d58146653e64f55c72c802a163024a8153953c97861303987f1"
+      "rgba_sha256": "dd416c9b2a61a92be8b79929228c1d5f9111b0303cd0e3390a38bdd4cfda371c"
     },
     {
       "id": "ring_gold_emery",
@@ -1631,7 +1631,7 @@
         32,
         32
       ],
-      "rgba_sha256": "23523c90dd829cfaddb9b6b45e5940420ac34db62e2f1947987558b50ee7a0dc"
+      "rgba_sha256": "9c1d3f1bd9e2db68b16fb36b0fa85eb6c83bf49184e61221b9373bed3dba2744"
     },
     {
       "id": "pendant_gold_emery",
@@ -1643,7 +1643,7 @@
         32,
         32
       ],
-      "rgba_sha256": "242483a494f47254a94b5d193452c888944ee3ed948cf37e34a0d273b4d361f2"
+      "rgba_sha256": "bff278e75fc70a1b19212b99a58359405881c756a050139966964d011fd9a40e"
     },
     {
       "id": "ring_gold_eumetis",
@@ -1655,7 +1655,7 @@
         32,
         32
       ],
-      "rgba_sha256": "7e6d55a4a9bc3b18bcc7579575b3a5530cbddff137f2ddc04550361d8610d414"
+      "rgba_sha256": "cf77db29188ec3a70f34804c70fd63b10424c09ff629272871c7f951d44640d9"
     },
     {
       "id": "pendant_gold_eumetis",
@@ -1667,7 +1667,7 @@
         32,
         32
       ],
-      "rgba_sha256": "9149af2e6739c688823c6883cb1e812e1d89e18c9f6ef9eece8121d586cddc9e"
+      "rgba_sha256": "83bc71d47219f0ad257b5121f819b1dda331d9a502de5d167219b3e02072e9ea"
     },
     {
       "id": "ring_gold_fire_stones",
@@ -1679,7 +1679,7 @@
         32,
         32
       ],
-      "rgba_sha256": "3cbea6445fc78ee1142a53bf0de14b19ea6f4b610e2c554d68f6f1bc7f13208f"
+      "rgba_sha256": "b957206899e21ed94c031eeed0861b7193524deeef5ab04c63c0b991eda3810d"
     },
     {
       "id": "pendant_gold_fire_stones",
@@ -1691,7 +1691,7 @@
         32,
         32
       ],
-      "rgba_sha256": "66b7267a4bcb0bf62f904c90ef7eb761884c41ce76b85e7434baa28299cc60bf"
+      "rgba_sha256": "bc624b4a572fb2d8ee83ae935a3b9824cca14468f17ff5b131868fe1d8d45b77"
     },
     {
       "id": "ring_gold_haematite",
@@ -1703,7 +1703,7 @@
         32,
         32
       ],
-      "rgba_sha256": "eca00182f5fa6fc3b5ebdfdb25143bc8ea5247a4870e52aa1a42bde667041872"
+      "rgba_sha256": "52df339741b456a755a36a63054a334da2423c436a67bd2e800853396d708317"
     },
     {
       "id": "pendant_gold_haematite",
@@ -1715,7 +1715,7 @@
         32,
         32
       ],
-      "rgba_sha256": "0904547c1e6ae8bfc8671fe5c6da3ce110cd37334e41ee8caa216944955d7318"
+      "rgba_sha256": "dfd73e73f78b3c72258726d36a54c2a50f2aee681e58ea7efc4cf714155a3b24"
     },
     {
       "id": "ring_gold_heliotrope",
@@ -1727,7 +1727,7 @@
         32,
         32
       ],
-      "rgba_sha256": "f3f40ccaaa018414f0c0dd9424e7c7759ec27400ce1016b3032b8d9201adecce"
+      "rgba_sha256": "dbef5aa044b9a91c957e7b202e67436e7d34d193d8272b4a365d01519940fd5b"
     },
     {
       "id": "pendant_gold_heliotrope",
@@ -1739,7 +1739,7 @@
         32,
         32
       ],
-      "rgba_sha256": "6f18a8114416a4dd87c857a06b5db55a161fd66cd3687ea1e99cb204c8ea0269"
+      "rgba_sha256": "1c76f334196c685de35079b68b76ebc677048549ff1a97200fbded44b30f9366"
     },
     {
       "id": "ring_gold_jasper",
@@ -1751,7 +1751,7 @@
         32,
         32
       ],
-      "rgba_sha256": "b52caeb132e5fe8e9a98ba384761924eb91a5764ccd7f15d6096a9c364d4aa6e"
+      "rgba_sha256": "816a8a46b045303fb9843ad42716fa907468e888a43dbb041b874595963dcc59"
     },
     {
       "id": "pendant_gold_jasper",
@@ -1763,7 +1763,7 @@
         32,
         32
       ],
-      "rgba_sha256": "64f617180104a15f788cf9978f29859513efd3c8a27675f2e5ee5f3db59b9049"
+      "rgba_sha256": "e69fa90a4bc53144dfe87a9ca370afdc82a56f0b0f466d499f668d98c41f4a12"
     },
     {
       "id": "ring_gold_nusae",
@@ -1775,7 +1775,7 @@
         32,
         32
       ],
-      "rgba_sha256": "a271b04bb79dc84f749d569a6177dda0b2b4bb7fb87c7479f12fb7d9de1d9788"
+      "rgba_sha256": "5451d94f31ea0dee2829b55dfee1272ecbb948ea8543ba8b57c7080f125bacb4"
     },
     {
       "id": "pendant_gold_nusae",
@@ -1787,7 +1787,7 @@
         32,
         32
       ],
-      "rgba_sha256": "17b6e098e9fb75d2b0aee6fc6af6b69abfb575c17c45888061e449de0fb2c435"
+      "rgba_sha256": "3cf55601a46547ee2a1bddb5f6c99c92b5e9107e05fba1e7f65d03363ed68c8e"
     },
     {
       "id": "ring_gold_onyx",
@@ -1799,7 +1799,7 @@
         32,
         32
       ],
-      "rgba_sha256": "ce27dcdd2b174674d2e25a3604c6e2d30323db0d84ed04cfd8101da7dc68eafd"
+      "rgba_sha256": "822e3872b1a2ae19d4ba0fba8f44806784cb3a8eec08e3cba6fcb581f28808bc"
     },
     {
       "id": "pendant_gold_onyx",
@@ -1811,7 +1811,7 @@
         32,
         32
       ],
-      "rgba_sha256": "439b98fe34893ea727d63f8fa3483bd4a2ae3c5e3cedd56bffd213e161eefc71"
+      "rgba_sha256": "6bb8eb99a42d594e44ef89ac560de063f9136d48b87be995f1ab9e6954a80d3f"
     },
     {
       "id": "ring_gold_pontica",
@@ -1823,7 +1823,7 @@
         32,
         32
       ],
-      "rgba_sha256": "a51a424f160c39251c58c1563416d56134be5133c037dba74e0a085f59fa4eed"
+      "rgba_sha256": "4c8874c383212baee9572c45880ddf6b7a14db5e279d1ee0c0bc363a2db45115"
     },
     {
       "id": "pendant_gold_pontica",
@@ -1835,7 +1835,7 @@
         32,
         32
       ],
-      "rgba_sha256": "ab1bf5e52cbf194f123ffe3b499b6026eb68406ab83af9c3fb4de9200df46d81"
+      "rgba_sha256": "9a1a01aabefa5201fb3cf401e9ef11f2af1a7097a2416ba44e84e8f794ee7bd7"
     },
     {
       "id": "ring_gold_pyrites",
@@ -1847,7 +1847,7 @@
         32,
         32
       ],
-      "rgba_sha256": "09d2e77c79c6ee735d96b988cad9f2c4281cb78f485ae5b9a8abf09682b7cc44"
+      "rgba_sha256": "a39c0e3048348544f4370defef59a7556bec5e1765472e9ee3d2b47669dbdd8f"
     },
     {
       "id": "pendant_gold_pyrites",
@@ -1859,7 +1859,7 @@
         32,
         32
       ],
-      "rgba_sha256": "04610b318138199891ca3bca383031b765413d27928161425166df615aa3213e"
+      "rgba_sha256": "86d3fb4ea984ca3cac633a254f783cd90d207d39014436885e2b9b439fc5be1b"
     },
     {
       "id": "ring_gold_sapphire",
@@ -1871,7 +1871,7 @@
         32,
         32
       ],
-      "rgba_sha256": "cb36fb505aede9b4af9123c8f3b01ebbf73e1bbab1f79b855f9d82af290a568c"
+      "rgba_sha256": "f71298b2223b6e474ac9ba3fc5f8cdd039a537c20d53ac52b44c88bcd264ad03"
     },
     {
       "id": "pendant_gold_sapphire",
@@ -1883,7 +1883,7 @@
         32,
         32
       ],
-      "rgba_sha256": "74ea662b1f8de8013962c9a225a61a9541f96654f269fa38a2f2b8a17c6c242b"
+      "rgba_sha256": "f93e63cca75e2bac4f87f26d1bc53a4bfddec884b421c43c258b457e00fb1963"
     },
     {
       "id": "ring_gold_sarcophagus",
@@ -1895,7 +1895,7 @@
         32,
         32
       ],
-      "rgba_sha256": "3a51b120c7d612b427643020276e14f8abd22d950ea4435e2b3f6c60a0569989"
+      "rgba_sha256": "bff0903d41b3458e9044b922fb37f42343d12a727a050b5888789eb212ac35c6"
     },
     {
       "id": "pendant_gold_sarcophagus",
@@ -1907,7 +1907,7 @@
         32,
         32
       ],
-      "rgba_sha256": "c234323de58f5f93671435d8a9b9c65074b228552d389075e665d22fc99507ca"
+      "rgba_sha256": "4465d561bcaa28d927b68f471632c70c61915377d6d7a1bb51a7399b0ffe5e1c"
     },
     {
       "id": "ring_gold_sard",
@@ -1919,7 +1919,7 @@
         32,
         32
       ],
-      "rgba_sha256": "d23b22fc86d4ab2a886bdb18393f4aa4ae1051a18a85ee27a7e182ee09879eae"
+      "rgba_sha256": "dbe740c0ce9dddbab4c6a72303da05c45372f46948bac881aec1e04d174b89eb"
     },
     {
       "id": "pendant_gold_sard",
@@ -1931,7 +1931,7 @@
         32,
         32
       ],
-      "rgba_sha256": "97018d082eb57f8617adee8878e79372773c94ee5845934e2e183fb9039c6ca8"
+      "rgba_sha256": "b422ede2c3fc4f6dadf52dc249a25a8c0040c4f37362a4b4b486f9bf8c6ae44c"
     },
     {
       "id": "ring_gold_sardonyx",
@@ -1943,7 +1943,7 @@
         32,
         32
       ],
-      "rgba_sha256": "308659769f519d9ef127ad29b264469e623232847c50d4fde44a9fb32b3d4736"
+      "rgba_sha256": "0d707cce5024b06d11752c610cb9f63bfb4489d4a2cdb139027da3561c6b2f89"
     },
     {
       "id": "pendant_gold_sardonyx",
@@ -1955,7 +1955,7 @@
         32,
         32
       ],
-      "rgba_sha256": "bc8f9fc68b0a451f701d40b41f317ac5e3dc230ae42eee5cf9c746be62d963c0"
+      "rgba_sha256": "03b0c694c4d6dedc30609a2573582d8c62b141efa643a5f4f4c232d36178253b"
     },
     {
       "id": "ring_gold_sideritis",
@@ -1967,7 +1967,7 @@
         32,
         32
       ],
-      "rgba_sha256": "f3e9f78c03c04268e00ce30753224dabcecd5977a2051df56f67ea6605a85669"
+      "rgba_sha256": "28a18d131bb35c7f3108e1db51ce8e4fff95b643eb34ba324a12727b9498f640"
     },
     {
       "id": "pendant_gold_sideritis",
@@ -1979,7 +1979,7 @@
         32,
         32
       ],
-      "rgba_sha256": "5742e07cdc4c77447c51980f4ea0d5f1937470fa8454848bd5e4225500ecddc7"
+      "rgba_sha256": "8d3aaed60c5c9802b557a2f5eb70f1ea952ee6c270716bdcdda604655dc1ebe8"
     },
     {
       "id": "ring_gold_thirsitis",
@@ -1991,7 +1991,7 @@
         32,
         32
       ],
-      "rgba_sha256": "24ee7b93b73406cea589fa6f03f2564ffb7eb68231502bbe8c488073db00998d"
+      "rgba_sha256": "284d06144e9817bac48a2c32afdc30bcedb10cd90313ff2e1ea4ade2f981d4b3"
     },
     {
       "id": "pendant_gold_thirsitis",
@@ -2003,7 +2003,7 @@
         32,
         32
       ],
-      "rgba_sha256": "15d6a09bebf615da5b461e6ca45f04353f49459db12c8f5ad3a9e6db17f50469"
+      "rgba_sha256": "0112858db8d54e526f444e7a863fbdfd7f8401ba8e11420adf3bfbd751aa5949"
     },
     {
       "id": "ring_gold_topaz",
@@ -2015,7 +2015,7 @@
         32,
         32
       ],
-      "rgba_sha256": "479172de3a7c823a4a0c6cd3a07d6a55a18b7b4d13758e3441fab134a2b6eb14"
+      "rgba_sha256": "44e865583683cf875d886fc75612d36712507d05707e36eb6121ad16b7b15aab"
     },
     {
       "id": "pendant_gold_topaz",
@@ -2027,7 +2027,7 @@
         32,
         32
       ],
-      "rgba_sha256": "ee707c44e49a23d9c02cacebfb37b63b87cb627daded0f61c6b6a9afb17f1db2"
+      "rgba_sha256": "4be5c56c79e261591be11cb4dae45197d94fd505f2c3e8f4544677b8250db48e"
     },
     {
       "id": "ring_gold_turquoise",
@@ -2039,7 +2039,7 @@
         32,
         32
       ],
-      "rgba_sha256": "c0e229cb5117f2bb2f86696013208ea97f00d64e725f4a2e5aaeec262029cfb1"
+      "rgba_sha256": "d8f3b43269a4687a0f2328a02ae6c5fc6052107b632d53b698e463a055b00a44"
     },
     {
       "id": "pendant_gold_turquoise",
@@ -2051,7 +2051,7 @@
         32,
         32
       ],
-      "rgba_sha256": "265c04f8bc86a5d61e4b86dd4410dc8140bff9f57669ce46365aff248be1dbee"
+      "rgba_sha256": "a4c9b021d2464a7881f1204d940e157bf3602c4b4bc4428598137956d11bd76a"
     },
     {
       "id": "pendant_rope_diamond",
@@ -2063,7 +2063,7 @@
         32,
         32
       ],
-      "rgba_sha256": "6bd4738f97a166e68f699ee95c9edc7cd7d1b21ad09d927c505a759d87a46aab"
+      "rgba_sha256": "11a69343659cb6dcfe414e812b307ed0c701fc33c0ae30d2aed82b84018defd1"
     },
     {
       "id": "pendant_rope_amethyst",
@@ -2075,7 +2075,7 @@
         32,
         32
       ],
-      "rgba_sha256": "9e27bc029f80553c239317ee029515b4b4cfd1c6ef0a2d00fd2cf71ac3687adc"
+      "rgba_sha256": "cb85d2b9e820ec1712b86d61e7774fa389fd33ef08b09e6f707bfef520e07f59"
     },
     {
       "id": "pendant_rope_ruby",
@@ -2087,7 +2087,7 @@
         32,
         32
       ],
-      "rgba_sha256": "607e6933636b84ea3dc673a1980a109783332b097795daf8a741096bf9fade18"
+      "rgba_sha256": "f6e9b46b00d4a1ddff29df8345f15e417effeede0eb2e1f88acd47e9d26b1dda"
     },
     {
       "id": "pendant_rope_emerald",
@@ -2099,7 +2099,7 @@
         32,
         32
       ],
-      "rgba_sha256": "c90c564fd97aac5c4e5c1ba7b296e64704ddc3dc5c054a1c5c739582612667d0"
+      "rgba_sha256": "5501a3bd1298abc5fb9c0017c1dca02bd2eced4174ab77cb7cd9c0a64fd795f9"
     },
     {
       "id": "pendant_rope_amber",
@@ -2111,7 +2111,7 @@
         32,
         32
       ],
-      "rgba_sha256": "f8918da203b0718fbd9406ab701abc233e4eba8a9344ca71b179a86acda95732"
+      "rgba_sha256": "709ab8f8440d03fe593657aae49fd2641b2a1e646c275c998c899f8b4bc3e7af"
     },
     {
       "id": "pendant_rope_agate",
@@ -2123,7 +2123,7 @@
         32,
         32
       ],
-      "rgba_sha256": "8bb7197c7e8a55b576990395397593ca1c3524f3981299bed576304d2956f5ee"
+      "rgba_sha256": "078749f3fcca74d35aaa11787bb8814de6273fd70861052d4472fc5a0ac450e4"
     },
     {
       "id": "pendant_rope_bezoar",
@@ -2135,7 +2135,7 @@
         32,
         32
       ],
-      "rgba_sha256": "c9d92fdc51533c5c75a631f95e06c269eb18146ba922ecd4a02a7350a2b8df1d"
+      "rgba_sha256": "bca8546ea2ade2878db631c0fb255f414621dd261dce811f6da32e7118589ba2"
     },
     {
       "id": "pendant_rope_chalazia",
@@ -2147,7 +2147,7 @@
         32,
         32
       ],
-      "rgba_sha256": "e66ef998a5e71115713a01047b6b0bf284106c4fd2b384b44d038277013879c8"
+      "rgba_sha256": "f717b6c7ab70fbff5e059bbc14f18bb042c6ce6104a2c5d8a1273bbc625b0b57"
     },
     {
       "id": "pendant_rope_coral",
@@ -2159,7 +2159,7 @@
         32,
         32
       ],
-      "rgba_sha256": "0c8dd515ab5523ed2e194e872727249186ea1446032a98fca6333a1438f3675b"
+      "rgba_sha256": "8a3fada1f0eefd124f613c1fbbdbdcab228995b33cd0506b42469f880c4a989b"
     },
     {
       "id": "pendant_rope_emery",
@@ -2171,7 +2171,7 @@
         32,
         32
       ],
-      "rgba_sha256": "48073bedf75654e10acc22369c6ad24dfba37da075a9b6711b55a066129571fe"
+      "rgba_sha256": "6cbb3f20eea2db98b64eab3a9ba5d7aede36a000c7755d4967ff659d83b98883"
     },
     {
       "id": "pendant_rope_eumetis",
@@ -2183,7 +2183,7 @@
         32,
         32
       ],
-      "rgba_sha256": "df460872792a16c012c4154509d498078896642fa0592d539b78441889434ae6"
+      "rgba_sha256": "53149d248270315f07349b2db8091d050a6e37e4b399447eb1a4b250e4c3288d"
     },
     {
       "id": "pendant_rope_fire_stones",
@@ -2195,7 +2195,7 @@
         32,
         32
       ],
-      "rgba_sha256": "0d20afb8844c7665171afc5d0e279eda7d7503062ccb149dad27db54539dc410"
+      "rgba_sha256": "55a4994171e94f6b9aab2dff863e23fc25c816eb15d0d4378b69de397782ffec"
     },
     {
       "id": "pendant_rope_haematite",
@@ -2207,7 +2207,7 @@
         32,
         32
       ],
-      "rgba_sha256": "97adad370e351b50680885a8dea3c3c3d3e26c958af3367167ac94e4d7263d73"
+      "rgba_sha256": "4ee8b2ba0958bd5088edcbe99cc54d62b3cf7f29eb20f1625bd90f4d5eb0730c"
     },
     {
       "id": "pendant_rope_heliotrope",
@@ -2219,7 +2219,7 @@
         32,
         32
       ],
-      "rgba_sha256": "610475236cb7a2aac7d7b7cbde5bff8b8de0e9aa55f6e1a40edfddb86c73f198"
+      "rgba_sha256": "395ffd6bd05fd7d83f01e23b0faf509f6b50c0ae8c2fcceed7fb16b0e9494c5e"
     },
     {
       "id": "pendant_rope_jasper",
@@ -2231,7 +2231,7 @@
         32,
         32
       ],
-      "rgba_sha256": "52426fbf629dd35f1ec8ff65d922c8105e6cd0dcd1c554cfd40776cd33eaccac"
+      "rgba_sha256": "30df4a15af85224d4aebf8253f5b591d83f426b80993355879360870cd23fe1f"
     },
     {
       "id": "pendant_rope_nusae",
@@ -2243,7 +2243,7 @@
         32,
         32
       ],
-      "rgba_sha256": "2d7f994d455a8f42a4e0852e7a63bd1eb5ad63555054dc0662c86af2a1eccb79"
+      "rgba_sha256": "10871ac2ce4a8b40b79fecdeaf67630d60ab2dd42a0fb2335cbbba0644b2e61b"
     },
     {
       "id": "pendant_rope_onyx",
@@ -2255,7 +2255,7 @@
         32,
         32
       ],
-      "rgba_sha256": "a0c52b999da9de812915589fdb149f73a39cb3dca9d3ef43956db04930515d4a"
+      "rgba_sha256": "a7c0145598e2fc9d2cf896bc7d9161b5283fb1e386b8bc2d682fe89a8e044e28"
     },
     {
       "id": "pendant_rope_pontica",
@@ -2267,7 +2267,7 @@
         32,
         32
       ],
-      "rgba_sha256": "e352a50a971f1b8c2e16cec48ba385b466b6ba443c4bf3684ada62daa870c797"
+      "rgba_sha256": "85c0c459280ce5ab7ca1fc7925c4f8440d6353103de5da8529858ea6aa6d2d9d"
     },
     {
       "id": "pendant_rope_pyrites",
@@ -2279,7 +2279,7 @@
         32,
         32
       ],
-      "rgba_sha256": "b02eb03a4537a8897f20bd63fbf2df132fda8ba88c5b4f91d6124a8b1ed2c664"
+      "rgba_sha256": "35594742b0b38fa877d6d21457131f526161f487fd1beab4970183410f0220cd"
     },
     {
       "id": "pendant_rope_sapphire",
@@ -2291,7 +2291,7 @@
         32,
         32
       ],
-      "rgba_sha256": "768ab26144360ad0cc82a85c2849849dfada76dcf679b7b8a759193cb6689e1a"
+      "rgba_sha256": "2694dea6a235e086c0ec59c8428748c9c58a41f62360e5dad1229cd6613c49ad"
     },
     {
       "id": "pendant_rope_sarcophagus",
@@ -2303,7 +2303,7 @@
         32,
         32
       ],
-      "rgba_sha256": "0a85434cbb1210d5d6ce03fc36ba75ca016718e0ab776b52570a9aeb6066bee9"
+      "rgba_sha256": "362fb22e829626b958e6c1655864fd8136eb2eaaa72fa2785beb9ef60a11511a"
     },
     {
       "id": "pendant_rope_sard",
@@ -2315,7 +2315,7 @@
         32,
         32
       ],
-      "rgba_sha256": "40e78d48eca709ccf8922ccafd618044bdb6942fa5d5a46b600194dbd7c7ccf5"
+      "rgba_sha256": "56e327fa742ea03abc365409aee5a84a77bfae406e1166e1cbf992f9baec67c8"
     },
     {
       "id": "pendant_rope_sardonyx",
@@ -2327,7 +2327,7 @@
         32,
         32
       ],
-      "rgba_sha256": "8fe0d5f0a9281cbb05b33737f9b1e5d8983d226d482356220775cfff71d35d55"
+      "rgba_sha256": "4805549474d19d167957ed2870fedfcdaf04935f2eaab99aa4e438f10c0cfe4f"
     },
     {
       "id": "pendant_rope_sideritis",
@@ -2339,7 +2339,7 @@
         32,
         32
       ],
-      "rgba_sha256": "352a7973f724b88e3fd8d502ae38531b726cee8b90b22a6d8e3d31f569a115ec"
+      "rgba_sha256": "23c9b2e35c921a39675e3487a15026eb85458239867d01021178d0b24fe7d87d"
     },
     {
       "id": "pendant_rope_thirsitis",
@@ -2351,7 +2351,7 @@
         32,
         32
       ],
-      "rgba_sha256": "9b7294aa794142eda11b9951d58323d3413c8dc6587d5eb08f8d6b2000b16634"
+      "rgba_sha256": "bb19dc7ba0febfaccfc1795f749e7716eaad8386f5a5013814624c8d1ceea771"
     },
     {
       "id": "pendant_rope_topaz",
@@ -2363,7 +2363,7 @@
         32,
         32
       ],
-      "rgba_sha256": "d7ab66c9a903086265ceefc7ead827d35f24869f234acbc989eda7918be38db2"
+      "rgba_sha256": "d06408d728ae9608e3489358a4fcdada644f5cca629d6d5fef9a4705badb6a33"
     },
     {
       "id": "pendant_rope_turquoise",
@@ -2375,7 +2375,7 @@
         32,
         32
       ],
-      "rgba_sha256": "4562fb6621ad7157552cf814a8f53cd91db165424ac1bff502bdce588d820814"
+      "rgba_sha256": "b6b82d185fb1388589f8d4bbe388ca58cad39ae502dc5d316b1ed109cb29dea0"
     }
   ]
 }
