@@ -2,6 +2,10 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-23T19:33:00+01:00
+
+Repainted Heliotrope into a slanted green bloodstone slab with irregular inclusions and waxy reflection; added branching red seams to metallic Hematite. Only those two atlas digests changed. Clarified lesser-known gem display labels with Stone suffix (including Pyrite Stone); kept every save/material ID. Updated contact sheet and name regression.
+
 ## 2026-12-23T19:26:00+01:00
 
 Added the 22 approved new lapidary inventory illustrations, excluding Magnet and preserving all 46 existing atlas entries byte-for-byte. Individually authored native crystals, matte specimens, layered stones and metals based on the Gemcyclopedia and specimen photographs. Registered inert inventory material IDs and spawner coverage without altering natural loot or implementing supernatural powers. Extended the source atlas and native icon audit; added real EQ/save regression and the labeled contact sheet. See gem-icons.md.

@@ -705,9 +705,9 @@
         32
       ],
       "opaque_pixels": 503,
-      "ink_texels": 246,
-      "highlight_texels": 73,
-      "sha256_rgba": "f21e286f1c628cb22c7e4cf0c05fa8752fe479b14b9b52ef602c89f5f163516f"
+      "ink_texels": 270,
+      "highlight_texels": 79,
+      "sha256_rgba": "773b963adcc13ad07ddcb2bf173829cae6204dc2e1cab9d8fc3d7a8a244da378"
     },
     {
       "id": "heliotrope",
@@ -717,10 +717,10 @@
         32,
         32
       ],
-      "opaque_pixels": 532,
-      "ink_texels": 60,
-      "highlight_texels": 7,
-      "sha256_rgba": "c95159de913167fa4fa15f624093dbdf7fa0aece3b27f41e3fec58c6805600c2"
+      "opaque_pixels": 472,
+      "ink_texels": 138,
+      "highlight_texels": 16,
+      "sha256_rgba": "3425ca04072c8185374ea3e6a263b55a1c846c2e7e6abeb121dfae7ec85399f9"
     },
     {
       "id": "jasper",

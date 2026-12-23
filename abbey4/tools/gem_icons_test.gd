@@ -19,6 +19,8 @@ func run()->void:
 		check(Gear.MATERIALS.has(id) and id in Gear.registered_ids() and icons.icon(id)!=null and icons.icon(id).get_size()==Vector2(32,32),id+" registered native material and spawner icon")
 		gear.add_to_backpack(id,1)
 		check(gear.material_count(id)==1,id+" acquisition")
+	var names:Dictionary={"bezoar":"Bezoar Stone","chalazia":"Chalazia Stone","emery":"Emery Stone","eumetis":"Eumetis Stone","haematite":"Hematite Stone","heliotrope":"Heliotrope Stone","nusae":"Nusae Stone","pontica":"Pontica Stone","pyrites":"Pyrite Stone","sarcophagus":"Sarcophagus Stone","sard":"Sard Stone","sardonyx":"Sardonyx Stone","sideritis":"Sideritis Stone","thirsitis":"Thirsitis Stone"}
+	check(names.keys().all(func(id):return Gear.item_info(id).label==names[id]),"Lesser-known stones have explicit names without changing inventory IDs")
 	var restored=Gear.new()
 	Store.restore_inventory(restored,Store.export_inventory(gear))
 	check(restored.materials==gear.materials,"All 27 gems round-trip through real inventory saves")

@@ -178,7 +178,7 @@ try {
         Invoke-GodotCheck 'Rotating visual enemy spawner check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/enemy_spawner_test.gd') 'failures 0'
         Invoke-GodotCheck 'Oil drag refill check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/oil_drag_test.gd') '0 failures'
         Invoke-GodotCheck 'Native item icon check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/item_icons_test.gd') '0 failures'
-        Invoke-GodotCheck 'Gem inventory palette and registration check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/gem_icons_test.gd') 'Gem inventory audit: 83 checks, failures 0'
+        Invoke-GodotCheck 'Gem inventory palette and registration check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/gem_icons_test.gd') 'Gem inventory audit: 84 checks, failures 0'
         Invoke-GodotCheck 'Canonical monk and nun habit palette check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/habit_palette_test.gd') 'failures 0'
         Invoke-GodotCheck 'Clerical clothing and tattered robes check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/garment_test.gd') 'failures 0'
         Invoke-GodotCheck 'Cassock coherent walk hem stable neck and profile pendant' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/cassock_walk_test.gd') 'failures 0'

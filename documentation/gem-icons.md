@@ -13,8 +13,8 @@ The designs use the appearance descriptions and linked historical illustrations/
 | Emery | Rough iron-gray abrasive with ochre inclusions. |
 | Eumetis | Dark flint with conchoidal chipped fracture ridges. |
 | Fire Stones | Two separate warm-toned unlit stones, medieval bestiary interpretation. |
-| Haematite | Specular dark iron facets, muted reddish seams. |
-| Heliotrope | Clouded green and blood-red speckles, restrained waxy shine. |
+| Hematite Stone | Specular dark iron facets crossed by branching rust-red vein networks. |
+| Heliotrope Stone | Elongated dark green chipped slab, irregular red inclusions and restrained waxy rim reflection. |
 | Jasper | Roof-tile red historical subtype with darker veins, distinguished from Heliotrope. |
 | Nusae | Milky off-white stone with rust-red wandering streaks. |
 | Onyx | Black translucent cabochon and pale band near its base. |
@@ -30,3 +30,5 @@ The designs use the appearance descriptions and linked historical illustrations/
 | Turquoise | Historical Turquesia depiction: pale yellow/cream milky veins, rather than modern blue-green turquoise. |
 
 The new materials are registered as inert stackable specimens in EQ and debug item spawning. This pass does not alter natural drop probabilities or implement any speculative powers/socketing, status, or consumable effects. The 27 approved stones can be previewed, saved and restored together. `tools/gem_icons_test.gd` audits real inventory slots and save round-trip. `tools/item_icons_test.gd` verifies native atlas source hashes, padding and material-appropriate highlights.
+
+Lesser-known specimens now use explicit Stone suffixes in item labels (including Bezoar Stone and Pyrite Stone). All original material and save IDs remain unchanged; Fire Stones and familiar jewels retain their previous labels. The refreshed contact sheet reflects the actual EQ names.
