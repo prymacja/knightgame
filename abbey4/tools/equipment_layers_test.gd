@@ -53,14 +53,16 @@ func run()->void:
 	g.add_to_backpack("mitre")
 	g.add_to_backpack("bishop_vestments")
 	var before:=Store.export_inventory(g)
-	check(g.column_drop_slot("mitre","head")=="" and not g.can_move("mitre","head") and not g.move("mitre","head") and Store.export_inventory(g)==before,"Mitre rejects existing head base/coif atomically")
-	check(g.column_drop_slot("bishop_vestments","body")=="" and not g.move("bishop_vestments","body") and Store.export_inventory(g)==before,"Bishop vestments reject body armor atomically")
-	check(g.move("coif","backpack") and g.move("cap","backpack") and g.move("mitre","head") and not g.column_can_expand("head") and g.column_layers("head")==["head"],"Mitre only allowed and collapses head column")
+	check(g.column_drop_slot("mitre","head")=="head" and g.can_move("mitre","head") and Store.export_inventory(g)==before,"Checking full-column mitre replacement is nonmutating")
+	check(g.move("mitre","head") and not g.column_can_expand("head") and g.column_layers("head")==["head"],"Mitre replaces every head layer and collapses column")
+	check(["cap","coif","helmet"].all(func(id):return g.location(id)=="backpack") and is_equal_approx(g.condition_of("coif"),.47),"Every replaced head item is safely stowed with its condition")
 	before=Store.export_inventory(g)
-	check(not g.move("hood_up","head") and not g.move("coif","head") and Store.export_inventory(g)==before,"Mitre is exclusive in either insertion direction")
+	check(not g.move("hood_up","head") and not g.move("coif","head") and Store.export_inventory(g)==before,"Ordinary lower layers cannot stack over mitre")
 	check(g.move("helmet","head") and g.move("coif","head") and g.move("cap","head"),"Replace mitre and rebuild ordinary layers")
-	for slot in ["padding","mail_layer","chest","outer"]: check(g.move(g.body[slot],"backpack"),"Remove any layer independently: "+slot)
-	check(g.move("bishop_vestments","body") and g.column_layers("body")==["under"] and not g.column_can_expand("body"),"Exclusive vestments equip alone")
+	before=Store.export_inventory(g)
+	check(g.column_drop_slot("bishop_vestments","body")=="under" and g.can_move("bishop_vestments","body") and Store.export_inventory(g)==before,"Checking full-column vestment replacement is nonmutating")
+	check(g.move("bishop_vestments","body") and g.column_layers("body")==["under"] and not g.column_can_expand("body"),"Exclusive vestments replace all five Body layers")
+	check(["tunic","gambeson","mail","reinforced_cuirass","surcoat"].all(func(id):return g.location(id)=="backpack") and is_equal_approx(g.condition_of("mail"),.47),"Every replaced Body item safely stowed with condition")
 	before=Store.export_inventory(g)
 	check(not g.move("gambeson","body") and not g.move("mail","body") and not g.move("surcoat","body") and Store.export_inventory(g)==before,"Vestments block each other layer without loss")
 	check(g.move("tunic","body") and g.column_can_expand("body"),"Normal tunic can replace exclusive vestments")
@@ -90,7 +92,7 @@ func run()->void:
 	check(g.location("cap")=="backpack" and g.location("helmet")=="backpack" and g.location("chestplate")=="backpack","Studio stows replaced physical armor")
 	before=Store.export_inventory(g)
 	look.head="mitre"
-	check(not g.equip_studio(look) and Store.export_inventory(g)==before,"Invalid Studio layer combination rejects atomically")
+	check(g.equip_studio(look) and g.column_layers("head")==["head"] and g.location("hood_up")=="backpack" and g.location("coif")=="backpack" and g.location("nasal")=="backpack","Legacy Studio mitre choice safely stows all lower layers")
 	look.erase("coif_layer")
 	look.head="coif"
 	look.erase("mail_layer")
@@ -99,5 +101,40 @@ func run()->void:
 
 	Store.restore_inventory(restored,{"body":{"hood":"torch","left_arm":"torch","right_arm":"sword"},"backpack":["torch"],"torch_reserve":1,"condition":{"torch":.3}})
 	check(restored.torch_count()==4 and restored.body.hood=="" and restored.condition_of("torch")==.3,"Malformed old wear slot containing spare torch migrates without loss")
+	# Cowl has one new stock item and two states. Worn and backpack
+	# toggles keep exact physical locations, dye, and owned uniqueness.
+	g=empty_gear()
+	g.gold=20
+	g.appearance.hood_color=Color("4e617b")
+	check("hood_up" in Gear.registered_ids() and "hood_up" in Gear.SHOP_STOCK and "hood_down" not in Gear.registered_ids() and "hood_down" not in Gear.SHOP_STOCK,"Single stock cowl, folded state remains supported")
+	check(g.buy("hood_up"),"Acquire one cowl")
+	var cowl_index:int=g.backpack.find("hood_up")
+	check(g.toggle_cowl("hood_up") and g.backpack[cowl_index]=="hood_down" and not g.owns("hood_up") and g.acquisition_owns("hood_up"),"Backpack state toggles same cell")
+	var prior_gold:int=g.gold
+	check(not g.buy("hood_up") and g.gold==prior_gold and not g.buy("hood_down"),"Folded cowl blocks another redundant purchase")
+	g.add_to_backpack("hood_up")
+	g.add_to_backpack("hood_down")
+	check(g.backpack.count("hood_down")==1 and not g.owns("hood_up"),"Direct grants do not duplicate either cowl state")
+	check(g.move("hood_down","head") and g.toggle_cowl("hood_down") and g.body.hood=="hood_up" and g.appearance.hood_color==Color("4e617b"),"Worn cowl toggles in place without dye change")
+	var snapshot:=Store.export_inventory(g)
+	check(not g.toggle_cowl("hood_down") and not g.toggle_cowl("cap") and Store.export_inventory(g)==snapshot,"Unowned and non-cowl toggle requests do nothing")
+	check(g.toggle_cowl("hood_up"),"Fold worn cowl")
+	Store.restore_inventory(restored,Store.export_inventory(g))
+	check(restored.body.hood=="hood_down" and restored.appearance.hood_color==Color("4e617b") and restored.acquisition_owns("hood_up") and not restored.owns("hood_up"),"Folded state and arbitrary dye survive actual save roundtrip")
+	var studio_look:Dictionary={"head":"","hood":"hood_up","coif_layer":"","chest":"","padding_layer":"","mail_layer":"","garment":"","tunic":false,"surcoat":false,"right_arm":"","left_arm":"","hood_color":Color("4e617b")}
+	check(restored.equip_studio(studio_look) and restored.body.hood=="hood_up" and not restored.owns("hood_down"),"Changing state in Studio does not grant another cowl")
+	# Older saves could own one of each state ID. Both physical items
+	# remain in their exact slots after exchanging the two state labels.
+	Store.restore_inventory(restored,{"body":{"hood":"hood_up","head":"helmet","coif_layer":"coif"},"backpack":["","hood_down","cap"],"appearance":{"hood_color":Color("7d3540")}})
+	restored.condition["hood_up"]=.24
+	restored.condition["hood_down"]=.76
+	check(restored.toggle_cowl("hood_up") and restored.body.hood=="hood_down" and restored.backpack[1]=="hood_up" and restored.body.coif_layer=="coif" and restored.body.head=="helmet","Worn legacy dual-cowl state swap retains both physical positions")
+	check(restored.condition["hood_down"]==.24 and restored.condition["hood_up"]==.76 and restored.appearance.hood_color==Color("7d3540"),"Legacy state exchange preserves individual condition data and dye")
+	check(restored.toggle_cowl("hood_up") and restored.body.hood=="hood_up" and restored.backpack[1]=="hood_down","Backpack legacy dual-cowl state swap is reversible")
+	var dual:=Store.export_inventory(restored)
+	Store.restore_inventory(restored,dual)
+	check(restored.body.hood=="hood_up" and restored.backpack[1]=="hood_down" and restored.backpack.count("hood_down")==1,"Both legacy physical cowls survive save migration")
+	g=empty_gear()
+	check(equip_ids(g,["mitre"],"head") and equip_ids(g,["bishop_vestments"],"body"),"Exclusive garments equip into empty columns too")
 	print("Equipment layers audit: ",checks," checks; failures ",failures)
 	quit(failures)

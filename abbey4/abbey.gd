@@ -56,6 +56,8 @@ class Devil:
 	var stride := 0.0
 	var hurt := 0.0
 	var strike := Vector2.ZERO
+	# Separate visual recoil heading from a previously committed attack.
+	var recoil_facing := Vector2.ZERO
 	var cooldown := 0.0
 	var last_hit := -1
 	var radius := 13.0
@@ -594,7 +596,7 @@ func _admin_key(code: int) -> bool:
 	return false
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion and event.relative.length_squared()>1:
+	if event is InputEventMouseMotion and event.relative.length_squared()>.01:
 		aimed = true
 	if event is InputEventKey and event.pressed and not event.echo:
 		if _admin_key(event.physical_keycode): return
@@ -942,6 +944,7 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 	if god_mode():
 		hp=100
 		stamina=100.
+		stamina_cap=100.
 	invulnerable = maxf(0,invulnerable-dt)
 	broken = maxf(0,broken-dt)
 	if dodge>0. and dodge<=dt:
@@ -1170,11 +1173,13 @@ func _sweep() -> void:
 		if not committed and (inner_hit or sword_hit or weapon in ["mace","spear"]):
 			d.velocity=(direction if cut==Cut.THRUST else offset.normalized())*force*(.55 if d.elite else 1.)
 		if d.hp <= 0:
+			_capture_creature_recoil(d)
 			d.mode = "dead"
 			d.timer = .55 if not d.creature.is_empty() else 0.
 			_enemy_killed(d,axis)
 			painting.spill(d.pos,axis,d.dragon or d.creature=="drake")
 		elif not committed and d.landing_time<=0. and d.mode!="stagger":
+			_capture_creature_recoil(d)
 			d.landing_phase=-1.
 			d.mode = "stagger"
 			d.timer = 0.19
@@ -1190,6 +1195,13 @@ func _sweep() -> void:
 			_start_mace_recoil(d)
 			break
 
+
+# Capture the actual presented heading BEFORE changing the clip. An idle
+# or walking creature may still store an unrelated historic attack vector.
+func _capture_creature_recoil(d:Devil)->void:
+	if d.creature.is_empty(): return
+	var pose:Dictionary=painting.creature_pose(d)
+	d.recoil_facing=Vector2(pose.facing).normalized()
 
 # Arena retains its original immediate kill reward; expedition overrides
 # this hook to leave a persistent, collectible corpse instead.
@@ -1506,6 +1518,7 @@ func _receive(d: Devil) -> void:
 			barrier = maxf(0.,minf(barrier,guard_capacity(shield_item))-(8. if perfect else 34.))
 			inventory.wear_shield(shield_item,perfect)
 			repair_wait = WOOD_REPAIR_DELAY if wooden else REPAIR_DELAY
+		_capture_creature_recoil(d)
 		d.mode = "stagger"
 		d.timer = 1.05 if perfect else 0.36
 		d.stagger_time = d.timer

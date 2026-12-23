@@ -51,6 +51,7 @@ func run()->void:
 	flow.open_destination("expedition")
 	await process_frame
 	var demo=flow.active
+	flow.tuning.values.godmode=false
 	demo.store.directory="user://starter-recovery-regression"
 	demo.selected_profile={"name":"Martin","cognomen":"The Brave"}
 	demo.seed_text="42"

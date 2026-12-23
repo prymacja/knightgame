@@ -572,7 +572,7 @@ func buy_supply(item: String) -> bool:
 # is never cloned, condition remains attached to its original ID.
 func spawn_item(item_id: String, quantity := 1) -> bool:
 	if run.is_empty() or run.hp<=0 or (_in_floor() and stage.hp<=0) or loading_floor or item_id not in Inventory.registered_ids() or quantity<1 or quantity>9999: return false
-	if not Inventory.stackable(item_id) and (quantity!=1 or inventory.owns(item_id)): return false
+	if not Inventory.stackable(item_id) and (quantity!=1 or inventory.acquisition_owns(item_id)): return false
 	var previous:=Store.export_inventory(inventory)
 	var old_supplies:=supplies()
 	if item_id in Inventory.PROVISIONS:
@@ -623,7 +623,7 @@ func _update_floor_status() -> void:
 		stage.floor_state.discovered_exit = true
 	var awake_hours: float = (run.minutes - run.last_rest) / 60.
 	var hungry_hours: float = (run.minutes - run.last_meal) / 60.
-	stage.stamina_cap = maxf(52., 100. - maxf(0., awake_hours - 14.) * 2. - maxf(0., hungry_hours - 10.))
+	stage.stamina_cap = 100. if stage.god_mode() else maxf(52., 100. - maxf(0., awake_hours - 14.) * 2. - maxf(0., hungry_hours - 10.))
 	stage.stamina = minf(stage.stamina, stage.stamina_cap)
 
 func _nearby() -> Array:
@@ -751,7 +751,7 @@ func open_cache(cache: Dictionary) -> bool:
 		elif Inventory.ITEMS.has(item):
 			# Equipment uses one unique instance per ID. Sell a duplicate
 			# in place for a small gold reward rather than create a clone.
-			var added:=0 if inventory.owns(item) else 1
+			var added:=0 if inventory.acquisition_owns(item) else 1
 			if added:
 				inventory.add_to_backpack(item)
 				inventory.set_condition(item,float(cache.get("condition",{}).get(item,1.)),false)
@@ -844,10 +844,22 @@ func drink_potion() -> bool:
 	if run.is_empty() or run.get("potion",0)<=0: return false
 	var health:float=stage.hp if _in_floor() else run.hp
 	if health>=100 or health<=0: return false
+	var before_health:int=run.hp
+	var before_backpack:=inventory.backpack.duplicate()
 	run.potion-=1
 	if _in_floor(): stage.hp=mini(100,stage.hp+35)
 	else: run.hp=mini(100,run.hp+35)
-	return checkpoint()
+	inventory.sync_provisions(supplies())
+	if checkpoint():
+		_update_hud()
+		return true
+	run.potion+=1
+	run.hp=before_health
+	if _in_floor(): stage.hp=int(health)
+	inventory.backpack.assign(before_backpack)
+	run.inventory=Store.export_inventory(inventory)
+	inventory.changed.emit()
+	return false
 
 func light_camp() -> bool:
 	if not _in_floor() or not stage.is_calm() or stage.floor_state.fire or not inventory.has_torch_equipped():
@@ -857,8 +869,12 @@ func light_camp() -> bool:
 	return true
 
 func eat() -> bool:
-	if run.food <= 0:
+	if run.is_empty() or run.food <= 0 or run.hp<=0 or (_in_floor() and stage.hp<=0):
 		return false
+	var before:Dictionary={"food":run.food,"last_meal":run.last_meal,"minutes":run.minutes,"stamina":run.stamina}
+	var before_stamina:float=stage.stamina if _in_floor() else run.stamina
+	var before_cap:float=stage.stamina_cap if _in_floor() else 100.
+	var before_backpack:=inventory.backpack.duplicate()
 	run.food -= 1
 	run.last_meal = float(run.minutes) + 10.
 	run.minutes = run.last_meal
@@ -866,8 +882,18 @@ func eat() -> bool:
 		stage.stamina = minf(100., stage.stamina + 25.)
 	else:
 		run.stamina = minf(100., run.stamina + 25.)
-	checkpoint()
-	return true
+	inventory.sync_provisions(supplies())
+	if checkpoint():
+		_update_hud()
+		return true
+	run.merge(before,true)
+	if _in_floor():
+		stage.stamina=before_stamina
+		stage.stamina_cap=before_cap
+	inventory.backpack.assign(before_backpack)
+	run.inventory=Store.export_inventory(inventory)
+	inventory.changed.emit()
+	return false
 
 func light_fixture(fixture: Dictionary) -> bool:
 	if not inventory.has_torch_equipped() or not _in_floor() or stage.floor_state.lit_fixtures.has(fixture.id):

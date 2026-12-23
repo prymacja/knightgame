@@ -47,9 +47,10 @@ func configure(style: Dictionary) -> void:
 func icon(item: String) -> Texture2D:
 	if item.is_empty(): return null
 	if item in ["hood_up","hood_down"]:
-		if not dynamic_icons.has(item):
-			dynamic_icons[item]=ImageTexture.create_from_image(Garments.hood_icon(hood_color,item=="hood_down"))
-		return dynamic_icons[item]
+		# One physical cowl; inventory art is always its raised silhouette.
+		if not dynamic_icons.has("hood_up"):
+			dynamic_icons["hood_up"]=ImageTexture.create_from_image(Garments.hood_icon(hood_color,false))
+		return dynamic_icons["hood_up"]
 	if Garments.special(item) or item=="mitre":
 		if not icons.has(item): icons[item]=ImageTexture.create_from_image(Garments.icon_image(item))
 		return icons[item]

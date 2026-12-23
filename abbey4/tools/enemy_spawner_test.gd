@@ -31,13 +31,21 @@ func click(control:Control)->void:
 
 func open_panel(tuning)->void:
 	tuning.show_settings()
-	tuning.tabs.current_tab=2
+	tuning.tabs.current_tab=tuning.teleport_tab
+	check(tuning.enemy_spawner_button.get_parent().get_parent().get_parent()==tuning.tabs and tuning.enemy_spawner_button.get_parent().get_parent().name=="Navigation","Enemy spawner belongs to Navigation")
+	check(not tuning.settings_actions.visible,"Navigation omits Back/Reset defaults/Save footer")
+	if is_instance_valid(tuning.studio_host) and DisplayServer.get_name()!="headless" and "--navigation-captures" in OS.get_cmdline_user_args():
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png(OS.get_environment("TEMP").path_join("knightgame-navigation-finished.png"))
 	await process_frame
 	await process_frame
 	click(tuning.enemy_spawner_button)
 	await process_frame
 	await process_frame
-	check(tuning.tabs.current_tab==tuning.enemy_spawner_tab,"Click opens visual enemy spawner")
+	check(tuning.tabs.current_tab==tuning.enemy_spawner_tab and not tuning.settings_actions.visible,"Click opens visual enemy spawner without settings footer")
+	if is_instance_valid(tuning.studio_host) and DisplayServer.get_name()!="headless" and "--navigation-captures" in OS.get_cmdline_user_args():
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png(OS.get_environment("TEMP").path_join("knightgame-enemy-spawner-finished.png"))
 
 func preview_check(tuning)->void:
 	check(tuning.enemy_spawn_cells.keys()==NAMES,"Every currently spawnable enemy is present exactly once")

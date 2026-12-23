@@ -194,10 +194,35 @@ func _draw_loot_markers(target:Node2D)->void:
 	if game.paused or game.phase in [game.Phase.DEAD,game.Phase.WON] or not game.has_method("loot_markers"):
 		return
 	for marker:Dictionary in game.loot_markers(Rect2(game.camera,game.view_size).grow(76.)):
-		_draw_loot_marker(target,_native(marker.position).floor(),marker.rare,marker.opacity)
+		var seed:=loot_marker_seed(marker.id,marker.position)
+		_draw_loot_marker(target,_native(marker.position).floor(),marker.rare,marker.opacity,seed)
 
-func _draw_loot_marker(target:Node2D,at:Vector2,rare:bool,opacity:float)->void:
-	var pulse:=.5+.5*sin(game.clock*3.4)
+# Stable marker identity and world position, never a camera-relative cell or
+# RNG state. Both the flowing pulse and independently glinting pixels are
+# functions of elapsed simulation time, with smooth temporal interpolation.
+static func loot_marker_seed(id:String,position:Vector2)->int:
+	return hash(id)^hash(position)
+
+static func loot_marker_phase(seed:int)->float:
+	return float(seed&0xffff)/65536.
+
+static func loot_marker_noise(cell:Vector2i,tick:int,seed:int)->float:
+	return float(hash(Vector3i(cell.x+(seed&0x7fff),cell.y+((seed>>15)&0x7fff),tick))&0xffff)/65535.
+
+static func loot_marker_shimmer(cell:Vector2i,elapsed:float,seed:int)->float:
+	# One broad wave climbs 14 native cells/sec. Interpolated, seeded
+	# per-cell glints break its regularity without flickering or alpha snaps.
+	var phase:=loot_marker_phase(seed)
+	var wave:=pow(.5+.5*cos(TAU*(elapsed*.82+phase+float(cell.y)/17.)),2.2)
+	var offset:=loot_marker_noise(cell,-1,seed)*2.5
+	var sample:=elapsed*1.45+offset
+	var tick:=floori(sample)
+	var glint:=lerpf(loot_marker_noise(cell,tick,seed),loot_marker_noise(cell,tick+1,seed),smoothstep(0.,1.,sample-float(tick)))
+	var strength:=smoothstep(.10,.86,.68*wave+.32*glint)
+	return lerpf(.085,1.,strength)
+
+func _draw_loot_marker(target:Node2D,at:Vector2,rare:bool,opacity:float,seed:int)->void:
+	var pulse:=.5+.5*sin(game.clock*3.4+TAU*loot_marker_phase(seed))
 	var radius:=lerpf(3.,5.,pulse)
 	var ink:=Color("d96245") if rare else Color("ddb65c")
 	var shadow:=Color("382013")
@@ -217,7 +242,7 @@ func _draw_loot_marker(target:Node2D,at:Vector2,rare:bool,opacity:float)->void:
 				elif absf(r-radius)<1.65:
 					color=shadow
 			if color.a>0.:
-				color.a=opacity
+				color.a=opacity*loot_marker_shimmer(Vector2i(x,y),game.clock,seed)
 				target.draw_rect(Rect2(at+Vector2(x,y),Vector2.ONE),color)
 
 # Widget coordinates are screen-space for crisp text and integer 2x

@@ -154,10 +154,17 @@ func test()->void:
 		check(cell.icon==equipment.item_art.icon(cell.item_id) and cell.icon.get_size()==Vector2(32,32),cell.item_id+" uses real atlas in Equipment")
 		check(cell.texture_filter==CanvasItem.TEXTURE_FILTER_NEAREST,cell.item_id+" nearest Equipment filter")
 	for id in Gear.ITEMS.keys()+Gear.PROVISIONS:
-		# Greatsword and copper ring can remain historical saves, but need
-		# not be new grantable or equippable entries.
-		if id in ["greatsword","copper_ring"] and not gear.owns(id): continue
+		# Retired entries remain readable in historical saves. Folded cowl
+		# is now the same physical item, not an additional stock grant.
+		if id in ["greatsword","copper_ring","hood_down"] and not gear.owns(id): continue
 		check(displayed.has(id),id+" displayed in actual Equipment")
+	check(displayed.has("hood_up") and not displayed.has("hood_down"),"One new stock cowl appears in the live menu")
+	var raised_art:Texture2D=equipment.item_art.icon("hood_up")
+	check(gear.toggle_cowl("hood_up"),"Existing cowl toggles into folded state")
+	await process_frame
+	await process_frame
+	var folded_cells:Array=equipment.grid_cells.filter(func(cell):return cell.item_id=="hood_down")
+	check(folded_cells.size()==1 and folded_cells[0].icon==raised_art and equipment.item_art.icon("hood_down")==raised_art,"Folded cowl displays the identical dyed raised icon in the real menu")
 	equipment.close()
 	equipment.queue_free()
 	await process_frame

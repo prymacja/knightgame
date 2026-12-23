@@ -151,7 +151,7 @@ func _initialize()->void:
 	await drag("mail",visible_cells("body")[0])
 	await drag("tunic",visible_cells("body")[0])
 	await drag("gambeson",visible_cells("body")[0])
-	layout_audit(["cap","coif","helmet"],["tunic","gambeson","mail","chestplate","surcoat"],"Full")
+	layout_audit(["helmet","coif","cap"],["surcoat","chestplate","mail","gambeson","tunic"],"Full")
 	check(not panel.column_empty_cells.head.visible and not panel.column_empty_cells.body.visible,"Full columns do not have wasted extra squares")
 	# Check actual mouse hit-testing and save index in the new last row.
 	var accessory_last=panel.grid_cells.filter(func(cell):return cell.destination=="accessories" and cell.slot_index==13)[0]
@@ -173,22 +173,18 @@ func _initialize()->void:
 	# Drop onto the last square of a full column: this should replace only
 	# the appropriate category, not whichever slot was used as the target.
 	await drag("nasal",visible_cells("head")[-1])
-	check(ids("head")==["cap","coif","nasal"] and gear.owns("helmet"),"Same category replaces the correct layer")
+	check(ids("head")==["nasal","coif","cap"] and gear.owns("helmet"),"Same category replaces the correct layer")
 	await drag("plain_surcoat",visible_cells("body")[0])
-	check(ids("body")==["tunic","gambeson","mail","chestplate","plain_surcoat"] and gear.owns("surcoat"),"Body replacement targets canonical slot regardless of square")
+	check(ids("body")==["plain_surcoat","chestplate","mail","gambeson","tunic"] and gear.owns("surcoat"),"Body replacement targets canonical slot regardless of square")
 	var body_before:Dictionary=gear.body.duplicate()
 	await drag("buckler",visible_cells("body")[1])
 	check(gear.body==body_before and gear.owns("buckler"),"Incompatible equipment drop leaves every layer unchanged")
+	# Exclusive items atomically stow every conflicting layer instead of
+	# forcing eight manual inventory moves. Test drops onto occupied targets.
 	await drag("mitre",visible_cells("head")[0])
 	await drag("bishop_vestments",visible_cells("body")[0])
-	check(gear.body==body_before and gear.owns("mitre") and gear.owns("bishop_vestments"),"Exclusive pieces cannot silently remove incompatible layers")
-	# Move visible layers back to backpack through actual drag cells.
 	for id in ["cap","coif","nasal","tunic","gambeson","mail","chestplate","plain_surcoat"]:
-		var empty=panel.grid_cells.filter(func(cell):return cell.destination=="backpack" and cell.item_id=="")[0]
-		await drag(id,empty)
-	layout_audit([""],[""],"Unequipped")
-	await drag("mitre",visible_cells("head")[0])
-	await drag("bishop_vestments",visible_cells("body")[0])
+		check(gear.location(id)=="backpack" and source_cell(id)!=null,"Exclusive item stows and retains conflicting "+id)
 	layout_audit(["mitre"],["bishop_vestments"],"Exclusive")
 	check(not panel.column_empty_cells.head.visible and not panel.column_empty_cells.body.visible,"Exclusive clothing shows one square only")
 	var exclusive_before:Dictionary=gear.body.duplicate()
@@ -196,5 +192,10 @@ func _initialize()->void:
 	await drag("chestplate",visible_cells("body")[0])
 	check(gear.body==exclusive_before,"Exclusive columns refuse incompatible layers")
 	await capture("exclusive")
+	# The wearer can return to one vacant square in each column by normal drag.
+	for id in ["mitre","bishop_vestments"]:
+		var empty=panel.grid_cells.filter(func(cell):return cell.destination=="backpack" and cell.item_id=="")[0]
+		await drag(id,empty)
+	layout_audit([""],[""],"Unequipped")
 	print("Equipment columns checks ",checks,"; failures ",failures)
 	quit(failures)

@@ -32,9 +32,9 @@ func run()->void:
 	gear.body.left_arm=""
 	gear.body.chest=""
 	gear.body.under="tunic"
-	for id in Gear.HOODS:
-		check(id in Gear.registered_ids() and id in Gear.SHOP_STOCK and Gear.ITEMS[id].slot=="hood",id+" registered independently")
-		check(gear.buy(id),id+" actual purchase")
+	check("hood_up" in Gear.registered_ids() and "hood_up" in Gear.SHOP_STOCK and Gear.ITEMS["hood_up"].slot=="hood","Single cowl registered")
+	check("hood_down" not in Gear.registered_ids() and "hood_down" not in Gear.SHOP_STOCK and Gear.ITEMS["hood_down"].slot=="hood","Folded cowl is a state, not independent stock")
+	check(gear.buy("hood_up") and not gear.buy("hood_down"),"Purchase one cowl")
 	gear.add_to_backpack("cap")
 	gear.add_to_backpack("coif")
 	gear.add_to_backpack("helmet")
@@ -45,9 +45,9 @@ func run()->void:
 	check(gear.move("coif","head") and gear.legal_loadout(),"Mail coif allowed beneath raised fabric hood")
 	check(gear.move("helmet","head") and gear.legal_loadout(),"Bucket helmet allowed")
 	check(gear.move("nasal","head") and gear.legal_loadout(),"Nasal helmet allowed")
-	check(gear.move("hood_down","hood") and gear.location("hood_up")=="backpack","Folded hood swaps, previous hood retained")
+	check(gear.toggle_cowl("hood_up") and gear.body.hood=="hood_down" and not gear.owns("hood_up"),"Folded hood toggles one physical item in place")
 	check(gear.move("cap","head") and gear.location("hood_down")=="backpack","Cap replaces folded cowl")
-	check(gear.move("hood_up","hood") and gear.location("cap")=="backpack","Cowl replaces cap")
+	check(gear.toggle_cowl("hood_down") and gear.move("hood_up","hood") and gear.location("cap")=="backpack","Cowl toggles in backpack then replaces cap")
 	check(gear.move("nasal","backpack") and gear.body.coif_layer=="coif" and gear.body.hood=="hood_up","Remove top helmet while preserving valid layered cowl and coif")
 	gear.appearance.hood_color=Color("4e617b")
 	var restored:=Gear.new()
@@ -97,6 +97,7 @@ func run()->void:
 	var hashes:Dictionary={}
 	for tint:Color in [Color("292824"),Color("625040"),Color("b8af97"),Color("4e617b")]:
 		icons.configure({"hood_color":tint})
+		check(icons.icon("hood_up")==icons.icon("hood_down"),"Both cowl states share the exact raised icon texture")
 		for id in Gear.HOODS:
 			var tex:=icons.icon(id)
 			check(tex!=null and tex.get_size()==Vector2(32,32) and tex==icons.icon(id),id+" native dyed icon")

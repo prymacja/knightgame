@@ -121,6 +121,7 @@ try {
         # Pre-generation runs in real wall-clock time, not simulated frames.
         # The test quits itself; Invoke-GodotCheck already has a 180s watchdog.
         Invoke-GodotCheck 'Game-flow check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/game_flow.gd') 'PASS Navigation opens tavern in the current run'
+        Invoke-GodotCheck 'Shared God mode check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/god_mode_test.gd') 'failures 0'
         Write-Host 'Checking cold and warm floor loading...'
         Invoke-GodotCheck 'Floor loading check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/floor_loading_test.gd') 'Floor loading audit failures 0'
         Write-Host 'Checking combined combat and equipment expansion...'
@@ -129,6 +130,7 @@ try {
         Invoke-GodotCheck 'Spear carry and low thrust raster check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/thrust_pose_test.gd') 'failures 0'
         Invoke-GodotCheck 'Wardrobe near-arm and north walk check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/wardrobe_near_arm_test.gd') 'failures 0'
         Invoke-GodotCheck 'Native ordered wardrobe stack check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/wardrobe_stack_render_test.gd') 'failures 0'
+        Invoke-GodotCheck 'South shield rim, weapon axes and foreground sword trail check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/south_shield_depth_test.gd') 'failures 0'
         Invoke-GodotCheck 'Continuous thrust aim and contact check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/continuous_aim_test.gd') 'failures 0'
         Invoke-GodotCheck 'Mounted lantern art and light check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/mounted_lantern_test.gd') 'Mounted lantern failures 0'
         Invoke-GodotCheck 'Player directional equipment light check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/hero_equipment_light_test.gd') 'failures 0'
@@ -137,6 +139,7 @@ try {
         Invoke-GodotCheck 'Inventory spawner and icon check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/inventory_spawner_test.gd', '--', '--icons-ready') 'Inventory/Spawner failures: 0'
         Invoke-GodotCheck 'Ordered equipment model and save migration check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/equipment_layers_test.gd') 'failures 0'
         Invoke-GodotCheck 'Dynamic Head and Body column drag check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/equipment_columns_test.gd') 'failures 0'
+        Invoke-GodotCheck 'Equipment gesture and persistence check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/equipment_consumption_test.gd') 'failures 0'
         Invoke-GodotCheck 'Layered Sprite Studio selection check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/studio_layers_test.gd') 'failures 0'
         Invoke-GodotCheck 'Rotating visual enemy spawner check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/enemy_spawner_test.gd') 'failures 0'
         Invoke-GodotCheck 'Oil drag refill check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/oil_drag_test.gd') '0 failures'
@@ -148,6 +151,7 @@ try {
         Invoke-GodotCheck 'Nine-floor layout, navigation and persistence check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/nine_floor_test.gd') 'Nine floor audit:'
         Invoke-GodotCheck 'Recovered Drake atlas check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/drake_atlas_test.gd') '0 failures'
         Invoke-GodotCheck 'Recovered enemy AI, native contact and persistence check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/recovered_enemy_test.gd') 'failures 0'
+        Invoke-GodotCheck 'Enemy material identity and recoil heading check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/enemy_visual_regression.gd') 'failures 0'
         Invoke-GodotCheck 'Dynamic enemy shadow binding check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/enemy_shadow_binding_test.gd') 'failures 0'
         Invoke-GodotCheck 'Consistent action hint check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/action_hint_test.gd') 'failures 0'
         Invoke-GodotCheck 'Global menu reticle check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/game_pointer_test.gd') 'failures 0'
@@ -155,6 +159,7 @@ try {
         Invoke-GodotCheck 'Fresh process corpse resume check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/corpse_loot_test.gd', '--', 'resume') 'Corpse loot resume audit failures 0'
         Invoke-GodotCheck 'Combat polish check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/combat_polish_test.gd') '0 failures'
         Invoke-GodotCheck 'Dungeon camp check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/dungeon_camp_test.gd') '0 failures'
+        Invoke-GodotCheck 'Boulder candle support and wick projection check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/boulder_candles_test.gd') 'failures 0'
         Invoke-GodotCheck 'Heraldic inventory check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/heraldic_inventory_test.gd') '0 failures'
         Write-Host 'All Abbey4 checks passed.'
         exit 0

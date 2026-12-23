@@ -284,7 +284,7 @@ func _add_stock(content: VBoxContainer, item: Dictionary) -> void:
 
 
 func _purchase(item: Dictionary) -> void:
-	if inventory.owns(item.id):
+	if inventory.acquisition_owns(item.id):
 		shop_status.text = "%s repaired." % item.label if inventory.repair(item.id) else "Repair unavailable."
 	elif inventory.buy(item.id):
 		shop_status.text = "%s added to your backpack." % item.label
@@ -299,7 +299,7 @@ func _refresh_shop() -> void:
 	balance.text = "Gold  %d" % inventory.gold
 	for item in inventory.shop_items():
 		var buy: Button = buy_buttons[item.id]
-		var owned: bool = inventory.owns(item.id)
+		var owned: bool = inventory.acquisition_owns(item.id)
 		var repair_cost:int=inventory.repair_price(item.id)
 		buy.text = ("Repair %d gold" % repair_cost if repair_cost>0 else "Owned") if owned else "Buy for %d gold" % item.price
 		buy.disabled = (repair_cost<=0 or inventory.gold<repair_cost) if owned else inventory.gold < item.price

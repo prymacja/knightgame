@@ -85,6 +85,13 @@ var strike_depth := false
 var depth_layer := BODY_LAYER
 var strike_ink: Dictionary = {}
 var shield_visible: Dictionary = {}
+# Exact final shield-face coverage, separate from the strike-depth support
+# arm/weapon map. Every opaque later part erases its covered texels.
+# The resulting one-bit plane is consulted only for a southern sword sweep.
+var shield_face_pixels:Dictionary={}
+var shield_cover_mask:=Image.create_empty(144,162,false,Image.FORMAT_L8)
+var shield_cover_texture:=ImageTexture.create_from_image(shield_cover_mask)
+var trail_front_shield:=false
 
 func fine_pixels() -> Image:
 	var result:=pixels.duplicate() as Image
@@ -313,6 +320,8 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 	visible_stamps.clear()
 	strike_ink.clear()
 	shield_visible.clear()
+	shield_face_pixels.clear()
+	trail_front_shield=false
 	depth_layer=BODY_LAYER
 	pose(clip,frame,heading*2)
 	detail.fill(Color.TRANSPARENT)
@@ -322,6 +331,16 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 	if mirror: detail.flip_x()
 	if not visible_stamps.is_empty(): detail_texture.update(detail)
 	split_sword_sweep=j.cut and primary=="sword" and j.clip!="Jab"
+	# Authored headings, not the mouse angle, determine sprite depth.
+	# Keep the separate hit/contact masks unchanged. Reflect the render
+	# plane with the exact same transform as the assembled actor.
+	trail_front_shield=split_sword_sweep and j.fore.y>.3 and secondary in SHIELDS
+	if trail_front_shield:
+		shield_cover_mask.fill(Color.BLACK)
+		for p:Vector2i in shield_face_pixels:
+			var at:=Vector2i(shield_cover_mask.get_width()-1-p.x,p.y) if mirror else p
+			shield_cover_mask.set_pixelv(at,Color.WHITE)
+		shield_cover_texture.update(shield_cover_mask)
 	weathered_mace_sweep=j.cut and primary=="mace" and j.clip!="Jab"
 	tip_only_sweep=j.cut and primary in ["mace","spear"] and j.clip!="Jab"
 	mace_samples.clear()
@@ -377,7 +396,7 @@ func pixel(p: Vector2,code: String) -> void:
 	sheet.set_pixelv(origin+Vector2i(p.round()),color)
 	surface.set_pixelv(origin+Vector2i(p.round()),Color(.018,.28,0.))
 
-func part(name: String,draw: Callable,color := Color.WHITE,cloth := false) -> void:
+func part(name: String,draw: Callable,color := Color.WHITE,cloth := false,shield_part:=false) -> void:
 	var id := name+"@"+color.to_html()
 	var transient:bool=name.begins_with("heldarm1") and j.clip=="Jab" and primary in ["sword","spear"]
 	var page:Parts
@@ -420,6 +439,16 @@ func part(name: String,draw: Callable,color := Color.WHITE,cloth := false) -> vo
 	visible_stamps.merge(cell[2],true)
 	pixels.blit_rect_mask(page.ink,page.ink,cell[0],cell[1])
 	relief.blit_rect_mask(page.map,page.ink,cell[0],cell[1])
+	if shield_part:
+		for y in range(covered.position.y,covered.end.y):
+			for x in range(covered.position.x,covered.end.x):
+				var at:=Vector2i(x,y)
+				if page.ink.get_pixelv(at-covered.position+cell[0].position).a>0.:
+					shield_face_pixels[at]=true
+	elif not shield_face_pixels.is_empty():
+		for at:Vector2i in shield_face_pixels.keys():
+			if covered.has_point(at) and page.ink.get_pixelv(at-covered.position+cell[0].position).a>0.:
+				shield_face_pixels.erase(at)
 	if strike_depth and (depth_layer!=BODY_LAYER or not shield_visible.is_empty()):
 		for y in range(covered.position.y,covered.end.y):
 			for x in range(covered.position.x,covered.end.x):
@@ -444,6 +473,7 @@ func resolve_strike_depth() -> void:
 		pixels.set_pixelv(at,layer[0])
 		relief.set_pixelv(at,layer[1])
 		visible_stamps.erase(at)
+		shield_face_pixels.erase(at)
 
 func legs() -> void:
 	if j.jump:
@@ -1241,12 +1271,16 @@ const SWORD_STAB_LENGTH:=25. # grip to point; pommel extends 3 additional texels
 const SPEAR_STAB_LENGTH:=48.0928 # grip to point; butt extends 8 more
 func fixed_carry_axis(item:String,fore:Vector2,sword_axis:Vector2) -> Vector2:
 	var direction:=sword_axis.normalized()
-	if item=="spear" and fore.y<-.3:
-		direction=Vector2(.10,-1.).normalized() if absf(fore.x)<.01 else fore.normalized()
-	elif item=="spear" and fore.x<-.95:
-		# Right-hand W (mirrored left-hand E) turns smoothly between SW
-		# and NW rather than holding the profile shaft steeply downwards.
-		direction=Vector2(-1.,.18).normalized()
+	if item in ["sword","spear"] and fore.y<-.99:
+		# Slight tilt to the weapon hand; reflection supplies the opposite
+		# anatomical hand without altering the precise blade length.
+		direction=Vector2(.10,-1.).normalized()
+	elif item=="spear" and fore.y<-.3:
+		direction=fore.normalized()
+	elif item=="spear" and absf(fore.x)>.95:
+		# Both profile spear poses now interpolate smoothly between the
+		# adjacent southern/northern diagonals, in either weapon hand.
+		direction=Vector2(signf(fore.x),.18).normalized()
 	# held() applies the existing weapon multiplier. Keep the actual
 	# grip-to-tip and grip-to-butt lengths constant, not just the atlas
 	# vector before that multiplier.
@@ -1370,7 +1404,7 @@ func paint_shield(p:Vector2,item:String,far:bool) -> void:
 	# The torso-side (actual right) rim must remain visible for both the
 	# right-hand west and southwest views, regardless of exposed face.
 	var right_lip:bool=right_hand_heater() and j.fore.x>.6 and j.fore.y>=-.01
-	var east_left_lip:bool=not mirror and j.fore.x>.99
+	var east_left_lip:bool=not mirror and j.fore.x>.6 and j.fore.y>=-.01
 	var width:=4 if j.fore.x>.99 or (mirror and j.fore.x<-.99) else (5 if turned or back else 6)
 	var badge:Image
 	if not back and not plain and look.crest!="" and Heraldry.resolve(look.crest)==look.crest and not (item=="wooden_shield" and plain_wooden_shield()): badge=Heraldry.design(look.crest).shield
@@ -1552,7 +1586,7 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 		var crest: String=look.crest if item in ["shield","wooden_shield"] and not (item=="wooden_shield" and plain_wooden_shield()) else ""
 		# Only the torch part needs separate cached flame frames of a body pose.
 		var flame_key: String="f%d"%flame_frame if item=="torch" else ("lit"+str(lantern_lit) if item=="lantern" else "")
-		part("held"+name+str(mirror)+crest+flame_key,func():held(item,grip,blade,not front,side==1 and attack_light))
+		part("held"+name+str(mirror)+crest+flame_key,func():held(item,grip,blade,not front,side==1 and attack_light),Color.WHITE,false,item in SHIELDS)
 	if item in HEATERS and shield_back():
 		# Look into the bowl. The forearm crosses the lining and the
 		# fingers wrap the vertical grip, behind the knight's shoulder.
@@ -1617,16 +1651,19 @@ func dress(joints: Dictionary) -> void:
 	var right_west:bool=right_hand_heater() and secondary in HEATERS and j.fore.x>.6 and j.fore.y>=-.01 and not west_rest
 	var front_l: bool=not rear and (right_west or j.shield_front or secondary in LIGHTS or j.guard)
 	var near_shield:bool=rear and j.fore.x<-.5 and secondary in SHIELDS
-	# The left-hand east bowl sits in front of the torso seam, but its
-	# supporting far arm stays at its established depth.
-	var east_bowl:bool=not mirror and j.fore.x>.99 and secondary in HEATERS and not front_l and j.clip!="Fall"
+	# In canonical east AND southeast the shield face turns out in front
+	# of the torso seam. Draw the far supporting arm behind the body, but
+	# the complete bowl (paint and rim) above the body. The mirrored
+	# southwest/east counterpart already follows its existing front-arm rule.
+	# A weapon attack retains its independent strike-depth policy.
+	var east_bowl:bool=(not mirror and j.fore.x>.99 or j.fore.x>.6 and j.fore.y>.3) and secondary in SHIELDS and not front_l and j.clip!="Fall"
 	# The mount is on the actor's back. In south/profile views it sits
 	# behind body and weapons; north-facing views reveal its lower socket.
 	if lantern_mounted and not rear: draw_mounted_lantern()
 	if not front_r: arm(1,false,plate)
 	if near_shield:
 		depth_layer=SHIELD_LAYER
-		part("rear bowl"+secondary+nw_variant,func():held(secondary,j.shield,j.blade,true))
+		part("rear bowl"+secondary+nw_variant,func():held(secondary,j.shield,j.blade,true),Color.WHITE,false,true)
 		depth_layer=BODY_LAYER
 	elif not front_l: arm(-1,false,plate)
 	if plate: part("greaves",legs,steel)
@@ -1664,7 +1701,7 @@ func dress(joints: Dictionary) -> void:
 	if east_bowl:
 		depth_layer=SHIELD_LAYER
 		var crest:String=look.crest if secondary in ["shield","wooden_shield"] and not (secondary=="wooden_shield" and plain_wooden_shield()) else ""
-		part("east front bowl"+secondary+crest,func():held(secondary,j.shield,j.blade,true))
+		part("east front bowl"+secondary+crest,func():held(secondary,j.shield,j.blade,true),Color.WHITE,false,true)
 		depth_layer=BODY_LAYER
 	if front_r: arm(1,true,plate)
 	# A southward-facing shield carried in front of the chest is also in

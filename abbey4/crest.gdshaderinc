@@ -4,6 +4,9 @@ uniform bool crest_visible=false;
 uniform vec2 crest_top;
 uniform sampler2D crest_detail : filter_nearest, repeat_disable;
 uniform sampler2D crest_surface : filter_nearest, repeat_disable;
+uniform sampler2D crest_sweep_mask : filter_nearest, repeat_disable;
+uniform sampler2D crest_sweep_ink : filter_nearest, repeat_disable;
+uniform float crest_sweep_alpha=0.;
 
 vec3 heraldry(vec3 lit,vec2 pos) {
 	vec2 local=pos-crest_top;
@@ -16,5 +19,14 @@ vec3 heraldry(vec3 lit,vec2 pos) {
 	ivec2 b=ivec2(floor(local))*2;
 	vec3 mean=.25*(texelFetch(crest_detail,b,0).rgb+texelFetch(crest_detail,b+ivec2(1,0),0).rgb
 		+texelFetch(crest_detail,b+ivec2(0,1),0).rgb+texelFetch(crest_detail,b+ivec2(1,1),0).rgb);
-	return lit*(pigment_sample.rgb+.035)/(mean+.035);
+	// Crest details are below the same foreground ribbon as the native
+	// shield. Modulate only the high-resolution correction, not the
+	// underlying glow; partial sweep opacity still shows faint paint.
+	float covered=0.;
+	if (crest_sweep_alpha>0.) {
+		ivec2 cell=ivec2(floor(local));
+		covered=texelFetch(crest_sweep_mask,cell,0).r*crest_sweep_alpha
+			*smoothstep(.13,.83,texelFetch(crest_sweep_ink,cell,0).a);
+	}
+	return mix(lit*(pigment_sample.rgb+.035)/(mean+.035),lit,covered);
 }

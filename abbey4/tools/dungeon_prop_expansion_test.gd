@@ -141,6 +141,7 @@ func run()->void:
 			check(stage.prop_remaining_hits(prop)==left-1,"Actual hit reduces "+kind+" by exactly one")
 			hits_tested+=1
 			if left>1:
+				check(not demo.status.contains("hits remain"),"Partial hit has no unsolicited remaining-hits text")
 				check(stage.prop_active(prop) and stage.prop_collision.size()<=before and stage.prop_slots.has(prop.id),"Partial hit retains whole "+kind+" and its shadow")
 				stage._sweep()
 				check(stage.prop_remaining_hits(prop)==left-1,"Repeated sampling of same swing does not damage twice")

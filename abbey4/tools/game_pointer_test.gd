@@ -25,6 +25,7 @@ func _initialize()->void:
 	check(cursor.get_parent()==root and cursor.layer>30 and cursor.reticle.get_parent()==cursor and cursor.reticle is Node2D,"Singleton is always in the root foreground, never a mouse-consuming Control")
 	check(cursor.active_game()==null,"Startup uses default native reticle")
 	await probe(Vector2(640,350),"startup")
+	check(not Input.use_accumulated_input,"Launcher receives unaccumulated mouse events")
 	var starter:Button=flow.tuning.main_page.get_children()[0]
 	click(starter.get_global_rect().get_center())
 	await process_frame
@@ -36,12 +37,36 @@ func _initialize()->void:
 	var dungeon=flow.active
 	check(cursor.active_game()==dungeon,"Dungeon native style and cell size come from current floor")
 	await probe(Vector2(640,350),"gameplay")
+	check(not Input.use_accumulated_input,"Active combat also receives immediate mouse events")
+	# One sub-pixel physical delta must still mark active aiming with input
+	# unbatched; the exact event position drives both aim and reticle.
+	dungeon.aimed=false
+	var tiny:=InputEventMouseMotion.new()
+	tiny.position=Vector2(641.5,351.)
+	tiny.global_position=tiny.position
+	tiny.relative=Vector2(.5,0.)
+	root.push_input(tiny,true)
+	check(dungeon.aimed and dungeon.pointer==tiny.position and cursor.pointer_position==tiny.position,"Tiny unaccumulated gameplay motion marks aim at exact same click point")
 	key(KEY_ESCAPE)
 	await process_frame
 	await process_frame
 	check(dungeon.paused and flow.tuning.pause_page.visible,"Escape opens pause")
 	check(cursor.active_game()==dungeon and cursor.pointer_style()==dungeon.arena_style,"Pause retains identical dungeon reticle style")
 	await probe(flow.tuning.resume_button.get_global_rect().get_center(),"pause")
+	check(not Input.use_accumulated_input,"Pause menu receives mouse events without frame batching")
+	click(flow.tuning.dungeon_navigation_button.get_global_rect().get_center())
+	await process_frame
+	await process_frame
+	check(flow.tuning.tabs.current_tab==flow.tuning.teleport_tab,"Dungeon Demo opens actual Navigation tab")
+	click(flow.tuning.enemy_spawner_button.get_global_rect().get_center())
+	await process_frame
+	await process_frame
+	check(flow.tuning.tabs.current_tab==flow.tuning.enemy_spawner_tab,"Dungeon Demo Navigation opens enemy spawner using real click")
+	await probe(Vector2(640,350),"dungeon-enemy-spawner")
+	key(KEY_ESCAPE)
+	await process_frame
+	await process_frame
+	check(flow.tuning.pause_page.visible,"Escape closes Navigation-like menu back to Pause")
 	click(flow.tuning.resume_button.get_global_rect().get_center())
 	await process_frame
 	check(not dungeon.paused,"Reticle clicks the real Continue button")
@@ -109,7 +134,9 @@ func _initialize()->void:
 		demo.pause_stage()
 		demo._open_settings(true)
 		if flow.tuning.has_method("open_enemy_spawner"):
-			flow.tuning.open_enemy_spawner()
+			flow.tuning.tabs.current_tab=flow.tuning.teleport_tab
+			await process_frame
+			click(flow.tuning.enemy_spawner_button.get_global_rect().get_center())
 			await process_frame
 			await process_frame
 			check(flow.tuning.tabs.current_tab==flow.tuning.enemy_spawner_tab,"Enemy spawner opens")
@@ -148,7 +175,10 @@ func probe(at:Vector2,name:String)->void:
 	# physical mouse. Freeze polling only while reading the framebuffer.
 	cursor.set_process(false)
 	cursor.mouse_inside=true
+	move(at+Vector2(11,7))
+	check((cursor.reticle.position+cursor.reticle.scale*.5).distance_to(at+Vector2(11,7))<1.,"Immediate native transform follows mouse event before any frame")
 	move(at)
+	check((cursor.reticle.position+cursor.reticle.scale*.5).distance_to(at)<1.,name+" no interpolation or stale mouse position")
 	check(cursor.pointer_position==at and cursor.pointer_is_visible(),name+" receives root input and shows native reticle")
 	check(root.get_node("GamePointer")==cursor,name+" uses the same singleton")
 	if DisplayServer.get_name()!="headless":

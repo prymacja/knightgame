@@ -23,8 +23,8 @@ const ITEMS := {
 	"habit_brown_down": {"label":"Brown habit (legacy)","slot":"under","price":3,"description":"Brown wool habit with knotted cord."},
 	"habit_white_down": {"label":"White habit (legacy)","slot":"under","price":3,"description":"Undyed wool habit with knotted cord."},
 	"mitre": {"label":"Bishop's mitre","slot":"head","price":4,"description":"White episcopal mitre with orphrey and lappets."},
-	"hood_up": {"label":"Cloth hood (raised)","slot":"hood","price":3,"description":"Separate raised hood and shoulder cape."},
-	"hood_down": {"label":"Cloth hood (folded)","slot":"hood","price":3,"description":"Separate lowered hood and shoulder cape."},
+	"hood_up": {"label":"Cloth cowl (raised)","slot":"hood","price":3,"description":"Separate raised hood and shoulder cape."},
+	"hood_down": {"label":"Cloth cowl (folded)","slot":"hood","price":3,"description":"Separate lowered hood and shoulder cape."},
 	"gambeson": {"label": "Gambeson", "slot": "padding", "price": 5, "description": "Sleeveless quilted padding.", "protection": 0.15},
 	"mail": {"label": "Chainmail", "slot": "mail_layer", "price": 7, "description": "Linked rings over the torso.", "protection": 0.24},
 	"plain_surcoat": {"label": "Plain surcoat", "slot": "outer", "price": 3, "description": "Unmarked single-color outer layer."},
@@ -86,8 +86,8 @@ const MAX_STACK := 999999
 const LOCKED := ["greatsword"]
 const SHIELDS := ["shield","wooden_shield","plain_shield","plain_wooden_shield","buckler"]
 const HANDS := ["","sword","spear","mace","torch","lantern","shield","wooden_shield","plain_shield","plain_wooden_shield","buckler"]
-const RETIRED := ["greatsword","copper_ring"]+LEGACY_GARMENTS
-const SHOP_STOCK := ["reinforced_helm", "reinforced_cuirass", "sword","shield","helmet","chestplate","tunic","gambeson","mail","surcoat","cap","coif","nasal","lantern","spear","mace","wooden_shield","buckler","plain_shield","plain_wooden_shield","plain_surcoat","mitre"]+GARMENTS+HOODS
+const RETIRED := ["greatsword","copper_ring","hood_down"]+LEGACY_GARMENTS
+const SHOP_STOCK := ["reinforced_helm", "reinforced_cuirass", "sword","shield","helmet","chestplate","tunic","gambeson","mail","surcoat","cap","coif","nasal","lantern","spear","mace","wooden_shield","buckler","plain_shield","plain_wooden_shield","plain_surcoat","mitre"]+GARMENTS+["hood_up"]
 
 var body: Dictionary[String, String] = {
 	"under":"", "outer":"", "padding":"", "mail_layer":"", "hood":"", "coif_layer":"", "head": "helmet", "chest": "chestplate", "right_arm": "sword", "left_arm": "shield"
@@ -146,10 +146,23 @@ func equip_studio(look: Dictionary) -> bool:
 	next.outer=("plain_surcoat" if look.get("plain_surcoat",false) else "surcoat") if look.get("surcoat",false) else ""
 	next.right_arm=str(look.get("right_arm",next.right_arm))
 	next.left_arm=str(look.get("left_arm",next.left_arm))
+	# A deliberately chosen exclusive liturgical piece replaces its whole
+	# column, even when a legacy Studio caller provided stale lower layers.
+	if next.head=="mitre":
+		next.hood=""
+		next.coif_layer=""
+	if next.under=="bishop_vestments":
+		for slot in ["padding","mail_layer","chest","outer"]: next[slot]=""
 	if not legal_hands(next.right_arm,next.left_arm,"lantern" in accessories) or not _legal_wear(next): return false
 	for slot in next:
 		if next[slot]!="" and not _accepts(next[slot],slot): return false
 	normalize_wear_layers()
+	# Switching the state of a single owned cowl in Studio is a toggle,
+	# not a grant of a second physical garment. Legacy saves with both
+	# state IDs retain both items.
+	if is_cowl(next.hood) and not owns(next.hood):
+		var other_cowl:=_other_cowl(next.hood)
+		if owns(other_cowl): toggle_cowl(other_cowl,false)
 	for i in backpack.size():
 		if backpack[i] in next.values(): backpack[i]=""
 	for item in body.values():
@@ -250,6 +263,8 @@ func column_can_expand(column:String)->bool:
 func column_drop_slot(id:String,column:String)->String:
 	var slot:=_wear_slot(id)
 	if slot=="" or not (slot in (HEAD_LAYERS if column=="head" else (BODY_LAYERS if column=="body" else []))): return ""
+	# Exclusive garments intentionally replace the whole column.
+	if id in ["mitre","bishop_vestments"]: return slot
 	var b:Dictionary=_wear_state().body
 	b[slot]=id
 	return slot if _legal_wear(b) else ""
@@ -519,7 +534,7 @@ func shop_items() -> Array[Dictionary]:
 	return result
 
 func buy(item_id: String) -> bool:
-	if item_id not in SHOP_STOCK or owns(item_id):
+	if item_id not in SHOP_STOCK or acquisition_owns(item_id):
 		return false
 	var price: int = ITEMS[item_id].price
 	if gold < price:
@@ -527,6 +542,43 @@ func buy(item_id: String) -> bool:
 	gold -= price
 	add_to_backpack(item_id)
 	changed.emit()
+	return true
+
+static func is_cowl(id:String)->bool:
+	return id in HOODS
+
+static func _other_cowl(id:String)->String:
+	return "hood_down" if id=="hood_up" else "hood_up"
+
+# Ownership of physical legacy IDs stays exact; new stock treats either
+# state as the same unique cowl to avoid buying/granting a second item.
+func acquisition_owns(id:String)->bool:
+	return owns(id) or (is_cowl(id) and owns(_other_cowl(id)))
+
+func toggle_cowl(id:String,notify:=true)->bool:
+	if not is_cowl(id): return false
+	var source:=location(id)
+	if source=="": return false
+	var source_index:=_slot_index(id,source)
+	var alternate:=_other_cowl(id)
+	var other_location:=location(alternate)
+	var other_index:=_slot_index(alternate,other_location)
+	_put(source,source_index,alternate)
+	# Old saves may legitimately contain two physical cowls. Since the
+	# old unique-ID catalogue cannot represent two of the same state, swap
+	# their state IDs in place rather than duplicate or destroy either.
+	if other_location!="":
+		_put(other_location,other_index,id)
+	# Preserve any condition data carried by either physical legacy ID.
+	var had_id:=condition.has(id)
+	var had_other:=condition.has(alternate)
+	var old_id=condition.get(id)
+	var old_other=condition.get(alternate)
+	if had_id: condition[alternate]=old_id
+	else: condition.erase(alternate)
+	if had_other: condition[id]=old_other
+	else: condition.erase(id)
+	if notify: changed.emit()
 	return true
 
 func location(item_id: String) -> String:
@@ -569,6 +621,7 @@ func _put(area: String, index: int, item_id: String) -> void:
 
 func add_to_backpack(item_id: String, amount := 1) -> void:
 	if amount<=0: return
+	if is_cowl(item_id) and acquisition_owns(item_id): return
 	if MATERIALS.has(item_id):
 		materials[item_id]=mini(MAX_STACK,material_count(item_id)+amount)
 		if item_id not in backpack: _put("backpack",_first_free("backpack"),item_id)
@@ -656,6 +709,16 @@ func _move_plan(item_id:String,destination:String,index:int)->Dictionary:
 	else:
 		_draft_put(draft,source,source_index,"")
 		_draft_stow(draft,other)
+	# Equipping an exclusive garment replaces every other layer in its
+	# column. Do this inside the simulated draft; can_move_to never
+	# mutates the actual bag or condition data.
+	var clear_slots:Array=[]
+	if item_id=="mitre" and destination=="head": clear_slots=["hood","coif_layer"]
+	elif item_id=="bishop_vestments" and destination=="under": clear_slots=["padding","mail_layer","chest","outer"]
+	for slot in clear_slots:
+		var old_id:String=draft.body[slot]
+		draft.body[slot]=""
+		_draft_stow(draft,old_id)
 	if destination=="accessories" and item_id=="lantern":
 		for slot in ["right_arm","left_arm"]:
 			if draft.body[slot]=="torch":

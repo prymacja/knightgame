@@ -303,6 +303,9 @@ func _ready() -> void:
 	add_child(floor_art)
 	masonry.build(self,game)
 	game.light.set_shader_parameter("trail_sheet",knight.sweep_texture)
+	game.light.set_shader_parameter("trail_shield_mask",knight.shield_cover_texture)
+	game.zoom.set_shader_parameter("crest_sweep_mask",knight.shield_cover_texture)
+	game.zoom.set_shader_parameter("crest_sweep_ink",knight.sweep_texture)
 	paving.marks_only=true
 	paving.relief=Node2D.new()
 	paving.relief.show_behind_parent=true
@@ -443,7 +446,9 @@ func advance(dt: float) -> void:
 			sparks.remove_at(i)
 
 # Subdivide the light grid once for the small ellipses touching the ground.
-# The shadow attenuates the floor's reflection before we draw the sprite.
+# Contact shade is pigment only: blending black into categorical material
+# IDs can turn a wet blood texel (.32) into an emissive flame (.27).
+# Physical casters already attenuate the world lights and reflected light.
 func _shadow_disk(center: Vector2, radius: Vector2, opacity: float, cell: int) -> void:
 	var color := Color(0,0,0,opacity)
 	var half_cell := cell*0.5
@@ -457,7 +462,6 @@ func _shadow_disk(center: Vector2, radius: Vector2, opacity: float, cell: int) -
 		if span > 0.0:
 			var rect := Rect2(x,y,span,cell)
 			draw_rect(rect,color)
-			RenderingServer.canvas_item_add_rect(surface_canvas,rect,color)
 
 func _shade(p: Vector2, size: float) -> void:
 	var away: Vector2 = p - game.player - game.flame_offset
@@ -624,6 +628,8 @@ func draw_prop_flame(points: PackedVector2Array, foot: Vector2, tip: Vector2,
 func _draw() -> void:
 	game.zoom.set_shader_parameter("crest_visible",false)
 	game.light.set_shader_parameter("trail_alpha",0.)
+	game.light.set_shader_parameter("trail_shield_front",false)
+	game.zoom.set_shader_parameter("crest_sweep_alpha",0.)
 	enemy_poses.clear()
 	tracing=false
 	RenderingServer.canvas_item_clear(surface_canvas)
@@ -820,6 +826,8 @@ func _draw_stone(i:int) -> void:
 	var tint := Color(1,1,1,game.cover[i])
 	draw_texture_rect_region(masonry.colors.get_texture(),box,src,tint)
 	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,box,masonry.relief.get_texture().get_rid(),src,Color.WHITE)
+	if i>=game.walls.size() and game.has_method("draw_stone_mounts"):
+		game.draw_stone_mounts(self,i-game.walls.size())
 
 func _turn(tex: Texture2D, p: Vector2, facing: Vector2, clip: String, phase: float, tint: Color, tag := .4) -> void:
 	var atlas: Resource = TURNS[tex]
@@ -866,8 +874,16 @@ func _turn(tex: Texture2D, p: Vector2, facing: Vector2, clip: String, phase: flo
 			# A recovering sword still hits along its last contact arc. Keep
 			# that arc legible until the contact window really closes.
 			var visible_fade:=maxf(.24,fade) if (model.primary=="sword" and clip.trim_prefix("Air")!="Jab" or model.primary=="spear") and tracing else fade
-			game.light.set_shader_parameter("trail_alpha",0. if model.primary=="torch" or game._mace_recoiling() else visible_fade)
+			var trail_alpha:float=0. if model.primary=="torch" or game._mace_recoiling() else visible_fade
+			game.light.set_shader_parameter("trail_alpha",trail_alpha)
 			game.light.set_shader_parameter("trail_rect",Vector4(corner.x,corner.y,cell.size.x*2.,cell.size.y*2.))
+			var covers_shield:bool=model.trail_front_shield and tracing
+			game.light.set_shader_parameter("trail_shield_front",covers_shield)
+			if covers_shield:
+				game.light.set_shader_parameter("trail_shield_mask",model.shield_cover_texture)
+				game.zoom.set_shader_parameter("crest_sweep_mask",model.shield_cover_texture)
+				game.zoom.set_shader_parameter("crest_sweep_ink",model.sweep_texture)
+			game.zoom.set_shader_parameter("crest_sweep_alpha",trail_alpha if covers_shield else 0.)
 		_pose(p+Vector2(0,2.*(cell.size.y-model.ANCHOR.y)),model.art,cell,model.ANCHOR.x,2.,1.,tint,1.,0.,tag,model.spec)
 		return
 	_pose(p+Vector2(0,2.*(src.size.y-pivot.y)),tex,src,pivot.x,2.,1.,tint,1.,0.,tag)
@@ -1113,7 +1129,9 @@ func _creature_sheet(id:String)->Dictionary:
 func creature_pose(d)->Dictionary:
 	var profile:Dictionary=game.EnemyKind.profile(d.creature)
 	var facing:Vector2=game.player-d.pos
-	if d.mode in ["wind","recover","stagger","dead"] and d.strike.length_squared()>.01: facing=d.strike
+	if d.mode in ["wind","recover"] and d.strike.length_squared()>.01: facing=d.strike
+	elif d.mode in ["stagger","dead"] and d.recoil_facing.length_squared()>.01: facing=d.recoil_facing
+	elif d.mode=="dead" and d.strike.length_squared()>.01: facing=d.strike # scripted/legacy fall
 	if facing.length_squared()<.01: facing=Vector2(d.facing,0.)
 	var clip:="Idle"
 	var phase:=fposmod(game.clock/1.6+d.stride,1.)
@@ -1148,7 +1166,9 @@ func _draw_creature(d)->void:
 	var pivot:Vector2=atlas.get_meta("anchors")[index]
 	var tint:=Color.WHITE
 	if d.mode=="dead" and d.creature=="small_demon": tint.a=smoothstep(0.,.18,d.timer)
-	elif d.hurt>.055 and d.hp>0.: tint=Color(2.3,1.6,1.2)
+	# The Drake's authored recoil and particles already communicate contact.
+	# Its native pigment remains unchanged, without an artificial red flash.
+	elif d.hurt>.055 and d.hp>0. and d.creature!="drake": tint=Color(2.3,1.6,1.2)
 	_pose(d.pos+Vector2(0,2.*(region.size.y-pivot.y)),sheet.texture,region,pivot.x,2.,1.,tint,1.,0.,game.actor_tag(d),sheet.spec)
 
 func _draw_devil(d) -> void:

@@ -194,12 +194,25 @@ func run()->void:
 	demo._show_camp()
 	check(demo.stage.is_calm() and demo.sharpen_at_camp() and demo.inventory.condition_of("sword")==1. and demo.inventory.condition_of("spear")==1. and demo.inventory.condition_of("mace")==.25,"Calm camp sharpens both edged weapons but not mace")
 	flow.equipment.open(demo.inventory,false,demo.supplies(),{"refill":demo.refill_lantern,"potion":demo.drink_potion,"counts":demo.supplies})
-	check(flow.equipment.body_cells.has("padding") and flow.equipment.body_cells.has("mail_layer") and flow.equipment.refill_button.visible,"Equipment exposes layered slots and oil action")
-	flow.equipment.refill_button.pressed.emit()
-	check(demo.run.fuel==0 and demo.inventory.condition_of("lantern")==1. and not demo.refill_lantern() and flow.equipment.refill_button.disabled,"Equipment refill consumes exactly one oil and refuses without oil")
+	await process_frame
+	var panel=flow.equipment
+	check(panel.body_cells.has("padding") and panel.body_cells.has("mail_layer"),"Equipment exposes layered slots and oil action")
+	var fuel_cell=_eq_cell(panel,"fuel")
+	var lantern_cell=_eq_cell(panel,"lantern")
+	if is_instance_valid(fuel_cell) and is_instance_valid(lantern_cell):
+		_eq_drag(fuel_cell,lantern_cell)
+	else: check(false,"Oil and lantern are visible cells")
+	await process_frame
+	await process_frame
+	check(demo.run.fuel==0 and demo.inventory.condition_of("lantern")==1. and not demo.refill_lantern() and _eq_cell(panel,"fuel")==null,"Equipment refill consumes exactly one oil and refuses without oil")
+	flow.tuning.values.godmode=false
 	demo.stage.hp=40
-	flow.equipment.potion_button.pressed.emit()
-	check(demo.stage.hp==75 and demo.run.potion==0 and not demo.drink_potion() and flow.equipment.potion_button.disabled,"Equipment potion consumes a stack unit and restores health")
+	var potion_cell=_eq_cell(panel,"potion")
+	if is_instance_valid(potion_cell): _eq_double_click(potion_cell)
+	else: check(false,"Potion is visible for double click")
+	await process_frame
+	await process_frame
+	check(demo.stage.hp==75 and demo.run.potion==0 and not demo.drink_potion() and _eq_cell(panel,"potion")==null,"Equipment potion consumes a stack unit and restores health")
 	flow.equipment.hide()
 	check(demo.checkpoint(),"Checkpoint saves new condition schema")
 	var stored:Dictionary=demo.store.load_slot(demo.run.slot)
@@ -208,3 +221,36 @@ func run()->void:
 	check(reloaded.condition_of("sword")==1. and reloaded.condition_of("mace")==.25 and reloaded.condition_of("torch")==.7 and reloaded.torch_count()==3 and stored.potion==0 and stored.fuel==0,"Real save/reload retains condition, spare torches and supply counts")
 	print("Durability failures ",failures)
 	quit(failures)
+func _eq_cell(panel,id:String):
+	for cell in panel.grid_cells+panel.body_cells.values():
+		if cell.item_id==id and cell.is_visible_in_tree(): return cell
+	return null
+
+func _eq_point(control:Control)->Vector2:
+	return control.get_global_transform_with_canvas()*(control.size*.5)
+
+func _eq_mouse(at:Vector2,down:bool,double:=false)->void:
+	var event:=InputEventMouseButton.new()
+	event.position=at
+	event.global_position=at
+	event.button_index=MOUSE_BUTTON_LEFT
+	event.pressed=down
+	event.double_click=double
+	root.push_input(event,true)
+
+func _eq_drag(from:Control,to:Control)->void:
+	var at:=_eq_point(from)
+	_eq_mouse(at,true)
+	var motion:=InputEventMouseMotion.new()
+	motion.position=_eq_point(to)
+	motion.global_position=motion.position
+	motion.button_mask=MOUSE_BUTTON_MASK_LEFT
+	root.push_input(motion,true)
+	_eq_mouse(motion.position,false)
+
+func _eq_double_click(cell:Control)->void:
+	var at:=_eq_point(cell)
+	_eq_mouse(at,true)
+	_eq_mouse(at,false)
+	_eq_mouse(at,true,true)
+	_eq_mouse(at,false)

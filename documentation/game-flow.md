@@ -10,7 +10,7 @@ Run `powershell -NoProfile -ExecutionPolicy Bypass -File abbey4/Play.ps1 -Verify
 - **Game Demo** opens the [expedition run slots](playable-demo.md). It connects the character creator, world map, town and five village services, a temporary field-camp scene and nine procedural floors across three depth tiers.
 - **Settings** opens the visual and combat tuning tabs without loading either demo. Studio trail tattering previews the condition-driven trail art; live attacks use equipped condition instead. **Save** writes tuning values to the root `combat-tuning.json`.
 
-The native pixel-art pointer is shared across the launcher, pause, settings, character and sprite studios, inventory, both spawners, navigation and travel. `GamePointer` owns one root foreground canvas and matching non-interactive reticles in embedded popup windows; the normal OS pointer stays hidden. Active dungeon zoom/style stays reflected in the same reticle while paused, and menus do not intercept or remap its click point. Run `tools/game_pointer_test.gd` to audit actual screen transitions and input; the graphical `-- --preview` mode verifies the gold center on the rendered root framebuffer.
+The native pixel-art pointer is shared across the launcher, pause, settings, character and sprite studios, inventory, both spawners, navigation and travel. `GamePointer` owns one root foreground canvas and matching non-interactive reticles in embedded popup windows; the normal OS pointer stays hidden. Active dungeon zoom/style stays reflected in the same reticle while paused, and menus do not intercept or remap its click point. Gameplay and menus receive unaccumulated mouse events; each event immediately repositions the existing canvas transform, without sensitivity multipliers, acceleration, redraw dependencies or a stale device sample overriding the event. Run `tools/game_pointer_test.gd` to audit actual screen transitions and input; the graphical `-- --preview` mode verifies the gold center on the rendered root framebuffer.
 
 ## Dungeon Demo styles
 
@@ -22,9 +22,9 @@ The ten treatments follow the [reference studies](references/). Each reads the e
 
 Run `godot --path abbey4 --fixed-fps 60 --script res://tools/styles.gd` with a renderer to compare one frozen encounter. The script checks the unmodified lighting buffer and the return to Default, then writes a labeled comparison to `%TEMP%/knight-styles.png`.
 
-## Admin Commands
+## Navigation and admin tools
 
-**Enemy Spawner** opens a grid of the five native enemy turntables (Grinning Penitent, Cantor, Amphisbaena, Drake and Small Demon). Clicking a rotating idle sprite creates one chosen enemy as close as physically safe to the player's position, prioritizing the current heading and checking walls, props, other actors, and the twelve-enemy material-slot cap. The player cannot be overlapped. Available in both Dungeon Demo and active Game Demo dungeon floors; the latter records and immediately checkpoints each successful spawn. No spawning is permitted on the expedition surface. All five thumbnails use a consistent two-screen-pixel scale per native atlas pixel and fixed ground pivots, changing headings without rescaling each silhouette. Run `tools/enemy_spawner_test.gd` to audit UI clicks, native orientation, collision, cap and persistent spawns.
+**Enemy Spawner** under Navigation opens a grid of the five native enemy turntables (Grinning Penitent, Cantor, Amphisbaena, Drake and Small Demon). Clicking a rotating idle sprite creates one chosen enemy as close as physically safe to the player's position, prioritizing the current heading and checking walls, props, other actors, and the twelve-enemy material-slot cap. The player cannot be overlapped. Available in both Dungeon Demo and active Game Demo dungeon floors; the latter records and immediately checkpoints each successful spawn. No spawning is permitted on the expedition surface. Navigation, Item Spawner and Enemy Spawner omit the global Settings action footer; use Escape or tabs to leave. All five thumbnails use a consistent two-screen-pixel scale per native atlas pixel and fixed ground pivots, changing headings without rescaling each silhouette. Run `tools/enemy_spawner_test.gd` to audit UI clicks, native orientation, collision, cap and persistent spawns.
 
 **Light-placer** enables L to place a torch-strength light at the knight’s feet. The latest eight persist until the floor is unloaded. **Guy randomizer** enables R to apply a new Sprite Studio appearance, equipment set and editable heraldic crest. Skin, hair/beard presence and gear choices are rolled from their existing options; hair, beard, tunic, gambeson and plate dyes are selected exclusively from the basic Sprite Studio swatches (not the full color picker). The active expedition checkpoints both the cosmetic loadout and the full new heraldic project and PNG; the name, cognomen, patron and expedition progress are not rerolled. In Dungeon Demo the change lasts for the session and R still restarts after victory or defeat. Run `tools/randomizer_test.gd` headlessly to verify fixed palettes, the actual R handler in both demos, and crest save/reload.
 
@@ -37,7 +37,8 @@ Press Escape and choose **Navigation**, or open the Navigation tab under in-run 
 | Character Creator | Edit the current knight. Confirm or go back to return to the same location. |
 | World Map | East of the castle within the walled town. |
 | Map editor | Pan, place decorative props and undo placements. Escape returns to the paused location. |
-| Item Spawner | Search the real inventory catalogue and grant unique items or stacks to the current saved run. |
+| Item Spawner | Click native item sprites to grant unique items or stacks to the current saved run. |
+| Enemy Spawner | Click rotating enemy thumbnails to spawn near the knight on a dungeon floor. |
 | Town | Just inside the town gate. |
 | Armorer, Provisioner, Tavern | Inside the chosen service. |
 | Floors 1–9 (Upper 1–3, Middle 4–6, Deep 7–9) | At the last saved position on a visited floor or the arrival gate on a new floor. |
@@ -46,7 +47,7 @@ The run keeps its identity, gold, supplies, inventory, and saved floor changes a
 
 ## Pause and rendering
 
-The arena's debug settings include God mode, Spawn random enemy and Limitless mode. Arena restart preserves the current Limitless setting. Game Demo pause includes Save and quit, which saves the current expedition and returns to its slot list.
+Admin Commands God mode is shared by Dungeon Demo and Game Demo: health and stamina do not deplete, including exhaustion and hunger caps, while enabled. Disabling it restores ordinary costs and damage; item durability is independent. Limitless mode remains arena-specific. Arena restart preserves the current Limitless setting. Game Demo pause includes Save and quit, which saves the current expedition and returns to its slot list.
 
 Both demos and the launcher use the same screen CRT pass for scene, HUD and menus. Gameplay and menus use the same flat sampling coordinates. Pausing keeps the HUD and scene in place and the button bounds aligned with mouse input. Signal effects still apply to the entire frame.
 

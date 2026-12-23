@@ -47,7 +47,7 @@ func _initialize() -> void:
 	flow.tuning.show_pause()
 	check(flow.tuning.pause_page.visible and not flow.tuning.settings_page.visible, "Pause opens the standard menu")
 	flow.tuning.show_settings()
-	check(flow.tuning.tabs.is_tab_hidden(flow.tuning.teleport_tab), "Dungeon Demo has no expedition Navigation")
+	check(not flow.tuning.tabs.is_tab_hidden(flow.tuning.teleport_tab) and not flow.tuning.expedition_navigation_controls[0].visible, "Dungeon Demo Navigation offers only the enemy spawner")
 	await process_frame
 	await process_frame
 	var tab_rect: Rect2 = flow.tuning.tabs.get_global_rect()
@@ -105,6 +105,7 @@ func _initialize() -> void:
 	await process_frame
 	await process_frame
 	var demo = flow.active
+	flow.tuning.values.godmode=false
 	check(flow.destination == "expedition" and demo.run.is_empty(), "Game Demo opens the saved run slots")
 	demo.store.directory = "user://launcher-regression"
 	demo.seed_text = "42"

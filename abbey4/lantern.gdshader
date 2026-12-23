@@ -19,6 +19,8 @@ uniform vec3 fixture_grounds[8];
 uniform float saturation=1.;
 uniform float wear=1.;
 uniform sampler2D trail_sheet : filter_nearest, repeat_disable;
+uniform sampler2D trail_shield_mask : filter_nearest, repeat_disable;
+uniform bool trail_shield_front=false;
 uniform vec4 trail_rect;
 uniform float dithering=1.;
 uniform float trail_alpha=0.;
@@ -664,19 +666,29 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	// Blend the sweep over the already lit surface. A fading white
 	// trace must never remove an existing specular highlight.
 	vec2 local=world-trail_rect.xy;
-	if (!cap && !lintel && trail_alpha>0. && !hero && !bones && all(greaterThanEqual(local,vec2(0.)))
+	if (!cap && !lintel && trail_alpha>0. && !bones && all(greaterThanEqual(local,vec2(0.)))
 			&& all(lessThan(local,trail_rect.zw))) {
-		bool blocked=false;
-		vec2 ray=world+vec2(0.,24.)-player;
-		vec2 inv=1./mix(ray,vec2(.0001),lessThan(abs(ray),vec2(.0001)));
-		for (int i=0;i<15;i++) {
-			if (player.y<walls[i].w && (i==owner || crosses(walls[i],player,inv))) blocked=true;
-		}
-		if (!blocked) {
-			vec4 stroke=texelFetch(trail_sheet,ivec2(floor(local*.5)),0);
-			vec3 edge_color=stroke.rgb*vec3(1.42,1.31,1.12);
-
-			c=mix(c,max(c,edge_color),trail_alpha*smoothstep(.13,.83,stroke.a));
+		// Southern sword sweeps can pass over only the final visible
+		// shield face. Keep the torso, weapon, arm and emissive materials
+		// protected by the same hero occlusion rule as all other swings.
+		ivec2 cell=ivec2(floor(local*.5));
+		bool foreground_shield=hero && trail_shield_front && !held_flame && !ember
+			&& texelFetch(trail_shield_mask,cell,0).r>.5;
+		if (!hero || foreground_shield) {
+			bool blocked=false;
+			vec2 ray=world+vec2(0.,24.)-player;
+			vec2 inv=1./mix(ray,vec2(.0001),lessThan(abs(ray),vec2(.0001)));
+			for (int i=0;i<15;i++) {
+				if (player.y<walls[i].w && (i==owner || crosses(walls[i],player,inv))) blocked=true;
+			}
+			// The hero material means this shield pixel already survived
+			// actual foreground architecture. Its local ribbon is not a
+			// separate environmental ray crossing that architecture.
+			if (!blocked || foreground_shield) {
+				vec4 stroke=texelFetch(trail_sheet,cell,0);
+				vec3 edge_color=stroke.rgb*vec3(1.42,1.31,1.12);
+				c=mix(c,max(c,edge_color),trail_alpha*smoothstep(.13,.83,stroke.a));
+			}
 		}
 	}
 	float edge = smoothstep(.25,.68,length((uv-.5)*vec2(.96,1.1)/span));

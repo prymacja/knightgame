@@ -65,6 +65,7 @@ class ItemCell extends Panel:
 var inventory: Gear
 var knight := preload("res://wardrobe.gd").new()
 var figure := TextureRect.new()
+var figure_mask:Image
 var window: Panel
 var shade: ColorRect
 var tooltip: PanelContainer
@@ -78,8 +79,6 @@ var directions: Label
 var view_only := false
 var supply_stacks := {}
 var supply_actions:Dictionary={}
-var refill_button:Button
-var potion_button:Button
 var gold_label: Label
 var protection_label: Label
 var body_cells: Dictionary[String, ItemCell] = {}
@@ -122,18 +121,6 @@ func _ready() -> void:
 	close_button.size = Vector2(98, 32)
 	close_button.pressed.connect(close)
 	window.add_child(close_button)
-	refill_button=Button.new()
-	refill_button.text="Refill lantern"
-	refill_button.position=Vector2(720,53)
-	refill_button.size=Vector2(170,31)
-	refill_button.pressed.connect(_use_supply.bind("refill"))
-	window.add_child(refill_button)
-	potion_button=Button.new()
-	potion_button.text="Drink potion"
-	potion_button.position=Vector2(902,53)
-	potion_button.size=Vector2(170,31)
-	potion_button.pressed.connect(_use_supply.bind("potion"))
-	window.add_child(potion_button)
 
 	figure.position = Vector2(224, 120)
 	figure.size = Vector2(120, 350)
@@ -225,11 +212,8 @@ func _refresh() -> void:
 		var figure_pixels:=knight.fine_pixels()
 		art.atlas = ImageTexture.create_from_image(figure_pixels)
 		art.region = Rect2(figure_pixels.get_used_rect())
+		figure_mask=figure_pixels.get_region(figure_pixels.get_used_rect())
 		figure.texture = art
-	refill_button.visible=supply_actions.has("refill")
-	potion_button.visible=supply_actions.has("potion")
-	refill_button.disabled=view_only or int(supply_stacks.get("fuel",0))<=0 or not inventory.can_refill_lantern()
-	potion_button.disabled=view_only or int(supply_stacks.get("potion",0))<=0
 	gold_label.text = "Gold  %d" % inventory.gold
 	protection_label.text = "Damage taken  %d%%" % roundi(inventory.damage_multiplier()*100)
 	for slot in body_cells:
@@ -317,11 +301,12 @@ func _body_column(column:String,heading:String,at:Vector2,slots:Array) -> void:
 
 func _layout_column(column:String) -> void:
 	# Persistent cell objects keep the press/drag source stable. Only occupied
-	# layers get a square, in canonical inner-to-outer order. A single extra
+	# layers get a square, visually outer-to-inner. A single extra
 	# blank is offered when another compatible layer could actually fit.
 	for cell:ItemCell in body_cells.values():
 		if cell.column==column: cell.hide()
 	var layers:Array=inventory.column_layers(column)
+	layers.reverse()
 	var row:=0
 	for slot:String in layers:
 		var cell:ItemCell=body_cells[slot]
@@ -354,10 +339,48 @@ func _area(at: Vector2, extent: Vector2) -> Panel:
 	window.add_child(area)
 	return area
 
+func _consume_item(id:String)->bool:
+	# Only the two actual counted provisions can be used on the wearer.
+	# Oil remains an item-on-lantern gesture, not a generic drink action.
+	var action: String="ration" if id=="food" else ("potion" if id=="potion" else "")
+	if action.is_empty() or view_only or int(supply_stacks.get(id,0))<=0 or not inventory.owns(id): return false
+	return _use_supply(action)
+
+func _figure_hit(at:Vector2)->bool:
+	if figure_mask==null or figure_mask.is_empty() or not figure.is_visible_in_tree(): return false
+	# The texture is fitted/centred; the whole transparent rectangular
+	# widget is not the knight. Test the actual opaque sprite with a small
+	# screen-space tolerance, so thin limbs/cloth don't require pixel hunts.
+	var native:=Vector2(figure_mask.get_size())
+	var zoom:=minf(figure.size.x/native.x,figure.size.y/native.y)
+	if zoom<=0.: return false
+	var local:=figure.get_global_transform_with_canvas().affine_inverse()*at
+	var drawn:=Rect2((figure.size-native*zoom)*.5,native*zoom)
+	if not drawn.grow(4.).has_point(local): return false
+	var p:=Vector2i(((local-drawn.position)/zoom).floor())
+	var reach:=maxi(1,ceili(4./zoom))
+	for y in range(p.y-reach,p.y+reach+1):
+		for x in range(p.x-reach,p.x+reach+1):
+			if Rect2i(Vector2i.ZERO,figure_mask.get_size()).has_point(Vector2i(x,y)) and figure_mask.get_pixel(x,y).a>.1:
+				return true
+	return false
+
 func _press_cell(event: InputEvent, cell: ItemCell) -> void:
-	if view_only or cell.item_id.is_empty() or not event is InputEventMouseButton:
+	if view_only or cell.item_id.is_empty() or not event is InputEventMouseButton or not event.pressed:
 		return
-	if event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+	if event.button_index==MOUSE_BUTTON_RIGHT and Gear.is_cowl(cell.item_id):
+		cell.accept_event()
+		_reset_drag()
+		inventory.toggle_cowl(cell.item_id)
+		return
+	if event.button_index == MOUSE_BUTTON_LEFT:
+		if event.double_click and cell.item_id in ["food","potion"]:
+			# Consume once on the double-click press; its release is never a
+			# drag/drop or another use. Accept before replacing the old cell.
+			cell.accept_event()
+			_reset_drag()
+			_consume_item(cell.item_id)
+			return
 		pressed_cell = cell
 		press_point = cell.get_global_transform_with_canvas()*event.position
 		cell.accept_event()
@@ -380,6 +403,8 @@ func _input(event: InputEvent) -> void:
 			var target := _drop_cell_at(event.position)
 			if is_instance_valid(target):
 				_equip_drop(pressed_cell.item_id,target)
+			elif _figure_hit(event.position):
+				_consume_item(pressed_cell.item_id)
 			get_viewport().set_input_as_handled()
 		_reset_drag()
 

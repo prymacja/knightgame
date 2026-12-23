@@ -9,7 +9,7 @@ const CAMP_POWER := 1.65
 const CampFlame = preload("res://camp_flame.gd")
 const CAMP_FLAME_FPS := CampFlame.FPS
 const CAMP_EMITTER_HEIGHT := 30.
-const CANDLE_WICKS := [16.,14.,10.]
+const CANDLE_WICKS := [18.,14.,10.]
 const EYE_HEIGHT := 224.
 # Keep the eye inside the knight's collision radius even against a south wall.
 const EYE_OFFSET := Vector2(0,8)
@@ -21,7 +21,7 @@ const TorchFlame = preload("res://torch_flame.gd")
 const TORCH_FLAME_FRAME := Vector2(TorchFlame.CELL)
 const NO_ROCK := Vector3(-9000., -9000., 0.)
 const ENEMY_STATE := ["pos", "hp", "mode", "timer", "velocity", "cooldown", "facing",
-	"strike", "mark", "landing_phase", "landing_time", "stagger_time", "hit_stun",
+	"strike", "recoil_facing", "mark", "landing_phase", "landing_time", "stagger_time", "hit_stun",
 	"stride", "hurt", "waypoint", "repath", "bleed_distance"]
 
 var plan: Dictionary
@@ -81,7 +81,11 @@ func configure(host, floor_index: int, layout: Dictionary, state: Dictionary, ar
 		var old:Dictionary=floor_state.enemies.get(source.id,{})
 		if not old.is_empty() and float(old.get("hp",1.))<=0.:
 			# Saves from before this feature already granted kill gold.
-			_remember_corpse(source,old.get("pos",source.position),Vector2(float(old.get("facing",1.)),0.),true)
+			var axis:=Vector2(float(old.get("facing",1.)),0.)
+			if source.sprite=="drake":
+				var saved_axis:Vector2=old.get("recoil_facing",Vector2.ZERO)
+				if saved_axis.length_squared()>.01: axis=saved_axis
+			_remember_corpse(source,old.get("pos",source.position),axis,true)
 	plan.props.append_array(floor_state.spawned_props)
 	match arrival:
 		"exit": player = plan.exit
@@ -508,13 +512,20 @@ func _remember_corpse(source:Dictionary,at:Vector2,axis:Vector2,legacy:=false)->
 	var corpse:=CorpseLoot.record(source,at,axis,expedition.run.seed,depth,legacy)
 	if not corpse.is_empty(): floor_state.corpses[id]=corpse
 
+# Keep the persisted native fall orientation aligned with the actual pose.
+func _drake_fall_axis(foe:Devil)->Vector2:
+	if foe.recoil_facing.length_squared()>.01: return foe.recoil_facing
+	if foe.strike.length_squared()>.01: return foe.strike # legacy/scripted dead actor
+	var aim:=foe.pos.direction_to(player)
+	return aim if aim.length_squared()>.01 else Vector2(foe.facing,0.)
+
 func _enemy_killed(foe:Devil,axis:Vector2)->void:
 	for id:String in actor_by_id:
 		if actor_by_id[id]==foe:
 			var fall_axis:=axis
 			if foe.creature=="drake":
-				fall_axis=foe.strike if foe.strike.length_squared()>.01 else foe.pos.direction_to(player)
-				foe.strike=fall_axis.normalized()
+				fall_axis=_drake_fall_axis(foe)
+				foe.recoil_facing=fall_axis.normalized()
 			_remember_corpse(enemy_source_by_id[id],foe.pos,fall_axis)
 			return
 	# The curated arena has no persisted map; debug actors registered in
@@ -578,11 +589,18 @@ func _spawn() -> void:
 		for key: String in ENEMY_STATE:
 			if record.has(key):
 				foe.set(key, record[key])
+		# Old saves lack the recoil vector. Recover the live facing once,
+		# not an unrelated stored attack or a continuously turning recoil.
+		if not foe.creature.is_empty() and foe.mode=="stagger" and foe.recoil_facing.length_squared()<.01:
+			foe.recoil_facing=foe.pos.direction_to(player)
+			if foe.recoil_facing.length_squared()<.01: foe.recoil_facing=Vector2(foe.facing,0.)
 		actor_by_id[source.id] = foe
 		enemies.append(foe)
 
 func god_mode() -> bool:
-	return false
+	# Share the live Admin Commands toggle with the arena. Never silently
+	# override it just because the current floor belongs to a saved run.
+	return super.god_mode()
 
 func _move_vector() -> Vector2:
 	var move := super._move_vector()
@@ -628,7 +646,6 @@ func _sweep() -> void:
 			if break_prop(prop,false): changed=true
 		else:
 			painting.burst_prop(prop,direction,3)
-			expedition.status="Stack damaged. %d hits remain."%remaining
 	if hit:
 		# A solid object costs a successful contact too, but never
 		# expend weapon condition twice in the same multi-target swing.
@@ -796,9 +813,39 @@ func _sprite(canvas, texture: Texture2D, foot: Vector2, support := -1,
 	canvas.draw_prop_sprite(texture,Rect2(top,size),support,brightness,Rect2(),false,lift,lit_candle)
 
 func _candle_foot(fixture: Dictionary, index: int) -> Vector2:
+	var rock: int = fixture.get("rock",-1)
+	if rock>=0:
+		# The interaction sill is in FRONT of the collider; it is not
+		# the top surface. Masonry's apex is at -.77*radius. Place each
+		# candle lower on the visible upper facets, within their outline.
+		var stone:Vector3=rocks[rock]
+		var spacing:=minf(8.,stone.z*.51)
+		var x:float=(index-(fixture.count-1)*.5)*spacing
+		var y:float=-stone.z*.46+float(index%2)*2.
+		return (Vector2(stone.x,stone.y)+Vector2(x,y)).snapped(Vector2(2,2))
 	var base: Vector2 = fixture.sill - Vector2(0,fixture.lift)
 	var shift := Vector2((index-(fixture.count-1)*.5)*9.,index%2*2.)
 	return (base+shift).snapped(Vector2(2,2))
+
+# Native, non-emissive wax textures. A small irregular collar beneath the
+# candle and tapered drips extend down the lit facets. The same support ID
+# and lighting rules are used as for the candle body.
+var candle_wax_cache:Dictionary={}
+func _candle_wax(variant:int)->Texture2D:
+	if not candle_wax_cache.has(variant):
+		var patterns: Array = [
+			["..hl.","hlhls","lhhss",".l.s.","...s.","...d."],
+			[".lh..","hlhls","lhlls",".l.s.",".s...","....."],
+			["..hl.",".lhls","hhlss","l.s..","s.s..","..d.."]
+		]
+		var palette:Dictionary={"h":Color("d4c398"),"l":Color("b2a57d"),"s":Color("8b805e"),"d":Color("6d644c")}
+		var art:=Image.create_empty(5,6,false,Image.FORMAT_RGBA8)
+		for y in range(6):
+			for x in range(5):
+				var glyph:String=patterns[variant][y][x]
+				if palette.has(glyph): art.set_pixel(x,y,palette[glyph])
+		candle_wax_cache[variant]=ImageTexture.create_from_image(art)
+	return candle_wax_cache[variant]
 
 func _candle_variant(fixture: Dictionary, index: int) -> int:
 	return (index+fixture.count)%CANDLES.size()
@@ -809,6 +856,13 @@ func _candle_wick(fixture: Dictionary, index: int) -> Vector2:
 func _candles(canvas, fixture: Dictionary, flames: bool) -> void:
 	var rock: int = fixture.get("rock",-1)
 	var support := rock+walls.size() if rock>=0 else -1
+	if rock>=0 and not flames:
+		for i in fixture.count:
+			var foot:=_candle_foot(fixture,i)
+			var wax:=_candle_wax(_candle_variant(fixture,i))
+			var top:Vector2=(foot-Vector2(4,4)).snapped(Vector2(2,2))
+			canvas.draw_prop_sprite(wax,Rect2(top,wax.get_size()*2.),support,
+				Vector2.ONE,Rect2(),false,maxf(0.,rocks[rock].y-foot.y-4.))
 	for i in fixture.count:
 		var foot := _candle_foot(fixture,i)
 		var ground_y: float = rocks[rock].y if rock>=0 else foot.y
@@ -817,6 +871,15 @@ func _candles(canvas, fixture: Dictionary, flames: bool) -> void:
 		else:
 			_sprite(canvas,CANDLES[_candle_variant(fixture,i)],foot,support,Vector2.ONE,ground_y-foot.y,
 				floor_state.lit_fixtures.has(fixture.id))
+
+# Boulder candles draw as an attachment to the exact sorted host, never as
+# separate floor objects. This keeps both color and material contact intact.
+func draw_stone_mounts(canvas, rock:int)->void:
+	for fixture:Dictionary in plan.fixtures:
+		if fixture.kind!="candle" or int(fixture.get("rock",-1))!=rock: continue
+		_candles(canvas,fixture,false)
+		if floor_state.lit_fixtures.has(fixture.id):
+			_candles(canvas,fixture,true)
 
 func visible_props(view: Rect2) -> Array:
 	var result := []
@@ -843,7 +906,7 @@ func visible_props(view: Rect2) -> Array:
 		if area.has_point(corpse.position):
 			result.append([corpse.position,{"kind":"corpse","corpse":corpse}])
 	for fixture: Dictionary in plan.fixtures:
-		if area.has_point(fixture.sill) and fixture.kind!="torch" and fixture.kind!="brazier":
+		if area.has_point(fixture.sill) and fixture.kind!="torch" and fixture.kind!="brazier" and int(fixture.get("rock",-1))<0:
 			result.append([_fixture_foot(fixture),{"kind":"fixture","fixture":fixture,
 				"sort_position":_fixture_ground(fixture),
 				"lit":floor_state.lit_fixtures.has(fixture.id)}])
@@ -925,7 +988,8 @@ func snapshot() -> void:
 		floor_state.enemies[id] = status
 		if foe.hp<=0.:
 			# Also capture a scripted death not routed through combat.
-			_remember_corpse(enemy_source_by_id[id],foe.pos,Vector2(foe.facing,0.))
+			var axis:=_drake_fall_axis(foe) if foe.creature=="drake" else Vector2(foe.facing,0.)
+			_remember_corpse(enemy_source_by_id[id],foe.pos,axis)
 	floor_state.marks = painting.snapshot_remains()
 	expedition.run.hp = hp
 	expedition.run.stamina = stamina

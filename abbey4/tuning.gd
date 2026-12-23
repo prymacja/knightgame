@@ -46,10 +46,15 @@ var pause_page: VBoxContainer
 var dungeon_exit_button: Button
 var settings_page: VBoxContainer
 var back_button: Button
+var settings_actions:HBoxContainer
+var dungeon_navigation_button:Button
+var expedition_navigation_controls:Array[Control]=[]
+var expedition_navigation_available:=false
 var resume_button: Button
 var cycle_picker:=OptionButton.new()
 var admin_buttons: Array[Button] = []
 var spawn_destructibles_button:Button
+var god_button:Button
 var limitless_button: Button
 var title: Label
 var startup := false
@@ -152,6 +157,7 @@ func _ready() -> void:
 	pause_page = _page(column)
 	resume_button = _button(pause_page, "Continue", _resume)
 	_button(pause_page, "Settings", show_settings)
+	dungeon_navigation_button=_button(pause_page,"Navigation",open_navigation)
 	_button(pause_page, "Save", _save)
 	dungeon_exit_button = _button(pause_page, "Main Menu", launch_requested.emit.bind(""))
 	_button(pause_page, "Quit Game", func(): get_tree().quit())
@@ -186,10 +192,9 @@ func _ready() -> void:
 	var randomizer := _admin_toggle(admin,"Guy randomizer   [R]","guy_randomizer",data)
 	placer.tooltip_text="Place an invisible torch at your feet. Keeps the last eight on this floor."
 	randomizer.tooltip_text="Replace your appearance and equipment. Replaced items go to your backpack."
-	var god := _button(admin, "God mode", func(): values.godmode = not values.godmode)
-	god.toggle_mode = true
-	god.set_pressed_no_signal(values.godmode)
-	enemy_spawner_button=_button(admin,"Enemy Spawner",open_enemy_spawner)
+	god_button = _button(admin, "God mode", func(): values.godmode = god_button.button_pressed)
+	god_button.toggle_mode = true
+	god_button.set_pressed_no_signal(values.godmode)
 	spawn_destructibles_button=_button(admin,"Spawn Destructibles",func():
 		var floor:=_destructible_floor()
 		if is_instance_valid(floor):
@@ -206,14 +211,16 @@ func _ready() -> void:
 	_build_styles(data.get("style","Default"))
 	var navigation := _tab("Navigation")
 	teleport_tab = tabs.get_tab_count() - 1
-	_button(navigation,"Sprite Studio",open_studio)
-	_button(navigation,"Item Spawner",open_item_spawner)
+	expedition_navigation_controls.append(_button(navigation,"Sprite Studio",open_studio))
+	expedition_navigation_controls.append(_button(navigation,"Item Spawner",open_item_spawner))
+	enemy_spawner_button=_button(navigation,"Enemy Spawner",open_enemy_spawner)
 	# Fit the expanded navigation at the game's native viewport and keep
 	# every destination reachable on smaller displays and larger UI themes.
 	var navigation_scroll:=ScrollContainer.new()
 	navigation_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
 	navigation_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	navigation.add_child(navigation_scroll)
+	expedition_navigation_controls.append(navigation_scroll)
 	var navigation_sections:=VBoxContainer.new()
 	navigation_sections.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	navigation_sections.add_theme_constant_override("separation",8)
@@ -245,6 +252,7 @@ func _ready() -> void:
 	show_teleports(false)
 
 	var actions := HBoxContainer.new()
+	settings_actions=actions
 	actions.add_theme_constant_override("separation", 14)
 	settings_page.add_child(actions)
 	back_button = _button(actions, "Back", close_settings)
@@ -262,7 +270,7 @@ func _ready() -> void:
 		values.highlight_enemies = false
 		_select_style("Default")
 		values.godmode = true
-		god.set_pressed_no_signal(true)
+		god_button.set_pressed_no_signal(true)
 		status.text = "Defaults restored. Save to keep them."
 	)
 	_button(actions, "Save", _save)
@@ -271,6 +279,8 @@ func _ready() -> void:
 		button.custom_minimum_size = Vector2(158, 36)
 	status = Label.new()
 	column.add_child(status)
+	tabs.tab_changed.connect(_update_settings_footer)
+	_update_settings_footer(tabs.current_tab)
 
 func _build_styles(saved: Variant) -> void:
 	var page := _tab("Style")
@@ -378,7 +388,6 @@ func _build_item_spawner() -> void:
 		cell.pressed.connect(_grant_spawn_choice.bind(id))
 		spawn_grid.add_child(cell)
 		spawn_cells[id]=cell
-	_button(page,"Back to Navigation",open_navigation)
 	tabs.tab_changed.connect(func(index):
 		if index==item_spawner_tab: _update_spawn_cells())
 	_update_spawn_cells()
@@ -426,7 +435,7 @@ func _update_enemy_spawn_cells()->void:
 func _spawn_enemy_choice(id:String)->void:
 	var stage:=_enemy_spawn_stage()
 	if not is_instance_valid(stage): return
-	status.text=stage.spawn_random(id,true)
+	stage.spawn_random(id,true)
 	_update_enemy_spawn_cells()
 
 func open_enemy_spawner()->void:
@@ -443,13 +452,11 @@ func _update_spawn_cells() -> void:
 	for id:String in spawn_cells:
 		var cell:Button=spawn_cells[id]
 		cell.icon=spawn_art.icon(id)
-		cell.disabled=not _spawn_host_available() or (not Gear.stackable(id) and studio_host.inventory.owns(id))
+		cell.disabled=not _spawn_host_available() or (not Gear.stackable(id) and studio_host.inventory.acquisition_owns(id))
 
 func _grant_spawn_choice(id:String) -> void:
 	if not _spawn_host_available(): return
-	if studio_host.spawn_item(id,1):
-		status.text="Added %s"%Gear.item_info(id).label
-	else: status.text="Item could not be added or saved."
+	studio_host.spawn_item(id,1)
 	_update_spawn_cells()
 
 func open_item_spawner() -> void:
@@ -459,13 +466,28 @@ func open_item_spawner() -> void:
 	_update_spawn_cells()
 
 func show_teleports(available: bool) -> void:
+	expedition_navigation_available=available
 	cycle_picker.visible=available and is_instance_valid(studio_host) and not studio_host.run.is_empty()
 	if cycle_picker.visible:
 		cycle_picker.select(cycle_picker.get_item_index(int(studio_host.run.cycle_seconds)))
-	tabs.set_tab_hidden(teleport_tab, not available)
+	_update_navigation()
 	tabs.set_tab_hidden(item_spawner_tab,not available)
 	tabs.set_tab_hidden(enemy_spawner_tab,not is_instance_valid(_enemy_spawn_stage()))
 	tabs.set_tab_hidden(style_tab, available)
+
+func _update_navigation()->void:
+	var arena_available:=is_instance_valid(game)
+	tabs.set_tab_hidden(teleport_tab,not expedition_navigation_available and not arena_available)
+	for control:Control in expedition_navigation_controls:
+		control.visible=expedition_navigation_available
+	enemy_spawner_button.visible=expedition_navigation_available or arena_available
+	if is_instance_valid(dungeon_navigation_button):
+		dungeon_navigation_button.visible=arena_available
+
+func _update_settings_footer(index:int)->void:
+	var navigation_like:=index in [teleport_tab,item_spawner_tab,enemy_spawner_tab]
+	settings_actions.visible=not navigation_like
+	status.visible=not navigation_like
 
 func show_startup() -> void:
 	startup = true
@@ -488,6 +510,7 @@ func show_pause() -> void:
 	main_page.hide()
 	pause_page.show()
 	settings_page.hide()
+	_update_navigation()
 	dungeon_exit_button.visible = launch_requested.has_connections()
 	resume_button.grab_focus()
 
@@ -506,14 +529,17 @@ func show_settings(reset_tab := true) -> void:
 	main_page.hide()
 	pause_page.hide()
 	settings_page.show()
+	_update_navigation()
 	for button in admin_buttons:
 		button.disabled = not is_instance_valid(game)
 	spawn_destructibles_button.disabled=not is_instance_valid(_destructible_floor())
 	tabs.set_tab_hidden(enemy_spawner_tab,not is_instance_valid(_enemy_spawn_stage()))
 	_update_enemy_spawn_cells()
 	limitless_button.set_pressed_no_signal(is_instance_valid(game) and game.limitless)
+	god_button.set_pressed_no_signal(values.godmode)
 	if reset_tab:
 		tabs.current_tab = 0
+	_update_settings_footer(tabs.current_tab)
 
 func _restore_panel_size() -> void:
 	panel.custom_minimum_size = Vector2(700, 620)

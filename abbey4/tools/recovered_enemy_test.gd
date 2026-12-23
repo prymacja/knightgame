@@ -239,10 +239,39 @@ func expedition()->void:
 	var actual=stage.actor_by_id[source.id]
 	check(actual.creature=="drake" and is_equal_approx(actual.max_hp,Kind.profile("drake").hp*source.hp_scale),"Real floor uses drake stats")
 	var original:Dictionary=stage.plan.duplicate(true)
+	# Exercise the real floor state serialization and re-entry for a
+	# recovered actor whose stale east strike must not steer recoil.
+	actual.mode="stagger"
+	actual.timer=.18
+	actual.strike=Vector2.RIGHT
+	actual.recoil_facing=Vector2.UP
+	stage.player=actual.pos+Vector2.LEFT*72.
+	check(demo.checkpoint() and stage.floor_state.enemies[source.id].recoil_facing==Vector2.UP,
+		"Checkpoint stores the exact recoil heading separately")
+	demo._enter_floor(2)
+	demo._enter_floor(3,"resume")
+	stage=demo.stage
+	stage.set_process(false)
+	stage.set_physics_process(false)
+	actual=stage.actor_by_id[source.id]
+	check(actual.mode=="stagger" and actual.recoil_facing==Vector2.UP and stage.painting.creature_pose(actual).facing==Vector2.UP,
+		"Revisit restores heading independently of stale attack")
+	demo._enter_floor(2)
+	var legacy:Dictionary=demo._state(3)
+	legacy.enemies[source.id].erase("recoil_facing")
+	legacy.position=Vector2(legacy.enemies[source.id].pos)+Vector2.LEFT*72.
+	demo._enter_floor(3,"resume")
+	stage=demo.stage
+	stage.set_process(false)
+	stage.set_physics_process(false)
+	actual=stage.actor_by_id[source.id]
+	check(actual.mode=="stagger" and Vector2(actual.recoil_facing).dot(Vector2.LEFT)>.99,
+		"Legacy checkpoint without recoil heading recovers actual facing, not stale east strike")
 	actual.hp=0.
 	actual.timer=.55
 	actual.mode="dead"
-	actual.strike=Vector2.UP
+	actual.strike=Vector2.RIGHT
+	actual.recoil_facing=Vector2.UP
 	stage._enemy_killed(actual,Vector2.RIGHT)
 	var body:Dictionary=stage.floor_state.corpses.get("corpse_"+source.id,{})
 	check(not body.is_empty() and body.sprite=="drake" and body.heading==6,"Drake has persistent native corpse facing")

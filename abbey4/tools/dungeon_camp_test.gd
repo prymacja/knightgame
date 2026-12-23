@@ -109,6 +109,7 @@ func _test()->void:
 	var flow=current_scene
 	flow.open_destination("expedition")
 	var demo=flow.active
+	flow.tuning.values.godmode=false
 	demo.store.directory="user://dungeon-camp-regression"
 	demo.seed_text="42"
 	demo._start_run()

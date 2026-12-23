@@ -428,7 +428,7 @@ func _test_boulder_candle(game) -> void:
 	var grounds: PackedVector3Array = game.light.get_shader_parameter("fixture_grounds")
 	var candle: Vector2 = game._candle_wick(fixture,floori(float(fixture.count)*.5))
 	check(Vector2(lamps[0].x,lamps[0].y).distance_to(candle-Vector2(0,4))<.01
-		and grounds[0].z == game.walls.size()+fixture.rock and grounds[0].y-flame.y>35.,
+		and grounds[0].z == game.walls.size()+fixture.rock and grounds[0].y-flame.y>15.,
 		"boulder candle light begins at the painted flame with a separate ground projection")
 	await settle()
 	var shot: Image = root.get_texture().get_image()

@@ -136,6 +136,7 @@ func _test() -> void:
 	var flow = current_scene
 	flow.open_destination("expedition")
 	var demo = flow.active
+	flow.tuning.values.godmode=false
 	demo.store.directory = DIRECTORY
 	var slot := 2
 	if "resume" in args:
