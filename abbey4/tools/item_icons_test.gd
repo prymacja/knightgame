@@ -99,6 +99,18 @@ func test()->void:
 					if c.get_luminance()<.10:dark_paper_edges+=1
 					break
 	check(dark_paper_edges==0,"Scroll parchment has no artificial black perimeter")
+	var lit_edge:=true
+	for x in range(5,19):
+		var y:=23-x
+		var c:=scroll_art.get_pixel(x,y)
+		if c.a>0. and c.r8<c.g8*1.65 and c.r8<150:lit_edge=false
+	check(lit_edge,"Scroll northwest diagonal edge is uninterrupted light vellum")
+	var shaded_edge:=true
+	for x in range(12,28):
+		var y:=39-x
+		var c:=scroll_art.get_pixel(x,y)
+		if c.a>0. and c.r8>=190 and c.r8<c.g8*1.65:shaded_edge=false
+	check(shaded_edge,"Scroll southeast edge continues shaded vellum with no contrasting beige stripe")
 	# All bottle contents share the same physical glass-and-cork silhouette.
 	# Raw and cooked meat use one body and bone, with distinct pigment.
 	for pair in [["potion","water_bottle"],["potion","blood_bottle"],["potion","fuel"],["raw_meat","cooked_meat"]]:
@@ -153,18 +165,26 @@ func test()->void:
 			var c:=tunic.get_pixel(x,y)
 			if c.a<1. or c.get_luminance()<.18: dark_left_bottom+=1
 	check(dark_left_top==0 and dark_left_bottom<=2,"tunic left fabric has no contiguous black stain")
-	# The mace's compact head is confined to the terminal ten native rows.
-	# This guards against regressing to a large fantasy ball on a stubby haft.
+	# The mace and battle-axe now share a short 45-degree native axis;
+	# count the opaque longitudinal extent instead of imposing a long shaft.
 	var mace:=catalog.icon("mace").get_image()
-	var head:=0
-	var haft:=0
-	for y in range(32):
-		for x in range(32):
-			if mace.get_pixel(x,y).a==0.0: continue
-			if y<12 and x>=20: head+=1
-			elif y>=12: haft+=1
-	check(head>=25 and head*2<haft+head,"mace head is smaller than the long haft")
-	check(mace.get_pixel(2,28).a==1.0 and mace.get_pixel(28,5).a==1.0,"mace extends from pommel to compact head")
+	var axe:=catalog.icon("battle_axe").get_image()
+	var spans:Array[int]=[]
+	for im in [mace,axe]:
+		var lo:=100
+		var hi:=-100
+		for y in range(32):
+			for x in range(32):
+				if im.get_pixel(x,y).a>0.:
+					lo=mini(lo,x-y)
+					hi=maxi(hi,x-y)
+		spans.append(hi-lo)
+	check(absi(spans[0]-spans[1])<=2,"Mace and axe have matching diagonal native length: "+str(spans))
+	check(mace.get_pixel(6,25).a==1. and mace.get_pixel(18,13).a==1.,"Compact mace retains connected haft and flanged head")
+	var head_edges:=true
+	for i in range(6):
+		if mace.get_pixel(13+i,14-i).a==0. or mace.get_pixel(18+i,17-i).a==0.:head_edges=false
+	check(head_edges,"Long macehead sides remain parallel to the native 45-degree haft")
 	for id in Gear.ITEMS.keys()+Gear.PROVISIONS:
 		check(catalog.icon(id)!=null,id+" registered coverage")
 	# New material keys are independently checked even in an isolated checkout

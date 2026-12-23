@@ -161,22 +161,26 @@ def spear(g):
     g.point((21,11),STEEL[5]);g.point((18,13),BRONZE[3])
 
 def mace(g):
-    # The real held mace is a long, narrow haft with a compact four-row
-    # flanged iron head (not the oversized spiked ball of the first pass).
-    g.poly([(1,28),(23,6),(26,9),(4,30)],WOOD[0])
-    g.line([(2,28),(24,6)],WOOD[4]);g.line([(3,29),(23,9)],WOOD[2])
-    g.line([(2,28),(8,22)],LEATHER[3],2)
-    for x,y in [(3,28),(5,26),(7,24)]:g.line([(x-1,y),(x+1,y+1)],LEATHER[0])
-    g.line([(2,29),(4,30)],BRONZE[3]);g.line([(8,22),(10,24)],IRON[2]);g.point((8,22),BRONZE[4])
-    # Small iron head sits orthogonal to the haft, not a decorative crown.
-    pts=[(21,5),(24,2),(27,2),(30,5),(30,8),(27,11),(24,11),(21,8)]
+    # Same exact 45-degree projected axis and total length as battle-axe.
+    # Shortened haft leaves room for a longer, slimmer flanged head.
+    g.poly([(5,24),(15,14),(17,16),(7,26)],WOOD[0])
+    g.line([(6,25),(16,15)],WOOD[4]);g.line([(7,25),(16,16)],WOOD[2])
+    g.line([(6,25),(10,21)],LEATHER[3],2)
+    for x,y in [(6,25),(8,23),(10,21)]:g.line([(x-1,y),(x+1,y+1)],LEATHER[0])
+    g.line([(6,25),(7,26)],BRONZE[3]);g.line([(10,21),(11,22)],IRON[2]);g.point((10,21),BRONZE[4])
+    # The long metal edges lie on x+y=27 and x+y=35, parallel to
+    # the wooden axis x+y=31. Longitudinal flanges, not a tilted cube.
+    pts=[(13,15),(13,14),(18,9),(20,9),(21,9),(23,11),(23,12),(18,17),(16,18),(14,17)]
     g.poly(pts,IRON[0])
-    g.poly([(21,5),(24,2),(27,3),(24,6)],STEEL[4])
-    g.poly([(24,6),(27,3),(30,5),(27,8)],IRON[2])
-    g.poly([(21,5),(24,6),(24,10),(21,8)],STEEL[2])
-    g.poly([(24,6),(27,8),(30,8),(27,11),(24,11)],IRON[1])
-    g.line([(22,5),(24,3),(26,3)],STEEL[5]);g.line([(24,4),(25,7),(28,9)],IRON[0])
-    g.line([(27,4),(29,5),(28,6)],STEEL[3]);g.point((24,9),STEEL[5]);g.point((27,8),STEEL[4])
+    g.poly([(13,14),(18,9),(20,10),(15,15)],STEEL[4])
+    g.poly([(15,15),(20,10),(21,11),(16,16)],IRON[2])
+    g.poly([(16,16),(21,11),(23,12),(18,17)],STEEL[2])
+    g.poly([(18,9),(20,9),(21,9),(23,11),(21,11),(20,10)],STEEL[3])
+    g.poly([(13,15),(15,15),(16,16),(18,17),(16,18),(14,17)],IRON[1])
+    g.line([(13,14),(18,9)],STEEL[5]);g.line([(15,15),(20,10)],IRON[1])
+    g.line([(16,15),(20,11)],STEEL[4]);g.line([(17,16),(21,12)],IRON[1])
+    g.point((20,9),STEEL[5]);g.point((17,15),STEEL[4])
+
 
 def torch(g):
     g.poly([(5,29),(2,26),(17,11),(20,14)],WOOD[1]);g.line([(3,28),(18,13)],WOOD[4],2);g.line([(5,28),(19,14)],WOOD[2]);g.line([(2,27),(5,29)],WOOD[0]);
@@ -487,9 +491,8 @@ def scroll(g):
     # A rolled piece of parchment, like the supplied cylindrical reference:
     # full, gently flared ends, a visible foreground roll and the far end
     # turned away. The scarlet sealing ribbon wraps the central waist.
-    shape=[(3,22),(3,19),(18,4),(21,2),(25,2),(28,4),(29,8),(27,11),
-           (12,27),(10,29),(6,29),(3,27),(2,25)]
-    g.poly(shape,PARCHMENT[2])
+    shape=[(1,23),(2,20),(5,18),(18,5),(18,3),(21,1),(23,1),(24,2),(27,2),(29,4),(29,7),(29,9),(28,10),(27,12),(12,27),(10,29),(8,30),(6,30),(5,29),(3,29),(1,26)]
+    g.poly(shape,PARCHMENT[4]) # lit leading edge, never dark-brown diagonal ink
     g.texture([(4,20),(19,5),(22,3),(25,3),(27,5),(28,8),(26,10),
                (11,26),(9,28),(5,27),(3,25)],PARCHMENT,2,5,axis=(.45,.78),grain=.12)
     # The cylinder is lit across its length; mottled warm vellum, with
@@ -499,13 +502,29 @@ def scroll(g):
     g.line([(4,20),(19,5),(22,3)],PARCHMENT[5])
     g.line([(7,20),(22,5),(24,4)],PARCHMENT[4])
     g.line([(9,25),(24,10),(26,8)],PARCHMENT[2])
+    # Continue the shaded cylindrical face right through the SE silhouette,
+    # rather than leaving a contrasting one-pixel band of the light base.
+    # Along each native diagonal, copy the actual nearby interior pigment.
+    interior=g.im.copy()
+    warm_shades=[tuple(bytes.fromhex(c[1:]))+(255,) for c in PARCHMENT[2:4]]
+    for y in range(8,28):
+        for x in range(11,30):
+            if x+y<37 or not interior.getpixel((x,y))[3]:continue
+            inward=x+y-35
+            sx=x-(inward+1)//2
+            sy=y-inward//2
+            color=interior.getpixel((sx,sy))
+            g.point((x,y),color if color in warm_shades else PARCHMENT[3])
     # Round near-facing rolled end. The inner spiral is paper, not a
     # carved hole: a lit curved lip wraps around a narrow dark crevice.
-    g.poly([(3,19),(6,19),(9,20),(11,23),(11,26),(9,29),(5,29),(2,26),(2,22)],PARCHMENT[2])
-    g.poly([(3,20),(6,20),(9,22),(10,25),(8,28),(5,28),(3,26),(3,23)],PARCHMENT[4])
+    g.poly([(2,20),(4,18),(6,18),(8,19),(11,22),(12,24),(12,26),(10,28),(8,30),(6,30),(5,29),(3,29),(1,26),(1,23)],PARCHMENT[3])
+    g.poly([(3,20),(6,20),(9,21),(11,24),(10,27),(8,29),(5,28),(2,26),(2,23)],PARCHMENT[4])
     g.line([(3,23),(3,21),(5,20),(7,21),(9,23),(9,25),(7,27),(5,26),(5,23),(6,22),(7,23),(7,25),(6,25)],PARCHMENT[2])
     g.line([(4,22),(4,24),(5,26)],PARCHMENT[5])
     g.line([(5,28),(7,28),(8,27)],PARCHMENT[3])
+    g.line([(18,4),(21,2),(23,2)],PARCHMENT[5])
+    g.line([(27,3),(28,4),(28,6)],PARCHMENT[3])
+    g.line([(2,25),(3,28),(5,29)],PARCHMENT[3])
     # A narrow sealing ribbon physically wraps the barrel, its shadow
     # continuing on the lower face; wax seal sits on the central fulcrum.
     g.poly([(12,11),(14,9),(19,15),(21,17),(18,20),(15,18),(11,14),(11,12)],BLOOD[1])
@@ -711,7 +730,7 @@ ENGRAVING={
     'sword':[(STEEL[1],[(15,17),(20,12),(23,9)]),(STEEL[5],[(20,10),(22,8)])],
     'greatsword':[(STEEL[1],[(16,17),(23,10)]),(BRONZE[4],[(12,17),(14,19)])],
     'spear':[(IRON[0],[(22,10),(24,12)]),(STEEL[5],[(25,6),(26,5)])],
-    'mace':[(IRON[0],[(24,6),(25,8)]),(WOOD[5],[(12,18),(14,16)])],
+    'mace':[(IRON[1],[(15,15),(16,14)]),(WOOD[5],[(11,20),(13,18)])],
     'shield':[(IRON[0],[(8,18),(10,22),(14,26)]),(STEEL[3],[(18,13),(19,14)])],
     'wooden_shield':[(WOOD[0],[(10,8),(10,14),(12,19)]),(WOOD[4],[(17,9),(18,15)])],
     'buckler':[(IRON[0],[(12,19),(15,22),(18,22)]),(STEEL[4],[(15,12),(17,11)])],

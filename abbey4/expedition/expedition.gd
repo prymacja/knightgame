@@ -156,7 +156,7 @@ func _start_run() -> void:
 	if not checkpoint():
 		run = {}
 		return
-	plan_cache.reset(seed_value,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask())
+	plan_cache.reset(seed_value,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask())
 	plan_cache.request(0)
 	_open_surface("town")
 
@@ -167,7 +167,7 @@ func _resume_slot(slot: int, background := false) -> void:
 		_message("This expedition could not be resumed.")
 		return
 	run = saved
-	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask())
+	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask())
 	inventory = Inventory.new()
 	Store.restore_inventory(inventory, run.inventory)
 	_sync_crest()
@@ -462,11 +462,18 @@ func _recovered_enemy_mask()->int:
 		if not floors.has(index) or floors[index].get("recovered_enemy_pool_v1",false): mask|=1<<index
 	return mask
 
+func _irregular_mask()->int:
+	var mask:=0
+	var floors:Dictionary=run.get("floors",{})
+	for index in Layout.FLOOR_COUNT:
+		if not floors.has(index) or floors[index].get("irregular_v1",false): mask|=1<<index
+	return mask
+
 func _state(index: int) -> Dictionary:
 	if not run.floors.has(index):
 		run.floors[index] = {
 			"enemies": {}, "opened": {}, "broken": {}, "discovered_exit": false,
-			"anchor": false, "fire": false, "marks": [], "surveyed": {}, "mapped": {}, "progression": true, "coffin_pool_v2": true, "plain_gear_pool_v1": true, "nine_floor_v1":true,"recovered_enemy_pool_v1":true,"loot_rules_v2":true,"rare_chests_v2":true,"round_shield_loot_v1":true,"polearm_loot_v1":true,
+			"anchor": false, "fire": false, "marks": [], "surveyed": {}, "mapped": {}, "progression": true, "coffin_pool_v2": true, "plain_gear_pool_v1": true, "nine_floor_v1":true,"recovered_enemy_pool_v1":true,"loot_rules_v2":true,"rare_chests_v2":true,"round_shield_loot_v1":true,"polearm_loot_v1":true,"irregular_v1":true,
 		}
 	return run.floors[index]
 
@@ -474,7 +481,7 @@ func _state(index: int) -> Dictionary:
 # Once all nine are cached, revisits only duplicate immutable layouts.
 func _prefetch_floor() -> void:
 	if run.is_empty() or loading_floor: return
-	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask())
+	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask())
 	var priorities: Array = [run.depth+1,run.depth-1,run.depth] if run.location=="floor" else [0,run.depth]
 	priorities.append_array(range(Layout.FLOOR_COUNT))
 	for index: int in priorities:
@@ -489,7 +496,7 @@ func _request_floor(index: int, arrival := "entry") -> void:
 	if _in_floor() and stage.hp<=0:
 		_finish_death()
 		return
-	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask())
+	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask())
 	if plan_cache.ready(index):
 		_enter_floor(index,arrival)
 		return
@@ -512,7 +519,7 @@ func _enter_floor(index: int, arrival := "entry") -> void:
 	if _in_floor() and stage.hp <= 0:
 		_finish_death()
 		return
-	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask())
+	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask())
 	var plan := plan_cache.obtain(index)
 	if plan.is_empty():
 		pause_stage()
@@ -1189,7 +1196,7 @@ func _survey_ground() -> void:
 			if mapped.has(cell):
 				continue
 			var point := Layout.BOUNDS.position + (Vector2(cell) + Vector2(.5, .5)) * cell_size
-			if stage.player.distance_to(point) > 126. or not Layout.BOUNDS.has_point(point):
+			if stage.player.distance_to(point) > 126. or not Layout.inside_floor(stage.plan,point):
 				continue
 			if stage._resolve(point, 11.).distance_to(point) < .1 and stage._clear_path(stage.player, point):
 				mapped[cell] = true

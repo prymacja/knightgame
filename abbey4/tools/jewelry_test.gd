@@ -140,13 +140,13 @@ func run()->void:
 		check(plain.get_pixel(20,23).get_luminance()>plain.get_pixel(15,26).get_luminance()+.1 and mounted.get_pixel(20,25).get_luminance()>mounted.get_pixel(15,28).get_luminance()+.1,"Both ring types show the same reflected far-side inner wall: "+metal)
 		for pendant in ["pendant_"+metal,"pendant_"+metal+"_ruby","cross_"+metal]:
 			var im:=icons.icon(pendant).get_image()
-			check(im.get_pixel(18,3).a==1. and im.get_pixel(16,8).a==1. and im.get_pixel(25,23).a==1. and im.get_pixel(17,12).a==0. and im.get_pixel(24,17).a==0.,"Floppy closed chain follows reference outer and inner arcs: "+pendant)
+			check(im.get_pixel(15,2).a==1. and im.get_pixel(13,2).a==0. and im.get_pixel(20,2).a==0. and im.get_pixel(16,8).a==1. and im.get_pixel(25,23).a==1. and im.get_pixel(17,12).a==0. and im.get_pixel(24,17).a==0.,"Floppy closed chain follows reference outer and inner arcs: "+pendant)
 		var cross:=icons.icon("cross_"+metal).get_image()
 		check(cross.get_pixel(10,18).a==1. and cross.get_pixel(6,22).a==1. and cross.get_pixel(14,22).a==1. and cross.get_pixel(5,22).a==0. and cross.get_pixel(15,22).a==0. and cross.get_pixel(10,29).a==1. and cross.get_pixel(7,26).a==0.,"Latin cross has three equal 4px arms and elongated 7px lower arm: "+metal)
 	for gem in Jewel.STONES:
 		var id:String="pendant_rope_"+gem
 		var cord:=icons.icon(id).get_image()
-		check(not Jewel.is_ring(id) and cord.get_pixel(18,3).a==1. and cord.get_pixel(16,8).a==1. and cord.get_pixel(25,23).a==1. and cord.get_pixel(17,12).a==0. and cord.get_pixel(9,17).a==1.,"Rope pendant has asymmetric chain loop and physical knot: "+id)
+		check(not Jewel.is_ring(id) and cord.get_pixel(15,2).a==1. and cord.get_pixel(13,2).a==0. and cord.get_pixel(20,2).a==0. and cord.get_pixel(16,8).a==1. and cord.get_pixel(25,23).a==1. and cord.get_pixel(17,12).a==0. and cord.get_pixel(9,17).a==1.,"Rope pendant has asymmetric chain loop and physical knot: "+id)
 	# For both jewellery styles the lower-left pendant occupies the
 	# smaller native 12px-wide region; polished unmounted stones share
 	# their round silhouette and never acquire a metal embedding.
@@ -214,7 +214,11 @@ func run()->void:
 	await drag(rings[10],0)
 	check(Jewel.ring_count(inv.accessories)==10 and inv.accessories[0]==rings[10] and inv.location(rings[0])=="backpack","A ring replacing another ring is allowed")
 	check(inv.move_to("cross_bronze","accessories",10) and inv.move_to("cross_silver","accessories",11) and inv.move_to("cross_gold","accessories",12) and inv.move_to("pendant_gold","accessories",13),"Four pendants coexist with ten rings")
-	check(Jewel.equipped_cross(inv.accessories)=="bronze","First worn cross has stable metal")
+	check(Jewel.equipped_cross(inv.accessories)=="gold","Highest-value gold cross wins actual worn loadout")
+	for ordering in [["cross_bronze","cross_silver","cross_gold"],["cross_gold","cross_bronze","cross_silver"],["cross_silver","cross_gold","cross_bronze"]]:
+		check(Jewel.equipped_cross(ordering)=="gold","Gold wins independent of attachment ordering")
+	check(Jewel.equipped_cross(["cross_bronze","cross_silver"])=="silver" and Jewel.equipped_cross(["cross_silver","cross_bronze"])=="silver","Silver wins against bronze in either order")
+	check(Jewel.equipped_cross(["pendant_gold","cross_bronze"])=="bronze","Only worn Latin crosses participate")
 	await frames()
 	await capture("knightgame-jewelry-eq")
 	var loaded:=Gear.new()
@@ -343,6 +347,11 @@ func run()->void:
 			check(game.painting.knight.look.get("cross_pendant","")==metal,"Actual dungeon equipment snapshot "+metal)
 			stage_hash[metal]=digest(game.painting.knight.pixels)
 			await capture("knightgame-cross-"+metal+"-dungeon")
+		game.inventory.accessories.assign(["lantern","cross_bronze","cross_silver","cross_gold"])
+		game._process(0.)
+		game.painting.queue_redraw()
+		await frames()
+		check(game.painting.knight.look.get("cross_pendant","")=="gold" and digest(game.painting.knight.pixels)==stage_hash.gold,"Actual multi-cross dungeon render matches highest value gold")
 		check(stage_hash.bronze!=stage_hash.silver and stage_hash.silver!=stage_hash.gold,"Actual dungeon raster distinguishes metals")
 	print("Jewelry audit: ",checks," checks, failures ",failures)
 	quit(failures)

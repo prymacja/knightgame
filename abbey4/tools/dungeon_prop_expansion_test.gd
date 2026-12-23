@@ -75,6 +75,7 @@ func run()->void:
 	# Preserve the legacy showcase fixture so every existing stack is tested.
 	demo._state(0).progression=false
 	demo._state(0).nine_floor_v1=false
+	demo._state(0).irregular_v1=false
 	demo._state(0).rare_chests_v2=false
 	await process_frame
 	demo._enter_floor(0)

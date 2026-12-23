@@ -976,12 +976,12 @@ const REST_FLAME:=Vector2(1,-12)
 func weapon_offset(item: String, axis: Vector2) -> Vector2:
 	match item:
 		"torch": return axis.normalized()*14.
-		"mace": return axis*.67
+		"mace": return axis*MACE_HAFT_SCALE
 		"battle_axe": return axis*AXE_HAFT_SCALE
 		# Jab already projects farther than a sweep. A slightly shorter
 		# extension factor keeps even the straight north thrust inside the
 		# existing 144×162 native canvas without resizing the visible sprite.
-		"spear","halberd": return axis*(1.33 if j.get("clip","")=="Jab" else 1.42)
+		"spear","halberd": return axis.normalized()*maxf(1.,axis.length()*(1.33 if j.get("clip","")=="Jab" else 1.42)-POLE_GRIP_SHIFT)
 	return axis
 
 # Fill a tapered thrust from the actual grip to seven art pixels past
@@ -1074,7 +1074,20 @@ func axe_edge_side(dir:Vector2,t:float=-1.) -> float:
 
 func weapon_head_pixels(item:String,tip:Vector2,dir:Vector2,t:float=-1.) -> Dictionary:
 	if item=="spear": return spear_head_cells(tip,dir)
-	if item in AXE_WEAPONS:return PoleWeaponArt.head_cells(item,tip,dir,axe_edge_side(dir,t))
+	if item in AXE_WEAPONS:
+		# During gameplay slashes the physical plate follows the tangent
+		# and shares the same head cells with chronological damage masks.
+		# Ordinary carries project the vertical cutting plane in 3D instead.
+		var active_cut:bool=j.cut and j.clip in Blade.CLIPS and (t>=0. or int(j.frame) not in [0,13])
+		if active_cut or j.clip=="AtEase" or j.get("fallen",0.)>.0:
+			return PoleWeaponArt.head_cells(item,tip,dir,axe_edge_side(dir,t))
+		var heading:Vector2=j.fore
+		var along:=dir
+		var down:=Vector2.DOWN
+		if item=="battle_axe" and dir.dot(axe_carry_axis(heading).normalized())>.999:
+			along=axe_carry_axis(heading)/26.
+			down=heading*Vector2(1.,.51)*sin(AXE_CARRY_PITCH)+Vector2.DOWN*cos(AXE_CARRY_PITCH)
+		return PoleWeaponArt.projected_head_cells(item,tip,along,down)
 	if item=="torch":
 		# The physical head, not its trailing flame tongues, is hittable.
 		var result:Dictionary={}
@@ -1623,7 +1636,12 @@ func draw_mounted_lantern() -> void:
 # long narrow shaft in all three northern views. Canonical right-hand
 # north tips slightly right; render() mirrors the entire left-hand pose.
 const SWORD_STAB_LENGTH:=25. # grip to point; pommel extends 3 additional texels
-const SPEAR_STAB_LENGTH:=48.0928 # grip to point; butt extends 8 more
+const POLE_GRIP_SHIFT:=8.
+const POLE_BUTT_LENGTH:=16.
+const SPEAR_STAB_LENGTH:=40.0928 # grip to point; 16 more to butt, unchanged total 56.0928
+const POLE_PREV_GRIP_LENGTH:=SPEAR_STAB_LENGTH+POLE_GRIP_SHIFT
+const MACE_HAFT_SCALE:=.56
+const MACE_BUTT_LENGTH:=6.
 # The relaxed axe carry is almost level in world space, held nine degrees
 # above the floor rather than pitched steeply down like a sword. Project
 # its constant-length haft through the same .51 ground-depth factor: side
@@ -1651,7 +1669,7 @@ func fixed_carry_axis(item:String,fore:Vector2,sword_axis:Vector2) -> Vector2:
 	# held() applies the existing weapon multiplier. Keep the actual
 	# grip-to-tip and grip-to-butt lengths constant, not just the atlas
 	# vector before that multiplier.
-	return direction*(SPEAR_STAB_LENGTH/1.42 if item in POLE_WEAPONS else SWORD_STAB_LENGTH)
+	return direction*(POLE_PREV_GRIP_LENGTH/1.42 if item in POLE_WEAPONS else SWORD_STAB_LENGTH)
 
 # Keep the shoulder anchored to the ribcage and articulate the two arm
 # segments independently. The elbow moves backwards first, then the
@@ -1676,7 +1694,7 @@ func low_thrust_pose(item:String,start:Vector2,rest_grip:Vector2,rest_axis:Vecto
 	var aim:=thrust_aim if thrust_aim.length_squared()>.01 else fore
 	# A sword has the same projected length it had in the carry pose.
 	# The spear retains the prior long thrust length and damage balance.
-	var pointed:=aim*(SWORD_STAB_LENGTH if item=="sword" else SPEAR_STAB_LENGTH/1.33)
+	var pointed:=aim*(SWORD_STAB_LENGTH if item=="sword" else POLE_PREV_GRIP_LENGTH/1.33)
 	# Rotate towards the facing rather than blending opposing vectors to
 	# zero. Once pointed forward at frame 3, the weapon retains this
 	# exact projected length through extension: only the grip advances.
@@ -1692,7 +1710,7 @@ func low_thrust_pose(item:String,start:Vector2,rest_grip:Vector2,rest_axis:Vecto
 func draw_axe_weapon(item:String,p:Vector2,axis:Vector2,far:bool)->void:
 	var dir:=axis.normalized()
 	var tip:=p+weapon_offset(item,axis)
-	var heel:=p-dir*(8. if item=="halberd" else AXE_BUTT_LENGTH)
+	var heel:=p-dir*(POLE_BUTT_LENGTH if item=="halberd" else AXE_BUTT_LENGTH)
 	var socket:=tip-dir*(6. if item=="halberd" else 0.)
 	stroke(heel,socket,"r" if far else "o")
 	stroke(heel,p+dir*2.,"b")
@@ -1740,16 +1758,16 @@ func ease_held(item:String,p:Vector2,axis:Vector2,far:bool)->void:
 			pixel(end,"m")
 		"mace":
 			var center:=tip.round()
-			stroke(p-dir*3.,center-Vector2.DOWN,"b",2)
-			stroke(p-dir*2.+light,center-Vector2.DOWN+light,"r")
-			pixel(p-dir*3.,"m")
+			stroke(p-dir*MACE_BUTT_LENGTH,center-Vector2.DOWN,"b",2)
+			stroke(p-dir*(MACE_BUTT_LENGTH-1.)+light,center-Vector2.DOWN+light,"r")
+			pixel(p-dir*MACE_BUTT_LENGTH,"m")
 			# Flanged metal striking head, bright top/left faces and
 			# dark socket, with the exact last texel above the contact.
 			var rows:=[".tmt.","tstst","tstst",".tmt."]
 			ease_stamp(center,rows,1,1.,far)
 			pixel(center+light,"p" if not far else "m")
 		"spear":
-			var heel:=p-dir*8.
+			var heel:=p-dir*POLE_BUTT_LENGTH
 			var socket:=tip-dir*6.
 			stroke(heel,socket,"r")
 			for k in range(3,roundi(heel.distance_to(socket)),7):pixel(heel+dir*k,"o")
@@ -1794,12 +1812,12 @@ func held(item: String,p: Vector2,axis: Vector2,far: bool, striking:=false) -> v
 		"halberd","battle_axe":draw_axe_weapon(item,p,axis,far)
 		"mace":
 			var end:=p+weapon_offset(item,axis)
-			stroke(p-dir*3.,end,"r",2)
+			stroke(p-dir*MACE_BUTT_LENGTH,end,"r",2)
 			stamp(end,MACE)
 		"spear":
 			var tip:=p+weapon_offset(item,axis)
 			var socket:=tip-dir*6.
-			var heel:=p-dir*8.
+			var heel:=p-dir*POLE_BUTT_LENGTH
 			# One native texel of oak all the way from butt to iron socket;
 			# only the small bound socket/wooden grip get a second texel.
 			stroke(heel,socket,"r" if far else "o")
@@ -2055,8 +2073,8 @@ func at_ease_arm(item:String,shoulder:Vector2)->Dictionary:
 			grip=anchor-axis.normalized()*3.
 			elbow=shoulder.lerp(grip,.48)+Vector2(0,3.)
 		"spear","halberd":
-			axis=Vector2.UP*(SPEAR_STAB_LENGTH/1.42)
-			anchor=ground+Vector2.UP*8.
+			axis=Vector2.UP*(POLE_PREV_GRIP_LENGTH/1.42)
+			anchor=ground+Vector2.UP*POLE_BUTT_LENGTH
 			grip=Vector2(ground.x,shoulder.y+1.)
 			elbow=shoulder.lerp(grip,.42)+Vector2(0,5.)
 	return {"grip":grip,"elbow":elbow,"axis":axis,"anchor":anchor,"ground":ground}
@@ -2083,8 +2101,8 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 		blade=fixed_carry_axis(item,j.fore,blade)
 	# Preserve real sweep samples 3..9, but transition from/to the same
 	# near-horizontal carry at the start and end of all ordinary cuts.
-	if item=="battle_axe" and not raised and not cover_pose:
-		if j.clip in ["Idle","Walk","Jump"]:
+	if item in ["battle_axe","mace"] and not raised and not cover_pose:
+		if j.clip in ["Idle","Walk","Jump","Guard"]:
 			blade=axe_carry_axis(j.fore)
 		elif side==1 and j.cut and j.clip in Blade.CLIPS:
 			var action:=smoothstep(0.,3.,j.frame)*(1.-smoothstep(9.,13.,j.frame))
@@ -2093,6 +2111,18 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 				var t:=clampf((j.frame-3.)/6.,0.,1.)
 				var strike:=path(j.clip,t,j.fore)*26.
 				blade=Vector2.from_angle(lerp_angle(resting.angle(),strike.angle(),action))*lerpf(resting.length(),strike.length(),action)
+	# Long polearms also rotate and interpolate their projected length in
+	# transitions rather than linearly blending opposing vectors to a stub.
+	# The exact active strike samples retain their existing path.
+	if side==1 and item in POLE_WEAPONS and j.cut and j.clip in Blade.CLIPS and not raised and not cover_pose:
+		var action:=smoothstep(0.,3.,j.frame)*(1.-smoothstep(9.,13.,j.frame))
+		if action<1.:
+			var carry_axis:Vector2=(j.fore*Vector2(1.,.51)+Vector2(0.,.86))*(26./sqrt(2.))
+			if j.side==12:carry_axis=Vector2(10.,7.5)
+			var resting:=fixed_carry_axis(item,j.fore,carry_axis)
+			var t:=clampf((j.frame-3.)/6.,0.,1.)
+			var strike:=path(j.clip,t,j.fore)*26.
+			blade=Vector2.from_angle(lerp_angle(resting.angle(),strike.angle(),action))*lerpf(resting.length(),strike.length(),action)
 	if planted:
 		var pose_:=at_ease_arm(item,start)
 		grip=pose_.grip
@@ -2126,6 +2156,11 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 			grip=start+carry
 		elif item=="":
 			grip=start+Vector2(outward.x*3.6,9.)+j.fore*(1.4+side*j.gait*2.)
+		if item=="battle_axe" and not raised:
+			# Keep the gravity-facing head clear of the floor at maximum walk bob;
+			# fade back to the original hand coordinate before physical contact.
+			var carry_weight:=1. if j.clip in ["Idle","Walk","Jump","Guard"] else 1.-smoothstep(0.,3.,j.frame)*(1.-smoothstep(9.,13.,j.frame)) if side==1 and j.cut and j.clip in Blade.CLIPS else 0.
+			grip.y-=1.5*carry_weight
 		elbow=start.lerp(grip,.52)+Vector2(0,4 if raised or j.guard else 2)
 		if item=="" and not raised: elbow+=outward*1.35
 		if item in HEATERS and j.fore.y<-.3:

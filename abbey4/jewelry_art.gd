@@ -47,10 +47,10 @@ static func ring_count(items:Array)->int:
 	return count
 
 static func equipped_cross(accessories:Array)->String:
-	# Several pendants may be equipped: display the first Christian cross.
-	# Stable slot order defines which metal is visually outermost.
-	for id in accessories:
-		if str(id) in ["cross_bronze","cross_silver","cross_gold"]: return str(id).trim_prefix("cross_")
+	# Several pendants may be equipped: display the highest-value metal,
+	# regardless of accessory slot order. Prices follow gold > silver > bronze.
+	for metal in ["gold","silver","bronze"]:
+		if "cross_"+metal in accessories:return metal
 	return ""
 
 static func dot(ink:Image,mat:Image,o:Vector2i,p:Vector2,c:Color)->void:

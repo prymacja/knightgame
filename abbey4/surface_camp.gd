@@ -9,6 +9,7 @@ const Rig = preload("res://wardrobe.gd")
 const Torch = preload("res://torch_flame.gd")
 const CampFlame = preload("res://camp_flame.gd")
 const SurfaceParty=preload("res://surface_party.gd")
+const ContactShadow=preload("res://actor_contact_shadow.gd")
 const CAMP_GROUND = preload("res://art/dungeon_props/camp_lit.png")
 const MenuTheme=preload("res://menu_theme.gd")
 const NATIVE := Vector2i(176,99)
@@ -123,12 +124,7 @@ static func make_ground(seed: int, clock: float) -> Image:
 			# approximation otherwise darkens every opaque color one step.
 			if pixel.a>=.999: image.set_pixelv(at,pixel)
 			elif pixel.a>0.: image.set_pixelv(at,image.get_pixelv(at).blend(pixel))
-	# Contact shadow: native, short, under the knight's boots.
-	for y in range(-1,3):
-		for x in range(-9,10):
-			if float(x*x)/90.+float(y*y)/7.<1.:
-				var p:=KNIGHT_AT+Vector2i(x,y)
-				image.set_pixelv(p,image.get_pixelv(p).darkened(.39))
+
 	return image
 
 static func camp_ground_origin()->Vector2i:
@@ -444,14 +440,7 @@ func _prepare_party_layers()->void:
 	party_cache_ready=true
 
 func _camp_shadow(target:Image,feet:Vector2i)->void:
-	for y in range(-1,3):
-		for x in range(-9,10):
-			if float(x*x)/90.+float(y*y)/7.>=1.: continue
-			for dx in 2:
-				for dy in 2:
-					var at:Vector2i=(feet+Vector2i(x,y))*2+Vector2i(dx,dy)
-					if Rect2i(Vector2i.ZERO,target.get_size()).has_point(at):
-						target.set_pixelv(at,target.get_pixelv(at).darkened(.39))
+	ContactShadow.stamp(target,feet,ContactShadow.FOLLOWER_SIZE,2)
 
 func _composite_party(target:Image,minimum:int,maximum:int)->void:
 	for record:Dictionary in party_layers:
@@ -485,6 +474,7 @@ func render_native_frame(clock:float)->Image:
 	# actual pose/equipment change, then stamp the small flame and sparks.
 	if pose_changed or cached_base_scene==null:
 		cached_base_scene=cached_ground_fine.duplicate() as Image
+		ContactShadow.stamp(cached_base_scene,KNIGHT_AT,ContactShadow.PLAYER_SIZE,2)
 		for layer:Dictionary in party_layers: _camp_shadow(cached_base_scene,layer.feet)
 		_composite_party(cached_base_scene,-999,KNIGHT_AT.y)
 		var knight_image:=rig.fine_pixels()

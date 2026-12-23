@@ -151,6 +151,9 @@ func _draw() -> void:
 		for actor:Dictionary in followers.actors:
 			ordered.append({"depth":roundf(actor.position.y/PITCH),"player":false,"record":actor})
 		ordered.sort_custom(func(a,b):return float(a.depth)<float(b.depth))
+		draw_set_transform(origin,0,Vector2.ONE*zoom)
+		_draw_surface_shadows(false)
+	draw_set_transform(origin,0,pitch)
 	var next:=0
 	for sprite in region.props:
 		if not view.has_point(sprite.origin): continue

@@ -379,6 +379,11 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		if (solid_prop_kinds[prop_index]==27 && paper.b>=paper.r*.94 && paper.g>=paper.r*.99) {
 			mat=vec3(.72,.36,.15);
 			ior=2.2;
+		} else if (solid_prop_kinds[prop_index]==28 && paper.b>=paper.r*.86 && paper.g>=paper.r*.94) {
+			// Rusty iron cell grille: bare steel responds to moving lights,
+			// while warm oxide remains matte. Geometric normals stay exact.
+			mat=vec3(.61,.43,.12);
+			ior=2.0;
 		}
 	} else if (bones) {
 		owner=30;

@@ -50,6 +50,7 @@ func _slab(rect:Rect2, tone:Color) -> void:
 var marks_only := false
 var generated_bounds := Rect2()
 var generated_seed := 0
+var floor_regions:Array=[]
 # A complete repeatable native pigment/material page for each new floor
 # theme; legacy saves still use the original procedurally painted slabs.
 var environment_theme := -1
@@ -95,6 +96,7 @@ func register_water_rect(rect:Rect2)->void:
 	_index_rect(water_bins,rect,rect)
 
 func water_at(point:Vector2)->bool:
+	if not floor_regions.is_empty() and not floor_regions.any(func(r):return r.has_point(point)):return false
 	# Hand-authored arena inlays are painted after the original weathered
 	# slabs. They hide pooled water beneath them, just as shader pigment
 	# masking excludes red carpet from the water reflectance branch.
@@ -178,8 +180,16 @@ func _themed_floor() -> void:
 	for y in range(int(generated_bounds.position.y),int(generated_bounds.end.y),pitch):
 		for x in range(int(generated_bounds.position.x),int(generated_bounds.end.x),pitch):
 			var rect:=Rect2(Vector2(x,y),size)
-			draw_texture_rect(pigment,rect,false)
-			RenderingServer.canvas_item_add_texture_rect(_material_canvas(),rect,material.get_rid(),false)
+			if floor_regions.is_empty():
+				draw_texture_rect(pigment,rect,false)
+				RenderingServer.canvas_item_add_texture_rect(_material_canvas(),rect,material.get_rid(),false)
+			else:
+				for region:Rect2 in floor_regions:
+					var piece:=rect.intersection(region)
+					if not piece.has_area():continue
+					var src:=Rect2((piece.position-rect.position)*.5,piece.size*.5)
+					draw_texture_rect_region(pigment,piece,src)
+					RenderingServer.canvas_item_add_texture_rect_region(_material_canvas(),piece,material.get_rid(),src)
 
 
 func _generated_floor() -> void:
@@ -307,6 +317,7 @@ func _draw() -> void:
 			draw_texture_rect(wilderness_ground,generated_bounds,false)
 			RenderingServer.canvas_item_add_rect(_material_canvas(),generated_bounds,Color(.5,.46,.10))
 			return
+		if not floor_regions.is_empty(): draw_rect(generated_bounds,Color.BLACK)
 		if environment_theme>=0 and environment_theme<DEPTH_TILES.size(): _themed_floor()
 		else: _generated_floor()
 		_draw_roof_puddles()

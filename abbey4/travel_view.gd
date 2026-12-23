@@ -12,6 +12,7 @@ const ActionHint=preload("res://action_hint.gd")
 const MenuTheme=preload("res://menu_theme.gd")
 const SettlementPopulation=preload("res://settlement_population.gd")
 const SurfaceParty=preload("res://surface_party.gd")
+const ContactShadow=preload("res://actor_contact_shadow.gd")
 const MAP_SIZE := Vector2(1280, 720)
 const WALK_SPEED := 215.0
 const INTERACTION_RADIUS := 112.0
@@ -210,7 +211,17 @@ func _populate_settlement(seed_value:=-1)->void:
 
 func _draw_settlement_scenery(_scenery:Dictionary)->void: pass
 
+# All contact shadows are on the ground, before sorted scenery and actors.
+func _draw_surface_shadows(include_residents:=true)->void:
+	ContactShadow.draw(self,player)
+	for actor:Dictionary in followers.actors:
+		if not actor.pose.is_empty():ContactShadow.draw(self,actor.position,ContactShadow.FOLLOWER_SIZE)
+	if include_residents and inhabitants!=null:
+		for actor:Dictionary in inhabitants.actors:
+			if not actor.pose.is_empty():ContactShadow.draw(self,actor.position,ContactShadow.FOLLOWER_SIZE)
+
 func _draw_settlement()->void:
+	_draw_surface_shadows()
 	var ordered:Array[Dictionary]=[{"kind":"player","y":player.y}]
 	for actor:Dictionary in followers.actors: ordered.append({"kind":"follower","y":actor.position.y,"record":actor})
 	for marker:Dictionary in landmarks:
@@ -267,11 +278,11 @@ func _draw_knight() -> void:
 		knight.equip(inventory.body,inventory.accessories)
 		knight.lantern_lit=inventory.is_lit("lantern")
 	if knight.render(clip, frame, heading, elapsed): fine_knight=ImageTexture.create_from_image(knight.fine_pixels())
-	draw_rect(Rect2(player - Vector2(13, 2), Vector2(26, 5)), Color(0.0, 0.0, 0.0, 0.28))
-	draw_texture_rect(fine_knight, Rect2((player - Vector2(knight.ANCHOR) * 2.).round(), knight.art.get_size() * 2.), false)
+	var foot:=player.snapped(Vector2.ONE*ContactShadow.CELL)
+	draw_texture_rect(fine_knight, Rect2(foot-Vector2(knight.ANCHOR)*2.,knight.art.get_size()*2.),false)
 	for hand in held_embers:
 		var visible:bool=knight.torch_cores.has(hand)
-		var core:=player.round()+Vector2(knight.torch_cores.get(hand,Vector2.ZERO))*2.
+		var core:=foot+Vector2(knight.torch_cores.get(hand,Vector2.ZERO))*2.
 		for spark in held_embers[hand].update(elapsed,core,visible,player.y):
 			draw_texture_rect_region(TorchFlame.SPARKS,Rect2(spark.position,Vector2(2,2)),
 				Rect2(Vector2(spark.tone,0),Vector2.ONE))

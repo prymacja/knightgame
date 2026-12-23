@@ -270,10 +270,10 @@ def ring(metal,stone=""):
 # left arc, across the top and down the far right, back around the
 # low right turn, inward over a shorter central arc, then down-left.
 # A floppy closed necklace resting on a table, not a regular oval.
-CHAIN_PATH=[(9,17),(7,13),(6,9),(6,6),(8,4),(12,3),(18,3),(23,4),
-            (26,6),(28,10),(28,14),(28,19),(27,22),(25,23),(24,23),
-            (23,21),(22,18),(22,13),(21,10),(19,8),(16,8),(14,9),
-            (12,11),(10,14),(9,17)]
+CHAIN_PATH=[(9,17),(7,13),(6,10),(7,7),(9,5),(12,3),(15,2),(17,2),
+            (20,3),(23,5),(25,7),(27,10),(28,13),(28,19),(27,22),
+            (25,23),(24,23),(23,21),(22,18),(22,13),(21,10),(19,8),
+            (17,7),(15,8),(13,10),(12,11),(10,14),(9,17)]
 ROPE=("493b2c","786244","a68c62","c7a77b")
 
 def chain(img,r,rope=False):
@@ -289,6 +289,9 @@ def chain(img,r,rope=False):
         shade(img,x,y,palette[(3 if i%3==0 else 1) if rope else (4 if i%2==0 else 2)])
         if not rope and x<29 and y<29 and img.getpixel((x+1,y))[3]:
             shade(img,x+1,y,r[2])
+    # Remove the one-cell tangent at the inner arc apex; both adjacent
+    # native cells retain a solid connection.
+    if sum(bool(img.getpixel((17+dx,6+dy))[3]) for dx,dy in ((1,0),(-1,0),(0,1),(0,-1)))<=1:img.putpixel((17,6),(0,0,0,0))
     if not rope:
         # The eyelet is immediately above the pendant's upper-left edge.
         for x,y,t in [(8,16,4),(9,16,3),(10,17,2),(10,18,1),

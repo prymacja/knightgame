@@ -6,6 +6,7 @@ const Travel=preload("res://travel_view.gd")
 const World=preload("res://world_view.gd")
 const Village=preload("res://village_view.gd")
 const Camp=preload("res://surface_camp.gd")
+const Shadow=preload("res://actor_contact_shadow.gd")
 var failures:=0
 var checks:=0
 
@@ -35,7 +36,52 @@ func _capture(name:String)->void:
 	root.get_texture().get_image().save_png(filename)
 	print("Actual surface party screenshot: ",filename)
 
+# Independent reproduction of the original dungeon contact ellipse
+# sampling, in world units. The surface layer must match its silhouette
+# and one-quarter opacity after compositing the two overlapping inks.
+func expected_alpha(at:Vector2i,size:float)->float:
+	var x:float=float(at.x-Shadow.MASK_PIVOT.x)*2.
+	var y:float=float(at.y-Shadow.MASK_PIVOT.y)*2.+1.
+	var alpha:=0.
+	for layer in [[1.25,.37],[1.,.62]]:
+		var radius:=Vector2(1.,.34)*size*float(layer[0])
+		var dy:=y/radius.y
+		if absf(dy)>=1.:continue
+		var width:=radius.x*sqrt(1.-dy*dy)
+		var left:=roundf(-width/2.)*2.
+		var right:=roundf(width/2.)*2.
+		if x>=left and x<right:alpha=1.-(1.-alpha)*(1.-float(layer[1]))
+	return alpha*.25
+
+func audit_shadow()->void:
+	for size in [Shadow.PLAYER_SIZE,Shadow.FOLLOWER_SIZE]:
+		var image:=Shadow.mask(size)
+		var opaque:=0
+		var max_alpha:=0.
+		var correct:=true
+		var image_copy:=Image.create_empty(64,40,false,Image.FORMAT_RGBA8)
+		var pigment:=Color("8b816d")
+		image_copy.fill(pigment)
+		var feet:=Vector2i(16,10)
+		Shadow.stamp(image_copy,feet,size,2)
+		for y in image.get_height():
+			for x in image.get_width():
+				var at:=Vector2i(x,y)
+				var alpha:=image.get_pixelv(at).a
+				correct=correct and absf(alpha-expected_alpha(at,size))<=1./255.
+				if alpha>0.:opaque+=1
+				max_alpha=maxf(max_alpha,alpha)
+				var stamped:Vector2i=(feet-Shadow.MASK_PIVOT+at)*2
+				var expected_color:=pigment.blend(Color(0,0,0,alpha))
+				for dy in 2:
+					for dx in 2:
+						var actual:=image_copy.get_pixelv(stamped+Vector2i(dx,dy))
+						correct=correct and absf(actual.r-expected_color.r)<=1./255. and absf(actual.g-expected_color.g)<=1./255. and absf(actual.b-expected_color.b)<=1./255.
+		check(correct and absf(max_alpha-.25*(1.-(1.-.37)*(1.-.62)))<=1./255.,"Original dungeon contact geometry and quarter composite opacity, world radius "+str(size))
+		check(opaque>0 and opaque<image.get_used_rect().get_area() and image.get_used_rect().size.x>image.get_used_rect().size.y*2 and Shadow.texture(size)==Shadow.texture(size),"Stepped nonrectangular native shadow and cached texture, world radius "+str(size))
+
 func run()->void:
+	audit_shadow()
 	var roster:=_party()
 	var model:=Party.new()
 	var valid:=func(at:Vector2)->bool:return Rect2(0,0,1800,1800).has_point(at)

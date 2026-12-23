@@ -134,6 +134,7 @@ func run()->void:
 	# of the same campaign use progression. This models an actual old save.
 	demo._state(0).erase("progression")
 	demo._state(0).erase("nine_floor_v1")
+	demo._state(0).erase("irregular_v1")
 	demo._state(0).erase("loot_rules_v2")
 	demo._state(0).erase("rare_chests_v2")
 	check(demo._progression_mask()==510,"Old visited floor excluded, eight unvisited floors upgraded")
@@ -149,6 +150,7 @@ func run()->void:
 	check(demo.open_cache(cache) and stage.floor_state.opened.has(cache.id),"Legacy chest remains interactive")
 	# Exercise the saved pre-nine-floor themed variant independently.
 	demo._state(2).erase("nine_floor_v1")
+	demo._state(2).erase("irregular_v1")
 	demo._enter_floor(2)
 	await process_frame
 	stage=demo.stage
@@ -162,6 +164,7 @@ func run()->void:
 	# floor ID compatibility even when revisiting it from a new deeper plan.
 	stage.floor_state.erase("coffin_pool_v2")
 	demo._state(3).erase("nine_floor_v1")
+	demo._state(3).erase("irregular_v1")
 	demo._enter_floor(3)
 	await process_frame
 	stage=demo.stage

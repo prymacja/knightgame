@@ -99,7 +99,10 @@ void fragment() {
 			texel+=textureLod(TEXTURE,p/size,0.).rgb;
 		}
 		texel/=float(taps);
-		vec3 data=vec3(1.-nearest,float(id+1)/32.,cap ? .18 : texel.b);
+		// A projected wall has a known receiver ID even if its filtered relief
+		// sample grazes the atlas border. Keep that sample in the masonry
+		// namespace; half-filtered blue values must never become hero embers.
+		vec3 data=vec3(1.-nearest,float(id+1)/32.,cap ? .18 : clamp(texel.b,.94,1.));
 		COLOR=vec4(materials ? data : texel,1.);
 	} else if (materials && abs(tint.b-.235)<.001) {
 		// Native solid-prop material atlas: RG = signed world-space

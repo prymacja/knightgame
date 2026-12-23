@@ -6,6 +6,7 @@ const DEMON = preload("res://art/penitent.png")
 const CANTOR = preload("res://art/cantor.png")
 const DRAGON = preload("res://art/amphisbaena.png")
 const Wardrobe = preload("res://wardrobe.gd")
+const ContactShadow=preload("res://actor_contact_shadow.gd")
 const TorchFlame = preload("res://torch_flame.gd")
 const DungeonProps=preload("res://dungeon_prop_art.gd")
 const CorpseLoot=preload("res://expedition/corpse_loot.gd")
@@ -777,18 +778,9 @@ func advance(dt: float) -> void:
 # IDs can turn a wet blood texel (.32) into an emissive flame (.27).
 # Physical casters already attenuate the world lights and reflected light.
 func _shadow_disk(center: Vector2, radius: Vector2, opacity: float, cell: int) -> void:
-	var color := Color(0,0,0,opacity)
-	var half_cell := cell*0.5
-	for y in range(floori((center.y-radius.y)/cell)*cell,ceili(center.y+radius.y),cell):
-		var dy := (y+half_cell-center.y)/radius.y
-		if absf(dy) >= 1.0:
-			continue
-		var width := radius.x*sqrt(1.0-dy*dy)
-		var x := roundf((center.x-width)/cell)*cell
-		var span := roundf((center.x+width)/cell)*cell-x
-		if span > 0.0:
-			var rect := Rect2(x,y,span,cell)
-			draw_rect(rect,color)
+	var color:=Color(0,0,0,opacity)
+	for rect:Rect2 in ContactShadow.disk_rows(center,radius,cell):
+		draw_rect(rect,color)
 
 func _shade(p: Vector2, size: float) -> void:
 	var sunlight:float=game.daylight() if game.has_method("daylight") else 0.
@@ -802,8 +794,8 @@ func _shade(p: Vector2, size: float) -> void:
 	if p==game.player:
 		p-=game.flame_offset*.25
 	var contact_cell: int = game.LIGHT_CELL
-	_shadow_disk(p,Vector2(1,0.34)*size*1.25,0.37*contact_strength,contact_cell)
-	_shadow_disk(p,Vector2(1,0.34)*size,0.62*contact_strength,contact_cell)
+	_shadow_disk(p,ContactShadow.ASPECT*size*ContactShadow.OUTER_SCALE,ContactShadow.OUTER_ALPHA*contact_strength,contact_cell)
+	_shadow_disk(p,ContactShadow.ASPECT*size,ContactShadow.INNER_ALPHA*contact_strength,contact_cell)
 
 func _pose(at: Vector2, tex: Texture2D, region: Rect2, pivot: float, scale_by: float, flip: float, tint: Color, squash := 1.0, tilt := 0.0, tag := 0.4, response: Texture2D = null) -> void:
 	var dest := Rect2(Vector2(-pivot,-region.size.y),region.size)
@@ -1043,7 +1035,7 @@ func _draw() -> void:
 			follower_feet[index]=foot
 			follower_count=maxi(follower_count,index+1)
 			if not view.grow(100.).has_point(foot) or (radial and not game.in_sight(foot)):continue
-			_shade(foot,12.)
+			_shade(foot,ContactShadow.FOLLOWER_SIZE)
 			var item:=[foot,"follower",entry]
 			if foot.y>game.player.y:foreground.append(item)
 			else:objects.append(item)
@@ -1051,7 +1043,7 @@ func _draw() -> void:
 	game.light.set_shader_parameter("follower_feet",follower_feet)
 	if game.eruption_time > 0:
 		_ritual(game.eruption,game.eruption_time/0.34,true)
-	_shade(game.player,15)
+	_shade(game.player,ContactShadow.PLAYER_SIZE)
 	wet_motion.draw_drops(self,view)
 	# Ground shadows must never overwrite projected material IDs.
 	if radial:

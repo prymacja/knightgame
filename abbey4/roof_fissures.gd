@@ -90,6 +90,7 @@ static func _pools_for(fissures:Array, plan:Dictionary, bounds:Rect2)->void:
 		fissure["puddles"]=patches
 static func _clear(p:Vector2, r:float, plan:Dictionary, bounds:Rect2)->bool:
 	if not bounds.grow(-r).has_point(p): return false
+	if plan.has("floor_regions") and not preload("res://expedition/layout.gd").inside_floor(plan,p,r):return false
 	for wall:Rect2 in plan.walls:
 		if wall.grow(r).has_point(p): return false
 	for rock:Vector3 in plan.rocks:

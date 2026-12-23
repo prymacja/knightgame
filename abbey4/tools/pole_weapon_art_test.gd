@@ -45,6 +45,8 @@ func run()->void:
 	var icons:=Icons.new()
 	var contact:=Image.create_empty(8*136,8*150,false,Image.FORMAT_RGBA8)
 	contact.fill(Color("242420"))
+	var carry_contact:=Image.create_empty(8*96,8*100,false,Image.FORMAT_RGBA8)
+	carry_contact.fill(Color("242420"))
 	var timing:=Time.get_ticks_msec()
 	for item in ["halberd","battle_axe"]:
 		var idx:int=["halberd","battle_axe"].find(item)
@@ -71,10 +73,11 @@ func run()->void:
 						check(pose.has("ground") and pose.grip.distance_to(pose.elbow)<16. and pose.elbow.distance_to(pose.shoulder)<16.,"Planted rested pose "+item)
 						var ground:Vector2=pose.ground
 						if item=="halberd":
-							check(absf(pose.axis.length()-Rig.SPEAR_STAB_LENGTH)<.001 and pose.held_anchor+Vector2.DOWN*8.==pose.ground,"Halberd shaft has the same length and its butt sits on the floor")
+							check(absf(pose.axis.length()-Rig.SPEAR_STAB_LENGTH)<.001 and pose.held_anchor+Vector2.DOWN*Rig.POLE_BUTT_LENGTH==pose.ground,"Halberd shaft has the same length and its butt sits on the floor")
 						if hand:ground.x=-ground.x-1.
 						check(r.pixels.get_pixelv(Rig.ANCHOR+Vector2i(ground.round())).a>0.,"Native ground contact "+item)
-						var axis:Vector2=pose.axis/(1.42 if item=="halberd" else Rig.AXE_HAFT_SCALE)
+						var offset:Vector2=pose.axis
+						var axis:Vector2=(offset+offset.normalized()*Rig.POLE_GRIP_SHIFT)/1.42 if item=="halberd" else offset/Rig.AXE_HAFT_SCALE
 						r.sheet.fill(Color.TRANSPARENT);r.surface.fill(Color.TRANSPARENT)
 						r.held(item,pose.held_anchor,axis,false)
 						check(r.sheet.get_used_rect().end.y<=Rig.ANCHOR.y+roundi(ground.y)+1,"Cutting corner or shaft butt stops exactly on ground plane")
@@ -148,6 +151,56 @@ func run()->void:
 					var carry:Vector2=r.axe_carry_axis(r.j.fore)*Rig.AXE_HAFT_SCALE
 					check(r.primary_arm_pose.axis.is_equal_approx(carry),"Cut returns to matching carry, no visual snap")
 					check(carry.normalized().orthogonal().y*r.axe_edge_side(carry.normalized())>=-.01,"Blade remains down at start/end of swing")
+	# End-on axes collapse to steel thickness; the lower cutting edge cannot
+	# become a wide lateral wing. Audit the actual authored head cell map.
+	for left in [false,true]:
+		for heading in 8:
+			for item in ["battle_axe","mace","spear","halberd"]:
+				r.look=Rig.DEFAULT.duplicate()
+				r.look.tunic=true
+				r.look.right_arm="plain_wooden_shield" if left else item
+				r.look.left_arm=item if left else "plain_wooden_shield"
+				for clip in ["Idle","Walk","Guard"]:
+					r.render(clip,0,heading)
+					var pose:Dictionary=r.primary_arm_pose
+					if clip=="Idle":
+						var crop:=Rect2i(Rig.ANCHOR-Vector2i(48,76),Vector2i(96,100))
+						var row: int=["battle_axe","mace","spear","halberd"].find(item)*2+int(left)
+						carry_contact.blit_rect_mask(r.pixels,r.pixels,crop,Vector2i(heading*96,row*100))
+					var offset:Vector2=pose.axis
+					var tip:Vector2=pose.grip+offset
+					var dir:=offset.normalized()
+					var axis:=offset/Rig.AXE_HAFT_SCALE if item=="battle_axe" else offset/Rig.MACE_HAFT_SCALE if item=="mace" else (offset+dir*Rig.POLE_GRIP_SHIFT)/1.42
+					var tail:=Rig.AXE_BUTT_LENGTH if item=="battle_axe" else Rig.MACE_BUTT_LENGTH if item=="mace" else Rig.POLE_BUTT_LENGTH
+					r.sheet.fill(Color.TRANSPARENT);r.surface.fill(Color.TRANSPARENT)
+					r.held(item,pose.grip,axis,false)
+					var heel:=Rig.ANCHOR+Vector2i((Vector2(pose.grip)-dir*tail).round())
+					check(r.sheet.get_pixelv(heel).a>0.,"Visible raw shaft endpoint behind hand")
+					if item in ["spear","halberd"]:check(absf(offset.length()+tail-56.0928)<.01,"Pole reach plus aft shaft preserves original total length")
+					if item in ["battle_axe","mace"]:
+						var profile:=heading in [0,4]
+						if profile:check(absf(dir.y)<.2,"Profile axe/mace carry nearly horizontal")
+						if heading in [2,6]:check(absf(dir.x)<.001,"North/south blunt carry points nearly straight")
+					if item=="battle_axe":
+						var cells:=r.weapon_head_pixels(item,tip,dir)
+						var min_x:=1000;var max_x:=-1000;var max_y:=-1000
+						for pos:Vector2i in cells:
+							min_x=mini(min_x,pos.x);max_x=maxi(max_x,pos.x);max_y=maxi(max_y,pos.y)
+						check(float(max_y)-tip.y>=2.,"Cutting edge always appears below projected socket")
+						if heading in [2,6]:check(max_x-min_x<=2,"Axial axe plate foreshortens to native edge thickness, no lateral blade")
+	# Long polearms must no longer fold to a stub while rotating from the
+	# shifted-hand carry. These are real rendered startup/recovery frames.
+	for left in [false,true]:
+		for heading in 8:
+			for item in ["spear","halberd"]:
+				r.look=Rig.DEFAULT.duplicate()
+				r.look.right_arm="plain_wooden_shield" if left else item
+				r.look.left_arm=item if left else "plain_wooden_shield"
+				for clip in ["Across","FallReverse"]:
+					for frame in [0,1,2,10,12,13]:
+						r.render(clip,frame,heading)
+						var length:float=r.primary_arm_pose.axis.length()+Rig.POLE_BUTT_LENGTH
+						check(length>35. and (frame not in [0,13] or absf(length-56.0928)<.01),"Projected polearm remains coherent from carry through windup/recovery")
 	# The complete head-only slash collision area and visible pigment
 	# must both exceed the ordinary narrow spear-head sweep.
 	for heading in 8:
@@ -174,6 +227,7 @@ func run()->void:
 	var path:=OS.get_temp_dir().path_join("knightgame-pole-weapons")
 	DirAccess.make_dir_recursive_absolute(path)
 	contact.save_png(path.path_join("native-turnarounds.png"))
+	carry_contact.save_png(path.path_join("carry-turnarounds-all-native.png"))
 	var sheet:=Image.create_empty(64,32,false,Image.FORMAT_RGBA8)
 	for item in ["halberd","battle_axe"]:sheet.blit_rect(Pole.icon_image(item),Rect2i(0,0,32,32),Vector2i(32*["halberd","battle_axe"].find(item),0))
 	sheet.resize(512,256,Image.INTERPOLATE_NEAREST)
@@ -203,6 +257,24 @@ func run()->void:
 				studio._process(0.)
 				check(studio.model.primary==item and studio.model.j.clip==motion,"Actual Studio "+item+" "+motion)
 				await snap(path,"studio-"+item+"-"+motion)
+		# Actual menu screenshots of the user-highlighted axial and diagonal views.
+		var cases:=[ ["battle_axe",false,2,"south"], ["battle_axe",false,6,"north"], ["battle_axe",false,7,"northeast"], ["battle_axe",true,5,"northwest"], ["mace",false,6,"north"], ["mace",false,0,"east"], ["spear",false,0,"east"], ["halberd",false,0,"east"] ]
+		for sample in cases:
+			var hand:bool=sample[1]
+			var right:String="plain_wooden_shield" if hand else sample[0]
+			var left:String=sample[0] if hand else "plain_wooden_shield"
+			for pair in [["right_arm",right],["left_arm",left]]:
+				var index:int=studio.option_values[pair[0]].find(pair[1])
+				studio.options[pair[0]].select(index)
+				studio.options[pair[0]].item_selected.emit(index)
+			var idle:int=studio.motion_values.find("Idle")
+			studio.motion_picker.select(idle)
+			studio.motion_picker.item_selected.emit(idle)
+			studio.heading=int(sample[2]);studio.direction.select(int(sample[2]))
+			studio.clock=0.
+			studio._process(0.)
+			check(studio.model.primary==sample[0] and studio.model.mirror==hand,"Final Studio perspective case")
+			await snap(path,"carry-%s-%s-%s"%[sample[0],"left" if hand else "right",sample[3]])
 		studio.queue_free()
 	print("Pole weapon native audit %d checks; failures %d; time %d ms; %s"%[checks,failures,Time.get_ticks_msec()-timing,path])
 	quit(failures)

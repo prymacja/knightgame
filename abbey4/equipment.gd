@@ -131,7 +131,7 @@ func _ready() -> void:
 	figure.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	figure.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	figure.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	figure.modulate = Color(0.85, 0.79, 0.67, 0.55)
+	figure.modulate = Color.WHITE
 	figure.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	window.add_child(figure)
 
@@ -215,7 +215,7 @@ func _refresh() -> void:
 	knight.equip(inventory.body,inventory.accessories)
 	knight.lantern_lit=inventory.is_lit("lantern")
 	item_art.configure(knight.look)
-	if knight.render("Idle",0,1):
+	if knight.render("Idle",0,2):
 		var art := AtlasTexture.new()
 		var figure_pixels:=knight.fine_pixels()
 		art.atlas = ImageTexture.create_from_image(figure_pixels)

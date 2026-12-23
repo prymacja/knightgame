@@ -34,7 +34,7 @@ func run()->void:
 					var foot:=Vector2i(Rig.ANCHOR)+Vector2i(actual.round())
 					check(r.j.clip=="AtEase" and not r.j.cut and not r.j.guard and not r.j.walk,"Standing noncombat pose")
 					check(absf(p.axis.x)<.001 and (p.axis.y<0. if weapon=="spear" else p.axis.y>0.),"Straight vertical weapon geometry")
-					var expected:=Rig.SPEAR_STAB_LENGTH if weapon=="spear" else Rig.EASE_SWORD_PROJECTION if weapon=="sword" else 26.*.67
+					var expected:=Rig.SPEAR_STAB_LENGTH if weapon=="spear" else Rig.EASE_SWORD_PROJECTION if weapon=="sword" else 26.*Rig.MACE_HAFT_SCALE
 					check(absf(p.axis.length()-expected)<.01 and absf(p.physical_length-(Rig.SWORD_STAB_LENGTH if weapon=="sword" else expected))<.01,"Physical weapon length retained in depth projection")
 					check(r.pixels.get_pixelv(foot).a>0.,"Visible planted contact %s hand=%s heading=%s armor=%s"%[weapon,left,heading,armor])
 					check(p.grip.distance_to(p.elbow)<13. and p.elbow.distance_to(p.shoulder)<13.,"Bent anatomical arm segments")
@@ -50,8 +50,8 @@ func run()->void:
 						var actual_foot:Vector2=r.ease_foot_contact(1)
 						check(p.ground.distance_to(actual_foot)<=2.2 and ((Vector2(p.ground)-actual_foot).dot(r.j.fore)>0. if weapon=="spear" else p.ground.y>=actual_foot.y),"Far rear weapon planted at actual foot, not behind its heel")
 						var axis:Vector2=p.axis
-						if weapon=="spear":axis/=1.42
-						elif weapon=="mace":axis/=.67
+						if weapon=="spear":axis=(axis+axis.normalized()*Rig.POLE_GRIP_SHIFT)/1.42
+						elif weapon=="mace":axis/=Rig.MACE_HAFT_SCALE
 						r.sheet.fill(Color.TRANSPARENT)
 						r.surface.fill(Color.TRANSPARENT)
 						r.held(weapon,p.held_anchor,axis,true)
@@ -103,7 +103,7 @@ func run()->void:
 							if r.sheet.get_pixel(x,y).a>0.:raw+=1
 					check(shield_count>=raw*.9,"AtEase east or southeast shield is foreground (%d/%d)"%[shield_count,raw])
 				r.sheet.fill(Color.TRANSPARENT);r.surface.fill(Color.TRANSPARENT)
-				r.held(weapon,pose.held_anchor,pose.axis/1.42,false)
+				r.held(weapon,pose.held_anchor,(pose.axis+Vector2(pose.axis).normalized()*Rig.POLE_GRIP_SHIFT)/1.42,false)
 				var endpoint:=Rig.ANCHOR+Vector2i(Vector2(pose.ground).round())
 				check(r.sheet.get_pixelv(endpoint).a>0. and r.sheet.get_used_rect().end.y==endpoint.y+1,"Polearm actual butt reaches, but does not cross, ground")
 	# Inspect held part raster itself (not just combined actor), so the
@@ -125,8 +125,8 @@ func run()->void:
 					# scratch page; normal bounded frame cache may evict it.
 					var arm_pose:Dictionary=r.primary_arm_pose
 					var axis:Vector2=arm_pose.axis
-					if weapon=="spear":axis/=1.42
-					elif weapon=="mace":axis/=.67
+					if weapon=="spear":axis=(axis+axis.normalized()*Rig.POLE_GRIP_SHIFT)/1.42
+					elif weapon=="mace":axis/=Rig.MACE_HAFT_SCALE
 					r.sheet.fill(Color.TRANSPARENT)
 					r.surface.fill(Color.TRANSPARENT)
 					r.held(weapon,arm_pose.held_anchor,axis,false)

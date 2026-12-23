@@ -99,7 +99,7 @@ func run()->void:
 					if weapon=="spear":
 						var tip:Vector2=r.primary_arm_pose.grip+r.primary_arm_pose.axis
 						check(r.pixels.get_pixelv(local_cell(r,tip)).a>.1,"Near-side spear tip missing")
-						var butt:Vector2=r.primary_arm_pose.grip-r.primary_arm_pose.axis.normalized()*8.
+						var butt:Vector2=r.primary_arm_pose.grip-r.primary_arm_pose.axis.normalized()*Rig.POLE_BUTT_LENGTH
 						check(r.pixels.get_pixelv(local_cell(r,butt)).is_equal_approx(r.colors["r"]),"Near-side spear butt hidden under body")
 					# Every active phase uses the same canonical near-side rule.
 					for pose in [["Walk",2],["Guard",0],["Across",6],["Rise",3]]:

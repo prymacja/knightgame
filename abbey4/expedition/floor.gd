@@ -64,7 +64,7 @@ func configure(host, floor_index: int, layout: Dictionary, state: Dictionary, ar
 	has_regent = false
 	dungeon_bounds = Layout.BOUNDS
 	roof_fissures=RoofFissures.places(plan,expedition.run.seed,depth,dungeon_bounds)
-	voids = []
+	voids = [] # Irregular floors enforce their mask explicitly; real perimeter walls bound movement.
 	fires = []
 	walls = plan.walls
 	rocks = plan.rocks.duplicate()
@@ -198,6 +198,7 @@ func _resolve(pos:Vector2,radius:float)->Vector2:
 			# between the crate and its host wall.
 			for candidate:Vector2 in candidates:
 				var clear:=super._resolve(candidate,radius)
+				if plan.has("floor_regions") and not Layout.inside_floor(plan,clear): continue
 				if grown.has_point(clear): continue
 				var cost:=pos.distance_squared_to(clear)
 				if cost<distance:
@@ -217,11 +218,23 @@ func _resolve(pos:Vector2,radius:float)->Vector2:
 			for heading in range(16):
 				var candidate:=origin+Vector2.from_angle(heading*TAU/16.)*distance
 				var clear:=super._resolve(candidate,radius)
-				if not prop_collision.any(func(box): return box.grow(radius).has_point(clear)):
+				if (not plan.has("floor_regions") or Layout.inside_floor(plan,clear)) and not prop_collision.any(func(box): return box.grow(radius).has_point(clear)):
 					return clear
+	if plan.has("floor_regions") and not Layout.inside_floor(plan,pos):
+		var best:Vector2=plan.entry
+		var distance:=INF
+		for region:Rect2 in plan.floor_regions:
+			var safe:=region.grow(-radius-12.)
+			if not safe.has_area():continue
+			var candidate:=super._resolve(pos.clamp(safe.position,safe.end),radius)
+			if not Layout.inside_floor(plan,candidate) or prop_collision.any(func(box):return box.grow(radius).has_point(candidate)):continue
+			var cost:=pos.distance_squared_to(candidate)
+			if cost<distance:best=candidate; distance=cost
+		return best
 	return pos
 
 func _clear_path(a:Vector2,b:Vector2,margin:=0.0)->bool:
+	if plan.has("floor_regions") and (not Layout.inside_floor(plan,a) or not Layout.inside_floor(plan,b)):return false
 	if not super._clear_path(a,b,margin): return false
 	var ray:=b-a
 	var inv:=Vector2(1./(ray.x if absf(ray.x)>.0001 else .0001),1./(ray.y if absf(ray.y)>.0001 else .0001))
@@ -311,6 +324,14 @@ func _navigation_grid(radius: int) -> AStarGrid2D:
 	var pad := float(radius)+.35
 	var areas: Array[Rect2]=[]
 	for wall: Rect2 in walls: areas.append(wall.grow(pad))
+	# The exact exterior mask has already been decomposed into disjoint
+	# rectangles. Stamp it in ranges, not by running the expensive full
+	# collision solver for every node in the black void.
+	for outside:Rect2 in plan.get("outside",[]):
+		routes.fill_solid_region(Layout._grid_region(routes,outside),true)
+	if plan.has("floor_regions"):
+		routes.fill_solid_region(Rect2i(routes.region.end.x-1,0,1,routes.region.size.y),true)
+		routes.fill_solid_region(Rect2i(0,routes.region.end.y-1,routes.region.size.x,1),true)
 	for rock: Vector3 in obstacles:
 		var extent:=Vector2.ONE*(rock.z+pad)
 		areas.append(Rect2(Vector2(rock.x,rock.y)-extent,extent*2.))
@@ -326,14 +347,42 @@ func _navigation_grid(radius: int) -> AStarGrid2D:
 				if marked[slot]!=0: continue
 				marked[slot]=1
 				var cell:=Vector2i(x,y)
+				if routes.is_point_solid(cell):continue
 				var point:=routes.get_point_position(cell)
-				routes.set_point_solid(cell,point.distance_to(_resolve(point,pad))>.1)
+				routes.set_point_solid(cell,_navigation_blocked(point,pad))
 	return routes
+
+func _navigation_blocked(point:Vector2,radius:float)->bool:
+	if not plan.has("floor_regions"):return point.distance_to(_resolve(point,radius))>.1
+	if not Layout.inside_floor(plan,point):return true
+	var hits:=0
+	var borderline:=false
+	for wall:Rect2 in walls:
+		var gap:=point.distance_to(point.clamp(wall.position,wall.end))
+		if gap>=radius:continue
+		hits+=1
+		borderline=borderline or radius-gap<=.1
+	for rock:Vector3 in obstacles:
+		var gap:=point.distance_to(Vector2(rock.x,rock.y))
+		var limit:=radius+rock.z
+		if gap>=limit:continue
+		hits+=1
+		borderline=borderline or limit-gap<=.1
+	for box:Rect2 in prop_collision:
+		if box.grow(radius).has_point(point):
+			hits+=1
+	# A single contact has the same displacement as the shared solver.
+	# At touching/overlapping contacts preserve exact resolution semantics.
+	if hits==0:return false
+	if hits==1 and not borderline:return true
+	return point.distance_to(_resolve(point,radius))>.1
 
 func player_grid() -> AStarGrid2D:
 	# Leave generation and enemy routing independent of player clearance.
 	var boxes := walls.map(_player_box)
-	return Layout.route_grid({"walls":boxes,"rocks":obstacles,"prop_boxes":prop_collision},Vector2.INF,11.)
+	var live:Dictionary={"walls":boxes,"rocks":obstacles,"prop_boxes":prop_collision}
+	if plan.has("floor_regions"):live.floor_regions=plan.floor_regions
+	return Layout.route_grid(live,Vector2.INF,11.)
 
 func _sync_exit_path() -> void:
 	exit_path_dirty=false
@@ -564,7 +613,7 @@ func _refresh_route_cells(changed:Array[Rect2])->void:
 					for x in range(maxi(grid.region.position.x,first.x),mini(grid.region.end.x-1,last.x)+1):
 						var cell:=Vector2i(x,y)
 						var point:=grid.get_point_position(cell)
-						grid.set_point_solid(cell,point.distance_to(_resolve(point,radius+.35))>.1)
+						grid.set_point_solid(cell,_navigation_blocked(point,radius+.35))
 	# Entry-to-exit overlay is debug-only. Rebuild on demand.
 	exit_path_dirty=true
 
@@ -1084,6 +1133,7 @@ func configure_paving(paving) -> void:
 	paving.generated_bounds = dungeon_bounds
 	paving.generated_seed = hash(Vector2i(expedition.run.seed, depth))
 	paving.environment_theme=int(plan.get("environment",-1))
+	paving.floor_regions=plan.get("floor_regions",[])
 	paving.roof_fissures=roof_fissures
 
 func dungeon_environment_theme() -> int:

@@ -47,7 +47,7 @@ func run()->void:
 	check(oracle_ok,"Fast navigation grids exactly equal full collision solver across all enemy grid cells")
 	# The worker cache owns raw accepted layouts; Floor.configure applies
 	# the deterministic rare-chest/loot revision to its private copy.
-	var original:=Layout.generate(42,0,true,false,true,true)
+	var original:=Layout.generate(42,0,true,false,true,true,true)
 	var live_original:Dictionary=stage.plan.duplicate(true)
 	var expected_live:Dictionary=original.duplicate(true)
 	Layout.apply_loot_rules(expected_live,stage.floor_state.duplicate(true),42,0)
@@ -59,7 +59,7 @@ func run()->void:
 		for x in route.region.size.x:
 			var cell:=Vector2i(x,y)
 			var at:=route.get_point_position(cell)
-			var blocked:=at.distance_to(original.doorways[0])<75. or not Layout._clear(at,Layout.ROUTE_RADIUS,original.walls,original.rocks)
+			var blocked:=at.distance_to(original.doorways[0])<75. or not Layout._clear(at,Layout.ROUTE_RADIUS,original.walls,original.rocks,original)
 			if not blocked:
 				for box:Rect2 in boxes:
 					if box.grow(Layout.ROUTE_RADIUS).has_point(at): blocked=true; break

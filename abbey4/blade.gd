@@ -70,10 +70,10 @@ static func release_time(weapon:String) -> float:
 
 static func marker_reach(weapon:String) -> float:
 	match weapon:
-		"spear": return 132.
-		"mace": return 56.
+		"spear": return 116.
+		"mace": return 50.3
 		"battle_axe": return 51.2
-		"halberd": return 132.
+		"halberd": return 116.
 	return REACH
 
 static func azimuth(cut:int, t:float) -> float:

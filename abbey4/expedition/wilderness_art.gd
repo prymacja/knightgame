@@ -7,7 +7,7 @@ const TREE_PATHS:=[
 	"res://art/trees/pack_02/tree_beech.png","res://art/trees/pack_02/tree_chestnut.png",
 	"res://art/trees/pack_02/tree_hornbeam.png","res://art/trees/pack_02/tree_linden.png","res://art/trees/pack_02/tree_oak.png"]
 const TERRAIN_PATH:="res://art/world_map/repeat_tiles/"
-const TREE_SHAPE_BASE:=28
+const TREE_SHAPE_BASE:=31 # Immediately after the three special-room shapes.
 const TREE_RADII:=[7.,10.,7.,13.,10.,10.,12.,8.,9.,12.,12.]
 const STUMP:=10
 const STUMP_HEIGHT:=30.

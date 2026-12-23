@@ -22,7 +22,7 @@ jobs:
     # stand-alone shader. Software GL is deliberately separate from the
     # Windows launcher and the inexpensive Mesa shader audit.
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - name: Install software X11 Compatibility renderer
@@ -48,6 +48,9 @@ jobs:
           if grep -Eq '^[[:space:]]*(SCRIPT ERROR:|ERROR:|FAIL\b)' "$RUNNER_TEMP/render-shield.log"; then exit 1; fi
           grep -Fx 'Southern foreground shield cases rendered: 6 / 6' "$RUNNER_TEMP/render-shield.log"
           grep -Fx 'South shield GPU audit: 33 checks, failures 0' "$RUNNER_TEMP/render-shield.log"
+          timeout --kill-after=5s 180s xvfb-run -a -s '-screen 0 1280x720x24' Godot_v4.8-stable_linux.x86_64 --display-driver x11 --path abbey4 --rendering-method gl_compatibility --audio-driver Dummy --disable-vsync --fixed-fps 60 --script res://tools/projected_wall_tags_test.gd -- --preview 2>&1 | tee "$RUNNER_TEMP/render-wall-tags.log"
+          if grep -Eq '^[[:space:]]*(SCRIPT ERROR:|ERROR:|FAIL\b)' "$RUNNER_TEMP/render-wall-tags.log"; then exit 1; fi
+          grep -Fx 'Projected wall tag checks 6 failures 0' "$RUNNER_TEMP/render-wall-tags.log"
       - name: Preserve render evidence on failure
         if: failure()
         uses: actions/upload-artifact@v4
@@ -57,4 +60,6 @@ jobs:
             ${{ runner.temp }}/knightgame-weapon-depth/*.png
             ${{ runner.temp }}/render-shield.log
             ${{ runner.temp }}/render-import.log
+            ${{ runner.temp }}/render-wall-tags.log
+            ${{ runner.temp }}/projected-wall-*.png
           if-no-files-found: ignore

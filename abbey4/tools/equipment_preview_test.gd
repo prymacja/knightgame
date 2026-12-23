@@ -69,14 +69,15 @@ func run()->void:
 			native_foot_y=feet_y
 		check(rect==fixed_rect and foot==stable_foot and pitch==Vector2(2,2),"Pixel pitch and ground pivot unchanged: "+str(pair))
 		check(panel.FIGURE_CROP.encloses(native.get_used_rect()),"Full held/mounted silhouette stays in fixed crop: "+str(pair))
-		check(panel.knight.j.clip=="Idle" and panel.knight.key.z in [1,3],"Paper doll uses actual quarter ready/prone pose")
+		check(panel.knight.j.clip=="Idle" and panel.knight.key.z==2,"Paper doll uses actual south ready/prone pose")
+		check(panel.figure.modulate==Color.WHITE,"Paper doll retains the full authored opacity and pigments")
 		check(is_equal_approx(feet_y,native_foot_y),"Knight rig hip height stable across gear choices: "+str(pair))
 		check(not panel._figure_hit(rect.position+Vector2(2,2)),"Transparent margin still not a drop target")
-		if DisplayServer.get_name()!="headless" and i in [0,1,2,11]:
+		if DisplayServer.get_name()!="headless" and i in [0,1,2,11,16,18]:
 			var shot:=root.get_texture().get_image()
 			shot.save_png(out.path_join("equipment-case-%d.png"%i))
 			var crop:=Rect2i(Vector2i(panel.window.global_position)+Vector2i(210,120),Vector2i(145,430))
-			proofs.append(shot.get_region(crop))
+			if i in [0,1,2,11]:proofs.append(shot.get_region(crop))
 	if proofs.size()==4:
 		var sheet:=Image.create_empty(proofs[0].get_width()*4,proofs[0].get_height(),false,Image.FORMAT_RGBA8)
 		for i in range(4): sheet.blit_rect(proofs[i],Rect2i(Vector2i.ZERO,proofs[i].get_size()),Vector2i(i*proofs[i].get_width(),0))

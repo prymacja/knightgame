@@ -14,7 +14,7 @@ const PROP_KINDS := ["crate", "barrel", "chest", "furniture", "urn", "sarcophagu
 	"crate_stack_small", "crate_stack_medium", "crate_stack_large", "barrel_side", "barrel_stack",
 	"table_side", "chair_broken", "wardrobe_side", "loom", "bench_broken", "stool_overturned", "bookstand_damaged",
 	"crate_stack_four", "barrel_stack_three", "spindle"]
-const PROP_MAX_HITS := {"mineral_deposit":2,"crate_stack_small": 2, "crate_stack_medium": 3, "crate_stack_large": 5, "barrel_side": 1, "barrel_stack": 6, "crate_stack_four": 4, "barrel_stack_three": 3}
+const PROP_MAX_HITS := {"cell_bars":3,"chapel_pew":2,"mineral_deposit":2,"crate_stack_small": 2, "crate_stack_medium": 3, "crate_stack_large": 5, "barrel_side": 1, "barrel_stack": 6, "crate_stack_four": 4, "barrel_stack_three": 3}
 const DEPTH_KINDS := ["mineral_deposit", "spider_cocoon", "explorer_remains"]
 const DEPTH_DESTRUCTIBLES := ["mineral_deposit", "spider_cocoon"]
 const DESTRUCTIBLES := ["crate","barrel","chest","furniture","urn","sarcophagus",
@@ -24,6 +24,7 @@ const DESTRUCTIBLES := ["crate","barrel","chest","furniture","urn","sarcophagus"
 # Shared with the authored native sprite/material atlases. These are maximum
 # local half-extents in world units before rotation and .70 ground projection.
 const PROP_HALF := {
+	"cell_bars":Vector2(45,3.5),"chapel_pew":Vector2(34,12),"chapel_altar":Vector2(37,18),
 	"crate": Vector2(13,13), "barrel": Vector2(12,12), "chest": Vector2(11,17),
 	"furniture": Vector2(17,15), "urn": Vector2(11,11),
 	"sarcophagus": Vector2(28,15), "upright_sarcophagus": Vector2(10,12),
@@ -56,13 +57,14 @@ static func _roll(seed_value: int, floor_index: int, stream: int, attempt: int =
 	rng.seed = hash(Vector4i(seed_value, floor_index, stream + VERSION * 97, attempt))
 	return rng
 
-static func generate(seed_value: int, floor_index: int, progression := false, legacy_coffins := false, nine_floor := false, recovered_enemies := false) -> Dictionary:
+static func generate(seed_value: int, floor_index: int, progression := false, legacy_coffins := false, nine_floor := false, recovered_enemies := false, irregular := false) -> Dictionary:
 	if floor_index<0 or floor_index>=FLOOR_COUNT: return {}
 	# Beyond the original four floors there is no legacy interpretation.
 	nine_floor=nine_floor or floor_index>=LEGACY_FLOOR_COUNT
 	if nine_floor: progression=true
 	for attempt in (32 if nine_floor else 16):
-		var plan := _layout(_roll(seed_value, floor_index, 1, attempt))
+		var plan := _irregular_layout(_roll(seed_value,floor_index,81,attempt),floor_index) if irregular else _layout(_roll(seed_value, floor_index, 1, attempt))
+		if plan.is_empty():continue
 		_populate(plan, seed_value, floor_index, attempt,nine_floor)
 		if _valid(plan) and _add_wall_features(plan, _roll(seed_value, floor_index, 7, attempt)):
 			# A completely separate stream decorates the already accepted
@@ -155,8 +157,228 @@ static func _layout(rng: RandomNumberGenerator) -> Dictionary:
 		"route_alternates": top_openings if double_north else bottom_openings,
 	}
 
-static func _clear(p: Vector2, radius: float, walls: Array, rocks: Array) -> bool:
-	if not BOUNDS.grow(-radius).has_point(p):
+# Orthogonal room union: contiguous footprint, real exterior boundaries,
+# and explicit short branches rather than partitions inside one rectangle.
+# Coordinate changes and north/south branch lengths are seeded separately
+# from legacy generation so every visited legacy plan stays reproducible.
+static func _irregular_layout(rng:RandomNumberGenerator,depth:int)->Dictionary:
+	var left:=BOUNDS.position.x+20.
+	var right:=BOUNDS.end.x-20.
+	var top:=BOUNDS.position.y+26.+float(rng.randi_range(0,20))*2.
+	var hall_y:=BOUNDS.position.y+330.+float(rng.randi_range(0,30))*2.
+	var hall_end:=hall_y+220.+float(rng.randi_range(0,25))*2.
+	var bottom:=BOUNDS.end.y-22.-float(rng.randi_range(0,20))*2.
+	var special:=depth<3
+	var mirror:=rng.randf()<.5
+	var side_branch:=not special and rng.randf()<.32
+	var flip_vertical:=not special and rng.randf()<.5
+	var original_right:=right
+	if not special:
+		left+=float(rng.randi_range(0,40))*2.
+		right-=float(rng.randi_range(0,40))*2.
+		if side_branch:right-=276.
+	var chapel_w:=float(rng.randi_range(210,260))*2.
+	var cell_w:=330.
+	var nw_w:=chapel_w if not mirror else cell_w
+	var ne_w:=cell_w if not mirror else chapel_w
+	if not special:
+		nw_w=float(rng.randi_range(180,265))*2.
+		ne_w=float(rng.randi_range(180,265))*2.
+	var nw_top:=minf(hall_y-280.,top+float(rng.randi_range(0,15))*2.)
+	var ne_top:=minf(hall_y-280.,top+float(rng.randi_range(0,22))*2.)
+	var core:=Rect2(left,hall_y,right-left,hall_end-hall_y)
+	var nw_x:=left
+	if not special and not side_branch and rng.randf()<.4:nw_x+=float(rng.randi_range(40,66))*2.
+	var nw:=Rect2(nw_x,nw_top,nw_w,hall_y-nw_top)
+	var ne:=Rect2(right-ne_w,ne_top,ne_w,hall_y-ne_top)
+	if side_branch:
+		# A true side arm beyond a shorter core, not another cell in a
+		# rectangle: the eastern chamber attaches to the end of the hall.
+		var side_y:=hall_y+28.
+		ne=Rect2(right,side_y,original_right-right,hall_end-side_y)
+	var south_w:=minf(right-left-80.,float(rng.randi_range(300,430))*2.)
+	var south_x:=left if rng.randf()<.5 else right-south_w
+	if not special and rng.randf()<.55: south_x=clampf(left+float(rng.randi_range(80,140))*2.,left,right-south_w)
+	var south:=Rect2(south_x,hall_end,south_w,bottom-hall_end)
+	var regions:Array[Rect2]=[core,nw,ne,south]
+	var walls:=_perimeter_walls(regions)
+	var arches:Array[Rect2]=[]
+	var centers:Array[Vector2]=[nw.get_center(),ne.get_center(),core.get_center(),south.get_center(),Vector2(core.end.x-130. if south_x==left else core.position.x+130.,core.get_center().y)]
+	var special_rooms:Array[Dictionary]=[]
+	var special_props:Array[Dictionary]=[]
+	if special:
+		var chapel:=ne if mirror else nw
+		var cell:=nw if mirror else ne
+		var door:=chapel.get_center().x
+		_horizontal(walls,arches,hall_y,chapel.position.x,chapel.end.x,[door],57.)
+		special_rooms.append({"kind":"chapel","bounds":chapel,"entry":Vector2(door,hall_y)})
+		# Two banks of three pews face a raised sanctuary altar; preserve
+		# a generous middle aisle and wide perimeter approaches.
+		var altar_at:=Vector2(door,chapel.position.y+58.)
+		special_props.append(_prop("chapel_altar",0,altar_at,"chapel_altar",{},false))
+		for row in 3:
+			var y:=chapel.position.y+116.+float(row)*48.
+			for side in [-1,1]:
+				special_props.append(_prop("chapel_pew",4,Vector2(door+float(side)*91.,y),"chapel_pew_%d_%d"%[row,side],{},true))
+		# Three equal cells share an open corridor along their south faces.
+		# Each aperture is independently blocked by a destructible bar gate.
+		var bar_y:=cell.end.y-115.
+		for index in [1,2]:
+			var x:=cell.position.x+float(index)*110.
+			walls.append(Rect2(x-10.,cell.position.y,20.,bar_y-cell.position.y+10.))
+		var cells:Array[Rect2]=[]
+		for index in 3:
+			var x:=cell.position.x+55.+float(index)*110.
+			var region:=Rect2(x-45.,cell.position.y+10.,90.,bar_y-cell.position.y-10.)
+			cells.append(region)
+			var bars:=_prop("cell_bars",0,Vector2(x,bar_y),"cell_gate_%d"%index,{},true)
+			bars.special=true
+			special_props.append(bars)
+		special_rooms.append({"kind":"cell_block","bounds":cell,"cells":cells,"corridor":Rect2(cell.position.x+10.,bar_y+4.,cell.size.x-20.,cell.end.y-bar_y-4.)})
+		centers[0 if mirror else 1]=Vector2(cell.get_center().x,cell.end.y-62.)
+	else:
+		# Catacomb and cavern branches vary which throat narrows to a
+		# real arched corridor. Keep the remaining wings open and distinct.
+		var branch:=nw if side_branch or rng.randf()<.5 else ne
+		if walls.size()+2<=WALL_LIMIT:_horizontal(walls,arches,hall_y,branch.position.x,branch.end.x,[branch.get_center().x],60.)
+		if walls.size()+2<=WALL_LIMIT and rng.randf()<.7:
+			_horizontal(walls,arches,hall_end,south.position.x,south.end.x,[south.get_center().x],64.)
+	# Reflect lower-level layouts across the horizontal centre line:
+	# one northern stem and two southern arms is a distinct topology;
+	# gate selection still evaluates actual north-facing exterior faces.
+	if flip_vertical:
+		var axis:=BOUNDS.get_center().y*2.
+		for index in regions.size():
+			var r:Rect2=regions[index]
+			regions[index]=Rect2(r.position.x,axis-r.end.y,r.size.x,r.size.y)
+		for index in walls.size():
+			var r:Rect2=walls[index]
+			walls[index]=Rect2(r.position.x,axis-r.end.y,r.size.x,r.size.y)
+		for index in arches.size():
+			var r:Rect2=arches[index]
+			arches[index]=Rect2(r.position.x,axis-r.end.y,r.size.x,r.size.y)
+		for index in centers.size():centers[index].y=axis-centers[index].y
+		nw=regions[1]
+		ne=regions[2]
+		core=regions[0]
+		south=regions[3]
+	# Preserve the strict 15-wall registry. Compact and unused slots
+	# remain off-map sentinels, never geometry or navigable surfaces.
+	if walls.size()>WALL_LIMIT:return {}
+	while walls.size()<WALL_LIMIT:
+		walls.append(Rect2(-9000.-float(walls.size())*40.,-9000.,20.,20.))
+	var doors:Array=arches.map(func(a):return a.get_center())
+	# Distinct far ends of the public corridor, never inside a gated cell.
+	var entry:=Vector2(left+190.,core.get_center().y)
+	var exit:=Vector2(right-190.,core.get_center().y)
+	if not special:
+		entry=Vector2(nw.get_center().x,nw.get_center().y)
+		exit=Vector2(ne.get_center().x,ne.get_center().y)
+		if flip_vertical:
+			entry=Vector2(south.get_center().x,south.get_center().y)
+			exit=centers[4]
+	if rng.randf()<.5:
+		var a:=entry
+		entry=exit
+		exit=a
+	return {"irregular_v1":true,"floor_regions":regions,"outside":_outside_regions(regions),
+		"walls":walls,"arches":arches,"rooms":centers,"entry":entry,"exit":exit,
+		"doorways":doors,"route_alternates":[],"special_rooms":special_rooms,"special_props":special_props,
+		"camp_seed":south.get_center()}
+
+# Grid-coordinate subdivision of rectangle boundaries, then merge collinear
+# exposed runs. This works for either flush or inset branches with no internal
+# phantom walls or cracks at the point where a branch joins its parent.
+static func _perimeter_walls(regions:Array[Rect2])->Array[Rect2]:
+	var xs:Array[float]=[]
+	var ys:Array[float]=[]
+	for r:Rect2 in regions:
+		for x in [r.position.x,r.end.x]:
+			if not xs.has(x):xs.append(x)
+		for y in [r.position.y,r.end.y]:
+			if not ys.has(y):ys.append(y)
+	xs.sort()
+	ys.sort()
+	var result:Array[Rect2]=[]
+	for y:float in ys:
+		var opened:=false
+		var start:=0.
+		for i in range(xs.size()-1):
+			var x:float=(xs[i]+xs[i+1])*.5
+			var edge:=_in_regions(Vector2(x,y-1.),regions)!=_in_regions(Vector2(x,y+1.),regions)
+			if edge and not opened: start=xs[i]; opened=true
+			if opened and (not edge or i==xs.size()-2):
+				var end:float=xs[i+1] if edge else xs[i]
+				result.append(Rect2(start-10.,y-10.,end-start+20.,20.))
+				opened=false
+	for x:float in xs:
+		var opened:=false
+		var start:=0.
+		for i in range(ys.size()-1):
+			var y:float=(ys[i]+ys[i+1])*.5
+			var edge:=_in_regions(Vector2(x-1.,y),regions)!=_in_regions(Vector2(x+1.,y),regions)
+			if edge and not opened: start=ys[i]; opened=true
+			if opened and (not edge or i==ys.size()-2):
+				var end:float=ys[i+1] if edge else ys[i]
+				result.append(Rect2(x-10.,start-10.,20.,end-start+20.))
+				opened=false
+	return result
+
+static func _outside_regions(regions:Array[Rect2])->Array[Rect2]:
+	var xs:Array[float]=[BOUNDS.position.x,BOUNDS.end.x]
+	var ys:Array[float]=[BOUNDS.position.y,BOUNDS.end.y]
+	for r:Rect2 in regions:
+		for x in [r.position.x,r.end.x]:
+			if not xs.has(x):xs.append(x)
+		for y in [r.position.y,r.end.y]:
+			if not ys.has(y):ys.append(y)
+	xs.sort()
+	ys.sort()
+	var out:Array[Rect2]=[]
+	for y in range(ys.size()-1):
+		var start:=-1.
+		for x in range(xs.size()-1):
+			var box:=Rect2(xs[x],ys[y],xs[x+1]-xs[x],ys[y+1]-ys[y])
+			var outside:=not _in_regions(box.get_center(),regions)
+			if outside and start<0.:start=xs[x]
+			if start>=0. and (not outside or x==xs.size()-2):
+				var end:float=xs[x+1] if outside else xs[x]
+				out.append(Rect2(start,ys[y],end-start,ys[y+1]-ys[y]))
+				start=-1.
+	return out
+
+static func _in_regions(p:Vector2,regions:Array)->bool:
+	for r:Rect2 in regions:
+		if r.has_point(p):return true
+	return false
+
+static func inside_floor(plan:Dictionary,p:Vector2,radius:=0.)->bool:
+	var regions:Array=plan.get("floor_regions",[])
+	if regions.is_empty(): return BOUNDS.grow(-radius).has_point(p)
+	if radius<=0.:return _in_regions(p,regions)
+	for offset:Vector2 in [Vector2.ZERO,Vector2(-radius,-radius),Vector2(radius,-radius),Vector2(-radius,radius),Vector2(radius,radius)]:
+		if not _in_regions(p+offset,regions):return false
+	return true
+
+static func _special_reserved(plan:Dictionary,p:Vector2,radius:=0.)->bool:
+	for room:Dictionary in plan.get("special_rooms",[]):
+		var rect:Rect2=room.bounds
+		if rect.grow(radius).has_point(p):return true
+	return false
+
+static func exterior_gate(plan:Dictionary,sill:Vector2)->bool:
+	# Sill is on the south face; the wall is 20 world units thick.
+	# Every sampled point across the door width must face empty exterior
+	# to the north, and actual walkable dungeon to the south.
+	if not plan.get("irregular_v1",false):return true
+	for dx in [-26.,0.,26.]:
+		for distance in [26.,60.,120.,200.,300.]:
+			if inside_floor(plan,sill+Vector2(dx,-distance)):return false
+		if not inside_floor(plan,sill+Vector2(dx,15.)):return false
+	return true
+
+static func _clear(p: Vector2, radius: float, walls: Array, rocks: Array, plan:Dictionary={}) -> bool:
+	if not inside_floor(plan,p,radius):
 		return false
 	for wall: Rect2 in walls:
 		if wall.grow(radius).has_point(p):
@@ -169,7 +391,7 @@ static func _clear(p: Vector2, radius: float, walls: Array, rocks: Array) -> boo
 static func _site(center: Vector2, plan: Dictionary, used: Array, rng: RandomNumberGenerator, offset: float = 112.) -> Vector2:
 	for attempt in 32:
 		var p := (center + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(42., offset)).snapped(Vector2(2, 2))
-		if not _clear(p, 31., plan.walls, plan.rocks):
+		if not _clear(p, 31., plan.walls, plan.rocks,plan) or _special_reserved(plan,p,32.):
 			continue
 		var free := true
 		for point: Vector2 in used:
@@ -202,7 +424,7 @@ static func _populate(plan: Dictionary, seed_value: int, depth: int, attempt: in
 	plan.containers = []
 	plan.rocks = []
 	plan.breakables = []
-	plan.camp = plan.rooms[0] if plan.entry != plan.rooms[0] and plan.exit != plan.rooms[0] else plan.rooms[1]
+	plan.camp = plan.camp_seed if plan.get("irregular_v1",false) else (plan.rooms[0] if plan.entry != plan.rooms[0] and plan.exit != plan.rooms[0] else plan.rooms[1])
 	var used: Array = [plan.entry, plan.exit, plan.camp]
 	used.append_array(plan.doorways)
 	for index in plan.rooms.size():
@@ -276,7 +498,7 @@ static func _add_nine_enemies(plan:Dictionary,seed_value:int,depth:int,attempt:i
 		var p:Vector2=(room+Vector2.from_angle(rng.randf()*TAU)*rng.randf_range(42.,230.)).snapped(Vector2(2,2))
 		if p.distance_to(plan.entry)<215. or p.distance_to(plan.exit)<92. or p.distance_to(plan.camp)<100.: continue
 		if plan.doorways.any(func(q):return p.distance_to(q)<82.): continue
-		if not _clear(p,36.,plan.walls,plan.rocks): continue
+		if not _clear(p,36.,plan.walls,plan.rocks,plan) or _special_reserved(plan,p,30.): continue
 		if plan.props.any(func(prop):return _box_gap(prop_bounds(prop),p)<38.): continue
 		if plan.fixtures.any(func(fixture):return p.distance_to(fixture.position)<70. or p.distance_to(fixture.sill)<55.): continue
 		if plan.enemies.any(func(foe):return p.distance_to(foe.position)<76.): continue
@@ -315,11 +537,11 @@ static func _add_wall_features(plan: Dictionary, rng: RandomNumberGenerator) -> 
 		for x in range(int(wall.position.x) + 38, int(wall.end.x) - 30, 52):
 			var sill := Vector2(x, wall.end.y)
 			var approach := sill + Vector2(0, 29)
-			if not _clear(approach, 22., plan.walls, plan.rocks):
+			if not _clear(approach, 22., plan.walls, plan.rocks,plan):
 				continue
-			if not _clear(sill + Vector2(0, 12), 9., plan.walls, plan.rocks):
+			if not _clear(sill + Vector2(0, 12), 9., plan.walls, plan.rocks,plan):
 				continue
-			var occupied := false
+			var occupied := _special_reserved(plan,approach,10.)
 			for point: Vector2 in [plan.camp] + plan.containers.map(func(cache): return cache.position):
 				if point.distance_to(approach) < 70.:
 					occupied = true
@@ -333,6 +555,7 @@ static func _add_wall_features(plan: Dictionary, rng: RandomNumberGenerator) -> 
 		var distance := INF
 		var separation := 310. if kind == "exit" else 0.
 		for candidate: Dictionary in candidates:
+			if not exterior_gate(plan,candidate.sill):continue
 			var p: Vector2 = candidate.position
 			if separation > 0. and p.distance_to(plan.entry) < separation:
 				continue
@@ -384,7 +607,7 @@ static func _add_wall_features(plan: Dictionary, rng: RandomNumberGenerator) -> 
 		return false
 	# Keep existing wall-fixture IDs and add separate floor and stone candles.
 	for room: Vector2 in plan.rooms:
-		if room.distance_to(plan.camp) < 92. or not _clear(room, ROUTE_RADIUS, plan.walls, plan.rocks):
+		if room.distance_to(plan.camp) < 92. or not _clear(room, ROUTE_RADIUS, plan.walls, plan.rocks,plan) or _special_reserved(plan,room):
 			continue
 		if (plan.gates + plan.fixtures + plan.containers).any(func(feature): return room.distance_to(feature.position) < 88.):
 			continue
@@ -396,7 +619,7 @@ static func _add_wall_features(plan: Dictionary, rng: RandomNumberGenerator) -> 
 			continue
 		var boulder: Vector3 = plan.rocks[index]
 		var at := Vector2(boulder.x,boulder.y) + Vector2(0.,boulder.z+30.)
-		if not _clear(at, ROUTE_RADIUS, plan.walls, plan.rocks):
+		if not _clear(at, ROUTE_RADIUS, plan.walls, plan.rocks,plan) or _special_reserved(plan,at):
 			continue
 		if (plan.gates + plan.fixtures + plan.containers).any(func(feature): return at.distance_to(feature.position) < 72.):
 			continue
@@ -569,6 +792,9 @@ static func _box_gap(box: Rect2, point: Vector2) -> float:
 
 static func _freestanding(plan: Dictionary, box: Rect2) -> bool:
 	if not BOUNDS.grow(-1.).encloses(box): return false
+	if not inside_floor(plan,box.get_center(),0.) or _special_reserved(plan,box.get_center(),box.size.length()*.5):return false
+	for corner:Vector2 in [box.position,box.end,Vector2(box.position.x,box.end.y),Vector2(box.end.x,box.position.y)]:
+		if not inside_floor(plan,corner):return false
 	for wall: Rect2 in plan.walls:
 		if box.grow(PROP_WALL_CLEARANCE).intersects(wall): return false
 	return true
@@ -759,7 +985,7 @@ static func _player_prop_routes_ok(plan: Dictionary, grid: AStarGrid2D) -> bool:
 static func _add_dungeon_props(plan: Dictionary, seed_value: int, depth: int, attempt: int) -> void:
 	var rng := _roll(seed_value,depth,11,attempt)
 	var loot_rng := _roll(seed_value,depth,12,attempt)
-	plan.props=[]
+	plan.props=plan.get("special_props",[]).duplicate(true)
 	# IDs and loot are strictly preserved. Only the rare old object whose
 	# entire footprint cannot clear the masonry is relocated.
 	for cache: Dictionary in plan.containers:
@@ -962,7 +1188,13 @@ static func route_grid(plan: Dictionary, blocked_door := Vector2.INF, radius := 
 	# against every wall, rock and prop. Rect2's upper edge is exclusive.
 	var inner := _grid_region(grid,BOUNDS.grow(-radius))
 	grid.fill_solid_region(grid.region,true)
-	grid.fill_solid_region(inner,false)
+	if plan.has("floor_regions"):
+		for region:Rect2 in plan.floor_regions:
+			grid.fill_solid_region(_grid_region(grid,region),false)
+		# Footprint corners are already bounded by the authentic perimeter
+		# walls; its exterior remains entirely unavailable to pathfinding.
+	else:
+		grid.fill_solid_region(inner,false)
 	for wall: Rect2 in plan.walls:
 		grid.fill_solid_region(_grid_region(grid,wall.grow(radius)),true)
 	for rock: Vector3 in plan.rocks:
@@ -997,9 +1229,18 @@ static func _valid(plan: Dictionary) -> bool:
 	for wall: Rect2 in plan.walls:
 		if not wall.has_area():
 			return false
+	for prop:Dictionary in plan.get("special_props",[]):
+		var box:=prop_bounds(prop)
+		for point:Vector2 in [box.position,box.end,Vector2(box.position.x,box.end.y),Vector2(box.end.x,box.position.y)]:
+			if not inside_floor(plan,point):return false
+		if prop.kind!="cell_bars" and plan.walls.any(func(w):return box.grow(5.).intersects(w)):return false
 	var routes := route_grid(plan)
 	var start := cell_at(plan.entry)
 	var destinations := [plan.exit, plan.camp]
+	if plan.get("irregular_v1",false):
+		for room:Vector2 in plan.rooms:
+			var nearest:=nearest_cell(room,routes)
+			if not _route_reaches(routes,start,routes.get_point_position(nearest)):return false
 	for site: Dictionary in plan.enemies + plan.containers:
 		destinations.append(site.position)
 	for destination: Vector2 in destinations:

@@ -158,5 +158,5 @@ func advance(leader:Vector2,facing:Vector2,delta:float,valid:Callable)->void:
 func draw_actor(canvas:Control,actor:Dictionary)->void:
 	if actor.pose.is_empty(): return
 	var foot:Vector2=Vector2(actor.position).snapped(Vector2.ONE*PITCH)
-	canvas.draw_rect(Rect2(foot-Vector2(13,2),Vector2(26,5)),Color(0,0,0,.24))
+
 	canvas.draw_texture_rect(actor.pose.texture,Rect2(foot+Vector2(actor.pose.offset),actor.pose.size),false)

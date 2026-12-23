@@ -131,6 +131,7 @@ func run()->void:
 	var old:=Layout.generate(42,3,true,true)
 	var old_state:Dictionary=demo._state(3)
 	old_state.erase("nine_floor_v1")
+	old_state.erase("irregular_v1")
 	old_state.erase("coffin_pool_v2")
 	old_state.erase("plain_gear_pool_v1")
 	old_state.erase("recovered_enemy_pool_v1")

@@ -282,7 +282,7 @@ func _draw()->void:
 		var pixels:Image=preview_model.fine_pixels()
 		if preview_texture==null: preview_texture=ImageTexture.create_from_image(pixels)
 		else: preview_texture.update(pixels)
-	if not elderly: draw_rect(Rect2(player-Vector2(13,2),Vector2(26,5)),Color(0,0,0,.28))
+	if not elderly: ContactShadow.draw(self,player)
 	var lift:=8.*(1.-pow(2.*clampf(jump_left/jump_duration,0.,1.)-1.,4.)) if jump_left>0. else 0.
 	var foot:Vector2=(player-Vector2(0,lift)).snapped(Vector2(2,2))
 	if elderly: _elderly_shadow(foot)

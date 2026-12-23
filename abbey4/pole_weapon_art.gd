@@ -50,6 +50,53 @@ static func head_cells(item:String,tip:Vector2,direction:Vector2,swing_side:floa
 			if not result.has(at):result[at]=pigment
 	return result
 
+# Orthographic projection of steel in its real vertical cutting plane.
+# The haft direction and physical gravity axis are independently projected:
+# a front/back view naturally collapses the plate to its narrow thickness,
+# rather than rotating the cutting edge sideways in screen space.
+static func projected_head_cells(item:String,tip:Vector2,axis:Vector2,down:Vector2)->Dictionary:
+	var rows:Array=HALBERD_ROWS if item=="halberd" else AXE_ROWS
+	var forward:=0 if item=="halberd" else AXE_FORWARD
+	var result:Dictionary={}
+	var determinant:=axis.cross(down)
+	var minimum:=Vector2.INF
+	var maximum:=-Vector2.INF
+	for along in [float(forward)+.5,float(forward-rows.size())+.5]:
+		for across in [-float(AXIS_COLUMN)-.5,float(rows[0].length()-AXIS_COLUMN)-.5]:
+			var q:=tip+axis*float(along)+down*float(across)
+			minimum=minimum.min(q);maximum=maximum.max(q)
+	if absf(determinant)>.12:
+		for y in range(floori(minimum.y),ceili(maximum.y)+1):
+			for x in range(floori(minimum.x),ceili(maximum.x)+1):
+				var delta:=Vector2(x,y)-tip
+				var row:=roundi(float(forward)-delta.cross(down)/determinant)
+				var col:=roundi(float(AXIS_COLUMN)+axis.cross(delta)/determinant)
+				if row<0 or row>=rows.size() or col<0 or col>=rows[row].length():continue
+				var pigment:String=rows[row][col]
+				if pigment!=".":result[Vector2i(x,y)]=pigment
+	# Forward mapping retains fine diagonal points. In the truly axial
+	# views the front/back thickness is one narrow native steel edge.
+	for y in rows.size():
+		for x in rows[y].length():
+			var pigment:String=rows[y][x]
+			if pigment==".":continue
+			var at:=tip+axis*float(forward-y)+down*float(x-AXIS_COLUMN)
+			if absf(determinant)<=.12:
+				var q:=Vector2i(at.round())
+				result[q]=pigment
+				# The sleeve/socket is one narrow central strip; the steel
+				# cutting bevel has a little more physical thickness, visible
+				# at its lower end, instead of resembling a uniform sword.
+				if x>AXIS_COLUMN+2:
+					result[q+Vector2i(-1,0)]="t"
+					result[q+Vector2i(1,0)]="m" if pigment in ["l","h"] else "t"
+				elif not result.has(q+Vector2i(-1,0)):
+					result[q+Vector2i(-1,0)]="t"
+			else:
+				var q:=Vector2i(at.round())
+				if not result.has(q):result[q]=pigment
+	return result
+
 static func _shaft(image:Image,a:Vector2,b:Vector2,width:int) -> void:
 	var axis:=a.direction_to(b)
 	for i in ceili(a.distance_to(b)*2.)+1:

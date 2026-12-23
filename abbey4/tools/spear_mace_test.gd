@@ -64,7 +64,8 @@ func run()->void:
 							old.look.right_arm=shield if reflected else "sword"
 							old.look.left_arm="sword" if reflected else shield
 							old.render(clip,frame,heading,.12)
-							check(length>old.strike_grip.distance_to(old.strike_tip)*1.3,"Spear blade is not longer than sword")
+							var sword_length:=old.strike_grip.distance_to(old.strike_tip)
+							check(length>sword_length and length+Rig.POLE_BUTT_LENGTH>(sword_length+3.)*1.3,"Spear retains greater real forward reach and substantially greater total physical length despite its forward grip")
 							longest=maxf(longest,length)
 							shortest=minf(shortest,length)
 							var local:=mask_cell(r,r.strike_tip)

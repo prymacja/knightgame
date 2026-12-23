@@ -54,10 +54,10 @@
         32,
         32
       ],
-      "opaque_pixels": 204,
-      "ink_texels": 122,
-      "highlight_texels": 26,
-      "sha256_rgba": "bd389c14da6649e1c9c3a48825f0f109376964b4486c57ff06a6edab63d1ebb4"
+      "opaque_pixels": 109,
+      "ink_texels": 58,
+      "highlight_texels": 27,
+      "sha256_rgba": "a16f6441411c46405dd2a3ebab419b9bccaca7aba39428a292faf8f8196461a5"
     },
     {
       "id": "shield",
@@ -431,10 +431,10 @@
         32,
         32
       ],
-      "opaque_pixels": 393,
+      "opaque_pixels": 416,
       "ink_texels": 33,
-      "highlight_texels": 167,
-      "sha256_rgba": "312bd5b505b7a2ff1fc8bb582bacf2ef1cfb9a09845efe7e5f9d122f30b0db9e"
+      "highlight_texels": 299,
+      "sha256_rgba": "8f6c73d9a713445439632a5af5d90a2e6706126f5da344c342aab291ca643553"
     },
     {
       "id": "bandage",
