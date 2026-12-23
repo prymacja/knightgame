@@ -9,6 +9,7 @@ signal return_requested
 const Rig = preload("res://wardrobe.gd")
 const FemaleRig = preload("res://female_studio_rig.gd")
 const ElderlyRig = preload("res://elderly_studio_rig.gd")
+const HabitArt=preload("res://garment_art.gd")
 const Gear = preload("res://equipment_data.gd")
 const GOLD := Color("ceb17a")
 const COMPASS := ["East","South-east","South","South-west","West","North-west","North","North-east"]
@@ -126,8 +127,19 @@ func _layer_selector(parent:Control,id:String,words:String,target:RefCounted)->C
 	var selector:=LayerDropdown.new()
 	parent.add_child(selector)
 	var get_value:=func(key:String)->Variant:
+		if key=="habit_color":return HabitArt.habit_color(str(target.look.get("garment","")),target.look.get("habit_color","brown"))
+		if key=="garment":
+			var garment_id:=str(target.look.get("garment",""))
+			if target==model and HabitArt.habit(garment_id):return "habit"
+			if target==female_model and garment_id.begins_with("nun_habit"):return "nun_habit"
 		return _choice_value(key) if target==model else target.look.get(key)
 	var set_value:=func(key:String,value:Variant)->void:
+		if key=="habit_color":
+			target.look.habit_color=value
+			target.look.garment="habit" if target==model else "nun_habit"
+			return
+		if key=="garment" and value in ["habit","nun_habit"]:
+			target.look.habit_color=HabitArt.habit_color(str(target.look.get("garment","")),target.look.get("habit_color","brown"))
 		target.look[key]=value
 		if target==model:_update_layer_preview(key,value)
 	selector.setup(words,target,get_value,set_value)
@@ -324,7 +336,9 @@ func _ready() -> void:
 	right.add_child(female_clothes)
 	label(female_clothes,"III    /    Clothing",20,GOLD)
 	var fbody=_layer_selector(female_clothes,"female_body","Body",female_model)
-	fbody.add_group("garment",FemaleRig.GARMENTS.keys(),FemaleRig.GARMENTS.values(),"",false)
+	fbody.add_group("garment",["medieval_dress","nun_habit"],["Medieval dress","Nun habit"],"",false)
+	fbody.aliases["garment"]=["nun_habit_black","nun_habit_brown","nun_habit_white"]
+	fbody.add_palette("habit_color",Gear.HABIT_COLORS,["Black","Brown","White"],Gear.HABIT_DYES,"nun_habit")
 	fbody.add_dye(self,"Dress dye","cloth",FemaleRig.DRESS_SWATCHES)
 	fbody.add_group("apron",[false,true],["None","White apron"],false)
 	var fhead=_layer_selector(female_clothes,"female_head","Head",female_model)
@@ -348,8 +362,9 @@ func _ready() -> void:
 	mhead.add_group("head",head_outer,_gear_names(head_outer),"")
 	var mbody=_layer_selector(male_clothes,"male_body","Body",model)
 	var garments:Array=Gear.GARMENTS.duplicate()
-	if model.look.garment in Gear.LEGACY_GARMENTS: garments.append(model.look.garment)
 	mbody.add_group("garment",["","tunic"]+garments,["Loincloth","Tunic and boots"]+garments.map(func(id):return Gear.ITEMS[id].label),"")
+	mbody.aliases["garment"]=Gear.LEGACY_GARMENTS
+	mbody.add_palette("habit_color",Gear.HABIT_COLORS,["Black","Brown","White"],Gear.HABIT_DYES,"habit")
 	mbody.add_dye(self,"Tunic dye","cloth",Rig.BASIC_SWATCHES.cloth)
 	mbody.add_group("padding_layer",["","gambeson"],["None","Gambeson"],"")
 	mbody.add_dye(self,"Gambeson dye","padding",Rig.BASIC_SWATCHES.padding)

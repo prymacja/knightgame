@@ -18,7 +18,7 @@ const BASIC_SWATCHES := {
 }
 const DEFAULT := {
 	"skin":0,"hair":true,"beard":true,"hair_color":Color("50392b"),"beard_color":Color("50392b"),
-	"tunic":false,"garment":"","hood":"","coif_layer":"","padding_layer":"","mail_layer":"","hood_color":Color("625040"),"cloth":Color("68735b"),"padding":Color("b8a37e"),"steel":Color("969692"),
+	"tunic":false,"garment":"","habit_color":"brown","hood":"","coif_layer":"","padding_layer":"","mail_layer":"","hood_color":Color("625040"),"cloth":Color("68735b"),"padding":Color("b8a37e"),"steel":Color("969692"),
 	"chest":"chestplate","head":"helmet","surcoat":false,
 	"right_arm":"sword","left_arm":"shield","raise":0,"crest":"","plain_wooden_shield":false,"plain_surcoat":false
 }
@@ -708,15 +708,20 @@ func head() -> void:
 	if raised_hood:
 		part("hood opening "+kind+look.hood_color.to_html(),func():GarmentArt.hood_head(sheet,surface,origin,j,look.hood_color))
 
+# Resolve a dyed base garment only for pixel-generation/cache identity;
+# persisted and selector-facing garment IDs remain canonical.
+func garment_id()->String:
+	return GarmentArt.resolved_habit(str(look.garment),look.get("habit_color","brown"))
+
 func garment_limb(a:Vector2,b:Vector2,far:bool,plate:bool,lower:bool)->void:
-	if not plate and visible_chest() not in ["gambeson","mail"] and GarmentArt.special(look.garment):
-		GarmentArt.sleeve(sheet,surface,origin,a,b,look.garment,far,lower,j.torso.x)
+	if not plate and visible_chest() not in ["gambeson","mail"] and GarmentArt.special(garment_id()):
+		GarmentArt.sleeve(sheet,surface,origin,a,b,garment_id(),far,lower,j.torso.x)
 	else:
 		limb(a,b,far)
 
 func garment_hem()->void:
-	if GarmentArt.special(look.garment):
-		part("garment hem "+look.garment,func():GarmentArt.body(sheet,surface,origin,j,look.garment,true))
+	if GarmentArt.special(garment_id()):
+		part("garment hem "+garment_id(),func():GarmentArt.body(sheet,surface,origin,j,garment_id(),true))
 	else:
 		part("hem",func():coat("hem"),look.cloth,true)
 
@@ -1681,7 +1686,7 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 	var sleeve: Color=look.cloth if look.tunic else skin
 	if visible_chest()=="gambeson": sleeve=look.padding
 	elif visible_chest()=="mail": sleeve=look.steel.darkened(.28)
-	var name:="arm%s%s%s%s%s" % [side,raised,cover_pose,item,front]+str(look.garment)+visible_chest()+str(look.hood)
+	var name:="arm%s%s%s%s%s" % [side,raised,cover_pose,item,front]+str(garment_id())+visible_chest()+str(look.hood)
 	# Reflected NE shares canonical indices with ordinary NW. Keep the
 	# adjusted NW elbow/grip parts separate when handedness is swapped.
 	if northwest_heater(): name+="nw"
@@ -1763,7 +1768,7 @@ func rest_arm(side:int,front:bool,plate:bool,steel:Color,skin:Color)->void:
 	var sleeve:Color=look.cloth if look.tunic else skin
 	if visible_chest()=="gambeson": sleeve=look.padding
 	elif visible_chest()=="mail": sleeve=look.steel.darkened(.28)
-	var name:="rest arm"+str(side)+str(look.garment)+visible_chest()+str(look.hood)
+	var name:="rest arm"+str(side)+str(garment_id())+visible_chest()+str(look.hood)
 	part(name,func():
 		garment_limb(shoulder,elbow,not front,plate,false)
 		if plate and not has_hood_cape(): stamp(shoulder,PAULDRON,j.flip,1.,not front)
@@ -1822,8 +1827,8 @@ func rest_dress(joints:Dictionary)->void:
 	if bare: part("rest body",body,skin,true)
 	part("rest neck",func():stroke(j.torso,j.neck,"s",4),skin,true)
 	if look.tunic:
-		if GarmentArt.special(look.garment):
-			part("rest garment "+look.garment,func():GarmentArt.body(sheet,surface,origin,j,look.garment))
+		if GarmentArt.special(garment_id()):
+			part("rest garment "+garment_id(),func():GarmentArt.body(sheet,surface,origin,j,garment_id()))
 		else: part("rest tunic",func():coat("tunic"),look.cloth,true)
 	if has_padding(): part("rest quilt"+str(has_mail()),func():coat("gambeson"),look.padding,true)
 	if has_mail(): part("rest mail"+str(plate),func():coat("mail"))
@@ -1833,7 +1838,7 @@ func rest_dress(joints:Dictionary)->void:
 			stroke(j.torso+Vector2(0,-2),j.neck,"n",4),steel)
 	if look.surcoat:
 		part("rest surcoat"+str(look.get("plain_surcoat",false))+look.crest,func():coat("surcoat"),surcoat_dye(),true)
-	if not bare and (not plate or look.surcoat) and (not GarmentArt.special(look.garment) or look.surcoat or visible_chest()!=""):
+	if not bare and (not plate or look.surcoat) and (not GarmentArt.special(garment_id()) or look.surcoat or visible_chest()!=""):
 		part("rest belt",belt)
 	if has_hood_cape(): part("rest cowl"+look.hood+look.hood_color.to_html()+str(plate),func():GarmentArt.hood_cape(sheet,surface,origin,j,look.hood_color,look.hood=="hood_down",plate))
 	if lantern_mounted and rear:
@@ -1926,8 +1931,8 @@ func dress(joints: Dictionary) -> void:
 	# garment pigment is safe here: armor replaces opaque covered pixels,
 	# and the exposed skirt/hem naturally remains below a shorter cuirass.
 	if look.tunic:
-		if GarmentArt.special(look.garment):
-			part("garment body "+look.garment,func():GarmentArt.body(sheet,surface,origin,j,look.garment))
+		if GarmentArt.special(garment_id()):
+			part("garment body "+garment_id(),func():GarmentArt.body(sheet,surface,origin,j,garment_id()))
 		else: part("tunic",func():coat("tunic"),look.cloth,true)
 	if has_padding():
 		part("quilt stack "+str(has_mail()),func():coat("gambeson"),look.padding,true)
@@ -1943,7 +1948,7 @@ func dress(joints: Dictionary) -> void:
 			if front_r: arm(1,true,false,true)
 			if front_l: arm(-1,true,false,true)
 		part("surcoat"+("plain" if look.get("plain_surcoat",false) else look.crest)+str(mirror),func():coat("surcoat"),surcoat_dye(),true)
-	if not bare and (not plate or look.surcoat) and (not GarmentArt.special(look.garment) or look.surcoat or visible_chest()!=""): part("belt",belt)
+	if not bare and (not plate or look.surcoat) and (not GarmentArt.special(garment_id()) or look.surcoat or visible_chest()!=""): part("belt",belt)
 	if has_hood_cape():
 		part("hood cape "+look.hood+look.hood_color.to_html()+str(plate),func():GarmentArt.hood_cape(sheet,surface,origin,j,look.hood_color,look.hood=="hood_down",plate))
 	if lantern_mounted and rear:
@@ -1966,7 +1971,7 @@ func dress(joints: Dictionary) -> void:
 		# the camera. Draw it separately so it wraps around the rim.
 		var sleeve:Color=look.cloth if look.tunic else skin
 		depth_layer=SHIELD_LAYER
-		part("near shield arm"+str(plate)+nw_variant+str(look.garment)+visible_chest(),func():
+		part("near shield arm"+str(plate)+nw_variant+str(garment_id())+visible_chest(),func():
 			var shoulder:Vector2=j.torso+Vector2(-3,-1)
 			var elbow:Vector2=j.torso+Vector2(-7. if j.guard else -8.,4. if j.guard else 7.)
 			garment_limb(shoulder,elbow,false,plate,false)

@@ -128,12 +128,12 @@ func tinted(base:Color,level:int)->Color:
 	return Color(clampf(base.r*t,0.,1.),clampf(base.g*t,0.,1.),clampf(base.b*t,0.,1.))
 
 func is_nun()->bool:
-	return str(look.get("garment","")).begins_with("nun_habit_")
+	return str(look.get("garment","")).begins_with("nun_habit")
 
 
 func cloth_at(level:int)->Color:
 	if is_nun():
-		return GarmentArt.shade(str(look.garment).trim_prefix("nun_"),level)
+		return GarmentArt.shade(GarmentArt.resolved_habit(str(look.garment).trim_prefix("nun_"),look.get("habit_color","brown")),level)
 	return tinted(look.cloth,level)
 
 func segment(a:Vector2,b:Vector2,width:float,ramp:Array,far:bool,mat:Color,end_width:float=-1.)->void:

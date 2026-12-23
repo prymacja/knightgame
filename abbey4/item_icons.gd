@@ -24,6 +24,7 @@ var icons: Dictionary = {}
 
 var crest := ""
 var cloth := Color("68735b")
+var habit_color:="brown"
 var hood_color:=Color("625040")
 var configured := false
 var dynamic_icons: Dictionary = {}
@@ -33,15 +34,17 @@ func configure(style: Dictionary) -> void:
 	var next_crest := str(style.get("crest",""))
 	if Heraldry.resolve(next_crest)!=next_crest: next_crest=""
 	var next_cloth: Color = style.get("cloth",Color("68735b"))
+	var next_habit:=Garments.habit_color("habit",style.get("habit_color","brown"))
 	var next_hood: Color=style.get("hood_color",Color("625040"))
 	var next_key := 0
 	if not next_crest.is_empty():
 		next_key = hash(Heraldry.design(next_crest).inventory_shield.get_data())
-	if next_crest!=crest or next_cloth!=cloth or next_hood!=hood_color or next_key!=design_key or not configured:
+	if next_crest!=crest or next_cloth!=cloth or next_hood!=hood_color or next_habit!=habit_color or next_key!=design_key or not configured:
 		dynamic_icons.clear()
 	crest=next_crest
 	cloth=next_cloth
 	hood_color=next_hood
+	habit_color=next_habit
 	design_key=next_key
 	configured=true
 
@@ -58,6 +61,10 @@ func icon(item: String,lantern_lit:=true) -> Texture2D:
 		if not dynamic_icons.has("hood_up"):
 			dynamic_icons["hood_up"]=ImageTexture.create_from_image(Garments.hood_icon(hood_color,false))
 		return dynamic_icons["hood_up"]
+	if item=="habit":
+		var key:="habit_"+habit_color
+		if not icons.has(key):icons[key]=ImageTexture.create_from_image(Garments.icon_image(key))
+		return icons[key]
 	if Garments.special(item) or item=="mitre":
 		if not icons.has(item): icons[item]=ImageTexture.create_from_image(Garments.icon_image(item))
 		return icons[item]

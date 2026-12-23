@@ -2,9 +2,11 @@ extends RefCounted
 
 signal changed
 
-const GARMENTS := ["cassock","habit_black","habit_brown","habit_white","bishop_vestments","tattered_robes"]
+const GARMENTS := ["cassock","habit","bishop_vestments","tattered_robes"]
+const HABIT_COLORS := ["black","brown","white"]
+const HABIT_DYES := ["45423d","69503a","a49980"]
 # Saved test-era variants remain equippable and owned; new robe stock is hoodless.
-const LEGACY_GARMENTS := ["habit_black_down","habit_brown_down","habit_white_down"]
+const LEGACY_GARMENTS := ["habit_black","habit_brown","habit_white","habit_black_down","habit_brown_down","habit_white_down"]
 const HOODS := ["hood_up","hood_down"]
 const HEAD_BASE := HOODS+["cap"]
 const HEAD_TOP := ["helmet","reinforced_helm","nasal","mitre"]
@@ -14,6 +16,7 @@ const DEFAULT_HOOD_COLOR:=Color("625040")
 const ITEMS := {
 	"tunic": {"label": "Belted tunic", "slot": "under", "price": 3, "description": "Long sleeves, leather boots and belt."},
 	"cassock": {"label":"Priestly cassock","slot":"under","price":4,"description":"Black cassock with a cross pendant."},
+	"habit": {"label":"Monk's habit","slot":"under","price":3,"description":"Wool habit with knotted cord."},
 	"habit_black": {"label":"Monk's habit (black)","slot":"under","price":3,"description":"Black wool habit with knotted cord."},
 	"habit_brown": {"label":"Monk's habit (brown)","slot":"under","price":3,"description":"Brown wool habit with knotted cord."},
 	"habit_white": {"label":"Monk's habit (white)","slot":"under","price":3,"description":"Undyed wool habit with knotted cord."},
@@ -174,6 +177,7 @@ func equip_studio(look: Dictionary) -> bool:
 	body.assign(next)
 	for key in ["skin","hair","beard","hair_color","beard_color","cloth","padding","steel"]:
 		if look.has(key): appearance[key]=look[key]
+	if garment=="habit":appearance.habit_color=look.get("habit_color","brown")
 	appearance.hood_color=look.get("hood_color",appearance.get("hood_color",DEFAULT_HOOD_COLOR))
 	return true
 

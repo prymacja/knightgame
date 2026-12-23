@@ -11,6 +11,8 @@ var controls:Dictionary={}
 var groups:Dictionary={}
 var dyers:Dictionary={}
 var quick_dyers:Dictionary={}
+var aliases:Dictionary={}
+var palettes:Dictionary={}
 var target:RefCounted
 var getter:Callable
 var setter:Callable
@@ -84,6 +86,52 @@ func add_group(key:String,values:Array,names:Array,empty:Variant,allow_empty:=tr
 		controls[key][value]=b
 	refresh()
 
+# Three exact native dye palettes, not a resampled sprite or unrestricted
+# tint. These options are shown only for the corresponding base garment.
+func add_palette(key:String,values:Array,names:Array,pigments:Array,garment:String)->void:
+	groups[key]={"values":values,"empty":"","allow_empty":false}
+	controls[key]={}
+	var strip:=HBoxContainer.new()
+	var label:=Label.new()
+	label.text="Habit dye"
+	label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	strip.add_child(label)
+	for i in values.size():
+		var value:Variant=values[i]
+		var b:=Button.new()
+		b.toggle_mode=true
+		b.tooltip_text=str(names[i])
+		b.custom_minimum_size=Vector2(34,30)
+		var pigment:=Color(pigments[i])
+		for state in ["normal","hover","pressed","hover_pressed","focus"]:
+			var style:=Menu.pointed_compact(pigment,Menu.GOLD if state!="normal" else pigment.darkened(.25))
+			style.set_content_margin_all(0.)
+			b.add_theme_stylebox_override(state,style)
+		b.pressed.connect(func():select_layer(key,value))
+		strip.add_child(b)
+		controls[key][value]=b
+	content.add_child(strip)
+	var quick:=HBoxContainer.new()
+	quick.add_theme_constant_override("separation",2)
+	var quick_buttons:Dictionary={}
+	for i in values.size():
+		var value:Variant=values[i]
+		var b:=Button.new()
+		b.toggle_mode=true
+		b.tooltip_text=str(names[i])
+		b.custom_minimum_size=Vector2(24,30)
+		var pigment:=Color(pigments[i])
+		for state in ["normal","hover","pressed","hover_pressed","focus"]:
+			var style:=Menu.pointed_compact(pigment,Menu.GOLD if state!="normal" else pigment.darkened(.25))
+			style.set_content_margin_all(0.)
+			b.add_theme_stylebox_override(state,style)
+		b.pressed.connect(func():select_layer(key,value))
+		quick.add_child(b)
+		quick_buttons[value]=b
+	add_child(quick)
+	palettes[key]={"row":strip,"garment":garment,"quick":quick,"quick_buttons":quick_buttons}
+	refresh()
+
 func add_dye(studio:Control,words:String,key:String,swatches:Array)->void:
 	studio.color_row(content,words,key,swatches,target)
 	var dye_row:Control=content.get_child(-1)
@@ -116,7 +164,7 @@ func current_value(key:String)->Variant:
 	return getter.call(key)
 
 func select_layer(key:String,value:Variant)->void:
-	if not groups.has(key) or value not in groups[key]["values"]:return
+	if not groups.has(key) or (value not in groups[key]["values"] and value not in aliases.get(key,[])):return
 	setter.call(key,value)
 	refresh()
 	changed.emit()
@@ -126,6 +174,16 @@ func refresh()->void:
 		var active:Variant=current_value(key)
 		for value in controls[key]:
 			controls[key][value].set_pressed_no_signal(active==value)
+	var palette_on:=false
+	for key in palettes:
+		var palette:Dictionary=palettes[key]
+		var active:bool=current_value("garment")==palette.garment
+		palette_on=palette_on or active
+		palette.row.visible=active
+		palette.quick.visible=active
+		for value in palette.quick_buttons:palette.quick_buttons[value].set_pressed_no_signal(current_value(key)==value)
+	if quick_dyers.has("cloth"):quick_dyers["cloth"].visible=not palette_on
+	if dyers.has("cloth"):dyers["cloth"].get_parent().visible=not palette_on
 	for key in dyers:
 		dyers[key].color=target.look[key]
 	for key in quick_dyers:quick_dyers[key].color=target.look[key]

@@ -475,7 +475,7 @@ static func _prop_loot(kind: String, depth: int, rng: RandomNumberGenerator) -> 
 const LEGACY_CHEST_GEAR := ["sword","mace","spear","mail","chestplate","reinforced_cuirass","reinforced_helm","nasal","plain_shield","plain_wooden_shield","lantern"]
 const CHEST_GEAR := LEGACY_CHEST_GEAR+["round_wooden_shield"]
 const CHEST_PREMIUM := ["reinforced_cuirass","reinforced_helm","mail","chestplate","nasal"]
-const WARDROBE_CLOTHING := ["tunic","plain_surcoat","cassock","habit_brown","habit_black","habit_white","hood_up","cap"]
+const WARDROBE_CLOTHING := ["tunic","plain_surcoat","cassock","habit","hood_up","cap"]
 const GEMS := ["amber","amethyst","ruby","emerald","diamond"]
 
 static func revised_prop_loot(kind:String,depth:int,rng:RandomNumberGenerator,locked:=false,round_shield_pool:=false)->Dictionary:

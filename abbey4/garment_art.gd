@@ -2,7 +2,7 @@ extends RefCounted
 
 ## Native (one texel per game sprite pixel) authored ecclesiastical and
 ## mendicant clothes. Planes are softly broken by sparse stitches/dither.
-const IDS := ["cassock","habit_black","habit_brown","habit_white","bishop_vestments","tattered_robes","habit_black_down","habit_brown_down","habit_white_down"]
+const IDS := ["habit","cassock","habit_black","habit_brown","habit_white","bishop_vestments","tattered_robes","habit_black_down","habit_brown_down","habit_white_down"]
 const PALETTES := {
 	"cassock": ["262423","383530","49453f","605b50","7b7160"],
 	"habit_black": ["211f1e","32302d","45423d","5b564b","716959"],
@@ -26,13 +26,22 @@ static func special(id:String)->bool:
 	return id in IDS
 
 static func habit(id:String)->bool:
-	return id.begins_with("habit_")
+	return id=="habit" or id.begins_with("habit_")
 
 static func hood_down(id:String)->bool:
 	return habit(id) and id.ends_with("_down")
 
 static func base_id(id:String)->String:
-	return id.trim_suffix("_down")
+	return "habit_brown" if id=="habit" else id.trim_suffix("_down")
+
+static func habit_color(id:String,stored:Variant="brown")->String:
+	var choice:=str(stored)
+	for dye in ["black","brown","white"]:
+		if id.contains("habit_"+dye):return dye
+	return choice if choice in ["black","brown","white"] else "brown"
+
+static func resolved_habit(id:String,stored:Variant="brown")->String:
+	return "habit_"+habit_color(id,stored) if id=="habit" else id
 
 static func shade(id:String,t:int)->Color:
 	return Color(PALETTES[base_id(id)][clampi(t,0,4)])
