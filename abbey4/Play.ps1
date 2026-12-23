@@ -157,6 +157,7 @@ try {
         Invoke-GodotCheck 'Isolated Sprite Studio sandbox and save isolation check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/studio_save.gd') 'Sprite Studio isolation audit 29 checks; failures 0'
         Invoke-GodotCheck 'Elderly Studio right-hand cane and directional shuffle check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/elderly_studio_test.gd') 'Elderly studio audit:'
         Invoke-GodotCheck 'Female Studio body and eight-direction dress check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/female_studio_test.gd') 'Female studio audit failures 0'
+        Invoke-GodotCheck 'Female apron veil cowl habit and pendant layer check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/female_clothing_test.gd') '0 failures'
         Invoke-GodotCheck 'Female hairstyles and cardinal limb audit' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/female_hair_test.gd') 'Female hair audit failures 0'
         Invoke-GodotCheck 'Character Creator medieval bowl and tonsure audit' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/creator_bowl_hair_test.gd') 'Creator bowl hair audit:'
         Invoke-GodotCheck 'Layered Sprite Studio selection check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/studio_layers_test.gd') 'failures 0'

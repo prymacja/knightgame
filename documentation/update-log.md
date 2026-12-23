@@ -2,6 +2,10 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-23T17:31:00+01:00
+
+Female Studio wardrobe now supports white rectangular waist-tied apron, dyeable lined veil, raised/lowered dyeable cowl, and black/brown/white nun habit with flared sleeves, rope belt and Christian pendant. Hood-up fully occludes every hair length/braid, the veil layers over the cowl, its lining remains white, and the pendant stays visible atop the apron. All eight headings and Walk/Pray clips share native material/pigment masks and are available in isolated Studio Test. Pointed compact color swatches now used in Sprite Studio. Female clothing actual audit 22/22, original female 7/7 and hairstyle native audit 11/11; live player and inventory unchanged.
+
 ## 2026-12-23T17:29:00+01:00
 
 Completed the pointed-control audit beyond standalone buttons: Name, Cognomen, world seed and patron search inputs, all normal/read-only/focus styles, Settings and Heraldry tabs, selector highlights, dropdown hover rows, Heraldry color swatches, and enemy-spawn cards now share the pointed look. Added a 16x13 native compact shape with four-pixel taper and 10-logical-pixel tiled nine-patch margins instead of compressing the taller button mask. Preserve flat unornamented centers, exact 2x2 logical texels, existing fonts and state colors. Retain the intentionally rectangular inventory cells, window panels and slider tracks. Shared theme 38/38 headless and actual, 58/58 actual resize/fullscreen, Creator patronage 0 failures.
