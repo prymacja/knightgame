@@ -229,6 +229,27 @@ func advance_preview(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->vo
 		pose_frame=floori(elapsed*3.)%4
 	queue_redraw()
 
+func _elderly_shadow_at(center:Vector2,radius:Vector2,opacity:float)->void:
+	# Pixel-grid shadow with staggered feathered edges. Each planted boot
+	# has a distinct dark contact; cane tip gets its own small contact.
+	var p:=center.snapped(Vector2(2,2))
+	for y in range(-ceili(radius.y),ceili(radius.y)+1):
+		for x in range(-ceili(radius.x),ceili(radius.x)+1):
+			var q:=Vector2(x,y)
+			var d:float=(q/radius).length()
+			if d>1.: continue
+			draw_rect(Rect2(p+q*2.-Vector2.ONE,Vector2(2,2)),Color(0,0,0,opacity*(.55 if d>.72 else 1.)))
+
+func _elderly_shadow(foot:Vector2)->void:
+	var j:Dictionary=preview_model.joints
+	_elderly_shadow_at(foot,Vector2(5.,2.),.15)
+	for side:int in [-1,1]:
+		var ground:Vector2=j.get("ground_%d"%side,Vector2.ZERO)
+		var planted:bool=j.get("planted_%d"%side,true)
+		_elderly_shadow_at(foot+ground*2.,Vector2(1.7,1.),.24 if planted else .09)
+	if j.get("cane_planted",false):
+		_elderly_shadow_at(foot+Vector2(j.cane_tip)*2.,Vector2(1.,.75),.36)
+
 func _draw()->void:
 	if preview_model==null or size.x<=0. or size.y<=0.: return
 	var scale_factor:=size/TEST_EXTENT
@@ -241,9 +262,10 @@ func _draw()->void:
 		var pixels:Image=preview_model.fine_pixels()
 		if preview_texture==null: preview_texture=ImageTexture.create_from_image(pixels)
 		else: preview_texture.update(pixels)
-	draw_rect(Rect2(player-Vector2(13,2),Vector2(26,5)),Color(0,0,0,.28))
+	if not elderly: draw_rect(Rect2(player-Vector2(13,2),Vector2(26,5)),Color(0,0,0,.28))
 	var lift:=8.*(1.-pow(2.*clampf(jump_left/jump_duration,0.,1.)-1.,4.)) if jump_left>0. else 0.
 	var foot:Vector2=(player-Vector2(0,lift)).snapped(Vector2(2,2))
+	if elderly: _elderly_shadow(foot)
 	var dest:=Rect2(foot-Vector2(preview_model.ANCHOR)*2.,Vector2(preview_model.art.get_size())*2.)
 	if attack_left>0. and not civilian and active_weapon!="torch":
 		var fade:=1.-smoothstep(.705,1.,_attack_phase())

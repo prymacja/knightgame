@@ -55,6 +55,28 @@ const LONG_HAIR := [
 	"...32.21...........12.1...",
 	"...2...............1......",
 ]
+# Portrait-only medieval bowl cut: rounded, dense crown, combed-down
+# clustered locks and a blunt brow-length fringe with slight uneven tips.
+# Identical side profile/line for the tonsure; its crown exposes shaved skin.
+const BOWL_HAIR := [
+	"........2334433221........",
+	".....1233445554433211.....",
+	"....123445554443322221....",
+	"...12445555444333222321...",
+	"..1234555444322333343211..",
+	".123455443332223333322211.",
+	".123444432343233323333211.",
+	".123443232343233323332211.",
+	".123342232332232232332211.",
+	".122332.............23211.",
+	".12231..............23211.",
+	".1221................2211.",
+]
+# Shaved crown aperture in the same native plate; an oval when seen from
+# above the brow, leaving the full front fringe/side band intact.
+const TONSURE_OPEN := [7,8,8,8,7,6,4]
+const BOWL_HAIR_LIGHT := [.42,.59,.79,1.00,1.21]
+const BOWL_HAIR_SHADE := [.34,.50,.66,.82,.98]
 const LONG_HAIR_LIGHT := [.32,.53,.73,.96,1.18]
 const LONG_HAIR_SHADE := [.30,.46,.60,.77,.94]
 const FACE_WIDTHS := [3,6,8,9,10,10,11,11,11,11,11,11,11,11,10,10,10,10,10,9,9,9,8,8,7,6,5,3]
@@ -521,6 +543,12 @@ static func portrait_pigment(selected: Dictionary,x: int,y: int) -> Color:
 	# The extra final row is exclusively for the two tapered hair tips.
 	if y>=31: return Color.TRANSPARENT
 	var d:=absi(2*x+1)/2
+	var tonsure_shaved:bool=selected.hairstyle=="tonsure" and y<TONSURE_OPEN.size() and d<TONSURE_OPEN[y]
+	if selected.hairstyle in ["short","tonsure"] and y<BOWL_HAIR.size() and not tonsure_shaved:
+		var tone:=int(BOWL_HAIR[y].substr(x+13,1))
+		if tone>0:
+			var intensity:float=BOWL_HAIR_LIGHT[tone-1] if x<0 else BOWL_HAIR_SHADE[tone-1]
+			return hair*Color(intensity,intensity,intensity,1)
 	var w:int=FACE_WIDTHS[mini(y,27)]
 	var dist:=w-d
 	var ear:=y>=12 and y<=17 and d==11
@@ -540,10 +568,9 @@ static func portrait_pigment(selected: Dictionary,x: int,y: int) -> Color:
 	if (y==21 and d<4) or (y==23 and d<3): t=.32
 	if ear: t=.55 if y%3 else .35
 	if selected.hairstyle=="shaved" and y<5: c=c.lerp(hair,.24)
-	var crown:bool=selected.hairstyle=="short" and (y<5+(x+14)%3 or (dist<=2 and y<13))
-	var fringe:bool=selected.hairstyle=="tonsure" and ((dist<=2 and y>=4 and y<12) or (y==6 and d<=9))
+	if tonsure_shaved: c=c.lerp(hair,.085)
 	var stubble:bool=selected.beard!="none" and y>=18 and (y>=24 or (dist<=2 and y>=18) or (y==20 and d<5))
-	if crown or fringe or beard or stubble:
+	if beard or stubble:
 		c=hair
 		t=(.82 if x<0 else .55)+.13*posmod(x*3+y/4,3)
 		if y>19: t*=.75

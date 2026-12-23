@@ -27,6 +27,7 @@ func run()->void:
 	var minheight:=100
 	var maxheight:=0
 	var idle_heads:Dictionary={}
+	var separated:=true
 	for heading in range(8):
 		var walk_frames:Dictionary={}
 		var idle_frames:Dictionary={}
@@ -41,6 +42,19 @@ func run()->void:
 			minheight=mini(minheight,box.size.y)
 			maxheight=maxi(maxheight,box.size.y)
 			valid=valid and box.position.y>adult_top+3 and box.size.x<=30 and box.size.y in range(21,36)
+			if heading in [2,6]:
+				var foot_a:Vector2=old.joints["foot_-1"]
+				var foot_b:Vector2=old.joints["foot_1"]
+				separated=separated and absf(foot_a.x-foot_b.x)>=5.
+				var a:Vector2i=Elderly.ANCHOR+Vector2i(foot_a.round())
+				var b:Vector2i=Elderly.ANCHOR+Vector2i(foot_b.round())
+				separated=separated and old.pixels.get_pixelv(a).a>.5 and old.pixels.get_pixelv(b).a>.5
+				# At least a clear central lower-leg texel exposes the gap.
+				var middle_x:=roundi((foot_a.x+foot_b.x)*.5)
+				var gap:=false
+				for y in range(-4,1):
+					gap=gap or old.pixels.get_pixelv(Elderly.ANCHOR+Vector2i(middle_x,y)).a==0.
+				separated=separated and gap
 			var cane_count:=0
 			for y in range(box.position.y,box.end.y):
 				for x in range(box.position.x,box.end.x):
@@ -70,9 +84,31 @@ func run()->void:
 	check(valid,"All 96 native poses fit and are shorter than adult, with exact material-alpha support (%d–%d native pixels)"%[minheight,maxheight])
 	check(distinct and idle_heads.size()==8,"Eight headings, distinct shuffle frames and visible idle breathing")
 	check(cane_valid,"Right-hand cane supported and planted/lifted consistently in every heading")
+	check(separated,"Both cardinal legs have separate planted foot pixels and visible lower-leg gap")
 	var image:=atlas.duplicate() as Image
 	image.resize(image.get_width()*3,image.get_height()*3,Image.INTERPOLATE_NEAREST)
 	check(image.save_png(OS.get_temp_dir().path_join("elderly-studio-atlas.png"))==OK,"Real generated native contact sheet")
+	var styles:=Elderly.hairstyles()
+	var hairstyles:=Image.create_empty(8*44,styles.size()*40,false,Image.FORMAT_RGBA8)
+	var distinct_hair:=true
+	var hair_materials:=true
+	for heading in range(8):
+		var hashes:Dictionary={}
+		var row:=0
+		for style:String in styles:
+			old.look.hairstyle=style
+			old.render("Idle",0,heading)
+			hashes[hash(old.pixels.get_data())]=true
+			var box:=old.pixels.get_used_rect()
+			for y in range(box.position.y,box.end.y):
+				for x in range(box.position.x,box.end.x):
+					hair_materials=hair_materials and old.pixels.get_pixel(x,y).a==old.relief.get_pixel(x,y).a
+			hairstyles.blit_rect(old.pixels,Rect2i(Elderly.ANCHOR-Vector2i(22,34),Vector2i(44,40)),Vector2i(heading*44,row*40))
+			row+=1
+		distinct_hair=distinct_hair and hashes.size()==styles.size()
+	check(styles.size()==10 and distinct_hair and hair_materials,"Ten distinct male/female hairstyles in every facing with matching material support")
+	hairstyles.resize(hairstyles.get_width()*3,hairstyles.get_height()*3,Image.INTERPOLATE_NEAREST)
+	check(hairstyles.save_png(OS.get_temp_dir().path_join("elderly-hairstyles.png"))==OK,"Native hairstyle contact sheet")
 	var studio:=Studio.new()
 	root.add_child(studio)
 	await process_frame
@@ -93,6 +129,35 @@ func run()->void:
 	studio.direction.select(0)
 	studio._process(0.)
 	await capture("elderly-studio-idle.png")
+	var hair_picker:OptionButton
+	for node in studio.elderly_figure.find_children("*","OptionButton",true,false):
+		if node.item_count==styles.size(): hair_picker=node
+	check(is_instance_valid(hair_picker),"Actual Elderly hairstyle dropdown includes both style families")
+	if is_instance_valid(hair_picker):
+		hair_picker.select(styles.keys().find("waist_braided"))
+		hair_picker.item_selected.emit(hair_picker.selected)
+	studio.heading=2
+	studio.direction.select(2)
+	studio._process(0.)
+	await capture("elderly-studio-south-braid.png")
+	studio.heading=6
+	studio.direction.select(6)
+	studio._process(0.)
+	await capture("elderly-studio-north-braid.png")
+	check(studio.elderly_model.look.hairstyle=="waist_braided","Elderly style selection updates the actual rig")
+	# Drive the actual preview Canvas GUI, not private angle setters.
+	var direction_pass:=true
+	for h in range(8):
+		var origin:Vector2=studio.image.position+Vector2(Elderly.ANCHOR)*2.*studio.image.scale-Vector2(0.,30.*studio.image.scale.y)
+		var aim:=InputEventMouseMotion.new()
+		aim.position=studio.preview_stage.get_global_transform_with_canvas()*(origin+Vector2.from_angle(h*TAU/8.)*96.)
+		aim.global_position=aim.position
+		aim.relative=Vector2(2,2)
+		root.push_input(aim,true)
+		await process_frame
+		direction_pass=direction_pass and studio.heading==h and studio.direction.selected==h
+	check(direction_pass,"Actual mouse motion steers all eight headings and synchronizes direction picker")
+
 	var area:=Area.new()
 	area.configure_preview(studio.active_preview_model(),studio.body_type,{})
 	root.add_child(area)
@@ -104,6 +169,8 @@ func run()->void:
 	area.advance_preview(1./60.,Vector2.ZERO,true,true)
 	check(area.pose_clip=="Idle" and area.attack_left==0. and not area.guard_held,"Elderly rests without combat, guard or special motions")
 	await capture("elderly-studio-test-idle.png")
+	area.preview_model.render(area.pose_clip,area.pose_frame,posmod(roundi(area.facing.angle()*8./TAU),8),area.elapsed)
+	check(area.preview_model.joints.has("ground_-1") and area.preview_model.joints.has("ground_1") and area.preview_model.joints.cane_planted,"Test draw uses planted foot/cane ground anchors for shadow")
 	area.queue_free()
 	await process_frame
 	studio._set_body_type("female")

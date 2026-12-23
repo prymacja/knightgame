@@ -1,0 +1,7 @@
+# Female Studio hair and directional silhouettes
+
+Six hair choices share the native directional LongHair painter in abbey4/long_hair_art.gd: shoulder-length, mid-torso, waist-length, and the same three lengths braided. It uses native head/strand/pleat plates rather than scaling a finished sprite, separate hair material, no antialiasing and a five-swatch palette including warm vivid orange-red. The separate elderly rig can use the same style keys and painter. Face openings stay visible from the front and profiles; loose and braided strands attach to the hair cap in every direction and both gait extremes. Female no longer offers the shaved hairstyle.
+
+The female figure uses a true paired arm solution on north/south cardinal views: both sleeves sit at the same depth and the opposite walk phases mirror anatomically rather than hiding one arm under the torso. Rear diagonal views consume the north-facing back bodice treatment; no front buckle or bust planes are exposed. These changes remain Studio-only.
+
+female_hair_test.gd audits 96 style/heading/motion frames, material-alpha, visible faces, six style lengths, braided differences, 144 native hair connectivity cases, paired cardinal arm silhouettes, all rear bodices, actual selector items and the orange swatch. Contact sheets display the actual rig poses with columns E, SE, S, SW, W, NW, N, NE and rows shoulder, mid-torso, waist, shoulder braid, mid-torso braid, waist braid.

@@ -4,6 +4,9 @@ extends RefCounted
 # changing camera heading; the right hand always supports the wooden cane.
 const ANCHOR:=Vector2i(72,90)
 const MOTIONS:={"Walk":8,"Idle":4}
+const LongHair=preload("res://long_hair_art.gd")
+const MALE_HAIRSTYLES:={"thinning":"Thinning","bald":"Bald","short":"Bowl cut","tonsure":"Tonsure"}
+const HAIR_SWATCHES=LongHair.SWATCHES
 const CLOTH_SWATCHES:=["67684a","625443","514c56","755443"]
 const SKIN:=[Color("c19d81"),Color("986747"),Color("644334")]
 const WOOD:=[Color("33271d"),Color("674731"),Color("94704a"),Color("b89a67")]
@@ -19,7 +22,7 @@ const FRONT:=["..hhh..",".h333h.","h33333h","h12121h","h23232h",".22222.","..111
 const SIDE:=["..hhh..",".h333h.","hh3333.","hh32133",".h2333.",".h2222.","..111.."]
 const QUARTER:=["..hhh..",".h333h.","hh3333.","h31213h","h23322.",".h2222.","..111.."]
 const BACK:=["..hhh..",".hh33h.","hHHHHhh","hHHHHhh","hHHhHhh",".hhhhh.","..111.."]
-var look:={"skin":0,"cloth":Color("67684a")}
+var look:={"skin":0,"cloth":Color("67684a"),"hairstyle":"thinning","hair_color":Color("aaa59a")}
 var pixels:=Image.create_empty(144,162,false,Image.FORMAT_RGBA8)
 var relief:=Image.create_empty(144,162,false,Image.FORMAT_RGBA8)
 var art:=ImageTexture.create_from_image(pixels)
@@ -63,23 +66,45 @@ func segment(a:Vector2,b:Vector2,radius:float,colors:Array,mat:Color,dark:=false
 			if posmod(x*11+y*7,29)==0: shade=maxi(0,shade-1)
 			dot(p,colors[shade],mat)
 
+static func hairstyles()->Dictionary:
+	var result:=MALE_HAIRSTYLES.duplicate()
+	result.merge(LongHair.STYLES)
+	return result
+
 func head_plate(at:Vector2,fore:Vector2,skin:Array)->void:
 	var rows:Array=FRONT
 	if fore.y<-.4: rows=BACK
 	elif absf(fore.x)>.95: rows=SIDE
 	elif absf(fore.x)>.35: rows=QUARTER
 	var flip:=1 if fore.x>=0 else -1
+	var style:String=look.get("hairstyle","thinning")
+	var dye:Color=look.get("hair_color",Color("aaa59a"))
+	var hair:=ramp(dye)
+	var long_style:=LongHair.STYLES.has(style)
 	for y in rows.size():
 		var row:String=rows[y]
 		for x in row.length():
 			var ch:=row[x]
 			if ch==".": continue
 			var p:=at+Vector2((x-3)*flip,y-3)
-			if ch=="h" or ch=="H":
-				dot(p,HAIR[2 if ch=="H" else (1 if posmod(x+y,3)==0 else 0)],FABRIC)
+			var original_hair:=ch=="h" or ch=="H"
+			var has_hair:=false
+			match style:
+				"thinning": has_hair=original_hair
+				"short","tonsure":
+					# Rounded cropped cap and straight medieval bowl fringe.
+					has_hair=y<=2 or original_hair and y<=4
+					# Bare upper crown, retaining a circular fringe.
+					if style=="tonsure" and y<=1 and abs(x-3)<=1: has_hair=false
+			if has_hair:
+				var level:=2 if ch=="H" or y==1 else 1
+				if posmod(x+y*3,5)==0: level=3
+				dot(p,hair[level],FABRIC)
+			elif original_hair:
+				dot(p,skin[2 if x<4 else 1],FLESH)
 			else:
 				dot(p,skin[int(ch)],FLESH)
-	# Grey temple locks catch the scant light; profile has one deep-set eye.
+	# Deep-set eyes and the old age face shading remain independent of hair.
 	if fore.y>=-.4:
 		if absf(fore.x)>.35:
 			dot(at+Vector2(2*flip,0),skin[0],FLESH)
@@ -88,7 +113,11 @@ func head_plate(at:Vector2,fore:Vector2,skin:Array)->void:
 			dot(at+Vector2(-1,0),skin[0],FLESH)
 			dot(at+Vector2(1,0),skin[0],FLESH)
 			dot(at+Vector2(0,2),skin[1],FLESH)
-	dot(at+Vector2(-2*flip,-1),HAIR[2],FABRIC)
+	if style=="thinning": dot(at+Vector2(-2*flip,-1),hair[3],FABRIC)
+	if long_style:
+		# Shared native directional drape, mounted on this shorter rig's
+		# own head anchor rather than resized adult art.
+		LongHair.paint(pixels,relief,ANCHOR,at+Vector2.DOWN,fore,style,dye,joints.get("gait",0.))
 
 func cane(grip:Vector2,tip:Vector2,fore:Vector2)->void:
 	# Pixel-wise Bresenham-style samples ensure a continuous slender shaft
@@ -141,14 +170,19 @@ func render(clip:String,frame:int,heading:int,_clock:float=0.,_aim:=Vector2.ZERO
 	var lifted:=walk and frame in [5,6,7]
 	if lifted: tip.y-=1.5 if frame!=6 else 3.
 	var grip:=tip+Vector2.UP*13.0-f*.75
-	joints={"right_grip":grip,"cane_tip":tip,"cane_planted":not lifted,"hip":hip,"head":head,"facing":fore,"right":right}
+	joints={"right_grip":grip,"cane_tip":tip,"cane_planted":not lifted,"hip":hip,"head":head,"facing":fore,"right":right,"gait":gait}
 	# A restrained shuffle, with one foot lifted at a time. Bent knees
 	# stay under a heavy knee-length patched wool tunic.
 	for side:int in [-near,near]:
 		var stride:=gait*float(side)*3.2
-		var foot:=r*2.2+f*stride
-		if walk: foot.y-=maxf(0.,cos(phase)*side)*1.3
-		var knee:=hip+Vector2.DOWN*6.8+r*side*1.8+f*(1.9+stride*.48)
+		var spread:=2.75 if absf(fore.y)>.95 else 2.2
+		var ground_foot:=r*spread*side+f*stride
+		var raised:=maxf(0.,cos(phase)*side)*1.3 if walk else 0.
+		var foot:=ground_foot-Vector2(0,raised)
+		joints["foot_%d"%side]=foot
+		joints["ground_%d"%side]=ground_foot
+		joints["planted_%d"%side]=raised<.55
+		var knee:=hip+Vector2.DOWN*6.8+r*side*(2.15 if absf(fore.y)>.95 else 1.8)+f*(1.9+stride*.48)
 		segment(hip+r*side*1.8,knee,1.8,under,FABRIC,side!=near)
 		segment(knee,foot+Vector2.UP*1.1,1.38,under,FABRIC,side!=near)
 		segment(foot+Vector2.UP*1.5,foot+f*1.35,1.3,BOOTS,LEATHER,side!=near)

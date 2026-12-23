@@ -5,3 +5,5 @@ Sprite Studio > Body type > Elderly adds a generic elderly commoner: grey temple
 Test uses the detached same rig with a slower movement speed and ordinary idle when stopped. No combat, prayer, armor or real inventory item is enabled for the Elderly body type; neither male nor female Studio looks are overwritten. Return to Studio/game still preserves the original state.
 
 `abbey4/elderly_studio_rig.gd` procedurally paints original joint-based native poses with exact material-alpha support. `tools/elderly_studio_test.gd` audits all 96 frame/heading combinations and renders the real Studio and Test area; contact sheet heading order E, SE, S, SW, W, NW, N, NE, first eight rows Walk, bottom four Idle.
+
+Elderly supports Thinning, Bald, Bowl cut, Tonsure and all six loose/braided shoulder, mid-torso and waist hairstyles, with shared dye swatches. Cardinal feet use separately offset joints and contact anchors; the Test stage uses native feathered foot and cane contact shadows. In all Studio previews pointer position within the stage selects the heading using combat's eight-direction rule; manual and auto turn remain available outside the stage.

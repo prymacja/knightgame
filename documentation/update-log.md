@@ -2,6 +2,10 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-23T16:58:00+01:00
+
+Expanded Sprite Studio hair to six female styles (three lengths and three braided), vibrant orange-red dye, plus male and female hairstyles for the elderly. Removed the female shaved option. Rebuilt symmetrical north/south female arms and rear diagonal bodice, separated cardinal elderly feet, added foot/cane contact shading. Pointer-directed preview heading matches combat. Character Creator short portrait now uses medieval bowl cut; tonsure derives from the same style with a shaved crown. Female audit 19 actual/0 failures; elderly 16 headless and 21 actual/0 failures; Creator bowl audit 8 headless and 10 actual/0 failures. See female-hairstyles.md, elderly-studio.md and character-creation.md.
+
 ## 2026-12-23T16:45:29+01:00
 
 Fixed disappearing shared menu bitmap text at non-native resolution. The generated authored FontFile had viewport-dependent default oversampling; at 1.125x, 1.25x and 0.8x its exact bitmap glyph caches were missing. Set the custom menu FontFile alone to fixed oversampling 1.0 and rebake; retain native glyph art, HUD and global project scaling. Actual graphical resize audit 58/58: launcher, settings, character creator, heraldry, equipment, save slots, pause, provisioner and Sprite Studio at multiple fractional scales, maximized 1920x974 and fullscreen 1920x1080. Removed live gauntlet pointer and dropdown gutter, restored conventional warm gold highlights (pressed/selected/disabled/focus remain separately styled); retain source art only. Native main-menu art and gilded borders unchanged. Menu theme 23/23, graphical title 17/17 and headless resize 11/11.

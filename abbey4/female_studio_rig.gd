@@ -3,6 +3,7 @@ extends "res://iron_rig.gd"
 ## Studio-only female body/dress. Same native texel pitch and foot anchor as
 ## the male IronRig; intentionally no armor, combat, or inventory integration.
 const MOTIONS := {"Walk":8,"Pray":1}
+const LongHair = preload("res://long_hair_art.gd")
 const DRESS_SWATCHES := ["793b46","575e41","445667","ad9160"]
 # Outfit registry is distinct from the female skeleton/skin/hair body type.
 # Future garments can supply their own bodice, hem and sleeve painter.
@@ -62,7 +63,7 @@ const FACE_BACK := [
 	".hh.hhh",
 	".h...h.",
 ]
-var look := {"skin":0,"hair":true,"hair_color":Color("50392b"),"garment":"medieval_dress","cloth":Color("793b46")}
+var look := {"skin":0,"hair":true,"hairstyle":"shoulder","hair_color":Color("50392b"),"garment":"medieval_dress","cloth":Color("793b46")}
 var pixels := Image.create_empty(144,162,false,Image.FORMAT_RGBA8)
 var relief := Image.create_empty(144,162,false,Image.FORMAT_RGBA8)
 var art: ImageTexture
@@ -149,7 +150,6 @@ func face_plate(n:Vector2,fore:Vector2)->void:
 	elif absf(fore.x)>.35: rows=FACE_QUARTER
 	var flip:=1 if fore.x>=0 else -1
 	var skin:=skin_ramp()
-	var hair:Color=look.hair_color
 	for y in rows.size():
 		var row:String=rows[y]
 		for x in row.length():
@@ -157,11 +157,7 @@ func face_plate(n:Vector2,fore:Vector2)->void:
 			if ch==".": continue
 			var p:=n+Vector2(float((x-3)*flip),y-4)
 			if ch in ["h","H"]:
-				if look.hair:
-					var light:=2 if ch=="H" else 0
-					if ch=="H" and posmod(x*7+y*11,9)==0: light=3
-					dot(p,tinted(hair,light),CLOTH_MAT)
-				elif y<=6 and x>=1 and x<=5:
+				if not look.hair and y<=6 and x>=1 and x<=5:
 					dot(p,skin[2 if ch=="h" else 3],SKIN_MAT)
 			else:
 				dot(p,skin[int(ch)],SKIN_MAT)
@@ -300,7 +296,22 @@ func dress_arm(side:int,torso:Vector2,fore:Vector2,right:Vector2,resting:bool,fa
 	var shoulder:Vector2
 	var elbow:Vector2
 	var wrist:Vector2
-	if resting:
+	var cardinal:=absf(fore.x)<.01
+	if cardinal:
+		# N/S directly face a plane: solve both limbs in an exactly paired
+		# local coordinate system, independent of the near/far draw order.
+		var screen_side:=signf(right.x)*float(side)
+		var gf:=Vector2(0.,signf(fore.y)*.51)
+		var pivot:=torso.round()
+		shoulder=pivot+Vector2(screen_side*3.9,0.)
+		if resting:
+			elbow=pivot+Vector2(screen_side*4.5,4.8)+gf*1.6
+			wrist=Vector2(j.palms)+Vector2(screen_side*.75,1.3)
+		else:
+			var swing:float=-float(j.gait)*side
+			elbow=shoulder+Vector2(screen_side*.6,5.)+gf*swing*1.6
+			wrist=elbow+Vector2(screen_side*.4,4.)+gf*swing*2.1
+	elif resting:
 		var arm_data:Dictionary=j.rest_arms[side]
 		shoulder=torso+Vector2(right.x*3.65-fore.x*1.35,right.y*1.16)*side
 		elbow=Vector2(arm_data.elbow).lerp(shoulder,.14)
@@ -345,13 +356,21 @@ func dress(joints:Dictionary)->void:
 func paint_medieval_dress(torso:Vector2,neck:Vector2,fore:Vector2,right:Vector2,resting:bool)->void:
 	var far:int=-int(j.near)
 	var near_side:int=int(j.near)
+	var cardinal:=absf(fore.x)<.01
+	var rear:=fore.y<-.4
 	draw_shoes(not resting,fore,right,float(j.gait))
-	dress_arm(far,torso,fore,right,resting,true)
-	if resting and fore.y<-.35: palms(fore)
+	# Both N/S arms are the same depth and must not occlude one another or
+	# be clipped under only one edge of the bodice.
+	if not cardinal: dress_arm(far,torso,fore,right,resting,true)
+	if resting and rear: palms(fore)
 	if resting: kneeling_skirt(torso,fore,right)
 	else: standing_skirt(torso,fore,float(j.gait))
 	segment(torso+Vector2(0,-2),neck+Vector2(0,2),1.35,skin_ramp(),false,SKIN_MAT)
-	bodice(torso,fore)
+	# Reuse the north-facing back of the bodice for both rear diagonals.
+	bodice(torso,Vector2.UP if rear else fore)
+	if cardinal: dress_arm(far,torso,fore,right,resting,true)
 	dress_arm(near_side,torso,fore,right,resting,false)
 	face_plate(neck,fore)
-	if resting and fore.y>=-.35: palms(fore)
+	if look.hair:
+		LongHair.paint(pixels,relief,ANCHOR,neck,fore,str(look.get("hairstyle","shoulder")),look.hair_color,float(j.gait))
+	if resting and not rear: palms(fore)

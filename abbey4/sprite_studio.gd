@@ -34,6 +34,8 @@ var rotation_time := 0.
 var image := TextureRect.new()
 var scrub := HSlider.new()
 var direction := OptionButton.new()
+var preview_stage:ColorRect
+var mouse_aim_active:=false
 var options := {}
 var option_values := {}
 var frame_label := Label.new()
@@ -239,12 +241,15 @@ func _ready() -> void:
 	female_figure.add_theme_constant_override("separation",9)
 	left.add_child(female_figure)
 	_female_choice(female_figure,"Skin","skin",[0,1,2],["Pale","Tanned","Dark brown"])
-	_female_choice(female_figure,"Hair","hair",[false,true],["Shaved","Long"])
-	color_row(female_figure,"Hair color","hair_color",Rig.BASIC_SWATCHES.hair_color,female_model)
+	_female_choice(female_figure,"Hair","hairstyle",FemaleRig.LongHair.STYLES.keys(),FemaleRig.LongHair.STYLES.values())
+	color_row(female_figure,"Hair color","hair_color",FemaleRig.LongHair.SWATCHES,female_model)
 	elderly_figure=VBoxContainer.new()
 	elderly_figure.add_theme_constant_override("separation",9)
 	left.add_child(elderly_figure)
 	_female_choice(elderly_figure,"Skin","skin",[0,1,2],["Pale","Tanned","Dark brown"],elderly_model)
+	var old_hairstyles:=ElderlyRig.hairstyles()
+	_female_choice(elderly_figure,"Hairstyle","hairstyle",old_hairstyles.keys(),old_hairstyles.values(),elderly_model)
+	color_row(elderly_figure,"Hair color","hair_color",ElderlyRig.HAIR_SWATCHES,elderly_model)
 	left.add_child(HSeparator.new())
 	label(left,"II    /    Motion",20,GOLD)
 	var clips:=OptionButton.new()
@@ -264,11 +269,17 @@ func _ready() -> void:
 	var pause:=button(playbar,"Pause",func(): playing=not playing)
 	pause.pressed.connect(func(): pause.text="Pause" if playing else "Play")
 	var stage:=ColorRect.new()
+	preview_stage=stage
+	stage.mouse_filter=Control.MOUSE_FILTER_STOP
+	stage.gui_input.connect(_preview_mouse_input)
+	stage.mouse_entered.connect(func(): mouse_aim_active=true)
+	stage.mouse_exited.connect(func(): mouse_aim_active=false)
 	stage.color=Color("21231f")
 	stage.custom_minimum_size=Vector2(440,442)
 	stage.clip_contents=true
 	center.add_child(stage)
 	stage.add_child(image)
+	image.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	image.texture=ImageTexture.create_from_image(model.fine_pixels())
 	image.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	image.scale=Vector2(3,3)
@@ -330,11 +341,24 @@ func _ready() -> void:
 	leave.custom_minimum_size.x=204
 	leave.size_flags_horizontal=Control.SIZE_SHRINK_END
 
+func _preview_mouse_input(event:InputEvent)->void:
+	if not event is InputEventMouseMotion: return
+	# The GUI event already uses the shared adjusted logical coordinates.
+	# Aim from the actual preview viewport centre, with the same eight
+	# compass headings and angular rounding as the live combat renderer.
+	var aim_origin:=image.position+Vector2(Rig.ANCHOR)*2.*image.scale-Vector2(0.,30.*image.scale.y)
+	var offset:Vector2=event.position-aim_origin
+	if offset.length_squared()<9.: return
+	mouse_aim_active=true
+	heading=posmod(roundi(offset.angle()*8./TAU),8)
+	direction.select(heading)
+	rotation_time=0.
+
 func _process(dt: float) -> void:
 	if playing: flame_clock+=dt
 	var count: int=ElderlyRig.MOTIONS[clip] if body_type=="elderly" else FemaleRig.MOTIONS[clip] if body_type=="female" else (Rig.REST_CLIPS[clip] if clip in Rig.REST_CLIPS else Rig.CLIPS[clip])
 	if playing: clock=minf(clock+dt*10.,count-1.) if clip in Rig.REST_CLIPS else fposmod(clock+dt*(8. if body_type=="elderly" and clip=="Walk" else 3. if body_type=="elderly" else 10. if count<12 else 18.),count)
-	if turning:
+	if turning and not mouse_aim_active:
 		rotation_time+=dt
 		if rotation_time>=.7:
 			rotation_time=0.
