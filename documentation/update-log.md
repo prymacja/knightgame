@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T00:32:00+01:00
+
+Removed combat hitches from repeated native trail generation and transparent trail shading: baked exact immutable canonical sword and head motion, compact frame data, charged wake candidates, and bounded wear-specific frame caches; reused exact deterministic grain and age curves, and used sparse motion bounds before prop pixel collision. Fractional recoil impacts use the same alpha and pigment math via one RGBA buffer. Added a 313-check pre-bake/fallback and frame timing audit across all six weapons, fixed the legacy enemy test fixture to explicitly opt out of irregular generation, and extended the compatibility geometry validator to cover all three new special-room shapes. No attack-strength, trajectory, pose, condition, save or animation timing changes.
+
+Affected paths: abbey4/wardrobe.gd, painting.gd, lantern.gdshader, expedition/floor.gd, art/attack_geometry.res, tools/bake_attack_geometry.gd, tools/combat_frame_cost_test.gd, tools/recovered_enemy_test.gd, Play.ps1, asset_sources/dungeon_props/validate_shadow_shapes.py, documentation/combat.md.
+
 ## 2026-12-24T00:17:30+01:00
 
 Extended mace and battle-axe inventory hafts by two to three diagonal native steps, preserving the heads and common tilt while keeping the spear longer. All inventory and loot-slot stack quantities use the same pure-white lower-right glyphs with fixed padding. No in-world weapon geometry or combat behavior changed.

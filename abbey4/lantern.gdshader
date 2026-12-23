@@ -837,9 +837,12 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		// shield face. Keep the torso, weapon, arm and emissive materials
 		// protected by the same hero occlusion rule as all other swings.
 		ivec2 cell=ivec2(floor(local*.5));
+		vec4 stroke=texelFetch(trail_sheet,cell,0);
 		bool foreground_shield=hero && trail_shield_front && !held_flame && !ember
 			&& texelFetch(trail_shield_mask,cell,0).r>.5;
-		if (!hero || foreground_shield) {
+		// Transparent padding occupies nearly all of the native trail page.
+		// Its blend factor is exactly zero; never cast fifteen wall rays for it.
+		if (stroke.a>.13 && (!hero || foreground_shield)) {
 			bool blocked=false;
 			vec2 ray=world+vec2(0.,24.)-player;
 			vec2 inv=1./mix(ray,vec2(.0001),lessThan(abs(ray),vec2(.0001)));
@@ -850,7 +853,6 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 			// actual foreground architecture. Its local ribbon is not a
 			// separate environmental ray crossing that architecture.
 			if (!blocked || foreground_shield) {
-				vec4 stroke=texelFetch(trail_sheet,cell,0);
 				vec3 edge_color=stroke.rgb*vec3(1.42,1.31,1.12);
 				c=mix(c,max(c,edge_color),trail_alpha*smoothstep(.13,.83,stroke.a));
 			}

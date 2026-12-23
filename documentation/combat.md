@@ -119,3 +119,15 @@ The halberd has an elongated spear point, compact single crescent axe face, and 
 The mace and handheld torch alone stop after their earliest enemy contact. Their head-contact ordering is the native swept sample, not the enemy list or sprite center; the torch's direct jab ranks simultaneously touched foes by the closest registered contact. The same return-to-rest phase and short post-impact delay retire the damage mask before any later enemy can be struck. The torch retains its dedicated emissive flame trail instead of a separate frozen steel ribbon. A miss does not start recoil or emit impact particles. Shield block and bash now emit orange contact sparks (19/38 respectively); mace/torch hits emit 9/7 from the exact overlapping native texel, including breakable props and rubble, with the old mace flash and capped trail retained. Blood and ambient flame sparks retain their existing particle systems.
 
 Regression: `tools/weapon_expansion_test.gd` runs real input, native masks (both hands and both gestures), independent inventory equip/sharpen, deterministic new and legacy chest pools, multi-target attacks, first-hit recoil, orange contact pigments, real enemy atlas overlaps and intact stack demolition using a disposable expedition save. `tools/spear_mace_test.gd -- --live-only`, `tools/shield_bash_test.gd` and `tools/mace_recoil_trail_test.gd` retain the older contracts.
+
+
+### Attack-frame performance
+
+The immutable canonical native sweep data is baked from the production Wardrobe algorithms, including ordered fresh sword and head cells, unweathered lingering frames, and charged axe/mace pressure-fringe candidates. Runtime loads the compressed `abbey4/art/attack_geometry.res` once per process; per-durability tatter, exact continuous aims, mirroring, layering, damage and impact timing remain dynamic. Bounded LRU caches reuse already rendered head-mask and charged wake frames; exact age/noise caches remain separate from durability. Fractional recoil impacts still stop at the registered native contact sample, using an RGBA buffer rather than repeated per-pixel image accesses. A missing or differently versioned bake falls back to the original analytic geometry. Rebuild whenever the native sweep path, shaft/head reach, head stencil, or pose convention changes:
+
+```sh
+godot --headless --path abbey4 --script res://tools/bake_attack_geometry.gd
+godot --headless --path abbey4 --script res://tools/combat_frame_cost_test.gd
+```
+
+The cache audit regenerates sampled paths independently, compares the complete baked/fallback visible and collision pixels in different headings, hands and wear states, and reports cold/warm timing for every normal and special attack. The exact native collision remains authoritative; nearby prop candidates are now rejected by visible plus fresh-sweep bounds before the original per-pixel contact test. The lighting shader skips the original wall-ray loop for transparent trail texels whose blend was already zero. No attack, damage or visual setting has been reduced for performance.

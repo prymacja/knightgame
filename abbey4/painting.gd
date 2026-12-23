@@ -146,11 +146,22 @@ func _mask(tex:Texture2D) -> BitMap:
 		masks[tex]=bits
 	return masks[tex]
 
+# Use the union of visible and exact newly crossed native cells only as
+# an early rejection rectangle. Keep every original per-pixel contact test.
+func _active_trace_box()->Rect2:
+	var rect:=knight.spark.get_used_rect()
+	if sword_motion!=null and sword_motion_id==game.swing_id:
+		if not knight.motion_bounds.has_area():
+			return Rect2(trace_top,Vector2(knight.spark.get_size())*2.)
+		rect=rect.merge(knight.motion_bounds) if rect.has_area() else knight.motion_bounds
+	if not rect.has_area():return Rect2()
+	return Rect2(trace_top+Vector2(rect.position)*2.,Vector2(rect.size)*2.)
+
 func overlaps_rock(p: Vector2,r: float) -> bool:
-	var edge:=Masonry.rock_outline(p,r,Masonry.Wear.stream(p,17))
 	var box:=Rect2(p-Vector2.ONE*r*1.5,Vector2.ONE*r*3.)
-	var area:=box.intersection(Rect2(trace_top,Vector2(knight.spark.get_size())*2.))
+	var area:=box.intersection(_active_trace_box())
 	if not area.has_area(): return false
+	var edge:=Masonry.rock_outline(p,r,Masonry.Wear.stream(p,17))
 	for y in range(floori(area.position.y*.5),ceili(area.end.y*.5)):
 		for x in range(floori(area.position.x*.5),ceili(area.end.x*.5)):
 			var point:=Vector2(x*2+1,y*2+1)
@@ -167,7 +178,7 @@ func overlaps_prop(prop:Dictionary) -> bool:
 	if not tracing or not DungeonProps.load_atlases(): return false
 	var sprite:=DungeonProps.dest(prop)
 	var size:=knight.spark.get_size()
-	var area:=sprite.intersection(Rect2(trace_top,Vector2(size)*2.))
+	var area:=sprite.intersection(_active_trace_box())
 	if not area.has_area(): return false
 	var image:=DungeonProps.atlas_image(prop)
 	var origin:=DungeonProps.cell(prop).position

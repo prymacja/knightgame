@@ -309,6 +309,7 @@ func expedition()->void:
 	# change, which has no population flag. It must keep its old plan.
 	var state:Dictionary=demo._state(4)
 	state.erase("recovered_enemy_pool_v1")
+	state.erase("irregular_v1")
 	var expected:=Layout.generate(42,4,true,false,true,false)
 	demo._enter_floor(4)
 	stage=demo.stage

@@ -143,6 +143,7 @@ try {
         Invoke-GodotCheck 'Mace contact-capped recoil trail check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/mace_recoil_trail_test.gd') 'failures 0'
         Invoke-GodotCheck 'Atomic compact save compatibility and latency check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/run_store_latency_test.gd') 'failures 0'
         Invoke-GodotCheck 'Combat impact latency and double-click input check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/combat_latency_test.gd') 'failures 0'
+        Invoke-GodotCheck 'Baked combat geometry and cold/warm attack frame audit' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/combat_frame_cost_test.gd') 'Combat frame cache audit 313 checks; failures 0'
         Invoke-GodotCheck 'Spear carry and low thrust raster check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/thrust_pose_test.gd') 'failures 0'
         Invoke-GodotCheck 'Wardrobe near-arm and north walk check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/wardrobe_near_arm_test.gd') 'failures 0'
         Invoke-GodotCheck 'Native ordered wardrobe stack check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/wardrobe_stack_render_test.gd') 'failures 0'

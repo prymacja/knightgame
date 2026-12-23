@@ -13,7 +13,7 @@ d=get(None);major=I();minor=I();assert init(d,C.byref(major),C.byref(minor))
 attrs=(I*13)(0x3033,1,0x3040,0x40,0x3024,8,0x3023,8,0x3022,8,0x3021,8,0x3038)
 cfg=P();num=I();assert choose(d,attrs,C.byref(cfg),1,C.byref(num)) and num.value
 assert api(0x30A0)
-s=surf(d,cfg,(I*5)(0x3057,32,0x3056,1,0x3038));c=ctx(d,cfg,None,(I*3)(0x3098,3,0x3038));assert s and c and current(d,s,s,c)
+s=surf(d,cfg,(I*5)(0x3057,64,0x3056,1,0x3038));c=ctx(d,cfg,None,(I*3)(0x3098,3,0x3038));assert s and c and current(d,s,s,c)
 get_string=bind(G,'glGetString',B,[U]);print('Renderer:',get_string(0x1F01))
 create=bind(G,'glCreateShader',U,[U]);source=bind(G,'glShaderSource',None,[U,I,C.POINTER(B),C.POINTER(I)]);compile=bind(G,'glCompileShader',None,[U]);getiv=bind(G,'glGetShaderiv',None,[U,U,C.POINTER(I)]);getlog=bind(G,'glGetShaderInfoLog',None,[U,I,C.POINTER(I),P])
 def shader(kind,src):
@@ -31,7 +31,9 @@ assert len(kinds)==len(set(kinds))
 opened_index=int(re.search(r"const OPEN_CHEST_SHAPE\s*:=\s*(\d+)",art)[1])
 depth_kinds=json.loads(re.search(r"const DEPTH_KINDS\s*:=\s*(\[[^\n]+\])",art)[1])
 locked_index=int(re.search(r"const LOCKED_CHEST_SHAPE\s*:=\s*(\d+)",art)[1])
-assert opened_index==len(kinds) and locked_index==len(kinds)+1+len(depth_kinds) and len(rows)==locked_index+1
+special_kinds=json.loads(re.search(r"const SPECIAL_KINDS\s*:=\s*(\[[^\n]+\])",art)[1])
+assert special_kinds==["cell_bars","chapel_pew","chapel_altar"]
+assert opened_index==len(kinds) and locked_index==len(kinds)+1+len(depth_kinds) and len(rows)==locked_index+1+len(special_kinds)
 assert depth_kinds==["mineral_deposit","spider_cocoon","explorer_remains"]
 for row in rows:
  assert len(row)==4+20*int(row[0]) and len(row)<=4*w
@@ -50,6 +52,12 @@ test.extend([(24,(3,-4,30),(1,0,0),True),  # crystal shaft
              (25,(15,15,20),(2,0,0),False), # no broad rectangular shadows
              (26,(-20,-2,4),(1,0,0),True),  # explorer skull
              (26,(16,0,12),(1,0,0),False)]) # air above fallen body
+test.extend([(28,(-35,-10,20),(0,20,0),True), # iron bar
+             (28,(-30,-10,20),(0,20,0),False), # genuine gap in grille
+             (29,(12,-15,16),(0,30,0),True), # solid pew seat
+             (29,(12,-5,6),(0,10,0),False), # air below seat
+             (30,(0,-25,20),(0,50,0),True), # altar body
+             (30,(38,-25,20),(0,50,0),False)]) # air beside altar
 def v(x):return 'vec3('+','.join(str(float(i)) for i in x)+')'
 body='void main(){ int q=int(gl_FragCoord.x); bool hit=false; bool expected=false;'
 for i,(k,p,r,h) in enumerate(test):body+=f'if(q=={i}){{hit=prop_shape_hit({k},{v(p)},{v(r)});expected={str(h).lower()};}}'

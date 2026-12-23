@@ -806,11 +806,15 @@ func _sweep() -> void:
 	if _mace_recoiling() or painting.traced_id!=swing_id: return
 	var changed:=false
 	var hit:=false
-	var props:Array=plan.get("props",[]).duplicate()
+	# Sort only possible contacts, not the entire floor's prop set on every
+	# active attack tick. The original nearest-first hit order is retained.
+	var props:Array=[]
+	for prop:Dictionary in plan.get("props",[]):
+		if not prop.breakable or prop.get("locked",false) or not prop_active(prop) or prop_hit_swings.get(prop.id,-1)==swing_id:continue
+		if player.distance_squared_to(prop.position)<=240.*240.:props.append(prop)
 	props.sort_custom(func(a,b): return player.distance_squared_to(a.position)<player.distance_squared_to(b.position))
 	for prop:Dictionary in props:
-		if not prop.breakable or prop.get("locked",false) or not prop_active(prop) or prop_hit_swings.get(prop.id,-1)==swing_id: continue
-		if player.distance_to(prop.position)>240. or not painting.overlaps_prop(prop_visual(prop)) or not prop_reachable(prop): continue
+		if not painting.overlaps_prop(prop_visual(prop)) or not prop_reachable(prop): continue
 		prop_hit_swings[prop.id]=swing_id
 		hit=true
 		var weapon:=_strike_weapon()

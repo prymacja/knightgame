@@ -214,6 +214,29 @@ static var sword_path_cache:Dictionary={}
 # reflect a private copy so another actor/frame cannot mutate shared art.
 const SWORD_FRAME_CACHE_LIMIT := 80
 static var sword_frame_cache:Dictionary={}
+static var sword_base_cache:Dictionary={}
+static var head_base_cache:Dictionary={}
+static var head_frame_cache:Dictionary={}
+static var charge_wake_bases:Dictionary={}
+const HEAD_FRAME_CACHE_LIMIT:=96
+const ATTACK_GEOMETRY_PATH:="res://art/attack_geometry.res"
+static var attack_geometry_loaded:=false
+
+# Pure geometry is baked once from the same analytic paths used for
+# physical hits. Missing resource (e.g. a source-only checkout) falls
+# back to the exact original on-demand calculations.
+static func load_attack_geometry()->void:
+	if attack_geometry_loaded:return
+	attack_geometry_loaded=true
+	if not ResourceLoader.exists(ATTACK_GEOMETRY_PATH):return
+	var data:=load(ATTACK_GEOMETRY_PATH) as Resource
+	if data==null or data.get_meta("version",0)!=3:return
+	sword_path_cache=data.get_meta("sword_paths",{})
+	head_path_cache=data.get_meta("head_paths",{})
+	head_geometry_cache=data.get_meta("head_geometry",{})
+	sword_base_cache=data.get_meta("sword_bases",{})
+	head_base_cache=data.get_meta("head_bases",{})
+	charge_wake_bases=data.get_meta("charge_wake_bases",{})
 # Visual preference, quantized for the pose and canonical frame caches.
 var sword_tatter_percent:=0
 var lantern_lit:=true
@@ -241,6 +264,14 @@ var mace_samples:Dictionary={}
 # Exact sparse coordinates of the newly traversed head-motion plane.
 # They are emitted along with the same L8 rank image for actor contacts.
 var tip_motion_cells:=PackedInt32Array()
+# Bounding rectangle of the exact one-shot motion plane, already mirrored
+# to displayed native coordinates. Broad-phase only; never a hurtbox.
+var motion_bounds:=Rect2i()
+
+func _extend_motion_bounds(index:int,width:int)->void:
+	var at:=Vector2i(index%width,index/width)
+	var point:=Rect2i(at,Vector2i.ONE)
+	motion_bounds=point if not motion_bounds.has_area() else motion_bounds.merge(point)
 var primary_arm_pose:Dictionary={}
 # Continuous world-space aim reflected into canonical weapon space.
 var thrust_aim:=Vector2.ZERO
@@ -282,6 +313,7 @@ class Parts:
 
 func _init() -> void:
 	super()
+	load_attack_geometry()
 	for ink in WOOD_RAMP:
 		colors[ink]=Color(WOOD_RAMP[ink])
 		metal[ink]=Color(.025,.39,.04,1.)
@@ -435,10 +467,7 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 		if j.clip=="Jab": _paint_thrust()
 		elif split_sword_sweep: _prepare_sword_sweep()
 		elif tip_only_sweep:
-			_paint_head_sweep()
-			if primary in CHARGED_HEAD_WEAPONS and charged_mace:
-				if build_charge_wake: _paint_charged_mace_wake()
-				else: charge_wake_deferred=true
+			_prepare_head_sweep(build_charge_wake)
 		else: _paint_sweep()
 	if mirror:
 		pixels.flip_x()
@@ -1132,10 +1161,12 @@ func _head_sample(index:int) -> PackedInt32Array:
 # A leaf-shaped sweep carries only the tip/head as it passes. Its
 # visible old tail narrows and tears just like the aged sword and mace,
 # retaining the youngest full head. Physical motion is undamaged.
-func _paint_head_sweep(maximum_sample:=-1) -> void:
-	spark.fill(Color.TRANSPARENT)
+func _head_base(maximum_sample:=-1)->Array:
+	var base_key:=Vector4i(HEAD_WEAPONS.find(primary),Blade.CLIPS.find(j.clip),int(j.side),int(j.frame))
+	if maximum_sample<0 and head_base_cache.has(base_key):return head_base_cache[base_key]
+	var shape:=Dictionary()
 	var steps:=clampi(j.frame-3,0,6)*HEAD_SAMPLES_PER_FRAME if maximum_sample<0 else clampi(maximum_sample,0,6*HEAD_SAMPLES_PER_FRAME)
-	if steps==0 and maximum_sample<0: return
+	if steps==0 and maximum_sample<0: return [PackedInt32Array(),Vector2i(-1,-1),0,0]
 	var tail:=roundi(steps*.42*smoothstep(9.,13.,j.frame)) if maximum_sample<0 else 0
 	var size:=spark.get_size()
 	var old_tip:=Vector2i(-1,-1)
@@ -1153,27 +1184,155 @@ func _paint_head_sweep(maximum_sample:=-1) -> void:
 			var p:=Vector2i(index%size.x,index/size.x)
 			if (Vector2(p-ANCHOR)-point).length()>width: continue
 			if i==tail: old_tip=p
-			mace_samples[p]=i
-	for p:Vector2i in mace_samples.keys():
-		var age:=255 if steps==0 else roundi(255.*float(int(mace_samples[p])-tail)/maxi(1,steps-tail))
-		if p!=old_tip and not trail_tatter_keeps(p,age,true):
-			mace_samples.erase(p)
-			continue
+			shape[p]=i
+	# Native canvas fits a 15-bit index. Pack each original insertion-order
+	# entry with its latest sample; avoid thousands of per-frame dictionaries
+	# in the offline resource and the initial resource decode.
+	var packed:=PackedInt32Array()
+	for p:Vector2i in shape:
+		packed.append((p.y*size.x+p.x)|(int(shape[p])<<15))
+	var base:=[packed,old_tip,tail,steps]
+	if maximum_sample<0:head_base_cache[base_key]=base
+	return base
+
+func _paint_head_sweep(maximum_sample:=-1) -> void:
+	spark.fill(Color.TRANSPARENT)
+	var base:=_head_base(maximum_sample)
+	mace_samples={}
+	var old_tip:Vector2i=base[1]
+	var tail:int=base[2]
+	var steps:int=base[3]
+	var width:=spark.get_width()
+	for entry:int in base[0]:
+		var index:=entry&32767
+		var sample:=entry>>15
+		var p:=Vector2i(index%width,index/width)
+		var age:=255 if steps==0 else roundi(255.*float(sample-tail)/maxi(1,steps-tail))
+		if p!=old_tip and not trail_tatter_keeps(p,age,true):continue
+		mace_samples[p]=sample
 		spark.set_pixelv(p,colors["a" if age>=210 else ("i" if age>=70 else "j")])
+
+# Canonical frame art is independent of outfit and handedness. Keep only
+# a bounded number of exact durability variants, including charged wakes.
+func _head_frame_key()->Vector4i:
+	return Vector4i(HEAD_WEAPONS.find(primary),Blade.CLIPS.find(j.clip)*16+int(j.side),int(j.frame),sword_tatter_percent*2+int(charged_mace and primary in CHARGED_HEAD_WEAPONS))
+
+func _remember_head_frame()->void:
+	var frame_key:=_head_frame_key()
+	if head_frame_cache.size()>=HEAD_FRAME_CACHE_LIMIT:head_frame_cache.erase(head_frame_cache.keys()[0])
+	head_frame_cache[frame_key]=[spark.duplicate(),mace_samples.duplicate(),sweep_pigments.duplicate()]
+
+func _prepare_head_sweep(build_charge_wake:bool)->void:
+	var frame_key:=_head_frame_key()
+	if head_frame_cache.has(frame_key):
+		var cell:Array=head_frame_cache[frame_key]
+		head_frame_cache.erase(frame_key)
+		head_frame_cache[frame_key]=cell
+		spark=cell[0].duplicate()
+		mace_samples=cell[1].duplicate()
+		sweep_pigments=cell[2].duplicate()
+		return
+	_paint_head_sweep()
+	if primary in CHARGED_HEAD_WEAPONS and charged_mace:
+		if build_charge_wake:_paint_charged_mace_wake()
+		else:charge_wake_deferred=true
+	else:sweep_pigments=spark
+	if not charge_wake_deferred:_remember_head_frame()
 
 # The charged blow has a broader, brighter visual pressure/wake trail,
 # following the exact same authored head trajectory. Its softer outer
 # fringe is not steel: never add those texels to spark or motion ranks.
 # The bright core still corresponds to the original physical mace head.
+# Bake the sparse pressure fringe's candidate pixels, not its wear-dependent
+# appearance. For each native cell rank candidates by quantized opacity;
+# preserve the original later-overwrites-earlier convention at equal opacity.
+func _charge_base_key()->Vector4i:
+	return Vector4i(HEAD_WEAPONS.find(primary),Blade.CLIPS.find(j.clip),int(j.side),int(j.frame))
+
+func _build_charge_base()->PackedInt32Array:
+	var steps:=clampi(j.frame-3,0,6)*HEAD_SAMPLES_PER_FRAME
+	var packed:=PackedInt32Array()
+	if steps==0:return packed
+	var tail:=roundi(steps*.42*smoothstep(9.,13.,j.frame))
+	var size:=spark.get_size()
+	var candidates:Dictionary={}
+	var quantizer:=Image.create_empty(1,1,false,Image.FORMAT_RGBA8)
+	for i in range(tail,steps+1,3):
+		var progress:=float(i-tail)/maxi(1,steps-tail)
+		var center:=ANCHOR+Vector2i(Vector2(_head_geometry(i)[0]).round())
+		var width:=lerpf(1.,9.,smoothstep(0.,.78,progress))
+		var age:=roundi(255.*progress)
+		var strength:=lerpf(.45,1.,smoothstep(0.,.55,progress))
+		var radius_sq:=width*width
+		var radius:=ceili(width)
+		for y in range(-radius,radius+1):
+			for x in range(-radius,radius+1):
+				var distance_sq:=float(x*x+y*y)
+				if distance_sq>radius_sq:continue
+				var p:=center+Vector2i(x,y)
+				if not Rect2i(Vector2i.ZERO,size).has_point(p):continue
+				var distance:=sqrt(distance_sq)/width
+				var alpha:=lerpf(.18,.68,1.-distance)*strength
+				quantizer.set_pixel(0,0,Color(1.,1.,1.,alpha))
+				var q:=int(quantizer.get_pixel(0,0).a8)
+				# Use the precise decoded byte alpha for the original comparison.
+				var replace_equal:bool=alpha>quantizer.get_pixel(0,0).a
+				var order:=i+256 if replace_equal else 255-i
+				var priority:=q*512+order
+				var index:=p.y*size.x+p.x
+				if not candidates.has(index):candidates[index]=[]
+				candidates[index].append((priority<<9)|(age<<1)|int(distance<.68))
+	for index:int in candidates:
+		var options:Array=candidates[index]
+		options.sort()
+		options.reverse()
+		packed.append(index)
+		packed.append(options.size())
+		for option:int in options:packed.append(option)
+	return packed
+
+func _paint_cached_charge_wake(base:PackedInt32Array)->void:
+	var size:=spark.get_size()
+	var raw:=spark.get_data()
+	var cursor:=0
+	while cursor<base.size():
+		var index:=base[cursor]
+		var count:=base[cursor+1]
+		cursor+=2
+		if raw[index*4+3]/255.<=.13:
+			var p:=Vector2i(index%size.x,index/size.x)
+			for k in range(cursor,cursor+count):
+				var option:=base[k]
+				var age:=(option>>1)&255
+				if not trail_tatter_keeps(p,age,true):continue
+				var light:=bool(option&1)
+				var at:=index*4
+				raw[at]=233 if light else 188
+				raw[at+1]=216 if light else 162
+				raw[at+2]=183 if light else 123
+				raw[at+3]=(option>>18)&255
+				break
+		cursor+=count
+	sweep_pigments=Image.create_from_data(size.x,size.y,false,Image.FORMAT_RGBA8,raw)
+
 func _paint_charged_mace_wake(maximum_sample:=-1) -> void:
+	if maximum_sample<0 and charge_wake_bases.has(_charge_base_key()):
+		_paint_cached_charge_wake(charge_wake_bases[_charge_base_key()])
+		return
 	sweep_pigments=spark.duplicate()
 	var steps:=clampi(j.frame-3,0,6)*HEAD_SAMPLES_PER_FRAME if maximum_sample<0 else clampi(maximum_sample,0,6*HEAD_SAMPLES_PER_FRAME)
 	if steps==0 and maximum_sample<0: return
 	var tail:=roundi(steps*.42*smoothstep(9.,13.,j.frame)) if maximum_sample<0 else 0
 	var size:=spark.get_size()
 	var core_bytes:=spark.get_data()
-	var light_ink:=Color("e9d8b7")
-	var dark_ink:=Color("bca27b")
+	# Fractional impacts may not coincide with a baked display frame.
+	# Compose the exact same colors into one RGBA buffer, avoiding a GPU
+	# image upload or get/set_pixel for every overlapping fringe stamp.
+	var raw:=core_bytes.duplicate()
+	var decoded:=PackedFloat64Array()
+	decoded.resize(256)
+	for i in range(256):decoded[i]=Color8(0,0,0,i).a
+	var quantizer:=Image.create_empty(1,1,false,Image.FORMAT_RGBA8)
 	var path_samples:=range(tail,steps+1,3)
 	# Exact fractional-frame impact need not fall on an ordinary wake stamp.
 	if maximum_sample>=0 and path_samples[-1]!=steps: path_samples.append(steps)
@@ -1186,27 +1345,37 @@ func _paint_charged_mace_wake(maximum_sample:=-1) -> void:
 		var strength:=lerpf(.45,1.,smoothstep(0.,.55,progress))
 		var radius_sq:=width*width
 		var radius:=ceili(width)
+		# Multiples of x²+y² repeat through the radial stamp; quantize each
+		# radius once using the same actual Godot RGBA8 conversion.
+		var rings:Dictionary={}
 		for y in range(-radius,radius+1):
 			for x in range(-radius,radius+1):
-				var distance_sq:=float(x*x+y*y)
-				if distance_sq>radius_sq: continue
+				var distance_sq:=x*x+y*y
+				if float(distance_sq)>radius_sq:continue
 				var p:=center+Vector2i(x,y)
-				if not Rect2i(Vector2i.ZERO,size).has_point(p) or core_bytes[(p.y*size.x+p.x)*4+3]/255.>.13: continue
-				var distance:=sqrt(distance_sq)/width
-				var alpha:=lerpf(.18,.68,1.-distance)*strength
-				# Overlapping wake stamps often cannot brighten this cell.
-				# Skip their costly deterministic tatter hashes first;
-				# output and sampled age remain exactly the same.
-				if alpha<=sweep_pigments.get_pixelv(p).a or not trail_tatter_keeps(p,age,true): continue
-				var ink:=light_ink if distance<.68 else dark_ink
-				ink.a=alpha
-				sweep_pigments.set_pixelv(p,ink)
+				if not Rect2i(Vector2i.ZERO,size).has_point(p):continue
+				var at:=(p.y*size.x+p.x)*4
+				if core_bytes[at+3]/255.>.13:continue
+				if not rings.has(distance_sq):
+					var distance:=sqrt(float(distance_sq))/width
+					var alpha:=lerpf(.18,.68,1.-distance)*strength
+					quantizer.set_pixel(0,0,Color(1.,1.,1.,alpha))
+					rings[distance_sq]=[alpha,quantizer.get_pixel(0,0).a8,distance<.68]
+				var ring:Array=rings[distance_sq]
+				if float(ring[0])<=decoded[raw[at+3]] or not trail_tatter_keeps(p,age,true):continue
+				var light:bool=ring[2]
+				raw[at]=233 if light else 188
+				raw[at+1]=216 if light else 162
+				raw[at+2]=183 if light else 123
+				raw[at+3]=ring[1]
+	sweep_pigments=Image.create_from_data(size.x,size.y,false,Image.FORMAT_RGBA8,raw)
 
 # A physics-only sample may be presented unchanged after contact testing.
 # Build its deferred visual fringe once, in canonical pose coordinates.
 func _finish_charge_wake()->void:
 	if mirror: spark.flip_x()
 	_paint_charged_mace_wake()
+	_remember_head_frame()
 	if mirror:
 		spark.flip_x()
 		sweep_pigments.flip_x()
@@ -1238,6 +1407,7 @@ func mace_impact_ink(sample:int) -> Image:
 # first in the scene's arbitrary enemy list.
 func tip_motion_regions(previous_frame:int,current_frame:int) -> Image:
 	tip_motion_cells.clear()
+	motion_bounds=Rect2i()
 	if not tip_only_sweep: return null
 	var start:=clampi(previous_frame-3,0,6)*HEAD_SAMPLES_PER_FRAME
 	var end:=clampi(current_frame-3,0,6)*HEAD_SAMPLES_PER_FRAME
@@ -1252,6 +1422,7 @@ func tip_motion_regions(previous_frame:int,current_frame:int) -> Image:
 			if raw[target]==0:
 				raw[target]=i+1
 				tip_motion_cells.append(target)
+				_extend_motion_bounds(target,size.x)
 	return Image.create_from_data(size.x,size.y,false,Image.FORMAT_L8,raw)
 
 # Existing regression/debug entry point retains its name.
@@ -1325,20 +1496,31 @@ func sword_tatter_keeps(p:Vector2i,age:int,radial:int) -> bool:
 	var edge:=u>.91 or u-(1.-sword_claw_width(progress))<.09
 	return trail_tatter_keeps(p,age,edge)
 
+# Same deterministic noise and exact age falloff, memoized separately
+# from attack frames. Durability changes never rerasterize or rehash grain.
+static var tatter_wear_cache:Dictionary={}
+static var tatter_grain_cache:Dictionary={}
+
+func _tatter_wear(age:int,fresh:int)->float:
+	if not tatter_wear_cache.has(sword_tatter_percent):
+		var curve:=PackedFloat64Array()
+		curve.resize(256)
+		for i in range(fresh):
+			curve[i]=pow(1.-smoothstep(.02,float(fresh)/255.,float(i)/255.),.64/(1.+float(sword_tatter_percent)/100.))
+		tatter_wear_cache[sword_tatter_percent]=curve
+	return tatter_wear_cache[sword_tatter_percent][age]
+
 func trail_tatter_keeps(p:Vector2i,age:int,edge:bool) -> bool:
 	var fresh:=sword_tatter_fresh()
-	if age>=fresh: return true
-	var progress:=float(age)/255.
-	# Begin breaking the ink just outside the intact cutting edge. A
-	# shallower falloff leaves much less of the middle and old tail.
-	var wear:=pow(1.-smoothstep(.02,float(fresh)/255.,progress),.64/(1.+float(sword_tatter_percent)/100.))
-	# Larger staggered tears with frayed borders, crossed by short
-	# diagonal slits. Surviving clusters read as fragments of brush ink
-	# rather than evenly spaced stipple; the native grid never changes.
-	var fine:=sword_ink_grain(p.x,p.y,31)
-	var cluster:=sword_ink_grain((p.x+p.y%3)/4,p.y/3,17)
-	var grain:=sword_ink_grain((p.x+2*p.y)/5,p.y/3,53)
-	var notch:=sword_ink_grain((p.x-p.y)/3,p.y/4,97)
+	if age>=fresh:return true
+	var wear:=_tatter_wear(age,fresh)
+	if not tatter_grain_cache.has(p):
+		tatter_grain_cache[p]=Vector4(sword_ink_grain(p.x,p.y,31),sword_ink_grain((p.x+p.y%3)/4,p.y/3,17),sword_ink_grain((p.x+2*p.y)/5,p.y/3,53),sword_ink_grain((p.x-p.y)/3,p.y/4,97))
+	var noise:Vector4=tatter_grain_cache[p]
+	var fine:=noise.x
+	var cluster:=noise.y
+	var grain:=noise.z
+	var notch:=noise.w
 	if cluster<wear*(.48 if edge else .41) and fine<.94: return false
 	if grain<wear*.39 and posmod(p.x+p.y,5)!=4: return false
 	if notch<wear*(.26 if edge else .16) and fine<.80: return false
@@ -1348,7 +1530,9 @@ func trail_tatter_keeps(p:Vector2i,age:int,edge:bool) -> bool:
 # Rasterize the visible and still-damaging tapered afterimage. A short
 # outer section is the tip hurtbox; all retained inner steel is body.
 # Retire old contact pixels together with the taper and recovery fade.
-func _paint_full_sword_sweep() -> void:
+func _sword_base()->Array:
+	var base_key:=Vector3i(Blade.CLIPS.find(j.clip),int(j.side),int(j.frame))
+	if sword_base_cache.has(base_key):return sword_base_cache[base_key]
 	var size:=spark.get_size()
 	var count:=size.x*size.y
 	var zones:=PackedByteArray()
@@ -1387,6 +1571,37 @@ func _paint_full_sword_sweep() -> void:
 				zones[idx]=zone*85
 				sword_age[idx]=age
 				sword_radial[idx]=(entry>>17)&255
+	var base_ages:=PackedByteArray()
+	var base_radial:=PackedByteArray()
+	var base_zones:=PackedByteArray()
+	for idx in sword_pixels:
+		base_ages.append(sword_age[idx])
+		base_radial.append(sword_radial[idx])
+		base_zones.append(zones[idx])
+	var base:=[sword_pixels,base_ages,base_radial,base_zones,old_tip]
+	sword_base_cache[base_key]=base
+	return base
+
+func _paint_full_sword_sweep() -> void:
+	var size:=spark.get_size()
+	var count:=size.x*size.y
+	var base:=_sword_base()
+	var zones:=PackedByteArray()
+	zones.resize(count)
+	sword_age=PackedByteArray()
+	sword_age.resize(count)
+	sword_radial=PackedByteArray()
+	sword_radial.resize(count)
+	sword_pixels=base[0]
+	var ages:PackedByteArray=base[1]
+	var radial:PackedByteArray=base[2]
+	var kinds:PackedByteArray=base[3]
+	var old_tip:Vector2i=base[4]
+	for i in sword_pixels.size():
+		var idx:=sword_pixels[i]
+		sword_age[idx]=ages[i]
+		sword_radial[idx]=radial[i]
+		zones[idx]=kinds[i]
 	# Weathering removes coverage from both the visual and the persistent
 	# hurtbox. The real moving steel plane is built separately and is never
 	# eroded; the pointed beginning retains its one exact endpoint texel.
@@ -1416,6 +1631,7 @@ func _paint_full_sword_sweep() -> void:
 # each newly crossed interval. This is not a persistent invisible trail:
 # after this interval is consumed, only the visible claw contacts remain.
 func sword_motion_regions(previous_frame:int,current_frame:int) -> Image:
+	motion_bounds=Rect2i()
 	if not split_sword_sweep: return null
 	var start:=clampi(previous_frame-3,0,6)*SWORD_SAMPLES_PER_FRAME
 	var end:=clampi(current_frame-3,0,6)*SWORD_SAMPLES_PER_FRAME
@@ -1433,6 +1649,9 @@ func sword_motion_regions(previous_frame:int,current_frame:int) -> Image:
 			var idx:=entry&32767
 			var zone:int=(entry>>15)&3
 			if zones[idx]==SwordZone.BODY*85 and zone==SwordZone.TIP: continue
+			if zones[idx]==0:
+				var target:=idx/size.x*size.x+(size.x-1-idx%size.x) if mirror else idx
+				_extend_motion_bounds(target,size.x)
 			zones[idx]=zone*85
 	var motion:=Image.create_from_data(size.x,size.y,false,Image.FORMAT_L8,zones)
 	if mirror: motion.flip_x()
