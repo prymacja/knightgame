@@ -2,6 +2,12 @@ extends "res://travel_view.gd"
 
 const Region = preload("res://world_region.gd")
 const PITCH := Region.PITCH
+const Daylight=preload("res://roof_fissures.gd")
+# Preserve exact terrain/actor pigments at full daylight. At night, one
+# screen-space ink wash darkens them together without recoloring UI.
+const NIGHT_INK:=Color("0a183d")
+const NIGHT_OPACITY:=.72
+var world_clock:Callable
 
 signal finished
 signal camp_requested
@@ -92,8 +98,11 @@ func _process(delta: float) -> void:
 func _cursor() -> Vector2:
 	return camera_offset + get_local_mouse_position() / zoom
 
+func _surface_entry_allowed()->bool:
+	return not editing and super()
+
 func _surface_action(event:InputEvent,local:Vector2)->bool:
-	if is_instance_valid(prompt_layer) or not event.is_pressed() or event.is_echo(): return false
+	if is_instance_valid(prompt_layer) or entry_pending or not event.is_pressed() or event.is_echo(): return false
 	if Bindings.matches(event,"zoom_in") or Bindings.matches(event,"zoom_out"):
 		zoom=clampi(zoom+(1 if Bindings.matches(event,"zoom_in") else -1),1,3)
 		_update_camera()
@@ -101,9 +110,8 @@ func _surface_action(event:InputEvent,local:Vector2)->bool:
 	if not editing and Bindings.matches(event,"camp"):
 		camp_requested.emit()
 		return true
-	if not editing and Bindings.matches(event,"surface_interact"):
-		var nearby:=_nearest_landmark()
-		if not nearby.is_empty(): _ask(nearby);return true
+	if not editing and _surface_enter_pressed(event):
+		if _enter_nearest():return true
 	if Bindings.matches(event,"surface_point"):
 		var native:Vector2=(camera_offset+local/zoom)/PITCH
 		if editing:
@@ -117,7 +125,7 @@ func _surface_action(event:InputEvent,local:Vector2)->bool:
 				else:
 					var sprite:=region.decoration(site.kind,site.position/PITCH)
 					hit=Rect2(sprite.origin,sprite.texture.get_size())
-				if hit.has_point(native): _ask(site);break
+				if hit.has_point(native): _enter_landmark(site);break
 		return true
 	return false
 
@@ -131,6 +139,14 @@ func _gui_input(event: InputEvent) -> void:
 	# GUI mouse events are already in this control's local coordinates.
 	if event is InputEventMouse and _surface_action(event,event.position):
 		get_viewport().set_input_as_handled()
+
+static func night_factor(minutes:float)->float:
+	return 1.-Daylight.daylight(minutes) if is_finite(minutes) else 0.
+
+func night_tint()->Color:
+	if editing or not world_clock.is_valid():return Color.TRANSPARENT
+	var alpha:=night_factor(float(world_clock.call()))*NIGHT_OPACITY
+	return Color(NIGHT_INK.r,NIGHT_INK.g,NIGHT_INK.b,alpha)
 
 func _draw() -> void:
 	if not region:
@@ -170,6 +186,11 @@ func _draw() -> void:
 		_draw_party_entry(origin,ordered[next])
 		next+=1
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	# Ground, scenery, bridges, figures and their shadows now share one
+	# visual dusk; labels, action hints, cursor, prompts and other layers
+	# are drawn afterwards with their ordinary pigments.
+	var tint:=night_tint()
+	if tint.a>0.:draw_rect(Rect2(Vector2.ZERO,size),tint)
 	# Village names remain legible at all camera zooms and are lowered
 	# behind the common HUD processing, just like other map markers.
 	for village in landmarks:
@@ -186,7 +207,7 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 
 func interaction_hint_lines()->Array:
-	if editing or is_instance_valid(prompt_layer): return []
+	if editing or is_instance_valid(prompt_layer) or entry_pending: return []
 	var lines:Array=[]
 	var site:=_nearest_landmark()
 	if not site.is_empty(): lines.append("%s  |  %s or %s to enter" % [site.label,Bindings.hint("surface_interact"),"click" if Bindings.hint("surface_point")=="Left mouse" else Bindings.hint("surface_point")])

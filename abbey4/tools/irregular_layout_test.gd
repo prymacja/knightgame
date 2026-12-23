@@ -17,6 +17,22 @@ func _reachable(grid:AStarGrid2D,a:Vector2,b:Vector2)->bool:
 	return L._player_reaches(grid,L.nearest_cell(a,grid),b)
 
 func run()->void:
+	var args:=OS.get_cmdline_user_args()
+	var baseline_arg:=args.find("--baseline")
+	if baseline_arg>=0 and baseline_arg+1<args.size():
+		var old:=GDScript.new()
+		old.source_code=FileAccess.get_file_as_string(args[baseline_arg+1])
+		var loaded:=old.reload()==OK
+		check(loaded,"Compile pre-open-cells generator")
+		if loaded:
+			for seed_value:int in [0,42,99]:
+				for depth:int in range(9):
+					var prior:Dictionary=old.call("generate",seed_value,depth,true,false,true,true,true)
+					check(L.generate(seed_value,depth,true,false,true,true,true,false)==prior,"Exact previous irregular plan %d/%d"%[seed_value,depth])
+		if "--baseline-only" in args:
+			print("Pre-open-cell generator equality ",checks," checks, failures ",failures)
+			quit(failures)
+			return
 	var signatures:Dictionary={}
 	var max_ms:=0
 	var sum_ms:=0
@@ -61,14 +77,10 @@ func run()->void:
 				var bar_count:=0
 				for p:Dictionary in plan.props:
 					if p.kind=="cell_bars":bar_count+=1
-				var open:=plan.duplicate(true)
-				open.props=open.props.filter(func(p):return p.kind!="cell_bars")
-				var open_grid:=L.player_route_grid(open)
 				var cells_ok:=true
 				for cell:Rect2 in block.cells:
-					var at:=cell.get_center()
-					cells_ok=cells_ok and not _reachable(player_grid,plan.entry,at) and _reachable(open_grid,plan.entry,at)
-				check(bar_count==3 and cells_ok and plan.props.filter(func(p):return p.kind=="chapel_pew").size()==6 and plan.props.filter(func(p):return p.kind=="chapel_altar").size()==1,label+" 3 individually barred cells; coherent chapel")
+					cells_ok=cells_ok and _reachable(player_grid,plan.entry,cell.get_center())
+				check(bar_count==0 and cells_ok and plan.props.filter(func(p):return p.kind=="chapel_pew").size()==6 and plan.props.filter(func(p):return p.kind=="chapel_altar").size()==1,label+" 3 openly accessible cells; coherent chapel")
 			if seed_value in [0,42]:check(plan==L.generate(seed_value,depth,true,false,true,true,true),label+" exact regeneration")
 	print("Irregular seed matrix ",seeds.size()*9," plans, ",signatures.size()," unique footprints, mean ms ",float(sum_ms)/maxi(1,seeds.size()*9)," max ",max_ms," failures ",failures)
 	change_scene_to_file("res://game_flow.tscn")
@@ -87,7 +99,7 @@ func run()->void:
 	var stage=demo.stage
 	stage.set_physics_process(false)
 	stage.set_process(false)
-	check(stage.plan.irregular_v1 and stage.floor_state.irregular_v1,"Runtime new floor records immutable generator flag")
+	check(stage.plan.irregular_v1 and stage.floor_state.irregular_v1 and stage.plan.open_cells_v1 and stage.floor_state.open_cells_v1,"Runtime new floor records independent immutable open-cell generator flag")
 	var original:Dictionary=stage.plan.duplicate(true)
 	var block:Dictionary=stage.plan.special_rooms.filter(func(r):return r.kind=="cell_block")[0]
 	var chapel:Dictionary=stage.plan.special_rooms.filter(func(r):return r.kind=="chapel")[0]
@@ -106,18 +118,16 @@ func run()->void:
 			if grid.is_in_boundsv(cell):enemy_ok=enemy_ok and grid.is_point_solid(cell)
 	check(enemy_ok,"Actual enemy navigation rejects exterior")
 	var target:Vector2=block.cells[0].get_center()
-	check(not _reachable(live,stage.plan.entry,target),"Intact bar physically closes the first cell")
-	var bar:Dictionary=stage.plan.props.filter(func(p):return p.id=="cell_gate_0")[0]
-	check(stage.break_prop(bar),"Real destructible path breaks one bar gate")
-	check(_reachable(stage.player_grid(),stage.plan.entry,target) and not _reachable(stage.player_grid(),stage.plan.entry,block.cells[1].get_center()),"Only the broken cell opens")
-	check(demo.checkpoint(),"Persisted cell gate destruction")
+	check(_reachable(live,stage.plan.entry,target) and stage.plan.props.all(func(p):return p.kind!="cell_bars"),"New cell block has no generated gate or obstructed cell")
+	check(block.cells.all(func(c):return _reachable(live,stage.plan.entry,c.get_center())),"Every cell accessible in live player route grid")
+	check(demo.checkpoint(),"Persisted new open layout flag")
 	var slot:int=demo.run.slot
 	demo._resume_slot(slot)
 	await process_frame
 	stage=demo.stage
 	stage.set_physics_process(false)
 	stage.set_process(false)
-	check(stage.plan==original and stage.floor_state.broken.has("cell_gate_0") and not stage.prop_active(bar) and _reachable(stage.player_grid(),stage.plan.entry,target),"Resume regenerates identical footprint and persists broken bars")
+	check(stage.plan==original and stage.floor_state.open_cells_v1 and _reachable(stage.player_grid(),stage.plan.entry,target),"Resume preserves exact open layout and accessible cell")
 	if DisplayServer.get_name()!="headless":
 		var out:=OS.get_environment("TEMP").path_join("kg-irregular-preview")
 		DirAccess.make_dir_recursive_absolute(out)
@@ -159,6 +169,31 @@ func run()->void:
 		await process_frame
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(out.path_join("survey.png"))
+	# Simulate a visited irregular_v1 floor saved before the open-cell switch.
+	# Explicitly select the legacy gated variant, then destroy and reload it.
+	var prior_state:Dictionary=demo._state(2)
+	prior_state.erase("open_cells_v1")
+	demo._enter_floor(2)
+	await process_frame
+	stage=demo.stage
+	stage.set_physics_process(false)
+	stage.set_process(false)
+	var prior_plan:Dictionary=stage.plan.duplicate(true)
+	var prior_block:Dictionary=stage.plan.special_rooms.filter(func(r):return r.kind=="cell_block")[0]
+	var prior_target:Vector2=prior_block.cells[0].get_center()
+	var prior_bars:Array=stage.plan.props.filter(func(p):return p.kind=="cell_bars")
+	check(prior_bars.size()==3 and not stage.floor_state.has("open_cells_v1") and not _reachable(stage.player_grid(),stage.plan.entry,prior_target),"Visited pre-version irregular state retains all old gates and no new flag")
+	if prior_bars.size()!=3:quit(1);return
+	check(stage.break_prop(prior_bars[0]) and _reachable(stage.player_grid(),stage.plan.entry,prior_target) and not _reachable(stage.player_grid(),stage.plan.entry,prior_block.cells[1].get_center()),"Legacy gate still breaks normally and only its cell opens")
+	check(demo.checkpoint(),"Persisted destruction in old gated layout")
+	demo._resume_slot(slot)
+	await process_frame
+	stage=demo.stage
+	stage.set_process(false)
+	stage.set_physics_process(false)
+	check(stage.plan==prior_plan and stage.floor_state.broken.has(prior_bars[0].id) and not stage.prop_active(prior_bars[0]),"Old visited irregular save regenerates exact layout and destroyed gate ID")
+	check(demo.plan_cache.obtain(2)==L.generate(42,2,true,false,true,true,true,false),"Cache selects pre-version gated layout explicitly")
+	check(demo.plan_cache.obtain(0)==L.generate(42,0,true,false,true,true,true,true),"Cache keeps newer open floor separate from old gated floor")
 	# Pre-version floor state must retain exact historic rooms and IDs.
 	var legacy:=L.generate(42,1,true,false,true,true)
 	var old_state:Dictionary=demo._state(1)

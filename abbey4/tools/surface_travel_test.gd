@@ -77,10 +77,8 @@ func _test()->void:
 			click.position=(site.position-world.camera_offset)*world.zoom
 			world._gui_input(click)
 		await process_frame
-		check(world.pending_destination==site.destination,"%s accepts nearby input"%site.label)
-		world._confirm()
 		await process_frame
-		await process_frame
+		check(demo.run.location=="village" and not is_instance_valid(demo.stage.prompt_layer),"%s accepts nearby input without confirmation"%site.label)
 		check(demo.run.location=="village" and demo.stage is Village and demo.stage.village_label==site.label and demo.date_hud.visible,"%s opens reusable Village Map with calendar"%site.label)
 		check(demo.run.village_world_return==return_at,"%s retains exact overland arrival"%site.label)
 		if index==0:
@@ -91,10 +89,8 @@ func _test()->void:
 			check(demo.stage is Village and demo.stage.player==local_return and demo.stage.village_label==site.label,"Village ID, position and calendar survive saved-run reopen")
 			_press(KEY_ENTER)
 			await process_frame
-			check(demo.stage.pending_destination=="supplies","Village provisioner accepts Enter")
-			demo.stage._confirm()
 			await process_frame
-			await process_frame
+			check(demo.surface_service=="supplies" and not is_instance_valid(demo.stage.prompt_layer),"Village provisioner accepts Enter directly")
 			var prior:int=demo.run.food
 			check(demo.surface_service=="supplies" and demo.buy_supply("food") and demo.run.food==prior+1,"Village provisioner supplies real run inventory")
 			demo._leave_supplies()
@@ -104,10 +100,8 @@ func _test()->void:
 		demo.stage.player=demo.stage.landmarks[1].position
 		_press(KEY_SPACE)
 		await process_frame
-		check(demo.stage.pending_destination=="world","%s exit uses a real travel confirmation"%site.label)
-		demo.stage._confirm()
 		await process_frame
-		await process_frame
+		check(demo.stage is World and not is_instance_valid(demo.stage.prompt_layer),"%s exit travels directly"%site.label)
 		check(demo.stage is World and demo.stage.player==return_at,"%s returns to exact world position"%site.label)
 	# Camps are intentionally transient overlays: they freeze the current
 	# scene, checkpoint the world coordinates and leave no duplicate map.

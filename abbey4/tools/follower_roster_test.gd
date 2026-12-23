@@ -5,6 +5,8 @@ const Roster=preload("res://expedition/follower_roster.gd")
 const Store=preload("res://expedition/run_store.gd")
 const Gear=preload("res://equipment_data.gd")
 const Hair=preload("res://long_hair_art.gd")
+const Elder=preload("res://elderly_studio_rig.gd")
+const SurfaceParty=preload("res://surface_party.gd")
 var checks:=0
 var failures:=0
 func _initialize()->void:run.call_deferred()
@@ -50,17 +52,32 @@ func run()->void:
 	var colors:Dictionary={}
 	var title_samples:Dictionary={}
 	var names_ok:=true
+	var sampled_male:Dictionary={}
+	var sampled_female:Dictionary={}
+	var elder_sexes:Dictionary={}
+	var male_pool:Array=Roster.name_pool(false)
+	var female_pool:Array=Roster.name_pool(true)
+	check(male_pool.size()>=1300 and female_pool.size()>=290 and "John" in male_pool and "Agnes" in female_pool and "Carpus" not in female_pool,"Full historical Saint-status pre-1500 pools, with reviewed female misattribution excluded")
+	var clean_name:=RegEx.new()
+	clean_name.compile("^[\\p{L}\\p{M}]+$")
+	check("Zachary" in male_pool and "Zachary2" not in male_pool and (male_pool+female_pool).all(func(n):return clean_name.search(n)!=null),"All source names are letters only; numeric disambiguation removed")
 	for seed_value in range(100):
 		var offers:=Roster.make_offers(seed_value)
 		var unique:Dictionary={}
 		var roles:Dictionary={}
 		var fees:Array=[]
 		var session_titles:Dictionary={}
+		var session_names:Dictionary={}
 		for offer in offers:
 			samples=samples and Roster.validate(offer) and offer.look.skin==0
 			roles[offer.role]=roles.get(offer.role,0)+1
 			unique[offer.id]=true
 			var shown:=Roster.label(offer)
+			var female:=Roster.female_name_role(offer.role,offer.look)
+			names_ok=names_ok and offer.name in (female_pool if female else male_pool) and not session_names.has(offer.name)
+			session_names[offer.name]=true
+			if female:sampled_female[offer.name]=true
+			else:sampled_male[offer.name]=true
 			if offer.combat:
 				names_ok=names_ok and shown=="Sir %s %s"%[offer.name,offer.cognomen] and not str(offer.cognomen).is_empty()
 				session_titles[offer.cognomen]=true
@@ -70,7 +87,8 @@ func run()->void:
 				samples=samples and offer.look.tunic and arms.any(func(item):return item in ["sword","spear","mace"]) and arms.any(func(item):return item in Gear.SHIELDS)
 			elif offer.role=="elder":
 				names_ok=names_ok and shown==offer.name
-				samples=samples and Hair.STYLES.has(offer.look.hairstyle)
+				samples=samples and (Hair.STYLES.has(offer.look.hairstyle) or Elder.MALE_HAIRSTYLES.has(offer.look.hairstyle))
+				elder_sexes[female]=true
 			elif offer.role=="woman":
 				names_ok=names_ok and shown==offer.name
 				colors[offer.look.cloth]=true
@@ -84,7 +102,8 @@ func run()->void:
 	var prior_offer:=Roster.make_offers(17)[0]
 	prior_offer.erase("cognomen")
 	check(Roster.validate(prior_offer) and Roster.label(prior_offer)=="Sir "+prior_offer.name,"Legacy follower without title retains valid name and prefix")
-	check(names_ok and title_samples.size()>10,"All six role labels use simple names, seeded unique knight titles and proper clerical prefixes")
+	check(names_ok and title_samples.size()>10,"All six role labels use unique historically eligible gender-matched names, seeded knight titles and proper prefixes")
+	check(sampled_male.size()>300 and sampled_female.size()>120 and elder_sexes.size()==2,"Recruitment samples both large name pools and both elderly hairstyles across 100 visit seeds")
 	check(samples and colors.size()>5,"100 offers sessions retain all role, fee and clothing constraints with varied dyes")
 	check(Roster.make_offers(124)==Roster.make_offers(124) and Roster.make_offers(124)!=Roster.make_offers(125),"Independent seed determinism and varied recruitment")
 	var test_run=Store.new().new_run(1,42,{"name":"John","cognomen":"The Brave"})
@@ -150,11 +169,16 @@ func run()->void:
 	check(preview.get_global_rect().encloses(preview.portrait.get_global_rect()),"Civilian portrait keeps its full silhouette")
 	await snap("knight-tavern-woman")
 	var all_previews:=true
+	var poses_match:=true
+	var reference_rigs:=SurfaceParty.new()
 	for offer:Dictionary in initial:
 		var row:=button_for(demo,offer)
 		point(row.get_global_rect().get_center())
 		await frames()
 		all_previews=all_previews and preview.visible and preview.displayed_id==offer.id and preview.portrait.texture!=null
+		var pose:=reference_rigs.pixels_for(offer,"AtEase" if offer.combat else "Idle",0,2)
+		var expected_image:Image=pose.image.get_region(pose.used)
+		poses_match=poses_match and preview.portrait.texture.get_image().get_data()==expected_image.get_data()
 		if offer.combat:
 			for slot in preview.gear_root.get_children():
 				var clear:bool=preview.get_global_rect().encloses(slot.get_global_rect()) and not preview.portrait.get_global_rect().intersects(slot.get_global_rect())
@@ -163,6 +187,7 @@ func run()->void:
 		else:
 			all_previews=all_previews and preview.displayed_gear.is_empty()
 	check(all_previews,"Every knight gear cell and every noncombat portrait fits the preview without clipping")
+	check(poses_match,"All real hire portraits exactly match south-facing pose rasters: AtEase knights and Idle civilians")
 	point(Vector2(8,8))
 	await frames()
 	check(not preview.visible and preview.displayed_id.is_empty() and knight_button.get_global_rect()==row_rect,"Pointer leaving person hides preview without moving list")

@@ -46,6 +46,7 @@ var status := "":
 		status = value
 		notice_time = 4. if not value.is_empty() else 0.
 var surface_service := ""
+var armorer_buttons:Dictionary={}
 var hire_offers:Array[Dictionary]=[]
 var show_readouts := false
 var error_label: Label
@@ -156,7 +157,7 @@ func _start_run() -> void:
 	if not checkpoint():
 		run = {}
 		return
-	plan_cache.reset(seed_value,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask())
+	plan_cache.reset(seed_value,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask())
 	plan_cache.request(0)
 	_open_surface("town")
 
@@ -167,7 +168,7 @@ func _resume_slot(slot: int, background := false) -> void:
 		_message("This expedition could not be resumed.")
 		return
 	run = saved
-	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask())
+	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask())
 	inventory = Inventory.new()
 	Store.restore_inventory(inventory, run.inventory)
 	_sync_crest()
@@ -203,8 +204,15 @@ func _restore_location(background := false) -> void:
 			_open_surface(run.location, saved)
 
 func teleport(target: String) -> void:
-	if is_instance_valid(surface_camp) or loading_floor or run.is_empty() or run.hp <= 0 or _in_encounter() or not checkpoint():
-		return
+	# Navigation is an explicit admin teleport, not the ordinary cleared
+	# encounter exit. Persist the current state before changing locations.
+	if is_instance_valid(surface_camp) or loading_floor or run.is_empty() or run.hp<=0 or (_in_floor() and stage.hp<=0):return
+	var valid:=target in ["map_editor","creator","world","town","shop","supplies","tavern"]
+	if target.begins_with("floor:"):
+		var requested:=target.trim_prefix("floor:").to_int()-1
+		valid=requested>=0 and requested<Layout.FLOOR_COUNT
+	if not valid or not checkpoint():return
+	var encounter_return:Dictionary=run.get("encounter",{}).duplicate(true) if _in_encounter() else {}
 	tuning.hide()
 	if target == "map_editor":
 		pause_stage()
@@ -215,6 +223,7 @@ func teleport(target: String) -> void:
 		if stage is World:
 			map_editor.region = stage.region
 			map_editor.player = stage.player
+		elif not encounter_return.is_empty():map_editor.player=encounter_return.get("return_position",Vector2.INF)
 		map_editor.finished.connect(_close_map_editor)
 		ui.add_child(map_editor)
 		return
@@ -228,7 +237,12 @@ func teleport(target: String) -> void:
 		"creator":
 			_edit_run_character()
 		"world":
-			_open_surface("world")
+			_open_surface("world",encounter_return.get("return_position",Vector2.INF))
+			if not encounter_return.is_empty() and stage is World:
+				stage.zoom=clampi(int(encounter_return.get("return_zoom",1)),1,3)
+				stage.facing=encounter_return.get("approach",Vector2.DOWN)
+				stage._update_camera()
+				checkpoint()
 		"town":
 			_open_surface("town", Vector2(416, 480))
 		"shop":
@@ -279,10 +293,18 @@ func _clear_stage() -> void:
 		stage = null
 
 func _open_surface(location: String, position := Vector2.INF, from_monastery := false) -> void:
+	# Migrate old standalone Armorer saves and admin jumps to the same
+	# in-town modal used by the Provisioner. Normal entry keeps this town.
+	if location=="shop":
+		_open_surface("town",Vector2(587,337))
+		_show_armorer()
+		return
+	var leaving_encounter:=_in_encounter()
 	suspended = false
 	status = ""
 	_hide_panel()
 	_clear_stage()
+	if leaving_encounter:run.erase("encounter")
 	var travel: Travel
 	if location=="world": travel=World.new()
 	elif location=="village":
@@ -291,6 +313,7 @@ func _open_surface(location: String, position := Vector2.INF, from_monastery := 
 	else: travel=Travel.new()
 	if travel is World:
 		travel.from_monastery = from_monastery
+		travel.world_clock = func(): return float(run.get("minutes",720.))
 		travel.player = position
 		travel.camp_requested.connect(_queue_surface_camp)
 		run.world_version = 4
@@ -317,6 +340,7 @@ func _queue_travel(target: String) -> void:
 	_travel.call_deferred(target,true)
 
 func _travel(target: String, background := false) -> void:
+	if stage is Travel:stage.clear_pending_entry()
 	if target.begins_with("village:"):
 		if not stage is World or stage.editing: return
 		for site:Dictionary in stage.landmarks:
@@ -341,7 +365,7 @@ func _travel(target: String, background := false) -> void:
 			_open_surface("world",return_at)
 		"supplies": _show_supplies()
 		"tavern": _show_tavern()
-		"shop": _open_surface("shop")
+		"shop": _show_armorer()
 
 # Camp is a transient overlay, not a second map coordinate space. Keep the
 # same World scene frozen beneath it so exiting and save/reopen cannot
@@ -469,11 +493,20 @@ func _irregular_mask()->int:
 		if not floors.has(index) or floors[index].get("irregular_v1",false): mask|=1<<index
 	return mask
 
+# Previously visited irregular plans originally included gates. New/untouched
+# floor states omit them without reinterpreting their stable prop IDs or saves.
+func _open_cells_mask()->int:
+	var mask:=0
+	var floors:Dictionary=run.get("floors",{})
+	for index in Layout.FLOOR_COUNT:
+		if not floors.has(index) or floors[index].get("open_cells_v1",false): mask|=1<<index
+	return mask
+
 func _state(index: int) -> Dictionary:
 	if not run.floors.has(index):
 		run.floors[index] = {
 			"enemies": {}, "opened": {}, "broken": {}, "discovered_exit": false,
-			"anchor": false, "fire": false, "marks": [], "surveyed": {}, "mapped": {}, "progression": true, "coffin_pool_v2": true, "plain_gear_pool_v1": true, "nine_floor_v1":true,"recovered_enemy_pool_v1":true,"loot_rules_v2":true,"rare_chests_v2":true,"round_shield_loot_v1":true,"polearm_loot_v1":true,"irregular_v1":true,
+			"anchor": false, "fire": false, "marks": [], "surveyed": {}, "mapped": {}, "progression": true, "coffin_pool_v2": true, "plain_gear_pool_v1": true, "nine_floor_v1":true,"recovered_enemy_pool_v1":true,"loot_rules_v2":true,"rare_chests_v2":true,"round_shield_loot_v1":true,"polearm_loot_v1":true,"irregular_v1":true,"open_cells_v1":true,
 		}
 	return run.floors[index]
 
@@ -481,7 +514,7 @@ func _state(index: int) -> Dictionary:
 # Once all nine are cached, revisits only duplicate immutable layouts.
 func _prefetch_floor() -> void:
 	if run.is_empty() or loading_floor: return
-	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask())
+	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask())
 	var priorities: Array = [run.depth+1,run.depth-1,run.depth] if run.location=="floor" else [0,run.depth]
 	priorities.append_array(range(Layout.FLOOR_COUNT))
 	for index: int in priorities:
@@ -496,7 +529,7 @@ func _request_floor(index: int, arrival := "entry") -> void:
 	if _in_floor() and stage.hp<=0:
 		_finish_death()
 		return
-	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask())
+	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask())
 	if plan_cache.ready(index):
 		_enter_floor(index,arrival)
 		return
@@ -519,7 +552,7 @@ func _enter_floor(index: int, arrival := "entry") -> void:
 	if _in_floor() and stage.hp <= 0:
 		_finish_death()
 		return
-	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask())
+	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask())
 	var plan := plan_cache.obtain(index)
 	if plan.is_empty():
 		pause_stage()
@@ -527,8 +560,10 @@ func _enter_floor(index: int, arrival := "entry") -> void:
 		_label("Floor %d could not be generated for seed %d." % [index + 1, run.seed])
 		_button("Return to Town", _return_to_town)
 		return
+	var leaving_encounter:=_in_encounter()
 	_hide_panel()
 	_clear_stage()
+	if leaving_encounter:run.erase("encounter")
 	suspended = false
 	status = ""
 	var dungeon = FloorScene.instantiate()
@@ -613,18 +648,68 @@ func _show_supplies() -> void:
 	pause_stage()
 	_panel("Provisioner")
 	surface_service = "supplies"
-	_label("Gold %d   |   Rations %d   |   Torches %d   |   Oil %d   |   Potions %d" % [
-		inventory.gold, run.food, inventory.torch_count(), run.fuel,run.get("potion",0)])
+	_label("Gold %d   |   Rations %d   |   Torches %d   |   Oil %d" % [
+		inventory.gold, run.food, inventory.torch_count(), run.fuel])
 	for item: String in Store.SUPPLIES:
+		if item=="potion":continue
 		var price: int = Store.SUPPLIES[item]
 		var label: String={"food":"Ration","fuel":"Oil","torch":"Torch","potion":"Potion"}.get(item,item.capitalize())
 		var button := _button("Buy %s   |   %d gold" % [label, price], _buy_and_refresh.bind(item))
 		button.disabled = inventory.gold < price
-	var refill:=_button("Refill Lantern   |   1 oil",func():
-		refill_lantern()
-		_show_supplies())
-	refill.disabled=run.fuel<=0 or not inventory.can_refill_lantern()
 	_button("Back", _leave_supplies)
+
+# Same window, background, font, margins and buttons as the Provisioner.
+# Long stock alone uses a scroll container; no descriptions or popups.
+func _show_armorer()->void:
+	if not stage is Travel or stage.mode!="town":
+		_open_surface("shop")
+		return
+	pause_stage()
+	_panel("Armorer")
+	surface_service="armorer"
+	_label("Gold %d"%inventory.gold)
+	armorer_buttons.clear()
+	var scroll:=ScrollContainer.new()
+	scroll.custom_minimum_size.y=351 # Eight complete 36px stock rows and seven 9px gaps.
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	content.add_child(scroll)
+	var stock:=VBoxContainer.new()
+	stock.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	stock.add_theme_constant_override("separation",9)
+	scroll.add_child(stock)
+	for item:Dictionary in inventory.shop_items():
+		var row:=HBoxContainer.new()
+		row.add_theme_constant_override("separation",12)
+		stock.add_child(row)
+		var label:=Label.new()
+		_style_label(label)
+		label.text=item.label
+		label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		row.add_child(label)
+		var owned:=inventory.acquisition_owns(item.id)
+		var repair_cost:=inventory.repair_price(item.id)
+		var buy:=Button.new()
+		buy.text=("Repair   |   %d gold"%repair_cost if repair_cost>0 else "Owned") if owned else "%d gold"%item.price
+		buy.custom_minimum_size=Vector2(154,36)
+		buy.disabled=(repair_cost<=0 or inventory.gold<repair_cost) if owned else inventory.gold<int(item.price)
+		buy.pressed.connect(_armorer_purchase.bind(str(item.id),scroll))
+		row.add_child(buy)
+		armorer_buttons[item.id]=buy
+	_button("Back",_leave_supplies)
+
+func _armorer_purchase(id:String,scroll:ScrollContainer)->void:
+	var old:=Store.export_inventory(inventory)
+	var offset:=scroll.scroll_vertical
+	var success:=inventory.repair(id) if inventory.acquisition_owns(id) else inventory.buy(id)
+	if not success:return
+	if not checkpoint():
+		Store.restore_inventory(inventory,old)
+		run.inventory=old
+		inventory.changed.emit()
+		return
+	_show_armorer()
+	var updated:ScrollContainer=content.get_children().filter(func(node):return node is ScrollContainer)[0]
+	updated.set_deferred("scroll_vertical",offset)
 
 func _leave_supplies() -> void:
 	surface_service = ""
@@ -1391,8 +1476,8 @@ func pause_stage() -> void:
 		stage.process_mode = Node.PROCESS_MODE_DISABLED
 
 func resume_stage() -> void:
-	if surface_service == "supplies":
-		# Equipment closes over the provisioner's shop.
+	if surface_service in ["supplies","armorer"]:
+		# Equipment closes over the current shop, not back to travel.
 		return
 	_hide_panel()
 	suspended = false
@@ -1402,7 +1487,7 @@ func resume_stage() -> void:
 		stage.process_mode = Node.PROCESS_MODE_INHERIT
 
 func equipment_allowed() -> bool:
-	return not run.is_empty() and not stage is Creator and (not suspended or surface_service == "supplies") and run.hp > 0
+	return not run.is_empty() and not stage is Creator and (not suspended or surface_service in ["supplies","armorer"]) and run.hp > 0
 
 func supplies() -> Dictionary:
 	return {"food": run.get("food", 0), "fuel": run.get("fuel", 0),"potion":run.get("potion",0)}

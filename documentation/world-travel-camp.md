@@ -4,6 +4,8 @@
 
 The existing run clock (`run.minutes`) drives the permanent top-center date on both World Map and local Town/Village maps. It starts at Day 1, Monday, 21 February, and advances at midnight, independent of the computer's timezone. A fixed proleptic Gregorian epoch of 1403-02-21 provides month lengths, weekdays and leap years; the placeholder HUD does not print the year. Sleep uses the pre-existing next-dawn calculation (06:00) and updates the HUD after the checkpoint.
 
+Only the overland World Map receives a calendar-driven blue night wash. The full daylight palette is unchanged, and the same run clock smoothly fades from night to daylight between 06:00 and 07:45 and back to the deep-blue night palette between 16:00 and 18:00. Terrain, scenery, party sprites and their contact shadows are dimmed together; village names, hints, calendar, menus and the root pointer are drawn afterwards with their ordinary colors. The editor, local settlements, camp and combat retain their independent rendering. No transition state is saved: resuming a run derives the wash from its current minutes.
+
 ## Villages
 
 `world_view.gd` obtains the five records whose `kind` is `village` from `art/world_map/map.json` in their source order. The existing town and monastery remain separate markers. Provisional village labels are A–E; their existing native centres and world-unit centres (native pitch 2) are:

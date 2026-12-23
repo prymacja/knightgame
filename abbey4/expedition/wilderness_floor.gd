@@ -7,6 +7,8 @@ var wilderness:Dictionary={}
 var tree_slots:Dictionary={}
 var tree_opacity:Dictionary={}
 var faded_trees:Array=[]
+var chalk:Array[Rect2]=[]
+var chalk_art:Dictionary={}
 
 static func new_state()->Dictionary:
 	return WildernessLayout.state()
@@ -21,6 +23,8 @@ func configure_wilderness(host,encounter:Dictionary,state:Dictionary,arrival:="e
 	# Configure against the same combat and loot ledgers, not run.floors.
 	super.configure(host,0,generated,state,arrival)
 	dungeon_bounds=WildernessLayout.BOUNDS
+	chalk=WildernessArt.boundary_marks(dungeon_bounds,int(encounter.seed))
+	chalk_art=WildernessArt.boundary_texture(dungeon_bounds,chalk)
 	roof_fissures=[]
 	# The fixed shadow/material registry reserves IDs 0–14 for walls.
 	# Empty off-map sentinels keep the rocks at their original IDs. There
@@ -38,17 +42,48 @@ func _ready()->void:
 	light.set_shader_parameter("roof_count",0)
 	light.set_shader_parameter("roof_puddle_count",0)
 	light.set_shader_parameter("roof_daylight",0.)
+	_sync_sun()
+	_lantern()
 
 func daylight()->float:
-	return 1. # Combat encounters use fixed noon; the world clock is unchanged.
+	return 1. # Always daylight; sky motion follows daytime clock without a night arena.
 
 func ambient_light()->float:
-	return lerpf(.045,.94,daylight())
+	return .50
 
 func _process(dt:float)->void:
 	super._process(dt)
 	light.set_shader_parameter("global_light",maxf(float(settings.global_light),ambient_light()))
 	light.set_shader_parameter("outdoor_daylight",daylight())
+	_sync_sun()
+	_prewarm_next_solar_slot()
+
+func _prewarm_next_solar_slot()->void:
+	var slot:=WildernessArt.sun_slot(float(expedition.run.minutes)+15.)
+	if slot==solar_slot():return
+	# One species per frame avoids a synchronized re-bake spike when
+	# the solar clock crosses the next quarter-hour boundary.
+	for tree:Dictionary in plan.trees:
+		var species:int=tree.species
+		if not WildernessArt.sun_shadow_ready(species,slot):
+			WildernessArt.sun_shadow(species,slot)
+			break
+
+func solar_slot()->int:return WildernessArt.sun_slot(float(expedition.run.minutes))
+
+func solar_vector()->Vector2:return WildernessArt.sun_vector(solar_slot())
+
+func _sync_sun()->void:
+	var v:=solar_vector()
+	light.set_shader_parameter("outdoor_sun",Vector3(-v.x,-v.y,1.).normalized())
+
+func _lantern()->void:
+	flame_power=0.
+	flame_offset=Vector2.ZERO
+	light.set_shader_parameter("wick",Vector3.ZERO)
+
+func _bind_actor_shadows()->void:
+	light.set_shader_parameter("actor_shadow_count",0)
 
 func _register_obstacles()->void:
 	super._register_obstacles()
@@ -146,14 +181,29 @@ func draw_tree_fades(canvas)->void:
 	faded_trees.clear()
 
 func draw_floor_path(canvas)->void:
-	var view:=Rect2(camera,view_size).grow(260.)
+	var solar:=solar_vector()
+	var slot:=solar_slot()
+	var view:=Rect2(camera,view_size).grow(520.)
 	for tree:Dictionary in plan.trees:
 		if not view.has_point(tree.position): continue
-		var info:=WildernessArt.sun_shadow(int(tree.species))
+		var info:=WildernessArt.sun_shadow(int(tree.species),slot)
 		var at:Vector2=Vector2(tree.position)+Vector2(info.offset)
 		canvas.draw_texture_rect(info.texture,Rect2(at.snapped(Vector2(2,2)),info.size),false,Color(0,0,0,.32))
 		var r:float=tree.radius
 		canvas._shadow_disk(tree.position,Vector2(r*1.25,r*.65),.23,2)
+	# Low rocks cast shorter contact-connected penumbras in the same solar
+	# direction. Their dynamic player-light blockers are never sampled.
+	for rock:Vector3 in rocks:
+		if rock.z<=0.:continue
+		var p:=Vector2(rock.x,rock.y)
+		if not view.has_point(p):continue
+		for fraction:float in [.2,.55,.85]:
+			canvas._shadow_disk(p+solar*rock.z*fraction,Vector2(rock.z,rock.z*.55),.14,2)
+	# Chalk only at the actual collision clamp, on the ordinary world grid.
+	# Single cached native texture avoids per-frame thousands of tiny
+	# Canvas commands while preserving the precisely registered marks.
+	if not chalk_art.is_empty():
+		canvas.draw_texture_rect(chalk_art.texture,chalk_art.rect,false,Color.WHITE)
 
 func _remember_corpse(source:Dictionary,at:Vector2,axis:Vector2,legacy:=false)->void:
 	super._remember_corpse(source,at,axis,legacy)

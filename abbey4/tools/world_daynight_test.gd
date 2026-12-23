@@ -1,0 +1,143 @@
+extends SceneTree
+
+const World=preload("res://world_view.gd")
+var checks:=0
+var failures:=0
+
+func check(ok:bool,msg:String)->void:
+	checks+=1
+	print("PASS " if ok else "FAIL ",msg)
+	if not ok:failures+=1
+
+func _initialize()->void:
+	run.call_deferred()
+
+func settle()->void:
+	await process_frame
+	await process_frame
+	if DisplayServer.get_name()!="headless":await RenderingServer.frame_post_draw
+
+func capture(demo,world,minutes:float)->Image:
+	demo.run.minutes=minutes
+	demo._update_hud()
+	world.queue_redraw()
+	await settle()
+	return root.get_texture().get_image()
+
+func scene_mean(image:Image)->Color:
+	# Spread samples across the terrain, well away from text/actors.
+	var sum:=Color(0,0,0,0)
+	var count:=0
+	for y in range(120,600,17):
+		for x in range(36,380,19):
+			sum+=image.get_pixel(x,y)
+			count+=1
+	return sum/float(count)
+
+func unchanged_ink(day:Image,night:Image,area:Rect2i,pigment:Color)->Dictionary:
+	var present:=0
+	var same:=0
+	var box:=area.intersection(Rect2i(Vector2i.ZERO,day.get_size()))
+	for y in range(box.position.y,box.end.y):
+		for x in range(box.position.x,box.end.x):
+			var c:=day.get_pixel(x,y)
+			# Count only opaque authored glyph/reticle pixels, excluding
+			# anti-aliased edges and the terrain changing underneath them.
+			if absf(c.r-pigment.r)>.015 or absf(c.g-pigment.g)>.015 or absf(c.b-pigment.b)>.015:continue
+			present+=1
+			var other:=night.get_pixel(x,y)
+			if absf(c.r-other.r)<=1./255. and absf(c.g-other.g)<=1./255. and absf(c.b-other.b)<=1./255.:same+=1
+	return {"present":present,"same":same}
+
+func run()->void:
+	check(World.night_factor(720.)==0. and World.night_factor(0.)==1. and World.night_factor(1440.)==1.,"Full midday transparent; midnight at full deep-blue night")
+	check(World.night_factor(360.)==1. and World.night_factor(465.)==0. and World.night_factor(960.)==0. and World.night_factor(1080.)==1.,"Dawn and dusk match the established in-game daylight hours")
+	var smooth:=true
+	var previous:=World.night_factor(360.)
+	for minute in range(361,466):
+		var value:=World.night_factor(float(minute))
+		smooth=smooth and value<=previous and previous-value<.02
+		previous=value
+	previous=World.night_factor(960.)
+	for minute in range(961,1081):
+		var value:=World.night_factor(float(minute))
+		smooth=smooth and value>=previous and value-previous<.02
+		previous=value
+	check(smooth and is_equal_approx(World.night_factor(1020.),.5) and is_equal_approx(World.night_factor(1020.+1440.),.5),"Smooth monotonic twilight and repeat at midnight")
+
+	change_scene_to_file("res://game_flow.tscn")
+	await settle()
+	var flow=current_scene
+	flow.open_destination("expedition")
+	await settle()
+	var demo=flow.active
+	demo.store.directory="user://world-daynight-"+str(Time.get_ticks_usec())
+	demo.seed_text="42"
+	demo._start_run()
+	demo.set_process(false)
+	demo.run.minutes=720.
+	demo._open_surface("world")
+	await settle()
+	var world=demo.stage
+	world.set_process(false)
+	check(world is World and world.world_clock.is_valid() and world.night_tint().a==0.,"Actual expedition World Map reads the saved run clock at noon")
+	demo.run.minutes=1020.
+	check(is_equal_approx(world.night_tint().a,World.NIGHT_OPACITY*.5),"Actual active map immediately reads the campaign dusk value")
+	var prior:float=demo.run.minutes
+	demo._process(.5)
+	check(demo.run.minutes>prior and world.night_tint().a>World.NIGHT_OPACITY*.5,"Ordinary campaign time advancement smoothly increases dusk opacity")
+	demo.run.minutes=0.
+	check(is_equal_approx(world.night_tint().a,World.NIGHT_OPACITY),"Actual midnight map has maximum dim blue wash")
+	world.editing=true
+	check(world.night_tint().a==0.,"Map editor retains the authored terrain palette")
+	world.editing=false
+	var clock:Callable=world.world_clock
+	world.world_clock=Callable()
+	check(world.night_tint().a==0.,"Standalone map without a campaign clock stays normally lit")
+	world.world_clock=clock
+	if DisplayServer.get_name()!="headless":
+		# Compare the real rendered scenes before the common CRT pass so its
+		# independent grain cannot corrupt exact pixel comparisons.
+		flow.set_process(false)
+		flow.screen_display.present(false,flow.tuning.values,false)
+		var cursor=root.get_node("GamePointer")
+		cursor.set_process(false)
+		cursor.pointer_position=Vector2(90,90)
+		cursor.mouse_inside=true
+		var day:Image=await capture(demo,world,720.)
+		var dusk:Image=await capture(demo,world,1020.)
+		var night:Image=await capture(demo,world,0.)
+		var dawn_again:Image=await capture(demo,world,1440.+720.)
+		var a:=scene_mean(day)
+		var b:=scene_mean(dusk)
+		var c:=scene_mean(night)
+		var d:=scene_mean(dawn_again)
+		print("Rendered sampled terrain day ",a," dusk ",b," night ",c," next day ",d)
+		check(a.get_luminance()>b.get_luminance() and b.get_luminance()>c.get_luminance() and c.get_luminance()<a.get_luminance()*.52 and c.b>c.g+.045 and c.g>c.r+.02,"Actual rendered night is dim, deep blue and dusk is intermediate")
+		check(absf(a.r-d.r)<.002 and absf(a.g-d.g)<.002 and absf(a.b-d.b)<.002,"Next day's full daylight exactly restores terrain colors")
+		var hint:=unchanged_ink(day,night,Rect2i(1050,600,230,110),World.TEXT)
+		var date:=unchanged_ink(day,night,Rect2i(demo.date_hud.get_global_rect()),demo.PARCHMENT)
+		var pointer:=unchanged_ink(day,night,Rect2i(77,77,26,26),cursor.PARCHMENT)
+		print("Unchanged opaque ink: hint ",hint," date ",date," cursor ",pointer)
+		check(hint.present>20 and hint.same==hint.present and date.present>20 and date.same==date.present,"Native world action hint and date glyph pixels remain exactly ungraded")
+		check(cursor.layer>30 and cursor.reticle.visible and pointer.present>0 and pointer.same==pointer.present,"Root pointer remains above the night wash")
+		# Finished captures use the same common CRT setup as ordinary play.
+		flow.screen_display.present(true,flow.tuning.values,true)
+		var temp:=OS.get_temp_dir()
+		for item in [[720.,"day"],[1020.,"dusk"],[0.,"night"]]:
+			var shot:Image=await capture(demo,world,float(item[0]))
+			var path:=temp.path_join("knight-world-"+str(item[1])+".png")
+			shot.save_png(path)
+			print("Actual World Map: ",path)
+		cursor.set_process(true)
+		flow.set_process(true)
+	# Re-entering a saved world must derive its tint immediately from the
+	# saved calendar, with no transient animation clock to initialize.
+	demo.run.minutes=1320.
+	var return_at:Vector2=world.player
+	var saved:bool=demo.checkpoint()
+	demo._resume_slot(1)
+	await settle()
+	check(saved and demo.stage is World and demo.stage.player==return_at and is_equal_approx(demo.stage.night_tint().a,World.NIGHT_OPACITY),"Resuming an actual nighttime world save restores exact position and tint")
+	print("World day-night audit: ",checks," checks, failures ",failures)
+	quit(failures)

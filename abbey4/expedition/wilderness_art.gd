@@ -16,6 +16,9 @@ static var _images:Dictionary={}
 static var _trees:Dictionary={}
 static var _shadow_data:ImageTexture
 static var _sun_shadows:Dictionary={}
+static var solar_tree_bakes:=0
+static var solar_tree_usec:=0
+static var solar_tree_peak_usec:=0
 static var _volumes:Dictionary={}
 static var _ground_cache:Dictionary={}
 
@@ -129,35 +132,129 @@ static func tree_fade(tree_record:Dictionary,player:Vector2)->float:
 				hits+=1
 	return smoothstep(0.,6.,float(hits))*smoothstep(0.,14.,depth)
 
-# Project the authored tree's complete native silhouette along the same
-# upper-left sun direction used by lantern.gdshader. Sample its canopy
-# depth without inventing a circular blob unrelated to its branches.
-static func sun_shadow(species:int)->Dictionary:
-	if _sun_shadows.has(species): return _sun_shadows[species]
+# Encounters remain daylight even if reached at night. During daytime,
+# 15-minute slots follow a rising/setting sun; night uses noon rather
+# than allowing a dark mini-arena or unbounded horizon-length shadows.
+static func sun_slot(minutes:float)->int:
+	var m:=fposmod(minutes,1440.)
+	return clampi(roundi(m/15.),27,69) if m>=360. and m<=1080. else 48
+
+static func sun_vector(slot:int)->Vector2:
+	var day:=clampf((float(slot)*15.-360.)/720.,.06,.94)
+	var elevation:=sin(day*PI)
+	var angle:=lerpf(2.82,.32,day)
+	var reach:=lerpf(2.15,.58,elevation)
+	return Vector2.from_angle(angle)*reach
+
+# All sun shadows use the same orthographic transform: height is projected
+# along the solar vector, cross-section width across it. Exactly one
+# source/presentation texel equals two world units before and after projection.
+static func project_cells(cells:PackedVector2Array,solar:Vector2)->Dictionary:
+	if cells.is_empty():return {}
+	var across:=Vector2(solar.y,-solar.x).normalized()
+	var centers:=PackedVector2Array()
+	centers.resize(cells.size())
+	var low:=Vector2.ZERO
+	var high:=Vector2.ZERO
+	for i:int in cells.size():
+		var point:=cells[i]
+		var h:=maxf(0.,-point.y)
+		var projected:=across*point.x+solar*h+Vector2(0.,maxf(0.,point.y)*.65)
+		centers[i]=projected
+		low=low.min(projected)
+		high=high.max(projected)
+	# Allocate the compact native page once. Avoid a hash table per
+	# projected pixel (many cells share marks, especially at noon).
+	var pad:=ceili(solar.length())+2
+	var origin:=Vector2i(low.floor())-Vector2i.ONE*pad
+	var finish:=Vector2i(high.ceil())+Vector2i.ONE*pad
+	var dims:=finish-origin+Vector2i.ONE
+	var shadow:=Image.create_empty(dims.x,dims.y,false,Image.FORMAT_RGBA8)
+	var offsets:=PackedVector2Array()
+	for dx:float in [-.42,.42]:
+		for dy:float in [-.42,0.,.42]:offsets.append(across*dx+solar*dy)
+	for projected:Vector2 in centers:
+		# Supersample the projected cell footprint in native-grid units.
+		# At grazing light the stretched vertical cell fills contiguous
+		# native texels rather than leaving a dotted or scaled sprite.
+		for offset:Vector2 in offsets:
+			var cell:=Vector2i((projected+offset).round())-origin
+			shadow.set_pixelv(cell,Color.WHITE)
+	return {"texture":ImageTexture.create_from_image(shadow),"offset":Vector2(origin)*2.,"size":Vector2(shadow.get_size())*2.,"solar":solar}
+
+static func image_shadow(img:Image,anchor:Vector2,solar:Vector2,air_height:=0.)->Dictionary:
+	var cells:=PackedVector2Array()
+	var box:=img.get_used_rect()
+	# Rigs and tree sources are RGBA8 native pages. Read their CPU
+	# bytes directly, never download the updated dynamic texture.
+	var bytes:=img.get_data()
+	var width:=img.get_width()
+	for y in range(box.position.y,box.end.y):
+		for x in range(box.position.x,box.end.x):
+			if bytes[(y*width+x)*4+3]>33:cells.append(Vector2(float(x),float(y))-anchor-Vector2(0.,air_height*.5))
+	return project_cells(cells,solar)
+
+static func atlas_shadow(mask:BitMap,region:Rect2,pose:Transform2D,dest:Vector2,foot:Vector2,solar:Vector2)->Dictionary:
+	var cells:=PackedVector2Array()
+	var bounds:=Rect2i(region)
+	var step_x:=maxi(1,floori(2./maxf(.001,pose.x.length())))
+	var step_y:=maxi(1,floori(2./maxf(.001,pose.y.length())))
+	for y in range(step_y/2,bounds.size.y,step_y):
+		for x in range(step_x/2,bounds.size.x,step_x):
+			if not mask.get_bitv(bounds.position+Vector2i(x,y)):continue
+			cells.append((pose*(dest+Vector2(x,y))-foot)*.5)
+	return project_cells(cells,solar)
+
+static func sun_shadow(species:int,slot:int=48)->Dictionary:
+	var key:=Vector2i(species,slot)
+	if _sun_shadows.has(key):return _sun_shadows[key]
 	var info:=tree(species)
 	var img:Image=info.image
-	var anchor:Vector2=info.anchor
-	var marks:Dictionary={}
-	var low:=Vector2i.ZERO
-	var high:=Vector2i.ZERO
-	var box:=img.get_used_rect()
-	for y in range(box.position.y,box.end.y):
-		var h:=maxf(0.,anchor.y-float(y))
-		for x in range(box.position.x,box.end.x):
-			if img.get_pixel(x,y).a<=.5: continue
-			var projected:=Vector2(float(x)-anchor.x+h*.52,h*.38)
-			var spread:=1 if h>8. else 0
-			for depth in range(-spread,spread+1):
-				var cell:=Vector2i(projected.round())+Vector2i(0,depth)
-				marks[cell]=true
-				low=low.min(cell)
-				high=high.max(cell)
-	var shadow:=Image.create_empty(high.x-low.x+3,high.y-low.y+3,false,Image.FORMAT_RGBA8)
-	for cell:Vector2i in marks:
-		shadow.set_pixelv(cell-low+Vector2i.ONE,Color.WHITE)
-	var result:Dictionary={"texture":ImageTexture.create_from_image(shadow),"offset":Vector2(low-Vector2i.ONE)*2.,"size":Vector2(shadow.get_size())*2.}
-	_sun_shadows[species]=result
+	var started:=Time.get_ticks_usec()
+	var result:=image_shadow(img,info.anchor,sun_vector(slot))
+	var elapsed:=Time.get_ticks_usec()-started
+	solar_tree_bakes+=1
+	solar_tree_usec+=elapsed
+	solar_tree_peak_usec=maxi(solar_tree_peak_usec,elapsed)
+	if _sun_shadows.size()>=88:_sun_shadows.erase(_sun_shadows.keys()[0])
+	_sun_shadows[key]=result
 	return result
+
+# A discontinuous chalk stripe at the actual center clamp boundary.
+# Thin inner streaks, chips, and missing pixels are stable per encounter.
+static func boundary_marks(bounds:Rect2,seed_value:int)->Array[Rect2]:
+	var result:Array[Rect2]=[]
+	for side in 4:
+		var horizontal:=side%2==0
+		var length:=int(bounds.size.x if horizontal else bounds.size.y)
+		var start:=bounds.position if side<2 else bounds.end
+		var along:=Vector2.RIGHT if side<2 else Vector2.LEFT
+		if not horizontal:along=Vector2.DOWN if side<2 else Vector2.UP
+		var inward:=Vector2.DOWN if side==0 else (Vector2.LEFT if side==1 else (Vector2.UP if side==2 else Vector2.RIGHT))
+		if side==1:start=Vector2(bounds.end.x,bounds.position.y)
+		if side==3:start=Vector2(bounds.position.x,bounds.end.y)
+		for index in range(0,length,2):
+			var dice:=posmod(hash(Vector3i(index/2,side,seed_value)),19)
+			if dice in [0,1,2]:continue
+			var at:=start+along*float(index)
+			var origin:=at.min(at+along*2.)
+			# Keep the central 2-unit line on the exact boundary; one
+			# additional grain is feathered inward, never a fake barrier.
+			result.append(Rect2(origin,Vector2(2,2)))
+			if dice in [4,5,6,7]:
+				result.append(Rect2(origin+inward*2.,Vector2(2,2)))
+	return result
+
+static func boundary_texture(bounds:Rect2,marks:Array[Rect2])->Dictionary:
+	var rect:=bounds.grow(4.)
+	var img:=Image.create_empty(roundi(rect.size.x*.5),roundi(rect.size.y*.5),false,Image.FORMAT_RGBA8)
+	for mark:Rect2 in marks:
+		var cell:=Vector2i(((mark.position-rect.position)*.5).round())
+		if Rect2i(Vector2i.ZERO,img.get_size()).has_point(cell):img.set_pixelv(cell,Color(.827,.816,.741,.94))
+	return {"texture":ImageTexture.create_from_image(img),"rect":rect}
+
+static func sun_shadow_ready(species:int,slot:int)->bool:
+	return _sun_shadows.has(Vector2i(species,slot))
 
 # Height slices derive from the source alpha rather than a single
 # full-height trunk cylinder. Disjoint major branches remain separate
@@ -255,9 +352,9 @@ static func ground(plan:Dictionary,extent:Rect2)->ImageTexture:
 			# Sparse clusters and short grass blades at true native pitch,
 			# with restrained value changes rather than map-scale details.
 			var vein:=sin(float(x)*.037+sin(float(y)*.028)*2.)*cos(float(y)*.049)
-			if vein>.38 and noise>.90:
-				pixel=pixel.lightened(.12)
-			elif noise<.037: pixel=pixel.darkened(.15)
+			if vein>.38 and noise>.97:
+				pixel=pixel.lightened(.045)
+			elif noise<.014: pixel=pixel.darkened(.055)
 			out.set_pixel(x,y,pixel)
 	var texture:=ImageTexture.create_from_image(out)
 	if _ground_cache.size()>=3: _ground_cache.clear()

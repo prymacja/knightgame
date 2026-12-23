@@ -40,12 +40,34 @@ var is_walking := false
 var elapsed := 0.0
 const AtEase=preload("res://at_ease.gd")
 var ease:=AtEase.new()
+var entry_pending:=false
+var surface_interact_armed:=false
 
 func _input(event:InputEvent)->void:
 	if AtEase.activity(event): ease.reset()
+	# Match dungeon standalone-interaction semantics: release Ctrl (or its
+	# remap) to activate, not the modifier press in a larger key chord.
+	if not (event is InputEventKey or event is InputEventMouseButton) or event.is_echo():return
+	if not _surface_entry_allowed():
+		surface_interact_armed=false
+		return
+	var code:=int(event.physical_keycode) if event is InputEventKey else 0
+	var modifier:=code in [KEY_CTRL,KEY_ALT,KEY_SHIFT,KEY_META]
+	var modifier_entry:=modifier and (Bindings.matches(event,"surface_interact") or Bindings.surface_alias(event,"pickup"))
+	if not Bindings.surface_alias(event,"interact") and not modifier_entry:
+		if event.is_pressed():surface_interact_armed=false
+		return
+	if event.is_pressed():
+		surface_interact_armed=(not event.ctrl_pressed or code==KEY_CTRL) and (not event.alt_pressed or code==KEY_ALT) and (not event.shift_pressed or code==KEY_SHIFT) and (not event.meta_pressed or code==KEY_META)
+	else:
+		var armed:=surface_interact_armed
+		surface_interact_armed=false
+		if armed and _enter_nearest():get_viewport().set_input_as_handled()
 
 func _notification(what:int)->void:
-	if ease!=null and what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_PAUSED,NOTIFICATION_DISABLED,NOTIFICATION_ENABLED]: ease.reset()
+	if ease!=null and what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_PAUSED,NOTIFICATION_DISABLED,NOTIFICATION_ENABLED]:
+		ease.reset()
+		surface_interact_armed=false
 
 func _advance_ease(dt:float,busy:bool)->void:
 	ease.advance(dt,busy,inventory.body if inventory!=null else {})
@@ -134,7 +156,10 @@ func _process(delta: float) -> void:
 	_advance_ease(delta,is_walking)
 	if is_walking:
 		facing = motion
-		player = (player + motion * WALK_SPEED * delta).clamp(Vector2(50, 145), Vector2(map_extent.x - 50, 620))
+		var requested := (player + motion * WALK_SPEED * delta).clamp(Vector2(50, 145), Vector2(map_extent.x - 50, 620))
+		if inhabitants!=null and mode in ["town","village"]:
+			player = inhabitants.move_player(player,requested)
+		else:player=requested
 	camera_offset.x = clampf(player.x - MAP_SIZE.x * .5, 0., map_extent.x - MAP_SIZE.x)
 	elapsed += delta
 	_advance_party(delta)
@@ -146,19 +171,48 @@ func _pointer_at(event:InputEvent)->Vector2:
 	var p:Vector2=event.position if event is InputEventMouse else get_tree().root.get_node("GamePointer").pointer_position
 	return get_global_transform_with_canvas().affine_inverse()*p
 
+func _surface_entry_allowed()->bool:
+	return mode!="shop" and not is_instance_valid(prompt_layer) and not entry_pending and is_processing_input()
+
+func _surface_enter_pressed(event:InputEvent)->bool:
+	if not event.is_pressed() or event.is_echo():return false
+	if event is InputEventWithModifiers and (event.ctrl_pressed or event.alt_pressed or event.meta_pressed or event.shift_pressed):return false
+	return Bindings.matches(event,"surface_interact") or Bindings.surface_alias(event,"pickup")
+
+func _enter_nearest()->bool:
+	var nearby:=_nearest_landmark()
+	if nearby.is_empty():return false
+	_enter_landmark(nearby)
+	return true
+
+func _enter_landmark(landmark:Dictionary)->void:
+	if entry_pending:return
+	var destination:=str(landmark.get("destination",""))
+	if destination.is_empty():
+		# A genuinely closed location may still display its existing notice;
+		# an enterable location never opens a confirmation dialog.
+		_ask(landmark)
+		return
+	ease.reset()
+	entry_pending=true
+	pending_destination=destination
+	navigate.emit(destination)
+
+func clear_pending_entry()->void:
+	entry_pending=false
+	pending_destination=""
+	surface_interact_armed=false
+
 func _unhandled_input(event: InputEvent) -> void:
-	if mode == "shop" or is_instance_valid(prompt_layer): return
-	if Bindings.pressed(event,"surface_interact"):
-		var nearby:=_nearest_landmark()
-		if not nearby.is_empty():
-			get_viewport().set_input_as_handled()
-			_ask(nearby)
+	if not _surface_entry_allowed(): return
+	if _surface_enter_pressed(event):
+		if _enter_nearest():get_viewport().set_input_as_handled()
 	elif Bindings.pressed(event,"surface_point"):
 		var point:=_pointer_at(event)*MAP_SIZE/size+camera_offset
 		for landmark in landmarks:
 			if _marker_rect(landmark.position).grow(9.0).has_point(point) and (not expedition_mode or player.distance_to(landmark.position)<INTERACTION_RADIUS):
 				get_viewport().set_input_as_handled()
-				_ask(landmark)
+				_enter_landmark(landmark)
 				break
 
 func _nearest_landmark() -> Dictionary:
@@ -250,7 +304,7 @@ func _draw_settlement()->void:
 		_draw_centered(marker.label,Vector2(box.get_center().x,box.end.y+24),17,TEXT)
 
 func interaction_hint_lines()->Array:
-	if mode=="shop" or is_instance_valid(prompt_layer): return []
+	if mode=="shop" or is_instance_valid(prompt_layer) or entry_pending: return []
 	var landmark:=_nearest_landmark()
 	if landmark.is_empty(): return []
 	return ["%s  |  %s or %s" % [landmark.label,Bindings.hint("surface_interact"),"click" if Bindings.hint("surface_point")=="Left mouse" else Bindings.hint("surface_point")]]
@@ -289,8 +343,11 @@ func _draw_knight() -> void:
 
 
 func _ask(landmark: Dictionary) -> void:
+	if not str(landmark.get("destination","")).is_empty():
+		_enter_landmark(landmark)
+		return
 	ease.reset()
-	pending_destination = landmark.destination
+	pending_destination = ""
 	prompt_layer = CenterContainer.new()
 	add_child(prompt_layer)
 	prompt_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -303,18 +360,9 @@ func _ask(landmark: Dictionary) -> void:
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("separation", 12)
 	content.add_child(buttons)
-	if pending_destination.is_empty():
-		var okay := _button("OK", func(): dismiss_prompt())
-		buttons.add_child(okay)
-		okay.grab_focus()
-		return
-	var confirm := _button("Confirm", _confirm)
-	confirm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	buttons.add_child(confirm)
-	var cancel := _button("Cancel", func(): dismiss_prompt())
-	cancel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	buttons.add_child(cancel)
-	confirm.grab_focus()
+	var okay := _button("OK", func(): dismiss_prompt())
+	buttons.add_child(okay)
+	okay.grab_focus()
 
 
 func dismiss_prompt() -> bool:
@@ -329,17 +377,11 @@ func dismiss_prompt() -> bool:
 
 
 func _confirm() -> void:
-	var destination := pending_destination
+	# Legacy callers cannot emit a second navigation after direct entry.
 	dismiss_prompt()
-	navigate.emit(destination)
 
 
 func _build_shop() -> void:
-	var backdrop := ColorRect.new()
-	backdrop.color = Color("1d1b19")
-	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(backdrop)
-	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var center := CenterContainer.new()
 	add_child(center)
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -374,9 +416,6 @@ func _add_stock(content: VBoxContainer, item: Dictionary) -> void:
 	details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(details)
 	details.add_child(_label(item.label, 21))
-	var description := _label(item.description,16)
-	description.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	details.add_child(description)
 	var buy := _button("", _purchase.bind(item))
 	buy.custom_minimum_size.x = 142
 	row.add_child(buy)
@@ -401,7 +440,7 @@ func _refresh_shop() -> void:
 		var buy: Button = buy_buttons[item.id]
 		var owned: bool = inventory.acquisition_owns(item.id)
 		var repair_cost:int=inventory.repair_price(item.id)
-		buy.text = ("Repair %d gold" % repair_cost if repair_cost>0 else "Owned") if owned else "Buy for %d gold" % item.price
+		buy.text = ("Repair %d gold" % repair_cost if repair_cost>0 else "Owned") if owned else "%d gold" % item.price
 		buy.disabled = (repair_cost<=0 or inventory.gold<repair_cost) if owned else inventory.gold < item.price
 
 

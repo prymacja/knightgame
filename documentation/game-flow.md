@@ -66,3 +66,12 @@ Run `tools/controls_test.gd` to audit actual capture, conflicts, key/mouse and a
 
 
 Sprite Studio is now an isolated preview, never a gameplay equipment editor. The Test button opens a plain grey Town-derived test area and creates an independent native rig from the preview look (no live inventory, expedition or reward links). Male test actions use current remapped movement/attack/guard/jump bindings, Blade timing, directional sprites and C (camp binding) to toggle prayer; female is limited to Walk and Pray. Escape/Return to Studio restores the same preview, and Return to game closes both panels and resumes the exact original stage. `tools/studio_save.gd` checks unchanged appearance, gear, supplies, profile, HP, stamina, position, clock, stage identity and persisted slot bytes, including direct Town return.
+
+
+### Direct surface transitions and Navigation
+
+A nearby enterable landmark immediately navigates on Space, Enter or its pointer click, without an intermediate confirmation modal. The existing remappable interaction tap (Left Ctrl by default) and quick pickup (F/Q by default) also enter nearby surface landmarks. Standalone modifier taps activate on release; chords cancel, and an explicit surface binding wins over a conflicting shared alias. In dungeons and encounters, F/Q retain loot-only semantics. Closed location notices are unchanged. A pending navigation is latched so rapid input does not duplicate a transition.
+
+Admin Navigation can also leave an uncleared wilderness encounter. Checkpoint the encounter and live inventory first; floor/town/shop transitions remove the old active encounter record, and World Map returns to the encounter's actual position, zoom and facing. Creator and map editor remain temporary overlays/editors rather than abandoning that encounter. Ordinary combat exit still requires a calm encounter.
+
+The Armorer uses the same modal over Town as the Provisioner, preserving the player's approach position and residents. Price buttons are plain gold amounts, repair remains available, and item descriptions and purchase-status flourishes are omitted. An old standalone Armorer save is migrated to the town modal. Purchases checkpoint using the shared inventory, and Equipment remains accessible from both shops. The Provisioner sells rations, torches and oil; direct potion purchases and its former lantern-refill service are removed (lantern oil still uses the Equipment drag interaction).

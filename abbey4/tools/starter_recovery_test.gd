@@ -67,10 +67,10 @@ func run()->void:
 	for i in 200: demo._process(.1)
 	check(demo.run.hp==68,"Paused expedition does not heal")
 	demo.resume_stage()
-	demo.stage._ask(demo.stage.landmarks[0])
+	demo._show_armorer()
 	for i in 200: demo._process(.1)
-	check(demo.run.hp==68,"A blocking town prompt does not heal")
-	demo.stage.dismiss_prompt()
+	check(demo.run.hp==68,"A paused town shop does not heal")
+	demo._leave_supplies()
 	demo._enter_floor(0)
 	# Accommodate asynchronous floor transition implementations.
 	for i in 240:

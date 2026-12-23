@@ -51,7 +51,7 @@ func show_offer(offer:Dictionary,row:Control=null)->void:
 		var parent_control:=get_parent() as Control
 		var desired_y:=row.get_global_rect().get_center().y-parent_control.global_position.y-size.y*.5
 		position.y=clampf(desired_y,-parent_control.global_position.y+8.,get_viewport_rect().size.y-parent_control.global_position.y-size.y-8.)
-	var pose:=rigs.pixels_for(offer,"Idle",0,1 if knight else 2)
+	var pose:=rigs.pixels_for(offer,"AtEase" if knight else "Idle",0,2)
 	if pose.is_empty():return
 	var used:Rect2i=pose.used
 	var crop:Image=pose.image.get_region(used)

@@ -185,22 +185,20 @@ func _test() -> void:
 	press(KEY_E)
 	demo._leave_supplies()
 	demo._travel("shop")
-	check(demo.stage.buy_buttons["reinforced_helm"].text == "Buy for 5 gold", "Armorer labels use readable prices")
-	demo.stage.buy_buttons["reinforced_helm"].pressed.emit()
+	check(demo.armorer_buttons["reinforced_helm"].text == "5 gold", "Armorer labels use readable prices")
+	demo.armorer_buttons["reinforced_helm"].pressed.emit()
 	press(KEY_E)
 	backpack = flow.equipment.backpack_area.get_child(0).get_child(0)
 	check(backpack.get_children().any(func(cell): return cell.item_id == "reinforced_helm"), "Armorer purchase appears in expedition equipment")
 	press(KEY_E)
 	demo._travel("town")
 	demo.stage.player = Vector2(382, 505)
-	demo.stage._ask(demo.stage.landmarks[3])
-	demo.stage._confirm()
+	demo.stage._enter_landmark(demo.stage.landmarks[3])
 	await process_frame
 	await process_frame
 	demo.stage.player = demo.stage.landmarks[0].position
 	demo.stage._process(0.)
-	demo.stage._ask(demo.stage.landmarks[0])
-	demo.stage._confirm()
+	demo.stage._enter_landmark(demo.stage.landmarks[0])
 	await process_frame
 	await process_frame
 	var load_deadline:=Time.get_ticks_msec()+10000

@@ -135,8 +135,8 @@ func _initialize() -> void:
 	flow.tuning.navigate.emit("shop")
 	await process_frame
 	await process_frame
-	check(demo.stage.mode == "shop" and demo.inventory.gold == 29, "Navigation opens the Armorer with current run gold")
-	demo.stage.buy_buttons["reinforced_helm"].pressed.emit()
+	check(demo.stage.mode == "town" and demo.surface_service=="armorer" and demo.inventory.gold == 29, "Navigation opens the Armorer with current run gold")
+	demo.armorer_buttons["reinforced_helm"].pressed.emit()
 	flow.tuning.navigate.emit("floor:2")
 	await process_frame
 	await process_frame

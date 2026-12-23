@@ -61,6 +61,20 @@ func test()->void:
 		shapes=shapes and shadow_image.get_used_rect().size.x*shadow_image.get_used_rect().size.y>15
 	check(paired,"Full original silhouettes and categorical material masks match at native pixel pitch")
 	check(shapes,"All 11 silhouettes produce species-specific native sun shadows and multi-section trunk/canopy blockers")
+	var dawn:=Trees.sun_vector(Trees.sun_slot(420.))
+	var noon:=Trees.sun_vector(Trees.sun_slot(720.))
+	var dusk:=Trees.sun_vector(Trees.sun_slot(1020.))
+	check(dawn.x<-.5 and dusk.x>.5 and noon.length()<dawn.length() and noon.length()<dusk.length(),"Sun angles move east/west and cast longer shadows in morning/evening")
+	check(Trees.sun_slot(0.)==Trees.sun_slot(720.) and Trees.sun_slot(1439.)==Trees.sun_slot(720.),"Night world encounters use daytime noon fallback")
+	var same:=Trees.sun_shadow(0,Trees.sun_slot(420.))
+	var afternoon:=Trees.sun_shadow(0,Trees.sun_slot(1020.))
+	check(same.solar==dawn and afternoon.solar==dusk and same.offset!=afternoon.offset,"Tree projection follows time-dependent native solar direction")
+	var cached:=Trees.solar_tree_bakes
+	for minute:float in [0.,720.,1439.,720.,420.,1020.,0.]:
+		Trees.sun_shadow(0,Trees.sun_slot(minute))
+	check(Trees.solar_tree_bakes==cached,"Quick clock shifts between visited day/night angles reuse the exact same tree masks")
+	var boundary:=Trees.boundary_marks(Land.BOUNDS,42)
+	check(boundary.size()>500 and boundary==Trees.boundary_marks(Land.BOUNDS,42) and boundary.all(func(r):return r.size==Vector2(2,2) and (absf(r.position.x-Land.BOUNDS.position.x)<=2. or absf(r.position.x-Land.BOUNDS.end.x)<=2. or absf(r.position.y-Land.BOUNDS.position.y)<=2. or absf(r.position.y-Land.BOUNDS.end.y)<=2.)),"Chalk tattering cached on exact collision boundary at native pitch")
 	var stump:=Trees.tree(Trees.STUMP)
 	check(stump.size==Vector2(60,48) and Trees.tree_height(Trees.STUMP)==30.,"Native cut-oak stump uses its own short shadow height")
 	var shape:=Trees.shadow_texture().get_image()
@@ -108,13 +122,24 @@ func test()->void:
 		var stage=demo.stage
 		_freeze(stage)
 		check(stage.plan.terrain==terrain and stage.enemies.size()==1 and stage.plan.walls.is_empty(),"Single live terrain-specific hostile, no dungeon masonry")
-		check(stage.dungeon_bounds==Land.BOUNDS and stage.roof_fissures.is_empty() and stage.ambient_light()>.9 and stage.light.get_shader_parameter("outdoor_daylight")==1.,"Daylit outdoor bounds use isolated sunlight shader")
+		check(stage.dungeon_bounds==Land.BOUNDS and stage.roof_fissures.is_empty() and stage.ambient_light()>=.5 and stage.light.get_shader_parameter("outdoor_daylight")==1.,"Daylit outdoor bounds use neutral isolated sunlight shader")
 		demo.run.minutes=0.
 		stage._process(.01)
-		check(stage.daylight()==1. and stage.ambient_light()>.9 and stage.light.get_shader_parameter("outdoor_daylight")==1. and demo.run.minutes==0.,"Midnight world time remains unchanged while encounter stays daylit")
+		check(stage.daylight()==1. and stage.ambient_light()>=.5 and stage.light.get_shader_parameter("outdoor_daylight")==1. and demo.run.minutes==0.,"Midnight world time remains unchanged while encounter stays daylit")
 		demo.run.minutes=720.
 		stage._process(.01)
 		check(stage._clear_path(stage.plan.entry,stage.enemies[0].pos),"Real collision path to the foe is clear")
+		check(stage.light.get_shader_parameter("wick")==Vector3.ZERO and stage.light.get_shader_parameter("actor_shadow_count")==0,"Wilderness disables player lamp emission and dynamic actor-light blockers")
+		check(stage._resolve(Land.BOUNDS.position-Vector2(40,40),11.).distance_to(Land.BOUNDS.position)<.01,"Chalk perimeter matches the actual center collision clamp")
+		demo.run.minutes=420.
+		stage._process(.01)
+		var morning_sun:Vector3=stage.light.get_shader_parameter("outdoor_sun")
+		demo.run.minutes=1020.
+		stage._process(.01)
+		var evening_sun:Vector3=stage.light.get_shader_parameter("outdoor_sun")
+		check(morning_sun.x>0. and evening_sun.x<0.,"Actual lighting shader uses same changing sun direction as native projections")
+		demo.run.minutes=720.
+		stage._process(.01)
 		var tree:Dictionary=stage.plan.trees[0]
 		var point:Vector2=tree.position
 		check(stage._resolve(point,11.).distance_to(point)>=float(tree.radius)+10.9,"Tree's root is a real solid movement obstacle")
@@ -131,6 +156,46 @@ func test()->void:
 		var kind_rows:PackedInt32Array=stage.light.get_shader_parameter("solid_prop_kinds")
 		var tree_slot:int=stage.tree_slots[0]
 		check(kind_rows[tree_slot]==Trees.TREE_SHAPE_BASE+int(tree.species),"Actual light shader has tree's analytic trunk blocker")
+		if preview and terrain in ["plains","forest"]:
+			# Final artwork captures precede all scripted destruction,
+			# eliminating test debris while keeping ordinary live actors.
+			stage.player=stage.plan.bounds.get_center()
+			stage.direction=Vector2.RIGHT
+			stage.mouse_in_window=false
+			stage.settings.distance=16.
+			stage.zoom_distance=-1.
+			stage._set_distance(1.)
+			for minute:float in [420.,720.,1020.]:
+				demo.run.minutes=minute
+				stage._process(.01)
+				stage.painting.queue_redraw()
+				await process_frame
+				await process_frame
+				await RenderingServer.frame_post_draw
+				var period:="morning" if minute<720. else ("evening" if minute>720. else "noon")
+				root.get_texture().get_image().save_png(out.path_join(terrain+"_clean_"+period+".png"))
+			stage.settings.distance=36.
+			stage.zoom_distance=-1.
+			stage._set_distance(1.)
+			demo.run.minutes=720.
+			stage._process(.01)
+			stage.painting.queue_redraw()
+			await process_frame
+			await process_frame
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_png(out.path_join(terrain+"_clean_wide.png"))
+			if terrain=="plains":
+				stage.settings.distance=16.
+				stage.zoom_distance=-1.
+				stage._set_distance(1.)
+				stage.player=Vector2(Land.BOUNDS.position.x+22.,Land.BOUNDS.get_center().y)
+				stage._process(.01)
+				stage.painting.queue_redraw()
+				await process_frame
+				await process_frame
+				await RenderingServer.frame_post_draw
+				root.get_texture().get_image().save_png(out.path_join("plains_clean_chalk.png"))
+			stage.player=stage.plan.bounds.get_center()
 		var rubble:Dictionary=stage.plan.breakables[0]
 		stage.break_rubble(rubble)
 		check(stage.floor_state.broken.has(rubble.id) and stage.rocks[rubble.index].z<=0.,"Real breakable boulder loses collision and shadow")
@@ -159,60 +224,131 @@ func test()->void:
 			await process_frame
 			await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_png(out.path_join(terrain+".png"))
-			if terrain=="forest":
-				# Same location and framing, with only time and actual held
-				# light changed. Encounter daylight remains fixed.
-				demo.run.minutes=0.
+			if terrain in ["forest","plains"]:
+				# Capture morning/evening shadows at same camera and actor
+				# location, with unchanged daylight and independent clock.
+				var at_center:Vector2=stage.player
+				for minute:float in [420.,1020.]:
+					demo.run.minutes=minute
+					stage._process(.01)
+					stage.painting.queue_redraw()
+					await process_frame
+					await process_frame
+					await RenderingServer.frame_post_draw
+					root.get_texture().get_image().save_png(out.path_join(terrain+("_morning.png" if minute<720. else "_evening.png")))
+					var entries:Array=stage.painting.outdoor_shadow_records
+					var hero_shadow:=entries.any(func(r):return Vector2(r.foot).distance_to(stage.player)<3. and r.size.x>10. and r.size.y>8.)
+					var foe_shadow:=entries.any(func(r):return Vector2(r.foot).distance_to(stage.enemies[0].pos)<3. and r.size.x>10. and r.size.y>8.)
+					check(hero_shadow and foe_shadow and entries.all(func(r):return r.solar==stage.solar_vector()),"Actual hero/enemy native shadows use the same solar vector and floor layer")
+				demo.run.minutes=720.
+				stage.player=at_center
 				stage._process(.01)
 				stage.painting.queue_redraw()
 				await process_frame
 				await process_frame
 				await RenderingServer.frame_post_draw
-				root.get_texture().get_image().save_png(out.path_join("forest-midnight-world.png"))
+				root.get_texture().get_image().save_png(out.path_join(terrain+"_noon.png"))
+				var before_lamp:Image=stage.lit.get_texture().get_image()
+				if terrain=="plains":
+					var player_start:Vector2=stage.player
+					var foe=stage.enemies[0]
+					var foe_start:Vector2=foe.pos
+					var foe_mode:String=foe.mode
+					var foe_stride:float=foe.stride
+					var old_clock:float=stage.clock
+					var cold_start:int=stage.painting.solar_bake_count
+					var cold_usec:int=stage.painting.solar_bake_usec
+					for repeat in 2:
+						var previous:int=stage.painting.solar_bake_count
+						var started:=Time.get_ticks_usec()
+						for sample in 12:
+							stage.clock=float(sample)*.08
+							stage.player=player_start+Vector2(sample*2.,0.)
+							stage.direction=Vector2.RIGHT
+							stage.velocity=Vector2(50.,0.) if sample in range(4,8) else Vector2.ZERO
+							stage.stride=float(sample)*.8
+							foe.pos=foe_start+Vector2(-sample*2.,0.)
+							foe.mode="walk" if sample in range(4,8) else "idle"
+							foe.stride=float(sample)*.8
+							stage.swing=stage.swing_duration*(1.-float(sample-8)/4.) if sample>=8 else 0.
+							stage.cut=stage.Cut.THRUST
+							stage.swing_alt=false
+							stage._process(0.)
+							stage.painting.queue_redraw()
+							await process_frame
+							await RenderingServer.frame_post_draw
+						print("Solar actor ",("cold" if repeat==0 else "warm")," moving idle/walk/attack: frames 12, new projections ",stage.painting.solar_bake_count-previous,", wall ms ",float(Time.get_ticks_usec()-started)/1000.)
+						if repeat==1:check(stage.painting.solar_bake_count-previous<=1,"Repeated moving idle/walk/attack poses reuse cached shadows without texture readback")
+					print("Solar pose bakes ",stage.painting.solar_bake_count-cold_start," mean CPU us ",float(stage.painting.solar_bake_usec-cold_usec)/maxi(1,stage.painting.solar_bake_count-cold_start)," peak CPU us ",stage.painting.solar_bake_peak_usec," tree bakes ",Trees.solar_tree_bakes," tree peak CPU us ",Trees.solar_tree_peak_usec)
+					stage.player=player_start
+					foe.pos=foe_start
+					foe.mode=foe_mode
+					foe.stride=foe_stride
+					stage.clock=old_clock
+					stage.velocity=Vector2.ZERO
+					stage.swing=0.
+					stage._process(0.)
+					stage.painting.queue_redraw()
+					await process_frame
+					await RenderingServer.frame_post_draw
+					before_lamp=stage.lit.get_texture().get_image()
 				var accessories:Array[String]=stage.inventory.accessories.duplicate()
 				var old_condition:Dictionary=stage.inventory.condition.duplicate()
 				stage.inventory.accessories.assign(["lantern"])
 				stage.inventory.set_condition("lantern",1.,false)
-				stage._process(.01)
+				stage._process(0.)
 				stage.painting.queue_redraw()
 				await process_frame
 				await process_frame
 				await RenderingServer.frame_post_draw
-				root.get_texture().get_image().save_png(out.path_join("forest-midnight-world-lamp.png"))
+				check(stage.light.get_shader_parameter("wick")==Vector3.ZERO and stage.light.get_shader_parameter("hand_lamp")==Vector4.ZERO and stage.light.get_shader_parameter("hero_lamp_count")==0 and stage.light.get_shader_parameter("extra_count")==0,"Actual equipped lantern emits no world or character light outdoors")
+				var after_lamp:Image=stage.lit.get_texture().get_image()
+				var center_pixel:=Vector2(before_lamp.get_size())*.5
+				var changed:=0
+				var sampled:=0
+				# Away from the physical shadow/silhouette of newly equipped
+				# lantern, actual scene lighting must remain unchanged.
+				for y in range(20,before_lamp.get_height()-20,11):
+					for x in range(20,before_lamp.get_width()-20,11):
+						var p:=Vector2(x,y)
+						if p.distance_to(center_pixel)<100.:continue
+						sampled+=1
+						if absf(before_lamp.get_pixel(x,y).get_luminance()-after_lamp.get_pixel(x,y).get_luminance())>.025:changed+=1
+				check(sampled>300 and changed<sampled*.035,"Actual illuminated background stays stable when mounting a lantern")
 				stage.inventory.accessories.assign(accessories)
 				stage.inventory.condition=old_condition
-				demo.run.minutes=720.
-				var target:Dictionary=stage.plan.trees[0]
-				stage.player=Vector2(target.position)-Vector2(0.,36.)
-				for _i in range(16):stage._update_cover(.05)
+				stage.player=Vector2(Land.BOUNDS.position.x+22.,Land.BOUNDS.get_center().y)
 				stage._process(.01)
 				stage.painting.queue_redraw()
 				await process_frame
 				await process_frame
 				await RenderingServer.frame_post_draw
-				root.get_texture().get_image().save_png(out.path_join("forest-faded.png"))
-				var full_tags:Image=stage.surface_buffer.get_texture().get_image()
-				var under_tags:Image=stage.painting.underpasses[1].get_texture().get_image()
-				var hero_cells:=0
-				var faded_cells:=0
-				for y in full_tags.get_height():
-					for x in full_tags.get_width():
-						var tag:=full_tags.get_pixel(x,y)
-						var code:=roundi(tag.b*255.)-20
-						var index:=code+24*floori(roundi(tag.g*255.)/128.)
-						if code>=0 and code<24 and index==stage.tree_slots[0]:
-							faded_cells+=1
-							var beneath:=under_tags.get_pixel(x,y).b
-							if beneath>.375 and beneath<.475:hero_cells+=1
-				check(faded_cells>100 and hero_cells>10,"Graphical pass retains whole tree owner and visible underlying hero without mixed tags")
-				var stump_record:Dictionary=stage.plan.trees[-1]
-				stage.player=Vector2(stump_record.position)-Vector2(45.,-8.)
-				stage._process(.01)
-				stage.painting.queue_redraw()
-				await process_frame
-				await process_frame
-				await RenderingServer.frame_post_draw
-				root.get_texture().get_image().save_png(out.path_join("stump.png"))
+				root.get_texture().get_image().save_png(out.path_join(terrain+"_chalk.png"))
+				stage.player=at_center
+				if terrain=="forest":
+					var target:Dictionary=stage.plan.trees[0]
+					stage.player=Vector2(target.position)-Vector2(0.,36.)
+					for _i in range(16):stage._update_cover(.05)
+					stage._process(.01)
+					stage.painting.queue_redraw()
+					await process_frame
+					await process_frame
+					await RenderingServer.frame_post_draw
+					root.get_texture().get_image().save_png(out.path_join("forest-faded.png"))
+					var full_tags:Image=stage.surface_buffer.get_texture().get_image()
+					var under_tags:Image=stage.painting.underpasses[1].get_texture().get_image()
+					var hero_cells:=0
+					var faded_cells:=0
+					for y in full_tags.get_height():
+						for x in full_tags.get_width():
+							var tag:=full_tags.get_pixel(x,y)
+							var code:=roundi(tag.b*255.)-20
+							var index:=code+24*floori(roundi(tag.g*255.)/128.)
+							if code>=0 and code<24 and index==stage.tree_slots[0]:
+								faded_cells+=1
+								var beneath:=under_tags.get_pixel(x,y).b
+								if beneath>.375 and beneath<.475:hero_cells+=1
+					check(faded_cells>100 and hero_cells>10,"Graphical pass retains whole tree owner and visible underlying hero without mixed tags")
 		var foe=stage.enemies[0]
 		var foe_id:String=stage.plan.enemies[0].id
 		stage.player=foe.pos-Vector2(32.,0.)

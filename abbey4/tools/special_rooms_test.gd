@@ -65,6 +65,35 @@ func run()->void:
 	stage.set_process(false)
 	stage.set_physics_process(false)
 	stage.enemies.clear()
+	# Current production floor: no grille is even registered. The assets
+	# remain usable on pre-version saves, which are tested below.
+	check(stage.floor_state.open_cells_v1 and stage.plan.open_cells_v1,"New production floor persists open cells version")
+	check(stage.plan.props.all(func(p):return p.kind!="cell_bars"),"New floor generates zero rusty bars")
+	var new_pews:Array=stage.plan.props.filter(func(p):return p.kind=="chapel_pew")
+	var new_altars:Array=stage.plan.props.filter(func(p):return p.kind=="chapel_altar")
+	check(new_pews.size()==6 and new_altars.size()==1,"New open floor preserves six pews and altar")
+	var new_block:Dictionary=stage.plan.special_rooms.filter(func(r):return r.kind=="cell_block")[0]
+	var open_target:Vector2=new_block.cells[1].get_center()
+	check(stage._resolve(open_target,11.).distance_to(open_target)<.01,"New cells have no phantom collision")
+	var passage:Vector2=Vector2(new_block.cells[1].get_center().x,new_block.corridor.get_center().y)
+	check(stage._clear_path(passage,open_target),"Direct passage from cell corridor is unobstructed")
+	stage.player=passage
+	stage.inventory.body.left_arm="torch"
+	stage.inventory.set_condition("torch",1.,false)
+	stage.direction=Vector2.UP
+	await capture(stage,"open-cells")
+	stage.player=Vector2(new_altars[0].position)+Vector2(0,90)
+	await capture(stage,"open-layout-chapel")
+	# Now simulate an already visited irregular floor saved with bars. The
+	# legacy explicit false flag must retain previous placements and breakage.
+	demo._state(0).erase("open_cells_v1")
+	demo._enter_floor(0)
+	await process_frame
+	stage=demo.stage
+	stage.set_process(false)
+	stage.set_physics_process(false)
+	stage.enemies.clear()
+	check(not stage.floor_state.has("open_cells_v1") and not stage.plan.has("open_cells_v1"),"Visited pre-version state keeps original generator without injecting a flag")
 	var bars:Array=[]
 	var pews:Array=[]
 	var altar:Dictionary={}

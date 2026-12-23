@@ -282,8 +282,7 @@ func _test() -> void:
 	key.physical_keycode = KEY_SPACE
 	key.pressed = true
 	demo.stage._unhandled_input(key)
-	check(demo.stage.pending_destination == "dungeon", "Monastery confirmation")
-	demo.stage._confirm()
+	check(demo.stage.pending_destination == "dungeon" and not is_instance_valid(demo.stage.prompt_layer),"Monastery directly queues descent")
 	await process_frame
 	await process_frame
 	var load_deadline:=Time.get_ticks_msec()+10000
@@ -321,8 +320,7 @@ func _test() -> void:
 	await process_frame
 	await process_frame
 	_click(Vector2(1136, 1030) - demo.stage.camera_offset)
-	check(demo.stage.pending_destination == "town", "Click castle to confirm")
-	demo.stage._confirm()
+	check(demo.stage.pending_destination == "town" and not is_instance_valid(demo.stage.prompt_layer), "Click castle to enter directly")
 	await process_frame
 	await process_frame
 	check(demo.run.location == "town", "Town Map return")

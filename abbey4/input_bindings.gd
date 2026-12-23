@@ -11,8 +11,8 @@ const ACTIONS: Array = [
 	["guard","Guard / double-tap bash",[[-MOUSE_BUTTON_RIGHT,0],[]],"floor"],
 	["dodge","Dodge / jump",[[KEY_SPACE,0],[]],"floor"],
 	["sneak","Sneak",[[KEY_SHIFT,0],[]],"floor"],
-	["interact","Interact / pick up all",[[KEY_CTRL,KEY_LOCATION_LEFT],[]],"floor"],
-	["pickup","Quick pickup",[[KEY_F,0],[KEY_Q,0]],"floor"],
+	["interact","Interact / pick up all / enter",[[KEY_CTRL,KEY_LOCATION_LEFT],[]],"floor"],
+	["pickup","Quick pickup / enter",[[KEY_F,0],[KEY_Q,0]],"floor"],
 	["loot_pointer","Pick up individual slot",[[-MOUSE_BUTTON_LEFT,0],[]],"floor"],
 	["surface_interact","Enter nearby location",[[KEY_SPACE,0],[KEY_ENTER,0]],"surface"],
 	["surface_point","Click location / map edit",[[-MOUSE_BUTTON_LEFT,0],[]],"surface"],
@@ -145,6 +145,13 @@ static func matches(event:InputEvent,action:String)->bool:
 
 static func pressed(event:InputEvent,action:String)->bool:
 	return event.is_pressed() and not event.is_echo() and matches(event,action)
+
+# Existing floor interaction keys also serve as surface alternatives.
+# Explicit surface remaps always take priority over these shared aliases;
+# a remapped floor key must not hijack movement, camp, zoom or menus.
+static func surface_alias(event:InputEvent,action:String)->bool:
+	if not matches(event,action):return false
+	return action_for(event,["surface_interact","surface_point","camp","encounter","move_up","move_down","move_left","move_right","zoom_in","zoom_out","inventory","pause","fullscreen","debug"]).is_empty()
 
 static func held(action:String)->bool:
 	for binding:Array in bindings().get(action,[]):

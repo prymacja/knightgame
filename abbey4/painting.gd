@@ -41,6 +41,15 @@ const MAPS := {
 }
 var surfaces := Node2D.new()
 var surface_canvas := surfaces.get_canvas_item()
+# Outdoor-only shadow pigment node, always above the floor/stain pages
+# but below every actor and solid object regardless of their draw order.
+const WildernessArt=preload("res://expedition/wilderness_art.gd")
+var outdoor_shadow_layer:Node2D
+var solar_shadow_cache:Dictionary={}
+var outdoor_shadow_records:Array=[]
+var solar_bake_count:=0
+var solar_bake_usec:=0
+var solar_bake_peak_usec:=0
 # Atlas bounds and underfoot pivots, independent of the cape and outstretched limbs.
 const HERO_FRAMES := [
 	Rect2(5,35,398,433),Rect2(512,47,458,415),Rect2(1045,60,424,399),
@@ -539,6 +548,11 @@ func _ready() -> void:
 	surfaces.add_child(paving.relief)
 	paving.show_behind_parent = true
 	add_child(paving)
+	if game.is_wilderness():
+		outdoor_shadow_layer=Node2D.new()
+		outdoor_shadow_layer.show_behind_parent=true
+		outdoor_shadow_layer.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+		add_child(outdoor_shadow_layer)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	var ink := ShaderMaterial.new()
 	ink.shader = preload("res://ink.gdshader")
@@ -794,6 +808,7 @@ func _shadow_disk(center: Vector2, radius: Vector2, opacity: float, cell: int) -
 		draw_rect(rect,color)
 
 func _shade(p: Vector2, size: float) -> void:
+	if game.is_wilderness():return # The exact sun projection is submitted with the actual pose.
 	var sunlight:float=game.daylight() if game.has_method("daylight") else 0.
 	var contact_strength:=lerpf(1.,.36,sunlight)
 	var away: Vector2 = p - game.player - game.flame_offset
@@ -808,6 +823,51 @@ func _shade(p: Vector2, size: float) -> void:
 	_shadow_disk(p,ContactShadow.ASPECT*size*ContactShadow.OUTER_SCALE,ContactShadow.OUTER_ALPHA*contact_strength,contact_cell)
 	_shadow_disk(p,ContactShadow.ASPECT*size,ContactShadow.INNER_ALPHA*contact_strength,contact_cell)
 
+func _submit_solar_shadow(foot:Vector2,key:Variant,info:Dictionary,contact:=0.)->void:
+	if info.is_empty() or outdoor_shadow_layer==null:return
+	var canvas:=outdoor_shadow_layer.get_canvas_item()
+	var at:Vector2=(foot+Vector2(info.offset)).snapped(Vector2(2,2))
+	RenderingServer.canvas_item_add_texture_rect(canvas,Rect2(at,info.size),info.texture.get_rid(),false,Color(0,0,0,.32))
+	outdoor_shadow_records.append({"key":key,"foot":foot,"size":info.size,"solar":info.solar})
+	# A small grounded core connects the exact projected silhouette to
+	# the feet even when the actor is leaping or has a thin upright weapon.
+	if contact>0.:
+		var r:=Vector2(contact,contact*.36)
+		for y in range(floori((foot.y-r.y)/2.)*2,ceili(foot.y+r.y),2):
+			var dy:=(float(y)+1.-foot.y)/maxf(1.,r.y)
+			if absf(dy)>=1.:continue
+			var width:=r.x*sqrt(1.-dy*dy)
+			var x:=roundf((foot.x-width)*.5)*2.
+			var end:=roundf((foot.x+width)*.5)*2.
+			if end>x:RenderingServer.canvas_item_add_rect(canvas,Rect2(x,y,end-x,2),Color(0,0,0,.26))
+
+func _cached_image_solar(foot:Vector2,model,air_height:=0.,contact:=10.)->void:
+	if outdoor_shadow_layer==null:return
+	var key:=str(["rig",model.get_instance_id(),model.last,roundi(air_height*.5),game.solar_slot()])
+	if not solar_shadow_cache.has(key):
+		if solar_shadow_cache.size()>=220:solar_shadow_cache.erase(solar_shadow_cache.keys()[0])
+		var started:=Time.get_ticks_usec()
+		solar_shadow_cache[key]=WildernessArt.image_shadow(model.pixels,Vector2(model.ANCHOR),game.solar_vector(),roundf(air_height*.5)*2.)
+		var elapsed:=Time.get_ticks_usec()-started
+		solar_bake_count+=1
+		solar_bake_usec+=elapsed
+		solar_bake_peak_usec=maxi(solar_bake_peak_usec,elapsed)
+	_submit_solar_shadow(foot,key,solar_shadow_cache[key],contact)
+
+func _cached_atlas_solar(foot:Vector2,tex:Texture2D,region:Rect2,pose:Transform2D,dest:Vector2,contact:=10.)->void:
+	if outdoor_shadow_layer==null:return
+	foot=foot.snapped(Vector2(2,2))
+	var key:=str(["atlas",tex.get_instance_id(),region,pose.x,pose.y,pose.origin-foot,game.solar_slot()])
+	if not solar_shadow_cache.has(key):
+		if solar_shadow_cache.size()>=220:solar_shadow_cache.erase(solar_shadow_cache.keys()[0])
+		var started:=Time.get_ticks_usec()
+		solar_shadow_cache[key]=WildernessArt.atlas_shadow(_mask(tex),region,pose,dest,foot,game.solar_vector())
+		var elapsed:=Time.get_ticks_usec()-started
+		solar_bake_count+=1
+		solar_bake_usec+=elapsed
+		solar_bake_peak_usec=maxi(solar_bake_peak_usec,elapsed)
+	_submit_solar_shadow(foot,key,solar_shadow_cache[key],contact)
+
 func _pose(at: Vector2, tex: Texture2D, region: Rect2, pivot: float, scale_by: float, flip: float, tint: Color, squash := 1.0, tilt := 0.0, tag := 0.4, response: Texture2D = null) -> void:
 	var dest := Rect2(Vector2(-pivot,-region.size.y),region.size)
 	var pose := Transform2D(tilt,Vector2(scale_by*flip,scale_by*squash),0.0,at.snapped(Vector2(2,2)))
@@ -818,6 +878,16 @@ func _pose(at: Vector2, tex: Texture2D, region: Rect2, pivot: float, scale_by: f
 		var id:=roundi((tag-.59)/.027)
 		enemy_poses[game.enemies[id]]=[pose*dest,tex,pose.affine_inverse(),region,dest.position]
 	if mask_only: return
+	if outdoor_shadow_layer!=null:
+		if tex==knight.art and tint.a>.99:
+			_cached_image_solar(game.player,knight,game.jump_height(),10.)
+		elif tag>=.59:
+			var id:=roundi((tag-.59)/.027)
+			if id>=0 and id<game.enemies.size():
+				var actor=game.enemies[id]
+				_cached_atlas_solar(actor.pos,tex,region,pose,dest.position,maxf(6.,actor.radius*.7))
+		elif tex==KNIGHT or tex==IRON:
+			_cached_atlas_solar(game.player,tex,region,pose,dest.position,10.)
 	draw_set_transform_matrix(pose)
 	draw_texture_rect_region(tex,dest,region,tint)
 	draw_set_transform(Vector2.ZERO)
@@ -882,6 +952,9 @@ func draw_solid_prop(prop:Dictionary,index:int) -> void:
 	if not DungeonProps.load_atlases(): return
 	var dest:=DungeonProps.dest(prop)
 	var source:=Rect2(DungeonProps.cell(prop))
+	if outdoor_shadow_layer!=null:
+		var pose:=Transform2D(0.,Vector2(2.,2.),0.,dest.position)
+		_cached_atlas_solar(prop.position,DungeonProps.atlas_texture(prop),source,pose,Vector2.ZERO,8.)
 	draw_texture_rect_region(DungeonProps.atlas_texture(prop),dest,source,Color(1.,1.,0.))
 	var metadata:=Color(float(index)/255.,1.,.235)
 	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,dest,DungeonProps.atlas_texture(prop,true).get_rid(),source,metadata)
@@ -972,6 +1045,9 @@ func draw_prop_flame(points: PackedVector2Array, foot: Vector2, tip: Vector2,
 	RenderingServer.canvas_item_add_polygon(surface_canvas,points,coverage)
 
 func _draw() -> void:
+	if outdoor_shadow_layer!=null:
+		RenderingServer.canvas_item_clear(outdoor_shadow_layer.get_canvas_item())
+		outdoor_shadow_records.clear()
 	game.zoom.set_shader_parameter("crest_visible",false)
 	game.light.set_shader_parameter("trail_alpha",0.)
 	game.light.set_shader_parameter("trail_shield_front",false)
@@ -1291,6 +1367,16 @@ func _hero_self_lamp(foot:Vector2,hand:int,item:String,use_rig:bool) -> Vector4:
 	return Vector4(core.x,core.y,depth,1. if item=="torch" else 0.)
 
 func _bind_lamps(p: Vector2,use_rig:=true) -> void:
+	if game.is_wilderness():
+		# Visible flames stay in the rig, but no equipped lamp casts
+		# illumination or directional shadow outdoors, including on self.
+		game.light.set_shader_parameter("hand_lamp",Vector4.ZERO)
+		game.light.set_shader_parameter("hero_lamp_count",0)
+		game.light.set_shader_parameter("extra_count",0)
+		game.light.set_shader_parameter("carried_torch",0.)
+		game.light.set_shader_parameter("held_torch",false)
+		game.light.set_shader_parameter("hero_carried_extra",-1)
+		return
 	var lamps: PackedVector2Array=game.placed_lights.duplicate()
 	var carried:=Vector4.ZERO
 	# The world light is solely an equipment property, never inferred from
@@ -1354,6 +1440,7 @@ func _draw_follower(entry:Dictionary)->void:
 	var foot:Vector2=entry.position
 	var cell:=Rect2(Vector2.ZERO,model.art.get_size())
 	var tag:float=(58.+float(entry.index)+float(int(entry.index)>=2))/255.
+	if outdoor_shadow_layer!=null:_cached_image_solar(foot,model,0.,10.)
 	_pose(foot+Vector2(0,2.*(cell.size.y-model.ANCHOR.y)),model.art,cell,model.ANCHOR.x,2.,1.,Color.WHITE,1.,0.,tag,model.spec)
 	# The ally's authored active sweep is independent of the player's
 	# global reticle/trail slot. Draw only the tiny native local ribbon.

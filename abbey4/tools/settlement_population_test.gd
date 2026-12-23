@@ -196,7 +196,7 @@ func run()->void:
 	check(demo.stage.inhabitants==null,"Overland World Map has no local residents")
 	demo._open_surface("shop")
 	await process_frame
-	check(demo.stage.inhabitants==null,"Shop has no wandering residents")
+	check(demo.stage.mode=="town" and demo.stage.inhabitants!=null and demo.suspended and demo.surface_service=="armorer","Armorer is a modal over the same paused town residents")
 	# Studio playground inherits Town's view, but is deliberately not a town.
 	var test_area=preload("res://sprite_test_area.gd").new()
 	var rig=preload("res://wardrobe.gd").new()

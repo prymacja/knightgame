@@ -57,13 +57,13 @@ static func _roll(seed_value: int, floor_index: int, stream: int, attempt: int =
 	rng.seed = hash(Vector4i(seed_value, floor_index, stream + VERSION * 97, attempt))
 	return rng
 
-static func generate(seed_value: int, floor_index: int, progression := false, legacy_coffins := false, nine_floor := false, recovered_enemies := false, irregular := false) -> Dictionary:
+static func generate(seed_value: int, floor_index: int, progression := false, legacy_coffins := false, nine_floor := false, recovered_enemies := false, irregular := false, open_cells := true) -> Dictionary:
 	if floor_index<0 or floor_index>=FLOOR_COUNT: return {}
 	# Beyond the original four floors there is no legacy interpretation.
 	nine_floor=nine_floor or floor_index>=LEGACY_FLOOR_COUNT
 	if nine_floor: progression=true
 	for attempt in (32 if nine_floor else 16):
-		var plan := _irregular_layout(_roll(seed_value,floor_index,81,attempt),floor_index) if irregular else _layout(_roll(seed_value, floor_index, 1, attempt))
+		var plan := _irregular_layout(_roll(seed_value,floor_index,81,attempt),floor_index,open_cells) if irregular else _layout(_roll(seed_value, floor_index, 1, attempt))
 		if plan.is_empty():continue
 		_populate(plan, seed_value, floor_index, attempt,nine_floor)
 		if _valid(plan) and _add_wall_features(plan, _roll(seed_value, floor_index, 7, attempt)):
@@ -79,6 +79,7 @@ static func generate(seed_value: int, floor_index: int, progression := false, le
 				if plan.environment>=1: plan.containers.clear()
 			_add_dungeon_props(plan, seed_value, floor_index, attempt)
 			if nine_floor and not _add_nine_enemies(plan,seed_value,floor_index,attempt,recovered_enemies): continue
+			if irregular and open_cells: plan.open_cells_v1=true
 			return plan
 	return {}
 
@@ -161,7 +162,7 @@ static func _layout(rng: RandomNumberGenerator) -> Dictionary:
 # and explicit short branches rather than partitions inside one rectangle.
 # Coordinate changes and north/south branch lengths are seeded separately
 # from legacy generation so every visited legacy plan stays reproducible.
-static func _irregular_layout(rng:RandomNumberGenerator,depth:int)->Dictionary:
+static func _irregular_layout(rng:RandomNumberGenerator,depth:int,open_cells:bool)->Dictionary:
 	var left:=BOUNDS.position.x+20.
 	var right:=BOUNDS.end.x-20.
 	var top:=BOUNDS.position.y+26.+float(rng.randi_range(0,20))*2.
@@ -221,7 +222,8 @@ static func _irregular_layout(rng:RandomNumberGenerator,depth:int)->Dictionary:
 			for side in [-1,1]:
 				special_props.append(_prop("chapel_pew",4,Vector2(door+float(side)*91.,y),"chapel_pew_%d_%d"%[row,side],{},true))
 		# Three equal cells share an open corridor along their south faces.
-		# Each aperture is independently blocked by a destructible bar gate.
+		# Cells remain open on newly generated layouts; older visited floors
+		# explicitly retain their former independent destructible bar gates.
 		var bar_y:=cell.end.y-115.
 		for index in [1,2]:
 			var x:=cell.position.x+float(index)*110.
@@ -231,9 +233,10 @@ static func _irregular_layout(rng:RandomNumberGenerator,depth:int)->Dictionary:
 			var x:=cell.position.x+55.+float(index)*110.
 			var region:=Rect2(x-45.,cell.position.y+10.,90.,bar_y-cell.position.y-10.)
 			cells.append(region)
-			var bars:=_prop("cell_bars",0,Vector2(x,bar_y),"cell_gate_%d"%index,{},true)
-			bars.special=true
-			special_props.append(bars)
+			if not open_cells:
+				var bars:=_prop("cell_bars",0,Vector2(x,bar_y),"cell_gate_%d"%index,{},true)
+				bars.special=true
+				special_props.append(bars)
 		special_rooms.append({"kind":"cell_block","bounds":cell,"cells":cells,"corridor":Rect2(cell.position.x+10.,bar_y+4.,cell.size.x-20.,cell.end.y-bar_y-4.)})
 		centers[0 if mirror else 1]=Vector2(cell.get_center().x,cell.end.y-62.)
 	else:
