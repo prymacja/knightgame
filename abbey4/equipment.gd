@@ -115,7 +115,7 @@ func _ready() -> void:
 	window.theme=theme
 	MenuTheme.attach(window)
 
-	_label(window, "Equipment", Vector2(26, 19), WHITE, 28)
+	MenuTheme.heading(_label(window, "Equipment", Vector2(26, 19), WHITE, 28),30)
 	directions = _label(window, "Inventory is read-only.", Vector2(26, 59), MUTED, 15)
 	directions.hide()
 	gold_label = _label(window, "", Vector2(730, 26), GOLD)

@@ -356,6 +356,7 @@ func _label(parent: Control, words: String, size_px := 19, color := INK, wrap :=
 	var label := Label.new()
 	label.text = words
 	label.add_theme_font_size_override("font_size", size_px)
+	if size_px>=25: MenuTheme.heading(label,size_px)
 	label.add_theme_color_override("font_color", color)
 	if wrap:
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

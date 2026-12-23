@@ -40,7 +40,7 @@ func _initialize() -> void:
 	label.position=Vector2(0,626)
 	label.size=Vector2(1280,56)
 	label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_override("font",preload("res://art/menu_ui/alagard_ui.res"))
+	label.add_theme_font_override("font",preload("res://interface_font.tres"))
 	label.add_theme_font_size_override("font_size",34)
 	label.add_theme_constant_override("outline_size",6)
 	caption.add_child(label)

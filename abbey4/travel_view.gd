@@ -35,7 +35,7 @@ var is_walking := false
 var elapsed := 0.0
 var landmarks: Array = []
 var texture_marks: PackedVector2Array = []
-var font := preload("res://art/menu_ui/alagard_ui.res")
+var font := preload("res://interface_font.tres")
 var prompt_layer: CenterContainer
 var pending_destination := ""
 var balance: Label
@@ -330,6 +330,7 @@ func _label(words: String, height: int) -> Label:
 	var label := Label.new()
 	label.text = words
 	label.add_theme_font_size_override("font_size", height)
+	if height>=30: MenuTheme.heading(label,height)
 	return label
 
 

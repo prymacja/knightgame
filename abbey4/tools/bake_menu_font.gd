@@ -6,7 +6,7 @@ const LAST:=48
 func _initialize()->void:
 	var master:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://../asset_sources/menu_ui/menu_glyphs.json"))
 	var font:=FontFile.new()
-	font.set_font_name("Lord's Will Pixel Serif")
+	font.set_font_name("Lord's Will Manuscript Serif")
 	font.set_font_style_name("Regular")
 	font.set_antialiasing(TextServer.FONT_ANTIALIASING_NONE)
 	font.set_subpixel_positioning(TextServer.SUBPIXEL_POSITIONING_DISABLED)
@@ -52,7 +52,9 @@ func _initialize()->void:
 			font.set_glyph_uv_rect(0,key,code,Rect2(origin,Vector2i(native_w*2,native_h*2)))
 			font.set_glyph_texture_idx(0,key,code,0)
 		font.set_texture_image(0,key,0,page)
-	var error:=ResourceSaver.save(font,"res://art/menu_ui/menu_font.res",ResourceSaver.FLAG_COMPRESS)
+	var destination:=OS.get_environment("KG_MENU_FONT_OUTPUT")
+	if destination.is_empty():destination="res://art/menu_ui/menu_font.res"
+	var error:=ResourceSaver.save(font,destination,ResourceSaver.FLAG_COMPRESS)
 	print("Bitmap font ",codes.size()," glyphs, ",LAST-FIRST+1," independent sizes, saved=",error)
 	print("Font probe: ",font.has_char(65)," width ",font.get_string_size("Visuals",HORIZONTAL_ALIGNMENT_LEFT,-1,18))
 	quit(error)

@@ -2,6 +2,10 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-23T17:15:00+01:00
+
+Replaced the all-Alagard trial with a deliberate two-tier hierarchy. Large game/menu titles, enlarged main-menu choices, Creator and character titles, patron selector, Equipment, expedition dialogs, Armorer, camping and Sprite Studio/Test titles use Alagard at 28–44 logical pixels. Ordinary labels, controls, item names, values, small buttons, tabs, help and tooltips use the restored native manuscript serif, subtly redrawn with curved bowl joins and wedge-like serif details on fifteen ASCII letters, preserving the original x-height, counters and spacing. The existing pre-trial HUD and map fonts are restored to preserve the established legibility/layout. Both menu faces retain exact two-logical-pixel glyphs and fixed 1.0 oversampling. Native two-face audit 11/11; actual menu resize/fullscreen 58/58; menu theme, Creator patronage, inventory, action hints and Studio isolation passed.
+
 ## 2026-12-23T17:05:00+01:00
 
 Reversible Alagard typography experiment: Hewett Tsoi's supplied 16px bitmap Gothic font is now the shared menu, default Godot Control and gameplay/HUD typeface, including all HUD style variants, quantities, travel labels and bottom-right interaction hints. Native glyph masks are rasterized and baked as identical 2x2 logical pixel blocks (8–64 logical size caches); fixed 1.0 oversampling preserves text at non-native window and fullscreen scaling. Compacted shelf-packed pages share native-size/outline images; previous font assets retained solely for uncovered characters and easy rollback. Source credit in abbey4/art/menu_ui/ALAGARD-CREDIT.txt. Eight grid and font-coverage checks plus 58 actual resize/fullscreen checks passed; existing patronage layout passed.

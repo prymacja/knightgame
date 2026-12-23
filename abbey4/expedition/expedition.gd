@@ -31,7 +31,7 @@ var map_editor: World
 var ui := CanvasLayer.new()
 var dialog: CenterContainer
 var content: VBoxContainer
-var face := preload("res://art/menu_ui/alagard_ui.res")
+var face := preload("res://interface_font.tres")
 var hud: Label
 var date_hud: Label
 var surface_camp: FieldCamp
@@ -1330,7 +1330,7 @@ func _panel(title: String) -> void:
 	content.add_theme_constant_override("separation", 9)
 	panel.add_child(content)
 	var heading := _label(title)
-	heading.add_theme_font_size_override("font_size", 26)
+	MenuTheme.heading(heading,30)
 	error_label = _label("")
 	error_label.modulate = Color("dfaa76")
 	error_label.hide()

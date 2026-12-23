@@ -1,6 +1,7 @@
 extends RefCounted
-# Shared pixel font for menus, world HUD and interaction hints.
-const FONT=preload("res://art/menu_ui/alagard_ui.res")
+# Readable native body text by default; Alagard only on deliberate large display headings.
+const FONT=preload("res://art/menu_ui/menu_font.res")
+const HEADER=preload("res://art/menu_ui/alagard_ui.res")
 const FRAME=preload("res://art/menu_ui/menu_window.png")
 const INK:=Color("e1d8bf")
 const GOLD:=Color("c0a472")
@@ -147,6 +148,10 @@ static func make(base_size:int=18)->Theme:
 		grab.set_content_margin_all(4.)
 		for state in ["grabber","grabber_highlight","grabber_pressed"]: result.set_stylebox(state,t,grab)
 	return result
+
+static func heading(control:Control, size_px:int=30)->void:
+	control.add_theme_font_override("font",HEADER)
+	control.add_theme_font_size_override("font_size",maxi(28,size_px))
 
 static func attach(menu_root:Control)->void:
 	# Native nearest sampling, no additional hover overlay or input node.

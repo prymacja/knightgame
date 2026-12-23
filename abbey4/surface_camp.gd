@@ -171,7 +171,7 @@ func _build_menu() -> void:
 	title_label=Label.new()
 	title_label.text="Dungeon Camp" if dungeon_stage!=null else ""
 	title_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	title_label.add_theme_font_size_override("font_size",28)
+	MenuTheme.heading(title_label,30)
 	title_label.add_theme_color_override("font_shadow_color",Color.BLACK)
 	title_label.add_theme_constant_override("shadow_offset_y",2)
 	title_label.mouse_filter=Control.MOUSE_FILTER_IGNORE

@@ -191,7 +191,7 @@ func _ready() -> void:
 	var root:=VBoxContainer.new()
 	add_child(root)
 	var title:=row(root,"")
-	label(title,"Sprite Studio",30,GOLD)
+	MenuTheme.heading(label(title,"Sprite Studio",30,GOLD),30)
 	title.move_child(title.get_child(-1),0)
 	var back:=button(title,"Back to Navigation",func(): closed.emit())
 	back.size_flags_horizontal=Control.SIZE_SHRINK_END

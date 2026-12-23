@@ -120,7 +120,7 @@ try {
         Write-Host 'Checking game flow...'
         # Pre-generation runs in real wall-clock time, not simulated frames.
         # The test quits itself; Invoke-GodotCheck already has a 180s watchdog.
-        Invoke-GodotCheck 'Alagard native pixel font check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/alagard_font_test.gd') 'Alagard font audit: 8 checks; 0 failures'
+        Invoke-GodotCheck 'Two-tier native pixel font check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/alagard_font_test.gd') 'Alagard font audit: 11 checks; 0 failures'
         Invoke-GodotCheck 'Menu bitmap font scale and fullscreen check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/menu_resize_test.gd') 'Menu resize audit: 11 checks; 0 failures'
         Invoke-GodotCheck 'Shared menu theme and hover check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/menu_theme_test.gd') 'Menu theme audit:'
         Invoke-GodotCheck 'Native title tapestry artwork check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/menu_tapestry_test.gd') 'Menu tapestry audit: 15 checks, failures 0'

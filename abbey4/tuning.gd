@@ -149,7 +149,7 @@ func _ready() -> void:
 	var column := _page(margin)
 	title = Label.new()
 	title.add_theme_color_override("font_color", GOLD)
-	title.add_theme_font_size_override("font_size", 28)
+	MenuTheme.heading(title,30)
 	column.add_child(title)
 	main_page = _page(column)
 	main_page.visibility_changed.connect(_refresh_startup_tapestries)
@@ -159,7 +159,8 @@ func _ready() -> void:
 	_button(main_page, "Settings", show_settings)
 	for button: Button in main_page.get_children():
 		button.custom_minimum_size.y = 46
-		button.add_theme_font_size_override("font_size",22)
+		MenuTheme.heading(button,30)
+		button.custom_minimum_size.y=50
 
 	pause_page = _page(column)
 	resume_button = _button(pause_page, "Continue", _resume)
@@ -651,7 +652,7 @@ func show_startup() -> void:
 	visible = true
 	panel.custom_minimum_size = Vector2(560, 350)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 44)
+	MenuTheme.heading(title,44)
 	title.text = "Lord's Will"
 	status.text = ""
 	main_page.show()
@@ -704,7 +705,7 @@ func show_settings(reset_tab := true) -> void:
 func _restore_panel_size() -> void:
 	panel.custom_minimum_size = Vector2(700, 620)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	title.add_theme_font_size_override("font_size", 28)
+	MenuTheme.heading(title,30)
 
 func open_navigation() -> void:
 	show_settings()

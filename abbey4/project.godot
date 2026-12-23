@@ -19,7 +19,7 @@ window/vsync/vsync_mode=1
 
 [gui]
 
-theme/custom_font="res://art/menu_ui/alagard_ui.res"
+theme/custom_font="res://art/menu_ui/menu_font.res"
 
 [rendering]
 renderer/rendering_method="gl_compatibility"

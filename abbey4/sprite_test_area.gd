@@ -71,7 +71,7 @@ func _ready()->void:
 	header.theme=MenuTheme.make(17)
 	var title:=Label.new()
 	title.text="Sprite Studio  /  Test area"
-	title.add_theme_font_size_override("font_size",27)
+	MenuTheme.heading(title,30)
 	title.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	header.add_child(title)
 	for pair in [["Return to Studio",func(): return_to_studio.emit()],["Return to game",func(): return_to_game.emit()]]:

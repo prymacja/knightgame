@@ -32,7 +32,8 @@ func inspect(name:String,lab:Control)->int:
 	im.save_png(OS.get_temp_dir().path_join("menu-resize-"+name+".png"))
 	return count
 func view(name:String,lab:Control)->void:
-	check(lab.is_visible_in_tree() and lab.get_theme_font("font")==Menu.FONT and Menu.FONT.get_oversampling()==1.,"Actual "+name+" uses authored font at fixed oversampling")
+	var expected:Font=Menu.FONT if name in ["heraldry","equipment"] else Menu.HEADER
+	check(lab.is_visible_in_tree() and lab.get_theme_font("font")==expected and expected.get_oversampling()==1.,"Actual "+name+" uses correct authored font role at fixed oversampling")
 	if DisplayServer.get_name()=="headless": return
 	root.mode=Window.MODE_WINDOWED
 	root.size=Vector2i(1280,720)
