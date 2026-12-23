@@ -19,6 +19,7 @@ var image := TextureRect.new()
 var scrub := HSlider.new()
 var direction := OptionButton.new()
 var options := {}
+var option_values := {}
 var frame_label := Label.new()
 
 func label(parent: Control,words: String,size:=17,color:=Color("d9cdb5")) -> Label:
@@ -45,6 +46,37 @@ func button(parent: Control,words: String,action: Callable) -> Button:
 	parent.add_child(b)
 	return b
 
+func _choice_value(key:String)->Variant:
+	if key=="garment" and str(model.look.get("garment","")).is_empty():
+		return "tunic" if model.look.tunic else ""
+	return model.look.get(key,"")
+
+func _set_layer_choice(key:String,value:Variant)->void:
+	model.look[key]=value
+	if key=="garment": model.look.tunic=value!=""
+	if options.has(key):
+		options[key].select(option_values[key].find(_choice_value(key)))
+
+# Studio previews the identical ordered layers used by Equipment. Selecting
+# an exclusive cloth/mitre clears incompatible preview layers; Save & Equip
+# then stows the displaced real items in the backpack, never discards them.
+func _update_layer_preview(key:String,value:Variant)->void:
+	if key=="garment":
+		model.look.tunic=value!=""
+		if value=="tunic": model.look.garment=""
+	if key=="head" and value=="mitre":
+		_set_layer_choice("hood","")
+		_set_layer_choice("coif_layer","")
+	elif key in ["hood","coif_layer"] and value!="" and model.look.head=="mitre":
+		_set_layer_choice("head","")
+	if key=="garment" and value=="bishop_vestments":
+		for layer in ["padding_layer","mail_layer","chest"]:
+			_set_layer_choice(layer,"")
+		_set_layer_choice("surcoat",false)
+	elif key in ["padding_layer","mail_layer","chest","surcoat"] and model.look.garment=="bishop_vestments":
+		if (key=="surcoat" and value==true) or (key!="surcoat" and value!=""):
+			_set_layer_choice("garment","")
+
 func choice(parent: Control,words: String,key: String,values: Array,names: Array=[]) -> void:
 	var box:=row(parent,words)
 	var select:=OptionButton.new()
@@ -53,22 +85,15 @@ func choice(parent: Control,words: String,key: String,values: Array,names: Array
 	box.add_child(select)
 	for i in values.size():
 		select.add_item(names[i] if names.size() else Gear.ITEMS[values[i]].label if Gear.ITEMS.has(values[i]) else "None")
-	select.select(values.find(("tunic" if model.look.tunic else "") if key=="garment" and model.look.garment.is_empty() else model.look[key]))
+	select.select(values.find(_choice_value(key)))
 	options[key]=select
+	option_values[key]=values
 	select.item_selected.connect(func(i):
 		if key in ["right_arm","left_arm"] and model.get("lantern_mounted")==true and values[i] in Gear.HAND_LIGHTS:
 			select.select(values.find(model.look[key]))
 			return
 		model.look[key]=values[i]
-		if key=="garment":
-			model.look.tunic=values[i]!=""
-			if values[i]=="tunic": model.look.garment=""
-		if key=="hood" and model.look.hood!="" and model.look.head=="cap":
-			model.look.head=""
-			options.head.select(0)
-		elif key=="head" and model.look.head=="cap" and model.look.hood!="":
-			model.look.hood=""
-			options.hood.select(0)
+		_update_layer_preview(key,values[i])
 		if key in ["right_arm","left_arm"] and values[i]!="":
 			var other := "left_arm" if key=="right_arm" else "right_arm"
 			if not Gear.legal_hands(model.look.right_arm,model.look.left_arm,model.get("lantern_mounted")==true):
@@ -119,10 +144,21 @@ func _ready() -> void:
 	var left:=VBoxContainer.new()
 	var center:=VBoxContainer.new()
 	var right:=VBoxContainer.new()
+	columns.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	for column in [left,center,right]:
 		column.add_theme_constant_override("separation",9)
 		column.custom_minimum_size.x=312
-		columns.add_child(column)
+	columns.add_child(left)
+	columns.add_child(center)
+	# Keep the larger layered wardrobe inside the fixed logical panel; only
+	# clothing controls scroll, so character preview and Save stay visible.
+	var right_scroll:=ScrollContainer.new()
+	right_scroll.custom_minimum_size.x=326
+	right_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	right_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	columns.add_child(right_scroll)
+	right_scroll.add_child(right)
+	right.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	center.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	label(left,"I    /    Figure",20,GOLD)
 	choice(left,"Skin","skin",[0,1,2],["Pale","Tanned","Dark brown"])
@@ -130,7 +166,6 @@ func _ready() -> void:
 	color_row(left,"Hair color","hair_color",Rig.BASIC_SWATCHES.hair_color)
 	choice(left,"Beard","beard",[false,true],["Shaved","Full"])
 	color_row(left,"Beard color","beard_color",Rig.BASIC_SWATCHES.beard_color)
-	choice(left,"Hood","hood",[""]+Gear.HOODS)
 	color_row(left,"Hood dye","hood_color",Rig.BASIC_SWATCHES.hood_color)
 	left.add_child(HSeparator.new())
 	label(left,"II    /    Motion",20,GOLD)
@@ -167,12 +202,16 @@ func _ready() -> void:
 	scrub.value_changed.connect(func(value): clock=value;playing=false;pause.text="Play")
 	center.add_child(scrub)
 	label(right,"III    /    Clothing and armor",20,GOLD)
-	choice(right,"Head","head",["","cap","coif","helmet","nasal","reinforced_helm","mitre"])
+	choice(right,"Head base","hood",["","hood_up","hood_down","cap"])
+	choice(right,"Mail coif","coif_layer",["","coif"])
+	choice(right,"Helmet / mitre","head",["","helmet","nasal","reinforced_helm","mitre"])
 	var garments:Array=Gear.GARMENTS.duplicate()
 	if model.look.garment in Gear.LEGACY_GARMENTS: garments.append(model.look.garment)
 	choice(right,"Base","garment",["","tunic"]+garments,["Loincloth","Tunic and boots"]+garments.map(func(id):return Gear.ITEMS[id].label))
 	color_row(right,"Tunic dye","cloth",Rig.BASIC_SWATCHES.cloth)
-	choice(right,"Armor","chest",["","gambeson","mail","chestplate","reinforced_cuirass"])
+	choice(right,"Padding","padding_layer",["","gambeson"])
+	choice(right,"Mail","mail_layer",["","mail"])
+	choice(right,"Plate","chest",["","chestplate","reinforced_cuirass"])
 	color_row(right,"Gambeson","padding",Rig.BASIC_SWATCHES.padding)
 	color_row(right,"Plate","steel",Rig.BASIC_SWATCHES.steel)
 	choice(right,"Surcoat","surcoat",[false,true],["None","Surcoat"])

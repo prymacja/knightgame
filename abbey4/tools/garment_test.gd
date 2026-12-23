@@ -86,15 +86,18 @@ func run()->void:
 				var p_digest:=hash(rig.pixels.get_data())
 				check(not poses.has(p_digest),id+" distinct southern in-world sprite")
 				poses[p_digest]=true
-		# Helmet and armor have normal priority and garment ID survives layers.
-		inventory.body.head="helmet"
-		inventory.body.chest="gambeson"
-		inventory.body.outer="surcoat"
-		rig.equip(inventory.body)
-		rig.render("Walk",3,6)
-		check(rig.look.garment==id and rig.look.head=="helmet" and rig.look.chest=="gambeson" and rig.look.surcoat,id+" armor layers retained")
+		# Ordinary robes retain armor layers; ceremonial bishop vestments
+		# intentionally cannot be stacked with combat armor/surcoat.
+		if id!="bishop_vestments":
+			inventory.body.head="helmet"
+			inventory.body.padding="gambeson"
+			inventory.body.outer="surcoat"
+			rig.equip(inventory.body)
+			rig.render("Walk",3,6)
+			check(rig.look.garment==id and rig.look.head=="helmet" and rig.look.padding_layer=="gambeson" and rig.look.surcoat,id+" armor layers retained")
 		inventory.body.head=""
 		inventory.body.chest=""
+		inventory.body.padding=""
 		inventory.body.outer=""
 	check("mitre" in Gear.registered_ids() and "mitre" in Gear.SHOP_STOCK and Gear.ITEMS["mitre"].slot=="head","Mitre registered as separate headgear")
 	check(inventory.buy("mitre") and inventory.move("mitre","head"),"Mitre shop purchase/equip")
@@ -134,7 +137,7 @@ func run()->void:
 	var studio:=preload("res://sprite_studio.gd").new()
 	root.add_child(studio)
 	await process_frame
-	check(studio.options.head.item_count==7,"Studio head options include independent mitre")
+	check(studio.options.head.item_count==5 and studio.options.coif_layer.item_count==2 and studio.options.hood.item_count==4,"Studio head options include independent mitre")
 	check(studio.options.garment.item_count==Gear.GARMENTS.size()+2,"Studio includes all garments and legacy tunic/loincloth")
 	for i in Gear.GARMENTS.size():
 		studio.options.garment.item_selected.emit(i+2)

@@ -18,7 +18,7 @@ const BASIC_SWATCHES := {
 }
 const DEFAULT := {
 	"skin":0,"hair":true,"beard":true,"hair_color":Color("50392b"),"beard_color":Color("50392b"),
-	"tunic":false,"garment":"","hood":"","hood_color":Color("625040"),"cloth":Color("68735b"),"padding":Color("b8a37e"),"steel":Color("969692"),
+	"tunic":false,"garment":"","hood":"","coif_layer":"","padding_layer":"","mail_layer":"","hood_color":Color("625040"),"cloth":Color("68735b"),"padding":Color("b8a37e"),"steel":Color("969692"),
 	"chest":"chestplate","head":"helmet","surcoat":false,
 	"right_arm":"sword","left_arm":"shield","raise":0,"crest":"","plain_wooden_shield":false,"plain_surcoat":false
 }
@@ -222,21 +222,61 @@ func _init() -> void:
 	art=ImageTexture.create_from_image(pixels)
 	spec=ImageTexture.create_from_image(relief)
 
+# Canonical equipment slots remain independent for the studio/save model.
+# Direct legacy look assignments are still resolved by ID for old rigs/tests.
+func has_padding() -> bool:
+	return look.padding_layer=="gambeson" or look.chest=="gambeson"
+
+func has_mail() -> bool:
+	return look.mail_layer=="mail" or look.chest=="mail"
+
+func visible_chest() -> String:
+	if look.chest in ["chestplate","reinforced_cuirass"]: return look.chest
+	if has_mail(): return "mail"
+	if has_padding(): return "gambeson"
+	return ""
+
+func has_coif() -> bool:
+	return look.coif_layer=="coif" or look.head=="coif"
+
+func has_cap() -> bool:
+	return look.hood=="cap" or look.head=="cap"
+
+func has_hood_cape() -> bool:
+	return look.hood in ["hood_up","hood_down"] and not has_cap()
+
+func top_head() -> String:
+	return look.head if look.head in ["helmet","reinforced_helm","nasal","mitre"] else ""
+
 func equip(body: Dictionary,accessories: Array = []) -> void:
 	lantern_mounted="lantern" in accessories
-	for slot in ["right_arm","left_arm","head","chest"]:
+	for slot in ["right_arm","left_arm"]:
 		look[slot]=body.get(slot,"")
-	# The outermost worn armor supplies the visible torso sprite.
-	if look.chest=="":
-		look.chest=body.get("mail_layer","")
-		if look.chest=="": look.chest=body.get("padding","")
-	elif look.chest=="gambeson" and body.get("mail_layer","")!="":
-		look.chest=body.mail_layer
+	look.hood=str(body.get("hood",""))
+	look.coif_layer=str(body.get("coif_layer",""))
+	look.padding_layer=str(body.get("padding",""))
+	look.mail_layer=str(body.get("mail_layer",""))
+	# Normalize old callers that wrote the former top slots directly.
+	# This is a render snapshot only: never mutate inventory or its ownership.
+	var helmet:=str(body.get("head",""))
+	if helmet=="cap":
+		look.hood="cap"
+		helmet=""
+	elif helmet=="coif":
+		look.coif_layer="coif"
+		helmet=""
+	look.head=helmet
+	var cuirass:=str(body.get("chest",""))
+	if cuirass=="gambeson":
+		look.padding_layer="gambeson"
+		cuirass=""
+	elif cuirass=="mail":
+		look.mail_layer="mail"
+		cuirass=""
+	look.chest=cuirass
 	var garment:=str(body.get("under",""))
 	look.garment=garment if GarmentArt.special(garment) else ""
 	look.tunic=garment=="tunic" or not look.garment.is_empty()
-	look.hood=str(body.get("hood",""))
-	if look.head=="cap": look.hood=""
 	look.surcoat=body.get("outer","") in ["surcoat","plain_surcoat"]
 	look.plain_surcoat=body.get("outer","")=="plain_surcoat"
 
@@ -465,6 +505,10 @@ func coat(kind: String) -> void:
 		badge=design[panel] if split.is_empty() else split[panel]
 	var base:=dye
 	var height := 15 if mail or quilt else 19
+	# The layered gambeson hem and mail skirt are visible below the
+	# overlying rings/cuirass rather than sharing an identical outline.
+	if quilt and has_mail(): height=16
+	if mail and visible_chest() in ["chestplate","reinforced_cuirass"]: height=18
 	if kind=="surcoat": height=21
 	for y in range(15 if kind=="hem" else 0,height):
 		var w: int=CHEST[mini(y,18)]
@@ -547,20 +591,33 @@ func belt() -> void:
 	if j.fore.y>-.4:
 		pixel(p+Vector2(roundf(j.fore.x*w),0),"o")
 
+func draw_coif(n:Vector2,flip:int,rear:bool,profile:bool)->void:
+	part("coif",func():
+		stamp(n,MAIL_BACK if rear else MAIL_OPEN,flip)
+		if profile:
+			stamp(n+Vector2(-2*flip,1),["tmt","sts","tst","sns","nsn"],flip)
+		)
+
 func head() -> void:
 	var n: Vector2=j.neck
 	var flip: int=j.flip
 	var rear: bool=j.fore.y<-.5
 	var profile: bool=absf(j.fore.x)>.95
-	var kind: String=look.head
-	var raised_hood:bool=look.hood=="hood_up" and kind!="cap"
-	var under_helmet:bool=raised_hood and kind in ["helmet","reinforced_helm","nasal","mitre"]
-	if under_helmet:
-		part("hood behind "+kind+look.hood_color.to_html(),func():GarmentArt.hood_head(sheet,surface,origin,j,look.hood_color))
+	var kind:=top_head()
+	var coif:=has_coif()
+	var cap:=has_cap() and not coif and kind==""
+	# Only an unarmored head shows the raised cloth shell. Its independent
+	# cape is drawn at the shoulder even under coif/helmet; no rim or void
+	# may project around an armored head.
+	var raised_hood:bool=has_hood_cape() and look.hood=="hood_up" and not coif and kind==""
 	if kind in ["helmet","reinforced_helm"]:
+		# The mail collar can protrude below the bucket's lower rim.
+		if coif: draw_coif(n,flip,rear,profile)
 		var helm:=BACK if rear else PROFILE if profile else QUARTER if absf(j.fore.x)>.2 else HELM
 		part("bucket",func():stamp(n,helm,flip))
 		return
+	if coif: kind="coif" if kind=="" else kind
+	elif cap: kind="cap"
 	var face_pos: Vector2=n+Vector2(roundf(j.fore.x),0)
 	part("face",func():
 		stamp(n,NAPE if rear else FACE,flip)
@@ -568,7 +625,7 @@ func head() -> void:
 			stroke(n+Vector2(-2*flip,-1),n+Vector2(-2*flip,1),"t",2)
 			pixel(n+Vector2(3*flip,1),"p")
 		,SKIN[look.skin],true)
-	if kind in ["","cap","nasal","mitre"] and look.hair:
+	if not coif and kind in ["","cap","nasal","mitre"] and look.hair:
 		part("hair"+kind,func():
 			# Capped hair starts at the first scanline below the brow band.
 			if kind!="":
@@ -587,6 +644,7 @@ func head() -> void:
 		var rows:=["1....","12121","12211",".211.",".11.."] if diagonal else BEARD
 		part("beard",func():stamp(face_pos+Vector2(0,3),rows,flip,.65 if profile else 1.),look.beard_color,true)
 	if kind=="cap": part(kind,func():stamp(n+Vector2(0,-2),CAP,flip),Color("855338"),true)
+	if coif: draw_coif(n,flip,rear,profile)
 	if kind=="nasal":
 		part(kind,func():
 			stamp(n+Vector2(0,-3),NASAL,flip)
@@ -595,21 +653,14 @@ func head() -> void:
 				stroke(bar+Vector2.UP,bar+Vector2.DOWN*2,"m")
 				pixel(bar,"p")
 			)
-	if kind=="coif":
-		part(kind,func():
-			stamp(n,MAIL_BACK if rear else MAIL_OPEN,flip)
-			if profile:
-				stamp(n+Vector2(-2*flip,1),["tmt","sts","tst","sns","nsn"],flip)
-			)
-
 	# A mitre has its own head slot and can be worn with any clothing.
 	if kind=="mitre":
 		part("mitre",func():GarmentArt.headcover(sheet,surface,origin,j,"mitre"))
-	if raised_hood and not under_helmet:
+	if raised_hood:
 		part("hood opening "+kind+look.hood_color.to_html(),func():GarmentArt.hood_head(sheet,surface,origin,j,look.hood_color))
 
 func garment_limb(a:Vector2,b:Vector2,far:bool,plate:bool,lower:bool)->void:
-	if not plate and look.chest not in ["gambeson","mail"] and GarmentArt.special(look.garment):
+	if not plate and visible_chest() not in ["gambeson","mail"] and GarmentArt.special(look.garment):
 		GarmentArt.sleeve(sheet,surface,origin,a,b,look.garment,far,lower,j.torso.x)
 	else:
 		limb(a,b,far)
@@ -1464,9 +1515,9 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 		elif lantern_lit: wicks.append(wick)
 	var skin: Color=SKIN[look.skin]
 	var sleeve: Color=look.cloth if look.tunic else skin
-	if look.chest=="gambeson": sleeve=look.padding
-	elif look.chest=="mail": sleeve=look.steel.darkened(.28)
-	var name:="arm%s%s%s%s%s" % [side,raised,cover_pose,item,front]+str(look.garment)+str(look.chest)+str(look.hood)
+	if visible_chest()=="gambeson": sleeve=look.padding
+	elif visible_chest()=="mail": sleeve=look.steel.darkened(.28)
+	var name:="arm%s%s%s%s%s" % [side,raised,cover_pose,item,front]+str(look.garment)+visible_chest()+str(look.hood)
 	# Reflected NE shares canonical indices with ordinary NW. Keep the
 	# adjusted NW elbow/grip parts separate when handedness is swapped.
 	if northwest_heater(): name+="nw"
@@ -1517,15 +1568,15 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 # Canonical E/NE are the anatomical right shoulder on the visible side.
 # Reflection applies the identical rule to the left weapon hand in W/NW.
 func primary_sleeve_front(side:int) -> bool:
-	return side==1 and look.surcoat and look.chest in ["mail","gambeson"] and j.clip!="Fall" and int(j.side) in [0,14] and (primary in WEAPONS or primary in LIGHTS)
+	return side==1 and look.surcoat and visible_chest() in ["mail","gambeson"] and j.clip!="Fall" and int(j.side) in [0,14] and (primary in WEAPONS or primary in LIGHTS)
 
 func dress(joints: Dictionary) -> void:
-	hood_blocks_upper=look.hood in ["hood_up","hood_down"] and look.head!="cap" and not joints.cut and not joints.guard
+	hood_blocks_upper=has_hood_cape() and not joints.cut and not joints.guard
 	if hood_blocks_upper:
 		hood_overlap.fill(Color.TRANSPARENT)
 		GarmentArt.hood_cape(hood_overlap,null,origin,joints,look.hood_color,look.hood=="hood_down")
 	j=joints
-	var plate: bool=look.chest in ["chestplate","reinforced_cuirass"]
+	var plate: bool=visible_chest() in ["chestplate","reinforced_cuirass"]
 	var steel: Color=look.steel/Color("969692")
 	var skin: Color=SKIN[look.skin]
 	cover_pose=j.guard and secondary not in SHIELDS
@@ -1581,31 +1632,33 @@ func dress(joints: Dictionary) -> void:
 	if plate: part("greaves",legs,steel)
 	elif look.tunic: part("boots",legs,Color("754e36"),true)
 	else: part("legs",legs,skin,true)
-	var bare: bool=not plate and not look.tunic and look.chest=="" and not look.surcoat
+	var bare: bool=not plate and not look.tunic and visible_chest()=="" and not look.surcoat
 	if bare:
 		part("body",body,skin,true)
 	part("neck",func():stroke(j.torso,j.neck,"s",4),skin,true)
-	if look.surcoat:
-		if not plate:
-			if front_r: arm(1,true,false,true)
-			if front_l: arm(-1,true,false,true)
-		if not plate and GarmentArt.special(look.garment): garment_hem()
-		part("surcoat"+("plain" if look.get("plain_surcoat",false) else look.crest)+str(mirror),func():coat("surcoat"),surcoat_dye(),true)
-	elif plate:
+	# Paint the actual canonical body stack from skin outward. Full lower
+	# garment pigment is safe here: armor replaces opaque covered pixels,
+	# and the exposed skirt/hem naturally remains below a shorter cuirass.
+	if look.tunic:
+		if GarmentArt.special(look.garment):
+			part("garment body "+look.garment,func():GarmentArt.body(sheet,surface,origin,j,look.garment))
+		else: part("tunic",func():coat("tunic"),look.cloth,true)
+	if has_padding():
+		part("quilt stack "+str(has_mail()),func():coat("gambeson"),look.padding,true)
+	if has_mail():
+		part("mail stack "+str(plate),func():coat("mail"))
+	if plate:
 		part("plate",func():
 			stamp(j.torso+Vector2(0,4),PLATE,j.flip)
 			stroke(j.torso+Vector2(0,-2),j.neck,"n",4)
 			,steel)
-	elif not bare:
-		if look.chest in ["gambeson","mail"]:
-			if look.tunic: garment_hem()
-			if look.chest=="gambeson": part("quilt",func():coat("gambeson"),look.padding,true)
-			else: part("mail",func():coat("mail"))
-		elif GarmentArt.special(look.garment):
-			part("garment body "+look.garment,func():GarmentArt.body(sheet,surface,origin,j,look.garment))
-		else: part("tunic",func():coat("tunic"),look.cloth,true)
-	if not bare and (not plate or look.surcoat) and (not GarmentArt.special(look.garment) or look.surcoat or look.chest!=""): part("belt",belt)
-	if look.hood in ["hood_up","hood_down"] and look.head!="cap":
+	if look.surcoat:
+		if not plate:
+			if front_r: arm(1,true,false,true)
+			if front_l: arm(-1,true,false,true)
+		part("surcoat"+("plain" if look.get("plain_surcoat",false) else look.crest)+str(mirror),func():coat("surcoat"),surcoat_dye(),true)
+	if not bare and (not plate or look.surcoat) and (not GarmentArt.special(look.garment) or look.surcoat or visible_chest()!=""): part("belt",belt)
+	if has_hood_cape():
 		part("hood cape "+look.hood+look.hood_color.to_html(),func():GarmentArt.hood_cape(sheet,surface,origin,j,look.hood_color,look.hood=="hood_down"))
 	if lantern_mounted and rear: draw_mounted_lantern()
 	if east_bowl:
@@ -1625,7 +1678,7 @@ func dress(joints: Dictionary) -> void:
 		# the camera. Draw it separately so it wraps around the rim.
 		var sleeve:Color=look.cloth if look.tunic else skin
 		depth_layer=SHIELD_LAYER
-		part("near shield arm"+str(plate)+nw_variant+str(look.garment)+str(look.chest),func():
+		part("near shield arm"+str(plate)+nw_variant+str(look.garment)+visible_chest(),func():
 			var shoulder:Vector2=j.torso+Vector2(-3,-1)
 			var elbow:Vector2=j.torso+Vector2(-7. if j.guard else -8.,4. if j.guard else 7.)
 			garment_limb(shoulder,elbow,false,plate,false)
@@ -1650,6 +1703,18 @@ static func random_look(rng: RandomNumberGenerator, mounted := false) -> Diction
 	for field in choices:
 		var list: Array=choices[field]
 		result[field]=list[rng.randi_range(0,list.size()-1)]
+	if result.head=="cap":
+		result.hood="cap"
+		result.head=""
+	elif result.head=="coif":
+		result.coif_layer="coif"
+		result.head=""
+	if result.chest=="gambeson":
+		result.padding_layer="gambeson"
+		result.chest=""
+	elif result.chest=="mail":
+		result.mail_layer="mail"
+		result.chest=""
 	result.surcoat=rng.randf()<.35
 	result.plain_surcoat=rng.randf()<.4
 	if rng.randf()<.5:

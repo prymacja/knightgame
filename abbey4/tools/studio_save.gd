@@ -37,14 +37,15 @@ func _initialize() -> void:
 	game._process(0.)
 	await RenderingServer.frame_post_draw
 	var actual: Dictionary=game.painting.knight.look
-	for key in ["skin","cloth","hair_color","head","chest","surcoat","tunic","right_arm","left_arm"]:
+	for key in ["skin","cloth","hair_color","surcoat","tunic","right_arm","left_arm"]:
 		ok=ok and actual[key]==look[key]
+	ok=ok and actual.head=="" and actual.coif_layer=="coif" and actual.chest=="" and actual.mail_layer=="mail"
 	demo.pause_stage()
 	demo._open_settings(true)
 	menu.open_studio()
 	ok=ok and menu.studio.model.look==actual
 	menu.studio.model.look.head=""
 	menu.escape()
-	ok=ok and demo.inventory.body.head=="coif"
+	ok=ok and demo.inventory.body.coif_layer=="coif" and demo.inventory.body.head==""
 	print("PASS " if ok else "FAIL ","studio equipment, reload, rendered appearance and cancel")
 	quit(0 if ok else 1)

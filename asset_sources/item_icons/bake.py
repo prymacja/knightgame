@@ -254,7 +254,25 @@ def garment(g,kind):
         return
     if kind=='tunic':
         pts=[(11,4),(15,3),(19,4),(27,8),(30,15),(25,19),(22,14),(23,25),(20,28),(12,28),(8,25),(10,14),(6,20),(1,15),(4,9)]
-        g.texture(pts,GREEN,1,4);g.poly([(11,5),(15,4),(19,5),(18,8),(15,9),(12,8)],GREEN[0]);g.line([(4,10),(6,17)],GREEN[4]);g.line([(26,9),(24,16)],GREEN[2]);g.poly([(11,10),(13,13),(12,18),(10,24),(9,25),(10,14)],GREEN[0]);g.poly([(18,14),(20,16),(20,24),(22,26),(19,27)],GREEN[1]);g.line([(13,20),(12,26)],GREEN[4]);g.line([(9,17),(22,17)],LEATHER[1],3);g.line([(10,16),(22,16)],LEATHER[3]);g.rect((14,16,17,18),BRONZE[4]);g.point((15,17),LEATHER[0]);return
+        # Broad cloth-lit planes and narrow creases, not a contiguous near-black
+        # underarm slab. Keep the original tailored silhouette, belt and collar.
+        g.texture(pts,GREEN,2,5,axis=(.10,.75),grain=.06)
+        g.poly([(11,5),(15,4),(19,5),(18,8),(15,9),(12,8)],GREEN[0])
+        g.line([(4,10),(6,17)],GREEN[4])
+        g.line([(7,10),(8,13),(6,18)],GREEN[2])
+        g.line([(26,9),(24,16)],GREEN[2])
+        g.line([(25,10),(23,14)],GREEN[4])
+        g.line([(10,11),(12,14),(11,16)],GREEN[2])
+        g.line([(12,10),(13,14),(13,15)],GREEN[4])
+        g.line([(18,11),(20,14),(20,16)],GREEN[2])
+        g.line([(19,10),(19,13)],GREEN[3])
+        g.line([(11,20),(10,24),(10,25)],GREEN[2])
+        g.line([(13,20),(12,26)],GREEN[4])
+        g.line([(19,20),(20,24),(21,26)],GREEN[2])
+        g.line([(17,20),(18,24),(18,26)],GREEN[3])
+        g.line([(9,17),(22,17)],LEATHER[1],3)
+        g.line([(10,16),(22,16)],LEATHER[3])
+        g.rect((14,16,17,18),BRONZE[4]);g.point((15,17),LEATHER[0]);return
     pts=[(10,4),(14,3),(18,3),(23,5),(24,11),(22,16),(25,27),(19,29),(15,28),(9,29),(6,26),(9,16),(7,11),(7,6)]
     if kind=='surcoat':
         g.texture(pts,LINEN,1,4);g.texture([(16,5),(23,5),(24,11),(22,16),(25,27),(19,29),(16,28)],RUST,1,4)
@@ -309,7 +327,7 @@ def drumstick_bone(g,x,y):
     # A battered exposed bone shaft. Uneven row spans, nicks and an
     # oblique dull cut end feel like an old butchered joint, not a polished
     # tooth or a pristine rounded cartoon knob. No loose single texels.
-    aged=ramp('2e281f 443e2e 6a6050 8d8372 a89e8d c1b59d')
+    aged=ramp('332d24 4c4638 786f60 998f7d b4aa98 cbbfa8')
     rows=[(6,8),(5,8),(4,7),(4,7),(3,6),(2,6),(1,5),(1,5),(2,5),(2,4)]
     for b,(left,right) in enumerate(rows):
         for a in range(left,right+1):
@@ -713,7 +731,7 @@ ENGRAVING={
     'coif':[(IRON[0],[(10,22),(14,25),(19,24),(21,22)]),(STEEL[4],[(7,18),(7,19)])],
     'chestplate':[(IRON[0],[(9,15),(12,19),(15,21)]),(STEEL[5],[(11,12),(12,13)])],
     'reinforced_cuirass':[(IRON[0],[(20,18),(20,21),(18,22)]),(BRONZE[5],[(11,11),(13,12)])],
-    'tunic':[(GREEN[0],[(10,10),(11,13),(10,15)]),(GREEN[3],[(13,21),(12,24)]),(LEATHER[0],[(11,18),(13,18)])],
+    'tunic':[(GREEN[2],[(10,10),(11,13),(10,15)]),(GREEN[3],[(13,21),(12,24)]),(LEATHER[0],[(11,18),(13,18)])],
     'gambeson':[(PADDING[0],[(11,10),(11,15)]),(PADDING[4],[(18,12),(18,14)])],
     'mail':[(IRON[0],[(8,11),(10,15),(10,17)]),(STEEL[4],[(11,12),(12,13)])],
     'surcoat':[(LINEN[0],[(14,15),(13,21),(14,25)]),(RUST[4],[(18,17),(19,21)])],

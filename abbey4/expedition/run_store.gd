@@ -81,6 +81,7 @@ func record_death(data: Dictionary) -> Error:
 	return DirAccess.remove_absolute(path) if FileAccess.file_exists(path) else OK
 
 static func export_inventory(inventory) -> Dictionary:
+	inventory.normalize_wear_layers()
 	return {
 		"appearance": inventory.appearance.duplicate(),
 		"gold": inventory.gold, "body": inventory.body.duplicate(),
@@ -113,6 +114,7 @@ static func restore_inventory(inventory, data: Dictionary) -> void:
 		inventory.body.get_or_add("padding","")
 		inventory.body.get_or_add("mail_layer","")
 		inventory.body.get_or_add("hood","")
+		inventory.body.get_or_add("coif_layer","")
 		inventory.accessories.assign(data.get("accessories",[]))
 		inventory.backpack.assign(data.get("backpack",[]))
 		for slot in ["head","chest","right_arm","left_arm"]: inventory.body.get_or_add(slot,"")

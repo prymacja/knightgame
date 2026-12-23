@@ -137,13 +137,14 @@ static func sleeve(ink:Image,mat:Image,o:Vector2i,a:Vector2,b:Vector2,id:String,
 		var t:=float(i)/count
 		var at:=a.lerp(b,t)
 		var inward:=signf(body_x-at.x)
-		if not lower: at.x+=inward*.6*(1.-t)
-		var r:=lerpf(2.4,1.8,t) if not flare and not lower else (1.7 if not flare else lerpf(2.5 if not lower else 2.1,2.3 if not lower else 3.25,t))
+		if not lower: at.x+=inward*(1.15 if id=="cassock" else .85)*(1.-t)
+		var r:=lerpf(1.7,1.35,t) if id=="cassock" else (lerpf(2.2,1.8,t) if not flare and not lower else (1.7 if not flare else lerpf(2.3 if not lower else 2.1,2.15 if not lower else 2.9,t)))
 		for y in range(-ceili(r),ceili(r)+1):
 			for x in range(-ceili(r),ceili(r)+1):
 				if x*x+y*y>r*r: continue
 				var tone:=2+int(x<0)-int(x>=r-1.)-int(far)
-				if not lower and inward*x>=0.: tone=maxi(2,tone)
+				if not lower and inward*x>=0.: tone=2
+				if not lower and t<.65: tone=2+int(x<0 and inward*x<0.)
 				if id=="tattered_robes" and posmod(x*7+y*5+i,19)==0: tone-=1
 				var c:=shade(id,tone)
 				if id=="bishop_vestments": c=ALB if tone>=2 else ALB_SHADOW
@@ -205,7 +206,7 @@ static func icon_image(id:String)->Image:
 		for x in range(32):
 			var source:=native.get_pixel(x,y)
 			if source.a==0.: continue
-			var level:=source_level(source)
+			var level:=maxi(1,source_level(source))
 			# The original belt has its own amber leather/gilt pixel values.
 			# Restore the underlying drapery here before adding each new belt.
 			if y in [16,17,18] and x>=9 and x<=22 and source.r>source.g:
@@ -308,14 +309,14 @@ static func hood_cape(ink:Image,mat:Image,o:Vector2i,j:Dictionary,dye:Color,fold
 	var neck:Vector2=j.neck
 	var fore:Vector2=j.fore
 	var fallen:float=j.get("fallen",0.)
-	var span:=[2,3,4,5,6,7,7,7,7,6,5,3,1]
+	var span:=[2,3,4,5,5,6,6,6,5,4,3,2,1]
 	for row in span.size():
 		var y:=row-6
 		var width:int=span[row]
 		if absf(fore.x)>.95 and width>3: width-=1
 		var anchor:=neck.lerp(torso,clampf(float(row+1)/7.,0.,1.))
 		# Neck-to-shoulder position is projected from the real moving rig.
-		var cy:=lerpf(neck.y+3.,torso.y+6.,float(row)/float(span.size()-1))
+		var cy:=lerpf(neck.y+4.,torso.y+5.,float(row)/float(span.size()-1))
 		for x in range(-width,width+1):
 			var side_edge:bool=abs(x)==width
 			var tone:=2+int(x<0)-int(side_edge and row>=8)
@@ -347,14 +348,14 @@ static func hood_head(ink:Image,mat:Image,o:Vector2i,j:Dictionary,dye:Color)->vo
 	var fore:Vector2=j.fore
 	var rear:=fore.y<-.5
 	var center:=roundi(fore.x*1.35)
-	for y in range(-7,7):
-		var w:=1 if y==-7 else 2 if y==-6 else 3 if y==-5 else 4 if y==-4 or y>=5 else 5
-		if absf(fore.x)>.95 and w==5: w=4
+	for y in range(-5,5):
+		var w:=2 if y==-5 else 3 if y==-4 else 4
+		if absf(fore.x)>.95 and y<-2: w=3
 		for x in range(-w,w+1):
 			# Broad real opening framed by the raised cloth, no artificial
 			# dark square on top of the face or mail. Leave surrounding
 			# face pigment/material from the existing rig.
-			var aperture:=3 if y>=-2 and y<=2 else 2
+			var aperture:=2 if y>=-2 and y<=2 else 1
 			if not rear and y>=-3 and y<=3 and abs(x-center)<=aperture: continue
 			var tone:=2-int(abs(x)==w and y<5)+int(x<0)
 			if not rear and y>=-3 and y<=3 and abs(x-center)==aperture+1: tone=2
@@ -366,32 +367,58 @@ static func hood_head(ink:Image,mat:Image,o:Vector2i,j:Dictionary,dye:Color)->vo
 static func hood_icon(dye:Color,folded:bool)->Image:
 	var art:=Image.create_empty(32,32,false,Image.FORMAT_RGBA8)
 	var o:=Vector2i.ZERO
-	# Hood icons are independently authored at 32px.
-	# A broad folded wool cape as a standalone article. Render at native icon
-	# pitch; no actor sprite scaling.
-	for y in range(10 if not folded else 5,28):
-		var width:=mini(13,3+roundi((y-(10 if not folded else 5))*.65))
-		if y>=25: width=maxi(4,width-(y-24)*2)
-		for x in range(-width,width+1):
-			var tone:=3-int(x>1)-int(abs(x)==width)-int(y>=25)
-			if y>=13 and posmod(x*7+y*13,17)==0: tone-=1
-			if y>=17 and posmod(x+3,6)==0: tone-=1
-			if folded and y<17 and abs(x)<=maxi(2,7-(y-6)/2):
-				tone=2+int(y%4==0)
-				if abs(x)==maxi(2,7-(y-6)/2): tone=1
-			dot(art,null,o,Vector2(16+x,y),hood_shade(dye,tone))
+	# A 3/4-view wool cowl, asymmetric folds from the neck aperture
+	# to the hand-sewn hem. Coarse interwoven pixels at native icon pitch.
+	var span:=[3,4,5,6,7,8,9,10,11,12,13,13,12,12,11,10,9,7,5]
+	var start:=9 if not folded else 8
+	for row in span.size():
+		var y:=start+row
+		var w:int=span[row]
+		var mid:=15+int(row>=11)
+		for x in range(-w,w+1):
+			var fold:=posmod(x+roundi(row*.35)+4,7)
+			var tone:=2+int(x<0)-int(fold==0)-int(x>=w-1)
+			if fold in [1,2] and row>4: tone+=1
+			if abs(x)==w and row>3: tone=maxi(1,tone-1)
+			if row>=15: tone-=int(row==18 or posmod(x+row,4)==1)
+			if posmod(x*13+row*17,23)<3: tone+=1
+			if posmod(x*7-row*11,29)<3: tone-=1
+			dot(art,null,o,Vector2(mid+x,y),hood_shade(dye,tone))
+	# Lower hem has interrupted highlighting, no uniform black contour.
+	for x in range(-9,10):
+		var y:int=start+16-absi(x)/4
+		if posmod(x,3)!=0: dot(art,null,o,Vector2(16+x,y),hood_shade(dye,3 if x<0 else 2))
 	if not folded:
-		for y in range(2,17):
-			var w:=2 if y==2 else 3 if y==3 else mini(8,y+1)
+		var hood_span:=[1,2,4,5,6,7,7,8,8,8,8,7,6,5,4]
+		for row in hood_span.size():
+			var y:=2+row
+			var w:int=hood_span[row]
+			var center:=14+int(row>=6)
 			for x in range(-w,w+1):
-				var opening:bool=y>=6 and y<=14 and abs(x)<=4+int(y in [9,10,11,12])
-				var tone:=2+int(x<1)-int(abs(x)==w)
-				# This aperture is the interior shadow of the empty hood,
-				# not a face printed on the inventory item.
-				dot(art,null,o,Vector2(16+x,y),hood_shade(dye,0 if opening else tone))
+				var opening:bool=row>=4 and row<=12 and x>=-3 and x<=4 and not (row in [4,12] and abs(x)>2)
+				var tone:=3-int(x>1)-int(abs(x)==w)
+				if x==-4 and row>=4 and row<=11: tone=4
+				if x==5 and row>=5 and row<=11: tone=2
+				if posmod(x*9+row*13,17)<2: tone-=1
+				if opening:
+					tone=0 if x<=2 else 1
+				dot(art,null,o,Vector2(center+x,y),hood_shade(dye,tone))
 		line(art,null,o,Vector2(10,13),Vector2(13,17),hood_shade(dye,3))
-		line(art,null,o,Vector2(22,13),Vector2(19,17),hood_shade(dye,2))
+		line(art,null,o,Vector2(20,13),Vector2(18,18),hood_shade(dye,1))
+		line(art,null,o,Vector2(9,17),Vector2(5,22),hood_shade(dye,3))
 	else:
-		line(art,null,o,Vector2(10,8),Vector2(16,13),hood_shade(dye,3),2)
-		line(art,null,o,Vector2(22,8),Vector2(16,13),hood_shade(dye,2),2)
+		# Folded hood is an actual collapsed double-edged ring of cloth.
+		for y in range(5,17):
+			var row:=y-5
+			var w:=maxi(4,8-abs(row-4)/2)
+			for x in range(-w,w+1):
+				var central:bool=abs(x)<=4 and row>=2 and row<=7
+				var tone:=3-int(x>0)-int(abs(x)==w)
+				if central: tone=1 if row>=5 else 0
+				if not central and (abs(x)==5 or row==1): tone=4 if x<2 else 3
+				if posmod(x*11+row*17,19)==0: tone-=1
+				dot(art,null,o,Vector2(15+x,y),hood_shade(dye,tone))
+		line(art,null,o,Vector2(12,13),Vector2(15,18),hood_shade(dye,3))
+		line(art,null,o,Vector2(20,13),Vector2(15,18),hood_shade(dye,1))
+		line(art,null,o,Vector2(10,15),Vector2(8,21),hood_shade(dye,2))
 	return art

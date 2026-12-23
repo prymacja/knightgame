@@ -8,9 +8,12 @@ const WHITE := Color("eee5ce")
 const GOLD := Color("d2ac70")
 const MUTED := Color("b0a78f")
 const EDGE := Color("786444")
+const CELL_SIDE:=68
+const CELL_GAP:=6
 
 class ItemCell extends Panel:
 	var destination: String
+	var column: String = ""
 	var slot_index := -1
 	var item_id := ""
 	var quantity := 0
@@ -82,6 +85,9 @@ var protection_label: Label
 var body_cells: Dictionary[String, ItemCell] = {}
 var accessories_area: Panel
 var backpack_area: Panel
+var column_areas:Dictionary={}
+var column_empty_cells:Dictionary={}
+var refresh_pending:=false
 
 func _ready() -> void:
 	layer = 20
@@ -94,10 +100,10 @@ func _ready() -> void:
 	window = Panel.new()
 	shade.add_child(window)
 	window.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	window.offset_left = -411
-	window.offset_top = -288
-	window.offset_right = 411
-	window.offset_bottom = 288
+	window.offset_left = -550
+	window.offset_top = -330
+	window.offset_right = 550
+	window.offset_bottom = 330
 	window.add_theme_stylebox_override("panel", _style(Color("111314"), EDGE))
 	var theme := Theme.new()
 	var font := preload("res://interface_font.tres")
@@ -108,28 +114,28 @@ func _ready() -> void:
 
 	_label(window, "Equipment", Vector2(26, 19), WHITE, 28)
 	directions = _label(window, "Drag items between slots and the backpack.", Vector2(26, 59), MUTED, 15)
-	gold_label = _label(window, "", Vector2(490, 26), GOLD)
+	gold_label = _label(window, "", Vector2(730, 26), GOLD)
 	var close_button := Button.new()
 	close_button.text = "Close"
-	close_button.position = Vector2(698, 21)
+	close_button.position = Vector2(976, 21)
 	close_button.size = Vector2(98, 32)
 	close_button.pressed.connect(close)
 	window.add_child(close_button)
 	refill_button=Button.new()
 	refill_button.text="Refill lantern"
-	refill_button.position=Vector2(426,53)
+	refill_button.position=Vector2(720,53)
 	refill_button.size=Vector2(170,31)
 	refill_button.pressed.connect(_use_supply.bind("refill"))
 	window.add_child(refill_button)
 	potion_button=Button.new()
 	potion_button.text="Drink potion"
-	potion_button.position=Vector2(610,53)
+	potion_button.position=Vector2(902,53)
 	potion_button.size=Vector2(170,31)
 	potion_button.pressed.connect(_use_supply.bind("potion"))
 	window.add_child(potion_button)
 
-	figure.position = Vector2(128, 83)
-	figure.size = Vector2(140, 276)
+	figure.position = Vector2(224, 120)
+	figure.size = Vector2(120, 350)
 	figure.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	figure.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	figure.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -137,20 +143,18 @@ func _ready() -> void:
 	figure.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	window.add_child(figure)
 
-	_body_slot("under","Clothing",Vector2(19,80))
-	_body_slot("hood","Hood",Vector2(255,80))
-	_body_slot("head", "Head", Vector2(137, 80))
-	_body_slot("chest", "Chest", Vector2(137, 183))
-	_body_slot("right_arm", "Right arm", Vector2(19, 183))
-	_body_slot("left_arm", "Left arm", Vector2(255, 183))
-	_body_slot("padding","Padding",Vector2(19,285))
-	_body_slot("outer","Surcoat",Vector2(137,285))
-	_body_slot("mail_layer","Mail layer",Vector2(255,285))
-	protection_label = _label(window, "", Vector2(25, 389), MUTED, 15)
-	_label(window, "Equipped accessories", Vector2(25, 423), GOLD, 18)
-	accessories_area = _area(Vector2(25,456),Vector2(371,94))
-	_label(window, "Backpack", Vector2(426, 91), GOLD, 20)
-	backpack_area = _area(Vector2(424,125),Vector2(372,425))
+	# Anatomical right arm is on the viewer's left, as in the old paper doll.
+	# Both stacked equipment columns are independent of these two hands;
+	# the actual knight art remains visible between the columns.
+	_body_slot("right_arm", "Right arm", Vector2(30, 218))
+	_body_slot("left_arm", "Left arm", Vector2(466, 218))
+	_body_column("head","Head",Vector2(145,91),["hood","coif_layer","head"])
+	_body_column("body","Body",Vector2(355,91),["under","padding","mail_layer","chest","outer"])
+	protection_label = _label(window, "", Vector2(25, 504), MUTED, 15)
+	_label(window, "Accessories", Vector2(25, 536), GOLD, 18)
+	accessories_area = _area(Vector2(25,565),Vector2(510,80))
+	_label(window, "Backpack", Vector2(590, 91), GOLD, 20)
+	backpack_area = _area(Vector2(590,125),Vector2(484,520))
 
 	tooltip = PanelContainer.new()
 	tooltip.theme = theme
@@ -203,8 +207,13 @@ func close() -> void:
 		closed.emit()
 
 func _refresh() -> void:
+	# Defer changed-signal rebuilding while a live drag owns a grid cell.
+	if is_instance_valid(preview):
+		refresh_pending=true
+		return
 	_reset_drag()
 	tooltip.hide()
+	inventory.normalize_wear_layers()
 	knight.look = knight.DEFAULT.duplicate()
 	knight.look.merge(inventory.appearance,true)
 	knight.equip(inventory.body,inventory.accessories)
@@ -223,10 +232,11 @@ func _refresh() -> void:
 	gold_label.text = "Gold  %d" % inventory.gold
 	protection_label.text = "Damage taken  %d%%" % roundi(inventory.damage_multiplier()*100)
 	for slot in body_cells:
-		_show_cell(body_cells[slot],inventory.body[slot])
+		_show_cell(body_cells[slot],inventory.body.get(slot,""))
+	for column:String in column_areas: _layout_column(column)
 	grid_cells.clear()
-	_render_items(accessories_area,"accessories",inventory.accessories,5,1,60)
-	_render_items(backpack_area,"backpack",inventory.backpack,5,6,62)
+	_render_items(accessories_area,"accessories",inventory.accessories,5,1,CELL_SIDE)
+	_render_items(backpack_area,"backpack",inventory.backpack,6,7,CELL_SIDE)
 
 func _show_cell(cell: ItemCell, id: String) -> void:
 	var count: int = supply_stacks.get(id,0)
@@ -252,11 +262,13 @@ func _render_items(area: Panel, destination: String, items: Array[String], colum
 		child.queue_free()
 	var scroll := ScrollContainer.new()
 	area.add_child(scroll)
-	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT,Control.PRESET_MODE_MINSIZE,8)
+	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT,Control.PRESET_MODE_MINSIZE,3)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.mouse_filter = Control.MOUSE_FILTER_PASS
 	var grid := GridContainer.new()
 	grid.columns = columns
+	grid.add_theme_constant_override("h_separation",CELL_GAP)
+	grid.add_theme_constant_override("v_separation",CELL_GAP)
 	grid.mouse_filter = Control.MOUSE_FILTER_PASS
 	scroll.add_child(grid)
 	# Keep a visible empty destination even when the spawner has filled
@@ -271,11 +283,54 @@ func _render_items(area: Panel, destination: String, items: Array[String], colum
 	scroll.set_deferred("scroll_vertical",scroll_position)
 
 func _body_slot(slot: String, heading: String, at: Vector2) -> void:
-	_label(window,heading,at,GOLD,15)
-	var cell := _cell(slot,78)
-	cell.position = at+Vector2(20,23)
+	var label:=_label(window,heading,at,GOLD,15)
+	label.size.x=CELL_SIDE
+	label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	var cell := _cell(slot,CELL_SIDE)
+	cell.position = at+Vector2(0,27)
 	window.add_child(cell)
 	body_cells[slot] = cell
+
+func _body_column(column:String,heading:String,at:Vector2,slots:Array) -> void:
+	var label:=_label(window,heading,at,GOLD,18)
+	label.size.x=CELL_SIDE
+	label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	var area:=Control.new()
+	area.position=at+Vector2(0,29)
+	area.size=Vector2(CELL_SIDE,slots.size()*(CELL_SIDE+CELL_GAP)-CELL_GAP)
+	area.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	window.add_child(area)
+	column_areas[column]=area
+	for slot:String in slots:
+		var cell:=_cell(slot,CELL_SIDE)
+		cell.column=column
+		area.add_child(cell)
+		cell.hide()
+		body_cells[slot]=cell
+	var empty:=_cell(column,CELL_SIDE)
+	empty.column=column
+	area.add_child(empty)
+	empty.hide()
+	column_empty_cells[column]=empty
+
+func _layout_column(column:String) -> void:
+	# Persistent cell objects keep the press/drag source stable. Only occupied
+	# layers get a square, in canonical inner-to-outer order. A single extra
+	# blank is offered when another compatible layer could actually fit.
+	for cell:ItemCell in body_cells.values():
+		if cell.column==column: cell.hide()
+	var layers:Array=inventory.column_layers(column)
+	var row:=0
+	for slot:String in layers:
+		var cell:ItemCell=body_cells[slot]
+		cell.position=Vector2(0,row*(CELL_SIDE+CELL_GAP))
+		cell.show()
+		row+=1
+	var empty:ItemCell=column_empty_cells[column]
+	empty.position=Vector2(0,row*(CELL_SIDE+CELL_GAP))
+	empty.visible=inventory.column_can_expand(column)
+	# Only the shown squares and their small intervening gaps are drop zones.
+	column_areas[column].size.y=maxi(CELL_SIDE,(row+int(empty.visible))*(CELL_SIDE+CELL_GAP)-CELL_GAP)
 
 func _cell(destination: String, side: int) -> ItemCell:
 	var cell := ItemCell.new()
@@ -293,7 +348,7 @@ func _area(at: Vector2, extent: Vector2) -> Panel:
 	area.position = at
 	area.size = extent
 	area.mouse_filter = Control.MOUSE_FILTER_STOP
-	area.add_theme_stylebox_override("panel",_style(Color("151612"),EDGE))
+	area.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
 	window.add_child(area)
 	return area
 
@@ -349,6 +404,9 @@ func _reset_drag() -> void:
 		preview.hide()
 		preview.queue_free()
 		preview = null
+	if refresh_pending:
+		refresh_pending=false
+		_refresh.call_deferred()
 
 # Input positions are viewport coordinates, not each control's local
 # coordinates. Canvas-aware conversion works with content scaling and
@@ -360,6 +418,8 @@ func _cell_at(point: Vector2) -> ItemCell:
 	for cell: ItemCell in body_cells.values():
 		if _contains(cell,point):
 			return cell
+	for cell:ItemCell in column_empty_cells.values():
+		if _contains(cell,point): return cell
 	for cell in grid_cells:
 		var scroller := cell.get_parent().get_parent() as ScrollContainer
 		if _contains(scroller,point) and _contains(cell,point):
@@ -369,6 +429,12 @@ func _cell_at(point: Vector2) -> ItemCell:
 func _drop_cell_at(point: Vector2)->ItemCell:
 	var cell:=_cell_at(point)
 	if is_instance_valid(cell): return cell
+	# Small gaps within a column are also valid intelligent drop targets.
+	for column:String in column_areas:
+		if _contains(column_areas[column],point):
+			var empty:ItemCell=column_empty_cells[column]
+			if empty.visible: return empty
+			for slot:String in inventory.column_layers(column): return body_cells[slot]
 	# Treat the accessory strip's padding/gutters as part of the drop
 	# area: choose the first visible free cell rather than silently fail.
 	if _contains(accessories_area,point):
@@ -385,6 +451,9 @@ func _equip_drop(id:String,target:ItemCell)->bool:
 		if inventory.item_at(target.destination,target.slot_index)!="lantern" or not inventory.owns("fuel") or int(supply_stacks.get("fuel",0))<=0 or not inventory.can_refill_lantern():
 			return false
 		return _use_supply("refill")
+	if not target.column.is_empty():
+		var slot:=inventory.column_drop_slot(id,target.column)
+		return not slot.is_empty() and inventory.move_to(id,slot,-1)
 	if inventory.move_to(id,target.destination,target.slot_index): return true
 	# A shield dropped on the weapon arm while another shield is worn
 	# naturally replaces the shield; don't require users to infer which

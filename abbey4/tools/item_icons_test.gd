@@ -100,6 +100,19 @@ func test()->void:
 				if food.get_pixel(x,y).a>0.: clear=false
 		check(bottom==3 and support==3 and side_cap==2 and dim and clear,id+" inset coarse bone, dim blunt end and clear margins")
 	check(catalog.icon("gold")!=null and not Gear.ITEMS.has("gold") and not Gear.PROVISIONS.has("gold"),"gold coin-pile art is display-only, not an inventory item")
+	# The old near-black underarm polygon covered much of the left cloth.
+	# Require clean, readable interior drapery above and below the belt.
+	var tunic:=catalog.icon("tunic").get_image()
+	var dark_left_top:=0
+	var dark_left_bottom:=0
+	for x in range(10,14):
+		for y in range(10,16):
+			var c:=tunic.get_pixel(x,y)
+			if c.a<1. or c.get_luminance()<.18: dark_left_top+=1
+		for y in range(19,26):
+			var c:=tunic.get_pixel(x,y)
+			if c.a<1. or c.get_luminance()<.18: dark_left_bottom+=1
+	check(dark_left_top==0 and dark_left_bottom<=2,"tunic left fabric has no contiguous black stain")
 	# The mace's compact head is confined to the terminal ten native rows.
 	# This guards against regressing to a large fantasy ball on a stubby haft.
 	var mace:=catalog.icon("mace").get_image()
@@ -153,6 +166,7 @@ func test()->void:
 	var food_gear:=Gear.new()
 	food_gear.add_to_backpack("raw_meat",2)
 	food_gear.add_to_backpack("cooked_meat",1)
+	food_gear.add_to_backpack("tunic")
 	var food_menu=preload("res://equipment.gd").new()
 	root.add_child(food_menu)
 	food_menu.open(food_gear,false,{"food":3})

@@ -6,6 +6,10 @@ const GARMENTS := ["cassock","habit_black","habit_brown","habit_white","bishop_v
 # Saved test-era variants remain equippable and owned; new robe stock is hoodless.
 const LEGACY_GARMENTS := ["habit_black_down","habit_brown_down","habit_white_down"]
 const HOODS := ["hood_up","hood_down"]
+const HEAD_BASE := HOODS+["cap"]
+const HEAD_TOP := ["helmet","reinforced_helm","nasal","mitre"]
+const HEAD_LAYERS := ["hood","coif_layer","head"]
+const BODY_LAYERS := ["under","padding","mail_layer","chest","outer"]
 const DEFAULT_HOOD_COLOR:=Color("625040")
 const ITEMS := {
 	"tunic": {"label": "Belted tunic", "slot": "under", "price": 3, "description": "Long sleeves, leather boots and belt."},
@@ -21,12 +25,12 @@ const ITEMS := {
 	"mitre": {"label":"Bishop's mitre","slot":"head","price":4,"description":"White episcopal mitre with orphrey and lappets."},
 	"hood_up": {"label":"Cloth hood (raised)","slot":"hood","price":3,"description":"Separate raised hood and shoulder cape."},
 	"hood_down": {"label":"Cloth hood (folded)","slot":"hood","price":3,"description":"Separate lowered hood and shoulder cape."},
-	"gambeson": {"label": "Gambeson", "slot": "chest", "price": 5, "description": "Sleeveless quilted padding.", "protection": 0.15},
-	"mail": {"label": "Chainmail", "slot": "chest", "price": 7, "description": "Linked rings over the torso.", "protection": 0.24},
+	"gambeson": {"label": "Gambeson", "slot": "padding", "price": 5, "description": "Sleeveless quilted padding.", "protection": 0.15},
+	"mail": {"label": "Chainmail", "slot": "mail_layer", "price": 7, "description": "Linked rings over the torso.", "protection": 0.24},
 	"plain_surcoat": {"label": "Plain surcoat", "slot": "outer", "price": 3, "description": "Unmarked single-color outer layer."},
 	"surcoat": {"label": "Heraldic surcoat", "slot": "outer", "price": 4, "description": "Sleeveless outer layer bearing your coat of arms."},
-	"cap": {"label": "Leather cap", "slot": "head", "price": 2, "description": "Soft leather head cover.", "protection": 0.05},
-	"coif": {"label": "Mail coif", "slot": "head", "price": 4, "description": "Linked hood with an open face.", "protection": 0.12},
+	"cap": {"label": "Leather cap", "slot": "hood", "price": 2, "description": "Soft leather head cover.", "protection": 0.05},
+	"coif": {"label": "Mail coif", "slot": "coif_layer", "price": 4, "description": "Linked hood with an open face.", "protection": 0.12},
 	"nasal": {"label": "Nasal helm", "slot": "head", "price": 6, "description": "Conical iron helm with a nasal bar.", "protection": 0.18},
 	"lantern": {"label": "Lantern", "slot": "hand", "price": 5, "description": "Carry in either hand or mount atop a straight back pole just above the head."},
 	"greatsword": {"label": "Two-handed sword", "slot": "right_arm", "price": 9, "description": "Locked for revision."},
@@ -86,7 +90,7 @@ const RETIRED := ["greatsword","copper_ring"]+LEGACY_GARMENTS
 const SHOP_STOCK := ["reinforced_helm", "reinforced_cuirass", "sword","shield","helmet","chestplate","tunic","gambeson","mail","surcoat","cap","coif","nasal","lantern","spear","mace","wooden_shield","buckler","plain_shield","plain_wooden_shield","plain_surcoat","mitre"]+GARMENTS+HOODS
 
 var body: Dictionary[String, String] = {
-	"under":"", "outer":"", "padding":"", "mail_layer":"", "hood":"", "head": "helmet", "chest": "chestplate", "right_arm": "sword", "left_arm": "shield"
+	"under":"", "outer":"", "padding":"", "mail_layer":"", "hood":"", "coif_layer":"", "head": "helmet", "chest": "chestplate", "right_arm": "sword", "left_arm": "shield"
 }
 # One unique active item per catalogue ID, plus spare full torches. A
 # condition follows the item through equipment moves, not its body slot.
@@ -112,30 +116,48 @@ var appearance := {}
 
 # Studio is a run-local loadout tool. Inventory IDs are unique.
 func equip_studio(look: Dictionary) -> bool:
-	var next := body.duplicate()
-	next.head=look.head
-	next.hood=str(look.get("hood",body.get("hood","")))
-	next.chest=look.chest
-	# Studio chooses the visible chest piece; retain separately equipped
-	# underlying layers unless the chosen item is itself that layer.
-	if next.chest==next.padding: next.padding=""
-	if next.chest==next.mail_layer: next.mail_layer=""
+	var state:=_wear_state()
+	var next:Dictionary=state.body
+	var requested_head:=str(look.get("head",next.head))
+	var requested_chest:=str(look.get("chest",next.chest))
+	next.hood=str(look.get("hood",next.hood))
+	next.coif_layer=str(look.get("coif_layer",next.coif_layer))
+	next.padding=str(look.get("padding_layer",next.padding))
+	next.mail_layer=str(look.get("mail_layer",next.mail_layer))
+	# Legacy Studio clients chose cap/coif and gambeson/mail in the visible
+	# top dropdown. Route these by item category, leaving lower layers intact.
+	next.head=requested_head
+	if requested_head in HEAD_BASE:
+		if next.hood!="" and next.hood!=requested_head: return false
+		next.hood=requested_head
+		next.head=""
+	elif requested_head=="coif":
+		next.coif_layer="coif"
+		next.head=""
+	next.chest=requested_chest
+	if requested_chest=="gambeson":
+		next.padding="gambeson"
+		next.chest=""
+	elif requested_chest=="mail":
+		next.mail_layer="mail"
+		next.chest=""
 	var garment:=str(look.get("garment",""))
-	next.under=garment if garment in GARMENTS+LEGACY_GARMENTS else ("tunic" if look.tunic else "")
-	next.outer=("plain_surcoat" if look.get("plain_surcoat",false) else "surcoat") if look.surcoat else ""
-	next.right_arm=look.right_arm
-	next.left_arm=look.left_arm
-	if not legal_hands(next.right_arm,next.left_arm,"lantern" in accessories) or not legal_headwear(next.head,next.hood): return false
+	next.under=garment if garment in GARMENTS+LEGACY_GARMENTS else ("tunic" if look.get("tunic",false) else "")
+	next.outer=("plain_surcoat" if look.get("plain_surcoat",false) else "surcoat") if look.get("surcoat",false) else ""
+	next.right_arm=str(look.get("right_arm",next.right_arm))
+	next.left_arm=str(look.get("left_arm",next.left_arm))
+	if not legal_hands(next.right_arm,next.left_arm,"lantern" in accessories) or not _legal_wear(next): return false
 	for slot in next:
 		if next[slot]!="" and not _accepts(next[slot],slot): return false
+	normalize_wear_layers()
 	for i in backpack.size():
 		if backpack[i] in next.values(): backpack[i]=""
 	for item in body.values():
-		if item!="" and item not in next.values() and item not in backpack:
+		if item!="" and item not in next.values() and item not in backpack and item not in accessories:
 			_put("backpack",_first_free("backpack"),item)
 	body.assign(next)
 	for key in ["skin","hair","beard","hair_color","beard_color","cloth","padding","steel"]:
-		appearance[key]=look[key]
+		if look.has(key): appearance[key]=look[key]
 	appearance.hood_color=look.get("hood_color",appearance.get("hood_color",DEFAULT_HOOD_COLOR))
 	return true
 
@@ -148,25 +170,98 @@ static func legal_hands(right: String, left: String, mounted := false) -> bool:
 	if right.is_empty() or left.is_empty(): return true
 	return (right in WEAPON_HANDS and (left in SHIELDS or left in HAND_LIGHTS)) or (left in WEAPON_HANDS and (right in SHIELDS or right in HAND_LIGHTS)) or (right=="torch" and left in SHIELDS) or (left=="torch" and right in SHIELDS)
 
-static func legal_headwear(head:String,hood:String)->bool:
-	return hood.is_empty() or (hood in HOODS and head!="cap")
+static func legal_headwear(head:String,hood:String,coif_layer:="")->bool:
+	# Legacy callers supplied cap/coif in head. The canonical slots still
+	# accept those signatures without accepting two base items at once.
+	if head in HEAD_BASE:
+		if hood!="" and hood!=head: return false
+		hood=head
+		head=""
+	elif head=="coif":
+		coif_layer="coif"
+		head=""
+	return (head=="" or head in HEAD_TOP) and (hood=="" or hood in HEAD_BASE) and coif_layer in ["","coif"] and not (head=="mitre" and (hood!="" or coif_layer!=""))
+
+static func _legal_wear(b:Dictionary)->bool:
+	if not legal_headwear(b.get("head",""),b.get("hood",""),b.get("coif_layer","")): return false
+	if b.get("under","")=="bishop_vestments":
+		for slot in ["padding","mail_layer","chest","outer"]:
+			if b.get(slot,"")!="": return false
+	return true
+
+static func _wear_slot(id:String)->String:
+	var slot:=str(ITEMS.get(id,{}).get("slot",""))
+	return slot if slot in HEAD_LAYERS+BODY_LAYERS else ""
+
+# Canonicalize only real wear slots. First prefer items already in the
+# correct slot, then route legacy head cap/coif and chest gambeson/mail.
+# If a malformed save contained two items for a layer or armor with
+# exclusive liturgical clothing, preserve the displaced item in a bag.
+func _wear_state()->Dictionary:
+	var next:Dictionary=body.duplicate()
+	var stowed:Array[String]=[]
+	var slots:=HEAD_LAYERS+BODY_LAYERS
+	for slot in slots: next[slot]=""
+	for slot in slots:
+		var id:=str(body.get(slot,""))
+		if id!="" and _wear_slot(id)==slot: next[slot]=id
+	for slot in slots:
+		var id:=str(body.get(slot,""))
+		if id=="": continue
+		if id in next.values():
+			if id=="torch": stowed.append(id)
+			continue
+		var target:=_wear_slot(id)
+		if target!="" and next[target]=="": next[target]=id
+		elif id not in stowed or id=="torch": stowed.append(id)
+	if next.head=="mitre":
+		for slot in ["hood","coif_layer"]:
+			if next[slot]!="": stowed.append(next[slot]); next[slot]=""
+	if next.under=="bishop_vestments":
+		for slot in ["padding","mail_layer","chest","outer"]:
+			if next[slot]!="": stowed.append(next[slot]); next[slot]=""
+	return {"body":next,"stowed":stowed}
+
+func normalize_wear_layers()->void:
+	var state:=_wear_state()
+	body.assign(state.body)
+	for id in state.stowed:
+		if id=="torch" and owns(id): torch_reserve=mini(MAX_STACK-1,torch_reserve+1)
+		elif id!="" and not owns(id): _put("backpack",_first_free("backpack"),id)
 
 func legal_loadout() -> bool:
-	return legal_hands(body.right_arm,body.left_arm,"lantern" in accessories) and legal_headwear(body.head,body.get("hood",""))
+	var state:=_wear_state()
+	return legal_hands(body.right_arm,body.left_arm,"lantern" in accessories) and state.stowed.is_empty() and _legal_wear(state.body)
+
+func column_layers(column:String)->Array[String]:
+	# Actual occupied slots are returned in visible bottom-to-top order.
+	normalize_wear_layers()
+	var result:Array[String]=[]
+	for slot in (HEAD_LAYERS if column=="head" else (BODY_LAYERS if column=="body" else [])):
+		if body.get(slot,"")!="": result.append(slot)
+	return result
+
+func column_can_expand(column:String)->bool:
+	var state:=_wear_state()
+	if column=="head": return state.body.head!="mitre" and column_layers(column).size()<HEAD_LAYERS.size()
+	if column=="body": return state.body.under!="bishop_vestments" and column_layers(column).size()<BODY_LAYERS.size()
+	return false
+
+func column_drop_slot(id:String,column:String)->String:
+	var slot:=_wear_slot(id)
+	if slot=="" or not (slot in (HEAD_LAYERS if column=="head" else (BODY_LAYERS if column=="body" else []))): return ""
+	var b:Dictionary=_wear_state().body
+	b[slot]=id
+	return slot if _legal_wear(b) else ""
 
 # Preserve every distinct old item and its condition. Prefer the already
 # mounted light, then a weapon, then the right hand when both conflict.
 func normalize_hand_loadout() -> void:
-	body.get_or_add("hood","")
-	if body.hood!="" and not body.hood in HOODS:
-		_stow_hand("hood")
-	# Resolve malformed/older saves without deleting either physical item.
-	if not legal_headwear(body.head,body.hood):
-		_stow_hand("head")
+	normalize_wear_layers()
 	# Older programmatic callers could create a synthetic "hand" key.
 	# Stow its contents rather than treating an invisible slot as equipped.
 	for slot: String in body.keys():
-		if slot in ["under","outer","padding","mail_layer","hood","head","chest","right_arm","left_arm"]: continue
+		if slot in ["under","outer","padding","mail_layer","hood","coif_layer","head","chest","right_arm","left_arm"]: continue
 		var id: String=body[slot]
 		body.erase(slot)
 		if id=="torch" and owns(id): torch_reserve=mini(MAX_STACK-1,torch_reserve+1)
@@ -315,14 +410,16 @@ func sharpen_weapons() -> bool:
 
 func damage_multiplier() -> float:
 	var factor:=1.5
-	for slot in ["head","chest","padding","mail_layer"]:
-		var item:String=body.get(slot,"")
+	var b:Dictionary=_wear_state().body
+	for slot in HEAD_LAYERS+BODY_LAYERS:
+		var item:String=b.get(slot,"")
 		if condition_of(item)>0.: factor-=float(ITEMS.get(item,{}).get("protection",0.))
 	return maxf(.25,factor)
 
 func wear_armor(raw_damage:float) -> void:
+	var b:Dictionary=_wear_state().body
 	for item in ARMOR_PRIORITY:
-		if item in body.values() and condition_of(item)>0.:
+		if item in b.values() and condition_of(item)>0.:
 			set_condition(item,condition_of(item)-raw_damage*.005)
 			return
 
@@ -402,7 +499,7 @@ func item_tooltip(item_id: String) -> String:
 	if MATERIALS.has(item_id):
 		return "%s ×%d" % [item.label,material_count(item_id)]
 	if PROVISION_INFO.has(item_id): return item.label
-	var slot_label := "Hand / Equipped accessories" if item_id=="lantern" else ("Either hand" if item_id in HANDS else String(item.slot).replace("_", " ").capitalize())
+	var slot_label := "Hand / Equipped accessories" if item_id=="lantern" else ("Either hand" if item_id in HANDS else ("Head" if _wear_slot(item_id) in HEAD_LAYERS else ("Body" if _wear_slot(item_id) in BODY_LAYERS else String(item.slot).replace("_", " ").capitalize())))
 	var lines := PackedStringArray([item.label, "Slot  %s" % slot_label])
 	if item.has("protection"):
 		lines.append("Protection  −%d%% of base damage" % roundi(item.protection * 100))
@@ -501,80 +598,91 @@ func sync_provisions(stacks: Dictionary) -> void:
 func _accepts(item_id: String, area: String) -> bool:
 	if area == "backpack":
 		return ITEMS.has(item_id) or item_id in PROVISIONS or MATERIALS.has(item_id)
-	if not ITEMS.has(item_id):
-		return false
-	if item_id in LOCKED: return false
+	if not ITEMS.has(item_id) or item_id in LOCKED: return false
 	if area=="accessories" and item_id=="lantern": return true
-	if area in ["left_arm","right_arm"] and item_id in HANDS:
-		return true
-	if area=="padding": return item_id=="gambeson"
-	if area=="mail_layer": return item_id=="mail"
-	return (body.has(area) or area=="accessories") and ITEMS[item_id].slot == area
+	if area in ["left_arm","right_arm"] and item_id in HANDS: return true
+	return (area in HEAD_LAYERS+BODY_LAYERS or area=="accessories") and ITEMS[item_id].slot == area
 
-func can_move_to(item_id: String, destination: String, index: int) -> bool:
-	var source := location(item_id)
-	if source.is_empty() or not _accepts(item_id,destination):
-		return false
-	var source_index := _slot_index(item_id,source)
-	if source == destination and source_index == index:
-		return false
-	if destination in ["backpack","accessories"] and index < 0:
-		return false
-	var other := item_at(destination,index)
-	if not other.is_empty() and not _accepts(other,source) and not body.has(destination) and destination!="accessories": return false
-	# Validate the final state after a real swap or displacement, never
-	# mutate equipment and then discover that the opposite hand conflicts.
-	var next_right: String=body.right_arm
-	var next_left: String=body.left_arm
-	var mounted: bool="lantern" in accessories
-	var swapped: String=other if other.is_empty() or _accepts(other,source) else ""
-	if source=="right_arm": next_right=swapped
-	if source=="left_arm": next_left=swapped
-	if source=="accessories":
-		if item_id=="lantern": mounted=false
-		if swapped=="lantern": mounted=true
-	if destination=="right_arm": next_right=item_id
-	if destination=="left_arm": next_left=item_id
-	if destination=="accessories":
-		if other=="lantern" and source!="accessories": mounted=false
-		if item_id=="lantern":
-			mounted=true
-			# Mounting a lantern replaces any handheld torch by stowing it.
-			# The final loadout always contains only one light.
-			if next_right=="torch": next_right=""
-			if next_left=="torch": next_left=""
-	var next_head:String=body.head
-	var next_hood:String=body.get("hood","")
-	if source=="head": next_head=swapped
-	if source=="hood": next_hood=swapped
-	if destination=="head": next_head=item_id
-	if destination=="hood": next_hood=item_id
-	return legal_hands(next_right,next_left,mounted) and legal_headwear(next_head,next_hood)
+func _destination_for(item_id:String,destination:String)->String:
+	if destination=="head": return _wear_slot(item_id) if _wear_slot(item_id) in HEAD_LAYERS else ""
+	if destination in ["body","chest"]: return _wear_slot(item_id) if _wear_slot(item_id) in BODY_LAYERS else ""
+	return destination
 
-func move_to(item_id: String, destination: String, index: int) -> bool:
-	if not can_move_to(item_id,destination,index):
-		return false
-	var source := location(item_id)
-	var source_index := _slot_index(item_id,source)
-	var displaced := item_at(destination,index)
-	_put(destination,index,item_id)
-	if displaced.is_empty() or _accepts(displaced,source):
-		_put(source,source_index,displaced)
+func _draft_location(draft:Dictionary,id:String)->String:
+	if id in draft.backpack: return "backpack"
+	if id in draft.accessories: return "accessories"
+	for slot in draft.body:
+		if draft.body[slot]==id: return slot
+	return ""
+
+func _draft_put(draft:Dictionary,area:String,index:int,id:String)->void:
+	if area in ["backpack","accessories"]:
+		var cells:Array[String]=draft[area]
+		while cells.size()<=index: cells.append("")
+		cells[index]=id
+	else: draft.body[area]=id
+
+func _draft_stow(draft:Dictionary,id:String)->void:
+	if id=="": return
+	if _draft_location(draft,id)!="":
+		if id=="torch": draft.torch_reserve=mini(MAX_STACK-1,draft.torch_reserve+1)
+		return
+	var cells:Array[String]=draft.backpack
+	var where:=cells.find("")
+	_draft_put(draft,"backpack",where if where>=0 else cells.size(),id)
+
+# Simulate the complete drop against a canonical copy. Rejected moves
+# must not mutate inventory, even when the caller supplied a legacy slot.
+func _move_plan(item_id:String,destination:String,index:int)->Dictionary:
+	if item_id=="": return {}
+	destination=_destination_for(item_id,destination)
+	if not _accepts(item_id,destination): return {}
+	var state:=_wear_state()
+	var draft:Dictionary={"body":state.body,"backpack":backpack.duplicate(),"accessories":accessories.duplicate(),"torch_reserve":torch_reserve}
+	for id in state.stowed: _draft_stow(draft,id)
+	var source:=_draft_location(draft,item_id)
+	if source=="": return {}
+	var source_index:int=draft[source].find(item_id) if source in ["backpack","accessories"] else -1
+	if source==destination and source_index==index: return {}
+	if destination in ["backpack","accessories"] and index<0: return {}
+	var other:String=""
+	if destination in ["backpack","accessories"]:
+		if index<draft[destination].size(): other=draft[destination][index]
+	else: other=draft.body.get(destination,"")
+	if other!="" and not _accepts(other,source) and not draft.body.has(destination) and destination!="accessories": return {}
+	_draft_put(draft,destination,index,item_id)
+	if other=="" or _accepts(other,source):
+		_draft_put(draft,source,source_index,other)
 	else:
-		_put(source,source_index,"")
-		_put("backpack",_first_free("backpack"),displaced)
+		_draft_put(draft,source,source_index,"")
+		_draft_stow(draft,other)
 	if destination=="accessories" and item_id=="lantern":
 		for slot in ["right_arm","left_arm"]:
-			if body[slot]=="torch": _stow_hand(slot)
+			if draft.body[slot]=="torch":
+				draft.body[slot]=""
+				_draft_stow(draft,"torch")
+	if not legal_hands(draft.body.right_arm,draft.body.left_arm,"lantern" in draft.accessories) or not _legal_wear(draft.body): return {}
+	return draft
+
+func can_move_to(item_id:String,destination:String,index:int=-1)->bool:
+	return not _move_plan(item_id,destination,index).is_empty()
+
+func move_to(item_id:String,destination:String,index:int=-1)->bool:
+	var draft:=_move_plan(item_id,destination,index)
+	if draft.is_empty(): return false
+	body.assign(draft.body)
+	backpack.assign(draft.backpack)
+	accessories.assign(draft.accessories)
+	torch_reserve=draft.torch_reserve
 	changed.emit()
 	return true
 
-func can_move(item_id: String, destination: String) -> bool:
-	var index := _first_free(destination) if destination in ["backpack","accessories"] else -1
-	return location(item_id) != destination and can_move_to(item_id,destination,index)
+func can_move(item_id:String,destination:String)->bool:
+	if location(item_id)==destination: return false
+	var index:=_first_free(destination) if destination in ["backpack","accessories"] else -1
+	return can_move_to(item_id,destination,index)
 
-func move(item_id: String, destination: String) -> bool:
-	if location(item_id) == destination:
-		return false
-	var index := _first_free(destination) if destination in ["backpack","accessories"] else -1
+func move(item_id:String,destination:String)->bool:
+	if location(item_id)==destination: return false
+	var index:=_first_free(destination) if destination in ["backpack","accessories"] else -1
 	return move_to(item_id,destination,index)
