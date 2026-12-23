@@ -243,6 +243,27 @@ var dust_motes: Array[Vector3] = []
 var echoes: Array[Dictionary] = []
 
 var tiles:=Paving.new()
+const WetMotion=preload("res://wet_motion.gd")
+var wet_motion:=WetMotion.new()
+var wet_wave_bound:=false
+
+func _wet_footsteps(dt:float)->void:
+	wet_motion.advance(dt)
+	if game.hp>0:
+		wet_motion.observe(0,game.player,game.dodge<=0. or game.jump_height()<=.5,1.,tiles,paving,dt)
+	for foe in game.enemies:
+		if foe.hp<=0.: continue
+		var grounded:bool=not (foe.mode=="lunge" and not foe.dragon and foe.creature.is_empty())
+		wet_motion.observe(foe.get_instance_id(),foe.pos,grounded,clampf(float(foe.radius)/13.,.65,1.4),tiles,paving,dt)
+	wet_motion.finish_tick()
+	if not wet_motion.waves.is_empty():
+		game.light.set_shader_parameter("wet_impulse_count",wet_motion.waves.size())
+		game.light.set_shader_parameter("wet_impulses",wet_motion.shader_waves())
+		wet_wave_bound=true
+	elif wet_wave_bound:
+		game.light.set_shader_parameter("wet_impulse_count",0)
+		wet_wave_bound=false
+
 var wear_amount:=1.
 var chunks:Array[Dictionary]=[]
 func set_wear(amount:float) -> void:
@@ -403,6 +424,7 @@ func afterimage(at: Vector2, facing: Vector2) -> void:
 	sparks.append({"pos":at,"v":Vector2(randf_range(-17,17),-22),"t":0.21,"color":Color("857b68"),"gold":false})
 
 func advance(dt: float) -> void:
+	_wet_footsteps(dt)
 	for i in range(chunks.size()-1,-1,-1):
 		var c:=chunks[i]
 		c.t+=dt
@@ -692,6 +714,7 @@ func _draw() -> void:
 	if game.eruption_time > 0:
 		_ritual(game.eruption,game.eruption_time/0.34,true)
 	_shade(game.player,15)
+	wet_motion.draw_drops(self,view)
 	# Ground shadows must never overwrite projected material IDs.
 	if radial:
 		for shader: ShaderMaterial in [material,surfaces.material,game.light]:

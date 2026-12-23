@@ -130,6 +130,8 @@ static func puddle(canvas:Node2D,material:RID,rect:Rect2,rng:RandomNumberGenerat
 		if line.size.x<4.:
 			continue
 		canvas.draw_rect(line,Color("232e2e"))
+		# Register the exact painted row for ground-contact liquid queries.
+		if canvas.has_method("register_water_rect"): canvas.register_water_rect(line)
 		canvas.draw_rect(Rect2(line.position,Vector2(2,2)),Color("657069"))
 		var slope:=rng.randf_range(.24,.76)
 		RenderingServer.canvas_item_add_rect(material,line,Color(.02,slope,.92-.26*absf(t)))

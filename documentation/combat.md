@@ -42,6 +42,12 @@ At attack speed 1.0, excluding the configured full-extension pose hold, duration
 
 The wooden shield has a native plain planked front with iron boss and rivets when crest data is absent or invalid; future bandit rigs may set `look.plain_wooden_shield=true`. Front crest, edge and back poses remain intact. [Native shield and charged mace comparison](combat-polish-native.png).
 
+## Shield bash
+
+A second right-button press following release within the same speed-adjusted 0.20-second double-tap window as weapon specials initiates a grounded bash. It requires a usable shield, sufficient stamina and no guard lock, jump or committed weapon attack. The move costs 30 stamina (God mode bypasses the cost), locks the current facing for 0.24 seconds and advances roughly 34 world units over resolved four-unit ground steps. It uses the actual existing Guard pose, not a new sprite or airborne dodge. The reticle fades in quickly and out after contact; keeping RMB down returns to ordinary guard. The bash itself is a committed move, not an invulnerable dodge or passive block; damaging hits interrupt it and preserve the ordinary knockback.
+
+Only living enemies within their body radius plus a five-world-unit margin of the exact native guard pixels can be pushed. The physical mask follows the movement/heading with one contact per target and rejects contacts behind the player or across obstacles. It does not damage enemy health, wear the shield, refill the barrier, trigger loot or use the sword contact mask. Buckler, wood and iron impulses are 245, 355 and 485 world units per second respectively (elite actors receive 80%); plain and heraldic versions share the same values. The existing collision/stagger and recoil presentation handle knockback. A real hit uses a brighter parry light pulse and two native golden spark bursts; a miss produces neither. Run `tools/shield_bash_test.gd` for both demos, all shield types and hands, exact contact geometry and input/reticle checks; add `-- --preview` for actual finished graphical hit/miss frames.
+
 ## Reticle scale
 
 The sword ring, pointer and guards draw into the lit viewport before zoom. Each mask texel occupies two world units. The buckler/weak guard uses a compact 21 × 10 mask with a 46-unit forward tip; wooden guard uses an independently authored 39 × 17 native mask with a 52-unit tip; iron retains the original 57 × 24 texture and 56-unit tip. Rendering, contact and impact particles use the same native mask geometry. [Full and depleted native guard comparison](wooden-guard-native-preview.png). Check all three guard silhouettes, north-facing overlap and the ring at multiple zoom levels with `tools/expedition_render.gd`.
@@ -53,6 +59,7 @@ The sword ring, pointer and guards draw into the lit viewport before zoom. Each 
 3. Use physics ticks for pose linger and preserve the fractional attack time for recovery. Keep the hold and fade independent of display frame rate. Avoid resetting the shield on release or changing a committed enemy attack when applying hit stun.
 4. When adjusting assets, keep blade, shield and body anchors consistent across directions. Preserve the existing directional atlas metadata and matching specular and trail sheets.
 5. Add a focused regression check for any changed rule. Record the change and affected files in the documentation update log before committing.
+6. The finished-render shield probe (`godot --path abbey4 --rendering-method gl_compatibility --script res://tools/south_shield_depth_test.gd -- --render-only`) must render all six southern direction/hand combinations; it checks actual shield pixels against the corresponding disabled foreground composition. In a disposable profile, `--negative-control` deliberately disables the test's foreground binding and must fail all six pixel comparisons. This catches layer regressions that pass headless pose checks. The Linux software-render job repeats the positive probe; neither software GL nor headless checks replace real GPU verification when changing visual depth.
 
 ### Native shield/weapon depth invariants
 

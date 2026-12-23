@@ -16,3 +16,45 @@ jobs:
         # the data-driven version links in under one. Leave runner headroom
         # while catching another runaway Compatibility shader compile.
         run: timeout --kill-after=5s 20s env MESA_SHADER_CACHE_DISABLE=true python3 -u asset_sources/dungeon_props/validate_hero_lighting.py
+
+  production-compat-render:
+    # Render the real Abbey scene, not just the native pose mask or a
+    # stand-alone shader. Software GL is deliberately separate from the
+    # Windows launcher and the inexpensive Mesa shader audit.
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install software X11 Compatibility renderer
+        run: sudo apt-get update && sudo apt-get install -y xvfb xauth libegl1 libgles2 libgl1-mesa-dri libglx-mesa0
+      - name: Install pinned Godot 4.8
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip' -o "$RUNNER_TEMP/godot.zip"
+          echo "df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893  $RUNNER_TEMP/godot.zip" | sha256sum --check
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          echo "$RUNNER_TEMP/godot" >> "$GITHUB_PATH"
+      - name: Import and verify actual foreground shield frames
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          set -euo pipefail
+          export XDG_DATA_HOME="$RUNNER_TEMP/render-data" XDG_CONFIG_HOME="$RUNNER_TEMP/render-config" XDG_CACHE_HOME="$RUNNER_TEMP/render-cache" XDG_RUNTIME_DIR="$RUNNER_TEMP/render-runtime" TEMP="$RUNNER_TEMP"
+          mkdir -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME" "$XDG_RUNTIME_DIR"
+          chmod 700 "$XDG_RUNTIME_DIR"
+          timeout --kill-after=5s 160s Godot_v4.8-stable_linux.x86_64 --headless --path abbey4 --editor --import 2>&1 | tee "$RUNNER_TEMP/render-import.log"
+          if grep -Eq '^[[:space:]]*(SCRIPT ERROR:|ERROR:)' "$RUNNER_TEMP/render-import.log"; then exit 1; fi
+          timeout --kill-after=5s 180s xvfb-run -a -s '-screen 0 1280x720x24' Godot_v4.8-stable_linux.x86_64 --display-driver x11 --path abbey4 --rendering-method gl_compatibility --audio-driver Dummy --disable-vsync --fixed-fps 60 --script res://tools/south_shield_depth_test.gd -- --render-only 2>&1 | tee "$RUNNER_TEMP/render-shield.log"
+          if grep -Eq '^[[:space:]]*(SCRIPT ERROR:|ERROR:|FAIL\b)' "$RUNNER_TEMP/render-shield.log"; then exit 1; fi
+          grep -Fx 'Southern foreground shield cases rendered: 6 / 6' "$RUNNER_TEMP/render-shield.log"
+          grep -Fx 'South shield GPU audit: 33 checks, failures 0' "$RUNNER_TEMP/render-shield.log"
+      - name: Preserve render evidence on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compatibility-shield-render-diagnostics
+          path: |
+            ${{ runner.temp }}/knightgame-weapon-depth/*.png
+            ${{ runner.temp }}/render-shield.log
+            ${{ runner.temp }}/render-import.log
+          if-no-files-found: ignore

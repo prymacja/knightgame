@@ -2,6 +2,19 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-23T14:08:20+01:00
+
+Loot-marker tooltip items are directly clickable: a click takes the displayed stack only, preserves the other rewards and the marker, and removes the marker when empty. Partial selections persist across the floor ledger, fresh process resume and corpse/chest persistence. Ctrl continues to collect the remaining pile; expired, hidden or stale tooltip inputs cannot collect or strike.
+
+Double-tap RMB with a shield for a stamina-intensive (30 stamina) 0.24-second grounded guard dash. Existing shield poses and reticle are reused; the actual shield-contact mask gates the zero-damage knockback, with buckler/wood/iron strengths of 245/355/485, and each target can be pushed only once per bash. A successful contact triggers amplified block flash/sparks; misses do not, and holding RMB returns to ordinary guarding. Collisions and interruptions remain respected.
+
+Water and pooled blood respond to grounded footfalls from both player and enemies: short material-clipped waves and sparse native-pixel droplets, distinct liquid speed and damping, with bounded transient state and unchanged categorical materials. Floor 1 alone has deterministic roof fissures, three separated sites per plan where clearance permits, with pale shafts illuminating the floor in daytime, fading smoothly near sunset and returning at dawn. The pools remain beneath the fissures at night, with smoothly feathered local floor Wear (up to +1.25) and no alterations to collision or saved layout. Fixed the first-draw ordering of static relief and dynamic material canvases, so baked flagstone and liquid tags survive the first real render.
+
+Focused checks: selective loot 42 actual GL checks, shield bash 1,149 actual GL checks, roof fissures 118 headless/124 actual GL checks, wet footsteps 18 headless/24 actual GL checks (40 water and 29 blood native wet texels changed, zero dry changes; material buffers byte-identical). The southern shield foreground audit now also runs against the real Compatibility framebuffer in Linux CI; 33/33 actual local graphics checks passed, and deliberately suppressing the seam correction produced the six expected failures. Four new tests are registered in Play.ps1. Captured finished gameplay framebuffers, including dusk/night behavior and actual liquid detail crops. No user saves modified.
+
+Affected paths: .github/workflows/dungeon-shader-check.yml, abbey4/Play.ps1, abbey4/abbey.gd, abbey4/expedition/expedition.gd, abbey4/expedition/floor.gd, abbey4/lantern.gdshader, abbey4/overlay.gd, abbey4/painting.gd, abbey4/paving.gd, abbey4/roof_fissures.gd, abbey4/wet_motion.gd, abbey4/weathering.gd, abbey4/tools/puddle_footsteps_test.gd, abbey4/tools/roof_fissures_test.gd, abbey4/tools/selective_loot_test.gd, abbey4/tools/shield_bash_test.gd, abbey4/tools/south_shield_depth_test.gd, corresponding Godot UID files, documentation/combat.md, documentation/corpse-loot.md, documentation/dungeon-props.md, documentation/dungeon.md, documentation/lighting.md, documentation/update-log.md.
+
+
 ## 2026-12-23T04:16:00+01:00
 
 Fixed the recurring SE left-hand shield torso seam and mirrored SW right-hand case with an explicit foreground shield-rim invariant; all shields retain their real depth in idle, walk, guard and strikes. Rebuilt north idle sword axis in both hands and both lateral spear profile axes without changing blade or shaft length. Southern sword sweeps composite onto the final visible shield face only, including the fine heraldry correction. Other actor pixels, physical contact masks, and weapon/arm depth remain unchanged.

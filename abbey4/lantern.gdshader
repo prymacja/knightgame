@@ -18,10 +18,19 @@ uniform vec4 fixtures[8];
 uniform vec3 fixture_grounds[8];
 uniform float saturation=1.;
 uniform float wear=1.;
+// Floor one only: ground xy, pool radius, projected beam rise.
+uniform int roof_count=0;
+uniform vec4 roof_fissures[3];
+uniform float roof_slants[3];
+uniform float roof_daylight=0.;
 uniform sampler2D trail_sheet : filter_nearest, repeat_disable;
 uniform sampler2D trail_shield_mask : filter_nearest, repeat_disable;
 uniform bool trail_shield_front=false;
 uniform vec4 trail_rect;
+// Native world-space heel impacts: XY center, Z seconds, signed W strength
+// (positive water, negative blood). Both actual wet material tags gate them.
+uniform int wet_impulse_count=0;
+uniform vec4 wet_impulses[16];
 uniform float dithering=1.;
 uniform float trail_alpha=0.;
 uniform vec2 player;
@@ -391,6 +400,33 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 			ior=1.33;
 		}
 	}
+	// Footstep rings deform only actual liquid normals. The material
+	// atlas stays categorical; neither a ring nor a droplet writes IDs.
+	// Blood is viscous and smaller/slower than freely rippling water.
+	float wet_ring=0.;
+	if (wet_impulse_count>0 && (water>0. || blood>0.)) {
+		vec2 disturbance=vec2(0.);
+		for (int i=0;i<16 && i<wet_impulse_count;i++) {
+			vec4 impact=wet_impulses[i];
+			bool viscous=impact.w<0.;
+			if ((viscous && blood<=0.) || (!viscous && water<=0.)) continue;
+			vec2 local=(world-impact.xy)/vec2(1.,.72);
+			float radius=length(local);
+			float life=viscous ? .46 : .68;
+			float wave_radius=3.+impact.z*(viscous ? 30. : 48.);
+			float fade=clamp(1.-impact.z/life,0.,1.)*abs(impact.w);
+			if (abs(radius-wave_radius)>10.) continue;
+			float front=(radius-wave_radius)/2.15;
+			float back=(radius-wave_radius+4.)/2.7;
+			float crest=exp2(-front*front*1.65);
+			float trough=exp2(-back*back*1.5);
+			float pulse=(crest-trough*.78)*fade;
+			wet_ring+=pulse;
+			disturbance+=local/max(1.,radius)*pulse*(viscous ? .36 : .52);
+		}
+		n=normalize(vec3(n.xy+clamp(disturbance,vec2(-.65),vec2(.65)),max(.55,n.z)));
+		wet_ring=clamp(wet_ring,-1.,1.);
+	}
 	// Keep pigment, roughness and reflectance registered to the same
 	// baked weather field. Leave cloth, blood, actors and mortar alone.
 	// Fixed offset per plane keeps adjacent sections continuous.
@@ -398,6 +434,34 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	if (projected) plane+=vec2(3.,7.)*round(dot(receiver,facing))+facing*137.;
 	vec2 wear_uv=(plane+vec2(128.,2048.))/vec2(2048.,3072.);
 	float amount=wear;
+	// Feather the same existing Wear field around each permanent pool.
+	// Light intensity is independent of the wear slider and calendar
+	// fading never changes the underlying wet ground.
+	float roof_wear=0., roof_direct=0., roof_scatter=0.;
+	for (int i=0;i<3 && i<roof_count;i++) {
+		vec4 fissure=roof_fissures[i];
+		vec2 local_roof=world-fissure.xy;
+		float radius_roof=fissure.z;
+		float radial=length(local_roof/vec2(radius_roof*2.2,radius_roof*1.6));
+		roof_wear=max(roof_wear,1.25*(1.-smoothstep(.35,1.,radial)));
+		if (roof_daylight<=0. || stone || cap || lintel) continue;
+		vec2 floor_roof=receiver-fissure.xy;
+		float pool_distance=length(floor_roof/vec2(radius_roof*1.8,radius_roof*1.35));
+		roof_direct=max(roof_direct,1.-smoothstep(.14,1.,pool_distance));
+		// Native-screen projection of several slightly separated shafts.
+		// Narrow higher up, broad where the streaks reach the damp floor.
+		float t=-local_roof.y/fissure.w;
+		if (t<=0. || t>=1.) continue;
+		float center_x=roof_slants[i]*t;
+		float width=mix(radius_roof*.85,radius_roof*.28,t);
+		float off=(local_roof.x-center_x)/width;
+		float edge=1.-smoothstep(.70,1.0,abs(off));
+		float strands=max(1.-smoothstep(.10,.29,abs(off+.52)),
+			max(1.-smoothstep(.13,.33,abs(off-.05)),.68*(1.-smoothstep(.07,.22,abs(off-.58)))));
+		float vertical=smoothstep(.0,.13,t)*(1.-smoothstep(.84,1.,t));
+		roof_scatter=max(roof_scatter,edge*vertical*(.23+.77*strands));
+	}
+	if (!stone && !cap && !lintel) amount+=roof_wear;
 	vec3 coating=texture(weather_map,wear_uv+(stone ? vec2(.37,.21) : vec2(0.))).rgb;
 	if (projected) {
 		vec2 offset=stride*.3/vec2(2048.,3072.);
@@ -613,10 +677,25 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		vec2 incident=wall_face ? vec2(facing.x==0. ? ray.x : ray.z,ray.y)*.86 : ray.xz;
 		gloss+=shine(n,incident,mat.g,ior)*power*vec3(1.08,.72,.39)*mat.r*specular_strength;
 	}
+	// Skylight illuminates a bounded floor footprint, not the whole scene.
+	// A soft neutral-yellow daylight lobe contrasts the warm carried flame.
+	float sky_power=roof_direct*roof_daylight*brightness*1.85;
+	if (sky_power>0.) {
+		vec3 daylight_tint=vec3(1.04,1.00,.82);
+		light+=sky_power*daylight_tint;
+		if (water>0.) gloss+=sky_power*water*.19*daylight_tint*specular_strength;
+	}
 	if (cutaway>0.) gloss*=smoothstep(0.,.1,sight);
 
+	// The raised crest catches the available lamp/sky light, while its
+	// trailing depression darkens. No self-emissive ripple in darkness.
+	if (wet_ring>0.) {
+		vec3 wet_tint=blood>0. ? vec3(.64,.42,.34) : vec3(.76,.94,.96);
+		gloss+=wet_ring*light*wet_tint*(blood>0. ? .21 : .32);
+	}
 	vec3 dye = paper/max(.07,value);
 	vec3 ink = floor(value*7.+.4)/7.*clamp(dye,vec3(.18),vec3(2.1));
+	ink*=1.+min(0.,wet_ring)*.25;
 	// Avoid a second abrupt quantization of averaged mortar at the base.
 	if (projected) ink=mix(ink,paper,smoothstep(2.,6.,length(stride)));
 	// Keep the low-value native garment/weapon pigments legible in the
@@ -625,6 +704,10 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	// The cut has no wall response. A fading surface shows ground light
 	// only where the underlying geometry has a clear path to the lamp.
 	vec3 c = ceiling ? vec3(0.) : ink*light*recess + gloss + self_haze + flame*vec3(.12,.03,.004);
+	// A faint volumetric veil; architecture masks it rather than
+	// allowing a painted polygon to leak across projected masonry.
+	if (roof_scatter>0. && !ceiling && !held_flame && !ember)
+		c+=vec3(.25,.22,.16)*roof_scatter*roof_daylight*brightness;
 	if (ceiling) c=ink*light*cutaway;
 	if (prop || fixture_flame) {
 		// A mount can ignore its support to receive light, but the
@@ -723,9 +806,16 @@ void fragment() {
 	for (int i=0; i<fixture_count; i++) {
 		near_fixture = near_fixture || distance(world,fixtures[i].xy)<fixtures[i].z+64.;
 	}
+	// Roof openings remain visible at far zoom even outside the carried light.
+	bool near_roof=false;
+	if (roof_daylight>0.) { for (int i=0;i<3 && i<roof_count;i++) {
+		vec4 aperture=roof_fissures[i];
+		vec2 gap=world-aperture.xy;
+		near_roof=near_roof || (abs(gap.x)<max(aperture.z*2.,abs(roof_slants[i])+aperture.z) && gap.y > -aperture.w-4. && gap.y < aperture.z*1.35);
+	} }
 	// Only the zoom crop and its filter border are displayed.
 	if ((perspective && any(greaterThan(abs(uv-.5),vec2(span*.5)+3./RES))) ||
-			(!perspective && global_light<=0. && !highlight_enemies && !show_exit_path && !near_fixture && !near_bones && dot(lamp_gap,lamp_gap)>420.*420. && distance(world,fire)>180.
+			(!perspective && global_light<=0. && !highlight_enemies && !show_exit_path && !near_fixture && !near_bones && !near_roof && dot(lamp_gap,lamp_gap)>420.*420. && distance(world,fire)>180.
 			&& injury<=0. && eruption_time<=0.)) {
 		COLOR=vec4(0.,0.,0.,1.);
 	} else {

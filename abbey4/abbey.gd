@@ -185,6 +185,22 @@ const BITE_WIND := .41
 const CHANT := .65
 const BLAST_RADIUS := 56.
 const DOUBLE_TAP := .20
+# Shield bash uses the same combat-speed-adjusted double-tap window as
+# special weapon attacks, but its own short grounded guard movement.
+const BASH_COST:=30.
+const BASH_SECONDS:=.24
+const BASH_WINDUP:=.025
+const BASH_STEP_END:=.16
+const BASH_STEP_SPEED:=255.
+const BASH_CONTACT_MARGIN:=5.
+var bash_tap_left:=0.
+var bash_rmb_held:=false
+var bash_released:=false
+var bash_queued:=false
+var bash_remaining:=0.
+var bash_direction:=Vector2.RIGHT
+var bash_shield:=""
+var bash_hit_targets:Dictionary={}
 var tap_left := 0.
 var released_after_tap := false
 var queued_stab := false
@@ -492,6 +508,11 @@ func pause_game() -> void:
 	tap_left = 0.
 	queued_stab = false
 	dodge_queue = 0.
+	bash_tap_left=0.
+	bash_released=false
+	bash_rmb_held=false
+	bash_queued=false
+	_cancel_bash()
 
 func _restart() -> void:
 	if flow:
@@ -532,6 +553,24 @@ func _input(event: InputEvent) -> void:
 			tuning.sliders.distance.value=clampf(settings.distance+step,0.,100.)
 			get_viewport().set_input_as_handled()
 			return
+	# Track physical right-button press/release independently of attacks.
+	# Holding a button or pressing it repeatedly without release cannot
+	# trigger another bash, and paused/equipment input never primes one.
+	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_RIGHT:
+		if not event.pressed:
+			bash_rmb_held=false
+			bash_released=true
+		elif not paused and phase not in [Phase.WON,Phase.DEAD] and not bash_rmb_held:
+			bash_rmb_held=true
+			if bash_remaining<=0. and inventory.can_guard():
+				if bash_released and bash_tap_left>0.:
+					bash_queued=true
+					bash_tap_left=0.
+				else:
+					bash_tap_left=DOUBLE_TAP/maxf(1.,settings.attack_speed)
+			else:
+				bash_tap_left=0.
+			bash_released=false
 	# Latch the two actions independently before a GUI handler can consume
 	# either event. Resolve them together in the next physics step.
 	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
@@ -773,6 +812,7 @@ func _physics_process(dt: float) -> void:
 	if paused:
 		return
 	tap_left = maxf(0.,tap_left-dt)
+	bash_tap_left=maxf(0.,bash_tap_left-dt)
 	if freeze > 0:
 		freeze -= dt
 		return
@@ -790,12 +830,14 @@ func _physics_process(dt: float) -> void:
 	if movement!=Vector2.ZERO and dodge<=0.:
 		last_walk=movement
 	var holding := Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
-	if (swing<=0 or cut!=Cut.THRUST or dodge>0 or dodge_queue>0) and mouse_in_window and (aimed or phase != Phase.READY or holding or attack_queue > 0):
+	if bash_remaining>0.:
+		direction=bash_direction
+	elif (swing<=0 or cut!=Cut.THRUST or dodge>0 or dodge_queue>0) and mouse_in_window and (aimed or phase != Phase.READY or holding or attack_queue > 0 or bash_queued):
 		var aim_offset := _aim_offset()
 		if aim_offset.length()>9.:
 			direction = aim_offset.normalized()
 	if phase == Phase.READY:
-		if movement == Vector2.ZERO and not holding and attack_queue <= 0 and dodge_queue <= 0:
+		if movement == Vector2.ZERO and not holding and attack_queue <= 0 and dodge_queue <= 0 and not bash_queued:
 			return
 		phase = Phase.FIGHT
 		phase_time = 0
@@ -963,6 +1005,13 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 		var rate := (40. if shield_lock>0. else 22.) if wooden else (25. if shield_lock>0. else 14.)
 		barrier = minf(maximum_barrier,barrier+dt*rate)
 	barrier_shown = move_toward(clampf(barrier_shown,0.,maximum_barrier),barrier,dt*360.)
+	if bash_queued:
+		bash_queued=false
+		if swing<=0. and not pose_locked and dodge<=0. and broken<=0. and shield_lock<=0. and barrier>0. and inventory.can_guard() and (stamina>=BASH_COST or god_mode()):
+			_begin_bash()
+	if bash_remaining>0.:
+		_advance_bash(dt)
+		return
 	var ready := holding and swing <= 0 and not pose_locked and broken <= 0.
 	var weak_guard: bool = inventory.has_weak_guard()
 	guard = ready and shield_lock <= 0. and ((inventory.can_guard() and barrier > 0.) or weak_guard)
@@ -1275,13 +1324,139 @@ func _read_guard_mask(texture: Texture2D, origin: Vector2, runs: Array[Rect2]) -
 				start=-1
 
 func guard_runs() -> Array[Rect2]:
-	match inventory.shield_type(inventory.shield_item()):
+	return _guard_runs_for(inventory.shield_item())
+
+func _guard_runs_for(item:String) -> Array[Rect2]:
+	match inventory.shield_type(item):
 		"wooden_shield": return wooden_guard_runs
 		"shield": return shield_runs
 		_: return weak_guard_runs
 
 func shield_pose() -> bool:
-	return guard and inventory.can_guard()
+	return (guard or bash_remaining>0.) and inventory.can_guard()
+
+## A bash is an authored shield silhouette moving over the floor, not a
+## free-area attack. Snapshot the facing and exact shield once per move.
+func _begin_bash()->void:
+	bash_shield=inventory.shield_item()
+	bash_direction=direction.normalized() if direction.length_squared()>.01 else Vector2.RIGHT
+	direction=bash_direction
+	bash_remaining=BASH_SECONDS
+	bash_hit_targets.clear()
+	guard=false
+	guard_age=0.
+	shieldless_aim=false
+	velocity=Vector2.ZERO
+	impulse=Vector2.ZERO
+	attack_queue=0.
+	queued_stab=false
+	dodge_queue=0.
+	tap_left=0.
+	attack_held=false
+	if not god_mode(): stamina=maxf(0.,stamina-BASH_COST)
+
+func _cancel_bash()->void:
+	if bash_remaining>0.:
+		velocity=Vector2.ZERO
+	bash_remaining=0.
+	bash_shield=""
+	bash_hit_targets.clear()
+
+func bash_reticle_alpha()->float:
+	if bash_remaining<=0.: return 0.
+	var elapsed:=BASH_SECONDS-bash_remaining
+	# On release fade after the actual contact sweep. If RMB stays held,
+	# keep this same reticle up as the knight returns to ordinary guard.
+	var envelope:=smoothstep(0.,.04,elapsed)
+	return envelope if bash_rmb_held else envelope*(1.-smoothstep(BASH_STEP_END-.035,BASH_STEP_END+.055,elapsed))
+
+func bash_push_speed(item:String)->float:
+	match inventory.shield_type(item):
+		"buckler": return 245.
+		"wooden_shield": return 355.
+		_: return 485.
+
+# Ground-space equivalent of the exact native guard pixels already used
+# for guard collision. A circle may contact any opaque run or a small
+# outer margin, not the entire rectangle around the mask or a broad cone.
+func _bash_contact(d:Devil)->Dictionary:
+	var offset:=d.pos-player
+	if offset.dot(bash_direction)<=0. or not _clear_path(player,d.pos): return {}
+	var local:=offset.rotated(PI*.5-bash_direction.angle())
+	var nearest:=Vector2.ZERO
+	var distance:=INF
+	for run in _guard_runs_for(bash_shield):
+		var at:=local.clamp(run.position,run.end)
+		var gap:=local.distance_squared_to(at)
+		if gap<distance:
+			distance=gap
+			nearest=at
+	if distance>pow(d.radius+BASH_CONTACT_MARGIN,2): return {}
+	return {"impact":nearest.rotated(bash_direction.angle()-PI*.5)}
+
+func _bash_contacts()->void:
+	for d:Devil in enemies:
+		if d.hp<=0. or bash_hit_targets.has(d): continue
+		# Broad-phase cull only; the precise expanded guard pixels decide.
+		if player.distance_squared_to(d.pos)>pow(85.+d.radius,2): continue
+		var hit:=_bash_contact(d)
+		if hit.is_empty(): continue
+		bash_hit_targets[d]=true
+		var away:=player.direction_to(d.pos)
+		var knockback:=(bash_direction*.7+away*.3).normalized()
+		var speed:=bash_push_speed(bash_shield)*(.8 if d.elite else 1.)
+		_capture_creature_recoil(d)
+		d.mode="stagger"
+		d.timer=maxf(.34,speed/720.+.12)
+		d.stagger_time=d.timer
+		d.hit_stun=maxf(d.hit_stun,d.timer)
+		d.landing_phase=-1.
+		d.landing_time=0.
+		d.velocity=knockback*speed
+		# More intense than a perfect block, and never for an empty
+		# swing; reuse the existing light and physical pixel sparks.
+		parry=maxf(parry,1.7)
+		var point:Vector2=player-CHEST+hit.impact
+		painting.burst(point,knockback,true)
+		painting.burst(point,knockback,true)
+
+func _advance_bash(dt:float)->void:
+	if inventory.shield_item()!=bash_shield or broken>0. or hp<=0:
+		_cancel_bash()
+		return
+	guard=false
+	guard_age=0.
+	shieldless_aim=false
+	direction=bash_direction
+	attack_queue=0.
+	dodge_queue=0.
+	queued_stab=false
+	# Short, resolved ground steps are bounded to 4 units. A wall or prop
+	# consumes the movement rather than teleporting around its corner.
+	var elapsed:=BASH_SECONDS-bash_remaining
+	var travel_time:=maxf(0.,minf(elapsed+dt,BASH_STEP_END)-maxf(elapsed,BASH_WINDUP))
+	var before:=player
+	if travel_time>0.:
+		_bash_contacts()
+		var distance:=BASH_STEP_SPEED*travel_time
+		while distance>.001:
+			var step:=minf(4.,distance)
+			var next:=_resolve_player(player+bash_direction*step)
+			var actual:=next-player
+			if actual.dot(bash_direction)<=.005 or actual.length()>step+.04 or absf(actual.cross(bash_direction))>.06 or not _clear_path(player,next,10.5):
+				break
+			player=next
+			distance-=step
+			_bash_contacts()
+	velocity=(player-before)/maxf(dt,.00001)
+	stride+=velocity.length()*dt*.095
+	impulse=Vector2.ZERO
+	if hp<100: bleed_distance=_trail(before,player,bleed_distance,1.-hp/100.)
+	bash_remaining=maxf(0.,bash_remaining-dt)
+	if bash_remaining<=0.001:
+		_cancel_bash()
+		velocity=Vector2.ZERO
+
 
 func _contact_distance(ray: Vector2, radius: float) -> float:
 	if not guard or not (inventory.can_guard() or inventory.has_weak_guard()) or ray.dot(direction)<=0.:
@@ -1554,6 +1729,8 @@ func _apply_hit_damage(raw_damage:float,toward:Vector2,d:Devil)->void:
 	var protection:float=inventory.damage_multiplier()
 	inventory.wear_armor(raw_damage)
 	if god_mode():return
+	# An ordinary landed hit interrupts the grounded bash; keep its knockback.
+	_cancel_bash()
 	hp = maxi(0,hp-roundi(raw_damage * protection))
 	painting.bleed(player,1.-hp/100.,true)
 	invulnerable = 0.62

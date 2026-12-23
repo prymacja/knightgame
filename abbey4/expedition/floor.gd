@@ -2,6 +2,7 @@ extends "res://abbey.gd"
 
 const Layout = preload("res://expedition/layout.gd")
 const CorpseLoot = preload("res://expedition/corpse_loot.gd")
+const RoofFissures=preload("res://roof_fissures.gd")
 const DungeonProps=preload("res://dungeon_prop_art.gd")
 const PropShadowData=preload("res://prop_shadow_data.gd")
 const FIXTURE_RADII := {"candle": 82., "torch": 142., "brazier": 200., "campfire": 360.}
@@ -25,6 +26,7 @@ const ENEMY_STATE := ["pos", "hp", "mode", "timer", "velocity", "cooldown", "fac
 	"stride", "hurt", "waypoint", "repath", "bleed_distance"]
 
 var plan: Dictionary
+var roof_fissures:Array=[]
 var floor_state: Dictionary
 var expedition
 var depth: int
@@ -56,6 +58,7 @@ func configure(host, floor_index: int, layout: Dictionary, state: Dictionary, ar
 	floor_state = state
 	has_regent = false
 	dungeon_bounds = Layout.BOUNDS
+	roof_fissures=RoofFissures.places(plan,expedition.run.seed,depth,dungeon_bounds)
 	voids = []
 	fires = []
 	walls = plan.walls
@@ -132,6 +135,7 @@ func _ready() -> void:
 	_sync_exit_path()
 	_sync_prop_shadows()
 	_sync_fixtures()
+	_bind_roof_fissures()
 
 const PASSAGE_FADE := 80.
 
@@ -352,7 +356,26 @@ func end_camp_view() -> void:
 	camp_zoom_active=false
 	light.set_shader_parameter("clock",clock)
 
+func _bind_roof_fissures()->void:
+	var geometry:=PackedVector4Array()
+	var slants:=PackedFloat32Array()
+	for fissure:Dictionary in roof_fissures:
+		geometry.append(Vector4(fissure.position.x,fissure.position.y,fissure.radius,fissure.rise))
+		slants.append(float(fissure.slant))
+	while geometry.size()<RoofFissures.LIMIT:
+		geometry.append(Vector4.ZERO)
+		slants.append(0.)
+	light.set_shader_parameter("roof_fissures",geometry)
+	light.set_shader_parameter("roof_slants",slants)
+	light.set_shader_parameter("roof_count",roof_fissures.size())
+	_update_roof_daylight()
+
+func _update_roof_daylight()->void:
+	if not roof_fissures.is_empty():
+		light.set_shader_parameter("roof_daylight",RoofFissures.daylight(float(expedition.run.minutes)))
+
 func _process(dt:float) -> void:
+	_update_roof_daylight()
 	super._process(dt)
 	if paused and camp_zoom_active:
 		# Only visual bonfire time progresses. Physics, burn, HP and the
@@ -563,7 +586,13 @@ func loot_markers(view:Rect2)->Array:
 		if view.has_point(drop.position):
 			# Use the same physical wall/void sight test as the dungeon renderer,
 			# not interaction range or whether the room happens to be lit.
-			result.append({"id":drop.id,"position":drop.position,"rare":CorpseLoot.rare(drop.loot),"opacity":1. if in_sight(drop.position) else .25})
+			var rare:=CorpseLoot.rare(drop.loot)
+			if rare and floor_state.get("loot_taken",{}).has(drop.id):
+				var taken:Dictionary=floor_state.loot_taken[drop.id]
+				rare=false
+				for gem:String in ["diamond","ruby","emerald"]:
+					if drop.loot.has(gem) and not taken.has(gem): rare=true;break
+			result.append({"id":drop.id,"position":drop.position,"rare":rare,"opacity":1. if in_sight(drop.position) else .25})
 	return result
 
 func dropped_loot()->Array:
@@ -607,6 +636,36 @@ func _move_vector() -> Vector2:
 	if Input.is_physical_key_pressed(KEY_SHIFT):
 		move *= .52
 	return move
+
+var loot_click_held:=false
+
+func collect_preview_item(id:String,item:String)->bool:
+	return expedition.collect_preview_item(id,item)
+
+func _input(event:InputEvent)->void:
+	# The arena latches LMB in _input, before GUI dispatch. Intercept both
+	# edges here, even if the clicked marker disappeared on press.
+	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
+		if event.pressed and not paused and is_instance_valid(hud) and hud.loot_preview_click(event.position):
+			pointer=event.position
+			expedition.interaction_ctrl_stage=null
+			loot_click_held=true
+			attack_held=false
+			released_after_tap=false
+			tap_left=0.
+			get_viewport().set_input_as_handled()
+			return
+		elif not event.pressed and loot_click_held:
+			pointer=event.position
+			loot_click_held=false
+			attack_held=false
+			released_after_tap=false
+			tap_left=0.
+			get_viewport().set_input_as_handled()
+			return
+		elif event.pressed:
+			loot_click_held=false
+	super._input(event)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.physical_keycode==KEY_R:
@@ -957,6 +1016,7 @@ func configure_paving(paving) -> void:
 	paving.generated_bounds = dungeon_bounds
 	paving.generated_seed = hash(Vector2i(expedition.run.seed, depth))
 	paving.environment_theme=int(plan.get("environment",-1))
+	paving.roof_fissures=roof_fissures
 
 func dungeon_environment_theme() -> int:
 	return int(plan.get("environment",-1))

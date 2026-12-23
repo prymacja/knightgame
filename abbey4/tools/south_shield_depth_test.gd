@@ -68,6 +68,10 @@ func run()->void:
 		quit(failures)
 		return
 	if "--render-only" in OS.get_cmdline_user_args():
+		if DisplayServer.get_name()=="headless":
+			push_error("Render-only shield audit requires a real Compatibility renderer")
+			quit(1)
+			return
 		# The exhaustive native audit runs headlessly. The same candidate
 		# choice needs only the held endpoint when making real GPU captures.
 		for left in [false,true]:
@@ -180,12 +184,18 @@ func live()->void:
 	game.inventory.set_condition("lantern",1.)
 	var out:=OS.get_environment("TEMP").path_join("knightgame-weapon-depth")
 	DirAccess.make_dir_recursive_absolute(out)
+	var carry_only:bool="--carry-only" in OS.get_cmdline_user_args()
+	var negative_control:bool="--negative-control" in OS.get_cmdline_user_args()
+	var rendered_cases:=0
 	for left in [false,true]:
 		game.inventory.body.right_arm="shield" if left else "sword"
 		game.inventory.body.left_arm="sword" if left else "shield"
 		for heading in [1,2,3]:
 			var key=[left,heading]
+			if not carry_only:
+				check(candidates.has(key),"Missing actual rendered shield candidate %s %d"%[left,heading])
 			if not candidates.has(key): continue
+			rendered_cases+=1
 			game.direction=Vector2.from_angle(heading*TAU/8.)
 			game.hold_direction=game.direction
 			game.cut=Blade.CLIPS.find(candidates[key][0])
@@ -195,6 +205,13 @@ func live()->void:
 			await settle()
 			var model:Rig=game.painting.knight
 			check(model.trail_front_shield and game.light.get_shader_parameter("trail_shield_front"),"Production shader not bound to foreground shield")
+			# Test-only negative control: deliberately suppress the production
+			# foreground binding after observing it, so the two actual GPU
+			# frames must fail the pixel comparator. No game code is altered.
+			if negative_control:
+				game.light.set_shader_parameter("trail_shield_front",false)
+				game.zoom.set_shader_parameter("crest_sweep_alpha",0.)
+				await settle()
 			var yes:Image=game.lit.get_texture().get_image()
 			var tags:Image=game.surface_buffer.get_texture().get_image()
 			var top:=Vector2i(((game.player+game.painting.position)*.5).round())-Rig.ANCHOR
@@ -223,6 +240,9 @@ func live()->void:
 			check(unrelated==0,"Real GL output modified non-shield actor pixels")
 			root.get_texture().get_image().save_png(out.path_join("slash-%s-%d-behind.png"%[left,heading]))
 			game.light.set_shader_parameter("trail_shield_front",true)
+	if not carry_only:
+		check(rendered_cases==6,"All six southern hand/direction combinations rendered")
+		print("Southern foreground shield cases rendered: ",rendered_cases," / 6")
 	game.attack_pose_hold=false
 	game.swing=0.
 	for left in [false,true]:

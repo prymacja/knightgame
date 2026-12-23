@@ -717,9 +717,26 @@ func cache_rewards(cache:Dictionary)->Dictionary:
 	if is_chest or (not prop.is_empty() and prop.kind not in Layout.DEPTH_KINDS):
 		var bonus:=cache_bonus(run.seed,stage.depth,cache.id,is_chest,stage.floor_state.get("plain_gear_pool_v1",false))
 		for item in bonus: rewards[item]=int(rewards.get(item,0))+int(bonus[item])
+	# A partially searched pile retains its deterministic original reward
+	# roll; only individual stacks already taken are omitted. Old saves
+	# have no ledger and start with all unclaimed stacks intact.
+	var taken:Dictionary=stage.floor_state.get("loot_taken",{}).get(cache.id,{})
+	for item in taken: rewards.erase(item)
 	return rewards
 
-func open_cache(cache: Dictionary) -> bool:
+func collect_preview_item(id:String,item:String)->bool:
+	if loading_floor or suspended or not _in_floor() or stage.paused or stage.hp<=0:
+		return false
+	# Revalidate the live prompt, including priority, distance, reach and
+	# exposed-marker eligibility. A fading snapshot or a previous pile may
+	# never grant an item from outside the current interaction.
+	var prompt:=interaction_prompt()
+	if prompt.get("loot_id","")!=id or not prompt.get("loot",{}).has(item): return false
+	for drop:Dictionary in stage.loot_marker_records():
+		if drop.id==id: return open_cache(drop,item)
+	return false
+
+func open_cache(cache: Dictionary, selected: String = "") -> bool:
 	# Use the saved authoritative drop, not a caller's stale or modified
 	# payload. Corpse records remain present after collecting their loot.
 	if String(cache.get("id","")).begins_with("corpse_foe_") or String(cache.get("id","")).begins_with("corpse_debug_foe_"):
@@ -732,13 +749,23 @@ func open_cache(cache: Dictionary) -> bool:
 		return false
 	var was_solid:bool=not prop.is_empty() and stage.prop_active(prop)
 	var loot:=cache_rewards(cache)
-	stage.floor_state.opened[cache.id] = true
-	# An opened chest preserves its owner slot/hitbox and gets new
-	# raised-lid shadow geometry. Smashed objects remain absent.
-	if was_solid:
-		if prop.kind=="chest": stage._sync_prop_shadows()
-		elif prop.kind=="explorer_remains": pass
-		else: stage.refresh_prop_collision()
+	if not selected.is_empty() and not loot.has(selected): return false
+	var finished:=selected.is_empty() or loot.size()==1
+	var ledger:Dictionary=stage.floor_state.get_or_add("loot_taken",{})
+	if finished:
+		stage.floor_state.opened[cache.id]=true
+		ledger.erase(cache.id)
+		# An opened chest preserves its owner slot/hitbox and gets new
+		# raised-lid shadow geometry. Smashed objects remain absent.
+		if was_solid:
+			if prop.kind=="chest": stage._sync_prop_shadows()
+			elif prop.kind=="explorer_remains": pass
+			else: stage.refresh_prop_collision()
+	else:
+		var taken:Dictionary=ledger.get_or_add(cache.id,{})
+		taken[selected]=true
+	if not selected.is_empty():
+		loot={selected:loot[selected]}
 	for item: String in loot:
 		var amount: int = loot[item]
 		if item == "gold":
@@ -980,6 +1007,7 @@ func interaction_prompt() -> Dictionary:
 				close=stage.player.distance_to(stage.player.clamp(box.position,box.end))<=44.
 			if close:
 				prompt["loot_at"]=drop.position
+				prompt["loot_id"]=drop.id
 				prompt["loot"]=cache_rewards(drop)
 			break
 	return prompt

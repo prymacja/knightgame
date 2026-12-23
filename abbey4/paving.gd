@@ -4,6 +4,21 @@ var rng := RandomNumberGenerator.new()
 var wear:=1.
 var ground_only := false
 var relief: Node2D
+# A dedicated server item is not cleared by the Node2D initial draw notification.
+# Keep the static pigment and material pages bake-once, without a second redraw.
+var paired_material_canvas:=RID()
+
+func _material_canvas()->RID:
+	if not paired_material_canvas.is_valid():
+		paired_material_canvas=RenderingServer.canvas_item_create()
+		RenderingServer.canvas_item_set_parent(paired_material_canvas,relief.get_canvas_item())
+		RenderingServer.canvas_item_set_default_texture_filter(paired_material_canvas,RenderingServer.CANVAS_ITEM_TEXTURE_FILTER_NEAREST)
+	return paired_material_canvas
+
+func _exit_tree()->void:
+	if paired_material_canvas.is_valid():
+		RenderingServer.free_rid(paired_material_canvas)
+		paired_material_canvas=RID()
 
 # Record each flagstone in the same pass that chooses its width and course.
 # R/G hold the tilt of its plane. B falls away on the bevel and in the joints.
@@ -11,7 +26,7 @@ func _slab(rect:Rect2, tone:Color) -> void:
 	draw_rect(rect,tone)
 	var id:=hash(Vector2i(rect.position))
 	var tilt:=Color(.17+.66*(id&255)/255.,.17+.66*((id>>8)&255)/255.,.69+.30*((id>>16)&255)/255.)
-	var canvas:=relief.get_canvas_item()
+	var canvas:=_material_canvas()
 	RenderingServer.canvas_item_add_rect(canvas,rect,Color(tilt.r,tilt.g,.26))
 	RenderingServer.canvas_item_add_rect(canvas,rect.grow(-2),tilt)
 
@@ -21,6 +36,105 @@ var generated_seed := 0
 # A complete repeatable native pigment/material page for each new floor
 # theme; legacy saves still use the original procedurally painted slabs.
 var environment_theme := -1
+# Decorative water is baked with its paired exact material rows.
+var roof_fissures:Array=[]
+
+func _draw_roof_puddles()->void:
+	for fissure:Dictionary in roof_fissures:
+		var center:Vector2=fissure.position
+		var extent:=Vector2(fissure.radius*1.75,fissure.radius*1.3).snapped(Vector2(2,2))
+		var dice:=RandomNumberGenerator.new()
+		dice.seed=int(fissure.seed)
+		Wear.puddle(self,_material_canvas(),Rect2(center-extent*.5,extent),dice)
+const LIQUID_BIN:=32.
+var water_rows:Array[Rect2]=[]
+var water_bins:Dictionary={}
+var blood_bins:Dictionary={}
+var indexed_blood_count:=-1
+var indexed_blood_first:Dictionary={}
+var indexed_blood_tail:Dictionary={}
+var themed_water_material:Image
+var themed_water_pigment:Image
+var themed_water_index:=-1
+
+func _liquid_bin(point:Vector2)->Vector2i:
+	return Vector2i((point/LIQUID_BIN).floor())
+
+func _index_rect(index:Dictionary,rect:Rect2,value:Variant)->void:
+	if not rect.has_area(): return
+	var first:=_liquid_bin(rect.position)
+	var last:=_liquid_bin(rect.end-Vector2(.01,.01))
+	for y in range(first.y,last.y+1):
+		for x in range(first.x,last.x+1):
+			var key:=Vector2i(x,y)
+			if not index.has(key): index[key]=[]
+			index[key].append(value)
+
+func register_water_rect(rect:Rect2)->void:
+	water_rows.append(rect)
+	_index_rect(water_bins,rect,rect)
+
+func water_at(point:Vector2)->bool:
+	# Hand-authored arena inlays are painted after the original weathered
+	# slabs. They hide pooled water beneath them, just as shader pigment
+	# masking excludes red carpet from the water reflectance branch.
+	if not generated_bounds.has_area():
+		if Rect2(774,142,100,384).has_point(point) or Rect2(776,-638,96,780).has_point(point): return false
+	for rect:Rect2 in water_bins.get(_liquid_bin(point),[]):
+		if rect.has_point(point): return true
+	# New floor themes use repeating authored material maps instead of
+	# the procedural slab rows. Read their native texel once per theme.
+	if environment_theme<0 or environment_theme>=DEPTH_MATERIALS.size() or not generated_bounds.has_point(point): return false
+	if themed_water_index!=environment_theme:
+		themed_water_index=environment_theme
+		themed_water_material=DEPTH_MATERIALS[environment_theme].get_image()
+		themed_water_pigment=DEPTH_TILES[environment_theme].get_image()
+	if themed_water_material==null or themed_water_pigment==null: return false
+	var size:=themed_water_material.get_size()
+	if size.x<=0 or size.y<=0: return false
+	var local:=Vector2i(((point-generated_bounds.position)*.5).floor())
+	var texel:=Vector2i(posmod(local.x,size.x),posmod(local.y,size.y))
+	var tag:=themed_water_material.get_pixelv(texel)
+	var pigment:=themed_water_pigment.get_pixelv(texel)
+	return tag.r<.1 and tag.b>.55 and pigment.r<=pigment.g and pigment.r*.299+pigment.g*.587+pigment.b*.114>.10
+
+func mark_is_wet(mark:Dictionary)->bool:
+	var pigment:Color=mark.color
+	return pigment.a<.99 or pigment==Color("651319")
+
+func sync_blood_index()->void:
+	# Normal combat only appends marks; index those incrementally. A prune
+	# or replacement (save resume, arena reset) invalidates the first or
+	# formerly last mark. Keep queries local even on long bloodied runs.
+	var size:=remains.size()
+	if indexed_blood_count<0 or indexed_blood_count>size or (indexed_blood_count>0 and (remains[0]!=indexed_blood_first or remains[indexed_blood_count-1]!=indexed_blood_tail)):
+		blood_bins.clear()
+		indexed_blood_count=0
+	for i in range(indexed_blood_count,size):
+		var mark:=remains[i]
+		_index_rect(blood_bins,mark.rect,mark)
+	indexed_blood_count=size
+	indexed_blood_first=remains[0] if size>0 else {}
+	indexed_blood_tail=remains[-1] if size>0 else {}
+
+func wet_blood_at(point:Vector2)->bool:
+	sync_blood_index()
+	var nearby:Array=blood_bins.get(_liquid_bin(point),[])
+	for i in range(nearby.size()-1,-1,-1):
+		var mark:Dictionary=nearby[i]
+		var rect:Rect2=mark.rect
+		if rect.has_point(point): return mark_is_wet(mark)
+	return false
+
+func blood_puddle_at(point:Vector2)->bool:
+	# Tiny isolated spatter and dried highlights do not make a footstep
+	# splash. Require actual wet pigment around the contact point.
+	if not wet_blood_at(point): return false
+	var coverage:=1
+	for offset:Vector2 in [Vector2(4,0),Vector2(-4,0),Vector2(0,4),Vector2(0,-4)]:
+		if wet_blood_at(point+offset): coverage+=1
+	return coverage>=3
+
 const DEPTH_TILES := [
 	preload("res://art/dungeon_props/depth_floor_0.png"),
 	preload("res://art/dungeon_props/depth_floor_1.png"),
@@ -45,7 +159,7 @@ func _themed_floor() -> void:
 		for x in range(int(generated_bounds.position.x),int(generated_bounds.end.x),pitch):
 			var rect:=Rect2(Vector2(x,y),size)
 			draw_texture_rect(pigment,rect,false)
-			RenderingServer.canvas_item_add_texture_rect(relief.get_canvas_item(),rect,material.get_rid(),false)
+			RenderingServer.canvas_item_add_texture_rect(_material_canvas(),rect,material.get_rid(),false)
 
 
 func _generated_floor() -> void:
@@ -77,7 +191,7 @@ func _wear(rect:Rect2) -> void:
 	if wear<=0.:return
 	var flora:=Wear.stream(rect.position,83)
 	if flora.randf()<.036*wear and rect.size.x<100.:
-		Wear.puddle(self,relief.get_canvas_item(),rect,flora)
+		Wear.puddle(self,_material_canvas(),rect,flora)
 		return
 	if Wear.stream(rect.position,11).randf()>.72*wear:return
 	Wear.face(self,rect,31)
@@ -133,8 +247,9 @@ func spill(at: Vector2, axis: Vector2, large: bool) -> void:
 
 func _draw() -> void:
 	if marks_only:
+		sync_blood_index()
 		# Keep the registered liquid mask cached until another hit.
-		var layer:=relief.get_canvas_item()
+		var layer:=_material_canvas()
 		RenderingServer.canvas_item_clear(layer)
 		var base:=Color(.09,.24,.07)
 		RenderingServer.canvas_item_add_rect(layer,Rect2(0,-2000,1728,2600),base)
@@ -142,16 +257,19 @@ func _draw() -> void:
 			draw_rect(mark.rect,mark.color)
 			var rect:Rect2=mark.rect
 			var wet:=base
-			if mark.color.a<.99 or mark.color==Color("651319"):
+			if mark_is_wet(mark):
 				var seed_value:=hash(Vector2i(rect.position))
 				var tilt:=.5+.32*((seed_value&255)/127.5-1.)
 				wet=Color(clampf(rect.size.x/20.,.25,1.),tilt,.32)
 			RenderingServer.canvas_item_add_rect(layer,rect,wet)
 		return
-	RenderingServer.canvas_item_clear(relief.get_canvas_item())
+	water_rows.clear()
+	water_bins.clear()
+	RenderingServer.canvas_item_clear(_material_canvas())
 	if generated_bounds.has_area():
 		if environment_theme>=0 and environment_theme<DEPTH_TILES.size(): _themed_floor()
 		else: _generated_floor()
+		_draw_roof_puddles()
 		return
 	rng.seed = 1227
 	draw_rect(Rect2(0,0,1728,600),Color("0c1012"))

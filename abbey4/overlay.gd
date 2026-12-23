@@ -43,17 +43,18 @@ func _process(delta: float) -> void:
 		action_hint_layer.queue_redraw()
 	var step := delta/RETICLE_FADE_SECONDS
 	var active: bool = game.hp>0 and not game.paused and game.phase!=game.Phase.WON
-	var guarding: bool = active and (game.guard or game.shieldless_aim)
+	var bashing:bool=active and game.bash_remaining>0.
+	var guarding: bool = active and (game.guard or game.shieldless_aim or bashing)
 	var aiming: bool = active and not guarding and game.inventory.can_attack() and game.swing<=0. and not game.attack_pose_hold
 	if guarding:
-		guard_display_item = game.inventory.shield_item()
+		guard_display_item = game.bash_shield if bashing else game.inventory.shield_item()
 		weak_display = guard_display_item in ["","buckler"]
 	# Retain the last active shape while it fades, including the last
 	# absorbed impact. Normalize all fills to their own barrier capacity.
 	if guarding or guard_alpha>0.:
 		guard_fill = clampf(game.barrier_shown/game.guard_capacity(guard_display_item),0.,1.) if guard_display_item!="" else 1.
 	var next_sword := move_toward(sword_alpha,float(aiming),step)
-	var next_guard := move_toward(guard_alpha,float(guarding),step)
+	var next_guard := float(game.bash_reticle_alpha()) if bashing else move_toward(guard_alpha,float(guarding),step)
 	if next_sword!=sword_alpha or next_guard!=guard_alpha:
 		sword_alpha = next_sword
 		guard_alpha = next_guard
@@ -265,12 +266,17 @@ func loot_preview_cell(layout:Dictionary,index:int)->Rect2:
 	var columns:=int(layout.columns)
 	return Rect2(Vector2(layout.rect.position)+Vector2(index%columns,floori(float(index)/float(columns)))*Vector2(layout.cell),Vector2(layout.slot))
 
-func loot_preview_hover(layout:Dictionary,items:Array,mouse:Vector2)->String:
+func loot_preview_index(layout:Dictionary,items:Array,mouse:Vector2)->int:
+	if layout.is_empty(): return -1
 	for i in items.size():
-		if loot_preview_cell(layout,i).has_point(mouse):
-			var id:String=items[i].id
-			return "Gold" if id=="gold" else str(Gear.item_info(id).get("label",id.capitalize()))
-	return ""
+		if loot_preview_cell(layout,i).has_point(mouse): return i
+	return -1
+
+func loot_preview_hover(layout:Dictionary,items:Array,mouse:Vector2)->String:
+	var i:=loot_preview_index(layout,items,mouse)
+	if i<0: return ""
+	var id:String=items[i].id
+	return "Gold" if id=="gold" else str(Gear.item_info(id).get("label",id.capitalize()))
 
 func loot_hover_geometry(name:String,mouse:Vector2)->Rect2:
 	var text_width:=ceilf(face.get_string_size(name,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x)
@@ -292,10 +298,12 @@ func _update_loot_preview(delta:float)->void:
 		return
 	var current:Dictionary={}
 	if loot_prompt.has("loot") and loot_prompt.has("loot_at") and not loot_prompt.loot.is_empty():
-		current={"loot_at":loot_prompt.loot_at,"loot":loot_prompt.loot}
-	# On a different nearby pile, fade the old snapshot to zero before
-	# showing the new one. On re-entry to this pile reverse the existing fade.
-	if loot_preview_snapshot.is_empty() and not current.is_empty():
+		current={"loot_at":loot_prompt.loot_at,"loot_id":loot_prompt.get("loot_id",""),"loot":loot_prompt.loot}
+	# The same pile reflows immediately after a selected stack is removed.
+	# Different piles still fade the old snapshot before showing the new
+	# one; re-entering the same pile reverses its fade.
+	var same_pile:bool=not current.is_empty() and not loot_preview_snapshot.is_empty() and current.loot_id==loot_preview_snapshot.loot_id and current.loot_at==loot_preview_snapshot.loot_at
+	if not current.is_empty() and (loot_preview_snapshot.is_empty() or (same_pile and current!=loot_preview_snapshot)):
 		loot_art.configure(game.inventory.appearance)
 		var items:Array=[]
 		for id:String in current.loot:
@@ -311,17 +319,35 @@ func _update_loot_preview(delta:float)->void:
 	if not loot_preview_active and loot_preview_progress<=0.:
 		_clear_loot_preview()
 
-func _draw_loot_preview()->void:
+func _loot_preview_layout()->Dictionary:
 	if game.paused or game.hp<=0 or game.phase in [game.Phase.DEAD,game.Phase.WON] or loot_preview_snapshot.is_empty() or loot_preview_progress<=0.:
-		return
-	var items:=loot_preview_items
-	# Cache the world anchor, not screen coordinates: camera zoom/pan stays
-	# coherent throughout fade-out.
+		return {}
+	# One shared layout for draw, hover and click at all camera zooms.
 	var at:=_screen(loot_preview_snapshot.loot_at)
-	if not Rect2(Vector2.ZERO,game.VIEW*2.).grow(18.).has_point(at): return
+	if not Rect2(Vector2.ZERO,game.VIEW*2.).grow(18.).has_point(at): return {}
 	var side_offset:=maxf(22.,12.*game.VIEW.x*2./game.view_size.x)
-	var layout:=loot_preview_geometry(at,items.size(),side_offset)
+	return loot_preview_geometry(at,loot_preview_items.size(),side_offset)
+
+func loot_preview_click(mouse:Vector2)->bool:
+	var layout:=_loot_preview_layout()
+	var index:=loot_preview_index(layout,loot_preview_items,mouse)
+	if index<0: return false
+	# A visible but stale/fading slot is still UI, not an attack target.
+	# Revalidate exact pile/item against the expedition before any reward.
+	if loot_preview_active and game.has_method("collect_preview_item"):
+		var id:String=loot_preview_snapshot.loot_id
+		var item:String=loot_preview_items[index].id
+		if game.collect_preview_item(id,item):
+			loot_prompt=game.interaction_prompt()
+			_update_loot_preview(0.)
+			loot_preview_layer.queue_redraw()
+			loot_cues.queue_redraw()
+	return true
+
+func _draw_loot_preview()->void:
+	var layout:=_loot_preview_layout()
 	if layout.is_empty(): return
+	var items:=loot_preview_items
 	var target:=loot_preview_layer
 	for i in items.size():
 		var cell:=loot_preview_cell(layout,i)
@@ -333,8 +359,8 @@ func _draw_loot_preview()->void:
 		var pos:=origin+Vector2(68.-face.get_string_size(quantity,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x,68.)
 		target.draw_string_outline(face,pos,quantity,HORIZONTAL_ALIGNMENT_LEFT,-1,14,3,Color.BLACK)
 		target.draw_string(face,pos,quantity,HORIZONTAL_ALIGNMENT_LEFT,-1,14,PARCHMENT)
-	# Draw the name only while the pointer lies over an actual slot. No
-	# Control nodes or input handlers: the preview never consumes attacks.
+	# Draw the name only while the pointer lies over an actual live slot.
+	# Input is resolved on the floor before it can latch a combat attack.
 	var mouse:Vector2=game.pointer
 	var hovered:=loot_preview_hover(layout,items,mouse) if game.mouse_in_window and loot_preview_active else ""
 	if not hovered.is_empty():

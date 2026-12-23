@@ -122,6 +122,7 @@ try {
         # The test quits itself; Invoke-GodotCheck already has a 180s watchdog.
         Invoke-GodotCheck 'Game-flow check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/game_flow.gd') 'PASS Navigation opens tavern in the current run'
         Invoke-GodotCheck 'Shared God mode check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/god_mode_test.gd') 'failures 0'
+        Invoke-GodotCheck 'Shield bash input, contact and knockback check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/shield_bash_test.gd') 'failures 0'
         Write-Host 'Checking cold and warm floor loading...'
         Invoke-GodotCheck 'Floor loading check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/floor_loading_test.gd') 'Floor loading audit failures 0'
         Write-Host 'Checking combined combat and equipment expansion...'
@@ -156,10 +157,13 @@ try {
         Invoke-GodotCheck 'Consistent action hint check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/action_hint_test.gd') 'failures 0'
         Invoke-GodotCheck 'Global menu reticle check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/game_pointer_test.gd') 'failures 0'
         Invoke-GodotCheck 'Corpse loot and floor persistence check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/corpse_loot_test.gd') 'Corpse loot audit failures 0'
+        Invoke-GodotCheck 'Selective loot tooltip and partial persistence check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/selective_loot_test.gd') 'failures 0'
         Invoke-GodotCheck 'Fresh process corpse resume check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/corpse_loot_test.gd', '--', 'resume') 'Corpse loot resume audit failures 0'
         Invoke-GodotCheck 'Combat polish check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/combat_polish_test.gd') '0 failures'
         Invoke-GodotCheck 'Dungeon camp check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/dungeon_camp_test.gd') '0 failures'
         Invoke-GodotCheck 'Boulder candle support and wick projection check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/boulder_candles_test.gd') 'failures 0'
+        Invoke-GodotCheck 'First-floor roof fissures, puddles and daylight check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/roof_fissures_test.gd') 'failures 0'
+        Invoke-GodotCheck 'Reactive water and blood footstep check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/puddle_footsteps_test.gd') 'failures 0'
         Invoke-GodotCheck 'Heraldic inventory check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/heraldic_inventory_test.gd') '0 failures'
         Write-Host 'All Abbey4 checks passed.'
         exit 0
