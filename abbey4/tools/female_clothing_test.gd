@@ -74,10 +74,13 @@ func run()->void:
 				r.look.hairstyle="waist_braided"
 				r.render(clip,0,heading)
 				var front:=heading in [0,1,2,3,4]
-				var apron_count:=mask(r,Female.APRON_MAT).size()
-				aprons=aprons and apron_count>0
-				if front: aprons=aprons and apron_count>10
-				else: aprons=aprons and apron_count<=14
+				var apron_pixels:=mask(r,Female.APRON_MAT)
+				aprons=aprons and apron_pixels.size()>0
+				if front: aprons=aprons and apron_pixels.size()>10
+				else:
+					var rear_waist:=roundi(float(r.j.torso.y))+Female.ANCHOR.y+7
+					for p:Vector2i in apron_pixels:
+						aprons=aprons and p.y<=rear_waist+2 # straps and tied bow only, no skirt panel
 				if i>0 and front and clip=="Walk": crosses=crosses and mask(r,Female.PENDANT_MAT).size()>=4
 				valid=valid and valid_native(r)
 				var src:=Rect2i(Female.ANCHOR-Vector2i(18,38),Vector2i(36,44))
@@ -110,7 +113,7 @@ func run()->void:
 				valid=valid and valid_native(r)
 				count+=1
 	check(count==64 and valid,"All outfits, apron, cowl and veil combinations preserve binary native material coverage in eight headings and both motions")
-	check(aprons,"White apron has front bib and panel, with only tied waist visible from rear")
+	check(aprons,"White apron has front bib and panel, with only thin straps and tied waist visible from rear")
 	check(hidden_hair,"Raised cowl completely suppresses shoulder and waist braided hair in every heading and motion")
 	check(linings and covered_dye,"Veil covers raised cowl and retains identical white underside while outer fabric dyes change")
 	check(crosses,"Nun cross stays visible over apron and layered headwear in all frontal/profile standing headings")
@@ -161,6 +164,8 @@ func run()->void:
 	var rows:Control=studio.female_clothes
 	select_row(rows,1,0) # ordinary dress
 	select_row(rows,3,1) # apron
+	studio.motion_picker.select(studio.motion_values.find("Idle"))
+	studio.motion_picker.item_selected.emit(studio.motion_values.find("Idle"))
 	studio._process(0.)
 	await capture("female-apron-studio.png")
 	select_row(rows,1,3) # black habit
@@ -187,13 +192,24 @@ func run()->void:
 	var area=menu.studio_test
 	area.set_physics_process(false)
 	check(area.female and area.preview_model!=studio.female_model and area.preview_model.look==assembled,"Detached stage copies exact female outfit")
+	var idle_position:Vector2=area.player
+	var first_idle_frame:int=area.pose_frame
+	area.advance_preview(.4,Vector2.ZERO,false,false)
+	check(area.pose_clip=="Idle" and area.player==idle_position and area.pose_frame!=first_idle_frame,"Detached Test starts actual stationary Idle and advances breathing without moving")
+	await capture("female-nun-test-idle.png")
 	for i in range(12): area.advance_preview(1./60.,Vector2(1.,1.),false,false)
 	check(area.pose_clip=="Walk","Outfit walks in Test stage")
 	await capture("female-nun-test-walk.png")
+	var stopped:Vector2=area.player
+	area.advance_preview(.2,Vector2.ZERO,false,false)
+	check(area.pose_clip=="Idle" and area.player==stopped,"Stopping a female walk transitions to stationary Idle")
 	area._unhandled_input(_key(KEY_C))
 	area.advance_preview(1./60.,Vector2.ZERO,false,false)
 	check(area.pose_clip=="Pray","Outfit kneels in Test stage")
 	await capture("female-nun-test-pray.png")
+	area._unhandled_input(_key(KEY_C))
+	area.advance_preview(.2,Vector2.ZERO,false,false)
+	check(area.pose_clip=="Idle" and area.player==stopped,"Finishing prayer resumes actual female Idle")
 	check(Store.export_inventory(demo.inventory)==old_profile and live.player==old_player,"Actual detached preview leaves live player and inventory unchanged")
 	check(press(area,"Return to Studio"),"Actual Return to Studio works")
 	await process_frame

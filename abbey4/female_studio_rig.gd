@@ -2,7 +2,7 @@ extends "res://iron_rig.gd"
 
 ## Studio-only female body/dress. Same native texel pitch and foot anchor as
 ## the male IronRig; intentionally no armor, combat, or inventory integration.
-const MOTIONS := {"Walk":8,"Pray":1}
+const MOTIONS := {"Idle":4,"Walk":8,"Pray":1}
 const LongHair = preload("res://long_hair_art.gd")
 const GarmentArt = preload("res://garment_art.gd")
 const DRESS_SWATCHES := ["793b46","575e41","445667","ad9160"]
@@ -97,7 +97,7 @@ func fine_pixels() -> Image:
 
 func render(clip:String,frame:int,heading:int,_clock:float=0.,_aim:=Vector2.ZERO,_settle:=1.,_build_charge_wake:=true) -> bool:
 	if not MOTIONS.has(clip):
-		clip="Walk"
+		clip="Idle"
 		frame=0
 	frame=posmod(frame,int(MOTIONS[clip]))
 	heading=posmod(heading,8)
@@ -190,7 +190,8 @@ func draw_shoes(standing:bool,fore:Vector2,right:Vector2,gait:float)->void:
 		if standing:
 			var stride:=fore*Vector2(1.,.51)*gait*3.1*side
 			p=Vector2(0,-.8)+right*Vector2(1.,.51)*2.65*side+stride
-			p.y-=maxf(0.,float(side)*cos(float(j.frame)*TAU/8.))*1.6
+			if j.get("walk",false):
+				p.y-=maxf(0.,float(side)*cos(float(j.frame)*TAU/8.))*1.6
 		else:
 			p=Vector2(j.rest_legs[side].toe)
 		if standing:
@@ -375,6 +376,14 @@ func dress(joints:Dictionary)->void:
 	# One native texel shorter than armored counterpart; foot plane stable.
 	var torso:Vector2=j.torso+Vector2.DOWN
 	var neck:Vector2=j.neck+Vector2.DOWN*1.25
+	if j.clip=="Idle":
+		# Four deliberately distinct stationary breathing poses: head
+		# rises first, shoulders follow, and head settles before the
+		# shoulders. Each displacement is at most one native pixel;
+		# the two shoe anchors and skirt ground line never move.
+		var frame:int=j.frame
+		torso.y-=1. if frame in [2,3] else 0.
+		neck.y-=(1. if frame in [1,2] else 0.)+(1. if frame==2 else 0.)
 	# Both wool habits and the everyday dress share the solved feminine
 	# body. The habit changes its native fabric planes, sleeves and rope.
 	paint_medieval_dress(torso,neck,fore,right,resting)
@@ -449,45 +458,55 @@ func apron_dot(at:Vector2,level:int)->void:
 func paint_apron(torso:Vector2,fore:Vector2,resting:bool)->void:
 	var rear:=fore.y<-.4
 	var profile:=absf(fore.x)>.95
-	var diagonal:=absf(fore.x)>.35 and not profile
 	var waist:=torso+Vector2(0,6)
 	# A waist tape encircles the figure and meets in a small rear bow. No
 	# white front panel mysteriously appears through the back of her gown.
 	for x in range(-2,3):
 		apron_dot(waist+Vector2(x,0),3 if x<1 else 2)
 	if rear:
+		# Two one-pixel straps return from the shoulder to the waist tie.
+		# Rear views never display a solid apron panel.
+		for side in [-1,1]:
+			for y in range(-2,6):
+				var x:=roundi(float(side)*lerpf(2.,1.5,smoothstep(0.,5.,float(y))))
+				apron_dot(torso+Vector2(x,y),2 if side>0 else 3)
 		var knot:=waist+Vector2(roundi(-fore.x),0)
 		for p in [Vector2(-1,0),Vector2(0,0),Vector2(1,0),Vector2(-1,1),Vector2(1,1),Vector2(-1,2),Vector2(1,2)]:
 			apron_dot(knot+p,3 if p.x<1 else 2)
 		return
-	var face_shift:=fore.x*(2.1 if profile else 1.4)
-	var bib_width:=1 if profile else 2
-	# Flat, square linen bib rises above the tied waist. A straight folded
-	# edge and a dim one-pixel seam read as one rectangular apron.
-	for y in range(0,6):
-		var mid:=torso.x+roundf(face_shift)
+	var face_shift:=fore.x*(1.7 if profile else 1.2)
+	var bib_width:=1
+	var mid:=torso.x+roundf(face_shift)
+	# Low, narrow rectangular bib: the entire upper chest now displays
+	# the underlying dress. The only apron pigment there is two single
+	# native-pixel shoulder straps, converging slightly onto the bib.
+	for y in range(-2,3):
+		for side in [-1,1]:
+			var x:=roundi(float(side)*lerpf(2.,1.,smoothstep(0.,3.,float(y))))
+			if profile and side==int(signf(fore.x)): continue
+			apron_dot(Vector2(mid+x,torso.y+y),3 if side<0 else 2)
+	for y in range(3,6):
 		for x in range(-bib_width,bib_width+1):
-			var level:=3-int(x==bib_width)-int(y==0 and x==-bib_width)
-			if y==4 and posmod(x,3)==1: level-=1
+			var level:=3-int(x==bib_width)-int(y==3 and x==-bib_width)
 			apron_dot(Vector2(mid+x,torso.y+y),level)
 	# Front rectangular fall from the waist to just above the knee; on
 	# bent legs the same apron drapes over the front of the folded skirt.
 	var length:=10 if not resting else 6
-	var panel_width:=1 if profile else 3 if diagonal else 4
+	var panel_width:=1 if profile else 2
 	for y in range(1,length+1):
 		var t:=float(y)/float(length)
-		var drift:=fore.x*(2.4 if profile else 1.45)
+		var drift:=fore.x*(1.8 if profile else 1.15)
 		if resting: drift+=fore.x*t*2.0
 		else: drift+=fore.x*float(j.gait)*t*.55
-		var mid:=waist.x+roundf(drift)
-		var width:=minf(float(panel_width),2.+float(y)*.65)
+		var panel_mid:=waist.x+roundf(drift)
+		var width:=float(panel_width)
 		for x in range(-panel_width,panel_width+1):
 			if absf(x)>width: continue
 			var level:=3-int(x==panel_width)-int(y==length)
 			if x==-panel_width+1 and y%4!=3: level=4
 			if x==1 and y in [4,5,6,7]: level-=1
 			if y==length and posmod(x,3)==0: level-=1
-			apron_dot(Vector2(mid+x,waist.y+y),level)
+			apron_dot(Vector2(panel_mid+x,waist.y+y),level)
 	# Tensioned waist seam over bib and apron panel.
 	for x in range(-2,3):
 		apron_dot(waist+Vector2(x,0),2 if x>0 else 3)

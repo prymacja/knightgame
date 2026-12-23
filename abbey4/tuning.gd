@@ -110,13 +110,20 @@ func _page(parent: Control) -> VBoxContainer:
 	parent.add_child(page)
 	return page
 
-func _tab(words: String) -> VBoxContainer:
-	var margin := MarginContainer.new()
-	margin.name = words
-	for side in ["top", "bottom", "left", "right"]:
-		margin.add_theme_constant_override("margin_" + side, 12)
-	tabs.add_child(margin)
-	return _page(margin)
+func _settings_padding(parent:Control,words:String="")->VBoxContainer:
+	var margin:=MarginContainer.new()
+	if not words.is_empty():margin.name=words
+	margin.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	margin.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	for side in ["top","bottom","left","right"]:
+		margin.add_theme_constant_override("margin_"+side,24)
+	parent.add_child(margin)
+	var page:=_page(margin)
+	page.add_theme_constant_override("separation",14)
+	return page
+
+func _tab(words:String)->VBoxContainer:
+	return _settings_padding(tabs,words)
 
 func _ready() -> void:
 	layer = 20
@@ -518,7 +525,7 @@ func _add_slider(parent: Control, entry: Array, data: Dictionary) -> void:
 
 func _build_item_spawner() -> void:
 	item_spawner_page=_page(settings_page)
-	var page:=item_spawner_page
+	var page:=_settings_padding(item_spawner_page)
 	item_spawner_page.hide()
 	var scroller:=ScrollContainer.new()
 	scroller.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
@@ -545,7 +552,7 @@ func _build_item_spawner() -> void:
 
 func _build_enemy_spawner()->void:
 	enemy_spawner_page=_page(settings_page)
-	var page:=enemy_spawner_page
+	var page:=_settings_padding(enemy_spawner_page)
 	enemy_spawner_page.hide()
 	var scroller:=ScrollContainer.new()
 	scroller.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED

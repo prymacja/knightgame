@@ -74,7 +74,7 @@ func run()->void:
 	studio.clock=2
 	studio._process(0.)
 	await capture("female-studio-walk.png")
-	check(studio.active_preview_model()==studio.female_model and studio.motion_values==["Walk","Pray"] and studio.female_clothes.visible and not studio.male_clothes.visible,"Studio female selector activates dress preview and restricts motion")
+	check(studio.active_preview_model()==studio.female_model and studio.motion_values==["Idle","Walk","Pray"] and studio.female_clothes.visible and not studio.male_clothes.visible,"Studio female selector activates dress preview and restricts motion")
 	studio.clip="Pray"
 	studio.motion_picker.select(studio.motion_values.find("Pray"))
 	studio.heading=0

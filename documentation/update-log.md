@@ -2,6 +2,10 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-23T17:46:00+01:00
+
+Female apron narrowed to a five-native-pixel fall and lowered three-pixel bib, exposing dress all along the sides and upper chest with two one-pixel shoulder straps; rear shows straps/waist tie rather than front panel. Added four distinct grounded female Idle poses in all eight headings, 3fps Studio playback and detached Test Idle/Walk/Pray transitions. Apron/Idle audit 10 headless /12 actual, clothing 19 headless /26 actual, female body 7/7, hair 11/11, isolated Test 29/29. Settings tab/spawner margins doubled to 24px with 14px row spacing; actual native viewport remains fitted. Native ColorPickerButton subclass paints the chosen color continuously to the pointed rim with transparent corner mask, without changing built-in popup, signals or selected dye; shared tint mask avoids arbitrary color cache growth. Actual picker+padding audit 11/11, headless 8/8, menu theme 38/38 and actual resize/fullscreen 58/58, enemy spawner 26/26 and inventory 671/671.
+
 ## 2026-12-23T17:35:00+01:00
 
 Simplified Character Creator: omit unrecorded patronage, always use Edit Crest, remove unlocked cognomen and roll-explanation text, widen identity fields, maintain a no-replacement cognomen deck across appearance changes and avoid repeats across refresh boundaries. Compact pointed Seed field accepts only ten ASCII digits, left-pads short nonempty values, preserves empty/random behavior and validates positive signed-32-bit range. Removed Wear and Studio trail tattering sliders from both Visuals and Mechanics; existing persisted runtime values and explicit reset defaults remain intact. Creator UI audit 12/12 actual plus 14/14 headless including hidden settings save/reset, patronage regression 0 failures, menu theme 38/38, resize/fullscreen 58/58, sword tattering 249480 monotonic samples and 3456 pose variants with 0 failures.

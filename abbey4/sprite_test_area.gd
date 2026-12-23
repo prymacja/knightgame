@@ -51,7 +51,7 @@ func configure_preview(source,body_type:String,settings:Dictionary)->void:
 			if item in ["sword","spear","mace","torch"]: active_weapon=item; break
 	test_settings=settings.duplicate(true)
 	player=TEST_EXTENT*Vector2(.5,.60)
-	pose_clip="Walk" if female else "Idle"
+	pose_clip="Idle"
 
 func _ready()->void:
 	# Reuse Town's fixed 1280x720 map, native foot anchor, movement binding
@@ -221,9 +221,9 @@ func advance_preview(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->vo
 	elif guard_held:
 		pose_clip="Guard"
 		pose_frame=floori(move_clock*12.)%8 if is_walking else 0
-	elif is_walking or female:
+	elif is_walking:
 		pose_clip="Walk"
-		pose_frame=floori(move_clock*(8. if elderly else 12.))%8 if is_walking else 0
+		pose_frame=floori(move_clock*(8. if elderly else 12.))%8
 	else:
 		pose_clip="Idle"
 		pose_frame=floori(elapsed*3.)%4

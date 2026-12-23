@@ -311,7 +311,7 @@ func _colors() -> void:
 		label.custom_minimum_size.x=96
 		row.add_theme_constant_override("separation",7)
 		row.add_child(label)
-		var picker:=ColorPickerButton.new()
+		var picker:=preload("res://pointed_color_picker.gd").new()
 		row.add_child(picker)
 		picker.edit_alpha=false
 		if slot=="outline": picker.tooltip_text="Changes only the charge linework, never the field or shield rim."

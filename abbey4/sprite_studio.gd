@@ -121,7 +121,7 @@ func choice(parent: Control,words: String,key: String,values: Array,names: Array
 func color_row(parent: Control,words: String,key: String,swatches: Array,target: Variant=null) -> void:
 	var target_model = model if target==null else target
 	var box:=row(parent,words)
-	var picker:=ColorPickerButton.new()
+	var picker:=preload("res://pointed_color_picker.gd").new()
 	picker.color=target_model.look[key]
 	picker.edit_alpha=false
 	picker.custom_minimum_size.x=60
@@ -378,7 +378,7 @@ func _preview_mouse_input(event:InputEvent)->void:
 func _process(dt: float) -> void:
 	if playing: flame_clock+=dt
 	var count: int=ElderlyRig.MOTIONS[clip] if body_type=="elderly" else FemaleRig.MOTIONS[clip] if body_type=="female" else (Rig.REST_CLIPS[clip] if clip in Rig.REST_CLIPS else Rig.CLIPS[clip])
-	if playing: clock=minf(clock+dt*10.,count-1.) if clip in Rig.REST_CLIPS else fposmod(clock+dt*(8. if body_type=="elderly" and clip=="Walk" else 3. if body_type=="elderly" else 10. if count<12 else 18.),count)
+	if playing: clock=minf(clock+dt*10.,count-1.) if clip in Rig.REST_CLIPS else fposmod(clock+dt*(8. if body_type=="elderly" and clip=="Walk" else 3. if body_type=="elderly" or body_type=="female" and clip=="Idle" else 10. if count<12 else 18.),count)
 	if turning and not mouse_aim_active:
 		rotation_time+=dt
 		if rotation_time>=.7:
