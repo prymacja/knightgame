@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-23T02:46:50+01:00
+
+Corrected the Amphisbaena shadow-frame metadata return indentation after final review. The live actor binding regression passes all 33 checks. No change to model geometry or art.
+
+Affected paths: abbey4/painting.gd, documentation/update-log.md.
+
 ## 2026-12-23T02:45:00+01:00
 
 Replaced rounded mobile enemy shadow proxies with true animated model-derived surface occupancy. Recovered the Cantor and Amphisbaena GLBs and original poses from commit 4e08491; reused the Penitent GLB and current pose bake, and the animated Drake GLB. Baked 338 live model poses, 2,704 actual directional projection comparisons, median sub-native-pixel alignment for all four species. One compressed 113 KB Godot resource encodes the model-derived 4-world-unit surface voxels; the finite vertical bit-range ray traversal preserves wings, legs, horns, arms, tail and gaps. Frame, eight-way heading and snapped ground pivot match the existing sprite's exact selection. The small black demon alone uses a cylinder; old synthetic-only compatibility fixtures retain their test proxy. No sprite re-bakes, movement/collision changes, new 3D viewport or user-save changes.

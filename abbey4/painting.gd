@@ -1079,7 +1079,7 @@ func enemy_shadow_pose(d)->Dictionary:
 	if d.dragon:
 		var index:=dragon_frame(d)
 		var stride:int=ATLAS.get_meta("directions",ATLAS_STRIDE)
-	return {"frame":index/stride,"heading":(index%stride)*DIRECTIONS/stride}
+		return {"frame":index/stride,"heading":(index%stride)*DIRECTIONS/stride}
 	if not d.creature.is_empty():
 		var sheet:=_creature_sheet(d.creature)
 		if sheet.is_empty(): return {}
