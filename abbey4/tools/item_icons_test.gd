@@ -165,12 +165,12 @@ func test()->void:
 			var c:=tunic.get_pixel(x,y)
 			if c.a<1. or c.get_luminance()<.18: dark_left_bottom+=1
 	check(dark_left_top==0 and dark_left_bottom<=2,"tunic left fabric has no contiguous black stain")
-	# The mace and battle-axe now share a short 45-degree native axis;
-	# count the opaque longitudinal extent instead of imposing a long shaft.
+	# Mace and axe have matched, slightly lengthened shafts; the spear
+	# remains unmistakably longer on the same native 45-degree grid.
 	var mace:=catalog.icon("mace").get_image()
 	var axe:=catalog.icon("battle_axe").get_image()
 	var spans:Array[int]=[]
-	for im in [mace,axe]:
+	for im in [mace,axe,catalog.icon("spear").get_image()]:
 		var lo:=100
 		var hi:=-100
 		for y in range(32):
@@ -180,7 +180,8 @@ func test()->void:
 					hi=maxi(hi,x-y)
 		spans.append(hi-lo)
 	check(absi(spans[0]-spans[1])<=2,"Mace and axe have matching diagonal native length: "+str(spans))
-	check(mace.get_pixel(6,25).a==1. and mace.get_pixel(18,13).a==1.,"Compact mace retains connected haft and flanged head")
+	check(spans[0]>=35 and spans[1]>=35 and spans[2]>=maxi(spans[0],spans[1])+10,"Lengthened mace and axe remain shorter than spear: "+str(spans))
+	check(mace.get_pixel(4,27).a==1. and mace.get_pixel(18,13).a==1. and axe.get_pixel(4,27).a==1.,"Extended hafts retain their connected heads")
 	var head_edges:=true
 	for i in range(6):
 		if mace.get_pixel(13+i,14-i).a==0. or mace.get_pixel(18+i,17-i).a==0.:head_edges=false
@@ -229,7 +230,7 @@ func test()->void:
 	equipment.queue_free()
 	await process_frame
 	# Real inventory cells with 1 and multiple items, and actual count
-	# positions. The quantity glyph ends well above every bone tip.
+	# positions. Every quantity is now pure white and bottom-right.
 	var food_gear:=Gear.new()
 	food_gear.add_to_backpack("raw_meat",2)
 	food_gear.add_to_backpack("cooked_meat",1)
@@ -243,15 +244,21 @@ func test()->void:
 		if cell.item_id not in ["food","raw_meat","cooked_meat"]: continue
 		var expected:int={"raw_meat":2,"cooked_meat":1,"food":3}[cell.item_id]
 		check(cell.quantity==expected,cell.item_id+" real counted stack")
-		var icon_area:Rect2=cell.icon_rect()
-		var bone_top:=icon_area.position.y+icon_area.size.y*17./32.
-		check(cell.quantity_origin().y+4<bone_top,cell.item_id+" quantity text cannot touch the bone")
 		var font:Font=cell.get_theme_default_font()
 		var width:=font.get_string_size(str(cell.quantity),HORIZONTAL_ALIGNMENT_LEFT,-1,cell.quantity_font_size()).x
-		check(cell.quantity_origin().x+width<cell.size.x,cell.item_id+" quantity fits within the actual slot")
+		var right_gap:float=cell.size.x-cell.quantity_origin().x-width
+		check(right_gap>=4. and right_gap<6. and cell.quantity_origin().y>=cell.size.y-10. and cell.quantity_origin().y<=cell.size.y-8.,cell.item_id+" quantity bottom-right with native padding")
+		check(cell.quantity_origin().x>=0. and cell.quantity_font_size()==14,cell.item_id+" quantity fits within the actual slot")
 		check(cell.condition_fraction<0.,cell.item_id+" no condition bar on food")
 		food_counts+=1
 	check(food_counts==3,"all three food stacks shown in Equipment")
+	var menu_theme=preload("res://menu_theme.gd")
+	check(menu_theme.SLOT_QUANTITY_COLOR==Color.WHITE,"Shared quantity glyph is pure white")
+	for n in ["1","42","1234"]:
+		var slot:=Rect2(Vector2(18,620),Vector2(72,73))
+		var pos:Vector2=menu_theme.slot_quantity_origin(slot,menu_theme.FONT,n)
+		var width:float=menu_theme.FONT.get_string_size(n,HORIZONTAL_ALIGNMENT_LEFT,-1,menu_theme.SLOT_QUANTITY_SIZE).x
+		check(pos.x>=slot.position.x and slot.end.x-pos.x-width>=4. and slot.end.x-pos.x-width<6. and pos.y>=slot.end.y-10. and pos.y<=slot.end.y-8.,"Loot quantity fits lower-right: "+n)
 	if "--food-preview" in OS.get_cmdline_user_args() and DisplayServer.get_name()!="headless":
 		await RenderingServer.frame_post_draw
 		var screenshot:=root.get_texture().get_image()

@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T00:17:30+01:00
+
+Extended mace and battle-axe inventory hafts by two to three diagonal native steps, preserving the heads and common tilt while keeping the spear longer. All inventory and loot-slot stack quantities use the same pure-white lower-right glyphs with fixed padding. No in-world weapon geometry or combat behavior changed.
+
+Affected paths: asset_sources/item_icons/bake.py, abbey4/art/item_icons/, pole_weapon_art.gd, equipment.gd, overlay.gd, menu_theme.gd, tools/item_icons_test.gd, documentation/item-icons.md.
+
 ## 2026-12-24T00:12:30+01:00
 
 Reworked native weapon directional carries and geometry: cutting faces of axe and halberd project down in end-on and diagonal views, spear and halberd retain full length with a longer shaft behind the grip, mace matches the compact axe carry and north-facing axis. Updated matching attack, recovery, contact and reach data without changing damage, and shortened/re-profiled the inventory mace head with aligned diagonal sides. Rounded pendant-chain arches, kept ring artwork, selected the highest-value equipped cross, refined scroll flare/tattering and removed both uninterrupted diagonal edge stripes. The EQ preview is full opacity and fixed south; town, village, map and camp actors share the dungeon's two-layer contact shadow at 25% opacity. New generated floors use deterministic irregular branching room unions, true non-walkable black exterior, exterior-only gates, chapel, three-cell block, and native physically lit pew/altar/rusty gate assets. Independently breakable bars remove collision and shadow and persist without loot. Legacy visited floors preserve exact layout and IDs; cache key tracks generator version, and fast navigation stamps exterior/uses analytic single-contact checks while retaining exact resolver fallback. QA includes independently generated seed matrices, actual gameplay screenshots, a 135-plan comparison of old generator data, and a material namespace clamp preventing filtered wall relief from flashing as hero embers.

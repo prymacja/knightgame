@@ -54,10 +54,10 @@
         32,
         32
       ],
-      "opaque_pixels": 109,
-      "ink_texels": 58,
-      "highlight_texels": 27,
-      "sha256_rgba": "a16f6441411c46405dd2a3ebab419b9bccaca7aba39428a292faf8f8196461a5"
+      "opaque_pixels": 119,
+      "ink_texels": 64,
+      "highlight_texels": 29,
+      "sha256_rgba": "0119bcd37f4151027a13aaa258fce2c8ba8083e143931b8513bed6b401205b5c"
     },
     {
       "id": "shield",

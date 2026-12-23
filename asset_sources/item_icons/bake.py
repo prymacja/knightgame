@@ -162,12 +162,12 @@ def spear(g):
 
 def mace(g):
     # Same exact 45-degree projected axis and total length as battle-axe.
-    # Shortened haft leaves room for a longer, slimmer flanged head.
-    g.poly([(5,24),(15,14),(17,16),(7,26)],WOOD[0])
-    g.line([(6,25),(16,15)],WOOD[4]);g.line([(7,25),(16,16)],WOOD[2])
-    g.line([(6,25),(10,21)],LEATHER[3],2)
-    for x,y in [(6,25),(8,23),(10,21)]:g.line([(x-1,y),(x+1,y+1)],LEATHER[0])
-    g.line([(6,25),(7,26)],BRONZE[3]);g.line([(10,21),(11,22)],IRON[2]);g.point((10,21),BRONZE[4])
+    # Extend the haft by two diagonal native steps, preserving the head.
+    g.poly([(3,26),(15,14),(17,16),(5,28)],WOOD[0])
+    g.line([(4,27),(16,15)],WOOD[4]);g.line([(5,27),(16,16)],WOOD[2])
+    g.line([(4,27),(8,23)],LEATHER[3],2)
+    for x,y in [(4,27),(6,25),(8,23)]:g.line([(x-1,y),(x+1,y+1)],LEATHER[0])
+    g.line([(4,27),(5,28)],BRONZE[3]);g.line([(8,23),(9,24)],IRON[2]);g.point((8,23),BRONZE[4])
     # The long metal edges lie on x+y=27 and x+y=35, parallel to
     # the wooden axis x+y=31. Longitudinal flanges, not a tilted cube.
     pts=[(13,15),(13,14),(18,9),(20,9),(21,9),(23,11),(23,12),(18,17),(16,18),(14,17)]

@@ -54,20 +54,14 @@ class ItemCell extends Panel:
 			draw_rect(bar,Color("44392e"))
 			draw_rect(Rect2(bar.position,Vector2(bar.size.x*condition_fraction,2)),Color("c2ab71") if condition_fraction>.35 else Color("ad6652"))
 		if quantity>0:
-			# Food art has a pale bone in its lower-left corner; an overlapping
-			# count looks like clipped/broken pixels. The three food icons all
-			# leave the top-left corner transparent. No extra border or shrink.
 			draw_string(get_theme_default_font(),quantity_origin(),str(quantity),
-				HORIZONTAL_ALIGNMENT_LEFT,-1,quantity_font_size(),GOLD)
-
-	func _food_count() -> bool:
-		return item_id in ["food","rations","raw_meat","cooked_meat"]
+				HORIZONTAL_ALIGNMENT_LEFT,-1,quantity_font_size(),MenuTheme.SLOT_QUANTITY_COLOR)
 
 	func quantity_origin() -> Vector2:
-		return Vector2(5,14) if _food_count() else Vector2(6,size.y-6)
+		return MenuTheme.slot_quantity_origin(Rect2(Vector2.ZERO,size),get_theme_default_font(),str(quantity))
 
 	func quantity_font_size() -> int:
-		return 13 if _food_count() else 15
+		return MenuTheme.SLOT_QUANTITY_SIZE
 
 var inventory: Gear
 var knight := preload("res://wardrobe.gd").new()

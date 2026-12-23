@@ -407,8 +407,8 @@ func _draw_loot_preview()->void:
 		target.draw_rect(cell,Color("53452e"),false,1.)
 		target.draw_texture_rect(items[i].icon,Rect2(origin+Vector2(4,2),Vector2(64,64)),false)
 		var quantity:=str(items[i].count)
-		var pos:=origin+Vector2(68.-face.get_string_size(quantity,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x,68.)
-		Menu.draw_native_text(target,face,pos,quantity,14,PARCHMENT,Color.BLACK)
+		var pos:=Menu.slot_quantity_origin(cell,face,quantity)
+		Menu.draw_native_text(target,face,pos,quantity,Menu.SLOT_QUANTITY_SIZE,Menu.SLOT_QUANTITY_COLOR)
 	# Draw the name only while the pointer lies over an actual live slot.
 	# Input is resolved on the floor before it can latch a combat attack.
 	var mouse:Vector2=game.pointer

@@ -12,6 +12,14 @@ const WELL:=Color("1a1b1b")
 const BUTTON:=Color("292a29")
 const SELECTED:=Color("423a2b")
 const HOVER:=Color("3a342a")
+const SLOT_QUANTITY_COLOR:=Color.WHITE
+const SLOT_QUANTITY_SIZE:=14
+
+# Shared right-aligned native baseline for every inventory and loot slot.
+# Leave the last five screen pixels free for the durability strip.
+static func slot_quantity_origin(cell:Rect2,font:Font,words:String)->Vector2:
+	var width:=font.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,SLOT_QUANTITY_SIZE).x
+	return Vector2(floorf((cell.end.x-4.-width)/2.)*2.,floorf((cell.end.y-8.)/2.)*2.)
 
 static func window(padding:=4.)->StyleBoxTexture:
 	var box:=StyleBoxTexture.new()
