@@ -44,10 +44,14 @@ func _town(region: Region) -> void:
 	for prop in region.spec.props:
 		if prop.kind == "house_two_story" and prop.get("settlement") == "central":
 			var foot := Vector2i(Region.point(prop.position).round())
-			if not region.walkable(foot) and region.walkable(foot - Vector2i(0, 10)):
+			if region.walkable(foot) and region.solids.get_pixelv(foot).r>.5 and not region.can_place_decoration(foot):
 				houses += 1
-	check(houses == 37, "All 37 timber houses block at ground level and leave their roof overhangs clear")
-	check(not region.walkable(Vector2i(550, 456)) and region.move(Vector2(1100, 880), Vector2(0, 60)).y < 912, "Solid perimeter stops a long step")
+	check(houses == 37, "All 37 timber house footprints are freely traversable but remain unavailable to editor props")
+	check(region.walkable(Vector2i(550,456)) and region.solids.get_pixel(550,456).r>.5 and region.move(Vector2(1100,880),Vector2(0,60)).is_equal_approx(Vector2(1100,940)),"World town wall is freely walkable through its full formerly solid footprint")
+	var house:Vector2=Vector2.ZERO
+	for prop in region.spec.props:
+		if prop.kind=="house_two_story": house=Region.point(prop.position)*Region.PITCH;break
+	check(house!=Vector2.ZERO and region.valid_arrival(house)==house,"Saved arrival inside a house keeps its exact position")
 
 func _water(region: Region) -> void:
 	var count := 0
@@ -90,9 +94,15 @@ func _water(region: Region) -> void:
 	var lakes := [Vector2i(739,231), Vector2i(299,430), Vector2i(868,688)]
 	var lake_count := 0
 	for lake in lakes:
-		if region.navigation.get_pixelv(lake).b > .5 and not region.walkable(lake):
+		if region.navigation.get_pixelv(lake).b > .5 and region.walkable(lake) and not region.can_place_decoration(lake) and region.valid_arrival(Vector2(lake)*Region.PITCH)==Vector2(lake)*Region.PITCH:
 			lake_count += 1
-	check(lake_count == lakes.size() and not region.walkable(Vector2i.ZERO), "Lakes and outside territory remain blocked")
+	check(lake_count==lakes.size(),"All representative lakes are traversable, saved arrival is exact, and wet decoration remains forbidden")
+	var edge:=Vector2i(-1,Region.SIZE.y/2)
+	for x in Region.SIZE.x:
+		if region.walkable(Vector2i(x,edge.y)): edge.x=x;break
+	var edge_world:=Vector2(edge)*Region.PITCH
+	var stopped:=region.move(edge_world,Vector2(-160,0))
+	check(edge.x>0 and not region.walkable(edge-Vector2i(1,0)) and not region.walkable(Vector2i.ZERO) and region.walkable(Vector2i((stopped/Region.PITCH).round())) and stopped.x>=edge_world.x-Region.PITCH,"Only actual territory outline prevents walking into the outside")
 	var output := OS.get_cmdline_user_args()
 	if not output.is_empty():
 		region.solids.save_png(output[0].path_join("solids.png"))
@@ -133,21 +143,47 @@ func _test() -> void:
 	var movement_key := InputEventKey.new()
 	movement_key.physical_keycode = KEY_D
 	movement_key.pressed = true
-	Input.parse_input_event(movement_key)
+	Input.parse_input_event(movement_key.duplicate())
 	Input.flush_buffered_events()
 	await process_frame
 	world._process(bank_a.distance_to(bank_b) / world.WALK_SPEED)
 	var release_key: InputEventKey = movement_key.duplicate()
 	release_key.pressed = false
-	Input.parse_input_event(release_key)
+	Input.parse_input_event(release_key.duplicate())
 	Input.flush_buffered_events()
 	check(world.player.distance_to(bank_b) < .1 and world.is_walking, "Actual World Map keyboard movement fords a river")
+	# Reuse actual keyboard-driven motion, now crossing a wall and lake.
+	world.player=Vector2(1100,880)
+	movement_key.physical_keycode=KEY_S
+	Input.parse_input_event(movement_key.duplicate())
+	Input.flush_buffered_events()
+	world._process(32./world.WALK_SPEED)
+	await _capture("wall-walk")
+	world._process(28./world.WALK_SPEED)
+	release_key.physical_keycode=KEY_S
+	Input.parse_input_event(release_key.duplicate())
+	Input.flush_buffered_events()
+	check(world.player.distance_to(Vector2(1100,940))<.1,"Actual World Map keyboard steps through the town perimeter")
+	world.player=Vector2(850,688)*Region.PITCH
+	movement_key.physical_keycode=KEY_D
+	Input.parse_input_event(movement_key.duplicate())
+	Input.flush_buffered_events()
+	world._process(36./world.WALK_SPEED)
+	release_key.physical_keycode=KEY_D
+	Input.parse_input_event(release_key.duplicate())
+	Input.flush_buffered_events()
+	check(world.player.distance_to(Vector2(868,688)*Region.PITCH)<.1,"Actual World Map keyboard steps into a lake interior")
+	await _capture("lake-walk")
 	world.player = old_player
 	world._update_camera()
 	world.set_process(true)
 	await _capture("town-crt")
 	flow.set_process(false)
 	flow.screen_display.hide()
+	var pointer:=root.get_node("GamePointer")
+	pointer.set_process(false)
+	pointer.reticle.hide()
+	world.set_process(false)
 	var normal := await _capture("town")
 	world.zoom = 2
 	world._update_camera()
@@ -156,9 +192,14 @@ func _test() -> void:
 		var same := true
 		for x in range(32, 1240, 16):
 			for y in range(96, 590, 16):
+				# The fixed HUD pointer and player are not ground art. Compare
+				# only static world cells outside the actor and prompt areas.
+				if Rect2i(430,80,420,500).has_point(Vector2i(x,y)): continue
 				var color := zoomed.get_pixel(x, y)
 				same = same and color == zoomed.get_pixel(x+3, y+3) and color == normal.get_pixel(320+(x>>1), 180+(y>>1))
-		check(same, "Whole-scene nearest pitch doubles from two to four screen pixels")
+		check(same,"Static world art nearest pitch doubles from two to four screen pixels; the root HUD remains independent")
+	pointer.set_process(true)
+	world.set_process(true)
 	var old_camera: Vector2 = world.camera_offset
 	world.player = Vector2(1880, 1660)
 	world._update_camera()
@@ -220,4 +261,5 @@ func _test() -> void:
 	demo.run.map_position = Vector2(1240, 340)
 	demo._restore_location()
 	check(demo.stage.player == Vector2(1880, 1660) and demo.run.world_version == 4, "Old strip save migrates to the monastery")
+	print("World map audit failures ",failures)
 	quit(failures)

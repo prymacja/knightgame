@@ -7,6 +7,9 @@ const StyleHUD = preload("res://styles/hud.gd")
 const PARCHMENT := Color("e1d3b1")
 const GOLD := Color("b19563")
 const DARK := Color("100f0d")
+# Root HUD native pitch: one authored cursor pixel occupies 2 logical screen pixels.
+# It is not a world object and must not grow with camera zoom.
+const POINTER_CELL:=2.
 
 class PopupReticle extends Node2D:
 	var controller:Node
@@ -33,7 +36,7 @@ var _game: WeakRef
 var _popup_pointers: Dictionary={}
 var _received_event:=false
 var _shape_style:="Default"
-var _shape_cell:=2.
+var _shape_cell:=POINTER_CELL
 
 func _ready() -> void:
 	layer=1000
@@ -82,10 +85,7 @@ func pointer_style() -> String:
 	return game.arena_style if game!=null else "Default"
 
 func pointer_cell() -> float:
-	var game:=active_game()
-	if game!=null:
-		return maxf(2.,roundf(float(game.LIGHT_CELL)*game.VIEW.x*2./game.view_size.x))
-	return 2.
+	return POINTER_CELL
 
 func _notification(what: int) -> void:
 	if what==NOTIFICATION_WM_MOUSE_ENTER:

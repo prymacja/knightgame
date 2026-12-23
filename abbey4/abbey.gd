@@ -184,9 +184,10 @@ const WOODEN_ORIGIN := Vector2(19.5,-9.)
 const BITE_WIND := .41
 const CHANT := .65
 const BLAST_RADIUS := 56.
-const DOUBLE_TAP := .20
-# Shield bash uses the same combat-speed-adjusted double-tap window as
-# special weapon attacks, but its own short grounded guard movement.
+const DOUBLE_TAP := .20 # RMB shield bash keeps its original window.
+const ATTACK_DOUBLE_TAP := .30
+# Special LMB gestures use the wider pre-release window; both gestures
+# retain the original combat-speed adjustment.
 const BASH_COST:=30.
 const BASH_SECONDS:=.24
 const BASH_WINDUP:=.025
@@ -603,7 +604,7 @@ func _input(event: InputEvent) -> void:
 			else:
 				attack_queue=maxf(.21,swing/settings.attack_speed+.04+settings.attack_linger_frames/60.)
 				queued_stab=false
-				tap_left=DOUBLE_TAP/maxf(1.,settings.attack_speed)
+				tap_left=ATTACK_DOUBLE_TAP/maxf(1.,settings.attack_speed)
 			released_after_tap=false
 	if event is InputEventKey and event.physical_keycode==KEY_SPACE and event.pressed and not event.echo and not paused:
 		queued_dir=_move_vector()
@@ -1111,7 +1112,7 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 	# renderer uses. A full future ribbon can no longer reach the screen
 	# before the earliest new head impact starts recoil.
 	if swing>0. and _strike_weapon()=="mace" and not _mace_recoiling() and swing_phase()>=4./14.:
-		painting.trace_headless()
+		painting.trace_headless(true)
 		_sweep()
 		painting.traced_id=-1
 		painting.touched.clear()

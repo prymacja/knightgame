@@ -167,13 +167,18 @@ var weathered_mace_sweep:=false
 var tip_only_sweep:=false
 # Explicit live gesture; ordinary FallCut and charge share the same body pose.
 var charged_mace:=false
+var charge_wake_deferred:=false
 # Genuine head silhouettes, not arbitrary shaft ribbons. The canonical
 # trajectory is shared by the authored weapon pixels and hit samples.
 const HEAD_SAMPLES_PER_FRAME := 32
 static var head_path_cache:Dictionary={}
+static var head_geometry_cache:Dictionary={}
 # Latest retained canonical sample (the lingering ink). The first fresh
 # sample for a cell is separately encoded in the one-shot motion plane.
 var mace_samples:Dictionary={}
+# Exact sparse coordinates of the newly traversed head-motion plane.
+# They are emitted along with the same L8 rank image for actor contacts.
+var tip_motion_cells:=PackedInt32Array()
 var primary_arm_pose:Dictionary={}
 # Continuous world-space aim reflected into canonical weapon space.
 var thrust_aim:=Vector2.ZERO
@@ -287,7 +292,7 @@ func equip(body: Dictionary,accessories: Array = []) -> void:
 	look.surcoat=body.get("outer","") in ["surcoat","plain_surcoat"]
 	look.plain_surcoat=body.get("outer","")=="plain_surcoat"
 
-func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZERO,settle:=1.) -> bool:
+func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZERO,settle:=1.,build_charge_wake:=true) -> bool:
 	# Flame time is independent of the body animation (including stationary
 	# guard, idle, and attack recovery). Other equipment ignores it.
 	var resting:bool=clip in REST_CLIPS
@@ -295,8 +300,11 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 	var directed:Vector2=aim.normalized() if clip.ends_with("Jab") and (look.left_arm in ["sword","spear"] or look.right_arm in ["sword","spear"]) else Vector2.ZERO
 	var final_settle:=clampf(settle,0.,1.) if clip.ends_with("Jab") and frame==13 and directed!=Vector2.ZERO else 1.
 	var state := [clip,frame,heading,look.hash(),next_flame,sword_tatter_percent,lantern_lit,lantern_mounted,charged_mace,directed,final_settle]
-	if state==last: return false
+	if state==last:
+		if build_charge_wake and charge_wake_deferred: _finish_charge_wake()
+		return false
 	last=state
+	charge_wake_deferred=false
 	flame_frame=next_flame
 	wicks.clear()
 	torch_cores.clear()
@@ -351,7 +359,9 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 		elif split_sword_sweep: _prepare_sword_sweep()
 		elif tip_only_sweep:
 			_paint_head_sweep()
-			if primary=="mace" and charged_mace: _paint_charged_mace_wake()
+			if primary=="mace" and charged_mace:
+				if build_charge_wake: _paint_charged_mace_wake()
+				else: charge_wake_deferred=true
 		else: _paint_sweep()
 	if mirror:
 		pixels.flip_x()
@@ -360,7 +370,7 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 		if split_sword_sweep:
 			sword_regions.flip_x()
 			sweep_pigments.flip_x()
-		elif tip_only_sweep and primary=="mace" and charged_mace:
+		elif tip_only_sweep and primary=="mace" and charged_mace and not charge_wake_deferred:
 			sweep_pigments.flip_x()
 		for i in wicks.size(): wicks[i].x=-wicks[i].x
 		for hand in torch_cores: torch_cores[hand].x=-torch_cores[hand].x
@@ -376,8 +386,13 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 		if not Rect2i(Vector2i.ZERO,relief.get_size()).has_point(at) or relief.get_pixelv(at).b<.99:
 			torch_cores.erase(hand)
 	if j.cut:
-		if not split_sword_sweep and not (tip_only_sweep and primary=="mace" and charged_mace): sweep_pigments=spark
-		sweep_texture.update(sweep_pigments)
+		if charge_wake_deferred:
+			# Actual head contact remains available; this temporary core
+			# is never presented as the full charged effect.
+			sweep_pigments=spark
+		else:
+			if not split_sword_sweep and not (tip_only_sweep and primary=="mace" and charged_mace): sweep_pigments=spark
+			sweep_texture.update(sweep_pigments)
 	art.update(pixels)
 	spec.update(relief)
 	return true
@@ -797,17 +812,25 @@ func weapon_head_pixels(item:String,tip:Vector2,dir:Vector2) -> Dictionary:
 # Each sample's cells are the actual painted head (never the shaft).
 # Cache on item + canonical clip + heading, equally for ground/air and
 # mirrored handedness. The occupied native cells themselves stay exact.
+func _head_geometry(index:int)->Array:
+	var trajectory:=Vector3i(int(primary=="spear"),Blade.CLIPS.find(j.clip),int(j.side))
+	if not head_geometry_cache.has(trajectory): head_geometry_cache[trajectory]={}
+	var samples:Dictionary=head_geometry_cache[trajectory]
+	if not samples.has(index):
+		var v:=path(j.clip,float(index)/(6*HEAD_SAMPLES_PER_FRAME),j.fore)
+		var head:=stroke_grip(j.clip,v,j.fore)+weapon_offset(primary,v*26.)
+		samples[index]=[head,v.normalized()]
+	return samples[index]
+
 func _head_sample(index:int) -> PackedInt32Array:
 	var trajectory:Vector3i=Vector3i(int(primary=="spear"),Blade.CLIPS.find(j.clip),int(j.side))
 	if not head_path_cache.has(trajectory): head_path_cache[trajectory]={}
 	var samples:Dictionary=head_path_cache[trajectory]
 	if not samples.has(index):
-		var v:=path(j.clip,float(index)/(6*HEAD_SAMPLES_PER_FRAME),j.fore)
-		var grip:=stroke_grip(j.clip,v,j.fore)
-		var tip:=grip+weapon_offset(primary,v*26.)
+		var geometry:=_head_geometry(index)
 		var pixels:=PackedInt32Array()
 		var size:=spark.get_size()
-		for p:Vector2i in weapon_head_pixels(primary,tip,v.normalized()):
+		for p:Vector2i in weapon_head_pixels(primary,geometry[0],geometry[1]):
 			var at:=ANCHOR+p
 			if Rect2i(Vector2i.ZERO,size).has_point(at): pixels.append(at.y*size.x+at.x)
 		samples[index]=pixels
@@ -825,9 +848,9 @@ func _paint_head_sweep(maximum_sample:=-1) -> void:
 	var old_tip:=Vector2i(-1,-1)
 	for i in range(tail,steps+1):
 		var progress:=1. if steps==0 else float(i-tail)/maxi(1,steps-tail)
-		var v:=path(j.clip,float(i)/(6*HEAD_SAMPLES_PER_FRAME),j.fore)
-		var head:=stroke_grip(j.clip,v,j.fore)+weapon_offset(primary,v*26.)
-		var unit:=v.normalized()
+		var geometry:=_head_geometry(i)
+		var head:Vector2=geometry[0]
+		var unit:Vector2=geometry[1]
 		var point:=head if primary=="mace" else head-unit*.5
 		var width:=lerpf(.8,8. if primary=="spear" else 4.,smoothstep(0.,.70,progress))
 		for index:int in _head_sample(i):
@@ -852,27 +875,47 @@ func _paint_charged_mace_wake(maximum_sample:=-1) -> void:
 	if steps==0 and maximum_sample<0: return
 	var tail:=roundi(steps*.42*smoothstep(9.,13.,j.frame)) if maximum_sample<0 else 0
 	var size:=spark.get_size()
+	var core_bytes:=spark.get_data()
+	var light_ink:=Color("e9d8b7")
+	var dark_ink:=Color("bca27b")
 	var path_samples:=range(tail,steps+1,3)
 	# Exact fractional-frame impact need not fall on an ordinary wake stamp.
 	if maximum_sample>=0 and path_samples[-1]!=steps: path_samples.append(steps)
 	for i in path_samples:
 		var progress:=1. if steps==0 else float(i-tail)/maxi(1,steps-tail)
-		var v:=path(j.clip,float(i)/(6*HEAD_SAMPLES_PER_FRAME),j.fore)
-		var head:=stroke_grip(j.clip,v,j.fore)+weapon_offset(primary,v*26.)
+		var head:Vector2=_head_geometry(i)[0]
 		var center:=ANCHOR+Vector2i(head.round())
 		var width:=lerpf(1.,9.,smoothstep(0.,.78,progress))
 		var age:=roundi(255.*progress)
-		for y in range(-ceili(width),ceili(width)+1):
-			for x in range(-ceili(width),ceili(width)+1):
+		var strength:=lerpf(.45,1.,smoothstep(0.,.55,progress))
+		var radius_sq:=width*width
+		var radius:=ceili(width)
+		for y in range(-radius,radius+1):
+			for x in range(-radius,radius+1):
+				var distance_sq:=float(x*x+y*y)
+				if distance_sq>radius_sq: continue
 				var p:=center+Vector2i(x,y)
-				if not Rect2i(Vector2i.ZERO,size).has_point(p) or spark.get_pixelv(p).a>.13: continue
-				var distance:=Vector2(x,y).length()/width
-				if distance>1. or not trail_tatter_keeps(p,age,true): continue
-				var alpha:=lerpf(.18,.68,1.-distance)*lerpf(.45,1.,smoothstep(0.,.55,progress))
-				if alpha<=sweep_pigments.get_pixelv(p).a: continue
-				var ink:=Color("e9d8b7") if distance<.68 else Color("bca27b")
+				if not Rect2i(Vector2i.ZERO,size).has_point(p) or core_bytes[(p.y*size.x+p.x)*4+3]/255.>.13: continue
+				var distance:=sqrt(distance_sq)/width
+				var alpha:=lerpf(.18,.68,1.-distance)*strength
+				# Overlapping wake stamps often cannot brighten this cell.
+				# Skip their costly deterministic tatter hashes first;
+				# output and sampled age remain exactly the same.
+				if alpha<=sweep_pigments.get_pixelv(p).a or not trail_tatter_keeps(p,age,true): continue
+				var ink:=light_ink if distance<.68 else dark_ink
 				ink.a=alpha
 				sweep_pigments.set_pixelv(p,ink)
+
+# A physics-only sample may be presented unchanged after contact testing.
+# Build its deferred visual fringe once, in canonical pose coordinates.
+func _finish_charge_wake()->void:
+	if mirror: spark.flip_x()
+	_paint_charged_mace_wake()
+	if mirror:
+		spark.flip_x()
+		sweep_pigments.flip_x()
+	sweep_texture.update(sweep_pigments)
+	charge_wake_deferred=false
 
 # Freeze the visual ribbon at an exact head sample, including sub-frame
 # impacts. This is separate world-space afterimage ink, never an active
@@ -898,6 +941,7 @@ func mace_impact_ink(sample:int) -> Image:
 # lets a mace resolve whichever enemy was encountered first, not the
 # first in the scene's arbitrary enemy list.
 func tip_motion_regions(previous_frame:int,current_frame:int) -> Image:
+	tip_motion_cells.clear()
 	if not tip_only_sweep: return null
 	var start:=clampi(previous_frame-3,0,6)*HEAD_SAMPLES_PER_FRAME
 	var end:=clampi(current_frame-3,0,6)*HEAD_SAMPLES_PER_FRAME
@@ -909,7 +953,9 @@ func tip_motion_regions(previous_frame:int,current_frame:int) -> Image:
 		for index:int in _head_sample(i):
 			var target:=index
 			if mirror: target=index/size.x*size.x+(size.x-1-index%size.x)
-			if raw[target]==0: raw[target]=i+1
+			if raw[target]==0:
+				raw[target]=i+1
+				tip_motion_cells.append(target)
 	return Image.create_from_data(size.x,size.y,false,Image.FORMAT_L8,raw)
 
 # Existing regression/debug entry point retains its name.

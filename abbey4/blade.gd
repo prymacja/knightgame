@@ -8,10 +8,10 @@ const CLIPS := ["Across","Reverse","Rise","RiseReverse","FallCut","FallReverse"]
 const THRUST := 6
 
 # Durations are seconds at attack_speed=1, before the shared configured
-# full-extension pose hold. Sword/torch retain their exact prior timing.
+# full-extension pose hold. Ordinary sword/torch/mace windup adds .09s for the expanded double-tap; their actual release stays identical.
 const SPEAR_THRUST_SECONDS := .60
 const SPEAR_SWEEP_SECONDS := .56
-const MACE_SWING_SECONDS := .455
+const MACE_SWING_SECONDS := .545
 const MACE_CHARGE_SECONDS := 1.12
 const SPEAR_THRUST_DAMAGE := 2.2
 const SPEAR_SWEEP_DAMAGE := .7
@@ -35,7 +35,7 @@ static func attack_duration(weapon:String,alternate:bool) -> float:
 	match weapon:
 		"spear": return SPEAR_SWEEP_SECONDS if alternate else SPEAR_THRUST_SECONDS
 		"mace": return MACE_CHARGE_SECONDS if alternate else MACE_SWING_SECONDS
-	return .37 if alternate else .495
+	return .37 if alternate else .585
 
 static func attack_cut(weapon:String,alternate:bool,slash:int) -> int:
 	match weapon:
@@ -44,7 +44,7 @@ static func attack_cut(weapon:String,alternate:bool,slash:int) -> int:
 	return THRUST if alternate else slash
 
 static func release_time(weapon:String) -> float:
-	# Shorter release on the mace still keeps a full 0.20s double-tap
+	# Shorter release on the mace still keeps a full 0.30s double-tap
 	# windup; a charged downstrike spends its extra time preparing.
 	return .245 if weapon=="mace" else .285
 

@@ -38,7 +38,7 @@ func _test_math()->void:
 	var offset:=HUD.loot_marker_phase(seed)*HUD.LOOT_PULSE_SECONDS
 	var start:=HUD.LOOT_PULSE_SECONDS-offset
 	var duration:=HUD.LOOT_PULSE_SECONDS
-	check(duration>5. and 2.*HUD.LOOT_PULSE_HALF_WIDTH>17.,"One slow, broad pulse spans more native cells than the former repeated wave")
+	check(is_equal_approx(duration,7.) and 2.*HUD.LOOT_PULSE_HALF_WIDTH>17.,"Pulse is slightly quicker at exactly seven seconds while preserving its broad length")
 	var patterns:Dictionary={}
 	var bottom:=0
 	var middle:=0

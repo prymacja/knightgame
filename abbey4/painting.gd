@@ -62,6 +62,44 @@ const BAKED_MASKS := {
 var masks:Dictionary={}
 var creature_sheets:Dictionary={}
 var gore_source_images:Dictionary={}
+var gore_image_jobs:Dictionary={}
+var gore_image_requested:Dictionary={}
+
+# Decode untouched source PNGs on a low-priority worker as each actual
+# enemy atlas becomes visible. This avoids first-kill GPU readback stalls
+# in source checkouts. Exported games keep the same imported-image fallback.
+class GoreImageJob extends RefCounted:
+	var path:String
+	var image:Image
+	func decode()->void:
+		image=Image.load_from_file(path)
+
+func _collect_gore_image(tex:Texture2D)->void:
+	if not gore_image_jobs.has(tex): return
+	var pending:Dictionary=gore_image_jobs[tex]
+	if not WorkerThreadPool.is_task_completed(pending.task): return
+	WorkerThreadPool.wait_for_task_completion(pending.task)
+	if pending.job.image!=null and not pending.job.image.is_empty() and not gore_source_images.has(tex):
+		gore_source_images[tex]=pending.job.image
+	gore_image_jobs.erase(tex)
+
+func _warm_gore_source(tex:Texture2D)->void:
+	if gore_source_images.has(tex): return
+	_collect_gore_image(tex)
+	if gore_image_requested.has(tex): return
+	gore_image_requested[tex]=true
+	var path:=ProjectSettings.globalize_path(tex.resource_path)
+	if tex.resource_path.is_empty() or not FileAccess.file_exists(path): return
+	var job:=GoreImageJob.new()
+	job.path=path
+	gore_image_jobs[tex]={"job":job,"task":WorkerThreadPool.add_task(job.decode,false,"Decode enemy pigment")}
+
+func _exit_tree()->void:
+	# The pure CPU decoder owns no scene resources; reap unfinished jobs
+	# before the floor data is released.
+	for pending in gore_image_jobs.values():
+		WorkerThreadPool.wait_for_task_completion(pending.task)
+	gore_image_jobs.clear()
 var enemy_poses:Dictionary={}
 var touched:Dictionary={}
 var inner_touched:Dictionary={}
@@ -87,6 +125,7 @@ var mace_impact_swing:=-1
 var mace_impact_sample:=-1
 var trace_top:=Vector2.ZERO
 var mask_only:=false
+var contact_trace_only:=false
 const INNER_SCALE:=0.922
 
 func _mask(tex:Texture2D) -> BitMap:
@@ -183,6 +222,45 @@ func bind_mace_impact() -> float:
 	game.light.set_shader_parameter("trail_alpha",opacity)
 	return opacity
 
+# Iterate the exact occupied native head cells rather than thousands of
+# empty pixels in each enemy's bounding rectangle. Fresh ranks take
+# priority over the same cell in the old visible ribbon. Pixel centers,
+# sprite transform, alpha threshold and chronological rank are unchanged.
+func _trace_head_stroke(box:Rect2)->void:
+	head_trace_serial+=1
+	var contacts:Dictionary={}
+	var width:=knight.spark.get_width()
+	if sword_motion!=null and sword_motion_id==game.swing_id and sword_motion_is_mace:
+		var ranks:=sword_motion.get_data()
+		for index:int in knight.tip_motion_cells:
+			contacts[Vector2i(index%width,index/width)]=ranks[index]-1
+	for cell:Vector2i in knight.mace_samples:
+		var p:=Vector2i(width-1-cell.x,cell.y) if knight.mirror else cell
+		if not contacts.has(p): contacts[p]=256+int(knight.mace_samples[cell])
+	if contacts.is_empty(): return
+	for enemy in enemy_poses:
+		if enemy.last_hit==game.swing_id or enemy.hp<=0 or touched.get(enemy,-1)==game.swing_id: continue
+		var data:Array=enemy_poses[enemy]
+		var overlap:=box.intersection(data[0])
+		if not overlap.has_area(): continue
+		var first:=Vector2i(((overlap.position-trace_top)*.5).floor())
+		var last:=Vector2i(((overlap.end-trace_top)*.5).ceil())
+		var body:=_mask(data[1])
+		var inv:Transform2D=data[2]
+		var region:Rect2=data[3]
+		var best:=2147483647
+		for p:Vector2i in contacts:
+			var order:int=contacts[p]
+			if order>=best or p.x<first.x or p.y<first.y or p.x>=last.x or p.y>=last.y: continue
+			var pixel:=trace_top+Vector2(p)*2.+Vector2.ONE
+			var point:Vector2=inv*pixel-data[4]+region.position
+			if region.has_point(point) and body.get_bitv(Vector2i(point)):
+				best=order
+		if best==2147483647: continue
+		touched[enemy]=game.swing_id
+		head_touched[enemy]=Vector2i(game.swing_id,head_trace_serial*1024+best)
+		inner_touched[enemy]=game.swing_id
+
 func _trace_trail() -> void:
 	if game._mace_recoiling(): return
 	traced_id=game.swing_id
@@ -192,7 +270,9 @@ func _trace_trail() -> void:
 	var full_sword:bool=knight.split_sword_sweep
 	var head_sweep:bool=knight.tip_only_sweep
 	_advance_sword_motion()
-	if head_sweep: head_trace_serial+=1
+	if head_sweep:
+		_trace_head_stroke(box)
+		return
 	for enemy in enemy_poses:
 		if enemy.last_hit==game.swing_id or enemy.hp<=0:
 			continue
@@ -440,6 +520,7 @@ func _gore_source(d)->Dictionary:
 		var heading:=posmod(roundi(Vector2(info.facing).angle()*8./TAU),8)
 		var frame:=clampi(floori(float(info.phase)*span.y),0,span.y-1)
 		region=atlas.get_meta("cells")[(span.x+frame)*sides+heading*sides/8]
+	_collect_gore_image(tex)
 	if not gore_source_images.has(tex): gore_source_images[tex]=tex.get_image()
 	var image:Image=gore_source_images[tex]
 	return {"image":image,"region":region}
@@ -449,6 +530,30 @@ func gore_size(d)->float:
 	if d.dragon or d.creature=="drake": return 1.65
 	return 1.
 
+# Rejection sampling is exactly uniform over the opaque native texels,
+# as was selecting from a full pixel-by-pixel palette. Avoid constructing
+# every occupied pixel on a death frame just to emit a handful of chunks.
+func _sample_gore_pigment(source:Dictionary)->Color:
+	if not source.is_empty():
+		var image:Image=source.image
+		var region:Rect2i=source.region
+		if region.has_area():
+			for attempt in 96:
+				var color:=image.get_pixel(randi_range(region.position.x,region.end.x-1),randi_range(region.position.y,region.end.y-1))
+				if color.a<.85: continue
+				color.a=1.
+				return color
+			# Preserve exact selection even for pathological near-empty cells.
+			var choices:=PackedColorArray()
+			for y in range(region.position.y,region.end.y):
+				for x in range(region.position.x,region.end.x):
+					var color:=image.get_pixel(x,y)
+					if color.a<.85: continue
+					color.a=1.
+					choices.append(color)
+			if not choices.is_empty(): return choices[randi()%choices.size()]
+	return [Color("655348"),Color("aa8f72"),Color("402b28")][randi()%3]
+
 func spill_enemy(d,axis:Vector2)->void:
 	var size:=gore_size(d)
 	var at:Vector2=d.pos
@@ -456,21 +561,10 @@ func spill_enemy(d,axis:Vector2)->void:
 	if ray.length_squared()<.01: ray=Vector2.RIGHT
 	paving.spill(at,ray,false,size)
 	var source:=_gore_source(d)
-	var palette:Array[Color]=[]
-	if not source.is_empty():
-		var image:Image=source.image
-		var region:Rect2i=source.region
-		for y in range(region.position.y,region.end.y):
-			for x in range(region.position.x,region.end.x):
-				var color:=image.get_pixel(x,y)
-				if color.a<.85: continue
-				color.a=1.
-				palette.append(color)
-	if palette.is_empty(): palette.assign([Color("655348"),Color("aa8f72"),Color("402b28")])
 	var count:=roundi(19.*size)
 	var lift:=24.*size
 	for i in count:
-		var pigment:Color=palette[randi()%palette.size()]
+		var pigment:=_sample_gore_pigment(source)
 		# Most fragments preserve skin/scales/cloth; the torn edges carry
 		# a smaller amount of dark red shading, never a generic red cube.
 		var dimensions:=Vector2i(maxi(2,roundi(randf_range(2.5,4.6)*sqrt(size))),maxi(2,roundi(randf_range(2.,4.)*sqrt(size))))
@@ -599,6 +693,7 @@ func _pose(at: Vector2, tex: Texture2D, region: Rect2, pivot: float, scale_by: f
 	if game.has_regent and (tex==IRON or tex==KNIGHT or tex==knight.art):
 		giant.sample(Rect2(game.camera,game.view_size),tex,region,pose,dest)
 	if tag>=.59:
+		_warm_gore_source(tex)
 		var id:=roundi((tag-.59)/.027)
 		enemy_poses[game.enemies[id]]=[pose*dest,tex,pose.affine_inverse(),region,dest.position]
 	if mask_only: return
@@ -968,7 +1063,7 @@ func _turn(tex: Texture2D, p: Vector2, facing: Vector2, clip: String, phase: flo
 		model.charged_mace=weapon=="mace" and game.swing_alt and clip.trim_prefix("Air") in ATTACK_CLIPS
 		model.look.merge(game.inventory.appearance,true)
 		model.equip(game.inventory.body,game.inventory.accessories)
-		if model.render(clip,frame,heading,game.clock,facing,clampf(phase*span.y-frame,0.,1.)) and game.has_regent and model==knight:
+		if model.render(clip,frame,heading,game.clock,facing,clampf(phase*span.y-frame,0.,1.),not contact_trace_only and not game._mace_recoiling()) and game.has_regent and model==knight:
 			var bits:=BitMap.new()
 			bits.create_from_image_alpha(model.pixels,.42)
 			giant.sheets[model.art]=bits
@@ -1078,8 +1173,9 @@ func _bind_lamps(p: Vector2,use_rig:=true) -> void:
 	game.light.set_shader_parameter("hero_carried_extra",own_extra)
 
 # Headless checks reuse the pose transforms without issuing draw calls.
-func trace_headless() -> void:
+func trace_headless(skip_charge_wake:=false) -> void:
 	mask_only=true
+	contact_trace_only=skip_charge_wake
 	tracing=false
 	enemy_poses.clear()
 	_iron_knight(game.player-Vector2(0,game.jump_height()))
@@ -1090,6 +1186,7 @@ func trace_headless() -> void:
 			else: _draw_turning_enemy(enemy)
 		_trace_trail()
 	mask_only=false
+	contact_trace_only=false
 
 func _camp_avatar_active() -> bool:
 	return game.has_method("camp_avatar_pose") and bool(game.get("camp_zoom_active"))

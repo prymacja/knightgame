@@ -55,6 +55,21 @@ func run_test()->void:
 			var r:float=f.radius
 			check(Layout.BOUNDS.grow(-r).has_point(p) and Roof._clear(p,r+8.,plan,Layout.BOUNDS),"Pool and light clear of solids")
 			check(f.rise>=76. and absf(f.slant)>0.,"Tall slightly oblique native shaft")
+			# Every camera orientation, including the exact axial view where
+			# a projected-vector normalization used to collapse or flip.
+			for offset:Vector2 in [Vector2(0,-90),Vector2(0,90),Vector2(-90,0),Vector2(90,0),Roof.roof_offset(f)*224./Roof.ROOF_HEIGHT]:
+				var eye:=p+offset
+				var mid:=Roof.project_shaft(f,eye,224.,.5)
+				var top:=Roof.project_shaft(f,eye,224.,1.)
+				check(mid.is_finite() and top.is_finite() and Roof.project_shaft(f,eye,224.,0.)==p,"Stable perspective endpoints around each shaft")
+				var chord:=Roof.ray_chord(mid,eye,224.,f)
+				check(chord>0. and is_finite(chord),"Ray intersects fixed 3D shaft even in exact axial view")
+				check(Roof.ray_chord(mid,eye,224.,f,Roof.ROOF_HEIGHT)==0.,"Roof-height opaque foreground clips the complete shaft")
+				check(Roof.ray_chord(mid,eye,224.,f,Roof.ROOF_HEIGHT*.75)<=chord,"Foreground clips only hidden part of the ray")
+			var axial:=p+Roof.roof_offset(f)*224./Roof.ROOF_HEIGHT
+			var axial_center:=Roof.project_shaft(f,axial,224.,.5)
+			var a_chord:=Roof.ray_chord(axial_center,axial,224.,f)
+			check(absf(Roof.ray_chord(axial_center,axial+Vector2(.01,0),224.,f)-a_chord)<.1 and absf(Roof.ray_chord(axial_center,axial-Vector2(.01,0),224.,f)-a_chord)<.1,"No discontinuity crossing the shaft axis")
 			check(f.puddles.size()>=3 and f.puddles.size()<=5,"Several dispersed pools around each source")
 			var extents:Dictionary={}
 			for pool:Dictionary in f.puddles:
@@ -149,14 +164,8 @@ func run_test()->void:
 		var lnight:=point_mean(night,game,p,8)
 		print("Roof pool luminance day/dusk/night: ",lday,", ",ldusk,", ",lnight)
 		check(lday>ldusk+.02 and ldusk>lnight+.02,"Actual GPU pool illuminates and smoothly dims")
-		var axis:Vector2=game.wall_eye()+(p+Vector2(fissure.slant,-fissure.rise)-game.wall_eye())/.11-p
-		axis.y=minf(axis.y,-maxf(170.,absf(axis.x)*.70))
-		axis.x=clampf(axis.x,axis.y*.40,-axis.y*.40)
-		var direction:Vector2=axis.normalized()
-		var beam_at:Vector2=p+direction*82.
-		check(point_mean(day,game,beam_at,4)>point_mean(night,game,beam_at,4)+.04,"Visible volumetric shaft independent of lantern")
-		var beyond:Vector2=p+direction*(float(fissure.rise)+38.)
-		check(point_mean(day,game,beyond,3)>point_mean(night,game,beyond,3)+.025,"Shaft extends beyond the former fixed-height cutoff")
+		var beam_at:Vector2=Roof.project_shaft(fissure,game.wall_eye(),game.EYE_HEIGHT,.50)
+		check(point_mean(day,game,beam_at,4)>point_mean(night,game,beam_at,4)+.025,"Visible 3D volumetric shaft independent of lantern")
 		var illuminated:=0
 		for ray in range(12):
 			var q:=p+Vector2.from_angle(ray*TAU/12.)*105.
@@ -207,6 +216,33 @@ func run_test()->void:
 			check(open_lum>blocked_lum+.035,"Real shadow blocker attenuates the white roof source")
 			game.light.set_shader_parameter("walls",wall_uniform)
 			game.light.set_shader_parameter("roof_count",saved.size())
+		# Real rendered camera sweep with the physical light left unchanged.
+		# Only the optical dust component is disabled for comparison, so the
+		# test cannot falsely pass on the same broad ground light.
+		var original_player:Vector2=game.player
+		var views:Dictionary={"north":Vector2(0,-78),"north-far":Vector2(0,-124),"south":Vector2(0,78),"east":Vector2(78,0),"west":Vector2(-78,0),"axial":Roof.roof_offset(fissure)*game.EYE_HEIGHT/Roof.ROOF_HEIGHT-Vector2(0,8.)}
+		for label:String in views:
+			game.player=game._resolve(p+Vector2(views[label]),16.)
+			game.direction=game.player.direction_to(p)
+			game.light.set_shader_parameter("roof_scatter_strength",.32)
+			await settle(game)
+			var with_shaft:=game.lit.get_texture().get_image() as Image
+			root.get_texture().get_image().save_png(out.path_join("roof-fissure-"+label+".png"))
+			game.light.set_shader_parameter("roof_scatter_strength",0.)
+			for t in range(3): await process_frame
+			await RenderingServer.frame_post_draw
+			var without:=game.lit.get_texture().get_image() as Image
+			var peak:=0.
+			for fraction:float in [.16,.24,.34,.44,.54,.64,.74]:
+				var projected:Vector2=Roof.project_shaft(fissure,game.wall_eye(),game.EYE_HEIGHT,fraction)
+				if Rect2(game.camera,game.view_size).grow(-8.).has_point(projected):
+					peak=maxf(peak,point_mean(with_shaft,game,projected,2)-point_mean(without,game,projected,2))
+			print("Roof shaft rendered from ",label," at ",game.player-p,": optical difference ",peak)
+			check(peak>.012,"Actual optical shaft follows projected 3D ray from "+label)
+		game.light.set_shader_parameter("roof_scatter_strength",.32)
+		game.player=original_player
+		game.direction=Vector2.UP
+		await settle(game)
 		# A separate normal-play capture with the torch in hand.
 		game.inventory.body.right_arm="torch"
 		game.inventory.set_condition("torch",1.)

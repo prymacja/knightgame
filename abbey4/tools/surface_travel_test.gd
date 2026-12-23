@@ -136,11 +136,46 @@ func _test()->void:
 	check(demo.run.minutes==stopped and demo.stage==world and demo.stage.player==at,"Camp keeps the stage, clock and position frozen")
 	var frame:Image=camp.render_native_frame(0.35)
 	check(camp.surface_pose_amount>=.999 and camp.rig.j.clip in ["Sit","SitDown"] and camp.rig.primary.is_empty() and camp.rig.secondary.is_empty() and camp.rig.torch_cores.is_empty(),"Actual field camp renderer settles seated with no held flame")
+	var production:Image=camp.CAMP_GROUND.get_image()
+	var tinted:Image=camp.camp_ground_art(camp.minutes)
+	var origin:Vector2i=camp.camp_ground_origin()
+	var matching:=true
+	var bedroll_pixels:=0
+	var alpha_errors:=0
+	var ground_errors:=0
+	var frame_errors:=0
+	for y in production.get_height():
+		for x in production.get_width():
+			var original_pixel:=production.get_pixel(x,y)
+			var colored:=tinted.get_pixel(x,y)
+			if original_pixel.a!=colored.a: alpha_errors+=1; matching=false
+			if original_pixel.a==1. and camp.ground.get_pixelv(origin+Vector2i(x,y))!=colored:
+				if ground_errors==0: print("Sample native pixel ",Vector2i(x,y)," source ",original_pixel.to_html()," tinted ",colored.to_html()," ground ",camp.ground.get_pixelv(origin+Vector2i(x,y)).to_html()," clock ",camp.minutes)
+				ground_errors+=1
+				matching=false
+			# The far right bedroll is outside the flame/knight footprints.
+			# It must be enlarged only as part of the complete native scene.
+			if original_pixel.a==1. and x>=55:
+				bedroll_pixels+=1
+				var at2:Vector2i=(origin+Vector2i(x,y))*2
+				for dy in 2:
+					for dx in 2:
+						if frame.get_pixelv(at2+Vector2i(dx,dy))!=colored: frame_errors+=1; matching=false
+	print("Camp native alpha/ground/frame errors ",alpha_errors," / ",ground_errors," / ",frame_errors," bedroll ",bedroll_pixels," origin ",origin," source ",production.get_size())
+	check(matching and production.get_size()==Vector2i(72,48) and origin+production.get_size()/2==camp.FIRE_AT and bedroll_pixels>=50,"Field camp uses the complete production dungeon decal with matching native hearth, alpha and bedroll pixels")
 	var different:Image=camp.render_native_frame(0.72)
 	check(frame.get_size()==Vector2i(320,180) and frame.get_data()!=different.get_data(),"Native camp image preserves pixel grid and animated fire")
 	if OS.get_cmdline_user_args().size()>0:
 		frame.resize(1280,720,Image.INTERPOLATE_NEAREST)
 		frame.save_png(OS.get_cmdline_user_args()[0].path_join("field-camp.png"))
+		if DisplayServer.get_name()!="headless":
+			camp.menu.hide()
+			camp.title_label.hide()
+			await process_frame
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_png(OS.get_cmdline_user_args()[0].path_join("field-camp-gameplay.png"))
+			camp.menu.show()
+			camp.title_label.show()
 	camp.exit_button.pressed.emit()
 	var surface_exit:=Time.get_ticks_msec()+4000
 	var rising_seen:=false
@@ -160,8 +195,50 @@ func _test()->void:
 	await process_frame
 	check(await _wait_camp(demo,true),"Second camp opens normally")
 	camp=demo.surface_camp
+	var old_time:float=demo.run.minutes
+	var old_hp:float=demo.run.hp
+	var old_stamina:float=demo.run.stamina
 	camp.rest_button.pressed.emit()
-	check(await _wait_camp(demo,false),"Rest Until Sunrise closes camp after saving")
+	camp.request_rest()
+	camp.request_exit()
+	var fade_down:=false
+	var pre_black:=false
+	var restored_black:=false
+	var fade_up:=false
+	var invalid_change:=false
+	var first_change:=false
+	var checked_black:=false
+	var until:=Time.get_ticks_msec()+4000
+	while Time.get_ticks_msec()<until and is_instance_valid(camp):
+		var opacity:float=camp.fade.color.a
+		var changed:bool=demo.run.minutes!=old_time
+		if not changed and opacity>.05 and opacity<.95: fade_down=true
+		if not changed and opacity>=.999: pre_black=true
+		if opacity>=.999 and not checked_black and DisplayServer.get_name()!="headless":
+			checked_black=true
+			await RenderingServer.frame_post_draw
+			var shot:Image=root.get_texture().get_image()
+			var mean:=0.
+			var samples:=0
+			for y in range(0,shot.get_height(),12):
+				for x in range(0,shot.get_width(),12):
+					mean+=shot.get_pixel(x,y).get_luminance()
+					samples+=1
+			check(mean/maxi(samples,1)<.01,"Actual field rest blackout obscures the rendered scene and HUD")
+			if not OS.get_cmdline_user_args().is_empty(): shot.save_png(OS.get_cmdline_user_args()[0].path_join("field-rest-black.png"))
+		if not changed and (demo.run.hp!=old_hp or demo.run.stamina!=old_stamina): invalid_change=true
+		if changed and not first_change:
+			first_change=true
+			if opacity<.999: invalid_change=true
+		if changed and opacity>=.999 and demo.run.hp==100 and demo.run.stamina==100.: restored_black=true
+		if changed and opacity>.05 and opacity<.95 and not camp.scene_visible: fade_up=true
+		await process_frame
+	check(fade_down and pre_black and restored_black and fade_up and not invalid_change,"Overland sleep restores health, stamina and dawn only at full black, then reveals world travel")
+	check(await _wait_camp(demo,false) and demo.status.is_empty() and demo.notice_time==0.,"Rest Until Sunrise closes camp after saving, without a success popup")
+	if DisplayServer.get_name()!="headless" and not OS.get_cmdline_user_args().is_empty():
+		await process_frame
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png(OS.get_cmdline_user_args()[0].path_join("field-rest-dawn.png"))
 	var saved:Dictionary=demo.store.load_slot(1)
 	check(saved.minutes==3240. and saved.last_rest==3240. and saved.hp==100 and saved.stamina==100.,"Sleep advances to next 06:00, replenishes physiology and checkpoints")
 	check(demo.date_hud.visible and demo.date_hud.text=="Day 3   |   Wednesday, 23 February","Sunrise immediately updates calendar HUD")

@@ -18,11 +18,13 @@ uniform vec4 fixtures[8];
 uniform vec3 fixture_grounds[8];
 uniform float saturation=1.;
 uniform float wear=1.;
-// Floor one only: light landing xy, shaft radius, roof-axis northward rise.
+// Floor one only: light landing xy, shaft radius, fixed aperture Y offset.
 uniform int roof_count=0;
 uniform vec4 roof_fissures[3];
 uniform float roof_slants[3];
 uniform float roof_daylight=0.;
+uniform float roof_height=176.;
+uniform float roof_scatter_strength=.32;
 uniform float roof_light_radius=360.;
 uniform float roof_light_height=30.;
 uniform int roof_puddle_count=0;
@@ -221,6 +223,29 @@ float barrier_light(vec2 world, vec2 source) {
 		if (halo>0.) rim=max(rim,halo*smoothstep(0.,10.,facing)*soft_visibility(source,boundary,-1,-1,vec2(39.,0.))*actor_visibility(source,boundary,-1,vec2(39.,0.)));
 	}
 	return rim;
+}
+
+// A finite tilted cylinder: the projected-camera ray at elevation z is
+// mix(world,eye,z/eye_height), and the shaft centre is p+axis*z/roof_height.
+// Integrate only the actual segment in front of the current material. No
+// normalized projected direction (which degenerates when looking straight
+// down a beam), virtual apex, forced compass direction or extrapolation.
+float shaft_chord(vec2 origin, vec2 travel, float radius, float lower, float ray_length) {
+	float m=dot(travel,travel);
+	float lo=lower, hi=1.;
+	if (m<.0001) {
+		if (dot(origin,origin)>=radius*radius) return 0.;
+	} else {
+		float nearest=-dot(origin,travel)/m;
+		vec2 gap=origin+travel*nearest;
+		float remaining=radius*radius-dot(gap,gap);
+		if (remaining<=0.) return 0.;
+		float half_span=sqrt(remaining/m);
+		lo=max(lo,nearest-half_span);
+		hi=min(hi,nearest+half_span);
+	}
+	float distance_in_shaft=max(0.,hi-lo)*ray_length;
+	return 1.-exp2(-distance_in_shaft*.065);
 }
 
 vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_size, vec2 world, vec2 lamp_gap) {
@@ -459,45 +484,31 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		}
 		amount+=roof_wear;
 	}
-	// Project the axis from the actual ground point toward a roof opening.
-	// Its virtual upper endpoint lies close to the same eye plane as the
-	// projected masonry. Extrapolate past that endpoint to the screen edge,
-	// rather than stopping the visible shaft at an arbitrary screen height.
-	if (roof_daylight>0.) for (int i=0;i<3 && i<roof_count;i++) {
-		vec4 fissure=roof_fissures[i];
-		// Fade only the visible dust shaft when its landing lies beyond the
-		// camera crop; the physical white light is still active off screen.
-		vec2 view_center=camera+1./pixel_size;
-		vec2 view_half=vec2(span)/pixel_size;
-		vec2 outside=abs(fissure.xy-view_center)-view_half;
-		float crop_fade=1.-smoothstep(8.,40.,max(outside.x,outside.y));
-		if (crop_fade<=0.) continue;
-		vec2 roof_ground=fissure.xy+vec2(roof_slants[i],-fissure.w);
-		float roof_height=eye_height*.89;
-		float factor=max(.08,1.-roof_height/eye_height);
-		vec2 apex=perspective ? eye+(roof_ground-eye)/factor : roof_ground;
-		vec2 axis=apex-fissure.xy;
-		// Always lead upward out of the picture, even when the camera
-		// moves beyond the projected opening, but retain parallax in X.
-		axis.y=min(axis.y,-max(170.,abs(axis.x)*.70));
-		axis.x=clamp(axis.x,axis.y*.40,-axis.y*.40);
-		vec2 direction=normalize(axis);
-		vec2 side=vec2(-direction.y,direction.x);
-		vec2 local=world-fissure.xy;
-		float along=dot(local,direction);
-		if (along<=0.) continue;
-		float width=mix(fissure.z*.61,fissure.z*.40,smoothstep(0.,172.,along))+min(5.,along*.012);
-		float across=dot(local,side)/width;
-		if (abs(across)>=1.) continue;
-		float fraction=along/max(1.,length(axis));
-		float projected_height=roof_height*fraction/max(.001,factor+fraction*(1.-factor));
-		// An actual foreground wall or object can interrupt the beam.
-		if ((stone || cap || lintel || solid_prop || actor || hero || prop) && height>projected_height+5.) continue;
-		float edge=1.-smoothstep(.68,1.,abs(across));
-		float strands=max(1.-smoothstep(.09,.30,abs(across+.48)),
-			max(.90*(1.-smoothstep(.11,.33,abs(across+.02))),.62*(1.-smoothstep(.055,.20,abs(across-.59)))));
-		float floor_fade=smoothstep(1.,max(13.,fissure.z*.56),along);
-		roof_scatter=max(roof_scatter,edge*floor_fade*crop_fade*(.17+.83*strands));
+	// Trace real 3D shaft volumes through the same eye/ground rays as the
+	// projected masonry. Each of the narrower streaks follows its own
+	// fixed, parallel dust corridor in world coordinates.
+	if (roof_daylight>0. && roof_scatter_strength>0. && roof_height>0. && roof_height<eye_height && !held_flame && !ember) {
+		float visible_height=(stone || cap || lintel || solid_prop || actor || hero || prop || fixture_flame) ? height : 0.;
+		float lower=clamp(visible_height/roof_height,0.,1.);
+		if (lower<1.) for (int i=0;i<3 && i<roof_count;i++) {
+			vec4 fissure=roof_fissures[i];
+			vec2 axis=vec2(roof_slants[i],fissure.w);
+			vec2 ray_xy=(eye-world)*(roof_height/eye_height);
+			vec2 origin=world-fissure.xy;
+			vec2 travel=ray_xy-axis;
+			float radius=fissure.z*.52;
+			// Cheap segment bounds reject distant pixels before tracing.
+			vec2 other=origin+travel;
+			if (any(greaterThan(min(origin,other),vec2(radius))) || any(lessThan(max(origin,other),vec2(-radius)))) continue;
+			float ray_length=length(vec3(ray_xy,roof_height));
+			float halo=shaft_chord(origin,travel,radius,lower,ray_length);
+			if (halo<=0.) continue;
+			vec2 side=vec2(-axis.y,axis.x)/max(.001,length(axis));
+			float center=shaft_chord(origin,travel,radius*.16,lower,ray_length);
+			float left=shaft_chord(origin-side*radius*.49,travel,radius*.11,lower,ray_length);
+			float right=shaft_chord(origin+side*radius*.53,travel,radius*.09,lower,ray_length);
+			roof_scatter=max(roof_scatter,min(1.,halo*.16+center*.66+left*.40+right*.32));
+		}
 	}
 	vec3 coating=texture(weather_map,wear_uv+(stone ? vec2(.37,.21) : vec2(0.))).rgb;
 	if (projected) {
@@ -744,10 +755,6 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	// The cut has no wall response. A fading surface shows ground light
 	// only where the underlying geometry has a clear path to the lamp.
 	vec3 c = ceiling ? vec3(0.) : ink*light*recess + gloss + self_haze + flame*vec3(.12,.03,.004);
-	// A faint volumetric veil; architecture masks it rather than
-	// allowing a painted polygon to leak across projected masonry.
-	if (roof_scatter>0. && !ceiling && !held_flame && !ember)
-		c+=vec3(.21,.21,.21)*roof_scatter*roof_daylight*brightness;
 	if (ceiling) c=ink*light*cutaway;
 	if (prop || fixture_flame) {
 		// A mount can ignore its support to receive light, but the
@@ -784,6 +791,9 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 			c=max(c,vec3(1.,.72,.41)*rim*wick_power*brightness);
 		}
 	}
+	// The visible ray segment already accounts for foreground material
+	// elevation. Blend the dust after shading the underlying wall/actor.
+	if (roof_scatter>0.) c+=vec3(roof_scatter_strength)*roof_scatter*roof_daylight*brightness;
 	c = max(vec3(0.),c*1.24-mix(.028,.008,hero_self_lit ? clamp(brightness*wick.z*sight,0.,1.) : 0.));
 	c /= 1.+.38*c;
 	// Blend the sweep over the already lit surface. A fading white

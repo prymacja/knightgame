@@ -301,6 +301,9 @@ func rest_joints(clip:String,f:int,side:int)->Dictionary:
 	var neck_st:=torso_st+Vector2(0,-7)+fore*1.4
 	var hip_end:=Vector2(0,-4.) if sit else Vector2(0,-3.9)-gf*2.3
 	var torso_end:=hip_end+Vector2(0,-9.)+gf*(-2.2 if sit else 1.6)
+	# A seated person's weight tilts slightly toward the bracing palm;
+	# lowering that shoulder shortens the reach without floating the hand.
+	if sit: torso_end+=Vector2(0,1.)-gr*1.2-gf*.5
 	var neck_end:=torso_end+Vector2(0,-7.)+gf*(.7 if sit else 2.)+Vector2.DOWN*(0. if sit else 1.4)
 	var hip:=hip_st.lerp(hip_end,progress)
 	var torso:=torso_st.lerp(torso_end,progress)
@@ -339,6 +342,7 @@ func rest_joints(clip:String,f:int,side:int)->Dictionary:
 		legs[k]={"hip":root,"knee":knee_st.lerp(knee_end,progress),
 			"ankle":ankle_st.lerp(ankle_end,progress),"toe":toe_st.lerp(toe_end,progress)}
 		var shoulder:=torso+offset*k
+		if sit and k==-1: shoulder+=Vector2.DOWN*1.5*progress
 		var wrist_st:=torso_st+offset*k+Vector2(0,9.)+gr*k*2.
 		var elbow_st:Vector2=(torso_st+offset*k).lerp(wrist_st,.54)+gr*k*.8
 		var elbow_end:Vector2
@@ -350,8 +354,12 @@ func rest_joints(clip:String,f:int,side:int)->Dictionary:
 			wrist_end=knee_end+Vector2(0,-1.3)+gf*.35
 			elbow_end=torso_end+gr*4.4+gf*2.7+Vector2(0,5.2)
 		else:
-			wrist_end=-gf*5.2-gr*8.+Vector2(0,.8)
-			elbow_end=torso_end-gf*5.5-gr*6.8+Vector2(0,5.1)
+			wrist_end=-gf*3.8-gr*5.8+Vector2(0,.15)
+			var shoulder_end:=torso_end-offset+Vector2.DOWN*1.5
+			# Nearly straight compression-loaded arm, split into two
+			# comparable bone lengths. No long kinked forearm.
+			var axis:=shoulder_end.direction_to(wrist_end)
+			elbow_end=shoulder_end.lerp(wrist_end,.51)+axis.orthogonal()*.28
 		arms[k]={"shoulder":shoulder,"elbow":elbow_st.lerp(elbow_end,progress),
 			"wrist":wrist_st.lerp(wrist_end,progress)}
 	return {"clip":clip,"frame":f,"side":side,"fore":fore,"right":right,"flip":flip,"near":near,

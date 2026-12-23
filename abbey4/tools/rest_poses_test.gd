@@ -68,6 +68,13 @@ func run()->void:
 					var active:Dictionary=rig.j.rest_legs[1]
 					var folded:Dictionary=rig.j.rest_legs[-1]
 					check(Vector2(active.knee).y<Vector2(active.ankle).y-3. and Vector2(folded.knee).distance_to(folded.ankle)>3.,"Asymmetric raised and folded knees")
+					var arm:Dictionary=rig.j.rest_arms[-1]
+					var upper:Vector2=arm.elbow-arm.shoulder
+					var lower:Vector2=arm.wrist-arm.elbow
+					check(upper.length()<=6.3 and lower.length()<=6.3 and upper.normalized().dot(lower.normalized())>.98,"Short nearly straight, balanced left support arm")
+					var fore:Vector2=rig.j.fore*Vector2(1.,.51)
+					var right:Vector2=rig.j.right*Vector2(1.,.51)
+					check(Vector2(arm.wrist).distance_to(-fore*3.8-right*5.8+Vector2(0,.15))<.01,"Left palm planted on the real ground plane")
 			# Native transition endpoints are identical in both directions.
 			rig.render("Sit",0,heading)
 			var seated:=hash(rig.pixels.get_data())
@@ -82,6 +89,8 @@ func run()->void:
 				if s==0: transitions.blit_rect_mask(rig.pixels,rig.pixels,crop,Vector2i(f*cell.x,heading*cell.y))
 				keys[digest]=true
 				check(used_match(rig.pixels,rig.relief),"Transition aligned materials")
+				var arm:Dictionary=rig.j.rest_arms[-1]
+				check(Vector2(arm.shoulder).distance_to(arm.elbow)<=6.4 and Vector2(arm.wrist).distance_to(arm.elbow)<=6.4,"No growing support-arm segment in transition")
 				rig.render("StandUp",8-f,heading)
 				check(digest==hash(rig.pixels.get_data()),"Exact reversible native transition")
 			check(keys.size()>=7,"Readable transition contains actual distinct drawings")

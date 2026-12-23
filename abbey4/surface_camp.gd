@@ -8,6 +8,7 @@ signal dungeon_anchor_requested(index: int)
 const Rig = preload("res://wardrobe.gd")
 const Torch = preload("res://torch_flame.gd")
 const CampFlame = preload("res://camp_flame.gd")
+const CAMP_GROUND = preload("res://art/dungeon_props/camp_lit.png")
 const FONT = preload("res://interface_font.tres")
 const NATIVE := Vector2i(160,90)
 const KNIGHT_AT := Vector2i(53,58)
@@ -25,6 +26,7 @@ var elapsed := 0.
 var surface_pose_amount:=0.
 var last_tick := -1
 var transitioning := true
+var rest_transition_active:=false
 var scene_visible := false
 var scene_art: ImageTexture
 var ground: Image
@@ -90,23 +92,20 @@ static func make_ground(seed: int, clock: float) -> Image:
 		var base := image.get_pixelv(p)
 		image.set_pixelv(p,base.darkened(.26))
 		if i%3==0: image.set_pixelv(p-Vector2i(0,1),base.lightened(.10))
-	# Flat broken, charred logs and earth around the fire. No enlarged
-	# prop textures or non-native strokes are introduced.
-	for y in range(-4,5):
-		for x in range(-12,13):
-			if float(x*x)/150.+float(y*y)/22. < 1.:
-				var c := Color("211c17") if (x+y)%3==0 else Color("30261b")
-				image.set_pixelv(FIRE_AT+Vector2i(x,y),c)
-	for log in [Vector2i(-10,-2),Vector2i(-6,2),Vector2i(2,-3)]:
-		for i in 12:
-			var point: Vector2i = FIRE_AT+log+Vector2i(i,i/4 if log.y<0 else -i/3)
-			image.set_pixelv(point,Color("59402b"))
-			image.set_pixelv(point+Vector2i(0,1),Color("30231a"))
-			if i%4!=3: image.set_pixelv(point-Vector2i(0,1),Color("906540"))
-			if i in [3,7,10]: image.set_pixelv(point+Vector2i(0,1),Color("ac6035"))
-	for y in range(-2,3):
-		for x in range(-7,8):
-			if rng.randf()<.33: image.set_pixelv(FIRE_AT+Vector2i(x,y),Color("a6512b") if x%3!=0 else Color("d3863d"))
+	# Reuse the complete native production campsite decal, including
+	# stones, both bedrolls and scattered debris, at the same hearth
+	# pivot and pixel pitch as the dungeon. Composite before enlarging
+	# the entire surface scene together.
+	var camp:=camp_ground_art(clock)
+	var origin:=camp_ground_origin()
+	for y in camp.get_height():
+		for x in camp.get_width():
+			var pixel:=camp.get_pixel(x,y)
+			var at:=origin+Vector2i(x,y)
+			# Copy opaque authored texels exactly. Image.blend_rect's integer
+			# approximation otherwise darkens every opaque color one step.
+			if pixel.a>=.999: image.set_pixelv(at,pixel)
+			elif pixel.a>0.: image.set_pixelv(at,image.get_pixelv(at).blend(pixel))
 	# Contact shadow: native, short, under the knight's boots.
 	for y in range(-1,3):
 		for x in range(-9,10):
@@ -115,13 +114,35 @@ static func make_ground(seed: int, clock: float) -> Image:
 				image.set_pixelv(p,image.get_pixelv(p).darkened(.39))
 	return image
 
+static func camp_ground_origin()->Vector2i:
+	return FIRE_AT-Vector2i(CAMP_GROUND.get_size())/2
+
+static func camp_ground_art(clock:float)->Image:
+	var image:=CAMP_GROUND.get_image().duplicate() as Image
+	var center:=Vector2(image.get_size())*.5
+	var hour:=fposmod(clock,1440.)/60.
+	var daylight:=hour>=6. and hour<18.
+	var ambient:=Color(.90,.90,.86) if daylight else Color(.77,.80,.72)
+	var lit:=Color(1.22,1.06,.80)
+	for y in image.get_height():
+		for x in image.get_width():
+			var c:=image.get_pixel(x,y)
+			if c.a<=0.: continue
+			var distance:=Vector2(x,y).distance_to(center-Vector2(0,5))
+			var heat:=clampf(1.-distance/67.,0.,1.)
+			var dither:=float((x%2)*2+(y%2))*.25
+			heat=floorf(heat*4.+dither)/4.
+			var tone:=ambient.lerp(lit,heat)
+			image.set_pixel(x,y,Color(clampf(c.r*tone.r+.045*heat,0.,1.),clampf(c.g*tone.g+.018*heat,0.,1.),clampf(c.b*tone.b,0.,1.),c.a))
+	return image
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	if dungeon_stage==null:
 		ground=make_ground(seed_value,minutes)
-		flame_image=CampFlame.ATLAS.get_image()
+		flame_image=CampFlame.texture().get_image()
 		spark_image=Torch.SPARKS.get_image()
 		var image:=render_native_frame(0.)
 		scene_art=ImageTexture.create_from_image(image)
@@ -259,7 +280,56 @@ func refresh_dungeon_buttons() -> void:
 	dungeon_buttons.potion.disabled=dungeon_host.run.get("potion",0)<=0 or dungeon_stage.hp>=100
 
 func request_rest() -> void:
-	if not transitioning: rest_requested.emit()
+	if transitioning: return
+	transitioning=true
+	rest_transition_active=true
+	fade.mouse_filter=Control.MOUSE_FILTER_STOP
+	exit_button.disabled=true
+	rest_button.disabled=true
+	message.hide()
+	var tween:=create_tween()
+	tween.tween_property(fade,"color:a",1.,.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	# Hold at full black before regenerating/checkpointing. No physiology
+	# or date changes are visible during the first half of the fade.
+	tween.tween_interval(.12)
+	tween.tween_callback(rest_requested.emit)
+
+func rest_is_black()->bool:
+	return transitioning and rest_transition_active and is_instance_valid(fade) and fade.color.a>=.999
+
+func finish_rest(success:bool)->void:
+	if not rest_is_black(): return
+	rest_transition_active=false
+	var tween:=create_tween()
+	if not success:
+		# The host rolled back the failed checkpoint. Return to this same
+		# seated menu, permit another attempt, and show its local error.
+		tween.tween_property(fade,"color:a",0.,.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tween.tween_callback(func():
+			transitioning=false
+			fade.mouse_filter=Control.MOUSE_FILTER_IGNORE
+			exit_button.disabled=false
+			rest_button.disabled=false
+			rest_button.grab_focus())
+		return
+	title_label.hide()
+	menu.hide()
+	tween.tween_interval(.16)
+	if dungeon_stage!=null:
+		# Resume ordinary camera distance while the restored knight stands.
+		# Health, stamina and daylight have already changed in darkness.
+		tween.tween_method(dungeon_stage.set_camp_zoom,1.,0.,.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tween.parallel().tween_property(fade,"color:a",0.,.72).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tween.tween_callback(dungeon_stage.end_camp_view)
+	else:
+		# The world stage remains suspended underneath. Hide the close-up
+		# while black, then reveal the exact saved travel position at dawn.
+		tween.tween_callback(func():
+			surface_pose_amount=0.
+			scene_visible=false
+			queue_redraw())
+		tween.tween_property(fade,"color:a",0.,.64).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_callback(exited.emit)
 
 func request_exit() -> void:
 	if transitioning: return
@@ -341,7 +411,7 @@ func _light_knight(image:Image)->void:
 
 func render_native_frame(clock:float)->Image:
 	if ground==null: ground=make_ground(seed_value,minutes)
-	if flame_image==null: flame_image=CampFlame.ATLAS.get_image()
+	if flame_image==null: flame_image=CampFlame.texture().get_image()
 	if spark_image==null: spark_image=Torch.SPARKS.get_image()
 	var result:=ground.duplicate() as Image
 	result.resize(NATIVE.x*2,NATIVE.y*2,Image.INTERPOLATE_NEAREST)

@@ -123,7 +123,9 @@ func run()->void:
 	await process_frame
 	check(demo.run.fuel==1 and inv.condition_of("lantern")==.1,"locked inventory rejects gesture")
 	flow.equipment.hide()
+	demo.status=""
 	check(demo.refill_lantern() and inv.condition_of("lantern")==1. and demo.run.fuel==0,"camp refill callback unchanged")
+	check(demo.status.is_empty() and demo.notice_time==0.,"Lantern refill silently succeeds without a status popup")
 	demo._resume_slot(slot)
 	demo.pause_stage()
 	await process_frame

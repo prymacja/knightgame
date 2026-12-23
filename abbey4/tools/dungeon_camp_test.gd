@@ -311,8 +311,57 @@ func _test()->void:
 		await _capture("dungeon-camp-seated-mounted-lantern.png")
 		demo.surface_camp.menu.show()
 		demo.surface_camp.title_label.show()
+	# A failed rest save must return to the same seated menu at the old
+	# time and exact stage physiology, rather than regenerate for free.
+	var old_dir:String=demo.store.directory
+	var old_time:float=demo.run.minutes
+	var old_rest:float=demo.run.last_rest
+	var old_hp:float=floor_stage.hp
+	var old_stamina:float=floor_stage.stamina
+	var old_cap:float=floor_stage.stamina_cap
+	demo.store.directory=old_dir.path_join("run_1.cfg") # existing disposable file, not a writable directory
 	demo.surface_camp.rest_button.pressed.emit()
-	check(await _wait(demo,false),"Rest until sunrise exits dungeon camp after checkpoint")
+	check(await _wait(demo,true) and demo.run.minutes==old_time and demo.run.last_rest==old_rest and floor_stage.hp==old_hp and floor_stage.stamina==old_stamina and floor_stage.stamina_cap==old_cap and demo.surface_camp.message.visible and floor_stage.camp_zoom_active,"Failed dawn checkpoint fades back into the same seated camp, restoring exact physiology and clock")
+	demo.store.directory=old_dir
+	demo.surface_camp.rest_button.pressed.emit()
+	# Repeated exit/rest input is ignored during the blackout transaction.
+	demo.surface_camp.request_rest()
+	demo.surface_camp.request_exit()
+	var fade_down:=false
+	var pre_black:=false
+	var restored_black:=false
+	var fade_up:=false
+	var invalid_change:=false
+	var first_change:=false
+	var checked_black:=false
+	var until:=Time.get_ticks_msec()+4000
+	while Time.get_ticks_msec()<until and is_instance_valid(demo.surface_camp):
+		var opacity:float=demo.surface_camp.fade.color.a
+		var rest_changed:bool=demo.run.minutes!=old_time
+		if not rest_changed and opacity>.05 and opacity<.95: fade_down=true
+		if not rest_changed and opacity>=.999: pre_black=true
+		if opacity>=.999 and not checked_black and DisplayServer.get_name()!="headless":
+			checked_black=true
+			await RenderingServer.frame_post_draw
+			var shot:Image=root.get_texture().get_image()
+			var mean:=0.
+			var samples:=0
+			for y in range(0,shot.get_height(),12):
+				for x in range(0,shot.get_width(),12):
+					mean+=shot.get_pixel(x,y).get_luminance()
+					samples+=1
+			check(mean/maxi(samples,1)<.01,"Actual dungeon rest blackout obscures the rendered scene and HUD")
+			if not OS.get_cmdline_user_args().is_empty(): shot.save_png(OS.get_cmdline_user_args()[0].path_join("dungeon-rest-black.png"))
+		if not rest_changed and (floor_stage.hp!=old_hp or floor_stage.stamina!=old_stamina): invalid_change=true
+		if rest_changed and not first_change:
+			first_change=true
+			if opacity<.999: invalid_change=true
+		if rest_changed and opacity>=.999: restored_black=true
+		if rest_changed and opacity>.05 and opacity<.95: fade_up=true
+		await process_frame
+	check(fade_down and pre_black and restored_black and fade_up and not invalid_change,"Dungeon health, stamina and dawn advance only at full black between the two real fades")
+	check(await _wait(demo,false) and demo.status.is_empty() and demo.notice_time==0. and not floor_stage.camp_zoom_active and not demo.suspended,"Rest until sunrise exits the same dungeon after checkpoint, with no success popup or stranded seated phase")
+	await _capture("dungeon-rest-dawn.png")
 	var saved:Dictionary=demo.store.load_slot(1)
 	var hunger_capped:=maxf(52.,100.-maxf(0.,(float(saved.minutes)-float(saved.last_meal))/60.-10.))
 	check(saved.hp==100 and is_equal_approx(float(saved.stamina),hunger_capped) and saved.location=="floor" and saved.depth==0 and saved.floors[0].fire,"Rest persists real floor health, stamina with hunger cap and lit fire, without teleport")

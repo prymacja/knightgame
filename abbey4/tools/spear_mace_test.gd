@@ -277,7 +277,7 @@ func live()->void:
 			timings[weapon+str(alt)]=click_timing(game,weapon,alt,false)
 			if alt: click_timing(game,weapon,true,true)
 	check(timings.macefalse<timings.swordfalse and timings.macetrue>=70 and timings.macetrue>timings.swordfalse,"Mace charge must have a genuinely longer windup")
-	check(timings.spearfalse>timings.swordtrue and timings.speartrue>timings.swordfalse,"Spear timing incorrect")
+	check(timings.spearfalse==42 and timings.speartrue==40 and timings.swordfalse==42 and timings.swordtrue==29,"Spear or sword timing incorrect with the longer primary windup")
 	check(timings.torchfalse==timings.swordfalse and timings.torchtrue==timings.swordtrue,"Sword or torch timing changed")
 	print("Actual mouse timing ticks at 60Hz: ",timings)
 	var shop:=Gear.new()

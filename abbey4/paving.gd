@@ -7,6 +7,20 @@ var relief: Node2D
 # A dedicated server item is not cleared by the Node2D initial draw notification.
 # Keep the static pigment and material pages bake-once, without a second redraw.
 var paired_material_canvas:=RID()
+# The append-only blood/debris ledger has its own persistent, paired
+# CanvasItems. A hit appends only the new commands; it never redraws
+# thousands of earlier native marks unless the bounded ledger is pruned.
+var stain_pigment_canvas:=RID()
+var painted_stain_count:=-1
+var painted_stain_first:Dictionary={}
+var painted_stain_tail:Dictionary={}
+
+func _stain_canvas()->RID:
+	if not stain_pigment_canvas.is_valid():
+		stain_pigment_canvas=RenderingServer.canvas_item_create()
+		RenderingServer.canvas_item_set_parent(stain_pigment_canvas,get_canvas_item())
+		RenderingServer.canvas_item_set_default_texture_filter(stain_pigment_canvas,RenderingServer.CANVAS_ITEM_TEXTURE_FILTER_NEAREST)
+	return stain_pigment_canvas
 
 func _material_canvas()->RID:
 	if not paired_material_canvas.is_valid():
@@ -16,6 +30,9 @@ func _material_canvas()->RID:
 	return paired_material_canvas
 
 func _exit_tree()->void:
+	if stain_pigment_canvas.is_valid():
+		RenderingServer.free_rid(stain_pigment_canvas)
+		stain_pigment_canvas=RID()
 	if paired_material_canvas.is_valid():
 		RenderingServer.free_rid(paired_material_canvas)
 		paired_material_canvas=RID()
@@ -249,20 +266,30 @@ func spill(at: Vector2, axis: Vector2, large: bool, size_scale:=1.) -> void:
 func _draw() -> void:
 	if marks_only:
 		sync_blood_index()
-		# Keep the registered liquid mask cached until another hit.
 		var layer:=_material_canvas()
-		RenderingServer.canvas_item_clear(layer)
+		var pigment_layer:=_stain_canvas()
 		var base:=Color(.09,.24,.07)
-		RenderingServer.canvas_item_add_rect(layer,Rect2(0,-2000,1728,2600),base)
-		for mark in remains:
-			draw_rect(mark.rect,mark.color)
+		var size:=remains.size()
+		# Save resume, reset, or pruning invalidates old commands. The
+		# normal hit/footstep path only appends, retaining exact draw order.
+		if painted_stain_count<0 or painted_stain_count>size or (painted_stain_count>0 and (remains[0]!=painted_stain_first or remains[painted_stain_count-1]!=painted_stain_tail)):
+			RenderingServer.canvas_item_clear(layer)
+			RenderingServer.canvas_item_clear(pigment_layer)
+			RenderingServer.canvas_item_add_rect(layer,Rect2(0,-2000,1728,2600),base)
+			painted_stain_count=0
+		for i in range(painted_stain_count,size):
+			var mark:=remains[i]
 			var rect:Rect2=mark.rect
+			RenderingServer.canvas_item_add_rect(pigment_layer,rect,mark.color)
 			var wet:=base
 			if mark_is_wet(mark):
 				var seed_value:=hash(Vector2i(rect.position))
 				var tilt:=.5+.32*((seed_value&255)/127.5-1.)
 				wet=Color(clampf(rect.size.x/20.,.25,1.),tilt,.32)
 			RenderingServer.canvas_item_add_rect(layer,rect,wet)
+		painted_stain_count=size
+		painted_stain_first=remains[0] if size>0 else {}
+		painted_stain_tail=remains[-1] if size>0 else {}
 		return
 	water_rows.clear()
 	water_bins.clear()

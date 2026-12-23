@@ -4,6 +4,41 @@ extends RefCounted
 # acquire the same roof on every visit without serializing transient light.
 const LIMIT := 3
 const PUDDLE_LIMIT := 15
+# Fixed physical height of the roof aperture, above the 112-unit walls
+# and below the 224-unit perspective eye in the expedition.
+const ROOF_HEIGHT := 176.
+
+static func roof_offset(fissure:Dictionary)->Vector2:
+	return Vector2(float(fissure.slant)*.55,-float(fissure.rise)*.40)
+
+# Same camera geometry as project_wall(): a camera ray at elevation z
+# projects through ground screen coordinate world toward eye.
+static func project_shaft(fissure:Dictionary, eye:Vector2, eye_height:float, fraction:float)->Vector2:
+	var t:=clampf(fraction,0.,1.)
+	var at:=Vector2(fissure.position)+roof_offset(fissure)*t
+	return eye+(at-eye)/(1.-ROOF_HEIGHT*t/eye_height)
+
+# Independent testable 3D cylinder-ray segment. Returns the length within
+# the visible shaft, clipping top and bottom against real world heights.
+static func ray_chord(world:Vector2, eye:Vector2, eye_height:float, fissure:Dictionary, occluder_height:float=0.)->float:
+	var origin:=world-Vector2(fissure.position)
+	var travel:Vector2=(eye-world)*ROOF_HEIGHT/eye_height-roof_offset(fissure)
+	var radius:float=float(fissure.radius)*.52
+	var t_min:=clampf(occluder_height/ROOF_HEIGHT,0.,1.)
+	var m:=travel.length_squared()
+	var lo:=t_min
+	var hi:=1.
+	if m<.0001:
+		if origin.length_squared()>=radius*radius: return 0.
+	else:
+		var nearest:=-origin.dot(travel)/m
+		var gap:=(origin+travel*nearest).length_squared()
+		if gap>=radius*radius: return 0.
+		var half:=sqrt((radius*radius-gap)/m)
+		lo=maxf(lo,nearest-half)
+		hi=minf(hi,nearest+half)
+	return maxf(0.,hi-lo)*Vector3((eye.x-world.x)*ROOF_HEIGHT/eye_height,(eye.y-world.y)*ROOF_HEIGHT/eye_height,ROOF_HEIGHT).length()
+
 
 static func daylight(minutes:float)->float:
 	var hour:=fposmod(minutes,1440.)/60.

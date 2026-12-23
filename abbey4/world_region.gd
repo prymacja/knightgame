@@ -125,13 +125,19 @@ func _stamp_deck(center: Vector2, axis: Vector2, bounds: Rect2) -> void:
 				decks.set_pixelv(cell, Color.WHITE)
 
 func walkable(cell: Vector2i) -> bool:
-	if not Rect2i(Vector2i.ZERO, SIZE).has_point(cell) or solids.get_pixelv(cell).r > 0.5:
+	# Only the authored territory outline is a traversal barrier. Water,
+	# terrain, buildings, walls and props are scenery on this overview map.
+	# The separate local town/village/dungeon movement rules are untouched.
+	return Rect2i(Vector2i.ZERO, SIZE).has_point(cell) and navigation.get_pixelv(cell).r > .5
+
+func can_place_decoration(cell: Vector2i) -> bool:
+	# Keep the original editor's dry, unoccupied ground restriction distinct
+	# from movement: walking through water or architecture does not permit
+	# placing props into them.
+	if not walkable(cell) or solids.get_pixelv(cell).r > .5:
 		return false
-	var nav := navigation.get_pixelv(cell)
-	# The red channel is the playable territory and blue marks lakes.
-	# Green water cells inside that territory are rivers and may be forded,
-	# including away from bridges. Editor placement still requires dry land.
-	return nav.r > 0.5 and nav.b < 0.5
+	var nav:=navigation.get_pixelv(cell)
+	return nav.g <= .5 and nav.b <= .5
 
 func valid_arrival(world: Vector2) -> Vector2:
 	if walkable(Vector2i((world / PITCH).round())):
@@ -173,7 +179,7 @@ func edit(kind: String, cell := Vector2i.ZERO) -> bool:
 			return false
 		changed.pop_back()
 	else:
-		if not anchors.has(kind) or not walkable(cell) or navigation.get_pixelv(cell).g > 0.5:
+		if not anchors.has(kind) or not can_place_decoration(cell):
 			return false
 		changed.append({"kind": kind, "position": [cell.x, cell.y]})
 	var file := FileAccess.open(extras_path + ".tmp", FileAccess.WRITE)

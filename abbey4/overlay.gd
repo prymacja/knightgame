@@ -217,7 +217,7 @@ static func loot_marker_noise(cell:Vector2i,tick:int,seed:int)->float:
 # at the measured head height so tattering cannot shorten the shaft. Phase, starting
 # pattern, and slow glints are world-keyed, never camera- or frame-keyed.
 const LOOT_SHAFT_HEIGHT:=38 # actual opaque standing body max (8 headings, 4 Idle frames)
-const LOOT_PULSE_SECONDS:=8.5
+const LOOT_PULSE_SECONDS:=7.
 const LOOT_PULSE_HALF_WIDTH:=15.
 const LOOT_PATTERN_MASKS: Array = [
 	[0x091d16bfff, 0x4cbf59ffbf, 0x0c8ad4ffff],

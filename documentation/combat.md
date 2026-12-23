@@ -29,22 +29,27 @@ The [equipment model](equipment.md) gates new attacks and guard, and scales play
 
 ## Weapon balance and input
 
-At attack speed 1.0, excluding the configured full-extension pose hold, duration is the base attack clock. The mace may recoil earlier on contact; the charged blow is visibly held overhead before the downward head path (74 ticks with the default six-tick pose hold, compared with 34 for a regular swing). Force uses the same existing tuning multipliers; sword contact still distinguishes tip and body. Sharpness multiplies edged damage only, not knockback. The mace retains structural wear and the torch is unchanged.
+At attack speed 1.0, excluding the configured full-extension pose hold, duration is the base attack clock. The mace may recoil earlier on contact; the charged blow is visibly held overhead before the downward head path (74 ticks with the default six-tick pose hold, compared with about 40 for a regular swing). Force uses the same existing tuning multipliers; sword contact still distinguishes tip and body. Sharpness multiplies edged damage only, not knockback. The mace retains structural wear and the torch is unchanged.
 
 | Weapon / input | Duration (s) | Base damage | Base push (world units/s) |
 | --- | ---: | ---: | ---: |
-| Sword slash | 0.495 | body 1.0 / tip 0.5 | body 90.75 / tip 206.25 |
+| Sword slash | 0.585 | body 1.0 / tip 0.5 | body 90.75 / tip 206.25 |
 | Sword double-click thrust | 0.37 | 1.5 | 304 |
 | Spear thrust | 0.60 | 2.2 | 400 |
 | Spear double-click tip sweep | 0.56 | 0.7 | 330 |
-| Mace normal swing | 0.455 | 1.4 | 240 |
+| Mace normal swing | 0.545 | 1.4 | 240 |
 | Mace charged overhead | 1.12 | 4.2 (triple normal) | 420 |
 
 The wooden shield has a native plain planked front with iron boss and rivets when crest data is absent or invalid; future bandit rigs may set `look.plain_wooden_shield=true`. Front crest, edge and back poses remain intact. [Native shield and charged mace comparison](combat-polish-native.png).
 
+The LMB alternate-attack tap window is 0.30 seconds at attack speed 1.0, divided by the greater of 1 and the configured attack speed. Sword/torch and ordinary mace windup each gain 0.09 seconds to permit the longer pre-release decision; release, recovery, alternate durations and physical mask sampling are unchanged. Spear already permits this interval. RMB shield bash retains its independent 0.20-second window. A late alternate can never replace an attack that has made contact.
+
+### Hit-processing budget
+
+Closed equipment menus no longer rebuild their hidden grid or preview on equipment wear; opening refreshes authoritative inventory state. Existing floor blood pigment and material commands are retained and appended, rebuilding only when the persisted stain ledger is reset or pruned. The mace/spear head overlap tests sparse registered physical samples instead of rescanning empty pixels; charged wake ink is built only for presentation and the frozen contact cap, not for unused physics-only frames. Native gore source images prewarm asynchronously, and pigment sampling uses uniformly selected opaque native texels rather than rebuilding the entire palette for every kill. Destructible collision and immediate expedition checkpoint persistence are retained. Run `tools/combat_latency_test.gd` to check cache/refresh, physical contact/recoil, late double-click at multiple attack rates, and persisted destructible state; it reports CPU and completed-render measurements without machine-specific pass/fail latency limits.
 ## Shield bash
 
-A second right-button press following release within the same speed-adjusted 0.20-second double-tap window as weapon specials initiates a grounded bash. It requires a usable shield, sufficient stamina and no guard lock, jump or committed weapon attack. The move costs 30 stamina (God mode bypasses the cost), locks the current facing for 0.24 seconds and advances roughly 34 world units over resolved four-unit ground steps. It uses the actual existing Guard pose, not a new sprite or airborne dodge. The reticle fades in quickly and out after contact; keeping RMB down returns to ordinary guard. The bash itself is a committed move, not an invulnerable dodge or passive block; damaging hits interrupt it and preserve the ordinary knockback.
+A second right-button press following release within its own speed-adjusted 0.20-second double-tap window initiates a grounded bash. It requires a usable shield, sufficient stamina and no guard lock, jump or committed weapon attack. The move costs 30 stamina (God mode bypasses the cost), locks the current facing for 0.24 seconds and advances roughly 34 world units over resolved four-unit ground steps. It uses the actual existing Guard pose, not a new sprite or airborne dodge. The reticle fades in quickly and out after contact; keeping RMB down returns to ordinary guard. The bash itself is a committed move, not an invulnerable dodge or passive block; damaging hits interrupt it and preserve the ordinary knockback.
 
 Only living enemies within their body radius plus a five-world-unit margin of the exact native guard pixels can be pushed. The physical mask follows the movement/heading with one contact per target and rejects contacts behind the player or across obstacles. It does not damage enemy health, wear the shield, refill the barrier, trigger loot or use the sword contact mask. Buckler, wood and iron impulses are 245, 355 and 485 world units per second respectively (elite actors receive 80%); plain and heraldic versions share the same values. The existing collision/stagger and recoil presentation handle knockback. A real hit uses a brighter parry light pulse and two native golden spark bursts; a miss produces neither. Run `tools/shield_bash_test.gd` for both demos, all shield types and hands, exact contact geometry and input/reticle checks; add `-- --preview` for actual finished graphical hit/miss frames.
 

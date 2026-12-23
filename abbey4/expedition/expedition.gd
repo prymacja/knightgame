@@ -382,18 +382,26 @@ func _dungeon_camp_anchor(index:int) -> void:
 	surface_camp.request_exit()
 
 func _rest_surface_camp() -> void:
-	if not is_instance_valid(surface_camp) or surface_camp.transitioning: return
+	# The private rest signal is sent once, only after the actual camp
+	# fade has reached full black. A direct or repeated call is ignored.
+	if not is_instance_valid(surface_camp) or not surface_camp.rest_is_black(): return
 	var before:Dictionary={"minutes":run.minutes,"last_rest":run.last_rest,"hp":run.hp,"stamina":run.stamina}
+	var floor_before:Dictionary={}
+	if _in_floor(): floor_before={"hp":stage.hp,"stamina":stage.stamina,"stamina_cap":stage.stamina_cap}
 	sleep_until_dawn()
 	if not checkpoint():
 		run.merge(before,true)
 		if _in_floor():
-			stage.hp=before.hp
-			stage.stamina=before.stamina
+			stage.hp=floor_before.hp
+			stage.stamina=floor_before.stamina
+			stage.stamina_cap=floor_before.stamina_cap
+		status=""
+		_update_hud()
 		surface_camp.show_error("The expedition could not be saved. Try again.")
+		surface_camp.finish_rest(false)
 		return
 	_update_hud()
-	surface_camp.request_exit()
+	surface_camp.finish_rest(true)
 
 func _exit_surface_camp() -> void:
 	if not is_instance_valid(surface_camp): return
@@ -861,7 +869,6 @@ func refill_lantern() -> bool:
 	# Persist the real supply count and corresponding slot, including
 	# the disappearance of a final oil bottle, in the same checkpoint.
 	inventory.sync_provisions(supplies())
-	status="Lantern refilled."
 	if checkpoint(): return true
 	# Failed writes must not silently consume oil. Restore both values
 	# and the provision cell; the existing checkpoint error remains shown.
@@ -946,7 +953,8 @@ func sleep_until_dawn() -> void:
 		stage.hp = 100
 		stage.stamina = 100.
 		stage.stamina_cap = 100.
-	status = "Rested until dawn."
+	# The black-screen restoration is the feedback; no success popup.
+	status = ""
 
 func _process(delta: float) -> void:
 	if run.is_empty():

@@ -178,9 +178,11 @@ func open(gear: Gear, locked := false, supplies := {}, actions:Dictionary={}) ->
 		inventory = gear
 		inventory.changed.connect(_refresh,CONNECT_DEFERRED)
 	inventory.sync_provisions(supply_stacks)
+	# Rebuild once on open from the authoritative current inventory.
+	# Durability changes while closed must not reconstruct hidden Controls.
+	show()
 	_refresh()
 	pointer = shade.get_global_mouse_position()
-	show()
 
 func _use_supply(action:String) -> bool:
 	if view_only or not supply_actions.has(action): return false
@@ -200,6 +202,8 @@ func close() -> void:
 		closed.emit()
 
 func _refresh() -> void:
+	if not visible:
+		return
 	# Defer changed-signal rebuilding while a live drag owns a grid cell.
 	if is_instance_valid(preview):
 		refresh_pending=true

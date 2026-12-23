@@ -35,8 +35,19 @@ func _initialize()->void:
 		quit(failures)
 		return
 	var dungeon=flow.active
-	check(cursor.active_game()==dungeon,"Dungeon native style and cell size come from current floor")
+	check(cursor.active_game()==dungeon,"Dungeon style comes from current floor, with fixed HUD pointer size")
 	await probe(Vector2(640,350),"gameplay")
+	var original_distance:float=dungeon.settings.distance
+	var original_view:Vector2=dungeon.view_size
+	dungeon.settings.distance=5.
+	dungeon.zoom_distance=-1.
+	dungeon._set_distance(0.)
+	cursor._sync_shape()
+	check(dungeon.view_size.x<original_view.x and cursor.pointer_cell()==2.,"A dramatically closer dungeon camera cannot resize root mouse reticle")
+	await probe(Vector2(640,350),"gameplay-close-zoom")
+	dungeon.settings.distance=original_distance
+	dungeon.zoom_distance=-1.
+	dungeon._set_distance(0.)
 	check(not Input.use_accumulated_input,"Active combat also receives immediate mouse events")
 	# One sub-pixel physical delta must still mark active aiming with input
 	# unbatched; the exact event position drives both aim and reticle.
@@ -185,6 +196,7 @@ func probe(at:Vector2,name:String)->void:
 	check((cursor.reticle.position+cursor.reticle.scale*.5).distance_to(at)<1.,name+" no interpolation or stale mouse position")
 	check(cursor.pointer_position==at and cursor.pointer_is_visible(),name+" receives root input and shows native reticle")
 	check(root.get_node("GamePointer")==cursor,name+" uses the same singleton")
+	check(cursor.pointer_cell()==2. and cursor.reticle.scale==Vector2(2,2),name+" uses the shared native 2 logical screen pixels per cell")
 	if DisplayServer.get_name()!="headless":
 		check(Input.mouse_mode==Input.MOUSE_MODE_HIDDEN,name+" never shows the OS arrow")
 		cursor.reticle.queue_redraw()
@@ -196,5 +208,19 @@ func probe(at:Vector2,name:String)->void:
 			if cursor.pointer_style()=="Default":
 				var color:=image.get_pixelv(Vector2i(at))
 				check(color.is_equal_approx(Color("b19563")),name+" rendered the gold center atop the actual root framebuffer: "+str(color))
+				var origin:=Vector2i(cursor.reticle.position)
+				var matches:=0
+				var samples:=0
+				for y in range(-4,5):
+					for x in range(-4,5):
+						var d:=absi(x)+absi(y)
+						if d>4: continue
+						var expected:=Color("b19563") if d==0 else (Color("e1d3b1") if d==3 else Color("100f0d"))
+						for sy in 2:
+							for sx in 2:
+								var actual:=image.get_pixelv(origin+Vector2i(x*2+sx,y*2+sy))
+								samples+=1
+								matches+=int(actual.is_equal_approx(expected))
+				check(matches==samples and samples==164,name+" actual framebuffer contains every native 2x2 cell of identical 18x18 cursor (%d/%d)"%[matches,samples])
 			image.save_png(out_dir.path_join(name+".png"))
 	cursor.set_process(true)

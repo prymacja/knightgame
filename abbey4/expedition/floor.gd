@@ -379,13 +379,15 @@ func _bind_roof_fissures()->void:
 	var geometry:=PackedVector4Array()
 	var slants:=PackedFloat32Array()
 	for fissure:Dictionary in roof_fissures:
-		geometry.append(Vector4(fissure.position.x,fissure.position.y,fissure.radius,fissure.rise))
-		slants.append(float(fissure.slant))
+		var offset:Vector2=RoofFissures.roof_offset(fissure)
+		geometry.append(Vector4(fissure.position.x,fissure.position.y,fissure.radius,offset.y))
+		slants.append(offset.x)
 	while geometry.size()<RoofFissures.LIMIT:
 		geometry.append(Vector4.ZERO)
 		slants.append(0.)
 	light.set_shader_parameter("roof_fissures",geometry)
 	light.set_shader_parameter("roof_slants",slants)
+	light.set_shader_parameter("roof_height",RoofFissures.ROOF_HEIGHT)
 	light.set_shader_parameter("roof_count",roof_fissures.size())
 	var pools:=PackedVector4Array()
 	for pool:Dictionary in RoofFissures.puddles(roof_fissures):
@@ -1021,7 +1023,7 @@ func draw_prop_flame(canvas, foot: Vector2, prop: Dictionary) -> void:
 		var t:float=camp_visual_clock if camp_zoom_active else clock
 		var seed_value:=hash(Vector2i(foot))
 		var top:Vector2=(foot-Vector2(CampFlame.HEARTH)*2.).snapped(Vector2(2,2))
-		canvas.draw_prop_sprite(CampFlame.ATLAS,Rect2(top,Vector2(CampFlame.CELL)*2.),-1,Vector2.ONE,
+		canvas.draw_prop_sprite(CampFlame.texture(),Rect2(top,Vector2(CampFlame.CELL)*2.),-1,Vector2.ONE,
 			Rect2(CampFlame.source_at(t,seed_value)),true)
 		for spark in CampFlame.sparks(t,seed_value,foot):
 			canvas.draw_torch_spark(spark,-1,maxf(0.,foot.y-spark.position.y))

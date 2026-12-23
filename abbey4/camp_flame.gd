@@ -12,6 +12,13 @@ const COLS:=16
 const SPARK_OFFSETS:=[Vector2(-14,-16),Vector2(-10,-28),Vector2(-4,-36),Vector2(0,-18),Vector2(4,-30),Vector2(10,-21),Vector2(14,-12)]
 const Torch=preload("res://torch_flame.gd")
 
+# Optional test-session preview only; gameplay always uses ATLAS unless a
+# dedicated preview script explicitly supplies a candidate texture.
+static var preview_atlas:Texture2D
+
+static func texture()->Texture2D:
+	return preview_atlas if preview_atlas!=null else ATLAS
+
 static func bank_at(epoch:int,seed:int)->int:
 	# Two interleaved pairs prevent even accidental adjacent repeats.
 	return 2*posmod(hash(Vector2i(seed,epoch)),2)+posmod(epoch,2)
