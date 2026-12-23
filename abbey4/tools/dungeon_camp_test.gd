@@ -57,13 +57,14 @@ func _test()->void:
 	var flame=CampFlame.ATLAS
 	var pixels:=flame.get_image()
 	var all_frames:Dictionary={}
-	var frame_art_ok:=pixels.get_size()==Vector2i(36*32,30*48)
+	var frame_art_ok:=pixels.get_size()==Vector2i(36*16,30*8)
 	for frame in range(CampFlame.BANKS*CampFlame.BANK_LENGTH):
 		var cell:=pixels.get_region(CampFlame.rect_at(frame))
 		var box:=cell.get_used_rect()
 		var hot:=0
 		var pale:=0
 		var opaque:=0
+		var perimeter:=0
 		for y in range(cell.get_height()):
 			for x in range(cell.get_width()):
 				var c:=cell.get_pixel(x,y)
@@ -71,11 +72,15 @@ func _test()->void:
 				if c.a==0.: cell.set_pixel(x,y,Color(0,0,0,0))
 				if c.a==1.:
 					opaque+=1
+					for d in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
+						var q:Vector2i=Vector2i(x,y)+d
+						if not Rect2i(Vector2i.ZERO,CampFlame.CELL).has_point(q) or cell.get_pixelv(q).a==0.:
+							perimeter+=1
 					if c.r>.92 and c.g>.65: hot+=1
 					if c.r>.92 and c.g>.91: pale+=1
-		frame_art_ok=frame_art_ok and box.size.x>=20 and box.size.x<=30 and box.size.y>=20 and box.size.y<=30 and hot>=65 and pale<50 and opaque<box.size.x*box.size.y*.72
+		frame_art_ok=frame_art_ok and box.size.x>=21 and box.size.x<=28 and box.size.y>=22 and box.size.y<=30 and hot>=120 and pale>=10 and pale<35 and opaque<box.size.x*box.size.y*.65 and float(perimeter)/maxi(1,opaque)>.70
 		all_frames[cell.get_data()]=true
-	check(frame_art_ok and all_frames.size()>=1533,"1536 native 36x30 cells, at least 1533 distinct; ragged gaps, compact flame body and bounded hot cores")
+	check(frame_art_ok and all_frames.size()>=125,"128 native 36x30 cells, at least 125 distinct; tattered perimeter, compact ribbons and bounded hot cores")
 	var seam:=pixels.get_region(CampFlame.rect_at(0))
 	var seam_ok:=true
 	for bank in range(CampFlame.BANKS):
@@ -87,7 +92,7 @@ func _test()->void:
 				# Godot's alpha-border import may modify RGB under fully
 				# transparent pixels; visible colors must match exactly.
 				if a.a!=b.a or (a.a>0. and a!=b): seam_ok=false
-	check(seam_ok,"Every turbulence bank shares the same coherent transition frame")
+	check(seam_ok,"Every ribbon bank shares the same coherent transition frame")
 	var banks:Dictionary={}
 	var never_repeated:=true
 	var last:=-1

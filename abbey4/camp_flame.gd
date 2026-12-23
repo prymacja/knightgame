@@ -1,14 +1,14 @@
 extends RefCounted
-# Four long coherent turbulent sequences share a common seam. The selected
+# Four coherent torn-ribbon sequences share a common seam. The selected
 # bank varies deterministically by world seed and elapsed time, never
 # immediately repeating. Clock warping slightly varies the cadence.
 const ATLAS=preload("res://art/dungeon_props/camp_flame.png")
 const CELL:=Vector2i(36,30)
 const HEARTH:=Vector2i(18,26)
 const FPS:=14.
-const BANK_LENGTH:=384
+const BANK_LENGTH:=32
 const BANKS:=4
-const COLS:=32
+const COLS:=16
 const SPARK_OFFSETS:=[Vector2(-14,-16),Vector2(-10,-28),Vector2(-4,-36),Vector2(0,-18),Vector2(4,-30),Vector2(10,-21),Vector2(14,-12)]
 const Torch=preload("res://torch_flame.gd")
 

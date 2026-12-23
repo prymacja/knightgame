@@ -9,9 +9,9 @@ N=(72,48)
 ANCHOR=(36,24)
 FLAME_N=(36,30)
 FLAME_BASE=26 # hearth center at row 26; foreground embers extend ~3 rows lower
-FRAMES=384 # per bank; 27 seconds at 14fps
+FRAMES=32 # per bank; 2.3 seconds of evolving ribbons at 14fps
 BANKS=4
-COLS=32
+COLS=16
 rng=random.Random(3107)
 def xy(x,y): return (x+ANCHOR[0],y+ANCHOR[1])
 def poly(points,color): d.polygon([xy(x,y) for x,y in points],fill=color)
@@ -96,75 +96,72 @@ def build(lit):
                 point(x,y,rng.choice(['#aa542c','#d77d37','#f5b04a','#863922']) if lit else rng.choice(['#302b24','#4c4034','#716454','#302820']))
     return im
 
-# Advect multiple band-limited noise octaves upward through a broad,
-# contracting combustion volume. No independently drawn wispy limbs.
-# Each 384-frame bank shares its seam state and derivatives with the
-# others; a smooth envelope gives bank-specific chaos throughout. Any
-# bank can follow any other without a one-frame discontinuity.
-def turbulence(x,y,k,seed):
-    bank,k=divmod(k,FRAMES)
-    blend=min(1.,min(k,FRAMES-k)/16.)
-    blend=blend*blend*(3-2*blend)
-    seed+=bank*1.41*blend
-    t=k*math.tau/FRAMES
-    return (.41*math.sin(x*.48+y*.42+t*21+seed)
-            +.26*math.sin(x*.83-y*.64-t*37+seed*3.1)
-            +.17*math.sin(x*1.49+y*.98+t*59-seed)
-            +.36*math.sin(x*.28-y*.25-t*12+seed*2.7)
-            +.20*math.sin(x*.19+y*.33+t*17-seed*1.7)
-            +.09*math.sin(x*2.4-y*1.31-t*83+seed))
-
 def flame_frame(i):
+    # Draw independently flickering flame lobes in depth order. Their
+    # roots span the crossed logs in both x and ground-y coordinates,
+    # including front-facing roots below the hearth center. The thin
+    # rising tips are driven by curved turbulent ribbons, not cones.
     f=Image.new('RGBA',FLAME_N)
-    phase=(i%FRAMES)*math.tau/FRAMES
     bank,k=divmod(i,FRAMES)
-    blend=min(1.,min(k,FRAMES-k)/16.)
-    phase+=bank*.05*blend*blend*(3-2*blend)
-    # Deep orange vapor behind the front volume; shadier rear/lateral
-    # faces and luminous interior folds give real depth even at 1x.
-    palette=['94341f','c84922','ec6924','ff9231','ffb93d','ffdb68','fff1ae']
-    for y in range(FLAME_N[1]):
-        z=FLAME_BASE+2-y
-        if z<0: continue
-        taper=max(.2,1.0-z/30)
-        sway=1.5*math.sin(phase*8+z*.27)+.6*math.sin(phase*23-z*.31)
-        for x in range(FLAME_N[0]):
-            dx=x-17.5-sway*z/26
-            # Convex section creates an even, broad lower fire; faster
-            # turbulent fluctuations break its high thin silhouette.
-            spread=12.7*taper**.42
-            shape=1.16-(abs(dx)/spread)**2.1-z*.036
-            shape+=.24*math.sin(dx*.42+phase*13)*min(1,z/13)
-            shape+=.13*math.cos(dx*.78-z*.15+phase*22)*min(1,z/16)
-            variation=turbulence(x,z,i,1.9)*(.39+.018*z)
-            density=shape+variation
-            # Flame tips break and recombine, and some darker interior
-            # eddies allow glimpses of ember logs in the bottom zone.
-            if density<.10 or (z>23 and density<.27): continue
-            if z<3 and abs(dx)>6.5+(z*.6): continue
-            if z<6 and turbulence(x,z,i,4.0)>.55 and density<.75: continue
-            # Light is hottest in the thick lower core and varies in
-            # folds through the volume rather than layering linework.
-            heat=.57*density+.25*(1-z/29)+.29*turbulence(x,z,i,3.8)
-            heat-=.12*abs(dx)/max(1,spread)
-            rank=max(0,min(6,int((heat-.03)*6.5)))
-            f.putpixel((x,y),tuple(bytes.fromhex(palette[rank]))+(255,))
-    # Reject isolated lobes floating far off the body; actual independent
-    # sparks are emitted by the game. Keep ragged 1px breaks only near
-    # the edge of the connected flame envelope.
-    opaque={(x,y) for y in range(FLAME_N[1]) for x in range(FLAME_N[0]) if f.getpixel((x,y))[3]}
-    roots={p for p in opaque if p[1]>=FLAME_BASE-3}
-    seen=set(roots); queue=list(roots)
-    while queue:
-        x,y=queue.pop()
-        for dx in (-1,0,1):
-            for dy in (-1,0,1):
-                q=(x+dx,y+dy)
-                if q in opaque and q not in seen:
-                    seen.add(q); queue.append(q)
-    for x,y in opaque-seen:
-        if not any((x+dx,y+dy) in seen for dx in (-1,0,1) for dy in (-2,-1,0,1,2)):
-            f.putpixel((x,y),(0,0,0,0))
+    phase=k*math.tau/FRAMES
+    blend=min(1.,min(k,FRAMES-k)/4.)
+    blend=blend*blend*(3-2*blend)
+    # Banks share seam states. Phase variation changes both silhouette
+    # and break-up without abruptly jumping to new pixels.
+    variation=bank*.47*blend
+    def tongue(rootx, rooty, height, width, lean, seed, palette, holes=True):
+        tphase=2*phase+seed*1.73+variation*math.sin(seed*1.1)
+        lphase=phase+seed*.83
+        h=round(height+2.6*math.sin(tphase)+1.2*math.cos(2*tphase+seed)+.5*math.sin(lphase))
+        for j in range(h):
+            t=j/max(1,h-1)
+            y=rooty-j
+            if y<0 or y>=FLAME_N[1]: continue
+            mid=rootx+lean*t+math.sin(t*7+tphase)*t*2.7+math.sin(t*14-tphase)*t*1.0
+            rad=width*(1-t)**.70*(.91+.18*math.sin(t*11-tphase))
+            for x in range(max(0,math.floor(mid-rad-2)),min(FLAME_N[0],math.ceil(mid+rad+2))):
+                rel=abs(x-mid)/max(.6,rad)
+                # Corrugate edge clusters, divots and forked 1-2px ribbons.
+                # Multi-pixel serrations and scattered one-pixel flakes:
+                # holes deepen toward older tips but the glowing roots
+                # remain intact. Coherent drifting noise avoids random
+                # on/off speckle flicker.
+                wav=.29*math.sin(x*1.4+y*.74+seed+tphase)+.23*math.cos(x*.91-y*1.46+tphase*2)
+                grain=(.52*math.sin(x*1.67+y*.86+tphase*1.5+seed)+
+                       .32*math.cos(x*.72-y*1.64-tphase*2)+
+                       .16*math.sin(x*2.25+y*2.08+lphase))
+                threshold=1+wav
+                if rel>threshold:
+                    # Occasional fiery flakes separate just outside the
+                    # ribbon. Their color is cooler than the main tongue.
+                    if .38<t<.91 and rel<threshold+.55 and grain>.52:
+                        f.putpixel((x,y),tuple(bytes.fromhex(palette[1]))+(255,))
+                    continue
+                if t>.18 and rel>.50 and grain>.25: continue
+                if holes and .25<t<.92 and rel>.23 and grain>.61: continue
+                heat=(1-rel)*.75+(1-t)*.36+.09*math.sin(x*1.5+y*.79+tphase)
+                if rel>.45 and grain>.04: heat-=.15
+                # Cool reddish outer edge; yellow and white confined to
+                # narrow folds near the roots of the nearest lobes.
+                c=palette[min(len(palette)-1,max(0,int(heat*(len(palette)-.15))))]
+                if y==rooty and math.sin(x*1.87+seed+tphase)>.77: continue
+                f.putpixel((x,y),tuple(bytes.fromhex(c))+(255,))
+    rear=['75311e','a44421','d35a24','eb8432','ffad38']
+    mid=['a13a21','cf4b22','f07626','ffab38','ffcf56']
+    front=['bb4220','e96520','ff972b','ffc241','ffe080','fff2b5']
+    # Rear flames only peek between larger mid-depth tongues, then the
+    # overlapping front lobes interrupt their edges with warmer folds.
+    tongue(12,23,17,3.8,-1,1,rear)
+    tongue(23,23,18,3.9,3,2,rear)
+    tongue(17,25,23,4.6,-2,3,mid)
+    tongue(25,26,16,4.2,-1,4,mid)
+    tongue(9,26,12,3.4,1,5,mid)
+    tongue(15,28,15,4.0,1,6,front)
+    tongue(22,28,17,3.9,-1,7,front)
+    # Pinholes from charred timber and ragged discontinuities expose
+    # the actual background between the flames, not a flat dark outline.
+    for x,y in [(11,26),(12,25),(19,27),(20,28),(25,26),(26,27)]:
+        f.putpixel((x,y),(0,0,0,0))
     return f
 
 images=[build(False),build(True)]
@@ -176,7 +173,7 @@ atlas.save(ART/'camp_flame.png')
 # Preview the exact native art of three real frames, all at the same pitch.
 # A little more headroom is necessary for the new tall flame.
 sheet=Image.new('RGB',(N[0]*4+6,76),'#302b25')
-for i,k in enumerate([None,17,493,1031]):
+for i,k in enumerate([None,3,39,89]):
     pane=Image.new('RGBA',(N[0],76))
     pane.alpha_composite(images[0 if k is None else 1],(0,28))
     if k is not None: pane.alpha_composite(flames[k],(ANCHOR[0]-FLAME_N[0]//2,28+ANCHOR[1]-FLAME_BASE))

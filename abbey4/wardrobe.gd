@@ -117,6 +117,9 @@ var skin_layer := false
 var wicks := PackedVector2Array()
 # Visual flame cores by anatomical hand, independent of stable lighting anchors.
 var torch_cores: Dictionary = {}
+# Unoccluded virtual self-light points by anatomical hand (0 = backpost).
+# These illuminate only the actor material, never physical visibility rays.
+var self_light_cores: Dictionary = {}
 var attack_light := false
 var sweep_texture: ImageTexture
 # The collision mask (spark) and visible pigment have identical support;
@@ -158,6 +161,12 @@ static var head_path_cache:Dictionary={}
 # sample for a cell is separately encoded in the one-shot motion plane.
 var mace_samples:Dictionary={}
 var primary_arm_pose:Dictionary={}
+# Continuous world-space aim reflected into canonical weapon space.
+var thrust_aim:=Vector2.ZERO
+var thrust_settle:=1.
+# Reused, fixed-size part page for the continually changing held blade.
+# No per-angle sheets accumulate; body/arm/fist still use baked caches.
+var aimed_part:Parts
 var strike_grip := Vector2.ZERO
 var strike_tip := Vector2.ZERO
 var torch_angle := 0.
@@ -220,22 +229,27 @@ func equip(body: Dictionary,accessories: Array = []) -> void:
 	look.surcoat=body.get("outer","") in ["surcoat","plain_surcoat"]
 	look.plain_surcoat=body.get("outer","")=="plain_surcoat"
 
-func render(clip: String,frame: int,heading: int,clock:float=0.) -> bool:
+func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZERO,settle:=1.) -> bool:
 	# Flame time is independent of the body animation (including stationary
 	# guard, idle, and attack recovery). Other equipment ignores it.
 	var next_flame:=TorchFlame.frame_at(clock) if "torch" in [look.right_arm,look.left_arm] else 0
-	var state := [clip,frame,heading,look.hash(),next_flame,sword_tatter_percent,lantern_lit,lantern_mounted,charged_mace]
+	var directed:Vector2=aim.normalized() if clip.ends_with("Jab") and (look.left_arm in ["sword","spear"] or look.right_arm in ["sword","spear"]) else Vector2.ZERO
+	var final_settle:=clampf(settle,0.,1.) if clip.ends_with("Jab") and frame==13 and directed!=Vector2.ZERO else 1.
+	var state := [clip,frame,heading,look.hash(),next_flame,sword_tatter_percent,lantern_lit,lantern_mounted,charged_mace,directed,final_settle]
 	if state==last: return false
 	last=state
 	flame_frame=next_flame
 	wicks.clear()
 	torch_cores.clear()
+	self_light_cores.clear()
 	mounted_wick=Vector2.INF
 	# Solve handedness in one canonical pose space. Reflect the heading and
 	# reverse swing azimuth together to retain the original world-space sweep.
 	mirror=look.right_arm in SHIELDS or (look.left_arm in WEAPONS and look.right_arm not in WEAPONS) or (look.left_arm=="torch" and look.right_arm not in WEAPONS)
 	primary=look.left_arm if mirror else look.right_arm
 	secondary=look.right_arm if mirror else look.left_arm
+	thrust_aim=Vector2(-directed.x,directed.y) if mirror else directed
+	thrust_settle=final_settle
 	raised_mask=int(look.raise)
 	if mirror:
 		heading=posmod(4-heading,8)
@@ -278,6 +292,7 @@ func render(clip: String,frame: int,heading: int,clock:float=0.) -> bool:
 			sweep_pigments.flip_x()
 		for i in wicks.size(): wicks[i].x=-wicks[i].x
 		for hand in torch_cores: torch_cores[hand].x=-torch_cores[hand].x
+		for hand in self_light_cores: self_light_cores[hand].x=-self_light_cores[hand].x
 		if mounted_wick.is_finite(): mounted_wick.x=-mounted_wick.x
 	if mounted_wick.is_finite():
 		var at:=Vector2i(Vector2(ANCHOR)+mounted_wick.floor())
@@ -313,10 +328,21 @@ func pixel(p: Vector2,code: String) -> void:
 
 func part(name: String,draw: Callable,color := Color.WHITE,cloth := false) -> void:
 	var id := name+"@"+color.to_html()
-	if not sheets.has(id):
-		if sheets.size()>=48: sheets.erase(sheets.keys()[0])
-		sheets[id]=Parts.new()
-	var page: Parts=sheets[id]
+	var transient:bool=name.begins_with("heldarm1") and j.clip=="Jab" and primary in ["sword","spear"]
+	var page:Parts
+	if transient:
+		# Only the thrust weapon pixels depend on the exact mouse angle;
+		# recycle a one-part page without retaining infinitely many angles.
+		if aimed_part==null: aimed_part=Parts.new()
+		page=aimed_part
+		page.frames.clear()
+		page.cursor=Vector2i.ZERO
+		page.bottom=0
+	else:
+		if not sheets.has(id):
+			if sheets.size()>=48: sheets.erase(sheets.keys()[0])
+			sheets[id]=Parts.new()
+		page=sheets[id]
 	if not page.frames.has(key):
 		sheet.fill(Color.TRANSPARENT)
 		surface.fill(Color.TRANSPARENT)
@@ -573,7 +599,7 @@ func weapon_offset(item: String, axis: Vector2) -> Vector2:
 # the head. The triangle follows the retracting weapon as it fades.
 func _paint_thrust() -> void:
 	spark.fill(Color.TRANSPARENT)
-	if j.frame<4: return
+	if j.frame<4 or (primary in ["sword","spear"] and j.frame>=13): return
 	var axis:=strike_grip.direction_to(strike_tip)
 	var base:=strike_grip+axis*3.
 	var apex:=strike_tip+axis*7.
@@ -1048,71 +1074,69 @@ func stamp_strike_flame(center: Vector2) -> void:
 		# The moving and standing flame share the independent emissive tag.
 		surface.set_pixelv(at,TorchFlame.HOT_MATERIAL if tone=="W" else TorchFlame.TONGUE_MATERIAL)
 
-# A straight lamp post buckled to the back, close to the right shoulder.
-# Project its ground-plane offset once, then extend the shaft vertically
-# in the native picture plane. Reflections preserve the anatomical mount.
-# The cage sits on its post rather than hanging from an overhead hook.
-func mounted_post_points() -> Array[Vector2]:
+# The accessory-slot lantern hangs from a short forward bend in its
+# back-mounted post. It is the same item, and handheld art is unchanged.
+# Project the offset from the canonical anatomical forward vector; the
+# normal actor reflection preserves it for either handedness.
+func mounted_fixture() -> Dictionary:
 	var fore:Vector2=j.fore*Vector2(1.,.51)
 	var lateral:Vector2=j.right*Vector2(2.4,.9)*(-1. if mirror else 1.)
-	var hip:Vector2=j.hip
-	var shoulder:Vector2=j.torso
-	var head_pos:Vector2=j.neck
-	var back:=shoulder-fore*4.5+lateral
-	var base:=Vector2(back.x,hip.y-fore.y*4.5+lateral.y-2.).round()
+	var back:Vector2=j.torso-fore*4.5+lateral
+	var base:=Vector2(back.x,j.hip.y-fore.y*4.5+lateral.y-2.).round()
 	var collar:=Vector2(base.x,back.y-1.).round()
-	# Cage bottom is three texels below its center; keep the lamp just
-	# clear of even the tall nasal helmet while standing, walking or guarding.
-	var center:=Vector2(base.x,head_pos.y-10.).round()
-	# Keep the entire fixture rigid with the back as the knight falls.
-	# The fallen rig's neck lowers toward its hip; retain normal shaft length.
+	var center:=Vector2(base.x,j.neck.y-11.).round()
+	var angle:float=j.fallen*1.35*j.flip
 	if j.fallen>0.:
-		var rotation:float=j.fallen*1.35*j.flip
-		center.y=minf(center.y,base.y-24.)
+		center.y=minf(center.y,base.y-25.)
 		collar.y=minf(collar.y,base.y-8.)
-		collar=base+(collar-base).rotated(rotation)
-		center=base+(center-base).rotated(rotation)
-	return [base,collar,center]
+	center+=Vector2(roundf(fore.x*4.),roundf(fore.y*2.))
+	var pole:=Vector2(base.x,center.y-2.)
+	var bracket:=Vector2(center.x,center.y-5.)
+	# One rigid fixture falls with the back, rather than staying vertical
+	# or dropping the lamp; all nodes use one rotation.
+	var ends:=[base,collar,pole,bracket,center]
+	for i in range(1,ends.size()): ends[i]=(base+(ends[i]-base).rotated(angle)).round()
+	return {"base":ends[0],"collar":ends[1],"pole":ends[2],"bracket":ends[3],"center":ends[4],"angle":angle}
 
-const MOUNTED_LAMP := ["..o..",".ror.","orrro","rhahr","rgwgr","rohgr","ororo"]
-const MOUNTED_LAMP_EMPTY := ["..o..",".ror.","orrro","rbvbr","rbvbr","roror","ororo"]
+const MOUNTED_LAMP := ["...r...","..oro..",".ogoro.","rbnnnbr","roghgor","rghwgrr","roghror",".orrro.","..rnr.."]
+const MOUNTED_LAMP_EMPTY := ["...r...","..oro..",".ogoro.","rbnnnbr","rnbvbor","rbvubrr","rnbvbr.",".orrro.","..rnr.."]
 
 func draw_mounted_lantern() -> void:
-	var points:=mounted_post_points()
-	var base:=points[0]
-	var collar:=points[1]
-	var center:=points[2].round()
-	var axis:=base.direction_to(points[2])
-	var foot:=center-axis*3.
-	if lantern_lit: mounted_wick=center+Vector2(.5,.5)
-	# Plain straight iron shaft, with two native bands over a thickened
-	# leather socket; no sideways hook or redundant dangling handle.
+	var f:=mounted_fixture()
+	var base:Vector2=f.base
+	var collar:Vector2=f.collar
+	var pole:Vector2=f.pole
+	var bracket:Vector2=f.bracket
+	var center:Vector2=f.center
+	var angle:float=f.angle
+	if lantern_lit:
+		mounted_wick=center+Vector2(.5,.5)
+		self_light_cores[0]=mounted_wick
 	part("backpost"+str(mirror)+str(lantern_lit),func():
+		var lip:=Vector2.LEFT.rotated(angle)
+		# Worn buckled iron and leather base fits the old back socket.
 		stroke(base,collar,"b",2)
-		stroke(base+Vector2.LEFT,collar+Vector2.LEFT,"r")
-		stroke(base,foot,"s")
-		stroke(collar,foot,"t")
-		# Tiny brass bands identify where the pole is secured at the belt
-		# and shoulder. The face of the straight pole has sparse highlights.
+		stroke(base+lip,collar+lip,"r")
+		stroke(base,pole,"s",2)
+		stroke(collar,pole,"t")
 		pixel(base,"o")
 		pixel(collar,"o")
-		pixel(collar.lerp(foot,.65),"m")
-		pixel(foot,"o")
-		# Hooded brass lantern, directly resting on the pole. In ordinary
-		# poses this is an untouched native 5x7 stamp. During the fall, the
-		# mounted housing rotates with its post, not independently under gravity.
+		pixel(collar.lerp(pole,.58),"m")
+		# Forward bend and short drop suspend the pierced brass cage.
+		var neck:=pole.lerp(bracket,.48)+Vector2.UP.rotated(angle)
+		stroke(pole,neck,"s",2)
+		stroke(neck,bracket,"t")
+		pixel(neck,"m")
+		pixel(bracket,"o")
+		stroke(bracket,center+Vector2(0,-4).rotated(angle),"r")
 		var rows:=MOUNTED_LAMP if lantern_lit else MOUNTED_LAMP_EMPTY
-		var angle:float=j.fallen*1.35*j.flip
-		if absf(angle)<.001:
-			stamp(center,rows)
+		if absf(angle)<.001: stamp(center,rows)
 		else:
-			# Nearest inverse rasterization covers the rotated cells without
-			# cracks or interpolation at the native pixel grid.
-			for y in range(-5,6):
-				for x in range(-5,6):
+			for y in range(-6,7):
+				for x in range(-6,7):
 					var local:=Vector2i(Vector2(x,y).rotated(-angle).round())
-					if absi(local.x)>2 or absi(local.y)>3: continue
-					var code:String=rows[local.y+3][local.x+2]
+					if absi(local.x)>3 or absi(local.y)>4: continue
+					var code:String=rows[local.y+4][local.x+3]
 					if code!=".": pixel(center+Vector2(x,y),code)
 		if lantern_lit:
 			for offset in [Vector2.ZERO,Vector2.UP,Vector2.DOWN]:
@@ -1125,18 +1149,23 @@ func draw_mounted_lantern() -> void:
 # vector: that projection foreshortened the spear into a stub. Keep a
 # long narrow shaft in all three northern views. Canonical right-hand
 # north tips slightly right; render() mirrors the entire left-hand pose.
-func rest_spear_axis(fore:Vector2, sword_axis:Vector2) -> Vector2:
-	if fore.y<-.3:
-		if absf(fore.x)<.01: return Vector2(.10,-1.).normalized()*32.5
-		return fore.normalized()*33.5
-	return sword_axis
+const SWORD_STAB_LENGTH:=25. # grip to point; pommel extends 3 additional texels
+const SPEAR_STAB_LENGTH:=48.0928 # grip to point; butt extends 8 more
+func fixed_carry_axis(item:String,fore:Vector2,sword_axis:Vector2) -> Vector2:
+	var direction:=sword_axis.normalized()
+	if item=="spear" and fore.y<-.3:
+		direction=Vector2(.10,-1.).normalized() if absf(fore.x)<.01 else fore.normalized()
+	# held() applies the existing weapon multiplier. Keep the actual
+	# grip-to-tip and grip-to-butt lengths constant, not just the atlas
+	# vector before that multiplier.
+	return direction*(SPEAR_STAB_LENGTH/1.42 if item=="spear" else SWORD_STAB_LENGTH)
 
 # Keep the shoulder anchored to the ribcage and articulate the two arm
 # segments independently. The elbow moves backwards first, then the
 # forearm and upper arm unfold into one low forward line. The y
 # foreshortening affects the arm only, not the actual facing of the tip.
 # No overhead windup and no knife-like swing through the helmet.
-func low_thrust_pose(start:Vector2,rest_grip:Vector2,rest_axis:Vector2) -> Dictionary:
+func low_thrust_pose(item:String,start:Vector2,rest_grip:Vector2,rest_axis:Vector2) -> Dictionary:
 	var f:float=j.frame
 	var fore:Vector2=j.fore
 	var plan:=Vector2(fore.x,fore.y*.42)
@@ -1151,12 +1180,18 @@ func low_thrust_pose(start:Vector2,rest_grip:Vector2,rest_axis:Vector2) -> Dicti
 	var extended_elbow:=start.lerp(extended_grip,.52)+Vector2(0,.35)
 	var elbow:=rest_elbow.lerp(drawn_elbow,bend).lerp(extended_elbow,extension).lerp(rest_elbow,recovery)
 	var grip:=rest_grip.lerp(drawn_grip,bend).lerp(extended_grip,extension).lerp(rest_grip,recovery)
-	var pointed:=fore*36.16
+	var aim:=thrust_aim if thrust_aim.length_squared()>.01 else fore
+	# A sword has the same projected length it had in the carry pose.
+	# The spear retains the prior long thrust length and damage balance.
+	var pointed:=aim*(SWORD_STAB_LENGTH if item=="sword" else SPEAR_STAB_LENGTH/1.33)
 	# Rotate towards the facing rather than blending opposing vectors to
 	# zero. Once pointed forward at frame 3, the weapon retains this
 	# exact projected length through extension: only the grip advances.
-	var turn:=bend*(1.-recovery)
-	var axis:=Vector2.from_angle(lerp_angle(rest_axis.angle(),pointed.angle(),turn))*lerpf(rest_axis.length(),pointed.length(),turn)
+	# Keep the entire registered contact window (through frame 12)
+	# aimed exactly; the inactive final frame uses continuous time to
+	# rotate back to carry without changing the existing physics clock.
+	var turn:=bend if f<13. else 1.-smoothstep(0.,1.,thrust_settle)
+	var axis:=Vector2.from_angle(lerp_angle(rest_axis.angle(),pointed.angle(),turn))*pointed.length()
 	return {"elbow":elbow,"grip":grip,"axis":axis}
 
 func held(item: String,p: Vector2,axis: Vector2,far: bool, striking:=false) -> void:
@@ -1243,6 +1278,7 @@ func paint_shield(p:Vector2,item:String,far:bool) -> void:
 	# The torso-side (actual right) rim must remain visible for both the
 	# right-hand west and southwest views, regardless of exposed face.
 	var right_lip:bool=right_hand_heater() and j.fore.x>.6 and j.fore.y>=-.01
+	var east_left_lip:bool=not mirror and j.fore.x>.99
 	var width:=4 if j.fore.x>.99 or (mirror and j.fore.x<-.99) else (5 if turned or back else 6)
 	var badge:Image
 	if not back and not plain and look.crest!="" and Heraldry.resolve(look.crest)==look.crest and not (item=="wooden_shield" and plain_wooden_shield()): badge=Heraldry.design(look.crest).shield
@@ -1256,8 +1292,7 @@ func paint_shield(p:Vector2,item:String,far:bool) -> void:
 			var q:=row+Vector2(x,0)
 			# Edge pixels are never part of the painted inset. The final
 			# three-wide row still has a center texel for the field color.
-			var hidden_lip:bool=turned and not right_lip and j.fore.x>.99 and x==-half and y>0 and half>=3
-			if y==0 or (abs(x)==half and not hidden_lip):
+			if y==0 or abs(x)==half:
 				var edge:="m" if x<0 else ("t" if back else "m")
 				if y==0: edge="l" if x<0 else "m"
 				elif turned and x>0: edge="l" if y in [2,3,10] else "p"
@@ -1301,8 +1336,8 @@ func paint_shield(p:Vector2,item:String,far:bool) -> void:
 				_quartet(origin+Vector2i(q),badge,u,v,light,Heraldry.design(look.crest).dye)
 		if bevel: pixel(row+Vector2(half+1,0),"s" if y<12 else "n")
 		# Separate the near steel lip from the similarly bright cuirass.
-		if (right_lip or ((j.fore.x<-.6 or (mirror and turned)) and j.fore.y>.3)) and y>0 and y<18:
-			var lip:=-1 if right_lip or (mirror and turned) else 1
+		if (east_left_lip or right_lip or ((j.fore.x<-.6 or (mirror and turned)) and j.fore.y>.3)) and y>0 and y<18:
+			var lip:=-1 if east_left_lip or right_lip or (mirror and turned) else 1
 			pixel(row+Vector2(lip*half,0),"l" if y in [2,3,9,13] else "p")
 			pixel(row+Vector2(lip*(half+1),0),"n")
 
@@ -1330,8 +1365,8 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 	if item=="torch" and absf(j.fore.x)>.99: carry.x+=j.fore.x*3.
 	var elbow: Vector2
 	var low_jab:bool=side==1 and j.clip=="Jab" and item in ["sword","spear"]
-	if side==1 and item=="spear" and not j.cut and not raised and not cover_pose and j.clip!="Fall":
-		blade=rest_spear_axis(j.fore,blade)
+	if side==1 and item in ["sword","spear"] and not j.cut and not raised and not cover_pose and j.clip!="Fall":
+		blade=fixed_carry_axis(item,j.fore,blade)
 	if low_jab:
 		# Undo only the generic strike shoulder displacement. The body,
 		# feet, opposing shield, and existing attack timing are unchanged.
@@ -1340,8 +1375,9 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 		if northwest_heater() and not mirror: rest_grip.x=minf(rest_grip.x,j.torso.x+3.)
 		var rest_axis:Vector2=(j.fore*Vector2(1.,.51)+Vector2(0.,.86))*(26./sqrt(2.))
 		if j.side==12: rest_axis=Vector2(10.,7.5)
-		if item=="spear": rest_axis=rest_spear_axis(j.fore,rest_axis)/1.33*1.42
-		var jab:=low_thrust_pose(start,rest_grip,rest_axis)
+		rest_axis=fixed_carry_axis(item,j.fore,rest_axis)
+		if item=="spear": rest_axis*=1.42/1.33
+		var jab:=low_thrust_pose(item,start,rest_grip,rest_axis)
 		grip=jab.grip
 		elbow=jab.elbow
 		blade=jab.axis
@@ -1378,10 +1414,12 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 	if not undercoat and item in LIGHTS:
 		var light: Vector2=j.rest_hand+carry+REST_FLAME if side==1 and attack_light else flame_center(item,grip,blade)
 		var wick:=light.round()+Vector2(.5,.5)
+		var hand:=side*(-1 if mirror else 1)
+		if item=="torch" or lantern_lit:
+			self_light_cores[hand]=flame_center(item,grip,blade).round()+Vector2(.5,.5)
 		if item=="torch":
 			wicks.insert(0,wick)
-			var hand:=side*(-1 if mirror else 1)
-			torch_cores[hand]=flame_center(item,grip,blade).round()+Vector2(.5,.5)
+			torch_cores[hand]=self_light_cores[hand]
 		elif lantern_lit: wicks.append(wick)
 	var skin: Color=SKIN[look.skin]
 	var sleeve: Color=look.cloth if look.tunic else skin
@@ -1459,6 +1497,9 @@ func dress(joints: Dictionary) -> void:
 	var right_west:bool=right_hand_heater() and secondary in HEATERS and j.fore.x>.6 and j.fore.y>=-.01 and not west_rest
 	var front_l: bool=not rear and (right_west or j.shield_front or secondary in LIGHTS or j.guard)
 	var near_shield:bool=rear and j.fore.x<-.5 and secondary in SHIELDS
+	# The left-hand east bowl sits in front of the torso seam, but its
+	# supporting far arm stays at its established depth.
+	var east_bowl:bool=not mirror and j.fore.x>.99 and secondary in HEATERS and not front_l and j.clip!="Fall"
 	# The mount is on the actor's back. In south/profile views it sits
 	# behind body and weapons; north-facing views reveal its lower socket.
 	if lantern_mounted and not rear: draw_mounted_lantern()
@@ -1493,6 +1534,11 @@ func dress(joints: Dictionary) -> void:
 		else: part("tunic",func():coat("tunic"),look.cloth,true)
 	if not bare and (not plate or look.surcoat): part("belt",belt)
 	if lantern_mounted and rear: draw_mounted_lantern()
+	if east_bowl:
+		depth_layer=SHIELD_LAYER
+		var crest:String=look.crest if secondary in ["shield","wooden_shield"] and not (secondary=="wooden_shield" and plain_wooden_shield()) else ""
+		part("east front bowl"+secondary+crest,func():held(secondary,j.shield,j.blade,true))
+		depth_layer=BODY_LAYER
 	if front_r: arm(1,true,plate)
 	# A southward-facing shield carried in front of the chest is also in
 	# front of the chin/helmet wherever their silhouettes meet. Keep the

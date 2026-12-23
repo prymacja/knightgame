@@ -532,8 +532,8 @@ func spawn_random()->String:
 	return info
 
 func loot_marker_records()->Array:
-	# The marker is a discovery cue rather than a physical light. Visibility
-	# never depends on line of sight; pickup still requires a reachable path.
+	# The marker is a discovery cue rather than a physical light. It is
+	# never hidden by walls; pickup still requires a reachable path.
 	var result:Array=dropped_loot()
 	for prop:Dictionary in plan.get("props",[]):
 		if prop.kind=="explorer_remains" and prop_active(prop) and not floor_state.opened.has(prop.id) and not prop.loot.is_empty():
@@ -544,7 +544,9 @@ func loot_markers(view:Rect2)->Array:
 	var result:Array=[]
 	for drop:Dictionary in loot_marker_records():
 		if view.has_point(drop.position):
-			result.append({"id":drop.id,"position":drop.position,"rare":CorpseLoot.rare(drop.loot)})
+			# Use the same physical wall/void sight test as the dungeon renderer,
+			# not interaction range or whether the room happens to be lit.
+			result.append({"id":drop.id,"position":drop.position,"rare":CorpseLoot.rare(drop.loot),"opacity":1. if in_sight(drop.position) else .25})
 	return result
 
 func dropped_loot()->Array:

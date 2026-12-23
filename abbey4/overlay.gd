@@ -18,6 +18,13 @@ var loot_cues := Node2D.new()
 var loot_preview_layer := Node2D.new()
 var loot_art := ItemArt.new()
 var loot_prompt:Dictionary={}
+# Cache only the visible preview. The current prompt remains authoritative
+# for interaction and hover while old preview art gracefully fades away.
+var loot_preview_snapshot:Dictionary={}
+var loot_preview_items:Array=[]
+var loot_preview_progress:=0.
+var loot_preview_active:=false
+const LOOT_PREVIEW_FADE_SECONDS:=.18
 const RETICLE_FADE_SECONDS := .12
 var sword_alpha := 0.
 var guard_alpha := 0.
@@ -29,6 +36,7 @@ func _process(delta: float) -> void:
 	if game.has_method("loot_markers"):
 		loot_cues.queue_redraw()
 		loot_prompt=game.interaction_prompt()
+		_update_loot_preview(delta)
 		loot_preview_layer.queue_redraw()
 	var step := delta/RETICLE_FADE_SECONDS
 	var active: bool = game.hp>0 and not game.paused and game.phase!=game.Phase.WON
@@ -185,26 +193,31 @@ func _draw_loot_markers(target:Node2D)->void:
 	if game.paused or game.phase in [game.Phase.DEAD,game.Phase.WON] or not game.has_method("loot_markers"):
 		return
 	for marker:Dictionary in game.loot_markers(Rect2(game.camera,game.view_size).grow(18.)):
-		_draw_loot_marker(target,_native(marker.position).floor(),marker.rare)
+		_draw_loot_marker(target,_native(marker.position).floor(),marker.rare,marker.opacity)
 
-func _draw_loot_marker(target:Node2D,at:Vector2,rare:bool)->void:
+func _draw_loot_marker(target:Node2D,at:Vector2,rare:bool,opacity:float)->void:
 	var pulse:=.5+.5*sin(game.clock*3.4)
 	var radius:=lerpf(3.,5.,pulse)
 	var ink:=Color("d96245") if rare else Color("ddb65c")
 	var shadow:=Color("382013")
-	# Snap every stroke to a single native cell. The circle is projected
-	# flat to the ground and the vertical stem points to its center.
-	for y in range(-4,5):
-		for x in range(-6,7):
-			var r:=Vector2(x,float(y)/.62).length()
-			if absf(r-radius)<.83:
-				target.draw_rect(Rect2(at+Vector2(x,y),Vector2.ONE),ink)
-			elif absf(r-radius)<1.65:
-				target.draw_rect(Rect2(at+Vector2(x,y),Vector2.ONE),shadow)
 	var height:=roundi(lerpf(8.,11.,pulse))
-	for y in range(-height,1):
-		target.draw_rect(Rect2(at+Vector2(-1,y),Vector2(3,1)),shadow)
-		target.draw_rect(Rect2(at+Vector2(0,y),Vector2.ONE),ink if y<-2 else ink.lightened(.22))
+	# Snap every stroke to a single native cell. The vertical stem overrides
+	# the ring instead of double-painting its pixels (which would blend two
+	# 25%-opaque pixels at the join and make it incorrectly bright).
+	for y in range(-height,5):
+		for x in range(-6,7):
+			var color:=Color.TRANSPARENT
+			if y<=0 and absi(x)<=1:
+				color=shadow if x!=0 else (ink if y<-2 else ink.lightened(.22))
+			elif y>=-4:
+				var r:=Vector2(x,float(y)/.62).length()
+				if absf(r-radius)<.83:
+					color=ink
+				elif absf(r-radius)<1.65:
+					color=shadow
+			if color.a>0.:
+				color.a=opacity
+				target.draw_rect(Rect2(at+Vector2(x,y),Vector2.ONE),color)
 
 # Widget coordinates are screen-space for crisp text and unscaled 32×32
 # inventory art; only the stem/ground indicator is a native world sprite.
@@ -240,18 +253,46 @@ func loot_hover_geometry(name:String,mouse:Vector2)->Rect2:
 	if y+size.y>708.: y=mouse.y-size.y-6.
 	return Rect2(Vector2(clampf(mouse.x+12.,12.,1268.-size.x),clampf(y,12.,708.-size.y)).round(),size)
 
-func _draw_loot_preview()->void:
-	if game.paused or game.hp<=0 or game.phase in [game.Phase.DEAD,game.Phase.WON] or loot_prompt.is_empty() or not loot_prompt.has("loot"):
+func _clear_loot_preview()->void:
+	loot_preview_snapshot={}
+	loot_preview_items=[]
+	loot_preview_progress=0.
+	loot_preview_active=false
+	loot_preview_layer.modulate.a=0.
+
+func _update_loot_preview(delta:float)->void:
+	if game.paused or game.hp<=0 or game.phase in [game.Phase.DEAD,game.Phase.WON]:
+		_clear_loot_preview()
 		return
-	loot_art.configure(game.inventory.appearance)
-	var loot:Dictionary=loot_prompt.loot
-	var items:Array=[]
-	for id:String in loot:
-		if int(loot[id])<=0: continue
-		var icon:=loot_art.icon(id)
-		if icon!=null: items.append({"id":id,"count":int(loot[id]),"icon":icon})
-	if items.is_empty(): return
-	var at:=_screen(loot_prompt.loot_at)
+	var current:Dictionary={}
+	if loot_prompt.has("loot") and loot_prompt.has("loot_at") and not loot_prompt.loot.is_empty():
+		current={"loot_at":loot_prompt.loot_at,"loot":loot_prompt.loot}
+	# On a different nearby pile, fade the old snapshot to zero before
+	# showing the new one. On re-entry to this pile reverse the existing fade.
+	if loot_preview_snapshot.is_empty() and not current.is_empty():
+		loot_art.configure(game.inventory.appearance)
+		var items:Array=[]
+		for id:String in current.loot:
+			if int(current.loot[id])<=0: continue
+			var icon:=loot_art.icon(id)
+			if icon!=null: items.append({"id":id,"count":int(current.loot[id]),"icon":icon})
+		if not items.is_empty():
+			loot_preview_snapshot=current.duplicate(true)
+			loot_preview_items=items
+	loot_preview_active=not loot_preview_snapshot.is_empty() and current==loot_preview_snapshot
+	loot_preview_progress=move_toward(loot_preview_progress,1. if loot_preview_active else 0.,delta/LOOT_PREVIEW_FADE_SECONDS)
+	loot_preview_layer.modulate.a=smoothstep(0.,1.,loot_preview_progress)
+	if not loot_preview_active and loot_preview_progress<=0.:
+		_clear_loot_preview()
+
+func _draw_loot_preview()->void:
+	if game.paused or game.hp<=0 or game.phase in [game.Phase.DEAD,game.Phase.WON] or loot_preview_snapshot.is_empty() or loot_preview_progress<=0.:
+		return
+	var items:=loot_preview_items
+	# Cache the world anchor, not screen coordinates: camera zoom/pan stays
+	# coherent throughout fade-out.
+	var at:=_screen(loot_preview_snapshot.loot_at)
+	if not Rect2(Vector2.ZERO,game.VIEW*2.).grow(18.).has_point(at): return
 	var side_offset:=maxf(14.,8.*game.VIEW.x*2./game.view_size.x)
 	var layout:=loot_preview_geometry(at,items.size(),side_offset)
 	if layout.is_empty(): return
@@ -269,7 +310,7 @@ func _draw_loot_preview()->void:
 	# Draw the name only while the pointer lies over an actual slot. No
 	# Control nodes or input handlers: the preview never consumes attacks.
 	var mouse:Vector2=game.pointer
-	var hovered:=loot_preview_hover(layout,items,mouse) if game.mouse_in_window else ""
+	var hovered:=loot_preview_hover(layout,items,mouse) if game.mouse_in_window and loot_preview_active else ""
 	if not hovered.is_empty():
 		var label:=loot_hover_geometry(hovered,mouse)
 		target.draw_rect(label,Color("141310"))

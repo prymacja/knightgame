@@ -830,7 +830,7 @@ func _turn(tex: Texture2D, p: Vector2, facing: Vector2, clip: String, phase: flo
 		model.charged_mace=weapon=="mace" and game.swing_alt and clip.trim_prefix("Air") in ATTACK_CLIPS
 		model.look.merge(game.inventory.appearance,true)
 		model.equip(game.inventory.body,game.inventory.accessories)
-		if model.render(clip,frame,heading,game.clock) and game.has_regent and model==knight:
+		if model.render(clip,frame,heading,game.clock,facing,clampf(phase*span.y-frame,0.,1.)) and game.has_regent and model==knight:
 			var bits:=BitMap.new()
 			bits.create_from_image_alpha(model.pixels,.42)
 			giant.sheets[model.art]=bits
@@ -842,13 +842,13 @@ func _turn(tex: Texture2D, p: Vector2, facing: Vector2, clip: String, phase: flo
 				game.zoom.set_shader_parameter("crest_surface",game.surface_buffer.get_texture())
 				game.zoom.set_shader_parameter("crest_top",(p.snapped(Vector2(2,2))+position)*.5-Vector2(model.ANCHOR))
 		if model==knight and clip.trim_prefix("Air") in ATTACK_CLIPS:
-			# Align the visible ribbon to the same grid and heading as the
-			# weapon. No independent rotation toward the mouse between poses.
+			# Align the visible ribbon to the same native grid as the weapon.
+			# Jab uses exact facing; other strikes retain the authored heading.
 			var foot:=p.snapped(Vector2(2,2))
 			var corner:=foot-Vector2(model.ANCHOR)*2.
 			var fade:=1.-smoothstep(.705,1.,phase)
 			trace_top=corner
-			tracing=frame>=4 and fade>0. and not game._mace_recoiling()
+			tracing=frame>=4 and fade>0. and not game._mace_recoiling() and not (clip.ends_with("Jab") and model.primary in ["sword","spear"] and frame>=13)
 			# Sword and mace use their registered contact sweeps; a torch draws its own
 			# trailing flame inside the registered held part instead.
 			# A recovering sword still hits along its last contact arc. Keep
@@ -864,27 +864,58 @@ func _turn(tex: Texture2D, p: Vector2, facing: Vector2, clip: String, phase: flo
 # origin is always the player's ground position, not an arm or wick pose.
 # Physical emission retains the original centered, six-unit eight-sample disk.
 const BODY_LIGHT_HEIGHT := 39.
-func _bind_lamps(p: Vector2) -> void:
+# Per-actor projection uses the same authored flame core in the rig. The
+# signed depth evokes a front light (back-facing the camera can be shaded)
+# and a higher, nearly centered mounted lamp. This NEVER moves the world lamp.
+func _hero_self_lamp(foot:Vector2,hand:int,item:String,use_rig:bool) -> Vector4:
+	var fore:Vector2=game.direction.normalized()
+	if use_rig and not knight.j.is_empty():
+		fore=knight.j.fore
+		if knight.mirror: fore.x=-fore.x
+	# The comparison sprite has no modular wick. Use a matching fallback,
+	# also covering absent art without extinguishing the equipped light.
+	var native_offset:=Vector2(fore.x*10.+hand*3.,-17.+fore.y*3.)
+	if item=="torch": native_offset.y-=12.
+	if hand==0: native_offset=Vector2(0,-43.)
+	var origin:Vector2=knight.self_light_cores.get(hand,native_offset) if use_rig else native_offset
+	var core:Vector2=foot+origin*2.
+	var depth:=5.+fore.y*17. if hand!=0 else 3.
+	return Vector4(core.x,core.y,depth,1. if item=="torch" else 0.)
+
+func _bind_lamps(p: Vector2,use_rig:=true) -> void:
 	var lamps: PackedVector2Array=game.placed_lights.duplicate()
 	var carried:=Vector4.ZERO
-	# The light is an equipment property, never inferred from visible wick
-	# pixels. Occluded or missing art cannot extinguish the body emitter.
+	# The world light is solely an equipment property, never inferred from
+	# visible wick pixels. The separate hero projection follows the model.
 	var right:String=game.inventory.body.get("right_arm","")
 	var left:String=game.inventory.body.get("left_arm","")
-	var count:=int(game.inventory.is_lit(right))+int(game.inventory.is_lit(left))
+	var foot:=p.snapped(Vector2(2,2))
+	var hero_sources:=PackedVector4Array()
+	if game.inventory.is_lit(right): hero_sources.append(_hero_self_lamp(foot,1,right,use_rig))
+	if game.inventory.is_lit(left): hero_sources.append(_hero_self_lamp(foot,-1,left,use_rig))
 	if game.inventory.lantern_mounted() and game.inventory.is_lit("lantern") and right!="lantern" and left!="lantern":
-		count+=1
+		hero_sources.append(_hero_self_lamp(foot,0,"lantern",use_rig))
+	var count:=hero_sources.size()
+	var own_extra:=-1
 	if count>0:
-		var center:=p.snapped(Vector2(2,2))-Vector2(0,BODY_LIGHT_HEIGHT)
+		var center:=foot-Vector2(0,BODY_LIGHT_HEIGHT)
 		carried=Vector4(center.x,center.y,game.player.x,game.player.y)
-		# Retain the energy of a second equipped light at the same center.
+		# Retain the energy of a second equipped world light at the same
+		# center. It is not a second self-light; the hero sources own that.
 		# Placed admin lights/independent fixtures keep their own positions.
-		if count>1: lamps.append(game.player)
+		if count>1:
+			own_extra=lamps.size()
+			lamps.append(game.player)
 	game.light.set_shader_parameter("hand_lamp",carried)
 	game.light.set_shader_parameter("held_torch",right=="torch" or left=="torch")
 	game.light.set_shader_parameter("extra_count",lamps.size())
 	lamps.resize(9)
 	game.light.set_shader_parameter("extra_lamps",lamps)
+	game.light.set_shader_parameter("hero_lamp_count",count)
+	hero_sources.resize(3)
+	game.light.set_shader_parameter("hero_lamps",hero_sources)
+	game.light.set_shader_parameter("hero_sprite_foot",foot)
+	game.light.set_shader_parameter("hero_carried_extra",own_extra)
 
 # Headless checks reuse the pose transforms without issuing draw calls.
 func trace_headless() -> void:
@@ -904,7 +935,7 @@ func _draw_knight(p: Vector2) -> void:
 		_iron_knight(p)
 		_bind_lamps(p)
 		return
-	_bind_lamps(p)
+	_bind_lamps(p,false)
 	var frame := 0
 	var flip := 1 if game.direction.x >= 0 else -1
 	var stretch := 1+0.018*sin(game.clock*3.1)

@@ -804,10 +804,25 @@ func sharpen_at_camp() -> bool:
 
 func refill_lantern() -> bool:
 	if run.is_empty() or run.fuel<=0 or not inventory.can_refill_lantern(): return false
+	var previous:=inventory.condition_of("lantern")
+	var previous_status:=status
+	var previous_backpack:=inventory.backpack.duplicate()
 	run.fuel-=1
 	inventory.refill_lantern()
+	# Persist the real supply count and corresponding slot, including
+	# the disappearance of a final oil bottle, in the same checkpoint.
+	inventory.sync_provisions(supplies())
 	status="Lantern refilled."
-	return checkpoint()
+	if checkpoint(): return true
+	# Failed writes must not silently consume oil. Restore both values
+	# and the provision cell; the existing checkpoint error remains shown.
+	run.fuel+=1
+	inventory.set_condition("lantern",previous,false)
+	inventory.backpack.assign(previous_backpack)
+	status=previous_status
+	run.inventory=Store.export_inventory(inventory)
+	inventory.changed.emit()
+	return false
 
 func drink_potion() -> bool:
 	if run.is_empty() or run.get("potion",0)<=0: return false

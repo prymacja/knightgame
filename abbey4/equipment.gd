@@ -172,8 +172,8 @@ func open(gear: Gear, locked := false, supplies := {}, actions:Dictionary={}) ->
 	pointer = shade.get_global_mouse_position()
 	show()
 
-func _use_supply(action:String) -> void:
-	if view_only or not supply_actions.has(action): return
+func _use_supply(action:String) -> bool:
+	if view_only or not supply_actions.has(action): return false
 	var use:Callable=supply_actions[action]
 	if use.call():
 		if supply_actions.has("counts"):
@@ -181,6 +181,8 @@ func _use_supply(action:String) -> void:
 			supply_stacks=counts.call()
 		inventory.sync_provisions(supply_stacks)
 		_refresh()
+		return true
+	return false
 
 func close() -> void:
 	if visible:
@@ -363,6 +365,13 @@ func _drop_cell_at(point: Vector2)->ItemCell:
 	return null
 
 func _equip_drop(id:String,target:ItemCell)->bool:
+	# Oil is a run provision, not equippable gear. A drop onto the
+	# lantern is a use gesture, never a swap (even if already full).
+	if view_only: return false
+	if id=="fuel" and target.item_id=="lantern":
+		if inventory.item_at(target.destination,target.slot_index)!="lantern" or not inventory.owns("fuel") or int(supply_stacks.get("fuel",0))<=0 or not inventory.can_refill_lantern():
+			return false
+		return _use_supply("refill")
 	if inventory.move_to(id,target.destination,target.slot_index): return true
 	# A shield dropped on the weapon arm while another shield is worn
 	# naturally replaces the shield; don't require users to infer which

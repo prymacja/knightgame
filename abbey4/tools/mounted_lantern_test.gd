@@ -20,6 +20,27 @@ func hot_count(rig:Rig)->int:
 			if color.a>.5 and color.b>.99 and color.g<.08: count+=1
 	return count
 
+# Flood-fill only the fixture above the skull: an unrelated torso or shield
+# cannot accidentally connect a detached cage to the mounting stem.
+func connected_fixture(rig:Rig,f:Dictionary)->bool:
+	var start:Vector2i=Vector2i(Vector2(f.base.x,roundf(rig.j.neck.y)-6.))
+	var end:Vector2i=Vector2i(f.center)
+	if rig.mirror: start.x=-start.x-1; end.x=-end.x-1
+	start+=Rig.ANCHOR
+	end+=Rig.ANCHOR
+	var region:=Rect2i(Vector2i(mini(start.x,end.x)-5,mini(start.y,end.y)-7),Vector2i(absi(start.x-end.x)+11,absi(start.y-end.y)+8))
+	var todo:Array[Vector2i]=[start]
+	var seen:Dictionary={}
+	while not todo.is_empty():
+		var p:=todo.pop_back() as Vector2i
+		if seen.has(p) or not region.has_point(p) or rig.pixels.get_pixelv(p).a<.5: continue
+		if p==end: return true
+		seen[p]=true
+		for y in range(-1,2):
+			for x in range(-1,2):
+				if x!=0 or y!=0: todo.append(p+Vector2i(x,y))
+	return false
+
 func write_preview(rig:Rig)->void:
 	# Four rows: idle, guard, strike, extinguished idle. Heading E to NE.
 	var image:=Image.create_empty(8*72,4*72,false,Image.FORMAT_RGBA8)
@@ -80,23 +101,30 @@ func run()->void:
 					rig.render(clip,frame,heading)
 					pose_count+=1
 					var hot:=hot_count(rig)
-					var points:=rig.mounted_post_points()
+					var f:=rig.mounted_fixture()
+					var base:Vector2=f.base
+					var collar:Vector2=f.collar
+					var pole:Vector2=f.pole
+					var bracket:Vector2=f.bracket
+					var center:Vector2=f.center
 					if clip!="Fall":
-						# Every active pose projects one perfectly straight native
-						# vertical post, not a hook or displaced hanging cage.
-						if points[0].x!=points[1].x or points[1].x!=points[2].x: geometry_failures+=1
-						if points[2].y!=roundf(rig.j.neck.y-10.) or points[0].y<=points[1].y or points[1].y<=points[2].y: geometry_failures+=1
+						# The stem is vertical up to the bend, which projects
+						# forward by the exact heading-dependent native offset.
+						var fore:Vector2=rig.j.fore*Vector2(1.,.51)
+						if base.x!=collar.x or collar.x!=pole.x or center.x!=bracket.x: geometry_failures+=1
+						if center.x-base.x!=roundf(fore.x*4.) or center.y!=roundf(rig.j.neck.y-11.)+roundf(fore.y*2.): geometry_failures+=1
+						if base.y<=collar.y or collar.y<=pole.y or bracket.y>=center.y-4. or center.y>=rig.j.neck.y-7.: geometry_failures+=1
 					elif rig.j.fallen>0.:
-						# The dead pose retains a single rigid collinear object.
-						if absf((points[1]-points[0]).cross(points[2]-points[0]))>.01: geometry_failures+=1
+						# Shared rotation preserves the rigid attachment lengths
+						# within the tolerance of one texel rounded per endpoint.
+						var expected_drop:=Vector2(0,5).rotated(float(f.angle))
+						var expected_bend:=Vector2(roundf(rig.j.fore.x*4.),-3).rotated(float(f.angle))
+						if (center-bracket).distance_to(expected_drop)>1.5 or (bracket-pole).distance_to(expected_bend)>1.5: geometry_failures+=1
+						if absf((collar-base).rotated(-float(f.angle)).x)>1.5: geometry_failures+=1
 					if clip in ["Idle","Guard"]:
-						# The cage and post must have a continuous painted center
-						# line up to the skull; the final reflected texture keeps
-						# the exact native pixel centers of the canonical pose.
-						var x:=int(points[2].x)
-						if rig.mirror: x=-x-1
-						for y in range(int(points[2].y)-3,roundi(rig.j.neck.y)-4):
-							if rig.pixels.get_pixelv(Rig.ANCHOR+Vector2i(x,y)).a==0.: geometry_failures+=1
+						# Follow the exposed overhead shaft up through the bend
+						# and across the cage: there must be a painted connection.
+						if not connected_fixture(rig,f): geometry_failures+=1
 					if hot>3 or rig.pixels.get_size()!=Vector2i(144,162): failure_count+=1
 					if rig.mounted_wick.is_finite():
 						visible_mounted+=1
@@ -120,7 +148,7 @@ func run()->void:
 			rig.lantern_lit=true
 			rig.lantern_mounted=true
 	check(failure_count==0,"All native poses and both handedness modes keep correct lit/unlit material and unequip without residue")
-	check(geometry_failures==0,"All native poses retain straight collinear lamp posts with their cage directly atop; standing/guard silhouettes remain connected")
+	check(geometry_failures==0,"All native poses project the anchored forward bend, rigid mount and above-head cage; standing/guard silhouettes remain connected")
 	print("Mount pose samples: ",pose_count,", visible wick ",visible_mounted,", physically occluded wick ",occluded_mount,", geometry failures ",geometry_failures)
 	# Every helmet/portrait type and several clothing layers: hold the cage
 	# above the skull; the attached mount never replaces a garment pixel when

@@ -25,6 +25,13 @@ uniform float trail_alpha=0.;
 uniform vec2 player;
 uniform vec4 hand_lamp; // projected body center and the same player ground anchor
 uniform bool held_torch;
+// Character-local illumination, separate from the body-centred physical lamp.
+// XY = projected equipped wick, Z = signed depth toward the observer,
+// W = torch pulse selector. These sources read only the hero material tag.
+uniform int hero_lamp_count=0;
+uniform vec4 hero_lamps[3];
+uniform vec2 hero_sprite_foot;
+uniform int hero_carried_extra=-1;
 uniform int extra_count=0;
 uniform vec2 extra_lamps[9];
 uniform float cover[26];
@@ -115,6 +122,47 @@ float shine(vec3 n,vec2 to_light,float gloss,float ior) {
 	float ndh=clamp(dot(n,half_dir),0.,1.);
 	float lobe=mix(pow(ndh,8.),pow(ndh,mix(14.,55.,gloss)),.64);
 	return max(dot(n,l),0.)*lobe*fresnel*18.;
+}
+
+// A compact screen-space relief model for the native knight. Light from
+// the torch above the hand, lantern in front, or overhead backpost actually
+// reaches the nearer surfaces first. No visibility/lighting query changes
+// the world-space source, shadow rays, fixtures, or other actor materials.
+float hero_specular(vec3 n,vec3 l,float gloss,float ior) {
+	vec3 view=vec3(0.,0.,1.);
+	vec3 half_dir=normalize(l+view+vec3(.0001));
+	float f0=(ior-1.)/(ior+1.);
+	f0*=f0;
+	float fresnel=f0+(1.-f0)*pow(1.-clamp(dot(view,half_dir),0.,1.),5.);
+	float ndh=clamp(dot(n,half_dir),0.,1.);
+	float lobe=mix(pow(ndh,8.),pow(ndh,mix(14.,55.,gloss)),.64);
+	return max(dot(n,l),0.)*lobe*fresnel*18.;
+}
+
+void hero_self_light(vec2 world,vec3 n,vec3 mat,float ior,float pulse,float sight,
+		out vec3 diffuse,out vec3 gloss) {
+	diffuse=vec3(0.);
+	gloss=vec3(0.);
+	vec2 body=(world-hero_sprite_foot+vec2(0.,36.))/vec2(21.,40.);
+	vec3 normal=normalize(vec3(body+n.xy*.3,.8));
+	float energy=0.;
+	for(int k=0;k<hero_lamp_count;k++) {
+		vec4 lamp=hero_lamps[k];
+		vec3 ray=vec3(lamp.xy-world,lamp.z);
+		float gap=length(ray);
+		vec3 l=normalize(ray+vec3(.001));
+		// Close range is bright but material remains legible; the opposite
+		// side receives only modest reflected fill, not a centered glow.
+		float fall=1.-smoothstep(8.,95.,gap);
+		float incidence=mix(.22,1.3,smoothstep(-.25,.85,dot(normal,l)));
+		float power=sight*brightness*wick.z*mix(1.,pulse,lamp.w)*fall*incidence;
+		vec3 tint=vec3(1.22,.81,.45);
+		energy+=power;
+		diffuse+=tint*power;
+		gloss+=hero_specular(normal,l,mat.g,ior)*power*vec3(1.08,.72,.39);
+	}
+	diffuse+=vec3(.026,.076,.085)*smoothstep(0.,.3,energy);
+	gloss*=mix(vec3(1.),vec3(1.,.72,.33),mat.b)*mat.r*specular_strength;
 }
 
 float bayer(vec2 p) {
@@ -446,6 +494,9 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		beam*=mix(ambient,1.26,smoothstep(-.05,.95,dot(shape,L)));
 		flame*=mix(ambient,1.26,smoothstep(-.05,.95,dot(shape,F)));
 	}
+	// The emitting disk still illuminates every non-hero receiver exactly
+	// as before. On the knight, replace this one contribution only.
+	if (hero) beam=0.;
 	beam*=brightness;
 	flame*=brightness;
 	vec3 firelight = vec3(1.42,.51,.127);
@@ -465,6 +516,13 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	}
 	gloss *= mix(vec3(1.),vec3(1.,.72,.33),mat.b)*mat.r*specular_strength;
 	if (bones) gloss*=bone_opacity;
+	if (hero && hero_lamp_count>0 && !held_flame && !ember) {
+		vec3 self_diffuse;
+		vec3 self_gloss;
+		hero_self_light(world,n,mat,ior,pulse,sight,self_diffuse,self_gloss);
+		light+=self_diffuse;
+		gloss+=self_gloss;
+	}
 	if (blood>0.) {
 		// Fine ripples reflect the two actual lamps, even on a matte rug.
 		vec2 ripple=vec2(0.,-37.+115.*n.y);
@@ -506,6 +564,9 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	// Additional full-strength torches share the player falloff, wick
 	// rhythm, occlusion and material response without any fixture sprite.
 	for (int i=0;i<extra_count;i++) {
+		// The appended second carried world lamp is already represented by
+		// its own equipped hero wick. Placed lights remain ordinary sources.
+		if (hero && i==hero_carried_extra) continue;
 		vec2 center=extra_lamps[i];
 		vec3 ray=vec3(center.x-receiver.x,39.-height,center.y-receiver.y);
 		float gap=length(ray);
@@ -555,7 +616,6 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	// never rises/falls with the scene's power, flicker or occlusion.
 	// Cool tongues/embers keep their individual colors. Metal stays lit normally.
 	if (held_flame || mounted_flame) c=paper*1.65;
-	if (carrying && hero && !held_flame) c+=vec3(.48,.22,.045)*exp2(-dot(world-hand_lamp.xy,world-hand_lamp.xy)*.012);
 	if (cap) c*=1.-smoothstep(LINTEL,WALL_TOP,height);
 	if (perspective && wall_face) {
 		// Keep the foot legible, taper the high courses into darkness.

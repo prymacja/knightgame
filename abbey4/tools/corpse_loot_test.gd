@@ -112,13 +112,14 @@ func run_test()->void:
 	var body:Dictionary=stage.floor_state.corpses[id].duplicate(true)
 	check(not body.loot.is_empty() and stage.dropped_loot().any(func(p):return p.id==id),"Unsearched body exposes loot")
 	check(stage.visible_props(Rect2(body.position-Vector2(50,50),Vector2(100,100))).any(func(p):return p[1].kind=="corpse" and p[1].corpse.id==id),"Prone corpse joins actual floor render list")
-	check(stage.loot_markers(Rect2(body.position-Vector2(50,50),Vector2(100,100))).any(func(m):return m.position==body.position),"Native post-light cue is offered under the unlit knight")
+	check(stage.loot_markers(Rect2(body.position-Vector2(50,50),Vector2(100,100))).any(func(m):return m.id==id and m.opacity==1.),"Unlit but unobstructed native loot cue is fully opaque, even beyond preview distance")
 	var walls=stage.walls.duplicate()
 	var midpoint:Vector2=(stage.player+body.position)*.5
 	stage.walls.append(Rect2(midpoint-Vector2(4,4),Vector2(8,8)))
-	check(stage.loot_markers(Rect2(body.position-Vector2(50,50),Vector2(100,100))).any(func(m):return m.position==body.position),"Marker remains visible across solid masonry")
+	check(stage.loot_markers(Rect2(body.position-Vector2(50,50),Vector2(100,100))).any(func(m):return m.id==id and m.opacity==.25),"Marker remains visible across solid masonry at exactly 25% opacity")
 	check(not demo.interaction_prompt().has("loot"),"Through-wall marker does not reveal contents or grant interaction")
 	stage.walls=walls
+	check(stage.loot_markers(Rect2(body.position-Vector2(50,50),Vector2(100,100))).any(func(m):return m.id==id and m.opacity==1.),"LOS restoration returns marker to full opacity")
 	check(stage.painting.snapshot_remains().size()>=stage.painting.paving.remains.size(),"Snapshot also records freshly falling fragments")
 	var nearby:Array=demo._nearby()
 	check(not nearby.is_empty() and nearby[2].get("id","")==id,"Ctrl interaction selects corpse through reachability and nearest-target checks")
@@ -156,7 +157,30 @@ func run_test()->void:
 	check(stage.pointer==motion.position and stage.hud.loot_preview_hover(geometry,items,stage.pointer)=="Gold","Actual root mouse motion is mapped into the preview's screen-space slot")
 	for mouse:Vector2 in [Vector2(14,14),Vector2(1268,706)]:
 		check(Rect2(10,10,1260,700).encloses(stage.hud.loot_hover_geometry("Heraldic tunic",mouse)),"Hover name remains inside viewport boundaries")
+	# Drive the actual preview transition method with known time steps and
+	# live interaction prompts to avoid depending on frame rate.
+	stage.hud.set_process(false)
+	stage.hud._clear_loot_preview()
+	stage.hud.loot_prompt=prompt
+	stage.hud._update_loot_preview(.045)
+	check(stage.hud.loot_preview_active and is_equal_approx(stage.hud.loot_preview_progress,.25) and stage.hud.loot_preview_layer.modulate.a>0. and stage.hud.loot_preview_layer.modulate.a<1.,"Preview fades in gradually rather than snapping")
+	stage.hud._update_loot_preview(.135)
+	check(is_equal_approx(stage.hud.loot_preview_layer.modulate.a,1.),"Preview reaches full opacity at the end of the fade")
 	stage.player=old_player
+	stage.hud.loot_prompt=demo.interaction_prompt()
+	stage.hud._update_loot_preview(.045)
+	check(not stage.hud.loot_preview_active and stage.hud.loot_preview_snapshot.loot_at==body.position and not stage.hud.loot_preview_items.is_empty() and stage.hud.loot_preview_layer.modulate.a>0. and stage.hud.loot_preview_layer.modulate.a<1.,"Leaving preview range preserves its world anchor/content during fade-out but disables hover")
+	stage.player=body.position
+	stage.hud.loot_prompt=demo.interaction_prompt()
+	stage.hud._update_loot_preview(.045)
+	check(stage.hud.loot_preview_active and is_equal_approx(stage.hud.loot_preview_layer.modulate.a,1.),"Quick re-entry reverses an in-progress fade without flicker")
+	stage.player=old_player
+	stage.hud.loot_prompt=demo.interaction_prompt()
+	stage.hud._update_loot_preview(.18)
+	check(stage.hud.loot_preview_snapshot.is_empty() and stage.hud.loot_preview_items.is_empty() and stage.hud.loot_preview_layer.modulate.a==0.,"Fully faded preview clears cached loot")
+	stage.player=body.position
+	stage.hud.loot_prompt=demo.interaction_prompt()
+	stage.hud._update_loot_preview(.18)
 	# Physical Right Ctrl and old F cannot claim loot.
 	var keypress:=InputEventKey.new()
 	keypress.physical_keycode=KEY_F
@@ -190,6 +214,13 @@ func run_test()->void:
 	await process_frame
 	check(stage.floor_state.opened.has(id) and is_equal_approx(demo.inventory.condition_of(owned),.81) and demo.inventory.backpack.count(owned)==old_count,"Real Left Ctrl search preserves previously owned gear and condition")
 	check(demo.status=="" and not demo.interaction_prompt().has("loot"),"Successful loot shows no Found notice or stale preview")
+	stage.hud.loot_prompt=demo.interaction_prompt()
+	stage.hud._update_loot_preview(.045)
+	check(not stage.hud.loot_preview_active and not stage.hud.loot_preview_snapshot.is_empty() and stage.hud.loot_preview_layer.modulate.a>0.,"Successful claim starts a visual fade-out, without stale hover or interaction")
+	stage.hud._update_loot_preview(.18)
+	check(stage.hud.loot_preview_snapshot.is_empty() and stage.hud.loot_preview_layer.modulate.a==0.,"Claimed preview disappears completely when fading ends")
+	stage.hud.set_process(true)
+
 	var collected:=true
 	for item:String in expected:
 		collected=collected and demo.inventory.owns(item) and is_equal_approx(demo.inventory.condition_of(item),expected[item])
