@@ -56,6 +56,8 @@ Review the front, back, left, right and diagonal poses first, then inspect every
 
 The baked Penitent uses an orthographic Godot capture with separate color and surface passes. The knight's pixel plates are authored in `iron.gd`. These routes have different inputs and rebuild commands. Keep source and generated files together when changing a pose. After an import, inspect the atlas in the running game with the lantern moving across the sprite and with CRT both on and off. The recovered enemy graphical audit `tools/recovered_enemy_render.gd` captures actual registered material and scene-lit poses for both enemies in all eight headings via the real renderer. Optional `-- --preview` saves native gameplay crops and screenshots to a temporary directory.
 
+Enemy lighting now also bakes the original animated model geometry into a compact native 3D occupancy atlas. See [enemy shadow geometry](../asset_sources/enemy_shadows/README.md) for reproduction and validation.
+
 ## Modular knight
 
 Open Game Demo, start or load a run and choose Escape → Navigation → Sprite Studio. Choose a clip and heading or enable Auto turn. Drag the timeline to inspect one frame. Select None for the helmet to expose hair and beard. Choose Loincloth, no armor, no surcoat and empty hands to inspect the base. The last color button on each row opens the full picker. Save & Equip applies cosmetics and gear to the current expedition immediately. Closing without saving discards preview changes. The selected animation, turntable angle and manual arm lifts are preview controls only.

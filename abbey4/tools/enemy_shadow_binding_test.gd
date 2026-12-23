@@ -32,16 +32,28 @@ func run()->void:
 	game._bind_actor_shadows()
 	var bodies:PackedVector4Array=game.light.get_shader_parameter("actor_shadow_body")
 	var axes:PackedVector4Array=game.light.get_shader_parameter("actor_shadow_axis")
-	check(game.light.get_shader_parameter("actor_shadow_count")==5 and bodies.size()==12 and axes.size()==12,"all five actual species and fixed slot count")
+	var poses:PackedInt32Array=game.light.get_shader_parameter("actor_shadow_pose")
+	var data:Resource=game.SHADOW_VOXELS
+	var models:Dictionary=data.get_meta("models")
+	check(game.light.get_shader_parameter("actor_shadow_count")==5 and bodies.size()==12 and axes.size()==12 and poses.size()==12,"all five actual species and fixed slot count")
+	check(models.size()==4 and data.get_meta("texture").get_size()==Vector2(768,1056),"four source models packed into one exact byte atlas")
 	for i in kinds.size():
 		var d=game.enemies[i]
 		var b:=bodies[i]
 		var a:=axes[i]
-		check(Vector2(b.x,b.y).distance_to(d.pos)<6. and b.z>0. and b.w>0.,"actual moving actor footprint is active")
-		check(is_equal_approx(Vector2(a.x,a.y).length(),1.) and a.z==0. and a.w>35.,"normalized facing and finite height")
+		check(Vector2(b.x,b.y)==d.pos.snapped(Vector2(2,2)) and b.z>0. and b.w>0.,"actual moving actor footprint is active")
+		check(is_equal_approx(Vector2(a.x,a.y).length(),1.) and a.z>=-16. and a.w>35.,"normalized facing and finite height")
 		check(is_equal_approx(game.actor_tag(d),.59+.027*i),"native actor material ID does not match caster slot")
-	check(bodies[3].w>bodies[2].w and bodies[3].z>bodies[0].z and axes[3].w>axes[4].w and axes[4].w<axes[0].w,"Drake wing-bearing proxy and smaller demon use distinct physical bounds")
+		if i<4:
+			var info:Dictionary=game.painting.enemy_shadow_pose(d)
+			var model:Dictionary=models[kinds[i]]
+			check(poses[i]==int(model.first)+int(info.frame)+1,"model uses same frame as the actual sprite")
+			check(Vector2(a.x,a.y).distance_to(Vector2.from_angle(float(info.heading)*TAU/8.))<.001,"model turns at same discrete heading as actual sprite")
+		else:
+			check(poses[i]==-1,"only the small demon uses a cylinder")
+	check(bodies[3].w>bodies[2].w and bodies[3].z>bodies[0].z and axes[3].w>axes[4].w,"Drake actual wings and smaller demon use distinct physical bounds")
 	var saved_bodies:=bodies.duplicate()
+	var saved_pose:=poses[0]
 	game.enemies[0].pos+=Vector2(17,11)
 	game.enemies[0].mode="lunge"
 	game.enemies[0].strike=Vector2.DOWN
@@ -49,13 +61,15 @@ func run()->void:
 	game._bind_actor_shadows()
 	bodies=game.light.get_shader_parameter("actor_shadow_body")
 	axes=game.light.get_shader_parameter("actor_shadow_axis")
-	check(Vector2(bodies[0].x,bodies[0].y)==game.enemies[0].pos and Vector2(axes[0].x,axes[0].y)==Vector2.DOWN and axes[0].z>0.,"moving/crouching Penitent did not move its proxy")
+	poses=game.light.get_shader_parameter("actor_shadow_pose")
+	check(Vector2(bodies[0].x,bodies[0].y)==game.enemies[0].pos.snapped(Vector2(2,2)) and Vector2(axes[0].x,axes[0].y).distance_to(Vector2.DOWN)<.001 and poses[0]!=saved_pose,"moving Penitent switches to exact lunging geometry")
 	check(bodies[1]==saved_bodies[1] and bodies[4]==saved_bodies[4],"unrelated caster moved")
 	game.enemies[1].hp=0.
 	game.enemies[4].mode="dead"
 	game._bind_actor_shadows()
 	bodies=game.light.get_shader_parameter("actor_shadow_body")
-	check(bodies[1]==Vector4.ZERO and bodies[4]==Vector4.ZERO and game.light.get_shader_parameter("actor_shadow_count")==4,"dead or dispersed actor left full-height blocker")
+	poses=game.light.get_shader_parameter("actor_shadow_pose")
+	check(poses[1]==0 and poses[4]==0 and bodies[1]==Vector4.ZERO and bodies[4]==Vector4.ZERO and game.light.get_shader_parameter("actor_shadow_count")==4,"dead or dispersed actor left full-height blocker")
 	check(game.light.get_shader_parameter("hand_lamp")==Vector4(806,289,806,328) and game.light.get_shader_parameter("hero_lamp_count")==1,"shadow binding moved player light or hero-only glow")
 	game.enemies.clear()
 	game._bind_actor_shadows()

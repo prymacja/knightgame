@@ -1031,7 +1031,7 @@ func _draw_dragon(d) -> void:
 	var foot: Vector2 = d.pos+Vector2(0.,2.*(src.size.y-pivot.y)*height)
 	_pose(foot,DRAGON,src,pivot.x,2.,1.,tint,height,0.,game.actor_tag(d))
 
-func _draw_turning_enemy(d) -> void:
+func turning_enemy_pose(d) -> Dictionary:
 	var facing: Vector2 = game.player-d.pos
 	if not d.cantor and d.mode in ["wind","lunge","recover"]:
 		facing = d.strike
@@ -1068,7 +1068,30 @@ func _draw_turning_enemy(d) -> void:
 			phase=0.
 	if d.hurt>.055 and d.hp>0:
 		tint = Color(2.3,1.6,1.2)
-	_turn(CHANTER if d.cantor else PENITENT,d.pos,facing,clip,phase,tint,game.actor_tag(d))
+	return {"clip":clip,"phase":phase,"facing":facing,"tint":tint}
+
+func _draw_turning_enemy(d) -> void:
+	var info:=turning_enemy_pose(d)
+	_turn(CHANTER if d.cantor else PENITENT,d.pos,info.facing,info.clip,info.phase,info.tint,game.actor_tag(d))
+
+# Match the exact current sprite frame and discrete heading, not AI approximations.
+func enemy_shadow_pose(d)->Dictionary:
+	if d.dragon:
+		var index:=dragon_frame(d)
+		var stride:int=ATLAS.get_meta("directions",ATLAS_STRIDE)
+	return {"frame":index/stride,"heading":(index%stride)*DIRECTIONS/stride}
+	if not d.creature.is_empty():
+		var sheet:=_creature_sheet(d.creature)
+		if sheet.is_empty(): return {}
+		var info:=creature_pose(d)
+		var span:Vector2i=sheet.atlas.get_meta("clips")[info.clip]
+		return {"frame":span.x+clampi(floori(float(info.phase)*span.y),0,span.y-1),"heading":posmod(roundi(Vector2(info.facing).angle()*8./TAU),8)}
+	var info:=turning_enemy_pose(d)
+	var atlas:Resource=TURNS[CHANTER if d.cantor else PENITENT]
+	var span:Vector2i=atlas.get_meta("clips")[info.clip]
+	return {"frame":span.x+clampi(floori(float(info.phase)*span.y),0,span.y-1),"heading":posmod(roundi(Vector2(info.facing).angle()*8./TAU),8)}
+
+
 
 # Load one matched native pigment/material/anchor atlas and pre-baked
 # silhouette for each recovered creature. No old actor art is substituted.

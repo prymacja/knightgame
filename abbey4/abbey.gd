@@ -673,59 +673,44 @@ func _sync_style() -> void:
 	if chosen!="Default":
 		zoom.set_shader_parameter("origin",-painting.position*.5)
 
-# The living body's analytic proxy follows the native actor pose and physical
-# radius. It uses the SAME slot as actor_tag, so the receiving actor cannot
-# darken itself; inactive/dead slots never retain a full-height occluder.
+# Native model-derived occupancy is registered to the exact sprite frame,
+# heading and snapped ground pivot. The small black demon uses a cylinder.
+const SHADOW_VOXELS=preload("res://art/enemy_shadow_voxels.res")
 func _bind_actor_shadows() -> void:
 	var bodies:=PackedVector4Array()
 	var axes:=PackedVector4Array()
+	var poses:=PackedInt32Array()
 	bodies.resize(MAX_ENEMIES)
 	axes.resize(MAX_ENEMIES)
+	poses.resize(MAX_ENEMIES)
 	var count:=0
+	var models:Dictionary=SHADOW_VOXELS.get_meta("models")
 	for i in mini(enemies.size(),MAX_ENEMIES):
 		var d:=enemies[i]
 		if d.hp<=0. or d.mode=="dead": continue
-		var facing:=player-d.pos
-		if not d.cantor and d.mode in ["wind","lunge","recover","stagger"] and d.strike.length_squared()>.01:
-			facing=d.strike
-		if facing.length_squared()<.01: facing=Vector2(d.facing,0.)
-		if facing.length_squared()<.01: facing=Vector2.RIGHT
-		facing=facing.normalized()
-		var radii:=Vector2(d.radius*.85,d.radius*.89)
-		var bottom:=0.
-		var top:=72.
-		var center:=d.pos
-		match _enemy_sprite(d):
-			"cantor":
-				radii=Vector2(d.radius*.86,d.radius*1.04)
-				top=82.
-			"dragon":
-				radii=Vector2(d.radius*1.48,d.radius*.92)
-				top=74.
-				center-=facing*3.
-			"drake":
-				radii=Vector2(d.radius*1.58,d.radius*1.48)
-				top=98.
-				center-=facing*4.
-				if d.mode=="wind": radii.y*=1.14
-			"small_demon":
-				radii=Vector2(d.radius*1.09,d.radius*.91)
-				top=42.
-			_:
-				if d.mode=="lunge":
-					# The Penitent's leap/crouch changes the vertical blocker
-					# without a full-area sprite-sized rectangular shadow.
-					var leap_fraction:=d.leap_pose()
-					bottom=sin(leap_fraction*PI)*7.
-					top=lerpf(58.,72.,smoothstep(.3,.72,leap_fraction))+bottom
-				elif d.landing_phase>=0. and d.landing_time>0.:
-					top=lerpf(54.,72.,d.landing_pose())
-		bodies[i]=Vector4(center.x,center.y,radii.x,radii.y)
-		axes[i]=Vector4(facing.x,facing.y,bottom,top)
+		var kind:=_enemy_sprite(d)
+		var center:Vector2=d.pos.snapped(Vector2(2,2))
+		if kind=="small_demon":
+			bodies[i]=Vector4(center.x,center.y,d.radius*.95,d.radius*.95)
+			axes[i]=Vector4(1,0,0,42)
+			poses[i]=-1
+		else:
+			var info:Dictionary=painting.enemy_shadow_pose(d)
+			if not models.has(kind) or info.is_empty(): continue
+			var model:Dictionary=models[kind]
+			var frame:int=clampi(int(info.frame),0,model.bounds.size()-1)
+			var box:Array=model.bounds[frame]
+			var facing:=Vector2.from_angle(float(info.heading)*TAU/8.)
+			bodies[i]=Vector4(center.x,center.y,maxf(absf(box[0]),absf(box[3])),maxf(absf(box[1]),absf(box[4])))
+			axes[i]=Vector4(facing.x,facing.y,box[2],box[5])
+			poses[i]=int(model.first)+frame+1
 		count=i+1
 	light.set_shader_parameter("actor_shadow_count",count)
 	light.set_shader_parameter("actor_shadow_body",bodies)
 	light.set_shader_parameter("actor_shadow_axis",axes)
+	light.set_shader_parameter("actor_shadow_pose",poses)
+	light.set_shader_parameter("actor_shadow_voxels",SHADOW_VOXELS.get_meta("texture"))
+
 
 func _process(dt: float) -> void:
 	if direct_menu_display:

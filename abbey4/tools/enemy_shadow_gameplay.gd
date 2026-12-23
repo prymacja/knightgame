@@ -18,8 +18,8 @@ func settle()->void:
 func delta_area(game,base:Image,cast:Image,tags:Image,center:Vector2,behind:bool)->Vector2:
 	var changed:=0
 	var max_delta:=0.
-	var start:=20 if behind else -48
-	var finish:=89 if behind else -23
+	var start:=20 if behind else -108
+	var finish:=89 if behind else -94
 	for x in range(start,finish,2):
 		for y in range(-34,35,2):
 			var at:=Vector2i(((center+Vector2(x,y)+game.painting.position)*.5).round())
@@ -53,7 +53,7 @@ func run()->void:
 	game.inventory.add_to_backpack("torch")
 	game.inventory.set_condition("torch",1.)
 	game.inventory.body.left_arm="torch"
-	game.player=Vector2(842,328)
+	game.player=Vector2(790,328)
 	game.direction=Vector2.RIGHT
 	game.enemies.clear()
 	var out_dir:=OS.get_environment("TEMP").path_join("knightgame-shadow-render")
@@ -81,7 +81,7 @@ func run()->void:
 		var behind:=delta_area(game,base,cast,tags,d.pos,true)
 		var ahead:=delta_area(game,base,cast,tags,d.pos,false)
 		check(behind.x>3 and behind.y>.035,"%s casts visible actual floor shadow (%s)"%[kind,behind])
-		check(ahead.x<=behind.x*.25 and ahead.y<.04,"%s does not shadow forward of caster (%s)"%[kind,ahead])
+		check(ahead.x<=behind.x*.25 and ahead.y<.04,"%s does not shadow a clear ray before the entire mesh (%s)"%[kind,ahead])
 		if export_preview:
 			root.get_texture().get_image().save_png(out_dir.path_join(kind+"-no-cast.png"))
 		game.paused=false

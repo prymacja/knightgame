@@ -19,6 +19,74 @@ uniform int actor_shadow_count=0;
 uniform vec4 actor_shadow_body[12];
 uniform vec4 actor_shadow_axis[12];
 
+// 338 animated poses from the original 3D meshes, each 48x48 columns
+// and 32 vertical bits in raw RGBA8. Rotation matches the sprite heading.
+uniform sampler2D actor_shadow_voxels : filter_nearest, repeat_disable;
+uniform int actor_shadow_pose[12]; // one-based atlas ID; -1 small demon cylinder
+
+uint actor_column(ivec2 cell,int pose) {
+	if (cell.x<0 || cell.y<0 || cell.x>=48 || cell.y>=48) return 0u;
+	int index=pose-1;
+	ivec2 tile=ivec2(index%16,index/16)*48;
+	uvec4 bits=uvec4(round(texelFetch(actor_shadow_voxels,tile+cell,0)*255.));
+	return bits.r | (bits.g<<8u) | (bits.b<<16u) | (bits.a<<24u);
+}
+
+// Exact finite 2D column traversal through 3D surface voxel geometry.
+// Each column tests the entire unique height interval, so thin wing webs
+// cannot fall between ray samples. Bounds exclude unrelated pixels early.
+bool actor_mesh_hit(vec3 q,vec3 ray,vec4 body,vec4 form,int pose) {
+	vec3 lo=vec3(-body.z,-body.w,form.z);
+	vec3 hi=vec3(body.z,body.w,form.w);
+	vec3 safe=vec3(abs(ray.x)>.00001?ray.x:.00001,abs(ray.y)>.00001?ray.y:.00001,abs(ray.z)>.00001?ray.z:.00001);
+	vec3 aa=(lo-q)/safe, bb=(hi-q)/safe;
+	vec3 enter=min(aa,bb), leave=max(aa,bb);
+	float start=max(0.,max(enter.x,max(enter.y,enter.z)));
+	float finish=min(1.,min(leave.x,min(leave.y,leave.z)));
+	if (finish<=start) return false;
+	vec3 origin=(q+vec3(96.,96.,16.))*.25;
+	vec3 dir=ray*.25;
+	// Never trap a light directly inside an occupied surface voxel.
+	ivec3 source_cell=ivec3(floor(origin));
+	if (source_cell.z>=0 && source_cell.z<32 && (actor_column(source_cell.xy,pose)&(1u<<uint(source_cell.z)))!=0u) return false;
+	vec3 first=origin+dir*min(finish,start+.00001);
+	ivec2 cell=ivec2(floor(first.xy));
+	ivec2 step_dir=ivec2(dir.x>0.?1:-1,dir.y>0.?1:-1);
+	vec2 edge=vec2(cell)+vec2(dir.x>0.?1.:0.,dir.y>0.?1.:0.);
+	vec2 next=vec2(abs(dir.x)>.00001?(edge.x-origin.x)/dir.x:1e8,abs(dir.y)>.00001?(edge.y-origin.y)/dir.y:1e8);
+	vec2 delta=1./max(abs(dir.xy),vec2(.00001));
+	float cursor=start;
+	for(int s=0;s<98;s++) {
+		float stop=min(finish,min(next.x,next.y));
+		float za=origin.z+dir.z*cursor,zb=origin.z+dir.z*stop;
+		int bottom=clamp(int(floor(min(za,zb))),0,31);
+		int top=clamp(int(floor(max(za,zb))),0,31);
+		uint band=(0xffffffffu<<uint(bottom))&(0xffffffffu>>uint(31-top));
+		if ((actor_column(cell,pose)&band)!=0u) return true;
+		if (stop>=finish) break;
+		// Traverse both axes on exact corner crossings.
+		if (next.x<=stop+.000001) {cell.x+=step_dir.x; next.x+=delta.x;}
+		if (next.y<=stop+.000001) {cell.y+=step_dir.y; next.y+=delta.y;}
+		cursor=stop;
+	}
+	return false;
+}
+
+// Cylinder exception for the small black demon only. Finite height and
+// segment endpoints ensure the receiver and source remain well behaved.
+float actor_cylinder(vec3 q,vec3 ray,vec4 body,vec4 form) {
+	vec2 scaled=q.xy/body.zw, travel=ray.xy/body.zw;
+	if (dot(scaled,scaled)<1. && q.z>form.z && q.z<form.w) return 1.;
+	float aa=dot(travel,travel),bb=dot(scaled,travel),cc=dot(scaled,scaled)-1.;
+	float disc=bb*bb-aa*cc;
+	if(disc<0. || aa<.000001) return 1.;
+	float root=sqrt(disc);
+	float a=max(0.,(-bb-root)/aa),b=min(1.,(-bb+root)/aa);
+	if(b<=a) return 1.;
+	float za=q.z+ray.z*a,zb=q.z+ray.z*b;
+	return max(za,zb)<form.z || min(za,zb)>form.w ? 1.:0.;
+}
+
 // One analytic finite segment through each oriented ellipsoid, evaluated
 // once per actual light, NOT inside the 8-sample architecture visibility
 // loop. Soft angular penumbra grows away from the caster toward the floor.
@@ -36,13 +104,25 @@ float actor_visibility(vec2 src,vec2 target,int receiver_id,vec2 heights) {
 		// so a partially intersecting actor still casts the correct shadow.
 		vec2 offset=body.xy-src;
 		float along=dot(offset,ray)/length2;
-		float extent=max(body.z,body.w)+12.;
+		float extent=actor_shadow_pose[k]>0 ? length(body.zw)+4.:max(body.z,body.w)+12.;
 		vec2 nearest=offset-ray*clamp(along,0.,1.);
 		if(dot(nearest,nearest)>extent*extent) continue;
 		vec4 form=actor_shadow_axis[k];
 		vec2 side=vec2(-form.y,form.x);
 		float half_height=max(1.,(form.w-form.z)*.5);
 		float middle=(form.z+form.w)*.5;
+		vec3 local_src=vec3(-dot(offset,form.xy),-dot(offset,side),heights.x);
+		vec3 local_ray=vec3(dot(ray,form.xy),dot(ray,side),heights.y-heights.x);
+		int pose=actor_shadow_pose[k];
+		if (pose>0) {
+			if(actor_mesh_hit(local_src,local_ray,body,form,pose)) return 0.;
+			continue;
+		}
+		if (pose<0) {
+			seen=min(seen,actor_cylinder(local_src,local_ray,body,form));
+			if(seen<=.001) return 0.;
+			continue;
+		}
 		vec3 basis=vec3(body.zw,half_height);
 		vec3 q=vec3(-dot(offset,form.xy),-dot(offset,side),heights.x-middle)/basis;
 		vec3 r=vec3(dot(ray,form.xy),dot(ray,side),heights.y-heights.x)/basis;

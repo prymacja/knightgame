@@ -1,0 +1,25 @@
+# Geometry-driven enemy shadows
+
+The 2D game uses original animated 3D meshes, not a circular shadow proxy. The bake packs 338 living poses from the Penitent, Cantor, Amphisbaena and Drake into one linear RGBA8 occupancy atlas; the small black demon intentionally uses a cylinder. Each texel represents a 4×4 world-unit floor column with 32 vertical bits (4 world units per bit, from −16 to 112). Thin two-sided surface geometry, wings, horns, tail, limbs and gaps are retained. The pixel pitch remains two world units per drawn sprite texel.
+
+Original sources:
+- Penitent: `asset_sources/assets/penitent.glb`, the exact current procedural `bake_penitent.gd` pose function.
+- Cantor, Amphisbaena: the original GLBs and procedural pose program from commit `4e08491`, under `abbey3d/assets/` and `abbey3d/workshop/poses.gd`. Skinning is evaluated directly from original per-vertex bone indices, weights, bind poses and animated skeleton transforms, even in a headless run.
+- Drake: `asset_sources/assets/drake_animated.glb`, exported from `asset_sources/workshop/Drake Animated.blend`, sampled at the existing 30 fps animation frame indices.
+
+Rebuild (PowerShell from repo root; use actual installed Godot and Blender Python paths):
+```powershell
+$work = Join-Path $env:TEMP 'knightgame-shadow-source'
+New-Item -ItemType Directory -Force $work | Out-Null
+git archive --format=zip -o (Join-Path $work 'models.zip') 4e08491 abbey3d/assets/cantor.glb abbey3d/assets/amphisbaena.glb
+Expand-Archive (Join-Path $work 'models.zip') $work -Force
+godot --headless --path abbey4 --script res://tools/extract_enemy_shadow_geometry.gd -- "$work/abbey3d/assets" $work
+python asset_sources/enemy_shadows/bake_voxels.py -- $work
+godot --headless --path abbey4 --script res://tools/pack_enemy_shadow_voxels.gd -- $work
+```
+
+NumPy is required (Blender's bundled Python works). The intermediate triangle streams and byte atlas stay in the temporary directory; the single `abbey4/art/enemy_shadow_voxels.res` is a lossless compressed native resource, with the per-frame transformed bounds and texture bytes. No texture importer can alter alpha or convert stored mask bytes. The bake checks all eight headings against registered sprite frame bounds (2,704 projections), with subpixel median error for each species. No model or sprite atlas is overwritten.
+
+Runtime: `painting.enemy_shadow_pose` selects the exact existing sprite frame and discrete heading. `abbey.gd` binds it to the same material receiver slot with the snapped ground anchor. The shader traces the finite source-to-receiver ray through transformed 3D columns, using a conservative triangle-sampled surface voxel approximation at two native texels. Each column covers the entire traversed height interval; legs and wings therefore do not become an artificial solid hull. No new 3D viewport or light is created. The existing physical light sources and wall/prop occlusion remain in charge.
+
+The production geometry never uses the old rounded analytic proxy. Zero-index legacy synthetic rays remain solely for compatibility proof fixtures; live active models always bind positive voxel IDs, except the small demon (-1 cylinder). Dead slots are inactive. Actual GPU validation: `tools/enemy_shadow_voxel_test.gd` compares 16 rendered 32×32 model-shadow projections with independent dense CPU ray sampling. `tools/enemy_shadow_gameplay.gd -- --preview` captures the actual game framebuffer with and without enemy shadows. The headless `tools/enemy_shadow_binding_test.gd` verifies pose/heading binding and slot lifecycle.

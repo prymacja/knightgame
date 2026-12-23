@@ -2,6 +2,14 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-23T02:45:00+01:00
+
+Replaced rounded mobile enemy shadow proxies with true animated model-derived surface occupancy. Recovered the Cantor and Amphisbaena GLBs and original poses from commit 4e08491; reused the Penitent GLB and current pose bake, and the animated Drake GLB. Baked 338 live model poses, 2,704 actual directional projection comparisons, median sub-native-pixel alignment for all four species. One compressed 113 KB Godot resource encodes the model-derived 4-world-unit surface voxels; the finite vertical bit-range ray traversal preserves wings, legs, horns, arms, tail and gaps. Frame, eight-way heading and snapped ground pivot match the existing sprite's exact selection. The small black demon alone uses a cylinder; old synthetic-only compatibility fixtures retain their test proxy. No sprite re-bakes, movement/collision changes, new 3D viewport or user-save changes.
+
+Verification: 33 actor binding checks, 36 actual GPU model-volume checks across 16,384 CPU/GPU ray comparisons (over 99.8% correspondence), 20 live arena shadow checks and 15 existing physical-light GPU assertions passed on Intel UHD GL Compatibility. Also corrected a stale floor-loading test oracle to include the new-game recovered enemy-pool flag, which had caused the preceding Windows CI comparison to fail even though runtime cache copies were correct.
+
+Affected paths: abbey4/abbey.gd, abbey4/painting.gd, abbey4/lantern_visibility.gdshaderinc, abbey4/art/enemy_shadow_voxels.res, abbey4/tools/enemy_shadow_binding_test.gd, abbey4/tools/enemy_shadow_gameplay.gd, abbey4/tools/enemy_shadow_voxel_test.gd, abbey4/tools/extract_enemy_shadow_geometry.gd, abbey4/tools/pack_enemy_shadow_voxels.gd, abbey4/tools/shadow_archive_poses.gd, abbey4/tools/floor_loading_test.gd, asset_sources/enemy_shadows/, documentation/lighting.md, documentation/asset-pipeline.md, documentation/update-log.md.
+
 ## 2026-12-23T02:33:00+01:00
 
 Added moving, height-aware dynamic shadows for every live enemy type (Penitent, Cantor, Amphisbaena, Drake and Small Demon). Oriented soft-edged body volumes are evaluated against each physical light source and updated from native actor poses; the winged Drake uses a broader footprint and attack flare. Enemy shadows affect terrain and other actors but not their own receiving sprite. No changes to collision, encounter balance, player equipment-relief lighting, corpse appearance or existing environment shadow geometry. At most twelve active actor slots share the renderer's existing capacity.
