@@ -203,7 +203,7 @@ float barrier_light(vec2 world, vec2 source) {
 		// The same visibility test rejects a boundary inside a neighbour.
 		// Never project a ground edge up a neighbouring face.
 		float halo=ground_halo(source-boundary);
-		if (halo>0.) rim=max(rim,halo*smoothstep(0.,10.,facing)*soft_visibility(source,boundary,-1,-1,vec2(39.,0.)));
+		if (halo>0.) rim=max(rim,halo*smoothstep(0.,10.,facing)*soft_visibility(source,boundary,-1,-1,vec2(39.,0.))*actor_visibility(source,boundary,-1,vec2(39.,0.)));
 	}
 	return rim;
 }
@@ -214,6 +214,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	vec3 n = normalize(vec3(clamp(vec2(dot(dx,LUMA),dot(dy,LUMA))*1.65,vec2(-1.),vec2(1.)),1.));
 	vec2 receiver=world;
 	int owner=-1;
+	int actor_receiver=-1;
 	bool cap=perspective && abs(mat.b-.18)<.004;
 	bool lintel=perspective && mat.b>.93 && round(mat.g*32.)>float(FIRST_LINTEL);
 	bool stone=mat.b>.93;
@@ -326,6 +327,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		receiver.y=clamp(world.y+24.,regent.y-45.,regent.y+122.);
 	} else if (actor) {
 		int id=clamp(int(floor((mat.b-.585)/.027)),0,11);
+		actor_receiver=id;
 		// Only the tiny authored red lenses, with their registered eye material,
 		// stay readable against the near-black demon. Never light its body.
 		demon_eye=(small_demon_sheets & (1<<id))!=0 && abs(mat.g-45./255.)<.035 && paper.r>.25 && paper.r>paper.g*2.5 && paper.r>paper.b*2.2;
@@ -481,6 +483,9 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	if (!local_wall_cover) {
 		beam += cutaway*(1.-sight)*wick_power*(.65*halo*halo+.67*halo);
 	}
+	// The centered world glow is occluded once per receiver/light. The
+	// dedicated hero self-light retains its original equipment-only rule.
+	if (!hero && beam>0.) beam*=actor_visibility(source,receiver,actor_receiver,vec2(39.,height));
 	float flicker = .91+.08*sin(clock*7.)+.045*sin(clock*15.);
 	vec2 coal = world-fire+vec2(0.,34.);
 	float fd = wall_face ? length(wall_fire) : length(coal);
@@ -490,7 +495,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		vec2 side=vec2(-ray.y,ray.x)*4./max(1.,length(ray));
 		float lit=.4*visible(fire,receiver,owner)
 			+.3*(visible(fire+side,receiver,owner)+visible(fire-side,receiver,owner));
-		flame=pow(1.-smoothstep(0.,140.,fd),2.)*flicker*lit;
+		flame=pow(1.-smoothstep(0.,140.,fd),2.)*flicker*lit*actor_visibility(fire,receiver,actor_receiver,vec2(39.,height));
 	}
 	if (wall_face) flame*=smoothstep(0.,3.,wall_fire.z);
 	// Project lamp height and the receiving surface into the same space.
@@ -568,6 +573,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		float gap=lamp.z<100. && !wall_face && (ground.z<0. || ground.z>=15.) ? distance(world,lamp.xy) : length(ray);
 		if (gap>=lamp.z) continue;
 		float seen=soft_visibility(ground.xy,receiver,owner,int(ground.z),vec2(lamp.w,height));
+		if(seen>0.) seen*=actor_visibility(ground.xy,receiver,actor_receiver,vec2(lamp.w,height));
 		if (wall_face) seen*=smoothstep(0.,14.,dot(offset,facing));
 		float incidence=(wall_face || prop || fixture_flame || lamp.z<100.) ? 1. : mix(.27,1.,max(0.,dot(shape,normalize(vec3(offset,lamp.w-height)))));
 		float strength=pow(1.-smoothstep(0.,lamp.z,gap),1.6)*seen*brightness*incidence;
@@ -592,6 +598,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		float fall=light_falloff(gap,reach);
 		float seen=perspective ? area_visibility(center,receiver,owner,height)
 			: soft_visibility(center,receiver,owner,-1,vec2(39.,height));
+		if(seen>0.) seen*=actor_visibility(center,receiver,actor_receiver,vec2(39.,height));
 		float power=brightness*wick.z*seen*(.65*fall*fall+.67*fall);
 		if (wall_face) {
 			float front=dot(center-receiver,facing);

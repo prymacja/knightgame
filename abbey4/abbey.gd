@@ -673,6 +673,60 @@ func _sync_style() -> void:
 	if chosen!="Default":
 		zoom.set_shader_parameter("origin",-painting.position*.5)
 
+# The living body's analytic proxy follows the native actor pose and physical
+# radius. It uses the SAME slot as actor_tag, so the receiving actor cannot
+# darken itself; inactive/dead slots never retain a full-height occluder.
+func _bind_actor_shadows() -> void:
+	var bodies:=PackedVector4Array()
+	var axes:=PackedVector4Array()
+	bodies.resize(MAX_ENEMIES)
+	axes.resize(MAX_ENEMIES)
+	var count:=0
+	for i in mini(enemies.size(),MAX_ENEMIES):
+		var d:=enemies[i]
+		if d.hp<=0. or d.mode=="dead": continue
+		var facing:=player-d.pos
+		if not d.cantor and d.mode in ["wind","lunge","recover","stagger"] and d.strike.length_squared()>.01:
+			facing=d.strike
+		if facing.length_squared()<.01: facing=Vector2(d.facing,0.)
+		if facing.length_squared()<.01: facing=Vector2.RIGHT
+		facing=facing.normalized()
+		var radii:=Vector2(d.radius*.85,d.radius*.89)
+		var bottom:=0.
+		var top:=72.
+		var center:=d.pos
+		match _enemy_sprite(d):
+			"cantor":
+				radii=Vector2(d.radius*.86,d.radius*1.04)
+				top=82.
+			"dragon":
+				radii=Vector2(d.radius*1.48,d.radius*.92)
+				top=74.
+				center-=facing*3.
+			"drake":
+				radii=Vector2(d.radius*1.58,d.radius*1.48)
+				top=98.
+				center-=facing*4.
+				if d.mode=="wind": radii.y*=1.14
+			"small_demon":
+				radii=Vector2(d.radius*1.09,d.radius*.91)
+				top=42.
+			_:
+				if d.mode=="lunge":
+					# The Penitent's leap/crouch changes the vertical blocker
+					# without a full-area sprite-sized rectangular shadow.
+					var leap_fraction:=d.leap_pose()
+					bottom=sin(leap_fraction*PI)*7.
+					top=lerpf(58.,72.,smoothstep(.3,.72,leap_fraction))+bottom
+				elif d.landing_phase>=0. and d.landing_time>0.:
+					top=lerpf(54.,72.,d.landing_pose())
+		bodies[i]=Vector4(center.x,center.y,radii.x,radii.y)
+		axes[i]=Vector4(facing.x,facing.y,bottom,top)
+		count=i+1
+	light.set_shader_parameter("actor_shadow_count",count)
+	light.set_shader_parameter("actor_shadow_body",bodies)
+	light.set_shader_parameter("actor_shadow_axis",axes)
+
 func _process(dt: float) -> void:
 	if direct_menu_display:
 		var paused_menu: bool = paused and tuning.visible
@@ -721,6 +775,7 @@ func _process(dt: float) -> void:
 		while figures.size() < MAX_ENEMIES:
 			figures.append(Vector2(-500,-500))
 		light.set_shader_parameter("figures",figures)
+		_bind_actor_shadows()
 		light.set_shader_parameter("camera", -painting.position)
 		if painting.has_method("sync_world"):
 			painting.sync_world(dt)

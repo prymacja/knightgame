@@ -140,6 +140,7 @@ try {
         Invoke-GodotCheck 'Nine-floor layout, navigation and persistence check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/nine_floor_test.gd') 'Nine floor audit:'
         Invoke-GodotCheck 'Recovered Drake atlas check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/drake_atlas_test.gd') '0 failures'
         Invoke-GodotCheck 'Recovered enemy AI, native contact and persistence check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/recovered_enemy_test.gd') 'failures 0'
+        Invoke-GodotCheck 'Dynamic enemy shadow binding check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/enemy_shadow_binding_test.gd') 'failures 0'
         Invoke-GodotCheck 'Consistent action hint check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/action_hint_test.gd') 'failures 0'
         Invoke-GodotCheck 'Corpse loot and floor persistence check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/corpse_loot_test.gd') 'Corpse loot audit failures 0'
         Invoke-GodotCheck 'Fresh process corpse resume check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/corpse_loot_test.gd', '--', 'resume') 'Corpse loot resume audit failures 0'

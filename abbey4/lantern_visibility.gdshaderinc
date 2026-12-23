@@ -11,6 +11,56 @@ uniform vec3 wick = vec3(0.,0.,1.);
 uniform float carried_torch = 1.;
 uniform float brightness=1.;
 
+// Native actor material slot index is also the living shadow caster index.
+// XY = body ground center, ZW = along-facing and lateral radii; second
+// vector holds the unit facing, bottom and top height. A zero radius is
+// deliberately inactive: corpses and vacant slots keep contact shade only.
+uniform int actor_shadow_count=0;
+uniform vec4 actor_shadow_body[12];
+uniform vec4 actor_shadow_axis[12];
+
+// One analytic finite segment through each oriented ellipsoid, evaluated
+// once per actual light, NOT inside the 8-sample architecture visibility
+// loop. Soft angular penumbra grows away from the caster toward the floor.
+float actor_visibility(vec2 src,vec2 target,int receiver_id,vec2 heights) {
+	if (actor_shadow_count<=0) return 1.;
+	vec2 ray=target-src;
+	float length2=dot(ray,ray);
+	if (length2<.01) return 1.;
+	float seen=1.;
+	for(int k=0;k<actor_shadow_count;k++) {
+		vec4 body=actor_shadow_body[k];
+		if (k==receiver_id || body.z<=0. || body.w<=0.) continue;
+		// The finite ground segment cannot be occluded by a distant body
+		// behind its source or beyond the receiver. Expand by the footprint
+		// so a partially intersecting actor still casts the correct shadow.
+		vec2 offset=body.xy-src;
+		float along=dot(offset,ray)/length2;
+		float extent=max(body.z,body.w)+12.;
+		vec2 nearest=offset-ray*clamp(along,0.,1.);
+		if(dot(nearest,nearest)>extent*extent) continue;
+		vec4 form=actor_shadow_axis[k];
+		vec2 side=vec2(-form.y,form.x);
+		float half_height=max(1.,(form.w-form.z)*.5);
+		float middle=(form.z+form.w)*.5;
+		vec3 basis=vec3(body.zw,half_height);
+		vec3 q=vec3(-dot(offset,form.xy),-dot(offset,side),heights.x-middle)/basis;
+		vec3 r=vec3(dot(ray,form.xy),dot(ray,side),heights.y-heights.x)/basis;
+		// A fixture can sit inside a walking actor's proxy. Do not trap
+		// that entire light in an approximate body volume.
+		if(dot(q,q)<.95) continue;
+		float t=clamp(-dot(q,r)/max(.0001,dot(r,r)),0.,1.);
+		float distance_to_body=length(q+r*t);
+		// No penumbra from a body that is entirely behind either endpoint.
+		if ((along<0. || along>1.) && distance_to_body>1.) continue;
+		float penumbra=clamp(5.*(1.-t)/max(.05,t),.6,12.);
+		float edge=clamp(penumbra/min(body.z,body.w),.045,.65);
+		seen=min(seen,smoothstep(max(.15,1.-edge*.65),1.+edge*.65,distance_to_body));
+		if(seen<=.001) return 0.;
+	}
+	return seen;
+}
+
 // Optional rectangular openings in otherwise solid footprints. Along-wall
 // coordinates and heights are in world units. The ray must fit at BOTH
 // planes, so a shallow diagonal cannot cut through a jamb or sill.

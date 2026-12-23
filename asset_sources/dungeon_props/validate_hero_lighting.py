@@ -106,7 +106,10 @@ assert near_wick[0][0]>far_wick[0][0]+25 and near_wick[0][0]>near_wick[0][1]>nea
 # A dark native garment or weapon pigment must not be crushed entirely
 # to black by the lighting toe. Preserve the actual pigment, not a flat tint.
 texture(0,'TEXTURE',bytes((48,36,23,255))*width,width,1)
-dark=capture([110.,-12.]);assert lum(dark[0])>15,dark
+lamps([]);dark_unlit=capture([110.,-12.])
+lamps([[-90.,-35.,12.,0.]]);dark=capture([110.,-12.])
+assert dark_unlit[0]==(0,0,0) and lum(dark[0])>lum((48,36,23))*.20 and dark[0][0]>dark[0][1]>dark[0][2]>0,(dark_unlit,dark)
+assert dark_unlit[1:]==dark[1:],(dark_unlit,dark)
 texture(0,'TEXTURE',bytes((156,144,122,255))*width,width,1)
 set_uniform('brightness',0.);disabled=capture([-15.,-35.]);lamps([]);disabled_bare=capture([-15.,-35.])
 assert disabled==disabled_bare and disabled[0]==(0,0,0),(disabled,disabled_bare)
@@ -126,6 +129,49 @@ fixture=capture([15.,-35.]);assert lum(fixture[0])>10,fixture
 print('Hero GLSL audit: reflected silhouette and weapon fill, wick-local gold haze, directional shading; native flame tags, no-light controls, nonhero tags and external light unchanged')
 print('  directional luminance: left %.1f/right %.1f; overhead top %.1f/bottom %.1f'%(lum(left[0]),lum(right[0]),lum(top[0]),lum(bottom[0])))
 
+# Reuse this exact already linked shade program to verify dynamic actor
+# occlusion (no second compilation). Slot index matches the native actor tag.
+def shadow_casters(bodies,axes):
+    assert len(bodies)==len(axes)<=12
+    set_uniform('actor_shadow_count',len(bodies),'i')
+    set_uniform('actor_shadow_body',bodies+[[0.,0.,0.,0.]]*(12-len(bodies)),array=True)
+    set_uniform('actor_shadow_axis',axes+[[0.,0.,0.,0.]]*(12-len(axes)),array=True)
+
+def player_source(x,y):
+    set_uniform('player',[x,y])
+    set_uniform('hand_lamp',[x,y-39.,x,y])
+
+# Earlier hero tests leave a fixture bound. Isolate the centered world light.
+lamps([]);set_uniform('fixture_count',0,'i');set_uniform('extra_count',0,'i')
+player_source(0.,0.)
+body=[45.,0.,13.,13.];axis=[1.,0.,0.,72.];floor_tag=2;actor_tag=4
+shadow_casters([],[])
+base=capture([105.,0.]);near_base=capture([20.,0.]);side_base=capture([105.,70.])
+shadow_casters([[0.,0.,0.,0.]],[[0.,0.,0.,0.]])
+assert capture([105.,0.])==base,'inactive slot changes original lighting'
+shadow_casters([body],[axis])
+behind=capture([105.,0.]);assert lum(base[floor_tag])>20 and lum(behind[floor_tag])<lum(base[floor_tag])*.25,(base,behind)
+assert capture([20.,0.])[floor_tag]==near_base[floor_tag],'caster beyond receiver produced shade'
+assert capture([105.,70.])[floor_tag]==side_base[floor_tag],'clear lateral path darkened'
+shadow_casters([[45.,30.,13.,13.]],[axis])
+assert capture([105.,0.])[floor_tag]==base[floor_tag],'old shadow persisted after movement'
+assert lum(capture([105.,70.])[floor_tag])<lum(side_base[floor_tag])*.25,'shadow failed to follow moving actor'
+shadow_casters([[-45.,0.,13.,13.]],[axis])
+assert capture([105.,0.])[floor_tag]==base[floor_tag],'caster behind emitter blocked the departing ray'
+player_source(80.,0.);shadow_casters([],[]);reverse=capture([105.,0.])
+shadow_casters([body],[axis]);assert capture([105.,0.])[floor_tag]==reverse[floor_tag],'shadow does not follow moving light'
+player_source(0.,0.);set_uniform('figures',[[45.,0.]]+[[0.,0.]]*11,array=True)
+shadow_casters([],[]);own=capture([45.,-36.]);shadow_casters([body],[axis])
+assert capture([45.,-36.])[actor_tag]==own[actor_tag],'native receiver blocked its own light'
+shadow_casters([body,[22.,0.,10.,10.]],[axis,axis])
+assert lum(capture([45.,-36.])[actor_tag])<lum(own[actor_tag])*.35,'other creature failed to cast shadow on actor'
+set_uniform('figures',[[105.,0.]]+[[0.,0.]]*11,array=True)
+shadow_casters([],[]);high=capture([105.,-60.]);shadow_casters([[0.,0.,0.,0.],body],[[0.,0.,0.,0.],[1.,0.,0.,20.]])
+assert capture([105.,-60.])[actor_tag]==high[actor_tag],'short caster blocks elevated receiver'
+shadow_casters([[0.,0.,0.,0.]]*11+[body],[[0.,0.,0.,0.]]*11+[axis])
+assert lum(capture([105.,0.])[floor_tag])<lum(base[floor_tag])*.25,'twelfth active caster missing'
+shadow_casters([],[])
+print('Enemy dynamic GLSL audit: finite segment, actor owner exclusion, inactive slots, height limits, moving sources/casters and twelve-slot support passed.')
 if '--preview-dir' in sys.argv:
     from PIL import Image,ImageDraw
     directory=Path(sys.argv[sys.argv.index('--preview-dir')+1]); proofs=json.loads((directory/'hero-proof.json').read_text())
