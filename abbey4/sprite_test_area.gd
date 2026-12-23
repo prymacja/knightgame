@@ -12,6 +12,10 @@ const TEST_CAMERA_ZOOM:=2.
 const TEST_EXTENT:=MAP_SIZE/TEST_CAMERA_ZOOM
 var preview_model
 var female:=false
+var elderly:=false
+var civilian:=false
+var attack_bindings_down:Dictionary={}
+var test_return_buttons:Array[Button]=[]
 var test_settings:Dictionary={}
 var preview_texture:ImageTexture
 var pose_clip:="Idle"
@@ -34,9 +38,12 @@ var active_weapon:=""
 
 func configure_preview(source,body_type:String,settings:Dictionary)->void:
 	female=body_type=="female"
+	elderly=body_type=="elderly"
+	civilian=female or elderly
+	attack_bindings_down.clear()
 	preview_model=source.get_script().new()
 	preview_model.look=source.look.duplicate(true)
-	if not female:
+	if not civilian:
 		preview_model.lantern_mounted=source.lantern_mounted
 		preview_model.lantern_lit=source.lantern_lit
 		preview_model.set_sword_tattering(float(source.sword_tatter_percent)/100.)
@@ -73,6 +80,7 @@ func _ready()->void:
 		button.custom_minimum_size=Vector2(196,42)
 		button.pressed.connect(pair[1])
 		header.add_child(button)
+		test_return_buttons.append(button)
 	queue_redraw()
 
 func _process(_dt:float)->void:
@@ -80,14 +88,14 @@ func _process(_dt:float)->void:
 	pass
 
 func _physics_process(dt:float)->void:
-	advance_preview(dt,_motion(),not female and Bindings.held("guard"),not female and Bindings.held("attack"))
+	advance_preview(dt,_motion(),not civilian and Bindings.held("guard"),not civilian and not attack_bindings_down.is_empty())
 
 func _aim()->Vector2:
 	var cursor:=get_local_mouse_position()*TEST_EXTENT/size
 	return player.direction_to(cursor) if player.distance_to(cursor)>3. else facing
 
 func _begin_attack(alternate:=false)->void:
-	if female or active_weapon.is_empty(): return
+	if civilian or active_weapon.is_empty(): return
 	attack_alternate=alternate
 	attack_cut=Cut.attack_cut(active_weapon,alternate,slash_index)
 	attack_duration=Cut.attack_duration(active_weapon,alternate)
@@ -97,7 +105,7 @@ func _begin_attack(alternate:=false)->void:
 	praying=false
 
 func _attack_press()->void:
-	if female or active_weapon.is_empty(): return
+	if civilian or active_weapon.is_empty(): return
 	var speed:=float(test_settings.get("attack_speed",1.))
 	if attack_left<=0. and attack_hold<=0.:
 		_begin_attack()
@@ -111,15 +119,44 @@ func _attack_press()->void:
 		if active_weapon not in ["mace","spear"]: attack_left=minf(attack_left,.34)
 		tap_left=0.
 
+func _release_attack(event:InputEvent)->void:
+	if Bindings.matches(event,"attack") and not event.is_pressed() and not event.is_echo():
+		attack_bindings_down.erase(str(Bindings.token(event)))
+
+func _attack_edge(event:InputEvent,allow_start:=true)->void:
+	if event.is_pressed():
+		var first:=attack_bindings_down.is_empty()
+		if not first or allow_start:
+			attack_bindings_down[str(Bindings.token(event))]=true
+		if first and allow_start: _attack_press()
+	else:
+		_release_attack(event)
+
+func _input(event:InputEvent)->void:
+	if not is_visible_in_tree() or not Bindings.matches(event,"attack") or event.is_echo(): return
+	# Match live first-down/last-up behavior. Mouse events over return
+	# controls remain ordinary GUI clicks, not preview attacks.
+	var over_return:=false
+	if event is InputEventMouseButton:
+		for button in test_return_buttons:
+			if button.get_global_rect().has_point(event.position): over_return=true; break
+	_attack_edge(event,not over_return)
+	if not over_return and event.is_pressed(): get_viewport().set_input_as_handled()
+
+func _notification(what:int)->void:
+	if what==NOTIFICATION_APPLICATION_FOCUS_OUT:
+		attack_bindings_down.clear()
+		tap_left=0.
+
 func _unhandled_input(event:InputEvent)->void:
 	if Bindings.pressed(event,"camp"):
-		if attack_left<=0. and jump_left<=0.: praying=not praying
+		if not elderly and attack_left<=0. and jump_left<=0.: praying=not praying
 		get_viewport().set_input_as_handled()
-	elif Bindings.pressed(event,"attack"):
-		_attack_press()
+	elif Bindings.matches(event,"attack") and not event.is_echo():
+		_attack_edge(event)
 		get_viewport().set_input_as_handled()
 	elif Bindings.pressed(event,"dodge"):
-		if not female and jump_left<=0.:
+		if not civilian and jump_left<=0.:
 			jump_duration=JUMP_TIME/float(test_settings.get("jump_speed",1.))
 			jump_left=jump_duration
 			var motion:=_motion()
@@ -139,7 +176,7 @@ func advance_preview(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->vo
 	if preview_model==null: return
 	elapsed+=dt
 	tap_left=maxf(0.,tap_left-dt)
-	if not female and holding_attack and attack_left<=0. and attack_hold<=0.: _begin_attack()
+	if not civilian and holding_attack and attack_left<=0. and attack_hold<=0.: _begin_attack()
 	if attack_left>0.:
 		if attack_hold>0.: attack_hold=maxf(0.,attack_hold-dt)
 		else:
@@ -152,16 +189,16 @@ func advance_preview(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->vo
 			if old>release and attack_left<=release and attack_cut!=Cut.THRUST and not (active_weapon=="mace" and attack_alternate):
 				slash_index=(slash_index+1)%Cut.CLIPS.size()
 	var attacking:=attack_left>0. or attack_hold>0.
-	var has_shield:bool=not female and (preview_model.look.right_arm in EquipmentData.SHIELDS or preview_model.look.left_arm in EquipmentData.SHIELDS)
+	var has_shield:bool=not civilian and (preview_model.look.right_arm in EquipmentData.SHIELDS or preview_model.look.left_arm in EquipmentData.SHIELDS)
 	guard_held=guard and has_shield and not attacking
 	if motion!=Vector2.ZERO:
 		praying=false
 		if not attacking and not guard: facing=motion
-	if guard and not attacking and not female: facing=_aim()
+	if guard and not attacking and not civilian: facing=_aim()
 	if attacking: facing=attack_facing
-	var speed:=122.*float(test_settings.get("move_speed",1.))
+	var speed:=(42. if elderly else 122.)*float(test_settings.get("move_speed",1.))
 	if attacking: speed*=.32
-	elif guard and not female:
+	elif guard and not civilian:
 		var shield:String=preview_model.look.right_arm if preview_model.look.right_arm in EquipmentData.SHIELDS else preview_model.look.left_arm
 		match EquipmentData.shield_type(shield):
 			"shield": speed*=.46
@@ -186,7 +223,7 @@ func advance_preview(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->vo
 		pose_frame=floori(move_clock*12.)%8 if is_walking else 0
 	elif is_walking or female:
 		pose_clip="Walk"
-		pose_frame=floori(move_clock*12.)%8 if is_walking else 0
+		pose_frame=floori(move_clock*(8. if elderly else 12.))%8 if is_walking else 0
 	else:
 		pose_clip="Idle"
 		pose_frame=floori(elapsed*3.)%4
@@ -198,7 +235,7 @@ func _draw()->void:
 	draw_set_transform(Vector2.ZERO,0.,scale_factor)
 	draw_rect(Rect2(Vector2.ZERO,TEST_EXTENT),Color("686868"))
 	var heading:=posmod(roundi(facing.angle()*8./TAU),8)
-	if not female: preview_model.charged_mace=attack_alternate and active_weapon=="mace"
+	if not civilian: preview_model.charged_mace=attack_alternate and active_weapon=="mace"
 	var settle:=clampf(attack_left/.03,0.,1.) if pose_frame==13 else 1.
 	if preview_model.render(pose_clip,pose_frame,heading,elapsed,facing,settle) or preview_texture==null:
 		var pixels:Image=preview_model.fine_pixels()
@@ -208,11 +245,11 @@ func _draw()->void:
 	var lift:=8.*(1.-pow(2.*clampf(jump_left/jump_duration,0.,1.)-1.,4.)) if jump_left>0. else 0.
 	var foot:Vector2=(player-Vector2(0,lift)).snapped(Vector2(2,2))
 	var dest:=Rect2(foot-Vector2(preview_model.ANCHOR)*2.,Vector2(preview_model.art.get_size())*2.)
-	if attack_left>0. and not female and active_weapon!="torch":
+	if attack_left>0. and not civilian and active_weapon!="torch":
 		var fade:=1.-smoothstep(.705,1.,_attack_phase())
 		draw_texture_rect(preview_model.sweep_texture,dest,false,Color(1,1,1,maxf(.24,fade)))
 	draw_texture_rect(preview_texture,dest,false)
-	if not female:
+	if not civilian:
 		for hand in held_embers:
 			var visible:bool=preview_model.torch_cores.has(hand)
 			var core:=foot+Vector2(preview_model.torch_cores.get(hand,Vector2.ZERO))*2.

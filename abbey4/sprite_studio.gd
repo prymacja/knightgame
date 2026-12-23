@@ -7,11 +7,13 @@ signal test_requested
 signal return_requested
 const Rig = preload("res://wardrobe.gd")
 const FemaleRig = preload("res://female_studio_rig.gd")
+const ElderlyRig = preload("res://elderly_studio_rig.gd")
 const Gear = preload("res://equipment_data.gd")
 const GOLD := Color("ceb17a")
 const COMPASS := ["East","South-east","South","South-west","West","North-west","North","North-east"]
 var model := Rig.new()
 var female_model := FemaleRig.new()
+var elderly_model := ElderlyRig.new()
 var body_type := "male"
 var body_picker: OptionButton
 var motion_values: Array = []
@@ -19,6 +21,8 @@ var male_figure: VBoxContainer
 var female_figure: VBoxContainer
 var male_clothes: VBoxContainer
 var female_clothes: VBoxContainer
+var elderly_figure: VBoxContainer
+var elderly_clothes: VBoxContainer
 var clip := "Walk"
 var motion_picker:OptionButton
 var heading := 1
@@ -132,22 +136,24 @@ func color_row(parent: Control,words: String,key: String,swatches: Array,target:
 	box.add_child(picker)
 
 func active_preview_model() -> RefCounted:
+	if body_type=="elderly": return elderly_model
 	return female_model if body_type=="female" else model
 
 
-func _female_choice(parent:Control,words:String,key:String,values:Array,names:Array)->void:
+func _female_choice(parent:Control,words:String,key:String,values:Array,names:Array,target:Variant=null)->void:
+	var rig= female_model if target==null else target
 	var box:=row(parent,words)
 	var picker:=OptionButton.new()
 	picker.custom_minimum_size.x=170
 	picker.fit_to_longest_item=false
 	box.add_child(picker)
 	for name_key:String in names: picker.add_item(name_key)
-	picker.select(values.find(female_model.look.get(key)))
-	picker.item_selected.connect(func(i:int): female_model.look[key]=values[i])
+	picker.select(values.find(rig.look.get(key)))
+	picker.item_selected.connect(func(i:int): rig.look[key]=values[i])
 
 
 func _refresh_motions()->void:
-	motion_values=FemaleRig.MOTIONS.keys() if body_type=="female" else Rig.CLIPS.keys()+Rig.REST_CLIPS.keys()
+	motion_values=ElderlyRig.MOTIONS.keys() if body_type=="elderly" else FemaleRig.MOTIONS.keys() if body_type=="female" else Rig.CLIPS.keys()+Rig.REST_CLIPS.keys()
 	motion_picker.clear()
 	for action:String in motion_values:
 		motion_picker.add_item(action.replace("Guard","Cower").replace("Jab","Stab").capitalize())
@@ -156,14 +162,18 @@ func _refresh_motions()->void:
 
 
 func _set_body_type(value:String)->void:
-	body_type=value if value in ["male","female"] else "male"
+	body_type=value if value in ["male","female","elderly"] else "male"
 	var female:=body_type=="female"
-	body_picker.select(1 if female else 0)
-	male_figure.visible=not female
+	var elderly:=body_type=="elderly"
+	var male:=body_type=="male"
+	body_picker.select(2 if elderly else 1 if female else 0)
+	male_figure.visible=male
 	female_figure.visible=female
-	male_clothes.visible=not female
+	elderly_figure.visible=elderly
+	male_clothes.visible=male
 	female_clothes.visible=female
-	options.raise.get_parent().visible=not female
+	elderly_clothes.visible=elderly
+	options.raise.get_parent().visible=male
 	clip="Walk"
 	clock=0.
 	_refresh_motions()
@@ -213,8 +223,9 @@ func _ready() -> void:
 	body_picker.custom_minimum_size.x=170
 	body_picker.add_item("Male")
 	body_picker.add_item("Female")
+	body_picker.add_item("Elderly")
 	body_row.add_child(body_picker)
-	body_picker.item_selected.connect(func(i:int): _set_body_type("female" if i==1 else "male"))
+	body_picker.item_selected.connect(func(i:int): _set_body_type(["male","female","elderly"][i]))
 	male_figure=VBoxContainer.new()
 	male_figure.add_theme_constant_override("separation",9)
 	left.add_child(male_figure)
@@ -230,6 +241,10 @@ func _ready() -> void:
 	_female_choice(female_figure,"Skin","skin",[0,1,2],["Pale","Tanned","Dark brown"])
 	_female_choice(female_figure,"Hair","hair",[false,true],["Shaved","Long"])
 	color_row(female_figure,"Hair color","hair_color",Rig.BASIC_SWATCHES.hair_color,female_model)
+	elderly_figure=VBoxContainer.new()
+	elderly_figure.add_theme_constant_override("separation",9)
+	left.add_child(elderly_figure)
+	_female_choice(elderly_figure,"Skin","skin",[0,1,2],["Pale","Tanned","Dark brown"],elderly_model)
 	left.add_child(HSeparator.new())
 	label(left,"II    /    Motion",20,GOLD)
 	var clips:=OptionButton.new()
@@ -272,6 +287,11 @@ func _ready() -> void:
 	label(female_clothes,"III    /    Clothing",20,GOLD)
 	_female_choice(female_clothes,"Base","garment",FemaleRig.GARMENTS.keys(),FemaleRig.GARMENTS.values())
 	color_row(female_clothes,"Dress dye","cloth",FemaleRig.DRESS_SWATCHES,female_model)
+	elderly_clothes=VBoxContainer.new()
+	elderly_clothes.add_theme_constant_override("separation",9)
+	right.add_child(elderly_clothes)
+	label(elderly_clothes,"III    /    Clothing",20,GOLD)
+	color_row(elderly_clothes,"Coat dye","cloth",ElderlyRig.CLOTH_SWATCHES,elderly_model)
 	label(male_clothes,"III    /    Clothing and armor",20,GOLD)
 	choice(male_clothes,"Head base","hood",["","hood_up","hood_down","cap"])
 	choice(male_clothes,"Mail coif","coif_layer",["","coif"])
@@ -312,8 +332,8 @@ func _ready() -> void:
 
 func _process(dt: float) -> void:
 	if playing: flame_clock+=dt
-	var count: int=FemaleRig.MOTIONS[clip] if body_type=="female" else (Rig.REST_CLIPS[clip] if clip in Rig.REST_CLIPS else Rig.CLIPS[clip])
-	if playing: clock=minf(clock+dt*10.,count-1.) if clip in Rig.REST_CLIPS else fposmod(clock+dt*(10. if count<12 else 18.),count)
+	var count: int=ElderlyRig.MOTIONS[clip] if body_type=="elderly" else FemaleRig.MOTIONS[clip] if body_type=="female" else (Rig.REST_CLIPS[clip] if clip in Rig.REST_CLIPS else Rig.CLIPS[clip])
+	if playing: clock=minf(clock+dt*10.,count-1.) if clip in Rig.REST_CLIPS else fposmod(clock+dt*(8. if body_type=="elderly" and clip=="Walk" else 3. if body_type=="elderly" else 10. if count<12 else 18.),count)
 	if turning:
 		rotation_time+=dt
 		if rotation_time>=.7:
@@ -326,9 +346,10 @@ func _process(dt: float) -> void:
 	image.position=Vector2(220,221+zoom*15)-Vector2(Rig.ANCHOR)*zoom
 	scrub.max_value=count-1
 	scrub.set_value_no_signal(frame)
-	if body_type=="female":
-		if female_model.render(clip,frame,heading,flame_clock):
-			image.texture.update(female_model.fine_pixels())
+	if body_type!="male":
+		var preview=active_preview_model()
+		if preview.render(clip,frame,heading,flame_clock):
+			image.texture.update(preview.fine_pixels())
 	elif model.render(clip,frame,heading,flame_clock):
 		var actor:=model.fine_pixels()
 		if model.j.cut and model.primary in ["sword","spear","mace"]:

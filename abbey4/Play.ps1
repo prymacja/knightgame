@@ -120,6 +120,7 @@ try {
         Write-Host 'Checking game flow...'
         # Pre-generation runs in real wall-clock time, not simulated frames.
         # The test quits itself; Invoke-GodotCheck already has a 180s watchdog.
+        Invoke-GodotCheck 'Menu bitmap font scale and fullscreen check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/menu_resize_test.gd') 'Menu resize audit: 11 checks; 0 failures'
         Invoke-GodotCheck 'Shared menu theme and hover check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/menu_theme_test.gd') 'Menu theme audit:'
         Invoke-GodotCheck 'Native title tapestry artwork check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/menu_tapestry_test.gd') 'Menu tapestry audit: 15 checks, failures 0'
         Invoke-GodotCheck 'Remappable controls and alternate pickup check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/controls_test.gd') 'Controls audit failures 0'
@@ -152,7 +153,8 @@ try {
         Invoke-GodotCheck 'Dynamic Head and Body column drag check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/equipment_columns_test.gd') 'failures 0'
         Invoke-GodotCheck 'Fixed equipment silhouette and Navigation-only spawner check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/equipment_preview_test.gd') 'failures 0'
         Invoke-GodotCheck 'Equipment gesture and persistence check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/equipment_consumption_test.gd') 'failures 0'
-        Invoke-GodotCheck 'Isolated Sprite Studio sandbox and save isolation check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/studio_save.gd') 'Sprite Studio isolation audit 28 checks; failures 0'
+        Invoke-GodotCheck 'Isolated Sprite Studio sandbox and save isolation check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/studio_save.gd') 'Sprite Studio isolation audit 29 checks; failures 0'
+        Invoke-GodotCheck 'Elderly Studio right-hand cane and directional shuffle check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/elderly_studio_test.gd') 'Elderly studio audit:'
         Invoke-GodotCheck 'Female Studio body and eight-direction dress check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/female_studio_test.gd') 'Female studio audit failures 0'
         Invoke-GodotCheck 'Layered Sprite Studio selection check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/studio_layers_test.gd') 'failures 0'
         Invoke-GodotCheck 'Rotating visual enemy spawner check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/enemy_spawner_test.gd') 'failures 0'

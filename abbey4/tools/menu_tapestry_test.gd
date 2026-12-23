@@ -58,8 +58,8 @@ func _initialize() -> void:
 		root.push_input(motion,true)
 		for i in 5:
 			await process_frame
-		var marker=tuning.panel.get_meta("menu_hover_marker")
-		check(is_instance_valid(marker) and marker.target==button,"actual hovered button receives the pointing gauntlet")
+
+		check(button.is_hovered() and button.get_draw_mode()==BaseButton.DRAW_HOVER and not tuning.panel.has_meta("menu_hover_marker"),"actual hovered button receives normal highlight without gauntlet")
 		check(pointer.pointer_position.distance_to(cursor)<1.,"root reticle shares the hovered button event")
 		await RenderingServer.frame_post_draw
 		var folder:=OS.get_temp_dir().path_join("knightgame-ui-overhaul")

@@ -20,7 +20,7 @@ func run()->void:
 	var theme:=Menu.make(18)
 	check(theme.default_font==Menu.FONT,"Shared menu font active")
 	check(Menu.FONT.has_char(0x0142) and Menu.FONT.has_char(0xe9),"Polish and accented Latin glyphs available")
-	for asset in [Menu.FRAME,Menu.GAUNTLET]:
+	for asset in [Menu.FRAME,preload("res://art/menu_ui/menu_gauntlet.png")]:
 		var img:Image=asset.get_image()
 		var native_grid:=true
 		for y in range(0,img.get_height(),2):
@@ -30,7 +30,7 @@ func run()->void:
 					native_grid=native_grid and (c==other or (c.a==0. and other.a==0.))
 		check(native_grid,"Texture uses uniform two-logical-pixel native texels")
 	for type in ["Button","OptionButton","CheckButton","CheckBox","ColorPickerButton"]:
-		check(theme.get_stylebox("normal",type)==theme.get_stylebox("hover",type),"No ordinary hover highlight: "+type)
+		check(theme.get_stylebox("normal",type)!=theme.get_stylebox("hover",type),"Conventional hover highlight: "+type)
 		check(theme.get_stylebox("pressed",type)!=theme.get_stylebox("normal",type),"Selected/pressed distinction preserved: "+type)
 	var window:=PanelContainer.new()
 	window.position=Vector2(220,180)
@@ -50,12 +50,12 @@ func run()->void:
 	options.add_item("Crimson")
 	options.add_item("Gules")
 	content.add_child(options)
-	var marker=Menu.attach(window)
+	Menu.attach(window)
 	await frames()
 	point(item.get_global_rect().get_center())
 	await frames()
-	check(marker.target==item,"Passive gauntlet follows actual GUI hover")
-	check(marker.marker_at.x==roundf(marker.marker_at.x/2.)*2.,"Pointer snaps to native menu pixel grid")
+	check(item.is_hovered() and item.get_draw_mode()==BaseButton.DRAW_HOVER,"Actual GUI hover activates gold highlight")
+	check(not window.has_meta("menu_hover_marker"),"Archived gauntlet is not wired to menus")
 	if DisplayServer.get_name()!="headless":
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(OS.get_temp_dir().path_join("menu-hover-audit.png"))
@@ -69,8 +69,8 @@ func run()->void:
 	popup.push_input(popup_event,true)
 	popup.set_focused_item(0)
 	await frames()
-	check(theme.get_stylebox("hover","PopupMenu") is StyleBoxTexture,"Option dropdown has passive gauntlet renderer")
-	check(marker.target==null,"Regular gauntlet hides while dropdown is open")
+	check(theme.get_stylebox("hover","PopupMenu") is StyleBoxFlat,"Dropdown uses conventional hover highlight")
+	check(popup.get_focused_item()==0,"Dropdown focused row retains visible selection")
 	if DisplayServer.get_name()!="headless":
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(OS.get_temp_dir().path_join("menu-popup-audit.png"))
@@ -78,15 +78,15 @@ func run()->void:
 	await frames()
 	point(disabled.get_global_rect().get_center())
 	await frames()
-	check(marker.target==null,"Disabled item receives no gauntlet")
+	check(disabled.get_draw_mode()==BaseButton.DRAW_DISABLED,"Disabled item retains disabled style")
 	point(Vector2(30,30))
 	await frames()
-	check(marker.target==null,"No gauntlet outside actionable menu")
+	check(not item.is_hovered(),"Hover highlight clears outside actionable menu")
 	point(item.get_global_rect().get_center())
 	await frames()
 	window.hide()
 	await frames()
-	check(marker.target==null,"Hidden menu clears pointer")
+	check(not window.is_visible_in_tree() and not window.has_meta("menu_hover_marker"),"Hidden menu has no pointer overlay")
 	window.queue_free()
 	await frames()
 	await actual_menus()

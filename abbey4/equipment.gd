@@ -330,7 +330,6 @@ func _layout_column(column:String) -> void:
 func _cell(destination: String, side: int) -> ItemCell:
 	var cell := ItemCell.new()
 	cell.destination = destination
-	cell.set_meta("menu_clickable",true)
 	cell.custom_minimum_size = Vector2(side,side)
 	cell.size = cell.custom_minimum_size
 	cell.mouse_filter = Control.MOUSE_FILTER_PASS

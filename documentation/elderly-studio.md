@@ -1,0 +1,7 @@
+# Elderly Studio figure
+
+Sprite Studio > Body type > Elderly adds a generic elderly commoner: grey temples and sparse crown, rounded back, forward neck, bent knees, simple dyeable wool coat, and a slender wooden cane carried in the anatomical right hand. The figure is shorter than the adult Wardrobe in all eight headings without scaling a smaller copy of the adult. Skin and coat dye are presentation-only. The native 144x162 canvas and foot anchor are identical to the existing rigs; each opaque pigment texel has a corresponding material texel. Supported clips are Walk (8 frames) and Idle (4 frames) in each heading only. The gait is a slow shuffle, with a lowered planted cane during support and a short raised swing between contacts. The Idle clip retains the planted cane with subtle breathing.
+
+Test uses the detached same rig with a slower movement speed and ordinary idle when stopped. No combat, prayer, armor or real inventory item is enabled for the Elderly body type; neither male nor female Studio looks are overwritten. Return to Studio/game still preserves the original state.
+
+`abbey4/elderly_studio_rig.gd` procedurally paints original joint-based native poses with exact material-alpha support. `tools/elderly_studio_test.gd` audits all 96 frame/heading combinations and renders the real Studio and Test area; contact sheet heading order E, SE, S, SW, W, NW, N, NE, first eight rows Walk, bottom four Idle.

@@ -181,7 +181,7 @@ func _build_ui() -> void:
 	for control_type in ["Button", "OptionButton"]:
 		var normal:=_panel_style(MenuTheme.BUTTON,MenuTheme.EDGE)
 		colors.set_stylebox("normal",control_type,normal)
-		colors.set_stylebox("hover",control_type,normal.duplicate())
+		colors.set_stylebox("hover",control_type,_panel_style(MenuTheme.HOVER,MenuTheme.GOLD))
 		colors.set_stylebox("pressed", control_type, _panel_style(Color("3c3123"), Color("d2ac70")))
 	for state in ["normal","hover","pressed"]:
 		var dropdown:=colors.get_stylebox(state,"OptionButton") as StyleBoxFlat
@@ -309,7 +309,7 @@ func _build_ui() -> void:
 	for state in ["normal","hover","pressed","focus"]:
 		_continue.add_theme_color_override("font_"+state+"_color",Color("ebc98e"))
 		if state=="focus": _continue.add_theme_stylebox_override(state,MenuTheme._focus())
-		else: _continue.add_theme_stylebox_override(state,_panel_style(Color("3c3123") if state in ["normal","hover"] else Color("503e27"),GOLD))
+		else: _continue.add_theme_stylebox_override(state,_panel_style(Color("3c3123") if state=="normal" else (Color("4b3b26") if state=="hover" else Color("503e27")),GOLD))
 	if _random_names.is_empty():
 		_label(layout, "Name data is unavailable.", 16, QUIET)
 

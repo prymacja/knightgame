@@ -27,10 +27,10 @@ func capture(name:String)->void:
 	root.get_texture().get_image().save_png(path)
 	print("Studio preview capture: ",path)
 
-func key(code:int)->InputEventKey:
+func key(code:int,pressed:=true)->InputEventKey:
 	var event:=InputEventKey.new()
 	event.physical_keycode=code
-	event.pressed=true
+	event.pressed=pressed
 	return event
 
 func _initialize()->void:
@@ -87,12 +87,24 @@ func run()->void:
 	check(area.player.x>p.x and area.pose_clip=="Walk" and area.pose_frame>0,"Actual Town-style locomotion and authored walking pose")
 	await capture("knight-studio-test-walk.png")
 	var original_bindings:=Bindings.bindings().duplicate(true)
-	Bindings.current["attack"]=[[KEY_J,0],[]]
+	Bindings.current["attack"]=[[KEY_J,0],[-MOUSE_BUTTON_MIDDLE,0]]
 	Bindings.current["dodge"]=[[KEY_K,0],[]]
-	area._unhandled_input(key(KEY_J))
+	root.push_input(key(KEY_J),true)
 	check(area.attack_left>0. and not area.attack_alternate,"Remapped primary attack uses actual Blade timing")
-	area._unhandled_input(key(KEY_J))
-	check(area.attack_alternate and is_equal_approx(area.attack_duration,1.12),"Remapped double tap triggers charged mace pose")
+	var alt:=InputEventMouseButton.new()
+	alt.button_index=MOUSE_BUTTON_MIDDLE
+	alt.position=Vector2(640,360)
+	alt.pressed=true
+	root.push_input(alt,true)
+	root.push_input(key(KEY_J,false),true)
+	root.push_input(key(KEY_J),true)
+	check(not area.attack_alternate and area.attack_bindings_down.size()==2,"Overlapping attack alternatives never charge")
+	root.push_input(key(KEY_J,false),true)
+	alt.pressed=false
+	root.push_input(alt,true)
+	root.push_input(key(KEY_J),true)
+	check(area.attack_alternate and is_equal_approx(area.attack_duration,1.12),"Full release followed by remapped double tap triggers charged mace pose")
+	root.push_input(key(KEY_J,false),true)
 	for i in 60:
 		area.advance_preview(1./60.,Vector2.ZERO,false,false)
 		if area.pose_frame>=7: break

@@ -11,6 +11,9 @@ func _initialize()->void:
 	font.set_antialiasing(TextServer.FONT_ANTIALIASING_NONE)
 	font.set_subpixel_positioning(TextServer.SUBPIXEL_POSITIONING_DISABLED)
 	font.set_generate_mipmaps(false)
+	# The authored bitmap caches exist only at design sizes, not arbitrary
+	# viewport oversampling factors. Canvas scaling enlarges these texels.
+	font.set_oversampling(1.0)
 	font.set_allow_system_fallback(false)
 	font.set_keep_rounding_remainders(false)
 	font.set_fallbacks([preload("res://interface_font.tres")])
