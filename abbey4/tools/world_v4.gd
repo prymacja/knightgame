@@ -108,6 +108,72 @@ func _water(region: Region) -> void:
 		region.solids.save_png(output[0].path_join("solids.png"))
 		region.decks.save_png(output[0].path_join("decks.png"))
 
+func _speed_cases(region:Region)->Dictionary:
+	var cases:Dictionary={}
+	for y in range(20,Region.SIZE.y-20,3):
+		if cases.size()==4: break
+		for x in range(20,Region.SIZE.x-20,3):
+			var cell:=Vector2i(x,y)
+			if not region.walkable(cell) or not region.walkable(cell+Vector2i(3,0)): continue
+			var nav:=region.navigation.get_pixelv(cell)
+			if maxf(nav.g,nav.b)>.5: continue
+			var road:=region.road_field.get_pixelv(cell)
+			var town:=region.settlement_field.get_pixelv(cell)
+			var world:=Vector2(cell)*Region.PITCH
+			if cases.has("rough") and (cases.has("path") or road.r<=.8 or road.g>=.1 or town.r>=.1) and (cases.has("road") or road.g<=.8 or town.r>=.1) and (cases.has("town") or town.r<=.9): continue
+			var speed:=region.travel_multiplier(world)
+			if not cases.has("rough") and is_equal_approx(speed,Region.ROUGH_SPEED):
+				cases.rough=world
+			if not cases.has("path") and road.r>.8 and road.g<.1 and town.r<.1 and speed>1.07 and speed<1.20:
+				cases.path=world
+			if not cases.has("road") and road.g>.8 and town.r<.1 and speed>1.22:
+				cases.road=world
+			if not cases.has("town") and town.r>.9 and speed>1.22:
+				cases.town=world
+	check(cases.size()==4,"Actual native fields contain distinct rough, dirt path, cobble road and paved-town speed cases")
+	if cases.has("path"):
+		var center:=Vector2i(Vector2(cases.path)/Region.PITCH)
+		var feather:=false
+		for dy in range(-9,10):
+			for dx in range(-9,10):
+				var cell:=center+Vector2i(dx,dy)
+				if not region.walkable(cell): continue
+				var native:=Vector2(cell)*Region.PITCH
+				var adjusted:=region.travel_multiplier(native)
+				feather=feather or (is_equal_approx(region._road_speed(cell),Region.ROUGH_SPEED) and adjusted>Region.ROUGH_SPEED+.015 and adjusted<Region.PATH_SPEED)
+		check(feather,"Native road shoulder grants a feathered partial boost where road ink itself is absent")
+	return cases
+
+func _advance_to(world,target:Vector2)->void:
+	for i in 300:
+		var remaining:float=world.player.distance_to(target)
+		if remaining<.015: break
+		var speed:float=world.WALK_SPEED*world.region.travel_multiplier(world.player)
+		world._process(minf(1./60.,remaining/speed))
+
+func _actual_speeds(world,cases:Dictionary)->void:
+	var actual:Dictionary={}
+	var old:Vector2=world.player
+	for key:String in cases:
+		world.player=cases[key]
+		var press:=InputEventKey.new()
+		press.physical_keycode=KEY_D
+		press.pressed=true
+		Input.parse_input_event(press)
+		Input.flush_buffered_events()
+		var before:Vector2=world.player
+		var expected:float=world.WALK_SPEED*world.region.travel_multiplier(before)/60.
+		world._process(1./60.)
+		actual[key]=world.player.distance_to(before)
+		var release:=press.duplicate() as InputEventKey
+		release.pressed=false
+		Input.parse_input_event(release)
+		Input.flush_buffered_events()
+		check(absf(actual[key]-expected)<.025,"Real keyboard step on "+key+" matches field-derived speed")
+	if actual.size()==4:
+		check(actual.rough<actual.path and actual.path<actual.road and actual.town>actual.path,"Actual world travel is slower in rough terrain, faster on paths, fastest on cobble/town: "+str(actual))
+	world.player=old
+
 func _click(pos: Vector2) -> void:
 	for down in [true, false]:
 		var mouse := InputEventMouseButton.new()
@@ -137,6 +203,7 @@ func _test() -> void:
 	# non-deck river. Test with one deterministic frame and restore the town.
 	var old_player: Vector2 = world.player
 	world.set_process(false)
+	_actual_speeds(world,_speed_cases(region))
 	var bank_a := Vector2(571, 131) * Region.PITCH
 	var bank_b := Vector2(589, 131) * Region.PITCH
 	world.player = bank_a
@@ -146,7 +213,7 @@ func _test() -> void:
 	Input.parse_input_event(movement_key.duplicate())
 	Input.flush_buffered_events()
 	await process_frame
-	world._process(bank_a.distance_to(bank_b) / world.WALK_SPEED)
+	_advance_to(world,bank_b)
 	var release_key: InputEventKey = movement_key.duplicate()
 	release_key.pressed = false
 	Input.parse_input_event(release_key.duplicate())
@@ -157,9 +224,9 @@ func _test() -> void:
 	movement_key.physical_keycode=KEY_S
 	Input.parse_input_event(movement_key.duplicate())
 	Input.flush_buffered_events()
-	world._process(32./world.WALK_SPEED)
+	_advance_to(world,Vector2(1100,912))
 	await _capture("wall-walk")
-	world._process(28./world.WALK_SPEED)
+	_advance_to(world,Vector2(1100,940))
 	release_key.physical_keycode=KEY_S
 	Input.parse_input_event(release_key.duplicate())
 	Input.flush_buffered_events()
@@ -168,7 +235,7 @@ func _test() -> void:
 	movement_key.physical_keycode=KEY_D
 	Input.parse_input_event(movement_key.duplicate())
 	Input.flush_buffered_events()
-	world._process(36./world.WALK_SPEED)
+	_advance_to(world,Vector2(868,688)*Region.PITCH)
 	release_key.physical_keycode=KEY_D
 	Input.parse_input_event(release_key.duplicate())
 	Input.flush_buffered_events()

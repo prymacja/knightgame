@@ -19,6 +19,7 @@ const IDS := [
 const ALIASES := {"oil":"fuel","rations":"food","plain_shield":"shield","plain_wooden_shield":"wooden_shield","plain_surcoat":"surcoat"}
 const Heraldry = preload("res://heraldry.gd")
 const Garments = preload("res://garment_art.gd")
+const RoundShield = preload("res://round_shield_art.gd")
 var icons: Dictionary = {}
 
 var crest := ""
@@ -46,6 +47,9 @@ func configure(style: Dictionary) -> void:
 
 func icon(item: String) -> Texture2D:
 	if item.is_empty(): return null
+	if item=="round_wooden_shield":
+		if not icons.has(item): icons[item]=ImageTexture.create_from_image(RoundShield.icon_image())
+		return icons[item]
 	if item in ["hood_up","hood_down"]:
 		# One physical cowl; inventory art is always its raised silhouette.
 		if not dynamic_icons.has("hood_up"):

@@ -23,6 +23,12 @@ func native_colors(source:Dictionary)->Dictionary:
 			c.a=1.
 			colors[c]=true
 	return colors
+# Elliptical normalized ground displacement from the actual blood pool,
+# whose wash footprint has the same perspective compression.
+func pool_ratio(chunk:Dictionary)->float:
+	var pool:Dictionary=chunk.gore_pool
+	return ((Vector2(chunk.p)-Vector2(pool.center))/Vector2(1.,.58)).length()/float(pool.radius)
+
 func _initialize()->void:
 	change_scene_to_file("res://game_flow.tscn")
 	await frames()
@@ -48,6 +54,7 @@ func _initialize()->void:
 	var counts:Dictionary={}
 	var spans:Dictionary={}
 	var sampled:Dictionary={}
+	var landing_bounds:Dictionary={}
 	var preview:bool=DisplayServer.get_name()!="headless" and "--preview" in OS.get_cmdline_user_args()
 	var out:=OS.get_environment("TEMP").path_join("knightgame-enemy-gore")
 	if preview: DirAccess.make_dir_recursive_absolute(out)
@@ -81,12 +88,16 @@ func _initialize()->void:
 		spans[kind]=max_area
 		check(game.painting.paving.remains.size()>0 and game.painting.sparks.size()>0,kind+" death creates blood pool and spray")
 		check(game.inventory.gold>gold,kind+" Arena existing gold reward")
+		var emitted:Array=game.painting.chunks.duplicate()
 		var before:int=game.painting.chunks.size()
 		var awarded:int=game.inventory.gold
 		game._finish_enemy_death(d,Vector2.RIGHT)
 		check(game.painting.chunks.size()==before and game.inventory.gold==awarded,kind+" duplicate finish is idempotent")
 		check(game.painting.snapshot_remains().size()>game.painting.paving.remains.size(),kind+" mid-flight gibs included in snapshot")
-		for i in 12: game.painting.advance(DT)
+		var furthest:=0.
+		for i in 12:
+			game.painting.advance(DT)
+			for c:Dictionary in emitted: furthest=maxf(furthest,pool_ratio(c))
 		if preview:
 			game._process(.01)
 			game.hud._process(.016)
@@ -94,8 +105,41 @@ func _initialize()->void:
 			await frames()
 			await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_png(out.path_join(kind+".png"))
-		for i in 120: game.painting.advance(DT)
+		for i in 120:
+			game.painting.advance(DT)
+			for c:Dictionary in emitted: furthest=maxf(furthest,pool_ratio(c))
 		check(game.painting.chunks.is_empty(),kind+" fragments settle rather than leaking temporary actors")
+		check(furthest<=1.05,kind+" real death remains concentrated around its pool through every hop: "+str(furthest))
+		if preview:
+			game._process(.01)
+			game.hud._process(.016)
+			game.painting.queue_redraw()
+			await frames()
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_png(out.path_join(kind+"-settled.png"))
+
+		# Stress several actual random pool rolls at all eight strike
+		# headings, including the smallest and largest species budgets.
+		var max_landing:=0.
+		var max_flight:=furthest
+		var max_world:=0.
+		for heading in range(8):
+			game.painting.chunks.clear()
+			game.painting.sparks.clear()
+			game.painting.paving.remains.clear()
+			game.painting.spill_enemy(d,Vector2.from_angle(heading*TAU/8.))
+			var batch:Array=game.painting.chunks.duplicate()
+			for i in 120:
+				game.painting.advance(DT)
+				for chunk:Dictionary in batch:
+					max_flight=maxf(max_flight,pool_ratio(chunk))
+				if game.painting.chunks.is_empty(): break
+			check(game.painting.chunks.is_empty(),kind+" all chunks land in heading %d"%heading)
+			for c:Dictionary in batch:
+				max_landing=maxf(max_landing,pool_ratio(c))
+				max_world=maxf(max_world,Vector2(c.p).distance_to(Vector2(c.gore_pool.center)))
+		landing_bounds[kind]=Vector2(max_landing,max_world)
+		check(max_landing<=1.05 and max_flight<=1.05,kind+" all eight headings stay in/around blood wash (max landing %.3f radius, %.1f units; max motion %.3f radius)"%[max_landing,max_world,max_flight])
 		check(game.painting.paving.remains.size()>0,kind+" leaves persistent pigment")
 	check(counts.small_demon<counts.penitent and counts.penitent==counts.cantor and counts.cantor<counts.dragon and counts.dragon==counts.drake,"Small < medium < large burst budgets: "+str(counts))
 	check(spans.small_demon<=spans.penitent and spans.small_demon<=spans.cantor and spans.dragon>=spans.small_demon and spans.drake>=spans.small_demon,"Native chunk area scales with body: "+str(spans))
@@ -104,5 +148,6 @@ func _initialize()->void:
 			var a:Dictionary=sampled[SPECIES[i]]
 			var b:Dictionary=sampled[SPECIES[j]]
 			check(a.keys().any(func(c):return not b.has(c)) or b.keys().any(func(c):return not a.has(c)),"Species have distinctive atlas pigment instead of one red palette")
+	print("Gore landing bounds [normalized radius, world units]: ",landing_bounds)
 	print("Enemy gore audit: ",checks," checks, failures ",failures)
 	quit(failures)

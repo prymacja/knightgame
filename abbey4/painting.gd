@@ -158,15 +158,39 @@ func overlaps_rock(p: Vector2,r: float) -> bool:
 func overlaps_prop(prop:Dictionary) -> bool:
 	if not tracing or not DungeonProps.load_atlases(): return false
 	var sprite:=DungeonProps.dest(prop)
-	var area:=sprite.intersection(Rect2(trace_top,Vector2(knight.spark.get_size())*2.))
+	var size:=knight.spark.get_size()
+	var area:=sprite.intersection(Rect2(trace_top,Vector2(size)*2.))
 	if not area.has_area(): return false
-	for y in range(floori(area.position.y*.5),ceili(area.end.y*.5)):
-		for x in range(floori(area.position.x*.5),ceili(area.end.x*.5)):
-			var point:=Vector2(x*2+1,y*2+1)
-			var local:=Vector2i((point-trace_top)*.5)
-			if not Rect2i(Vector2i.ZERO,knight.spark.get_size()).has_point(local): continue
-			if knight.spark.get_pixelv(local).a<=.13 and _sword_motion_zone(local)==Wardrobe.SwordZone.NONE and not _mace_motion_hit(local): continue
-			if DungeonProps.sample(prop,point).a>.5: return true
+	var image:=DungeonProps.atlas_image(prop)
+	var origin:=DungeonProps.cell(prop).position
+	# The old loop allocated vectors and re-checked the motion-frame state
+	# per empty pixel. Read the same registered RGBA8 alpha and L8 motion
+	# bytes directly; every candidate still samples the exact prop pigment.
+	var alpha:=knight.spark.get_data()
+	var motion:=PackedByteArray()
+	var threshold:=256
+	if sword_motion!=null and sword_motion_id==game.swing_id and sword_motion.get_size()==size:
+		if sword_motion_is_mace and knight.tip_only_sweep: threshold=1
+		elif not sword_motion_is_mace and knight.split_sword_sweep: threshold=43
+		if threshold<256: motion=sword_motion.get_data()
+	var first_x:=floori(area.position.x*.5)
+	var last_x:=ceili(area.end.x*.5)
+	var first_y:=floori(area.position.y*.5)
+	var last_y:=ceili(area.end.y*.5)
+	for y in range(first_y,last_y):
+		var world_y:=float(y*2+1)
+		if world_y<sprite.position.y or world_y>=sprite.end.y: continue
+		var local_y:=int((world_y-trace_top.y)*.5)
+		if local_y<0 or local_y>=size.y: continue
+		var row:=local_y*size.x
+		for x in range(first_x,last_x):
+			var world_x:=float(x*2+1)
+			if world_x<sprite.position.x or world_x>=sprite.end.x: continue
+			var local_x:=int((world_x-trace_top.x)*.5)
+			if local_x<0 or local_x>=size.x: continue
+			var index:=row+local_x
+			if alpha[index*4+3]<34 and (motion.is_empty() or motion[index]<threshold): continue
+			if image.get_pixelv(Vector2i((Vector2(world_x,world_y)-sprite.position)*.5)+origin).a>.5: return true
 	return false
 
 # Include fresh steel movement, never an old discarded fan. The game
@@ -559,7 +583,7 @@ func spill_enemy(d,axis:Vector2)->void:
 	var at:Vector2=d.pos
 	var ray:=axis.normalized()
 	if ray.length_squared()<.01: ray=Vector2.RIGHT
-	paving.spill(at,ray,false,size)
+	var pool:Dictionary=paving.spill(at,ray,false,size)
 	var source:=_gore_source(d)
 	var count:=roundi(19.*size)
 	var lift:=24.*size
@@ -577,13 +601,27 @@ func spill_enemy(d,axis:Vector2)->void:
 				var ink:=pigment.lightened(.14*(1.-float(y)/dimensions.y)).darkened(.14*float(y)/dimensions.y)
 				if edge>.75 and randf()<.4: ink=ink.lerp(Color("762020"),.48)
 				fragment.set_pixel(x,y,ink)
-		var v:=ray.rotated(randf_range(-2.5,2.5))*randf_range(44.,190.)*sqrt(size)
+		# Pick a destination in the actual pool ellipse, not an arbitrary
+		# explosion speed. Its vertical foreshortening matches the washes.
+		# Keep some chunks in the middle and more toward the ragged edge.
+		var target:Vector2=pool.center+ray.rotated(randf_range(-2.9,2.9))*Vector2(1.,.58)*float(pool.radius)*lerpf(.16,.88,sqrt(randf()))
 		var spawn:=at+Vector2(randf_range(-5.,5.),randf_range(-3.,3.))*size
-		chunks.append({"p":spawn,"v":v,"h":lift*randf_range(.65,1.4),"up":randf_range(40.,152.)*sqrt(size),"r":float(dimensions.x),"t":0.,
-			"color":pigment,"gore":true,"fragment":ImageTexture.create_from_image(fragment),"fragment_image":fragment})
+		var height:=lift*randf_range(.65,1.4)
+		var ascent:=randf_range(40.,152.)*sqrt(size)
+		# Existing gravity and bounce damping: first flight plus the
+		# geometric series of damped hops. A one-tick allowance prevents
+		# overshooting the pool from the discrete collision clock.
+		var impact:=sqrt(ascent*ascent+1200.*height)
+		var flight:=(ascent+impact)/600.
+		var following_hops:=(2.*impact*.34/600.)*.54/(1.-.34*.54)
+		var velocity:Vector2=(target-spawn)/(flight+following_hops+1./60.)
+		chunks.append({"p":spawn,"v":velocity,"h":height,"up":ascent,"r":float(dimensions.x),"t":0.,
+			"color":pigment,"gore":true,"gore_pool":pool,"fragment":ImageTexture.create_from_image(fragment),"fragment_image":fragment})
 	for i in roundi(26.*size):
 		var v:=ray.rotated(randf_range(-2.9,2.9))*randf_range(45.,210.)*sqrt(size)
 		sparks.append({"pos":at-Vector2(0,lift*.63),"v":v,"t":randf_range(.12,.34),"color":Color("9b2822") if i%3 else Color("54141a"),"gold":false})
+
+static var prop_fragment_pixels:Dictionary={}
 
 func burst_prop(prop:Dictionary,axis:Vector2,count:=18) -> void:
 	if not DungeonProps.load_atlases(): return
@@ -591,11 +629,16 @@ func burst_prop(prop:Dictionary,axis:Vector2,count:=18) -> void:
 	var image:=DungeonProps.atlas_image(prop)
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=hash([prop.id,game.swing_id])
-	var pixels:Array[Vector2i]=[]
-	for y in range(sprite.position.y+2,sprite.end.y-2):
-		for x in range(sprite.position.x+2,sprite.end.x-2):
-			var p:=Vector2i(x,y)
-			if image.get_pixelv(p).a>.5: pixels.append(p)
+	var texture:=DungeonProps.atlas_texture(prop)
+	var key:=[texture.get_instance_id(),sprite.position]
+	if not prop_fragment_pixels.has(key):
+		var occupied:Array[Vector2i]=[]
+		for y in range(sprite.position.y+2,sprite.end.y-2):
+			for x in range(sprite.position.x+2,sprite.end.x-2):
+				var p:=Vector2i(x,y)
+				if image.get_pixelv(p).a>.5: occupied.append(p)
+		prop_fragment_pixels[key]=occupied
+	var pixels:Array=prop_fragment_pixels[key]
 	if pixels.is_empty(): return
 	for i in count:
 		var p:Vector2i=pixels[rng.randi_range(0,pixels.size()-1)]
@@ -606,7 +649,7 @@ func burst_prop(prop:Dictionary,axis:Vector2,count:=18) -> void:
 		var at:=Vector2(prop.position)
 		var v:=axis.rotated(rng.randf_range(-2.2,2.2))*rng.randf_range(42.,170.)
 		chunks.append({"p":at,"v":v,"h":maxf(8.,DungeonProps.height(prop)*.65),"up":rng.randf_range(45.,138.),"r":float(size.x),"t":0.,
-			"color":tint,"debris":true,"fragment":ImageTexture.create_from_image(fragment),"fragment_image":fragment})
+			"color":tint,"debris":true,"fragment":texture,"fragment_region":Rect2(rect),"fragment_image":fragment})
 
 func afterimage(at: Vector2, facing: Vector2) -> void:
 	echoes.append({"pos":at,"face":facing,"flip":1 if facing.x >= 0 else -1,"t":0.16})
@@ -638,10 +681,14 @@ func advance(dt: float) -> void:
 							var ink:=fragment.get_pixel(x,y)
 							if ink.a>.5:
 								ink.a=1.
-								paving._mark(Vector2(c.p)+(Vector2(x,y)-Vector2(fragment.get_size())*.5)*2.,2.,2.,ink.darkened(.28))
+								paving._mark(Vector2(c.p)+(Vector2(x,y)-Vector2(fragment.get_size())*.5)*2.,2.,2.,ink.darkened(.28),true)
 					paving.queue_redraw()
-				else: paving._mark(c.p,c.r*2.,c.r,c.color.darkened(.27))
+				else: paving._mark(c.p,c.r*2.,c.r,c.color.darkened(.27),true)
 				chunks.remove_at(i)
+	# Previously debris-only rooms could grow without the blood-hit budget.
+	if paving.remains.size()>4800:
+		paving.remains=paving.remains.slice(maxi(350,paving.remains.size()-4450))
+		paving.queue_redraw()
 	giant.advance(dt)
 	game.light.set_shader_parameter("bone_opacity",giant.opacity)
 	for i in range(echoes.size()-1,-1,-1):
@@ -786,7 +833,7 @@ func draw_ground_corpse(body:Dictionary)->void:
 
 # Snapshot falling debris as ground marks, without stopping the live
 # particle animation. A rapid transition cannot lose unsettled fragments.
-func snapshot_remains()->Array:
+func snapshot_remains(compact:=false)->Array:
 	var marks:Array=paving.remains.duplicate()
 	for c:Dictionary in chunks:
 		var at:Vector2=c.p
@@ -798,12 +845,25 @@ func snapshot_remains()->Array:
 					if ink.a>.5:
 						ink.a=1.
 						var p:=at+(Vector2(x,y)-Vector2(fragment.get_size())*.5)*2.
-						marks.append({"rect":Rect2((p-Vector2.ONE).snapped(Vector2(2,2)),Vector2(2,2)),"color":ink.darkened(.28)})
+						marks.append({"rect":Rect2((p-Vector2.ONE).snapped(Vector2(2,2)),Vector2(2,2)),"color":ink.darkened(.28),"decorative":true})
 		else:
 			var size:=Vector2(maxf(2.,c.r*2.),maxf(2.,c.r)).snapped(Vector2(2,2))
-			marks.append({"rect":Rect2((at-size*.5).snapped(Vector2(2,2)),size),"color":c.color.darkened(.27)})
+			marks.append({"rect":Rect2((at-size*.5).snapped(Vector2(2,2)),size),"color":c.color.darkened(.27),"decorative":true})
 	# Keep snapshots bounded like the existing blood-mark budget.
 	# In-flight fragments count toward the same cap, not a second list.
+	if compact and marks.size()>768:
+		# Retain blood washes, splashes and footprints, but limit cosmetic
+		# solid fragments persisted between visits. Live art is unchanged.
+		var retained:Array=[]
+		var fragments:=0
+		for i in range(marks.size()-1,-1,-1):
+			var mark:Dictionary=marks[i]
+			if mark.get("decorative",false):
+				if fragments>=768: continue
+				fragments+=1
+			retained.append(mark)
+		retained.reverse()
+		marks=retained
 	return marks.slice(marks.size()-4800) if marks.size()>4800 else marks
 
 func draw_loot_drop(foot:Vector2) -> void:
@@ -987,9 +1047,10 @@ func _draw() -> void:
 		draw_rect(Rect2(c.p-Vector2(c.r,2),Vector2(c.r*2.,3)),Color(0,0,0,.4))
 		if c.get("debris",false) or c.get("gore",false):
 			var tex:Texture2D=c.fragment
-			var size:=tex.get_size()*2.
+			var source:Rect2=c.get("fragment_region",Rect2(Vector2.ZERO,tex.get_size()))
+			var size:=source.size*2.
 			var top:Vector2=(Vector2(c.p)-Vector2(0,c.h)-size*.5).snapped(Vector2(2,2))
-			draw_prop_sprite(tex,Rect2(top,size),-1,Vector2.ONE,Rect2(),false,c.h)
+			draw_prop_sprite(tex,Rect2(top,size),-1,Vector2.ONE,source,false,c.h)
 			continue
 		draw_set_transform(c.p-Vector2(0,c.h),c.t*(9.+c.r))
 		draw_rect(Rect2(-c.r,-2,c.r*2,4),c.color)

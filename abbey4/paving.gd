@@ -225,9 +225,11 @@ const STONE := [Color("454943"),Color("53534a"),Color("414a46"),Color("4e514b"),
 # Store the actual marks so later redraws leave earlier kills unchanged.
 var remains: Array[Dictionary] = []
 
-func _mark(p: Vector2, width: float, height: float, color: Color) -> void:
+func _mark(p: Vector2, width: float, height: float, color: Color,decorative:=false) -> void:
 	var size := Vector2(maxf(2.,width),maxf(2.,height)).snapped(Vector2(2,2))
-	remains.append({"rect":Rect2((p-size*.5).snapped(Vector2(2,2)),size),"color":color})
+	var mark:Dictionary={"rect":Rect2((p-size*.5).snapped(Vector2(2,2)),size),"color":color}
+	if decorative: mark["decorative"]=true
+	remains.append(mark)
 
 func bleed(at: Vector2, severity:float, hit:bool) -> void:
 	var spread:=21. if hit else 4.
@@ -240,7 +242,9 @@ func bleed(at: Vector2, severity:float, hit:bool) -> void:
 		remains=remains.slice(350)
 	queue_redraw()
 
-func spill(at: Vector2, axis: Vector2, large: bool, size_scale:=1.) -> void:
+# Return the exact visual pool dimensions to the detached gore fragments;
+# the washes, droplets, colors and random stream remain unchanged.
+func spill(at: Vector2, axis: Vector2, large: bool, size_scale:=1.) -> Dictionary:
 	var dice := RandomNumberGenerator.new()
 	dice.randomize()
 	var radius := dice.randf_range(26.,35.)*(1.46 if large else 1.)*size_scale
@@ -262,6 +266,7 @@ func spill(at: Vector2, axis: Vector2, large: bool, size_scale:=1.) -> void:
 		_mark(p,w,4,Color("811e21"))
 		_mark(p-Vector2(1,2),w*.55,2,Color("aa5241") if j%3 else Color("bf9371"))
 	queue_redraw()
+	return {"center":center,"radius":radius}
 
 func _draw() -> void:
 	if marks_only:

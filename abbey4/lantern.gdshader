@@ -12,6 +12,8 @@ uniform int fixture_count = 0;
 // The sole dungeon bonfire has a stronger output, without duplicating lamps.
 uniform int campfire_fixture = -1;
 uniform float campfire_power = 1.65;
+// Bonfire-only continuous visual time, unaffected by entering camp view.
+uniform float campfire_clock = 0.;
 // Surface-space flame center, radius, and projected height above the foot.
 uniform vec4 fixtures[8];
 // Ground projection for blocker rays and the source boulder ID, if any.
@@ -701,7 +703,8 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 			// but steady (its mean intensity) and neutral white.
 			strength*=.88*campfire_power*roof_daylight;
 		} else {
-			strength*=.88+.09*sin(clock*7.+lamp.x)+.04*sin(clock*15.+lamp.y);
+			float fixture_clock=i==campfire_fixture ? campfire_clock : clock;
+			strength*=.88+.09*sin(fixture_clock*7.+lamp.x)+.04*sin(fixture_clock*15.+lamp.y);
 			if (i==campfire_fixture) strength*=campfire_power;
 		}
 		vec3 tint=daylight_source ? vec3(1.) : mix(vec3(1.34,.73,.32),firelight,clamp((lamp.z-82.)/170.,0.,1.));

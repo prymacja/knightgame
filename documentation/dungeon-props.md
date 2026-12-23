@@ -55,3 +55,8 @@ Blocker capacity: 15 walls, 11 boulders and up to 48 separate live prop owners (
 - `python asset_sources/dungeon_props/validate_shadow_shapes.py` optionally compiles the actual GLSL shape functions through Linux Mesa EGL/GLES and executes the ray/shape cases, verifies kind/row capacity, then cold-compiles and links the complete lighting fragment. The Linux compatibility CI job runs this check with the shader disk cache disabled and a 20-second outer budget. This is not a full Godot GPU render.
 
 Full Godot lighting screenshots should be checked on a machine with a graphical renderer.
+
+
+## Destructible performance
+
+Prop overlap reads the exact registered native alpha and fresh motion-mask bytes directly and samples the original prop pigment at the same world texels; empty regions no longer incur repeated mask-state and atlas lookups. Flying wood/ceramic/stone chips reference subregions of the shared immutable native atlas, instead of allocating and uploading one GPU texture per fragment. Locally affected enemy route cells update immediately for both props and rubble, while the debug-only exit overlay rebuilds on demand. Live settled marks use the existing bounded 4,800-mark budget even in rooms with no blood hits. Saved floors retain blood marks and up to 768 solid decorative fragment texels; their exact placement is cosmetic across reentry. `tools/dungeon_props_test.gd` compares the fast sampler against its original independent pixel loop, preserves contact, collision, shape shadows and one-time loot, and optionally logs real impact timings with `-- --latency` on a disposable eight-floor populated save.

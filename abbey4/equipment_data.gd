@@ -37,6 +37,7 @@ const ITEMS := {
 	"spear": {"label": "Spear", "slot": "right_arm", "price": 6, "description": "One-handed spear. Long thrust; double-click for a head-only sweeping strike."},
 	"mace": {"label": "Mace", "slot": "right_arm", "price": 5, "description": "Head-only impact recoils on first enemy. Double-click for a charged overhead blow."},
 	"plain_wooden_shield": {"label": "Plain wooden shield", "slot": "left_arm", "price": 4, "description": "Unpainted medium guard."},
+	"round_wooden_shield": {"label": "Round wooden shield", "slot": "left_arm", "price": 4, "description": "Unpainted circular wooden guard with iron boss and rim."},
 	"wooden_shield": {"label": "Heraldic wooden shield", "slot": "left_arm", "price": 4, "description": "Medium guard: 65 barrier points, rapid recovery; lower permanent durability."},
 	"buckler": {"label": "Buckler", "slot": "left_arm", "price": 3, "description": "Small guard arc. Can parry."},
 	"torch": {"label": "Torch", "slot": "hand", "price": 4, "description": "Carry in either hand for light. With a sword and no shield, it allows one weak block."},
@@ -84,10 +85,10 @@ const WEAPON_HANDS := ["sword","spear","greatsword","mace"]
 const HAND_LIGHTS := ["torch","lantern"]
 const MAX_STACK := 999999
 const LOCKED := ["greatsword"]
-const SHIELDS := ["shield","wooden_shield","plain_shield","plain_wooden_shield","buckler"]
-const HANDS := ["","sword","spear","mace","torch","lantern","shield","wooden_shield","plain_shield","plain_wooden_shield","buckler"]
+const SHIELDS := ["shield","wooden_shield","plain_shield","plain_wooden_shield","buckler","round_wooden_shield"]
+const HANDS := ["","sword","spear","mace","torch","lantern","shield","wooden_shield","plain_shield","plain_wooden_shield","buckler","round_wooden_shield"]
 const RETIRED := ["greatsword","copper_ring","hood_down"]+LEGACY_GARMENTS
-const SHOP_STOCK := ["reinforced_helm", "reinforced_cuirass", "sword","shield","helmet","chestplate","tunic","gambeson","mail","surcoat","cap","coif","nasal","lantern","spear","mace","wooden_shield","buckler","plain_shield","plain_wooden_shield","plain_surcoat","mitre"]+GARMENTS+["hood_up"]
+const SHOP_STOCK := ["reinforced_helm", "reinforced_cuirass", "sword","shield","helmet","chestplate","tunic","gambeson","mail","surcoat","cap","coif","nasal","lantern","spear","mace","wooden_shield","buckler","plain_shield","plain_wooden_shield","round_wooden_shield","plain_surcoat","mitre"]+GARMENTS+["hood_up"]
 
 var body: Dictionary[String, String] = {
 	"under":"", "outer":"", "padding":"", "mail_layer":"", "hood":"", "coif_layer":"", "head": "helmet", "chest": "chestplate", "right_arm": "sword", "left_arm": "shield"
@@ -96,7 +97,7 @@ var body: Dictionary[String, String] = {
 # condition follows the item through equipment moves, not its body slot.
 const CONDITION_KIND := {
 	"torch":"Burn time", "lantern":"Oil", "sword":"Sharpness", "spear":"Sharpness",
-	"greatsword":"Sharpness", "mace":"Durability", "shield":"Durability", "wooden_shield":"Durability", "plain_shield":"Durability", "plain_wooden_shield":"Durability",
+	"greatsword":"Sharpness", "mace":"Durability", "shield":"Durability", "wooden_shield":"Durability", "plain_shield":"Durability", "plain_wooden_shield":"Durability", "round_wooden_shield":"Durability",
 	"buckler":"Durability", "gambeson":"Durability", "mail":"Durability",
 	"chestplate":"Durability", "reinforced_cuirass":"Durability", "cap":"Durability",
 	"coif":"Durability", "nasal":"Durability", "helmet":"Durability", "reinforced_helm":"Durability"
@@ -362,6 +363,7 @@ func can_guard() -> bool:
 	return shield_item()!=""
 
 static func shield_type(item: String) -> String:
+	if item=="round_wooden_shield": return "wooden_shield"
 	return item.trim_prefix("plain_") if item in ["plain_shield","plain_wooden_shield"] else item
 
 func guard_speed_factor() -> float:

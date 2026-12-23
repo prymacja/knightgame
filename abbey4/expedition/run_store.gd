@@ -45,8 +45,106 @@ func new_run(slot: int, seed_value: int, profile: Dictionary) -> Dictionary:
 		"food": 0, "fuel": 0, "potion": 0, "inventory": export_inventory(starter),
 	}
 
+# Binary native Variants preserve all typed coordinates, colors and inventory
+# values without formatting/parsing thousands of decorative dictionaries.
+# Retain the legacy slot filename and read older ConfigFile saves transparently.
+const RUN_MAGIC := 0x4B475231
+
+# Cache immutable historical-floor arrays only for real checkpoint callers.
+# Direct callers default to uncached packing and retain arbitrary edits.
+var packed_floor_marks:Dictionary={}
+
+func _packed_marks(marks:Array)->Dictionary:
+	var rects:=PackedVector4Array()
+	var colors:=PackedColorArray()
+	var flags:=PackedByteArray()
+	rects.resize(marks.size())
+	colors.resize(marks.size())
+	flags.resize(marks.size())
+	for i in marks.size():
+		var mark:Dictionary=marks[i]
+		if mark.size()>2 and (mark.size()!=3 or not mark.has("decorative")): return {}
+		var rect:Rect2=mark.rect
+		rects[i]=Vector4(rect.position.x,rect.position.y,rect.size.x,rect.size.y)
+		colors[i]=mark.color
+		flags[i]=2 if mark.get("decorative",false) else (1 if mark.has("decorative") else 0)
+	return {"rects":rects,"colors":colors,"flags":flags}
+
+func _pack_run(data:Dictionary,cache_historical:bool)->Dictionary:
+	var result:=data.duplicate()
+	var floors:Dictionary=data.get("floors",{}).duplicate()
+	result["floors"]=floors
+	# Different slots/runs or direct callers cannot inherit another run's cache.
+	if not cache_historical: packed_floor_marks.clear()
+	for depth in floors:
+		var original:Dictionary=floors[depth]
+		if not original.get("marks") is Array: continue
+		var marks:Array=original.marks
+		var cache:Dictionary=packed_floor_marks.get(depth,{})
+		var packed:Dictionary={}
+		if cache_historical and depth!=data.depth and cache.get("id")==data.id and is_same(cache.get("source"),marks):
+			packed=cache.packed
+		else:
+			packed=_packed_marks(marks)
+			if cache_historical: packed_floor_marks[depth]={"id":data.id,"source":marks,"packed":packed}
+		if packed.is_empty(): continue
+		var floor_copy:=original.duplicate()
+		floor_copy.erase("marks")
+		floor_copy["packed_marks_v1"]=packed
+		floors[depth]=floor_copy
+	return result
+
+func _unpack_run(data:Dictionary)->Dictionary:
+	var floors:Variant=data.get("floors",{})
+	if not floors is Dictionary: return {}
+	for depth in floors:
+		var floor_data:Variant=floors[depth]
+		if not floor_data is Dictionary: return {}
+		if not floor_data.has("packed_marks_v1"): continue
+		var packed:Variant=floor_data.packed_marks_v1
+		if not packed is Dictionary: return {}
+		var rects:Variant=packed.get("rects")
+		var colors:Variant=packed.get("colors")
+		var flags:Variant=packed.get("flags")
+		if not rects is PackedVector4Array or not colors is PackedColorArray or not flags is PackedByteArray: return {}
+		if rects.size()!=colors.size() or rects.size()!=flags.size(): return {}
+		var marks:Array=[]
+		marks.resize(rects.size())
+		for i in rects.size():
+			var rect:Vector4=rects[i]
+			var mark:Dictionary={"rect":Rect2(rect.x,rect.y,rect.z,rect.w),"color":colors[i]}
+			if flags[i]>0: mark["decorative"]=flags[i]==2
+			marks[i]=mark
+		floor_data.erase("packed_marks_v1")
+		floor_data["marks"]=marks
+	return data
+
+func _read_run(path:String)->Dictionary:
+	if not FileAccess.file_exists(path): return {}
+	var input:=FileAccess.open(path,FileAccess.READ)
+	if input==null: return {}
+	if input.get_length()>=4 and input.get_32()==RUN_MAGIC:
+		var value:Variant=input.get_var(false)
+		return _unpack_run(value) if value is Dictionary else {}
+	input.close()
+	var old:Variant=_read(path,"run",{})
+	return old if old is Dictionary else {}
+
+func _write_run(path:String,data:Dictionary,cache_historical:=false)->Error:
+	var error:=DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(directory))
+	if error!=OK: return error
+	var temporary:=path+".tmp"
+	var output:=FileAccess.open(temporary,FileAccess.WRITE)
+	if output==null: return FileAccess.get_open_error()
+	output.store_32(RUN_MAGIC)
+	output.store_var(_pack_run(data,cache_historical),false)
+	output.flush()
+	error=output.get_error()
+	output.close()
+	if error!=OK: return error
+	return DirAccess.rename_absolute(ProjectSettings.globalize_path(temporary),ProjectSettings.globalize_path(path))
 func load_slot(slot: int) -> Dictionary:
-	var data: Dictionary = _read(_path(slot), "run", {})
+	var data: Dictionary = _read_run(_path(slot))
 	if data.is_empty():
 		return {}
 	for entry: Dictionary in codex():
@@ -60,10 +158,10 @@ func supported(data: Dictionary) -> bool:
 func codex() -> Array:
 	return _read(directory.path_join("codex.cfg"), "outcomes", [])
 
-func save_run(data: Dictionary) -> Error:
+func save_run(data: Dictionary,cache_historical:=false) -> Error:
 	if data.hp <= 0:
 		return ERR_INVALID_DATA
-	return _write(_path(data.slot), "run", data)
+	return _write_run(_path(data.slot),data,cache_historical)
 
 func record_death(data: Dictionary) -> Error:
 	var records := codex()

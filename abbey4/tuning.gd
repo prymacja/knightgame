@@ -13,6 +13,7 @@ const OPTIONS := [
 	["slash_push","Slash knockback",0.,2.,.05,1.],
 	["stab_push","Stab knockback",0.,2.,.05,1.25],
 	["distance","Camera distance",0.,100.,1.,40.],
+	["mouse_sensitivity","Mouse sensitivity",.5,2.,.05,1.],
 	["tube_strength","VHS / CRT strength",0.,1.,.01,1.],
 	["wear","Wear",0.,2.,.05,1.],
 	["saturation","Saturation",0.,2.,.05,1.],
@@ -23,7 +24,7 @@ const OPTIONS := [
 ]
 const WHITE := Color("eee5ce")
 const GOLD := Color("d2ac70")
-const VISUALS := ["distance", "tube_strength", "wear", "saturation", "brightness", "dithering", "sword_tattering"]
+const VISUALS := ["distance", "mouse_sensitivity", "tube_strength", "wear", "saturation", "brightness", "dithering", "sword_tattering"]
 const TELEPORTS := [
 	["Character Creator", "creator"], ["World Map", "world"], ["Town", "town"],
 	["Map editor", "map_editor"],
@@ -352,10 +353,15 @@ func _add_slider(parent: Control, entry: Array, data: Dictionary) -> void:
 	row.add_child(slider)
 	sliders[key] = slider
 	values[key] = slider.value
+	if key=="mouse_sensitivity": get_tree().root.get_node("GamePointer").set_sensitivity(slider.value)
 	var readout := Label.new()
 	readout.custom_minimum_size.x = 53
 	var fmt := "%.0f" if key in ["jump_cost", "distance", "attack_linger_frames"] else "%.2f×"
 	if key in ["tube_strength","sword_tattering"]: fmt="%.0f%%"
+	if key=="mouse_sensitivity":
+		fmt="%.2fx"
+		slider.tooltip_text="Game-local pointer speed in menus and gameplay. 1.00x preserves the normal mouse movement."
+		label.tooltip_text=slider.tooltip_text
 	if key=="sword_tattering":
 		slider.tooltip_text="Sprite Studio preview only. In gameplay, trail tattering reflects sword sharpness or mace condition automatically."
 		label.tooltip_text=slider.tooltip_text
@@ -364,6 +370,7 @@ func _add_slider(parent: Control, entry: Array, data: Dictionary) -> void:
 	row.add_child(readout)
 	slider.value_changed.connect(func(value: float):
 		values[key] = value
+		if key=="mouse_sensitivity": get_tree().root.get_node("GamePointer").set_sensitivity(value)
 		readout.text = fmt % (value*scale_factor)
 		status.text = "Unsaved changes"
 	)

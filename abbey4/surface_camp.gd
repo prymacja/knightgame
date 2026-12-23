@@ -10,9 +10,10 @@ const Torch = preload("res://torch_flame.gd")
 const CampFlame = preload("res://camp_flame.gd")
 const CAMP_GROUND = preload("res://art/dungeon_props/camp_lit.png")
 const FONT = preload("res://interface_font.tres")
-const NATIVE := Vector2i(160,90)
-const KNIGHT_AT := Vector2i(53,58)
-const FIRE_AT := Vector2i(102,56)
+const NATIVE := Vector2i(176,99)
+const KNIGHT_AT := Vector2i(122,38)
+const KNIGHT_HEADING:=3 # south-west, toward the hearth
+const FIRE_AT := Vector2i(88,62)
 const PARCHMENT := Color("ded3bb")
 const NIGHT := [Color("1b211a"),Color("272d23"),Color("343829"),Color("414231")]
 const DAY := [Color("363c2c"),Color("454934"),Color("57563c"),Color("686247")]
@@ -30,6 +31,11 @@ var rest_transition_active:=false
 var scene_visible := false
 var scene_art: ImageTexture
 var ground: Image
+var cached_ground_source:Image
+var cached_ground_fine:Image
+var cached_base_scene:Image
+var flame_cells:Dictionary={}
+var flame_texture:Texture2D
 var fade: ColorRect
 var menu: CenterContainer
 var rest_button: Button
@@ -142,7 +148,6 @@ func _ready() -> void:
 	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	if dungeon_stage==null:
 		ground=make_ground(seed_value,minutes)
-		flame_image=CampFlame.texture().get_image()
 		spark_image=Torch.SPARKS.get_image()
 		var image:=render_native_frame(0.)
 		scene_art=ImageTexture.create_from_image(image)
@@ -152,6 +157,10 @@ func _ready() -> void:
 	fade.mouse_filter=Control.MOUSE_FILTER_STOP
 	add_child(fade)
 	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# The host has just paused gameplay in this same call stack. Mark
+	# close-up active before the next process tick, so the visual clock
+	# cannot lose even the one frame before the deferred camera tween.
+	if dungeon_stage!=null: dungeon_stage.begin_camp_view()
 	_begin_enter.call_deferred()
 
 func _build_menu() -> void:
@@ -161,7 +170,7 @@ func _build_menu() -> void:
 	view_theme.set_color("font_color","Label",PARCHMENT)
 	theme=view_theme
 	title_label=Label.new()
-	title_label.text="Dungeon Camp" if dungeon_stage!=null else "Field Camp"
+	title_label.text="Dungeon Camp" if dungeon_stage!=null else ""
 	title_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	title_label.add_theme_font_size_override("font_size",28)
 	title_label.add_theme_color_override("font_shadow_color",Color.BLACK)
@@ -244,7 +253,7 @@ func _begin_enter() -> void:
 	if not is_inside_tree(): return
 	var tween:=create_tween()
 	if dungeon_stage!=null:
-		dungeon_stage.begin_camp_view()
+		if not dungeon_stage.camp_zoom_active: dungeon_stage.begin_camp_view()
 		tween.tween_method(dungeon_stage.set_camp_zoom,0.,1.,1.15).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		tween.tween_callback(func():
 			title_label.show()
@@ -260,7 +269,6 @@ func _begin_enter() -> void:
 	tween.tween_property(fade,"color:a",0.,.24)
 	tween.parallel().tween_property(self,"surface_pose_amount",1.,.88).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tween.tween_callback(func():
-		title_label.show()
 		menu.show()
 		transitioning=false
 		fade.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -364,7 +372,7 @@ func show_error(words:String) -> void:
 func _process(delta:float) -> void:
 	if not scene_visible: return
 	elapsed+=delta
-	var tick:=floori(elapsed*Torch.FPS)
+	var tick:=CampFlame.tick_at(elapsed)
 	if tick!=last_tick:
 		last_tick=tick
 		scene_art.update(render_native_frame(elapsed))
@@ -411,25 +419,43 @@ func _light_knight(image:Image)->void:
 
 func render_native_frame(clock:float)->Image:
 	if ground==null: ground=make_ground(seed_value,minutes)
-	if flame_image==null: flame_image=CampFlame.texture().get_image()
+	if cached_ground_source!=ground:
+		cached_ground_source=ground
+		cached_ground_fine=ground.duplicate() as Image
+		cached_ground_fine.resize(NATIVE.x*2,NATIVE.y*2,Image.INTERPOLATE_NEAREST)
+		cached_base_scene=null
+	var actual_texture:=CampFlame.texture()
+	if flame_texture!=actual_texture:
+		flame_texture=actual_texture
+		flame_image=flame_texture.get_image()
+		flame_cells.clear()
 	if spark_image==null: spark_image=Torch.SPARKS.get_image()
-	var result:=ground.duplicate() as Image
-	result.resize(NATIVE.x*2,NATIVE.y*2,Image.INTERPOLATE_NEAREST)
 	if inventory:
 		rig.look.merge(inventory.appearance,true)
 		rig.equip(inventory.body, inventory.accessories)
 		rig.lantern_lit=inventory.is_lit("lantern")
 	var clip:="Sit" if surface_pose_amount>=.999 else "SitDown"
 	var frame:=0 if clip=="Sit" else clampi(floori(surface_pose_amount*int(Rig.REST_CLIPS.SitDown)),0,int(Rig.REST_CLIPS.SitDown)-1)
-	rig.render(clip,frame,0,clock)
-	var knight_image:=rig.fine_pixels()
-	_light_knight(knight_image)
-	_composite(result,knight_image,Rect2i(Vector2i.ZERO,knight_image.get_size()),(KNIGHT_AT-rig.ANCHOR)*2)
+	var pose_changed:=rig.render(clip,frame,KNIGHT_HEADING,clock)
+	# Ground and a settled wardrobe need no rebuild at the flame cadence.
+	# Cache their exact combined native composition; redraw only on an
+	# actual pose/equipment change, then stamp the small flame and sparks.
+	if pose_changed or cached_base_scene==null:
+		cached_base_scene=cached_ground_fine.duplicate() as Image
+		var knight_image:=rig.fine_pixels()
+		_light_knight(knight_image)
+		var used:=knight_image.get_used_rect()
+		_composite(cached_base_scene,knight_image,used,(KNIGHT_AT-rig.ANCHOR)*2+used.position)
+	var result:=cached_base_scene.duplicate() as Image
 	# Same native-pitch turbulent campfire as the dungeon, anchored
 	# precisely over the surface hearth. The scene uses double-size
 	# nearest pixels except for the fine heraldry readback.
-	var layer:=flame_image.get_region(CampFlame.source_at(clock,seed_value))
-	layer.resize(CampFlame.CELL.x*2,CampFlame.CELL.y*2,Image.INTERPOLATE_NEAREST)
+	var region:=CampFlame.source_at(clock,seed_value)
+	if not flame_cells.has(region):
+		var expanded:=flame_image.get_region(region)
+		expanded.resize(CampFlame.CELL.x*2,CampFlame.CELL.y*2,Image.INTERPOLATE_NEAREST)
+		flame_cells[region]=expanded
+	var layer:Image=flame_cells[region]
 	_composite(result,layer,Rect2i(Vector2i.ZERO,layer.get_size()),(FIRE_AT-CampFlame.HEARTH)*2)
 	for spark in CampFlame.sparks(clock,seed_value,FIRE_AT*2):
 		var pos:=Vector2i(spark.position/2.)*2

@@ -10,7 +10,7 @@ import argparse, math
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-CELL=(36,30); HEARTH=(18,26); FRAMES=32; BANKS=4; COLS=16; FPS=14
+CELL=(36,30); HEARTH=(18,26); FRAMES=48; BANKS=4; COLS=16; FPS=21
 Y,X=np.mgrid[0:CELL[1],0:CELL[0]]
 # Names intentionally distinguish the physical burning pattern.
 DESIGNS={
@@ -55,8 +55,14 @@ def wave(x,h,t,seed):
 def flame_frame(kind,frame):
     cfg=DESIGNS[kind]; bank,k=divmod(frame,FRAMES)
     theta=k*math.tau/FRAMES
-    ramp=max(0.,min(1.,min(k,FRAMES-k)/5.)); ramp=ramp*ramp*(3-2*ramp)
-    phase=theta+ramp*.35*bank
+    # A monotonic base phase at equal temporal intervals is essential.
+    # The old 5-frame phase ramp reversed time in banks 2/3 at their
+    # tails, visibly stalling and replaying several flame frames.
+    # Independent spatial turbulence seeds now vary smoothly across the
+    # entire bank, sharing the same seam and derivative, never rewinding.
+    phase=theta
+    envelope=math.sin(theta*.5)**2
+    variation=(0.,.44,-.52,.68)[bank]*envelope
     out=np.zeros((*Y.shape,4),dtype=np.uint8)
     # Back, middle and foreground volume slices of the same single fuel bed.
     # Their hearths are projected below one another so their roots overlap
@@ -64,15 +70,15 @@ def flame_frame(kind,frame):
     # before contour extraction. This avoids separate long ribbon tentacles.
     for layer,(root_y,scale,sway,bias) in enumerate([(23,.96,-.7,-.13),(25.8,1.,.0,.00),(27.2,.72,.35,.055)]):
         h=root_y-Y + 1.05*np.sin((X-18)*.49+layer*.9+phase)+.62*np.cos((X-18)*1.12-layer*1.6-phase); hp=np.maximum(h,0.)
-        eddy=wave(X-18,hp,phase,1.13+layer*2.47)
-        coarse=wave((X-18)*.74,hp*.57,phase,3.8+layer*1.47)
-        fine=wave((X-18)*1.5,hp*1.27,phase,8.2+layer*.81)
+        eddy=wave(X-18,hp,phase,1.13+layer*2.47+variation*(.61+layer*.17))
+        coarse=wave((X-18)*.74,hp*.57,phase,3.8+layer*1.47-variation*.53)
+        fine=wave((X-18)*1.5,hp*1.27,phase,8.2+layer*.81+variation*.91)
         field=np.zeros_like(X,dtype=float)
         # Deposits are burning parcels with broad turbulent cross-sections
         # and a diminishing upward envelope. Different pulse phases make
         # the upper body boil rather than merely sway as a whole.
         for j,(center,height,width,mass) in enumerate(cfg["roots"]):
-            local_phase=phase+1.9*j+layer*.73
+            local_phase=phase+1.9*j+layer*.73+variation*.30*math.sin(1.7*j+layer*.8)
             pulse=1.+.11*math.sin(2*local_phase)+.065*math.cos(3*local_phase+j)
             top=min(root_y-1.6,max(8.,height*scale*pulse+cfg["gust"]*math.sin(3*local_phase+.6*j)))
             p=hp/top
@@ -127,8 +133,15 @@ def make(kind,out,base,preview_dir):
         stats.append(int(mask.sum()))
     # Verify enough genuinely different frames and shared bank seam.
     unique=len({frame.tobytes() for frame in frames})
-    assert unique>100 and all(frames[i*FRAMES].tobytes()==frames[0].tobytes() for i in range(BANKS))
-    print(kind,"opaque areas",min(stats),max(stats),"unique frames",unique)
+    assert unique>=FRAMES*BANKS-12 and all(frames[i*FRAMES].tobytes()==frames[0].tobytes() for i in range(BANKS))
+    changes=[]
+    for i,frame in enumerate(frames):
+        # Every authored transition, including each bank's last frame to
+        # the common seam, must remain substantial and genuinely distinct.
+        nxt=(i//FRAMES)*FRAMES+(i+1)%FRAMES
+        changes.append(int(np.any(np.asarray(frame)!=np.asarray(frames[nxt]),axis=2).sum()))
+    assert min(changes)>35, (kind,min(changes))
+    print(kind,"opaque areas",min(stats),max(stats),"unique frames",unique,"adjacent changed pixels",min(changes),max(changes))
     def pane(frame):
         # The unchanged real camp ground sheet; direct native placement
         # then nearest-integer magnification, no antialiasing or repaint.

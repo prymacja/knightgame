@@ -3,7 +3,7 @@ extends SceneTree
 # handednesses and actual arena/expedition physics. --preview renders
 # actual launch scene hit and whiff with same authored Guard pose.
 const DT:=1./60.
-const SHIELDS:=["buckler","wooden_shield","plain_wooden_shield","shield","plain_shield"]
+const SHIELDS:=["buckler","wooden_shield","plain_wooden_shield","shield","plain_shield","round_wooden_shield"]
 var checks:=0
 var failures:=0
 func check(ok:bool,what:String)->void:
@@ -145,7 +145,7 @@ func audit(g)->void:
 			if not measured.has(item): measured[item]=displacement
 			check(near.hp==20. and displacement>20.,"Actual enemy movement produces knockback without modifying health")
 	check(measured.buckler<measured.wooden_shield and measured.wooden_shield<measured.shield,"Measured physical pushback increases buckler < wood < metal: "+str(measured))
-	check(is_equal_approx(measured.wooden_shield,measured.plain_wooden_shield) and is_equal_approx(measured.shield,measured.plain_shield),"Plain and heraldic versions identical physics")
+	check(is_equal_approx(measured.wooden_shield,measured.plain_wooden_shield) and is_equal_approx(measured.shield,measured.plain_shield) and is_equal_approx(measured.wooden_shield,measured.round_wooden_shield),"Plain and heraldic versions identical physics")
 	# Native contact oracle across all eight directions and shield types.
 	for item in SHIELDS:
 		reset(g,item,true)

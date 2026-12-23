@@ -5,10 +5,16 @@ const EXTRAS := "user://world-map-props.json"
 const PITCH := 2.0
 const SIZE := Vector2i(1200, 1176)
 const GROUND := preload("res://world_ground.gdshader")
+const ROUGH_SPEED:=.75
+const PATH_SPEED:=1.15
+const COBBLE_SPEED:=1.30
+const ROAD_FEATHER_NATIVE:=7.
 
 var spec: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(ROOT + "map.json"))
 var material := ShaderMaterial.new()
 var navigation: Image
+var road_field:Image
+var settlement_field:Image
 var solids := Image.create_empty(SIZE.x, SIZE.y, false, Image.FORMAT_L8)
 var decks := Image.create_empty(SIZE.x, SIZE.y, false, Image.FORMAT_L8)
 var textures := {}
@@ -28,6 +34,8 @@ func _init(path := EXTRAS) -> void:
 	for key in ["biome", "roads", "settlement", "shore"]:
 		var field: Texture2D = load(ROOT + "fields/" + key + ".png")
 		material.set_shader_parameter(key, field)
+		if key=="roads": road_field=field.get_image()
+		elif key=="settlement": settlement_field=field.get_image()
 	for key in ["forest_floor", "grass", "wheatfield", "dirt_path", "cobblestone", "cobble_road", "river", "lake"]:
 		material.set_shader_parameter(key, load(ROOT + "repeat_tiles/" + key + ".png"))
 	_build_walls()
@@ -139,6 +147,43 @@ func can_place_decoration(cell: Vector2i) -> bool:
 	var nav:=navigation.get_pixelv(cell)
 	return nav.g <= .5 and nav.b <= .5
 
+# Read the exact native fields that the terrain shader paints; no arbitrary
+# screen-space regions or new collision geometry. Dirt road/verges are red
+# and blue, cobble roads green, paved town grounds settlement red.
+func _road_speed(cell:Vector2i)->float:
+	if not walkable(cell): return ROUGH_SPEED
+	var nav:=navigation.get_pixelv(cell)
+	var deck:=decks.get_pixelv(cell).r
+	if maxf(nav.g,nav.b)>.5 and deck<.5: return ROUGH_SPEED
+	var road:=road_field.get_pixelv(cell)
+	var settlement:=settlement_field.get_pixelv(cell)
+	var dirt:=maxf(maxf(road.r,road.b*.5),deck)
+	var cobble:=maxf(road.g,settlement.r)
+	return maxf(lerpf(ROUGH_SPEED,PATH_SPEED,dirt),lerpf(ROUGH_SPEED,COBBLE_SPEED,cobble))
+
+func travel_multiplier(world:Vector2)->float:
+	var cell:=Vector2i((world/PITCH).round())
+	if not walkable(cell): return ROUGH_SPEED
+	var nav:=navigation.get_pixelv(cell)
+	if maxf(nav.g,nav.b)>.5 and decks.get_pixelv(cell).r<.5: return ROUGH_SPEED
+	var speed:=_road_speed(cell)
+	# Small radial shoulder, with a smooth taper from paved/path speed to
+	# rough land. Sample only 24 neighbours of existing static native fields.
+	for radius:int in [2,4,6]:
+		var weight:=1.-smoothstep(0.,ROAD_FEATHER_NATIVE,float(radius))
+		for direction in 8:
+			var offset:=Vector2i((Vector2.from_angle(float(direction)*TAU/8.)*radius).round())
+			speed=maxf(speed,lerpf(ROUGH_SPEED,_road_speed(cell+offset),weight))
+	return speed
+
+func travel(world:Vector2,motion:Vector2,base_speed:float,delta:float)->Vector2:
+	# Re-sample speed at small time intervals even for an unusually long
+	# frame so movement across a feathered path edge stays consistent.
+	var steps:=maxi(1,ceili(delta*60.))
+	var interval:=delta/steps
+	for i in steps:
+		world=move(world,motion*base_speed*travel_multiplier(world)*interval)
+	return world
 func valid_arrival(world: Vector2) -> Vector2:
 	if walkable(Vector2i((world / PITCH).round())):
 		return world

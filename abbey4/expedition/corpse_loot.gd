@@ -28,7 +28,7 @@ static func record(source:Dictionary, position:Vector2, axis:Vector2, seed_value
 			var torso:String=["gambeson","mail","chestplate"][rng.randi_range(0,2)]
 			loot[torso]=1
 			if rng.randf()<.45: loot[["cap","coif","nasal"][rng.randi_range(0,2)]]=1
-			if rng.randf()<.42: loot[["plain_shield","plain_wooden_shield","buckler"][rng.randi_range(0,2)]]=1
+			if rng.randf()<.42: loot[["plain_shield","plain_wooden_shield","buckler","round_wooden_shield"][rng.randi_range(0,3)]]=1
 			if rng.randf()<.35: loot.gold=rng.randi_range(1,3)
 			if rng.randf()<.25: loot.food=1
 			if rng.randf()<.25: loot.plain_surcoat=1

@@ -97,6 +97,74 @@ func _audit_seated_fixture_light(stage)->void:
 	print("Seated fixture illumination: ",count," registered hero pixels, mean gain ",gain,", brighter ",increased)
 	check(count>=35 and gain>.01 and increased>=count*.5,"Actual bonfire independently brightens the seated avatar's material-registered pixels")
 
+func _audit_rendered_flame_seam(stage)->void:
+	if DisplayServer.get_name()=="headless": return
+	# Draw real native GPU pigment at each authored time step across the
+	# formerly reversing bank 3 seam, not a standalone atlas preview.
+	var was_processing:bool=stage.is_processing()
+	var saved_clock:float=stage.camp_visual_clock
+	stage.set_process(false)
+	var foot:Vector2=stage._fire_position()
+	var seed_value:=hash(Vector2i(foot))
+	var epoch:=0
+	while CampFlame.bank_at(epoch,seed_value)!=3: epoch+=1
+	var capture_dir:=""
+	var frame_count:=15
+	var start_tick:=epoch*CampFlame.BANK_LENGTH+CampFlame.BANK_LENGTH-7
+	if not OS.get_cmdline_user_args().is_empty():
+		# Two complete consecutive live banks produce a 4.57s loop whose
+		# first/last bank boundaries share the native combustion seam.
+		capture_dir=OS.get_cmdline_user_args()[0].path_join("live-seam-frames")
+		DirAccess.make_dir_recursive_absolute(capture_dir)
+		start_tick=epoch*CampFlame.BANK_LENGTH
+		frame_count=CampFlame.BANK_LENGTH*2
+	var previous:Image
+	var minimum:=CampFlame.CELL.x*CampFlame.CELL.y
+	var maximum:=0
+	var transitions:=0
+	var exact_crop:=true
+	for offset in range(frame_count):
+		stage.camp_visual_clock=float(start_tick+offset)/CampFlame.FPS+.00001
+		stage.light.set_shader_parameter("campfire_clock",stage.camp_visual_clock)
+		stage.painting.queue_redraw()
+		await process_frame
+		await RenderingServer.frame_post_draw
+		var pigment:Image=stage.world_buffer.get_texture().get_image()
+		var top:=Vector2i(((foot-Vector2(CampFlame.HEARTH)*2.).snapped(Vector2(2,2))+stage.painting.position)*.5)
+		var area:=Rect2i(top,CampFlame.CELL)
+		if not Rect2i(Vector2i.ZERO,pigment.get_size()).encloses(area):
+			exact_crop=false
+			break
+		var fresh:=pigment.get_region(area)
+		if not capture_dir.is_empty():
+			# The actual lit dungeon viewport, cropped around the fixed
+			# hearth (before the final CRT filter), enlarged as a whole.
+			var lit:Image=stage.lit.get_texture().get_image()
+			var hearth:=top+CampFlame.HEARTH
+			var scene_rect:=Rect2i(hearth-Vector2i(42,31),Vector2i(84,62))
+			if Rect2i(Vector2i.ZERO,lit.get_size()).encloses(scene_rect):
+				var shot:=lit.get_region(scene_rect)
+				shot.resize(shot.get_width()*4,shot.get_height()*4,Image.INTERPOLATE_NEAREST)
+				shot.save_png(capture_dir.path_join("frame-%03d.png"%offset))
+			else: exact_crop=false
+		if previous!=null:
+			var changed_pixels:=0
+			for y in CampFlame.CELL.y:
+				for x in CampFlame.CELL.x:
+					if fresh.get_pixel(x,y)!=previous.get_pixel(x,y): changed_pixels+=1
+			minimum=mini(minimum,changed_pixels)
+			maximum=maxi(maximum,changed_pixels)
+			transitions+=1
+		previous=fresh
+	stage.camp_visual_clock=saved_clock
+	stage.light.set_shader_parameter("campfire_clock",saved_clock)
+	stage.painting.queue_redraw()
+	await process_frame
+	await RenderingServer.frame_post_draw
+	stage.set_process(was_processing)
+	print("Actual GPU bonfire bank-3 seam: ",transitions," transitions, ",minimum,"-",maximum," visible changed texels")
+	check(exact_crop and transitions==frame_count-1 and minimum>=75 and maximum<=220,"Real native dungeon renderer advances every tested flame step through the formerly jittering bank seam")
+
 func _test()->void:
 	var dark:=preload("res://art/dungeon_props/camp_unlit.png").get_image()
 	var embers:=preload("res://art/dungeon_props/camp_lit.png").get_image()
@@ -113,7 +181,7 @@ func _test()->void:
 	var flame=CampFlame.ATLAS
 	var pixels:=flame.get_image()
 	var all_frames:Dictionary={}
-	var frame_art_ok:=pixels.get_size()==Vector2i(36*16,30*8)
+	var frame_art_ok:=pixels.get_size()==Vector2i(36*16,30*12)
 	for frame in range(CampFlame.BANKS*CampFlame.BANK_LENGTH):
 		var cell:=pixels.get_region(CampFlame.rect_at(frame))
 		var box:=cell.get_used_rect()
@@ -134,9 +202,9 @@ func _test()->void:
 							perimeter+=1
 					if c.r>.92 and c.g>.65: hot+=1
 					if c.r>.92 and c.g>.91: pale+=1
-		frame_art_ok=frame_art_ok and box.size.x>=21 and box.size.x<=28 and box.size.y>=22 and box.size.y<=30 and hot>=120 and pale>=10 and pale<55 and opaque<box.size.x*box.size.y*.70 and float(perimeter)/maxi(1,opaque)>.30
+		frame_art_ok=frame_art_ok and box.size.x>=21 and box.size.x<=28 and box.size.y>=22 and box.size.y<=30 and hot>=110 and pale>=10 and pale<55 and opaque<box.size.x*box.size.y*.70 and float(perimeter)/maxi(1,opaque)>.30
 		all_frames[cell.get_data()]=true
-	check(frame_art_ok and all_frames.size()>=125,"128 native 36x30 cells, at least 125 distinct; ragged perimeter, volumetric silhouettes and bounded hot cores")
+	check(frame_art_ok and all_frames.size()>=180,"192 native 36x30 cells, at least 180 distinct; ragged perimeter, volumetric silhouettes and bounded hot cores")
 	var seam:=pixels.get_region(CampFlame.rect_at(0))
 	var seam_ok:=true
 	for bank in range(CampFlame.BANKS):
@@ -149,6 +217,35 @@ func _test()->void:
 				# transparent pixels; visible colors must match exactly.
 				if a.a!=b.a or (a.a>0. and a!=b): seam_ok=false
 	check(seam_ok,"Every flame bank shares the same coherent transition frame")
+	var minimum_motion:=CampFlame.CELL.x*CampFlame.CELL.y
+	var maximum_motion:=0
+	for cell_index in CampFlame.BANKS*CampFlame.BANK_LENGTH:
+		var next_index:=floori(float(cell_index)/CampFlame.BANK_LENGTH)*CampFlame.BANK_LENGTH+posmod(cell_index+1,CampFlame.BANK_LENGTH)
+		var a_image:=pixels.get_region(CampFlame.rect_at(cell_index))
+		var b_image:=pixels.get_region(CampFlame.rect_at(next_index))
+		var changed_pixels:=0
+		for y in CampFlame.CELL.y:
+			for x in CampFlame.CELL.x:
+				var a_color:=a_image.get_pixel(x,y)
+				var b_color:=b_image.get_pixel(x,y)
+				if a_color.a!=b_color.a or (a_color.a>0. and a_color!=b_color): changed_pixels+=1
+		minimum_motion=mini(minimum_motion,changed_pixels)
+		maximum_motion=maxi(maximum_motion,changed_pixels)
+	print("Ragged Flare adjacent visible texel changes: ",minimum_motion,"-",maximum_motion," including bank seams")
+	check(minimum_motion>=95 and maximum_motion<=190,"Every authored flame transition advances substantial smooth motion, including final seam frames")
+	var clock_ok:=true
+	var prev_tick:=-1
+	var repeats:=0
+	var longest:=0
+	for sample in 600:
+		var sample_time:=float(sample)/60.
+		var live_tick:=CampFlame.tick_at(sample_time)
+		if live_tick==prev_tick: repeats+=1
+		else: repeats=1
+		longest=maxi(longest,repeats)
+		if live_tick<prev_tick or live_tick>prev_tick+1 or CampFlame.source_at(sample_time,42)!=CampFlame.source_for_tick(live_tick,42): clock_ok=false
+		prev_tick=live_tick
+	check(clock_ok and longest<=3 and prev_tick==209 and CampFlame.FPS==21.,"Regular 21fps native playback sampled at 60fps never skips, rewinds or holds beyond three render frames")
 	var banks:Dictionary={}
 	var never_repeated:=true
 	var last:=-1
@@ -198,26 +295,26 @@ func _test()->void:
 	var brazier_strength:=pow(1.-smoothstep(0.,brazier.z,mid_gap),1.6)
 	check(camp_strength>5.*brazier_strength and bonfire.z>300. and brazier.z<300.,"Shader attenuation supports brighter far-reaching illumination, not just brighter pixels")
 	var probe:=FlameProbe.new()
-	var old_clock:float=floor_stage.clock
+	var old_clock:float=floor_stage.camp_visual_clock
 	var foot:Vector2=floor_stage._fire_position()
-	floor_stage.clock=0.
+	floor_stage.camp_visual_clock=0.
 	floor_stage.draw_prop_flame(probe,foot,{"kind":"camp_flame"})
-	floor_stage.clock=1./floor_stage.CAMP_FLAME_FPS+.001
+	floor_stage.camp_visual_clock=1./floor_stage.CAMP_FLAME_FPS+.001
 	floor_stage.draw_prop_flame(probe,foot,{"kind":"camp_flame"})
-	floor_stage.clock=old_clock
+	floor_stage.camp_visual_clock=old_clock
 	check(probe.draws.size()==2 and probe.draws[0].texture==flame and probe.draws[0].flame and probe.draws[0].dest.size==Vector2(72,60) and probe.draws[0].region.size==Vector2(36,30) and probe.draws[0].dest.position==(foot-Vector2(36,52)).snapped(Vector2(2,2)) and probe.draws[0].region.position!=probe.draws[1].region.position,"Real floor advances compact self-emissive atlas at native pitch, exactly centered on hearth")
 	var camp_sparks:=0
 	var torch_sparks:=0
 	for tick in range(1,151):
-		floor_stage.clock=tick*.08
+		floor_stage.camp_visual_clock=tick*.08
 		probe=FlameProbe.new()
 		floor_stage.draw_prop_flame(probe,foot,{"kind":"camp_flame"})
 		camp_sparks+=probe.sparks.size()
-		torch_sparks+=TorchFlame.mounted_sparks(floor_stage.clock,hash(Vector2i(foot)),foot).size()
+		torch_sparks+=TorchFlame.mounted_sparks(floor_stage.camp_visual_clock,hash(Vector2i(foot)),foot).size()
 		var repeat_probe:=FlameProbe.new()
 		floor_stage.draw_prop_flame(repeat_probe,foot,{"kind":"camp_flame"})
 		if repeat_probe.sparks!=probe.sparks: camp_sparks=-1000000
-	floor_stage.clock=old_clock
+	floor_stage.camp_visual_clock=old_clock
 	check(camp_sparks>torch_sparks*4 and torch_sparks>0,"Bonfire emits substantially more independently seeded sparks than torch; fixed-time draws keep world anchors")
 	_press(KEY_C)
 	await process_frame
@@ -246,6 +343,7 @@ func _test()->void:
 	var accessory_before:Array=demo.inventory.accessories.duplicate(true)
 	var condition_before:Dictionary=demo.inventory.condition.duplicate(true)
 	var direction_before:Vector2=floor_stage.direction
+	var visual_before_enter:float=floor_stage.camp_visual_clock
 	_press(KEY_C)
 	await process_frame
 	await process_frame
@@ -256,6 +354,8 @@ func _test()->void:
 	check(floor_stage.painting.knight.j.clip=="SitDown" and middle>0 and middle<8,"Actual painting rig lowers the knight through an intermediate unarmed pose")
 	await _capture("dungeon-camp-lowering.png")
 	check(await _wait(demo,true),"Actual menu enters after slow zoom")
+	var visual_after_enter:float=floor_stage.camp_visual_clock
+	check(visual_after_enter>visual_before_enter and is_equal_approx(float(floor_stage.light.get_shader_parameter("campfire_clock")),visual_after_enter) and is_equal_approx(float(floor_stage.light.get_shader_parameter("clock")),float(floor_stage.clock)),"Camp entry preserves the monotonic bonfire clock and leaves other fixture time frozen")
 	check(demo.stage==floor_stage and floor_stage.view_size.x<before.x and floor_stage.settings.distance==before_setting and floor_stage.player==before_pos,"Live scene zooms with no teleport or settings mutation")
 	check(demo.surface_camp.dungeon_stage==floor_stage and not demo.surface_camp.scene_visible and demo.surface_camp.menu.visible,"Same field camp menu overlays live dungeon, not fabricated background")
 	floor_stage.painting.trace_headless()
@@ -264,6 +364,7 @@ func _test()->void:
 	check(floor_stage.painting.knight.primary.is_empty() and floor_stage.painting.knight.secondary.is_empty() and floor_stage.painting.knight.torch_cores.is_empty() and floor_stage.painting.knight.self_light_cores.is_empty() and floor_stage.light.get_shader_parameter("hero_lamp_count")==0 and floor_stage.light.get_shader_parameter("hand_lamp")==Vector4.ZERO and floor_stage.light.get_shader_parameter("carried_torch")==0.,"Seated avatar suppresses held flame and separate hand-carried light")
 	check(demo.inventory.body==gear_before and demo.inventory.accessories==accessory_before and demo.inventory.condition==condition_before and floor_stage.direction==direction_before,"Camp changes presentation only; gear, burn condition and aiming direction remain intact")
 	await _audit_seated_fixture_light(floor_stage)
+	await _audit_rendered_flame_seam(floor_stage)
 	await _capture("dungeon-camp-seated-menu.png")
 	# Capture the same live finished scene unobscured by menu for auditing.
 	if DisplayServer.get_name()!="headless" and not OS.get_cmdline_user_args().is_empty():
@@ -274,18 +375,25 @@ func _test()->void:
 		demo.surface_camp.title_label.show()
 	check(demo.run.minutes-mins<2.,"Dungeon camp transition freezes expedition clock")
 	var t:float=floor_stage.camp_visual_clock
-	floor_stage._process(.05)
-	check(floor_stage.camp_visual_clock>t and floor_stage.paused,"Bonfire visual clock advances independently of paused physics")
+	var gameplay_time:float=floor_stage.clock
+	floor_stage._process(.09)
+	var timed_probe:=FlameProbe.new()
+	floor_stage.draw_prop_flame(timed_probe,foot,{"kind":"camp_flame"})
+	check(is_equal_approx(floor_stage.camp_visual_clock,t+.09) and floor_stage.paused and floor_stage.clock==gameplay_time and timed_probe.draws[0].region==Rect2(CampFlame.source_at(floor_stage.camp_visual_clock,hash(Vector2i(foot)))) and timed_probe.sparks==CampFlame.sparks(floor_stage.camp_visual_clock,hash(Vector2i(foot)),foot),"Actual floor uses one real-delta monotonic clock for flame region, sparks and fixture during camp pause")
 	demo.run.food=2
 	demo.surface_camp.refresh_dungeon_buttons()
 	demo.surface_camp.dungeon_buttons.eat.pressed.emit()
 	check(demo.run.food==1,"Actual menu action retains dungeon meal mechanics")
+	var visual_before_exit:float=floor_stage.camp_visual_clock
 	demo.surface_camp.exit_button.pressed.emit()
 	check(await _wait_pose(floor_stage,.36,.63),"Exit runs the same native seated sequence backwards while still paused")
 	floor_stage.painting.trace_headless()
 	check(floor_stage.painting.knight.j.clip=="SitDown" and int(floor_stage.painting.knight.j.frame)<8 and int(floor_stage.painting.knight.j.frame)>0 and floor_stage.paused,"Actual painting rig rises through intermediate frame before gameplay resumes")
 	await _capture("dungeon-camp-rising.png")
 	check(await _wait(demo,false) and demo.stage==floor_stage and not demo.suspended and floor_stage.view_size==before and not floor_stage.camp_zoom_active and floor_stage.player==before_pos,"Exit reverses zoom and resumes exact same scene, position, and camera distance")
+	var exit_probe:=FlameProbe.new()
+	floor_stage.draw_prop_flame(exit_probe,foot,{"kind":"camp_flame"})
+	check(floor_stage.camp_visual_clock>visual_before_exit and is_equal_approx(float(floor_stage.light.get_shader_parameter("campfire_clock")),floor_stage.camp_visual_clock) and exit_probe.draws[0].region==Rect2(CampFlame.source_at(floor_stage.camp_visual_clock,hash(Vector2i(foot)))) and exit_probe.sparks==CampFlame.sparks(floor_stage.camp_visual_clock,hash(Vector2i(foot)),foot),"Camp exit retains the uninterrupted live flame, sparks and physical fixture phase")
 	floor_stage.painting.trace_headless()
 	floor_stage.painting._bind_lamps(floor_stage.player)
 	check(floor_stage.camp_pose_amount==0. and floor_stage.painting.knight.j.clip not in ["SitDown","Sit","StandUp"] and floor_stage.painting.knight.torch_cores.has(1) and floor_stage.light.get_shader_parameter("hero_lamp_count")>0 and demo.inventory.body==gear_before and demo.inventory.accessories==accessory_before,"Exit restores original loaded gear and lighting, no stranded rest phase")

@@ -78,7 +78,7 @@ func _process(delta: float) -> void:
 		var before := player
 		if motion != Vector2.ZERO:
 			facing = motion
-			player = region.move(player, motion * WALK_SPEED * delta)
+			player = region.travel(player,motion,WALK_SPEED,delta)
 		is_walking = before != player
 		elapsed += delta
 	_update_camera()

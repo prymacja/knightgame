@@ -28,7 +28,7 @@ func run()->void:
 		textures.append(texture)
 		var pixels:=texture.get_image()
 		var distinct:Dictionary={}
-		var valid:bool=pixels.get_size()==Vector2i(576,240)
+		var valid:bool=pixels.get_size()==Vector2i(576,360)
 		var seam:=pixels.get_region(Fire.rect_at(0))
 		for frame in range(Fire.BANKS*Fire.BANK_LENGTH):
 			var cell:=pixels.get_region(Fire.rect_at(frame))
@@ -43,7 +43,7 @@ func run()->void:
 						var a:=seam.get_pixel(x,y)
 						if a.a!=c.a or (a.a>0. and a!=c): valid=false
 			distinct[cell.get_data()]=true
-		check(valid and distinct.size()>=125,"Native "+name+" atlas: 128 cells, 125 genuinely distinct, shared bank seams, binary alpha and padded top/sides")
+		check(valid and distinct.size()>=180,"Native "+name+" atlas: 192 cells, at least 180 genuinely distinct, shared bank seams, binary alpha and padded top/sides")
 	check(Fire.texture()==Fire.ATLAS and Fire.ATLAS==textures[2],"Selected Ragged Flare is the production default")
 	change_scene_to_file("res://game_flow.tscn")
 	await process_frame
@@ -95,7 +95,7 @@ func run()->void:
 				stage.camp_visual_clock=1.43
 				stage._process(0.)
 				stage.painting.queue_redraw()
-				stage.light.set_shader_parameter("clock",stage.camp_visual_clock)
+				stage.light.set_shader_parameter("campfire_clock",stage.camp_visual_clock)
 				for draw_frame in 4: await process_frame
 				await RenderingServer.frame_post_draw
 				var lit:Image=stage.lit.get_texture().get_image()

@@ -121,7 +121,9 @@ try {
         # Pre-generation runs in real wall-clock time, not simulated frames.
         # The test quits itself; Invoke-GodotCheck already has a 180s watchdog.
         Invoke-GodotCheck 'Game-flow check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/game_flow.gd') 'PASS Navigation opens tavern in the current run'
+        Invoke-GodotCheck 'Complete medieval name and patronage selector check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/creator_patronage_test.gd') 'Creator patronage audit failures 0'
         Invoke-GodotCheck 'Shared God mode check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/god_mode_test.gd') 'failures 0'
+        Invoke-GodotCheck 'Round wooden shield native art and wooden-class combat check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/round_wooden_shield_test.gd') 'failures 0'
         Invoke-GodotCheck 'Shield bash input, contact and knockback check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/shield_bash_test.gd') 'failures 0'
         Write-Host 'Checking cold and warm floor loading...'
         Invoke-GodotCheck 'Floor loading check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/floor_loading_test.gd') 'Floor loading audit failures 0'
@@ -129,6 +131,7 @@ try {
         Invoke-GodotCheck 'Major expansion integration check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/major_expansion_integration.gd') 'Major expansion integration failures 0'
         Invoke-GodotCheck 'Spear/mace live contact check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/spear_mace_test.gd', '--', '--live-only') '; failures 0'
         Invoke-GodotCheck 'Mace contact-capped recoil trail check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/mace_recoil_trail_test.gd') 'failures 0'
+        Invoke-GodotCheck 'Atomic compact save compatibility and latency check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/run_store_latency_test.gd') 'failures 0'
         Invoke-GodotCheck 'Combat impact latency and double-click input check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/combat_latency_test.gd') 'failures 0'
         Invoke-GodotCheck 'Spear carry and low thrust raster check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/thrust_pose_test.gd') 'failures 0'
         Invoke-GodotCheck 'Wardrobe near-arm and north walk check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/wardrobe_near_arm_test.gd') 'failures 0'
@@ -160,8 +163,10 @@ try {
         Invoke-GodotCheck 'Enemy material identity and recoil heading check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/enemy_visual_regression.gd') 'failures 0'
         Invoke-GodotCheck 'Dynamic enemy shadow binding check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/enemy_shadow_binding_test.gd') 'failures 0'
         Invoke-GodotCheck 'Consistent action hint check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/action_hint_test.gd') 'failures 0'
+        Invoke-GodotCheck 'Mouse sensitivity and native cursor alignment check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/mouse_sensitivity_test.gd') 'failures 0'
         Invoke-GodotCheck 'Global menu reticle check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/game_pointer_test.gd') 'failures 0'
         Invoke-GodotCheck 'Enemy loot and floor persistence check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/corpse_loot_test.gd') 'Corpse loot audit failures 0'
+        Invoke-GodotCheck 'Native destructible contact, debris, shadow and persistence check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/dungeon_props_test.gd') 'Dungeon props runtime failures 0'
         Invoke-GodotCheck 'Breakable loot rarity and locked chest check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/prop_loot_balance_test.gd') 'failures 0'
         Invoke-GodotCheck 'Tattered loot marker pulse and hint check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/loot_marker_test.gd') 'failures 0'
         Invoke-GodotCheck 'Enemy-sized species-pigment bursts and save persistence check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/enemy_gore_test.gd') 'failures 0'

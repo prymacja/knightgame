@@ -41,6 +41,7 @@ const TORCH_FLAME = TorchFlame.ATLAS
 const WALL_TORCH = preload("res://art/wall_torch.png")
 const CANDLES := [preload("res://art/candle_0.png"), preload("res://art/candle_1.png"), preload("res://art/candle_2.png")]
 var exit_path := PackedVector2Array()
+var exit_path_dirty:=false
 # Transient presentation state only. It never writes to the run/save.
 var camp_zoom_active:=false
 var camp_pose_amount:=0.
@@ -315,6 +316,7 @@ func player_grid() -> AStarGrid2D:
 	return Layout.route_grid({"walls":boxes,"rocks":obstacles,"prop_boxes":prop_collision},Vector2.INF,11.)
 
 func _sync_exit_path() -> void:
+	exit_path_dirty=false
 	var route := player_grid()
 	exit_path = route.get_point_path(_cell(plan.entry, route), _cell(plan.exit, route))
 	if not exit_path.is_empty():
@@ -335,7 +337,8 @@ func camp_nearby() -> bool:
 func begin_camp_view() -> void:
 	camp_view_before=view_size
 	camp_center_before=camera+view_size*.5
-	camp_visual_clock=clock
+	# The bonfire's visual clock already runs in ordinary gameplay;
+	# entering close-up must never resample it from the combat clock.
 	camp_pose_amount=0.
 	camp_pose_from=direction.normalized() if direction.length_squared()>.01 else Vector2.RIGHT
 	camp_pose_toward=player.direction_to(_fire_position()) if player.distance_to(_fire_position())>4. else camp_pose_from
@@ -363,7 +366,6 @@ func end_camp_view() -> void:
 	set_camp_zoom(0.)
 	camp_pose_amount=0.
 	camp_zoom_active=false
-	light.set_shader_parameter("clock",clock)
 	_lantern()
 	painting.queue_redraw()
 
@@ -404,14 +406,16 @@ func _update_roof_daylight()->void:
 		light.set_shader_parameter("roof_daylight",RoofFissures.daylight(float(expedition.run.minutes)))
 
 func _process(dt:float) -> void:
+	# This real-delta clock runs uninterrupted across ordinary play and
+	# the paused close-up. It freezes only in unrelated paused menus.
+	# Never touch the combat clock, other fixture clocks or calendar.
+	if not paused or camp_zoom_active:
+		camp_visual_clock+=maxf(0.,dt)
+		light.set_shader_parameter("campfire_clock",camp_visual_clock)
 	_update_roof_daylight()
 	super._process(dt)
 	if paused and camp_zoom_active:
-		# Only visual bonfire time progresses. Physics, burn, HP and the
-		# expedition's calendar remain frozen beneath the camp menu.
-		camp_visual_clock+=minf(dt,.05)
 		painting.queue_redraw()
-		light.set_shader_parameter("clock",camp_visual_clock)
 
 
 func prop_active(prop:Dictionary)->bool:
@@ -503,7 +507,7 @@ func spawn_destructibles()->String:
 	var spawned:=Layout.spawn_destructibles(placement_plan,active,player,enemies,expedition.run.seed,depth,serial,5)
 	if spawned.size()!=5: return "Not enough safe space for five destructibles."
 	for prop:Dictionary in spawned:
-		Layout.assign_revised_loot(prop,expedition.run.seed,depth)
+		Layout.assign_revised_loot(prop,expedition.run.seed,depth,floor_state.get("round_shield_loot_v1",false))
 	plan.props.append_array(spawned)
 	floor_state.spawned_props.append_array(spawned)
 	floor_state.admin_spawn_serial=serial+5
@@ -523,6 +527,9 @@ func refresh_prop_collision()->void:
 		if box not in prop_collision: changed.append(box)
 	for box:Rect2 in prop_collision:
 		if box not in previous: changed.append(box)
+	_refresh_route_cells(changed)
+
+func _refresh_route_cells(changed:Array[Rect2])->void:
 	if grids.is_empty(): _build_routes()
 	else:
 		for radius:int in grids:
@@ -536,7 +543,8 @@ func refresh_prop_collision()->void:
 						var cell:=Vector2i(x,y)
 						var point:=grid.get_point_position(cell)
 						grid.set_point_solid(cell,point.distance_to(_resolve(point,radius+.35))>.1)
-	_sync_exit_path()
+	# Entry-to-exit overlay is debug-only. Rebuild on demand.
+	exit_path_dirty=true
 
 func prop_for_id(id:String)->Dictionary:
 	for prop:Dictionary in plan.get("props",[]):
@@ -728,7 +736,7 @@ func _sweep() -> void:
 	props.sort_custom(func(a,b): return player.distance_squared_to(a.position)<player.distance_squared_to(b.position))
 	for prop:Dictionary in props:
 		if not prop.breakable or not prop_active(prop) or prop_hit_swings.get(prop.id,-1)==swing_id: continue
-		if player.distance_to(prop.position)>240. or not prop_reachable(prop) or not painting.overlaps_prop(prop_visual(prop)): continue
+		if player.distance_to(prop.position)>240. or not painting.overlaps_prop(prop_visual(prop)) or not prop_reachable(prop): continue
 		prop_hit_swings[prop.id]=swing_id
 		hit=true
 		var remaining:=maxi(0,prop_remaining_hits(prop)-1)
@@ -783,11 +791,13 @@ func break_prop(prop:Dictionary,refresh:=true)->bool:
 
 func break_rubble(rubble: Dictionary) -> void:
 	floor_state.broken[rubble.id] = true
+	var rock:Vector3=rocks[rubble.index]
 	rocks[rubble.index] = NO_ROCK
 	_register_obstacles()
 	light.set_shader_parameter("rocks", PackedVector3Array(rocks))
-	_build_routes()
-	_sync_exit_path()
+	var extent:=Vector2.ONE*rock.z
+	var changed:Array[Rect2]=[Rect2(Vector2(rock.x,rock.y)-extent,extent*2.)]
+	_refresh_route_cells(changed)
 	painting.burst(rubble.position, direction, true)
 
 func light_camp() -> void:
@@ -1020,7 +1030,7 @@ func draw_prop_flame(canvas, foot: Vector2, prop: Dictionary) -> void:
 	if prop.kind in ["camp","camp_flame"]:
 		# Native turbulent volume; its hearth row aligns with the ground
 		# decal. The deterministic bank selection has no short repeat.
-		var t:float=camp_visual_clock if camp_zoom_active else clock
+		var t:float=camp_visual_clock
 		var seed_value:=hash(Vector2i(foot))
 		var top:Vector2=(foot-Vector2(CampFlame.HEARTH)*2.).snapped(Vector2(2,2))
 		canvas.draw_prop_sprite(CampFlame.texture(),Rect2(top,Vector2(CampFlame.CELL)*2.),-1,Vector2.ONE,
@@ -1051,6 +1061,7 @@ func dungeon_environment_theme() -> int:
 	return int(plan.get("environment",-1))
 
 func draw_floor_path(canvas) -> void:
+	if settings.show_exit_path and exit_path_dirty: _sync_exit_path()
 	if settings.show_exit_path and exit_path.size() > 1:
 		canvas.draw_polyline(exit_path,Color("f62b22"),4.)
 		RenderingServer.canvas_item_add_polyline(canvas.surface_canvas,exit_path,PackedColorArray([Color(0,0,.355)]),4.)
@@ -1079,7 +1090,7 @@ func snapshot() -> void:
 			# Also capture a scripted death not routed through combat.
 			var axis:=_drake_fall_axis(foe) if foe.creature=="drake" else Vector2(foe.facing,0.)
 			_remember_corpse(enemy_source_by_id[id],foe.pos,axis)
-	floor_state.marks = painting.snapshot_remains()
+	floor_state.marks = painting.snapshot_remains(true)
 	expedition.run.hp = hp
 	expedition.run.stamina = stamina
 	expedition.run.barrier = barrier

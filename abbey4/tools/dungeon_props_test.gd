@@ -5,9 +5,27 @@ const Art=preload("res://dungeon_prop_art.gd")
 const Store=preload("res://expedition/run_store.gd")
 const Rig=preload("res://wardrobe.gd")
 var failures:=0
+var latency:bool="--latency" in OS.get_cmdline_user_args()
 func check(ok:bool,word:String)->void:
 	print("PASS " if ok else "FAIL ",word)
 	if not ok: failures+=1
+
+# Independent original mask sampler, to ensure the byte-scan has precisely
+# the same results for both hits and empty space across all nearby props.
+func reference_overlap(scene,prop:Dictionary)->bool:
+	if not scene.tracing: return false
+	var sprite:=Art.dest(prop)
+	var size:Vector2i=scene.knight.spark.get_size()
+	var area:=sprite.intersection(Rect2(scene.trace_top,Vector2(size)*2.))
+	if not area.has_area(): return false
+	for y in range(floori(area.position.y*.5),ceili(area.end.y*.5)):
+		for x in range(floori(area.position.x*.5),ceili(area.end.x*.5)):
+			var point:=Vector2(x*2+1,y*2+1)
+			var local:=Vector2i((point-scene.trace_top)*.5)
+			if not Rect2i(Vector2i.ZERO,size).has_point(local): continue
+			if scene.knight.spark.get_pixelv(local).a<=.13 and scene._sword_motion_zone(local)==Rig.SwordZone.NONE and not scene._mace_motion_hit(local): continue
+			if Art.sample(prop,point).a>.5: return true
+	return false
 
 func _initialize()->void:
 	run.call_deferred()
@@ -46,7 +64,7 @@ func run()->void:
 	flow.open_destination("expedition")
 	await process_frame
 	var demo=flow.active
-	demo.store.directory="user://dungeon-props-regression"
+	demo.store.directory="user://dungeon-props-regression-"+str(Time.get_ticks_usec()) if latency else "user://dungeon-props-regression"
 	demo.selected_profile={"name":"Martin","cognomen":"The Brave"}
 	demo.seed_text="42"
 	demo._start_run()
@@ -61,6 +79,17 @@ func run()->void:
 	var stage=demo.stage
 	stage.set_physics_process(false)
 	stage.set_process(false)
+	if latency:
+		demo.set_process(false)
+		var marks:Array=[]
+		for i in 4300:
+			marks.append({"rect":Rect2(620+posmod(i*13,420),180+posmod(i*19,280),4,4),"color":Color("64171b",.85)})
+		stage.painting.paving.remains.assign(marks)
+		stage.painting.paving.queue_redraw()
+		for depth in range(1,8): demo.run.floors[depth]={"marks":marks.duplicate()}
+		check(demo.checkpoint(),"Warm eight-floor populated save before contact")
+		await process_frame
+		if DisplayServer.get_name()!="headless": await RenderingServer.frame_post_draw
 	var props:Array=stage.plan.props
 	var kinds:Dictionary={}
 	for prop:Dictionary in props: kinds[prop.kind]=true
@@ -134,13 +163,31 @@ func run()->void:
 				stage.swing_id+=1
 				stage.painting.trace_headless()
 				if not stage.painting.overlaps_prop(target): continue
+				check(props.all(func(p):return stage.painting.overlaps_prop(p)==reference_overlap(stage.painting,p)),"Byte contact equals original native mask for all floor props")
 				var previous_count:int=stage.prop_collision.size()
+				var hit_start:=Time.get_ticks_usec()
 				stage._sweep()
+				if latency:
+					print("Actual prop hit ",kind," CPU ms: ",float(Time.get_ticks_usec()-hit_start)/1000.)
+					var probe:=Time.get_ticks_usec()
+					stage.snapshot()
+					print("Snapshot alone ms: ",float(Time.get_ticks_usec()-probe)/1000.)
+					probe=Time.get_ticks_usec()
+					check(demo.store.save_run(demo.run,true)==OK,"Repeated exact checkpoint probe")
+					print("Store alone ms: ",float(Time.get_ticks_usec()-probe)/1000.)
+					var frame_start:=Time.get_ticks_usec()
+					stage._process(0.)
+					await process_frame
+					if DisplayServer.get_name()!="headless":
+						await RenderingServer.frame_post_draw
+						stage.lit.get_texture().get_image()
+					print("Actual prop post-hit frame ms: ",float(Time.get_ticks_usec()-frame_start)/1000.)
 				got=stage.floor_state.broken.has(target.id)
 				if got:
 					check(stage.prop_collision.size()<previous_count and stage.light.get_shader_parameter("solid_prop_heights")[props.find(target)]==0.,"Real strike removes "+kind+" collision and shadow")
 					var chunks:Array=stage.painting.chunks
 					check(chunks.any(func(c):return c.get("debris",false) and c.has("fragment")),"Real "+kind+" burst samples sprite texture")
+					check(chunks.all(func(c):return not c.get("debris",false) or (c.has("fragment_region") and c.fragment_region.size==Vector2(c.fragment_image.get_size()))),"Debris uses native atlas region, not new GPU texture")
 					if first_drop.is_empty() and not target.loot.is_empty(): first_drop=target
 					smashed+=1
 					break
@@ -169,8 +216,20 @@ func run()->void:
 	check(demo.open_cache(first_drop) and not demo.open_cache(first_drop),"Dropped loot can be collected once")
 	check(demo.inventory.gold-before_gold==expected_gold and demo.run.food-before_food==reward.get("food",0) and demo.run.fuel-before_fuel==reward.get("fuel",0) and demo.run.potion-before_potion==reward.get("potion",0),"Loot awards exact base plus deterministic bonus and duplicate conversion")
 	# Settle debris without generating a flesh spill.
+	var settle_start:=Time.get_ticks_usec()
 	for i in 100: stage.painting.advance(1./60.)
+	if latency: print("100 debris physics frames ms: ",float(Time.get_ticks_usec()-settle_start)/1000.)
 	check(stage.painting.chunks.is_empty() and not stage.painting.paving.remains.is_empty(),"Textured debris settles into persistent dry marks")
+	if latency:
+		var sample:Array=stage.painting.paving.remains.duplicate()
+		var blood:Dictionary={"rect":Rect2(18,18,4,4),"color":Color("64171b",.85)}
+		stage.painting.paving.remains.clear()
+		stage.painting.paving.remains.append(blood)
+		for n in 1100:
+			stage.painting.paving.remains.append({"rect":Rect2(n*2,22,2,2),"color":Color.SADDLE_BROWN,"decorative":true})
+		var compact:Array=stage.painting.snapshot_remains(true)
+		check(compact.size()==769 and compact[0]==blood and stage.painting.paving.remains.size()==1101,"Save compaction retains blood and bounded fragments without altering live art")
+		stage.painting.paving.remains.assign(sample)
 	check(demo.checkpoint(),"Destroyed props and unclaimed drops checkpoint")
 	var saved:Dictionary=demo.store.load_slot(demo.run.slot)
 	var state:Dictionary=saved.floors[0]

@@ -1,4 +1,5 @@
 extends SceneTree
+const CampFlame = preload("res://camp_flame.gd")
 
 const Calendar=preload("res://expedition/run_calendar.gd")
 const World=preload("res://world_view.gd")
@@ -136,6 +137,7 @@ func _test()->void:
 	check(demo.run.minutes==stopped and demo.stage==world and demo.stage.player==at,"Camp keeps the stage, clock and position frozen")
 	var frame:Image=camp.render_native_frame(0.35)
 	check(camp.surface_pose_amount>=.999 and camp.rig.j.clip in ["Sit","SitDown"] and camp.rig.primary.is_empty() and camp.rig.secondary.is_empty() and camp.rig.torch_cores.is_empty(),"Actual field camp renderer settles seated with no held flame")
+	check(camp.NATIVE==Vector2i(176,99) and camp.KNIGHT_AT.x>camp.FIRE_AT.x and camp.KNIGHT_AT.y<camp.FIRE_AT.y and int(camp.rig.j.side)==camp.KNIGHT_HEADING*2 and camp.KNIGHT_HEADING==3 and camp.title_label.text.is_empty() and not camp.title_label.visible,"Field camp frames a wider native clearing, with knight northeast facing SW and no Field Camp title")
 	var production:Image=camp.CAMP_GROUND.get_image()
 	var tinted:Image=camp.camp_ground_art(camp.minutes)
 	var origin:Vector2i=camp.camp_ground_origin()
@@ -164,9 +166,16 @@ func _test()->void:
 	print("Camp native alpha/ground/frame errors ",alpha_errors," / ",ground_errors," / ",frame_errors," bedroll ",bedroll_pixels," origin ",origin," source ",production.get_size())
 	check(matching and production.get_size()==Vector2i(72,48) and origin+production.get_size()/2==camp.FIRE_AT and bedroll_pixels>=50,"Field camp uses the complete production dungeon decal with matching native hearth, alpha and bedroll pixels")
 	var different:Image=camp.render_native_frame(0.72)
-	check(frame.get_size()==Vector2i(320,180) and frame.get_data()!=different.get_data(),"Native camp image preserves pixel grid and animated fire")
+	check(frame.get_size()==camp.NATIVE*2 and frame.get_data()!=different.get_data(),"Native camp image preserves pixel grid and animated fire")
+	var base:Image=camp.cached_base_scene
+	var ground_base:Image=camp.cached_ground_fine
+	var start_us:=Time.get_ticks_usec()
+	for step in range(84): camp.render_native_frame(15.+float(step)/CampFlame.FPS)
+	var average_ms:=float(Time.get_ticks_usec()-start_us)/84./1000.
+	print("Cached surface camp frame average: ",average_ms," ms at 21fps native cadence")
+	check(camp.cached_base_scene==base and camp.cached_ground_fine==ground_base and average_ms<30.,"Static ground and seated knight are cached; small animated flame composition remains below the 21fps frame budget")
 	if OS.get_cmdline_user_args().size()>0:
-		frame.resize(1280,720,Image.INTERPOLATE_NEAREST)
+		frame.resize(frame.get_width()*4,frame.get_height()*4,Image.INTERPOLATE_NEAREST)
 		frame.save_png(OS.get_cmdline_user_args()[0].path_join("field-camp.png"))
 		if DisplayServer.get_name()!="headless":
 			camp.menu.hide()

@@ -453,7 +453,7 @@ func _state(index: int) -> Dictionary:
 	if not run.floors.has(index):
 		run.floors[index] = {
 			"enemies": {}, "opened": {}, "broken": {}, "discovered_exit": false,
-			"anchor": false, "fire": false, "marks": [], "surveyed": {}, "mapped": {}, "progression": true, "coffin_pool_v2": true, "plain_gear_pool_v1": true, "nine_floor_v1":true,"recovered_enemy_pool_v1":true,"loot_rules_v2":true,"rare_chests_v2":true,
+			"anchor": false, "fire": false, "marks": [], "surveyed": {}, "mapped": {}, "progression": true, "coffin_pool_v2": true, "plain_gear_pool_v1": true, "nine_floor_v1":true,"recovered_enemy_pool_v1":true,"loot_rules_v2":true,"rare_chests_v2":true,"round_shield_loot_v1":true,
 		}
 	return run.floors[index]
 
@@ -1127,7 +1127,7 @@ func checkpoint() -> bool:
 	if run.hp <= 0:
 		return _record_death()
 	run.inventory = Store.export_inventory(inventory)
-	var result := store.save_run(run)
+	var result := store.save_run(run,true)
 	save_elapsed = 0.
 	if result != OK:
 		_message("Expedition could not be saved (%s)." % error_string(result))

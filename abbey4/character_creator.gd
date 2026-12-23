@@ -61,7 +61,7 @@ const INK := Color("eee5ce")
 const QUIET := Color("c2baaa")
 const GOLD := Color("d2ac70")
 const WARNING := Color("e99573")
-const UNKNOWN := "This name was not recognized. Continue without a patron saint?"
+const PATRON_CATALOG := "res://data/patron_catalog.json"
 
 var profile: Dictionary = {}
 var expedition_setup := false
@@ -88,7 +88,19 @@ var _crest := ""
 var _custom := {}
 var _studio_button: Button
 var studio: Control
-var _confirmation: ConfirmationDialog
+var _patron_groups: Dictionary = {}
+var _patron_records: Dictionary = {}
+var _random_names: Dictionary = {}
+var _patron: Dictionary = {}
+var _patron_explicit := false
+var _patron_name_key := ""
+var _patron_button: Button
+var _patron_popup: PopupPanel
+var _patron_search: LineEdit
+var _patron_list: ItemList
+var _patron_detail: Label
+var _patron_choose: Button
+var _patron_visible: Array = []
 
 
 func _ready() -> void:
@@ -103,10 +115,10 @@ func dismiss_prompt() -> bool:
 	if is_instance_valid(studio):
 		studio.close()
 		return true
-	if not _confirmation.visible:
-		return false
-	_confirmation.hide()
-	return true
+	if is_instance_valid(_patron_popup) and _patron_popup.visible:
+		_patron_popup.hide()
+		return true
+	return false
 
 
 func _load_catalog() -> void:
@@ -121,6 +133,7 @@ func _load_catalog() -> void:
 		_aliases[_normalize(row.input)] = row
 	for value in _data.get("rejectedInputs", []):
 		_rejected[_normalize(value)] = true
+	_load_patron_catalog()
 	for value in _data.get("cognomens", {}).get("feature", []):
 		_feature_names[value] = true
 	for group in _data.get("appearanceMap", {}).values():
@@ -217,14 +230,12 @@ func _build_ui() -> void:
 	name_column.add_child(name_row)
 	_name_edit = _field(name_row, profile.get("name", "John"), true)
 	Studio.dice(name_row,"Roll name",_roll_name)
-	# Long patronage lists must leave the arms and world seed reachable.
-	var feedback_scroll := ScrollContainer.new()
-	feedback_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	feedback_scroll.custom_minimum_size.y = 92
-	name_column.add_child(feedback_scroll)
-	_name_feedback = _label(feedback_scroll, "", 17, QUIET, true)
-	_name_feedback.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_name_edit.text_changed.connect(func(_value: String): feedback_scroll.scroll_vertical = 0)
+	_label(name_column, "Patronage")
+	_patron_button = _button(name_column, "Choose patron", _open_patron_selector)
+	_patron_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_patron_button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_name_feedback = _label(name_column, "", 16, QUIET, true)
+	_name_feedback.custom_minimum_size.y = 44
 	_label(cognomen_column, "Cognomen")
 	var cognomen_row:=HBoxContainer.new()
 	cognomen_column.add_child(cognomen_row)
@@ -288,7 +299,7 @@ func _build_ui() -> void:
 	for state in ["normal","hover","pressed","focus"]:
 		_continue.add_theme_color_override("font_"+state+"_color",Color("ebc98e"))
 		_continue.add_theme_stylebox_override(state,_panel_style(Color("3c3123") if state=="normal" else Color("503e27"),GOLD))
-	if _roster.is_empty():
+	if _random_names.is_empty():
 		_label(layout, "Name data is unavailable.", 16, QUIET)
 
 	if expedition_setup:
@@ -300,13 +311,10 @@ func _build_ui() -> void:
 		seed_field.text_changed.connect(func(value: String): seed_override = value)
 		identity.add_child(seed_field)
 
-	_confirmation = ConfirmationDialog.new()
-	_confirmation.theme = colors
-	_confirmation.title = "Continue without a patron?"
-	_confirmation.dialog_text = UNKNOWN
-	_confirmation.ok_button_text = "Continue"
-	_confirmation.confirmed.connect(func(): _confirm({}))
-	add_child(_confirmation)
+	_build_patron_selector(colors)
+	_patron = profile.get("patron", {}).duplicate(true)
+	_patron_explicit = bool(profile.get("patronExplicit", not _patron.is_empty()))
+	_patron_name_key = _normalize(_name_edit.text)
 	_name_edit.text_changed.connect(func(_value: String): _refresh_name())
 	_name_edit.text_submitted.connect(func(_value: String): _submit())
 
@@ -530,54 +538,202 @@ static func portrait_pigment(selected: Dictionary,x: int,y: int) -> Color:
 	if (x+y)%2==0: t-=.06
 	return c*Color(t,t,t,1)
 
+func _add_patron(given: String, patron: Dictionary) -> void:
+	# Historical calendar separately contains Pope Gregory I with "Pope"
+	# parsed as a given name. Keep the actual identity under Gregory.
+	if given == "Pope" and patron.get("id", "") == "W1513":
+		given = "Gregory"
+	var key := _normalize(given)
+	var id := str(patron.get("id", ""))
+	if key.is_empty() or id.is_empty() or str(patron.get("name", "")).is_empty():
+		return
+	if not _patron_records.has(id):
+		_patron_records[id] = patron.duplicate(true)
+	else:
+		# The curated record has reviewed feast/patronage; retain catalog provenance.
+		var merged: Dictionary = _patron_records[id]
+		for field in ["name", "feast", "patronOf", "status", "recordType"]:
+			if patron.has(field):
+				merged[field] = patron[field]
+	if not _patron_groups.has(key):
+		_patron_groups[key] = []
+	if not _patron_groups[key].has(id):
+		_patron_groups[key].append(id)
+	_random_names[key] = given
+
+
+func _load_patron_catalog() -> void:
+	var full: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATRON_CATALOG))
+	if full is Array:
+		for row: Dictionary in full:
+			_add_patron(str(row.get("givenName", "")), row)
+	# Keep established biblical and curated supplementary identities as well as
+	# historical aliases. An explicit exceptional alias is not a global roll.
+	for name_row: Dictionary in _data.get("saintNames", []):
+		_add_patron(name_row.name, name_row.get("patron", {}))
+	for name_row: Dictionary in _data.get("significantNames", []):
+		_add_patron(name_row.name, name_row.get("patron", {}))
+	for key in _rejected.keys():
+		_random_names.erase(key)
+	for key in _data.get("specialNameRules", {}).keys():
+		_random_names.erase(key)
+
+
 func _name_status() -> Dictionary:
 	var key := _normalize(_name_edit.text.strip_edges())
-	if key.is_empty():
-		return {"kind": "empty", "message": "Enter a name to check for a patron saint."}
 	var special: Dictionary = _data.get("specialNameRules", {"jesus": "Choose a different name."})
 	if special.has(key):
-		return {"kind": "blocked", "message": special[key]}
-	if _rejected.has(key):
-		return {"kind": "unknown", "message": UNKNOWN}
+		return {"kind":"blocked", "message":special[key], "ids":[]}
 	var alias: Dictionary = _aliases.get(key, {})
-	var direct: Dictionary = _names.get(key, {})
-	var patron: Dictionary = {}
-	var intro := "Recognized Christian name."
-	if alias.get("accepted", false):
+	if not _rejected.has(key) and alias.get("accepted", false):
 		if alias.get("exception", false):
-			return {
-				"kind": "recognized", "patron": alias.get("patron", {}),
-				"message": "Historical exception. Blessed John Thorne used Arthur as his religious name.",
-			}
-		var canonical: String = alias.get("canonicalName", "")
-		patron = _roster.get(_normalize(canonical), {}).get("patron", alias.get("patron", {}))
-		intro = "Recognized as %s." % (canonical if not canonical.is_empty() else alias.get("targetLabel", _name_edit.text))
-	elif not direct.is_empty():
-		patron = _roster.get(key, {}).get("patron", direct.get("patron", {}))
-	else:
-		return {"kind": "unknown", "message": UNKNOWN}
-	var message := intro
-	if not patron.is_empty():
-		message += " Patron saint %s." % patron.get("name", "")
-		if not patron.get("feast", "").is_empty():
-			message += " Feast day %s." % patron.feast
-		if not patron.get("patronOf", "").is_empty():
-			message += " Patron saint of %s." % patron.patronOf
-	return {"kind": "recognized", "message": message, "patron": patron}
+			var exceptional: Dictionary = alias.get("patron", {})
+			var id := str(exceptional.get("id", ""))
+			return {"kind":"recognized", "message":"Historical exception: Blessed John Thorne used Arthur as his religious name.", "ids":[id], "exception":exceptional}
+		var canonical := str(alias.get("canonicalName", ""))
+		var alias_ids: Array = _patron_groups.get(_normalize(canonical), []).duplicate()
+		if not alias_ids.is_empty():
+			return {"kind":"recognized", "message":"Recognized as %s." % canonical, "ids":alias_ids}
+	if not _rejected.has(key) and _patron_groups.has(key):
+		return {"kind":"recognized", "message":"Recognized Christian name.", "ids":_patron_groups[key]}
+	return {"kind":"unknown", "message":"Choose any medieval patron." if not key.is_empty() else "Enter a name or choose any medieval patron.", "ids":_patron_records.keys()}
+
+
+func _candidate(id: String, status: Dictionary) -> Dictionary:
+	var exception: Dictionary = status.get("exception", {})
+	if str(exception.get("id", "")) == id and not id.is_empty():
+		return exception
+	return _patron_records.get(id, {})
 
 
 func _refresh_name() -> void:
 	_refresh_identity_title()
 	var status := _name_status()
-	_name_feedback.text = status.message
-	_name_feedback.add_theme_color_override("font_color", WARNING if status.kind in ["blocked", "unknown"] else QUIET)
-	_continue.disabled = status.kind in ["empty", "blocked"]
+	var key := _normalize(_name_edit.text)
+	if status.kind != "blocked":
+		var valid: bool = status.ids.has(str(_patron.get("id", "")))
+		# A reopened legacy identity remains untouched. For subsequent changes
+		# retain explicit selections when still eligible; automatic selections roll.
+		if status.kind == "unknown":
+			if key != _patron_name_key and (not _patron_explicit or not valid):
+				_patron = {}
+				_patron_explicit = false
+		elif _patron.is_empty() or (key != _patron_name_key and (not _patron_explicit or not valid)):
+			_patron = _candidate(str(status.ids.pick_random()), status).duplicate(true) if not status.ids.is_empty() else {}
+			_patron_explicit = false
+	_patron_name_key = key
+	_update_patron_display(status)
 	_result.text = ""
 
 
+func _update_patron_display(status: Dictionary) -> void:
+	_name_feedback.text = status.message
+	_name_feedback.add_theme_color_override("font_color", WARNING if status.kind == "blocked" else QUIET)
+	_patron_button.disabled = status.kind == "blocked" or status.ids.is_empty()
+	_patron_button.text = str(_patron.get("name", "Choose patron"))
+	_patron_button.tooltip_text = _describe_patron(_patron)
+	_continue.disabled = status.kind == "blocked" or _patron.is_empty() or _name_edit.text.strip_edges().is_empty()
+
+
+func _describe_patron(patron: Dictionary) -> String:
+	if patron.is_empty():
+		return ""
+	var result := str(patron.get("name", ""))
+	if not str(patron.get("feast", "")).is_empty():
+		result += "\nFeast: " + str(patron.feast)
+	if not str(patron.get("patronOf", "")).is_empty():
+		result += "\nPatron of " + str(patron.patronOf)
+	return result
+
+
+func _build_patron_selector(colors: Theme) -> void:
+	_patron_popup = PopupPanel.new()
+	colors.set_stylebox("panel", "PopupPanel", _panel_style(Color("171716"), GOLD))
+	_patron_popup.theme = colors
+	add_child(_patron_popup)
+	var panel := MarginContainer.new()
+	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for edge in ["top","bottom","left","right"]:
+		panel.add_theme_constant_override("margin_" + edge, 16)
+	_patron_popup.add_child(panel)
+	var column := _column(panel, 8)
+	_label(column, "Choose a patron", 23, GOLD)
+	_patron_search = _field(column, "", true)
+	_patron_search.placeholder_text = "Search saints"
+	_patron_search.text_changed.connect(func(_value: String): _populate_patron_selector())
+	_patron_list = ItemList.new()
+	_patron_list.add_theme_stylebox_override("panel", _panel_style(Color("10100f"), Color("644435")))
+	_patron_list.add_theme_stylebox_override("selected", _panel_style(Color("403322"), GOLD))
+	_patron_list.add_theme_stylebox_override("selected_focus", _panel_style(Color("403322"), GOLD))
+	_patron_list.custom_minimum_size = Vector2(420, 230)
+	_patron_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_patron_list.item_selected.connect(_preview_patron_selection)
+	_patron_list.item_activated.connect(func(index: int): _select_patron(index))
+	column.add_child(_patron_list)
+	_patron_detail = _label(column, "", 16, QUIET, true)
+	_patron_detail.custom_minimum_size.y = 68
+	_patron_detail.max_lines_visible = 3
+	var buttons := HBoxContainer.new()
+	column.add_child(buttons)
+	_patron_choose = _button(buttons, "Choose", func():
+		var selection := _patron_list.get_selected_items()
+		if not selection.is_empty():
+			_select_patron(selection[0]))
+	_button(buttons, "Cancel", func(): _patron_popup.hide())
+
+
+func _open_patron_selector() -> void:
+	_patron_search.clear()
+	_populate_patron_selector()
+	_patron_popup.popup_centered(Vector2i(530, 440))
+	_patron_search.grab_focus()
+
+
+func _populate_patron_selector() -> void:
+	var status := _name_status()
+	_patron_visible.clear()
+	_patron_list.clear()
+	var query := _normalize(_patron_search.text)
+	for id: String in status.ids:
+		var candidate := _candidate(id, status)
+		if query.is_empty() or _normalize(str(candidate.get("name", ""))).contains(query) or _normalize(str(candidate.get("patronOf", ""))).contains(query):
+			_patron_visible.append(candidate)
+	_patron_visible.sort_custom(func(a: Dictionary,b: Dictionary): return str(a.name).naturalnocasecmp_to(str(b.name)) < 0)
+	var selected := -1
+	for i in _patron_visible.size():
+		var patron: Dictionary = _patron_visible[i]
+		_patron_list.add_item(str(patron.name))
+		_patron_list.set_item_tooltip(i, _describe_patron(patron))
+		if patron.id == _patron.get("id", ""):
+			selected = i
+	if selected < 0 and not _patron_visible.is_empty():
+		selected = 0
+	_patron_choose.disabled = selected < 0
+	if selected >= 0:
+		_patron_list.select(selected)
+		_patron_list.ensure_current_is_visible()
+		_preview_patron_selection(selected)
+	else:
+		_patron_detail.text = "No matching patrons."
+
+
+func _preview_patron_selection(index: int) -> void:
+	_patron_detail.text = _describe_patron(_patron_visible[index])
+	_patron_choose.disabled = false
+
+
+func _select_patron(index: int) -> void:
+	_patron = _patron_visible[index].duplicate(true)
+	_patron_explicit = true
+	_patron_popup.hide()
+	_update_patron_display(_name_status())
+
+
 func _roll_name() -> void:
-	if not _roster.is_empty():
-		_name_edit.text = _roster.values().pick_random().name
+	if not _random_names.is_empty():
+		_patron_explicit = false
+		_patron = {}
+		_name_edit.text = _random_names.values().pick_random()
 		_refresh_name()
 
 
@@ -597,11 +753,8 @@ func _roll_cognomen() -> void:
 func _submit() -> void:
 	if is_instance_valid(studio): return
 	var status := _name_status()
-	match status.kind:
-		"recognized":
-			_confirm(status.get("patron", {}))
-		"unknown":
-			_confirmation.popup_centered(Vector2i(430, 128))
+	if status.kind != "blocked" and not _patron.is_empty() and not _name_edit.text.strip_edges().is_empty():
+		_confirm(_patron)
 
 
 func _confirm(patron: Dictionary) -> void:
@@ -616,6 +769,7 @@ func _confirm(patron: Dictionary) -> void:
 		"appearance": _appearance(),
 		"crest": _crest,
 		"patron": patron.duplicate(true),
+		"patronExplicit": _patron_explicit,
 	}
 	if not _custom.is_empty(): profile.arms=_custom.duplicate(true)
 	_result.text = "Character ready. Patron saint %s." % patron.name if not patron.is_empty() else "Character ready without a patron saint."

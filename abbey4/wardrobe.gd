@@ -4,7 +4,7 @@ const Heraldry = preload("res://heraldry.gd")
 const GarmentArt = preload("res://garment_art.gd")
 const SKIN := [Color("c19d81"),Color("986747"),Color("644334")]
 const LIGHTS := ["torch","lantern"]
-const HEATERS := ["shield","wooden_shield","plain_shield","plain_wooden_shield"]
+const HEATERS := ["shield","wooden_shield","plain_shield","plain_wooden_shield","round_wooden_shield"]
 const SHIELDS := HEATERS+["buckler"]
 const WEAPONS := ["sword","spear","mace"]
 # The randomizer uses exactly the same finite swatches as Sprite Studio.
@@ -1416,6 +1416,7 @@ func held(item: String,p: Vector2,axis: Vector2,far: bool, striking:=false) -> v
 						surface.set_pixelv(at,TorchFlame.HOT_MATERIAL)
 		"shield","wooden_shield","plain_shield","plain_wooden_shield":
 			paint_shield(p.round(),item,far)
+		"round_wooden_shield": paint_round_wooden_shield(p.round(),far)
 		"buckler": stamp(p.round(),BUCKLER)
 		"mace":
 			var end:=p+weapon_offset(item,axis)
@@ -1467,6 +1468,55 @@ func plain_wooden_shield() -> bool:
 func wooden_front_ink(x:int,y:int,width:int) -> String:
 	var column:=clampi(floori((float(x+width-1)+.5)*11./float(2*width-1)),0,10)
 	return WOOD_FRONT[clampi(y-1,0,WOOD_FRONT.size()-1)][column]
+
+# Independently placed native 15-row round shield, foreshortened
+# horizontally for the eight headings. Uses shared wood and iron relief.
+const ROUND_EXTENTS:=[2,4,5,6,6,7,7,7,7,7,6,6,5,4,2]
+func paint_round_wooden_shield(p:Vector2,far:bool)->void:
+	var back:=shield_back()
+	var turned:bool=absf(j.fore.x)>.6
+	var width:=4 if absf(j.fore.x)>.99 else (6 if turned or back else 7)
+	var near_lip:bool=j.fore.x>.6 and j.fore.y>=-.01
+	for row in ROUND_EXTENTS.size():
+		var y:=row-7
+		var half:=roundi(ROUND_EXTENTS[row]*width/7.)
+		for x in range(-half,half+1):
+			var q:=p+Vector2(x,y)
+			var u:=float(x)*7./float(width)
+			var code:="A"
+			if abs(x)==half or row in [0,14]:
+				code="m" if x<0 or y<0 else "s"
+				if (x<=0 and y in [-5,-4,-1]) or (y==-7 and x<1): code="p"
+				if not back and y>2 and x>=0: code="t"
+				pixel(q,code)
+				continue
+			# Oak boards, fine splits and clusters of age-darkened grain.
+			var plank:=roundi(u+7.)
+			code=["U","A","B","A","U"][clampi(plank/3,0,4)]
+			if plank in [3,7,11]: code="Z"
+			if (y>3 and x>0) or (far and x>1):
+				code="A" if code=="U" else ("B" if code=="A" else code)
+			if not back and (plank in [1,5,9,13] and posmod(y+plank,7)==1):
+				code="c" if x<1 else "B"
+			if back:
+				# Two rivets and a dark leather strap/vertical grab handle.
+				if y in [-3,3] and abs(x)<half-1: code="b"
+				if y in [-4,4] and abs(x)==mini(half-1,2): code="t"
+				if x==0 and abs(y)<4: code="r"
+			else:
+				# Raised boss has a dark steel socket and small bright dome.
+				var boss:=Vector2(u,y)
+				if absf(boss.x)<=2.5 and abs(y)<=2 and boss.length_squared()<=8.:
+					code="t"
+					if absf(boss.x)<=1.5 and abs(y)<=1: code="p" if x<1 and y<1 else "m"
+					if y==-1 and x<=0 and absf(boss.x)<1.5: code="l"
+				elif (y in [-4,4] and abs(x)==mini(half-1,maxi(1,width-2))) or (y==0 and abs(x)==half-1):
+					code="t" if y>0 else "p"
+			pixel(q,code)
+		# Distinct near rim beside the torso, with stepped native thickness.
+		if near_lip and row>1 and row<13:
+			pixel(p+Vector2(-half,y),"p" if row in [3,4,8] else "m")
+			pixel(p+Vector2(-half-1,y),"n")
 
 func paint_shield(p:Vector2,item:String,far:bool) -> void:
 	var plain:=item in ["plain_shield","plain_wooden_shield"]
@@ -1935,7 +1985,7 @@ static func random_look(rng: RandomNumberGenerator, mounted := false) -> Diction
 		"chest":["","gambeson","mail","chestplate","reinforced_cuirass"],
 		# Only the weapon hand may pair with a shield or a carried light.
 		"right_arm":preload("res://equipment_data.gd").HANDS.filter(func(id):return id in ["sword","mace","spear"]),
-		"left_arm":["shield","wooden_shield","plain_shield","plain_wooden_shield","buckler",""] if mounted else ["shield","wooden_shield","plain_shield","plain_wooden_shield","buckler","torch","lantern",""]
+		"left_arm":["shield","wooden_shield","plain_shield","plain_wooden_shield","round_wooden_shield","buckler",""] if mounted else ["shield","wooden_shield","plain_shield","plain_wooden_shield","round_wooden_shield","buckler","torch","lantern",""]
 	}
 	for field in choices:
 		var list: Array=choices[field]
