@@ -85,6 +85,8 @@ const QUIET := Color("c2baaa")
 const GOLD := Color("d2ac70")
 const WARNING := Color("e99573")
 const PATRON_CATALOG := "res://data/patron_catalog.json"
+const SEED_DIGITS:=10
+const SEED_MAX:=2147483647
 
 var profile: Dictionary = {}
 var expedition_setup := false
@@ -101,9 +103,9 @@ var _cognomen: LineEdit
 var _name_feedback: Label
 var _patron_info_scroll: ScrollContainer
 var _patron_detail_scroll: ScrollContainer
-var _cognomen_note: Label
+var _cognomen_seen:Dictionary={}
+var _seed_field:LineEdit
 var _identity_title: Label
-var _unlocked: Label
 var _result: Label
 var _continue: Button
 var _portrait: Control
@@ -245,36 +247,35 @@ func _build_ui() -> void:
 	var cognomen_column := _column(details, 8)
 	name_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cognomen_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	# Leave room for "Choose Patron Saint" and the dice at the native menu font.
-	name_column.size_flags_stretch_ratio = 1.24
-	cognomen_column.size_flags_stretch_ratio = 0.76
-	_label(name_column, "Name")
+	# Equal name and title fields; patronage now has its own full-width row.
+	# Long cognomens remain readable without squeezing patron choices.
+	name_column.size_flags_stretch_ratio=1.0
+	cognomen_column.size_flags_stretch_ratio=1.0
+	_label(name_column,"Name")
 	var name_row:=HBoxContainer.new()
 	name_column.add_child(name_row)
-	_name_edit = _field(name_row, profile.get("name", "John"), true)
+	_name_edit=_field(name_row,profile.get("name","John"),true)
 	Studio.dice(name_row,"Roll name",_roll_name)
-	_label(name_column, "Patronage")
-	var patron_row := HBoxContainer.new()
-	name_column.add_child(patron_row)
-	_patron_button = _button(patron_row, "Choose Patron Saint", _open_patron_selector)
-	_patron_button.custom_minimum_size.x = 0
-	_patron_button.add_theme_font_size_override("font_size", 17)
-	_patron_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_patron_button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_patron_roll = Studio.dice(patron_row, "Roll patron saint", _roll_patron)
-	_patron_info_scroll = ScrollContainer.new()
-	_patron_info_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_patron_info_scroll.custom_minimum_size.y = 88
-	identity.add_child(_patron_info_scroll)
-	_name_feedback = _label(_patron_info_scroll, "", 17, QUIET, true)
-	_name_feedback.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_label(cognomen_column, "Cognomen")
+	_label(cognomen_column,"Cognomen")
 	var cognomen_row:=HBoxContainer.new()
 	cognomen_column.add_child(cognomen_row)
-	_cognomen = _field(cognomen_row, profile.get("cognomen", "The Brave"), false)
+	_cognomen=_field(cognomen_row,profile.get("cognomen","The Brave"),false)
 	Studio.dice(cognomen_row,"Roll cognomen",_roll_cognomen)
-	_cognomen_note = _label(cognomen_column, "Roll a title from your appearance or the common pool.", 17, QUIET, true)
-	_cognomen_note.custom_minimum_size.y = 44
+	_label(identity,"Patronage")
+	var patron_row:=HBoxContainer.new()
+	identity.add_child(patron_row)
+	_patron_button=_button(patron_row,"Choose Patron Saint",_open_patron_selector)
+	_patron_button.custom_minimum_size.x=0
+	_patron_button.add_theme_font_size_override("font_size",17)
+	_patron_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_patron_button.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	_patron_roll=Studio.dice(patron_row,"Roll patron saint",_roll_patron)
+	_patron_info_scroll=ScrollContainer.new()
+	_patron_info_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	_patron_info_scroll.custom_minimum_size.y=88
+	identity.add_child(_patron_info_scroll)
+	_name_feedback=_label(_patron_info_scroll,"",17,QUIET,true)
+	_name_feedback.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	var arms:=HBoxContainer.new()
 	arms.size_flags_vertical=SIZE_EXPAND_FILL
 	arms.add_theme_constant_override("separation",24)
@@ -297,7 +298,7 @@ func _build_ui() -> void:
 	var actions:=HBoxContainer.new()
 	actions.add_theme_constant_override("separation",8)
 	tools.add_child(actions)
-	_studio_button=_button(actions,"Edit crest",_open_studio.bind(false))
+	_studio_button=_button(actions,"Edit Crest",_open_studio.bind(false))
 	_studio_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	_crest_roll=Studio.dice(actions,"Roll coat of arms",_roll_crest)
 	_crest = Heraldry.profile_id(profile)
@@ -321,10 +322,8 @@ func _build_ui() -> void:
 	_portrait.draw.connect(_draw_portrait)
 	likeness.add_child(_portrait)
 	Studio.dice(likeness,"Roll appearance",_roll_appearance)
-	_label(appearance, "Unlocked cognomens", 19, GOLD)
-	_unlocked = _label(appearance, "", 17, QUIET, true)
-	_unlocked.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	_result = _label(appearance, "", 17, GOLD, true)
+	_result.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	_continue = _button(appearance, "Continue  ·  Save character", _submit)
 	_continue.custom_minimum_size.y=54
 	_continue.add_theme_font_size_override("font_size",23)
@@ -336,13 +335,18 @@ func _build_ui() -> void:
 		_label(layout, "Name data is unavailable.", 16, QUIET)
 
 	if expedition_setup:
-		var seed_field := LineEdit.new()
-		seed_field.placeholder_text = "World seed (optional)"
-		seed_field.custom_minimum_size.y=36
-		seed_field.max_length = 11
-		seed_field.text = seed_override
-		seed_field.text_changed.connect(func(value: String): seed_override = value)
-		identity.add_child(seed_field)
+		var seed_row:=HBoxContainer.new()
+		seed_row.add_theme_constant_override("separation",12)
+		identity.add_child(seed_row)
+		_label(seed_row,"Seed",17)
+		_seed_field=LineEdit.new()
+		_seed_field.custom_minimum_size=Vector2(166,36)
+		_seed_field.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+		_seed_field.text_changed.connect(_seed_changed)
+		_seed_field.focus_exited.connect(_finalize_seed)
+		_seed_field.text_submitted.connect(func(_value:String):_finalize_seed())
+		seed_row.add_child(_seed_field)
+		_finalize_seed()
 
 	_build_patron_selector(colors)
 	_patron = profile.get("patron", {}).duplicate(true)
@@ -476,15 +480,13 @@ func _refresh_appearance() -> void:
 	var terms := _appearance_cognomens(_appearance())
 	if _feature_names.has(_cognomen.text) and not terms.has(_cognomen.text):
 		_cognomen.text = "The Brave"
-		_cognomen_note.text = "The previous cognomen no longer matches the appearance."
 		_refresh_identity_title()
-	_unlocked.text = "None unlocked" if terms.is_empty() else ", ".join(terms)
 	_result.text = ""
 	_portrait.queue_redraw()
 
 
 func _refresh_arms() -> void:
-	_studio_button.text="Edit crest" if _crest!="" else "Heraldry Studio"
+	_studio_button.text="Edit Crest"
 	_crest_view.texture=Heraldry.shield_icon(_crest)
 	if _custom.has("png"):
 		var img:=Image.new()
@@ -688,7 +690,10 @@ func _patron_details(patron: Dictionary) -> String:
 		return ""
 	var feast := str(patron.get("feast", "")).strip_edges()
 	var patronage := str(patron.get("patronOf", "")).strip_edges()
-	return "Feast: %s\nPatron of: %s" % [feast if not feast.is_empty() else "Not recorded", patronage if not patronage.is_empty() else "Not recorded"]
+	var result:="Feast: %s" % (feast if not feast.is_empty() else "Not recorded")
+	if patronage.to_lower() not in ["","not recorded","unknown","none","null","<null>","-"]:
+		result+="\nPatron of: "+patronage
+	return result
 
 
 func _pick_patron(status: Dictionary, avoid_id: String) -> Dictionary:
@@ -830,17 +835,58 @@ func _roll_name() -> void:
 		_refresh_name()
 
 
+func _eligible_cognomens()->Array:
+	var pool:Array=[]
+	for value in _data.get("cognomens",{}).get("generic",[])+_appearance_cognomens(_appearance()):
+		if not pool.has(value):pool.append(value)
+	return pool
+
+
 func _roll_cognomen() -> void:
-	var terms := _appearance_cognomens(_appearance())
-	var pool: Array = _data.get("cognomens", {}).get("generic", []).duplicate()
-	for value in terms:
-		if not pool.has(value):
-			pool.append(value)
-	if not pool.is_empty():
-		_cognomen.text = pool.pick_random()
-		_refresh_identity_title()
-		_cognomen_note.text = "Matches the current appearance." if terms.has(_cognomen.text) else "Generic cognomen."
-		_result.text = ""
+	var pool:=_eligible_cognomens()
+	if pool.is_empty():return
+	var current:=_cognomen.text
+	var available:=pool.filter(func(value):return not _cognomen_seen.has(value))
+	# Keep a single deck across appearance changes; only eligible terms may
+	# be drawn. Never repeat the displayed title, including at a cycle boundary.
+	if pool.size()>1:available.erase(current)
+	if available.is_empty():
+		_cognomen_seen.clear()
+		available=pool.duplicate()
+		if pool.size()>1:available.erase(current)
+	var chosen:String=available.pick_random()
+	_cognomen_seen[chosen]=true
+	_cognomen.text=chosen
+	_refresh_identity_title()
+	_result.text=""
+
+
+static func _seed_digits(value:String)->String:
+	var result:=""
+	for ch in value:
+		if ch.unicode_at(0)>=48 and ch.unicode_at(0)<=57:
+			result+=ch
+			if result.length()>=SEED_DIGITS:break
+	return result
+
+
+func _seed_changed(value:String)->void:
+	var caret:=_seed_digits(value.left(_seed_field.caret_column)).length()
+	seed_override=_seed_digits(value)
+	if _seed_field.text!=seed_override:
+		_seed_field.text=seed_override
+		_seed_field.caret_column=mini(caret,seed_override.length())
+	_result.text=""
+
+
+func _finalize_seed()->void:
+	# Leave an untouched field blank for a random seed. Pad only after
+	# entry, avoiding insertion of zeros while the player is still typing.
+	seed_override=_seed_digits(seed_override)
+	if not seed_override.is_empty():seed_override=seed_override.lpad(SEED_DIGITS,"0")
+	if is_instance_valid(_seed_field):
+		_seed_field.text=seed_override
+		_seed_field.caret_column=seed_override.length()
 
 
 func _submit() -> void:
@@ -851,10 +897,10 @@ func _submit() -> void:
 
 
 func _confirm(patron: Dictionary) -> void:
-	if expedition_setup and not seed_override.strip_edges().is_empty():
-		var seed_value := seed_override.strip_edges()
-		if not seed_value.is_valid_int() or seed_value.to_int() < -2147483648 or seed_value.to_int() > 2147483647:
-			_result.text = "Enter a whole-number seed from -2147483648 to 2147483647."
+	if expedition_setup:
+		_finalize_seed()
+		if not seed_override.is_empty() and seed_override.to_int()>SEED_MAX:
+			_result.text="Seed must be between 0000000000 and 2147483647."
 			return
 	profile = {
 		"name": _name_edit.text.strip_edges(),

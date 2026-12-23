@@ -2,6 +2,10 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-23T17:35:00+01:00
+
+Simplified Character Creator: omit unrecorded patronage, always use Edit Crest, remove unlocked cognomen and roll-explanation text, widen identity fields, maintain a no-replacement cognomen deck across appearance changes and avoid repeats across refresh boundaries. Compact pointed Seed field accepts only ten ASCII digits, left-pads short nonempty values, preserves empty/random behavior and validates positive signed-32-bit range. Removed Wear and Studio trail tattering sliders from both Visuals and Mechanics; existing persisted runtime values and explicit reset defaults remain intact. Creator UI audit 12/12 actual plus 14/14 headless including hidden settings save/reset, patronage regression 0 failures, menu theme 38/38, resize/fullscreen 58/58, sword tattering 249480 monotonic samples and 3456 pose variants with 0 failures.
+
 ## 2026-12-23T17:31:00+01:00
 
 Female Studio wardrobe now supports white rectangular waist-tied apron, dyeable lined veil, raised/lowered dyeable cowl, and black/brown/white nun habit with flared sleeves, rope belt and Christian pendant. Hood-up fully occludes every hair length/braid, the veil layers over the cowl, its lining remains white, and the pendant stays visible atop the apron. All eight headings and Walk/Pray clips share native material/pigment masks and are available in isolated Studio Test. Pointed compact color swatches now used in Sprite Studio. Female clothing actual audit 22/22, original female 7/7 and hairstyle native audit 11/11; live player and inventory unchanged.

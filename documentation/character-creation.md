@@ -29,7 +29,7 @@ The design comes from the **Consolidate saint database** chat (`01a27b41-b4f6-7f
 
 ## Appearance and cognomens
 
-The read-only cognomen field rolls from generic terms plus those unlocked by the selected appearance. The controls cover skin tone, hairstyle, hair color and beard. Beard color follows the hair color selection. Gray or white hair also unlocks the selected age-related terms, and tonsure unlocks The Pious, The Just, The Monk and The Orant. Reputation and story-event terms stay out of automatic rolls unless explicitly supported by the appearance rules.
+The read-only cognomen field rolls from generic terms plus those unlocked by the selected appearance. Within each Creator session, the eligible titles form a no-replacement deck: all available titles are used before the deck refreshes, and the displayed title is excluded from the next draw, including across cycle boundaries. Appearance changes retain the deck history while restricting candidates to currently eligible terms. The unlocked-list and roll-explanation text are not displayed. The controls cover skin tone, hairstyle, hair color and beard. Beard color follows the hair color selection. Gray or white hair also unlocks the selected age-related terms, and tonsure unlocks The Pious, The Just, The Monk and The Orant. Reputation and story-event terms stay out of automatic rolls unless explicitly supported by the appearance rules.
 
 The game design maps some historical ethnonyms to portrait choices. Their meanings varied by period and context, so retain the notes in the cognomen workbook and review wording when changing the mapping. `cognomens_categorized_FINAL.csv` records category and randomization decisions. `generate_character_creator_data.py` contains the current appearance map and filters the generated pools.
 
@@ -74,3 +74,5 @@ Check the source identity and feast evidence before editing the daily roster. Pr
 The browser preview uses CSS classes for portrait choices. The in-game screen draws a shaded head using the same options. The coat of arms appears separately under Identity. One appearance choice can unlock several cognomens. Removing its qualifying trait resets a selected cognomen when no other trait still qualifies it.
 
 The Godot screen can receive a previous profile before it enters the tree. `character_confirmed` emits the current confirmed profile and `back_requested` returns control to its navigation host. If exporting Abbey4, include `data/character_creator.json` in the export filters so it can be opened through `FileAccess`.
+
+The Creator uses a compact **Seed** field. Only up to ten ASCII decimal digits are retained; partial entry is left-padded with zeroes on focus exit or confirmation. An empty field continues to request a random world. Values above 2147483647 are rejected rather than silently converted. Patronage lines are displayed only when recorded; the crest action is always named Edit Crest.

@@ -84,24 +84,22 @@ func run() -> void:
 	var flow=current_scene
 	var tuning=flow.tuning
 	button_named(tuning.main_page,"Settings").pressed.emit()
-	var slider:HSlider=tuning.sliders.sword_tattering
-	check(tuning.tabs.current_tab==0 and tuning.tabs.get_child(0).is_ancestor_of(slider),"Slider not on Visuals tab")
-	check(slider.min_value==0. and slider.max_value==1. and is_equal_approx(slider.step,.05),"Slider range/step incorrect")
-	slider.value=.75
-	check(is_equal_approx(tuning.values.sword_tattering,.75) and slider.get_parent().get_child(2).text=="75%","Slider value/readout failed")
+	check(tuning.tabs.current_tab==0 and not tuning.sliders.has("sword_tattering") and not tuning.sliders.has("wear"),"Hidden metrics have no Visuals or Mechanics sliders")
+	tuning.values.sword_tattering=.75
+	tuning.values.wear=.4
 	var path:="user://sword-tattering-test.json"
 	tuning.path=path
 	button_named(tuning.settings_page,"Save").pressed.emit()
 	var saved=JSON.parse_string(FileAccess.get_file_as_string(path))
-	check(saved is Dictionary and is_equal_approx(saved.sword_tattering,.75),"Saving slider did not persist value")
+	check(saved is Dictionary and is_equal_approx(saved.sword_tattering,.75) and is_equal_approx(saved.wear,.4),"Hidden values survive save")
 	var reloaded:=Settings.new()
 	reloaded.path=path
 	root.add_child(reloaded)
-	check(is_equal_approx(reloaded.sliders.sword_tattering.value,.75),"Saved value did not reload")
+	check(not reloaded.sliders.has("sword_tattering") and not reloaded.sliders.has("wear") and is_equal_approx(reloaded.values.sword_tattering,.75) and is_equal_approx(reloaded.values.wear,.4),"Saved hidden values reload without controls")
 	reloaded.queue_free()
 	button_named(tuning.settings_page,"Reset defaults").pressed.emit()
-	check(slider.value==0. and tuning.values.sword_tattering==0.,"Reset defaults failed")
-	slider.value=.75
+	check(tuning.values.sword_tattering==0. and tuning.values.wear==1.,"Reset defaults also resets hidden settings")
+	tuning.values.sword_tattering=.75
 	tuning.escape()
 	button_named(tuning.main_page,"Dungeon Demo").pressed.emit()
 	await process_frame
@@ -128,9 +126,9 @@ func run() -> void:
 	check(knight.sword_tatter_percent==75 and knight.sweep_pigments.get_data()!=clean,"Sharpness did not refresh held strike")
 	check(knight.sword_motion_regions(3,9).get_data()==steel,"Condition altered real moving steel")
 	var hard:=knight.sweep_pigments.get_data()
-	slider.value=0.
+	tuning.values.sword_tattering=0.
 	game.painting.trace_headless()
-	check(knight.sweep_pigments.get_data()==hard,"Studio slider changed live durability art")
+	check(knight.sweep_pigments.get_data()==hard,"Hidden Studio preview value changed live durability art")
 	game.inventory.set_condition("sword",0.,false)
 	game.painting.trace_headless()
 	check(knight.sword_tatter_percent==100,"Zero sharpness does not reach maximum weathering")
@@ -138,5 +136,5 @@ func run() -> void:
 	game.painting.trace_headless()
 	check(knight.sweep_pigments.get_data()==clean,"Sharpening did not restore cached clean art")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
-	print("Sword tattering: ",samples," monotonic samples; ",poses," pose variants; live slider, Save, reload, reset and cached held strikes; failures ",failures)
+	print("Sword tattering: ",samples," monotonic samples; ",poses," pose variants; hidden settings, Save, reload, reset and cached held strikes; failures ",failures)
 	quit(failures)

@@ -27,7 +27,8 @@ const OPTIONS := [
 ]
 const WHITE := Color("eee5ce")
 const GOLD := Color("d2ac70")
-const VISUALS := ["distance", "mouse_sensitivity", "tube_strength", "wear", "saturation", "brightness", "dithering", "sword_tattering"]
+const VISUALS := ["distance", "mouse_sensitivity", "tube_strength", "saturation", "brightness", "dithering"]
+const HIDDEN_SETTINGS:=["wear","sword_tattering"]
 const TELEPORTS := [
 	["Character Creator", "creator"], ["World Map", "world"], ["Town", "town"],
 	["Map editor", "map_editor"],
@@ -186,7 +187,11 @@ func _ready() -> void:
 	var visuals := _tab("Visuals")
 	var mechanics := _tab("Mechanics")
 	for entry in OPTIONS:
-		_add_slider(visuals if entry[0] in VISUALS else mechanics, entry, data)
+		if entry[0] in HIDDEN_SETTINGS:
+			# Preserve existing saved values and defaults without exposing sliders.
+			var saved=data.get(entry[0],entry[5])
+			values[entry[0]]=clampf(snappedf(float(saved),entry[4]),entry[2],entry[3]) if typeof(saved) in [TYPE_INT,TYPE_FLOAT] else entry[5]
+		else:_add_slider(visuals if entry[0] in VISUALS else mechanics, entry, data)
 	var controls:=_tab("Controls")
 	controls_tab_index=tabs.get_tab_count()-1
 	_build_controls(controls)
@@ -274,7 +279,8 @@ func _ready() -> void:
 	_button(actions, "Reset defaults", func():
 		_reset_controls()
 		for entry in OPTIONS:
-			sliders[entry[0]].value = entry[5]
+			if sliders.has(entry[0]):sliders[entry[0]].value=entry[5]
+			else:values[entry[0]]=entry[5]
 		sliders.global_light.value = 0.
 		path_toggle.set_pressed_no_signal(false)
 		enemy_toggle.set_pressed_no_signal(false)

@@ -43,7 +43,7 @@ func run()->void:
 	var johns:Array=creator._name_status().ids
 	check(johns.size()>=44 and johns.has("C432") and johns.has("C67"),"John includes every John identity, including Pope John I and Evangelist")
 	check(johns.has(creator._patron.id),"Initial John auto-matches a John saint")
-	check(creator._identity_title.get_theme_font_size("font_size")>=38 and creator._name_feedback.text.contains("Feast:") and creator._name_feedback.text.contains("Patron of:") and not creator._name_feedback.text.contains("Recognized"),"Larger identity title and selected patron details replace redundant recognition text")
+	check(creator._identity_title.get_theme_font_size("font_size")>=38 and creator._name_feedback.text.contains("Feast:") and not creator._name_feedback.text.contains("Patron of: Not recorded") and not creator._name_feedback.text.contains("Recognized"),"Larger identity title and selected patron details replace redundant recognition text")
 	var prior_id:String=creator._patron.id
 	creator._roll_patron()
 	check(johns.has(creator._patron.id) and creator._patron.id!=prior_id and creator._patron_explicit,"Patronage roll chooses a different same-name saint")

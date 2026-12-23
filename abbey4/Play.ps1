@@ -126,6 +126,7 @@ try {
         Invoke-GodotCheck 'Native title tapestry artwork check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/menu_tapestry_test.gd') 'Menu tapestry audit: 15 checks, failures 0'
         Invoke-GodotCheck 'Remappable controls and alternate pickup check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/controls_test.gd') 'Controls audit failures 0'
         Invoke-GodotCheck 'Game-flow check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/game_flow.gd') 'PASS Navigation opens tavern in the current run'
+        Invoke-GodotCheck 'Cognomen deck numeric seed and simplified Creator check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/creator_ui_polish_test.gd') 'Creator UI polish audit: 14 checks; 0 failures'
         Invoke-GodotCheck 'Complete medieval name and patronage selector check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/creator_patronage_test.gd') 'Creator patronage audit failures 0'
         Invoke-GodotCheck 'Shared God mode check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/god_mode_test.gd') 'failures 0'
         Invoke-GodotCheck 'Round wooden shield native art and wooden-class combat check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/round_wooden_shield_test.gd') 'failures 0'
