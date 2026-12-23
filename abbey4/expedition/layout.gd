@@ -1,7 +1,9 @@
 extends RefCounted
 
 const VERSION := 1
-const FLOOR_COUNT := 4
+const FLOOR_COUNT := 9
+const LEGACY_FLOOR_COUNT := 4
+const ENEMY_LIMIT := 12
 const WALL_LIMIT := 15
 const ROCK_LIMIT := 11
 const PROP_LIMIT := 24
@@ -53,20 +55,26 @@ static func _roll(seed_value: int, floor_index: int, stream: int, attempt: int =
 	rng.seed = hash(Vector4i(seed_value, floor_index, stream + VERSION * 97, attempt))
 	return rng
 
-static func generate(seed_value: int, floor_index: int, progression := false, legacy_coffins := false) -> Dictionary:
-	for attempt in 16:
+static func generate(seed_value: int, floor_index: int, progression := false, legacy_coffins := false, nine_floor := false) -> Dictionary:
+	if floor_index<0 or floor_index>=FLOOR_COUNT: return {}
+	# Beyond the original four floors there is no legacy interpretation.
+	nine_floor=nine_floor or floor_index>=LEGACY_FLOOR_COUNT
+	if nine_floor: progression=true
+	for attempt in (32 if nine_floor else 16):
 		var plan := _layout(_roll(seed_value, floor_index, 1, attempt))
-		_populate(plan, seed_value, floor_index, attempt)
+		_populate(plan, seed_value, floor_index, attempt,nine_floor)
 		if _valid(plan) and _add_wall_features(plan, _roll(seed_value, floor_index, 7, attempt)):
 			# A completely separate stream decorates the already accepted
 			# layout. Props never re-roll saved rooms, foes, loot or fixtures.
 			if progression:
 				plan.progression=true
 				if not legacy_coffins: plan.coffin_pool_v2=true
-				plan.environment=maxi(0, floor_index-1)
+				if nine_floor: plan.nine_floor_v1=true
+				plan.environment=environment_for(floor_index) if nine_floor else maxi(0, floor_index-1)
 				# Deeper chambers have no implausible wooden storage chests.
-				if floor_index>=2: plan.containers.clear()
+				if plan.environment>=1: plan.containers.clear()
 			_add_dungeon_props(plan, seed_value, floor_index, attempt)
+			if nine_floor and not _add_nine_enemies(plan,seed_value,floor_index,attempt): continue
 			return plan
 	return {}
 
@@ -179,10 +187,14 @@ static func _loot(purpose: String, depth: int, rng: RandomNumberGenerator) -> Di
 			"Storage": return {"food": 1, "fuel": 1, "gold": 2}
 	return {"gold": rng.randi_range(3 + depth, 6 + depth * 2)}
 
-static func _populate(plan: Dictionary, seed_value: int, depth: int, attempt: int) -> void:
+static func environment_for(depth:int) -> int:
+	return clampi(depth/3,0,2)
+
+static func _populate(plan: Dictionary, seed_value: int, depth: int, attempt: int, nine_floor:=false) -> void:
 	var population := _roll(seed_value, depth, 2, attempt)
 	var loot := _roll(seed_value, depth, 3, attempt)
-	var theme: Dictionary = THEMES[_roll(seed_value, 0, 6).randi_range(0, 2) if depth < 2 else depth + 1]
+	var theme_index:=_roll(seed_value, 0, 6).randi_range(0, 2) if (depth < 3 if nine_floor else depth < 2) else (environment_for(depth)+2 if nine_floor else depth+1)
+	var theme: Dictionary = THEMES[theme_index]
 	plan.theme = theme.name
 	plan.enemies = []
 	plan.containers = []
@@ -199,7 +211,7 @@ static func _populate(plan: Dictionary, seed_value: int, depth: int, attempt: in
 		var chest := _site(center, plan, used, loot)
 		if chest != Vector2.INF:
 			var id := "cache_%d" % index
-			plan.containers.append({"id": id, "position": chest, "purpose": purpose, "loot": _loot(purpose, depth, loot)})
+			plan.containers.append({"id": id, "position": chest, "purpose": purpose, "loot": _loot(purpose, mini(depth,1) if nine_floor and depth<3 else depth, loot)})
 		if index == 2:
 			continue
 		var rock_at := _site(center, plan, used, population, 150.)
@@ -208,7 +220,7 @@ static func _populate(plan: Dictionary, seed_value: int, depth: int, attempt: in
 			plan.rocks.append(Vector3(rock_at.x, rock_at.y, population.randi_range(13, 22)))
 			if index == (seed_value + depth) % 4 or (index == 4 and plan.breakables.is_empty()):
 				plan.breakables.append({"id": "rubble_%d" % index, "position": rock_at, "index": rock_index})
-		if depth == 1 or center == plan.entry:
+		if nine_floor or depth == 1 or center == plan.entry:
 			continue
 		for count in (2 if depth == 3 and index != 0 else 1):
 			var spawn := _site(center, plan, used, population, 154.)
@@ -221,6 +233,64 @@ static func _populate(plan: Dictionary, seed_value: int, depth: int, attempt: in
 			elif kind == "dragon":
 				sprite = "dragon"
 			plan.enemies.append({"id": "foe_%d_%d" % [index, count], "position": spawn, "kind": kind, "sprite": sprite})
+
+# Nine-floor progression never changes legacy population or decoration streams.
+# Initial bodies are added after the physical map is complete so the larger
+# later groups cannot relocate a chest, fixture, or gate.
+static func _add_nine_enemies(plan:Dictionary,seed_value:int,depth:int,attempt:int) -> bool:
+	var rng:=_roll(seed_value,depth,19,attempt)
+	var monastery:Array=THEMES[_roll(seed_value,0,6).randi_range(0,2)].pool
+	var pools:Array=[
+		monastery,
+		monastery+["cultist","bandit"],
+		monastery+["possessed","possessed"],
+		["reanimated","reanimated","possessed","possessed"],
+		["reanimated","possessed","possessed","dragon"],
+		["reanimated","possessed","dragon","dragon","demon"],
+		["possessed","demon","demon","dragon"],
+		["demon","demon","dragon","dragon","possessed"],
+		["demon","demon","demon","dragon","dragon"],
+	]
+	var pool:Array=pools[depth]
+	var target:=mini(3+depth,ENEMY_LIMIT-1)
+	var routes:=route_grid(plan)
+	var player_routes:=player_route_grid(plan)
+	var start:=cell_at(plan.entry)
+	var player_start:=nearest_cell(plan.entry,player_routes)
+	if not _player_reaches(player_routes,player_start,plan.exit) or not _player_reaches(player_routes,player_start,plan.camp): return false
+	var occupied_plan:=plan.duplicate()
+	occupied_plan.rocks=plan.rocks.duplicate()
+	var clusters:Array=plan.rooms.filter(func(p):return p.distance_to(plan.entry)>160.)
+	if clusters.is_empty(): return false
+	# Round-robin room preference avoids concentrating every enemy in the
+	# first wide chamber; fallback spreads safely to other reachable sites.
+	var serial:=0
+	for tries in 1200:
+		if serial>=target: return true
+		var room:Vector2=clusters[(serial+tries/80)%clusters.size()]
+		var p:Vector2=(room+Vector2.from_angle(rng.randf()*TAU)*rng.randf_range(42.,230.)).snapped(Vector2(2,2))
+		if p.distance_to(plan.entry)<215. or p.distance_to(plan.exit)<92. or p.distance_to(plan.camp)<100.: continue
+		if plan.doorways.any(func(q):return p.distance_to(q)<82.): continue
+		if not _clear(p,36.,plan.walls,plan.rocks): continue
+		if plan.props.any(func(prop):return _box_gap(prop_bounds(prop),p)<38.): continue
+		if plan.fixtures.any(func(fixture):return p.distance_to(fixture.position)<70. or p.distance_to(fixture.sill)<55.): continue
+		if plan.enemies.any(func(foe):return p.distance_to(foe.position)<76.): continue
+		if not _route_reaches(routes,start,p) or not _player_reaches(player_routes,player_start,p): continue
+		var kind:String=pool[rng.randi_range(0,pool.size()-1)]
+		var sprite:="dragon" if kind=="dragon" else ("cantor" if kind=="possessed" or (kind=="cultist" and depth>=1 and rng.randf()<.35) else "penitent")
+		# A final-floor dragon is guaranteed, but only one is required;
+		# all other draws retain a mix of existing enemy behaviors.
+		if depth==FLOOR_COUNT-1 and serial==0:
+			kind="dragon"
+			sprite="dragon"
+		occupied_plan.rocks.append(Vector3(p.x,p.y,26. if sprite=="dragon" else 18.))
+		var occupied:=route_grid(occupied_plan)
+		if not _route_reaches(occupied,start,plan.exit) or not _route_reaches(occupied,start,plan.camp):
+			occupied_plan.rocks.pop_back()
+			continue
+		plan.enemies.append({"id":"foe_nine_%02d"%serial,"position":p,"kind":kind,"sprite":sprite,"hp_scale":1.+.09*depth})
+		serial+=1
+	return serial==target
 
 static func _add_wall_features(plan: Dictionary, rng: RandomNumberGenerator) -> bool:
 	var candidates: Array[Dictionary] = []
@@ -616,7 +686,9 @@ static func _add_dungeon_props(plan: Dictionary, seed_value: int, depth: int, at
 	# A handful of dense groupings instead of uniform scatter. Floor one is
 	# deliberately a gallery of every asset; others keep their depth theme.
 	var kinds: Array[String] = []
-	var pool: Array = ["crate","barrel","crate","furniture","barrel","crate_stack_small","crate_stack_medium","barrel_side","barrel_stack","crate_stack_large","table_side","chair_broken","wardrobe_side","loom","bench_broken","stool_overturned","bookstand_damaged","crate_stack_four","barrel_stack_three","spindle"] if depth<2 else ["urn","urn","sarcophagus","upright_sarcophagus","urn"]
+	var upper:bool=depth<2 if not plan.get("nine_floor_v1",false) else plan.environment==0
+	var middle:bool=depth==2 if not plan.get("nine_floor_v1",false) else plan.environment==1
+	var pool: Array = ["crate","barrel","crate","furniture","barrel","crate_stack_small","crate_stack_medium","barrel_side","barrel_stack","crate_stack_large","table_side","chair_broken","wardrobe_side","loom","bench_broken","stool_overturned","bookstand_damaged","crate_stack_four","barrel_stack_three","spindle"] if upper else ["urn","urn","sarcophagus","upright_sarcophagus","urn"]
 	# Place larger stacks and long furniture first, then the smaller
 	# silhouettes. The demo first floor includes all 21 additional
 	# families alongside the five original chests and brazier.
@@ -630,9 +702,9 @@ static func _add_dungeon_props(plan: Dictionary, seed_value: int, depth: int, at
 	if plan.get("progression",false):
 		# Two monastery floors retain the wood/utility families. Catacombs
 		# hold urns and coffins only; the deep cavern has sparse natural finds.
-		if depth<2:
+		if upper:
 			kinds.assign(["crate_stack_large","barrel_stack","crate_stack_four","wardrobe_side","crate_stack_medium","barrel_stack_three","table_side","loom","bench_broken","crate_stack_small","barrel_side","furniture","crate","barrel","chair_broken","stool_overturned","bookstand_damaged","spindle"])
-		elif depth==2:
+		elif middle:
 			kinds.assign(["sarcophagus","upright_sarcophagus","sarcophagus","urn","urn","upright_sarcophagus","urn","sarcophagus","urn"])
 			limit=20
 		else:

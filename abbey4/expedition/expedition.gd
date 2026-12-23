@@ -150,7 +150,7 @@ func _start_run() -> void:
 	if not checkpoint():
 		run = {}
 		return
-	plan_cache.reset(seed_value,_progression_mask(),_legacy_coffin_mask())
+	plan_cache.reset(seed_value,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask())
 	plan_cache.request(0)
 	_open_surface("town")
 
@@ -161,7 +161,7 @@ func _resume_slot(slot: int, background := false) -> void:
 		_message("This expedition could not be resumed.")
 		return
 	run = saved
-	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask())
+	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask())
 	inventory = Inventory.new()
 	Store.restore_inventory(inventory, run.inventory)
 	_sync_crest()
@@ -427,20 +427,28 @@ func _legacy_coffin_mask() -> int:
 			mask|=1<<index
 	return mask
 
+func _nine_floor_mask()->int:
+	var mask:=0
+	var floors:Dictionary=run.get("floors",{})
+	for index in Layout.FLOOR_COUNT:
+		if not floors.has(index) or floors[index].get("nine_floor_v1",false): mask|=1<<index
+	return mask
+
 func _state(index: int) -> Dictionary:
 	if not run.floors.has(index):
 		run.floors[index] = {
 			"enemies": {}, "opened": {}, "broken": {}, "discovered_exit": false,
-			"anchor": false, "fire": false, "marks": [], "surveyed": {}, "mapped": {}, "progression": true, "coffin_pool_v2": true, "plain_gear_pool_v1": true,
+			"anchor": false, "fire": false, "marks": [], "surveyed": {}, "mapped": {}, "progression": true, "coffin_pool_v2": true, "plain_gear_pool_v1": true, "nine_floor_v1":true,
 		}
 	return run.floors[index]
 
 # Keep one predicted floor generating while the current stage remains live.
-# Once all four are cached, revisits only duplicate immutable layouts.
+# Once all nine are cached, revisits only duplicate immutable layouts.
 func _prefetch_floor() -> void:
 	if run.is_empty() or loading_floor: return
-	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask())
-	var priorities: Array = [run.depth+1,run.depth-1,run.depth,0,1,2,3] if run.location=="floor" else [0,run.depth,1,2,3]
+	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask())
+	var priorities: Array = [run.depth+1,run.depth-1,run.depth] if run.location=="floor" else [0,run.depth]
+	priorities.append_array(range(Layout.FLOOR_COUNT))
 	for index: int in priorities:
 		if index<0 or index>=Layout.FLOOR_COUNT or plan_cache.ready(index): continue
 		plan_cache.request(index)
@@ -453,7 +461,7 @@ func _request_floor(index: int, arrival := "entry") -> void:
 	if _in_floor() and stage.hp<=0:
 		_finish_death()
 		return
-	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask())
+	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask())
 	if plan_cache.ready(index):
 		_enter_floor(index,arrival)
 		return
@@ -472,10 +480,11 @@ func _exit_tree() -> void:
 	plan_cache.close()
 
 func _enter_floor(index: int, arrival := "entry") -> void:
+	if index<0 or index>=Layout.FLOOR_COUNT: return
 	if _in_floor() and stage.hp <= 0:
 		_finish_death()
 		return
-	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask())
+	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask())
 	var plan := plan_cache.obtain(index)
 	if plan.is_empty():
 		pause_stage()

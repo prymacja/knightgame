@@ -86,7 +86,7 @@ func run()->void:
 	var rare_count:=0
 	var selected_seed:=42
 	for seed_value:int in [0,1,7,17,42,99,12345]:
-		for depth in range(Layout.FLOOR_COUNT):
+		for depth in range(Layout.LEGACY_FLOOR_COUNT):
 			var old:=Layout.generate(seed_value,depth)
 			var plan:=Layout.generate(seed_value,depth,true)
 			if plan.is_empty() or old.is_empty() or not plan.get("progression",false):
@@ -133,7 +133,8 @@ func run()->void:
 	# Legacy visited floor state is not reinterpreted, while unexplored floors
 	# of the same campaign use progression. This models an actual old save.
 	demo._state(0).erase("progression")
-	check(demo._progression_mask()==14,"Old visited floor excluded, three unvisited floors upgraded")
+	demo._state(0).erase("nine_floor_v1")
+	check(demo._progression_mask()==510,"Old visited floor excluded, eight unvisited floors upgraded")
 	demo._enter_floor(0)
 	await process_frame
 	var stage=demo.stage
@@ -143,6 +144,8 @@ func run()->void:
 	check(stage.plan==old and stage.painting.tiles.environment_theme==-1,"Legacy floor preserves exact old plan and art")
 	var cache:Dictionary=stage.plan.containers[0]
 	check(demo.open_cache(cache) and stage.floor_state.opened.has(cache.id),"Legacy chest remains interactive")
+	# Exercise the saved pre-nine-floor themed variant independently.
+	demo._state(2).erase("nine_floor_v1")
 	demo._enter_floor(2)
 	await process_frame
 	stage=demo.stage
@@ -155,6 +158,7 @@ func run()->void:
 	# Model an earlier themed saved floor to prove cache invalidation and
 	# floor ID compatibility even when revisiting it from a new deeper plan.
 	stage.floor_state.erase("coffin_pool_v2")
+	demo._state(3).erase("nine_floor_v1")
 	demo._enter_floor(3)
 	await process_frame
 	stage=demo.stage

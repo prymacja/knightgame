@@ -42,7 +42,7 @@ func _generation() -> void:
 	var populations := {}
 	var signatures := {}
 	for seed_value in [0, 1, 2, 3, 5, 11, 42, 1337, 8192, -15, 2147483647, -2147483648]:
-		for depth in Layout.FLOOR_COUNT:
+		for depth in Layout.LEGACY_FLOOR_COUNT:
 			var plan := Layout.generate(seed_value, depth)
 			if plan.is_empty():
 				valid = false
@@ -260,7 +260,9 @@ func _test() -> void:
 	demo._interact()
 	await process_frame
 	check(demo.run.depth == 1 and not demo.run.floors[0].anchor, "occupied stairs work without clearing or awarding an anchor")
-	check(demo.stage.is_calm() and demo.stage.floor_state.anchor, "visited safe storage floor unlocks a Calm anchor")
+	for foe in demo.stage.enemies: foe.hp=0.
+	demo._update_floor_status()
+	check(demo.stage.is_calm() and demo.stage.floor_state.anchor, "cleared second floor unlocks a Calm anchor")
 	check(demo.light_camp() and demo.eat() and demo.run.fuel >= 2, "torch lights camp and food supports recovery")
 	demo.stage.hp = 34
 	var before: float = demo.run.minutes
@@ -270,13 +272,10 @@ func _test() -> void:
 	check(demo.run.location == "town" and demo.buy_supply("fuel"), "town return and restock work")
 	demo._enter_floor(1, "camp")
 	check(demo.stage.player == demo.stage.plan.camp and demo.stage.floor_state.fire, "anchor returns to the saved campfire")
-	demo.stage.player = demo.stage.plan.exit
-	demo._interact()
-	demo.stage.player = demo.stage.plan.exit
-	demo._interact()
-	demo.stage.player = demo.stage.plan.exit
-	demo._interact()
-	check(demo.run.depth == 3 and demo.run.finished and demo.run.max_depth == 4, "all four floors are traversable without clearing every floor")
+	for step in Layout.FLOOR_COUNT-1:
+		demo.stage.player = demo.stage.plan.exit
+		demo._interact()
+	check(demo.run.depth == 8 and demo.run.finished and demo.run.max_depth == 9, "all nine floors are traversable without clearing every floor")
 	demo._enter_floor(0)
 	check(demo.stage.floor_state.broken.has(rubble.id) and demo.stage.floor_state.opened.has(cache.id) and demo.stage.enemies.size() + 1 == demo.stage.plan.enemies.size(), "revisited floor restores kills, opened caches and destruction")
 	var run_id: String = demo.run.id

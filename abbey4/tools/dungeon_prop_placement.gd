@@ -192,7 +192,7 @@ func _initialize() -> void:
 	var start:=args[0].to_int() if args.size()>0 else 0
 	var count:=args[1].to_int() if args.size()>1 else seeds.size()
 	for i in range(start,mini(start+count,seeds.size())):
-		for depth in Layout.FLOOR_COUNT: _audit(seeds[i],depth)
+		for depth in Layout.LEGACY_FLOOR_COUNT: _audit(seeds[i],depth)
 		if (i-start+1)%10==0: print("Checked ",i-start+1," seeds, ",failures," failures")
 	print("Checked ",layouts," layouts; ",prop_total," props; minimum ",least,"; ",relocated," legacy relocations, ",admin_total," admin props across ",admin_rooms_total," room batches (at least ",min_admin_rooms," rooms per batch). Facings: ",facings,"; kinds: ",kinds_total)
 	print("Prop placement failures: ",failures)

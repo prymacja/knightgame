@@ -207,16 +207,38 @@ func _ready() -> void:
 	teleport_tab = tabs.get_tab_count() - 1
 	_button(navigation,"Sprite Studio",open_studio)
 	_button(navigation,"Item Spawner",open_item_spawner)
+	# Fit the expanded navigation at the game's native viewport and keep
+	# every destination reachable on smaller displays and larger UI themes.
+	var navigation_scroll:=ScrollContainer.new()
+	navigation_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	navigation_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	navigation.add_child(navigation_scroll)
+	var navigation_sections:=VBoxContainer.new()
+	navigation_sections.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	navigation_sections.add_theme_constant_override("separation",8)
+	navigation_scroll.add_child(navigation_sections)
 	var locations := GridContainer.new()
-	locations.columns = 2
+	locations.columns = 3
+	locations.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	locations.add_theme_constant_override("h_separation", 12)
 	locations.add_theme_constant_override("v_separation", 8)
-	navigation.add_child(locations)
+	navigation_sections.add_child(locations)
 	for target in TELEPORTS:
 		_button(locations, target[0], navigate.emit.bind(target[1])).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var floor_count: int = preload("res://expedition/layout.gd").FLOOR_COUNT
-	for floor_index in range(1, floor_count + 1):
-		_button(locations, "Floor %d" % floor_index, navigate.emit.bind("floor:" + str(floor_index))).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for tier in ["Upper monastery","Middle catacombs","Deep cavern"]:
+		var title_label:=Label.new()
+		title_label.text=tier
+		title_label.add_theme_color_override("font_color",GOLD)
+		navigation_sections.add_child(title_label)
+		var floor_grid:=GridContainer.new()
+		floor_grid.columns=3
+		floor_grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		floor_grid.add_theme_constant_override("h_separation",12)
+		navigation_sections.add_child(floor_grid)
+		var tier_index:int=["Upper monastery","Middle catacombs","Deep cavern"].find(tier)
+		for floor_index in range(tier_index*3+1,mini(floor_count,tier_index*3+3)+1):
+			_button(floor_grid,"Floor %d"%floor_index,navigate.emit.bind("floor:"+str(floor_index))).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	_build_item_spawner()
 	show_teleports(false)
 

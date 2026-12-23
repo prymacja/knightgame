@@ -137,6 +137,7 @@ try {
         Invoke-GodotCheck 'Native item icon check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/item_icons_test.gd') '0 failures'
         Write-Host 'Checking themed floors and persistent corpses...'
         Invoke-GodotCheck 'Dungeon progression check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/dungeon_progression_test.gd') '0 failures'
+        Invoke-GodotCheck 'Nine-floor layout, navigation and persistence check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/nine_floor_test.gd') 'Nine floor audit:'
         Invoke-GodotCheck 'Corpse loot and floor persistence check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/corpse_loot_test.gd') 'Corpse loot audit failures 0'
         Invoke-GodotCheck 'Fresh process corpse resume check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/corpse_loot_test.gd', '--', 'resume') 'Corpse loot resume audit failures 0'
         Invoke-GodotCheck 'Combat polish check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/combat_polish_test.gd') '0 failures'

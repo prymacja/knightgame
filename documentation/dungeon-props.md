@@ -1,6 +1,6 @@
 # Dungeon props
 
-The Game Demo's procedural floors contain physical, destructible native-pixel props. New visits use [depth-specific environments](dungeon-progression.md): floors 1–2 use wood, storage and furniture; floor 3 uses urns and stone coffins; floor 4 uses sparse mineral outgrowths, silk cocoons and occasional explorer remains. Previously visited floors retain their precise legacy layout (the original first-floor showcase includes all 23 original families). **Wall-snapped solid prop placement is disabled** for now. Freestanding objects keep at least 16 world units from wall footprints; only torches remain mounted on walls. Existing cache and fixture IDs remain stable.
+The Game Demo's procedural floors contain physical, destructible native-pixel props. New visits use [depth-specific environments](dungeon-progression.md): floors 1–3 use wood, storage and furniture; floors 4–6 use urns and stone coffins; floors 7–9 use sparse mineral outgrowths, silk cocoons and occasional explorer remains. Previously visited floors retain their precise legacy layout (the original first-floor showcase includes all 23 original families). **Wall-snapped solid prop placement is disabled** for now. Freestanding objects keep at least 16 world units from wall footprints; only torches remain mounted on walls. Existing cache and fixture IDs remain stable.
 
 ## Playing
 

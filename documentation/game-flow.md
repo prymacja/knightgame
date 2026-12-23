@@ -7,7 +7,7 @@ On Windows, double-click [Play.cmd](../Play.cmd). The launcher finds Godot 4.8 o
 Run `powershell -NoProfile -ExecutionPolicy Bypass -File abbey4/Play.ps1 -Verify` from the repository root to run the full game-flow checks without opening a window. The Windows GitHub Actions workflow runs the same checks from a fresh checkout with Godot 4.8.
 
 - **Dungeon Demo** runs the curated single-floor arena with independent session equipment, the original combat encounters, and its combat debug tools. It has no connection to Game Demo saves or travel. Escape opens pause, where **Main Menu** returns to the launcher. The arena scene can also run directly.
-- **Game Demo** opens the [expedition run slots](playable-demo.md). It connects the character creator, world map, town and five village services, a temporary field-camp scene and four procedural floors.
+- **Game Demo** opens the [expedition run slots](playable-demo.md). It connects the character creator, world map, town and five village services, a temporary field-camp scene and nine procedural floors across three depth tiers.
 - **Settings** opens the visual and combat tuning tabs without loading either demo. Studio trail tattering previews the condition-driven trail art; live attacks use equipped condition instead. **Save** writes tuning values to the root `combat-tuning.json`.
 
 ## Dungeon Demo styles
@@ -36,7 +36,7 @@ Press Escape and choose **Navigation**, or open the Navigation tab under in-run 
 | Item Spawner | Search the real inventory catalogue and grant unique items or stacks to the current saved run. |
 | Town | Just inside the town gate. |
 | Armorer, Provisioner, Tavern | Inside the chosen service. |
-| Floors 1–4 | At the last saved position on a visited floor or the arrival gate on a new floor. |
+| Floors 1–9 (Upper 1–3, Middle 4–6, Deep 7–9) | At the last saved position on a visited floor or the arrival gate on a new floor. |
 
 The run keeps its identity, gold, supplies, inventory, and saved floor changes across teleports. On a regular expedition the map, stairs and unlocked anchors still work independently of Navigation.
 

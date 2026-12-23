@@ -570,7 +570,7 @@ func _spawn() -> void:
 		foe.dragon = source.sprite == "dragon"
 		foe.elite = foe.dragon
 		foe.radius = 18. if foe.dragon else 13.
-		foe.max_hp = 7. if foe.dragon else 3.
+		foe.max_hp = (7. if foe.dragon else 3.)*float(source.get("hp_scale",1.))
 		foe.hp = foe.max_hp
 		foe.cooldown = .9 if foe.cantor or foe.dragon else 0.
 		for key: String in ENEMY_STATE:

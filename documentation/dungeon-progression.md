@@ -1,14 +1,18 @@
 # Dungeon progression and depth art
 
-The four-floor Game Demo now distinguishes three environments with no changes to enemy sprites, enemy placement, wall geometry, gates, camps or core combat.
+New Game Demo expeditions now span nine floors, arranged in three visual tiers. The same native environment art, rooms, gates, camps and core combat are reused; a separate population stream increases enemy numbers and health on every new floor.
 
 | Depth | Environment | Physical breakables |
 |---|---|---|
-| Floors 1–2 | Upper monastery, muted olive-brown weathered slabs | Wooden storage, barrels, chests and damaged furniture. Upper floor storage remains more densely populated. |
-| Floor 3 | Catacombs, ashen mauve-brown paving | Urns and horizontal sarcophagi; no ordinary wooden chests. Upright sarcophagi are no longer in new placement or random admin pools, but existing placements and assets remain intact. |
-| Floor 4 | Deep cavern, cool slate natural scree | Sparse mineral outgrowths and silk cocoons, sometimes a long-dead explorer. No ordinary wooden chests. |
+| Floors 1–3 | Upper monastery, muted olive-brown weathered slabs | Wooden storage, barrels, chests and damaged furniture. Upper floor storage remains more densely populated. Three, four and five enemies respectively. |
+| Floors 4–6 | Catacombs, ashen mauve-brown paving | Urns and horizontal sarcophagi; no ordinary wooden chests. Upright sarcophagi are no longer in new placement or random admin pools, but existing placements and assets remain intact. Six, seven and eight enemies respectively. |
+| Floors 7–9 | Deep cavern, cool slate natural scree | Sparse mineral outgrowths and silk cocoons, sometimes a long-dead explorer. No ordinary wooden chests. Nine, ten and eleven enemies respectively. |
 
 Braziers and candles remain functional lighting objects in all themes. The admin destructible spawner remains available on all floors and can add any breakable kind to a themed floor independently of its natural population. New layouts retain player and enemy navigation validation and at least 16 world units of freestanding wall clearance.
+
+## Encounter progression
+
+The new plan stream has a fixed target of three enemies on Floor 1, adding exactly one per floor, to eleven on Floor 9 (one live slot remains for the existing 12-actor admin/lighting limit). Each creature’s original maximum health is multiplied by `1 + 0.09 × (floor_number - 1)`. Existing monastery pools gradually introduce possessed/cantors; the middle catacombs add reanimated, possessed and dragons; the deepest cavern favors demons and dragons using the existing art. Floor 9 always has at least one dragon. The algorithm places actors after props and gates, distributes room groups, avoids the entrance/camp/stairs/doorways, and verifies that the exit and camp remain reachable even with initial bodies occupying the map. No enemies are required to die to descend; clearing a floor still unlocks its Calm anchor. Navigation groups all nine buttons into upper, middle and deep rows, with scrolling on constrained layouts.
 
 ## Native assets and physical contracts
 
@@ -28,9 +32,12 @@ To regenerate paired art and the new table rows from compact source meshes, run:
 
 ## Compatibility and checks
 
-Previously visited floors remain exactly on the legacy layout, including old authored chests and all saved prop/enemy/fixture IDs and positions. The first entry to an unvisited floor chooses its themed plan permanently by storing the additive floor-state fields `progression: true` and `coffin_pool_v2: true`. Previously visited themed plans retain their original upright-coffin placement IDs. Old saves have no field on already visited floors, so those plans remain unchanged. The asynchronous plan cache includes the per-depth selection bitmask. Direct calls to Layout.generate(seed, depth) still generate the original version-1 plans; pass a third argument true for themed plans.
+Previously visited floors remain exactly on the legacy layout, including old authored chests and all saved prop/enemy/fixture IDs and positions. The first entry to an unvisited floor chooses its themed plan permanently by storing the additive floor-state fields `progression: true` and `coffin_pool_v2: true`. Previously visited themed plans retain their original upright-coffin placement IDs. Old saves have no field on already visited floors, so those plans remain unchanged. The additional `nine_floor_v1: true` field permanently selects the expanded layout/population on first visit. Existing visited floors 1–4 retain their precise original versions (including previous environment splits and enemy health), and old completed runs retain completion. Floors previously unvisited, including all new depths, receive the nine-floor plan. The asynchronous plan cache includes all three per-depth selection bitmasks; it prefetches adjacent floors and eventually all nine. Direct calls to Layout.generate(seed, depth) preserve original version-1 plans for depths 0–3; pass a third argument true for earlier themed plans, and the fifth argument true for the nine-floor layout. Depths 4–8 necessarily use the nine-floor generator.
 
     godot --headless --path abbey4 --script res://tools/dungeon_progression_test.gd
+    godot --headless --path abbey4 --script res://tools/nine_floor_test.gd
     python asset_sources/dungeon_props/validate_shadow_shapes.py
 
 The native audit checks all 24 new prop cells and materials, distinct fixed-size floor tiles, 28 themed plans, occasional explorer placement, legacy save compatibility, runtime depth selection, all three deepest environment prop families, collision and shadow removal, one-time loot, and real floor round trips (33 runtime assertions, including the unsearched/search marker transition). The existing original showcase regressions retain their legacy fixture so all original 23 families and six stacks are still covered. The GLES audit includes six new real shape-ray cases and cold-compiles the complete lighting fragment. Full gameplay GPU visuals remain a separate check.
+
+The nine-floor audit covers 90 plans (10 seeds × 9 depths), deterministic layout and escalating population, both ordinary and player-buffered routes, the native shader capacities, every visible Navigation button, exact persisted corpse/chest state, an old completed four-floor save, and plan cache immutability. An independent SHA-256 comparison of 120 serialized original plans (10 seeds × 4 original floors × 3 progression/coffin flag combinations) matched the previous committed generator byte-for-byte.

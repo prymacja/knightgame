@@ -188,6 +188,8 @@ func run()->void:
 	demo.inventory.set_condition("torch",.7,false)
 	demo._enter_floor(1,"camp")
 	await process_frame
+	for foe in demo.stage.enemies: foe.hp=0.
+	demo._update_floor_status()
 	demo.pause_stage()
 	demo._show_camp()
 	check(demo.stage.is_calm() and demo.sharpen_at_camp() and demo.inventory.condition_of("sword")==1. and demo.inventory.condition_of("spear")==1. and demo.inventory.condition_of("mace")==.25,"Calm camp sharpens both edged weapons but not mace")

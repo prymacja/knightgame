@@ -280,7 +280,7 @@ func run_test()->void:
 	check(demo.run.depth==0 and not stage.actor_by_id.has(source.id) and not stage.actor_by_id.has(debug_id),"Navigation returns to original floor without resurrecting either killed enemy")
 	check(stage.floor_state.corpses[id]==body and stage.floor_state.corpses[body2.id]==body2 and stage.floor_state.opened.has(id),"Returning restores both unclaimed and claimed corpse ledgers exactly")
 	check(stage.floor_state.broken.has(rubble.id) and stage.floor_state.lit_fixtures.has(fixture.id),"Destroyed rubble and lit fixture also restored")
-	demo._enter_floor(3)
+	demo._enter_floor(8)
 	_freeze(demo.stage)
 	var demons:int=0
 	var demon_before:int=demo.inventory.gold
