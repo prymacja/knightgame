@@ -45,7 +45,7 @@ void vertex() {
 }
 
 void fragment() {
-	bool prop_material = materials && (abs(tint.b-.215)<.001 || abs(tint.b-.22)<.001 || abs(tint.b-.27)<.001);
+	bool prop_material = materials && (abs(tint.b-.212)<.001 || abs(tint.b-.215)<.001 || abs(tint.b-.22)<.001 || abs(tint.b-.27)<.001);
 	bool prop_pigment = !materials && tint.b==0. && tint.r>=1. && tint.g>=1.;
 	if (tint.r==0. && tint.b==1. && tint.a<1. && (tint.g==0. || tint.g==1.)) {
 		vec2 delta=canvas_position-eye;
@@ -138,7 +138,7 @@ void fragment() {
 		vec3 data = tint.rgb;
 		// All registered prop art uses two world units per texel.
 		// Keep the shadow receiver at the foot of tall and elevated art.
-		if (prop_material && size.y>1) {
+		if (prop_material && size.y>1 && abs(tint.b-.212)>.001) {
 			float lift=(1.-UV.y)*float(size.y)*2.;
 			if (tint.a<1.) {
 				// All flame frames share one physical wick height.

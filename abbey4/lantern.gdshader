@@ -9,6 +9,9 @@ uniform float face_exposure[15];
 uniform float wall_height = 56.;
 uniform bool local_wall_cover = false;
 uniform int fixture_count = 0;
+// The sole dungeon bonfire has a stronger output, without duplicating lamps.
+uniform int campfire_fixture = -1;
+uniform float campfire_power = 1.65;
 // Surface-space flame center, radius, and projected height above the foot.
 uniform vec4 fixtures[8];
 // Ground projection for blocker rays and the source boulder ID, if any.
@@ -494,6 +497,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		float incidence=(wall_face || prop || fixture_flame || lamp.z<100.) ? 1. : mix(.27,1.,max(0.,dot(shape,normalize(vec3(offset,lamp.w-height)))));
 		float strength=pow(1.-smoothstep(0.,lamp.z,gap),1.6)*seen*brightness*incidence;
 		strength*=.88+.09*sin(clock*7.+lamp.x)+.04*sin(clock*15.+lamp.y);
+		if (i==campfire_fixture) strength*=campfire_power;
 		vec3 tint=mix(vec3(1.34,.73,.32),firelight,clamp((lamp.z-82.)/170.,0.,1.));
 		fixture_light+=strength*tint;
 		light+=strength*tint;

@@ -9,8 +9,8 @@ Press **E** to open or close equipment in the Demo Dungeon, World Map, Town Map 
 | Head | Helmet. Removing it increases incoming damage. |
 | Chest | Outer cuirass/plate, or an available torso armor piece. |
 | Padding and mail layer | Gambeson and mail can be worn underneath plate. All intact armor layers reduce incoming damage. |
-| Tunic and surcoat | Independent underlayer and outer garment. |
-| Either hand | Sword, spear, mace, shield, torch or lantern. A single item or empty hands are valid; two occupied hands must be weapon + shield or weapon + handheld light, in either order. A torch can attack when there is no other weapon. A torch may be the improvised weapon alongside a shield. Dual weapons, shields and light sources remain refused; a hand-carried lantern is not a weapon. |
+| Tunic and surcoat | Independent underlayer and outer garment. Choose a heraldic surcoat or a plain single-color surcoat. |
+| Either hand | Sword, spear, mace, plain or heraldic shield, torch or lantern. A single item or empty hands are valid; two occupied hands must be weapon + shield or weapon + handheld light, in either order. A torch can attack when there is no other weapon. A torch may be the improvised weapon alongside a shield. Dual weapons, shields and light sources remain refused; a hand-carried lantern is not a weapon. |
 | Equipped accessories | Shared accessory area, including the wearable lantern. The lantern can move from a hand or backpack to an accessory slot, seated atop a straight back-mounted iron post. It frees both hands. Mounting it automatically stows a carried torch without losing its condition or spares; dropping in the strip gutter selects a free accessory cell. |
 | Backpack | Holds unequipped and purchased items. Equipping gear into an occupied body slot swaps compatible items or moves the replaced item into the first free backpack cell. |
 
@@ -53,4 +53,4 @@ To check the system, unequip the sword and shield and attempt each action, then 
 
 ## Item Spawner and item illustrations
 
-In Game Demo, open **Escape → Navigation → Item Spawner**. Click any of the 43 active item icons to grant exactly one item or stack unit to the active saved run. Unique gear cannot be duplicated; torches retain full reserve instances and materials use counted stacks. A failed save rolls back the grant. Archived greatsword and copper-ring assets are excluded from the new spawner. The gold purse is a display-only loot icon, not a spawnable item.
+In Game Demo, open **Escape → Navigation → Item Spawner**. Click any of the 46 active item icons to grant exactly one item or stack unit to the active saved run. Unique gear cannot be duplicated; torches retain full reserve instances and materials use counted stacks. A failed save rolls back the grant. Archived greatsword and copper-ring assets are excluded from the new spawner. The gold coin pile is a display-only loot icon, not a spawnable item. Plain and heraldic metal shields, wooden shields and surcoats are distinct items, with separate ownership/condition records. Both are sold at the Armorer; plain equipment also appears in future dungeon drops. Existing save IDs remain heraldic. See [crest-aware inventory icons](heraldic-inventory.md).

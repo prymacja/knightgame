@@ -140,6 +140,22 @@ func run_test()->void:
 	for position:Vector2 in [Vector2(14,14),Vector2(1268,706),Vector2(640,360)]:
 		var geometry:Dictionary=stage.hud.loot_preview_geometry(position,6)
 		check(Rect2(10,10,1260,700).encloses(geometry.rect) and geometry.anchor==position,"Tooltip bounds remain anchored and on screen")
+	var geometry:Dictionary=stage.hud.loot_preview_geometry(Vector2(640,360),6)
+	check(geometry.rect.position==Vector2(654,368) and not geometry.has("endpoint") and not geometry.has("margin"),"Bare slots anchor closely beside/below the marker without wrapper or connector")
+	var items:Array=[{"id":"sword"},{"id":"gold"},{"id":"torch"},{"id":"wooden_shield"},{"id":"oil"},{"id":"surcoat"}]
+	var first:Rect2=stage.hud.loot_preview_cell(geometry,0)
+	var second:Rect2=stage.hud.loot_preview_cell(geometry,1)
+	var next_row:Rect2=stage.hud.loot_preview_cell(geometry,5)
+	check(first.size==Vector2(40,41) and second.position.x-first.end.x==2. and next_row.position.y-first.end.y==2.,"Only individual slots occupy the compact grid with two-pixel gaps")
+	check(stage.hud.loot_preview_hover(geometry,items,first.get_center())==Inventory.item_info("sword").label and stage.hud.loot_preview_hover(geometry,items,second.get_center())=="Gold","Hover returns actual equipment label and Gold")
+	check(stage.hud.loot_preview_hover(geometry,items,Vector2(first.end.x+1.,first.get_center().y))=="" and stage.hud.loot_preview_hover(geometry,items,next_row.get_center()+Vector2(42.,0))=="","Hover excludes grid gaps and unoccupied cells")
+	check(stage.hud.loot_preview_layer is Node2D,"Preview has no input-consuming Control")
+	var motion:=InputEventMouseMotion.new()
+	motion.position=second.get_center()
+	root.push_input(motion,true)
+	check(stage.pointer==motion.position and stage.hud.loot_preview_hover(geometry,items,stage.pointer)=="Gold","Actual root mouse motion is mapped into the preview's screen-space slot")
+	for mouse:Vector2 in [Vector2(14,14),Vector2(1268,706)]:
+		check(Rect2(10,10,1260,700).encloses(stage.hud.loot_hover_geometry("Heraldic tunic",mouse)),"Hover name remains inside viewport boundaries")
 	stage.player=old_player
 	# Physical Right Ctrl and old F cannot claim loot.
 	var keypress:=InputEventKey.new()

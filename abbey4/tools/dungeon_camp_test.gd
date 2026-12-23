@@ -1,4 +1,5 @@
 extends SceneTree
+const TorchFlame = preload("res://torch_flame.gd")
 
 var failures:=0
 var checks:=0
@@ -7,6 +8,16 @@ func check(ok:bool, words:String)->void:
 	checks+=1
 	print("PASS " if ok else "FAIL ",words)
 	if not ok: failures+=1
+
+# Capture the actual floor render calls (native atlas/region/placement),
+# apart from GPU drawing, to prove the native fire cells and sparks animate.
+class FlameProbe:
+	var draws:Array=[]
+	var sparks:Array=[]
+	func draw_prop_sprite(texture,dest,support,brightness,region,flame):
+		draws.append({"texture":texture,"dest":dest,"region":region,"flame":flame})
+	func draw_torch_spark(spark,support,lift):
+		sparks.append(spark)
 
 func _initialize()->void:
 	call_deferred("_test")
@@ -42,6 +53,28 @@ func _test()->void:
 			if a.a!=b.a or a.a not in [0.,1.]: alpha_ok=false
 			if a!=b: changed+=1
 	check(alpha_ok and changed>30,"Unlit and lit fire share stable opaque ground, with energized ember pixels")
+	var flame=preload("res://art/dungeon_props/camp_flame.png")
+	var pixels:=flame.get_image()
+	var all_frames:Dictionary={}
+	var frame_art_ok:=pixels.get_size()==Vector2i(36*8,30)
+	for frame in range(8):
+		var cell:=pixels.get_region(Rect2i(frame*36,0,36,30))
+		var box:=cell.get_used_rect()
+		var hot:=0
+		var pale:=0
+		var opaque:=0
+		for y in range(cell.get_height()):
+			for x in range(cell.get_width()):
+				var c:=cell.get_pixel(x,y)
+				if c.a not in [0.,1.]: frame_art_ok=false
+				if c.a==1.:
+					opaque+=1
+					if c.r>.92 and c.g>.65: hot+=1
+					if c.r>.92 and c.g>.91: pale+=1
+		frame_art_ok=frame_art_ok and box.size.x>=20 and box.size.x<=26 and box.size.y>=23 and box.size.y<=30 and hot>=120 and pale>=10 and pale<35 and opaque<box.size.x*box.size.y*.70
+		all_frames[cell.get_data()]=true
+	check(frame_art_ok and all_frames.size()==8,"Eight distinct 36x30 native, compact asymmetric cells with tattered gaps and small hot cores")
+
 	change_scene_to_file("res://game_flow.tscn")
 	await process_frame
 	await process_frame
@@ -59,7 +92,48 @@ func _test()->void:
 	_press(KEY_C)
 	await process_frame
 	check(not is_instance_valid(demo.surface_camp),"C is not available before bonfire is lit")
+	check(floor_stage.light.get_shader_parameter("campfire_fixture")==-1,"Unlit camp contributes no high-output fixture")
 	floor_stage.light_camp()
+	# Exercise all real fixture bindings simultaneously, including the
+	# strongest brazier and camp. The bonfire occupies exactly one slot.
+	for fixture:Dictionary in floor_stage.plan.fixtures:
+		floor_stage.light_fixture(fixture)
+	var lamps:PackedVector4Array=floor_stage.light.get_shader_parameter("fixtures")
+	var camp_index:int=floor_stage.light.get_shader_parameter("campfire_fixture")
+	var count:int=floor_stage.light.get_shader_parameter("fixture_count")
+	var power:float=floor_stage.light.get_shader_parameter("campfire_power")
+	var brazier:Vector4
+	for i in range(count):
+		if lamps[i].z==floor_stage.FIXTURE_RADII.brazier: brazier=lamps[i]
+	var bonfire:Vector4=lamps[camp_index]
+	check(camp_index>=0 and camp_index<count and count<=8 and count==floor_stage.plan.fixtures.size()+1,"Every lit fixture and single camp emitter fit the fixed array")
+	check(bonfire.z>=brazier.z*1.75 and bonfire.w>=28. and power>=1.5,"Actual bonfire radius and power exceed the brazier substantially")
+	var mid_gap:=180.
+	var camp_strength:=pow(1.-smoothstep(0.,bonfire.z,mid_gap),1.6)*power
+	var brazier_strength:=pow(1.-smoothstep(0.,brazier.z,mid_gap),1.6)
+	check(camp_strength>5.*brazier_strength and bonfire.z>300. and brazier.z<300.,"Shader attenuation supports brighter far-reaching illumination, not just brighter pixels")
+	var probe:=FlameProbe.new()
+	var old_clock:float=floor_stage.clock
+	var foot:Vector2=floor_stage._fire_position()
+	floor_stage.clock=0.
+	floor_stage.draw_prop_flame(probe,foot,{"kind":"camp_flame"})
+	floor_stage.clock=1./floor_stage.CAMP_FLAME_FPS+.001
+	floor_stage.draw_prop_flame(probe,foot,{"kind":"camp_flame"})
+	floor_stage.clock=old_clock
+	check(probe.draws.size()==2 and probe.draws[0].texture==flame and probe.draws[0].flame and probe.draws[0].dest.size==Vector2(72,60) and probe.draws[0].region.size==Vector2(36,30) and probe.draws[0].dest.position==(foot-Vector2(36,52)).snapped(Vector2(2,2)) and probe.draws[0].region.position!=probe.draws[1].region.position,"Real floor advances compact self-emissive atlas at native pitch, exactly centered on hearth")
+	var camp_sparks:=0
+	var torch_sparks:=0
+	for tick in range(1,151):
+		floor_stage.clock=tick*.08
+		probe=FlameProbe.new()
+		floor_stage.draw_prop_flame(probe,foot,{"kind":"camp_flame"})
+		camp_sparks+=probe.sparks.size()
+		torch_sparks+=TorchFlame.mounted_sparks(floor_stage.clock,hash(Vector2i(foot)),foot).size()
+		var repeat_probe:=FlameProbe.new()
+		floor_stage.draw_prop_flame(repeat_probe,foot,{"kind":"camp_flame"})
+		if repeat_probe.sparks!=probe.sparks: camp_sparks=-1000000
+	floor_stage.clock=old_clock
+	check(camp_sparks>torch_sparks*4 and torch_sparks>0,"Bonfire emits substantially more independently seeded sparks than torch; fixed-time draws keep world anchors")
 	_press(KEY_C)
 	await process_frame
 	check(not is_instance_valid(demo.surface_camp),"C is unavailable while dungeon threats remain even if lit")

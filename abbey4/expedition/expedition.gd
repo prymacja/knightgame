@@ -431,7 +431,7 @@ func _state(index: int) -> Dictionary:
 	if not run.floors.has(index):
 		run.floors[index] = {
 			"enemies": {}, "opened": {}, "broken": {}, "discovered_exit": false,
-			"anchor": false, "fire": false, "marks": [], "surveyed": {}, "mapped": {}, "progression": true, "coffin_pool_v2": true,
+			"anchor": false, "fire": false, "marks": [], "surveyed": {}, "mapped": {}, "progression": true, "coffin_pool_v2": true, "plain_gear_pool_v1": true,
 		}
 	return run.floors[index]
 
@@ -679,7 +679,7 @@ func _interact(background := false) -> void:
 
 # Independently seeded bonus rewards preserve the pre-existing layout and
 # base loot streams. The same run/floor/object ID always rolls the same bonus.
-static func cache_bonus(seed_value:int, depth:int, id:String, chest:bool)->Dictionary:
+static func cache_bonus(seed_value:int, depth:int, id:String, chest:bool, plain_pool:=true)->Dictionary:
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=hash(Vector4i(seed_value,depth,hash(id),0x726577))
 	if rng.randf() >= (.75 if chest else .14): return {}
@@ -689,6 +689,7 @@ static func cache_bonus(seed_value:int, depth:int, id:String, chest:bool)->Dicti
 			gear.append_array(["shield","helmet","chestplate","mail","reinforced_helm","reinforced_cuirass"])
 		elif depth>=2:
 			gear.append_array(["mail","shield"])
+		if plain_pool: gear.append_array(["plain_wooden_shield","plain_surcoat","plain_shield"])
 		return {gear[rng.randi_range(0,gear.size()-1)]:1}
 	var supply: String=["food","fuel","torch","potion"][rng.randi_range(0,3)]
 	return {supply:rng.randi_range(1,2) if chest and supply in ["food","fuel"] else 1}
@@ -698,7 +699,7 @@ func cache_rewards(cache:Dictionary)->Dictionary:
 	var prop:Dictionary=stage.prop_for_id(cache.id)
 	var is_chest:bool=cache.id.begins_with("cache_") or (not prop.is_empty() and prop.kind=="chest")
 	if is_chest or (not prop.is_empty() and prop.kind not in Layout.DEPTH_KINDS):
-		var bonus:=cache_bonus(run.seed,stage.depth,cache.id,is_chest)
+		var bonus:=cache_bonus(run.seed,stage.depth,cache.id,is_chest,stage.floor_state.get("plain_gear_pool_v1",false))
 		for item in bonus: rewards[item]=int(rewards.get(item,0))+int(bonus[item])
 	return rewards
 

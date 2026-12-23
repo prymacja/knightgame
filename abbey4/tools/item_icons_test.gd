@@ -73,7 +73,7 @@ func test()->void:
 				if p.a!=q.a: aligned=false
 				if p!=q: colors_differ=true
 		check(aligned and colors_differ,pair[0]+" and "+pair[1]+" share silhouette but distinct pigment")
-	check(catalog.icon("gold")!=null and not Gear.ITEMS.has("gold") and not Gear.PROVISIONS.has("gold"),"gold purse art is display-only, not an inventory item")
+	check(catalog.icon("gold")!=null and not Gear.ITEMS.has("gold") and not Gear.PROVISIONS.has("gold"),"gold coin-pile art is display-only, not an inventory item")
 	# The mace's compact head is confined to the terminal ten native rows.
 	# This guards against regressing to a large fantasy ball on a stubby haft.
 	var mace:=catalog.icon("mace").get_image()

@@ -4,7 +4,14 @@ const Layout = preload("res://expedition/layout.gd")
 const CorpseLoot = preload("res://expedition/corpse_loot.gd")
 const DungeonProps=preload("res://dungeon_prop_art.gd")
 const PropShadowData=preload("res://prop_shadow_data.gd")
-const FIXTURE_RADII := {"candle": 82., "torch": 142., "brazier": 200., "campfire": 252.}
+const FIXTURE_RADII := {"candle": 82., "torch": 142., "brazier": 200., "campfire": 360.}
+const CAMP_POWER := 1.65
+const CAMP_FLAME = preload("res://art/dungeon_props/camp_flame.png")
+const CAMP_FLAME_FRAME := Vector2(36,30)
+const CAMP_FLAME_HEARTH_ROW := 26.
+const CAMP_FLAME_FRAMES := 8
+const CAMP_FLAME_FPS := 14.
+const CAMP_EMITTER_HEIGHT := 30.
 const CANDLE_WICKS := [16.,14.,10.]
 const EYE_HEIGHT := 224.
 # Keep the eye inside the knight's collision radius even against a south wall.
@@ -685,9 +692,12 @@ func light_fixture(fixture: Dictionary) -> void:
 func _sync_fixtures() -> void:
 	var lamps := PackedVector4Array()
 	var grounds := PackedVector3Array()
+	# Reserve one actual lamp slot for the high-output bonfire when lit.
+	var limit:=7 if floor_state.fire else 8
 	for fixture: Dictionary in plan.fixtures:
 		if not floor_state.lit_fixtures.has(fixture.id):
 			continue
+		if lamps.size()>=limit: break
 		var flame := _fixture_emitter(fixture)
 		var ground := _fixture_ground(fixture)
 		var rock: int = fixture.get("rock",-1)
@@ -700,12 +710,16 @@ func _sync_fixtures() -> void:
 					support=DungeonProps.FIRST_OWNER+int(prop_slots.get(props[i].id,i))
 					break
 		grounds.append(Vector3(ground.x,ground.y,support))
+	var camp_index:=-1
 	if floor_state.fire:
 		var ground := _fire_position()
-		var flame := _camp_wick()-Vector2(0,5.)
+		var flame := ground-Vector2(0,CAMP_EMITTER_HEIGHT)
+		camp_index=lamps.size()
 		lamps.append(Vector4(flame.x,flame.y,FIXTURE_RADII.campfire,ground.y-flame.y))
 		grounds.append(Vector3(ground.x,ground.y,-1))
 	light.set_shader_parameter("fixture_count",lamps.size())
+	light.set_shader_parameter("campfire_fixture",camp_index)
+	light.set_shader_parameter("campfire_power",CAMP_POWER)
 	lamps.resize(8)
 	grounds.resize(8)
 	light.set_shader_parameter("fixtures",lamps)
@@ -850,19 +864,19 @@ func _fixture_wick(fixture: Dictionary, foot: Vector2) -> Vector2:
 
 func draw_prop_flame(canvas, foot: Vector2, prop: Dictionary) -> void:
 	if prop.kind in ["camp","camp_flame"]:
-		# Several real native flame cells make the large fire; no scaled
-		# torch sprites or aliased triangles. Ember effects use the same
-		# world-space deterministic spark sampler as wall torches.
+		# Seven overlapping turbulent tongues have their roots across
+		# the hearth. The center row aligns with the ground decal anchor;
+		# the shader's flame material keeps the hot pigment self-luminous.
 		var t:float=camp_visual_clock if camp_zoom_active else clock
-		var offsets:=[Vector2(-14,0),Vector2(12,2),Vector2(-7,-6),Vector2(6,-6),Vector2(0,-12),Vector2(1,3)]
-		for i in offsets.size():
-			var core:Vector2=_camp_wick()+offsets[i]
-			var top:Vector2=(core-Vector2(TorchFlame.CORE)*2.).snapped(Vector2(2,2))
-			var frame:=TorchFlame.frame_at(t+float(i)*.16)
-			canvas.draw_prop_sprite(TORCH_FLAME,Rect2(top,TORCH_FLAME_FRAME*2.),-1,Vector2.ONE,
-				Rect2(Vector2(frame*TORCH_FLAME_FRAME.x,0),TORCH_FLAME_FRAME),true,maxf(0.,foot.y-core.y))
-		for spark in TorchFlame.mounted_sparks(t,hash(Vector2i(foot)),_camp_wick()-Vector2(0,8)):
-			canvas.draw_torch_spark(spark,-1,maxf(0.,foot.y-spark.position.y))
+		var frame:=posmod(floori(t*CAMP_FLAME_FPS),CAMP_FLAME_FRAMES)
+		var top:Vector2=(foot-Vector2(CAMP_FLAME_FRAME.x,CAMP_FLAME_HEARTH_ROW*2.)).snapped(Vector2(2,2))
+		canvas.draw_prop_sprite(CAMP_FLAME,Rect2(top,CAMP_FLAME_FRAME*2.),-1,Vector2.ONE,
+			Rect2(Vector2(frame*CAMP_FLAME_FRAME.x,0),CAMP_FLAME_FRAME),true)
+		# More than a torch: irregular sparks rise from seven separate roots with
+		# stable world anchors, including while the camp menu animates.
+		for offset:Vector2 in [Vector2(-14,-16),Vector2(-10,-28),Vector2(-4,-36),Vector2(0,-18),Vector2(4,-30),Vector2(10,-21),Vector2(14,-12)]:
+			for spark in TorchFlame.mounted_sparks(t,hash(Vector2i(foot+offset)),foot+offset):
+				canvas.draw_torch_spark(spark,-1,maxf(0.,foot.y-spark.position.y))
 		return
 	var fixture: Dictionary = prop.fixture
 	if fixture.kind=="candle":

@@ -2,7 +2,7 @@ extends RefCounted
 
 ## Native 32x32 inventory illustrations. Atlas order is stable, matching
 ## asset_sources/item_icons/bake.py and art/item_icons/manifest.json.
-## Icons are fixed reference objects (not current-pose wardrobe captures).
+## Heraldic equipment projects native crest samples onto inventory silhouettes.
 ## The inventory cells already use nearest filtering and integer magnification.
 const NATIVE_SIZE := 32
 const COLUMNS := 8
@@ -16,16 +16,86 @@ const IDS := [
 	"ruby","emerald","amber","raw_meat","cooked_meat","gold",
 ]
 # "fuel" is the existing legacy oil save key; both label paths use one oil art.
-const ALIASES := {"oil":"fuel","rations":"food"}
+const ALIASES := {"oil":"fuel","rations":"food","plain_shield":"shield","plain_wooden_shield":"wooden_shield","plain_surcoat":"surcoat"}
+const Heraldry = preload("res://heraldry.gd")
 var icons: Dictionary = {}
 
-func configure(_style: Dictionary) -> void:
-	# Retain the interface with Equipment. A native illustration must not
-	# be recolored/resized to match the currently equipped knight.
-	pass
+var crest := ""
+var cloth := Color("68735b")
+var configured := false
+var dynamic_icons: Dictionary = {}
+var design_key := 0
+
+func configure(style: Dictionary) -> void:
+	var next_crest := str(style.get("crest",""))
+	if Heraldry.resolve(next_crest)!=next_crest: next_crest=""
+	var next_cloth: Color = style.get("cloth",Color("68735b"))
+	var next_key := 0
+	if not next_crest.is_empty():
+		next_key = hash(Heraldry.design(next_crest).inventory_shield.get_data())
+	if next_crest!=crest or next_cloth!=cloth or next_key!=design_key or not configured:
+		dynamic_icons.clear()
+	crest=next_crest
+	cloth=next_cloth
+	design_key=next_key
+	configured=true
 
 func icon(item: String) -> Texture2D:
 	if item.is_empty(): return null
+	var heraldic_shield := item in ["shield","wooden_shield"] and configured and not crest.is_empty()
+	var coat := item=="plain_surcoat" or (item=="surcoat" and configured)
+	if heraldic_shield or coat:
+		if not dynamic_icons.has(item):
+			dynamic_icons[item]=_heraldic_icon(item)
+		return dynamic_icons[item]
+	return _atlas_icon(item)
+
+func _heraldic_icon(item: String) -> ImageTexture:
+	var texture: AtlasTexture = _atlas_icon(item)
+	var original := texture.atlas.get_image().get_region(Rect2i(texture.region))
+	var result := original.duplicate() as Image
+	var heraldic := item!="plain_surcoat" and not crest.is_empty()
+	var design := Heraldry.design(crest) if heraldic else {}
+	var coat := item in ["surcoat","plain_surcoat"]
+	for y in NATIVE_SIZE:
+		var left := NATIVE_SIZE
+		var right := -1
+		for x in NATIVE_SIZE:
+			if original.get_pixel(x,y).a>0.:
+				left=mini(left,x)
+				right=maxi(right,x)
+		for x in range(left,right+1):
+			var base := original.get_pixel(x,y)
+			if base.a<=0.: continue
+			var pigment := cloth
+			var shade := 1.
+			if coat:
+				# Keep garment folds at native resolution, recolor only cloth.
+				var split: Dictionary = design.get("surcoat_split",{})
+				pigment=design.get("dye",cloth)
+				if not split.is_empty():
+					pigment=split.first if (x<16 if split.axis=="vertical" else y<16) else split.second
+				if heraldic and x>=9 and x<23 and y>=7 and y<20:
+					var plate: Image = (split.get("inventory_breast") if not split.is_empty() else design.inventory_breast)
+					if plate!=null:
+						var sample := plate.get_pixel(x-9,y-7)
+						if sample.a>0.: pigment=sample
+				shade=clampf(base.v/(.72 if x<16 else .57),.22,1.30)
+			else:
+				# Both heater plates retain the original wood/iron rim.
+				if x<left+2 or x>right-2 or y<6 or y>28: continue
+				var plate: Image = design.inventory_shield
+				pigment=plate.get_pixel(clampi(x-5,0,21),clampi(y-5,0,24))
+				if pigment.a<=0.: pigment=design.dye
+				shade=(.99 if x<15 else .81)+clampf(base.v-.42,-.22,.16)
+			var wear := posmod(x*73+y*37+x*y*11,97)
+			if wear<7: shade*=.80
+			var colored := pigment*shade
+			colored.a=base.a
+			result.set_pixel(x,y,colored)
+	return ImageTexture.create_from_image(result)
+
+func _atlas_icon(item: String) -> Texture2D:
 	var canonical: String = ALIASES.get(item,item)
 	if icons.has(canonical): return icons[canonical]
 	var index := IDS.find(canonical)

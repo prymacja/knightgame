@@ -137,6 +137,7 @@ try {
         Invoke-GodotCheck 'Fresh process corpse resume check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/corpse_loot_test.gd', '--', 'resume') 'Corpse loot resume audit failures 0'
         Invoke-GodotCheck 'Combat polish check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/combat_polish_test.gd') '0 failures'
         Invoke-GodotCheck 'Dungeon camp check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/dungeon_camp_test.gd') '0 failures'
+        Invoke-GodotCheck 'Heraldic inventory check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/heraldic_inventory_test.gd') '0 failures'
         Write-Host 'All Abbey4 checks passed.'
         exit 0
     }

@@ -1115,7 +1115,9 @@ func draw_camp_ground(p:Vector2,lit:bool) -> void:
 	var texture:Texture2D=preload("res://art/dungeon_props/camp_lit.png") if lit else preload("res://art/dungeon_props/camp_unlit.png")
 	var size:=texture.get_size()*2.
 	var top:Vector2=(p-size*.5).snapped(Vector2(2,2))
-	draw_prop_sprite(texture,Rect2(top,size),-1,Vector2.ONE)
+	var dest:=Rect2(top,size)
+	draw_texture_rect(texture,dest,false,Color(1.,1.,0.))
+	RenderingServer.canvas_item_add_texture_rect(surface_canvas,dest,texture.get_rid(),false,Color(0.,0.,.212))
 
 func _brazier(p: Vector2) -> void:
 	# Preserve the original arena fire treatment.

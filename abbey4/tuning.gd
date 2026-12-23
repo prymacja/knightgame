@@ -363,8 +363,10 @@ func _spawn_host_available() -> bool:
 	return is_instance_valid(studio_host) and studio_host.has_method("spawn_item") and not studio_host.run.is_empty() and studio_host.run.hp>0
 
 func _update_spawn_cells() -> void:
+	spawn_art.configure(studio_host.inventory.appearance if _spawn_host_available() else {})
 	for id:String in spawn_cells:
 		var cell:Button=spawn_cells[id]
+		cell.icon=spawn_art.icon(id)
 		cell.disabled=not _spawn_host_available() or (not Gear.stackable(id) and studio_host.inventory.owns(id))
 
 func _grant_spawn_choice(id:String) -> void:

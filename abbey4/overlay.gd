@@ -4,6 +4,7 @@ const StyleHUDCatalog = preload("res://styles/catalog.gd")
 var style_hud = preload("res://styles/hud.gd").new()
 const Arms=preload("res://heraldry.gd")
 const ItemArt=preload("res://item_icons.gd")
+const Gear=preload("res://equipment_data.gd")
 const PARCHMENT := Color("e1d3b1")
 const GOLD := Color("b19563")
 const DARK := Color("100f0d")
@@ -207,22 +208,42 @@ func _draw_loot_marker(target:Node2D,at:Vector2,rare:bool)->void:
 
 # Widget coordinates are screen-space for crisp text and unscaled 32×32
 # inventory art; only the stem/ground indicator is a native world sprite.
-func loot_preview_geometry(at:Vector2,count:int,side_offset:=38.)->Dictionary:
+func loot_preview_geometry(at:Vector2,count:int,side_offset:=14.)->Dictionary:
 	if count<=0: return {}
 	const CELL:=Vector2(42,43)
-	const MARGIN:=6.
+	const SLOT:=Vector2(40,41)
 	var columns:=mini(5,count)
 	var rows:=ceili(float(count)/float(columns))
-	var size:=Vector2(columns,rows)*CELL+Vector2.ONE*MARGIN*2.
+	# Keep individual slots beside and just below the floor marker. The
+	# actor's silhouette rises above it; do not put a panel over the torso.
+	var size:=Vector2(columns,rows)*CELL-(CELL-SLOT)
 	var x:=at.x+side_offset
 	if x+size.x>1268.: x=at.x-side_offset-size.x
-	var rect:=Rect2(Vector2(clampf(x,12.,1268.-size.x),clampf(at.y-size.y-12.,12.,708.-size.y)).round(),size)
-	var endpoint:=Vector2(rect.position.x if at.x<rect.get_center().x else rect.end.x,clampf(at.y-18.,rect.position.y+7.,rect.end.y-7.)).round()
-	return {"rect":rect,"anchor":at.round(),"endpoint":endpoint,"columns":columns,"cell":CELL,"margin":MARGIN}
+	var rect:=Rect2(Vector2(clampf(x,12.,1268.-size.x),clampf(at.y+8.,12.,708.-size.y)).round(),size)
+	return {"rect":rect,"anchor":at.round(),"columns":columns,"cell":CELL,"slot":SLOT}
+
+func loot_preview_cell(layout:Dictionary,index:int)->Rect2:
+	var columns:=int(layout.columns)
+	return Rect2(Vector2(layout.rect.position)+Vector2(index%columns,floori(float(index)/float(columns)))*Vector2(layout.cell),Vector2(layout.slot))
+
+func loot_preview_hover(layout:Dictionary,items:Array,mouse:Vector2)->String:
+	for i in items.size():
+		if loot_preview_cell(layout,i).has_point(mouse):
+			var id:String=items[i].id
+			return "Gold" if id=="gold" else str(Gear.item_info(id).get("label",id.capitalize()))
+	return ""
+
+func loot_hover_geometry(name:String,mouse:Vector2)->Rect2:
+	var text_width:=ceilf(face.get_string_size(name,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x)
+	var size:=Vector2(text_width+12.,23.)
+	var y:=mouse.y+12.
+	if y+size.y>708.: y=mouse.y-size.y-6.
+	return Rect2(Vector2(clampf(mouse.x+12.,12.,1268.-size.x),clampf(y,12.,708.-size.y)).round(),size)
 
 func _draw_loot_preview()->void:
 	if game.paused or game.hp<=0 or game.phase in [game.Phase.DEAD,game.Phase.WON] or loot_prompt.is_empty() or not loot_prompt.has("loot"):
 		return
+	loot_art.configure(game.inventory.appearance)
 	var loot:Dictionary=loot_prompt.loot
 	var items:Array=[]
 	for id:String in loot:
@@ -231,25 +252,13 @@ func _draw_loot_preview()->void:
 		if icon!=null: items.append({"id":id,"count":int(loot[id]),"icon":icon})
 	if items.is_empty(): return
 	var at:=_screen(loot_prompt.loot_at)
-	var side_offset:=maxf(38.,32.*game.VIEW.x*2./game.view_size.x)
+	var side_offset:=maxf(14.,8.*game.VIEW.x*2./game.view_size.x)
 	var layout:=loot_preview_geometry(at,items.size(),side_offset)
 	if layout.is_empty(): return
 	var target:=loot_preview_layer
-	var box:Rect2=layout.rect
-	var anchor:Vector2=layout.anchor
-	var endpoint:Vector2=layout.endpoint
-	# Thin connector ends at the marker's stem instead of floating above
-	# the character. It stays offset from the knight toward the panel.
-	var stem:=anchor+Vector2(0,8)
-	var bend:=Vector2(endpoint.x,stem.y)
-	target.draw_polyline(PackedVector2Array([stem,bend,endpoint]),DARK,3.)
-	target.draw_polyline(PackedVector2Array([stem,bend,endpoint]),GOLD,1.)
-	target.draw_rect(box.grow(2.),DARK,true)
-	target.draw_rect(box,Color("141310"),true)
-	target.draw_rect(box,Color("8e7753"),false,1.)
 	for i in items.size():
-		var origin:Vector2=box.position+Vector2.ONE*layout.margin+Vector2(i%int(layout.columns),i/int(layout.columns))*Vector2(layout.cell)
-		var cell:=Rect2(origin,layout.cell-Vector2(2,2))
+		var cell:=loot_preview_cell(layout,i)
+		var origin:=cell.position
 		target.draw_rect(cell,Color("1c1a14"),true)
 		target.draw_rect(cell,Color("53452e"),false,1.)
 		target.draw_texture_rect(items[i].icon,Rect2(origin+Vector2(4,2),Vector2(32,32)),false)
@@ -257,6 +266,15 @@ func _draw_loot_preview()->void:
 		var pos:=origin+Vector2(36.-face.get_string_size(quantity,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x,37.)
 		target.draw_string_outline(face,pos,quantity,HORIZONTAL_ALIGNMENT_LEFT,-1,12,3,Color.BLACK)
 		target.draw_string(face,pos,quantity,HORIZONTAL_ALIGNMENT_LEFT,-1,12,PARCHMENT)
+	# Draw the name only while the pointer lies over an actual slot. No
+	# Control nodes or input handlers: the preview never consumes attacks.
+	var mouse:Vector2=game.pointer
+	var hovered:=loot_preview_hover(layout,items,mouse) if game.mouse_in_window else ""
+	if not hovered.is_empty():
+		var label:=loot_hover_geometry(hovered,mouse)
+		target.draw_rect(label,Color("141310"))
+		target.draw_rect(label,Color("53452e"),false,1.)
+		target.draw_string(face,label.position+Vector2(6,16),hovered,HORIZONTAL_ALIGNMENT_LEFT,-1,13,PARCHMENT)
 
 func _barrier(target: Node2D) -> void:
 	if guard_alpha<=0. or game.paused or game.phase in [game.Phase.DEAD,game.Phase.WON]:
@@ -267,7 +285,7 @@ func _barrier(target: Node2D) -> void:
 			foreground|=1<<i
 	target.material.set_shader_parameter("foreground_walls",foreground)
 	var center: Vector2 = _native(game.player-game.CHEST-Vector2(0,game.jump_height()))
-	target.material.set_shader_parameter("behind_knight",guard_display_item!="shield" and game.direction.y<-.195)
+	target.material.set_shader_parameter("behind_knight",game.inventory.shield_type(guard_display_item)!="shield" and game.direction.y<-.195)
 	var mask: Texture2D = game.guard_texture(guard_display_item)
 	var origin: Vector2 = game.guard_origin(guard_display_item)
 	var size := mask.get_size()

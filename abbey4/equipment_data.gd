@@ -6,7 +6,8 @@ const ITEMS := {
 	"tunic": {"label": "Belted tunic", "slot": "under", "price": 3, "description": "Long sleeves, leather boots and belt."},
 	"gambeson": {"label": "Gambeson", "slot": "chest", "price": 5, "description": "Sleeveless quilted padding.", "protection": 0.15},
 	"mail": {"label": "Chainmail", "slot": "chest", "price": 7, "description": "Linked rings over the torso.", "protection": 0.24},
-	"surcoat": {"label": "Heraldic tunic", "slot": "outer", "price": 4, "description": "Sleeveless outer layer bearing your coat of arms."},
+	"plain_surcoat": {"label": "Plain surcoat", "slot": "outer", "price": 3, "description": "Unmarked single-color outer layer."},
+	"surcoat": {"label": "Heraldic surcoat", "slot": "outer", "price": 4, "description": "Sleeveless outer layer bearing your coat of arms."},
 	"cap": {"label": "Leather cap", "slot": "head", "price": 2, "description": "Soft leather head cover.", "protection": 0.05},
 	"coif": {"label": "Mail coif", "slot": "head", "price": 4, "description": "Linked hood with an open face.", "protection": 0.12},
 	"nasal": {"label": "Nasal helm", "slot": "head", "price": 6, "description": "Conical iron helm with a nasal bar.", "protection": 0.18},
@@ -14,11 +15,13 @@ const ITEMS := {
 	"greatsword": {"label": "Two-handed sword", "slot": "right_arm", "price": 9, "description": "Locked for revision."},
 	"spear": {"label": "Spear", "slot": "right_arm", "price": 6, "description": "One-handed spear. Long thrust; double-click for a head-only sweeping strike."},
 	"mace": {"label": "Mace", "slot": "right_arm", "price": 5, "description": "Head-only impact recoils on first enemy. Double-click for a charged overhead blow."},
-	"wooden_shield": {"label": "Wooden shield", "slot": "left_arm", "price": 4, "description": "Medium guard: 65 barrier points, rapid recovery; lower permanent durability."},
+	"plain_wooden_shield": {"label": "Plain wooden shield", "slot": "left_arm", "price": 4, "description": "Unpainted medium guard."},
+	"wooden_shield": {"label": "Heraldic wooden shield", "slot": "left_arm", "price": 4, "description": "Medium guard: 65 barrier points, rapid recovery; lower permanent durability."},
 	"buckler": {"label": "Buckler", "slot": "left_arm", "price": 3, "description": "Small guard arc. Can parry."},
 	"torch": {"label": "Torch", "slot": "hand", "price": 4, "description": "Carry in either hand for light. With a sword and no shield, it allows one weak block."},
 	"sword": {"label": "Sword", "slot": "right_arm", "price": 5, "description": "Enables sword attacks."},
-	"shield": {"label": "Metal shield", "slot": "left_arm", "price": 5, "description": "Enables guard."},
+	"plain_shield": {"label": "Plain metal shield", "slot": "left_arm", "price": 5, "description": "Unmarked metal guard."},
+	"shield": {"label": "Heraldic metal shield", "slot": "left_arm", "price": 5, "description": "Enables guard."},
 	"helmet": {"label": "Bucket helmet", "slot": "head", "price": 3, "protection": 0.20, "description": "Protects the head."},
 	"chestplate": {"label": "Plate armor", "slot": "chest", "price": 4, "protection": 0.30, "description": "Protects the chest."},
 	"reinforced_helm": {"label": "Reinforced Helm", "slot": "head", "protection": 0.30, "price": 5, "description": "Adds head protection."},
@@ -60,10 +63,10 @@ const WEAPON_HANDS := ["sword","spear","greatsword","mace"]
 const HAND_LIGHTS := ["torch","lantern"]
 const MAX_STACK := 999999
 const LOCKED := ["greatsword"]
-const SHIELDS := ["shield","wooden_shield","buckler"]
-const HANDS := ["","sword","spear","mace","torch","lantern","shield","wooden_shield","buckler"]
+const SHIELDS := ["shield","wooden_shield","plain_shield","plain_wooden_shield","buckler"]
+const HANDS := ["","sword","spear","mace","torch","lantern","shield","wooden_shield","plain_shield","plain_wooden_shield","buckler"]
 const RETIRED := ["greatsword","copper_ring"]
-const SHOP_STOCK := ["reinforced_helm", "reinforced_cuirass", "sword","shield","helmet","chestplate","tunic","gambeson","mail","surcoat","cap","coif","nasal","lantern","spear","mace","wooden_shield","buckler"]
+const SHOP_STOCK := ["reinforced_helm", "reinforced_cuirass", "sword","shield","helmet","chestplate","tunic","gambeson","mail","surcoat","cap","coif","nasal","lantern","spear","mace","wooden_shield","buckler","plain_shield","plain_wooden_shield","plain_surcoat"]
 
 var body: Dictionary[String, String] = {
 	"under":"", "outer":"", "padding":"", "mail_layer":"", "head": "helmet", "chest": "chestplate", "right_arm": "sword", "left_arm": "shield"
@@ -72,7 +75,7 @@ var body: Dictionary[String, String] = {
 # condition follows the item through equipment moves, not its body slot.
 const CONDITION_KIND := {
 	"torch":"Burn time", "lantern":"Oil", "sword":"Sharpness", "spear":"Sharpness",
-	"greatsword":"Sharpness", "mace":"Durability", "shield":"Durability", "wooden_shield":"Durability",
+	"greatsword":"Sharpness", "mace":"Durability", "shield":"Durability", "wooden_shield":"Durability", "plain_shield":"Durability", "plain_wooden_shield":"Durability",
 	"buckler":"Durability", "gambeson":"Durability", "mail":"Durability",
 	"chestplate":"Durability", "reinforced_cuirass":"Durability", "cap":"Durability",
 	"coif":"Durability", "nasal":"Durability", "helmet":"Durability", "reinforced_helm":"Durability"
@@ -100,7 +103,7 @@ func equip_studio(look: Dictionary) -> bool:
 	if next.chest==next.padding: next.padding=""
 	if next.chest==next.mail_layer: next.mail_layer=""
 	next.under="tunic" if look.tunic else ""
-	next.outer="surcoat" if look.surcoat else ""
+	next.outer=("plain_surcoat" if look.get("plain_surcoat",false) else "surcoat") if look.surcoat else ""
 	next.right_arm=look.right_arm
 	next.left_arm=look.left_arm
 	if not legal_hands(next.right_arm,next.left_arm,"lantern" in accessories): return false
@@ -219,8 +222,11 @@ func shield_item() -> String:
 func can_guard() -> bool:
 	return shield_item()!=""
 
+static func shield_type(item: String) -> String:
+	return item.trim_prefix("plain_") if item in ["plain_shield","plain_wooden_shield"] else item
+
 func guard_speed_factor() -> float:
-	match shield_item():
+	match shield_type(shield_item()):
 		"shield": return .46
 		"wooden_shield": return .58
 		"buckler": return .70
@@ -294,7 +300,7 @@ func wear_armor(raw_damage:float) -> void:
 func wear_shield(item:String,perfect:bool) -> void:
 	if item in SHIELDS:
 		var cost:=.018 if perfect else .06
-		if item=="wooden_shield": cost*=1.55
+		if shield_type(item)=="wooden_shield": cost*=1.55
 		elif item=="buckler": cost*=1.2
 		set_condition(item,condition_of(item)-cost)
 

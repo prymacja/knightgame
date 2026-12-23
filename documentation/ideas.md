@@ -53,6 +53,7 @@ The Obsidian draft is organized below by implementation status and then by theme
   > <span style="color: #808080">See [Equipment](equipment.md) and [Character creation](character-creation.md).</span>
 
 - ~~The sword, spear, metal shield, wooden shield, buckler, torch, lantern and mace have equipment definitions and rendered representations. Native 32×32 inventory icons cover the full registered item catalogue.~~
+- ~~Heraldic and plain heater shields and surcoats have distinct item IDs; native inventory icons derive the actual editable crest and generic gear remains unmarked.~~
 - ~~Only one shield can be equipped at a time.~~
 
 ### Combat and light

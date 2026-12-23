@@ -3,7 +3,8 @@ extends "res://iron_rig.gd"
 const Heraldry = preload("res://heraldry.gd")
 const SKIN := [Color("c19d81"),Color("986747"),Color("644334")]
 const LIGHTS := ["torch","lantern"]
-const SHIELDS := ["shield","wooden_shield","buckler"]
+const HEATERS := ["shield","wooden_shield","plain_shield","plain_wooden_shield"]
+const SHIELDS := HEATERS+["buckler"]
 const WEAPONS := ["sword","spear","mace"]
 # The randomizer uses exactly the same finite swatches as Sprite Studio.
 const BASIC_SWATCHES := {
@@ -17,7 +18,7 @@ const DEFAULT := {
 	"skin":0,"hair":true,"beard":true,"hair_color":Color("50392b"),"beard_color":Color("50392b"),
 	"tunic":false,"cloth":Color("68735b"),"padding":Color("b8a37e"),"steel":Color("969692"),
 	"chest":"chestplate","head":"helmet","surcoat":false,
-	"right_arm":"sword","left_arm":"shield","raise":0,"crest":"","plain_wooden_shield":false
+	"right_arm":"sword","left_arm":"shield","raise":0,"crest":"","plain_wooden_shield":false,"plain_surcoat":false
 }
 const FACE := ["..222..",".23332.",".23222.",".11011.",".21212.",".12221.","..111.."]
 const HAIR := [".23321.","2322221","21...11","1.....1"]
@@ -215,7 +216,8 @@ func equip(body: Dictionary,accessories: Array = []) -> void:
 	elif look.chest=="gambeson" and body.get("mail_layer","")!="":
 		look.chest=body.mail_layer
 	look.tunic=body.get("under","")=="tunic"
-	look.surcoat=body.get("outer","")=="surcoat"
+	look.surcoat=body.get("outer","") in ["surcoat","plain_surcoat"]
+	look.plain_surcoat=body.get("outer","")=="plain_surcoat"
 
 func render(clip: String,frame: int,heading: int,clock:float=0.) -> bool:
 	# Flame time is independent of the body animation (including stationary
@@ -408,7 +410,7 @@ func body() -> void:
 			pixel(Vector2(center.x+x,ribs.y+y),"knstmpl"[clampi(tone,1,6)])
 
 func surcoat_dye() -> Color:
-	return Heraldry.design(look.crest).dye
+	return look.cloth if look.get("plain_surcoat",false) or look.crest=="" or Heraldry.resolve(look.crest)!=look.crest else Heraldry.design(look.crest).dye
 
 func coat(kind: String) -> void:
 	var mail := kind=="mail"
@@ -418,7 +420,7 @@ func coat(kind: String) -> void:
 	# keeping the hem of the front design flush with that stitch.
 	var first_row:=0 if j.fore.y<-.3 else 2
 	var split:Dictionary={}
-	if kind=="surcoat" and look.crest!="":
+	if kind=="surcoat" and look.crest!="" and Heraldry.resolve(look.crest)==look.crest and not look.get("plain_surcoat",false):
 		var design:=Heraldry.design(look.crest)
 		split=design.get("surcoat_split",{})
 		var panel:="cloth" if first_row==0 else "breast"
@@ -1140,7 +1142,7 @@ func held(item: String,p: Vector2,axis: Vector2,far: bool, striking:=false) -> v
 						var at:=origin+Vector2i((center+offset).round())
 						sheet.set_pixelv(at,Color("ffe5a0"))
 						surface.set_pixelv(at,TorchFlame.HOT_MATERIAL)
-		"shield","wooden_shield":
+		"shield","wooden_shield","plain_shield","plain_wooden_shield":
 			paint_shield(p.round(),item,far)
 		"buckler": stamp(p.round(),BUCKLER)
 		"mace":
@@ -1180,7 +1182,7 @@ func held(item: String,p: Vector2,axis: Vector2,far: bool, striking:=false) -> v
 # view. At rest the right arm carries the heater with the lining toward
 # the camera; the actual chest-height Guard clip turns the face outward.
 func right_hand_heater() -> bool:
-	return mirror and look.right_arm in ["shield","wooden_shield"]
+	return mirror and look.right_arm in HEATERS
 
 func shield_back() -> bool:
 	return j.fore.y<-.3 or (right_hand_heater() and j.fore.x>.99 and not j.get("guard",false))
@@ -1195,6 +1197,8 @@ func wooden_front_ink(x:int,y:int,width:int) -> String:
 	return WOOD_FRONT[clampi(y-1,0,WOOD_FRONT.size()-1)][column]
 
 func paint_shield(p:Vector2,item:String,far:bool) -> void:
+	var plain:=item in ["plain_shield","plain_wooden_shield"]
+	item=item.trim_prefix("plain_") if plain else item
 	var back:=shield_back()
 	var turned:bool=j.fore.x>.6 and not back
 	# The torso-side (actual right) rim must remain visible for both the
@@ -1202,7 +1206,7 @@ func paint_shield(p:Vector2,item:String,far:bool) -> void:
 	var right_lip:bool=right_hand_heater() and j.fore.x>.6 and j.fore.y>=-.01
 	var width:=4 if j.fore.x>.99 or (mirror and j.fore.x<-.99) else (5 if turned or back else 6)
 	var badge:Image
-	if not back and look.crest!="" and not (item=="wooden_shield" and plain_wooden_shield()): badge=Heraldry.design(look.crest).shield
+	if not back and not plain and look.crest!="" and Heraldry.resolve(look.crest)==look.crest and not (item=="wooden_shield" and plain_wooden_shield()): badge=Heraldry.design(look.crest).shield
 	for y in SHIELD.size():
 		var extent:int=(SHIELD[y].length()-1-SHIELD[y].count("."))/2
 		var half:=roundi(extent*width/6.)
@@ -1255,7 +1259,7 @@ func paint_shield(p:Vector2,item:String,far:bool) -> void:
 				# rounding, so every source axis advances monotonically.
 				var u:=Vector2(x+width-1+.25,x+width-1+.75)*badge.get_width()/float(2*width-1)
 				var v:=Vector2(y-1+.25,y-1+.75)*badge.get_height()/float(SHIELD.size()-2)
-				_quartet(origin+Vector2i(q),badge,u,v,light,surcoat_dye())
+				_quartet(origin+Vector2i(q),badge,u,v,light,Heraldry.design(look.crest).dye)
 		if bevel: pixel(row+Vector2(half+1,0),"s" if y<12 else "n")
 		# Separate the near steel lip from the similarly bright cuirass.
 		if (right_lip or ((j.fore.x<-.6 or (mirror and turned)) and j.fore.y>.3)) and y>0 and y<18:
@@ -1269,7 +1273,7 @@ func northwest_view() -> bool:
 	return int(j.get("side",-1))==(14 if mirror else 10)
 
 func northwest_heater() -> bool:
-	return northwest_view() and secondary in ["shield","wooden_shield"] and j.clip!="Fall"
+	return northwest_view() and secondary in HEATERS and j.clip!="Fall"
 
 
 func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
@@ -1281,7 +1285,7 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 	# The studio's manual arm-raise is an overhead equipment pose, not
 	# shielding. Heaters use the established Guard clip for the block.
 	# Keep manual raise for weapons, lights and all other equipment.
-	var raised: bool=item in LIGHTS or (item not in ["shield","wooden_shield"] and (raised_mask&(1 if side==1 else 2))!=0)
+	var raised: bool=item in LIGHTS or (item not in HEATERS and (raised_mask&(1 if side==1 else 2))!=0)
 	var outward: Vector2=j.right*side
 	var carry:=Vector2(outward.x*7.+j.fore.x*6.,-6.+outward.y*2.)
 	if item=="torch" and absf(j.fore.x)>.99: carry.x+=j.fore.x*3.
@@ -1300,7 +1304,7 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 			grip=start+Vector2(outward.x*3.6,9.)+j.fore*(1.4+side*j.gait*2.)
 		elbow=start.lerp(grip,.52)+Vector2(0,4 if raised or j.guard else 2)
 		if item=="" and not raised: elbow+=outward*1.35
-		if item in ["shield","wooden_shield"] and j.fore.y<-.3:
+		if item in HEATERS and j.fore.y<-.3:
 			elbow=j.torso+Vector2(-7. if j.guard else -8.,4. if j.guard else 7.)
 		# The anatomical right elbow is on the far side in NW.
 		# Tuck it into the chest silhouette so the rear layer hides
@@ -1348,7 +1352,7 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 		# Only the torch part needs separate cached flame frames of a body pose.
 		var flame_key: String="f%d"%flame_frame if item=="torch" else ("lit"+str(lantern_lit) if item=="lantern" else "")
 		part("held"+name+str(mirror)+crest+flame_key,func():held(item,grip,blade,not front,side==1 and attack_light))
-	if item in ["shield","wooden_shield"] and shield_back():
+	if item in HEATERS and shield_back():
 		# Look into the bowl. The forearm crosses the lining and the
 		# fingers wrap the vertical grip, behind the knight's shoulder.
 		part("grasp"+name+str(plate),func():
@@ -1395,7 +1399,7 @@ func dress(joints: Dictionary) -> void:
 	# Keep the connected arm/grip and the actual Guard pose unchanged.
 	var west_rest:bool=right_hand_heater() and j.side==0 and not j.guard and j.clip!="Fall"
 	if west_rest: j.shield=Vector2(j.shield)+Vector2(-2,0)
-	var right_west:bool=right_hand_heater() and secondary in ["shield","wooden_shield"] and j.fore.x>.6 and j.fore.y>=-.01 and not west_rest
+	var right_west:bool=right_hand_heater() and secondary in HEATERS and j.fore.x>.6 and j.fore.y>=-.01 and not west_rest
 	var front_l: bool=not rear and (right_west or j.shield_front or secondary in LIGHTS or j.guard)
 	var near_shield:bool=rear and j.fore.x<-.5 and secondary in SHIELDS
 	# The mount is on the actor's back. In south/profile views it sits
@@ -1418,7 +1422,7 @@ func dress(joints: Dictionary) -> void:
 		if not plate:
 			if front_r: arm(1,true,false,true)
 			if front_l: arm(-1,true,false,true)
-		part("surcoat"+look.crest+str(mirror),func():coat("surcoat"),surcoat_dye(),true)
+		part("surcoat"+("plain" if look.get("plain_surcoat",false) else look.crest)+str(mirror),func():coat("surcoat"),surcoat_dye(),true)
 	elif plate:
 		part("plate",func():
 			stamp(j.torso+Vector2(0,4),PLATE,j.flip)
@@ -1464,12 +1468,13 @@ static func random_look(rng: RandomNumberGenerator, mounted := false) -> Diction
 		"chest":["","gambeson","mail","chestplate","reinforced_cuirass"],
 		# Only the weapon hand may pair with a shield or a carried light.
 		"right_arm":preload("res://equipment_data.gd").HANDS.filter(func(id):return id in ["sword","mace","spear"]),
-		"left_arm":["shield","wooden_shield","buckler",""] if mounted else ["shield","wooden_shield","buckler","torch","lantern",""]
+		"left_arm":["shield","wooden_shield","plain_shield","plain_wooden_shield","buckler",""] if mounted else ["shield","wooden_shield","plain_shield","plain_wooden_shield","buckler","torch","lantern",""]
 	}
 	for field in choices:
 		var list: Array=choices[field]
 		result[field]=list[rng.randi_range(0,list.size()-1)]
 	result.surcoat=rng.randf()<.35
+	result.plain_surcoat=rng.randf()<.4
 	if rng.randf()<.5:
 		var hand: String=result.right_arm
 		result.right_arm=result.left_arm

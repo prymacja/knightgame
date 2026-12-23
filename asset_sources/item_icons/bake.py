@@ -396,79 +396,132 @@ def incense(g):
     g.line([(7,23),(14,25),(22,25),(26,23)],BRONZE[4]);g.point((6,20),BRONZE[5]);g.point((26,20),BRONZE[4])
 
 def grimoire(g):
-    # A thin, closed, leather-bound codex. Paper block is visibly distinct
-    # from the raised covers, and the long rounded spine bears worn bands.
-    corners=[(4,9),(20,2),(28,7),(28,23),(11,30),(3,24)]
-    g.poly(corners,LEATHER[0])
-    # Bottom board, the cream page block held between the two thin boards.
-    g.poly([(4,22),(11,26),(28,19),(28,23),(11,29),(4,24)],LEATHER[2])
-    g.poly([(11,20),(26,16),(27,22),(11,28)],PARCHMENT[3])
-    g.line([(11,25),(27,20)],PARCHMENT[1])
-    g.line([(12,26),(26,21)],PARCHMENT[5])
-    g.line([(12,27),(26,22)],PARCHMENT[2])
-    # Upper leather cover is oblique and flat rather than a thick box.
-    g.poly([(3,8),(20,2),(28,7),(27,19),(10,26),(3,21)],LEATHER[0])
-    g.poly([(4,9),(20,3),(27,7),(26,18),(11,24),(4,20)],LEATHER[3])
-    g.poly([(8,11),(20,5),(25,8),(24,17),(12,22),(8,19)],LEATHER[2])
-    g.line([(4,9),(20,3),(26,6)],LEATHER[5])
-    g.line([(8,10),(20,5),(25,8),(24,17),(12,22)],BRONZE[4])
-    g.line([(11,12),(19,8),(21,10),(20,16),(14,19),(12,16)],BRONZE[2])
-    g.line([(14,12),(18,10),(17,17)],BRONZE[3])
-    g.line([(13,14),(20,11)],BRONZE[3])
-    g.point((18,10),BRONZE[5])
-    # Rounded spine, with two raised leather binding cords and a scuff.
-    g.poly([(3,8),(7,10),(11,24),(10,27),(4,23),(3,21)],LEATHER[1])
-    g.line([(4,10),(5,14),(8,22),(10,25)],LEATHER[4])
-    for y in (13,19):
-        g.line([(4,y),(6,y+2),(8,y+3)],LEATHER[0],2)
-        g.line([(4,y),(6,y+1),(8,y+2)],LEATHER[3])
-    g.point((14,6),LEATHER[5])
-    g.point((25,18),LEATHER[5])
-    g.point((22,20),PARCHMENT[5])
+    # Closed, tall medieval codex seen obliquely: the overhanging oak
+    # boards are thin and unmistakably separated by many parchment leaves.
+    # Raised sewing bands on the rounded spine and two clasps follow
+    # surviving late-medieval calf-over-board bindings.
+    PAGE=ramp('30271a 665b42 998b6c bfb59a d9cdb0 efe5c8')
+    # Back board and broad, unambiguously cream exposed fore-edge.
+    g.poly([(6,4),(24,3),(29,27),(12,30),(6,26)],LEATHER[0])
+    g.poly([(20,4),(25,5),(29,26),(24,28),(11,30),(7,26)],LEATHER[2])
+    g.poly([(20,4),(24,5),(28,25),(24,27),(10,28),(8,25)],PAGE[3])
+    g.texture([(21,5),(24,6),(27,25),(24,26)],PAGE,3,5,axis=(.5,.4),grain=.08)
+    # Parallel page edges, not wood grain: multiple thin light/dark leaves
+    # curl around the fore-edge and continue across the tail of the block.
+    g.line([(21,6),(25,25),(24,26),(12,28)],PAGE[2])
+    g.line([(22,6),(26,25),(24,27),(13,28)],PAGE[5])
+    g.line([(23,7),(27,24),(26,25)],PAGE[2])
+    g.line([(24,8),(28,25)],PAGE[4])
+    g.line([(24,13),(25,18)],PAGE[1]);g.point((25,22),PAGE[5])
+    # Thin front leather board, tall portrait aspect with a proper spine.
+    board=[(5,3),(19,2),(20,4),(24,25),(8,28),(5,26),(2,6)]
+    g.poly(board,LEATHER[0])
+    g.texture([(5,4),(19,3),(23,24),(8,27),(5,25),(3,6)],LEATHER,2,4,axis=(.5,.65),grain=.14)
+    g.line([(5,4),(18,3),(19,4)],LEATHER[5])
+    g.line([(23,24),(8,27)],LEATHER[1])
+    # Blind tooling stamped into old calf: small worn border + medallion.
+    g.line([(8,6),(17,5),(20,21),(11,23),(8,6)],LEATHER[1])
+    g.line([(9,7),(17,6),(19,21),(11,22)],LEATHER[3])
+    g.line([(13,10),(17,14),(14,19),(10,14),(13,10)],BRONZE[2])
+    g.line([(13,12),(15,14),(14,17)],BRONZE[3])
+    g.point((14,14),BRONZE[4])
+    for pt in [(10,8),(17,7),(11,21),(19,20),(11,12),(16,18)]:
+        g.point(pt,LEATHER[4])
+    g.line([(10,5),(13,5)],LEATHER[5]);g.point((20,23),LEATHER[5])
+    # Rounded spine follows the left side, with raised transversal bands.
+    g.poly([(5,3),(7,4),(10,27),(8,28),(5,26),(2,7),(3,4)],LEATHER[1])
+    g.line([(4,5),(5,13),(7,25)],LEATHER[4])
+    g.line([(6,6),(9,25)],LEATHER[2])
+    for y,x in [(8,4),(15,5),(22,6)]:
+        g.line([(x-1,y),(x+3,y-1)],LEATHER[0],2)
+        g.line([(x-1,y),(x+2,y-1)],LEATHER[4])
+        g.point((x,y+1),LEATHER[3])
+    # Clasps cross the cream page block and strap to the front cover.
+    for x,y in [(22,10),(24,20)]:
+        g.line([(x-5,y),(x+2,y)],LEATHER[0],2)
+        g.line([(x-5,y),(x,y)],LEATHER[3])
+        g.rect((x,y-1,x+2,y+1),BRONZE[2])
+        g.line([(x,y-1),(x+1,y-1)],BRONZE[5])
+        g.point((x+1,y),BRONZE[4]);g.point((x+2,y+1),BRONZE[1])
 
 def scroll(g):
-    # Long rolled vellum runs corner-to-corner with illuminated surface.
-    # Wax is centered over the tie, not floating off the end.
-    g.poly([(2,23),(3,18),(23,3),(27,2),(30,5),(29,10),(9,28),(5,30)],PARCHMENT[0])
-    g.poly([(3,22),(4,19),(24,4),(27,3),(29,5),(28,9),(8,27),(5,28)],PARCHMENT[4])
-    g.poly([(4,22),(6,25),(26,8),(28,5),(28,9),(8,27),(5,28)],PARCHMENT[2])
-    g.line([(4,20),(24,4),(27,3)],PARCHMENT[5],2)
-    g.line([(5,21),(24,6),(26,5)],PARCHMENT[5])
-    # Tangible concentric paper curl on the closer end.
-    g.poly([(2,22),(4,19),(7,20),(9,24),(8,28),(5,30),(2,27)],PARCHMENT[1])
-    g.poly([(3,22),(4,20),(7,21),(8,24),(7,27),(5,28),(3,26)],PARCHMENT[4])
-    g.line([(4,22),(6,22),(7,24),(6,26),(4,25),(4,23)],PARCHMENT[2])
-    g.point((4,22),PARCHMENT[5]);g.point((6,26),PARCHMENT[5])
-    # Narrow crimson binding and central embossed round wax seal.
-    g.line([(12,12),(18,19)],BLOOD[0],3)
-    g.line([(12,12),(17,18)],BLOOD[4])
-    g.poly([(14,14),(17,12),(20,13),(22,16),(21,19),(18,21),(15,20),(13,17)],BLOOD[0])
-    g.poly([(14,15),(17,13),(20,14),(21,16),(20,19),(17,20),(14,18)],BLOOD[3])
-    g.line([(15,15),(17,14),(19,15)],BLOOD[5]);g.point((17,17),BLOOD[1]);g.line([(18,15),(18,18)],BLOOD[2]);g.point((19,18),BLOOD[4])
+    # Rolled vellum with curled, flaring ends: substantially wider than
+    # the tightly tied waist. A warm textured surface and contrasted
+    # roll interiors keep it from reading as a cigar or a solid rod.
+    shape=[(2,18),(6,17),(10,17),(22,5),(24,1),(29,2),(30,6),(28,11),
+           (24,12),(16,20),(10,26),(9,30),(4,30),(1,26),(1,23)]
+    g.poly(shape,PARCHMENT[0])
+    g.texture([(3,19),(7,18),(11,18),(23,6),(25,2),(28,3),(29,6),
+               (27,10),(23,11),(16,18),(9,25),(8,29),(4,29),(2,25)],
+              PARCHMENT,2,5,axis=(.35,.8),grain=.18)
+    # A shadow edge along the body creates the round parchment tube.
+    g.texture([(7,23),(9,25),(17,18),(24,11),(27,9),(28,6),
+               (25,7),(20,12),(14,17)],PARCHMENT,1,3,axis=(.8,.4),grain=.14)
+    g.line([(5,19),(8,19),(12,16),(22,6),(25,3)],PARCHMENT[5])
+    g.line([(7,21),(11,18),(14,15)],PARCHMENT[4])
+    g.line([(18,13),(22,9),(25,8)],PARCHMENT[3])
+    # Near roll: a broad flaring curl, wavy offset paper edges and a
+    # dark recessed concentric arc (not a circular stamped cylinder).
+    g.poly([(2,18),(5,18),(8,20),(10,24),(9,28),(7,30),(3,30),(1,26),(1,22)],PARCHMENT[1])
+    g.texture([(2,19),(5,19),(8,21),(9,24),(8,27),(6,29),(3,28),(2,25)],
+              PARCHMENT,2,5,axis=(.55,.65),grain=.17)
+    g.line([(2,20),(5,20),(7,22),(8,25),(6,27),(4,26),(3,23),(4,22),(6,23)],PARCHMENT[2])
+    g.line([(3,20),(5,21),(7,23)],PARCHMENT[5])
+    g.line([(2,26),(4,28),(7,28)],PARCHMENT[3])
+    # The far end also widens; an upper curl rises away from the tube.
+    g.poly([(24,1),(28,2),(30,4),(29,8),(26,10),(24,9),(23,6)],PARCHMENT[1])
+    g.texture([(25,2),(28,3),(29,4),(28,7),(26,9),(24,7),(24,5)],PARCHMENT,2,5,axis=(.5,.6),grain=.16)
+    g.line([(25,3),(27,3),(28,5),(27,7),(25,6)],PARCHMENT[2])
+    g.line([(25,2),(28,3),(29,4)],PARCHMENT[5])
+    # Hand-placed fibers and marks on the vellum, lightly mottled.
+    for pt in [(11,18),(12,17),(18,12),(20,10),(22,8),(8,22),(6,25),(26,6)]:
+        g.point(pt,PARCHMENT[3])
+    # Wax at the narrow center; distinctly round, slightly battered.
+    g.line([(12,13),(18,19)],BLOOD[0],3)
+    g.line([(12,13),(17,18)],BLOOD[3])
+    g.poly([(14,13),(18,12),(21,14),(22,17),(20,20),(16,21),(13,19),(12,16)],BLOOD[0])
+    g.texture([(14,14),(18,13),(20,15),(21,17),(19,19),(16,20),(13,18)],
+              BLOOD,2,4,axis=(.4,.8),grain=.14)
+    g.line([(14,15),(16,14),(19,15)],BLOOD[5]);g.point((16,17),BLOOD[1])
+    g.line([(18,15),(18,18)],BLOOD[2]);g.point((19,18),BLOOD[4])
 
 def bandage(g):
-    # Three individual pale linen rolls; the front roll unspools toward
-    # the bottom-right in an asymmetric hanging S-fold.
-    CLOTH=ramp('161917 363a32 73796a a7ac99 dddfce f7f4df')
+    # Chalk/ivory linen, not pristine white plastic: folded rolls have
+    # woven fibers, dappled shadow around the core and frayed endpoints.
+    CLOTH=ramp('24231c 454338 746c56 a59c81 c7bca0 e5dbbc')
     def roll(x,y,w,h):
         def p(a,b):return (x+a,y+b)
-        g.poly([p(0,2),p(4,0),p(w-3,0),p(w-1,2),p(w-1,h-2),p(w-4,h),p(3,h),p(0,h-2)],CLOTH[0])
-        g.poly([p(1,2),p(4,1),p(w-4,1),p(w-4,h-1),p(3,h-1),p(1,h-3)],CLOTH[3])
-        g.poly([p(1,2),p(4,1),p(w-5,1),p(w-4,3),p(2,4)],CLOTH[5])
-        g.line([p(2,h-4),p(w-5,h-3)],CLOTH[2])
-        g.poly([p(w-5,1),p(w-2,2),p(w-1,4),p(w-1,h-2),p(w-4,h),p(w-6,h-2),p(w-6,3)],CLOTH[2])
-        g.line([p(w-5,2),p(w-3,2),p(w-2,4),p(w-2,h-3),p(w-4,h-2),p(w-5,h-4)],CLOTH[5])
-        g.line([p(w-4,3),p(w-3,4),p(w-3,h-4),p(w-4,h-3)],CLOTH[1])
+        shell=[p(0,2),p(4,0),p(w-3,0),p(w-1,2),p(w-1,h-2),p(w-4,h),p(3,h),p(0,h-2)]
+        g.poly(shell,CLOTH[1])
+        g.texture([p(1,2),p(4,1),p(w-5,1),p(w-5,h-1),p(3,h-1),p(1,h-3)],
+                  CLOTH,2,5,axis=(.16,.85),grain=.23)
+        g.line([p(1,2),p(4,1),p(w-5,1)],CLOTH[5])
+        g.line([p(2,h-3),p(w-5,h-3)],CLOTH[2])
+        g.line([p(2,h-5),p(w-6,h-4)],CLOTH[3])
+        # Plain weave/scuffs, a broken subdued fiber line.
+        for j in range(3,w-6,3):
+            g.point(p(j,h-4),CLOTH[2])
+            g.point(p(j+1,3),CLOTH[4])
+        # Recessed roll end and concentric spiral fabric.
+        g.poly([p(w-6,1),p(w-2,2),p(w-1,4),p(w-1,h-2),p(w-4,h),
+                p(w-6,h-2),p(w-7,4)],CLOTH[2])
+        g.line([p(w-6,2),p(w-3,2),p(w-2,4),p(w-2,h-3),p(w-4,h-1),p(w-5,h-3)],CLOTH[5])
+        g.line([p(w-5,3),p(w-3,4),p(w-3,h-4),p(w-4,h-3)],CLOTH[1])
         g.point(p(w-4,4),CLOTH[4])
     roll(10,4,13,9)
     roll(3,10,14,9)
-    # The loose strip descends from the foreground cylinder and turns.
-    g.poly([(11,19),(18,17),(24,20),(22,24),(27,25),(30,28),(26,30),(19,27),(17,23),(14,22),(10,25),(6,23)],CLOTH[0])
-    g.poly([(11,19),(18,18),(23,20),(21,24),(26,26),(29,28),(26,29),(20,26),(18,22),(14,21),(10,24),(7,23)],CLOTH[4])
+    # An unspooled wrinkled strip catches light only on the high folds.
+    g.poly([(11,19),(18,17),(24,20),(22,24),(27,25),(30,28),(26,30),
+            (19,27),(17,23),(14,22),(10,25),(6,23)],CLOTH[1])
+    g.texture([(11,19),(18,18),(23,20),(21,24),(26,26),(29,28),
+               (26,29),(20,26),(18,22),(14,21),(10,24),(7,23)],
+              CLOTH,2,5,axis=(.4,.6),grain=.25)
     g.poly([(18,18),(23,20),(21,24),(26,26),(28,28),(25,27),(20,25),(19,22)],CLOTH[2])
     g.line([(11,19),(18,18),(22,20)],CLOTH[5])
-    g.line([(22,25),(26,27),(28,28)],CLOTH[5])
+    g.line([(22,25),(26,27),(28,28)],CLOTH[4])
     g.line([(8,23),(10,22),(14,20)],CLOTH[3])
+    for pt in [(22,24),(23,25),(25,27),(26,29),(28,28),(20,25),(13,21)]:
+        g.point(pt,CLOTH[3])
     roll(11,12,16,10)
 
 def bowl(g,ointment=False):
@@ -480,15 +533,15 @@ def bowl(g,ointment=False):
     g.line([(5,12),(10,10),(22,10),(27,12)],CLAY[5]);g.line([(5,17),(11,20),(21,20),(27,17)],CLAY[4]);g.line([(6,21),(12,24),(20,24),(26,21)],CLAY[1]);g.line([(11,25),(20,25)],CLAY[3]);g.chip(7,20,CLAY);g.point((23,22),CLAY[2])
 
 def gem(g,kind):
-    # Jeweller's hard cut planes: absolutely no noise or dithering across
-    # a polished facet. Narrow cold glints and inky return planes make the
-    # geometry read even when the icon is viewed at its native 32px.
+    # Jeweller's hard cut planes, kept distinct but not perfectly flat.
+    # Weathered inclusions and clustered native-pixel shading describe
+    # each mineral without obscuring its polished facet boundaries.
     p={
-        'diamond':ramp('101920 233746 456777 85aab1 c8d9cb f9fff1'),
-        'amethyst':ramp('190f23 342047 62427b 976aae d0a1d2 f9dcec'),
-        'ruby':ramp('230912 510d20 9d1c30 e1494e ff8e7c fff3d8'),
-        'emerald':ramp('071e16 10442d 237953 44b57d 9bdfb5 F0ffe1'),
-        'amber':ramp('271207 633414 a76222 dc9e3b f4cb70 fff3bb')
+        'diamond':ramp('10191d 20333d 405d65 728e90 b1c3ba e6eee0'),
+        'amethyst':ramp('1a1221 36243e 60446c 876789 b998b7 e6d1de'),
+        'ruby':ramp('260f15 531f27 8b3038 b94c51 d78072 f9dfc2'),
+        'emerald':ramp('13241b 234333 3b7052 65a07c 9dc5a3 dce9ce'),
+        'amber':ramp('2b1b10 5d3b20 94682d c29448 debd72 f4dfa7')
     }[kind]
     if kind=='diamond':
         g.poly([(3,12),(10,5),(23,5),(29,12),(16,30)],p[0])
@@ -542,6 +595,35 @@ def gem(g,kind):
         g.poly([(17,13),(19,14),(19,16),(16,19),(14,18),(16,16)],p[1]);g.point((16,18),p[2]);g.point((19,13),p[3])
         g.line([(6,8),(14,4),(22,6)],p[5]);g.line([(9,13),(18,12),(24,6)],p[4]);g.line([(21,19),(21,27)],p[0]);g.line([(12,6),(16,5),(20,6)],'#fff6ba');g.point((6,13),p[5])
 
+    # Break the large uniform faces with directional dither and a few
+    # dark inclusions. Restrict changes to interior pixels so no facet
+    # boundary or tiny metal-like specular edge is erased.
+    raw=g.im.copy()
+    rgb=[tuple(bytes.fromhex(c[1:]))+(255,) for c in p]
+    for y in range(2,30):
+        for x in range(2,30):
+            c=raw.getpixel((x,y))
+            if c not in rgb[2:]: continue
+            z=rgb.index(c)
+            if sum(raw.getpixel((x+dx,y+dy))==c for dx,dy in ((1,0),(-1,0),(0,1),(0,-1)))<3: continue
+            h=(x*73856093 ^ y*19349663 ^ g.s)&0xffffffff
+            if (x+y>=25 and BAYER[y%4][x%4] < 3) or h%41<3:
+                g.point((x,y),p[max(1,z-1)])
+            elif z==5 and (x+y)>20 and h%17<5:
+                g.point((x,y),p[4])
+    # Tiny naturally asymmetric internal inclusions beneath the surface.
+    inclusions={
+        'diamond':[(15,17),(17,14),(14,20)],
+        'amethyst':[(12,17),(13,18),(16,16)],
+        'ruby':[(14,15),(17,18),(18,19)],
+        'emerald':[(13,13),(14,15),(15,16)],
+        'amber':[(10,17),(12,18),(20,16)]
+    }
+    for x,y in inclusions[kind]:
+        if raw.getpixel((x,y)) in rgb[2:5]:
+            g.point((x,y),p[2]);g.point((x+1,y),p[3])
+
+
 def meat(g,cooked):
     # A single identical authored silhouette and bone geometry for raw
     # and cooked joints. Roast scoring remains, red muscle replaces
@@ -557,26 +639,37 @@ def meat(g,cooked):
     if not cooked:
         g.line([(9,12),(12,11),(15,11)],FLESH[5]);g.line([(22,9),(25,10)],FLESH[5])
 
-def purse(g):
-    # Sagging leather drawstring purse, mouth visibly parted around
-    # glinting gold, several independent coins and two little stacks.
-    g.poly([(6,8),(9,5),(18,4),(23,7),(22,12),(25,16),(25,22),(20,26),(10,27),(4,23),(2,18),(3,13)],LEATHER[0])
-    g.poly([(4,13),(8,9),(10,11),(19,10),(22,14),(23,21),(19,24),(10,25),(5,22),(3,18)],LEATHER[3])
-    g.poly([(4,15),(8,10),(9,15),(7,20),(9,24),(5,22),(3,18)],LEATHER[4]);g.poly([(20,12),(22,15),(23,21),(19,24),(17,23),(20,19)],LEATHER[1])
-    g.line([(5,15),(5,19),(7,22)],LEATHER[5]);g.line([(11,14),(10,19),(12,23)],LEATHER[1]);g.line([(14,14),(15,18),(14,23)],LEATHER[2])
-    g.poly([(6,8),(9,5),(19,4),(23,7),(22,11),(18,13),(10,12)],LEATHER[1])
-    g.poly([(8,8),(11,6),(18,5),(21,7),(21,10),(17,11),(10,11)],LEATHER[0])
-    # Several overlapping gold rims peep out before closing the front lip.
-    for x,y in [(10,7),(14,6),(17,6),(18,8),(13,8)]:
-        g.ellipse((x,y,x+4,y+3),GOLD[2]);g.line([(x,y+1),(x+1,y),(x+3,y)],GOLD[5]);g.point((x+2,y+2),GOLD[3])
-    g.line([(7,9),(11,12),(17,12),(22,9)],LEATHER[4]);g.line([(8,10),(12,12),(17,12)],LEATHER[5])
-    g.line([(8,9),(5,8),(3,10),(4,12)],LEATHER[2]);g.line([(20,9),(24,8),(26,11),(25,14)],LEATHER[4]);g.line([(23,12),(26,15),(24,17)],LEATHER[2])
-    # In foreground, small piles and individually scattered broad pennies.
-    def coin(x,y,w=6):
-        g.ellipse((x,y,x+w,y+3),GOLD[0]);g.ellipse((x,y,x+w,y+2),GOLD[3]);g.line([(x+1,y),(x+w-1,y)],GOLD[5]);g.point((x+w//2,y+1),GOLD[4])
-    for y in (25,23,21):coin(22,y,7)
-    for y in (28,26):coin(13,y,6)
-    coin(4,27,6);coin(23,16,5);coin(24,28,5)
+def coin_pile(g):
+    # Five independent hammered medieval coin stacks, with ellipses
+    # overlapping in depth and irregular metallic rims. No purse.
+    P=ramp('34200d 684417 96651d c39640 e1b95c f6dfa0')
+    def stack(x,y,w,n):
+        # y denotes top face, with n separate thicknesses below it.
+        for i in reversed(range(n)):
+            z=y+2*i
+            g.ellipse((x,z,x+w,z+5),P[0])
+            g.ellipse((x+1,z,x+w-1,z+4),P[2])
+            g.line([(x+1,z+3),(x+2,z+4),(x+w-2,z+4)],P[4])
+            g.point((x+1,z+2),P[5])
+            g.point((x+w-2,z+4),P[1])
+            g.point((x+3,z+4),P[3])
+        # Raised rounded face: lit upper lip, darker die-stamped center,
+        # a subtle cross and intentionally discontinuous highlights.
+        g.ellipse((x,y,x+w,y+5),P[1])
+        g.ellipse((x+1,y,x+w-1,y+4),P[3])
+        g.line([(x+1,y+1),(x+2,y),(x+w-2,y)],P[5])
+        g.line([(x+2,y+4),(x+w-2,y+4)],P[2])
+        g.line([(x+w//2,y+1),(x+w//2,y+3)],P[4])
+        g.point((x+w//2-1,y+2),P[4]);g.point((x+w//2+1,y+2),P[2])
+        g.point((x+2,y+1),P[5])
+    # Deep stack first, with two differently tall stacks flanking it.
+    stack(11,3,10,7)
+    stack(20,9,10,6)
+    stack(3,10,10,5)
+    stack(13,17,10,4)
+    stack(2,22,10,2)
+    stack(23,25,7,1)
+    g.point((19,28),P[4]);g.point((20,28),P[3])
 
 # Supplement the new brush with hand-engraved anatomical creases and
 # highlights, unique to every item. The entries describe recognizable
@@ -668,7 +761,7 @@ PAINTERS={
     'sealed_scroll':scroll,'bandage':bandage,'water_bottle':lambda g:bottle(g,WATER,'water_bottle'),'blood_bottle':lambda g:bottle(g,BLOOD,'blood_bottle'),
     'ointment':lambda g:bowl(g,True),'ceramic_bowl':bowl,'diamond':lambda g:gem(g,'diamond'),'amethyst':lambda g:gem(g,'amethyst'),
     'ruby':lambda g:gem(g,'ruby'),'emerald':lambda g:gem(g,'emerald'),'amber':lambda g:gem(g,'amber'),
-    'raw_meat':lambda g:meat(g,False),'cooked_meat':lambda g:meat(g,True),'gold':purse,
+    'raw_meat':lambda g:meat(g,False),'cooked_meat':lambda g:meat(g,True),'gold':coin_pile,
 }
 ALIASES={'oil':'fuel','rations':'food'}
 

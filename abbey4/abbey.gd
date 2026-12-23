@@ -892,7 +892,7 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 	var maximum_barrier := guard_capacity()
 	barrier = clampf(barrier,0.,maximum_barrier)
 	if repair_wait <= 0.:
-		var wooden := equipped_shield()=="wooden_shield"
+		var wooden := inventory.shield_type(equipped_shield())=="wooden_shield"
 		var rate := (40. if shield_lock>0. else 22.) if wooden else (25. if shield_lock>0. else 14.)
 		barrier = minf(maximum_barrier,barrier+dt*rate)
 	barrier_shown = move_toward(clampf(barrier_shown,0.,maximum_barrier),barrier,dt*360.)
@@ -1158,14 +1158,16 @@ func equipped_shield() -> String:
 
 func guard_capacity(item := "") -> float:
 	if item=="": item=equipped_shield()
-	return WOOD_BARRIER if item=="wooden_shield" else 100.
+	return WOOD_BARRIER if inventory.shield_type(item)=="wooden_shield" else 100.
 
 # Rendering and collision select the same authored texture/anchor.
 func guard_texture(item: String) -> Texture2D:
+	item=inventory.shield_type(item)
 	if item=="wooden_shield": return wooden_guard_mask
 	return SHIELD if item=="shield" else weak_guard_mask
 
 func guard_origin(item: String) -> Vector2:
+	item=inventory.shield_type(item)
 	if item=="wooden_shield": return WOODEN_ORIGIN
 	return SHIELD_ORIGIN if item=="shield" else WEAK_ORIGIN
 
@@ -1197,7 +1199,7 @@ func _read_guard_mask(texture: Texture2D, origin: Vector2, runs: Array[Rect2]) -
 				start=-1
 
 func guard_runs() -> Array[Rect2]:
-	match inventory.shield_item():
+	match inventory.shield_type(inventory.shield_item()):
 		"wooden_shield": return wooden_guard_runs
 		"shield": return shield_runs
 		_: return weak_guard_runs
@@ -1413,7 +1415,7 @@ func _receive(d: Devil) -> void:
 		var weak: bool = inventory.has_weak_guard()
 		var perfect := not weak and guard_age <= 0.22
 		var shield_item: String = inventory.shield_item()
-		var wooden := shield_item=="wooden_shield"
+		var wooden := inventory.shield_type(shield_item)=="wooden_shield"
 		# Capture this reticle before wear can destroy the equipped shield.
 		var impact_runs := guard_runs()
 		if not weak:

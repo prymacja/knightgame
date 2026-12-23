@@ -106,6 +106,7 @@ static func _divided_surcoat(project:Dictionary,shield_bounds:Rect2i) -> Diction
 		var cropped:=cell.get_region(shield_bounds)
 		split.cloth=_reduce(cropped,18,18)
 		split.breast=_reduce(cropped,18,14)
+		split.inventory_breast=_reduce(cropped,14,13)
 		return split
 	# An unknown old charge ID should never erase a saved emblem.
 	return {}
@@ -227,4 +228,5 @@ static func from_image(source: Image) -> Dictionary:
 				c.a = 1.
 			icon.set_pixel(x,y,c)
 	return {"dye":dye, "icon":ImageTexture.create_from_image(icon), "shield":_reduce(cropped,18,26),
-		"cloth":_reduce(cropped,18,18), "breast":_reduce(cropped,18,14)}
+		"cloth":_reduce(cropped,18,18), "breast":_reduce(cropped,18,14),
+		"inventory_shield":_reduce(cropped,22,25), "inventory_breast":_reduce(cropped,14,13)}
