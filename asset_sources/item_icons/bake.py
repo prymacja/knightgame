@@ -45,7 +45,7 @@ BAYER=((0,8,2,10),(12,4,14,6),(3,11,1,9),(15,7,13,5))
 
 class Icon:
     def __init__(self,id):
-        self.id=id; self.im=Image.new('RGBA',(SIZE,SIZE)); self.d=ImageDraw.Draw(self.im); self.s=int.from_bytes(hashlib.sha256(id.encode()).digest()[:4],'little')
+        self.id=id; self.im=Image.new('RGBA',(SIZE,SIZE)); self.d=ImageDraw.Draw(self.im); self.s=int.from_bytes(hashlib.sha256(id.encode()).digest()[:4],'little'); self.edge_exempt={}
     def poly(self,pts,col): self.d.polygon(pts,fill=col)
     def line(self,pts,col,w=1): self.d.line(pts,fill=col,width=w)
     def point(self,pt,col): self.d.point(pt,fill=col)
@@ -105,7 +105,7 @@ class Icon:
         for y in range(SIZE):
             for x in range(SIZE):
                 c=old.getpixel((x,y))
-                if not c[3]: continue
+                if not c[3] or self.edge_exempt.get((x,y))==c: continue
                 ns=[old.getpixel((x+dx,y+dy))[3] if 0<=x+dx<SIZE and 0<=y+dy<SIZE else 0 for dx,dy in [(-1,0),(1,0),(0,-1),(0,1)]]
                 # Fine stems, hafts and sparks shouldn't vanish.
                 if sum(n>0 for n in ns)<=1 or (not ns[0] and not ns[1]) or (not ns[2] and not ns[3]): continue
@@ -305,13 +305,33 @@ def bread(g,x,y,w=13,h=10):
     for i in (0,1):g.line([(x+3+i*3,y+1),(x+2+i*3,y+4)],BREAD[2]);g.point((x+3+i*3,y+4),BREAD[4])
     g.point((x+3,y+h-2),BREAD[1]);g.point((x+w-3,y+6),LINEN[2])
 
+def drumstick_bone(g,x,y):
+    # A battered exposed bone shaft. Uneven row spans, nicks and an
+    # oblique dull cut end feel like an old butchered joint, not a polished
+    # tooth or a pristine rounded cartoon knob. No loose single texels.
+    aged=ramp('2e281f 443e2e 6a6050 8d8372 a89e8d c1b59d')
+    rows=[(6,8),(5,8),(4,7),(4,7),(3,6),(2,6),(1,5),(1,5),(2,5),(2,4)]
+    for b,(left,right) in enumerate(rows):
+        for a in range(left,right+1):
+            # Coarse worn planes and very small, muted mineral flecks.
+            # The right side and uneven cut face retain brown-gray shadow.
+            tone=3 if a<=left+1 else 2
+            if (a,b) in [(5,3),(4,4),(3,5),(1,6),(2,7),(3,8)]: tone=4
+            if (a,b) in [(6,4),(4,6),(3,7),(5,8),(2,9)]: tone=1
+            if b==9 and a>2: tone=2
+            q=(x+a,y+b)
+            g.point(q,aged[tone])
+            # Keep these authored worn facets from a second outline pass;
+            # meat painted on top will still receive its normal ink finish.
+            g.edge_exempt[q]=g.im.getpixel(q)
+
 def drumstick(g,x=0,y=0):
     def p(a,b):return (x+a,y+b)
-    pts=[p(a,b) for a,b in [(4,12),(3,7),(6,3),(11,1),(15,3),(17,7),(16,12),(12,15),(8,15),(6,19),(7,21),(5,23),(2,23),(1,20),(2,18),(4,18),(6,14)]]
-    g.texture(pts,COOKED,1,4,grain=.1);g.texture([p(a,b) for a,b in [(6,14),(8,15),(6,19),(7,21),(5,23),(2,23),(1,20),(2,18),(4,18)]],BONE,1,5)
+    drumstick_bone(g,x+2,y+12)
+    pts=[p(a,b) for a,b in [(4,12),(3,7),(6,3),(11,1),(15,3),(17,7),(16,12),(12,15),(8,15),(6,14)]]
+    g.texture(pts,COOKED,1,4,grain=.1)
     g.texture([p(a,b) for a,b in [(5,7),(7,4),(11,3),(14,5),(15,8),(13,11),(9,13),(6,11)]],BREAD,1,4)
     for a,b in [(8,6),(12,5),(14,8),(9,10),(6,12),(12,13)]:g.point(p(a,b),COOKED[1]);g.point(p(a+1,b),COOKED[3]);
-    g.line([p(4,19),p(5,16),p(7,14)],BONE[4]);g.point(p(3,20),BONE[5]);g.point(p(5,22),BONE[2])
 
 def rations(g):
     # One composite ration: cheese wedge in front, rough cut bread behind,
@@ -630,12 +650,12 @@ def meat(g,cooked):
     # browned cooked planes and raw fat catches pale rose highlights.
     shell=COOKED if cooked else BLOOD
     face=COOKED if cooked else FLESH
-    g.texture([(5,23),(4,16),(8,10),(15,8),(21,5),(28,9),(30,16),(27,22),(22,25),(13,27)],shell,1,4,axis=(.55,.65),grain=.10)
-    g.texture([(7,17),(10,11),(16,10),(22,7),(27,11),(28,15),(23,19),(17,22),(9,22)],face,2,5,grain=.12)
-    g.poly([(4,21),(6,23),(3,25),(4,28),(2,30),(1,28),(2,26),(1,24),(2,22)],BONE[3]);g.line([(1,23),(3,24),(1,27)],BONE[5])
-    for a,b in [((9,13),(14,15)),((12,10),(17,12)),((14,16),(21,18)),((18,10),(24,12)),((21,16),(27,15))]:
+    drumstick_bone(g,3,19)
+    g.texture([(7,22),(4,16),(8,10),(15,8),(21,5),(26,9),(28,16),(25,22),(21,25),(13,26)],shell,1,4,axis=(.55,.65),grain=.10)
+    g.texture([(7,17),(10,11),(16,10),(21,7),(25,11),(26,15),(22,19),(17,22),(9,22)],face,2,5,grain=.12)
+    for a,b in [((9,13),(14,15)),((12,10),(17,12)),((14,16),(21,18)),((18,10),(24,12)),((21,16),(25,15))]:
         g.line([a,b],shell[1] if cooked else FLESH[4]);g.point((b[0],b[1]+1),shell[3] if cooked else BLOOD[2])
-    g.line([(8,25),(15,26),(22,24)],shell[2])
+    g.line([(9,23),(15,25),(21,24)],shell[2])
     if not cooked:
         g.line([(9,12),(12,11),(15,11)],FLESH[5]);g.line([(22,9),(25,10)],FLESH[5])
 

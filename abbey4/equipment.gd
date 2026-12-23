@@ -44,8 +44,20 @@ class ItemCell extends Panel:
 			draw_rect(bar,Color("44392e"))
 			draw_rect(Rect2(bar.position,Vector2(bar.size.x*condition_fraction,2)),Color("c2ab71") if condition_fraction>.35 else Color("ad6652"))
 		if quantity>0:
-			draw_string(get_theme_default_font(),Vector2(6,size.y-6),str(quantity),
-				HORIZONTAL_ALIGNMENT_LEFT,-1,15,GOLD)
+			# Food art has a pale bone in its lower-left corner; an overlapping
+			# count looks like clipped/broken pixels. The three food icons all
+			# leave the top-left corner transparent. No extra border or shrink.
+			draw_string(get_theme_default_font(),quantity_origin(),str(quantity),
+				HORIZONTAL_ALIGNMENT_LEFT,-1,quantity_font_size(),GOLD)
+
+	func _food_count() -> bool:
+		return item_id in ["food","rations","raw_meat","cooked_meat"]
+
+	func quantity_origin() -> Vector2:
+		return Vector2(5,14) if _food_count() else Vector2(6,size.y-6)
+
+	func quantity_font_size() -> int:
+		return 13 if _food_count() else 15
 
 var inventory: Gear
 var knight := preload("res://wardrobe.gd").new()
@@ -125,13 +137,14 @@ func _ready() -> void:
 	figure.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	window.add_child(figure)
 
-	_body_slot("under","Tunic",Vector2(19,80))
-	_body_slot("outer","Surcoat",Vector2(255,80))
-	_body_slot("head", "Head", Vector2(137, 91))
-	_body_slot("chest", "Chest", Vector2(137, 214))
+	_body_slot("under","Clothing",Vector2(19,80))
+	_body_slot("hood","Hood",Vector2(255,80))
+	_body_slot("head", "Head", Vector2(137, 80))
+	_body_slot("chest", "Chest", Vector2(137, 183))
 	_body_slot("right_arm", "Right arm", Vector2(19, 183))
 	_body_slot("left_arm", "Left arm", Vector2(255, 183))
 	_body_slot("padding","Padding",Vector2(19,285))
+	_body_slot("outer","Surcoat",Vector2(137,285))
 	_body_slot("mail_layer","Mail layer",Vector2(255,285))
 	protection_label = _label(window, "", Vector2(25, 389), MUTED, 15)
 	_label(window, "Equipped accessories", Vector2(25, 423), GOLD, 18)

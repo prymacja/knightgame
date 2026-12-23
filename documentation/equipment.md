@@ -23,6 +23,8 @@ The body slots show larger square icons than the accessory and backpack grids; a
 
 New Game Demo runs start with a full torch and surcoat in the backpack in addition to the existing loadout. These gifts are granted once; loading an old run does not grant them again. Bonus chest and destructible equipment enters the usual inventory; duplicates of unique items convert to half-price gold.
 
+The Clothing slot also supports the six new non-protective garments, including a cassock, three hoodless habit colors, bishop's vestments and tattered robes. The mitre is an independently equipped head item. A dedicated Hood layer supports raised/folded dyeable shoulder cowls independently of other clothing and supports coifs or helmets, but not leather caps. The original dyeable tunic remains. See [the garment construction and references](clothing.md).
+
 ## Equipment condition
 
 Condition is tracked per unique gear ID, persists through slot changes, and is saved with each expedition. Older saves start at full condition. Hovering over an item shows its condition/remaining fuel or sharpness, and a small native bar shows the remaining fraction. Zero-condition armor and shields stay in the inventory but cannot protect or block until repaired.

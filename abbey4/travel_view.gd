@@ -56,7 +56,6 @@ func _ready() -> void:
 	view_theme.default_font_size = 19
 	view_theme.set_color("font_color", "Label", TEXT)
 	theme = view_theme
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if mode == "shop":
 		_build_shop()
 		return

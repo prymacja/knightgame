@@ -521,9 +521,9 @@ func _enemy_killed(foe:Devil,axis:Vector2)->void:
 	# this floor are handled above. Unregistered test actors retain base behavior.
 	super._enemy_killed(foe,axis)
 
-func spawn_random(sprite:="")->String:
+func spawn_random(sprite:="",at_player:=false)->String:
 	var before:=enemies.size()
-	var info:=super.spawn_random(sprite)
+	var info:=super.spawn_random(sprite,at_player)
 	if enemies.size()>before:
 		var foe:Devil=enemies[-1]
 		var id:String="debug_foe_%d"%int(floor_state.enemy_spawn_serial)
@@ -534,6 +534,7 @@ func spawn_random(sprite:="")->String:
 		floor_state.spawned_enemies.append(source)
 		enemy_source_by_id[id]=source
 		actor_by_id[id]=foe
+		if at_player and not expedition.checkpoint(): return "%s; save failed."%info
 	return info
 
 func loot_marker_records()->Array:

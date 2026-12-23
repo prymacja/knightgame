@@ -112,6 +112,7 @@ static func restore_inventory(inventory, data: Dictionary) -> void:
 		inventory.body.get_or_add("outer","")
 		inventory.body.get_or_add("padding","")
 		inventory.body.get_or_add("mail_layer","")
+		inventory.body.get_or_add("hood","")
 		inventory.accessories.assign(data.get("accessories",[]))
 		inventory.backpack.assign(data.get("backpack",[]))
 		for slot in ["head","chest","right_arm","left_arm"]: inventory.body.get_or_add(slot,"")

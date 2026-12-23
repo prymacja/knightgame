@@ -78,7 +78,6 @@ func open_destination(target: String, duel := false, endless := false) -> void:
 		active.queue_free()
 		active = null
 	destination = target
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	match target:
 		"":
 			tuning.show_startup()

@@ -5,6 +5,9 @@ config/name="Lord's Will — 2D Demo"
 run/main_scene="res://game_flow.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 
+[autoload]
+GamePointer="*res://game_pointer.gd"
+
 [display]
 window/size/viewport_width=1280
 window/size/viewport_height=720

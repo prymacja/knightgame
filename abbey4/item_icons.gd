@@ -18,10 +18,12 @@ const IDS := [
 # "fuel" is the existing legacy oil save key; both label paths use one oil art.
 const ALIASES := {"oil":"fuel","rations":"food","plain_shield":"shield","plain_wooden_shield":"wooden_shield","plain_surcoat":"surcoat"}
 const Heraldry = preload("res://heraldry.gd")
+const Garments = preload("res://garment_art.gd")
 var icons: Dictionary = {}
 
 var crest := ""
 var cloth := Color("68735b")
+var hood_color:=Color("625040")
 var configured := false
 var dynamic_icons: Dictionary = {}
 var design_key := 0
@@ -30,18 +32,27 @@ func configure(style: Dictionary) -> void:
 	var next_crest := str(style.get("crest",""))
 	if Heraldry.resolve(next_crest)!=next_crest: next_crest=""
 	var next_cloth: Color = style.get("cloth",Color("68735b"))
+	var next_hood: Color=style.get("hood_color",Color("625040"))
 	var next_key := 0
 	if not next_crest.is_empty():
 		next_key = hash(Heraldry.design(next_crest).inventory_shield.get_data())
-	if next_crest!=crest or next_cloth!=cloth or next_key!=design_key or not configured:
+	if next_crest!=crest or next_cloth!=cloth or next_hood!=hood_color or next_key!=design_key or not configured:
 		dynamic_icons.clear()
 	crest=next_crest
 	cloth=next_cloth
+	hood_color=next_hood
 	design_key=next_key
 	configured=true
 
 func icon(item: String) -> Texture2D:
 	if item.is_empty(): return null
+	if item in ["hood_up","hood_down"]:
+		if not dynamic_icons.has(item):
+			dynamic_icons[item]=ImageTexture.create_from_image(Garments.hood_icon(hood_color,item=="hood_down"))
+		return dynamic_icons[item]
+	if Garments.special(item) or item=="mitre":
+		if not icons.has(item): icons[item]=ImageTexture.create_from_image(Garments.icon_image(item))
+		return icons[item]
 	var heraldic_shield := item in ["shield","wooden_shield"] and configured and not crest.is_empty()
 	var coat := item=="plain_surcoat" or (item=="surcoat" and configured)
 	if heraldic_shield or coat:

@@ -2,8 +2,25 @@ extends RefCounted
 
 signal changed
 
+const GARMENTS := ["cassock","habit_black","habit_brown","habit_white","bishop_vestments","tattered_robes"]
+# Saved test-era variants remain equippable and owned; new robe stock is hoodless.
+const LEGACY_GARMENTS := ["habit_black_down","habit_brown_down","habit_white_down"]
+const HOODS := ["hood_up","hood_down"]
+const DEFAULT_HOOD_COLOR:=Color("625040")
 const ITEMS := {
 	"tunic": {"label": "Belted tunic", "slot": "under", "price": 3, "description": "Long sleeves, leather boots and belt."},
+	"cassock": {"label":"Priestly cassock","slot":"under","price":4,"description":"Black cassock with a cross pendant."},
+	"habit_black": {"label":"Monk's habit (black)","slot":"under","price":3,"description":"Black wool habit with knotted cord."},
+	"habit_brown": {"label":"Monk's habit (brown)","slot":"under","price":3,"description":"Brown wool habit with knotted cord."},
+	"habit_white": {"label":"Monk's habit (white)","slot":"under","price":3,"description":"Undyed wool habit with knotted cord."},
+	"bishop_vestments": {"label":"Bishop's vestments","slot":"under","price":9,"description":"Embroidered chasuble over a linen alb."},
+	"tattered_robes": {"label":"Tattered robes","slot":"under","price":1,"description":"Worn patched cloth bound with a rope."},
+	"habit_black_down": {"label":"Black habit (legacy)","slot":"under","price":3,"description":"Black wool habit with knotted cord."},
+	"habit_brown_down": {"label":"Brown habit (legacy)","slot":"under","price":3,"description":"Brown wool habit with knotted cord."},
+	"habit_white_down": {"label":"White habit (legacy)","slot":"under","price":3,"description":"Undyed wool habit with knotted cord."},
+	"mitre": {"label":"Bishop's mitre","slot":"head","price":4,"description":"White episcopal mitre with orphrey and lappets."},
+	"hood_up": {"label":"Cloth hood (raised)","slot":"hood","price":3,"description":"Separate raised hood and shoulder cape."},
+	"hood_down": {"label":"Cloth hood (folded)","slot":"hood","price":3,"description":"Separate lowered hood and shoulder cape."},
 	"gambeson": {"label": "Gambeson", "slot": "chest", "price": 5, "description": "Sleeveless quilted padding.", "protection": 0.15},
 	"mail": {"label": "Chainmail", "slot": "chest", "price": 7, "description": "Linked rings over the torso.", "protection": 0.24},
 	"plain_surcoat": {"label": "Plain surcoat", "slot": "outer", "price": 3, "description": "Unmarked single-color outer layer."},
@@ -65,11 +82,11 @@ const MAX_STACK := 999999
 const LOCKED := ["greatsword"]
 const SHIELDS := ["shield","wooden_shield","plain_shield","plain_wooden_shield","buckler"]
 const HANDS := ["","sword","spear","mace","torch","lantern","shield","wooden_shield","plain_shield","plain_wooden_shield","buckler"]
-const RETIRED := ["greatsword","copper_ring"]
-const SHOP_STOCK := ["reinforced_helm", "reinforced_cuirass", "sword","shield","helmet","chestplate","tunic","gambeson","mail","surcoat","cap","coif","nasal","lantern","spear","mace","wooden_shield","buckler","plain_shield","plain_wooden_shield","plain_surcoat"]
+const RETIRED := ["greatsword","copper_ring"]+LEGACY_GARMENTS
+const SHOP_STOCK := ["reinforced_helm", "reinforced_cuirass", "sword","shield","helmet","chestplate","tunic","gambeson","mail","surcoat","cap","coif","nasal","lantern","spear","mace","wooden_shield","buckler","plain_shield","plain_wooden_shield","plain_surcoat","mitre"]+GARMENTS+HOODS
 
 var body: Dictionary[String, String] = {
-	"under":"", "outer":"", "padding":"", "mail_layer":"", "head": "helmet", "chest": "chestplate", "right_arm": "sword", "left_arm": "shield"
+	"under":"", "outer":"", "padding":"", "mail_layer":"", "hood":"", "head": "helmet", "chest": "chestplate", "right_arm": "sword", "left_arm": "shield"
 }
 # One unique active item per catalogue ID, plus spare full torches. A
 # condition follows the item through equipment moves, not its body slot.
@@ -97,16 +114,18 @@ var appearance := {}
 func equip_studio(look: Dictionary) -> bool:
 	var next := body.duplicate()
 	next.head=look.head
+	next.hood=str(look.get("hood",body.get("hood","")))
 	next.chest=look.chest
 	# Studio chooses the visible chest piece; retain separately equipped
 	# underlying layers unless the chosen item is itself that layer.
 	if next.chest==next.padding: next.padding=""
 	if next.chest==next.mail_layer: next.mail_layer=""
-	next.under="tunic" if look.tunic else ""
+	var garment:=str(look.get("garment",""))
+	next.under=garment if garment in GARMENTS+LEGACY_GARMENTS else ("tunic" if look.tunic else "")
 	next.outer=("plain_surcoat" if look.get("plain_surcoat",false) else "surcoat") if look.surcoat else ""
 	next.right_arm=look.right_arm
 	next.left_arm=look.left_arm
-	if not legal_hands(next.right_arm,next.left_arm,"lantern" in accessories): return false
+	if not legal_hands(next.right_arm,next.left_arm,"lantern" in accessories) or not legal_headwear(next.head,next.hood): return false
 	for slot in next:
 		if next[slot]!="" and not _accepts(next[slot],slot): return false
 	for i in backpack.size():
@@ -117,6 +136,7 @@ func equip_studio(look: Dictionary) -> bool:
 	body.assign(next)
 	for key in ["skin","hair","beard","hair_color","beard_color","cloth","padding","steel"]:
 		appearance[key]=look[key]
+	appearance.hood_color=look.get("hood_color",appearance.get("hood_color",DEFAULT_HOOD_COLOR))
 	return true
 
 # Empty hands and single items are valid. A full two-hand loadout
@@ -128,16 +148,25 @@ static func legal_hands(right: String, left: String, mounted := false) -> bool:
 	if right.is_empty() or left.is_empty(): return true
 	return (right in WEAPON_HANDS and (left in SHIELDS or left in HAND_LIGHTS)) or (left in WEAPON_HANDS and (right in SHIELDS or right in HAND_LIGHTS)) or (right=="torch" and left in SHIELDS) or (left=="torch" and right in SHIELDS)
 
+static func legal_headwear(head:String,hood:String)->bool:
+	return hood.is_empty() or (hood in HOODS and head!="cap")
+
 func legal_loadout() -> bool:
-	return legal_hands(body.right_arm,body.left_arm,"lantern" in accessories)
+	return legal_hands(body.right_arm,body.left_arm,"lantern" in accessories) and legal_headwear(body.head,body.get("hood",""))
 
 # Preserve every distinct old item and its condition. Prefer the already
 # mounted light, then a weapon, then the right hand when both conflict.
 func normalize_hand_loadout() -> void:
+	body.get_or_add("hood","")
+	if body.hood!="" and not body.hood in HOODS:
+		_stow_hand("hood")
+	# Resolve malformed/older saves without deleting either physical item.
+	if not legal_headwear(body.head,body.hood):
+		_stow_hand("head")
 	# Older programmatic callers could create a synthetic "hand" key.
 	# Stow its contents rather than treating an invisible slot as equipped.
 	for slot: String in body.keys():
-		if slot in ["under","outer","padding","mail_layer","head","chest","right_arm","left_arm"]: continue
+		if slot in ["under","outer","padding","mail_layer","hood","head","chest","right_arm","left_arm"]: continue
 		var id: String=body[slot]
 		body.erase(slot)
 		if id=="torch" and owns(id): torch_reserve=mini(MAX_STACK-1,torch_reserve+1)
@@ -146,7 +175,7 @@ func normalize_hand_loadout() -> void:
 		if body[slot]=="": continue
 		if not _accepts(body[slot],slot) or ("lantern" in accessories and body[slot] in HAND_LIGHTS):
 			_stow_hand(slot)
-	if not legal_loadout():
+	if not legal_hands(body.right_arm,body.left_arm,"lantern" in accessories):
 		if body.left_arm in WEAPON_HANDS and body.right_arm not in WEAPON_HANDS: _stow_hand("right_arm")
 		else: _stow_hand("left_arm")
 
@@ -514,7 +543,13 @@ func can_move_to(item_id: String, destination: String, index: int) -> bool:
 			# The final loadout always contains only one light.
 			if next_right=="torch": next_right=""
 			if next_left=="torch": next_left=""
-	return legal_hands(next_right,next_left,mounted)
+	var next_head:String=body.head
+	var next_hood:String=body.get("hood","")
+	if source=="head": next_head=swapped
+	if source=="hood": next_hood=swapped
+	if destination=="head": next_head=item_id
+	if destination=="hood": next_hood=item_id
+	return legal_hands(next_right,next_left,mounted) and legal_headwear(next_head,next_hood)
 
 func move_to(item_id: String, destination: String, index: int) -> bool:
 	if not can_move_to(item_id,destination,index):

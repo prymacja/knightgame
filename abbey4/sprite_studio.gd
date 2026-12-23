@@ -53,13 +53,22 @@ func choice(parent: Control,words: String,key: String,values: Array,names: Array
 	box.add_child(select)
 	for i in values.size():
 		select.add_item(names[i] if names.size() else Gear.ITEMS[values[i]].label if Gear.ITEMS.has(values[i]) else "None")
-	select.select(values.find(model.look[key]))
+	select.select(values.find(("tunic" if model.look.tunic else "") if key=="garment" and model.look.garment.is_empty() else model.look[key]))
 	options[key]=select
 	select.item_selected.connect(func(i):
 		if key in ["right_arm","left_arm"] and model.get("lantern_mounted")==true and values[i] in Gear.HAND_LIGHTS:
 			select.select(values.find(model.look[key]))
 			return
 		model.look[key]=values[i]
+		if key=="garment":
+			model.look.tunic=values[i]!=""
+			if values[i]=="tunic": model.look.garment=""
+		if key=="hood" and model.look.hood!="" and model.look.head=="cap":
+			model.look.head=""
+			options.head.select(0)
+		elif key=="head" and model.look.head=="cap" and model.look.hood!="":
+			model.look.hood=""
+			options.hood.select(0)
 		if key in ["right_arm","left_arm"] and values[i]!="":
 			var other := "left_arm" if key=="right_arm" else "right_arm"
 			if not Gear.legal_hands(model.look.right_arm,model.look.left_arm,model.get("lantern_mounted")==true):
@@ -121,6 +130,8 @@ func _ready() -> void:
 	color_row(left,"Hair color","hair_color",Rig.BASIC_SWATCHES.hair_color)
 	choice(left,"Beard","beard",[false,true],["Shaved","Full"])
 	color_row(left,"Beard color","beard_color",Rig.BASIC_SWATCHES.beard_color)
+	choice(left,"Hood","hood",[""]+Gear.HOODS)
+	color_row(left,"Hood dye","hood_color",Rig.BASIC_SWATCHES.hood_color)
 	left.add_child(HSeparator.new())
 	label(left,"II    /    Motion",20,GOLD)
 	var clips:=OptionButton.new()
@@ -156,9 +167,11 @@ func _ready() -> void:
 	scrub.value_changed.connect(func(value): clock=value;playing=false;pause.text="Play")
 	center.add_child(scrub)
 	label(right,"III    /    Clothing and armor",20,GOLD)
-	choice(right,"Head","head",["","cap","coif","helmet","nasal","reinforced_helm"])
-	choice(right,"Base","tunic",[false,true],["Loincloth","Tunic and boots"])
-	color_row(right,"Tunic","cloth",Rig.BASIC_SWATCHES.cloth)
+	choice(right,"Head","head",["","cap","coif","helmet","nasal","reinforced_helm","mitre"])
+	var garments:Array=Gear.GARMENTS.duplicate()
+	if model.look.garment in Gear.LEGACY_GARMENTS: garments.append(model.look.garment)
+	choice(right,"Base","garment",["","tunic"]+garments,["Loincloth","Tunic and boots"]+garments.map(func(id):return Gear.ITEMS[id].label))
+	color_row(right,"Tunic dye","cloth",Rig.BASIC_SWATCHES.cloth)
 	choice(right,"Armor","chest",["","gambeson","mail","chestplate","reinforced_cuirass"])
 	color_row(right,"Gambeson","padding",Rig.BASIC_SWATCHES.padding)
 	color_row(right,"Plate","steel",Rig.BASIC_SWATCHES.steel)

@@ -73,6 +73,32 @@ func test()->void:
 				if p.a!=q.a: aligned=false
 				if p!=q: colors_differ=true
 		check(aligned and colors_differ,pair[0]+" and "+pair[1]+" share silhouette but distinct pigment")
+	# All three food icons have a rough, weathered shaft separated
+	# from the atlas boundary, a blunt cut and no pristine white end.
+	for id in ["food","raw_meat","cooked_meat"]:
+		var food:=catalog.icon(id).get_image()
+		var base_x:=4
+		var bottom_y:=27 if id=="food" else 28
+		var bottom:=0
+		var support:=0
+		var side_cap:=0
+		var dim:=true
+		for x in range(base_x,base_x+8):
+			var pigment:=food.get_pixel(x,bottom_y)
+			if pigment.a==1.:
+				bottom+=1
+				if food.get_pixel(x,bottom_y-1).a==1.: support+=1
+				if pigment.get_luminance()>.5: dim=false
+		for y in range(bottom_y-3,bottom_y-1):
+			if food.get_pixel(base_x,y).a==1.: side_cap+=1
+		var clear:=true
+		for y in range(bottom_y-5,32):
+			for x in range(3):
+				if food.get_pixel(x,y).a>0.: clear=false
+		for y in range(bottom_y+1,32):
+			for x in range(13):
+				if food.get_pixel(x,y).a>0.: clear=false
+		check(bottom==3 and support==3 and side_cap==2 and dim and clear,id+" inset coarse bone, dim blunt end and clear margins")
 	check(catalog.icon("gold")!=null and not Gear.ITEMS.has("gold") and not Gear.PROVISIONS.has("gold"),"gold coin-pile art is display-only, not an inventory item")
 	# The mace's compact head is confined to the terminal ten native rows.
 	# This guards against regressing to a large fantasy ball on a stubby haft.
@@ -121,6 +147,38 @@ func test()->void:
 		check(displayed.has(id),id+" displayed in actual Equipment")
 	equipment.close()
 	equipment.queue_free()
+	await process_frame
+	# Real inventory cells with 1 and multiple items, and actual count
+	# positions. The quantity glyph ends well above every bone tip.
+	var food_gear:=Gear.new()
+	food_gear.add_to_backpack("raw_meat",2)
+	food_gear.add_to_backpack("cooked_meat",1)
+	var food_menu=preload("res://equipment.gd").new()
+	root.add_child(food_menu)
+	food_menu.open(food_gear,false,{"food":3})
+	await process_frame
+	var food_counts:=0
+	for cell in food_menu.grid_cells:
+		if cell.item_id not in ["food","raw_meat","cooked_meat"]: continue
+		var expected:int={"raw_meat":2,"cooked_meat":1,"food":3}[cell.item_id]
+		check(cell.quantity==expected,cell.item_id+" real counted stack")
+		var icon_area:Rect2=cell.icon_rect()
+		var bone_top:=icon_area.position.y+icon_area.size.y*17./32.
+		check(cell.quantity_origin().y+4<bone_top,cell.item_id+" quantity text cannot touch the bone")
+		var font:Font=cell.get_theme_default_font()
+		var width:=font.get_string_size(str(cell.quantity),HORIZONTAL_ALIGNMENT_LEFT,-1,cell.quantity_font_size()).x
+		check(cell.quantity_origin().x+width<cell.size.x,cell.item_id+" quantity fits within the actual slot")
+		check(cell.condition_fraction<0.,cell.item_id+" no condition bar on food")
+		food_counts+=1
+	check(food_counts==3,"all three food stacks shown in Equipment")
+	if "--food-preview" in OS.get_cmdline_user_args() and DisplayServer.get_name()!="headless":
+		await RenderingServer.frame_post_draw
+		var screenshot:=root.get_texture().get_image()
+		var path:=OS.get_environment("TEMP").path_join("food-icons-equipment.png")
+		check(screenshot.save_png(path)==OK,"finished Equipment food screenshot")
+		print("FOOD EQUIPMENT CAPTURE ",path)
+	food_menu.close()
+	food_menu.queue_free()
 	await process_frame
 	print("Inventory art audit: ",checks," checks; ",failures," failures")
 	quit(failures)

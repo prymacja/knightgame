@@ -297,6 +297,10 @@ func pose(clip: String,f: int,side: int) -> void:
 	var t := clampf((f-3.)/6.,0.,1.)
 	var crouch := (.65 if guard else 0.)+reach*.86
 	var rise := 3.*crouch+absf(gait)*.85+fallen*12.
+	# The rear head sits at a fractional y offset; the ordinary .85-pixel
+	# rise never crosses a native pixel boundary there. A small additional
+	# whole-body rise makes the walking bob visible without detaching the head.
+	if modular and walk and side==12: rise+=absf(gait)*.7
 	var weight := -wind*1.6+reach*(4. if clip=="Jab" else 2.)
 	var hip := Vector2(0,-16.+rise)+fore*weight*.46
 	var torso := hip+Vector2(0,-9.)+fore*(weight+(.9 if guard else 0.)-fallen*12.)

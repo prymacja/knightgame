@@ -18,8 +18,6 @@ var markers := Node2D.new()
 var loot_cues := Node2D.new()
 var loot_preview_layer := Node2D.new()
 var action_hint_layer:=Node2D.new()
-var pointer_layer:=CanvasLayer.new()
-var pointer_reticle:=Node2D.new()
 var loot_art := ItemArt.new()
 var loot_prompt:Dictionary={}
 # Cache only the visible preview. The current prompt remains authoritative
@@ -37,7 +35,6 @@ var guard_display_item := ""
 var guard_fill := 1.
 
 func _process(delta: float) -> void:
-	pointer_reticle.queue_redraw()
 	if game.has_method("loot_markers"):
 		loot_cues.queue_redraw()
 		loot_prompt=game.interaction_prompt()
@@ -97,14 +94,9 @@ func _ready() -> void:
 	add_child(loot_preview_layer)
 	action_hint_layer.draw.connect(_draw_action_hint)
 	add_child(action_hint_layer)
-	# The pointer belongs to the actual game viewport, never the lit/crop frame.
-	# This leaves all in-world attack and guard cues unchanged, but elevates the
-	# mouse pointer above loot, HUD, and the optional screen grading layer.
-	pointer_layer.layer=1000
-	pointer_reticle.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
-	pointer_reticle.draw.connect(_draw_pointer)
-	pointer_layer.add_child(pointer_reticle)
-	game.add_child(pointer_layer)
+	# Register the active floor's native pixel size/style with the persistent pointer.
+	var pointer:=get_tree().root.get_node_or_null("GamePointer")
+	if pointer!=null: pointer.call("bind_game",game)
 
 var cues: SubViewport
 
@@ -193,26 +185,6 @@ func _draw_markers(target: Node2D) -> void:
 				var ink := PARCHMENT if r2>=4 and r2<=5 else DARK
 				target.draw_rect(Rect2(marker+Vector2(x,y),Vector2.ONE),Color(ink,opacity))
 
-func pointer_is_visible()->bool:
-	return Input.mouse_mode==Input.MOUSE_MODE_HIDDEN and game.mouse_in_window and not game.paused
-
-func _draw_pointer()->void:
-	if not pointer_is_visible(): return
-	var target:=pointer_reticle
-	var cell:=maxf(2.,roundf(float(game.LIGHT_CELL)*game.VIEW.x*2./game.view_size.x))
-	# Centre the native pixel design exactly on the actual root input point.
-	target.draw_set_transform((Vector2(game.pointer)-Vector2.ONE*cell*.5).round(),0.,Vector2.ONE*cell)
-	if game.arena_style!="Default":
-		style_hud.aim(target,game.arena_style,Vector2.ZERO,1.,true)
-	else:
-		for y in range(-4,5):
-			for x in range(-4,5):
-				var d:=absi(x)+absi(y)
-				if d<=4:
-					var ink:=GOLD if d==0 else (PARCHMENT if d==3 else DARK)
-					target.draw_rect(Rect2(Vector2(x,y),Vector2.ONE),ink)
-	target.draw_set_transform(Vector2.ZERO)
-
 func _draw_action_hint()->void:
 	if game.paused or game.hp<=0 or game.phase in [game.Phase.DEAD,game.Phase.WON]: return
 	if not loot_prompt.is_empty():
@@ -221,7 +193,7 @@ func _draw_action_hint()->void:
 func _draw_loot_markers(target:Node2D)->void:
 	if game.paused or game.phase in [game.Phase.DEAD,game.Phase.WON] or not game.has_method("loot_markers"):
 		return
-	for marker:Dictionary in game.loot_markers(Rect2(game.camera,game.view_size).grow(18.)):
+	for marker:Dictionary in game.loot_markers(Rect2(game.camera,game.view_size).grow(76.)):
 		_draw_loot_marker(target,_native(marker.position).floor(),marker.rare,marker.opacity)
 
 func _draw_loot_marker(target:Node2D,at:Vector2,rare:bool,opacity:float)->void:
@@ -229,7 +201,7 @@ func _draw_loot_marker(target:Node2D,at:Vector2,rare:bool,opacity:float)->void:
 	var radius:=lerpf(3.,5.,pulse)
 	var ink:=Color("d96245") if rare else Color("ddb65c")
 	var shadow:=Color("382013")
-	var height:=roundi(lerpf(8.,11.,pulse))
+	var height:=roundi(lerpf(34.,37.,pulse)) # 68-74 world units, roughly knight height
 	# Snap every stroke to a single native cell. The vertical stem overrides
 	# the ring instead of double-painting its pixels (which would blend two
 	# 25%-opaque pixels at the join and make it incorrectly bright).

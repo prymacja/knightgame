@@ -1,6 +1,7 @@
 extends "res://iron_rig.gd"
 
 const Heraldry = preload("res://heraldry.gd")
+const GarmentArt = preload("res://garment_art.gd")
 const SKIN := [Color("c19d81"),Color("986747"),Color("644334")]
 const LIGHTS := ["torch","lantern"]
 const HEATERS := ["shield","wooden_shield","plain_shield","plain_wooden_shield"]
@@ -11,12 +12,13 @@ const BASIC_SWATCHES := {
 	"hair_color":["211d1a","664332","a18255","aaa59a"],
 	"beard_color":["211d1a","664332","a18255","aaa59a"],
 	"cloth":["7a3731","575e41","445667","ad9160"],
+	"hood_color":["292824","625040","b8af97","6d3932","485441"],
 	"padding":["b8a37e","89563e","727661","69605d"],
 	"steel":["c5c6c1","969692","626562","393c3f"],
 }
 const DEFAULT := {
 	"skin":0,"hair":true,"beard":true,"hair_color":Color("50392b"),"beard_color":Color("50392b"),
-	"tunic":false,"cloth":Color("68735b"),"padding":Color("b8a37e"),"steel":Color("969692"),
+	"tunic":false,"garment":"","hood":"","hood_color":Color("625040"),"cloth":Color("68735b"),"padding":Color("b8a37e"),"steel":Color("969692"),
 	"chest":"chestplate","head":"helmet","surcoat":false,
 	"right_arm":"sword","left_arm":"shield","raise":0,"crest":"","plain_wooden_shield":false,"plain_surcoat":false
 }
@@ -62,6 +64,11 @@ var art: ImageTexture
 var spec: ImageTexture
 var pixels := Image.create_empty(144,162,false,Image.FORMAT_RGBA8)
 var relief := pixels.duplicate()
+# Native shoulder-cape coverage for the resting foreground sleeve. Only
+# this upper arm cloth/pauldron is clipped; forearms, hands and weapons
+# keep the established draw order and active strikes can cross the cape.
+var hood_overlap:=Image.create_empty(144,162,false,Image.FORMAT_RGBA8)
+var hood_blocks_upper:=false
 # Crest texels are the sole half-size pixels. Store only painted cells
 # alongside their part so a later glove, weapon or beard can cover them.
 var detail:=Image.create_empty(288,324,false,Image.FORMAT_RGBA8)
@@ -225,7 +232,11 @@ func equip(body: Dictionary,accessories: Array = []) -> void:
 		if look.chest=="": look.chest=body.get("padding","")
 	elif look.chest=="gambeson" and body.get("mail_layer","")!="":
 		look.chest=body.mail_layer
-	look.tunic=body.get("under","")=="tunic"
+	var garment:=str(body.get("under",""))
+	look.garment=garment if GarmentArt.special(garment) else ""
+	look.tunic=garment=="tunic" or not look.garment.is_empty()
+	look.hood=str(body.get("hood",""))
+	if look.head=="cap": look.hood=""
 	look.surcoat=body.get("outer","") in ["surcoat","plain_surcoat"]
 	look.plain_surcoat=body.get("outer","")=="plain_surcoat"
 
@@ -482,6 +493,10 @@ func coat(kind: String) -> void:
 			else:
 				if y>11 and (x+5)%4==1: tone-=1
 				if y==17: tone+=1
+			# Plain wool folds are softly shaded, not cut by a black panel.
+			# Keep the dyed textile hue on both edges (also after mirroring).
+			if kind in ["tunic","hem"]:
+				tone=clampi(tone,3,6)
 			var code: String="knstmplh"[clampi(tone,0,6)]
 			var cloth_dye:=base
 			if not split.is_empty():
@@ -538,6 +553,10 @@ func head() -> void:
 	var rear: bool=j.fore.y<-.5
 	var profile: bool=absf(j.fore.x)>.95
 	var kind: String=look.head
+	var raised_hood:bool=look.hood=="hood_up" and kind!="cap"
+	var under_helmet:bool=raised_hood and kind in ["helmet","reinforced_helm","nasal","mitre"]
+	if under_helmet:
+		part("hood behind "+kind+look.hood_color.to_html(),func():GarmentArt.hood_head(sheet,surface,origin,j,look.hood_color))
 	if kind in ["helmet","reinforced_helm"]:
 		var helm:=BACK if rear else PROFILE if profile else QUARTER if absf(j.fore.x)>.2 else HELM
 		part("bucket",func():stamp(n,helm,flip))
@@ -549,7 +568,7 @@ func head() -> void:
 			stroke(n+Vector2(-2*flip,-1),n+Vector2(-2*flip,1),"t",2)
 			pixel(n+Vector2(3*flip,1),"p")
 		,SKIN[look.skin],true)
-	if kind in ["","cap","nasal"] and look.hair:
+	if kind in ["","cap","nasal","mitre"] and look.hair:
 		part("hair"+kind,func():
 			# Capped hair starts at the first scanline below the brow band.
 			if kind!="":
@@ -582,6 +601,24 @@ func head() -> void:
 			if profile:
 				stamp(n+Vector2(-2*flip,1),["tmt","sts","tst","sns","nsn"],flip)
 			)
+
+	# A mitre has its own head slot and can be worn with any clothing.
+	if kind=="mitre":
+		part("mitre",func():GarmentArt.headcover(sheet,surface,origin,j,"mitre"))
+	if raised_hood and not under_helmet:
+		part("hood opening "+kind+look.hood_color.to_html(),func():GarmentArt.hood_head(sheet,surface,origin,j,look.hood_color))
+
+func garment_limb(a:Vector2,b:Vector2,far:bool,plate:bool,lower:bool)->void:
+	if not plate and look.chest not in ["gambeson","mail"] and GarmentArt.special(look.garment):
+		GarmentArt.sleeve(sheet,surface,origin,a,b,look.garment,far,lower,j.torso.x)
+	else:
+		limb(a,b,far)
+
+func garment_hem()->void:
+	if GarmentArt.special(look.garment):
+		part("garment hem "+look.garment,func():GarmentArt.body(sheet,surface,origin,j,look.garment,true))
+	else:
+		part("hem",func():coat("hem"),look.cloth,true)
 
 const REST_FLAME:=Vector2(1,-12)
 
@@ -1155,6 +1192,10 @@ func fixed_carry_axis(item:String,fore:Vector2,sword_axis:Vector2) -> Vector2:
 	var direction:=sword_axis.normalized()
 	if item=="spear" and fore.y<-.3:
 		direction=Vector2(.10,-1.).normalized() if absf(fore.x)<.01 else fore.normalized()
+	elif item=="spear" and fore.x<-.95:
+		# Right-hand W (mirrored left-hand E) turns smoothly between SW
+		# and NW rather than holding the profile shaft steeply downwards.
+		direction=Vector2(-1.,.18).normalized()
 	# held() applies the existing weapon multiplier. Keep the actual
 	# grip-to-tip and grip-to-butt lengths constant, not just the atlas
 	# vector before that multiplier.
@@ -1423,22 +1464,36 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 		elif lantern_lit: wicks.append(wick)
 	var skin: Color=SKIN[look.skin]
 	var sleeve: Color=look.cloth if look.tunic else skin
-	var name:="arm%s%s%s%s%s" % [side,raised,cover_pose,item,front]
+	if look.chest=="gambeson": sleeve=look.padding
+	elif look.chest=="mail": sleeve=look.steel.darkened(.28)
+	var name:="arm%s%s%s%s%s" % [side,raised,cover_pose,item,front]+str(look.garment)+str(look.chest)+str(look.hood)
 	# Reflected NE shares canonical indices with ordinary NW. Keep the
 	# adjusted NW elbow/grip parts separate when handedness is swapped.
 	if northwest_heater(): name+="nw"
 	var steel: Color=look.steel/Color("969692")
 	# A sleeveless surcoat overlaps the sleeve seam. Only a lifted
 	# forearm or an active strike crosses back over the fabric.
-	var split: bool=front and look.surcoat and not plate
+	var split: bool=front and look.surcoat and not plate and not primary_sleeve_front(side)
 	var lifted: bool=raised or j.guard or j.cut
+	# The near sleeve is wholly in front of the sleeveless garment in
+	# profile and rear-diagonal canonical east; don't paint it twice.
+	if undercoat and not split:
+		depth_layer=BODY_LAYER
+		return
 	if not split or undercoat:
 		part("upper"+name+str(plate),func():
-			limb(start,elbow,not front)
+			garment_limb(start,elbow,not front,plate,false)
 			if plate: stamp(start,PAULDRON,j.flip,1.,side!=j.near)
+			if hood_blocks_upper and front and not raised and not lifted and not undercoat:
+				var area:=sheet.get_used_rect().intersection(hood_overlap.get_used_rect())
+				for y in range(area.position.y,area.end.y):
+					for x in range(area.position.x,area.end.x):
+						if hood_overlap.get_pixel(x,y).a>0.:
+							sheet.set_pixel(x,y,Color.TRANSPARENT)
+							surface.set_pixel(x,y,Color.TRANSPARENT)
 			,steel if plate else sleeve,not plate)
 	if not split or undercoat!=lifted:
-		part("lower"+name+str(plate),func():limb(elbow,grip,not front),steel if plate else sleeve,not plate)
+		part("lower"+name+str(plate),func():garment_limb(elbow,grip,not front,plate,true),steel if plate else sleeve,not plate)
 	if undercoat:
 		depth_layer=BODY_LAYER
 		return
@@ -1459,7 +1514,16 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 		part("fist"+name+str(plate),func():stamp(grip,FIST,1,1.,not front),steel if plate else skin,not plate)
 	depth_layer=BODY_LAYER
 
+# Canonical E/NE are the anatomical right shoulder on the visible side.
+# Reflection applies the identical rule to the left weapon hand in W/NW.
+func primary_sleeve_front(side:int) -> bool:
+	return side==1 and look.surcoat and look.chest in ["mail","gambeson"] and j.clip!="Fall" and int(j.side) in [0,14] and (primary in WEAPONS or primary in LIGHTS)
+
 func dress(joints: Dictionary) -> void:
+	hood_blocks_upper=look.hood in ["hood_up","hood_down"] and look.head!="cap" and not joints.cut and not joints.guard
+	if hood_blocks_upper:
+		hood_overlap.fill(Color.TRANSPARENT)
+		GarmentArt.hood_cape(hood_overlap,null,origin,joints,look.hood_color,look.hood=="hood_down")
 	j=joints
 	var plate: bool=look.chest in ["chestplate","reinforced_cuirass"]
 	var steel: Color=look.steel/Color("969692")
@@ -1482,6 +1546,11 @@ func dress(joints: Dictionary) -> void:
 		if rear or j.right.y<-.95: front_r=false
 		elif j.right.y>.95: front_r=true
 		elif attack_light and torch_angle<.5: front_r=true
+	# On the near-side profile/rear diagonal, a sleeveless surcoat cannot
+	# occlude the whole anatomical right shoulder, weapon arm or shaft butt.
+	# The shield-depth resolver below still enforces the established
+	# shield occlusion exceptions independently.
+	if primary_sleeve_front(1): front_r=true
 	# Screen-left is canonical right when equipment reflects the rig.
 	# Move the complete north-west bowl and connected grip, not just
 	# the painted crest. Apply the same offset to Idle and Guard.
@@ -1520,6 +1589,7 @@ func dress(joints: Dictionary) -> void:
 		if not plate:
 			if front_r: arm(1,true,false,true)
 			if front_l: arm(-1,true,false,true)
+		if not plate and GarmentArt.special(look.garment): garment_hem()
 		part("surcoat"+("plain" if look.get("plain_surcoat",false) else look.crest)+str(mirror),func():coat("surcoat"),surcoat_dye(),true)
 	elif plate:
 		part("plate",func():
@@ -1528,11 +1598,15 @@ func dress(joints: Dictionary) -> void:
 			,steel)
 	elif not bare:
 		if look.chest in ["gambeson","mail"]:
-			if look.tunic: part("hem",func():coat("hem"),look.cloth,true)
+			if look.tunic: garment_hem()
 			if look.chest=="gambeson": part("quilt",func():coat("gambeson"),look.padding,true)
 			else: part("mail",func():coat("mail"))
+		elif GarmentArt.special(look.garment):
+			part("garment body "+look.garment,func():GarmentArt.body(sheet,surface,origin,j,look.garment))
 		else: part("tunic",func():coat("tunic"),look.cloth,true)
-	if not bare and (not plate or look.surcoat): part("belt",belt)
+	if not bare and (not plate or look.surcoat) and (not GarmentArt.special(look.garment) or look.surcoat or look.chest!=""): part("belt",belt)
+	if look.hood in ["hood_up","hood_down"] and look.head!="cap":
+		part("hood cape "+look.hood+look.hood_color.to_html(),func():GarmentArt.hood_cape(sheet,surface,origin,j,look.hood_color,look.hood=="hood_down"))
 	if lantern_mounted and rear: draw_mounted_lantern()
 	if east_bowl:
 		depth_layer=SHIELD_LAYER
@@ -1551,11 +1625,11 @@ func dress(joints: Dictionary) -> void:
 		# the camera. Draw it separately so it wraps around the rim.
 		var sleeve:Color=look.cloth if look.tunic else skin
 		depth_layer=SHIELD_LAYER
-		part("near shield arm"+str(plate)+nw_variant,func():
+		part("near shield arm"+str(plate)+nw_variant+str(look.garment)+str(look.chest),func():
 			var shoulder:Vector2=j.torso+Vector2(-3,-1)
 			var elbow:Vector2=j.torso+Vector2(-7. if j.guard else -8.,4. if j.guard else 7.)
-			limb(shoulder,elbow,false)
-			limb(elbow,j.shield.round(),false)
+			garment_limb(shoulder,elbow,false,plate,false)
+			garment_limb(elbow,j.shield.round(),false,plate,true)
 			if plate: stamp(shoulder,PAULDRON,j.flip)
 			,steel if plate else sleeve,not plate)
 		part("near grip"+str(plate)+nw_variant,func():stamp(j.shield.round(),FIST),steel if plate else skin,not plate)

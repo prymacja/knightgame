@@ -939,19 +939,19 @@ func interaction_prompt() -> Dictionary:
 	if spot[1]=="camp":
 		text="C to camp" if stage.floor_state.fire else ("Ctrl to light campfire" if inventory.has_torch_equipped() else "Equip a torch")
 	var prompt:Dictionary={"text":text,"position":spot[0] + Vector2(0,28),"kind":spot[1],"bottom_right":true}
-	# Only preview exposed, unclaimed loot under the player's feet. A
+	# Preview reachable exposed loot across nearly the full pickup radius. A
 	# closed chest offers an interaction but does not reveal contents.
 	if spot[1]=="loot":
 		var candidate:Dictionary=spot[2]
 		for drop:Dictionary in stage.loot_marker_records():
 			if drop.id!=candidate.id: continue
 			var distance:float=stage.player.distance_to(drop.position)
-			var close:bool=distance<=22.
+			var close:bool=distance<=56.
 			if drop.get("kind","")=="explorer_remains" and stage.prop_active(drop):
-				# Remains are a solid environmental prop. Stand immediately
-				# beside the visible footprint instead of inside its hitbox.
+				# Remains are a solid environmental prop. Approach
+				# the visible footprint instead of inside its hitbox.
 				var box:=Layout.prop_bounds(drop)
-				close=stage.player.distance_to(stage.player.clamp(box.position,box.end))<=15.
+				close=stage.player.distance_to(stage.player.clamp(box.position,box.end))<=44.
 			if close:
 				prompt["loot_at"]=drop.position
 				prompt["loot"]=cache_rewards(drop)
@@ -1161,7 +1161,6 @@ func pause_stage() -> void:
 		stage.pause_game()
 	elif is_instance_valid(stage):
 		stage.process_mode = Node.PROCESS_MODE_DISABLED
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func resume_stage() -> void:
 	if surface_service == "supplies":
@@ -1221,7 +1220,6 @@ func _hide_panel() -> void:
 
 func _panel(title: String) -> void:
 	_hide_panel()
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	dialog = CenterContainer.new()
 	ui.add_child(dialog)
 	dialog.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

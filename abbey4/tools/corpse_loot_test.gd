@@ -103,10 +103,18 @@ func run_test()->void:
 	stage.cut=stage.Cut.THRUST
 	stage.swing_id+=1
 	stage.swing=.06
-	enemy.hp=.1
-	stage._knight(1./60.,Vector2.ZERO,false)
+	# The graphical capture drives the same death-ledger callback directly;
+	# the full headless path continues to require a real weapon hit.
+	if "preview" in args:
+		stage.resume_game()
+		enemy.hp=0.
+		enemy.mode="dead"
+		stage._enemy_killed(enemy,clear_axis)
+	else:
+		enemy.hp=.1
+		stage._knight(1./60.,Vector2.ZERO,false)
 	var id:String="corpse_"+source.id
-	check(enemy.hp<=0. and stage.floor_state.corpses.has(id),"Actual weapon physics kills existing enemy and writes corpse record")
+	check(enemy.hp<=0. and stage.floor_state.corpses.has(id),"Death path writes actual corpse record" if "preview" in args else "Actual weapon physics kills existing enemy and writes corpse record")
 	check(demo.inventory.gold==before_gold,"Expedition kills no longer grant automatic gold")
 	if not stage.floor_state.corpses.has(id): quit(failures+1);return
 	var body:Dictionary=stage.floor_state.corpses[id].duplicate(true)
@@ -131,8 +139,49 @@ func run_test()->void:
 	var expected:Dictionary={}
 	for key:String in body.condition:
 		if not demo.inventory.owns(key): expected[key]=body.condition[key]
-	# Preview only while standing on a marker, not merely near a chest.
+	# Preview now opens on approach, beyond the former 22-unit standing-on range.
 	var old_player:Vector2=stage.player
+	var approach:Dictionary=demo.interaction_prompt()
+	check(old_player.distance_to(body.position)>22. and old_player.distance_to(body.position)<=56. and approach.get("loot_at",Vector2.INF)==body.position,"Approaching a reachable exposed marker now previews loot beyond the old 22-unit range")
+	var outside_player:Vector2=body.position-clear_axis*80.
+	stage.player=outside_player
+	check(not demo.interaction_prompt().has("loot"),"Loot outside expanded preview radius remains hidden")
+	# Optional actual gameplay rendering proof, never a drawing/mock-up.
+	if "preview" in args:
+		var preview_player:Vector2=old_player
+		for offset:Vector2 in [Vector2(-48,0),Vector2(48,0),Vector2(-48,16),Vector2(48,16)]:
+			var test_at:Vector2=body.position+offset
+			if stage._resolve_player(test_at).distance_to(test_at)<1. and stage._clear_path(test_at,body.position):
+				stage.player=test_at
+				if demo.interaction_prompt().get("loot_at",Vector2.INF)==body.position:
+					preview_player=test_at
+					break
+		stage.player=preview_player
+		demo.inventory.move("torch","left_arm")
+		stage.set_physics_process(false)
+		stage.direction=stage.player.direction_to(body.position)
+		for frame in 15:
+			if stage.paused and not demo.suspended: stage.resume_game()
+			stage._process(.05)
+			stage.hud._process(.05)
+			await process_frame
+			await RenderingServer.frame_post_draw
+		check(stage.hud.loot_preview_active and stage.hud.loot_preview_progress>=.99,"Actual rendered preview opens on approach")
+		var lit:Image=stage.lit.get_texture().get_image()
+		var origin:Vector2i=Vector2i(stage.hud._native(body.position).floor())
+		var gold:=Color("ddb65c")
+		var stem_height:=0
+		for y in range(1,48):
+			var point:=origin-Vector2i(0,y)
+			if Rect2i(Vector2i.ZERO,lit.get_size()).has_point(point) and lit.get_pixelv(point).is_equal_approx(gold): stem_height=y
+		# Native post-light stem is genuinely 34-37 cells high at current pulse.
+		check(stem_height>=34 and stem_height<=37,"Rendered stem height is %d native cells (68-74 world units)"%stem_height)
+		var screenshot:=OS.get_environment("TEMP").path_join("knightgame-loot-marker-finished.png")
+		root.get_texture().get_image().save_png(screenshot)
+		print("Saved finished gameplay screenshot: ",screenshot)
+		print("Loot marker graphical audit failures ",failures)
+		quit(failures)
+		return
 	stage.player=body.position
 	var prompt:Dictionary=demo.interaction_prompt()
 	check(prompt.get("text","")=="Ctrl to loot" and prompt.get("bottom_right",false),"Loot hint is solely the small bottom-right Ctrl to loot")
@@ -151,7 +200,7 @@ func run_test()->void:
 	check(stage.hud.loot_preview_hover(geometry,items,first.get_center())==Inventory.item_info("sword").label and stage.hud.loot_preview_hover(geometry,items,second.get_center())=="Gold","Hover returns actual equipment label and Gold")
 	check(stage.hud.loot_preview_hover(geometry,items,Vector2(first.end.x+1.,first.get_center().y))=="" and stage.hud.loot_preview_hover(geometry,items,next_row.get_center()+Vector2(74.,0))=="","Hover excludes grid gaps and unoccupied cells")
 	check(stage.hud.loot_preview_layer is Node2D,"Preview has no input-consuming Control")
-	check(stage.hud.pointer_layer.get_parent()==stage and stage.hud.pointer_layer.layer>30 and stage.hud.pointer_reticle.get_parent()==stage.hud.pointer_layer and stage.hud.pointer_reticle is Node2D,"Pointer is a non-input-consuming foreground canvas above both the loot preview and common screen shader")
+	check(stage.get_node("/root/GamePointer").get_parent()==root and stage.get_node("/root/GamePointer").layer>30 and stage.get_node("/root/GamePointer").reticle is Node2D,"Pointer is a non-input-consuming foreground canvas above both the loot preview and common screen shader")
 	check(stage.hud.action_hint_layer.get_parent()==stage.hud and stage.hud.action_hint_layer.get_index()>stage.hud.loot_preview_layer.get_index(),"Action hint gets a dedicated style-independent HUD layer")
 	var motion:=InputEventMouseMotion.new()
 	motion.position=second.get_center()
@@ -168,7 +217,7 @@ func run_test()->void:
 	check(stage.hud.loot_preview_active and is_equal_approx(stage.hud.loot_preview_progress,.25) and stage.hud.loot_preview_layer.modulate.a>0. and stage.hud.loot_preview_layer.modulate.a<1.,"Preview fades in gradually rather than snapping")
 	stage.hud._update_loot_preview(.135)
 	check(is_equal_approx(stage.hud.loot_preview_layer.modulate.a,1.),"Preview reaches full opacity at the end of the fade")
-	stage.player=old_player
+	stage.player=outside_player
 	stage.hud.loot_prompt=demo.interaction_prompt()
 	stage.hud._update_loot_preview(.045)
 	check(not stage.hud.loot_preview_active and stage.hud.loot_preview_snapshot.loot_at==body.position and not stage.hud.loot_preview_items.is_empty() and stage.hud.loot_preview_layer.modulate.a>0. and stage.hud.loot_preview_layer.modulate.a<1.,"Leaving preview range preserves its world anchor/content during fade-out but disables hover")
@@ -176,7 +225,7 @@ func run_test()->void:
 	stage.hud.loot_prompt=demo.interaction_prompt()
 	stage.hud._update_loot_preview(.045)
 	check(stage.hud.loot_preview_active and is_equal_approx(stage.hud.loot_preview_layer.modulate.a,1.),"Quick re-entry reverses an in-progress fade without flicker")
-	stage.player=old_player
+	stage.player=outside_player
 	stage.hud.loot_prompt=demo.interaction_prompt()
 	stage.hud._update_loot_preview(.18)
 	check(stage.hud.loot_preview_snapshot.is_empty() and stage.hud.loot_preview_items.is_empty() and stage.hud.loot_preview_layer.modulate.a==0.,"Fully faded preview clears cached loot")

@@ -13,6 +13,7 @@ Use the guide for the system you are working on. Each guide records the current 
 - [Character creation](character-creation.md)
 - [Game flow and settings](game-flow.md)
 - [Equipment](equipment.md)
+- [Tunic-slot clothing and historical art references](clothing.md)
 - [World map, town and shop](world-map.md)
 - [Update log](update-log.md)
 

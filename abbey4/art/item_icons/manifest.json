@@ -288,10 +288,10 @@
         32,
         32
       ],
-      "opaque_pixels": 470,
-      "ink_texels": 120,
-      "highlight_texels": 166,
-      "sha256_rgba": "e8a2f1b4791fd12fc31c6b0ab062648dd0bc9c2788ff5bdac3c6c9f7dbdaab50"
+      "opaque_pixels": 458,
+      "ink_texels": 122,
+      "highlight_texels": 156,
+      "sha256_rgba": "4c8dd98a8dcb1ce432b6dcbbf43634011d14fed4fa5448ce28d485281e20097d"
     },
     {
       "id": "fuel",
@@ -574,10 +574,10 @@
         32,
         32
       ],
-      "opaque_pixels": 448,
-      "ink_texels": 108,
-      "highlight_texels": 126,
-      "sha256_rgba": "cd9646a52d55703fe1024a970a1d5cb730d5d8e7fed73a7421878a8c98a42658"
+      "opaque_pixels": 384,
+      "ink_texels": 86,
+      "highlight_texels": 108,
+      "sha256_rgba": "0935e78081172b16c54cdc1fd82ab7081b5cbda24f8974c06ac48ac7810e0dc7"
     },
     {
       "id": "cooked_meat",
@@ -587,10 +587,10 @@
         32,
         32
       ],
-      "opaque_pixels": 448,
-      "ink_texels": 142,
-      "highlight_texels": 99,
-      "sha256_rgba": "569d00cdd73e8520d398bd7811006af3a40397682983963c17ffaebf97587248"
+      "opaque_pixels": 384,
+      "ink_texels": 121,
+      "highlight_texels": 82,
+      "sha256_rgba": "2819c78d596108a5514bf8c963618f5f58c09a5aaadd78d87d4778b0a09e4416"
     },
     {
       "id": "gold",

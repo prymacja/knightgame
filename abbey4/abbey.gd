@@ -346,7 +346,6 @@ func _ready() -> void:
 		light.set_shader_parameter("regent", Vector2(-9000, -9000))
 	_build_routes()
 	_spawn()
-	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 
 func _register_obstacles() -> void:
 	obstacles.clear()
@@ -444,7 +443,7 @@ func _start_next_wave() -> void:
 func actor_tag(d: Devil) -> float:
 	return .59+.027*enemies.find(d)
 
-func spawn_random(sprite:="") -> String:
+func spawn_random(sprite:="",at_player:=false) -> String:
 	if enemies.size()>=MAX_ENEMIES:
 		return "Enemy limit reached (%d)"%MAX_ENEMIES
 	var sprites:=["penitent","cantor","dragon","drake","small_demon"]
@@ -453,11 +452,12 @@ func spawn_random(sprite:="") -> String:
 	var d := Devil.new()
 	_configure_enemy(d,sprites[kind])
 	# Prefer a visible, unobstructed spot. Give the dragon room for its body.
-	var start := randf()*TAU
-	for i in 96:
+	var start := direction.angle() if at_player else randf()*TAU
+	var near:=62. if d.dragon else d.radius+13.
+	for i in (224 if at_player else 96):
 		var ray := Vector2.from_angle(start+(i%32)*TAU/32.)
-		var target := player+ray*(168.-floorf(i/32.)*26.)
-		if absf(target.y-player.y+34.)>view_size.y*.5-29.:
+		var target := player+ray*(near+floorf(i/32.)*16. if at_player else 168.-floorf(i/32.)*26.)
+		if not at_player and absf(target.y-player.y+34.)>view_size.y*.5-29.:
 			continue
 		if _resolve(target,d.radius).distance_to(target)>.1 or not _clear_path(player,target):
 			continue
@@ -482,7 +482,6 @@ func spawn_random(sprite:="") -> String:
 func resume_game() -> void:
 	paused=false
 	tuning.visible=false
-	Input.mouse_mode=Input.MOUSE_MODE_HIDDEN
 
 func pause_game() -> void:
 	paused = true
@@ -491,7 +490,6 @@ func pause_game() -> void:
 	tap_left = 0.
 	queued_stab = false
 	dodge_queue = 0.
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _restart() -> void:
 	if flow:
@@ -622,7 +620,6 @@ func _unhandled_input(event: InputEvent) -> void:
 						enemies.clear()
 						hp = 100
 						eruption_time = 0.0
-						Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 			KEY_F11:
 				var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)

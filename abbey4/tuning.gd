@@ -62,6 +62,10 @@ var studio_host
 var studio: Control
 var teleport_tab := -1
 var item_spawner_tab := -1
+var enemy_spawner_tab := -1
+var enemy_spawner_button:Button
+var enemy_spawn_cells:Dictionary={}
+const EnemySpawnCell=preload("res://enemy_spawn_cell.gd")
 var spawn_grid:GridContainer
 var spawn_cells:Dictionary={}
 var spawn_art:=preload("res://item_icons.gd").new()
@@ -185,10 +189,7 @@ func _ready() -> void:
 	var god := _button(admin, "God mode", func(): values.godmode = not values.godmode)
 	god.toggle_mode = true
 	god.set_pressed_no_signal(values.godmode)
-	admin_buttons.append(_button(admin, "Spawn random enemy", func():
-		if is_instance_valid(game):
-			status.text = game.spawn_random()
-	))
+	enemy_spawner_button=_button(admin,"Enemy Spawner",open_enemy_spawner)
 	spawn_destructibles_button=_button(admin,"Spawn Destructibles",func():
 		var floor:=_destructible_floor()
 		if is_instance_valid(floor):
@@ -240,6 +241,7 @@ func _ready() -> void:
 		for floor_index in range(tier_index*3+1,mini(floor_count,tier_index*3+3)+1):
 			_button(floor_grid,"Floor %d"%floor_index,navigate.emit.bind("floor:"+str(floor_index))).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	_build_item_spawner()
+	_build_enemy_spawner()
 	show_teleports(false)
 
 	var actions := HBoxContainer.new()
@@ -381,6 +383,58 @@ func _build_item_spawner() -> void:
 		if index==item_spawner_tab: _update_spawn_cells())
 	_update_spawn_cells()
 
+func _build_enemy_spawner()->void:
+	var page:=_tab("Enemy Spawner")
+	enemy_spawner_tab=tabs.get_tab_count()-1
+	var scroller:=ScrollContainer.new()
+	scroller.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	scroller.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	page.add_child(scroller)
+	var grid:=GridContainer.new()
+	grid.columns=3
+	grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation",6)
+	grid.add_theme_constant_override("v_separation",6)
+	scroller.add_child(grid)
+	for id:String in EnemySpawnCell.SHEETS:
+		var cell:=EnemySpawnCell.new()
+		cell.configure(id)
+		# A warm neutral panel makes the nearly black demon readable
+		# without changing its authored pigment or native sprite scale.
+		cell.add_theme_stylebox_override("normal",_box(Color("37332e"),Color("615748")))
+		cell.pressed.connect(_spawn_enemy_choice.bind(id))
+		grid.add_child(cell)
+		enemy_spawn_cells[id]=cell
+	tabs.tab_changed.connect(func(index):
+		if index==enemy_spawner_tab: _update_enemy_spawn_cells())
+	tabs.set_tab_hidden(enemy_spawner_tab,true)
+
+func _enemy_spawn_stage()->Node:
+	if is_instance_valid(game) and game.has_method("spawn_random") and game.hp>0: return game
+	if _spawn_host_available() and studio_host._in_floor():
+		var floor:Node=studio_host.stage
+		if is_instance_valid(floor) and floor.has_method("spawn_random") and floor.hp>0: return floor
+	return null
+
+func _update_enemy_spawn_cells()->void:
+	var stage:=_enemy_spawn_stage()
+	var available:=is_instance_valid(stage)
+	enemy_spawner_button.disabled=not available
+	for cell:Button in enemy_spawn_cells.values():
+		cell.disabled=not available or stage.enemies.size()>=stage.MAX_ENEMIES
+
+func _spawn_enemy_choice(id:String)->void:
+	var stage:=_enemy_spawn_stage()
+	if not is_instance_valid(stage): return
+	status.text=stage.spawn_random(id,true)
+	_update_enemy_spawn_cells()
+
+func open_enemy_spawner()->void:
+	if not is_instance_valid(_enemy_spawn_stage()): return
+	show_settings(false)
+	tabs.current_tab=enemy_spawner_tab
+	_update_enemy_spawn_cells()
+
 func _spawn_host_available() -> bool:
 	return is_instance_valid(studio_host) and studio_host.has_method("spawn_item") and not studio_host.run.is_empty() and studio_host.run.hp>0
 
@@ -410,6 +464,7 @@ func show_teleports(available: bool) -> void:
 		cycle_picker.select(cycle_picker.get_item_index(int(studio_host.run.cycle_seconds)))
 	tabs.set_tab_hidden(teleport_tab, not available)
 	tabs.set_tab_hidden(item_spawner_tab,not available)
+	tabs.set_tab_hidden(enemy_spawner_tab,not is_instance_valid(_enemy_spawn_stage()))
 	tabs.set_tab_hidden(style_tab, available)
 
 func show_startup() -> void:
@@ -454,6 +509,8 @@ func show_settings(reset_tab := true) -> void:
 	for button in admin_buttons:
 		button.disabled = not is_instance_valid(game)
 	spawn_destructibles_button.disabled=not is_instance_valid(_destructible_floor())
+	tabs.set_tab_hidden(enemy_spawner_tab,not is_instance_valid(_enemy_spawn_stage()))
+	_update_enemy_spawn_cells()
 	limitless_button.set_pressed_no_signal(is_instance_valid(game) and game.limitless)
 	if reset_tab:
 		tabs.current_tab = 0

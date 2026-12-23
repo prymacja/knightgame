@@ -1,0 +1,62 @@
+extends Button
+## Clickable native idle atlas turntable; no re-rendering, no variable
+## per-frame scaling. The registered ground pivot stays fixed as it turns.
+const SPRITE_SCALE:=2.
+const TURN_SECONDS:=8.
+const IDLE_FPS:=9.
+const SHEETS:={
+	"penitent": [preload("res://art/penitent_turn.png"),preload("res://art/penitent_turn.tres"),"Grinning Penitent"],
+	"cantor": [preload("res://art/cantor_turn.png"),preload("res://art/cantor_turn.tres"),"Cantor"],
+	"dragon": [preload("res://art/amphisbaena.png"),preload("res://art/amphisbaena.tres"),"Amphisbaena"],
+	"drake": [preload("res://art/drake_turn.png"),preload("res://art/drake_turn.tres"),"Drake"],
+	"small_demon": [preload("res://art/small_demon_turn.png"),preload("res://art/small_demon_turn.tres"),"Small Demon"]}
+var sprite_id: String
+var heading:=0
+var idle_frame:=0
+var ground_y:=148.
+var elapsed:=0.
+var sides:=8
+var clip:Vector2i
+var cells:Array[Rect2i]
+var pivots:PackedVector2Array
+var atlas_texture:=AtlasTexture.new()
+var preview:=TextureRect.new()
+
+func configure(id:String)->void:
+	sprite_id=id
+	var sheet:Array=SHEETS[id]
+	var atlas:Resource=sheet[1]
+	sides=int(atlas.get_meta("directions",16))
+	clip=atlas.get_meta("clips")["Idle"]
+	cells=atlas.get_meta("cells")
+	pivots=atlas.get_meta("anchors")
+	atlas_texture.atlas=sheet[0]
+	tooltip_text=sheet[2]
+	ground_y=128. if id in ["penitent","cantor","dragon"] else 148.
+	custom_minimum_size=Vector2(192,168 if ground_y==128. else 216)
+	size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	preview.texture=atlas_texture
+	preview.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	preview.stretch_mode=TextureRect.STRETCH_SCALE
+	preview.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	preview.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	add_child(preview)
+	resized.connect(_show_frame)
+	_show_frame()
+
+func _process(delta:float)->void:
+	if not is_visible_in_tree() or sprite_id.is_empty(): return
+	elapsed=fposmod(elapsed+delta,TURN_SECONDS*float(clip.y))
+	var next_heading:=int(floorf(elapsed*float(sides)/TURN_SECONDS))%sides
+	var next_frame:=int(floorf(elapsed*IDLE_FPS))%clip.y
+	if next_heading==heading and next_frame==idle_frame:return
+	heading=next_heading
+	idle_frame=next_frame
+	_show_frame()
+
+func _show_frame()->void:
+	var index:=(clip.x+idle_frame)*sides+heading
+	var cell:=cells[index]
+	atlas_texture.region=Rect2(cell)
+	preview.size=Vector2(cell.size)*SPRITE_SCALE
+	preview.position=Vector2(floorf(size.x*.5),ground_y)-pivots[index]*SPRITE_SCALE
