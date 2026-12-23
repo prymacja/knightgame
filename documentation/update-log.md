@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-23T03:48:00+01:00
+
+Removed the ordinary drag-instruction label from Equipment. Enlarged the two grids to show 14 Accessories (7x2) and 48 Backpack (6x8) squares at the existing uniform 68x68 size. Expanded and repositioned the panel to fit all baseline rows without clipping at the 1280x720 logical resolution; existing overflow scrolling and read-only status remain supported. Extended actual input tests to audit all baseline cell positions and drag into the last square of both grids.
+
+Affected paths: abbey4/equipment.gd, abbey4/tools/equipment_columns_test.gd, documentation/equipment.md, documentation/update-log.md.
+
 ## 2026-12-23T03:42:00+01:00
 
 Rebuilt Equipment into two dynamic, independently expandable ordered columns with flanking Right/Left arm squares. All item cells use a uniform 68x68 square and native 64x64 icon display. Head expands from cap or cloth cowl, to mail coif, to helmet; an equipped mitre is exclusive. Body expands from optional clothing, to gambeson, to chainmail, to plate, to plain/heraldic surcoat; bishop's vestments prohibit additional Body layers. Dragging to any square in a column routes to the corresponding canonical item category and reorders the visible stack automatically. Show one legal vacant target, only when another layer is possible; full or exclusive columns have no surplus square. Incompatible drops are rejected, replacements and save migration preserve distinct items/condition; prior direct programmatic and Studio choices remain supported. Backpack and Accessories use only their own individual cell borders, no enclosing section box. Sprite Studio has independent head-base, coif, helmet, padding, mail, plate and surcoat selectors, with exclusive-item handling and a scrolling wardrobe pane.

@@ -47,6 +47,17 @@ func layout_audit(head:Array,body:Array,name:String)->void:
 		var box:Rect2=shown[i].get_global_rect()
 		check(Rect2(Vector2.ZERO,root.get_visible_rect().size).encloses(box),name+" visible square within actual screen")
 		for j in range(i+1,shown.size()): check(not box.intersects(shown[j].get_global_rect()),name+" no visible cell collisions")
+	for section in ["accessories","backpack"]:
+		var cells:Array=panel.grid_cells.filter(func(cell):return cell.destination==section)
+		var columns:=7 if section=="accessories" else 6
+		var expected:=14 if section=="accessories" else 48
+		check(cells.size()==expected,name+" exact baseline grid size "+section)
+		for index in mini(cells.size(),expected):
+			var cell:Control=cells[index]
+			check(cell.position==Vector2((index%columns)*74,floori(float(index)/columns)*74).floor(),name+" ordered grid position "+section)
+			var scroller:Control=cell.get_parent().get_parent()
+			check(scroller.get_global_rect().encloses(cell.get_global_rect()),name+" entire baseline cell visible "+section)
+	check(not panel.directions.visible,name+" no drag instruction")
 	check(panel.backpack_area.get_theme_stylebox("panel") is StyleBoxEmpty and panel.accessories_area.get_theme_stylebox("panel") is StyleBoxEmpty,name+" no enclosing grid box")
 	check(panel.body_cells.right_arm.get_global_rect().end.x<panel.column_areas.head.get_global_rect().position.x and panel.body_cells.left_arm.get_global_rect().position.x>panel.column_areas.body.get_global_rect().end.x,name+" arms flank the central columns")
 
@@ -142,7 +153,23 @@ func _initialize()->void:
 	await drag("gambeson",visible_cells("body")[0])
 	layout_audit(["cap","coif","helmet"],["tunic","gambeson","mail","chestplate","surcoat"],"Full")
 	check(not panel.column_empty_cells.head.visible and not panel.column_empty_cells.body.visible,"Full columns do not have wasted extra squares")
-	await capture("full")
+	# Check actual mouse hit-testing and save index in the new last row.
+	var accessory_last=panel.grid_cells.filter(func(cell):return cell.destination=="accessories" and cell.slot_index==13)[0]
+	await drag("lantern",accessory_last)
+	check(gear.item_at("accessories",13)=="lantern","Last accessory square accepts a real drag")
+	var backpack_last=panel.grid_cells.filter(func(cell):return cell.destination=="backpack" and cell.slot_index==47)[0]
+	await drag("lantern",backpack_last)
+	check(gear.item_at("backpack",47)=="lantern","Last backpack square accepts a real drag")
+	var first_accessory=panel.grid_cells.filter(func(cell):return cell.destination=="accessories" and cell.slot_index==0)[0]
+	await drag("lantern",first_accessory)
+	check(gear.item_at("accessories",0)=="lantern","Lantern can return to the first accessory square")
+	# Preserve the old scrollable backpack behaviour; remove the now-vacant
+	# trailing test gap so subsequent audits are of the baseline layout.
+	while not gear.backpack.is_empty() and gear.backpack[-1]=="":
+		gear.backpack.pop_back()
+	gear.changed.emit()
+	await frames()
+	await capture("expanded")
 	# Drop onto the last square of a full column: this should replace only
 	# the appropriate category, not whichever slot was used as the target.
 	await drag("nasal",visible_cells("head")[-1])

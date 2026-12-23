@@ -101,9 +101,9 @@ func _ready() -> void:
 	shade.add_child(window)
 	window.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	window.offset_left = -550
-	window.offset_top = -330
+	window.offset_top = -352
 	window.offset_right = 550
-	window.offset_bottom = 330
+	window.offset_bottom = 352
 	window.add_theme_stylebox_override("panel", _style(Color("111314"), EDGE))
 	var theme := Theme.new()
 	var font := preload("res://interface_font.tres")
@@ -113,7 +113,8 @@ func _ready() -> void:
 	window.theme = theme
 
 	_label(window, "Equipment", Vector2(26, 19), WHITE, 28)
-	directions = _label(window, "Drag items between slots and the backpack.", Vector2(26, 59), MUTED, 15)
+	directions = _label(window, "Inventory is read-only.", Vector2(26, 59), MUTED, 15)
+	directions.hide()
 	gold_label = _label(window, "", Vector2(730, 26), GOLD)
 	var close_button := Button.new()
 	close_button.text = "Close"
@@ -150,11 +151,11 @@ func _ready() -> void:
 	_body_slot("left_arm", "Left arm", Vector2(466, 218))
 	_body_column("head","Head",Vector2(145,91),["hood","coif_layer","head"])
 	_body_column("body","Body",Vector2(355,91),["under","padding","mail_layer","chest","outer"])
-	protection_label = _label(window, "", Vector2(25, 504), MUTED, 15)
-	_label(window, "Accessories", Vector2(25, 536), GOLD, 18)
-	accessories_area = _area(Vector2(25,565),Vector2(510,80))
-	_label(window, "Backpack", Vector2(590, 91), GOLD, 20)
-	backpack_area = _area(Vector2(590,125),Vector2(484,520))
+	protection_label = _label(window, "", Vector2(25, 490), MUTED, 15)
+	_label(window, "Accessories", Vector2(25, 518), GOLD, 18)
+	accessories_area = _area(Vector2(25,545),Vector2(544,148))
+	_label(window, "Backpack", Vector2(590, 75), GOLD, 20)
+	backpack_area = _area(Vector2(590,100),Vector2(484,598))
 
 	tooltip = PanelContainer.new()
 	tooltip.theme = theme
@@ -178,7 +179,7 @@ func open(gear: Gear, locked := false, supplies := {}, actions:Dictionary={}) ->
 	view_only = locked
 	supply_stacks = supplies.duplicate()
 	supply_actions=actions
-	directions.text = "Inventory is read-only." if locked else "Drag items between slots and the backpack."
+	directions.visible = locked
 	if inventory != gear:
 		if inventory != null:
 			inventory.changed.disconnect(_refresh)
@@ -235,8 +236,8 @@ func _refresh() -> void:
 		_show_cell(body_cells[slot],inventory.body.get(slot,""))
 	for column:String in column_areas: _layout_column(column)
 	grid_cells.clear()
-	_render_items(accessories_area,"accessories",inventory.accessories,5,1,CELL_SIDE)
-	_render_items(backpack_area,"backpack",inventory.backpack,6,7,CELL_SIDE)
+	_render_items(accessories_area,"accessories",inventory.accessories,7,2,CELL_SIDE)
+	_render_items(backpack_area,"backpack",inventory.backpack,6,8,CELL_SIDE)
 
 func _show_cell(cell: ItemCell, id: String) -> void:
 	var count: int = supply_stacks.get(id,0)
@@ -273,7 +274,8 @@ func _render_items(area: Panel, destination: String, items: Array[String], colum
 	scroll.add_child(grid)
 	# Keep a visible empty destination even when the spawner has filled
 	# every existing row. New rows remain inside the scrollable backpack.
-	var cell_count:=maxi(columns*rows,ceili(float(items.size()+1)/columns)*columns)
+	var reserve:=1 if destination=="backpack" else 0
+	var cell_count:=maxi(columns*rows,ceili(float(items.size()+reserve)/columns)*columns)
 	for index in cell_count:
 		var cell := _cell(destination,side)
 		cell.slot_index = index
