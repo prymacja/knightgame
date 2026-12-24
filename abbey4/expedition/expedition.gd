@@ -121,7 +121,7 @@ func _show_slots() -> void:
 	date_hud.hide()
 	hint.hide()
 	notice.hide()
-	_panel("Game Demo")
+	_panel("Play")
 	for slot in range(1, Store.SLOTS + 1):
 		var saved := store.load_slot(slot)
 		if saved.is_empty():

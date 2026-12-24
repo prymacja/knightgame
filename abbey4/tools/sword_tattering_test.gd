@@ -101,7 +101,7 @@ func run() -> void:
 	check(tuning.values.sword_tattering==0. and tuning.values.wear==1.,"Reset defaults also resets hidden settings")
 	tuning.values.sword_tattering=.75
 	tuning.escape()
-	button_named(tuning.main_page,"Dungeon Demo").pressed.emit()
+	flow.open_destination("dungeon") # Developer-only combat fixture.
 	await process_frame
 	await process_frame
 	var game=flow.active

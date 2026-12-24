@@ -877,8 +877,6 @@ const Styles = preload("res://styles/catalog.gd")
 var arena_style := "Default"
 
 func _sync_style() -> void:
-	if not has_regent:
-		return
 	var chosen := Styles.valid_name(settings.get("style"))
 	if arena_style!=chosen:
 		arena_style = chosen

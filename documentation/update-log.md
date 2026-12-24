@@ -14,6 +14,10 @@ Added five persistent named horse coat palettes selected randomly when bought; t
 
 Affected paths: abbey4/horse_art.gd, painting.gd, travel_view.gd, expedition/expedition.gd, expedition/wilderness_floor.gd, tools/horse_test.gd, art/horse_turn_* and horse_grazing_* palette variants; asset_sources/horse/bake_coats.py, horse-coat-poses.png; documentation/horse.md, update-log.md.
 
+## 2026-12-24T14:28:32+01:00
+
+Retired the standalone Dungeon Demo launcher button (the developer-only test fixture remains), renamed the saved-run entry Play, and tightened the menu around its three actions. The main menu now renders the monastery stone at the inventory pixel pitch, softly lit from below with a shared warm flicker and two independently swaying, top-anchored millefleurs textiles. Moved all eleven dungeon styles into Visuals; the active expedition applies its selection without changing underlying lighting/collision. Actual launcher tests: 19 headless and 21 Intel Compatibility checks, 0 failures; game flow passed including live Floor 2 style and navigation. Affected paths: abbey4/tuning.gd, abbey4/menu_backdrop.gdshader, abbey4/abbey.gd, abbey4/expedition/expedition.gd, abbey4/tools/ and documentation/game-flow.md.
+
 ## 2026-12-24T14:27:08+01:00
 
 Visual audit refinement: widened and extended the compact civilian preview to hold wrapped skills inside the gilded border; moved the knight portrait down slightly to clear long spear tips. Re-ran actual graphical recruitment (304 checks, 0 failures) and inspected both finished screenshots.

@@ -30,10 +30,13 @@ func _initialize()->void:
 	click(starter.get_global_rect().get_center())
 	await process_frame
 	await process_frame
-	check(flow.destination=="dungeon" and is_instance_valid(flow.active),"Hidden OS pointer still clicks real Dungeon Demo button")
-	if flow.destination!="dungeon":
+	check(flow.destination=="expedition" and is_instance_valid(flow.active),"Hidden OS pointer still clicks real Play button")
+	if flow.destination!="expedition":
 		quit(failures)
 		return
+	flow.open_destination("dungeon") # Internal test arena, not a launcher destination.
+	await process_frame
+	await process_frame
 	var dungeon=flow.active
 	check(cursor.active_game()==dungeon,"Dungeon style comes from current floor, with fixed HUD pointer size")
 	await probe(Vector2(640,350),"gameplay")

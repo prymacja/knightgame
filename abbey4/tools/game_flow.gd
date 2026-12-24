@@ -25,9 +25,9 @@ func _initialize() -> void:
 		return
 	var launcher: Array = flow.tuning.main_page.get_children()
 	check(flow.active == null and flow.tuning.main_page.visible
-		and launcher.map(func(button): return button.text) == ["Dungeon Demo", "Game Demo", "Codex", "Settings"],
-		"startup offers Dungeon Demo, Game Demo, Codex and Settings")
-	launcher[3].pressed.emit()
+		and launcher.map(func(button): return button.text) == ["Play", "Codex", "Settings"],
+		"startup offers Play, Codex and Settings only")
+	launcher[2].pressed.emit()
 	check(flow.tuning.settings_page.visible and flow.tuning.tabs.is_tab_hidden(flow.tuning.teleport_tab),
 		"startup Settings has no run teleport")
 	flow.tuning.tabs.current_tab = flow.tuning.style_tab
@@ -36,7 +36,7 @@ func _initialize() -> void:
 		"Style offers Default and ten dungeon previews")
 	flow.tuning.escape()
 	check(flow.tuning.main_page.visible, "settings Back returns to the launcher")
-	launcher[0].pressed.emit()
+	flow.open_destination("dungeon") # Developer-only retained combat test fixture.
 	await process_frame
 	await process_frame
 	var dungeon = flow.active
@@ -101,7 +101,7 @@ func _initialize() -> void:
 	await process_frame
 	check(flow.active == null and flow.tuning.main_page.visible, "Dungeon Demo returns to the launcher")
 
-	launcher[1].pressed.emit()
+	launcher[0].pressed.emit()
 	await process_frame
 	await process_frame
 	var demo = flow.active
@@ -126,8 +126,8 @@ func _initialize() -> void:
 		return
 	check(demo.run.depth == 1 and demo.run.id == run_id and not flow.tuning.visible, "Navigation teleports to Floor 2 in the current run")
 	demo.stage._sync_style()
-	check(flow.tuning.tabs.is_tab_hidden(flow.tuning.style_tab) and demo.stage.arena_style=="Default",
-		"Game Demo ignores the selected arena style")
+	check(not flow.tuning.tabs.is_tab_hidden(flow.tuning.style_tab) and demo.stage.arena_style=="Darkwood" and flow.tuning.tabs.get_tab_title(flow.tuning.style_tab)=="Visuals",
+		"Play applies the selected style from Visuals")
 	var past_position: Vector2 = demo.stage.player + Vector2(23., 0.)
 	demo.stage.player = past_position
 	demo.stage.hp = 63

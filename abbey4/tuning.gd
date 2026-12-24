@@ -74,6 +74,10 @@ var limitless_button: Button
 var title: Label
 var startup := false
 var startup_tapestries: Array[TextureRect] = []
+var startup_wall: ColorRect
+var startup_scene_clock:=0.
+const MenuLight=preload("res://menu_backdrop.gdshader")
+const MenuStone=preload("res://art/dungeon_props/depth_floor_0.png")
 const Styles = preload("res://styles/catalog.gd")
 const Gear = preload("res://equipment_data.gd")
 var style_tab := -1
@@ -169,8 +173,7 @@ func _ready() -> void:
 	main_page = _page(column)
 	main_page.visibility_changed.connect(_refresh_startup_tapestries)
 	main_page.alignment = BoxContainer.ALIGNMENT_CENTER
-	main_button = _button(main_page, "Dungeon Demo", launch_requested.emit.bind("dungeon"))
-	_button(main_page, "Game Demo", launch_requested.emit.bind("expedition"))
+	main_button = _button(main_page, "Play", launch_requested.emit.bind("expedition"))
 	_button(main_page,"Codex",show_codex)
 	_button(main_page, "Settings", show_settings)
 	for button: Button in main_page.get_children():
@@ -209,7 +212,16 @@ func _ready() -> void:
 		tabs.add_theme_stylebox_override("tab_"+state,tab_style)
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	settings_page.add_child(tabs)
-	var visuals := _tab("Visuals")
+	var visual_tab := _tab("Visuals")
+	style_tab=tabs.get_tab_count()-1
+	# All visual controls and styles stay together, without growing other tabs.
+	var visual_scroll:=ScrollContainer.new()
+	visual_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	visual_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	visual_tab.add_child(visual_scroll)
+	var visuals:=_page(visual_scroll)
+	visuals.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	visuals.add_theme_constant_override("separation",14)
 	var mechanics := _tab("Mechanics")
 	for entry in OPTIONS:
 		if entry[0] in HIDDEN_SETTINGS:
@@ -252,7 +264,7 @@ func _ready() -> void:
 	)
 	limitless_button.toggle_mode = true
 	admin_buttons.append(limitless_button)
-	_build_styles(data.get("style","Default"))
+	_build_styles(visuals,data.get("style","Default"))
 	var navigation := _tab("Navigation")
 	teleport_tab = tabs.get_tab_count() - 1
 	expedition_navigation_controls.append(_button(navigation,"Sprite Studio",open_studio))
@@ -332,12 +344,20 @@ func _ready() -> void:
 # These are original native-grid tapestries, not enlarged background art.
 # At 2x nearest they use the same two logical pixels per texel as inventory icons.
 func _build_startup_tapestries(parent: Control) -> void:
+	startup_wall=ColorRect.new()
+	startup_wall.name="TitleStoneWall"
+	startup_wall.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	startup_wall.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	startup_wall.material=_menu_light(false,0.)
+	parent.add_child(startup_wall)
+	startup_wall.hide()
 	for i in 2:
 		var hanging := TextureRect.new()
 		hanging.name = "MillefleurLeft" if i == 0 else "MillefleurRight"
 		var texture_path := "res://art/menu/millefleur_%s.png" % ("left" if i == 0 else "right")
 		if ResourceLoader.exists(texture_path): hanging.texture = load(texture_path)
 		hanging.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		hanging.material=_menu_light(true,float(i)*2.1)
 		hanging.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		hanging.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		hanging.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -351,15 +371,22 @@ func _build_startup_tapestries(parent: Control) -> void:
 		hanging.hide()
 		startup_tapestries.append(hanging)
 
+func _menu_light(banner:bool,phase:float)->ShaderMaterial:
+	var mat:=ShaderMaterial.new()
+	mat.shader=MenuLight
+	mat.set_shader_parameter("stone",MenuStone)
+	mat.set_shader_parameter("banner",banner)
+	mat.set_shader_parameter("phase",phase)
+	return mat
+
 func _refresh_startup_tapestries() -> void:
+	if startup_wall!=null:startup_wall.visible=startup and main_page.visible
 	for hanging in startup_tapestries:
 		hanging.visible = startup and main_page.visible
 
-func _build_styles(saved: Variant) -> void:
-	var page := _tab("Style")
-	style_tab = tabs.get_tab_count()-1
+func _build_styles(page:VBoxContainer,saved: Variant) -> void:
 	var heading := Label.new()
-	heading.text = "Dungeon Demo"
+	heading.text = "Styles"
 	heading.add_theme_color_override("font_color",GOLD)
 	page.add_child(heading)
 	var group := ButtonGroup.new()
@@ -660,6 +687,11 @@ func _update_spawn_cells() -> void:
 # creating an OS-tooltip popup above the reticle. Scrolled-off cells are
 # never hoverable. The tooltip only contains the exact catalogue name.
 func _process(_delta:float)->void:
+	if startup_wall!=null and startup_wall.is_visible_in_tree():
+		startup_scene_clock+=_delta
+		startup_wall.material.set_shader_parameter("clock",startup_scene_clock)
+		for hanging in startup_tapestries:
+			hanging.material.set_shader_parameter("clock",startup_scene_clock)
 	if not is_instance_valid(spawn_tooltip):return
 	if not visible or not item_spawner_page.is_visible_in_tree():
 		spawn_tooltip.hide()
@@ -710,7 +742,6 @@ func show_teleports(available: bool) -> void:
 	if not is_instance_valid(_enemy_spawn_stage()) and enemy_spawner_page.visible:
 		enemy_spawner_page.hide()
 		tabs.show()
-	tabs.set_tab_hidden(style_tab, available)
 
 func _update_navigation()->void:
 	var arena_available:=is_instance_valid(game)
@@ -737,11 +768,12 @@ func _update_settings_footer(index:int)->void:
 func show_startup() -> void:
 	startup = true
 	visible = true
-	panel.custom_minimum_size = Vector2(560, 350)
+	panel.custom_minimum_size = Vector2(560, 290)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	MenuTheme.heading(title,44)
 	title.text = "Lord's Will"
 	status.text = ""
+	status.hide()
 	main_page.show()
 	codex_page.hide()
 	_refresh_startup_tapestries()
@@ -757,6 +789,7 @@ func show_codex()->void:
 	MenuTheme.heading(title,30)
 	title.text="Codex"
 	status.text=""
+	status.hide()
 	main_page.hide()
 	pause_page.hide()
 	settings_page.hide()
@@ -782,6 +815,7 @@ func show_pause() -> void:
 	startup = false
 	_restore_panel_size()
 	title.text = "Paused"
+	status.show()
 	visible = true
 	main_page.hide()
 	codex_page.hide()

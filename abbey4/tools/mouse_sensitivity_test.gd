@@ -84,7 +84,7 @@ func run_test()->void:
 	# Test saving to an isolated profile file, never the existing settings.
 	tuning.path="user://mouse-sensitivity-regression.json"
 	slider.value=1.
-	check(slider.min_value==.5 and slider.max_value==2. and slider.step==.05 and slider.value==1. and slider.get_parent().get_parent().get_parent().name=="Visuals","Mouse sensitivity is an actual 0.50x–2.00x Visuals slider, default 1.00x")
+	check(slider.min_value==.5 and slider.max_value==2. and slider.step==.05 and slider.value==1. and tuning.tabs.get_child(tuning.style_tab).is_ancestor_of(slider),"Mouse sensitivity is an actual 0.50x–2.00x Visuals slider, default 1.00x")
 	check(cursor.get_index()==root.get_child_count()-1,"Pointer preprocessor receives root _input before scene/GUI")
 	relative_motion(Vector2(400,300),Vector2(20,10))
 	check(cursor.pointer_position==Vector2(420,310),"Default 1.00x is exactly identity")
@@ -96,9 +96,11 @@ func run_test()->void:
 	check(cursor.sensitivity==2. and not cursor._wants_relative(),"Saved high gain leaves launcher native")
 	click_native(launch.get_global_rect().get_center())
 	await frames()
-	check(flow.destination=="dungeon" and is_instance_valid(flow.active),"Real launcher click remains native at 2x setting")
+	check(flow.destination=="expedition" and is_instance_valid(flow.active),"Real Play click remains native at 2x setting")
 	check(hovered[0],"Native reticle and menu hover agree")
-	if flow.destination!="dungeon": quit(1);return
+	if flow.destination!="expedition": quit(1);return
+	flow.open_destination("dungeon") # Internal test fixture.
+	await frames()
 	var dungeon=flow.active
 	check(cursor._wants_relative(),"Active dungeon permits captured gain")
 	cursor.mouse_inside=true

@@ -79,7 +79,7 @@ func run()->void:
 	press_escape()
 	await frame()
 	check(tuning.main_page.visible and store.load_slot(1)==before and store.codex()==outcomes_before and FileAccess.get_file_as_bytes(fixture_directory.path_join("run_1.cfg"))==save_bytes and FileAccess.get_file_as_bytes(fixture_directory.path_join("codex.cfg"))==codex_bytes,"Escape returns directly and Codex never mutates active save/outcomes")
-	click(find_button(tuning.main_page,"Game Demo"))
+	click(find_button(tuning.main_page,"Play"))
 	await frame()
 	var demo=flow.active
 	demo.store.directory=fixture_directory

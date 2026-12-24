@@ -1070,7 +1070,7 @@ func _test() -> void:
 	await _test_equipment_grid(flow)
 	var launcher: Image = root.get_texture().get_image()
 	launcher.save_png(OS.get_environment("TEMP").path_join("knight-main-menu.png"))
-	var option: Button = flow.tuning.main_page.get_child(1)
+	var option: Button = flow.tuning.main_page.get_child(0)
 	for pressed in [true, false]:
 		var click := InputEventMouseButton.new()
 		click.button_index = MOUSE_BUTTON_LEFT
