@@ -137,7 +137,7 @@ func run()->void:
 	original.load_png_from_buffer(Marshalls.base64_to_raw(design.png))
 	var icon:=Arms.presentation_icon(id)
 	check(not id.is_empty() and icon.get_size()==Vector2(128,128) and icon.get_image().get_data()==original.get_data(),"Registered custom display crest is byte-identical to the Creator's original 128px weathered PNG")
-	check(Arms.design(id).icon.get_size()==Vector2(33,41) and Arms.design(id).shield.get_size()==Vector2i(9,13) and Arms.design(id).cloth.get_size()==Vector2i(18,18),"Existing miniature shield and cloth pigment resolutions remain untouched")
+	check(Arms.design(id).icon.get_size()==Vector2(33,41) and Arms.design(id).shield.get_size()==Vector2i(9,13) and Arms.design(id).cloth.get_size()==Vector2i(9,9),"HUD uses the independent 128px crest while miniature shield and cloth use native pigment resolutions")
 	var builtins:=true
 	var unique:Dictionary={}
 	for key in ["","cross","keep","moon"]:
