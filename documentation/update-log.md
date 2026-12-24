@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T14:35:25+01:00
+
+Aligned verification success markers with the expanded launcher, surface party, horse and day/night audits, and registered four new actual-renderer checks covering the launcher and civilian/horse Studio changes.
+
+Affected paths: abbey4/Play.ps1, abbey4/tools/test_inventory.json, documentation/testing.md, documentation/update-log.md.
+
 ## 2026-12-24T14:34:07+01:00
 
 Added native eight-heading seated heel-sit poses for female and elderly rigs with both folded legs and hands resting across the lap. Elder retains characteristic hunched shoulders while cane is not visible; female dress/apron/nun headwear and hair respect rest joints and rear arms stay occluded behind the dress. Updated Studio motion selector expectations and expanded directional garment/headwear audits. The new civilian sitting test passes 10 headless and 12 Intel graphical checks, including 48 connected/material-aligned pose variations and eight unique headings per body; final actual Studio views reviewed. Affected paths: abbey4/female_studio_rig.gd, elderly_studio_rig.gd, tools/civilian_sitting_test.gd, tools/female*_test.gd, tools/elderly_studio_test.gd, documentation/asset-pipeline.md.

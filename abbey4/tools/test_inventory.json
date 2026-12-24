@@ -106,7 +106,7 @@
       "reason": "Dual-mode world clock and actual rendered day/dusk/night palette and UI isolation.",
       "args": [],
       "expected": [
-        "PASS Actual rendered night is dim, deep blue and dusk is intermediate",
+        "PASS Rendered morning dim, sunset warm, midnight deep blue",
         "World day-night audit:",
         "failures 0"
       ]
@@ -188,7 +188,7 @@
       "gpu_only": false,
       "reason": "Actual Tavern, native directional rider/horse rendering, charge contact, dodge momentum, party spacing and persistence.",
       "args": ["--preview"],
-      "expected": ["Horse: 65 checks, 0 failures"],
+      "expected": ["Horse: 68 checks, 0 failures"],
       "timeout_seconds": 300
     },
     {
@@ -206,6 +206,26 @@
       "args": ["--preview"],
       "expected": ["Burn and enemy tactics: 321 checks; failures 0"],
       "timeout_seconds": 300
+    },
+    {
+      "script": "horse_coats_test.gd", "gpu_only": false,
+      "reason": "Native directional horse palettes, detached Studio and actual viewport-visible horse.",
+      "args": ["--preview"], "expected": ["Horse coats audit 27 checks, 0 failures"], "timeout_seconds": 300
+    },
+    {
+      "script": "female_back_trim_test.gd", "gpu_only": false,
+      "reason": "Rear diagonal female dress contour with actual Studio idle and walk captures.",
+      "args": [], "expected": ["Female back trim audit 12 checks, 0 failures"]
+    },
+    {
+      "script": "civilian_sitting_test.gd", "gpu_only": false,
+      "reason": "All heading civilian sitting poses, material alignment, and actual Studio preview.",
+      "args": [], "expected": ["Civilian sitting audit 12 checks, 0 failures"]
+    },
+    {
+      "script": "menu_tapestry_test.gd", "gpu_only": false,
+      "reason": "Actual animated title backdrop and Styles control scroll visibility.",
+      "args": [], "expected": ["Menu tapestry audit: 22 checks, failures 0"]
     }
   ],
   "headless_timeouts": [
