@@ -46,7 +46,12 @@ static func drape(image:Image,material:Image,origin:Vector2i,j:Dictionary,look:D
 	var profile:=absf(fore.x)
 	var rear:=fore.y<-.3
 	var start:=roundi(torso.y-3.)
-	var end:=roundi(lerpf(-1.6+back.y*.9,-2.5,rest))
+	# A civilian heel-sit folds the skirt onto the ground. Keep the whole
+	# cape draped over the seated back and pool its hem around the heels,
+	# instead of shrinking the garment to a waist-length shoulder cowl.
+	var heel_sit:=female and bool(j.get("seated",false))
+	var rest_end:=1.5+back.y*1.6 if heel_sit else -2.5
+	var end:=roundi(lerpf(-1.6+back.y*.9,rest_end,rest))
 	if mounted:end=mini(end,roundi(torso.y+16.))
 	var fallen:=float(j.get("fallen",0.))
 	end=mini(end,roundi(torso.y+24.-fallen*10.))
@@ -69,6 +74,7 @@ static func drape(image:Image,material:Image,origin:Vector2i,j:Dictionary,look:D
 		var full:=lerpf(shoulder,7. if female else 7.8,smoothstep(.22,1.,t))
 		if t<.16:full=lerpf(2.4,shoulder,smoothstep(0.,.16,t))
 		full+=wind*smoothstep(.15,.80,t)
+		if heel_sit:full+=1.2*rest*smoothstep(.45,1.,t)
 		var half:=maxi(2,roundi(full*(1.-profile*.55)))
 		var cx:=roundi(lerpf(neck.x,torso.x,minf(1.,t*5.))+back.x*(2.2+5.0*t+wind*t)+flutter*t*t)
 		if rear:cx=roundi(torso.x+back.x*(1.9+3.1*t+wind*t)+flutter*t*t)

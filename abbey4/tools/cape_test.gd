@@ -43,7 +43,7 @@ func cape_count(rig)->int:
 func frame_audit()->void:
 	var rig:=Rig.new()
 	var female:=Female.new()
-	var sheet:=Image.create_empty(8*46,7*49,false,Image.FORMAT_RGBA8)
+	var sheet:=Image.create_empty(8*46,8*49,false,Image.FORMAT_RGBA8)
 	sheet.fill(Color("24251e"))
 	rig.look.merge({"tunic":true,"padding_layer":"gambeson","mail_layer":"mail","surcoat":true,"plain_surcoat":true,"cloth":Color("445667"),"crest":"cross","cape":"heraldic_cape"},true)
 	for h in 8:
@@ -54,11 +54,18 @@ func frame_audit()->void:
 			check(matching_material(rig) and cape_count(rig)>12,"Native cape pigment and material coverage "+clip+str(h))
 			copy_frame(sheet,rig,h,i)
 		female.look.merge({"cape":"cape","cape_color":Color("575e41"),"cloth":Color("7a3731")},true)
-		for i in 3:
-			var clip:String=["Idle","Walk","Pray"][i]
-			var frame:int=[0,2,0][i]
+		for i in 4:
+			var clip:String=["Idle","Walk","Pray","Sit"][i]
+			var frame:int=[0,2,0,0][i]
 			check(female.render(clip,frame,h) and matching_material(female) and cape_count(female)>8,"Female cape follows native dress joints "+clip+str(h))
 			copy_frame(sheet,female,h,4+i)
+	female.render("Sit",0,6)
+	var heel_fabric:=0
+	for y in range(Female.ANCHOR.y,Female.ANCHOR.y+5):
+		for x in range(Female.ANCHOR.x-8,Female.ANCHOR.x+9):
+			var m:Color=female.relief.get_pixel(x,y)
+			if m.a>.5 and absf(m.b-Cape.FABRIC.b)<.0025 and absf(m.g-Cape.FABRIC.g)<.005:heel_fabric+=1
+	check(heel_fabric>=4 and female.pixels.get_used_rect().end.y<=Female.ANCHOR.y+6,"Rear seated cape pools at the heel plane rather than shrinking to a cowl")
 	# Plain color dyes native, not resampling. A heraldic cape really has a
 	# new back image when the house changes; a plain cape ignores the crest.
 	var unique:Dictionary={}
