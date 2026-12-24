@@ -2,13 +2,14 @@ extends Panel
 ## Read-only paper doll of the actual offer, not an inventory or second player.
 ## Its fixed box and foot pivot retain the original sprite pitch and prevent
 ## layout jumps during row-hover, and no child captures pointer input.
+const Roster=preload("res://expedition/follower_roster.gd")
 const MenuTheme=preload("res://menu_theme.gd")
 const Gear=preload("res://equipment_data.gd")
 const Equipment=preload("res://equipment.gd")
 const Artists=preload("res://item_icons.gd")
 const SurfaceParty=preload("res://surface_party.gd")
-const EXTENT:=Vector2(440,520)
-const CIVIL_EXTENT:=Vector2(192,190)
+const EXTENT:=Vector2(440,548)
+const CIVIL_EXTENT:=Vector2(192,240)
 const FOOT:=Vector2(220,230)
 const CELL:=68.
 const GAP:=6.
@@ -16,6 +17,7 @@ var art:=Artists.new()
 var rigs:=SurfaceParty.new()
 var portrait:=TextureRect.new()
 var gear_root:=Control.new()
+var skills_label:=Label.new()
 var displayed_id:=""
 var displayed_gear:Array[String]=[]
 
@@ -35,6 +37,12 @@ func _ready()->void:
 	gear_root.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	gear_root.size=EXTENT
 	add_child(gear_root)
+	skills_label.name="Skills"
+	skills_label.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	skills_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	skills_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	skills_label.add_theme_font_size_override("font_size",16)
+	add_child(skills_label)
 	hide()
 
 func show_offer(offer:Dictionary,row:Control=null)->void:
@@ -60,7 +68,7 @@ func show_offer(offer:Dictionary,row:Control=null)->void:
 	if knight:
 		portrait.position=FOOT+Vector2(used.position-pose.anchor*2)*Equipment.FIGURE_ZOOM
 	else:
-		portrait.position=((size-portrait.size)*.5).snapped(Vector2.ONE*Equipment.FIGURE_ZOOM)
+		portrait.position=((Vector2(size.x,190.)-portrait.size)*.5).snapped(Vector2.ONE*Equipment.FIGURE_ZOOM)
 	if offer.role=="knight":
 		var look:Dictionary=offer.look
 		art.configure(look)
@@ -78,6 +86,10 @@ func show_offer(offer:Dictionary,row:Control=null)->void:
 		_column("Body",Vector2(352,41),body)
 		_column("Right arm",Vector2(129,408),[str(look.get("right_arm",""))])
 		_column("Left arm",Vector2(243,408),[str(look.get("left_arm",""))])
+	var skills:=Roster.skills_of(offer)
+	skills_label.text="Skills: "+(", ".join(skills) if not skills.is_empty() else "None")
+	skills_label.position=Vector2(12,500 if knight else 190)
+	skills_label.size=Vector2(size.x-24,size.y-skills_label.position.y-8)
 	show()
 
 func _column(title:String,at:Vector2,items:Array)->void:

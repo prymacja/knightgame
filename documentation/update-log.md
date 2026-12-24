@@ -6,6 +6,12 @@ Record each change here before committing and pushing. Use an ISO 8601 timestamp
 
 Shortened the female standing and walking art at native pitch: the hip and upper-body landmarks sit four additional native texels lower, while head/sleeves retain their anatomy and the skirt terminates at the original planted foot plane. Across all 96 comparative poses the crown is three to six texels lower than an unhelmeted male. Reviewed native eight-heading comparison and actual Intel Compatibility Studio captures; female studio, apron/idle, clothing, neckline, hair and pose-refinement checks pass. Affected paths: abbey4/female_studio_rig.gd, abbey4/tools/female_studio_test.gd, documentation/asset-pipeline.md.
 
+## 2026-12-24T14:25:02+01:00
+
+Added the requested skills list to recruitment preview portraits. Seeded civilian interim skills use an independent RNG stream, knights always have Combat, and recruited skills persist. Verified actual recruitment through 303 headless and 304 graphical checks without changing appearance, naming, prices or placement.
+
+Affected paths: abbey4/expedition/follower_roster.gd, hire_preview.gd, abbey4/tools/follower_roster_test.gd, documentation/playable-demo.md.
+
 ## 2026-12-24T14:24:07+01:00
 
 Added the shared whole-hour AM/PM calendar readout to travel and both camp presentations, including time/calendar rollover and camp art cache invalidation when a completed action advances the calendar. Actual surface travel and camp transition regression passed (zero failures).

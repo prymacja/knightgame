@@ -105,6 +105,12 @@ func run()->void:
 	check(names_ok and title_samples.size()>10,"All six role labels use unique historically eligible gender-matched names, seeded knight titles and proper prefixes")
 	check(sampled_male.size()>300 and sampled_female.size()>120 and elder_sexes.size()==2,"Recruitment samples both large name pools and both elderly hairstyles across 100 visit seeds")
 	check(samples and colors.size()>5,"100 offers sessions retain all role, fee and clothing constraints with varied dyes")
+	var skill_variation:Dictionary={}
+	for seed_value in range(32):
+		for offer in Roster.make_offers(seed_value):
+			check(offer.skills==Roster.skills_of(offer) and (offer.role!="knight" or offer.skills==["Combat"]),"Seeded skill set and knight combat")
+			skill_variation[str(offer.skills)]=true
+	check(skill_variation.size()>6,"Civilian skills vary across visit seeds")
 	check(Roster.make_offers(124)==Roster.make_offers(124) and Roster.make_offers(124)!=Roster.make_offers(125),"Independent seed determinism and varied recruitment")
 	var test_run=Store.new().new_run(1,42,{"name":"John","cognomen":"The Brave"})
 	check(test_run.followers.is_empty() and test_run.follower_serial==0,"New run begins with no paid followers")
@@ -148,7 +154,7 @@ func run()->void:
 	var row_rect:=knight_button.get_global_rect()
 	point(row_rect.get_center())
 	await frames()
-	check(preview.visible and preview.displayed_id==one.id and preview.portrait.texture!=null,"Actual pointer hover opens knight native portrait")
+	check(preview.visible and preview.displayed_id==one.id and preview.portrait.texture!=null and preview.skills_label.text=="Skills: Combat","Actual pointer hover opens knight native portrait and skill list")
 	var expected:Array[String]=[]
 	for field in ["head","coif_layer","hood","chest","mail_layer","padding_layer","right_arm","left_arm"]:
 		if not str(one.look.get(field,"")).is_empty():expected.append(str(one.look[field]))
@@ -165,6 +171,7 @@ func run()->void:
 	await frames()
 	check(preview.visible and preview.displayed_id==initial[3].id and preview.portrait.texture!=null and preview.displayed_gear.is_empty() and preview.gear_root.get_child_count()==0,"Actual woman hover shows only portrait with no equipment descriptor")
 	check(knight_button.get_global_rect()==row_rect,"Row geometry remains fixed when preview changes")
+	check(preview.skills_label.text=="Skills: "+", ".join(initial[3].skills),"Civilian preview lists actual skills")
 	check(preview.size==preview.CIVIL_EXTENT and absf(preview.get_global_rect().get_center().y-woman_button.get_global_rect().get_center().y)<2.,"Civilian portrait is a compact row-centered window")
 	check(preview.get_global_rect().encloses(preview.portrait.get_global_rect()),"Civilian portrait keeps its full silhouette")
 	await snap("knight-tavern-woman")

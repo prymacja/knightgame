@@ -16,6 +16,30 @@ const FALLBACK_WOMEN:=["Agnes","Cecilia","Matilda","Margaret","Clare","Isabel","
 const FEES:={"woman":4,"elder":6,"priest":8,"monk":7,"nun":7}
 
 static var historical_names:Dictionary={}
+# Temporary deterministic distribution; the future role design may replace
+# these weights without rerolling skills already persisted with a follower.
+const SKILLS:=["Combat","Cooking","Mending","Healing","Bard"]
+static func roll_skills(record:Dictionary)->Array[String]:
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=hash(str(record.get("id",""))+"-skills")
+	var role:=str(record.get("role",""))
+	var result:Array[String]=[]
+	if role=="knight":return ["Combat"]
+	if role in ["woman","nun"]:result.append("Cooking")
+	elif role in ["elder","monk"] and rng.randf()<.35:result.append("Cooking")
+	if rng.randf()<(.6 if role in ["woman","elder","nun"] else .25):result.append("Mending")
+	if rng.randf()<(.65 if role in ["nun","monk","priest"] else .3):result.append("Healing")
+	if rng.randf()<.2:result.append("Bard")
+	return result
+
+static func skills_of(record:Dictionary)->Array[String]:
+	var result:Array[String]=[]
+	if record.get("skills") is Array:
+		for skill:String in SKILLS:
+			if skill in record.skills:result.append(skill)
+		return result
+	return roll_skills(record)
+
 
 static func name_pool(female:bool)->Array:
 	if historical_names.is_empty():
@@ -84,6 +108,7 @@ static func make_offers(seed_value:int,town:=true,persistent_crests:=false)->Arr
 		if role=="knight":title=str(cognomens.pop_at(cognomen_rng.randi_range(0,cognomens.size()-1)))
 		var offer:Dictionary={"id":"offer-%d-%d"%[seed_value,i],"name":given,"cognomen":title,"role":role,"body":body,
 			"look":look,"combat":role=="knight","hp":100.,"price":fee}
+		offer.skills=roll_skills(offer)
 		if role=="knight" and persistent_crests:
 			# Preserve the exact wandering heraldry even after the settlement
 			# rerolls on re-entry or the save is reloaded in a new process.
@@ -128,6 +153,7 @@ static func recruit(run:Dictionary,offer:Dictionary)->Dictionary:
 	var serial:int=int(run.get("follower_serial",0))
 	run.follower_serial=serial+1
 	var record:=offer.duplicate(true)
+	record.skills=skills_of(offer)
 	record.id="follower-%d"%serial
 	records.append(record)
 	return record
