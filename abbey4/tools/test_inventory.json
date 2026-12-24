@@ -248,7 +248,7 @@
     {
       "script": "camp_actions_test.gd", "gpu_only": false,
       "reason": "Actual camp selection overlays, timing, recovery, follower tasks, craft and persistence.",
-      "args": [], "expected": ["Camp actions audit: 86 checks; 0 failures"], "timeout_seconds": 300
+      "args": [], "expected": ["Camp actions audit: 94 checks; 0 failures"], "timeout_seconds": 300
     },
     {
       "script": "cape_test.gd", "gpu_only": false,

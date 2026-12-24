@@ -21,6 +21,9 @@ var grid:GridContainer
 var row_content:VBoxContainer
 var row_heading:Label
 var row_back:Button
+var hover_tooltip:PanelContainer
+var hover_label:Label
+var pointer:=Vector2.ZERO
 
 func build(gear:Gear,counts:Dictionary,eligible:Array,heading:String)->void:
 	inventory=gear
@@ -80,6 +83,21 @@ func build(gear:Gear,counts:Dictionary,eligible:Array,heading:String)->void:
 	for index in total:
 		var entry:Dictionary=entries[index] if index<entries.size() else {"id":"","area":"","index":-1}
 		_add_cell(entry)
+	# A canvas-local, name-only tooltip uses the same logical reticle as
+	# Equipment. Top-level avoids the PanelContainer's automatic child fit.
+	hover_tooltip=PanelContainer.new()
+	hover_tooltip.top_level=true
+	hover_tooltip.z_index=20
+	hover_tooltip.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	var style:=MenuTheme.button(Color("0b0c0b"),MenuTheme.EDGE)
+	style.set_content_margin_all(9.)
+	hover_tooltip.add_theme_stylebox_override("panel",style)
+	add_child(hover_tooltip)
+	hover_label=Label.new()
+	hover_label.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	hover_tooltip.add_child(hover_label)
+	hover_tooltip.hide()
+	pointer=get_global_mouse_position()
 	# Fit complete native-pitch rows inside the available side pane, letting
 	# only the scrollbar reveal further rows. Recompute on logical resizing.
 	get_parent().resized.connect(_fit_grid_rows)
@@ -122,7 +140,6 @@ func _add_cell(entry:Dictionary)->void:
 	cell.condition_fraction=inventory.condition_of(id) if Gear.CONDITION_KIND.has(base) else -1.
 	cell.icon=item_art.icon(base,inventory.copy_lit(id) if base=="lantern" else true)
 	cell.show_item(id,words,count)
-	cell.tooltip_text=words
 	cell.gui_input.connect(_pick.bind(cell))
 	grid.add_child(cell)
 	grid_cells.append(cell)
@@ -146,6 +163,25 @@ func _pick(event:InputEvent,cell:EquipmentView.ItemCell)->void:
 	if cell.item_id not in selection_ids:return
 	if not cell.destination.is_empty() and inventory.item_at(cell.destination,cell.slot_index)!=cell.item_id:return
 	item_selected.emit(cell.item_id)
+
+func _input(event:InputEvent)->void:
+	if event is InputEventMouse:pointer=event.position
+
+func _process(_delta:float)->void:
+	if not is_instance_valid(hover_tooltip) or not is_visible_in_tree():return
+	var view:=scroll.get_global_rect()
+	if view.has_point(pointer):
+		for cell:EquipmentView.ItemCell in grid_cells:
+			if cell.item_id.is_empty() or not cell.get_global_rect().has_point(pointer):continue
+			var words:=str(inventory.item_label(cell.item_id))
+			if hover_label.text!=words:
+				hover_label.text=words
+				hover_tooltip.reset_size()
+			var limit:=get_viewport().get_visible_rect().size-hover_tooltip.get_combined_minimum_size()-Vector2(8,8)
+			hover_tooltip.global_position=(pointer+Vector2(14,18)).clamp(Vector2(8,8),limit.max(Vector2(8,8)))
+			hover_tooltip.show()
+			return
+	hover_tooltip.hide()
 
 func close()->void:
 	closed.emit()

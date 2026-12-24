@@ -358,6 +358,16 @@ func _test()->void:
 	check(visual_after_enter>visual_before_enter and is_equal_approx(float(floor_stage.light.get_shader_parameter("campfire_clock")),visual_after_enter) and is_equal_approx(float(floor_stage.light.get_shader_parameter("clock")),float(floor_stage.clock)),"Camp entry preserves the monotonic bonfire clock and leaves other fixture time frozen")
 	check(demo.stage==floor_stage and floor_stage.view_size.x<before.x and floor_stage.settings.distance==before_setting and floor_stage.player==before_pos,"Live scene zooms with no teleport or settings mutation")
 	check(demo.surface_camp.dungeon_stage==floor_stage and not demo.surface_camp.scene_visible and demo.surface_camp.menu.visible,"Same field camp menu overlays live dungeon, not fabricated background")
+	await process_frame
+	var player_grid:GridContainer=demo.surface_camp.player_actions_grid
+	var visible_actions:Array=player_grid.get_children().filter(func(node):return node.visible)
+	var extent:Vector2=visible_actions[0].size
+	var first:Vector2=visible_actions[0].position
+	var packed:bool=visible_actions[0].text=="Leave" and visible_actions[1].text=="Sleep" and visible_actions[2].text=="Pray"
+	for i in visible_actions.size():
+		var action:Button=visible_actions[i]
+		packed=packed and action.size==extent and action.position.distance_to(first+Vector2((i%3)*(extent.x+8),floori(i/3.)*(extent.y+8)))<.5
+	check(packed and not demo.surface_camp.menu.find_children("*","Button",true,false).any(func(node):return node.text=="Follower actions"),"Actual dungeon player menu uses uniform packed rows of three and Leave, with no follower toggle")
 	floor_stage.painting.trace_headless()
 	floor_stage.painting._bind_lamps(floor_stage.player)
 	check(floor_stage.camp_pose_amount>=.999 and floor_stage.painting.knight.j.clip in ["Sit","SitDown"] and floor_stage.camp_avatar_pose().clip=="Sit","Finished actual scene is seated, not a held combat pose")

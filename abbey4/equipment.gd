@@ -102,6 +102,7 @@ var press_point := Vector2.ZERO
 var pointer := Vector2.ZERO
 var grid_cells: Array[ItemCell] = []
 var directions: Label
+var heading_label:Label
 var view_only := false
 var supply_stacks := {}
 var supply_actions:Dictionary={}
@@ -139,7 +140,8 @@ func _ready() -> void:
 	window.theme=theme
 	MenuTheme.attach(window)
 
-	MenuTheme.heading(_label(window, "Equipment", Vector2(26, 19), WHITE, 28),30)
+	heading_label=_label(window, "Equipment", Vector2(26, 19), WHITE, 28)
+	MenuTheme.heading(heading_label,30)
 	directions = _label(window, "Inventory is read-only.", Vector2(26, 59), MUTED, 15)
 	directions.hide()
 	gold_label = _label(window, "", Vector2(25, 518), GOLD, 18)
@@ -176,6 +178,9 @@ func _ready() -> void:
 	tooltip = PanelContainer.new()
 	tooltip.theme = theme
 	tooltip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Camp's selection shade dims the window, not the name of the item
+	# currently being inspected. Keep the tooltip above that shade.
+	tooltip.z_index = 8
 	var background := _style(Color("0b0c0b"),EDGE)
 	background.set_content_margin_all(9.)
 	tooltip.add_theme_stylebox_override("panel",background)
@@ -217,6 +222,8 @@ func _ready() -> void:
 func open(gear: Gear, locked := false, supplies := {}, actions:Dictionary={}) -> void:
 	_clear_right_action()
 	selection_mode=false
+	heading_label.text="Equipment"
+	heading_label.z_index=0
 	selection_ids.clear()
 	if is_instance_valid(selection_shade): selection_shade.hide()
 	_reset_drag()
@@ -236,9 +243,11 @@ func open(gear: Gear, locked := false, supplies := {}, actions:Dictionary={}) ->
 	_refresh()
 	pointer = shade.get_global_mouse_position()
 
-func open_selection(gear:Gear,supplies:Dictionary,eligible:Array)->void:
+func open_selection(gear:Gear,supplies:Dictionary,eligible:Array,heading:="Equipment")->void:
 	open(gear,true,supplies)
 	selection_mode=true
+	heading_label.text=heading
+	heading_label.z_index=6
 	selection_ids=eligible.duplicate()
 	directions.hide()
 	if not is_instance_valid(selection_shade):
@@ -749,8 +758,9 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(cell) or cell.details.is_empty():
 		tooltip.hide()
 		return
-	if tooltip_label.text != cell.details:
-		tooltip_label.text = cell.details
+	var hover_text:=str(inventory.item_label(cell.item_id)) if selection_mode else cell.details
+	if tooltip_label.text != hover_text:
+		tooltip_label.text = hover_text
 		tooltip.reset_size()
 	tooltip.show()
 	var limit := get_viewport().get_visible_rect().size-tooltip.get_combined_minimum_size()-Vector2(8,8)

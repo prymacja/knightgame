@@ -14,6 +14,12 @@ Applied the exact enemy pools to new expedition floors: bandits (rare cynocephal
 
 Affected paths: abbey4/expedition/layout.gd, floor_plan_cache.gd, expedition.gd, floor.gd, follower_contact_rig.gd, abbey4/bandit_enemy.gd, painting.gd, tools/enemy_tiers_test.gd, tools/bandit_enemy_test.gd, tools/floor_loading_test.gd, tools/irregular_layout_test.gd, tools/nine_floor_test.gd, tools/recovered_enemy_test.gd; documentation/dungeon-progression.md, bandits.md, update-log.md.
 
+## 2026-12-24T16:02:46+01:00
+
+Simplified field and dungeon camp controls to uniform three-column rows of available player actions, with Leave and no duplicate follower toggle. Explicit Cook/Mend/Sharpen/Eat/Craft and Heal picker headings and name-only inventory hover tooltips preserve read-only assignment behavior. A genuinely available seventh action occupies a left-aligned overflow row. Updated the actual camp and dungeon layout regressions.
+
+Affected paths: abbey4/surface_camp.gd, camp_follower_inventory.gd, equipment.gd, tools/camp_actions_test.gd, tools/dungeon_camp_test.gd, tools/test_inventory.json; documentation/world-travel-camp.md.
+
 ## 2026-12-24T15:58:46+01:00
 
 Renamed the two demon entries to Leaping Demon and Sorcerer Demon in the visual spawner, spawn confirmation and Studio. Warden is no longer selectable in Studio; all archival art and stable internal IDs remain compatible. Widened the Entity selector to fit both full labels. Actual Intel Compatibility Studio audit 66/66 and real spawner flow 31/31; verified the finished labels are untruncated.

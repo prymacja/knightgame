@@ -43,6 +43,22 @@ func button(node:Node,words:String)->Button:
 	for child in node.find_children("*","Button",true,false):
 		if child.text==words and child.is_visible_in_tree():return child
 	return null
+func hover(at:Vector2)->void:
+	var motion:=InputEventMouseMotion.new()
+	motion.position=at
+	motion.global_position=at
+	root.push_input(motion,true)
+func player_grid_ok(camp,expected:Array)->bool:
+	var grid:GridContainer=camp.player_actions_grid
+	var visible:Array=grid.get_children().filter(func(node):return node.visible)
+	if visible.size()!=expected.size():return false
+	var origin:Vector2=visible[0].position
+	var dimensions:Vector2=visible[0].size
+	for i in visible.size():
+		var slot:Button=visible[i]
+		var expected_pos:=origin+Vector2((i%3)*(dimensions.x+8),floori(i/3.)*(dimensions.y+8))
+		if slot.text!=expected[i] or slot.size!=dimensions or slot.position.distance_to(expected_pos)>.5:return false
+	return true
 func press(node:Node,words:String)->bool:
 	var target:=button(node,words)
 	if not is_instance_valid(target) or target.disabled:return false
@@ -56,8 +72,11 @@ func pick(view,id:String,mouse_button:=MOUSE_BUTTON_LEFT)->bool:
 			click(cell.get_global_rect().get_center(),mouse_button)
 			return true
 	return false
-func shot(words:String)->void:
+func shot(words:String,reticle_at:=Vector2(-1,-1))->void:
 	if DisplayServer.get_name()=="headless":return
+	# The synthetic mouse event does not physically warp the hidden OS
+	# cursor. Capture the game's reticle at the exact dispatched event.
+	if reticle_at.x>=0.:root.get_node("GamePointer").pointer_position=reticle_at
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(OS.get_temp_dir().path_join("gauntlet-"+words+".png"))
 func run()->void:
@@ -117,6 +136,7 @@ func run()->void:
 	await frames(3)
 	var default_panel:Control=camp.follower_overlay.find_child("FollowerSkills",true,false)
 	check(camp.menu.visible and is_instance_valid(default_panel) and default_panel.is_visible_in_tree() and not panel_rect.intersects(default_panel.get_global_rect()),"Eligible followers automatically display left skills alongside the clear normal action panel")
+	check(player_grid_ok(camp,["Leave","Sleep","Pray","Sharpen","Eat","Cook","Craft"]) and not is_instance_valid(button(camp.menu,"Follower actions")),"Seven concurrently available actions use uniform three-column grid with a single left-aligned overflow action, no follower toggle")
 	await shot("camp-actions-clean")
 	check(press(camp,"Sleep") and not camp.transitioning and camp.message.text=="You're not tired yet","Daytime refusal is local, with no blackout or clock jump")
 	await frames()
@@ -130,8 +150,14 @@ func run()->void:
 	check(await settled(camp) and not camp.praying and demo.run.minutes==start+60.,"Prayer returns seated after exactly one hour on same camp")
 	check(press(camp,"Sharpen") and is_instance_valid(camp.picker),"Multiple damaged weapons open real EQ selector")
 	await frames(5)
-	check(camp.picker.selection_ids.size()==2 and camp.picker.selection_shade.holes.size()==2,"Only two edged item squares are unshaded")
-	await shot("camp-sharpen")
+	check(camp.picker.selection_ids.size()==2 and camp.picker.selection_shade.holes.size()==2 and camp.picker.heading_label.text=="Choose item to Sharpen","Only two edged item squares are unshaded under the action-specific heading")
+	var sword_cell:Control
+	for cell in camp.picker.body_cells.values()+camp.picker.grid_cells:
+		if cell.item_id=="sword":sword_cell=cell;break
+	hover(sword_cell.get_global_rect().get_center())
+	await frames(3)
+	check(camp.picker.tooltip.visible and camp.picker.tooltip.z_index>camp.picker.selection_shade.z_index and camp.picker.tooltip_label.text==demo.inventory.item_label("sword"),"Actual player selector hover displays the item name only")
+	await shot("camp-sharpen",sword_cell.get_global_rect().get_center())
 	tap(KEY_ESCAPE)
 	await frames()
 	check(not is_instance_valid(camp.picker) and camp.menu.visible and not camp.transitioning and demo.run.minutes==start+60.,"Actual Escape cancels only the item picker, without leaving camp or consuming time")
@@ -183,24 +209,25 @@ func run()->void:
 	check(press(camp,"Craft"),"Craft herbal remedy")
 	await frames(3)
 	check(press(camp,Rules.recipes(demo.inventory,demo.run).filter(func(recipe):return recipe.id=="ointment")[0].label) and await settled(camp) and demo.inventory.material_count("yarrow")==0 and demo.inventory.material_count("ointment")==1,"Herb converts into medicinal ointment in one hour")
-	# No raw meat left: Cook remains available when a female follower can
-	# prepare rations as an overnight meal.
+	# No raw meat left: player Cook disappears, while separate overnight
+	# Cook stays available in the left follower skills sidebar.
 	demo.inventory.materials.erase("raw_meat")
 	demo.inventory.sync_materials()
 	camp.refresh_dungeon_buttons()
-	check(press(camp,"Cook") and is_instance_valid(camp.follower_picker),"Cook remains active with female follower but no raw meat")
+	await frames(3)
+	check(not camp.dungeon_buttons.cook.visible and not camp.dungeon_buttons.sharpen.visible and player_grid_ok(camp,["Leave","Sleep","Pray","Eat","Craft"]),"Unavailable player Cook/Sharpen vanish and the remaining grid packs left")
+	check(press(camp.follower_overlay,"Cook") and is_instance_valid(camp.follower_picker),"Overnight Cook remains separately active with female follower but no raw meat")
 	tap(KEY_ESCAPE)
 	await frames(3)
 	check(not is_instance_valid(camp.follower_picker) and camp.follower_heading=="Follower actions" and camp.follow_actions.follower_cook.is_empty(),"Escape from follower item picker returns to follower menu without assignment")
-	check(press(camp,"Follower actions") and not is_instance_valid(camp.follower_overlay),"The optional sidebar toggle clears it without exiting camp")
-	await frames(3)
-	check(press(camp,"Follower actions") and is_instance_valid(camp.follower_overlay),"Sidebar toggle restores the left skills window")
+	check(not is_instance_valid(button(camp.menu,"Follower actions")) and is_instance_valid(camp.follower_overlay),"Follower skills stay visible without a redundant player-menu toggle")
 	await frames(3)
 	var gear_before:Dictionary=Store.export_inventory(demo.inventory).duplicate(true)
 	check(press(camp.follower_overlay,"Cook") and is_instance_valid(camp.follower_picker),"Female follower meal selection opens flattened right-side inventory")
 	await frames(3)
 	var skills_panel:Control=camp.follower_overlay.find_child("FollowerSkills",true,false)
 	var flat=camp.follower_picker
+	check(flat.row_heading.text=="Choose item to Cook","Follower Cook selector has the requested heading")
 	var left_rect:Rect2=skills_panel.get_global_rect()
 	var right_rect:Rect2=flat.get_global_rect()
 	panel_rect=camp.menu.get_child(0).get_global_rect()
@@ -216,7 +243,16 @@ func run()->void:
 	check(flat.grid_cells.size()>=80 and flat.grid_cells.all(func(cell):return cell.get_parent()==flat.grid),"One scrollable grid contains more slots than the regular backpack, with no anatomical columns")
 	check(flat.grid_cells.any(func(cell):return cell.item_id=="food" and cell.quantity==3 and cell.self_modulate==Color.WHITE) and flat.grid_cells.any(func(cell):return cell.item_id=="sword" and cell.self_modulate.r<.75),"Eligible food is gold-lit and counted; equipped but ineligible sword is visibly dim")
 	check(pick(flat,"sword") and pick(flat,"food",MOUSE_BUTTON_RIGHT) and is_instance_valid(camp.follower_picker) and camp.follow_actions.follower_cook.is_empty() and Store.export_inventory(demo.inventory)==gear_before,"Noneligible and right-click inputs cannot mutate or schedule inventory")
-	await shot("camp-follower-flat-cook")
+	var food_cell:Control
+	for cell in flat.grid_cells:
+		if cell.item_id=="food":food_cell=cell;break
+	hover(food_cell.get_global_rect().get_center())
+	await frames(3)
+	check(flat.hover_tooltip.visible and flat.hover_label.text==demo.inventory.item_label("food"),"Actual flat gear selector hover displays the item name only")
+	await shot("camp-follower-flat-cook",food_cell.get_global_rect().get_center())
+	hover(Vector2(640,16))
+	await frames(3)
+	check(not flat.hover_tooltip.visible,"Item hover tooltip disappears outside its slot")
 	tap(KEY_E)
 	await frames()
 	check(not is_instance_valid(camp.follower_picker) and camp.follower_heading=="Follower actions" and not flow.equipment.visible,"Inventory key closes only the flattened chooser")
@@ -231,11 +267,14 @@ func run()->void:
 	await frames(3)
 	flat=camp.follower_picker
 	check(flat.grid_cells.any(func(cell):return cell.item_id=="pendant_rope_ruby" and cell.destination=="accessories") and flat.grid_cells.any(func(cell):return cell.item_id==spare and cell.condition_fraction==.45 and cell.item_id in flat.selection_ids) and flat.grid_cells.any(func(cell):return cell.item_id=="chestplate" and cell.destination=="chest" and cell.condition_fraction==.2),"The flat inventory includes accessories, equipped layers, and distinct physical spares with exact condition")
+	check(flat.row_heading.text=="Choose item to Mend","Follower Mend selector has the requested heading")
 	await shot("camp-follower-flat-mend")
 	check(pick(flat,"chestplate") and camp.follow_actions.mend==["chestplate"] and demo.inventory.condition_of("chestplate")==.2,"Mend selected but not repaired before sleep")
 	await frames(4)
 	check(press(camp,"Heal"),"Healing opens party target menu")
 	await frames(4)
+	check(camp.follower_right.find_children("*","Label",true,false).any(func(label):return label.text=="Choose person to Heal"),"Heal party selector has the requested person heading")
+	await shot("camp-follower-heal")
 	tap(KEY_ESCAPE)
 	await frames()
 	check(camp.follower_heading=="Follower actions" and camp.follow_actions.heal.is_empty() and not camp.transitioning,"Escape from Heal target submenu returns to follower options")
@@ -272,6 +311,8 @@ func run()->void:
 	demo._start_surface_camp()
 	camp=demo.surface_camp
 	check(await settled(camp) and camp.menu.visible,"Camp opens after overnight recovery")
+	await frames(3)
+	check(camp.dungeon_buttons.craft.visible==not Rules.recipes(demo.inventory,demo.run).is_empty(),"Craft visibility follows actual available recipes after recovery")
 	# Heavy legitimate inventory: enough independent gear copies to exceed
 	# even the 80-slot baseline. Scroll the actual pane to an exact alias.
 	demo.inventory.add_gear_copy("chestplate",85,.42)
@@ -291,8 +332,7 @@ func run()->void:
 	check(camp.menu.visible and not camp.transitioning and is_instance_valid(camp.follower_overlay),"Assignment returns to the ordinary camp and persistent left panel")
 	tap(KEY_ESCAPE)
 	check(await settled(camp) and not is_instance_valid(demo.surface_camp) and demo.stage.player==old_map and not demo.suspended,"Only plain camp Escape exits to the exact previous world point")
-	# Full party remains in the same camp layout. Sidebar can be hidden on
-	# demand for a clear view of everybody, then restored without leaving.
+	# Full party retains the persistent skill list; no extra menu toggle.
 	demo.run.followers=[]
 	for offer in Roster.make_offers(203212,true):Roster.recruit(demo.run,offer)
 	demo._start_surface_camp()
@@ -300,10 +340,9 @@ func run()->void:
 	check(await settled(camp) and camp.party_layers.size()==8 and is_instance_valid(camp.follower_overlay),"Full eight-person following enters with the default skills sidebar")
 	await frames(3)
 	await shot("camp-follower-full-party")
-	check(press(camp,"Follower actions") and not is_instance_valid(camp.follower_overlay) and camp.party_layers.size()==8 and camp.menu.visible,"Full-party optional toggle frees the view without changing the roster")
+	check(not is_instance_valid(button(camp.menu,"Follower actions")) and camp.party_layers.size()==8 and camp.menu.visible,"Full-party sidebar needs no redundant action button")
 	await frames(3)
-	await shot("camp-follower-full-party-cleared")
-	check(press(camp,"Follower actions") and is_instance_valid(camp.follower_overlay) and camp.party_layers.size()==8,"Full-party skills list restores without changing actors")
+	check(is_instance_valid(camp.follower_overlay) and camp.party_layers.size()==8,"Full-party skills list remains visible without changing actors")
 	camp.request_exit()
 	check(await settled(camp) and not is_instance_valid(demo.surface_camp),"Full-party camp exits normally")
 	Bindings.load_saved(original_bindings)

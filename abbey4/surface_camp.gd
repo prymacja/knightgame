@@ -88,14 +88,13 @@ var action_modal_heading:=""
 var picker:EquipmentView
 var picker_action:=""
 var follower_overlay:Control
-var follower_panel_enabled:=true
 var follower_heading:=""
 var follower_picker:FollowerInventory
 var follower_right:PanelContainer
 var follower_picker_action:=""
 var follow_actions:Dictionary={"follower_cook":[],"mend":[],"heal":[],"sing":false,"confess":false}
 var praying:=false
-var follower_button:Button
+var player_actions_grid:GridContainer
 
 
 func configure(data, seed: int, clock: float, records:Array=[]) -> void:
@@ -306,31 +305,26 @@ func _build_menu() -> void:
 	var content:=VBoxContainer.new()
 	content.add_theme_constant_override("separation",9)
 	panel.add_child(content)
-	var buttons:=HBoxContainer.new()
-	buttons.add_theme_constant_override("separation",12)
-	buttons.alignment=BoxContainer.ALIGNMENT_CENTER
-	content.add_child(buttons)
-	exit_button=_button("Exit Camp",request_exit)
+	# One native-width grid packs visible player actions row-major. The
+	# optional seventh action uses a third, left-aligned partial row rather
+	# than hiding a valid action or stretching its neighbors.
+	player_actions_grid=GridContainer.new()
+	player_actions_grid.name="PlayerActions"
+	player_actions_grid.columns=3
+	player_actions_grid.add_theme_constant_override("h_separation",8)
+	player_actions_grid.add_theme_constant_override("v_separation",8)
+	player_actions_grid.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	content.add_child(player_actions_grid)
+	exit_button=_button("Leave",request_exit)
 	rest_button=_button("Sleep",request_rest)
-	buttons.add_child(exit_button)
-	buttons.add_child(rest_button)
-	var pray:=_button("Pray",request_action.bind("pray"))
-	pray.custom_minimum_size=Vector2(122,40)
-	buttons.add_child(pray)
-	var supplies:=HBoxContainer.new()
-	supplies.add_theme_constant_override("separation",8)
-	supplies.alignment=BoxContainer.ALIGNMENT_CENTER
-	content.add_child(supplies)
+	player_actions_grid.add_child(exit_button)
+	player_actions_grid.add_child(rest_button)
+	player_actions_grid.add_child(_button("Pray",request_action.bind("pray")))
 	for action in ["sharpen","eat","cook","craft"]:
 		var words:String={"eat":"Eat","sharpen":"Sharpen","cook":"Cook","craft":"Craft"}[action]
 		var utility:=_button(words,request_action.bind(action))
-		utility.custom_minimum_size=Vector2(122,38)
-		supplies.add_child(utility)
+		player_actions_grid.add_child(utility)
 		dungeon_buttons[action]=utility
-	follower_button=_button("Follower actions",_toggle_follower_panel)
-	follower_button.toggle_mode=true
-	follower_button.custom_minimum_size=Vector2(174,38)
-	supplies.add_child(follower_button)
 	if dungeon_stage!=null:
 		if dungeon_stage.floor_state.anchor:
 			var anchors:=GridContainer.new()
@@ -399,11 +393,11 @@ func refresh_dungeon_buttons() -> void:
 	var run:Dictionary=dungeon_host.run
 	for action in ["sharpen","eat","cook"]:
 		var eligible:=CampRules.available(inventory,run,action)
-		dungeon_buttons[action].visible=not eligible.is_empty() or (action=="cook" and CampRules.follower_capacity(run,"follower_cook")>0)
-		dungeon_buttons[action].disabled=eligible.is_empty() and not (action=="cook" and CampRules.follower_capacity(run,"follower_cook")>0)
-	dungeon_buttons.craft.disabled=CampRules.recipes(inventory,run).is_empty()
-	follower_button.visible=_has_follower_skills()
-	follower_button.set_pressed_no_signal(follower_panel_enabled)
+		dungeon_buttons[action].visible=not eligible.is_empty()
+		dungeon_buttons[action].disabled=eligible.is_empty()
+	var craft_available:=not CampRules.recipes(inventory,run).is_empty()
+	dungeon_buttons.craft.visible=craft_available
+	dungeon_buttons.craft.disabled=not craft_available
 
 func _has_follower_skills()->bool:
 	if dungeon_host==null:return false
@@ -413,14 +407,7 @@ func _has_follower_skills()->bool:
 
 func _show_normal_camp_menu()->void:
 	menu.show()
-	if follower_panel_enabled and _has_follower_skills():_show_follower_actions()
-
-func _toggle_follower_panel()->void:
-	if transitioning or not _has_follower_skills():return
-	follower_panel_enabled=not follower_panel_enabled
-	if follower_panel_enabled:_show_follower_actions()
-	else:_hide_follower_panel()
-	follower_button.set_pressed_no_signal(follower_panel_enabled)
+	if _has_follower_skills():_show_follower_actions()
 
 func _hide_follower_panel()->void:
 	if is_instance_valid(follower_overlay):
@@ -477,7 +464,7 @@ func request_action(action:String)->void:
 	if action=="craft":
 		var recipes:=CampRules.recipes(inventory,run)
 		if recipes.is_empty():return
-		var content:=_new_action_modal("Craft")
+		var content:=_new_action_modal("Choose item to Craft")
 		var scroll:=ScrollContainer.new()
 		scroll.custom_minimum_size=Vector2(450,minf(420.,recipes.size()*48.))
 		scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
@@ -495,11 +482,6 @@ func request_action(action:String)->void:
 		return
 	var eligible:=CampRules.available(inventory,run,action)
 	if eligible.is_empty():
-		# With a female follower this entry also reaches the overnight
-		# meal assignment even when no raw meat is carried.
-		if action=="cook" and CampRules.follower_capacity(run,"follower_cook")>0:
-			_show_follower_actions()
-			if follow_actions.follower_cook.is_empty() and not _follower_eligible("follower_cook").is_empty():_toggle_follower("follower_cook")
 		return
 	if eligible.size()==1:_begin_action(action,eligible[0])
 	else:_open_picker(action,eligible)
@@ -515,7 +497,7 @@ func _open_picker(action:String,eligible:Array)->void:
 	add_child(picker)
 	picker.closed.connect(_picker_closed)
 	picker.item_selected.connect(_picked)
-	picker.open_selection(inventory,dungeon_host.supplies(),eligible)
+	picker.open_selection(inventory,dungeon_host.supplies(),eligible,"Choose item to "+action.capitalize())
 
 func _picker_closed()->void:
 	if is_instance_valid(picker):
@@ -540,7 +522,7 @@ func _open_follower_picker(action:String,eligible:Array)->void:
 	_attach_follower_right(follower_picker)
 	follower_picker.closed.connect(_show_follower_actions)
 	follower_picker.item_selected.connect(_picked_follower)
-	follower_picker.build(inventory,dungeon_host.supplies(),eligible,_follower_label(action))
+	follower_picker.build(inventory,dungeon_host.supplies(),eligible,"Choose item to "+_follower_label(action))
 
 func _picked_follower(id:String)->void:
 	var action:=follower_picker_action
@@ -608,8 +590,6 @@ func _follower_label(action:String)->String:
 func _show_follower_actions()->void:
 	if transitioning or dungeon_host==null:return
 	_hide_follower_panel()
-	follower_panel_enabled=true
-	follower_button.set_pressed_no_signal(true)
 	follower_overlay=Control.new()
 	follower_heading="Follower actions"
 	# This persistent sidebar is not a full-screen modal; the ordinary
@@ -676,7 +656,13 @@ func _attach_follower_right(panel:PanelContainer)->void:
 	panel.anchor_left=.32
 	panel.anchor_right=.98
 	panel.anchor_top=.065
-	panel.anchor_bottom=.63 if dungeon_stage!=null and dungeon_stage.floor_state.anchor else (.75 if panel is FollowerInventory else .69)
+	var bottom:=.63 if dungeon_stage!=null and dungeon_stage.floor_state.anchor else (.75 if panel is FollowerInventory else .69)
+	# Three rows are possible when every player action is available. The
+	# right pane yields to the actual bottom panel even in that rare case.
+	var menu_panel:Control=menu.get_child(0)
+	if menu_panel.size.y>0. and size.y>0.:
+		bottom=minf(bottom,(menu_panel.get_global_rect().position.y-global_position.y-8.)/size.y)
+	panel.anchor_bottom=bottom
 	# Right-hand assignment is a modal substep, but retain the visible
 	# bottom actions, with no overlapping controls or accidental input.
 	follower_overlay.mouse_filter=Control.MOUSE_FILTER_STOP
@@ -710,7 +696,7 @@ func _show_heal_picker()->void:
 	content.add_theme_constant_override("separation",8)
 	panel.add_child(content)
 	var title:=Label.new()
-	title.text="Heal"
+	title.text="Choose person to Heal"
 	title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	MenuTheme.heading(title,28)
 	content.add_child(title)
