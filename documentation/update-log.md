@@ -8,6 +8,12 @@ Aligned the compiled game and Sprite Studio profiles with the final native model
 
 Affected paths: abbey4/enemy_kind.gd, enemy_studio_rig.gd, tools/bake_bestiary_previews.gd.
 
+## 2026-12-24T17:25:02+01:00
+
+Created production 8-heading Giant Snake, Two-Legged Snake and Winged Snake art with actual animated editable swept-body meshes, 50 poses/400 directional frames each, low slither, chest-height rising telegraph, articulated bite, recoil, fall, grounded front legs and folded/flaring wing membranes. Generated native pigment/material/palette planes and exact compressed alpha contact masks; losslessly packed 2-texel padding and native anchors, reducing padded atlas texels by about 80%. Exact posed source triangle shadow tile streams delivered to integration, not a circle proxy. All 1,200 poses alpha registered; native projected-bounds errors below 2.41 texels; all 400 frames per species reconstructed exactly from trim across all three pages. Internally iterated anatomy, wing visibility, shading and clipping; independent critic PASS; actual arena painting imported asset audit 100/100. Registry and combat behavior belong to the separate integration work.
+
+Affected paths: abbey4/art/{giant_snake,two_legged_snake,winged_snake}_turn assets, abbey4/tools/bake_snake_masks.gd, abbey4/tools/snake_art_test.gd, asset_sources/snakes/*, documentation/asset-pipeline.md, documentation/update-log.md.
+
 ## 2026-12-24T17:23:06+01:00
 
 Integrated bat swarm behavior without fictional solid-body pushback, canonical family geometry/material sharing for canine variants, and comprehensive actual arena and detached Studio checks. Added exact little-endian voxel tile manifest and old-caster equality guard; production mask/preview and shadow-resource packing follows after final character revisions. Existing health, armor, warding, collision and committed-contact systems retained.
@@ -41,7 +47,6 @@ Native woodland beast art: editable, procedural brown bear and wild boar with 38
 Generated giant rat and giant toad native eight-heading art: 304 registered frames per beast (Idle, Walk, Strike, Recoil and Fall), editable Blender source, independent pigment/material/palette maps, and canonical geometry shadow tiles. Rat uses a low four-foot gait and articulated scaly tail; toad crouches, hops and lands, with tongue contact at the middle Strike frame. Reviewed directional contact sheets and refined rounded rat ears and muscular toad hind limbs. Every bake frame passed alpha registration and padding assertions; runtime registration and actual scene-lit verification belong to the integrated enemy pass.
 
 Affected paths: asset_sources/beasts/, abbey4/art/giant_rat_turn*, abbey4/art/giant_toad_turn*, documentation/update-log.md.
-
 ## 2026-12-24T17:08:24+01:00
 
 Integrated playtest-feedback gauntlet verified: 18/18 exact SHA-256 normal-light PNGs across day/night, distant and near fires, repeated night, and blood reflection on real Intel Compatibility. New intentional two-tone view 25/25 graphical and 11/11 headless; flask 66/66 graphical and 44/44 headless (late image delta 0.61% of full, final 0); bonfire/C and loot 58/58 graphical and 55/55 headless; field camp 125/125 and cauldron 40/40 graphical, 32/32 headless; skeleton balance 62/62, skeleton expedition 70/70, surface route cache 14/14 and 25/25 surface party. Expedition smoke and fresh-process resume both pass after fixing legacy fixed-strength attack test for current bandit weapons. Previous remote Compatibility passed; Windows had stale 6-enemy thumbnail assertion corrected and retested. Registered all 171 tests, 164 headless-capable / seven graphical-only, 43 production graphical registrations. Final source import exit 0. Major restructuring remains unapproved and unchanged.
