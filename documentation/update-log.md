@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T14:49:49+01:00
+
+Recorded acceptance evidence and explicitly provisional camp systems; aligned exact graphical success strings with the final camp framing, seated cowl, cape and keyboard audits. Independent integration checks completed; exhaustive remote workflows remain separate.
+
+Affected paths: abbey4/tools/test_inventory.json, documentation/gauntlet-2026-12-24.md, documentation/update-log.md.
+
 ## 2026-12-24T14:48:44+01:00
 
 Independent integrated regression audit: refreshed three stale test fixtures for the campaign clock suffix, the tenth-floor progression mask, and the shorter Play menu (synthetic hover now enters from outside). No production behavior changed. Exact Windows Godot native tests passed: Tavern rest clock 23/23, mouse sensitivity 26/26, dungeon progression 33/33; independent integrated Boss-1 28/28 and outdoor night 13/13 graphical, nine-floor legacy matrix 4398/4398, horse Studio 27/27 and horse encounters 68/68 graphical, menu 22/22 graphical, and global pointer 84/84 headless.

@@ -180,7 +180,7 @@
       "gpu_only": false,
       "reason": "Actual camp overlays, eligibility, three iron ground-depth tags, full party sprite clearance and persistence.",
       "args": ["--preview"],
-      "expected": ["Camp cauldron audit 36 checks, 0 failures"],
+      "expected": ["Camp cauldron audit 38 checks, 0 failures"],
       "timeout_seconds": 300
     },
     {
@@ -220,7 +220,7 @@
     {
       "script": "civilian_sitting_test.gd", "gpu_only": false,
       "reason": "All heading civilian sitting poses, material alignment, and actual Studio preview.",
-      "args": [], "expected": ["Civilian sitting audit 12 checks, 0 failures"]
+      "args": [], "expected": ["Civilian sitting audit 13 checks, 0 failures"]
     },
     {
       "script": "menu_tapestry_test.gd", "gpu_only": false,
@@ -240,12 +240,12 @@
     {
       "script": "camp_actions_test.gd", "gpu_only": false,
       "reason": "Actual camp selection overlays, timing, recovery, follower tasks, craft and persistence.",
-      "args": [], "expected": ["Camp actions audit:", "0 failures"], "timeout_seconds": 300
+      "args": [], "expected": ["Camp actions audit: 66 checks; 0 failures"], "timeout_seconds": 300
     },
     {
       "script": "cape_test.gd", "gpu_only": false,
       "reason": "Both body types, crest and color, six-layer equipment and actual dungeon rendering.",
-      "args": ["--preview"], "expected": ["Cape audit:", "failures 0"], "timeout_seconds": 300
+      "args": ["--preview"], "expected": ["Cape audit: 139 checks, failures 0"], "timeout_seconds": 300
     },
     {
       "script": "south_clothing_test.gd", "gpu_only": false,
