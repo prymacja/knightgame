@@ -131,3 +131,5 @@ godot --headless --path abbey4 --script res://tools/combat_frame_cost_test.gd
 ```
 
 The cache audit regenerates sampled paths independently, compares the complete baked/fallback visible and collision pixels in different headings, hands and wear states, and reports cold/warm timing for every normal and special attack. The exact native collision remains authoritative; nearby prop candidates are now rejected by visible plus fresh-sweep bounds before the original per-pixel contact test. The lighting shader skips the original wall-ray loop for transparent trail texels whose blend was already zero. No attack, damage or visual setting has been reduced for performance.
+
+The combat latency regression additionally measures the real native sword trace plus damage/effect path with dense 1, 4, 8 and 12-target packs. It verifies that every target receives exactly one hit and reports median, p95 and maximum timings without a hardware-specific performance threshold.

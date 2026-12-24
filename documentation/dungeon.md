@@ -51,7 +51,9 @@ Wet ground reacts to actual grounded movement: water geometry and wet blood mark
 
 ## Checks
 
-From the repository root, `godot --path abbey4 --headless --fixed-fps 60 --script res://tools/passages.gd` checks passages, routes, cover fades and exploration state. `tools/lighting.gd` and `tools/zoom.gd` exercise rendered lighting and zoom behavior. Run those with a working renderer and inspect the scene visually when changing surfaces or draw order.
+From the repository root, `godot --path abbey4 --headless --fixed-fps 60 --script res://tools/passages.gd` checks passages, routes, cover fades and exploration state. `tools/lighting_render_test.gd` and `tools/zoom.gd` exercise rendered lighting and zoom behavior. Run those with a working renderer and inspect the scene visually when changing surfaces or draw order.
+
+`tools/floor_loading_test.gd` also times cold enemy navigation setup for the small demon, bandit and drake radii and checks every prewarmed cell against the full collision solver. This keeps the current spawn-time prewarm contract visible while profiling later transition changes.
 
 ## Adding a room or obstacle
 

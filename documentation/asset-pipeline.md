@@ -40,7 +40,7 @@ Run commands from the repository root with Godot 4.8 available on PATH. The bake
 
 The knight's pixel plates can be rebuilt with `godot --path abbey4 --script res://tools/iron.gd`. The Penitent bake requires a working renderer and its source GLB, using `godot --path abbey4 --script res://tools/bake_penitent.gd`. The original Amphisbaena sprite capture tool is available in Git history.
 
-`godot --path abbey4 --headless --script res://tools/bake_specular.gd -- knight` is the older image-based specular generator. Its outputs overwrite the selected map, so check the asset's current authoring route before using it. Import new assets with `godot --path abbey4 --headless --import`, then play and inspect the relevant clips. `tools/dragon.gd`, `tools/attack_hold.gd`, `tools/lighting.gd` and `tools/zoom.gd` provide targeted regression checks.
+`godot --path abbey4 --headless --script res://tools/bake_specular.gd -- knight` is the older image-based specular generator. Its outputs overwrite the selected map, so check the asset's current authoring route before using it. Import new assets with `godot --path abbey4 --headless --import`, then play and inspect the relevant clips. `tools/dragon.gd`, `tools/attack_hold.gd`, `tools/lighting_render_test.gd` and `tools/zoom.gd` provide targeted regression checks.
 
 ## Registration and review
 

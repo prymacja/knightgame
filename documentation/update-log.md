@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T12:33:26+01:00
+
+Bound the indoor arena's extra-light shader path to lamps that can reach each fragment, while keeping the existing full path for projected expedition walls and outdoor lighting. Off-screen lamp probes with 0, 1, 3 and 8 sources remain byte-identical; an in-range source still brightens the floor. In an Intel UHD sample, fenced render/readback medians for 1/3/8 off-screen sources fell from 19.6/19.9/24.7 ms to 11.2/11.4/11.9 ms. Added a reusable GPU lighting audit, exact multi-target sword stress timing, and cold/warm enemy navigation-prewarm checks. The cold drake grid remains a one-time ~341 ms setup cost and then reuses in ~0.04 ms; no speculative persistent-floor or trail restructuring was introduced. Focused lighting, shadow, combat, floor, follower, settlement, save, and encounter checks passed. The full `Play.ps1 -Verify` suite remains blocked by three pre-existing Item Spawner assertions (visual icon coverage, exact one-at-a-time grants, and input validation); these changes do not touch that subsystem.
+
+Affected paths: abbey4/lantern.gdshader, abbey4/tools/lighting_render_test.gd, abbey4/tools/combat_latency_test.gd, abbey4/tools/floor_loading_test.gd, abbey4/tools/test_inventory.json, documentation/asset-pipeline.md, documentation/combat.md, documentation/dungeon.md, documentation/lighting.md, documentation/testing.md, documentation/update-log.md.
+
 ## 2026-12-24T11:02:10+01:00
 
 Added persisted physical spare support so Ctrl-click can grant ten copies of unique equipment as well as ten stack units. Repositioned the Equipment Gold amount onto the Accessories heading row and aligned it to the last accessory slot, so larger balances extend left. Dragging inventory items outside Equipment deletes them on World Map, Town Map and Village while preserving dungeon loot drops. Added focused live-menu regression checks and a Play.ps1 entry.

@@ -23,6 +23,15 @@
       ]
     },
     {
+      "script": "lighting_render_test.gd",
+      "gpu_only": true,
+      "reason": "Checks live arena light/shadow probes, exact off-screen source framebuffer equivalence, and fenced 1/3/8-source costs.",
+      "args": [],
+      "expected": [
+        "Lighting arena audit: 16 checks, 0 failures"
+      ]
+    },
+    {
       "script": "enemy_shadow_voxel_test.gd",
       "gpu_only": true,
       "reason": "Measures real voxel-caster shadows in the Compatibility renderer.",

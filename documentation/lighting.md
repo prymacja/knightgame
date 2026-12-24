@@ -67,6 +67,8 @@ The buffer is an implementation detail shared by the renderer and shader. Keep i
 
 The shader’s `shine` function uses a half-vector, a roughness-like lobe control and a refractive-index-derived Fresnel term. Refractive index and roughness affect different parts of the response. The values in this demo are artistic controls chosen for readability. Match floor and wall response under comparable light angles before changing either independently.
 
+For the flat arena, the early dark-pixel path now checks whether an extra carried or placed lamp can reach each fragment before entering full material and shadow work. Its 512-world-unit bound includes the maximum flickered light radius and receiver offsets for arena walls and props. Projected expedition walls and outdoor lighting keep the original conservative path because their receiver position can fold away from the screen pixel. The graphical regression checks raw framebuffer equality with 1, 3 and 8 off-screen sources, confirms an in-range source still brightens the scene, and reports fenced timing without imposing a machine-specific threshold.
+
 ## Implementation guidance
 
 - Keep blocker footprints, painted boundaries and receiver positions aligned. A surface can be bright only when the light reaches its exposed side. Test both sides of corners and walls, including nearly grazing angles.
@@ -83,11 +85,11 @@ Run the game using [Play.cmd](../abbey4/Play.cmd). Pause to adjust the debug sli
 For automated renderer checks, run the following from the `abbey4` directory with Godot 4.8 available on PATH. Use a graphical renderer for these image-based tests.
 
 ~~~powershell
-godot --path . --fixed-fps 60 --script res://tools/lighting.gd
+godot --path . --fixed-fps 60 --script res://tools/lighting_render_test.gd -- --preview
 godot --path . --fixed-fps 60 --script res://tools/zoom.gd
 ~~~
 
-[lighting.gd](../abbey4/tools/lighting.gd) checks dark corners, front-facing brickwork, guard occlusion, skeleton overlap and trail compositing. [zoom.gd](../abbey4/tools/zoom.gd) covers zoom stability. Inspect a live session as well when changing a shader, since fixed fixtures cannot cover every angle.
+[lighting_render_test.gd](../abbey4/tools/lighting_render_test.gd) checks dark corners, front-facing brickwork, guard occlusion, skeleton overlap, trail compositing, off-screen light counts and raw-framebuffer equality. Its optional `--preview` argument saves raw, material and CRT captures under the system temporary directory. [zoom.gd](../abbey4/tools/zoom.gd) covers zoom stability. Inspect a live session as well when changing a shader, since fixed fixtures cannot cover every angle.
 
 ## Diagnosing a lighting change
 

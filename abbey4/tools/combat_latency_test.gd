@@ -143,6 +143,61 @@ func measure_strike(game,charged:bool,target:Vector2,lethal:bool)->void:
 	print_cost(label+" first post-impact frame",await frame_cost(game))
 	check(game._mace_recoiling() and game.painting.mace_impact_swing==game.swing_id,label+" lost recoil")
 
+func prepare_sword_pose(game)->void:
+	prep(game,"sword")
+	game.cut=Cut.attack_cut("sword",false,0)
+	game.swing_duration=Cut.attack_duration("sword",false)
+	game.swing=Cut.release_time("sword")*.64
+	game.attack_pose_hold=true
+	game.strike_condition_id=game.swing_id
+	game.strike_condition_weapon="sword"
+	game.strike_condition_factor=game.inventory.weapon_multiplier("sword")
+
+func find_dense_sword_pack(game)->Array:
+	# A deliberately dense cluster is a repeatable worst case for the exact
+	# per-target contact path. Each separate sprite must still be found by the
+	# real native sword raster and receive its own one-hit ledger entry.
+	var offsets:Array[Vector2]=[]
+	for i in 12:
+		offsets.append(Vector2(float(i%4-2)*2.,float(floori(float(i)/4.)-1)*2.))
+	for radius:float in [42.,50.,58.,66.,74.,82.,90.]:
+		for side in range(-4,5):
+			prepare_sword_pose(game)
+			var center:Vector2=game.player+Vector2.from_angle(side*PI/12.)*radius
+			for offset in offsets:
+				var d=game.Devil.new()
+				d.hp=8.;d.max_hp=8.;d.radius=13.
+				d.pos=center+offset
+				game.enemies.append(d)
+			game.painting.trace_headless()
+			if game.enemies.all(func(d):return game.painting.touched.get(d,-1)==game.swing_id):
+				return offsets.map(func(offset):return center+offset)
+	return []
+
+func measure_multi_target(game,positions:Array)->void:
+	if positions.size()!=12:
+		check(false,"Could not construct twelve exact sword-contact targets")
+		return
+	for count:int in [1,4,8,12]:
+		var values:Array[float]=[]
+		var all_hit:=true
+		for repetition in 5:
+			prepare_sword_pose(game)
+			for index in count:
+				var d=game.Devil.new()
+				d.hp=8.;d.max_hp=8.;d.radius=13.;d.pos=positions[index]
+				game.enemies.append(d)
+			var started:=Time.get_ticks_usec()
+			game.painting.trace_headless()
+			game._sweep()
+			values.append(float(Time.get_ticks_usec()-started)/1000.)
+			all_hit=all_hit and game.enemies.all(func(d):return d.hp<8.)
+		values.sort()
+		var median:=values[floori(float(values.size())*.5)]
+		var p95:=values[mini(values.size()-1,ceili(float(values.size())*.95)-1)]
+		print("Sword ",count,"-target exact trace+damage: median ",snappedf(median,.001)," ms; p95 ",snappedf(p95,.001)," ms; max ",snappedf(values[-1],.001)," ms")
+		check(all_hit,"One sword stroke damages every target in the "+str(count)+"-target stress pack exactly once")
+
 func timing_audit(game)->void:
 	# The real input handler must accept the expanded boundary BEFORE
 	# contact, with no change to the RMB shield-bash gesture.
@@ -243,6 +298,7 @@ func run()->void:
 		if target.is_finite():
 			await measure_strike(game,charged,target,false)
 			await measure_strike(game,charged,target,true)
+	measure_multi_target(game,find_dense_sword_pack(game))
 	if not baseline_only: timing_audit(game)
 	# Exercise safety costs on a disposable seeded expedition, never slot
 	# data from the user's actual save directory.

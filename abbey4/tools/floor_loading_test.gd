@@ -45,6 +45,36 @@ func run()->void:
 				var point:=grid.get_point_position(cell)
 				if grid.is_point_solid(cell)!=(point.distance_to(stage._resolve(point,radius+.35))>.1): oracle_ok=false
 	check(oracle_ok,"Fast navigation grids exactly equal full collision solver across all enemy grid cells")
+	# Runtime enemy types can introduce a new radius after the first room
+	# grids have already been created. Exercise the exact production setup
+	# path, report its one-time cost, and prove that its grid remains the same
+	# set of collision decisions as the full solver.
+	for creature:String in ["small_demon","bandit","drake"]:
+		var enemy=stage.Devil.new()
+		var prior_radii:Array=stage.grids.keys()
+		var started:=Time.get_ticks_usec()
+		stage._configure_enemy(enemy,creature)
+		var configured_ms:=float(Time.get_ticks_usec()-started)/1000.
+		var radius:=int(enemy.radius)
+		var kind:="Warm" if prior_radii.has(radius) else "Cold"
+		print(kind," enemy setup / navigation prewarm ",creature," radius ",radius,": ",snappedf(configured_ms,.01)," ms")
+		check(stage.grids.has(radius),creature+" navigation radius is prewarmed during setup")
+		if not stage.grids.has(radius):continue
+		var exact:=true
+		var grid:AStarGrid2D=stage.grids[radius]
+		for y in grid.region.size.y:
+			for x in grid.region.size.x:
+				var cell:=Vector2i(x,y)
+				var point:=grid.get_point_position(cell)
+				if grid.is_point_solid(cell)!=(point.distance_to(stage._resolve(point,float(radius)+.35))>.1):
+					exact=false
+		check(exact,creature+" prewarmed grid matches full collision solver")
+		var grid_count:int=stage.grids.size()
+		var warm=stage.Devil.new()
+		started=Time.get_ticks_usec()
+		stage._configure_enemy(warm,creature)
+		print("Warm enemy setup ",creature,": ",snappedf(float(Time.get_ticks_usec()-started)/1000.,.01)," ms")
+		check(stage.grids.size()==grid_count,creature+" repeated spawn reuses its prewarmed radius")
 	# The worker cache owns raw accepted layouts; Floor.configure applies
 	# the deterministic rare-chest/loot revision to its private copy.
 	var original:=Layout.generate(42,0,true,false,true,true,true,true,true)

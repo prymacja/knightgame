@@ -912,7 +912,18 @@ void fragment() {
 	vec2 lamp_gap=world-player+vec2(0.,24.);
 	vec2 bone_gap=world-regent;
 	bool near_bones=abs(bone_gap.x)<350. && bone_gap.y> -565. && bone_gap.y<138.;
-	bool near_fixture = extra_count>0;
+	// Flat arena lights only keep a fragment out of the expensive dark-pixel
+	// path when their finite falloff can reach it. A 512-unit conservative
+	// bound includes the largest flickered hand-light range plus projected
+	// wall/material receiver offsets. Expedition wall projection can fold a
+	// distant screen pixel back toward the virtual eye, so retain its original
+	// all-fragment treatment there.
+	bool near_fixture=extra_count>0 && (perspective || outdoor_daylight>0.);
+	if (extra_count>0 && !near_fixture) {
+		for (int i=0;i<extra_count;i++) {
+			near_fixture=near_fixture || distance(world,extra_lamps[i])<512.;
+		}
+	}
 	for (int i=0; i<fixture_count; i++) {
 		near_fixture = near_fixture || distance(world,fixtures[i].xy)<fixtures[i].z+64.;
 	}
