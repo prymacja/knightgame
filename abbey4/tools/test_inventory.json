@@ -281,6 +281,21 @@
       "args": [], "expected": ["Skeleton modular body audit 22 checks, 0 failures"], "timeout_seconds": 240
     },
     {
+      "script": "skeleton_expedition_test.gd", "gpu_only": false,
+      "reason": "Randomized equipment, native reanimation, persistent loot and actual expedition skeleton rendering.",
+      "args": [], "expected": ["Skeleton expedition audit 72 checks, 0 failures"], "timeout_seconds": 300
+    },
+    {
+      "script": "stamina_fatigue_test.gd", "gpu_only": false,
+      "reason": "Fatigue thresholds, zero-stamina actions, invariant strike and jump physics, actual native jump phases.",
+      "args": ["--preview"], "expected": ["Stamina fatigue audit: 373 checks, failures 0"], "timeout_seconds": 300
+    },
+    {
+      "script": "throwables_test.gd", "gpu_only": false,
+      "reason": "Actual remappable input, inventory order, handed native throws, clipped pools, lighting, burn and save/re-entry.",
+      "args": [], "expected": ["Throwable audit 38 checks, 0 failures"], "timeout_seconds": 300
+    },
+    {
       "script": "skeleton_warrior_render_test.gd", "gpu_only": true,
       "reason": "Actual rendered skeleton animation states, alpha, atlas and lit material pixels.",
       "args": ["--preview"], "expected": ["Skeleton warrior GPU render checks 280; failures 0"], "timeout_seconds": 300

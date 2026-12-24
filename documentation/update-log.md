@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T16:12:17+01:00
+
+Registered fatigue, modular skeleton expedition and throwable graphical regressions, bringing automatic discovery to 164 scripts (157 headless-capable, 7 graphical-only; 40 graphical registrations). Audited the final integrated application: throwable 38/38 and fatigue 373/373 on actual Intel Compatibility, enemy tier 131/131, skeleton expedition 70/70, camp 94/94. Combined throw and fatigue clip cache keys are distinct; new tier skeleton and canine gear initialization retained together.
+
+Affected paths: abbey4/tools/test_inventory.json, enemy_tiers_test.gd.uid, throwables_test.gd.uid; documentation/testing.md.
+
 ## 2026-12-24T16:09:11+01:00
 
 Implemented Water Flask and Fire Flash with saved accessory stacks, remappable R, native two-handed-direction throw poses, parabolic swept wall collision, half/quarter clipped puddle/fire mask, native airborne flask and brief impact fragments, separate bonfire-power lights, real wetness and burn status, and saved projectile/zone records. Focused 34/34 headless after final fixes; 37/37 graphical at previous pass (before extra migration check and transient impact fragments). Burn/Tactics 305/305, Camp Actions 86/86. Actual expedition re-entry restores spent count and exact zone. Affected paths: abbey4/abbey.gd, throwables.gd, wardrobe.gd, painting.gd, paving.gd, overlay.gd, lantern.gdshader, equipment_data.gd, input_bindings.gd, sprite_studio.gd, expedition/floor.gd, expedition/follower_party.gd, expedition/camp_rules.gd, tools/throwables_test.gd, tools/camp_actions_test.gd, tools/controls.gd, tools/studio_combat.gd, documentation/combat.md, documentation/equipment.md, documentation/world-travel-camp.md, documentation/update-log.md.
