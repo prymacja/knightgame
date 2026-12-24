@@ -62,6 +62,10 @@ func _draw() -> void:
 			draw_rect(Rect2(point.snapped(Vector2(2,2)),Vector2(4,2)),Color("686047"))
 	_draw_settlement()
 	draw_set_transform(Vector2.ZERO,0.,scale_factor)
+	_draw_environment_tint()
+	draw_set_transform(-camera_offset*scale_factor,0.,scale_factor)
+	_draw_settlement_labels()
+	draw_set_transform(Vector2.ZERO,0.,scale_factor)
 	_draw_map_heading(village_label,Vector2(640,80))
 	_draw_travel_hint()
 	if show_instructions:

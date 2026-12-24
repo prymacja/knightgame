@@ -2,12 +2,7 @@ extends "res://travel_view.gd"
 
 const Region = preload("res://world_region.gd")
 const PITCH := Region.PITCH
-const Daylight=preload("res://roof_fissures.gd")
-# Preserve exact terrain/actor pigments at full daylight. At night, one
-# screen-space ink wash darkens them together without recoloring UI.
-const NIGHT_INK:=Color("0a183d")
-const NIGHT_OPACITY:=.72
-var world_clock:Callable
+# Travel owns the common outdoor photographic grade and saved clock.
 
 signal finished
 signal camp_requested
@@ -142,12 +137,11 @@ func _gui_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 static func night_factor(minutes:float)->float:
-	return 1.-Daylight.daylight(minutes) if is_finite(minutes) else 0.
+	return clampf(OutdoorLight.grade(minutes).a/OutdoorLight.NIGHT.a,0.,1.)
 
 func night_tint()->Color:
-	if editing or not world_clock.is_valid():return Color.TRANSPARENT
-	var alpha:=night_factor(float(world_clock.call()))*NIGHT_OPACITY
-	return Color(NIGHT_INK.r,NIGHT_INK.g,NIGHT_INK.b,alpha)
+	if editing:return Color.TRANSPARENT
+	return super.night_tint()
 
 func _draw() -> void:
 	if not region:

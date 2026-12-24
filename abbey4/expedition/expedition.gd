@@ -323,9 +323,9 @@ func _open_surface(location: String, position := Vector2.INF, from_monastery := 
 		travel=Village.new()
 		travel.village_label=World.village_label(run.get("village_id",""))
 	else: travel=Travel.new()
+	travel.world_clock = func(): return float(run.get("minutes",720.))
 	if travel is World:
 		travel.from_monastery = from_monastery
-		travel.world_clock = func(): return float(run.get("minutes",720.))
 		travel.player = position
 		travel.camp_requested.connect(_queue_surface_camp)
 		run.world_version = 4

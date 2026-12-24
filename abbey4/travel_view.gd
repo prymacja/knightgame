@@ -22,6 +22,20 @@ const TEXT := Color("ddd3b9")
 const MAP_HEADING_FONT=MenuTheme.HEADER
 const MAP_HEADING_SIZE:=40
 const ACCENT := Color("b49a68")
+const OutdoorLight=preload("res://outdoor_light.gd")
+const NIGHT_INK:=OutdoorLight.NIGHT_INK
+const NIGHT_OPACITY:=OutdoorLight.NIGHT_OPACITY
+var world_clock:Callable
+
+# A single world/settlement photographic wash, drawn after scenery and
+# before the labels and action hints. Standalone previews keep their ink.
+func night_tint()->Color:
+	if not world_clock.is_valid():return Color.TRANSPARENT
+	return OutdoorLight.grade(float(world_clock.call()))
+
+func _draw_environment_tint()->void:
+	var tint:=night_tint()
+	if tint.a>0.:draw_rect(Rect2(Vector2.ZERO,MAP_SIZE),tint)
 
 const TOWN_LANDMARKS := [
 	{"position": Vector2(587, 305), "label": "Armorer", "prompt": "Enter shop?", "destination": "shop"},
@@ -271,6 +285,10 @@ func _draw() -> void:
 		draw_rect(Rect2(point, Vector2(2 + index % 4, 2)), grain)
 	_draw_settlement()
 	draw_set_transform(Vector2.ZERO, 0.0, scale_factor)
+	_draw_environment_tint()
+	draw_set_transform(-camera_offset * scale_factor,0.,scale_factor)
+	_draw_settlement_labels()
+	draw_set_transform(Vector2.ZERO,0.,scale_factor)
 	_draw_map_heading("Town Map",Vector2(640,80 if expedition_mode else 70))
 	_draw_travel_hint()
 	if show_instructions:
@@ -330,7 +348,9 @@ func _draw_settlement()->void:
 				var enabled:bool=not marker.destination.is_empty()
 				draw_rect(box,Color("292721") if enabled else Color("303232"))
 				draw_rect(box,ACCENT if nearest==marker else Color("747164"),false,2)
-	# Marker text remains legible even when a figure briefly passes in front.
+func _draw_settlement_labels()->void:
+	# Marker text remains legible even when a figure briefly passes in front,
+	# and belongs to the interface rather than the photographed scenery.
 	for marker:Dictionary in landmarks:
 		var box:=_marker_rect(marker.position)
 		_draw_centered(marker.label,Vector2(box.get_center().x,box.end.y+24),17,TEXT)

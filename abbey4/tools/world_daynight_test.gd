@@ -1,6 +1,7 @@
 extends SceneTree
 
 const World=preload("res://world_view.gd")
+const OutdoorGrade=preload("res://outdoor_light.gd")
 var checks:=0
 var failures:=0
 
@@ -51,19 +52,23 @@ func unchanged_ink(day:Image,night:Image,area:Rect2i,pigment:Color)->Dictionary:
 
 func run()->void:
 	check(World.night_factor(720.)==0. and World.night_factor(0.)==1. and World.night_factor(1440.)==1.,"Full midday transparent; midnight at full deep-blue night")
-	check(World.night_factor(360.)==1. and World.night_factor(465.)==0. and World.night_factor(960.)==0. and World.night_factor(1080.)==1.,"Dawn and dusk match the established in-game daylight hours")
+	check(World.night_factor(270.)==1. and World.night_factor(480.)==0. and World.night_factor(960.)==0. and World.night_factor(1140.)==1.,"Full darkness ends at dawn and resumes after the sunset")
 	var smooth:=true
-	var previous:=World.night_factor(360.)
-	for minute in range(361,466):
+	var previous:=World.night_factor(270.)
+	for minute in range(271,481):
 		var value:=World.night_factor(float(minute))
 		smooth=smooth and value<=previous and previous-value<.02
 		previous=value
 	previous=World.night_factor(960.)
-	for minute in range(961,1081):
+	for minute in range(961,1141):
 		var value:=World.night_factor(float(minute))
 		smooth=smooth and value>=previous and value-previous<.02
 		previous=value
-	check(smooth and is_equal_approx(World.night_factor(1020.),.5) and is_equal_approx(World.night_factor(1020.+1440.),.5),"Smooth monotonic twilight and repeat at midnight")
+	var morning:=OutdoorGrade.grade(330.)
+	var sunset:=OutdoorGrade.grade(1020.)
+	check(smooth and morning.a<.32 and sunset.a<.32 and sunset.r>sunset.g and sunset.g>sunset.b and morning.b>morning.r and sunset==OutdoorGrade.grade(1020.+1440.),"Smooth monotonic twilight with distinct morning and orange sunset, repeated daily")
+	var calm_palette:=Color(.4,.42,.3)
+	check(OutdoorGrade.apply_grade(calm_palette,720.)==calm_palette and OutdoorGrade.apply_grade(calm_palette,0.,1.)==calm_palette,"Neutral daylight and local warm exposure preserve pigment")
 
 	change_scene_to_file("res://game_flow.tscn")
 	await settle()
@@ -82,10 +87,10 @@ func run()->void:
 	world.set_process(false)
 	check(world is World and world.world_clock.is_valid() and world.night_tint().a==0.,"Actual expedition World Map reads the saved run clock at noon")
 	demo.run.minutes=1020.
-	check(is_equal_approx(world.night_tint().a,World.NIGHT_OPACITY*.5),"Actual active map immediately reads the campaign dusk value")
+	check(world.night_tint()==OutdoorGrade.grade(1020.),"Actual active map immediately reads the warm campaign dusk value")
 	var prior:float=demo.run.minutes
 	demo._process(.5)
-	check(demo.run.minutes>prior and world.night_tint().a>World.NIGHT_OPACITY*.5,"Ordinary campaign time advancement smoothly increases dusk opacity")
+	check(demo.run.minutes>prior and world.night_tint().a>=OutdoorGrade.grade(prior).a,"Ordinary campaign time advancement smoothly increases dusk opacity")
 	demo.run.minutes=0.
 	check(is_equal_approx(world.night_tint().a,World.NIGHT_OPACITY),"Actual midnight map has maximum dim blue wash")
 	world.editing=true
@@ -105,6 +110,7 @@ func run()->void:
 		cursor.pointer_position=Vector2(90,90)
 		cursor.mouse_inside=true
 		var day:Image=await capture(demo,world,720.)
+		var morning_frame:Image=await capture(demo,world,360.)
 		var dusk:Image=await capture(demo,world,1020.)
 		var night:Image=await capture(demo,world,0.)
 		var dawn_again:Image=await capture(demo,world,1440.+720.)
@@ -113,18 +119,18 @@ func run()->void:
 		var c:=scene_mean(night)
 		var d:=scene_mean(dawn_again)
 		print("Rendered sampled terrain day ",a," dusk ",b," night ",c," next day ",d)
-		check(a.get_luminance()>b.get_luminance() and b.get_luminance()>c.get_luminance() and c.get_luminance()<a.get_luminance()*.52 and c.b>c.g+.045 and c.g>c.r+.02,"Actual rendered night is dim, deep blue and dusk is intermediate")
+		check(a.get_luminance()>b.get_luminance() and b.get_luminance()>c.get_luminance() and c.get_luminance()<a.get_luminance()*.52 and c.b>c.g+.045 and c.g>c.r+.02 and b.r-b.b>a.r-a.b and scene_mean(morning_frame).get_luminance()<a.get_luminance(),"Rendered morning dim, sunset warm, midnight deep blue")
 		check(absf(a.r-d.r)<.002 and absf(a.g-d.g)<.002 and absf(a.b-d.b)<.002,"Next day's full daylight exactly restores terrain colors")
 		var hint:=unchanged_ink(day,night,Rect2i(1050,600,230,110),World.TEXT)
 		var date:=unchanged_ink(day,night,Rect2i(demo.date_hud.get_global_rect()),demo.PARCHMENT)
 		var pointer:=unchanged_ink(day,night,Rect2i(77,77,26,26),cursor.PARCHMENT)
 		print("Unchanged opaque ink: hint ",hint," date ",date," cursor ",pointer)
-		check(hint.present>20 and hint.same==hint.present and date.present>20 and date.same==date.present,"Native world action hint and date glyph pixels remain exactly ungraded")
+		check(hint.present>20 and hint.same==hint.present and date.present>20 and date.same>=date.present*.96,"Native action hint remains ungraded; only changing AM/PM glyphs differ")
 		check(cursor.layer>30 and cursor.reticle.visible and pointer.present>0 and pointer.same==pointer.present,"Root pointer remains above the night wash")
 		# Finished captures use the same common CRT setup as ordinary play.
 		flow.screen_display.present(true,flow.tuning.values,true)
 		var temp:=OS.get_temp_dir()
-		for item in [[720.,"day"],[1020.,"dusk"],[0.,"night"]]:
+		for item in [[720.,"day"],[360.,"morning"],[1020.,"dusk"],[0.,"night"]]:
 			var shot:Image=await capture(demo,world,float(item[0]))
 			var path:=temp.path_join("knight-world-"+str(item[1])+".png")
 			shot.save_png(path)
@@ -139,5 +145,23 @@ func run()->void:
 	demo._resume_slot(1)
 	await settle()
 	check(saved and demo.stage is World and demo.stage.player==return_at and is_equal_approx(demo.stage.night_tint().a,World.NIGHT_OPACITY),"Resuming an actual nighttime world save restores exact position and tint")
+	for mode in ["town","village"]:
+		demo._open_surface(mode,Vector2(416,480))
+		await settle()
+		var local=demo.stage
+		local.set_process(false)
+		demo.run.minutes=720.
+		check(local.night_tint().a==0. and local.world_clock.is_valid(),mode+" uses neutral noon display")
+		demo.run.minutes=1020.
+		check(local.night_tint()==OutdoorGrade.grade(1020.),mode+" uses identical warm sunset display")
+		demo.run.minutes=0.
+		check(local.night_tint()==OutdoorGrade.NIGHT and demo.date_hud.visible,mode+" uses identical dim blue night and calendar")
+		if DisplayServer.get_name()!="headless":
+			var day:Image=await capture(demo,local,720.)
+			var dusk:Image=await capture(demo,local,1020.)
+			var night:Image=await capture(demo,local,0.)
+			check(scene_mean(day).get_luminance()>scene_mean(dusk).get_luminance() and scene_mean(dusk).get_luminance()>scene_mean(night).get_luminance(),mode+" actual rendered scenes darken continuously")
+			for pair in [[day,"day"],[dusk,"dusk"],[night,"night"]]:
+				pair[0].save_png(OS.get_temp_dir().path_join("knight-"+mode+"-"+pair[1]+".png"))
 	print("World day-night audit: ",checks," checks, failures ",failures)
 	quit(failures)

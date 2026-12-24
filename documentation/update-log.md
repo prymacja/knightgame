@@ -12,6 +12,12 @@ Added detached Horse body in Sprite Studio with five coat swatches, all eight he
 
 Affected paths: abbey4/horse_studio_rig.gd, sprite_studio.gd, sprite_test_area.gd, tools/horse_coats_test.gd and new UIDs, documentation/horse.md, update-log.md.
 
+## 2026-12-24T14:31:54+01:00
+
+Added the shared smooth outdoor sky grade to World, Town and Village: dim desaturated morning, unchanged noon, warm sunset, and deep blue night. The same saved clock controls both color and wash strength; map editor/standalone colors, calendar glyphs, landmark labels and pointer are not graded. Verified actual world/town/village rendering (23 checks, zero failures), smooth time transitions and save reload (17 checks headless, zero failures).
+
+Affected paths: abbey4/outdoor_light.gd, abbey4/outdoor_light.gd.uid, abbey4/travel_view.gd, abbey4/world_view.gd, abbey4/village_view.gd, abbey4/expedition/expedition.gd, abbey4/tools/world_daynight_test.gd, documentation/world-map.md, documentation/update-log.md.
+
 ## 2026-12-24T14:29:27+01:00
 
 One lantern oil refill now lasts two in-game days of active fuel consumption, using the expedition's actual configured day cycle rather than a fixed real-time duration. Torch duration, manual extinguishing, unused reserves and single-oil refill remain unchanged; bandits use the same calendar-aware lamp duration. Actual durability and ground-light tests passed (107 ground-light checks, zero failures).
