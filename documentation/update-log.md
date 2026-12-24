@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T16:50:40+01:00
+
+Separated Alert-floor bonfire ignition (Left Ctrl with a working equipped light) from resting (C near a lit hearth only when Calm). A lit hearth cannot block Ctrl loot or conceal a reachable loot preview. No threat warning on ignition, no unlocked anchor until clearance, and no new popup. Actual input, saved fire, no-light rejection, and co-located loot checks pass in the 55-check headless dungeon camp audit. Graphical 56-check initial ignition/camp audit passed; final integrated graphical check follows.
+
+Affected paths: abbey4/expedition/expedition.gd, abbey4/tools/dungeon_camp_test.gd, documentation/playable-demo.md, documentation/world-travel-camp.md.
+
 ## 2026-12-24T16:42:43+01:00
 
 Final integrated Godot import and lighting image gate passed: 18/18 decoded RGBA files, 16,588,800 pixels, zero differences against original e61a03a. Outdoor night 13/13 and real graphical combat latency 40/40; corrected the former recreation-based Equipment regression to require retained cells plus true authoritative armor wear and tooltip, then also passed the headless 40/40. Registered new audit script UIDs. Documented final verification and approval-only architectural candidates.

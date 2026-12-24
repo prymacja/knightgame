@@ -1057,7 +1057,11 @@ func _nearby(loot_only:=false) -> Array:
 	var exit_at: Vector2 = stage.plan.exit
 	if not _in_encounter() and not loot_only and stage.player.distance_to(exit_at) < 62. and stage._clear_path(stage.player, exit_at):
 		return [exit_at, "down", {}]
-	var choices:Array=[] if loot_only or _in_encounter() else [[stage.plan.entry,"up",{}],[stage._fire_position(),"camp",{}]]
+	var choices:Array=[] if loot_only or _in_encounter() else [[stage.plan.entry,"up",{}]]
+	# Ignition is an ordinary interaction even on Alert floors. A lit
+	# hearth offers only the separate C camp action, and only when Calm.
+	if not loot_only and not _in_encounter() and not stage.floor_state.fire:
+		choices.append([stage._fire_position(),"camp",{}])
 	for cache: Dictionary in stage.plan.containers:
 		if not stage.floor_state.opened.has(cache.id) and (not loot_only or not cache.get("locked",false)):
 			choices.append([cache.position, "loot", cache])
@@ -1110,11 +1114,7 @@ func _interact(background := false) -> void:
 				status = "Descent complete. Return by stairs or from a cleared camp."
 				checkpoint()
 		"camp":
-			if not stage.is_calm():
-				status = "Camp unavailable while threats remain."
-			elif stage.floor_state.fire:
-				_start_dungeon_camp()
-			elif not light_camp():
+			if not light_camp():
 				status = "Equip a torch to light the campfire."
 		"loot": open_cache(spot[2])
 		"fixture":
@@ -1533,9 +1533,10 @@ func drink_potion() -> bool:
 	return false
 
 func light_camp() -> bool:
-	if not _in_floor() or not stage.is_calm() or stage.floor_state.fire or not inventory.has_torch_equipped():
+	if not _in_floor() or _in_encounter() or stage.hp<=0 or stage.floor_state.fire or not inventory.has_torch_equipped():
 		return false
 	stage.light_camp()
+	status = ""
 	checkpoint()
 	return true
 
@@ -1739,7 +1740,12 @@ func interaction_prompt() -> Dictionary:
 		return {}
 	var spot := _nearby()
 	if spot.is_empty():
-		return {}
+		# Prefer an available Ctrl action (including revealed loot) to the
+		# optional C hint. A lit hearth cannot hide a valid loot preview.
+		if not _in_encounter() and stage.floor_state.fire and stage.is_calm() and stage.camp_nearby():
+			spot=[stage._fire_position(),"camp",{}]
+		else:
+			return {}
 	var action: String = {
 		"up": "ascend", "down": "descend", "loot": "loot", "camp": "camp", "encounter_exit":"return to World Map",
 		"fixture": "light" if inventory.has_torch_equipped() else "Equip a torch",

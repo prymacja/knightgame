@@ -26,10 +26,14 @@ func _initialize()->void:
 func _press(keycode:int)->void:
 	var event:=InputEventKey.new()
 	event.physical_keycode=keycode
+	if keycode==KEY_CTRL:
+		event.location=KEY_LOCATION_LEFT
+		event.ctrl_pressed=true
 	event.pressed=true
 	root.push_input(event,true)
 	event=event.duplicate()
 	event.pressed=false
+	event.ctrl_pressed=false
 	root.push_input(event,true)
 
 func _wait(demo, opened:bool)->bool:
@@ -275,7 +279,34 @@ func _test()->void:
 	await process_frame
 	check(not is_instance_valid(demo.surface_camp),"C is not available before bonfire is lit")
 	check(floor_stage.light.get_shader_parameter("campfire_fixture")==-1,"Unlit camp contributes no high-output fixture")
-	floor_stage.light_camp()
+	# Use the actual interaction binding, not the low-level fixture helper.
+	var starting_body:Dictionary=demo.inventory.body.duplicate(true)
+	var starting_accessories:Array=demo.inventory.accessories.duplicate()
+	demo.inventory.body.right_arm=""
+	demo.inventory.body.left_arm=""
+	demo.inventory.accessories.erase("lantern")
+	check(not floor_stage.is_calm() and not demo.inventory.has_torch_equipped(),"Alert fixture with no equipped working light")
+	_press(KEY_CTRL)
+	await process_frame
+	await process_frame
+	check(not floor_stage.floor_state.fire and not is_instance_valid(demo.surface_camp),"No working light cannot ignite an Alert hearth")
+	demo.inventory.body.right_arm="torch"
+	demo.inventory.set_condition("torch",1.,false)
+	check(demo.interaction_prompt().get("text")=="Ctrl to light campfire","Alert hearth offers the ignition prompt")
+	await _capture("dungeon-camp-alert-unlit.png")
+	_press(KEY_CTRL)
+	await process_frame
+	await process_frame
+	check(floor_stage.floor_state.fire and not floor_stage.is_calm() and not is_instance_valid(demo.surface_camp) and demo.status.is_empty(),"Left Ctrl ignites the hearth on an Alert floor without opening camp or a misleading warning")
+	var lit_save:Dictionary=demo.store.load_slot(1)
+	check(lit_save.floors[0].fire and not lit_save.floors[0].anchor,"Alert ignition persists without unlocking a Calm anchor")
+	check(demo.interaction_prompt().get("kind","")!="camp","Lit Alert hearth no longer offers the unavailable camp action")
+	await _capture("dungeon-camp-alert-lit.png")
+	_press(KEY_CTRL)
+	await process_frame
+	check(not is_instance_valid(demo.surface_camp) and demo.status.is_empty(),"Repeated Ctrl never starts a camp or adds a threat warning")
+	demo.inventory.body.assign(starting_body)
+	demo.inventory.accessories.assign(starting_accessories)
 	# Exercise all real fixture bindings simultaneously, including the
 	# strongest brazier and camp. The bonfire occupies exactly one slot.
 	for fixture:Dictionary in floor_stage.plan.fixtures:
@@ -321,6 +352,27 @@ func _test()->void:
 	check(not is_instance_valid(demo.surface_camp),"C is unavailable while dungeon threats remain even if lit")
 	for foe in floor_stage.enemies: foe.hp=0.
 	demo._update_floor_status()
+	check(demo.interaction_prompt().get("text")=="C to camp","Lit Calm hearth offers the separate camp action")
+	_press(KEY_CTRL)
+	await process_frame
+	check(not is_instance_valid(demo.surface_camp),"Ctrl never opens the camp even after clearing threats")
+	# Place reachable loot farther from the player than the closer lit
+	# hearth; the latter cannot mask the Ctrl loot preview or steal input.
+	var nearby_id:="corpse_debug_foe_camp_ignition_audit"
+	var nearby_position:Vector2=floor_stage.player+Vector2(32,0)
+	for offset:Vector2 in [Vector2(32,0),Vector2(-32,0),Vector2(0,32),Vector2(0,-32)]:
+		var candidate:Vector2=floor_stage.player+offset
+		if floor_stage.interaction_clear(candidate,nearby_id):
+			nearby_position=candidate
+			break
+	floor_stage.floor_state.corpses[nearby_id]={"id":nearby_id,"kind":"bandit","source_enemy":nearby_id.trim_prefix("corpse_"),"sprite":"penitent","heading":2,"position":nearby_position,"loot":{"gold":3},"condition":{}}
+	var gold_before:int=demo.inventory.gold
+	var nearby_prompt:Dictionary=demo.interaction_prompt()
+	check(nearby_prompt.get("loot_id","")==nearby_id and nearby_prompt.get("text")=="Ctrl to Loot All","Lit Calm hearth cannot mask the available Ctrl loot preview")
+	_press(KEY_CTRL)
+	await process_frame
+	await process_frame
+	check(demo.inventory.gold==gold_before+3 and floor_stage.floor_state.opened.has(nearby_id) and not is_instance_valid(demo.surface_camp),"Actual Ctrl loots beside the lit hearth, never opens camp")
 	floor_stage.player=floor_stage.plan.entry
 	_press(KEY_C)
 	await process_frame
