@@ -187,7 +187,12 @@ func draw_floor_path(canvas)->void:
 	for tree:Dictionary in plan.trees:
 		if not view.has_point(tree.position): continue
 		var info:=WildernessArt.sun_shadow(int(tree.species),slot)
-		canvas._submit_solar_shadow(tree.position,["tree",tree.species],info)
+		# The pigment's snapped top-left and native anchor define the
+		# identical origin for the shadow; never independently round a
+		# fractional placement or reconstruct an approximate footprint.
+		var art:=WildernessArt.tree(int(tree.species))
+		var root:=WildernessArt.tree_rect(tree).position+Vector2(art.anchor)*2.
+		canvas._submit_solar_shadow(root,["tree",tree.species],info)
 	# Low rocks contribute to the exact same opaque mask before filtering.
 	for rock:Vector3 in rocks:
 		if rock.z<=0.:continue

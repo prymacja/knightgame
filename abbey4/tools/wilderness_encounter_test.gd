@@ -65,6 +65,83 @@ func _check_solar_union()->void:
 	check(bright>edge and edge>dark and absf(once.get_pixel(9,20).r-bright)<.01,"Native one-texel feather shades only near the silhouette edge")
 	vp.queue_free()
 
+# Compare the real production viewport at every exposed native root edge,
+# with the shared shadow group temporarily hidden and visible.
+func _check_actual_root_contacts(stage,demo,out:String)->void:
+	var original:Array=stage.plan.trees.duplicate(true)
+	var old_player:Vector2=stage.player
+	var old_time:float=demo.run.minutes
+	var group:CanvasItem=stage.painting.outdoor_shadow_layer.get_parent()
+	var shade:ShaderMaterial=group.material
+	var site:Vector2=stage.plan.bounds.get_center()+Vector2(1.3,-95.7)
+	for i in stage.plan.trees.size():
+		stage.plan.trees[i].position=Vector2(-9000.-i*40.,-9000.)
+	stage.player=site+Vector2(0.,100.)
+	stage.direction=Vector2.RIGHT
+	stage.mouse_in_window=false
+	var total:=0
+	var darkened:=0
+	var fully_shaded:=0
+	for species in 11:
+		stage.plan.trees[0].species=species
+		stage.plan.trees[0].position=site
+		var art:=Trees.tree(species)
+		var dest:=Trees.tree_rect(stage.plan.trees[0])
+		var anchor_world:Vector2=dest.position+Vector2(art.anchor)*2.
+		for minute:float in [420.,720.,1020.]:
+			demo.run.minutes=minute
+			stage._process(0.)
+			stage.painting.queue_redraw()
+			shade.set_shader_parameter("shadow_opacity",0.)
+			await process_frame
+			await process_frame
+			await RenderingServer.frame_post_draw
+			var unshaded:Image=stage.world_buffer.get_texture().get_image()
+			var unshaded_lit:Image=stage.lit.get_texture().get_image()
+			shade.set_shader_parameter("shadow_opacity",.32)
+			stage.painting.queue_redraw()
+			await process_frame
+			await process_frame
+			await RenderingServer.frame_post_draw
+			var shaded:Image=stage.world_buffer.get_texture().get_image()
+			var shaded_lit:Image=stage.lit.get_texture().get_image()
+			var count:=0
+			var misses:=0
+			for offset:Vector2 in art.root_edge_cells:
+				var src:=Vector2i(Vector2(art.anchor)+offset)
+				if Rect2i(Vector2i.ZERO,art.image.get_size()).has_point(src) and art.image.get_pixelv(src).a>.5:continue
+				var world:=anchor_world+offset*2.+Vector2.ONE
+				var at:=Vector2i((stage.world_buffer.canvas_transform*(world+stage.painting.position)).floor())
+				if not Rect2i(Vector2i.ZERO,unshaded.get_size()).has_point(at):continue
+				var base:=unshaded.get_pixelv(at).get_luminance()
+				var reduced:=shaded.get_pixelv(at).get_luminance()
+				if base<.08:continue
+				count+=1
+				total+=1
+				var ratio:=reduced/base
+				var lit_delta:=unshaded_lit.get_pixelv(at).get_luminance()-shaded_lit.get_pixelv(at).get_luminance()
+				if ratio<.88 and lit_delta>.008:darkened+=1
+				else:misses+=1
+				if ratio<.78:fully_shaded+=1
+			print("Actual root pixels species ",species,", minute ",minute,", samples ",count,", missed ",misses)
+			if species==4 and not out.is_empty():
+				var suffix:=("morning" if minute<720. else ("evening" if minute>720. else "noon"))
+				root.get_texture().get_image().save_png(out.path_join("willow_root_"+suffix+".png"))
+				var center:=Vector2i((stage.world_buffer.canvas_transform*(anchor_world+stage.painting.position)).floor())
+				var crop:=Rect2i(center-Vector2i(48,24),Vector2i(96,48)).intersection(Rect2i(Vector2i.ZERO,shaded_lit.get_size()))
+				if crop.has_area():
+					var detail:=shaded_lit.get_region(crop)
+					detail.resize(crop.size.x*4,crop.size.y*4,Image.INTERPOLATE_NEAREST)
+					detail.save_png(out.path_join("willow_root_detail_"+suffix+".png"))
+	stage.plan.trees=original
+	stage.player=old_player
+	demo.run.minutes=old_time
+	stage._process(0.)
+	stage.painting.queue_redraw()
+	check(total>600 and darkened==total,"Every sampled exposed actual viewport root-edge cell is visibly shaded across all eleven species and three sun angles")
+	check(total>600 and fully_shaded==total,"Every sampled exposed actual viewport root-edge cell retains full masked contact core, not a feathery light slit")
+	print("Raw root contact audit: ",total," cells, ",darkened," darkened including final lit pass, ",fully_shaded," full contact")
+
 func test()->void:
 	if DisplayServer.get_name()!="headless":await _check_solar_union()
 	var layout_good:=true
@@ -141,6 +218,18 @@ func test()->void:
 		filled_gaps=filled_gaps and total_new>10
 	check(hull_coverage,"All eleven root hulls are opaque in the same allocated projection at all three solar angles")
 	check(filled_gaps,"Every species fills actual inter-root ground gaps compared with the original silhouette")
+	var cardinal_contacts:=true
+	for species in 11:
+		var source:=Trees.tree(species)
+		for solar:Vector2 in [Vector2.UP,Vector2.DOWN,Vector2.LEFT,Vector2.RIGHT]:
+			var hull:=Trees.root_ground_hull(source.image,source.anchor,Trees.ROOT_FLARE_ROWS[species],solar)
+			var cast:=Trees.image_shadow(source.image,source.anchor,solar,0.,hull,source.root_contacts)
+			var mask:Image=cast.texture.get_image()
+			for edge:Vector2 in source.root_edge_cells:
+				for side:Vector2 in [Vector2.ZERO,Vector2.UP,Vector2.DOWN,Vector2.LEFT,Vector2.RIGHT]:
+					var at:=Vector2i(edge+side-Vector2(cast.offset)*.5)
+					cardinal_contacts=cardinal_contacts and Rect2i(Vector2i.ZERO,mask.get_size()).has_point(at) and mask.get_pixelv(at).a>.99
+	check(cardinal_contacts,"Every native root edge and filter neighbour stays fully opaque under all four cardinal solar sweeps")
 	check(grounded,"Every tree species retains root contact at dawn, noon and dusk")
 	check(shapes,"All 11 silhouettes produce species-specific native sun shadows and multi-section trunk/canopy blockers")
 	var dawn:=Trees.sun_vector(Trees.sun_slot(420.))
@@ -238,6 +327,7 @@ func test()->void:
 		var kind_rows:PackedInt32Array=stage.light.get_shader_parameter("solid_prop_kinds")
 		var tree_slot:int=stage.tree_slots[0]
 		check(kind_rows[tree_slot]==Trees.TREE_SHAPE_BASE+int(tree.species),"Actual light shader has tree's analytic trunk blocker")
+		if DisplayServer.get_name()!="headless" and terrain=="forest":await _check_actual_root_contacts(stage,demo,out if preview else "")
 		if preview and terrain in ["plains","forest"]:
 			# Final artwork captures precede all scripted destruction,
 			# eliminating test debris while keeping ordinary live actors.

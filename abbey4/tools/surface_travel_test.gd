@@ -139,17 +139,44 @@ func _test()->void:
 	var combat_grass:Image=WildernessArt.ground({"seed":camp.seed_value,"terrain":"plains","axis":Vector2.RIGHT,"bounds":extent},extent).get_image()
 	var native_grass:Image=camp.make_grass(camp.seed_value)
 	check(native_grass.get_size()==camp.NATIVE and native_grass.get_data()==combat_grass.get_data(),"Field camp samples the exact combat plains terrain pigment one texel per native pixel")
-	var day:Image=camp.make_ground(camp.seed_value,720.)
-	var night:Image=camp.make_ground(camp.seed_value,0.)
-	var twilight:Image=camp.make_ground(camp.seed_value,420.)
+	# Check every native cell against a separately composed equal mixture at
+	# both daylight endpoints. The actual field ground is checked separately
+	# in all transparent campsite pixels, before whole-scene magnification.
+	var midpoint_errors:=0
+	var visibly_mixed:=0
+	for time in [0.,720.]:
+		var old:Image=camp.legacy_grass(camp.seed_value,time)
+		var combat:Image=camp.lit_combat_grass(camp.seed_value,time)
+		var mixed:Image=camp.blended_grass(camp.seed_value,time)
+		for y in camp.NATIVE.y:
+			for x in camp.NATIVE.x:
+				var a:=old.get_pixel(x,y)
+				var b:=combat.get_pixel(x,y)
+				var c:=mixed.get_pixel(x,y)
+				if c!=a and c!=b: visibly_mixed+=1
+				if 2*c.r8-a.r8-b.r8 not in [0,1] or 2*c.g8-a.g8-b.g8 not in [0,1] or 2*c.b8-a.b8-b.b8 not in [0,1] or 2*c.a8-a.a8-b.a8 not in [0,1]: midpoint_errors+=1
+	print("Grass blend errors ",midpoint_errors," / mixed texels ",visibly_mixed)
+	check(midpoint_errors==0 and visibly_mixed>camp.NATIVE.x*camp.NATIVE.y,"Every grass pixel is exactly the 50/50 midpoint of historical and combat grass at daylight and midnight")
+	var day:Image=camp.blended_grass(camp.seed_value,720.)
+	var night:Image=camp.blended_grass(camp.seed_value,0.)
+	var twilight:Image=camp.blended_grass(camp.seed_value,420.)
 	var corner:=Vector2i(12,8)
-	var origin_grass:=native_grass.get_pixelv(corner)
-	check(day.get_pixelv(corner)==origin_grass and night.get_pixelv(corner).get_luminance()<twilight.get_pixelv(corner).get_luminance() and twilight.get_pixelv(corner).get_luminance()<origin_grass.get_luminance() and combat_grass.get_data()==native_grass.get_data(),"Outside the warm hearth, daytime retains exact grass pigment and dusk/night fade without replacing terrain texture")
+	check(night.get_pixelv(corner).get_luminance()<twilight.get_pixelv(corner).get_luminance() and twilight.get_pixelv(corner).get_luminance()<day.get_pixelv(corner).get_luminance() and combat_grass.get_data()==native_grass.get_data(),"Blended grass fades at dusk/night and never mutates the immutable combat pigment")
+	var actual_mix:Image=camp.blended_grass(camp.seed_value,camp.minutes)
+	var decal:Image=camp.CAMP_GROUND.get_image()
+	var decal_rect:=Rect2i(camp.camp_ground_origin(),decal.get_size())
+	var actual_mismatch:=0
+	for y in camp.NATIVE.y:
+		for x in camp.NATIVE.x:
+			var p:=Vector2i(x,y)
+			if decal_rect.has_point(p) and decal.get_pixelv(p-decal_rect.position).a>0.: continue
+			if camp.ground.get_pixelv(p)!=actual_mix.get_pixelv(p): actual_mismatch+=1
+	check(actual_mismatch==0,"Actual field camp ground uses the exact blend at every cell unoccupied by campsite decal")
 	var fine:Image=camp.cached_ground_fine
 	var corner_match:=true
 	for dy in 2:
 		for dx in 2: corner_match=corner_match and fine.get_pixelv(corner*2+Vector2i(dx,dy))==camp.ground.get_pixelv(corner)
-	check(corner_match,"Combat grass remains one identical 2x2 fine-pixel block per native texel in the actual cached camp composition")
+	check(corner_match,"Blended grass remains one identical 2x2 fine-pixel block per native texel in the actual cached camp composition")
 	var production:Image=camp.CAMP_GROUND.get_image()
 	var tinted:Image=camp.camp_ground_art(camp.minutes)
 	var origin:Vector2i=camp.camp_ground_origin()

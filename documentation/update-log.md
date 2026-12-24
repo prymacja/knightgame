@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T01:34:53+01:00
+
+Corrected the remaining visible slit under outdoor tree roots by deriving the exact native downward-facing contact cells from the original sprite, retaining image-space root coordinates instead of compressing them, and rasterizing an opaque contact core within the same solar mask. Shadow origin now comes from the same snapped sprite rectangle and anchor as the tree pigment. The field camp grass is an exact 50/50 native-channel blend of the previous seeded clearing and the current combat plains terrain after each receives its camp lighting, before adding the shared campsite decal; no additional light pass or changed pixel scale.
+
+Affected paths: abbey4/expedition/wilderness_art.gd, expedition/wilderness_floor.gd, surface_camp.gd, tools/wilderness_encounter_test.gd, tools/surface_travel_test.gd, documentation/.
+
 ## 2026-12-24T01:27:27+01:00
 
 Refined the outdoor solar projection by fitting a native ground footprint to the connected basal root flare of each tree and stump, compressing it into the ground plane, and sweeping a short distance along the sun vector. The filled polygon is allocated and rasterized into the same opaque shadow image as the existing caster projection, so gaps between roots are shaded without adding a separate disc or increasing overlap opacity. Replaced the repeating upper and middle dungeon paving pages with deterministic, larger toroidal native pigment/material fields; retained bevel direction and the two-world-unit texel grid, correct wall material elevation, and unchanged deep scree. Field camps reuse the same native plains grass baker as outdoor combat, with camp daylight and hearth illumination applied to the shared pigment before compositing the campsite.
