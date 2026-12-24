@@ -407,6 +407,7 @@ func _test()->void:
 	if not floor_stage.camp_nearby(): floor_stage.player=previous
 	floor_stage.hp=44
 	floor_stage.stamina=17.
+	demo.run.minutes=21.*60.
 	_press(KEY_C)
 	await process_frame
 	check(await _wait(demo,true),"Dungeon C can be reused")
@@ -427,6 +428,7 @@ func _test()->void:
 	var old_hp:float=floor_stage.hp
 	var old_stamina:float=floor_stage.stamina
 	var old_cap:float=floor_stage.stamina_cap
+	var expected_wake:float=demo.camp_sleep_plan().wake
 	demo.store.directory=old_dir.path_join("run_1.cfg") # existing disposable file, not a writable directory
 	demo.surface_camp.rest_button.pressed.emit()
 	check(await _wait(demo,true) and demo.run.minutes==old_time and demo.run.last_rest==old_rest and floor_stage.hp==old_hp and floor_stage.stamina==old_stamina and floor_stage.stamina_cap==old_cap and demo.surface_camp.message.visible and floor_stage.camp_zoom_active,"Failed dawn checkpoint fades back into the same seated camp, restoring exact physiology and clock")
@@ -471,9 +473,8 @@ func _test()->void:
 	check(await _wait(demo,false) and demo.status.is_empty() and demo.notice_time==0. and not floor_stage.camp_zoom_active and not demo.suspended,"Rest until sunrise exits the same dungeon after checkpoint, with no success popup or stranded seated phase")
 	await _capture("dungeon-rest-dawn.png")
 	var saved:Dictionary=demo.store.load_slot(1)
-	var hunger_capped:=maxf(52.,100.-maxf(0.,(float(saved.minutes)-float(saved.last_meal))/60.-10.))
-	check(saved.hp==100 and is_equal_approx(float(saved.stamina),hunger_capped) and saved.location=="floor" and saved.depth==0 and saved.floors[0].fire,"Rest persists real floor health, stamina with hunger cap and lit fire, without teleport")
-	check(saved.minutes==(floorf(old_time/1440.)+1.)*1440.+480. and saved.last_rest==saved.minutes,"Rest advances to 08:00 next calendar day and saves exact time")
+	check(saved.hp==100 and is_equal_approx(float(saved.stamina),100.) and saved.location=="floor" and saved.depth==0 and saved.floors[0].fire,"Rest persists real floor health and stamina with no hunger penalty and lit fire, without teleport")
+	check(saved.minutes==expected_wake and saved.last_rest==saved.minutes,"Rest saves computed full recovery wake time")
 	# Flat decals are rendered as paired ground art before actor sorting;
 	# unlike a foreground standing object, the fireplace is still present
 	# even when the player walks straight across it.

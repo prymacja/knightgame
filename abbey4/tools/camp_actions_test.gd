@@ -1,0 +1,186 @@
+extends SceneTree
+const Rules=preload("res://expedition/camp_rules.gd")
+const Gear=preload("res://equipment_data.gd")
+const Icons=preload("res://item_icons.gd")
+const Roster=preload("res://expedition/follower_roster.gd")
+var checks:=0
+var failures:=0
+func _initialize()->void:run.call_deferred()
+func check(ok:bool,words:String)->void:
+	checks+=1
+	print("PASS " if ok else "FAIL ",words)
+	if not ok:failures+=1
+func frames(n:=3)->void:
+	for i in n:await process_frame
+func settled(camp)->bool:
+	for i in 300:
+		if not is_instance_valid(camp) or not camp.transitioning:return true
+		await process_frame
+	return false
+func click(at:Vector2)->void:
+	var motion:=InputEventMouseMotion.new()
+	motion.position=at
+	motion.global_position=at
+	root.push_input(motion,true)
+	for down in [true,false]:
+		var event:=InputEventMouseButton.new()
+		event.button_index=MOUSE_BUTTON_LEFT
+		event.position=at
+		event.global_position=at
+		event.pressed=down
+		root.push_input(event,true)
+func button(node:Node,words:String)->Button:
+	for child in node.find_children("*","Button",true,false):
+		if child.text==words and child.is_visible_in_tree():return child
+	return null
+func press(node:Node,words:String)->bool:
+	var target:=button(node,words)
+	if not is_instance_valid(target) or target.disabled:return false
+	click(target.get_global_rect().get_center())
+	return true
+func pick(view,id:String)->bool:
+	for cell in view.body_cells.values()+view.grid_cells:
+		if cell.item_id==id and cell.is_visible_in_tree():
+			click(cell.get_global_rect().get_center())
+			return true
+	return false
+func shot(words:String)->void:
+	if DisplayServer.get_name()=="headless":return
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(OS.get_temp_dir().path_join("gauntlet-"+words+".png"))
+func run()->void:
+	check(is_equal_approx(Rules.hunger({"minutes":720.,"last_meal":360.}),.25) and Rules.hunger({"minutes":360.,"last_meal":360.})==0.,"Daily hunger is a bounded time-derived stat")
+	check(Rules.sleep_plan(21.*60.,100.,100.,360.).wake==1800.,"Ordinary evening sleep wakes next morning at 6")
+	check(not Rules.sleep_plan(12.*60.,100.,100.,360.).allowed,"Healthy daytime sleep is refused")
+	check(Rules.sleep_plan(3.*60.,100.,100.,0.).wake==420.,"03:00 healthy sleep lasts minimum four hours, until 07:00")
+	check(Rules.sleep_plan(4.*60.,64.,100.,0.).wake>12.*60.,"Early wounded sleeper recovers into afternoon")
+	check(Rules.sleep_plan(9.*60.,1.,0.,0.).allowed and Rules.sleep_plan(9.*60.,1.,0.,0.).wake>1800.,"Grave injury allows daytime sleep and can continue into next morning")
+	var icon_art:=Icons.new()
+	var flask:=icon_art.icon("flame_flask")
+	check(flask!=null and flask.get_size()==Vector2(32,32) and flask.get_image().get_data()!=icon_art.icon("fuel").get_image().get_data(),"Flame Flask has distinctive full native item art")
+	check(Rules.sleep_plan(20.*60.,40.,80.,360.,1.6).recovery<Rules.sleep_plan(20.*60.,40.,80.,360.).recovery,"Medicine accelerates recovery without reducing minimum")
+	change_scene_to_file("res://game_flow.tscn")
+	await frames()
+	var flow=current_scene
+	flow.open_destination("expedition")
+	await frames()
+	var demo=flow.active
+	demo.store.directory="user://camp-actions-audit-"+str(Time.get_ticks_usec())
+	demo.seed_text="42"
+	demo._start_run()
+	await frames()
+	demo.teleport("world")
+	await frames()
+	demo.run.minutes=720.
+	demo.run.last_rest=360.
+	demo.run.hp=100
+	demo.run.stamina=100.
+	demo.run.food=3
+	demo.run.fuel=2
+	demo.inventory.add_to_backpack("raw_meat",2)
+	demo.inventory.add_to_backpack("cooked_meat")
+	demo.inventory.add_to_backpack("bandage",2)
+	demo.inventory.add_to_backpack("ruby")
+	demo.inventory.add_to_backpack("yarrow")
+	demo.inventory.set_condition("sword",.4,false)
+	demo.inventory.add_to_backpack("spear")
+	demo.inventory.set_condition("spear",.3,false)
+	demo.inventory.set_condition("chestplate",.2,false)
+	var offers:=Roster.make_offers(13)
+	var woman:Dictionary=offers.filter(func(record):return record.role=="woman")[0]
+	woman.skills=["Cooking","Healing","Mending","Bard"]
+	woman.hp=40.
+	Roster.recruit(demo.run,woman)
+	var priest:Dictionary=offers.filter(func(record):return record.role=="priest")[0]
+	priest.skills=["Healing"]
+	Roster.recruit(demo.run,priest)
+	demo._start_surface_camp()
+	var camp=demo.surface_camp
+	check(is_instance_valid(camp) and await settled(camp),"Actual world camp enters and renders")
+	check(press(camp,"Sleep") and not camp.transitioning and camp.message.text=="You're not tired yet","Daytime refusal is local, with no blackout or clock jump")
+	await frames()
+	await shot("camp-actions")
+	var start:float=demo.run.minutes
+	check(press(camp,"Pray") and camp.praying and camp.transitioning and demo.run.minutes==start,"Prayer starts actual kneeling pose before blackout")
+	await frames(8)
+	await shot("camp-prayer")
+	check(await settled(camp) and not camp.praying and demo.run.minutes==start+60.,"Prayer returns seated after exactly one hour on same camp")
+	check(press(camp,"Sharpen") and is_instance_valid(camp.picker),"Multiple damaged weapons open real EQ selector")
+	await frames(5)
+	check(camp.picker.selection_ids.size()==2 and camp.picker.selection_shade.holes.size()==2,"Only two edged item squares are unshaded")
+	await shot("camp-sharpen")
+	check(pick(camp.picker,"chestplate") and is_instance_valid(camp.picker),"Non-eligible item click cannot escape selection or alter gear")
+	var old_dir:String=demo.store.directory
+	demo.store.directory=old_dir.path_join("run_1.cfg")
+	check(pick(camp.picker,"spear") and await settled(camp) and demo.inventory.condition_of("spear")==.3 and demo.run.minutes==start+60.,"Failed sharpen checkpoint returns to camp with unchanged gear and clock")
+	demo.store.directory=old_dir
+	check(press(camp,"Sharpen") and is_instance_valid(camp.picker),"Retry damaged weapon selection")
+	await frames(3)
+	check(pick(camp.picker,"spear") and await settled(camp) and demo.inventory.condition_of("spear")==1. and demo.inventory.condition_of("sword")==.4 and demo.run.minutes==start+120.,"Single spear restored and hour charged, sword remains dull")
+	check(press(camp,"Sharpen") and await settled(camp) and demo.inventory.condition_of("sword")==1. and not camp.dungeon_buttons.sharpen.visible,"Last edged weapon restored directly; Sharpen disappears")
+	check(press(camp,"Eat") and is_instance_valid(camp.picker),"Rations and cooked meat open filtered food picker")
+	await frames(3)
+	var before_eat:float=demo.run.minutes
+	check(pick(camp.picker,"cooked_meat") and demo.inventory.material_count("cooked_meat")==0 and demo.run.last_meal==before_eat and demo.run.minutes==before_eat,"Food consumes one unit, records hunger and does not invent time/health effects")
+	check(press(camp,"Cook") and await settled(camp) and demo.inventory.material_count("raw_meat")==1 and demo.inventory.material_count("cooked_meat")==1,"Cook transforms exactly one raw meat in one hour")
+	check(press(camp,"Craft"),"Craft opens a separate menu")
+	await frames(3)
+	await shot("camp-crafting")
+	check(press(camp,"Flame Flask") and await settled(camp) and demo.run.fuel==1 and demo.inventory.material_count("bandage")==1 and demo.inventory.material_count("flame_flask")==1,"Craft consumes oil and bandage, creates flask stub")
+	check(press(camp,"Craft"),"Craft repeat")
+	await frames(3)
+	check(press(camp,"Ruby cord pendant") and await settled(camp) and demo.inventory.material_count("ruby")==0 and demo.inventory.owns("pendant_rope_ruby"),"Gem becomes correct physical cord pendant")
+	check(press(camp,"Craft"),"Craft herbal remedy")
+	await frames(3)
+	check(press(camp,Rules.recipes(demo.inventory,demo.run).filter(func(recipe):return recipe.id=="ointment")[0].label) and await settled(camp) and demo.inventory.material_count("yarrow")==0 and demo.inventory.material_count("ointment")==1,"Herb converts into medicinal ointment in one hour")
+	# No raw meat left: Cook remains available when a female follower can
+	# prepare rations as an overnight meal.
+	demo.inventory.materials.erase("raw_meat")
+	demo.inventory.sync_materials()
+	camp.refresh_dungeon_buttons()
+	check(press(camp,"Cook") and is_instance_valid(camp.picker),"Cook remains active with female follower but no raw meat")
+	camp.picker.close()
+	await frames(3)
+	check(press(camp,"Back"),"Cancel the unassigned meal and return")
+	await frames(3)
+	check(press(camp,"Follower actions"),"Separate follower actions menu")
+	await frames(3)
+	check(press(camp,"Cook") and is_instance_valid(camp.picker),"Female follower meal selection uses real EQ")
+	await frames(3)
+	check(pick(camp.picker,"food") and camp.follow_actions.follower_cook==["food"] and demo.run.food==3,"Meal only scheduled, food untouched before sleep")
+	await frames(4)
+	check(press(camp,"Mend") and is_instance_valid(camp.picker),"Mending opens one-damaged-item selector")
+	await frames(3)
+	check(pick(camp.picker,"chestplate") and camp.follow_actions.mend==["chestplate"] and demo.inventory.condition_of("chestplate")==.2,"Mend selected but not repaired before sleep")
+	await frames(4)
+	check(press(camp,"Heal"),"Healing opens party target menu")
+	await frames(4)
+	check(press(camp,str(demo.run.profile.name)),"Heal player")
+	await frames(4)
+	check(press(camp,Roster.label(demo.run.followers[0])) and camp.follow_actions.heal.size()==2,"Two healers can select two targets including themselves")
+	await frames(3)
+	check(press(camp,"Back"),"Heal menu returns to follower actions")
+	await frames(4)
+	check(press(camp,"Sing and play"),"Music request toggled")
+	await frames(4)
+	check(press(camp,"Confess"),"Priest request toggled as future stub")
+	await frames(4)
+	await shot("camp-follower-actions")
+	check(press(camp,"Back"),"Return from follower menu")
+	await frames(3)
+	demo.run.minutes=21.*60.
+	demo.run.hp=60
+	demo.run.stamina=70.
+	var wake:float=demo.camp_sleep_plan().wake
+	demo.store.directory=old_dir.path_join("run_1.cfg")
+	var before_failed:Dictionary=demo.run.duplicate(true)
+	check(press(camp,"Sleep") and await settled(camp) and is_instance_valid(camp) and demo.run.minutes==before_failed.minutes and demo.run.food==3 and demo.inventory.material_count("bandage")==1 and demo.inventory.material_count("ointment")==1 and demo.inventory.condition_of("chestplate")==.2 and demo.run.followers[0].hp==40.,"Failed overnight checkpoint restores meal, medicine, mending, followers and clock")
+	demo.store.directory=old_dir
+	check(press(camp,"Sleep") and await settled(camp),"Actual overnight sleep completes")
+	var saved:Dictionary=demo.store.load_slot(1)
+	check(saved.minutes==wake and saved.hp==100 and saved.stamina==100.,"Exact recovery wake time and restored physiology persisted")
+	check(saved.food==2 and saved.last_meal==wake and saved.last_camp_effects.meal_fraction==1./3.,"Overnight meal consumed and split fraction persisted")
+	check(demo.inventory.condition_of("chestplate")==1. and demo.inventory.material_count("bandage")==0 and demo.inventory.material_count("ointment")==0 and saved.followers[0].hp>40.,"Selected mending and healer supplies committed")
+	check(saved.last_camp_effects.sing and saved.last_camp_effects.confess,"Future morale and confession stubs recorded without invented effect")
+	print("Camp actions audit: ",checks," checks; ",failures," failures")
+	quit(failures)

@@ -15,6 +15,9 @@ const Calendar=preload("res://expedition/run_calendar.gd")
 const SurfaceParty=preload("res://surface_party.gd")
 const ContactShadow=preload("res://actor_contact_shadow.gd")
 const CAMP_GROUND = preload("res://art/dungeon_props/camp_lit.png")
+const CampRules=preload("res://expedition/camp_rules.gd")
+const Roster=preload("res://expedition/follower_roster.gd")
+const EquipmentView=preload("res://equipment.gd")
 const MenuTheme=preload("res://menu_theme.gd")
 const NATIVE := Vector2i(176,99)
 const KNIGHT_AT := Vector2i(122,38)
@@ -74,6 +77,12 @@ var spark_image: Image
 var dungeon_stage
 var dungeon_host
 var dungeon_buttons:Dictionary={}
+var action_modal:CenterContainer
+var picker:EquipmentView
+var picker_action:=""
+var follow_actions:Dictionary={"follower_cook":[],"mend":[],"heal":[],"sing":false,"confess":false}
+var praying:=false
+var follower_button:Button
 
 
 func configure(data, seed: int, clock: float, records:Array=[]) -> void:
@@ -87,7 +96,7 @@ func configure(data, seed: int, clock: float, records:Array=[]) -> void:
 # Same controls and theme as the world camp, but the live dungeon already
 # supplies the scene, actor, fire and physical lighting below this overlay.
 func configure_dungeon(host, stage, clock:float) -> void:
-	configure(host.inventory,host.run.seed,clock)
+	configure(host.inventory,host.run.seed,clock,host.run.get("followers",[]))
 	dungeon_stage=stage
 	dungeon_host=host
 
@@ -277,7 +286,7 @@ func _build_menu() -> void:
 	menu=CenterContainer.new()
 	add_child(menu)
 	menu.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	menu.offset_top=-245 if dungeon_stage!=null else -164
+	menu.offset_top=-260 if dungeon_stage!=null and dungeon_stage.floor_state.anchor else -206
 	menu.offset_bottom=-27
 	var panel:=PanelContainer.new()
 	var style:=MenuTheme.window()
@@ -292,24 +301,34 @@ func _build_menu() -> void:
 	panel.add_child(content)
 	var buttons:=HBoxContainer.new()
 	buttons.add_theme_constant_override("separation",12)
+	buttons.alignment=BoxContainer.ALIGNMENT_CENTER
 	content.add_child(buttons)
 	exit_button=_button("Exit Camp",request_exit)
-	rest_button=_button("Rest Until Sunrise",request_rest)
+	rest_button=_button("Sleep",request_rest)
 	buttons.add_child(exit_button)
 	buttons.add_child(rest_button)
+	var pray:=_button("Pray",request_action.bind("pray"))
+	pray.custom_minimum_size=Vector2(122,40)
+	buttons.add_child(pray)
+	var supplies:=HBoxContainer.new()
+	supplies.add_theme_constant_override("separation",8)
+	supplies.alignment=BoxContainer.ALIGNMENT_CENTER
+	content.add_child(supplies)
+	for action in ["sharpen","eat","cook","craft"]:
+		var words:String={"eat":"Eat","sharpen":"Sharpen","cook":"Cook","craft":"Craft"}[action]
+		var utility:=_button(words,request_action.bind(action))
+		utility.custom_minimum_size=Vector2(122,38)
+		supplies.add_child(utility)
+		dungeon_buttons[action]=utility
+	follower_button=_button("Follower actions",_show_follower_actions)
+	follower_button.custom_minimum_size=Vector2(174,38)
+	supplies.add_child(follower_button)
 	if dungeon_stage!=null:
-		var supplies:=HBoxContainer.new()
-		supplies.add_theme_constant_override("separation",8)
-		content.add_child(supplies)
-		for action in ["eat","sharpen","refill","potion"]:
-			var words:String={"eat":"Eat","sharpen":"Sharpen","refill":"Refill","potion":"Potion"}[action]
-			var utility:=_button(words,_request_dungeon_action.bind(action))
-			utility.custom_minimum_size=Vector2(100,33)
-			supplies.add_child(utility)
-			dungeon_buttons[action]=utility
 		if dungeon_stage.floor_state.anchor:
-			var anchors:=HBoxContainer.new()
-			anchors.add_theme_constant_override("separation",8)
+			var anchors:=GridContainer.new()
+			anchors.columns=5
+			anchors.add_theme_constant_override("h_separation",8)
+			anchors.add_theme_constant_override("v_separation",8)
 			content.add_child(anchors)
 			var town:=_button("Town Anchor",_request_dungeon_anchor.bind(-1))
 			town.custom_minimum_size=Vector2(118,30)
@@ -319,7 +338,7 @@ func _build_menu() -> void:
 				var anchor:=_button("Floor %d Anchor"%(index+1),_request_dungeon_anchor.bind(index))
 				anchor.custom_minimum_size=Vector2(118,30)
 				anchors.add_child(anchor)
-		refresh_dungeon_buttons()
+	refresh_dungeon_buttons()
 	message=Label.new()
 	message.add_theme_font_size_override("font_size",16)
 	message.modulate=Color("dfaa76")
@@ -368,14 +387,215 @@ func _request_dungeon_anchor(index:int) -> void:
 	if not transitioning: dungeon_anchor_requested.emit(index)
 
 func refresh_dungeon_buttons() -> void:
-	if dungeon_stage==null: return
-	dungeon_buttons.eat.disabled=dungeon_host.run.food<=0
-	dungeon_buttons.sharpen.disabled=not inventory.can_sharpen()
-	dungeon_buttons.refill.disabled=dungeon_host.run.fuel<=0 or not inventory.can_refill_lantern()
-	dungeon_buttons.potion.disabled=dungeon_host.run.get("potion",0)<=0 or dungeon_stage.hp>=100
+	if dungeon_host==null:return
+	var run:Dictionary=dungeon_host.run
+	for action in ["sharpen","eat","cook"]:
+		var eligible:=CampRules.available(inventory,run,action)
+		dungeon_buttons[action].visible=not eligible.is_empty() or (action=="cook" and CampRules.follower_capacity(run,"follower_cook")>0)
+		dungeon_buttons[action].disabled=eligible.is_empty() and not (action=="cook" and CampRules.follower_capacity(run,"follower_cook")>0)
+	dungeon_buttons.craft.disabled=CampRules.recipes(inventory,run).is_empty()
+	follower_button.visible=not Roster.living(run.get("followers",[])).is_empty()
+
+func _new_action_modal(heading:String)->VBoxContainer:
+	_close_action_modal(false)
+	menu.hide()
+	action_modal=CenterContainer.new()
+	action_modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	action_modal.mouse_filter=Control.MOUSE_FILTER_STOP
+	add_child(action_modal)
+	# Modal is below the existing full-screen fade.
+	move_child(action_modal,fade.get_index())
+	var panel:=PanelContainer.new()
+	panel.add_theme_stylebox_override("panel",MenuTheme.window(18.))
+	action_modal.add_child(panel)
+	var box:=VBoxContainer.new()
+	box.add_theme_constant_override("separation",8)
+	panel.add_child(box)
+	var label:=Label.new()
+	label.text=heading
+	label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	MenuTheme.heading(label,28)
+	box.add_child(label)
+	return box
+
+func _close_action_modal(return_menu:=true)->void:
+	if is_instance_valid(action_modal):
+		action_modal.hide()
+		action_modal.queue_free()
+	action_modal=null
+	if return_menu:menu.show()
+
+func request_action(action:String)->void:
+	if transitioning or dungeon_host==null:return
+	var run:Dictionary=dungeon_host.run
+	message.hide()
+	if action=="pray":
+		_begin_action("pray")
+		return
+	if action=="craft":
+		var recipes:=CampRules.recipes(inventory,run)
+		if recipes.is_empty():return
+		var content:=_new_action_modal("Craft")
+		var scroll:=ScrollContainer.new()
+		scroll.custom_minimum_size=Vector2(450,minf(420.,recipes.size()*48.))
+		scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+		content.add_child(scroll)
+		var rows:=VBoxContainer.new()
+		rows.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		scroll.add_child(rows)
+		for recipe:Dictionary in recipes:
+			var option:=_button(recipe.label,_begin_action.bind("craft","",recipe))
+			var ingredients:Array[String]=[]
+			for input_id:String in recipe.inputs:ingredients.append(str(inventory.item_label(input_id)))
+			option.tooltip_text=" + ".join(ingredients)
+			rows.add_child(option)
+		content.add_child(_button("Back",_close_action_modal))
+		return
+	var eligible:=CampRules.available(inventory,run,action)
+	if eligible.is_empty():
+		# With a female follower this entry also reaches the overnight
+		# meal assignment even when no raw meat is carried.
+		if action=="cook" and CampRules.follower_capacity(run,"follower_cook")>0:
+			_show_follower_actions()
+			if follow_actions.follower_cook.is_empty() and not _follower_eligible("follower_cook").is_empty():_toggle_follower("follower_cook")
+		return
+	if eligible.size()==1:_begin_action(action,eligible[0])
+	else:_open_picker(action,eligible)
+
+func _open_picker(action:String,eligible:Array)->void:
+	if is_instance_valid(picker):return
+	picker_action=action
+	picker=EquipmentView.new()
+	add_child(picker)
+	picker.closed.connect(_picker_closed)
+	picker.item_selected.connect(_picked)
+	picker.open_selection(inventory,dungeon_host.supplies(),eligible)
+
+func _picker_closed()->void:
+	if is_instance_valid(picker):
+		picker.hide()
+		picker.queue_free()
+	picker=null
+	picker_action=""
+	if is_instance_valid(action_modal):_show_follower_actions()
+
+func _picked(id:String)->void:
+	var action:=picker_action
+	if action in ["follower_cook","mend"]:
+		follow_actions[action].append(id)
+		var capacity:=CampRules.follower_capacity(dungeon_host.run,action)
+		var eligible:=_follower_eligible(action)
+		if follow_actions[action].size()<capacity and not eligible.is_empty():
+			picker.selection_ids=eligible
+			return
+		picker.close()
+		return
+	picker.close()
+	_begin_action(action,id)
+
+func _begin_action(action:String,id:String="",recipe:Dictionary={})->void:
+	if transitioning:return
+	_close_action_modal()
+	if action=="eat":
+		if not dungeon_host.camp_action_commit(action,id):show_error("The expedition could not be saved. Try again.")
+		refresh_dungeon_buttons()
+		return
+	transitioning=true
+	fade.mouse_filter=Control.MOUSE_FILTER_STOP
+	menu.hide()
+	if action=="pray":
+		praying=true
+		if dungeon_stage!=null:
+			dungeon_stage.camp_praying=true
+			dungeon_stage.painting.queue_redraw()
+		else:cached_base_scene=null
+	var tween:=create_tween()
+	if action=="pray":tween.tween_interval(.3)
+	tween.tween_property(fade,"color:a",1.,.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_interval(.12)
+	tween.tween_callback(func():
+		var success:bool=dungeon_host.camp_action_commit(action,id,recipe)
+		if success:
+			minutes=float(dungeon_host.run.minutes)
+			if dungeon_stage==null:
+				ground=make_ground(seed_value,minutes)
+				party_cache_ready=false
+				cached_base_scene=null
+		else:show_error("The expedition could not be saved. Try again.")
+		praying=false
+		if dungeon_stage!=null:
+			dungeon_stage.camp_praying=false
+			dungeon_stage.painting.queue_redraw()
+		else:cached_base_scene=null
+		refresh_dungeon_buttons())
+	tween.tween_property(fade,"color:a",0.,.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_callback(func():
+		transitioning=false
+		menu.show()
+		fade.mouse_filter=Control.MOUSE_FILTER_IGNORE)
+
+func _follower_eligible(action:String)->Array:
+	var result:=CampRules.available(inventory,dungeon_host.run,action)
+	return result.filter(func(id):return follow_actions[action].count(id)<(CampRules.count(inventory,dungeon_host.run,id) if action=="follower_cook" else 1))
+
+func _show_follower_actions()->void:
+	if transitioning or dungeon_host==null:return
+	var content:=_new_action_modal("Follower actions")
+	for action in ["follower_cook","mend","heal","sing","confess"]:
+		var limit:=CampRules.follower_capacity(dungeon_host.run,action)
+		if limit<=0:continue
+		var words:String={"follower_cook":"Cook","mend":"Mend","heal":"Heal","sing":"Sing and play","confess":"Confess"}[action]
+		var button:=_button(words,_toggle_follower.bind(action))
+		button.toggle_mode=true
+		button.button_pressed=false if follow_actions[action] is Array else bool(follow_actions[action])
+		if follow_actions[action] is Array:
+			button.button_pressed=not follow_actions[action].is_empty()
+			if action in ["follower_cook","mend"]:button.disabled=follow_actions[action].is_empty() and _follower_eligible(action).is_empty()
+		content.add_child(button)
+	if not follow_actions.follower_cook.is_empty():
+		var meal:=Label.new()
+		meal.text="Meal will be prepared and eaten during rest"
+		meal.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		content.add_child(meal)
+	content.add_child(_button("Back",_close_action_modal))
+
+func _toggle_follower(action:String)->void:
+	if follow_actions[action] is Array:
+		if not follow_actions[action].is_empty():
+			follow_actions[action]=[]
+			_show_follower_actions()
+		elif action=="heal":_show_heal_picker()
+		else:
+			var eligible:=_follower_eligible(action)
+			if not eligible.is_empty():_open_picker(action,eligible)
+	else:
+		follow_actions[action]=not follow_actions[action]
+		_show_follower_actions()
+
+func _show_heal_picker()->void:
+	var content:=_new_action_modal("Heal")
+	var names:Dictionary={"player":str(dungeon_host.run.profile.get("name","Player"))}
+	for record:Dictionary in Roster.living(dungeon_host.run.get("followers",[])):
+		names[record.id]=Roster.label(record)
+	var capacity:=CampRules.follower_capacity(dungeon_host.run,"heal")
+	for id:String in names:
+		var button:=_button(names[id],_choose_heal.bind(id))
+		button.toggle_mode=true
+		button.button_pressed=id in follow_actions.heal
+		button.disabled=not button.button_pressed and follow_actions.heal.size()>=capacity
+		content.add_child(button)
+	content.add_child(_button("Back",_show_follower_actions))
+
+func _choose_heal(id:String)->void:
+	if id in follow_actions.heal:follow_actions.heal.erase(id)
+	elif follow_actions.heal.size()<CampRules.follower_capacity(dungeon_host.run,"heal"):follow_actions.heal.append(id)
+	_show_heal_picker()
 
 func request_rest() -> void:
 	if transitioning: return
+	if dungeon_host!=null and not dungeon_host.camp_sleep_plan().allowed:
+		show_error("You're not tired yet")
+		return
 	transitioning=true
 	rest_transition_active=true
 	fade.mouse_filter=Control.MOUSE_FILTER_STOP
@@ -428,6 +648,12 @@ func finish_rest(success:bool)->void:
 
 func request_exit() -> void:
 	if transitioning: return
+	if is_instance_valid(picker):
+		picker.close()
+		return
+	if is_instance_valid(action_modal):
+		_close_action_modal()
+		return
 	transitioning=true
 	fade.mouse_filter=Control.MOUSE_FILTER_STOP
 	exit_button.disabled=true
@@ -558,8 +784,8 @@ func render_native_frame(clock:float)->Image:
 		rig.look.merge(inventory.appearance,true)
 		rig.equip(inventory.body, inventory.accessories)
 		rig.lantern_lit=inventory.is_lit("lantern")
-	var clip:="Sit" if surface_pose_amount>=.999 else "SitDown"
-	var frame:=0 if clip=="Sit" else clampi(floori(surface_pose_amount*int(Rig.REST_CLIPS.SitDown)),0,int(Rig.REST_CLIPS.SitDown)-1)
+	var clip:="Pray" if praying else ("Sit" if surface_pose_amount>=.999 else "SitDown")
+	var frame:=0 if clip in ["Sit","Pray"] else clampi(floori(surface_pose_amount*int(Rig.REST_CLIPS.SitDown)),0,int(Rig.REST_CLIPS.SitDown)-1)
 	var pose_changed:=rig.render(clip,frame,KNIGHT_HEADING,clock)
 	# Ground and a settled wardrobe need no rebuild at the flame cadence.
 	# Cache their exact combined native composition; redraw only on an

@@ -64,6 +64,9 @@ func icon(item: String,lantern_lit:=true) -> Texture2D:
 	if item in CapeArt.ITEMS:
 		if not dynamic_icons.has(item):dynamic_icons[item]=ImageTexture.create_from_image(CapeArt.icon_image(cape_color,crest if item=="heraldic_cape" else ""))
 		return dynamic_icons[item]
+	if item=="flame_flask":
+		if not icons.has(item):icons[item]=ImageTexture.create_from_image(_flame_flask())
+		return icons[item]
 	if item in ["halberd","battle_axe"]:
 		if not icons.has(item):icons[item]=ImageTexture.create_from_image(WeaponArt.icon_image(item))
 		return icons[item]
@@ -169,3 +172,30 @@ func _atlas_icon(item: String) -> Texture2D:
 	texture.filter_clip = true
 	icons[canonical] = texture
 	return texture
+
+# A distinct 32-native-texel crafted flask, preserving the original oil
+# bottle's glass geometry and upper-left lighting. A folded cloth fuse
+# replaces the stopper; no flame is drawn on the stored (unlit) item.
+func _flame_flask()->Image:
+	var index:=IDS.find("fuel")
+	var image:=ATLAS.get_image().get_region(Rect2i(Vector2i(index%COLUMNS,index/COLUMNS)*NATIVE_SIZE,Vector2i(NATIVE_SIZE,NATIVE_SIZE)))
+	for y in range(12,30):
+		for x in image.get_width():
+			var pixel:=image.get_pixel(x,y)
+			if pixel.a>.5 and pixel.r>pixel.g*1.08 and pixel.g>pixel.b*1.15:
+				# Retain the oil's material ramp but shift toward amber/rust.
+				image.set_pixel(x,y,Color(pixel.r,minf(pixel.g*.76,pixel.r),pixel.b*.70,pixel.a))
+	# Cloth wrapped around and hanging along the bottle neck. All clusters
+	# remain connected to the existing glass; no free-floating sparks.
+	var cloth:=[Color("564936"),Color("8c8063"),Color("b0a081"),Color("d2c19a")]
+	for y:int in range(1,7):
+		for x:int in range(10,22):
+			if y<4 and (x<11 or x>19):continue
+			if y==1 and x>16:continue
+			var rank:=clampi(2-int((x-12)/4)+int(y<3),0,3)
+			image.set_pixel(x,y,cloth[rank])
+	for y:int in range(6,11):
+		var edge:=21+(y-6)/2
+		for x:int in range(19,edge+1):
+			image.set_pixel(x,y,cloth[1 if x==edge else 2])
+	return image

@@ -250,6 +250,7 @@ func _test()->void:
 	var old_time:float=demo.run.minutes
 	var old_hp:float=demo.run.hp
 	var old_stamina:float=demo.run.stamina
+	var expected_wake:float=demo.camp_sleep_plan().wake
 	camp.rest_button.pressed.emit()
 	camp.request_rest()
 	camp.request_exit()
@@ -292,8 +293,8 @@ func _test()->void:
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(OS.get_cmdline_user_args()[0].path_join("field-rest-dawn.png"))
 	var saved:Dictionary=demo.store.load_slot(1)
-	check(saved.minutes==3360. and saved.last_rest==3360. and saved.hp==100 and saved.stamina==100.,"Sleep advances to next day 08:00, replenishes physiology and checkpoints")
-	check(demo.date_hud.visible and demo.date_hud.text=="Day 3   |   Wednesday, 23 February   |   8 AM","Sunrise immediately updates calendar HUD")
+	check(saved.minutes==expected_wake and saved.last_rest==expected_wake and saved.hp==100 and saved.stamina==100.,"Sleep advances to computed full recovery wake, replenishes physiology and checkpoints")
+	check(demo.date_hud.visible and demo.date_hud.text==preload("res://expedition/run_calendar.gd").label(expected_wake),"Sunrise immediately updates calendar HUD")
 	check(saved.location=="world" and saved.map_position==at and demo.stage==world,"Camp save remains an exact overworld location")
 	_press(KEY_C)
 	await process_frame

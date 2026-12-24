@@ -350,6 +350,7 @@ func camp_rest_burn(demo)->void:
 	stage.light_camp()
 	stage.hp=67
 	stage.stamina=41.
+	demo.run.minutes=21.*60.
 	Burn.restore(stage,2.38,.42)
 	stage._bind_dynamic_fire_lights()
 	check(stage.light.get_shader_parameter("dynamic_fixture_count")==1,"Burning player presents actual dynamic light before rest")
@@ -363,6 +364,7 @@ func camp_rest_burn(demo)->void:
 	var cap:float=stage.stamina_cap
 	var minute:float=demo.run.minutes
 	var last_rest:float=demo.run.last_rest
+	var expected_wake:float=demo.camp_sleep_plan().wake
 	var remaining:float=demo.run.burn_remaining
 	var tick:float=demo.run.burn_tick
 	check(is_equal_approx(remaining,2.38) and is_equal_approx(tick,.42),"Camp entry checkpoints live partial burn phase")
@@ -384,7 +386,7 @@ func camp_rest_burn(demo)->void:
 	var saved:Dictionary=demo.store.load_slot(demo.run.slot)
 	check(saved.get("burn_remaining",-1.)==0. and saved.get("burn_tick",-1.)==Burn.PULSE_INTERVAL,"Actual overnight checkpoint extinguishes persisted player burn")
 	check(stage.burn_remaining==0. and stage.burn_tick==Burn.PULSE_INTERVAL and demo.run.burn_remaining==0. and stage.hp==100,"Successful overnight rest extinguishes live burn and restores health")
-	check(saved.minutes==(floorf(minute/1440.)+1.)*1440.+480. and saved.last_rest==saved.minutes,"Actual overnight retry saves next-day 08:00")
+	check(saved.minutes==expected_wake and saved.last_rest==saved.minutes,"Actual overnight retry saves computed recovery wake time")
 	check(stage.light.get_shader_parameter("dynamic_fixture_count")==0 and stage.painting.burn_visuals.sparks.is_empty(),"Paused camp fade removes previous burning light and embers immediately")
 	# Reload from the on-disk successful checkpoint, not merely from the
 	# currently live status. Reinstantiation must never reignite the hero.

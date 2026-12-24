@@ -47,7 +47,7 @@ The run keeps its identity, gold, supplies, inventory, and saved floor changes a
 
 ## Pause and rendering
 
-Admin Commands God mode is shared by Dungeon Demo and Game Demo: health and stamina do not deplete, including exhaustion and hunger caps, while enabled. Disabling it restores ordinary costs and damage; item durability is independent. Limitless mode remains arena-specific. Arena restart preserves the current Limitless setting. Game Demo pause includes Save and quit, which saves the current expedition and returns to its slot list.
+Admin Commands God mode is shared by Dungeon Demo and Game Demo: health and stamina do not deplete, including the exhaustion cap, while enabled. Disabling it restores ordinary costs and damage; item durability is independent. Limitless mode remains arena-specific. Arena restart preserves the current Limitless setting. Game Demo pause includes Save and quit, which saves the current expedition and returns to its slot list.
 
 Both demos and the launcher use the same screen CRT pass for scene, HUD and menus. Gameplay and menus use the same flat sampling coordinates. Pausing keeps the HUD and scene in place and the button bounds aligned with mouse input. Signal effects still apply to the entire frame.
 
@@ -55,7 +55,7 @@ Run `godot --path abbey4 --headless --fixed-fps 60 --script res://tools/game_flo
 
 In Game Demo on an active dungeon floor, **Settings → Admin Commands → Spawn Destructibles** places five random breakable props in distinct rooms with safe clearance and routes. They persist with the current run. The button is disabled outside a dungeon floor.
 
-World Map, Town Map and Village maps display a centred calendar header in the shared font and tube effect. The campaign starts on Day 1, Monday 21 February (a fixed fictional 1403 epoch; the year is not shown). The same persisted run minutes drive day, weekday and date across travel and rest. The centered calendar also displays the whole hour in 12-hour AM/PM form in World, Town, Village and either camp scene. The field camp scene invalidates its cached lighting and text when actions advance the clock. Press C only on the active World Map to fade into the close-up field camp; exit returns to the precise frozen world location, and Rest until sunrise and Tavern sleep advance the same persisted run clock to 08:00 the following calendar day, restoring physiology only at full black and checkpointing the result.
+World Map, Town Map and Village maps display a centred calendar header in the shared font and tube effect. The campaign starts on Day 1, Monday 21 February (a fixed fictional 1403 epoch; the year is not shown). The same persisted run minutes drive day, weekday and date across travel and rest. The centered calendar also displays the whole hour in 12-hour AM/PM form in World, Town, Village and either camp scene. The field camp scene invalidates its cached lighting and text when actions advance the clock. Press C only on the active World Map to fade into the close-up field camp; exit returns to the precise frozen world location, and Camp Sleep advances the persisted run clock to the upcoming 06:00 or later full recovery; Tavern sleep retains the earlier 08:00 following-day rule. Both restore physiology only at full black and checkpoint the result.
 
 
 ## Controls

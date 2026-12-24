@@ -6,6 +6,7 @@ signal exit_requested
 const Layout = preload("res://expedition/layout.gd")
 const PlanCache = preload("res://expedition/floor_plan_cache.gd")
 const Store = preload("res://expedition/run_store.gd")
+const CampRules=preload("res://expedition/camp_rules.gd")
 const Roster=preload("res://expedition/follower_roster.gd")
 const HirePreview=preload("res://expedition/hire_preview.gd")
 const FloorScene = preload("res://expedition/floor.tscn")
@@ -393,6 +394,7 @@ func _start_surface_camp() -> void:
 	pause_stage()
 	var camp:=FieldCamp.new()
 	camp.configure(inventory,hash(Vector3i(run.seed,roundi(stage.player.x),roundi(stage.player.y))),run.minutes,run.get("followers",[]))
+	camp.dungeon_host=self
 	camp.rest_requested.connect(_rest_surface_camp)
 	camp.exited.connect(_exit_surface_camp)
 	surface_camp=camp
@@ -412,15 +414,55 @@ func _start_dungeon_camp() -> void:
 	surface_camp=camp
 	ui.add_child(camp)
 
-func _dungeon_camp_action(action:String) -> void:
-	if not _in_floor() or not is_instance_valid(surface_camp) or surface_camp.transitioning: return
+# Camp actions use the same inventory and run clock as ordinary gameplay.
+# Only the explicit blackout callback may advance time; immediate food use
+# doesn't heal or consume time. Unsaved mutations roll back atomically.
+func camp_action_commit(action:String,id:String="",recipe:Dictionary={}) -> bool:
+	if not is_instance_valid(surface_camp) or not suspended or run.hp<=0:return false
+	if action!="eat" and (not surface_camp.transitioning or surface_camp.fade.color.a<.999):return false
+	var allowed:Array=CampRules.available(inventory,run,action)
+	if action in ["eat","sharpen","cook"] and id not in allowed:return false
+	if action=="craft" and recipe not in CampRules.recipes(inventory,run):return false
+	if action not in ["pray","sharpen","eat","cook","craft"]:return false
+	var before:Dictionary={"minutes":run.minutes,"last_meal":run.last_meal,"food":run.food,"fuel":run.fuel}
+	var gear_before:=Store.export_inventory(inventory)
 	match action:
-		"eat": eat()
-		"sharpen": sharpen_at_camp()
-		"refill": refill_lantern()
-		"potion": drink_potion()
-	surface_camp.refresh_dungeon_buttons()
+		"eat":
+			CampRules.consume(inventory,run,id)
+			run.last_meal=run.minutes
+		"sharpen":CampRules.repair(inventory,id)
+		"cook":
+			CampRules.consume(inventory,run,id)
+			inventory.add_to_backpack("cooked_meat")
+		"craft":
+			for input_id:String in recipe.inputs:CampRules.consume(inventory,run,input_id)
+			if Inventory.ITEMS.has(recipe.id):
+				if not inventory.add_gear_copy(recipe.id):
+					run.merge(before,true)
+					Store.restore_inventory(inventory,gear_before)
+					return false
+			else:inventory.add_to_backpack(recipe.id)
+	if action!="eat":run.minutes+=60.
+	inventory.sync_provisions(supplies())
+	inventory.sync_materials()
+	if not checkpoint():
+		run.merge(before,true)
+		Store.restore_inventory(inventory,gear_before)
+		inventory.sync_provisions(supplies())
+		run.inventory=Store.export_inventory(inventory)
+		return false
+	inventory.changed.emit()
+	surface_camp.minutes=float(run.minutes)
+	if _in_floor():stage._update_roof_daylight()
+	if stage is CanvasItem:stage.queue_redraw()
+	status=""
 	_update_hud()
+	return true
+
+func _dungeon_camp_action(action:String) -> void:
+	# Legacy caller, retained for internal compatibility; the actual menu
+	# routes to single-item/recipe selection and the transactional blackout.
+	if is_instance_valid(surface_camp):surface_camp.request_action(action)
 
 func _dungeon_camp_anchor(index:int) -> void:
 	if not _in_floor() or not is_instance_valid(surface_camp) or surface_camp.transitioning: return
@@ -431,17 +473,88 @@ func _dungeon_camp_anchor(index:int) -> void:
 	else: return
 	surface_camp.request_exit()
 
+# Resolve a healer's best available material once per assigned recipient,
+# in assignment order, without consuming anything before successful sleep.
+func _camp_heal_plan()->Dictionary:
+	var result:Dictionary={}
+	if not is_instance_valid(surface_camp):return result
+	var valid_ids:Array=["player"]
+	for record:Dictionary in Roster.living(run.get("followers",[])): valid_ids.append(record.id)
+	var salve:=inventory.material_count("ointment")
+	var bandages:=inventory.material_count("bandage")
+	for id:String in surface_camp.follow_actions.heal:
+		if result.size()>=CampRules.follower_capacity(run,"heal"):break
+		if id not in valid_ids or result.has(id):continue
+		var material:="ointment" if salve>0 else ("bandage" if bandages>0 else "")
+		if material=="ointment":salve-=1
+		elif material=="bandage":bandages-=1
+		result[id]={"material":material,"rate":1.6 if material=="ointment" else (1.35 if material=="bandage" else 1.15)}
+	return result
+
+func camp_sleep_plan()->Dictionary:
+	var health:float=stage.hp if _in_floor() else run.hp
+	var stamina:float=stage.stamina if _in_floor() else run.stamina
+	var care:=_camp_heal_plan()
+	var rate:float=care.get("player",{}).get("rate",1.)
+	return CampRules.sleep_plan(float(run.minutes),health,stamina,float(run.last_rest),rate)
+
+func _commit_follower_rest(wake:float)->void:
+	var tasks:Dictionary=surface_camp.follow_actions
+	var care:=_camp_heal_plan()
+	var meal_count:=0
+	for id:String in tasks.follower_cook:
+		if meal_count>=CampRules.follower_capacity(run,"follower_cook"):break
+		if id in ["food","raw_meat"] and CampRules.consume(inventory,run,id):meal_count+=1
+	var party_size:=1+Roster.living(run.get("followers",[])).size()
+	if meal_count>0: run.last_meal=wake
+	var repaired:Array=[]
+	for id:String in tasks.mend:
+		if repaired.size()>=CampRules.follower_capacity(run,"mend"):break
+		if id not in repaired and id in CampRules.available(inventory,run,"mend"):
+			CampRules.repair(inventory,id)
+			repaired.append(id)
+	for id:String in care:
+		var material:String=care[id].material
+		if not material.is_empty():CampRules.consume(inventory,run,material)
+		if id=="player":continue
+		for record:Dictionary in Roster.living(run.get("followers",[])):
+			if record.id==id:
+				# Follower recovery has no separate simulation yet. Use a
+				# conservative healing-rate stub limited to this overnight rest.
+				record.hp=minf(100.,float(record.hp)+maxf(0.,wake-float(run.minutes))/60.*3.*float(care[id].rate))
+	inventory.sync_provisions(supplies())
+	inventory.sync_materials()
+	# Store only the requested future hooks, never apply invented morale,
+	# faith, or hearty-meal bonuses to combat statistics.
+	run.last_camp_effects={"meal":"Hearty meal" if meal_count>0 else "","meal_fraction":minf(1.,float(meal_count)/float(party_size)),"sing":bool(tasks.sing) and CampRules.follower_capacity(run,"sing")>0,"confess":bool(tasks.confess) and CampRules.follower_capacity(run,"confess")>0,"mended":repaired,"healed":care.keys()}
+
 func _rest_surface_camp() -> void:
 	# The private rest signal is sent once, only after the actual camp
 	# fade has reached full black. A direct or repeated call is ignored.
 	if not is_instance_valid(surface_camp) or not surface_camp.rest_is_black(): return
-	var before:Dictionary={"minutes":run.minutes,"last_rest":run.last_rest,"hp":run.hp,"stamina":run.stamina}
+	var sleep:=camp_sleep_plan()
+	if not sleep.allowed:
+		surface_camp.show_error("You're not tired yet")
+		surface_camp.finish_rest(false)
+		return
+	var before:Dictionary={"minutes":run.minutes,"last_rest":run.last_rest,"hp":run.hp,"stamina":run.stamina,"food":run.food,"last_meal":run.last_meal}
+	var previous_effects=run.get("last_camp_effects",null)
+	var gear_before:=Store.export_inventory(inventory)
+	var follower_hp:Dictionary={}
+	for record:Dictionary in run.get("followers",[]):follower_hp[record.id]=record.hp
 	var burn_before:=_rest_burn_state()
 	var floor_before:Dictionary={}
 	if _in_floor(): floor_before={"hp":stage.hp,"stamina":stage.stamina,"stamina_cap":stage.stamina_cap}
-	sleep_until_dawn()
+	_commit_follower_rest(float(sleep.wake))
+	_restore_sleep_at(float(sleep.wake))
 	if not checkpoint():
 		run.merge(before,true)
+		if previous_effects==null:run.erase("last_camp_effects")
+		else:run.last_camp_effects=previous_effects
+		Store.restore_inventory(inventory,gear_before)
+		inventory.sync_provisions(supplies())
+		run.inventory=Store.export_inventory(inventory)
+		for record:Dictionary in run.get("followers",[]):record.hp=follower_hp[record.id]
 		if _in_floor():
 			stage.hp=floor_before.hp
 			stage.stamina=floor_before.stamina
@@ -454,7 +567,9 @@ func _rest_surface_camp() -> void:
 		surface_camp.show_error("The expedition could not be saved. Try again.")
 		surface_camp.finish_rest(false)
 		return
+	inventory.changed.emit()
 	_finish_rest_burn_visuals()
+	surface_camp.minutes=float(run.minutes)
 	_update_hud()
 	surface_camp.finish_rest(true)
 
@@ -915,8 +1030,8 @@ func _update_floor_status() -> void:
 		if stage.player.distance_to(stage.plan.exit) < 115. and stage._clear_path(stage.player, stage.plan.exit):
 			stage.floor_state.discovered_exit = true
 	var awake_hours: float = (run.minutes - run.last_rest) / 60.
-	var hungry_hours: float = (run.minutes - run.last_meal) / 60.
-	stage.stamina_cap = 100. if stage.god_mode() else maxf(52., 100. - maxf(0., awake_hours - 14.) * 2. - maxf(0., hungry_hours - 10.))
+	# Hunger is recorded but deliberately has no gameplay consequence yet.
+	stage.stamina_cap = 100. if stage.god_mode() else maxf(52., 100. - maxf(0., awake_hours - 14.) * 2.)
 	stage.stamina = minf(stage.stamina, stage.stamina_cap)
 
 func _nearby(loot_only:=false) -> Array:
@@ -1542,7 +1657,9 @@ func _finish_rest_burn_visuals()->void:
 		stage.painting.queue_redraw()
 
 func sleep_until_dawn() -> void:
-	var next_dawn := Calendar.next_rest_morning(float(run.minutes))
+	_restore_sleep_at(Calendar.next_rest_morning(float(run.minutes)))
+
+func _restore_sleep_at(next_dawn:float)->void:
 	run.minutes = next_dawn
 	run.last_rest = next_dawn
 	run.hp = 100

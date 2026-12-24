@@ -3,6 +3,7 @@ extends CanvasLayer
 const MenuTheme=preload("res://menu_theme.gd")
 
 signal closed
+signal item_selected(id:String)
 
 const Gear = preload("res://equipment_data.gd")
 var item_art := preload("res://item_icons.gd").new()
@@ -62,6 +63,27 @@ class ItemCell extends Panel:
 	func quantity_font_size() -> int:
 		return MenuTheme.SLOT_QUANTITY_SIZE
 
+# Camp-only overlay over the actual equipment panel; selected squares are
+# holes in a single 50%-opaque shadow, with a one-pixel gold rim. Scrolling
+# repositions clipped holes automatically; no duplicated inventory widgets.
+class SelectionShade extends Control:
+	var holes:Array[Rect2]=[]
+	func _draw()->void:
+		var blocks:Array[Rect2]=[Rect2(Vector2.ZERO,size)]
+		for hole:Rect2 in holes:
+			var next:Array[Rect2]=[]
+			for block:Rect2 in blocks:
+				var part:=block.intersection(hole)
+				if not part.has_area():next.append(block);continue
+				for strip:Rect2 in [Rect2(block.position,Vector2(block.size.x,part.position.y-block.position.y)),Rect2(Vector2(block.position.x,part.end.y),Vector2(block.size.x,block.end.y-part.end.y)),Rect2(Vector2(block.position.x,part.position.y),Vector2(part.position.x-block.position.x,part.size.y)),Rect2(Vector2(part.end.x,part.position.y),Vector2(block.end.x-part.end.x,part.size.y))]:
+					if strip.has_area():next.append(strip)
+			blocks=next
+		for block:Rect2 in blocks:draw_rect(block,Color(0,0,0,.5))
+		for hole:Rect2 in holes:draw_rect(hole.grow(-1),Color("d2ac70"),false,2.)
+
+var selection_ids:Array=[]
+var selection_mode:=false
+var selection_shade:SelectionShade
 var inventory: Gear
 var knight := preload("res://wardrobe.gd").new()
 var figure := TextureRect.new()
@@ -186,6 +208,9 @@ func _ready() -> void:
 	)
 
 func open(gear: Gear, locked := false, supplies := {}, actions:Dictionary={}) -> void:
+	selection_mode=false
+	selection_ids.clear()
+	if is_instance_valid(selection_shade): selection_shade.hide()
 	_reset_drag()
 	view_only = locked
 	supply_stacks = supplies.duplicate()
@@ -202,6 +227,36 @@ func open(gear: Gear, locked := false, supplies := {}, actions:Dictionary={}) ->
 	show()
 	_refresh()
 	pointer = shade.get_global_mouse_position()
+
+func open_selection(gear:Gear,supplies:Dictionary,eligible:Array)->void:
+	open(gear,true,supplies)
+	selection_mode=true
+	selection_ids=eligible.duplicate()
+	directions.hide()
+	if not is_instance_valid(selection_shade):
+		selection_shade=SelectionShade.new()
+		selection_shade.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		selection_shade.z_index=5
+		window.add_child(selection_shade)
+		selection_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	selection_shade.show()
+	_update_selection_shade()
+
+func _update_selection_shade()->void:
+	if not selection_mode or not is_instance_valid(selection_shade):return
+	var holes:Array[Rect2]=[]
+	for cell:ItemCell in body_cells.values()+grid_cells:
+		if not cell.is_visible_in_tree() or cell.item_id not in selection_ids:continue
+		var transform:=window.get_global_transform_with_canvas().affine_inverse()*cell.get_global_transform_with_canvas()
+		var at:=Rect2(transform*Vector2.ZERO,transform*cell.size-transform*Vector2.ZERO)
+		if cell in grid_cells:
+			var scroller:=cell.get_parent().get_parent() as ScrollContainer
+			var scroll_transform:=window.get_global_transform_with_canvas().affine_inverse()*scroller.get_global_transform_with_canvas()
+			at=at.intersection(Rect2(scroll_transform*Vector2.ZERO,scroll_transform*scroller.size-scroll_transform*Vector2.ZERO))
+		if at.has_area():holes.append(at)
+	if selection_shade.holes!=holes:
+		selection_shade.holes=holes
+		selection_shade.queue_redraw()
 
 func _use_supply(action:String) -> bool:
 	if view_only or not supply_actions.has(action): return false
@@ -415,6 +470,12 @@ func _figure_hit(at:Vector2)->bool:
 	return false
 
 func _press_cell(event: InputEvent, cell: ItemCell) -> void:
+	if selection_mode:
+		if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
+			cell.accept_event()
+			if cell.item_id in selection_ids and inventory.item_at(cell.destination,cell.slot_index)==cell.item_id:
+				item_selected.emit(cell.item_id)
+		return
 	if view_only or cell.item_id.is_empty() or not event is InputEventMouseButton or not event.pressed:
 		return
 	if event.button_index==MOUSE_BUTTON_RIGHT and cell.item_id=="lantern":
@@ -593,6 +654,7 @@ func _equip_drop(id:String,target:ItemCell)->bool:
 	return false
 
 func _process(_delta: float) -> void:
+	if visible and selection_mode: _update_selection_shade()
 	if not visible or is_instance_valid(preview):
 		return
 	if cape_palette.visible:

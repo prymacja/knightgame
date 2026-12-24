@@ -48,6 +48,7 @@ var exit_path_dirty:=false
 # Transient presentation state only. It never writes to the run/save.
 var camp_zoom_active:=false
 var camp_pose_amount:=0.
+var camp_praying:=false
 var camp_pose_from:=Vector2.RIGHT
 var camp_pose_toward:=Vector2.RIGHT
 var camp_view_before:=Vector2.ZERO
@@ -459,6 +460,7 @@ func end_camp_view() -> void:
 	set_camp_zoom(0.)
 	camp_pose_amount=0.
 	camp_zoom_active=false
+	camp_praying=false
 	if follower_party!=null:follower_party.clear_camp()
 	_lantern()
 	painting.queue_redraw()
@@ -468,6 +470,7 @@ func end_camp_view() -> void:
 func camp_avatar_pose() -> Dictionary:
 	var turn:=smoothstep(0.,.20,camp_pose_amount)
 	var facing:=Vector2.from_angle(lerp_angle(camp_pose_from.angle(),camp_pose_toward.angle(),turn))
+	if camp_praying:return {"clip":"Pray","phase":0.,"facing":facing}
 	var sit:=smoothstep(.15,1.,camp_pose_amount)
 	return {"clip":"Sit" if camp_pose_amount>=.999 else "SitDown","phase":0. if camp_pose_amount>=.999 else sit,"facing":facing}
 
