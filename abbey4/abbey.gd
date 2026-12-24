@@ -3,6 +3,9 @@ const Bindings=preload("res://input_bindings.gd")
 
 const Painting = preload("res://painting.gd")
 const EnemyKind = preload("res://enemy_kind.gd")
+const Bandits = preload("res://bandit_enemy.gd")
+const BurnStatus=preload("res://burn_status.gd")
+const EnemyTactics=preload("res://enemy_tactics.gd")
 const HealthRecovery = preload("res://health_recovery.gd")
 const SwordRig = preload("res://wardrobe.gd")
 const Overlay = preload("res://overlay.gd")
@@ -49,7 +52,10 @@ class Devil:
 	var elite := false
 	var dragon := false
 	var cantor := false
-	var creature := "" # drake / small_demon; legacy actors retain their flags
+	var creature := "" # drake / small_demon / bandit; legacy actors retain their flags
+	var bandit_data:Dictionary={}
+	var bandit_rig=null
+	var bandit_body=null
 	var mark := Vector2.ZERO
 	var mode := "idle"
 	var timer := 0.0
@@ -87,6 +93,17 @@ class Devil:
 		return lerpf(landing_phase,.999,elapsed*(1.35-.35*elapsed))
 
 	var bleed_distance := 0.
+	# Independent status and tactical intent (not the committed attack clip).
+	var burn_remaining:=0.
+	var burn_tick:=BurnStatus.PULSE_INTERVAL
+	var tactic:=""
+	var tactic_goal:=Vector2.INF
+	var tactic_rethink:=0.
+	var tactic_seed:=0
+	var tactic_facing:=Vector2.ZERO
+	# Short, unsaved sensing cache avoids retracing penumbrae each tick.
+	var light_probe_wait:=0.
+	var light_probe_value:=0.
 
 var tuning
 var flow
@@ -137,6 +154,8 @@ var velocity := Vector2.ZERO
 var impulse := Vector2.ZERO
 var stride := 0.0
 var hp := 100
+var burn_remaining:=0.
+var burn_tick:=BurnStatus.PULSE_INTERVAL
 var health_recovery := HealthRecovery.new()
 var stamina := 100.0
 var phase := Phase.READY
@@ -169,6 +188,69 @@ func _lantern() -> void:
 	# Flicker changes the shared energy, never the player-centered light disk.
 	flame_offset=Vector2.ZERO
 	light.set_shader_parameter("wick",Vector3(flame_offset.x,flame_offset.y,flame_power))
+
+# Combustion is raw status damage, not another strike. It cannot consume
+# armor condition or be stopped by guard/parry/hit invulnerability.
+func ignite_player(duration:=BurnStatus.DURATION)->bool:
+	return BurnStatus.ignite(self,duration)
+
+func ignite_enemy(d:Devil,duration:=BurnStatus.DURATION)->bool:
+	return d.mode!="dead" and BurnStatus.ignite(d,duration)
+
+func _advance_player_burn(dt:float)->void:
+	if hp<=0:
+		BurnStatus.clear(self)
+		return
+	var pulses:=BurnStatus.advance(self,dt)
+	if pulses<=0 or god_mode():return
+	_cancel_quick_loadout()
+	hp=maxi(0,hp-pulses*BurnStatus.PLAYER_DAMAGE)
+	if hp==0:
+		BurnStatus.clear(self)
+		_cancel_bash()
+		phase=Phase.DEAD
+		phase_time=0.
+
+func _advance_enemy_burn(d:Devil,dt:float)->void:
+	if d.hp<=0. or d.mode=="dead":
+		BurnStatus.clear(d)
+		return
+	var pulses:=BurnStatus.advance(d,dt)
+	if pulses<=0:return
+	d.hp=maxf(0.,d.hp-pulses*BurnStatus.enemy_damage(d.max_hp))
+	if d.hp<=0.:
+		_finish_enemy_death(d,player.direction_to(d.pos))
+
+# Fixed-size shared dynamic fixture list: one player + every enemy may
+# burn simultaneously, with another source for each bandit-carried lamp.
+# Nothing evicts a camp, wall fixture or roof aperture. Packed type and
+# caster ID let the actual fixture shader ignore the emitting body only.
+func _bind_dynamic_fire_lights()->void:
+	var sources:=PackedVector4Array()
+	var lit_bandits:=0
+	if hp>0 and BurnStatus.active(self):
+		var ground:=player.snapped(Vector2(2,2))
+		var lift:=BurnStatus.EMITTER_HEIGHT+jump_height()
+		if has_method("mount_rider_offset"):
+			lift-=Vector2(call("mount_rider_offset")).y
+		sources.append(Vector4(ground.x,ground.y,lift,0.))
+	for index in mini(enemies.size(),MAX_ENEMIES):
+		var actor:=enemies[index]
+		if actor.hp<=0. or actor.mode=="dead":continue
+		var ground:=actor.pos.snapped(Vector2(2,2))
+		if BurnStatus.active(actor):
+			sources.append(Vector4(ground.x,ground.y,BurnStatus.EMITTER_HEIGHT,float(index+1)))
+		if actor.creature=="bandit" and has_method("bandit_light_item"):
+			var item:String=call("bandit_light_item",actor)
+			if item in ["torch","lantern"]:
+				lit_bandits|=1<<index
+				if not is_wilderness():
+					var kind:=1 if item=="torch" else 2
+					sources.append(Vector4(ground.x,ground.y,39.,float(index+1+16*kind)))
+	light.set_shader_parameter("bandit_lamp_sheets",lit_bandits)
+	light.set_shader_parameter("dynamic_fixture_count",sources.size())
+	sources.resize(25)
+	light.set_shader_parameter("dynamic_fixture_lights",sources)
 
 var swing := 0.0
 var swing_id := 0
@@ -389,7 +471,7 @@ func _register_obstacles() -> void:
 	for p in fires:
 		obstacles.append(Vector3(p.x, p.y, 10))
 
-func _configure_enemy(d:Devil,sprite:String) -> void:
+func _configure_enemy(d:Devil,sprite:String,bandit_seed:Variant=null,bandit_depth:=0) -> void:
 	d.creature=sprite if EnemyKind.known(sprite) else ""
 	d.dragon=sprite=="dragon"
 	d.cantor=sprite=="cantor"
@@ -399,6 +481,8 @@ func _configure_enemy(d:Devil,sprite:String) -> void:
 	d.max_hp=float(profile.get("hp",7. if d.dragon else 3.))
 	d.hp=d.max_hp
 	d.cooldown=.9 if d.dragon or d.cantor else (.5 if not d.creature.is_empty() else 0.)
+	if d.creature=="bandit":
+		Bandits.setup(d,randi() if bandit_seed==null else int(bandit_seed),bandit_depth)
 	if not profile.is_empty():
 		# Prewarm only new species actually present in this floor/arena.
 		# Mid-strike pathfinding and rendering do not pay these setup costs.
@@ -480,7 +564,7 @@ func actor_tag(d: Devil) -> float:
 func spawn_random(sprite:="",at_player:=false) -> String:
 	if enemies.size()>=MAX_ENEMIES:
 		return "Enemy limit reached (%d)"%MAX_ENEMIES
-	var sprites:=["penitent","cantor","dragon","drake","small_demon"]
+	var sprites:=["penitent","cantor","dragon","drake","small_demon","bandit"]
 	var kind:=randi_range(0,sprites.size()-1) if sprite.is_empty() else sprites.find(sprite)
 	if kind<0: return "Unknown enemy"
 	var d := Devil.new()
@@ -504,14 +588,71 @@ func spawn_random(sprite:="",at_player:=false) -> String:
 			continue
 		d.pos=target
 		d.facing=-signf(ray.x)
+		if d.creature=="bandit":d.bandit_data.face=d.pos.direction_to(player)
 		d.stride=randf()*5.
 		d.cooldown=.85 if d.dragon or d.cantor or not d.creature.is_empty() else 0.
 		enemies.append(d)
 		if phase!=Phase.FIGHT:
 			phase=Phase.FIGHT
 			phase_time=0.
-		return "Spawned %s   |   Enemies  %d"%[["Grinning Penitent","Cantor","Amphisbaena","Drake","Small Demon"][kind],enemies.size()]
+		return "Spawned %s   |   Enemies  %d"%[["Grinning Penitent","Cantor","Amphisbaena","Drake","Small Demon","Bandit"][kind],enemies.size()]
 	return "No room nearby. Move to a more open area."
+
+const QuickLoadouts=preload("res://quick_loadouts.gd")
+var pending_loadout:=-1
+var loadout_remaining:=0.
+var loadout_start_hp:=0
+
+func _loadout_busy()->bool:
+	# Walk while changing, but never interrupt a weapon/guard/jump pose
+	# or use a gear swap to gain an attack, block or hit-stun advantage.
+	return swing>0. or attack_pose_hold or attack_linger_frames_left>0 or attack_queue>0. or attack_held or not attack_bindings_down.is_empty() or dodge>0. or dodge_queue>0. or guard or shieldless_aim or not guard_bindings_down.is_empty() or Bindings.held("guard") or bash_remaining>0. or bash_queued or broken>0. or freeze>0. or mace_hit_cooldown>0.
+
+func _cancel_quick_loadout()->void:
+	pending_loadout=-1
+	loadout_remaining=0.
+
+func _request_quick_loadout(index:int)->bool:
+	_cancel_quick_loadout()
+	if paused or hp<=0 or phase in [Phase.WON,Phase.DEAD] or _loadout_busy() or not inventory.can_apply_loadout(index): return false
+	pending_loadout=index
+	loadout_remaining=QuickLoadouts.SWITCH_DELAY
+	loadout_start_hp=hp
+	ease.reset()
+	return true
+
+func _loadout_interrupted()->bool:
+	return paused or hp<=0 or hp<loadout_start_hp or phase in [Phase.WON,Phase.DEAD] or _loadout_busy()
+
+func _advance_quick_loadout(dt:float)->void:
+	if pending_loadout<0: return
+	if _loadout_interrupted():
+		_cancel_quick_loadout()
+		return
+	loadout_remaining=maxf(0.,loadout_remaining-dt)
+	if loadout_remaining>.000001: return
+	var index:=pending_loadout
+	_cancel_quick_loadout()
+	# Revalidate against live ownership. A torch may have gone out
+	# during preparation. Never apply only a subset of a saved set.
+	if inventory.apply_loadout(index):
+		barrier=clampf(barrier,0.,guard_capacity())
+		barrier_shown=minf(barrier_shown,guard_capacity())
+		ease.reset()
+
+func _consume_quick_loadout(event:InputEvent)->bool:
+	if paused or hp<=0 or phase in [Phase.WON,Phase.DEAD]: return false
+	var index:=QuickLoadouts.input_slot(event)
+	if index<0: return false
+	var focus:=get_viewport().gui_get_focus_owner()
+	if focus is LineEdit or focus is TextEdit: return false
+	# Existing remapped floor/global controls keep precedence. Never
+	# invalidate an intentional number binding in an older controls file.
+	for row:Array in Bindings.ACTIONS:
+		if row[3] in ["floor","both","all"] and Bindings.matches(event,row[0]): return false
+	_request_quick_loadout(index)
+	get_viewport().set_input_as_handled()
+	return true
 
 func resume_game() -> void:
 	ease.reset()
@@ -519,6 +660,7 @@ func resume_game() -> void:
 	tuning.visible=false
 
 func pause_game() -> void:
+	_cancel_quick_loadout()
 	ease.reset()
 	attack_bindings_down.clear()
 	guard_bindings_down.clear()
@@ -578,6 +720,9 @@ func _binding_edge(event:InputEvent,down:Dictionary)->bool:
 	down.erase(token)
 	return down.is_empty()
 func _input(event: InputEvent) -> void:
+	if _consume_quick_loadout(event): return
+	if pending_loadout>=0 and event.is_pressed() and not event.is_echo() and not Bindings.action_for(event,["attack","guard","dodge"]).is_empty():
+		_cancel_quick_loadout()
 	if AtEase.activity(event): ease.reset()
 	if event is InputEventMouse:
 		pointer=event.position
@@ -761,7 +906,13 @@ func _bind_actor_shadows() -> void:
 		if d.hp<=0. or d.mode=="dead": continue
 		var kind:=_enemy_sprite(d)
 		var center:Vector2=d.pos.snapped(Vector2(2,2))
-		if kind=="small_demon":
+		if kind=="bandit":
+			var human:=Bandits.shadow_shape(d,clock)
+			var face:Vector2=human.face
+			bodies[i]=Vector4(center.x,center.y,18.,20.)
+			axes[i]=Vector4(face.x,face.y,0.,float(human.height))
+			poses[i]=int(human.pose)
+		elif kind=="small_demon":
 			bodies[i]=Vector4(center.x,center.y,d.radius*.95,d.radius*.95)
 			axes[i]=Vector4(1,0,0,42)
 			poses[i]=-1
@@ -795,7 +946,7 @@ func _process(dt: float) -> void:
 		if zoom_distance!=settings.distance:
 			_set_distance(dt)
 		# Center the knight's body, including in corners and during a jump.
-		var center:Vector2=(player-Vector2(0,34.+jump_height())).snapped(Vector2(2,2))
+		var center:Vector2=(player_combat_foot()-Vector2(0,34.)).snapped(Vector2(2,2))
 		camera=center-view_size*.5
 		painting.position=VIEW*2.-center
 		painting.surfaces.position = painting.position
@@ -832,6 +983,7 @@ func _process(dt: float) -> void:
 			figures.append(Vector2(-500,-500))
 		light.set_shader_parameter("figures",figures)
 		_bind_actor_shadows()
+		_bind_dynamic_fire_lights()
 		light.set_shader_parameter("camera", -painting.position)
 		if painting.has_method("sync_world"):
 			painting.sync_world(dt)
@@ -845,9 +997,34 @@ func _process(dt: float) -> void:
 # wilderness subclass expressly opts out of burning carried lights.
 func is_wilderness()->bool: return false
 
+# Travel and wilderness may supply a mount without affecting dungeon rigs.
+func player_mounted()->bool:return false
+func mount_rider_offset()->Vector2:return Vector2.ZERO
+func mount_heading()->Vector2:return direction.normalized()
+func horse_pose()->Dictionary:return {}
+func player_combat_foot()->Vector2:return player-Vector2(0,jump_height())+mount_rider_offset()
+func player_attack_speed_multiplier()->float:return 1.
+func _movement_velocity(movement:Vector2,speed:float,dt:float)->Vector2:
+	return velocity.move_toward(movement*speed,1300.*dt)
+func _dodge_velocity(_movement:Vector2,_speed:float,dt:float)->Vector2:
+	return dash_dir*jump_speed*minf(1.,dodge/dt)
+func _resolve_player_motion(from:Vector2,delta:Vector2,_dt:float)->Vector2:
+	return _resolve_player(from+delta)
+
 func _physics_process(dt: float) -> void:
 	if paused:
+		_cancel_quick_loadout()
 		return
+	# Check at both ends: an already-busy animation can finish during
+	# this tick, and a new contact/burn/attack can start within it. A
+	# completed swap never precedes combat damage or item exhaustion on
+	# the exact tick its timer expires. The wrapper also covers READY and
+	# the early returns for hitstop, death, and wave transitions.
+	if pending_loadout>=0 and _loadout_interrupted(): _cancel_quick_loadout()
+	_combat_step(dt)
+	_advance_quick_loadout(dt)
+
+func _combat_step(dt:float)->void:
 	tap_left = maxf(0.,tap_left-dt)
 	bash_tap_left=maxf(0.,bash_tap_left-dt)
 	if freeze > 0:
@@ -861,6 +1038,11 @@ func _physics_process(dt: float) -> void:
 	painting.advance(dt)
 	if phase in [Phase.WON, Phase.DEAD]:
 		return
+	_advance_player_burn(dt)
+	if phase==Phase.DEAD:return
+	for d in enemies:
+		_advance_enemy_burn(d,dt)
+		if d.creature=="bandit":Bandits.tick_light(self,d,dt)
 	hp = health_recovery.advance(hp, dt)
 	if not is_wilderness(): inventory.burn_lights(dt)
 	var movement := _move_vector()
@@ -885,10 +1067,13 @@ func _physics_process(dt: float) -> void:
 	if phase != Phase.FIGHT:
 		return
 	if follower_party!=null: follower_party.advance(dt)
+	tactical_plan_budget=1
 	for d in enemies:
 		_devil(d, dt)
 		if phase == Phase.DEAD:
+			tactical_plan_budget=-1
 			return
+	tactical_plan_budget=-1
 	enemies = enemies.filter(func(d): return d.hp > 0 or d.timer > 0)
 	if enemies.is_empty() and not exploration:
 		if limitless:
@@ -1052,7 +1237,7 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 		if swing<=0. and not pose_locked and dodge<=0. and broken<=0. and shield_lock<=0. and barrier>0. and inventory.can_guard() and (stamina>=BASH_COST or god_mode()):
 			_begin_bash()
 	if bash_remaining>0.:
-		_advance_bash(dt)
+		_advance_bash(dt,movement)
 		return
 	var ready := holding and swing <= 0 and not pose_locked and broken <= 0.
 	var weak_guard: bool = inventory.has_weak_guard()
@@ -1129,7 +1314,7 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 		if not recoil and previous > release_time and swing <= release_time:
 			if cut!=Cut.THRUST and not (Cut.charged_weapon(_strike_weapon()) and swing_alt):
 				slash_index = (slash_index+1)%Cut.CLIPS.size()
-			if dodge<=0:
+			if dodge<=0. and not player_mounted():
 				impulse += direction * (175. if cut==Cut.THRUST else 221.*float(settings.slash_step))
 			flash = 0.48
 		if not recoil and not Cut.recoils(_strike_weapon()) and DisplayServer.get_name()=="headless" and swing_phase()>=4./14.:
@@ -1141,13 +1326,14 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 			painting.sword_touched.clear()
 			painting.clear_head_contacts()
 			painting.sword_motion=null
-	velocity = velocity.move_toward(movement * speed, 1300*dt)
 	if dodge > 0:
-		velocity = dash_dir*jump_speed*minf(1.,dodge/dt)
+		velocity = _dodge_velocity(movement,speed,dt)
 		impulse = Vector2.ZERO
+	else:
+		velocity = _movement_velocity(movement,speed,dt)
 	impulse = impulse.move_toward(Vector2.ZERO, 1050*dt)
 	var previous_pos := player
-	player = _resolve_player(player + (velocity + impulse)*dt)
+	player = _resolve_player_motion(previous_pos,(velocity+impulse)*dt,dt)
 	# Resolve mace contacts with the same exact pose masks in live and
 	# headless physics, at the same snapped post-motion position the
 	# renderer uses. A full future ribbon can no longer reach the screen
@@ -1201,7 +1387,9 @@ func _start_mace_recoil(enemy) -> void:
 	attack_linger_frames_left=0
 	attack_pose_hold=false
 	hold_direction=direction
-	impulse=impulse*.18-direction*32. if dodge<=0. else Vector2.ZERO
+	# Mounted weapon recoil changes the visible hand/weapon only. Retain
+	# any legitimate incoming enemy knockback already in the impulse channel.
+	if not player_mounted():impulse=impulse*.18-direction*32. if dodge<=0. else Vector2.ZERO
 	# The floor's prop pass and further render calls must not consume
 	# any remaining samples from the interrupted swing.
 	painting.tracing=false
@@ -1260,11 +1448,25 @@ func _sweep() -> void:
 		elif weapon=="mace": base_damage=Cut.MACE_CHARGE_DAMAGE if swing_alt else Cut.MACE_DAMAGE
 		elif weapon=="halberd": base_damage=Cut.SPEAR_THRUST_DAMAGE if cut==Cut.THRUST else SWORD_BODY_DAMAGE
 		elif weapon=="battle_axe": base_damage=Cut.AXE_CHARGE_DAMAGE if swing_alt else Cut.AXE_DAMAGE
-		d.hp-=base_damage*strike_condition_factor
+		var applied_damage:=base_damage*strike_condition_factor
+		if has_method("player_attack_speed_multiplier"):applied_damage*=float(call("player_attack_speed_multiplier"))
+		var blocked:=false
+		if d.creature=="bandit":
+			var protection:Dictionary=Bandits.incoming(self,d,applied_damage,player)
+			applied_damage=protection.damage
+			blocked=protection.blocked
+		d.hp-=applied_damage
+		if weapon=="torch" and applied_damage>0. and not blocked and d.hp>0.:ignite_enemy(d)
 		# One condition expenditure per successful swing, not per target.
 		if sharpness_wear_swing!=swing_id:
 			sharpness_wear_swing=swing_id
 			inventory.wear_weapon(strike_condition_weapon)
+		if blocked:
+			painting.impact_sparks(painting.contact_points.get(d,d.pos-Vector2(0,22)),offset.normalized(),8)
+			if Cut.recoils(weapon):
+				_start_mace_recoil(d)
+				break
+			continue
 		var axis:=direction if cut==Cut.THRUST else (offset.normalized()*.65+Vector2(-direction.y,direction.x)*(.75 if cut%2==0 else -.75)).normalized()
 		if d.hp>0.: painting.bleed(d.pos,1.,true)
 		d.hurt = 0.12
@@ -1316,7 +1518,15 @@ func apply_follower_hit(d:Devil,origin:Vector2,axis:Vector2,weapon:String,zone:i
 	elif weapon=="mace":damage=Cut.MACE_DAMAGE
 	elif weapon=="halberd":damage=SWORD_BODY_DAMAGE
 	elif weapon=="battle_axe":damage=Cut.AXE_DAMAGE
-	d.hp-=damage*.76
+	var applied_damage:=damage*.76
+	if d.creature=="bandit":
+		var protection:Dictionary=Bandits.incoming(self,d,applied_damage,origin)
+		if protection.blocked:
+			painting.impact_sparks(painting.follower_contact_point,axis,8)
+			return
+		applied_damage=protection.damage
+	d.hp-=applied_damage
+	if weapon=="torch" and applied_damage>0. and d.hp>0.:ignite_enemy(d)
 	d.hurt=.12
 	d.hit_stun=maxf(d.hit_stun,.32)
 	var committed:=d.mode in ["wind","lunge","chant"]
@@ -1336,15 +1546,17 @@ func apply_follower_hit(d:Devil,origin:Vector2,axis:Vector2,weapon:String,zone:i
 
 func _capture_creature_recoil(d:Devil)->void:
 	if d.creature.is_empty(): return
-	var pose:Dictionary=painting.creature_pose(d)
+	var pose:Dictionary=Bandits.pose(d,clock) if d.creature=="bandit" else painting.creature_pose(d)
 	d.recoil_facing=Vector2(pose.facing).normalized()
 
 # Death presents a single native-pigment burst before the actor disappears.
 # The separate reward hook persists loot without storing another actor.
 func _finish_enemy_death(d:Devil,axis:Vector2)->void:
 	if d.mode=="dead": return
+	BurnStatus.clear(d)
 	_capture_creature_recoil(d)
 	painting.spill_enemy(d,axis)
+	if d.creature=="bandit":painting.release_bandit_masks(d)
 	d.mode="dead"
 	d.timer=0.
 	d.velocity=Vector2.ZERO
@@ -1444,7 +1656,7 @@ func _begin_bash()->void:
 	guard=false
 	guard_age=0.
 	shieldless_aim=false
-	velocity=Vector2.ZERO
+	if not player_mounted():velocity=Vector2.ZERO
 	impulse=Vector2.ZERO
 	attack_queue=0.
 	queued_stab=false
@@ -1455,7 +1667,7 @@ func _begin_bash()->void:
 
 func _cancel_bash()->void:
 	if bash_remaining>0.:
-		velocity=Vector2.ZERO
+		if not player_mounted():velocity=Vector2.ZERO
 	bash_remaining=0.
 	bash_shield=""
 	bash_hit_targets.clear()
@@ -1514,25 +1726,12 @@ func _bash_contacts()->void:
 		# More intense than a perfect block, and never for an empty
 		# swing; reuse the existing light and physical pixel sparks.
 		parry=maxf(parry,1.7)
-		var point:Vector2=player-CHEST+hit.impact
+		var point:Vector2=player_combat_foot()-CHEST+hit.impact
 		painting.impact_sparks(point,knockback,38)
 
-func _advance_bash(dt:float)->void:
-	if inventory.shield_item()!=bash_shield or broken>0. or hp<=0:
-		_cancel_bash()
-		return
-	guard=false
-	guard_age=0.
-	shieldless_aim=false
-	direction=bash_direction
-	attack_queue=0.
-	dodge_queue=0.
-	queued_stab=false
+func _bash_move(_dt:float,travel_time:float,_movement:Vector2)->void:
 	# Short, resolved ground steps are bounded to 4 units. A wall or prop
 	# consumes the movement rather than teleporting around its corner.
-	var elapsed:=BASH_SECONDS-bash_remaining
-	var travel_time:=maxf(0.,minf(elapsed+dt,BASH_STEP_END)-maxf(elapsed,BASH_WINDUP))
-	var before:=player
 	if travel_time>0.:
 		_bash_contacts()
 		var distance:=BASH_STEP_SPEED*travel_time
@@ -1545,6 +1744,23 @@ func _advance_bash(dt:float)->void:
 			player=next
 			distance-=step
 			_bash_contacts()
+
+func _advance_bash(dt:float,movement:=Vector2.ZERO)->void:
+	if inventory.shield_item()!=bash_shield or broken>0. or hp<=0:
+		_cancel_bash()
+		if player_mounted():_bash_move(dt,0.,movement)
+		return
+	guard=false
+	guard_age=0.
+	shieldless_aim=false
+	direction=bash_direction
+	attack_queue=0.
+	dodge_queue=0.
+	queued_stab=false
+	var elapsed:=BASH_SECONDS-bash_remaining
+	var travel_time:=maxf(0.,minf(elapsed+dt,BASH_STEP_END)-maxf(elapsed,BASH_WINDUP))
+	var before:=player
+	_bash_move(dt,travel_time,movement)
 	velocity=(player-before)/maxf(dt,.00001)
 	stride+=velocity.length()*dt*.095
 	impulse=Vector2.ZERO
@@ -1552,19 +1768,22 @@ func _advance_bash(dt:float)->void:
 	bash_remaining=maxf(0.,bash_remaining-dt)
 	if bash_remaining<=0.001:
 		_cancel_bash()
-		velocity=Vector2.ZERO
-
+		if not player_mounted():velocity=Vector2.ZERO
 
 func _contact_distance(ray: Vector2, radius: float) -> float:
 	if not guard or not (inventory.can_guard() or inventory.has_weak_guard()) or ray.dot(direction)<=0.:
 		return 0.
-	var local := ray.normalized().rotated(PI*.5-direction.angle())
+	return _guard_ray_distance(ray,radius,direction,inventory.shield_item())
+
+func _guard_ray_distance(ray:Vector2,radius:float,facing:Vector2,item:String)->float:
+	if ray.dot(facing)<=0.:return 0.
+	var local := ray.normalized().rotated(PI*.5-facing.angle())
 	if local.y<.00001:
 		return 0.
 	var outer := 0.
 	# Ray exit against the rectangular pixel runs expanded by a circular
 	# enemy body. Check straight sides and the four rounded corners.
-	for run in guard_runs():
+	for run in _guard_runs_for(item):
 		var low := run.position
 		var high := run.end
 		var along := (high.y+radius)/local.y
@@ -1641,14 +1860,25 @@ func _trail(start:Vector2, end:Vector2, distance:float, severity:float) -> float
 		return 0.
 	return distance
 
+# One expensive tactical route search per simulation tick, independent of
+# normal contact/recovery. Twelve newly alerted foes cannot plan at once.
+var tactical_plan_budget:=-1
+func claim_tactical_plan()->bool:
+	if tactical_plan_budget<0:return true
+	if tactical_plan_budget==0:return false
+	tactical_plan_budget-=1
+	return true
+
 func _devil(d: Devil, dt: float) -> void:
+	EnemyTactics.update_dragon(d,self)
+	d.tactic_rethink=maxf(0.,d.tactic_rethink-dt)
 	var pace:=1.
 	if d.mode in ["wind","lunge","chant"]:
-		pace=settings.enemy_attack
+		pace=settings.enemy_attack*EnemyTactics.attack_rate(d)
 	elif d.mode=="recover":
-		pace=1./settings.enemy_recovery
+		pace=EnemyTactics.recovery_rate(d)/settings.enemy_recovery
 	d.timer = maxf(d.timer-dt*pace,0)
-	d.cooldown = maxf(d.cooldown-dt/settings.enemy_recovery,0)
+	d.cooldown = maxf(d.cooldown-dt*EnemyTactics.cooldown_rate(d)/settings.enemy_recovery,0)
 	d.hit_stun=maxf(0.,d.hit_stun-dt)
 	d.landing_time=maxf(0.,d.landing_time-dt)
 	d.repath -= dt
@@ -1667,9 +1897,18 @@ func _devil(d: Devil, dt: float) -> void:
 	var to_player := target-d.pos
 	var dist := to_player.length()
 	var shield_range := _contact_distance(-to_player.normalized(),d.radius) if d.ally_target==null else 0.
+	if d.creature=="bandit":
+		var bandit_walk:Vector2=Bandits.advance(self,d,dt,target,shield_range)
+		var from:=_advance_enemy_walk(d,dt,bandit_walk)
+		_separate_enemy_body(d)
+		_enemy_bleed_move(d,from)
+		return
 	var profile:=EnemyKind.profile(d.creature)
 	var reach := float(profile.get("trigger",86. if d.dragon else 116.))
 	var walk := Vector2.ZERO
+	var tactical:Dictionary={}
+	if d.mode in ["idle","walk"] and d.hit_stun<=0.:
+		tactical=EnemyTactics.intent(self,d,target,reach)
 	match d.mode:
 		"idle", "walk":
 			if absf(to_player.x)>2:
@@ -1677,6 +1916,13 @@ func _devil(d: Devil, dt: float) -> void:
 			if d.hit_stun>0.:
 				# Disable intent only. Separation and impulse decay still run.
 				d.mode="idle"
+			elif not tactical.is_empty():
+				walk=Vector2(tactical.movement)
+				if walk.length_squared()>.01:
+					d.mode="walk"
+					if absf(walk.x)>2.:d.facing=signf(walk.x)
+					d.stride += dt*float(profile.get("stride",6. if d.elite else 3.65))*settings.enemy_speed
+				else:d.mode="idle"
 			elif d.cantor and dist < 208 and _clear_path(d.pos,target):
 				if d.cooldown <= 0:
 					d.mode = "chant"
@@ -1684,15 +1930,15 @@ func _devil(d: Devil, dt: float) -> void:
 					d.mark = target
 				else:
 					d.mode = "idle"
-			elif not d.cantor and dist <= maxf(reach,shield_range+2.) and d.cooldown <= 0 and _clear_path(d.pos,target):
+			elif not d.cantor and dist <= maxf(reach,shield_range+2.) and d.cooldown <= 0 and _clear_path(d.pos,target,d.radius if EnemyTactics.penitent(d) and d.tactic!="angry" else 0.):
 				d.mode = "wind" if d.dragon or not profile.is_empty() else "lunge"
 				d.timer = float(profile.get("wind",BITE_WIND if d.dragon else .30))
-				pace=settings.enemy_attack
+				pace=settings.enemy_attack*EnemyTactics.attack_rate(d)
 				d.landing_phase=-1.
 				d.strike = to_player.normalized()
 			elif dist > maxf(float(profile.get("contact",76. if d.dragon else 24.)),shield_range+.25) or not _clear_path(d.pos,target):
 				d.mode = "walk"
-				walk = _approach(d,target)*(float(profile.get("speed",52.)) + 6*wave)*settings.enemy_speed
+				walk = _approach(d,target)*EnemyTactics.ordinary_speed(d,float(profile.get("speed",52.)) + 6*wave)*settings.enemy_speed
 				d.stride += dt*float(profile.get("stride",6. if d.elite else 3.65))*settings.enemy_speed
 			else:
 				d.mode = "idle"
@@ -1736,15 +1982,7 @@ func _devil(d: Devil, dt: float) -> void:
 	if leaping:
 		var progress:=clampf(1.-d.timer/.30,0.,1.)
 		walk=d.strike*pace*(125.+250.*sin(PI*progress))
-	var separate := Vector2.ZERO
-	for other in enemies:
-		if other == d or other.hp <= 0:
-			continue
-		var offset := d.pos-other.pos
-		separate += offset.normalized() * maxf(0, d.radius+other.radius+8-offset.length()) * 6
-	d.velocity = d.velocity.move_toward(Vector2.ZERO,dt*(490. if d.landing_time>0. and d.mode=="stagger" else 720.))
-	var before := d.pos
-	d.pos = _resolve(d.pos + (walk+d.velocity+separate)*dt,d.radius)
+	var before := _advance_enemy_walk(d,dt,walk)
 	if leaping:
 		var offset:=target-d.pos
 		var distance:=offset.length()
@@ -1769,6 +2007,22 @@ func _devil(d: Devil, dt: float) -> void:
 			d.timer=.47
 			d.cooldown=1.12
 			d.velocity=d.strike*198.
+	_separate_enemy_body(d)
+	_enemy_bleed_move(d,before)
+
+func _advance_enemy_walk(d:Devil,dt:float,walk:Vector2)->Vector2:
+	var separate := Vector2.ZERO
+	for other in enemies:
+		if other == d or other.hp <= 0:
+			continue
+		var offset := d.pos-other.pos
+		separate += offset.normalized() * maxf(0, d.radius+other.radius+8-offset.length()) * 6
+	d.velocity = d.velocity.move_toward(Vector2.ZERO,dt*(490. if d.landing_time>0. and d.mode=="stagger" else 720.))
+	var before := d.pos
+	d.pos = _resolve(d.pos + (walk+d.velocity+separate)*dt,d.radius)
+	return before
+
+func _separate_enemy_body(d:Devil)->void:
 	var space := 60.0 if d.dragon else d.radius+11.
 	if d.pos.distance_to(player) < space and _clear_path(player,d.pos):
 		var away := player.direction_to(d.pos)
@@ -1782,6 +2036,7 @@ func _devil(d: Devil, dt: float) -> void:
 	if guard:
 		_separate_from_guard(d)
 
+func _enemy_bleed_move(d:Devil,before:Vector2)->void:
 	var damage := clampf(1.-d.hp/d.max_hp, 0., 1.)
 	if damage>0.:
 		d.bleed_distance=_trail(before,d.pos,d.bleed_distance,damage)
@@ -1794,8 +2049,14 @@ func _receive_enemy_target(d:Devil)->void:
 	if d.ally_target==null:_receive(d)
 	elif follower_party!=null:follower_party.receive(d,d.ally_target)
 
+func _enemy_attack_damage(d:Devil)->float:
+	return Bandits.attack_damage(d) if d.creature=="bandit" else float(EnemyKind.profile(d.creature).get("damage",28. if d.elite else 16.))
+
+func bandit_light_item(d:Devil)->String:
+	return Bandits.light_item(d) if d.creature=="bandit" else ""
+
 func _receive(d: Devil) -> void:
-	var raw_damage:float=EnemyKind.profile(d.creature).get("damage",28. if d.elite else 16.)
+	var raw_damage:float=_enemy_attack_damage(d)
 	if invulnerable > 0 and not guard:
 		return
 	var toward := (d.pos-player).normalized()
@@ -1833,7 +2094,7 @@ func _receive(d: Devil) -> void:
 			var point := target.clamp(run.position,run.end)
 			if point.distance_squared_to(target)<impact.distance_squared_to(target):
 				impact=point
-		painting.impact_sparks(player-CHEST-Vector2(0,jump_height())+impact.rotated(-to_local),toward,19)
+		painting.impact_sparks(player_combat_foot()-CHEST+impact.rotated(-to_local),toward,19)
 		# A weapon + held light can deflect one blow without a shield,
 		# but only absorbs 75% of its raw force. The remaining quarter
 		# passes through the ordinary armor/damage path; no shield wears.
@@ -1845,6 +2106,9 @@ func _receive(d: Devil) -> void:
 	_apply_hit_damage(raw_damage,toward,d)
 
 func _apply_hit_damage(raw_damage:float,toward:Vector2,d:Devil)->void:
+	# A landed hit cannot be evaded by completing an equipment swap on
+	# this frame. Cancel before applying damage/wear to the current gear.
+	_cancel_quick_loadout()
 	var protection:float=inventory.damage_multiplier()
 	inventory.wear_armor(raw_damage)
 	if god_mode():return
@@ -1857,5 +2121,6 @@ func _apply_hit_damage(raw_damage:float,toward:Vector2,d:Devil)->void:
 	freeze = .07 if d.dragon or d.cantor else 0.
 	painting.burst(player-Vector2(0,25),-toward,false)
 	if hp == 0:
+		BurnStatus.clear(self)
 		phase = Phase.DEAD
 		phase_time = 0

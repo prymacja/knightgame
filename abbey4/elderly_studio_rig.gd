@@ -5,6 +5,7 @@ extends RefCounted
 const ANCHOR:=Vector2i(72,90)
 const MOTIONS:={"Walk":8,"Idle":4}
 const LongHair=preload("res://long_hair_art.gd")
+const CynocephalusArt=preload("res://cynocephalus_art.gd")
 const MALE_HAIRSTYLES:={"thinning":"Thinning","bald":"Bald","short":"Bowl cut","tonsure":"Tonsure"}
 const HAIR_SWATCHES=LongHair.SWATCHES
 const NaturalCloth=preload("res://natural_cloth.gd")
@@ -72,6 +73,9 @@ static func hairstyles()->Dictionary:
 	return result
 
 func head_plate(at:Vector2,fore:Vector2,skin:Array)->void:
+	if CynocephalusArt.active(look):
+		CynocephalusArt.paint(pixels,relief,ANCHOR,at,fore)
+		return
 	var rows:Array=FRONT
 	if fore.y<-.4: rows=BACK
 	elif absf(fore.x)>.95: rows=SIDE
@@ -161,7 +165,7 @@ func render(clip:String,frame:int,heading:int,_clock:float=0.,_aim:=Vector2.ZERO
 	var skin:=ramp(SKIN[clampi(int(look.skin),0,2)])
 	var near:=1 if right.y>=0. else -1
 	var hair_style:=str(look.get("hairstyle","thinning"))
-	var long_style:=LongHair.STYLES.has(hair_style)
+	var long_style:=not CynocephalusArt.active(look) and LongHair.STYLES.has(hair_style)
 	var front_top:=shoulder+f*1.75
 	var front_bottom:=hip+f*1.35
 	var rear:=fore.y<-.4

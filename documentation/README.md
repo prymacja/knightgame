@@ -15,6 +15,13 @@ Use the guide for the system you are working on. Each guide records the current 
 - [Equipment](equipment.md)
 - [Tunic-slot clothing and historical art references](clothing.md)
 - [World map, town and shop](world-map.md)
+- [Botanical inventory art](herb-icons.md)
+- [Horse travel and mounted combat](horse.md)
+- [Bandits](bandits.md)
+- [Combustion and enemy tactics](combustion-and-tactics.md)
+- [Camp cauldron](cauldron-camp.md)
+- [Cynocephalus Sprite Studio](cynocephalus-studio.md)
+- [Overnight implementation audit](overnight-gauntlet.md)
 - [Verification and test inventory](testing.md)
 - [Update log](update-log.md)
 
@@ -26,3 +33,4 @@ Use the guide for the system you are working on. Each guide records the current 
 4. Update the relevant guide when behavior or production steps change. Clearly mark proposals and unfinished work.
 5. Before each commit and push, add a timestamp with time zone, affected files or paths, and a short description to the update log. Include the log in the same commit.
 6. Stage only the files belonging to your work. Preserve other contributors’ changes.
+7. **Never add unnecessary pop-up text, flavor text, or explainers anywhere unless the user explicitly directs you to do so.**

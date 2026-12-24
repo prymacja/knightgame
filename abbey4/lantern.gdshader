@@ -23,6 +23,12 @@ uniform float campfire_clock = 0.;
 uniform vec4 fixtures[8];
 // Ground projection for blocker rays and the source boulder ID, if any.
 uniform vec3 fixture_grounds[8];
+// Mobile fire sources use the same BRDF and finite shadow ray as a
+// brazier. Fixed fixture and roof-aperture slots remain independent.
+// XY = ground contact, Z = source height, W = caster index+1 and type
+// (0 burn, 1 bandit torch, 2 bandit lantern, packed in groups of 16).
+uniform int dynamic_fixture_count=0;
+uniform vec4 dynamic_fixture_lights[25];
 uniform float saturation=1.;
 uniform float wear=1.;
 // Floor one only: light landing xy, shaft radius, fixed aperture Y offset.
@@ -69,6 +75,7 @@ uniform int follower_count=0;
 uniform vec2 follower_feet[8];
 uniform int normal_sheets;
 uniform int small_demon_sheets; // registered red-eyed small demon actor slots only
+uniform int bandit_lamp_sheets; // source carrier native luminous pixels
 uniform vec2 regent;
 uniform float bone_opacity = 1.;
 uniform vec2 eruption;
@@ -290,6 +297,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	bool bones=mat.b>.475 && mat.b<.575;
 	bool actor=mat.b>.575 && mat.b<.92;
 	bool demon_eye=false;
+	bool bandit_flame=false;
 	int prop_tag=int(round(mat.b*255.))-20;
 	float prop_height_byte=round(mat.g*255.);
 	int prop_index=prop_tag+24*int(floor(prop_height_byte/128.));
@@ -297,6 +305,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	bool prop=mat.b>.207 && mat.b<.224;
 	bool lit_candle=prop && mat.b>.218;
 	bool fixture_flame=mat.b>.265 && mat.b<.278;
+	bool burn_flame=abs(mat.b-.285)<.006;
 	// Quarter-slot host ID marks a projected wall torch or its ember.
 	bool mounted_flame=fixture_flame && abs(mat.g*32.-round(mat.g*32.))>.125;
 	bool route=show_exit_path && mat.b>.345 && mat.b<.367;
@@ -400,6 +409,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		shape=normalize(vec3(body*.8+n.xy*.35,.7));
 		height=clamp(receiver.y-world.y,0.,64.);
 		mat.b=clamp((mat.b-.59-float(id)*.027)/.016,0.,1.);
+		bandit_flame=(bandit_lamp_sheets & (1<<id))!=0 && mat.g<.08 && mat.r<.25 && mat.b>.72;
 		if ((normal_sheets & (1<<id))!=0) {
 			// Two channels store the actual per-pose camera-space normal.
 			// Rotate it back to the ground plane of the baking camera.
@@ -420,7 +430,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		receiver=player;
 		shape=normalize(vec3((world-player+vec2(0.,36.))/vec2(21.,40.)+n.xy*.25,.8));
 		height=clamp(player.y-world.y,0.,70.);
-	} else if (prop || fixture_flame) {
+	} else if (prop || fixture_flame || burn_flame) {
 		owner=int(round(mat.g*32.))-1;
 		height=mat.r*100.;
 		// Invert the bracket projection for the physical light receiver.
@@ -509,8 +519,8 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	// Trace real 3D shaft volumes through the same eye/ground rays as the
 	// projected masonry. Each of the narrower streaks follows its own
 	// fixed, parallel dust corridor in world coordinates.
-	if (roof_daylight>0. && roof_scatter_strength>0. && roof_height>0. && roof_height<eye_height && !held_flame && !ember) {
-		float visible_height=(stone || cap || lintel || solid_prop || actor || hero || prop || fixture_flame) ? height : 0.;
+	if (roof_daylight>0. && roof_scatter_strength>0. && roof_height>0. && roof_height<eye_height && !held_flame && !ember && !burn_flame && !bandit_flame) {
+		float visible_height=(stone || cap || lintel || solid_prop || actor || hero || prop || fixture_flame || burn_flame) ? height : 0.;
 		float lower=clamp(visible_height/roof_height,0.,1.);
 		if (lower<1.) for (int i=0;i<3 && i<roof_count;i++) {
 			vec4 fissure=roof_fissures[i];
@@ -540,7 +550,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	}
 	float substrate=stone ? float(!ceiling)*smoothstep(.078,.167,value)*(1.-cutaway) :
 		smoothstep(.04,.26,mat.r)*(1.-smoothstep(.025,.07,paper.r-paper.g));
-	if (outdoor_daylight<=0. && amount>0. && water==0. && blood==0. && !hero && !actor && !bones && !prop && !solid_prop && !fixture_flame && substrate>.0) {
+	if (outdoor_daylight<=0. && amount>0. && water==0. && blood==0. && !hero && !actor && !bones && !prop && !solid_prop && !fixture_flame && !burn_flame && substrate>.0) {
 		float green=smoothstep(.027,.064,paper.g-paper.r);
 		float moss=max(green*min(1.,amount),smoothstep(.35,.8,coating.r*amount))*substrate;
 		// Walls retain dirt/weathering, but no default green growth.
@@ -708,14 +718,23 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 			(.045+streak*(.60+1.26*smoothstep(.76,.97,water)));
 	}
 	vec3 fixture_light=vec3(0.);
-	int active_roof=roof_daylight>0. ? roof_count : 0;
-	for (int i=0; outdoor_daylight<=0. && i<11 && i<fixture_count+active_roof; i++) {
-		bool daylight_source=i>=fixture_count;
-		int source_index=clamp(i-fixture_count,0,2);
+	int fixed_fixtures=outdoor_daylight>0. ? 0 : fixture_count;
+	int active_roof=outdoor_daylight<=0. && roof_daylight>0. ? roof_count : 0;
+	int static_sources=fixed_fixtures+active_roof;
+	int source_total=static_sources+dynamic_fixture_count;
+	for (int i=0; i<source_total; i++) {
+		bool mobile=i>=static_sources;
+		bool daylight_source=!mobile && i>=fixed_fixtures;
+		int source_index=clamp(i-fixed_fixtures,0,2);
 		int fixture_index=clamp(i,0,7);
+		vec4 moving=dynamic_fixture_lights[clamp(i-static_sources,0,24)];
+		int code=int(round(moving.w));
+		int caster=mobile ? code%16-1 : -1;
+		int kind=code/16;
+		float moving_radius=kind==1 ? 142. : (kind==2 ? 175. : 200.);
 		vec2 opening=roof_fissures[source_index].xy;
-		vec4 lamp=daylight_source ? vec4(opening-vec2(0.,roof_light_height),roof_light_radius,roof_light_height) : fixtures[fixture_index];
-		vec3 ground=daylight_source ? vec3(opening,-1.) : fixture_grounds[fixture_index];
+		vec4 lamp=mobile ? vec4(moving.xy-vec2(0.,moving.z),moving_radius,moving.z) : (daylight_source ? vec4(opening-vec2(0.,roof_light_height),roof_light_radius,roof_light_height) : fixtures[fixture_index]);
+		vec3 ground=mobile ? vec3(moving.xy,-1.) : (daylight_source ? vec3(opening,-1.) : fixture_grounds[fixture_index]);
 		vec2 offset=ground.xy-receiver;
 		vec3 ray=vec3(offset.x,lamp.w-height,offset.y);
 		// Attenuate from the wick's 3D position. Raising a sconce must
@@ -724,7 +743,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		float gap=lamp.z<100. && !wall_face && (ground.z<0. || ground.z>=15.) ? distance(world,lamp.xy) : length(ray);
 		if (gap>=lamp.z) continue;
 		float seen=soft_visibility(ground.xy,receiver,owner,int(ground.z),vec2(lamp.w,height));
-		if(seen>0.) seen*=actor_visibility(ground.xy,receiver,actor_receiver,vec2(lamp.w,height));
+		if(seen>0.) seen*=actor_visibility_from(ground.xy,receiver,actor_receiver,caster,vec2(lamp.w,height));
 		if (wall_face) seen*=smoothstep(0.,14.,dot(offset,facing));
 		float incidence=(wall_face || prop || fixture_flame || lamp.z<100.) ? 1. : mix(.27,1.,max(0.,dot(shape,normalize(vec3(offset,lamp.w-height)))));
 		float strength=pow(1.-smoothstep(0.,lamp.z,gap),1.6)*seen*brightness*incidence;
@@ -733,9 +752,9 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 			// but steady (its mean intensity) and neutral white.
 			strength*=.88*campfire_power*roof_daylight;
 		} else {
-			float fixture_clock=i==campfire_fixture ? campfire_clock : clock;
+			float fixture_clock=!mobile && i==campfire_fixture ? campfire_clock : clock;
 			strength*=.88+.09*sin(fixture_clock*7.+lamp.x)+.04*sin(fixture_clock*15.+lamp.y);
-			if (i==campfire_fixture) strength*=campfire_power;
+			if (!mobile && i==campfire_fixture) strength*=campfire_power;
 		}
 		vec3 tint=daylight_source ? vec3(1.) : mix(vec3(1.34,.73,.32),firelight,clamp((lamp.z-82.)/170.,0.,1.));
 		fixture_light+=strength*tint;
@@ -782,7 +801,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	// Preserve the already-authored World Map grass/road tile pigment
 	// outdoors. Dungeon slabs and all projected actors retain their
 	// established Vermis reduction untouched.
-	bool outdoor_ground=outdoor_daylight>0. && !hero && !actor && !solid_prop && !stone && !prop && !fixture_flame;
+	bool outdoor_ground=outdoor_daylight>0. && !hero && !actor && !solid_prop && !stone && !prop && !fixture_flame && !burn_flame;
 	if (outdoor_ground) ink=mix(ink,paper,.78);
 	ink*=1.+min(0.,wet_ring)*.25;
 	// Avoid a second abrupt quantization of averaged mortar at the base.
@@ -812,7 +831,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	// pigment, not a surface lit by its own remote emitter. Its brightness
 	// never rises/falls with the scene's power, flicker or occlusion.
 	// Cool tongues/embers keep their individual colors. Metal stays lit normally.
-	if (held_flame || mounted_flame) c=paper*1.65;
+	if (held_flame || mounted_flame || burn_flame || bandit_flame) c=paper*1.65;
 	if (demon_eye) c=max(c,paper*vec3(.90,.65,.65));
 	if (cap) c*=1.-smoothstep(LINTEL,WALL_TOP,height);
 	if (perspective && wall_face) {
@@ -896,6 +915,10 @@ void fragment() {
 	bool near_fixture = extra_count>0;
 	for (int i=0; i<fixture_count; i++) {
 		near_fixture = near_fixture || distance(world,fixtures[i].xy)<fixtures[i].z+64.;
+	}
+	for (int i=0;i<dynamic_fixture_count;i++) {
+		vec4 source=dynamic_fixture_lights[i];
+		near_fixture=near_fixture || distance(world,source.xy-vec2(0.,source.z))<264.;
 	}
 	// Roof openings remain visible at far zoom even outside the carried light.
 	bool near_roof=false;

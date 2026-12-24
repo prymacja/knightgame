@@ -19,6 +19,8 @@ const FOOT_RADIUS:=17.
 # Same ground-plane convention as the actor art: depth foreshortens.
 const COLLISION_ASPECT:=Vector2(1.,.58)
 const PLAYER_RADIUS:=13.
+var player_contact_radius:=PLAYER_RADIUS
+var player_contact_axis:=Vector2.ZERO
 const RESIDENT_RADIUS:=11.
 const ELDER_RADIUS:=9.
 const KNIGHT_RADIUS:=13.
@@ -218,6 +220,15 @@ func _radius(actor:Dictionary)->float:
 func _gap(a:Vector2,b:Vector2)->float:
 	return ((a-b)/COLLISION_ASPECT).length()
 
+func _player_anchor(at:Vector2,center:Vector2)->Vector2:
+	if player_contact_axis.length_squared()<.001:return center
+	var axis:Vector2=(player_contact_axis/COLLISION_ASPECT).normalized()
+	var relative:Vector2=(at-center)/COLLISION_ASPECT
+	return center+axis*clampf(relative.dot(axis),-26.,26.)*COLLISION_ASPECT
+
+func _player_gap(at:Vector2,center:Vector2)->float:
+	return _gap(at,_player_anchor(at,center))
+
 func _normal(a:Vector2,b:Vector2,fallback:Vector2)->Vector2:
 	var offset:=(a-b)/COLLISION_ASPECT
 	if offset.length_squared()<.0001:offset=fallback/COLLISION_ASPECT
@@ -229,7 +240,7 @@ func _normal(a:Vector2,b:Vector2,fallback:Vector2)->Vector2:
 # is limited to a small multiple of the knight's own walking step.
 func _shift(index:int,desired:Vector2,positions:Array[Vector2],original:Array[Vector2],player_at:Vector2,limit:float,visited:Array[int])->bool:
 	if visited.has(index) or desired.distance_to(original[index])>limit or not _clear_segment(positions[index],desired):return false
-	if _gap(desired,player_at)<_radius(actors[index])+PLAYER_RADIUS:return false
+	if _player_gap(desired,player_at)<_radius(actors[index])+player_contact_radius:return false
 	var trial:Array[Vector2]=positions.duplicate()
 	var chain:Array[int]=visited.duplicate()
 	chain.append(index)
@@ -248,7 +259,7 @@ func _push_step(from:Vector2,to:Vector2)->bool:
 	if from.is_equal_approx(to):return true
 	var needs_push:=false
 	for actor:Dictionary in actors:
-		if _gap(actor.position,to)<PLAYER_RADIUS+_radius(actor):needs_push=true;break
+		if _player_gap(actor.position,to)<player_contact_radius+_radius(actor):needs_push=true;break
 	if not needs_push:return true
 	var original:Array[Vector2]=[]
 	for actor:Dictionary in actors:original.append(actor.position)
@@ -256,19 +267,20 @@ func _push_step(from:Vector2,to:Vector2)->bool:
 	var step:=to-from
 	var limit:=step.length()*2.+CONTACT_MARGIN
 	for index in actors.size():
-		var combined:=PLAYER_RADIUS+_radius(actors[index])
-		var gap:=_gap(positions[index],to)
+		var combined:=player_contact_radius+_radius(actors[index])
+		var gap:=_player_gap(positions[index],to)
 		if gap>=combined:continue
 		# An existing overlap (e.g. debug teleport or a new view) must be
 		# escapable; never force the knight to walk deeper into the person.
-		var old_gap:=_gap(original[index],from)
+		var old_gap:=_player_gap(original[index],from)
 		if old_gap<combined and gap>old_gap:continue
-		var away:=_normal(positions[index],to,step)
+		var base:=_player_anchor(positions[index],to)
+		var away:=_normal(positions[index],base,step)
 		var moved:=false
 		# Prefer straightforward pushing, then small lateral slips around
 		# the knight when a resident reaches another person or a wall.
 		for turn in [0.,.16,-.16,.32,-.32,.48,-.48,.65,-.65]:
-			var dest:=to+away.rotated(float(turn))*(combined+CONTACT_MARGIN)*COLLISION_ASPECT
+			var dest:=base+away.rotated(float(turn))*(combined+CONTACT_MARGIN)*COLLISION_ASPECT
 			var visited:Array[int]=[]
 			if _shift(index,dest,positions,original,to,limit,visited):
 				moved=true
@@ -314,7 +326,7 @@ func _choose_target(actor:Dictionary,player:Vector2)->void:
 		var direction:=Vector2.from_angle(rng.randf_range(0.,TAU))
 		var point:Vector2=actor.position+direction*rng.randf_range(46.,190.)
 		# Most people linger in their own part of the settlement.
-		if point.distance_to(actor.home)>300. or _blocked(point) or _gap(point,player)<PLAYER_RADIUS+_radius(actor)+8.: continue
+		if point.distance_to(actor.home)>300. or _blocked(point) or _player_gap(point,player)<player_contact_radius+_radius(actor)+8.: continue
 		if not _clear_segment(actor.position,point): continue
 		var crowded:=false
 		for other:Dictionary in actors:
@@ -355,9 +367,9 @@ func _update_actor(actor:Dictionary,dt:float,player:Vector2)->void:
 		var blocked:=_blocked(next)
 		# Residents also obey the same physical contact while wandering;
 		# they stop instead of walking through the knight or other people.
-		var player_gap:=_gap(actor.position,player)
-		var next_gap:=_gap(next,player)
-		if next_gap<PLAYER_RADIUS+_radius(actor) and next_gap<player_gap:blocked=true
+		var player_gap:=_player_gap(actor.position,player)
+		var next_gap:=_player_gap(next,player)
+		if next_gap<player_contact_radius+_radius(actor) and next_gap<player_gap:blocked=true
 		if not blocked:
 			for other:Dictionary in actors:
 				if is_same(actor,other): continue

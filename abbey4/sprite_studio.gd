@@ -41,6 +41,7 @@ var mouse_aim_active:=false
 var options := {}
 var option_values := {}
 var layer_selectors:Dictionary={}
+var human_head_controls:Dictionary={}
 var frame_label := Label.new()
 
 func label(parent: Control,words: String,size:=17,color:=Color("d9cdb5")) -> Label:
@@ -110,6 +111,7 @@ func choice(parent: Control,words: String,key: String,values: Array,names: Array
 	select.select(values.find(_choice_value(key)))
 	options[key]=select
 	option_values[key]=values
+	if key in ["hair","beard"]:_register_human_head_controls(model,[select])
 	select.item_selected.connect(func(i):
 		if key in ["right_arm","left_arm"] and model.get("lantern_mounted")==true and values[i] in Gear.HAND_LIGHTS:
 			select.select(values.find(model.look[key]))
@@ -129,6 +131,7 @@ func _layer_selector(parent:Control,id:String,words:String,target:RefCounted)->C
 	var selector:=LayerDropdown.new()
 	parent.add_child(selector)
 	var get_value:=func(key:String)->Variant:
+		if key=="cynocephalus":return bool(target.look.get(key,false))
 		if key=="habit_color":return HabitArt.habit_color(str(target.look.get("garment","")),target.look.get("habit_color","brown"))
 		if key=="garment":
 			var garment_id:=str(target.look.get("garment",""))
@@ -136,6 +139,13 @@ func _layer_selector(parent:Control,id:String,words:String,target:RefCounted)->C
 			if target==female_model and garment_id.begins_with("nun_habit"):return "nun_habit"
 		return _choice_value(key) if target==model else target.look.get(key)
 	var set_value:=func(key:String,value:Variant)->void:
+		if key=="cynocephalus":
+			target.look[key]=bool(value)
+			if bool(value):
+				for excluded in ["head","hood","coif_layer","veil"]:
+					if target.look.has(excluded):target.look[excluded]=false if excluded=="veil" else ""
+			return
+		if bool(target.look.get("cynocephalus",false)) and key in ["head","hood","coif_layer","veil"]:return
 		if key=="habit_color":
 			target.look.habit_color=value
 			target.look.garment="habit" if target==model else "nun_habit"
@@ -149,8 +159,16 @@ func _layer_selector(parent:Control,id:String,words:String,target:RefCounted)->C
 	selector.changed.connect(_refresh_layer_selectors)
 	return selector
 
+func _register_human_head_controls(target:RefCounted,controls:Array)->void:
+	var registered:Array=human_head_controls.get_or_add(target,[])
+	for control in controls:
+		if control is BaseButton:registered.append(control)
+
 func _refresh_layer_selectors()->void:
 	for selector in layer_selectors.values():selector.refresh()
+	for target in human_head_controls:
+		var disabled:=bool(target.look.get("cynocephalus",false))
+		for control:BaseButton in human_head_controls[target]:control.disabled=disabled
 
 func _gear_names(values:Array)->Array:
 	return values.map(func(id):return Gear.ITEMS[id].label if Gear.ITEMS.has(id) else "None")
@@ -181,6 +199,7 @@ func color_row(parent: Control,words: String,key: String,swatches: Array,target:
 		highlight.set_content_margin_all(0.)
 		for state in ["hover","pressed","hover_pressed"]: b.add_theme_stylebox_override(state,highlight)
 	box.add_child(picker)
+	if key in ["hair_color","beard_color"]:_register_human_head_controls(target_model,box.get_children())
 
 func active_preview_model() -> RefCounted:
 	if body_type=="elderly": return elderly_model
@@ -197,6 +216,7 @@ func _female_choice(parent:Control,words:String,key:String,values:Array,names:Ar
 	for name_key:String in names: picker.add_item(name_key)
 	picker.select(values.find(rig.look.get(key)))
 	picker.item_selected.connect(func(i:int): rig.look[key]=values[i])
+	if key=="hairstyle":_register_human_head_controls(rig,[picker])
 
 
 func _refresh_motions()->void:
@@ -348,6 +368,7 @@ func _ready() -> void:
 	fbody.add_dye(self,"Dress dye","cloth",FemaleRig.DRESS_SWATCHES)
 	fbody.add_group("apron",[false,true],["None","White apron"],false)
 	var fhead=_layer_selector(female_clothes,"female_head","Head",female_model)
+	fhead.add_group("cynocephalus",[false,true],["Human","Cynocephalus"],false)
 	fhead.add_group("hood",["","hood_up","hood_down"],["None","Raised cowl","Lowered cowl"],"")
 	fhead.add_dye(self,"Cowl dye","hood_color",Rig.BASIC_SWATCHES.hood_color)
 	fhead.add_group("veil",[false,true],["None","Veil"],false)
@@ -357,9 +378,12 @@ func _ready() -> void:
 	elderly_clothes.add_theme_constant_override("separation",9)
 	right.add_child(elderly_clothes)
 	label(elderly_clothes,"III    /    Clothing",20,GOLD)
+	var ehead=_layer_selector(elderly_clothes,"elderly_head","Head",elderly_model)
+	ehead.add_group("cynocephalus",[false,true],["Human","Cynocephalus"],false)
 	color_row(elderly_clothes,"Coat dye","cloth",ElderlyRig.CLOTH_SWATCHES,elderly_model)
 	label(male_clothes,"III    /    Clothing and armor",20,GOLD)
 	var mhead=_layer_selector(male_clothes,"male_head","Head",model)
+	mhead.add_group("cynocephalus",[false,true],["Human","Cynocephalus"],false)
 	var head_base=["","hood_up","hood_down","cap"]
 	mhead.add_group("hood",head_base,_gear_names(head_base),"")
 	mhead.add_dye(self,"Cowl dye","hood_color",Rig.BASIC_SWATCHES.hood_color)

@@ -71,6 +71,7 @@ const FACE_BACK := [
 	".hh.hhh",
 	".h...h.",
 ]
+const CynocephalusArt=preload("res://cynocephalus_art.gd")
 var look := {"skin":0,"hair":true,"hairstyle":"shoulder","hair_color":Color("50392b"),"garment":"medieval_dress","cloth":Color("793b46"),
 	"apron":false,"hood":"","hood_color":Color("625040"),"veil":false,"veil_color":Color("393735")}
 var pixels := Image.create_empty(144,162,false,Image.FORMAT_RGBA8)
@@ -421,10 +422,11 @@ func paint_medieval_dress(torso:Vector2,neck:Vector2,fore:Vector2,right:Vector2,
 	var near_side:int=int(j.near)
 	var cardinal:=absf(fore.x)<.01
 	var rear:=fore.y<-.4
-	var hood:=str(look.get("hood",""))
+	var canine:=CynocephalusArt.active(look)
+	var hood:="" if canine else str(look.get("hood",""))
 	var raised:=hood=="hood_up"
-	var veiled:=bool(look.get("veil",false))
-	var free_hair:bool=look.hair and not raised and not veiled
+	var veiled:=not canine and bool(look.get("veil",false))
+	var free_hair:bool=look.hair and not canine and not raised and not veiled
 	# Hair descends away from the face. In front and profile views it is
 	# solved behind the shoulder/torso; the cap is applied at head depth.
 	if free_hair and not rear: paint_female_hair_back(neck,fore)
@@ -451,7 +453,8 @@ func paint_medieval_dress(torso:Vector2,neck:Vector2,fore:Vector2,right:Vector2,
 			relief.set_pixelv(p,APRON_MAT)
 	if not hood.is_empty():
 		paint_cowl_cape(torso,neck,fore,right,resting,hood=="hood_down",look.hood_color)
-	face_plate(neck,fore,raised or veiled)
+	if canine:CynocephalusArt.paint(pixels,relief,ANCHOR,neck,fore)
+	else:face_plate(neck,fore,raised or veiled)
 	if raised: paint_cowl_head(neck,fore,look.hood_color)
 	# Rear views see the drape on the back of the dress. Front/side
 	# drapes were painted behind the body, never as two chest strands.

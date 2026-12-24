@@ -162,7 +162,7 @@ func _native(world: Vector2) -> Vector2:
 	return (world+game.painting.position)/game.LIGHT_CELL
 
 func _slash_marker() -> Vector2:
-	var origin: Vector2 = game.player-Vector2(0,36.+game.jump_height())
+	var origin: Vector2 = game.player_combat_foot()-Vector2(0,36.)
 	return _native(origin+game.direction*game.Cut.marker_reach(game.inventory.weapon_item()))
 
 func _draw_markers(target: Node2D) -> void:
@@ -403,7 +403,7 @@ func _draw_loot_preview()->void:
 		target.draw_texture_rect(items[i].icon,Rect2(origin+Vector2(4,2),Vector2(64,64)),false)
 		var quantity:=str(items[i].count)
 		var pos:=Menu.slot_quantity_origin(cell,face,quantity)
-		Menu.draw_native_text(target,face,pos,quantity,Menu.SLOT_QUANTITY_SIZE,Menu.SLOT_QUANTITY_COLOR)
+		Menu.draw_slot_quantity(target,face,pos,quantity)
 	# Draw the name only while the pointer lies over an actual live slot.
 	# Input is resolved on the floor before it can latch a combat attack.
 	var mouse:Vector2=game.pointer
@@ -424,7 +424,7 @@ func _barrier(target: Node2D) -> void:
 		if game.has_method("draw_wall_details") or game.player.y<game.walls[i].end.y:
 			foreground|=1<<i
 	target.material.set_shader_parameter("foreground_walls",foreground)
-	var center: Vector2 = _native(game.player-game.CHEST-Vector2(0,game.jump_height()))
+	var center: Vector2 = _native(game.player_combat_foot()-game.CHEST)
 	target.material.set_shader_parameter("behind_knight",game.inventory.shield_type(guard_display_item)!="shield" and game.direction.y<-.195)
 	var mask: Texture2D = game.guard_texture(guard_display_item)
 	var origin: Vector2 = game.guard_origin(guard_display_item)

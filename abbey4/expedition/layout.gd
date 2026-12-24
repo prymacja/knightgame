@@ -57,7 +57,7 @@ static func _roll(seed_value: int, floor_index: int, stream: int, attempt: int =
 	rng.seed = hash(Vector4i(seed_value, floor_index, stream + VERSION * 97, attempt))
 	return rng
 
-static func generate(seed_value: int, floor_index: int, progression := false, legacy_coffins := false, nine_floor := false, recovered_enemies := false, irregular := false, open_cells := true) -> Dictionary:
+static func generate(seed_value: int, floor_index: int, progression := false, legacy_coffins := false, nine_floor := false, recovered_enemies := false, irregular := false, open_cells := true, bandits:=false) -> Dictionary:
 	if floor_index<0 or floor_index>=FLOOR_COUNT: return {}
 	# Beyond the original four floors there is no legacy interpretation.
 	nine_floor=nine_floor or floor_index>=LEGACY_FLOOR_COUNT
@@ -78,7 +78,7 @@ static func generate(seed_value: int, floor_index: int, progression := false, le
 				# Deeper chambers have no implausible wooden storage chests.
 				if plan.environment>=1: plan.containers.clear()
 			_add_dungeon_props(plan, seed_value, floor_index, attempt)
-			if nine_floor and not _add_nine_enemies(plan,seed_value,floor_index,attempt,recovered_enemies): continue
+			if nine_floor and not _add_nine_enemies(plan,seed_value,floor_index,attempt,recovered_enemies,bandits): continue
 			if irregular and open_cells: plan.open_cells_v1=true
 			return plan
 	return {}
@@ -464,7 +464,7 @@ static func _populate(plan: Dictionary, seed_value: int, depth: int, attempt: in
 # Nine-floor progression never changes legacy population or decoration streams.
 # Initial bodies are added after the physical map is complete so the larger
 # later groups cannot relocate a chest, fixture, or gate.
-static func _add_nine_enemies(plan:Dictionary,seed_value:int,depth:int,attempt:int,recovered_enemies:=false) -> bool:
+static func _add_nine_enemies(plan:Dictionary,seed_value:int,depth:int,attempt:int,recovered_enemies:=false,bandits:=false) -> bool:
 	var rng:=_roll(seed_value,depth,19,attempt)
 	var monastery:Array=THEMES[_roll(seed_value,0,6).randi_range(0,2)].pool
 	var pools:Array=[
@@ -478,7 +478,11 @@ static func _add_nine_enemies(plan:Dictionary,seed_value:int,depth:int,attempt:i
 		["demon","demon","dragon","dragon","possessed"],
 		["demon","demon","demon","dragon","dragon"],
 	]
-	var pool:Array=pools[depth]
+	var human_layer:=bandits and depth<3
+	var pool:Array=["bandit"] if human_layer else pools[depth]
+	if human_layer:
+		plan.bandit_pool_v1=true
+		plan.theme="Bandit monastery"
 	if recovered_enemies:
 		if depth in [3,4,5]: pool=pool+["drake","drake","small_demon"]
 		elif depth>=6: pool=pool+["small_demon","small_demon","drake"]
@@ -497,7 +501,7 @@ static func _add_nine_enemies(plan:Dictionary,seed_value:int,depth:int,attempt:i
 	var serial:=0
 	for tries in 1200:
 		if serial>=target: return true
-		var room:Vector2=clusters[(serial+tries/80)%clusters.size()]
+		var room:Vector2=clusters[((serial/3 if human_layer else serial)+tries/80)%clusters.size()]
 		var p:Vector2=(room+Vector2.from_angle(rng.randf()*TAU)*rng.randf_range(42.,230.)).snapped(Vector2(2,2))
 		if p.distance_to(plan.entry)<215. or p.distance_to(plan.exit)<92. or p.distance_to(plan.camp)<100.: continue
 		if plan.doorways.any(func(q):return p.distance_to(q)<82.): continue
@@ -508,6 +512,7 @@ static func _add_nine_enemies(plan:Dictionary,seed_value:int,depth:int,attempt:i
 		if not _route_reaches(routes,start,p) or not _player_reaches(player_routes,player_start,p): continue
 		var kind:String=pool[rng.randi_range(0,pool.size()-1)]
 		var sprite:="dragon" if kind=="dragon" else ("cantor" if kind=="possessed" or (kind=="cultist" and depth>=1 and rng.randf()<.35) else "penitent")
+		if human_layer:sprite="bandit"
 		if recovered_enemies:
 			if depth==3 and serial==0: kind="drake"
 			elif depth==6 and serial==0: kind="small_demon"
@@ -525,7 +530,12 @@ static func _add_nine_enemies(plan:Dictionary,seed_value:int,depth:int,attempt:i
 		if not _route_reaches(occupied,start,plan.exit) or not _route_reaches(occupied,start,plan.camp):
 			occupied_plan.rocks.pop_back()
 			continue
-		plan.enemies.append({"id":"foe_nine_%02d"%serial,"position":p,"kind":kind,"sprite":sprite,"hp_scale":1.+.09*depth})
+		var source:Dictionary={"id":"foe_nine_%02d"%serial,"position":p,"kind":kind,"sprite":sprite,"hp_scale":1.+.09*depth}
+		if human_layer:
+			source.hp_scale=1.
+			source.bandit_seed=hash(Vector4i(seed_value,depth,serial,0x626e64))
+			source.bandit_depth=depth
+		plan.enemies.append(source)
 		serial+=1
 	return serial==target
 

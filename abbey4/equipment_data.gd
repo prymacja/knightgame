@@ -301,6 +301,20 @@ const MATERIALS := {
 	"turquoise": {"label":"Turquoise","description":"Lapidary specimen."},
 	"raw_meat": {"label":"Raw meat", "description":"Uncooked cuts of meat."},
 	"cooked_meat": {"label":"Cooked meat", "description":"A browned portion of cooked meat."},
+	# Workbook V2 retained harvested materials only; no recipe/effect wiring.
+	# Rejected botanical rows have archive art, not registered items.
+	"mugwort": {"label":"Mugwort","description":""},
+	"betony": {"label":"Betony","description":""},
+	"st_johns_wort": {"label":"St John's wort","description":""},
+	"mandrake": {"label":"Mandrake root","description":""},
+	"dwarf_elder": {"label":"Dwarf elder","description":""},
+	"vervain": {"label":"Vervain","description":""},
+	"valerian": {"label":"Valerian","description":""},
+	"hounds_tongue": {"label":"Hound's-tongue","description":""},
+	"henbane": {"label":"Henbane","description":""},
+	"centaury": {"label":"Centaury","description":""},
+	"tinder_fungus": {"label":"Tinder fungus","description":""},
+	"tree_fungus": {"label":"Tree fungus","description":""},
 }
 const PROVISION_INFO := {
 	"food": {"label":"Rations", "description":"Food for the road or camp."},
@@ -343,6 +357,8 @@ var accessories: Array[String] = []
 var backpack: Array[String] = []
 var gold: int = 0
 var appearance := {}
+const Loadouts=preload("res://quick_loadouts.gd")
+var loadouts:Dictionary={}
 
 # Explicit administrative loadout helper. Sprite Studio is isolated. Inventory IDs are unique.
 func equip_studio(look: Dictionary) -> bool:
@@ -1002,3 +1018,16 @@ func move(item_id:String,destination:String)->bool:
 	if location(item_id)==destination: return false
 	var index:=_first_free(destination) if destination in ["backpack","accessories"] else -1
 	return move_to(item_id,destination,index)
+
+
+func save_loadout(index:int)->bool:
+	return Loadouts.capture(self,index)
+
+func can_apply_loadout(index:int)->bool:
+	return not Loadouts.plan(self,index).is_empty()
+
+func apply_loadout(index:int,notify:=true)->bool:
+	return Loadouts.apply(self,index,notify)
+
+func restore_loadouts(raw:Variant)->void:
+	loadouts=Loadouts.restore(self,raw)

@@ -6,8 +6,12 @@ const DEMON = preload("res://art/penitent.png")
 const CANTOR = preload("res://art/cantor.png")
 const DRAGON = preload("res://art/amphisbaena.png")
 const Wardrobe = preload("res://wardrobe.gd")
+const HorseArt=preload("res://horse_art.gd")
 const ContactShadow=preload("res://actor_contact_shadow.gd")
 const TorchFlame = preload("res://torch_flame.gd")
+const BurnVisuals=preload("res://burn_visuals.gd")
+const EnemyTactics=preload("res://enemy_tactics.gd")
+var burn_visuals:=BurnVisuals.new()
 const DungeonProps=preload("res://dungeon_prop_art.gd")
 const CorpseLoot=preload("res://expedition/corpse_loot.gd")
 var held_embers := {-1: TorchFlame.Emitter.new(9253), 1: TorchFlame.Emitter.new(78541)}
@@ -111,6 +115,110 @@ func _exit_tree()->void:
 		WorkerThreadPool.wait_for_task_completion(pending.task)
 	gore_image_jobs.clear()
 var enemy_poses:Dictionary={}
+const Bandits=preload("res://bandit_enemy.gd")
+const BanditBody=preload("res://bandit_body_rig.gd")
+const BanditContact=preload("res://expedition/follower_contact_rig.gd")
+var bandit_contact=null
+var bandit_target_body=null
+var bandit_mask_keys:Dictionary={}
+var bandit_trails:Dictionary={}
+var bandit_probe_origin:=Vector2.INF
+var bandit_prewarm_tick:=Vector2i(-1,-1)
+
+func _build_bandit_contact(d,frame:int):
+	if bandit_contact==null:bandit_contact=BanditContact.new()
+	var weapon:=Bandits.weapon(d)
+	var condition:float=d.bandit_data.get("strike_condition",-1.)
+	if condition<0.:condition=Bandits.current_condition(d,weapon)
+	bandit_contact.set_sword_tattering(1.-condition)
+	bandit_contact.build(weapon,Bandits.offhand(d),bool(d.bandit_data.left),frame,d.strike)
+	return bandit_contact
+
+func prewarm_bandit_contact(d,frame:int)->bool:
+	var tick:=Vector2i(Engine.get_physics_frames(),roundi(game.clock*60.))
+	if tick==bandit_prewarm_tick:return false
+	bandit_prewarm_tick=tick
+	_build_bandit_contact(d,frame)
+	return true
+
+func bandit_trail_frame(d,frame:int):
+	var model=_build_bandit_contact(d,frame)
+	bandit_trails[d]=model.contact_texture()
+	return model
+
+# Use the same authored Wardrobe weapon pixel raster as allies and the
+# same body-only silhouette as incoming player attacks. No radial damage.
+func bandit_attack_contact(d,frame:int)->bool:
+	if d.hp<=0. or d.mode!="wind":return false
+	var target:Vector2=game._enemy_target_point(d)
+	if not game._clear_path(d.pos,target):return false
+	var contact=bandit_trail_frame(d,frame)
+	if target.distance_squared_to(d.pos)>160.*160. or not contact.contact_bounds.has_area():return false
+	if bandit_target_body==null:bandit_target_body=BanditBody.new()
+	var body=bandit_target_body
+	var foot:=target
+	var clip:="Idle"
+	var pose_frame:=0
+	var heading:=posmod(roundi(game.direction.angle()*8./TAU),8)
+	var aim:Vector2=game.direction
+	var settle:=1.
+	var player_target:bool=d.ally_target==null
+	if player_target:
+		if game.hp<=0:return false
+		body.look=knight.look.duplicate(true)
+		body.look.merge(game.inventory.appearance,true)
+		body.equip(game.inventory.body,game.inventory.accessories)
+		body.lantern_mounted=game.inventory.lantern_mounted()
+		body.lantern_lit=game.inventory.is_lit("lantern")
+		if not knight.last.is_empty():
+			clip=knight.last[0]
+			pose_frame=knight.last[1]
+			heading=knight.last[2]
+			aim=knight.last[9]
+			settle=knight.last[10]
+		elif game.shield_pose():clip="Guard"
+		foot=Vector2(game.call("player_combat_foot")) if game.has_method("player_combat_foot") else target-Vector2(0,game.jump_height())
+	else:
+		var ally=d.ally_target
+		if not ally.alive():return false
+		if ally.pose_signature.is_empty():game.follower_party.prepare_visual(ally)
+		body.look=ally.rig.look.duplicate(true)
+		body.lantern_mounted=ally.rig.lantern_mounted
+		body.lantern_lit=ally.rig.lantern_lit
+		clip=ally.clip
+		pose_frame=ally.frame
+		heading=int(ally.pose_signature[2])
+		aim=Vector2(ally.pose_signature[3]) if clip=="Jab" else ally.facing
+	body.render(clip,pose_frame,heading,game.clock,aim,settle,false)
+	var tex:Image=body.pixels
+	var used:=tex.get_used_rect()
+	var top:Vector2=d.pos.snapped(Vector2(2,2))-Vector2(contact.ANCHOR)*2.
+	var body_top:=foot.snapped(Vector2(2,2))-Vector2(body.ANCHOR)*2.
+	var width:int=contact.spark.get_width()
+	var shielded:bool=player_target and game._contact_distance(target.direction_to(d.pos),d.radius)>0.
+	var mounted:bool=player_target and game.has_method("player_mounted") and bool(game.call("player_mounted"))
+	var guard_runs:Array=game.guard_runs() if shielded else []
+	var guard_anchor:Vector2=foot-game.CHEST
+	for packed:int in contact.contact_pixels:
+		var index:=packed&32767
+		var cell:=Vector2i(index%width,index/width)
+		var pixel:=top+Vector2(cell)*2.+Vector2.ONE
+		if shielded:
+			var guard_pixel:Vector2=(pixel-guard_anchor).rotated(PI*.5-game.direction.angle())
+			for run:Rect2 in guard_runs:
+				if run.grow(2.).has_point(guard_pixel):return true
+		var point:=Vector2i(((pixel-body_top)*.5).floor())
+		if used.has_point(point) and tex.get_pixelv(point).a>.13:return true
+		# The mounted knight can also be injured through the horse's body.
+		if mounted and pixel.distance_to(target-Vector2(0,18.))<20.:return true
+	return false
+
+func release_bandit_masks(d)->void:
+	if d.bandit_body!=null:
+		masks.erase(d.bandit_body.art)
+	bandit_mask_keys.erase(d)
+	bandit_trails.erase(d)
+	enemy_poses.erase(d)
 var touched:Dictionary={}
 var inner_touched:Dictionary={}
 # Explicit sword body/tip contacts; non-sword and thrust use old inner mask.
@@ -324,10 +432,12 @@ func follower_hit_zone(model,foot:Vector2,enemy)->int:
 	var had:=enemy_poses.has(enemy)
 	var prior:Variant=enemy_poses.get(enemy)
 	mask_only=true
+	bandit_probe_origin=foot
 	if not enemy.creature.is_empty():_draw_creature(enemy)
 	elif enemy.dragon:_draw_dragon(enemy)
 	else:_draw_turning_enemy(enemy)
 	mask_only=old_mask
+	bandit_probe_origin=Vector2.INF
 	var data:Array=enemy_poses.get(enemy,[])
 	if had:enemy_poses[enemy]=prior
 	else:enemy_poses.erase(enemy)
@@ -627,6 +737,9 @@ func bleed(at:Vector2, severity:float, hit:bool) -> void:
 # Reuse the same atlas cell/pigment actually presented by the enemy renderer.
 # Lazy image cache avoids repeated GPU readbacks during a crowded fight.
 func _gore_source(d)->Dictionary:
+	if d.creature=="bandit":
+		var human=Bandits.render(d,game.clock,true)
+		return {"image":human.pixels,"region":human.pixels.get_used_rect()}
 	var tex:Texture2D
 	var region:Rect2i
 	if d.dragon:
@@ -763,6 +876,7 @@ func afterimage(at: Vector2, facing: Vector2) -> void:
 
 func advance(dt: float) -> void:
 	_wet_footsteps(dt)
+	burn_visuals.advance(dt,game)
 	for i in range(chunks.size()-1,-1,-1):
 		var c:=chunks[i]
 		c.t+=dt
@@ -882,18 +996,19 @@ func _pose(at: Vector2, tex: Texture2D, region: Rect2, pivot: float, scale_by: f
 	if game.has_regent and (tex==IRON or tex==KNIGHT or tex==knight.art):
 		giant.sample(Rect2(game.camera,game.view_size),tex,region,pose,dest)
 	if tag>=.59:
-		_warm_gore_source(tex)
 		var id:=roundi((tag-.59)/.027)
+		if game.enemies[id].creature!="bandit":_warm_gore_source(tex)
 		enemy_poses[game.enemies[id]]=[pose*dest,tex,pose.affine_inverse(),region,dest.position]
 	if mask_only: return
 	if outdoor_shadow_layer!=null:
 		if tex==knight.art and tint.a>.99:
-			_cached_image_solar(game.player,knight,game.jump_height(),10.)
+			_cached_image_solar(game.player+Vector2(game.mount_rider_offset().x,0.),knight,game.jump_height()-game.mount_rider_offset().y,10.)
 		elif tag>=.59:
 			var id:=roundi((tag-.59)/.027)
 			if id>=0 and id<game.enemies.size():
 				var actor=game.enemies[id]
-				_cached_atlas_solar(actor.pos,tex,region,pose,dest.position,maxf(6.,actor.radius*.7))
+				if actor.creature=="bandit" and actor.bandit_rig!=null:_cached_image_solar(actor.pos,actor.bandit_rig,0.,10.)
+				else:_cached_atlas_solar(actor.pos,tex,region,pose,dest.position,maxf(6.,actor.radius*.7))
 		elif tex==KNIGHT or tex==IRON:
 			_cached_atlas_solar(game.player,tex,region,pose,dest.position,10.)
 	draw_set_transform_matrix(pose)
@@ -953,6 +1068,35 @@ func draw_prop_sprite(texture: Texture2D, dest: Rect2, support := -1, brightness
 		metadata.g += .25/32.
 	draw_texture_rect_region(texture,dest,source,pigment)
 	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,dest,texture.get_rid(),source,metadata)
+
+# Upright, freestanding fixture art can have appreciable vertical height.
+# Preserve native pigment and interpolate only the material's receiver
+# height from actual ground level up the sprite, in a single mesh. The
+# cauldron uses this for suspended ironwork; ordinary sprites are unchanged.
+func draw_raised_prop_sprite(texture:Texture2D,dest:Rect2,ground_y:float)->void:
+	draw_texture_rect(texture,dest,false,Color(1.,1.,0.))
+	var top:=dest.position.y
+	var bottom:=dest.end.y
+	var rows:Array[float]=[top]
+	for clamp_y:float in [ground_y-100.,ground_y]:
+		if clamp_y>top and clamp_y<bottom:rows.append(clamp_y)
+	rows.append(bottom)
+	var vertices:=PackedVector2Array()
+	var uvs:=PackedVector2Array()
+	var colors:=PackedColorArray()
+	var indices:=PackedInt32Array()
+	for i in rows.size():
+		var y:float=rows[i]
+		var lift:=clampf(ground_y-y,0.,100.)
+		var v:float=(y-top)/dest.size.y
+		for side in [0.,1.]:
+			vertices.append(Vector2(lerpf(dest.position.x,dest.end.x,side),y))
+			uvs.append(Vector2(side,v))
+			colors.append(_fixture_material(-1,false,lift))
+		if i>0:
+			var a:=i*2
+			indices.append_array(PackedInt32Array([a-2,a-1,a,a-1,a+1,a]))
+	RenderingServer.canvas_item_add_triangle_array(surface_canvas,indices,vertices,colors,uvs,PackedInt32Array(),PackedFloat32Array(),texture.get_rid())
 
 # Draw one registered full-normal prop. Pigment uses native nearest
 # sampling; the material pass packs normal, height and owner in RGBA8.
@@ -1120,6 +1264,12 @@ func _draw() -> void:
 			foreground.append([d.pos,"enemy",d])
 		else:
 			objects.append([d.pos,"enemy",d])
+	for spark in burn_visuals.sparks:
+		var origin:=Vector2(spark.position.x,spark.ground_y)
+		if not view.grow(20.).has_point(spark.position) or (radial and not game.in_sight(origin)):continue
+		var spark_item:=[origin,"burn_spark",spark]
+		if origin.y>game.player.y:foreground.append(spark_item)
+		else:objects.append(spark_item)
 	var follower_feet:=PackedVector2Array()
 	follower_feet.resize(8)
 	var follower_count:=0
@@ -1189,14 +1339,18 @@ func _draw() -> void:
 				_brazier(p)
 			"enemy":
 				_draw_devil(obj[2])
+				burn_visuals.draw_actor(self,obj[2],obj[2].pos)
+			"burn_spark":burn_visuals.draw_spark(self,obj[2])
 			"follower":
 				_draw_follower(obj[2])
 			"prop":
 				_draw_fixture(obj[2])
 	# Composite bones and full-height walls over the knight in BOTH passes.
 	var resting:=_camp_avatar_active()
-	var knight_foot:Vector2=game.player-Vector2(0,0. if resting else game.jump_height())
+	var knight_foot:Vector2=game.player if resting else game.player_combat_foot()
 	_draw_knight(knight_foot)
+	# The presented foot already includes the mounted rider offset.
+	burn_visuals.draw_actor(self,game,knight_foot,true)
 	if not resting: _draw_held_embers(knight_foot,directional and game.hp>0.)
 	if radial:
 		# Restore only the near edge of a horizontal wall south of the knight.
@@ -1213,7 +1367,10 @@ func _draw() -> void:
 		match obj[1]:
 			"wall": _draw_stone(obj[2])
 			"prop": _draw_fixture(obj[2])
-			"enemy": _draw_devil(obj[2])
+			"enemy":
+				_draw_devil(obj[2])
+				burn_visuals.draw_actor(self,obj[2],obj[2].pos)
+			"burn_spark":burn_visuals.draw_spark(self,obj[2])
 			"follower": _draw_follower(obj[2])
 	if radial:
 		_draw_archways(view)
@@ -1299,6 +1456,10 @@ func _turn(tex: Texture2D, p: Vector2, facing: Vector2, clip: String, phase: flo
 			if not echo_models.has(heading): echo_models[heading]=Wardrobe.new()
 			model=echo_models[heading]
 		var weapon:String=game.inventory.weapon_item()
+		var riding:bool=game.player_mounted() and model==knight
+		var mounted:Dictionary=game.horse_pose() if riding else {}
+		model.mounted_heading=int(mounted.side) if riding else -1
+		model.mount_stirrups=mounted.stirrups if riding else PackedVector2Array()
 		model.set_sword_tattering(1.-game.inventory.condition_of(weapon) if weapon in game.inventory.SHARP_ITEMS or weapon=="mace" else 0.)
 		model.lantern_lit=game.inventory.is_lit("lantern")
 		model.charged_mace=game.Cut.charged_weapon(weapon) and game.swing_alt and clip.trim_prefix("Air") in ATTACK_CLIPS
@@ -1429,7 +1590,7 @@ func trace_headless(skip_charge_wake:=false) -> void:
 	contact_trace_only=skip_charge_wake
 	tracing=false
 	enemy_poses.clear()
-	_iron_knight(game.player-Vector2(0,game.jump_height()))
+	_iron_knight(game.player_combat_foot())
 	if tracing:
 		for enemy in game.enemies:
 			if not enemy.creature.is_empty(): _draw_creature(enemy)
@@ -1458,7 +1619,26 @@ func _draw_follower(entry:Dictionary)->void:
 		var top:=foot.snapped(Vector2(2,2))-Vector2(model.ANCHOR)*2.
 		draw_texture_rect(texture,Rect2(top,texture.get_size()*2.),false,Color(1,1,1,.6))
 
+func _draw_horse(at:Vector2,state:Dictionary,foreground:=false)->void:
+	if foreground and not state.tall_neck:return
+	var tex:Texture2D=HorseArt.FORE if foreground else HorseArt.COLOR
+	var response:Texture2D=HorseArt.FORE_MATERIAL if foreground else HorseArt.MATERIAL
+	var rect:=HorseArt.rect(at)
+	draw_texture_rect_region(tex,rect,state.region,Color.WHITE)
+	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,rect,response.get_rid(),state.region,Color(1.,1.,.4))
+	if not foreground and outdoor_shadow_layer!=null:
+		var pose:=Transform2D(0.,Vector2(2.,2.),0.,at.snapped(Vector2(2,2)))
+		_cached_atlas_solar(game.player,tex,state.region,pose,-Vector2(HorseArt.ANCHOR),10.)
+
 func _draw_knight(p: Vector2) -> void:
+	if game.player_mounted():
+		var state:Dictionary=game.horse_pose()
+		var ground:Vector2=game.player-Vector2(0,game.jump_height())
+		_draw_horse(ground,state)
+		_iron_knight(p)
+		_bind_lamps(p)
+		_draw_horse(ground,state,true)
+		return
 	if _camp_avatar_active():
 		_iron_knight(game.player)
 		_bind_lamps(game.player)
@@ -1512,6 +1692,9 @@ func _iron_knight(p: Vector2) -> void:
 	elif game.shield_pose():
 		clip = "Guard"
 		phase = fposmod(game.stride/TAU,1.) if game.velocity.length()>10 else 0.
+	elif game.player_mounted():
+		facing=Vector2.from_angle(float(game.horse_pose().side)*TAU/8.)
+		phase=0.
 	elif game.velocity.length()>10:
 		clip = "Walk"
 		phase = fposmod(game.stride/TAU,1.)
@@ -1527,6 +1710,7 @@ func dragon_frame(d) -> int:
 	# Original Blender clips sampled at 16 fps. The last bite windup frame
 	# leads into jaw closure at 45% of Bite, on the shared contact tick.
 	var facing: Vector2 = d.strike if d.mode in ["wind","lunge","recover"] else game._enemy_target_point(d)-d.pos
+	facing=EnemyTactics.movement_facing(d,facing)
 	var side := posmod(roundi(facing.angle()*DIRECTIONS/TAU),DIRECTIONS)
 	var frame := floori(game.clock*16.)%40
 	match d.mode:
@@ -1559,7 +1743,7 @@ func _draw_dragon(d) -> void:
 	_pose(foot,DRAGON,src,pivot.x,2.,1.,tint,height,0.,game.actor_tag(d))
 
 func turning_enemy_pose(d) -> Dictionary:
-	var facing: Vector2 = game._enemy_target_point(d)-d.pos
+	var facing: Vector2 = EnemyTactics.movement_facing(d,game._enemy_target_point(d)-d.pos)
 	if not d.cantor and d.mode in ["wind","lunge","recover"]:
 		facing = d.strike
 	var clip := "Idle"
@@ -1603,6 +1787,7 @@ func _draw_turning_enemy(d) -> void:
 
 # Match the exact current sprite frame and discrete heading, not AI approximations.
 func enemy_shadow_pose(d)->Dictionary:
+	if d.creature=="bandit":return Bandits.pose(d,game.clock)
 	if d.dragon:
 		var index:=dragon_frame(d)
 		var stride:int=ATLAS.get_meta("directions",ATLAS_STRIDE)
@@ -1639,7 +1824,7 @@ func _creature_sheet(id:String)->Dictionary:
 
 func creature_pose(d)->Dictionary:
 	var profile:Dictionary=game.EnemyKind.profile(d.creature)
-	var facing:Vector2=game._enemy_target_point(d)-d.pos
+	var facing:Vector2=EnemyTactics.movement_facing(d,game._enemy_target_point(d)-d.pos)
 	if d.mode in ["wind","recover"] and d.strike.length_squared()>.01: facing=d.strike
 	elif d.mode in ["stagger","dead"] and d.recoil_facing.length_squared()>.01: facing=d.recoil_facing
 	elif d.mode=="dead" and d.strike.length_squared()>.01: facing=d.strike # scripted/legacy fall
@@ -1664,7 +1849,29 @@ func creature_pose(d)->Dictionary:
 			phase=1.-d.timer/.55
 	return {"clip":clip,"phase":clampf(phase,0.,.999999),"facing":facing}
 
+func _draw_bandit(d)->void:
+	var model=Bandits.render(d,game.clock)
+	var cell:=Rect2(Vector2.ZERO,model.art.get_size())
+	_pose(d.pos+Vector2(0,2.*(cell.size.y-model.ANCHOR.y)),model.art,cell,model.ANCHOR.x,2.,1.,Color.WHITE,1.,0.,game.actor_tag(d),model.spec)
+	if mask_only or game.swing>0. or game.attack_pose_hold:
+		var origin:Vector2=bandit_probe_origin if bandit_probe_origin.is_finite() else game.player
+		var guard_shield:bool=d.mode=="guard" and Bandits.shield(d)!="" and game._guard_ray_distance(d.pos.direction_to(origin),11.,d.bandit_data.face,Bandits.shield(d))>0.
+		var body=Bandits.render(d,game.clock,true,guard_shield)
+		if bandit_mask_keys.get(d,[])!=[body.last,guard_shield] or not masks.has(body.art):
+			var bits:=BitMap.new()
+			bits.create_from_image_alpha(body.pixels,.13)
+			masks[body.art]=bits
+			bandit_mask_keys[d]=[body.last.duplicate(),guard_shield]
+		enemy_poses[d][1]=body.art
+	if not mask_only and d.mode=="wind" and Bandits.wind_frame(d)>=4 and bandit_trails.has(d):
+		var trail:Texture2D=bandit_trails[d]
+		var top:Vector2=d.pos.snapped(Vector2(2,2))-Vector2(model.ANCHOR)*2.
+		draw_texture_rect(trail,Rect2(top,trail.get_size()*2.),false,Color(1,1,1,.55))
+
 func _draw_creature(d)->void:
+	if d.creature=="bandit":
+		_draw_bandit(d)
+		return
 	var sheet:=_creature_sheet(d.creature)
 	if sheet.is_empty(): return
 	var info:=creature_pose(d)

@@ -3,6 +3,10 @@ extends "res://expedition/floor.gd"
 const WildernessLayout=preload("res://expedition/wilderness_layout.gd")
 const WildernessArt=preload("res://expedition/wilderness_art.gd")
 const TREE_FIRST_SLOT:=28
+const HorseDrive=preload("res://horse_drive.gd")
+const HorseArt=preload("res://horse_art.gd")
+var horse_drive:=HorseDrive.new()
+var horse_present:=false
 var wilderness:Dictionary={}
 var tree_slots:Dictionary={}
 var tree_opacity:Dictionary={}
@@ -17,6 +21,8 @@ func is_wilderness()->bool: return true
 
 func configure_wilderness(host,encounter:Dictionary,state:Dictionary,arrival:="entry")->void:
 	wilderness=encounter
+	horse_present=bool(host.run.get("horse_owned",false))
+	horse_drive.reset(encounter.get("approach",Vector2.DOWN))
 	var generated:=WildernessLayout.generate(encounter)
 	var no_bonus:Dictionary=state.get_or_add("legacy_loot_ids",{})
 	no_bonus.merge({"wild_crate":true,"wild_barrel":true},true)
@@ -37,6 +43,7 @@ func configure_wilderness(host,encounter:Dictionary,state:Dictionary,arrival:="e
 
 func _ready()->void:
 	super._ready()
+	if player_mounted() and not _mount_legal(player,horse_drive.heading):player=_safe_mount_entry(player)
 	light.set_shader_parameter("global_light",ambient_light())
 	light.set_shader_parameter("outdoor_daylight",daylight())
 	light.set_shader_parameter("roof_count",0)
@@ -45,6 +52,129 @@ func _ready()->void:
 	_sync_sun()
 	_lantern()
 
+func player_mounted()->bool:return horse_present and hp>0.
+
+func mount_heading()->Vector2:return horse_drive.heading
+
+func horse_pose()->Dictionary:
+	return HorseArt.pose(horse_drive.heading,horse_drive.actual_speed>12. or dodge>0.,horse_drive.gait_phase,clock)
+
+func mount_rider_offset()->Vector2:
+	return Vector2(horse_pose().rider) if player_mounted() else Vector2.ZERO
+
+func player_attack_speed_multiplier()->float:
+	return HorseDrive.attack_scale(horse_drive.actual_speed,float(settings.move_speed)) if player_mounted() else 1.
+
+func _mount_legal(at:Vector2,axis:Vector2)->bool:
+	var bounds:=dungeon_bounds.grow(-HorseDrive.END_RADIUS)
+	for offset:float in [-HorseDrive.HALF_LENGTH,0.,HorseDrive.HALF_LENGTH]:
+		var p:=at+axis*offset
+		var radius:=HorseDrive.BODY_RADIUS if offset==0. else HorseDrive.END_RADIUS
+		if not bounds.has_point(p) or _resolve(p,radius).distance_squared_to(p)>.04:return false
+	return true
+
+func _safe_mount_entry(at:Vector2)->Vector2:
+	# Old encounters may have been saved on foot in a gap too small for a horse.
+	for ring in range(1,17):
+		for i in 16:
+			var p:=at+Vector2.from_angle(i*TAU/16.)*float(ring)*4.
+			if _mount_legal(p,horse_drive.heading):return p
+	return Vector2(plan.entry)
+
+func _movement_velocity(movement:Vector2,speed:float,dt:float)->Vector2:
+	if not player_mounted():return super._movement_velocity(movement,speed,dt)
+	var previous:=horse_drive.heading
+	# Stay in motion through attacks, retaining the actual speed already built.
+	var next:=horse_drive.advance(movement,dt,float(settings.move_speed),guard or shieldless_aim)
+	if not _mount_legal(player,horse_drive.heading):
+		horse_drive.heading=previous
+		horse_drive.stop()
+		return Vector2.ZERO
+	return next
+
+func _dodge_velocity(movement:Vector2,speed:float,dt:float)->Vector2:
+	if not player_mounted():return super._dodge_velocity(movement,speed,dt)
+	# Jumping changes the vertical/guard pose, not earned horizontal momentum.
+	# A stationary hop stays stationary. Held steering accelerates/brakes
+	# normally; a release coasts, and a reverse cannot teleport the heading.
+	return _movement_velocity(movement,speed,dt)
+
+func _resolve_player(pos:Vector2)->Vector2:
+	if not player_mounted():return super._resolve_player(pos)
+	return pos if _mount_legal(pos,horse_drive.heading) else player
+
+func _resolve_player_motion(from:Vector2,delta:Vector2,dt:float)->Vector2:
+	if not player_mounted():return super._resolve_player_motion(from,delta,dt)
+	return _mount_motion(from,delta,dt)
+
+func _mount_motion(from:Vector2,delta:Vector2,dt:float,contact_from:=-1.,contact_until:=-1.)->Vector2:
+	var count:=maxi(1,ceili(delta.length()/3.))
+	var interval:=1./float(count)
+	var result:=from
+	var fraction:=0.
+	var contact:bool=contact_from>=0. and contact_until>contact_from
+	if contact and contact_from<=.00001:_bash_contacts()
+	# Sweep the complete mounted capsule. During a bash split a boundary
+	# sample at the exact windup/contact end as well; the shield's own
+	# reticle checks remain independent of direction or charge speed.
+	while fraction<.99999:
+		var next_fraction:=minf(1.,fraction+interval)
+		if contact:
+			if contact_from>fraction+.00001 and contact_from<next_fraction:next_fraction=contact_from
+			if contact_until>fraction+.00001 and contact_until<next_fraction:next_fraction=contact_until
+		var next:=from+delta*next_fraction
+		if not _mount_legal(next,horse_drive.heading):
+			if contact and fraction<contact_until:
+				player=result
+				_bash_contacts()
+			break
+		result=next
+		fraction=next_fraction
+		if contact and fraction>=contact_from-.00001 and fraction<=contact_until+.00001:
+			player=result
+			_bash_contacts()
+	horse_drive.resolved(from,result,dt)
+	velocity=(result-from)/maxf(dt,.00001)
+	_ram_contacts(from,result)
+	return result
+func _ram_contacts(from:Vector2,to:Vector2)->void:
+	horse_drive.release_away(enemies,to)
+	for d:Devil in enemies:
+		if d.hp<=0. or d.elite or d.dragon or d.cantor or d.creature=="drake":continue
+		if d.creature=="bandit" and int(d.bandit_data.get("grade",0))>0:continue
+		if not horse_drive.crossed(d,from,to,float(settings.move_speed)):continue
+		if not _clear_path(to,d.pos):continue
+		horse_drive.rammed[d]=true
+		var damage:=HorseDrive.ram_damage(horse_drive.actual_speed,float(settings.move_speed))
+		if d.creature=="bandit":damage=float(Bandits.incoming(self,d,damage,from).damage)
+		if damage<=0.:continue
+		d.hp-=damage
+		if d.hp<=0.:
+			_finish_enemy_death(d,horse_drive.heading)
+			continue
+		_capture_creature_recoil(d)
+		d.hurt=.12
+		d.hit_stun=maxf(d.hit_stun,.27)
+		d.landing_phase=-1.
+		d.landing_time=0.
+		d.mode="stagger"
+		d.timer=.27
+		d.stagger_time=.27
+		d.velocity=(horse_drive.heading*.6+from.direction_to(d.pos)*.4).normalized()*190.
+		painting.bleed(d.pos,.7,true)
+
+func _bash_move(dt:float,travel_time:float,movement:Vector2)->void:
+	if not player_mounted():
+		super._bash_move(dt,travel_time,movement)
+		return
+	# The rider may bash in any direction. The horse itself only moves by
+	# actual steering and earned forward momentum, including during windup
+	# and recovery. No instantaneous stop, sideways lunge or speed bonus.
+	velocity=_movement_velocity(movement,122.*float(settings.move_speed),dt)
+	var elapsed:=BASH_SECONDS-bash_remaining
+	var first:=clampf((BASH_WINDUP-elapsed)/maxf(dt,.00001),0.,1.) if travel_time>0. else -1.
+	var last:=clampf((BASH_STEP_END-elapsed)/maxf(dt,.00001),0.,1.) if travel_time>0. else -1.
+	player=_mount_motion(player,velocity*dt,dt,first,last)
 func daylight()->float:
 	return 1. # Always daylight; sky motion follows daytime clock without a night arena.
 
@@ -124,7 +254,7 @@ func configure_paving(paving)->void:
 	paving.wilderness_ground=WildernessArt.ground(plan,paving.generated_bounds)
 
 func visible_props(view:Rect2)->Array:
-	var result:Array=super.visible_props(view).filter(func(p):return p[1].kind!="camp")
+	var result:Array=super.visible_props(view).filter(func(p):return p[1].kind not in ["camp","camp_cauldron_rear","camp_cauldron_front"])
 	for index in plan.trees.size():
 		var tree:Dictionary=plan.trees[index]
 		var rect:=WildernessArt.tree_rect(tree)

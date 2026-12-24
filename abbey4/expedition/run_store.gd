@@ -40,7 +40,7 @@ func new_run(slot: int, seed_value: int, profile: Dictionary) -> Dictionary:
 		"version": VERSION, "generator": Layout.VERSION, "id": Crypto.new().generate_random_bytes(16).hex_encode(),
 		"slot": slot, "seed": seed_value, "profile": profile.duplicate(true), "location": "town", "depth": 0,
 		"floors": {}, "max_depth": 0, "finished": false, "minutes": START_TIME, "last_rest": START_TIME,
-		"followers": [], "follower_serial": 0, "encounter_serial": 0,
+		"followers": [], "follower_serial": 0, "encounter_serial": 0, "horse_owned": false,
 		"last_meal": START_TIME, "cycle_seconds": 1200., "hp": 100, "stamina": 100.,
 		"barrier": 100., "shield_lock": 0., "repair_wait": 0.,
 		"food": 0, "fuel": 0, "potion": 0, "inventory": export_inventory(starter),
@@ -186,7 +186,7 @@ static func export_inventory(inventory) -> Dictionary:
 		"gold": inventory.gold, "body": inventory.body.duplicate(),
 		"accessories": inventory.accessories.duplicate(), "backpack": inventory.backpack.duplicate(),
 		"condition": inventory.condition.duplicate(), "torch_reserve": inventory.torch_reserve, "lantern_enabled": inventory.lantern_enabled,
-		"materials": inventory.materials.duplicate(),
+		"materials": inventory.materials.duplicate(), "loadouts": inventory.loadouts.duplicate(true),
 	}
 
 static func restore_inventory(inventory, data: Dictionary) -> void:
@@ -224,6 +224,7 @@ static func restore_inventory(inventory, data: Dictionary) -> void:
 		inventory.normalize_hand_loadout()
 		inventory.normalize_unique_items()
 	inventory.sync_materials()
+	inventory.restore_loadouts(data.get("loadouts",{}))
 
 	if inventory.torch_reserve>0 and not inventory.owns("torch"):
 		inventory.torch_reserve-=1

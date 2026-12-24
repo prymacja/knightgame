@@ -13,6 +13,8 @@ const MenuTheme=preload("res://menu_theme.gd")
 const SettlementPopulation=preload("res://settlement_population.gd")
 const SurfaceParty=preload("res://surface_party.gd")
 const ContactShadow=preload("res://actor_contact_shadow.gd")
+const HorseArt=preload("res://horse_art.gd")
+const HorseDrive=preload("res://horse_drive.gd")
 const MAP_SIZE := Vector2(1280, 720)
 const WALK_SPEED := 215.0
 const INTERACTION_RADIUS := 112.0
@@ -37,6 +39,8 @@ var map_extent := MAP_SIZE
 var camera_offset := Vector2.ZERO
 var facing := Vector2.DOWN
 var is_walking := false
+var horse_owned:=false
+var horse_phase:=0.
 var elapsed := 0.0
 const AtEase=preload("res://at_ease.gd")
 var ease:=AtEase.new()
@@ -72,8 +76,26 @@ func _notification(what:int)->void:
 func _advance_ease(dt:float,busy:bool)->void:
 	ease.advance(dt,busy,inventory.body if inventory!=null else {})
 
+func set_horse_owned(owned:bool)->void:
+	horse_owned=owned
+	var lead_gap:float=HorseDrive.FOLLOWER_LEAD if owned else 0.
+	if followers.lead_gap!=lead_gap:
+		followers.lead_gap=lead_gap
+		if not followers.actors.is_empty():followers.reset(player,facing,_valid_party_position)
+	if inhabitants!=null:
+		inhabitants.player_contact_radius=21. if owned else SettlementPopulation.PLAYER_RADIUS
+		inhabitants.player_contact_axis=facing if owned else Vector2.ZERO
+	ease.reset()
+	queue_redraw()
+
+func uses_horse()->bool:
+	return horse_owned and mode in ["world","town","village"]
+
+func _advance_horse(before:Vector2)->void:
+	if uses_horse():horse_phase=fposmod(horse_phase+before.distance_to(player)/HorseDrive.STRIDE_DISTANCE,1.)
+
 func at_ease_active()->bool:
-	return inventory!=null and not is_instance_valid(prompt_layer) and not is_walking and ease.active(inventory.body)
+	return not uses_horse() and inventory!=null and not is_instance_valid(prompt_layer) and not is_walking and ease.active(inventory.body)
 var landmarks: Array = []
 var texture_marks: PackedVector2Array = []
 var inhabitants: SettlementPopulation
@@ -152,14 +174,19 @@ func _process(delta: float) -> void:
 	if mode == "shop" or is_instance_valid(prompt_layer):
 		return
 	var motion := _motion()
+	var before:=player
 	is_walking = motion != Vector2.ZERO
 	_advance_ease(delta,is_walking)
 	if is_walking:
 		facing = motion
-		var requested := (player + motion * WALK_SPEED * delta).clamp(Vector2(50, 145), Vector2(map_extent.x - 50, 620))
+		var speed:=WALK_SPEED*(HorseDrive.SETTLEMENT_SPEED_RATIO if uses_horse() else 1.)
+		var requested := (player + motion * speed * delta).clamp(Vector2(50, 145), Vector2(map_extent.x - 50, 620))
 		if inhabitants!=null and mode in ["town","village"]:
+			inhabitants.player_contact_axis=facing if uses_horse() else Vector2.ZERO
 			player = inhabitants.move_player(player,requested)
 		else:player=requested
+	if uses_horse():is_walking=not before.is_equal_approx(player)
+	_advance_horse(before)
 	camera_offset.x = clampf(player.x - MAP_SIZE.x * .5, 0., map_extent.x - MAP_SIZE.x)
 	elapsed += delta
 	_advance_party(delta)
@@ -262,12 +289,15 @@ func _populate_settlement(seed_value:=-1)->void:
 	if mode not in ["town","village"]: return
 	inhabitants=SettlementPopulation.new()
 	inhabitants.populate(mode=="town",Rect2(50,145,map_extent.x-100,475),_settlement_obstacles(),player,seed_value,settlement_offers)
+	inhabitants.player_contact_radius=21. if uses_horse() else SettlementPopulation.PLAYER_RADIUS
+	inhabitants.player_contact_axis=facing if uses_horse() else Vector2.ZERO
 
 func _draw_settlement_scenery(_scenery:Dictionary)->void: pass
 
 # All contact shadows are on the ground, before sorted scenery and actors.
 func _draw_surface_shadows(include_residents:=true)->void:
-	ContactShadow.draw(self,player)
+	if uses_horse():HorseArt.draw_surface_shadow(self,player,facing)
+	else:ContactShadow.draw(self,player)
 	for actor:Dictionary in followers.actors:
 		if not actor.pose.is_empty():ContactShadow.draw(self,actor.position,ContactShadow.FOLLOWER_SIZE)
 	if include_residents and inhabitants!=null:
@@ -324,24 +354,32 @@ func _draw_centered(label: String, center: Vector2, height: int, color: Color) -
 
 
 func _draw_knight() -> void:
-	var clip := "Walk" if is_walking else ("AtEase" if at_ease_active() else "Idle")
+	var mounted:=uses_horse()
+	var clip := "Idle" if mounted else ("Walk" if is_walking else ("AtEase" if at_ease_active() else "Idle"))
 	var heading := posmod(roundi(facing.angle() * 8 / TAU), 8)
-	var frame := 0 if clip=="AtEase" else floori(elapsed * (12.0 if is_walking else 3.0)) % int(knight.CLIPS[clip])
+	var frame := 0 if clip=="AtEase" else floori(elapsed * (12.0 if clip=="Walk" else 3.0)) % int(knight.CLIPS[clip])
+	var ground:=player.snapped(Vector2.ONE*ContactShadow.CELL)
+	var foot:=ground
+	var horse:Dictionary={}
+	if mounted:
+		horse=HorseArt.pose(facing,is_walking,horse_phase,elapsed)
+		HorseArt.draw(self,ground,horse)
+		foot+=Vector2(horse.rider)
+	knight.mounted_heading=heading if mounted else -1
+	knight.mount_stirrups=horse.stirrups if mounted else PackedVector2Array()
 	if inventory:
 		knight.look.merge(inventory.appearance, true)
 		knight.equip(inventory.body,inventory.accessories)
 		knight.lantern_lit=inventory.is_lit("lantern")
-	if knight.render(clip, frame, heading, elapsed): fine_knight=ImageTexture.create_from_image(knight.fine_pixels())
-	var foot:=player.snapped(Vector2.ONE*ContactShadow.CELL)
+	if knight.render(clip, frame, heading, elapsed) or fine_knight==null: fine_knight=ImageTexture.create_from_image(knight.fine_pixels())
 	draw_texture_rect(fine_knight, Rect2(foot-Vector2(knight.ANCHOR)*2.,knight.art.get_size()*2.),false)
+	if mounted:HorseArt.draw(self,ground,horse,true)
 	for hand in held_embers:
 		var visible:bool=knight.torch_cores.has(hand)
 		var core:=foot+Vector2(knight.torch_cores.get(hand,Vector2.ZERO))*2.
 		for spark in held_embers[hand].update(elapsed,core,visible,player.y):
 			draw_texture_rect_region(TorchFlame.SPARKS,Rect2(spark.position,Vector2(2,2)),
 				Rect2(Vector2(spark.tone,0),Vector2.ONE))
-
-
 func _ask(landmark: Dictionary) -> void:
 	if not str(landmark.get("destination","")).is_empty():
 		_enter_landmark(landmark)

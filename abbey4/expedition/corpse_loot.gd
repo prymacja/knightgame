@@ -5,6 +5,7 @@ extends RefCounted
 const SHEET = preload("res://art/enemy_corpses.png")
 const CELL := Vector2i(96,64)
 const Inventory = preload("res://equipment_data.gd")
+const Bandits=preload("res://bandit_enemy.gd")
 const GEMS := ["amber","amethyst","ruby","emerald","diamond"]
 
 static func record(source:Dictionary, position:Vector2, axis:Vector2, seed_value:int, depth:int, legacy := false)->Dictionary:
@@ -18,6 +19,12 @@ static func record(source:Dictionary, position:Vector2, axis:Vector2, seed_value
 	# Pre-update runs already paid kill gold automatically. Keep their
 	# recorded body location while never issuing a retroactive second reward.
 	if legacy: return result
+	if result.sprite=="bandit":
+		var gear:Dictionary=source.get("bandit_data",{})
+		if gear.is_empty():gear=Bandits.roll(int(source.get("bandit_seed",hash(Vector4i(seed_value,depth,hash(source.id),0x626e64)))),depth)
+		var dropped:=Bandits.loot_from(gear)
+		result.merge(dropped,true)
+		return result
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=hash(Vector4i(seed_value,depth,hash(source.id),0x6c6f6f74))
 	var loot:Dictionary=result.loot

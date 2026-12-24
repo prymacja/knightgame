@@ -9,7 +9,8 @@ const SHEETS:={
 	"cantor": [preload("res://art/cantor_turn.png"),preload("res://art/cantor_turn.tres"),"Cantor"],
 	"dragon": [preload("res://art/amphisbaena.png"),preload("res://art/amphisbaena.tres"),"Amphisbaena"],
 	"drake": [preload("res://art/drake_turn.png"),preload("res://art/drake_turn.tres"),"Drake"],
-	"small_demon": [preload("res://art/small_demon_turn.png"),preload("res://art/small_demon_turn.tres"),"Small Demon"]}
+	"small_demon": [preload("res://art/small_demon_turn.png"),preload("res://art/small_demon_turn.tres"),"Small Demon"],
+	"bandit": [preload("res://art/bandit_idle_preview.res"),preload("res://art/bandit_idle_preview.tres"),"Bandit"]}
 var sprite_id: String
 var heading:=0
 var idle_frame:=0
@@ -32,7 +33,7 @@ func configure(id:String)->void:
 	pivots=atlas.get_meta("anchors")
 	atlas_texture.atlas=sheet[0]
 	tooltip_text=sheet[2]
-	ground_y=128. if id in ["penitent","cantor","dragon"] else 148.
+	ground_y=128. if id in ["penitent","cantor","dragon","bandit"] else 148.
 	custom_minimum_size=Vector2(192,168 if ground_y==128. else 216)
 	size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	preview.texture=atlas_texture

@@ -1,7 +1,7 @@
 extends SceneTree
 
 # Real click-through menu test, running either headlessly or on GL compatibility.
-const NAMES=["penitent","cantor","dragon","drake","small_demon"]
+const NAMES=["penitent","cantor","dragon","drake","small_demon","bandit"]
 var checks:=0
 var failures:=0
 var screenshot:=OS.get_cmdline_user_args().find("--screenshot")
@@ -61,7 +61,7 @@ func preview_check(tuning)->void:
 		cell._process(1.25)
 	var rotated=true
 	for id in NAMES: rotated=rotated and tuning.enemy_spawn_cells[id].heading!=old_headings[id]
-	check(rotated,"All five real idle thumbnails rotate on the native atlas")
+	check(rotated,"All six real idle thumbnails rotate on the native atlas")
 
 func select(stage,tuning,id:String)->bool:
 	var cell:Button=tuning.enemy_spawn_cells[id]

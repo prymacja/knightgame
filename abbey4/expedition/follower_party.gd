@@ -8,6 +8,7 @@ const Female=preload("res://female_studio_rig.gd")
 const Elder=preload("res://elderly_studio_rig.gd")
 const Gear=preload("res://equipment_data.gd")
 const Blade=preload("res://blade.gd")
+const HorseDrive=preload("res://horse_drive.gd")
 const MAX_FOLLOWERS:=8
 const RADIUS:=11.
 const LEASH:=170.
@@ -104,12 +105,23 @@ func initialize()->void:
 		placed.append(a.pos)
 		if a.alive():_pose(a,"Idle",0,a.facing)
 func _safe_place(center:Vector2,index:int,placed:Array[Vector2])->Vector2:
-	for radius in [42.,54.,68.,82.,98.,116.,132.]:
+	var mounted:bool=game.player_mounted()
+	var angle:float=game.mount_heading().angle()+PI if mounted else 0.
+	var rings:Array=[74.,90.,110.,132.,154.] if mounted else [42.,54.,68.,82.,98.,116.,132.]
+	for radius in rings:
 		for i in 16:
-			var p:Vector2=center+Vector2.from_angle((i+index*3)*TAU/16.)*radius
+			var p:Vector2=center+Vector2.from_angle(angle+(i+index*3)*TAU/16.)*radius
 			if game._resolve(p,RADIUS).distance_to(p)>.2 or not game._clear_path(center,p): continue
 			if placed.any(func(q):return p.distance_to(q)<34.): continue
+			if mounted and not HorseDrive.follower_clear(p,game.player,game.mount_heading()):continue
 			return p
+	if mounted:
+		# An old encounter may load with a rotated mount near scenery. Search
+		# a larger ring instead of falling back under its muzzle.
+		for radius:float in [176.,198.,220.]:
+			for i in 16:
+				var p:Vector2=game._resolve(game.player+Vector2.from_angle(angle+(i+index*3)*TAU/16.)*radius,RADIUS)
+				if HorseDrive.follower_clear(p,game.player,game.mount_heading()) and not placed.any(func(q):return p.distance_to(q)<34.):return p
 	return game._resolve(center+Vector2.from_angle(index*TAU/8.)*30.,RADIUS)
 func _alive_enemies()->Array:
 	return game.enemies.filter(func(e):return e.hp>0.)
@@ -144,7 +156,7 @@ func target_for_enemy(d,max_distance:=180.)->Variant:
 	return chosen
 func receive(d,a:Actor)->void:
 	if a==null or not a.alive() or not a.combat() or a.invulnerable>0.:return
-	var raw:float=game.EnemyKind.profile(d.creature).get("damage",28. if d.elite else 16.)
+	var raw:float=game._enemy_attack_damage(d)
 	var armor:=str(a.rig.look.get("chest",""))
 	var reduction:float=Gear.ITEMS.get(armor,{}).get("protection",0.)
 	for key in ["padding_layer","mail_layer","head","coif_layer"]:
@@ -162,12 +174,13 @@ func receive(d,a:Actor)->void:
 func _reach(a:Actor,d)->float:
 	return (65. if a.weapon=="halberd" else (60. if a.weapon=="spear" else (42. if a.weapon=="mace" else 45.)))+float(d.radius)*.65
 func _formation(a:Actor)->Vector2:
-	var turn:Vector2=game.direction.normalized()
+	var mounted:bool=game.player_mounted()
+	var turn:Vector2=game.mount_heading() if mounted else game.direction.normalized()
 	if turn==Vector2.ZERO:turn=Vector2.RIGHT
 	var side:Vector2=turn.orthogonal()*(1. if a.index%2==0 else -1.)
 	var rank:=floori(float(a.index)/2.)
-	var p:Vector2=game.player-turn*(41.+rank*19.)+side*(28.+float(rank%2)*10.)
-	if not game._clear_path(game.player,p,5.) or game._resolve(p,RADIUS).distance_to(p)>1.: return game.player
+	var p:Vector2=game.player-turn*(41.+rank*19.+(HorseDrive.FOLLOWER_LEAD if mounted else 0.))+side*(28.+float(rank%2)*10.)
+	if not game._clear_path(game.player,p,5.) or game._resolve(p,RADIUS).distance_to(p)>1.: return a.pos if mounted else game.player
 	return p
 func _route(a:Actor,goal:Vector2,dt:float)->Vector2:
 	if a.pos.distance_to(goal)<4.: return Vector2.ZERO
@@ -197,8 +210,11 @@ func _move(a:Actor,goal:Vector2,dt:float,speed:float)->void:
 		var gap:Vector2=a.pos-b.pos
 		if gap.length()<29. and gap.length_squared()>.01:
 			step+=gap.normalized()*maxf(0.,29.-gap.length())*dt*4.
-	var hero_gap:Vector2=a.pos-game.player
-	if hero_gap.length()<25. and hero_gap.length_squared()>.01:step+=hero_gap.normalized()*maxf(0.,25.-hero_gap.length())*dt*5.
+	var mounted:bool=game.player_mounted()
+	var hero_root:Vector2=HorseDrive.nearest_body_point(a.pos,game.player,game.mount_heading()) if mounted else game.player
+	var hero_gap:Vector2=a.pos-hero_root
+	var gap_limit:float=HorseDrive.FOLLOWER_GAP+3. if mounted else 25.
+	if hero_gap.length()<gap_limit and hero_gap.length_squared()>.01:step+=hero_gap.normalized()*maxf(0.,gap_limit-hero_gap.length())*dt*5.
 	a.velocity=a.velocity.move_toward(Vector2.ZERO,dt*550.)
 	step+=a.velocity*dt
 	var old:=a.pos
@@ -207,7 +223,7 @@ func _move(a:Actor,goal:Vector2,dt:float,speed:float)->void:
 	var steps:=maxi(1,ceili(step.length()/4.))
 	for k in steps:
 		var target:Vector2=game._resolve(a.pos+step/steps,RADIUS)
-		if game._clear_path(a.pos,target,RADIUS-1.):a.pos=target
+		if game._clear_path(a.pos,target,RADIUS-1.) and (not mounted or HorseDrive.follower_clear(target,game.player,game.mount_heading())):a.pos=target
 	a.moving=old.distance_squared_to(a.pos)>.06
 	if a.moving:
 		a.facing=old.direction_to(a.pos)
@@ -293,6 +309,29 @@ func _warm_committed_contact()->void:
 	prewarm_usec+=Time.get_ticks_usec()-started
 	prewarm_builds+=1
 
+func _clear_mount_overlap(a:Actor)->void:
+	if not game.player_mounted() or HorseDrive.follower_clear(a.pos,game.player,game.mount_heading()):return
+	# The rider can push followers out of the hooves' path, even when a
+	# noncombatant is waiting or a knight is holding a committed attack.
+	var axis:Vector2=game.mount_heading()
+	var root:Vector2=HorseDrive.nearest_body_point(a.pos,game.player,axis)
+	var offset:Vector2=a.pos-root
+	if offset.length_squared()<.01:offset=axis.orthogonal()*(1. if a.index%2==0 else -1.)
+	var best:Vector2=Vector2.INF
+	var best_dist:=INF
+	for turn in [0.,PI/4.,-PI/4.,PI/2.,-PI/2.,PI]:
+		var p:Vector2=game._resolve(root+offset.normalized().rotated(turn)*(HorseDrive.FOLLOWER_GAP+1.),RADIUS)
+		if not HorseDrive.follower_clear(p,game.player,axis) or not game._clear_path(a.pos,p,RADIUS-1.):continue
+		if actors.any(func(b):return a!=b and b.alive() and p.distance_to(b.pos)<25.):continue
+		var distance:float=a.pos.distance_squared_to(p)
+		if distance<best_dist:best=p;best_dist=distance
+	if best==Vector2.INF:
+		var placed:Array[Vector2]=[game.player]
+		for other in actors:
+			if other!=a and other.alive():placed.append(other.pos)
+		best=_safe_place(game.player,a.index,placed)
+	if best!=Vector2.INF:a.pos=best
+
 func advance(dt:float)->void:
 	if not initialized:initialize()
 	if actors.is_empty():return
@@ -301,6 +340,7 @@ func advance(dt:float)->void:
 	var calm:bool=game.is_calm()
 	for a in actors:
 		if not a.alive():continue
+		_clear_mount_overlap(a)
 		a.invulnerable=maxf(0.,a.invulnerable-dt)
 		a.hit_stun=maxf(0.,a.hit_stun-dt)
 		a.recovery=maxf(0.,a.recovery-dt)

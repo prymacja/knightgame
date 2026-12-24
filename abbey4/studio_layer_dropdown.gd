@@ -173,10 +173,12 @@ func select_layer(key:String,value:Variant)->void:
 	changed.emit()
 
 func refresh()->void:
+	var canine:=bool(target.look.get("cynocephalus",false))
 	for key in controls:
 		var active:Variant=current_value(key)
 		for value in controls[key]:
 			controls[key][value].set_pressed_no_signal(active==value)
+			if key in ["head","hood","coif_layer","veil"]:controls[key][value].disabled=canine
 	var palette_on:=false
 	for key in palettes:
 		var palette:Dictionary=palettes[key]
@@ -190,6 +192,9 @@ func refresh()->void:
 	for key in dyers:
 		dyers[key].color=target.look[key]
 	for key in quick_dyers:quick_dyers[key].color=target.look[key]
+	for key in ["hood_color","veil_color"]:
+		if dyers.has(key):dyers[key].get_parent().visible=not canine
+		if quick_dyers.has(key):quick_dyers[key].visible=not canine
 
 func open()->void:
 	refresh()

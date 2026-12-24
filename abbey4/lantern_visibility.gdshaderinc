@@ -22,7 +22,7 @@ uniform vec4 actor_shadow_axis[12];
 // 338 animated poses from the original 3D meshes, each 48x48 columns
 // and 32 vertical bits in raw RGBA8. Rotation matches the sprite heading.
 uniform sampler2D actor_shadow_voxels : filter_nearest, repeat_disable;
-uniform int actor_shadow_pose[12]; // one-based atlas ID; -1 small demon cylinder
+uniform int actor_shadow_pose[12]; // positive mesh ID; -1 small demon; <=-2 articulated human
 
 uint actor_column(ivec2 cell,int pose) {
 	if (cell.x<0 || cell.y<0 || cell.x>=48 || cell.y>=48) return 0u;
@@ -87,10 +87,55 @@ float actor_cylinder(vec3 q,vec3 ray,vec4 body,vec4 form) {
 	return max(za,zb)<form.z || min(za,zb)>form.w ? 1.:0.;
 }
 
+// A human actor has distinct shoulders, neck/head, legs and shield. Its
+// physical volume follows the native eight-direction stance. Each segment
+// is finite and soft; union the parts with min, never darken overlap twice.
+// A cheap height rejection means low hand lamps need not trace the head.
+float actor_human_part(vec3 q,vec3 ray,vec3 center,vec3 radii) {
+	float lo=min(q.z,q.z+ray.z),hi=max(q.z,q.z+ray.z);
+	if(hi<center.z-radii.z*1.1 || lo>center.z+radii.z*1.1) return 1.;
+	vec3 a=(q-center)/radii, b=ray/radii;
+	if(dot(a,a)<.94) return 1.;
+	float t=clamp(-dot(a,b)/max(.0001,dot(b,b)),0.,1.);
+	vec3 nearest=a+b*t;
+	return smoothstep(.7744,1.2544,dot(nearest,nearest));
+}
+
+float actor_human(vec3 q,vec3 ray,vec4 form,int pose) {
+	int code=-pose-2;
+	int stance=code%4;
+	int hand=code/4;
+	float h=max(54.,form.w);
+	float lean=stance==2?4.:0.;
+	float seen=actor_human_part(q,ray,vec3(lean,0.,h*.60),vec3(7.5,10.,h*.23));
+	if(seen<=.001) return 0.;
+	seen=min(seen,actor_human_part(q,ray,vec3(lean+1.,0.,h*.89),vec3(6.,6.5,h*.115)));
+	if(seen<=.001) return 0.;
+	// The legs remain separate; there is no solid cylinder filling the gap.
+	float step=stance==1?4.:0.;
+	seen=min(seen,actor_human_part(q,ray,vec3(step,-5.,h*.22),vec3(4.5,3.8,h*.22)));
+	if(seen<=.001) return 0.;
+	seen=min(seen,actor_human_part(q,ray,vec3(-step,5.,h*.22),vec3(4.5,3.8,h*.22)));
+	if(seen<=.001) return 0.;
+	float arm=stance>=2?lean+4.:lean;
+	seen=min(seen,actor_human_part(q,ray,vec3(arm,-11.,h*.55),vec3(4.2,3.4,h*.17)));
+	if(seen<=.001) return 0.;
+	seen=min(seen,actor_human_part(q,ray,vec3(arm,11.,h*.55),vec3(4.2,3.4,h*.17)));
+	if(seen<=.001) return 0.;
+	if(hand>0) {
+		float side=hand==2?1.:-1.;
+		// Stepped shield plane sits ahead of the chest when guarding and
+		// nearer the shoulder when lowered. A slab is not the whole torso.
+		float front=stance==3?8.:1.;
+		seen=min(seen,actor_human_part(q,ray,vec3(front,side*9.5,h*.53),vec3(2.6,8.,h*.19)));
+	}
+	return seen;
+}
+
 // One analytic finite segment through each oriented ellipsoid, evaluated
 // once per actual light, NOT inside the 8-sample architecture visibility
 // loop. Soft angular penumbra grows away from the caster toward the floor.
-float actor_visibility(vec2 src,vec2 target,int receiver_id,vec2 heights) {
+float actor_visibility_from(vec2 src,vec2 target,int receiver_id,int source_id,vec2 heights) {
 	if (actor_shadow_count<=0) return 1.;
 	vec2 ray=target-src;
 	float length2=dot(ray,ray);
@@ -98,7 +143,7 @@ float actor_visibility(vec2 src,vec2 target,int receiver_id,vec2 heights) {
 	float seen=1.;
 	for(int k=0;k<actor_shadow_count;k++) {
 		vec4 body=actor_shadow_body[k];
-		if (k==receiver_id || body.z<=0. || body.w<=0.) continue;
+		if (k==receiver_id || k==source_id || body.z<=0. || body.w<=0.) continue;
 		// The finite ground segment cannot be occluded by a distant body
 		// behind its source or beyond the receiver. Expand by the footprint
 		// so a partially intersecting actor still casts the correct shadow.
@@ -118,7 +163,12 @@ float actor_visibility(vec2 src,vec2 target,int receiver_id,vec2 heights) {
 			if(actor_mesh_hit(local_src,local_ray,body,form,pose)) return 0.;
 			continue;
 		}
-		if (pose<0) {
+		if (pose<=-2) {
+			seen=min(seen,actor_human(local_src,local_ray,form,pose));
+			if(seen<=.001) return 0.;
+			continue;
+		}
+		if (pose==-1) {
 			seen=min(seen,actor_cylinder(local_src,local_ray,body,form));
 			if(seen<=.001) return 0.;
 			continue;
@@ -139,6 +189,12 @@ float actor_visibility(vec2 src,vec2 target,int receiver_id,vec2 heights) {
 		if(seen<=.001) return 0.;
 	}
 	return seen;
+}
+
+// Preserve the original public helper for all stationary and player
+// lights and for the independent voxel verification shader.
+float actor_visibility(vec2 src,vec2 target,int receiver_id,vec2 heights) {
+	return actor_visibility_from(src,target,receiver_id,-1,heights);
 }
 
 // Optional rectangular openings in otherwise solid footprints. Along-wall

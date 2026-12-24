@@ -1,0 +1,57 @@
+extends RefCounted
+
+## Native 2-world-unit horse atlas and matching overlay/material pages.
+## Each exact animation frame carries the saddle seat's rider offset.
+const COLOR=preload("res://art/horse_turn.png")
+const MATERIAL=preload("res://art/horse_turn_spec.png")
+const FORE=preload("res://art/horse_turn_fore.png")
+const FORE_MATERIAL=preload("res://art/horse_turn_fore_spec.png")
+const META=preload("res://art/horse_turn.tres")
+const CELL:=Vector2i(88,76)
+const ANCHOR:=Vector2i(44,54)
+const IDLE_FRAMES:=4
+const RUN_FRAMES:=12
+const SURFACE_SHADOW_SIZE:=Vector2i(62,42)
+const SURFACE_SHADOW_PIVOT:=SURFACE_SHADOW_SIZE/2
+static var shadows:Dictionary={}
+
+static func heading(axis:Vector2)->int:
+	return posmod(roundi(axis.angle()*8./TAU),8) if axis.length_squared()>.001 else 2
+
+static func pose(axis:Vector2,running:bool,phase:float,clock:float)->Dictionary:
+	var side:=heading(axis)
+	var frame:=clampi(floori(fposmod(phase,1.)*RUN_FRAMES),0,RUN_FRAMES-1)+IDLE_FRAMES if running else posmod(floori(clock*2.),IDLE_FRAMES)
+	var region:=Rect2(Vector2(side*CELL.x,frame*CELL.y),Vector2(CELL))
+	var offsets:PackedVector2Array=META.get_meta("rider_offsets")
+	var feet:PackedVector2Array=META.get_meta("stirrup_offsets",PackedVector2Array())
+	var index:=(frame*8+side)*2
+	var stirrups:=PackedVector2Array([feet[index],feet[index+1]]) if feet.size()>index+1 else PackedVector2Array()
+	return {"side":side,"frame":frame,"region":region,"rider":offsets[frame*8+side]*2.,"stirrups":stirrups,"tall_neck":side in [1,2,3]}
+
+static func rect(at:Vector2)->Rect2:
+	return Rect2(at.snapped(Vector2(2,2))-Vector2(ANCHOR)*2.,Vector2(CELL)*2.)
+
+static func draw(canvas:CanvasItem,at:Vector2,state:Dictionary,foreground:=false)->void:
+	if foreground and not state.tall_neck:return
+	canvas.draw_texture_rect_region(FORE if foreground else COLOR,rect(at),state.region)
+
+static func contact_shadow(axis:Vector2)->ImageTexture:
+	var side:=heading(axis)
+	if shadows.has(side):return shadows[side]
+	var art:=Image.create_empty(SURFACE_SHADOW_SIZE.x,SURFACE_SHADOW_SIZE.y,false,Image.FORMAT_RGBA8)
+	var fore:=Vector2.from_angle(side*TAU/8.)
+	var across:=Vector2(-fore.y,fore.x)
+	# One subdued ground-contact footprint, not stacked hoof shadows.
+	# Stretch along the long barrel in world space, camera pitch included.
+	for y in SURFACE_SHADOW_SIZE.y:
+		for x in SURFACE_SHADOW_SIZE.x:
+			var p:=Vector2(x-SURFACE_SHADOW_PIVOT.x,y-SURFACE_SHADOW_PIVOT.y)*Vector2(2.,4.)
+			var q:=Vector2(p.dot(fore)/35.,p.dot(across)/13.)
+			var d:=q.length()
+			if d<1.17:art.set_pixel(x,y,Color(0,0,0,.19*(1.-smoothstep(.76,1.17,d))))
+	var texture:=ImageTexture.create_from_image(art)
+	shadows[side]=texture
+	return texture
+
+static func draw_surface_shadow(canvas:CanvasItem,at:Vector2,axis:Vector2)->void:
+	canvas.draw_texture_rect(contact_shadow(axis),Rect2(at.snapped(Vector2(2,2))-Vector2(SURFACE_SHADOW_PIVOT)*2.,Vector2(SURFACE_SHADOW_SIZE)*2.),false)

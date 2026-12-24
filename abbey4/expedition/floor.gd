@@ -9,6 +9,7 @@ const PropShadowData=preload("res://prop_shadow_data.gd")
 const FIXTURE_RADII := {"candle": 82., "torch": 142., "brazier": 200., "campfire": 360.}
 const CAMP_POWER := 1.65
 const CampFlame = preload("res://camp_flame.gd")
+const CampCauldron = preload("res://camp_cauldron.gd")
 const CAMP_FLAME_FPS := CampFlame.FPS
 const CAMP_EMITTER_HEIGHT := 30.
 const CANDLE_WICKS := [18.,14.,10.]
@@ -24,7 +25,8 @@ const TORCH_FLAME_FRAME := Vector2(TorchFlame.CELL)
 const NO_ROCK := Vector3(-9000., -9000., 0.)
 const ENEMY_STATE := ["pos", "hp", "mode", "timer", "velocity", "cooldown", "facing",
 	"strike", "recoil_facing", "mark", "landing_phase", "landing_time", "stagger_time", "hit_stun",
-	"stride", "hurt", "waypoint", "repath", "bleed_distance"]
+	"stride", "hurt", "waypoint", "repath", "bleed_distance",
+	"tactic", "tactic_goal", "tactic_seed", "tactic_rethink", "tactic_facing"]
 
 var plan: Dictionary
 var roof_fissures:Array=[]
@@ -102,6 +104,7 @@ func configure(host, floor_index: int, layout: Dictionary, state: Dictionary, ar
 		"resume": player = floor_state.get("position", plan.entry)
 		_: player = plan.entry
 	hp = host.run.hp
+	BurnStatus.restore(self,host.run.get("burn_remaining",0.),host.run.get("burn_tick",1.))
 	stamina = host.run.stamina
 	barrier = clampf(float(host.run.barrier),0.,guard_capacity())
 	barrier_shown = barrier
@@ -400,6 +403,9 @@ func _lantern() -> void:
 func _fire_position() -> Vector2:
 	return plan.camp - Vector2(0, 25)
 
+func camp_has_cook()->bool:
+	return bool(floor_state.get("fire",false)) and expedition!=null and CampCauldron.has_cook(expedition.run.get("followers",[]))
+
 func camp_nearby() -> bool:
 	return player.distance_to(_fire_position())<=64. and in_sight(_fire_position())
 
@@ -418,9 +424,22 @@ func set_camp_zoom(amount:float) -> void:
 	if not camp_zoom_active: return
 	camp_pose_amount=clampf(amount,0.,1.)
 	var target:=((player-Vector2(0,26.)+_fire_position()-Vector2(0,20.))*.5).snapped(Vector2(2,2))
+	var cooking:=camp_has_cook()
+	var ideal_height:=0.
+	if cooking:
+		# Frame the complete tripod and the seated knight even at opposite
+		# edges of the allowed interaction radius. A south-side player
+		# must not lose their feet just to keep the taller apex on screen.
+		var top_y:=minf(_fire_position().y+float(CampCauldron.APEX.y-3)*2.,player.y-56.)
+		var bottom_y:=maxf(_fire_position().y+float(CampCauldron.FRONT_DEPTH+3)*2.,player.y+8.)
+		ideal_height=bottom_y-top_y+16.
+		target.y=(top_y+bottom_y)*.5
+		target=target.snapped(Vector2(2,2))
 	var center:=camp_center_before.lerp(target,amount).snapped(Vector2(2,2))
 	# Keep both knight and fire in frame even at the closest existing preset.
 	var close_width:=minf(camp_view_before.x,maxf(200.,camp_view_before.x*.58))
+	if cooking:
+		close_width=maxf(close_width,ideal_height*camp_view_before.x/maxf(camp_view_before.y,1.))
 	view_size=camp_view_before.lerp(camp_view_before*(close_width/camp_view_before.x),amount)
 	camera=center-view_size*.5
 	painting.position=VIEW*2.-center
@@ -660,11 +679,18 @@ func _enemy_killed(foe:Devil,axis:Vector2)->void:
 			if foe.creature=="drake":
 				fall_axis=_drake_fall_axis(foe)
 				foe.recoil_facing=fall_axis.normalized()
-			_remember_corpse(enemy_source_by_id[id],foe.pos,fall_axis)
+			_remember_corpse(_death_source(id,foe),foe.pos,fall_axis)
 			return
 	# The curated arena has no persisted map; debug actors registered in
 	# this floor are handled above. Unregistered test actors retain base behavior.
 	super._enemy_killed(foe,axis)
+
+func _death_source(id:String,foe:Devil)->Dictionary:
+	var source:Dictionary=enemy_source_by_id[id]
+	if foe.creature!="bandit":return source
+	var death:Dictionary=source.duplicate(true)
+	death.bandit_data=foe.bandit_data.duplicate(true)
+	return death
 
 func spawn_random(sprite:="",at_player:=false)->String:
 	var before:=enemies.size()
@@ -674,8 +700,11 @@ func spawn_random(sprite:="",at_player:=false)->String:
 		var id:String="debug_foe_%d"%int(floor_state.enemy_spawn_serial)
 		floor_state.enemy_spawn_serial=int(floor_state.enemy_spawn_serial)+1
 		var spawned_sprite:=_enemy_sprite(foe)
-		var kind:="drake" if spawned_sprite=="drake" else ("demon" if spawned_sprite=="small_demon" else ("dragon" if foe.dragon else ("cultist" if foe.cantor else "wild beast")))
+		var kind:="bandit" if spawned_sprite=="bandit" else ("drake" if spawned_sprite=="drake" else ("demon" if spawned_sprite=="small_demon" else ("dragon" if foe.dragon else ("cultist" if foe.cantor else "wild beast"))))
 		var source:Dictionary={"id":id,"sprite":spawned_sprite,"position":foe.pos,"kind":kind}
+		if spawned_sprite=="bandit":
+			source.bandit_seed=foe.bandit_data.seed
+			source.bandit_depth=0
 		floor_state.spawned_enemies.append(source)
 		enemy_source_by_id[id]=source
 		actor_by_id[id]=foe
@@ -723,12 +752,14 @@ func _spawn() -> void:
 			continue
 		var foe := Devil.new()
 		foe.pos = source.position
-		_configure_enemy(foe,source.sprite)
+		_configure_enemy(foe,source.sprite,source.get("bandit_seed",hash(Vector4i(expedition.run.seed,depth,hash(source.id),0x626e64))),int(source.get("bandit_depth",depth)))
 		foe.max_hp*=float(source.get("hp_scale",1.))
 		foe.hp=foe.max_hp
 		for key: String in ENEMY_STATE:
 			if record.has(key):
 				foe.set(key, record[key])
+		if foe.creature=="bandit" and record.has("bandit_data"):foe.bandit_data.merge(record.bandit_data.duplicate(true),true)
+		BurnStatus.restore(foe,record.get("burn_remaining",0.),record.get("burn_tick",1.))
 		# Old saves lack the recoil vector. Recover the live facing once,
 		# not an unrelated stored attack or a continuously turning recoil.
 		if not foe.creature.is_empty() and foe.mode=="stagger" and foe.recoil_facing.length_squared()<.01:
@@ -790,13 +821,33 @@ func _unhandled_input(event: InputEvent) -> void:
 	super._unhandled_input(event)
 
 func _devil(foe: Devil, dt: float) -> void:
+	EnemyTactics.update_dragon(foe,self)
 	if foe.mode in ["idle", "walk"] and foe.hp > 0.:
 		var sensing := 230.
 		if Bindings.held("sneak"):
 			sensing *= .63
-		if (player.distance_to(foe.pos) < sensing and _clear_path(foe.pos, player)) or (follower_party!=null and follower_party.target_for_enemy(foe,230.)!=null):
+		# Light can reach a leaper outside ordinary sensing range, or
+		# graze a corner unseen to the player's centre. Probe only a few
+		# times a second and keep the committed angry/flee intent alive.
+		var lit:=false
+		if EnemyTactics.penitent(foe) and foe.tactic!="angry" and EnemyTactics.player_has_light(self) and player.distance_to(foe.pos)<EnemyTactics.light_range(self):
+			foe.light_probe_wait-=dt
+			if foe.light_probe_wait<=0.:
+				foe.light_probe_wait=.24
+				foe.light_probe_value=EnemyTactics.player_light_at(self,foe.pos)
+			lit=foe.light_probe_value>EnemyTactics.SHADOW_THRESHOLD
+		else:
+			foe.light_probe_wait=0.
+			foe.light_probe_value=0.
+		if lit or (player.distance_to(foe.pos) < sensing and _clear_path(foe.pos, player)) or (follower_party!=null and follower_party.target_for_enemy(foe,230.)!=null):
 			alerted_until[foe] = clock + 3.2
-		if clock >= alerted_until.get(foe, 0.) and foe.velocity.length_squared() < 4.:
+		if foe.creature=="bandit":
+			# A nearby brigand who sees the party alerts his companions.
+			# Copy only a live deadline, never extend it recursively.
+			for ally:Devil in enemies:
+				if ally!=foe and ally.creature=="bandit" and ally.hp>0. and ally.pos.distance_squared_to(foe.pos)<160.*160. and _clear_path(ally.pos,foe.pos):
+					alerted_until[foe]=maxf(float(alerted_until.get(foe,0.)),float(alerted_until.get(ally,0.)))
+		if foe.tactic not in ["shadow","angry","flee","enraged"] and clock >= alerted_until.get(foe, 0.) and foe.velocity.length_squared() < 4.:
 			foe.mode = "idle"
 			return
 	super._devil(foe, dt)
@@ -1090,8 +1141,19 @@ func visible_props(view: Rect2) -> Array:
 			result.append([_fixture_foot(fixture),{"kind":"fixture","fixture":fixture,
 				"sort_position":_fixture_ground(fixture),
 				"lit":floor_state.lit_fixtures.has(fixture.id)}])
-	if area.has_point(_fire_position()):
-		result.append([_fire_position(),{"kind":"camp","lit":floor_state.fire}])
+	var fire_at:=_fire_position()
+	var cooking:=camp_has_cook()
+	# Prefetch as before, and use the actual native cooking bounds so an
+	# upper off-screen hearth never discards the visible tripod apex.
+	if area.has_point(fire_at) or (cooking and CampCauldron.world_bounds(fire_at).intersects(view)):
+		result.append([fire_at,{"kind":"camp","lit":floor_state.fire,"cooking":cooking}])
+		if cooking:
+			# All three rods have their own projected ground point, paint
+			# depth, and material-height receiver. The bowl remains central.
+			result.append([fire_at,{"kind":"camp_cauldron_rear","sort_position":fire_at+Vector2(CampCauldron.REAR_FOOT)*2.}])
+			for right in [true,false]:
+				var contact:=CampCauldron.RIGHT_FOOT if right else CampCauldron.LEFT_FOOT
+				result.append([fire_at,{"kind":"camp_cauldron_front","right":right,"sort_position":fire_at+Vector2(contact)*2.}])
 	return result
 
 func draw_prop(canvas, foot:Vector2, data:Dictionary)->void:
@@ -1100,6 +1162,8 @@ func draw_prop(canvas, foot:Vector2, data:Dictionary)->void:
 		"dropped_loot": canvas.draw_loot_drop(foot)
 		# Enemy corpses are deliberately not submitted to the render list.
 		"camp": canvas.draw_camp_ground(foot,data.get("lit",false))
+		"camp_cauldron_rear": _draw_cauldron_piece(canvas,foot,CampCauldron.rear())
+		"camp_cauldron_front": _draw_cauldron_piece(canvas,foot,CampCauldron.near(data.right))
 		"fixture":
 			_candles(canvas,data.fixture,false)
 
@@ -1108,15 +1172,31 @@ func _fixture_wick(fixture: Dictionary, foot: Vector2) -> Vector2:
 		return foot+TORCH_WICK-TORCH_MOUNT_LIFT
 	return foot-Vector2(0,31.)
 
+func _draw_cauldron_piece(canvas,foot:Vector2,piece:Dictionary,flame:=false)->void:
+	if piece.is_empty():return
+	var texture:Texture2D=piece.texture
+	var at:Vector2=(foot+Vector2(piece.offset)*2.).snapped(Vector2(2,2))
+	var dest:=Rect2(at,texture.get_size()*2.)
+	if not flame and canvas.has_method("draw_raised_prop_sprite"):
+		var foot_y:=foot.y+float(piece.get("depth",0.))*2.
+		canvas.draw_raised_prop_sprite(texture,dest,foot_y)
+	else:
+		canvas.draw_prop_sprite(texture,dest,-1,Vector2.ONE,Rect2(),flame,float(piece.lift))
+
 func draw_prop_flame(canvas, foot: Vector2, prop: Dictionary) -> void:
 	if prop.kind in ["camp","camp_flame"]:
 		# Native turbulent volume; its hearth row aligns with the ground
 		# decal. The deterministic bank selection has no short repeat.
 		var t:float=camp_visual_clock
 		var seed_value:=hash(Vector2i(foot))
+		var cooking:bool=prop.get("cooking",false)
+		if cooking:_draw_cauldron_piece(canvas,foot,CampCauldron.back())
 		var top:Vector2=(foot-Vector2(CampFlame.HEARTH)*2.).snapped(Vector2(2,2))
 		canvas.draw_prop_sprite(CampFlame.texture(),Rect2(top,Vector2(CampFlame.CELL)*2.),-1,Vector2.ONE,
 			Rect2(CampFlame.source_at(t,seed_value)),true)
+		if cooking:
+			_draw_cauldron_piece(canvas,foot,CampCauldron.body(t))
+			_draw_cauldron_piece(canvas,foot,CampCauldron.front_flame(t,seed_value),true)
 		for spark in CampFlame.sparks(t,seed_value,foot):
 			canvas.draw_torch_spark(spark,-1,maxf(0.,foot.y-spark.position.y))
 		return
@@ -1169,6 +1249,9 @@ func snapshot() -> void:
 		var status := {}
 		for key: String in ENEMY_STATE:
 			status[key] = foe.get(key)
+		if foe.creature=="bandit":status.bandit_data=foe.bandit_data.duplicate(true)
+		status.burn_remaining=foe.burn_remaining
+		status.burn_tick=foe.burn_tick
 		if foe.ally_target!=null:
 			status["ally_target_id"]=str(foe.ally_target.record.get("id",""))
 			status["ally_mark"]=foe.ally_mark
@@ -1176,9 +1259,11 @@ func snapshot() -> void:
 		if foe.hp<=0.:
 			# Also capture a scripted death not routed through combat.
 			var axis:=_drake_fall_axis(foe) if foe.creature=="drake" else Vector2(foe.facing,0.)
-			_remember_corpse(enemy_source_by_id[id],foe.pos,axis)
+			_remember_corpse(_death_source(id,foe),foe.pos,axis)
 	floor_state.marks = painting.snapshot_remains(true)
 	expedition.run.hp = hp
+	expedition.run.burn_remaining=burn_remaining
+	expedition.run.burn_tick=burn_tick
 	expedition.run.stamina = stamina
 	expedition.run.barrier = barrier
 	expedition.run.shield_lock = shield_lock

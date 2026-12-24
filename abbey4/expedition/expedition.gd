@@ -15,9 +15,11 @@ const Village = preload("res://village_view.gd")
 const FieldCamp = preload("res://surface_camp.gd")
 const MenuTheme=preload("res://menu_theme.gd")
 const Calendar = preload("res://expedition/run_calendar.gd")
+const BurnStatus=preload("res://burn_status.gd")
 const Creator = preload("res://character_creator.gd")
 const Inventory = preload("res://equipment_data.gd")
 const HealthRecovery = preload("res://health_recovery.gd")
+const HorseDrive=preload("res://horse_drive.gd")
 const PARCHMENT := Color("ded3bb")
 const STARTER := {"name": "John", "cognomen": "The Brave"}
 
@@ -160,7 +162,7 @@ func _start_run() -> void:
 	if not checkpoint():
 		run = {}
 		return
-	plan_cache.reset(seed_value,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask())
+	plan_cache.reset(seed_value,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask())
 	plan_cache.request(0)
 	_open_surface("town")
 
@@ -171,7 +173,7 @@ func _resume_slot(slot: int, background := false) -> void:
 		_message("This expedition could not be resumed.")
 		return
 	run = saved
-	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask())
+	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask())
 	inventory = Inventory.new()
 	Store.restore_inventory(inventory, run.inventory)
 	_sync_crest()
@@ -308,6 +310,11 @@ func _open_surface(location: String, position := Vector2.INF, from_monastery := 
 	status = ""
 	_hide_panel()
 	_clear_stage()
+	# Leaving a combat scene for peaceful, time-abstracted travel gives
+	# any fleeting flames time to extinguish. A combat checkpoint or
+	# direct floor-to-floor transition instead preserves the two timers.
+	run.erase("burn_remaining")
+	run.erase("burn_tick")
 	if leaving_encounter:run.erase("encounter")
 	var travel: Travel
 	if location=="world": travel=World.new()
@@ -324,6 +331,7 @@ func _open_surface(location: String, position := Vector2.INF, from_monastery := 
 	travel.expedition_mode = true
 	travel.show_instructions = show_readouts
 	travel.configure(location, inventory,run.get("followers",[]))
+	travel.set_horse_owned(bool(run.get("horse_owned",false)))
 	Roster.release_offers(hire_offers)
 	hire_offers.clear()
 	if location in ["town","village"]:
@@ -427,6 +435,7 @@ func _rest_surface_camp() -> void:
 	# fade has reached full black. A direct or repeated call is ignored.
 	if not is_instance_valid(surface_camp) or not surface_camp.rest_is_black(): return
 	var before:Dictionary={"minutes":run.minutes,"last_rest":run.last_rest,"hp":run.hp,"stamina":run.stamina}
+	var burn_before:=_rest_burn_state()
 	var floor_before:Dictionary={}
 	if _in_floor(): floor_before={"hp":stage.hp,"stamina":stage.stamina,"stamina_cap":stage.stamina_cap}
 	sleep_until_dawn()
@@ -437,12 +446,14 @@ func _rest_surface_camp() -> void:
 			stage.stamina=floor_before.stamina
 			stage.stamina_cap=floor_before.stamina_cap
 			stage._update_roof_daylight()
+		_restore_rest_burn(burn_before)
 		if is_instance_valid(stage) and stage is CanvasItem: stage.queue_redraw()
 		status=""
 		_update_hud()
 		surface_camp.show_error("The expedition could not be saved. Try again.")
 		surface_camp.finish_rest(false)
 		return
+	_finish_rest_burn_visuals()
 	_update_hud()
 	surface_camp.finish_rest(true)
 
@@ -508,11 +519,20 @@ func _open_cells_mask()->int:
 		if not floors.has(index) or floors[index].get("open_cells_v1",false): mask|=1<<index
 	return mask
 
+# Existing visited floors keep their old enemy IDs and species. Only a
+# never-generated upper floor uses the new human encounter stream.
+func _bandit_mask()->int:
+	var mask:=0
+	var floors:Dictionary=run.get("floors",{})
+	for index in range(3):
+		if not floors.has(index) or floors[index].get("bandit_pool_v1",false):mask|=1<<index
+	return mask
+
 func _state(index: int) -> Dictionary:
 	if not run.floors.has(index):
 		run.floors[index] = {
 			"enemies": {}, "opened": {}, "broken": {}, "discovered_exit": false,
-			"anchor": false, "fire": false, "marks": [], "surveyed": {}, "mapped": {}, "progression": true, "coffin_pool_v2": true, "plain_gear_pool_v1": true, "nine_floor_v1":true,"recovered_enemy_pool_v1":true,"loot_rules_v2":true,"rare_chests_v2":true,"round_shield_loot_v1":true,"polearm_loot_v1":true,"irregular_v1":true,"open_cells_v1":true,
+			"anchor": false, "fire": false, "marks": [], "surveyed": {}, "mapped": {}, "progression": true, "coffin_pool_v2": true, "plain_gear_pool_v1": true, "nine_floor_v1":true,"recovered_enemy_pool_v1":true,"loot_rules_v2":true,"rare_chests_v2":true,"round_shield_loot_v1":true,"polearm_loot_v1":true,"irregular_v1":true,"open_cells_v1":true,"bandit_pool_v1":index<3,
 		}
 	return run.floors[index]
 
@@ -520,7 +540,7 @@ func _state(index: int) -> Dictionary:
 # Once all nine are cached, revisits only duplicate immutable layouts.
 func _prefetch_floor() -> void:
 	if run.is_empty() or loading_floor: return
-	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask())
+	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask())
 	var priorities: Array = [run.depth+1,run.depth-1,run.depth] if run.location=="floor" else [0,run.depth]
 	priorities.append_array(range(Layout.FLOOR_COUNT))
 	for index: int in priorities:
@@ -535,7 +555,7 @@ func _request_floor(index: int, arrival := "entry") -> void:
 	if _in_floor() and stage.hp<=0:
 		_finish_death()
 		return
-	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask())
+	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask())
 	if plan_cache.ready(index):
 		_enter_floor(index,arrival)
 		return
@@ -558,7 +578,7 @@ func _enter_floor(index: int, arrival := "entry") -> void:
 	if _in_floor() and stage.hp <= 0:
 		_finish_death()
 		return
-	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask())
+	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask())
 	var plan := plan_cache.obtain(index)
 	if plan.is_empty():
 		pause_stage()
@@ -614,7 +634,7 @@ func _start_wilderness()->void:
 	var terrain:String=stage.region.encounter_terrain(at)
 	var encounter:Dictionary={"seed":hash(Vector4i(run.seed,serial,roundi(at.x),roundi(at.y))),
 		"terrain":terrain,"approach":heading.normalized(),"return_position":at,
-		"return_zoom":stage.zoom,"state":wilderness.new_state()}
+		"return_zoom":stage.zoom,"bandit_pool_v1":true,"state":wilderness.new_state()}
 	_enter_wilderness(encounter,"entry")
 
 func _enter_wilderness(encounter:Dictionary,arrival:String)->void:
@@ -779,8 +799,32 @@ func _show_tavern(_new_offers:=true) -> void:
 	# not silently replace candidates or conjure more wandering knights.
 	var bed := _button("Sleep   |   2 gold", _start_dialog_rest.bind(2,_show_tavern.bind(false)))
 	bed.disabled = inventory.gold < 2
+	if not bool(run.get("horse_owned",false)):
+		var horse:=_button("Horse   |   %d gold"%HorseDrive.PRICE,_buy_horse)
+		horse.disabled=inventory.gold<HorseDrive.PRICE
 	_button("Hire followers",_show_hire_menu)
 	_button("Back", resume_stage)
+
+# Tavern purchase is an ordinary saved run transaction. The horse is a
+# permanent travel mount, not an inventory stack, follower or food drain.
+func _buy_horse()->bool:
+	if surface_service!="tavern" or run.is_empty() or not stage is Travel or stage.mode not in ["town","village"]:return false
+	if bool(run.get("horse_owned",false)) or inventory.gold<HorseDrive.PRICE:return false
+	var was_present:=run.has("horse_owned")
+	var before:Variant=run.get("horse_owned",false)
+	inventory.gold-=HorseDrive.PRICE
+	run.horse_owned=true
+	if not checkpoint():
+		inventory.gold+=HorseDrive.PRICE
+		if was_present:run.horse_owned=before
+		else:run.erase("horse_owned")
+		run.inventory=Store.export_inventory(inventory)
+		inventory.changed.emit()
+		return false
+	stage.set_horse_owned(true)
+	inventory.changed.emit()
+	_show_tavern(false)
+	return true
 
 func _show_hire_menu()->void:
 	if not stage is Travel or stage.mode not in ["town","village"] or run.is_empty():return
@@ -1015,7 +1059,18 @@ func open_cache(cache: Dictionary, selected: String = "") -> bool:
 		if item == "gold":
 			inventory.award_gold(amount)
 		elif item=="torch":
-			for i in amount: inventory.add_to_backpack("torch")
+			# A bandit's partially burnt held torch is genuine equipment, not
+			# a fresh reserve. Respect the existing duplicate-item rule rather
+			# than creating full fuel from a nearly exhausted torch.
+			var remaining:float=float(cache.get("condition",{}).get("torch",1.))
+			if cache.get("sprite","")=="bandit" and remaining<1.:
+				if not inventory.acquisition_owns("torch"):
+					inventory.add_to_backpack("torch")
+					inventory.set_condition("torch",remaining,false)
+					amount-=1
+				if amount>0:inventory.award_gold(floori(float(Inventory.ITEMS.torch.price)*.5*remaining)*amount)
+			else:
+				for i in amount: inventory.add_to_backpack("torch")
 		elif Inventory.MATERIALS.has(item):
 			inventory.add_to_backpack(item,amount)
 			continue
@@ -1203,12 +1258,14 @@ func _commit_dialog_rest(cost:int,reopen:Callable)->void:
 	if not is_instance_valid(dialog_rest_fade) or dialog_rest_fade.color.a<.999 or run.is_empty(): return
 	var before:Dictionary={"minutes":run.minutes,"last_rest":run.last_rest,"hp":run.hp,"stamina":run.stamina,"inventory":run.inventory.duplicate(true)}
 	var gold_before:=inventory.gold
+	var burn_before:=_rest_burn_state()
 	var floor_before:Dictionary={}
 	if _in_floor(): floor_before={"hp":stage.hp,"stamina":stage.stamina,"stamina_cap":stage.stamina_cap}
 	inventory.gold-=cost
 	sleep_until_dawn()
 	var success:=checkpoint()
 	if success:
+		_finish_rest_burn_visuals()
 		_hide_panel()
 	else:
 		run.merge(before,true)
@@ -1218,6 +1275,7 @@ func _commit_dialog_rest(cost:int,reopen:Callable)->void:
 			stage.stamina=floor_before.stamina
 			stage.stamina_cap=floor_before.stamina_cap
 			stage._update_roof_daylight()
+		_restore_rest_burn(burn_before)
 		status=""
 		if reopen.is_valid(): reopen.call()
 		if is_instance_valid(dialog):
@@ -1252,13 +1310,45 @@ func _cancel_dialog_rest()->void:
 	dialog_rest_tween=null
 	dialog_rest_fade=null
 	dialog_rest_buttons.clear()
+# The rest commit skips hours while dungeon physics is paused. Capture
+# both ledgers (including missing keys on old saves) before modifying them.
+func _rest_burn_state()->Dictionary:
+	var saved:Dictionary={}
+	for key in ["burn_remaining","burn_tick"]:
+		if run.has(key):saved[key]=run[key]
+	var live:Dictionary={}
+	if _in_floor():live={"burn_remaining":stage.burn_remaining,"burn_tick":stage.burn_tick}
+	return {"saved":saved,"live":live}
+
+func _restore_rest_burn(before:Dictionary)->void:
+	for key in ["burn_remaining","burn_tick"]:run.erase(key)
+	run.merge(before.saved,true)
+	if _in_floor() and not before.live.is_empty():
+		stage.burn_remaining=before.live.burn_remaining
+		stage.burn_tick=before.live.burn_tick
+		stage._bind_dynamic_fire_lights()
+		stage.painting.queue_redraw()
+
+func _finish_rest_burn_visuals()->void:
+	# Decorative embers cannot survive the overnight time jump. Do this
+	# only following a successful save, not during the rollback path.
+	if _in_floor():
+		stage.painting.burn_visuals.states.erase(stage)
+		stage.painting.burn_visuals.sparks.clear()
+		stage.painting.queue_redraw()
+
 func sleep_until_dawn() -> void:
 	var next_dawn := Calendar.next_rest_morning(float(run.minutes))
 	run.minutes = next_dawn
 	run.last_rest = next_dawn
 	run.hp = 100
 	run.stamina = 100.
+	run.burn_remaining=0.
+	run.burn_tick=BurnStatus.PULSE_INTERVAL
 	if _in_floor():
+		BurnStatus.clear(stage)
+		stage._bind_dynamic_fire_lights()
+		stage.painting.queue_redraw()
 		stage.hp = 100
 		stage.stamina = 100.
 		stage.stamina_cap = 100.
@@ -1560,6 +1650,17 @@ func resume_stage() -> void:
 
 func equipment_allowed() -> bool:
 	return not run.is_empty() and not stage is Creator and (not suspended or surface_service in ["supplies","armorer"]) and run.hp > 0
+
+# EQ's explicitly saved preset uses the same durable run checkpoint as a
+# purchase. On failure roll back only the preset, not current EQ edits.
+func save_quick_loadout(index:int)->bool:
+	if run.is_empty() or run.hp<=0 or (_in_floor() and stage.hp<=0): return false
+	var previous:Dictionary=inventory.loadouts.duplicate(true)
+	if not inventory.save_loadout(index): return false
+	if checkpoint(): return true
+	inventory.loadouts=previous
+	run.inventory=Store.export_inventory(inventory)
+	return false
 
 func supplies() -> Dictionary:
 	return {"food": run.get("food", 0), "fuel": run.get("fuel", 0),"potion":run.get("potion",0)}

@@ -21,13 +21,16 @@ static func generate(encounter:Dictionary)->Dictionary:
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=seed_value
 	var kind:String="bandit" if terrain=="road" else ("wild beast" if terrain=="forest" else "cultist")
-	var sprite:String="cantor" if terrain=="plains" and rng.randf()<.6 else "penitent"
+	var sprite:String="bandit" if terrain=="road" and encounter.get("bandit_pool_v1",false) else ("cantor" if terrain=="plains" and rng.randf()<.6 else "penitent")
 	var result:Dictionary={"seed":seed_value,"terrain":terrain,"axis":axis,"bounds":BOUNDS,
 		"entry":entry,"exit":entry,"camp":Vector2(-9000,-9000),"rooms":[entry,center,foe_at],
 		"walls":[],"arches":[],"gates":[],"fixtures":[],"containers":[],"light_openings":[],
 		"doorways":[],"rocks":[],"breakables":[],"props":[],"trees":[],"environment":-1,
 		"theme":"Wilderness","enemies":[{"id":"foe_wilderness_%d"%seed_value,"position":foe_at,
 			"kind":kind,"sprite":sprite}]}
+	if sprite=="bandit":
+		result.enemies[0].bandit_seed=hash(Vector2i(seed_value,0x626e64))
+		result.enemies[0].bandit_depth=0
 	# Keep a navigable direct strip from the retreat point to the foe.
 	# Every obstacle is still a real obstacle off that strip.
 	var used:Array[Vector3]=[]

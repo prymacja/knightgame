@@ -13,6 +13,7 @@ const BUTTON:=Color("292a29")
 const SELECTED:=Color("423a2b")
 const HOVER:=Color("3a342a")
 const SLOT_QUANTITY_COLOR:=Color.WHITE
+const SLOT_QUANTITY_OUTLINE:=Color.BLACK
 const SLOT_QUANTITY_SIZE:=14
 
 # Shared right-aligned native baseline for every inventory and loot slot.
@@ -20,6 +21,16 @@ const SLOT_QUANTITY_SIZE:=14
 static func slot_quantity_origin(cell:Rect2,font:Font,words:String)->Vector2:
 	var width:=font.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,SLOT_QUANTITY_SIZE).x
 	return Vector2(floorf((cell.end.x-4.-width)/2.)*2.,floorf((cell.end.y-8.)/2.)*2.)
+
+# The quantity is still white and bottom-right. One native texel of black
+# around its full glyph perimeter keeps it legible over pale inventory art.
+static func draw_slot_quantity(target:CanvasItem,font:Font,position:Vector2,words:String)->void:
+	var at:=position.snapped(Vector2(2,2))
+	for y in range(-1,2):
+		for x in range(-1,2):
+			if x==0 and y==0:continue
+			target.draw_string(font,at+Vector2(x*2,y*2),words,HORIZONTAL_ALIGNMENT_LEFT,-1,SLOT_QUANTITY_SIZE,SLOT_QUANTITY_OUTLINE)
+	target.draw_string(font,at,words,HORIZONTAL_ALIGNMENT_LEFT,-1,SLOT_QUANTITY_SIZE,SLOT_QUANTITY_COLOR)
 
 static func window(padding:=4.)->StyleBoxTexture:
 	var box:=StyleBoxTexture.new()

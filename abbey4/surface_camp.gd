@@ -8,6 +8,7 @@ signal dungeon_anchor_requested(index: int)
 const Rig = preload("res://wardrobe.gd")
 const Torch = preload("res://torch_flame.gd")
 const CampFlame = preload("res://camp_flame.gd")
+const CampCauldron = preload("res://camp_cauldron.gd")
 const WildernessArt=preload("res://expedition/wilderness_art.gd")
 const Daylight=preload("res://roof_fissures.gd")
 const SurfaceParty=preload("res://surface_party.gd")
@@ -22,6 +23,9 @@ const FIRE_AT := Vector2i(88,62)
 # remains the same. Stagger rear and side rows so heads and feet fit the
 # 176x99 native frame, clear of the lower menu.
 const PARTY_FEET:=[Vector2i(52,45),Vector2i(112,75),Vector2i(35,73),Vector2i(88,43),Vector2i(159,47),Vector2i(69,75),Vector2i(18,44),Vector2i(146,75)]
+# Cooking guests keep the entire tripod projection and all three feet
+# clear of their standing silhouettes. Never change ordinary camp seating.
+const COOK_PARTY_FEET:=[Vector2i(52,45),Vector2i(134,88),Vector2i(35,82),Vector2i(138,45),Vector2i(159,47),Vector2i(55,89),Vector2i(18,44),Vector2i(160,88)]
 const PARCHMENT := Color("ded3bb")
 const LEGACY_NIGHT := [Color("1b211a"),Color("272d23"),Color("343829"),Color("414231")]
 const LEGACY_DAY := [Color("363c2c"),Color("454934"),Color("57563c"),Color("686247")]
@@ -473,8 +477,9 @@ func _prepare_party_layers()->void:
 	party_layers.clear()
 	var painter:=SurfaceParty.new()
 	var living:=party.filter(func(record):return float(record.get("hp",100.))>0.)
-	for i in mini(living.size(),PARTY_FEET.size()):
-		var feet:Vector2i=PARTY_FEET[i]
+	var formation:Array=COOK_PARTY_FEET if CampCauldron.has_cook(living) else PARTY_FEET
+	for i in mini(living.size(),formation.size()):
+		var feet:Vector2i=formation[i]
 		var direction:=Vector2(FIRE_AT-feet).normalized()
 		var art:=painter.pixels_for(living[i],"Idle",0,SurfaceParty.heading(direction),true)
 		if art.is_empty(): continue
@@ -493,6 +498,12 @@ func _composite_party(target:Image,minimum:int,maximum:int)->void:
 		if record.feet.y<minimum or record.feet.y>=maximum: continue
 		var image:Image=record.image
 		_composite(target,image,Rect2i(Vector2i.ZERO,image.get_size()),record.at)
+
+func _composite_cauldron(target:Image,piece:Dictionary,flame:=false)->void:
+	if piece.is_empty():return
+	var hour:=fposmod(minutes,1440.)/60.
+	var layer:Image=piece.fine if flame else CampCauldron.surface_layer(piece,hour>=6. and hour<18.)
+	_composite(target,layer,Rect2i(Vector2i.ZERO,layer.get_size()),(FIRE_AT+Vector2i(piece.offset))*2)
 
 func render_native_frame(clock:float)->Image:
 	if not party_cache_ready: _prepare_party_layers()
@@ -529,6 +540,10 @@ func render_native_frame(clock:float)->Image:
 		_composite(cached_base_scene,knight_image,used,(KNIGHT_AT-rig.ANCHOR)*2+used.position)
 		_composite_party(cached_base_scene,KNIGHT_AT.y,FIRE_AT.y)
 	var result:=cached_base_scene.duplicate() as Image
+	var cooking:=CampCauldron.has_cook(party)
+	if cooking:
+		_composite_cauldron(result,CampCauldron.rear())
+		_composite_cauldron(result,CampCauldron.back())
 	# Same native-pitch turbulent campfire as the dungeon, anchored
 	# precisely over the surface hearth. The scene uses double-size
 	# nearest pixels except for the fine heraldry readback.
@@ -539,10 +554,20 @@ func render_native_frame(clock:float)->Image:
 		flame_cells[region]=expanded
 	var layer:Image=flame_cells[region]
 	_composite(result,layer,Rect2i(Vector2i.ZERO,layer.get_size()),(FIRE_AT-CampFlame.HEARTH)*2)
+	if cooking:
+		_composite_cauldron(result,CampCauldron.body(clock))
+		_composite_cauldron(result,CampCauldron.front_flame(clock,seed_value),true)
 	for spark in CampFlame.sparks(clock,seed_value,FIRE_AT*2):
 		var pos:=Vector2i(spark.position/2.)*2
 		var tint:=spark_image.get_pixel(spark.tone,0)
 		var rect:=Rect2i(pos,Vector2i(2,2)).intersection(Rect2i(Vector2i.ZERO,result.get_size()))
 		if rect.has_area(): result.fill_rect(rect,tint)
-	_composite_party(result,FIRE_AT.y,999)
+	if cooking:
+		_composite_party(result,FIRE_AT.y,FIRE_AT.y+CampCauldron.RIGHT_FOOT.y)
+		_composite_cauldron(result,CampCauldron.near(true))
+		_composite_party(result,FIRE_AT.y+CampCauldron.RIGHT_FOOT.y,FIRE_AT.y+CampCauldron.LEFT_FOOT.y)
+		_composite_cauldron(result,CampCauldron.near(false))
+		_composite_party(result,FIRE_AT.y+CampCauldron.LEFT_FOOT.y,999)
+	else:
+		_composite_party(result,FIRE_AT.y,999)
 	return result

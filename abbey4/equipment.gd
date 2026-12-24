@@ -54,8 +54,7 @@ class ItemCell extends Panel:
 			draw_rect(bar,Color("44392e"))
 			draw_rect(Rect2(bar.position,Vector2(bar.size.x*condition_fraction,2)),Color("c2ab71") if condition_fraction>.35 else Color("ad6652"))
 		if quantity>0:
-			draw_string(get_theme_default_font(),quantity_origin(),str(quantity),
-				HORIZONTAL_ALIGNMENT_LEFT,-1,quantity_font_size(),MenuTheme.SLOT_QUANTITY_COLOR)
+			MenuTheme.draw_slot_quantity(self,get_theme_default_font(),quantity_origin(),str(quantity))
 
 	func quantity_origin() -> Vector2:
 		return MenuTheme.slot_quantity_origin(Rect2(Vector2.ZERO,size),get_theme_default_font(),str(quantity))
@@ -398,6 +397,16 @@ func _press_cell(event: InputEvent, cell: ItemCell) -> void:
 
 func _input(event: InputEvent) -> void:
 	if not visible:
+		return
+	var preset:=Gear.Loadouts.input_slot(event,true)
+	if preset>=0:
+		# EQ owns this chord even when read-only or a drag is active.
+		# Do not let a remapped number close EQ or trigger interaction.
+		var focus:=get_viewport().gui_get_focus_owner()
+		if not view_only and inventory!=null and not is_instance_valid(pressed_cell) and not focus is LineEdit and not focus is TextEdit:
+			if supply_actions.has("loadout_save"): supply_actions.loadout_save.call(preset)
+			else: inventory.save_loadout(preset)
+		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventMouseMotion or event is InputEventMouseButton:
 		pointer = event.position

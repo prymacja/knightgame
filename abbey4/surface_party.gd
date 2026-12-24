@@ -3,6 +3,7 @@ extends RefCounted
 # Surface actors use the leader's actually travelled polyline, rather than
 # a time-delayed target that cuts across corners or changes spacing with speed.
 const Male=preload("res://wardrobe.gd")
+const HorseDrive=preload("res://horse_drive.gd")
 const Female=preload("res://female_studio_rig.gd")
 const Elder=preload("res://elderly_studio_rig.gd")
 const MAX_PARTY:=8
@@ -14,6 +15,7 @@ var actors:Array[Dictionary]=[]
 var history:Array[Vector2]=[]
 var renderers:Dictionary={}
 var cursor:=0
+var lead_gap:=0.
 var last_build_count:=0
 
 static func heading(direction:Vector2)->int:
@@ -69,17 +71,17 @@ func reset(leader:Vector2,facing:Vector2,valid:Callable)->void:
 	for angle in [0.,PI/4.,-PI/4.,PI/2.,-PI/2.,3.*PI/4.,-3.*PI/4.,PI]:
 		var direction:=back.rotated(angle)
 		var tested:=0.
-		while tested<HISTORY_LENGTH and valid.call(leader+direction*(tested+PITCH)):
+		while tested<HISTORY_LENGTH+lead_gap and valid.call(leader+direction*(tested+PITCH)):
 			tested+=PITCH
 		if tested>farthest:
 			farthest=tested
 			best=direction
-		if farthest>=HISTORY_LENGTH: break
+		if farthest>=HISTORY_LENGTH+lead_gap: break
 	for distance in range(2,int(farthest)+1,2):
 		history.append(leader+best*distance)
 	for i in actors.size():
 		var actor:Dictionary=actors[i]
-		actor.position=_sample(SPACING*(i+1))
+		actor.position=_sample(lead_gap+SPACING*(i+1))
 		actor.heading=heading(-best)
 		actor.walking=false
 
@@ -103,13 +105,26 @@ func set_party(records:Array,leader:Vector2,facing:Vector2,valid:Callable)->void
 			existing.record=record.duplicate(true)
 			actors.append(existing)
 			continue
-		var at:=_sample(SPACING*(actors.size()+1))
-		var toward:=_sample(SPACING*actors.size())-at
+		var at:=_sample(lead_gap+SPACING*(actors.size()+1))
+		var toward:=_sample(lead_gap+SPACING*actors.size())-at
 		var actor:Dictionary={"record":record.duplicate(true),"position":at,"heading":heading(toward if toward!=Vector2.ZERO else facing),"walking":false,"phase":float(actors.size()%2),"cache":{},"pose":{}}
 		if not existing.is_empty(): actor.position=existing.position
 		actors.append(actor)
 		_prepare(actor,_key(actor))
 	cursor=0
+
+func _mounted_clear_target(at:Vector2,leader:Vector2,facing:Vector2,valid:Callable)->Vector2:
+	if lead_gap<=0. or HorseDrive.follower_clear(at,leader,facing):return at
+	# The trail can loop back on itself during a tight turn. Never place a
+	# following peasant into the mounted leader's visible forelegs or tail.
+	var best:=at
+	var cost:=INF
+	for offset in range(16):
+		var p:=leader+Vector2.from_angle(facing.angle()+PI+offset*TAU/16.)*(SPACING+lead_gap)
+		if not valid.call(p):continue
+		var distance:=at.distance_squared_to(p)
+		if distance<cost:best=p;cost=distance
+	return best
 
 func advance(leader:Vector2,facing:Vector2,delta:float,valid:Callable)->void:
 	if history.is_empty() or history[0].distance_to(leader)>SPACING*3.:
@@ -126,12 +141,12 @@ func advance(leader:Vector2,facing:Vector2,delta:float,valid:Callable)->void:
 		var length:=0.
 		for i in range(1,history.size()):
 			length+=history[i-1].distance_to(history[i])
-			if length>=HISTORY_LENGTH:
+			if length>=HISTORY_LENGTH+lead_gap:
 				history.resize(i+1)
 				break
 	for i in actors.size():
 		var actor:Dictionary=actors[i]
-		var at:=_sample(SPACING*(i+1))
+		var at:=_mounted_clear_target(_sample(lead_gap+SPACING*(i+1)),leader,facing,valid)
 		# Interpolation is along real leader movement. At the irregular
 		# outer border a rounded cell can be invalid; retain valid feet.
 		if not valid.call(at): at=actor.position

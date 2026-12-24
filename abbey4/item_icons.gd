@@ -24,6 +24,7 @@ const Heraldry = preload("res://heraldry.gd")
 const Garments = preload("res://garment_art.gd")
 const RoundShield = preload("res://round_shield_art.gd")
 const JewelryArt=preload("res://jewelry_art.gd")
+const HerbArt=preload("res://herb_art.gd")
 const WeaponArt=preload("res://pole_weapon_art.gd")
 var icons: Dictionary = {}
 
@@ -60,6 +61,9 @@ func icon(item: String,lantern_lit:=true) -> Texture2D:
 		return icons[item]
 	if JewelryArt.index_of(item)>=0:
 		if not icons.has(item):icons[item]=JewelryArt.icon(item)
+		return icons[item]
+	if HerbArt.index_of(item)>=0:
+		if not icons.has(item):icons[item]=HerbArt.icon(item)
 		return icons[item]
 	if item=="lantern" and not lantern_lit:
 		if not icons.has("lantern_unlit"): icons["lantern_unlit"]=_unlit_lantern_icon()

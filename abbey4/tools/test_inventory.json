@@ -101,6 +101,86 @@
         "World day-night audit:",
         "failures 0"
       ]
+    },
+    {
+      "script": "herb_icons_test.gd",
+      "gpu_only": false,
+      "reason": "Actual Equipment icon grid and white quantity glyph outline, with native RGB/alpha checks.",
+      "args": ["--preview"],
+      "expected": ["Botanical inventory audit: 305 checks; 0 failures"],
+      "timeout_seconds": 180
+    },
+    {
+      "script": "overnight_integration_test.gd",
+      "gpu_only": false,
+      "reason": "Real cross-feature expedition purchase, hire, mounted encounter, loadout, burn and persistence playtest.",
+      "args": ["--preview"],
+      "expected": ["Overnight integration audit: 34 checks, failures 0"],
+      "timeout_seconds": 300
+    },
+    {
+      "script": "loadout_test.gd",
+      "gpu_only": false,
+      "reason": "Actual keyboard and equipment rendering plus delayed combat switching, ownership, legacy overflow and saving.",
+      "args": ["--preview"],
+      "expected": ["Loadout audit: 160 checks, failures 0"],
+      "timeout_seconds": 300
+    },
+    {
+      "script": "bandit_enemy_test.gd",
+      "gpu_only": false,
+      "reason": "Headless directional character audit plus actual combat, gear drops, group tactics, lighting, saves and mounted road encounters in the renderer.",
+      "args": ["--runtime-only", "--skip-shape"],
+      "expected": ["Bandit audit: 68 checks, 0 failures"],
+      "timeout_seconds": 420
+    },
+    {
+      "script": "bandit_render_test.gd",
+      "gpu_only": true,
+      "reason": "Samples native actor pigment and material coverage directly from live eight-direction rendered attack/guard/idle/walk poses.",
+      "args": [],
+      "expected": ["Bandit GPU contact sheet audit: 97 checks, 0 failures"],
+      "timeout_seconds": 420
+    },
+    {
+      "script": "bandit_shadow_test.gd",
+      "gpu_only": false,
+      "reason": "Actor volume binding in headless mode and production finite light/shadow rays for the articulated human caster graphically.",
+      "args": [],
+      "expected": ["Bandit shadow GPU audit: 46 checks, 0 failures"],
+      "timeout_seconds": 300
+    },
+    {
+      "script": "camp_cauldron_test.gd",
+      "gpu_only": false,
+      "reason": "Actual camp overlays, eligibility, three iron ground-depth tags, full party sprite clearance and persistence.",
+      "args": ["--preview"],
+      "expected": ["Camp cauldron audit 35 checks, 0 failures"],
+      "timeout_seconds": 300
+    },
+    {
+      "script": "horse_test.gd",
+      "gpu_only": false,
+      "reason": "Actual Tavern, native directional rider/horse rendering, charge contact, dodge momentum, party spacing and persistence.",
+      "args": ["--preview"],
+      "expected": ["Horse: 43 checks, 0 failures"],
+      "timeout_seconds": 300
+    },
+    {
+      "script": "cynocephalus_studio_test.gd",
+      "gpu_only": false,
+      "reason": "Actual head selector and detached Studio rendering for all three body types, with eight-direction native checks.",
+      "args": [],
+      "expected": ["Cynocephalus Studio audit 21 checks, 0 failures"],
+      "timeout_seconds": 180
+    },
+    {
+      "script": "burn_enemy_tactics_test.gd",
+      "gpu_only": false,
+      "reason": "Actual dynamic light compared with stationary brazier, native fire and sparks, plus combat status and enemy navigation.",
+      "args": ["--preview"],
+      "expected": ["Burn and enemy tactics: 310 checks; failures 0"],
+      "timeout_seconds": 300
     }
   ],
   "headless_timeouts": [

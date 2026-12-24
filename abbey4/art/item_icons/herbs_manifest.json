@@ -1,0 +1,583 @@
+{
+  "native_size": 32,
+  "columns": 8,
+  "source": "alchemy/herb_powers_roguelike_V2.xlsx (All researched, Keep in Game?)",
+  "items": [
+    {
+      "id": "mugwort",
+      "label": "Mugwort",
+      "live": true,
+      "rect": [
+        0,
+        0,
+        32,
+        32
+      ],
+      "opaque_pixels": 369,
+      "sha256_rgba": "1ed8efad4fcae8b3dc63897222ced0ca6ec69c611da018c918561c087346e387",
+      "components": [
+        369
+      ]
+    },
+    {
+      "id": "betony",
+      "label": "Betony",
+      "live": true,
+      "rect": [
+        32,
+        0,
+        32,
+        32
+      ],
+      "opaque_pixels": 386,
+      "sha256_rgba": "c4536d5297245ff532dbc18f8ae001b54f05b39fb4c1fb51a86d985c6b23597e",
+      "components": [
+        386
+      ]
+    },
+    {
+      "id": "st_johns_wort",
+      "label": "St John's wort",
+      "live": true,
+      "rect": [
+        64,
+        0,
+        32,
+        32
+      ],
+      "opaque_pixels": 392,
+      "sha256_rgba": "41b6d8ccd9a6d8f384d86d3817f06545384aaed2bdfc5b5b980969a8c0857a89",
+      "components": [
+        392
+      ]
+    },
+    {
+      "id": "mandrake",
+      "label": "Mandrake root",
+      "live": true,
+      "rect": [
+        96,
+        0,
+        32,
+        32
+      ],
+      "opaque_pixels": 421,
+      "sha256_rgba": "6d5caf40a1b6988721460521f2a3859704b2d03630fadfd541b43bd76202fb51",
+      "components": [
+        421
+      ]
+    },
+    {
+      "id": "dwarf_elder",
+      "label": "Dwarf elder",
+      "live": true,
+      "rect": [
+        128,
+        0,
+        32,
+        32
+      ],
+      "opaque_pixels": 369,
+      "sha256_rgba": "02ef5650c573b012d592d42585fd7ec5f0236899a74a72f7aa74513a600c46a4",
+      "components": [
+        369
+      ]
+    },
+    {
+      "id": "vervain",
+      "label": "Vervain",
+      "live": true,
+      "rect": [
+        160,
+        0,
+        32,
+        32
+      ],
+      "opaque_pixels": 271,
+      "sha256_rgba": "d98c5a5a1e24e954aa7f21e305a4b01af924752230f177d7d0cd7bdb26a108ab",
+      "components": [
+        271
+      ]
+    },
+    {
+      "id": "valerian",
+      "label": "Valerian",
+      "live": true,
+      "rect": [
+        192,
+        0,
+        32,
+        32
+      ],
+      "opaque_pixels": 408,
+      "sha256_rgba": "e45ffeb57be97134e6d82c4e038267ebad0e8cfeff8079887f1bfb66ff065bcb",
+      "components": [
+        408
+      ]
+    },
+    {
+      "id": "hounds_tongue",
+      "label": "Hound's-tongue",
+      "live": true,
+      "rect": [
+        224,
+        0,
+        32,
+        32
+      ],
+      "opaque_pixels": 412,
+      "sha256_rgba": "ecaf92a3c82f6970cdaeba80ff7732621302f16db19bb063f9949af154010e00",
+      "components": [
+        412
+      ]
+    },
+    {
+      "id": "henbane",
+      "label": "Henbane",
+      "live": true,
+      "rect": [
+        0,
+        32,
+        32,
+        32
+      ],
+      "opaque_pixels": 383,
+      "sha256_rgba": "50b40a185007159c37f310ecd631af122c7c904c99798fc63ce1c836eb669457",
+      "components": [
+        383
+      ]
+    },
+    {
+      "id": "centaury",
+      "label": "Centaury",
+      "live": true,
+      "rect": [
+        32,
+        32,
+        32,
+        32
+      ],
+      "opaque_pixels": 358,
+      "sha256_rgba": "c4c1c0750784fb34aba5fda12e57099598f0e1bbacd957956ea20cb2f07bf804",
+      "components": [
+        358
+      ]
+    },
+    {
+      "id": "tinder_fungus",
+      "label": "Tinder fungus",
+      "live": true,
+      "rect": [
+        64,
+        32,
+        32,
+        32
+      ],
+      "opaque_pixels": 515,
+      "sha256_rgba": "1165a4c47adeb956f65ab2fa4c49bb3043e1e2b61e4f012f8c797b03890cafdc",
+      "components": [
+        515
+      ]
+    },
+    {
+      "id": "tree_fungus",
+      "label": "Tree fungus",
+      "live": true,
+      "rect": [
+        96,
+        32,
+        32,
+        32
+      ],
+      "opaque_pixels": 487,
+      "sha256_rgba": "b29e7376e41fdd6307f2b9d9edcff7dc3c79aaa41e22510103cfbf99fdc90bcc",
+      "components": [
+        487
+      ]
+    },
+    {
+      "id": "periwinkle",
+      "label": "Periwinkle",
+      "live": false,
+      "rect": [
+        128,
+        32,
+        32,
+        32
+      ],
+      "opaque_pixels": 368,
+      "sha256_rgba": "87d890b13a1459bdeb55898e638bb2b2eb077b4d9ca6e4273c61fefafc462acc",
+      "components": [
+        368
+      ]
+    },
+    {
+      "id": "nettle",
+      "label": "Nettle",
+      "live": false,
+      "rect": [
+        160,
+        32,
+        32,
+        32
+      ],
+      "opaque_pixels": 421,
+      "sha256_rgba": "e8e9efb2fb2b0f3dc95f4711df666bf4be4b3b5acfb669228544c67c252df25c",
+      "components": [
+        421
+      ]
+    },
+    {
+      "id": "plantain",
+      "label": "Plantain",
+      "live": false,
+      "rect": [
+        192,
+        32,
+        32,
+        32
+      ],
+      "opaque_pixels": 446,
+      "sha256_rgba": "b398cac8f94c1516d2e3b3570bb819cf080da6eca553373a863f9512e28fdc33",
+      "components": [
+        446
+      ]
+    },
+    {
+      "id": "helenium",
+      "label": "Helenium",
+      "live": false,
+      "rect": [
+        224,
+        32,
+        32,
+        32
+      ],
+      "opaque_pixels": 394,
+      "sha256_rgba": "86700067c2c139d77afd9b2d9ba637866ecd0715361a1e677d2e580896112f9b",
+      "components": [
+        394
+      ]
+    },
+    {
+      "id": "peony",
+      "label": "Peony",
+      "live": false,
+      "rect": [
+        0,
+        64,
+        32,
+        32
+      ],
+      "opaque_pixels": 365,
+      "sha256_rgba": "c9784553e93c0acaa695e8ff7f9eea9ab9af9f4ac3ed4489ad6bc57ee0b7b27a",
+      "components": [
+        365
+      ]
+    },
+    {
+      "id": "celandine",
+      "label": "Celandine",
+      "live": false,
+      "rect": [
+        32,
+        64,
+        32,
+        32
+      ],
+      "opaque_pixels": 350,
+      "sha256_rgba": "27c9d8b7d48b7a7909bf77844da6b5effa56b6623172087cfd67d0a46f890ec7",
+      "components": [
+        350
+      ]
+    },
+    {
+      "id": "marigold_heliotrope",
+      "label": "Marigold / heliotrope",
+      "live": false,
+      "rect": [
+        64,
+        64,
+        32,
+        32
+      ],
+      "opaque_pixels": 425,
+      "sha256_rgba": "aef504e220e105ca6b2aeb40ef8b3c3928709a9048800cfbca639b02e8cdccdb",
+      "components": [
+        425
+      ]
+    },
+    {
+      "id": "wild_teasel",
+      "label": "Wild teasel",
+      "live": false,
+      "rect": [
+        96,
+        64,
+        32,
+        32
+      ],
+      "opaque_pixels": 318,
+      "sha256_rgba": "c73bb22bd4a6f64bf6bb01b4e1bcc923bedadecda84f61a2a579ee0dabb88103",
+      "components": [
+        318
+      ]
+    },
+    {
+      "id": "mistletoe",
+      "label": "Mistletoe",
+      "live": false,
+      "rect": [
+        128,
+        64,
+        32,
+        32
+      ],
+      "opaque_pixels": 368,
+      "sha256_rgba": "0d65ab6bf804ce68126f5661df7faad2842b56e7ba2722d0059095c849247d4b",
+      "components": [
+        368
+      ]
+    },
+    {
+      "id": "calamint_pennyroyal",
+      "label": "Calamint / pennyroyal",
+      "live": false,
+      "rect": [
+        160,
+        64,
+        32,
+        32
+      ],
+      "opaque_pixels": 326,
+      "sha256_rgba": "fb011a59208a4ec2531e4c7a2d35cb70ab65bcb6b181fc79d1cbfc979e8f8c8a",
+      "components": [
+        326
+      ]
+    },
+    {
+      "id": "balm_smallage",
+      "label": "Balm / smallage",
+      "live": false,
+      "rect": [
+        192,
+        64,
+        32,
+        32
+      ],
+      "opaque_pixels": 467,
+      "sha256_rgba": "a05842d21243074dc1319f3d424efab3d0f5556f82f0b0934416d201200291b1",
+      "components": [
+        467
+      ]
+    },
+    {
+      "id": "lily",
+      "label": "Lily",
+      "live": false,
+      "rect": [
+        224,
+        64,
+        32,
+        32
+      ],
+      "opaque_pixels": 304,
+      "sha256_rgba": "05474cf47d8af774da144b0f19e17f1efbeea7dc7682e07c30c42c06c6f1b19d",
+      "components": [
+        304
+      ]
+    },
+    {
+      "id": "rose",
+      "label": "Rose",
+      "live": false,
+      "rect": [
+        0,
+        96,
+        32,
+        32
+      ],
+      "opaque_pixels": 331,
+      "sha256_rgba": "fd8385bbf6c20a94c34b42b2cbdbd86276aaa6407d73e13f874e710b1e8b1b2b",
+      "components": [
+        331
+      ]
+    },
+    {
+      "id": "comfrey",
+      "label": "Comfrey",
+      "live": false,
+      "rect": [
+        32,
+        96,
+        32,
+        32
+      ],
+      "opaque_pixels": 450,
+      "sha256_rgba": "6d3cc09d9e8a426dc1a3e7b77056ac6e382209d13c2e5ce74d36ae5e34e8d946",
+      "components": [
+        450
+      ]
+    },
+    {
+      "id": "radish",
+      "label": "Radish",
+      "live": false,
+      "rect": [
+        64,
+        96,
+        32,
+        32
+      ],
+      "opaque_pixels": 383,
+      "sha256_rgba": "7d12f319bcd63ce66fc893c4a55d2088a873b783686ef6dd3a95f0136e94345f",
+      "components": [
+        383
+      ]
+    },
+    {
+      "id": "ricinus",
+      "label": "Ricinus / castor",
+      "live": false,
+      "rect": [
+        96,
+        96,
+        32,
+        32
+      ],
+      "opaque_pixels": 350,
+      "sha256_rgba": "29867231b016d2d1c9af4cbfa3107b3f100037c0325280e7deca780d9149a88c",
+      "components": [
+        350
+      ]
+    },
+    {
+      "id": "wolfsbane",
+      "label": "Wolfsbane",
+      "live": false,
+      "rect": [
+        128,
+        96,
+        32,
+        32
+      ],
+      "opaque_pixels": 277,
+      "sha256_rgba": "591b2185876eeae5f5de3848e47c1c9ac32663f0ecaea20f7175cb30977e8864",
+      "components": [
+        277
+      ]
+    },
+    {
+      "id": "hellebore",
+      "label": "Hellebore",
+      "live": false,
+      "rect": [
+        160,
+        96,
+        32,
+        32
+      ],
+      "opaque_pixels": 330,
+      "sha256_rgba": "b400cdd5816503a3421283b63cc26a16f129462af1c6467ddaf4c7bc9342d1ff",
+      "components": [
+        330
+      ]
+    },
+    {
+      "id": "rue",
+      "label": "Rue",
+      "live": false,
+      "rect": [
+        192,
+        96,
+        32,
+        32
+      ],
+      "opaque_pixels": 302,
+      "sha256_rgba": "9a93827a4556c7ee1643d60b9541adb742b27b1adcafb459c02413e61267786f",
+      "components": [
+        302
+      ]
+    },
+    {
+      "id": "cyclamen",
+      "label": "Cyclamen",
+      "live": false,
+      "rect": [
+        224,
+        96,
+        32,
+        32
+      ],
+      "opaque_pixels": 382,
+      "sha256_rgba": "bf407f8fc3881a98a985c65418852df13c1dab6617ce650d91b0fbd42c146343",
+      "components": [
+        382
+      ]
+    },
+    {
+      "id": "rowan",
+      "label": "Rowan",
+      "live": false,
+      "rect": [
+        0,
+        128,
+        32,
+        32
+      ],
+      "opaque_pixels": 319,
+      "sha256_rgba": "4133506e77c3d71d209e06eec08c5fc98e0c6a03ecf11a571e18177c7986e55c",
+      "components": [
+        319
+      ]
+    },
+    {
+      "id": "ash",
+      "label": "Ash",
+      "live": false,
+      "rect": [
+        32,
+        128,
+        32,
+        32
+      ],
+      "opaque_pixels": 312,
+      "sha256_rgba": "e120297eda5faaacc4af481db1098f176ee72334a492b42262cdf399a14f4e25",
+      "components": [
+        312
+      ]
+    },
+    {
+      "id": "hazel",
+      "label": "Hazel",
+      "live": false,
+      "rect": [
+        64,
+        128,
+        32,
+        32
+      ],
+      "opaque_pixels": 428,
+      "sha256_rgba": "210868804ee886a205a7066b4269a04397d80efb9c0e79c2fde021a82d8eed1b",
+      "components": [
+        428
+      ]
+    },
+    {
+      "id": "yew",
+      "label": "Yew",
+      "live": false,
+      "rect": [
+        96,
+        128,
+        32,
+        32
+      ],
+      "opaque_pixels": 193,
+      "sha256_rgba": "8960387eaf33c72867ea86e7d85ca7f603b73acb084a6e0138d23f711f97a105",
+      "components": [
+        193
+      ]
+    }
+  ]
+}

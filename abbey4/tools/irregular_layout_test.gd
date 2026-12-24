@@ -173,6 +173,7 @@ func run()->void:
 	# Explicitly select the legacy gated variant, then destroy and reload it.
 	var prior_state:Dictionary=demo._state(2)
 	prior_state.erase("open_cells_v1")
+	prior_state.erase("bandit_pool_v1")
 	demo._enter_floor(2)
 	await process_frame
 	stage=demo.stage
@@ -193,11 +194,12 @@ func run()->void:
 	stage.set_physics_process(false)
 	check(stage.plan==prior_plan and stage.floor_state.broken.has(prior_bars[0].id) and not stage.prop_active(prior_bars[0]),"Old visited irregular save regenerates exact layout and destroyed gate ID")
 	check(demo.plan_cache.obtain(2)==L.generate(42,2,true,false,true,true,true,false),"Cache selects pre-version gated layout explicitly")
-	check(demo.plan_cache.obtain(0)==L.generate(42,0,true,false,true,true,true,true),"Cache keeps newer open floor separate from old gated floor")
+	check(demo.plan_cache.obtain(0)==L.generate(42,0,true,false,true,true,true,true,true),"Cache keeps newer open floor separate from old gated floor")
 	# Pre-version floor state must retain exact historic rooms and IDs.
 	var legacy:=L.generate(42,1,true,false,true,true)
 	var old_state:Dictionary=demo._state(1)
 	old_state.erase("irregular_v1")
+	old_state.erase("bandit_pool_v1")
 	demo._enter_floor(1)
 	await process_frame
 	stage=demo.stage

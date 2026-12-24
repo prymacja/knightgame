@@ -2,6 +2,7 @@ extends "res://iron_rig.gd"
 
 const Heraldry = preload("res://heraldry.gd")
 const GarmentArt = preload("res://garment_art.gd")
+const CynocephalusArt=preload("res://cynocephalus_art.gd")
 const JewelryArt=preload("res://jewelry_art.gd")
 const NaturalCloth = preload("res://natural_cloth.gd")
 const SKIN := [Color("c19d81"),Color("986747"),Color("644334")]
@@ -121,6 +122,8 @@ var cached_reflection:=false
 # existing memory budget even when wandering NPCs alternate handedness.
 var alternate_sheets:Dictionary={}
 
+var mounted_heading:=-1 # -1 is the ordinary on-foot pose
+var mount_stirrups:=PackedVector2Array() # exact baked native offsets relative to rider anchor
 var look := DEFAULT.duplicate()
 var art: ImageTexture
 var spec: ImageTexture
@@ -410,16 +413,16 @@ func visible_chest() -> String:
 	return ""
 
 func has_coif() -> bool:
-	return look.coif_layer=="coif" or look.head=="coif"
+	return not CynocephalusArt.active(look) and (look.coif_layer=="coif" or look.head=="coif")
 
 func has_cap() -> bool:
-	return look.hood=="cap" or look.head=="cap"
+	return not CynocephalusArt.active(look) and (look.hood=="cap" or look.head=="cap")
 
 func has_hood_cape() -> bool:
-	return look.hood in ["hood_up","hood_down"] and not has_cap()
+	return not CynocephalusArt.active(look) and look.hood in ["hood_up","hood_down"] and not has_cap()
 
 func top_head() -> String:
-	return look.head if look.head in ["helmet","reinforced_helm","nasal","mitre"] else ""
+	return look.head if not CynocephalusArt.active(look) and look.head in ["helmet","reinforced_helm","nasal","mitre"] else ""
 
 func equip(body: Dictionary,accessories: Array = []) -> void:
 	lantern_mounted="lantern" in accessories
@@ -485,7 +488,7 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 		crest_revision.append(record.dye)
 	var appearance:=var_to_bytes(look)
 	var palette:=var_to_bytes([colors,metal])
-	var state := [clip,frame,heading,appearance,next_flame,sword_tatter_percent,lantern_lit,lantern_mounted,charged_mace,directed,final_settle,legacy_normal_shading,crest_revision,palette,share_parts]
+	var state := [clip,frame,heading,appearance,next_flame,sword_tatter_percent,lantern_lit,lantern_mounted,charged_mace,directed,final_settle,legacy_normal_shading,crest_revision,palette,share_parts,mounted_heading,mount_stirrups]
 	if state==last:
 		if build_charge_wake and charge_wake_deferred: _finish_charge_wake()
 		return false
@@ -720,7 +723,7 @@ func part(name: String,draw: Callable,color := Color.WHITE,cloth := false,shield
 		surface.fill(Color.TRANSPARENT)
 		dye=color
 		fabric=cloth
-		skin_layer=name in ["body","legs"]
+		skin_layer=name in ["body","legs"] or name.begins_with("ride bare") or name.begins_with("ride outer bare")
 		stamps={}
 		draw.call()
 		skin_layer=false
@@ -836,7 +839,42 @@ func ease_legs()->void:
 		stroke(ankle+Vector2(ease_light_x(),0),toe,"m" if not far else "t")
 		pixel(toe,"t")
 
+func _mounted_axis()->Vector2:
+	var axis:=Vector2.from_angle(mounted_heading*TAU/8.)
+	if mirror:axis.x*=-1.
+	return axis
+
+func ride_legs(front_only:=false)->void:
+	# Read the exact stirrup projections of the baked 3D saddle. The legs
+	# remain anchored to those irons even while the rider aims independently.
+	var axis:=_mounted_axis()
+	var fore:=axis*Vector2(1.,.51)
+	var across:=Vector2(-axis.y,axis.x)*Vector2(1.,.51)
+	var feet:=mount_stirrups.duplicate()
+	if feet.size()!=2:
+		feet=PackedVector2Array([Vector2(0,-6.)+fore*1.7-across*7.,Vector2(0,-6.)+fore*1.7+across*7.])
+	elif mirror:
+		feet[0]=Vector2(-feet[0].x,feet[0].y)
+		feet[1]=Vector2(-feet[1].x,feet[1].y)
+	var middle:Vector2=(feet[0]+feet[1])*.5
+	var near:=0 if feet[0].y>feet[1].y else 1
+	for index in [1-near,near]:
+		var far:bool=index!=near and absf(axis.x)>.6
+		if far:continue # the barrel hides the far calf in side and diagonal poses
+		var ankle:Vector2=feet[index]-Vector2(0,1.)
+		var spread:Vector2=ankle-middle
+		var hip:Vector2=j.hip+spread*.39
+		var knee:Vector2=hip.lerp(ankle,.60)+fore*3.1+spread*.25
+		var toe:Vector2=ankle+fore*2.15+Vector2.DOWN*1.2
+		if not front_only:limb(hip,knee,far)
+		else:knee=knee.lerp(ankle,.18)
+		limb(knee,ankle,far)
+		stroke(ankle,toe,"t",2)
+		stroke(ankle+Vector2.LEFT,toe,"m" if not far else "s")
 func legs() -> void:
+	if mounted_heading>=0:
+		ride_legs()
+		return
 	if j.clip=="AtEase":
 		ease_legs()
 		return
@@ -931,6 +969,10 @@ func coat(kind: String) -> void:
 				var seam:=roundi(j.fore.x*w)
 				if j.fore.y>.3 and absi(x-seam)<=(y-15)/3: continue
 			var p: Vector2=j.torso+Vector2(x,y-4)
+			if mounted_heading>=0 and y>=12:
+				# Lower cloth folds over a bent thigh rather than standing straight.
+				var axis:=_mounted_axis()
+				p+=Vector2(axis.x*.36,-.31+axis.y*.13)*(y-12.)
 			if j.get("rest",false) and y>=10:
 				p+=(Vector2(0.,-(y-10)*(.65 if j.seated else .35))+Vector2(j.ground_fore)*(y-10)*.45)*float(j.rest_t)
 			var tone:=clampi(5-absi(x+1)/2-int(y>7)-int(x==w)-int(y==0),1,6)
@@ -1027,6 +1069,9 @@ func ease_nasal(n:Vector2,flip:int,rear:bool,profile:bool)->void:
 		pixel(n+Vector2(ease_light_x(),0),"t")
 
 func head() -> void:
+	if CynocephalusArt.active(look):
+		part("cynocephalus head",func():CynocephalusArt.paint(sheet,surface,origin,j.neck,j.fore,mirror))
+		return
 	var n: Vector2=j.neck
 	var flip: int=j.flip
 	var rear: bool=j.fore.y<-.5
@@ -2784,7 +2829,12 @@ func dress(joints: Dictionary) -> void:
 		part("rear bowl"+secondary+nw_variant,func():held(secondary,j.shield,j.blade,true),Color.WHITE,false,true)
 		depth_layer=BODY_LAYER
 	elif not front_l: arm(-1,false,plate)
-	if plate: part("greaves",legs,steel)
+	if mounted_heading>=0:
+		var mount_key:=str(mounted_heading)+str(mount_stirrups)
+		if plate:part("ride greaves"+mount_key,legs,steel)
+		elif look.tunic:part("ride boots"+mount_key,legs,Color("754e36"),true)
+		else:part("ride bare"+mount_key,legs,skin,true)
+	elif plate: part("greaves",legs,steel)
 	elif look.tunic: part("boots",legs,Color("754e36"),true)
 	else: part("legs",legs,skin,true)
 	var bare: bool=not plate and not look.tunic and visible_chest()=="" and not look.surcoat
@@ -2797,11 +2847,11 @@ func dress(joints: Dictionary) -> void:
 	if look.tunic:
 		if GarmentArt.special(garment_id()):
 			part("garment body "+garment_id(),func():GarmentArt.body(sheet,surface,origin,j,garment_id()))
-		else: part("tunic",func():coat("tunic"),look.cloth,true)
+		else: part("tunic"+("#ride"+str(mounted_heading) if mounted_heading>=0 else ""),func():coat("tunic"),look.cloth,true)
 	if has_padding():
-		part("quilt stack "+str(has_mail()),func():coat("gambeson"),look.padding,true)
+		part("quilt stack "+str(has_mail())+("#ride"+str(mounted_heading) if mounted_heading>=0 else ""),func():coat("gambeson"),look.padding,true)
 	if has_mail():
-		part("mail stack "+str(plate),func():coat("mail"))
+		part("mail stack "+str(plate)+("#ride"+str(mounted_heading) if mounted_heading>=0 else ""),func():coat("mail"))
 	if plate:
 		part("plate",func():
 			if j.clip=="AtEase":ease_plate()
@@ -2813,8 +2863,13 @@ func dress(joints: Dictionary) -> void:
 		if not plate:
 			if front_r: arm(1,true,false,true)
 			if front_l: arm(-1,true,false,true)
-		part("surcoat"+("plain" if look.get("plain_surcoat",false) else look.crest)+str(mirror),func():coat("surcoat"),surcoat_dye(),true)
+		part("surcoat"+("plain" if look.get("plain_surcoat",false) else look.crest)+str(mirror)+("#ride"+str(mounted_heading) if mounted_heading>=0 else ""),func():coat("surcoat"),surcoat_dye(),true)
 	if not bare and (not plate or look.surcoat) and (not GarmentArt.special(garment_id()) or look.surcoat or visible_chest()!=""): part("belt",belt)
+	if mounted_heading>=0:
+		var outer_key:=str(mounted_heading)+str(mount_stirrups)
+		if plate:part("ride outer greaves"+outer_key,func():ride_legs(true),steel)
+		elif look.tunic:part("ride outer boots"+outer_key,func():ride_legs(true),Color("754e36"),true)
+		else:part("ride outer bare"+outer_key,func():ride_legs(true),skin,true)
 	draw_cross_pendant()
 	if has_hood_cape():
 		part("hood cape "+look.hood+look.hood_color.to_html()+str(plate),func():GarmentArt.hood_cape(sheet,surface,origin,j,look.hood_color,look.hood=="hood_down",plate))

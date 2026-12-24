@@ -58,4 +58,9 @@ jobs:
             ${{ runner.temp }}/knight-hud-*.png
             ${{ runner.temp }}/knight-world-*.png
             ${{ runner.temp }}/knightgame-wilderness/*.png
+            ${{ runner.temp }}/knightgame-bandits/*.png
+            ${{ runner.temp }}/knightgame-cauldron/*.png
+            ${{ runner.temp }}/overnight-integration/*.png
+            ${{ runner.temp }}/cynocephalus-*.png
+            abbey4/.godot/burning-*-game.png
           if-no-files-found: ignore
