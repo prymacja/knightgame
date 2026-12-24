@@ -107,6 +107,9 @@ func run()->void:
 	demo._start_surface_camp()
 	var camp=demo.surface_camp
 	check(is_instance_valid(camp) and await settled(camp),"Actual world camp enters and renders")
+	var panel_rect:Rect2=camp.menu.get_child(0).get_global_rect()
+	var pitch:Vector2=camp.size/Vector2(camp.NATIVE*2)
+	check(camp.party_layers.size()==2 and camp.party_layers.all(func(actor):return not panel_rect.intersects(Rect2(camp.global_position+Vector2(actor.at)*pitch,Vector2(actor.image.get_size())*pitch))),"All visible seated followers clear the actual player camp menu")
 	await shot("camp-actions-clean")
 	check(press(camp,"Sleep") and not camp.transitioning and camp.message.text=="You're not tired yet","Daytime refusal is local, with no blackout or clock jump")
 	await frames()

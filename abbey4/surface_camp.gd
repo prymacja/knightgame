@@ -19,13 +19,18 @@ const CampRules=preload("res://expedition/camp_rules.gd")
 const Roster=preload("res://expedition/follower_roster.gd")
 const EquipmentView=preload("res://equipment.gd")
 const MenuTheme=preload("res://menu_theme.gd")
-const NATIVE := Vector2i(176,99)
-const KNIGHT_AT := Vector2i(122,38)
+# Preserve the audited 176x99 native seating layout exactly, but widen
+# the camera to a 16:9 clearing so the full silhouettes finish above the
+# fixed bottom menu instead of putting foreground feet behind its trim.
+# Only native grass is added; no actor, prop or flame changes pixel size.
+const NATIVE := Vector2i(240,135)
+const SEAT_ORIGIN := Vector2i(32,0)
+const SEAT_BOUNDS := Rect2i(SEAT_ORIGIN*2,Vector2i(176,99)*2)
+const KNIGHT_AT := Vector2i(122,38)+SEAT_ORIGIN
 const KNIGHT_HEADING:=3 # south-west, toward the hearth
-const FIRE_AT := Vector2i(88,62)
-# Distinct foot anchors around the hearth; the existing upper-right player
-# remains the same. Stagger rear and side rows so heads and feet fit the
-# 176x99 native frame, clear of the lower menu.
+const FIRE_AT := Vector2i(88,62)+SEAT_ORIGIN
+# Distinct relative foot anchors in the original seating area. Stagger
+# rear and side rows; the camera widens without moving the seating ring.
 const PARTY_FEET:=[Vector2i(52,45),Vector2i(112,75),Vector2i(35,73),Vector2i(88,43),Vector2i(159,47),Vector2i(69,75),Vector2i(18,44),Vector2i(146,75)]
 # Cooking guests keep the entire tripod projection and all three feet
 # clear of their seated silhouettes.
@@ -781,7 +786,7 @@ func _prepare_party_layers()->void:
 		for a in 16:
 			offsets.append(Vector2i((Vector2.from_angle(a*TAU/16.)*radius).round()))
 	for i in mini(living.size(),formation.size()):
-		var target:Vector2i=formation[i]
+		var target:Vector2i=formation[i]+SEAT_ORIGIN
 		var poses:Dictionary={}
 		var chosen:Dictionary={}
 		var selected:Dictionary={}
@@ -796,7 +801,7 @@ func _prepare_party_layers()->void:
 				art.crop=art.image.get_region(art.used)
 				poses[heading]=art
 			var test:=_seat_record(feet,poses[heading])
-			if not Rect2i(Vector2i.ZERO,NATIVE*2).encloses(Rect2i(test.at,test.image.get_size())):continue
+			if not SEAT_BOUNDS.encloses(Rect2i(test.at,test.image.get_size())):continue
 			if blocked.any(func(other):return _seats_overlap(test,other)):continue
 			chosen=test
 			selected=poses[heading]

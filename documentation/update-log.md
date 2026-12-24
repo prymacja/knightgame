@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T14:48:03+01:00
+
+Visual integrated camp audit found foreground seated followers obscured by the enlarged action menu. Widened the complete scene uniformly from 176×99 to 240×135 native pixels with the old seating bounds, player and hearth translated together, keeping all relative anchors and opaque sprite collision checks intact. Extra native grass now leaves the actual camp panel below every seated follower. Verified all nine figures clear the visible menu with zero actor/rod overlaps, 30/30 headless and 38/38 Compatibility cauldron checks; 25/25 surface party, surface travel zero failures and 66/66 headless camp-action checks. Inspected full-party, one-companion day and midnight actual game screenshots; no asset was individually rescaled.
+
+Affected paths: abbey4/surface_camp.gd, tools/camp_actions_test.gd, camp_cauldron_test.gd, surface_travel_test.gd; documentation/world-travel-camp.md.
+
 ## 2026-12-24T14:44:22+01:00
 
 Integrated camp modal audit: physical Escape now backs out the top camp overlay even if the Pause binding is remapped, and Equipment toggles only the camp-local EQ selector. The Heal target submenu returns to Follower actions instead of skipping its parent. Active blackouts ignore Escape. Real key input and all actual camp operations passed 65/65 headless and graphical Compatibility checks, preserving the exact previous world point.

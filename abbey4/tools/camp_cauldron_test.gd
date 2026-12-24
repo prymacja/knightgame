@@ -227,6 +227,15 @@ func _test()->void:
 	print("Full field camp: ",touching," fine texels of overlap between all eight visitors and seated knight")
 	check(touching==0,"All full-party actor silhouettes, including the seated knight, remain mutually separate")
 	camp.scene_art.update(full_image)
+	# Check the actual bottom panel's screen footprint as well as actor and
+	# tripod masks. The widened clearing should expose every seated visitor.
+	camp.menu.show()
+	await process_frame
+	var panel_rect:Rect2=camp.menu.get_child(0).get_global_rect()
+	var pitch:Vector2=camp.size/Vector2(Surface.NATIVE*2)
+	check(all_people.all(func(actor):return not panel_rect.intersects(Rect2(camp.global_position+Vector2(actor.at)*pitch,Vector2(actor.image.get_size())*pitch))),"All eight visitors and player clear the real visible camp menu")
+	await _capture("cauldron-field-full-party-menu.png")
+	camp.menu.hide()
 	await _capture("cauldron-field-full-party.png")
 	camp.party=bare_party
 	camp.party_cache_ready=false

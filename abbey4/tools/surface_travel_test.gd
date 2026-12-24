@@ -134,7 +134,7 @@ func _test()->void:
 	check(demo.run.minutes==stopped and demo.stage==world and demo.stage.player==at,"Camp keeps the stage, clock and position frozen")
 	var frame:Image=camp.render_native_frame(0.35)
 	check(camp.surface_pose_amount>=.999 and camp.rig.j.clip in ["Sit","SitDown"] and camp.rig.primary.is_empty() and camp.rig.secondary.is_empty() and camp.rig.torch_cores.is_empty(),"Actual field camp renderer settles seated with no held flame")
-	check(camp.NATIVE==Vector2i(176,99) and camp.KNIGHT_AT.x>camp.FIRE_AT.x and camp.KNIGHT_AT.y<camp.FIRE_AT.y and int(camp.rig.j.side)==camp.KNIGHT_HEADING*2 and camp.KNIGHT_HEADING==3 and camp.title_label.text.is_empty() and not camp.title_label.visible and not camp.menu.find_children("*","Label",true,false).any(func(label:Label):return label.visible and not label.text.is_empty()),"Field camp frames a wider native clearing with knight northeast facing SW and no title or flavor text")
+	check(camp.NATIVE==Vector2i(240,135) and camp.SEAT_BOUNDS.size==Vector2i(176,99)*2 and camp.KNIGHT_AT.x>camp.FIRE_AT.x and camp.KNIGHT_AT.y<camp.FIRE_AT.y and int(camp.rig.j.side)==camp.KNIGHT_HEADING*2 and camp.KNIGHT_HEADING==3 and camp.title_label.text.is_empty() and not camp.title_label.visible and not camp.menu.find_children("*","Label",true,false).any(func(label:Label):return label.visible and not label.text.is_empty()),"Field camp frames a wider native clearing with knight northeast facing SW and no title or flavor text")
 	# Compare the actual camp pigment to the exact combat plains generator,
 	# then compare unlit corners at day/night and nearest enlarged ground.
 	var extent:=Rect2(Vector2.ZERO,Vector2(camp.NATIVE)*2.)
