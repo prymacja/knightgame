@@ -72,6 +72,23 @@ func run()->void:
 	check(foe.mode=="reanimate" and foe.pos.distance_to(before)<8.,"Assembly cannot walk away")
 	arena._devil(foe,.71)
 	check(foe.mode=="idle","Assembly finishes into idle")
+	arena.settings.godmode=false
+	arena.settings.enemy_attack=1.
+	arena.settings.enemy_recovery=1.
+	arena.hp=100
+	arena.guard=false
+	arena.invulnerable=0.
+	foe.mode="wind"
+	foe.timer=.62
+	foe.strike=(arena.player-foe.pos).normalized()
+	arena._devil(foe,.2)
+	check(arena.hp==100 and foe.mode=="wind","Sword windup has no damage")
+	foe.timer=.001
+	arena._devil(foe,.002)
+	check(arena.hp<100 and foe.mode=="recover","Sword contact deals damage once at transition")
+	var player_hp:int=arena.hp
+	arena._devil(foe,.1)
+	check(arena.hp==player_hp,"Recovery never applies a second hit")
 	foe.mode="recover"
 	foe.timer=.001
 	arena._devil(foe,.016)

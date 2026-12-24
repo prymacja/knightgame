@@ -61,7 +61,7 @@ func preview_check(tuning)->void:
 		cell._process(1.25)
 	var rotated=true
 	for id in NAMES: rotated=rotated and tuning.enemy_spawn_cells[id].heading!=old_headings[id]
-	check(rotated,"All six real idle thumbnails rotate on the native atlas")
+	check(rotated,"All seven real idle thumbnails rotate on the native atlas")
 
 func select(stage,tuning,id:String)->bool:
 	var cell:Button=tuning.enemy_spawn_cells[id]
