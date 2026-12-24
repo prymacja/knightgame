@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T15:39:51+01:00
+
+Centered the camp follower inventory grid relative to the gold window edges; reserve a matching gutter opposite the scrollbar without resizing the cells or cropping rows. Verified actual rendered margins differ by less than one logical pixel; all 86 camp checks passed in Intel Compatibility. Retained the generated native cape bake script UID after local project import.
+
+Affected paths: abbey4/camp_follower_inventory.gd, abbey4/tools/camp_actions_test.gd, abbey4/tools/test_inventory.json, abbey4/tools/bake_cape_fields.gd.uid, documentation/world-travel-camp.md.
+
 ## 2026-12-24T15:35:42+01:00
 
 Keep the skeleton renderer audit Godot UID beside its renamed test entry.

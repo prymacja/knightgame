@@ -208,6 +208,10 @@ func run()->void:
 	click(camp.rest_button.get_global_rect().get_center())
 	check(is_instance_valid(camp.follower_picker) and not camp.transitioning,"The right chooser prevents click-through to other camp actions")
 	var scroll_rect:Rect2=flat.scroll.get_global_rect()
+	var outer_rect:Rect2=flat.get_global_rect()
+	var left_margin:float=flat.grid_cells[0].get_global_rect().position.x-outer_rect.position.x
+	var right_margin:float=outer_rect.end.x-flat.grid_cells[9].get_global_rect().end.x
+	check(absf(left_margin-right_margin)<=1.,"Grid outer margins match: left %.1f, right %.1f"%[left_margin,right_margin])
 	check(flat.grid_cells[49].get_global_rect().end.y<=scroll_rect.end.y+.1 and flat.grid_cells[50].get_global_rect().position.y>=scroll_rect.end.y-.1,"Default-size right grid shows exactly five complete native slot rows before scrolling")
 	check(flat.grid_cells.size()>=80 and flat.grid_cells.all(func(cell):return cell.get_parent()==flat.grid),"One scrollable grid contains more slots than the regular backpack, with no anatomical columns")
 	check(flat.grid_cells.any(func(cell):return cell.item_id=="food" and cell.quantity==3 and cell.self_modulate==Color.WHITE) and flat.grid_cells.any(func(cell):return cell.item_id=="sword" and cell.self_modulate.r<.75),"Eligible food is gold-lit and counted; equipped but ineligible sword is visibly dim")

@@ -42,13 +42,21 @@ func build(gear:Gear,counts:Dictionary,eligible:Array,heading:String)->void:
 	scroll=ScrollContainer.new()
 	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
 	content.add_child(scroll)
 	grid=GridContainer.new()
 	grid.columns=COLUMNS
 	grid.add_theme_constant_override("h_separation",CELL_GAP)
 	grid.add_theme_constant_override("v_separation",CELL_GAP)
 	grid.mouse_filter=Control.MOUSE_FILTER_PASS
-	scroll.add_child(grid)
+	# Reserve a matching gutter opposite the scrollbar; center the native
+	# grid in the remaining width, not just the scrollbar-clipped viewport.
+	var gutters:=MarginContainer.new()
+	gutters.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	gutters.add_theme_constant_override("margin_left",ceili(scroll.get_v_scroll_bar().get_combined_minimum_size().x))
+	scroll.add_child(gutters)
+	grid.size_flags_horizontal=Control.SIZE_SHRINK_CENTER
+	gutters.add_child(grid)
 	var back:=Button.new()
 	row_back=back
 	back.text="Back"
