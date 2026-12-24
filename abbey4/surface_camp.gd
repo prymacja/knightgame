@@ -78,6 +78,7 @@ var dungeon_stage
 var dungeon_host
 var dungeon_buttons:Dictionary={}
 var action_modal:CenterContainer
+var action_modal_heading:=""
 var picker:EquipmentView
 var picker_action:=""
 var follow_actions:Dictionary={"follower_cook":[],"mend":[],"heal":[],"sing":false,"confess":false}
@@ -394,6 +395,7 @@ func _new_action_modal(heading:String)->VBoxContainer:
 	_close_action_modal(false)
 	menu.hide()
 	action_modal=CenterContainer.new()
+	action_modal_heading=heading
 	action_modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	action_modal.mouse_filter=Control.MOUSE_FILTER_STOP
 	add_child(action_modal)
@@ -417,6 +419,7 @@ func _close_action_modal(return_menu:=true)->void:
 		action_modal.hide()
 		action_modal.queue_free()
 	action_modal=null
+	action_modal_heading=""
 	if return_menu:menu.show()
 
 func request_action(action:String)->void:
@@ -640,14 +643,21 @@ func finish_rest(success:bool)->void:
 		tween.tween_property(fade,"color:a",0.,.64).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tween.tween_callback(exited.emit)
 
-func request_exit() -> void:
-	if transitioning: return
+# Both the explicit Back controls and keyboard back close only the top
+# overlay. A healing target list returns to its parent follower actions.
+func dismiss_overlay()->bool:
+	if transitioning:return true
 	if is_instance_valid(picker):
 		picker.close()
-		return
+		return true
 	if is_instance_valid(action_modal):
-		_close_action_modal()
-		return
+		if action_modal_heading=="Heal":_show_follower_actions()
+		else:_close_action_modal()
+		return true
+	return false
+
+func request_exit() -> void:
+	if dismiss_overlay():return
 	transitioning=true
 	fade.mouse_filter=Control.MOUSE_FILTER_STOP
 	exit_button.disabled=true

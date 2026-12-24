@@ -2,6 +2,7 @@ extends SceneTree
 const Rules=preload("res://expedition/camp_rules.gd")
 const Gear=preload("res://equipment_data.gd")
 const Icons=preload("res://item_icons.gd")
+const Bindings=preload("res://input_bindings.gd")
 const Roster=preload("res://expedition/follower_roster.gd")
 var checks:=0
 var failures:=0
@@ -17,6 +18,13 @@ func settled(camp)->bool:
 		if not is_instance_valid(camp) or not camp.transitioning:return true
 		await process_frame
 	return false
+func tap(code:Key)->void:
+	for down in [true,false]:
+		var event:=InputEventKey.new()
+		event.physical_keycode=code
+		event.keycode=code
+		event.pressed=down
+		root.push_input(event,true)
 func click(at:Vector2)->void:
 	var motion:=InputEventMouseMotion.new()
 	motion.position=at
@@ -62,6 +70,8 @@ func run()->void:
 	change_scene_to_file("res://game_flow.tscn")
 	await frames()
 	var flow=current_scene
+	var original_bindings:Dictionary=Bindings.bindings().duplicate(true)
+	Bindings.reset()
 	flow.open_destination("expedition")
 	await frames()
 	var demo=flow.active
@@ -97,11 +107,14 @@ func run()->void:
 	demo._start_surface_camp()
 	var camp=demo.surface_camp
 	check(is_instance_valid(camp) and await settled(camp),"Actual world camp enters and renders")
+	await shot("camp-actions-clean")
 	check(press(camp,"Sleep") and not camp.transitioning and camp.message.text=="You're not tired yet","Daytime refusal is local, with no blackout or clock jump")
 	await frames()
 	await shot("camp-actions")
 	var start:float=demo.run.minutes
 	check(press(camp,"Pray") and camp.praying and camp.transitioning and demo.run.minutes==start,"Prayer starts actual kneeling pose before blackout")
+	tap(KEY_ESCAPE)
+	check(camp.transitioning and camp.praying,"Escape cannot bypass an active prayer blackout")
 	await frames(8)
 	await shot("camp-prayer")
 	check(await settled(camp) and not camp.praying and demo.run.minutes==start+60.,"Prayer returns seated after exactly one hour on same camp")
@@ -109,6 +122,28 @@ func run()->void:
 	await frames(5)
 	check(camp.picker.selection_ids.size()==2 and camp.picker.selection_shade.holes.size()==2,"Only two edged item squares are unshaded")
 	await shot("camp-sharpen")
+	tap(KEY_ESCAPE)
+	await frames()
+	check(not is_instance_valid(camp.picker) and camp.menu.visible and not camp.transitioning and demo.run.minutes==start+60.,"Actual Escape cancels only the item picker, without leaving camp or consuming time")
+	check(press(camp,"Sharpen"),"Reopen picker after Escape")
+	await frames()
+	tap(KEY_E)
+	await frames()
+	check(not is_instance_valid(camp.picker) and not flow.equipment.visible and not camp.transitioning,"Inventory hotkey cancels camp-local EQ, never opens a second Equipment window")
+	check(Bindings.set_slot("pause",0,[KEY_P,0]).is_empty(),"Legal pause-key remap for camp back audit")
+	check(press(camp,"Sharpen"),"Open picker with remapped pause")
+	await frames()
+	tap(KEY_ESCAPE)
+	await frames()
+	check(not is_instance_valid(camp.picker) and camp.menu.visible and not camp.transitioning,"Physical Escape remains a safe camp menu-back with remapped pause")
+	check(press(camp,"Sharpen"),"Reopen to check new pause binding")
+	await frames()
+	tap(KEY_P)
+	await frames()
+	check(not is_instance_valid(camp.picker) and camp.menu.visible and not camp.transitioning,"Remapped pause key closes the topmost camp picker")
+	Bindings.reset()
+	check(press(camp,"Sharpen"),"Final valid item selection")
+	await frames()
 	check(pick(camp.picker,"chestplate") and is_instance_valid(camp.picker),"Non-eligible item click cannot escape selection or alter gear")
 	var old_dir:String=demo.store.directory
 	demo.store.directory=old_dir.path_join("run_1.cfg")
@@ -126,6 +161,11 @@ func run()->void:
 	check(press(camp,"Craft"),"Craft opens a separate menu")
 	await frames(3)
 	await shot("camp-crafting")
+	tap(KEY_ESCAPE)
+	await frames()
+	check(not is_instance_valid(camp.action_modal) and camp.menu.visible and not camp.transitioning,"Escape closes crafting only, preserving camp")
+	check(press(camp,"Craft"),"Reopen craft menu after Escape")
+	await frames()
 	check(press(camp,"Flame Flask") and await settled(camp) and demo.run.fuel==1 and demo.inventory.material_count("bandage")==1 and demo.inventory.material_count("flame_flask")==1,"Craft consumes oil and bandage, creates flask stub")
 	check(press(camp,"Craft"),"Craft repeat")
 	await frames(3)
@@ -139,9 +179,12 @@ func run()->void:
 	demo.inventory.sync_materials()
 	camp.refresh_dungeon_buttons()
 	check(press(camp,"Cook") and is_instance_valid(camp.picker),"Cook remains active with female follower but no raw meat")
-	camp.picker.close()
+	tap(KEY_ESCAPE)
 	await frames(3)
-	check(press(camp,"Back"),"Cancel the unassigned meal and return")
+	check(not is_instance_valid(camp.picker) and camp.action_modal_heading=="Follower actions" and camp.follow_actions.follower_cook.is_empty(),"Escape from follower item picker returns to follower menu without assignment")
+	tap(KEY_ESCAPE)
+	await frames(3)
+	check(camp.menu.visible and not is_instance_valid(camp.action_modal) and not camp.transitioning,"Escape closes follower menu without exiting the camp")
 	await frames(3)
 	check(press(camp,"Follower actions"),"Separate follower actions menu")
 	await frames(3)
@@ -155,6 +198,11 @@ func run()->void:
 	await frames(4)
 	check(press(camp,"Heal"),"Healing opens party target menu")
 	await frames(4)
+	tap(KEY_ESCAPE)
+	await frames()
+	check(camp.action_modal_heading=="Follower actions" and camp.follow_actions.heal.is_empty() and not camp.transitioning,"Escape from Heal target submenu returns to follower options")
+	check(press(camp,"Heal"),"Reopen party target submenu")
+	await frames()
 	check(press(camp,str(demo.run.profile.name)),"Heal player")
 	await frames(4)
 	check(press(camp,Roster.label(demo.run.followers[0])) and camp.follow_actions.heal.size()==2,"Two healers can select two targets including themselves")
@@ -182,5 +230,12 @@ func run()->void:
 	check(saved.food==2 and saved.last_meal==wake and saved.last_camp_effects.meal_fraction==1./3.,"Overnight meal consumed and split fraction persisted")
 	check(demo.inventory.condition_of("chestplate")==1. and demo.inventory.material_count("bandage")==0 and demo.inventory.material_count("ointment")==0 and saved.followers[0].hp>40.,"Selected mending and healer supplies committed")
 	check(saved.last_camp_effects.sing and saved.last_camp_effects.confess,"Future morale and confession stubs recorded without invented effect")
+	var old_map:Vector2=demo.stage.player
+	demo._start_surface_camp()
+	camp=demo.surface_camp
+	check(await settled(camp) and camp.menu.visible,"Camp opens after overnight recovery")
+	tap(KEY_ESCAPE)
+	check(await settled(camp) and not is_instance_valid(demo.surface_camp) and demo.stage.player==old_map and not demo.suspended,"Only plain camp Escape exits to the exact previous world point")
+	Bindings.load_saved(original_bindings)
 	print("Camp actions audit: ",checks," checks; ",failures," failures")
 	quit(failures)

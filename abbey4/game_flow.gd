@@ -120,7 +120,10 @@ func _input(event: InputEvent) -> void:
 	if not event.is_pressed() or event.is_echo():
 		return
 	var action:=Bindings.action_for(event,["debug","pause","inventory","fullscreen"])
-	if event is InputEventKey and event.physical_keycode==KEY_ESCAPE and (tuning.visible or equipment.visible): action="pause"
+	# The camp's transient EQ selector is not the global equipment instance.
+	# Keep physical Escape as an unambiguous menu-back even with remapped pause.
+	var camp_open:bool=destination=="expedition" and is_instance_valid(active) and is_instance_valid(active.surface_camp)
+	if event is InputEventKey and Bindings.token(event)==[KEY_ESCAPE,0] and (tuning.visible or equipment.visible or camp_open): action="pause"
 	match action:
 		"debug":
 			if destination == "expedition" and not tuning.visible:
@@ -143,6 +146,12 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		"inventory":
 			if tuning.visible:
+				return
+			if camp_open:
+				# Inventory toggle closes only the camp-local EQ, just as it
+				# closes ordinary Equipment. Never open a second EQ over camp.
+				if is_instance_valid(active.surface_camp.picker):active.surface_camp.dismiss_overlay()
+				get_viewport().set_input_as_handled()
 				return
 			if equipment.visible:
 				equipment.close()
