@@ -9,6 +9,7 @@ const Elder=preload("res://elderly_studio_rig.gd")
 const Gear=preload("res://equipment_data.gd")
 const Blade=preload("res://blade.gd")
 const HorseDrive=preload("res://horse_drive.gd")
+const Burn=preload("res://burn_status.gd")
 const MAX_FOLLOWERS:=8
 const RADIUS:=11.
 const LEASH:=170.
@@ -28,6 +29,10 @@ class Actor:
 	var attack_time:=-1.
 	var recovery:=0.
 	var hit:Dictionary={}
+	var burn_remaining:=0.
+	var burn_tick:=1.
+	var hp:float:
+		get:return float(record.get("hp",0.))
 	var hit_stun:=0.
 	var invulnerable:=0.
 	var velocity:=Vector2.ZERO
@@ -67,6 +72,7 @@ func configure(host,records:Array,start:Vector2)->void:
 		var raw:Dictionary=records[i]
 		var a:=Actor.new()
 		a.record=raw
+		Burn.restore(a,raw.get("burn_remaining",0.),raw.get("burn_tick",1.))
 		a.index=i
 		# Offset the eight independent walking phases and initial path queries.
 		a.walk_time=fposmod(float(i)*2.37,8.)
@@ -332,6 +338,9 @@ func _clear_mount_overlap(a:Actor)->void:
 		best=_safe_place(game.player,a.index,placed)
 	if best!=Vector2.INF:a.pos=best
 
+func ignite(a:Actor)->void:
+	if a.alive():Burn.ignite(a)
+
 func advance(dt:float)->void:
 	if not initialized:initialize()
 	if actors.is_empty():return
@@ -340,6 +349,10 @@ func advance(dt:float)->void:
 	var calm:bool=game.is_calm()
 	for a in actors:
 		if not a.alive():continue
+		var pulses:=Burn.advance(a,dt)
+		if pulses>0:
+			a.record.hp=maxf(0.,a.hp-float(pulses*Burn.PLAYER_DAMAGE))
+			if not a.alive():Burn.clear(a);continue
 		_clear_mount_overlap(a)
 		a.invulnerable=maxf(0.,a.invulnerable-dt)
 		a.hit_stun=maxf(0.,a.hit_stun-dt)
@@ -435,4 +448,7 @@ func render_entries()->Array:
 func snapshot()->void:
 	# record dictionaries are shared with the host's ordered run list;
 	# keep sanitized numeric HP and never serialize temporary objects.
-	for a in actors:a.record.hp=clampf(float(a.record.get("hp",0.)),0.,100.)
+	for a in actors:
+		a.record.hp=clampf(float(a.record.get("hp",0.)),0.,100.)
+		a.record.burn_remaining=a.burn_remaining
+		a.record.burn_tick=a.burn_tick

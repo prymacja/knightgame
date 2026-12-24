@@ -27,7 +27,8 @@ const ACTIONS: Array = [
 	["crt","CRT effect",[[KEY_F2,0],[]],"floor"],
 	["fullscreen","Fullscreen",[[KEY_F11,0],[]],"all"],
 	["explore","Dungeon explore mode",[[KEY_T,0],[]],"floor"],
-	["restart","Restart / reroll knight",[[KEY_R,0],[]],"floor"],
+	["throw","Throw equipped flask",[[KEY_R,0],[]],"floor"],
+	["restart","Restart / reroll knight",[[KEY_F5,0],[]],"floor"],
 	["debug","Readouts / dragon duel",[[KEY_F3,0],[]],"both"],
 	["lighting","Directional lighting preview",[[KEY_F4,0],[]],"floor"],
 	["place_light","Admin light placer",[[KEY_L,0],[]],"floor"],
@@ -107,7 +108,7 @@ static func conflict(action:String,slot:int,pair:Array,table:Dictionary={})->Str
 static func set_slot(action:String,slot:int,pair:Array)->String:
 	if not bindings().has(action) or slot not in [0,1]: return "Invalid control."
 	var next:=normalize(pair)
-	if next.is_empty() and bindings()[action][1-slot].is_empty() and action not in ["pickup","loot_pointer","surface_point","encounter","dismount"]:
+	if next.is_empty() and bindings()[action][1-slot].is_empty() and action not in ["pickup","loot_pointer","surface_point","encounter","dismount","throw"]:
 		return "Keep at least one binding for "+name_for(action)+"."
 	var issue:=conflict(action,slot,next)
 	if not issue.is_empty(): return issue
@@ -121,7 +122,7 @@ static func load_saved(saved)->void:
 			var slots=saved.get(action)
 			if not slots is Array or slots.size()!=2: continue
 			var pair:=[normalize(slots[0]),normalize(slots[1])]
-			if pair[0].is_empty() and pair[1].is_empty() and action not in ["pickup","loot_pointer","surface_point","encounter","dismount"]: continue
+			if pair[0].is_empty() and pair[1].is_empty() and action not in ["pickup","loot_pointer","surface_point","encounter","dismount","throw"]: continue
 			if not supported(action,pair[0]) or not supported(action,pair[1]): continue
 			result[action]=pair
 		# Adding a new optional action must not discard an old player's
@@ -130,6 +131,12 @@ static func load_saved(saved)->void:
 			result.encounter=[[],[]]
 		if not saved.has("dismount") and not conflict("dismount",0,result.dismount[0],result).is_empty():
 			result.dismount=[[],[]]
+		if not saved.has("throw"):
+			if result.restart==[[KEY_R,0],[]]:
+				for key in [KEY_F5,KEY_F6,KEY_F7,KEY_F8]:
+					if conflict("restart",0,[key,0],result).is_empty():
+						result.restart=[[key,0],[]];break
+			if not conflict("throw",0,result.throw[0],result).is_empty():result.throw=[[],[]]
 		for action:String in result:
 			for slot in 2:
 				if not conflict(action,slot,result[action][slot],result).is_empty():

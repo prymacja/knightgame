@@ -121,6 +121,7 @@ func configure_followers(records:Array,entry:Vector2)->void:
 
 func _ready() -> void:
 	super._ready()
+	throwables.restore(floor_state.get("throwables",{}))
 	painting.setup_passages()
 	painting.paving.remains.assign(floor_state.get("marks", []))
 	painting.paving.queue_redraw()
@@ -1318,6 +1319,7 @@ func is_calm() -> bool:
 	return true
 
 func snapshot() -> void:
+	floor_state.throwables=throwables.snapshot()
 	if follower_party!=null:follower_party.snapshot()
 	floor_state.position = player
 	for id: String in actor_by_id:

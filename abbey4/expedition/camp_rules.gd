@@ -72,7 +72,7 @@ static func consume(inventory,run:Dictionary,id:String)->bool:
 static func recipes(inventory,run:Dictionary)->Array[Dictionary]:
 	var result:Array[Dictionary]=[]
 	if count(inventory,run,"fuel")>0 and count(inventory,run,"bandage")>0 and inventory.material_count("flame_flask")<Gear.MAX_STACK:
-		result.append({"id":"flame_flask","label":"Flame Flask","inputs":["fuel","bandage"]})
+		result.append({"id":"flame_flask","label":"Fire Flash","inputs":["fuel","bandage"]})
 	for id:String in Gear.MATERIALS:
 		if count(inventory,run,id)<1:continue
 		var pendant:="pendant_rope_"+id

@@ -246,7 +246,7 @@ func _wardrobe_type(value:String)->bool:return value in ["male","cynocephalus","
 func _refresh_motions()->void:
 	if is_enemy_sheet():motion_values=enemy_model.motions().keys()
 	elif body_type=="bandit":motion_values=["Idle","Walk","Guard","Across","Jab"]
-	else:motion_values=HorseRig.MOTIONS.keys() if body_type=="horse" else ElderlyRig.MOTIONS.keys() if body_type=="elderly" else FemaleRig.MOTIONS.keys() if body_type=="female" else Rig.CLIPS.keys()+Rig.REST_CLIPS.keys()
+	else:motion_values=HorseRig.MOTIONS.keys() if body_type=="horse" else ElderlyRig.MOTIONS.keys() if body_type=="elderly" else FemaleRig.MOTIONS.keys() if body_type=="female" else Rig.CLIPS.keys()+Rig.REST_CLIPS.keys()+Rig.THROW_CLIPS
 	if body_type=="skeleton":motion_values.append("Reanimate")
 	motion_picker.clear()
 	for action:String in motion_values:
@@ -577,7 +577,7 @@ func _preview_mouse_input(event:InputEvent)->void:
 
 func _process(dt: float) -> void:
 	if playing: flame_clock+=dt
-	var count: int=14 if body_type=="skeleton" and clip=="Reanimate" else enemy_model.motions()[clip] if is_enemy_sheet() else HorseRig.MOTIONS[clip] if body_type=="horse" else ElderlyRig.MOTIONS[clip] if body_type=="elderly" else FemaleRig.MOTIONS[clip] if body_type=="female" else (Rig.REST_CLIPS[clip] if clip in Rig.REST_CLIPS else Rig.CLIPS[clip])
+	var count: int=14 if body_type=="skeleton" and clip=="Reanimate" else enemy_model.motions()[clip] if is_enemy_sheet() else HorseRig.MOTIONS[clip] if body_type=="horse" else ElderlyRig.MOTIONS[clip] if body_type=="elderly" else FemaleRig.MOTIONS[clip] if body_type=="female" else (8 if clip in Rig.THROW_CLIPS else Rig.REST_CLIPS[clip] if clip in Rig.REST_CLIPS else Rig.CLIPS[clip])
 	if body_type=="skeleton" and clip=="Reanimate" and playing:clock=fposmod(clock+dt*10.,count)
 	elif is_enemy_sheet() and playing:clock=fposmod(clock+dt*enemy_model.fps(clip),count)
 	elif body_type=="horse" and playing:clock=fposmod(clock+dt*(2. if clip=="Idle" else 2.4 if clip=="Graze" else 6. if clip=="Walk" else 12.),count)

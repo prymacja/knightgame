@@ -125,7 +125,7 @@ func _initialize() -> void:
 			check(game.swing>0.,"torch-only attack")
 			game.swing=0.
 	game.settings.guy_randomizer=true
-	key.physical_keycode=KEY_R
+	key.physical_keycode=KEY_F5
 	game._unhandled_input(key)
 	check(gear.appearance!= {} and gear.appearance.cloth!=look.cloth and demo.store.load_slot(demo.run.slot).inventory.body==gear.body,"randomized loadout saved")
 	check("spear" in gear.HANDS and "spear" in gear.SHOP_STOCK and "spear" not in gear.LOCKED and not gear.buy("greatsword"),"one-handed spear unlocked, two-handed weapon remains locked")

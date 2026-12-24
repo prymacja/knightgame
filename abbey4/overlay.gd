@@ -530,6 +530,18 @@ func _prepare_crest() -> void:
 		crest_rim=HUDArt.crest_frame(crest_display)
 		vitals_layout=HUDArt.vital_layout(crest_display,crest_rim)
 
+func _draw_throw_slots()->void:
+	var slots:Array[String]=game.throwables.equipped()
+	var at:=HUDArt.CREST_AT+Vector2(0,HUDArt.CREST_SIZE+7)
+	for i in slots.size():
+		var id:String=slots[i]
+		var cell:=Rect2(at+Vector2(i*38.,0),Vector2(36,36))
+		draw_rect(cell,Color("1c1a14"),true)
+		draw_rect(cell,Color("b19563") if i==0 else Color("53452e"),false,1.)
+		draw_texture_rect(loot_art.icon(id),Rect2(cell.position+Vector2(2,2),Vector2(32,32)),false)
+		var quantity:=str(game.inventory.material_count(id))
+		Menu.draw_slot_quantity(self,face,Menu.slot_quantity_origin(cell,face,quantity),quantity)
+
 func _draw_crest() -> void:
 	var at:=HUDArt.crest_origin(crest_display)
 	draw_texture(crest_rim,at-Vector2.ONE*HUDArt.CREST_RIM)
@@ -548,6 +560,7 @@ func _draw() -> void:
 		HUDArt.draw_meter(self,vitals_layout.health.at,HUDArt.HEALTH_SIZE,game.hp,HUDArt.HEALTH_TINT,vitals_layout.health.hidden)
 		HUDArt.draw_meter(self,vitals_layout.stamina.at,HUDArt.STAMINA_SIZE,game.stamina,HUDArt.STAMINA_TINT,vitals_layout.stamina.hidden)
 		_draw_crest()
+		_draw_throw_slots()
 		if game.god_mode():
 			_words("God mode",Vector2(1148,91),16,GOLD)
 		_words(title,Vector2(1148,44),17)
@@ -561,7 +574,7 @@ func _draw() -> void:
 			_words("Game over" if game.hp<=0 else "Victory",Vector2(640,355),50)
 			var escape_label := "Pause" if game.flow else "Quit"
 			if not expedition:
-				_words("R   Restart       Esc   " + escape_label,Vector2(640,418),21,GOLD)
+				_words(game.Bindings.hint("restart")+"   Restart       Esc   " + escape_label,Vector2(640,418),21,GOLD)
 		return
 	if game.paused:
 		return

@@ -86,10 +86,10 @@ func _initialize():
         if g.phase==g.Phase.DEAD:
             break
     check(g.phase==g.Phase.DEAD,"death")
-    key(KEY_R,true)
+    key(KEY_F5,true)
     for i in 6:
         await process_frame
-    key(KEY_R,false)
+    key(KEY_F5,false)
     g = current_scene
     check(g and g.hp==100 and g.phase==g.Phase.READY,"restart")
     # A full-extension jab can only connect through the current mask.

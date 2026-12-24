@@ -2,6 +2,10 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T16:09:11+01:00
+
+Implemented Water Flask and Fire Flash with saved accessory stacks, remappable R, native two-handed-direction throw poses, parabolic swept wall collision, half/quarter clipped puddle/fire mask, native airborne flask and brief impact fragments, separate bonfire-power lights, real wetness and burn status, and saved projectile/zone records. Focused 34/34 headless after final fixes; 37/37 graphical at previous pass (before extra migration check and transient impact fragments). Burn/Tactics 305/305, Camp Actions 86/86. Actual expedition re-entry restores spent count and exact zone. Affected paths: abbey4/abbey.gd, throwables.gd, wardrobe.gd, painting.gd, paving.gd, overlay.gd, lantern.gdshader, equipment_data.gd, input_bindings.gd, sprite_studio.gd, expedition/floor.gd, expedition/follower_party.gd, expedition/camp_rules.gd, tools/throwables_test.gd, tools/camp_actions_test.gd, tools/controls.gd, tools/studio_combat.gd, documentation/combat.md, documentation/equipment.md, documentation/world-travel-camp.md, documentation/update-log.md.
+
 ## 2026-12-24T16:04:05+01:00
 
 Stamina now slows only windup and recovery below half a bar, reaching 32% rate at zero without making any stamina action unavailable. Preserved active hit and bash displacement speed, jump flight physics, shield barrier/ordinary guard, God mode and existing equipment restrictions. Added modular grounded jump pre-load and landing braces across eight directions; fatigue-aware input and mount/loadout protections. Updated previous low-stamina bash fixture and added focused timing/pose/input checks. Headless fatigue audit 370/370 and actual Intel Compatibility 373/373; shield bash 1384/1384, God mode 26/26, spear/mace live 186/186, weapon expansion 2180/2180, horse 70/70, continuous aim 12936/12936.

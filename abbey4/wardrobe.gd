@@ -11,6 +11,9 @@ const SKIN := [Color("c19d81"),Color("986747"),Color("644334")]
 # Three native texels of extra skull height plus two of longer legs.
 # The native art grid, feet origin, torso, arms and gear plates are unchanged.
 const CYN_BODY_LIFT:=2.
+const THROW_CLIPS:=["ThrowRight","ThrowLeft"]
+const FlaskArt=preload("res://throwables.gd")
+var throw_flask:=""
 const LIGHTS := ["torch","lantern"]
 const HEATERS := ["shield","wooden_shield","plain_shield","plain_wooden_shield","round_wooden_shield"]
 const SHIELDS := HEATERS+["buckler"]
@@ -495,7 +498,7 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 		crest_revision.append(record.dye)
 	var appearance:=var_to_bytes(look)
 	var palette:=var_to_bytes([colors,metal])
-	var state := [clip,frame,heading,skeleton_assembly,appearance,next_flame,sword_tatter_percent,lantern_lit,lantern_mounted,charged_mace,directed,final_settle,legacy_normal_shading,crest_revision,palette,share_parts,mounted_heading,mount_stirrups,mount_cape_frame if CapeArt.active(look) else -1]
+	var state := [clip,frame,heading,throw_flask if clip in THROW_CLIPS else "",skeleton_assembly,appearance,next_flame,sword_tatter_percent,lantern_lit,lantern_mounted,charged_mace,directed,final_settle,legacy_normal_shading,crest_revision,palette,share_parts,mounted_heading,mount_stirrups,mount_cape_frame if CapeArt.active(look) else -1]
 	if state==last:
 		if build_charge_wake and charge_wake_deferred: _finish_charge_wake()
 		return false
@@ -526,7 +529,7 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 		if raised_mask in [1,2]: raised_mask=3-raised_mask
 		var base:=clip.trim_prefix("Air")
 		if REVERSED.has(base): clip=clip.trim_suffix(base)+REVERSED[base]
-	key=Vector3i(CLIPS.size()+REST_CLIPS.size()+GROUND_CLIPS.keys().find(clip) if clip in GROUND_CLIPS else CLIPS.size()+REST_CLIPS.keys().find(clip) if clip in REST_CLIPS else CLIPS.keys().find(clip),frame,heading)
+	key=Vector3i(CLIPS.size()+REST_CLIPS.size()+GROUND_CLIPS.size()+THROW_CLIPS.find(clip) if clip in THROW_CLIPS else CLIPS.size()+REST_CLIPS.size()+GROUND_CLIPS.keys().find(clip) if clip in GROUND_CLIPS else CLIPS.size()+REST_CLIPS.keys().find(clip) if clip in REST_CLIPS else CLIPS.keys().find(clip),frame,heading)
 	pixels.fill(Color.TRANSPARENT)
 	relief.fill(Color.TRANSPARENT)
 	visible_stamps.clear()
@@ -2826,6 +2829,20 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 			# the lower arm does not create a second protruding elbow.
 			if not mirror and not raised and (item in WEAPONS or item==""):
 				grip.x=minf(grip.x,j.torso.x+3.)
+	var throws:bool=j.clip in THROW_CLIPS and side==((-1 if j.clip=="ThrowLeft" else 1)*(-1 if mirror else 1))
+	if throws:
+		# Stationary torso and lower body. Wind the elbow back, lift the
+		# wrist alongside the head, throw forward and return to normal carry.
+		var k:=float(j.frame)/7.
+		var wind:=smoothstep(0.,.29,k)*(1.-smoothstep(.29,.57,k))
+		var cast:=smoothstep(.29,.57,k)*(1.-smoothstep(.68,1.,k))
+		var ready:Vector2=start+Vector2(outward.x*3.,9.)+j.fore*1.6
+		var back:Vector2=start-j.fore*Vector2(4.,2.)+Vector2(outward.x*2.,-7.)
+		var forward:Vector2=start+j.fore*Vector2(11.,5.)+Vector2(outward.x*1.5,-1.)
+		grip=ready.lerp(back,wind).lerp(forward,cast)
+		elbow=start.lerp(grip,.50)+Vector2(outward.x*2.,2.-3.*wind)
+		item=""
+		raised=false
 	if side==1 and not undercoat:
 		primary_arm_pose={"shoulder":start,"elbow":elbow,"grip":grip,"axis":weapon_offset(item,blade)}
 		if planted:
@@ -2851,6 +2868,7 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 	if visible_chest()=="gambeson": sleeve=look.padding
 	elif visible_chest()=="mail": sleeve=look.steel.darkened(.28)
 	var name:="arm%s%s%s%s%s" % [side,raised,cover_pose,item,front]+str(garment_id())+visible_chest()+str(look.hood)
+	if throws:name+=j.clip+throw_flask
 	# Reflected NE shares canonical indices with ordinary NW. Keep the
 	# adjusted NW elbow/grip parts separate when handedness is swapped.
 	if northwest_heater(): name+="nw"
@@ -2858,7 +2876,7 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 	# A sleeveless surcoat overlaps the sleeve seam. Only a lifted
 	# forearm or an active strike crosses back over the fabric.
 	var split: bool=front and look.surcoat and ((not plate and not primary_sleeve_front(side)) or south_surcoat_seam(plate))
-	var lifted: bool=raised or j.guard or j.cut or planted
+	var lifted: bool=raised or j.guard or j.cut or planted or throws
 	# The near sleeve is wholly in front of the sleeveless garment in
 	# profile and rear-diagonal canonical east; don't paint it twice.
 	if undercoat and not split:
@@ -2878,6 +2896,18 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 	if undercoat:
 		depth_layer=BODY_LAYER
 		return
+	if throws and j.frame<4:
+		part("throw flask"+name,func():
+			var bottle:=FlaskArt.flask_pixels(throw_flask!="water_bottle",true)
+			# The same native flask as the airborne sprite, anchored into the grip.
+			var corner:=origin+Vector2i(grip.round())-Vector2i(3,6)
+			for y in bottle.get_height():
+				for x in bottle.get_width():
+					var color:=bottle.get_pixel(x,y)
+					if color.a>.5:
+						var at:=corner+Vector2i(x,y)
+						sheet.set_pixelv(at,color);surface.set_pixelv(at,Color(.42,.38,0.))
+		)
 	if item!="":
 		var crest: String=look.crest if item in ["shield","wooden_shield"] and not (item=="wooden_shield" and plain_wooden_shield()) else ""
 		# Only the torch part needs separate cached flame frames of a body pose.
@@ -3132,6 +3162,7 @@ func dress(joints: Dictionary) -> void:
 	# The shield-depth resolver below still enforces the established
 	# shield occlusion exceptions independently.
 	if primary_sleeve_front(1): front_r=true
+	if j.clip in THROW_CLIPS and ((j.clip=="ThrowRight")!=mirror):front_r=j.right.y>-.35 or not rear
 	# Screen-left is canonical right when equipment reflects the rig.
 	# Move the complete north-west bowl and connected grip, not just
 	# the painted crest. Apply the same offset to Idle and Guard.
@@ -3146,6 +3177,7 @@ func dress(joints: Dictionary) -> void:
 	if west_rest: j.shield=Vector2(j.shield)+Vector2(-2,0)
 	var right_west:bool=right_hand_heater() and secondary in HEATERS and j.fore.x>.6 and j.fore.y>=-.01 and not west_rest
 	var front_l: bool=not rear and (right_west or j.shield_front or secondary in LIGHTS or j.guard)
+	if j.clip in THROW_CLIPS and ((j.clip=="ThrowLeft")!=mirror):front_l=j.right.y<.35 or not rear
 	var near_shield:bool=rear and j.fore.x<-.5 and secondary in SHIELDS
 	# In canonical east AND southeast the shield face turns out in front
 	# of the torso seam. Draw the far supporting arm behind the body, but

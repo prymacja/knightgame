@@ -95,7 +95,9 @@ func register_water_rect(rect:Rect2)->void:
 	water_rows.append(rect)
 	_index_rect(water_bins,rect,rect)
 
+var thrown_water
 func water_at(point:Vector2)->bool:
+	if thrown_water!=null and thrown_water.water_at(point):return true
 	if not floor_regions.is_empty() and not floor_regions.any(func(r):return r.has_point(point)):return false
 	# Hand-authored arena inlays are painted after the original weathered
 	# slabs. They hide pooled water beneath them, just as shader pigment

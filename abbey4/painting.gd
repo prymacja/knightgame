@@ -579,6 +579,7 @@ var wet_motion:=WetMotion.new()
 var wet_wave_bound:=false
 
 func _wet_footsteps(dt:float)->void:
+	tiles.thrown_water=game.throwables
 	wet_motion.advance(dt)
 	if game.hp>0:
 		wet_motion.observe(0,game.player,game.dodge<=0. or game.jump_height()<=.5,1.,tiles,paving,dt)
@@ -1248,6 +1249,8 @@ func _draw() -> void:
 	var foreground:Array=[]
 	var view:=Rect2(game.camera,game.view_size).grow(4)
 	var radial: bool = game.has_method("draw_wall_details")
+	game.throwables.draw_ground(self,view)
+	game.throwables.draw_fire(self,view)
 	if game.has_method("draw_floor_path"):
 		for prop: Array in game.visible_props(view):
 			var foot: Vector2 = prop[0]
@@ -1389,6 +1392,7 @@ func _draw() -> void:
 	# The presented foot already includes the mounted rider offset.
 	burn_visuals.draw_actor(self,game,knight_foot,true)
 	if not resting: _draw_held_embers(knight_foot,directional and game.hp>0.)
+	game.throwables.draw_projectiles(self,view)
 	if radial:
 		# Restore only the near edge of a horizontal wall south of the knight.
 		# The same material ID now masks the guard in the post-light pass.
@@ -1484,7 +1488,8 @@ func _draw_stone(i:int) -> void:
 func _turn(tex: Texture2D, p: Vector2, facing: Vector2, clip: String, phase: float, tint: Color, tag := .4) -> void:
 	var atlas: Resource = TURNS[tex]
 	var rest_clip:=tex==IRON and Wardrobe.REST_CLIPS.has(clip)
-	var span:Vector2i=Vector2i(0,Wardrobe.GROUND_CLIPS[clip]) if tex==IRON and Wardrobe.GROUND_CLIPS.has(clip) else Vector2i(0,Wardrobe.REST_CLIPS[clip]) if rest_clip else atlas.get_meta("clips")[clip]
+	var throw_clip:=tex==IRON and clip in Wardrobe.THROW_CLIPS
+	var span:Vector2i=Vector2i(0,8) if throw_clip else Vector2i(0,Wardrobe.GROUND_CLIPS[clip]) if tex==IRON and Wardrobe.GROUND_CLIPS.has(clip) else Vector2i(0,Wardrobe.REST_CLIPS[clip]) if rest_clip else atlas.get_meta("clips")[clip]
 	var heading:=posmod(roundi(facing.angle()*DIRECTIONS/TAU),DIRECTIONS)
 	var frame:=clampi(floori(phase*span.y),0,span.y-1)
 	if tex==IRON:
@@ -1499,6 +1504,7 @@ func _turn(tex: Texture2D, p: Vector2, facing: Vector2, clip: String, phase: flo
 		model.mount_cape_frame=int(mounted.frame) if riding else -1
 		model.mount_stirrups=mounted.stirrups if riding else PackedVector2Array()
 		model.set_sword_tattering(1.-game.inventory.condition_of(weapon) if weapon in game.inventory.SHARP_ITEMS or weapon=="mace" else 0.)
+		model.throw_flask=game.throwables.item if throw_clip else ""
 		model.lantern_lit=game.inventory.is_lit("lantern")
 		model.charged_mace=game.Cut.charged_weapon(weapon) and game.swing_alt and clip.trim_prefix("Air") in ATTACK_CLIPS
 		model.look.merge(game.inventory.appearance,true)
@@ -1642,7 +1648,18 @@ func _draw_follower(entry:Dictionary)->void:
 	var cell:=Rect2(Vector2.ZERO,model.art.get_size())
 	var tag:float=(58.+float(entry.index)+float(int(entry.index)>=2))/255.
 	if outdoor_shadow_layer!=null:_cached_image_solar(foot,model,0.,10.)
-	_pose(foot+Vector2(0,2.*(cell.size.y-model.ANCHOR.y)),model.art,cell,model.ANCHOR.x,2.,1.,Color.WHITE,1.,0.,tag,model.spec)
+	var ink:=Color.WHITE
+	var burning:bool=Burn.active(entry.actor)
+	if burning:ink.b+=Burn.OVERLAY_MARKER
+	_pose(foot+Vector2(0,2.*(cell.size.y-model.ANCHOR.y)),model.art,cell,model.ANCHOR.x,2.,1.,ink,1.,0.,tag,model.spec)
+	if burning:
+		var fire:=Burn.texture()
+		for i in 3:
+			var frame:=posmod(floori(game.clock*12.+i*1.7),6)
+			var rect:=Rect2((foot+Vector2((i-1)*8.,-24.-i*8.)).snapped(Vector2(2,2)),Vector2(Burn.CELL)*2.)
+			var source:=Rect2(Vector2(frame*Burn.CELL.x,0),Vector2(Burn.CELL))
+			draw_texture_rect_region(fire,rect,source,Color(1.,1.,0.))
+			RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,rect,fire.get_rid(),source,Color(.12,0.,Burn.MATERIAL_TAG))
 	# The ally's authored active sweep is independent of the player's
 	# global reticle/trail slot. Draw only the tiny native local ribbon.
 	var a=entry.actor
@@ -1685,7 +1702,7 @@ func _draw_knight(p: Vector2) -> void:
 		_iron_knight(game.player)
 		_bind_lamps(game.player)
 		return
-	if directional or game.swing>0 or game.attack_pose_hold or game.inventory.lantern_mounted() or game.jump_grounded_busy():
+	if directional or game.swing>0 or game.attack_pose_hold or game.inventory.lantern_mounted() or game.jump_grounded_busy() or game.throwables.active():
 		_iron_knight(p)
 		_bind_lamps(p)
 		return
@@ -1723,6 +1740,8 @@ func _iron_knight(p: Vector2) -> void:
 	if game.hp<=0:
 		clip = "Fall"
 		phase = game.phase_time/.63
+	elif game.throwables.active():
+		clip=game.throwables.pose();phase=game.throwables.progress();facing=game.throwables.axis
 	elif game.dodge>0:
 		clip = "AirGuard" if game.shield_pose() else "Jump"
 		if game.swing>0 or game.attack_pose_hold:

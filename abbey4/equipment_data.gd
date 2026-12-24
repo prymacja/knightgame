@@ -271,10 +271,10 @@ const MATERIALS := {
 	"grimoire": {"label":"Grimoire", "description":"A closed, leather-bound volume."},
 	"sealed_scroll": {"label":"Sealed scroll", "description":"A rolled parchment bound with a wax seal."},
 	"bandage": {"label":"Bandage", "description":"A roll of clean cloth for dressing wounds."},
-	"water_bottle": {"label":"Water bottle", "description":"A stoppered glass bottle containing water."},
+	"water_bottle": {"label":"Water Flask", "description":"A stoppered glass bottle containing water."},
 	"blood_bottle": {"label":"Blood bottle", "description":"A stoppered glass bottle filled with dark red liquid."},
 	"ointment": {"label":"Herbal Ointment", "description":"A thick paste in a shallow ceramic bowl."},
-	"flame_flask": {"label":"Flame Flask", "description":""},
+	"flame_flask": {"label":"Fire Flash", "description":""},
 	"ceramic_bowl": {"label":"Ceramic bowl", "description":"An empty earthenware bowl."},
 	"diamond": {"label":"Diamond", "description":"A pale, hard gemstone."},
 	"amethyst": {"label":"Amethyst", "description":"A violet gemstone."},
@@ -616,10 +616,20 @@ static func stackable(item_id: String) -> bool:
 func material_count(item_id: String) -> int:
 	return int(materials.get(item_id,0)) if MATERIALS.has(item_id) else 0
 
+const THROWABLES := ["water_bottle","flame_flask"]
+
 func sync_materials() -> void:
-	# A single backpack square represents all copies of a material.
+	# A single accessory or backpack square represents each throwable stack.
 	for item_id: String in MATERIALS:
 		var first:=backpack.find(item_id)
+		if item_id in THROWABLES and item_id in accessories:
+			var slot:=accessories.find(item_id)
+			for i in accessories.size():
+				if accessories[i]==item_id and (material_count(item_id)<=0 or i!=slot):accessories[i]=""
+			for i in backpack.size():
+				if backpack[i]==item_id:backpack[i]=""
+			if material_count(item_id)<=0:materials.erase(item_id)
+			continue
 		if material_count(item_id)>0:
 			if first<0:
 				_put("backpack",_first_free("backpack"),item_id)
@@ -1002,7 +1012,7 @@ func add_to_backpack(item_id: String, amount := 1) -> void:
 	if is_cowl(item_id) and acquisition_owns(item_id): return
 	if MATERIALS.has(item_id):
 		materials[item_id]=mini(MAX_STACK,material_count(item_id)+amount)
-		if item_id not in backpack: _put("backpack",_first_free("backpack"),item_id)
+		if item_id not in backpack and item_id not in accessories: _put("backpack",_first_free("backpack"),item_id)
 		return
 	if item_id=="torch":
 		if owns("torch"):
@@ -1057,6 +1067,7 @@ func sync_provisions(stacks: Dictionary) -> void:
 func _accepts(item_id: String, area: String) -> bool:
 	if area == "backpack":
 		return ITEMS.has(item_id) or item_id in PROVISIONS or MATERIALS.has(item_id) or gear_reserves.has(item_id)
+	if area=="accessories" and item_id in THROWABLES:return true
 	if not ITEMS.has(item_id) or item_id in LOCKED: return false
 	if area=="accessories" and item_id=="lantern": return true
 	if area in ["left_arm","right_arm"] and item_id in HANDS: return true

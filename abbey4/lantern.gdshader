@@ -31,6 +31,8 @@ uniform vec3 fixture_grounds[8];
 // (0 burn, 1 bandit torch, 2 bandit lantern, packed in groups of 16).
 uniform int dynamic_fixture_count=0;
 uniform vec4 dynamic_fixture_lights[25];
+uniform int throwable_fire_count=0;
+uniform vec4 throwable_fire_lights[8];
 uniform float saturation=1.;
 uniform float wear=1.;
 // Floor one only: light landing xy, shaft radius, fixed aperture Y offset.
@@ -724,17 +726,18 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	int fixed_fixtures=outdoor_daylight>=1. ? 0 : fixture_count;
 	int active_roof=!outdoor_scene && outdoor_daylight<=0. && roof_daylight>0. ? roof_count : 0;
 	int static_sources=fixed_fixtures+active_roof;
-	int source_total=static_sources+dynamic_fixture_count;
+	int source_total=static_sources+dynamic_fixture_count+throwable_fire_count;
 	for (int i=0; i<source_total; i++) {
 		bool mobile=i>=static_sources;
 		bool daylight_source=!mobile && i>=fixed_fixtures;
 		int source_index=clamp(i-fixed_fixtures,0,2);
 		int fixture_index=clamp(i,0,7);
-		vec4 moving=dynamic_fixture_lights[clamp(i-static_sources,0,24)];
+		bool thrown=i>=static_sources+dynamic_fixture_count;
+		vec4 moving=thrown ? throwable_fire_lights[clamp(i-static_sources-dynamic_fixture_count,0,7)] : dynamic_fixture_lights[clamp(i-static_sources,0,24)];
 		int code=int(round(moving.w));
 		int caster=mobile ? code%16-1 : -1;
 		int kind=code/16;
-		float moving_radius=kind==1 ? 142. : (kind==2 ? 175. : 200.);
+		float moving_radius=kind==3 ? 360. : (kind==1 ? 142. : (kind==2 ? 175. : 200.));
 		vec2 opening=roof_fissures[source_index].xy;
 		vec4 lamp=mobile ? vec4(moving.xy-vec2(0.,moving.z),moving_radius,moving.z) : (daylight_source ? vec4(opening-vec2(0.,roof_light_height),roof_light_radius,roof_light_height) : fixtures[fixture_index]);
 		vec3 ground=mobile ? vec3(moving.xy,-1.) : (daylight_source ? vec3(opening,-1.) : fixture_grounds[fixture_index]);
@@ -757,10 +760,10 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		} else {
 			float fixture_clock=!mobile && i==campfire_fixture ? campfire_clock : clock;
 			strength*=.88+.09*sin(fixture_clock*7.+lamp.x)+.04*sin(fixture_clock*15.+lamp.y);
-			if (!mobile && i==campfire_fixture) strength*=campfire_power;
+			if ((!mobile && i==campfire_fixture) || (mobile && kind==3)) strength*=campfire_power;
 			// Artificial carried lamps fade with sunlight. Actual burn
 			// effects remain self-luminous, even during daytime.
-			if (outdoor_scene && (!mobile || kind>0)) strength*=1.-outdoor_daylight;
+			if (outdoor_scene && (!mobile || (kind>0 && kind<3))) strength*=1.-outdoor_daylight;
 		}
 		vec3 tint=daylight_source ? vec3(1.) : mix(vec3(1.34,.73,.32),firelight,clamp((lamp.z-82.)/170.,0.,1.));
 		fixture_light+=strength*tint;
@@ -948,6 +951,10 @@ void fragment() {
 	for (int i=0;i<dynamic_fixture_count;i++) {
 		vec4 source=dynamic_fixture_lights[i];
 		near_fixture=near_fixture || distance(world,source.xy-vec2(0.,source.z))<264.;
+	}
+	for(int i=0;i<throwable_fire_count;i++) {
+		vec4 source=throwable_fire_lights[i];
+		near_fixture=near_fixture || distance(world,source.xy-vec2(0.,source.z))<424.;
 	}
 	// Roof openings remain visible at far zoom even outside the carried light.
 	bool near_roof=false;
