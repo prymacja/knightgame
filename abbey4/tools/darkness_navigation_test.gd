@@ -76,6 +76,23 @@ func dark_pixels(a:Image,b:Image)->Dictionary:
 				if on.r>.60:bright+=1
 	return {"total":total,"changed":changed,"gray":gray,"bright":bright}
 
+func warning_energy(a:Image,b:Image,rect:Rect2i)->Vector2:
+	var changed:=0
+	var energy:=0.
+	for y in range(rect.position.y,rect.end.y):
+		for x in range(rect.position.x,rect.end.x):
+			var p:=a.get_pixel(x,y)
+			var q:=b.get_pixel(x,y)
+			if p!=q:changed+=1
+			energy+=absf(p.get_luminance()-q.get_luminance())
+	return Vector2(changed,energy)
+
+func warning_frame()->Image:
+	await process_frame
+	await process_frame
+	await RenderingServer.frame_post_draw
+	return game.frame.get_texture().get_image()
+
 func run()->void:
 	graphical=DisplayServer.get_name()!="headless"
 	output=OS.get_temp_dir().path_join("knightgame-darkness")
@@ -115,8 +132,35 @@ func run()->void:
 	await settle()
 	check(game.touch_sense!=null and game.touch_sense.overlay.visible and game.flame_power==0.,"Generated dungeon without equipment enables touch sense and removes fictitious candle")
 	check(game.light.get_shader_parameter("dungeon_touch_enabled") and game.light.get_shader_parameter("hand_lamp")==Vector4.ZERO,"No physical carried emitter remains")
+	var warning:Node2D=game.touch_sense.warning
+	check(warning.visible and game.touch_sense.WARNING_TEXT=="You need a light source to explore deeper.","Exact warning shown during active contact navigation")
+	check(absf(warning.position.x+game.touch_sense.warning_width*.5-float(game.frame.size.x)*.5)<=1. and warning.position.y==690.,"Native warning centered at bottom, separate from corner HUD")
+	# A wide set of possible loot icons must never be covered by the cue.
+	game.hud.loot_preview_snapshot={"loot_id":"audit"}
+	game.hud.loot_preview_progress=1.
+	game.hud.loot_preview_items.resize(12)
+	game.touch_sense._sync_warning(game,true)
+	var loot:Rect2=game.hud._loot_preview_layout().rect
+	check(warning.position.y<loot.position.y,"Warning moves just above overlapping loot rows")
+	game.hud.loot_preview_snapshot.clear()
+	game.hud.loot_preview_items.clear()
+	game.hud.loot_preview_progress=0.
+	game.touch_sense._sync_warning(game,true)
 	if graphical:
 		check(probe()<.01,"Actual GPU probe sees no real light in dark dungeon")
+		var warning_box:=Rect2i(Vector2i(warning.position)-Vector2i(4,24),Vector2i(int(game.touch_sense.warning_width)+8,30))
+		game.touch_sense.warning_material.set_shader_parameter("pulse_clock",0.)
+		var dim:Image=await warning_frame()
+		game.touch_sense.warning_material.set_shader_parameter("pulse_clock",2.5)
+		var bright:Image=await warning_frame()
+		capture("01-warning-peak")
+		warning.hide()
+		var absent:Image=await warning_frame()
+		var low:Vector2=warning_energy(dim,absent,warning_box)
+		var high:Vector2=warning_energy(bright,absent,warning_box)
+		print("Warning actual dim/bright native pixel counts and energy ",low," / ",high)
+		check(high.x>150 and high.y>maxf(low.y*4.,20.),"Actual glyphs pulse from subdued to bright on the native rendered frame")
+		warning.show()
 		capture("01-unlit-navigation")
 		# The actual HUD reticle can blend colored pixels over the
 		# binary field. Audit the scene before this unrelated layer.
@@ -185,10 +229,11 @@ func run()->void:
 		var visible:Image=game.frame.get_texture().get_image()
 		capture("02-actual-fixture")
 		game.touch_sense.overlay.hide()
+		game.touch_sense.warning.hide()
 		await process_frame
 		await process_frame
 		await RenderingServer.frame_post_draw
-		check(visible.get_data()==game.frame.get_texture().get_image().get_data(),"Real fixture normal frame is pixel-identical with overlay hidden")
+		check(visible.get_data()==game.frame.get_texture().get_image().get_data(),"Real fixture normal frame is pixel-identical with overlay and warning hidden")
 	# Remain unlit, move outside real light reach, and verify fallback returns.
 	game.player=start
 	await settle()
@@ -231,7 +276,7 @@ func run()->void:
 	game.throwables.images.clear()
 	game.settings.global_light=.2
 	await settle()
-	check(not game.touch_sense.overlay.visible,"Explicit global/debug lighting bypasses contact view")
+	check(not game.touch_sense.overlay.visible and not game.touch_sense.warning.visible,"Explicit global/debug lighting bypasses contact view and warning")
 	game.settings.global_light=0.
 	if not game.roof_fissures.is_empty():
 		game.player=game._resolve_player(game.roof_fissures[0].position+Vector2(20.,32.))
@@ -244,7 +289,7 @@ func run()->void:
 	game.inventory.set_condition("torch",1.)
 	game.inventory.body.left_arm="torch"
 	await settle()
-	check(not game.touch_sense.overlay.visible and game.touch_sense.probe.render_target_update_mode==SubViewport.UPDATE_DISABLED,"Equipped lit torch entirely bypasses touch rendering")
+	check(not game.touch_sense.overlay.visible and not game.touch_sense.warning.visible and game.touch_sense.probe.render_target_update_mode==SubViewport.UPDATE_DISABLED,"Equipped lit torch entirely bypasses touch rendering")
 	if graphical:
 		var normal:Image=game.lit.get_texture().get_image()
 		var frame:Image=game.frame.get_texture().get_image()

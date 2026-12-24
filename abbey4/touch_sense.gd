@@ -2,6 +2,12 @@ extends RefCounted
 
 # GPU-only presentation: the one-cell probe shares physical source and
 # visibility uniforms, and the overlay sits between scene crop and HUD.
+const Menu=preload("res://menu_theme.gd")
+const WARNING_TEXT:="You need a light source to explore deeper."
+const WARNING_SIZE:=17
+var warning:Node2D
+var warning_material:ShaderMaterial
+var warning_width:=0.
 var probe:SubViewport
 var probe_material:ShaderMaterial
 var overlay:ColorRect
@@ -38,6 +44,36 @@ func setup(game)->void:
 	overlay_material.set_shader_parameter("pigment",game.world_buffer.get_texture())
 	overlay_material.set_shader_parameter("surfaces",game.surface_buffer.get_texture())
 	overlay_material.set_shader_parameter("illumination",probe.get_texture())
+	# A native text-only cue, using the exact same physical exposure cell.
+	# Its transparency is evaluated on the GPU; the HUD remains above it.
+	warning=Node2D.new()
+	warning.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	warning_material=ShaderMaterial.new()
+	warning_material.shader=preload("res://touch_warning.gdshader")
+	warning_material.set_shader_parameter("illumination",probe.get_texture())
+	warning.material=warning_material
+	warning_width=Menu.FONT.get_string_size(WARNING_TEXT,HORIZONTAL_ALIGNMENT_LEFT,-1,WARNING_SIZE).x
+	warning.draw.connect(_draw_warning)
+	game.frame.add_child(warning)
+	game.frame.move_child(warning,2)
+	warning.hide()
+
+func _draw_warning()->void:
+	Menu.draw_native_text(warning,Menu.FONT,Vector2.ZERO,WARNING_TEXT,WARNING_SIZE,Menu.INK,Color(0,0,0,.8))
+
+func _sync_warning(game,active:bool)->void:
+	warning.visible=active and not game.paused and game.hp>0 and game.phase not in [game.Phase.DEAD,game.Phase.WON]
+	if not warning.visible:return
+	var x:float=(float(game.frame.size.x)-warning_width)*.5
+	var y:float=float(game.frame.size.y)-30.
+	# For wider/multi-row loot previews use the nearest clear baseline
+	# just above the items rather than drawing over their icons/names.
+	var layout:Dictionary=game.hud._loot_preview_layout()
+	if not layout.is_empty():
+		var loot:Rect2=layout.rect
+		if loot.end.x>x and loot.position.x<x+warning_width:y=minf(y,loot.position.y-12.)
+	warning.position=Vector2(x,y).snapped(Vector2(2,2))
+	warning_material.set_shader_parameter("pulse_clock",game.clock)
 
 func _bind(key:StringName,value:Variant)->void:
 	if value==null:return
@@ -48,6 +84,7 @@ func _bind(key:StringName,value:Variant)->void:
 func sync(game,active:bool)->void:
 	active=active and float(game.settings.global_light)<=.001
 	overlay.visible=active
+	_sync_warning(game,active)
 	probe.render_target_update_mode=SubViewport.UPDATE_ALWAYS if active else SubViewport.UPDATE_DISABLED
 	if not active:return
 	_bind(&"player",game.player)

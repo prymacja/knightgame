@@ -8,6 +8,12 @@ Baked the complete 808-pose, 768×2448 shape-voxel registry; old Penitent/Cantor
 
 Affected paths: abbey4/abbey.gd, bat_swarm.gd, enemy_kind.gd, enemy_spawn_cell.gd, expedition/floor.gd, sprite_test_area.gd, art/enemy_shadow_voxels.res, art/*_turn_preview.res, newly generated contact masks and imported texture metadata, tools/bestiary_integration_test.gd, enemy_shadow_voxel_test.gd, entity_studio_test.gd and registered test UIDs.
 
+## 2026-12-24T17:31:02+01:00
+
+Added the requested subtle bottom-center nightvision warning, exact text 'You need a light source to explore deeper.' using the native menu font with a five-second opacity pulse. Samples the existing GPU exposure cell (no readback), vanishes completely near a normal light, does not overlap loot slots, and leaves true lit rendering identical. Actual darkness navigation regression 14/14 headless, 29/29 Intel GL, 1,804 native glyph pixels and verified smooth pulse range.
+
+Affected paths: abbey4/touch_sense.gd, touch_warning.gdshader, tools/darkness_navigation_test.gd; documentation/lighting.md.
+
 ## 2026-12-24T17:26:00+01:00
 
 Aligned the compiled game and Sprite Studio profiles with the final native model's bite/contact pose, real pigment ramps and hop gait. Deduplicated repeated bat-cloud heading rectangles in the compact Idle bank, preserving the exact native crop and physical pivot. Palette controls expose only the authored material categories per creature.
