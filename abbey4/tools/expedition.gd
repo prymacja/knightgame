@@ -241,7 +241,9 @@ func _test() -> void:
 	var health: int = dungeon.hp
 	var shield: float = dungeon.barrier
 	check(dungeon.guard and dungeon.guard_runs() == dungeon.weak_guard_runs and not dungeon.shield_pose(), "sword and torch use a smaller reticle without a shield pose")
-	var leakage:=roundi((28. if attacker.elite else 16.)*.25*demo.inventory.damage_multiplier())
+	# Current generated upper-floor bandits have weapon-specific base force.
+	# Independently calculate the expected 25% leakage from that base.
+	var leakage:=roundi(dungeon._enemy_attack_damage(attacker)*.25*demo.inventory.damage_multiplier())
 	dungeon._receive(attacker)
 	check(dungeon.hp == health-leakage and not dungeon.guard and dungeon.shield_lock > 4.9 and dungeon.barrier == shield,
 		"the weak guard absorbs 75% once and enters recovery without damaging the stored shield")

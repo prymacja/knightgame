@@ -47,7 +47,10 @@ func sources(active:int,offscreen:int,near:bool)->void:
 	game.light.set_shader_parameter("throwable_fire_count",fires.size())
 	fires.resize(8)
 	game.light.set_shader_parameter("throwable_fire_lights",fires)
-	game.light.set_shader_parameter("throwable_fire_power",PackedFloat32Array([1.,1.,1.,1.,1.,1.,1.,1.]))
+	# Copy this audit script to the older worktree for an exact comparison;
+	# pre-fade shaders do not expose this optional uniform.
+	if game.light.shader.get_shader_uniform_list().any(func(uniform):return uniform.name=="throwable_fire_power"):
+		game.light.set_shader_parameter("throwable_fire_power",PackedFloat32Array([1.,1.,1.,1.,1.,1.,1.,1.]))
 
 func run()->void:
 	if DisplayServer.get_name()=="headless":
@@ -84,6 +87,11 @@ func run()->void:
 	game.clock=1.25
 	game.player=game._resolve(game.roof_fissures[0].position+Vector2(50.,62.),16.)
 	game.direction=Vector2.UP
+	# An equipped wick makes every scenario a *normal* lighting case,
+	# so the deliberate no-light touch mode is excluded from equality.
+	if "--carried-light" in OS.get_cmdline_user_args():
+		game.inventory.body.left_arm="torch"
+		game.inventory.set_condition("torch",1.)
 	game.floor_state.lit_fixtures.clear()
 	game._sync_fixtures()
 	demo.run.minutes=720.

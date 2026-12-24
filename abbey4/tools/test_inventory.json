@@ -180,7 +180,7 @@
       "gpu_only": false,
       "reason": "Actual camp overlays, eligibility, three iron ground-depth tags, full party sprite clearance and persistence.",
       "args": ["--preview"],
-      "expected": ["Camp cauldron audit 39 checks, 0 failures"],
+      "expected": ["Camp cauldron audit 40 checks, 0 failures"],
       "timeout_seconds": 300
     },
     {
@@ -248,7 +248,7 @@
     {
       "script": "camp_actions_test.gd", "gpu_only": false,
       "reason": "Actual camp selection overlays, timing, recovery, follower tasks, craft and persistence.",
-      "args": [], "expected": ["Camp actions audit: 94 checks; 0 failures"], "timeout_seconds": 300
+      "args": [], "expected": ["Camp actions audit: 125 checks; 0 failures"], "timeout_seconds": 300
     },
     {
       "script": "cape_test.gd", "gpu_only": false,
@@ -293,7 +293,17 @@
     {
       "script": "throwables_test.gd", "gpu_only": false,
       "reason": "Actual remappable input, inventory order, handed native throws, clipped pools, lighting, burn and save/re-entry.",
-      "args": [], "expected": ["Throwable audit 38 checks, 0 failures"], "timeout_seconds": 300
+      "args": [], "expected": ["Throwable audit 66 checks, 0 failures"], "timeout_seconds": 300
+    },
+    {
+      "script": "darkness_navigation_test.gd", "gpu_only": false,
+      "reason": "Physical light probe and exact binary native contact field, real tactile fixture input and normal-light equivalence.",
+      "args": [], "expected": ["Darkness navigation audit: 25 checks, failures 0"], "timeout_seconds": 300
+    },
+    {
+      "script": "dungeon_camp_test.gd", "gpu_only": false,
+      "reason": "Real Alert ignition, separate Calm camp, loot priority, registered flame and live rest transitions.",
+      "args": [], "expected": ["Dungeon camp audit: 58 checks; 0 failures"], "timeout_seconds": 300
     },
     {
       "script": "ui_performance_test.gd", "gpu_only": false,

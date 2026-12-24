@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T17:08:24+01:00
+
+Integrated playtest-feedback gauntlet verified: 18/18 exact SHA-256 normal-light PNGs across day/night, distant and near fires, repeated night, and blood reflection on real Intel Compatibility. New intentional two-tone view 25/25 graphical and 11/11 headless; flask 66/66 graphical and 44/44 headless (late image delta 0.61% of full, final 0); bonfire/C and loot 58/58 graphical and 55/55 headless; field camp 125/125 and cauldron 40/40 graphical, 32/32 headless; skeleton balance 62/62, skeleton expedition 70/70, surface route cache 14/14 and 25/25 surface party. Expedition smoke and fresh-process resume both pass after fixing legacy fixed-strength attack test for current bandit weapons. Previous remote Compatibility passed; Windows had stale 6-enemy thumbnail assertion corrected and retested. Registered all 171 tests, 164 headless-capable / seven graphical-only, 43 production graphical registrations. Final source import exit 0. Major restructuring remains unapproved and unchanged.
+
+Affected paths: abbey4/tools/expedition.gd, lighting_optimization_audit.gd, test_inventory.json, darkness_navigation_test.gd.uid, surface_party_target_cache_test.gd.uid; abbey4/touch_sense.gd.uid, touch_sense.gdshader.uid, touch_sense_probe.gdshader.uid; documentation/lighting.md, testing.md, update-log.md.
+
 ## 2026-12-24T17:04:26+01:00
 
 Reworked the camp follower window into native-pitch per-person portraits and skill buttons, with a fixed Skills/Affinity tab bar, neutral saved recruitment affinity and five-point colored meter/tooltips. Healing displays exact player/follower thumbnails; healthy followers stay visibly disabled with Fully healthy hover. Each assignment is owned by its actual follower and revalidated at sleep; prior transactional rollback, player recovery care and the symmetrical right-hand inventory grid remain intact. Visual audit corrected long-name wrapping, compact card height, balanced grid margins, distinct affinity ticks and dungeon HUD clearance. Field camp native Compatibility 125/125, with explicit per-owner, hover, tab anchor, full eight-person roster, and caption/meter geometry assertions.
