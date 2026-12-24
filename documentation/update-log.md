@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T17:00:53+01:00
+
+Refined throwable HUD cells to Equipment scale, replaced circular fire disks with seeded asymmetrical charred lobes and sparse tongues, orange embers/smoke, shared pigment/material dither fades and independent source fade. Water Flask now scatters four to six differently sized actual dungeon puddles using shared Weathering rows and a dedicated live wet-material tag, preserving reflected light, real wet-footstep ripples, and exact wall/corner clipping. Saved seeds reconstruct the same splash, throw trajectory/spent units, 12-second hazard and burn status are unchanged. Added focused actual native/graphical checks and a capture-only lighting parity mode. Strict base A/B: 18/18 exact images and 16,588,800 unchanged RGBA pixels.
+
+Affected paths: abbey4/throwables.gd, weathering.gd, abbey.gd, overlay.gd, lantern.gdshader, tools/throwables_test.gd, tools/lighting_optimization_audit.gd, documentation/combat.md, documentation/lighting.md.
+
 ## 2026-12-24T16:56:21+01:00
 
 Previous optimization-pass remote Compatibility workflow completed successfully. Windows CI reported an outdated six-thumbnail assertion after Skeleton Warrior expanded the catalog; corrected it to require the exact seven supported enemy IDs (not just a count). Equipment preview 146/146 and real enemy-spawner audit 31/31 pass headlessly. No production spawner behavior changed.

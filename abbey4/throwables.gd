@@ -2,6 +2,7 @@ extends RefCounted
 ## Native flask projectiles and clipped ground patches. Runtime textures
 ## are recreated from small numeric records; only those records are saved.
 const Burn=preload("res://burn_status.gd")
+const Weather=preload("res://weathering.gd")
 const IDs=["water_bottle","flame_flask"]
 const DURATION:=.52
 const RELEASE:=.25
@@ -9,6 +10,11 @@ const RANGE:=174.
 const AIR_TIME:=.47
 const RADIUS:=46.
 const FIRE_TIME:=12.
+const FIRE_FADE:=4.5
+# 95/255 is reserved for dynamic puddles in the live material buffer.
+const WATER_TAG:=95./255.
+const FADE_DITHER:=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5]
+static var faded_flame_textures:Dictionary={}
 const MAX_FIRE:=8
 const MAX_WATER:=24
 const CELL:=2.
@@ -148,42 +154,144 @@ func _shatter(id:String,center:Vector2)->void:
 func _mask_allows(center:Vector2,p:Vector2)->bool:
 	return first_wall(center,p)==Vector2.INF
 
+# Stable coarse variation makes natural splats/ash islands, not a circle
+# with white noise on its rim. Every impact's seed selects a new pattern.
+static func _grain(at:Vector2,seed_value:int)->float:
+	var cell:=Vector2i(at.floor())
+	var part:=at-Vector2(cell)
+	var u:=smoothstep(0.,1.,part.x)
+	var v:=smoothstep(0.,1.,part.y)
+	var a:=float(posmod(hash(Vector3i(cell.x,cell.y,seed_value)),1024))/1023.
+	var b:=float(posmod(hash(Vector3i(cell.x+1,cell.y,seed_value)),1024))/1023.
+	var c:=float(posmod(hash(Vector3i(cell.x,cell.y+1,seed_value)),1024))/1023.
+	var d:=float(posmod(hash(Vector3i(cell.x+1,cell.y+1,seed_value)),1024))/1023.
+	return lerpf(lerpf(a,b,u),lerpf(c,d,u),v)
+
+static func _reachable(center:Vector2,p:Vector2,nearby:Array[Rect2])->bool:
+	if p.distance_squared_to(center)>RADIUS*RADIUS:return false
+	for wall:Rect2 in nearby:
+		if entry_fraction(center,p,wall)!=INF:return false
+	return true
+
+static func water_pools(center:Vector2,seed_value:int)->Array[Rect2]:
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=seed_value
+	var pools:Array[Rect2]=[]
+	var extent:=Vector2(rng.randi_range(19,23)*2.,rng.randi_range(12,16)*2.)
+	pools.append(Rect2(center-extent*.5,extent))
+	var count:=rng.randi_range(3,5)
+	var phase:=rng.randf()*TAU
+	for i in count:
+		var angle:=phase+float(i)*TAU/count+rng.randf_range(-.24,.24)
+		var offset:=Vector2.from_angle(angle)*rng.randf_range(26.,35.)
+		extent=Vector2(rng.randi_range(9,15)*2.,rng.randi_range(6,11)*2.)
+		pools.append(Rect2(center+offset-extent*.5,extent))
+	return pools
+
+func _paint_water(patch:Dictionary,pigment:Image,material:Image,top:Vector2,nearby:Array[Rect2])->Array[Rect2]:
+	var center:Vector2=patch.position
+	var pools:=water_pools(center,int(patch.seed))
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=hash([patch.seed,"puddle rows"])
+	var bounds:=Rect2i(Vector2i.ZERO,pigment.get_size())
+	for pool:Rect2 in pools:
+		for row:Dictionary in Weather.puddle_rows(pool,rng):
+			var line:Rect2=row.line
+			var shine:Rect2=row.shine
+			var from:=Vector2i(((line.position-top)/CELL).floor())
+			for x in roundi(line.size.x/CELL):
+				var at:=from+Vector2i(x,0)
+				if not bounds.has_point(at):continue
+				var p:=top+Vector2(at)*CELL+Vector2.ONE
+				if not _reachable(center,p,nearby):continue
+				var reflection:Color=row.material
+				var ink:=Color("657069") if x==0 else Color("232e2e")
+				if shine.has_point(p):
+					ink=Color("4c6059")
+					reflection=Color(.02,.72,1.)
+				pigment.set_pixelv(at,ink)
+				# The exact same depth and ripple tilt encoded by ordinary
+				# paving puddles; the live buffer stores depth in red and a
+				# reserved category in blue rather than a static slab ID.
+				material.set_pixelv(at,Color(reflection.b,reflection.g,WATER_TAG))
+	return pools
+
+func _paint_fire(patch:Dictionary,pigment:Image,top:Vector2,nearby:Array[Rect2])->Array[Vector2]:
+	var center:Vector2=patch.position
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=int(patch.seed)
+	var lobes:Array[Vector4]=[Vector4(0.,0.,rng.randf_range(16.,21.),rng.randf_range(11.,16.))]
+	var angles:Array[float]=[rng.randf()*PI]
+	var count:=rng.randi_range(5,7)
+	var phase:=rng.randf()*TAU
+	for i in count:
+		var angle:=phase+float(i)*TAU/count+rng.randf_range(-.38,.38)
+		var offset:=Vector2.from_angle(angle)*rng.randf_range(14.,34.)
+		lobes.append(Vector4(offset.x,offset.y,rng.randf_range(8.,18.),rng.randf_range(5.,13.)))
+		angles.append(angle+rng.randf_range(-.9,.9))
+	var candidates:Array[Vector2]=[]
+	var sites:Array[Vector2]=[]
+	var seed_value:=int(patch.seed)
+	for y in pigment.get_height():
+		for x in pigment.get_width():
+			var p:=top+Vector2(x*CELL+1.,y*CELL+1.)
+			var delta:=p-center
+			if delta.length_squared()>RADIUS*RADIUS:continue
+			var depth:=-10.
+			for i in lobes.size():
+				var lobe:=lobes[i]
+				var local:=(delta-Vector2(lobe.x,lobe.y)).rotated(-angles[i])
+				depth=maxf(depth,1.-(local/Vector2(lobe.z,lobe.w)).length())
+			if depth<=-.245:continue # Maximum possible edge perturbation is .245.
+			var rough:=_grain(delta/9.,seed_value)
+			var edge:=depth+(rough-.5)*.49
+			if edge<=0. or (depth<.28 and rough<.20):continue
+			if not _reachable(center,p,nearby):continue
+			var scorch:=_grain(delta/12.,seed_value+113)
+			var heat:=_grain(delta/6.,seed_value+571)
+			var grain:=float(posmod(hash(Vector3i(x,y,seed_value)),101))/100.
+			var color:=Color("29231f").lerp(Color("673623"),clampf(scorch*.62+grain*.20,0.,1.))
+			var ember:=smoothstep(.48,.90,heat)*smoothstep(.03,.34,edge)
+			color=color.lerp(Color("ab5228"),ember*.89)
+			if ember>.40 and grain>.84:color=color.lerp(Color("d98939"),.66)
+			if edge<.14:color=color.darkened(.22)
+			pigment.set_pixel(x,y,color)
+			if edge>.26 and heat>.51 and grain>.92:candidates.append(p)
+	# Sparse, separated burning pockets and embers, never a carpet of identical
+	# flames. Seeded selection and analytic particle trajectories survive reload.
+	while not candidates.is_empty() and sites.size()<9:
+		var index:=rng.randi_range(0,candidates.size()-1)
+		var p:Vector2=candidates[index]
+		candidates.remove_at(index)
+		if sites.any(func(other):return p.distance_squared_to(other)<9.*9.):continue
+		sites.append(p)
+	if sites.is_empty():
+		var bounds:=pigment.get_used_rect()
+		for y in range(bounds.position.y,bounds.end.y):
+			for x in range(bounds.position.x,bounds.end.x):
+				if pigment.get_pixel(x,y).a>.5:
+					sites.append(top+Vector2(x*CELL+1.,y*CELL+1.))
+					return sites
+	return sites
+
 func _build_patch(patch:Dictionary)->void:
 	var size:=int(RADIUS/CELL)*2+2
 	var pigment:=Image.create_empty(size,size,false,Image.FORMAT_RGBA8)
 	var material:=Image.create_empty(size,size,false,Image.FORMAT_RGBA8)
 	var center:Vector2=patch.position
 	var top:Vector2=(center-Vector2.ONE*size).snapped(Vector2.ONE*CELL)
-	var sites:Array[Vector2]=[]
 	var nearby:Array[Rect2]=[]
 	for wall:Rect2 in game.walls+game.voids:
 		if wall.intersects(Rect2(top,Vector2.ONE*size*CELL)):nearby.append(wall)
 	var fire:bool=patch.id=="flame_flask"
-	for y in size:
-		for x in size:
-			var p:=top+Vector2(x*CELL+1.,y*CELL+1.)
-			var radial:=p.distance_to(center)/RADIUS
-			var grain:=float(posmod(hash(Vector3i(x,y,int(patch.seed))),101))/100.
-			if radial>1. or radial>.89+grain*.10:continue
-			var blocked:=false
-			for wall:Rect2 in nearby:
-				if entry_fraction(center,p,wall)!=INF:blocked=true;break
-			if blocked:continue
-			var c:Color
-			if fire:
-				c=Color("4a2421").lerp(Color("ac5427"),grain*.70+.15)
-				if grain>.80:c=Color("c27937")
-				material.set_pixel(x,y,Color(.11,.35,.15))
-				if grain>.94 and (x%3==0 or y%3==0):sites.append(p)
-			else:
-				c=Color("303a3e").lerp(Color("6e7980"),grain*.65+(.12 if y<size/2 else 0.))
-				if radial>.80:c=c.darkened(.22)
-				if grain>.97:c=Color("859394")
-				material.set_pixel(x,y,Color(.89,.38,.32))
-			pigment.set_pixel(x,y,c)
-	if fire and sites.is_empty():sites.append(center)
-	images[patch.seed]={"pigment":ImageTexture.create_from_image(pigment),"material":ImageTexture.create_from_image(material),"alpha":pigment,"top":top,"sites":sites}
+	var sites:Array[Vector2]=[]
+	var pools:Array[Rect2]=[]
+	if fire:sites=_paint_fire(patch,pigment,top,nearby)
+	else:pools=_paint_water(patch,pigment,material,top,nearby)
+	images[patch.seed]={"pigment":ImageTexture.create_from_image(pigment),"material":ImageTexture.create_from_image(material),"material_image":material,"alpha":pigment,"top":top,"sites":sites,"pools":pools}
 
+static func fire_opacity(patch:Dictionary)->float:
+	return smoothstep(0.,FIRE_FADE,float(patch.remaining))
 func contains(patch:Dictionary,p:Vector2)->bool:
 	# A covered texel has its centre within RADIUS, so an extra full
 	# native pixel conservatively contains every accepted sample.
@@ -206,23 +314,86 @@ func draw_ground(canvas,view:Rect2)->void:
 		if not images.has(patch.seed):_build_patch(patch)
 		var tex:Dictionary=images[patch.seed]
 		var rect:=Rect2(tex.top,tex.pigment.get_size()*CELL)
-		canvas.draw_texture_rect(tex.pigment,rect,false)
-		RenderingServer.canvas_item_add_texture_rect(canvas.surface_canvas,rect,tex.material.get_rid(),false,Color.WHITE)
+		if patch.id=="flame_flask":
+			var opacity:=fire_opacity(patch)
+			if opacity>.002:canvas.draw_texture_rect(tex.pigment,rect,false,Color(1.,1.,1.,opacity))
+		else:
+			canvas.draw_texture_rect(tex.pigment,rect,false)
+			RenderingServer.canvas_item_add_texture_rect(canvas.surface_canvas,rect,tex.material.get_rid(),false,Color.WHITE)
+
+# Bounded analytic particles use lifetime/seed rather than a global random
+# per-frame choice. They never accumulate, affect collision, or write a new
+# material category; the actual floor light naturally illuminates their ink.
+func _fire_particles(canvas,patch:Dictionary,sites:Array,opacity:float)->void:
+	if sites.is_empty() or opacity<=.002:return
+	var elapsed:=FIRE_TIME-float(patch.remaining)
+	for i in 12:
+		var smoke:=i>=8
+		var period:float=(1.25 if smoke else .64)+float(i%3)*.10
+		var shift:=float(posmod(hash(Vector2i(int(patch.seed),i)),1000))/1000.*period
+		var age:=fposmod(elapsed+shift,period)
+		var life:=period*(.86 if smoke else .60)
+		if age>=life:continue
+		var cycle:=floori((elapsed+shift)/period)
+		var roll:=posmod(hash(Vector3i(int(patch.seed),i,cycle)),65536)
+		var origin:Vector2=sites[posmod(roll,sites.size())]
+		var t:=age/life
+		var drift:=(float((roll>>8)&255)/127.5-1.)*(11. if smoke else 7.)*t
+		var foot:=origin+Vector2(drift,0.)
+		if not contains(patch,foot):foot=origin
+		var height:float=(28. if smoke else 23.)*t+4.
+		var pos:Vector2=(foot-Vector2(0.,height)).snapped(Vector2.ONE*CELL)
+		var fade:=sin(t*PI)*opacity
+		if smoke:
+			var ink:=Color("514b43")
+			ink.a=.33*fade
+			canvas.draw_rect(Rect2(pos,Vector2(4,2)),ink)
+			ink.a*=.65
+			canvas.draw_rect(Rect2(pos+Vector2(-2,2),Vector2(6,2)),ink)
+			canvas.draw_rect(Rect2(pos+Vector2(2,-2),Vector2(2,2)),ink)
+		else:
+			var ink:=Color("f1a342").lerp(Color("80361e"),t)
+			ink.a=fade
+			canvas.draw_rect(Rect2(pos,Vector2.ONE*CELL),ink)
+
+# Native ordered mask coverage retires the exact same texels from both
+# pigment and material as the flame disperses. Only sixteen tiny shared
+# immutable atlases exist; no per-frame texture upload or GPU readback.
+static func fade_flame_image(level:int)->Image:
+	var image:=Image.create_empty(Burn.CELL.x*Burn.BURSTS.size(),Burn.CELL.y,false,Image.FORMAT_RGBA8)
+	for frame in Burn.BURSTS.size():
+		for y in Burn.CELL.y:
+			for x in Burn.CELL.x:
+				var k:String=Burn.BURSTS[frame][y][x]
+				if Burn.PALETTE.has(k) and FADE_DITHER[(y%4)*4+x%4]<level:
+					image.set_pixel(x+frame*Burn.CELL.x,y,Burn.PALETTE[k])
+	return image
+
+static func _fade_flame_texture(opacity:float)->Texture2D:
+	var level:=clampi(roundi(opacity*16.),0,16)
+	if level==0:return null
+	if level==16:return Burn.texture()
+	if not faded_flame_textures.has(level):faded_flame_textures[level]=ImageTexture.create_from_image(fade_flame_image(level))
+	return faded_flame_textures[level]
 
 func draw_fire(canvas,view:Rect2)->void:
-	var tex:=Burn.texture()
 	for patch:Dictionary in zones:
-		if patch.id!="flame_flask" or not view.grow(RADIUS+20.).has_point(patch.position):continue
+		if patch.id!="flame_flask" or not view.grow(RADIUS+44.).has_point(patch.position):continue
 		var data:Dictionary=images.get(patch.seed,{})
 		if data.is_empty():continue
-		for i in data.sites.size():
+		var opacity:=fire_opacity(patch)
+		if opacity<=.002:continue
+		var tex:=_fade_flame_texture(opacity)
+		for i in (data.sites.size() if tex!=null else 0):
 			var p:Vector2=data.sites[i]
 			var frame:=posmod(floori(game.clock*12.+float(i)*1.7),6)
 			var rect:=Rect2((p-Vector2(7,16)).snapped(Vector2.ONE*CELL),Vector2(Burn.CELL)*CELL)
 			var region:=Rect2(Vector2(frame*Burn.CELL.x,0),Vector2(Burn.CELL))
-			canvas.draw_texture_rect_region(tex,rect,region,Color(1.,1.,0.))
-			RenderingServer.canvas_item_add_texture_rect_region(canvas.surface_canvas,rect,tex.get_rid(),region,Color(.12,0.,Burn.MATERIAL_TAG))
-
+			# The existing burn category carries a nonzero green fade only
+			# for flask flames, so even self-luminous pigment fades smoothly.
+			canvas.draw_texture_rect_region(tex,rect,region,Color(1.,1.,.12,opacity))
+			RenderingServer.canvas_item_add_texture_rect_region(canvas.surface_canvas,rect,tex.get_rid(),region,Color(.12,maxf(1./255.,opacity),Burn.MATERIAL_TAG))
+		_fire_particles(canvas,patch,data.sites,opacity)
 static func flask_pixels(fire:bool,lit:bool)->Image:
 	var art:=Image.create_empty(7,9,false,Image.FORMAT_RGBA8)
 	var rows:=["...s...","..lms..","..lms..",".lMMms.","lMMmdms","lMmmdds","lMmmdds",".lmmms.","..sss.."]

@@ -112,9 +112,13 @@ static func vines(canvas:Node2D,face:Rect2,rng:RandomNumberGenerator) -> void:
 
 # Shallow water collects in irregular depressions. Red below .1 in the
 # slab map is reserved for water. Green stores ripple tilt, blue depth.
-static func puddle(canvas:Node2D,material:RID,rect:Rect2,rng:RandomNumberGenerator) -> void:
+# Shared row recipe; preserve the original RNG order, line rectangles,
+# highlights and paired material values for both baked and thrown pools.
+static func puddle_rows(rect:Rect2,rng:RandomNumberGenerator)->Array[Dictionary]:
+	var result:Array[Dictionary]=[]
 	var radius:=minf(rect.size.x*.43,32.)
 	var rows:=int(rect.size.y*.24)
+	if rows<=0:return result
 	var skew:=rng.randf_range(-.37,.37)
 	var notch:=rng.randf_range(-.55,.55)
 	var center:=rect.get_center().snapped(Vector2(2,2))
@@ -127,15 +131,21 @@ static func puddle(canvas:Node2D,material:RID,rect:Rect2,rng:RandomNumberGenerat
 		var left:=maxf(rect.position.x,mid-w+rng.randf_range(-3.,4.))
 		var right:=minf(rect.end.x,mid+w+rng.randf_range(-4.,3.))
 		var line:=Rect2(Vector2(left,center.y+2*j).snapped(Vector2(2,2)),Vector2(roundf((right-left)*.5)*2.,2))
-		if line.size.x<4.:
-			continue
+		if line.size.x<4.:continue
+		var slope:=rng.randf_range(.24,.76)
+		var shine:=Rect2(line.position+Vector2(2.,0.),Vector2(line.size.x*.4,2.)) if rng.randf()<.34 else Rect2()
+		result.append({"line":line,"material":Color(.02,slope,.92-.26*absf(t)),"shine":shine})
+	return result
+
+static func puddle(canvas:Node2D,material:RID,rect:Rect2,rng:RandomNumberGenerator) -> void:
+	for row:Dictionary in puddle_rows(rect,rng):
+		var line:Rect2=row.line
 		canvas.draw_rect(line,Color("232e2e"))
 		# Register the exact painted row for ground-contact liquid queries.
-		if canvas.has_method("register_water_rect"): canvas.register_water_rect(line)
+		if canvas.has_method("register_water_rect"):canvas.register_water_rect(line)
 		canvas.draw_rect(Rect2(line.position,Vector2(2,2)),Color("657069"))
-		var slope:=rng.randf_range(.24,.76)
-		RenderingServer.canvas_item_add_rect(material,line,Color(.02,slope,.92-.26*absf(t)))
-		if rng.randf()<.34:
-			var shine:=Rect2(line.position+Vector2(2.,0.),Vector2(line.size.x*.4,2.))
+		RenderingServer.canvas_item_add_rect(material,line,row.material)
+		var shine:Rect2=row.shine
+		if shine.has_area():
 			canvas.draw_rect(shine,Color("4c6059"))
 			RenderingServer.canvas_item_add_rect(material,shine,Color(.02,.72,1.))

@@ -21,6 +21,7 @@ func checkpoint(label:String)->Image:
 	for pair in [[lit,"lit"],[pigment,"pigment"],[material,"material"]]:
 		if pair[0].save_png(output.path_join(label+"_"+pair[1]+".png"))!=OK:
 			failures+=1
+	if "--images-only" in OS.get_cmdline_user_args():return lit
 	# All passes are still live; get_image synchronizes GPU completion.
 	var times:Array[float]=[]
 	for batch in 3:
@@ -46,6 +47,7 @@ func sources(active:int,offscreen:int,near:bool)->void:
 	game.light.set_shader_parameter("throwable_fire_count",fires.size())
 	fires.resize(8)
 	game.light.set_shader_parameter("throwable_fire_lights",fires)
+	game.light.set_shader_parameter("throwable_fire_power",PackedFloat32Array([1.,1.,1.,1.,1.,1.,1.,1.]))
 
 func run()->void:
 	if DisplayServer.get_name()=="headless":

@@ -535,10 +535,10 @@ func _draw_throw_slots()->void:
 	var at:=HUDArt.CREST_AT+Vector2(0,HUDArt.CREST_SIZE+7)
 	for i in slots.size():
 		var id:String=slots[i]
-		var cell:=Rect2(at+Vector2(i*38.,0),Vector2(36,36))
+		var cell:=Rect2(at+Vector2(i*74.,0),Vector2(68,68))
 		draw_rect(cell,Color("1c1a14"),true)
 		draw_rect(cell,Color("b19563") if i==0 else Color("53452e"),false,1.)
-		draw_texture_rect(loot_art.icon(id),Rect2(cell.position+Vector2(2,2),Vector2(32,32)),false)
+		draw_texture_rect(loot_art.icon(id),Rect2(cell.position+Vector2(2,2),Vector2(64,64)),false)
 		var quantity:=str(game.inventory.material_count(id))
 		Menu.draw_slot_quantity(self,face,Menu.slot_quantity_origin(cell,face,quantity),quantity)
 

@@ -33,6 +33,7 @@ uniform int dynamic_fixture_count=0;
 uniform vec4 dynamic_fixture_lights[25];
 uniform int throwable_fire_count=0;
 uniform vec4 throwable_fire_lights[8];
+uniform float throwable_fire_power[8];
 uniform float saturation=1.;
 uniform float wear=1.;
 // Floor one only: light landing xy, shaft radius, fixed aperture Y offset.
@@ -310,6 +311,9 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	bool lit_candle=prop && mat.b>.218;
 	bool fixture_flame=mat.b>.265 && mat.b<.278;
 	bool burn_flame=abs(mat.b-.285)<.006;
+	// Green is zero for actor combustion; thrown ground tongues carry their fade.
+	bool flask_flame=burn_flame && mat.g>0.;
+	float flask_fade=mat.g;
 	// Quarter-slot host ID marks a projected wall torch or its ember.
 	bool mounted_flame=fixture_flame && abs(mat.g*32.-round(mat.g*32.))>.125;
 	bool route=show_exit_path && mat.b>.345 && mat.b<.367;
@@ -435,10 +439,10 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		shape=normalize(vec3((world-player+vec2(0.,36.))/vec2(21.,40.)+n.xy*.25,.8));
 		height=clamp(player.y-world.y,0.,70.);
 	} else if (prop || fixture_flame || burn_flame) {
-		owner=int(round(mat.g*32.))-1;
+		owner=flask_flame ? -1 : int(round(mat.g*32.))-1;
 		height=mat.r*100.;
 		// Invert the bracket projection for the physical light receiver.
-		float mount=mat.g*32.-float(owner+1);
+		float mount=flask_flame ? 0. : mat.g*32.-float(owner+1);
 		if (perspective && owner>=0 && owner<15 && abs(mount)>.125) {
 			receiver.x=mix(world.x,eye.x,height/eye_height);
 		}
@@ -446,6 +450,13 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		shape=normalize(vec3(n.xy*.65,1.));
 		mat=vec3(.18,.48,0.);
 		ior=1.48;
+	} else if (abs(mat.b-95./255.)<.00196) {
+		// Dynamic pools use the same material depth, ripple tilt, gloss
+		// and wet-step disturbance as baked Weathering.puddle rows.
+		water=mat.r;
+		n=normalize(vec3(0.,-.14+(mat.g-.5)*.84,1.));
+		mat=vec3(1.,.98,0.);
+		ior=1.33;
 	} else if (mat.b>.295 && mat.b<.34) {
 		blood=mat.r;
 		n=normalize(vec3(.02,-.13+(mat.g-.5)*.54,1.));
@@ -733,6 +744,8 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		int source_index=clamp(i-fixed_fixtures,0,2);
 		int fixture_index=clamp(i,0,7);
 		bool thrown=i>=static_sources+dynamic_fixture_count;
+		float throw_power=thrown ? throwable_fire_power[clamp(i-static_sources-dynamic_fixture_count,0,7)] : 1.;
+		if (throw_power<=.00001) continue;
 		vec4 moving=thrown ? throwable_fire_lights[clamp(i-static_sources-dynamic_fixture_count,0,7)] : dynamic_fixture_lights[clamp(i-static_sources,0,24)];
 		int code=int(round(moving.w));
 		int caster=mobile ? code%16-1 : -1;
@@ -765,6 +778,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 			// effects remain self-luminous, even during daytime.
 			if (outdoor_scene && (!mobile || (kind>0 && kind<3))) strength*=1.-outdoor_daylight;
 		}
+		if (thrown) strength*=throw_power;
 		vec3 tint=daylight_source ? vec3(1.) : mix(vec3(1.34,.73,.32),firelight,clamp((lamp.z-82.)/170.,0.,1.));
 		fixture_light+=strength*tint;
 		light+=strength*tint;
@@ -842,7 +856,8 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	// pigment, not a surface lit by its own remote emitter. Its brightness
 	// never rises/falls with the scene's power, flicker or occlusion.
 	// Cool tongues/embers keep their individual colors. Metal stays lit normally.
-	if (held_flame || mounted_flame || burn_flame || bandit_flame) c=paper*1.65;
+	if (held_flame || mounted_flame || (burn_flame && !flask_flame) || bandit_flame) c=paper*1.65;
+	if (flask_flame) c=mix(c,paper*1.65,flask_fade);
 	if (demon_eye) c=max(c,paper*vec3(.90,.65,.65));
 	if (cap) c*=1.-smoothstep(LINTEL,WALL_TOP,height);
 	if (perspective && wall_face) {
@@ -958,6 +973,7 @@ void fragment() {
 			near_fixture=distance(world,source.xy-vec2(0.,source.z))<264.;
 		}
 		for(int i=0;i<throwable_fire_count && !near_fixture;i++) {
+			if (throwable_fire_power[i]<=.00001) continue;
 			vec4 source=throwable_fire_lights[i];
 			near_fixture=distance(world,source.xy-vec2(0.,source.z))<424.;
 		}

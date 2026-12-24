@@ -266,11 +266,16 @@ func _bind_dynamic_fire_lights()->void:
 					var kind:=1 if item=="torch" else 2
 					sources.append(Vector4(ground.x,ground.y,39.,float(index+1+16*kind)))
 	var fire_sources:=PackedVector4Array()
+	var fire_power:=PackedFloat32Array()
 	for zone:Dictionary in throwables.zones:
-		if zone.id=="flame_flask":fire_sources.append(Vector4(zone.position.x,zone.position.y,16.,48.))
+		if zone.id=="flame_flask":
+			fire_sources.append(Vector4(zone.position.x,zone.position.y,16.,48.))
+			fire_power.append(Throwables.fire_opacity(zone))
 	light.set_shader_parameter("throwable_fire_count",fire_sources.size())
 	fire_sources.resize(8)
+	fire_power.resize(8)
 	light.set_shader_parameter("throwable_fire_lights",fire_sources)
+	light.set_shader_parameter("throwable_fire_power",fire_power)
 	light.set_shader_parameter("bandit_lamp_sheets",lit_bandits)
 	light.set_shader_parameter("dynamic_fixture_count",sources.size())
 	sources.resize(25)
