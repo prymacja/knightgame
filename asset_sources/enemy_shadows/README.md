@@ -23,4 +23,18 @@ NumPy is required (Blender's bundled Python works). The intermediate triangle st
 
 Runtime: `painting.enemy_shadow_pose` selects the exact existing sprite frame and discrete heading. `abbey.gd` binds it to the same material receiver slot with the snapped ground anchor. The shader traces the finite source-to-receiver ray through transformed 3D columns, using a conservative triangle-sampled surface voxel approximation at two native texels. Each column covers the entire traversed height interval; legs and wings therefore do not become an artificial solid hull. No new 3D viewport or light is created. The existing physical light sources and wall/prop occlusion remain in charge.
 
-The production geometry never uses the old rounded analytic proxy. Zero-index legacy synthetic rays remain solely for compatibility proof fixtures; live active models always bind positive voxel IDs, except the small demon (-1 cylinder). Dead slots are inactive. Actual GPU validation: `tools/enemy_shadow_voxel_test.gd` compares 16 rendered 32×32 model-shadow projections with independent dense CPU ray sampling. `tools/enemy_shadow_gameplay.gd -- --preview` captures the actual game framebuffer with and without enemy shadows. The headless `tools/enemy_shadow_binding_test.gd` verifies pose/heading binding and slot lifecycle.
+The production geometry never uses the old rounded analytic proxy. Zero-index legacy synthetic rays remain solely for compatibility proof fixtures; native mesh models bind positive voxel IDs; the small demon and legacy fixed skeleton use cylinder IDs, and modular humans/skeletons retain articulated shadow shapes. Dead slots are inactive. Actual GPU validation: `tools/enemy_shadow_voxel_test.gd` compares 54 rendered 32×32 model-shadow projections with independent dense CPU ray sampling and exact occupied-voxel-box checks for grazing disagreements. `tools/enemy_shadow_gameplay.gd -- --preview` captures the actual game framebuffer with and without enemy shadows. The headless `tools/enemy_shadow_binding_test.gd` verifies pose/heading binding and slot lifecycle.
+
+## Extended native bestiary
+
+`bestiary_manifest.json` lists the exact canonical 48×48 RGBA8 pose streams: row-major grids, one 32-bit little-endian vertical occupancy mask per horizontal 4-world-unit cell, x/y in -96..96 and z in -16..112. The original, unchanged Penitent/Cantor blocks remain at frames 0..179; the edited Amphisbaena and Drake retain their original frame ranges 180..271 and 272..337. The appended ten families use frames 338..807. Fur-color variants share the base canine geometry and native pose indices.
+
+After authoring/rebaking the source model tile streams, run from the project checkout with the same Godot version used for the other bake tools:
+
+```powershell
+Godot_v4.8-stable_win64.exe --headless --path abbey4 --script res://tools/append_bestiary_shadows.gd -- "C:/path/to/knightgame/asset_sources/enemy_shadows/bestiary_manifest.json"
+Godot_v4.8-stable_win64.exe --headless --path abbey4 --script res://tools/bake_enemy_masks.gd -- --bestiary-only
+Godot_v4.8-stable_win64.exe --headless --path abbey4 --script res://tools/bake_bestiary_previews.gd
+```
+
+The append operation rejects incompatible replacement counts and verifies the unrelated original tile bytes before saving the native resource. The preview bake uses only the actual Idle atlas crops, never scales them, and preserves each ground pivot; identical bat-cloud direction rectangles are stored only once.

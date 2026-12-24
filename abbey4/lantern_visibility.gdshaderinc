@@ -23,6 +23,9 @@ uniform vec4 actor_shadow_axis[12];
 // and 32 vertical bits in raw RGBA8. Rotation matches the sprite heading.
 uniform sampler2D actor_shadow_voxels : filter_nearest, repeat_disable;
 uniform int actor_shadow_pose[12]; // positive mesh ID; -1 small demon; <=-2 articulated human
+// Sparse, rapidly moving bat wings are partial (time/area averaged)
+// occluders, not a solid full-contrast wall around the point light.
+uniform int actor_shadow_soft_mask=0;
 
 uint actor_column(ivec2 cell,int pose) {
 	if (cell.x<0 || cell.y<0 || cell.x>=48 || cell.y>=48) return 0u;
@@ -163,7 +166,12 @@ float actor_visibility_from(vec2 src,vec2 target,int receiver_id,int source_id,v
 		vec3 local_ray=vec3(dot(ray,form.xy),dot(ray,side),heights.y-heights.x);
 		int pose=actor_shadow_pose[k];
 		if (pose>0) {
-			if(actor_mesh_hit(local_src,local_ray,body,form,pose)) return 0.;
+			if(actor_mesh_hit(local_src,local_ray,body,form,pose)) {
+				// Exact same mesh ray; only the loose swarm has fractional
+				// opacity. All previously authored actors keep exact black.
+				if((actor_shadow_soft_mask & (1<<k))!=0) seen=min(seen,.62);
+				else return 0.;
+			}
 			continue;
 		}
 		if (pose<=-2) {

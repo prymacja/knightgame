@@ -226,6 +226,7 @@ func run()->void:
 		var model:Dictionary=models.get(Kind.family(id),{})
 		var pose:Dictionary=game.painting.enemy_shadow_pose(d)
 		check(not model.is_empty() and not pose.is_empty() and slots[0]==int(model.first)+int(pose.frame)+1,id+" exact model-derived active shadow pose")
+		check(int(game.light.get_shader_parameter("actor_shadow_soft_mask"))==(1 if id=="bat_swarm" else 0),id+" only loose cloud uses fractional shadow")
 		var far:Vector2=clear_place(112.,d.radius)
 		if far.is_finite():
 			d.pos=far;d.mode="idle";d.cooldown=10.;d.velocity=Vector2.ZERO;d.hit_stun=0.;d.repath=0.
@@ -273,6 +274,24 @@ func run()->void:
 	game.inventory.set_condition("lantern",1.,false)
 	game.hp=100;game.invulnerable=0.;game.injury=0.;game.parry=0.;game.impulse=Vector2.ZERO
 	if graphical:
+		# Fresh actual scene: do not show test-created gore or injury
+		# from the preceding lethal contact audit in the review captures.
+		current_scene.open_destination("dungeon")
+		await process_frame
+		await process_frame
+		game=current_scene.active
+		game.set_process(false);game.set_physics_process(false)
+		game.phase=game.Phase.FIGHT
+		game.settings.godmode=false
+		game.settings.global_light=0.;game.settings.brightness=1.
+		game.settings.distance=16.;game.zoom_distance=-1.;game._set_distance(1.)
+		game.inventory.body.assign(outfit)
+		game.inventory.accessories.assign(accessories)
+		game.inventory.body.left_arm="";game.inventory.body.right_arm="sword"
+		if not "lantern" in game.inventory.accessories:game.inventory.accessories.append("lantern")
+		game.inventory.set_condition("lantern",1.,false)
+		game.player=Vector2(842,328);game.direction=Vector2.RIGHT
+		game.mouse_in_window=false
 		for id:String in ["wolf","dog","giant_snake","two_legged_snake","winged_snake","bear","boar","giant_rat","bat_swarm","giant_toad"]:
 			game.enemies.clear()
 			var d=game.Devil.new();game._configure_enemy(d,id)
@@ -282,6 +301,15 @@ func run()->void:
 			d.pos=at;d.strike=d.pos.direction_to(game.player);d.mode="idle"
 			game.enemies.append(d)
 			await capture("bestiary-"+id+"-idle.png")
+			if id=="bat_swarm":
+				d.pos=game.player+Vector2(5,1);d.mode="walk";d.stride=.7
+				await capture("bestiary-bat_swarm-envelop.png")
+			if id=="giant_toad":
+				d.mode="walk";d.stride=.5*TAU/1.5;d.tactic_facing=d.strike
+				await capture("bestiary-giant_toad-hop.png")
+			if id in ["giant_snake","two_legged_snake","winged_snake"]:
+				d.mode="wind";d.timer=float(Kind.profile(id).wind)*.38
+				await capture("bestiary-"+id+"-raised.png")
 			if id!="bat_swarm":
 				d.mode="wind";d.timer=float(Kind.profile(id).wind)*.07
 				await capture("bestiary-"+id+"-strike.png")

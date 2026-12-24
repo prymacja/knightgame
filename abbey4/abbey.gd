@@ -949,6 +949,7 @@ func _bind_actor_shadows() -> void:
 	axes.resize(MAX_ENEMIES)
 	poses.resize(MAX_ENEMIES)
 	var count:=0
+	var soft_mask:=0
 	var models:Dictionary=SHADOW_VOXELS.get_meta("models")
 	for i in mini(enemies.size(),MAX_ENEMIES):
 		var d:=enemies[i]
@@ -982,11 +983,13 @@ func _bind_actor_shadows() -> void:
 			bodies[i]=Vector4(center.x,center.y,maxf(absf(box[0]),absf(box[3])),maxf(absf(box[1]),absf(box[4])))
 			axes[i]=Vector4(facing.x,facing.y,box[2],box[5])
 			poses[i]=int(model.first)+frame+1
+			if kind=="bat_swarm":soft_mask|=1<<i
 		count=i+1
 	light.set_shader_parameter("actor_shadow_count",count)
 	light.set_shader_parameter("actor_shadow_body",bodies)
 	light.set_shader_parameter("actor_shadow_axis",axes)
 	light.set_shader_parameter("actor_shadow_pose",poses)
+	light.set_shader_parameter("actor_shadow_soft_mask",soft_mask)
 	light.set_shader_parameter("actor_shadow_voxels",SHADOW_VOXELS.get_meta("texture"))
 
 

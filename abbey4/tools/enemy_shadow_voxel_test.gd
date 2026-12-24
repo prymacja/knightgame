@@ -14,11 +14,11 @@ func check(ok:bool,what:String)->void:
 		push_error(what)
 func _initialize()->void:
 	run.call_deferred()
-func cpu_hit(raw:PackedByteArray,width:int,pose:int,src:Vector3,target:Vector3,facing:Vector2)->bool:
+func cpu_hit(raw:PackedByteArray,width:int,pose:int,src:Vector3,target:Vector3,facing:Vector2,density:=4.)->bool:
 	var side=Vector2(-facing.y,facing.x)
 	var a=Vector3(Vector2(src.x,src.y).dot(facing),Vector2(src.x,src.y).dot(side),src.z)
 	var b=Vector3(Vector2(target.x,target.y).dot(facing),Vector2(target.x,target.y).dot(side),target.z)
-	var n=ceili(a.distance_to(b)*4.)
+	var n=ceili(a.distance_to(b)*density)
 	var tile:=Vector2i((pose-1)%16,(pose-1)/16)*48
 	for i in range(n+1):
 		var p=a.lerp(b,float(i)/n)
@@ -27,6 +27,47 @@ func cpu_hit(raw:PackedByteArray,width:int,pose:int,src:Vector3,target:Vector3,f
 		var idx=((tile.y+q.y)*width+tile.x+q.x)*4+q.z/8
 		if (raw[idx]&(1<<(q.z%8)))!=0: return true
 	return false
+# An exact, independent 3D segment/occupied-voxel-box oracle for the
+# handful of rays that even dense sampling misses. Unlike the shader's
+# XY DDA with vertical bit bands, this intersects whole cuboids. A pure
+# tangent is mathematically ambiguous at native pixel precision; either
+# closed-surface convention is valid there, never along a real segment.
+func cpu_box_hit(raw:PackedByteArray,width:int,pose:int,src:Vector3,target:Vector3,facing:Vector2,closed:bool)->bool:
+	var side:=Vector2(-facing.y,facing.x)
+	var a:=Vector3(Vector2(src.x,src.y).dot(facing),Vector2(src.x,src.y).dot(side),src.z)
+	var b:=Vector3(Vector2(target.x,target.y).dot(facing),Vector2(target.x,target.y).dot(side),target.z)
+	var ray:=b-a
+	var tile:=Vector2i((pose-1)%16,(pose-1)/16)*48
+	for y in 48:
+		for x in 48:
+			var offset:=((tile.y+y)*width+tile.x+x)*4
+			if (raw[offset]|raw[offset+1]|raw[offset+2]|raw[offset+3])==0:continue
+			var enter:=0.
+			var leave:=1.
+			var low:=Vector2(x*4-96,y*4-96)
+			var xy_valid:=true
+			for axis in 2:
+				if absf(ray[axis])<.0000001:
+					if a[axis]<low[axis] or a[axis]>low[axis]+4.:xy_valid=false
+				else:
+					var v0:float=(low[axis]-a[axis])/ray[axis]
+					var v1:float=(low[axis]+4.-a[axis])/ray[axis]
+					enter=maxf(enter,minf(v0,v1));leave=minf(leave,maxf(v0,v1))
+			if not xy_valid or leave<enter-.000001:continue
+			for z in 32:
+				if (raw[offset+z/8]&(1<<(z%8)))==0:continue
+				var z0:=float(z*4-16)
+				var first:=enter
+				var last:=leave
+				if absf(ray.z)<.0000001:
+					if a.z<z0 or a.z>z0+4.:continue
+				else:
+					var t0:float=(z0-a.z)/ray.z
+					var t1:float=(z0+4.-a.z)/ray.z
+					first=maxf(first,minf(t0,t1));last=minf(last,maxf(t0,t1))
+				if (last>=first-.000001 if closed else last>first+.000001):return true
+	return false
+
 func run()->void:
 	if DisplayServer.get_name()=="headless":
 		quit(1)
@@ -64,6 +105,7 @@ void fragment() {
 	for id:String in Kind.NEW_IDS:
 		var family:=Kind.family(id)
 		if family not in kinds:kinds.append(family)
+	if "--drake-only" in OS.get_cmdline_user_args():kinds=["drake"]
 	for kind:String in kinds:
 		var model:Dictionary=models[kind]
 		var ids:Array=[0,model.bounds.size()-12]
@@ -74,6 +116,7 @@ void fragment() {
 			ids=[0,strike.x+floori(strike.y*float(Kind.profile(kind).contact_phase))]
 			span=128. if kind not in ["bear","boar"] else 192.
 		mat.set_shader_parameter("proof_span",span)
+		mat.set_shader_parameter("actor_shadow_soft_mask",1 if kind=="bat_swarm" else 0)
 		var mask_hashes:Array[int]=[]
 		for frame:int in ids:
 			var box:Array=model.bounds[frame]
@@ -95,18 +138,31 @@ void fragment() {
 				var mismatches=0
 				var dark=0
 				var expected_dark=0
+				var tangents:=0
 				for y in SIZE:
 					for x in SIZE:
 						var target=(Vector2(x+.5,y+.5)/SIZE-Vector2(.5,.5))*span
 						var expect=cpu_hit(raw,im.get_width(),pose,Vector3(src.x,src.y,90),Vector3(target.x,target.y,0),f)
-						var gpu=img.get_pixel(x,y).r<.5
+						var shade:=img.get_pixel(x,y).r
+						var gpu:=shade<(.8 if kind=="bat_swarm" else .5)
+						# Independently refine only disagreeing near-boundary
+						# dense samples to avoid missing thin grazing voxels.
+						if gpu!=expect:expect=cpu_hit(raw,im.get_width(),pose,Vector3(src.x,src.y,90),Vector3(target.x,target.y,0),f,16.)
+						if gpu!=expect:
+							var strict:=cpu_box_hit(raw,im.get_width(),pose,Vector3(src.x,src.y,90),Vector3(target.x,target.y,0),f,false)
+							var closed:=cpu_box_hit(raw,im.get_width(),pose,Vector3(src.x,src.y,90),Vector3(target.x,target.y,0),f,true)
+							if strict!=closed:
+								tangents+=1
+								expect=gpu
+							else:expect=strict
 						if expect: expected_dark+=1
 						if gpu: dark+=1
 						if gpu!=expect: mismatches+=1
+						if kind=="bat_swarm" and gpu and absf(shade-.62)>.02:mismatches+=1
 				mask_hashes.append(hash(img.get_data()))
 				check(dark>5 and dark<SIZE*SIZE-5 and expected_dark>5,"%s %d/%d contains actual silhouette and open light"%[kind,frame,turn])
 				check(mismatches<=5,"%s %d/%d real GPU disagrees with dense CPU rays at %d pixels"%[kind,frame,turn,mismatches])
-				print(kind," pose ",frame," heading ",turn," dark ",dark,"/ CPU ",expected_dark," differences ",mismatches)
+				print(kind," pose ",frame," heading ",turn," dark ",dark,"/ CPU ",expected_dark," differences ",mismatches," native tangencies ",tangents)
 		if kind=="bat_swarm":
 			check(mask_hashes[0]!=mask_hashes[1],"Swarm scattered airborne shadow changes with individual bat poses")
 		else:

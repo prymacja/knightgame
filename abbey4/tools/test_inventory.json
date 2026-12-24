@@ -298,7 +298,27 @@
     {
       "script": "darkness_navigation_test.gd", "gpu_only": false,
       "reason": "Physical light probe and exact binary native contact field, real tactile fixture input and normal-light equivalence.",
-      "args": [], "expected": ["Darkness navigation audit: 25 checks, failures 0"], "timeout_seconds": 300
+      "args": [], "expected": ["Darkness navigation audit: 29 checks, failures 0"], "timeout_seconds": 300
+    },
+    {
+      "script": "bestiary_integration_test.gd", "gpu_only": false,
+      "reason": "Actual native bestiary contact, guard, sword death, palette variants, toad landing, Studio, twelve geometry slots and real gameplay captures.",
+      "args": [], "expected": ["Bestiary integration audit: 341 checks, 0 failures"], "timeout_seconds": 420
+    },
+    {
+      "script": "dragon_wings_test.gd", "gpu_only": false,
+      "reason": "Actual folded and flared dragon poses through native eight-direction attack and exact shadow registration.",
+      "args": [], "expected": ["Dragon wings test: 344 checks, failures 0"], "timeout_seconds": 300
+    },
+    {
+      "script": "bat_swarm_test.gd", "gpu_only": false,
+      "reason": "Articulated swarm frame, material and hit masks; actual non-solid pursuit and small contact intervals.",
+      "args": [], "expected": ["Bat swarm audit: 325 checks, 0 failures"], "timeout_seconds": 300
+    },
+    {
+      "script": "enemy_spawner_test.gd", "gpu_only": false,
+      "reason": "Real scrollable native turntables, all 24 IDs clicked on both demos, capped slots and saved identities.",
+      "args": ["--navigation-captures"], "expected": ["Enemy spawner audit: 73 checks; failures 0"], "timeout_seconds": 420
     },
     {
       "script": "dungeon_camp_test.gd", "gpu_only": false,
