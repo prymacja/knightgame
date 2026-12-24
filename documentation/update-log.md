@@ -8,6 +8,12 @@ Prepared additive bestiary runtime integration on isolated gauntlet branch: nati
 
 Affected paths: abbey4/abbey.gd, enemy_kind.gd, enemy_spawn_cell.gd, enemy_studio_rig.gd, expedition/floor.gd, painting.gd, sprite_test_area.gd, tuning.gd, tools/append_bestiary_shadows.gd, bake_bestiary_previews.gd, bake_enemy_masks.gd, enemy_shadow_binding_test.gd, enemy_spawner_test.gd, equipment_preview_test.gd.
 
+## 2026-12-24T17:16:47+01:00
+
+Generated giant rat and giant toad native eight-heading art: 304 registered frames per beast (Idle, Walk, Strike, Recoil and Fall), editable Blender source, independent pigment/material/palette maps, and canonical geometry shadow tiles. Rat uses a low four-foot gait and articulated scaly tail; toad crouches, hops and lands, with tongue contact at the middle Strike frame. Reviewed directional contact sheets and refined rounded rat ears and muscular toad hind limbs. Every bake frame passed alpha registration and padding assertions; runtime registration and actual scene-lit verification belong to the integrated enemy pass.
+
+Affected paths: asset_sources/beasts/, abbey4/art/giant_rat_turn*, abbey4/art/giant_toad_turn*, documentation/update-log.md.
+
 ## 2026-12-24T17:08:24+01:00
 
 Integrated playtest-feedback gauntlet verified: 18/18 exact SHA-256 normal-light PNGs across day/night, distant and near fires, repeated night, and blood reflection on real Intel Compatibility. New intentional two-tone view 25/25 graphical and 11/11 headless; flask 66/66 graphical and 44/44 headless (late image delta 0.61% of full, final 0); bonfire/C and loot 58/58 graphical and 55/55 headless; field camp 125/125 and cauldron 40/40 graphical, 32/32 headless; skeleton balance 62/62, skeleton expedition 70/70, surface route cache 14/14 and 25/25 surface party. Expedition smoke and fresh-process resume both pass after fixing legacy fixed-strength attack test for current bandit weapons. Previous remote Compatibility passed; Windows had stale 6-enemy thumbnail assertion corrected and retested. Registered all 171 tests, 164 headless-capable / seven graphical-only, 43 production graphical registrations. Final source import exit 0. Major restructuring remains unapproved and unchanged.
