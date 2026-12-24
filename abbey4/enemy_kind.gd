@@ -16,11 +16,10 @@ const PROFILES := {
 	"two_legged_snake":{"label":"Two-Legged Snake","radius":13.,"hp":4.1,"speed":64.,"stride":5.0,"alignment":.64,"wind":.60,"recover":.56,"cooldown":1.23,"trigger":62.,"contact":55.,"attack_step":50.,"contact_phase":.5,"damage":19.,"gold":0,"gore":.94},
 	"winged_snake":{"label":"Winged Snake","radius":14.,"hp":4.4,"speed":64.,"stride":5.0,"alignment":.64,"wind":.68,"recover":.61,"cooldown":1.34,"trigger":65.,"contact":57.,"attack_step":50.,"contact_phase":.5,"damage":20.,"gold":0,"gore":1.},
 	"bear":{"label":"Bear","radius":22.,"hp":8.5,"speed":54.,"stride":3.9,"alignment":.49,"wind":.70,"recover":.67,"cooldown":1.60,"trigger":80.,"contact":65.,"attack_step":57.,"contact_phase":.5,"damage":28.,"gold":0,"gore":1.55},
-	"boar":{"label":"Boar","radius":17.,"hp":5.5,"speed":78.,"stride":5.8,"alignment":.69,"wind":.52,"recover":.59,"cooldown":1.28,"trigger":67.,"contact":57.,"attack_step":130.,"contact_phase":.5,"damage":22.,"gold":0,"gore":1.15},
+	"boar":{"label":"Boar","radius":17.,"hp":5.5,"speed":78.,"stride":5.8,"alignment":.69,"wind":.52,"recover":.59,"cooldown":1.28,"trigger":72.,"contact":62.,"attack_step":130.,"contact_phase":.5,"damage":22.,"gold":0,"gore":1.15},
 	"giant_rat":{"label":"Giant Rat","radius":10.,"hp":2.4,"speed":98.,"stride":7.6,"alignment":.58,"wind":.30,"recover":.34,"cooldown":.82,"trigger":44.,"contact":37.,"attack_step":94.,"contact_phase":.5,"damage":10.,"gold":0,"gore":.65},
 	"giant_toad":{"label":"Giant Toad","radius":11.,"hp":3.3,"speed":65.,"stride":5.5,"alignment":.60,"wind":.43,"recover":.51,"cooldown":1.06,"trigger":48.,"contact":42.,"attack_step":90.,"contact_phase":.5,"damage":12.,"gold":0,"gore":.75,"hop":true},
 	"bat_swarm":{"label":"Swarm of Bats","radius":12.,"hp":2.3,"speed":94.,"stride":9.,"alignment":.0,"wind":.48,"recover":.36,"cooldown":.48,"trigger":34.,"contact":32.,"attack_step":0.,"contact_phase":.5,"damage":3.,"gold":0,"gore":.42},
-
 }
 
 const LEGACY_IDS:=["penitent","cantor","dragon","drake","small_demon","skeleton","bandit"]

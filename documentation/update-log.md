@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T17:26:00+01:00
+
+Aligned the compiled game and Sprite Studio profiles with the final native model's bite/contact pose, real pigment ramps and hop gait. Deduplicated repeated bat-cloud heading rectangles in the compact Idle bank, preserving the exact native crop and physical pivot. Palette controls expose only the authored material categories per creature.
+
+Affected paths: abbey4/enemy_kind.gd, enemy_studio_rig.gd, tools/bake_bestiary_previews.gd.
+
 ## 2026-12-24T17:23:06+01:00
 
 Integrated bat swarm behavior without fictional solid-body pushback, canonical family geometry/material sharing for canine variants, and comprehensive actual arena and detached Studio checks. Added exact little-endian voxel tile manifest and old-caster equality guard; production mask/preview and shadow-resource packing follows after final character revisions. Existing health, armor, warding, collision and committed-contact systems retained.

@@ -21,6 +21,8 @@ func _initialize()->void:
 		var cells:Array=native.get_meta("cells")
 		var anchors:PackedVector2Array=native.get_meta("anchors")
 		var crops:Array[Rect2i]=[]
+		var indices:=PackedInt32Array()
+		var crop_index:Dictionary={}
 		var offsets:=PackedVector2Array()
 		var cell_size:=Vector2i.ONE
 		for f in frames.y:
@@ -32,15 +34,24 @@ func _initialize()->void:
 					push_error("Empty Idle pose "+id+" "+str(index))
 					failures+=1
 					crop=Rect2i(Vector2i.ZERO,Vector2i.ONE)
-				crops.append(Rect2i(src.position+crop.position,crop.size))
+				var absolute:=Rect2i(src.position+crop.position,crop.size)
+				if not crop_index.has(absolute):
+					crop_index[absolute]=crops.size()
+					crops.append(absolute)
+				indices.append(int(crop_index[absolute]))
 				offsets.append(anchors[index]-Vector2(crop.position))
 				cell_size=cell_size.max(crop.size)
-		var ink:=Image.create_empty(cell_size.x*dirs,cell_size.y*frames.y,false,Image.FORMAT_RGBA8)
-		var packed:Array[Rect2i]=[]
+		# The swarm intentionally shares the same actual cloud frame among
+		# all headings. Deduplicate identical native source rectangles.
+		var columns:=mini(dirs,crops.size())
+		var ink:=Image.create_empty(cell_size.x*columns,cell_size.y*ceili(float(crops.size())/columns),false,Image.FORMAT_RGBA8)
+		var unique:Array[Rect2i]=[]
 		for i in crops.size():
-			var dest:=Vector2i(i%dirs,i/dirs)*cell_size
+			var dest:=Vector2i(i%columns,i/columns)*cell_size
 			ink.blit_rect(source,crops[i],dest)
-			packed.append(Rect2i(dest,crops[i].size))
+			unique.append(Rect2i(dest,crops[i].size))
+		var packed:Array[Rect2i]=[]
+		for i in indices:packed.append(unique[i])
 		var resource:=Resource.new()
 		resource.set_meta("texture",ImageTexture.create_from_image(ink))
 		resource.set_meta("directions",dirs)

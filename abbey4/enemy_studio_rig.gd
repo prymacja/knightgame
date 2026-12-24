@@ -19,14 +19,14 @@ const ENEMIES:={
 	"dog_black":{"label":"Dog (Black)","sheet":"dog_black_turn","speed":84.0,"attack":"Strike","attack_time":0.67,"palette":{"Fur":"393931","Eyes":"b89750","Teeth and claws":"b5a884"}},
 	"dog_white":{"label":"Dog (White)","sheet":"dog_white_turn","speed":84.0,"attack":"Strike","attack_time":0.67,"palette":{"Fur":"aca890","Eyes":"2a241d","Teeth and claws":"bfb38e"}},
 	"dog_blond":{"label":"Dog (Blond)","sheet":"dog_blond_turn","speed":84.0,"attack":"Strike","attack_time":0.67,"palette":{"Fur":"a78451","Eyes":"2c231a","Teeth and claws":"bdab86"}},
-	"giant_snake":{"label":"Giant Snake","sheet":"giant_snake_turn","speed":61.0,"attack":"Strike","attack_time":1.15,"palette":{"Scales":"6a7454","Eyes":"b68a50","Underside":"b4a67c","Teeth and claws":"b4a58c","Wing membranes":"784a38"}},
-	"two_legged_snake":{"label":"Two-Legged Snake","sheet":"two_legged_snake_turn","speed":64.0,"attack":"Strike","attack_time":1.16,"palette":{"Scales":"647754","Eyes":"b68a50","Underside":"b4a67c","Teeth and claws":"b4a58c","Wing membranes":"784a38"}},
-	"winged_snake":{"label":"Winged Snake","sheet":"winged_snake_turn","speed":64.0,"attack":"Strike","attack_time":1.29,"palette":{"Scales":"6a7454","Eyes":"b68a50","Underside":"b4a67c","Teeth and claws":"b4a58c","Wing membranes":"784a38"}},
-	"bear":{"label":"Bear","sheet":"bear_turn","speed":54.0,"attack":"Strike","attack_time":1.37,"palette":{"Fur":"675440","Eyes":"9a774e","Teeth and claws":"aa9a7a"}},
-	"boar":{"label":"Boar","sheet":"boar_turn","speed":78.0,"attack":"Strike","attack_time":1.11,"palette":{"Fur":"6e5640","Eyes":"957049","Teeth and claws":"b8a780"}},
-	"giant_rat":{"label":"Giant Rat","sheet":"giant_rat_turn","speed":98.0,"attack":"Strike","attack_time":0.64,"palette":{"Body":"696358","Eyes":"8d4737","Underside":"a58c77","Teeth and claws":"b8a780"}},
+	"giant_snake":{"label":"Giant Snake","sheet":"giant_snake_turn","speed":61.0,"attack":"Strike","attack_time":1.15,"palette":{"Scales":"656c42","Eyes":"d59425","Underside":"b39762","Teeth and claws":"bba777"}},
+	"two_legged_snake":{"label":"Two-Legged Snake","sheet":"two_legged_snake_turn","speed":64.0,"attack":"Strike","attack_time":1.16,"palette":{"Scales":"5a6a4a","Eyes":"d59425","Underside":"ad925b","Teeth and claws":"bba777"}},
+	"winged_snake":{"label":"Winged Snake","sheet":"winged_snake_turn","speed":64.0,"attack":"Strike","attack_time":1.29,"palette":{"Scales":"616442","Eyes":"d59425","Underside":"ae8e5b","Teeth and claws":"bba777","Wing membranes":"7d503d"}},
+	"bear":{"label":"Bear","sheet":"bear_turn","speed":54.0,"attack":"Strike","attack_time":1.37,"palette":{"Fur":"5f4c35","Eyes":"382218","Teeth and claws":"524839"}},
+	"boar":{"label":"Boar","sheet":"boar_turn","speed":78.0,"attack":"Strike","attack_time":1.11,"palette":{"Fur":"58503d","Eyes":"382218","Teeth and claws":"a18f6b"}},
+	"giant_rat":{"label":"Giant Rat","sheet":"giant_rat_turn","speed":98.0,"attack":"Strike","attack_time":0.64,"palette":{"Body":"655545","Eyes":"3f251d","Underside":"89765c","Teeth and claws":"b5a477"}},
 	"bat_swarm":{"label":"Swarm of Bats","sheet":"bat_swarm_turn","speed":94.0,"attack":"Strike","attack_time":0.84,"palette":{}},
-	"giant_toad":{"label":"Giant Toad","sheet":"giant_toad_turn","speed":65.0,"attack":"Strike","attack_time":0.94,"palette":{"Body":"69764f","Eyes":"b68a50","Underside":"b4a67c","Teeth and claws":"b8a780"}},
+	"giant_toad":{"label":"Giant Toad","sheet":"giant_toad_turn","speed":65.0,"attack":"Strike","attack_time":0.94,"palette":{"Body":"616e43","Eyes":"ae893d","Underside":"988756","Teeth and claws":"b5a477"}},
 }
 const PALETTE_FILE:="user://studio-enemy-palettes.cfg"
 const ORDER:=["Idle","Walk","Run","Strike","Bite","Chant","Cut","Return","Guard","Step","Recoil","Fall","Reanimate"]
