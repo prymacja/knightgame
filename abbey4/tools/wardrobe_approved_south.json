@@ -1,0 +1,108 @@
+{
+  "provenance": "21eeab28f7ddb5fa0bf0f810da3f9ea7cf066b84",
+  "reason": "Approved south pauldron symmetry and one breastplate axilla texel. At 012ea2d, disabling exactly these two south rules restores every original frozen A/B digest (491/491).",
+  "samples": [
+    {
+      "a": [
+        "fbcda6f2e3603135cdb788a257ab782049ff58038b548856b46b59b33f63cd27",
+        "12eec334367e9721efdc808e479d0df3291f065bef5bc4979f534e16c8fb18fa",
+        "4af759583b9ea6f2e9effbbd904fd41ce299179c65f5e1c8c44faeae7fddf73f"
+      ],
+      "b": [
+        "5f6bdd933c7845f4f10a470d544832ddbbfe37c8a2f7cefbd8568523a243ad05",
+        "12eec334367e9721efdc808e479d0df3291f065bef5bc4979f534e16c8fb18fa",
+        "4af759583b9ea6f2e9effbbd904fd41ce299179c65f5e1c8c44faeae7fddf73f"
+      ],
+      "clip": "Idle",
+      "frame": 0,
+      "heading": 2,
+      "row": 0,
+      "swapped": false
+    },
+    {
+      "a": [
+        "70f2b0e21ce863aa4bbba98bea57bc5fea05aa601bfd6ff544cb62f5f05fc844",
+        "fa45bd438f5bd28aa8a46dd611c934e9015cde79dad52ae689c6e62bd4cf37d4",
+        "4af759583b9ea6f2e9effbbd904fd41ce299179c65f5e1c8c44faeae7fddf73f"
+      ],
+      "b": [
+        "b09fff9c6be2f20a42632ea865747296b4c8fb5a869bc17a0c8ce4f7ddb8b310",
+        "4ad4dc951c7b8fed65bd65bb8799c4008fbf4de34173a244c7990a47bad1aa58",
+        "4af759583b9ea6f2e9effbbd904fd41ce299179c65f5e1c8c44faeae7fddf73f"
+      ],
+      "clip": "Idle",
+      "frame": 0,
+      "heading": 2,
+      "row": 1,
+      "swapped": true
+    },
+    {
+      "a": [
+        "7ffaf8af54dd54a0b0d4ed27d96cb59efb38ffcca8c1e5376068917fc8ceab54",
+        "87c2a0b0162ef122045052407596ab207b740def8e1f3ea2cbcdc8ce9ce0eb43",
+        "4af759583b9ea6f2e9effbbd904fd41ce299179c65f5e1c8c44faeae7fddf73f"
+      ],
+      "b": [
+        "67bba0d34d0df8a018e6302a487f8b8dc047083c134334a9fd698aca1efce574",
+        "87c2a0b0162ef122045052407596ab207b740def8e1f3ea2cbcdc8ce9ce0eb43",
+        "4af759583b9ea6f2e9effbbd904fd41ce299179c65f5e1c8c44faeae7fddf73f"
+      ],
+      "clip": "Walk",
+      "frame": 3,
+      "heading": 2,
+      "row": 2,
+      "swapped": false
+    },
+    {
+      "a": [
+        "2b4f120c3d800abd63cc52ce0c8e1ac977bff2c746e05da5f812381b7daca3ee",
+        "590766050b3e805e8c45a37ec36e56a479c7ece71456c5f148c0c16caf2eccb8",
+        "4af759583b9ea6f2e9effbbd904fd41ce299179c65f5e1c8c44faeae7fddf73f"
+      ],
+      "b": [
+        "0ea8a706d47ad997b3a2bacc3c2a6bfcb045e8083eb1569a348cfda12f5cd7c3",
+        "590766050b3e805e8c45a37ec36e56a479c7ece71456c5f148c0c16caf2eccb8",
+        "4af759583b9ea6f2e9effbbd904fd41ce299179c65f5e1c8c44faeae7fddf73f"
+      ],
+      "clip": "Guard",
+      "frame": 0,
+      "heading": 2,
+      "row": 3,
+      "swapped": false
+    },
+    {
+      "a": [
+        "44cefc3d53d48f7a85144f11eac88b9ea0fba419c0a61e271bebcb02f76be712",
+        "cf8f2f465152d64da1172014db16ba8ef378a6e14f79ebb783f115ed5b0d24ea",
+        "4af759583b9ea6f2e9effbbd904fd41ce299179c65f5e1c8c44faeae7fddf73f"
+      ],
+      "b": [
+        "60524db8521b1db033bc067335dcd4d02845f156caf1b1af7debad58bd7bb6fc",
+        "81885e9f2bc4a5a6ed313738a6b89b54067f7cf6700f309cd13d078813d4e4b3",
+        "4af759583b9ea6f2e9effbbd904fd41ce299179c65f5e1c8c44faeae7fddf73f"
+      ],
+      "clip": "Guard",
+      "frame": 2,
+      "heading": 2,
+      "row": 4,
+      "swapped": true
+    },
+    {
+      "a": [
+        "1d9b8a597e1113ef9cdb332325be574405224077e3424df72385d53ccbd46ec4",
+        "6608d16a5ac2d679e8a78a5de714540e27b65b7166df62831973a6a4a34b0de3",
+        "4af759583b9ea6f2e9effbbd904fd41ce299179c65f5e1c8c44faeae7fddf73f"
+      ],
+      "b": [
+        "a4450759387e4f726670902903197def06c0e2b8614ff63df501c1a758bf5a12",
+        "6608d16a5ac2d679e8a78a5de714540e27b65b7166df62831973a6a4a34b0de3",
+        "4af759583b9ea6f2e9effbbd904fd41ce299179c65f5e1c8c44faeae7fddf73f"
+      ],
+      "clip": "Across",
+      "frame": 7,
+      "heading": 2,
+      "row": 5,
+      "swapped": false
+    }
+  ]
+}

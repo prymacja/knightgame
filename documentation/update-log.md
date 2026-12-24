@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T17:43:29+01:00
+
+Correct the frozen wardrobe regression for the already accepted south-facing shoulder geometry correction from 21eeab28f7ddb5fa0bf0f810da3f9ea7cf066b84. Clean 012ea2d reproduced twelve failures, exactly six south poses in both shading treatments; temporarily disabling only the south pauldron mirror and one axilla texel restored all 491 original checks. Preserve the original frozen A/B fixture unchanged, and add an exact supplementary six-row south-only fixture with pose identity checks, preserved crest digests and recorded provenance. Final 498/498 headless; no production art, geometry, material, cache or gameplay changes.
+
+Affected paths: abbey4/tools/wardrobe_review_test.gd, wardrobe_approved_south.json; documentation/update-log.md.
+
 ## 2026-12-24T17:42:10+01:00
 
 Dungeon camp regression fixture: bounded transition waits count 240 process frames under the verifier's fixed 60 FPS simulation instead of four seconds of wall time; slower software rendering cannot prematurely fail re-entry or the following rollback check. All transition and blackout assertions unchanged; no production mechanics changed. Two repeated headless runs passed 55/55. Remote graphical rerun remains separate.
