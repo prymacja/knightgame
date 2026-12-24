@@ -184,8 +184,8 @@ func run()->void:
 	camp.scene_visible=true
 	camp.scene_art.update(camp.render_native_frame(0.))
 	camp.queue_redraw()
-	check(camp.party_layers.size()==8 and camp.party_layers.all(func(a):return a.image.get_used_rect().has_area()),"Camp paints all eight standing followers with native art")
-	check(camp.party_layers.all(func(a):return Rect2i(Vector2i.ZERO,Camp.NATIVE*2).encloses(Rect2i(a.at,a.image.get_size()))),"Every standing camp follower silhouette fits native frame")
+	check(camp.party_layers.size()==8 and camp.party_layers.all(func(a):return a.image.get_used_rect().has_area()),"Camp paints all eight seated followers with native art")
+	check(camp.party_layers.all(func(a):return Rect2i(Vector2i.ZERO,Camp.NATIVE*2).encloses(Rect2i(a.at,a.image.get_size()))),"Every seated camp follower silhouette fits native frame")
 	var camp_cache:Image=camp.cached_base_scene
 	for i in 12: camp.render_native_frame(float(i)*.08)
 	check(camp.cached_base_scene==camp_cache,"Camp base and static follower poses stay cached while flame animates")

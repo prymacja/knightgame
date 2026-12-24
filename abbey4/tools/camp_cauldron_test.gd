@@ -220,7 +220,10 @@ func _test()->void:
 	all_people.append({"image":hero.get_region(hero_used),"at":(Surface.KNIGHT_AT-Vector2i(camp.rig.ANCHOR))*2+hero_used.position})
 	var touching:=0
 	for a in all_people.size():
-		for b in range(a+1,all_people.size()):touching+=_alpha_overlap(all_people[a],all_people[b])
+		for b in range(a+1,all_people.size()):
+			var overlap:=_alpha_overlap(all_people[a],all_people[b])
+			if overlap>0:print("Overlap: ",a," ",all_people[a].at," / ",b," ",all_people[b].at," count ",overlap)
+			touching+=overlap
 	print("Full field camp: ",touching," fine texels of overlap between all eight visitors and seated knight")
 	check(touching==0,"All full-party actor silhouettes, including the seated knight, remain mutually separate")
 	camp.scene_art.update(full_image)

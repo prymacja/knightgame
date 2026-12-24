@@ -28,7 +28,7 @@ const FIRE_AT := Vector2i(88,62)
 # 176x99 native frame, clear of the lower menu.
 const PARTY_FEET:=[Vector2i(52,45),Vector2i(112,75),Vector2i(35,73),Vector2i(88,43),Vector2i(159,47),Vector2i(69,75),Vector2i(18,44),Vector2i(146,75)]
 # Cooking guests keep the entire tripod projection and all three feet
-# clear of their standing silhouettes. Never change ordinary camp seating.
+# clear of their seated silhouettes.
 const COOK_PARTY_FEET:=[Vector2i(52,45),Vector2i(134,88),Vector2i(35,82),Vector2i(138,45),Vector2i(159,47),Vector2i(55,89),Vector2i(18,44),Vector2i(160,88)]
 const PARCHMENT := Color("ded3bb")
 const LEGACY_NIGHT := [Color("1b211a"),Color("272d23"),Color("343829"),Color("414231")]
@@ -734,20 +734,82 @@ func _light_actor(image:Image,relief:Image,feet:Vector2i,anchor:Vector2i)->void:
 			color=Color(clampf(color.r*tone.r+.045*heat,0.,1.),clampf(color.g*tone.g+.018*heat,0.,1.),clampf(color.b*tone.b,0.,1.),color.a)
 			image.set_pixel(x,y,color)
 
+# At native scale some seated knights have a wider lap than a standing
+# figure. Use the actual opaque sprite masks rather than overlapping fixed
+# foot slots. Keep the existing intended ring and nudge only where needed.
+static func _seats_overlap(a:Dictionary,b:Dictionary)->bool:
+	var ai:Image=a.image
+	var bi:Image=b.image
+	var ap:=Vector2i(a.at)
+	var bp:=Vector2i(b.at)
+	var overlap:=Rect2i(ap,ai.get_size()).intersection(Rect2i(bp,bi.get_size()))
+	if not overlap.has_area():return false
+	for y in range(overlap.position.y,overlap.end.y):
+		for x in range(overlap.position.x,overlap.end.x):
+			var p:=Vector2i(x,y)
+			if ai.get_pixelv(p-ap).a>0. and bi.get_pixelv(p-bp).a>0.:return true
+	return false
+
+func _seat_record(feet:Vector2i,art:Dictionary)->Dictionary:
+	return {"image":art.crop,"feet":feet,"at":(feet-Vector2i(art.anchor))*2+Vector2i(art.used.position)}
+
 func _prepare_party_layers()->void:
 	party_layers.clear()
 	var painter:=SurfaceParty.new()
 	var living:=party.filter(func(record):return float(record.get("hp",100.))>0.)
-	var formation:Array=COOK_PARTY_FEET if CampCauldron.has_cook(living) else PARTY_FEET
+	var cooking:=CampCauldron.has_cook(living)
+	var formation:Array=COOK_PARTY_FEET if cooking else PARTY_FEET
+	# The settled player and cooking gear are actual occupied silhouette masks.
+	# No temporary rendering ever changes the equipped player's appearance.
+	var hero:=Rig.new()
+	if inventory:
+		hero.look.merge(inventory.appearance,true)
+		hero.equip(inventory.body,inventory.accessories)
+		hero.lantern_lit=inventory.is_lit("lantern")
+	hero.render("Sit",0,KNIGHT_HEADING)
+	var hero_ink:=hero.fine_pixels()
+	var hero_used:=hero_ink.get_used_rect()
+	var blocked:Array=[{"image":hero_ink.get_region(hero_used),"at":(KNIGHT_AT-Vector2i(hero.ANCHOR))*2+hero_used.position}]
+	if cooking:
+		for piece:Dictionary in [CampCauldron.rear(),CampCauldron.near(true),CampCauldron.near(false),CampCauldron.body(0.)]:
+			blocked.append({"image":piece.fine,"at":(FIRE_AT+Vector2i(piece.offset))*2})
+	var offsets:Array[Vector2i]=[Vector2i.ZERO]
+	for radius:float in [2.,4.,6.,8.,10.,12.,16.,20.,24.,28.,32.,40.]:
+		for a in 16:
+			offsets.append(Vector2i((Vector2.from_angle(a*TAU/16.)*radius).round()))
 	for i in mini(living.size(),formation.size()):
-		var feet:Vector2i=formation[i]
-		var direction:=Vector2(FIRE_AT-feet).normalized()
-		var art:=painter.pixels_for(living[i],"Idle",0,SurfaceParty.heading(direction),true)
-		if art.is_empty(): continue
-		var image:Image=art.image
-		_light_actor(image,art.relief,feet,art.anchor)
-		var used:Rect2i=art.used
-		party_layers.append({"image":image.get_region(used),"feet":feet,"at":(feet-Vector2i(art.anchor))*2+used.position})
+		var target:Vector2i=formation[i]
+		var poses:Dictionary={}
+		var chosen:Dictionary={}
+		var selected:Dictionary={}
+		for offset:Vector2i in offsets:
+			var feet:=target+offset
+			if Vector2(feet-FIRE_AT).length()<minf(20.,Vector2(target-FIRE_AT).length()):continue
+			var heading:=SurfaceParty.heading(Vector2(FIRE_AT-feet))
+			if not poses.has(heading):
+				var art:=painter.pixels_for(living[i],"Sit",0,heading,true)
+				if art.is_empty():continue
+				art.relief=art.relief.duplicate()
+				art.crop=art.image.get_region(art.used)
+				poses[heading]=art
+			var test:=_seat_record(feet,poses[heading])
+			if not Rect2i(Vector2i.ZERO,NATIVE*2).encloses(Rect2i(test.at,test.image.get_size())):continue
+			if blocked.any(func(other):return _seats_overlap(test,other)):continue
+			chosen=test
+			selected=poses[heading]
+			break
+		if chosen.is_empty():
+			# Retain a visible seated actor even if modded, extremely wide
+			# art cannot fit any tested anchor. Ordinary party art always fits.
+			selected=painter.pixels_for(living[i],"Sit",0,SurfaceParty.heading(Vector2(FIRE_AT-target)),true)
+			if selected.is_empty():continue
+			selected.crop=selected.image.get_region(selected.used)
+			chosen=_seat_record(target,selected)
+		var image:Image=selected.image
+		_light_actor(image,selected.relief,chosen.feet,selected.anchor)
+		chosen.image=image.get_region(selected.used)
+		party_layers.append(chosen)
+		blocked.append(chosen)
 	party_layers.sort_custom(func(a,b):return int(a.feet.y)<int(b.feet.y))
 	party_cache_ready=true
 

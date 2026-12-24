@@ -384,11 +384,23 @@ func advance(dt:float)->void:
 	# Do not stack speculative generation behind a real cold contact or
 	# a costly routing/AI tick. One spare tick can warm one future frame.
 	if contact.cache_misses==real_misses and Time.get_ticks_usec()-started<PREWARM_BUDGET_USEC:_warm_committed_contact()
+func _camp_spot(center:Vector2,index:int,placed:Array[Vector2])->Vector2:
+	# Seated knees and boots project toward the hearth. Start farther out
+	# than combat placement, keeping lap/feet clear of the fire and tripod.
+	for radius:float in [70.,85.,100.,116.,132.]:
+		for i in 16:
+			var p:=center+Vector2.from_angle((i+index*2)*TAU/16.)*radius
+			if not game._actor_position_clear(p,RADIUS) or not game._clear_path(center,p): continue
+			if placed.any(func(q):return p.distance_to(q)<42.):continue
+			return p
+	# Tight generated rooms still use the existing, wall-safe fallback.
+	return _safe_place(center,index,placed)
+
 func setup_camp(center:Vector2)->void:
 	var placed:Array[Vector2]=[game.player]
 	for a in actors:
 		if not a.alive():continue
-		a.camp_position=_safe_place(center,a.index,placed)
+		a.camp_position=_camp_spot(center,a.index,placed)
 		placed.append(a.camp_position)
 func clear_camp()->void:
 	for a in actors:a.camp_position=Vector2.INF
@@ -403,7 +415,7 @@ func render_entries()->Array:
 			point=a.camp_position
 			var center:Vector2=game._fire_position()
 			var facing:=point.direction_to(center)
-			# Everyone remains standing, facing the fire. Use a separate
+			# Everyone sits facing the fire. Use a separate
 			# display-only rig so the real equipped Knight look/pose and
 			# persisted items never change as the player sits down.
 			if a.camp_rig==null:
@@ -417,7 +429,7 @@ func render_entries()->Array:
 					a.camp_rig.look.left_arm=""
 					a.camp_rig.lantern_mounted=false
 			model=a.camp_rig
-			model.render("Idle",0,posmod(roundi(facing.angle()*8./TAU),8),game.clock)
+			model.render("Sit",0,posmod(roundi(facing.angle()*8./TAU),8),game.clock)
 		result.append({"position":point,"index":a.index,"rig":model,"actor":a,"camp":camping})
 	return result
 func snapshot()->void:
