@@ -667,6 +667,14 @@ func toggle_lantern(notify:=true)->bool:
 	if notify: changed.emit()
 	return true
 
+# A distinct spare is independently stowable and has its own persistent wick.
+func toggle_lantern_copy(id:String,notify:=true)->bool:
+	if id=="lantern":return toggle_lantern(notify)
+	if catalog_id(id)!="lantern" or not gear_reserves.has(id) or not owns(id) or condition_of(id)<=0.:return false
+	gear_reserves[id].lantern_enabled=not bool(gear_reserves[id].get("lantern_enabled",true))
+	if notify:changed.emit()
+	return true
+
 func lantern_mounted() -> bool:
 	return "lantern" in accessories
 

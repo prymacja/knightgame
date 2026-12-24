@@ -14,6 +14,12 @@ Repaired two stale or intermittent prior graphical QA fixtures without changing 
 
 Affected paths: abbey4/tools/wilderness_encounter_test.gd, camp_cauldron_test.gd, test_inventory.json, cynocephalus_height_test.gd.uid, documentation/update-log.md.
 
+## 2026-12-24T15:20:55+01:00
+
+Added ordinary right-click stowing and the shared 0.30-second contextual right-action discriminator for the lantern, cowl and cape. Ctrl or a second press stows without executing the action; ordinary actions still run once, including a stored reserve lantern's own wick. Existing fixtures await the contextual action, assert a transparent in-EQ pixel instead of a ground drop, and use the two-day lantern duration.
+
+Affected paths: abbey4/equipment.gd, abbey4/equipment_data.gd, abbey4/tools/equipment_right_click_test.gd, equipment_consumption_test.gd, lantern_toggle_test.gd, cape_test.gd, documentation/equipment.md.
+
 ## 2026-12-24T15:20:41+01:00
 
 Allow the equipped highest-value cross pendant to show over exposed base clothing including habits, tattered robes and bishop vestments; a personal cross replaces the cassock decoration while avoiding duplicate drawing. Preserve armor, rear-facing and head-cover suppression. Jewelry audit passed 1832 headless and 1850 real Compatibility checks with dungeon captures.

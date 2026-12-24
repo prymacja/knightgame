@@ -169,6 +169,7 @@ func run()->void:
 	root.push_input(action,true)
 	action.pressed=false
 	root.push_input(action,true)
+	await create_timer(eq.RIGHT_ACTION_WINDOW+.05,true).timeout
 	await settle()
 	check(eq.cape_palette.visible and eq.cape_palette.get_child(0).get_child_count()==8,"Right-click cape shows eight natural swatches")
 	var swatch:Control=eq.cape_palette.get_child(0).get_child(2)

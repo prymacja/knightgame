@@ -120,6 +120,7 @@ func run()->void:
 		check(eq.visible and not eq.view_only,"Open real EQ for placement "+slot)
 		if not eq.visible: quit(failures+1); return
 		click_cell()
+		await create_timer(eq.RIGHT_ACTION_WINDOW+.05,true).timeout
 		await frames()
 		var cell=cell_for()
 		check(not demo.inventory.is_lit("lantern") and not demo.inventory.lantern_enabled and demo.inventory.location("lantern")==slot,"Right-click toggles off without relocation in "+slot)
@@ -150,6 +151,7 @@ func run()->void:
 		key(KEY_E)
 		await frames()
 		click_cell()
+		await create_timer(eq.RIGHT_ACTION_WINDOW+.05,true).timeout
 		await frames()
 		check(demo.inventory.is_lit("lantern") and demo.inventory.location("lantern")==slot,"Second right-click lights same item")
 		if slot=="accessories": await capture("equipment-on")
@@ -164,7 +166,7 @@ func run()->void:
 		check(g.light.get_shader_parameter("hero_lamp_count")==int(equipped) and (g.light.get_shader_parameter("hand_lamp")!=Vector4.ZERO)==equipped,"Relit equipped lantern restores one exact emitter; stored lamp stays dark")
 		check((rig_hot(r)>0)==equipped,"Only worn lit lamp produces hot material")
 		demo.inventory.burn_lights(36.)
-		check(is_equal_approx(demo.inventory.condition_of("lantern"),.6 if equipped else .7),"Only lit equipped lamp resumes oil burn")
+		check(is_equal_approx(demo.inventory.condition_of("lantern"),.7-36./Gear.LANTERN_SECONDS if equipped else .7),"Only lit equipped lamp resumes oil burn")
 		if slot=="accessories":
 			g._process(.01)
 			g.hud._process(.016)

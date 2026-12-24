@@ -138,8 +138,18 @@ func run()->void:
 	click(point(food))
 	await frames()
 	check(demo.run.food==3,"Single click does not consume")
-	var blank:Vector2=eq.figure.get_global_rect().position+Vector2(2,2)
-	check(not eq._figure_hit(blank),"Transparent margin is not a consume target")
+	var blank:=Vector2.INF
+	# The fixed-pivot TextureRect extends beyond the window. Choose a real
+	# transparent figure pixel inside EQ, not an actual ground-drop target.
+	var frame:Rect2=eq.figure.get_global_rect().intersection(eq.window.get_global_rect().grow(-8.))
+	for y in range(int(frame.position.y),int(frame.end.y),8):
+		for x in range(int(frame.position.x),int(frame.end.x),8):
+			var probe:=Vector2(x,y)
+			if not eq._figure_hit(probe) and not is_instance_valid(eq._cell_at(probe)):
+				blank=probe
+				break
+		if blank!=Vector2.INF:break
+	check(blank!=Vector2.INF and eq._contains(eq.window,blank) and not eq._figure_hit(blank),"Transparent margin inside EQ is not a consume target")
 	drag(cell_for("food"),blank)
 	await frames()
 	check(demo.run.food==3,"Drop on transparent part of figure widget preserves ration")
@@ -180,6 +190,7 @@ func run()->void:
 	await frames()
 	check(inv.body.hood=="hood_down" and inv.body.head=="helmet","Folded cowl routes into correct base while the original helmet stays")
 	click(point(cell_for("hood_down")),MOUSE_BUTTON_RIGHT)
+	await create_timer(eq.RIGHT_ACTION_WINDOW+.05,true).timeout
 	await frames()
 	check(inv.body.hood=="hood_up" and inv.location("hood_down")=="" and cell_for("hood_up").icon==art,"Worn right-click raises cowl without changing icon or slot")
 	# For the final visual proof remove the covering helm through an actual
@@ -190,6 +201,7 @@ func run()->void:
 	check(inv.body.head=="" and inv.body.hood=="hood_up" and inv.location("helmet")=="backpack","Raised cowl remains as outer visible headwear after stowing helm")
 	await capture("raised")
 	click(point(cell_for("hood_up")),MOUSE_BUTTON_RIGHT)
+	await create_timer(eq.RIGHT_ACTION_WINDOW+.05,true).timeout
 	await frames()
 	check(inv.body.hood=="hood_down" and demo.checkpoint(),"Worn cowl can fold again and checkpoint")
 	saved=demo.store.load_slot(demo.run.slot)

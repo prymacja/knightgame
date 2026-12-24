@@ -13,6 +13,10 @@ const MUTED := Color("b0a78f")
 const EDGE := Color("786444")
 const CELL_SIDE:=68
 const CELL_GAP:=6
+# Worn items with a contextual right action wait briefly, so a second
+# press can stow them without first changing their state.
+const RIGHT_ACTION_WINDOW:=.30
+const RIGHT_ACTIONS:={"lantern":"lantern","hood_up":"cowl","hood_down":"cowl","cape":"cape"}
 # Fixed native viewport around the ground pivot; a held item never changes
 # the paper doll's position or pixel size.
 const FIGURE_CROP:=Rect2i(0,0,288,324)
@@ -111,6 +115,8 @@ var column_areas:Dictionary={}
 var column_empty_cells:Dictionary={}
 var refresh_pending:=false
 var cape_palette:PanelContainer
+var pending_right_action:Dictionary={}
+var right_action_remaining:=0.
 const CapeDyes=preload("res://natural_cloth.gd")
 
 func _ready() -> void:
@@ -202,12 +208,14 @@ func _ready() -> void:
 	cape_palette.hide()
 	visibility_changed.connect(func():
 		if not visible:
+			_clear_right_action()
 			_reset_drag()
 			tooltip.hide()
 			cape_palette.hide()
 	)
 
 func open(gear: Gear, locked := false, supplies := {}, actions:Dictionary={}) -> void:
+	_clear_right_action()
 	selection_mode=false
 	selection_ids.clear()
 	if is_instance_valid(selection_shade): selection_shade.hide()
@@ -272,6 +280,9 @@ func _use_supply(action:String) -> bool:
 
 func close() -> void:
 	if visible:
+		# A final single click followed by closing EQ still counts as a
+		# single action, not a discarded click or a delayed gameplay action.
+		_finish_right_action()
 		hide()
 		closed.emit()
 
@@ -469,6 +480,67 @@ func _figure_hit(at:Vector2)->bool:
 				return true
 	return false
 
+func _right_action_for(id:String)->String:
+	return str(RIGHT_ACTIONS.get(Gear.catalog_id(id),""))
+
+func _clear_right_action()->void:
+	pending_right_action.clear()
+	right_action_remaining=0.
+
+func _perform_right_action(action:Dictionary)->void:
+	var id:String=action.id
+	if view_only or selection_mode or inventory==null or inventory.item_at(action.destination,action.index)!=id:return
+	match _right_action_for(id):
+		"lantern":
+			# The canonical lamp owns the expedition's checkpointed wick.
+			# A separate reserve may store its own wick without altering it.
+			if id=="lantern":
+				if supply_actions.has("lantern_toggle"):supply_actions.lantern_toggle.call()
+				else:inventory.toggle_lantern()
+			else:inventory.toggle_lantern_copy(id)
+		"cape":
+			tooltip.hide()
+			var extent:=cape_palette.get_combined_minimum_size()
+			var at:Vector2=shade.get_global_transform_with_canvas().affine_inverse()*Vector2(action.point)+Vector2(8,8)
+			cape_palette.position=Vector2(clampf(at.x,0.,maxf(0.,shade.size.x-extent.x)),clampf(at.y,0.,maxf(0.,shade.size.y-extent.y)))
+			cape_palette.show()
+		"cowl":
+			inventory.toggle_cowl(id)
+
+func _finish_right_action()->void:
+	if pending_right_action.is_empty():return
+	var action:=pending_right_action.duplicate()
+	_clear_right_action()
+	_perform_right_action(action)
+
+func _right_click(cell:ItemCell,event:InputEventMouseButton)->void:
+	# The first press may have rebuilt every grid cell before the second;
+	# match the authoritative physical item and slot, never a Control node.
+	var id:=cell.item_id
+	var destination:=cell.destination
+	var index:=cell.slot_index
+	if inventory.item_at(destination,index)!=id:return
+	var actionable:=not _right_action_for(id).is_empty()
+	var equipped:=destination!="backpack"
+	var same:bool=not pending_right_action.is_empty() and pending_right_action.id==id and pending_right_action.destination==destination and pending_right_action.index==index
+	var at:=cell.get_global_transform_with_canvas()*event.position
+	cell.accept_event()
+	_reset_drag()
+	if equipped and (not actionable or event.ctrl_pressed or same):
+		if same:_clear_right_action()
+		else:_finish_right_action()
+		# Storage is scrollable and the model chooses the first free cell;
+		# move() preserves wear, reserve counts, dyes and all physical IDs.
+		inventory.move(id,"backpack")
+		return
+	_finish_right_action()
+	var action:Dictionary={"id":id,"destination":destination,"index":index,"point":at}
+	if actionable:
+		if equipped:
+			pending_right_action=action
+			right_action_remaining=RIGHT_ACTION_WINDOW
+		else:_perform_right_action(action)
+
 func _press_cell(event: InputEvent, cell: ItemCell) -> void:
 	if selection_mode:
 		if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
@@ -478,30 +550,11 @@ func _press_cell(event: InputEvent, cell: ItemCell) -> void:
 		return
 	if view_only or cell.item_id.is_empty() or not event is InputEventMouseButton or not event.pressed:
 		return
-	if event.button_index==MOUSE_BUTTON_RIGHT and cell.item_id=="lantern":
-		cell.accept_event()
-		_reset_drag()
-		if inventory.item_at(cell.destination,cell.slot_index)!="lantern": return
-		if supply_actions.has("lantern_toggle"):
-			var toggle:Callable=supply_actions["lantern_toggle"]
-			toggle.call()
-		else: inventory.toggle_lantern()
-		return
-	if event.button_index==MOUSE_BUTTON_RIGHT and Gear.catalog_id(cell.item_id)=="cape":
-		cell.accept_event()
-		_reset_drag()
-		tooltip.hide()
-		var extent:=cape_palette.get_combined_minimum_size()
-		var at:Vector2=shade.get_global_transform_with_canvas().affine_inverse()*(cell.get_global_transform_with_canvas()*event.position)+Vector2(8,8)
-		cape_palette.position=Vector2(clampf(at.x,0.,maxf(0.,shade.size.x-extent.x)),clampf(at.y,0.,maxf(0.,shade.size.y-extent.y)))
-		cape_palette.show()
-		return
-	if event.button_index==MOUSE_BUTTON_RIGHT and Gear.is_cowl(cell.item_id):
-		cell.accept_event()
-		_reset_drag()
-		inventory.toggle_cowl(cell.item_id)
+	if event.button_index==MOUSE_BUTTON_RIGHT:
+		_right_click(cell,event)
 		return
 	if event.button_index == MOUSE_BUTTON_LEFT:
+		_finish_right_action()
 		if event.double_click and cell.item_id in ["food","potion"]:
 			# Consume once on the double-click press; its release is never a
 			# drag/drop or another use. Accept before replacing the old cell.
@@ -653,7 +706,10 @@ func _equip_drop(id:String,target:ItemCell)->bool:
 			return inventory.move_to(id,opposite,-1)
 	return false
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if visible and not pending_right_action.is_empty():
+		right_action_remaining-=delta
+		if right_action_remaining<=0.:_finish_right_action()
 	if visible and selection_mode: _update_selection_shade()
 	if not visible or is_instance_valid(preview):
 		return
