@@ -1,0 +1,123 @@
+extends PanelContainer
+## Read-only flattened inventory for overnight follower assignments. Unlike
+## normal Equipment, it never creates or relocates an actual item or stack.
+signal closed
+signal item_selected(id:String)
+const EquipmentView=preload("res://equipment.gd")
+const Gear=preload("res://equipment_data.gd")
+const MenuTheme=preload("res://menu_theme.gd")
+const Icons=preload("res://item_icons.gd")
+const COLUMNS:=10
+const MIN_ROWS:=8
+const CELL_SIDE:=68
+const CELL_GAP:=6
+var inventory:Gear
+var supplies:Dictionary={}
+var selection_ids:Array=[]
+var item_art:=Icons.new()
+var grid_cells:Array[EquipmentView.ItemCell]=[]
+var scroll:ScrollContainer
+var grid:GridContainer
+
+func build(gear:Gear,counts:Dictionary,eligible:Array,heading:String)->void:
+	inventory=gear
+	supplies=counts.duplicate()
+	selection_ids=eligible.duplicate()
+	item_art.configure(inventory.appearance)
+	add_theme_stylebox_override("panel",MenuTheme.window(16.))
+	mouse_filter=Control.MOUSE_FILTER_STOP
+	var content:=VBoxContainer.new()
+	content.add_theme_constant_override("separation",10)
+	add_child(content)
+	var label:=Label.new()
+	label.text=heading
+	label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	MenuTheme.heading(label,28)
+	content.add_child(label)
+	scroll=ScrollContainer.new()
+	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	content.add_child(scroll)
+	grid=GridContainer.new()
+	grid.columns=COLUMNS
+	grid.add_theme_constant_override("h_separation",CELL_GAP)
+	grid.add_theme_constant_override("v_separation",CELL_GAP)
+	grid.mouse_filter=Control.MOUSE_FILTER_PASS
+	scroll.add_child(grid)
+	var back:=Button.new()
+	back.text="Back"
+	back.custom_minimum_size=Vector2(0,40)
+	back.pressed.connect(close)
+	content.add_child(back)
+	# Compact each occupied physical slot into one row-major list. Spare
+	# copies retain their reserve IDs, and supplies use the run's count even
+	# if an older save has not yet synced that provision's backpack square.
+	var entries:Array[Dictionary]=[]
+	var seen:Dictionary={}
+	for index in inventory.backpack.size():
+		_add(entries,seen,inventory.backpack[index],"backpack",index)
+	for id:String in inventory.body:
+		_add(entries,seen,inventory.body[id],id,-1)
+	for index in inventory.accessories.size():
+		_add(entries,seen,inventory.accessories[index],"accessories",index)
+	for id:String in Gear.PROVISIONS:
+		if int(supplies.get(id,0))>0:_add(entries,seen,id,"",-1)
+	var total:=maxi(COLUMNS*MIN_ROWS,ceili(float(entries.size())/COLUMNS)*COLUMNS)
+	for index in total:
+		var entry:Dictionary=entries[index] if index<entries.size() else {"id":"","area":"","index":-1}
+		_add_cell(entry)
+
+func _add(entries:Array[Dictionary],seen:Dictionary,id:String,area:String,index:int)->void:
+	if id.is_empty() or seen.has(id):return
+	if id in Gear.PROVISIONS and int(supplies.get(id,0))<=0:return
+	if Gear.MATERIALS.has(id) and inventory.material_count(id)<=0:return
+	seen[id]=true
+	entries.append({"id":id,"area":area,"index":index})
+
+func _add_cell(entry:Dictionary)->void:
+	var id:String=entry.id
+	var base:=Gear.catalog_id(id)
+	var count:int=supplies.get(id,0)
+	var words:=""
+	if Gear.MATERIALS.has(id):
+		count=inventory.material_count(id)
+		words=inventory.item_tooltip(id)
+	elif count>0:words="%s x%d"%[inventory.item_label(id),count]
+	elif not id.is_empty() and Gear.ITEMS.has(base):words=inventory.item_tooltip(id)
+	if id=="torch":count=inventory.torch_count()
+	var cell:=EquipmentView.ItemCell.new()
+	cell.destination=entry.area
+	cell.slot_index=entry.index
+	cell.custom_minimum_size=Vector2(CELL_SIDE,CELL_SIDE)
+	cell.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	cell.mouse_filter=Control.MOUSE_FILTER_PASS
+	cell.condition_fraction=inventory.condition_of(id) if Gear.CONDITION_KIND.has(base) else -1.
+	cell.icon=item_art.icon(base,inventory.copy_lit(id) if base=="lantern" else true)
+	cell.show_item(id,words,count)
+	cell.tooltip_text=words
+	cell.gui_input.connect(_pick.bind(cell))
+	grid.add_child(cell)
+	grid_cells.append(cell)
+	_style_cell(cell)
+
+func _style_cell(cell:EquipmentView.ItemCell)->void:
+	var eligible:=cell.item_id in selection_ids
+	cell.self_modulate=Color.WHITE if eligible else Color(.5,.5,.5,1.)
+	cell.add_theme_stylebox_override("panel",MenuTheme.button(Color("0b0c0b"),Color("d2ac70") if eligible else Color("62583e")))
+
+func set_eligible(eligible:Array)->void:
+	selection_ids=eligible.duplicate()
+	for cell:EquipmentView.ItemCell in grid_cells:_style_cell(cell)
+
+func _pick(event:InputEvent,cell:EquipmentView.ItemCell)->void:
+	if not event is InputEventMouseButton or event.button_index not in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:return
+	# Consume both button phases. Even RMB/double-clicks are read-only;
+	# only a fresh eligible left press can schedule a follower item.
+	cell.accept_event()
+	if event.button_index!=MOUSE_BUTTON_LEFT or not event.pressed or event.double_click:return
+	if cell.item_id not in selection_ids:return
+	if not cell.destination.is_empty() and inventory.item_at(cell.destination,cell.slot_index)!=cell.item_id:return
+	item_selected.emit(cell.item_id)
+
+func close()->void:
+	closed.emit()

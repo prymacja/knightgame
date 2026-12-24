@@ -18,6 +18,7 @@ const CAMP_GROUND = preload("res://art/dungeon_props/camp_lit.png")
 const CampRules=preload("res://expedition/camp_rules.gd")
 const Roster=preload("res://expedition/follower_roster.gd")
 const EquipmentView=preload("res://equipment.gd")
+const FollowerInventory=preload("res://camp_follower_inventory.gd")
 const MenuTheme=preload("res://menu_theme.gd")
 # Preserve the audited 176x99 native seating layout exactly, but widen
 # the camera to a 16:9 clearing so the full silhouettes finish above the
@@ -82,10 +83,16 @@ var spark_image: Image
 var dungeon_stage
 var dungeon_host
 var dungeon_buttons:Dictionary={}
-var action_modal:CenterContainer
+var action_modal:Control
 var action_modal_heading:=""
 var picker:EquipmentView
 var picker_action:=""
+var follower_overlay:Control
+var follower_panel_enabled:=true
+var follower_heading:=""
+var follower_picker:FollowerInventory
+var follower_right:PanelContainer
+var follower_picker_action:=""
 var follow_actions:Dictionary={"follower_cook":[],"mend":[],"heal":[],"sing":false,"confess":false}
 var praying:=false
 var follower_button:Button
@@ -320,7 +327,8 @@ func _build_menu() -> void:
 		utility.custom_minimum_size=Vector2(122,38)
 		supplies.add_child(utility)
 		dungeon_buttons[action]=utility
-	follower_button=_button("Follower actions",_show_follower_actions)
+	follower_button=_button("Follower actions",_toggle_follower_panel)
+	follower_button.toggle_mode=true
 	follower_button.custom_minimum_size=Vector2(174,38)
 	supplies.add_child(follower_button)
 	if dungeon_stage!=null:
@@ -363,8 +371,8 @@ func _begin_enter() -> void:
 		tween.tween_method(dungeon_stage.set_camp_zoom,0.,1.,1.15).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		tween.tween_callback(func():
 			title_label.show()
-			menu.show()
 			transitioning=false
+			_show_normal_camp_menu()
 			fade.mouse_filter=Control.MOUSE_FILTER_IGNORE
 			exit_button.grab_focus())
 		return
@@ -375,8 +383,8 @@ func _begin_enter() -> void:
 	tween.tween_property(fade,"color:a",0.,.24)
 	tween.parallel().tween_property(self,"surface_pose_amount",1.,.88).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tween.tween_callback(func():
-		menu.show()
 		transitioning=false
+		_show_normal_camp_menu()
 		fade.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		exit_button.grab_focus())
 
@@ -394,10 +402,42 @@ func refresh_dungeon_buttons() -> void:
 		dungeon_buttons[action].visible=not eligible.is_empty() or (action=="cook" and CampRules.follower_capacity(run,"follower_cook")>0)
 		dungeon_buttons[action].disabled=eligible.is_empty() and not (action=="cook" and CampRules.follower_capacity(run,"follower_cook")>0)
 	dungeon_buttons.craft.disabled=CampRules.recipes(inventory,run).is_empty()
-	follower_button.visible=not Roster.living(run.get("followers",[])).is_empty()
+	follower_button.visible=_has_follower_skills()
+	follower_button.set_pressed_no_signal(follower_panel_enabled)
+
+func _has_follower_skills()->bool:
+	if dungeon_host==null:return false
+	for action:String in follow_actions:
+		if CampRules.follower_capacity(dungeon_host.run,action)>0:return true
+	return false
+
+func _show_normal_camp_menu()->void:
+	menu.show()
+	if follower_panel_enabled and _has_follower_skills():_show_follower_actions()
+
+func _toggle_follower_panel()->void:
+	if transitioning or not _has_follower_skills():return
+	follower_panel_enabled=not follower_panel_enabled
+	if follower_panel_enabled:_show_follower_actions()
+	else:_hide_follower_panel()
+	follower_button.set_pressed_no_signal(follower_panel_enabled)
+
+func _hide_follower_panel()->void:
+	if is_instance_valid(follower_overlay):
+		follower_overlay.hide()
+		follower_overlay.queue_free()
+	follower_overlay=null
+	follower_picker=null
+	follower_right=null
+	follower_picker_action=""
+	follower_heading=""
+	if is_instance_valid(menu):
+		menu.process_mode=Node.PROCESS_MODE_INHERIT
+		menu.modulate=Color.WHITE
 
 func _new_action_modal(heading:String)->VBoxContainer:
 	_close_action_modal(false)
+	_hide_follower_panel()
 	menu.hide()
 	action_modal=CenterContainer.new()
 	action_modal_heading=heading
@@ -425,7 +465,7 @@ func _close_action_modal(return_menu:=true)->void:
 		action_modal.queue_free()
 	action_modal=null
 	action_modal_heading=""
-	if return_menu:menu.show()
+	if return_menu:_show_normal_camp_menu()
 
 func request_action(action:String)->void:
 	if transitioning or dungeon_host==null:return
@@ -465,7 +505,11 @@ func request_action(action:String)->void:
 	else:_open_picker(action,eligible)
 
 func _open_picker(action:String,eligible:Array)->void:
+	if action in ["follower_cook","mend"]:
+		_open_follower_picker(action,eligible)
+		return
 	if is_instance_valid(picker):return
+	_hide_follower_panel()
 	picker_action=action
 	picker=EquipmentView.new()
 	add_child(picker)
@@ -479,28 +523,46 @@ func _picker_closed()->void:
 		picker.queue_free()
 	picker=null
 	picker_action=""
-	if is_instance_valid(action_modal):_show_follower_actions()
+	_show_normal_camp_menu()
 
 func _picked(id:String)->void:
 	var action:=picker_action
-	if action in ["follower_cook","mend"]:
-		follow_actions[action].append(id)
-		var capacity:=CampRules.follower_capacity(dungeon_host.run,action)
-		var eligible:=_follower_eligible(action)
-		if follow_actions[action].size()<capacity and not eligible.is_empty():
-			picker.selection_ids=eligible
-			return
-		picker.close()
-		return
 	picker.close()
 	_begin_action(action,id)
 
+func has_inventory_picker()->bool:
+	return is_instance_valid(picker) or is_instance_valid(follower_picker)
+
+func _open_follower_picker(action:String,eligible:Array)->void:
+	_show_follower_actions()
+	follower_picker_action=action
+	follower_picker=FollowerInventory.new()
+	_attach_follower_right(follower_picker)
+	follower_picker.closed.connect(_show_follower_actions)
+	follower_picker.item_selected.connect(_picked_follower)
+	follower_picker.build(inventory,dungeon_host.supplies(),eligible,_follower_label(action))
+
+func _picked_follower(id:String)->void:
+	var action:=follower_picker_action
+	if action not in ["follower_cook","mend"]:return
+	var capacity:=CampRules.follower_capacity(dungeon_host.run,action)
+	if follow_actions[action].size()>=capacity or id not in _follower_eligible(action):return
+	follow_actions[action].append(id)
+	var eligible:=_follower_eligible(action)
+	if follow_actions[action].size()<capacity and not eligible.is_empty():
+		follower_picker.set_eligible(eligible)
+		_update_follower_labels()
+		return
+	_show_follower_actions()
+
 func _begin_action(action:String,id:String="",recipe:Dictionary={})->void:
 	if transitioning:return
-	_close_action_modal()
+	_close_action_modal(false)
+	_hide_follower_panel()
 	if action=="eat":
 		if not dungeon_host.camp_action_commit(action,id):show_error("The expedition could not be saved. Try again.")
 		refresh_dungeon_buttons()
+		_show_normal_camp_menu()
 		return
 	transitioning=true
 	fade.mouse_filter=Control.MOUSE_FILTER_STOP
@@ -533,40 +595,104 @@ func _begin_action(action:String,id:String="",recipe:Dictionary={})->void:
 	tween.tween_property(fade,"color:a",0.,.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tween.tween_callback(func():
 		transitioning=false
-		menu.show()
+		_show_normal_camp_menu()
 		fade.mouse_filter=Control.MOUSE_FILTER_IGNORE)
 
 func _follower_eligible(action:String)->Array:
 	var result:=CampRules.available(inventory,dungeon_host.run,action)
 	return result.filter(func(id):return follow_actions[action].count(id)<(CampRules.count(inventory,dungeon_host.run,id) if action=="follower_cook" else 1))
 
+func _follower_label(action:String)->String:
+	return {"follower_cook":"Cook","mend":"Mend","heal":"Heal","sing":"Sing and play","confess":"Confess"}[action]
+
 func _show_follower_actions()->void:
 	if transitioning or dungeon_host==null:return
-	var content:=_new_action_modal("Follower actions")
+	_hide_follower_panel()
+	follower_panel_enabled=true
+	follower_button.set_pressed_no_signal(true)
+	follower_overlay=Control.new()
+	follower_heading="Follower actions"
+	# This persistent sidebar is not a full-screen modal; the ordinary
+	# player actions remain reachable while no right-hand chooser is open.
+	follower_overlay.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	add_child(follower_overlay)
+	follower_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	move_child(follower_overlay,fade.get_index())
+	# Keep the vertical skill list visible throughout assignment. The
+	# optional inventory/party chooser occupies a separate right panel.
+	var left:=CenterContainer.new()
+	left.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	follower_overlay.add_child(left)
+	left.anchor_left=.02
+	left.anchor_right=.29
+	left.anchor_top=.065
+	left.anchor_bottom=.69
+	var panel:=PanelContainer.new()
+	panel.name="FollowerSkills"
+	panel.custom_minimum_size=Vector2(310,0)
+	panel.add_theme_stylebox_override("panel",MenuTheme.window(16.))
+	left.add_child(panel)
+	var content:=VBoxContainer.new()
+	content.name="SkillRows"
+	content.add_theme_constant_override("separation",8)
+	panel.add_child(content)
+	var title:=Label.new()
+	title.text="Follower actions"
+	title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	MenuTheme.heading(title,28)
+	content.add_child(title)
 	for action in ["follower_cook","mend","heal","sing","confess"]:
 		var limit:=CampRules.follower_capacity(dungeon_host.run,action)
 		if limit<=0:continue
-		var words:String={"follower_cook":"Cook","mend":"Mend","heal":"Heal","sing":"Sing and play","confess":"Confess"}[action]
-		var button:=_button(words,_toggle_follower.bind(action))
+		var button:=_button(_follower_label(action),_toggle_follower.bind(action))
+		button.name=action
 		button.toggle_mode=true
-		button.button_pressed=false if follow_actions[action] is Array else bool(follow_actions[action])
-		if follow_actions[action] is Array:
-			button.button_pressed=not follow_actions[action].is_empty()
-			if action in ["follower_cook","mend"]:button.disabled=follow_actions[action].is_empty() and _follower_eligible(action).is_empty()
+		button.add_theme_color_override("font_color",MenuTheme.MUTED)
 		content.add_child(button)
-	if not follow_actions.follower_cook.is_empty():
-		var meal:=Label.new()
-		meal.text="Meal will be prepared and eaten during rest"
-		meal.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-		content.add_child(meal)
-	content.add_child(_button("Back",_close_action_modal))
+	var meal:=Label.new()
+	meal.name="MealNotice"
+	meal.text="Meal will be prepared and eaten during rest"
+	meal.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	meal.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	content.add_child(meal)
+	_update_follower_labels()
+
+func _update_follower_labels()->void:
+	if not is_instance_valid(follower_overlay):return
+	var content:=follower_overlay.find_child("SkillRows",true,false)
+	if content==null:return
+	for action:String in follow_actions:
+		var button:=content.get_node_or_null(action) as Button
+		if not is_instance_valid(button):continue
+		var chosen:bool=not follow_actions[action].is_empty() if follow_actions[action] is Array else bool(follow_actions[action])
+		button.set_pressed_no_signal(chosen)
+		if action in ["follower_cook","mend"]:
+			button.disabled=not chosen and _follower_eligible(action).is_empty()
+	content.get_node("MealNotice").visible=not follow_actions.follower_cook.is_empty()
+
+func _attach_follower_right(panel:PanelContainer)->void:
+	follower_right=panel
+	follower_overlay.add_child(panel)
+	panel.anchor_left=.32
+	panel.anchor_right=.98
+	panel.anchor_top=.065
+	panel.anchor_bottom=.69
+	# Right-hand assignment is a modal substep, but retain the visible
+	# bottom actions, with no overlapping controls or accidental input.
+	follower_overlay.mouse_filter=Control.MOUSE_FILTER_STOP
+	menu.process_mode=Node.PROCESS_MODE_DISABLED
+	menu.modulate=Color(.55,.55,.55)
 
 func _toggle_follower(action:String)->void:
 	if follow_actions[action] is Array:
 		if not follow_actions[action].is_empty():
 			follow_actions[action]=[]
 			_show_follower_actions()
-		elif action=="heal":_show_heal_picker()
+		elif action=="heal":
+			if follower_heading=="Heal":_show_follower_actions()
+			else:_show_heal_picker()
+		elif follower_picker_action==action and is_instance_valid(follower_picker):
+			_show_follower_actions()
 		else:
 			var eligible:=_follower_eligible(action)
 			if not eligible.is_empty():_open_picker(action,eligible)
@@ -575,7 +701,26 @@ func _toggle_follower(action:String)->void:
 		_show_follower_actions()
 
 func _show_heal_picker()->void:
-	var content:=_new_action_modal("Heal")
+	_show_follower_actions()
+	follower_heading="Heal"
+	var panel:=PanelContainer.new()
+	panel.add_theme_stylebox_override("panel",MenuTheme.window(16.))
+	_attach_follower_right(panel)
+	var content:=VBoxContainer.new()
+	content.add_theme_constant_override("separation",8)
+	panel.add_child(content)
+	var title:=Label.new()
+	title.text="Heal"
+	title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	MenuTheme.heading(title,28)
+	content.add_child(title)
+	var scroll:=ScrollContainer.new()
+	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	content.add_child(scroll)
+	var rows:=VBoxContainer.new()
+	rows.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	scroll.add_child(rows)
 	var names:Dictionary={"player":str(dungeon_host.run.profile.get("name","Player"))}
 	for record:Dictionary in Roster.living(dungeon_host.run.get("followers",[])):
 		names[record.id]=Roster.label(record)
@@ -585,7 +730,7 @@ func _show_heal_picker()->void:
 		button.toggle_mode=true
 		button.button_pressed=id in follow_actions.heal
 		button.disabled=not button.button_pressed and follow_actions.heal.size()>=capacity
-		content.add_child(button)
+		rows.add_child(button)
 	content.add_child(_button("Back",_show_follower_actions))
 
 func _choose_heal(id:String)->void:
@@ -598,6 +743,7 @@ func request_rest() -> void:
 	if dungeon_host!=null and not dungeon_host.camp_sleep_plan().allowed:
 		show_error("You're not tired yet")
 		return
+	_hide_follower_panel()
 	transitioning=true
 	rest_transition_active=true
 	fade.mouse_filter=Control.MOUSE_FILTER_STOP
@@ -625,6 +771,7 @@ func finish_rest(success:bool)->void:
 		tween.tween_callback(func():
 			transitioning=false
 			fade.mouse_filter=Control.MOUSE_FILTER_IGNORE
+			_show_normal_camp_menu()
 			exit_button.disabled=false
 			rest_button.disabled=false
 			rest_button.grab_focus())
@@ -656,13 +803,16 @@ func dismiss_overlay()->bool:
 		picker.close()
 		return true
 	if is_instance_valid(action_modal):
-		if action_modal_heading=="Heal":_show_follower_actions()
-		else:_close_action_modal()
+		_close_action_modal()
+		return true
+	if is_instance_valid(follower_right):
+		_show_follower_actions()
 		return true
 	return false
 
 func request_exit() -> void:
 	if dismiss_overlay():return
+	_hide_follower_panel()
 	transitioning=true
 	fade.mouse_filter=Control.MOUSE_FILTER_STOP
 	exit_button.disabled=true

@@ -4,6 +4,8 @@ const Gear=preload("res://equipment_data.gd")
 const Icons=preload("res://item_icons.gd")
 const Bindings=preload("res://input_bindings.gd")
 const Roster=preload("res://expedition/follower_roster.gd")
+const EquipmentView=preload("res://equipment.gd")
+const Store=preload("res://expedition/run_store.gd")
 var checks:=0
 var failures:=0
 func _initialize()->void:run.call_deferred()
@@ -25,14 +27,14 @@ func tap(code:Key)->void:
 		event.keycode=code
 		event.pressed=down
 		root.push_input(event,true)
-func click(at:Vector2)->void:
+func click(at:Vector2,mouse_button:=MOUSE_BUTTON_LEFT)->void:
 	var motion:=InputEventMouseMotion.new()
 	motion.position=at
 	motion.global_position=at
 	root.push_input(motion,true)
 	for down in [true,false]:
 		var event:=InputEventMouseButton.new()
-		event.button_index=MOUSE_BUTTON_LEFT
+		event.button_index=mouse_button
 		event.position=at
 		event.global_position=at
 		event.pressed=down
@@ -46,10 +48,12 @@ func press(node:Node,words:String)->bool:
 	if not is_instance_valid(target) or target.disabled:return false
 	click(target.get_global_rect().get_center())
 	return true
-func pick(view,id:String)->bool:
-	for cell in view.body_cells.values()+view.grid_cells:
+func pick(view,id:String,mouse_button:=MOUSE_BUTTON_LEFT)->bool:
+	var cells:Array=view.grid_cells.duplicate()
+	if view is EquipmentView:cells.append_array(view.body_cells.values())
+	for cell in cells:
 		if cell.item_id==id and cell.is_visible_in_tree():
-			click(cell.get_global_rect().get_center())
+			click(cell.get_global_rect().get_center(),mouse_button)
 			return true
 	return false
 func shot(words:String)->void:
@@ -110,12 +114,15 @@ func run()->void:
 	var panel_rect:Rect2=camp.menu.get_child(0).get_global_rect()
 	var pitch:Vector2=camp.size/Vector2(camp.NATIVE*2)
 	check(camp.party_layers.size()==2 and camp.party_layers.all(func(actor):return not panel_rect.intersects(Rect2(camp.global_position+Vector2(actor.at)*pitch,Vector2(actor.image.get_size())*pitch))),"All visible seated followers clear the actual player camp menu")
+	await frames(3)
+	var default_panel:Control=camp.follower_overlay.find_child("FollowerSkills",true,false)
+	check(camp.menu.visible and is_instance_valid(default_panel) and default_panel.is_visible_in_tree() and not panel_rect.intersects(default_panel.get_global_rect()),"Eligible followers automatically display left skills alongside the clear normal action panel")
 	await shot("camp-actions-clean")
 	check(press(camp,"Sleep") and not camp.transitioning and camp.message.text=="You're not tired yet","Daytime refusal is local, with no blackout or clock jump")
 	await frames()
 	await shot("camp-actions")
 	var start:float=demo.run.minutes
-	check(press(camp,"Pray") and camp.praying and camp.transitioning and demo.run.minutes==start,"Prayer starts actual kneeling pose before blackout")
+	check(press(camp,"Pray") and camp.praying and camp.transitioning and not is_instance_valid(camp.follower_overlay) and demo.run.minutes==start,"Prayer starts actual kneeling pose before blackout")
 	tap(KEY_ESCAPE)
 	check(camp.transitioning and camp.praying,"Escape cannot bypass an active prayer blackout")
 	await frames(8)
@@ -181,29 +188,51 @@ func run()->void:
 	demo.inventory.materials.erase("raw_meat")
 	demo.inventory.sync_materials()
 	camp.refresh_dungeon_buttons()
-	check(press(camp,"Cook") and is_instance_valid(camp.picker),"Cook remains active with female follower but no raw meat")
+	check(press(camp,"Cook") and is_instance_valid(camp.follower_picker),"Cook remains active with female follower but no raw meat")
 	tap(KEY_ESCAPE)
 	await frames(3)
-	check(not is_instance_valid(camp.picker) and camp.action_modal_heading=="Follower actions" and camp.follow_actions.follower_cook.is_empty(),"Escape from follower item picker returns to follower menu without assignment")
-	tap(KEY_ESCAPE)
+	check(not is_instance_valid(camp.follower_picker) and camp.follower_heading=="Follower actions" and camp.follow_actions.follower_cook.is_empty(),"Escape from follower item picker returns to follower menu without assignment")
+	check(press(camp,"Follower actions") and not is_instance_valid(camp.follower_overlay),"The optional sidebar toggle clears it without exiting camp")
 	await frames(3)
-	check(camp.menu.visible and not is_instance_valid(camp.action_modal) and not camp.transitioning,"Escape closes follower menu without exiting the camp")
+	check(press(camp,"Follower actions") and is_instance_valid(camp.follower_overlay),"Sidebar toggle restores the left skills window")
 	await frames(3)
-	check(press(camp,"Follower actions"),"Separate follower actions menu")
+	var gear_before:Dictionary=Store.export_inventory(demo.inventory).duplicate(true)
+	check(press(camp.follower_overlay,"Cook") and is_instance_valid(camp.follower_picker),"Female follower meal selection opens flattened right-side inventory")
 	await frames(3)
-	check(press(camp,"Cook") and is_instance_valid(camp.picker),"Female follower meal selection uses real EQ")
-	await frames(3)
-	check(pick(camp.picker,"food") and camp.follow_actions.follower_cook==["food"] and demo.run.food==3,"Meal only scheduled, food untouched before sleep")
+	var skills_panel:Control=camp.follower_overlay.find_child("FollowerSkills",true,false)
+	var flat=camp.follower_picker
+	var left_rect:Rect2=skills_panel.get_global_rect()
+	var right_rect:Rect2=flat.get_global_rect()
+	panel_rect=camp.menu.get_child(0).get_global_rect()
+	check(left_rect.get_center().x<camp.size.x*.3 and right_rect.get_center().x>camp.size.x*.6 and left_rect.end.x<right_rect.position.x and not left_rect.intersects(panel_rect) and not right_rect.intersects(panel_rect),"Skills remain aligned left beside the separate right inventory without overlapping the bottom actions")
+	click(camp.rest_button.get_global_rect().get_center())
+	check(is_instance_valid(camp.follower_picker) and not camp.transitioning,"The right chooser prevents click-through to other camp actions")
+	check(flat.grid_cells.size()>=80 and flat.grid_cells.all(func(cell):return cell.get_parent()==flat.grid),"One scrollable grid contains more slots than the regular backpack, with no anatomical columns")
+	check(flat.grid_cells.any(func(cell):return cell.item_id=="food" and cell.quantity==3 and cell.self_modulate==Color.WHITE) and flat.grid_cells.any(func(cell):return cell.item_id=="sword" and cell.self_modulate.r<.75),"Eligible food is gold-lit and counted; equipped but ineligible sword is visibly dim")
+	check(pick(flat,"sword") and pick(flat,"food",MOUSE_BUTTON_RIGHT) and is_instance_valid(camp.follower_picker) and camp.follow_actions.follower_cook.is_empty() and Store.export_inventory(demo.inventory)==gear_before,"Noneligible and right-click inputs cannot mutate or schedule inventory")
+	await shot("camp-follower-flat-cook")
+	tap(KEY_E)
+	await frames()
+	check(not is_instance_valid(camp.follower_picker) and camp.follower_heading=="Follower actions" and not flow.equipment.visible,"Inventory key closes only the flattened chooser")
+	check(press(camp.follower_overlay,"Cook") and is_instance_valid(camp.follower_picker),"Reopen right-side chooser while left skills remain")
+	await frames()
+	check(pick(camp.follower_picker,"food") and camp.follow_actions.follower_cook==["food"] and demo.run.food==3,"Meal only scheduled, food untouched before sleep")
 	await frames(4)
-	check(press(camp,"Mend") and is_instance_valid(camp.picker),"Mending opens one-damaged-item selector")
+	demo.inventory.move_to("pendant_rope_ruby","accessories",0)
+	demo.inventory.add_gear_copy("chestplate",1,.45)
+	var spare:String=demo.inventory.gear_reserves.keys()[0]
+	check(press(camp,"Mend") and is_instance_valid(camp.follower_picker),"Mending opens flattened damage-item selector")
 	await frames(3)
-	check(pick(camp.picker,"chestplate") and camp.follow_actions.mend==["chestplate"] and demo.inventory.condition_of("chestplate")==.2,"Mend selected but not repaired before sleep")
+	flat=camp.follower_picker
+	check(flat.grid_cells.any(func(cell):return cell.item_id=="pendant_rope_ruby" and cell.destination=="accessories") and flat.grid_cells.any(func(cell):return cell.item_id==spare and cell.condition_fraction==.45 and cell.item_id in flat.selection_ids) and flat.grid_cells.any(func(cell):return cell.item_id=="chestplate" and cell.destination=="chest" and cell.condition_fraction==.2),"The flat inventory includes accessories, equipped layers, and distinct physical spares with exact condition")
+	await shot("camp-follower-flat-mend")
+	check(pick(flat,"chestplate") and camp.follow_actions.mend==["chestplate"] and demo.inventory.condition_of("chestplate")==.2,"Mend selected but not repaired before sleep")
 	await frames(4)
 	check(press(camp,"Heal"),"Healing opens party target menu")
 	await frames(4)
 	tap(KEY_ESCAPE)
 	await frames()
-	check(camp.action_modal_heading=="Follower actions" and camp.follow_actions.heal.is_empty() and not camp.transitioning,"Escape from Heal target submenu returns to follower options")
+	check(camp.follower_heading=="Follower actions" and camp.follow_actions.heal.is_empty() and not camp.transitioning,"Escape from Heal target submenu returns to follower options")
 	check(press(camp,"Heal"),"Reopen party target submenu")
 	await frames()
 	check(press(camp,str(demo.run.profile.name)),"Heal player")
@@ -217,7 +246,7 @@ func run()->void:
 	check(press(camp,"Confess"),"Priest request toggled as future stub")
 	await frames(4)
 	await shot("camp-follower-actions")
-	check(press(camp,"Back"),"Return from follower menu")
+	check(camp.menu.visible and is_instance_valid(camp.follower_overlay) and camp.follower_overlay.find_child("follower_cook",true,false).button_pressed,"The assigned skill stays highlighted while ordinary camp actions remain available")
 	await frames(3)
 	demo.run.minutes=21.*60.
 	demo.run.hp=60
@@ -231,12 +260,29 @@ func run()->void:
 	var saved:Dictionary=demo.store.load_slot(1)
 	check(saved.minutes==wake and saved.hp==100 and saved.stamina==100.,"Exact recovery wake time and restored physiology persisted")
 	check(saved.food==2 and saved.last_meal==wake and saved.last_camp_effects.meal_fraction==1./3.,"Overnight meal consumed and split fraction persisted")
-	check(demo.inventory.condition_of("chestplate")==1. and demo.inventory.material_count("bandage")==0 and demo.inventory.material_count("ointment")==0 and saved.followers[0].hp>40.,"Selected mending and healer supplies committed")
+	check(demo.inventory.condition_of("chestplate")==1. and demo.inventory.condition_of(spare)==.45 and demo.inventory.material_count("bandage")==0 and demo.inventory.material_count("ointment")==0 and saved.followers[0].hp>40.,"Selected mending and healer supplies committed")
 	check(saved.last_camp_effects.sing and saved.last_camp_effects.confess,"Future morale and confession stubs recorded without invented effect")
 	var old_map:Vector2=demo.stage.player
 	demo._start_surface_camp()
 	camp=demo.surface_camp
 	check(await settled(camp) and camp.menu.visible,"Camp opens after overnight recovery")
+	# Heavy legitimate inventory: enough independent gear copies to exceed
+	# even the 80-slot baseline. Scroll the actual pane to an exact alias.
+	demo.inventory.add_gear_copy("chestplate",85,.42)
+	var overflow:String=demo.inventory.gear_reserves.keys().back()
+	check(is_instance_valid(camp.follower_overlay),"Left skills appear by default after reopening camp with a full inventory")
+	await frames()
+	check(press(camp,"Mend") and is_instance_valid(camp.follower_picker),"Open large flat inventory")
+	await frames(5)
+	flat=camp.follower_picker
+	check(flat.grid_cells.size()>80 and flat.scroll.get_v_scroll_bar().max_value>flat.scroll.size.y,"Additional rows remain in the scrollable single grid")
+	var target:Control
+	for cell in flat.grid_cells:
+		if cell.item_id==overflow:target=cell;break
+	if is_instance_valid(target):flat.scroll.ensure_control_visible(target)
+	await frames(4)
+	check(is_instance_valid(target) and flat.scroll.scroll_vertical>0 and flat.scroll.get_global_rect().has_point(target.get_global_rect().get_center()) and pick(flat,overflow) and camp.follow_actions.mend==[overflow] and demo.inventory.condition_of(overflow)==.42,"Scrolled physical spare selection schedules the exact copy, with no immediate repair")
+	check(camp.menu.visible and not camp.transitioning and is_instance_valid(camp.follower_overlay),"Assignment returns to the ordinary camp and persistent left panel")
 	tap(KEY_ESCAPE)
 	check(await settled(camp) and not is_instance_valid(demo.surface_camp) and demo.stage.player==old_map and not demo.suspended,"Only plain camp Escape exits to the exact previous world point")
 	Bindings.load_saved(original_bindings)

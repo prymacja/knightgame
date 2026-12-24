@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T15:25:51+01:00
+
+Separated follower skill assignments into a persistent left sidebar with a right-hand flat inventory chooser and independently selectable skills. Preserved item identity, follower capacities, transactional sleep processing, player action selectors and modal key priority. Added focused actual camp input regression coverage.
+
+Affected paths: abbey4/surface_camp.gd, camp_follower_inventory.gd, game_flow.gd, tools/camp_actions_test.gd; documentation/world-travel-camp.md.
+
 ## 2026-12-24T15:24:42+01:00
 
 Parked horses now keep a raised-head standing pose for three seconds after dismount, then graze and resume ordinary short walks. Persisted remaining delay survives a checkpoint, with no change to physical horse clearance or remount. Horse checks passed 70/70 headless and an independent 70/70 actual Intel graphical run; first concurrent graphical invocation had two remount fixture failures not reproduced in the independent run.

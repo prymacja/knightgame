@@ -150,7 +150,7 @@ func _input(event: InputEvent) -> void:
 			if camp_open:
 				# Inventory toggle closes only the camp-local EQ, just as it
 				# closes ordinary Equipment. Never open a second EQ over camp.
-				if is_instance_valid(active.surface_camp.picker):active.surface_camp.dismiss_overlay()
+				if active.surface_camp.has_inventory_picker():active.surface_camp.dismiss_overlay()
 				get_viewport().set_input_as_handled()
 				return
 			if equipment.visible:
