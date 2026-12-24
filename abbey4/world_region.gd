@@ -9,6 +9,10 @@ const ROUGH_SPEED:=.75
 const PATH_SPEED:=1.15
 const COBBLE_SPEED:=1.30
 const ROAD_FEATHER_NATIVE:=14.
+# Identical rounded offsets from the original eight headings at each radius.
+# Hoist trigonometry out of every traversal sample, retaining iteration order.
+const ROAD_RADII:=[2,4,8,12]
+const ROAD_DIAGONALS:=[1,3,6,8]
 
 var spec: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(ROOT + "map.json"))
 var material := ShaderMaterial.new()
@@ -153,8 +157,9 @@ func can_place_decoration(cell: Vector2i) -> bool:
 # screen-space regions or new collision geometry. Dirt road/verges are red
 # and blue, cobble roads green, paved town grounds settlement red.
 func _road_speed(cell:Vector2i)->float:
-	if not walkable(cell): return ROUGH_SPEED
+	if not Rect2i(Vector2i.ZERO,SIZE).has_point(cell):return ROUGH_SPEED
 	var nav:=navigation.get_pixelv(cell)
+	if nav.r<=.5:return ROUGH_SPEED
 	var deck:=decks.get_pixelv(cell).r
 	if maxf(nav.g,nav.b)>.5 and deck<.5: return ROUGH_SPEED
 	var road:=road_field.get_pixelv(cell)
@@ -183,10 +188,11 @@ func travel_multiplier(world:Vector2)->float:
 	var speed:=_road_speed(cell)
 	# Small radial shoulder, with a smooth taper from paved/path speed to
 	# rough land. Sample only 32 neighbours of existing static native fields.
-	for radius:int in [2,4,8,12]:
+	for i in ROAD_RADII.size():
+		var radius:int=ROAD_RADII[i]
+		var diag:int=ROAD_DIAGONALS[i]
 		var weight:=1.-smoothstep(0.,ROAD_FEATHER_NATIVE,float(radius))
-		for direction in 8:
-			var offset:=Vector2i((Vector2.from_angle(float(direction)*TAU/8.)*radius).round())
+		for offset:Vector2i in [Vector2i(radius,0),Vector2i(diag,diag),Vector2i(0,radius),Vector2i(-diag,diag),Vector2i(-radius,0),Vector2i(-diag,-diag),Vector2i(0,-radius),Vector2i(diag,-diag)]:
 			speed=maxf(speed,lerpf(ROUGH_SPEED,_road_speed(cell+offset),weight))
 	return speed
 

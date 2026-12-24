@@ -42,6 +42,10 @@ static func sunlight(minutes:float)->float:
 	return smoothstep(5.5,8.,hour)*(1.-smoothstep(16.,19.,hour))
 
 static func apply_grade(pigment:Color,minutes:float,exposure:=0.)->Color:
-	var tint:=grade(minutes)
+	return apply_tint(pigment,grade(minutes),exposure)
+
+# Bulk native images have a single campaign minute; pass the exact
+# interpolated atmospheric pigment once instead of recalculating it per texel.
+static func apply_tint(pigment:Color,tint:Color,exposure:=0.)->Color:
 	var strength:=tint.a*(1.-clampf(exposure,0.,1.))
 	return Color(lerpf(pigment.r,tint.r,strength),lerpf(pigment.g,tint.g,strength),lerpf(pigment.b,tint.b,strength),pigment.a)

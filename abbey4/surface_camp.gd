@@ -122,14 +122,16 @@ static func make_grass(seed:int)->Image:
 # Preserve the wilderness pigment and its native variations; the hearth
 # illuminates that pigment, rather than replacing it with a new color ramp.
 static func grass_light(pixel:Color,at:Vector2i,clock:float)->Color:
-	var daylight:=Daylight.sunlight(clock)
+	return _grass_light(pixel,at,Daylight.sunlight(clock),Daylight.grade(clock))
+
+static func _grass_light(pixel:Color,at:Vector2i,daylight:float,tint:Color)->Color:
 	var distance:=Vector2(at-FIRE_AT+Vector2i(0,5)).length()
 	distance+=sin(float(at.x)*.28)*2.1+cos(float(at.y)*.44)*2.3
 	var heat:=smoothstep(0.,1.,clampf(1.-distance/67.,0.,1.))
 	var ambient:=Color(.66,.69,.70).lerp(Color.WHITE,daylight)
 	var tone:=ambient.lerp(Color(1.38,1.10,.77),heat)
 	var lit:=Color(clampf(pixel.r*tone.r+.095*heat,0.,1.),clampf(pixel.g*tone.g+.030*heat,0.,1.),clampf(pixel.b*tone.b,0.,1.),pixel.a)
-	return Daylight.apply_grade(lit,clock,heat)
+	return Daylight.apply_tint(lit,tint,heat)
 
 # Preserve the pre-1a82e13 grass generator's (7e1376b) seeded brush
 # patterns. Its old day/night ramps and fire are now colored continuously
@@ -139,6 +141,7 @@ static func legacy_grass(seed:int,clock:float)->Image:
 	var rng := RandomNumberGenerator.new()
 	rng.seed=seed
 	var sunlight:=Daylight.sunlight(clock)
+	var tint:=Daylight.grade(clock)
 	for y in NATIVE.y:
 		for x in NATIVE.x:
 			var p := Vector2(x,y)
@@ -158,7 +161,7 @@ static func legacy_grass(seed:int,clock:float)->Image:
 				color=color.lerp(LEGACY_DAY[rank],.23*sunlight)
 			if fade_edge<.2 and noise<.68:
 				color=color.darkened(.24)
-			image.set_pixel(x,y,Daylight.apply_grade(color,clock,light))
+			image.set_pixel(x,y,Daylight.apply_tint(color,tint,light))
 	# Sparse, grouped blades and bare soil marks, in short native clusters.
 	for i in 310:
 		var p:=Vector2i(rng.randi_range(1,NATIVE.x-2),rng.randi_range(1,NATIVE.y-2))
@@ -170,9 +173,11 @@ static func legacy_grass(seed:int,clock:float)->Image:
 
 static func lit_combat_grass(seed:int,clock:float)->Image:
 	var image := make_grass(seed)
+	var daylight:=Daylight.sunlight(clock)
+	var tint:=Daylight.grade(clock)
 	for y in NATIVE.y:
 		for x in NATIVE.x:
-			image.set_pixel(x,y,grass_light(image.get_pixel(x,y),Vector2i(x,y),clock))
+			image.set_pixel(x,y,_grass_light(image.get_pixel(x,y),Vector2i(x,y),daylight,tint))
 	return image
 
 # Blend the continuously colored legacy grass and actual combat grass

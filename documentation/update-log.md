@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T16:25:57+01:00
+
+Optimized noncombat world CPU work without changing behavior or native pixels: fixed road sample offsets, hoisted exact day/night grade and terrain loop invariants, conservative distant settlement pair and throwable mask rejection. Same-process alternating baseline A/B showed 44% road-query, 56% native field-camp ground, 44–64% wilderness ground, 30% resident AI and 58% dense puddle-query reductions, with full outputs identical. Actual Surface Travel, Wilderness 100/100, Settlement 28/28, Horse 70/70, Throwables 34/34 passed. Authored world geometry caching/preloading remains a proposal, not implemented. See documentation/world-cpu-audit.md for timing, scope and limitations.
+
+Affected paths: abbey4/world_region.gd, abbey4/outdoor_light.gd, abbey4/surface_camp.gd, abbey4/expedition/wilderness_art.gd, abbey4/settlement_population.gd, abbey4/throwables.gd, abbey4/tools/world_cpu_probe.gd, documentation/world-cpu-audit.md, documentation/update-log.md.
+
 ## 2026-12-24T16:25:34+01:00
 
 Measured production UI paths and optimized persistent inventory slot reuse, unchanged technical tooltip/quantity work, indexed hover geometry, static spawner membership, and in-place Armorer stock updates. Preserved physical item identity, read-only camp selection, snapped drops, and saved purchases. Final headless real-entry profiler 25/25: heavy refresh 93.66 to 12.08 ms average; heavy hover 0.567 to 0.057 ms; spawner opens 203.64 to 7.45 ms; stock refresh 0.89 ms rather than rebuilding the 35 ms dialog. Exact geometry, pixels and text checks passed. Larger virtualization and asynchronous cold Studio preparation remain proposals.

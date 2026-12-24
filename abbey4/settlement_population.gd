@@ -371,10 +371,16 @@ func _update_actor(actor:Dictionary,dt:float,player:Vector2)->void:
 		var next_gap:=_player_gap(next,player)
 		if next_gap<player_contact_radius+_radius(actor) and next_gap<player_gap:blocked=true
 		if not blocked:
+			var radius:=_radius(actor)
 			for other:Dictionary in actors:
 				if is_same(actor,other): continue
+				var combined:=radius+_radius(other)
+				# Reject only definitely distant pairs; close contacts retain
+				# the exact original projected elliptical distance and order.
+				var relative:Vector2=next-Vector2(other.position)
+				if absf(relative.x)>combined+.001 or absf(relative.y)>combined*COLLISION_ASPECT.y+.001:continue
 				var gap:=_gap(next,other.position)
-				if gap<_radius(actor)+_radius(other) and gap<_gap(actor.position,other.position):
+				if gap<combined and gap<_gap(actor.position,other.position):
 					blocked=true
 					break
 		if blocked: _stop(actor,rng.randf_range(.25,.9))

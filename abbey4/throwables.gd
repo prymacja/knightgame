@@ -185,6 +185,10 @@ func _build_patch(patch:Dictionary)->void:
 	images[patch.seed]={"pigment":ImageTexture.create_from_image(pigment),"material":ImageTexture.create_from_image(material),"alpha":pigment,"top":top,"sites":sites}
 
 func contains(patch:Dictionary,p:Vector2)->bool:
+	# A covered texel has its centre within RADIUS, so an extra full
+	# native pixel conservatively contains every accepted sample.
+	var delta:=p-Vector2(patch.position)
+	if absf(delta.x)>RADIUS+CELL or absf(delta.y)>RADIUS+CELL:return false
 	if not images.has(patch.seed):_build_patch(patch)
 	var tex:Dictionary=images[patch.seed]
 	var at:=Vector2i(((p-Vector2(tex.top))/CELL).floor())
