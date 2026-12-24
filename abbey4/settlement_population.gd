@@ -409,13 +409,12 @@ func _prepare_pose(actor:Dictionary,key:Vector3i)->void:
 	var rig=_renderer(actor.body)
 	rig.look=actor.look.duplicate(true)
 	rig.render("Walk" if key.z==1 else ("AtEase" if key.z==2 else "Idle"),key.y,key.x,0.)
-	# Only knights have half-texel heraldry; all other figures use the
-	# exact original native canvas and integer 2x nearest screen pitch.
-	var detailed:bool=actor.role=="knight"
-	var pixels:Image=rig.fine_pixels() if detailed else rig.pixels
+	# Crest pigment is native too. Storing doubled nearest-neighbor cells
+	# wastes three texels per real pixel without changing the displayed art.
+	var pixels:Image=rig.pixels
 	var used:=pixels.get_used_rect()
 	if not used.has_area(): return
-	var pitch:=1. if detailed else NATIVE_PITCH
+	var pitch:=NATIVE_PITCH
 	var crop:=pixels.get_region(used)
 	var pose:Dictionary={"texture":ImageTexture.create_from_image(crop),"offset":Vector2(used.position)*pitch-Vector2(rig.ANCHOR)*NATIVE_PITCH,"size":Vector2(used.size)*pitch,"key":key,"pitch":pitch}
 	var cache:Dictionary=actor.cache

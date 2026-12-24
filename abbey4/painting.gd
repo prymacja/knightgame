@@ -979,9 +979,17 @@ func submit_solar_rock(foot:Vector2,radius:float,solar:Vector2)->void:
 		for rect:Rect2 in ContactShadow.disk_rows(foot+solar*radius*fraction,Vector2(radius,radius*.55),2):
 			RenderingServer.canvas_item_add_rect(canvas,rect,Color.WHITE)
 
+static func solar_rig_key(model,air_height:float,solar_slot:int)->Array:
+	# Render signatures contain large PackedByteArray appearance/material
+	# values. Hash their lossless immutable state directly, rather than
+	# stringify every byte into a decimal list on each visible actor draw.
+	# Wardrobe replaces last (and its serialized values) instead of mutating
+	# it, so keys for prior poses remain valid and reusable across turns.
+	return ["rig",model.get_instance_id(),model.last,roundi(air_height*.5),solar_slot]
+
 func _cached_image_solar(foot:Vector2,model,air_height:=0.,contact:=10.)->void:
 	if outdoor_shadow_layer==null or game.daylight()<=0.:return
-	var key:=str(["rig",model.get_instance_id(),model.last,roundi(air_height*.5),game.solar_slot()])
+	var key:=solar_rig_key(model,air_height,game.solar_slot())
 	if not solar_shadow_cache.has(key):
 		if solar_shadow_cache.size()>=220:solar_shadow_cache.erase(solar_shadow_cache.keys()[0])
 		var started:=Time.get_ticks_usec()

@@ -29,9 +29,10 @@ func _rig(body:String):
 			_: renderers[body]=Male.new()
 	return renderers[body]
 
-# Same full Wardrobe output and native foot anchor as player; only heraldry
-# has half-texels. Crop transparent padding, never scale an actor sprite.
-func pixels_for(record:Dictionary,clip:String,frame:int,angle:int,camp:=false)->Dictionary:
+# Same full Wardrobe output and native foot anchor as player. The doubled
+# output remains for camp and menu compositor callers; walking caches retain
+# only native art and use existing integer nearest pitch at draw time.
+func pixels_for(record:Dictionary,clip:String,frame:int,angle:int,camp:=false,native:=false)->Dictionary:
 	var rig=_rig(String(record.get("body","male")))
 	rig.look=record.get("look",{}).duplicate(true)
 	if camp and record.get("body","male")=="male":
@@ -39,7 +40,7 @@ func pixels_for(record:Dictionary,clip:String,frame:int,angle:int,camp:=false)->
 		rig.look.left_arm=""
 		rig.look.raise=0
 	rig.render(clip,frame,angle,0.)
-	var image:Image=rig.fine_pixels()
+	var image:Image=rig.pixels if native else rig.fine_pixels()
 	var used:=image.get_used_rect()
 	if not used.has_area(): return {}
 	return {"image":image,"used":used,"anchor":Vector2i(rig.ANCHOR),"relief":rig.relief}
@@ -51,11 +52,11 @@ func _key(actor:Dictionary)->Vector3i:
 	return Vector3i(actor.heading,posmod(floori(actor.phase),4 if moving else 2)*2,int(moving))
 
 func _prepare(actor:Dictionary,key:Vector3i)->void:
-	var art:=pixels_for(actor.record,"Walk" if key.z else "Idle",key.y,key.x)
+	var art:=pixels_for(actor.record,"Walk" if key.z else "Idle",key.y,key.x,false,true)
 	if art.is_empty(): return
 	var used:Rect2i=art.used
 	var crop:Image=art.image.get_region(used)
-	var pose:Dictionary={"texture":ImageTexture.create_from_image(crop),"offset":Vector2(used.position-art.anchor*2),"size":Vector2(used.size),"key":key}
+	var pose:Dictionary={"texture":ImageTexture.create_from_image(crop),"offset":Vector2(used.position-art.anchor)*PITCH,"size":Vector2(used.size)*PITCH,"key":key}
 	if actor.cache.size()>=CACHE_LIMIT: actor.cache.erase(actor.cache.keys()[0])
 	actor.cache[key]=pose
 	actor.pose=pose

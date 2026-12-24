@@ -72,7 +72,7 @@ func run()->void:
 		pop._stop(actor,.5)
 		check(actor.at_ease and actor.wait>=5. and actor.wait<=18. and pop._pose_key(actor).z==2,"NPC knight pauses with native AtEase key")
 		pop._prepare_pose(actor,pop._pose_key(actor))
-		check(actor.pose.key.z==2 and actor.pose.pitch==1.,"Cached native knight rest pose")
+		check(actor.pose.key.z==2 and actor.pose.pitch==2.,"Cached native knight rest pose")
 		var at:Vector2=actor.position
 		actor.wait=1.
 		pop._update_actor(actor,.5,pos)

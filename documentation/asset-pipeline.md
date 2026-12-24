@@ -86,3 +86,22 @@ The wardrobe test also compares helmet pixels with the source layer, checks both
 Run `tools/northwest_shield_test.gd`, `tools/held_torch_test.gd`, and `tools/randomizer_test.gd` headlessly for the northwest anatomical cover and hand-switch cache regression, native flame frame and stable light anchor, and the admin roll/persistence checks.
 
 [Northwest shield turn samples](northwest-shield-views.png), [six shared wall and carried flame frames with sampled embers](held-torch-frames.png), and [rolled character examples](admin-randomizer.png), and [torch attack poses](torch-attack-frames.png).
+
+## Measured native pose and surface cache costs (Windows Godot 4.8)
+
+The modular Wardrobe retains its bounded 384-page/32-MiB shared pigment/material part cache. Appearance and material signature snapshots are deep copies; their exact serialized bytes are recomputed only on actual gear, dye or palette changes. The pose signature field order, animation timing, native material/crest coverage and shield/weapon depth rules are unchanged. The doubled crest diagnostic image is still available for regression checks, but the now-unused diagnostic GPU texture is not created or uploaded.
+
+All surface actors now store their native crop, not a redundant 2x nearest-neighbor copy. Both are exactly equivalent when displayed at the established integer pitch, and the world-map knight uses the native texture Wardrobe already updates. Camp/menu compositors still receive their existing doubled image interface. Outdoor rig shadow keys use lossless structural arrays referencing immutable prior pose signatures, preserving previous-pose, jump-height and solar-slot cache identity without converting hundreds of appearance/material bytes to decimal strings each draw. Atlas projection, lighting and collision are unchanged.
+
+Run `godot --headless --path abbey4 --script res://tools/native_pose_cache_test.gd -- --profile` for full paired same-process A/B timing (routine test uses shorter loops and identical correctness checks). The representative run alternated baseline/current samples over eight varied human, canine and skeletal Wardrobes:
+
+| CPU operation / sample size | Before median | After median |
+| --- | ---: | ---: |
+| 12,000 unchanged pose calls | 826.25 ms | 242.70 ms |
+| 256 warm composed native poses | 590.97 ms | 542.46 ms |
+| 12,000 solar shadow cache lookups | 6,472.20 ms | 41.33 ms |
+| 768 surface crop and texture creations | 1,496.05 ms | 246.69 ms |
+
+For 64 real surface actor poses, logical RGBA texture payload fell from 764,112 to 191,028 bytes (exactly 75% less); the unused crest GPU resource previously had a logical 373,248-byte payload per Wardrobe. CPU timings come from paired headless measurements on the user's Windows machine, not promises of final GPU frame rate. The new audit compares native pigment, spec/material, depth and diagnostic crest pixels across 384 mixed poses, verifies direct in-place material/appearance invalidation, previous exact-pose solar key reuse, and compares actual cached resident/follower textures and ground offsets with the old nearest-resampled output.
+
+Remaining larger opportunity: actual 23-resident Town stress still has 22.18 ms median and 48.67 ms maximum cold knight-pose construction, with 21.61 ms Town update p95 under the concurrent test environment. Village p95 was 9.02 ms. Existing final-pose and part caches remain bounded. Full immutable composite caching or time-sliced/worker preparation could mitigate first-seen pose stalls but requires precise ownership/invalidation, contact/depth/material metadata preservation, thread-safe Image staging, and careful memory sizing; this broader restructuring is not included in the conservative optimization pass.

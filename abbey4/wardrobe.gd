@@ -134,6 +134,14 @@ var mounted_heading:=-1 # -1 is the ordinary on-foot pose
 var mount_cape_frame:=-1 # Bounded authored horse gait phase for cape motion
 var mount_stirrups:=PackedVector2Array() # exact baked native offsets relative to rider anchor
 var look := DEFAULT.duplicate()
+# Serialize only actual mutable appearance/palette changes. The snapshots
+# are deep copies so in-place dye, gear or diagnostic material edits keep
+# invalidating exactly like the old per-pose serialization.
+var signature_look:Dictionary={}
+var signature_colors:Dictionary={}
+var signature_metal:Dictionary={}
+var signature_appearance:=PackedByteArray()
+var signature_palette:=PackedByteArray()
 var art: ImageTexture
 var spec: ImageTexture
 var pixels := Image.create_empty(144,162,false,Image.FORMAT_RGBA8)
@@ -145,10 +153,9 @@ var hood_overlap:=Image.create_empty(144,162,false,Image.FORMAT_RGBA8)
 var hood_blocks_upper:=false
 var cape_overlap:=Image.create_empty(144,162,false,Image.FORMAT_RGBA8)
 var cape_overlap_ready:=false
-# Crest texels are the sole half-size pixels. Store only painted cells
-# alongside their part so a later glove, weapon or beard can cover them.
+# Keep the doubled crest diagnostic plane for exact occlusion audits.
+# Painted cells follow each part; visible pigment stays on the native grid.
 var detail:=Image.create_empty(288,324,false,Image.FORMAT_RGBA8)
-var detail_texture:=ImageTexture.create_from_image(detail)
 var stamps:={}
 var visible_stamps:={}
 # Strike depth is resolved only on the visible shield and its supporting arm.
@@ -466,6 +473,16 @@ func equip(body: Dictionary,accessories: Array = []) -> void:
 	look.plain_surcoat=body.get("outer","")=="plain_surcoat"
 	look.cape=str(body.get("cape",""))
 
+func _serialized_pose_state()->Array:
+	if signature_appearance.is_empty() or signature_look!=look:
+		signature_look=look.duplicate(true)
+		signature_appearance=var_to_bytes(look)
+	if signature_palette.is_empty() or signature_colors!=colors or signature_metal!=metal:
+		signature_colors=colors.duplicate(true)
+		signature_metal=metal.duplicate(true)
+		signature_palette=var_to_bytes([colors,metal])
+	return [signature_appearance,signature_palette]
+
 func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZERO,settle:=1.,build_charge_wake:=true) -> bool:
 	if CynocephalusArt.active(look):look.skin=2
 	skeleton_assembly=1.
@@ -499,8 +516,9 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 			var image:Image=record[field]
 			crest_revision.append(image.get_instance_id())
 		crest_revision.append(record.dye)
-	var appearance:=var_to_bytes(look)
-	var palette:=var_to_bytes([colors,metal])
+	var serialized:=_serialized_pose_state()
+	var appearance:PackedByteArray=serialized[0]
+	var palette:PackedByteArray=serialized[1]
 	var state := [clip,frame,heading,throw_flask if clip in THROW_CLIPS else "",skeleton_assembly,appearance,next_flame,sword_tatter_percent,lantern_lit,lantern_mounted,charged_mace,directed,final_settle,legacy_normal_shading,crest_revision,palette,share_parts,mounted_heading,mount_stirrups,mount_cape_frame if CapeArt.active(look) else -1]
 	if state==last:
 		if build_charge_wake and charge_wake_deferred: _finish_charge_wake()
@@ -550,7 +568,8 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 		for i in 4:
 			detail.set_pixelv(at*2+Vector2i(i%2,i/2),visible_stamps[at][i])
 	if mirror: detail.flip_x()
-	if not visible_stamps.is_empty(): detail_texture.update(detail)
+	# The doubled crest plane is a CPU diagnostic only. Native pigment is
+	# already complete; no renderer samples a separate detail texture.
 	split_sword_sweep=j.cut and primary=="sword" and j.clip!="Jab"
 	# Authored headings, not the mouse angle, determine sprite depth.
 	# Keep the separate hit/contact masks unchanged. Reflect the render

@@ -89,7 +89,7 @@ func audit_stage(stage,town:bool)->void:
 			var arms:Array=[actor.look.right_arm,actor.look.left_arm]
 			valid=valid and actor.look.tunic and actor.look.surcoat and actor.look.crest.begins_with("town-knight-") and arms.any(func(item):return item in ["sword","mace","spear"]) and arms.any(func(item):return item in Gear.SHIELDS)
 		var pose:Dictionary=actor.pose
-		valid=valid and pose.size==Vector2(pose.texture.get_size())*float(pose.pitch) and pose.pitch==(1. if actor.role=="knight" else 2.)
+		valid=valid and pose.size==Vector2(pose.texture.get_size())*float(pose.pitch) and pose.pitch==2.
 	check(valid,"All initial actors have pale skin, safe feet, real cropped native art and valid knight equipment")
 	check(counts.get("priest",0)>=1 and counts.get("monk",0)>=1 and counts.get("nun",0)>=1 and counts.get("elder",0)==2 and counts.get("man",0)>0 and counts.get("woman",0)>0 and counts.get("knight",0)==(3 if town else 0),"Guaranteed clergy and elders, common men/women and Town-only soldiers")
 	check(quarters.size()==4 and nearest>=35.,"Residents distributed across four quarters with separation")

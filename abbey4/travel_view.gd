@@ -3,7 +3,6 @@ const Bindings=preload("res://input_bindings.gd")
 
 signal navigate(destination: String)
 
-var fine_knight:ImageTexture
 var knight := preload("res://wardrobe.gd").new()
 const TorchFlame = preload("res://torch_flame.gd")
 var held_embers := {-1: TorchFlame.Emitter.new(9253), 1: TorchFlame.Emitter.new(78541)}
@@ -394,8 +393,11 @@ func _draw_knight() -> void:
 		knight.look.merge(inventory.appearance, true)
 		knight.equip(inventory.body,inventory.accessories)
 		knight.lantern_lit=inventory.is_lit("lantern")
-	if knight.render(clip, frame, heading, elapsed) or fine_knight==null: fine_knight=ImageTexture.create_from_image(knight.fine_pixels())
-	draw_texture_rect(fine_knight, Rect2(foot-Vector2(knight.ANCHOR)*2.,knight.art.get_size()*2.),false)
+	knight.render(clip, frame, heading, elapsed)
+	# Wardrobe already updates this native texture on pose change. The map
+	# draws at exact integer pitch with nearest filtering; no duplicate 2x
+	# texture or per-pose upload is needed.
+	draw_texture_rect(knight.art, Rect2(foot-Vector2(knight.ANCHOR)*2.,knight.art.get_size()*2.),false)
 	if mounted:HorseArt.draw(self,ground,horse,true)
 	for hand in held_embers:
 		var visible:bool=knight.torch_cores.has(hand)
