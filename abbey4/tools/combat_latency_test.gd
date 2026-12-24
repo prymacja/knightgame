@@ -274,7 +274,10 @@ func run()->void:
 	if not baseline_only:
 		check(not rebuilt,"Closed equipment rebuilt during hit")
 		eq.open(game.inventory)
-		check(eq.grid_cells[0].get_instance_id()!=cell_id,"Reopening inventory did not synchronize changed condition")
+		# The pooled cells must be retained, but their wear data must reflect the authoritative gear.
+		var current_wear:float=game.inventory.condition_of("chestplate")
+		var chest_cell=eq.body_cells["chest"]
+		check(eq.grid_cells[0].get_instance_id()==cell_id and current_wear<1. and chest_cell.item_id=="chestplate" and is_equal_approx(chest_cell.condition_fraction,current_wear) and chest_cell.details==game.inventory.item_tooltip("chestplate"),"Reopened inventory retains cells while synchronizing changed armor condition and tooltip")
 		eq.close()
 	game.painting.paving.remains.clear()
 	# Long-running floors: leave thousands of already persisted pigment

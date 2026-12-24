@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T16:42:43+01:00
+
+Final integrated Godot import and lighting image gate passed: 18/18 decoded RGBA files, 16,588,800 pixels, zero differences against original e61a03a. Outdoor night 13/13 and real graphical combat latency 40/40; corrected the former recreation-based Equipment regression to require retained cells plus true authoritative armor wear and tooltip, then also passed the headless 40/40. Registered new audit script UIDs. Documented final verification and approval-only architectural candidates.
+
+Affected paths: abbey4/tools/combat_latency_test.gd, lighting_optimization_audit.gd.uid, lighting_image_diff.gd.uid; documentation/performance-gauntlet.md.
+
 ## 2026-12-24T16:38:06+01:00
 
 Registered four new performance regressions and the real graphical UI audit (168 discovered, 161 headless-capable, 7 graphical-only; 41 graphical registrations). Integrated 513 contact, 18 native cache, 49 floor, 25 UI and 50 follower checks passed; actual Intel UI and surface-party 25/25 each. Added consolidated performance measurements, scope limitations and larger architecture proposals awaiting owner approval.
