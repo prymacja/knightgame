@@ -226,7 +226,7 @@ func run()->void:
 			dungeon.painting._bind_lamps(position)
 			if not dungeon.painting.knight.lantern_mounted or dungeon.light.get_shader_parameter("hand_lamp")!=expected or dungeon.light.get_shader_parameter("held_torch") or dungeon.light.get_shader_parameter("extra_count")!=0: bindings_ok=false
 	check(bindings_ok,"24 real actor bindings retain centered height-39 light across headings and doorway positions without duplicate lights")
-	dungeon.inventory.set_condition("lantern",.00001,false)
+	dungeon.inventory.set_condition("lantern",.01/dungeon.lamp_fill_seconds(),false)
 	dungeon.phase=dungeon.Phase.READY
 	dungeon.paused=false
 	dungeon._physics_process(.02)

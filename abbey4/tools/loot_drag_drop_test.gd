@@ -190,13 +190,16 @@ func run()->void:
 	await open_eq()
 	var eq=flow.equipment
 	var inside:Vector2=eq.window.get_global_transform_with_canvas()*Vector2(570,670)
-	check(drag("sword",inside) and demo.inventory.owns("sword"),"Invalid interior gap cannot drop equipped sword")
+	check(drag("sword",inside) and demo.inventory.owns("sword"),"Interior gap cannot drop equipped sword")
+	# The legal gutter snap may relocate the item; let the authoritative
+	# deferred cell refresh finish before starting a separate gesture.
+	await frames()
 	check(drag("sword",Vector2(14,14)),"Actual worn sword drags outside EQ")
 	await frames()
 	var new_id:=""
 	for id:String in stage.floor_state.player_drops:
 		if id.begins_with("player_drop_"):new_id=id
-	check(not new_id.is_empty() and not demo.inventory.owns("sword") and not demo.inventory.can_apply_loadout(0),"Fresh marker owns worn sword and unavailable preset cannot clone it")
+	check(not new_id.is_empty() and not demo.inventory.owns("sword") and not demo.inventory.can_apply_loadout(0),"Fresh marker owns worn sword and unavailable preset cannot clone it (marker=%s, owns=%s, applicable=%s, drops=%s)"%[new_id,demo.inventory.owns("sword"),demo.inventory.can_apply_loadout(0),stage.floor_state.player_drops.keys()])
 	if new_id.is_empty():quit(failures+1);return
 	check(is_equal_approx(float(stage.floor_state.player_drops[new_id].items.sword[0].condition),.41),"Dropped gear records the actual worn condition")
 	await close_eq()

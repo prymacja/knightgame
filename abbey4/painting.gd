@@ -177,8 +177,8 @@ func bandit_attack_contact(d,frame:int)->bool:
 			clip=knight.last[0]
 			pose_frame=knight.last[1]
 			heading=knight.last[2]
-			aim=knight.last[9]
-			settle=knight.last[10]
+			aim=knight.rendered_aim
+			settle=knight.rendered_settle
 		elif game.shield_pose():clip="Guard"
 		foot=Vector2(game.call("player_combat_foot")) if game.has_method("player_combat_foot") else target-Vector2(0,game.jump_height())
 	else:

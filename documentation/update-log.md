@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T16:23:54+01:00
+
+Fixed a real bandit contact regression: publish named world-space aim/settle inputs from Wardrobe rather than indexing its private changing cache key. Repaired stale mounted-lantern expiry test to derive its tiny remaining fill from the real cycle, corrected the skeleton renderer audit indentation, and allowed the deferred Equipment cell refresh between two distinct drag gestures. Verified headless mounted lantern 0 failures and bandit 98/98; actual Intel Compatibility bandit 69/69, skeleton render 280/280 and loot sweep/drop 48/48. No lighting equations or art altered.
+
+Affected paths: abbey4/wardrobe.gd, painting.gd, tools/mounted_lantern_test.gd, tools/skeleton_warrior_render_test.gd, tools/loot_drag_drop_test.gd.
+
 ## 2026-12-24T16:12:17+01:00
 
 Registered fatigue, modular skeleton expedition and throwable graphical regressions, bringing automatic discovery to 164 scripts (157 headless-capable, 7 graphical-only; 40 graphical registrations). Audited the final integrated application: throwable 38/38 and fatigue 373/373 on actual Intel Compatibility, enemy tier 131/131, skeleton expedition 70/70, camp 94/94. Combined throw and fatigue clip cache keys are distinct; new tier skeleton and canine gear initialization retained together.

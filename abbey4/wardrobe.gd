@@ -294,6 +294,9 @@ func _extend_motion_bounds(index:int,width:int)->void:
 	motion_bounds=point if not motion_bounds.has_area() else motion_bounds.merge(point)
 var primary_arm_pose:Dictionary={}
 # Continuous world-space aim reflected into canonical weapon space.
+# Published world-space pose inputs, independent of the private cache-key layout.
+var rendered_aim:=Vector2.ZERO
+var rendered_settle:=1.
 var thrust_aim:=Vector2.ZERO
 var thrust_settle:=1.
 # Reused, fixed-size part page for the continually changing held blade.
@@ -503,6 +506,8 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 		if build_charge_wake and charge_wake_deferred: _finish_charge_wake()
 		return false
 	last=state
+	rendered_aim=directed
+	rendered_settle=final_settle
 	charge_wake_deferred=false
 	flame_frame=next_flame
 	wicks.clear()

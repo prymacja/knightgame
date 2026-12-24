@@ -96,7 +96,7 @@ func run()->void:
 				var actual:=tags.get_region(rect)
 				var count:=0
 				var bright:=0
-												for y in range(TILE.y):
+				for y in range(TILE.y):
 					for x in range(TILE.x):
 						var tag:=actual.get_pixel(x,y).b
 						if tag>.585 and tag<.617:
