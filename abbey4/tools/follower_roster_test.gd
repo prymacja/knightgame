@@ -171,7 +171,7 @@ func run()->void:
 	await frames()
 	check(preview.visible and preview.displayed_id==initial[3].id and preview.portrait.texture!=null and preview.displayed_gear.is_empty() and preview.gear_root.get_child_count()==0,"Actual woman hover shows only portrait with no equipment descriptor")
 	check(knight_button.get_global_rect()==row_rect,"Row geometry remains fixed when preview changes")
-	check(preview.skills_label.text=="Skills: "+", ".join(initial[3].skills),"Civilian preview lists actual skills")
+	check(preview.skills_label.text=="Skills: "+", ".join(initial[3].skills) and preview.skills_label.get_combined_minimum_size().y<=preview.skills_label.size.y and preview.get_global_rect().grow(-8.).encloses(preview.skills_label.get_global_rect()),"Civilian preview lists actual skills with room for wrapping")
 	check(preview.size==preview.CIVIL_EXTENT and absf(preview.get_global_rect().get_center().y-woman_button.get_global_rect().get_center().y)<2.,"Civilian portrait is a compact row-centered window")
 	check(preview.get_global_rect().encloses(preview.portrait.get_global_rect()),"Civilian portrait keeps its full silhouette")
 	await snap("knight-tavern-woman")

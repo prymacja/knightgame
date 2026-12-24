@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T14:27:08+01:00
+
+Visual audit refinement: widened and extended the compact civilian preview to hold wrapped skills inside the gilded border; moved the knight portrait down slightly to clear long spear tips. Re-ran actual graphical recruitment (304 checks, 0 failures) and inspected both finished screenshots.
+
+Affected paths: abbey4/expedition/hire_preview.gd, abbey4/tools/follower_roster_test.gd.
+
 ## 2026-12-24T14:25:35+01:00
 
 Shortened the female standing and walking art at native pitch: the hip and upper-body landmarks sit four additional native texels lower, while head/sleeves retain their anatomy and the skirt terminates at the original planted foot plane. Across all 96 comparative poses the crown is three to six texels lower than an unhelmeted male. Reviewed native eight-heading comparison and actual Intel Compatibility Studio captures; female studio, apron/idle, clothing, neckline, hair and pose-refinement checks pass. Affected paths: abbey4/female_studio_rig.gd, abbey4/tools/female_studio_test.gd, documentation/asset-pipeline.md.
