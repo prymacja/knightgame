@@ -114,6 +114,7 @@ func configure(host, floor_index: int, layout: Dictionary, state: Dictionary, ar
 		_: player = plan.entry
 	hp = host.run.hp
 	BurnStatus.restore(self,host.run.get("burn_remaining",0.),host.run.get("burn_tick",1.))
+	PoisonStatus.restore(self,host.run.get("poison_remaining",0.),host.run.get("poison_tick",1.))
 	stamina = host.run.stamina
 	barrier = clampf(float(host.run.barrier),0.,guard_capacity())
 	barrier_shown = barrier
@@ -809,7 +810,7 @@ func _spawn() -> void:
 		foe.pos = source.position
 		var outfit_seed:Variant=source.get("skeleton_seed") if source.sprite=="skeleton" else source.get("bandit_seed",hash(Vector4i(expedition.run.seed,depth,hash(source.id),0x626e64)))
 		var outfit_depth:int=int(source.get("skeleton_depth",depth)) if source.sprite=="skeleton" else int(source.get("bandit_depth",depth))
-		_configure_enemy(foe,source.sprite,outfit_seed,outfit_depth)
+		_configure_enemy(foe,source.sprite,outfit_seed,outfit_depth,int(source.get("bandit_grade_cap",2)))
 		if foe.creature=="bandit" and source.get("bandit_cynocephalus",false):Bandits.apply_cynocephalus(foe)
 		foe.max_hp*=float(source.get("hp_scale",1.))
 		foe.hp=foe.max_hp
@@ -819,9 +820,17 @@ func _spawn() -> void:
 				foe.set(key, record[key])
 		if foe.creature=="skeleton":
 			foe.hp=Skeletons.restored_health(record,foe.max_hp,float(source.get("hp_scale",1.)))
+		if foe.creature=="giant_toad":
+			foe.tongue_aim=record.get("tongue_aim",Vector2.INF)
+			foe.tongue_end=record.get("tongue_end",Vector2.INF)
+			foe.tongue_height=float(record.get("tongue_height",ToadTongue.TARGET_HEIGHT))
+		if foe.creature=="bear":
+			foe.bear_followup=bool(record.get("bear_followup",false))
+			foe.bear_rear_interrupted=bool(record.get("bear_rear_interrupted",false))
 		if foe.creature=="bandit" and record.has("bandit_data"):foe.bandit_data.merge(record.bandit_data.duplicate(true),true)
 		if Skeletons.modular(foe) and record.has("skeleton_data"):foe.skeleton_data.merge(record.skeleton_data.duplicate(true),true)
 		BurnStatus.restore(foe,record.get("burn_remaining",0.),record.get("burn_tick",1.))
+		PoisonStatus.restore(foe,record.get("poison_remaining",0.),record.get("poison_tick",1.))
 		# Old saves lack the recoil vector. Recover the live facing once,
 		# not an unrelated stored attack or a continuously turning recoil.
 		if not foe.creature.is_empty() and foe.mode=="stagger" and foe.recoil_facing.length_squared()<.01:
@@ -945,11 +954,11 @@ func _devil(foe: Devil, dt: float) -> void:
 			foe.light_probe_value=0.
 		if lit or (player.distance_to(foe.pos) < sensing and _clear_path(foe.pos, player)) or (follower_party!=null and follower_party.target_for_enemy(foe,230.)!=null):
 			alerted_until[foe] = clock + 3.2
-		if foe.creature=="bandit":
-			# A nearby brigand who sees the party alerts his companions.
+		if foe.creature=="bandit" or WolfPack.is_wolf(foe):
+			# A nearby packmate or brigand who sees the party alerts companions.
 			# Copy only a live deadline, never extend it recursively.
 			for ally:Devil in enemies:
-				if ally!=foe and ally.creature=="bandit" and ally.hp>0. and ally.pos.distance_squared_to(foe.pos)<160.*160. and _clear_path(ally.pos,foe.pos):
+				if ally!=foe and ((foe.creature=="bandit" and ally.creature=="bandit") or (WolfPack.is_wolf(foe) and WolfPack.is_wolf(ally))) and ally.hp>0. and ally.pos.distance_squared_to(foe.pos)<pow(WolfPack.NEIGHBOR if WolfPack.is_wolf(foe) else 160.,2) and _clear_path(ally.pos,foe.pos):
 					alerted_until[foe]=maxf(float(alerted_until.get(foe,0.)),float(alerted_until.get(ally,0.)))
 		if foe.tactic not in ["shadow","angry","flee","enraged"] and clock >= alerted_until.get(foe, 0.) and foe.velocity.length_squared() < 4.:
 			if not (foe.creature=="giant_toad" and foe.mode=="walk" and EnemyKind.hop_landing_pending(foe.stride*1.5/TAU)):
@@ -1355,11 +1364,20 @@ func snapshot() -> void:
 		var status := {}
 		for key: String in ENEMY_STATE:
 			status[key] = foe.get(key)
+		if foe.creature=="giant_toad":
+			status.tongue_aim=foe.tongue_aim
+			status.tongue_end=foe.tongue_end
+			status.tongue_height=foe.tongue_height
+		if foe.creature=="bear":
+			status.bear_followup=foe.bear_followup
+			status.bear_rear_interrupted=foe.bear_rear_interrupted
 		if foe.creature=="bandit":status.bandit_data=foe.bandit_data.duplicate(true)
 		if foe.creature=="skeleton":status.skeleton_max_hp=foe.max_hp
 		if Skeletons.modular(foe):status.skeleton_data=foe.skeleton_data.duplicate(true)
 		status.burn_remaining=foe.burn_remaining
 		status.burn_tick=foe.burn_tick
+		status.poison_remaining=foe.poison_remaining
+		status.poison_tick=foe.poison_tick
 		if foe.ally_target!=null:
 			status["ally_target_id"]=str(foe.ally_target.record.get("id",""))
 			status["ally_mark"]=foe.ally_mark
@@ -1372,6 +1390,8 @@ func snapshot() -> void:
 	expedition.run.hp = hp
 	expedition.run.burn_remaining=burn_remaining
 	expedition.run.burn_tick=burn_tick
+	expedition.run.poison_remaining=poison_remaining
+	expedition.run.poison_tick=poison_tick
 	expedition.run.stamina = stamina
 	expedition.run.barrier = barrier
 	expedition.run.shield_lock = shield_lock

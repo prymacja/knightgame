@@ -270,12 +270,12 @@ def pose(clip,i):
         ell('Snout',head+V((0,3.05,-.65)),(5.6,2.38,1.92),'skin')
         ell('Gular sac',head+V((0,2.05,-2.42-jaw*.57)),(5.17,3.05,1.8+.38*(clip=='Idle')*sin(a)),'throat')
         ell('Mouth line',head+V((0,3.85,-1.55-jaw*.22)),(5.28,1.57,.36+jaw*.64),'mouth',6,16)
-        # The mouth-contact tongue reaches at the middle frame, then retracts.
-        # Avoid subpixel topology changes by tucking inside mouth at rest.
-        mouth= head+V((0,4.0,-1.42))
-        lng=8.3*max(0,strike)
-        limb('Tongue',mouth, mouth+V((0,.3+lng,-.2)),.94,.76,'ear',8)
-        ell('Tongue tip',mouth+V((0,.3+lng,-.2)),(.82,1.05,.51),'ear',6,10)
+        # Keep the tongue root inside the mouth. The distance-aware
+        # native tongue ribbon is a separate runtime sprite, not baked
+        # into the body or shadow pose. Its origin follows this jaw.
+        mouth=head+V((0,4.0,-1.42))
+        limb('Tongue root',mouth,mouth+V((0,.3,-.2)),.94,.76,'ear',8)
+        ell('Tongue root tip',mouth+V((0,.3,-.2)),(.82,.55,.51),'ear',6,10)
         for s in [-1,1]:
             eye=head+V((s*4.65,.78,2.65))
             ell('Brow dome '+str(s),eye,(2.40,2.1,2.0),'skin')

@@ -1,6 +1,8 @@
 extends SceneTree
 
 const Land=preload("res://expedition/wilderness_layout.gd")
+const Wildlife=preload("res://expedition/wildlife_pool.gd")
+const Blade=preload("res://blade.gd")
 const Trees=preload("res://expedition/wilderness_art.gd")
 const Region=preload("res://world_region.gd")
 const World=preload("res://world_view.gd")
@@ -95,8 +97,20 @@ func _expected_root_links(art:Dictionary,flare:int,solar:Vector2)->Dictionary:
 # forces sunlight-facing gaps between branches to become solid shade.
 func _check_actual_root_contacts(stage,demo,out:String)->void:
 	var original:Array=stage.plan.trees.duplicate(true)
+	var old_hives:Array=stage.plan.get("hives",[]).duplicate(true)
+	if stage.plan.has("hives"):stage.plan.hives=[]
+	var old_scenery:Array=stage.plan.get("scenery",[]).duplicate(true)
+	for prop:Dictionary in stage.plan.get("scenery",[]):prop.position=Vector2(-12000.,-12000.)
 	var old_player:Vector2=stage.player
 	var old_time:float=demo.run.minutes
+	# This is an isolated one-tree shadow fixture. The new outdoor packs
+	# can cast legitimate additional shadows across the probe's formerly
+	# sunlit ground. Preserve their live records but park their sprites
+	# outside the test camera for both control and shaded captures.
+	var old_foe_positions:Array[Vector2]=[]
+	for foe in stage.enemies:
+		old_foe_positions.append(foe.pos)
+		foe.pos=Vector2(-9000.-40.*old_foe_positions.size(),-9000.)
 	var group:CanvasItem=stage.painting.outdoor_shadow_layer.get_parent()
 	var prior_shadow_visibility:=group.visible
 	# The draw callback owns the daylight-scaled opacity, so hide the
@@ -212,6 +226,9 @@ func _check_actual_root_contacts(stage,demo,out:String)->void:
 					detail.save_png(out.path_join("root_%02d_%s.png"%[species,suffix]))
 	group.visible=prior_shadow_visibility
 	stage.plan.trees=original
+	if stage.plan.has("hives"):stage.plan.hives=old_hives
+	if stage.plan.has("scenery"):stage.plan.scenery=old_scenery
+	for i in old_foe_positions.size():stage.enemies[i].pos=old_foe_positions[i]
 	stage.player=old_player
 	demo.run.minutes=old_time
 	stage._process(0.)
@@ -222,6 +239,37 @@ func _check_actual_root_contacts(stage,demo,out:String)->void:
 	check(marked_total==4 and marked_dark==4,"All four exposed willow root-tip gap probes are shaded")
 	print("Actual root-to-cast links: ",link_dark,"/",link_total," shade; four willow probes ",marked_dark,"/",marked_total)
 	print("Actual irregular cast: ",core_full,"/",core_total," full shade; ",lit_confirmed," lit-buffer confirmations; ",clear_unchanged,"/",clear_total," clear cells remain lit")
+# Low animals and flying clouds do not occupy the old human/demon
+# contact height. Find an actual native sword mask contact rather than
+# forcing the old single-species 32-unit thrust to hit every silhouette.
+func finish_native_contact(stage,foe)->bool:
+	stage.inventory.body.right_arm="sword"
+	stage.inventory.body.left_arm=""
+	stage.inventory.set_condition("sword",1.,false)
+	stage.guard=false
+	foe.hp=.1
+	for h in 8:
+		var axis:=Vector2.from_angle(h*TAU/8.)
+		for distance:float in [30.,42.,54.,66.,78.,90.]:
+			var origin:Vector2=foe.pos-axis*distance
+			if not stage._actor_position_clear(origin,11.) or not stage._clear_path(origin,foe.pos):continue
+			stage.player=origin
+			stage.direction=axis;stage.hold_direction=axis
+			for phase:float in [.85,.7,.58,.46,.32,.20]:
+				stage.swing_id+=1
+				stage.swing_duration=Blade.attack_duration("sword",false)
+				stage.swing=Blade.release_time("sword")*phase
+				stage.attack_pose_hold=true;stage.swing_alt=false;stage.cut=0
+				stage.strike_condition_id=stage.swing_id
+				stage.strike_condition_weapon="sword"
+				stage.strike_condition_factor=stage.inventory.weapon_multiplier("sword")
+				stage.painting.trace_headless()
+				if stage.painting.touched.get(foe,-1)!=stage.swing_id:continue
+				stage._sweep()
+				if foe.hp<=0.:
+					stage.swing=0.;stage.attack_pose_hold=false;return true
+	stage.swing=0.;stage.attack_pose_hold=false;return false
+
 func test()->void:
 	if DisplayServer.get_name()!="headless":await _check_solar_union()
 	var layout_good:=true
@@ -391,14 +439,14 @@ func test()->void:
 		if not demo._in_encounter(): quit(failures+1);return
 		var stage=demo.stage
 		_freeze(stage)
-		check(stage.plan.terrain==terrain and stage.enemies.size()==1 and stage.plan.walls.is_empty(),"Single live terrain-specific hostile, no dungeon masonry")
+		check(stage.plan.terrain==terrain and stage.enemies.size()==stage.plan.enemies.size() and stage.enemies.size() in range(1,13) and stage.plan.enemies.all(func(e):return e.sprite in Wildlife.ALLOWED) and stage.plan.walls.is_empty(),"Complete versioned wildlife/bandit encounter, no dungeon masonry")
 		check(stage.dungeon_bounds==Land.BOUNDS and stage.roof_fissures.is_empty() and stage.ambient_light()>=.5 and stage.light.get_shader_parameter("outdoor_daylight")==1.,"Daylit outdoor bounds use neutral isolated sunlight shader")
 		demo.run.minutes=0.
 		stage._process(.01)
 		check(stage.daylight()==0. and stage.ambient_light()>0. and stage.light.get_shader_parameter("outdoor_daylight")==0. and stage.light.get_shader_parameter("outdoor_scene") and demo.run.minutes==0.,"Midnight encounter uses moon fill and no sun")
 		demo.run.minutes=720.
 		stage._process(.01)
-		check(stage._clear_path(stage.plan.entry,stage.enemies[0].pos),"Real collision path to the foe is clear")
+		check(stage.enemies.all(func(e):return stage._clear_path(stage.plan.entry,e.pos,e.radius)),"Real collision paths to all encounter foes are clear")
 		check(stage.light.get_shader_parameter("wick")==Vector3.ZERO and stage.light.get_shader_parameter("actor_shadow_count")==0,"Full daylight disables player lamp emission and dynamic actor-light blockers")
 		check(stage._resolve(Land.BOUNDS.position-Vector2(40,40),11.).distance_to(Land.BOUNDS.position)<.01,"Chalk perimeter matches the actual center collision clamp")
 		demo.run.minutes=420.
@@ -621,6 +669,7 @@ func test()->void:
 								if beneath>.375 and beneath<.475:hero_cells+=1
 					check(faded_cells>100 and hero_cells>10,"Graphical pass retains whole tree owner and visible underlying hero without mixed tags")
 		var foe=stage.enemies[0]
+		var initial_foes:int=stage.enemies.size()
 		var foe_id:String=stage.plan.enemies[0].id
 		stage.player=foe.pos-Vector2(32.,0.)
 		stage.direction=Vector2.RIGHT
@@ -637,27 +686,45 @@ func test()->void:
 			await process_frame
 			await RenderingServer.frame_post_draw
 		stage._knight(1./60.,Vector2.ZERO,false)
-		check(foe.hp<=0. and stage.is_calm(),"Actual weapon physics kills the lone enemy")
+		if foe.hp>0.:finish_native_contact(stage,foe)
+		check(foe.hp<=0. and stage.is_calm()==(initial_foes==1),"Actual weapon physics kills the first enemy and only calms a solo fight")
+		# Exercise the common kill hook for the rest, preserving the real
+		# weapon contact proof above and independent per-actor loot ledger.
+		for other in stage.enemies:
+			if other.hp>0.:other.hp=0.;stage._finish_enemy_death(other,Vector2.RIGHT)
 		var drops:Array=stage.dropped_loot()
-		check(drops.size()==1 and not drops[0].loot.is_empty(),"Real enemy death always exposes a genuine collectible loot record")
-		if drops.is_empty():quit(failures+1);return
-		var drop:Dictionary=drops[0]
-		stage.player=drop.position-Vector2(20,0)
+		var loot_before:Array=drops.duplicate(true)
+		check(stage.is_calm() and stage.floor_state.corpses.size()==initial_foes and drops.all(func(d):return not d.loot.is_empty()),"All deaths are independently recorded; only genuine nonempty loot creates markers")
+		if not drops.is_empty():stage.player=drops[0].position-Vector2(20,0)
 		check(demo.checkpoint(),"Active encounter checkpoints outside dungeon floor ledger")
 		demo._resume_slot(demo.run.slot)
 		await process_frame
 		stage=demo.stage
 		_freeze(stage)
-		check(demo._in_encounter() and stage.enemies.is_empty() and stage.dropped_loot().size()==1,"Resume restores encounter terrain and unclaimed enemy loot without resurrecting foe")
+		check(demo._in_encounter() and stage.enemies.is_empty() and stage.dropped_loot()==loot_before,"Resume restores encounter terrain and exact unclaimed loot without resurrecting any foe")
 		check(stage.floor_state.broken.has(rubble.id) and stage.rocks[rubble.index].z<=0.,"Resume preserves broken boulder in its encounter state")
-		drop=stage.dropped_loot()[0]
-		stage.player=drop.position-Vector2(20,0)
-		check(demo.open_cache(drop) and not demo.open_cache(drop),"Encounter loot uses ordinary collection and duplicate protection")
-		stage.player=stage.plan.bounds.get_center()
-		check(stage.player.distance_to(stage.plan.entry)>62. and stage.exit_reachable(),"Calm encounter enables immediate exit anywhere, not just at the approach")
+		if not loot_before.is_empty():
+			var drop:Dictionary=stage.dropped_loot()[0]
+			stage.player=drop.position-Vector2(20,0)
+			check(demo.open_cache(drop) and not demo.open_cache(drop),"Encounter loot uses ordinary collection and duplicate protection")
+		else:check(stage.dropped_loot().is_empty(),"Empty animal loot stays empty after re-entry")
+		# A larger group leaves several legitimate loot markers. The normal
+		# nearby-loot preference must be respected; choose another clear
+		# interior site rather than expecting retreat to take priority.
+		var retreat:=Vector2.INF
+		var center:Vector2=stage.plan.bounds.get_center()
+		for x in range(-150,151,30):
+			for y in range(-150,151,30):
+				var candidate:=center+Vector2(x,y)
+				if candidate.distance_to(stage.plan.entry)>62. and stage._actor_position_clear(candidate,11.) and stage.dropped_loot().all(func(d):return d.position.distance_to(candidate)>64.):retreat=candidate;break
+			if retreat.is_finite():break
+		check(retreat.is_finite() and stage.exit_reachable(),"Calm encounter enables immediate exit anywhere, not just at the approach")
+		if not retreat.is_finite():quit(failures+1);return
+		stage.player=retreat
 		demo._interact()
 		await process_frame
 		check(demo.stage is World and demo.stage.player==at and demo.stage.zoom==2 and demo.stage.facing==Vector2.RIGHT,"Actual interaction returns to exact world coordinate, zoom and heading")
+		if not demo.stage is World:quit(failures+1);return
 		check(demo.run.floors==original_floors and not demo.run.has("encounter"),"No dungeon floor IDs or anchors touched by wilderness encounter")
 	print("Wilderness encounter audit: ",checks," checks, failures ",failures)
 	quit(failures)

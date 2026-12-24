@@ -9,6 +9,8 @@ func _initialize() -> void:
 	if "--skeleton-only" in OS.get_cmdline_user_args():names=["skeleton_turn"]
 	if "--bestiary-only" in OS.get_cmdline_user_args():names=Kind.NEW_IDS.map(func(id):return str(id)+"_turn")
 	if "--dragons-only" in OS.get_cmdline_user_args():names=["amphisbaena","drake_turn"]
+	if "--boar-only" in OS.get_cmdline_user_args():names=["boar_turn"]
+	if "--toad-only" in OS.get_cmdline_user_args():names=["giant_toad_turn"]
 	for name: String in names:
 		var tex: Texture2D = load("res://art/%s.png" % name)
 		var pixels := tex.get_image()

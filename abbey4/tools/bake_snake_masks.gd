@@ -1,6 +1,6 @@
 extends SceneTree
 # Bake production contact masks from the actual registered imported atlases.
-const KINDS=["giant_snake","two_legged_snake","winged_snake"]
+const KINDS=["giant_snake","two_legged_snake","winged_snake","king_cobra"]
 func _initialize()->void:
 	var failed:=false
 	for kind:String in KINDS:

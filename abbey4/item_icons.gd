@@ -61,9 +61,15 @@ func configure(style: Dictionary) -> void:
 
 func icon(item: String,lantern_lit:=true) -> Texture2D:
 	if item.is_empty(): return null
+	if item=="honeycomb":
+		if not icons.has(item):icons[item]=load("res://art/item_icons/honeycomb.png")
+		return icons[item]
 	if item in CapeArt.ITEMS:
 		if not dynamic_icons.has(item):dynamic_icons[item]=ImageTexture.create_from_image(CapeArt.icon_image(cape_color,crest if item=="heraldic_cape" else ""))
 		return dynamic_icons[item]
+	if item=="poison_flask":
+		if not icons.has(item):icons[item]=ImageTexture.create_from_image(_poison_flask())
+		return icons[item]
 	if item=="flame_flask":
 		if not icons.has(item):icons[item]=ImageTexture.create_from_image(_flame_flask())
 		return icons[item]
@@ -198,4 +204,16 @@ func _flame_flask()->Image:
 		var edge:=21+(y-6)/2
 		for x:int in range(19,edge+1):
 			image.set_pixel(x,y,cloth[1 if x==edge else 2])
+	return image
+
+# Keep the existing native glass and cork silhouette. Only the four blue
+# liquid/refraction ramps become shaded olive-green poison.
+func _poison_flask()->Image:
+	var index:=IDS.find("water_bottle")
+	var image:=ATLAS.get_image().get_region(Rect2i(Vector2i(index%COLUMNS,index/COLUMNS)*NATIVE_SIZE,Vector2i(NATIVE_SIZE,NATIVE_SIZE)))
+	for y in image.get_height():
+		for x in image.get_width():
+			var pixel:=image.get_pixel(x,y)
+			if pixel.a>.5 and pixel.b>pixel.g*1.005 and pixel.g>pixel.r*1.1:
+				image.set_pixel(x,y,Color(pixel.r*.95,minf(1.,pixel.g*1.12),pixel.b*.52,pixel.a))
 	return image

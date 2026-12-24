@@ -8,7 +8,7 @@ ROOT=pathlib.Path(__file__).resolve().parents[2]
 ART=ROOT/'abbey4'/'art'
 SRC=ROOT/'asset_sources'/'snakes'
 KINDS=('giant_snake','two_legged_snake','winged_snake')
-S=88;AX=44;AY=51;WIDTH=768;PAD=2
+S=112;AX=56;AY=63;WIDTH=768;PAD=2
 
 def read_png(path):
     b=path.read_bytes();w,h=struct.unpack_from('>II',b,16);i=8;chunks=[]

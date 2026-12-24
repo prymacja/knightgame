@@ -261,6 +261,7 @@ const ITEMS := {
 # Collectibles and future consumables are stackable backpack materials,
 # separate from unique equipment. They currently have no active use effect.
 const MATERIALS := {
+	"honeycomb": {"label":"Honeycomb", "description":"Wax cells filled with honey."},
 	"toadstool": {"label":"Red toadstools", "description":"A harvested bunch of bright red mushrooms."},
 	"chanterelle": {"label":"Chanterelles", "description":"A bunch of golden woodland mushrooms."},
 	"brown_mushroom": {"label":"Brown mushrooms", "description":"A bunch of common edible-looking mushrooms."},
@@ -275,6 +276,7 @@ const MATERIALS := {
 	"blood_bottle": {"label":"Blood bottle", "description":"A stoppered glass bottle filled with dark red liquid."},
 	"ointment": {"label":"Herbal Ointment", "description":"A thick paste in a shallow ceramic bowl."},
 	"flame_flask": {"label":"Fire Flash", "description":""},
+	"poison_flask": {"label":"Poison Flask", "description":""},
 	"ceramic_bowl": {"label":"Ceramic bowl", "description":"An empty earthenware bowl."},
 	"diamond": {"label":"Diamond", "description":"A pale, hard gemstone."},
 	"amethyst": {"label":"Amethyst", "description":"A violet gemstone."},
@@ -624,7 +626,7 @@ static func stackable(item_id: String) -> bool:
 func material_count(item_id: String) -> int:
 	return int(materials.get(item_id,0)) if MATERIALS.has(item_id) else 0
 
-const THROWABLES := ["water_bottle","flame_flask"]
+const THROWABLES := ["water_bottle","flame_flask","poison_flask"]
 
 func sync_materials() -> void:
 	# A single accessory or backpack square represents each throwable stack.

@@ -13,18 +13,21 @@ const PROFILES := {
 	"wolf":{"label":"Wolf (Grey)","radius":13.,"hp":3.1,"speed":91.,"stride":6.8,"alignment":.57,"wind":.37,"recover":.43,"cooldown":1.02,"trigger":58.,"contact":52.,"attack_step":86.,"contact_phase":.55,"damage":14.,"gold":0,"gore":.90},
 	"dog":{"label":"Dog (Grey)","radius":10.,"hp":2.2,"speed":84.,"stride":6.9,"alignment":.60,"wind":.32,"recover":.35,"cooldown":.87,"trigger":46.,"contact":38.,"attack_step":88.,"contact_phase":.55,"damage":9.,"gold":0,"gore":.65},
 	"giant_snake":{"label":"Giant Snake","radius":12.,"hp":3.6,"speed":61.,"stride":4.8,"alignment":.65,"wind":.61,"recover":.54,"cooldown":1.21,"trigger":60.,"contact":54.,"attack_step":45.,"contact_phase":.5,"damage":17.,"gold":0,"gore":.86},
+	"king_cobra":{"label":"King Cobra","radius":12.,"hp":4.0,"speed":61.,"stride":4.8,"alignment":.65,"wind":.61,"recover":.54,"cooldown":1.21,"trigger":60.,"contact":54.,"attack_step":45.,"contact_phase":.5,"damage":17.,"gold":0,"gore":.86},
 	"two_legged_snake":{"label":"Two-Legged Snake","radius":13.,"hp":4.1,"speed":64.,"stride":5.0,"alignment":.64,"wind":.60,"recover":.56,"cooldown":1.23,"trigger":62.,"contact":55.,"attack_step":50.,"contact_phase":.5,"damage":19.,"gold":0,"gore":.94},
 	"winged_snake":{"label":"Winged Snake","radius":14.,"hp":4.4,"speed":64.,"stride":5.0,"alignment":.64,"wind":.68,"recover":.61,"cooldown":1.34,"trigger":65.,"contact":57.,"attack_step":50.,"contact_phase":.5,"damage":20.,"gold":0,"gore":1.},
-	"bear":{"label":"Bear","radius":22.,"hp":8.5,"speed":54.,"stride":3.9,"alignment":.49,"wind":.70,"recover":.67,"cooldown":1.60,"trigger":80.,"contact":65.,"attack_step":57.,"contact_phase":.5,"damage":28.,"gold":0,"gore":1.55},
+	"bear":{"label":"Bear","radius":22.,"hp":8.5,"speed":54.,"stride":3.9,"alignment":.49,"wind":.70,"recover":.96,"cooldown":1.60,"trigger":66.,"contact":52.,"attack_step":90.,"contact_phase":5./12.,"second_contact_delay":.65,"second_contact_phase":9./12.,"damage":14.,"gold":0,"gore":1.55},
 	"boar":{"label":"Boar","radius":17.,"hp":5.5,"speed":78.,"stride":5.8,"alignment":.69,"wind":.52,"recover":.59,"cooldown":1.28,"trigger":72.,"contact":62.,"attack_step":130.,"contact_phase":.5,"damage":22.,"gold":0,"gore":1.15},
 	"giant_rat":{"label":"Giant Rat","radius":10.,"hp":2.4,"speed":98.,"stride":7.6,"alignment":.58,"wind":.30,"recover":.34,"cooldown":.82,"trigger":44.,"contact":37.,"attack_step":94.,"contact_phase":.5,"damage":10.,"gold":0,"gore":.65},
-	"giant_toad":{"label":"Giant Toad","radius":11.,"hp":3.3,"speed":65.,"stride":5.5,"alignment":.60,"wind":.43,"recover":.51,"cooldown":1.06,"trigger":48.,"contact":42.,"attack_step":90.,"contact_phase":.5,"damage":12.,"gold":0,"gore":.75,"hop":true},
+	"giant_toad":{"label":"Giant Toad","radius":11.,"hp":3.3,"speed":65.,"stride":5.5,"alignment":.60,"wind":.60,"recover":.58,"cooldown":1.25,"trigger":102.,"contact":102.,"attack_step":0.,"contact_phase":.5,"damage":12.,"gold":0,"gore":.75,"hop":true},
+	"bee_swarm":{"label":"Swarm of Bees","radius":10.,"hp":2.,"speed":106.,"stride":9.,"alignment":.0,"wind":.37,"recover":.33,"cooldown":.48,"trigger":32.,"contact":30.,"attack_step":0.,"contact_phase":.5,"damage":2.,"gold":0,"gore":.12},
 	"bat_swarm":{"label":"Swarm of Bats","radius":12.,"hp":2.3,"speed":94.,"stride":9.,"alignment":.0,"wind":.48,"recover":.36,"cooldown":.48,"trigger":34.,"contact":32.,"attack_step":0.,"contact_phase":.5,"damage":3.,"gold":0,"gore":.42},
 }
 
 const LEGACY_IDS:=["penitent","cantor","dragon","drake","small_demon","skeleton","bandit"]
-const NEW_IDS:=["wolf","wolf_brown","wolf_black","wolf_white","dog","dog_brown","dog_black","dog_white","dog_blond","giant_snake","two_legged_snake","winged_snake","bear","boar","giant_rat","bat_swarm","giant_toad"]
+const NEW_IDS:=["wolf","wolf_brown","wolf_black","wolf_white","dog","dog_brown","dog_black","dog_white","dog_blond","giant_snake","king_cobra","two_legged_snake","winged_snake","bear","boar","giant_rat","giant_rat_grey","giant_rat_black","giant_rat_white","bat_swarm","giant_toad","bee_swarm"]
 const VARIANTS:={
+	"giant_rat_grey":["giant_rat","Giant Rat (Dark Grey)"],"giant_rat_black":["giant_rat","Giant Rat (Black)"],"giant_rat_white":["giant_rat","Giant Rat (White)"],
 	"wolf_brown":["wolf","Wolf (Brown)"],"wolf_black":["wolf","Wolf (Black)"],"wolf_white":["wolf","Wolf (White)"],
 	"dog_brown":["dog","Dog (Brown)"],"dog_black":["dog","Dog (Black)"],"dog_white":["dog","Dog (White)"],"dog_blond":["dog","Dog (Blond)"],
 }
@@ -45,6 +48,8 @@ static func known(id:String)->bool:
 
 static func new_creature(id:String)->bool:return id in NEW_IDS
 
+static func loose_swarm(id:String)->bool:return id in ["bat_swarm","bee_swarm"]
+
 # Giant toad gait: frame 0 planted, 1 crouch, 2 takeoff, 3-5
 # airborne, 6 landing and 7 rest. Horizontal motion peaks in flight;
 # normalizing the half-sine preserves the mean ground movement speed.
@@ -54,6 +59,24 @@ static func hop_landing_pending(phase:float)->bool:
 
 static func hop_drive(phase:float)->float:
 	return maxf(0.,sin(PI*clampf((fposmod(phase,1.)-.22)/.58,0.,1.))*PI/(2.*.58))
+
+# The bear's recovery contains a second, independently committed paw
+# stroke. Piecewise timing maps both runtime hit instants onto the exact
+# authored native frame, not onto a uniformly rescaled clip.
+static func strike_recovery_phase(profile:Dictionary,elapsed:float)->float:
+	var contact:float=profile.contact_phase
+	var recover:float=profile.recover
+	if not profile.has("second_contact_delay"):
+		return lerpf(contact,1.,clampf(elapsed/recover,0.,1.))
+	var second:float=profile.second_contact_delay
+	var phase:float=profile.second_contact_phase
+	if elapsed<second:return lerpf(contact,phase,clampf(elapsed/second,0.,1.))
+	return lerpf(phase,1.,clampf((elapsed-second)/(recover-second),0.,1.))
+
+static func bear_wind_step(profile:Dictionary,timer:float)->bool:
+	# Short approach while all four paws are down/gathering; the hind pair
+	# remain planted for the rise, two swipes and descent.
+	return timer>float(profile.wind)*.66
 
 static func atlas_available(id:String)->bool:
 	var path:="res://art/%s_turn"%id

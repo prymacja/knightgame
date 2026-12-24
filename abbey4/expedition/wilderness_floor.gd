@@ -2,8 +2,15 @@ extends "res://expedition/floor.gd"
 
 const WildernessLayout=preload("res://expedition/wilderness_layout.gd")
 const WildernessArt=preload("res://expedition/wilderness_art.gd")
+const Scenery=preload("res://expedition/wilderness_props.gd")
+const Hives=preload("res://expedition/wilderness_hives.gd")
 const OutdoorGrade=preload("res://outdoor_light.gd")
 const TREE_FIRST_SLOT:=28
+const SCENERY_FIRST_SLOT:=8 # wilderness has only the original supply prop in slot zero
+var scenery_capsules:Array=[]
+var scenery_bounds:Array[Rect2]=[]
+var scenery_volumes:Array=[]
+var scenery_shadow_data:ImageTexture
 const HorseDrive=preload("res://horse_drive.gd")
 const HorseArt=preload("res://horse_art.gd")
 var horse_drive:=HorseDrive.new()
@@ -67,9 +74,19 @@ func configure_wilderness(host,encounter:Dictionary,state:Dictionary,arrival:="e
 		walls.append(Rect2(-9000.-index*4.,-9000.,0.,0.))
 	for index in plan.trees.size():
 		tree_slots[index]=TREE_FIRST_SLOT+index
+	scenery_capsules.clear();scenery_bounds.clear();scenery_volumes.clear()
+	for prop:Dictionary in plan.get("scenery",[]):
+		for cap:Dictionary in Scenery.capsules(prop):
+			scenery_capsules.append(cap)
+			scenery_bounds.append(Scenery.capsule_bounds(cap))
+		scenery_volumes.append(Scenery.night_volume(prop))
+	if not scenery_volumes.is_empty():scenery_shadow_data=Scenery.append_night_rows(WildernessArt.shadow_texture(),scenery_volumes)
 
 func _ready()->void:
 	super._ready()
+	if not plan.get("hives",[]).is_empty() and EnemyKind.known("bee_swarm"):
+		var radius:=int(EnemyKind.profile("bee_swarm").radius)
+		if not grids.has(radius):grids[radius]=_navigation_grid(radius)
 	if player_mounted() and not _mount_legal(player,horse_drive.heading):player=_safe_mount_entry(player)
 	if parked_horse and not _mount_legal(parked_position,parked_heading):
 		horse_drive.reset(parked_heading)
@@ -89,6 +106,35 @@ func _parked_clearance(at:Vector2,center:Vector2,axis:Vector2)->float:
 	return Geometry2D.get_closest_point_to_segment(at,center-axis*HorseDrive.HALF_LENGTH,center+axis*HorseDrive.HALF_LENGTH).distance_to(at)
 
 # Use the actual ground capsule plus each actor's radius, not the sprite AABB.
+# The exact oriented physical capsules are shared by player, follower,
+# enemy, horse and path queries; no full sprite AABB collider.
+func _resolve(pos:Vector2,radius:float)->Vector2:
+	var result:=super._resolve(pos,radius)
+	if scenery_capsules.is_empty():return result
+	for iteration in 4:
+		var before:=result
+		for i in scenery_capsules.size():
+			if scenery_bounds[i].grow(radius).has_point(result):result=Scenery.push(scenery_capsules[i],result,radius)
+		if result.is_equal_approx(before):return result
+		result=super._resolve(result,radius)
+	# Rare exact overlap of intersecting rails/capsules or old terrain.
+	# Choose a nearby legal point rather than oscillate inside the prop.
+	if scenery_capsules.any(func(c):return Scenery.distance_to(c,result)<float(c.r)+radius-.01):
+		for distance in range(2,101,2):
+			for h in 16:
+				var candidate:=super._resolve(result+Vector2.from_angle(h*TAU/16.)*distance,radius)
+				if not scenery_capsules.any(func(c):return Scenery.distance_to(c,candidate)<float(c.r)+radius-.01):return candidate
+	return result
+
+func _clear_path(a:Vector2,b:Vector2,margin:=0.0)->bool:
+	if not super._clear_path(a,b,margin):return false
+	var broad:=Rect2(a,b-a).abs().grow(.02)
+	for i in scenery_capsules.size():
+		if not scenery_bounds[i].grow(margin).intersects(broad):continue
+		var c:Dictionary=scenery_capsules[i]
+		if Scenery.segment_distance(c,a,b)<float(c.r)+margin:return false
+	return true
+
 func _actor_position_clear(pos:Vector2,radius:float)->bool:
 	return super._actor_position_clear(pos,radius) and (not parked_horse or _parked_clearance(pos,parked_position,parked_heading)>=radius+HorseDrive.BODY_RADIUS-.01)
 
@@ -410,7 +456,11 @@ func _prewarm_next_solar_slot()->void:
 		var species:int=tree.species
 		if not WildernessArt.sun_shadow_ready(species,slot):
 			WildernessArt.sun_shadow(species,slot)
-			break
+			return
+	for prop:Dictionary in plan.get("scenery",[]):
+		if not Scenery.solar_ready(prop,slot):
+			Scenery.solar_shadow(prop,slot,WildernessArt.sun_vector(slot))
+			return
 
 func solar_slot()->int:return WildernessArt.sun_slot(float(expedition.run.minutes))
 
@@ -456,7 +506,19 @@ func _sync_prop_shadows()->void:
 		forms[slot]=Vector4(p.x,p.y,1.,0.)
 		kinds[slot]=WildernessArt.TREE_SHAPE_BASE+int(tree.species)
 		count=maxi(count,slot+1)
-	light.set_shader_parameter("prop_shape_data",WildernessArt.shadow_texture())
+	var base:=WildernessArt.shadow_texture()
+	var first:=base.get_height()
+	for i in scenery_volumes.size():
+		var prop:Dictionary=plan.scenery[i]
+		var slot:=SCENERY_FIRST_SLOT+i
+		var p:=Scenery.root(prop)
+		var bounds:Rect2=scenery_volumes[i].bounds
+		boxes[slot]=Vector4(p.x+bounds.position.x,p.y+bounds.position.y,p.x+bounds.end.x,p.y+bounds.end.y)
+		heights[slot]=float(Scenery.meta(prop.kind).height)
+		forms[slot]=Vector4(p.x,p.y,1.,0.) # the volume is already rotated into world plane
+		kinds[slot]=first+i
+		count=maxi(count,slot+1)
+	light.set_shader_parameter("prop_shape_data",scenery_shadow_data if scenery_shadow_data!=null else base)
 	light.set_shader_parameter("solid_prop_boxes",boxes)
 	light.set_shader_parameter("solid_prop_heights",heights)
 	light.set_shader_parameter("solid_prop_forms",forms)
@@ -483,6 +545,11 @@ func visible_props(view:Rect2)->Array:
 		var rect:=WildernessArt.tree_rect(tree)
 		if rect.intersects(view.grow(10.)):
 			result.append([tree.position,{"kind":"tree","tree":tree,"index":tree_slots[index],"sort_position":tree.position}])
+	for i in plan.get("scenery",[]).size():
+		var prop:Dictionary=plan.scenery[i]
+		if Scenery.rect(prop).intersects(view.grow(10.)):
+			var sort_at:=Vector2(prop.position.x,Scenery.footprint(prop).end.y)
+			result.append([sort_at,{"kind":"outdoor_scenery","record":prop,"index":SCENERY_FIRST_SLOT+i,"sort_position":sort_at}])
 	if parked_horse and HorseArt.rect(parked_position).intersects(view.grow(20.)):
 		var pose:=parked_pose()
 		result.append([parked_position,{"kind":"parked_horse","sort_position":parked_position,"pose":pose}])
@@ -507,9 +574,105 @@ func _update_cover(dt:float)->void:
 	for under:SubViewport in painting.underpasses:
 		under.render_target_update_mode=SubViewport.UPDATE_ALWAYS if active else SubViewport.UPDATE_DISABLED
 
+func hive_active(hive:Dictionary)->bool:
+	return not floor_state.broken.has(hive.id)
+
+func _hive_count()->int:
+	var count:=0
+	for hive:Dictionary in plan.get("hives",[]):
+		if hive_active(hive):count+=1
+	return count
+
+func spawn_random(sprite:="",at_player:=false)->String:
+	# Leave the standing nests' reserved shader/actor slots intact.
+	if enemies.size()>=MAX_ENEMIES-_hive_count():return "Enemy limit reached (%d)"%MAX_ENEMIES
+	return super.spawn_random(sprite,at_player)
+
+func dropped_loot()->Array:
+	var result:=super.dropped_loot()
+	for hive:Dictionary in plan.get("hives",[]):
+		if not hive_active(hive) and not floor_state.opened.has(hive.id):
+			var prior:=result.find_custom(func(r):return r.id==hive.id)
+			if prior>=0:result[prior]=hive
+			else:result.append(hive)
+	return result
+
+func _hive_spawn_position(hive:Dictionary,radius:float)->Vector2:
+	var ground:Vector2=hive.position
+	for distance in range(0,129,8):
+		for h in 16:
+			var candidate:Vector2=(ground+Vector2.from_angle(h*TAU/16.)*distance).snapped(Vector2.ONE*2.)
+			if candidate.distance_to(player)<radius+15. or not _actor_position_clear(candidate,radius):continue
+			if enemies.any(func(e):return e.hp>0. and e.pos.distance_to(candidate)<e.radius+radius+2.):continue
+			return candidate
+	return Vector2.INF
+
+func break_hive(hive:Dictionary)->bool:
+	# Both reward and angry cloud are committed by the same save snapshot.
+	if not hive_active(hive) or not EnemyKind.known("bee_swarm"):return false
+	if enemies.size()>=MAX_ENEMIES:return false
+	var radius:=float(EnemyKind.profile("bee_swarm").radius)
+	var at:=_hive_spawn_position(hive,radius)
+	if not at.is_finite():return false
+	var id:String="bees_"+hive.id
+	var source:Dictionary={"id":id,"sprite":"bee_swarm","kind":"insect","position":at}
+	var foe:=Devil.new()
+	_configure_enemy(foe,"bee_swarm")
+	foe.pos=at
+	foe.mode="walk"
+	foe.tactic="angry" # an attacked hive stays aggro even when its host blocks sight
+	alerted_until[foe]=clock+3.2
+	foe.facing=signf(player.x-at.x)
+	foe.cooldown=.2
+	enemies.append(foe)
+	floor_state.spawned_enemies.append(source)
+	enemy_source_by_id[id]=source
+	actor_by_id[id]=foe
+	floor_state.broken[hive.id]=true
+	floor_state.prop_hits[hive.id]=0
+	phase=Phase.FIGHT
+	phase_time=0.
+	# Tiny wax flecks, without new text or an extra loot reward.
+	for i in 12:
+		painting.sparks.append({"pos":Hives.rect(hive).get_center(),"v":Vector2.from_angle(i*TAU/12.)*42.+Vector2(0,-10),"t":.22,"color":Color("ab8745") if i%2 else Color("71603c"),"gold":false})
+	painting.queue_redraw()
+	return true
+
+func _sweep()->void:
+	super._sweep()
+	if _mace_recoiling() or painting.traced_id!=swing_id:return
+	for hive:Dictionary in plan.get("hives",[]):
+		if not hive_active(hive) or player.distance_squared_to(hive.position)>240.*240. or not _clear_path(player,hive.position):continue
+		if not Hives.overlaps(painting,hive):continue
+		if not break_hive(hive):continue
+		var weapon:=_strike_weapon()
+		if Cut.recoils(weapon):painting.impact_sparks(painting.prop_contact_point,direction,7 if weapon=="torch" else 9)
+		if strike_condition_id!=swing_id:
+			strike_condition_id=swing_id
+			strike_condition_weapon=inventory.weapon_item()
+			strike_condition_factor=inventory.weapon_multiplier(strike_condition_weapon)
+		if sharpness_wear_swing!=swing_id:
+			sharpness_wear_swing=swing_id
+			inventory.wear_weapon(strike_condition_weapon)
+		expedition.checkpoint()
+
+func _draw_host_hives(pigment:RID,material:RID,host:String,host_index:int,slot:int)->void:
+	for hive:Dictionary in plan.get("hives",[]):
+		if hive.host==host and hive.host_index==host_index and hive_active(hive):Hives.draw(pigment,material,hive,slot)
+
 func draw_prop(canvas,foot:Vector2,data:Dictionary)->void:
 	if data.kind=="parked_horse":
 		canvas._draw_parked_horse(foot,data.pose)
+		return
+	if data.kind=="outdoor_scenery":
+		var record:Dictionary=data.record
+		var info:=Scenery.atlas(record.kind)
+		if info.is_empty():return
+		var dest:=Scenery.rect(record)
+		var cell:=Scenery.source(record)
+		RenderingServer.canvas_item_add_texture_rect_region(canvas.get_canvas_item(),dest,info.color.get_rid(),cell,Color(1.,1.,0.))
+		RenderingServer.canvas_item_add_texture_rect_region(canvas.surface_canvas,dest,info.spec.get_rid(),cell,Color(float(data.index)/255.,1.,.235))
+		_draw_host_hives(canvas.get_canvas_item(),canvas.surface_canvas,"fallen",int(data.index)-SCENERY_FIRST_SLOT,int(data.index))
 		return
 	if data.kind!="tree":
 		super.draw_prop(canvas,foot,data)
@@ -526,6 +689,7 @@ func _draw_tree(pigment:RID,material:RID,data:Dictionary)->void:
 	var source:=Rect2(Vector2.ZERO,info.texture.get_size())
 	RenderingServer.canvas_item_add_texture_rect_region(pigment,dest,info.texture.get_rid(),source,Color(1.,1.,0.))
 	RenderingServer.canvas_item_add_texture_rect_region(material,dest,info.material.get_rid(),source,Color(float(data.index)/255.,1.,.235))
+	_draw_host_hives(pigment,material,"tree",int(data.index)-TREE_FIRST_SLOT,int(data.index))
 
 # Use the same paired material/pigment underpasses as a dungeon arch.
 # Full native tree art is drawn into the overlay; the lighting shader
@@ -552,6 +716,17 @@ func draw_floor_path(canvas)->void:
 		var art:=WildernessArt.tree(int(tree.species))
 		var root:=WildernessArt.tree_rect(tree).position+Vector2(art.anchor)*2.
 		canvas._submit_solar_shadow(root,["tree",tree.species],info)
+	# The same opaque solar union receives actual canonical model surface
+	# projections, keeping wheel/branch gaps and ground contact. No extra
+	# circle/darkness layer is stacked below a scenery prop.
+	for prop:Dictionary in plan.get("scenery",[]):
+		if daylight()<=0. or not view.has_point(prop.position):continue
+		var info:=Scenery.solar_shadow(prop,slot,solar)
+		canvas._submit_solar_shadow(Scenery.root(prop),["outdoor_scenery",prop.kind,prop.heading],info)
+	for hive:Dictionary in plan.get("hives",[]):
+		if daylight()<=0. or not hive_active(hive) or not view.has_point(hive.position):continue
+		var info:=Hives.solar(hive,slot,solar)
+		if not info.is_empty():canvas._submit_solar_shadow(Hives.shadow_foot(hive),["hive",hive.id],info)
 	# Low rocks contribute to the exact same opaque mask before filtering.
 	for rock:Vector3 in rocks:
 		if rock.z<=0.:continue

@@ -4,6 +4,7 @@ const Bindings=preload("res://input_bindings.gd")
 signal exit_requested
 
 const Layout = preload("res://expedition/layout.gd")
+const WildlifePool = preload("res://expedition/wildlife_pool.gd")
 const PlanCache = preload("res://expedition/floor_plan_cache.gd")
 const Store = preload("res://expedition/run_store.gd")
 const CampRules=preload("res://expedition/camp_rules.gd")
@@ -17,6 +18,7 @@ const FieldCamp = preload("res://surface_camp.gd")
 const MenuTheme=preload("res://menu_theme.gd")
 const Calendar = preload("res://expedition/run_calendar.gd")
 const BurnStatus=preload("res://burn_status.gd")
+const PoisonStatus=preload("res://poison_status.gd")
 const Creator = preload("res://character_creator.gd")
 const Inventory = preload("res://equipment_data.gd")
 const HealthRecovery = preload("res://health_recovery.gd")
@@ -318,6 +320,8 @@ func _open_surface(location: String, position := Vector2.INF, from_monastery := 
 	# direct floor-to-floor transition instead preserves the two timers.
 	run.erase("burn_remaining")
 	run.erase("burn_tick")
+	run.erase("poison_remaining")
+	run.erase("poison_tick")
 	if leaving_encounter:run.erase("encounter")
 	var travel: Travel
 	if location=="world": travel=World.new()
@@ -759,7 +763,8 @@ func _start_wilderness()->void:
 	var heading:Vector2=stage.facing
 	if heading.length_squared()<.01:heading=Vector2.RIGHT
 	var terrain:String=stage.region.encounter_terrain(at)
-	var encounter:Dictionary={"seed":hash(Vector4i(run.seed,serial,roundi(at.x),roundi(at.y))),
+	var seed_value:=hash(Vector4i(run.seed,serial,roundi(at.x),roundi(at.y)))
+	var encounter:Dictionary={"seed":seed_value,"difficulty":WildlifePool.difficulty(seed_value),"wildlife_pool_v2":true,"wildlife_coats_v3":true,"outdoor_props_v3":true,"outdoor_props_v4":true,"outdoor_hives_v1":true,
 		"terrain":terrain,"approach":heading.normalized(),"return_position":at,
 		"return_zoom":stage.zoom,"bandit_pool_v1":true,"state":wilderness.new_state()}
 	_enter_wilderness(encounter,"entry")
@@ -1654,18 +1659,20 @@ func _cancel_dialog_rest()->void:
 # both ledgers (including missing keys on old saves) before modifying them.
 func _rest_burn_state()->Dictionary:
 	var saved:Dictionary={}
-	for key in ["burn_remaining","burn_tick"]:
+	for key in ["burn_remaining","burn_tick","poison_remaining","poison_tick"]:
 		if run.has(key):saved[key]=run[key]
 	var live:Dictionary={}
-	if _in_floor():live={"burn_remaining":stage.burn_remaining,"burn_tick":stage.burn_tick}
+	if _in_floor():live={"burn_remaining":stage.burn_remaining,"burn_tick":stage.burn_tick,"poison_remaining":stage.poison_remaining,"poison_tick":stage.poison_tick}
 	return {"saved":saved,"live":live}
 
 func _restore_rest_burn(before:Dictionary)->void:
-	for key in ["burn_remaining","burn_tick"]:run.erase(key)
+	for key in ["burn_remaining","burn_tick","poison_remaining","poison_tick"]:run.erase(key)
 	run.merge(before.saved,true)
 	if _in_floor() and not before.live.is_empty():
 		stage.burn_remaining=before.live.burn_remaining
 		stage.burn_tick=before.live.burn_tick
+		stage.poison_remaining=before.live.poison_remaining
+		stage.poison_tick=before.live.poison_tick
 		stage._bind_dynamic_fire_lights()
 		stage.painting.queue_redraw()
 
@@ -1675,6 +1682,7 @@ func _finish_rest_burn_visuals()->void:
 	if _in_floor():
 		stage.painting.burn_visuals.states.erase(stage)
 		stage.painting.burn_visuals.sparks.clear()
+		stage.painting.poison_visuals.clear_actor(stage)
 		stage.painting.queue_redraw()
 
 func sleep_until_dawn() -> void:
@@ -1687,8 +1695,11 @@ func _restore_sleep_at(next_dawn:float)->void:
 	run.stamina = 100.
 	run.burn_remaining=0.
 	run.burn_tick=BurnStatus.PULSE_INTERVAL
+	run.poison_remaining=0.
+	run.poison_tick=PoisonStatus.PULSE_INTERVAL
 	if _in_floor():
 		BurnStatus.clear(stage)
+		PoisonStatus.clear(stage)
 		stage._bind_dynamic_fire_lights()
 		stage.painting.queue_redraw()
 		stage.hp = 100

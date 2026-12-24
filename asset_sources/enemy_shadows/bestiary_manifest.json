@@ -10,5 +10,7 @@
   {"id":"boar","tiles":"../woodland_beasts/boar-shadow.bin","bounds":"../woodland_beasts/boar-shadow.json"},
   {"id":"giant_rat","tiles":"../beasts/giant_rat_shadow.bin","bounds":"../beasts/giant_rat_shadow.json"},
   {"id":"bat_swarm","tiles":"creature_tiles/bat_swarm.bin","bounds":"creature_tiles/bat_swarm.json"},
-  {"id":"giant_toad","tiles":"../beasts/giant_toad_shadow.bin","bounds":"../beasts/giant_toad_shadow.json"}
+  {"id":"giant_toad","tiles":"../beasts/giant_toad_shadow.bin","bounds":"../beasts/giant_toad_shadow.json"},
+  {"id":"king_cobra","tiles":"creature_tiles/king_cobra.bin","bounds":"creature_tiles/king_cobra.json"},
+  {"id":"bee_swarm","tiles":"creature_tiles/bee_swarm.bin","bounds":"creature_tiles/bee_swarm.json"}
 ]

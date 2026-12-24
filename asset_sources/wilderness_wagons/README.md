@@ -1,0 +1,8 @@
+# Wilderness ladder wagon
+An open medieval four-wheel wagon, with paired ladder side rails, an open load bed, spoked oak wheels, iron tyres and a drawbar. The wreck has a broken front axle, crushed rungs, asymmetric sagged load bed, torn rails and a collapsed wheel.
+
+Run `blender -b -t 1 --python asset_sources/wilderness_wagons/bake.py` from the repository root. The script constructs editable labelled timber, spoke, iron and axle meshes, saves two Blender sources, and directly rasterizes their triangles with one native pixel per model unit (two gameplay world units). All heading cells remain 112×110 with a fixed (56,60) ground pivot. Heading 0 is east, then clockwise toward south (positive ground y), with no flipped lighting. The camera shears y to y−z and resolves overlapping surfaces using y+z depth. Warm oak grain and subdued iron use native ordered stipple, muted color ramps and lighting from the upper left.
+
+The pigment and material PNG share alpha exactly. Material R/G encode the visible relief normal and B is the visible physical z in two-world-units-per-texel units, divided by 128. JSON contains canonical native capsules and deduplicated half-native-sampled real mesh surface points; they include wheel contacts, but no filled-box approximation of the ladder, tires, or open spokes.
+
+The supplied contact sheet is the final bake at 2× native pitch against muted ground. All 16 directions have transparent padding, exactly registered material coverage, and a single 8-connected pigment silhouette (no detached pixels). Physical shadows and collisions are integrated by the runtime owner, including rendered in-game verification.

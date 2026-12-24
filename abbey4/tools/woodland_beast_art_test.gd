@@ -12,6 +12,34 @@ func check(ok:bool, message:String)->void:
 func _initialize()->void:
 	call_deferred("_test")
 
+# The ivory tusks share tag 3 with dark hooves. Test the actual rendered
+# bright ivory components: both hooks must remain vertically continuous
+# through five or more native rows, despite foreshortening and head bob.
+func _boar_tusks_readable(p:PackedByteArray,t:PackedByteArray,size:Vector2i)->bool:
+	var remaining:Dictionary={}
+	for y:int in size.y:
+		for x:int in size.x:
+			var j:=(y*size.x+x)*4
+			if t[j]==3 and p[j]>80 and p[j+3]>0:
+				remaining[Vector2i(x,y)]=true
+	var heights:Array[int]=[]
+	while not remaining.is_empty():
+		var seed:Vector2i=remaining.keys()[0]
+		remaining.erase(seed)
+		var queue:Array[Vector2i]=[seed]
+		var lo:=seed.y
+		var hi:=seed.y
+		while not queue.is_empty():
+			var current:Vector2i=queue.pop_back()
+			lo=mini(lo,current.y)
+			hi=maxi(hi,current.y)
+			for dy:int in range(-1,2):
+				for dx:int in range(-1,2):
+					var neighbor:=current+Vector2i(dx,dy)
+					if remaining.erase(neighbor):queue.append(neighbor)
+		heights.append(hi-lo+1)
+	return heights.size()==2 and heights[0]>=5 and heights[1]>=5
+
 func _test()->void:
 	for kind:String in ["bear","boar"]:
 		var stem := "res://art/%s_turn" % kind
@@ -33,6 +61,7 @@ func _test()->void:
 		var no_clip:=true
 		var all_nonempty:=true
 		var unique:Dictionary={}
+		var tusks_readable:=true
 		for i:int in cells.size():
 			var rect:Rect2i=cells[i]
 			var pigment:Image=atlas.get_region(rect)
@@ -52,13 +81,16 @@ func _test()->void:
 						tags[t[j]]=true
 						if x==0 or y==0 or x==rect.size.x-1 or y==rect.size.y-1: no_clip=false
 			opaque_counts.append(count)
-			all_nonempty=all_nonempty and count>100 and anchors[i]==Vector2(40,55)
+			all_nonempty=all_nonempty and count>100 and anchors[i]==(Vector2(48,70) if kind=="bear" else Vector2(40,55))
 			unique[hash(p)]=true
+			if kind=="boar" and i<38*8:
+				tusks_readable=tusks_readable and _boar_tusks_readable(p,t,rect.size)
 		check(same,kind+" exact color/material/palette/hit-mask coverage")
 		check(no_clip,kind+" transparent borders across all poses")
 		check(all_nonempty,kind+" no empty pose, shared fixed anchor")
 		check(tags.has(1) and tags.has(2) and tags.has(3),kind+" material regions represented")
 		check(unique.size()>270,kind+" meaningful directional/animation changes")
+		if kind=="boar":check(tusks_readable,"Two continuous five-row upward tusks through all 304 standing boar poses")
 		for h:int in 8:
 			var base:Image=atlas.get_region(cells[h])
 			var contact:Image=atlas.get_region(cells[26*8+h])

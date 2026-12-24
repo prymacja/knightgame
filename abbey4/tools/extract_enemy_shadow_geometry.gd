@@ -36,6 +36,7 @@ func run()->void:
 			return
 		var model=doc.generate_scene(state) as Node3D
 		root.add_child(model)
+		if kind=="dragon":OldPoses.prepare_amphisbaena_wings(model)
 		var anim=model.find_child("AnimationPlayer",true,false) as AnimationPlayer
 		if anim:
 			anim.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
@@ -85,6 +86,9 @@ func posed_faces(mesh:MeshInstance3D)->PackedVector3Array:
 		posed.resize(vertices.size())
 		for j in vertices.size():
 			var v=vertices[j]
+			if mesh.mesh.has_meta("gathered_wing_vertices"):
+				var folded:PackedVector3Array=mesh.mesh.get_meta("gathered_wing_vertices")
+				v=v.lerp(folded[j],mesh.get_blend_shape_value(0))
 			if skeleton!=null and mesh.skin!=null and not bones.is_empty():
 				var count=int(bones.size()/vertices.size())
 				var total=Vector3.ZERO
@@ -100,5 +104,12 @@ func posed_faces(mesh:MeshInstance3D)->PackedVector3Array:
 				posed[j]=mesh.global_transform*v
 		if indices.is_empty(): result.append_array(posed)
 		else:
-			for j in indices: result.append(posed[j])
+			for i in range(0,indices.size(),3):
+				var a0:Vector3=posed[indices[i]]
+				var b0:Vector3=posed[indices[i+1]]
+				var c0:Vector3=posed[indices[i+2]]
+				# A fully tucked membrane has zero area; only the solid
+				# finger rods occupy shadow columns now.
+				if mesh.mesh.has_meta("gathered_wing_vertices") and (b0-a0).cross(c0-a0).length_squared()<1e-12:continue
+				result.append(a0);result.append(b0);result.append(c0)
 	return result

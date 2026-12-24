@@ -17,11 +17,12 @@ const GUARD_DURATION:=.46
 const ARMOR=["chestplate","mail","gambeson","helmet","nasal","coif","cap"]
 const GENERIC_CLOTHING=["tunic","hood_up","hood_down"]
 
-static func roll(seed_value:int,depth:=0)->Dictionary:
+static func roll(seed_value:int,depth:=0,grade_cap:=2)->Dictionary:
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=seed_value
 	var grade_roll:=rng.randf()
 	var grade:=2 if grade_roll<.045+float(depth)*.015 else (1 if grade_roll<.22+float(depth)*.035 else 0)
+	grade=mini(grade,clampi(grade_cap,0,2))
 	var look:Dictionary=Rig.DEFAULT.duplicate(true)
 	look.merge({"skin":0,"tunic":true,"garment":"","cloth":Cloth.random_dye(rng),"hood":"","coif_layer":"","padding_layer":"","mail_layer":"","chest":"","head":"","surcoat":false,"plain_surcoat":true,"crest":"","right_arm":"","left_arm":"","beard":rng.randf()<.58,"hair":rng.randf()<.94},true)
 	look.hair_color=Color(Rig.BASIC_SWATCHES.hair_color[rng.randi_range(0,Rig.BASIC_SWATCHES.hair_color.size()-1)])
@@ -78,8 +79,8 @@ static func roll(seed_value:int,depth:=0)->Dictionary:
 	if rng.randf()<.16:provisions.fuel=1
 	return {"seed":seed_value,"grade":grade,"look":look,"gear":items,"condition":condition,"provisions":provisions,"weapon":weapon,"shield":shield,"left":left,"face":Vector2.RIGHT,"rng_serial":0,"guard_seen":"","guard_delay":-1.,"guard_lock":0.,"flank_clock":0.,"flank_offset":Vector2.ZERO,"flee_goal":Vector2.INF,"attack_elapsed":0.,"attack_hit":false,"last_frame":-1,"wind_duration":.58,"recover_duration":.44,"recoil_frame":-1,"strike_condition":-1.,"prewarm_frame":4,"guards":0,"hits":0}
 
-static func setup(d,seed_value:int,depth:=0) -> void:
-	d.bandit_data=roll(seed_value,depth)
+static func setup(d,seed_value:int,depth:=0,grade_cap:=2) -> void:
+	d.bandit_data=roll(seed_value,depth,grade_cap)
 	d.bandit_rig=null
 	d.bandit_body=null
 	d.bandit_data.face=Vector2.from_angle(float(posmod(hash(seed_value),8))*TAU/8.)

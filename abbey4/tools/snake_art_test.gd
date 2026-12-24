@@ -27,6 +27,14 @@ func head_tag_x(palette:Image,cells:Array,anchors:PackedVector2Array,clip:String
 			var p:=q.get_pixel(x,y)
 			if p.a>.5 and roundi(p.r*255.)==2:x_max=maxf(x_max,float(x)-anchors[i].x)
 	return x_max
+func membrane_count(palette:Image,cells:Array,clip:String,pose:int,heading:int)->int:
+	var q:=frame(palette,cells,clip,pose,heading)
+	var total:=0
+	for y in q.get_height():
+		for x in q.get_width():
+			var p:=q.get_pixel(x,y)
+			if p.a>.5 and roundi(p.r*255.)==5:total+=1
+	return total
 func run()->void:
 	change_scene_to_file("res://game_flow.tscn")
 	await process_frame
@@ -55,7 +63,7 @@ func run()->void:
 		for q:Image in [ink,material,palette]:
 			if q.is_compressed():q.decompress()
 			q.convert(Image.FORMAT_RGBA8)
-		check(ink.get_size()==material.get_size() and ink.get_size()==palette.get_size() and ink.get_width()==768 and ink.get_height()<900,"Trimmed native planes match, not padded 3.1M-texel atlas "+kind)
+		check(ink.get_size()==material.get_size() and ink.get_size()==palette.get_size() and ink.get_width()==768 and ink.get_height()<1300,"Trimmed native planes match, not padded 5M-texel atlas "+kind)
 		var data:PackedByteArray=ink.get_data()
 		var surf:PackedByteArray=material.get_data()
 		var tag:PackedByteArray=palette.get_data()
@@ -86,6 +94,13 @@ func run()->void:
 			check(frame(ink,cells,"Idle",0,heading).get_data()!=frame(ink,cells,"Fall",7,heading).get_data(),"Grounded fall distinct "+kind+"/"+str(heading))
 		var low:=native_bounds(ink,cells,anchors,"Idle",0,0)
 		var high:=native_bounds(ink,cells,anchors,"Strike",5,0)
+		# Original east-facing idle tail occupied only 18 posterior cells;
+		# revised mesh reaches >=32 without moving the head or ground pivot.
+		var west:=native_bounds(ink,cells,anchors,"Idle",0,4)
+		var south:=native_bounds(ink,cells,anchors,"Idle",0,2)
+		var north:=native_bounds(ink,cells,anchors,"Idle",0,6)
+		check(low.position.x<=-32. and west.end.x>=32. and south.position.y<=-32. and north.end.y>=32.,"Lengthened true posterior in all four axial views "+kind)
+		check(absf(low.end.x-(29. if kind=="two_legged_snake" else 28.))<=1. and high.position.x<=-32. and absf(head_tag_x(palette,cells,anchors,"Idle",0,0)-23.)<=1.,"Unchanged head reach and stable posterior through raised attack "+kind)
 		var wind_head:=head_tag_x(palette,cells,anchors,"Strike",5,0)
 		var bite_head:=head_tag_x(palette,cells,anchors,"Strike",8,0)
 		check(high.position.y<low.position.y-10. and is_finite(wind_head) and bite_head>wind_head+4.,"Side-facing preparation truly raises, actual head extends from windup "+kind)
@@ -93,6 +108,12 @@ func run()->void:
 			var folded:=native_bounds(ink,cells,anchors,"Idle",0,2)
 			var spread:=native_bounds(ink,cells,anchors,"Strike",5,2)
 			check(spread.size.x>folded.size.x+10.,"South-facing actual wing flare expands folded silhouette")
+			for heading in range(8):
+				var exposed:=0
+				for pose in SPANS["Idle"].y:exposed+=membrane_count(palette,cells,"Idle",pose,heading)
+				for pose in SPANS["Walk"].y:exposed+=membrane_count(palette,cells,"Walk",pose,heading)
+				exposed+=membrane_count(palette,cells,"Strike",0,heading)+membrane_count(palette,cells,"Strike",15,heading)
+				check(exposed==0 and membrane_count(palette,cells,"Strike",5,heading)>90,"Folded membrane completely tucked in motion; open wing visibly flares /"+str(heading))
 		check(game.painting.masks.has(texture),"Arena painting prewarms baked contact mask "+kind)
 		var expected:=BitMap.new()
 		expected.create_from_image_alpha(ink,.13)

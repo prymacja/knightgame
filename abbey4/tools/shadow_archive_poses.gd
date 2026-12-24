@@ -31,21 +31,21 @@ static func set_pose(actor: Node3D, kind: String, clip: String, i: int, angle: f
 				anim.play(clip)
 			anim.seek(i/16.,true)
 			anim.advance(0.)
-			# Apply the same ancestral wing hinge to sprite and 3D shadow
-			# extraction. Both membranes sweep alongside the sinuous spine.
-			var fold:=1.-smoothstep(.02,.33,progress)*(1.-smoothstep(.51,.91,progress)) if clip=="Bite" else 1.
-			var rig:Skeleton3D
-			if rig==null:
-				var rigs:=actor.find_children("*","Skeleton3D",true,false)
-				if not rigs.is_empty():rig=rigs[0]
-			if rig!=null:
+			# Share the exact anatomical fold with the sprite and shadow bakes.
+			var fold:=amphisbaena_fold(clip,progress)
+			for mesh:MeshInstance3D in actor.find_children("*","MeshInstance3D",true,false):
+				if mesh.mesh.has_meta("gathered_wing_vertices"):
+					mesh.set_blend_shape_value(0,fold)
+			var rigs:=actor.find_children("*","Skeleton3D",true,false)
+			if not rigs.is_empty():
+				var rig:Skeleton3D=rigs[0]
 				for suffix in ["A","B"]:
 					var bone:=rig.find_bone("Wing."+suffix)
 					if bone<0:continue
-					var wing:=rig.get_bone_global_pose(bone)
-					var side:float=-1. if suffix=="A" else 1.
-					wing.basis=Basis(Vector3.BACK,.84*fold)*Basis(Vector3.UP,side*.73*fold)*wing.basis
-					rig.set_bone_global_pose(bone,wing)
+					# Relax the rigid animated wing toward its attached rest
+					# transform; the skinning-space fan morph does the folding.
+					rig.set_bone_pose(bone,rig.get_bone_pose(bone).interpolate_with(rig.get_bone_rest(bone),fold))
+
 		"warden":
 			scale_by = Vector3(.96,1.,.97)
 			var defend := 1. if clip=="Guard" else 0.
@@ -82,6 +82,91 @@ static func set_pose(actor: Node3D, kind: String, clip: String, i: int, angle: f
 				var arm: Node3D = actor.get_node("SleeveR" if side<0 else "SleeveL")
 				arm.rotation = Vector3(-.12,-side*.54,side*(.21+lift*1.24+.12*wave))
 	actor.transform = Transform3D(Basis.from_euler(Vector3(pitch,yaw,roll))*Basis.from_scale(scale_by),Vector3.UP*elevation)
+
+
+static func amphisbaena_fold(clip:String,progress:float)->float:
+	return 1.-smoothstep(.02,.33,progress)*(1.-smoothstep(.51,.91,progress)) if clip=="Bite" else 1.
+
+# The archived rig has rigid Wing.A/B weight sets in one vertex-colored
+# mesh. Create a true skinning-space target: each wing's wrist and finger
+# assembly sweeps against the torso while the membrane pleats to its
+# inner seam. No pigment recoloring or camera-dependent hiding. The
+# fully open animation comes from the untouched archived bind geometry.
+static func prepare_amphisbaena_wings(actor:Node3D)->void:
+	for model:MeshInstance3D in actor.find_children("*","MeshInstance3D",true,false):
+		var rig:=model.get_node_or_null(model.skeleton) as Skeleton3D
+		if rig==null or model.skin==null:continue
+		var source:=model.mesh
+		if source.has_meta("gathered_wing_vertices"):continue
+		assert(source.get_surface_count()==1,"Archived dragon must have the single skinned vertex-colored surface")
+		var base:=source.surface_get_arrays(0)
+		var vertices:PackedVector3Array=base[Mesh.ARRAY_VERTEX]
+		var normals:PackedVector3Array=base[Mesh.ARRAY_NORMAL]
+		var tangents:PackedFloat32Array=base[Mesh.ARRAY_TANGENT]
+		var colors:PackedColorArray=base[Mesh.ARRAY_COLOR]
+		var bones:PackedInt32Array=base[Mesh.ARRAY_BONES]
+		var weights:PackedFloat32Array=base[Mesh.ARRAY_WEIGHTS]
+		var target:=vertices.duplicate()
+		var target_normals:=normals.duplicate()
+		var target_tangents:=tangents.duplicate()
+		var n:=int(bones.size()/vertices.size())
+		var wing_indices:=[rig.find_bone("Wing.A"),rig.find_bone("Wing.B")]
+		var count:=0
+		var panel_count:=0
+		var panel_vertices:={}
+		for k in vertices.size():
+			var wing:=-1
+			for i in n:
+				if weights[k*n+i]<.999:continue
+				var bind:=bones[k*n+i]
+				var idx:=model.skin.get_bind_bone(bind)
+				if idx<0:idx=rig.find_bone(model.skin.get_bind_name(bind))
+				if idx in wing_indices:wing=idx;break
+			if wing<0:continue
+			count+=1
+			var root:=rig.get_bone_global_rest(wing).origin
+			var side:=signf(root.z)
+			var delta:=vertices[k]-root
+			# Archived root/wrist direction rises into a fan. Map it
+			# lengthwise down the spine, with a narrow raised skin ridge.
+			# X is axial, Y elevation, and Z the opposite flanks.
+			var sweep:=Basis(Vector3(.64,.02,-side*.06),Vector3(-.40,.18,side*.07),Vector3(-side*.11,side*.04,.18))
+			var d:=sweep*delta
+			# The source membrane swatch is exactly (8847,10158,4522)
+			# in glTF normalized 16-bit vertex colors (quantized by
+			# Godot's imported color array). Its full fold is an axial
+			# seam with zero area, entirely within the finger bundle.
+			var membrane:=absf(colors[k].r-.13333)<.006 and absf(colors[k].g-.15686)<.006 and absf(colors[k].b-.07059)<.006
+			if membrane:
+				d.y=.10
+				d.z=side*.16
+				panel_count+=1
+				panel_vertices[k]=true
+			target[k]=root+d
+			target_normals[k]=(sweep.inverse().transposed()*normals[k]).normalized()
+			var tangent:=(sweep*Vector3(tangents[k*4],tangents[k*4+1],tangents[k*4+2])).normalized()
+			for i in 3:target_tangents[k*4+i]=tangent[i]
+		assert(count==1280 and panel_count==176,"Archived wing/membrane topology mismatch: %d / %d"%[count,panel_count])
+		var panel_faces:=0
+		var indices:PackedInt32Array=base[Mesh.ARRAY_INDEX]
+		for i in range(0,indices.size(),3):
+			var a:=indices[i];var b:=indices[i+1];var c:=indices[i+2]
+			if panel_vertices.has(a) and panel_vertices.has(b) and panel_vertices.has(c):
+				panel_faces+=1
+				assert((target[b]-target[a]).cross(target[c]-target[a]).length_squared()<1e-12,"A folded membrane face retains area")
+		assert(panel_faces==80,"All 80 archived membrane triangles must fully pleat")
+		var shape:=[]
+		shape.resize(Mesh.ARRAY_MAX)
+		shape[Mesh.ARRAY_VERTEX]=target
+		shape[Mesh.ARRAY_NORMAL]=target_normals
+		shape[Mesh.ARRAY_TANGENT]=target_tangents
+		var folded:=ArrayMesh.new()
+		folded.blend_shape_mode=Mesh.BLEND_SHAPE_MODE_NORMALIZED
+		folded.add_blend_shape("Gathered wing")
+		folded.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,base,[shape])
+		folded.surface_set_material(0,source.surface_get_material(0))
+		folded.set_meta("gathered_wing_vertices",target)
+		model.mesh=folded
 
 const PENITENT_CLIPS={"Idle":16,"Walk":20,"Strike":60,"Recoil":8,"Fall":2}
 static func penitent_pose(actor:Node3D,clip:String,i:int) -> void:

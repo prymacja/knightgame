@@ -24,6 +24,7 @@ func _initialize():
 		quit(1)
 		return
 	var original=doc.generate_scene(state)
+	Poses.prepare_amphisbaena_wings(original)
 	var scene:=PackedScene.new()
 	for node in original.find_children("*","Node",true,false):node.owner=original
 	scene.pack(original)

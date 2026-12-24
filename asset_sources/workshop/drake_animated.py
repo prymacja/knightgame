@@ -13,7 +13,7 @@ from math import sin,cos,pi,tau,sqrt
 ROOT=Path(__file__).resolve().parents[2]
 WORK=ROOT/'asset_sources/workshop'
 ART=ROOT/'abbey4/art'
-SOURCE=WORK/'Drake.blend'
+SOURCE=Path(sys.argv[sys.argv.index('--source-blend')+1]) if '--source-blend' in sys.argv else WORK/'Drake.blend'
 CLIPS={'Idle':12,'Walk':16,'Strike':30,'Recoil':8,'Fall':12}
 SCALE=16.0
 SIZE=160
@@ -78,16 +78,20 @@ for s,label in [(-1,'R'),(1,'L')]:
 for obj in original.values():b.data.objects.remove(obj,do_unlink=True)
 
 # Fold the actual arm/finger rods about their anatomical endpoints, while
-# membrane triangles follow the same endpoints into gathered folds. The
-# original geometry is retained in Basis; the fold is an editable shape key.
+# membrane panels pleat tightly inside the finger bundle. At full fold
+# the hidden fan is degenerate along its supporting finger; no broad red
+# membrane remains exposed. The original geometry is retained in Basis.
 for s,label in [(-1,'R'),(1,'L')]:
     name='Wing'+label
     ob,p,points,tri,swatch=parts[name]
     def side(q):return v((s*q[0],q[1],q[2]))
     root=side((.31,0,1.31)); wrist=side((1.05,-.21,2.47)); horn=side((1.08,-.32,2.77))
     finger=[side(q) for q in [(.53,1.03,1.02),(1.22,1.48,1.15),(1.8,1.29,1.49),(2.21,.86,1.86),(2.35,.21,2.12)]]
-    folded_wrist=side((.52,-.10,2.37)); folded_horn=side((.52,-.17,2.66))
-    folded_finger=[side(q) for q in [(.49,.76,1.08),(.67,1.23,1.00),(.78,1.48,1.20),(.84,1.55,1.57),(.72,1.47,1.88)]]
+    folded_wrist=side((.38,-.20,1.66)); folded_horn=side((.36,-.30,1.86))
+    # Finger tips hug the flank and taper into the tail root. The wrist
+    # lies at the shoulder ridge, not above the head. All rods retain
+    # their original cross sections rather than flattening the wing.
+    folded_finger=[side(q) for q in [(.42,.59,1.11),(.40,.73,1.17),(.36,.85,1.20),(.31,.96,1.15),(.27,1.04,1.08)]]
     def rod(start,a,z,new_a,new_z):
         # Endpoint-preserving rotation; only the axial distance changes.
         axis=(z-a).normalized(); rotation=(z-a).rotation_difference(new_z-new_a)
@@ -102,7 +106,7 @@ for s,label in [(-1,'R'),(1,'L')]:
     for j,(f,nf) in enumerate(zip(finger,folded_finger)):
         start=24+15*j
         rod(start,wrist,f,folded_wrist,nf)
-        wing_folded[name][start+12:start+15]=[tuple(q-p) for q in [last,folded_wrist,nf]]
+        wing_folded[name][start+12:start+15]=[tuple(q-p) for q in [folded_wrist,folded_wrist,nf]]
         last=nf
     ob.shape_key_add(name='Basis'); key=ob.shape_key_add(name='Gathered wing')
     for i,co in enumerate(wing_folded[name]):key.data[i].co=co
@@ -156,7 +160,8 @@ def pose(clip,index):
         # The visible finger bones and membranes move as one coordinated span.
         wing_angle=s*(.03+.02*sin(phase+s*.25)*float(idle or walk)-.26*wind+.07*snap+.12*death)
         wing_sweep=s*(.025*walk*sin(phase+s*.7)-.08*wind+.08*snap+.25*death)
-        frames['Wing'+label]=body@around(pivot,R('Z',wing_sweep)@R('Y',wing_angle)@R('X',-.08*wind+.12*snap))
+        opening=1.-fold_amount(clip,index)
+        frames['Wing'+label]=body@around(pivot,R('Z',wing_sweep*opening)@R('Y',wing_angle*opening)@R('X',(-.08*wind+.12*snap)*opening))
         for j,y in enumerate([-.53,.39]):
             shoulder=v((s*.3,y,1.07))
             knee=v((s*.6,y+.15,.5))
@@ -293,7 +298,7 @@ for clip,count in CLIPS.items():
 scene.timeline_markers.new('Strike Contact',frame=1+CLIPS['Idle']+CLIPS['Walk']+16)
 scene.frame_set(1)
 b.context.preferences.filepaths.save_version=0
-if not PALETTE_ONLY and not SHADOW_ONLY:b.ops.wm.save_as_mainfile(filepath=str(WORK/'Drake Animated.blend'))
+if not PALETTE_ONLY and not SHADOW_ONLY:b.ops.wm.save_as_mainfile(filepath=str(WORK/'Drake Animated.blend'),compress=True)
 if SHADOW_ONLY:
     # The same exact geometry/morph as the native image rasterizer, in
     # canonical east-facing world coordinates. 4-byte vertex count then

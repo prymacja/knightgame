@@ -6,6 +6,7 @@ const Drive=preload("res://horse_drive.gd")
 const Region=preload("res://world_region.gd")
 const Burn=preload("res://burn_status.gd")
 const World=preload("res://world_view.gd")
+const Wildlife=preload("res://expedition/wildlife_pool.gd")
 var checks:=0
 var failures:=0
 var capture_dir:=""
@@ -143,7 +144,7 @@ func run()->void:
 	stage=demo.stage
 	freeze(stage)
 	check(demo._in_encounter() and stage.player_mounted() and stage.horse_pose().rider.y<0.,"Actual road combat mounts the rider and uses the native saddle anchor")
-	check(stage.enemies.size()==1 and stage.enemies[0].creature=="bandit","New road encounter uses the same bandit type")
+	check(demo.run.encounter.wildlife_pool_v2 and stage.enemies.size()==stage.plan.enemies.size() and stage.plan.enemies.all(func(e):return e.sprite in Wildlife.ALLOWED),"New mounted road encounter uses the saved themed wildlife/bandit pool")
 	check(stage._request_quick_loadout(9),"Mounted combat accepts the stored alternate loadout")
 	stage._advance_quick_loadout(.25)
 	check(stage.pending_loadout==9 and inventory.body.right_arm=="sword","The delayed switch does not immediately equip a weapon on horseback")
@@ -151,7 +152,7 @@ func run()->void:
 	check(stage.pending_loadout<0 and inventory.body.right_arm=="mace" and inventory.body.left_arm=="torch" and stage.player_mounted(),"Mounted loadout commits atomically without dismounting")
 	stage._process(0.)
 	stage.painting.queue_redraw()
-	await capture("road-mounted-bandit-and-loadout")
+	await capture("road-mounted-encounter-and-loadout")
 	# Exercise the exact same-tick boundary through production physics, not
 	# by manually choosing an order for the two helpers. READY avoids unrelated
 	# enemy attacks while the mounted rider waits for the pending loadout.

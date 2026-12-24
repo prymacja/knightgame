@@ -99,30 +99,36 @@ func audit()->void:
 	studio._set_body_type("drake")
 	var drake=studio.enemy_model
 	drake.render("Idle",0,1)
-	var before:Image=drake.native_pixels.duplicate()
-	var spec:PackedByteArray=drake.native_material.get_data()
 	var mask:Image=drake.material_ids
 	check(mask!=null and mask.get_size()==drake.sheet.get_size(),"Geometry masks registered")
 	if mask!=null:
-		var changed:Dictionary={}
-		var separate:=true
-		for key in ["Scales","Horns and talons","Wing membranes"]:
+		# The newly fully tucked wings intentionally expose no membrane
+		# texels during idle; the material palette must affect only the
+		# correct pixels on the fully flared attack instead.
+		for pose in [["Idle",0],["Strike",16]]:
 			drake.look.palette=Rig.default_palette("drake")
-			drake.look.palette[key]="da374a"
-			drake.render("Idle",0,1)
-			var n:=0
-			for y in before.get_height():
-				for x in before.get_width():
-					var p:=Vector2i(x,y)
-					var a:=before.get_pixelv(p)
-					var b:Color=drake.native_pixels.get_pixelv(p)
-					separate=separate and a.a==b.a
-					if a!=b:
-						n+=1
-						separate=separate and drake._group_at(a,drake.region.position+p)==key
-			changed[key]=n
-			separate=separate and drake.native_material.get_data()==spec
-		check(separate and changed.values().all(func(n):return n>0),"Distinct geometry ID edits preserve all other pixels and relief")
+			drake.render(pose[0],pose[1],1)
+			var before:Image=drake.native_pixels.duplicate()
+			var spec:PackedByteArray=drake.native_material.get_data()
+			var changed:Dictionary={}
+			var separate:=true
+			for key in ["Scales","Horns and talons","Wing membranes"]:
+				drake.look.palette=Rig.default_palette("drake")
+				drake.look.palette[key]="da374a"
+				drake.render(pose[0],pose[1],1)
+				var n:=0
+				for y in before.get_height():
+					for x in before.get_width():
+						var p:=Vector2i(x,y)
+						var a:=before.get_pixelv(p)
+						var b:Color=drake.native_pixels.get_pixelv(p)
+						separate=separate and a.a==b.a
+						if a!=b:
+							n+=1
+							separate=separate and drake._group_at(a,drake.region.position+p)==key
+				changed[key]=n
+				separate=separate and drake.native_material.get_data()==spec
+			check(separate and changed["Scales"]>0 and changed["Horns and talons"]>0 and (changed["Wing membranes"]==0 if pose[0]=="Idle" else changed["Wing membranes"]>0),"Distinct geometry ID edits preserve all other pixels and relief, "+pose[0])
 		studio.palette_pickers["Scales"].color_changed.emit(Color("cf402e"))
 		studio.palette_pickers["Wing membranes"].color_changed.emit(Color("324cbb"))
 		studio.palette_name.text="Regression palette"

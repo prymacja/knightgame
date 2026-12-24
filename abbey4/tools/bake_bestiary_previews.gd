@@ -5,7 +5,10 @@ const Kind=preload("res://enemy_kind.gd")
 func _initialize()->void:
 	var failures:=0
 	var count:=0
-	for id:String in Kind.NEW_IDS:
+	var args:=OS.get_cmdline_user_args()
+	var ids: Array = ["boar"] if "--boar-only" in args else Kind.NEW_IDS
+	if "--rats-only" in args:ids=Kind.NEW_IDS.filter(func(id):return Kind.family(id)=="giant_rat")
+	for id:String in ids:
 		if not Kind.atlas_available(id):
 			push_error("Missing native atlas: "+id)
 			failures+=1

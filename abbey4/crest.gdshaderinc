@@ -8,6 +8,7 @@ uniform sampler2D crest_sweep_mask : filter_nearest, repeat_disable;
 uniform sampler2D crest_sweep_ink : filter_nearest, repeat_disable;
 uniform float crest_sweep_alpha=0.;
 uniform float crest_burn_overlay=0.;
+uniform bool crest_poison_overlay=false;
 
 vec3 heraldry(vec3 lit,vec2 pos) {
 	vec2 local=pos-crest_top;
@@ -34,5 +35,11 @@ vec3 heraldry(vec3 lit,vec2 pos) {
 	// the original heraldic color through the status.
 	vec3 burned_crest_pigment=mix(pigment_sample.rgb,vec3(1.,.34,.075),crest_burn_overlay);
 	mean=mix(mean,vec3(1.,.34,.075),crest_burn_overlay);
+	if (crest_poison_overlay) {
+		vec3 venom_a=vec3(.26,.83,.18)*(.30+.70*dot(burned_crest_pigment,vec3(.2126,.7152,.0722)));
+		vec3 venom_b=vec3(.26,.83,.18)*(.30+.70*dot(mean,vec3(.2126,.7152,.0722)));
+		burned_crest_pigment=mix(burned_crest_pigment,venom_a,.62);
+		mean=mix(mean,venom_b,.62);
+	}
 	return mix(lit*(burned_crest_pigment+.035)/(mean+.035),lit,covered);
 }

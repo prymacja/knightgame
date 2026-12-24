@@ -1,4 +1,5 @@
 extends Node2D
+const ToadTongue=preload("res://toad_tongue.gd")
 
 const REGENT = preload("res://art/regent.png")
 const KNIGHT = preload("res://art/knight.png")
@@ -11,8 +12,11 @@ const ContactShadow=preload("res://actor_contact_shadow.gd")
 const TorchFlame = preload("res://torch_flame.gd")
 const BurnVisuals=preload("res://burn_visuals.gd")
 const Burn=preload("res://burn_status.gd")
+const Poison=preload("res://poison_status.gd")
 const EnemyTactics=preload("res://enemy_tactics.gd")
 var burn_visuals:=BurnVisuals.new()
+const PoisonVisuals=preload("res://poison_visuals.gd")
+var poison_visuals:=PoisonVisuals.new()
 const DungeonProps=preload("res://dungeon_prop_art.gd")
 const Skeletons=preload("res://skeleton_enemy.gd")
 var fallen_warrior_textures:Dictionary={}
@@ -893,6 +897,7 @@ func afterimage(at: Vector2, facing: Vector2) -> void:
 func advance(dt: float) -> void:
 	_wet_footsteps(dt)
 	burn_visuals.advance(dt,game)
+	poison_visuals.advance(dt,self)
 	for i in range(chunks.size()-1,-1,-1):
 		var c:=chunks[i]
 		c.t+=dt
@@ -1040,13 +1045,17 @@ func _pose(at: Vector2, tex: Texture2D, region: Rect2, pivot: float, scale_by: f
 	# horse, afterimages, followers or unrelated props. The ink shader mixes
 	# RGB inside the original sampled sprite alpha (one draw, no halo quad).
 	var burning:=false
+	var poisoned:=false
 	if tag>=.59:
 		var actor=game.enemies[roundi((tag-.59)/.027)]
 		burning=actor.hp>0. and Burn.active(actor)
+		poisoned=actor.hp>0. and Poison.active(actor)
 	elif tint.a>=1. and (tex==knight.art or tex==KNIGHT or tex==IRON) and game.hp>0.:
 		burning=Burn.active(game)
+		poisoned=Poison.active(game)
 	var pigment:=tint
 	if burning:pigment.b+=Burn.OVERLAY_MARKER
+	if poisoned:pigment.b+=Poison.OVERLAY_MARKER
 	draw_set_transform_matrix(pose)
 	draw_texture_rect_region(tex,dest,region,pigment)
 	draw_set_transform(Vector2.ZERO)
@@ -1248,6 +1257,7 @@ func _draw() -> void:
 	var burn_alpha:=Burn.overlay_alpha(game.clock)
 	material.set_shader_parameter("burn_overlay_alpha",burn_alpha)
 	game.zoom.set_shader_parameter("crest_burn_overlay",burn_alpha if game.hp>0 and Burn.active(game) else 0.)
+	game.zoom.set_shader_parameter("crest_poison_overlay",game.hp>0 and Poison.active(game))
 	game.light.set_shader_parameter("trail_alpha",0.)
 	game.light.set_shader_parameter("trail_shield_front",false)
 	game.zoom.set_shader_parameter("crest_sweep_alpha",0.)
@@ -1313,12 +1323,30 @@ func _draw() -> void:
 			foreground.append([d.pos,"enemy",d])
 		else:
 			objects.append([d.pos,"enemy",d])
+		if d.creature=="giant_toad" and d.mode in ["wind","recover"]:
+			var tongue_phase:=ToadTongue.strike_phase(d.mode,d.timer)
+			# Ground depth of every native tongue texel is independent of
+			# the toad's foot. Root-facing north pixels naturally draw behind
+			# its body; forward portions pass between other depth-sorted actors.
+			for pixel:Dictionary in ToadTongue.cells(d.pos,d.strike,tongue_phase,d.tongue_end,d.tongue_height):
+				var at:Vector2=pixel.ground
+				if not view.grow(8.).has_point(pixel.pixel):continue
+				if radial and not game.in_sight(at):continue
+				var item:=[at-Vector2(0.,.01),"toad_tongue",pixel,d]
+				if at.y>game.player.y+.01:foreground.append(item)
+				else:objects.append(item)
 	for spark in burn_visuals.sparks:
 		var origin:=Vector2(spark.position.x,spark.ground_y)
 		if not view.grow(20.).has_point(spark.position) or (radial and not game.in_sight(origin)):continue
 		var spark_item:=[origin,"burn_spark",spark]
 		if origin.y>game.player.y:foreground.append(spark_item)
 		else:objects.append(spark_item)
+	for bubble in poison_visuals.bubbles:
+		var origin:=Vector2(bubble.position.x,bubble.ground_y)
+		if not view.grow(20.).has_point(bubble.position) or (radial and not game.in_sight(origin)):continue
+		var bubble_item:=[origin,"poison_bubble",bubble]
+		if origin.y>game.player.y:foreground.append(bubble_item)
+		else:objects.append(bubble_item)
 	var follower_feet:=PackedVector2Array()
 	follower_feet.resize(8)
 	var follower_count:=0
@@ -1390,6 +1418,8 @@ func _draw() -> void:
 				_draw_devil(obj[2])
 				burn_visuals.draw_actor(self,obj[2],obj[2].pos)
 			"burn_spark":burn_visuals.draw_spark(self,obj[2])
+			"poison_bubble":poison_visuals.draw_bubble(self,obj[2])
+			"toad_tongue":_draw_toad_tongue(obj[2],obj[3])
 			"follower":
 				_draw_follower(obj[2])
 			"prop":
@@ -1421,6 +1451,8 @@ func _draw() -> void:
 				_draw_devil(obj[2])
 				burn_visuals.draw_actor(self,obj[2],obj[2].pos)
 			"burn_spark":burn_visuals.draw_spark(self,obj[2])
+			"poison_bubble":poison_visuals.draw_bubble(self,obj[2])
+			"toad_tongue":_draw_toad_tongue(obj[2],obj[3])
 			"follower": _draw_follower(obj[2])
 	if radial:
 		_draw_archways(view)
@@ -1917,7 +1949,7 @@ func creature_pose(d)->Dictionary:
 			phase=(1.-d.timer/float(profile.wind))*float(profile.contact_phase)
 		"recover":
 			clip="Strike"
-			phase=lerpf(float(profile.contact_phase),1.,1.-d.timer/float(profile.recover))
+			phase=game.EnemyKind.strike_recovery_phase(profile,float(profile.recover)-d.timer) if d.creature=="bear" else lerpf(float(profile.contact_phase),1.,1.-d.timer/float(profile.recover))
 		"guard":
 			clip="Guard"
 			phase=1.-d.timer/float(profile.guard)
@@ -1925,8 +1957,14 @@ func creature_pose(d)->Dictionary:
 			clip="Reanimate"
 			phase=1.-d.timer/float(profile.reanimate)
 		"stagger":
-			clip="Recoil"
-			phase=1.-d.timer/maxf(.001,d.stagger_time)
+			if d.creature=="bear" and d.bear_rear_interrupted:
+				# A shield or a counterattack interrupts the queued paw.
+				# Descend onto the forefeet without the unperformed stroke.
+				clip="Strike"
+				phase=lerpf(10./12.,1.,1.-d.timer/maxf(.001,d.stagger_time))
+			else:
+				clip="Recoil"
+				phase=1.-d.timer/maxf(.001,d.stagger_time)
 		"dead":
 			clip="Fall"
 			phase=1.-d.timer/.55
@@ -1971,6 +2009,19 @@ func _draw_modular_skeleton(d)->void:
 			masks[body.art]=bits
 			bandit_mask_keys[d]=[body.last.duplicate(),guarded]
 		enemy_poses[d][1]=body.art
+
+func _draw_toad_tongue(pixel:Dictionary,d)->void:
+	var rect:=Rect2(Vector2(pixel.pixel),Vector2.ONE*2.)
+	var pigment:Color=pixel.color
+	if Burn.active(d):pigment.b+=Burn.OVERLAY_MARKER
+	if Poison.active(d):pigment.b+=Poison.OVERLAY_MARKER
+	draw_rect(rect,pigment)
+	# Exact physical height receiver rather than assigning a long tongue
+	# to the actor's ground centre (which lights north/south incorrectly).
+	RenderingServer.canvas_item_add_rect(surface_canvas,rect,Color(float(pixel.height)/100.,0.,.212))
+	if outdoor_shadow_layer!=null and game.daylight()>0.:
+		var cast:Vector2=(Vector2(pixel.ground)+game.solar_vector()*float(pixel.height)).snapped(Vector2.ONE*2.)
+		RenderingServer.canvas_item_add_rect(outdoor_shadow_layer.get_canvas_item(),Rect2(cast,Vector2.ONE*2.),Color.WHITE)
 
 func _draw_creature(d)->void:
 	if Skeletons.modular(d):

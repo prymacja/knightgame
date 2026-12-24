@@ -439,9 +439,11 @@ func top_head() -> String:
 
 func equip(body: Dictionary,accessories: Array = []) -> void:
 	lantern_mounted="lantern" in accessories
-	var cross:=JewelryArt.equipped_cross(accessories)
-	if cross.is_empty():look.erase("cross_pendant")
-	else:look.cross_pendant=cross
+	var neckwear:=JewelryArt.equipped_neckwear(accessories,preload("res://equipment_data.gd").ITEMS)
+	look.erase("cross_pendant")
+	look.erase("gem_pendant")
+	if neckwear.begins_with("cross_"):look.cross_pendant=neckwear.trim_prefix("cross_")
+	elif JewelryArt.is_gem_pendant(neckwear):look.gem_pendant=neckwear
 	for slot in ["right_arm","left_arm"]:
 		look[slot]=body.get(slot,"")
 	look.hood=str(body.get("hood",""))
@@ -1408,16 +1410,41 @@ func head() -> void:
 func garment_id()->String:
 	return GarmentArt.resolved_habit(str(look.garment),look.get("habit_color","brown"))
 
-func cross_visible()->bool:
+func neckwear_exposed()->bool:
 	# All exposed base layers accept jewelry. Armor and the surcoat retain
-	# their existing occlusion. The cassock's built-in cross is replaced,
-	# not overpainted twice, when a separate accessory is visible.
-	return not str(look.get("cross_pendant","")).is_empty() and visible_chest()=="" and not look.surcoat and not has_coif() and not has_cap() and top_head() not in ["helmet","reinforced_helm","nasal"] and j.fore.y>=-.3
+	# their existing occlusion; headgear uses the established cross rule.
+	return visible_chest()=="" and not look.surcoat and not has_coif() and not has_cap() and top_head() not in ["helmet","reinforced_helm","nasal"] and j.fore.y>=-.3
 
-func draw_cross_pendant()->void:
-	if not cross_visible():return
-	var cross:=str(look.cross_pendant)
-	part("worn cross "+cross,func():JewelryArt.draw_cross(sheet,surface,origin,j,cross))
+func cross_visible()->bool:
+	return not str(look.get("cross_pendant","")).is_empty() and neckwear_exposed()
+
+func gem_visible()->bool:
+	return JewelryArt.is_gem_pendant(str(look.get("gem_pendant",""))) and neckwear_exposed()
+
+func neckwear_visible()->bool:
+	return cross_visible() or gem_visible()
+
+func draw_worn_neckwear()->void:
+	if cross_visible():
+		var cross:=str(look.cross_pendant)
+		part("worn cross "+cross,func():JewelryArt.draw_cross(sheet,surface,origin,j,cross))
+	elif gem_visible():
+		var gem:=str(look.gem_pendant)
+		part("worn gem "+gem,func():
+			JewelryArt.draw_gem(sheet,surface,origin,j,gem,mirror)
+			# During a fall or a compressed throw pose the neckline can
+			# collapse toward the torso. Do not let a cached jewel plate
+			# produce detached pixels outside the already drawn figure.
+			# Skeletons may naturally suspend a chain across rib gaps;
+			# their reanimation uses the same canonical idle part before
+			# scattering it. Never clip that shared part against the heap.
+			if not skeletal():
+				var box:=sheet.get_used_rect()
+				for y in range(box.position.y,box.end.y):
+					for x in range(box.position.x,box.end.x):
+						if sheet.get_pixel(x,y).a>0. and pixels.get_pixel(x,y).a==0.:
+							sheet.set_pixel(x,y,Color.TRANSPARENT)
+							surface.set_pixel(x,y,Color.TRANSPARENT))
 
 func garment_limb(a:Vector2,b:Vector2,far:bool,plate:bool,lower:bool)->void:
 	if bare_bones():
@@ -2922,7 +2949,7 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 		return
 	if throws and j.frame<4:
 		part("throw flask"+name,func():
-			var bottle:=FlaskArt.flask_pixels(throw_flask!="water_bottle",true)
+			var bottle:=FlaskArt.flask_pixels(throw_flask!="water_bottle",true,throw_flask=="poison_flask")
 			# The same native flask as the airborne sprite, anchored into the grip.
 			var corner:=origin+Vector2i(grip.round())-Vector2i(3,6)
 			for y in bottle.get_height():
@@ -3092,7 +3119,7 @@ func rest_dress(joints:Dictionary)->void:
 		else:stroke(j.torso,j.neck,"s",4),skin,true)
 	if look.tunic:
 		if GarmentArt.special(garment_id()):
-			part("rest garment "+garment_id()+str(garment_id()=="cassock" and cross_visible()),func():GarmentArt.body(sheet,surface,origin,j,garment_id(),false,not cross_visible()))
+			part("rest garment "+garment_id()+str(garment_id()=="cassock" and neckwear_visible()),func():GarmentArt.body(sheet,surface,origin,j,garment_id(),false,not neckwear_visible()))
 		else: part("rest tunic",func():coat("tunic"),look.cloth,true)
 	if has_padding(): part("rest quilt"+str(has_mail()),func():coat("gambeson"),look.padding,true)
 	if has_mail(): part("rest mail"+str(plate),func():coat("mail"))
@@ -3107,7 +3134,7 @@ func rest_dress(joints:Dictionary)->void:
 		part("rest surcoat"+str(look.get("plain_surcoat",false))+look.crest,func():coat("surcoat"),surcoat_dye(),true)
 	if not bare and (not plate or look.surcoat) and (not GarmentArt.special(garment_id()) or look.surcoat or visible_chest()!=""):
 		part("rest belt",belt)
-	draw_cross_pendant()
+	draw_worn_neckwear()
 	draw_cape(true)
 	if has_hood_cape(): part("rest cowl"+look.hood+look.hood_color.to_html()+str(plate),func():GarmentArt.hood_cape(sheet,surface,origin,j,look.hood_color,look.hood=="hood_down",plate))
 	if lantern_mounted and rear:
@@ -3248,7 +3275,7 @@ func dress(joints: Dictionary) -> void:
 	# and the exposed skirt/hem naturally remains below a shorter cuirass.
 	if look.tunic:
 		if GarmentArt.special(garment_id()):
-			part("garment body "+garment_id()+str(garment_id()=="cassock" and cross_visible()),func():GarmentArt.body(sheet,surface,origin,j,garment_id(),false,not cross_visible()))
+			part("garment body "+garment_id()+str(garment_id()=="cassock" and neckwear_visible()),func():GarmentArt.body(sheet,surface,origin,j,garment_id(),false,not neckwear_visible()))
 		else: part("tunic"+("#ride"+str(mounted_heading) if mounted_heading>=0 else ""),func():coat("tunic"),look.cloth,true)
 	if has_padding():
 		part("quilt stack "+str(has_mail())+("#ride"+str(mounted_heading) if mounted_heading>=0 else ""),func():coat("gambeson"),look.padding,true)
@@ -3272,7 +3299,7 @@ func dress(joints: Dictionary) -> void:
 		if plate:part("ride outer greaves"+outer_key,func():ride_legs(true),steel)
 		elif look.tunic:part("ride outer boots"+outer_key,func():ride_legs(true),Color("754e36"),true)
 		else:part("ride outer bare"+outer_key,func():ride_legs(true),skin,true)
-	draw_cross_pendant()
+	draw_worn_neckwear()
 	draw_cape(true)
 	if has_hood_cape():
 		part("hood cape "+look.hood+look.hood_color.to_html()+str(plate),func():GarmentArt.hood_cape(sheet,surface,origin,j,look.hood_color,look.hood=="hood_down",plate))

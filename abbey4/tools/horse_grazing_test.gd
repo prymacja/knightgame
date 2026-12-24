@@ -67,6 +67,6 @@ func run()->void:
 				if walk.get_pixel(x,y).a>0.:walk_y=minf(walk_y,float(y))
 			check(low_y>walk_y+10.,"Head/neck visibly lowered toward ground in profile")
 	var mounted:=Art.pose(Vector2.RIGHT,false,0.,0.)
-	check(mounted.has("rider") and mounted.has("stirrups") and not mounted.has("texture") and mounted.frame==0,"Original mounted pose remains independent with exact rider metadata")
+	check(mounted.texture==Art.COLOR and mounted.foreground==Art.FORE and mounted.frame==0 and mounted.side==0 and mounted.rider==Vector2(-2,-18) and mounted.stirrups==PackedVector2Array([Vector2(3,-2),Vector2(3,-9)]),"Original brown mounted pigment/foreground and exact rider/stirrup metadata remain independent")
 	print("Parked horse art audit: ",checks," checks, failures ",failures)
 	quit(failures)

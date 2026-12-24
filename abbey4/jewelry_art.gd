@@ -12,6 +12,22 @@ const WORLD_METALS:={
 	"gold":["72552c","a37c36","ca9f52","e0c17a"]
 }
 const MAT:=Color(.16,.51,.08,1.)
+# One representative, exact pigment from the polished stone face of each
+# existing inventory amulet. Prefer a readable body hue to a tiny mineral
+# inclusion or mirror-white highlight. At world scale a single texel is the
+# entire gem face; no icon downsampling or runtime texture readback.
+const WORLD_GEMS:={
+	"diamond":"a5bcc0","amethyst":"9372a3","ruby":"b54550","emerald":"4f9367",
+	"amber":"bd823a","agate":"ab9b7e","bezoar":"ad7854","chalazia":"ded9c8",
+	"coral":"c77561","emery":"777771","eumetis":"68675f","fire_stones":"e3a456",
+	"haematite":"bfbeb1","heliotrope":"557c57","jasper":"b96d50","nusae":"d3c9ae",
+	"onyx":"343b3c","pontica":"70959c","pyrites":"ad9854","sapphire":"577eae",
+	"sarcophagus":"9a9278","sard":"ab6249","sardonyx":"bc9881","sideritis":"819c91",
+	"thirsitis":"bc574c","topaz":"c6a253","turquoise":"d1c68a"
+}
+const GEM_MAT:=Color(.105,.58,.025,1.)
+const CORD_MAT:=Color(.023,.31,0.,1.)
+const CORD_INK:=Color("8b7954")
 
 static func index_of(id:String)->int:
 	var tokens:=id.split("_",false,2)
@@ -53,15 +69,40 @@ static func equipped_cross(accessories:Array)->String:
 		if "cross_"+metal in accessories:return metal
 	return ""
 
-static func dot(ink:Image,mat:Image,o:Vector2i,p:Vector2,c:Color)->void:
+static func is_gem_pendant(id:String)->bool:
+	return id.begins_with("pendant_") and id.split("_",false,2).size()==3 and index_of(id)>=0
+
+static func equipped_neckwear(accessories:Array,catalog:Dictionary)->String:
+	# No accessory-slot limit changes. Select one worn renderable necklace,
+	# irrespective of its cell order, using the existing equipment prices.
+	# At equal prices prefer the cross, then the stable authored atlas order.
+	var best:=""
+	var best_price:=-1
+	var best_cross:=false
+	var best_index:=2147483647
+	for raw:Variant in accessories:
+		var id:=str(raw)
+		var cross:=id in ["cross_bronze","cross_silver","cross_gold"]
+		if not cross and not is_gem_pendant(id):continue
+		if not catalog.has(id):continue
+		var price:=int(catalog[id].price)
+		var index:=index_of(id)
+		if price>best_price or (price==best_price and (cross and not best_cross or cross==best_cross and index<best_index)):
+			best=id
+			best_price=price
+			best_cross=cross
+			best_index=index
+	return best
+
+static func dot(ink:Image,mat:Image,o:Vector2i,p:Vector2,c:Color,material:Color=MAT)->void:
 	var q:=o+Vector2i(p.round())
 	if Rect2i(Vector2i.ZERO,ink.get_size()).has_point(q):
 		ink.set_pixelv(q,c)
-		mat.set_pixelv(q,MAT)
+		mat.set_pixelv(q,material)
 
-static func line(ink:Image,mat:Image,o:Vector2i,a:Vector2,b:Vector2,c:Color)->void:
+static func line(ink:Image,mat:Image,o:Vector2i,a:Vector2,b:Vector2,c:Color,material:Color=MAT)->void:
 	var steps:=maxi(1,ceili(a.distance_to(b)*1.5))
-	for i in range(steps+1):dot(ink,mat,o,a.lerp(b,float(i)/steps),c)
+	for i in range(steps+1):dot(ink,mat,o,a.lerp(b,float(i)/steps),c,material)
 
 ## Native projected pectoral cross follows the animated torso, not the
 ## sprite canvas. Foreshortened side views expose only the leading edge.
@@ -91,3 +132,45 @@ static func draw_cross(ink:Image,mat:Image,o:Vector2i,j:Dictionary,metal:String)
 	line(ink,mat,o,p,p+Vector2(0,4),mid)
 	line(ink,mat,o,p+Vector2(-1,1),p+Vector2(1,1),mid)
 	dot(ink,mat,o,p+Vector2(0,1),glint)
+
+
+# The native amulet follows the same animated chest location as the cross.
+# In front and quarter views its face is a single exact gem texel surrounded
+# by four shaded bezel texels (bare polished stone rather than metal on a
+# cord). Direct profiles expose only a single-cell width; northern views
+# expose nothing. Foreground hands, cowls and other clothing overlay it.
+static func draw_gem(ink:Image,mat:Image,o:Vector2i,j:Dictionary,id:String,reflected:=false)->void:
+	if not is_gem_pendant(id):return
+	var fore:Vector2=j.fore
+	if fore.y<-.3:return
+	var tokens:=id.split("_",false,2)
+	var mounting:=tokens[1]
+	var stone:=tokens[2]
+	var gem:=Color(WORLD_GEMS[stone])
+	var cord:=mounting=="rope"
+	var shade:=CORD_INK if cord else Color(WORLD_METALS[mounting][0])
+	var left:=gem.lightened(.20) if cord else Color(WORLD_METALS[mounting][3])
+	var base:=gem.darkened(.23) if cord else Color(WORLD_METALS[mounting][2])
+	var right:=gem.darkened(.38) if cord else Color(WORLD_METALS[mounting][1])
+	var chain_mat:=CORD_MAT if cord else MAT
+	var edge_mat:=GEM_MAT if cord else MAT
+	var torso:Vector2=j.torso.round()
+	var fall:=float(j.get("fallen",0.))
+	var length:=lerpf(1.,.52,fall)
+	var profile:=absf(fore.x)>.95
+	var p:=torso+Vector2(signf(fore.x)*3. if profile else roundf(fore.x*1.5),0.)
+	var center:=p+Vector2(0,1.)
+	if profile:
+		var neck:Vector2=j.neck
+		line(ink,mat,o,Vector2(neck.x+signf(fore.x),torso.y-roundf(3.*length)),p,shade,chain_mat)
+	else:
+		line(ink,mat,o,torso+Vector2(-2,-roundf(3.*length)),p,shade,chain_mat)
+		line(ink,mat,o,torso+Vector2(2,-roundf(3.*length)),p,shade,chain_mat)
+		# Reflect the shading BEFORE Wardrobe mirrors the parts, so the
+		# upper-left light remains physically consistent across hands.
+		var lit_side:=Vector2.RIGHT if reflected else Vector2.LEFT
+		dot(ink,mat,o,center+lit_side,left,edge_mat)
+		dot(ink,mat,o,center-lit_side,right,edge_mat)
+	dot(ink,mat,o,p,left,edge_mat)
+	dot(ink,mat,o,center+Vector2.DOWN,base,edge_mat)
+	dot(ink,mat,o,center,gem,GEM_MAT)

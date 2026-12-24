@@ -7,6 +7,7 @@ signal return_to_game
 const Cut=preload("res://blade.gd")
 const EnemyRig=preload("res://enemy_studio_rig.gd")
 const Kind=preload("res://enemy_kind.gd")
+const ToadTongue=preload("res://toad_tongue.gd")
 const ATTACK_CLIPS:=Cut.CLIPS+["Jab"]
 const JUMP_TIME:=.54
 # Camera-only integer zoom, not an asset or native-pixel rescale.
@@ -454,6 +455,10 @@ func request_enemy_action(action:String)->void:
 	enemy_action_facing=_aim()
 	enemy_mark=player+enemy_action_facing*110.
 	if aim_valid:enemy_mark=aim_local*TEST_EXTENT/size
+	if enemy_preview and preview_model.look.entity=="giant_toad":
+		if aim_valid:enemy_mark+=Vector2(0.,ToadTongue.TARGET_HEIGHT)
+		enemy_mark=ToadTongue.committed_target(player,enemy_mark)
+		if player.distance_to(enemy_mark)>3.:enemy_action_facing=player.direction_to(enemy_mark)
 
 func _enemy_duration(clip_name:String)->float:
 	var motions:Dictionary=preview_model.motions() if enemy_preview else {"Idle":4,"Walk":8,"Guard":8,"Across":14,"Jab":14}
@@ -483,11 +488,10 @@ func advance_enemy(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->void
 			if Kind.new_creature(id) and pose_clip=="Strike":
 				var profile:=Kind.profile(id)
 				var wind:float=profile.wind
-				var recover:float=profile.recover
 				var contact:float=profile.contact_phase
-				phase=clampf(enemy_action_elapsed/wind*contact,0.,contact) if enemy_action_elapsed<wind else lerpf(contact,1.,clampf((enemy_action_elapsed-wind)/recover,0.,1.))
+				phase=clampf(enemy_action_elapsed/wind*contact,0.,contact) if enemy_action_elapsed<wind else Kind.strike_recovery_phase(profile,enemy_action_elapsed-wind)
 				pose_frame=mini(int(motions[pose_clip])-1,floori(phase*float(motions[pose_clip])))
-				if enemy_action_elapsed>=wind*.6 and enemy_action_elapsed<wind:
+				if enemy_action_elapsed<wind and (Kind.bear_wind_step(profile,wind-enemy_action_elapsed) if id=="bear" else enemy_action_elapsed>=wind*.6):
 					step=float(profile.attack_step)
 			match id:
 				"penitent":
@@ -549,9 +553,17 @@ func _draw_enemy_sheet(heading:int)->void:
 		var px:Image=preview_model.fine_pixels()
 		if preview_texture==null or preview_texture.get_size()!=Vector2(px.get_size()):preview_texture=ImageTexture.create_from_image(px)
 		else:preview_texture.update(px)
-	if preview_model.look.entity!="bat_swarm":ContactShadow.draw(self,player)
+	if preview_model.look.entity not in ["bat_swarm","bee_swarm"]:ContactShadow.draw(self,player)
 	var foot:=player.snapped(Vector2(2,2))
+	var tongue:Array=[]
+	if preview_model.look.entity=="giant_toad" and pose_clip=="Strike" and not enemy_action.is_empty():
+		var p:=ToadTongue.strike_phase("wind" if enemy_action_elapsed<ToadTongue.WIND else "recover",ToadTongue.WIND-enemy_action_elapsed if enemy_action_elapsed<ToadTongue.WIND else ToadTongue.WIND+ToadTongue.RECOVER-enemy_action_elapsed)
+		tongue=ToadTongue.cells(player,enemy_action_facing,p,enemy_mark)
+		for pixel:Dictionary in tongue:
+			if pixel.ground.y<=player.y:draw_rect(Rect2(pixel.pixel,Vector2.ONE*2.),_toad_palette(pixel.color))
 	draw_texture_rect(preview_texture,Rect2(foot-preview_model.anchor*2.,preview_texture.get_size()*2.),false)
+	for pixel:Dictionary in tongue:
+		if pixel.ground.y>player.y:draw_rect(Rect2(pixel.pixel,Vector2.ONE*2.),_toad_palette(pixel.color))
 	# Cantor retains its real committed target mark and visible cast cue.
 	if pose_clip=="Chant" and not enemy_action.is_empty():
 		var ink:=Color(1.,.31,.12,.55)
@@ -559,3 +571,8 @@ func _draw_enemy_sheet(heading:int)->void:
 		var progress:=clampf(phase/.58,0.,1.)
 		draw_arc(enemy_mark,54.,0.,TAU*progress,52,Color("f7ce7f"),2.)
 		if phase>.58:draw_arc(enemy_mark,56.,0.,TAU,52,ink,2.)
+
+func _toad_palette(c:Color)->Color:
+	var base:=Color(EnemyRig.default_palette("giant_toad").Underside)
+	var tint:=Color.from_string(str(preview_model.look.palette.get("Underside",base.to_html(false))),base)
+	return EnemyRig.shifted(c,base,tint) if tint!=base else c

@@ -164,7 +164,16 @@ void fragment() {
 			float density=max(pigment.g,pigment.r*.57);
 			texel.a*=smoothstep(.043,.115,density);
 		}
-		if (!materials && tint.b>=4.) {
+		if (!materials && tint.b>=8.) {
+			// Poison has no emission, coverage or material side effects. Decode
+			// the optional burn marker too, retaining original shading detail.
+			bool burning=tint.b>=12.;
+			vec3 base=clamp(texel.rgb*vec3(tint.r,tint.g,tint.b-(burning ? 12. : 8.)),vec3(0.),vec3(1.));
+			if (burning) base=mix(base,vec3(1.,.34,.075),burn_overlay_alpha);
+			float value=dot(base,vec3(.2126,.7152,.0722));
+			vec3 venom=vec3(.26,.83,.18)*(.30+.70*value);
+			COLOR=vec4(mix(base,venom,.62),texel.a*tint.a);
+		} else if (!materials && tint.b>=4.) {
 			vec3 base=texel.rgb*vec3(tint.r,tint.g,tint.b-4.);
 			COLOR=vec4(mix(clamp(base,vec3(0.),vec3(1.)),vec3(1.,.34,.075),burn_overlay_alpha),texel.a*tint.a);
 		} else COLOR = texel * tint;

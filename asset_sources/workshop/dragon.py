@@ -6,6 +6,8 @@ from mathutils import Vector, Matrix
 folder = Path(__file__).parent
 out = folder.parent / 'assets'
 source = Path(sys.argv[sys.argv.index('--')+1]) if '--' in sys.argv else None
+BLEND_ONLY='--blend-only' in sys.argv
+BLEND_PATH=Path(sys.argv[sys.argv.index('--blend-only')+1]).resolve() if BLEND_ONLY else folder/'Drake.blend'
 b.ops.wm.read_factory_settings(use_empty=True)
 random.seed(510)
 rand = random.uniform
@@ -75,9 +77,10 @@ def emit(name,parts):
     b.ops.object.select_all(action='DESELECT')
     obs=[p.make() for p in parts]
     print('MODEL',name,'triangles',sum(len(f)-2 for p in parts for f in p.f))
-    b.ops.export_scene.gltf(filepath=str(out/(name+'.glb')),export_format='GLB',use_selection=True,
-        export_yup=True,export_vertex_color='ACTIVE',export_materials='NONE',export_animations=False,
-        export_cameras=False,export_lights=False,export_all_vertex_colors=True)
+    if not BLEND_ONLY:
+        b.ops.export_scene.gltf(filepath=str(out/(name+'.glb')),export_format='GLB',use_selection=True,
+            export_yup=True,export_vertex_color='ACTIVE',export_materials='NONE',export_animations=False,
+            export_cameras=False,export_lights=False,export_all_vertex_colors=True)
     return obs
 
 steel='a19e92'; shine='dfd2ad'; brass='c2954f'; shadow='4c5152'; ink='161515'
@@ -122,4 +125,4 @@ for s,label in [(-1,'R'),(1,'L')]:
         for k in [-1,0,1]:leg.rod((s*.54,y,.09),(s*.54+k*.105,y-.26,.035),.063,bone,.006)
     parts.extend([leg,wing])
 emit('dragon',parts)
-b.ops.wm.save_as_mainfile(filepath=str(folder/'Drake.blend'))
+b.ops.wm.save_as_mainfile(filepath=str(BLEND_PATH))

@@ -12,7 +12,7 @@ SHADOW=pathlib.Path(sys.argv[sys.argv.index('--')+1]) if '--' in sys.argv else S
 SHADOW.mkdir(parents=True,exist_ok=True)
 CLIPS={'Idle':8,'Walk':12,'Strike':16,'Recoil':6,'Fall':8}
 KINDS=('giant_snake','two_legged_snake','winged_snake')
-S=88; AX,AY=44,51; SS=2
+S=112; AX,AY=56,63; SS=2
 V=lambda x:np.asarray(x,dtype=np.float32)
 def unit(v):
     v=V(v);return v/max(float(np.linalg.norm(v)),1e-8)
@@ -104,14 +104,27 @@ def pose(kind,clip,i):
     parts={}
     # A true slithering centreline: integrate unit tangents along fixed arc
     # steps. Raising uses pitch (not stretching the neck or filling a blob).
-    count=38;length=54.;step=length/(count-1);ss=np.linspace(0,1,count)
+    # Preserve the original neck, shoulder, and body pivot samples. Only
+    # the grounded posterior is elongated: 40% extra total arc length,
+    # smoothly tapering to the original length before the pivot. Double
+    # the posterior ring density so the additional length is actual model
+    # geometry, not stretched or scaled sprite pixels.
+    base_ss=np.linspace(0,1,38)
+    tail_samples=18
+    ss=np.concatenate((np.linspace(0,base_ss[tail_samples],tail_samples*2+1),base_ss[tail_samples+1:]))
+    count=len(ss);length=54.
+    def extension(s):
+        return 1.+.95*(1-smooth((s-.37)/.10))
     def radius(s):
         return float(np.interp(s,[0,.06,.22,.42,.60,.73,.86,1.],[.12,.76,1.95,2.95,3.5,3.15,2.4,2.05]))
     def r(s):
         return radius(s)*(1.+(.16*math.exp(-((s-.72)/.16)**2) if kind=='two_legged_snake' else 0))
     def direction(s):
         tail=1-smooth((s-.58)/.40)
-        wave=1.16*sin(3.55*pi*s-shift+.38)
+        # A little more posterior curvature for the longer slithering
+        # tail; anterior gait and bite direction remain unchanged.
+        rear_phase=.7*pi*(1-smooth(s/.47))
+        wave=1.16*sin(3.55*pi*s-shift+.38-rear_phase)
         yaw=(wave*tail + .14*sin(cyc)*(1-tail)*(clip in ('Idle','Walk')))*(1-.70*rise*(1-tail))
         yaw*=1-0.18*fall
         # The lower trunk remains on the ground, the upper 45% arches.
@@ -123,8 +136,11 @@ def pose(kind,clip,i):
         yaw+=.23*snap*smooth((s-.8)/.2) if snap<0 else 0
         return V((sin(yaw)*cos(pitch),cos(yaw)*cos(pitch),sin(pitch)))
     path=[V((0,0,0))]
-    for j in range(1,count):path.append(path[-1]+direction(float((ss[j-1]+ss[j])*.5))*step)
-    path=V(path);anchor=path[19,:2].copy()
+    for j in range(1,count):
+        mid=float((ss[j-1]+ss[j])*.5)
+        arc=length*float(ss[j]-ss[j-1])*extension(mid)
+        path.append(path[-1]+direction(mid)*arc)
+    path=V(path);anchor=path[19+tail_samples,:2].copy()
     path[:,:2]-=anchor
     rx=np.array([r(float(s)) for s in ss],np.float32)
     rz=rx*.88
@@ -137,7 +153,8 @@ def pose(kind,clip,i):
     # Dorsal chevrons, paler edge of the saddles, and belly scutes. Stable
     # polygon pigment moves with the skin instead of screen-space noise.
     def markings(j,k,n):
-        s=(j+.5)/(count-1);a=2*pi*(k+.5)/n
+        s=(ss[j]+ss[j+1])*.5;a=2*pi*(k+.5)/n
+        j-=tail_samples  # preserve the original forebody material markings
         bottom=sin(a)
         if bottom<-.28:
             return 'belly_dark' if j%3==0 else 'belly'
@@ -192,7 +209,7 @@ def pose(kind,clip,i):
         # Distinct raised nasal crest, then two small front legs, with all
         # three claw tips attached continuously to the planted forefoot.
         parts['Nasal ridge']=head_loft(H,B,[(.1,1.88,.8,.42),(2.3,1.45,.64,.40),(4.9,.9,.42,.24)],'ridge',8)
-        shoulder_index=26;P=path[shoulder_index];t=unit(path[shoulder_index+1]-path[shoulder_index-1])
+        shoulder_index=26+tail_samples;P=path[shoulder_index];t=unit(path[shoulder_index+1]-path[shoulder_index-1])
         lat=unit(np.cross(t,(0,0,1)))
         for side in (-1,1):
             gait=sin(cyc+(pi if side<0 else 0)) if clip=='Walk' else 0.
@@ -213,24 +230,39 @@ def pose(kind,clip,i):
     if kind=='winged_snake':
         # Two miniature bat-like membranes. Folds have the same topology
         # as open wings and attach to the same chest ring throughout motion.
-        j=25;P=path[j];t=unit(path[j+1]-path[j-1]);forward=unit((t[0],t[1],0));lat=unit(np.cross(forward,(0,0,1)))
+        j=25+tail_samples;P=path[j];t=unit(path[j+1]-path[j-1]);forward=unit((t[0],t[1],0));lat=unit(np.cross(forward,(0,0,1)))
         # Fold along the slithering back; flare rotates the ribs outward
         # and upward from the wing shoulder on both sides.
         for side in (-1,1):
             A=P+lat*side*rx[j]*.66+V((0,0,.70))
-            bent=[(2.5,-1.8,2.7),(3.8,-5.7,3.5),(2.9,-9.6,1.0),(1.1,-13.1,.12),(.25,-10.0,-.7)]
             opened=[(6.6,2.1,5.2),(14.6,6.3,5.8),(19.6,-2.6,5.3),(15.1,-13.7,.3),(5.9,-14.5,-1.1)]
-            W=[]
-            for a,b in zip(bent,opened):
-                v=lerp(a,b,flare)
-                W.append(A+lat*side*v[0]+forward*v[1]+V((0,0,v[2])))
+            # In the closed pose the elbow and folded finger bundle lie
+            # almost flush to the slithering upper flank. Follow the actual
+            # flexed body at each attachment (a straight folded panel would
+            # float away from it as the snake bends). The membrane folds
+            # into the narrow space underneath the stacked fingers rather
+            # than remaining a visible miniature spread wing.
+            folded_rings=(j-2,j-5,j-7,j-8,j-6)
+            fold=[];tucked=[]
+            for k,ring in enumerate(folded_rings):
+                tang=unit(path[ring+1]-path[ring-1]);slat=unit(np.cross(tang,(0,0,1)))
+                # Slight alternating overlap makes the folded spars read as
+                # a rib bundle. Tucked web lies just on its inner surface.
+                offset=.66+.035*(k%2)
+                surface=slat*side*rx[ring]*offset+V((0,0,rz[ring]*.80))
+                fold.append(path[ring]+surface)
+                tucked.append(path[ring]+surface*.38)
+            spread=[A+lat*side*x+forward*y+V((0,0,z)) for x,y,z in opened]
+            W=[lerp(a,b,flare) for a,b in zip(fold,spread)]
+            web=[lerp(a,b,flare) for a,b in zip(tucked,spread)]
             # Rear membrane attachment lies directly on the same trunk.
-            rear=path[20]+lat*side*rx[20]*.53+V((0,0,.48))
+            rear_index=20+tail_samples
+            rear=path[rear_index]+lat*side*rx[rear_index]*.53+V((0,0,.48))
             # Triangulated membrane panels with a subtle scalloped free
-            # edge: each tier of triangles follows its anatomical spar.
-            vertices=[A,W[0],W[1],W[2],W[3],W[4],rear]
-            for a,b in ((W[1],W[2]),(W[2],W[3]),(W[3],W[4]),(W[4],rear)):
-                vertices.append(lerp(lerp(a,b,.5),W[0],.17))
+            # edge. At full spread the web and actual spars align exactly.
+            vertices=[A,web[0],web[1],web[2],web[3],web[4],rear]
+            for a,b in ((web[1],web[2]),(web[2],web[3]),(web[3],web[4]),(web[4],rear)):
+                vertices.append(lerp(lerp(a,b,.5),web[0],.17))
             faces=[(0,1,5),(0,5,6),(1,2,7),(1,7,3),(1,3,8),(1,8,4),(1,4,9),(1,9,5),(5,10,6)]
             cols=['web_dark','web_dark','web_light','web','web','web_dark','web_light','web','web_dark']
             parts[f'Flight membrane {side}']=part(vertices,faces,cols)
@@ -366,7 +398,7 @@ def make_blend(kind,poses):
     scene.frame_set(1)
     bpy.ops.object.camera_add(location=(3.5,4.2,4.1));cam=bpy.context.object
     cam.rotation_euler=(Vector((0,0,.2))-cam.location).to_track_quat('-Z','Y').to_euler()
-    cam.data.type='ORTHO';cam.data.ortho_scale=3.9;scene.camera=cam
+    cam.data.type='ORTHO';cam.data.ortho_scale=5.1;scene.camera=cam
     bpy.ops.object.light_add(type='AREA',location=(-3.,-2.,4.));light=bpy.context.object;light.data.energy=450;light.data.size=4
     light.rotation_euler=(Vector((0,0,.2))-light.location).to_track_quat('-Z','Y').to_euler()
     scene.world.color=(.10,.10,.10);scene.render.resolution_x=512;scene.render.resolution_y=512;scene.render.resolution_percentage=100

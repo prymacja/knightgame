@@ -1,0 +1,146 @@
+[
+  {
+    "asset": "stump_0",
+    "cell": [
+      26,
+      29
+    ],
+    "anchor": [
+      12,
+      15
+    ],
+    "height": 7.35,
+    "visible_pixels": 209,
+    "surface_points": 2488,
+    "connected": true,
+    "alpha_exact": true
+  },
+  {
+    "asset": "stump_1",
+    "cell": [
+      40,
+      41
+    ],
+    "anchor": [
+      18,
+      21
+    ],
+    "height": 8.91,
+    "visible_pixels": 631,
+    "surface_points": 6967,
+    "connected": true,
+    "alpha_exact": true
+  },
+  {
+    "asset": "stump_2",
+    "cell": [
+      33,
+      46
+    ],
+    "anchor": [
+      15,
+      29
+    ],
+    "height": 18.99,
+    "visible_pixels": 485,
+    "surface_points": 7140,
+    "connected": true,
+    "alpha_exact": true
+  },
+  {
+    "asset": "stump_3",
+    "cell": [
+      39,
+      45
+    ],
+    "anchor": [
+      18,
+      23
+    ],
+    "height": 11.84,
+    "visible_pixels": 674,
+    "surface_points": 7682,
+    "connected": true,
+    "alpha_exact": true
+  },
+  {
+    "asset": "stump_4",
+    "cell": [
+      29,
+      39
+    ],
+    "anchor": [
+      13,
+      23
+    ],
+    "height": 13.84,
+    "visible_pixels": 338,
+    "surface_points": 4685,
+    "connected": true,
+    "alpha_exact": true
+  },
+  {
+    "asset": "boulder_0",
+    "cell": [
+      36,
+      38
+    ],
+    "anchor": [
+      16,
+      24
+    ],
+    "height": 12.9,
+    "visible_pixels": 556,
+    "surface_points": 5440,
+    "connected": true,
+    "alpha_exact": true
+  },
+  {
+    "asset": "boulder_1",
+    "cell": [
+      44,
+      32
+    ],
+    "anchor": [
+      21,
+      19
+    ],
+    "height": 9.8,
+    "visible_pixels": 652,
+    "surface_points": 5975,
+    "connected": true,
+    "alpha_exact": true
+  },
+  {
+    "asset": "boulder_2",
+    "cell": [
+      33,
+      44
+    ],
+    "anchor": [
+      16,
+      30
+    ],
+    "height": 20.0,
+    "visible_pixels": 645,
+    "surface_points": 6962,
+    "connected": true,
+    "alpha_exact": true
+  },
+  {
+    "asset": "boulder_3",
+    "cell": [
+      48,
+      38
+    ],
+    "anchor": [
+      25,
+      25
+    ],
+    "height": 16.3,
+    "visible_pixels": 880,
+    "surface_points": 9029,
+    "connected": true,
+    "alpha_exact": true
+  }
+]

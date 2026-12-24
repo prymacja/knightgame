@@ -2,6 +2,144 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T23:54:00+01:00
+
+Combined cargo, jewelry, rat/wolf coats, toad tongue, bee swarm and wild hive integration. Three new directional cargo props (24 native views) increase the scenery registry to 129 views; an exact 756-case comparison of v3 legacy geometry against the original asset registry confirmed no changes to older saved encounters. All 540 new hive layouts preserve host attachments, clear loot ground and the twelve-enemy cap; two actual sword traces release one aggressive cloud each, and save/re-entry and honeycomb pickup are exact. Real gameplay captures confirmed wax nest, bees and collectible honeycomb, loaded wagons, and gem pendants. The merged shadow resource appends 60 bee frames while preserving all 858 already integrated caster tiles byte-for-byte, including the revised toad body. Focused headless/graphical: cargo scenery 99/129, hives 23/27, toad tongue 38/44, bee swarm 321/329, rat coats 17/18, gem pendants 2843/2861, all zero failures. Existing bestiary 395/395, wilderness 100/100 headless and 106/106 graphical (18,375/18,375 shadow-core and 53,230/53,230 clear ground pixels), wildlife pool 39/39 and enemy-spawner 87/87; 189 discovered tests, 182 headless-capable / seven graphical-only and 59 graphical registrations. Retained existing UI and all previous dungeon enemy tiers.
+
+Affected paths: abbey4/expedition/wilderness_floor.gd, abbey4/tools/{wilderness_hives_test,wilderness_props_test,wilderness_encounter_test,test_inventory.json}, art/item_icons/honeycomb.png.import, art/wilderness_props/beehive*.png.import, documentation/{enemies,lighting,testing,update-log}.md.
+
+## 2026-12-24T23:50:45+01:00
+
+Giant toads settle after their native hop at a 102-world-unit attack range instead of lunging into melee. A 0.60-second planted windup, independently rasterized and depth-sorted mouth-anchored tongue, finite locked ray, first terrain/guard/body interception, 0.58-second retraction and exact per-actor save/re-entry retain normal combat damage and dodge rules. The scrubbed Studio motion and mouse-directed detached Test area reuse the ribbon and underside palette. Rebaked toad-only body pigment/material/palette, editable model, contact mask and occupied body shadow geometry; 820 unrelated shadow tiles remained byte-identical. The dynamic thin tongue receives the normal local light and casts into the outdoor solar union; night voxel casting remains body-only. Focused Godot checks 38/38 headless, 44/44 actual Mesa Compatibility; bestiary 325/325 and Entity Studio 153/153 headless. Reviewed final actual dungeon, wilderness and detached Studio captures. No shader changes.
+
+Affected paths: abbey4/{abbey,painting,toad_tongue,enemy_kind,enemy_studio_rig,sprite_studio,sprite_test_area}.gd, abbey4/expedition/floor.gd, abbey4/tools/{toad_tongue_test,bake_enemy_masks}.gd, abbey4/art/{giant_toad_turn*,enemy_shadow_voxels.res}, asset_sources/beasts/{bake.py,README.md,giant_toad*}, documentation/enemies.md.
+
+## 2026-12-24T23:49:00+01:00
+
+Add a native hostile bee swarm for wild hive release. Twenty-one individually banded-bodied, fluttering-wing bees are baked to 60 matched frames with real surface-voxel geometry, fixed cloud heading, and fractional shadow opacity. Shared bat pursuit accepts species contact data; bee stings use ordinary armor/guard/path/stun/God Mode and do not produce a fictional blood pool, meat or corpse loot. Register the separate atlas and spawn preview in the actual game and Sprite Studio, retaining bat behavior and excluding bees from ordinary wilderness compositions. 321/321 focused headless, 329/329 actual Compatibility graphical checks, existing bat 317/317 and complete bestiary 341/341 headless (before other agents' added variants).
+
+Affected: abbey4/{abbey,bat_swarm,enemy_kind,enemy_studio_rig,sprite_test_area}.gd, abbey4/expedition/corpse_loot.gd, abbey4/art/{bee_swarm_turn*,enemy_shadow_voxels.res}, abbey4/tools/{bake_bee_swarm,bee_swarm_test,bestiary_integration_test,enemy_shadow_voxel_test}.gd, asset_sources/enemy_shadows/{bestiary_manifest.json,creature_tiles/bee_swarm.*}, documentation/{enemies,update-log}.md.
+
+## 2026-12-24T23:48:31+01:00
+
+Added all 108 native worn gem amulets (27 exact sampled polished stone pigments in each bronze, silver, gold and bare cord mounting) to the existing modular player chest. One core texel and a four-texel shaded setting follow the animated torso; direct profiles narrow to an edge, back poses hide it, and armor, hands and cape/cowl depth follow the established cross rule. Multiple worn renderable necklaces select the highest catalog value independent of accessory order, preserving cross-only results and all inventory art, prices and rules. Cassock decoration is replaced rather than duplicated. Compact fall/throw plates clip to the body, while skeleton assembly keeps its canonical cached part. Headless final 2,843/2,843 checks, original jewelry 1,832/1,832; Mesa Compatibility actual dungeon and noon wilderness 2,853/2,853 before the eight final independent skeleton cache assertions. Reviewed finished actual close gameplay views and matching native poses. No shader or inventory save-format changes.
+
+Affected paths: abbey4/{jewelry_art,wardrobe}.gd, abbey4/tools/gem_pendant_test.gd, documentation/{jewelry,update-log}.md.
+
+## 2026-12-24T23:49:00+01:00
+
+Add versioned rare wild beehives attached to standing and fallen tree pigment, with model-native wax shading and solar projection; accurate native weapon trace contact, one hostile bee cloud and one honeycomb reward on a successful break. Hive records preserve host geometry, reserve the enemy cap, and persist the broken flag, spawned actor and loot through the encounter save. Honeycomb participates in normal stackable inventory and item icon rendering. Tests and final captures follow.
+
+Affected paths: abbey4/expedition/{wilderness_hives,wilderness_layout,wilderness_floor,expedition}.gd, abbey4/{equipment_data,item_icons}.gd, documentation/{equipment,playable-demo,update-log}.md, tools/test_inventory.json.
+
+## 2026-12-24T23:46:06+01:00
+
+Added native dark-grey, black and white Giant Rat pigments with original flesh/eyes and exact shared geometry, alpha, material, palette, hit masks and shadows. Detached Studio and Enemy Spawner load every coat. Versioned rat swarms roll individual coats at 50/30/15/5; wolf packs choose one dominant coat on the same hierarchy with a single different animal in one quarter of packs. Selection uses a separate RNG, keeping old active v2 seeds, HP, identity and scenery stable. Focused 17/17 headless and 18/18 graphical Mesa, actual unobscured mixed-swarm capture inspected; full bestiary 379/379 headless; 46,032 rat rolls and 2,982 wolf packs sampled.
+
+Affected paths: abbey4/art/giant_rat_{grey,black,white}_turn*, abbey4/{enemy_kind,enemy_studio_rig}.gd, abbey4/expedition/wildlife_pool.gd, abbey4/tools/{bake_bestiary_previews,rat_coats_test}.gd, asset_sources/beasts/{README.md,rat_coats.py}, documentation/{enemies,update-log}.md.
+
+## 2026-12-24T23:45:00+01:00
+
+Version fresh wilderness encounters for grain cargo scenery and weighted pack coat rolls. Keep the 21 original version-three scenery choices exact for previously saved encounters; new encounters can roll grain piles, hay wagons and grain wagons, with cargo biased toward roads. Placement uses existing physical radii, capped six scenery records, and preserves each approach corridor. Expanded terrain test to cover the new asset registry, original placement version, all cargo variants in naturally generated road fixtures and production placement/shadows/save-resume.
+
+Affected paths: abbey4/expedition/{expedition,wilderness_layout}.gd, abbey4/tools/{wilderness_props_test,test_inventory.json}, documentation/{playable-demo,update-log}.md.
+
+## 2026-12-24T22:29:30+01:00
+
+Added low, solid wilderness scenery to newly generated combat encounters: ten fallen tree species with hollow, torn ends and broken branches (eight headings each), intact and wrecked open ladder wagons (eight headings each), five irregular stumps and four large boulders. Native pigment/material atlases retain the existing pixel pitch; editable Blender sources and deterministic bakes preserve the 105 unique views. Seeded placement protects the original enemy and horse approach corridors and does not change legacy saved encounter geometry. Oriented collision capsules and the existing navigation solver use the physical ground footprints. Real sampled model surfaces feed the existing unioned sun shadow layer, while bounded night boxes append to the existing analytic table without changing its original bytes. Focused Godot checks 70/70 headless and 79/79 graphical (before three additional night-owner binding assertions); 108 versioned layouts sampled. Existing wilderness 100/100 headless, 106/106 graphical without optional preview captures, wildlife 39/39 and overnight 30/30. Reviewed the rendered forest, road and plains captures at the actual game pixel pitch. No shader changes.
+
+Affected paths: abbey4/art/wilderness_props/, asset_sources/{fallen_trees,wilderness_wagons,wilderness_stumps_boulders}/, abbey4/expedition/{expedition,wilderness_floor,wilderness_layout,wilderness_props}.gd, abbey4/tools/{wilderness_props_test,wilderness_encounter_test}.gd, tools/test_inventory.json, documentation/{lighting,playable-demo,testing,update-log}.md.
+
+## 2026-12-24T22:25:09+01:00
+
+Authored five irregular tree stumps and four larger boulders as native orthographic physical meshes, with palette-reduced color and matching height/normal material maps, anchored footprint capsules and actual surface shadow samples. The editable Blender source, deterministic generator and nine-asset connected-silhouette/alpha/sample audit accompany the assets. Runtime integration and in-game validation are separate.
+
+Affected paths: abbey4/art/wilderness_props/{stump_*,boulder_*}, asset_sources/wilderness_stumps_boulders/, documentation/update-log.md.
+
+## 2026-12-24T22:16:35+01:00
+
+Final combined wilderness and venom gauntlet verified at Godot 4.8 headless and actual Mesa Compatibility. Wildlife pool 39/39 headless, 44/44 graphical over 2,880 seed/terrain/heading combinations (12-rat maximum and preserved terrain counts); full wilderness 100/100 headless, 116/116 graphical, including 18,375/18,375 fully shaded tree-core cells, 53,230/53,230 correctly sunlit clear cells and exact real return/loot/re-entry. Snake venom and bubbles 28/28 headless, 32/32 graphical; original pigment restored exactly when inactive and material buffer unchanged. Prior poison flask 27/27, burn/tactics 305/305, overnight 30/30, bandit 98/98 and corrected parked horse 396/396. Independent live-physics review found all 12 rats move and attack with zero invalid positions; mixed bandits/dogs and wolves also clear. Final captures show natural irregular groups rather than ranks. 183 discovered tests, 176 headless-capable / seven graphical-only and 53 graphical registrations. Editor import clean; public/Windows verification is separate and not claimed. Existing dungeon tables and the older active encounter generation remain unaltered.
+
+Affected paths: documentation/testing.md, documentation/update-log.md.
+
+## 2026-12-24T22:13:52+01:00
+
+Version new wilderness composition: seed-local saved random difficulty chooses one bear/dragon, two to five medium opponents (wolves, boars, snakes, poor bandits or brigands with dogs), or a larger group of weak rats, feral dogs/toads or bat clouds, at most twelve live actors. Terrain weights plausible themes, deterministic irregular footprint packing reserves every entry approach/foe location before scenery placement, bandit grade cap zero and encounter-local lower HP; no edits to dungeon distribution, previous active encounter version or existing loot economy. 2,880 generated seed/terrain/heading cases and 39/39 focused headless, initial 44/44 actual graphical, independent production AI stress all 12 rats move/strike with no obstructed positions; 100/100 legacy wilderness headless and 98/98 bandit plus 30/30 overnight integration. Expanded tree shadow fixture now parks unrelated pack sprites (exact 53,230/53,230 clear pixels; all core and root links still exact); actual retreat regression chooses a clear interior site out of loot priority range. Final combined graphical rerun follows.
+
+Affected paths: abbey4/expedition/{wildlife_pool,wilderness_layout,expedition,floor,corpse_loot}.gd, abbey4/{abbey,bandit_enemy}.gd, tools/{wildlife_pool_test,wilderness_encounter_test,overnight_integration_test}.gd, tools/test_inventory.json, documentation/{enemies,playable-demo,update-log}.md.
+
+## 2026-12-24T22:11:26+01:00
+
+Added rising native green bubbles above exact poison liquid pixels and poisoned actors. Four snake species can now introduce player venom on genuine unblocked hits; protection is based on functional worn layers (100% unarmored, 5.2% normal plate and helmet). Six one-second raw pulses preserve original poison timings, save/resume, God Mode and rest; native pigment preserves materials and non-poison appearance. Focused snake venom audit 28/28 headless and 32/32 actual Mesa Compatibility; prior poison flask 27/27, burn/tactics 305/305, bestiary integration 325/325 headless.
+
+Affected paths: abbey4/{abbey,painting,poison_status,poison_visuals}.gd, crest.gdshaderinc, expedition/{expedition,floor}.gd, tools/{snake_poison_test.gd,test_inventory.json}; documentation/combat.md, combustion-and-tactics.md, update-log.md.
+
+## 2026-12-24T22:09:10+01:00
+
+Correct one historical Windows CI fixture that still expected mounted horse poses to have no texture after the approved coat support. Assert the original brown mounted Art.COLOR and Art.FORE, exact east-facing idle frame/side, rider offset (-2,-18) and exact stirrup points (3,-2)/(3,-9) rather than the obsolete missing-field assumption. Focused parked horse audit 396/396 headless; no production artwork, horse behavior, or cache changes. Full Windows verification remains separate.
+
+Affected paths: abbey4/tools/horse_grazing_test.gd; documentation/update-log.md.
+
+## 2026-12-24T21:57:45+01:00
+
+Integrated final wildlife/poison gauntlet. Combined canonical shadow atlas is 858 frames with 404 unrelated prior tiles byte-identical; existing species indices unchanged. Godot 4.8 editor import clean, integrated bestiary 325/325 headless and 359/359 Mesa Compatibility, actual spawner 79/79 headless and graphical (25 entries), Studio palette 153/153, shadow binding 33/33. Wolf pack 20/20 headless and 21/21 graphical; Poison Flask 27/27 and 31/31; bear 57/57 and 61/61; king cobra 23/23 and 26/26; folded dragons 249/249 and 345/345; snakes 114/114 and 67/67 scoped real renderer, woodland 51/51; existing throwables 44/44 and burn/tactics 305/305 headless. Six independent pre/post normal/burn pigment/material/lit PNGs byte-identical. Studio regression now tests zero visible membrane in idle and positive material-specific recoloring in full strike, preserving exact coverage/relief. All new creature IDs available in the existing debug spawner and Studio; ordinary encounter tables unchanged. 181 discovered checks, 174 headless-capable / seven graphical-only, 51 graphical registrations. Local Windows and remote CI not rerun by this cloud work.
+
+Affected paths: abbey4/art/enemy_shadow_voxels.res, abbey4/tools/bake_snake_masks.gd, entity_studio_test.gd, test_inventory.json; documentation/testing.md, lighting.md, update-log.md; asset_sources/enemy_shadows/README.md.
+
+## 2026-12-24T21:55:13+01:00
+
+Both dragon species now gather wing fingers close to the torso and conceal the membrane in zero-area pleats. Drake has zero exposed membrane tags in every resting/action endpoint cell; the archived two-headed fan morph asserts all 80 membrane triangles are degenerate at fold one. Both retain identical fully open attacks (80 Amphisbaena directional cells and sampled full-flare Drake cells). Same-GPU paired old/new render preserved 1,136,372 approved Amphisbaena opaque texels outside changed geometry. Native atlas/material/mask coverage and exact voxel sources rebaked; max/median projection error 0.90/0.61 and 1.61/0.63 texels respectively. Focused headless dragon wings 249/249 and Drake native atlas 0 failures. Production graphical render audit runs independently.
+
+Affected paths: abbey4/art/{amphisbaena,drake_turn}*, abbey4/tools/{bake_amphisbaena,shadow_archive_poses,extract_enemy_shadow_geometry,dragon_wings_test}.gd, asset_sources/workshop, asset_sources/enemy_shadows/creature_tiles, documentation/drake-assets.md, documentation/enemies.md, documentation/drake-native-preview.png.
+
+## 2026-12-24T21:54:02+01:00
+
+King Cobra final gameplay review: move the capture to the open central hall, with the player clear of the raised hood, and use the existing global-light control for a legible in-game reference. This changes only the test camera setup; no production renderer or gameplay changes. Repeated actual Mesa graphical run 26/26, full folded and both flared orientations visually reviewed.
+
+Affected paths: abbey4/tools/king_cobra_test.gd, documentation/update-log.md.
+
+## 2026-12-24T21:53:06+01:00
+
+Bear upright double attack: re-authored 12 native Strike poses with planted hind feet and separate descending right/left paw contacts at frame 5 and 9. New transparent headroom 96×96, pivot (48,70), retains all 288 non-strike native pigment/material/palette poses exactly in world coordinates and all 36 non-strike 3D occupancy tiles byte-identically. The real AI/Studio share a 0.70s wind, 0.65s second-paw gap, two 14-raw-damage contacts with normal guard/armor/i-frames, and interruptible grounded recovery; persisted queued contact survives floor re-entry. Local Godot headless 57/57, llvmpipe Compatibility graphical 61/61, woodland art 50/50. Shared atlas packing is integrated separately with the other creature revisions.
+
+Affected paths: abbey4/abbey.gd, painting.gd, enemy_kind.gd, enemy_studio_rig.gd, sprite_test_area.gd, expedition/floor.gd, art/bear_turn*, tools/bear_double_attack_test.gd, woodland_beast_art_test.gd, test_inventory.json; asset_sources/woodland_beasts/; documentation/enemies.md.
+
+## 2026-12-24T21:52:50+01:00
+
+Independent wolf-pack gauntlet review: cache legal ring waypoints for 0.20 seconds, align finite wolf-only alert sharing with local pack radius, reject a dead common target and preserve the last bite interval through a temporary singleton split. Independent split/reform falsifier preserves the exact original deadline. Final focused headless 20/20: four distinct attackers in six seconds, no overlapping windups, terrain clearance, real shield contact, actual seeded-floor alerts, split/reform, dead and stunned lead handling. Register pack and king cobra graphics audits and appended cobra shadow metadata; combined global atlas to be packed with all final geometry.
+
+Affected paths: abbey4/wolf_pack.gd, abbey4/expedition/floor.gd, abbey4/tools/wolf_pack_test.gd, abbey4/tools/test_inventory.json, asset_sources/enemy_shadows/bestiary_manifest.json, documentation/enemies.md.
+
+## 2026-12-24T21:51:50+01:00
+
+King Cobra native variant: expand the actual cervical rings into a distinct hood during the shared upright bite (6.45→17.98→6.45 native texels), retain the revised long ground-hugging tail and unchanged contact timeline; add muted patterned scales, all eight headings, registered color/normal/palette, exact hit mask, and native idle thumbnail. Independent creature/Studio identity uses ordinary bite damage and existing save registration; ordinary natural spawn tables unchanged. 400-frame bake, exact lossless packing; zero detached texels. Focused test passed 23/23 headless, 26/26 real Mesa OpenGL, including actual windup/contact, Studio action and exact flared shadow binding. New 50 canonical shadow tiles verified append locally with all 808 existing tiles identical; combined runtime atlas integrated separately.
+
+Affected paths: abbey4/art/king_cobra_turn*, abbey4/enemy_kind.gd, abbey4/enemy_studio_rig.gd, abbey4/tools/king_cobra_test.gd*, asset_sources/snakes/{bake_cobra.py,KING_COBRA.md,king_cobra*,audit_king_cobra.json}, asset_sources/enemy_shadows/creature_tiles/king_cobra.*, documentation/enemies.md, documentation/update-log.md.
+
+## 2026-12-24T21:51:48+01:00
+
+Added the collectible and throwable Poison Flask with native green equipment/held/airborne art, existing R/HUD/stack/spawner and saved projectile route. Green liquid uses exact deterministic water puddle shapes, shadowed/reflected material, wet footsteps and wall-clipped contact, with up to eight persistent splash records. Enemy-only poison refreshes a six-second clock, ticks once per second at 0.20 monster HP or 3 human-scale HP without armor/guard wear, retains exact pulse phase, coexists with burning, and uses the existing death/loot hook. Green silhouette tint changes pigment only, preserving all paired material pixels and inactive actor/background pigment. Real Game Demo save/re-entry passed; final Godot 4.8 headless 27/27 and llvmpipe Compatibility graphical 31/31, existing throwables 44/44 and combustion/tactics 305/305 headless. Graphical capture verified actual grey wolf green tint with adjacent unaffected wolf and item HUD; Windows hardware verification remains separate.
+
+Affected paths: abbey4/abbey.gd, poison_status.gd, throwables.gd, equipment_data.gd, item_icons.gd, wardrobe.gd, ink.gdshader, painting.gd, expedition/floor.gd, tools/poison_flask_test.gd, tools/test_inventory.json; documentation/combat.md, equipment.md, combustion-and-tactics.md, update-log.md.
+
+## 2026-12-24T21:50:30+01:00
+
+Research-inspired wolf pack coordination: local shared pursuit target, safe ring and tangential approaches, alternating ordinary bite permissions with no overlapping committed windups, death/stun reallocation and finite expedition group alert. All four fur variants cooperate; dogs and lone wolves retain ordinary AI. Six simulated seconds began with a packed single-sided group, produced eight native windups among all four wolves, and maintained terrain clearance. Focused 18/18 headless on actual Godot 4.8, preliminary 15/15 graphical in Mesa Compatibility before adding seeded expedition assertions. No spawn distribution or global lighting change. Sources and game adaptation described in enemies.md.
+
+Affected paths: abbey4/wolf_pack.gd, abbey4/abbey.gd, abbey4/expedition/floor.gd, abbey4/tools/wolf_pack_test.gd; documentation/enemies.md.
+
+## 2026-12-24T21:50:25+01:00
+
+Lengthen the Giant, Two-Legged and Winged Snake posterior by approximately 40% centreline arc length using eighteen extra native model rings and longer independent slither waves. Preserve the body pivot, front reach, original neck rise, head/leg geometry and fully flared wing geometry. The winged model now geometrically tucks the membrane beneath folded spars following the upper flank; all closed Idle/Walk and first/final Strike views have zero visible membrane texels. Rebuild all 1,200 native color, material and categorical poses, exact trimmed cells and masks, compact spawner previews, editable sources and canonical shadow tiles. Original 4-unit shadow grid remains sufficient; shadow integration will pack the new matching tiles at their existing indices. Native audit passed 114/114 and lossless packed atlas checks passed for all three families.
+
+Affected paths: abbey4/art/{giant_snake,two_legged_snake,winged_snake}_turn*, abbey4/tools/snake_art_test.gd, asset_sources/snakes/, asset_sources/enemy_shadows/creature_tiles/{giant_snake,two_legged_snake,winged_snake}.*, documentation/enemies.md, documentation/update-log.md.
+
+## 2026-12-24T21:50:12+01:00
+
+Corrected the boar's downward-looking ivory wedges into continuous lower-canine hooks: mandible-attached, outward and forward at the root, rising and curling back above the muzzle. Updated the editable model and all 384 native directed poses, exact registered material/palette/weapon masks, compact Idle bank, source shadow geometry (same 48 frame count/index), and added scoped rebuild flags. A raster A/B changed 11,503 pigment pixels exclusively within the old/new ivory tusk masks; all other body pixels were identical. The scoped shadow repack checked all 760 unrelated caster tiles byte-for-byte. The new imported art check requires two continuously visible ivory shapes spanning at least five native rows in all 304 upright poses. Final headless woodland art 51/51 and actual integrated bestiary headless 307/307; graphical audit runs separately.
+
+Affected paths: asset_sources/woodland_beasts/Boar.blend, bake.py, README.md, boar source sheets/audit/shadow bytes; abbey4/art/boar_turn*; tools/bake_enemy_masks.gd, bake_bestiary_previews.gd and woodland_beast_art_test.gd.
+
 ## 2026-12-24T17:43:29+01:00
 
 Correct the frozen wardrobe regression for the already accepted south-facing shoulder geometry correction from 21eeab28f7ddb5fa0bf0f810da3f9ea7cf066b84. Clean 012ea2d reproduced twelve failures, exactly six south poses in both shading treatments; temporarily disabling only the south pauldron mirror and one axilla texel restored all 491 original checks. Preserve the original frozen A/B fixture unchanged, and add an exact supplementary six-row south-only fixture with pose identity checks, preserved crest digests and recorded provenance. Final 498/498 headless; no production art, geometry, material, cache or gameplay changes.

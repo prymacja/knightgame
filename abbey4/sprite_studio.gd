@@ -11,6 +11,7 @@ const FemaleRig = preload("res://female_studio_rig.gd")
 const ElderlyRig = preload("res://elderly_studio_rig.gd")
 const HorseRig=preload("res://horse_studio_rig.gd")
 const EnemyRig=preload("res://enemy_studio_rig.gd")
+const ToadTongue=preload("res://toad_tongue.gd")
 const Bandits=preload("res://bandit_enemy.gd")
 const HabitArt=preload("res://garment_art.gd")
 const Gear = preload("res://equipment_data.gd")
@@ -603,7 +604,14 @@ func _process(dt: float) -> void:
 		var max_foot:=float(preview_stage.size.y-enemy_model.extent.end.y*zoom-8)
 		var safe_foot:=clampf(281.,minf(min_foot,max_foot),maxf(min_foot,max_foot))
 		image.position=Vector2(preview_stage.size.x*.5,safe_foot)-enemy_model.anchor*zoom
-		if changed:_update_preview_image(enemy_model.fine_pixels())
+		if body_type=="giant_toad" and clip=="Strike":
+			image.position=Vector2(preview_stage.size.x*.5,safe_foot)-Vector2(ToadTongue.PREVIEW_ANCHOR)*zoom
+			if changed:
+				var base:=Color(EnemyRig.default_palette("giant_toad").Underside)
+				var tint:=Color.from_string(str(enemy_model.look.palette.get("Underside",base.to_html(false))),base)
+				var recolor:=func(c:Color)->Color:return EnemyRig.shifted(c,base,tint) if tint!=base else c
+				_update_preview_image(ToadTongue.preview_sprite(enemy_model.fine_pixels(),enemy_model.anchor,frame,heading,recolor))
+		elif changed:_update_preview_image(enemy_model.fine_pixels())
 	elif body_type=="horse":
 		# Horse atlas has native 2-world-unit pixels rather than the
 		# Wardrobe's double-density crest page. Match the same visible pitch.

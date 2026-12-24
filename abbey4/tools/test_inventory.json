@@ -85,6 +85,43 @@
       ]
     },
     {
+      "script": "wildlife_pool_test.gd", "gpu_only": false,
+      "reason": "Seeded wildlife-only themed compositions, clear group spawns, actual World Map entry and partial save/resume.",
+      "args": [], "expected": ["Wildlife pool audit: 44 checks, 0 failures"], "timeout_seconds": 300
+    },
+    {
+      "script": "gem_pendant_test.gd", "gpu_only": false,
+      "reason": "All worn gem mounts, body/armor layering and real game captures.",
+      "args": [], "expected": ["Gem pendant audit:", "0 failures"], "timeout_seconds": 300
+    },
+    {
+      "script": "toad_tongue_test.gd", "gpu_only": false,
+      "reason": "Native tongue extension, actual contact, dodging, cover and Studio.",
+      "args": [], "expected": ["Toad tongue audit:", "0 failures"], "timeout_seconds": 300
+    },
+    {
+      "script": "bee_swarm_test.gd", "gpu_only": false,
+      "reason": "Native bee swarm cloud, combat, materials, actual render.",
+      "args": [], "expected": ["Bee swarm audit:", "0 failures"], "timeout_seconds": 300
+    },
+    {
+      "script": "rat_coats_test.gd", "gpu_only": false,
+      "reason": "Weighted independent rat coats, dominant wolf pack coats, palette and material identity, actual encounter recreation.",
+      "args": [], "expected": ["Rat coat audit: 18 checks, 0 failures"], "timeout_seconds": 300
+    },
+    {
+      "script": "wilderness_hives_test.gd", "gpu_only": false,
+      "reason": "Rare attached hives, native weapon trace, bee release, exact loot/save and removed model shadow.",
+      "args": [], "expected": ["Wilderness hive audit:", "0 failures"], "timeout_seconds": 300
+    },
+    {
+      "script": "wilderness_props_test.gd",
+      "gpu_only": false,
+      "reason": "All native model views, deterministic versioned placements, collision and real pigmented solar-shadow registration.",
+      "args": [], "expected": ["PASS Complete native prop views", "production shadow aligned", "Wilderness props audit:", "0 failures"],
+      "timeout_seconds": 300
+    },
+    {
       "script": "wilderness_encounter_test.gd",
       "gpu_only": false,
       "reason": "Dual-mode encounter audit; software rendering of multiple scenes and native solar shadow union/terrain pixels requires extra bounded time.",
@@ -291,6 +328,16 @@
       "args": ["--preview"], "expected": ["Stamina fatigue audit: 373 checks, failures 0"], "timeout_seconds": 300
     },
     {
+      "script": "poison_flask_test.gd", "gpu_only": false,
+      "reason": "Real poison throw, water-equivalent clipped materials, enemy-only raw damage, native green actor pigment and exact expedition save/re-entry.",
+      "args": [], "expected": ["Poison Flask audit: 31 checks, 0 failures"], "timeout_seconds": 300
+    },
+    {
+      "script": "snake_poison_test.gd", "gpu_only": false,
+      "reason": "Actual four snake bites, armor-aware chance, guard/God Mode, six raw venom pulses, native bubbles/material identity, expedition persistence and rest.",
+      "args": [], "expected": ["Snake venom audit: 32 checks, 0 failures"], "timeout_seconds": 300
+    },
+    {
       "script": "throwables_test.gd", "gpu_only": false,
       "reason": "Actual remappable input, inventory order, handed native throws, clipped pools, lighting, burn and save/re-entry.",
       "args": [], "expected": ["Throwable audit 66 checks, 0 failures"], "timeout_seconds": 300
@@ -301,14 +348,29 @@
       "args": [], "expected": ["Darkness navigation audit: 29 checks, failures 0"], "timeout_seconds": 300
     },
     {
+      "script": "wolf_pack_test.gd", "gpu_only": false,
+      "reason": "Real wolf group pursuit, non-stacked bites, finite alert sharing, death/stun reallocation and shield contact.",
+      "args": [], "expected": ["Wolf pack audit: 21 checks, 0 failures"], "timeout_seconds": 300
+    },
+    {
+      "script": "king_cobra_test.gd", "gpu_only": false,
+      "reason": "Native cervical hood geometry, actual strike/contact, material and canonical shadow pose.",
+      "args": [], "expected": ["King cobra audit: 26 checks, 0 failures"], "timeout_seconds": 300
+    },
+    {
+      "script": "bear_double_attack_test.gd", "gpu_only": false,
+      "reason": "Actual rearing bear two-paw native contacts, independent guard and damage, floor re-entry, Studio, and graphical captures.",
+      "args": [], "expected": ["Bear double attack audit: 61 checks, 0 failures"], "timeout_seconds": 300
+    },
+    {
       "script": "bestiary_integration_test.gd", "gpu_only": false,
       "reason": "Actual native bestiary contact, guard, sword death, palette variants, toad landing, Studio, twelve geometry slots and real gameplay captures.",
-      "args": [], "expected": ["Bestiary integration audit: 341 checks, 0 failures"], "timeout_seconds": 420
+      "args": [], "expected": ["Bestiary integration audit:", "0 failures"], "timeout_seconds": 420
     },
     {
       "script": "dragon_wings_test.gd", "gpu_only": false,
       "reason": "Actual folded and flared dragon poses through native eight-direction attack and exact shadow registration.",
-      "args": [], "expected": ["Dragon wings test: 344 checks, failures 0"], "timeout_seconds": 300
+      "args": [], "expected": ["Dragon wings test: 345 checks, failures 0"], "timeout_seconds": 300
     },
     {
       "script": "bat_swarm_test.gd", "gpu_only": false,
@@ -317,8 +379,8 @@
     },
     {
       "script": "enemy_spawner_test.gd", "gpu_only": false,
-      "reason": "Real scrollable native turntables, all 24 IDs clicked on both demos, capped slots and saved identities.",
-      "args": ["--navigation-captures"], "expected": ["Enemy spawner audit: 73 checks; failures 0"], "timeout_seconds": 420
+      "reason": "Real scrollable native turntables, all registered IDs clicked on both demos, capped slots and saved identities.",
+      "args": ["--navigation-captures"], "expected": ["Enemy spawner audit:", "failures 0"], "timeout_seconds": 420
     },
     {
       "script": "dungeon_camp_test.gd", "gpu_only": false,

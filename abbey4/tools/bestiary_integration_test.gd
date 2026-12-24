@@ -158,7 +158,7 @@ func run()->void:
 		d.mode="idle";d.cooldown=0.
 		game.enemies.append(d)
 		game.guard=false;game.hp=100;game.invulnerable=0.;game.impulse=Vector2.ZERO
-		if id=="bat_swarm":
+		if Kind.loose_swarm(id):
 			d.pos=game.player+Vector2(6,0)
 			var expected:=roundi(float(profile.damage)*game.inventory.damage_multiplier())
 			game._devil(d,1./60.)
@@ -190,7 +190,7 @@ func run()->void:
 		d.pos=contact;d.strike=d.pos.direction_to(game.player)
 		game.direction=game.player.direction_to(d.pos)
 		var shield_distance:float=game._contact_distance(game.direction,d.radius)
-		if id=="bat_swarm":
+		if Kind.loose_swarm(id):
 			var rim:Vector2=clear_place(shield_distance-1.,d.radius)
 			if rim.is_finite():d.pos=rim;game.direction=game.player.direction_to(d.pos)
 			d.mode="walk";d.cooldown=0.;d.timer=0.
@@ -199,7 +199,7 @@ func run()->void:
 		check(shield_distance>0. and game.hp==100 and game.barrier<guard_before,id+" real shield front contact, no HP loss")
 		game.guard=false
 		game.inventory.body.left_arm="";game.inventory.body.right_arm=""
-		if id!="bat_swarm":
+		if not Kind.loose_swarm(id):
 			game.inventory.body.left_arm="shield";game.inventory.body.right_arm="sword"
 			game.inventory.set_condition("shield",1.,false)
 			game.guard=true;game.hp=100;game.invulnerable=0.
@@ -226,7 +226,7 @@ func run()->void:
 		var model:Dictionary=models.get(Kind.family(id),{})
 		var pose:Dictionary=game.painting.enemy_shadow_pose(d)
 		check(not model.is_empty() and not pose.is_empty() and slots[0]==int(model.first)+int(pose.frame)+1,id+" exact model-derived active shadow pose")
-		check(int(game.light.get_shader_parameter("actor_shadow_soft_mask"))==(1 if id=="bat_swarm" else 0),id+" only loose cloud uses fractional shadow")
+		check(int(game.light.get_shader_parameter("actor_shadow_soft_mask"))==(1 if Kind.loose_swarm(id) else 0),id+" only loose cloud uses fractional shadow")
 		var far:Vector2=clear_place(112.,d.radius)
 		if far.is_finite():
 			d.pos=far;d.mode="idle";d.cooldown=10.;d.velocity=Vector2.ZERO;d.hit_stun=0.;d.repath=0.
@@ -301,7 +301,7 @@ func run()->void:
 			d.pos=at;d.strike=d.pos.direction_to(game.player);d.mode="idle"
 			game.enemies.append(d)
 			await capture("bestiary-"+id+"-idle.png")
-			if id=="bat_swarm":
+			if Kind.loose_swarm(id):
 				d.pos=game.player+Vector2(5,1);d.mode="walk";d.stride=.7
 				await capture("bestiary-bat_swarm-envelop.png")
 			if id=="giant_toad":
@@ -310,7 +310,7 @@ func run()->void:
 			if id in ["giant_snake","two_legged_snake","winged_snake"]:
 				d.mode="wind";d.timer=float(Kind.profile(id).wind)*.38
 				await capture("bestiary-"+id+"-raised.png")
-			if id!="bat_swarm":
+			if not Kind.loose_swarm(id):
 				d.mode="wind";d.timer=float(Kind.profile(id).wind)*.07
 				await capture("bestiary-"+id+"-strike.png")
 	print("Bestiary integration audit: ",checks," checks, ",failures," failures")

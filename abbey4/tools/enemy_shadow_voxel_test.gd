@@ -116,12 +116,12 @@ void fragment() {
 			ids=[0,strike.x+floori(strike.y*float(Kind.profile(kind).contact_phase))]
 			span=128. if kind not in ["bear","boar"] else 192.
 		mat.set_shader_parameter("proof_span",span)
-		mat.set_shader_parameter("actor_shadow_soft_mask",1 if kind=="bat_swarm" else 0)
+		mat.set_shader_parameter("actor_shadow_soft_mask",1 if Kind.loose_swarm(kind) else 0)
 		var mask_hashes:Array[int]=[]
 		for frame:int in ids:
 			var box:Array=model.bounds[frame]
 			var pose=int(model.first)+frame+1
-			for turn:int in ([0] if kind=="bat_swarm" else [0,2]):
+			for turn:int in ([0] if Kind.loose_swarm(kind) else [0,2]):
 				var f=Vector2.from_angle(turn*TAU/8.)
 				var bodies=PackedVector4Array([Vector4(0,0,maxf(absf(box[0]),absf(box[3])),maxf(absf(box[1]),absf(box[4])))])
 				var forms=PackedVector4Array([Vector4(f.x,f.y,box[2],box[5])])
@@ -144,7 +144,7 @@ void fragment() {
 						var target=(Vector2(x+.5,y+.5)/SIZE-Vector2(.5,.5))*span
 						var expect=cpu_hit(raw,im.get_width(),pose,Vector3(src.x,src.y,90),Vector3(target.x,target.y,0),f)
 						var shade:=img.get_pixel(x,y).r
-						var gpu:=shade<(.8 if kind=="bat_swarm" else .5)
+						var gpu:=shade<(.8 if Kind.loose_swarm(kind) else .5)
 						# Independently refine only disagreeing near-boundary
 						# dense samples to avoid missing thin grazing voxels.
 						if gpu!=expect:expect=cpu_hit(raw,im.get_width(),pose,Vector3(src.x,src.y,90),Vector3(target.x,target.y,0),f,16.)
@@ -158,12 +158,12 @@ void fragment() {
 						if expect: expected_dark+=1
 						if gpu: dark+=1
 						if gpu!=expect: mismatches+=1
-						if kind=="bat_swarm" and gpu and absf(shade-.62)>.02:mismatches+=1
+						if Kind.loose_swarm(kind) and gpu and absf(shade-.62)>.02:mismatches+=1
 				mask_hashes.append(hash(img.get_data()))
 				check(dark>5 and dark<SIZE*SIZE-5 and expected_dark>5,"%s %d/%d contains actual silhouette and open light"%[kind,frame,turn])
 				check(mismatches<=5,"%s %d/%d real GPU disagrees with dense CPU rays at %d pixels"%[kind,frame,turn,mismatches])
 				print(kind," pose ",frame," heading ",turn," dark ",dark,"/ CPU ",expected_dark," differences ",mismatches," native tangencies ",tangents)
-		if kind=="bat_swarm":
+		if Kind.loose_swarm(kind):
 			check(mask_hashes[0]!=mask_hashes[1],"Swarm scattered airborne shadow changes with individual bat poses")
 		else:
 			check(mask_hashes[0]!=mask_hashes[1] and mask_hashes[0]!=mask_hashes[2],kind+" shadow changes with real mesh yaw and animation")

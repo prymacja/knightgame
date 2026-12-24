@@ -1,0 +1,114 @@
+{
+  "asset": "wagon_hay",
+  "surface_samples": 29664,
+  "z_range": [
+    0.0,
+    28.5
+  ],
+  "poses": [
+    {
+      "heading": 0,
+      "alpha_pixels": 1761,
+      "components": [
+        1761
+      ],
+      "margin": [
+        34,
+        28,
+        17,
+        36
+      ]
+    },
+    {
+      "heading": 1,
+      "alpha_pixels": 1782,
+      "components": [
+        1782
+      ],
+      "margin": [
+        31,
+        18,
+        27,
+        27
+      ]
+    },
+    {
+      "heading": 2,
+      "alpha_pixels": 1463,
+      "components": [
+        1463
+      ],
+      "margin": [
+        41,
+        19,
+        41,
+        17
+      ]
+    },
+    {
+      "heading": 3,
+      "alpha_pixels": 1779,
+      "components": [
+        1779
+      ],
+      "margin": [
+        27,
+        18,
+        31,
+        27
+      ]
+    },
+    {
+      "heading": 4,
+      "alpha_pixels": 1758,
+      "components": [
+        1758
+      ],
+      "margin": [
+        17,
+        28,
+        34,
+        36
+      ]
+    },
+    {
+      "heading": 5,
+      "alpha_pixels": 1710,
+      "components": [
+        1710
+      ],
+      "margin": [
+        27,
+        18,
+        31,
+        29
+      ]
+    },
+    {
+      "heading": 6,
+      "alpha_pixels": 1379,
+      "components": [
+        1379
+      ],
+      "margin": [
+        41,
+        15,
+        41,
+        33
+      ]
+    },
+    {
+      "heading": 7,
+      "alpha_pixels": 1716,
+      "components": [
+        1716
+      ],
+      "margin": [
+        31,
+        18,
+        27,
+        29
+      ]
+    }
+  ]
+}

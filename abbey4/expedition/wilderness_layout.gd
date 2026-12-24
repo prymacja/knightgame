@@ -1,6 +1,9 @@
 extends RefCounted
 
 const Layout=preload("res://expedition/layout.gd")
+const Wildlife=preload("res://expedition/wildlife_pool.gd")
+const Scenery=preload("res://expedition/wilderness_props.gd")
+const Hives=preload("res://expedition/wilderness_hives.gd")
 const BOUNDS:=Rect2(240,-260,1152,712)
 const CLEAR_CORRIDOR:=44.
 const TREE_RADII:=[7.,10.,7.,13.,10.,10.,12.,8.,9.,12.]
@@ -31,7 +34,14 @@ static func generate(encounter:Dictionary)->Dictionary:
 	if sprite=="bandit":
 		result.enemies[0].bandit_seed=hash(Vector2i(seed_value,0x626e64))
 		result.enemies[0].bandit_depth=0
-	# Keep a navigable direct strip from the retreat point to the foe.
+	var reserved:Array=[]
+	if encounter.get("wildlife_pool_v2",false):
+		var roster:=Wildlife.generate(seed_value,terrain,str(encounter.get("difficulty","")),bool(encounter.get("wildlife_coats_v3",false)))
+		result.encounter_difficulty=roster.difficulty
+		result.encounter_theme=roster.theme
+		result.enemies=Wildlife.place(roster,foe_at,axis,seed_value)
+		reserved=result.enemies
+	# Keep a navigable direct strip from the retreat point to each foe.
 	# Every obstacle is still a real obstacle off that strip.
 	var used:Array[Vector3]=[]
 	var target:=18 if terrain=="forest" else (10 if terrain=="road" else 4)
@@ -40,7 +50,7 @@ static func generate(encounter:Dictionary)->Dictionary:
 		var point:=_point(rng)
 		var species:=rng.randi_range(0,TREE_RADII.size()-1)
 		var radius:float=TREE_RADII[species]
-		if not _safe(point,radius,entry,foe_at,used,64.,axis,terrain): continue
+		if not _safe(point,radius,entry,foe_at,used,64.,axis,terrain,reserved): continue
 		result.trees.append({"position":point,"species":species,"radius":radius})
 		used.append(Vector3(point.x,point.y,radius))
 	# A cut trunk supplies a distinctly low woodland obstacle; its root
@@ -48,7 +58,7 @@ static func generate(encounter:Dictionary)->Dictionary:
 	if terrain in ["forest","road"]:
 		for attempt in 180:
 			var point:=_point(rng)
-			if not _safe(point,STUMP_RADIUS,entry,foe_at,used,30.,axis,terrain): continue
+			if not _safe(point,STUMP_RADIUS,entry,foe_at,used,30.,axis,terrain,reserved): continue
 			result.trees.append({"position":point,"species":STUMP,"radius":STUMP_RADIUS})
 			used.append(Vector3(point.x,point.y,STUMP_RADIUS))
 			break
@@ -56,32 +66,96 @@ static func generate(encounter:Dictionary)->Dictionary:
 		if result.rocks.size()>=5: break
 		var point:=_point(rng)
 		var radius:=float(rng.randi_range(14,24))
-		if not _safe(point,radius,entry,foe_at,used,30.,axis,terrain): continue
+		if not _safe(point,radius,entry,foe_at,used,30.,axis,terrain,reserved): continue
 		var index:int=result.rocks.size()
 		result.rocks.append(Vector3(point.x,point.y,radius))
 		used.append(Vector3(point.x,point.y,radius))
 		if index<2:
 			result.breakables.append({"id":"wild_rubble_%d"%index,"position":point,"index":index})
 	# Scattered abandoned supplies are breakable, not an extra chest loot
-	# roll. The encounter reward belongs to the single hostile actor.
+	# roll. Each hostile actor retains their ordinary independent loot.
 	var supply_kind:="barrel" if terrain=="forest" else "crate"
 	for attempt in 100:
 		var point:=_point(rng)
-		if not _safe(point,22.,entry,foe_at,used,30.,axis,terrain): continue
+		if not _safe(point,22.,entry,foe_at,used,30.,axis,terrain,reserved): continue
 		var abandoned:=Layout._prop(supply_kind,rng.randi_range(0,7),point,"wild_"+supply_kind,{})
 		abandoned.loot_v2=true
 		result.props.append(abandoned)
+		if encounter.get("outdoor_props_v3",false):used.append(Vector3(point.x,point.y,22.))
 		break
+	if encounter.get("outdoor_props_v3",false):
+		result.scenery=_scenery(seed_value,terrain,axis,entry,foe_at,used,reserved,encounter.get("outdoor_props_v4",false))
+	if encounter.get("outdoor_hives_v1",false):result.hives=Hives.generate(result,seed_value)
 	return result
+
+# Seed-independent of existing tree/rock/supply streams: only new
+# encounter versions receive these extra static scenery records.
+static func _scenery(seed_value:int,terrain:String,axis:Vector2,entry:Vector2,foe_at:Vector2,used:Array[Vector3],reserved:Array,loaded:bool=false)->Array:
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=hash(Vector2i(seed_value,0x70726f70))
+	var families:Array=[]
+	match terrain:
+		"forest":
+			families=["fallen","stump","boulder"]
+			if rng.randf()<.70:families.push_front("fallen")
+			if rng.randf()<.45:families.append("stump")
+			if rng.randf()<.11:families.push_front("wagon")
+		"road":
+			families=["wagon","fallen","boulder","stump"]
+			if rng.randf()<.25:families.append("boulder")
+		_: # Open grassland: rocks dominate, occasional fallen wood/cart.
+			families=["boulder","boulder","stump"]
+			if rng.randf()<.50:families.push_front("fallen")
+			if rng.randf()<.35:families.push_front("wagon")
+	# Version 4 adds trade cargo without rerolling old active arenas.
+	if loaded:
+		var grain_chance:=.85 if terrain=="road" else (.30 if terrain=="plains" else .10)
+		if rng.randf()<grain_chance:
+			# Grain piles fit even where a long cart cannot. Prioritize road cargo.
+			families.insert(1,"grain")
+	var out:Array=[]
+	var already:Dictionary={}
+	for family:String in families:
+		if out.size()>=Scenery.MAX_SCENERY:break
+		var candidates:Array=Scenery.names(family)
+		if family=="wagon" and not loaded:candidates=candidates.filter(func(id):return id in ["wagon","wagon_ruined"])
+		var options:Array=candidates.filter(func(id):return not already.has(id))
+		if options.is_empty():options=candidates
+		if options.is_empty():continue
+		var id:String=options[rng.randi_range(0,options.size()-1)]
+		var asset:=Scenery.meta(id)
+		var cover:float=asset.radius
+		var heading:=rng.randi_range(0,int(asset.directions)-1)
+		var best:=Vector2.INF
+		var rank:=INF
+		var count:=0
+		# Favor visible peripheral scenery near the encounter center, but
+		# leave every seeded foe and the horse-width path to retreat clear.
+		for attempt in 420:
+			var point:=_point(rng)
+			if not BOUNDS.grow(-cover-16.).has_point(point) or not _safe(point,cover,entry,foe_at,used,30.,axis,terrain,reserved):continue
+			var score:=point.distance_squared_to(BOUNDS.get_center())
+			if score<rank:best=point;rank=score
+			count+=1
+			if count>=10:break
+		if not best.is_finite():continue
+		out.append({"kind":id,"heading":heading,"position":best,"id":"wild_scene_%d"%out.size()})
+		already[id]=true
+		used.append(Vector3(best.x,best.y,cover))
+	return out
 
 static func _point(rng:RandomNumberGenerator)->Vector2:
 	return Vector2(rng.randf_range(BOUNDS.position.x+20.,BOUNDS.end.x-20.),
 		rng.randf_range(BOUNDS.position.y+20.,BOUNDS.end.y-20.)).snapped(Vector2(2,2))
 
 static func _safe(at:Vector2,radius:float,entry:Vector2,enemy:Vector2,used:Array[Vector3],
-		spacing:float,axis:Vector2,terrain:String)->bool:
+		spacing:float,axis:Vector2,terrain:String,reserved:Array=[])->bool:
 	if at.distance_to(entry)<radius+65. or at.distance_to(enemy)<radius+65.: return false
 	if Geometry2D.get_closest_point_to_segment(at,entry,enemy).distance_to(at)<radius+CLEAR_CORRIDOR: return false
+	for foe:Dictionary in reserved:
+		var clearance:=Wildlife.radius(foe.sprite)
+		if at.distance_to(foe.position)<radius+clearance+32.:return false
+		if Geometry2D.get_closest_point_to_segment(at,entry,foe.position).distance_to(at)<radius+CLEAR_CORRIDOR:return false
 	if terrain=="road" and absf((at-BOUNDS.get_center()).cross(axis))<radius+58.: return false
 	for obstacle:Vector3 in used:
 		if at.distance_to(Vector2(obstacle.x,obstacle.y))<maxf(radius+obstacle.z+20.,spacing): return false

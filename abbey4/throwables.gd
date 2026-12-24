@@ -3,7 +3,7 @@ extends RefCounted
 ## are recreated from small numeric records; only those records are saved.
 const Burn=preload("res://burn_status.gd")
 const Weather=preload("res://weathering.gd")
-const IDs=["water_bottle","flame_flask"]
+const IDs=["water_bottle","flame_flask","poison_flask"]
 const DURATION:=.52
 const RELEASE:=.25
 const RANGE:=174.
@@ -17,6 +17,7 @@ const FADE_DITHER:=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5]
 static var faded_flame_textures:Dictionary={}
 const MAX_FIRE:=8
 const MAX_WATER:=24
+const MAX_POISON:=8
 const CELL:=2.
 var game
 var projectiles:Array=[]
@@ -119,6 +120,11 @@ func advance(dt:float)->void:
 			if game.follower_party!=null:
 				for a in game.follower_party.actors:
 					if a.alive() and contains(patch,a.pos):game.follower_party.ignite(a)
+		elif patch.id=="poison_flask":
+			# Same visible, clipped native liquid mask; do not poison the hero
+			# or companions from their own flask. Re-entry refreshes one status.
+			for foe in game.enemies:
+				if foe.hp>0. and contains(patch,foe.pos):game.poison_enemy(foe)
 
 
 static func entry_fraction(a:Vector2,b:Vector2,box:Rect2)->float:
@@ -142,7 +148,7 @@ func first_wall(a:Vector2,b:Vector2)->Vector2:
 
 func _shatter(id:String,center:Vector2)->void:
 	var patch:Dictionary={"id":id,"position":center,"remaining":FIRE_TIME if id=="flame_flask" else 0.,"seed":hash([center,game.clock,id,zones.size()])}
-	var limit:=MAX_FIRE if id=="flame_flask" else MAX_WATER
+	var limit:=MAX_FIRE if id=="flame_flask" else (MAX_POISON if id=="poison_flask" else MAX_WATER)
 	var same:=zones.filter(func(z):return z.id==id)
 	if same.size()>=limit:
 		images.erase(same[0].seed);zones.erase(same[0])
@@ -209,6 +215,10 @@ func _paint_water(patch:Dictionary,pigment:Image,material:Image,top:Vector2,near
 				if shine.has_point(p):
 					ink=Color("4c6059")
 					reflection=Color(.02,.72,1.)
+				if patch.id=="poison_flask":
+					# Preserve wet depth/tilt and every water row; only liquid pigment changes.
+					ink=Color("76935a") if x==0 else Color("344d26")
+					if shine.has_point(p):ink=Color("658344")
 				pigment.set_pixelv(at,ink)
 				# The exact same depth and ripple tilt encoded by ordinary
 				# paving puddles; the live buffer stores depth in red and a
@@ -305,7 +315,7 @@ func contains(patch:Dictionary,p:Vector2)->bool:
 
 func water_at(p:Vector2)->bool:
 	for patch:Dictionary in zones:
-		if patch.id=="water_bottle" and contains(patch,p):return true
+		if patch.id in ["water_bottle","poison_flask"] and contains(patch,p):return true
 	return false
 
 func draw_ground(canvas,view:Rect2)->void:
@@ -394,15 +404,17 @@ func draw_fire(canvas,view:Rect2)->void:
 			canvas.draw_texture_rect_region(tex,rect,region,Color(1.,1.,.12,opacity))
 			RenderingServer.canvas_item_add_texture_rect_region(canvas.surface_canvas,rect,tex.get_rid(),region,Color(.12,maxf(1./255.,opacity),Burn.MATERIAL_TAG))
 		_fire_particles(canvas,patch,data.sites,opacity)
-static func flask_pixels(fire:bool,lit:bool)->Image:
+static func flask_pixels(fire:bool,lit:bool,poison:=false)->Image:
 	var art:=Image.create_empty(7,9,false,Image.FORMAT_RGBA8)
 	var rows:=["...s...","..lms..","..lms..",".lMMms.","lMMmdms","lMmmdds","lMmmdds",".lmmms.","..sss.."]
 	var colors={"s":Color("45403b"),"l":Color("d4c7a6"),"M":Color("858b87") if not fire else Color("b08541"),"m":Color("446d79") if not fire else Color("965226"),"d":Color("293f4f") if not fire else Color("613424")}
+	if poison:
+		colors.M=Color("91a66c");colors.m=Color("507539");colors.d=Color("294724")
 	for y in rows.size():
 		for x in rows[y].length():
 			var k:String=rows[y][x]
 			if colors.has(k):art.set_pixel(x,y,colors[k])
-	if fire and lit:
+	if fire and lit and not poison:
 		art.set_pixel(3,0,Color("f7c96b"));art.set_pixel(4,1,Color("d47729"));art.set_pixel(3,1,Color("fff0ba"))
 	return art
 
@@ -416,14 +428,14 @@ func draw_projectiles(canvas,view:Rect2)->void:
 			var p:Vector2=impact.position+Vector2.from_angle(angle)*(4.+24.*t)
 			if not _mask_allows(impact.position,p):continue
 			var air:=Vector2.UP*(16.*4.*t*(1.-t))
-			var shade:=Color("e39845") if impact.id=="flame_flask" else Color("8ba3ad")
+			var shade:=Color("e39845") if impact.id=="flame_flask" else (Color("82a85c") if impact.id=="poison_flask" else Color("8ba3ad"))
 			shade.a=1.-t
 			canvas.draw_rect(Rect2((p+air).snapped(Vector2.ONE*CELL),Vector2.ONE*CELL),shade)
 	for shot:Dictionary in projectiles:
 		if not view.grow(80.).has_point(shot.position):continue
 		var id:String=shot.id
 		if not flight_art.has(id):
-			var image:=flask_pixels(id=="flame_flask",true)
+			var image:=flask_pixels(id=="flame_flask",true,id=="poison_flask")
 			flight_art[id]=ImageTexture.create_from_image(image)
 		var p:Vector2=(Vector2(shot.position)-Vector2(0,float(shot.lift))).snapped(Vector2.ONE*CELL)
 		var texture:Texture2D=flight_art[id]
@@ -439,5 +451,5 @@ func restore(raw:Dictionary)->void:
 		if shot is Dictionary and shot.get("id","") in IDs and shot.get("position") is Vector2 and shot.get("origin") is Vector2 and shot.get("direction") is Vector2 and float(shot.get("elapsed",AIR_TIME))<AIR_TIME:
 			projectiles.append(shot.duplicate(true))
 	for patch in raw.get("zones",[]):
-		if patch is Dictionary and patch.get("id","") in IDs and patch.get("position") is Vector2 and patch.has("seed") and (patch.id=="water_bottle" or float(patch.get("remaining",0.))>0.):
+		if patch is Dictionary and patch.get("id","") in IDs and patch.get("position") is Vector2 and patch.has("seed") and (patch.id!="flame_flask" or float(patch.get("remaining",0.))>0.):
 			zones.append(patch.duplicate(true));_build_patch(zones.back())

@@ -1,0 +1,163 @@
+extends RefCounted
+## Versioned, seed-local wilderness roster. Families are selected as a
+## plausible hunting party rather than independent unrelated spawn rolls.
+## Strength classes describe the composition, not a global stat slider.
+const Kind=preload("res://enemy_kind.gd")
+const MODES:=["strong","medium","swarm"]
+const WOLVES:=["wolf","wolf_brown","wolf_black","wolf_white"]
+const RATS:=["giant_rat","giant_rat_grey","giant_rat_black","giant_rat_white"]
+const COAT_WEIGHTS:=[50,30,15,5]
+const DOGS:=["dog","dog_brown","dog_black","dog_white","dog_blond"]
+const SNAKES:=["giant_snake","giant_snake","king_cobra","two_legged_snake","winged_snake"]
+const ALLOWED:=["bandit","dragon","drake","bear","boar","wolf","wolf_brown","wolf_black","wolf_white","dog","dog_brown","dog_black","dog_white","dog_blond","giant_snake","king_cobra","two_legged_snake","winged_snake","giant_rat","giant_rat_grey","giant_rat_black","giant_rat_white","giant_toad","bat_swarm"]
+const MEDIUM:={
+	"road":["bandits","bandits","bandits","brigands_dogs","brigands_dogs","wolves","boars","snakes"],
+	"forest":["wolves","wolves","wolves","boars","boars","bandits","brigands_dogs","snakes"],
+	"plains":["wolves","wolves","boars","boars","snakes","snakes","bandits","brigands_dogs"],
+}
+const SWARMS:={
+	"road":["rats","rats","rats","rats","feral_dogs"],
+	"forest":["rats","rats","rats","toads","bats"],
+	"plains":["rats","rats","rats","rats","toads"],
+}
+const STRONG:={
+	"road":["bear","bear","bear","dragon","drake"],
+	"forest":["bear","bear","bear","bear","dragon","drake"],
+	"plains":["bear","bear","dragon","dragon","drake"],
+}
+
+static func _rng(seed_value:int,salt:int)->RandomNumberGenerator:
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=hash(Vector2i(seed_value,salt))
+	return rng
+
+static func difficulty(seed_value:int)->String:
+	var roll:=_rng(seed_value,0x64696666).randf()
+	return "strong" if roll<.26 else ("medium" if roll<.73 else "swarm")
+
+static func _pick(rng:RandomNumberGenerator,values:Array)->String:
+	return str(values[rng.randi_range(0,values.size()-1)])
+
+static func _add(foes:Array,sprite:String,scale:=1.)->void:
+	var kind:="bandit" if sprite=="bandit" else (sprite if sprite in ["dragon","drake"] else "wild beast")
+	var spec:Dictionary={"sprite":sprite,"kind":kind,"hp_scale":scale}
+	if sprite=="bandit":spec.merge({"bandit_depth":0,"bandit_grade_cap":0})
+	foes.append(spec)
+
+static func generate(seed_value:int,terrain:String,mode:String,coat_variants:=false)->Dictionary:
+	var rng:=_rng(seed_value,0x77696c64)
+	if terrain not in MEDIUM:terrain="plains"
+	if mode not in MODES:mode=difficulty(seed_value)
+	var foes:Array=[]
+	var theme:=""
+	match mode:
+		"strong":
+			theme=_pick(rng,STRONG[terrain])
+			_add(foes,theme)
+		"medium":
+			theme=_pick(rng,MEDIUM[terrain])
+			match theme:
+				"bandits":
+					for i in rng.randi_range(2,3):_add(foes,"bandit",rng.randf_range(.55,.70))
+				"brigands_dogs":
+					for i in rng.randi_range(1,2):_add(foes,"bandit",rng.randf_range(.55,.65))
+					for i in rng.randi_range(2,3):_add(foes,_pick(rng,DOGS),.9)
+				"wolves":
+					for i in rng.randi_range(3,5):_add(foes,_pick(rng,WOLVES))
+				"boars":
+					for i in rng.randi_range(2,3):_add(foes,"boar",.85)
+				"snakes":
+					var main:=_pick(rng,SNAKES)
+					for i in rng.randi_range(2,4):_add(foes,main if i==0 or rng.randf()<.75 else _pick(rng,SNAKES),.85)
+		"swarm":
+			theme=_pick(rng,SWARMS[terrain])
+			match theme:
+				"rats":
+					for i in rng.randi_range(7,12):_add(foes,"giant_rat",rng.randf_range(.56,.72))
+				"feral_dogs":
+					for i in rng.randi_range(6,9):_add(foes,_pick(rng,DOGS),.70)
+				"toads":
+					for i in rng.randi_range(6,9):_add(foes,"giant_toad",.60)
+				"bats":
+					# Each entry is itself a whole cloud, not an individual bat.
+					for i in rng.randi_range(4,6):_add(foes,"bat_swarm",.85)
+	if coat_variants:_assign_coats(seed_value,theme,foes)
+	for i in foes.size():
+		var spec:Dictionary=foes[i]
+		spec.id="wildlife_%d_%02d"%[seed_value,i]
+		if spec.sprite=="bandit":spec.bandit_seed=hash(Vector3i(seed_value,i,0x626e64))
+	return {"difficulty":mode,"theme":theme,"foes":foes}
+
+
+# Coat selection is deliberately independent of original roster, HP and
+# placement streams. Previous active encounter seeds keep their old coats.
+static func _weighted_coat(rng:RandomNumberGenerator,ids:Array,excluded:="")->String:
+	var total:=0
+	for i in ids.size():
+		if ids[i]!=excluded:total+=COAT_WEIGHTS[i]
+	var roll:=rng.randi_range(0,total-1)
+	for i in ids.size():
+		if ids[i]==excluded:continue
+		roll-=COAT_WEIGHTS[i]
+		if roll<0:return ids[i]
+	return ids[0]
+
+static func _assign_coats(seed_value:int,theme:String,foes:Array)->void:
+	var rng:=_rng(seed_value,0x636f6174)
+	if theme=="rats":
+		# Individual rolls create naturalistic mixed swarms.
+		for foe:Dictionary in foes:foe.sprite=_weighted_coat(rng,RATS)
+	elif theme=="wolves":
+		# A related pack usually shares a coat, with at most one different
+		# individual; rare coats remain rare even when selected as outliers.
+		var dominant:=_weighted_coat(rng,WOLVES)
+		for foe:Dictionary in foes:foe.sprite=dominant
+		if rng.randf()<.25:
+			foes[rng.randi_range(0,foes.size()-1)].sprite=_weighted_coat(rng,WOLVES,dominant)
+
+static func place(roster:Dictionary,anchor:Vector2,axis:Vector2,seed_value:int)->Array:
+	var rng:=_rng(seed_value,0x7061636b)
+	var foes:Array=roster.foes.duplicate(true)
+	if foes.size()==1:foes[0].position=anchor;return foes
+	# Seeded irregular packing rather than military ranks: wolves and
+	# rats should look like a real group of animals. Every accepted site
+	# has a generous individual footprint, and all remain near the pack.
+	var count:=foes.size()
+	var length:=58. if count<=5 else 94.
+	var width:=66. if count<=5 else 104.
+	var points:Array[Vector2]=[]
+	# A dense greedy packing can get stuck near the last point. Retry
+	# the whole small group with a slightly looser footprint rather than
+	# routinely falling back to obvious straight ranks for twelve rats.
+	for retry in 6:
+		points.clear()
+		for i in count:
+			var point:=Vector2.INF
+			for attempt in 100:
+				var phi:=rng.randf_range(0.,TAU)
+				var disk:=sqrt(rng.randf())
+				var candidate:Vector2=(anchor+axis*cos(phi)*(length+3.*retry)*disk+axis.orthogonal()*sin(phi)*(width+4.*retry)*disk).snapped(Vector2(2,2))
+				var clear:=true
+				for j in points.size():
+					if candidate.distance_to(points[j])<maxf(39.,radius(foes[i].sprite)+radius(foes[j].sprite)+12.):clear=false;break
+				if clear:point=candidate;break
+			if not point.is_finite():break
+			points.append(point)
+		if points.size()==count:break
+	if points.size()==count:
+		for i in count:foes[i].position=points[i]
+		return foes
+	# Bounded deterministic fallback guarantees the requested population;
+	# never silently discard the twelfth rat after a crowded random roll.
+	var cols:=4 if count>=7 else mini(3,count)
+	var rows:=ceili(float(count)/float(cols))
+	for i in count:
+		var row:=i/cols
+		var row_count:=mini(cols,count-row*cols)
+		var side:=(float(i%cols)-float(row_count-1)*.5)*50.+rng.randf_range(-6.,6.)
+		var front:=(float(row)-float(rows-1)*.5)*48.+rng.randf_range(-6.,6.)
+		foes[i].position=(anchor+axis*front+axis.orthogonal()*side).snapped(Vector2(2,2))
+	return foes
+
+static func radius(sprite:String)->float:
+	return float(Kind.profile(sprite).get("radius",18. if sprite=="dragon" else 13.))

@@ -39,6 +39,26 @@ def tube(a,b,r1,r2,n=8):
     return np.array(verts),faces
 
 
+def swept_tube(points,radii,n=10):
+    """Continuous curved tube: rings follow the local tangent without seams."""
+    pts=np.asarray(points,dtype=float); verts=[]
+    for j,(p,r) in enumerate(zip(pts,radii)):
+        axis=pts[min(j+1,len(pts)-1)]-pts[max(j-1,0)]
+        axis/=np.linalg.norm(axis)
+        # Tusks ascend steeply, so use the fore/aft axis as reference.
+        u=np.cross(V((0,1,0)),axis); u/=np.linalg.norm(u)
+        v=np.cross(axis,u)
+        for k in range(n):
+            angle=2*pi*k/n
+            verts.append(p+r*(cos(angle)*u+sin(angle)*v))
+    faces=[tuple(range(n-1,-1,-1))]
+    for j in range(len(pts)-1):
+        a,b=j*n,(j+1)*n
+        for k in range(n):faces.append((a+k,a+(k+1)%n,b+(k+1)%n,b+k))
+    faces.append(tuple(range((len(pts)-1)*n,len(pts)*n)))
+    return np.array(verts),faces
+
+
 # All dimensions in native texels. 1 model texel = 2 world units.
 CLIPS={'Idle':8,'Walk':12,'Strike':12,'Recoil':6,'Fall':10}
 S=80; AX,AY=40,55
@@ -51,6 +71,7 @@ MATS={
 def rig(kind,clip,i):
     bear=kind=='bear'; t=i/CLIPS[clip]; cyc=t*2*pi
     b=0.; reach=0.; lean=0.; bite=0.; fall=0.; shift=0.
+    rear=0.; rear_shift=0.; lift=0.
     p=sin(cyc)
     if clip=='Idle': b=.22*p
     if clip=='Walk': b=.55*cos(2*cyc)
@@ -61,6 +82,15 @@ def rig(kind,clip,i):
         lean=[0,.2,.6,1.5,2.2,1.3,-1.4,-1.1,-.5,.1,.1,0][i]
         bite=[0,.1,.3,.5,.75,1,1,.6,.35,.2,.1,0][i]
         shift=reach*.35
+        if bear:
+            # Rear onto the planted hind paws; alternate right then left
+            # descending swipes with independently flexed forelimbs.  The
+            # first/second contact poses are 5 / 9, then four-foot rest.
+            rear=math.radians([0,8,27,54,76,62,70,76,72,61,29,0][i])
+            rear_shift=[0,-.8,0,1.3,1.8,4.4,2.7,1.8,2.4,4.5,2.0,0][i]
+            lift=[0,-.4,.15,1.3,2.1,1.65,1.8,2.1,2.0,1.65,.8,0][i]
+            reach=lean=shift=0.
+            bite=[0,.03,.15,.45,.65,.90,.45,.35,.72,.90,.25,0][i]
     elif clip=='Recoil':
         reach=[0,-1.8,-3.3,-2.1,-.7,0][i]
         lean=[0,-1.3,-2.3,-1.3,-.4,0][i]
@@ -77,6 +107,16 @@ def rig(kind,clip,i):
         add(name,(v,f),mat)
     def T(name,a,b,r1,r2,mat,n=8): add(name,tube(a,b,r1,r2,n),mat)
     def P(x,y,z): return V((x,y+shift,z+b))
+    def pitch(a):
+        c,s=cos(a),sin(a)
+        return np.array([[1.,0.,0.],[0.,c,-s],[0.,s,c]])
+    # Rear the body about its hips, not the sprite center. Retain the
+    # established body width and resting silhouette at both clip ends.
+    pelvis=V((0,-10,14.5)); body_pitch=pitch(rear)
+    balance=V((0,rear_shift,lift))
+    def rear_body(v): return (v-pelvis)@body_pitch.T+pelvis+balance
+    def rear_part(name):
+        v,f,m=parts[name]; parts[name]=(rear_body(v),f,m)
     if bear:
         # Long low-loaded chest and compact rump; plantigrade feet with heel.
         E('Barrel',P(0,-2,16.0),(8.5,12.4,7.6),'bear',10,20,.037)
@@ -97,6 +137,17 @@ def rig(kind,clip,i):
             E('Small eye '+str(s),head+V((s*4.3,3.45,.75)),(.85,.76,.72),'eye',5,9)
             # Muzzle and forehead remain broad, not a dog-like long head.
             E('Brow '+str(s),head+V((s*4.15,2.85,1.75)),(1.60,1.4,.9),'bear_face',5,10)
+        if rear:
+            trunk=['Barrel','Broad rump','Shoulder ridge','Chest','Neck','Tail']
+            for name in trunk:rear_part(name)
+            # The neck lifts, the animal still looks down toward its quarry.
+            # A counter-rotation of the compact head avoids a skyward snout.
+            new_head=rear_body(head)
+            head_pitch=pitch(rear*.16-(.19 if i in (5,9) else 0.))
+            for name in list(parts):
+                if name in trunk:continue
+                v,f,m=parts[name]
+                parts[name]=((v-head)@head_pitch.T+new_head,f,m)
     else:
         # Boar high, bristly shoulder wedges down into narrower hindquarters.
         E('Flank',P(0,-1,10.8),(6.7,12.5,7.3),'boar',9,18,.035)
@@ -124,9 +175,17 @@ def rig(kind,clip,i):
             T('Pointed ear '+str(s),a,e,1.65,.18,'boar_head',8)
             T('Ear hollow '+str(s),a+V((0,.8,.2)),e-V((0,-.5,1.1)),.86,.10,'ear',8)
             E('Small eye '+str(s),head+V((s*3.8,2.2,.95)),(.70,.72,.61),'eye',5,9)
-            a=head+V((s*2.75,4.6,-2.7)); c=head+V((s*4.45,6.55,-2.2)); e=head+V((s*4.6,7.0,.95))
-            T('Tusk root '+str(s),a,c,.98,.85,'tusk',8)
-            T('Tusk curve '+str(s),c,e,.86,.14,'tusk',8)
+            # Lower canine emerges from the mandible, sweeps outward under
+            # the snout and curves conspicuously back upward, not downward.
+            # Entire closed tube follows the same animated jaw/head, so the
+            # crook remains connected and readable in diagonal projections.
+            jaw_drop=.65*bite
+            tusk_points=[head+V((s*x,y,z-jaw_drop)) for x,y,z in [
+                (2.65,4.8,-3.0),(3.90,6.0,-3.05),(5.0,7.15,-2.60),
+                (5.60,8.0,-1.3),(5.75,8.48,.45),(5.65,8.34,2.15),
+                (5.34,7.75,3.55)]]
+            add('Upturned tusk '+str(s),swept_tube(tusk_points,
+                [1.16,1.10,1.0,.90,.76,.58,.11]),'tusk')
     # Opposite footfalls: left hind -> left front -> right hind -> right front.
     # Feet sweep backward through a grounded stance, swing forward raised.
     for fore in (False,True):
@@ -152,6 +211,45 @@ def rig(kind,clip,i):
             foot=V((x,y+dy+shift,(1.05 if bear else .86)+dz))
             knee=(hip+foot)*.5+V((s*.25,1.8 if not fore else -1.05,1.0))
             hock=knee*.3+foot*.7+V((0,-.7 if not fore else .35,.2))
+            paw_pitch=0.
+            if rear:
+                hip=rear_body(hip)
+                if fore:
+                    # Angles are articulated in the ground frame: half-
+                    # retracted paws gather beneath the head, then swing
+                    # forward and down across the body separately.
+                    gest=[(0,0,0,0),(.1,2,-13,0),(.3,5,-11,.14),
+                          (1.2,8,-8,.45),(5.5,5,3.8,.42),
+                          (-2.0,15,-9,-.64),(1.6,6,-6,.12),
+                          (2.6,6,-4,.66),(1.5,8,-5,.40),
+                          (1.0,6,-7,.14),(0.,5,-12,-.07),(0,0,0,0)]
+                    # Opposing left paw loads as the right hits, then
+                    # sweeps through the opposite stroke. X is anatomical
+                    # outside width relative to the owning shoulder.
+                    left=[(0,0,0,0),(.1,2,-13,0),(.3,5,-11,.14),
+                          (1.5,8,-8,.43),(1.0,7,-6,.26),
+                          (2.9,6,-4,.72),(3.3,5,-1,.54),
+                          (5.5,5,3.8,.42),(3.1,10,1.3,.23),
+                          (-2.0,15,-9,-.64),(0.,5,-12,-.07),(0,0,0,0)]
+                    off,yoff,zoff,paw_pitch=(gest if s==1 else left)[i]
+                    foot=hip+V((s*off,yoff,zoff))
+                    # Preserve the limb's native physical extent.  Two
+                    # approximately equal segments and a flexed elbow;
+                    # the paw retains its own pitch, not the trunk's.
+                    axis=foot-hip; dist=np.linalg.norm(axis)
+                    foot=hip+axis*min(1.,16.2/max(.001,dist))
+                    axis=foot-hip;dist=np.linalg.norm(axis);unit=axis/dist
+                    bend=V((s*.44,-1.,-.7));bend-=unit*np.dot(bend,unit)
+                    bend/=np.linalg.norm(bend)
+                    knee=(hip+foot)*.5+bend*math.sqrt(max(0.,8.35**2-(dist*.5)**2))
+                    hock=knee*.27+foot*.73
+                else:
+                    # Heavy planted hind pair supports the full raised
+                    # silhouette.  Slight forward weight transfer is
+                    # mirrored for both feet; never raise the feet in z.
+                    foot=V((x,y+min(2.,rear_shift*.45),1.05))
+                    knee=(hip+foot)*.5+V((s*.4,2.5,1.0))
+                    hock=knee*.3+foot*.7+V((0,-.7,.2))
             thick=(4.0 if bear else 2.45) if fore else (3.75 if bear else 2.7)
             E(key+' joint',hip,(thick,thick*1.1,thick*1.35),'bear_leg' if bear else 'boar_leg')
             mat='bear_leg' if bear else 'boar_leg'
@@ -163,6 +261,10 @@ def rig(kind,clip,i):
                 E(key+' wide paw',foot+V((0,.65,.10)),(3.0,3.45,1.26),mat,6,12)
                 for k in (-1,0,1):
                     T(key+' nail '+str(k),foot+V((k*1.2,3.25,.25)),foot+V((k*1.22,4.55,-.25)),.46,.12,'claw',6)
+                if paw_pitch:
+                    for part in [key+' wide paw']+[key+' nail '+str(k) for k in (-1,0,1)]:
+                        v,f,m=parts[part]
+                        parts[part]=((v-foot)@pitch(paw_pitch).T+foot,f,m)
             else:
                 for k in (-1,1):
                     E(key+' cloven '+str(k),foot+V((k*.57,.30,0)),(.64,1.15,.88),'hoof',6,10)
@@ -205,6 +307,21 @@ def png(path,im):
     def chunk(t,data): return struct.pack('>I',len(data))+t+data+struct.pack('>I',zlib.crc32(t+data)&0xffffffff)
     data=b''.join(b'\0'+row.tobytes() for row in im)
     path.write_bytes(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',w,h,8,ct,0,0,0))+chunk(b'IDAT',zlib.compress(data,9))+chunk(b'IEND',b''))
+def authored_png(path):
+    # The original native bake writes straight unfiltered RGBA rows.
+    # Preserve the accepted rest-pose pigment exactly across platforms:
+    # NumPy floating tie-breaks in face shading can differ by one pixel.
+    data=pathlib.Path(path).read_bytes(); pos=8; chunks=[]
+    while pos<len(data):
+        n=struct.unpack_from('>I',data,pos)[0]; typ=data[pos+4:pos+8]; chunk=data[pos+8:pos+8+n];pos+=n+12
+        if typ==b'IHDR':
+            width,height,depth,kind,_,_,_=struct.unpack('>IIBBBBB',chunk)
+            assert depth==8 and kind==6
+        elif typ==b'IDAT':chunks.append(chunk)
+    rows=np.frombuffer(zlib.decompress(b''.join(chunks)),np.uint8).reshape(height,width*4+1)
+    assert np.all(rows[:,0]==0)
+    return rows[:,1:].reshape(height,width,4)
+
 def raster(parts,h):
     theta=h*pi/4-pi/2; ct,st=cos(theta),sin(theta)
     rot=np.array([[ct,-st,0],[st,ct,0],[0,0,1]])
@@ -228,7 +345,10 @@ def raster(parts,h):
         n=np.cross(v[ids[:,1]]-v[ids[:,0]],v[ids[:,2]]-v[ids[:,0]])
         n/=np.maximum(np.linalg.norm(n,axis=1)[:,None],1e-8)
         view=V((0,.7071068,.7071068)); face_visible=n@view>0; n[n@view<0]*=-1
-        shade=.57+np.maximum(0,n@light)*.83 + .035*np.sin(np.arange(len(ids))*2.39996)
+        # Ivory remains a warm subdued material, but the narrow shaded hook
+        # must not disappear against the adjacent brown snout.
+        lo, span=(.70,.70) if mat=='tusk' else (.57,.83)
+        shade=lo+np.maximum(0,n@light)*span + .035*np.sin(np.arange(len(ids))*2.39996)
         pal=np.array(MATS[mat]); rgb=np.tile(pal,(len(ids),1)) if mat=='eye' else np.clip(np.round(pal[None,:]*shade[:,None]/6)*6,12,190)
         px=p[:,:,0][:,:,None,None];py=p[:,:,1][:,:,None,None]
         den=(py[:,1]-py[:,2])*(px[:,0]-px[:,2])+(px[:,2]-px[:,1])*(py[:,0]-py[:,2])
@@ -318,9 +438,18 @@ def make_blend(allposes,kind):
 
 
 def main():
+    global S,AX,AY
     import sys
-    species=('bear',) if '--bear-only' in sys.argv else ('bear','boar')
+    species=('bear',) if '--bear-only' in sys.argv else ('boar',) if '--boar-only' in sys.argv else ('bear','boar')
+    old_bear=None
+    if '--bear-rest-pigment' in sys.argv:
+        old_bear=authored_png(sys.argv[sys.argv.index('--bear-rest-pigment')+1])
+        assert old_bear.shape==(1920,1280,4)
     for kind in species:
+        # The reared bear needs extra transparent headroom. The integer
+        # translated foot anchor keeps every previously authored pixel at
+        # its identical world coordinate; one texel still covers 2 world units.
+        S,AX,AY=(96,48,70) if kind=='bear' else (80,40,55)
         allposes=[(clip,i,rig(kind,clip,i)) for clip,count in CLIPS.items() for i in range(count)]
         make_blend(allposes,kind)
         count=len(allposes)*8; cols=16;rows=math.ceil(count/cols)
@@ -333,6 +462,12 @@ def main():
 
             for h in range(8):
                 c,m,p=raster(parts,h);x=(idx%cols)*S;y=(idx//cols)*S
+                if kind=='bear' and old_bear is not None and (clip!='Strike' or frame in (0,11)):
+                    old_idx=h if clip=='Strike' else idx
+                    ox,oy=old_idx%16*80,old_idx//16*80
+                    previous=old_bear[oy:oy+80,ox:ox+80]
+                    assert np.array_equal(c[15:95,8:88,3],previous[:,:,3])
+                    c[15:95,8:88]=previous
                 atlas[y:y+S,x:x+S]=c;spec[y:y+S,x:x+S]=m;palette[y:y+S,x:x+S]=p
                 cells.append(f'Rect2i({x}, {y}, {S}, {S})');anchors.extend([str(AX),str(AY)])
                 yy,xx=np.where(c[:,:,3]>0);bounds.append([clip,frame,h,int(xx.min()),int(yy.min()),int(xx.max()),int(yy.max())])
@@ -359,6 +494,6 @@ def main():
             offset+=num
         png(SRC/f'{kind}-motion.png',preview)
         png(SRC/f'{kind}-turnaround.png',np.repeat(np.repeat(np.concatenate([np.where(c[:,:,3:]>0,c[:,:,:3],bg) for c in images[:8]],axis=1),3,axis=0),3,axis=1))
-        (SRC/f'{kind}-audit.json').write_text(json.dumps({'cells':count,'pivot':[AX,AY],'clips':CLIPS,'bounds':bounds,'contact_frame':6},indent=2))
+        (SRC/f'{kind}-audit.json').write_text(json.dumps({'cells':count,'pivot':[AX,AY],'clips':CLIPS,'bounds':bounds,'contact_frame':5 if kind=='bear' else 6,**({'second_contact_frame':9} if kind=='bear' else {})},indent=2))
         print(kind,'frames',count,'Idle bounds',bounds[:8],flush=True)
 main()

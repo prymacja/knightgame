@@ -2,11 +2,14 @@ extends Node2D
 const Bindings=preload("res://input_bindings.gd")
 
 const Painting = preload("res://painting.gd")
+const ToadTongue=preload("res://toad_tongue.gd")
 const EnemyKind = preload("res://enemy_kind.gd")
+const WolfPack = preload("res://wolf_pack.gd")
 const BatSwarm=preload("res://bat_swarm.gd")
 const Bandits = preload("res://bandit_enemy.gd")
 const Skeletons=preload("res://skeleton_enemy.gd")
 const BurnStatus=preload("res://burn_status.gd")
+const PoisonStatus=preload("res://poison_status.gd")
 const EnemyTactics=preload("res://enemy_tactics.gd")
 const HealthRecovery = preload("res://health_recovery.gd")
 const SwordRig = preload("res://wardrobe.gd")
@@ -78,6 +81,14 @@ class Devil:
 	# Runtime ally target, deliberately absent from persisted enemy state.
 	var ally_target=null
 	var ally_mark:=Vector2.ZERO
+	# A bear has one queued opposite-paw blow; the original save/attack
+	# lifecycle and standard guard/stun can cancel it.
+	var bear_followup:=false
+	var bear_rear_interrupted:=false
+	# Fixed ground target and last physical tip contact; persist only for toads.
+	var tongue_aim:=Vector2.INF
+	var tongue_end:=Vector2.INF
+	var tongue_height:=ToadTongue.TARGET_HEIGHT
 
 	func leap_pose() -> float:
 		# Enter the crouch over the first two ticks without delaying collision.
@@ -101,6 +112,8 @@ class Devil:
 	# Independent status and tactical intent (not the committed attack clip).
 	var burn_remaining:=0.
 	var burn_tick:=BurnStatus.PULSE_INTERVAL
+	var poison_remaining:=0.
+	var poison_tick:=PoisonStatus.PULSE_INTERVAL
 	var tactic:=""
 	var tactic_goal:=Vector2.INF
 	var tactic_rethink:=0.
@@ -145,6 +158,7 @@ var attack_held := false
 var jump_speed := 0.
 var painting
 var follower_party=null
+var wolf_pack:=WolfPack.new()
 var hud
 var light := ShaderMaterial.new()
 # One world texel covers two game units in every camera preset.
@@ -172,6 +186,8 @@ var stride := 0.0
 var hp := 100
 var burn_remaining:=0.
 var burn_tick:=BurnStatus.PULSE_INTERVAL
+var poison_remaining:=0.
+var poison_tick:=PoisonStatus.PULSE_INTERVAL
 var health_recovery := HealthRecovery.new()
 var stamina := 100.0
 var phase := Phase.READY
@@ -213,6 +229,36 @@ func ignite_player(duration:=BurnStatus.DURATION)->bool:
 func ignite_enemy(d:Devil,duration:=BurnStatus.DURATION)->bool:
 	return d.creature!="skeleton" and d.mode!="dead" and BurnStatus.ignite(d,duration)
 
+# Poison is an independent venom status, not a physical strike.
+func poison_player(duration:=PoisonStatus.DURATION)->bool:
+	return PoisonStatus.apply(self,duration)
+
+func _advance_player_poison(dt:float)->void:
+	if hp<=0:
+		PoisonStatus.clear(self)
+		return
+	var pulses:=PoisonStatus.advance(self,dt)
+	if pulses<=0 or god_mode():return
+	_cancel_quick_loadout()
+	hp=maxi(0,hp-_mounted_hp_damage(float(pulses)*PoisonStatus.HUMAN_DAMAGE))
+	if hp==0:
+		PoisonStatus.clear(self)
+		BurnStatus.clear(self)
+		_cancel_bash()
+		phase=Phase.DEAD
+		phase_time=0.
+func poison_enemy(d:Devil,duration:=PoisonStatus.DURATION)->bool:
+	return d.mode!="dead" and PoisonStatus.apply(d,duration)
+
+func _advance_enemy_poison(d:Devil,dt:float)->void:
+	if d.hp<=0. or d.mode=="dead":
+		PoisonStatus.clear(d)
+		return
+	var pulses:=PoisonStatus.advance(d,dt)
+	if pulses<=0:return
+	d.hp=maxf(0.,d.hp-pulses*PoisonStatus.damage(d.max_hp))
+	if d.hp<=0.:_finish_enemy_death(d,player.direction_to(d.pos))
+
 func _mounted_hp_damage(damage:float)->int:
 	return roundi(damage*(.5 if player_mounted() else 1.))
 
@@ -226,6 +272,7 @@ func _advance_player_burn(dt:float)->void:
 	hp=maxi(0,hp-_mounted_hp_damage(float(pulses*BurnStatus.PLAYER_DAMAGE)))
 	if hp==0:
 		BurnStatus.clear(self)
+		PoisonStatus.clear(self)
 		_cancel_bash()
 		phase=Phase.DEAD
 		phase_time=0.
@@ -508,7 +555,7 @@ func _register_obstacles() -> void:
 	for p in fires:
 		obstacles.append(Vector3(p.x, p.y, 10))
 
-func _configure_enemy(d:Devil,sprite:String,bandit_seed:Variant=null,bandit_depth:=0) -> void:
+func _configure_enemy(d:Devil,sprite:String,bandit_seed:Variant=null,bandit_depth:=0,bandit_grade_cap:=2) -> void:
 	d.creature=sprite if EnemyKind.known(sprite) else ""
 	d.dragon=sprite=="dragon"
 	d.cantor=sprite=="cantor"
@@ -523,7 +570,7 @@ func _configure_enemy(d:Devil,sprite:String,bandit_seed:Variant=null,bandit_dept
 		if bandit_seed!=null:Skeletons.setup(d,int(bandit_seed),bandit_depth)
 	d.cooldown=.9 if d.dragon or d.cantor else (.5 if not d.creature.is_empty() else 0.)
 	if d.creature=="bandit":
-		Bandits.setup(d,randi() if bandit_seed==null else int(bandit_seed),bandit_depth)
+		Bandits.setup(d,randi() if bandit_seed==null else int(bandit_seed),bandit_depth,bandit_grade_cap)
 	# Prewarm the radius of every configured species, including legacy
 	# enemies and debug spawns on a previously cleared floor. The static
 	# arena still creates its two common radii; expeditions need only the
@@ -979,11 +1026,11 @@ func _bind_actor_shadows() -> void:
 			var model:Dictionary=models[kind]
 			var frame:int=clampi(int(info.frame),0,model.bounds.size()-1)
 			var box:Array=model.bounds[frame]
-			var facing:=Vector2.RIGHT if kind=="bat_swarm" else Vector2.from_angle(float(info.heading)*TAU/8.)
+			var facing:=Vector2.RIGHT if EnemyKind.loose_swarm(kind) else Vector2.from_angle(float(info.heading)*TAU/8.)
 			bodies[i]=Vector4(center.x,center.y,maxf(absf(box[0]),absf(box[3])),maxf(absf(box[1]),absf(box[4])))
 			axes[i]=Vector4(facing.x,facing.y,box[2],box[5])
 			poses[i]=int(model.first)+frame+1
-			if kind=="bat_swarm":soft_mask|=1<<i
+			if EnemyKind.loose_swarm(kind):soft_mask|=1<<i
 		count=i+1
 	light.set_shader_parameter("actor_shadow_count",count)
 	light.set_shader_parameter("actor_shadow_body",bodies)
@@ -1105,8 +1152,11 @@ func _combat_step(dt:float)->void:
 	throwables.advance(dt)
 	_advance_player_burn(dt)
 	if phase==Phase.DEAD:return
+	_advance_player_poison(dt)
+	if phase==Phase.DEAD:return
 	for d in enemies:
 		_advance_enemy_burn(d,dt)
+		_advance_enemy_poison(d,dt)
 		if d.creature=="bandit":Bandits.tick_light(self,d,dt)
 	hp = health_recovery.advance(hp, dt)
 	inventory.burn_lights(light_burn_seconds(dt),lamp_fill_seconds())
@@ -1135,6 +1185,7 @@ func _combat_step(dt:float)->void:
 	if phase != Phase.FIGHT:
 		return
 	if follower_party!=null: follower_party.advance(dt)
+	wolf_pack.prepare(self,dt)
 	tactical_plan_budget=1
 	for d in enemies:
 		_devil(d, dt)
@@ -1604,7 +1655,7 @@ func _sweep() -> void:
 				break
 			continue
 		var axis:=direction if cut==Cut.THRUST else (offset.normalized()*.65+Vector2(-direction.y,direction.x)*(.75 if cut%2==0 else -.75)).normalized()
-		if d.hp>0. and d.creature!="skeleton": painting.bleed(d.pos,1.,true)
+		if d.hp>0. and d.creature not in ["skeleton","bee_swarm"]: painting.bleed(d.pos,1.,true)
 		d.hurt = 0.12
 		var force: float = 304.*settings.stab_push if cut==Cut.THRUST else 165.*settings.slash_push
 		if weapon=="spear":
@@ -1632,7 +1683,7 @@ func _sweep() -> void:
 			d.mode = "stagger"
 			d.timer = 0.19
 			d.stagger_time = d.timer
-		if d.hp>0. and d.creature!="skeleton":painting.burst(d.pos-Vector2(0,22),axis,false)
+		if d.hp>0. and d.creature not in ["skeleton","bee_swarm"]:painting.burst(d.pos-Vector2(0,22),axis,false)
 		if Cut.recoils(weapon):
 			# Contact comes from the actual intersecting native weapon/foe
 			# pixel, not the enemy's center. A successful strike alone sparks.
@@ -1676,28 +1727,32 @@ func apply_follower_hit(d:Devil,origin:Vector2,axis:Vector2,weapon:String,zone:i
 	if d.hp<=0.:
 		_finish_enemy_death(d,axis)
 	else:
-		if d.creature!="skeleton":painting.bleed(d.pos,1.,true)
+		if d.creature not in ["skeleton","bee_swarm"]:painting.bleed(d.pos,1.,true)
 		if not committed and d.landing_time<=0. and d.mode!="stagger":
 			_capture_creature_recoil(d)
 			d.mode="stagger"
 			d.timer=.19
 			d.stagger_time=d.timer
-		if d.creature!="skeleton":painting.burst(d.pos-Vector2(0,22),axis,false)
+		if d.creature not in ["skeleton","bee_swarm"]:painting.burst(d.pos-Vector2(0,22),axis,false)
 	if weapon=="mace":painting.impact_sparks(painting.follower_contact_point,axis,9)
 
 func _capture_creature_recoil(d:Devil)->void:
 	if d.creature.is_empty(): return
 	var pose:Dictionary=Bandits.pose(d,clock) if d.creature=="bandit" else painting.creature_pose(d)
 	d.recoil_facing=Vector2(pose.facing).normalized()
+	if d.creature=="bear":
+		d.bear_followup=false
+		d.bear_rear_interrupted=str(pose.clip)=="Strike" and float(pose.phase)>=.20 and float(pose.phase)<10./12.
 
 # Death presents a single native-pigment burst before the actor disappears.
 # The separate reward hook persists loot without storing another actor.
 func _finish_enemy_death(d:Devil,axis:Vector2)->void:
 	if d.mode=="dead": return
 	BurnStatus.clear(d)
+	PoisonStatus.clear(d)
 	_capture_creature_recoil(d)
 	if d.creature=="skeleton":painting.spill_bones(d,axis)
-	else:painting.spill_enemy(d,axis)
+	elif d.creature!="bee_swarm":painting.spill_enemy(d,axis)
 	if d.creature=="bandit":painting.release_bandit_masks(d)
 	if Skeletons.modular(d):painting.release_skeleton_masks(d)
 	d.mode="dead"
@@ -2023,6 +2078,7 @@ func _devil(d: Devil, dt: float) -> void:
 		pace=settings.enemy_attack*EnemyTactics.attack_rate(d)
 	elif d.mode=="recover":
 		pace=EnemyTactics.recovery_rate(d)/settings.enemy_recovery
+	var previous_timer:=d.timer
 	d.timer = maxf(d.timer-dt*pace,0)
 	d.cooldown = maxf(d.cooldown-dt*EnemyTactics.cooldown_rate(d)/settings.enemy_recovery,0)
 	d.hit_stun=maxf(0.,d.hit_stun-dt)
@@ -2036,6 +2092,7 @@ func _devil(d: Devil, dt: float) -> void:
 	# the player midway through an enemy attack.
 	if d.mode in ["idle","walk"]:
 		var next=follower_party.target_for_enemy(d) if follower_party!=null else null
+		if WolfPack.is_wolf(d):next=wolf_pack.target_for(d,next)
 		if next!=d.ally_target:d.repath=0.
 		d.ally_target=next
 	var target:=_enemy_target_point(d)
@@ -2043,7 +2100,7 @@ func _devil(d: Devil, dt: float) -> void:
 	var to_player := target-d.pos
 	var dist := to_player.length()
 	var shield_range := _contact_distance(-to_player.normalized(),d.radius) if d.ally_target==null else 0.
-	if d.creature=="bat_swarm":
+	if EnemyKind.loose_swarm(d.creature):
 		# A flock moves through the ordinary swept terrain resolver but
 		# does not push the knight away as one imaginary solid body.
 		var cloud_walk:=BatSwarm.advance(self,d,dt,target,shield_range)
@@ -2061,6 +2118,7 @@ func _devil(d: Devil, dt: float) -> void:
 	var tactical:Dictionary={}
 	if d.mode in ["idle","walk"] and d.hit_stun<=0.:
 		tactical=EnemyTactics.intent(self,d,target,reach)
+		if WolfPack.is_wolf(d):tactical=wolf_pack.intent(self,d,target,reach)
 	match d.mode:
 		"idle", "walk":
 			if absf(to_player.x)>2:
@@ -2094,6 +2152,11 @@ func _devil(d: Devil, dt: float) -> void:
 				pace=settings.enemy_attack*EnemyTactics.attack_rate(d)
 				d.landing_phase=-1.
 				d.strike = to_player.normalized()
+				if d.creature=="giant_toad":
+					d.tongue_aim=ToadTongue.committed_target(d.pos,target)
+					d.tongue_end=d.tongue_aim
+					d.tongue_height=ToadTongue.TARGET_HEIGHT
+				if WolfPack.is_wolf(d):wolf_pack.note_bite(d)
 			elif dist > maxf(float(profile.get("contact",76. if d.dragon else 24.)),shield_range+.25) or not _clear_path(d.pos,target):
 				if d.creature=="giant_toad" and d.mode!="walk":d.stride=0.
 				d.mode = "walk"
@@ -2111,17 +2174,33 @@ func _devil(d: Devil, dt: float) -> void:
 				if target.distance_to(d.mark) <= BLAST_RADIUS and _clear_path(d.mark,target):
 					_receive_enemy_target(d)
 		"wind":
-			if not profile.is_empty():
-				# The strike clip's authored impact frame is the only damage
-				# tick. A missed or blocked strike enters the same recovery;
-				# no concealed extra hit shape is used after contact.
+			if d.creature=="giant_toad":
+				# The lock is created on attack start. Legacy in-flight records
+				# have only the committed facing; reconstruct along that ray.
+				if not d.tongue_aim.is_finite():d.tongue_aim=d.pos+d.strike*minf(ToadTongue.REACH,dist)
+				if d.timer<=0.:
+					var result:=ToadTongue.contact(self,d,target)
+					d.tongue_end=result.end
+					d.tongue_height=result.height
+					d.mode="recover";d.timer=profile.recover;d.cooldown=profile.cooldown
+					if result.hit:_receive_enemy_target(d)
+				elif ToadTongue.extension(ToadTongue.strike_phase("wind",d.timer))>.025:
+					# Render the live physical interception already during the
+					# extension, so the actual hit does not snap the tip backward.
+					var result:=ToadTongue.contact(self,d,target)
+					d.tongue_end=result.end;d.tongue_height=result.height
+			elif not profile.is_empty():
+				# Each authored impact frame has exactly one contact attempt.
+				# The bear's first stroke opens a queued opposite-paw stroke
+				# during recovery; all ordinary profiles retain one contact.
 				if d.timer<=0.:
 					d.mode="recover"
 					d.timer=profile.recover
 					d.cooldown=profile.cooldown
+					if d.creature=="bear":d.bear_followup=true
 					if dist<=maxf(float(profile.contact),shield_range+5.) and d.strike.dot(to_player.normalized())>float(profile.alignment) and _clear_path(d.pos,target):
 						_receive_enemy_target(d)
-				elif d.timer<float(profile.wind)*.4:
+				elif (EnemyKind.bear_wind_step(profile,d.timer) if d.creature=="bear" else d.timer<float(profile.wind)*.4):
 					walk=d.strike*float(profile.attack_step)*pace
 			elif d.timer <= 0:
 				d.mode = "lunge"
@@ -2141,12 +2220,23 @@ func _devil(d: Devil, dt: float) -> void:
 		"reanimate", "guard":
 			if d.timer<=0.:d.mode="idle"
 		"stagger", "recover":
+			if d.creature=="bear" and d.mode=="recover" and d.bear_followup:
+				var second_at:float=float(profile.recover)-float(profile.second_contact_delay)
+				# Crossing the actual frame boundary consumes the queued
+				# strike, even on a whiff or through a save/re-entry. Do not
+				# bypass the shared shield, armor or invulnerability path.
+				if previous_timer>second_at and d.timer<=second_at:
+					d.bear_followup=false
+					if dist<=maxf(float(profile.contact),shield_range+5.) and d.strike.dot(to_player.normalized())>float(profile.alignment) and _clear_path(d.pos,target):
+						_receive_enemy_target(d)
 			if d.timer <= 0 and d.landing_time<=0.:
 				if d.creature=="skeleton" and d.mode=="recover" and dist<reach*1.35 and (not Skeletons.modular(d) or Skeletons.shield(d)!=""):
 					d.mode="guard"
 					d.timer=profile.guard
 					d.strike=to_player.normalized()
 				else:d.mode="idle"
+	if d.creature=="giant_toad" and d.mode not in ["wind","recover"]:
+		d.tongue_aim=Vector2.INF;d.tongue_end=Vector2.INF
 	var leaping:=d.mode=="lunge" and not d.dragon and profile.is_empty()
 	if leaping:
 		var progress:=clampf(1.-d.timer/.30,0.,1.)
@@ -2162,6 +2252,8 @@ func _devil(d: Devil, dt: float) -> void:
 		var gait:=fposmod(d.stride*1.5/TAU,1.)
 		walk*=EnemyKind.hop_drive(gait)
 	var before := _advance_enemy_walk(d,dt,walk)
+	if d.creature=="giant_toad" and d.mode in ["wind","recover"] and d.tongue_end.is_finite() and before!=d.pos:
+		d.tongue_end=ToadTongue.clip_terrain(self,d.pos,ToadTongue.committed_target(d.pos,d.tongue_end))
 	if leaping:
 		var offset:=target-d.pos
 		var distance:=offset.length()
@@ -2219,7 +2311,7 @@ func _skeleton_blocks(d:Devil,origin:Vector2)->bool:
 	return d.creature=="skeleton" and (not Skeletons.modular(d) or Skeletons.shield(d)!="") and d.mode=="guard" and d.timer<.43 and d.timer>.085 and d.strike.dot((origin-d.pos).normalized())>.45
 
 func _enemy_bleed_move(d:Devil,before:Vector2)->void:
-	if d.creature=="skeleton":return
+	if d.creature in ["skeleton","bee_swarm"]:return
 	var damage := clampf(1.-d.hp/d.max_hp, 0., 1.)
 	if damage>0.:
 		d.bleed_distance=_trail(before,d.pos,d.bleed_distance,damage)
@@ -2286,7 +2378,14 @@ func _receive(d: Devil) -> void:
 		return
 	if invulnerable>0.:return
 	impulse=-toward*(276. if not d.dragon and not d.cantor else 182.)
+	# Capture intact coverage before this bite can wear or break armor.
+	# Real shield blocks, weak deflections, invulnerability and God Mode
+	# all return before introducing venom. No random draw for other foes.
+	var venom:=false
+	if not god_mode() and d.creature in PoisonStatus.VENOMOUS:
+		venom=PoisonStatus.bite_succeeds(d.creature,inventory,randf())
 	_apply_hit_damage(raw_damage,toward,d)
+	if venom and hp>0:poison_player()
 
 func _apply_hit_damage(raw_damage:float,toward:Vector2,d:Devil)->void:
 	# A landed hit cannot be evaded by completing an equipment swap on
@@ -2305,5 +2404,6 @@ func _apply_hit_damage(raw_damage:float,toward:Vector2,d:Devil)->void:
 	painting.burst(player-Vector2(0,25),-toward,false)
 	if hp == 0:
 		BurnStatus.clear(self)
+		PoisonStatus.clear(self)
 		phase = Phase.DEAD
 		phase_time = 0

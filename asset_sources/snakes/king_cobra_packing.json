@@ -1,0 +1,14 @@
+{
+  "before": [
+    1792,
+    2800
+  ],
+  "after": [
+    768,
+    1102
+  ],
+  "exact_reconstruction_frames": 400,
+  "registered_pages": 3,
+  "padding": 2,
+  "texel_reduction_pct": 83.13
+}
