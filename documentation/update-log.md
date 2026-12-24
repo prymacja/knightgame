@@ -1375,3 +1375,5 @@ Affected paths: documentation/aesthetics.md, documentation/update-log.md.
 Initial system documentation and repository guide.
 
 Affected paths: README.md, documentation/, insp/game-references/, insp/planning-visuals/.
+
+- 2026-12-24 17:17:08 +01:00 — Bat Swarm original 13-creature flapping/flight bake: bbey4/tools/bake_bat_swarm.gd, bbey4/art/bat_swarm_turn*, bbey4/bat_swarm.gd and focused bbey4/tools/bat_swarm_test.gd. Native stepped pigments and independent depth, 24-frame cyclic swarm (eight heading aliases, fixed viewing orientation), strike/recoil/fall, registered material/hit mask and matching sparse geometry occupancy. Chase targets' center without body separation, gentle repeated armor-aware damage and ordinary guard reaction. Parent integration registers the creature, spawn pool and shared shadow atlas.
