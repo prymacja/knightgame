@@ -347,7 +347,10 @@ const ARMOR_PRIORITY := ["reinforced_cuirass","chestplate","mail","gambeson","re
 const SHARP_ITEMS := ["sword","spear","greatsword","halberd","battle_axe"]
 const PROVISIONS := ["food","fuel","potion"]
 const TORCH_SECONDS:=180.
-const LANTERN_SECONDS:=360.
+# One oil fill lasts two full in-world days of actual lit play.
+# The expedition passes its saved day length; standalone uses the default.
+const CALENDAR_DAY_SECONDS:=1200.
+const LANTERN_SECONDS:=2.*CALENDAR_DAY_SECONDS
 var condition:Dictionary={}
 # Manual wick state belongs to the unique lantern, independently of oil or slot.
 var lantern_enabled:=true
@@ -789,7 +792,7 @@ func wear_shield(item:String,perfect:bool) -> void:
 func torch_count() -> int:
 	return int(owns("torch"))+torch_reserve
 
-func burn_lights(seconds:float) -> void:
+func burn_lights(seconds:float,lantern_seconds:float=LANTERN_SECONDS) -> void:
 	if seconds<=0.: return
 	for slot in ["right_arm","left_arm"]:
 		var item:=body[slot]
@@ -810,7 +813,7 @@ func burn_lights(seconds:float) -> void:
 	# Consume oil once even when recovering a malformed legacy loadout.
 	if ("lantern" in body.values() or lantern_mounted()) and is_lit("lantern"):
 		var previous:=condition_of("lantern")
-		set_condition("lantern",previous-seconds/LANTERN_SECONDS,false)
+		set_condition("lantern",previous-seconds/maxf(1.,lantern_seconds),false)
 		if condition_of("lantern")==0.: changed.emit()
 
 func can_refill_lantern() -> bool:

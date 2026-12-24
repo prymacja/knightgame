@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T14:29:27+01:00
+
+One lantern oil refill now lasts two in-game days of active fuel consumption, using the expedition's actual configured day cycle rather than a fixed real-time duration. Torch duration, manual extinguishing, unused reserves and single-oil refill remain unchanged; bandits use the same calendar-aware lamp duration. Actual durability and ground-light tests passed (107 ground-light checks, zero failures).
+
+Affected paths: abbey4/abbey.gd, abbey4/bandit_enemy.gd, abbey4/equipment_data.gd, abbey4/expedition/floor.gd, abbey4/expedition/run_store.gd, abbey4/tools/ground_light_habit_test.gd, documentation/equipment.md, documentation/update-log.md.
+
 ## 2026-12-24T14:27:08+01:00
 
 Visual audit refinement: widened and extended the compact civilian preview to hold wrapped skills inside the gilded border; moved the knight portrait down slightly to clear long spear tips. Re-ran actual graphical recruitment (304 checks, 0 failures) and inspected both finished screenshots.

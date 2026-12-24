@@ -102,8 +102,9 @@ static func light_item(d)->String:
 
 static func tick_light(game,d,dt:float)->void:
 	var lamp:=light_item(d)
-	if lamp!="" and not game.is_wilderness():
-		d.bandit_data.condition[lamp]=maxf(0.,current_condition(d,lamp)-dt/(Gear.TORCH_SECONDS if lamp=="torch" else Gear.LANTERN_SECONDS))
+	var burn_seconds:float=game.light_burn_seconds(dt)
+	if lamp!="" and burn_seconds>0.:
+		d.bandit_data.condition[lamp]=maxf(0.,current_condition(d,lamp)-burn_seconds/(Gear.TORCH_SECONDS if lamp=="torch" else game.lamp_fill_seconds()))
 		if lamp=="torch" and current_condition(d,lamp)<=0.:
 			# As on the player, burnt-away torches no longer exist or drop.
 			if d.bandit_data.look.left_arm==lamp:d.bandit_data.look.left_arm=""

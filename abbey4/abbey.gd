@@ -247,7 +247,7 @@ func _bind_dynamic_fire_lights()->void:
 			var item:String=call("bandit_light_item",actor)
 			if item in ["torch","lantern"]:
 				lit_bandits|=1<<index
-				if not is_wilderness():
+				if not is_wilderness() or light_burn_seconds(1.)>0.:
 					var kind:=1 if item=="torch" else 2
 					sources.append(Vector4(ground.x,ground.y,39.,float(index+1+16*kind)))
 	light.set_shader_parameter("bandit_lamp_sheets",lit_bandits)
@@ -996,9 +996,14 @@ func _process(dt: float) -> void:
 	hud.reticle.queue_redraw()
 	hud.markers.queue_redraw()
 
-# Standalone Abbey and generated dungeon floors are underground. The
-# wilderness subclass expressly opts out of burning carried lights.
+# Standalone Abbey and generated dungeon floors are underground.
 func is_wilderness()->bool: return false
+
+func light_burn_seconds(dt:float)->float:
+	return 0. if is_wilderness() else dt
+
+func lamp_fill_seconds()->float:
+	return inventory.LANTERN_SECONDS
 
 # Travel and wilderness may supply a mount without affecting dungeon rigs.
 func player_mounted()->bool:return false
@@ -1047,7 +1052,7 @@ func _combat_step(dt:float)->void:
 		_advance_enemy_burn(d,dt)
 		if d.creature=="bandit":Bandits.tick_light(self,d,dt)
 	hp = health_recovery.advance(hp, dt)
-	if not is_wilderness(): inventory.burn_lights(dt)
+	inventory.burn_lights(light_burn_seconds(dt),lamp_fill_seconds())
 	var movement := _move_vector()
 	ease.advance(dt,_ease_busy() or movement!=Vector2.ZERO,inventory.body)
 	if movement!=Vector2.ZERO and dodge<=0.:

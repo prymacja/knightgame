@@ -395,6 +395,10 @@ func _sync_exit_path() -> void:
 		exit_path.insert(0,plan.entry)
 		exit_path.append(plan.exit)
 
+func lamp_fill_seconds()->float:
+	var cycle:=float(expedition.run.get("cycle_seconds",inventory.CALENDAR_DAY_SECONDS))
+	return 2.*cycle if is_finite(cycle) and cycle>0. else inventory.LANTERN_SECONDS
+
 func _lantern() -> void:
 	super._lantern()
 	var level := 1.0 if inventory.has_torch_equipped() else 0.0

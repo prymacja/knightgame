@@ -81,6 +81,12 @@ func run()->void:
 	gear.set_condition("lantern",.7,false)
 	stationary(demo.stage)
 	check(is_equal_approx(gear.condition_of("lantern"),.7-1./Gear.LANTERN_SECONDS),"Hand-held dungeon lantern burns")
+	check(Gear.LANTERN_SECONDS==2.*Gear.CALENDAR_DAY_SECONDS and demo.stage.lamp_fill_seconds()==2.*demo.run.cycle_seconds,"One lamp oil fill lasts two full days at the saved default cycle")
+	demo.run.cycle_seconds=120.
+	gear.set_condition("lantern",.7,false)
+	stationary(demo.stage)
+	check(is_equal_approx(gear.condition_of("lantern"),.7-1./240.),"Changing the calendar day-length preserves two in-game days per fill")
+	demo.run.cycle_seconds=Gear.CALENDAR_DAY_SECONDS
 	gear.move("lantern","backpack")
 	gear.move("torch","left_arm")
 	gear.set_condition("torch",.6,false)
