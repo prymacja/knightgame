@@ -169,18 +169,16 @@ func _input(event:InputEvent)->void:
 
 func _process(_delta:float)->void:
 	if not is_instance_valid(hover_tooltip) or not is_visible_in_tree():return
-	var view:=scroll.get_global_rect()
-	if view.has_point(pointer):
-		for cell:EquipmentView.ItemCell in grid_cells:
-			if cell.item_id.is_empty() or not cell.get_global_rect().has_point(pointer):continue
-			var words:=str(inventory.item_label(cell.item_id))
-			if hover_label.text!=words:
-				hover_label.text=words
-				hover_tooltip.reset_size()
-			var limit:=get_viewport().get_visible_rect().size-hover_tooltip.get_combined_minimum_size()-Vector2(8,8)
-			hover_tooltip.global_position=(pointer+Vector2(14,18)).clamp(Vector2(8,8),limit.max(Vector2(8,8)))
-			hover_tooltip.show()
-			return
+	var cell:=EquipmentView.grid_cell_at(grid,scroll,pointer)
+	if is_instance_valid(cell) and not cell.item_id.is_empty():
+		var words:=str(inventory.item_label(cell.item_id))
+		if hover_label.text!=words:
+			hover_label.text=words
+			hover_tooltip.reset_size()
+		var limit:=get_viewport().get_visible_rect().size-hover_tooltip.get_combined_minimum_size()-Vector2(8,8)
+		hover_tooltip.global_position=(pointer+Vector2(14,18)).clamp(Vector2(8,8),limit.max(Vector2(8,8)))
+		hover_tooltip.show()
+		return
 	hover_tooltip.hide()
 
 func close()->void:

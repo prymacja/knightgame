@@ -54,6 +54,7 @@ var status := "":
 		notice_time = 4. if not value.is_empty() else 0.
 var surface_service := ""
 var armorer_buttons:Dictionary={}
+var armorer_gold_label:Label
 var hire_offers:Array[Dictionary]=[]
 var show_readouts := false
 var error_label: Label
@@ -818,7 +819,7 @@ func _show_armorer()->void:
 	pause_stage()
 	_panel("Armorer")
 	surface_service="armorer"
-	_label("Gold %d"%inventory.gold)
+	armorer_gold_label=_label("Gold %d"%inventory.gold)
 	armorer_buttons.clear()
 	var scroll:=ScrollContainer.new()
 	scroll.custom_minimum_size.y=351 # Eight complete 36px stock rows and seven 9px gaps.
@@ -837,20 +838,28 @@ func _show_armorer()->void:
 		label.text=item.label
 		label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		row.add_child(label)
-		var owned:=inventory.acquisition_owns(item.id)
-		var repair_cost:=inventory.repair_price(item.id)
 		var buy:=Button.new()
-		buy.text=("Repair   |   %d gold"%repair_cost if repair_cost>0 else "Owned") if owned else "%d gold"%item.price
 		buy.custom_minimum_size=Vector2(154,36)
-		buy.disabled=(repair_cost<=0 or inventory.gold<repair_cost) if owned else inventory.gold<int(item.price)
 		buy.pressed.connect(_armorer_purchase.bind(str(item.id),scroll))
 		row.add_child(buy)
 		armorer_buttons[item.id]=buy
+	_refresh_armorer_stock()
 	_button("Back",_leave_supplies)
+
+func _refresh_armorer_stock()->void:
+	if is_instance_valid(armorer_gold_label):armorer_gold_label.text="Gold %d"%inventory.gold
+	for id:String in armorer_buttons:
+		var buy:Button=armorer_buttons[id]
+		if not is_instance_valid(buy):continue
+		var owned:=inventory.acquisition_owns(id)
+		var repair_cost:=inventory.repair_price(id)
+		var price:int=Inventory.ITEMS[id].price
+		buy.text=("Repair   |   %d gold"%repair_cost if repair_cost>0 else "Owned") if owned else "%d gold"%price
+		buy.disabled=(repair_cost<=0 or inventory.gold<repair_cost) if owned else inventory.gold<price
 
 func _armorer_purchase(id:String,scroll:ScrollContainer)->void:
 	var old:=Store.export_inventory(inventory)
-	var offset:=scroll.scroll_vertical
+	if not is_instance_valid(scroll):return
 	var success:=inventory.repair(id) if inventory.acquisition_owns(id) else inventory.buy(id)
 	if not success:return
 	if not checkpoint():
@@ -858,9 +867,9 @@ func _armorer_purchase(id:String,scroll:ScrollContainer)->void:
 		run.inventory=old
 		inventory.changed.emit()
 		return
-	_show_armorer()
-	var updated:ScrollContainer=content.get_children().filter(func(node):return node is ScrollContainer)[0]
-	updated.set_deferred("scroll_vertical",offset)
+	# Stock is static; only prices, affordability and ownership changed.
+	# Reuse the actual rows, retaining scroll position and keyboard focus.
+	_refresh_armorer_stock()
 
 func _leave_supplies() -> void:
 	surface_service = ""
@@ -889,10 +898,10 @@ func buy_supply(item: String) -> bool:
 # inventory and run-owned provision counters as gameplay. Stack quantities
 # are allowed for stacks and gold; unique gear is always a single grant.
 func can_spawn_item(item_id:String,quantity:=1)->bool:
-	if run.is_empty() or run.hp<=0 or (_in_floor() and stage.hp<=0) or loading_floor or item_id not in Inventory.spawn_ids() or quantity<1 or quantity>9999:return false
+	if run.is_empty() or run.hp<=0 or (_in_floor() and stage.hp<=0) or loading_floor or not Inventory.spawnable_id(item_id) or quantity<1 or quantity>9999:return false
 	if item_id=="gold":return true
 	if not Inventory.stackable(item_id):
-		return quantity==1 and Inventory.ITEMS.has(item_id) and (not inventory.owns(item_id) or inventory.gear_reserves.size()<Inventory.MAX_GEAR_COPIES)
+		return quantity==1 and Inventory.ITEMS.has(item_id) and (inventory.gear_reserves.size()<Inventory.MAX_GEAR_COPIES or not inventory.owns(item_id))
 	var current:=0
 	if item_id in Inventory.PROVISIONS:current=int(run.get(item_id,0))
 	elif item_id=="torch":current=inventory.torch_count()

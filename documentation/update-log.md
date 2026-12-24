@@ -2,17 +2,23 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
-## 2026-12-24T16:22:59+01:00
+## 2026-12-24T16:25:34+01:00
 
-Measured native sprite/cache CPU reductions: immutable signature bytes cached until actual appearance/material changes; structural outdoor rig shadow keys avoid decimal string allocations; surface resident/party caches store native nearest pixels and map knight reuses its native texture. Removed unused doubled crest GPU resource while retaining diagnostic image. Exact pixel/material/depth/anchor audit 18/18; actual settlement 28/28, surface party 25/25, AtEase 65/65 headless. Paired timings and cold-pose caveat in asset-pipeline.md; no gameplay timing or shared cache cap changes.
+Measured production UI paths and optimized persistent inventory slot reuse, unchanged technical tooltip/quantity work, indexed hover geometry, static spawner membership, and in-place Armorer stock updates. Preserved physical item identity, read-only camp selection, snapped drops, and saved purchases. Final headless real-entry profiler 25/25: heavy refresh 93.66 to 12.08 ms average; heavy hover 0.567 to 0.057 ms; spawner opens 203.64 to 7.45 ms; stock refresh 0.89 ms rather than rebuilding the 35 ms dialog. Exact geometry, pixels and text checks passed. Larger virtualization and asynchronous cold Studio preparation remain proposals.
 
-Affected paths: abbey4/wardrobe.gd, painting.gd, settlement_population.gd, surface_party.gd, travel_view.gd, tools/native_pose_cache_test.gd, tools/settlement_population_test.gd, tools/at_ease_runtime_test.gd; documentation/asset-pipeline.md, documentation/update-log.md.
+Affected paths: abbey4/equipment.gd, equipment_data.gd, camp_follower_inventory.gd, expedition/expedition.gd, tools/ui_performance_test.gd; documentation/equipment.md.
 
 ## 2026-12-24T16:23:54+01:00
 
 Fixed a real bandit contact regression: publish named world-space aim/settle inputs from Wardrobe rather than indexing its private changing cache key. Repaired stale mounted-lantern expiry test to derive its tiny remaining fill from the real cycle, corrected the skeleton renderer audit indentation, and allowed the deferred Equipment cell refresh between two distinct drag gestures. Verified headless mounted lantern 0 failures and bandit 98/98; actual Intel Compatibility bandit 69/69, skeleton render 280/280 and loot sweep/drop 48/48. No lighting equations or art altered.
 
 Affected paths: abbey4/wardrobe.gd, painting.gd, tools/mounted_lantern_test.gd, tools/skeleton_warrior_render_test.gd, tools/loot_drag_drop_test.gd.
+
+## 2026-12-24T16:22:59+01:00
+
+Measured native sprite/cache CPU reductions: immutable signature bytes cached until actual appearance/material changes; structural outdoor rig shadow keys avoid decimal string allocations; surface resident/party caches store native nearest pixels and map knight reuses its native texture. Removed unused doubled crest GPU resource while retaining diagnostic image. Exact pixel/material/depth/anchor audit 18/18; actual settlement 28/28, surface party 25/25, AtEase 65/65 headless. Paired timings and cold-pose caveat in asset-pipeline.md; no gameplay timing or shared cache cap changes.
+
+Affected paths: abbey4/wardrobe.gd, painting.gd, settlement_population.gd, surface_party.gd, travel_view.gd, tools/native_pose_cache_test.gd, tools/settlement_population_test.gd, tools/at_ease_runtime_test.gd; documentation/asset-pipeline.md, documentation/update-log.md.
 
 ## 2026-12-24T16:22:13+01:00
 

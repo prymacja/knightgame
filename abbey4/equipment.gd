@@ -31,6 +31,8 @@ class ItemCell extends Panel:
 	var quantity := 0
 	var condition_fraction:=-1.
 	var details := ""
+	var detail_supply_count:=-1
+	var detail_lit:=true
 	var drag_hidden := false
 	var icon: Texture2D
 
@@ -266,7 +268,7 @@ func _update_selection_shade()->void:
 		if not cell.is_visible_in_tree() or cell.item_id not in selection_ids:continue
 		var transform:=window.get_global_transform_with_canvas().affine_inverse()*cell.get_global_transform_with_canvas()
 		var at:=Rect2(transform*Vector2.ZERO,transform*cell.size-transform*Vector2.ZERO)
-		if cell in grid_cells:
+		if cell.destination in ["backpack","accessories"]:
 			var scroller:=cell.get_parent().get_parent() as ScrollContainer
 			var scroll_transform:=window.get_global_transform_with_canvas().affine_inverse()*scroller.get_global_transform_with_canvas()
 			at=at.intersection(Rect2(scroll_transform*Vector2.ZERO,scroll_transform*scroller.size-scroll_transform*Vector2.ZERO))
@@ -348,49 +350,67 @@ func _align_gold_label() -> void:
 
 func _show_cell(cell: ItemCell, id: String) -> void:
 	var base:=Gear.catalog_id(id)
-	var count: int = supply_stacks.get(id,0)
-	var words := ""
+	var supply_count:int=supply_stacks.get(id,0)
+	var count:=inventory.material_count(id) if Gear.MATERIALS.has(id) else supply_count
+	if id=="torch":count=inventory.torch_count()
+	var fraction:float=inventory.condition_of(id) if Gear.CONDITION_KIND.has(base) else -1.
+	var lit:bool=inventory.copy_lit(id) if base=="lantern" else true
+	var icon:Texture2D=item_art.icon(base,lit)
+	# The exact physical ID, counts, wear, wick, and resolved dyed icon
+	# account for all dynamic tooltip and slot data. Do not format the
+	# static technical description or redraw an unchanged cell.
+	if cell.item_id==id and cell.quantity==count and cell.condition_fraction==fraction and cell.icon==icon and cell.detail_supply_count==supply_count and cell.detail_lit==lit:return
+	var words:=""
 	if Gear.MATERIALS.has(id):
-		count=inventory.material_count(id)
 		words=inventory.item_tooltip(id)
-	elif count > 0:
-		words = "%s ×%d" % [inventory.item_label(id),count]
+	elif supply_count>0:
+		words="%s ×%d" % [inventory.item_label(id),supply_count]
 	elif not id.is_empty() and Gear.ITEMS.has(base):
-		words = inventory.item_tooltip(id)
-	if id=="torch": count=inventory.torch_count()
-	cell.condition_fraction=inventory.condition_of(id) if Gear.CONDITION_KIND.has(base) else -1.
-	cell.icon = item_art.icon(base,inventory.copy_lit(id) if base=="lantern" else true)
+		words=inventory.item_tooltip(id)
+	cell.detail_supply_count=supply_count
+	cell.detail_lit=lit
+	cell.condition_fraction=fraction
+	cell.icon=icon
 	cell.show_item(id,words,count)
 
 func _render_items(area: Panel, destination: String, items: Array[String], columns: int, rows: int, side: int) -> void:
-	var scroll_position := 0
-	for child in area.get_children():
-		if child is ScrollContainer:
-			scroll_position = child.scroll_vertical
-		area.remove_child(child)
-		child.queue_free()
-	var scroll := ScrollContainer.new()
-	area.add_child(scroll)
-	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT,Control.PRESET_MODE_MINSIZE,3)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.mouse_filter = Control.MOUSE_FILTER_PASS
-	var grid := GridContainer.new()
-	grid.columns = columns
-	grid.add_theme_constant_override("h_separation",CELL_GAP)
-	grid.add_theme_constant_override("v_separation",CELL_GAP)
-	grid.mouse_filter = Control.MOUSE_FILTER_PASS
-	scroll.add_child(grid)
+	# Keep real Control identities and scroll containers stable across
+	# equipment or currency changes. Grow/shrink only at the bag boundary.
+	var scroll:ScrollContainer=area.get_child(0) as ScrollContainer if area.get_child_count()>0 else null
+	var grid:GridContainer
+	if not is_instance_valid(scroll):
+		scroll=ScrollContainer.new()
+		area.add_child(scroll)
+		scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT,Control.PRESET_MODE_MINSIZE,3)
+		scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+		scroll.mouse_filter=Control.MOUSE_FILTER_PASS
+		grid=GridContainer.new()
+		grid.columns=columns
+		grid.add_theme_constant_override("h_separation",CELL_GAP)
+		grid.add_theme_constant_override("v_separation",CELL_GAP)
+		grid.mouse_filter=Control.MOUSE_FILTER_PASS
+		scroll.add_child(grid)
+	else:grid=scroll.get_child(0) as GridContainer
+	var scroll_position:=scroll.scroll_vertical
+	var previous_count:=grid.get_child_count()
 	# Keep a visible empty destination even when the spawner has filled
 	# every existing row. New rows remain inside the scrollable backpack.
 	var reserve:=1 if destination=="backpack" else 0
 	var cell_count:=maxi(columns*rows,ceili(float(items.size()+reserve)/columns)*columns)
+	while grid.get_child_count()>cell_count:
+		var retired:=grid.get_child(grid.get_child_count()-1)
+		grid.remove_child(retired)
+		retired.queue_free()
 	for index in cell_count:
-		var cell := _cell(destination,side)
-		cell.slot_index = index
+		var cell:ItemCell
+		if index<grid.get_child_count():cell=grid.get_child(index) as ItemCell
+		else:
+			cell=_cell(destination,side)
+			cell.slot_index=index
+			grid.add_child(cell)
 		_show_cell(cell,items[index] if index<items.size() else "")
-		grid.add_child(cell)
 		grid_cells.append(cell)
-	scroll.set_deferred("scroll_vertical",scroll_position)
+	if previous_count!=cell_count:scroll.set_deferred("scroll_vertical",scroll_position)
 
 func _body_slot(slot: String, heading: String, at: Vector2) -> void:
 	var label:=_label(window,heading,at,GOLD,15)
@@ -671,10 +691,30 @@ func _cell_at(point: Vector2) -> ItemCell:
 			return cell
 	for cell:ItemCell in column_empty_cells.values():
 		if _contains(cell,point): return cell
-	for cell in grid_cells:
-		var scroller := cell.get_parent().get_parent() as ScrollContainer
-		if _contains(scroller,point) and _contains(cell,point):
-			return cell
+	for area in [accessories_area,backpack_area]:
+		if area.get_child_count()==0:continue
+		var scroll:ScrollContainer=area.get_child(0) as ScrollContainer
+		var grid:GridContainer=scroll.get_child(0) as GridContainer
+		var cell:=grid_cell_at(grid,scroll,point)
+		if is_instance_valid(cell):return cell
+	return null
+
+# A uniform regular grid has an exact cell index at a canvas coordinate;
+# scroll amount is already included by its transform, including scaling.
+# Retain the final rectangle check to reject gutters and clipped edges.
+static func grid_cell_at(grid:GridContainer,scroll:ScrollContainer,point:Vector2)->ItemCell:
+	if not scroll.is_visible_in_tree() or not Rect2(Vector2.ZERO,scroll.size).has_point(scroll.get_global_transform_with_canvas().affine_inverse()*point) or grid.get_child_count()==0:return null
+	var first:ItemCell=grid.get_child(0) as ItemCell
+	var at:=grid.get_global_transform_with_canvas().affine_inverse()*point-first.position
+	var stride:=first.size+Vector2(grid.get_theme_constant("h_separation"),grid.get_theme_constant("v_separation"))
+	if at.x<0. or at.y<0. or stride.x<=0. or stride.y<=0.:return null
+	var column:=floori(at.x/stride.x)
+	var row:=floori(at.y/stride.y)
+	if column>=grid.columns:return null
+	var index:=row*grid.columns+column
+	if index>=grid.get_child_count():return null
+	var cell:ItemCell=grid.get_child(index) as ItemCell
+	if cell.is_visible_in_tree() and Rect2(Vector2.ZERO,cell.size).has_point(cell.get_global_transform_with_canvas().affine_inverse()*point):return cell
 	return null
 
 # Work in viewport coordinates, not local grid coordinates: the scroll pane
@@ -710,7 +750,7 @@ func _drop_cell_at(point:Vector2,id:String)->ItemCell:
 	for candidate:ItemCell in body_cells.values()+column_empty_cells.values()+grid_cells:
 		if not candidate.is_visible_in_tree():continue
 		var rect:=_cell_canvas_rect(candidate).intersection(bounds)
-		if candidate in grid_cells:
+		if candidate.destination in ["backpack","accessories"]:
 			var scroller:=candidate.get_parent().get_parent() as ScrollContainer
 			rect=rect.intersection(_cell_canvas_rect(scroller))
 		if not rect.has_area():continue

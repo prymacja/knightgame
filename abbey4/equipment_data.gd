@@ -599,6 +599,14 @@ static func registered_ids() -> Array:
 static func spawn_ids()->Array:
 	return ["gold"]+registered_ids()
 
+# Catalogue constants never change at runtime. Build membership once rather
+# than regenerating/filtering the entire ordered array for each thumbnail.
+static var _spawn_membership:Dictionary={}
+static func spawnable_id(id:String)->bool:
+	if _spawn_membership.is_empty():
+		for key:String in spawn_ids():_spawn_membership[key]=true
+	return _spawn_membership.has(id)
+
 static func catalog_id(item_id:String)->String:
 	if not item_id.begins_with(COPY_PREFIX):return item_id
 	var parts:=item_id.split(":")
