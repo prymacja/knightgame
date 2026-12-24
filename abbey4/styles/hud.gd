@@ -229,7 +229,7 @@ func debt() -> void:
 		text_at("HP" if i==0 else "SP",x+12,76,19,paper)
 		text_at("%03d" % roundi(value),x+88,76,19,paper)
 		meter(x+12,88,112,12,value,accent if i==0 else Color("58737e"),8)
-		for j in 3:
+		for j in (0 if g.has_method("floor_title") and i==1 else 3):
 			var p := Vector2(x+(16 if i==0 else 120),160+j*40)
 			panel(Rect2(p-Vector2(14,14),Vector2(28,28)),bright.darkened(.32),0)
 			if i==0:
@@ -269,9 +269,9 @@ func draw(canvas: Node2D,game,title: String) -> void:
 			panel(Rect2(399,257,482,192),accent,6)
 			emblem(c,key,Vector2(640,290),accent,bright)
 			text_at("Game over" if g.hp<=0 else "Victory",640,365,45,bright,true)
-			text_at("R  Restart     Esc  "+("Pause" if g.flow else "Quit"),640,418,18,bright,true)
+			if not g.has_method("floor_title"):text_at("R  Restart     Esc  "+("Pause" if g.flow else "Quit"),640,418,18,bright,true)
 		return
-	if g.paused: return
+	if g.paused or g.has_method("floor_title"): return
 	if g.phase==g.Phase.REST and not g.exploration:
 		text_at("Level complete",640,145,27,bright,true)
 	elif g.exploration or g.phase==g.Phase.READY or (g.wave==0 and g.phase_time<4):

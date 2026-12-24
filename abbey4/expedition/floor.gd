@@ -64,8 +64,8 @@ func configure(host, floor_index: int, layout: Dictionary, state: Dictionary, ar
 	depth = floor_index
 	plan = layout
 	floor_state = state
-	has_regent = false
-	dungeon_bounds = Layout.BOUNDS
+	has_regent = plan.get("has_regent",false)
+	dungeon_bounds = Layout.bounds_for(plan)
 	roof_fissures=RoofFissures.places(plan,expedition.run.seed,depth,dungeon_bounds)
 	voids = [] # Irregular floors enforce their mask explicitly; real perimeter walls bound movement.
 	fires = []
@@ -185,6 +185,9 @@ func _player_box(wall: Rect2) -> Rect2:
 	return wall.grow_individual(PLAYER_CLEARANCE,north,PLAYER_CLEARANCE,NORTHWARD_CLEARANCE)
 
 func _resolve(pos:Vector2,radius:float)->Vector2:
+	if plan.has("custom_floor"):
+		var inside:=dungeon_bounds.grow(-20.-radius)
+		pos=pos.clamp(inside.position,inside.end)
 	pos=super._resolve(pos,radius)
 	# Exact projected footprint AABBs (same as the route sampler and
 	# shadow uniforms), independent of the taller sprite silhouette.
@@ -328,6 +331,7 @@ func _navigation_grid(radius: int) -> AStarGrid2D:
 	var pad := float(radius)+.35
 	var areas: Array[Rect2]=[]
 	for wall: Rect2 in walls: areas.append(wall.grow(pad))
+	if has_regent: areas.append(Rect2(REGENT+Vector2(-360,-160),Vector2(720,312)).grow(pad))
 	# The exact exterior mask has already been decomposed into disjoint
 	# rectangles. Stamp it in ranges, not by running the expensive full
 	# collision solver for every node in the black void.
@@ -359,6 +363,7 @@ func _navigation_grid(radius: int) -> AStarGrid2D:
 func _navigation_blocked(point:Vector2,radius:float)->bool:
 	if not plan.has("floor_regions"):return point.distance_to(_resolve(point,radius))>.1
 	if not Layout.inside_floor(plan,point):return true
+	if has_regent and North.resolve(point,radius).distance_squared_to(point)>.01:return true
 	var hits:=0
 	var borderline:=false
 	for wall:Rect2 in walls:
@@ -384,7 +389,7 @@ func _navigation_blocked(point:Vector2,radius:float)->bool:
 func player_grid() -> AStarGrid2D:
 	# Leave generation and enemy routing independent of player clearance.
 	var boxes := walls.map(_player_box)
-	var live:Dictionary={"walls":boxes,"rocks":obstacles,"prop_boxes":prop_collision}
+	var live:Dictionary={"walls":boxes,"rocks":obstacles,"prop_boxes":prop_collision,"bounds":dungeon_bounds,"has_regent":has_regent}
 	if plan.has("floor_regions"):live.floor_regions=plan.floor_regions
 	return Layout.route_grid(live,Vector2.INF,11.)
 
@@ -1273,7 +1278,7 @@ func _flame(canvas, p: Vector2, height: float, support: int, ground_y: float) ->
 
 func configure_paving(paving) -> void:
 	paving.generated_bounds = dungeon_bounds
-	paving.generated_seed = hash(Vector2i(expedition.run.seed, depth))
+	paving.generated_seed = 0x426f7373 if plan.has("custom_floor") else hash(Vector2i(expedition.run.seed, depth))
 	paving.environment_theme=int(plan.get("environment",-1))
 	paving.floor_regions=plan.get("floor_regions",[])
 	paving.roof_fissures=roof_fissures
@@ -1291,7 +1296,7 @@ func interaction_prompt() -> Dictionary:
 	return expedition.interaction_prompt()
 
 func floor_title() -> String:
-	return "Floor %d / %d" % [depth + 1, Layout.FLOOR_COUNT]
+	return "Boss-1" if depth==Layout.BOSS_FLOOR else "Floor %d / %d" % [depth + 1, Layout.FLOOR_COUNT]
 
 func is_calm() -> bool:
 	for foe in enemies:

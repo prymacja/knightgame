@@ -274,7 +274,7 @@ func _test() -> void:
 	for step in Layout.FLOOR_COUNT-1:
 		demo.stage.player = demo.stage.plan.exit
 		demo._interact()
-	check(demo.run.depth == 8 and demo.run.finished and demo.run.max_depth == 9, "all nine floors are traversable without clearing every floor")
+	check(demo.run.depth == Layout.BOSS_FLOOR and demo.run.finished and demo.run.max_depth == Layout.FLOOR_COUNT, "all ten floors are traversable without clearing every floor")
 	demo._enter_floor(0)
 	check(demo.stage.floor_state.broken.has(rubble.id) and demo.stage.floor_state.opened.has(cache.id) and demo.stage.enemies.size() + 1 == demo.stage.plan.enemies.size(), "revisited floor restores kills, opened caches and destruction")
 	var run_id: String = demo.run.id

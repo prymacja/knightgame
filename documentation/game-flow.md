@@ -6,7 +6,7 @@ On Windows, double-click [Play.cmd](../Play.cmd). The launcher finds Godot 4.8 o
 
 Run `powershell -NoProfile -ExecutionPolicy Bypass -File abbey4/Play.ps1 -Verify` from the repository root to run the full game-flow checks without opening a window. The Windows GitHub Actions workflow runs the same checks from a fresh checkout with Godot 4.8.
 
-- **Play** opens the [expedition run slots](playable-demo.md). The retired standalone arena remains accessible only as an internal developer/test fixture and is no longer offered as a separate launcher mode. It connects the character creator, world map, town and five village services, a temporary field-camp scene and nine procedural floors across three depth tiers.
+- **Play** opens the [expedition run slots](playable-demo.md). The retired standalone arena remains accessible only as an internal developer/test fixture and is no longer offered as a separate launcher mode. It connects the character creator, world map, town and five village services, a field-camp scene, nine procedural floors across three depth tiers, and the bespoke tenth floor Boss-1.
 - **Codex** opens the existing chronicle of expedition outcomes directly from the Main Menu, without starting an expedition or writing to a save. Back and Escape return to the launcher.
 - **Settings** opens the visual and combat tuning tabs without loading either demo. Studio trail tattering previews the condition-driven trail art; live attacks use equipped condition instead. **Save** writes tuning values to the root `combat-tuning.json`.
 
@@ -28,7 +28,7 @@ Run `godot --path abbey4 --fixed-fps 60 --script res://tools/styles.gd` with a r
 
 **Light-placer** enables L to place a torch-strength light at the knight’s feet. The latest eight persist until the floor is unloaded. **Guy randomizer** enables R to apply a new randomized appearance, equipment set and editable heraldic crest. Skin, hair/beard presence and gear choices are rolled from their existing options; hair, beard, tunic, gambeson and plate dyes are selected exclusively from the basic Sprite Studio swatches (not the full color picker). The active expedition checkpoints both the cosmetic loadout and the full new heraldic project and PNG; the name, cognomen, patron and expedition progress are not rerolled. In Dungeon Demo the change lasts for the session and R still restarts after victory or defeat. Run `tools/randomizer_test.gd` headlessly to verify fixed palettes, the actual R handler in both demos, and crest save/reload.
 
-## Game Demo Navigation
+## Play navigation
 
 Press Escape and choose **Navigation**, or open the Navigation tab under in-run Settings. The teleports are for playtesting and bypass the normal travel and anchor requirements. They are available once a run is active.
 
@@ -42,12 +42,13 @@ Press Escape and choose **Navigation**, or open the Navigation tab under in-run 
 | Town | Just inside the town gate. |
 | Armorer, Provisioner, Tavern | Inside the chosen service. |
 | Floors 1–9 (Upper 1–3, Middle 4–6, Deep 7–9) | At the last saved position on a visited floor or the arrival gate on a new floor. |
+| Boss-1 (Floor 10) | Authored former arena including the Regent's ossuary; resumes the saved location or uses its entrance gate. |
 
 The run keeps its identity, gold, supplies, inventory, and saved floor changes across teleports. On a regular expedition the map, stairs and unlocked anchors still work independently of Navigation.
 
 ## Pause and rendering
 
-Admin Commands God mode is shared by Dungeon Demo and Game Demo: health and stamina do not deplete, including the exhaustion cap, while enabled. Disabling it restores ordinary costs and damage; item durability is independent. Limitless mode remains arena-specific. Arena restart preserves the current Limitless setting. Game Demo pause includes Save and quit, which saves the current expedition and returns to its slot list.
+Admin Commands God mode is shared by Dungeon Demo and Game Demo: health and stamina do not deplete, including the exhaustion cap, while enabled. Disabling it restores ordinary costs and damage; item durability is independent. Limitless mode remains accessible only from the internal developer arena fixture. Arena restart preserves the current Limitless setting. Game Demo pause includes Save and quit, which saves the current expedition and returns to its slot list.
 
 Both demos and the launcher use the same screen CRT pass for scene, HUD and menus. Gameplay and menus use the same flat sampling coordinates. Pausing keeps the HUD and scene in place and the button bounds aligned with mouse input. Signal effects still apply to the entire frame.
 

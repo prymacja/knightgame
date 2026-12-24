@@ -1120,7 +1120,9 @@ func _actor_position_clear(pos:Vector2,radius:float)->bool:
 func _resolve(pos: Vector2, radius: float) -> Vector2:
 	pos = pos.clamp(dungeon_bounds.position,dungeon_bounds.end)
 	if has_regent and pos.y< -480:
-		return North.resolve(pos,radius)
+		# Boss-1 shares the ossuary geometry but now has real perimeter walls.
+		# Resolve bones first, then ordinary collision rather than bypassing it.
+		pos=North.resolve(pos,radius)
 	for outside in voids:
 		pos=_push_box(pos,outside,radius)
 	for obstacle in obstacles:

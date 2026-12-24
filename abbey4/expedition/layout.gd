@@ -2,7 +2,11 @@ extends RefCounted
 
 const EnemyKind = preload("res://enemy_kind.gd")
 const VERSION := 1
-const FLOOR_COUNT := 9
+const PROCEDURAL_FLOOR_COUNT := 9
+const BOSS_FLOOR := PROCEDURAL_FLOOR_COUNT
+const FLOOR_COUNT := PROCEDURAL_FLOOR_COUNT+1
+const BossOne=preload("res://expedition/boss_one_layout.gd")
+const North=preload("res://north.gd")
 const LEGACY_FLOOR_COUNT := 4
 const ENEMY_LIMIT := 12
 const WALL_LIMIT := 15
@@ -59,6 +63,7 @@ static func _roll(seed_value: int, floor_index: int, stream: int, attempt: int =
 
 static func generate(seed_value: int, floor_index: int, progression := false, legacy_coffins := false, nine_floor := false, recovered_enemies := false, irregular := false, open_cells := true, bandits:=false) -> Dictionary:
 	if floor_index<0 or floor_index>=FLOOR_COUNT: return {}
+	if floor_index==BOSS_FLOOR:return _boss_one()
 	# Beyond the original four floors there is no legacy interpretation.
 	nine_floor=nine_floor or floor_index>=LEGACY_FLOOR_COUNT
 	if nine_floor: progression=true
@@ -82,6 +87,39 @@ static func generate(seed_value: int, floor_index: int, progression := false, le
 			if irregular and open_cells: plan.open_cells_v1=true
 			return plan
 	return {}
+
+# Authored floor never consumes the procedural streams: its layout, fixtures,
+# breakables, containers and initial foes are the same in every run.
+static func _boss_one()->Dictionary:
+	var plan:Dictionary={
+		"custom_floor":"Boss-1","has_regent":true,"bounds":BossOne.BOUNDS,
+		"walls":BossOne.WALLS.duplicate(),"rocks":[],
+		"floor_regions":BossOne.REGIONS.duplicate(),"outside":_outside_regions(BossOne.REGIONS,BossOne.BOUNDS),
+		"arches":[Rect2(548,292,40,116)],"rooms":BossOne.ROOMS.duplicate(),
+		"doorways":BossOne.DOORWAYS.duplicate(),"route_alternates":[],
+		"entry":BossOne.ENTRY,"exit":BossOne.EXIT,"camp":BossOne.CAMP,
+		"gates":BossOne.GATES.duplicate(true),"fixtures":BossOne.FIXTURES.duplicate(true),
+		"enemies":BossOne.ENEMIES.duplicate(true),"props":[],"containers":[],"breakables":[],
+		"theme":"Boss-1","environment":0,"progression":true,"nine_floor_v1":true,
+		"coffin_pool_v2":true,"recovered_enemy_pool_v1":true,"irregular_v1":true,"open_cells_v1":true
+	}
+	plan.rocks.append_array(BossOne.ROCKS)
+	for item:Dictionary in BossOne.PROPS:
+		var prop:=_prop(item.kind,item.heading,item.position,item.id,{},item.kind!="brazier")
+		if item.get("cache",false):
+			prop.cache_id=item.id
+			plan.containers.append({"id":item.id,"position":item.position,"purpose":"Storage","loot":{}})
+		if item.has("fixture"):
+			prop.fixture_id=item.fixture
+			prop.interaction_position=item.position
+		plan.props.append(prop)
+	return plan
+
+static func bounds_for(plan:Dictionary)->Rect2:
+	return plan.get("bounds",BOUNDS)
+
+static func floor_label(index:int)->String:
+	return "Boss-1" if index==BOSS_FLOOR else "Floor %d"%(index+1)
 
 static func _horizontal(walls: Array[Rect2], arches: Array[Rect2], y: float, left: float, right: float, doors: Array, half: float) -> void:
 	for center in doors:
@@ -327,9 +365,9 @@ static func _perimeter_walls(regions:Array[Rect2])->Array[Rect2]:
 				opened=false
 	return result
 
-static func _outside_regions(regions:Array[Rect2])->Array[Rect2]:
-	var xs:Array[float]=[BOUNDS.position.x,BOUNDS.end.x]
-	var ys:Array[float]=[BOUNDS.position.y,BOUNDS.end.y]
+static func _outside_regions(regions:Array[Rect2],bounds:Rect2=BOUNDS)->Array[Rect2]:
+	var xs:Array[float]=[bounds.position.x,bounds.end.x]
+	var ys:Array[float]=[bounds.position.y,bounds.end.y]
 	for r:Rect2 in regions:
 		for x in [r.position.x,r.end.x]:
 			if not xs.has(x):xs.append(x)
@@ -357,7 +395,7 @@ static func _in_regions(p:Vector2,regions:Array)->bool:
 
 static func inside_floor(plan:Dictionary,p:Vector2,radius:=0.)->bool:
 	var regions:Array=plan.get("floor_regions",[])
-	if regions.is_empty(): return BOUNDS.grow(-radius).has_point(p)
+	if regions.is_empty(): return bounds_for(plan).grow(-radius).has_point(p)
 	if radius<=0.:return _in_regions(p,regions)
 	for offset:Vector2 in [Vector2.ZERO,Vector2(-radius,-radius),Vector2(radius,-radius),Vector2(-radius,radius),Vector2(radius,radius)]:
 		if not _in_regions(p+offset,regions):return false
@@ -522,7 +560,7 @@ static func _add_nine_enemies(plan:Dictionary,seed_value:int,depth:int,attempt:i
 				kind="demon"
 		# A final-floor dragon is guaranteed, but only one is required;
 		# all other draws retain a mix of existing enemy behaviors.
-		if depth==FLOOR_COUNT-1 and serial==0:
+		if depth==PROCEDURAL_FLOOR_COUNT-1 and serial==0:
 			kind="dragon"
 			sprite="dragon"
 		occupied_plan.rocks.append(Vector3(p.x,p.y,EnemyKind.clearance(sprite)))
@@ -804,7 +842,8 @@ static func _box_gap(box: Rect2, point: Vector2) -> float:
 	return point.distance_to(point.clamp(box.position,box.end))
 
 static func _freestanding(plan: Dictionary, box: Rect2) -> bool:
-	if not BOUNDS.grow(-1.).encloses(box): return false
+	if not bounds_for(plan).grow(-1.).encloses(box): return false
+	if plan.get("has_regent",false) and Rect2(North.REGENT+Vector2(-360,-160),Vector2(720,312)).intersects(box): return false
 	if not inside_floor(plan,box.get_center(),0.) or _special_reserved(plan,box.get_center(),box.size.length()*.5):return false
 	for corner:Vector2 in [box.position,box.end,Vector2(box.position.x,box.end.y),Vector2(box.end.x,box.position.y)]:
 		if not inside_floor(plan,corner):return false
@@ -874,8 +913,8 @@ static func _legacy_prop_site(plan: Dictionary, kind: String, heading: int, cent
 static func _mark_prop(grid: AStarGrid2D, box: Rect2, radius: float) -> Array[Vector2i]:
 	var changed: Array[Vector2i] = []
 	var blocked := box.grow(radius)
-	var first := Vector2i(((blocked.position-BOUNDS.position)/CELL).floor())
-	var last := Vector2i(((blocked.end-BOUNDS.position)/CELL).ceil())
+	var first := Vector2i(((blocked.position-grid.offset)/CELL).floor())
+	var last := Vector2i(((blocked.end-grid.offset)/CELL).ceil())
 	for y in range(maxi(0,first.y),mini(grid.region.size.y-1,last.y)+1):
 		for x in range(maxi(0,first.x),mini(grid.region.size.x-1,last.x)+1):
 			var cell := Vector2i(x,y)
@@ -917,8 +956,8 @@ static func _clear_prop_approach(plan: Dictionary, point: Vector2, prop: Diction
 static func prop_approach(grid: AStarGrid2D, start: Vector2i, prop: Dictionary, plan: Dictionary = {}) -> Vector2:
 	var box := prop_bounds(prop)
 	var area := box.grow(ROUTE_RADIUS+CELL*2.)
-	var first := Vector2i(((area.position-BOUNDS.position)/CELL).floor())
-	var last := Vector2i(((area.end-BOUNDS.position)/CELL).ceil())
+	var first := Vector2i(((area.position-grid.offset)/CELL).floor())
+	var last := Vector2i(((area.end-grid.offset)/CELL).ceil())
 	var distance := 62. if prop.has("cache_id") or prop.has("fixture_id") else 82.
 	var at: Vector2 = prop.get("interaction_position",prop.position)
 	# Check the best approach first. The previous scan performed several
@@ -942,11 +981,11 @@ static func prop_approach(grid: AStarGrid2D, start: Vector2i, prop: Dictionary, 
 	return Vector2.INF
 
 static func _route_reaches(grid: AStarGrid2D, from: Vector2i, p: Vector2) -> bool:
-	var to:=cell_at(p)
+	var to:=Vector2i(((p-grid.offset)/grid.cell_size).round())
 	return grid.is_in_boundsv(to) and not grid.is_point_solid(to) and not grid.get_id_path(from,to).is_empty()
 
 static func _prop_routes_ok(plan: Dictionary, grid: AStarGrid2D, occupied: AStarGrid2D) -> bool:
-	var start := cell_at(plan.entry)
+	var start := Vector2i(((Vector2(plan.entry)-grid.offset)/grid.cell_size).round())
 	if grid.is_point_solid(start) or occupied.is_point_solid(start): return false
 	if not _route_reaches(grid,start,plan.exit) or not _route_reaches(occupied,start,plan.exit): return false
 	if not _route_reaches(grid,start,plan.camp): return false
@@ -1192,14 +1231,15 @@ static func spawn_destructibles(plan: Dictionary, existing_active: Array, player
 
 static func route_grid(plan: Dictionary, blocked_door := Vector2.INF, radius := ROUTE_RADIUS) -> AStarGrid2D:
 	var grid := AStarGrid2D.new()
-	grid.region = Rect2i(Vector2i.ZERO, Vector2i(BOUNDS.size / CELL))
+	var bounds:=bounds_for(plan)
+	grid.region = Rect2i(Vector2i.ZERO, Vector2i(bounds.size / CELL))
 	grid.cell_size = Vector2.ONE * CELL
-	grid.offset = BOUNDS.position
+	grid.offset = bounds.position
 	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	grid.update()
 	# Mark only the affected grid ranges instead of testing every cell
 	# against every wall, rock and prop. Rect2's upper edge is exclusive.
-	var inner := _grid_region(grid,BOUNDS.grow(-radius))
+	var inner := _grid_region(grid,bounds.grow(-radius))
 	grid.fill_solid_region(grid.region,true)
 	if plan.has("floor_regions"):
 		for region:Rect2 in plan.floor_regions:
@@ -1212,6 +1252,13 @@ static func route_grid(plan: Dictionary, blocked_door := Vector2.INF, radius := 
 		grid.fill_solid_region(_grid_region(grid,wall.grow(radius)),true)
 	for rock: Vector3 in plan.rocks:
 		_mark_circle(grid,Vector2(rock.x,rock.y),rock.z+radius)
+	if plan.get("has_regent",false):
+		var area:=_grid_region(grid,Rect2(North.REGENT+Vector2(-360,-160),Vector2(720,312)).grow(radius))
+		for y in range(area.position.y,area.end.y):
+			for x in range(area.position.x,area.end.x):
+				var cell:=Vector2i(x,y)
+				var point:=grid.get_point_position(cell)
+				if North.resolve(point,radius).distance_squared_to(point)>.01:grid.set_point_solid(cell,true)
 	if blocked_door != Vector2.INF:
 		_mark_circle(grid,blocked_door,75.)
 	var boxes: Array = plan.get("prop_boxes",prop_boxes(plan.get("props",[])))

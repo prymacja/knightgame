@@ -255,7 +255,7 @@ func _ready() -> void:
 		var floor:=_destructible_floor()
 		if is_instance_valid(floor):
 			status.text=floor.spawn_destructibles())
-	spawn_destructibles_button.tooltip_text="Spawn five random breakable props in safe positions across the current Game Demo floor."
+	spawn_destructibles_button.tooltip_text="Spawn five random breakable props in safe positions across the current dungeon floor."
 	admin_buttons.append(spawn_destructibles_button)
 	limitless_button = _button(admin, "Limitless mode", func():
 		if is_instance_valid(game):
@@ -304,6 +304,7 @@ func _ready() -> void:
 		var tier_index:int=["Upper monastery","Middle catacombs","Deep cavern"].find(tier)
 		for floor_index in range(tier_index*3+1,mini(floor_count,tier_index*3+3)+1):
 			_button(floor_grid,"Floor %d"%floor_index,navigate.emit.bind("floor:"+str(floor_index))).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_button(navigation_sections,"Boss-1",navigate.emit.bind("floor:"+str(floor_count))).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	_build_item_spawner()
 	_build_enemy_spawner()
 	show_teleports(false)
@@ -849,6 +850,7 @@ func show_settings(reset_tab := true) -> void:
 		button.disabled = not is_instance_valid(game)
 	spawn_destructibles_button.disabled=not is_instance_valid(_destructible_floor())
 	_update_enemy_spawn_cells()
+	limitless_button.visible=is_instance_valid(game) # Developer-only arena fixture.
 	limitless_button.set_pressed_no_signal(is_instance_valid(game) and game.limitless)
 	god_button.set_pressed_no_signal(values.godmode)
 	if reset_tab:

@@ -2,6 +2,10 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T14:38:17+01:00
+
+Promoted the former standalone arena into Boss-1, the authored tenth persistent expedition floor. Its fixed southern rooms, narrow passage, huge Regent ossuary, positions and six existing enemies do not depend on seed or procedural generation. Shared volume walls, fixtures, props, route/clearance, survey, ordinary loot, inventory and floor-state snapshots use the same main-game paths. Nine-to-ten stairs and terminal completion are real, and the Navigation option is reachable. Developer-only limitless mode and arena-style instructions are omitted from Play. Focused Boss-1 tests passed 27 headless and 28 Intel Compatibility checks, including spawned breakables, destruction, chest and corpse rewards, lit fixtures, exact saved revisits and terminal reload. Final southern room, full Regent chamber and Darkwood captures inspected. Exact previous generator source comparison passed all nine old procedural plans (10/10 including script compilation). Final launcher graphical audit 22/22. Affected paths: abbey4/expedition/boss_one_layout.gd, layout.gd, floor.gd, expedition.gd; abbey4/abbey.gd, tuning.gd, styles/hud.gd, tools/; documentation/game-flow.md, dungeon.md, dungeon-progression.md, playable-demo.md.
+
 ## 2026-12-24T14:38:24+01:00
 
 Wilderness encounters now use the real campaign daylight/dusk/night phase, with no sun at midnight, dim blue moon fill and warm native dungeon-style lamp illumination and moving tree/prop/actor shadows at night. Solar shadow union fades away smoothly, fuel use fades through twilight and follows the same dusk/night light output, and daytime stays neutral with no equipped lamp emissions; peaceful surface conservation is unchanged. Actual Intel native night rendering passed 13/13, headless 8/8; native ground checks show local heat and distant blue unchanged. Bandit 98/98, wilderness 100/100 and ground-light 110/110 passed.

@@ -24,7 +24,7 @@ func run()->void:
 		var loaded:=old.reload()==OK
 		check(loaded,"Exact old generator source compiles")
 		if loaded:
-			for depth in range(Layout.FLOOR_COUNT):
+			for depth in range(Layout.PROCEDURAL_FLOOR_COUNT):
 				check(Layout.generate(42,depth,true,false,true,false)==old.call("generate",42,depth,true,false,true),"Exact previous nine-floor generator equality %d"%depth)
 		if "--baseline-only" in args:
 			print("Recovered enemy legacy equality ",checks,"; failures ",failures)

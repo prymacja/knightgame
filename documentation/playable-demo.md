@@ -1,6 +1,6 @@
 # Playable Demo
 
-Open Abbey4 in Godot 4.8 or run [Play.cmd](../abbey4/Play.cmd). Choose **Game Demo** on the launcher. **Dungeon Demo** opens the standalone curated combat arena.
+Open Abbey4 in Godot 4.8 or run [Play.cmd](../abbey4/Play.cmd). Choose **Play** on the launcher. The former standalone arena is now Boss-1, the authored tenth expedition floor, reached through ordinary stairs or Navigation. The arena scene remains only as an internal developer/test fixture.
 
 ## First expedition
 
@@ -8,7 +8,7 @@ Open Abbey4 in Godot 4.8 or run [Play.cmd](../abbey4/Play.cmd). Choose **Game De
 2. In town, walk to the **Provisioner**. Open the marker with Space or Enter, or click it while nearby. Every newly created run includes one full torch and a surcoat in the backpack, free of charge; existing equipment remains equipped. Buy rations, spare torches, oil and/or potions. Equip a torch in either hand before descending, or mount a lantern in Equipped accessories and keep both hands available. Rations, oil and potions are stacks in the backpack. A torch burns out after active use and auto-replaces from your spares; oil refills a retained lantern. The Armorer sells the existing equipment, and the Tavern offers a paid bed and paid follower recruitment.
 3. Leave by the town gate. Walk east a short distance to the monastery on the fixed world map. Confirm **Embark** to enter Floor 1 immediately. Ascending from Floor 1 returns to the monastery marker on the world map.
 4. Move with WASD, hold Shift to sneak, click for the equipped weapon’s basic attack, double-click for its alternate attack (sword slash/stab, spear thrust/sweep, mace strike/charged overhead), hold right-click to block, and press Space to jump. Use **Left Ctrl** at gates, caches, camps and unlit fixtures. **M** opens the floor survey. **E** opens equipment. During playtesting, equipment can be edited on Alert floors. **F3** toggles the readouts and control hints, which start hidden.
-5. Descend through nine floors (three upper monastery, three middle catacomb, three deep cavern). Enemy numbers and health rise with depth. Stairs work while enemies are alive. Use the lowest floor's stair marker to mark the descent complete, then return by the upstairs or a Calm camp anchor. Go back to the monastery after restocking to continue the same expedition.
+5. Descend through nine procedural floors (three upper monastery, three middle catacomb, three deep cavern), followed by Boss-1. Procedural enemy numbers and health rise with depth; Boss-1 uses its own fixed places and foes. Stairs work while enemies are alive. Use the Boss-1 terminal gate to mark the descent complete, then return by the upstairs or a Calm camp anchor. Go back to the monastery after restocking to continue the same expedition.
 
 ## Followers and wilderness encounters
 

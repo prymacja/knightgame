@@ -26,7 +26,7 @@ func run()->void:
 	var seeds:Array[int]=[0,1,7,17,42,99,12345,-15,2147483647,-2147483648]
 	if "--runtime-only" in OS.get_cmdline_user_args(): seeds.clear()
 	for seed_value:int in seeds:
-		for depth in Layout.FLOOR_COUNT:
+		for depth in Layout.PROCEDURAL_FLOOR_COUNT:
 			var plan:=Layout.generate(seed_value,depth,true,false,true)
 			var label:="%s/%s"%[seed_value,depth+1]
 			check(not plan.is_empty(),label+" generated")
@@ -69,7 +69,7 @@ func run()->void:
 	var run_id:String=demo.run.id
 	var original:Dictionary={}
 	var corpse:Dictionary={}
-	for depth in Layout.FLOOR_COUNT:
+	for depth in Layout.PROCEDURAL_FLOOR_COUNT:
 		demo.pause_stage()
 		demo._open_settings(true)
 		await process_frame
@@ -92,7 +92,7 @@ func run()->void:
 		var stage=demo.stage
 		stage.set_physics_process(false)
 		stage.set_process(false)
-		check(demo.run.depth==depth and demo.run.id==run_id and stage.floor_state.nine_floor_v1 and stage.floor_title()=="Floor %d / 9"%(depth+1),"real nav enters persistent floor")
+		check(demo.run.depth==depth and demo.run.id==run_id and stage.floor_state.nine_floor_v1 and stage.floor_title()=="Floor %d / 10"%(depth+1),"real nav enters persistent floor")
 		check(stage.enemies.size()==3+depth and stage.painting.tiles.environment_theme==depth/3 and stage.painting.masonry.environment_theme==depth/3,"actual actors and native theme")
 		for source:Dictionary in stage.plan.enemies:
 			var actor=stage.actor_by_id[source.id]
@@ -116,14 +116,16 @@ func run()->void:
 	else:
 		check(deepest.enemies.size()==before_admin and admin_message.contains("No room"),"admin refuses overcrowded spawn")
 	stage_complete(demo)
-	check(demo.run.finished and demo.run.max_depth==9,"only bottom marks descent complete")
+	check(demo.run.depth==Layout.BOSS_FLOOR and not demo.run.finished,"procedural floor nine leads to authored Boss-1")
+	stage_complete(demo)
+	check(demo.run.finished and demo.run.max_depth==10,"only Boss-1 marks descent complete")
 	demo._enter_floor(0,"resume")
 	demo.stage.set_physics_process(false)
 	check(demo.stage.plan==original and demo.stage.floor_state.corpses[corpse.id]==corpse and demo.stage.floor_state.opened.has(original.containers[0].id),"nine-floor revisit preserves exact layout, corpse and chest")
 	var slot:int=demo.run.slot
 	demo._resume_slot(slot)
 	await process_frame
-	check(demo.run.floors.size()==9 and demo.run.finished and demo.stage.plan==original,"all nine floors and completion survive actual resume")
+	check(demo.run.floors.size()==10 and demo.run.finished and demo.stage.plan==original,"all ten floors and completion survive actual resume")
 	# Older completed save: recreate and revisit the exact existing legacy 4th
 	# floor, keeping its completion, state and corpse IDs unchanged.
 	demo.selected_slot=2

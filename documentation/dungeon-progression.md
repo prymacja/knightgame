@@ -1,18 +1,19 @@
 # Dungeon progression and depth art
 
-New Game Demo expeditions now span nine floors, arranged in three visual tiers. The same native environment art, gates, camps and core combat are reused; a separate population stream increases enemy numbers and health on every new floor.
+Play expeditions span nine procedural floors arranged in three visual tiers, followed by the hand-authored Boss-1 tenth floor. The same native environment art, gates, camps and core combat are reused; a separate population stream increases enemy numbers and health on every new floor.
 
 | Depth | Environment | Physical breakables |
 |---|---|---|
 | Floors 1–3 | Upper monastery, muted olive-brown weathered slabs | Wooden storage, barrels, chests and damaged furniture. Upper floor storage remains more densely populated. Three, four and five enemies respectively. |
 | Floors 4–6 | Catacombs, ashen mauve-brown paving | Urns and horizontal sarcophagi; no ordinary wooden chests. Upright sarcophagi are no longer in new placement or random admin pools, but existing placements and assets remain intact. Six, seven and eight enemies respectively. |
 | Floors 7–9 | Deep cavern, cool slate natural scree | Sparse mineral outgrowths and silk cocoons, sometimes a long-dead explorer. No ordinary wooden chests. Nine, ten and eleven enemies respectively. |
+| Boss-1 (10) | Authored original monastery arena and relic ossuary, native masonry | Fixed crates, barrels, chest, urn, sarcophagus, mineral and cocoon with ordinary seeded loot; a bespoke group of four demon/penitent-like foes, one cantor and the Amphisbaena. |
 
 Braziers and candles remain functional lighting objects in all themes. The admin destructible spawner remains available on all floors and can add any breakable kind to a themed floor independently of its natural population. New layouts retain player and enemy navigation validation and at least 16 world units of freestanding wall clearance.
 
 ## Encounter progression
 
-The new plan stream has a fixed target of three enemies on Floor 1, adding exactly one per floor, to eleven on Floor 9 (one live slot remains for the existing 12-actor admin/lighting limit). Each creature’s original maximum health is multiplied by `1 + 0.09 × (floor_number - 1)`. Existing monastery pools gradually introduce possessed/cantors; the middle catacombs add reanimated, possessed and dragons; the deepest cavern favors demons and dragons using the existing art. Floor 9 always has at least one dragon. The algorithm places actors after props and gates, distributes room groups, avoids the entrance/camp/stairs/doorways, and verifies that the exit and camp remain reachable even with initial bodies occupying the map. No enemies are required to die to descend; clearing a floor still unlocks its Calm anchor. Navigation groups all nine buttons into upper, middle and deep rows, with scrolling on constrained layouts.
+The new plan stream has a fixed target of three enemies on Floor 1, adding exactly one per floor, to eleven on Floor 9 (one live slot remains for the existing 12-actor admin/lighting limit). Each creature’s original maximum health is multiplied by `1 + 0.09 × (floor_number - 1)`. Existing monastery pools gradually introduce possessed/cantors; the middle catacombs add reanimated, possessed and dragons; the deepest cavern favors demons and dragons using the existing art. Floor 9 always has at least one dragon. The algorithm places actors after props and gates, distributes room groups, avoids the entrance/camp/stairs/doorways, and verifies that the exit and camp remain reachable even with initial bodies occupying the map. No enemies are required to die to descend; clearing a floor still unlocks its Calm anchor. Navigation groups the nine procedural buttons into upper, middle and deep rows, followed by Boss-1, with scrolling on constrained layouts. The Boss floor's layout and actor placements are independent of run seed. Its static encounter still uses the shared floor class and ordinary persistent systems; the final descent completes there rather than at Floor 9.
 
 ## Native assets and physical contracts
 

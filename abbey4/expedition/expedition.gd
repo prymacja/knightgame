@@ -653,7 +653,7 @@ func _state(index: int) -> Dictionary:
 	return run.floors[index]
 
 # Keep one predicted floor generating while the current stage remains live.
-# Once all nine are cached, revisits only duplicate immutable layouts.
+# Once all ten are cached, revisits only duplicate immutable layouts.
 func _prefetch_floor() -> void:
 	if run.is_empty() or loading_floor: return
 	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask())
@@ -677,7 +677,7 @@ func _request_floor(index: int, arrival := "entry") -> void:
 		return
 	loading_floor=true
 	pause_stage()
-	_panel("Preparing Floor %d"%(index+1))
+	_panel("Preparing "+Layout.floor_label(index))
 	_label("Generating the next chamber layout…")
 	while is_inside_tree() and not plan_cache.ready(index):
 		plan_cache.request(index)
@@ -699,7 +699,7 @@ func _enter_floor(index: int, arrival := "entry") -> void:
 	if plan.is_empty():
 		pause_stage()
 		_panel("Floor unavailable")
-		_label("Floor %d could not be generated for seed %d." % [index + 1, run.seed])
+		_label("%s could not be loaded for seed %d." % [Layout.floor_label(index), run.seed])
 		_button("Return to Town", _return_to_town)
 		return
 	var leaving_encounter:=_in_encounter()
@@ -1757,13 +1757,14 @@ func interaction_prompt() -> Dictionary:
 func _survey_ground() -> void:
 	var mapped: Dictionary = stage.floor_state.get_or_add("mapped", {})
 	var cell_size := 32.
-	var center := Vector2i(((stage.player - Layout.BOUNDS.position) / cell_size).floor())
+	var bounds:Rect2=Layout.bounds_for(stage.plan)
+	var center := Vector2i(((stage.player - bounds.position) / cell_size).floor())
 	for row in range(-4, 5):
 		for column in range(-4, 5):
 			var cell := center + Vector2i(column, row)
 			if mapped.has(cell):
 				continue
-			var point := Layout.BOUNDS.position + (Vector2(cell) + Vector2(.5, .5)) * cell_size
+			var point := bounds.position + (Vector2(cell) + Vector2(.5, .5)) * cell_size
 			if stage.player.distance_to(point) > 126. or not Layout.inside_floor(stage.plan,point):
 				continue
 			if stage._resolve(point, 11.).distance_to(point) < .1 and stage._clear_path(stage.player, point):
@@ -1778,23 +1779,24 @@ func _survey_map() -> Control:
 	var up: Vector2 = stage.plan.entry
 	var camp: Vector2 = stage.plan.camp if stage.floor_state.anchor else Vector2.INF
 	var discovered: bool = stage.floor_state.discovered_exit
+	var bounds:Rect2=Layout.bounds_for(stage.plan)
 	var foes: Array[Vector2] = []
 	if tuning.values.highlight_enemies:
 		for foe in stage.enemies:
 			if foe.hp>0.:
 				foes.append(foe.pos)
 	sketch.draw.connect(func():
-		var scale_factor := minf(sketch.size.x / Layout.BOUNDS.size.x, sketch.size.y / Layout.BOUNDS.size.y)
-		var extent := Layout.BOUNDS.size * scale_factor
+		var scale_factor := minf(sketch.size.x / bounds.size.x, sketch.size.y / bounds.size.y)
+		var extent := bounds.size * scale_factor
 		var offset := (sketch.size - extent) * .5
 		sketch.draw_rect(Rect2(offset, extent), Color("101111"))
 		for cell: Vector2i in surveyed:
 			sketch.draw_rect(Rect2(offset + Vector2(cell) * 32. * scale_factor, Vector2.ONE * (32. * scale_factor + 1.)), Color("494736"))
 		for feature: Array in [[up, true, Color("a99d79")], [stairs, discovered, Color("c49b58")], [camp, camp != Vector2.INF, Color("84926b")], [player_at, true, Color("eee3bf")]]:
 			if feature[1]:
-				sketch.draw_circle(offset + (feature[0] - Layout.BOUNDS.position) * scale_factor, 4., feature[2])
+				sketch.draw_circle(offset + (feature[0] - bounds.position) * scale_factor, 4., feature[2])
 		for foe in foes:
-			sketch.draw_circle(offset+(foe-Layout.BOUNDS.position)*scale_factor,3.,Color("ff3930"))
+			sketch.draw_circle(offset+(foe-bounds.position)*scale_factor,3.,Color("ff3930"))
 	)
 	return sketch
 
