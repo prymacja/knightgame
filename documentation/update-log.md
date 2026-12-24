@@ -2,6 +2,10 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T14:25:35+01:00
+
+Shortened the female standing and walking art at native pitch: the hip and upper-body landmarks sit four additional native texels lower, while head/sleeves retain their anatomy and the skirt terminates at the original planted foot plane. Across all 96 comparative poses the crown is three to six texels lower than an unhelmeted male. Reviewed native eight-heading comparison and actual Intel Compatibility Studio captures; female studio, apron/idle, clothing, neckline, hair and pose-refinement checks pass. Affected paths: abbey4/female_studio_rig.gd, abbey4/tools/female_studio_test.gd, documentation/asset-pipeline.md.
+
 ## 2026-12-24T14:24:07+01:00
 
 Added the shared whole-hour AM/PM calendar readout to travel and both camp presentations, including time/calendar rollover and camp art cache invalidation when a completed action advances the calendar. Actual surface travel and camp transition regression passed (zero failures).

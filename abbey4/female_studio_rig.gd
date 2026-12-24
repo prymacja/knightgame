@@ -293,7 +293,7 @@ func standing_skirt(torso:Vector2,fore:Vector2,gait:float)->void:
 	# Floor length follows bob/stride without stretching the image; both
 	# native shoes are painted first and at most their tips show.
 	var base_y:=-1.2+fore.y*.4
-	var h:=maxi(15,roundi(base_y-waist.y))
+	var h:=maxi(10,roundi(base_y-waist.y))
 	for y in range(1,h+1):
 		var t:=float(y)/h
 		var width:=lerpf(2.4,6.6 if absf(fore.x)<.95 else 5.2,smoothstep(0.,1.,t))
@@ -402,7 +402,11 @@ func dress(joints:Dictionary)->void:
 	var fore:Vector2=j.fore
 	var right:Vector2=j.right
 	var resting:bool=j.get("rest",false)
-	# One native texel shorter than armored counterpart; foot plane stable.
+	# Shorter adult stature is authored in the rig, never by scaling the image.
+	# Shorten the legs under the floor-length dress and keep the original
+	# head, shoulder, and limb texel pitch. Kneeling already folds the legs.
+	if not resting:
+		for key in ["hip","torso","neck"]: j[key]=Vector2(j[key])+Vector2.DOWN*4.
 	var torso:Vector2=j.torso+Vector2.DOWN
 	var neck:Vector2=j.neck+Vector2.DOWN*1.25
 	if j.clip=="Idle":
@@ -502,7 +506,7 @@ func apron_skirt_span(waist:Vector2,fore:Vector2,resting:bool,y:int,mid:int,pane
 	var left:=roundi(waist.x)-10
 	var right:=roundi(waist.x)+10
 	if not resting:
-		var h:=maxi(15,roundi(-1.2+fore.y*.4-waist.y))
+		var h:=maxi(10,roundi(-1.2+fore.y*.4-waist.y))
 		var t:=float(y)/h
 		var real_w:=floori(lerpf(2.4,6.6 if absf(fore.x)<.95 else 5.2,smoothstep(0.,1.,t))+.1)
 		var sway:=fore.x*float(j.gait)*1.15*t + .45*sin(t*PI)*float(j.gait)

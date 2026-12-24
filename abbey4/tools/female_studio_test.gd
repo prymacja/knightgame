@@ -16,6 +16,31 @@ func capture(name:String)->void:
 	check(root.get_texture().get_image().save_png(OS.get_temp_dir().path_join(name))==OK,"Actual Studio render: "+name)
 func run()->void:
 	var female:=Female.new()
+	var male:=Male.new()
+	male.look.merge({"tunic":true,"chest":"","head":"","right_arm":"","left_arm":"","beard":false},true)
+	var comparison:=Image.create_empty(8*44,2*44,false,Image.FORMAT_RGBA8)
+	comparison.fill(Color("282820"))
+	var min_gap:=100
+	var max_gap:=0
+	var matching_ground:=true
+	for heading in range(8):
+		for clip in ["Idle","Walk"]:
+			for frame in range(Female.MOTIONS[clip]):
+				male.render(clip,frame,heading)
+				female.render(clip,frame,heading)
+				var male_top:=male.pixels.get_used_rect().position.y-Male.ANCHOR.y
+				var female_box:=female.pixels.get_used_rect()
+				var gap:=female_box.position.y-Female.ANCHOR.y-male_top
+				min_gap=mini(min_gap,gap)
+				max_gap=maxi(max_gap,gap)
+				matching_ground=matching_ground and female_box.end.y>=Female.ANCHOR.y-1 and female_box.end.y<=Female.ANCHOR.y+4
+		male.render("Idle",0,heading)
+		female.render("Idle",0,heading)
+		comparison.blit_rect_mask(male.pixels,male.pixels,Rect2i(Male.ANCHOR-Vector2i(22,39),Vector2i(44,44)),Vector2i(heading*44,0))
+		comparison.blit_rect_mask(female.pixels,female.pixels,Rect2i(Female.ANCHOR-Vector2i(22,39),Vector2i(44,44)),Vector2i(heading*44,44))
+	check(min_gap>=3 and max_gap<=7 and matching_ground,"All 96 standing/walking comparisons: female crown is %d–%d native pixels lower than unarmored male; ground pivot stays fixed"%[min_gap,max_gap])
+	comparison.resize(comparison.get_width()*4,comparison.get_height()*4,Image.INTERPOLATE_NEAREST)
+	check(comparison.save_png(OS.get_temp_dir().path_join("female-stature-comparison.png"))==OK,"Save native eight-heading male/female comparison")
 	var valid:=true
 	var atlas:=Image.create_empty(8*44,9*45,false,Image.FORMAT_RGBA8)
 	var material_atlas:=atlas.duplicate()
