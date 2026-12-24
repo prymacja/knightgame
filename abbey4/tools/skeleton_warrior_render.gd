@@ -96,15 +96,15 @@ func run()->void:
 				var actual:=tags.get_region(rect)
 				var count:=0
 				var bright:=0
-								for y in range(TILE.y):
+												for y in range(TILE.y):
 					for x in range(TILE.x):
 						var tag:=actual.get_pixel(x,y).b
 						if tag>.585 and tag<.617:
 							count+=1
 							var pigment:=lit.get_pixelv(rect.position+Vector2i(x,y))
 							if pigment.get_luminance()>.025: bright+=1
-											check(count>12 and bright>5,"%s %s material and lit silhouette: %d / %d" % [kind,MODES[row],count,bright])
-								if export_preview:
+				check(count>12 and bright>5,"%s %s material and lit silhouette: %d / %d" % [kind,MODES[row],count,bright])
+				if export_preview:
 					sheet.blit_rect(lit,rect,Vector2i(heading*TILE.x,row*TILE.y))
 					if heading==2 and row in [0,4,5,6]:
 						root.get_texture().get_image().save_png(out_dir.path_join("%s-in-game-%d.png"%[kind,row]))
