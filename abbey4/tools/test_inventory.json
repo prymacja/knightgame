@@ -43,6 +43,17 @@
       ]
     },
     {
+      "script": "themed_paving_test.gd",
+      "gpu_only": false,
+      "reason": "Dual-mode real upper/middle floor and exact native GPU pigment/material viewport registration.",
+      "args": [],
+      "expected": [
+        "PASS GPU actual static floor pigment and relief align at native pitch",
+        "PASS No extended large-page overdraw beyond floor footprint",
+        "Themed paving audit: 16 checks, 0 failures"
+      ]
+    },
+    {
       "script": "projected_wall_tags_test.gd",
       "gpu_only": true,
       "reason": "Samples native rendered wall material and emission buffers.",

@@ -9,6 +9,9 @@ const TREE_PATHS:=[
 const TERRAIN_PATH:="res://art/world_map/repeat_tiles/"
 const TREE_SHAPE_BASE:=31 # Immediately after the three special-room shapes.
 const TREE_RADII:=[7.,10.,7.,13.,10.,10.,12.,8.,9.,12.,12.]
+# Measured native root-flare row counts, in TREE_PATHS order + cut stump.
+# Stop before the trunk becomes regular-width or low canopy enters a row.
+const ROOT_FLARE_ROWS:=[11,15,12,19,13,9,10,8,7,10,9]
 const STUMP:=10
 const STUMP_HEIGHT:=30.
 const TREE_HEIGHT:=127.
@@ -105,7 +108,7 @@ static func tree(species:int)->Dictionary:
 			var dy:float=(source.get_pixel(x,clampi(y+1,0,source.get_height()-1)).get_luminance()-source.get_pixel(x,maxi(0,y-1)).get_luminance())*.6
 			material.set_pixel(x,y,Color(.5+clampf(dx,-.35,.35),.5+clampf(dy,-.35,.35),minf(127.,minf(physical_height,(bottom-y)*2.))/128.,1.))
 	var info:Dictionary={"texture":ImageTexture.create_from_image(pigment),"material":ImageTexture.create_from_image(material),
-		"anchor":anchor,"size":Vector2(source.get_size())*2.,"image":pigment}
+		"anchor":anchor,"size":Vector2(source.get_size())*2.,"image":pigment,"root_hull":root_ground_hull(pigment,anchor,ROOT_FLARE_ROWS[species],Vector2.ZERO)}
 	_trees[key]=info
 	return info
 
@@ -146,10 +149,54 @@ static func sun_vector(slot:int)->Vector2:
 	var reach:=lerpf(2.15,.58,elevation)
 	return Vector2.from_angle(angle)*reach
 
+# The lowest rows describe a three-dimensional root flare rendered in
+# elevated view. Union its compressed ground-plane hull with the finite
+# sun projection: this shades the gaps between roots, not another disk.
+# Connected components distinguish isolated hanging willow/fir foliage
+# from the trunk, while nearby stray root grains remain part of the hull.
+static func root_ground_hull(img:Image,anchor:Vector2,rows:int,solar:Vector2)->PackedVector2Array:
+	var occupied:Dictionary={}
+	for y in range(maxi(0,int(anchor.y)-rows+1),int(anchor.y)+1):
+		for x in img.get_width():
+			if img.get_pixel(x,y).a>.5:occupied[Vector2i(x,y)]=true
+	var remaining:=occupied.duplicate()
+	var largest:Array[Vector2i]=[]
+	while not remaining.is_empty():
+		var first:Vector2i=remaining.keys()[0]
+		remaining.erase(first)
+		var component:Array[Vector2i]=[first]
+		var cursor:=0
+		while cursor<component.size():
+			var p:=component[cursor]
+			cursor+=1
+			for dx in range(-1,2):
+				for dy in range(-1,2):
+					var near:=p+Vector2i(dx,dy)
+					if not remaining.has(near):continue
+					remaining.erase(near)
+					component.append(near)
+		if component.size()>largest.size():largest=component
+	var footprint:=PackedVector2Array()
+	var main:Dictionary={}
+	for p:Vector2i in largest:main[p]=true
+	var sweep:=solar.limit_length(1.6)*2.5
+	for p:Vector2i in occupied:
+		var close:=main.has(p)
+		if not close:
+			for dx in range(-2,3):
+				for dy in range(-2,3):
+					close=close or main.has(p+Vector2i(dx,dy))
+		if not close:continue
+		var point:Vector2=Vector2(p)-anchor
+		point.y*=.62
+		footprint.append(point)
+		footprint.append(point+sweep)
+	return Geometry2D.convex_hull(footprint) if footprint.size()>=3 else footprint
+
 # All sun shadows use the same orthographic transform: height is projected
 # along the solar vector, cross-section width across it. Exactly one
 # source/presentation texel equals two world units before and after projection.
-static func project_cells(cells:PackedVector2Array,solar:Vector2)->Dictionary:
+static func project_cells(cells:PackedVector2Array,solar:Vector2,root_hull:=PackedVector2Array())->Dictionary:
 	if cells.is_empty():return {}
 	var across:=Vector2(solar.y,-solar.x).normalized()
 	var centers:=PackedVector2Array()
@@ -164,6 +211,10 @@ static func project_cells(cells:PackedVector2Array,solar:Vector2)->Dictionary:
 		centers[i]=projected
 		low=low.min(projected)
 		high=high.max(projected)
+	# Include the ground hull before allocating the compact page.
+	for p:Vector2 in root_hull:
+		low=low.min(p)
+		high=high.max(p)
 	# Allocate the compact native page once. Avoid a hash table per
 	# projected pixel (many cells share marks, especially at noon).
 	var pad:=ceili(solar.length())+2
@@ -181,9 +232,19 @@ static func project_cells(cells:PackedVector2Array,solar:Vector2)->Dictionary:
 		for offset:Vector2 in offsets:
 			var cell:=Vector2i((projected+offset).round())-origin
 			shadow.set_pixelv(cell,Color.WHITE)
+	if root_hull.size()>=3:
+		var hull_low:=root_hull[0]
+		var hull_high:=hull_low
+		for p:Vector2 in root_hull:
+			hull_low=hull_low.min(p)
+			hull_high=hull_high.max(p)
+		for y in range(floori(hull_low.y),ceili(hull_high.y)+1):
+			for x in range(floori(hull_low.x),ceili(hull_high.x)+1):
+				if Geometry2D.is_point_in_polygon(Vector2(x,y),root_hull):
+					shadow.set_pixelv(Vector2i(x,y)-origin,Color.WHITE)
 	return {"texture":ImageTexture.create_from_image(shadow),"offset":Vector2(origin)*2.,"size":Vector2(shadow.get_size())*2.,"solar":solar}
 
-static func image_shadow(img:Image,anchor:Vector2,solar:Vector2,air_height:=0.)->Dictionary:
+static func image_shadow(img:Image,anchor:Vector2,solar:Vector2,air_height:=0.,root_hull:=PackedVector2Array())->Dictionary:
 	var cells:=PackedVector2Array()
 	var box:=img.get_used_rect()
 	# Rigs and tree sources are RGBA8 native pages. Read their CPU
@@ -193,7 +254,7 @@ static func image_shadow(img:Image,anchor:Vector2,solar:Vector2,air_height:=0.)-
 	for y in range(box.position.y,box.end.y):
 		for x in range(box.position.x,box.end.x):
 			if bytes[(y*width+x)*4+3]>33:cells.append(Vector2(float(x),float(y))-anchor-Vector2(0.,air_height*.5))
-	return project_cells(cells,solar)
+	return project_cells(cells,solar,root_hull)
 
 static func atlas_shadow(mask:BitMap,region:Rect2,pose:Transform2D,dest:Vector2,foot:Vector2,solar:Vector2)->Dictionary:
 	var cells:=PackedVector2Array()
@@ -212,7 +273,13 @@ static func sun_shadow(species:int,slot:int=48)->Dictionary:
 	var info:=tree(species)
 	var img:Image=info.image
 	var started:=Time.get_ticks_usec()
-	var result:=image_shadow(img,info.anchor,sun_vector(slot))
+	var solar:=sun_vector(slot)
+	var footprint:PackedVector2Array=info.root_hull
+	var swept:=footprint.duplicate()
+	var sweep:=solar.limit_length(1.6)*2.5
+	for p:Vector2 in footprint:swept.append(p+sweep)
+	var hull:=Geometry2D.convex_hull(swept)
+	var result:=image_shadow(img,info.anchor,solar,0.,hull)
 	var elapsed:=Time.get_ticks_usec()-started
 	solar_tree_bakes+=1
 	solar_tree_usec+=elapsed

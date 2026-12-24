@@ -173,23 +173,20 @@ func _themed_floor() -> void:
 	var material:Texture2D=DEPTH_MATERIALS[environment_theme]
 	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	relief.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
-	# World extent is always even. Repeat the 128-texel samples at exactly
-	# 2 world units per texel, clipped only by the static floor viewport.
-	var pitch:=int(pigment.get_width()*2)
+	# World extent is always even. Upper/middle use genuinely larger seamless
+	# native fields, with the original 2 world units per texel; deep retains
+	# its original page. Both pigment and exact materials use identical UVs.
 	var size:=Vector2(pigment.get_size())*2.
-	for y in range(int(generated_bounds.position.y),int(generated_bounds.end.y),pitch):
-		for x in range(int(generated_bounds.position.x),int(generated_bounds.end.x),pitch):
+	for y in range(int(generated_bounds.position.y),int(generated_bounds.end.y),int(size.y)):
+		for x in range(int(generated_bounds.position.x),int(generated_bounds.end.x),int(size.x)):
 			var rect:=Rect2(Vector2(x,y),size)
-			if floor_regions.is_empty():
-				draw_texture_rect(pigment,rect,false)
-				RenderingServer.canvas_item_add_texture_rect(_material_canvas(),rect,material.get_rid(),false)
-			else:
-				for region:Rect2 in floor_regions:
-					var piece:=rect.intersection(region)
-					if not piece.has_area():continue
-					var src:=Rect2((piece.position-rect.position)*.5,piece.size*.5)
-					draw_texture_rect_region(pigment,piece,src)
-					RenderingServer.canvas_item_add_texture_rect_region(_material_canvas(),piece,material.get_rid(),src)
+			var regions:Array=floor_regions if not floor_regions.is_empty() else [generated_bounds]
+			for region:Rect2 in regions:
+				var piece:=rect.intersection(region).intersection(generated_bounds)
+				if not piece.has_area():continue
+				var src:=Rect2((piece.position-rect.position)*.5,piece.size*.5)
+				draw_texture_rect_region(pigment,piece,src)
+				RenderingServer.canvas_item_add_texture_rect_region(_material_canvas(),piece,material.get_rid(),src)
 
 
 func _generated_floor() -> void:

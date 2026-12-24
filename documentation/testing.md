@@ -14,7 +14,7 @@ powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -File abbey4/Play.ps1 -Lis
 
 This enumerates each discovered test in deterministic filename order as
 `HEADLESS`, `HEADLESS + GRAPHICAL`, or `GRAPHICAL ONLY`. At the time of this
-pass there are 129 discovered test scripts, 125 headless-capable and four
+pass there are 130 discovered test scripts, 126 headless-capable and four
 graphical-only. Additional scripts already explicitly called by the launcher
 (e.g. `launch_check.gd`, `game_flow.gd`, and the two-process corpse resume
 case) retain their dependencies, arguments and success evidence.
@@ -34,7 +34,7 @@ manifest and runs each registered graphical test, including the four
 graphical-only tests: enemy shadow rendering, voxel casters, hero
 relief, and projected wall tags. The dual-mode foreground shield,
 HUD, wilderness (solar-union/feather and torch-independence), and
-World Map day/night tests also run graphically. Hints, exact success
+World Map day/night and themed paving tests also run graphically. Nine graphical tests are registered. Hints, exact success
 evidence, arguments and exceptional software-rendering budget are in the
 manifest. All registered graphical scripts run even if an earlier test
 fails; the job fails if any do. Failure logs and available render images

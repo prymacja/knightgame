@@ -136,7 +136,7 @@ def atlas():
     return art,rows
 
 BAYER=np.array([[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]])/16.
-def floors():
+def _legacy_floors():
     # Pixel-space toroidal nearest-seed tiles: mortar and bevels never cut
     # at image boundaries. Upper rectangular slabs, catacomb diagonal tomb
     # pavestones, and deep broken/sharp natural scree are separately drawn.
@@ -146,7 +146,7 @@ def floors():
               ((18,17,20),(44,39,43),(66,54,54),(99,80,66)),
               ((10,17,20),(29,38,39),(47,55,54),(74,87,74))]
     imgs=[]
-    for theme in range(3):
+    for theme in [2]:
         rng=random.Random(2311+theme); sites=[]
         if theme==0:
             # staggered oblong masonry, enough broad areas to read as floor
@@ -194,6 +194,85 @@ def floors():
         imgs.append(pigment)
     return imgs
 
+def _wide_floor(theme, size=512):
+    """Toroidal native paving field with 16x the old sample area.
+
+    Compare only the neighboring staggered lattice sites instead of sorting
+    hundreds of full-field distance maps. Relief and pigment use the identical
+    winning site and gap; orientation is never mirrored or randomized at draw.
+    """
+    assert theme in (0,1) and size%32==0
+    palettes=[((19,22,22),(45,47,40),(64,61,51),(93,83,60)),
+              ((18,17,20),(44,39,43),(66,54,54),(99,80,66))]
+    rng=random.Random(2311+theme)
+    stride=32 if theme==0 else 16
+    nx,ny=size//stride,size//16
+    sites=np.zeros((ny,nx,3),float)
+    for row in range(ny):
+        for col in range(nx):
+            sites[row,col]=((col*stride+(stride//2 if row%2 else 0)+rng.randrange(-4,5 if theme==0 else 4))%size,
+                            (row*16+(8 if theme==0 else 0)+rng.randrange(-3,4))%size,
+                            rng.random())
+    xx,yy=np.meshgrid(np.arange(size),np.arange(size))
+    bx,by=xx//stride,yy//16
+    best=np.full_like(xx,np.inf,dtype=float); second=best.copy()
+    local_x=np.zeros_like(best); local_y=local_x.copy(); tone=local_x.copy()
+    for oy in range(-2,3):
+        for ox in range(-2,3):
+            site=sites[(by+oy)%ny,(bx+ox)%nx]
+            dx=(xx-site[:,:,0]+size/2)%size-size/2
+            dy=(yy-site[:,:,1]+size/2)%size-size/2
+            if theme==0:
+                dist=((np.abs(dx)/1.8)**6+np.abs(dy)**6)**(1/6)
+            else:
+                dist=np.abs(dx)*.8+np.abs(dy)
+            wins=dist<best
+            second=np.where(wins,best,np.minimum(second,dist))
+            best=np.minimum(best,dist)
+            local_x=np.where(wins,dx,local_x); local_y=np.where(wins,dy,local_y)
+            tone=np.where(wins,site[:,:,2],tone)
+    gap=second-best
+    d=BAYER[yy%4,xx%4]
+    # The original masonry palette and two-pixel bevel are retained. The
+    # mid-tone stones use gentle native ordered clusters rather than a binary
+    # all-dark/all-light plateau, so there is no repeating island of dark rock.
+    coverage=np.clip((tone-.23)/.25,0,1)
+    col=np.where(d<coverage,2,1)
+    grain=np.fromiter((B.rnd(x,y,0,theme+30) for y in range(size) for x in range(size)),float).reshape(size,size)
+    col=np.where((grain<.018)|((tone<.27)&(d>.8)),np.maximum(1,col-1),col)
+    if theme==1:
+        col=np.where((tone>.88)&(np.abs(local_x)+np.abs(local_y)<3),3,col)
+    col=np.where(grain>.994,np.minimum(3,col+1),col)
+    bevel=gap<1.9
+    col=np.where(bevel,np.where((local_x+local_y<0)&(d<.65),3,np.where(local_x+local_y>0,1,2)),col)
+    col=np.where(gap<.85,0,col)
+    z=np.where(gap<.85,42,np.where(bevel,123,205))
+    colors=np.array(palettes[theme],np.uint8)[col]
+    normals=np.stack([92+tone*71,113+tone*43,z],axis=-1).astype(np.uint8)
+    # The upper courses are intentionally horizontal; do not make a particularly
+    # dark mortar row the artificial wrap boundary. Pick the shared toroidal
+    # phase where both maps have ordinary neighboring-texel differences. Only
+    # shift in multiples of four, preserving the ordered dither phase.
+    for axis in (0,1):
+        a=np.abs(colors.astype(float)-np.roll(colors,1,axis=axis).astype(float)).mean(axis=(1-axis,2))
+        b=np.abs(normals.astype(float)-np.roll(normals,1,axis=axis).astype(float)).mean(axis=(1-axis,2))
+        scores=np.abs(a/a.mean()-1)+np.abs(b/b.mean()-1)
+        phase=min(range(0,size,4),key=lambda p:scores[p])
+        colors=np.roll(colors,-phase,axis=axis)
+        normals=np.roll(normals,-phase,axis=axis)
+    return Image.fromarray(colors),Image.fromarray(normals)
+
+
+def floors(regenerate_deep=True):
+    out=ROOT/"abbey4/art/dungeon_props"
+    imgs=[]
+    for theme in (0,1):
+        pigment,relief=_wide_floor(theme)
+        pigment.save(out/f"depth_floor_{theme}.png")
+        relief.save(out/f"depth_floor_{theme}_material.png")
+        imgs.append(pigment)
+    return imgs+(_legacy_floors() if regenerate_deep or not all((out/name).is_file() for name in ("depth_floor_2.png","depth_floor_2_material.png")) else [Image.open(out/"depth_floor_2.png")])
+
 def main():
     art,rows=atlas(); imgs=floors()
     # Independently committed JSON is reproducible and is copied into GDScript
@@ -212,7 +291,7 @@ def main():
     font=ImageFont.truetype("DejaVuSans.ttf",18)
     for i,(label,img) in enumerate(zip(["Upper • weathered slabs","Middle • catacomb paving","Deep • natural scree"],imgs)):
         x=16+i*330; draw.text((x,9),label,font=font,fill=(218,204,167))
-        tile=Image.new("RGB",(160,128));tile.paste(img);tile.paste(img,(128,0))
+        tile=Image.new("RGB",(160,128)); tile.paste(img.crop((img.width-80,0,img.width,128))); tile.paste(img.crop((0,0,80,128)),(80,0))
         dest.paste(tile.resize((320,256),Image.Resampling.NEAREST),(x,35))
     for k,label in enumerate(["Mineral outgrowth","Silk cocoon","Explorer remains"]):
         y=310+k*120;draw.text((18,y+42),label,font=font,fill=(219,204,166))

@@ -8,6 +8,8 @@ signal dungeon_anchor_requested(index: int)
 const Rig = preload("res://wardrobe.gd")
 const Torch = preload("res://torch_flame.gd")
 const CampFlame = preload("res://camp_flame.gd")
+const WildernessArt=preload("res://expedition/wilderness_art.gd")
+const Daylight=preload("res://roof_fissures.gd")
 const SurfaceParty=preload("res://surface_party.gd")
 const ContactShadow=preload("res://actor_contact_shadow.gd")
 const CAMP_GROUND = preload("res://art/dungeon_props/camp_lit.png")
@@ -21,9 +23,6 @@ const FIRE_AT := Vector2i(88,62)
 # 176x99 native frame, clear of the lower menu.
 const PARTY_FEET:=[Vector2i(52,45),Vector2i(112,75),Vector2i(35,73),Vector2i(88,43),Vector2i(159,47),Vector2i(69,75),Vector2i(18,44),Vector2i(146,75)]
 const PARCHMENT := Color("ded3bb")
-const NIGHT := [Color("1b211a"),Color("272d23"),Color("343829"),Color("414231")]
-const DAY := [Color("363c2c"),Color("454934"),Color("57563c"),Color("686247")]
-const GLOW := [Color("3e3827"),Color("57482f"),Color("735538"),Color("89663f")]
 
 var inventory
 var party:Array=[]
@@ -73,43 +72,29 @@ func configure_dungeon(host, stage, clock:float) -> void:
 	dungeon_stage=stage
 	dungeon_host=host
 
-# A simple flat grassy clearing, painted on the identical native grid as
-# the actual knight. The close camera enlarges the entire scene together;
+# Sample the combat plains terrain baker itself at its normal two-unit
+# native pitch. The close camera enlarges the entire scene together;
 # only heraldic detail uses half-texels, exactly as the regular game.
+static func make_grass(seed:int)->Image:
+	var extent:=Rect2(Vector2.ZERO,Vector2(NATIVE)*2.)
+	return WildernessArt.ground({"seed":seed,"terrain":"plains","axis":Vector2.RIGHT,"bounds":extent},extent).get_image().duplicate() as Image
+
+# Preserve the wilderness pigment and its native variations; the hearth
+# illuminates that pigment, rather than replacing it with a new color ramp.
+static func grass_light(pixel:Color,at:Vector2i,clock:float)->Color:
+	var daylight:=Daylight.daylight(clock)
+	var distance:=Vector2(at-FIRE_AT+Vector2i(0,5)).length()
+	distance+=sin(float(at.x)*.28)*2.1+cos(float(at.y)*.44)*2.3
+	var heat:=smoothstep(0.,1.,clampf(1.-distance/67.,0.,1.))
+	var ambient:=Color(.46,.51,.51).lerp(Color.WHITE,daylight)
+	var tone:=ambient.lerp(Color(1.38,1.10,.77),heat)
+	return Color(clampf(pixel.r*tone.r+.095*heat,0.,1.),clampf(pixel.g*tone.g+.030*heat,0.,1.),clampf(pixel.b*tone.b,0.,1.),pixel.a)
+
 static func make_ground(seed: int, clock: float) -> Image:
-	var image := Image.create_empty(NATIVE.x,NATIVE.y,false,Image.FORMAT_RGBA8)
-	var rng := RandomNumberGenerator.new()
-	rng.seed=seed
-	var hour := fposmod(clock,1440.)/60.
-	var daylight := hour>=6. and hour<18.
-	var ramp := DAY if daylight else NIGHT
+	var image := make_grass(seed)
 	for y in NATIVE.y:
 		for x in NATIVE.x:
-			var p := Vector2(x,y)
-			var distance := (p-Vector2(FIRE_AT-Vector2i(0,5))).length()
-			# Irregular, flame-side wind breaks the circular penumbra.
-			distance+=sin(float(x)*.28)*2.1+cos(float(y)*.44)*2.3
-			var light:=clampf(1.-distance/67.,0.,1.)
-			var noise := rng.randf()
-			var fade_edge := 1.0 - clampf((p-Vector2(NATIVE)*.5).length()/76.,0.,1.)
-			var rank := mini(3, floori(noise*3. + fade_edge*.8))
-			var color: Color = ramp[rank]
-			# Coarse ordered stipple at the edge, instead of a smooth halo.
-			var ordered := float((x%2)*2+(y%2))*.25
-			if light>0. and (noise*.55+ordered*.45)<light*.93:
-				var band:=clampi(floori(light*3.4+ordered*.6),0,3)
-				color=GLOW[band]
-				if daylight: color=color.lerp(DAY[rank],.23)
-			if fade_edge<.2 and noise<.68:
-				color=color.darkened(.24)
-			image.set_pixel(x,y,color)
-	# Sparse, grouped blades and bare soil marks, in short native clusters.
-	for i in 310:
-		var p:=Vector2i(rng.randi_range(1,NATIVE.x-2),rng.randi_range(1,NATIVE.y-2))
-		if Vector2(p).distance_to(Vector2(FIRE_AT))<12.: continue
-		var base := image.get_pixelv(p)
-		image.set_pixelv(p,base.darkened(.26))
-		if i%3==0: image.set_pixelv(p-Vector2i(0,1),base.lightened(.10))
+			image.set_pixel(x,y,grass_light(image.get_pixel(x,y),Vector2i(x,y),clock))
 	# Reuse the complete native production campsite decal, including
 	# stones, both bedrolls and scattered debris, at the same hearth
 	# pivot and pixel pitch as the dungeon. Composite before enlarging

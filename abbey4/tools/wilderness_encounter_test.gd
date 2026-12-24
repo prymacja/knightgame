@@ -116,6 +116,31 @@ func test()->void:
 						if Rect2i(Vector2i.ZERO,projected.get_size()).has_point(at):
 							occupied=occupied or projected.get_pixelv(at).a>.5
 				grounded=grounded and occupied
+	var hull_coverage:=true
+	var filled_gaps:=true
+	for species in Trees.TREE_PATHS.size()+1:
+		var source:=Trees.tree(species)
+		var total_new:=0
+		for minute:float in [420.,720.,1020.]:
+			var cast:=Trees.sun_shadow(species,Trees.sun_slot(minute))
+			var projected:Image=cast.texture.get_image()
+			var hull:=Trees.root_ground_hull(source.image,source.anchor,Trees.ROOT_FLARE_ROWS[species],cast.solar)
+			var original:=Trees.image_shadow(source.image,source.anchor,cast.solar)
+			var old_image:Image=original.texture.get_image()
+			var count:=0
+			for y in range(-Trees.ROOT_FLARE_ROWS[species],8):
+				for x in range(-source.image.get_width(),source.image.get_width()):
+					if not Geometry2D.is_point_in_polygon(Vector2(x,y),hull):continue
+					var at:=Vector2i(Vector2(x,y)-Vector2(cast.offset)*.5)
+					hull_coverage=hull_coverage and Rect2i(Vector2i.ZERO,projected.get_size()).has_point(at) and projected.get_pixelv(at).a>.5
+					var before:=Vector2i(Vector2(x,y)-Vector2(original.offset)*.5)
+					if not Rect2i(Vector2i.ZERO,old_image.get_size()).has_point(before) or old_image.get_pixelv(before).a<.5:
+						count+=1
+			total_new+=count
+		print("Root hull species ",species,", rows ",Trees.ROOT_FLARE_ROWS[species],", newly filled ground cells across 3 sun angles ",total_new)
+		filled_gaps=filled_gaps and total_new>10
+	check(hull_coverage,"All eleven root hulls are opaque in the same allocated projection at all three solar angles")
+	check(filled_gaps,"Every species fills actual inter-root ground gaps compared with the original silhouette")
 	check(grounded,"Every tree species retains root contact at dawn, noon and dusk")
 	check(shapes,"All 11 silhouettes produce species-specific native sun shadows and multi-section trunk/canopy blockers")
 	var dawn:=Trees.sun_vector(Trees.sun_slot(420.))

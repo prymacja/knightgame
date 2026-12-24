@@ -1,5 +1,6 @@
 extends SceneTree
 const CampFlame = preload("res://camp_flame.gd")
+const WildernessArt=preload("res://expedition/wilderness_art.gd")
 
 const Calendar=preload("res://expedition/run_calendar.gd")
 const World=preload("res://world_view.gd")
@@ -132,6 +133,23 @@ func _test()->void:
 	var frame:Image=camp.render_native_frame(0.35)
 	check(camp.surface_pose_amount>=.999 and camp.rig.j.clip in ["Sit","SitDown"] and camp.rig.primary.is_empty() and camp.rig.secondary.is_empty() and camp.rig.torch_cores.is_empty(),"Actual field camp renderer settles seated with no held flame")
 	check(camp.NATIVE==Vector2i(176,99) and camp.KNIGHT_AT.x>camp.FIRE_AT.x and camp.KNIGHT_AT.y<camp.FIRE_AT.y and int(camp.rig.j.side)==camp.KNIGHT_HEADING*2 and camp.KNIGHT_HEADING==3 and camp.title_label.text.is_empty() and not camp.title_label.visible and not camp.menu.find_children("*","Label",true,false).any(func(label:Label):return label.visible and not label.text.is_empty()),"Field camp frames a wider native clearing with knight northeast facing SW and no title or flavor text")
+	# Compare the actual camp pigment to the exact combat plains generator,
+	# then compare unlit corners at day/night and nearest enlarged ground.
+	var extent:=Rect2(Vector2.ZERO,Vector2(camp.NATIVE)*2.)
+	var combat_grass:Image=WildernessArt.ground({"seed":camp.seed_value,"terrain":"plains","axis":Vector2.RIGHT,"bounds":extent},extent).get_image()
+	var native_grass:Image=camp.make_grass(camp.seed_value)
+	check(native_grass.get_size()==camp.NATIVE and native_grass.get_data()==combat_grass.get_data(),"Field camp samples the exact combat plains terrain pigment one texel per native pixel")
+	var day:Image=camp.make_ground(camp.seed_value,720.)
+	var night:Image=camp.make_ground(camp.seed_value,0.)
+	var twilight:Image=camp.make_ground(camp.seed_value,420.)
+	var corner:=Vector2i(12,8)
+	var origin_grass:=native_grass.get_pixelv(corner)
+	check(day.get_pixelv(corner)==origin_grass and night.get_pixelv(corner).get_luminance()<twilight.get_pixelv(corner).get_luminance() and twilight.get_pixelv(corner).get_luminance()<origin_grass.get_luminance() and combat_grass.get_data()==native_grass.get_data(),"Outside the warm hearth, daytime retains exact grass pigment and dusk/night fade without replacing terrain texture")
+	var fine:Image=camp.cached_ground_fine
+	var corner_match:=true
+	for dy in 2:
+		for dx in 2: corner_match=corner_match and fine.get_pixelv(corner*2+Vector2i(dx,dy))==camp.ground.get_pixelv(corner)
+	check(corner_match,"Combat grass remains one identical 2x2 fine-pixel block per native texel in the actual cached camp composition")
 	var production:Image=camp.CAMP_GROUND.get_image()
 	var tinted:Image=camp.camp_ground_art(camp.minutes)
 	var origin:Vector2i=camp.camp_ground_origin()
@@ -251,6 +269,10 @@ func _test()->void:
 	_press(KEY_C)
 	await process_frame
 	check(await _wait_camp(demo,true),"Camp opens after sunrise")
+	if DisplayServer.get_name()!="headless" and not OS.get_cmdline_user_args().is_empty():
+		await process_frame
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png(OS.get_cmdline_user_args()[0].path_join("field-camp-day-menu.png"))
 	demo.checkpoint()
 	demo._resume_slot(1)
 	check(not is_instance_valid(demo.surface_camp) and demo.stage is World and demo.stage.player==at and not demo.suspended,"Reopening a save from camp resumes the exact world location")

@@ -45,7 +45,8 @@ func run()->void:
 	check(art_ok,"All 24 native art/material cells nonempty, aligned, distinct, correctly anchored and physically height-bounded")
 	var tile_ok:=true
 	for i in range(3):
-		if Paving.DEPTH_TILES[i].get_size()!=Vector2(128,128) or Paving.DEPTH_MATERIALS[i].get_size()!=Vector2(128,128): tile_ok=false
+		var expected_size:=Vector2(512,512) if i<2 else Vector2(128,128)
+		if Paving.DEPTH_TILES[i].get_size()!=expected_size or Paving.DEPTH_MATERIALS[i].get_size()!=expected_size: tile_ok=false
 		var art:Image=Paving.DEPTH_TILES[i].get_image()
 		if art.is_compressed(): art.decompress()
 		for j in range(i):
@@ -60,8 +61,11 @@ func run()->void:
 		var raw:Image=Paving.DEPTH_MATERIALS[theme].get_image()
 		if raw.is_compressed(): raw.decompress()
 		var registered:=Masonry.registered_wall_tile(theme).get_image()
+		var period:=Vector2i(raw.get_width(),Masonry.THEMED_STRIP_TEXELS)
+		if registered.get_size()!=period:registration_ok=false
+		var offset:=Vector2i(0,raw.get_height()-period.y)
 		var pixels:=0
-		for region:Dictionary in Masonry.tiled_face_regions(face,Vector2i(128,128)):
+		for region:Dictionary in Masonry.tiled_face_regions(face,period):
 			var dest:Rect2=region.dest
 			var src:Rect2=region.source
 			if dest.size!=src.size*2. or not face.encloses(dest): registration_ok=false
@@ -69,16 +73,16 @@ func run()->void:
 				for x in range(int(src.size.x)):
 					var p:=Vector2i(src.position)+Vector2i(x,y)
 					var world:=Vector2i(dest.position)+Vector2i(x,y)*2
-					var expected:=Vector2i(posmod(world.x,256)/2,posmod(world.y-int(face.end.y),256)/2)
+					var expected:=Vector2i(posmod(world.x,period.x*2)/2,posmod(world.y-int(face.end.y),period.y*2)/2)
 					if p!=expected: registration_ok=false
 					var c:=registered.get_pixelv(p)
-					var old_pixel:=raw.get_pixelv(p)
+					var old_pixel:=raw.get_pixelv(p+offset)
 					if absi(roundi(c.b*255.)-(240+roundi(old_pixel.b*15.)))>0 or c.g!=1.: registration_ok=false
 					if absi(roundi(c.r*255.)-clampi(roundi((128-p.y-.5)*2./128.*255.),0,255))>0: registration_ok=false
 					pixels+=1
 		if pixels!=int(face.get_area()*.25): registration_ok=false
-		var strip_regions:=Masonry.tiled_face_regions(strip,Vector2i(128,128))
-		if strip_regions.size()!=4 or strip_regions[0].source!=Rect2(0,0,128,128): registration_ok=false
+		var strip_regions:=Masonry.tiled_face_regions(strip,period)
+		if strip_regions.size()!=1024/(period.x*2) or strip_regions[0].source!=Rect2(0,0,period.x,period.y): registration_ok=false
 	check(registration_ok,"Wall face crops use exact native floor samples, with aligned elevation/owner/mortar data and full-height side repeat")
 	# Stable IDs and actor/wall geometry of new vs old; only prop stream
 	# differs, plus removed wooden caches in lower environments.

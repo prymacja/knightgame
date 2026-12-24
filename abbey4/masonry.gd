@@ -7,6 +7,7 @@ const Paving = preload("res://paving.gd")
 # its physical surface plane (horizontal distance, downward from elevation).
 var environment_theme := -1
 var strip_height := 112.
+const THEMED_STRIP_TEXELS:=128 # physical projection stays 256 world units
 var wall_pigment: Texture2D
 var wall_material: Texture2D
 static var _registered_tiles: Dictionary = {}
@@ -41,7 +42,7 @@ func build(owner_node:Node, controller:Node) -> void:
 		wall_material=registered_wall_tile(environment_theme,wall_height_scale)
 		# The side-face strip carries the whole repeat, not a 112-unit
 		# slice which would restart the catacomb pattern at the lintel.
-		strip_height=wall_pigment.get_height()*2.
+		strip_height=THEMED_STRIP_TEXELS*2.
 		texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 		materials.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	for wall in game.walls:
@@ -125,6 +126,7 @@ static func registered_wall_tile(theme:int, height_scale:float=128.) -> Texture2
 	if _registered_tiles.has(key): return _registered_tiles[key]
 	var source:Image=Paving.DEPTH_MATERIALS[theme].get_image()
 	if source.is_compressed(): source.decompress()
+	source=source.get_region(Rect2i(0,source.get_height()-THEMED_STRIP_TEXELS,source.get_width(),THEMED_STRIP_TEXELS))
 	source.convert(Image.FORMAT_RGBA8)
 	var bytes:=source.get_data()
 	var width:=source.get_width()
@@ -141,7 +143,7 @@ static func registered_wall_tile(theme:int, height_scale:float=128.) -> Texture2
 	_registered_tiles[key]=tex
 	return tex
 
-# Map clipped pieces of the 128-texel page onto an aligned wall face;
+# Map clipped pieces of the 128-texel-high strip onto an aligned wall face;
 # x is the shared world coordinate, y runs down to the physical sill.
 # The same phase is used by the full-height side/lintel strip.
 static func tiled_face_regions(face:Rect2, period:Vector2i) -> Array[Dictionary]:
@@ -163,8 +165,12 @@ static func tiled_face_regions(face:Rect2, period:Vector2i) -> Array[Dictionary]
 	return regions
 
 func _themed_face(face:Rect2,index:int) -> void:
-	for region:Dictionary in tiled_face_regions(face,Vector2i(wall_pigment.get_size())):
-		draw_texture_rect_region(wall_pigment,region.dest,region.source)
+	for region:Dictionary in tiled_face_regions(face,Vector2i(wall_pigment.get_width(),THEMED_STRIP_TEXELS)):
+		# Use the exact same bottom strip of the enlarged native floor field.
+		# Vertical elevation is registered separately on the 128px map.
+		var pigment_source:Rect2=region.source
+		pigment_source.position.y+=wall_pigment.get_height()-THEMED_STRIP_TEXELS
+		draw_texture_rect_region(wall_pigment,region.dest,pigment_source)
 		RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,region.dest,wall_material.get_rid(),region.source,Color(1.,(index+1)/32.,1.))
 
 func _wall(w: Rect2, strip := false) -> void:
