@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T16:04:05+01:00
+
+Stamina now slows only windup and recovery below half a bar, reaching 32% rate at zero without making any stamina action unavailable. Preserved active hit and bash displacement speed, jump flight physics, shield barrier/ordinary guard, God mode and existing equipment restrictions. Added modular grounded jump pre-load and landing braces across eight directions; fatigue-aware input and mount/loadout protections. Updated previous low-stamina bash fixture and added focused timing/pose/input checks. Headless fatigue audit 370/370 and actual Intel Compatibility 373/373; shield bash 1384/1384, God mode 26/26, spear/mace live 186/186, weapon expansion 2180/2180, horse 70/70, continuous aim 12936/12936.
+
+Affected paths: abbey4/abbey.gd, painting.gd, iron_rig.gd, wardrobe.gd, expedition/wilderness_floor.gd, tools/stamina_fatigue_test.gd, tools/shield_bash_test.gd, documentation/combat.md.
+
 ## 2026-12-24T16:03:27+01:00
 
 Added independently randomized modular skeletons for tier-versioned middle dungeon floors and expedition debug spawns. Poor gear, actual sword/helmet/shield selection, condition and armor protection, hostile reanimation on approach, exact equipped loot, bone-specific articulated shadows. Rare existing deep explorer remains now render a native collapsed skeletal warrior with deterministic richer jewelry/gold. Legacy fixed-atlas dungeon/demo sources remain unchanged. Focused actual expedition audit 70/70 headless and 72/72 Compatibility.

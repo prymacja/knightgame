@@ -119,6 +119,17 @@ var queued_dir := Vector2.ZERO
 var bleed_distance := 0.
 const JUMP_TIME := .54
 var jump_duration := JUMP_TIME
+# Fatigue adds grounded preparation and landing; the ballistic timer remains
+# the original jump duration. Zero stamina still permits every stamina action.
+const MIN_EFFORT_RATE:=.32
+const JUMP_PREP_BASE:=.24
+const JUMP_LAND_BASE:=.18
+var jump_prepare:=0.
+var jump_prepare_total:=0.
+var jump_landing:=0.
+var jump_landing_total:=0.
+var jump_effort_rate:=1.
+var jump_queued_direction:=Vector2.ZERO
 const LANDING_TIME := .32
 const ATTACK_COST := 5.
 const STAB_MULTIPLIER := 1.5
@@ -174,7 +185,7 @@ func at_ease_active()->bool:
 	return not paused and hp>0 and not _ease_busy() and ease.active(inventory.body)
 
 func _ease_busy()->bool:
-	return swing>0. or attack_pose_hold or attack_queue>0. or attack_held or dodge>0. or dodge_queue>0. or guard or shieldless_aim or bash_remaining>0. or bash_queued or broken>0. or velocity.length_squared()>.01 or impulse.length_squared()>.01 or Bindings.held("guard") or Bindings.held("sneak")
+	return swing>0. or attack_pose_hold or attack_queue>0. or attack_held or dodge>0. or dodge_queue>0. or jump_grounded_busy() or guard or shieldless_aim or bash_remaining>0. or bash_queued or broken>0. or velocity.length_squared()>.01 or impulse.length_squared()>.01 or Bindings.held("guard") or Bindings.held("sneak")
 var flame_offset := Vector2.ZERO
 var flame_power := 1.
 
@@ -260,6 +271,7 @@ func _bind_dynamic_fire_lights()->void:
 	light.set_shader_parameter("dynamic_fixture_lights",sources)
 
 var swing := 0.0
+var attack_effort_rate:=1.
 var swing_id := 0
 var strike_condition_id:=-1
 var strike_condition_weapon:=""
@@ -303,6 +315,7 @@ var bash_rmb_held:=false
 var bash_released:=false
 var bash_queued:=false
 var bash_remaining:=0.
+var bash_effort_rate:=1.
 var bash_direction:=Vector2.RIGHT
 var bash_shield:=""
 var bash_hit_targets:Dictionary={}
@@ -617,7 +630,7 @@ var loadout_start_hp:=0
 func _loadout_busy()->bool:
 	# Walk while changing, but never interrupt a weapon/guard/jump pose
 	# or use a gear swap to gain an attack, block or hit-stun advantage.
-	return swing>0. or attack_pose_hold or attack_linger_frames_left>0 or attack_queue>0. or attack_held or not attack_bindings_down.is_empty() or dodge>0. or dodge_queue>0. or guard or shieldless_aim or not guard_bindings_down.is_empty() or Bindings.held("guard") or bash_remaining>0. or bash_queued or broken>0. or freeze>0. or mace_hit_cooldown>0.
+	return swing>0. or attack_pose_hold or attack_linger_frames_left>0 or attack_queue>0. or attack_held or not attack_bindings_down.is_empty() or dodge>0. or dodge_queue>0. or jump_grounded_busy() or guard or shieldless_aim or not guard_bindings_down.is_empty() or Bindings.held("guard") or bash_remaining>0. or bash_queued or broken>0. or freeze>0. or mace_hit_cooldown>0.
 
 func _cancel_quick_loadout()->void:
 	pending_loadout=-1
@@ -681,6 +694,8 @@ func pause_game() -> void:
 	tap_left = 0.
 	queued_stab = false
 	dodge_queue = 0.
+	jump_prepare=0.
+	jump_prepare_total=0.
 	bash_tap_left=0.
 	bash_released=false
 	bash_rmb_held=false
@@ -775,24 +790,23 @@ func _input(event: InputEvent) -> void:
 					queued_stab=true
 				elif not swing_alt and weapon==_strike_weapon():
 					var extra:=Cut.attack_cost(weapon,true)-Cut.attack_cost(weapon,false)
-					if god_mode() or stamina>=extra:
-						# The first press paid the ordinary attack cost.
-						if not god_mode(): stamina-=extra
-						swing_alt=true
-						cut=Cut.attack_cut(weapon,true,slash_index)
-						if weapon in ["spear","mace","halberd","battle_axe"]:
-							# Convert only during windup. A charged mace
-							# retains its deliberate overhead preparation.
-							var elapsed:=maxf(0.,swing_duration-swing)
-							swing_duration=Cut.attack_duration(weapon,true)
-							swing=swing_duration-minf(elapsed,swing_duration-Cut.release_time(weapon)-.04)
-						else:
-							# Preserve original sword/torch quick stab timing.
-							swing=minf(swing,.34)
+					# The first press paid the ordinary attack cost.
+					_spend_stamina(extra)
+					swing_alt=true
+					cut=Cut.attack_cut(weapon,true,slash_index)
+					if weapon in ["spear","mace","halberd","battle_axe"]:
+						# Convert only during windup. A charged mace
+						# retains its deliberate overhead preparation.
+						var elapsed:=maxf(0.,swing_duration-swing)
+						swing_duration=Cut.attack_duration(weapon,true)
+						swing=swing_duration-minf(elapsed,swing_duration-Cut.release_time(weapon)-.04)
+					else:
+						# Preserve original sword/torch quick stab timing.
+						swing=minf(swing,.34)
 				tap_left=0.
 			else:
 				var impact_delay:=mace_hit_cooldown if Cut.recoils(weapon) else 0.
-				attack_queue=maxf(.21,swing/settings.attack_speed+.04+settings.attack_linger_frames/60.+impact_delay)
+				attack_queue=maxf(.21,swing/(settings.attack_speed*_active_effort(attack_effort_rate))+.04+settings.attack_linger_frames/60.+impact_delay+jump_landing+jump_prepare)
 				queued_stab=false
 				tap_left=ATTACK_DOUBLE_TAP/maxf(1.,settings.attack_speed)
 			released_after_tap=false
@@ -800,7 +814,7 @@ func _input(event: InputEvent) -> void:
 		queued_dir=_move_vector()
 		if queued_dir==Vector2.ZERO:
 			queued_dir=last_walk if last_walk!=Vector2.ZERO else direction
-		dodge_queue=.22
+		dodge_queue=.22+jump_landing
 
 var placed_lights := PackedVector2Array()
 var studio_rng := RandomNumberGenerator.new()
@@ -1221,6 +1235,53 @@ func _cell(p: Vector2,routes: AStarGrid2D) -> Vector2i:
 func god_mode() -> bool:
 	return settings.godmode
 
+# The effort rate is captured before paying the action's cost; a player with
+# at least half the normal bar starts at the original rate. Exhaustion slows
+# only windup/recovery, not the physical hit or the airborne jump.
+func effort_rate()->float:
+	return 1. if god_mode() else lerpf(MIN_EFFORT_RATE,1.,clampf(stamina/50.,0.,1.))
+
+func _spend_stamina(cost:float)->void:
+	if not god_mode():stamina=maxf(0.,stamina-cost)
+
+func _active_effort(rate:float)->float:
+	return 1. if god_mode() else rate
+
+# Countdown clock, slow before and after the normal-speed contact interval.
+# Split a crossing tick at its exact boundary instead of slowing contact.
+func _effort_clock(remaining:float,delta:float,rate:float,start:float,finish:float)->float:
+	if rate>=.999999:return maxf(0.,remaining-delta)
+	if remaining>start:
+		var duration:=(remaining-start)/rate
+		if delta<=duration:return maxf(start,remaining-delta*rate)
+		delta-=duration
+		remaining=start
+	if remaining>finish:
+		var duration:=remaining-finish
+		if delta<=duration:return maxf(finish,remaining-delta)
+		delta-=duration
+		remaining=finish
+	return maxf(0.,remaining-delta*rate)
+
+func jump_grounded_busy()->bool:
+	return jump_prepare>0. or jump_landing>0.
+
+# Grounded brace progress: crouch before launch, straighten after landing.
+func jump_brace_phase()->float:
+	if jump_prepare>0.:return clampf(1.-jump_prepare/maxf(.001,jump_prepare_total),0.,.999)
+	if jump_landing>0.:return clampf(jump_landing/maxf(.001,jump_landing_total),0.,.999)
+	return 0.
+
+func _launch_jump()->void:
+	jump_duration=JUMP_TIME/settings.jump_speed
+	dodge=jump_duration
+	dodge_queue=0.
+	dash_dir=jump_queued_direction
+	jump_speed=92.8*settings.jump_distance/jump_duration
+	impulse=Vector2.ZERO
+	invulnerable=.19
+	_spend_stamina(settings.jump_cost)
+
 func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 	# Finish contacts from the last rendered trail before another swing can
 	# clear its mask or change its attack ID.
@@ -1246,8 +1307,11 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 	# A successful enemy impact has a brief recovery gap after recoil;
 	# other weapons, missed swings and environmental strikes are unchanged.
 	if not _mace_recoiling(): mace_hit_cooldown=maxf(0.,mace_hit_cooldown-dt)
+	jump_landing=0. if god_mode() else maxf(0.,jump_landing-dt)
 	if dodge>0. and dodge<=dt:
 		velocity=Vector2.ZERO
+		jump_landing_total=JUMP_LAND_BASE*(1./_active_effort(jump_effort_rate)-1.)
+		jump_landing=jump_landing_total
 	dodge = maxf(0,dodge-dt)
 	combo_window = maxf(0,combo_window-dt)
 	shield_lock = maxf(0.,shield_lock-dt)
@@ -1264,7 +1328,7 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 	barrier_shown = move_toward(clampf(barrier_shown,0.,maximum_barrier),barrier,dt*360.)
 	if bash_queued:
 		bash_queued=false
-		if swing<=0. and not pose_locked and dodge<=0. and broken<=0. and shield_lock<=0. and barrier>0. and inventory.can_guard() and (stamina>=BASH_COST or god_mode()):
+		if swing<=0. and not pose_locked and dodge<=0. and broken<=0. and shield_lock<=0. and barrier>0. and inventory.can_guard() and not jump_grounded_busy():
 			_begin_bash()
 	if bash_remaining>0.:
 		_advance_bash(dt,movement)
@@ -1275,27 +1339,28 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 	# Empty hands can aim, but only a real guard can intercept a hit.
 	shieldless_aim = ready and not inventory.can_guard() and not weak_guard
 	guard_age = guard_age + dt if guard else 0.0
-	var launch: bool = dodge_queue>0 and stamina>=settings.jump_cost and dodge<=0 and broken<=0
-	# A simultaneous click and jump may spend the last few stamina points.
-	# Holding alone still requires the normal cost for each additional slash.
-	var paired := launch and attack_queue>0.
-	if launch:
-		jump_duration = JUMP_TIME/settings.jump_speed
-		dodge = jump_duration
-		dodge_queue = 0
-		dash_dir=queued_dir if queued_dir!=Vector2.ZERO else direction
-		jump_speed=92.8*settings.jump_distance/jump_duration
-		impulse=Vector2.ZERO
-		invulnerable = 0.19
-		if not god_mode():
-			stamina -= settings.jump_cost
+	# A low-stamina jump braces while grounded and recovers after landing.
+	# The stored direction and fixed flight clock never change with fatigue.
+	if jump_prepare>0.:
+		if broken>0.:
+			jump_prepare=0.
+		else:
+			jump_prepare=0. if god_mode() else maxf(0.,jump_prepare-dt)
+			if jump_prepare<=0.:_launch_jump()
+	elif dodge_queue>0. and dodge<=0. and broken<=0. and jump_landing<=0.:
+		jump_effort_rate=effort_rate()
+		jump_queued_direction=queued_dir if queued_dir!=Vector2.ZERO else direction
+		jump_prepare_total=JUMP_PREP_BASE*(1./jump_effort_rate-1.)
+		jump_prepare=jump_prepare_total
+		dodge_queue=0.
+		if jump_prepare<=0.:_launch_jump()
 	var attack_weapon: String = inventory.weapon_item()
-	if queued_stab and (attack_queue<=0. or (stamina<Cut.attack_cost(attack_weapon,true) and not god_mode())):
+	if queued_stab and attack_queue<=0.:
 		queued_stab=false
 	var cost:=Cut.attack_cost(attack_weapon,queued_stab)
-	if (attack_queue>0 or attack_held) and inventory.can_attack() and swing<=0 and not pose_locked and broken<=0 and (not Cut.recoils(attack_weapon) or mace_hit_cooldown<=0.) and (stamina>=cost or paired):
-		if not god_mode():
-			stamina=maxf(0.,stamina-cost)
+	if (attack_queue>0 or attack_held) and inventory.can_attack() and swing<=0 and not pose_locked and broken<=0 and (not Cut.recoils(attack_weapon) or mace_hit_cooldown<=0.) and jump_landing<=0.:
+		attack_effort_rate=effort_rate()
+		_spend_stamina(cost)
 		combo = not combo and combo_window > 0
 		swing_alt=queued_stab and attack_queue>0.
 		cut=Cut.attack_cut(attack_weapon,swing_alt,slash_index)
@@ -1321,11 +1386,12 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 	if attack_queue<=0:
 		queued_stab=false
 	dodge_queue = maxf(0,dodge_queue-dt)
-	if dodge <= 0 and broken <= 0 and swing <= 0 and not pose_locked:
+	if dodge <= 0 and broken <= 0 and swing <= 0 and not pose_locked and not jump_grounded_busy():
 		stamina = minf(stamina_cap,stamina+dt*(6 if guard else 30))
 	var speed: float = 122.*settings.move_speed
 	if guard or shieldless_aim:
 		speed *= inventory.guard_speed_factor()
+	if jump_grounded_busy() and not player_mounted():speed=0.
 	if swing > 0:
 		speed *= 0.32
 		var previous := swing
@@ -1335,8 +1401,9 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 		# Recoil reverses only the interrupted motion and cannot enter a
 		# subsequent strike/hold during this same attack.
 		if not pose_locked:
-			swing = maxf(0,swing-dt*settings.attack_speed)
 			var endpoint:=release_time*(.126/.285 if cut==Cut.THRUST else .1824/.285)
+			var rate:=_active_effort(attack_effort_rate)
+			swing=maxf(0.,swing-dt*settings.attack_speed*rate) if recoil else _effort_clock(swing,dt*settings.attack_speed,rate,release_time,endpoint)
 			if not recoil and previous>endpoint and swing<=endpoint:
 				attack_linger_frames_left=roundi(settings.attack_linger_frames)
 				hold_direction=direction
@@ -1694,6 +1761,7 @@ func _begin_bash()->void:
 	bash_direction=direction.normalized() if direction.length_squared()>.01 else Vector2.RIGHT
 	direction=bash_direction
 	bash_remaining=BASH_SECONDS
+	bash_effort_rate=effort_rate()
 	bash_hit_targets.clear()
 	guard=false
 	guard_age=0.
@@ -1705,7 +1773,7 @@ func _begin_bash()->void:
 	dodge_queue=0.
 	tap_left=0.
 	attack_held=false
-	if not god_mode(): stamina=maxf(0.,stamina-BASH_COST)
+	_spend_stamina(BASH_COST)
 
 func _cancel_bash()->void:
 	if bash_remaining>0.:
@@ -1800,14 +1868,16 @@ func _advance_bash(dt:float,movement:=Vector2.ZERO)->void:
 	dodge_queue=0.
 	queued_stab=false
 	var elapsed:=BASH_SECONDS-bash_remaining
-	var travel_time:=maxf(0.,minf(elapsed+dt,BASH_STEP_END)-maxf(elapsed,BASH_WINDUP))
+	var next_remaining:=_effort_clock(bash_remaining,dt,_active_effort(bash_effort_rate),BASH_SECONDS-BASH_WINDUP,BASH_SECONDS-BASH_STEP_END)
+	var next_elapsed:=BASH_SECONDS-next_remaining
+	var travel_time:=maxf(0.,minf(next_elapsed,BASH_STEP_END)-maxf(elapsed,BASH_WINDUP))
 	var before:=player
 	_bash_move(dt,travel_time,movement)
 	velocity=(player-before)/maxf(dt,.00001)
 	stride+=velocity.length()*dt*.095
 	impulse=Vector2.ZERO
 	if hp<100: bleed_distance=_trail(before,player,bleed_distance,1.-hp/100.)
-	bash_remaining=maxf(0.,bash_remaining-dt)
+	bash_remaining=next_remaining
 	if bash_remaining<=0.001:
 		_cancel_bash()
 		if not player_mounted():velocity=Vector2.ZERO

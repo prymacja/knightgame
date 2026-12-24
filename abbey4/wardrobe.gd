@@ -526,7 +526,7 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 		if raised_mask in [1,2]: raised_mask=3-raised_mask
 		var base:=clip.trim_prefix("Air")
 		if REVERSED.has(base): clip=clip.trim_suffix(base)+REVERSED[base]
-	key=Vector3i(CLIPS.size()+REST_CLIPS.keys().find(clip) if clip in REST_CLIPS else CLIPS.keys().find(clip),frame,heading)
+	key=Vector3i(CLIPS.size()+REST_CLIPS.size()+GROUND_CLIPS.keys().find(clip) if clip in GROUND_CLIPS else CLIPS.size()+REST_CLIPS.keys().find(clip) if clip in REST_CLIPS else CLIPS.keys().find(clip),frame,heading)
 	pixels.fill(Color.TRANSPARENT)
 	relief.fill(Color.TRANSPARENT)
 	visible_stamps.clear()
@@ -1123,7 +1123,7 @@ func legs() -> void:
 	if j.side==12: travel*=.62
 	for signum in [-j.near,j.near]:
 		var toe: Vector2=Vector2(0,-2)+signum*(j.stance+travel)
-		if j.walk or j.guard:
+		if j.walk or (j.guard and not j.clip in GROUND_CLIPS):
 			toe+=Vector2.UP*maxf(0.,signum*cos(j.frame*TAU/8.))*(3. if j.walk else 1.5)
 		var root: Vector2=j.hip+j.right*signum*2.2
 		var foot: Vector2=toe+j.fore*j.fallen*6.
@@ -2754,7 +2754,7 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 	# Preserve real sweep samples 3..9, but transition from/to the same
 	# near-horizontal carry at the start and end of all ordinary cuts.
 	if item in ["battle_axe","mace"] and not raised and not cover_pose:
-		if j.clip in ["Idle","Walk","Jump","Guard"]:
+		if j.clip in ["Idle","Walk","Jump","Guard","JumpBrace","JumpBraceGuard"]:
 			blade=axe_carry_axis(j.fore)
 		elif side==1 and j.cut and j.clip in Blade.CLIPS:
 			var action:=smoothstep(0.,3.,j.frame)*(1.-smoothstep(9.,13.,j.frame))
@@ -2811,7 +2811,7 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 		if item=="battle_axe" and not raised:
 			# Keep the gravity-facing head clear of the floor at maximum walk bob;
 			# fade back to the original hand coordinate before physical contact.
-			var carry_weight:=1. if j.clip in ["Idle","Walk","Jump","Guard"] else 1.-smoothstep(0.,3.,j.frame)*(1.-smoothstep(9.,13.,j.frame)) if side==1 and j.cut and j.clip in Blade.CLIPS else 0.
+			var carry_weight:=1. if j.clip in ["Idle","Walk","Jump","Guard","JumpBrace","JumpBraceGuard"] else 1.-smoothstep(0.,3.,j.frame)*(1.-smoothstep(9.,13.,j.frame)) if side==1 and j.cut and j.clip in Blade.CLIPS else 0.
 			grip.y-=1.5*carry_weight
 		elbow=start.lerp(grip,.52)+Vector2(0,4 if raised or j.guard else 2)
 		if item=="" and not raised: elbow+=outward*1.35

@@ -9,6 +9,8 @@ const CLIPS := {"Idle":4,"Walk":8,"Guard":8,"Fall":8,
 # Wardrobe-only authored rest clips; the archival fixed combat atlas keeps
 # its original frame registry. All five use the same foot origin.
 const REST_CLIPS := {"Pray":1,"Sit":1,"SitDown":9,"StandUp":9,"AtEase":1}
+# Grounded modular jump braces retain weapons, materials, and the foot pivot.
+const GROUND_CLIPS:={"JumpBrace":5,"JumpBraceGuard":5}
 const PALETTE := {
 	"k":"25242a","n":"333336","s":"454747","t":"656668",
 	"m":"86847d","p":"aaa596","l":"d1c9b2","h":"eee4c6",
@@ -376,31 +378,33 @@ func pose(clip: String,f: int,side: int) -> void:
 	var fore := Vector2.from_angle(side*TAU/16.)
 	var right := Vector2(-fore.y,fore.x)
 	var flip := 1 if fore.x>=-.001 else -1
-	var guard := clip=="Guard"
+	var brace:=smoothstep(0.,4.,float(f)) if clip in GROUND_CLIPS else 0.
+	var guard := clip=="Guard" or clip=="JumpBraceGuard"
 	var walk := clip=="Walk"
 	var cut := clip in Blade.CLIPS or clip=="Jab"
-	var gait := sin(f*TAU/8.) if walk or guard else 0.
+	var gait := sin(f*TAU/8.) if walk or (guard and not clip in GROUND_CLIPS) else 0.
 	var fallen := smoothstep(0.,7.,f) if clip=="Fall" else 0.
 	if clip=="Fall":
 		fore = fore.lerp(Vector2(flip,0.),fallen).normalized()
 	var wind := smoothstep(0.,3.,f)*(1.-smoothstep(3.,6.,f)) if cut else 0.
 	var reach := smoothstep(3.,6.,f)*(1.-smoothstep(9.,13.,f)) if cut else 0.
 	var t := clampf((f-3.)/6.,0.,1.)
-	var crouch := (.65 if guard else 0.)+reach*.86
+	var crouch := (.65 if guard else 0.)+reach*.86+brace*.9
 	var rise := 3.*crouch+absf(gait)*.85+fallen*12.
 	# The rear head sits at a fractional y offset; the ordinary .85-pixel
 	# rise never crosses a native pixel boundary there. A small additional
 	# whole-body rise makes the walking bob visible without detaching the head.
 	if modular and walk and side==12: rise+=absf(gait)*.7
-	var weight := -wind*1.6+reach*(4. if clip=="Jab" else 2.)
+	var weight := -wind*1.6+reach*(4. if clip=="Jab" else 2.)+brace*.65
 	var hip := Vector2(0,-16.+rise)+fore*weight*.46
 	var torso := hip+Vector2(0,-9.)+fore*(weight+(.9 if guard else 0.)-fallen*12.)
 	var breath := 1. if clip=="Idle" and f==2 else 0.
 	var neck := torso+Vector2(0,-7.+breath)+fore*(1.4-fallen*7.)
-	var stance := Vector2(-flip*(4.+crouch*1.6+reach),right.y*1.2-fore.y*1.4)
+	var planted_crouch:=crouch-brace*.9
+	var stance := Vector2(-flip*(4.+planted_crouch*1.6+reach),right.y*1.2-fore.y*1.4)
 	# Looking north, keep each foot on its own side of the hip.
 	if side==12:
-		stance=Vector2(3.2+crouch,.55)
+		stance=Vector2(3.2+planted_crouch,.55)
 	if cut:
 		var twist := sin(PI*t)*reach
 		var swing_type := Blade.CLIPS.find(clip)
@@ -507,7 +511,7 @@ func pose(clip: String,f: int,side: int) -> void:
 			travel*=.62
 		for s in [-near,near]:
 			var toe: Vector2 = Vector2(0,-2)+s*(stance+travel)
-			if walk or guard:
+			if walk or (guard and not clip in GROUND_CLIPS):
 				toe+=Vector2.UP*maxf(0.,s*cos(f*TAU/8.))*(3. if walk else 1.5)
 			leg(hip+right*s*2.2,toe+fore*fallen*6.,fore,s!=near,crouch)
 	if over_boot and not sword_front:

@@ -1484,7 +1484,7 @@ func _draw_stone(i:int) -> void:
 func _turn(tex: Texture2D, p: Vector2, facing: Vector2, clip: String, phase: float, tint: Color, tag := .4) -> void:
 	var atlas: Resource = TURNS[tex]
 	var rest_clip:=tex==IRON and Wardrobe.REST_CLIPS.has(clip)
-	var span:Vector2i=Vector2i(0,Wardrobe.REST_CLIPS[clip]) if rest_clip else atlas.get_meta("clips")[clip]
+	var span:Vector2i=Vector2i(0,Wardrobe.GROUND_CLIPS[clip]) if tex==IRON and Wardrobe.GROUND_CLIPS.has(clip) else Vector2i(0,Wardrobe.REST_CLIPS[clip]) if rest_clip else atlas.get_meta("clips")[clip]
 	var heading:=posmod(roundi(facing.angle()*DIRECTIONS/TAU),DIRECTIONS)
 	var frame:=clampi(floori(phase*span.y),0,span.y-1)
 	if tex==IRON:
@@ -1685,7 +1685,7 @@ func _draw_knight(p: Vector2) -> void:
 		_iron_knight(game.player)
 		_bind_lamps(game.player)
 		return
-	if directional or game.swing>0 or game.attack_pose_hold or game.inventory.lantern_mounted():
+	if directional or game.swing>0 or game.attack_pose_hold or game.inventory.lantern_mounted() or game.jump_grounded_busy():
 		_iron_knight(p)
 		_bind_lamps(p)
 		return
@@ -1731,6 +1731,9 @@ func _iron_knight(p: Vector2) -> void:
 	elif game.swing>0 or game.attack_pose_hold:
 		clip = ATTACK_CLIPS[game.cut]
 		phase = game.swing_phase()
+	elif game.jump_grounded_busy() and not game.player_mounted():
+		clip="JumpBraceGuard" if game.shield_pose() else "JumpBrace"
+		phase=game.jump_brace_phase()
 	elif game.shield_pose():
 		clip = "Guard"
 		phase = fposmod(game.stride/TAU,1.) if game.velocity.length()>10 else 0.

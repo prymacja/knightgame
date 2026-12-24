@@ -182,7 +182,7 @@ func audit(g)->void:
 	g.stamina=15.
 	tap(g)
 	g._knight(DT,Vector2.ZERO,false)
-	check(g.bash_remaining==0. and g.stamina>=15.,"Insufficient stamina rejects bash")
+	check(g.bash_remaining>0. and g.stamina==0. and g.bash_effort_rate<1.,"Low stamina accepts bash at a slower grounded windup, with clamped cost")
 	reset(g,"shield",true)
 	g.settings.godmode=true
 	g.stamina=12.

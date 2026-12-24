@@ -136,7 +136,7 @@ func mount_action_context()->bool:
 func can_toggle_mount()->bool:
 	# A mount toggle must not truncate committed contact/recovery or jump
 	# and must never grant a faster return to a ready combat stance.
-	if swing>0. or attack_queue>0. or attack_pose_hold or attack_linger_frames_left>0 or dodge>0. or dodge_queue>0. or bash_remaining>0. or bash_queued or freeze>0. or mace_hit_cooldown>0.:return false
+	if swing>0. or attack_queue>0. or attack_pose_hold or attack_linger_frames_left>0 or dodge>0. or dodge_queue>0. or jump_grounded_busy() or bash_remaining>0. or bash_queued or freeze>0. or mace_hit_cooldown>0.:return false
 	return mount_action_context() and (not player_mounted() or _dismount_location()!=player)
 
 func mount_action_hint()->String:
@@ -160,6 +160,8 @@ func _reset_mount_pose()->void:
 	bash_released=false
 	dodge=0.
 	dodge_queue=0.
+	jump_prepare=0.
+	jump_landing=0.
 	dash_dir=Vector2.ZERO
 	swing=0.
 	attack_queue=0.
