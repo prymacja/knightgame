@@ -228,6 +228,29 @@ static func surface_layer(piece:Dictionary,daylight:bool)->Image:
 		piece[key]=shaded
 	return piece[key]
 
+# Cache only the latest field-camp hour on each finite native animation
+# cell; its time is frozen while camping and changes at a black fade.
+static func surface_layer_at(piece:Dictionary,minutes:float)->Image:
+	if piece.get("graded_minutes",-1.)==minutes and piece.has("graded"):return piece.graded
+	var sky=preload("res://outdoor_light.gd")
+	var source:Image=piece.image
+	var shaded:=source.duplicate() as Image
+	var ambient:=Color(.69,.72,.69).lerp(Color(.96,.96,.90),sky.sunlight(minutes))
+	for y in source.get_height():
+		for x in source.get_width():
+			var p:=Vector2i(x,y)
+			var c:=source.get_pixelv(p)
+			if c.a<=0.:continue
+			var distance:=Vector2(p+Vector2i(piece.offset)-Vector2i(0,-10)).length()
+			var heat:=smoothstep(0.,1.,clampf(1.-distance/42.,0.,1.))
+			var tone:=ambient.lerp(Color(1.14,1.05,.94),heat)
+			var lit:=Color(clampf(c.r*tone.r+.023*heat,0.,1.),clampf(c.g*tone.g+.010*heat,0.,1.),clampf(c.b*tone.b,0.,1.),c.a)
+			shaded.set_pixelv(p,sky.apply_grade(lit,minutes,heat))
+	shaded.resize(shaded.get_width()*2,shaded.get_height()*2,Image.INTERPOLATE_NEAREST)
+	piece["graded"]=shaded
+	piece["graded_minutes"]=minutes
+	return shaded
+
 static func back()->Dictionary:
 	if cached_back.is_empty():cached_back=_piece(_back(),0.)
 	return cached_back

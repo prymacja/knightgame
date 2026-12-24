@@ -10,7 +10,7 @@ const Torch = preload("res://torch_flame.gd")
 const CampFlame = preload("res://camp_flame.gd")
 const CampCauldron = preload("res://camp_cauldron.gd")
 const WildernessArt=preload("res://expedition/wilderness_art.gd")
-const Daylight=preload("res://roof_fissures.gd")
+const Daylight=preload("res://outdoor_light.gd")
 const Calendar=preload("res://expedition/run_calendar.gd")
 const SurfaceParty=preload("res://surface_party.gd")
 const ContactShadow=preload("res://actor_contact_shadow.gd")
@@ -110,23 +110,23 @@ static func make_grass(seed:int)->Image:
 # Preserve the wilderness pigment and its native variations; the hearth
 # illuminates that pigment, rather than replacing it with a new color ramp.
 static func grass_light(pixel:Color,at:Vector2i,clock:float)->Color:
-	var daylight:=Daylight.daylight(clock)
+	var daylight:=Daylight.sunlight(clock)
 	var distance:=Vector2(at-FIRE_AT+Vector2i(0,5)).length()
 	distance+=sin(float(at.x)*.28)*2.1+cos(float(at.y)*.44)*2.3
 	var heat:=smoothstep(0.,1.,clampf(1.-distance/67.,0.,1.))
-	var ambient:=Color(.46,.51,.51).lerp(Color.WHITE,daylight)
+	var ambient:=Color(.66,.69,.70).lerp(Color.WHITE,daylight)
 	var tone:=ambient.lerp(Color(1.38,1.10,.77),heat)
-	return Color(clampf(pixel.r*tone.r+.095*heat,0.,1.),clampf(pixel.g*tone.g+.030*heat,0.,1.),clampf(pixel.b*tone.b,0.,1.),pixel.a)
+	var lit:=Color(clampf(pixel.r*tone.r+.095*heat,0.,1.),clampf(pixel.g*tone.g+.030*heat,0.,1.),clampf(pixel.b*tone.b,0.,1.),pixel.a)
+	return Daylight.apply_grade(lit,clock,heat)
 
-# Authentic pre-1a82e13 grass generator (7e1376b), sans the campsite decal.
-# The old branch includes its own hearth and daylight; never light it twice.
+# Preserve the pre-1a82e13 grass generator's (7e1376b) seeded brush
+# patterns. Its old day/night ramps and fire are now colored continuously
+# by the same outdoor grade; never apply the hearth twice.
 static func legacy_grass(seed:int,clock:float)->Image:
 	var image := Image.create_empty(NATIVE.x,NATIVE.y,false,Image.FORMAT_RGBA8)
 	var rng := RandomNumberGenerator.new()
 	rng.seed=seed
-	var hour := fposmod(clock,1440.)/60.
-	var daylight := hour>=6. and hour<18.
-	var ramp := LEGACY_DAY if daylight else LEGACY_NIGHT
+	var sunlight:=Daylight.sunlight(clock)
 	for y in NATIVE.y:
 		for x in NATIVE.x:
 			var p := Vector2(x,y)
@@ -137,16 +137,16 @@ static func legacy_grass(seed:int,clock:float)->Image:
 			var noise := rng.randf()
 			var fade_edge := 1.0 - clampf((p-Vector2(NATIVE)*.5).length()/76.,0.,1.)
 			var rank := mini(3, floori(noise*3. + fade_edge*.8))
-			var color: Color = ramp[rank]
+			var color:Color=LEGACY_NIGHT[rank].lerp(LEGACY_DAY[rank],sunlight)
 			# Coarse ordered stipple at the edge, instead of a smooth halo.
 			var ordered := float((x%2)*2+(y%2))*.25
 			if light>0. and (noise*.55+ordered*.45)<light*.93:
 				var band:=clampi(floori(light*3.4+ordered*.6),0,3)
 				color=LEGACY_GLOW[band]
-				if daylight: color=color.lerp(LEGACY_DAY[rank],.23)
+				color=color.lerp(LEGACY_DAY[rank],.23*sunlight)
 			if fade_edge<.2 and noise<.68:
 				color=color.darkened(.24)
-			image.set_pixel(x,y,color)
+			image.set_pixel(x,y,Daylight.apply_grade(color,clock,light))
 	# Sparse, grouped blades and bare soil marks, in short native clusters.
 	for i in 310:
 		var p:=Vector2i(rng.randi_range(1,NATIVE.x-2),rng.randi_range(1,NATIVE.y-2))
@@ -163,17 +163,11 @@ static func lit_combat_grass(seed:int,clock:float)->Image:
 			image.set_pixel(x,y,grass_light(image.get_pixel(x,y),Vector2i(x,y),clock))
 	return image
 
-# The legacy day and night ramps share an identical seeded pattern. Blend
-# their fully lit endpoints at dawn/dusk, then mix 50/50 with the already
-# illuminated combat grass. Props are applied once afterward.
+# Blend the continuously colored legacy grass and actual combat grass
+# at the established 50/50 native pigment mix. Props are applied once
+# afterward, and the flames retain their authored luminous colors.
 static func blended_grass(seed:int,clock:float)->Image:
-	var daylight:=Daylight.daylight(clock)
-	var legacy:=legacy_grass(seed,0. if daylight<1. else 720.)
-	if daylight>0. and daylight<1.:
-		var day:=legacy_grass(seed,720.)
-		for y in NATIVE.y:
-			for x in NATIVE.x:
-				legacy.set_pixel(x,y,legacy.get_pixel(x,y).lerp(day.get_pixel(x,y),daylight))
+	var legacy:=legacy_grass(seed,clock)
 	var image:=lit_combat_grass(seed,clock)
 	for y in NATIVE.y:
 		for x in NATIVE.x:
@@ -208,9 +202,8 @@ static func camp_ground_origin()->Vector2i:
 static func camp_ground_art(clock:float)->Image:
 	var image:=CAMP_GROUND.get_image().duplicate() as Image
 	var center:=Vector2(image.get_size())*.5
-	var hour:=fposmod(clock,1440.)/60.
-	var daylight:=hour>=6. and hour<18.
-	var ambient:=Color(.90,.90,.86) if daylight else Color(.77,.80,.72)
+	var daylight:=Daylight.sunlight(clock)
+	var ambient:=Color(.77,.80,.72).lerp(Color(.90,.90,.86),daylight)
 	var lit:=Color(1.22,1.06,.80)
 	for y in image.get_height():
 		for x in image.get_width():
@@ -221,7 +214,8 @@ static func camp_ground_art(clock:float)->Image:
 			var dither:=float((x%2)*2+(y%2))*.25
 			heat=floorf(heat*4.+dither)/4.
 			var tone:=ambient.lerp(lit,heat)
-			image.set_pixel(x,y,Color(clampf(c.r*tone.r+.045*heat,0.,1.),clampf(c.g*tone.g+.018*heat,0.,1.),clampf(c.b*tone.b,0.,1.),c.a))
+			var lit_pixel:=Color(clampf(c.r*tone.r+.045*heat,0.,1.),clampf(c.g*tone.g+.018*heat,0.,1.),clampf(c.b*tone.b,0.,1.),c.a)
+			image.set_pixel(x,y,Daylight.apply_grade(lit_pixel,clock,heat))
 	return image
 
 func _ready() -> void:
@@ -715,8 +709,7 @@ func _light_knight(image:Image)->void:
 func _light_actor(image:Image,relief:Image,feet:Vector2i,anchor:Vector2i)->void:
 	var used:=image.get_used_rect()
 	var origin:=feet-anchor
-	var hour:=fposmod(minutes,1440.)/60.
-	var daylight:=hour>=6. and hour<18.
+	var daylight:=Daylight.sunlight(minutes)
 	for y in range(used.position.y,used.end.y):
 		for x in range(used.position.x,used.end.x):
 			var color:=image.get_pixel(x,y)
@@ -728,11 +721,11 @@ func _light_actor(image:Image,relief:Image,feet:Vector2i,anchor:Vector2i)->void:
 			var heat:=clampf(1.-(distance-10.)/77.,0.,1.)
 			var dither:=float((texel.x%2)*2+(texel.y%2))*.25
 			heat=floorf(heat*4.+dither)/4.
-			var ambient:=Color(.90,.90,.86) if daylight else Color(.77,.80,.72)
+			var ambient:=Color(.77,.80,.72).lerp(Color(.90,.90,.86),daylight)
 			var lit:=Color(1.22,1.06,.80)
 			var tone:=ambient.lerp(lit,heat)
 			color=Color(clampf(color.r*tone.r+.045*heat,0.,1.),clampf(color.g*tone.g+.018*heat,0.,1.),clampf(color.b*tone.b,0.,1.),color.a)
-			image.set_pixel(x,y,color)
+			image.set_pixel(x,y,Daylight.apply_grade(color,minutes,heat))
 
 # At native scale some seated knights have a wider lap than a standing
 # figure. Use the actual opaque sprite masks rather than overlapping fixed
@@ -824,8 +817,7 @@ func _composite_party(target:Image,minimum:int,maximum:int)->void:
 
 func _composite_cauldron(target:Image,piece:Dictionary,flame:=false)->void:
 	if piece.is_empty():return
-	var hour:=fposmod(minutes,1440.)/60.
-	var layer:Image=piece.fine if flame else CampCauldron.surface_layer(piece,hour>=6. and hour<18.)
+	var layer:Image=piece.fine if flame else CampCauldron.surface_layer_at(piece,minutes)
 	_composite(target,layer,Rect2i(Vector2i.ZERO,layer.get_size()),(FIRE_AT+Vector2i(piece.offset))*2)
 
 func render_native_frame(clock:float)->Image:

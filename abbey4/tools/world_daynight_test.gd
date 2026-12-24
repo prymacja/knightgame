@@ -163,5 +163,36 @@ func run()->void:
 			check(scene_mean(day).get_luminance()>scene_mean(dusk).get_luminance() and scene_mean(dusk).get_luminance()>scene_mean(night).get_luminance(),mode+" actual rendered scenes darken continuously")
 			for pair in [[day,"day"],[dusk,"dusk"],[night,"night"]]:
 				pair[0].save_png(OS.get_temp_dir().path_join("knight-"+mode+"-"+pair[1]+".png"))
+	# The real field camp shares the calendar grade but preserves warm
+	# light around the native fire. Its cached scene must follow actions.
+	demo._open_surface("world")
+	demo.run.minutes=0.
+	demo._start_surface_camp()
+	var started:=Time.get_ticks_msec()
+	while is_instance_valid(demo.surface_camp) and demo.surface_camp.transitioning and Time.get_ticks_msec()-started<12000:
+		await process_frame
+	var camp=demo.surface_camp
+	check(is_instance_valid(camp) and not camp.transitioning and camp.date_hud.visible,"Actual field camp displays the saved clock")
+	if is_instance_valid(camp):
+		camp.minutes=0.
+		var midnight:Image=camp.render_native_frame(.3)
+		var corner:=Vector2i(12,8)*2
+		var moon:=midnight.get_pixelv(corner)
+		var old_ground:Image=camp.ground
+		demo.run.minutes=1020.
+		camp.minutes=float(demo.run.minutes)
+		var camp_sunset:Image=camp.render_native_frame(.3)
+		var warm:=camp_sunset.get_pixelv(corner)
+		check(camp.ground!=old_ground and camp.date_hud.text.ends_with("5 PM"),"Advancing camp clock invalidates native light cache and updates whole-hour readout")
+		demo.run.minutes=720.
+		camp.minutes=float(demo.run.minutes)
+		var midday:Image=camp.render_native_frame(.3)
+		check(midday.get_pixelv(corner).get_luminance()>moon.get_luminance() and moon.b>moon.r and warm.r>warm.b,"Actual camp ground is blue at night and golden in evening")
+		if DisplayServer.get_name()!="headless":
+			for item in [[720.,"day"],[1020.,"dusk"],[0.,"night"]]:
+				demo.run.minutes=item[0]
+				camp.minutes=demo.run.minutes
+				await settle()
+				root.get_texture().get_image().save_png(OS.get_temp_dir().path_join("knight-camp-"+item[1]+".png"))
 	print("World day-night audit: ",checks," checks, failures ",failures)
 	quit(failures)
