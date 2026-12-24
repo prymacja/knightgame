@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T16:56:21+01:00
+
+Previous optimization-pass remote Compatibility workflow completed successfully. Windows CI reported an outdated six-thumbnail assertion after Skeleton Warrior expanded the catalog; corrected it to require the exact seven supported enemy IDs (not just a count). Equipment preview 146/146 and real enemy-spawner audit 31/31 pass headlessly. No production spawner behavior changed.
+
+Affected paths: abbey4/tools/equipment_preview_test.gd.
+
 ## 2026-12-24T16:53:37+01:00
 
 Reduced skeleton base health from 4.5 to 3.25 (-27.8%) in both modular expedition and legacy Dungeon Demo variants, retaining the existing depth multiplier, reanimation, art, shields, armor mitigation/wear, and attacks. Actual Floor 5 native sword-body hits with full-start weapon condition: bare and helmet skeleton 7 to 5, rare full-plate skeleton 13 to 9, small demon 4 and dragon 10 unchanged. Mace 5 to 4, spear 3 unchanged at this depth. Optional per-skeleton saved cap migrates old wounds proportionally once and preserves dead actors, gear and claims. Focused actual Floor 4-6/attack/save/spawn regression 62/62; existing skeleton expedition 70/70, fixed warrior 35/35, enemy tiers 131/131, floor persistence 49/49. Independent critic passed; no art or shadow changes.
