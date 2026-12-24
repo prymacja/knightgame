@@ -614,6 +614,9 @@ func stamp(p:Vector2,rows:Array,flip:=1,width:=1.,shade:=false)->void:
 		for x in target:
 			var index:=floori((x+.5)*w/target)
 			var original:String=rows[y][index]
+			# South breastplate has one recessed axilla texel on the old
+			# even-width stamp. Fill its mirrored partner at the same height.
+			if rows==PLATE and j.fore.y>.999 and y==8 and index==w-1:original="n"
 			if original==".": continue
 			var code:String=source[y][index]
 			if code==".": code=original
@@ -2479,6 +2482,19 @@ func at_ease_arm(item:String,shoulder:Vector2)->Dictionary:
 			elbow=shoulder.lerp(grip,.42)+Vector2(0,5.)
 	return {"grip":grip,"elbow":elbow,"axis":axis,"anchor":anchor,"ground":ground}
 
+# Directly south the shoulder plates turn anatomically about the ribcage.
+# Mirror the shape, not its light: the existing stamp/ease_stamp routines
+# re-author material shading toward the same upper-left light direction.
+func pauldron_at(shoulder:Vector2,side:int,far:bool)->void:
+	var south:bool=j.fore.y>.999
+	var turn:int=side if south else int(j.flip)
+	var shaded:=far and not south
+	if j.clip=="AtEase":ease_stamp(shoulder,PAULDRON,turn,1.,shaded)
+	else:stamp(shoulder,PAULDRON,turn,1.,shaded)
+
+func south_surcoat_seam(plate:bool)->bool:
+	return plate and look.surcoat and j.fore.y>.999
+
 func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 	var item:=primary if side==1 else secondary
 	depth_layer=STRIKE_LAYER if side==1 else (SHIELD_LAYER if secondary in SHIELDS else BODY_LAYER)
@@ -2605,7 +2621,7 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 	var steel: Color=look.steel/Color("969692")
 	# A sleeveless surcoat overlaps the sleeve seam. Only a lifted
 	# forearm or an active strike crosses back over the fabric.
-	var split: bool=front and look.surcoat and not plate and not primary_sleeve_front(side)
+	var split: bool=front and look.surcoat and ((not plate and not primary_sleeve_front(side)) or south_surcoat_seam(plate))
 	var lifted: bool=raised or j.guard or j.cut or planted
 	# The near sleeve is wholly in front of the sleeveless garment in
 	# profile and rear-diagonal canonical east; don't paint it twice.
@@ -2613,11 +2629,10 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 		depth_layer=BODY_LAYER
 		return
 	if not split or undercoat:
-		part("upper"+name+str(plate),func():
+		part("upper"+name+str(plate)+("undercoat" if split and plate else ""),func():
 			garment_limb(start,elbow,not front,plate,false)
 			if plate and not has_hood_cape():
-				if j.clip=="AtEase":ease_stamp(start,PAULDRON,j.flip,1.,side!=j.near)
-				else:stamp(start,PAULDRON,j.flip,1.,side!=j.near)
+				pauldron_at(start,side,side!=j.near)
 			if hood_blocks_upper and front and not undercoat and (plate or (not raised and not lifted)):
 				clip_hood_upper()
 			if front and not undercoat:clip_cape_upper()
@@ -2677,7 +2692,7 @@ func rest_leg(side:int,lower_only:=false)->void:
 		pixel(knee+Vector2.LEFT,"m" if not far else "t")
 		pixel(knee,"s" if far else "t")
 
-func rest_arm(side:int,front:bool,plate:bool,steel:Color,skin:Color)->void:
+func rest_arm(side:int,front:bool,plate:bool,steel:Color,skin:Color,undercoat:=false)->void:
 	var a:Dictionary=j.rest_arms[side]
 	var shoulder:Vector2=a.shoulder
 	var elbow:Vector2=a.elbow
@@ -2685,14 +2700,19 @@ func rest_arm(side:int,front:bool,plate:bool,steel:Color,skin:Color)->void:
 	var sleeve:Color=look.cloth if look.tunic else skin
 	if visible_chest()=="gambeson": sleeve=look.padding
 	elif visible_chest()=="mail": sleeve=look.steel.darkened(.28)
-	var name:="rest arm"+str(side)+str(garment_id())+visible_chest()+str(look.hood)
+	var split:=front and south_surcoat_seam(plate)
+	if undercoat and not split:return
+	var name:="rest arm"+str(side)+str(garment_id())+visible_chest()+str(look.hood)+str(split)+str(undercoat)
 	part(name,func():
-		garment_limb(shoulder,elbow,not front,plate,false)
-		if plate and not has_hood_cape(): stamp(shoulder,PAULDRON,j.flip,1.,not front)
-		if hood_blocks_upper and front: clip_hood_upper()
-		if front:clip_cape_upper()
-		garment_limb(elbow,wrist,not front,plate,true)
+		if not split or undercoat:
+			garment_limb(shoulder,elbow,not front,plate,false)
+			if plate and not has_hood_cape(): pauldron_at(shoulder,side,not front)
+			if hood_blocks_upper and front: clip_hood_upper()
+			if front and not undercoat:clip_cape_upper()
+		if not split or not undercoat:
+			garment_limb(elbow,wrist,not front,plate,true)
 		,steel if plate else sleeve,not plate)
+	if undercoat:return
 	if not j.seated: return # Joined hands use one anatomically connected plate.
 	part("rest hand"+str(side)+str(plate),func():
 		if float(j.rest_t)>.5 and side==-1:
@@ -2767,6 +2787,9 @@ func rest_dress(joints:Dictionary)->void:
 			stamp(j.torso+Vector2(0,4),PLATE,j.flip)
 			stroke(j.torso+Vector2(0,-2),j.neck,"n",4),steel)
 	if look.surcoat:
+		if south_surcoat_seam(plate):
+			if front_r:rest_arm(1,true,plate,steel,skin,true)
+			if front_l:rest_arm(-1,true,plate,steel,skin,true)
 		part("rest surcoat"+str(look.get("plain_surcoat",false))+look.crest,func():coat("surcoat"),surcoat_dye(),true)
 	if not bare and (not plate or look.surcoat) and (not GarmentArt.special(garment_id()) or look.surcoat or visible_chest()!=""):
 		part("rest belt",belt)
@@ -2895,9 +2918,9 @@ func dress(joints: Dictionary) -> void:
 				stroke(j.torso+Vector2(0,-2),j.neck,"n",4)
 			,steel)
 	if look.surcoat:
-		if not plate:
-			if front_r: arm(1,true,false,true)
-			if front_l: arm(-1,true,false,true)
+		if not plate or south_surcoat_seam(plate):
+			if front_r: arm(1,true,plate,true)
+			if front_l: arm(-1,true,plate,true)
 		part("surcoat"+("plain" if look.get("plain_surcoat",false) else look.crest)+str(mirror)+("#ride"+str(mounted_heading) if mounted_heading>=0 else ""),func():coat("surcoat"),surcoat_dye(),true)
 	if not bare and (not plate or look.surcoat) and (not GarmentArt.special(garment_id()) or look.surcoat or visible_chest()!=""): part("belt",belt)
 	if mounted_heading>=0:
