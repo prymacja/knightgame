@@ -8,6 +8,10 @@ Prepared additive bestiary runtime integration on isolated gauntlet branch: nati
 
 Affected paths: abbey4/abbey.gd, enemy_kind.gd, enemy_spawn_cell.gd, enemy_studio_rig.gd, expedition/floor.gd, painting.gd, sprite_test_area.gd, tuning.gd, tools/append_bestiary_shadows.gd, bake_bestiary_previews.gd, bake_enemy_masks.gd, enemy_shadow_binding_test.gd, enemy_spawner_test.gd, equipment_preview_test.gd.
 
+## 2026-12-24T17:17:34+01:00
+
+Native woodland beast art: editable, procedural brown bear and wild boar with 384 poses each at two-world-unit texel pitch, matching finish, exact anatomy palette mask, and canonical per-frame conservative shadow tiles. Refined visible paw, head and ear proportions, boar tusks and bristling ridge after eight-direction and motion-sheet review. Source and regeneration: asset_sources/woodland_beasts/README.md. Runtime registration and scene QA are in integration.
+
 ## 2026-12-24T17:16:47+01:00
 
 Generated giant rat and giant toad native eight-heading art: 304 registered frames per beast (Idle, Walk, Strike, Recoil and Fall), editable Blender source, independent pigment/material/palette maps, and canonical geometry shadow tiles. Rat uses a low four-foot gait and articulated scaly tail; toad crouches, hops and lands, with tongue contact at the middle Strike frame. Reviewed directional contact sheets and refined rounded rat ears and muscular toad hind limbs. Every bake frame passed alpha registration and padding assertions; runtime registration and actual scene-lit verification belong to the integrated enemy pass.

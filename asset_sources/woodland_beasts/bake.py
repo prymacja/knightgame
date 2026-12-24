@@ -1,0 +1,362 @@
+"""Original low-poly bear and boar anatomy with geometric native raster.
+Blender 5.3: blender -b --python asset_sources/woodland_beasts/bake.py
+The editable model, sprite normals/finish, and shape-driven voxel poses share geometry.
+"""
+import bpy, math, numpy as np, struct, zlib, pathlib, json
+from math import sin, cos, pi
+ROOT=pathlib.Path(__file__).resolve().parents[2]
+SRC=ROOT/'asset_sources'/'woodland_beasts'; ART=ROOT/'abbey4'/'art'
+SRC.mkdir(exist_ok=True)
+V=lambda a: np.array(a,dtype=float)
+def ellipsoid(center,scale,lat=7,n=12):
+    center=V(center); scale=V(scale)
+    verts=[center+scale*V((0,0,-1))]
+    for j in range(1,lat):
+        t=-pi/2+pi*j/lat
+        for k in range(n):
+            a=2*pi*k/n
+            verts.append(center+scale*V((cos(t)*cos(a),cos(t)*sin(a),sin(t))))
+    verts.append(center+scale*V((0,0,1))); faces=[]
+    for k in range(n): faces.append((0,1+(k+1)%n,1+k))
+    for j in range(lat-2):
+        a,b=1+j*n,1+(j+1)*n
+        for k in range(n): faces.append((a+k,a+(k+1)%n,b+(k+1)%n,b+k))
+    top=len(verts)-1; start=top-n
+    for k in range(n): faces.append((top,start+k,start+(k+1)%n))
+    return np.array(verts),faces
+def tube(a,b,r1,r2,n=8):
+    a,b=V(a),V(b); axis=(b-a); axis/=np.linalg.norm(axis)
+    ref=V((0,0,1)) if abs(axis[2])<.9 else V((0,1,0))
+    u=np.cross(ref,axis); u/=np.linalg.norm(u); v=np.cross(axis,u)
+    # overlap the caps into neighboring anatomy; no floating limbs
+    rings=[a,b]; verts=[]
+    for p,r in zip(rings,[r1,r2]):
+        for k in range(n):
+            ang=2*pi*k/n
+            verts.append(p+r*(cos(ang)*u+sin(ang)*v))
+    faces=[tuple(range(n-1,-1,-1)),tuple(range(n,2*n))]
+    for k in range(n): faces.append((k,(k+1)%n,(k+1)%n+n,k+n))
+    return np.array(verts),faces
+
+
+# All dimensions in native texels. 1 model texel = 2 world units.
+CLIPS={'Idle':8,'Walk':12,'Strike':12,'Recoil':6,'Fall':10}
+S=80; AX,AY=40,55
+MATS={
+ 'bear':(95,76,53),'ruff':(92,75,53),'bear_leg':(81,63,43),'bear_face':(103,83,56),
+ 'bear_muzzle':(127,105,78),'ear':(50,39,30),'nose':(40,34,32),
+ 'boar':(88,80,61),'boar_leg':(70,63,47),'boar_head':(90,78,59),'boar_mane':(64,58,43),
+ 'boar_snout':(92,75,60),'hoof':(43,38,34),'eye':(56,34,24),'tusk':(161,143,107),
+ 'jaw':(47,32,28),'claw':(82,72,57)}
+def rig(kind,clip,i):
+    bear=kind=='bear'; t=i/CLIPS[clip]; cyc=t*2*pi
+    b=0.; reach=0.; lean=0.; bite=0.; fall=0.; shift=0.
+    p=sin(cyc)
+    if clip=='Idle': b=.22*p
+    if clip=='Walk': b=.55*cos(2*cyc)
+    if clip=='Strike':
+        # Wind back, gather legs and lower head. Full forward contact frame 6;
+        # recovery folds back into the exact neutral pose.
+        reach=[0,-.8,-1.7,-2.4,-2.7,.1,4.2,3.8,2.1,1.1,.4,0][i]
+        lean=[0,.2,.6,1.5,2.2,1.3,-1.4,-1.1,-.5,.1,.1,0][i]
+        bite=[0,.1,.3,.5,.75,1,1,.6,.35,.2,.1,0][i]
+        shift=reach*.35
+    elif clip=='Recoil':
+        reach=[0,-1.8,-3.3,-2.1,-.7,0][i]
+        lean=[0,-1.3,-2.3,-1.3,-.4,0][i]
+        shift=reach*.25
+    elif clip=='Fall': fall=[0,.08,.23,.43,.65,.82,.96,1,1,1][i]
+    parts={}
+    def add(name,mesh,mat): parts[name]=(mesh[0],mesh[1],mat)
+    def E(name,xyz,scale,mat,lat=7,n=12,ruff=0):
+        v,f=ellipsoid(xyz,scale,lat,n)
+        if ruff:
+            # fixed vertex-local ruffle, not random frame grain.
+            c=V(xyz); k=np.arange(len(v))
+            v=c+(v-c)*(1+ruff*np.sin(k[:,None]*2.399963+np.array([.5,1.8,2.7])))
+        add(name,(v,f),mat)
+    def T(name,a,b,r1,r2,mat,n=8): add(name,tube(a,b,r1,r2,n),mat)
+    def P(x,y,z): return V((x,y+shift,z+b))
+    if bear:
+        # Long low-loaded chest and compact rump; plantigrade feet with heel.
+        E('Barrel',P(0,-2,15),(8.2,12.4,8.0),'bear',10,20,.037)
+        E('Broad rump',P(0,-10,14.4),(7.5,7.8,7.5),'bear',9,16,.036)
+        E('Shoulder ridge',P(0,7,16.9-lean*.55),(8.9,8.0,8.6),'ruff',10,20,.045)
+        E('Chest',P(0,8,13-lean*.45),(7.7,6.4,6.8),'bear',8,16,.028)
+        E('Neck',P(0,13.2+reach*.46,19.1-lean),(5.9,6.6,5.6),'ruff',8,16,.040)
+        head=P(0,18+reach,20.0-lean)
+        E('Head',head,(5.3,5.0,4.8),'bear_face',8,16,.025)
+        E('Muzzle',head+V((0,3.9,-1.4)),(3.6,3.0,2.55),'bear_muzzle')
+        E('Nose',head+V((0,6.25,-.85)),(2.25,1.02,1.3),'nose')
+        E('Lower jaw',head+V((0,4.1,-2.65-2.65*bite)),(2.8,3,1.2),'bear_muzzle')
+        E('Mouth',head+V((0,4.8,-2.65-1.10*bite)),(2.85,2.05,.53+1.55*bite),'jaw')
+        E('Tail',P(0,-17.5,14),(1.6,1.9,1.7),'bear')
+        for s in (-1,1):
+            E('Ear '+str(s),head+V((s*4.05,-1.2,4.15)),(1.90,1.45,2.05),'bear_face')
+            E('Ear cup '+str(s),head+V((s*4.05,-.10,4.55)),(1.15,.57,1.17),'ear')
+            E('Small eye '+str(s),head+V((s*3.65,3.05,.7)),(.76,.72,.69),'eye',5,9)
+            # Muzzle and forehead remain broad, not a dog-like long head.
+            E('Brow '+str(s),head+V((s*3.5,2.45,1.6)),(1.35,1.4,.75),'bear_face',5,10)
+    else:
+        # Boar high, bristly shoulder wedges down into narrower hindquarters.
+        E('Flank',P(0,-1,10.8),(6.7,12.5,7.3),'boar',9,18,.035)
+        E('Hindquarter',P(0,-10,10),(5.5,6.4,6.15),'boar',8,14,.034)
+        E('Heavy shoulder',P(0,6,12.4-lean*.5),(7.5,7.4,8.1),'boar',9,18,.04)
+        E('Neck',P(0,11+reach*.5,11-lean),(5.8,6.7,5.8),'boar_head',8,14,.025)
+        head=P(0,15+reach,10.5-lean)
+        E('Wedge head',head,(4.6,6.0,4.6),'boar_head',8,14,.025)
+        E('Sloping snout',head+V((0,4.8,-1.65)),(2.95,5.0,2.40),'boar_snout',7,12)
+        E('Nasal disc',head+V((0,8.9,-2.15)),(2.5,1.1,1.8),'nose')
+        E('Lower jaw',head+V((0,3.7,-3.2-.65*bite)),(3.0,4.1,1.3),'boar_head')
+        E('Bristled ridge',P(0,2,18.3-lean*.45),(2.3,10.5,2.8),'boar_mane',7,14,.075)
+        # Discrete swept-back bristle clumps, connected to the ridge.
+        for j in range(7):
+            y=-6+j*2.15
+            z=19.3+1.1*cos((j-3)*.40)-lean*.45
+            T('Bristle '+str(j),P(0,y,z-.8),P(0,y-.95,z+1.9),.80,.05,'boar_mane',5)
+        tail=P(0,-15.0,12.8)
+        m=tail+V((0,-3.4,1.0)); e=m+V((0,-1.3,-2.0))
+        T('Tail root',tail,m,.55,.42,'boar_head',7)
+        T('Tail tip',m,e,.45,.25,'boar_mane',7)
+        for s in (-1,1):
+            # A triangular upright ear plate formed by tapering a short oval.
+            a=head+V((s*3.2,-1.2,3.25)); e=head+V((s*5.2,-2.15,8.2))
+            T('Pointed ear '+str(s),a,e,1.65,.18,'boar_head',8)
+            T('Ear hollow '+str(s),a+V((0,.8,.2)),e-V((0,-.5,1.1)),.86,.10,'ear',8)
+            E('Small eye '+str(s),head+V((s*3.8,2.2,.95)),(.70,.72,.61),'eye',5,9)
+            a=head+V((s*2.75,4.6,-2.7)); c=head+V((s*4.45,6.55,-2.2)); e=head+V((s*4.6,7.0,.95))
+            T('Tusk root '+str(s),a,c,.98,.85,'tusk',8)
+            T('Tusk curve '+str(s),c,e,.86,.14,'tusk',8)
+    # Opposite footfalls: left hind -> left front -> right hind -> right front.
+    # Feet sweep backward through a grounded stance, swing forward raised.
+    for fore in (False,True):
+        for s in (-1,1):
+            key=('Fore' if fore else 'Hind')+str(s)
+            x=(5.4 if bear else 4.3)*s
+            y=(9.0 if fore else -10.) if bear else (7.2 if fore else -9.0)
+            zh=(16 if fore else 14.5) if bear else (12.2 if fore else 10.1)
+            phase=(t+(0 if s==1 else .5)+(.25 if fore else 0))%1.
+            travel=(5.0 if bear else 4.)
+            dz=0.; dy=0.
+            if clip=='Walk':
+                if phase<.64:dy=travel*(1-2*phase/.64)
+                else:
+                    w=(phase-.64)/.36
+                    dy=travel*(-1+2*w)
+                    dz=(2.0 if bear else 1.65)*sin(pi*w)
+            if clip=='Strike':
+                if fore: dy=reach*.76; dz=max(0.,-lean)*.45
+                else: dy=-max(0.,lean)*.35
+            if clip=='Recoil' and fore: dy=reach*.7
+            hip=P(x,y,zh-(lean*.5 if fore else 0))
+            foot=V((x,y+dy+shift,(1.05 if bear else .86)+dz))
+            knee=(hip+foot)*.5+V((s*.25,1.8 if not fore else -1.05,1.0))
+            hock=knee*.3+foot*.7+V((0,-.7 if not fore else .35,.2))
+            thick=(3.25 if bear else 2.45) if fore else (3.4 if bear else 2.7)
+            E(key+' joint',hip,(thick,thick*1.1,thick*1.35),'bear_leg' if bear else 'boar_leg')
+            mat='bear_leg' if bear else 'boar_leg'
+            T(key+' upper',hip,knee,thick*.92,thick*.71,mat)
+            E(key+' knee',knee,(thick*.72,thick*.78,thick*.76),mat,6,10)
+            T(key+' lower',knee,hock,thick*.78,thick*(.66 if bear else .48),mat)
+            T(key+' ankle',hock,foot,thick*(.66 if bear else .48),thick*(.65 if bear else .49),mat)
+            if bear:
+                E(key+' wide paw',foot+V((0,.65,.10)),(2.45,3.05,1.18),mat,6,12)
+                for k in (-1,0,1):
+                    T(key+' nail '+str(k),foot+V((k*.91,2.45,.12)),foot+V((k*.95,3.35,-.3)),.33,.06,'claw',6)
+            else:
+                for k in (-1,1):
+                    E(key+' cloven '+str(k),foot+V((k*.57,.30,0)),(.64,1.15,.88),'hoof',6,10)
+    if fall:
+        angle=fall*pi*.50; c,s=cos(angle),sin(angle)
+        mat=np.array([[c,0,s],[0,1,0],[-s,0,c]])
+        transformed={}
+        for name,(v,f,m) in parts.items(): transformed[name]=(v@mat.T,f,m)
+        floor=min(v[:,2].min() for v,_,_ in transformed.values())
+        for name,(v,f,m) in transformed.items():
+            v[:,2]-=floor; v[:,0]-=fall*(13 if bear else 9)
+        parts=transformed
+    return parts
+
+def geo(parts):
+    # Canonical east-facing real meshes expressed in world units.
+    pts=[]
+    for verts,faces,mat in parts.values():
+        v=verts[:,[1,0,2]].copy()*2.;v[:,1]*=-1
+        ids=[(f[0],f[j],f[j+1]) for f in faces for j in range(1,len(f)-1)]
+        pts.extend(v[np.array(ids)])
+    return np.asarray(pts,np.float32)
+def voxel(tris):
+    # Identical bit encoding and conservative surface sampling to original enemy shadows.
+    edges=np.max(np.linalg.norm(tris-np.roll(tris,1,axis=1),axis=2),axis=1)
+    steps=np.maximum(1,np.ceil(edges).astype(int));occupied=np.zeros((48,48,32),bool)
+    for k in np.unique(steps):
+        p=tris[steps==k]
+        uv=np.array([(u/k,v/k) for u in range(k+1) for v in range(k+1-u)],np.float32)
+        sample=p[:,0,None,:]+uv[None,:,0,None]*(p[:,1,None,:]-p[:,0,None,:])+uv[None,:,1,None]*(p[:,2,None,:]-p[:,0,None,:])
+        ij=np.floor((sample+np.array([96,96,16]))/4).astype(int).reshape(-1,3)
+        assert np.all(ij>=0) and np.all(ij<np.array([48,48,32]))
+        occupied[ij[:,1],ij[:,0],ij[:,2]]=True
+    q=np.argwhere(occupied); low=q.min(axis=0);high=q.max(axis=0)+1
+    bounds=[int(low[1]*4-96),int(low[0]*4-96),int(low[2]*4-16),int(high[1]*4-96),int(high[0]*4-96),int(high[2]*4-16)]
+    return np.packbits(occupied,axis=2,bitorder='little'),bounds
+
+def png(path,im):
+    h,w=im.shape[:2]; ct=6 if im.shape[2]==4 else 2
+    def chunk(t,data): return struct.pack('>I',len(data))+t+data+struct.pack('>I',zlib.crc32(t+data)&0xffffffff)
+    data=b''.join(b'\0'+row.tobytes() for row in im)
+    path.write_bytes(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',w,h,8,ct,0,0,0))+chunk(b'IDAT',zlib.compress(data,9))+chunk(b'IEND',b''))
+def raster(parts,h):
+    theta=h*pi/4-pi/2; ct,st=cos(theta),sin(theta)
+    rot=np.array([[ct,-st,0],[st,ct,0],[0,0,1]])
+    out=np.zeros((S,S,4),dtype=np.uint8); spec=out.copy(); palette=out.copy()
+    Z=np.full((S,S),-1e9); light=V((-.42,-.30,.855)); light/=np.linalg.norm(light)
+    for name,(verts,faces,mat) in parts.items():
+        v=verts@rot.T
+        # Camera elevation 30 degrees. This is the game's 2:1 floor
+        # plane projection. Ground-plane origin remains the fixed anchor.
+        xy=np.stack((AX+v[:,0],AY+v[:,1]-v[:,2]),axis=1)
+        depth=v[:,1]+v[:,2]
+        # Vectorize face rasterization over the tiny bounding rectangle
+        # of each mesh part, not over the entire 48x48 cell per triangle.
+        ids=np.asarray([(f[0],f[j],f[j+1]) for f in faces for j in range(1,len(f)-1)])
+        p=xy[ids]; d=depth[ids]
+        x0=max(0,int(np.floor(p[:,:,0].min()))); x1=min(S,int(np.ceil(p[:,:,0].max()))+1)
+        y0=max(0,int(np.floor(p[:,:,1].min()))); y1=min(S,int(np.ceil(p[:,:,1].max()))+1)
+        if x0>=x1 or y0>=y1: continue
+        X,Y=np.meshgrid(np.arange(x0,x1)+.5,np.arange(y0,y1)+.5)
+        X=X[None,:,:];Y=Y[None,:,:]
+        n=np.cross(v[ids[:,1]]-v[ids[:,0]],v[ids[:,2]]-v[ids[:,0]])
+        n/=np.maximum(np.linalg.norm(n,axis=1)[:,None],1e-8)
+        view=V((0,.7071068,.7071068)); face_visible=n@view>0; n[n@view<0]*=-1
+        shade=.57+np.maximum(0,n@light)*.83 + .035*np.sin(np.arange(len(ids))*2.39996)
+        pal=np.array(MATS[mat]); rgb=np.tile(pal,(len(ids),1)) if mat=='eye' else np.clip(np.round(pal[None,:]*shade[:,None]/6)*6,12,190)
+        px=p[:,:,0][:,:,None,None];py=p[:,:,1][:,:,None,None]
+        den=(py[:,1]-py[:,2])*(px[:,0]-px[:,2])+(px[:,2]-px[:,1])*(py[:,0]-py[:,2])
+        valid=np.abs(den)>1e-8
+        if mat=='eye': valid &= face_visible[:,None,None]
+        den=np.where(valid,den,1.)
+        a=((py[:,1]-py[:,2])*(X-px[:,2])+(px[:,2]-px[:,1])*(Y-py[:,2]))/den
+        b=((py[:,2]-py[:,0])*(X-px[:,2])+(px[:,0]-px[:,2])*(Y-py[:,2]))/den
+        c=1-a-b;zz=a*d[:,0,None,None]+b*d[:,1,None,None]+c*d[:,2,None,None]
+        zz=np.where(valid&(a>=-1e-5)&(b>=-1e-5)&(c>=-1e-5),zz,-1e9)
+        winners=np.argmax(zz,axis=0);best=np.max(zz,axis=0)
+        z=Z[y0:y1,x0:x1]; keep=best>z
+        z[keep]=best[keep]
+        slab=out[y0:y1,x0:x1]; slab[keep,:3]=rgb[winners[keep]];slab[keep,3]=255
+        spec[y0:y1,x0:x1][keep]=[16,78,11,255] if mat in ('nose','hoof','tusk') else [6,43,11,255]
+        palette[y0:y1,x0:x1][keep]=[2 if mat=='eye' else 3 if mat in ('tusk','claw','hoof') else 1,0,0,255]
+    # Remove subtexel isolated fragments only, not the connected silhouette.
+    # This makes occasional near-edge claw tips robust at a native pixel.
+    occupied=out[:,:,3]>0
+    yy,xx=np.where(occupied)
+    if not len(xx): raise RuntimeError("empty")
+    todo=[(int(yy[len(yy)//2]),int(xx[len(xx)//2]))]; seen=set()
+    # Find all connected components; keep the body's largest.
+    left=set(zip(yy.tolist(),xx.tolist())); components=[]
+    while left:
+        todo=[left.pop()]; component=set(todo)
+        while todo:
+            y,x=todo.pop()
+            for dy in [-1,0,1]:
+                for dx in [-1,0,1]:
+                    p=(y+dy,x+dx)
+                    if p in left: left.remove(p);component.add(p);todo.append(p)
+        components.append(component)
+    main=max(components,key=len)
+    for component in components:
+        if component is main: continue
+        for y,x in component: out[y,x]=0; spec[y,x]=0;palette[y,x]=0
+    return out,spec,palette
+
+
+def make_blend(allposes,kind):
+    bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.delete(use_global=False)
+    for mat in list(bpy.data.materials): bpy.data.materials.remove(mat)
+    materials={}
+    for name,rgb in MATS.items():
+        m=bpy.data.materials.new(name); m.diffuse_color=tuple(c/255 for c in rgb)+(1,)
+        m.use_nodes=True; bs=m.node_tree.nodes.get('Principled BSDF')
+        bs.inputs['Base Color'].default_value=m.diffuse_color
+        bs.inputs['Roughness'].default_value=.82
+        if name=='eye':
+            m.use_backface_culling=True
+            bs.inputs['Emission Color'].default_value=m.diffuse_color
+            bs.inputs['Emission Strength'].default_value=.4
+        materials[name]=m
+    objects={}
+    for name,(verts,faces,mat) in allposes[0][2].items():
+        mesh=bpy.data.meshes.new(name); mesh.from_pydata((verts*.05).tolist(),[],faces); mesh.update()
+        obj=bpy.data.objects.new(name,mesh); bpy.context.collection.objects.link(obj)
+        obj.data.materials.append(materials[mat]); obj.shape_key_add(name='Basis')
+        objects[name]=obj
+    for index,(clip,frame,parts) in enumerate(allposes):
+        if index==0: continue
+        for name,(verts,faces,mat) in parts.items():
+            obj=objects[name]; key=obj.shape_key_add(name=f'{clip}.{frame:02d}')
+            for v,new in zip(key.data,verts*.05): v.co=new
+            for time,value in [(index,0.),(index+1,1.),(index+2,0.)]:
+                key.value=value;key.keyframe_insert(data_path='value',frame=time)
+    scene=bpy.context.scene
+    scene.frame_start=1; scene.frame_end=len(allposes); scene.render.fps=10
+    offset=1
+    for clip,frames in CLIPS.items():
+        scene.timeline_markers.new(clip,frame=offset); offset+=frames
+    scene.frame_set(1)
+    # Simple studio camera and lights, not baked or scaled into native art.
+    bpy.ops.object.camera_add(location=(4.8,5.4,4.5))
+    camera=bpy.context.object; from mathutils import Vector
+    camera.rotation_euler=(Vector((0,0,.52))-camera.location).to_track_quat('-Z','Y').to_euler()
+    camera.data.type='ORTHO'; camera.data.ortho_scale=3.5; scene.camera=camera
+    bpy.ops.object.light_add(type='AREA',location=(-2,-1,3))
+    light=bpy.context.object;light.data.energy=170;light.data.shape='DISK';light.data.size=2.2
+    light.rotation_euler=(Vector((0,0,.5))-light.location).to_track_quat('-Z','Y').to_euler()
+    scene.world.color=(.12,.12,.12)
+    scene.render.resolution_x=512;scene.render.resolution_y=512;scene.render.resolution_percentage=100
+    bpy.context.preferences.filepaths.save_version=0
+    bpy.ops.wm.save_as_mainfile(filepath=str(SRC/(kind.title()+'.blend')),compress=True)
+
+
+
+def main():
+    for kind in ('bear','boar'):
+        allposes=[(clip,i,rig(kind,clip,i)) for clip,count in CLIPS.items() for i in range(count)]
+        make_blend(allposes,kind)
+        count=len(allposes)*8; cols=16;rows=math.ceil(count/cols)
+        atlas=np.zeros((rows*S,cols*S,4),np.uint8);spec=atlas.copy();palette=atlas.copy()
+        cells=[]; anchors=[]; clipmeta=[]; bounds=[]; tiles=[]; voxelbounds=[]
+        images=[]; idx=0;offset=0
+        for clip,num in CLIPS.items(): clipmeta.append(f'"{clip}": Vector2i({offset}, {num})');offset+=num
+        for clip,frame,parts in allposes:
+            tri=geo(parts);tile,bb=voxel(tri);tiles.append(tile.tobytes());voxelbounds.append(bb)
+
+            for h in range(8):
+                c,m,p=raster(parts,h);x=(idx%cols)*S;y=(idx//cols)*S
+                atlas[y:y+S,x:x+S]=c;spec[y:y+S,x:x+S]=m;palette[y:y+S,x:x+S]=p
+                cells.append(f'Rect2i({x}, {y}, {S}, {S})');anchors.extend([str(AX),str(AY)])
+                yy,xx=np.where(c[:,:,3]>0);bounds.append([clip,frame,h,int(xx.min()),int(yy.min()),int(xx.max()),int(yy.max())])
+                assert xx.min()>0 and yy.min()>0 and xx.max()<S-1 and yy.max()<S-1,(kind,clip,frame,h,xx.min(),yy.min(),xx.max(),yy.max())
+                assert np.array_equal(c[:,:,3],m[:,:,3])
+                images.append(c);idx+=1
+        png(ART/f'{kind}_turn.png',atlas);png(ART/f'{kind}_turn_spec.png',spec);png(ART/f'{kind}_turn_palette.png',palette)
+        metadata='[gd_resource type="Resource" format=3]\n\n[resource]\nmetadata/clips = {\n'+',\n'.join(clipmeta)+'\n}\nmetadata/cells = Array[Rect2i](['+', '.join(cells)+'])\nmetadata/anchors = PackedVector2Array('+', '.join(anchors)+')\nmetadata/directions = 8\n'
+        (ART/f'{kind}_turn.tres').write_text(metadata,encoding='utf-8')
+        (SRC/f'{kind}-shadow.bin').write_bytes(b''.join(tiles))
+        (SRC/f'{kind}-shadow.json').write_text(json.dumps({'grid':48,'cell':4,'zmin':-16,'bounds':voxelbounds},indent=2))
+        bg=np.array([86,78,66],np.uint8)
+        # Tightly cropped, same native scale for bear and boar. Heading columns.
+        preview=np.zeros((len(allposes)*S,8*S,3),np.uint8);preview[:]=bg
+        for j,c in enumerate(images):
+            x=j%8*S;y=j//8*S;mask=c[:,:,3]!=0;preview[y:y+S,x:x+S][mask]=c[:,:,:3][mask]
+        png(SRC/f'{kind}-all-poses.png',preview)
+        preview=np.zeros((5*2*S,12*S,3),np.uint8);preview[:]=bg
+        offset=0
+        for j,(clip,num) in enumerate(CLIPS.items()):
+            for k,h in enumerate([0,5]):
+                for f in range(num):
+                    c=images[(offset+f)*8+h]; x=f*S;y=(j*2+k)*S;mask=c[:,:,3]!=0;preview[y:y+S,x:x+S][mask]=c[:,:,:3][mask]
+            offset+=num
+        png(SRC/f'{kind}-motion.png',preview)
+        png(SRC/f'{kind}-turnaround.png',np.repeat(np.repeat(np.concatenate([np.where(c[:,:,3:]>0,c[:,:,:3],bg) for c in images[:8]],axis=1),3,axis=0),3,axis=1))
+        (SRC/f'{kind}-audit.json').write_text(json.dumps({'cells':count,'pivot':[AX,AY],'clips':CLIPS,'bounds':bounds,'contact_frame':6},indent=2))
+        print(kind,'frames',count,'Idle bounds',bounds[:8],flush=True)
+main()
