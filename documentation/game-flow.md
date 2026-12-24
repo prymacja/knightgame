@@ -1,6 +1,6 @@
 # Game flow and settings
 
-Abbey4 starts at [game_flow.tscn](../abbey4/game_flow.tscn). Its launcher offers **Play**, **Codex**, and **Settings**. The backdrop reuses the native-grid monastery stone pigment, while the two millefleurs tapestries sway at their loose lower hems under a shared warm, gently flickering light from below.
+Abbey4 starts at [game_flow.tscn](../abbey4/game_flow.tscn). Its launcher offers **Play**, **Codex**, and **Settings**; Play alone has a subdued gilded resting fill, while the existing pointed rim and ordinary hover remain. The backdrop reuses the native-grid monastery stone pigment, while the two millefleurs tapestries sway at their loose lower hems under a shared warm, gently flickering light from below.
 
 On Windows, double-click [Play.cmd](../Play.cmd). The launcher finds Godot 4.8 or newer beside the project, in common Windows locations, or on PATH. It imports project resources before opening the game. If Godot is installed elsewhere, set the `GODOT_BIN` environment variable to the full executable path. An import failure reports log paths. Opening [project.godot](../abbey4/project.godot) in the Godot editor and pressing F5 also starts the launcher.
 

@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T15:17:02+01:00
+
+Gave only the Play launcher button a dim resting gold fill and warmer hover treatment using the existing native pointed menu rim. Verified 20 headless and 23 actual rendered title-menu checks with no failures; inspected the idle screenshot with pointer outside the button.
+
+Affected paths: abbey4/tuning.gd, abbey4/tools/menu_tapestry_test.gd, abbey4/Play.ps1, abbey4/tools/test_inventory.json, documentation/game-flow.md, documentation/update-log.md.
+
 ## 2026-12-24T14:49:49+01:00
 
 Recorded acceptance evidence and explicitly provisional camp systems; aligned exact graphical success strings with the final camp framing, seated cowl, cape and keyboard audits. Independent integration checks completed; exhaustive remote workflows remain separate.

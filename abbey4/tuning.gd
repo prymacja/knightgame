@@ -174,6 +174,9 @@ func _ready() -> void:
 	main_page.visibility_changed.connect(_refresh_startup_tapestries)
 	main_page.alignment = BoxContainer.ALIGNMENT_CENTER
 	main_button = _button(main_page, "Play", launch_requested.emit.bind("expedition"))
+	# Keep Play gently gilded even without pointer hover or keyboard focus.
+	main_button.add_theme_stylebox_override("normal",MenuTheme.pointed_button(Color("3b3426"),Color("937b50")))
+	main_button.add_theme_stylebox_override("hover",MenuTheme.pointed_button(Color("49402e"),GOLD))
 	_button(main_page,"Codex",show_codex)
 	_button(main_page, "Settings", show_settings)
 	for button: Button in main_page.get_children():

@@ -225,7 +225,7 @@
     {
       "script": "menu_tapestry_test.gd", "gpu_only": false,
       "reason": "Actual animated title backdrop and Styles control scroll visibility.",
-      "args": [], "expected": ["Menu tapestry audit: 22 checks, failures 0"]
+      "args": [], "expected": ["Menu tapestry audit: 23 checks, failures 0"]
     },
     {
       "script": "boss_one_test.gd", "gpu_only": false,

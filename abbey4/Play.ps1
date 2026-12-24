@@ -180,7 +180,7 @@ try {
         Invoke-GodotCheck 'Shared menu theme and hover check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/menu_theme_test.gd') 'Menu theme audit:'
         Invoke-GodotCheck 'Main menu Codex, HUD type and plain close controls' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/ui_polish_test.gd') '0 failures'
         Invoke-GodotCheck 'Settlement heading font and half-opacity close controls' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/map_heading_close_test.gd') 'Map heading and close audit: 10 checks; 0 failures'
-        Invoke-GodotCheck 'Native title tapestry artwork check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/menu_tapestry_test.gd') 'Menu tapestry audit: 19 checks, failures 0'
+        Invoke-GodotCheck 'Native title tapestry artwork check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/menu_tapestry_test.gd') 'Menu tapestry audit: 20 checks, failures 0'
         Invoke-GodotCheck 'Remappable controls and alternate pickup check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/controls_test.gd') 'Controls audit failures 0'
         Invoke-GodotCheck 'Game-flow check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/game_flow.gd') 'PASS Navigation opens tavern in the current run'
         Invoke-GodotCheck 'Cognomen deck numeric seed and simplified Creator check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/creator_ui_polish_test.gd') 'Creator UI polish audit: 14 checks; 0 failures'

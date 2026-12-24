@@ -46,6 +46,11 @@ func _initialize() -> void:
 			check(solid > 50 and missing > 50, "tattered lower edge %d" % i)
 	check(art.size() == 2 and art[0].get_data() != art[1].get_data(), "independently authored textiles")
 	check(tuning.startup_wall.visible and tuning.startup_wall.get_global_rect()==window,"stone wall covers launcher viewport")
+	var default_play:StyleBoxTexture=tuning.main_button.get_theme_stylebox("normal")
+	var default_other:StyleBoxTexture=tuning.main_page.get_child(1).get_theme_stylebox("normal")
+	var play_fill:=default_play.texture.get_image().get_pixel(16,16)
+	var other_fill:=default_other.texture.get_image().get_pixel(16,16)
+	check(play_fill.r>other_fill.r+.04 and play_fill.r>play_fill.b+.05 and default_play.get_texture_margin(SIDE_LEFT)==default_other.get_texture_margin(SIDE_LEFT),"Play alone has a dim golden idle fill on the unchanged native pointed grid")
 	check(tuning.startup_wall.material.shader==tuning.MenuLight and hangings.all(func(h):return h.material.shader==tuning.MenuLight),"shared warm lamp illuminates wall and moving textiles")
 	var first_clock:float=tuning.startup_scene_clock
 	for i in 8:await process_frame
@@ -53,6 +58,19 @@ func _initialize() -> void:
 	if DisplayServer.get_name() != "headless":
 		var button: Button = tuning.main_page.get_child(0)
 		var cursor := button.get_global_rect().get_center()+Vector2(120,0)
+		# Capture the resting highlight before the ordinary hover proof.
+		var resting_pointer=root.get_node("GamePointer")
+		resting_pointer.set_process(false)
+		resting_pointer.mouse_inside=true
+		var outside:=InputEventMouseMotion.new()
+		outside.position=Vector2(24,24)
+		outside.global_position=outside.position
+		root.push_input(outside,true)
+		for i in 4:await process_frame
+		await RenderingServer.frame_post_draw
+		var proof_dir:=OS.get_temp_dir().path_join("knightgame-play-highlight")
+		DirAccess.make_dir_recursive_absolute(proof_dir)
+		root.get_texture().get_image().save_png(proof_dir.path_join("play-idle.png"))
 		var pointer=root.get_node("GamePointer")
 		pointer.set_process(false)
 		pointer.mouse_inside=true
