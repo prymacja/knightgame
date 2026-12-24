@@ -8,6 +8,12 @@ Registered four new performance regressions and the real graphical UI audit (168
 
 Affected paths: abbey4/tools/test_inventory.json, world_cpu_probe.gd.uid; documentation/README.md, testing.md, performance-gauntlet.md.
 
+## 2026-12-24T16:36:21+01:00
+
+Conservative lighting visibility work reduction: omit irrelevant flat-renderer source scans in perspective, stop the flat scan at its first positive result, and reject rocks strictly outside the finite ray plus maximum 24-unit penumbra. No output formulas or light/geometry/material registration changed. Final deterministic production GL captures match all 18 native buffers exactly (16,588,800 pixels, zero differences), including reflected blood, daylight roof, and dense nearby fire scenes. Arena 16/16, roof 689/689, wet 24/24, throwables 38/38, wilderness 116/116, enemy shadows 15/15. Quieter observed median near-fire frames 27.842 to 19.450 ms; concurrent-work repeats noisy and reported as such. Broad screenshots identify pointer, random spill and upstream animated material differences separately rather than presenting them as exact. Added reusable exact RGBA capture/comparison tools and documented the larger unimplemented spatial-index proposal.
+
+Affected paths: abbey4/lantern.gdshader, abbey4/lantern_visibility.gdshaderinc, abbey4/tools/lighting_optimization_audit.gd, abbey4/tools/lighting_image_diff.gd, documentation/lighting.md, documentation/update-log.md.
+
 ## 2026-12-24T16:27:55+01:00
 
 Avoided eager navigation grid construction for absent expedition enemies and disabled debug exit routes, while prewarming the exact radius of each live spawned enemy, preserving follower navigation and all previous collision/prop/save semantics. Repeated warm seed-42 entry medians on the Windows development PC: floor 1 396.35 to 59.25 ms; floor 5 206.26 to 100.40 ms. Deep/boss floors still require their existing radii, with no speedup claimed. Focused floor persistence performance 49/49 (including actual legacy migration and cleared-floor/admin/follower cases), existing floor loading and seven-family prop-runtime zero failures, boss 27/27, irregular generation 693/693, store 13/13, follower party 50/50 after correcting the verified stale standing-versus-seated test expectation. The current synchronous atomic compact save remains authoritative; documented measured options for future redesign without implementing them.

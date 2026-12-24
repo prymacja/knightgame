@@ -261,6 +261,12 @@ float soft_visibility(vec2 src, vec2 target, int owner, int source_support, vec2
 	for(int i=0;i<11;i++) {
 		vec3 rock=rocks[i];
 		if(i+15==owner || i+15==source_support || rock.z<=0.) continue;
+		// The penumbra is capped at 24 world units. A finite segment
+		// outside this expanded footprint can only yield visibility 1.
+		// Do not evaluate projection, distance or smoothstep for it.
+		float reach=rock.z+24.;
+		if (hi.x<rock.x-reach || lo.x>rock.x+reach ||
+				hi.y<rock.y-reach || lo.y>rock.y+reach) continue;
 		float projection=dot(rock.xy-src,axis);
 		// A rock behind the emitter cannot shade a departing ray.
 		if (projection<=0. && distance(src,rock.xy)>=rock.z) continue;

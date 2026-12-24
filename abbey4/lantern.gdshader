@@ -939,31 +939,37 @@ void fragment() {
 	// wall/material receiver offsets. Expedition wall projection can fold a
 	// distant screen pixel back toward the virtual eye, so retain its original
 	// all-fragment treatment there.
-	bool near_fixture=extra_count>0 && (perspective || outdoor_scene || outdoor_daylight>0.);
-	if (extra_count>0 && !near_fixture) {
-		for (int i=0;i<extra_count;i++) {
-			near_fixture=near_fixture || distance(world,extra_lamps[i])<512.;
-		}
-	}
-	for (int i=0; i<fixture_count; i++) {
-		near_fixture = near_fixture || distance(world,fixtures[i].xy)<fixtures[i].z+64.;
-	}
-	for (int i=0;i<dynamic_fixture_count;i++) {
-		vec4 source=dynamic_fixture_lights[i];
-		near_fixture=near_fixture || distance(world,source.xy-vec2(0.,source.z))<264.;
-	}
-	for(int i=0;i<throwable_fire_count;i++) {
-		vec4 source=throwable_fire_lights[i];
-		near_fixture=near_fixture || distance(world,source.xy-vec2(0.,source.z))<424.;
-	}
-	// Roof openings remain visible at far zoom even outside the carried light.
+	bool near_fixture=false;
 	bool near_roof=false;
-	if (roof_daylight>0.) { for (int i=0;i<3 && i<roof_count;i++) {
-		vec4 aperture=roof_fissures[i];
-		vec2 gap=world-aperture.xy;
-		near_roof=near_roof || length(gap)<roof_light_radius+64. || gap.y<0.;
-	} }
-	// Only the zoom crop and its filter border are displayed.
+	// The conservative dark-pixel path is used only by the flat
+	// renderer. Perspective receivers may fold toward the virtual eye.
+	if (!perspective) {
+		near_fixture=extra_count>0 && (outdoor_scene || outdoor_daylight>0.);
+		if (extra_count>0 && !near_fixture) {
+			for (int i=0;i<extra_count && !near_fixture;i++) {
+				near_fixture=distance(world,extra_lamps[i])<512.;
+			}
+		}
+		for (int i=0; i<fixture_count && !near_fixture; i++) {
+			near_fixture=distance(world,fixtures[i].xy)<fixtures[i].z+64.;
+		}
+		for (int i=0;i<dynamic_fixture_count && !near_fixture;i++) {
+			vec4 source=dynamic_fixture_lights[i];
+			near_fixture=distance(world,source.xy-vec2(0.,source.z))<264.;
+		}
+		for(int i=0;i<throwable_fire_count && !near_fixture;i++) {
+			vec4 source=throwable_fire_lights[i];
+			near_fixture=distance(world,source.xy-vec2(0.,source.z))<424.;
+		}
+		// Roof openings remain visible at far zoom even outside the carried light.
+		if (roof_daylight>0.) { for (int i=0;i<3 && i<roof_count && !near_roof;i++) {
+			vec4 aperture=roof_fissures[i];
+			vec2 gap=world-aperture.xy;
+			near_roof=length(gap)<roof_light_radius+64. || gap.y<0.;
+		} }
+	}
+	// Only the zoom crop and its filter border are displayed. The
+	// perspective branch now skips all flat-renderer light-list work.
 	if ((perspective && any(greaterThan(abs(uv-.5),vec2(span*.5)+3./RES))) ||
 			(!perspective && global_light<=0. && !highlight_enemies && !show_exit_path && !near_fixture && !near_bones && !near_roof && dot(lamp_gap,lamp_gap)>420.*420. && distance(world,fire)>180.
 			&& injury<=0. && eruption_time<=0.)) {
