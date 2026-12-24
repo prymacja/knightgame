@@ -140,7 +140,7 @@
       "gpu_only": false,
       "reason": "Headless directional character audit plus actual combat, gear drops, group tactics, lighting, saves and mounted road encounters in the renderer.",
       "args": ["--runtime-only", "--skip-shape"],
-      "expected": ["Bandit audit: 68 checks, 0 failures"],
+      "expected": ["Bandit audit: 69 checks, 0 failures"],
       "timeout_seconds": 420
     },
     {
@@ -226,6 +226,31 @@
       "script": "menu_tapestry_test.gd", "gpu_only": false,
       "reason": "Actual animated title backdrop and Styles control scroll visibility.",
       "args": [], "expected": ["Menu tapestry audit: 22 checks, failures 0"]
+    },
+    {
+      "script": "boss_one_test.gd", "gpu_only": false,
+      "reason": "Actual tenth-floor navigation, authored geometry, styles, loot, enemies and terminal persistence.",
+      "args": [], "expected": ["Boss-1: 28 checks, 0 failures"], "timeout_seconds": 300
+    },
+    {
+      "script": "outdoor_combat_night_test.gd", "gpu_only": false,
+      "reason": "Actual moonlight, native carried lighting, shadow projection, fuel and daylight equivalence.",
+      "args": [], "expected": ["Outdoor combat night audit: 13 checks, failures 0"], "timeout_seconds": 300
+    },
+    {
+      "script": "camp_actions_test.gd", "gpu_only": false,
+      "reason": "Actual camp selection overlays, timing, recovery, follower tasks, craft and persistence.",
+      "args": [], "expected": ["Camp actions audit:", "0 failures"], "timeout_seconds": 300
+    },
+    {
+      "script": "cape_test.gd", "gpu_only": false,
+      "reason": "Both body types, crest and color, six-layer equipment and actual dungeon rendering.",
+      "args": ["--preview"], "expected": ["Cape audit:", "failures 0"], "timeout_seconds": 300
+    },
+    {
+      "script": "south_clothing_test.gd", "gpu_only": false,
+      "reason": "Native south-facing shoulder symmetry and actual Wardrobe depth and material coverage.",
+      "args": [], "expected": ["South clothing audit 7 checks, 0 failures"], "timeout_seconds": 240
     }
   ],
   "headless_timeouts": [

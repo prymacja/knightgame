@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T14:42:47+01:00
+
+Registered five actual-renderer gauntlet checks for Boss-1, nighttime combat, camp actions, cape layers and shoulder symmetry. Updated the ground-light and bandit test launch markers to reflect their additional assertions.
+
+Affected paths: abbey4/Play.ps1, abbey4/tools/test_inventory.json, documentation/testing.md, documentation/update-log.md.
+
 ## 2026-12-24T14:41:24+01:00
 
 Corrected directly south-facing plate/surcoat shoulder layering in Wardrobe: both anatomically mirrored pauldrons and upper arms are composed below the sleeveless surcoat seam, whereas active/raised lower arms, weapons, shields and hands retain their prior depth. The material reflection remains upper-left instead of being mirrored. Filled the one asymmetric native axilla texel on the old front plate stamp, without changing other headings or heraldry art. Audited all fourteen tunic, clergy, hood and armor combinations at south Idle, Walk, Pray and Sit; all fourteen standing upper silhouettes are symmetric and both inner surcoat seams retain cloth. Final actual Intel graphical south clothing regression 7/7; native south shield 2642/2642, NW 160/160, wardrobe near arm 355/355, rest poses 2840/2840, garment 394/394. Affected paths: abbey4/wardrobe.gd, tools/south_clothing_test.gd and UID, documentation/clothing.md.
