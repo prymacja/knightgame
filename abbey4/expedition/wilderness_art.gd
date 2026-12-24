@@ -189,7 +189,7 @@ static func root_footprint(img:Image,anchor:Vector2,rows:int)->PackedVector2Arra
 # All sun shadows use the same orthographic transform: height is projected
 # along the solar vector, cross-section width across it. Exactly one
 # source/presentation texel equals two world units before and after projection.
-static func project_cells(cells:PackedVector2Array,solar:Vector2,root_support:=PackedVector2Array(),close_rows:=0)->Dictionary:
+static func project_cells(cells:PackedVector2Array,solar:Vector2,root_support:=PackedVector2Array(),close_rows:=0,root_edges:=PackedVector2Array())->Dictionary:
 	if cells.is_empty():return {}
 	var across:=Vector2(solar.y,-solar.x).normalized()
 	var centers:=PackedVector2Array()
@@ -225,6 +225,27 @@ static func project_cells(cells:PackedVector2Array,solar:Vector2,root_support:=P
 		for offset:Vector2 in offsets:
 			var cell:=Vector2i((projected+offset).round())-origin
 			shadow.set_pixelv(cell,Color.WHITE)
+	# Connect the actual lowest opaque source pixel in each root column
+	# to the first *unmodified* projected shadow pixel below it. Use
+	# vertical, native-grid strips rather than an enclosing convex shape.
+	# Do not connect unrelated canopy silhouettes beyond the basal flare.
+	if not root_edges.is_empty():
+		var links:Dictionary={}
+		for edge:Vector2 in root_edges:
+			var base:=Vector2i(edge)-origin
+			var limit:=mini(base.y+close_rows-3,mini(dims.y-1,ceili(float(close_rows)*.5)-origin.y))
+			for y in range(base.y+1,limit+1):
+				if shadow.get_pixel(base.x,y).a<=.5:continue
+				for bridge_y in range(base.y+1,y):links[Vector2i(base.x,bridge_y)]=true
+				break
+		# Stitch a single missing column only where real root-to-cast
+		# strips enclose it on both sides. Retain wider open notches.
+		var stitches:Array[Vector2i]=[]
+		for cell:Vector2i in links:
+			var middle:=cell+Vector2i.RIGHT
+			if not links.has(middle) and links.has(middle+Vector2i.RIGHT):stitches.append(middle)
+		for cell:Vector2i in stitches:links[cell]=true
+		for cell:Vector2i in links:shadow.set_pixelv(cell,Color.WHITE)
 	for p:Vector2 in root_support:shadow.set_pixelv(Vector2i(p)-origin,Color.WHITE)
 	# Sparse subpixel splats can leave pinholes in the shadow where the
 	# lower trunk changes projection basis. Close only tiny fully
@@ -242,7 +263,7 @@ static func project_cells(cells:PackedVector2Array,solar:Vector2,root_support:=P
 		for at:Vector2i in holes:shadow.set_pixelv(at,Color.WHITE)
 	return {"texture":ImageTexture.create_from_image(shadow),"offset":Vector2(origin)*2.,"size":Vector2(shadow.get_size())*2.,"solar":solar}
 
-static func image_shadow(img:Image,anchor:Vector2,solar:Vector2,air_height:=0.,root_support:=PackedVector2Array(),close_rows:=0)->Dictionary:
+static func image_shadow(img:Image,anchor:Vector2,solar:Vector2,air_height:=0.,root_support:=PackedVector2Array(),close_rows:=0,root_edges:=PackedVector2Array())->Dictionary:
 	var cells:=PackedVector2Array()
 	var box:=img.get_used_rect()
 	# Rigs and tree sources are RGBA8 native pages. Read their CPU
@@ -252,7 +273,7 @@ static func image_shadow(img:Image,anchor:Vector2,solar:Vector2,air_height:=0.,r
 	for y in range(box.position.y,box.end.y):
 		for x in range(box.position.x,box.end.x):
 			if bytes[(y*width+x)*4+3]>33:cells.append(Vector2(float(x),float(y))-anchor-Vector2(0.,air_height*.5))
-	return project_cells(cells,solar,root_support,close_rows)
+	return project_cells(cells,solar,root_support,close_rows,root_edges)
 
 static func atlas_shadow(mask:BitMap,region:Rect2,pose:Transform2D,dest:Vector2,foot:Vector2,solar:Vector2)->Dictionary:
 	var cells:=PackedVector2Array()
@@ -271,11 +292,16 @@ static func atlas_shadow(mask:BitMap,region:Rect2,pose:Transform2D,dest:Vector2,
 const TREE_CAST_SHIFT:=Vector2(0.,-3.)
 static func tree_cast(img:Image,anchor:Vector2,solar:Vector2,basal:PackedVector2Array,flare_rows:int)->Dictionary:
 	var support:=PackedVector2Array()
+	var lowest:Dictionary={}
 	var sweep:=solar.normalized()*1.5
 	for p:Vector2 in basal:
 		support.append(p-TREE_CAST_SHIFT)
 		support.append((p+sweep).round()-TREE_CAST_SHIFT)
-	var result:=image_shadow(img,anchor,solar,0.,support,flare_rows+3)
+		var x:=int(p.x)
+		lowest[x]=maxf(lowest.get(x,-INF),p.y)
+	var edges:=PackedVector2Array()
+	for x:int in lowest:edges.append(Vector2(x,lowest[x])-TREE_CAST_SHIFT)
+	var result:=image_shadow(img,anchor,solar,0.,support,flare_rows+3,edges)
 	result.offset+=TREE_CAST_SHIFT*2.
 	return result
 
@@ -395,6 +421,24 @@ static func shadow_texture()->ImageTexture:
 	_shadow_data=ImageTexture.create_from_image(Image.create_from_data(width,count,false,Image.FORMAT_RGBAF,data.to_byte_array()))
 	return _shadow_data
 
+# Seeded, domain-warped coherent ground cover, not circular binary
+# masks with individual full-brightness grass pixels scattered inside.
+static func forest_field(seed_value:int)->FastNoiseLite:
+	var field:=FastNoiseLite.new()
+	field.seed=int(seed_value%2147483647)
+	field.frequency=.007
+	field.fractal_octaves=2
+	field.fractal_gain=.48
+	field.domain_warp_enabled=true
+	field.domain_warp_frequency=.004
+	field.domain_warp_amplitude=22.
+	field.domain_warp_fractal_octaves=1
+	return field
+
+static func forest_grass_mix(field:FastNoiseLite,local:Vector2)->float:
+	# A broad transition and restrained maximum keep the forest floor
+	# readable as one continuous surface, even where growth is denser.
+	return .04+.40*smoothstep(-.40,.48,field.get_noise_2d(local.x,local.y))
 static func ground(plan:Dictionary,extent:Rect2)->ImageTexture:
 	var key:=str([plan.seed,plan.terrain,plan.axis,extent])
 	if _ground_cache.has(key): return _ground_cache[key]
@@ -406,6 +450,7 @@ static func ground(plan:Dictionary,extent:Rect2)->ImageTexture:
 	var axis:Vector2=plan.axis
 	var center:Vector2=plan.bounds.get_center()
 	var seed_value:int=plan.seed
+	var forest_cover:=forest_field(seed_value) if plan.terrain=="forest" else null
 	for y in dims.y:
 		for x in dims.x:
 			var world:=extent.position+Vector2(x,y)*2.
@@ -414,9 +459,8 @@ static func ground(plan:Dictionary,extent:Rect2)->ImageTexture:
 			var base:Image=forest if plan.terrain=="forest" else grass
 			var pixel:=base.get_pixel(x%base.get_width(),y%base.get_height())
 			if plan.terrain=="forest":
-				var clearing:=sin(local.x*.013+float(seed_value%17))*sin(local.y*.018)
-				if clearing>.55 and noise<.36:
-					pixel=grass.get_pixel(x%grass.get_width(),y%grass.get_height())
+				var meadow:=grass.get_pixel(x%grass.get_width(),y%grass.get_height()).darkened(.07)
+				pixel=pixel.lerp(meadow,forest_grass_mix(forest_cover,local))
 			if plan.terrain=="road":
 				var along:=local.dot(axis)
 				var across:=absf(local.cross(axis)-7.*sin(along*.025))

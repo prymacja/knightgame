@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T02:01:15+01:00
+
+Close residual light gaps without enlarging the tree shadow into a convex blob: within each real basal root column, fill the native vertical span between the bottom of the opaque source root and the first texel of its existing shifted shadow. Limit the search to the measured local root region and stitch only one-column slits enclosed by real links. All shade stays in the same feathered mask union; the original cast and directional sun are unchanged. Replace the conspicuous sinusoid-thresholded forest grass circles and randomly swapped full-brightness pixels with a smooth, seeded domain-warped blend of subdued meadow and forest pigments, at the same native pixel pitch. Plains, road and camp ground are unchanged. Independent regression probes verify source-to-cast gaps rather than merely testing the already-generated mask: 1,924 gap cells across seven directions, 838/838 actual exposed ground samples shaded and all four willow gap probes shaded in the production renderer.
+
+Affected paths: abbey4/expedition/wilderness_art.gd, abbey4/tools/wilderness_encounter_test.gd, documentation/wilderness-encounters.md, documentation/update-log.md.
+
 ## 2026-12-24T01:54:51+01:00
 
 Replaced the oversized convex basal tree-shadow fill with a small three-native-pixel upward offset of the original directional cast. Preserve connected, irregular source root cells and a short solar sweep, and repair only tiny enclosed pinholes near the lower trunk. Retain the single feathered opaque-mask union, native pixel pitch, source tree art and time-dependent solar direction. Regression probes compare the compact mask against the original translated silhouette, physical root grains and real ground pixels in the production renderer.

@@ -69,6 +69,27 @@ func _mask_at(img:Image,origin:Vector2i,cell:Vector2i)->bool:
 	var at:=cell-origin
 	return Rect2i(Vector2i.ZERO,img.get_size()).has_point(at) and img.get_pixelv(at).a>.5
 
+# Independent reference: source contour and the original shifted cast,
+# never the final repaired mask. Includes a one-column enclosed stitch.
+func _expected_root_links(art:Dictionary,flare:int,solar:Vector2)->Dictionary:
+	var raw_cast:=Trees.image_shadow(art.image,art.anchor,solar)
+	var raw:Image=raw_cast.texture.get_image()
+	var start:=Vector2i(Vector2(raw_cast.offset)*.5+Trees.TREE_CAST_SHIFT)
+	var bottom:Dictionary={}
+	for p:Vector2 in art.root_basal:
+		var x:=int(p.x)
+		bottom[x]=maxi(bottom.get(x,-10000),int(p.y))
+	var expected:Dictionary={}
+	for x:int in bottom:
+		var edge:int=bottom[x]
+		var finish:=mini(edge+flare,ceili(float(flare+3)*.5)+int(Trees.TREE_CAST_SHIFT.y))
+		for y in range(edge+1,finish+1):
+			if not _mask_at(raw,start,Vector2i(x,y)):continue
+			for row in range(edge+1,y):expected[Vector2i(x,row)]=true
+			break
+	for cell:Vector2i in expected.keys():
+		if expected.has(cell+Vector2i(2,0)):expected[cell+Vector2i.RIGHT]=true
+	return expected
 # Compare the actual projected mask to the real production viewport.
 # Test the interior of the *irregular cast*, not a convex footprint that
 # forces sunlight-facing gaps between branches to become solid shade.
@@ -90,6 +111,10 @@ func _check_actual_root_contacts(stage,demo,out:String)->void:
 	var bad_samples:=0
 	var clear_total:=0
 	var clear_unchanged:=0
+	var link_total:=0
+	var link_dark:=0
+	var marked_total:=0
+	var marked_dark:=0
 	for species in 11:
 		stage.plan.trees[0].species=species
 		stage.plan.trees[0].position=site
@@ -131,6 +156,7 @@ func _check_actual_root_contacts(stage,demo,out:String)->void:
 			var cast:=Trees.sun_shadow(species,Trees.sun_slot(minute))
 			var mask:Image=cast.texture.get_image()
 			var origin:=Vector2i(Vector2(cast.offset)*.5)
+			var links:=_expected_root_links(art,flare,stage.solar_vector())
 			for y in range(-flare-3,flare+7):
 				for x in range(-art.image.get_width()/2,art.image.get_width()/2):
 					var sample:=Vector2i(x,y)
@@ -142,7 +168,8 @@ func _check_actual_root_contacts(stage,demo,out:String)->void:
 						var covered:=_mask_at(mask,origin,sample+step)
 						core=core and covered
 						clear=clear and not covered
-					if not core and not clear:continue
+					var is_link:=links.has(sample)
+					if not core and not clear and not is_link:continue
 					var world:=anchor_world+Vector2(sample)*2.+Vector2.ONE
 					var at:=Vector2i((stage.world_buffer.canvas_transform*(world+stage.painting.position)).floor())
 					if not Rect2i(Vector2i.ZERO,unshaded.get_size()).has_point(at):continue
@@ -153,6 +180,14 @@ func _check_actual_root_contacts(stage,demo,out:String)->void:
 					if base<.08:continue
 					var ratio:=shaded.get_pixelv(at).get_luminance()/base
 					var lit_delta:=unshaded_lit.get_pixelv(at).get_luminance()-shaded_lit.get_pixelv(at).get_luminance()
+					if is_link:
+						link_total+=1
+						var dark:=ratio<.81 and lit_delta>.008
+						if dark:link_dark+=1
+						# Four actual probes under separated willow root tips.
+						if species==4 and minute==720. and sample in [Vector2i(-24,-3),Vector2i(-11,-3),Vector2i(11,-3),Vector2i(26,-3)]:
+							marked_total+=1
+							if dark:marked_dark+=1
 					if core:
 						core_total+=1
 						if absf(ratio-.68)<.025:core_full+=1
@@ -160,7 +195,7 @@ func _check_actual_root_contacts(stage,demo,out:String)->void:
 							if bad_samples<12:print("Core sample discrepancy ",species,"/",minute," ",sample," ratio ",ratio," delta ",lit_delta)
 							bad_samples+=1
 						if lit_delta>.008:lit_confirmed+=1
-					else:
+					elif clear:
 						clear_total+=1
 						if absf(ratio-1.)<.012:clear_unchanged+=1
 			if not out.is_empty():
@@ -179,6 +214,9 @@ func _check_actual_root_contacts(stage,demo,out:String)->void:
 	stage.painting.queue_redraw()
 	check(core_total>3000 and core_full==core_total and lit_confirmed==core_total,"Actual interior cells of the smaller tree shadow retain full-strength shade across all species and three sun times")
 	check(clear_total>3000 and clear_unchanged==clear_total,"Ground outside the compact mask remains sunlit")
+	check(link_total>200 and link_dark==link_total,"Every independently identified root-to-cast gap is dark in the actual game pixels")
+	check(marked_total==4 and marked_dark==4,"All four exposed willow root-tip gap probes are shaded")
+	print("Actual root-to-cast links: ",link_dark,"/",link_total," shade; four willow probes ",marked_dark,"/",marked_total)
 	print("Actual irregular cast: ",core_full,"/",core_total," full shade; ",lit_confirmed," lit-buffer confirmations; ",clear_unchanged,"/",clear_total," clear cells remain lit")
 func test()->void:
 	if DisplayServer.get_name()!="headless":await _check_solar_union()
@@ -197,6 +235,28 @@ func test()->void:
 					corridor_good=corridor_good and Geometry2D.get_closest_point_to_segment(Vector2(rock.x,rock.y),plan.entry,plan.enemies[0].position).distance_to(Vector2(rock.x,rock.y))>=rock.z+Land.CLEAR_CORRIDOR-.01
 	check(layout_good,"120 deterministic terrain/seed/heading layouts have exact tree/stump counts, five rocks, two breakable rocks, one empty supply prop, no walls and one foe")
 	check(corridor_good,"Every layout leaves the player's approach and retreat corridor clear")
+	# Audit the forest cover transition at native pitch across three seeds.
+	# No jumps from the forest pigment to a full-strength meadow pixel.
+	var soft:=true
+	var variation:=true
+	var largest_jump:=0.
+	for seed_value:int in [42,-72,8192]:
+		var field:=Trees.forest_field(seed_value)
+		var low:=1.
+		var high:=0.
+		for y in range(-176,177,4):
+			for x in range(-288,289,4):
+				var at:=Vector2(x*2,y*2)
+				var w:=Trees.forest_grass_mix(field,at)
+				var dx:=absf(w-Trees.forest_grass_mix(field,at+Vector2(2,0)))
+				var dy:=absf(w-Trees.forest_grass_mix(field,at+Vector2(0,2)))
+				largest_jump=maxf(largest_jump,maxf(dx,dy))
+				soft=soft and w>=.039 and w<=.441 and dx<.06 and dy<.06
+				low=minf(low,w)
+				high=maxf(high,w)
+		variation=variation and high-low>.15
+	check(soft and variation,"Forest grass density is coherent, softly blended, varied, and never replaces the base pigment with full grass pixels")
+	print("Largest native neighbour forest blend change: ",largest_jump)
 	var paired:=true
 	var shapes:=true
 	for species in Trees.TREE_PATHS.size()+1:
@@ -217,6 +277,8 @@ func test()->void:
 	var contact_preserved:=true
 	var compact:=true
 	var added_peak:=0
+	var all_linked:=true
+	var total_links:=0
 	for species in Trees.TREE_PATHS.size()+1:
 		var source:=Trees.tree(species)
 		var art:Image=source.image
@@ -229,11 +291,16 @@ func test()->void:
 			var origin:=Vector2i(Vector2(cast.offset)*.5)
 			var shifted:=Vector2i(Vector2(pure.offset)*.5+Trees.TREE_CAST_SHIFT)
 			var support:Dictionary={}
+			var links:=_expected_root_links(source,Trees.ROOT_FLARE_ROWS[species],solar)
 			for point:Vector2 in source.root_basal:
 				var p:=Vector2i(point)
 				support[p]=true
 				support[Vector2i((point+solar.normalized()*1.5).round())]=true
 				contact_preserved=contact_preserved and _mask_at(mask,origin,p)
+			for p:Vector2i in links:
+				all_linked=all_linked and _mask_at(mask,origin,p)
+				support[p]=true
+				total_links+=1
 			for y in raw.get_height():
 				for x in raw.get_width():
 					if raw.get_pixel(x,y).a>.5:all_shifted=all_shifted and _mask_at(mask,origin,shifted+Vector2i(x,y))
@@ -255,7 +322,9 @@ func test()->void:
 			compact=compact and extra<=maxi(20,int(source.root_basal.size()*.60))
 	check(all_shifted,"Every species and seven directions preserve the complete original directional cast shifted by three native pixels")
 	check(contact_preserved,"Exact irregular basal root cells stay attached across all sun directions")
-	check(compact,"Only small basal pinholes are filled outside the shifted cast and actual short root sweeps")
+	check(compact,"Only bounded pinholes are filled apart from the exact per-column root links and short sweeps")
+	check(all_linked and total_links>600,"All independent source-to-cast gap pixels are opaque across eleven trees and seven directions")
+	print("Independent root-to-cast links: ",total_links)
 	print("Maximum local pinhole additions: ",added_peak," native pixels")
 	check(shapes,"All 11 silhouettes produce species-specific native sun shadows and multi-section trunk/canopy blockers")
 	var dawn:=Trees.sun_vector(Trees.sun_slot(420.))
