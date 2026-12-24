@@ -8,6 +8,12 @@ Fixed a real bandit contact regression: publish named world-space aim/settle inp
 
 Affected paths: abbey4/wardrobe.gd, painting.gd, tools/mounted_lantern_test.gd, tools/skeleton_warrior_render_test.gd, tools/loot_drag_drop_test.gd.
 
+## 2026-12-24T16:22:13+01:00
+
+Optimized player sword/straight-thrust native contact queries with conservative occupied bounds and packed mask bytes; retained physical pixel centers, body/tip and inner precedence, torch nearest-rank and point, and unchanged head-sweep logic. Exact paired 513/513 audit of 1,050 contacts measured legacy p50 11.344 ms versus optimized 0.880 ms; actual 12-target sword trace+damage median improved 16.110 to 10.670 ms. Existing follower and shared wardrobe caches remain bounded and intact. Actual current follower baseline: warm contact 0.845ms median; synchronized eight-knight actual floor attack p95 19.40ms under shared CPU load.
+
+Affected paths: abbey4/painting.gd, abbey4/tools/player_trace_profile_test.gd, documentation/combat.md.
+
 ## 2026-12-24T16:12:17+01:00
 
 Registered fatigue, modular skeleton expedition and throwable graphical regressions, bringing automatic discovery to 164 scripts (157 headless-capable, 7 graphical-only; 40 graphical registrations). Audited the final integrated application: throwable 38/38 and fatigue 373/373 on actual Intel Compatibility, enemy tier 131/131, skeleton expedition 70/70, camp 94/94. Combined throw and fatigue clip cache keys are distinct; new tier skeleton and canine gear initialization retained together.

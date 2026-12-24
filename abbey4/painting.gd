@@ -479,11 +479,22 @@ func _trace_trail() -> void:
 	var center:=trace_top+Vector2(knight.ANCHOR)*2.-Vector2(0,36)
 	var blade:=knight.spark
 	var full_sword:bool=knight.split_sword_sweep
-	var head_sweep:bool=knight.tip_only_sweep
 	_advance_sword_motion()
-	if head_sweep:
+	if knight.tip_only_sweep:
 		_trace_head_stroke(box)
 		return
+	# The old rectangular scan checked the whole native canvas and decoded
+	# each transparent pixel via Image.get_pixel. The occupied bounds are a
+	# conservative union of lingering and freshly crossed steel; preserve the
+	# original world-grid scan order, exact region bytes, and inner sample.
+	var active:=_active_trace_box()
+	if not active.has_area():return
+	var width:=blade.get_width()
+	var bytes:=knight.sword_regions.get_data() if full_sword else blade.get_data()
+	var motion:=PackedByteArray()
+	if full_sword and sword_motion!=null and sword_motion_id==game.swing_id and not sword_motion_is_mace:
+		motion=sword_motion.get_data()
+	var has_motion:=not motion.is_empty()
 	var torch_jab:bool=game._strike_weapon()=="torch"
 	for enemy in enemy_poses:
 		if enemy.last_hit==game.swing_id or enemy.hp<=0:
@@ -495,40 +506,35 @@ func _trace_trail() -> void:
 		if touched.get(enemy,-1)==game.swing_id and (not full_sword or previous==Wardrobe.SwordZone.BODY):
 			continue
 		var data:Array=enemy_poses[enemy]
-		var overlap:=box.intersection(data[0])
-		if not overlap.has_area():
-			continue
+		var overlap:=active.intersection(data[0])
+		if not overlap.has_area():continue
 		var body:=_mask(data[1])
 		var inv:Transform2D=data[2]
 		var region:Rect2=data[3]
 		var found_outer:=false
 		var found_inner:=false
 		var zone:=previous if full_sword else Wardrobe.SwordZone.NONE
-		var head_rank:=2147483647
 		var first_point:=Vector2.ZERO
 		var first_gap:=INF
-		for y in range(floori(overlap.position.y/2.),ceili(overlap.end.y/2.)):
-			for x in range(floori(overlap.position.x/2.),ceili(overlap.end.x/2.)):
-				var pixel:=Vector2(x*2+1,y*2+1)
-				var local:=Vector2i((pixel-trace_top)*.5)
-				if not box.has_point(pixel): continue
-				var hit:int=Wardrobe.SwordZone.NONE
-				var sample_order:=-1
-				if head_sweep:
-					sample_order=_head_motion_order(local)
-					if sample_order<0 and blade.get_pixelv(local).a>.13:
-						# Old visible ribbon can still touch during the
-						# afterimage; real new motion takes priority.
-						var old:=knight.tip_lingering_order(local)
-						if old>=0: sample_order=256+old
-					if sample_order<0: continue
-				elif full_sword:
-					var lingering:int=knight.sword_zone_at(local)
-					var motion:int=_sword_motion_zone(local)
-					hit=Wardrobe.SwordZone.BODY if lingering==Wardrobe.SwordZone.BODY or motion==Wardrobe.SwordZone.BODY else maxi(lingering,motion)
-					if hit==Wardrobe.SwordZone.NONE: continue
-				elif blade.get_pixelv(local).a<=.13 and not _mace_motion_hit(local):
+		# trace_top and both mask bounds are even world coordinates. Native
+		# sample centers are unchanged even when an enemy bound is fractional.
+		var first:=Vector2i(((overlap.position-trace_top)*.5).floor())
+		var last:=Vector2i(((overlap.end-trace_top)*.5).ceil())
+		for y in range(first.y,last.y):
+			var row:=y*width
+			for x in range(first.x,last.x):
+				var index:=row+x
+				var hit:=Wardrobe.SwordZone.NONE
+				if full_sword:
+					var lingering:=int(bytes[index])
+					var fresh:=int(motion[index]) if has_motion else 0
+					# L8 values are exactly NONE=0, TIP=85, BODY=170 (or vice
+					# versa by enum); preserve explicit body priority.
+					if lingering==0 and fresh==0:continue
+					hit=Wardrobe.SwordZone.BODY if lingering==Wardrobe.SwordZone.BODY*85 or fresh==Wardrobe.SwordZone.BODY*85 else Wardrobe.SwordZone.TIP
+				elif bytes[index*4+3]<34:
 					continue
+				var pixel:=trace_top+Vector2(x*2+1,y*2+1)
 				var point:Vector2=inv*pixel-data[4]+region.position
 				if region.has_point(point) and body.get_bitv(Vector2i(point)):
 					found_outer=true
@@ -537,22 +543,19 @@ func _trace_trail() -> void:
 						if gap<first_gap:
 							first_gap=gap
 							first_point=pixel
-					if head_sweep:
-						# Scan the whole enemy overlap for its earliest
-						# physical head sample, including skipped frames.
-						head_rank=mini(head_rank,head_trace_serial*1024+sample_order)
-					elif full_sword:
+					if full_sword:
 						if hit==Wardrobe.SwordZone.BODY:
 							zone=hit
 							break
-						if hit==Wardrobe.SwordZone.TIP: zone=hit
+						if hit==Wardrobe.SwordZone.TIP:zone=hit
 					else:
 						var inner_sample:=center+(pixel-center)/INNER_SCALE
-						if box.has_point(inner_sample) and (blade.get_pixelv(Vector2i((inner_sample-trace_top)*.5)).a>.13 or _mace_motion_hit(Vector2i((inner_sample-trace_top)*.5))):
-							found_inner=true
-							if not torch_jab: break
-			if not head_sweep and not torch_jab and (found_inner or zone==Wardrobe.SwordZone.BODY):
-				break
+						if box.has_point(inner_sample):
+							var local:=Vector2i((inner_sample-trace_top)*.5)
+							if bytes[(local.y*width+local.x)*4+3]>=34:
+								found_inner=true
+								if not torch_jab:break
+			if not torch_jab and (found_inner or zone==Wardrobe.SwordZone.BODY):break
 		if found_outer:
 			touched[enemy]=game.swing_id
 			# A torch jab is a single direct thrust. Rank the simultaneously
@@ -560,10 +563,8 @@ func _trace_trail() -> void:
 			if torch_jab:
 				contact_points[enemy]=first_point
 				head_touched[enemy]=Vector2i(game.swing_id,roundi(first_gap))
-			if full_sword: sword_touched[enemy]=Vector2i(game.swing_id,zone)
-			if head_sweep: head_touched[enemy]=Vector2i(game.swing_id,head_rank)
-		if found_inner or (head_sweep and found_outer):
-			inner_touched[enemy]=game.swing_id
+			if full_sword:sword_touched[enemy]=Vector2i(game.swing_id,zone)
+		if found_inner:inner_touched[enemy]=game.swing_id
 var sparks: Array[Dictionary] = []
 const Paving = preload("res://paving.gd")
 const Masonry = preload("res://masonry.gd")
