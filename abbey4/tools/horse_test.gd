@@ -729,7 +729,14 @@ func test()->void:
 	key(KEY_Q,false)
 	check(not stage.player_mounted() and stage.parked_horse and demo.run.horse_owned and stage.horse_drive.speed==0. and stage.mount_rider_offset()==Vector2.ZERO,"Actual Q dismount leaves horse owned, parked and retires mounted momentum")
 	check(stage.mount_action_hint()=="Q to Mount" and stage._parked_clearance(stage.player,stage.parked_position,stage.parked_heading)>=25.-.1,"Foot arrives at a reachable legal position outside the horse footprint")
-	check(stage.horse_coat==demo.run.horse_coat and stage.visible_props(Art.rect(stage.parked_position)).any(func(p):return p[1].kind=="parked_horse" and p[1].pose.texture==Art.texture_for(stage.horse_coat,"horse_grazing")),"Parked horse retains purchased coat in actual world rendering")
+	check(stage.horse_coat==demo.run.horse_coat and stage.visible_props(Art.rect(stage.parked_position)).any(func(p):return p[1].kind=="parked_horse" and p[1].pose.texture==Art.texture_for(stage.horse_coat,"horse_turn")),"Parked horse initially stands with raised head, retaining purchased coat")
+	if DisplayServer.get_name()!="headless" and "--preview" in OS.get_cmdline_user_args():await screenshot(stage,"horse-dismounted-upright")
+	var initial_parked:Vector2=stage.parked_position
+	stage._advance_parked_horse(stage.PARKED_GRAZE_DELAY-.1)
+	stage.snapshot()
+	check(stage.parked_graze_delay>0. and stage.parked_position==initial_parked and stage.floor_state.parked_horse.graze_delay>0. and stage.parked_pose().texture==Art.texture_for(stage.horse_coat,"horse_turn"),"The initial idle delay preserves position, upright pose and checkpoint time")
+	stage._advance_parked_horse(.11)
+	check(stage.parked_graze_delay==0. and stage.parked_position==initial_parked and stage.parked_pose().texture==Art.texture_for(stage.horse_coat,"horse_grazing"),"After three seconds, horse starts grazing without teleporting")
 	stage.hp=100
 	damage_scale=stage.inventory.damage_multiplier()
 	stage._apply_hit_damage(20.,Vector2.RIGHT,stage.Devil.new())

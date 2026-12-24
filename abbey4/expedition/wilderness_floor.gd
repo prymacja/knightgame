@@ -14,12 +14,14 @@ var parked_position:=Vector2.ZERO
 var parked_origin:=Vector2.ZERO
 var parked_heading:=Vector2.DOWN
 var parked_wait:=0.
+var parked_graze_delay:=0.
 var parked_remaining:=0.
 var parked_phase:=0.
 var parked_random:=RandomNumberGenerator.new()
 const PARKED_RADIUS:=76.
 const REMOUNT_RANGE:=56.
 const PARKED_SPEED:=23.
+const PARKED_GRAZE_DELAY:=3.
 var wilderness:Dictionary={}
 var tree_slots:Dictionary={}
 var tree_opacity:Dictionary={}
@@ -47,6 +49,7 @@ func configure_wilderness(host,encounter:Dictionary,state:Dictionary,arrival:="e
 		parked_heading=Vector2(saved.get("heading",Vector2.DOWN)).normalized()
 		if parked_heading.length_squared()<.001:parked_heading=Vector2.DOWN
 		parked_wait=parked_random.randf_range(1.7,4.2)
+		parked_graze_delay=clampf(float(saved.get("graze_delay",0.)),0.,PARKED_GRAZE_DELAY)
 	var generated:=WildernessLayout.generate(encounter)
 	var no_bonus:Dictionary=state.get_or_add("legacy_loot_ids",{})
 	no_bonus.merge({"wild_crate":true,"wild_barrel":true},true)
@@ -177,6 +180,7 @@ func toggle_mount()->bool:
 		parked_heading=horse_drive.heading
 		parked_horse=true
 		parked_wait=parked_random.randf_range(2.,4.)
+		parked_graze_delay=PARKED_GRAZE_DELAY
 		parked_remaining=0.
 		parked_phase=0.
 		horse_present=false
@@ -186,13 +190,14 @@ func toggle_mount()->bool:
 		horse_present=true
 		parked_horse=false
 		parked_remaining=0.
+		parked_graze_delay=0.
 	horse_drive.reset(parked_heading)
 	_reset_mount_pose()
 	return true
 
 func snapshot()->void:
 	if parked_horse:
-		floor_state["parked_horse"]={"position":parked_position,"origin":parked_origin,"heading":parked_heading}
+		floor_state["parked_horse"]={"position":parked_position,"origin":parked_origin,"heading":parked_heading,"graze_delay":parked_graze_delay}
 	else:floor_state.erase("parked_horse")
 	super.snapshot()
 
@@ -207,6 +212,13 @@ func _parked_legal(at:Vector2,axis:Vector2)->bool:
 
 func _advance_parked_horse(dt:float)->void:
 	if not parked_horse or dt<=0.:return
+	# Stand quietly after the rider steps off; the grazing/wander clock
+	# begins only after this delay, including after a saved reload.
+	if parked_graze_delay>0.:
+		var waiting:=minf(dt,parked_graze_delay)
+		parked_graze_delay=maxf(0.,parked_graze_delay-waiting)
+		dt-=waiting
+		if dt<=.00001:return
 	if parked_remaining<=0.:
 		parked_wait-=dt
 		if parked_wait>0.:return
@@ -458,6 +470,10 @@ func configure_paving(paving)->void:
 	paving.environment_theme=-1
 	paving.wilderness_ground=WildernessArt.ground(plan,paving.generated_bounds)
 
+func parked_pose()->Dictionary:
+	if parked_graze_delay>0.:return HorseArt.pose(parked_heading,false,0.,clock,horse_coat)
+	return HorseArt.unmounted_pose(parked_heading,parked_remaining>0.,parked_phase,clock,horse_coat)
+
 func visible_props(view:Rect2)->Array:
 	var result:Array=super.visible_props(view).filter(func(p):return p[1].kind not in ["camp","camp_cauldron_rear","camp_cauldron_front"])
 	for index in plan.trees.size():
@@ -466,7 +482,7 @@ func visible_props(view:Rect2)->Array:
 		if rect.intersects(view.grow(10.)):
 			result.append([tree.position,{"kind":"tree","tree":tree,"index":tree_slots[index],"sort_position":tree.position}])
 	if parked_horse and HorseArt.rect(parked_position).intersects(view.grow(20.)):
-		var pose:=HorseArt.unmounted_pose(parked_heading,parked_remaining>0.,parked_phase,clock,horse_coat)
+		var pose:=parked_pose()
 		result.append([parked_position,{"kind":"parked_horse","sort_position":parked_position,"pose":pose}])
 	return result
 

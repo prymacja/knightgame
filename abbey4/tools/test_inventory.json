@@ -188,7 +188,7 @@
       "gpu_only": false,
       "reason": "Actual Tavern, native directional rider/horse rendering, charge contact, dodge momentum, party spacing and persistence.",
       "args": ["--preview"],
-      "expected": ["Horse: 68 checks, 0 failures"],
+      "expected": ["Horse: 70 checks, 0 failures"],
       "timeout_seconds": 300
     },
     {

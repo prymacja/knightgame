@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T15:24:42+01:00
+
+Parked horses now keep a raised-head standing pose for three seconds after dismount, then graze and resume ordinary short walks. Persisted remaining delay survives a checkpoint, with no change to physical horse clearance or remount. Horse checks passed 70/70 headless and an independent 70/70 actual Intel graphical run; first concurrent graphical invocation had two remount fixture failures not reproduced in the independent run.
+
+Affected paths: abbey4/expedition/wilderness_floor.gd, abbey4/tools/horse_test.gd, abbey4/tools/test_inventory.json, documentation/horse.md, documentation/update-log.md.
+
 ## 2026-12-24T15:24:08+01:00
 
 Repaired two stale or intermittent prior graphical QA fixtures without changing gameplay: the outdoor shadow comparison now toggles the actual production CanvasGroup and checks the real sunlight-scaled opacity; camp entry finds a reachable visible foot position and permits a bounded software-rendered transition. Actual Windows Compatibility renderer passed all 116 wilderness checks and 39 camp cauldron checks; 31 headless cauldron checks passed. Registered imported Cynocephalus regression UID.
