@@ -4,6 +4,14 @@ Record each change here before committing and pushing. Use an ISO 8601 timestamp
 
 ## 2026-12-24T15:35:11+01:00
 
+## 2026-12-24T15:34:00+01:00
+
+Expanded combined entity Studio deterministic audit with actual skeleton guard, strike, fall and reanimation flow, skeleton material-specific palette masks, and detached human, Cynocephalus, Bandit, Horse and civilian action checks. Verified 72 headless and 78 graphical checks, no failures. Legacy Cynocephalus, Horse, female, elderly, new-weapon and layered Studio regressions passed.
+
+Affected paths: abbey4/tools/entity_studio_test.gd, documentation/update-log.md.
+
+## 2026-12-24T15:25:46+01:00
+
 Registered current camp, cape, equipment gestures and skeleton rendering in the automatic graphical regression inventory; discovered 159 scripts including 36 graphical runs. Updated the test inventory documentation.
 
 Affected paths: abbey4/tools/test_inventory.json, abbey4/tools/skeleton_warrior_render_test.gd, documentation/testing.md.
