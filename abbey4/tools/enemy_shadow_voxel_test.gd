@@ -3,6 +3,7 @@ extends SceneTree
 # the unmodified model-derived atlas. Validates all four species, pose
 # changes and direction rotation using the production include.
 const DATA=preload("res://art/enemy_shadow_voxels.res")
+const Kind=preload("res://enemy_kind.gd")
 const SIZE=32
 var failures:=0
 var checks:=0
@@ -46,8 +47,9 @@ func run()->void:
 render_mode unshaded;
 #include "res://lantern_visibility.gdshaderinc"
 uniform vec2 proof_source;
+uniform float proof_span=256.;
 void fragment() {
-	vec2 target=(UV-.5)*256.;
+	vec2 target=(UV-.5)*proof_span;
 	float light=actor_visibility(proof_source,target,-1,vec2(90.,0.));
 	COLOR=vec4(vec3(light),1.);
 }"""
@@ -58,14 +60,25 @@ void fragment() {
 	var src=Vector2(0,-120)
 	mat.set_shader_parameter("proof_source",src)
 	var models:Dictionary=DATA.get_meta("models")
-	for kind:String in ["penitent","cantor","dragon","drake"]:
+	var kinds:Array=["penitent","cantor","dragon","drake"]
+	for id:String in Kind.NEW_IDS:
+		var family:=Kind.family(id)
+		if family not in kinds:kinds.append(family)
+	for kind:String in kinds:
 		var model:Dictionary=models[kind]
-		var ids=[0,model.bounds.size()-12]
+		var ids:Array=[0,model.bounds.size()-12]
+		var span:=256.
+		if Kind.new_creature(kind):
+			var registered:Resource=load("res://art/%s_turn.tres"%kind)
+			var strike:Vector2i=registered.get_meta("clips")["Strike"]
+			ids=[0,strike.x+floori(strike.y*float(Kind.profile(kind).contact_phase))]
+			span=128. if kind not in ["bear","boar"] else 192.
+		mat.set_shader_parameter("proof_span",span)
 		var mask_hashes:Array[int]=[]
 		for frame:int in ids:
 			var box:Array=model.bounds[frame]
 			var pose=int(model.first)+frame+1
-			for turn:int in [0,2]:
+			for turn:int in ([0] if kind=="bat_swarm" else [0,2]):
 				var f=Vector2.from_angle(turn*TAU/8.)
 				var bodies=PackedVector4Array([Vector4(0,0,maxf(absf(box[0]),absf(box[3])),maxf(absf(box[1]),absf(box[4])))])
 				var forms=PackedVector4Array([Vector4(f.x,f.y,box[2],box[5])])
@@ -84,7 +97,7 @@ void fragment() {
 				var expected_dark=0
 				for y in SIZE:
 					for x in SIZE:
-						var target=(Vector2(x+.5,y+.5)/SIZE-Vector2(.5,.5))*256.
+						var target=(Vector2(x+.5,y+.5)/SIZE-Vector2(.5,.5))*span
 						var expect=cpu_hit(raw,im.get_width(),pose,Vector3(src.x,src.y,90),Vector3(target.x,target.y,0),f)
 						var gpu=img.get_pixel(x,y).r<.5
 						if expect: expected_dark+=1
@@ -94,6 +107,9 @@ void fragment() {
 				check(dark>5 and dark<SIZE*SIZE-5 and expected_dark>5,"%s %d/%d contains actual silhouette and open light"%[kind,frame,turn])
 				check(mismatches<=5,"%s %d/%d real GPU disagrees with dense CPU rays at %d pixels"%[kind,frame,turn,mismatches])
 				print(kind," pose ",frame," heading ",turn," dark ",dark,"/ CPU ",expected_dark," differences ",mismatches)
-		check(mask_hashes[0]!=mask_hashes[1] and mask_hashes[0]!=mask_hashes[2],kind+" shadow changes with real mesh yaw and animation")
+		if kind=="bat_swarm":
+			check(mask_hashes[0]!=mask_hashes[1],"Swarm scattered airborne shadow changes with individual bat poses")
+		else:
+			check(mask_hashes[0]!=mask_hashes[1] and mask_hashes[0]!=mask_hashes[2],kind+" shadow changes with real mesh yaw and animation")
 	print("Enemy shadow voxel GPU audit: ",checks," checks; failures ",failures)
 	quit(failures)

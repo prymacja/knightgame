@@ -22,6 +22,7 @@ var bandit_preview:=false
 var skeleton_preview:=false
 var enemy_move_clock:=0.
 var enemy_action:=""
+var enemy_pending_action:=""
 var enemy_action_elapsed:=0.
 var enemy_action_duration:=0.
 var enemy_action_facing:=Vector2.RIGHT
@@ -436,8 +437,12 @@ func request_enemy_action(action:String)->void:
 	var motions:Dictionary=preview_model.motions() if enemy_preview else {"Idle":4,"Walk":8,"Guard":8,"Across":14,"Jab":14}
 	if not motions.has(action):return
 	if action=="Idle":
-		enemy_down=false;enemy_action="";return
+		enemy_down=false;enemy_action="";enemy_pending_action="";return
 	if not enemy_action.is_empty():return
+	if enemy_preview and preview_model.look.entity=="giant_toad" and pose_clip=="Walk" and Kind.hop_landing_pending(enemy_move_clock*preview_model.fps("Walk")/float(motions.Walk)):
+		# A requested attack waits for the authored planted recovery.
+		if enemy_pending_action.is_empty():enemy_pending_action=action
+		return
 	if action=="Reanimate":
 		# The skeleton assembles from its authored heap; permit manual
 		# replay even if it wasn't already fallen in the empty test area.
@@ -458,6 +463,11 @@ func advance_enemy(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->void
 	elapsed+=dt
 	var motions:Dictionary=preview_model.motions() if enemy_preview else {"Idle":4,"Walk":8,"Guard":8,"Across":14,"Jab":14}
 	# Every implemented attack can be repeated after its authored recovery.
+	if not enemy_pending_action.is_empty() and enemy_action.is_empty() and not enemy_down:
+		if pose_clip!="Walk" or not Kind.hop_landing_pending(enemy_move_clock*preview_model.fps("Walk")/float(motions.Walk)):
+			var queued:=enemy_pending_action
+			enemy_pending_action=""
+			request_enemy_action(queued)
 	if holding_attack and enemy_action.is_empty() and not enemy_down:_begin_attack()
 	if not enemy_action.is_empty():
 		enemy_action_elapsed+=dt*float(test_settings.get("enemy_attack",1.))
@@ -513,6 +523,8 @@ func advance_enemy(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->void
 	var move_speed:float=preview_model.speed() if enemy_preview else 72.
 	if guard_held:move_speed*=.50
 	is_walking=motion!=Vector2.ZERO
+	if enemy_preview and preview_model.look.entity=="giant_toad" and pose_clip=="Walk":
+		is_walking=is_walking or Kind.hop_landing_pending(enemy_move_clock*preview_model.fps("Walk")/float(motions.Walk))
 	if enemy_preview and preview_model.look.entity=="giant_toad" and is_walking:
 		var cycle_time:float=(enemy_move_clock if pose_clip=="Walk" else 0.)+dt
 		var cycle:float=cycle_time*preview_model.fps("Walk")/float(motions.Walk)

@@ -952,8 +952,9 @@ func _devil(foe: Devil, dt: float) -> void:
 				if ally!=foe and ally.creature=="bandit" and ally.hp>0. and ally.pos.distance_squared_to(foe.pos)<160.*160. and _clear_path(ally.pos,foe.pos):
 					alerted_until[foe]=maxf(float(alerted_until.get(foe,0.)),float(alerted_until.get(ally,0.)))
 		if foe.tactic not in ["shadow","angry","flee","enraged"] and clock >= alerted_until.get(foe, 0.) and foe.velocity.length_squared() < 4.:
-			foe.mode = "idle"
-			return
+			if not (foe.creature=="giant_toad" and foe.mode=="walk" and EnemyKind.hop_landing_pending(foe.stride*1.5/TAU)):
+				foe.mode = "idle"
+				return
 	super._devil(foe, dt)
 
 func _sweep() -> void:

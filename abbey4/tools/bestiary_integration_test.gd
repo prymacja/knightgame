@@ -5,6 +5,7 @@ extends SceneTree
 const Kind=preload("res://enemy_kind.gd")
 const Rig=preload("res://enemy_studio_rig.gd")
 const Area=preload("res://sprite_test_area.gd")
+const Cut=preload("res://blade.gd")
 var checks:=0
 var failures:=0
 var graphical:=false
@@ -25,7 +26,7 @@ func capture(name:String)->void:
 func clear_place(distance:float,radius:float)->Vector2:
 	for i in 16:
 		var p:Vector2=game.player+Vector2.from_angle(float(i)*TAU/16.)*distance
-		if game._actor_position_clear(p,radius) and game._clear_path(p,game.player):return p
+		if game._actor_position_clear(p,radius) and game._clear_path(p,game.player,maxf(0.,radius-.5)):return p
 	return Vector2.INF
 func check_art(id:String)->void:
 	var path:="res://art/%s_turn"%id
@@ -85,6 +86,40 @@ func check_art(id:String)->void:
 		for n in range(3,pix.size(),4):
 			if pix[n]!=other[n]:same_alpha=false;break
 		check(same_alpha and family_mat.get_data()==spec.get_data() and pix!=other,id+" distinct fur pigment, same exact shape/material")
+# Test actual player weapon/actor intersection, including short low
+# creatures and bats' sparse occupied pixels. No logical circle shortcut.
+func player_contact(id:String)->bool:
+	game.enemies.clear()
+	game.guard=false
+	game.inventory.body.left_arm=""
+	game.inventory.body.right_arm="sword"
+	game.inventory.set_condition("sword",1.,false)
+	var d=game.Devil.new();game._configure_enemy(d,id)
+	d.mode="idle";d.hp=.05;game.enemies.append(d)
+	var origin:Vector2=game.player
+	for heading in 8:
+		var ray:=Vector2.from_angle(heading*TAU/8.)
+		for distance:float in [30.,42.,54.,66.,78.,90.]:
+			d.pos=origin+ray*distance
+			if not game._actor_position_clear(d.pos,d.radius) or not game._clear_path(origin,d.pos):continue
+			for phase:float in [.85,.70,.58,.46,.32,.20]:
+				game.direction=ray;game.hold_direction=ray
+				game.swing_id+=1
+				game.swing_duration=Cut.attack_duration("sword",false)
+				game.swing=Cut.release_time("sword")*phase
+				game.attack_pose_hold=true;game.swing_alt=false;game.cut=0
+				game.strike_condition_id=game.swing_id
+				game.strike_condition_weapon="sword"
+				game.strike_condition_factor=game.inventory.weapon_multiplier("sword")
+				game.painting.trace_headless()
+				if game.painting.touched.get(d,-1)!=game.swing_id:continue
+				game._sweep()
+				game.swing=0.;game.attack_pose_hold=false
+				game._bind_actor_shadows()
+				var poses:PackedInt32Array=game.light.get_shader_parameter("actor_shadow_pose")
+				return d.hp<=0. and d.mode=="dead" and poses[0]==0
+	game.swing=0.;game.attack_pose_hold=false
+	return false
 func run()->void:
 	graphical=DisplayServer.get_name()!="headless"
 	for id:String in Kind.NEW_IDS:check_art(id)
@@ -116,7 +151,7 @@ func run()->void:
 		var d=game.Devil.new()
 		game._configure_enemy(d,id)
 		var profile:=Kind.profile(id)
-		var contact:Vector2=clear_place(maxf(d.radius+12.,float(profile.contact)-3.),d.radius)
+		var contact:Vector2=clear_place(maxf(d.radius+12.,float(profile.trigger)-.25),d.radius)
 		check(contact.is_finite(),id+" real arena clearance")
 		if not contact.is_finite():continue
 		d.pos=contact;d.strike=d.pos.direction_to(game.player)
@@ -135,12 +170,55 @@ func run()->void:
 			game._devil(d,1./60.)
 			check(d.mode=="wind",id+" actual AI commits to the authored attack")
 			var expected:=roundi(float(profile.damage)*game.inventory.damage_multiplier())
-			d.timer=.001
-			game._devil(d,1./60.)
-			check(d.mode=="recover" and game.hp==100-expected,id+" actual timed contact and normal armor damage")
+			# Execute every windup tick from the trigger distance, rather
+			# than teleporting past the authored attack approach.
+			for tick in ceili((float(profile.wind)+.12)*60.):
+				if d.mode!="wind":break
+				game._devil(d,1./60.)
+			check(d.mode=="recover" and game.hp==100-expected,id+" actual full windup and timed armor damage")
 			var hp_after:int=game.hp
 			game._devil(d,1./60.)
 			check(game.hp==hp_after,id+" recovery does not repeat contact")
+		# Exercise the standard full-width shield contact and body attack
+		# from behind in actual game updates, including the enveloping cloud.
+		game.inventory.body.left_arm="shield"
+		game.inventory.body.right_arm="sword"
+		game.inventory.set_condition("shield",1.,false)
+		game.guard=true;game.guard_age=.40;game.hp=100;game.invulnerable=0.
+		game.barrier=game.guard_capacity("shield")
+		var guard_before:float=game.barrier
+		d.pos=contact;d.strike=d.pos.direction_to(game.player)
+		game.direction=game.player.direction_to(d.pos)
+		var shield_distance:float=game._contact_distance(game.direction,d.radius)
+		if id=="bat_swarm":
+			var rim:Vector2=clear_place(shield_distance-1.,d.radius)
+			if rim.is_finite():d.pos=rim;game.direction=game.player.direction_to(d.pos)
+			d.mode="walk";d.cooldown=0.;d.timer=0.
+		else:d.mode="wind";d.timer=.001
+		d.hit_stun=0.;game._devil(d,1./60.)
+		check(shield_distance>0. and game.hp==100 and game.barrier<guard_before,id+" real shield front contact, no HP loss")
+		game.guard=false
+		game.inventory.body.left_arm="";game.inventory.body.right_arm=""
+		if id!="bat_swarm":
+			game.inventory.body.left_arm="shield";game.inventory.body.right_arm="sword"
+			game.inventory.set_condition("shield",1.,false)
+			game.guard=true;game.hp=100;game.invulnerable=0.
+			d.pos=clear_place(maxf(d.radius+12.,float(profile.contact)-2.),d.radius)
+			if not d.pos.is_finite():d.pos=contact
+			d.strike=d.pos.direction_to(game.player);game.direction=-game.player.direction_to(d.pos)
+			d.mode="wind";d.timer=.001;d.hit_stun=0.
+			game._devil(d,1./60.)
+			check(game.hp<100,id+" rear contact is not protected by a forward shield")
+			game.guard=false;game.inventory.body.left_arm="";game.inventory.body.right_arm=""
+		if id=="giant_toad":
+			d.pos=clear_place(float(profile.contact)-1.,d.radius);d.mode="walk";d.cooldown=0.;d.hit_stun=0.;d.stride=.50*TAU/1.5
+			game.invulnerable=0.
+			game._devil(d,1./60.)
+			check(d.mode=="walk","Airborne toad does not snap to ground when target enters attack range")
+			for tick in 50:
+				if d.mode!="walk":break
+				game._devil(d,1./60.)
+			check(d.mode in ["idle","wind","recover"],"Toad completes landing before grounded action")
 		# All new bodies use real per-pose occupied geometry, not cylinders.
 		d.hp=d.max_hp;d.mode="idle";d.timer=0.
 		game._bind_actor_shadows()
@@ -162,9 +240,29 @@ func run()->void:
 		var start:Vector2=actual.player
 		for tick in 12:actual.advance_preview(1./60.,Vector2.RIGHT,false,false)
 		check(actual.pose_clip=="Walk" and actual.player.x>start.x,id+" Sprite Studio Test moves the actual native actor")
-		actual.request_enemy_action(rig.action());actual.advance_preview(.12,Vector2.ZERO,false,false)
-		check(actual.pose_clip=="Strike",id+" Sprite Studio Test attack")
+		actual.request_enemy_action(rig.action())
+		for tick in 60:
+			actual.advance_preview(1./60.,Vector2.ZERO,false,false)
+			if actual.pose_clip=="Strike":break
+		check(actual.pose_clip=="Strike",id+" Sprite Studio Test attack after any necessary landing")
 		actual.queue_free();await process_frame
+	# Distinct broad/low/swarming shapes can all be struck and defeated by
+	# the actual native sword mask; killed shadows retire immediately.
+	var base_ids:Array=[]
+	for id:String in Kind.NEW_IDS:
+		if Kind.family(id) not in base_ids:base_ids.append(Kind.family(id))
+	for id:String in base_ids:
+		check(player_contact(id),id+" actual sword contact, death, and caster removal")
+	game.enemies.clear()
+	for i in 12:
+		var id:String=Kind.NEW_IDS[i]
+		var d=game.Devil.new();game._configure_enemy(d,id)
+		d.pos=game.player+Vector2.from_angle(float(i)*TAU/12.)*108.
+		game.enemies.append(d)
+	game._bind_actor_shadows()
+	var crowded_slots:PackedInt32Array=game.light.get_shader_parameter("actor_shadow_pose")
+	check(game.light.get_shader_parameter("actor_shadow_count")==12 and crowded_slots.size()==12 and Array(crowded_slots).all(func(slot):return slot>0),"Twelve simultaneous bestiary actors bind distinct live geometry slots")
+	game.enemies.clear()
 	# Finished captures use the real normal dungeon renderer, loaded gear
 	# and normal carried lantern, not a separately drawn mockup.
 	game.inventory.body.assign(outfit)
@@ -179,6 +277,7 @@ func run()->void:
 			game.enemies.clear()
 			var d=game.Devil.new();game._configure_enemy(d,id)
 			var at:=clear_place(68.,d.radius)
+			check(at.is_finite(),id+" clear actual graphical capture site")
 			if not at.is_finite():continue
 			d.pos=at;d.strike=d.pos.direction_to(game.player);d.mode="idle"
 			game.enemies.append(d)

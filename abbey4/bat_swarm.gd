@@ -16,7 +16,7 @@ static func advance(game,d,dt:float,target:Vector2,shield_range:float)->Vector2:
 	if d.hit_stun>0.:return Vector2.ZERO
 	var distance:float=d.pos.distance_to(target)
 	var clear:bool=game._clear_path(d.pos,target)
-	var front_contact:=shield_range>0. and distance>=CONTACT*.6 and distance<=minf(shield_range+2.,CONTACT+18.)
+	var front_contact:=shield_range>0. and distance>=CONTACT*.6 and distance<=shield_range+2.
 	var touching:=distance<=CONTACT and clear
 	if d.cooldown<=0. and clear and (touching or front_contact):
 		if front_contact and game.invulnerable<=0.:

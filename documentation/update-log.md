@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T17:32:50+01:00
+
+Baked the complete 808-pose, 768×2448 shape-voxel registry; old Penitent/Cantor 180 poses byte-identical while both dragon blocks replaced at their exact original indexes. Generated all 17 exact-alpha contact masks and compact native spawner Idle banks, including deduplicated swarm headings. Fixed loaded metadata typed-array assignment, made toad land before new attack/idle in AI and Studio, aligned moving animal facing with actual navigated tangent, and used real shield extents for swarm front contact. Actual integrated bestiary headless 290/290 covers full wind, front/rear shield, low/flying native player sword contact/death, per-family shape slots and all variants; visual spawner 73/73 and EQ 146/146. Updated former immediate-toad-attack Studio test for intentional landing queue. Extended actual GPU ray oracle to all new geometry families; graphical runs follow.
+
+Affected paths: abbey4/abbey.gd, bat_swarm.gd, enemy_kind.gd, enemy_spawn_cell.gd, expedition/floor.gd, sprite_test_area.gd, art/enemy_shadow_voxels.res, art/*_turn_preview.res, newly generated contact masks and imported texture metadata, tools/bestiary_integration_test.gd, enemy_shadow_voxel_test.gd, entity_studio_test.gd and registered test UIDs.
+
 ## 2026-12-24T17:26:00+01:00
 
 Aligned the compiled game and Sprite Studio profiles with the final native model's bite/contact pose, real pigment ramps and hop gait. Deduplicated repeated bat-cloud heading rectangles in the compact Idle bank, preserving the exact native crop and physical pivot. Palette controls expose only the authored material categories per creature.

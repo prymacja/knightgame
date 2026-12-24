@@ -2072,6 +2072,12 @@ func _devil(d: Devil, dt: float) -> void:
 					if absf(walk.x)>2.:d.facing=signf(walk.x)
 					d.stride += dt*float(profile.get("stride",6. if d.elite else 3.65))*settings.enemy_speed
 				else:d.mode="idle"
+			elif d.creature=="giant_toad" and d.mode=="walk" and EnemyKind.hop_landing_pending(d.stride*1.5/TAU):
+				# Finish the authored flight and landing before a new bite
+				# or grounded idle. Never snap an airborne pose to the floor.
+				d.stride+=dt*float(profile.stride)*settings.enemy_speed
+				if dist>maxf(float(profile.contact),shield_range+.25):
+					walk=_approach(d,target)*EnemyTactics.ordinary_speed(d,float(profile.speed)+6*wave)*settings.enemy_speed
 			elif d.cantor and dist < 208 and _clear_path(d.pos,target):
 				if d.cooldown <= 0:
 					d.mode = "chant"
@@ -2086,6 +2092,7 @@ func _devil(d: Devil, dt: float) -> void:
 				d.landing_phase=-1.
 				d.strike = to_player.normalized()
 			elif dist > maxf(float(profile.get("contact",76. if d.dragon else 24.)),shield_range+.25) or not _clear_path(d.pos,target):
+				if d.creature=="giant_toad" and d.mode!="walk":d.stride=0.
 				d.mode = "walk"
 				walk = _approach(d,target)*EnemyTactics.ordinary_speed(d,float(profile.get("speed",52.)) + 6*wave)*settings.enemy_speed
 				d.stride += dt*float(profile.get("stride",6. if d.elite else 3.65))*settings.enemy_speed
@@ -2144,6 +2151,10 @@ func _devil(d: Devil, dt: float) -> void:
 	# Toad locomotion is a launch, flight and planted recovery, not
 	# constant sliding on a hop sprite. Preserve average speed over a
 	# complete gait cycle and use the ordinary swept actor resolver.
+	if EnemyKind.new_creature(d.creature) and d.mode=="walk" and walk.length_squared()>.01:
+		# The eight-direction animal gait follows the real navigated
+		# tangent around walls, rather than moonwalking toward its target.
+		d.tactic_facing=walk.normalized()
 	if d.creature=="giant_toad" and d.mode=="walk":
 		var gait:=fposmod(d.stride*1.5/TAU,1.)
 		walk*=EnemyKind.hop_drive(gait)

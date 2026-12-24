@@ -48,6 +48,10 @@ static func new_creature(id:String)->bool:return id in NEW_IDS
 # Giant toad gait: frame 0 planted, 1 crouch, 2 takeoff, 3-5
 # airborne, 6 landing and 7 rest. Horizontal motion peaks in flight;
 # normalizing the half-sine preserves the mean ground movement speed.
+static func hop_landing_pending(phase:float)->bool:
+	var gait:=fposmod(phase,1.)
+	return gait>.22 and gait<.94
+
 static func hop_drive(phase:float)->float:
 	return maxf(0.,sin(PI*clampf((fposmod(phase,1.)-.22)/.58,0.,1.))*PI/(2.*.58))
 

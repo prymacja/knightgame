@@ -84,6 +84,11 @@ func audit()->void:
 		check(area.pose_clip=="Walk" and area.player.x>start.x,"Detached movement "+id)
 		area.request_enemy_action(rig.action())
 		area.advance_preview(.12,Vector2.ZERO,false,false)
+		if id=="giant_toad":
+			check(area.pose_clip=="Walk" and area.enemy_pending_action==rig.action(),"Detached toad lands before queued attack")
+			for tick in 60:
+				if area.pose_clip==rig.action():break
+				area.advance_preview(1./60.,Vector2.ZERO,false,false)
 		check(area.pose_clip==rig.action(),"Detached attack "+id)
 		if rig.motions().has("Guard"):
 			area.request_enemy_action("Idle")

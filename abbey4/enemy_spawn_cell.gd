@@ -43,7 +43,7 @@ func configure(id:String)->void:
 	var atlas:Resource=sheet[1]
 	sides=int(atlas.get_meta("directions",16))
 	clip=atlas.get_meta("clips")["Idle"]
-	cells=atlas.get_meta("cells")
+	cells.assign(atlas.get_meta("cells"))
 	pivots=atlas.get_meta("anchors")
 	atlas_texture.atlas=sheet[0]
 	tooltip_text=sheet[2]
