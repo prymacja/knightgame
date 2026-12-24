@@ -1,0 +1,7 @@
+# Skeleton warrior
+
+Original 3-D articulated bone mesh, aged bone/rusty iron/wood, no copied reference pixels. Rib pairs curve posterior to anterior, joined to thoracic spine/sternum; pelvic wings and sacrum support two-link legs. At native pixel pitch six larger paired rib arcs represent twelve pairs; the tiny bones of hand and foot are summarized.
+
+Anatomy references: [OpenStax thoracic cage](https://openstax.org/books/anatomy-and-physiology/pages/7-4-the-thoracic-cage), [pelvic girdle](https://openstax.org/books/anatomy-and-physiology-2e/pages/8-3-the-pelvic-girdle-and-pelvis). Sprite readability study: [Elthen skeletal warrior](https://elthen.itch.io/2d-pixel-art-skeletal-warrior), [Heroes II skeleton](https://www.spriters-resource.com/ms_dos/heroesofmightandmagicii/asset/29409/); no source pixels or silhouettes traced.
+
+Run Blender 5.3 headless with `--python asset_sources/skeleton/bake.py`. The script saves editable animated meshes with a per-clip timeline, pixel-exact RGBA pigment and material maps, and a palette-ID texture (red bone, green wood, blue steel). Eight directions E, SE, S, SW, W, NW, N, NE. Native 64×64 cell, ground pivot 32,48, 30-degree orthographic camera with fixed upper-left light and no upscaling during bake. All 480 cells audited for transparent edge padding and exact color/material/ID alpha occupancy. First reanimate pose has all parts grounded, assembly ends at identical idle frame. Guard uses a short raise, hold and return. The death animation is available to the Studio, live deaths use dry bone debris.

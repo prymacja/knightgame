@@ -1,0 +1,15 @@
+{
+  "poses": 60,
+  "directions": 8,
+  "cells": 480,
+  "padding": "at least one transparent edge pixel",
+  "material_coverage": "exact alpha match",
+  "cell": [
+    64,
+    64
+  ],
+  "anchor": [
+    32,
+    48
+  ]
+}
