@@ -4,6 +4,7 @@ const Bindings=preload("res://input_bindings.gd")
 const Painting = preload("res://painting.gd")
 const EnemyKind = preload("res://enemy_kind.gd")
 const Bandits = preload("res://bandit_enemy.gd")
+const Skeletons=preload("res://skeleton_enemy.gd")
 const BurnStatus=preload("res://burn_status.gd")
 const EnemyTactics=preload("res://enemy_tactics.gd")
 const HealthRecovery = preload("res://health_recovery.gd")
@@ -56,6 +57,9 @@ class Devil:
 	var bandit_data:Dictionary={}
 	var bandit_rig=null
 	var bandit_body=null
+	var skeleton_data:Dictionary={}
+	var skeleton_rig=null
+	var skeleton_body=null
 	var mark := Vector2.ZERO
 	var mode := "idle"
 	var timer := 0.0
@@ -486,6 +490,7 @@ func _configure_enemy(d:Devil,sprite:String,bandit_seed:Variant=null,bandit_dept
 	if d.creature=="skeleton":
 		d.mode="reanimate"
 		d.timer=profile.reanimate
+		if bandit_seed!=null:Skeletons.setup(d,int(bandit_seed),bandit_depth)
 	d.cooldown=.9 if d.dragon or d.cantor else (.5 if not d.creature.is_empty() else 0.)
 	if d.creature=="bandit":
 		Bandits.setup(d,randi() if bandit_seed==null else int(bandit_seed),bandit_depth)
@@ -916,6 +921,12 @@ func _bind_actor_shadows() -> void:
 			bodies[i]=Vector4(center.x,center.y,18.,20.)
 			axes[i]=Vector4(face.x,face.y,0.,float(human.height))
 			poses[i]=int(human.pose)
+		elif Skeletons.modular(d):
+			var shape:=Skeletons.shadow_shape(d,clock,_enemy_target_point(d)-d.pos)
+			var face:Vector2=shape.face
+			bodies[i]=Vector4(center.x,center.y,18.,20.)
+			axes[i]=Vector4(face.x,face.y,0.,float(shape.height))
+			poses[i]=int(shape.pose)
 		elif kind in ["small_demon","skeleton"]:
 			bodies[i]=Vector4(center.x,center.y,d.radius*.95,d.radius*.95)
 			var tall:=42. if kind=="small_demon" else (lerpf(7.,76.,1.-d.timer/1.4) if d.mode=="reanimate" else 76.)
@@ -1477,6 +1488,8 @@ func _sweep() -> void:
 		if _skeleton_blocks(d,player):
 			blocked=true
 			applied_damage=0.
+			if Skeletons.modular(d):Skeletons.wear_shield(d)
+		elif Skeletons.modular(d):applied_damage=Skeletons.armor_damage(d,applied_damage)
 		d.hp-=applied_damage
 		if weapon=="torch" and applied_damage>0. and not blocked and d.hp>0.:ignite_enemy(d)
 		# One condition expenditure per successful swing, not per target.
@@ -1506,7 +1519,7 @@ func _sweep() -> void:
 		# Earliest Rise contact precedes the reverse cut by up to
 		# three extra pose ticks at base speed.
 		d.hit_stun=maxf(.32,.56/settings.attack_speed+settings.attack_linger_frames/60.)
-		var committed:=d.mode in ["wind","lunge","chant"]
+		var committed:=d.mode in ["wind","lunge","chant"] or (Skeletons.modular(d) and d.mode in ["dormant","reanimate"])
 		if sword_hit: force*=SWORD_TIP_PUSH_SCALE if sword_tip else SWORD_BODY_PUSH_SCALE
 		if not committed and (inner_hit or sword_hit or weapon in ["mace","spear","halberd","battle_axe","torch"]):
 			d.velocity=(direction if cut==Cut.THRUST else offset.normalized())*force*(.55 if d.elite else 1.)
@@ -1542,6 +1555,7 @@ func apply_follower_hit(d:Devil,origin:Vector2,axis:Vector2,weapon:String,zone:i
 	elif weapon=="battle_axe":damage=Cut.AXE_DAMAGE
 	var applied_damage:=damage*.76
 	if _skeleton_blocks(d,origin):
+		if Skeletons.modular(d):Skeletons.wear_shield(d)
 		painting.impact_sparks(painting.follower_contact_point,axis,8)
 		return
 	if d.creature=="bandit":
@@ -1550,11 +1564,12 @@ func apply_follower_hit(d:Devil,origin:Vector2,axis:Vector2,weapon:String,zone:i
 			painting.impact_sparks(painting.follower_contact_point,axis,8)
 			return
 		applied_damage=protection.damage
+	if Skeletons.modular(d):applied_damage=Skeletons.armor_damage(d,applied_damage)
 	d.hp-=applied_damage
 	if weapon=="torch" and applied_damage>0. and d.hp>0.:ignite_enemy(d)
 	d.hurt=.12
 	d.hit_stun=maxf(d.hit_stun,.32)
-	var committed:=d.mode in ["wind","lunge","chant"]
+	var committed:=d.mode in ["wind","lunge","chant"] or (Skeletons.modular(d) and d.mode in ["dormant","reanimate"])
 	if not committed:
 		d.velocity=axis*(125. if tip else 78.)*(.55 if d.elite else 1.)
 	if d.hp<=0.:
@@ -1583,6 +1598,7 @@ func _finish_enemy_death(d:Devil,axis:Vector2)->void:
 	if d.creature=="skeleton":painting.spill_bones(d,axis)
 	else:painting.spill_enemy(d,axis)
 	if d.creature=="bandit":painting.release_bandit_masks(d)
+	if Skeletons.modular(d):painting.release_skeleton_masks(d)
 	d.mode="dead"
 	d.timer=0.
 	d.velocity=Vector2.ZERO
@@ -1929,7 +1945,7 @@ func _devil(d: Devil, dt: float) -> void:
 		_separate_enemy_body(d)
 		_enemy_bleed_move(d,from)
 		return
-	var profile:=EnemyKind.profile(d.creature)
+	var profile:=Skeletons.profile(d) if Skeletons.modular(d) else EnemyKind.profile(d.creature)
 	var reach := float(profile.get("trigger",86. if d.dragon else 116.))
 	var walk := Vector2.ZERO
 	var tactical:Dictionary={}
@@ -2001,11 +2017,15 @@ func _devil(d: Devil, dt: float) -> void:
 				d.cooldown = 1.12
 				if dist <= 115. and d.strike.dot(to_player.normalized()) > .37 and _clear_path(target,d.pos):
 					_receive_enemy_target(d)
+		"dormant":
+			if dist<165. and _clear_path(d.pos,target):
+				d.mode="reanimate"
+				d.timer=profile.reanimate
 		"reanimate", "guard":
 			if d.timer<=0.:d.mode="idle"
 		"stagger", "recover":
 			if d.timer <= 0 and d.landing_time<=0.:
-				if d.creature=="skeleton" and d.mode=="recover" and dist<reach*1.35:
+				if d.creature=="skeleton" and d.mode=="recover" and dist<reach*1.35 and (not Skeletons.modular(d) or Skeletons.shield(d)!=""):
 					d.mode="guard"
 					d.timer=profile.guard
 					d.strike=to_player.normalized()
@@ -2069,7 +2089,7 @@ func _separate_enemy_body(d:Devil)->void:
 		_separate_from_guard(d)
 
 func _skeleton_blocks(d:Devil,origin:Vector2)->bool:
-	return d.creature=="skeleton" and d.mode=="guard" and d.timer<.43 and d.timer>.085 and d.strike.dot((origin-d.pos).normalized())>.45
+	return d.creature=="skeleton" and (not Skeletons.modular(d) or Skeletons.shield(d)!="") and d.mode=="guard" and d.timer<.43 and d.timer>.085 and d.strike.dot((origin-d.pos).normalized())>.45
 
 func _enemy_bleed_move(d:Devil,before:Vector2)->void:
 	if d.creature=="skeleton":return
@@ -2086,7 +2106,7 @@ func _receive_enemy_target(d:Devil)->void:
 	elif follower_party!=null:follower_party.receive(d,d.ally_target)
 
 func _enemy_attack_damage(d:Devil)->float:
-	return Bandits.attack_damage(d) if d.creature=="bandit" else float(EnemyKind.profile(d.creature).get("damage",28. if d.elite else 16.))
+	return Bandits.attack_damage(d) if d.creature=="bandit" else float(Skeletons.profile(d).damage) if Skeletons.modular(d) else float(EnemyKind.profile(d.creature).get("damage",28. if d.elite else 16.))
 
 func bandit_light_item(d:Devil)->String:
 	return Bandits.light_item(d) if d.creature=="bandit" else ""

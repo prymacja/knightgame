@@ -1,6 +1,7 @@
 extends RefCounted
 
 const EnemyKind = preload("res://enemy_kind.gd")
+const Skeletons=preload("res://skeleton_enemy.gd")
 const VERSION := 1
 const PROCEDURAL_FLOOR_COUNT := 9
 const BOSS_FLOOR := PROCEDURAL_FLOOR_COUNT
@@ -882,6 +883,12 @@ static func apply_loot_rules(plan:Dictionary,state:Dictionary,seed_value:int,dep
 		cache.loot=revised_prop_loot("chest",depth,cache_rng,cache.locked,state.get("round_shield_loot_v1",false),state.get("polearm_loot_v1",false))
 		cache.loot_v2=true
 	for prop:Dictionary in plan.props:
+		if depth>=6 and depth<PROCEDURAL_FLOOR_COUNT and plan.get("enemy_tiers_v2",false) and prop.kind=="explorer_remains":
+			# Retain the validated rare explorer spot and its existing one-shot
+			# loot path; only new-tier layouts receive the fallen warrior.
+			prop.fallen_warrior=Skeletons.fallen(hash(Vector4i(seed_value,depth,hash(prop.id),0x66616c)),depth)
+			prop.loot=prop.fallen_warrior.loot.duplicate()
+			prop.loot_v2=true
 		if legacy.has(prop.id): continue
 		if prop.has("cache_id") and caches.has(prop.cache_id):
 			var cache:Dictionary=caches[prop.cache_id]

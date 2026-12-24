@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T16:03:27+01:00
+
+Added independently randomized modular skeletons for tier-versioned middle dungeon floors and expedition debug spawns. Poor gear, actual sword/helmet/shield selection, condition and armor protection, hostile reanimation on approach, exact equipped loot, bone-specific articulated shadows. Rare existing deep explorer remains now render a native collapsed skeletal warrior with deterministic richer jewelry/gold. Legacy fixed-atlas dungeon/demo sources remain unchanged. Focused actual expedition audit 70/70 headless and 72/72 Compatibility.
+
+Affected paths: abbey4/skeleton_enemy.gd, abbey.gd, painting.gd, lantern_visibility.gdshaderinc, expedition/floor.gd, expedition/corpse_loot.gd, expedition/layout.gd, tools/skeleton_expedition_test.gd; documentation/enemies.md, documentation/update-log.md.
+
 ## 2026-12-24T16:03:08+01:00
 
 Applied the exact enemy pools to new expedition floors: bandits (rare cynocephali) in 1-3; black demon majority, skeleton warriors and rare Amphisbaena in 4-6; mixed black/Leaping/Sorcerer Demons and Amphisbaena with rare Drake in 7-9. Authored Boss-1 is unchanged. Versioned the floor-plan worker cache and kept every prior visited roster, ID, death, and loot record. Canine variants reuse native taller wardrobe/contact geometry, remove incompatible invisible headwear and retain actual outfit/condition in saves. Full isolated Godot 4.8 audit 131/131, including 4,608 deterministic roster draws, 27 real layout plans, actual all ten floor spawns, 192 native contact mask comparisons, save/revisit/old version compatibility. Runtime skeleton wardrobe implementation is supplied by the separate skeleton branch.

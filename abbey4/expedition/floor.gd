@@ -699,6 +699,10 @@ func _enemy_killed(foe:Devil,axis:Vector2)->void:
 
 func _death_source(id:String,foe:Devil)->Dictionary:
 	var source:Dictionary=enemy_source_by_id[id]
+	if Skeletons.modular(foe):
+		var skeletal_death:Dictionary=source.duplicate(true)
+		skeletal_death.skeleton_data=foe.skeleton_data.duplicate(true)
+		return skeletal_death
 	if foe.creature!="bandit":return source
 	var death:Dictionary=source.duplicate(true)
 	death.bandit_data=foe.bandit_data.duplicate(true)
@@ -714,6 +718,10 @@ func spawn_random(sprite:="",at_player:=false)->String:
 		var spawned_sprite:=_enemy_sprite(foe)
 		var kind:="reanimated" if spawned_sprite=="skeleton" else ("bandit" if spawned_sprite=="bandit" else ("drake" if spawned_sprite=="drake" else ("demon" if spawned_sprite=="small_demon" else ("dragon" if foe.dragon else ("cultist" if foe.cantor else "wild beast")))))
 		var source:Dictionary={"id":id,"sprite":spawned_sprite,"position":foe.pos,"kind":kind}
+		if spawned_sprite=="skeleton":
+			source.skeleton_seed=hash(Vector4i(expedition.run.seed,depth,hash(id),0x736b65))
+			source.skeleton_depth=depth
+			Skeletons.setup(foe,int(source.skeleton_seed),depth)
 		if spawned_sprite=="bandit":
 			source.bandit_seed=foe.bandit_data.seed
 			source.bandit_depth=0
@@ -773,14 +781,18 @@ func _spawn() -> void:
 			continue
 		var foe := Devil.new()
 		foe.pos = source.position
-		_configure_enemy(foe,source.sprite,source.get("bandit_seed",hash(Vector4i(expedition.run.seed,depth,hash(source.id),0x626e64))),int(source.get("bandit_depth",depth)))
+		var outfit_seed:Variant=source.get("skeleton_seed") if source.sprite=="skeleton" else source.get("bandit_seed",hash(Vector4i(expedition.run.seed,depth,hash(source.id),0x626e64)))
+		var outfit_depth:int=int(source.get("skeleton_depth",depth)) if source.sprite=="skeleton" else int(source.get("bandit_depth",depth))
+		_configure_enemy(foe,source.sprite,outfit_seed,outfit_depth)
 		if foe.creature=="bandit" and source.get("bandit_cynocephalus",false):Bandits.apply_cynocephalus(foe)
 		foe.max_hp*=float(source.get("hp_scale",1.))
 		foe.hp=foe.max_hp
+		if Skeletons.modular(foe) and record.is_empty() and not str(source.id).begins_with("debug_"):foe.mode="dormant"
 		for key: String in ENEMY_STATE:
 			if record.has(key):
 				foe.set(key, record[key])
 		if foe.creature=="bandit" and record.has("bandit_data"):foe.bandit_data.merge(record.bandit_data.duplicate(true),true)
+		if Skeletons.modular(foe) and record.has("skeleton_data"):foe.skeleton_data.merge(record.skeleton_data.duplicate(true),true)
 		BurnStatus.restore(foe,record.get("burn_remaining",0.),record.get("burn_tick",1.))
 		# Old saves lack the recoil vector. Recover the live facing once,
 		# not an unrelated stored attack or a continuously turning recoil.
@@ -1314,6 +1326,7 @@ func snapshot() -> void:
 		for key: String in ENEMY_STATE:
 			status[key] = foe.get(key)
 		if foe.creature=="bandit":status.bandit_data=foe.bandit_data.duplicate(true)
+		if Skeletons.modular(foe):status.skeleton_data=foe.skeleton_data.duplicate(true)
 		status.burn_remaining=foe.burn_remaining
 		status.burn_tick=foe.burn_tick
 		if foe.ally_target!=null:

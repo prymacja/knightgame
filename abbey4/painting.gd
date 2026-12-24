@@ -14,6 +14,8 @@ const Burn=preload("res://burn_status.gd")
 const EnemyTactics=preload("res://enemy_tactics.gd")
 var burn_visuals:=BurnVisuals.new()
 const DungeonProps=preload("res://dungeon_prop_art.gd")
+const Skeletons=preload("res://skeleton_enemy.gd")
+var fallen_warrior_textures:Dictionary={}
 const CorpseLoot=preload("res://expedition/corpse_loot.gd")
 var held_embers := {-1: TorchFlame.Emitter.new(9253), 1: TorchFlame.Emitter.new(78541)}
 var knight := Wardrobe.new()
@@ -1009,7 +1011,7 @@ func _pose(at: Vector2, tex: Texture2D, region: Rect2, pivot: float, scale_by: f
 		giant.sample(Rect2(game.camera,game.view_size),tex,region,pose,dest)
 	if tag>=.59:
 		var id:=roundi((tag-.59)/.027)
-		if game.enemies[id].creature!="bandit":_warm_gore_source(tex)
+		if game.enemies[id].creature!="bandit" and not Skeletons.modular(game.enemies[id]):_warm_gore_source(tex)
 		enemy_poses[game.enemies[id]]=[pose*dest,tex,pose.affine_inverse(),region,dest.position]
 	if mask_only: return
 	if outdoor_shadow_layer!=null:
@@ -1020,6 +1022,7 @@ func _pose(at: Vector2, tex: Texture2D, region: Rect2, pivot: float, scale_by: f
 			if id>=0 and id<game.enemies.size():
 				var actor=game.enemies[id]
 				if actor.creature=="bandit" and actor.bandit_rig!=null:_cached_image_solar(actor.pos,actor.bandit_rig,0.,10.)
+				elif Skeletons.modular(actor) and actor.skeleton_rig!=null:_cached_image_solar(actor.pos,actor.skeleton_rig,0.,9.)
 				else:_cached_atlas_solar(actor.pos,tex,region,pose,dest.position,maxf(6.,actor.radius*.7))
 		elif tex==KNIGHT or tex==IRON:
 			_cached_atlas_solar(game.player,tex,region,pose,dest.position,10.)
@@ -1124,6 +1127,12 @@ func draw_raised_prop_sprite(texture:Texture2D,dest:Rect2,ground_y:float)->void:
 # Draw one registered full-normal prop. Pigment uses native nearest
 # sampling; the material pass packs normal, height and owner in RGBA8.
 func draw_solid_prop(prop:Dictionary,index:int) -> void:
+	if prop.has("fallen_warrior"):
+		if not fallen_warrior_textures.has(prop.id):fallen_warrior_textures[prop.id]=Skeletons.remains_texture(prop.fallen_warrior)
+		var tex:Texture2D=fallen_warrior_textures[prop.id]
+		var foot:Vector2=prop.position
+		draw_prop_sprite(tex,Rect2((foot-Vector2(Skeletons.Rig.ANCHOR)*2.).snapped(Vector2(2,2)),tex.get_size()*2.),-1)
+		return
 	if not DungeonProps.load_atlases(): return
 	var dest:=DungeonProps.dest(prop)
 	var source:=Rect2(DungeonProps.cell(prop))
@@ -1907,7 +1916,31 @@ func _draw_bandit(d)->void:
 		var top:Vector2=d.pos.snapped(Vector2(2,2))-Vector2(model.ANCHOR)*2.
 		draw_texture_rect(trail,Rect2(top,trail.get_size()*2.),false,Color(1,1,1,.55))
 
+func release_skeleton_masks(d)->void:
+	if d.skeleton_body!=null:masks.erase(d.skeleton_body.art)
+	bandit_mask_keys.erase(d)
+	enemy_poses.erase(d)
+
+func _draw_modular_skeleton(d)->void:
+	var aim:Vector2=EnemyTactics.movement_facing(d,game._enemy_target_point(d)-d.pos)
+	var model=Skeletons.render(d,game.clock,aim)
+	var cell:=Rect2(Vector2.ZERO,model.art.get_size())
+	_pose(d.pos+Vector2(0,2.*(cell.size.y-model.ANCHOR.y)),model.art,cell,model.ANCHOR.x,2.,1.,Color.WHITE,1.,0.,game.actor_tag(d),model.spec)
+	if mask_only or game.swing>0. or game.attack_pose_hold:
+		var origin:Vector2=bandit_probe_origin if bandit_probe_origin.is_finite() else game.player
+		var guarded:bool=game._skeleton_blocks(d,origin)
+		var body=Skeletons.render(d,game.clock,aim,true,guarded)
+		if bandit_mask_keys.get(d,[])!=[body.last,guarded] or not masks.has(body.art):
+			var bits:=BitMap.new()
+			bits.create_from_image_alpha(body.pixels,.13)
+			masks[body.art]=bits
+			bandit_mask_keys[d]=[body.last.duplicate(),guarded]
+		enemy_poses[d][1]=body.art
+
 func _draw_creature(d)->void:
+	if Skeletons.modular(d):
+		_draw_modular_skeleton(d)
+		return
 	if d.creature=="bandit":
 		_draw_bandit(d)
 		return

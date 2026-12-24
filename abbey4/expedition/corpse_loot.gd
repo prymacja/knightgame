@@ -6,6 +6,7 @@ const SHEET = preload("res://art/enemy_corpses.png")
 const CELL := Vector2i(96,64)
 const Inventory = preload("res://equipment_data.gd")
 const Bandits=preload("res://bandit_enemy.gd")
+const Skeletons=preload("res://skeleton_enemy.gd")
 const GEMS := ["amber","amethyst","ruby","emerald","diamond"]
 
 static func record(source:Dictionary, position:Vector2, axis:Vector2, seed_value:int, depth:int, legacy := false)->Dictionary:
@@ -29,6 +30,11 @@ static func record(source:Dictionary, position:Vector2, axis:Vector2, seed_value
 	rng.seed=hash(Vector4i(seed_value,depth,hash(source.id),0x6c6f6f74))
 	var loot:Dictionary=result.loot
 	if result.sprite=="skeleton":
+		if source.has("skeleton_seed") or source.has("skeleton_data"):
+			var bones:Dictionary=source.get("skeleton_data",{})
+			if bones.is_empty():bones=Skeletons.roll(int(source.skeleton_seed),int(source.get("skeleton_depth",depth)))
+			result.merge(Skeletons.loot_from(bones),true)
+			return result
 		loot.sword=1
 		loot.buckler=1
 		result.condition={"sword":rng.randf_range(.04,.32),"buckler":rng.randf_range(.04,.32)}

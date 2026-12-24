@@ -102,25 +102,28 @@ float actor_human_part(vec3 q,vec3 ray,vec3 center,vec3 radii) {
 }
 
 float actor_human(vec3 q,vec3 ray,vec4 form,int pose) {
-	int code=-pose-2;
+	bool skeletal=pose<=-14;
+	int code=-pose-(skeletal?14:2);
 	int stance=code%4;
 	int hand=code/4;
-	float h=max(54.,form.w);
+	float h=skeletal?max(8.,form.w):max(54.,form.w);
+	float slim=skeletal?.60:1.;
+	if(skeletal && h<20.) return actor_human_part(q,ray,vec3(0.,0.,h*.5),vec3(13.,12.,h*.5));
 	float lean=stance==2?4.:0.;
-	float seen=actor_human_part(q,ray,vec3(lean,0.,h*.60),vec3(7.5,10.,h*.23));
+	float seen=actor_human_part(q,ray,vec3(lean,0.,h*.60),vec3(7.5*slim,10.*slim,h*.23));
 	if(seen<=.001) return 0.;
 	seen=min(seen,actor_human_part(q,ray,vec3(lean+1.,0.,h*.89),vec3(6.,6.5,h*.115)));
 	if(seen<=.001) return 0.;
 	// The legs remain separate; there is no solid cylinder filling the gap.
 	float step=stance==1?4.:0.;
-	seen=min(seen,actor_human_part(q,ray,vec3(step,-5.,h*.22),vec3(4.5,3.8,h*.22)));
+	seen=min(seen,actor_human_part(q,ray,vec3(step,-5.,h*.22),vec3(4.5*slim,3.8*slim,h*.22)));
 	if(seen<=.001) return 0.;
-	seen=min(seen,actor_human_part(q,ray,vec3(-step,5.,h*.22),vec3(4.5,3.8,h*.22)));
+	seen=min(seen,actor_human_part(q,ray,vec3(-step,5.,h*.22),vec3(4.5*slim,3.8*slim,h*.22)));
 	if(seen<=.001) return 0.;
 	float arm=stance>=2?lean+4.:lean;
-	seen=min(seen,actor_human_part(q,ray,vec3(arm,-11.,h*.55),vec3(4.2,3.4,h*.17)));
+	seen=min(seen,actor_human_part(q,ray,vec3(arm,-11.,h*.55),vec3(4.2*slim,3.4*slim,h*.17)));
 	if(seen<=.001) return 0.;
-	seen=min(seen,actor_human_part(q,ray,vec3(arm,11.,h*.55),vec3(4.2,3.4,h*.17)));
+	seen=min(seen,actor_human_part(q,ray,vec3(arm,11.,h*.55),vec3(4.2*slim,3.4*slim,h*.17)));
 	if(seen<=.001) return 0.;
 	if(hand>0) {
 		float side=hand==2?1.:-1.;
