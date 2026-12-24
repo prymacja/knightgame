@@ -2,6 +2,10 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T16:52:36+01:00
+
+Optimized stationary surface-companion raw trail sampling only: reuse exact arc-length targets when the leader polyline, roster count and horse lead gap remain unchanged, while validity, mounted detour and pose checks still run every frame. Alternating full eight-member updates 507.80→128.24 ms (2,000 frames on foot) and 535.15→176.86 ms mounted. All 20 baseline A/B exact assertions, 14 target-cache regression checks, actual Surface Party 25/25 and Horse 70/70 passed. No moving speedup claimed, no visual or geometry changes, no larger batch-walk or background architecture implemented. Affected paths: abbey4/surface_party.gd, abbey4/tools/surface_party_target_cache_test.gd, documentation/world-travel-camp.md, documentation/update-log.md.
+
 ## 2026-12-24T16:51:43+01:00
 
 Updated the pre-existing corpse-loot audit to expect no C prompt at a lit Alert hearth. The dedicated dungeon camp audit verifies the positive Calm hint and the exact nearby-loot preference. Corpse-loot, Controls (37 checks), and action-hint headless regressions pass.

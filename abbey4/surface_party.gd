@@ -17,6 +17,11 @@ var renderers:Dictionary={}
 var cursor:=0
 var lead_gap:=0.
 var last_build_count:=0
+# Cache only the exact raw arc targets when the leader trail has not
+# changed. Mounted clearance, border validity and poses still run every
+# update. Moving frames continue using the original sampler directly.
+var standing_targets:=PackedVector2Array()
+var standing_gap:=-INF
 
 static func heading(direction:Vector2)->int:
 	return posmod(roundi(direction.angle()*8./TAU),8)
@@ -65,6 +70,7 @@ func _prepare(actor:Dictionary,key:Vector3i)->void:
 # arrival is near a world border. Subsequent points are actual leader feet.
 func reset(leader:Vector2,facing:Vector2,valid:Callable)->void:
 	history.clear()
+	standing_targets.clear()
 	history.append(leader)
 	var back:Vector2=-facing.normalized() if facing!=Vector2.ZERO else Vector2.UP
 	var best:=back
@@ -92,6 +98,13 @@ func _sample(distance:float)->Vector2:
 		if length>=distance and length>.001: return history[i-1].lerp(history[i],distance/length)
 		distance-=length
 	return history.back() if not history.is_empty() else Vector2.ZERO
+
+func _standing_targets()->PackedVector2Array:
+	if standing_targets.size()!=actors.size() or standing_gap!=lead_gap:
+		standing_targets.clear()
+		standing_gap=lead_gap
+		for i in actors.size():standing_targets.append(_sample(lead_gap+SPACING*(i+1)))
+	return standing_targets
 
 func set_party(records:Array,leader:Vector2,facing:Vector2,valid:Callable)->void:
 	if history.is_empty() or (actors.is_empty() and not history[0].is_equal_approx(leader)): reset(leader,facing,valid)
@@ -160,7 +173,9 @@ func advance(leader:Vector2,facing:Vector2,delta:float,valid:Callable)->void:
 	if history.is_empty() or history[0].distance_to(leader)>SPACING*3.:
 		reset(leader,facing,valid)
 	var leader_step:=history[0].distance_to(leader)
-	if not history[0].is_equal_approx(leader):
+	var trail_changes:=not history[0].is_equal_approx(leader)
+	if trail_changes:
+		if not standing_targets.is_empty():standing_targets.clear()
 		history.push_front(leader)
 		# Keep one point beyond the largest needed arc length. Small slow
 		# steps merge on straight segments, bounding even long slow walks.
@@ -175,9 +190,11 @@ func advance(leader:Vector2,facing:Vector2,delta:float,valid:Callable)->void:
 			if length>=HISTORY_LENGTH+lead_gap:
 				history.resize(i+1)
 				break
+	if not trail_changes:_standing_targets()
 	for i in actors.size():
 		var actor:Dictionary=actors[i]
-		var at:=_mounted_clear_target(_sample(lead_gap+SPACING*(i+1)),leader,facing,valid)
+		var raw_target:=_sample(lead_gap+SPACING*(i+1)) if trail_changes else standing_targets[i]
+		var at:=_mounted_clear_target(raw_target,leader,facing,valid)
 		# Interpolation is along real leader movement. At the irregular
 		# outer border a rounded cell can be invalid; retain valid feet.
 		if not valid.call(at): at=actor.position
