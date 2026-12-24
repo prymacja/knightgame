@@ -12,13 +12,15 @@ GRID=48
 ZMIN=-16
 COLS=16
 FRAMES={'penitent':104,'cantor':76,'dragon':92,'drake':66}
+DRAGON_TILES='--dragon-tiles' in sys.argv
+if DRAGON_TILES:FRAMES={k:FRAMES[k] for k in ['dragon','drake']}
 total=sum(FRAMES.values())
 atlas=np.zeros(((total+COLS-1)//COLS*GRID,COLS*GRID,4),np.uint8)
 meta={}
 frame_id=0
 for kind,count in FRAMES.items():
     data=(src/(kind+'.bin')).read_bytes(); offset=0
-    bounds=[]; projections=[]
+    bounds=[]; projections=[]; raw_tiles=[]
     stem='amphisbaena' if kind=='dragon' else kind+'_turn'
     tres=(ROOT/'abbey4/art'/f'{stem}.tres').read_text()
     boxes=[tuple(map(int,m)) for m in re.findall(r'Rect2i\((\d+), (\d+), (\d+), (\d+)\)',tres)]
@@ -44,6 +46,7 @@ for kind,count in FRAMES.items():
         # Preserve voids/gaps (between legs, beneath lifted feet, between
         # spread wings and the chest). Store actual surface voxels, no hull.
         tile=np.packbits(occupied,axis=2,bitorder='little')
+        raw_tiles.append(tile.tobytes())
         y,x=divmod(frame_id,COLS); atlas[y*GRID:(y+1)*GRID,x*GRID:(x+1)*GRID]=tile
         q=np.argwhere(occupied)
         low=q.min(axis=0);high=q.max(axis=0)+1
@@ -62,8 +65,12 @@ for kind,count in FRAMES.items():
     assert max(projections)<6. and float(np.median(projections))<1.,(kind,max(projections),np.median(projections))
     meta[kind]={'first':frame_id-count,'bounds':bounds,'max_projection_error_native_px':round(max(projections),2),'median_projection_error_native_px':round(float(np.median(projections)),2)}
     print(kind,'frames',count,'max/median projection error',meta[kind]['max_projection_error_native_px'],meta[kind]['median_projection_error_native_px'],flush=True)
+    if DRAGON_TILES:
+        (src/(kind+'_voxels.bin')).write_bytes(b''.join(raw_tiles))
+        (src/(kind+'_voxels.json')).write_text(json.dumps({'grid':GRID,'cell':CELL,'zmin':ZMIN,'count':count,**meta[kind]},separators=(',',':'))+'\n')
 # Runtime loads opaque byte data directly, never color-corrected or altered
 # by PNG import/alpha bleeding. File has fixed dimensions and byte order.
+if DRAGON_TILES:sys.exit(0)
 (src/'enemy_shadow_voxels.bin').write_bytes(atlas.tobytes())
 (src/'enemy_shadow_voxels.json').write_text(json.dumps({'grid':GRID,'cell':CELL,'zmin':ZMIN,'width':atlas.shape[1],'height':atlas.shape[0],'models':meta},separators=(',',':'))+'\n')
 print('Baked',frame_id,'poses, atlas',atlas.shape,flush=True)

@@ -6,6 +6,7 @@ workshop file plus the color, view-normal/gloss atlas and matching Godot resourc
 """
 import bpy as b, numpy as np, math, sys, struct, zlib
 PALETTE_ONLY="--palette-only" in sys.argv
+SHADOW_ONLY='--shadow-only' in sys.argv
 from mathutils import Vector, Matrix, Quaternion
 from pathlib import Path
 from math import sin,cos,pi,tau,sqrt
@@ -22,6 +23,7 @@ b.ops.wm.open_mainfile(filepath=str(SOURCE))
 original={o.name:o for o in b.data.objects if o.type=='MESH'}
 assert set(original)=={'Drake','Mask','Tail','PawL','PawR','ClawL','ClawR'}
 parts={}
+wing_folded={}
 def v(x):return Vector(x)
 def T(x):return Matrix.Translation(v(x))
 def R(axis,a):return Matrix.Rotation(a,4,axis)
@@ -75,6 +77,42 @@ for s,label in [(-1,'R'),(1,'L')]:
         split('Paw'+label,'Claws'+label+str(j),base+24,base+60,(s*.54,y,.09))
 for obj in original.values():b.data.objects.remove(obj,do_unlink=True)
 
+# Fold the actual arm/finger rods about their anatomical endpoints, while
+# membrane triangles follow the same endpoints into gathered folds. The
+# original geometry is retained in Basis; the fold is an editable shape key.
+for s,label in [(-1,'R'),(1,'L')]:
+    name='Wing'+label
+    ob,p,points,tri,swatch=parts[name]
+    def side(q):return v((s*q[0],q[1],q[2]))
+    root=side((.31,0,1.31)); wrist=side((1.05,-.21,2.47)); horn=side((1.08,-.32,2.77))
+    finger=[side(q) for q in [(.53,1.03,1.02),(1.22,1.48,1.15),(1.8,1.29,1.49),(2.21,.86,1.86),(2.35,.21,2.12)]]
+    folded_wrist=side((.52,-.10,2.37)); folded_horn=side((.52,-.17,2.66))
+    folded_finger=[side(q) for q in [(.49,.76,1.08),(.67,1.23,1.00),(.78,1.48,1.20),(.84,1.55,1.57),(.72,1.47,1.88)]]
+    def rod(start,a,z,new_a,new_z):
+        # Endpoint-preserving rotation; only the axial distance changes.
+        axis=(z-a).normalized(); rotation=(z-a).rotation_difference(new_z-new_a)
+        for i in range(start,start+12):
+            q=v(points[i])+p-a
+            along=q.dot(axis)
+            wing_folded[name][i]=tuple(new_a+rotation@(q+axis*along*((new_z-new_a).length/(z-a).length-1))-p)
+    wing_folded[name]=points.copy()
+    assert len(points)==99,(name,len(points))
+    rod(0,root,wrist,root,folded_wrist);rod(12,wrist,horn,folded_wrist,folded_horn)
+    last=root
+    for j,(f,nf) in enumerate(zip(finger,folded_finger)):
+        start=24+15*j
+        rod(start,wrist,f,folded_wrist,nf)
+        wing_folded[name][start+12:start+15]=[tuple(q-p) for q in [last,folded_wrist,nf]]
+        last=nf
+    ob.shape_key_add(name='Basis'); key=ob.shape_key_add(name='Gathered wing')
+    for i,co in enumerate(wing_folded[name]):key.data[i].co=co
+
+# Shared value for Blender editable timeline and both native bake layers.
+def fold_amount(clip,index):
+    t=index/(CLIPS[clip]-1)
+    if clip=='Strike':return 1-hump(.03,.34,.61,.94,t)
+    return 1.
+
 def segment(a,z,new_a,new_z):
     a,z,new_a,new_z=map(v,(a,z,new_a,new_z))
     length=(z-a).length;target=(new_z-new_a).length
@@ -116,8 +154,8 @@ def pose(clip,index):
         pivot=(s*.32,.02,1.34)
         # Wings flare during the telegraph, then fold back as the head snaps.
         # The visible finger bones and membranes move as one coordinated span.
-        wing_angle=s*(.11+.045*sin(phase+s*.25)*float(idle or walk)-.40*wind+.22*snap+.16*death)
-        wing_sweep=s*(.10*walk*sin(phase+s*.7)-.14*wind+.28*snap+1.25*death)
+        wing_angle=s*(.03+.02*sin(phase+s*.25)*float(idle or walk)-.26*wind+.07*snap+.12*death)
+        wing_sweep=s*(.025*walk*sin(phase+s*.7)-.08*wind+.08*snap+.25*death)
         frames['Wing'+label]=body@around(pivot,R('Z',wing_sweep)@R('Y',wing_angle)@R('X',-.08*wind+.12*snap))
         for j,y in enumerate([-.53,.39]):
             shoulder=v((s*.3,y,1.07))
@@ -140,14 +178,14 @@ def pose(clip,index):
     result={name:fall@mat@T(parts[name][1]) for name,mat in frames.items()}
     if death:
         # Keep the folded wings and body above the floor throughout the collapse.
-        low=min(float((np.array(mat,dtype=np.float32)[2,:3]@parts[name][2].T+mat[2][3]).min()) for name,mat in result.items())
+        low=min(float((np.array(mat,dtype=np.float32)[2,:3]@(wing_folded[name] if name in wing_folded else parts[name][2]).T+mat[2][3]).min()) for name,mat in result.items())
         result={name:T((0,0,.025-low))@mat for name,mat in result.items()}
     return result
 
 # Render using the same view conventions as the existing Godot baker:
 # E, SE, S, SW, W, NW, N, NE; ortho camera from south/elevated at 45°,
 # ground origin remains registered to native integer pixel coordinates.
-def render(pose_mats,heading):
+def render(pose_mats,heading,fold):
     angle=pi*.5-heading*tau/8
     rot=np.array(R('Z',angle),dtype=np.float32)[:3,:3]
     ss=2 # fixed coverage supersampling, native final pitch
@@ -162,6 +200,7 @@ def render(pose_mats,heading):
     key_dir=np.array([-.34,.83,.4],np.float32); key_dir/=np.linalg.norm(key_dir)
     for name,(ob,p,points,tri,swatch) in parts.items():
         m=np.array(pose_mats[name],dtype=np.float32)
+        points=points+(wing_folded[name]-points)*fold if name in wing_folded else points
         world=(points@m[:3,:3].T+m[:3,3])@rot.T
         sx=(PIVOT[0]+SCALE*world[:,0])*ss
         sy=(PIVOT[1]-SCALE*(world[:,1]+world[:,2]))*ss
@@ -238,21 +277,42 @@ def png(path,im):
 # Save editable, shared clip timeline on the divided original meshes.
 scene=b.context.scene; scene.render.fps=30
 scene.frame_start=1; scene.frame_end=sum(CLIPS.values())
-all_poses=[];markers=[]
+all_poses=[];markers=[];fold_values=[]
 for clip,count in CLIPS.items():
     markers.append((clip,len(all_poses),count))
     scene.timeline_markers.new(clip,frame=len(all_poses)+1)
     for i in range(count):
-        mats=pose(clip,i);all_poses.append(mats)
+        mats=pose(clip,i);all_poses.append(mats);fold_values.append(fold_amount(clip,i))
         frame=len(all_poses)
         for name,(ob,*_) in parts.items():
             ob.rotation_mode='QUATERNION'
             ob.matrix_world=mats[name]
+            if name in wing_folded:
+                key=ob.data.shape_keys.key_blocks['Gathered wing'];key.value=fold_values[-1];key.keyframe_insert(data_path='value',frame=frame,group=clip)
             for k in ('location','rotation_quaternion','scale'):ob.keyframe_insert(data_path=k,frame=frame,group=clip)
 scene.timeline_markers.new('Strike Contact',frame=1+CLIPS['Idle']+CLIPS['Walk']+16)
 scene.frame_set(1)
 b.context.preferences.filepaths.save_version=0
-if not PALETTE_ONLY:b.ops.wm.save_as_mainfile(filepath=str(WORK/'Drake Animated.blend'))
+if not PALETTE_ONLY and not SHADOW_ONLY:b.ops.wm.save_as_mainfile(filepath=str(WORK/'Drake Animated.blend'))
+if SHADOW_ONLY:
+    # The same exact geometry/morph as the native image rasterizer, in
+    # canonical east-facing world coordinates. 4-byte vertex count then
+    # float32 triples per pose, matching extract_enemy_shadow_geometry.gd.
+    output=Path(sys.argv[sys.argv.index('--shadow-only')+1])
+    with output.open('wb') as stream:
+        rot=np.array(R('Z',pi*.5),dtype=np.float32)[:3,:3]
+        for frame in range(sum(CLIPS[c] for c in ['Idle','Walk','Strike','Recoil'])):
+            scene.frame_set(frame+1)
+            pieces=[]
+            for name,(ob,p,points,tri,swatch) in parts.items():
+                mat=np.array(ob.matrix_world,dtype=np.float32)
+                points=points+(wing_folded[name]-points)*fold_values[frame] if name in wing_folded else points
+                world=(points@mat[:3,:3].T+mat[:3,3])@rot.T
+                world[:,1]*=-1
+                pieces.append(world[tri].reshape(-1,3)*32.)
+            vertices=np.concatenate(pieces).astype('<f4')
+            stream.write(struct.pack('<I',len(vertices)));stream.write(vertices.tobytes())
+    print('SHADOW STREAM',output,flush=True);sys.exit(0)
 # Evaluate Blender's saved keyframes for actual bake, not separate pose math.
 # The editor transforms reproduce the bake and make all parts editable.
 sheets=[np.zeros((4096,2048,4),np.uint8) for _ in range(3)]
@@ -263,7 +323,7 @@ for frame in range(len(all_poses)):
     scene.frame_set(frame+1)
     mats={name:ob.matrix_world.copy() for name,(ob,*_) in parts.items()}
     for heading in range(8):
-        col,spec,material_id,anchor=render(mats,heading)
+        col,spec,material_id,anchor=render(mats,heading,fold_values[frame])
         h,w,_=col.shape
         if cursor[0]+w+1>2048:cursor=[1,bottom+1]
         x,y=cursor

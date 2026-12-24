@@ -12,11 +12,17 @@ func _initialize()->void:
 	run.call_deferred()
 func run()->void:
 	var args=OS.get_cmdline_user_args()
-	if args.size()!=2:
+	if args.size()<2 or args.size()>3:
 		push_error("Pass archive assets directory and output directory")
 		quit(1)
 		return
-	for kind in ORDER:
+	var kinds:Array=["dragon"] if "--dragon-only" in args else ORDER.duplicate()
+	if "--skip-drake" in args or FileAccess.file_exists(args[1].path_join("drake.bin")):kinds.erase("drake")
+	if "drake" in kinds:
+		push_error("Drake has animated wing shape keys: create drake.bin with drake_animated.py --shadow-only and rerun, or use --skip-drake explicitly")
+		quit(1)
+		return
+	for kind in kinds:
 		var file=ProjectSettings.globalize_path(MODEL_ROOT+kind+"_animated.glb").simplify_path()
 		match kind:
 			"penitent": file=ProjectSettings.globalize_path(MODEL_ROOT+"penitent.glb").simplify_path()

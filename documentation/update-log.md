@@ -14,6 +14,12 @@ Created original native Wolf (grey, brown, black, white) and smaller short-haire
 
 Affected paths: asset_sources/canine, abbey4/art/{wolf,dog}*_turn*, abbey4/cynocephalus_art.gd, abbey4/tools/{canine_asset_test,cynocephalus_studio_test}.gd, documentation/{asset-pipeline,cynocephalus-studio}.md.
 
+## 2026-12-24T17:21:56+01:00
+
+Drake gathers its articulated wing fingers/membranes in a new editable morph during idle, walk and recoil, and flares progressively before the existing contact moment before folding during recovery. Amphisbaena tucks its wings with its original rig and preserves all sixteen source directions. Rebuilt native color/material/palette, integer pivots and contact masks, and exported exact matching per-pose 48x48 RGBA voxel tiles for shared registry integration; the old original models remain available. Projection checks dragon max/median 0.97/0.61, Drake 1.61/0.67 native pixels. Actual Dungeon Demo regression 248/248 headless and 344/344 Intel GL, including runtime pose/heading/shadow binding and color/material/alpha contact coverage; existing Drake atlas regression passed. The two-headed hinge is shared between the archived native renderer and geometry extractor. No attack mechanics, timing or creature scales changed.
+
+Affected paths: abbey4/art/{amphisbaena*,drake_turn*}, abbey4/tools/{bake_amphisbaena.gd,bake_enemy_masks.gd,dragon_wings_test.gd,extract_enemy_shadow_geometry.gd,shadow_archive_poses.gd}; asset_sources/workshop/{Drake Animated.blend,drake_animated.py,drake_export.py}, asset_sources/assets/drake_animated.glb, asset_sources/enemy_shadows/{bake_voxels.py,README.md}; documentation/{enemies.md,drake-assets.md,drake-native-preview.png}.
+
 ## 2026-12-24T17:18:44+01:00
 
 Prepared additive bestiary runtime integration on isolated gauntlet branch: native profiles, actual bite/gore contact phases, hopping toad locomotion, palette-aware detached Studio test actions, lazy visual spawner thumbnails, per-family shape bindings, deterministic save IDs and scalable audit coverage. Existing generation pools intentionally unchanged pending placement design; every new creature will be explicitly spawnable in both demos. Native asset and voxel imports, real render and combat checks follow before merge to main.

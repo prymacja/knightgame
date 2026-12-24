@@ -31,6 +31,21 @@ static func set_pose(actor: Node3D, kind: String, clip: String, i: int, angle: f
 				anim.play(clip)
 			anim.seek(i/16.,true)
 			anim.advance(0.)
+			# Apply the same ancestral wing hinge to sprite and 3D shadow
+			# extraction. Both membranes sweep alongside the sinuous spine.
+			var fold:=1.-smoothstep(.02,.33,progress)*(1.-smoothstep(.51,.91,progress)) if clip=="Bite" else 1.
+			var rig:Skeleton3D
+			if rig==null:
+				var rigs:=actor.find_children("*","Skeleton3D",true,false)
+				if not rigs.is_empty():rig=rigs[0]
+			if rig!=null:
+				for suffix in ["A","B"]:
+					var bone:=rig.find_bone("Wing."+suffix)
+					if bone<0:continue
+					var wing:=rig.get_bone_global_pose(bone)
+					var side:float=-1. if suffix=="A" else 1.
+					wing.basis=Basis(Vector3.BACK,.84*fold)*Basis(Vector3.UP,side*.73*fold)*wing.basis
+					rig.set_bone_global_pose(bone,wing)
 		"warden":
 			scale_by = Vector3(.96,1.,.97)
 			var defend := 1. if clip=="Guard" else 0.

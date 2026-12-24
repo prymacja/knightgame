@@ -5,7 +5,7 @@ The 2D game uses original animated 3D meshes, not a circular shadow proxy. The b
 Original sources:
 - Penitent: `asset_sources/assets/penitent.glb`, the exact current procedural `bake_penitent.gd` pose function.
 - Cantor, Amphisbaena: the original GLBs and procedural pose program from commit `4e08491`, under `abbey3d/assets/` and `abbey3d/workshop/poses.gd`. Skinning is evaluated directly from original per-vertex bone indices, weights, bind poses and animated skeleton transforms, even in a headless run.
-- Drake: `asset_sources/assets/drake_animated.glb`, exported from `asset_sources/workshop/Drake Animated.blend`, sampled at the existing 30 fps animation frame indices.
+- Drake: `asset_sources/workshop/Drake Animated.blend` and its reproducible `drake_animated.py` geometry, including the Gathered wing shape keys. The GLB is exported with those tracks; for shadow extraction use the direct native triangle stream so all shape-key morphs match the sprite rasterizer exactly.
 
 Rebuild (PowerShell from repo root; use actual installed Godot and Blender Python paths):
 ```powershell
@@ -13,12 +13,13 @@ $work = Join-Path $env:TEMP 'knightgame-shadow-source'
 New-Item -ItemType Directory -Force $work | Out-Null
 git archive --format=zip -o (Join-Path $work 'models.zip') 4e08491 abbey3d/assets/cantor.glb abbey3d/assets/amphisbaena.glb
 Expand-Archive (Join-Path $work 'models.zip') $work -Force
-godot --headless --path abbey4 --script res://tools/extract_enemy_shadow_geometry.gd -- "$work/abbey3d/assets" $work
+godot --headless --path abbey4 --script res://tools/extract_enemy_shadow_geometry.gd -- "$work/abbey3d/assets" $work --skip-drake
+blender -b --python asset_sources/workshop/drake_animated.py -- --shadow-only "$work/drake.bin"
 python asset_sources/enemy_shadows/bake_voxels.py -- $work
 godot --headless --path abbey4 --script res://tools/pack_enemy_shadow_voxels.gd -- $work
 ```
 
-NumPy is required (Blender's bundled Python works). The intermediate triangle streams and byte atlas stay in the temporary directory; the single `abbey4/art/enemy_shadow_voxels.res` is a lossless compressed native resource, with the per-frame transformed bounds and texture bytes. No texture importer can alter alpha or convert stored mask bytes. The bake checks all eight headings against registered sprite frame bounds (2,704 projections), with subpixel median error for each species. No model or sprite atlas is overwritten.
+NumPy is required (Blender's bundled Python works). The intermediate triangle streams and byte atlas stay in the temporary directory; the single `abbey4/art/enemy_shadow_voxels.res` is a lossless compressed native resource, with the per-frame transformed bounds and texture bytes. No texture importer can alter alpha or convert stored mask bytes. The bake checks all eight headings against registered sprite frame bounds (2,704 projections), with subpixel median error for each species. No model or sprite atlas is overwritten. For a scoped dragon update, extract the archive rig with `--dragon-only`, extract the Drake with the Blender command above, and run `bake_voxels.py -- $work --dragon-tiles` to emit separate `dragon_voxels.bin`, `drake_voxels.bin` and JSON metadata. Each tile is 48x48 RGBA8 row-major, 9216 bytes, in original pose order; the JSON `first` is subset-relative, so use the existing global atlas offsets during merging. The two-headed hinge is shared between `tools/bake_amphisbaena.gd` and `tools/extract_enemy_shadow_geometry.gd`.
 
 Runtime: `painting.enemy_shadow_pose` selects the exact existing sprite frame and discrete heading. `abbey.gd` binds it to the same material receiver slot with the snapped ground anchor. The shader traces the finite source-to-receiver ray through transformed 3D columns, using a conservative triangle-sampled surface voxel approximation at two native texels. Each column covers the entire traversed height interval; legs and wings therefore do not become an artificial solid hull. No new 3D viewport or light is created. The existing physical light sources and wall/prop occlusion remain in charge.
 
