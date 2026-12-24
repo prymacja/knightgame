@@ -302,6 +302,10 @@ func _test()->void:
 	if not opened:print("Camp entry guard: near=",stage.camp_nearby()," calm=",stage.is_calm()," lit=",stage.floor_state.fire," paused=",stage.paused," suspended=",demo.suspended," loading=",demo.loading_floor," distance=",stage.player.distance_to(stage._fire_position())," instantiated=",is_instance_valid(demo.surface_camp)," transitioning=",demo.surface_camp.transitioning if is_instance_valid(demo.surface_camp) else false)
 	check(opened,"Actual lit dungeon camp starts with cooking follower")
 	if not opened:quit(failures+1);return
+	await process_frame
+	var live_camp=demo.surface_camp
+	var skill_frame:Control=live_camp.follower_overlay.find_child("FollowerSkills",true,false)
+	check(live_camp.follower_tab=="Skills" and live_camp.follower_cards.size()==Roster.living(demo.run.followers).size() and is_instance_valid(skill_frame) and skill_frame.get_global_rect().position.y>=live_camp.size.y*.105 and not skill_frame.get_global_rect().intersects(live_camp.menu.get_child(0).get_global_rect()),"Live dungeon follower portrait skills sidebar opens alongside anchor/player actions")
 	var cooking_bounds:=Rect2(stage._fire_position()+Vector2(Cook.LEFT_FOOT.x-2,Cook.APEX.y-2)*2.,Vector2(Cook.RIGHT_FOOT.x-Cook.LEFT_FOOT.x+4,Cook.FRONT_DEPTH-Cook.APEX.y+4)*2.)
 	check(Rect2(stage.camera,stage.view_size).encloses(cooking_bounds),"Cooking close-up fits the complete compact tripod from apex to feet")
 	await _capture("cauldron-dungeon-menu.png")

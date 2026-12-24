@@ -7,6 +7,14 @@ const Hair=preload("res://long_hair_art.gd")
 const Heraldry=preload("res://heraldry.gd")
 const Gear=preload("res://equipment_data.gd")
 const MAX_PARTY:=8
+const NEUTRAL_AFFINITY:=.5
+const AFFINITY_LABELS:=["Hates you","Dislikes you","Neutral","Likes you","Loves you"]
+static func affinity_of(record:Dictionary)->float:
+	var raw:Variant=record.get("affinity",NEUTRAL_AFFINITY)
+	if not (raw is float or raw is int) or not is_finite(float(raw)):return NEUTRAL_AFFINITY
+	return clampf(float(raw),0.,1.)
+static func affinity_label(value:float)->String:
+	return AFFINITY_LABELS[clampi(roundi(value*4.),0,4)]
 const ROLES:=["knight","woman","elder","priest","monk","nun"]
 const CATALOG_PATH:="res://data/character_creator.json"
 const NAME_POOL_PATH:="res://data/hire_names.json"
@@ -154,6 +162,7 @@ static func recruit(run:Dictionary,offer:Dictionary)->Dictionary:
 	run.follower_serial=serial+1
 	var record:=offer.duplicate(true)
 	record.skills=skills_of(offer)
+	record.affinity=NEUTRAL_AFFINITY
 	record.id="follower-%d"%serial
 	records.append(record)
 	return record

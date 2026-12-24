@@ -59,6 +59,20 @@ func player_grid_ok(camp,expected:Array)->bool:
 		var expected_pos:=origin+Vector2((i%3)*(dimensions.x+8),floori(i/3.)*(dimensions.y+8))
 		if slot.text!=expected[i] or slot.size!=dimensions or slot.position.distance_to(expected_pos)>.5:return false
 	return true
+func press_skill(camp,owner:String,action:String)->bool:
+	var target:Button=camp.follower_skill_buttons.get(owner,{}).get(action)
+	if not is_instance_valid(target) or target.disabled:return false
+	camp.follower_scroll.ensure_control_visible(target)
+	await frames(3)
+	click(target.get_global_rect().get_center())
+	return true
+func press_heal(camp,id:String)->bool:
+	var target:Button=camp.heal_cards.get(id)
+	if not is_instance_valid(target) or target.disabled:return false
+	camp.heal_scroll.ensure_control_visible(target)
+	await frames(3)
+	click(target.get_global_rect().get_center())
+	return true
 func press(node:Node,words:String)->bool:
 	var target:=button(node,words)
 	if not is_instance_valid(target) or target.disabled:return false
@@ -123,10 +137,12 @@ func run()->void:
 	var woman:Dictionary=offers.filter(func(record):return record.role=="woman")[0]
 	woman.skills=["Cooking","Healing","Mending","Bard"]
 	woman.hp=40.
-	Roster.recruit(demo.run,woman)
+	var woman_id:String=Roster.recruit(demo.run,woman).id
 	var priest:Dictionary=offers.filter(func(record):return record.role=="priest")[0]
 	priest.skills=["Healing"]
-	Roster.recruit(demo.run,priest)
+	var priest_id:String=Roster.recruit(demo.run,priest).id
+	check(demo.run.followers.all(func(record):return record.affinity==.5) and Roster.affinity_of({})==.5,"Recruitment and old save fallback use neutral affinity")
+	check([0.,.25,.5,.75,1.].map(Roster.affinity_label)==["Hates you","Dislikes you","Neutral","Likes you","Loves you"],"The five affinity descriptions map exactly to the five marks")
 	demo._start_surface_camp()
 	var camp=demo.surface_camp
 	check(is_instance_valid(camp) and await settled(camp),"Actual world camp enters and renders")
@@ -137,6 +153,7 @@ func run()->void:
 	var default_panel:Control=camp.follower_overlay.find_child("FollowerSkills",true,false)
 	check(camp.menu.visible and is_instance_valid(default_panel) and default_panel.is_visible_in_tree() and not panel_rect.intersects(default_panel.get_global_rect()),"Eligible followers automatically display left skills alongside the clear normal action panel")
 	check(player_grid_ok(camp,["Leave","Sleep","Pray","Sharpen","Eat","Cook","Craft"]) and not is_instance_valid(button(camp.menu,"Follower actions")),"Seven concurrently available actions use uniform three-column grid with a single left-aligned overflow action, no follower toggle")
+	check(camp.follower_tab=="Skills" and camp.follower_cards.size()==2 and camp.follower_cards[woman_id].caption.text==Roster.label(demo.run.followers[0]) and camp.follower_cards[woman_id].portrait.texture!=null and camp.follower_skill_buttons[woman_id].has("mend") and not camp.follower_skill_buttons[priest_id].has("mend") and camp.follower_cards.values().all(func(card):return card.size.y<=210. and card.get_global_rect().encloses(card.caption.get_global_rect())) ,"Each exact roster portrait and name has only its own usable skills")
 	await shot("camp-actions-clean")
 	check(press(camp,"Sleep") and not camp.transitioning and camp.message.text=="You're not tired yet","Daytime refusal is local, with no blackout or clock jump")
 	await frames()
@@ -216,14 +233,14 @@ func run()->void:
 	camp.refresh_dungeon_buttons()
 	await frames(3)
 	check(not camp.dungeon_buttons.cook.visible and not camp.dungeon_buttons.sharpen.visible and player_grid_ok(camp,["Leave","Sleep","Pray","Eat","Craft"]),"Unavailable player Cook/Sharpen vanish and the remaining grid packs left")
-	check(press(camp.follower_overlay,"Cook") and is_instance_valid(camp.follower_picker),"Overnight Cook remains separately active with female follower but no raw meat")
+	check(await press_skill(camp,woman_id,"follower_cook") and is_instance_valid(camp.follower_picker),"Overnight Cook remains separately active with female follower but no raw meat")
 	tap(KEY_ESCAPE)
 	await frames(3)
 	check(not is_instance_valid(camp.follower_picker) and camp.follower_heading=="Follower actions" and camp.follow_actions.follower_cook.is_empty(),"Escape from follower item picker returns to follower menu without assignment")
 	check(not is_instance_valid(button(camp.menu,"Follower actions")) and is_instance_valid(camp.follower_overlay),"Follower skills stay visible without a redundant player-menu toggle")
 	await frames(3)
 	var gear_before:Dictionary=Store.export_inventory(demo.inventory).duplicate(true)
-	check(press(camp.follower_overlay,"Cook") and is_instance_valid(camp.follower_picker),"Female follower meal selection opens flattened right-side inventory")
+	check(await press_skill(camp,woman_id,"follower_cook") and is_instance_valid(camp.follower_picker),"Female follower meal selection opens flattened right-side inventory")
 	await frames(3)
 	var skills_panel:Control=camp.follower_overlay.find_child("FollowerSkills",true,false)
 	var flat=camp.follower_picker
@@ -256,14 +273,14 @@ func run()->void:
 	tap(KEY_E)
 	await frames()
 	check(not is_instance_valid(camp.follower_picker) and camp.follower_heading=="Follower actions" and not flow.equipment.visible,"Inventory key closes only the flattened chooser")
-	check(press(camp.follower_overlay,"Cook") and is_instance_valid(camp.follower_picker),"Reopen right-side chooser while left skills remain")
+	check(await press_skill(camp,woman_id,"follower_cook") and is_instance_valid(camp.follower_picker),"Reopen right-side chooser while left skills remain")
 	await frames()
 	check(pick(camp.follower_picker,"food") and camp.follow_actions.follower_cook==["food"] and demo.run.food==3,"Meal only scheduled, food untouched before sleep")
 	await frames(4)
 	demo.inventory.move_to("pendant_rope_ruby","accessories",0)
 	demo.inventory.add_gear_copy("chestplate",1,.45)
 	var spare:String=demo.inventory.gear_reserves.keys()[0]
-	check(press(camp,"Mend") and is_instance_valid(camp.follower_picker),"Mending opens flattened damage-item selector")
+	check(await press_skill(camp,woman_id,"mend") and is_instance_valid(camp.follower_picker),"Mending opens flattened damage-item selector")
 	await frames(3)
 	flat=camp.follower_picker
 	check(flat.grid_cells.any(func(cell):return cell.item_id=="pendant_rope_ruby" and cell.destination=="accessories") and flat.grid_cells.any(func(cell):return cell.item_id==spare and cell.condition_fraction==.45 and cell.item_id in flat.selection_ids) and flat.grid_cells.any(func(cell):return cell.item_id=="chestplate" and cell.destination=="chest" and cell.condition_fraction==.2),"The flat inventory includes accessories, equipped layers, and distinct physical spares with exact condition")
@@ -271,28 +288,62 @@ func run()->void:
 	await shot("camp-follower-flat-mend")
 	check(pick(flat,"chestplate") and camp.follow_actions.mend==["chestplate"] and demo.inventory.condition_of("chestplate")==.2,"Mend selected but not repaired before sleep")
 	await frames(4)
-	check(press(camp,"Heal"),"Healing opens party target menu")
+	check(await press_skill(camp,woman_id,"heal"),"Healing opens the specific follower's party target menu")
 	await frames(4)
 	check(camp.follower_right.find_children("*","Label",true,false).any(func(label):return label.text=="Choose person to Heal"),"Heal party selector has the requested person heading")
-	await shot("camp-follower-heal")
+	check(camp.heal_cards.size()==3 and camp.heal_cards.player.portrait.texture!=null and camp.heal_cards[woman_id].portrait.texture!=null and camp.heal_cards[priest_id].caption.text==Roster.label(demo.run.followers[1]) and camp.heal_cards.values().all(func(card):return card.size.y<=210. and card.get_global_rect().encloses(card.caption.get_global_rect())),"Heal shows thumbnails and names of the player and both living followers")
+	var healthy_card:Button=camp.heal_cards[priest_id]
+	check(healthy_card.disabled and healthy_card.modulate.r<.8 and not camp.heal_cards[woman_id].disabled and not camp.heal_cards.player.disabled,"Fully healthy follower remains dim and unselectable, wounded follower and player selectable")
+	hover(healthy_card.get_global_rect().get_center())
+	await frames(3)
+	check(camp.follower_hover_tooltip.visible and camp.follower_hover_label.text=="Fully healthy","Actual hover on disabled full-health follower shows the exact two-word tooltip")
+	click(healthy_card.get_global_rect().get_center())
+	check(camp.follow_actions.heal.is_empty() and demo.inventory.material_count("bandage")==1 and demo.inventory.material_count("ointment")==1,"Clicking a fully healthy follower cannot assign care or consume medicine")
+	await shot("camp-follower-heal",healthy_card.get_global_rect().get_center())
 	tap(KEY_ESCAPE)
 	await frames()
 	check(camp.follower_heading=="Follower actions" and camp.follow_actions.heal.is_empty() and not camp.transitioning,"Escape from Heal target submenu returns to follower options")
-	check(press(camp,"Heal"),"Reopen party target submenu")
+	check(await press_skill(camp,woman_id,"heal"),"Reopen the woman's party target submenu")
 	await frames()
-	check(press(camp,str(demo.run.profile.name)),"Heal player")
+	check(await press_heal(camp,"player") and camp.follow_assignments.heal.get(woman_id)=="player","Woman assigns her Healing skill to the player")
 	await frames(4)
-	check(press(camp,Roster.label(demo.run.followers[0])) and camp.follow_actions.heal.size()==2,"Two healers can select two targets including themselves")
+	check(await press_skill(camp,priest_id,"heal"),"Second healer opens his own recipient chooser")
+	await frames(3)
+	check(camp.heal_cards.player.disabled and camp.follow_assignments.heal.get(woman_id)=="player","One target cannot be assigned twice by different healers")
+	check(await press_heal(camp,woman_id) and camp.follow_actions.heal==["player",woman_id] and camp.follow_assignments.heal.get(priest_id)==woman_id,"Second healer assigns the wounded woman independently")
+	await frames(3)
+	check(await press_skill(camp,priest_id,"heal") and camp.follow_assignments.heal.size()==1 and camp.follow_assignments.heal.get(woman_id)=="player","Toggling the priest's assigned skill removes only his recipient")
+	await frames(3)
+	check(await press_skill(camp,priest_id,"heal"),"Reopen second healer after cancelling only his skill")
+	await frames(3)
+	check(await press_heal(camp,woman_id) and camp.follow_actions.heal.size()==2,"Restore second assigned recipient")
 	await frames(3)
 	check(press(camp,"Back"),"Heal menu returns to follower actions")
 	await frames(4)
-	check(press(camp,"Sing and play"),"Music request toggled")
+	check(await press_skill(camp,woman_id,"sing"),"Music request toggled")
 	await frames(4)
-	check(press(camp,"Confess"),"Priest request toggled as future stub")
+	check(await press_skill(camp,priest_id,"confess"),"Priest request toggled as future stub")
 	await frames(4)
 	await shot("camp-follower-actions")
-	check(camp.menu.visible and is_instance_valid(camp.follower_overlay) and camp.follower_overlay.find_child("follower_cook",true,false).button_pressed,"The assigned skill stays highlighted while ordinary camp actions remain available")
+	check(camp.menu.visible and is_instance_valid(camp.follower_overlay) and camp.follower_skill_buttons[woman_id].follower_cook.button_pressed,"The assigned skill stays highlighted while ordinary camp actions remain available")
 	await frames(3)
+	var tabs_position:Vector2=button(camp.follower_overlay,"Skills").get_global_rect().position
+	check(press(camp.follower_overlay,"Affinity"),"Affinity tab opens beside existing camp controls")
+	await frames(3)
+	check(button(camp.follower_overlay,"Skills").get_global_rect().position.is_equal_approx(tabs_position),"Skills/Affinity tabs remain anchored at the same top-left point when switching")
+	check(camp.follower_tab=="Affinity" and camp.follower_cards.size()==2 and camp.follower_cards.values().all(func(card):return card.meter.value==.5 and card.meter.position_at(.5).is_equal_approx(card.meter.track_rect().get_center())),"Both affinity cards show midpoint neutral markers on their tracks")
+	var affinity_meter:Control=camp.follower_cards[woman_id].meter
+	hover(affinity_meter.get_global_rect().get_center())
+	await frames(3)
+	check(camp.follower_hover_tooltip.visible and camp.follower_hover_label.text=="Neutral","Actual affinity hover reports Neutral with no invented effect")
+	await shot("camp-follower-affinity",affinity_meter.get_global_rect().get_center())
+	check(press(camp.follower_overlay,"Skills"),"Skills tab returns without a redundant action button")
+	await frames(3)
+	check(camp.follower_skill_buttons[woman_id].follower_cook.button_pressed and camp.follower_skill_buttons[priest_id].heal.button_pressed and camp.follow_actions.heal.size()==2,"Changing tabs retains each selected skill and recipient")
+	var prior_hp:float=demo.run.followers[1].hp
+	demo.run.followers[1].hp=0.
+	check(camp.validated_follow_actions().heal==["player"] and not camp.validated_follow_actions().confess and demo._camp_heal_plan().keys()==["player"],"Overnight plan revalidates the exact living skill owner rather than reassignment by spare capacity")
+	demo.run.followers[1].hp=prior_hp
 	demo.run.minutes=21.*60.
 	demo.run.hp=60
 	demo.run.stamina=70.
@@ -306,7 +357,7 @@ func run()->void:
 	check(saved.minutes==wake and saved.hp==100 and saved.stamina==100.,"Exact recovery wake time and restored physiology persisted")
 	check(saved.food==2 and saved.last_meal==wake and saved.last_camp_effects.meal_fraction==1./3.,"Overnight meal consumed and split fraction persisted")
 	check(demo.inventory.condition_of("chestplate")==1. and demo.inventory.condition_of(spare)==.45 and demo.inventory.material_count("bandage")==0 and demo.inventory.material_count("ointment")==0 and saved.followers[0].hp>40.,"Selected mending and healer supplies committed")
-	check(saved.last_camp_effects.sing and saved.last_camp_effects.confess,"Future morale and confession stubs recorded without invented effect")
+	check(saved.last_camp_effects.sing and saved.last_camp_effects.confess and saved.followers.all(func(record):return record.affinity==.5),"Future morale/confession stubs leave saved affinity neutral without invented effect")
 	var old_map:Vector2=demo.stage.player
 	demo._start_surface_camp()
 	camp=demo.surface_camp
@@ -319,7 +370,7 @@ func run()->void:
 	var overflow:String=demo.inventory.gear_reserves.keys().back()
 	check(is_instance_valid(camp.follower_overlay),"Left skills appear by default after reopening camp with a full inventory")
 	await frames()
-	check(press(camp,"Mend") and is_instance_valid(camp.follower_picker),"Open large flat inventory")
+	check(await press_skill(camp,woman_id,"mend") and is_instance_valid(camp.follower_picker),"Open large flat inventory")
 	await frames(5)
 	flat=camp.follower_picker
 	check(flat.grid_cells.size()>80 and flat.scroll.get_v_scroll_bar().max_value>flat.scroll.size.y,"Additional rows remain in the scrollable single grid")
@@ -339,10 +390,34 @@ func run()->void:
 	camp=demo.surface_camp
 	check(await settled(camp) and camp.party_layers.size()==8 and is_instance_valid(camp.follower_overlay),"Full eight-person following enters with the default skills sidebar")
 	await frames(3)
+	check(camp.follower_cards.size()==8 and camp.follower_scroll.get_v_scroll_bar().max_value>camp.follower_scroll.size.y and camp.follower_tab=="Skills","Full party including combat-only knights appears in the scrollable default Skills tab")
+	check(camp.follower_cards.values().all(func(card):return card.get_global_rect().encloses(card.caption.get_global_rect())),"Long knight cognomens remain inside their actual Skills portrait windows")
 	await shot("camp-follower-full-party")
+	check(press(camp.follower_overlay,"Affinity"),"Full party can switch to Affinity")
+	await frames(3)
+	check(camp.follower_cards.size()==8 and camp.follower_cards.values().all(func(card):return card.meter.value==.5 and card.portrait.texture!=null and card.caption.text!=""),"All eight actual portraits and names have separate neutral affinity meters")
+	check(camp.follower_cards.values().all(func(card):return card.get_global_rect().encloses(card.caption.get_global_rect()) and card.get_global_rect().encloses(card.meter.get_global_rect())),"Even long knight cognomens and their meters remain inside each portrait card")
+	await shot("camp-follower-full-party-affinity")
+	check(press(camp.follower_overlay,"Skills"),"Return to full-party Skills default layout")
+	await frames(3)
 	check(not is_instance_valid(button(camp.menu,"Follower actions")) and camp.party_layers.size()==8 and camp.menu.visible,"Full-party sidebar needs no redundant action button")
 	await frames(3)
 	check(is_instance_valid(camp.follower_overlay) and camp.party_layers.size()==8,"Full-party skills list remains visible without changing actors")
+	var cooks:Array=demo.run.followers.filter(func(record):return Rules.follower_can(record,"follower_cook"))
+	check(cooks.size()>=2,"Full-party test includes two independently eligible cooks")
+	if cooks.size()>=2:
+		var cook_one:String=cooks[0].id
+		var cook_two:String=cooks[1].id
+		check(await press_skill(camp,cook_one,"follower_cook") and is_instance_valid(camp.follower_picker),"First cook opens personal meal selector after scrolling")
+		await frames(3)
+		check(pick(camp.follower_picker,"food") and camp.follow_assignments.follower_cook.get(cook_one)=="food","First cook reserves one ration without spending it")
+		await frames(4)
+		check(await press_skill(camp,cook_two,"follower_cook") and is_instance_valid(camp.follower_picker),"Second cook opens independent selector from lower roster row")
+		await frames(3)
+		check(pick(camp.follower_picker,"food") and camp.follow_actions.follower_cook==["food","food"] and demo.run.food==2,"Two cooks independently reserve the two available rations")
+		await frames(4)
+		check(await press_skill(camp,cook_one,"follower_cook") and camp.follow_actions.follower_cook==["food"] and camp.follow_assignments.follower_cook.has(cook_two),"Cancelling first cook cannot clear second cook's task")
+		await frames(3)
 	camp.request_exit()
 	check(await settled(camp) and not is_instance_valid(demo.surface_camp),"Full-party camp exits normally")
 	Bindings.load_saved(original_bindings)

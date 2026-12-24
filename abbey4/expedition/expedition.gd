@@ -480,10 +480,11 @@ func _camp_heal_plan()->Dictionary:
 	var result:Dictionary={}
 	if not is_instance_valid(surface_camp):return result
 	var valid_ids:Array=["player"]
-	for record:Dictionary in Roster.living(run.get("followers",[])): valid_ids.append(record.id)
+	for record:Dictionary in Roster.living(run.get("followers",[])):
+		if float(record.hp)<100.:valid_ids.append(record.id)
 	var salve:=inventory.material_count("ointment")
 	var bandages:=inventory.material_count("bandage")
-	for id:String in surface_camp.follow_actions.heal:
+	for id:String in surface_camp.validated_follow_actions().heal:
 		if result.size()>=CampRules.follower_capacity(run,"heal"):break
 		if id not in valid_ids or result.has(id):continue
 		var material:="ointment" if salve>0 else ("bandage" if bandages>0 else "")
@@ -500,7 +501,7 @@ func camp_sleep_plan()->Dictionary:
 	return CampRules.sleep_plan(float(run.minutes),health,stamina,float(run.last_rest),rate)
 
 func _commit_follower_rest(wake:float)->void:
-	var tasks:Dictionary=surface_camp.follow_actions
+	var tasks:Dictionary=surface_camp.validated_follow_actions()
 	var care:=_camp_heal_plan()
 	var meal_count:=0
 	for id:String in tasks.follower_cook:

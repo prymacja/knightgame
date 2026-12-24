@@ -82,20 +82,20 @@ static func recipes(inventory,run:Dictionary)->Array[Dictionary]:
 			result.append({"id":"ointment","label":"Herbal Ointment — "+str(Gear.item_info(id).label),"inputs":[id]})
 	return result
 
+static func follower_can(follower:Dictionary,action:String)->bool:
+	if float(follower.get("hp",0.))<=0.:return false
+	var female:=Roster.female_name_role(str(follower.role),follower.look)
+	var skill:=Roster.skills_of(follower)
+	match action:
+		"follower_cook":return female
+		"mend":return "Mending" in skill
+		"heal":return "Healing" in skill
+		"sing":return "Music" in skill
+		"confess":return follower.role=="priest"
+	return false
+
 static func follower_capacity(run:Dictionary,action:String)->int:
 	var count_value:=0
 	for follower:Dictionary in Roster.living(run.get("followers",[])):
-		var female:=Roster.female_name_role(str(follower.role),follower.look)
-		var skill:=Roster.skills_of(follower)
-		match action:
-			"follower_cook":
-				if female: count_value+=1
-			"mend":
-				if "Mending" in skill:count_value+=1
-			"heal":
-				if "Healing" in skill:count_value+=1
-			"sing":
-				if "Music" in skill:count_value+=1
-			"confess":
-				if follower.role=="priest":count_value+=1
+		if follower_can(follower,action):count_value+=1
 	return count_value

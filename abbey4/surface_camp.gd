@@ -19,6 +19,7 @@ const CampRules=preload("res://expedition/camp_rules.gd")
 const Roster=preload("res://expedition/follower_roster.gd")
 const EquipmentView=preload("res://equipment.gd")
 const FollowerInventory=preload("res://camp_follower_inventory.gd")
+const FollowerCard=preload("res://camp_follower_card.gd")
 const MenuTheme=preload("res://menu_theme.gd")
 # Preserve the audited 176x99 native seating layout exactly, but widen
 # the camera to a 16:9 clearing so the full silhouettes finish above the
@@ -92,6 +93,24 @@ var follower_heading:=""
 var follower_picker:FollowerInventory
 var follower_right:PanelContainer
 var follower_picker_action:=""
+var follower_picker_owner:=""
+var follower_tab:="Skills"
+var follower_scroll:ScrollContainer
+var follower_scroll_offsets:Dictionary={"Skills":0,"Affinity":0}
+var follower_skill_buttons:Dictionary={}
+var follower_cards:Dictionary={}
+var heal_cards:Dictionary={}
+var heal_scroll:ScrollContainer
+var follower_portraits:Dictionary={}
+var follower_painter:SurfaceParty
+var follower_hover_targets:Dictionary={}
+var follower_hover_tooltip:PanelContainer
+var follower_hover_label:Label
+var follower_pointer:=Vector2.ZERO
+# Follow assignments are ordered per action and owned by the exact actor.
+# Retain the existing aggregate overnight transaction format, but no one
+# actor can fill another's capacity or clear another's chosen work.
+var follow_assignments:Dictionary={"follower_cook":{},"mend":{},"heal":{},"sing":{},"confess":{}}
 var follow_actions:Dictionary={"follower_cook":[],"mend":[],"heal":[],"sing":false,"confess":false}
 var praying:=false
 var player_actions_grid:GridContainer
@@ -405,16 +424,22 @@ func refresh_dungeon_buttons() -> void:
 	dungeon_buttons.craft.disabled=not craft_available
 
 func _has_follower_skills()->bool:
-	if dungeon_host==null:return false
-	for action:String in follow_actions:
-		if CampRules.follower_capacity(dungeon_host.run,action)>0:return true
-	return false
+	return dungeon_host!=null and not Roster.living(dungeon_host.run.get("followers",[])).is_empty()
 
 func _show_normal_camp_menu()->void:
 	menu.show()
 	if _has_follower_skills():_show_follower_actions()
 
 func _hide_follower_panel()->void:
+	if is_instance_valid(follower_scroll):follower_scroll_offsets[follower_tab]=follower_scroll.scroll_vertical
+	follower_scroll=null
+	follower_skill_buttons.clear()
+	follower_cards.clear()
+	heal_cards.clear()
+	heal_scroll=null
+	follower_hover_targets.clear()
+	follower_hover_tooltip=null
+	follower_hover_label=null
 	if is_instance_valid(follower_overlay):
 		follower_overlay.hide()
 		follower_overlay.queue_free()
@@ -422,6 +447,7 @@ func _hide_follower_panel()->void:
 	follower_picker=null
 	follower_right=null
 	follower_picker_action=""
+	follower_picker_owner=""
 	follower_heading=""
 	if is_instance_valid(menu):
 		menu.process_mode=Node.PROCESS_MODE_INHERIT
@@ -492,9 +518,6 @@ func request_action(action:String)->void:
 	else:_open_picker(action,eligible)
 
 func _open_picker(action:String,eligible:Array)->void:
-	if action in ["follower_cook","mend"]:
-		_open_follower_picker(action,eligible)
-		return
 	if is_instance_valid(picker):return
 	_hide_follower_panel()
 	picker_action=action
@@ -520,9 +543,31 @@ func _picked(id:String)->void:
 func has_inventory_picker()->bool:
 	return is_instance_valid(picker) or is_instance_valid(follower_picker)
 
-func _open_follower_picker(action:String,eligible:Array)->void:
+func _follower_record(id:String)->Dictionary:
+	for record:Dictionary in Roster.living(dungeon_host.run.get("followers",[])):
+		if record.id==id:return record
+	return {}
+
+func validated_follow_actions()->Dictionary:
+	var tasks:Dictionary={"follower_cook":[],"mend":[],"heal":[],"sing":false,"confess":false}
+	for action:String in follow_assignments:
+		for owner:String in follow_assignments[action]:
+			if not _can_assign(owner,action):continue
+			if tasks[action] is Array:tasks[action].append(follow_assignments[action][owner])
+			else:tasks[action]=true
+	return tasks
+
+func _sync_follower_tasks()->void:
+	follow_actions=validated_follow_actions()
+
+func _can_assign(owner:String,action:String)->bool:
+	var record:=_follower_record(owner)
+	return not record.is_empty() and CampRules.follower_can(record,action)
+
+func _open_follower_picker(action:String,eligible:Array,owner:String)->void:
 	_show_follower_actions()
 	follower_picker_action=action
+	follower_picker_owner=owner
 	follower_picker=FollowerInventory.new()
 	_attach_follower_right(follower_picker)
 	follower_picker.closed.connect(_show_follower_actions)
@@ -531,15 +576,11 @@ func _open_follower_picker(action:String,eligible:Array)->void:
 
 func _picked_follower(id:String)->void:
 	var action:=follower_picker_action
-	if action not in ["follower_cook","mend"]:return
-	var capacity:=CampRules.follower_capacity(dungeon_host.run,action)
-	if follow_actions[action].size()>=capacity or id not in _follower_eligible(action):return
-	follow_actions[action].append(id)
-	var eligible:=_follower_eligible(action)
-	if follow_actions[action].size()<capacity and not eligible.is_empty():
-		follower_picker.set_eligible(eligible)
-		_update_follower_labels()
-		return
+	var owner:=follower_picker_owner
+	if action not in ["follower_cook","mend"] or not _can_assign(owner,action):return
+	if follow_assignments[action].has(owner) or id not in _follower_eligible(action):return
+	follow_assignments[action][owner]=id
+	_sync_follower_tasks()
 	_show_follower_actions()
 
 func _begin_action(action:String,id:String="",recipe:Dictionary={})->void:
@@ -592,6 +633,79 @@ func _follower_eligible(action:String)->Array:
 func _follower_label(action:String)->String:
 	return {"follower_cook":"Cook","mend":"Mend","heal":"Heal","sing":"Sing and play","confess":"Confess"}[action]
 
+# Portraits are computed from the exact roster appearance and unchanged
+# native sprite art, cached across tab changes and assignments.
+func _follower_portrait(record:Dictionary)->Texture2D:
+	var key:=str(record.id)+":"+str(hash([record.get("body","male"),record.look]))
+	if follower_portraits.has(key):return follower_portraits[key]
+	if follower_painter==null:follower_painter=SurfaceParty.new()
+	# As in the actual seated camp, portraits visually stow held weapons.
+	# The roster's clothing, armor, heraldry, hair and colors remain exact.
+	var pose:=follower_painter.pixels_for(record,"Idle",0,2,true)
+	if pose.is_empty():return null
+	var texture:=ImageTexture.create_from_image(pose.image.get_region(pose.used))
+	follower_portraits[key]=texture
+	return texture
+
+func _player_portrait()->Texture2D:
+	var key:="player:"+str(hash([inventory.appearance,inventory.body,inventory.accessories,inventory.is_lit("lantern")]))
+	if follower_portraits.has(key):return follower_portraits[key]
+	var hero:=Rig.new()
+	hero.look.merge(inventory.appearance,true)
+	hero.equip(inventory.body,inventory.accessories)
+	hero.look.right_arm=""
+	hero.look.left_arm=""
+	hero.look.raise=0
+	hero.lantern_lit=inventory.is_lit("lantern")
+	hero.render("Idle",0,2)
+	var pixels:=hero.fine_pixels()
+	var used:=pixels.get_used_rect()
+	if not used.has_area():return null
+	var texture:=ImageTexture.create_from_image(pixels.get_region(used))
+	follower_portraits[key]=texture
+	return texture
+
+func _switch_follower_tab(tab:String)->void:
+	if tab==follower_tab:return
+	_hide_follower_panel()
+	follower_tab=tab
+	_show_follower_actions()
+
+func _create_follower_hover()->void:
+	follower_hover_tooltip=PanelContainer.new()
+	follower_hover_tooltip.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	follower_hover_tooltip.z_index=20
+	var style:=MenuTheme.button(Color("161611"),MenuTheme.EDGE)
+	style.set_content_margin_all(9.)
+	follower_hover_tooltip.add_theme_stylebox_override("panel",style)
+	follower_overlay.add_child(follower_hover_tooltip)
+	follower_hover_label=Label.new()
+	follower_hover_label.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	follower_hover_tooltip.add_child(follower_hover_label)
+	follower_hover_tooltip.hide()
+	follower_pointer=get_global_mouse_position()
+
+func _update_follower_hover()->void:
+	if not is_instance_valid(follower_hover_tooltip):return
+	for control in follower_hover_targets:
+		if not is_instance_valid(control) or not control.is_visible_in_tree() or not control.get_global_rect().has_point(follower_pointer):continue
+		# Scrolled-out card regions can never intercept a visible tooltip.
+		var parent:Node=control.get_parent()
+		var clipped:=false
+		while is_instance_valid(parent) and parent!=follower_overlay:
+			if parent is ScrollContainer and not parent.get_global_rect().has_point(follower_pointer):clipped=true;break
+			parent=parent.get_parent()
+		if clipped:continue
+		var words:String=follower_hover_targets[control]
+		if follower_hover_label.text!=words:
+			follower_hover_label.text=words
+			follower_hover_tooltip.reset_size()
+		var limit:=get_viewport().get_visible_rect().size-follower_hover_tooltip.get_combined_minimum_size()-Vector2(8,8)
+		follower_hover_tooltip.global_position=(follower_pointer+Vector2(14,18)).clamp(Vector2(8,8),limit.max(Vector2(8,8)))
+		follower_hover_tooltip.show()
+		return
+	follower_hover_tooltip.hide()
+
 func _show_follower_actions()->void:
 	if transitioning or dungeon_host==null:return
 	_hide_follower_panel()
@@ -603,37 +717,112 @@ func _show_follower_actions()->void:
 	add_child(follower_overlay)
 	follower_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	move_child(follower_overlay,fade.get_index())
-	# Keep the vertical skill list visible throughout assignment. The
-	# optional inventory/party chooser occupies a separate right panel.
-	var left:=CenterContainer.new()
+	# Anchor the tab bar at the exact same top-left point in both modes;
+	# the content's variable height must never move those controls.
+	var left:=Control.new()
 	left.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	follower_overlay.add_child(left)
 	left.anchor_left=.02
-	left.anchor_right=.29
-	left.anchor_top=.065
-	left.anchor_bottom=.63 if dungeon_stage!=null and dungeon_stage.floor_state.anchor else .69
+	left.anchor_right=.30
+	# The dungeon's live crest and health/stamina HUD occupy the top-left
+	# edge. Keep its camp tabs below that HUD rather than covering it.
+	left.anchor_top=.11 if dungeon_stage!=null else .065
+	var bottom:=.63 if dungeon_stage!=null and dungeon_stage.floor_state.anchor else .69
+	var menu_panel:Control=menu.get_child(0)
+	if menu_panel.size.y>0. and size.y>0.:
+		bottom=minf(bottom,(menu_panel.get_global_rect().position.y-global_position.y-8.)/size.y)
+	left.anchor_bottom=bottom
 	var panel:=PanelContainer.new()
 	panel.name="FollowerSkills"
-	panel.custom_minimum_size=Vector2(310,0)
-	panel.add_theme_stylebox_override("panel",MenuTheme.window(16.))
+	panel.custom_minimum_size=Vector2(344,0)
+	panel.add_theme_stylebox_override("panel",MenuTheme.window(12.))
 	left.add_child(panel)
+	panel.anchor_left=.5
+	panel.anchor_right=.5
+	panel.offset_left=-172.
+	panel.offset_right=172.
+	panel.offset_top=0.
+	panel.offset_bottom=0.
 	var content:=VBoxContainer.new()
 	content.name="SkillRows"
 	content.add_theme_constant_override("separation",8)
 	panel.add_child(content)
-	var title:=Label.new()
-	title.text="Follower actions"
-	title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	MenuTheme.heading(title,28)
-	content.add_child(title)
-	for action in ["follower_cook","mend","heal","sing","confess"]:
-		var limit:=CampRules.follower_capacity(dungeon_host.run,action)
-		if limit<=0:continue
-		var button:=_button(_follower_label(action),_toggle_follower.bind(action))
-		button.name=action
+	var tabs:=HBoxContainer.new()
+	tabs.add_theme_constant_override("separation",6)
+	content.add_child(tabs)
+	var group:=ButtonGroup.new()
+	for tab in ["Skills","Affinity"]:
+		var button:=_button(tab,_switch_follower_tab.bind(tab))
+		button.name=tab
+		button.custom_minimum_size=Vector2(138,36)
+		button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		button.toggle_mode=true
-		button.add_theme_color_override("font_color",MenuTheme.MUTED)
-		content.add_child(button)
+		button.button_group=group
+		tabs.add_child(button)
+		button.set_pressed_no_signal(tab==follower_tab)
+	follower_scroll=ScrollContainer.new()
+	follower_scroll.name="FollowerScroll"
+	follower_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	follower_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	content.add_child(follower_scroll)
+	var rows:Container
+	if follower_tab=="Skills":
+		rows=VBoxContainer.new()
+		rows.add_theme_constant_override("separation",8)
+	else:
+		var grid:=GridContainer.new()
+		grid.columns=2
+		grid.add_theme_constant_override("h_separation",6)
+		grid.add_theme_constant_override("v_separation",8)
+		rows=grid
+	rows.name="FollowerRows"
+	rows.size_flags_horizontal=Control.SIZE_EXPAND_FILL if follower_tab=="Skills" else Control.SIZE_SHRINK_CENTER
+	if follower_tab=="Affinity":
+		follower_scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
+		var gutters:=MarginContainer.new()
+		gutters.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		gutters.add_theme_constant_override("margin_left",ceili(follower_scroll.get_v_scroll_bar().get_combined_minimum_size().x))
+		follower_scroll.add_child(gutters)
+		gutters.add_child(rows)
+	else:follower_scroll.add_child(rows)
+	for record:Dictionary in Roster.living(dungeon_host.run.get("followers",[])):
+		var owner:String=record.id
+		var card:=FollowerCard.new()
+		card.name="Follower_"+owner
+		if follower_tab=="Affinity":
+			rows.add_child(card)
+			card.build(owner,Roster.label(record),_follower_portrait(record),140.,Roster.affinity_of(record))
+			follower_hover_targets[card.meter]=Roster.affinity_label(card.meter.value)
+		else:
+			var row:=HBoxContainer.new()
+			row.name="FollowerRow_"+owner
+			row.add_theme_constant_override("separation",8)
+			rows.add_child(row)
+			row.add_child(card)
+			card.build(owner,Roster.label(record),_follower_portrait(record),132.)
+			var skills:=VBoxContainer.new()
+			skills.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+			skills.alignment=BoxContainer.ALIGNMENT_CENTER
+			skills.custom_minimum_size.x=142
+			skills.add_theme_constant_override("separation",4)
+			row.add_child(skills)
+			follower_skill_buttons[owner]={}
+			var known:=Roster.skills_of(record)
+			for action in ["follower_cook","mend","heal","sing","confess","combat"]:
+				var eligible:=CampRules.follower_can(record,action)
+				var skill_trait:String={"follower_cook":"Cooking","mend":"Mending","heal":"Healing","sing":"Music","confess":"","combat":"Combat"}[action]
+				if not eligible and skill_trait not in known:continue
+				var words:=_follower_label(action) if action!="combat" else "Combat"
+				var button:=_button(words,_toggle_follower.bind(action,owner))
+				button.name=owner+"_"+action
+				button.custom_minimum_size=Vector2(142,32)
+				button.add_theme_font_size_override("font_size",16)
+				button.toggle_mode=true
+				button.disabled=not eligible
+				button.add_theme_color_override("font_color",MenuTheme.MUTED)
+				skills.add_child(button)
+				if eligible:follower_skill_buttons[owner][action]=button
+		follower_cards[owner]=card
 	var meal:=Label.new()
 	meal.name="MealNotice"
 	meal.text="Meal will be prepared and eaten during rest"
@@ -641,19 +830,25 @@ func _show_follower_actions()->void:
 	meal.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(meal)
 	_update_follower_labels()
+	# Size the scroll area to its contents for small parties, and clamp to
+	# the available sidebar for large ones. No right/bottom overlap.
+	var available:=size.y*(bottom-left.anchor_top)-24.-36.-8.-(50. if meal.visible else 0.)
+	follower_scroll.custom_minimum_size.y=clampf(rows.get_combined_minimum_size().y,86.,maxf(86.,available))
+	follower_scroll.set_deferred("scroll_vertical",int(follower_scroll_offsets.get(follower_tab,0)))
+	_create_follower_hover()
 
 func _update_follower_labels()->void:
 	if not is_instance_valid(follower_overlay):return
 	var content:=follower_overlay.find_child("SkillRows",true,false)
 	if content==null:return
-	for action:String in follow_actions:
-		var button:=content.get_node_or_null(action) as Button
-		if not is_instance_valid(button):continue
-		var chosen:bool=not follow_actions[action].is_empty() if follow_actions[action] is Array else bool(follow_actions[action])
-		button.set_pressed_no_signal(chosen)
-		if action in ["follower_cook","mend"]:
-			button.disabled=not chosen and _follower_eligible(action).is_empty()
-	content.get_node("MealNotice").visible=not follow_actions.follower_cook.is_empty()
+	for owner:String in follower_skill_buttons:
+		for action:String in follower_skill_buttons[owner]:
+			var button:Button=follower_skill_buttons[owner][action]
+			var chosen:bool=follow_assignments[action].has(owner)
+			button.set_pressed_no_signal(chosen)
+			if action in ["follower_cook","mend"]:
+				button.disabled=not chosen and _follower_eligible(action).is_empty()
+	content.get_node("MealNotice").visible=follower_tab=="Skills" and not follow_actions.follower_cook.is_empty()
 
 func _attach_follower_right(panel:PanelContainer)->void:
 	follower_right=panel
@@ -674,26 +869,41 @@ func _attach_follower_right(panel:PanelContainer)->void:
 	menu.process_mode=Node.PROCESS_MODE_DISABLED
 	menu.modulate=Color(.55,.55,.55)
 
-func _toggle_follower(action:String)->void:
-	if follow_actions[action] is Array:
-		if not follow_actions[action].is_empty():
-			follow_actions[action]=[]
-			_show_follower_actions()
-		elif action=="heal":
-			if follower_heading=="Heal":_show_follower_actions()
-			else:_show_heal_picker()
-		elif follower_picker_action==action and is_instance_valid(follower_picker):
-			_show_follower_actions()
-		else:
-			var eligible:=_follower_eligible(action)
-			if not eligible.is_empty():_open_picker(action,eligible)
+func _toggle_follower(action:String,owner:String)->void:
+	if not follow_assignments.has(action) or not _can_assign(owner,action):return
+	if follow_assignments[action].has(owner):
+		follow_assignments[action].erase(owner)
+		_sync_follower_tasks()
+		_show_follower_actions()
+		return
+	if follower_picker_action==action and follower_picker_owner==owner:
+		_show_follower_actions()
+		return
+	if action=="heal":
+		_show_heal_picker(owner)
+	elif action in ["follower_cook","mend"]:
+		var eligible:=_follower_eligible(action)
+		if not eligible.is_empty():_open_follower_picker(action,eligible,owner)
 	else:
-		follow_actions[action]=not follow_actions[action]
+		follow_assignments[action][owner]=true
+		_sync_follower_tasks()
 		_show_follower_actions()
 
-func _show_heal_picker()->void:
+func _heal_target_allowed(id:String,owner:String)->bool:
+	if id!="player":
+		var record:=_follower_record(id)
+		if record.is_empty() or float(record.hp)>=100.:return false
+	for healer:String in follow_assignments.heal:
+		if healer!=owner and follow_assignments.heal[healer]==id:return false
+	return true
+
+func _show_heal_picker(owner:String)->void:
+	if not _can_assign(owner,"heal"):return
+	var prior_offset:int=heal_scroll.scroll_vertical if is_instance_valid(heal_scroll) and follower_picker_owner==owner else 0
 	_show_follower_actions()
 	follower_heading="Heal"
+	follower_picker_action="heal"
+	follower_picker_owner=owner
 	var panel:=PanelContainer.new()
 	panel.add_theme_stylebox_override("panel",MenuTheme.window(16.))
 	_attach_follower_right(panel)
@@ -705,29 +915,49 @@ func _show_heal_picker()->void:
 	title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	MenuTheme.heading(title,28)
 	content.add_child(title)
-	var scroll:=ScrollContainer.new()
-	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
-	content.add_child(scroll)
-	var rows:=VBoxContainer.new()
-	rows.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	scroll.add_child(rows)
+	heal_scroll=ScrollContainer.new()
+	heal_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	heal_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	heal_scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
+	content.add_child(heal_scroll)
+	var gutters:=MarginContainer.new()
+	gutters.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	gutters.add_theme_constant_override("margin_left",ceili(heal_scroll.get_v_scroll_bar().get_combined_minimum_size().x))
+	heal_scroll.add_child(gutters)
+	var rows:=GridContainer.new()
+	rows.columns=4
+	rows.size_flags_horizontal=Control.SIZE_SHRINK_CENTER
+	rows.add_theme_constant_override("h_separation",8)
+	rows.add_theme_constant_override("v_separation",8)
+	gutters.add_child(rows)
 	var names:Dictionary={"player":str(dungeon_host.run.profile.get("name","Player"))}
 	for record:Dictionary in Roster.living(dungeon_host.run.get("followers",[])):
 		names[record.id]=Roster.label(record)
-	var capacity:=CampRules.follower_capacity(dungeon_host.run,"heal")
 	for id:String in names:
-		var button:=_button(names[id],_choose_heal.bind(id))
-		button.toggle_mode=true
-		button.button_pressed=id in follow_actions.heal
-		button.disabled=not button.button_pressed and follow_actions.heal.size()>=capacity
-		rows.add_child(button)
+		var card:=FollowerCard.new()
+		card.name="Heal_"+id
+		rows.add_child(card)
+		card.build(id,names[id],_player_portrait() if id=="player" else _follower_portrait(_follower_record(id)),180.,-1.,true)
+		card.toggle_mode=true
+		card.set_pressed_no_signal(follow_assignments.heal.get(owner,"")==id)
+		card.disabled=not _heal_target_allowed(id,owner)
+		card.fully_healthy=id!="player" and float(_follower_record(id).get("hp",0.))>=100.
+		if card.disabled:
+			card.add_theme_stylebox_override("disabled",MenuTheme.pointed_button(Color("292a29"),Color("786646")))
+			card.modulate=Color(.68,.68,.68,1.)
+		if card.fully_healthy:follower_hover_targets[card]="Fully healthy"
+		card.pressed.connect(_choose_heal.bind(id))
+		heal_cards[id]=card
+	heal_scroll.set_deferred("scroll_vertical",prior_offset)
 	content.add_child(_button("Back",_show_follower_actions))
 
 func _choose_heal(id:String)->void:
-	if id in follow_actions.heal:follow_actions.heal.erase(id)
-	elif follow_actions.heal.size()<CampRules.follower_capacity(dungeon_host.run,"heal"):follow_actions.heal.append(id)
-	_show_heal_picker()
+	var owner:=follower_picker_owner
+	if not _can_assign(owner,"heal") or not _heal_target_allowed(id,owner):return
+	if follow_assignments.heal.get(owner,"")==id:follow_assignments.heal.erase(owner)
+	else:follow_assignments.heal[owner]=id
+	_sync_follower_tasks()
+	_show_heal_picker(owner)
 
 func request_rest() -> void:
 	if transitioning: return
@@ -832,7 +1062,11 @@ func show_error(words:String) -> void:
 	message.text=words
 	message.show()
 
+func _input(event:InputEvent)->void:
+	if event is InputEventMouse:follower_pointer=event.position
+
 func _process(delta:float) -> void:
+	_update_follower_hover()
 	_update_camp_calendar()
 	if not scene_visible: return
 	elapsed+=delta

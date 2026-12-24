@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T17:04:26+01:00
+
+Reworked the camp follower window into native-pitch per-person portraits and skill buttons, with a fixed Skills/Affinity tab bar, neutral saved recruitment affinity and five-point colored meter/tooltips. Healing displays exact player/follower thumbnails; healthy followers stay visibly disabled with Fully healthy hover. Each assignment is owned by its actual follower and revalidated at sleep; prior transactional rollback, player recovery care and the symmetrical right-hand inventory grid remain intact. Visual audit corrected long-name wrapping, compact card height, balanced grid margins, distinct affinity ticks and dungeon HUD clearance. Field camp native Compatibility 125/125, with explicit per-owner, hover, tab anchor, full eight-person roster, and caption/meter geometry assertions.
+
+Affected paths: abbey4/camp_follower_card.gd, surface_camp.gd, expedition/camp_rules.gd, expedition/follower_roster.gd, expedition/expedition.gd, tools/camp_actions_test.gd, tools/camp_cauldron_test.gd; documentation/world-travel-camp.md.
+
 ## 2026-12-24T17:03:44+01:00
 
 Dungeon no-light contact vision replaces the fictitious candle with a local native two-tone chalk impression, keeps physical light sources and visibility authoritative through a one-cell GPU probe, preserves ordinary tactile fixture ignition, and leaves combat/movement normal. Actual Game Demo audit passed 11/11 headless and 25/25 Intel graphical; exact 58,506-pixel binary oval, unchanged normal fixture/equipped torch frames, real skylight, wall occlusion and other sources.
