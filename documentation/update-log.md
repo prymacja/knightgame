@@ -8,6 +8,12 @@ One lantern oil refill now lasts two in-game days of active fuel consumption, us
 
 Affected paths: abbey4/abbey.gd, abbey4/bandit_enemy.gd, abbey4/equipment_data.gd, abbey4/expedition/floor.gd, abbey4/expedition/run_store.gd, abbey4/tools/ground_light_habit_test.gd, documentation/equipment.md, documentation/update-log.md.
 
+## 2026-12-24T14:29:10+01:00
+
+Added five persistent named horse coat palettes selected randomly when bought; the material-selective native recoloring preserves all original tack, material response, alpha, pose registration, shadows and rider alignment, with matching mane/tail color. Legacy owned horses stay brown. The dismounted near-horse prompt now says Q to Mount. The real purchase, checkpoint/reopen, parked rendering, and mounted combat regression passed 68/68 both headless and Intel Compatibility; inspected final real Town/outdoor rendering and the native directional contact sheet.
+
+Affected paths: abbey4/horse_art.gd, painting.gd, travel_view.gd, expedition/expedition.gd, expedition/wilderness_floor.gd, tools/horse_test.gd, art/horse_turn_* and horse_grazing_* palette variants; asset_sources/horse/bake_coats.py, horse-coat-poses.png; documentation/horse.md, update-log.md.
+
 ## 2026-12-24T14:27:08+01:00
 
 Visual audit refinement: widened and extended the compact civilian preview to hold wrapped skills inside the gilded border; moved the knight portrait down slightly to clear long spear tips. Re-ran actual graphical recruitment (304 checks, 0 failures) and inspected both finished screenshots.

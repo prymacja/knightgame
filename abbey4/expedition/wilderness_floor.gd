@@ -7,6 +7,7 @@ const HorseDrive=preload("res://horse_drive.gd")
 const HorseArt=preload("res://horse_art.gd")
 var horse_drive:=HorseDrive.new()
 var horse_present:=false
+var horse_coat:="brown"
 var parked_horse:=false
 var parked_position:=Vector2.ZERO
 var parked_origin:=Vector2.ZERO
@@ -33,6 +34,7 @@ func is_wilderness()->bool: return true
 func configure_wilderness(host,encounter:Dictionary,state:Dictionary,arrival:="entry")->void:
 	wilderness=encounter
 	horse_present=bool(host.run.get("horse_owned",false))
+	horse_coat=HorseArt.normalize_coat(host.run.get("horse_coat","brown"))
 	horse_drive.reset(encounter.get("approach",Vector2.DOWN))
 	parked_random.seed=int(encounter.seed)^0x3e68
 	var saved=state.get("parked_horse",{})
@@ -137,7 +139,7 @@ func mount_action_hint()->String:
 	if not can_toggle_mount():return ""
 	var key:String=Bindings.hint("dismount")
 	if key=="Unbound":return ""
-	return key+(" to dismount" if player_mounted() else " to remount")
+	return key+(" to dismount" if player_mounted() else " to Mount")
 
 func _reset_mount_pose()->void:
 	velocity=Vector2.ZERO
@@ -232,7 +234,7 @@ func _physics_process(dt:float)->void:
 func mount_heading()->Vector2:return horse_drive.heading
 
 func horse_pose()->Dictionary:
-	return HorseArt.pose(horse_drive.heading,horse_drive.actual_speed>12. or dodge>0.,horse_drive.gait_phase,clock)
+	return HorseArt.pose(horse_drive.heading,horse_drive.actual_speed>12. or dodge>0.,horse_drive.gait_phase,clock,horse_coat)
 
 func mount_rider_offset()->Vector2:
 	return Vector2(horse_pose().rider) if player_mounted() else Vector2.ZERO
@@ -444,7 +446,7 @@ func visible_props(view:Rect2)->Array:
 		if rect.intersects(view.grow(10.)):
 			result.append([tree.position,{"kind":"tree","tree":tree,"index":tree_slots[index],"sort_position":tree.position}])
 	if parked_horse and HorseArt.rect(parked_position).intersects(view.grow(20.)):
-		var pose:=HorseArt.unmounted_pose(parked_heading,parked_remaining>0.,parked_phase,clock)
+		var pose:=HorseArt.unmounted_pose(parked_heading,parked_remaining>0.,parked_phase,clock,horse_coat)
 		result.append([parked_position,{"kind":"parked_horse","sort_position":parked_position,"pose":pose}])
 	return result
 

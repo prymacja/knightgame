@@ -40,6 +40,7 @@ var camera_offset := Vector2.ZERO
 var facing := Vector2.DOWN
 var is_walking := false
 var horse_owned:=false
+var horse_coat:="brown"
 var horse_phase:=0.
 var elapsed := 0.0
 const AtEase=preload("res://at_ease.gd")
@@ -76,8 +77,9 @@ func _notification(what:int)->void:
 func _advance_ease(dt:float,busy:bool)->void:
 	ease.advance(dt,busy,inventory.body if inventory!=null else {})
 
-func set_horse_owned(owned:bool)->void:
+func set_horse_owned(owned:bool,coat:Variant=null)->void:
 	horse_owned=owned
+	if coat!=null:horse_coat=HorseArt.normalize_coat(coat)
 	var lead_gap:float=HorseDrive.FOLLOWER_LEAD if owned else 0.
 	if followers.lead_gap!=lead_gap:
 		followers.lead_gap=lead_gap
@@ -362,7 +364,7 @@ func _draw_knight() -> void:
 	var foot:=ground
 	var horse:Dictionary={}
 	if mounted:
-		horse=HorseArt.pose(facing,is_walking,horse_phase,elapsed)
+		horse=HorseArt.pose(facing,is_walking,horse_phase,elapsed,horse_coat)
 		HorseArt.draw(self,ground,horse)
 		foot+=Vector2(horse.rider)
 	knight.mounted_heading=heading if mounted else -1

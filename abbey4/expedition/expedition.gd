@@ -20,6 +20,7 @@ const Creator = preload("res://character_creator.gd")
 const Inventory = preload("res://equipment_data.gd")
 const HealthRecovery = preload("res://health_recovery.gd")
 const HorseDrive=preload("res://horse_drive.gd")
+const HorseArt=preload("res://horse_art.gd")
 const PARCHMENT := Color("ded3bb")
 const STARTER := {"name": "John", "cognomen": "The Brave"}
 
@@ -331,7 +332,7 @@ func _open_surface(location: String, position := Vector2.INF, from_monastery := 
 	travel.expedition_mode = true
 	travel.show_instructions = show_readouts
 	travel.configure(location, inventory,run.get("followers",[]))
-	travel.set_horse_owned(bool(run.get("horse_owned",false)))
+	travel.set_horse_owned(bool(run.get("horse_owned",false)),run.get("horse_coat","brown"))
 	Roster.release_offers(hire_offers)
 	hire_offers.clear()
 	if location in ["town","village"]:
@@ -820,16 +821,20 @@ func _buy_horse()->bool:
 	if bool(run.get("horse_owned",false)) or inventory.gold<HorseDrive.PRICE:return false
 	var was_present:=run.has("horse_owned")
 	var before:Variant=run.get("horse_owned",false)
+	var old_coat:Variant=run.get("horse_coat",null)
 	inventory.gold-=HorseDrive.PRICE
 	run.horse_owned=true
+	run.horse_coat=HorseArt.COATS.pick_random()
 	if not checkpoint():
 		inventory.gold+=HorseDrive.PRICE
 		if was_present:run.horse_owned=before
 		else:run.erase("horse_owned")
+		if old_coat==null:run.erase("horse_coat")
+		else:run.horse_coat=old_coat
 		run.inventory=Store.export_inventory(inventory)
 		inventory.changed.emit()
 		return false
-	stage.set_horse_owned(true)
+	stage.set_horse_owned(true,run.horse_coat)
 	inventory.changed.emit()
 	_show_tavern(false)
 	return true

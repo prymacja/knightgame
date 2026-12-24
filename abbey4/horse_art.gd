@@ -19,10 +19,29 @@ const SURFACE_SHADOW_SIZE:=Vector2i(62,42)
 const SURFACE_SHADOW_PIVOT:=SURFACE_SHADOW_SIZE/2
 static var shadows:Dictionary={}
 
+# Stable coat identity uses named palette IDs, not generated random colors.
+# Brown is the original art and the backward-compatible legacy default.
+const COATS:=["brown","light_brown","white","grey","dark_grey"]
+const COAT_NAMES:=["Brown","Light brown","White","Grey","Dark grey"]
+const COAT_SWATCHES:=[Color("7d593d"),Color("9b744c"),Color("b2ae9d"),Color("797e76"),Color("4f5453")]
+static var coat_atlases:Dictionary={}
+
+static func normalize_coat(coat:Variant)->String:
+	return str(coat) if str(coat) in COATS else "brown"
+
+static func texture_for(coat:Variant,page:String)->Texture2D:
+	var id:=normalize_coat(coat)
+	var baseline:Texture2D=FORE if page=="horse_turn_fore" else GRAZING if page=="horse_grazing" else COLOR
+	if id=="brown":return baseline
+	var key:=page+"_"+id
+	if not coat_atlases.has(key):
+		coat_atlases[key]=load("res://art/"+key+".png")
+	return coat_atlases[key] if coat_atlases[key]!=null else baseline
+
 static func heading(axis:Vector2)->int:
 	return posmod(roundi(axis.angle()*8./TAU),8) if axis.length_squared()>.001 else 2
 
-static func pose(axis:Vector2,running:bool,phase:float,clock:float)->Dictionary:
+static func pose(axis:Vector2,running:bool,phase:float,clock:float,coat:Variant="brown")->Dictionary:
 	var side:=heading(axis)
 	var frame:=clampi(floori(fposmod(phase,1.)*RUN_FRAMES),0,RUN_FRAMES-1)+IDLE_FRAMES if running else posmod(floori(clock*2.),IDLE_FRAMES)
 	var region:=Rect2(Vector2(side*CELL.x,frame*CELL.y),Vector2(CELL))
@@ -30,24 +49,24 @@ static func pose(axis:Vector2,running:bool,phase:float,clock:float)->Dictionary:
 	var feet:PackedVector2Array=META.get_meta("stirrup_offsets",PackedVector2Array())
 	var index:=(frame*8+side)*2
 	var stirrups:=PackedVector2Array([feet[index],feet[index+1]]) if feet.size()>index+1 else PackedVector2Array()
-	return {"side":side,"frame":frame,"region":region,"rider":offsets[frame*8+side]*2.,"stirrups":stirrups,"tall_neck":side in [1,2,3]}
+	return {"side":side,"frame":frame,"region":region,"rider":offsets[frame*8+side]*2.,"stirrups":stirrups,"tall_neck":side in [1,2,3],"texture":texture_for(coat,"horse_turn"),"foreground":texture_for(coat,"horse_turn_fore")}
 
 ## Parked horse has no rider or foreground occlusion pass. During the short
 ## strolls use the authored four-beat walking gait, not the mounted gallop.
-static func unmounted_pose(axis:Vector2,walking:bool,phase:float,clock:float)->Dictionary:
+static func unmounted_pose(axis:Vector2,walking:bool,phase:float,clock:float,coat:Variant="brown")->Dictionary:
 	var side:=heading(axis)
 	var frame:=clampi(floori(fposmod(phase,1.)*WALK_FRAMES),0,WALK_FRAMES-1)+GRAZE_FRAMES if walking else posmod(floori(clock*2.4),GRAZE_FRAMES)
-	return {"side":side,"frame":frame,"region":Rect2(Vector2(side*CELL.x,frame*CELL.y),Vector2(CELL)),"texture":GRAZING,"material":GRAZING_MATERIAL,"tall_neck":false}
+	return {"side":side,"frame":frame,"region":Rect2(Vector2(side*CELL.x,frame*CELL.y),Vector2(CELL)),"texture":texture_for(coat,"horse_grazing"),"material":GRAZING_MATERIAL,"tall_neck":false}
 
-static func grazing_pose(axis:Vector2,clock:float)->Dictionary:
-	return unmounted_pose(axis,false,0.,clock)
+static func grazing_pose(axis:Vector2,clock:float,coat:Variant="brown")->Dictionary:
+	return unmounted_pose(axis,false,0.,clock,coat)
 
 static func rect(at:Vector2)->Rect2:
 	return Rect2(at.snapped(Vector2(2,2))-Vector2(ANCHOR)*2.,Vector2(CELL)*2.)
 
 static func draw(canvas:CanvasItem,at:Vector2,state:Dictionary,foreground:=false)->void:
 	if foreground and not state.tall_neck:return
-	canvas.draw_texture_rect_region(FORE if foreground else state.get("texture",COLOR),rect(at),state.region)
+	canvas.draw_texture_rect_region(state.get("foreground",FORE) if foreground else state.get("texture",COLOR),rect(at),state.region)
 
 static func contact_shadow(axis:Vector2)->ImageTexture:
 	var side:=heading(axis)

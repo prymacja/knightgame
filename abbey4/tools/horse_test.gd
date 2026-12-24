@@ -507,6 +507,8 @@ func test()->void:
 	if buttons.size()==1:buttons[0].pressed.emit()
 	await process_frame
 	check(demo.stage.uses_horse() and demo.run.horse_owned and demo.inventory.gold==13 and not demo._buy_horse(),"Town button grants one permanently owned mount and deducts its exact price once")
+	var purchased_coat:String=demo.run.get("horse_coat","")
+	check(purchased_coat in Art.COATS and demo.stage.horse_coat==purchased_coat,"Purchase rolls one of five named coat palettes and immediately renders it in Town")
 	demo.resume_stage()
 	freeze(demo.stage)
 	if DisplayServer.get_name()!="headless" and "--preview" in OS.get_cmdline_user_args():
@@ -516,6 +518,7 @@ func test()->void:
 	demo._resume_slot(demo.run.slot)
 	await process_frame
 	check(demo.stage.uses_horse() and demo.run.horse_owned and demo.inventory.gold==13,"Mounted ownership and price survive actual save reopen")
+	check(demo.run.horse_coat==purchased_coat and demo.stage.horse_coat==purchased_coat,"Reopening preserves the identical coat identity")
 	demo._travel("world")
 	await process_frame
 	var world=demo.stage
@@ -725,7 +728,8 @@ func test()->void:
 	key(KEY_Q,true)
 	key(KEY_Q,false)
 	check(not stage.player_mounted() and stage.parked_horse and demo.run.horse_owned and stage.horse_drive.speed==0. and stage.mount_rider_offset()==Vector2.ZERO,"Actual Q dismount leaves horse owned, parked and retires mounted momentum")
-	check(stage.mount_action_hint()=="Q to remount" and stage._parked_clearance(stage.player,stage.parked_position,stage.parked_heading)>=25.-.1,"Foot arrives at a reachable legal position outside the horse footprint")
+	check(stage.mount_action_hint()=="Q to Mount" and stage._parked_clearance(stage.player,stage.parked_position,stage.parked_heading)>=25.-.1,"Foot arrives at a reachable legal position outside the horse footprint")
+	check(stage.horse_coat==demo.run.horse_coat and stage.visible_props(Art.rect(stage.parked_position)).any(func(p):return p[1].kind=="parked_horse" and p[1].pose.texture==Art.texture_for(stage.horse_coat,"horse_grazing")),"Parked horse retains purchased coat in actual world rendering")
 	stage.hp=100
 	damage_scale=stage.inventory.damage_multiplier()
 	stage._apply_hit_damage(20.,Vector2.RIGHT,stage.Devil.new())
