@@ -164,7 +164,7 @@ func _start_run() -> void:
 	if not checkpoint():
 		run = {}
 		return
-	plan_cache.reset(seed_value,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask())
+	plan_cache.reset(seed_value,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask(),_enemy_tier_mask())
 	plan_cache.request(0)
 	_open_surface("town")
 
@@ -175,7 +175,7 @@ func _resume_slot(slot: int, background := false) -> void:
 		_message("This expedition could not be resumed.")
 		return
 	run = saved
-	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask())
+	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask(),_enemy_tier_mask())
 	inventory = Inventory.new()
 	Store.restore_inventory(inventory, run.inventory)
 	_sync_crest()
@@ -644,11 +644,20 @@ func _bandit_mask()->int:
 		if not floors.has(index) or floors[index].get("bandit_pool_v1",false):mask|=1<<index
 	return mask
 
+# A visited floor keeps its established roster and IDs. New procedural
+# floors get the exact tier pool, independently of historical layout flags.
+func _enemy_tier_mask()->int:
+	var mask:=0
+	var floors:Dictionary=run.get("floors",{})
+	for index in Layout.PROCEDURAL_FLOOR_COUNT:
+		if not floors.has(index) or floors[index].get("enemy_tiers_v2",false):mask|=1<<index
+	return mask
+
 func _state(index: int) -> Dictionary:
 	if not run.floors.has(index):
 		run.floors[index] = {
 			"enemies": {}, "opened": {}, "broken": {}, "discovered_exit": false,
-			"anchor": false, "fire": false, "marks": [], "surveyed": {}, "mapped": {}, "progression": true, "coffin_pool_v2": true, "plain_gear_pool_v1": true, "nine_floor_v1":true,"recovered_enemy_pool_v1":true,"loot_rules_v2":true,"rare_chests_v2":true,"round_shield_loot_v1":true,"polearm_loot_v1":true,"irregular_v1":true,"open_cells_v1":true,"bandit_pool_v1":index<3,
+			"anchor": false, "fire": false, "marks": [], "surveyed": {}, "mapped": {}, "progression": true, "coffin_pool_v2": true, "plain_gear_pool_v1": true, "nine_floor_v1":true,"recovered_enemy_pool_v1":true,"loot_rules_v2":true,"rare_chests_v2":true,"round_shield_loot_v1":true,"polearm_loot_v1":true,"irregular_v1":true,"open_cells_v1":true,"bandit_pool_v1":index<3,"enemy_tiers_v2":index<Layout.PROCEDURAL_FLOOR_COUNT,
 		}
 	return run.floors[index]
 
@@ -656,7 +665,7 @@ func _state(index: int) -> Dictionary:
 # Once all ten are cached, revisits only duplicate immutable layouts.
 func _prefetch_floor() -> void:
 	if run.is_empty() or loading_floor: return
-	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask())
+	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask(),_enemy_tier_mask())
 	var priorities: Array = [run.depth+1,run.depth-1,run.depth] if run.location=="floor" else [0,run.depth]
 	priorities.append_array(range(Layout.FLOOR_COUNT))
 	for index: int in priorities:
@@ -671,7 +680,7 @@ func _request_floor(index: int, arrival := "entry") -> void:
 	if _in_floor() and stage.hp<=0:
 		_finish_death()
 		return
-	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask())
+	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask(),_enemy_tier_mask())
 	if plan_cache.ready(index):
 		_enter_floor(index,arrival)
 		return
@@ -694,7 +703,7 @@ func _enter_floor(index: int, arrival := "entry") -> void:
 	if _in_floor() and stage.hp <= 0:
 		_finish_death()
 		return
-	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask())
+	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask(),_enemy_tier_mask())
 	var plan := plan_cache.obtain(index)
 	if plan.is_empty():
 		pause_stage()

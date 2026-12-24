@@ -2,12 +2,17 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T16:03:08+01:00
+
+Applied the exact enemy pools to new expedition floors: bandits (rare cynocephali) in 1-3; black demon majority, skeleton warriors and rare Amphisbaena in 4-6; mixed black/Leaping/Sorcerer Demons and Amphisbaena with rare Drake in 7-9. Authored Boss-1 is unchanged. Versioned the floor-plan worker cache and kept every prior visited roster, ID, death, and loot record. Canine variants reuse native taller wardrobe/contact geometry, remove incompatible invisible headwear and retain actual outfit/condition in saves. Full isolated Godot 4.8 audit 131/131, including 4,608 deterministic roster draws, 27 real layout plans, actual all ten floor spawns, 192 native contact mask comparisons, save/revisit/old version compatibility. Runtime skeleton wardrobe implementation is supplied by the separate skeleton branch.
+
+Affected paths: abbey4/expedition/layout.gd, floor_plan_cache.gd, expedition.gd, floor.gd, follower_contact_rig.gd, abbey4/bandit_enemy.gd, painting.gd, tools/enemy_tiers_test.gd, tools/bandit_enemy_test.gd, tools/floor_loading_test.gd, tools/irregular_layout_test.gd, tools/nine_floor_test.gd, tools/recovered_enemy_test.gd; documentation/dungeon-progression.md, bandits.md, update-log.md.
+
 ## 2026-12-24T15:58:46+01:00
 
 Renamed the two demon entries to Leaping Demon and Sorcerer Demon in the visual spawner, spawn confirmation and Studio. Warden is no longer selectable in Studio; all archival art and stable internal IDs remain compatible. Widened the Entity selector to fit both full labels. Actual Intel Compatibility Studio audit 66/66 and real spawner flow 31/31; verified the finished labels are untruncated.
 
 Affected paths: abbey4/abbey.gd, enemy_spawn_cell.gd, enemy_studio_rig.gd, sprite_studio.gd, tools/entity_studio_test.gd, tools/enemy_spawner_test.gd; documentation/aesthetics.md, asset-pipeline.md, combustion-and-tactics.md, enemies.md, entity-studio.md, game-flow.md, lighting.md, recovered-enemies.md.
-
 ## 2026-12-24T15:46:58+01:00
 
 Moved Skeleton to the detached humanoid Wardrobe in Sprite Studio. Native bone landmarks and directional skull replace skin while equipment, headwear, attacks, block and clothing dyes use the ordinary modular rig. Fall/Reanimate now assemble the actual chosen equipment from grounded parts, not the fixed enemy atlas. Removed skeleton palette controls and retained existing dungeon enemy, assets and behaviors. Actual Game Flow Studio/Test Compatibility audit 22/22; existing Entity Studio headless 65/65.

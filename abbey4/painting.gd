@@ -132,7 +132,7 @@ func _build_bandit_contact(d,frame:int):
 	var condition:float=d.bandit_data.get("strike_condition",-1.)
 	if condition<0.:condition=Bandits.current_condition(d,weapon)
 	bandit_contact.set_sword_tattering(1.-condition)
-	bandit_contact.build(weapon,Bandits.offhand(d),bool(d.bandit_data.left),frame,d.strike)
+	bandit_contact.build(weapon,Bandits.offhand(d),bool(d.bandit_data.left),frame,d.strike,bool(d.bandit_data.look.get("cynocephalus",false)))
 	return bandit_contact
 
 func prewarm_bandit_contact(d,frame:int)->bool:

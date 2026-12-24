@@ -774,6 +774,7 @@ func _spawn() -> void:
 		var foe := Devil.new()
 		foe.pos = source.position
 		_configure_enemy(foe,source.sprite,source.get("bandit_seed",hash(Vector4i(expedition.run.seed,depth,hash(source.id),0x626e64))),int(source.get("bandit_depth",depth)))
+		if foe.creature=="bandit" and source.get("bandit_cynocephalus",false):Bandits.apply_cynocephalus(foe)
 		foe.max_hp*=float(source.get("hp_scale",1.))
 		foe.hp=foe.max_hp
 		for key: String in ENEMY_STATE:

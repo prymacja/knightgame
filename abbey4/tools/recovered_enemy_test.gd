@@ -230,6 +230,8 @@ func expedition()->void:
 	demo.store.directory="user://recovered-enemy-regression"
 	demo.seed_text="42"
 	demo._start_run()
+	# The historic recovered-species generation remains a supported saved version.
+	demo._state(3).erase("enemy_tiers_v2")
 	demo._enter_floor(3)
 	var stage=demo.stage
 	stage.set_process(false)
@@ -287,6 +289,7 @@ func expedition()->void:
 			break
 	check(not spawned.is_empty() and spawned.sprite=="small_demon" and spawned.kind=="demon","Debug spawn records independent new species")
 	check(demo.checkpoint(),"Checkpoint native creature record")
+	demo._state(6).erase("enemy_tiers_v2")
 	demo._enter_floor(6)
 	stage=demo.stage
 	stage.set_process(false)
@@ -309,6 +312,7 @@ func expedition()->void:
 	# change, which has no population flag. It must keep its old plan.
 	var state:Dictionary=demo._state(4)
 	state.erase("recovered_enemy_pool_v1")
+	state.erase("enemy_tiers_v2")
 	state.erase("irregular_v1")
 	var expected:=Layout.generate(42,4,true,false,true,false)
 	demo._enter_floor(4)

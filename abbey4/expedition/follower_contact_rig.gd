@@ -3,6 +3,7 @@ extends "res://wardrobe.gd"
 ## IronRig.pose builds identical authored joints; only the expensive
 ## garment/arm texture composition is omitted in physics.
 func dress(joints:Dictionary)->void:
+	_cynocephalus_landmarks(joints)
 	j=joints
 	if j.clip!="Jab":return
 	var start:Vector2=j.hand-j.fore*(4.5*smoothstep(3.,6.,j.frame)*(1.-smoothstep(9.,13.,j.frame)))
@@ -40,12 +41,12 @@ func clear_contact_cache()->void:
 	_active_entry={}
 	cache_hits=0;cache_misses=0;cache_evictions=0;cache_bytes=0;texture_builds=0
 
-func signature_for(weapon:String,offhand:String,left:bool,frame:int,aim:Vector2)->Array:
+func signature_for(weapon:String,offhand:String,left:bool,frame:int,aim:Vector2,cynocephalus:=false)->Array:
 	var heading:=posmod(roundi(aim.angle()*8./TAU),8)
-	return [weapon,offhand,left,frame,heading,aim.normalized() if weapon=="spear" else Vector2.ZERO,sword_tatter_percent]
+	return [weapon,offhand,left,frame,heading,aim.normalized() if weapon=="spear" else Vector2.ZERO,sword_tatter_percent,cynocephalus]
 
-func build(weapon:String,offhand:String,left:bool,frame:int,aim:Vector2)->void:
-	var signature:=signature_for(weapon,offhand,left,frame,aim)
+func build(weapon:String,offhand:String,left:bool,frame:int,aim:Vector2,cynocephalus:=false)->void:
+	var signature:=signature_for(weapon,offhand,left,frame,aim,cynocephalus)
 	var heading:int=signature[4]
 	var clip:="Jab" if weapon=="spear" else "Across"
 	var directed:Vector2=signature[5]
@@ -56,6 +57,7 @@ func build(weapon:String,offhand:String,left:bool,frame:int,aim:Vector2)->void:
 	mirror=left
 	primary=weapon
 	secondary=offhand
+	look.cynocephalus=cynocephalus
 	look.right_arm=offhand if left else weapon
 	look.left_arm=weapon if left else offhand
 	thrust_aim=Vector2(-directed.x,directed.y) if mirror else directed

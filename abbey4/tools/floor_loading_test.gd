@@ -77,7 +77,7 @@ func run()->void:
 		check(stage.grids.size()==grid_count,creature+" repeated spawn reuses its prewarmed radius")
 	# The worker cache owns raw accepted layouts; Floor.configure applies
 	# the deterministic rare-chest/loot revision to its private copy.
-	var original:=Layout.generate(42,0,true,false,true,true,true,true,true)
+	var original:=Layout.generate(42,0,true,false,true,true,true,true,true,true)
 	var live_original:Dictionary=stage.plan.duplicate(true)
 	var expected_live:Dictionary=original.duplicate(true)
 	Layout.apply_loot_rules(expected_live,stage.floor_state.duplicate(true),42,0)

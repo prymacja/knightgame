@@ -368,6 +368,7 @@ func run()->void:
 	# Simulate a visited historical upper floor with no new version bit.
 	var legacy_state:Dictionary=demo._state(2)
 	legacy_state.erase("bandit_pool_v1")
+	legacy_state.erase("enemy_tiers_v2")
 	var prior:=Layout.generate(demo.run.seed,2,true,false,true,true,true,true,false)
 	demo._enter_floor(2)
 	stage=demo.stage;freeze(stage)

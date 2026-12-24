@@ -61,7 +61,7 @@ static func _roll(seed_value: int, floor_index: int, stream: int, attempt: int =
 	rng.seed = hash(Vector4i(seed_value, floor_index, stream + VERSION * 97, attempt))
 	return rng
 
-static func generate(seed_value: int, floor_index: int, progression := false, legacy_coffins := false, nine_floor := false, recovered_enemies := false, irregular := false, open_cells := true, bandits:=false) -> Dictionary:
+static func generate(seed_value: int, floor_index: int, progression := false, legacy_coffins := false, nine_floor := false, recovered_enemies := false, irregular := false, open_cells := true, bandits:=false, enemy_tiers:=false) -> Dictionary:
 	if floor_index<0 or floor_index>=FLOOR_COUNT: return {}
 	if floor_index==BOSS_FLOOR:return _boss_one()
 	# Beyond the original four floors there is no legacy interpretation.
@@ -83,7 +83,7 @@ static func generate(seed_value: int, floor_index: int, progression := false, le
 				# Deeper chambers have no implausible wooden storage chests.
 				if plan.environment>=1: plan.containers.clear()
 			_add_dungeon_props(plan, seed_value, floor_index, attempt)
-			if nine_floor and not _add_nine_enemies(plan,seed_value,floor_index,attempt,recovered_enemies,bandits): continue
+			if nine_floor and not _add_nine_enemies(plan,seed_value,floor_index,attempt,recovered_enemies,bandits,enemy_tiers): continue
 			if irregular and open_cells: plan.open_cells_v1=true
 			return plan
 	return {}
@@ -499,10 +499,47 @@ static func _populate(plan: Dictionary, seed_value: int, depth: int, attempt: in
 				sprite = "dragon"
 			plan.enemies.append({"id": "foe_%d_%d" % [index, count], "position": spawn, "kind": kind, "sprite": sprite})
 
+# Stable roster is independent of placement retries. Middle-tier demons
+# are a strict majority on every floor; a solitary dragon may replace one
+# skeleton, never the guaranteed ordinary middle-tier warriors.
+static func tier_roster(seed_value:int,depth:int)->Array[String]:
+	var roster:Array[String]=[]
+	if depth<0 or depth>=PROCEDURAL_FLOOR_COUNT:return roster
+	var count:=3+depth
+	var rng:=_roll(seed_value,depth,63)
+	if depth<3:
+		for i in count:roster.append("bandit")
+	elif depth<6:
+		var small_count:=count/2+1
+		for i in small_count:roster.append("small_demon")
+		for i in count-small_count:roster.append("skeleton")
+		if rng.randf()<.12+.04*(depth-3):roster[-1]="dragon"
+	else:
+		# Every deep floor is a genuinely mixed encounter. Escalate from
+		# small demons toward leapers and more double-headed dragons.
+		var small_count:=4 if depth<8 else 3
+		var jumping_count:=2 if depth<8 else 3
+		for i in small_count:roster.append("small_demon")
+		for i in jumping_count:roster.append("penitent")
+		for i in 2:roster.append("cantor")
+		for i in count-roster.size():roster.append("dragon")
+		# A Drake is an occasional distinct addition, never the only dragon.
+		if rng.randf()<.12+.03*(depth-6):
+			roster[roster.size()-1 if roster.count("dragon")>1 else 0]="drake"
+	for i in range(roster.size()-1,0,-1):
+		var j:=rng.randi_range(0,i)
+		var chosen:String=roster[j]
+		roster[j]=roster[i]
+		roster[i]=chosen
+	return roster
+
+static func tier_cynocephalus(seed_value:int,depth:int,serial:int)->bool:
+	return depth>=0 and depth<3 and _roll(seed_value,depth,64,serial).randf()<.06
+
 # Nine-floor progression never changes legacy population or decoration streams.
 # Initial bodies are added after the physical map is complete so the larger
 # later groups cannot relocate a chest, fixture, or gate.
-static func _add_nine_enemies(plan:Dictionary,seed_value:int,depth:int,attempt:int,recovered_enemies:=false,bandits:=false) -> bool:
+static func _add_nine_enemies(plan:Dictionary,seed_value:int,depth:int,attempt:int,recovered_enemies:=false,bandits:=false,enemy_tiers:=false) -> bool:
 	var rng:=_roll(seed_value,depth,19,attempt)
 	var monastery:Array=THEMES[_roll(seed_value,0,6).randi_range(0,2)].pool
 	var pools:Array=[
@@ -516,7 +553,7 @@ static func _add_nine_enemies(plan:Dictionary,seed_value:int,depth:int,attempt:i
 		["demon","demon","dragon","dragon","possessed"],
 		["demon","demon","demon","dragon","dragon"],
 	]
-	var human_layer:=bandits and depth<3
+	var human_layer:=(bandits or enemy_tiers) and depth<3
 	var pool:Array=["bandit"] if human_layer else pools[depth]
 	if human_layer:
 		plan.bandit_pool_v1=true
@@ -525,6 +562,9 @@ static func _add_nine_enemies(plan:Dictionary,seed_value:int,depth:int,attempt:i
 		if depth in [3,4,5]: pool=pool+["drake","drake","small_demon"]
 		elif depth>=6: pool=pool+["small_demon","small_demon","drake"]
 	var target:=mini(3+depth,ENEMY_LIMIT-1)
+	var roster:Array[String]=[]
+	if enemy_tiers:roster=tier_roster(seed_value,depth)
+	if enemy_tiers:plan.enemy_tiers_v2=true
 	var routes:=route_grid(plan)
 	var player_routes:=player_route_grid(plan)
 	var start:=cell_at(plan.entry)
@@ -548,21 +588,32 @@ static func _add_nine_enemies(plan:Dictionary,seed_value:int,depth:int,attempt:i
 		if plan.fixtures.any(func(fixture):return p.distance_to(fixture.position)<70. or p.distance_to(fixture.sill)<55.): continue
 		if plan.enemies.any(func(foe):return p.distance_to(foe.position)<76.): continue
 		if not _route_reaches(routes,start,p) or not _player_reaches(player_routes,player_start,p): continue
-		var kind:String=pool[rng.randi_range(0,pool.size()-1)]
-		var sprite:="dragon" if kind=="dragon" else ("cantor" if kind=="possessed" or (kind=="cultist" and depth>=1 and rng.randf()<.35) else "penitent")
-		if human_layer:sprite="bandit"
-		if recovered_enemies:
-			if depth==3 and serial==0: kind="drake"
-			elif depth==6 and serial==0: kind="small_demon"
-			if kind=="drake": sprite="drake"
-			elif kind=="small_demon":
-				sprite="small_demon"
-				kind="demon"
-		# A final-floor dragon is guaranteed, but only one is required;
-		# all other draws retain a mix of existing enemy behaviors.
-		if depth==PROCEDURAL_FLOOR_COUNT-1 and serial==0:
-			kind="dragon"
-			sprite="dragon"
+		var kind:String
+		var sprite:String
+		if enemy_tiers:
+			sprite=roster[serial]
+			match sprite:
+				"bandit":kind="bandit"
+				"skeleton":kind="reanimated"
+				"dragon","drake":kind=sprite
+				"cantor":kind="possessed"
+				_:kind="demon"
+		else:
+			kind=pool[rng.randi_range(0,pool.size()-1)]
+			sprite="dragon" if kind=="dragon" else ("cantor" if kind=="possessed" or (kind=="cultist" and depth>=1 and rng.randf()<.35) else "penitent")
+			if human_layer:sprite="bandit"
+			if recovered_enemies:
+				if depth==3 and serial==0: kind="drake"
+				elif depth==6 and serial==0: kind="small_demon"
+				if kind=="drake": sprite="drake"
+				elif kind=="small_demon":
+					sprite="small_demon"
+					kind="demon"
+			# A final-floor dragon is guaranteed, but only one is required;
+			# all other draws retain a mix of existing enemy behaviors.
+			if depth==PROCEDURAL_FLOOR_COUNT-1 and serial==0:
+				kind="dragon"
+				sprite="dragon"
 		occupied_plan.rocks.append(Vector3(p.x,p.y,EnemyKind.clearance(sprite)))
 		var occupied:=route_grid(occupied_plan)
 		if not _route_reaches(occupied,start,plan.exit) or not _route_reaches(occupied,start,plan.camp):
@@ -573,6 +624,10 @@ static func _add_nine_enemies(plan:Dictionary,seed_value:int,depth:int,attempt:i
 			source.hp_scale=1.
 			source.bandit_seed=hash(Vector4i(seed_value,depth,serial,0x626e64))
 			source.bandit_depth=depth
+			if enemy_tiers:source.bandit_cynocephalus=tier_cynocephalus(seed_value,depth,serial)
+		if enemy_tiers and sprite=="skeleton":
+			source.skeleton_seed=hash(Vector4i(seed_value,depth,serial,0x736b65))
+			source.skeleton_depth=depth
 		plan.enemies.append(source)
 		serial+=1
 	return serial==target

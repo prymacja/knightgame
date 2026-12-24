@@ -84,6 +84,21 @@ static func setup(d,seed_value:int,depth:=0) -> void:
 	d.bandit_body=null
 	d.bandit_data.face=Vector2.from_angle(float(posmod(hash(seed_value),8))*TAU/8.)
 
+# Canine bandits use precisely the existing taller male rig. Ordinary
+# human helmets/cowls cannot fit; never hide gear that could later drop.
+static func apply_cynocephalus(d)->void:
+	var data:Dictionary=d.bandit_data
+	data.look.cynocephalus=true
+	data.look.skin=2
+	data.look.hair=false
+	data.look.beard=false
+	for slot:String in ["head","hood","coif_layer"]:
+		var item:String=data.look.get(slot,"")
+		if item!="":
+			data.gear.erase(item)
+			data.condition.erase(item)
+			data.look[slot]=""
+
 static func current_condition(d,item:String)->float:
 	return clampf(float(d.bandit_data.condition.get(item,1.)),0.,1.) if Gear.CONDITION_KIND.has(item) else 1.
 
@@ -304,6 +319,7 @@ static func shadow_shape(d,clock:float)->Dictionary:
 		stance=2
 		height=72.-16.*smoothstep(3.,6.,float(p.frame))*(1.-smoothstep(8.,13.,float(p.frame)))
 	elif p.clip=="Guard":stance=3
+	if bool(d.bandit_data.look.get("cynocephalus",false)):height+=10.
 	var side:=0
 	if str(d.bandit_data.get("shield","")) in Gear.SHIELDS:side=2 if bool(d.bandit_data.left) else 1
 	return {"face":Vector2.from_angle(float(p.heading)*TAU/8.),"height":height,"pose":-2-stance-4*side}
