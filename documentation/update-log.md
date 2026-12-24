@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T02:29:31+01:00
+
+Repair the clean-headless HUD crest source mutation exposed by Windows CI: the downsampling path now copies the returned Image before resizing, and rim conversion likewise owns its Image. The shared 128px Creator source is never altered by building the reduced HUD icon. Reproduced the exact CI failure on the old commit, then verified in an isolated clean checkout: headless 17/17 and graphical 23/23, all framebuffer comparisons unchanged.
+
+Affected paths: abbey4/hud_art.gd, abbey4/tools/hud_vitals_test.gd, abbey4/tools/test_inventory.json, documentation/update-log.md.
+
 ## 2026-12-24T02:04:27+01:00
 
 Correct the obsolete continuous-aim test assertion after the atlas allocation optimization: verify reuse and ownership of the exact one-frame aim page, matching ink/material dimensions and actual byte/page bounds throughout the angle sweep, not its former fixed 256x256 height. No runtime cache behavior changed. Continuous aim 12,936 checks and shared-cache pressure 28,201 checks passed locally.

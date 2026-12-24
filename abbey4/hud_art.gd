@@ -121,7 +121,9 @@ static func draw_meter(canvas:CanvasItem,at:Vector2,size:Vector2i,value:float,ti
 		canvas.draw_texture_rect_region(art.fill,Rect2(at+Vector2(region.position)*PITCH,Vector2(region.size)*PITCH),Rect2(region))
 
 static func crest_display(source:Texture2D)->ImageTexture:
-	var image:=source.get_image()
+	# The headless renderer may return the texture backing Image itself.
+	# Resampling that object would mutate the shared 128px Creator source.
+	var image:=source.get_image().duplicate() as Image
 	image.resize(CREST_SIZE,CREST_SIZE,Image.INTERPOLATE_NEAREST)
 	return ImageTexture.create_from_image(image)
 
@@ -174,7 +176,9 @@ static func vital_layout(source:Texture2D,rim_texture:Texture2D)->Dictionary:
 # Only pixels outside the source receive decoration, so the registered
 # miniature is not recolored or obscured by the rim.
 static func crest_frame(source:Texture2D)->ImageTexture:
-	var image:=source.get_image()
+	# The headless renderer may return the texture backing Image itself.
+	# Resampling that object would mutate the shared 128px Creator source.
+	var image:=source.get_image().duplicate() as Image
 	if image.get_format()!=Image.FORMAT_RGBA8:image.convert(Image.FORMAT_RGBA8)
 	var extent:=image.get_size()
 	var source_bytes:=image.get_data()

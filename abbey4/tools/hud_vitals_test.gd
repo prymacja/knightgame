@@ -151,6 +151,7 @@ func run()->void:
 	var reduced:=original.duplicate()
 	reduced.resize(64,64,Image.INTERPOLATE_NEAREST)
 	check(display.get_size()==Vector2(64,64) and display.get_image().get_data()==reduced.get_data(),"HUD crest is exactly half linear size, nearest sampled from unchanged 128px source")
+	check(icon.get_image().get_size()==Vector2i(128,128) and icon.get_image().get_data()==original.get_data(),"Downsampling never mutates the canonical cached Creator source, including the headless renderer")
 	var rim:=Art.crest_frame(display).get_image()
 	print("Native crest rim build: ",float(Time.get_ticks_usec()-rim_start)/1000.," ms")
 	var intact:=true

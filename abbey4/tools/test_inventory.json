@@ -71,7 +71,7 @@
       "args": [],
       "expected": [
         "PASS Actual HUD framebuffer shows every opaque nearest-downsampled crest pixel unchanged",
-        "HUD vitals audit: 22 checks, failures 0",
+        "HUD vitals audit: 23 checks, failures 0",
         "failures 0"
       ]
     },
