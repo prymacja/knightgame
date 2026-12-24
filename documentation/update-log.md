@@ -2,11 +2,11 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
-## 2026-12-24T15:25:46+01:00
+## 2026-12-24T15:30:08+01:00
 
-Added original eight-heading Skeleton Warrior with 480 native poses, edit-ready Blender source and bone/wood/steel palette IDs. Wired reanimation on debug spawn, sword attack, frontal guard, dry bone-debris death and worn equipment drops; unchanged seeded procedural spawn tables. Added focused skeleton animation/behavior regression and extended enemy spawner coverage.
+Aligned the flattened camp inventory viewport to whole native-size rows, with five visible at standard field-camp resolution and reserved space for dungeon anchor controls. Added full eight-follower sidebar toggle and row geometry checks against the integrated Equipment input implementation.
 
-Affected paths: abbey4/abbey.gd, enemy_kind.gd, enemy_spawn_cell.gd, painting.gd, expedition/corpse_loot.gd, expedition/floor.gd, art/skeleton_turn*, tools/bake_enemy_masks.gd, tools/enemy_spawner_test.gd, tools/skeleton_warrior_test.gd; asset_sources/skeleton; documentation/enemies.md, documentation/update-log.md.
+Affected paths: abbey4/camp_follower_inventory.gd, surface_camp.gd, tools/camp_actions_test.gd; documentation/world-travel-camp.md.
 
 ## 2026-12-24T15:28:19+01:00
 
@@ -19,6 +19,12 @@ Affected paths: abbey4/sprite_studio.gd, abbey4/sprite_test_area.gd, abbey4/enem
 Equipment releases in narrow gutters and adjacent padding now snap to the nearest legal visible square, including Head, Body and hands. Explicit invalid square drops, figure consumption, and actual outside-window ground/drop discard retain their previous semantics. The snap calculation clips every grid square to its scroll pane and judges both distance to visible edges and ties to the visible center. Actual expedition input audit passes 46/46 in both headless and Intel Compatibility renderer.
 
 Affected paths: abbey4/equipment.gd, abbey4/tools/equipment_gutter_snap_test.gd, documentation/equipment.md.
+
+## 2026-12-24T15:25:46+01:00
+
+Added original eight-heading Skeleton Warrior with 480 native poses, edit-ready Blender source and bone/wood/steel palette IDs. Wired reanimation on debug spawn, sword attack, frontal guard, dry bone-debris death and worn equipment drops; unchanged seeded procedural spawn tables. Added focused skeleton animation/behavior regression and extended enemy spawner coverage.
+
+Affected paths: abbey4/abbey.gd, enemy_kind.gd, enemy_spawn_cell.gd, painting.gd, expedition/corpse_loot.gd, expedition/floor.gd, art/skeleton_turn*, tools/bake_enemy_masks.gd, tools/enemy_spawner_test.gd, tools/skeleton_warrior_test.gd; asset_sources/skeleton; documentation/enemies.md, documentation/update-log.md.
 
 ## 2026-12-24T15:25:51+01:00
 

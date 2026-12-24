@@ -676,7 +676,7 @@ func _attach_follower_right(panel:PanelContainer)->void:
 	panel.anchor_left=.32
 	panel.anchor_right=.98
 	panel.anchor_top=.065
-	panel.anchor_bottom=.63 if dungeon_stage!=null and dungeon_stage.floor_state.anchor else .69
+	panel.anchor_bottom=.63 if dungeon_stage!=null and dungeon_stage.floor_state.anchor else (.75 if panel is FollowerInventory else .69)
 	# Right-hand assignment is a modal substep, but retain the visible
 	# bottom actions, with no overlapping controls or accidental input.
 	follower_overlay.mouse_filter=Control.MOUSE_FILTER_STOP

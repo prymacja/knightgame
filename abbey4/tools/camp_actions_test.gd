@@ -207,6 +207,8 @@ func run()->void:
 	check(left_rect.get_center().x<camp.size.x*.3 and right_rect.get_center().x>camp.size.x*.6 and left_rect.end.x<right_rect.position.x and not left_rect.intersects(panel_rect) and not right_rect.intersects(panel_rect),"Skills remain aligned left beside the separate right inventory without overlapping the bottom actions")
 	click(camp.rest_button.get_global_rect().get_center())
 	check(is_instance_valid(camp.follower_picker) and not camp.transitioning,"The right chooser prevents click-through to other camp actions")
+	var scroll_rect:Rect2=flat.scroll.get_global_rect()
+	check(flat.grid_cells[49].get_global_rect().end.y<=scroll_rect.end.y+.1 and flat.grid_cells[50].get_global_rect().position.y>=scroll_rect.end.y-.1,"Default-size right grid shows exactly five complete native slot rows before scrolling")
 	check(flat.grid_cells.size()>=80 and flat.grid_cells.all(func(cell):return cell.get_parent()==flat.grid),"One scrollable grid contains more slots than the regular backpack, with no anatomical columns")
 	check(flat.grid_cells.any(func(cell):return cell.item_id=="food" and cell.quantity==3 and cell.self_modulate==Color.WHITE) and flat.grid_cells.any(func(cell):return cell.item_id=="sword" and cell.self_modulate.r<.75),"Eligible food is gold-lit and counted; equipped but ineligible sword is visibly dim")
 	check(pick(flat,"sword") and pick(flat,"food",MOUSE_BUTTON_RIGHT) and is_instance_valid(camp.follower_picker) and camp.follow_actions.follower_cook.is_empty() and Store.export_inventory(demo.inventory)==gear_before,"Noneligible and right-click inputs cannot mutate or schedule inventory")
@@ -285,6 +287,21 @@ func run()->void:
 	check(camp.menu.visible and not camp.transitioning and is_instance_valid(camp.follower_overlay),"Assignment returns to the ordinary camp and persistent left panel")
 	tap(KEY_ESCAPE)
 	check(await settled(camp) and not is_instance_valid(demo.surface_camp) and demo.stage.player==old_map and not demo.suspended,"Only plain camp Escape exits to the exact previous world point")
+	# Full party remains in the same camp layout. Sidebar can be hidden on
+	# demand for a clear view of everybody, then restored without leaving.
+	demo.run.followers=[]
+	for offer in Roster.make_offers(203212,true):Roster.recruit(demo.run,offer)
+	demo._start_surface_camp()
+	camp=demo.surface_camp
+	check(await settled(camp) and camp.party_layers.size()==8 and is_instance_valid(camp.follower_overlay),"Full eight-person following enters with the default skills sidebar")
+	await frames(3)
+	await shot("camp-follower-full-party")
+	check(press(camp,"Follower actions") and not is_instance_valid(camp.follower_overlay) and camp.party_layers.size()==8 and camp.menu.visible,"Full-party optional toggle frees the view without changing the roster")
+	await frames(3)
+	await shot("camp-follower-full-party-cleared")
+	check(press(camp,"Follower actions") and is_instance_valid(camp.follower_overlay) and camp.party_layers.size()==8,"Full-party skills list restores without changing actors")
+	camp.request_exit()
+	check(await settled(camp) and not is_instance_valid(demo.surface_camp),"Full-party camp exits normally")
 	Bindings.load_saved(original_bindings)
 	print("Camp actions audit: ",checks," checks; ",failures," failures")
 	quit(failures)

@@ -18,6 +18,9 @@ var item_art:=Icons.new()
 var grid_cells:Array[EquipmentView.ItemCell]=[]
 var scroll:ScrollContainer
 var grid:GridContainer
+var row_content:VBoxContainer
+var row_heading:Label
+var row_back:Button
 
 func build(gear:Gear,counts:Dictionary,eligible:Array,heading:String)->void:
 	inventory=gear
@@ -27,9 +30,11 @@ func build(gear:Gear,counts:Dictionary,eligible:Array,heading:String)->void:
 	add_theme_stylebox_override("panel",MenuTheme.window(16.))
 	mouse_filter=Control.MOUSE_FILTER_STOP
 	var content:=VBoxContainer.new()
+	row_content=content
 	content.add_theme_constant_override("separation",10)
 	add_child(content)
 	var label:=Label.new()
+	row_heading=label
 	label.text=heading
 	label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	MenuTheme.heading(label,28)
@@ -45,6 +50,7 @@ func build(gear:Gear,counts:Dictionary,eligible:Array,heading:String)->void:
 	grid.mouse_filter=Control.MOUSE_FILTER_PASS
 	scroll.add_child(grid)
 	var back:=Button.new()
+	row_back=back
 	back.text="Back"
 	back.custom_minimum_size=Vector2(0,40)
 	back.pressed.connect(close)
@@ -66,6 +72,20 @@ func build(gear:Gear,counts:Dictionary,eligible:Array,heading:String)->void:
 	for index in total:
 		var entry:Dictionary=entries[index] if index<entries.size() else {"id":"","area":"","index":-1}
 		_add_cell(entry)
+	# Fit complete native-pitch rows inside the available side pane, letting
+	# only the scrollbar reveal further rows. Recompute on logical resizing.
+	get_parent().resized.connect(_fit_grid_rows)
+	_fit_grid_rows.call_deferred()
+
+func _fit_grid_rows()->void:
+	if not is_instance_valid(row_content) or not is_inside_tree():return
+	var available:float=get_parent_area_size().y*(anchor_bottom-anchor_top)
+	var chrome:float=get_theme_stylebox("panel").get_minimum_size().y+row_heading.get_combined_minimum_size().y+row_back.get_combined_minimum_size().y+2.*row_content.get_theme_constant("separation")+scroll.get_theme_stylebox("panel").get_minimum_size().y
+	var rows:=maxi(1,floori((available-chrome+CELL_GAP)/(CELL_SIDE+CELL_GAP)))
+	var needed:float=chrome+rows*(CELL_SIDE+CELL_GAP)-CELL_GAP
+	# Anchors still bound the maximum panel area; the negative offset simply
+	# removes the fractional row. There is no slot rescaling.
+	offset_bottom=minf(0.,needed-available)
 
 func _add(entries:Array[Dictionary],seen:Dictionary,id:String,area:String,index:int)->void:
 	if id.is_empty() or seen.has(id):return
