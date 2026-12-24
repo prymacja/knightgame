@@ -113,6 +113,7 @@ static func tree(species:int)->Dictionary:
 	info.root_hull=roots.hull
 	info.root_contacts=roots.contacts
 	info.root_edge_cells=roots.edge_cells
+	info.root_basal=roots.basal
 	_trees[key]=info
 	return info
 
@@ -212,13 +213,34 @@ static func root_footprint(img:Image,anchor:Vector2,rows:int)->Dictionary:
 				contact[edge+Vector2i(dx,dy)]=true
 	var contacts:=PackedVector2Array()
 	for p:Vector2i in contact:contacts.append(Vector2(p))
-	return {"hull":Geometry2D.convex_hull(footprint) if footprint.size()>=3 else footprint,"contacts":contacts,"edge_cells":edges}
+	return {"hull":Geometry2D.convex_hull(footprint) if footprint.size()>=3 else footprint,"contacts":contacts,"edge_cells":edges,"basal":footprint}
+
+# Connect the actual ground footprint to the height-projected lower
+# trunk/root section. The ordinary projected cell raster can leave holes
+# where lateral cells rotate into the solar cross-axis, notably at noon.
+# A single local envelope closes these holes only within the measured
+# basal flare; it never includes foliage or the upper trunk/canopy.
+static func root_connector_hull(footprint:PackedVector2Array,basal:PackedVector2Array,solar:Vector2)->PackedVector2Array:
+	var points:=footprint.duplicate()
+	var sweep:=solar.limit_length(1.6)*2.5
+	for p:Vector2 in footprint:points.append(p+sweep)
+	var across:=Vector2(solar.y,-solar.x).normalized()
+	for p:Vector2 in basal:
+		var h:=maxf(0.,-p.y)
+		var cross:=Vector2.RIGHT.lerp(across,smoothstep(0.,10.,h))
+		points.append(cross*p.x+solar*h+Vector2(0.,maxf(0.,p.y)*.65))
+	var hull:=Geometry2D.convex_hull(points)
+	# One native cell of solid contour support leaves the filtering
+	# kernel on the outside of the connector rather than inside it.
+	var supported:=PackedVector2Array()
+	for p:Vector2 in hull:
+		for dx:float in [-1.,1.]:
+			for dy:float in [-1.,1.]:supported.append(p+Vector2(dx,dy))
+	return Geometry2D.convex_hull(supported) if supported.size()>=3 else hull
 
 static func root_ground_hull(img:Image,anchor:Vector2,rows:int,solar:Vector2)->PackedVector2Array:
-	var hull:PackedVector2Array=root_footprint(img,anchor,rows).hull
-	var swept:=hull.duplicate()
-	for p:Vector2 in hull:swept.append(p+solar.limit_length(1.6)*2.5)
-	return Geometry2D.convex_hull(swept) if swept.size()>=3 else swept
+	var roots:=root_footprint(img,anchor,rows)
+	return root_connector_hull(roots.hull,roots.basal,solar)
 
 # All sun shadows use the same orthographic transform: height is projected
 # along the solar vector, cross-section width across it. Exactly one
@@ -305,11 +327,7 @@ static func sun_shadow(species:int,slot:int=48)->Dictionary:
 	var img:Image=info.image
 	var started:=Time.get_ticks_usec()
 	var solar:=sun_vector(slot)
-	var footprint:PackedVector2Array=info.root_hull
-	var swept:=footprint.duplicate()
-	var sweep:=solar.limit_length(1.6)*2.5
-	for p:Vector2 in footprint:swept.append(p+sweep)
-	var hull:=Geometry2D.convex_hull(swept)
+	var hull:=root_connector_hull(info.root_hull,info.root_basal,solar)
 	var result:=image_shadow(img,info.anchor,solar,0.,hull,info.root_contacts)
 	var elapsed:=Time.get_ticks_usec()-started
 	solar_tree_bakes+=1

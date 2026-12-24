@@ -76,12 +76,18 @@ func _check_actual_root_contacts(stage,demo,out:String)->void:
 	var site:Vector2=stage.plan.bounds.get_center()+Vector2(1.3,-95.7)
 	for i in stage.plan.trees.size():
 		stage.plan.trees[i].position=Vector2(-9000.-i*40.,-9000.)
-	stage.player=site+Vector2(0.,100.)
+	stage.player=site+Vector2(0.,170.)
 	stage.direction=Vector2.RIGHT
 	stage.mouse_in_window=false
 	var total:=0
 	var darkened:=0
 	var fully_shaded:=0
+	var interior_total:=0
+	var interior_full:=0
+	var marked_total:=0
+	var marked_full:=0
+	var marked_ratio_low:=1.
+	var marked_ratio_high:=0.
 	for species in 11:
 		stage.plan.trees[0].species=species
 		stage.plan.trees[0].position=site
@@ -124,6 +130,48 @@ func _check_actual_root_contacts(stage,demo,out:String)->void:
 				else:misses+=1
 				if ratio<.78:fully_shaded+=1
 			print("Actual root pixels species ",species,", minute ",minute,", samples ",count,", missed ",misses)
+			# Audit the basal connector interior rather than just the
+			# first transparent source edge. A native cell is interior
+			# when the full cross-filter neighbourhood is in the hull.
+			var hull:=Trees.root_connector_hull(art.root_hull,art.root_basal,stage.solar_vector())
+			var low:=hull[0]
+			var high:=hull[0]
+			for point:Vector2 in hull:
+				low=low.min(point)
+				high=high.max(point)
+			var probes:Dictionary={}
+			for y in range(floori(low.y),ceili(high.y)+1):
+				for x in range(floori(low.x),ceili(high.x)+1):
+					var offset:=Vector2(x,y)
+					var inside:=true
+					for step:Vector2 in [Vector2.ZERO,Vector2.UP,Vector2.DOWN,Vector2.LEFT,Vector2.RIGHT]:
+						inside=inside and Geometry2D.is_point_in_polygon(offset+step,hull)
+					if inside:probes[Vector2i(offset)]=false
+			# The user's four red-circled willow patches in the 4x
+			# native crop are an explicit fixed regression, independent
+			# of which cells the new hull claims to cover.
+			if species==4 and minute==720.:
+				for center:Vector2i in [Vector2i(-20,1),Vector2i(-9,2),Vector2i(10,2),Vector2i(26,1)]:
+					for dx in range(-2,3):
+						for dy in range(-1,2):probes[center+Vector2i(dx,dy)]=true
+			for sample:Vector2i in probes:
+				var src:=Vector2i(art.anchor)+sample
+				if Rect2i(Vector2i.ZERO,art.image.get_size()).has_point(src) and art.image.get_pixelv(src).a>.5:continue
+				var world:=anchor_world+Vector2(sample)*2.+Vector2.ONE
+				var at:=Vector2i((stage.world_buffer.canvas_transform*(world+stage.painting.position)).floor())
+				if not Rect2i(Vector2i.ZERO,unshaded.get_size()).has_point(at):continue
+				var base:=unshaded.get_pixelv(at).get_luminance()
+				if base<.08:continue
+				var ratio:=shaded.get_pixelv(at).get_luminance()/base
+				var lit_delta:=unshaded_lit.get_pixelv(at).get_luminance()-shaded_lit.get_pixelv(at).get_luminance()
+				var full:=absf(ratio-.68)<.025 and lit_delta>.008
+				interior_total+=1
+				if full:interior_full+=1
+				if probes[sample]:
+					marked_total+=1
+					marked_ratio_low=minf(marked_ratio_low,ratio)
+					marked_ratio_high=maxf(marked_ratio_high,ratio)
+					if full:marked_full+=1
 			if species==4 and not out.is_empty():
 				var suffix:=("morning" if minute<720. else ("evening" if minute>720. else "noon"))
 				root.get_texture().get_image().save_png(out.path_join("willow_root_"+suffix+".png"))
@@ -141,6 +189,9 @@ func _check_actual_root_contacts(stage,demo,out:String)->void:
 	check(total>600 and darkened==total,"Every sampled exposed actual viewport root-edge cell is visibly shaded across all eleven species and three sun angles")
 	check(total>600 and fully_shaded==total,"Every sampled exposed actual viewport root-edge cell retains full masked contact core, not a feathery light slit")
 	print("Raw root contact audit: ",total," cells, ",darkened," darkened including final lit pass, ",fully_shaded," full contact")
+	check(interior_total>3000 and interior_full==interior_total,"Every sampled basal connector interior pixel is full-strength shade without holes across all species and three sun times")
+	check(marked_total>=50 and marked_full==marked_total,"All exposed native cells in the user's four marked willow patches have full-strength shade")
+	print("Raw root connector audit: ",interior_total," interior cells, ",interior_full," full strength; marked willow ",marked_full,"/",marked_total,", ratios ",marked_ratio_low,"..",marked_ratio_high)
 
 func test()->void:
 	if DisplayServer.get_name()!="headless":await _check_solar_union()
@@ -205,7 +256,7 @@ func test()->void:
 			var original:=Trees.image_shadow(source.image,source.anchor,cast.solar)
 			var old_image:Image=original.texture.get_image()
 			var count:=0
-			for y in range(-Trees.ROOT_FLARE_ROWS[species],8):
+			for y in range(-Trees.ROOT_FLARE_ROWS[species]-2,Trees.ROOT_FLARE_ROWS[species]*3+2):
 				for x in range(-source.image.get_width(),source.image.get_width()):
 					if not Geometry2D.is_point_in_polygon(Vector2(x,y),hull):continue
 					var at:=Vector2i(Vector2(x,y)-Vector2(cast.offset)*.5)

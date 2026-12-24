@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T01:41:09+01:00
+
+Closed the remaining light patches inside the root-to-trunk solar shadow: the already registered basal ground footprint now joins the exact projected position of every native basal flare pixel in a single supported convex connector. This closes only the root/lower-trunk transition, leaves legitimate canopy openings intact, and keeps one opaque mask before the common feathered translucency pass. Added a production-rendered audit covering the marked willow interior positions and species-specific basal contact regions.
+
+Affected paths: abbey4/expedition/wilderness_art.gd, tools/wilderness_encounter_test.gd, documentation/wilderness-encounters.md, documentation/update-log.md.
+
 ## 2026-12-24T01:34:53+01:00
 
 Corrected the remaining visible slit under outdoor tree roots by deriving the exact native downward-facing contact cells from the original sprite, retaining image-space root coordinates instead of compressing them, and rasterizing an opaque contact core within the same solar mask. Shadow origin now comes from the same snapped sprite rectangle and anchor as the tree pigment. The field camp grass is an exact 50/50 native-channel blend of the previous seeded clearing and the current combat plains terrain after each receives its camp lighting, before adding the shared campsite decal; no additional light pass or changed pixel scale.
