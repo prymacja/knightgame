@@ -229,6 +229,13 @@ func bodice(torso:Vector2,fore:Vector2)->void:
 		var span:=bodice_span(fore,y)
 		var left:=span.x
 		var right_edge:=span.y
+		# Rear quarter views project a shallower thorax than the straight back.
+		# Remove one native dress column on the far back edge, not the
+		# head, hair, sleeve or hem. Keep the frontal and north plates intact.
+		var actual_facing:=Vector2(j.get("fore",fore))
+		if rear and absf(actual_facing.x)>.35 and y>=-2 and y<=5:
+			if actual_facing.x>0.: left+=1
+			else:right_edge-=1
 		for x in range(left,right_edge+1):
 			var side_edge:=x==left or x==right_edge
 			var level:=2-int(side_edge)+int(x==-1 and row>1)-int(x>=2)

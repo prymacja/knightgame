@@ -2,6 +2,10 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T14:32:27+01:00
+
+Trimmed one native texel from the female dress's upper-back edge in north-east (screen-left) and north-west (screen-right) views, with the original skirt, hair, head and sleeve silhouettes and all six other headings retained. Exact source-edge tests cover 96 composed idle/walk frames, and actual Intel Compatibility Studio captures for both headings and both motions were reviewed (12 checks, 0 failures). Affected paths: abbey4/female_studio_rig.gd, abbey4/tools/female_back_trim_test.gd and UID, documentation/asset-pipeline.md.
+
 ## 2026-12-24T14:29:27+01:00
 
 One lantern oil refill now lasts two in-game days of active fuel consumption, using the expedition's actual configured day cycle rather than a fixed real-time duration. Torch duration, manual extinguishing, unused reserves and single-oil refill remain unchanged; bandits use the same calendar-aware lamp duration. Actual durability and ground-light tests passed (107 ground-light checks, zero failures).
