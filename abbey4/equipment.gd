@@ -605,7 +605,7 @@ func _input(event: InputEvent) -> void:
 		if not is_instance_valid(preview) and pointer.distance_to(press_point)>=4.:
 			_begin_drag(pointer)
 		if is_instance_valid(preview):
-			var target := _drop_cell_at(event.position)
+			var target := _drop_cell_at(event.position,pressed_cell.item_id)
 			if is_instance_valid(target):
 				_equip_drop(pressed_cell.item_id,target)
 			elif _figure_hit(event.position):
@@ -668,22 +668,51 @@ func _cell_at(point: Vector2) -> ItemCell:
 			return cell
 	return null
 
-func _drop_cell_at(point: Vector2)->ItemCell:
-	var cell:=_cell_at(point)
-	if is_instance_valid(cell): return cell
-	# Small gaps within a column are also valid intelligent drop targets.
-	for column:String in column_areas:
-		if _contains(column_areas[column],point):
-			var empty:ItemCell=column_empty_cells[column]
-			if empty.visible: return empty
-			for slot:String in inventory.column_layers(column): return body_cells[slot]
-	# Treat the accessory strip's padding/gutters as part of the drop
-	# area: choose the first visible free cell rather than silently fail.
-	if _contains(accessories_area,point):
-		for accessory in grid_cells:
-			if accessory.destination=="accessories" and accessory.item_id.is_empty() and _contains(accessories_area,accessory.get_global_transform_with_canvas()*(accessory.size*.5)):
-				return accessory
-	return null
+# Work in viewport coordinates, not local grid coordinates: the scroll pane
+# may clip a row and the centered equipment window can be scaled.
+func _cell_canvas_rect(control:Control)->Rect2:
+	return control.get_global_transform_with_canvas()*Rect2(Vector2.ZERO,control.size)
+
+func _near_drop_eligible(id:String,target:ItemCell)->bool:
+	if view_only:return false
+	if id==target.item_id:return true # Releasing near one's own square is a no-op.
+	if id=="fuel" and target.item_id=="lantern":
+		return inventory.owns("fuel") and int(supply_stacks.get("fuel",0))>0 and inventory.can_refill_lantern() and supply_actions.has("refill")
+	if not target.column.is_empty():
+		var slot:=inventory.column_drop_slot(id,target.column)
+		return not slot.is_empty() and (inventory.location(id)==slot or inventory.can_move_to(id,slot,-1))
+	if inventory.can_move_to(id,target.destination,target.slot_index):return true
+	if Gear.catalog_id(id) in Gear.SHIELDS and inventory.location(id)=="backpack" and target.destination in ["right_arm","left_arm"]:
+		var opposite:="left_arm" if target.destination=="right_arm" else "right_arm"
+		return inventory.body[opposite] in Gear.SHIELDS and inventory.can_move_to(id,opposite,-1)
+	return false
+
+func _drop_cell_at(point:Vector2,id:String)->ItemCell:
+	var exact:=_cell_at(point)
+	if is_instance_valid(exact):return exact # Never redirect an explicit, incompatible square.
+	if not _contains(window,point) or _figure_hit(point):return null
+	var bounds:=_cell_canvas_rect(window)
+	# Nearby gutters and padding snap; the rest of the paper doll and empty
+	# window remain blank. A genuine release outside still drops/discards.
+	var radius:=CELL_SIDE*.5*bounds.size.x/window.size.x
+	var best:ItemCell
+	var best_distance:=radius*radius
+	var best_center:=INF
+	for candidate:ItemCell in body_cells.values()+column_empty_cells.values()+grid_cells:
+		if not candidate.is_visible_in_tree():continue
+		var rect:=_cell_canvas_rect(candidate).intersection(bounds)
+		if candidate in grid_cells:
+			var scroller:=candidate.get_parent().get_parent() as ScrollContainer
+			rect=rect.intersection(_cell_canvas_rect(scroller))
+		if not rect.has_area():continue
+		var distance:=point.distance_squared_to(point.clamp(rect.position,rect.end))
+		var center:=point.distance_squared_to(rect.get_center())
+		if distance>best_distance or (is_equal_approx(distance,best_distance) and center>=best_center):continue
+		if not _near_drop_eligible(id,candidate):continue
+		best=candidate
+		best_distance=distance
+		best_center=center
+	return best
 
 func _equip_drop(id:String,target:ItemCell)->bool:
 	# Oil is a run provision, not equippable gear. A drop onto the

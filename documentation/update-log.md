@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T15:26:56+01:00
+
+Equipment releases in narrow gutters and adjacent padding now snap to the nearest legal visible square, including Head, Body and hands. Explicit invalid square drops, figure consumption, and actual outside-window ground/drop discard retain their previous semantics. The snap calculation clips every grid square to its scroll pane and judges both distance to visible edges and ties to the visible center. Actual expedition input audit passes 46/46 in both headless and Intel Compatibility renderer.
+
+Affected paths: abbey4/equipment.gd, abbey4/tools/equipment_gutter_snap_test.gd, documentation/equipment.md.
+
 ## 2026-12-24T15:25:51+01:00
 
 Separated follower skill assignments into a persistent left sidebar with a right-hand flat inventory chooser and independently selectable skills. Preserved item identity, follower capacities, transactional sleep processing, player action selectors and modal key priority. Added focused actual camp input regression coverage.
@@ -28,7 +34,7 @@ Affected paths: abbey4/tools/wilderness_encounter_test.gd, camp_cauldron_test.gd
 
 ## 2026-12-24T15:20:55+01:00
 
-Added ordinary right-click stowing and the shared 0.30-second contextual right-action discriminator for the lantern, cowl and cape. Ctrl or a second press stows without executing the action; ordinary actions still run once, including a stored reserve lantern's own wick. Existing fixtures await the contextual action, assert a transparent in-EQ pixel instead of a ground drop, and use the two-day lantern duration.
+Added ordinary right-click stowing and the shared 0.30-second contextual right-action discriminator for the lantern, cowl and cape. Ctrl or a second press stows without executing the action; ordinary actions still run once, including a stored reserve lantern's own wick. Existing fixtures await the contextual action, assert a transparent in-EQ pixel instead of a ground drop, and use the two-day lantern duration. Actual right-click audit passes 50/50 in both headless and Intel Compatibility renderer; lantern 1089/1089, cape 135/135 and consumption 28/28.
 
 Affected paths: abbey4/equipment.gd, abbey4/equipment_data.gd, abbey4/tools/equipment_right_click_test.gd, equipment_consumption_test.gd, lantern_toggle_test.gd, cape_test.gd, documentation/equipment.md.
 
