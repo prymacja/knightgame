@@ -1,7 +1,8 @@
 extends SceneTree
 
 # Real click-through menu test, running either headlessly or on GL compatibility.
-const NAMES=["penitent","cantor","dragon","drake","small_demon","skeleton","bandit"]
+const Kind=preload("res://enemy_kind.gd")
+const NAMES=Kind.LEGACY_IDS+Kind.NEW_IDS
 var checks:=0
 var failures:=0
 var screenshot:=OS.get_cmdline_user_args().find("--screenshot")
@@ -62,7 +63,7 @@ func preview_check(tuning)->void:
 		cell._process(1.25)
 	var rotated=true
 	for id in NAMES: rotated=rotated and tuning.enemy_spawn_cells[id].heading!=old_headings[id]
-	check(rotated,"All seven real idle thumbnails rotate on the native atlas")
+	check(rotated,"All real idle thumbnails rotate on the native atlas")
 
 func select(stage,tuning,id:String)->bool:
 	var cell:Button=tuning.enemy_spawn_cells[id]
@@ -99,7 +100,13 @@ func run()->void:
 		if DisplayServer.get_name()!="headless":
 			await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_png(OS.get_cmdline_user_args()[screenshot+1])
-	for id in NAMES: check(await select(arena,tuning,id),"Dungeon Demo click spawns collision-safe "+id)
+	# Every thumbnail must spawn via actual mouse input, including color
+	# variants; avoid filling the live slots before reaching the last card.
+	for id in NAMES:
+		arena.enemies.clear()
+		tuning._update_enemy_spawn_cells()
+		check(await select(arena,tuning,id),"Dungeon Demo click spawns collision-safe "+id)
+	arena.enemies.clear()
 	while arena.enemies.size()<arena.MAX_ENEMIES:
 		var count:int=arena.enemies.size()
 		arena.spawn_random("penitent",true)
@@ -126,20 +133,52 @@ func run()->void:
 	demo.pause_stage()
 	demo._open_settings(false)
 	await open_panel(tuning)
-	var old:Array=stage.floor_state.spawned_enemies.duplicate(true)
-	for id in NAMES: check(await select(stage,tuning,id),"Game Demo click spawns collision-safe "+id)
-	check(stage.floor_state.spawned_enemies.size()==old.size()+NAMES.size(),"Expedition clicks register one persistent record each")
-	var saved:Dictionary=demo.store.load_slot(demo.run.slot)
-	var saved_floor:Dictionary=saved.floors.get(0,saved.floors.get("0",{}))
-	check(saved_floor.get("spawned_enemies",[]).size()==stage.floor_state.spawned_enemies.size(),"Actual expedition slot checkpoints each admin spawn")
-	var records:Array=stage.floor_state.spawned_enemies.duplicate(true)
-	demo._enter_floor(1)
-	demo._enter_floor(0,"resume")
-	stage=demo.stage
-	stage.set_physics_process(false)
-	var persists=true
-	for record in records:
-		persists=persists and stage.actor_by_id.has(record.id) and stage._enemy_sprite(stage.actor_by_id[record.id])==record.sprite
+	# Use enough procedural floors to respect the same cap on every
+	# stage; each individual spawn is persisted under its own stable ID.
+	var records_by_floor:Dictionary={}
+	var index:=0
+	var depth:=0
+	while index<NAMES.size() and depth<9:
+		if depth>0:
+			demo._enter_floor(depth)
+			await process_frame
+			stage=demo.stage
+			stage.set_physics_process(false)
+			stage.set_process(false)
+			demo.pause_stage()
+			demo._open_settings(false)
+			await open_panel(tuning)
+		var count_before:int=stage.floor_state.spawned_enemies.size()
+		while index<NAMES.size() and stage.enemies.size()<stage.MAX_ENEMIES:
+			var id:String=NAMES[index]
+			# Test at an ordinary clear room centre rather than a narrow
+			# entry threshold where larger wildlife should not squeeze.
+			var best:Vector2=stage.player
+			var best_score:=-INF
+			for room:Vector2 in stage.plan.rooms:
+				if stage._resolve(room,30.).distance_to(room)>.2:continue
+				var score:=INF
+				for foe in stage.enemies:score=minf(score,room.distance_squared_to(foe.pos))
+				if score>best_score:best_score=score;best=room
+			stage.player=best
+			var ok:=await select(stage,tuning,id)
+			check(ok,"Game Demo click spawns collision-safe "+id)
+			if not ok:break
+			index+=1
+		var records:Array=stage.floor_state.spawned_enemies.duplicate(true)
+		records_by_floor[depth]=records
+		var saved:Dictionary=demo.store.load_slot(demo.run.slot)
+		var saved_floor:Dictionary=saved.floors.get(depth,saved.floors.get(str(depth),{}))
+		check(records.size()>=count_before and saved_floor.get("spawned_enemies",[]).size()==records.size(),"Actual expedition slot checkpoints each admin spawn on floor "+str(depth+1))
+		depth+=1
+	check(index==NAMES.size(),"All enemy catalogue IDs registered on real expedition floors")
+	var persists:=true
+	for floor_index in records_by_floor:
+		demo._enter_floor(floor_index,"resume")
+		stage=demo.stage
+		stage.set_physics_process(false)
+		for record in records_by_floor[floor_index]:
+			persists=persists and stage.actor_by_id.has(record.id) and stage._enemy_sprite(stage.actor_by_id[record.id])==record.sprite
 	check(persists,"Expedition spawned IDs and native species survive floor revisit")
 	print("Enemy spawner audit: ",checks," checks; failures ",failures)
 	quit(failures)

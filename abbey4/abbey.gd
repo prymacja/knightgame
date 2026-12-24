@@ -606,7 +606,7 @@ func actor_tag(d: Devil) -> float:
 func spawn_random(sprite:="",at_player:=false) -> String:
 	if enemies.size()>=MAX_ENEMIES:
 		return "Enemy limit reached (%d)"%MAX_ENEMIES
-	var sprites:=["penitent","cantor","dragon","drake","small_demon","skeleton","bandit"]
+	var sprites:=EnemyKind.spawn_ids()
 	var kind:=randi_range(0,sprites.size()-1) if sprite.is_empty() else sprites.find(sprite)
 	if kind<0: return "Unknown enemy"
 	var d := Devil.new()
@@ -623,7 +623,7 @@ func spawn_random(sprite:="",at_player:=false) -> String:
 			continue
 		var clear := true
 		for other in enemies:
-			if target.distance_to(other.pos)<(76. if d.elite or other.elite else 40.):
+			if target.distance_to(other.pos)<maxf(76. if d.elite or other.elite else 40.,d.radius+other.radius+8.):
 				clear=false
 				break
 		if not clear:
@@ -637,7 +637,7 @@ func spawn_random(sprite:="",at_player:=false) -> String:
 		if phase!=Phase.FIGHT:
 			phase=Phase.FIGHT
 			phase_time=0.
-		return "Spawned %s   |   Enemies  %d"%[["Leaping Demon","Sorcerer Demon","Amphisbaena","Drake","Small Demon","Skeleton Warrior","Bandit"][kind],enemies.size()]
+		return "Spawned %s   |   Enemies  %d"%[EnemyKind.label(sprites[kind]),enemies.size()]
 	return "No room nearby. Move to a more open area."
 
 const QuickLoadouts=preload("res://quick_loadouts.gd")
@@ -952,7 +952,7 @@ func _bind_actor_shadows() -> void:
 	for i in mini(enemies.size(),MAX_ENEMIES):
 		var d:=enemies[i]
 		if d.hp<=0. or d.mode=="dead": continue
-		var kind:=_enemy_sprite(d)
+		var kind:=EnemyKind.family(_enemy_sprite(d))
 		var center:Vector2=d.pos.snapped(Vector2(2,2))
 		if kind=="bandit":
 			var human:=Bandits.shadow_shape(d,clock)
@@ -977,7 +977,7 @@ func _bind_actor_shadows() -> void:
 			var model:Dictionary=models[kind]
 			var frame:int=clampi(int(info.frame),0,model.bounds.size()-1)
 			var box:Array=model.bounds[frame]
-			var facing:=Vector2.from_angle(float(info.heading)*TAU/8.)
+			var facing:=Vector2.RIGHT if kind=="bat_swarm" else Vector2.from_angle(float(info.heading)*TAU/8.)
 			bodies[i]=Vector4(center.x,center.y,maxf(absf(box[0]),absf(box[3])),maxf(absf(box[1]),absf(box[4])))
 			axes[i]=Vector4(facing.x,facing.y,box[2],box[5])
 			poses[i]=int(model.first)+frame+1
@@ -2134,6 +2134,12 @@ func _devil(d: Devil, dt: float) -> void:
 	if leaping:
 		var progress:=clampf(1.-d.timer/.30,0.,1.)
 		walk=d.strike*pace*(125.+250.*sin(PI*progress))
+	# Toad locomotion is a launch, flight and planted recovery, not
+	# constant sliding on a hop sprite. Preserve average speed over a
+	# complete gait cycle and use the ordinary swept actor resolver.
+	if d.creature=="giant_toad" and d.mode=="walk":
+		var gait:=fposmod(d.stride*1.5/TAU,1.)
+		walk*=EnemyKind.hop_drive(gait)
 	var before := _advance_enemy_walk(d,dt,walk)
 	if leaping:
 		var offset:=target-d.pos

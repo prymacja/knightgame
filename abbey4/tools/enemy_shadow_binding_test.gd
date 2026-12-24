@@ -36,7 +36,13 @@ func run()->void:
 	var data:Resource=game.SHADOW_VOXELS
 	var models:Dictionary=data.get_meta("models")
 	check(game.light.get_shader_parameter("actor_shadow_count")==5 and bodies.size()==12 and axes.size()==12 and poses.size()==12,"all five actual species and fixed slot count")
-	check(models.size()==4 and data.get_meta("texture").get_size()==Vector2(768,1056),"four source models packed into one exact byte atlas")
+	var required:Array=["penitent","cantor","dragon","drake"]
+	for id:String in game.EnemyKind.NEW_IDS:
+		var family:String=game.EnemyKind.family(id)
+		if family not in required:required.append(family)
+	var count_frames:=0
+	for model:Dictionary in models.values():count_frames=maxi(count_frames,int(model.first)+model.bounds.size())
+	check(models.size()==required.size() and required.all(func(id):return models.has(id)) and data.get_meta("texture").get_size()==Vector2(768,ceili(float(count_frames)/16.)*48),"All original and new source models packed into one exact byte atlas")
 	for i in kinds.size():
 		var d=game.enemies[i]
 		var b:=bodies[i]

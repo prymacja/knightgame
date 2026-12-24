@@ -94,6 +94,7 @@ var item_spawner_button:Button
 var enemy_spawner_page:VBoxContainer
 var enemy_spawner_button:Button
 var enemy_spawn_cells:Dictionary={}
+var enemy_spawner_grid:GridContainer
 const EnemySpawnCell=preload("res://enemy_spawn_cell.gd")
 var spawn_grid:GridContainer
 var spawn_cells:Dictionary={}
@@ -632,7 +633,15 @@ func _build_enemy_spawner()->void:
 	grid.add_theme_constant_override("h_separation",6)
 	grid.add_theme_constant_override("v_separation",6)
 	scroller.add_child(grid)
-	for id:String in EnemySpawnCell.SHEETS:
+	enemy_spawner_grid=grid
+	# Keep the existing small core catalogue; new sheets are instantiated
+	# only when opening the spawner, using their Idle-only texture banks.
+	_ensure_enemy_spawn_cells(EnemySpawnCell.SHEETS.keys())
+	_button(page,"Back to Navigation",open_navigation)
+
+func _ensure_enemy_spawn_cells(ids:Array)->void:
+	for id:String in ids:
+		if enemy_spawn_cells.has(id):continue
 		var cell:=EnemySpawnCell.new()
 		cell.configure(id)
 		# A warm neutral panel makes the nearly black demon readable
@@ -641,9 +650,8 @@ func _build_enemy_spawner()->void:
 		cell.add_theme_stylebox_override("normal",card)
 		cell.add_theme_stylebox_override("hover",MenuTheme.pointed_button(Color("494037"),MenuTheme.GOLD))
 		cell.pressed.connect(_spawn_enemy_choice.bind(id))
-		grid.add_child(cell)
+		enemy_spawner_grid.add_child(cell)
 		enemy_spawn_cells[id]=cell
-	_button(page,"Back to Navigation",open_navigation)
 
 func _enemy_spawn_stage()->Node:
 	if is_instance_valid(game) and game.has_method("spawn_random") and game.hp>0: return game
@@ -667,6 +675,7 @@ func _spawn_enemy_choice(id:String)->void:
 
 func open_enemy_spawner()->void:
 	if not is_instance_valid(_enemy_spawn_stage()): return
+	_ensure_enemy_spawn_cells(EnemySpawnCell.ids())
 	show_settings(false)
 	tabs.hide()
 	enemy_spawner_page.show()

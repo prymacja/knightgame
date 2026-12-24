@@ -2,6 +2,7 @@ extends RefCounted
 ## A detached editor for the exact native enemy sheets used by Painting.
 ## Integer atlas cells, direction stride and per-frame ground pivots are
 ## retained. Palette controls never replace the production atlas or relief.
+const Kind=preload("res://enemy_kind.gd")
 const ENEMIES:={
 	"penitent":{"label":"Leaping Demon","sheet":"penitent_turn","speed":78.,"attack":"Strike","attack_time":.77,"palette":{"Flesh":"a29a68","Horns and claws":"af6434","Scales":"597765"}},
 	"cantor":{"label":"Sorcerer Demon","sheet":"cantor_turn","speed":68.,"attack":"Chant","attack_time":1.12,"palette":{"Bone":"bcb08a","Vestments":"822d43","Gold":"a4873c"}},
@@ -9,6 +10,23 @@ const ENEMIES:={
 	"drake":{"label":"Drake","sheet":"drake_turn","speed":56.,"attack":"Strike","attack_time":1.26,"palette":{"Scales":"65735c","Horns and talons":"e6d39a","Wing membranes":"913128","Eyes":"ff6419","Underside":"b69560"}},
 	"small_demon":{"label":"Small Demon","sheet":"small_demon_turn","speed":83.,"attack":"Strike","attack_time":.64,"palette":{}},
 	"skeleton":{"label":"Skeleton Warrior","sheet":"skeleton_turn","speed":72.,"attack":"Strike","attack_time":1.17,"palette":{}},
+	"wolf":{"label":"Wolf (Grey)","sheet":"wolf_turn","speed":91.0,"attack":"Strike","attack_time":0.8,"palette":{"Fur":"6e6d5b","Eyes":"cb2b26","Teeth and claws":"b9aa86"}},
+	"wolf_brown":{"label":"Wolf (Brown)","sheet":"wolf_brown_turn","speed":91.0,"attack":"Strike","attack_time":0.8,"palette":{"Fur":"7b5e43","Eyes":"cb2b26","Teeth and claws":"b9aa86"}},
+	"wolf_black":{"label":"Wolf (Black)","sheet":"wolf_black_turn","speed":91.0,"attack":"Strike","attack_time":0.8,"palette":{"Fur":"363631","Eyes":"dd3028","Teeth and claws":"b9aa86"}},
+	"wolf_white":{"label":"Wolf (White)","sheet":"wolf_white_turn","speed":91.0,"attack":"Strike","attack_time":0.8,"palette":{"Fur":"a5a08b","Eyes":"c62925","Teeth and claws":"c1b492"}},
+	"dog":{"label":"Dog (Grey)","sheet":"dog_turn","speed":84.0,"attack":"Strike","attack_time":0.67,"palette":{"Fur":"767160","Eyes":"312b22","Teeth and claws":"b5a884"}},
+	"dog_brown":{"label":"Dog (Brown)","sheet":"dog_brown_turn","speed":84.0,"attack":"Strike","attack_time":0.67,"palette":{"Fur":"845734","Eyes":"27221b","Teeth and claws":"b5a884"}},
+	"dog_black":{"label":"Dog (Black)","sheet":"dog_black_turn","speed":84.0,"attack":"Strike","attack_time":0.67,"palette":{"Fur":"393931","Eyes":"b89750","Teeth and claws":"b5a884"}},
+	"dog_white":{"label":"Dog (White)","sheet":"dog_white_turn","speed":84.0,"attack":"Strike","attack_time":0.67,"palette":{"Fur":"aca890","Eyes":"2a241d","Teeth and claws":"bfb38e"}},
+	"dog_blond":{"label":"Dog (Blond)","sheet":"dog_blond_turn","speed":84.0,"attack":"Strike","attack_time":0.67,"palette":{"Fur":"a78451","Eyes":"2c231a","Teeth and claws":"bdab86"}},
+	"giant_snake":{"label":"Giant Snake","sheet":"giant_snake_turn","speed":61.0,"attack":"Strike","attack_time":1.15,"palette":{"Scales":"6a7454","Eyes":"b68a50","Underside":"b4a67c","Teeth and claws":"b4a58c","Wing membranes":"784a38"}},
+	"two_legged_snake":{"label":"Two-Legged Snake","sheet":"two_legged_snake_turn","speed":64.0,"attack":"Strike","attack_time":1.16,"palette":{"Scales":"647754","Eyes":"b68a50","Underside":"b4a67c","Teeth and claws":"b4a58c","Wing membranes":"784a38"}},
+	"winged_snake":{"label":"Winged Snake","sheet":"winged_snake_turn","speed":64.0,"attack":"Strike","attack_time":1.29,"palette":{"Scales":"6a7454","Eyes":"b68a50","Underside":"b4a67c","Teeth and claws":"b4a58c","Wing membranes":"784a38"}},
+	"bear":{"label":"Bear","sheet":"bear_turn","speed":54.0,"attack":"Strike","attack_time":1.37,"palette":{"Fur":"675440","Eyes":"9a774e","Teeth and claws":"aa9a7a"}},
+	"boar":{"label":"Boar","sheet":"boar_turn","speed":78.0,"attack":"Strike","attack_time":1.11,"palette":{"Fur":"6e5640","Eyes":"957049","Teeth and claws":"b8a780"}},
+	"giant_rat":{"label":"Giant Rat","sheet":"giant_rat_turn","speed":98.0,"attack":"Strike","attack_time":0.64,"palette":{"Body":"696358","Eyes":"8d4737","Underside":"a58c77","Teeth and claws":"b8a780"}},
+	"bat_swarm":{"label":"Swarm of Bats","sheet":"bat_swarm_turn","speed":94.0,"attack":"Strike","attack_time":0.84,"palette":{}},
+	"giant_toad":{"label":"Giant Toad","sheet":"giant_toad_turn","speed":65.0,"attack":"Strike","attack_time":0.94,"palette":{"Body":"69764f","Eyes":"b68a50","Underside":"b4a67c","Teeth and claws":"b8a780"}},
 }
 const PALETTE_FILE:="user://studio-enemy-palettes.cfg"
 const ORDER:=["Idle","Walk","Run","Strike","Bite","Chant","Cut","Return","Guard","Step","Recoil","Fall","Reanimate"]
@@ -111,7 +129,11 @@ func fps(clip:String)->float:
 	var count:float=clips.get(clip,1)
 	if clip==action():return count/action_time()
 	if clip=="Idle":return count/(2.5 if id=="dragon" else 1.78 if id in ["cantor","penitent"] else 1.6)
-	if clip=="Walk":return count/1.05
+	if clip=="Walk":
+		# Share the game gait's phase rate for newly authored creatures.
+		if id=="bat_swarm":return count/1.6
+		if Kind.new_creature(id):return count*float(Kind.profile(id).stride)*1.5/TAU
+		return count/1.05
 	if clip=="Guard":return count/.52
 	if clip=="Reanimate":return count/1.4
 	if clip=="Recoil":return count/.38
@@ -138,6 +160,12 @@ static func pigment_group(id:String,c:Color)->String:
 			if c.g>c.r*1.07 and c.g>c.b:return "Scales"
 			if c.r>c.g*1.04 and c.g>c.b*1.32 and c.v>.43:return "Horns and talons"
 			return "Wing membranes"
+	if Kind.new_creature(id) and not ENEMIES[id].palette.is_empty():
+		# Material-key images, when present, override this restrained fallback.
+		# Keep tiny bright eyes and pale teeth outside simple body recolors.
+		if c.r>c.g*1.35 and c.r>c.b*1.35 and c.r>.42 and ENEMIES[id].palette.has("Eyes"):return "Eyes"
+		if c.v>.54 and c.s<.26 and ENEMIES[id].palette.has("Teeth and claws"):return "Teeth and claws"
+		return str(ENEMIES[id].palette.keys()[0])
 	return ""
 
 func _group_at(c:Color,at:Vector2i)->String:
@@ -145,9 +173,10 @@ func _group_at(c:Color,at:Vector2i)->String:
 	if material_ids!=null:
 		var tags:=material_ids.get_pixelv(at)
 		if not tags.a>0.:return ""
-		if id=="drake":
+		if id=="drake" or Kind.new_creature(id):
 			var idx:=roundi(tags.r*255.)
-			return ENEMIES[id].palette.keys()[idx-1] if idx>=1 and idx<=5 else ""
+			var keys:Array=ENEMIES[id].palette.keys()
+			return str(keys[idx-1]) if idx>=1 and idx<=keys.size() else ""
 		if id=="skeleton":
 			return "Bone" if tags.r>tags.g and tags.r>tags.b else "Wood" if tags.g>tags.b else "Steel"
 	return pigment_group(id,c)

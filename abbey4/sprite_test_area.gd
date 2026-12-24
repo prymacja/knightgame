@@ -6,6 +6,7 @@ signal return_to_studio
 signal return_to_game
 const Cut=preload("res://blade.gd")
 const EnemyRig=preload("res://enemy_studio_rig.gd")
+const Kind=preload("res://enemy_kind.gd")
 const ATTACK_CLIPS:=Cut.CLIPS+["Jab"]
 const JUMP_TIME:=.54
 # Camera-only integer zoom, not an asset or native-pixel rescale.
@@ -466,7 +467,19 @@ func advance_enemy(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->void
 		facing=enemy_action_facing
 		var step:=0.
 		if enemy_preview:
-			match str(preview_model.look.entity):
+			var id:String=preview_model.look.entity
+			# Native bestiary poses use the same physical wind/contact/
+			# recovery split as the real AI rather than uniform playback.
+			if Kind.new_creature(id) and pose_clip=="Strike":
+				var profile:=Kind.profile(id)
+				var wind:float=profile.wind
+				var recover:float=profile.recover
+				var contact:float=profile.contact_phase
+				phase=clampf(enemy_action_elapsed/wind*contact,0.,contact) if enemy_action_elapsed<wind else lerpf(contact,1.,clampf((enemy_action_elapsed-wind)/recover,0.,1.))
+				pose_frame=mini(int(motions[pose_clip])-1,floori(phase*float(motions[pose_clip])))
+				if enemy_action_elapsed>=wind*.6 and enemy_action_elapsed<wind:
+					step=float(profile.attack_step)
+			match id:
 				"penitent":
 					if pose_clip=="Strike" and phase<.39:step=125.+250.*sin(PI*phase/.39)
 				"drake":
@@ -499,8 +512,12 @@ func advance_enemy(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->void
 	if guard_held and not old_guard:enemy_move_clock=0.
 	var move_speed:float=preview_model.speed() if enemy_preview else 72.
 	if guard_held:move_speed*=.50
-	player=(player+motion*move_speed*dt).clamp(Vector2(50,100),TEST_EXTENT-Vector2(50,35))
 	is_walking=motion!=Vector2.ZERO
+	if enemy_preview and preview_model.look.entity=="giant_toad" and is_walking:
+		var cycle_time:float=(enemy_move_clock if pose_clip=="Walk" else 0.)+dt
+		var cycle:float=cycle_time*preview_model.fps("Walk")/float(motions.Walk)
+		move_speed*=Kind.hop_drive(cycle)
+	player=(player+motion*move_speed*dt).clamp(Vector2(50,100),TEST_EXTENT-Vector2(50,35))
 	if guard_held:
 		enemy_move_clock+=dt
 		pose_clip="Guard"
@@ -520,7 +537,7 @@ func _draw_enemy_sheet(heading:int)->void:
 		var px:Image=preview_model.fine_pixels()
 		if preview_texture==null or preview_texture.get_size()!=Vector2(px.get_size()):preview_texture=ImageTexture.create_from_image(px)
 		else:preview_texture.update(px)
-	ContactShadow.draw(self,player)
+	if preview_model.look.entity!="bat_swarm":ContactShadow.draw(self,player)
 	var foot:=player.snapped(Vector2(2,2))
 	draw_texture_rect(preview_texture,Rect2(foot-preview_model.anchor*2.,preview_texture.get_size()*2.),false)
 	# Cantor retains its real committed target mark and visible cast cue.

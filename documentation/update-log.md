@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T17:18:44+01:00
+
+Prepared additive bestiary runtime integration on isolated gauntlet branch: native profiles, actual bite/gore contact phases, hopping toad locomotion, palette-aware detached Studio test actions, lazy visual spawner thumbnails, per-family shape bindings, deterministic save IDs and scalable audit coverage. Existing generation pools intentionally unchanged pending placement design; every new creature will be explicitly spawnable in both demos. Native asset and voxel imports, real render and combat checks follow before merge to main.
+
+Affected paths: abbey4/abbey.gd, enemy_kind.gd, enemy_spawn_cell.gd, enemy_studio_rig.gd, expedition/floor.gd, painting.gd, sprite_test_area.gd, tuning.gd, tools/append_bestiary_shadows.gd, bake_bestiary_previews.gd, bake_enemy_masks.gd, enemy_shadow_binding_test.gd, enemy_spawner_test.gd, equipment_preview_test.gd.
+
 ## 2026-12-24T17:08:24+01:00
 
 Integrated playtest-feedback gauntlet verified: 18/18 exact SHA-256 normal-light PNGs across day/night, distant and near fires, repeated night, and blood reflection on real Intel Compatibility. New intentional two-tone view 25/25 graphical and 11/11 headless; flask 66/66 graphical and 44/44 headless (late image delta 0.61% of full, final 0); bonfire/C and loot 58/58 graphical and 55/55 headless; field camp 125/125 and cauldron 40/40 graphical, 32/32 headless; skeleton balance 62/62, skeleton expedition 70/70, surface route cache 14/14 and 25/25 surface party. Expedition smoke and fresh-process resume both pass after fixing legacy fixed-strength attack test for current bandit weapons. Previous remote Compatibility passed; Windows had stale 6-enemy thumbnail assertion corrected and retested. Registered all 171 tests, 164 headless-capable / seven graphical-only, 43 production graphical registrations. Final source import exit 0. Major restructuring remains unapproved and unchanged.

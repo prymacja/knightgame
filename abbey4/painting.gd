@@ -776,7 +776,7 @@ func _gore_source(d)->Dictionary:
 func gore_size(d)->float:
 	if d.creature=="small_demon": return .52
 	if d.dragon or d.creature=="drake": return 1.65
-	return 1.
+	return float(game.EnemyKind.profile(d.creature).get("gore",1.))
 
 # Rejection sampling is exactly uniform over the opaque native texels,
 # as was selecting from a full pixel-by-pixel palette. Avoid constructing
