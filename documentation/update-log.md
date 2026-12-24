@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T15:19:50+01:00
+
+Cynocephalus now has a distinct dark-brown male-derived anatomy. Two extra native leg texels accompany the existing taller head to produce an exact five-texel standing height increase at the same ground anchor. All eight headings, modular clothing, armor, resting and attack geometry retain the native pixel/material grid and attack contact masks. Dedicated Windows Godot height audit: 10/10 checks.
+
+Affected paths: abbey4/wardrobe.gd, abbey4/tools/cynocephalus_height_test.gd, documentation/cynocephalus-studio.md.
+
 ## 2026-12-24T15:17:02+01:00
 
 Gave only the Play launcher button a dim resting gold fill and warmer hover treatment using the existing native pointed menu rim. Verified 20 headless and 23 actual rendered title-menu checks with no failures; inspected the idle screenshot with pointer outside the button.

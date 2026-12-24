@@ -7,6 +7,9 @@ const JewelryArt=preload("res://jewelry_art.gd")
 const NaturalCloth = preload("res://natural_cloth.gd")
 const CapeArt=preload("res://cape_art.gd")
 const SKIN := [Color("c19d81"),Color("986747"),Color("644334")]
+# Three native texels of extra skull height plus two of longer legs.
+# The native art grid, feet origin, torso, arms and gear plates are unchanged.
+const CYN_BODY_LIFT:=2.
 const LIGHTS := ["torch","lantern"]
 const HEATERS := ["shield","wooden_shield","plain_shield","plain_wooden_shield","round_wooden_shield"]
 const SHIELDS := HEATERS+["buckler"]
@@ -464,6 +467,7 @@ func equip(body: Dictionary,accessories: Array = []) -> void:
 	look.cape=str(body.get("cape",""))
 
 func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZERO,settle:=1.,build_charge_wake:=true) -> bool:
+	if CynocephalusArt.active(look):look.skin=2
 	# Flame time is independent of the body animation (including stationary
 	# guard, idle, and attack recovery). Other equipment ignores it.
 	if clip=="AtEase" and not (look.right_arm in WEAPONS or look.left_arm in WEAPONS):clip="Idle"
@@ -511,7 +515,7 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 	thrust_aim=Vector2(-directed.x,directed.y) if mirror else directed
 	thrust_settle=final_settle
 	raised_mask=int(look.raise)
-	var common_context:=[mirror,legacy_normal_shading,origin,palette]
+	var common_context:=[mirror,legacy_normal_shading,origin,palette,CynocephalusArt.active(look)]
 	var complete_context:=[common_context,appearance,crest_revision,lantern_lit,lantern_mounted,primary,secondary,raised_mask,share_parts]
 	if complete_context!=part_context:
 		part_common_context=common_context
@@ -878,6 +882,36 @@ func ride_legs(front_only:=false)->void:
 		limb(knee,ankle,far)
 		stroke(ankle,toe,"t",2)
 		stroke(ankle+Vector2.LEFT,toe,"m" if not far else "s")
+# The jump keeps its existing tucked knee and foot destinations; only the
+# elongated upper leg starts higher. The lower legs retain their native
+# plates and the same contact anchor as the man.
+func air_legs(hip:Vector2,fore:Vector2,right:Vector2)->void:
+	if not CynocephalusArt.active(look):
+		super(hip,fore,right)
+		return
+	var flank:=Vector2(right.x,right.y*.38)
+	var side:=signf(fore.x) if absf(fore.x)>.1 else -signf(right.x)
+	var lead:=hip+Vector2(side*(6.+2.*absf(fore.x)),fore.y-1.5-CYN_BODY_LIFT*.5)
+	var heel:=hip+Vector2(side*(4.-3.*absf(fore.x)),7.)
+	var back:=hip+Vector2(-side*(3.+2.*absf(fore.x)),13.)
+	var raised_near:=fore.y-right.y*.55>=0.
+	var raised_hip:=hip+Vector2.UP*CYN_BODY_LIFT
+	for raised in [not raised_near,raised_near]:
+		var far:bool=raised!=raised_near
+		if not raised:
+			leg(raised_hip+Vector2(-side*2.,flank.y),back,fore,far,.1)
+			continue
+		var root:=raised_hip+Vector2(side*2.,-flank.y)
+		limb(root,lead,far)
+		stroke(root+Vector2.UP,lead+Vector2.UP,"s" if far else "m")
+		limb(lead,heel,far)
+		stamp(lead,KNEE,1,1.4,false)
+		stroke(lead+Vector2.UP,lead+Vector2.UP+Vector2.LEFT,"l" if not far else "m")
+		var toe:=heel+Vector2(fore.x*3.,2.+fore.y)
+		stroke(heel,toe,"n",3)
+		stroke(heel+Vector2.LEFT,toe,"t")
+		pixel(heel+Vector2.LEFT,"m")
+
 func legs() -> void:
 	if mounted_heading>=0:
 		ride_legs()
@@ -2751,6 +2785,7 @@ func draw_cape(front:bool)->void:
 		part("cape back"+str(mounted_heading>=0),func():CapeArt.drape(sheet,surface,origin,j,look,false,mounted_heading>=0,mirror))
 
 func rest_dress(joints:Dictionary)->void:
+	_cynocephalus_landmarks(joints)
 	j=joints
 	cape_overlap_ready=false
 	strike_depth=false
@@ -2813,7 +2848,30 @@ func rest_dress(joints:Dictionary)->void:
 	if front_l: rest_arm(-1,true,plate,steel,skin)
 	if not j.seated and not rear: prayer_palms(plate,steel,skin)
 
+# Lengthen the leg skeleton, not any painted plate: planted feet retain
+# their authored ground contacts. The upper body moves as one connected
+# native-grid figure. During a horizontal cut the wrist still traverses
+# precisely the existing canonical blade path, keeping its motion mask
+# and its steel contact at the exact same height; only shoulder elevation
+# changes. Jabs derive their own mask from the actual projected wrist.
+func _cynocephalus_landmarks(pose_joints:Dictionary)->void:
+	if not CynocephalusArt.active(look):return
+	var rest:bool=pose_joints.get("rest",false)
+	var lift:=CYN_BODY_LIFT*(1.-float(pose_joints.get("rest_t",0.)) if rest else 1.-float(pose_joints.get("fallen",0.)))
+	var offset:=Vector2.UP*roundf(lift)
+	for name in ["hip","torso","neck","hand","off","shield","rest_hand"]:
+		pose_joints[name]=Vector2(pose_joints[name])+offset
+	var action:=smoothstep(0.,3.,float(pose_joints.frame))*(1.-smoothstep(9.,13.,float(pose_joints.frame))) if pose_joints.cut and pose_joints.clip!="Jab" else 0.
+	pose_joints.grip=Vector2(pose_joints.grip)+offset*(1.-action)
+	if rest:
+		for side in [-1,1]:
+			pose_joints.rest_legs[side].hip=Vector2(pose_joints.rest_legs[side].hip)+offset
+			for joint in ["shoulder","elbow","wrist"]:
+				pose_joints.rest_arms[side][joint]=Vector2(pose_joints.rest_arms[side][joint])+offset
+		pose_joints.palms=Vector2(pose_joints.palms)+offset
+
 func dress(joints: Dictionary) -> void:
+	_cynocephalus_landmarks(joints)
 	cape_overlap_ready=false
 	var plate:bool=visible_chest() in ["chestplate","reinforced_cuirass"]
 	hood_blocks_upper=has_hood_cape() and (plate or (not joints.cut and not joints.guard))

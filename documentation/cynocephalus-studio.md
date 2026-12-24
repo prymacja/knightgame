@@ -1,6 +1,6 @@
 # Cynocephalus in the Sprite Studio
 
-The new **Cynocephalus** Head choice is an anatomical variant, not a helmet or a gameplay item. Select it for the male, female or elderly body in the detached Sprite Studio. The ordinary headwear choices and human hair and beard selectors/dyes are disabled while the dog head is selected; switching it off permits ordinary choices again. The selected look is copied into the existing grey test area without changing the saved player's inventory or appearance.
+**Cynocephalus** is a distinct male-derived body type in the detached Sprite Studio Entity selector, not headwear or a gameplay item. The body uses the established dark-brown human skin and all compatible male clothing, armor, hands and actions. Its own appearance is kept separate from the human body; the ordinary headwear, human skin, hair and beard selectors do not apply. The selected look can be copied into the existing grey test area without changing the saved player's inventory or appearance.
 
 ## Art
 
@@ -11,10 +11,10 @@ Visual references (motif studies only, not copied textures):
 - [British Library, Cotton MS Vitellius A XV, including Wonders of the East](https://searcharchives.bl.uk/catalog/041-001102975).
 - [Alexander fighting the dog-headed Cynocephali, medieval manuscript illumination from the National Library of Wales](https://commons.wikimedia.org/wiki/File:Alexander_fighting_the_dog-headed_Cynocephali.jpg).
 
-Each plate writes only native pigment cells and the matching material cells. Wardrobe uses its existing body pose, neck anchor and part depth; female and elderly rigs likewise attach at their solved neck anchor. Human hair, cap, hood, coif, veil, helmet and mitre are suppressed even in an incompatible preview snapshot. No new UI window or gameplay equipment is introduced.
+Each plate writes only native pigment cells and the matching material cells. The male rig uses the solved pose landmarks and part depth, with hip, torso, shoulder and neck landmarks raised two native texels above the ordinary human body and the taller skull adding the remaining three. Feet retain the same anchors, preserving scale and contact throughout locomotion. Parts are re-rendered with these landmarks; the existing fabric and metal art uses the same native pixel pitch, without resampling. Seated and downed poses taper the standing extension into their existing joint solutions. Cut paths retain the canonical physical wrist height during contact; jab masks are derived from the actual projected wrist. Human hair, cap, hood, coif, veil, helmet and mitre are suppressed even in an incompatible preview. Legacy detached snapshots may render the original head flag on other rigs, but the Entity selector no longer exposes this as headwear.
 
 ## Verification
 
 Run the graphical or headless Godot tool `res://tools/cynocephalus_studio_test.gd`. It audits native silhouette connectivity and direction, pigment/material alpha and visibility, all 288 directional idle/walk body frames and 64 armed guard/rest frames, exclusive head-layer controls, body type switching and the detached Test renderer. Graphical mode writes screenshots of the actual Studio and Test scenes in its temporary directory.
 
-Observed on Windows Godot 4.8: 15 headless checks and 21 graphical checks, all passing, including the actual Head dropdown, five master-derived plates reflected to eight headings, and the isolated real test area.
+Run `res://tools/cynocephalus_height_test.gd` to audit the taller male rig. On Windows Godot 4.8, 10/10 checks passed: all 96 native bare idle/walk comparisons measured exactly five texels taller with unchanged foot anchors; all clothing and armor, cape, rest, guard, jump, both-handed attacks and material maps remained registered. The tool writes a native-scale turnaround comparison and checks that shared geometry caches do not leak between human and dog bodies.
