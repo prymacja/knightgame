@@ -89,11 +89,17 @@ func run_test()->void:
 	relative_motion(Vector2(400,300),Vector2(20,10))
 	check(cursor.pointer_position==Vector2(420,310),"Default 1.00x is exactly identity")
 	var launch:Button=tuning.main_page.get_children()[0]
+	cursor.set_process(false) # Synthetic audit never changes real capture mode.
+	# Identity probe now lands inside Play after the launcher was shortened.
+	# Start outside before observing a new mouse_entered transition.
+	absolute(Vector2(32,32))
+	await frames()
 	var hovered:=[false]
 	launch.mouse_entered.connect(func(): hovered[0]=true)
-	cursor.set_process(false) # Synthetic audit never changes real capture mode.
 	slider.value=2.
 	check(cursor.sensitivity==2. and not cursor._wants_relative(),"Saved high gain leaves launcher native")
+	absolute(launch.get_global_rect().get_center())
+	await frames()
 	click_native(launch.get_global_rect().get_center())
 	await frames()
 	check(flow.destination=="expedition" and is_instance_valid(flow.active),"Real Play click remains native at 2x setting")

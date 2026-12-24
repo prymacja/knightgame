@@ -89,7 +89,7 @@ func run()->void:
 	check(not is_instance_valid(demo.dialog_rest_fade) and not demo.suspended and demo.stage==stage and demo.stage.player==position and demo.notice_time==0. and demo.status.is_empty(),"Tavern rest returns to exact location without success popup or stuck fade")
 	var saved:Dictionary=demo.store.load_slot(1)
 	check(saved.minutes==3360. and saved.last_rest==3360. and saved.hp==100 and saved.stamina==100. and saved.location=="town" and saved.map_position==position,"Tavern saves exact 08:00 next calendar day and physiology/location")
-	check(demo.date_hud.text=="Day 3   |   Wednesday, 23 February" and demo.hud.text.contains("08:00"),"Calendar and clock display immediately reflect the next day")
+	check(demo.date_hud.text==Calendar.label(3360.) and demo.hud.text.contains("08:00"),"Calendar and clock display immediately reflect the next day")
 	await capture("rest-tavern-after")
 	demo._resume_slot(1)
 	check(demo.run.minutes==3360. and demo.run.last_rest==3360. and demo.inventory.gold==18 and demo.run.hp==100,"Reload preserves exact 08:00 and paid bed fee")

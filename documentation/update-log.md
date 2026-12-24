@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T14:48:44+01:00
+
+Independent integrated regression audit: refreshed three stale test fixtures for the campaign clock suffix, the tenth-floor progression mask, and the shorter Play menu (synthetic hover now enters from outside). No production behavior changed. Exact Windows Godot native tests passed: Tavern rest clock 23/23, mouse sensitivity 26/26, dungeon progression 33/33; independent integrated Boss-1 28/28 and outdoor night 13/13 graphical, nine-floor legacy matrix 4398/4398, horse Studio 27/27 and horse encounters 68/68 graphical, menu 22/22 graphical, and global pointer 84/84 headless.
+
+Affected paths: abbey4/tools/rest_clock_test.gd, abbey4/tools/mouse_sensitivity_test.gd, abbey4/tools/dungeon_progression_test.gd, documentation/update-log.md.
+
 ## 2026-12-24T14:48:03+01:00
 
 Visual integrated camp audit found foreground seated followers obscured by the enlarged action menu. Widened the complete scene uniformly from 176×99 to 240×135 native pixels with the old seating bounds, player and hearth translated together, keeping all relative anchors and opaque sprite collision checks intact. Extra native grass now leaves the actual camp panel below every seated follower. Verified all nine figures clear the visible menu with zero actor/rod overlaps, 30/30 headless and 38/38 Compatibility cauldron checks; 25/25 surface party, surface travel zero failures and 66/66 headless camp-action checks. Inspected full-party, one-companion day and midnight actual game screenshots; no asset was individually rescaled.

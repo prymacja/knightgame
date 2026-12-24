@@ -141,7 +141,7 @@ func run()->void:
 	demo._state(0).erase("irregular_v1")
 	demo._state(0).erase("loot_rules_v2")
 	demo._state(0).erase("rare_chests_v2")
-	check(demo._progression_mask()==510,"Old visited floor excluded, eight unvisited floors upgraded")
+	check(demo._progression_mask()==(1<<Layout.FLOOR_COUNT)-2,"Old visited floor excluded, every unvisited floor flagged")
 	demo._enter_floor(0)
 	await process_frame
 	var stage=demo.stage
