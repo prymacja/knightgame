@@ -712,7 +712,7 @@ func spawn_random(sprite:="",at_player:=false)->String:
 		var id:String="debug_foe_%d"%int(floor_state.enemy_spawn_serial)
 		floor_state.enemy_spawn_serial=int(floor_state.enemy_spawn_serial)+1
 		var spawned_sprite:=_enemy_sprite(foe)
-		var kind:="bandit" if spawned_sprite=="bandit" else ("drake" if spawned_sprite=="drake" else ("demon" if spawned_sprite=="small_demon" else ("dragon" if foe.dragon else ("cultist" if foe.cantor else "wild beast"))))
+		var kind:="reanimated" if spawned_sprite=="skeleton" else ("bandit" if spawned_sprite=="bandit" else ("drake" if spawned_sprite=="drake" else ("demon" if spawned_sprite=="small_demon" else ("dragon" if foe.dragon else ("cultist" if foe.cantor else "wild beast")))))
 		var source:Dictionary={"id":id,"sprite":spawned_sprite,"position":foe.pos,"kind":kind}
 		if spawned_sprite=="bandit":
 			source.bandit_seed=foe.bandit_data.seed

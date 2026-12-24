@@ -28,6 +28,11 @@ static func record(source:Dictionary, position:Vector2, axis:Vector2, seed_value
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=hash(Vector4i(seed_value,depth,hash(source.id),0x6c6f6f74))
 	var loot:Dictionary=result.loot
+	if result.sprite=="skeleton":
+		loot.sword=1
+		loot.buckler=1
+		result.condition={"sword":rng.randf_range(.04,.32),"buckler":rng.randf_range(.04,.32)}
+		return result
 	match kind:
 		"bandit","reanimated":
 			var weapon:String=["sword","mace","spear"][rng.randi_range(0,2)]

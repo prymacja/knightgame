@@ -10,6 +10,7 @@ const SHEETS:={
 	"dragon": [preload("res://art/amphisbaena.png"),preload("res://art/amphisbaena.tres"),"Amphisbaena"],
 	"drake": [preload("res://art/drake_turn.png"),preload("res://art/drake_turn.tres"),"Drake"],
 	"small_demon": [preload("res://art/small_demon_turn.png"),preload("res://art/small_demon_turn.tres"),"Small Demon"],
+	"skeleton": [preload("res://art/skeleton_turn.png"),preload("res://art/skeleton_turn.tres"),"Skeleton Warrior"],
 	"bandit": [preload("res://art/bandit_idle_preview.res"),preload("res://art/bandit_idle_preview.tres"),"Bandit"]}
 var sprite_id: String
 var heading:=0

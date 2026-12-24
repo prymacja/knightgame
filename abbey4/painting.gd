@@ -798,6 +798,17 @@ func _sample_gore_pigment(source:Dictionary)->Color:
 			if not choices.is_empty(): return choices[randi()%choices.size()]
 	return [Color("655348"),Color("aa8f72"),Color("402b28")][randi()%3]
 
+func spill_bones(d,axis:Vector2)->void:
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=hash(d.pos)
+	for i in 12:
+		var pigment:=Color("ad9971").darkened(rng.randf_range(.04,.31))
+		var fragment:=Image.create_empty(4,3,false,Image.FORMAT_RGBA8)
+		for y in 3:
+			for x in 4:
+				if (x==0 or x==3) and y==1 or (x==1 or x==2):fragment.set_pixel(x,y,pigment.lightened(.1*(1.-float(y)/3.)))
+		chunks.append({"p":d.pos,"v":axis.rotated(rng.randf_range(-PI,PI))*rng.randf_range(24.,62.),"h":rng.randf_range(8.,34.),"up":rng.randf_range(24.,70.),"r":4.,"t":0.,"color":pigment,"gore":false,"debris":true,"fragment":ImageTexture.create_from_image(fragment),"fragment_region":Rect2(0,0,4,3),"fragment_image":fragment})
+
 func spill_enemy(d,axis:Vector2)->void:
 	var size:=gore_size(d)
 	var at:Vector2=d.pos
@@ -1846,7 +1857,7 @@ func _creature_sheet(id:String)->Dictionary:
 func creature_pose(d)->Dictionary:
 	var profile:Dictionary=game.EnemyKind.profile(d.creature)
 	var facing:Vector2=EnemyTactics.movement_facing(d,game._enemy_target_point(d)-d.pos)
-	if d.mode in ["wind","recover"] and d.strike.length_squared()>.01: facing=d.strike
+	if d.mode in ["wind","recover","guard","reanimate"] and d.strike.length_squared()>.01: facing=d.strike
 	elif d.mode in ["stagger","dead"] and d.recoil_facing.length_squared()>.01: facing=d.recoil_facing
 	elif d.mode=="dead" and d.strike.length_squared()>.01: facing=d.strike # scripted/legacy fall
 	if facing.length_squared()<.01: facing=Vector2(d.facing,0.)
@@ -1862,6 +1873,12 @@ func creature_pose(d)->Dictionary:
 		"recover":
 			clip="Strike"
 			phase=lerpf(float(profile.contact_phase),1.,1.-d.timer/float(profile.recover))
+		"guard":
+			clip="Guard"
+			phase=1.-d.timer/float(profile.guard)
+		"reanimate":
+			clip="Reanimate"
+			phase=1.-d.timer/float(profile.reanimate)
 		"stagger":
 			clip="Recoil"
 			phase=1.-d.timer/maxf(.001,d.stagger_time)

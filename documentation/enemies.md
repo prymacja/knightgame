@@ -52,3 +52,7 @@ From `abbey4`, run Godot 4.8 with `--fixed-fps 60 --script res://tools/leap.gd` 
 - Inspect the sprite and material atlas at a wall corner. The visible upper body can extend beyond its ground footprint. Check both the collision path and the drawing order when a limb passes behind masonry.
 
 For a reproducible encounter, use the pause menu's random spawn control or F3 for the dragon duel. The normal waves provide a separate check of spawn placement and transitions. Debug spawns require a clear nearby location and stop at the active enemy limit.
+
+### Skeleton Warrior
+
+A debug-spawnable enemy in Dungeon Demo and expedition floor encounters, with its own native 8-heading `skeleton_turn` atlas. The original articulated bone meshes, editable animation timeline and reproducible 30-degree orthographic bake are in `asset_sources/skeleton`. On spawn it assembles from a grounded heap; the 1.4-second reanimation completes into idle, then a short sword slash (0.62-second wind, 0.55-second recovery), followed by an optional 0.52-second frontal shield guard if the target is still close. Behind the shield or during the raise/lower, attacks can reach the bones. It can recoil and fall; live deaths scatter dry bone fragments with no blood pool, and expedition loot is its worn sword and buckler. Existing seeded spawn tables are intentionally unchanged. Native palette mask IDs distinguish bones, wooden shield/grip and steel. Dungeon lighting uses a conservative cylindrical shadow proxy; authored bone-scale 3D shadow voxels are not yet present.

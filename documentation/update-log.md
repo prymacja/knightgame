@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T15:25:46+01:00
+
+Added original eight-heading Skeleton Warrior with 480 native poses, edit-ready Blender source and bone/wood/steel palette IDs. Wired reanimation on debug spawn, sword attack, frontal guard, dry bone-debris death and worn equipment drops; unchanged seeded procedural spawn tables. Added focused skeleton animation/behavior regression and extended enemy spawner coverage.
+
+Affected paths: abbey4/abbey.gd, enemy_kind.gd, enemy_spawn_cell.gd, painting.gd, expedition/corpse_loot.gd, expedition/floor.gd, art/skeleton_turn*, tools/bake_enemy_masks.gd, tools/enemy_spawner_test.gd, tools/skeleton_warrior_test.gd; asset_sources/skeleton; documentation/enemies.md, documentation/update-log.md.
+
 ## 2026-12-24T15:28:19+01:00
 
 Expanded detached Sprite Studio to all native enemy entities and distinct Cynocephalus/Bandit wardrobes. Added real atlas clips and anchors, detached movement/attack/guard/reanimation controls, and saved per-enemy palette variants. Drake has a geometry-baked anatomy-ID map; legacy atlas groups use pigment ramps. Added native/rendered regression audits and separated Cynocephalus from human headwear choices.

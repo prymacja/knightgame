@@ -1,7 +1,7 @@
 extends SceneTree
 
 # Real click-through menu test, running either headlessly or on GL compatibility.
-const NAMES=["penitent","cantor","dragon","drake","small_demon","bandit"]
+const NAMES=["penitent","cantor","dragon","drake","small_demon","skeleton","bandit"]
 var checks:=0
 var failures:=0
 var screenshot:=OS.get_cmdline_user_args().find("--screenshot")
