@@ -126,9 +126,39 @@ func _mounted_clear_target(at:Vector2,leader:Vector2,facing:Vector2,valid:Callab
 		if distance<cost:best=p;cost=distance
 	return best
 
+# Mounted turns can make the distance sampler choose a point on the
+# opposite side of the horse in one tick. Treat it as a walking goal,
+# never as a new actor position. Use an outward detour around the
+# horse's complete muzzle-to-tail capsule when necessary.
+func _mounted_step(from:Vector2,goal:Vector2,leader:Vector2,facing:Vector2,budget:float,valid:Callable,index:int)->Vector2:
+	if budget<=0. or from.is_equal_approx(goal):return from
+	var axis:=facing.normalized() if facing!=Vector2.ZERO else Vector2.DOWN
+	var current:=from
+	var count:=maxi(1,ceili(budget/4.))
+	for i in count:
+		var remaining:=budget/float(count)
+		var candidate:=current.move_toward(goal,remaining)
+		var nearest:=HorseDrive.nearest_body_point(current,leader,axis)
+		var old_gap:=current.distance_to(nearest)
+		var gap:=candidate.distance_to(HorseDrive.nearest_body_point(candidate,leader,axis))
+		if gap < HorseDrive.FOLLOWER_GAP and gap<=old_gap+.001:
+			# Steer to a side of the capsule rather than cutting through
+			# its legs. A stable per-actor tie break handles a 180-degree
+			# reversal exactly on the horse's centreline.
+			var side:=signf((current-leader).dot(axis.orthogonal()))
+			if side==0.:side=1. if index%2==0 else -1.
+			var lateral:=axis.orthogonal()*side
+			var detour:=nearest+lateral*(HorseDrive.FOLLOWER_GAP+5.)
+			candidate=current.move_toward(detour,remaining)
+			if candidate.distance_to(HorseDrive.nearest_body_point(candidate,leader,axis))<=old_gap+.001:break
+		if not valid.call(candidate):break
+		current=candidate
+	return current
+
 func advance(leader:Vector2,facing:Vector2,delta:float,valid:Callable)->void:
 	if history.is_empty() or history[0].distance_to(leader)>SPACING*3.:
 		reset(leader,facing,valid)
+	var leader_step:=history[0].distance_to(leader)
 	if not history[0].is_equal_approx(leader):
 		history.push_front(leader)
 		# Keep one point beyond the largest needed arc length. Small slow
@@ -150,6 +180,11 @@ func advance(leader:Vector2,facing:Vector2,delta:float,valid:Callable)->void:
 		# Interpolation is along real leader movement. At the irregular
 		# outer border a rounded cell can be invalid; retain valid feet.
 		if not valid.call(at): at=actor.position
+		if lead_gap>0.:
+			# Catch up at travelling pace with a modest correction allowance.
+			# The stopped rider still lets followers walk to their new goals.
+			var budget:=maxf(215.*delta,leader_step*1.15)
+			at=_mounted_step(actor.position,at,leader,facing,budget,valid,i)
 		var movement:=at-Vector2(actor.position)
 		actor.position=at
 		actor.walking=movement.length_squared()>.0001

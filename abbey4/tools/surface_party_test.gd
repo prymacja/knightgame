@@ -108,6 +108,25 @@ func run()->void:
 	check(model.actors.size()==8 and model.actors[0].position==before and not model.actors[0].walking,"Leader stop immediately stops chain without drift")
 	model.advance(Vector2(1300,1300),Vector2.RIGHT,1./60.,valid)
 	check(model.actors.all(func(a):return valid.call(a.position) and a.position.distance_to(Vector2(1300,1300))<=Party.HISTORY_LENGTH),"Scene jumps rebuild bounded valid formation")
+	# Mounted reversal used to teleport the first follower between the
+	# alternative clear targets. Audit an actual out-and-back route at
+	# full travel pace, including the stopped catch-up afterwards.
+	var mounted:=Party.new()
+	mounted.lead_gap=preload("res://horse_drive.gd").FOLLOWER_LEAD
+	var rider:=Vector2(650,900)
+	mounted.set_party(roster,rider,Vector2.RIGHT,valid)
+	var bounded:=true
+	var walked:=false
+	for leg in [Vector2.RIGHT,Vector2.LEFT,Vector2.DOWN,Vector2.UP,Vector2.ZERO]:
+		for tick in 90 if leg!=Vector2.ZERO else 160:
+			var prior_positions:=mounted.actors.map(func(a):return a.position)
+			rider+=leg*8.
+			mounted.advance(rider,leg if leg!=Vector2.ZERO else Vector2.UP,1./60.,valid)
+			for i in mounted.actors.size():
+				bounded=bounded and prior_positions[i].distance_to(mounted.actors[i].position)<=9.201 and valid.call(mounted.actors[i].position)
+				walked=walked or (leg==Vector2.LEFT and mounted.actors[i].walking)
+	check(bounded and walked,"Mounted full-speed reversal follows a bounded walking route instead of snapping")
+	check(mounted.actors.all(func(a):return not a.walking and preload("res://horse_drive.gd").follower_clear(a.position,rider,Vector2.UP)),"Mounted followers settle outside the full mount after reversal")
 	var empty:=Party.new()
 	empty.set_party([],Vector2(350,350),Vector2.RIGHT,valid)
 	empty.set_party(roster.slice(0,1),Vector2(600,600),Vector2.RIGHT,valid)
