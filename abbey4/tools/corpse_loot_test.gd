@@ -285,7 +285,7 @@ func run_test()->void:
 		if expected_kind=="camp":
 			stage.floor_state.fire=true
 			var lit_hint:Dictionary=demo.interaction_prompt()
-			check(lit_hint.get("kind","")=="camp" and lit_hint.get("text","")=="C to camp" and lit_hint.get("bottom_right",false),"Actual lit camp uses bottom-right C action")
+			check(not stage.is_calm() and lit_hint.get("kind","")!="camp","Actual lit Alert hearth does not offer C before threats are cleared")
 			stage.floor_state.fire=was_lit
 	stage.player=old_player
 	# Debug-spawn and kill another foe (no new enemy designs), then switch

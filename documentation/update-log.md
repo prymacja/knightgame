@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T16:51:43+01:00
+
+Updated the pre-existing corpse-loot audit to expect no C prompt at a lit Alert hearth. The dedicated dungeon camp audit verifies the positive Calm hint and the exact nearby-loot preference. Corpse-loot, Controls (37 checks), and action-hint headless regressions pass.
+
+Affected paths: abbey4/tools/corpse_loot_test.gd.
+
 ## 2026-12-24T16:50:40+01:00
 
 Separated Alert-floor bonfire ignition (Left Ctrl with a working equipped light) from resting (C near a lit hearth only when Calm). A lit hearth cannot block Ctrl loot or conceal a reachable loot preview. No threat warning on ignition, no unlocked anchor until clearance, and no new popup. Actual input, saved fire, no-light rejection, and co-located loot checks pass in the 55-check headless dungeon camp audit. Graphical 56-check initial ignition/camp audit passed; final integrated graphical check follows.
