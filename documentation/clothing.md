@@ -68,3 +68,5 @@ Sprite Studio presents one Monk's habit and one Nun habit. Choose black, brown o
 
 
 At directly south-facing headings, mirror the two anatomical shoulder silhouettes but not the lighting; the normal upper-left reflection and actual held-item depth remain independent. Plate upper arms and pauldrons go beneath the sleeveless surcoat seams, and the two inner edges remain cloth even during rest poses. The southern plate stamp includes its matching axilla texel. The south clothing audit checks fourteen canonical garment/headwear/armor outfits and four poses for registered material and symmetrical idle upper geometry, excluding intentional heraldry patterns and independently held gear.
+
+While the female sits with folded hands, the relaxed shoulder cape is capped at four native texels on each side so crown-to-shoulder rounding never exceeds the established eleven-texel cowl width despite the shortened projected torso. Veil width and standing/walking/prayer poses remain unchanged.

@@ -2,6 +2,10 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T14:44:01+01:00
+
+Expanded post-integration civilian motion QA found a twelve-texel-wide raised cowl on the south-east seated female because adjacent projected shoulder/crown centers round differently. Cap relaxed seated shoulder cape width at four texels on each side so the established 11/13-pixel cowl/veil limits hold in all 112 motion/heading frames and 448 headwear combinations. Preserve standing, walking and prayer silhouettes. Female pose-refinement 8/8 and civilian sitting 10/10 headless, 13/13 actual Intel graphics including the added SE cowl capture. Additional AtEase 1918/1918, cowl lantern 5217/5217, female neckline 7/7 and elderly Studio 16/16 pass. Affected paths: abbey4/female_studio_rig.gd, tools/civilian_sitting_test.gd, documentation/clothing.md.
+
 ## 2026-12-24T14:42:47+01:00
 
 Registered five actual-renderer gauntlet checks for Boss-1, nighttime combat, camp actions, cape layers and shoulder symmetry. Updated the ground-light and bandit test launch markers to reflect their additional assertions.

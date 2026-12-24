@@ -110,6 +110,12 @@ func run()->void:
 		studio._process(0.)
 		check(studio.clip=="Sit" and studio.active_preview_model().last[0]=="Sit","Actual Studio selects seated "+body)
 		await capture("civilian-sit-"+body+".png")
+		if body=="female":
+			studio.layer_selectors["female_head"].select_layer("hood","hood_up")
+			studio.heading=1
+			studio.direction.select(1)
+			studio._process(0.)
+			await capture("civilian-sit-cowl-se.png")
 	print("Civilian sitting audit ",checks," checks, ",failures," failures")
 	studio.queue_free()
 	await process_frame

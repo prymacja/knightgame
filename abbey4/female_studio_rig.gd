@@ -725,6 +725,10 @@ func shoulder_half_width(torso:Vector2,fore:Vector2,right:Vector2,resting:bool)-
 
 func paint_cowl_cape(torso:Vector2,neck:Vector2,fore:Vector2,right:Vector2,resting:bool,folded:bool,dye:Color)->void:
 	var peak:=shoulder_half_width(torso,fore,right,resting)
+	# Folded-lap shoulders relax inward. Preserve the established slim
+	# cowl width even when projected crown and shoulder centers round
+	# to adjacent native columns in the rear/near quarters.
+	if resting and j.seated:peak=mini(peak,4)
 	var start:=roundi(neck.y+3.)
 	var shoulder_y:=roundi(torso.y)
 	var finish:=shoulder_y+3
