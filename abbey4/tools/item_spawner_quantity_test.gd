@@ -136,12 +136,12 @@ func run() -> void:
 	demo.inventory.gold = Gear.MAX_STACK-5
 	ctrl(true)
 	await process_frame
-	check(gold_cell.disabled, "Ctrl greys out a stack that cannot fit all ten units")
+	check(not gold_cell.disabled and demo.can_spawn_item("gold",10), "Gold remains available above the generic item-stack limit")
 	ctrl(false)
 	check(not gold_cell.disabled, "Releasing Ctrl restores the available single-unit grant")
 	demo.inventory.gold = Gear.MAX_STACK
 	tuning._update_spawn_cells()
-	check(gold_cell.disabled and gold_cell.modulate.is_equal_approx(Color("777777")), "A capped Gold stack greys out its spawner cell")
+	check(not gold_cell.disabled and gold_cell.modulate.is_equal_approx(Color.WHITE), "Gold never inherits the item-stack grey-out")
 	demo.inventory.materials["amber"] = Gear.MAX_STACK
 	demo.inventory.sync_materials()
 	tuning._update_spawn_cells()

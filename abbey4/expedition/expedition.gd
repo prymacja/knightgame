@@ -765,7 +765,7 @@ func buy_supply(item: String) -> bool:
 # are allowed for stacks and gold; unique gear is always a single grant.
 func can_spawn_item(item_id:String,quantity:=1)->bool:
 	if run.is_empty() or run.hp<=0 or (_in_floor() and stage.hp<=0) or loading_floor or item_id not in Inventory.spawn_ids() or quantity<1 or quantity>9999:return false
-	if item_id=="gold":return inventory.gold<=Inventory.MAX_STACK-quantity
+	if item_id=="gold":return true
 	if not Inventory.stackable(item_id):
 		return quantity==1 and Inventory.ITEMS.has(item_id) and (not inventory.owns(item_id) or inventory.gear_reserves.size()<Inventory.MAX_GEAR_COPIES)
 	var current:=0

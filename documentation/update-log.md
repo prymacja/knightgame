@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T13:04:35+01:00
+
+Removed the generic item-stack ceiling from Item Spawner Gold. Gold remains available for single or Ctrl-bulk grants at balances above the material/provision stack limit; actual material stacks still grey out at their cap. Updated the quantity regression to verify Gold stays bright/available at and above that generic threshold. Headless item-spawner quantity passed 17 checks and 0 failures; rendered Intel Compatibility preview confirmed Gold remains bright while capped material icons are grey.
+
+Affected paths: abbey4/expedition/expedition.gd, abbey4/tools/item_spawner_quantity_test.gd, documentation/equipment.md, documentation/update-log.md.
+
 ## 2026-12-24T13:00:46+01:00
 
 Restored repeated single-piece grants for unique gear: every Item Spawner click adds one physical copy, including when Ctrl is held; Ctrl still adds ten only for stackable items and Gold. Existing copies remain individually condition-bearing inventory items. The menu only greys grants that cannot succeed due to stack or shared physical-spare limits. Updated integrated and quantity regressions to verify repeated shield/weapon/armor-style gear grants, non-stackable bulk rejection, and single-copy dragging. Inventory/spawner passed with 0 failures, quantity/surface passed 17 checks with 0 failures, loadouts passed 159 checks with 0 failures, and the Intel Compatibility preview showed usable repeated-gear cells plus greyed capped stacks.
