@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T13:00:46+01:00
+
+Restored repeated single-piece grants for unique gear: every Item Spawner click adds one physical copy, including when Ctrl is held; Ctrl still adds ten only for stackable items and Gold. Existing copies remain individually condition-bearing inventory items. The menu only greys grants that cannot succeed due to stack or shared physical-spare limits. Updated integrated and quantity regressions to verify repeated shield/weapon/armor-style gear grants, non-stackable bulk rejection, and single-copy dragging. Inventory/spawner passed with 0 failures, quantity/surface passed 17 checks with 0 failures, loadouts passed 159 checks with 0 failures, and the Intel Compatibility preview showed usable repeated-gear cells plus greyed capped stacks.
+
+Affected paths: abbey4/expedition/expedition.gd, abbey4/tools/inventory_spawner_test.gd, abbey4/tools/item_spawner_quantity_test.gd, documentation/equipment.md, documentation/update-log.md.
+
 ## 2026-12-24T12:53:33+01:00
 
 Restricted Item Spawner Ctrl-click batches to stackable items and Gold; a unique item grants at most one copy and cannot be granted again while owned, including when its only physical copy is a reserve. Added a preflight availability check so owned unique entries and capped stacks are disabled and greyed out in the live menu, with Ctrl-aware stack-limit checks. Fixed the spawner inventory audit to include Gold as its own entry and verify unique-item rejection. The quantity test now covers one-copy Ctrl grants, capped/greyed stack cells, reserve ownership, and surface discard of a unique item. Verified the integrated inventory/spawner test (0 failures), quantity/surface test (16 checks, 0 failures), loadout test (159 checks, 0 failures), and rendered Compatibility captures on Intel UHD. Backpack overflow is scrollable and has no hard capacity, so the UI disables each item whose current grant cannot succeed rather than inventing a fixed bag limit. The full `Play.ps1 -Verify` run did not complete: it stopped earlier at two unrelated `ui_polish_test.gd` Codex-outcome assertions; the spawner tests were run independently and passed.

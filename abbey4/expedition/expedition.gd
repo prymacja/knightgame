@@ -767,11 +767,7 @@ func can_spawn_item(item_id:String,quantity:=1)->bool:
 	if run.is_empty() or run.hp<=0 or (_in_floor() and stage.hp<=0) or loading_floor or item_id not in Inventory.spawn_ids() or quantity<1 or quantity>9999:return false
 	if item_id=="gold":return inventory.gold<=Inventory.MAX_STACK-quantity
 	if not Inventory.stackable(item_id):
-		var already_owned:=inventory.acquisition_owns(item_id) or inventory.gear_copy_count(item_id)>0
-		if Inventory.is_cowl(item_id):
-			var paired_cowl:="hood_down" if item_id=="hood_up" else "hood_up"
-			already_owned=already_owned or inventory.gear_copy_count(paired_cowl)>0
-		return quantity==1 and Inventory.ITEMS.has(item_id) and not already_owned
+		return quantity==1 and Inventory.ITEMS.has(item_id) and (not inventory.owns(item_id) or inventory.gear_reserves.size()<Inventory.MAX_GEAR_COPIES)
 	var current:=0
 	if item_id in Inventory.PROVISIONS:current=int(run.get(item_id,0))
 	elif item_id=="torch":current=inventory.torch_count()
@@ -791,7 +787,7 @@ func spawn_item(item_id: String, quantity := 1) -> bool:
 	elif Inventory.MATERIALS.has(item_id):
 		inventory.add_to_backpack(item_id,quantity)
 	else:
-		inventory.add_to_backpack(item_id)
+		if not inventory.add_gear_copy(item_id):return false
 	inventory.sync_provisions(supplies())
 	if not checkpoint():
 		Store.restore_inventory(inventory,previous)

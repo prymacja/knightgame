@@ -168,14 +168,16 @@ func run()->void:
 			elif id=="torch": granted=granted and demo.inventory.torch_count()==4
 			else: granted=granted and demo.inventory.material_count(id)==3
 		else:
-			if not cell.disabled:
-				motion(where)
-				mouse(where,true)
-				mouse(where,false)
-			granted=granted and demo.inventory.owns(id) and count_owned(demo.inventory,id)==1 and cell.disabled
+			var copies_before:int=demo.inventory.gear_copy_count(id)
+			motion(where)
+			mouse(where,true)
+			mouse(where,false)
+			granted=granted and demo.inventory.gear_copy_count(id)==copies_before+1 and not cell.disabled
 	check(visual,"Grid uses real large nearest-filtered item sprites and no text picker")
-	check(granted,"Clicking every real icon grants exact one-at-a-time stacks and never clones unique gear")
-	check(not demo.spawn_item("sword",1) and not demo.spawn_item("halberd",10) and not demo.spawn_item("not_an_item",1) and not demo.spawn_item("ruby",-4) and not demo.spawn_item("ruby",10000),"Direct spawner rejects duplicates, non-stack bulk, invalid catalog and out-of-range quantities")
+	check(granted,"Each real icon grants one stack unit or one physical unique item per click")
+	var swords_before:int=demo.inventory.gear_copy_count("sword")
+	var sword_copy_ok:bool=demo.spawn_item("sword",1)
+	check(sword_copy_ok and demo.inventory.gear_copy_count("sword")==swords_before+1 and not demo.spawn_item("halberd",10) and not demo.spawn_item("not_an_item",1) and not demo.spawn_item("ruby",-4) and not demo.spawn_item("ruby",10000),"Direct spawner allows one owned-gear copy and rejects non-stack bulk, invalid catalog and out-of-range quantities")
 	tuning.hide()
 	flow.equipment.open(demo.inventory,false,demo.supplies())
 	await process_frame
