@@ -6,6 +6,7 @@ const CynocephalusArt=preload("res://cynocephalus_art.gd")
 const JewelryArt=preload("res://jewelry_art.gd")
 const NaturalCloth = preload("res://natural_cloth.gd")
 const CapeArt=preload("res://cape_art.gd")
+const BONE_RAMP := [Color("514735"),Color("76664d"),Color("988666"),Color("b3a17b"),Color("c9b68c")]
 const SKIN := [Color("c19d81"),Color("986747"),Color("644334")]
 # Three native texels of extra skull height plus two of longer legs.
 # The native art grid, feet origin, torso, arms and gear plates are unchanged.
@@ -199,6 +200,7 @@ var part_common_context:Array=[]
 var part_context_generation:int=0
 var part_bindings:Dictionary={}
 var last := []
+var skeleton_assembly:=1.
 var flame_frame := 0
 var key: Vector3i
 var j: Dictionary
@@ -460,6 +462,11 @@ func equip(body: Dictionary,accessories: Array = []) -> void:
 
 func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZERO,settle:=1.,build_charge_wake:=true) -> bool:
 	if CynocephalusArt.active(look):look.skin=2
+	skeleton_assembly=1.
+	if skeletal() and clip in ["Reanimate","Fall"]:
+		skeleton_assembly=clampf(float(frame)/13.,0.,1.) if clip=="Reanimate" else 1.-clampf(float(frame)/7.,0.,1.)
+		clip="Idle"
+		frame=0
 	# Flame time is independent of the body animation (including stationary
 	# guard, idle, and attack recovery). Other equipment ignores it.
 	if clip=="AtEase" and not (look.right_arm in WEAPONS or look.left_arm in WEAPONS):clip="Idle"
@@ -488,7 +495,7 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 		crest_revision.append(record.dye)
 	var appearance:=var_to_bytes(look)
 	var palette:=var_to_bytes([colors,metal])
-	var state := [clip,frame,heading,appearance,next_flame,sword_tatter_percent,lantern_lit,lantern_mounted,charged_mace,directed,final_settle,legacy_normal_shading,crest_revision,palette,share_parts,mounted_heading,mount_stirrups,mount_cape_frame if CapeArt.active(look) else -1]
+	var state := [clip,frame,heading,skeleton_assembly,appearance,next_flame,sword_tatter_percent,lantern_lit,lantern_mounted,charged_mace,directed,final_settle,legacy_normal_shading,crest_revision,palette,share_parts,mounted_heading,mount_stirrups,mount_cape_frame if CapeArt.active(look) else -1]
 	if state==last:
 		if build_charge_wake and charge_wake_deferred: _finish_charge_wake()
 		return false
@@ -507,7 +514,7 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 	thrust_aim=Vector2(-directed.x,directed.y) if mirror else directed
 	thrust_settle=final_settle
 	raised_mask=int(look.raise)
-	var common_context:=[mirror,legacy_normal_shading,origin,palette,CynocephalusArt.active(look)]
+	var common_context:=[mirror,legacy_normal_shading,origin,palette,CynocephalusArt.active(look),skeletal()]
 	var complete_context:=[common_context,appearance,crest_revision,lantern_lit,lantern_mounted,primary,secondary,raised_mask,share_parts]
 	if complete_context!=part_context:
 		part_common_context=common_context
@@ -746,6 +753,9 @@ func part(name: String,draw: Callable,color := Color.WHITE,cloth := false,shield
 			shared_bytes+=page.byte_size()-before
 			if page.byte_size()>before:_prune_part_pages(page.identity)
 	var cell: Array=page.frames[key]
+	if skeleton_assembly<1.:
+		_assembly_part(page,cell,name)
+		return
 	var covered:=Rect2i(cell[1],cell[0].size)
 	for at in visible_stamps.keys():
 		if covered.has_point(at) and page.ink.get_pixelv(at-covered.position+cell[0].position).a>0.:
@@ -776,6 +786,61 @@ func part(name: String,draw: Callable,color := Color.WHITE,cloth := false,shield
 					shield_visible.erase(at)
 					if depth_layer==STRIKE_LAYER:
 						strike_ink[at]=[pigment,page.map.get_pixelv(src)]
+
+# Grounded rigid bone/gear fragments travel from the compact heap back
+# to their actual selected Wardrobe part anchors; no fixed sword or shield
+# sheet is substituted. Reverse the same motion for collapse.
+func _assembly_part(page:Parts,cell:Array,name:String)->void:
+	var region:Rect2i=cell[0]
+	if not region.has_area():return
+	var dimensions:=Vector2(region.size)
+	var center:=Vector2(cell[1])+dimensions*.5
+	var seed:=posmod(hash(name),367)
+	var delay:=clampf((float(ANCHOR.y)-center.y)*.012,0.,.42)
+	var progress:=clampf((skeleton_assembly-delay)/(1.-delay),0.,1.)
+	progress=progress*progress*(3.-2.*progress)
+	var base_angle:float=(1. if seed%2==0 else -1.)*(PI*.5 if dimensions.y>dimensions.x*1.35 else .32)
+	var flat:=1.
+	if name.begins_with("held") or name.begins_with("east front bowl") or name.begins_with("rear bowl"):
+		# Orient long held weapons by their actual major axis, not the shape
+		# of the rectangular atlas cell; shields lie face-up in the heap.
+		var xx:=0.;var yy:=0.;var xy:=0.
+		for sy in region.size.y:
+			for sx in region.size.x:
+				if page.ink.get_pixelv(region.position+Vector2i(sx,sy)).a<=0.:continue
+				var q:=Vector2(sx,sy)-dimensions*.5
+				xx+=q.x*q.x;yy+=q.y*q.y;xy+=q.x*q.y
+		var inertia:=sqrt(pow(xx-yy,2.)+4.*xy*xy)/maxf(1.,xx+yy)
+		if inertia>.55:base_angle=-.5*atan2(2.*xy,xx-yy)+(.12 if seed%2==0 else -.12)
+		else:flat=lerpf(.43,1.,progress)
+	var angle:=base_angle*(1.-progress)
+	var half_height:float=(absf(sin(angle))*dimensions.x+absf(cos(angle))*dimensions.y)*.5*flat
+	var half_width:float=(absf(cos(angle))*dimensions.x+absf(sin(angle))*dimensions.y)*.5
+	var visible_bottom:=-INF
+	for sy in region.size.y:
+		for sx in region.size.x:
+			if page.ink.get_pixelv(region.position+Vector2i(sx,sy)).a>0.:
+				visible_bottom=maxf(visible_bottom,(Vector2(sx+.5,sy+.5)-dimensions*.5).rotated(angle).y*flat+.5)
+	if not is_finite(visible_bottom):return
+	var scatter:=float(seed%19)-9.
+	if name.begins_with("held") or name.begins_with("east front bowl") or name.begins_with("rear bowl"):
+		var shield_fragment:=name.contains("shield") or name.contains("buckler") or name.contains("bowl")
+		scatter=12. if shield_fragment else -10.
+	var ground:=Vector2(ANCHOR)+Vector2(scatter,float(seed%5)-2.-visible_bottom)
+	var place:=ground.lerp(center,progress)
+	var box:=Rect2i(Vector2i((place-Vector2(half_width,half_height)-Vector2.ONE).floor()),Vector2i((Vector2(half_width,half_height)*2.+Vector2.ONE*2.).ceil()))
+	box=box.intersection(Rect2i(Vector2i.ZERO,pixels.get_size()))
+	for y in range(box.position.y,box.end.y):
+		for x in range(box.position.x,box.end.x):
+			var local:=Vector2(x,y)+Vector2(.5,.5)-place
+			local.y/=flat
+			var src:=Vector2i((local.rotated(-angle)+dimensions*.5).floor())
+			if not Rect2i(Vector2i.ZERO,region.size).has_point(src):continue
+			src+=region.position
+			var ink:=page.ink.get_pixelv(src)
+			if ink.a<=0.:continue
+			pixels.set_pixel(x,y,ink)
+			relief.set_pixel(x,y,page.map.get_pixelv(src))
 
 # A weapon passing across a visible shield must cover its paint and relief
 # together, including the half-texel heraldry; never resurrect a hidden crest.
@@ -836,6 +901,9 @@ func ease_legs()->void:
 		var ankle:Vector2=foot+Vector2.UP
 		var toe:Vector2=foot+Vector2(j.fore.x*2.1,j.fore.y*.55)
 		var far:bool=side!=near
+		if bare_bone_legs():
+			bone_leg(root,knee,ankle,toe,far)
+			continue
 		ease_limb(root,knee,far)
 		ease_limb(knee,ankle,far)
 		if j.fore.y>.1 or absf(j.fore.x)>.95:ease_stamp(knee,KNEE,1,1.,far)
@@ -871,6 +939,9 @@ func ride_legs(front_only:=false)->void:
 		var hip:Vector2=j.hip+spread*.39
 		var knee:Vector2=hip.lerp(ankle,.60)+fore*3.1+spread*.25
 		var toe:Vector2=ankle+fore*2.15+Vector2.DOWN*1.2
+		if bare_bone_legs():
+			bone_leg(hip,knee,ankle,toe,far,front_only)
+			continue
 		if not front_only:limb(hip,knee,far)
 		else:knee=knee.lerp(ankle,.18)
 		limb(knee,ankle,far)
@@ -880,6 +951,18 @@ func ride_legs(front_only:=false)->void:
 # elongated upper leg starts higher. The lower legs retain their native
 # plates and the same contact anchor as the man.
 func air_legs(hip:Vector2,fore:Vector2,right:Vector2)->void:
+	if bare_bone_legs():
+		var side:=signf(fore.x) if absf(fore.x)>.1 else -signf(right.x)
+		var near:=fore.y-right.y*.55>=0.
+		for raised in [not near,near]:
+			var far:bool=raised!=near
+			var root:=hip+Vector2(side*2. if raised else -side*2.,right.y*.38)
+			if not raised:leg(root,hip+Vector2(-side*(3.+2.*absf(fore.x)),13.),fore,far,.1)
+			else:
+				var knee:=hip+Vector2(side*(6.+2.*absf(fore.x)),fore.y-1.5)
+				var heel:=hip+Vector2(side*(4.-3.*absf(fore.x)),7.)
+				bone_leg(root,knee,heel,heel+Vector2(fore.x*2.,1.+fore.y),far)
+		return
 	if not CynocephalusArt.active(look):
 		super(hip,fore,right)
 		return
@@ -906,6 +989,126 @@ func air_legs(hip:Vector2,fore:Vector2,right:Vector2)->void:
 		stroke(heel+Vector2.LEFT,toe,"t")
 		pixel(heel+Vector2.LEFT,"m")
 
+func skeletal()->bool:
+	return bool(look.get("skeleton",false))
+
+func bare_bones()->bool:
+	return skeletal() and not look.tunic and visible_chest()==""
+
+func bare_bone_legs()->bool:
+	return skeletal() and not look.tunic and visible_chest() not in ["chestplate","reinforced_cuirass"]
+
+# Native anatomical pigment and matching rough bone material; never use
+# the nude human pelvis dye or clothing palette for bare bones.
+func bone_pixel(p:Vector2,tone:int)->void:
+	var at:=origin+Vector2i(p.round())
+	if Rect2i(Vector2i.ZERO,sheet.get_size()).has_point(at):
+		sheet.set_pixelv(at,BONE_RAMP[clampi(tone,0,4)])
+		surface.set_pixelv(at,Color(.025,.40,.0,1.))
+
+func bone_line(a:Vector2,b:Vector2,tone:int)->void:
+	var steps:=maxi(1,ceili(a.distance_to(b)*1.5))
+	for i in range(steps+1):bone_pixel(a.lerp(b,float(i)/steps),tone)
+
+func bone_segment(a:Vector2,b:Vector2,far:bool,double:=false)->void:
+	var left:=Vector2.RIGHT if mirror else Vector2.LEFT
+	var shade:=2 if far else 3
+	bone_line(a,b,shade)
+	if double:
+		# Two forearm/shin bones, separated at midshaft where pitch permits.
+		var apart:=(b-a).orthogonal().normalized()
+		if apart.length_squared()<.2:apart=left
+		bone_line(a+apart,b+apart,shade-1)
+	if not far and a.distance_to(b)>5.:
+		bone_line(a.lerp(b,.12),a.lerp(b,.40),shade+1)
+	for end in [a,b]:
+		bone_pixel(end+left,mini(shade+1,4))
+		bone_pixel(end-left,shade-1)
+		bone_pixel(end,shade)
+
+func bone_hand(p:Vector2,far:=false)->void:
+	var left:=Vector2.RIGHT if mirror else Vector2.LEFT
+	bone_line(p+Vector2.UP,p+Vector2.DOWN,2 if far else 3)
+	bone_pixel(p+left,3)
+	bone_pixel(p+Vector2.DOWN-left,1)
+
+func bone_leg(root:Vector2,knee:Vector2,ankle:Vector2,toe:Vector2,far:bool,lower_only:=false)->void:
+	if not lower_only:bone_segment(root,knee,far)
+	bone_segment(knee,ankle,far,true)
+	bone_line(ankle,toe,2 if far else 3)
+	bone_pixel(toe+Vector2.LEFT,2)
+	bone_pixel(ankle+Vector2.LEFT,3)
+
+func bone_body()->void:
+	var ribs:Vector2=j.torso
+	var pelvis:Vector2=j.hip
+	var across:Vector2=j.right
+	var width:=maxf(.42,absf(across.x))
+	var left:=Vector2.RIGHT if mirror else Vector2.LEFT
+	var rear:bool=j.fore.y<-.3
+	# Sternum/spine and arched, separated rib pairs, tapering toward waist.
+	bone_line(ribs+Vector2.UP*3,pelvis,2)
+	for y in range(0,7,2):
+		var center:=ribs+Vector2(0,y)
+		var radius:float=[3.,4.3,3.8,2.7][y/2]*width
+		for side in [-1,1]:
+			var edge:=center+Vector2(side*radius,across.y*side*1.1)
+			var crest:=center.lerp(edge,.65)+Vector2.UP*.45
+			bone_line(center+Vector2.DOWN*.8,crest,3 if side==int(left.x) else 2)
+			bone_line(crest,edge,2 if side!=int(left.x) else 3)
+		if rear:bone_pixel(center,4)
+		elif absf(j.fore.x)<.8:bone_pixel(center+Vector2.DOWN,3)
+	# Collar bones and pelvic girdle: visibly different from cylinders.
+	for side in [-1,1]:
+		var shoulder:Vector2=j.hand if side==1 else j.off
+		bone_line(ribs+Vector2.UP*2,shoulder,3 if side==j.near else 2)
+		bone_pixel(shoulder+left,3 if side==j.near else 1)
+		if rear:
+			bone_line(shoulder.lerp(ribs,.28)+Vector2.DOWN, ribs+across*side*1.6+Vector2.DOWN*2,2)
+		var wing:Vector2=pelvis+across*side*2.7+Vector2.UP
+		bone_line(pelvis+Vector2.UP*2,wing,3)
+		bone_line(wing,pelvis+Vector2.DOWN*2,2)
+		bone_pixel(wing+left,4 if side==j.near else 2)
+	bone_pixel(pelvis+Vector2.UP,2)
+	bone_pixel(pelvis+Vector2.DOWN*2,2)
+
+func bone_neck()->void:
+	bone_line(j.torso+Vector2.UP*2,j.neck,3)
+	bone_pixel(j.neck+Vector2.DOWN,2)
+
+func bone_skull(n:Vector2)->void:
+	# Master plates share the rig's ordinary head anchor and native pitch.
+	# Front/rear-quarter and profile are foreshortened rather than turning a face decal.
+	var rear:bool=j.fore.y<-.35
+	var profile:bool=absf(j.fore.x)>.95
+	var diagonal:bool=absf(j.fore.x)>.35 and not profile
+	var rows:Array
+	if rear:
+		rows=["..343..",".34432.","3443321","3433321",".33321.",".23231.","..22..."]
+	elif profile:
+		rows=[".343...", "34432..","344432.","3431043",".230233","..21032","...232."]
+	elif diagonal:
+		rows=["..343..",".34432.","3443321","3402032",".230232",".233321","..242.."]
+	else:
+		rows=["..343..",".34432.","3443321","3020202",".31013.",".33332.","..242.."]
+	var flip:=1 if not (profile or diagonal) or j.fore.x>=0. else -1
+	for y in rows.size():
+		var row:String=rows[y]
+		for x in row.length():
+			if row[x]==".":continue
+			var screen_x:float=float(x-3)*flip
+			var tone:=int(row[x])
+			if tone>=2 and (profile or diagonal) and flip==-1:
+				tone=clampi(tone+int(screen_x<0.)-int(screen_x>0.),1,4)
+			bone_pixel(n+Vector2(screen_x,y-3),tone)
+
+func leg(root:Vector2,foot:Vector2,fore:Vector2,far:bool,crouch:float)->void:
+	if not bare_bone_legs():
+		super(root,foot,fore,far,crouch)
+		return
+	var knee:=root.lerp(foot,.5)+Vector2(fore.x*(1.3+2.6*crouch),fore.y-crouch)
+	bone_leg(root,knee,foot+Vector2.UP,foot+Vector2(fore.x*2.,fore.y),far)
+
 func legs() -> void:
 	if mounted_heading>=0:
 		ride_legs()
@@ -924,7 +1127,7 @@ func legs() -> void:
 			toe+=Vector2.UP*maxf(0.,signum*cos(j.frame*TAU/8.))*(3. if j.walk else 1.5)
 		var root: Vector2=j.hip+j.right*signum*2.2
 		var foot: Vector2=toe+j.fore*j.fallen*6.
-		if skin_layer:
+		if skin_layer and not skeletal():
 			var thigh: Vector2=root.lerp(foot,.36)+Vector2(j.fore.x,j.fore.y*.6)
 			stroke(root,thigh,"s",4)
 			stroke(root+Vector2.LEFT,thigh+Vector2.LEFT,"t",2)
@@ -951,6 +1154,9 @@ func ease_plate()->void:
 	stroke(j.torso+Vector2(ease_light_x(),-2),j.neck+Vector2(ease_light_x(),1),"t")
 
 func body() -> void:
+	if skeletal():
+		bone_body()
+		return
 	# Follow the ribcage down to the actual hip joint, including attack lean.
 	var ribs: Vector2=j.torso
 	var hip: Vector2=j.hip
@@ -1125,12 +1331,15 @@ func head() -> void:
 	elif cap: kind="cap"
 	var face_pos: Vector2=n+Vector2(roundf(j.fore.x),0)
 	part("face",func():
+		if skeletal():
+			bone_skull(n)
+			return
 		stamp(n,NAPE if rear else FACE,flip)
 		if profile:
 			stroke(n+Vector2(-2*flip,-1),n+Vector2(-2*flip,1),"t",2)
 			pixel(n+Vector2(3*flip,1),"p")
 		,SKIN[look.skin],true)
-	if not coif and kind in ["","cap","nasal","mitre"] and look.hair:
+	if not coif and kind in ["","cap","nasal","mitre"] and look.hair and not skeletal():
 		part("hair"+kind,func():
 			# Capped hair starts at the first scanline below the brow band.
 			if kind!="":
@@ -1144,7 +1353,7 @@ func head() -> void:
 				for x in [-3,3]:
 					stroke(n+Vector2(x,-1),n+Vector2(x,1),"s")
 			,look.hair_color,true)
-	if look.beard and not rear:
+	if look.beard and not rear and not skeletal():
 		var diagonal: bool=absf(j.fore.x)>.2 and not profile
 		var rows:=["1....","12121","12211",".211.",".11.."] if diagonal else BEARD
 		part("beard",func():stamp(face_pos+Vector2(0,3),rows,flip,.65 if profile else 1.),look.beard_color,true)
@@ -1184,6 +1393,9 @@ func draw_cross_pendant()->void:
 	part("worn cross "+cross,func():JewelryArt.draw_cross(sheet,surface,origin,j,cross))
 
 func garment_limb(a:Vector2,b:Vector2,far:bool,plate:bool,lower:bool)->void:
+	if bare_bones():
+		bone_segment(a,b,far,lower)
+		return
 	if not plate and visible_chest() not in ["gambeson","mail"] and GarmentArt.special(garment_id()):
 		GarmentArt.sleeve(sheet,surface,origin,a,b,garment_id(),far,lower,j.torso.x)
 	else:
@@ -2676,11 +2888,18 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 		# fingers wrap the vertical grip, behind the knight's shoulder.
 		part("grasp"+name+str(plate),func():
 			var handle:=grip.round()
+			if skeletal() and not plate:
+				garment_limb(elbow,handle,false,false,true)
+				bone_hand(handle)
+				return
 			limb(elbow,handle,false)
 			stamp(handle,[".pts","lmtn","pttn",".nsn"],1)
 			,steel if plate else skin,not plate)
 	if item not in SHIELDS:
 		part("fist"+name+str(plate),func():
+			if skeletal() and not plate:
+				bone_hand(grip,not front)
+				return
 			if j.clip=="AtEase" and plate:ease_stamp(grip,FIST,1,1.,not front)
 			else:stamp(grip,FIST,1,1.,not front),steel if plate else skin,not plate)
 	depth_layer=BODY_LAYER
@@ -2699,6 +2918,9 @@ func rest_leg(side:int,lower_only:=false)->void:
 	var ankle:Vector2=leg_.ankle
 	var toe:Vector2=leg_.toe
 	var far:bool=side!=j.near
+	if bare_bone_legs():
+		bone_leg(root,knee,ankle,toe,far,lower_only)
+		return
 	if not lower_only:
 		stroke(root,knee,"n",3)
 		stroke(root+Vector2.LEFT,knee+Vector2.LEFT,"s")
@@ -2739,6 +2961,9 @@ func rest_arm(side:int,front:bool,plate:bool,steel:Color,skin:Color,undercoat:=f
 	if undercoat:return
 	if not j.seated: return # Joined hands use one anatomically connected plate.
 	part("rest hand"+str(side)+str(plate),func():
+		if skeletal() and not plate:
+			bone_hand(wrist,not front)
+			return
 		if float(j.rest_t)>.5 and side==-1:
 			# Palm flat onto the floor, fingers fan away behind the hip.
 			var tip:Vector2=wrist-Vector2(j.ground_fore)*1.8-Vector2(j.right)*.6
@@ -2754,6 +2979,11 @@ func rest_arm(side:int,front:bool,plate:bool,steel:Color,skin:Color,undercoat:=f
 func prayer_palms(plate:bool,steel:Color,skin:Color)->void:
 	part("prayer palms"+str(plate),func():
 		var p:Vector2=j.palms
+		if skeletal() and not plate:
+			bone_line(Vector2(j.rest_arms[-1].wrist),p,2)
+			bone_line(Vector2(j.rest_arms[1].wrist),p,3)
+			bone_hand(p)
+			return
 		# Two resting wrists converge under two upright joined palms.
 		# The tips form a single narrow steeple, not a held object.
 		stroke(Vector2(j.rest_arms[-1].wrist),p+Vector2.DOWN,"s",2)
@@ -2803,7 +3033,9 @@ func rest_dress(joints:Dictionary)->void:
 		part("rest leg"+str(side)+str(plate),func():rest_leg(side),leg_color,not plate)
 	var bare:bool=not plate and not look.tunic and visible_chest()=="" and not look.surcoat
 	if bare: part("rest body",body,skin,true)
-	part("rest neck",func():stroke(j.torso,j.neck,"s",4),skin,true)
+	part("rest neck",func():
+		if skeletal():bone_neck()
+		else:stroke(j.torso,j.neck,"s",4),skin,true)
 	if look.tunic:
 		if GarmentArt.special(garment_id()):
 			part("rest garment "+garment_id()+str(garment_id()=="cassock" and cross_visible()),func():GarmentArt.body(sheet,surface,origin,j,garment_id(),false,not cross_visible()))
@@ -2952,7 +3184,9 @@ func dress(joints: Dictionary) -> void:
 	var bare: bool=not plate and not look.tunic and visible_chest()=="" and not look.surcoat
 	if bare:
 		part("body",body,skin,true)
-	part("neck",func():stroke(j.torso,j.neck,"s",4),skin,true)
+	part("neck",func():
+		if skeletal():bone_neck()
+		else:stroke(j.torso,j.neck,"s",4),skin,true)
 	# Paint the actual canonical body stack from skin outward. Full lower
 	# garment pigment is safe here: armor replaces opaque covered pixels,
 	# and the exposed skirt/hem naturally remains below a shorter cuirass.
@@ -3017,7 +3251,9 @@ func dress(joints: Dictionary) -> void:
 			if plate and not has_hood_cape(): stamp(shoulder,PAULDRON,j.flip)
 			clip_cape_upper()
 			,steel if plate else sleeve,not plate)
-		part("near grip"+str(plate)+nw_variant,func():stamp(j.shield.round(),FIST),steel if plate else skin,not plate)
+		part("near grip"+str(plate)+nw_variant,func():
+			if skeletal() and not plate:bone_hand(j.shield.round())
+			else:stamp(j.shield.round(),FIST),steel if plate else skin,not plate)
 		depth_layer=BODY_LAYER
 	if not head_behind_shield and not (lantern_mounted and rear): head()
 	resolve_strike_depth()

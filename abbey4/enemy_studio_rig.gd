@@ -9,7 +9,7 @@ const ENEMIES:={
 	"drake":{"label":"Drake","sheet":"drake_turn","speed":56.,"attack":"Strike","attack_time":1.26,"palette":{"Scales":"65735c","Horns and talons":"e6d39a","Wing membranes":"913128","Eyes":"ff6419","Underside":"b69560"}},
 	"small_demon":{"label":"Small Demon","sheet":"small_demon_turn","speed":83.,"attack":"Strike","attack_time":.64,"palette":{}},
 	"warden":{"label":"Warden","sheet":"warden_turn","speed":72.,"attack":"Cut","attack_time":.58,"palette":{"Steel":"93958b","Gold":"a9954b","Cloth":"77392c","Leather":"565343"}},
-	"skeleton":{"label":"Skeleton Warrior","sheet":"skeleton_turn","speed":72.,"attack":"Strike","attack_time":1.17,"palette":{"Bone":"c8b68c","Wood":"82603e","Steel":"9ca09c"}},
+	"skeleton":{"label":"Skeleton Warrior","sheet":"skeleton_turn","speed":72.,"attack":"Strike","attack_time":1.17,"palette":{}},
 }
 const PALETTE_FILE:="user://studio-enemy-palettes.cfg"
 const ORDER:=["Idle","Walk","Run","Strike","Bite","Chant","Cut","Return","Guard","Step","Recoil","Fall","Reanimate"]

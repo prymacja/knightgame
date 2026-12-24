@@ -82,52 +82,6 @@ func audit()->void:
 			area.request_enemy_action("Idle")
 			area.advance_preview(.2,Vector2.ZERO,true,false)
 			check(area.pose_clip=="Guard","Detached guard "+id)
-		if id=="skeleton":
-			area.hide()
-			studio.motion_picker.select(studio.motion_values.find("Guard"))
-			studio.motion_picker.item_selected.emit(studio.motion_values.find("Guard"))
-			studio.clock=3.
-			studio.direction.select(1);studio.direction.item_selected.emit(1)
-			studio.playing=false
-			studio._process(0.)
-			await capture("entity-studio-skeleton.png")
-			area.show()
-			area.facing=Vector2(1.,1.).normalized()
-			area.aim_valid=false
-			area.request_enemy_action("Idle")
-			area.request_enemy_action("Fall")
-			area.advance_preview(.75,Vector2.ZERO,false,false)
-			check(area.pose_clip=="Fall" and area.enemy_down,"Skeleton collapses into bones")
-			area.request_enemy_action("Reanimate")
-			area.advance_preview(1.0,Vector2.ZERO,false,false)
-			check(area.pose_clip=="Reanimate" and area.pose_frame>0 and not area.enemy_down,"Skeleton reassembles from bones")
-			await capture("entity-studio-skeleton-reanimate.png")
-			area.advance_preview(.8,Vector2.ZERO,false,false)
-			area.advance_preview(.1,Vector2.ZERO,false,false)
-			check(area.pose_clip=="Idle","Skeleton returns to idle after reanimation")
-			area.request_enemy_action("Strike")
-			area.advance_preview(.62,Vector2.ZERO,false,false)
-			await capture("entity-studio-skeleton-strike.png")
-			var palette_before:Image
-			var selective:=true
-			for key in ["Bone","Wood","Steel"]:
-				rig.look.palette=Rig.default_palette(id)
-				rig.render("Idle",0,1)
-				palette_before=rig.native_pixels.duplicate()
-				rig.look.palette[key]="a53398"
-				rig.render("Idle",0,1)
-				var changed:=0
-				for y in palette_before.get_height():
-					for x in palette_before.get_width():
-						var p:=Vector2i(x,y)
-						var c:=palette_before.get_pixelv(p)
-						var b:Color=rig.native_pixels.get_pixelv(p)
-						selective=selective and c.a==b.a
-						if c!=b:
-							changed+=1
-							selective=selective and rig._group_at(c,rig.region.position+p)==key
-				selective=selective and changed>0
-			check(selective,"Skeleton independent bone, wood and steel recolors")
 		area.queue_free()
 		await process_frame
 	studio._set_body_type("drake")

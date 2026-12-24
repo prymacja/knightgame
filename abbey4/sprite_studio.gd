@@ -239,14 +239,15 @@ func _female_choice(parent:Control,words:String,key:String,values:Array,names:Ar
 	if key=="hairstyle":_register_human_head_controls(rig,[picker])
 
 
-func is_enemy_sheet()->bool:return body_type in EnemyRig.ENEMIES
+func is_enemy_sheet()->bool:return body_type in EnemyRig.ENEMIES and body_type!="skeleton"
 
-func _wardrobe_type(value:String)->bool:return value in ["male","cynocephalus","bandit"]
+func _wardrobe_type(value:String)->bool:return value in ["male","cynocephalus","bandit","skeleton"]
 
 func _refresh_motions()->void:
 	if is_enemy_sheet():motion_values=enemy_model.motions().keys()
 	elif body_type=="bandit":motion_values=["Idle","Walk","Guard","Across","Jab"]
 	else:motion_values=HorseRig.MOTIONS.keys() if body_type=="horse" else ElderlyRig.MOTIONS.keys() if body_type=="elderly" else FemaleRig.MOTIONS.keys() if body_type=="female" else Rig.CLIPS.keys()+Rig.REST_CLIPS.keys()
+	if body_type=="skeleton":motion_values.append("Reanimate")
 	motion_picker.clear()
 	for action:String in motion_values:
 		motion_picker.add_item(action.replace("Jab","Stab").capitalize())
@@ -324,18 +325,21 @@ func _set_body_type(value:String)->void:
 	var male:=_wardrobe_type(body_type)
 	if male and wardrobe_entity!=body_type:
 		if not wardrobe_looks.has(body_type):
-			var picked:Dictionary=Rig.DEFAULT.duplicate(true) if body_type=="cynocephalus" else Bandits.roll(61920,1).look.duplicate(true)
+			var picked:Dictionary=Rig.DEFAULT.duplicate(true) if body_type in ["cynocephalus","skeleton"] else Bandits.roll(61920,1).look.duplicate(true)
 			if body_type=="cynocephalus":
 				picked.merge({"cynocephalus":true,"skin":2,"head":"","hood":"","coif_layer":"","tunic":true,"chest":"","right_arm":"sword","left_arm":"shield"},true)
+			if body_type=="skeleton":
+				picked.merge({"skeleton":true,"hair":false,"beard":false,"head":"","hood":"","coif_layer":"","tunic":false,"chest":"","right_arm":"","left_arm":""},true)
 			wardrobe_looks[body_type]=picked
 		model.look=wardrobe_looks[body_type].duplicate(true)
 		wardrobe_entity=body_type
 	if male:
 		model.look.cynocephalus=body_type=="cynocephalus"
+		model.look.skeleton=body_type=="skeleton"
 		_refresh_wardrobe_controls()
 	body_picker.select(entity_values.find(body_type))
 	horse_figure.visible=body_type=="horse"
-	male_figure.visible=male and body_type!="cynocephalus"
+	male_figure.visible=male and body_type not in ["cynocephalus","skeleton"]
 	female_figure.visible=female
 	elderly_figure.visible=elderly
 	male_clothes.visible=male
@@ -396,9 +400,10 @@ func _ready() -> void:
 	var body_row:=row(left,"Entity")
 	body_picker=OptionButton.new()
 	body_picker.custom_minimum_size.x=170
-	entity_values=["male","female","elderly","horse","cynocephalus","bandit"]+EnemyRig.ids()
-	for name in ["Male","Female","Elderly","Horse","Cynocephalus","Bandit"]:body_picker.add_item(name)
-	for id in EnemyRig.ids():body_picker.add_item(EnemyRig.ENEMIES[id].label)
+	entity_values=["male","female","elderly","horse","cynocephalus","bandit","skeleton"]+EnemyRig.ids().filter(func(id):return id!="skeleton")
+	for name in ["Male","Female","Elderly","Horse","Cynocephalus","Bandit","Skeleton"]:body_picker.add_item(name)
+	for id in EnemyRig.ids():
+		if id!="skeleton":body_picker.add_item(EnemyRig.ENEMIES[id].label)
 	body_picker.fit_to_longest_item=false
 	body_picker.custom_minimum_size.x=206
 	body_row.add_child(body_picker)
@@ -572,8 +577,9 @@ func _preview_mouse_input(event:InputEvent)->void:
 
 func _process(dt: float) -> void:
 	if playing: flame_clock+=dt
-	var count: int=enemy_model.motions()[clip] if is_enemy_sheet() else HorseRig.MOTIONS[clip] if body_type=="horse" else ElderlyRig.MOTIONS[clip] if body_type=="elderly" else FemaleRig.MOTIONS[clip] if body_type=="female" else (Rig.REST_CLIPS[clip] if clip in Rig.REST_CLIPS else Rig.CLIPS[clip])
-	if is_enemy_sheet() and playing:clock=fposmod(clock+dt*enemy_model.fps(clip),count)
+	var count: int=14 if body_type=="skeleton" and clip=="Reanimate" else enemy_model.motions()[clip] if is_enemy_sheet() else HorseRig.MOTIONS[clip] if body_type=="horse" else ElderlyRig.MOTIONS[clip] if body_type=="elderly" else FemaleRig.MOTIONS[clip] if body_type=="female" else (Rig.REST_CLIPS[clip] if clip in Rig.REST_CLIPS else Rig.CLIPS[clip])
+	if body_type=="skeleton" and clip=="Reanimate" and playing:clock=fposmod(clock+dt*10.,count)
+	elif is_enemy_sheet() and playing:clock=fposmod(clock+dt*enemy_model.fps(clip),count)
 	elif body_type=="horse" and playing:clock=fposmod(clock+dt*(2. if clip=="Idle" else 2.4 if clip=="Graze" else 6. if clip=="Walk" else 12.),count)
 	elif playing: clock=minf(clock+dt*10.,count-1.) if clip in Rig.REST_CLIPS else fposmod(clock+dt*(8. if body_type=="elderly" and clip=="Walk" else 3. if body_type=="elderly" or body_type=="female" and clip=="Idle" else 10. if count<12 else 18.),count)
 	if turning and not mouse_aim_active:

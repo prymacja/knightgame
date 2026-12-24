@@ -18,6 +18,7 @@ var horse_preview:=false
 var civilian:=false
 var enemy_preview:=false
 var bandit_preview:=false
+var skeleton_preview:=false
 var enemy_move_clock:=0.
 var enemy_action:=""
 var enemy_action_elapsed:=0.
@@ -57,8 +58,9 @@ func configure_preview(source,body_type:String,settings:Dictionary)->void:
 	female=body_type=="female"
 	elderly=body_type=="elderly"
 	horse_preview=body_type=="horse"
-	enemy_preview=body_type in EnemyRig.ENEMIES
+	enemy_preview=body_type in EnemyRig.ENEMIES and body_type!="skeleton"
 	bandit_preview=body_type=="bandit"
+	skeleton_preview=body_type=="skeleton"
 	civilian=female or elderly or horse_preview
 	attack_bindings_down.clear()
 	preview_model=source.get_script().new()
@@ -124,7 +126,7 @@ func _begin_attack(alternate:=false)->void:
 		var attack:String=preview_model.action() if enemy_preview else "Jab" if active_weapon=="spear" else "Across"
 		if enemy_preview or not active_weapon.is_empty():request_enemy_action(attack)
 		return
-	if civilian or active_weapon.is_empty(): return
+	if civilian or active_weapon.is_empty() or (skeleton_preview and posed_rest in ["Fall","Reanimate"]): return
 	attack_alternate=alternate
 	attack_cut=Cut.attack_cut(active_weapon,alternate,slash_index)
 	attack_duration=Cut.attack_duration(active_weapon,alternate)
@@ -193,6 +195,7 @@ func _unhandled_input(event:InputEvent)->void:
 		if enemy_preview:
 			if "Reanimate" in preview_model.motions():request_enemy_action("Reanimate")
 		elif bandit_preview:pass
+		elif skeleton_preview:_trigger_pose_button("Reanimate")
 		elif horse_preview:posed_rest="" if posed_rest=="Graze" else "Graze"
 		elif elderly:posed_rest="" if posed_rest=="Sit" else "Sit"
 		elif attack_left<=0. and jump_left<=0.:
@@ -239,6 +242,13 @@ func advance_preview(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->vo
 		queue_redraw()
 		return
 	elapsed+=dt
+	if skeleton_preview and posed_rest in ["Fall","Reanimate"]:
+		rest_elapsed+=dt
+		pose_clip=posed_rest
+		pose_frame=mini(13,floori(rest_elapsed*10.)) if posed_rest=="Reanimate" else mini(7,floori(rest_elapsed*14.))
+		if posed_rest=="Reanimate" and pose_frame==13:posed_rest=""
+		queue_redraw()
+		return
 	tap_left=maxf(0.,tap_left-dt)
 	if not civilian and holding_attack and attack_left<=0. and attack_hold<=0.: _begin_attack()
 	if attack_left>0.:
@@ -381,6 +391,7 @@ func _add_action_buttons()->void:
 		if horse_preview:names=["Graze"]
 		elif elderly:names=["Sit"]
 		elif female:names=["Pray","Sit"]
+		elif skeleton_preview:names=["Fall","Reanimate"]
 		else:names=["Pray","Sit","Fall"]
 	if names.is_empty():return
 	var actions:=HBoxContainer.new()
@@ -402,6 +413,13 @@ func _add_action_buttons()->void:
 
 func _trigger_pose_button(action:String)->void:
 	if enemy_preview:request_enemy_action(action)
+	elif skeleton_preview and action in ["Fall","Reanimate"]:
+		praying=false
+		attack_left=0.
+		attack_hold=0.
+		jump_left=0.
+		posed_rest=action
+		rest_elapsed=0.
 	elif action=="Pray":
 		posed_rest=""
 		praying=not praying

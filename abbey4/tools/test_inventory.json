@@ -276,6 +276,11 @@
       "args": [], "expected": ["Skeleton warrior: 35 checks, 0 failures"], "timeout_seconds": 240
     },
     {
+      "script": "skeleton_body_test.gd", "gpu_only": false,
+      "reason": "Actual Game Flow Skeleton wardrobe controls, native eight-heading bone and equipment poses, selected-gear collapse/reanimation, and detached Test controls.",
+      "args": [], "expected": ["Skeleton modular body audit 22 checks, 0 failures"], "timeout_seconds": 240
+    },
+    {
       "script": "skeleton_warrior_render_test.gd", "gpu_only": true,
       "reason": "Actual rendered skeleton animation states, alpha, atlas and lit material pixels.",
       "args": ["--preview"], "expected": ["Skeleton warrior GPU render checks 280; failures 0"], "timeout_seconds": 300

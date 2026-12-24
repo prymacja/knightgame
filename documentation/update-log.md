@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T15:46:58+01:00
+
+Moved Skeleton to the detached humanoid Wardrobe in Sprite Studio. Native bone landmarks and directional skull replace skin while equipment, headwear, attacks, block and clothing dyes use the ordinary modular rig. Fall/Reanimate now assemble the actual chosen equipment from grounded parts, not the fixed enemy atlas. Removed skeleton palette controls and retained existing dungeon enemy, assets and behaviors. Actual Game Flow Studio/Test Compatibility audit 22/22; existing Entity Studio headless 65/65.
+
+Affected paths: abbey4/wardrobe.gd, sprite_studio.gd, sprite_test_area.gd, enemy_studio_rig.gd, tools/skeleton_body_test.gd, tools/entity_studio_test.gd; documentation/enemies.md and documentation/update-log.md.
+
 ## 2026-12-24T15:39:51+01:00
 
 Centered the camp follower inventory grid relative to the gold window edges; reserve a matching gutter opposite the scrollbar without resizing the cells or cropping rows. Verified actual rendered margins differ by less than one logical pixel; all 86 camp checks passed in Intel Compatibility. Retained the generated native cape bake script UID after local project import.
