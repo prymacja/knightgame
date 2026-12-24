@@ -5,6 +5,7 @@ extends "res://travel_view.gd"
 signal return_to_studio
 signal return_to_game
 const Cut=preload("res://blade.gd")
+const EnemyRig=preload("res://enemy_studio_rig.gd")
 const ATTACK_CLIPS:=Cut.CLIPS+["Jab"]
 const JUMP_TIME:=.54
 # Camera-only integer zoom, not an asset or native-pixel rescale.
@@ -15,6 +16,17 @@ var female:=false
 var elderly:=false
 var horse_preview:=false
 var civilian:=false
+var enemy_preview:=false
+var bandit_preview:=false
+var enemy_move_clock:=0.
+var enemy_action:=""
+var enemy_action_elapsed:=0.
+var enemy_action_duration:=0.
+var enemy_action_facing:=Vector2.RIGHT
+var enemy_down:=false
+var enemy_mark:=Vector2.ZERO
+var posed_rest:=""
+var rest_elapsed:=0.
 var attack_bindings_down:Dictionary={}
 var test_return_buttons:Array[Button]=[]
 var test_settings:Dictionary={}
@@ -45,11 +57,14 @@ func configure_preview(source,body_type:String,settings:Dictionary)->void:
 	female=body_type=="female"
 	elderly=body_type=="elderly"
 	horse_preview=body_type=="horse"
+	enemy_preview=body_type in EnemyRig.ENEMIES
+	bandit_preview=body_type=="bandit"
 	civilian=female or elderly or horse_preview
 	attack_bindings_down.clear()
 	preview_model=source.get_script().new()
 	preview_model.look=source.look.duplicate(true)
-	if not civilian:
+	if enemy_preview:preview_model.motions()
+	if not civilian and not enemy_preview:
 		preview_model.lantern_mounted=source.lantern_mounted
 		preview_model.lantern_lit=source.lantern_lit
 		preview_model.set_sword_tattering(float(source.sword_tatter_percent)/100.)
@@ -87,6 +102,7 @@ func _ready()->void:
 		button.pressed.connect(pair[1])
 		header.add_child(button)
 		test_return_buttons.append(button)
+	_add_action_buttons()
 	queue_redraw()
 
 func _process(_dt:float)->void:
@@ -104,6 +120,10 @@ func _aim()->Vector2:
 	return origin.direction_to(cursor) if origin.distance_to(cursor)>3. else facing
 
 func _begin_attack(alternate:=false)->void:
+	if enemy_preview or bandit_preview:
+		var attack:String=preview_model.action() if enemy_preview else "Jab" if active_weapon=="spear" else "Across"
+		if enemy_preview or not active_weapon.is_empty():request_enemy_action(attack)
+		return
 	if civilian or active_weapon.is_empty(): return
 	attack_alternate=alternate
 	attack_cut=Cut.attack_cut(active_weapon,alternate,slash_index)
@@ -111,9 +131,13 @@ func _begin_attack(alternate:=false)->void:
 	attack_left=attack_duration
 	attack_hold=0.
 	attack_facing=_aim()
+	posed_rest=""
 	praying=false
 
 func _attack_press()->void:
+	if enemy_preview or bandit_preview:
+		_begin_attack()
+		return
 	if civilian or active_weapon.is_empty(): return
 	var speed:=float(test_settings.get("attack_speed",1.))
 	if attack_left<=0. and attack_hold<=0.:
@@ -166,13 +190,21 @@ func _notification(what:int)->void:
 
 func _unhandled_input(event:InputEvent)->void:
 	if Bindings.pressed(event,"camp"):
-		if not elderly and not horse_preview and attack_left<=0. and jump_left<=0.: praying=not praying
+		if enemy_preview:
+			if "Reanimate" in preview_model.motions():request_enemy_action("Reanimate")
+		elif bandit_preview:pass
+		elif horse_preview:posed_rest="" if posed_rest=="Graze" else "Graze"
+		elif elderly:posed_rest="" if posed_rest=="Sit" else "Sit"
+		elif attack_left<=0. and jump_left<=0.:
+			posed_rest="";praying=not praying
 		get_viewport().set_input_as_handled()
 	elif Bindings.matches(event,"attack") and not event.is_echo():
 		_attack_edge(event)
 		get_viewport().set_input_as_handled()
 	elif Bindings.pressed(event,"dodge"):
-		if not civilian and jump_left<=0.:
+		if enemy_preview:
+			if "Step" in preview_model.motions():request_enemy_action("Step")
+		elif not bandit_preview and not civilian and jump_left<=0.:
 			jump_duration=JUMP_TIME/float(test_settings.get("jump_speed",1.))
 			jump_left=jump_duration
 			var motion:=_motion()
@@ -190,15 +222,20 @@ func _attack_phase()->float:
 
 func advance_preview(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->void:
 	if preview_model==null: return
+	if enemy_preview or bandit_preview:
+		advance_enemy(dt,motion,guard,holding_attack)
+		return
 	if horse_preview:
 		elapsed+=dt
 		is_walking=motion!=Vector2.ZERO
 		if is_walking:facing=motion
 		elif aim_valid:facing=_aim()
-		var step:=motion*155.*dt
+		var slow:=Bindings.held("sneak")
+		var step:=motion*(72. if slow else 155.)*dt
 		player=(player+step).clamp(Vector2(50,85),Vector2(TEST_EXTENT.x-50,TEST_EXTENT.y-28))
 		horse_phase=fposmod(horse_phase+step.length()/HorseDrive.STRIDE_DISTANCE,1.)
-		pose_clip="Run" if is_walking else "Idle"
+		if is_walking:posed_rest=""
+		pose_clip=("Walk" if slow else "Run") if is_walking else "Graze" if posed_rest=="Graze" else "Idle"
 		queue_redraw()
 		return
 	elapsed+=dt
@@ -220,6 +257,7 @@ func advance_preview(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->vo
 	guard_held=guard and has_shield and not attacking
 	if motion!=Vector2.ZERO:
 		praying=false
+		posed_rest=""
 		if not attacking and not aim_valid: facing=motion
 	# Male, female and elderly actors turn toward the same logical
 	# reticle whether standing or walking. A committed strike or jump
@@ -244,7 +282,13 @@ func advance_preview(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->vo
 	if is_walking: move_clock+=dt
 	ease.advance(dt,civilian or praying or attacking or holding_attack or guard or jump_left>0. or is_walking or step!=Vector2.ZERO,preview_model.look)
 	pose_frame=0
-	if praying: pose_clip="Pray"
+	if posed_rest in ["Sit","Fall","SitDown","StandUp"]:
+		rest_elapsed+=dt;pose_clip=posed_rest
+		if posed_rest=="Fall":pose_frame=mini(7,floori(rest_elapsed*14.))
+		elif posed_rest in ["SitDown","StandUp"]:
+			pose_frame=mini(8,floori(rest_elapsed*10.))
+			if pose_frame==8:posed_rest="Sit" if posed_rest=="SitDown" else ""
+	elif praying: pose_clip="Pray"
 	elif attacking:
 		pose_clip=("Air" if jump_left>0. else "")+ATTACK_CLIPS[attack_cut]
 		pose_frame=clampi(floori(_attack_phase()*14.),0,13)
@@ -290,9 +334,20 @@ func _draw()->void:
 	draw_rect(Rect2(Vector2.ZERO,TEST_EXTENT),Color("686868"))
 	if horse_preview:
 		HorseArt.draw_surface_shadow(self,player,facing)
-		HorseArt.draw(self,player,HorseArt.pose(facing,is_walking,horse_phase,elapsed,preview_model.look.coat))
+		if pose_clip in ["Graze","Walk"]:
+			var h:=posmod(roundi(facing.angle()*8./TAU),8)
+			var frame:=floori(elapsed*(8. if pose_clip=="Walk" else 2.4))%(HorseArt.WALK_FRAMES if pose_clip=="Walk" else HorseArt.GRAZE_FRAMES)
+			preview_model.render(pose_clip,frame,h,elapsed)
+			var px:Image=preview_model.fine_pixels()
+			if preview_texture==null:preview_texture=ImageTexture.create_from_image(px)
+			else:preview_texture.update(px)
+			draw_texture_rect(preview_texture,Rect2(player-Vector2(preview_model.ANCHOR)*2.,Vector2(px.get_size())*2.),false)
+		else:HorseArt.draw(self,player,HorseArt.pose(facing,is_walking,horse_phase,elapsed,preview_model.look.coat))
 		return
 	var heading:=posmod(roundi(facing.angle()*8./TAU),8)
+	if enemy_preview:
+		_draw_enemy_sheet(heading)
+		return
 	if not civilian: preview_model.charged_mace=attack_alternate and Cut.charged_weapon(active_weapon)
 	var settle:=clampf(attack_left/.03,0.,1.) if pose_frame==13 else 1.
 	if preview_model.render(pose_clip,pose_frame,heading,elapsed,facing,settle) or preview_texture==null:
@@ -304,8 +359,8 @@ func _draw()->void:
 	var foot:Vector2=(player-Vector2(0,lift)).snapped(Vector2(2,2))
 	if elderly: _elderly_shadow(foot)
 	var dest:=Rect2(foot-Vector2(preview_model.ANCHOR)*2.,Vector2(preview_model.art.get_size())*2.)
-	if attack_left>0. and not civilian and active_weapon!="torch":
-		var fade:=1.-smoothstep(.705,1.,_attack_phase())
+	if (attack_left>0. or bandit_preview and pose_clip in ["Across","Jab"]) and not civilian and active_weapon!="torch":
+		var fade:=1.-smoothstep(.705,1.,float(pose_frame)/13. if bandit_preview else _attack_phase())
 		draw_texture_rect(preview_model.sweep_texture,dest,false,Color(1,1,1,maxf(.24,fade)))
 	draw_texture_rect(preview_texture,dest,false)
 	if not civilian:
@@ -314,3 +369,146 @@ func _draw()->void:
 			var core:=foot+Vector2(preview_model.torch_cores.get(hand,Vector2.ZERO))*2.
 			for spark in held_embers[hand].update(elapsed,core,visible,player.y):
 				draw_texture_rect_region(TorchFlame.SPARKS,Rect2(spark.position,Vector2(2,2)),Rect2(Vector2(spark.tone,0),Vector2.ONE))
+func _add_action_buttons()->void:
+	var names:Array=[]
+	if enemy_preview:
+		var motions:Dictionary=preview_model.motions()
+		for action in ["Recoil","Fall","Reanimate","Step"]:
+			if motions.has(action):names.append(action)
+		if motions.has("Guard"):names.append("Guard")
+		if motions.has("Fall"):names.append("Idle")
+	elif not bandit_preview:
+		if horse_preview:names=["Graze"]
+		elif elderly:names=["Sit"]
+		elif female:names=["Pray","Sit"]
+		else:names=["Pray","Sit","Fall"]
+	if names.is_empty():return
+	var actions:=HBoxContainer.new()
+	add_child(actions)
+	actions.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	actions.grow_horizontal=Control.GROW_DIRECTION_BEGIN
+	actions.offset_right=-24.
+	actions.offset_bottom=-24.
+	actions.offset_top=-68.
+	actions.add_theme_constant_override("separation",8)
+	actions.theme=MenuTheme.make(17)
+	for action in names:
+		var button:=Button.new()
+		button.text=action
+		button.custom_minimum_size=Vector2(105,34)
+		actions.add_child(button)
+		test_return_buttons.append(button)
+		button.pressed.connect(func():_trigger_pose_button(action))
+
+func _trigger_pose_button(action:String)->void:
+	if enemy_preview:request_enemy_action(action)
+	elif action=="Pray":
+		posed_rest=""
+		praying=not praying
+	elif action in ["Graze","Sit","Fall"]:
+		praying=false
+		rest_elapsed=0.
+		if action=="Sit" and not civilian:posed_rest="StandUp" if posed_rest in ["Sit","SitDown"] else "SitDown"
+		else:posed_rest="" if posed_rest==action else action
+	queue_redraw()
+
+func request_enemy_action(action:String)->void:
+	if not (enemy_preview or bandit_preview):return
+	var motions:Dictionary=preview_model.motions() if enemy_preview else {"Idle":4,"Walk":8,"Guard":8,"Across":14,"Jab":14}
+	if not motions.has(action):return
+	if action=="Idle":
+		enemy_down=false;enemy_action="";return
+	if not enemy_action.is_empty():return
+	if action=="Reanimate":
+		# The skeleton assembles from its authored heap; permit manual
+		# replay even if it wasn't already fallen in the empty test area.
+		enemy_down=false
+	elif enemy_down:return
+	enemy_action=action
+	enemy_action_elapsed=0.
+	enemy_action_duration=float(motions[action])/preview_model.fps(action) if enemy_preview else 1.02 if action in ["Across","Jab"] else .46
+	enemy_action_facing=_aim()
+	enemy_mark=player+enemy_action_facing*110.
+	if aim_valid:enemy_mark=aim_local*TEST_EXTENT/size
+
+func _enemy_duration(clip_name:String)->float:
+	var motions:Dictionary=preview_model.motions() if enemy_preview else {"Idle":4,"Walk":8,"Guard":8,"Across":14,"Jab":14}
+	return float(motions[clip_name])/preview_model.fps(clip_name) if enemy_preview else 1.02
+
+func advance_enemy(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->void:
+	elapsed+=dt
+	var motions:Dictionary=preview_model.motions() if enemy_preview else {"Idle":4,"Walk":8,"Guard":8,"Across":14,"Jab":14}
+	# Every implemented attack can be repeated after its authored recovery.
+	if holding_attack and enemy_action.is_empty() and not enemy_down:_begin_attack()
+	if not enemy_action.is_empty():
+		enemy_action_elapsed+=dt*float(test_settings.get("enemy_attack",1.))
+		pose_clip=enemy_action
+		var phase:=clampf(enemy_action_elapsed/maxf(.001,enemy_action_duration),0.,1.)
+		pose_frame=mini(int(motions[pose_clip])-1,floori(phase*float(motions[pose_clip])))
+		facing=enemy_action_facing
+		var step:=0.
+		if enemy_preview:
+			match str(preview_model.look.entity):
+				"penitent":
+					if pose_clip=="Strike" and phase<.39:step=125.+250.*sin(PI*phase/.39)
+				"drake":
+					if pose_clip=="Strike" and phase>=.29 and phase<.49:step=96.
+				"small_demon":
+					if pose_clip=="Strike" and phase>=.262 and phase<.4375:step=118.
+				"dragon":
+					if pose_clip=="Bite" and phase>.35 and phase<.49:step=230.
+				"warden":
+					if pose_clip=="Step":step=105.*sin(PI*phase)
+		player=(player+facing*step*dt).clamp(Vector2(50,100),TEST_EXTENT-Vector2(50,35))
+		if phase>=1.:
+			if pose_clip=="Fall":
+				enemy_down=true
+				enemy_action=""
+			elif pose_clip=="Cut" and motions.has("Return"):
+				enemy_action="Return";enemy_action_elapsed=0.;enemy_action_duration=_enemy_duration("Return")
+			else:enemy_action=""
+		queue_redraw()
+		return
+	if enemy_down:
+		pose_clip="Fall";pose_frame=int(motions.Fall)-1
+		queue_redraw()
+		return
+	if aim_valid:facing=_aim()
+	elif motion!=Vector2.ZERO:facing=motion
+	var has_guard:bool=motions.has("Guard") and (enemy_preview or (preview_model.look.right_arm in EquipmentData.SHIELDS or preview_model.look.left_arm in EquipmentData.SHIELDS))
+	var old_guard:=guard_held
+	guard_held=guard and has_guard
+	if guard_held and not old_guard:enemy_move_clock=0.
+	var move_speed:float=preview_model.speed() if enemy_preview else 72.
+	if guard_held:move_speed*=.50
+	player=(player+motion*move_speed*dt).clamp(Vector2(50,100),TEST_EXTENT-Vector2(50,35))
+	is_walking=motion!=Vector2.ZERO
+	if guard_held:
+		enemy_move_clock+=dt
+		pose_clip="Guard"
+		pose_frame=mini(int(motions.Guard)/2,int(enemy_move_clock*float(motions.Guard)/.46)) if enemy_preview else 0
+	elif is_walking:
+		if pose_clip!="Walk":enemy_move_clock=0.
+		enemy_move_clock+=dt
+		pose_clip="Walk"
+		pose_frame=posmod(floori(enemy_move_clock*(preview_model.fps("Walk") if enemy_preview else 8.)),int(motions.Walk))
+	else:
+		pose_clip="Idle"
+		pose_frame=posmod(floori(elapsed*(preview_model.fps("Idle") if enemy_preview else 3.)),int(motions.Idle))
+	queue_redraw()
+
+func _draw_enemy_sheet(heading:int)->void:
+	if preview_model.render(pose_clip,pose_frame,heading,elapsed) or preview_texture==null:
+		var px:Image=preview_model.fine_pixels()
+		if preview_texture==null or preview_texture.get_size()!=Vector2(px.get_size()):preview_texture=ImageTexture.create_from_image(px)
+		else:preview_texture.update(px)
+	ContactShadow.draw(self,player)
+	var foot:=player.snapped(Vector2(2,2))
+	draw_texture_rect(preview_texture,Rect2(foot-preview_model.anchor*2.,preview_texture.get_size()*2.),false)
+	# Cantor retains its real committed target mark and visible cast cue.
+	if pose_clip=="Chant" and not enemy_action.is_empty():
+		var ink:=Color(1.,.31,.12,.55)
+		var phase:=clampf(enemy_action_elapsed/maxf(.001,enemy_action_duration),0.,1.)
+		var progress:=clampf(phase/.58,0.,1.)
+		draw_arc(enemy_mark,54.,0.,TAU*progress,52,Color("f7ce7f"),2.)
+		if phase>.58:draw_arc(enemy_mark,56.,0.,TAU,52,ink,2.)

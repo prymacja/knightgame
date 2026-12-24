@@ -5,6 +5,7 @@ The recovered Draco/Drake sources are read-only. This creates a separate animate
 workshop file plus the color, view-normal/gloss atlas and matching Godot resource.
 """
 import bpy as b, numpy as np, math, sys, struct, zlib
+PALETTE_ONLY="--palette-only" in sys.argv
 from mathutils import Vector, Matrix, Quaternion
 from pathlib import Path
 from math import sin,cos,pi,tau,sqrt
@@ -155,6 +156,7 @@ def render(pose_mats,heading):
     zbuf=np.full((sz,sz),-1e6,dtype=np.float32)
     color=np.zeros((sz,sz,3),dtype=np.float32)
     spec=np.zeros_like(color)
+    material_ids=np.zeros((sz,sz),dtype=np.uint8)
     cam=np.array([[1,0,0],[0,1/sqrt(2),1/sqrt(2)],[0,-1/sqrt(2),1/sqrt(2)]],np.float32)
     normal_transform=cam@np.diag([1,1/sqrt(2),1/sqrt(2)])
     key_dir=np.array([-.34,.83,.4],np.float32); key_dir/=np.linalg.norm(key_dir)
@@ -181,6 +183,12 @@ def render(pose_mats,heading):
         gloss=np.where((swatch[:,0]>.7)&(swatch[:,1]<.5),.7,gloss)
         val=np.column_stack((.5+.5*norm[:,:2],gloss))
         for j,(a,b,c) in enumerate(tri):
+            sw=swatch[j]
+            material_id=1 # hide/scales
+            if sw[0]>.78 and sw[1]>.62 and sw[2]>.37:material_id=2 # bone, horns, teeth, talons
+            elif name.startswith("Wing") and sw[0]>sw[1]*1.6:material_id=3 # membrane triangles
+            elif sw[0]>.85 and sw[1]<.5 and sw[2]<.2:material_id=4 # eye
+            elif name=="Jaw" or (sw[0]>sw[1]*1.13 and sw[1]>sw[2]*1.2):material_id=5 # underbelly and mouth
             xx=sx[[a,b,c]];yy=sy[[a,b,c]]
             x0=max(0,int(np.floor(xx.min())));x1=min(sz,int(np.ceil(xx.max()))+1)
             y0=max(0,int(np.floor(yy.min())));y1=min(sz,int(np.ceil(yy.max()))+1)
@@ -197,6 +205,7 @@ def render(pose_mats,heading):
             view[mask]=d[mask]
             color[y0:y1,x0:x1][mask]=pigment[j]
             spec[y0:y1,x0:x1][mask]=val[j]
+            material_ids[y0:y1,x0:x1][mask]=material_id
     cover=zbuf>-1e5
     coverage=cover.reshape(SIZE,ss,SIZE,ss).sum(axis=(1,3))
     mask=coverage>=2
@@ -211,10 +220,14 @@ def render(pose_mats,heading):
     rgb=np.array([.045,.044,.058])*(1-mix[:,:,None])+hue*value[:,:,None]*mix[:,:,None]
     rgba=lambda im:np.concatenate((np.uint8(np.clip(im,0,1)*255+.5),np.uint8(mask*255)[:,:,None]),axis=2)
     cp,sp=rgba(rgb),rgba(surface);cp[~mask]=0;sp[~mask]=0
+    ids=material_ids.reshape(SIZE,ss,SIZE,ss)
+    votes=np.stack([(ids==j).sum(axis=(1,3)) for j in range(1,6)],axis=2)
+    majority=votes.argmax(axis=2)+1
+    mp=np.zeros((SIZE,SIZE,4),dtype=np.uint8);mp[:,:,0]=majority;mp[:,:,3]=mask*255;mp[~mask]=0
     ys,xs=np.where(mask);assert xs.size
     x0,x1,y0,y1=xs.min(),xs.max()+1,ys.min(),ys.max()+1
     assert min(x0,y0)>=1 and max(x1,y1)<SIZE-1,(x0,y0,x1,y1,heading)
-    return cp[y0:y1,x0:x1],sp[y0:y1,x0:x1],(PIVOT[0]-x0,PIVOT[1]-y0)
+    return cp[y0:y1,x0:x1],sp[y0:y1,x0:x1],mp[y0:y1,x0:x1],(PIVOT[0]-x0,PIVOT[1]-y0)
 
 def png(path,im):
     h,w,_=im.shape
@@ -239,10 +252,10 @@ for clip,count in CLIPS.items():
 scene.timeline_markers.new('Strike Contact',frame=1+CLIPS['Idle']+CLIPS['Walk']+16)
 scene.frame_set(1)
 b.context.preferences.filepaths.save_version=0
-b.ops.wm.save_as_mainfile(filepath=str(WORK/'Drake Animated.blend'))
+if not PALETTE_ONLY:b.ops.wm.save_as_mainfile(filepath=str(WORK/'Drake Animated.blend'))
 # Evaluate Blender's saved keyframes for actual bake, not separate pose math.
 # The editor transforms reproduce the bake and make all parts editable.
-sheets=[np.zeros((4096,2048,4),np.uint8),np.zeros((4096,2048,4),np.uint8)]
+sheets=[np.zeros((4096,2048,4),np.uint8) for _ in range(3)]
 cells=[];anchors=[];cursor=[1,1];bottom=1
 preview=np.zeros((5*SIZE,8*SIZE,4),np.uint8)
 chosen=[0,CLIPS['Idle']+4,CLIPS['Idle']+CLIPS['Walk']+8,CLIPS['Idle']+CLIPS['Walk']+16,sum(CLIPS.values())-1]
@@ -250,18 +263,21 @@ for frame in range(len(all_poses)):
     scene.frame_set(frame+1)
     mats={name:ob.matrix_world.copy() for name,(ob,*_) in parts.items()}
     for heading in range(8):
-        col,spec,anchor=render(mats,heading)
+        col,spec,material_id,anchor=render(mats,heading)
         h,w,_=col.shape
         if cursor[0]+w+1>2048:cursor=[1,bottom+1]
         x,y=cursor
         assert y+h+1<4096,'Atlas too tall'
-        sheets[0][y:y+h,x:x+w]=col;sheets[1][y:y+h,x:x+w]=spec
+        sheets[0][y:y+h,x:x+w]=col;sheets[1][y:y+h,x:x+w]=spec;sheets[2][y:y+h,x:x+w]=material_id
         cells.append((x,y,w,h));anchors.append(anchor)
         cursor[0]+=w+2;bottom=max(bottom,y+h+1)
         if frame in chosen:
             r=chosen.index(frame);px=heading*SIZE+PIVOT[0]-anchor[0];py=r*SIZE+PIVOT[1]-anchor[1]
             preview[py:py+h,px:px+w]=col
     if frame%8==0:print('Baked',frame+1,'/',len(all_poses),flush=True)
+png(ART/"drake_turn_palette.png",sheets[2][:bottom])
+if PALETTE_ONLY:
+    print("PALETTE SUCCESS",len(cells),flush=True);sys.exit(0)
 for atlas,name in zip(sheets,['drake_turn.png','drake_turn_spec.png']):png(ART/name,atlas[:bottom])
 lines=['[gd_resource type="Resource" format=3]','','[resource]','metadata/clips = {']
 lines+=[f'"{clip}": Vector2i({start}, {count})'+(',' if index!=len(markers)-1 else '') for index,(clip,start,count) in enumerate(markers)]

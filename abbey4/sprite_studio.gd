@@ -10,6 +10,8 @@ const Rig = preload("res://wardrobe.gd")
 const FemaleRig = preload("res://female_studio_rig.gd")
 const ElderlyRig = preload("res://elderly_studio_rig.gd")
 const HorseRig=preload("res://horse_studio_rig.gd")
+const EnemyRig=preload("res://enemy_studio_rig.gd")
+const Bandits=preload("res://bandit_enemy.gd")
 const HabitArt=preload("res://garment_art.gd")
 const Gear = preload("res://equipment_data.gd")
 const GOLD := Color("ceb17a")
@@ -18,6 +20,17 @@ var model := Rig.new()
 var female_model := FemaleRig.new()
 var elderly_model := ElderlyRig.new()
 var horse_model:=HorseRig.new()
+var enemy_model:=EnemyRig.new()
+var enemy_looks:Dictionary={}
+var entity_values:Array=[]
+var wardrobe_looks:Dictionary={}
+var wardrobe_entity:="male"
+var male_dye_pickers:Dictionary={}
+var enemy_palette:VBoxContainer
+var palette_pickers:Dictionary={}
+var palette_name:LineEdit
+var palette_list:OptionButton
+var palette_names:Array=[]
 var horse_figure:VBoxContainer
 var coat_picker:OptionButton
 var body_type := "male"
@@ -203,9 +216,11 @@ func color_row(parent: Control,words: String,key: String,swatches: Array,target:
 		highlight.set_content_margin_all(0.)
 		for state in ["hover","pressed","hover_pressed"]: b.add_theme_stylebox_override(state,highlight)
 	box.add_child(picker)
+	if target_model==model:male_dye_pickers[key]=picker
 	if key in ["hair_color","beard_color"]:_register_human_head_controls(target_model,box.get_children())
 
 func active_preview_model() -> RefCounted:
+	if is_enemy_sheet():return enemy_model
 	if body_type=="horse":return horse_model
 	if body_type=="elderly": return elderly_model
 	return female_model if body_type=="female" else model
@@ -224,34 +239,120 @@ func _female_choice(parent:Control,words:String,key:String,values:Array,names:Ar
 	if key=="hairstyle":_register_human_head_controls(rig,[picker])
 
 
+func is_enemy_sheet()->bool:return body_type in EnemyRig.ENEMIES
+
+func _wardrobe_type(value:String)->bool:return value in ["male","cynocephalus","bandit"]
+
 func _refresh_motions()->void:
-	motion_values=HorseRig.MOTIONS.keys() if body_type=="horse" else ElderlyRig.MOTIONS.keys() if body_type=="elderly" else FemaleRig.MOTIONS.keys() if body_type=="female" else Rig.CLIPS.keys()+Rig.REST_CLIPS.keys()
+	if is_enemy_sheet():motion_values=enemy_model.motions().keys()
+	elif body_type=="bandit":motion_values=["Idle","Walk","Guard","Across","Jab"]
+	else:motion_values=HorseRig.MOTIONS.keys() if body_type=="horse" else ElderlyRig.MOTIONS.keys() if body_type=="elderly" else FemaleRig.MOTIONS.keys() if body_type=="female" else Rig.CLIPS.keys()+Rig.REST_CLIPS.keys()
 	motion_picker.clear()
 	for action:String in motion_values:
-		motion_picker.add_item(action.replace("Guard","Cower").replace("Jab","Stab").capitalize())
-	if clip not in motion_values: clip="Walk"
+		motion_picker.add_item(action.replace("Jab","Stab").capitalize())
+	if clip not in motion_values:clip="Idle"
 	motion_picker.select(motion_values.find(clip))
 
+func _refresh_wardrobe_controls()->void:
+	for key in options:
+		options[key].select(option_values[key].find(_choice_value(key)))
+	for key in male_dye_pickers:
+		male_dye_pickers[key].color=model.look[key]
+	_refresh_layer_selectors()
+
+func _palette_refresh_list(select_name:="")->void:
+	if not is_instance_valid(palette_list):return
+	palette_names=EnemyRig.presets(body_type).keys()
+	palette_names.sort()
+	palette_list.clear()
+	palette_list.add_item("Original palette")
+	for name in palette_names:palette_list.add_item(str(name))
+	palette_list.select(palette_names.find(select_name)+1 if select_name in palette_names else 0)
+
+func _load_palette(index:int)->void:
+	var name:String=str(palette_names[index-1]) if index>0 else ""
+	var base:=EnemyRig.default_palette(body_type)
+	if index>0:base.merge(EnemyRig.presets(body_type).get(name,{}),true)
+	enemy_model.look.palette=base
+	for key in palette_pickers:
+		palette_pickers[key].color=Color(base[key])
+	palette_name.text=name
+	enemy_model.last=[]
+
+func _build_enemy_palette()->void:
+	for child in enemy_palette.get_children():
+		enemy_palette.remove_child(child)
+		child.queue_free()
+	palette_pickers.clear()
+	var colors:=EnemyRig.default_palette(body_type)
+	if colors.is_empty():return
+	label(enemy_palette,"III    /    Palette",20,GOLD)
+	for key in colors:
+		var slot:=row(enemy_palette,key)
+		var picker:=preload("res://pointed_color_picker.gd").new()
+		picker.custom_minimum_size.x=92
+		picker.edit_alpha=false
+		picker.color=Color(enemy_model.look.palette.get(key,colors[key]))
+		picker.color_changed.connect(func(c:Color):enemy_model.look.palette[key]=c.to_html(false);enemy_model.last=[])
+		slot.add_child(picker)
+		palette_pickers[key]=picker
+	var box:=row(enemy_palette,"Palette")
+	palette_list=OptionButton.new()
+	palette_list.fit_to_longest_item=false
+	palette_list.custom_minimum_size.x=190
+	box.add_child(palette_list)
+	palette_list.item_selected.connect(_load_palette)
+	var name_row:=row(enemy_palette,"Name")
+	palette_name=LineEdit.new()
+	palette_name.max_length=64
+	palette_name.custom_minimum_size.x=200
+	palette_name.placeholder_text="Palette name"
+	name_row.add_child(palette_name)
+	button(enemy_palette,"Save palette",func():
+		if EnemyRig.save_palette(body_type,palette_name.text,enemy_model.look.palette):_palette_refresh_list(palette_name.text.strip_edges())
+	)
+	_palette_refresh_list()
 
 func _set_body_type(value:String)->void:
-	body_type=value if value in ["male","female","elderly","horse"] else "male"
+	if not value in entity_values:value="male"
+	if _wardrobe_type(body_type):wardrobe_looks[body_type]=model.look.duplicate(true)
+	elif is_enemy_sheet():enemy_looks[body_type]=enemy_model.look.duplicate(true)
+	body_type=value
 	for selector in layer_selectors.values():selector.popup.hide()
 	var female:=body_type=="female"
 	var elderly:=body_type=="elderly"
-	var male:=body_type=="male"
-	body_picker.select(3 if body_type=="horse" else 2 if elderly else 1 if female else 0)
+	var male:=_wardrobe_type(body_type)
+	if male and wardrobe_entity!=body_type:
+		if not wardrobe_looks.has(body_type):
+			var picked:Dictionary=Rig.DEFAULT.duplicate(true) if body_type=="cynocephalus" else Bandits.roll(61920,1).look.duplicate(true)
+			if body_type=="cynocephalus":
+				picked.merge({"cynocephalus":true,"skin":2,"head":"","hood":"","coif_layer":"","tunic":true,"chest":"","right_arm":"sword","left_arm":"shield"},true)
+			wardrobe_looks[body_type]=picked
+		model.look=wardrobe_looks[body_type].duplicate(true)
+		wardrobe_entity=body_type
+	if male:
+		model.look.cynocephalus=body_type=="cynocephalus"
+		_refresh_wardrobe_controls()
+	body_picker.select(entity_values.find(body_type))
 	horse_figure.visible=body_type=="horse"
-	male_figure.visible=male
+	male_figure.visible=male and body_type!="cynocephalus"
 	female_figure.visible=female
 	elderly_figure.visible=elderly
 	male_clothes.visible=male
 	female_clothes.visible=female
 	elderly_clothes.visible=elderly
+	layer_selectors["male_head"].visible=body_type!="cynocephalus"
 	options.raise.get_parent().visible=male
+	enemy_palette.visible=is_enemy_sheet()
+	if is_enemy_sheet():
+		if enemy_model.look.entity!=body_type or enemy_model.look.palette.is_empty():enemy_model.select_entity(body_type)
+		if enemy_looks.has(body_type):enemy_model.look=enemy_looks[body_type].duplicate(true)
+		_build_enemy_palette()
 	clip="Walk"
 	clock=0.
 	_refresh_motions()
 	active_preview_model().set("last",[])
+
 
 
 func _ready() -> void:
@@ -292,15 +393,16 @@ func _ready() -> void:
 	right.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	center.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	label(left,"I    /    Figure",20,GOLD)
-	var body_row:=row(left,"Body type")
+	var body_row:=row(left,"Entity")
 	body_picker=OptionButton.new()
 	body_picker.custom_minimum_size.x=170
-	body_picker.add_item("Male")
-	body_picker.add_item("Female")
-	body_picker.add_item("Elderly")
-	body_picker.add_item("Horse")
+	entity_values=["male","female","elderly","horse","cynocephalus","bandit"]+EnemyRig.ids()
+	for name in ["Male","Female","Elderly","Horse","Cynocephalus","Bandit"]:body_picker.add_item(name)
+	for id in EnemyRig.ids():body_picker.add_item(EnemyRig.ENEMIES[id].label)
+	body_picker.fit_to_longest_item=false
+	body_picker.custom_minimum_size.x=206
 	body_row.add_child(body_picker)
-	body_picker.item_selected.connect(func(i:int): _set_body_type(["male","female","elderly","horse"][i]))
+	body_picker.item_selected.connect(func(i:int):_set_body_type(entity_values[i]))
 	male_figure=VBoxContainer.new()
 	male_figure.add_theme_constant_override("separation",9)
 	left.add_child(male_figure)
@@ -378,6 +480,9 @@ func _ready() -> void:
 	male_clothes=VBoxContainer.new()
 	male_clothes.add_theme_constant_override("separation",9)
 	right.add_child(male_clothes)
+	enemy_palette=VBoxContainer.new()
+	enemy_palette.add_theme_constant_override("separation",9)
+	right.add_child(enemy_palette)
 	female_clothes=VBoxContainer.new()
 	female_clothes.add_theme_constant_override("separation",9)
 	right.add_child(female_clothes)
@@ -391,7 +496,7 @@ func _ready() -> void:
 	fbody.add_group("cape",["","cape"],["None","Cape"],"")
 	fbody.add_dye(self,"Cape dye","cape_color",Rig.BASIC_SWATCHES.cape_color)
 	var fhead=_layer_selector(female_clothes,"female_head","Head",female_model)
-	fhead.add_group("cynocephalus",[false,true],["Human","Cynocephalus"],false)
+
 	fhead.add_group("hood",["","hood_up","hood_down"],["None","Raised cowl","Lowered cowl"],"")
 	fhead.add_dye(self,"Cowl dye","hood_color",Rig.BASIC_SWATCHES.hood_color)
 	fhead.add_group("veil",[false,true],["None","Veil"],false)
@@ -402,11 +507,11 @@ func _ready() -> void:
 	right.add_child(elderly_clothes)
 	label(elderly_clothes,"III    /    Clothing",20,GOLD)
 	var ehead=_layer_selector(elderly_clothes,"elderly_head","Head",elderly_model)
-	ehead.add_group("cynocephalus",[false,true],["Human","Cynocephalus"],false)
+	ehead.hide()
 	color_row(elderly_clothes,"Coat dye","cloth",ElderlyRig.CLOTH_SWATCHES,elderly_model)
 	label(male_clothes,"III    /    Clothing and armor",20,GOLD)
 	var mhead=_layer_selector(male_clothes,"male_head","Head",model)
-	mhead.add_group("cynocephalus",[false,true],["Human","Cynocephalus"],false)
+
 	var head_base=["","hood_up","hood_down","cap"]
 	mhead.add_group("hood",head_base,_gear_names(head_base),"")
 	mhead.add_dye(self,"Cowl dye","hood_color",Rig.BASIC_SWATCHES.hood_color)
@@ -457,7 +562,7 @@ func _preview_mouse_input(event:InputEvent)->void:
 	# The GUI event already uses the shared adjusted logical coordinates.
 	# Aim from the actual preview viewport centre, with the same eight
 	# compass headings and angular rounding as the live combat renderer.
-	var aim_origin:=image.position+(Vector2(HorseRig.ANCHOR)*image.scale-Vector2(0.,15.*image.scale.y) if body_type=="horse" else Vector2(Rig.ANCHOR)*2.*image.scale-Vector2(0.,30.*image.scale.y))
+	var aim_origin:=image.position+(Vector2(enemy_model.anchor)*image.scale-Vector2(0.,15.*image.scale.y) if is_enemy_sheet() else Vector2(HorseRig.ANCHOR)*image.scale-Vector2(0.,15.*image.scale.y) if body_type=="horse" else Vector2(Rig.ANCHOR)*2.*image.scale-Vector2(0.,30.*image.scale.y))
 	var offset:Vector2=event.position-aim_origin
 	if offset.length_squared()<9.: return
 	mouse_aim_active=true
@@ -467,8 +572,9 @@ func _preview_mouse_input(event:InputEvent)->void:
 
 func _process(dt: float) -> void:
 	if playing: flame_clock+=dt
-	var count: int=HorseRig.MOTIONS[clip] if body_type=="horse" else ElderlyRig.MOTIONS[clip] if body_type=="elderly" else FemaleRig.MOTIONS[clip] if body_type=="female" else (Rig.REST_CLIPS[clip] if clip in Rig.REST_CLIPS else Rig.CLIPS[clip])
-	if body_type=="horse" and playing:clock=fposmod(clock+dt*(2. if clip=="Idle" else 2.4 if clip=="Graze" else 6. if clip=="Walk" else 12.),count)
+	var count: int=enemy_model.motions()[clip] if is_enemy_sheet() else HorseRig.MOTIONS[clip] if body_type=="horse" else ElderlyRig.MOTIONS[clip] if body_type=="elderly" else FemaleRig.MOTIONS[clip] if body_type=="female" else (Rig.REST_CLIPS[clip] if clip in Rig.REST_CLIPS else Rig.CLIPS[clip])
+	if is_enemy_sheet() and playing:clock=fposmod(clock+dt*enemy_model.fps(clip),count)
+	elif body_type=="horse" and playing:clock=fposmod(clock+dt*(2. if clip=="Idle" else 2.4 if clip=="Graze" else 6. if clip=="Walk" else 12.),count)
 	elif playing: clock=minf(clock+dt*10.,count-1.) if clip in Rig.REST_CLIPS else fposmod(clock+dt*(8. if body_type=="elderly" and clip=="Walk" else 3. if body_type=="elderly" or body_type=="female" and clip=="Idle" else 10. if count<12 else 18.),count)
 	if turning and not mouse_aim_active:
 		rotation_time+=dt
@@ -484,13 +590,21 @@ func _process(dt: float) -> void:
 	image.position=Vector2(220,221+zoom*15)-Vector2(Rig.ANCHOR)*zoom
 	scrub.max_value=count-1
 	scrub.set_value_no_signal(frame)
-	if body_type=="horse":
+	if is_enemy_sheet():
+		var changed:=enemy_model.render(clip,frame,heading,flame_clock)
+		image.scale=Vector2.ONE*zoom
+		var min_foot:=float(-enemy_model.extent.position.y*zoom+8)
+		var max_foot:=float(preview_stage.size.y-enemy_model.extent.end.y*zoom-8)
+		var safe_foot:=clampf(281.,minf(min_foot,max_foot),maxf(min_foot,max_foot))
+		image.position=Vector2(preview_stage.size.x*.5,safe_foot)-enemy_model.anchor*zoom
+		if changed:_update_preview_image(enemy_model.fine_pixels())
+	elif body_type=="horse":
 		# Horse atlas has native 2-world-unit pixels rather than the
 		# Wardrobe's double-density crest page. Match the same visible pitch.
 		image.scale=Vector2.ONE*zoom
 		image.position=Vector2(220,221+zoom*15)-Vector2(HorseRig.ANCHOR)*zoom
 		if horse_model.render(clip,frame,heading,flame_clock):_update_preview_image(horse_model.fine_pixels())
-	elif body_type!="male":
+	elif not _wardrobe_type(body_type):
 		var preview=active_preview_model()
 		if preview.render(clip,frame,heading,flame_clock):
 			_update_preview_image(preview.fine_pixels())

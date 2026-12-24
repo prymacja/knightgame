@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T15:28:19+01:00
+
+Expanded detached Sprite Studio to all native enemy entities and distinct Cynocephalus/Bandit wardrobes. Added real atlas clips and anchors, detached movement/attack/guard/reanimation controls, and saved per-enemy palette variants. Drake has a geometry-baked anatomy-ID map; legacy atlas groups use pigment ramps. Added native/rendered regression audits and separated Cynocephalus from human headwear choices.
+
+Affected paths: abbey4/sprite_studio.gd, abbey4/sprite_test_area.gd, abbey4/enemy_studio_rig.gd, abbey4/art/drake_turn_palette.png, asset_sources/workshop/drake_animated.py, abbey4/tools/entity_studio_test.gd, abbey4/tools/cynocephalus_studio_test.gd, abbey4/tools/test_inventory.json, documentation/entity-studio.md, documentation/update-log.md.
+
 ## 2026-12-24T15:26:56+01:00
 
 Equipment releases in narrow gutters and adjacent padding now snap to the nearest legal visible square, including Head, Body and hands. Explicit invalid square drops, figure consumption, and actual outside-window ground/drop discard retain their previous semantics. The snap calculation clips every grid square to its scroll pane and judges both distance to visible edges and ties to the visible center. Actual expedition input audit passes 46/46 in both headless and Intel Compatibility renderer.

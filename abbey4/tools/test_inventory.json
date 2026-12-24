@@ -192,11 +192,19 @@
       "timeout_seconds": 300
     },
     {
+      "script": "entity_studio_test.gd",
+      "gpu_only": false,
+      "reason": "Actual Entity selector, native direction/clip crops, detached controls and independent named material palettes.",
+      "args": [],
+      "expected": ["Entity Studio audit", "0 failures"],
+      "timeout_seconds": 180
+    },
+    {
       "script": "cynocephalus_studio_test.gd",
       "gpu_only": false,
-      "reason": "Actual head selector and detached Studio rendering for all three body types, with eight-direction native checks.",
+      "reason": "Dedicated Cynocephalus Entity and detached Studio rendering, with eight-direction native checks.",
       "args": [],
-      "expected": ["Cynocephalus Studio audit 21 checks, 0 failures"],
+      "expected": ["Cynocephalus Studio audit 18 checks, 0 failures"],
       "timeout_seconds": 180
     },
     {
