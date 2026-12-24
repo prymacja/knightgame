@@ -159,7 +159,8 @@ static func project_cells(cells:PackedVector2Array,solar:Vector2)->Dictionary:
 	for i:int in cells.size():
 		var point:=cells[i]
 		var h:=maxf(0.,-point.y)
-		var projected:=across*point.x+solar*h+Vector2(0.,maxf(0.,point.y)*.65)
+		var cross:=Vector2.RIGHT.lerp(across,smoothstep(0.,10.,h))
+		var projected:=cross*point.x+solar*h+Vector2(0.,maxf(0.,point.y)*.65)
 		centers[i]=projected
 		low=low.min(projected)
 		high=high.max(projected)

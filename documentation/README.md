@@ -15,6 +15,7 @@ Use the guide for the system you are working on. Each guide records the current 
 - [Equipment](equipment.md)
 - [Tunic-slot clothing and historical art references](clothing.md)
 - [World map, town and shop](world-map.md)
+- [Verification and test inventory](testing.md)
 - [Update log](update-log.md)
 
 ## Rules for contributors

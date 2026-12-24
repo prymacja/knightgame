@@ -108,6 +108,12 @@ func run()->void:
 	# Reproduce the original horizontal edge sweep from f86930f, using
 	# real collision geometry for the finite sample rays. There should be
 	# several intermediate normalized levels, not a binary switch.
+	# The numerical fixture uses its own small coordinate space. Verify
+	# live irregular floor voids remain blocked before replacing all room
+	# geometry; retaining the real footprint here rejects every test ray.
+	check(not game._clear_path(game.plan.entry,Vector2(25,77)),"Actual irregular floor rejects outside light-test coordinates")
+	game.plan.floor_regions=[Rect2(0,0,200,200)]
+	game.prop_collision.clear()
 	game.walls.assign([Rect2(48,65,20,63)])
 	game.obstacles.clear()
 	game.rocks.clear()

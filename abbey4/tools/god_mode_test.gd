@@ -83,7 +83,36 @@ func examine(stage,host,tuning)->void:
 		host._update_floor_status()
 		check(stage.stamina_cap<100.,"Ordinary fatigue cap returns once disabled")
 
+func check_defaults()->void:
+	var fixture:="user://god-mode-default-%s.json"%Time.get_ticks_usec()
+	var settings=preload("res://tuning.gd").new()
+	settings.path=fixture
+	root.add_child(settings)
+	await frames()
+	check(not settings.values.godmode and not settings.god_button.button_pressed,"Missing settings default to ordinary combat")
+	settings.queue_free()
+	await frames()
+	var file:=FileAccess.open(fixture,FileAccess.WRITE)
+	check(file!=null,"Temporary saved-setting fixture opened")
+	if file==null:return
+	file.store_string('{"godmode":true}')
+	file.close()
+	settings=preload("res://tuning.gd").new()
+	settings.path=fixture
+	root.add_child(settings)
+	await frames()
+	check(settings.values.godmode and settings.god_button.button_pressed,"Explicitly saved God mode remains enabled")
+	for child in settings.settings_actions.get_children():
+		if child is Button and child.text=="Reset defaults":
+			child.pressed.emit()
+			break
+	check(not settings.values.godmode and not settings.god_button.button_pressed,"Reset defaults disables God mode in both model and button")
+	settings.queue_free()
+	await frames()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(fixture))
+
 func _initialize()->void:
+	await check_defaults()
 	change_scene_to_file("res://game_flow.tscn")
 	await frames()
 	var flow=current_scene

@@ -25,6 +25,7 @@ const OPTIONS := [
 	["sword_tattering","Studio trail tattering",0.,1.,.05,0.],
 	["attack_linger_frames","Attack pose linger",0.,30.,1.,6.]
 ]
+const DEFAULT_GOD_MODE := false
 const WHITE := Color("eee5ce")
 const GOLD := Color("d2ac70")
 const VISUALS := ["distance", "mouse_sensitivity", "tube_strength", "saturation", "brightness", "dithering"]
@@ -134,7 +135,7 @@ func _ready() -> void:
 	var data = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else {}
 	if not data is Dictionary:
 		data = {}
-	values.godmode = data.get("godmode", true) == true
+	values.godmode = data.get("godmode", DEFAULT_GOD_MODE) == true
 	Bindings.load_saved(data.get("bindings",{}))
 	values.bindings=Bindings.bindings().duplicate(true)
 
@@ -312,8 +313,8 @@ func _ready() -> void:
 		values.show_exit_path = false
 		values.highlight_enemies = false
 		_select_style("Default")
-		values.godmode = true
-		god_button.set_pressed_no_signal(true)
+		values.godmode = DEFAULT_GOD_MODE
+		god_button.set_pressed_no_signal(DEFAULT_GOD_MODE)
 		status.text = "Defaults restored. Save to keep them."
 	)
 	_button(actions, "Save", _save)

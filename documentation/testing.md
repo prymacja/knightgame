@@ -1,0 +1,66 @@
+# Verification and test inventory
+
+The checked-in Godot regression contract is every file named
+`abbey4/tools/*_test.gd`. Adding such a test automatically adds it to CI;
+do not add a preview-only or one-off diagnostic under that naming convention.
+
+## List coverage, no Godot launch
+
+From the repository root on Windows:
+
+```powershell
+powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -File abbey4/Play.ps1 -ListTests
+```
+
+This enumerates each discovered test in deterministic filename order as
+`HEADLESS`, `HEADLESS + GRAPHICAL`, or `GRAPHICAL ONLY`. At the time of this
+pass there are 129 discovered test scripts, 125 headless-capable and four
+graphical-only. Additional scripts already explicitly called by the launcher
+(e.g. `launch_check.gd`, `game_flow.gd`, and the two-process corpse resume
+case) retain their dependencies, arguments and success evidence.
+
+## Execute the regression suite
+
+`Play.ps1 -Verify` imports the project with Godot 4.8+, runs the original
+ordered headless tests (including their special arguments and exact success
+strings), then automatically executes every discovered not-yet-run headless
+test. Nonzero exit status, engine errors, explicit FAIL, missing expected
+evidence, and timeouts all fail the verification. No wildcard exclusions.
+The default per-test timeout is 180 seconds; bounded exceptions and why
+are listed in `abbey4/tools/test_inventory.json`.
+
+A separate Linux/Xvfb production Compatibility job reads the same
+manifest and runs each registered graphical test, including the four
+graphical-only tests: enemy shadow rendering, voxel casters, hero
+relief, and projected wall tags. The dual-mode foreground shield,
+HUD, wilderness (solar-union/feather and torch-independence), and
+World Map day/night tests also run graphically. Hints, exact success
+evidence, arguments and exceptional software-rendering budget are in the
+manifest. All registered graphical scripts run even if an earlier test
+fails; the job fails if any do. Failure logs and available render images
+are retained as artifacts. The standalone cold Mesa shader-link audit
+remains independent.
+
+## Extensive native combat raster audits
+
+The shield/mace and strike-depth tests historically enumerated the complete
+Cartesian product of every armor, weapon, shield, hand, heading, clip and
+frame, which was unsuitable for the ordinary watchdog. Routine CI now
+uses deterministic cross-combination cases and complete representative
+clip trajectories; all live contact/timing/occlusion checks remain.
+Run either old exhaustive matrix explicitly, allowing a larger local
+wall-clock budget:
+
+```powershell
+Godot_v4.8-stable_win64.exe --headless --path abbey4 --script res://tools/shield_mace_test.gd -- --exhaustive
+Godot_v4.8-stable_win64.exe --headless --path abbey4 --script res://tools/attack_depth_test.gd -- --exhaustive
+```
+
+This is a manual deeper audit, not presented as the ordinary CI run. The
+newer south-shield test independently retains its own native full-frame
+and real graphical foreground-shield checks.
+
+For local programmatic tests use isolated APPDATA/LOCALAPPDATA or
+XDG_DATA_HOME/XDG_CONFIG_HOME/XDG_CACHE_HOME so that development
+saves and user settings are not touched. Tests that exercise mutable
+runtime configuration must restore any repo-local tuning changes.

@@ -56,7 +56,7 @@ Run `godot --path abbey4 --headless --fixed-fps 60 --script res://tools/game_flo
 
 In Game Demo on an active dungeon floor, **Settings → Admin Commands → Spawn Destructibles** places five random breakable props in distinct rooms with safe clearance and routes. They persist with the current run. The button is disabled outside a dungeon floor.
 
-World Map, Town Map and Village maps display a centred calendar header in the shared font and tube effect. The campaign starts on Day 1, Monday 21 February (a fixed fictional 1403 epoch; the year is not shown). The same persisted run minutes drive day, weekday and date across travel and rest. Press C only on the active World Map to fade into the close-up field camp; exit returns to the precise frozen world location, and Rest until sunrise uses the existing dawn/rest clock and checkpoint.
+World Map, Town Map and Village maps display a centred calendar header in the shared font and tube effect. The campaign starts on Day 1, Monday 21 February (a fixed fictional 1403 epoch; the year is not shown). The same persisted run minutes drive day, weekday and date across travel and rest. Press C only on the active World Map to fade into the close-up field camp; exit returns to the precise frozen world location, and Rest until sunrise and Tavern sleep advance the same persisted run clock to 08:00 the following calendar day, restoring physiology only at full black and checkpointing the result.
 
 
 ## Controls

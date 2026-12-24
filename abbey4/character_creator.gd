@@ -340,12 +340,23 @@ func _build_ui() -> void:
 		identity.add_child(seed_row)
 		_label(seed_row,"Seed",17)
 		_seed_field=LineEdit.new()
-		_seed_field.custom_minimum_size=Vector2(166,36)
+		_seed_field.custom_minimum_size.y=36
+		_seed_field.expand_to_text_length=false
 		_seed_field.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
 		_seed_field.text_changed.connect(_seed_changed)
 		_seed_field.focus_exited.connect(_finalize_seed)
 		_seed_field.text_submitted.connect(func(_value:String):_finalize_seed())
 		seed_row.add_child(_seed_field)
+		# Exactly ten widest native digit advances, existing pointed field
+		# padding and one two-pixel caret; no elastic empty text area.
+		var seed_font:=_seed_field.get_theme_font("font")
+		var seed_font_size:=_seed_field.get_theme_font_size("font_size")
+		var digits_width:=0.
+		for digit in "0123456789":
+			digits_width=maxf(digits_width,seed_font.get_string_size(digit.repeat(SEED_DIGITS),HORIZONTAL_ALIGNMENT_LEFT,-1,seed_font_size).x)
+		var seed_frame:=_seed_field.get_theme_stylebox("normal")
+		var padded_width:=digits_width+seed_frame.get_margin(SIDE_LEFT)+seed_frame.get_margin(SIDE_RIGHT)+2.
+		_seed_field.custom_minimum_size.x=ceilf(padded_width/2.)*2.
 		_finalize_seed()
 
 	_build_patron_selector(colors)
@@ -489,11 +500,7 @@ func _refresh_appearance() -> void:
 
 func _refresh_arms() -> void:
 	_studio_button.text="Edit Crest"
-	_crest_view.texture=Heraldry.shield_icon(_crest)
-	if _custom.has("png"):
-		var img:=Image.new()
-		if img.load_png_from_buffer(Marshalls.base64_to_raw(_custom.png))==OK:
-			_crest_view.texture=ImageTexture.create_from_image(img)
+	_crest_view.texture=Heraldry.presentation_icon(_crest)
 	_studio_button.tooltip_text=str(_custom.get("project",{}).get("name","Design your arms"))
 
 func _roll_crest() -> void:

@@ -62,30 +62,43 @@ func run()->void:
 	var demo=flow.active
 	demo.store.directory="user://chest-loot-regression"
 	demo.selected_profile={"name":"Martin","cognomen":"The Brave"}
-	# Pick a deterministic test seed with several actual cache gear rolls
-	# so that both new pickups and duplicates traverse production code.
-	var seed_value:=1
-	for candidate in range(1,1000):
+	# Select against the actual revised plan and cache IDs, not the
+	# obsolete cache_bonus table. A preserved multi-chest floor gives
+	# enough genuine gear rolls to exercise new and duplicate pickups.
+	var seed_value:=-1
+	var predicted:Dictionary={}
+	for candidate in range(1,80):
+		var plan:=Layout.generate(candidate,0,true,false,true,true,false,false)
+		if plan.is_empty() or plan.containers.size()<3:continue
+		Layout.apply_loot_rules(plan,{"loot_rules_v2":true,"rare_chests_v2":false,"round_shield_loot_v1":true,"polearm_loot_v1":true},candidate,0)
 		var found:Dictionary={}
-		for i in range(1,5):
-			var bonus:=Expedition.cache_bonus(candidate,0,"cache_%d"%i,true)
-			for item in bonus:
-				if Inventory.ITEMS.has(item) and item not in ["sword","shield","helmet","chestplate","torch","surcoat"]:
+		var first:Dictionary=plan.containers[0]
+		for cache:Dictionary in plan.containers:
+			if cache.id==first.id:continue
+			for item in cache.loot:
+				if Inventory.ITEMS.has(item) and not Inventory.stackable(item) and item not in first.loot and item not in ["sword","shield","helmet","chestplate","surcoat","tunic"]:
 					found[item]=true
-		if found.size()>=3:
+		if found.size()>=2:
 			seed_value=candidate
+			predicted=plan
 			break
+	check(seed_value>=0,"Real deterministic multi-chest fixture has two different genuine gear rolls")
+	if seed_value<0:quit(failures+1);return
 	demo.seed_text=str(seed_value)
 	demo._start_run()
 	# Exercise multiple real chest pickups in a preserved visited-floor
-	# fixture; the new rare-chest policy is covered separately below.
-	demo._state(0).rare_chests_v2=false
+	# fixture; prop_loot_balance_test separately covers rare chests.
+	var state:Dictionary=demo._state(0)
+	state.rare_chests_v2=false
+	state.irregular_v1=false
+	state.open_cells_v1=false
 	await process_frame
 	demo._enter_floor(0)
 	await process_frame
 	var stage=demo.stage
 	stage.set_physics_process(false)
 	stage.set_process(false)
+	check(stage.plan.containers==predicted.containers,"Production cache plan exactly matches selected deterministic rewards")
 	var cache:Dictionary=stage.plan.containers[0]
 	var chest:Dictionary=stage.prop_for_id(cache.id)
 	check(not chest.is_empty() and stage.prop_active(chest),"Real expedition chest resolves to physical prop")

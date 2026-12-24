@@ -26,6 +26,56 @@ static func shield_icon(id:String) -> Texture2D:
 		_cache.blank=from_image(field)
 	return _cache.blank.icon
 
+# Personal display art is the exact 128px weathered Studio export, separate
+# from the small pigment-voted shield, clothing and inventory masks.
+static func presentation_icon(id:String)->Texture2D:
+	var record:Dictionary
+	var key:=resolve(id)
+	if id.is_empty():
+		shield_icon("")
+		record=_cache.blank
+	else:
+		record=design(id)
+	if record.has("presentation"):return record.presentation
+	if not id.is_empty() and not HOUSES.has(key):return record.icon
+	record.presentation=ImageTexture.create_from_image(_legacy_presentation("" if id.is_empty() else key))
+	return record.presentation
+
+# Older preset and blank crests have no persisted high-resolution PNG.
+# Repaint their original analytic house emblems directly on the native
+# Studio stencil rather than enlarging the miniature shield icon.
+static func _legacy_presentation(id:String)->Image:
+	var pixel=preload("res://arms_pixel_art.gd")
+	var stencil:Image=pixel.stencil()
+	var bounds:=stencil.get_used_rect()
+	var art:=Image.create_empty(128,128,false,Image.FORMAT_RGBA8)
+	var field:Color=FIELDS.get(id,Color("52493b"))
+	var charge:Color=CHARGES.get(id,field)
+	for py in range(bounds.position.y,bounds.end.y):
+		for px in range(bounds.position.x,bounds.end.x):
+			if stencil.get_pixel(px,py).a<.5:continue
+			var x:=float(px-bounds.position.x+.5)*33./bounds.size.x-16.5
+			var y:=float(py-bounds.position.y+.5)*41./bounds.size.y-.5
+			var a:=absf(x)
+			var mark:=false
+			match id:
+				"cross":
+					var b:=absf(y-17.)
+					var arm:=maxf(a,b)
+					mark=(arm<=12.5 and minf(a,b)<=1.5+arm*arm/30.) or absf(a-10.)+absf(b-10.)<=2.5
+				"keep":
+					mark=y>=4.5 and y<=13.5 and a<=12.5 and (y>=9.5 or a<=2.5 or a>=6.5)
+					if y>=14.5 and y<=29.5:
+						mark=a<=9.5 if y>=26.5 else a<=8.5
+						if (absf(a-5.)<.6 and y<=18.5) or (y>=18.5 and a<=minf(4.5,y-17.5)):mark=false
+					if absf(y-14.)<.5 and a<=12.5:mark=posmod(roundi(a),4)!=2
+				"moon":
+					var b:=absf(y-10.)
+					mark=a+b<=4.5 or (minf(a,b)<=1.5 and maxf(a,b)<=6.5)
+					mark=mark or (x*x+(y-18.)*(y-18.)<=156. and x*x+(y-12.)*(y-12.)>110.)
+			art.set_pixel(px,py,charge if mark else field)
+	return pixel.finish_composition(art)
+
 static func register(data: Dictionary, preview:=false) -> String:
 	var encoded: String=data.get("png","")
 	if encoded.is_empty() or encoded.length()>200000 or not data.get("project") is Dictionary: return ""
@@ -34,6 +84,7 @@ static func register(data: Dictionary, preview:=false) -> String:
 	var source:=Image.new()
 	if source.load_png_from_buffer(Marshalls.base64_to_raw(encoded))!=OK: return ""
 	if source.get_size()!=Vector2i(128,128): return ""
+	var original:=source.duplicate() as Image
 	# New native plates carry a separate unweathered pigment image. On
 	# miniature shields and cloth, vote for actual tinctures, not the
 	# studio engraving grain. Older saved payloads still use their PNG.
@@ -50,6 +101,7 @@ static func register(data: Dictionary, preview:=false) -> String:
 			source.set_pixel(x,y,_subdued(c))
 	var result:=from_image(source)
 	if result.is_empty(): return ""
+	result.presentation=ImageTexture.create_from_image(original)
 	var split:=_divided_surcoat(data.project,source.get_used_rect())
 	if not split.is_empty(): result.surcoat_split=split
 	_cache[id]=result

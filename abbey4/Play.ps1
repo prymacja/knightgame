@@ -1,6 +1,7 @@
 param(
     [string] $GodotPath,
-    [switch] $Verify
+    [switch] $Verify,
+    [switch] $ListTests
 )
 
 $ErrorActionPreference = 'Stop'
@@ -9,6 +10,48 @@ $project = $PSScriptRoot
 try {
     if (-not (Test-Path -LiteralPath (Join-Path $project 'project.godot') -PathType Leaf)) {
         throw 'project.godot was not found beside the launcher.'
+    }
+
+    # Existing explicit checks retain their special arguments and dependency
+    # order; the discovery pass below covers every additional *_test.gd.
+    $invokedTests = @{}
+    $manifestPath = Join-Path $project 'tools/test_inventory.json'
+    $gpuOnly = @{}
+    $headlessTimeouts = @{}
+    if ($Verify -or $ListTests) {
+        $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+        foreach ($entry in $manifest.headless_timeouts) {
+            if ($entry.script -notmatch '^[A-Za-z0-9_]+_test\.gd$' -or
+                -not (Test-Path -LiteralPath (Join-Path $project ('tools/' + $entry.script)) -PathType Leaf) -or
+                $headlessTimeouts.ContainsKey($entry.script) -or -not $entry.reason -or $entry.seconds -lt 180 -or $entry.seconds -gt 900) {
+                throw "Invalid headless test timeout override: $($entry.script)"
+            }
+            $headlessTimeouts[$entry.script] = [int]$entry.seconds
+        }
+        $graphicalNames = @{}
+        foreach ($entry in $manifest.graphical) {
+            if ($entry.script -notmatch '^[A-Za-z0-9_]+_test\.gd$' -or
+                -not (Test-Path -LiteralPath (Join-Path $project ('tools/' + $entry.script)) -PathType Leaf)) {
+                throw "Invalid graphical test inventory entry: $($entry.script)"
+            }
+            if ($graphicalNames.ContainsKey($entry.script) -or -not $entry.reason -or -not $entry.expected) { throw "Duplicate or incomplete graphical test entry: $($entry.script)" }
+            $graphicalNames[$entry.script] = $true
+            if ($entry.gpu_only) {
+                if ($gpuOnly.ContainsKey($entry.script) -or -not $entry.reason) { throw "Duplicate or unexplained GPU-only test: $($entry.script)" }
+                $gpuOnly[$entry.script] = $entry.reason
+            }
+        }
+    }
+
+    if ($ListTests) {
+        $discovered = @(Get-ChildItem -LiteralPath (Join-Path $project 'tools') -Filter '*_test.gd' -File | Sort-Object Name)
+        foreach ($test in $discovered) {
+            if ($gpuOnly.ContainsKey($test.Name)) { Write-Host "GRAPHICAL ONLY $($test.Name) -- $($gpuOnly[$test.Name])" }
+            elseif ($graphicalNames.ContainsKey($test.Name)) { Write-Host "HEADLESS + GRAPHICAL $($test.Name)" }
+            else { Write-Host "HEADLESS $($test.Name)" }
+        }
+        Write-Host "Regression inventory: $($discovered.Count) discovered; $($discovered.Count - $gpuOnly.Count) headless; $($gpuOnly.Count) graphical-only."
+        exit 0
     }
 
     $candidates = New-Object 'System.Collections.Generic.List[string]'
@@ -91,13 +134,23 @@ try {
     $arguments = @('--path', ('"' + $project + '"'))
 
     function Invoke-GodotCheck([string] $Name, [string[]] $Options, [string] $Expected = '') {
+        $timeoutSeconds = 180
+        if ($Verify) {
+            $scriptIndex = [Array]::IndexOf($Options, '--script')
+            if ($scriptIndex -ge 0) {
+                $scriptName = Split-Path -Leaf $Options[$scriptIndex + 1]
+                if ($gpuOnly.ContainsKey($scriptName)) { throw "GPU-only test $scriptName cannot be run headlessly." }
+                $invokedTests[$scriptName] = $true
+                if ($headlessTimeouts.ContainsKey($scriptName)) { $timeoutSeconds = $headlessTimeouts[$scriptName] }
+            }
+        }
         $stdout = [IO.Path]::GetTempFileName()
         $stderr = [IO.Path]::GetTempFileName()
-        $process = Start-Process -FilePath $engine -ArgumentList ($arguments + $Options) -WorkingDirectory $project -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+        $process = Start-Process -FilePath $engine -ArgumentList ($arguments + $Options) -WorkingDirectory $project -WindowStyle Hidden -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
         $null = $process.Handle
-        if (-not $process.WaitForExit(180000)) {
+        if (-not $process.WaitForExit($timeoutSeconds * 1000)) {
             $process.Kill()
-            throw "$Name timed out. Logs: $stdout and $stderr"
+            throw "$Name timed out after $timeoutSeconds seconds. Logs: $stdout and $stderr"
         }
         $process.WaitForExit()
         $output = [IO.File]::ReadAllText($stdout) + [Environment]::NewLine + [IO.File]::ReadAllText($stderr)
@@ -167,6 +220,8 @@ try {
         Invoke-GodotCheck 'Halberd, axe, and orange hit effects integration' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/weapon_expansion_test.gd') 'failures 0'
         Invoke-GodotCheck 'New weapon detached Studio Test actions' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/new_weapon_studio_test.gd') 'failures 0'
         Invoke-GodotCheck 'Follower exact native contact and visual rasters' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/follower_contact_test.gd') 'Follower exact raster audit: 480 checks, failures 0'
+        Invoke-GodotCheck 'Shared knight cache native equivalence and cold/warm timing' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/shared_knight_cache_test.gd') 'Shared cache checks: 1089 failures: 0'
+        Invoke-GodotCheck 'Shared knight cache crest, lantern, eviction and pressure edges' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/shared_knight_cache_test.gd', '--', '--edge-only') 'Shared cache edge checks: 28201 failures: 0'
         Invoke-GodotCheck 'Wilderness encounter native terrain art and combat' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/wilderness_encounter_test.gd') 'failures 0'
         Invoke-GodotCheck 'Wilderness V binding loot checkpoint and exact world return' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/encounter_flow_test.gd') 'Wilderness encounter flow audit: 22 checks, failures 0'
         Invoke-GodotCheck 'Inventory spawner and icon check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/inventory_spawner_test.gd', '--', '--icons-ready') 'Inventory/Spawner failures: 0'
@@ -229,6 +284,22 @@ try {
         Invoke-GodotCheck 'First-floor roof fissures, puddles and daylight check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/roof_fissures_test.gd') 'failures 0'
         Invoke-GodotCheck 'Reactive water and blood footstep check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/puddle_footsteps_test.gd') 'failures 0'
         Invoke-GodotCheck 'Heraldic inventory check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/heraldic_inventory_test.gd') '0 failures'
+        # No test with the *_test.gd contract is omitted by manual list drift.
+        # Tests requiring a real renderer are explicitly delegated to the
+        # graphical runner in dungeon-shader-check.yml, never marked passed here.
+        $discovered = @(Get-ChildItem -LiteralPath (Join-Path $project 'tools') -Filter '*_test.gd' -File | Sort-Object Name)
+        foreach ($test in $discovered) {
+            if ($gpuOnly.ContainsKey($test.Name)) {
+                Write-Host "GRAPHICAL ONLY (delegated): $($test.Name) -- $($gpuOnly[$test.Name])"
+                continue
+            }
+            if ($invokedTests.ContainsKey($test.Name)) { continue }
+            Write-Host "Discovered regression: $($test.Name)"
+            Invoke-GodotCheck $test.Name @('--headless', '--fixed-fps', '60', '--script', ('res://tools/' + $test.Name))
+        }
+        $headlessCount = @($discovered | Where-Object { $invokedTests.ContainsKey($_.Name) }).Count
+        if ($headlessCount + $gpuOnly.Count -ne $discovered.Count) { throw 'Regression inventory incomplete.' }
+        Write-Host "Regression inventory: $($discovered.Count) discovered; $headlessCount headless; $($gpuOnly.Count) graphical-only."
         Write-Host 'All Abbey4 checks passed.'
         exit 0
     }

@@ -510,7 +510,7 @@ func spawn_random(sprite:="",at_player:=false) -> String:
 		if phase!=Phase.FIGHT:
 			phase=Phase.FIGHT
 			phase_time=0.
-		return "Spawned %s   Â·   Enemies  %d"%[["Grinning Penitent","Cantor","Amphisbaena","Drake","Small Demon"][kind],enemies.size()]
+		return "Spawned %s   |   Enemies  %d"%[["Grinning Penitent","Cantor","Amphisbaena","Drake","Small Demon"][kind],enemies.size()]
 	return "No room nearby. Move to a more open area."
 
 func resume_game() -> void:

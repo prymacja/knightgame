@@ -373,7 +373,7 @@ func _test()->void:
 		await _capture("dungeon-camp-seated.png")
 		demo.surface_camp.menu.show()
 		demo.surface_camp.title_label.show()
-	check(demo.run.minutes-mins<2.,"Dungeon camp transition freezes expedition clock")
+	check(demo.run.minutes-mins<2. and not demo.surface_camp.menu.find_children("*","Label",true,false).any(func(label:Label):return label.visible and not label.text.is_empty()),"Dungeon camp transition freezes expedition clock; menu has no flavor text")
 	var t:float=floor_stage.camp_visual_clock
 	var gameplay_time:float=floor_stage.clock
 	floor_stage._process(.09)
@@ -473,7 +473,7 @@ func _test()->void:
 	var saved:Dictionary=demo.store.load_slot(1)
 	var hunger_capped:=maxf(52.,100.-maxf(0.,(float(saved.minutes)-float(saved.last_meal))/60.-10.))
 	check(saved.hp==100 and is_equal_approx(float(saved.stamina),hunger_capped) and saved.location=="floor" and saved.depth==0 and saved.floors[0].fire,"Rest persists real floor health, stamina with hunger cap and lit fire, without teleport")
-	check(absf(fposmod(saved.minutes,1440.)-360.)<.01 and saved.last_rest==saved.minutes,"Rest advances to dawn and saves exact time")
+	check(saved.minutes==(floorf(old_time/1440.)+1.)*1440.+480. and saved.last_rest==saved.minutes,"Rest advances to 08:00 next calendar day and saves exact time")
 	# Flat decals are rendered as paired ground art before actor sorting;
 	# unlike a foreground standing object, the fireplace is still present
 	# even when the player walks straight across it.

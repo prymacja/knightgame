@@ -3,6 +3,11 @@ extends Node2D
 const StyleHUDCatalog = preload("res://styles/catalog.gd")
 var style_hud = preload("res://styles/hud.gd").new()
 const Arms=preload("res://heraldry.gd")
+const HUDArt=preload("res://hud_art.gd")
+var crest_source:Texture2D
+var crest_display:Texture2D
+var crest_rim:Texture2D
+var vitals_layout:Dictionary={}
 const ItemArt=preload("res://item_icons.gd")
 const Gear=preload("res://equipment_data.gd")
 const ActionHint=preload("res://action_hint.gd")
@@ -66,7 +71,7 @@ func _process(delta: float) -> void:
 
 func _ready() -> void:
 
-	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	reticle.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	markers.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	loot_cues.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -136,17 +141,7 @@ func _words(words: String, center: Vector2, size: int, color := PARCHMENT) -> vo
 func _diamond(p: Vector2,r: float,c: Color) -> void:
 	draw_colored_polygon(PackedVector2Array([p+Vector2.UP*r,p+Vector2.RIGHT*r,p+Vector2.DOWN*r,p+Vector2.LEFT*r]),c)
 
-func _bar(y: int, length: float, value: float, color: Color, h: float) -> void:
-	var start := Vector2(70,y)
-	var end := start+Vector2(length,0)
-	draw_line(start,end,DARK,h+7)
-	draw_line(start,end,GOLD.darkened(0.25),h+4)
-	draw_line(start,end,DARK,h+2)
-	if value > 0:
-		draw_line(start,start+Vector2(value*length/100,0),color,h)
-		draw_line(start-Vector2(0,h/2-1),start+Vector2(value*length/100,-h/2+1),color.lightened(0.28),1)
-	_diamond(end,h*0.52+3,GOLD)
-	_diamond(end,h*0.52+1,DARK)
+
 
 func _seal(center: Vector2) -> void:
 	draw_arc(center,20,0,TAU,48,GOLD,1.5,true)
@@ -447,12 +442,18 @@ func _barrier(target: Node2D) -> void:
 		target.draw_texture_rect_region(mask,Rect2(crop.position-origin,crop.size),crop)
 	target.draw_set_transform(Vector2.ZERO)
 
+func _prepare_crest() -> void:
+	var icon:=Arms.presentation_icon(game.inventory.appearance.get("crest",""))
+	if icon!=crest_source:
+		crest_source=icon
+		crest_display=HUDArt.crest_display(icon)
+		crest_rim=HUDArt.crest_frame(crest_display)
+		vitals_layout=HUDArt.vital_layout(crest_display,crest_rim)
+
 func _draw_crest() -> void:
-	var icon:=Arms.shield_icon(game.inventory.appearance.get("crest",""))
-	var face_rect:=Rect2(27,15,66,82)
-	draw_texture_rect(icon,face_rect.grow(5.),false,Color.BLACK)
-	draw_texture_rect(icon,face_rect.grow(3.),false,Color("9e7042"))
-	draw_texture_rect(icon,face_rect,false)
+	var at:=HUDArt.crest_origin(crest_display)
+	draw_texture(crest_rim,at-Vector2.ONE*HUDArt.CREST_RIM)
+	draw_texture(crest_display,at)
 
 func _draw() -> void:
 	var expedition: bool = game.has_method("floor_title")
@@ -463,8 +464,9 @@ func _draw() -> void:
 		style_hud.draw(self,game,title)
 		return
 	else:
-		_bar(43,184,game.hp,Color("9d332a"),12)
-		_bar(62,142,game.stamina,Color("798d72"),6)
+		_prepare_crest()
+		HUDArt.draw_meter(self,vitals_layout.health.at,HUDArt.HEALTH_SIZE,game.hp,HUDArt.HEALTH_TINT,vitals_layout.health.hidden)
+		HUDArt.draw_meter(self,vitals_layout.stamina.at,HUDArt.STAMINA_SIZE,game.stamina,HUDArt.STAMINA_TINT,vitals_layout.stamina.hidden)
 		_draw_crest()
 		if game.god_mode():
 			_words("God mode",Vector2(1148,91),16,GOLD)

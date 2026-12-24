@@ -51,7 +51,14 @@ func run()->void:
 	creator._roll_cognomen()
 	check(creator._eligible_cognomens().has(creator._cognomen.text) and (not before.has(creator._cognomen.text) or before.size()>=creator._eligible_cognomens().size()) and creator._cognomen.text!=first,"Appearance changes keep deck state while excluding ineligible titles")
 	var seed:=creator._seed_field
-	check(seed.get_parent().get_child(0).text=="Seed" and seed.get_theme_stylebox("normal") is StyleBoxTexture and seed.size.x<250 and seed.size.x>100,"Short pointed Seed field")
+	var widest:=0.
+	var seed_font:=seed.get_theme_font("font")
+	var font_size:=seed.get_theme_font_size("font_size")
+	for digit in "0123456789":
+		widest=maxf(widest,seed_font.get_string_size(digit.repeat(Creator.SEED_DIGITS),HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x)
+	var style:=seed.get_theme_stylebox("normal")
+	var exact:=ceilf((widest+style.get_margin(SIDE_LEFT)+style.get_margin(SIDE_RIGHT)+2.)/2.)*2.
+	check(seed.get_parent().get_child(0).text=="Seed" and style is StyleBoxTexture and seed.size.x==exact and seed.custom_minimum_size.x==exact and exact<166.,"Seed field is exactly ten digits plus pointed padding and a native caret, no excess width")
 	seed.text="a12x-3x456789012345"
 	seed.caret_column=seed.text.length()
 	seed.text_changed.emit(seed.text)

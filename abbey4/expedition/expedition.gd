@@ -37,6 +37,9 @@ var face := MenuTheme.FONT
 var hud: Label
 var date_hud: Label
 var surface_camp: FieldCamp
+var dialog_rest_fade:ColorRect
+var dialog_rest_tween:Tween
+var dialog_rest_buttons:Dictionary={}
 var camp_after_exit:=Callable()
 var hint: Label
 var notice: Label
@@ -274,6 +277,7 @@ func _identity(profile: Dictionary) -> String:
 	return ("%s %s" % [profile.get("name", ""), profile.get("cognomen", "")]).strip_edges()
 
 func _clear_stage() -> void:
+	_cancel_dialog_rest()
 	camp_after_exit=Callable()
 	if is_instance_valid(surface_camp):
 		surface_camp.hide()
@@ -432,6 +436,8 @@ func _rest_surface_camp() -> void:
 			stage.hp=floor_before.hp
 			stage.stamina=floor_before.stamina
 			stage.stamina_cap=floor_before.stamina_cap
+			stage._update_roof_daylight()
+		if is_instance_valid(stage) and stage is CanvasItem: stage.queue_redraw()
 		status=""
 		_update_hud()
 		surface_camp.show_error("The expedition could not be saved. Try again.")
@@ -771,13 +777,7 @@ func _show_tavern(_new_offers:=true) -> void:
 	surface_service="tavern"
 	# The settlement owns its roster for this visit; reopening Tavern does
 	# not silently replace candidates or conjure more wandering knights.
-	_label("A bed restores health and stamina until the next dawn.")
-	var bed := _button("Sleep   |   2 gold", func():
-		inventory.gold -= 2
-		sleep_until_dawn()
-		checkpoint()
-		resume_stage()
-	)
+	var bed := _button("Sleep   |   2 gold", _start_dialog_rest.bind(2,_show_tavern.bind(false)))
 	bed.disabled = inventory.gold < 2
 	_button("Hire followers",_show_hire_menu)
 	_button("Back", resume_stage)
@@ -1046,7 +1046,7 @@ func open_cache(cache: Dictionary, selected: String = "") -> bool:
 func _show_camp() -> void:
 	pause_stage()
 	_panel("Camp")
-	_label("Calm   |   Rations %d   |   Oil %d   |   Potions %d" % [run.food, run.fuel,run.get("potion",0)])
+	_label("Rations %d   |   Oil %d   |   Potions %d" % [run.food, run.fuel,run.get("potion",0)])
 	var fire := _button("Light Campfire", func():
 		light_camp()
 		_show_camp()
@@ -1071,11 +1071,7 @@ func _show_camp() -> void:
 		drink_potion()
 		_show_camp())
 	potion.disabled=run.get("potion",0)<=0 or stage.hp>=100
-	var sleep := _button("Sleep Until Dawn", func():
-		sleep_until_dawn()
-		checkpoint()
-		resume_stage()
-	)
+	var sleep := _button("Rest Until Sunrise", _start_dialog_rest.bind(0,_show_camp))
 	sleep.disabled = not stage.floor_state.fire
 	if stage.floor_state.anchor:
 		_button("Return to Town via Anchor", _return_to_town)
@@ -1186,8 +1182,78 @@ func light_fixture(fixture: Dictionary) -> bool:
 	checkpoint()
 	return true
 
+# Tavern and the legacy camp dialog use the same suspended, transaction-
+# safe blackout as the field camp. Charge the bed only at full black.
+func _start_dialog_rest(cost:int,reopen:Callable)->void:
+	if is_instance_valid(dialog_rest_fade) or not is_instance_valid(dialog) or run.is_empty() or inventory.gold<cost: return
+	pause_stage()
+	for button in dialog.find_children("*","BaseButton",true,false): button.disabled=true
+	dialog_rest_fade=ColorRect.new()
+	dialog_rest_fade.color=Color(0,0,0,0)
+	dialog_rest_fade.mouse_filter=Control.MOUSE_FILTER_STOP
+	dialog_rest_fade.z_index=1024
+	ui.add_child(dialog_rest_fade)
+	dialog_rest_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dialog_rest_tween=create_tween()
+	dialog_rest_tween.tween_property(dialog_rest_fade,"color:a",1.,.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	dialog_rest_tween.tween_interval(.12)
+	dialog_rest_tween.tween_callback(_commit_dialog_rest.bind(cost,reopen))
+
+func _commit_dialog_rest(cost:int,reopen:Callable)->void:
+	if not is_instance_valid(dialog_rest_fade) or dialog_rest_fade.color.a<.999 or run.is_empty(): return
+	var before:Dictionary={"minutes":run.minutes,"last_rest":run.last_rest,"hp":run.hp,"stamina":run.stamina,"inventory":run.inventory.duplicate(true)}
+	var gold_before:=inventory.gold
+	var floor_before:Dictionary={}
+	if _in_floor(): floor_before={"hp":stage.hp,"stamina":stage.stamina,"stamina_cap":stage.stamina_cap}
+	inventory.gold-=cost
+	sleep_until_dawn()
+	var success:=checkpoint()
+	if success:
+		_hide_panel()
+	else:
+		run.merge(before,true)
+		inventory.gold=gold_before
+		if _in_floor():
+			stage.hp=floor_before.hp
+			stage.stamina=floor_before.stamina
+			stage.stamina_cap=floor_before.stamina_cap
+			stage._update_roof_daylight()
+		status=""
+		if reopen.is_valid(): reopen.call()
+		if is_instance_valid(dialog):
+			for button in dialog.find_children("*","BaseButton",true,false):
+				dialog_rest_buttons[button]=button.disabled
+				button.disabled=true
+		if is_instance_valid(error_label):
+			error_label.text="The expedition could not be saved. Try again."
+			error_label.show()
+		if is_instance_valid(stage) and stage is CanvasItem: stage.queue_redraw()
+	_update_hud()
+	# Reopened dialogs may have been added after the overlay. Its z-order
+	# remains above every panel and HUD until the same smooth fade finishes.
+	dialog_rest_tween=create_tween()
+	dialog_rest_tween.tween_interval(.16)
+	dialog_rest_tween.tween_property(dialog_rest_fade,"color:a",0.,.72).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	dialog_rest_tween.tween_callback(_finish_dialog_rest.bind(success))
+
+func _finish_dialog_rest(success:bool)->void:
+	if is_instance_valid(dialog_rest_fade): dialog_rest_fade.queue_free()
+	dialog_rest_fade=null
+	dialog_rest_tween=null
+	if success: resume_stage()
+	else:
+		for button in dialog_rest_buttons:
+			if is_instance_valid(button): button.disabled=dialog_rest_buttons[button]
+	dialog_rest_buttons.clear()
+
+func _cancel_dialog_rest()->void:
+	if is_instance_valid(dialog_rest_tween): dialog_rest_tween.kill()
+	if is_instance_valid(dialog_rest_fade): dialog_rest_fade.queue_free()
+	dialog_rest_tween=null
+	dialog_rest_fade=null
+	dialog_rest_buttons.clear()
 func sleep_until_dawn() -> void:
-	var next_dawn := floorf((run.minutes - Store.START_TIME) / 1440. + 1.) * 1440. + Store.START_TIME
+	var next_dawn := Calendar.next_rest_morning(float(run.minutes))
 	run.minutes = next_dawn
 	run.last_rest = next_dawn
 	run.hp = 100
@@ -1196,8 +1262,14 @@ func sleep_until_dawn() -> void:
 		stage.hp = 100
 		stage.stamina = 100.
 		stage.stamina_cap = 100.
+	# Rest changes the authoritative expedition clock. Redraw while still
+	# suspended so the fade reveals the new day instead of a stale night.
+	if is_instance_valid(stage):
+		if _in_floor(): stage._update_roof_daylight()
+		if stage is CanvasItem: stage.queue_redraw()
 	# The black-screen restoration is the feedback; no success popup.
 	status = ""
+	_update_hud()
 
 func _process(delta: float) -> void:
 	if run.is_empty():
@@ -1398,7 +1470,7 @@ func _close_map_editor() -> void:
 	resume_stage()
 
 func escape() -> void:
-	if loading_floor: return
+	if loading_floor or is_instance_valid(dialog_rest_fade): return
 	if is_instance_valid(surface_camp):
 		surface_camp.request_exit()
 		return

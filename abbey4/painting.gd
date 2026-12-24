@@ -333,7 +333,7 @@ func follower_hit_zone(model,foot:Vector2,enemy)->int:
 	else:enemy_poses.erase(enemy)
 	if data.is_empty():return 0
 	var top:=foot.snapped(Vector2(2,2))-Vector2(model.ANCHOR)*2.
-	var ink_box:Rect2i=model.spark.get_used_rect()
+	var ink_box:Rect2i=model.contact_bounds
 	if not ink_box.has_area():return 0
 	var box:=Rect2(top+Vector2(ink_box.position)*2.,Vector2(ink_box.size)*2.)
 	var overlap:=box.intersection(data[0])
@@ -342,20 +342,23 @@ func follower_hit_zone(model,foot:Vector2,enemy)->int:
 	var inv:Transform2D=data[2]
 	var region:Rect2=data[3]
 	var zone:=0
-	for y in range(floori(overlap.position.y/2.),ceili(overlap.end.y/2.)):
-		for x in range(floori(overlap.position.x/2.),ceili(overlap.end.x/2.)):
-			var pixel:=Vector2(x*2+1,y*2+1)
-			if not box.has_point(pixel):continue
-			var local:=Vector2i((pixel-top)*.5)
-			var hit:int=model.sword_zone_at(local) if model.split_sword_sweep else (Wardrobe.SwordZone.BODY if model.spark.get_pixelv(local).a>.13 else 0)
-			if hit==0:continue
-			var point:Vector2=inv*pixel-data[4]+region.position
-			if region.has_point(point) and body.get_bitv(Vector2i(point)):
-				follower_contact_point=pixel
-				if hit==Wardrobe.SwordZone.BODY:return hit
-				zone=hit
+	# The immutable contact rig already indexed its occupied native cells.
+	# Retain the old row-major order and exact floor/ceil overlap bounds.
+	var first:=Vector2i(((overlap.position-top)*.5).floor())
+	var last:=Vector2i(((overlap.end-top)*.5).ceil())
+	var width:int=model.spark.get_width()
+	for packed:int in model.contact_pixels:
+		var index:=packed&32767
+		var local:=Vector2i(index%width,index/width)
+		if local.y<first.y or local.y>=last.y or local.x<first.x or local.x>=last.x:continue
+		var pixel:=top+Vector2(local)*2.+Vector2.ONE
+		var hit:=packed>>15
+		var point:Vector2=inv*pixel-data[4]+region.position
+		if region.has_point(point) and body.get_bitv(Vector2i(point)):
+			follower_contact_point=pixel
+			if hit==Wardrobe.SwordZone.BODY:return hit
+			zone=hit
 	return zone
-
 func _trace_trail() -> void:
 	if game._mace_recoiling(): return
 	traced_id=game.swing_id
@@ -549,10 +552,18 @@ func _ready() -> void:
 	paving.show_behind_parent = true
 	add_child(paving)
 	if game.is_wilderness():
+		# Merge opaque masks before applying shared translucent pigment.
+		var group:=CanvasGroup.new()
+		group.show_behind_parent=true
+		group.fit_margin=4.
+		group.clear_margin=4.
+		var shade:=ShaderMaterial.new()
+		shade.shader=preload("res://expedition/solar_shadow_union.gdshader")
+		group.material=shade
+		add_child(group)
 		outdoor_shadow_layer=Node2D.new()
-		outdoor_shadow_layer.show_behind_parent=true
 		outdoor_shadow_layer.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
-		add_child(outdoor_shadow_layer)
+		group.add_child(outdoor_shadow_layer)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	var ink := ShaderMaterial.new()
 	ink.shader = preload("res://ink.gdshader")
@@ -823,23 +834,20 @@ func _shade(p: Vector2, size: float) -> void:
 	_shadow_disk(p,ContactShadow.ASPECT*size*ContactShadow.OUTER_SCALE,ContactShadow.OUTER_ALPHA*contact_strength,contact_cell)
 	_shadow_disk(p,ContactShadow.ASPECT*size,ContactShadow.INNER_ALPHA*contact_strength,contact_cell)
 
-func _submit_solar_shadow(foot:Vector2,key:Variant,info:Dictionary,contact:=0.)->void:
+func _submit_solar_shadow(foot:Vector2,key:Variant,info:Dictionary,_contact:=0.)->void:
 	if info.is_empty() or outdoor_shadow_layer==null:return
 	var canvas:=outdoor_shadow_layer.get_canvas_item()
 	var at:Vector2=(foot+Vector2(info.offset)).snapped(Vector2(2,2))
-	RenderingServer.canvas_item_add_texture_rect(canvas,Rect2(at,info.size),info.texture.get_rid(),false,Color(0,0,0,.32))
+	RenderingServer.canvas_item_add_texture_rect(canvas,Rect2(at,info.size),info.texture.get_rid(),false,Color.WHITE)
 	outdoor_shadow_records.append({"key":key,"foot":foot,"size":info.size,"solar":info.solar})
-	# A small grounded core connects the exact projected silhouette to
-	# the feet even when the actor is leaping or has a thin upright weapon.
-	if contact>0.:
-		var r:=Vector2(contact,contact*.36)
-		for y in range(floori((foot.y-r.y)/2.)*2,ceili(foot.y+r.y),2):
-			var dy:=(float(y)+1.-foot.y)/maxf(1.,r.y)
-			if absf(dy)>=1.:continue
-			var width:=r.x*sqrt(1.-dy*dy)
-			var x:=roundf((foot.x-width)*.5)*2.
-			var end:=roundf((foot.x+width)*.5)*2.
-			if end>x:RenderingServer.canvas_item_add_rect(canvas,Rect2(x,y,end-x,2),Color(0,0,0,.26))
+
+func submit_solar_rock(foot:Vector2,radius:float,solar:Vector2)->void:
+	# Low boulders sweep their own footprint into the same opaque union.
+	if outdoor_shadow_layer==null:return
+	var canvas:=outdoor_shadow_layer.get_canvas_item()
+	for fraction:float in [0.,.25,.5,.75,1.]:
+		for rect:Rect2 in ContactShadow.disk_rows(foot+solar*radius*fraction,Vector2(radius,radius*.55),2):
+			RenderingServer.canvas_item_add_rect(canvas,rect,Color.WHITE)
 
 func _cached_image_solar(foot:Vector2,model,air_height:=0.,contact:=10.)->void:
 	if outdoor_shadow_layer==null:return

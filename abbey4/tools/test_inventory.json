@@ -1,0 +1,127 @@
+{
+  "graphical": [
+    {
+      "script": "south_shield_depth_test.gd",
+      "gpu_only": false,
+      "reason": "Native headless audit plus production render-only shader depth checks.",
+      "args": [
+        "--render-only"
+      ],
+      "expected": [
+        "Southern foreground shield cases rendered: 6 / 6",
+        "South shield GPU audit: 33 checks, failures 0"
+      ]
+    },
+    {
+      "script": "enemy_shadow_render_test.gd",
+      "gpu_only": true,
+      "reason": "Samples the production rendered enemy shadow and illumination pixel buffers.",
+      "args": [],
+      "expected": [
+        "Enemy dynamic shadow GPU audit:",
+        "failures 0"
+      ]
+    },
+    {
+      "script": "enemy_shadow_voxel_test.gd",
+      "gpu_only": true,
+      "reason": "Measures real voxel-caster shadows in the Compatibility renderer.",
+      "args": [],
+      "expected": [
+        "Enemy shadow voxel GPU audit:",
+        "failures 0"
+      ]
+    },
+    {
+      "script": "hero_relief_render_test.gd",
+      "gpu_only": true,
+      "reason": "Reads rendered hero lighting and relief pixels, not available headlessly.",
+      "args": [],
+      "expected": [
+        "Hero real renderer audit:",
+        "failures 0"
+      ]
+    },
+    {
+      "script": "projected_wall_tags_test.gd",
+      "gpu_only": true,
+      "reason": "Samples native rendered wall material and emission buffers.",
+      "args": [
+        "--preview"
+      ],
+      "expected": [
+        "Projected wall tag checks 6 failures 0"
+      ]
+    },
+    {
+      "script": "hud_vitals_test.gd",
+      "gpu_only": false,
+      "reason": "Dual-mode native audit plus actual framebuffer crest and pointed health/stamina pixels.",
+      "args": [],
+      "expected": [
+        "PASS Actual HUD framebuffer shows every opaque nearest-downsampled crest pixel unchanged",
+        "HUD vitals audit: 22 checks, failures 0",
+        "failures 0"
+      ]
+    },
+    {
+      "script": "wilderness_encounter_test.gd",
+      "gpu_only": false,
+      "reason": "Dual-mode encounter audit; software rendering of multiple scenes and native solar shadow union/terrain pixels requires extra bounded time.",
+      "args": [
+        "--preview"
+      ],
+      "expected": [
+        "PASS Exact production union draws duplicate caster only once",
+        "PASS Native one-texel feather shades only near the silhouette edge",
+        "PASS Actual illuminated background stays stable when mounting a lantern",
+        "Wilderness encounter audit:",
+        "failures 0"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "script": "world_daynight_test.gd",
+      "gpu_only": false,
+      "reason": "Dual-mode world clock and actual rendered day/dusk/night palette and UI isolation.",
+      "args": [],
+      "expected": [
+        "PASS Actual rendered night is dim, deep blue and dusk is intermediate",
+        "World day-night audit:",
+        "failures 0"
+      ]
+    }
+  ],
+  "headless_timeouts": [
+    {
+      "script": "arms_composition_test.gd",
+      "seconds": 300,
+      "reason": "Render and validate every historical reference plate, including compound charges and Studio gallery."
+    },
+    {
+      "script": "shield_mace_test.gd",
+      "seconds": 600,
+      "reason": "Native multi-headgear shield-depth coverage, all mace directions and weathering, and real hit ledger."
+    },
+    {
+      "script": "attack_depth_test.gd",
+      "seconds": 600,
+      "reason": "Thousands of representative full attack trajectories, all weapon/shield/hand combinations, and actual frame timing."
+    },
+    {
+      "script": "sword_trail_test.gd",
+      "seconds": 420,
+      "reason": "Exhaustive attack motion and native pixel verification over both hands, headings and all attack frames."
+    },
+    {
+      "script": "sword_tattering_test.gd",
+      "seconds": 420,
+      "reason": "Exhaustive deterministic trail weathering raster and save/reload verification."
+    },
+    {
+      "script": "shared_knight_cache_test.gd",
+      "seconds": 360,
+      "reason": "Many native cold/warm pose turns and 1089 deterministic cached-rig checks; bounded to avoid slow runner variance."
+    }
+  ]
+}

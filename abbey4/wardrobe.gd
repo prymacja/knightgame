@@ -183,6 +183,20 @@ func _quartet(at:Vector2i,badge:Image,u:Vector2,v:Vector2,light:float,base:Color
 	sheet.set_pixelv(at,average)
 
 var sheets := {}
+# Shared, transparent part atlas pages. Local banks are aliases, never owners.
+const SHARED_PAGE_LIMIT := 384
+const SHARED_BYTE_LIMIT := 32*1024*1024
+static var shared_pages:Dictionary={}
+static var shared_rigs:Array[WeakRef]=[]
+static var shared_bytes:int=0
+static var shared_hits:int=0
+static var shared_misses:int=0
+static var shared_tick:int=0
+var share_parts:bool=true # independent/reference renderer for regression tools
+var part_context:Array=[]
+var part_common_context:Array=[]
+var part_context_generation:int=0
+var part_bindings:Dictionary={}
 var last := []
 var flame_frame := 0
 var key: Vector3i
@@ -293,15 +307,20 @@ const REVERSED := {"Across":"Reverse","Reverse":"Across","Rise":"RiseReverse","R
 # Each sheet grows on demand, packing only the occupied pixels of a part.
 class Parts:
 	var frames := {}
-	var ink := Image.create_empty(256,256,false,Image.FORMAT_RGBA8)
+	var ink := Image.create_empty(256,32,false,Image.FORMAT_RGBA8)
 	var map := ink.duplicate()
 	var cursor := Vector2i.ZERO
 	var bottom := 0
+	var identity:Array=[]
+	var last_touch:int=0
+	var shared:bool=false
+	func byte_size()->int:
+		return ink.get_width()*ink.get_height()*8
 	func add(id: Vector3i,a: Image,b: Image) -> void:
 		var box := a.get_used_rect()
 		if cursor.x+box.size.x>256: cursor=Vector2i(0,bottom)
 		bottom=maxi(bottom,cursor.y+box.size.y)
-		if bottom>ink.get_height():
+		while bottom>ink.get_height():
 			for page in [ink,map]:
 				var copy: Image=page.duplicate()
 				page.crop(256,page.get_height()*2)
@@ -311,6 +330,51 @@ class Parts:
 			pair[0].blit_rect(pair[1],box,cursor)
 		cursor.x+=box.size.x
 
+# Complex parts depend on more than the displayed item name. Use complete
+# appearance/pose context for them; only audited anatomy-only parts can share
+# across unrelated outfits. Exact Color values avoid integer HTML tint aliasing.
+func _shared_identity(name:String,color:Color,cloth:bool)->Array:
+	var common:=name in ["coif","bucket","face","beard","cap","nasal","mitre","body","neck","legs","greaves","boots","tunic","hem","belt","plate","rest body","rest neck","rest tunic","rest plate","rest belt"] or name.begins_with("hair") or name.begins_with("garment body ") or name.begins_with("garment hem ") or name.begins_with("rest garment ")
+	return [name,color,cloth,part_common_context if common else part_context,look.skin if name in ["body","legs"] else -1]
+
+static func _prune_part_pages(protected:Array)->void:
+	while shared_pages.size()>SHARED_PAGE_LIMIT or shared_bytes>SHARED_BYTE_LIMIT:
+		var oldest:Array=[]
+		var oldest_tick:=9223372036854775807
+		for candidate:Array in shared_pages:
+			if candidate!=protected and shared_pages[candidate].last_touch<oldest_tick:
+				oldest=candidate
+				oldest_tick=shared_pages[candidate].last_touch
+		if oldest.is_empty():break
+		var victim:Parts=shared_pages[oldest]
+		shared_pages.erase(oldest)
+		shared_bytes-=victim.byte_size()
+		# Aliases held by active rigs must not retain evicted atlas memory.
+		for i in range(shared_rigs.size()-1,-1,-1):
+			var rig=shared_rigs[i].get_ref()
+			if rig==null:
+				shared_rigs.remove_at(i)
+				continue
+			for bank in [rig.sheets,rig.alternate_sheets]:
+				for id in bank.keys():
+					if is_same(bank[id],victim):bank.erase(id)
+
+static func part_cache_metrics()->Dictionary:
+	var count:=0
+	for page:Parts in shared_pages.values():count+=page.frames.size()
+	return {"pages":shared_pages.size(),"bytes":shared_bytes,"frames":count,"hits":shared_hits,"misses":shared_misses}
+
+static func clear_shared_part_cache()->void:
+	for ref:WeakRef in shared_rigs:
+		var rig=ref.get_ref()
+		if rig!=null:
+			rig.sheets.clear()
+			rig.alternate_sheets.clear()
+	shared_pages.clear()
+	shared_bytes=0
+	shared_hits=0
+	shared_misses=0
+	shared_tick=0
 func _init() -> void:
 	super()
 	load_attack_geometry()
@@ -319,6 +383,9 @@ func _init() -> void:
 		metal[ink]=Color(.025,.39,.04,1.)
 	modular=true
 	origin=ANCHOR
+	for i in range(shared_rigs.size()-1,-1,-1):
+		if shared_rigs[i].get_ref()==null:shared_rigs.remove_at(i)
+	shared_rigs.append(weakref(self))
 	sheet=pixels.duplicate()
 	surface=pixels.duplicate()
 	spark=pixels.duplicate()
@@ -408,7 +475,17 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 		sheets=alternate_sheets
 		alternate_sheets=old_bank
 		cached_reflection=reflected
-	var state := [clip,frame,heading,look.hash(),next_flame,sword_tatter_percent,lantern_lit,lantern_mounted,charged_mace,directed,final_settle,legacy_normal_shading]
+	# Crest registration replaces the image objects, even for an edited existing ID.
+	var crest_revision:Array=[]
+	if look.crest!="" and Heraldry.resolve(look.crest)==look.crest:
+		var record:=Heraldry.design(look.crest)
+		for field:String in ["shield","cloth","breast"]:
+			var image:Image=record[field]
+			crest_revision.append(image.get_instance_id())
+		crest_revision.append(record.dye)
+	var appearance:=var_to_bytes(look)
+	var palette:=var_to_bytes([colors,metal])
+	var state := [clip,frame,heading,appearance,next_flame,sword_tatter_percent,lantern_lit,lantern_mounted,charged_mace,directed,final_settle,legacy_normal_shading,crest_revision,palette,share_parts]
 	if state==last:
 		if build_charge_wake and charge_wake_deferred: _finish_charge_wake()
 		return false
@@ -427,6 +504,13 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 	thrust_aim=Vector2(-directed.x,directed.y) if mirror else directed
 	thrust_settle=final_settle
 	raised_mask=int(look.raise)
+	var common_context:=[mirror,legacy_normal_shading,origin,palette]
+	var complete_context:=[common_context,appearance,crest_revision,lantern_lit,lantern_mounted,primary,secondary,raised_mask,share_parts]
+	if complete_context!=part_context:
+		part_common_context=common_context
+		part_context=complete_context
+		part_context_generation+=1
+		part_bindings.clear()
 	if mirror:
 		heading=posmod(4-heading,8)
 		if raised_mask in [1,2]: raised_mask=3-raised_mask
@@ -595,12 +679,42 @@ func part(name: String,draw: Callable,color := Color.WHITE,cloth := false,shield
 		page.cursor=Vector2i.ZERO
 		page.bottom=0
 	else:
-		if not sheets.has(id):
-			if sheets.size()+alternate_sheets.size()>=48:
-				if not alternate_sheets.is_empty(): alternate_sheets.erase(alternate_sheets.keys()[0])
-				else: sheets.erase(sheets.keys()[0])
-			sheets[id]=Parts.new()
-		page=sheets[id]
+		# Same outfit/lighting/hand state and local name: do not hash the
+		# complete variant key for every limb on every animation frame.
+		if sheets.has(id) and part_bindings.get(id,-1)==part_context_generation and sheets[id].identity[1]==color and sheets[id].identity[2]==cloth:
+			page=sheets[id]
+		else:
+			var identity:=_shared_identity(name,color,cloth)
+			if share_parts:
+				if shared_pages.has(identity):
+					page=shared_pages[identity]
+				else:
+					page=Parts.new()
+					page.shared=true
+					page.identity=identity
+					shared_pages[identity]=page
+					shared_bytes+=page.byte_size()
+					shared_tick+=1
+					page.last_touch=shared_tick
+					_prune_part_pages(identity)
+			else:
+				if sheets.has(id) and not sheets[id].shared and sheets[id].identity==identity:page=sheets[id]
+				else:
+					page=Parts.new()
+					page.identity=identity
+			if not sheets.has(id) and sheets.size()+alternate_sheets.size()>=48:
+				if not alternate_sheets.is_empty():alternate_sheets.erase(alternate_sheets.keys()[0])
+				else:
+					part_bindings.erase(sheets.keys()[0])
+					sheets.erase(sheets.keys()[0])
+			sheets[id]=page
+			part_bindings[id]=part_context_generation
+		if share_parts:
+			shared_tick+=1
+			page.last_touch=shared_tick
+	if share_parts and not transient:
+		if page.frames.has(key):shared_hits+=1
+		else:shared_misses+=1
 	if not page.frames.has(key):
 		sheet.fill(Color.TRANSPARENT)
 		surface.fill(Color.TRANSPARENT)
@@ -617,8 +731,12 @@ func part(name: String,draw: Callable,color := Color.WHITE,cloth := false,shield
 				for x in range(box.position.x,box.end.x):
 					var c:=sheet.get_pixel(x,y)
 					if c.a>0.: sheet.set_pixel(x,y,c*color)
+		var before:=page.byte_size()
 		page.add(key,sheet,surface)
 		page.frames[key].append(stamps)
+		if share_parts and not transient:
+			shared_bytes+=page.byte_size()-before
+			if page.byte_size()>before:_prune_part_pages(page.identity)
 	var cell: Array=page.frames[key]
 	var covered:=Rect2i(cell[1],cell[0].size)
 	for at in visible_stamps.keys():

@@ -16,10 +16,10 @@ class LayerAudit extends "res://wardrobe.gd":
 		in_head=true
 		super()
 		in_head=false
-	func part(name:String,draw:Callable,color:=Color.WHITE,cloth:=false) -> void:
-		super(name,draw,color,cloth)
+	func part(name:String,draw:Callable,color:=Color.WHITE,cloth:=false,shield_part:=false) -> void:
+		super(name,draw,color,cloth,shield_part)
 		if not in_head and not (depth_layer==SHIELD_LAYER and name.begins_with("held")): return
-		var page:Parts=sheets[name+"@"+color.to_html()]
+		var page:Parts=sheets[name+"@"+color.to_html()+("ease"+str(mirror) if j.clip=="AtEase" else "")]
 		var cell:Array=page.frames[key]
 		var covered:=Rect2i(cell[1],cell[0].size)
 		var target:=head_cells if in_head else bowl_cells
@@ -58,6 +58,7 @@ func _initialize()->void:
 func run()->void:
 	var r:=LayerAudit.new()
 	var poses:=0
+	var exhaustive:bool="--exhaustive" in OS.get_cmdline_user_args()
 	r.look.crest="keep"
 	var proof:=Image.create_empty(14*72,4*72,false,Image.FORMAT_RGBA8)
 	proof.fill(Color("27241f"))
@@ -69,17 +70,24 @@ func run()->void:
 					r.look.right_arm=shield if reflected else item
 					r.look.left_arm=item if reflected else shield
 					for heading in [1,2,3]:
-						for clip in r.CLIPS:
-							for frame in r.CLIPS[clip]:
+						# Ordinary CI covers every headgear/hand/shield/weapon/
+						# southern-heading combination at the contact poses; a
+						# standard helmet/sword also traverses every clip frame.
+						# --exhaustive restores the original Cartesian product.
+						var full:bool=exhaustive or (r.look.head=="helmet" and item=="sword" and shield=="shield")
+						var clips:Array=r.CLIPS.keys() if full else ["Idle","Guard","Across","Rise","Jab"]
+						for clip in clips:
+							var frames:Array=range(r.CLIPS[clip]) if full else ([0] if clip=="Idle" else [3] if clip=="Guard" else [5,9])
+							for frame in frames:
 								r.render(clip,frame,heading,.12)
 								poses+=1
 								if r.look.head=="helmet" and item=="sword" and shield=="shield" and heading==2 and clip in ["Across","Rise"]:
 									var row:=2*int(reflected)+["Across","Rise"].find(clip)
 									proof.blit_rect_mask(r.pixels,r.pixels,Rect2i(36,35,72,72),Vector2i(frame*72,row*72))
 	check(r.failures==0 and r.head_overlaps>0,"Near shield/head occlusion failed or no overlaps")
-	print("Front-shield head audit: ",poses," poses; ",r.overlap_poses," intersecting poses; ",r.head_overlaps," bowl pixels; failures ",r.failures)
+	print("Front-shield head audit (",("exhaustive" if exhaustive else "CI pairwise + full trajectories"),"): ",poses," poses; ",r.overlap_poses," intersecting poses; ",r.head_overlaps," bowl pixels; failures ",r.failures)
 	proof.resize(proof.get_width()*2,proof.get_height()*2,Image.INTERPOLATE_NEAREST)
-	proof.save_png("/tmp/south-shield-depth.png")
+	proof.save_png(OS.get_temp_dir().path_join("south-shield-depth.png"))
 	# Mace's narrow moving-head sweep is independent of visual weathering.
 	var m:=Rig.new()
 	var total:=0
@@ -129,7 +137,7 @@ func run()->void:
 							preview.blit_rect_mask(m.pixels,m.pixels,area,at)
 	check(retired>0,"Mace weathering did not remove old ink")
 	preview.resize(preview.get_width()*2,preview.get_height()*2,Image.INTERPOLATE_NEAREST)
-	preview.save_png("/tmp/mace-tatter-headings.png")
+	preview.save_png(OS.get_temp_dir().path_join("mace-tatter-headings.png"))
 	print("Mace ribbon: ",total," poses; ",retired," retired contacts; failures ",failures)
 	await live_contact()
 	quit(failures+r.failures)

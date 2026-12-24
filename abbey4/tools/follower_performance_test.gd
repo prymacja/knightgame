@@ -57,6 +57,8 @@ func run()->void:
 	g.inventory.set_condition("lantern",1.,false)
 	g.inventory.lantern_enabled=true
 	var party=g.follower_party
+	party.prewarm_enabled=not "--no-contact-prewarm" in OS.get_cmdline_user_args()
+	print("Committed contact prewarm: ",party.prewarm_enabled)
 	check(party.actors.size()==8,"Max party contains eight living native knights")
 	var phases:Dictionary={}
 	for a in party.actors:phases[roundi(a.walk_time*100.)]=true

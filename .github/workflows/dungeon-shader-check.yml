@@ -22,7 +22,7 @@ jobs:
     # stand-alone shader. Software GL is deliberately separate from the
     # Windows launcher and the inexpensive Mesa shader audit.
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - name: Install software X11 Compatibility renderer
@@ -34,7 +34,7 @@ jobs:
           echo "df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893  $RUNNER_TEMP/godot.zip" | sha256sum --check
           unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
           echo "$RUNNER_TEMP/godot" >> "$GITHUB_PATH"
-      - name: Import and verify actual foreground shield frames
+      - name: Import and verify all classified production graphical tests
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
         run: |
@@ -44,22 +44,18 @@ jobs:
           chmod 700 "$XDG_RUNTIME_DIR"
           timeout --kill-after=5s 160s Godot_v4.8-stable_linux.x86_64 --headless --path abbey4 --editor --import 2>&1 | tee "$RUNNER_TEMP/render-import.log"
           if grep -Eq '^[[:space:]]*(SCRIPT ERROR:|ERROR:)' "$RUNNER_TEMP/render-import.log"; then exit 1; fi
-          timeout --kill-after=5s 180s xvfb-run -a -s '-screen 0 1280x720x24' Godot_v4.8-stable_linux.x86_64 --display-driver x11 --path abbey4 --rendering-method gl_compatibility --audio-driver Dummy --disable-vsync --fixed-fps 60 --script res://tools/south_shield_depth_test.gd -- --render-only 2>&1 | tee "$RUNNER_TEMP/render-shield.log"
-          if grep -Eq '^[[:space:]]*(SCRIPT ERROR:|ERROR:|FAIL\b)' "$RUNNER_TEMP/render-shield.log"; then exit 1; fi
-          grep -Fx 'Southern foreground shield cases rendered: 6 / 6' "$RUNNER_TEMP/render-shield.log"
-          grep -Fx 'South shield GPU audit: 33 checks, failures 0' "$RUNNER_TEMP/render-shield.log"
-          timeout --kill-after=5s 180s xvfb-run -a -s '-screen 0 1280x720x24' Godot_v4.8-stable_linux.x86_64 --display-driver x11 --path abbey4 --rendering-method gl_compatibility --audio-driver Dummy --disable-vsync --fixed-fps 60 --script res://tools/projected_wall_tags_test.gd -- --preview 2>&1 | tee "$RUNNER_TEMP/render-wall-tags.log"
-          if grep -Eq '^[[:space:]]*(SCRIPT ERROR:|ERROR:|FAIL\b)' "$RUNNER_TEMP/render-wall-tags.log"; then exit 1; fi
-          grep -Fx 'Projected wall tag checks 6 failures 0' "$RUNNER_TEMP/render-wall-tags.log"
+          python3 -u abbey4/tools/run_graphical_tests.py --godot Godot_v4.8-stable_linux.x86_64 --logs "$RUNNER_TEMP"
       - name: Preserve render evidence on failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: compatibility-shield-render-diagnostics
+          name: compatibility-render-diagnostics
           path: |
             ${{ runner.temp }}/knightgame-weapon-depth/*.png
-            ${{ runner.temp }}/render-shield.log
+            ${{ runner.temp }}/render-*.log
             ${{ runner.temp }}/render-import.log
-            ${{ runner.temp }}/render-wall-tags.log
             ${{ runner.temp }}/projected-wall-*.png
+            ${{ runner.temp }}/knight-hud-*.png
+            ${{ runner.temp }}/knight-world-*.png
+            ${{ runner.temp }}/knightgame-wilderness/*.png
           if-no-files-found: ignore

@@ -40,6 +40,7 @@ class Actor:
 	var displayed_signature:Array=[]
 	var trail_texture:ImageTexture
 	var trail_frame:=-1
+	var trail_signature:Array=[]
 	func alive()->bool:
 		return float(record.get("hp",0.))>0.
 	func combat()->bool:
@@ -49,6 +50,12 @@ var actors:Array[Actor]=[]
 var entry:=Vector2.ZERO
 var initialized:=false
 var contact:=ContactRig.new()
+# Speculation is restricted to committed attacks, at most one exact
+# future contact frame per quiet tick. No floor-entry or idle builds.
+var prewarm_enabled:=true
+var prewarm_builds:=0
+var prewarm_usec:=0
+const PREWARM_BUDGET_USEC:=2000
 
 func configure(host,records:Array,start:Vector2)->void:
 	game=host
@@ -224,12 +231,12 @@ func _contact_at(a:Actor,frame:int)->void:
 	var left:bool=a.rig.look.left_arm==a.weapon and a.rig.look.right_arm!=a.weapon
 	var offhand:String=a.rig.look.right_arm if left else a.rig.look.left_arm
 	contact.build(a.weapon,offhand,left,frame,a.facing)
-	if a.trail_frame!=frame:
+	if a.trail_frame!=frame or a.trail_signature!=contact.last_contact:
 		a.trail_frame=frame
-		# CPU physics needs only spark/regions. Upload the independent
-		# visible native ribbon once when a new frame is actually used.
-		if a.trail_texture==null:a.trail_texture=ImageTexture.create_from_image(contact.sweep_pigments)
-		else:a.trail_texture.update(contact.sweep_pigments)
+		a.trail_signature=contact.last_contact
+		# Immutable cached ribbon is safe to share between simultaneous
+		# followers. No per-actor upload on each identical native frame.
+		a.trail_texture=contact.contact_texture()
 func _attack(a:Actor,dt:float)->void:
 	var before:=a.attack_time
 	a.attack_time+=dt
@@ -260,9 +267,37 @@ func _attack(a:Actor,dt:float)->void:
 		a.target=null
 	else:
 		_pose(a,clip,frame,a.facing)
+func _warm_committed_contact()->void:
+	if not prewarm_enabled or not contact.cache_enabled or contact.contact_cache.size()>=ContactRig.CONTACT_CACHE_LIMIT:return
+	var best:Array=[]
+	var deadline:=INF
+	# Attack facing is already committed and remains unchanged until
+	# recovery. Select the earliest missing future exact frame across
+	# all eight knights; never predict arbitrary idle aim angles.
+	for a in actors:
+		if not a.alive() or not a.combat() or a.waiting or a.hit_stun>0. or a.attack_time<0.:continue
+		var next_frame:=maxi(4,floori(a.attack_time/CONTACT_TIME*14.)+1)
+		var left:bool=a.rig.look.left_arm==a.weapon and a.rig.look.right_arm!=a.weapon
+		var offhand:String=a.rig.look.right_arm if left else a.rig.look.left_arm
+		for frame in range(next_frame,10):
+			var remaining:=float(frame)*CONTACT_TIME/14.-a.attack_time
+			if remaining>=deadline or remaining>.16:break
+			var key:=contact.signature_for(a.weapon,offhand,left,frame,a.facing)
+			if contact.contact_cache.has(key):continue
+			best=[a.weapon,offhand,left,frame,a.facing];deadline=remaining
+			break
+	if best.is_empty():return
+	var started:=Time.get_ticks_usec()
+	contact.build(best[0],best[1],best[2],best[3],best[4])
+	contact.contact_texture()
+	prewarm_usec+=Time.get_ticks_usec()-started
+	prewarm_builds+=1
+
 func advance(dt:float)->void:
 	if not initialized:initialize()
 	if actors.is_empty():return
+	var started:=Time.get_ticks_usec()
+	var real_misses:=contact.cache_misses
 	var calm:bool=game.is_calm()
 	for a in actors:
 		if not a.alive():continue
@@ -306,6 +341,9 @@ func advance(dt:float)->void:
 				if a.pos.distance_to(game.player)>150.:rate=maxf(rate,120.)
 				_move(a,goal,dt,rate)
 		_pose(a,"Walk" if a.moving else "Idle",floori(a.walk_time)%8 if a.moving else 0,a.facing)
+	# Do not stack speculative generation behind a real cold contact or
+	# a costly routing/AI tick. One spare tick can warm one future frame.
+	if contact.cache_misses==real_misses and Time.get_ticks_usec()-started<PREWARM_BUDGET_USEC:_warm_committed_contact()
 func setup_camp(center:Vector2)->void:
 	var placed:Array[Vector2]=[game.player]
 	for a in actors:

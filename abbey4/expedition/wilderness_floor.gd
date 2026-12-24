@@ -187,18 +187,13 @@ func draw_floor_path(canvas)->void:
 	for tree:Dictionary in plan.trees:
 		if not view.has_point(tree.position): continue
 		var info:=WildernessArt.sun_shadow(int(tree.species),slot)
-		var at:Vector2=Vector2(tree.position)+Vector2(info.offset)
-		canvas.draw_texture_rect(info.texture,Rect2(at.snapped(Vector2(2,2)),info.size),false,Color(0,0,0,.32))
-		var r:float=tree.radius
-		canvas._shadow_disk(tree.position,Vector2(r*1.25,r*.65),.23,2)
-	# Low rocks cast shorter contact-connected penumbras in the same solar
-	# direction. Their dynamic player-light blockers are never sampled.
+		canvas._submit_solar_shadow(tree.position,["tree",tree.species],info)
+	# Low rocks contribute to the exact same opaque mask before filtering.
 	for rock:Vector3 in rocks:
 		if rock.z<=0.:continue
 		var p:=Vector2(rock.x,rock.y)
 		if not view.has_point(p):continue
-		for fraction:float in [.2,.55,.85]:
-			canvas._shadow_disk(p+solar*rock.z*fraction,Vector2(rock.z,rock.z*.55),.14,2)
+		canvas.submit_solar_rock(p,rock.z,solar)
 	# Chalk only at the actual collision clamp, on the ordinary world grid.
 	# Single cached native texture avoids per-frame thousands of tiny
 	# Canvas commands while preserving the precisely registered marks.

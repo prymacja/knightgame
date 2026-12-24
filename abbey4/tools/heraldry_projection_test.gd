@@ -75,7 +75,7 @@ func run()->void:
 			rig.look.surcoat=true
 			rig.look.right_arm="shield" if mirrored else "sword"
 			rig.look.left_arm="sword" if mirrored else "shield"
-			rig.j={"fore":Vector2.from_angle(heading*PI/4.),"right":Vector2.from_angle(heading*PI/4.+PI/2.)}
+			rig.j={"clip":"Guard","fore":Vector2.from_angle(heading*PI/4.),"right":Vector2.from_angle(heading*PI/4.+PI/2.)}
 			rig.mirror=mirrored
 			rig.stamps={}
 			rig.sheet.fill(Color.TRANSPARENT)

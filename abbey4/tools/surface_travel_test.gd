@@ -131,7 +131,7 @@ func _test()->void:
 	check(demo.run.minutes==stopped and demo.stage==world and demo.stage.player==at,"Camp keeps the stage, clock and position frozen")
 	var frame:Image=camp.render_native_frame(0.35)
 	check(camp.surface_pose_amount>=.999 and camp.rig.j.clip in ["Sit","SitDown"] and camp.rig.primary.is_empty() and camp.rig.secondary.is_empty() and camp.rig.torch_cores.is_empty(),"Actual field camp renderer settles seated with no held flame")
-	check(camp.NATIVE==Vector2i(176,99) and camp.KNIGHT_AT.x>camp.FIRE_AT.x and camp.KNIGHT_AT.y<camp.FIRE_AT.y and int(camp.rig.j.side)==camp.KNIGHT_HEADING*2 and camp.KNIGHT_HEADING==3 and camp.title_label.text.is_empty() and not camp.title_label.visible,"Field camp frames a wider native clearing, with knight northeast facing SW and no Field Camp title")
+	check(camp.NATIVE==Vector2i(176,99) and camp.KNIGHT_AT.x>camp.FIRE_AT.x and camp.KNIGHT_AT.y<camp.FIRE_AT.y and int(camp.rig.j.side)==camp.KNIGHT_HEADING*2 and camp.KNIGHT_HEADING==3 and camp.title_label.text.is_empty() and not camp.title_label.visible and not camp.menu.find_children("*","Label",true,false).any(func(label:Label):return label.visible and not label.text.is_empty()),"Field camp frames a wider native clearing with knight northeast facing SW and no title or flavor text")
 	var production:Image=camp.CAMP_GROUND.get_image()
 	var tinted:Image=camp.camp_ground_art(camp.minutes)
 	var origin:Vector2i=camp.camp_ground_origin()
@@ -172,6 +172,8 @@ func _test()->void:
 		frame.resize(frame.get_width()*4,frame.get_height()*4,Image.INTERPOLATE_NEAREST)
 		frame.save_png(OS.get_cmdline_user_args()[0].path_join("field-camp.png"))
 		if DisplayServer.get_name()!="headless":
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_png(OS.get_cmdline_user_args()[0].path_join("field-camp-menu.png"))
 			camp.menu.hide()
 			camp.title_label.hide()
 			await process_frame
@@ -243,7 +245,7 @@ func _test()->void:
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(OS.get_cmdline_user_args()[0].path_join("field-rest-dawn.png"))
 	var saved:Dictionary=demo.store.load_slot(1)
-	check(saved.minutes==3240. and saved.last_rest==3240. and saved.hp==100 and saved.stamina==100.,"Sleep advances to next 06:00, replenishes physiology and checkpoints")
+	check(saved.minutes==3360. and saved.last_rest==3360. and saved.hp==100 and saved.stamina==100.,"Sleep advances to next day 08:00, replenishes physiology and checkpoints")
 	check(demo.date_hud.visible and demo.date_hud.text=="Day 3   |   Wednesday, 23 February","Sunrise immediately updates calendar HUD")
 	check(saved.location=="world" and saved.map_position==at and demo.stage==world,"Camp save remains an exact overworld location")
 	_press(KEY_C)

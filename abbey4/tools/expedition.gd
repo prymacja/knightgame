@@ -266,7 +266,7 @@ func _test() -> void:
 	demo.stage.hp = 34
 	var before: float = demo.run.minutes
 	demo.sleep_until_dawn()
-	check(demo.stage.hp == 100 and demo.run.minutes > before and fmod(demo.run.minutes, 1440.) == Store.START_TIME, "sleep restores health and reaches dawn")
+	check(demo.stage.hp == 100 and demo.run.minutes == (floorf(before/1440.)+1.)*1440.+480., "sleep restores health and reaches 08:00 the following day")
 	demo._return_to_town()
 	check(demo.run.location == "town" and demo.buy_supply("fuel"), "town return and restock work")
 	demo._enter_floor(1, "camp")

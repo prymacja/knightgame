@@ -28,7 +28,45 @@ func _freeze(stage)->void:
 	stage.set_process(false)
 	stage.set_physics_process(false)
 
+# Exercise the exact production CanvasGroup shader in a native render target:
+# duplicate casters must be idempotent and only the edge is feathered.
+func _check_solar_union()->void:
+	var vp:=SubViewport.new()
+	vp.size=Vector2i(48,48)
+	vp.disable_3d=true
+	vp.render_target_update_mode=SubViewport.UPDATE_ALWAYS
+	root.add_child(vp)
+	var ground:=ColorRect.new()
+	ground.size=Vector2(48,48)
+	ground.color=Color(.8,.8,.8)
+	vp.add_child(ground)
+	var group:=CanvasGroup.new()
+	group.fit_margin=4.
+	group.clear_margin=4.
+	var shade:=ShaderMaterial.new()
+	shade.shader=preload("res://expedition/solar_shadow_union.gdshader")
+	group.material=shade
+	vp.add_child(group)
+	var mask:=Node2D.new()
+	group.add_child(mask)
+	var rid:=mask.get_canvas_item()
+	RenderingServer.canvas_item_add_rect(rid,Rect2(12,12,16,16),Color.WHITE)
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var once:=vp.get_texture().get_image()
+	RenderingServer.canvas_item_add_rect(rid,Rect2(12,12,16,16),Color.WHITE)
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var twice:=vp.get_texture().get_image()
+	var dark:=once.get_pixel(20,20).r
+	var bright:=once.get_pixel(8,8).r
+	var edge:=once.get_pixel(11,20).r
+	check(absf(dark-bright*.68)<.02 and once.get_data()==twice.get_data(),"Exact production union draws duplicate caster only once")
+	check(bright>edge and edge>dark and absf(once.get_pixel(9,20).r-bright)<.01,"Native one-texel feather shades only near the silhouette edge")
+	vp.queue_free()
+
 func test()->void:
+	if DisplayServer.get_name()!="headless":await _check_solar_union()
 	var layout_good:=true
 	var corridor_good:=true
 	for seed_value in [1,42,1337,-72,8192]:
@@ -60,6 +98,25 @@ func test()->void:
 		var shadow_image:Image=projected.texture.get_image()
 		shapes=shapes and shadow_image.get_used_rect().size.x*shadow_image.get_used_rect().size.y>15
 	check(paired,"Full original silhouettes and categorical material masks match at native pixel pitch")
+	var grounded:=true
+	for species in Trees.TREE_PATHS.size()+1:
+		var source:=Trees.tree(species)
+		var art:Image=source.image
+		var anchor:Vector2=source.anchor
+		for minute:float in [420.,720.,1020.]:
+			var cast:=Trees.sun_shadow(species,Trees.sun_slot(minute))
+			var projected:Image=cast.texture.get_image()
+			for x in art.get_width():
+				if art.get_pixel(x,int(anchor.y)).a<.5:continue
+				var sample:=Vector2i(Vector2(x-anchor.x,0.)-Vector2(cast.offset)*.5)
+				var occupied:=false
+				for dy in range(-1,2):
+					for dx in range(-1,2):
+						var at:=sample+Vector2i(dx,dy)
+						if Rect2i(Vector2i.ZERO,projected.get_size()).has_point(at):
+							occupied=occupied or projected.get_pixelv(at).a>.5
+				grounded=grounded and occupied
+	check(grounded,"Every tree species retains root contact at dawn, noon and dusk")
 	check(shapes,"All 11 silhouettes produce species-specific native sun shadows and multi-section trunk/canopy blockers")
 	var dawn:=Trees.sun_vector(Trees.sun_slot(420.))
 	var noon:=Trees.sun_vector(Trees.sun_slot(720.))

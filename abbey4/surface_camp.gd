@@ -202,10 +202,6 @@ func _build_menu() -> void:
 	var content:=VBoxContainer.new()
 	content.add_theme_constant_override("separation",9)
 	panel.add_child(content)
-	var heading:=Label.new()
-	heading.text="The fire is warm." if dungeon_stage!=null else "The road can wait."
-	heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	content.add_child(heading)
 	var buttons:=HBoxContainer.new()
 	buttons.add_theme_constant_override("separation",12)
 	content.add_child(buttons)
