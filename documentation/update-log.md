@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T16:53:37+01:00
+
+Reduced skeleton base health from 4.5 to 3.25 (-27.8%) in both modular expedition and legacy Dungeon Demo variants, retaining the existing depth multiplier, reanimation, art, shields, armor mitigation/wear, and attacks. Actual Floor 5 native sword-body hits with full-start weapon condition: bare and helmet skeleton 7 to 5, rare full-plate skeleton 13 to 9, small demon 4 and dragon 10 unchanged. Mace 5 to 4, spear 3 unchanged at this depth. Optional per-skeleton saved cap migrates old wounds proportionally once and preserves dead actors, gear and claims. Focused actual Floor 4-6/attack/save/spawn regression 62/62; existing skeleton expedition 70/70, fixed warrior 35/35, enemy tiers 131/131, floor persistence 49/49. Independent critic passed; no art or shadow changes.
+
+Affected paths: abbey4/enemy_kind.gd, abbey4/skeleton_enemy.gd, abbey4/expedition/floor.gd, abbey4/tools/skeleton_balance_test.gd and UID, documentation/enemies.md, documentation/dungeon-progression.md, documentation/update-log.md.
+
 ## 2026-12-24T16:52:36+01:00
 
 Optimized stationary surface-companion raw trail sampling only: reuse exact arc-length targets when the leader polyline, roster count and horse lead gap remain unchanged, while validity, mounted detour and pose checks still run every frame. Alternating full eight-member updates 507.80→128.24 ms (2,000 frames on foot) and 535.15→176.86 ms mounted. All 20 baseline A/B exact assertions, 14 target-cache regression checks, actual Surface Party 25/25 and Horse 70/70 passed. No moving speedup claimed, no visual or geometry changes, no larger batch-walk or background architecture implemented. Affected paths: abbey4/surface_party.gd, abbey4/tools/surface_party_target_cache_test.gd, documentation/world-travel-camp.md, documentation/update-log.md.
@@ -17,7 +23,6 @@ Affected paths: abbey4/tools/corpse_loot_test.gd.
 Separated Alert-floor bonfire ignition (Left Ctrl with a working equipped light) from resting (C near a lit hearth only when Calm). A lit hearth cannot block Ctrl loot or conceal a reachable loot preview. No threat warning on ignition, no unlocked anchor until clearance, and no new popup. Actual input, saved fire, no-light rejection, and co-located loot checks pass in the 55-check headless dungeon camp audit. Graphical 56-check initial ignition/camp audit passed; final integrated graphical check follows.
 
 Affected paths: abbey4/expedition/expedition.gd, abbey4/tools/dungeon_camp_test.gd, documentation/playable-demo.md, documentation/world-travel-camp.md.
-
 ## 2026-12-24T16:42:43+01:00
 
 Final integrated Godot import and lighting image gate passed: 18/18 decoded RGBA files, 16,588,800 pixels, zero differences against original e61a03a. Outdoor night 13/13 and real graphical combat latency 40/40; corrected the former recreation-based Equipment regression to require retained cells plus true authoritative armor wear and tooltip, then also passed the headless 40/40. Registered new audit script UIDs. Documented final verification and approval-only architectural candidates.

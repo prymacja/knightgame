@@ -9,6 +9,8 @@ const Kind=preload("res://enemy_kind.gd")
 const Cloth=preload("res://natural_cloth.gd")
 const REACHES={"sword":48.,"spear":76.,"mace":43.,"battle_axe":46.}
 const DAMAGE={"sword":16.,"spear":17.,"mace":18.,"battle_axe":16.}
+# Before the health rebalance, every saved skeleton was based on 4.5 HP.
+const PRE_BALANCE_HP:=4.5
 const JEWELS=["ring_gold_ruby","pendant_gold_emerald","ring_silver_diamond","pendant_silver_amethyst","ring_gold_diamond"]
 
 static func roll(seed_value:int,depth:int)->Dictionary:
@@ -52,6 +54,17 @@ static func setup(d,seed_value:int,depth:int)->void:
 	d.skeleton_rig=null
 	d.skeleton_body=null
 	d.strike=Vector2.from_angle(float(posmod(hash(seed_value),8))*TAU/8.)
+
+# Optional per-record cap distinguishes prior saves from the new balance
+# without changing floor generation, IDs, or the save format. Preserve
+# wounds proportionally, so an old near-dead skeleton is never healed.
+static func restored_health(saved:Dictionary,current_max:float,source_scale:float)->float:
+	var amount:=float(saved.get("hp",current_max))
+	if not saved.has("hp"):return current_max
+	var prior:=float(saved.get("skeleton_max_hp",PRE_BALANCE_HP*source_scale))
+	if not is_finite(prior) or prior<=0.:prior=current_max
+	if prior!=current_max:amount*=current_max/prior
+	return clampf(amount,0.,current_max)
 
 static func modular(d)->bool:
 	return d.creature=="skeleton" and not d.skeleton_data.is_empty()

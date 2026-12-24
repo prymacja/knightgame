@@ -806,6 +806,8 @@ func _spawn() -> void:
 		for key: String in ENEMY_STATE:
 			if record.has(key):
 				foe.set(key, record[key])
+		if foe.creature=="skeleton":
+			foe.hp=Skeletons.restored_health(record,foe.max_hp,float(source.get("hp_scale",1.)))
 		if foe.creature=="bandit" and record.has("bandit_data"):foe.bandit_data.merge(record.bandit_data.duplicate(true),true)
 		if Skeletons.modular(foe) and record.has("skeleton_data"):foe.skeleton_data.merge(record.skeleton_data.duplicate(true),true)
 		BurnStatus.restore(foe,record.get("burn_remaining",0.),record.get("burn_tick",1.))
@@ -1342,6 +1344,7 @@ func snapshot() -> void:
 		for key: String in ENEMY_STATE:
 			status[key] = foe.get(key)
 		if foe.creature=="bandit":status.bandit_data=foe.bandit_data.duplicate(true)
+		if foe.creature=="skeleton":status.skeleton_max_hp=foe.max_hp
 		if Skeletons.modular(foe):status.skeleton_data=foe.skeleton_data.duplicate(true)
 		status.burn_remaining=foe.burn_remaining
 		status.burn_tick=foe.burn_tick
