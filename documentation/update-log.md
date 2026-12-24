@@ -2,6 +2,10 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T14:34:07+01:00
+
+Added native eight-heading seated heel-sit poses for female and elderly rigs with both folded legs and hands resting across the lap. Elder retains characteristic hunched shoulders while cane is not visible; female dress/apron/nun headwear and hair respect rest joints and rear arms stay occluded behind the dress. Updated Studio motion selector expectations and expanded directional garment/headwear audits. The new civilian sitting test passes 10 headless and 12 Intel graphical checks, including 48 connected/material-aligned pose variations and eight unique headings per body; final actual Studio views reviewed. Affected paths: abbey4/female_studio_rig.gd, elderly_studio_rig.gd, tools/civilian_sitting_test.gd, tools/female*_test.gd, tools/elderly_studio_test.gd, documentation/asset-pipeline.md.
+
 ## 2026-12-24T14:32:27+01:00
 
 Trimmed one native texel from the female dress's upper-back edge in north-east (screen-left) and north-west (screen-right) views, with the original skirt, hair, head and sleeve silhouettes and all six other headings retained. Exact source-edge tests cover 96 composed idle/walk frames, and actual Intel Compatibility Studio captures for both headings and both motions were reviewed (12 checks, 0 failures). Affected paths: abbey4/female_studio_rig.gd, abbey4/tools/female_back_trim_test.gd and UID, documentation/asset-pipeline.md.

@@ -2,7 +2,7 @@ extends "res://iron_rig.gd"
 
 ## Studio-only female body/dress. Same native texel pitch and foot anchor as
 ## the male IronRig; intentionally no armor, combat, or inventory integration.
-const MOTIONS := {"Idle":4,"Walk":8,"Pray":1}
+const MOTIONS := {"Idle":4,"Walk":8,"Pray":1,"Sit":1}
 const LongHair = preload("res://long_hair_art.gd")
 const GarmentArt = preload("res://garment_art.gd")
 const NaturalCloth = preload("res://natural_cloth.gd")
@@ -113,11 +113,34 @@ func render(clip:String,frame:int,heading:int,_clock:float=0.,_aim:=Vector2.ZERO
 	relief.fill(Color.TRANSPARENT)
 	if clip=="Pray":
 		dress(rest_joints(clip,frame,heading*2))
+	elif clip=="Sit":
+		dress(lap_joints(frame,heading*2))
 	else:
 		pose(clip,frame,heading*2)
 	art.update(pixels)
 	spec.update(relief)
 	return true
+
+# Relaxed heel-sit uses two folded legs, rather than the male's planted
+# support hand and extended leg. Retain the native kneeling ground points
+# while lowering the weight and resting both hands together on the lap.
+func lap_joints(frame:int,heading:int)->Dictionary:
+	var pose:=rest_joints("Pray",frame,heading)
+	pose.clip="Sit"
+	pose.seated=true
+	for key in ["hip","torso","neck"]: pose[key]=Vector2(pose[key])+Vector2.DOWN*1.5
+	var t:=Vector2(pose.torso)+Vector2.DOWN
+	var fore:=Vector2(pose.fore)
+	var r:=Vector2(pose.right)
+	var gf:=fore*Vector2(1.,.51)
+	var gr:=r*Vector2(1.,.51)
+	pose.palms=t+Vector2.DOWN*8.6+gf*3.1
+	for side:int in [-1,1]:
+		var shoulder:=t+Vector2(r.x*3.65-fore.x*1.35,r.y*1.16)*side
+		var elbow:=t+gr*side*4.4+gf*.8+Vector2.DOWN*5.2
+		var wrist:=Vector2(pose.palms)+gr*side*1.15
+		pose.rest_arms[side]={"shoulder":shoulder,"elbow":elbow,"wrist":wrist}
+	return pose
 
 func dot(at:Vector2,c:Color,mat:=CLOTH_MAT)->void:
 	var q:=ANCHOR+Vector2i(at.round())
@@ -352,7 +375,12 @@ func dress_arm(side:int,torso:Vector2,fore:Vector2,right:Vector2,resting:bool,fa
 	var elbow:Vector2
 	var wrist:Vector2
 	var cardinal:=absf(fore.x)<.01
-	if cardinal:
+	if resting and j.seated:
+		var arm_data:Dictionary=j.rest_arms[side]
+		shoulder=Vector2(arm_data.shoulder)
+		elbow=Vector2(arm_data.elbow)
+		wrist=Vector2(arm_data.wrist)
+	elif cardinal:
 		# N/S directly face a plane: solve both limbs in an exactly paired
 		# local coordinate system, independent of the near/far draw order.
 		var screen_side:=signf(right.x)*float(side)
@@ -397,6 +425,13 @@ func dress_arm(side:int,torso:Vector2,fore:Vector2,right:Vector2,resting:bool,fa
 func palms(fore:Vector2)->void:
 	var p:Vector2=j.palms
 	var skin:=skin_ramp()
+	if j.seated:
+		var gr:=Vector2(j.right)*Vector2(1.,.51)
+		for side:int in [-int(j.near),int(j.near)]:
+			var wrist:=Vector2(j.rest_arms[side].wrist)
+			segment(wrist,p-gr*side*.8,.82,skin,side!=j.near,SKIN_MAT)
+		dot(p+Vector2.LEFT*.55,skin[3],SKIN_MAT)
+		return
 	# Two ungloved joined hands rise in front of her while praying.
 	for side:int in [-1,1]:
 		var wrist:Vector2=j.rest_arms[side].wrist
@@ -444,7 +479,9 @@ func paint_medieval_dress(torso:Vector2,neck:Vector2,fore:Vector2,right:Vector2,
 	draw_shoes(not resting,fore,right,float(j.gait))
 	# Both N/S arms are the same depth and must not occlude one another or
 	# be clipped under only one edge of the bodice.
-	if not cardinal: dress_arm(far,torso,fore,right,resting,true)
+	var seated_rear:bool=resting and bool(j.seated) and rear
+	if not cardinal or seated_rear: dress_arm(far,torso,fore,right,resting,true)
+	if seated_rear: dress_arm(near_side,torso,fore,right,resting,false)
 	if resting and rear: palms(fore)
 	if resting: kneeling_skirt(torso,fore,right)
 	else: standing_skirt(torso,fore,float(j.gait))
@@ -453,8 +490,8 @@ func paint_medieval_dress(torso:Vector2,neck:Vector2,fore:Vector2,right:Vector2,
 	bodice(torso,Vector2.UP if rear else fore)
 	if look.get("apron",false):
 		paint_apron(torso,fore,resting)
-	if cardinal: dress_arm(far,torso,fore,right,resting,true)
-	dress_arm(near_side,torso,fore,right,resting,false)
+	if cardinal and not seated_rear: dress_arm(far,torso,fore,right,resting,true)
+	if not seated_rear: dress_arm(near_side,torso,fore,right,resting,false)
 	# Her walking arms swing beside/behind the frontal apron plane. Keep
 	# the exact garment-solved pixels over the projected walking sleeve;
 	# only joined praying hands and foreground drape occlude the bib.

@@ -3,7 +3,7 @@ extends RefCounted
 # A detached Studio-only native pixel rig. Anatomical sides never swap when
 # changing camera heading; the right hand always supports the wooden cane.
 const ANCHOR:=Vector2i(72,90)
-const MOTIONS:={"Walk":8,"Idle":4}
+const MOTIONS:={"Walk":8,"Idle":4,"Sit":1}
 const LongHair=preload("res://long_hair_art.gd")
 const CynocephalusArt=preload("res://cynocephalus_art.gd")
 const MALE_HAIRSTYLES:={"thinning":"Thinning","bald":"Bald","short":"Bowl cut","tonsure":"Tonsure"}
@@ -150,6 +150,11 @@ func render(clip:String,frame:int,heading:int,_clock:float=0.,_aim:=Vector2.ZERO
 	var right:=Vector2(-fore.y,fore.x)
 	var f:=fore*Vector2(1.,.51)
 	var r:=right*Vector2(1.,.51)
+	if clip=="Sit":
+		paint_sitting(fore,right,f,r)
+		art.update(pixels)
+		spec.update(relief)
+		return true
 	var walk:=clip=="Walk"
 	var phase:=float(frame)*TAU/8.
 	var gait:=sin(phase) if walk else 0.
@@ -279,3 +284,80 @@ func arm(side:int,shoulder:Vector2,hip:Vector2,f:Vector2,r:Vector2,grip:Vector2,
 		segment(start,elbow,1.65,cloth,FABRIC,far)
 		segment(elbow,hand,1.28,cloth,FABRIC,far)
 		segment(hand,hand+Vector2.DOWN*.75,.87,skin,FLESH,far)
+
+# Heel-sitting posture. Knees reach forward and both lower legs tuck under
+# the coat. The cane is left aside, with both hands resting on this lowered
+# lap; the upper spine retains the elderly body's distinctive forward stoop.
+func paint_sitting(fore:Vector2,right:Vector2,f:Vector2,r:Vector2)->void:
+	var hip:=Vector2(0,-3.3)-f*2.7
+	var shoulder:=hip+Vector2.UP*8.6+f*3.0
+	var neck:=shoulder+Vector2.UP*2.+f*2.7
+	var head:=neck+Vector2.UP*2.+f*1.2
+	var near:=1 if right.y>=0. else -1
+	var cloth:=ramp(look.cloth)
+	var under:=ramp(Color("675344"))
+	var skin:=ramp(SKIN[clampi(int(look.skin),0,2)])
+	var center:=hip+f*4.5
+	center.y-=1.5
+	var limbs:Dictionary={}
+	joints={"clip":"Sit","hip":hip,"head":head,"facing":fore,"right":right,"gait":0.,"cane_planted":false,"lap":center}
+	for side:int in [-near,near]:
+		var knee:=f*4.4+r*side*4.2+Vector2(0,-.8)
+		var ankle:=-f*5.2+r*side*2.6+Vector2.UP*.8
+		var toe:=-f*7.8+r*side*2.6
+		joints["foot_%d"%side]=toe
+		joints["ground_%d"%side]=toe
+		joints["planted_%d"%side]=true
+		segment(hip+r*side*1.6,knee,1.8,under,FABRIC,side!=near)
+		segment(knee,ankle,1.55,under,FABRIC,side!=near)
+		segment(ankle,toe,1.35,BOOTS,LEATHER,side!=near)
+		var start:=shoulder+r*side*3.0
+		var elbow:=shoulder+r*side*4.1+f*.9+Vector2.DOWN*4.9
+		var wrist:=center+r*side*1.1
+		limbs[side]={"start":start,"elbow":elbow,"wrist":wrist}
+	# The heavy lower coat settles over both thighs and the heel tuck. The
+	# shape is painted directly from those ground anchors, not scaled art.
+	var points:=PackedVector2Array([hip+Vector2(-3.5,-2.),hip+Vector2(3.5,-2.)])
+	for side:int in [-1,1]:
+		points.append(f*5.8+r*side*5.3+Vector2.DOWN*1.1)
+		points.append(-f*5.4+r*side*3.2+Vector2.DOWN*.7)
+	var polygon:=Geometry2D.convex_hull(points)
+	for y in range(roundi(hip.y)-2,5):
+		for x in range(-13,14):
+			var q:=Vector2(x,y)
+			if not Geometry2D.is_point_in_polygon(q,polygon): continue
+			var tone_index:=2+int(x<0)-int(x>2)-int(y>0)
+			if posmod(x+floori(y*.5),5)==0: tone_index-=1
+			dot(q,cloth[clampi(tone_index,0,4)])
+	var rear:=fore.y<-.4
+	var hair_style:=str(look.get("hairstyle","thinning"))
+	var long_style:=not CynocephalusArt.active(look) and LongHair.STYLES.has(hair_style)
+	var front_top:=shoulder+f*1.75
+	var front_bottom:=hip+f*1.35
+	if long_style and rear:
+		LongHair.front_drape(pixels,relief,ANCHOR,(head+Vector2.DOWN).round(),fore,hair_style,look.hair_color,0.,front_top,front_bottom)
+	if not rear: seated_arm(limbs[-near],cloth,true)
+	else:
+		seated_arm(limbs[-near],cloth,true)
+		seated_arm(limbs[near],cloth,false)
+		seated_hands(limbs,center,r,near,skin)
+	segment(hip,shoulder,4.,cloth,FABRIC,false,.90)
+	segment(shoulder,neck,2.1,cloth,FABRIC,false,.66)
+	segment(neck,head,1.7,skin,FLESH,false,.8)
+	var belt_center:=hip+Vector2.UP*1.
+	for x in range(-3,4):dot(belt_center+Vector2(x,0),BOOTS[2 if x<0 else 1],LEATHER)
+	if not rear:
+		dot(belt_center+f,WOOD[2],LEATHER)
+		seated_arm(limbs[near],cloth,false)
+		if long_style: paint_braids_over_sleeves((head+Vector2.DOWN).round(),fore,hair_style,look.hair_color,0.,front_top,front_bottom)
+		seated_hands(limbs,center,r,near,skin)
+	head_plate(head,fore,skin)
+
+func seated_arm(a:Dictionary,cloth:Array,far:bool)->void:
+	segment(a.start,a.elbow,1.65,cloth,FABRIC,far)
+	segment(a.elbow,a.wrist,1.28,cloth,FABRIC,far)
+
+func seated_hands(limbs:Dictionary,center:Vector2,r:Vector2,near:int,skin:Array)->void:
+	for side:int in [-near,near]:
+		segment(Vector2(limbs[side].wrist),center-r*side*.8,.92,skin,FLESH,side!=near)
+	dot(center+Vector2.LEFT*.55,skin[3],FLESH)

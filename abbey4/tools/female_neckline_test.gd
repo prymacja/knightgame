@@ -73,7 +73,7 @@ func run()->void:
 				r.relief.fill(Color.TRANSPARENT)
 				r.bodice(torso,forward)
 				habit_closed=habit_closed and mat_eq(material_at(r,torso+Vector2(cx,0)),Female.CLOTH_MAT)
-	check(count==104 and native,"All 104 female Idle/Walk/Pray directional frames retain binary native art/material coverage")
+	check(count==112 and native,"All 112 female Idle/Walk/Pray/Sit directional frames retain binary native art/material coverage")
 	check(opening and actual_opening,"Ordinary front/profile neckline exposes real skin from the throat to upper chest, including actual frontal frames")
 	check(border,"Single uninterrupted dress-pigment row closes each front neckline beneath exposed skin")
 	check(modest_rear,"North and rear diagonals preserve a modest exposed nape rather than a lowered rear chest opening")

@@ -82,7 +82,7 @@ func run()->void:
 				var torso:=torso_at(r)
 				var fore:=Vector2(r.j.fore)
 				var right:=Vector2(r.j.right)
-				var resting:bool=clip=="Pray"
+				var resting:bool=clip in ["Pray","Sit"]
 				var profile:bool=absf(fore.x)>.95
 				var rear:bool=fore.y<-.4
 				var apron:=mask(r,Female.APRON_MAT)
@@ -175,7 +175,7 @@ func run()->void:
 					r.look.merge({"garment":"medieval_dress","apron":true,"hood":"","veil":false,"hair":true,"hairstyle":"waist"},true)
 					r.render(clip,fr,heading)
 					frame_box(r,area,sheet,Vector2i(heading*36,fr*45))
-				elif resting:
+				elif clip=="Pray":
 					r.look.merge({"garment":"medieval_dress","apron":true,"hood":"","veil":false,"hair":true,"hairstyle":"waist"},true)
 					r.render(clip,fr,heading)
 					frame_box(r,area,sheet,Vector2i(heading*36,8*45))
@@ -183,12 +183,12 @@ func run()->void:
 			r.look.merge({"garment":"nun_habit_black","apron":true,"hood":"hood_up" if i<2 else "hood_down" if i==3 else "","veil":i in [1,2],"hood_color":Color("292824"),"veil_color":Color("393735"),"hair":true},true)
 			r.render("Walk",2,heading)
 			frame_box(r,area,hood_sheet,Vector2i(heading*36,i*45))
-	check(count==104 and valid,"All 104 directional motion frames and their hair/headwear variants retain binary native art/material coverage")
+	check(count==112 and valid,"All 112 directional motion frames and their hair/headwear variants retain binary native art/material coverage")
 	check(apron_frames>200 and all_apron,"Every front/diagonal standing or walking apron row is connected with no missing lower pixels")
 	check(side_bulge and straps,"E/W bib touches actual projected bust contour while upper apron remains no more than two one-pixel straps")
-	check(hair_frames==624 and back_hair,"All six styles stay behind front/profile torso and arms in every motion frame")
+	check(hair_frames==672 and back_hair,"All six styles stay behind front/profile torso and arms in every motion frame")
 	print("Headwear checks: shoulder=",hood_cover," slim=",slim," hidden_hair=",hidden_hair)
-	check(hood_frames==416 and hood_cover and slim and hidden_hair,"Slim cowl/veil cover moving upper shoulders, hide all long hair and preserve 11/13-pixel maximum widths")
+	check(hood_frames==448 and hood_cover and slim and hidden_hair,"Slim cowl/veil cover moving upper shoulders, hide all long hair and preserve 11/13-pixel maximum widths")
 	check(edge_cross,"E/W nun pendant is exactly a one-pixel forward strip at each visible pendant row")
 	for pair in [[sheet,"female-refinement-apron-contact.png"],[hood_sheet,"female-refinement-cowl-contact.png"]]:
 		var img:Image=pair[0]
