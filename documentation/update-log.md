@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T02:04:27+01:00
+
+Correct the obsolete continuous-aim test assertion after the atlas allocation optimization: verify reuse and ownership of the exact one-frame aim page, matching ink/material dimensions and actual byte/page bounds throughout the angle sweep, not its former fixed 256x256 height. No runtime cache behavior changed. Continuous aim 12,936 checks and shared-cache pressure 28,201 checks passed locally.
+
+Affected paths: abbey4/tools/continuous_aim_test.gd, documentation/update-log.md.
+
 ## 2026-12-24T02:01:15+01:00
 
 Close residual light gaps without enlarging the tree shadow into a convex blob: within each real basal root column, fill the native vertical span between the bottom of the opaque source root and the first texel of its existing shifted shadow. Limit the search to the measured local root region and stitch only one-column slits enclosed by real links. All shade stays in the same feathered mask union; the original cast and directional sun are unchanged. Replace the conspicuous sinusoid-thresholded forest grass circles and randomly swapped full-brightness pixels with a smooth, seeded domain-warped blend of subdued meadow and forest pigments, at the same native pixel pitch. Plains, road and camp ground are unchanged. Independent regression probes verify source-to-cast gaps rather than merely testing the already-generated mask: 1,924 gap cells across seven directions, 838/838 actual exposed ground samples shaded and all four willow gap probes shaded in the production renderer.

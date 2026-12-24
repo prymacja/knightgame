@@ -13,6 +13,26 @@ class NativeAudit extends "res://wardrobe.gd":
 
 var checks:=0
 var failures:=0
+var aimed_page:RefCounted
+var aimed_bounded:=true
+var aimed_peak_bytes:=0
+
+# The recycled exact-angle page may grow to fit a larger weapon pose,
+# but it must never retain another angle or enter either shared bank.
+# Small initial atlas pages are intentional; do not require old 256x256 allocation.
+func audit_aimed_cache(r:Rig)->void:
+	var page=r.aimed_part
+	if page==null:return
+	if aimed_page==null:aimed_page=page
+	var size:Vector2i=page.ink.get_size()
+	aimed_peak_bytes=maxi(aimed_peak_bytes,page.byte_size())
+	aimed_bounded=aimed_bounded and is_same(page,aimed_page) and page.frames.size()==1 and not page.shared and size.x==256 and size.y<=256 and page.map.get_size()==size and page.byte_size()<=256*256*8
+	var alias_count:=r.sheets.size()+r.alternate_sheets.size()
+	aimed_bounded=aimed_bounded and alias_count<=48 and Rig.shared_pages.size()<=Rig.SHARED_PAGE_LIMIT and Rig.shared_bytes<=Rig.SHARED_BYTE_LIMIT
+	for bank in [r.sheets,r.alternate_sheets]:
+		for cached in bank.values():
+			if is_same(page,cached):aimed_bounded=false
+
 func check(ok:bool,what:String)->void:
 	checks+=1
 	if not ok:
@@ -50,6 +70,7 @@ func run()->void:
 					for variant in ["Jab","AirJab"]:
 						for f in range(14):
 							r.render(variant,f,heading,.12,aim)
+							audit_aimed_cache(r)
 							check(absf(r.strike_tip.distance_to(r.strike_grip)-length)<.01,"Weapon changed length across continuous aim")
 							if f>=4 and f<=12:
 								check(axis_world(r).dot(aim)>.999999,"Active weapon aim snapped to an eight-way heading")
@@ -60,6 +81,7 @@ func run()->void:
 								check(r.spark.get_used_rect().size==Vector2i.ZERO,"Reoriented idle carry left a live stab mask")
 								var rest_direction:=axis_world(r)
 								r.render(variant,13,heading,.12,aim,.5)
+								audit_aimed_cache(r)
 								var settle_axis:=axis_world(r)
 								check(absf(wrapf(settle_axis.angle()-rest_direction.angle(),-PI,PI))<=absf(wrapf(aim.angle()-rest_direction.angle(),-PI,PI))*.51+.001 and r.spark.get_used_rect().size==Vector2i.ZERO,"Final fractional settle failed contact-free interpolation")
 							if variant=="Jab" and f==9:
@@ -77,7 +99,8 @@ func run()->void:
 									proof.blend_rect(r.spark,rect,dest)
 									proof.blit_rect_mask(r.pixels,r.pixels,rect,dest)
 	check(r.clipped==0,"Continuous angle raster escaped native canvas")
-	check(r.aimed_part.frames.size()==1 and r.aimed_part.ink.get_height()==256 and r.sheets.size()<=48,"Arbitrary aim caused unbounded sprite cache growth")
+	check(aimed_page!=null and aimed_bounded,"Arbitrary aim caused unbounded sprite cache growth")
+	print("Recycled private aim page peak bytes: ",aimed_peak_bytes,"; shared cache: ",Rig.part_cache_metrics())
 	# The east-facing left-hand heater has a true metal rim on its
 	# torso-side edge, not a crest field or torso pixels.
 	r.look.right_arm="sword"
