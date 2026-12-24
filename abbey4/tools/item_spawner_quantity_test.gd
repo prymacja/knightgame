@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Store = preload("res://expedition/run_store.gd")
+const Gear = preload("res://equipment_data.gd")
 var checks := 0
 var failures := 0
 
@@ -81,11 +82,14 @@ func run() -> void:
 	demo.seed_text = "42"
 	demo._start_run()
 	await frames()
+	demo.inventory.add_gear_copy("mace",2)
+	check(not demo.can_spawn_item("mace",1), "An existing physical spare keeps its unique spawner entry disabled")
 	demo.pause_stage()
 	demo._open_settings(true)
 	var tuning = flow.tuning
 	tuning.open_item_spawner()
 	await frames()
+	await capture("spawner")
 	var gold_before: int = demo.inventory.gold
 	var gold_cell: Button = tuning.spawn_cells.gold
 	ctrl(true)
@@ -105,23 +109,42 @@ func run() -> void:
 	await frames()
 	ctrl(false)
 	check(demo.inventory.material_count("amber") == amber_before + 10, "Ctrl-click grants ten material units in one spawner click")
-	var swords_before: int = demo.inventory.gear_copy_count("sword")
-	var sword_cell: Button = tuning.spawn_cells.sword
-	spawner_scroll = sword_cell.get_parent().get_parent()
-	spawner_scroll.ensure_control_visible(sword_cell)
+	var axes_before: int = demo.inventory.gear_copy_count("halberd")
+	var halberd_cell: Button = tuning.spawn_cells.halberd
+	spawner_scroll = halberd_cell.get_parent().get_parent()
+	spawner_scroll.ensure_control_visible(halberd_cell)
 	await frames()
 	ctrl(true)
 	await process_frame
-	click(point(sword_cell))
+	click(point(halberd_cell))
 	await frames()
 	ctrl(false)
-	check(demo.inventory.gear_copy_count("sword") == swords_before + 10, "Ctrl-click grants ten physical copies of unique gear")
+	check(demo.inventory.gear_copy_count("halberd") == axes_before + 1 and halberd_cell.disabled, "Ctrl-click adds one unique item and then disables its spawner cell")
+	check(not demo.spawn_item("halberd", 10) and not demo.spawn_item("halberd", 1), "Direct spawner rejects bulk and duplicate grants for unique gear")
 	var gold_scroll: ScrollContainer = gold_cell.get_parent().get_parent()
 	gold_scroll.ensure_control_visible(gold_cell)
 	await frames()
 	click(point(gold_cell))
 	await frames()
 	check(demo.inventory.gold == gold_before + 11, "Unmodified click retains the single-unit grant")
+	demo.inventory.gold = Gear.MAX_STACK-5
+	ctrl(true)
+	await process_frame
+	check(gold_cell.disabled, "Ctrl greys out a stack that cannot fit all ten units")
+	ctrl(false)
+	check(not gold_cell.disabled, "Releasing Ctrl restores the available single-unit grant")
+	demo.inventory.gold = Gear.MAX_STACK
+	tuning._update_spawn_cells()
+	check(gold_cell.disabled and gold_cell.modulate.is_equal_approx(Color("777777")), "A capped Gold stack greys out its spawner cell")
+	demo.inventory.materials["amber"] = Gear.MAX_STACK
+	demo.inventory.sync_materials()
+	tuning._update_spawn_cells()
+	check(amber_cell.disabled and amber_cell.modulate.is_equal_approx(Color("777777")), "A capped material stack greys out its spawner cell")
+	await capture("spawner_limited")
+	demo.inventory.gold = gold_before + 11
+	demo.inventory.materials["amber"] = amber_before + 10
+	demo.inventory.sync_materials()
+	tuning._update_spawn_cells()
 	tuning.hide()
 	flow.equipment.open(demo.inventory, false, demo.supplies(), {"counts":demo.supplies,"surface_discard":demo.discard_surface_inventory_item})
 	await frames()
@@ -148,20 +171,20 @@ func run() -> void:
 		check(is_equal_approx(five_digit_right, slot_right) and is_equal_approx(six_digit_right, slot_right), "Gold amount right edge aligns with the last accessory slot")
 		check(six_digit_width > five_digit_width, "Longer gold amounts expand left from the fixed right edge")
 		await capture("equipment")
-		var sword_copy: Control
+		var halberd_copy: Control
 		for cell in panel.grid_cells:
-			if cell.item_id.begins_with("reserve:sword:"):
-				sword_copy = cell
+			if cell.item_id == "halberd":
+				halberd_copy = cell
 				break
-		var before_swords: int = demo.inventory.gear_copy_count("sword")
-		if is_instance_valid(sword_copy):
-			var backpack: ScrollContainer = sword_copy.get_parent().get_parent()
-			backpack.ensure_control_visible(sword_copy)
+		var before_halberds: int = demo.inventory.gear_copy_count("halberd")
+		if is_instance_valid(halberd_copy):
+			var backpack: ScrollContainer = halberd_copy.get_parent().get_parent()
+			backpack.ensure_control_visible(halberd_copy)
 			await frames()
 			var outside := Vector2(panel.window.get_global_rect().end.x + 18.0, panel.window.get_global_rect().get_center().y)
-			drag_out(sword_copy, outside)
+			drag_out(halberd_copy, outside)
 			await frames()
-		check(before_swords > 0 and demo.inventory.gear_copy_count("sword") == before_swords - 1, "Dragging gear outside Equipment on Town Map deletes that physical copy")
+		check(before_halberds==1 and demo.inventory.gear_copy_count("halberd")==0, "Dragging a unique item outside Equipment on Town Map deletes it")
 	panel.hide()
 	for pair in [["world", "amber"], ["village", "bandage"]]:
 		demo.resume_stage()

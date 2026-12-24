@@ -474,10 +474,14 @@ func _reset_controls()->void:
 func _notification(what:int)->void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		spawner_ctrl_down = false
+		if is_instance_valid(item_spawner_page) and item_spawner_page.visible:
+			_update_spawn_cells()
 
 func _input(event:InputEvent)->void:
 	if event is InputEventKey and event.physical_keycode == KEY_CTRL:
 		spawner_ctrl_down = event.pressed
+		if is_instance_valid(item_spawner_page) and item_spawner_page.visible:
+			_update_spawn_cells()
 	if not binding_release.is_empty() and not event.is_pressed() and Bindings.collides(Bindings.token(event),binding_release):
 		binding_release=[]
 		get_viewport().set_input_as_handled()
@@ -632,15 +636,19 @@ func _spawn_host_available() -> bool:
 	return is_instance_valid(studio_host) and studio_host.has_method("spawn_item") and not studio_host.run.is_empty() and studio_host.run.hp>0
 
 func _update_spawn_cells() -> void:
-	spawn_art.configure(studio_host.inventory.appearance if _spawn_host_available() else {})
+	var host_available:=_spawn_host_available()
+	spawn_art.configure(studio_host.inventory.appearance if host_available else {})
 	for id:String in spawn_cells:
 		var cell:Button=spawn_cells[id]
 		cell.icon=spawn_art.icon(id)
-		cell.disabled=not _spawn_host_available()
+		var quantity:=10 if spawner_ctrl_down and (id=="gold" or Gear.stackable(id)) else 1
+		cell.disabled=not host_available or not studio_host.can_spawn_item(id,quantity)
+		cell.modulate=Color("777777") if cell.disabled else Color.WHITE
 
 func _grant_spawn_choice(id:String) -> void:
 	if not _spawn_host_available(): return
-	studio_host.spawn_item(id,10 if spawner_ctrl_down else 1)
+	var quantity:=10 if spawner_ctrl_down and (id=="gold" or Gear.stackable(id)) else 1
+	studio_host.spawn_item(id,quantity)
 	_update_spawn_cells()
 
 func open_item_spawner() -> void:

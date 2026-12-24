@@ -140,10 +140,11 @@ func run()->void:
 	tuning.open_item_spawner()
 	await process_frame
 	await process_frame
-	check(tuning.item_spawner_page.visible and not tuning.tabs.visible and tuning.spawn_cells.size()==Gear.registered_ids().size(),"Visual spawner contains clickable sprites for all active IDs")
+	check(tuning.item_spawner_page.visible and not tuning.tabs.visible and tuning.spawn_cells.size()==Gear.spawn_ids().size(),"Visual spawner contains clickable sprites for every active item and Gold")
 	check(not tuning.spawn_cells.has("copper_ring") and not tuning.spawn_cells.has("greatsword") and not demo.spawn_item("copper_ring") and not demo.spawn_item("greatsword"),"Retired items are not newly wired or spawned")
 	var granted:=true
 	var visual:=true
+	var gold_before:int=demo.inventory.gold
 	for id in tuning.spawn_cells:
 		var cell:Button=tuning.spawn_cells[id]
 		visual=visual and cell.icon!=null and cell.text.is_empty() and cell.expand_icon and cell.texture_filter==CanvasItem.TEXTURE_FILTER_NEAREST
@@ -152,7 +153,13 @@ func run()->void:
 		scroller.ensure_control_visible(cell)
 		await process_frame
 		var where:=point(cell)
-		if Gear.stackable(id):
+		if id=="gold":
+			for click in 3:
+				motion(where)
+				mouse(where,true)
+				mouse(where,false)
+			granted=granted and demo.inventory.gold==gold_before+3
+		elif Gear.stackable(id):
 			for click in 3:
 				motion(where)
 				mouse(where,true)
@@ -168,7 +175,7 @@ func run()->void:
 			granted=granted and demo.inventory.owns(id) and count_owned(demo.inventory,id)==1 and cell.disabled
 	check(visual,"Grid uses real large nearest-filtered item sprites and no text picker")
 	check(granted,"Clicking every real icon grants exact one-at-a-time stacks and never clones unique gear")
-	check(not demo.spawn_item("sword",1) and not demo.spawn_item("not_an_item",1) and not demo.spawn_item("ruby",-4) and not demo.spawn_item("ruby",10000),"Direct spawner validates catalog, duplicate, negative and excessive quantities")
+	check(not demo.spawn_item("sword",1) and not demo.spawn_item("halberd",10) and not demo.spawn_item("not_an_item",1) and not demo.spawn_item("ruby",-4) and not demo.spawn_item("ruby",10000),"Direct spawner rejects duplicates, non-stack bulk, invalid catalog and out-of-range quantities")
 	tuning.hide()
 	flow.equipment.open(demo.inventory,false,demo.supplies())
 	await process_frame

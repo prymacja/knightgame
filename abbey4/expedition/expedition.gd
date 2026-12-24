@@ -761,26 +761,37 @@ func buy_supply(item: String) -> bool:
 	return true
 
 # Admin Navigation grants the exact catalogue item through the same
-# inventory and run-owned provision counters as gameplay. Unique gear
-# is never cloned, condition remains attached to its original ID.
+# inventory and run-owned provision counters as gameplay. Stack quantities
+# are allowed for stacks and gold; unique gear is always a single grant.
+func can_spawn_item(item_id:String,quantity:=1)->bool:
+	if run.is_empty() or run.hp<=0 or (_in_floor() and stage.hp<=0) or loading_floor or item_id not in Inventory.spawn_ids() or quantity<1 or quantity>9999:return false
+	if item_id=="gold":return inventory.gold<=Inventory.MAX_STACK-quantity
+	if not Inventory.stackable(item_id):
+		var already_owned:=inventory.acquisition_owns(item_id) or inventory.gear_copy_count(item_id)>0
+		if Inventory.is_cowl(item_id):
+			var paired_cowl:="hood_down" if item_id=="hood_up" else "hood_up"
+			already_owned=already_owned or inventory.gear_copy_count(paired_cowl)>0
+		return quantity==1 and Inventory.ITEMS.has(item_id) and not already_owned
+	var current:=0
+	if item_id in Inventory.PROVISIONS:current=int(run.get(item_id,0))
+	elif item_id=="torch":current=inventory.torch_count()
+	else:current=inventory.material_count(item_id)
+	return current<=Inventory.MAX_STACK-quantity
+
 func spawn_item(item_id: String, quantity := 1) -> bool:
-	if run.is_empty() or run.hp<=0 or (_in_floor() and stage.hp<=0) or loading_floor or item_id not in Inventory.spawn_ids() or quantity<1 or quantity>9999: return false
+	if not can_spawn_item(item_id,quantity):return false
 	var previous:=Store.export_inventory(inventory)
 	var old_supplies:=supplies()
 	if item_id=="gold":
-		if inventory.gold+quantity>Inventory.MAX_STACK:return false
 		inventory.gold+=quantity
 	elif item_id in Inventory.PROVISIONS:
-		if int(run.get(item_id,0))+quantity>Inventory.MAX_STACK: return false
 		run[item_id]=int(run.get(item_id,0))+quantity
 	elif item_id=="torch":
-		if inventory.torch_count()+quantity>Inventory.MAX_STACK: return false
 		inventory.add_to_backpack(item_id,quantity)
 	elif Inventory.MATERIALS.has(item_id):
-		if inventory.material_count(item_id)+quantity>Inventory.MAX_STACK: return false
 		inventory.add_to_backpack(item_id,quantity)
 	else:
-		if not inventory.add_gear_copy(item_id,quantity):return false
+		inventory.add_to_backpack(item_id)
 	inventory.sync_provisions(supplies())
 	if not checkpoint():
 		Store.restore_inventory(inventory,previous)
