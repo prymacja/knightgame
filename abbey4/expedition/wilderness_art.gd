@@ -110,10 +110,7 @@ static func tree(species:int)->Dictionary:
 	var info:Dictionary={"texture":ImageTexture.create_from_image(pigment),"material":ImageTexture.create_from_image(material),
 		"anchor":anchor,"size":Vector2(source.get_size())*2.,"image":pigment}
 	var roots:=root_footprint(pigment,anchor,ROOT_FLARE_ROWS[species])
-	info.root_hull=roots.hull
-	info.root_contacts=roots.contacts
-	info.root_edge_cells=roots.edge_cells
-	info.root_basal=roots.basal
+	info.root_basal=roots
 	_trees[key]=info
 	return info
 
@@ -154,12 +151,9 @@ static func sun_vector(slot:int)->Vector2:
 	var reach:=lerpf(2.15,.58,elevation)
 	return Vector2.from_angle(angle)*reach
 
-# The lowest rows describe a three-dimensional root flare rendered in
-# elevated view. Union its exact image-space ground-plane hull with the finite
-# sun projection: this shades the gaps between roots, not another disk.
-# Connected components distinguish isolated hanging willow/fir foliage
-# from the trunk, while nearby stray root grains remain part of the hull.
-static func root_footprint(img:Image,anchor:Vector2,rows:int)->Dictionary:
+# The connected lowest source rows model the irregular ground contact
+# of the roots; keep the individual grains, never their convex hull.
+static func root_footprint(img:Image,anchor:Vector2,rows:int)->PackedVector2Array:
 	var occupied:Dictionary={}
 	for y in range(maxi(0,int(anchor.y)-rows+1),int(anchor.y)+1):
 		for x in img.get_width():
@@ -184,68 +178,18 @@ static func root_footprint(img:Image,anchor:Vector2,rows:int)->Dictionary:
 	var footprint:=PackedVector2Array()
 	var main:Dictionary={}
 	for p:Vector2i in largest:main[p]=true
-	var bottom_edges:Dictionary={}
-	var contact:Dictionary={}
 	for p:Vector2i in occupied:
 		var close:=main.has(p)
 		if not close:
 			for dx in range(-2,3):
 				for dy in range(-2,3):
 					close=close or main.has(p+Vector2i(dx,dy))
-		if not close:continue
-		var point:Vector2=Vector2(p)-anchor
-		# Exact image-space root coordinates form the basal ground
-		# silhouette. Compression here previously moved the footprint
-		# away from exposed root tips, leaving a luminous slit.
-		footprint.append(point)
-		var below:int=bottom_edges.get(p.x,-1)
-		bottom_edges[p.x]=maxi(below,p.y)
-	# Every visible downward-facing root edge gets its first uncovered
-	# native cell, cardinal neighbours and one pixel under the sprite.
-	# This guarantees the union filter sees a fully covered core right
-	# up to the exact painted contact, independent of solar direction.
-	var edges:=PackedVector2Array()
-	for x:int in bottom_edges:
-		var edge:=Vector2i(x,int(bottom_edges[x]))-Vector2i(anchor)
-		edges.append(Vector2(edge+Vector2i.DOWN))
-		for dy in range(-1,3):
-			for dx in range(-1,2):
-				contact[edge+Vector2i(dx,dy)]=true
-	var contacts:=PackedVector2Array()
-	for p:Vector2i in contact:contacts.append(Vector2(p))
-	return {"hull":Geometry2D.convex_hull(footprint) if footprint.size()>=3 else footprint,"contacts":contacts,"edge_cells":edges,"basal":footprint}
-
-# Connect the actual ground footprint to the height-projected lower
-# trunk/root section. The ordinary projected cell raster can leave holes
-# where lateral cells rotate into the solar cross-axis, notably at noon.
-# A single local envelope closes these holes only within the measured
-# basal flare; it never includes foliage or the upper trunk/canopy.
-static func root_connector_hull(footprint:PackedVector2Array,basal:PackedVector2Array,solar:Vector2)->PackedVector2Array:
-	var points:=footprint.duplicate()
-	var sweep:=solar.limit_length(1.6)*2.5
-	for p:Vector2 in footprint:points.append(p+sweep)
-	var across:=Vector2(solar.y,-solar.x).normalized()
-	for p:Vector2 in basal:
-		var h:=maxf(0.,-p.y)
-		var cross:=Vector2.RIGHT.lerp(across,smoothstep(0.,10.,h))
-		points.append(cross*p.x+solar*h+Vector2(0.,maxf(0.,p.y)*.65))
-	var hull:=Geometry2D.convex_hull(points)
-	# One native cell of solid contour support leaves the filtering
-	# kernel on the outside of the connector rather than inside it.
-	var supported:=PackedVector2Array()
-	for p:Vector2 in hull:
-		for dx:float in [-1.,1.]:
-			for dy:float in [-1.,1.]:supported.append(p+Vector2(dx,dy))
-	return Geometry2D.convex_hull(supported) if supported.size()>=3 else hull
-
-static func root_ground_hull(img:Image,anchor:Vector2,rows:int,solar:Vector2)->PackedVector2Array:
-	var roots:=root_footprint(img,anchor,rows)
-	return root_connector_hull(roots.hull,roots.basal,solar)
-
+		if close:footprint.append(Vector2(p)-anchor)
+	return footprint
 # All sun shadows use the same orthographic transform: height is projected
 # along the solar vector, cross-section width across it. Exactly one
 # source/presentation texel equals two world units before and after projection.
-static func project_cells(cells:PackedVector2Array,solar:Vector2,root_hull:=PackedVector2Array(),root_contacts:=PackedVector2Array())->Dictionary:
+static func project_cells(cells:PackedVector2Array,solar:Vector2,root_support:=PackedVector2Array(),close_rows:=0)->Dictionary:
 	if cells.is_empty():return {}
 	var across:=Vector2(solar.y,-solar.x).normalized()
 	var centers:=PackedVector2Array()
@@ -260,11 +204,8 @@ static func project_cells(cells:PackedVector2Array,solar:Vector2,root_hull:=Pack
 		centers[i]=projected
 		low=low.min(projected)
 		high=high.max(projected)
-	# Include the ground hull before allocating the compact page.
-	for p:Vector2 in root_hull:
-		low=low.min(p)
-		high=high.max(p)
-	for p:Vector2 in root_contacts:
+	# Include the exact root support cells before sizing the mask.
+	for p:Vector2 in root_support:
 		low=low.min(p)
 		high=high.max(p)
 	# Allocate the compact native page once. Avoid a hash table per
@@ -284,20 +225,24 @@ static func project_cells(cells:PackedVector2Array,solar:Vector2,root_hull:=Pack
 		for offset:Vector2 in offsets:
 			var cell:=Vector2i((projected+offset).round())-origin
 			shadow.set_pixelv(cell,Color.WHITE)
-	if root_hull.size()>=3:
-		var hull_low:=root_hull[0]
-		var hull_high:=hull_low
-		for p:Vector2 in root_hull:
-			hull_low=hull_low.min(p)
-			hull_high=hull_high.max(p)
-		for y in range(floori(hull_low.y),ceili(hull_high.y)+1):
-			for x in range(floori(hull_low.x),ceili(hull_high.x)+1):
-				if Geometry2D.is_point_in_polygon(Vector2(x,y),root_hull):
-					shadow.set_pixelv(Vector2i(x,y)-origin,Color.WHITE)
-	for p:Vector2 in root_contacts:shadow.set_pixelv(Vector2i(p)-origin,Color.WHITE)
+	for p:Vector2 in root_support:shadow.set_pixelv(Vector2i(p)-origin,Color.WHITE)
+	# Sparse subpixel splats can leave pinholes in the shadow where the
+	# lower trunk changes projection basis. Close only tiny fully
+	# surrounded holes, not open space between individual roots.
+	if close_rows>0:
+		var holes:Array[Vector2i]=[]
+		for y in range(maxi(2,-close_rows-origin.y),mini(dims.y-2,close_rows-origin.y+1)):
+			for x in range(2,dims.x-2):
+				if shadow.get_pixel(x,y).a>.5:continue
+				var enclosed:=true
+				for direction:Vector2i in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
+					var at:=Vector2i(x,y)
+					enclosed=enclosed and (shadow.get_pixelv(at+direction).a>.5 or shadow.get_pixelv(at+direction*2).a>.5)
+				if enclosed:holes.append(Vector2i(x,y))
+		for at:Vector2i in holes:shadow.set_pixelv(at,Color.WHITE)
 	return {"texture":ImageTexture.create_from_image(shadow),"offset":Vector2(origin)*2.,"size":Vector2(shadow.get_size())*2.,"solar":solar}
 
-static func image_shadow(img:Image,anchor:Vector2,solar:Vector2,air_height:=0.,root_hull:=PackedVector2Array(),root_contacts:=PackedVector2Array())->Dictionary:
+static func image_shadow(img:Image,anchor:Vector2,solar:Vector2,air_height:=0.,root_support:=PackedVector2Array(),close_rows:=0)->Dictionary:
 	var cells:=PackedVector2Array()
 	var box:=img.get_used_rect()
 	# Rigs and tree sources are RGBA8 native pages. Read their CPU
@@ -307,7 +252,7 @@ static func image_shadow(img:Image,anchor:Vector2,solar:Vector2,air_height:=0.,r
 	for y in range(box.position.y,box.end.y):
 		for x in range(box.position.x,box.end.x):
 			if bytes[(y*width+x)*4+3]>33:cells.append(Vector2(float(x),float(y))-anchor-Vector2(0.,air_height*.5))
-	return project_cells(cells,solar,root_hull,root_contacts)
+	return project_cells(cells,solar,root_support,close_rows)
 
 static func atlas_shadow(mask:BitMap,region:Rect2,pose:Transform2D,dest:Vector2,foot:Vector2,solar:Vector2)->Dictionary:
 	var cells:=PackedVector2Array()
@@ -320,6 +265,20 @@ static func atlas_shadow(mask:BitMap,region:Rect2,pose:Transform2D,dest:Vector2,
 			cells.append((pose*(dest+Vector2(x,y))-foot)*.5)
 	return project_cells(cells,solar)
 
+# Tight contact: translate the old projected silhouette three native
+# texels toward the trunk. Short sweeps of the real root silhouette
+# preserve asymmetrical contact without a separate dark footprint.
+const TREE_CAST_SHIFT:=Vector2(0.,-3.)
+static func tree_cast(img:Image,anchor:Vector2,solar:Vector2,basal:PackedVector2Array,flare_rows:int)->Dictionary:
+	var support:=PackedVector2Array()
+	var sweep:=solar.normalized()*1.5
+	for p:Vector2 in basal:
+		support.append(p-TREE_CAST_SHIFT)
+		support.append((p+sweep).round()-TREE_CAST_SHIFT)
+	var result:=image_shadow(img,anchor,solar,0.,support,flare_rows+3)
+	result.offset+=TREE_CAST_SHIFT*2.
+	return result
+
 static func sun_shadow(species:int,slot:int=48)->Dictionary:
 	var key:=Vector2i(species,slot)
 	if _sun_shadows.has(key):return _sun_shadows[key]
@@ -327,8 +286,7 @@ static func sun_shadow(species:int,slot:int=48)->Dictionary:
 	var img:Image=info.image
 	var started:=Time.get_ticks_usec()
 	var solar:=sun_vector(slot)
-	var hull:=root_connector_hull(info.root_hull,info.root_basal,solar)
-	var result:=image_shadow(img,info.anchor,solar,0.,hull,info.root_contacts)
+	var result:=tree_cast(img,info.anchor,solar,info.root_basal,ROOT_FLARE_ROWS[species])
 	var elapsed:=Time.get_ticks_usec()-started
 	solar_tree_bakes+=1
 	solar_tree_usec+=elapsed

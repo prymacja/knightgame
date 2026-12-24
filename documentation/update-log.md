@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T01:54:51+01:00
+
+Replaced the oversized convex basal tree-shadow fill with a small three-native-pixel upward offset of the original directional cast. Preserve connected, irregular source root cells and a short solar sweep, and repair only tiny enclosed pinholes near the lower trunk. Retain the single feathered opaque-mask union, native pixel pitch, source tree art and time-dependent solar direction. Regression probes compare the compact mask against the original translated silhouette, physical root grains and real ground pixels in the production renderer.
+
+Affected paths: abbey4/expedition/wilderness_art.gd, abbey4/tools/wilderness_encounter_test.gd, documentation/wilderness-encounters.md, documentation/update-log.md.
+
 ## 2026-12-24T01:41:09+01:00
 
 Closed the remaining light patches inside the root-to-trunk solar shadow: the already registered basal ground footprint now joins the exact projected position of every native basal flare pixel in a single supported convex connector. This closes only the root/lower-trunk transition, leaves legitimate canopy openings intact, and keeps one opaque mask before the common feathered translucency pass. Added a production-rendered audit covering the marked willow interior positions and species-specific basal contact regions.

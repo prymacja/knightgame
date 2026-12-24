@@ -65,8 +65,13 @@ func _check_solar_union()->void:
 	check(bright>edge and edge>dark and absf(once.get_pixel(9,20).r-bright)<.01,"Native one-texel feather shades only near the silhouette edge")
 	vp.queue_free()
 
-# Compare the real production viewport at every exposed native root edge,
-# with the shared shadow group temporarily hidden and visible.
+func _mask_at(img:Image,origin:Vector2i,cell:Vector2i)->bool:
+	var at:=cell-origin
+	return Rect2i(Vector2i.ZERO,img.get_size()).has_point(at) and img.get_pixelv(at).a>.5
+
+# Compare the actual projected mask to the real production viewport.
+# Test the interior of the *irregular cast*, not a convex footprint that
+# forces sunlight-facing gaps between branches to become solid shade.
 func _check_actual_root_contacts(stage,demo,out:String)->void:
 	var original:Array=stage.plan.trees.duplicate(true)
 	var old_player:Vector2=stage.player
@@ -79,21 +84,19 @@ func _check_actual_root_contacts(stage,demo,out:String)->void:
 	stage.player=site+Vector2(0.,170.)
 	stage.direction=Vector2.RIGHT
 	stage.mouse_in_window=false
-	var total:=0
-	var darkened:=0
-	var fully_shaded:=0
-	var interior_total:=0
-	var interior_full:=0
-	var marked_total:=0
-	var marked_full:=0
-	var marked_ratio_low:=1.
-	var marked_ratio_high:=0.
+	var core_total:=0
+	var core_full:=0
+	var lit_confirmed:=0
+	var bad_samples:=0
+	var clear_total:=0
+	var clear_unchanged:=0
 	for species in 11:
 		stage.plan.trees[0].species=species
 		stage.plan.trees[0].position=site
 		var art:=Trees.tree(species)
 		var dest:=Trees.tree_rect(stage.plan.trees[0])
 		var anchor_world:Vector2=dest.position+Vector2(art.anchor)*2.
+		var flare:int=Trees.ROOT_FLARE_ROWS[species]
 		for minute:float in [420.,720.,1020.]:
 			demo.run.minutes=minute
 			stage._process(0.)
@@ -104,6 +107,20 @@ func _check_actual_root_contacts(stage,demo,out:String)->void:
 			await RenderingServer.frame_post_draw
 			var unshaded:Image=stage.world_buffer.get_texture().get_image()
 			var unshaded_lit:Image=stage.lit.get_texture().get_image()
+			var surface:Image=stage.surface_buffer.get_texture().get_image()
+			# In this isolated tree fixture, the categorical ground material
+			# is constant and dominates the camera. Sample that actual encoded
+			# color rather than hard-coding renderer color-space conversions.
+			var ground_counts:Dictionary={}
+			var ground_code:=""
+			var ground_count:=0
+			for sy in range(8,surface.get_height()-8,16):
+				for sx in range(8,surface.get_width()-8,16):
+					var key:=surface.get_pixel(sx,sy).to_html(false)
+					ground_counts[key]=ground_counts.get(key,0)+1
+					if int(ground_counts[key])>ground_count:
+						ground_count=ground_counts[key]
+						ground_code=key
 			shade.set_shader_parameter("shadow_opacity",.32)
 			stage.painting.queue_redraw()
 			await process_frame
@@ -111,88 +128,58 @@ func _check_actual_root_contacts(stage,demo,out:String)->void:
 			await RenderingServer.frame_post_draw
 			var shaded:Image=stage.world_buffer.get_texture().get_image()
 			var shaded_lit:Image=stage.lit.get_texture().get_image()
-			var count:=0
-			var misses:=0
-			for offset:Vector2 in art.root_edge_cells:
-				var src:=Vector2i(Vector2(art.anchor)+offset)
-				if Rect2i(Vector2i.ZERO,art.image.get_size()).has_point(src) and art.image.get_pixelv(src).a>.5:continue
-				var world:=anchor_world+offset*2.+Vector2.ONE
-				var at:=Vector2i((stage.world_buffer.canvas_transform*(world+stage.painting.position)).floor())
-				if not Rect2i(Vector2i.ZERO,unshaded.get_size()).has_point(at):continue
-				var base:=unshaded.get_pixelv(at).get_luminance()
-				var reduced:=shaded.get_pixelv(at).get_luminance()
-				if base<.08:continue
-				count+=1
-				total+=1
-				var ratio:=reduced/base
-				var lit_delta:=unshaded_lit.get_pixelv(at).get_luminance()-shaded_lit.get_pixelv(at).get_luminance()
-				if ratio<.88 and lit_delta>.008:darkened+=1
-				else:misses+=1
-				if ratio<.78:fully_shaded+=1
-			print("Actual root pixels species ",species,", minute ",minute,", samples ",count,", missed ",misses)
-			# Audit the basal connector interior rather than just the
-			# first transparent source edge. A native cell is interior
-			# when the full cross-filter neighbourhood is in the hull.
-			var hull:=Trees.root_connector_hull(art.root_hull,art.root_basal,stage.solar_vector())
-			var low:=hull[0]
-			var high:=hull[0]
-			for point:Vector2 in hull:
-				low=low.min(point)
-				high=high.max(point)
-			var probes:Dictionary={}
-			for y in range(floori(low.y),ceili(high.y)+1):
-				for x in range(floori(low.x),ceili(high.x)+1):
-					var offset:=Vector2(x,y)
-					var inside:=true
-					for step:Vector2 in [Vector2.ZERO,Vector2.UP,Vector2.DOWN,Vector2.LEFT,Vector2.RIGHT]:
-						inside=inside and Geometry2D.is_point_in_polygon(offset+step,hull)
-					if inside:probes[Vector2i(offset)]=false
-			# The user's four red-circled willow patches in the 4x
-			# native crop are an explicit fixed regression, independent
-			# of which cells the new hull claims to cover.
-			if species==4 and minute==720.:
-				for center:Vector2i in [Vector2i(-20,1),Vector2i(-9,2),Vector2i(10,2),Vector2i(26,1)]:
-					for dx in range(-2,3):
-						for dy in range(-1,2):probes[center+Vector2i(dx,dy)]=true
-			for sample:Vector2i in probes:
-				var src:=Vector2i(art.anchor)+sample
-				if Rect2i(Vector2i.ZERO,art.image.get_size()).has_point(src) and art.image.get_pixelv(src).a>.5:continue
-				var world:=anchor_world+Vector2(sample)*2.+Vector2.ONE
-				var at:=Vector2i((stage.world_buffer.canvas_transform*(world+stage.painting.position)).floor())
-				if not Rect2i(Vector2i.ZERO,unshaded.get_size()).has_point(at):continue
-				var base:=unshaded.get_pixelv(at).get_luminance()
-				if base<.08:continue
-				var ratio:=shaded.get_pixelv(at).get_luminance()/base
-				var lit_delta:=unshaded_lit.get_pixelv(at).get_luminance()-shaded_lit.get_pixelv(at).get_luminance()
-				var full:=absf(ratio-.68)<.025 and lit_delta>.008
-				interior_total+=1
-				if full:interior_full+=1
-				if probes[sample]:
-					marked_total+=1
-					marked_ratio_low=minf(marked_ratio_low,ratio)
-					marked_ratio_high=maxf(marked_ratio_high,ratio)
-					if full:marked_full+=1
-			if species==4 and not out.is_empty():
+			var cast:=Trees.sun_shadow(species,Trees.sun_slot(minute))
+			var mask:Image=cast.texture.get_image()
+			var origin:=Vector2i(Vector2(cast.offset)*.5)
+			for y in range(-flare-3,flare+7):
+				for x in range(-art.image.get_width()/2,art.image.get_width()/2):
+					var sample:=Vector2i(x,y)
+					var src:=Vector2i(art.anchor)+sample
+					if Rect2i(Vector2i.ZERO,art.image.get_size()).has_point(src) and art.image.get_pixelv(src).a>.5:continue
+					var core:=true
+					var clear:=true
+					for step:Vector2i in [Vector2i.ZERO,Vector2i.UP,Vector2i.DOWN,Vector2i.LEFT,Vector2i.RIGHT]:
+						var covered:=_mask_at(mask,origin,sample+step)
+						core=core and covered
+						clear=clear and not covered
+					if not core and not clear:continue
+					var world:=anchor_world+Vector2(sample)*2.+Vector2.ONE
+					var at:=Vector2i((stage.world_buffer.canvas_transform*(world+stage.painting.position)).floor())
+					if not Rect2i(Vector2i.ZERO,unshaded.get_size()).has_point(at):continue
+					# The shadow group is a ground layer: exclude real overdraw
+					# from scenery or actors using the categorical grass tag.
+					if surface.get_pixelv(at).to_html(false)!=ground_code:continue
+					var base:=unshaded.get_pixelv(at).get_luminance()
+					if base<.08:continue
+					var ratio:=shaded.get_pixelv(at).get_luminance()/base
+					var lit_delta:=unshaded_lit.get_pixelv(at).get_luminance()-shaded_lit.get_pixelv(at).get_luminance()
+					if core:
+						core_total+=1
+						if absf(ratio-.68)<.025:core_full+=1
+						else:
+							if bad_samples<12:print("Core sample discrepancy ",species,"/",minute," ",sample," ratio ",ratio," delta ",lit_delta)
+							bad_samples+=1
+						if lit_delta>.008:lit_confirmed+=1
+					else:
+						clear_total+=1
+						if absf(ratio-1.)<.012:clear_unchanged+=1
+			if not out.is_empty():
 				var suffix:=("morning" if minute<720. else ("evening" if minute>720. else "noon"))
-				root.get_texture().get_image().save_png(out.path_join("willow_root_"+suffix+".png"))
+				if species==4:root.get_texture().get_image().save_png(out.path_join("willow_root_"+suffix+".png"))
 				var center:=Vector2i((stage.world_buffer.canvas_transform*(anchor_world+stage.painting.position)).floor())
 				var crop:=Rect2i(center-Vector2i(48,24),Vector2i(96,48)).intersection(Rect2i(Vector2i.ZERO,shaded_lit.get_size()))
 				if crop.has_area():
 					var detail:=shaded_lit.get_region(crop)
 					detail.resize(crop.size.x*4,crop.size.y*4,Image.INTERPOLATE_NEAREST)
-					detail.save_png(out.path_join("willow_root_detail_"+suffix+".png"))
+					detail.save_png(out.path_join("root_%02d_%s.png"%[species,suffix]))
 	stage.plan.trees=original
 	stage.player=old_player
 	demo.run.minutes=old_time
 	stage._process(0.)
 	stage.painting.queue_redraw()
-	check(total>600 and darkened==total,"Every sampled exposed actual viewport root-edge cell is visibly shaded across all eleven species and three sun angles")
-	check(total>600 and fully_shaded==total,"Every sampled exposed actual viewport root-edge cell retains full masked contact core, not a feathery light slit")
-	print("Raw root contact audit: ",total," cells, ",darkened," darkened including final lit pass, ",fully_shaded," full contact")
-	check(interior_total>3000 and interior_full==interior_total,"Every sampled basal connector interior pixel is full-strength shade without holes across all species and three sun times")
-	check(marked_total>=50 and marked_full==marked_total,"All exposed native cells in the user's four marked willow patches have full-strength shade")
-	print("Raw root connector audit: ",interior_total," interior cells, ",interior_full," full strength; marked willow ",marked_full,"/",marked_total,", ratios ",marked_ratio_low,"..",marked_ratio_high)
-
+	check(core_total>3000 and core_full==core_total and lit_confirmed==core_total,"Actual interior cells of the smaller tree shadow retain full-strength shade across all species and three sun times")
+	check(clear_total>3000 and clear_unchanged==clear_total,"Ground outside the compact mask remains sunlit")
+	print("Actual irregular cast: ",core_full,"/",core_total," full shade; ",lit_confirmed," lit-buffer confirmations; ",clear_unchanged,"/",clear_total," clear cells remain lit")
 func test()->void:
 	if DisplayServer.get_name()!="headless":await _check_solar_union()
 	var layout_good:=true
@@ -226,62 +213,50 @@ func test()->void:
 		var shadow_image:Image=projected.texture.get_image()
 		shapes=shapes and shadow_image.get_used_rect().size.x*shadow_image.get_used_rect().size.y>15
 	check(paired,"Full original silhouettes and categorical material masks match at native pixel pitch")
-	var grounded:=true
+	var all_shifted:=true
+	var contact_preserved:=true
+	var compact:=true
+	var added_peak:=0
 	for species in Trees.TREE_PATHS.size()+1:
 		var source:=Trees.tree(species)
 		var art:Image=source.image
 		var anchor:Vector2=source.anchor
-		for minute:float in [420.,720.,1020.]:
-			var cast:=Trees.sun_shadow(species,Trees.sun_slot(minute))
-			var projected:Image=cast.texture.get_image()
-			for x in art.get_width():
-				if art.get_pixel(x,int(anchor.y)).a<.5:continue
-				var sample:=Vector2i(Vector2(x-anchor.x,0.)-Vector2(cast.offset)*.5)
-				var occupied:=false
-				for dy in range(-1,2):
-					for dx in range(-1,2):
-						var at:=sample+Vector2i(dx,dy)
-						if Rect2i(Vector2i.ZERO,projected.get_size()).has_point(at):
-							occupied=occupied or projected.get_pixelv(at).a>.5
-				grounded=grounded and occupied
-	var hull_coverage:=true
-	var filled_gaps:=true
-	for species in Trees.TREE_PATHS.size()+1:
-		var source:=Trees.tree(species)
-		var total_new:=0
-		for minute:float in [420.,720.,1020.]:
-			var cast:=Trees.sun_shadow(species,Trees.sun_slot(minute))
-			var projected:Image=cast.texture.get_image()
-			var hull:=Trees.root_ground_hull(source.image,source.anchor,Trees.ROOT_FLARE_ROWS[species],cast.solar)
-			var original:=Trees.image_shadow(source.image,source.anchor,cast.solar)
-			var old_image:Image=original.texture.get_image()
-			var count:=0
-			for y in range(-Trees.ROOT_FLARE_ROWS[species]-2,Trees.ROOT_FLARE_ROWS[species]*3+2):
-				for x in range(-source.image.get_width(),source.image.get_width()):
-					if not Geometry2D.is_point_in_polygon(Vector2(x,y),hull):continue
-					var at:=Vector2i(Vector2(x,y)-Vector2(cast.offset)*.5)
-					hull_coverage=hull_coverage and Rect2i(Vector2i.ZERO,projected.get_size()).has_point(at) and projected.get_pixelv(at).a>.5
-					var before:=Vector2i(Vector2(x,y)-Vector2(original.offset)*.5)
-					if not Rect2i(Vector2i.ZERO,old_image.get_size()).has_point(before) or old_image.get_pixelv(before).a<.5:
-						count+=1
-			total_new+=count
-		print("Root hull species ",species,", rows ",Trees.ROOT_FLARE_ROWS[species],", newly filled ground cells across 3 sun angles ",total_new)
-		filled_gaps=filled_gaps and total_new>10
-	check(hull_coverage,"All eleven root hulls are opaque in the same allocated projection at all three solar angles")
-	check(filled_gaps,"Every species fills actual inter-root ground gaps compared with the original silhouette")
-	var cardinal_contacts:=true
-	for species in 11:
-		var source:=Trees.tree(species)
-		for solar:Vector2 in [Vector2.UP,Vector2.DOWN,Vector2.LEFT,Vector2.RIGHT]:
-			var hull:=Trees.root_ground_hull(source.image,source.anchor,Trees.ROOT_FLARE_ROWS[species],solar)
-			var cast:=Trees.image_shadow(source.image,source.anchor,solar,0.,hull,source.root_contacts)
+		for solar:Vector2 in [Trees.sun_vector(Trees.sun_slot(420.)),Trees.sun_vector(Trees.sun_slot(720.)),Trees.sun_vector(Trees.sun_slot(1020.)),Vector2.UP,Vector2.DOWN,Vector2.LEFT,Vector2.RIGHT]:
+			var cast:=Trees.tree_cast(art,anchor,solar,source.root_basal,Trees.ROOT_FLARE_ROWS[species])
+			var pure:=Trees.image_shadow(art,anchor,solar)
 			var mask:Image=cast.texture.get_image()
-			for edge:Vector2 in source.root_edge_cells:
-				for side:Vector2 in [Vector2.ZERO,Vector2.UP,Vector2.DOWN,Vector2.LEFT,Vector2.RIGHT]:
-					var at:=Vector2i(edge+side-Vector2(cast.offset)*.5)
-					cardinal_contacts=cardinal_contacts and Rect2i(Vector2i.ZERO,mask.get_size()).has_point(at) and mask.get_pixelv(at).a>.99
-	check(cardinal_contacts,"Every native root edge and filter neighbour stays fully opaque under all four cardinal solar sweeps")
-	check(grounded,"Every tree species retains root contact at dawn, noon and dusk")
+			var raw:Image=pure.texture.get_image()
+			var origin:=Vector2i(Vector2(cast.offset)*.5)
+			var shifted:=Vector2i(Vector2(pure.offset)*.5+Trees.TREE_CAST_SHIFT)
+			var support:Dictionary={}
+			for point:Vector2 in source.root_basal:
+				var p:=Vector2i(point)
+				support[p]=true
+				support[Vector2i((point+solar.normalized()*1.5).round())]=true
+				contact_preserved=contact_preserved and _mask_at(mask,origin,p)
+			for y in raw.get_height():
+				for x in raw.get_width():
+					if raw.get_pixel(x,y).a>.5:all_shifted=all_shifted and _mask_at(mask,origin,shifted+Vector2i(x,y))
+			var extra:=0
+			for y in mask.get_height():
+				for x in mask.get_width():
+					if mask.get_pixel(x,y).a<.5:continue
+					var p:=origin+Vector2i(x,y)
+					if _mask_at(raw,shifted,p) or support.has(p):continue
+					extra+=1
+					compact=compact and absi(p.y-int(Trees.TREE_CAST_SHIFT.y))<=Trees.ROOT_FLARE_ROWS[species]+3
+					for direction:Vector2i in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
+						var a:=p+direction
+						var b:=p+direction*2
+						compact=compact and (_mask_at(raw,shifted,a) or support.has(a) or _mask_at(raw,shifted,b) or support.has(b))
+			added_peak=maxi(added_peak,extra)
+			# Tiny pinhole repairs are bounded; the bulk of the earlier
+			# shadow is translated, not expanded with a polygon.
+			compact=compact and extra<=maxi(20,int(source.root_basal.size()*.60))
+	check(all_shifted,"Every species and seven directions preserve the complete original directional cast shifted by three native pixels")
+	check(contact_preserved,"Exact irregular basal root cells stay attached across all sun directions")
+	check(compact,"Only small basal pinholes are filled outside the shifted cast and actual short root sweeps")
+	print("Maximum local pinhole additions: ",added_peak," native pixels")
 	check(shapes,"All 11 silhouettes produce species-specific native sun shadows and multi-section trunk/canopy blockers")
 	var dawn:=Trees.sun_vector(Trees.sun_slot(420.))
 	var noon:=Trees.sun_vector(Trees.sun_slot(720.))
