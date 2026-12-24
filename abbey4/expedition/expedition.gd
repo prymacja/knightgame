@@ -1118,8 +1118,7 @@ func _interact(background := false) -> void:
 				status = "Equip a torch to light the campfire."
 		"loot": open_cache(spot[2])
 		"fixture":
-			if not light_fixture(spot[2]):
-				status = "Equip a torch to light this fixture."
+			light_fixture(spot[2])
 
 # Independently seeded bonus rewards preserve the pre-existing layout and
 # base loot streams. The same run/floor/object ID always rolls the same bonus.
@@ -1568,7 +1567,9 @@ func eat() -> bool:
 	return false
 
 func light_fixture(fixture: Dictionary) -> bool:
-	if not inventory.has_torch_equipped() or not _in_floor() or stage.floor_state.lit_fixtures.has(fixture.id):
+	# Ordinary dungeon fixtures can be lit by touch while navigating
+	# without a carried wick. Campfire ignition remains a separate rule.
+	if not _in_floor() or _in_encounter() or stage.floor_state.lit_fixtures.has(fixture.id):
 		return false
 	stage.light_fixture(fixture)
 	status = ""
@@ -1748,7 +1749,7 @@ func interaction_prompt() -> Dictionary:
 			return {}
 	var action: String = {
 		"up": "ascend", "down": "descend", "loot": "loot", "camp": "camp", "encounter_exit":"return to World Map",
-		"fixture": "light" if inventory.has_torch_equipped() else "Equip a torch",
+		"fixture": "light",
 	}[spot[1]]
 	if spot[1] == "down" and run.depth+1 >= Layout.FLOOR_COUNT:
 		action = "complete descent"

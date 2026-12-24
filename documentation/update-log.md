@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T17:03:44+01:00
+
+Dungeon no-light contact vision replaces the fictitious candle with a local native two-tone chalk impression, keeps physical light sources and visibility authoritative through a one-cell GPU probe, preserves ordinary tactile fixture ignition, and leaves combat/movement normal. Actual Game Demo audit passed 11/11 headless and 25/25 Intel graphical; exact 58,506-pixel binary oval, unchanged normal fixture/equipped torch frames, real skylight, wall occlusion and other sources.
+
+Affected paths: abbey4/expedition/floor.gd, expedition.gd, lantern.gdshader, touch_sense.gd, touch_sense.gdshader, touch_sense_probe.gdshader, tools/expedition.gd, tools/darkness_navigation_test.gd; documentation/lighting.md, playable-demo.md.
+
 ## 2026-12-24T17:00:53+01:00
 
 Refined throwable HUD cells to Equipment scale, replaced circular fire disks with seeded asymmetrical charred lobes and sparse tongues, orange embers/smoke, shared pigment/material dither fades and independent source fade. Water Flask now scatters four to six differently sized actual dungeon puddles using shared Weathering rows and a dedicated live wet-material tag, preserving reflected light, real wet-footstep ripples, and exact wall/corner clipping. Saved seeds reconstruct the same splash, throw trajectory/spent units, 12-second hazard and burn status are unchanged. Added focused actual native/graphical checks and a capture-only lighting parity mode. Strict base A/B: 18/18 exact images and 16,588,800 unchanged RGBA pixels.

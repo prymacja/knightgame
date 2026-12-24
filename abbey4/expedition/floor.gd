@@ -1,5 +1,8 @@
 extends "res://abbey.gd"
 
+const TouchSense=preload("res://touch_sense.gd")
+var touch_sense:TouchSense
+
 const Layout = preload("res://expedition/layout.gd")
 const FollowerParty=preload("res://expedition/follower_party.gd")
 const CorpseLoot = preload("res://expedition/corpse_loot.gd")
@@ -148,6 +151,10 @@ func _ready() -> void:
 		shader.set_shader_parameter("strip_y",painting.masonry.strip_y)
 		shader.set_shader_parameter("strip_height",painting.masonry.strip_height)
 	light.set_shader_parameter("perspective",true)
+	if not is_wilderness():
+		light.set_shader_parameter("dungeon_touch_enabled",true)
+		touch_sense=TouchSense.new()
+		touch_sense.setup(self)
 	# Older runs may have last saved where a newly added prop stands.
 	for box in prop_collision:
 		if box.grow(11.).has_point(player):
@@ -424,6 +431,9 @@ func _lantern() -> void:
 	super._lantern()
 	var level := 1.0 if inventory.has_torch_equipped() else 0.0
 	light.set_shader_parameter("carried_torch", level)
+	# No fictional projected contact shadow from the player's old candle.
+	# The shader wick phase stays available to independently placed lamps.
+	if touch_sense!=null and level==0.:flame_power=0.
 
 func _fire_position() -> Vector2:
 	return plan.camp - Vector2(0, 25)
@@ -531,6 +541,7 @@ func _process(dt:float) -> void:
 		light.set_shader_parameter("campfire_clock",camp_visual_clock)
 	_update_roof_daylight()
 	super._process(dt)
+	if touch_sense!=null:touch_sense.sync(self,not inventory.has_torch_equipped())
 	if paused and camp_zoom_active:
 		painting.queue_redraw()
 

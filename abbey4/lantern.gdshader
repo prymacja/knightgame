@@ -3,6 +3,9 @@ render_mode unshaded;
 uniform vec2 camera;
 uniform float span=.5;
 uniform float global_light = 0.;
+// Generated dungeon only: an unlit knight no longer produces magic
+// candlelight. The touch-sense overlay is not a physical emitter.
+uniform bool dungeon_touch_enabled=false;
 // Wilderness only: diffuse sunlight and weaker local vignette. Zero
 // preserves every pre-existing dungeon/arena lighting path.
 uniform float outdoor_daylight = 0.;
@@ -641,6 +644,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	float pulse=held_torch ? 1.+.09*sin(clock*7.)+.04*sin(clock*15.) : 1.;
 	float wick_power=mix(.38,1.,carried_torch)*wick.z*pulse;
 	if (outdoor_scene && !carrying) wick_power=0.;
+	if (dungeon_touch_enabled && !carrying) wick_power=0.;
 	float beam=sight*wick_power*(.65*halo*halo+.67*halo);
 	if (!local_wall_cover) {
 		beam += cutaway*(1.-sight)*wick_power*(.65*halo*halo+.67*halo);

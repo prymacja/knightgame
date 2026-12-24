@@ -225,8 +225,10 @@ func _test() -> void:
 		"the gate blocks the view beyond its threshold")
 	dungeon.player = old_player
 	var fixture: Dictionary = dungeon.plan.fixtures[0]
-	check(dungeon.light.get_shader_parameter("fixture_count") == 0 and not demo.light_fixture(fixture),
-		"fixtures start unlit and ownership alone cannot light them")
+	check(dungeon.light.get_shader_parameter("fixture_count") == 0 and not demo.inventory.has_torch_equipped(),
+		"fixtures start unlit and the player carries no lit wick")
+	check(demo.light_fixture(fixture) and demo.run.fuel == 2 and dungeon.floor_state.lit_fixtures.has(fixture.id),
+		"ordinary dungeon fixture can be lit by touch without consuming fuel")
 	check(demo.inventory.move("torch", "left_arm") and demo.inventory.has_torch_equipped()
 		and demo.inventory.move("torch", "right_arm") and demo.inventory.body.left_arm=="sword"
 		and demo.inventory.move("torch", "left_arm") and demo.inventory.body.right_arm=="sword",
@@ -246,8 +248,8 @@ func _test() -> void:
 	dungeon._knight(1. / 60., Vector2.ZERO, true)
 	check(not dungeon.guard, "holding guard cannot reset single-block recovery")
 	attacker.pos = old_pos
-	check(demo.light_fixture(fixture) and demo.run.fuel == 2 and dungeon.floor_state.lit_fixtures.has(fixture.id),
-		"torch lights a fixture without consuming fuel")
+	check(demo.run.fuel == 2 and dungeon.floor_state.lit_fixtures.has(fixture.id) and dungeon.floor_state.lit_fixtures.size()==1,
+		"equipping the torch leaves the tactile-lit fixture intact without consuming fuel")
 	var cache: Dictionary = dungeon.plan.containers[0]
 	check(demo.open_cache(cache) and not demo.open_cache(cache), "a cache pays once")
 	var rubble: Dictionary = dungeon.plan.breakables[0]
