@@ -49,6 +49,7 @@ func open_panel(tuning)->void:
 
 func preview_check(tuning)->void:
 	check(tuning.enemy_spawn_cells.keys()==NAMES,"Every currently spawnable enemy is present exactly once")
+	check(tuning.enemy_spawn_cells.penitent.tooltip_text=="Leaping Demon" and tuning.enemy_spawn_cells.cantor.tooltip_text=="Sorcerer Demon","Renamed demon tooltips preserve spawn IDs")
 	var visual=true
 	for cell in tuning.enemy_spawn_cells.values():
 		visual=visual and cell.text.is_empty() and cell.preview.texture is AtlasTexture and cell.preview.mouse_filter==Control.MOUSE_FILTER_IGNORE and cell.preview.texture_filter==CanvasItem.TEXTURE_FILTER_NEAREST

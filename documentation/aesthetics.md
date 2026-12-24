@@ -18,7 +18,7 @@ The image should feel as though it has survived a destructive chain of reduction
 
 The goal is a cohesive cursed relic appearance. These are art direction targets. Error diffusion, overlapping screens and full surface damage are options for future work, not claims that every effect is already implemented in the current shader.
 
-The 3D Model Test Codex chat (thread 01a26ed8-a2a3-7610-8b4a-66538a1e9b34) established the asset direction through the Amphisbaena and the Grinning Penitent. Its working brief combined recognizable silhouettes, plausible joints and motion, a PS1/PS2 level of geometric detail, and a deliberately degraded render. The original model brief emphasized swamp green and olive with sparse rust and amber. For the game, use a varied, muted palette across spaces and materials. A single green tint across the whole dungeon would lose the distinction between stone, fabric, flesh and metal.
+The 3D Model Test Codex chat (thread 01a26ed8-a2a3-7610-8b4a-66538a1e9b34) established the asset direction through the Amphisbaena and the Leaping Demon. Its working brief combined recognizable silhouettes, plausible joints and motion, a PS1/PS2 level of geometric detail, and a deliberately degraded render. The original model brief emphasized swamp green and olive with sparse rust and amber. For the game, use a varied, muted palette across spaces and materials. A single green tint across the whole dungeon would lose the distinction between stone, fabric, flesh and metal.
 
 ### Visual rules for new assets
 

@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T15:58:46+01:00
+
+Renamed the two demon entries to Leaping Demon and Sorcerer Demon in the visual spawner, spawn confirmation and Studio. Warden is no longer selectable in Studio; all archival art and stable internal IDs remain compatible. Widened the Entity selector to fit both full labels. Actual Intel Compatibility Studio audit 66/66 and real spawner flow 31/31; verified the finished labels are untruncated.
+
+Affected paths: abbey4/abbey.gd, enemy_spawn_cell.gd, enemy_studio_rig.gd, sprite_studio.gd, tools/entity_studio_test.gd, tools/enemy_spawner_test.gd; documentation/aesthetics.md, asset-pipeline.md, combustion-and-tactics.md, enemies.md, entity-studio.md, game-flow.md, lighting.md, recovered-enemies.md.
+
 ## 2026-12-24T15:46:58+01:00
 
 Moved Skeleton to the detached humanoid Wardrobe in Sprite Studio. Native bone landmarks and directional skull replace skin while equipment, headwear, attacks, block and clothing dyes use the ordinary modular rig. Fall/Reanimate now assemble the actual chosen equipment from grounded parts, not the fixed enemy atlas. Removed skeleton palette controls and retained existing dungeon enemy, assets and behaviors. Actual Game Flow Studio/Test Compatibility audit 22/22; existing Entity Studio headless 65/65.

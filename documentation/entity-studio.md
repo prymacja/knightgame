@@ -1,6 +1,6 @@
 # Entity Sprite Studio
 
-The Entity picker separates Male, Female, Elderly, Horse, Cynocephalus, Bandit and Skeleton wardrobes from the genuine enemy sheets. It includes Grinning Penitent, Cantor, Amphisbaena, Drake, Small Demon and the archived Warden. Skeleton is instead a fully equipable body on the standard humanoid rig, independent of the existing Skeleton Warrior enemy atlas. Boss-floor Amphisbaena uses the same sprite as its standard counterpart, so it is one Entity. The stationary Regent decoration is not a controllable enemy.
+The Entity picker separates Male, Female, Elderly, Horse, Cynocephalus, Bandit and Skeleton wardrobes from the genuine enemy sheets. It includes Leaping Demon, Sorcerer Demon, Amphisbaena, Drake and Small Demon. The archived Warden is not a selectable entity. Skeleton is instead a fully equipable body on the standard humanoid rig, independent of the existing Skeleton Warrior enemy atlas. Boss-floor Amphisbaena uses the same sprite as its standard counterpart, so it is one Entity. The stationary Regent decoration is not a controllable enemy.
 
 The original atlas cells, eight headings and ground anchors are reused, including alternate heading columns on older sixteen-direction sheets. Test copies the selected look into a detached, unsaved grey area; movement and mouse aim operate as in gameplay, attack and block use the normal remapped inputs, and extra authored poses such as recoil, fall and reanimation are available through the bottom-right buttons. Horses can walk slowly using Sneak while moving, or graze.
 

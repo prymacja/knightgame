@@ -601,7 +601,7 @@ func spawn_random(sprite:="",at_player:=false) -> String:
 		if phase!=Phase.FIGHT:
 			phase=Phase.FIGHT
 			phase_time=0.
-		return "Spawned %s   |   Enemies  %d"%[["Grinning Penitent","Cantor","Amphisbaena","Drake","Small Demon","Skeleton Warrior","Bandit"][kind],enemies.size()]
+		return "Spawned %s   |   Enemies  %d"%[["Leaping Demon","Sorcerer Demon","Amphisbaena","Drake","Small Demon","Skeleton Warrior","Bandit"][kind],enemies.size()]
 	return "No room nearby. Move to a more open area."
 
 const QuickLoadouts=preload("res://quick_loadouts.gd")

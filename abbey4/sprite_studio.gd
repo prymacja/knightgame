@@ -404,7 +404,7 @@ func _ready() -> void:
 	for name in ["Male","Female","Elderly","Horse","Cynocephalus","Bandit","Skeleton"]:body_picker.add_item(name)
 	for id in EnemyRig.ids():
 		if id!="skeleton":body_picker.add_item(EnemyRig.ENEMIES[id].label)
-	body_picker.fit_to_longest_item=false
+	body_picker.fit_to_longest_item=true
 	body_picker.custom_minimum_size.x=206
 	body_row.add_child(body_picker)
 	body_picker.item_selected.connect(func(i:int):_set_body_type(entity_values[i]))

@@ -3,12 +3,11 @@ extends RefCounted
 ## Integer atlas cells, direction stride and per-frame ground pivots are
 ## retained. Palette controls never replace the production atlas or relief.
 const ENEMIES:={
-	"penitent":{"label":"Grinning Penitent","sheet":"penitent_turn","speed":78.,"attack":"Strike","attack_time":.77,"palette":{"Flesh":"a29a68","Horns and claws":"af6434","Scales":"597765"}},
-	"cantor":{"label":"Cantor","sheet":"cantor_turn","speed":68.,"attack":"Chant","attack_time":1.12,"palette":{"Bone":"bcb08a","Vestments":"822d43","Gold":"a4873c"}},
+	"penitent":{"label":"Leaping Demon","sheet":"penitent_turn","speed":78.,"attack":"Strike","attack_time":.77,"palette":{"Flesh":"a29a68","Horns and claws":"af6434","Scales":"597765"}},
+	"cantor":{"label":"Sorcerer Demon","sheet":"cantor_turn","speed":68.,"attack":"Chant","attack_time":1.12,"palette":{"Bone":"bcb08a","Vestments":"822d43","Gold":"a4873c"}},
 	"dragon":{"label":"Amphisbaena","sheet":"amphisbaena","speed":65.,"attack":"Bite","attack_time":.955,"palette":{"Scales":"587c62","Horns and talons":"bda363","Wing membranes":"75743a"}},
 	"drake":{"label":"Drake","sheet":"drake_turn","speed":56.,"attack":"Strike","attack_time":1.26,"palette":{"Scales":"65735c","Horns and talons":"e6d39a","Wing membranes":"913128","Eyes":"ff6419","Underside":"b69560"}},
 	"small_demon":{"label":"Small Demon","sheet":"small_demon_turn","speed":83.,"attack":"Strike","attack_time":.64,"palette":{}},
-	"warden":{"label":"Warden","sheet":"warden_turn","speed":72.,"attack":"Cut","attack_time":.58,"palette":{"Steel":"93958b","Gold":"a9954b","Cloth":"77392c","Leather":"565343"}},
 	"skeleton":{"label":"Skeleton Warrior","sheet":"skeleton_turn","speed":72.,"attack":"Strike","attack_time":1.17,"palette":{}},
 }
 const PALETTE_FILE:="user://studio-enemy-palettes.cfg"
@@ -139,10 +138,6 @@ static func pigment_group(id:String,c:Color)->String:
 			if c.g>c.r*1.07 and c.g>c.b:return "Scales"
 			if c.r>c.g*1.04 and c.g>c.b*1.32 and c.v>.43:return "Horns and talons"
 			return "Wing membranes"
-		"warden":
-			if rg>.055 and c.r>c.g*1.32:return "Cloth"
-			if c.r>c.b*1.35 and c.g>c.b*1.22 and c.v>.32:return "Gold"
-			return "Steel" if c.v>.32 else "Leather"
 	return ""
 
 func _group_at(c:Color,at:Vector2i)->String:

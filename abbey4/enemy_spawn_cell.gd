@@ -5,8 +5,8 @@ const SPRITE_SCALE:=2.
 const TURN_SECONDS:=8.
 const IDLE_FPS:=9.
 const SHEETS:={
-	"penitent": [preload("res://art/penitent_turn.png"),preload("res://art/penitent_turn.tres"),"Grinning Penitent"],
-	"cantor": [preload("res://art/cantor_turn.png"),preload("res://art/cantor_turn.tres"),"Cantor"],
+	"penitent": [preload("res://art/penitent_turn.png"),preload("res://art/penitent_turn.tres"),"Leaping Demon"],
+	"cantor": [preload("res://art/cantor_turn.png"),preload("res://art/cantor_turn.tres"),"Sorcerer Demon"],
 	"dragon": [preload("res://art/amphisbaena.png"),preload("res://art/amphisbaena.tres"),"Amphisbaena"],
 	"drake": [preload("res://art/drake_turn.png"),preload("res://art/drake_turn.tres"),"Drake"],
 	"small_demon": [preload("res://art/small_demon_turn.png"),preload("res://art/small_demon_turn.tres"),"Small Demon"],

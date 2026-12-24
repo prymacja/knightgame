@@ -1,6 +1,6 @@
 # Recovered native enemies
 
-The Drake and Small Demon are independent enemy identities, not replacements for the Grinning Penitent, Cantor or Amphisbaena.
+The Drake and Small Demon are independent enemy identities, not replacements for the Leaping Demon, Sorcerer Demon or Amphisbaena.
 
 | Species | Body radius (world units) | Base health | Walk speed | Telegraph | Recovery | Cooldown | Raw strike damage |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |

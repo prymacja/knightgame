@@ -20,6 +20,13 @@ func audit()->void:
 	var studio:=Studio.new()
 	root.add_child(studio)
 	await process_frame
+	check(studio.body_picker.get_item_text(studio.entity_values.find("penitent"))=="Leaping Demon" and studio.body_picker.get_item_text(studio.entity_values.find("cantor"))=="Sorcerer Demon","Renamed demon labels use the original stable entity IDs")
+	check(not studio.entity_values.has("warden"),"Archived Warden is excluded from Sprite Studio")
+	studio._set_body_type("penitent")
+	studio.playing=false
+	await capture("entity-studio-leaping-demon.png")
+	studio._set_body_type("cantor")
+	await capture("entity-studio-sorcerer-demon.png")
 	for id in ["male","female","elderly","horse","cynocephalus","bandit"]+Rig.ids():
 		var idx:int=studio.entity_values.find(id)
 		check(idx>=0,"Entity available "+id)
