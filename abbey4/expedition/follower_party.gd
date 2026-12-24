@@ -111,7 +111,7 @@ func _safe_place(center:Vector2,index:int,placed:Array[Vector2])->Vector2:
 	for radius in rings:
 		for i in 16:
 			var p:Vector2=center+Vector2.from_angle(angle+(i+index*3)*TAU/16.)*radius
-			if game._resolve(p,RADIUS).distance_to(p)>.2 or not game._clear_path(center,p): continue
+			if not game._actor_position_clear(p,RADIUS) or not game._clear_path(center,p): continue
 			if placed.any(func(q):return p.distance_to(q)<34.): continue
 			if mounted and not HorseDrive.follower_clear(p,game.player,game.mount_heading()):continue
 			return p
@@ -180,7 +180,7 @@ func _formation(a:Actor)->Vector2:
 	var side:Vector2=turn.orthogonal()*(1. if a.index%2==0 else -1.)
 	var rank:=floori(float(a.index)/2.)
 	var p:Vector2=game.player-turn*(41.+rank*19.+(HorseDrive.FOLLOWER_LEAD if mounted else 0.))+side*(28.+float(rank%2)*10.)
-	if not game._clear_path(game.player,p,5.) or game._resolve(p,RADIUS).distance_to(p)>1.: return a.pos if mounted else game.player
+	if not game._clear_path(game.player,p,5.) or not game._actor_position_clear(p,RADIUS): return a.pos if mounted else game.player
 	return p
 func _route(a:Actor,goal:Vector2,dt:float)->Vector2:
 	if a.pos.distance_to(goal)<4.: return Vector2.ZERO
@@ -222,7 +222,7 @@ func _move(a:Actor,goal:Vector2,dt:float,speed:float)->void:
 	# carry follower contact through an obstacle, even at low framerates.
 	var steps:=maxi(1,ceili(step.length()/4.))
 	for k in steps:
-		var target:Vector2=game._resolve(a.pos+step/steps,RADIUS)
+		var target:Vector2=game._resolve_actor(a.pos,a.pos+step/steps,RADIUS)
 		if game._clear_path(a.pos,target,RADIUS-1.) and (not mounted or HorseDrive.follower_clear(target,game.player,game.mount_heading())):a.pos=target
 	a.moving=old.distance_squared_to(a.pos)>.06
 	if a.moving:

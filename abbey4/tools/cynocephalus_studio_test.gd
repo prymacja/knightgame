@@ -70,11 +70,22 @@ func run()->void:
 		var eyes:=0
 		for y in range(bounds.position.y,bounds.end.y):
 			for x in range(bounds.position.x,bounds.end.x):
-				if a.get_pixel(x,y).is_equal_approx(Dog.EYE):eyes+=1
-		if heading==6:eye_ok=eye_ok and eyes==0
-		elif heading!=5 and heading!=7:eye_ok=eye_ok and eyes>0
+				var pixel:=a.get_pixel(x,y)
+				if pixel.a>.5 and pixel.r>pixel.g*2.5 and pixel.r>pixel.b*2.5:
+					eyes+=1
+					var mat:=m.get_pixel(x,y)
+					eye_ok=eye_ok and absf(mat.r-Dog.EYE_MAT.r)<=1./255. and absf(mat.g-Dog.EYE_MAT.g)<=1./255. and absf(mat.b-Dog.EYE_MAT.b)<=1./255.
+		# All visible eyes retain the exact master-plate locations. Profile
+		# and quarter views include a shaded eye texel, not extra red fur.
+		eye_ok=eye_ok and eyes==[2,3,2,3,2,1,0,1][heading]
+		if heading==2:
+			# The eyes are each one native texel farther from the south-facing bridge.
+			eye_ok=eye_ok and a.get_pixel(13,10).is_equal_approx(Dog.EYE) and a.get_pixel(17,10).is_equal_approx(Dog.EYE)
+		elif heading in [0,4]:
+			var near_x:=16 if heading==0 else 14
+			eye_ok=eye_ok and a.get_pixel(15,11).is_equal_approx(Dog.EYE_NEAR) and a.get_pixel(near_x,11).is_equal_approx(Dog.EYE)
 	check(native_ok and poses.size()==8,"All eight native dog heads are connected, bounded, material-registered and directionally distinct")
-	check(eye_ok,"Forward eyes remain visible, north back shows no eyes")
+	check(eye_ok,"South eyes widen by one native texel each, both profile eyes read red, and back remains occluded")
 	var male:=Male.new()
 	male.look.cynocephalus=true
 	male.look.head=""
@@ -96,10 +107,16 @@ func run()->void:
 				for frame in frames:
 					body.render(clip,frame,heading)
 					valid=valid and coverage(body.pixels,body.relief)
+					var eye_pixels:=0
+					var used:Rect2i=body.pixels.get_used_rect()
+					for y in range(used.position.y,used.end.y):
+						for x in range(used.position.x,used.end.x):
+							if body.pixels.get_pixel(x,y).is_equal_approx(Dog.EYE):eye_pixels+=1
+					valid=valid and eye_pixels==[1,1,2,1,1,1,0,1][heading]
 					if frame==0 or (clip=="Walk" and frame==4):
 						var index:=row+int(clip=="Walk")
 						atlas.blit_rect(body.pixels,Rect2i(Vector2i(body.ANCHOR)-Vector2i(24,43),Vector2i(48,48)),Vector2i(heading*48,index*48))
-	check(valid,"All 288 stationary/walking assembled frames preserve native pigment/material coverage")
+	check(valid,"All 288 stationary/walking assembled frames preserve red eye visibility and native pigment/material coverage")
 	var a:=atlas.duplicate() as Image
 	a.resize(a.get_width()*3,a.get_height()*3,Image.INTERPOLATE_NEAREST)
 	check(a.save_png(OS.get_temp_dir().path_join("cynocephalus-contact.png"))==OK,"Actual directional rig contact sheet")

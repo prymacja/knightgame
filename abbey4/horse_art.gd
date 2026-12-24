@@ -7,10 +7,14 @@ const MATERIAL=preload("res://art/horse_turn_spec.png")
 const FORE=preload("res://art/horse_turn_fore.png")
 const FORE_MATERIAL=preload("res://art/horse_turn_fore_spec.png")
 const META=preload("res://art/horse_turn.tres")
+const GRAZING=preload("res://art/horse_grazing.png")
+const GRAZING_MATERIAL=preload("res://art/horse_grazing_spec.png")
 const CELL:=Vector2i(88,76)
 const ANCHOR:=Vector2i(44,54)
 const IDLE_FRAMES:=4
 const RUN_FRAMES:=12
+const GRAZE_FRAMES:=4
+const WALK_FRAMES:=8
 const SURFACE_SHADOW_SIZE:=Vector2i(62,42)
 const SURFACE_SHADOW_PIVOT:=SURFACE_SHADOW_SIZE/2
 static var shadows:Dictionary={}
@@ -28,12 +32,22 @@ static func pose(axis:Vector2,running:bool,phase:float,clock:float)->Dictionary:
 	var stirrups:=PackedVector2Array([feet[index],feet[index+1]]) if feet.size()>index+1 else PackedVector2Array()
 	return {"side":side,"frame":frame,"region":region,"rider":offsets[frame*8+side]*2.,"stirrups":stirrups,"tall_neck":side in [1,2,3]}
 
+## Parked horse has no rider or foreground occlusion pass. During the short
+## strolls use the authored four-beat walking gait, not the mounted gallop.
+static func unmounted_pose(axis:Vector2,walking:bool,phase:float,clock:float)->Dictionary:
+	var side:=heading(axis)
+	var frame:=clampi(floori(fposmod(phase,1.)*WALK_FRAMES),0,WALK_FRAMES-1)+GRAZE_FRAMES if walking else posmod(floori(clock*2.4),GRAZE_FRAMES)
+	return {"side":side,"frame":frame,"region":Rect2(Vector2(side*CELL.x,frame*CELL.y),Vector2(CELL)),"texture":GRAZING,"material":GRAZING_MATERIAL,"tall_neck":false}
+
+static func grazing_pose(axis:Vector2,clock:float)->Dictionary:
+	return unmounted_pose(axis,false,0.,clock)
+
 static func rect(at:Vector2)->Rect2:
 	return Rect2(at.snapped(Vector2(2,2))-Vector2(ANCHOR)*2.,Vector2(CELL)*2.)
 
 static func draw(canvas:CanvasItem,at:Vector2,state:Dictionary,foreground:=false)->void:
 	if foreground and not state.tall_neck:return
-	canvas.draw_texture_rect_region(FORE if foreground else COLOR,rect(at),state.region)
+	canvas.draw_texture_rect_region(FORE if foreground else state.get("texture",COLOR),rect(at),state.region)
 
 static func contact_shadow(axis:Vector2)->ImageTexture:
 	var side:=heading(axis)

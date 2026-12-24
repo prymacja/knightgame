@@ -118,7 +118,7 @@ func run()->void:
 	tuning.item_spawner_button.pressed.emit()
 	await settle()
 	check(tuning.item_spawner_page.is_visible_in_tree() and not tuning.tabs.visible,"Only Navigation opens stand-alone item catalog")
-	check(tuning.spawn_cells.size()==Gear.registered_ids().size(),"All item spawn thumbnails retained")
+	check(tuning.spawn_cells.size()==Gear.spawn_ids().size(),"All item spawn thumbnails retained")
 	if DisplayServer.get_name()!="headless":
 		root.get_texture().get_image().save_png(out.path_join("item-spawner-standalone.png"))
 	tuning.escape()

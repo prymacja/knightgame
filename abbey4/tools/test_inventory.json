@@ -160,11 +160,27 @@
       "timeout_seconds": 300
     },
     {
+      "script": "loot_drag_drop_test.gd",
+      "gpu_only": false,
+      "reason": "Actual pointer sweep and equipment drag to persistent ground markers, including saved worn items and reserve copies.",
+      "args": [],
+      "expected": ["Loot sweep and ground drop audit: 48 checks, failures 0"],
+      "timeout_seconds": 300
+    },
+    {
+      "script": "spawner_copies_test.gd",
+      "gpu_only": false,
+      "reason": "Actual spawner gold, exact name hover, physical reserve gear copies, swap condition and save migration.",
+      "args": ["--preview"],
+      "expected": ["Spawner copies audit: 35 checks, failures 0"],
+      "timeout_seconds": 300
+    },
+    {
       "script": "camp_cauldron_test.gd",
       "gpu_only": false,
       "reason": "Actual camp overlays, eligibility, three iron ground-depth tags, full party sprite clearance and persistence.",
       "args": ["--preview"],
-      "expected": ["Camp cauldron audit 35 checks, 0 failures"],
+      "expected": ["Camp cauldron audit 36 checks, 0 failures"],
       "timeout_seconds": 300
     },
     {
@@ -172,7 +188,7 @@
       "gpu_only": false,
       "reason": "Actual Tavern, native directional rider/horse rendering, charge contact, dodge momentum, party spacing and persistence.",
       "args": ["--preview"],
-      "expected": ["Horse: 43 checks, 0 failures"],
+      "expected": ["Horse: 65 checks, 0 failures"],
       "timeout_seconds": 300
     },
     {
@@ -188,7 +204,7 @@
       "gpu_only": false,
       "reason": "Actual dynamic light compared with stationary brazier, native fire and sparks, plus combat status and enemy navigation.",
       "args": ["--preview"],
-      "expected": ["Burn and enemy tactics: 310 checks; failures 0"],
+      "expected": ["Burn and enemy tactics: 321 checks; failures 0"],
       "timeout_seconds": 300
     }
   ],

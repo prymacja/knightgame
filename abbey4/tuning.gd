@@ -94,6 +94,8 @@ const EnemySpawnCell=preload("res://enemy_spawn_cell.gd")
 var spawn_grid:GridContainer
 var spawn_cells:Dictionary={}
 var spawner_ctrl_down := false
+var spawn_tooltip:PanelContainer
+var spawn_tooltip_label:Label
 var spawn_art:=preload("res://item_icons.gd").new()
 var path := ProjectSettings.globalize_path("res://").path_join("../combat-tuning.json").simplify_path()
 
@@ -569,11 +571,20 @@ func _build_item_spawner() -> void:
 		cell.expand_icon=true
 		cell.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
 		cell.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
-		cell.tooltip_text=Gear.item_info(id).label
 		cell.pressed.connect(_grant_spawn_choice.bind(id))
 		spawn_grid.add_child(cell)
 		spawn_cells[id]=cell
 	_button(page,"Back to Navigation",open_navigation)
+	spawn_tooltip=PanelContainer.new()
+	spawn_tooltip.theme=panel.theme
+	spawn_tooltip.add_theme_stylebox_override("panel",MenuTheme.button(Color("161611"),Color("a68a59")))
+	spawn_tooltip.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	spawn_tooltip.z_index=100
+	spawn_tooltip_label=Label.new()
+	spawn_tooltip_label.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	spawn_tooltip.add_child(spawn_tooltip_label)
+	add_child(spawn_tooltip)
+	spawn_tooltip.hide()
 	_update_spawn_cells()
 
 func _build_enemy_spawner()->void:
@@ -644,6 +655,33 @@ func _update_spawn_cells() -> void:
 		var quantity:=10 if spawner_ctrl_down and (id=="gold" or Gear.stackable(id)) else 1
 		cell.disabled=not host_available or not studio_host.can_spawn_item(id,quantity)
 		cell.modulate=Color("777777") if cell.disabled else Color.WHITE
+
+# The game has its own pointer; use its viewport position rather than
+# creating an OS-tooltip popup above the reticle. Scrolled-off cells are
+# never hoverable. The tooltip only contains the exact catalogue name.
+func _process(_delta:float)->void:
+	if not is_instance_valid(spawn_tooltip):return
+	if not visible or not item_spawner_page.is_visible_in_tree():
+		spawn_tooltip.hide()
+		return
+	var pointer=get_node_or_null("/root/GamePointer")
+	var at:Vector2=pointer.pointer_position if is_instance_valid(pointer) else get_viewport().get_mouse_position()
+	var scroller:Control=spawn_grid.get_parent()
+	if not Rect2(Vector2.ZERO,scroller.size).has_point(scroller.get_global_transform_with_canvas().affine_inverse()*at):
+		spawn_tooltip.hide()
+		return
+	for id:String in spawn_cells:
+		var cell:Button=spawn_cells[id]
+		if not cell.is_visible_in_tree() or not Rect2(Vector2.ZERO,cell.size).has_point(cell.get_global_transform_with_canvas().affine_inverse()*at):continue
+		var label:String=Gear.item_info(id).label
+		if spawn_tooltip_label.text!=label:
+			spawn_tooltip_label.text=label
+			spawn_tooltip.reset_size()
+		spawn_tooltip.show()
+		var limit:=get_viewport().get_visible_rect().size-spawn_tooltip.get_combined_minimum_size()-Vector2(8,8)
+		spawn_tooltip.position=(at+Vector2(14,18)).clamp(Vector2(8,8),limit.max(Vector2(8,8)))
+		return
+	spawn_tooltip.hide()
 
 func _grant_spawn_choice(id:String) -> void:
 	if not _spawn_host_available(): return

@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Art=preload("res://horse_art.gd")
+const Bindings=preload("res://input_bindings.gd")
 const Drive=preload("res://horse_drive.gd")
 const Rig=preload("res://wardrobe.gd")
 const Land=preload("res://expedition/wilderness_layout.gd")
@@ -21,6 +22,7 @@ func key(code:int,pressed:bool)->void:
 	var event:=InputEventKey.new()
 	event.physical_keycode=code
 	event.pressed=pressed
+	event.shift_pressed=pressed and code==KEY_SHIFT
 	Input.parse_input_event(event)
 	Input.flush_buffered_events()
 
@@ -562,6 +564,27 @@ func test()->void:
 	stage.enemies.clear()
 	check(stage.player_mounted() and stage.horse_drive.speed<8. and stage.mount_rider_offset().y<0.,"Actual aboveground encounter initializes a mounted actor with elevated saddle anchor and no inherited world momentum")
 	check(stage._mount_legal(stage.player,stage.horse_drive.heading),"Mounted entry capsule clears real generated scenery")
+	# Capture the real default Q action before any of the damage fixtures stain
+	# the ground; the profile direction makes the lowered grazing muzzle clear.
+	if DisplayServer.get_name()!="headless" and "--preview" in OS.get_cmdline_user_args():
+		var saved_body:Dictionary=stage.inventory.body.duplicate(true)
+		var saved_minutes:float=demo.run.minutes
+		demo.run.minutes=720.
+		stage.inventory.body.right_arm="sword"
+		stage.inventory.body.left_arm="shield"
+		stage.horse_drive.reset(Vector2.RIGHT)
+		key(KEY_Q,true)
+		key(KEY_Q,false)
+		if stage.parked_horse:
+			var side:Vector2=stage.parked_position.direction_to(stage.player)
+			var clear_foot:Vector2=stage.parked_position+side*22.-Vector2.RIGHT*48.
+			if stage._resolve_player(clear_foot).distance_to(clear_foot)<.1 and stage._clear_path(clear_foot,stage.parked_position,5.):stage.player=clear_foot
+			stage.direction=stage.player.direction_to(stage.parked_position)
+			await screenshot(stage,"horse-grazing-clean")
+			key(KEY_Q,true)
+			key(KEY_Q,false)
+		stage.inventory.body=saved_body
+		demo.run.minutes=saved_minutes
 	audit_mounted_dodge(stage)
 	audit_mounted_bash(stage)
 	audit_mounted_weapon_momentum(stage)
@@ -653,6 +676,127 @@ func test()->void:
 	demo._resume_slot(demo.run.slot)
 	await process_frame
 	check(demo.stage.player_mounted() and demo.stage.horse_drive.speed<8.,"Reopening wilderness retains horse and deliberately starts momentum slow")
+	stage=demo.stage
+	freeze(stage)
+	stage.enemies.clear()
+	stage.settings.godmode=false
+	stage.hp=100
+	var damage_scale:float=stage.inventory.damage_multiplier()
+	stage._apply_hit_damage(20.,Vector2.RIGHT,stage.Devil.new())
+	check(stage.hp==100-roundi(20.*damage_scale*.5),"Mounted landed hit halves HP damage after armor")
+	stage.hp=100
+	stage.ignite_player()
+	stage._advance_player_burn(1.)
+	check(stage.hp==98,"Mounted burn pulse halves raw damage without applying armor")
+	stage.burn_remaining=0.
+	stage.hp=100
+	stage.settings.godmode=true
+	stage._apply_hit_damage(20.,Vector2.RIGHT,stage.Devil.new())
+	check(stage.hp==100,"God Mode still protects mounted player")
+	stage.settings.godmode=false
+	# Use a clean, legal ground patch for the final presentation capture.
+	stage.follower_party.actors.clear()
+	var anchor:Vector2=stage.plan.entry
+	if stage._mount_legal(anchor,Vector2.DOWN):
+		stage.player=anchor
+		stage.horse_drive.reset(Vector2.DOWN)
+	stage.horse_drive.speed=240.
+	stage.horse_drive.actual_speed=240.
+	stage.velocity=stage.mount_heading()*240.
+	# Exercise actual input while committed to a combat recovery.
+	stage.swing=.2
+	key(KEY_Q,true)
+	key(KEY_Q,false)
+	check(stage.player_mounted() and stage.swing==.2,"Q cannot cancel an active attack")
+	stage.swing=0.
+	stage.mace_hit_cooldown=.1
+	key(KEY_Q,true)
+	key(KEY_Q,false)
+	check(stage.player_mounted() and stage.mace_hit_cooldown==.1,"Q cannot bypass a successful mace recovery")
+	stage.mace_hit_cooldown=0.
+	var first_dismount:Vector2=stage._dismount_location()
+	var blocker=stage.Devil.new()
+	blocker.pos=first_dismount
+	stage.enemies.append(blocker)
+	var alternate:Vector2=stage._dismount_location()
+	check(alternate!=first_dismount and (alternate==stage.player or alternate.distance_to(blocker.pos)>=blocker.radius+11.),"Dismount chooses a free foot destination instead of an occupied enemy position")
+	stage.enemies.clear()
+	check(stage.mount_action_hint()=="Q to dismount","Mounted bottom-right action advertises the default key")
+	key(KEY_Q,true)
+	key(KEY_Q,false)
+	check(not stage.player_mounted() and stage.parked_horse and demo.run.horse_owned and stage.horse_drive.speed==0. and stage.mount_rider_offset()==Vector2.ZERO,"Actual Q dismount leaves horse owned, parked and retires mounted momentum")
+	check(stage.mount_action_hint()=="Q to remount" and stage._parked_clearance(stage.player,stage.parked_position,stage.parked_heading)>=25.-.1,"Foot arrives at a reachable legal position outside the horse footprint")
+	stage.hp=100
+	damage_scale=stage.inventory.damage_multiplier()
+	stage._apply_hit_damage(20.,Vector2.RIGHT,stage.Devil.new())
+	check(stage.hp==100-roundi(20.*damage_scale),"Dismounted landed hit restores ordinary foot damage")
+	stage.hp=100
+	stage.ignite_player()
+	stage._advance_player_burn(1.)
+	check(stage.hp==96,"Dismounted raw burn pulse restores ordinary foot damage")
+	stage.burn_remaining=0.
+	stage.hp=100
+	stage.injury=0.
+	stage.flash=0.
+	stage.invulnerable=0.
+	stage.inventory.body.right_arm="sword"
+	stage.clock=2.
+	if DisplayServer.get_name()!="headless" and "--preview" in OS.get_cmdline_user_args():await screenshot(stage,"horse-dismounted")
+	var collision_axis:Vector2=stage.parked_heading.orthogonal()
+	var collision_start:Vector2=stage.parked_position+collision_axis*43.
+	var collision_end:Vector2=stage.parked_position-collision_axis*43.
+	# Long scripted enemy/contact movement cannot tunnel across the horse.
+	var blocked:Vector2=stage._resolve_actor(collision_start,collision_end,13.)
+	check(stage._parked_clearance(blocked,stage.parked_position,stage.parked_heading)>=26.99 and collision_axis.dot(blocked-stage.parked_position)>0.,"Living enemy movement stops at the parked horse capsule")
+	var follower_blocked:Vector2=stage._resolve_actor(collision_start,collision_end,11.)
+	check(stage._parked_clearance(follower_blocked,stage.parked_position,stage.parked_heading)>=24.99 and collision_axis.dot(follower_blocked-stage.parked_position)>0.,"Follower resolver cannot enter or cross the parked horse")
+	var parked_at:Vector2=stage.parked_position
+	var parked_axis:Vector2=stage.parked_heading
+	var near_player:Vector2=stage.player
+	stage.player=stage.player+Vector2(100,100)
+	key(KEY_Q,true)
+	key(KEY_Q,false)
+	check(stage.parked_horse and not stage.player_mounted(),"Actual remote Q cannot teleport the horse or remount")
+	# A broad visual follower clearance alone is too small for large foes.
+	var large_foe=stage.Devil.new()
+	large_foe.radius=20.
+	large_foe.pos=parked_at+parked_axis.orthogonal()*30.
+	stage.enemies.append(large_foe)
+	check(Drive.follower_clear(large_foe.pos,parked_at,parked_axis) and not stage._parked_legal(parked_at,parked_axis),"Parked horse will not wander into a large living enemy outside the visual follower gap")
+	stage.enemies.clear()
+	var wander_ok:=true
+	for i in 900:
+		stage._advance_parked_horse(1./60.)
+		wander_ok=wander_ok and stage._mount_legal(stage.parked_position,stage.parked_heading) and stage.parked_position.distance_to(parked_at)<=stage.PARKED_RADIUS+.1
+	check(wander_ok and stage.parked_position.distance_to(parked_at)>1.,"Idle horse periodically walks short distances and remains on legal ground within its tether")
+	parked_at=stage.parked_position
+	parked_axis=stage.parked_heading
+	# Restore a reachable near footprint after the horse has wandered.
+	stage.player=parked_at+parked_axis.orthogonal()*30.
+	if not stage.can_toggle_mount():stage.player=parked_at-parked_axis.orthogonal()*30.
+	check(demo.checkpoint(),"Dismounted encounter checkpoints")
+	demo._resume_slot(demo.run.slot)
+	await process_frame
+	stage=demo.stage
+	freeze(stage)
+	stage.enemies.clear()
+	check(stage.parked_horse and not stage.player_mounted() and stage.parked_position.is_equal_approx(parked_at) and stage.parked_heading.is_equal_approx(parked_axis) and demo.run.horse_owned,"Reopening preserves parked horse position and heading and foot state")
+	key(KEY_Q,true)
+	key(KEY_Q,false)
+	check(stage.player_mounted() and not stage.parked_horse and stage.player.is_equal_approx(parked_at) and stage.horse_drive.speed==0.,"Actual nearby Q remounts the horse at its position from rest")
+	stage.follower_party.actors.clear()
+	stage.injury=0.
+	stage.flash=0.
+	if DisplayServer.get_name()!="headless" and "--preview" in OS.get_cmdline_user_args():await screenshot(stage,"horse-remounted")
+	var old_bindings:=Bindings.bindings().duplicate(true)
+	check(Bindings.set_slot("sneak",0,[KEY_J,0]).is_empty() and Bindings.set_slot("dismount",0,[KEY_SHIFT,0]).is_empty(),"Physical Shift is a supported horse action when Sneak is reassigned")
+	key(KEY_SHIFT,true)
+	key(KEY_SHIFT,false)
+	check(stage.parked_horse and not stage.player_mounted(),"Actual remapped modifier press dismounts instead of being mistaken for a chord")
+	key(KEY_SHIFT,true)
+	key(KEY_SHIFT,false)
+	check(stage.player_mounted() and not stage.parked_horse,"Actual remapped modifier press also remounts in reach")
+	Bindings.load_saved(old_bindings)
 	demo._enter_floor(0)
 	await process_frame
 	check(not demo.stage.player_mounted() and demo.run.horse_owned,"Dungeon independently uses on-foot movement, while horse ownership remains")

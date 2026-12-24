@@ -18,7 +18,7 @@ func advance(dt:float,game)->void:
 		else:
 			spark.position+=spark.velocity*dt
 
-func _site(painter,actor,foot:Vector2,relative:Vector2,hero:bool)->Vector2:
+func _site(painter,actor,foot:Vector2,relative:Vector2,hero:bool,used:Array[Vector2]=[])->Vector2:
 	var nominal:Vector2
 	var image:Image
 	var top:Vector2
@@ -44,6 +44,12 @@ func _site(painter,actor,foot:Vector2,relative:Vector2,hero:bool)->Vector2:
 	var base:=nominal.snapped(Vector2(2,2))
 	for offset in _nearest_offsets():
 		var candidate:=base+Vector2(offset)*2.
+		var available:=true
+		for earlier in used:
+			if candidate.distance_squared_to(earlier)<64.:
+				available=false
+				break
+		if not available:continue
 		if hero:
 			var pixel:=Vector2i(((candidate-top)*.5).floor())
 			if Rect2i(Vector2i.ZERO,image.get_size()).has_point(pixel) and image.get_pixelv(pixel).a>.5:return candidate
@@ -78,14 +84,16 @@ func draw_actor(painter,actor,foot:Vector2,hero:=false)->void:
 	state.presented_foot=foot
 	var small:bool=not hero and actor.creature=="small_demon"
 	var cell:=Burn.SMALL_CELL if small else Burn.CELL
-	var channels:=3 if not hero and (actor.dragon or actor.creature=="drake") else 2
+	var channels:=Burn.channel_count(small,not hero and (actor.dragon or actor.creature=="drake"))
 	var texture:=Burn.texture(small)
 	var ground:Vector2=painter.game.player if hero else actor.pos
+	var used:Array[Vector2]=[]
 	for channel in channels:
 		var burst:=Burn.burst_at(painter.game.clock,state.seed,channel)
 		if burst.is_empty():continue
-		var site:=_site(painter,actor,foot,burst.site,hero)
+		var site:=_site(painter,actor,foot,burst.site,hero,used)
 		if not site.is_finite():continue
+		used.append(site)
 		var region:=Rect2(Vector2(burst.frame*cell.x,0),Vector2(cell))
 		var corner:Vector2=(site-Vector2(cell.x,cell.y*2-2)).snapped(Vector2(2,2))
 		_stamp(painter,texture,region,Rect2(corner,Vector2(cell)*2.),ground.y-site.y)
@@ -96,6 +104,8 @@ func draw_actor(painter,actor,foot:Vector2,hero:=false)->void:
 		for i in (2 if small else 3):
 			if sparks.size()>=Burn.SPARK_BUDGET:break
 			sparks.append({"position":site+Vector2(rng.randf_range(-4.,4.),-4.),"velocity":Vector2(rng.randf_range(-13.,13.),rng.randf_range(-37.,-18.)),"age":0.,"life":rng.randf_range(.45,Burn.SPARK_LIFETIME),"ground_y":ground.y})
+
+	state.presented_sites=used
 
 func draw_spark(painter,spark:Dictionary)->void:
 	var at:Vector2=Vector2(spark.position).snapped(Vector2(2,2))

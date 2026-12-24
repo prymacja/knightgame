@@ -7,6 +7,17 @@ const HorseDrive=preload("res://horse_drive.gd")
 const HorseArt=preload("res://horse_art.gd")
 var horse_drive:=HorseDrive.new()
 var horse_present:=false
+var parked_horse:=false
+var parked_position:=Vector2.ZERO
+var parked_origin:=Vector2.ZERO
+var parked_heading:=Vector2.DOWN
+var parked_wait:=0.
+var parked_remaining:=0.
+var parked_phase:=0.
+var parked_random:=RandomNumberGenerator.new()
+const PARKED_RADIUS:=76.
+const REMOUNT_RANGE:=56.
+const PARKED_SPEED:=23.
 var wilderness:Dictionary={}
 var tree_slots:Dictionary={}
 var tree_opacity:Dictionary={}
@@ -23,6 +34,16 @@ func configure_wilderness(host,encounter:Dictionary,state:Dictionary,arrival:="e
 	wilderness=encounter
 	horse_present=bool(host.run.get("horse_owned",false))
 	horse_drive.reset(encounter.get("approach",Vector2.DOWN))
+	parked_random.seed=int(encounter.seed)^0x3e68
+	var saved=state.get("parked_horse",{})
+	if horse_present and saved is Dictionary and saved.get("position") is Vector2 and saved.position.is_finite():
+		parked_horse=true
+		horse_present=false
+		parked_position=saved.position
+		parked_origin=saved.get("origin",parked_position)
+		parked_heading=Vector2(saved.get("heading",Vector2.DOWN)).normalized()
+		if parked_heading.length_squared()<.001:parked_heading=Vector2.DOWN
+		parked_wait=parked_random.randf_range(1.7,4.2)
 	var generated:=WildernessLayout.generate(encounter)
 	var no_bonus:Dictionary=state.get_or_add("legacy_loot_ids",{})
 	no_bonus.merge({"wild_crate":true,"wild_barrel":true},true)
@@ -44,6 +65,10 @@ func configure_wilderness(host,encounter:Dictionary,state:Dictionary,arrival:="e
 func _ready()->void:
 	super._ready()
 	if player_mounted() and not _mount_legal(player,horse_drive.heading):player=_safe_mount_entry(player)
+	if parked_horse and not _mount_legal(parked_position,parked_heading):
+		horse_drive.reset(parked_heading)
+		parked_position=_safe_mount_entry(parked_position)
+		parked_origin=parked_position
 	light.set_shader_parameter("global_light",ambient_light())
 	light.set_shader_parameter("outdoor_daylight",daylight())
 	light.set_shader_parameter("roof_count",0)
@@ -53,6 +78,156 @@ func _ready()->void:
 	_lantern()
 
 func player_mounted()->bool:return horse_present and hp>0.
+
+func _parked_clearance(at:Vector2,center:Vector2,axis:Vector2)->float:
+	return Geometry2D.get_closest_point_to_segment(at,center-axis*HorseDrive.HALF_LENGTH,center+axis*HorseDrive.HALF_LENGTH).distance_to(at)
+
+# Use the actual ground capsule plus each actor's radius, not the sprite AABB.
+func _actor_position_clear(pos:Vector2,radius:float)->bool:
+	return super._actor_position_clear(pos,radius) and (not parked_horse or _parked_clearance(pos,parked_position,parked_heading)>=radius+HorseDrive.BODY_RADIUS-.01)
+
+func _resolve_actor(from:Vector2,target:Vector2,radius:float)->Vector2:
+	var ground:=super._resolve_actor(from,target,radius)
+	if not parked_horse:return ground
+	var clearance:=radius+HorseDrive.BODY_RADIUS
+	var result:=from
+	var steps:=maxi(1,ceili(ground.distance_to(from)/4.))
+	for i in range(1,steps+1):
+		var next:=result+(ground-from)/steps
+		if _parked_clearance(next,parked_position,parked_heading)<clearance:
+			var root:=Geometry2D.get_closest_point_to_segment(next,parked_position-parked_heading*HorseDrive.HALF_LENGTH,parked_position+parked_heading*HorseDrive.HALF_LENGTH)
+			var away:=root.direction_to(result)
+			if away.is_zero_approx():away=root.direction_to(next)
+			if away.is_zero_approx():away=parked_heading.orthogonal()
+			next=super._resolve(root+away*(clearance+.1),radius)
+			if _parked_clearance(next,parked_position,parked_heading)<clearance or not _clear_path(result,next,maxf(0.,radius-.5)):return result
+			return next # Do not let a long endpoint step cross the capsule.
+		result=next
+	return result
+
+func _foot_actor_clear(pos:Vector2)->bool:
+	for d:Devil in enemies:
+		if d.hp>0. and pos.distance_to(d.pos)<d.radius+11.:return false
+	if follower_party!=null:
+		for a in follower_party.actors:
+			if a.alive() and pos.distance_to(a.pos)<22.:return false
+	return true
+
+func _dismount_location()->Vector2:
+	var axis:=horse_drive.heading
+	for direction:Vector2 in [axis.orthogonal(),-axis.orthogonal(),-axis,axis]:
+		for distance:float in [30.,42.,50.]:
+			var p:=player+direction*distance
+			if _parked_clearance(p,player,axis)<25.:continue
+			if super._resolve_player(p).distance_squared_to(p)>.04 or not _clear_path(player,p,5.) or not _foot_actor_clear(p):continue
+			return p
+	return player
+
+func mount_action_context()->bool:
+	if player_mounted():return true
+	return parked_horse and hp>0 and player.distance_to(parked_position)<=REMOUNT_RANGE and _clear_path(player,parked_position,5.) and _mount_legal(parked_position,parked_heading)
+
+func can_toggle_mount()->bool:
+	# A mount toggle must not truncate committed contact/recovery or jump
+	# and must never grant a faster return to a ready combat stance.
+	if swing>0. or attack_queue>0. or attack_pose_hold or attack_linger_frames_left>0 or dodge>0. or dodge_queue>0. or bash_remaining>0. or bash_queued or freeze>0. or mace_hit_cooldown>0.:return false
+	return mount_action_context() and (not player_mounted() or _dismount_location()!=player)
+
+func mount_action_hint()->String:
+	if not can_toggle_mount():return ""
+	var key:String=Bindings.hint("dismount")
+	if key=="Unbound":return ""
+	return key+(" to dismount" if player_mounted() else " to remount")
+
+func _reset_mount_pose()->void:
+	velocity=Vector2.ZERO
+	_cancel_bash()
+	_cancel_quick_loadout()
+	painting.traced_id=-1
+	painting.touched.clear()
+	painting.inner_touched.clear()
+	painting.sword_touched.clear()
+	painting.clear_head_contacts()
+	painting.sword_motion=null
+	bash_queued=false
+	bash_tap_left=0.
+	bash_released=false
+	dodge=0.
+	dodge_queue=0.
+	dash_dir=Vector2.ZERO
+	swing=0.
+	attack_queue=0.
+	queued_stab=false
+	attack_pose_hold=false
+	attack_linger_frames_left=0
+	tap_left=0.
+	released_after_tap=false
+	attack_held=false
+	ease.reset()
+
+func toggle_mount()->bool:
+	if not can_toggle_mount():return false
+	if player_mounted():
+		var dismount:=_dismount_location()
+		parked_position=player
+		parked_origin=player
+		parked_heading=horse_drive.heading
+		parked_horse=true
+		parked_wait=parked_random.randf_range(2.,4.)
+		parked_remaining=0.
+		parked_phase=0.
+		horse_present=false
+		player=dismount
+	else:
+		player=parked_position
+		horse_present=true
+		parked_horse=false
+		parked_remaining=0.
+	horse_drive.reset(parked_heading)
+	_reset_mount_pose()
+	return true
+
+func snapshot()->void:
+	if parked_horse:
+		floor_state["parked_horse"]={"position":parked_position,"origin":parked_origin,"heading":parked_heading}
+	else:floor_state.erase("parked_horse")
+	super.snapshot()
+
+func _parked_legal(at:Vector2,axis:Vector2)->bool:
+	if not _mount_legal(at,axis) or not HorseDrive.follower_clear(player,at,axis):return false
+	for d:Devil in enemies:
+		if d.hp>0. and (not HorseDrive.follower_clear(d.pos,at,axis) or _parked_clearance(d.pos,at,axis)<d.radius+HorseDrive.BODY_RADIUS):return false
+	if follower_party!=null:
+		for a in follower_party.actors:
+			if a.alive() and not HorseDrive.follower_clear(a.pos,at,axis):return false
+	return at.distance_to(parked_origin)<=PARKED_RADIUS
+
+func _advance_parked_horse(dt:float)->void:
+	if not parked_horse or dt<=0.:return
+	if parked_remaining<=0.:
+		parked_wait-=dt
+		if parked_wait>0.:return
+		parked_wait=parked_random.randf_range(2.,6.)
+		for i in 8:
+			var axis:=Vector2.from_angle(parked_random.randi_range(0,7)*TAU/8.)
+			var distance:=parked_random.randf_range(12.,27.)
+			if not _parked_legal(parked_position,axis) or not _parked_legal(parked_position+axis*distance,axis):continue
+			parked_heading=axis
+			parked_remaining=distance
+			break
+		return
+	var distance:=minf(PARKED_SPEED*dt,parked_remaining)
+	var next:=parked_position+parked_heading*distance
+	if not _parked_legal(next,parked_heading):
+		parked_remaining=0.
+		return
+	parked_position=next
+	parked_remaining-=distance
+	parked_phase=fposmod(parked_phase+distance/28.,1.)
+
+func _physics_process(dt:float)->void:
+	super._physics_process(dt)
+	if not paused and hp>0 and phase not in [Phase.DEAD,Phase.WON]:_advance_parked_horse(dt)
 
 func mount_heading()->Vector2:return horse_drive.heading
 
@@ -100,7 +275,15 @@ func _dodge_velocity(movement:Vector2,speed:float,dt:float)->Vector2:
 	return _movement_velocity(movement,speed,dt)
 
 func _resolve_player(pos:Vector2)->Vector2:
-	if not player_mounted():return super._resolve_player(pos)
+	if not player_mounted():
+		var foot:=super._resolve_player(pos)
+		if parked_horse and _parked_clearance(foot,parked_position,parked_heading)<25.:
+			var closest:=Geometry2D.get_closest_point_to_segment(foot,parked_position-parked_heading*HorseDrive.HALF_LENGTH,parked_position+parked_heading*HorseDrive.HALF_LENGTH)
+			var away:=closest.direction_to(foot)
+			if away.is_zero_approx():away=parked_heading.orthogonal()
+			foot=super._resolve_player(closest+away*25.)
+			if _parked_clearance(foot,parked_position,parked_heading)<24.99:return player
+		return foot
 	return pos if _mount_legal(pos,horse_drive.heading) else player
 
 func _resolve_player_motion(from:Vector2,delta:Vector2,dt:float)->Vector2:
@@ -260,6 +443,9 @@ func visible_props(view:Rect2)->Array:
 		var rect:=WildernessArt.tree_rect(tree)
 		if rect.intersects(view.grow(10.)):
 			result.append([tree.position,{"kind":"tree","tree":tree,"index":tree_slots[index],"sort_position":tree.position}])
+	if parked_horse and HorseArt.rect(parked_position).intersects(view.grow(20.)):
+		var pose:=HorseArt.unmounted_pose(parked_heading,parked_remaining>0.,parked_phase,clock)
+		result.append([parked_position,{"kind":"parked_horse","sort_position":parked_position,"pose":pose}])
 	return result
 
 func _update_cover(dt:float)->void:
@@ -282,6 +468,9 @@ func _update_cover(dt:float)->void:
 		under.render_target_update_mode=SubViewport.UPDATE_ALWAYS if active else SubViewport.UPDATE_DISABLED
 
 func draw_prop(canvas,foot:Vector2,data:Dictionary)->void:
+	if data.kind=="parked_horse":
+		canvas._draw_parked_horse(foot,data.pose)
+		return
 	if data.kind!="tree":
 		super.draw_prop(canvas,foot,data)
 		return

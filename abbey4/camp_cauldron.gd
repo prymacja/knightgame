@@ -5,13 +5,18 @@ extends RefCounted
 ## This is decorative follower-dependent cooking art, not new inventory.
 const Flame=preload("res://camp_flame.gd")
 const Hair=preload("res://long_hair_art.gd")
-const SIZE:=Vector2i(44,68)
-const HEARTH:=Vector2i(22,49)
-const APEX:=Vector2i(0,-46)
-const REAR_FOOT:=Vector2i(11,-15)
-const LEFT_FOOT:=Vector2i(-18,17)
-const RIGHT_FOOT:=Vector2i(18,16)
-const FRONT_DEPTH:=17
+# Re-authored at 75% of the original rig's linear extent, not scaled
+# on screen: every bevel, bubble and chain link remains a native texel.
+const SIZE:=Vector2i(36,54)
+const HEARTH:=Vector2i(18,39)
+const APEX:=Vector2i(0,-35)
+const REAR_FOOT:=Vector2i(-10,-12) # the rear/left opening avoids every original flame frame
+const LEFT_FOOT:=Vector2i(-14,13)
+const RIGHT_FOOT:=Vector2i(14,12)
+const FRONT_DEPTH:=13
+const MOUTH_Y:=-17.
+const FRONT_FLAME_HALF_WIDTH:=6
+const FRONT_FLAME_TOP:=-8
 const SOUP_PHASES:=12
 const SOUP_FPS:=6.
 const IRON:=[Color("292a28"),Color("393a37"),Color("4a4b46"),Color("656661"),Color("89877e")]
@@ -76,21 +81,21 @@ static func _line(image:Image,a:Vector2i,b:Vector2i,color:Color)->void:
 static func _lid(image:Image)->void:
 	# Lifted lid leans against the rear/right mouth rim, its broad oval
 	# face compressed in perspective. A small raised iron handle crowns it.
-	var center:=Vector2(7,-30)
+	var center:=Vector2(5,-23)
 	var angle:=-.50
-	for y in range(-37,-24):
-		for x in range(-2,16):
+	for y in range(-28,-18):
+		for x in range(-2,13):
 			var local:=(Vector2(x,y)-center).rotated(-angle)
-			var d:=Vector2(local.x/6.7,local.y/2.5).length_squared()
+			var d:=Vector2(local.x/5.0,local.y/2.0).length_squared()
 			if d>1.:continue
-			var shade:=2+int(local.y<-.4)-int(local.x>2.2)
+			var shade:=2+int(local.y<-.4)-int(local.x>1.8)
 			if d>.72:shade=3 if local.y<0. else 1
 			if posmod(x*9+y*7,19)==0:shade-=1
 			_put(image,Vector2i(x,y),IRON[clampi(shade,0,4)])
 	# Hinge and connected knob (not a detached pixel above the pot).
-	_line(image,Vector2i(10,-27),Vector2i(10,-24),IRON[1])
-	_put(image,Vector2i(6,-33),IRON[2]);_put(image,Vector2i(7,-33),IRON[3])
-	_put(image,Vector2i(6,-32),IRON[1]);_put(image,Vector2i(7,-32),IRON[1])
+	_line(image,Vector2i(7,-21),Vector2i(7,-18),IRON[1])
+	_put(image,Vector2i(4,-26),IRON[2]);_put(image,Vector2i(5,-26),IRON[3])
+	_put(image,Vector2i(4,-25),IRON[1]);_put(image,Vector2i(5,-25),IRON[1])
 
 static func _rear()->Image:
 	var image:=_image()
@@ -101,20 +106,20 @@ static func _back()->Image:
 	var image:=_image()
 	# Twisted iron eye and a short chain hang from tripod apex. Each
 	# link touches the adjacent link; highlights occur only on iron.
-	for y in range(-44,-33):
+	for y in range(-34,-24):
 		var x:=int(posmod(y,4)==1)
 		_put(image,Vector2i(x,y),IRON[2 if y%2==0 else 1])
 		if posmod(y,4)==0:_put(image,Vector2i(1,y),IRON[3])
-	_put(image,Vector2i(-1,-46),IRON[3]);_put(image,Vector2i(0,-47),IRON[2]);_put(image,Vector2i(1,-46),IRON[1])
-	# The arch of the bail is 20 native pixels wide and rises 10,
+	_put(image,Vector2i(-1,-35),IRON[3]);_put(image,Vector2i(0,-36),IRON[2]);_put(image,Vector2i(1,-35),IRON[1])
+	# The arch of the bail is 14 native pixels wide and rises eight,
 	# fixed to the side lugs of the spherical iron belly.
-	var previous:=Vector2i(-10,-22)
-	for x in range(-10,11):
-		var t:=float(x)/10.
-		var p:=Vector2i(x,-22-roundi(sqrt(maxf(0.,1.-t*t))*10.))
+	var previous:=Vector2i(-7,-16)
+	for x in range(-7,8):
+		var t:=float(x)/7.
+		var p:=Vector2i(x,-16-roundi(sqrt(maxf(0.,1.-t*t))*8.))
 		_line(image,previous,p,IRON[3 if x<0 else 2])
 		previous=p
-	_put(image,Vector2i(0,-33),IRON[3])
+	_put(image,Vector2i(0,-25),IRON[3])
 	_lid(image)
 	return image
 
@@ -126,45 +131,45 @@ static func _near(right:bool)->Image:
 	if not right:
 		_put(image,APEX+Vector2i(-1,0),IRON[3])
 		_put(image,APEX+Vector2i(1,1),IRON[2])
-	var glints:Array=[Vector2i(12,-5),Vector2i(14,2)] if right else [Vector2i(-12,-4),Vector2i(-13,-1)]
+	var glints:Array=[Vector2i(9,-5),Vector2i(11,2)] if right else [Vector2i(-9,-4),Vector2i(-10,-1)]
 	for p:Vector2i in glints:
 		if image.get_pixelv(p+HEARTH).a>.5:_put(image,p,HOT_IRON[2])
 	return image
 
 static func _mouth_distance(p:Vector2i)->float:
-	return Vector2(float(p.x)/8.3,(float(p.y)+23.0)/2.25).length_squared()
+	return Vector2(float(p.x)/6.1,(float(p.y)-MOUTH_Y)/1.65).length_squared()
 
 static func _body(phase:int)->Image:
 	var image:=_image()
 	# Vessel is squat and spherical with an undercut bowl. Rim and iron
 	# bands describe the curvature rather than containing an outlined box.
-	var widths:=[9,10,10,10,10,10,10,10,9,9,8,7,6,4,3,2]
+	var widths:=[7,8,8,8,8,8,7,7,6,5,4,2]
 	for row in widths.size():
-		var y:=row-23
+		var y:=row+int(MOUTH_Y)
 		var w:int=widths[row]
 		for x in range(-w,w+1):
 			var radial:=absf(float(x)/maxi(1,w))
 			var normal_x:=float(x)/maxi(1,w)
 			var light:=2+int(normal_x<-.10 and normal_x>-.82)-int(normal_x>.35)-int(radial>.84)
-			if y in [-18,-14]:light+=1 if x<3 else 0
-			if y in [-17,-13] and abs(x)>2:light-=1
+			if y in [-14,-11]:light+=1 if x<3 else 0
+			if y in [-13,-10] and abs(x)>2:light-=1
 			if posmod(x*13+y*7,23)==0:light-=1
 			var c:Color=IRON[clampi(light,0,4)]
-			if y>=-14:
+			if y>=-11:
 				# Fire warms the convex bottom; keep the iron material dim.
 				c=c.lerp(HOT_IRON[clampi(2-int(radial>.8),0,3)],.34)
 			_put(image,Vector2i(x,y),c)
 	# Side lugs, slightly protruding and correctly joined to the bail.
 	for side in [-1,1]:
-		_put(image,Vector2i(side*10,-22),IRON[1])
-		_put(image,Vector2i(side*11,-22),IRON[2])
-		_put(image,Vector2i(side*10,-21),IRON[3 if side<0 else 1])
+		_put(image,Vector2i(side*7,-16),IRON[1])
+		_put(image,Vector2i(side*8,-16),IRON[2])
+		_put(image,Vector2i(side*7,-15),IRON[3 if side<0 else 1])
 	# The visible open ellipse is dark inside and has a liquid surface.
 	# A thin stepped iron rim is lit along the far left and near lip.
-	for y in range(-27,-19):
-		for x in range(-11,12):
+	for y in range(-20,-13):
+		for x in range(-8,9):
 			var p:=Vector2i(x,y)
-			var outer:=Vector2(float(x)/10.5,(float(y)+23.)/3.25).length_squared()
+			var outer:=Vector2(float(x)/7.8,(float(y)-MOUTH_Y)/2.5).length_squared()
 			if outer>1.:continue
 			var inner:=_mouth_distance(p)
 			if inner<=1.:
@@ -172,14 +177,14 @@ static func _body(phase:int)->Image:
 				if posmod(x*7+y*11,17)==0:liquid+=1
 				_put(image,p,SOUP[clampi(liquid,0,3)])
 			else:
-				var rim:Color=IRON[3 if y<-23 and x<1 else 2] if y<-23 else OUTER_RIM.lerp(RIM_SHADOW,.55 if x>1 else .27)
+				var rim:Color=IRON[3 if y<MOUTH_Y and x<1 else 2] if y<MOUTH_Y else OUTER_RIM.lerp(RIM_SHADOW,.55 if x>1 else .27)
 				_put(image,p,rim)
 	# Three offset simmer sites. Tiny bubbles expand and collapse at a
 	# six-frame cadence, never change the mouth silhouette or swim outside it.
 	for i in 3:
 		var tick:=posmod(phase+i*4,SOUP_PHASES)
 		if tick>5:continue
-		var p:Vector2i=[Vector2i(-4,-23),Vector2i(1,-24),Vector2i(5,-23)][i]
+		var p:Vector2i=[Vector2i(-3,-17),Vector2i(0,-18),Vector2i(3,-17)][i]
 		var cells:Array=[p]
 		if tick in [2,3,4]:cells.append(p+Vector2i.RIGHT)
 		if tick==3:cells.append(p+Vector2i.DOWN)
@@ -188,8 +193,8 @@ static func _body(phase:int)->Image:
 		if tick in [3,4] and _mouth_distance(p)<=.85:_put(image,p,SOUP[0])
 	# A short near lip closes the visible ellipse without painting over
 	# the soup; it remains a metal bowl, not a hollow transparent mask.
-	for x in range(-7,8):
-		_put(image,Vector2i(x,-21-int(absi(x)>5)),IRON[3 if x<1 else 2])
+	for x in range(-5,6):
+		_put(image,Vector2i(x,-15-int(absi(x)>4)),IRON[3 if x<1 else 2])
 	return image
 
 static func _piece(image:Image,lift:float)->Dictionary:
@@ -229,7 +234,7 @@ static func back()->Dictionary:
 
 static func body(clock:float)->Dictionary:
 	var phase:=phase_at(clock)
-	if not cached_bodies.has(phase):cached_bodies[phase]=_piece(_body(phase),16.)
+	if not cached_bodies.has(phase):cached_bodies[phase]=_piece(_body(phase),12.)
 	return cached_bodies[phase]
 
 static func rear()->Dictionary:
@@ -265,8 +270,8 @@ static func front_flame(clock:float,seed:int)->Dictionary:
 	var image:=_image()
 	for x in Flame.CELL.x:
 		var local_x:=x-Flame.HEARTH.x
-		if absi(local_x)>8:continue
-		var lip:=-9-int(posmod(local_x+6,5) in [1,2])
+		if absi(local_x)>FRONT_FLAME_HALF_WIDTH:continue
+		var lip:=FRONT_FLAME_TOP+1-int(posmod(local_x+5,5) in [1,2])
 		for y in range(Flame.HEARTH.y+lip,Flame.CELL.y):
 			var p:=Vector2i(x,y)+region.position
 			var c:=source_pixels.get_pixelv(p)

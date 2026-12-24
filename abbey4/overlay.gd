@@ -32,6 +32,11 @@ var loot_preview_snapshot:Dictionary={}
 var loot_preview_items:Array=[]
 var loot_preview_progress:=0.
 var loot_preview_active:=false
+var loot_sweep_active:=false
+var loot_sweep_cancelled:=false
+var loot_sweep_last:=Vector2.ZERO
+var loot_sweep_taken:Dictionary={}
+
 const LOOT_PREVIEW_FADE_SECONDS:=.18
 const RETICLE_FADE_SECONDS := .12
 var sword_alpha := 0.
@@ -185,8 +190,12 @@ func _draw_markers(target: Node2D) -> void:
 
 func _draw_action_hint()->void:
 	if game.paused or game.hp<=0 or game.phase in [game.Phase.DEAD,game.Phase.WON]: return
-	if not loot_prompt.is_empty():
-		ActionHint.draw_lines(action_hint_layer,face,[loot_prompt.text],PARCHMENT)
+	var lines:Array=[]
+	if game.has_method("mount_action_hint"):
+		var hint:String=game.mount_action_hint()
+		if not hint.is_empty():lines.append(hint)
+	if not loot_prompt.is_empty():lines.append(loot_prompt.text)
+	if not lines.is_empty():ActionHint.draw_lines(action_hint_layer,face,lines,PARCHMENT)
 
 func _draw_loot_markers(target:Node2D)->void:
 	if game.paused or game.phase in [game.Phase.DEAD,game.Phase.WON] or not game.has_method("loot_markers"):
@@ -325,6 +334,7 @@ func loot_preview_hover(layout:Dictionary,items:Array,mouse:Vector2)->String:
 	var i:=loot_preview_index(layout,items,mouse)
 	if i<0: return ""
 	var id:String=items[i].id
+	if loot_sweep_taken.has(id):return ""
 	return "Gold" if id=="gold" else str(Gear.item_info(id).get("label",id.capitalize()))
 
 func loot_hover_geometry(name:String,mouse:Vector2)->Rect2:
@@ -335,6 +345,9 @@ func loot_hover_geometry(name:String,mouse:Vector2)->Rect2:
 	return Rect2(Vector2(clampf(mouse.x+22.,12.,1268.-size.x),clampf(y,12.,708.-size.y)).round(),size)
 
 func _clear_loot_preview()->void:
+	loot_sweep_active=false
+	loot_sweep_cancelled=false
+	loot_sweep_taken.clear()
 	loot_preview_snapshot={}
 	loot_preview_items=[]
 	loot_preview_progress=0.
@@ -348,6 +361,15 @@ func _update_loot_preview(delta:float)->void:
 	var current:Dictionary={}
 	if loot_prompt.has("loot") and loot_prompt.has("loot_at") and not loot_prompt.loot.is_empty():
 		current={"loot_at":loot_prompt.loot_at,"loot_id":loot_prompt.get("loot_id",""),"loot":loot_prompt.loot}
+	if loot_sweep_active:
+		# Hold screen geometry and item identity fixed until release. A new
+		# marker can never become part of this gesture.
+		if not loot_sweep_cancelled and not current.is_empty() and current.loot_id==loot_preview_snapshot.loot_id and current.loot_at==loot_preview_snapshot.loot_at:
+			loot_preview_active=true
+			return
+		loot_preview_active=false
+		loot_sweep_cancelled=true
+		return
 	# The same pile reflows immediately after a selected stack is removed.
 	# Different piles still fade the old snapshot before showing the new
 	# one; re-entering the same pile reverses its fade.
@@ -374,21 +396,78 @@ func _loot_preview_layout()->Dictionary:
 	# Fixed viewport geometry is shared by drawing, hover and picking.
 	return loot_preview_geometry(loot_preview_items.size())
 
-func loot_preview_click(mouse:Vector2)->bool:
-	var layout:=_loot_preview_layout()
-	var index:=loot_preview_index(layout,loot_preview_items,mouse)
-	if index<0: return false
-	# A visible but stale/fading slot is still UI, not an attack target.
-	# Revalidate exact pile/item against the expedition before any reward.
-	if loot_preview_active and game.has_method("collect_preview_item"):
-		var id:String=loot_preview_snapshot.loot_id
-		var item:String=loot_preview_items[index].id
-		if game.collect_preview_item(id,item):
-			loot_prompt=game.interaction_prompt()
-			_update_loot_preview(0.)
-			loot_preview_layer.queue_redraw()
-			loot_cues.queue_redraw()
+# Liang-Barsky slab clipping handles large single motion events and avoids
+# sampling the cursor at arbitrary intervals across narrow slot edges.
+static func loot_sweep_intersects(cell:Rect2,a:Vector2,b:Vector2)->bool:
+	var delta:=b-a
+	var lo:=0.
+	var hi:=1.
+	for axis in 2:
+		if absf(delta[axis])<.00001:
+			if a[axis]<cell.position[axis] or a[axis]>=cell.end[axis]:return false
+			continue
+		var t0:float=(cell.position[axis]-a[axis])/delta[axis]
+		var t1:float=(cell.end[axis]-a[axis])/delta[axis]
+		lo=maxf(lo,minf(t0,t1))
+		hi=minf(hi,maxf(t0,t1))
+		if hi<lo:return false
 	return true
+
+func loot_sweep_begin(mouse:Vector2)->bool:
+	var layout:=_loot_preview_layout()
+	if loot_preview_index(layout,loot_preview_items,mouse)<0:return false
+	# Fading slots absorb the press without ever transferring stale loot.
+	loot_sweep_active=loot_preview_active
+	loot_sweep_cancelled=false
+	loot_sweep_last=mouse
+	loot_sweep_taken.clear()
+	if loot_sweep_active:loot_sweep_motion(mouse)
+	return true
+
+func loot_sweep_motion(mouse:Vector2)->void:
+	if not loot_sweep_active or loot_sweep_cancelled:return
+	var live:Dictionary=game.interaction_prompt()
+	if live.get("loot_id","")!=loot_preview_snapshot.loot_id or live.get("loot_at",Vector2.INF)!=loot_preview_snapshot.loot_at:
+		loot_preview_active=false
+		loot_sweep_cancelled=true
+		loot_sweep_last=mouse
+		return
+	# If a pile is left during the gesture, subsequent entry doesn't silently
+	# restart collecting across the missing path.
+	if not loot_preview_active:return
+	var layout:=_loot_preview_layout()
+	if layout.is_empty():return
+	var candidates:Array=[]
+	for i in loot_preview_items.size():
+		var id:String=loot_preview_items[i].id
+		if loot_sweep_taken.has(id) or not live.loot.has(id):continue
+		if loot_sweep_intersects(loot_preview_cell(layout,i),loot_sweep_last,mouse):candidates.append(id)
+	loot_sweep_last=mouse
+	if candidates.is_empty():return
+	for id in game.collect_preview_items(loot_preview_snapshot.loot_id,candidates):loot_sweep_taken[id]=true
+	loot_prompt=game.interaction_prompt()
+	loot_preview_layer.queue_redraw()
+	loot_cues.queue_redraw()
+	action_hint_layer.queue_redraw()
+
+func loot_sweep_end()->void:
+	if not loot_sweep_active:return
+	loot_sweep_active=false
+	loot_sweep_cancelled=false
+	# The old marker may be fading after leaving range. Never redraw
+	# already-collected slots on release while its fade completes.
+	if not loot_sweep_taken.is_empty():
+		loot_preview_items=loot_preview_items.filter(func(item):return not loot_sweep_taken.has(item.id))
+	loot_sweep_taken.clear()
+	loot_prompt=game.interaction_prompt()
+	_update_loot_preview(0.)
+	loot_preview_layer.queue_redraw()
+	loot_cues.queue_redraw()
+
+func loot_preview_click(mouse:Vector2)->bool:
+	var handled:=loot_sweep_begin(mouse)
+	if handled:loot_sweep_end()
+	return handled
 
 func _draw_loot_preview()->void:
 	var layout:=_loot_preview_layout()
@@ -400,6 +479,7 @@ func _draw_loot_preview()->void:
 		var origin:=cell.position
 		target.draw_rect(cell,Color("1c1a14"),true)
 		target.draw_rect(cell,Color("53452e"),false,1.)
+		if loot_sweep_taken.has(items[i].id):continue
 		target.draw_texture_rect(items[i].icon,Rect2(origin+Vector2(4,2),Vector2(64,64)),false)
 		var quantity:=str(items[i].count)
 		var pos:=Menu.slot_quantity_origin(cell,face,quantity)

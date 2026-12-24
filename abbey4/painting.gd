@@ -10,6 +10,7 @@ const HorseArt=preload("res://horse_art.gd")
 const ContactShadow=preload("res://actor_contact_shadow.gd")
 const TorchFlame = preload("res://torch_flame.gd")
 const BurnVisuals=preload("res://burn_visuals.gd")
+const Burn=preload("res://burn_status.gd")
 const EnemyTactics=preload("res://enemy_tactics.gd")
 var burn_visuals:=BurnVisuals.new()
 const DungeonProps=preload("res://dungeon_prop_art.gd")
@@ -1011,8 +1012,19 @@ func _pose(at: Vector2, tex: Texture2D, region: Rect2, pivot: float, scale_by: f
 				else:_cached_atlas_solar(actor.pos,tex,region,pose,dest.position,maxf(6.,actor.radius*.7))
 		elif tex==KNIGHT or tex==IRON:
 			_cached_atlas_solar(game.player,tex,region,pose,dest.position,10.)
+	# Mark only the real living actor pigment draw, never the material pass,
+	# horse, afterimages, followers or unrelated props. The ink shader mixes
+	# RGB inside the original sampled sprite alpha (one draw, no halo quad).
+	var burning:=false
+	if tag>=.59:
+		var actor=game.enemies[roundi((tag-.59)/.027)]
+		burning=actor.hp>0. and Burn.active(actor)
+	elif tint.a>=1. and (tex==knight.art or tex==KNIGHT or tex==IRON) and game.hp>0.:
+		burning=Burn.active(game)
+	var pigment:=tint
+	if burning:pigment.b+=Burn.OVERLAY_MARKER
 	draw_set_transform_matrix(pose)
-	draw_texture_rect_region(tex,dest,region,tint)
+	draw_texture_rect_region(tex,dest,region,pigment)
 	draw_set_transform(Vector2.ZERO)
 	# Emit both commands together, preserving depth, coverage and flipping.
 	# Damage flashes, dust and warnings are absent from the material buffer.
@@ -1201,6 +1213,9 @@ func _draw() -> void:
 		RenderingServer.canvas_item_clear(outdoor_shadow_layer.get_canvas_item())
 		outdoor_shadow_records.clear()
 	game.zoom.set_shader_parameter("crest_visible",false)
+	var burn_alpha:=Burn.overlay_alpha(game.clock)
+	material.set_shader_parameter("burn_overlay_alpha",burn_alpha)
+	game.zoom.set_shader_parameter("crest_burn_overlay",burn_alpha if game.hp>0 and Burn.active(game) else 0.)
 	game.light.set_shader_parameter("trail_alpha",0.)
 	game.light.set_shader_parameter("trail_shield_front",false)
 	game.zoom.set_shader_parameter("crest_sweep_alpha",0.)
@@ -1629,6 +1644,16 @@ func _draw_horse(at:Vector2,state:Dictionary,foreground:=false)->void:
 	if not foreground and outdoor_shadow_layer!=null:
 		var pose:=Transform2D(0.,Vector2(2.,2.),0.,at.snapped(Vector2(2,2)))
 		_cached_atlas_solar(game.player,tex,state.region,pose,-Vector2(HorseArt.ANCHOR),10.)
+
+func _draw_parked_horse(at:Vector2,state:Dictionary)->void:
+	var tex:Texture2D=state.get("texture",HorseArt.COLOR)
+	var response:Texture2D=state.get("material",HorseArt.MATERIAL)
+	var rect:=HorseArt.rect(at)
+	draw_texture_rect_region(tex,rect,state.region,Color.WHITE)
+	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,rect,response.get_rid(),state.region,Color(1.,1.,.4))
+	if outdoor_shadow_layer!=null:
+		var pose:=Transform2D(0.,Vector2(2.,2.),0.,at.snapped(Vector2(2,2)))
+		_cached_atlas_solar(at,tex,state.region,pose,-Vector2(HorseArt.ANCHOR),10.)
 
 func _draw_knight(p: Vector2) -> void:
 	if game.player_mounted():

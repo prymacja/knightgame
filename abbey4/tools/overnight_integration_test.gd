@@ -168,6 +168,6 @@ func run()->void:
 		stage._physics_process(1./60.)
 		precommit_ok=precommit_ok and stage.hp==rider_hp and stage.pending_loadout==0 and inventory.body.right_arm=="mace"
 	stage._physics_process(1./60.)
-	check(precommit_ok and stage.hp==rider_hp-Burn.PLAYER_DAMAGE and stage.pending_loadout<0 and inventory.body.right_arm=="mace" and stage.player_mounted(),"A simultaneous burn pulse interrupts the mounted gear change in production physics without losing gear")
+	check(precommit_ok and stage.hp==rider_hp-roundi(Burn.PLAYER_DAMAGE*.5) and stage.pending_loadout<0 and inventory.body.right_arm=="mace" and stage.player_mounted(),"A simultaneous burn pulse interrupts the mounted gear change in production physics without losing gear")
 	print("Overnight integration audit: ",checks," checks, failures ",failures)
 	quit(failures)

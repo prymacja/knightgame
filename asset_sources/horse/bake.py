@@ -323,7 +323,7 @@ def raster(parts,front_names,rider,h):
   feet.extend((int(round(center[0]-seat[0])),int(round(.5*center[1]-.8660254*center[2]-seat[1]))))
  return out,spec,fore,fore_spec,seat,feet
 
-def make_blend(poses):
+def make_blend(poses,filename="Horse.blend",clips=CLIPS):
  bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
  materials={}
  for name,(rgb,spec) in MATS.items():
@@ -342,13 +342,13 @@ def make_blend(poses):
    for time,value in [(frame,0.),(frame+1,1.),(frame+2,0.)]:key.value=value;key.keyframe_insert(data_path='value',frame=time)
  scene=bpy.context.scene;scene.frame_start=1;scene.frame_end=len(poses);scene.render.fps=12
  ofs=1
- for clip,n in CLIPS.items():scene.timeline_markers.new(clip,frame=ofs);ofs+=n
+ for clip,n in clips.items():scene.timeline_markers.new(clip,frame=ofs);ofs+=n
  scene.frame_set(1)
  from mathutils import Vector
  bpy.ops.object.camera_add(location=(4.5,3.8,3.2));camera=bpy.context.object;camera.rotation_euler=(Vector((0,0,.8))-camera.location).to_track_quat('-Z','Y').to_euler();camera.data.type='ORTHO';camera.data.ortho_scale=3.55;scene.camera=camera
  bpy.ops.object.light_add(type='AREA',location=(-2,-2,4));lamp=bpy.context.object;lamp.data.energy=220;lamp.data.shape='DISK';lamp.data.size=2.7;lamp.rotation_euler=(Vector((0,0,.7))-lamp.location).to_track_quat('-Z','Y').to_euler()
  scene.render.resolution_x=512;scene.render.resolution_y=512;scene.render.resolution_percentage=100
- bpy.context.preferences.filepaths.save_version=0;bpy.ops.wm.save_as_mainfile(filepath=str(SRC/'Horse.blend'),compress=True)
+ bpy.context.preferences.filepaths.save_version=0;bpy.ops.wm.save_as_mainfile(filepath=str(SRC/filename),compress=True)
 
 def main():
  poses=[]
@@ -377,4 +377,5 @@ def main():
  png(SRC/'horse-native-poses.png',np.repeat(np.repeat(contact,3,axis=0),3,axis=1))
  (SRC/'audit.json').write_text(json.dumps({'cells':len(frames),'canvas':[W,H],'anchor':[AX,AY],'clips':CLIPS,'bounds':bounds},indent=2))
  print('Horse baked',len(frames),'native frames',sheets[0].shape,'rider',seats[:16])
-main()
+if __name__ == '__main__':
+ main()

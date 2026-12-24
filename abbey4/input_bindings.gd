@@ -13,6 +13,7 @@ const ACTIONS: Array = [
 	["sneak","Sneak",[[KEY_SHIFT,0],[]],"floor"],
 	["interact","Interact / pick up all / enter",[[KEY_CTRL,KEY_LOCATION_LEFT],[]],"floor"],
 	["pickup","Quick pickup / enter",[[KEY_F,0],[KEY_Q,0]],"floor"],
+	["dismount","Dismount / remount horse",[[KEY_Q,0],[]],"floor"],
 	["loot_pointer","Pick up individual slot",[[-MOUSE_BUTTON_LEFT,0],[]],"floor"],
 	["surface_interact","Enter nearby location",[[KEY_SPACE,0],[KEY_ENTER,0]],"surface"],
 	["surface_point","Click location / map edit",[[-MOUSE_BUTTON_LEFT,0],[]],"surface"],
@@ -76,6 +77,7 @@ static func context_conflict(a:String,b:String)->bool:
 	if a==b: return true
 	# Pointed pickup deliberately outranks an attack on the same button.
 	if (a=="attack" and b=="loot_pointer") or (b=="attack" and a=="loot_pointer"): return false
+	if (a=="dismount" and b=="pickup") or (b=="dismount" and a=="pickup"):return false
 	var ca:String=row_for(a)[3]
 	var cb:String=row_for(b)[3]
 	return ca in ["all","both"] or cb in ["all","both"] or ca==cb
@@ -105,7 +107,7 @@ static func conflict(action:String,slot:int,pair:Array,table:Dictionary={})->Str
 static func set_slot(action:String,slot:int,pair:Array)->String:
 	if not bindings().has(action) or slot not in [0,1]: return "Invalid control."
 	var next:=normalize(pair)
-	if next.is_empty() and bindings()[action][1-slot].is_empty() and action not in ["pickup","loot_pointer","surface_point","encounter"]:
+	if next.is_empty() and bindings()[action][1-slot].is_empty() and action not in ["pickup","loot_pointer","surface_point","encounter","dismount"]:
 		return "Keep at least one binding for "+name_for(action)+"."
 	var issue:=conflict(action,slot,next)
 	if not issue.is_empty(): return issue
@@ -119,13 +121,15 @@ static func load_saved(saved)->void:
 			var slots=saved.get(action)
 			if not slots is Array or slots.size()!=2: continue
 			var pair:=[normalize(slots[0]),normalize(slots[1])]
-			if pair[0].is_empty() and pair[1].is_empty() and action not in ["pickup","loot_pointer","surface_point","encounter"]: continue
+			if pair[0].is_empty() and pair[1].is_empty() and action not in ["pickup","loot_pointer","surface_point","encounter","dismount"]: continue
 			if not supported(action,pair[0]) or not supported(action,pair[1]): continue
 			result[action]=pair
 		# Adding a new optional action must not discard an old player's
 		# remapped V. Unbind only the newly introduced default on collision.
 		if not saved.has("encounter") and not conflict("encounter",0,result.encounter[0],result).is_empty():
 			result.encounter=[[],[]]
+		if not saved.has("dismount") and not conflict("dismount",0,result.dismount[0],result).is_empty():
+			result.dismount=[[],[]]
 		for action:String in result:
 			for slot in 2:
 				if not conflict(action,slot,result[action][slot],result).is_empty():

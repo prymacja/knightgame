@@ -100,8 +100,14 @@ func _test()->void:
 		var at:Vector2i=Vector2i(ground.get_size()/2)+p
 		var rod:Image=Cook._rear() if p==Cook.REAR_FOOT else Cook._near(p==Cook.RIGHT_FOOT)
 		all_feet_clear=all_feet_clear and ground.get_pixelv(at).a==0. and rod.get_pixelv(Cook.HEARTH+p).a>0.
+		for dx in [-1,1]:
+			if rod.get_pixelv(Cook.HEARTH+p+Vector2i(dx,0)).a>.5:
+				all_feet_clear=all_feet_clear and ground.get_pixelv(at+Vector2i(dx,0)).a==0.
 	check(all_feet_clear,"All three tripod feet attach to actual iron rods on open ground outside rock circle/bedrolls")
 	var base:=Cook._body(0)
+	var rig_bounds:=Cook._rear().get_used_rect().merge(Cook._near(false).get_used_rect()).merge(Cook._near(true).get_used_rect()).merge(Cook._back().get_used_rect()).merge(base.get_used_rect())
+	var bowl_size:=base.get_used_rect().size
+	check(rig_bounds.size.x<=31 and rig_bounds.size.y<=51 and bowl_size.x<=17 and bowl_size.y<=14 and bowl_size.x>=15 and bowl_size.y>=12,"Compact pot and tripod occupy approximately three quarters of the old native geometry, with full-size pixels")
 	var mask_ok:=true
 	var unique:Dictionary={}
 	for i in Cook.SOUP_PHASES:
@@ -128,6 +134,11 @@ func _test()->void:
 	var exact:=true
 	var n:=0
 	var source:=Flame.texture().get_image()
+	# Ensure the material sample at the relocated rear contact survives
+	# the whole original flame cycle, not merely one lucky frame.
+	for frame in Flame.BANK_LENGTH*Flame.BANKS:
+		var rear:=Flame.rect_at(frame).position+Flame.HEARTH+Cook.REAR_FOOT
+		exact=exact and source.get_pixelv(rear).a<=.5
 	for k in 120:
 		var clock:float=float(k)/Flame.FPS
 		var cell:=Flame.source_at(clock,917)
@@ -141,7 +152,7 @@ func _test()->void:
 				if c.a<=0.:continue
 				var local:Vector2i=p+piece.offset
 				var other:=source.get_pixelv(cell.position+Flame.HEARTH+local)
-				exact=exact and other==c and absi(local.x)<=8 and local.y>=-12
+				exact=exact and other==c and absi(local.x)<=Cook.FRONT_FLAME_HALF_WIDTH and local.y>=Cook.FRONT_FLAME_TOP and Cook._mouth_distance(local)>.85
 				n+=1
 	check(exact and n>1000,"Every foreground flame pixel matches the simultaneously sampled source flame, never crossing into the soup")
 	# Enter a live expedition rather than relying solely on isolated art.
@@ -264,8 +275,8 @@ func _test()->void:
 	var opened:=await _wait_camp(demo,true)
 	check(opened,"Actual lit dungeon camp starts with cooking follower")
 	if not opened:quit(failures+1);return
-	var cooking_bounds:=Rect2(stage._fire_position()+Vector2(-20,Cook.APEX.y-2)*2.,Vector2(40.,Cook.FRONT_DEPTH-Cook.APEX.y+4)*2.)
-	check(Rect2(stage.camera,stage.view_size).encloses(cooking_bounds),"Cooking close-up fits the complete taller tripod from apex to feet")
+	var cooking_bounds:=Rect2(stage._fire_position()+Vector2(Cook.LEFT_FOOT.x-2,Cook.APEX.y-2)*2.,Vector2(Cook.RIGHT_FOOT.x-Cook.LEFT_FOOT.x+4,Cook.FRONT_DEPTH-Cook.APEX.y+4)*2.)
+	check(Rect2(stage.camera,stage.view_size).encloses(cooking_bounds),"Cooking close-up fits the complete compact tripod from apex to feet")
 	await _capture("cauldron-dungeon-menu.png")
 	demo.surface_camp.menu.hide()
 	await _capture("cauldron-dungeon.png")

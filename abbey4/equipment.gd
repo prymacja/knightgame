@@ -410,6 +410,10 @@ func _press_cell(event: InputEvent, cell: ItemCell) -> void:
 		press_point = cell.get_global_transform_with_canvas()*event.position
 		cell.accept_event()
 
+func _notification(what:int)->void:
+	if what in [NOTIFICATION_WM_MOUSE_EXIT,NOTIFICATION_APPLICATION_FOCUS_OUT] and is_instance_valid(pressed_cell):
+		_reset_drag()
+
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
@@ -434,12 +438,22 @@ func _input(event: InputEvent) -> void:
 			preview.position = shade.get_global_transform_with_canvas().affine_inverse()*pointer-preview.size*.5
 			get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+		# Even a coalesced move/release can be an intentional drag. The source
+		# must still be the same live pressed cell from before this motion.
+		if not is_instance_valid(preview) and pointer.distance_to(press_point)>=4.:
+			_begin_drag(pointer)
 		if is_instance_valid(preview):
 			var target := _drop_cell_at(event.position)
 			if is_instance_valid(target):
 				_equip_drop(pressed_cell.item_id,target)
 			elif _figure_hit(event.position):
 				_consume_item(pressed_cell.item_id)
+			elif not _contains(window,event.position) and get_viewport().get_visible_rect().has_point(event.position) and supply_actions.has("ground_drop") and not view_only:
+				# An invalid square inside EQ is never a discard. Use the actual
+				# original cell identity, even when the visible grid has scrolled.
+				if supply_actions.ground_drop.call(pressed_cell.item_id,pressed_cell.destination,pressed_cell.slot_index):
+					if supply_actions.has("counts"): supply_stacks=supply_actions.counts.call()
+					refresh_pending=true
 			elif not _contains(window,event.position) and get_viewport().get_visible_rect().has_point(event.position) and supply_actions.has("surface_discard") and not view_only:
 				if supply_actions.surface_discard.call(pressed_cell.item_id,pressed_cell.destination,pressed_cell.slot_index):
 					if supply_actions.has("counts"): supply_stacks=supply_actions.counts.call()

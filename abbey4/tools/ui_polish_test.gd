@@ -51,13 +51,18 @@ func run()->void:
 	await frame()
 	var flow=current_scene
 	var tuning=flow.tuning
-	tuning.codex_store.directory="user://codex-main-audit"
+	# Each execution owns its fixture; random run IDs make a reused Codex accumulate deaths.
+	var fixture_directory:="user://codex-main-audit-"+Crypto.new().generate_random_bytes(16).hex_encode()
+	tuning.codex_store.directory=fixture_directory
 	var store= tuning.codex_store
 	var saved:Dictionary=store.new_run(1,827,{"name":"Test","cognomen":"Knight"})
 	check(store.save_run(saved)==OK,"Disposable Codex fixture can save a run")
 	var dead:Dictionary=store.new_run(2,828,{"name":"Recorded","cognomen":"Knight"})
 	check(store.record_death(dead)==OK,"Disposable Codex fixture records outcome")
 	var before:Dictionary=store.load_slot(1)
+	var outcomes_before:Array=store.codex().duplicate(true)
+	var save_bytes:=FileAccess.get_file_as_bytes(fixture_directory.path_join("run_1.cfg"))
+	var codex_bytes:=FileAccess.get_file_as_bytes(fixture_directory.path_join("codex.cfg"))
 	var codex:=find_button(tuning.main_page,"Codex")
 	check(codex!=null and codex.visible and flow.destination=="","Main Menu exposes Codex directly")
 	await capture("launcher")
@@ -73,11 +78,11 @@ func run()->void:
 	await frame()
 	press_escape()
 	await frame()
-	check(tuning.main_page.visible and store.load_slot(1)==before and store.codex().size()==1,"Escape returns directly and Codex never mutates active save/outcomes")
+	check(tuning.main_page.visible and store.load_slot(1)==before and store.codex()==outcomes_before and FileAccess.get_file_as_bytes(fixture_directory.path_join("run_1.cfg"))==save_bytes and FileAccess.get_file_as_bytes(fixture_directory.path_join("codex.cfg"))==codex_bytes,"Escape returns directly and Codex never mutates active save/outcomes")
 	click(find_button(tuning.main_page,"Game Demo"))
 	await frame()
 	var demo=flow.active
-	demo.store.directory="user://codex-main-audit"
+	demo.store.directory=fixture_directory
 	demo._show_slots()
 	await frame()
 	check(find_button(demo.content,"Codex")==null and find_button(demo.content,"Main Menu")!=null,"Game Demo slots preserve Main Menu but contain no Codex")

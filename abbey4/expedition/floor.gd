@@ -726,12 +726,12 @@ func loot_markers(view:Rect2)->Array:
 		if view.has_point(drop.position):
 			# Use the same physical wall/void sight test as the dungeon renderer,
 			# not interaction range or whether the room happens to be lit.
-			var rare:=CorpseLoot.rare(drop.loot)
-			if rare and floor_state.get("loot_taken",{}).has(drop.id):
-				var taken:Dictionary=floor_state.loot_taken[drop.id]
-				rare=false
-				for gem:String in ["diamond","ruby","emerald"]:
-					if drop.loot.has(gem) and not taken.has(gem): rare=true;break
+			var rare:=false
+			var taken:Dictionary=floor_state.get("loot_taken",{}).get(drop.id,{})
+			var loose:Dictionary=floor_state.get("player_drops",{}).get(drop.id,{}).get("items",{})
+			for gem:String in ["diamond","ruby","emerald"]:
+				if loose.has(gem) or (drop.loot.has(gem) and (not taken.has(gem) or (not taken[gem] is bool and int(taken[gem])<int(drop.loot[gem])))):
+					rare=true;break
 			result.append({"id":drop.id,"position":drop.position,"rare":rare,"opacity":1. if in_sight(drop.position) else .25})
 	return result
 
@@ -743,6 +743,15 @@ func dropped_loot()->Array:
 	for corpse:Dictionary in floor_state.corpses.values():
 		if not floor_state.opened.has(corpse.id) and not corpse.loot.is_empty():
 			result.append(corpse)
+	# Dropped inventory is a separate, persistent ledger. When merged into
+	# existing exposed loot it shares that marker until both sources empty.
+	for id:String in floor_state.get("player_drops",{}):
+		var drop:Dictionary=floor_state.player_drops[id]
+		if drop.get("items",{}).is_empty():continue
+		if result.any(func(record):return record.id==id):continue
+		var prop:=prop_for_id(id)
+		if not prop.is_empty() and prop.kind=="explorer_remains" and prop_active(prop) and not floor_state.opened.has(id) and not prop.loot.is_empty():continue
+		result.append({"id":id,"kind":"player_drop","position":drop.position,"loot":{},"loot_v2":true})
 	return result
 
 func _spawn() -> void:
@@ -780,36 +789,78 @@ func _move_vector() -> Vector2:
 	return move
 
 var loot_click_held:=false
+var loot_click_token:Array=[]
+var loot_click_mouse_button:=-1
+var loot_cancelled_token:Array=[]
 
 func collect_preview_item(id:String,item:String)->bool:
 	return expedition.collect_preview_item(id,item)
 
+func collect_preview_items(id:String,items:Array)->Array:
+	return expedition.collect_preview_items(id,items)
+
+func _notification(what:int)->void:
+	if what in [NOTIFICATION_WM_MOUSE_EXIT,NOTIFICATION_APPLICATION_FOCUS_OUT] and is_instance_valid(hud):
+		hud.loot_sweep_end()
+		if loot_click_held:loot_cancelled_token=loot_click_token.duplicate()
+		loot_click_held=false
+		loot_click_token=[]
+		loot_click_mouse_button=-1
+	super._notification(what)
+
+func pause_game()->void:
+	if is_instance_valid(hud): hud.loot_sweep_end()
+	# Pause may open Equipment while a physical loot button is held. Do
+	# not keep owning its motion in menus; consume only the pending release.
+	if loot_click_held:loot_cancelled_token=loot_click_token.duplicate()
+	loot_click_held=false
+	loot_click_token=[]
+	loot_click_mouse_button=-1
+	super.pause_game()
+
 func _input(event:InputEvent)->void:
 	if AtEase.activity(event): ease.reset()
-	# The arena latches LMB in _input, before GUI dispatch. Intercept both
-	# edges here, even if the clicked marker disappeared on press.
-	if Bindings.matches(event,"loot_pointer") and not event.is_echo():
-		if event.is_pressed() and not paused and is_instance_valid(hud) and hud.loot_preview_click(event.position if event is InputEventMouse else pointer):
+	if not loot_cancelled_token.is_empty() and not event.is_echo() and Bindings.token(event)==loot_cancelled_token:
+		loot_cancelled_token=[]
+		if not event.is_pressed():
+			get_viewport().set_input_as_handled()
+			return
+	# Own the whole physical gesture, including release after loot disappears.
+	if loot_click_held and event is InputEventMouseMotion and loot_click_mouse_button>0:
+		pointer=event.position
+		if not paused and mouse_in_window and is_instance_valid(hud): hud.loot_sweep_motion(pointer)
+		get_viewport().set_input_as_handled()
+		return
+	if loot_click_held and not event.is_echo() and Bindings.token(event)==loot_click_token and not event.is_pressed():
+		if event is InputEventMouse: pointer=event.position
+		if is_instance_valid(hud):
+			if loot_click_mouse_button>0 and not paused: hud.loot_sweep_motion(pointer)
+			hud.loot_sweep_end()
+		loot_click_held=false
+		loot_click_token=[]
+		loot_click_mouse_button=-1
+		if attack_bindings_down.is_empty():
+			attack_held=false
+			released_after_tap=false
+			tap_left=0.
+		get_viewport().set_input_as_handled()
+		return
+	if Bindings.matches(event,"loot_pointer") and not event.is_echo() and event.is_pressed():
+		if loot_click_held and Bindings.token(event)==loot_click_token:
+			get_viewport().set_input_as_handled()
+			return
+		if not paused and is_instance_valid(hud) and hud.loot_sweep_begin(event.position if event is InputEventMouse else pointer):
 			if event is InputEventMouse: pointer=event.position
 			expedition.interaction_ctrl_stage=null
 			loot_click_held=true
+			loot_click_token=Bindings.token(event)
+			loot_click_mouse_button=event.button_index if event is InputEventMouseButton else -1
 			if attack_bindings_down.is_empty():
 				attack_held=false
 				released_after_tap=false
 				tap_left=0.
 			get_viewport().set_input_as_handled()
 			return
-		elif not event.is_pressed() and loot_click_held:
-			if event is InputEventMouse: pointer=event.position
-			loot_click_held=false
-			if attack_bindings_down.is_empty():
-				attack_held=false
-				released_after_tap=false
-				tap_left=0.
-			get_viewport().set_input_as_handled()
-			return
-		elif event.is_pressed():
-			loot_click_held=false
 	super._input(event)
 
 func _unhandled_input(event: InputEvent) -> void:

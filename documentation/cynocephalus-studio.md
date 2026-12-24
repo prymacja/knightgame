@@ -4,7 +4,7 @@ The new **Cynocephalus** Head choice is an anatomical variant, not a helmet or a
 
 ## Art
 
-The five original native-pixel master plates in `abbey4/cynocephalus_art.gd` show the hound in front, front-quarter, profile, rear-quarter and back views; the anatomical reflection supplies the opposite three headings, with the upper-left illumination reapplied to the actual screen direction. The dark sparse mane, chipped ivory teeth, dull amber eyes and elongated muzzle draw on medieval accounts of dog-headed people, not on a specific modern game design. The rear view has no visible eyes.
+The five original native-pixel master plates in `abbey4/cynocephalus_art.gd` show the hound in front, front-quarter, profile, rear-quarter and back views; the anatomical reflection supplies the opposite three headings, with the upper-left illumination reapplied to the actual screen direction. The dark sparse mane, chipped ivory teeth, blood-red eyes and elongated muzzle draw on medieval accounts of dog-headed people, not on a specific modern game design. The two frontal eyes sit on either side of the muzzle bridge, with one additional native texel of separation per eye. Profile and front-quarter eyes use a two-texel near-eye red ramp for legibility; the distant eye remains darker, and the rear view has no visible eyes.
 
 Visual references (motif studies only, not copied textures):
 

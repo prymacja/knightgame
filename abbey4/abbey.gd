@@ -197,6 +197,9 @@ func ignite_player(duration:=BurnStatus.DURATION)->bool:
 func ignite_enemy(d:Devil,duration:=BurnStatus.DURATION)->bool:
 	return d.mode!="dead" and BurnStatus.ignite(d,duration)
 
+func _mounted_hp_damage(damage:float)->int:
+	return roundi(damage*(.5 if player_mounted() else 1.))
+
 func _advance_player_burn(dt:float)->void:
 	if hp<=0:
 		BurnStatus.clear(self)
@@ -204,7 +207,7 @@ func _advance_player_burn(dt:float)->void:
 	var pulses:=BurnStatus.advance(self,dt)
 	if pulses<=0 or god_mode():return
 	_cancel_quick_loadout()
-	hp=maxi(0,hp-pulses*BurnStatus.PLAYER_DAMAGE)
+	hp=maxi(0,hp-_mounted_hp_damage(float(pulses*BurnStatus.PLAYER_DAMAGE)))
 	if hp==0:
 		BurnStatus.clear(self)
 		_cancel_bash()
@@ -577,7 +580,7 @@ func spawn_random(sprite:="",at_player:=false) -> String:
 		var target := player+ray*(near+floorf(i/32.)*16. if at_player else 168.-floorf(i/32.)*26.)
 		if not at_player and absf(target.y-player.y+34.)>view_size.y*.5-29.:
 			continue
-		if _resolve(target,d.radius).distance_to(target)>.1 or not _clear_path(player,target):
+		if _resolve(target,d.radius).distance_to(target)>.1 or not _actor_position_clear(target,d.radius) or not _clear_path(player,target):
 			continue
 		var clear := true
 		for other in enemies:
@@ -1103,6 +1106,13 @@ func _push_box(pos: Vector2, wall: Rect2, radius: float) -> Vector2:
 
 func _resolve_player(pos: Vector2) -> Vector2:
 	return _resolve(pos,11.)
+
+# Living actor contacts can include mobile obstacles without rebuilding static routes.
+func _resolve_actor(_from:Vector2,target:Vector2,radius:float)->Vector2:
+	return _resolve(target,radius)
+
+func _actor_position_clear(pos:Vector2,radius:float)->bool:
+	return _resolve(pos,radius).distance_squared_to(pos)<.04
 
 func _resolve(pos: Vector2, radius: float) -> Vector2:
 	pos = pos.clamp(dungeon_bounds.position,dungeon_bounds.end)
@@ -1808,7 +1818,7 @@ func _separate_from_guard(d: Devil) -> void:
 	if stand<=offset.length():
 		return
 	var target := player+ray*stand
-	var next := _resolve(target,d.radius)
+	var next := _resolve_actor(d.pos,target,d.radius)
 	var clearance := maxf(0.,d.radius-.5)
 	# If resolution jumps to the far side of a partition, reject it even
 	# when the target's centre is walkable. Enemy radius must clear too.
@@ -1819,7 +1829,7 @@ func _separate_from_guard(d: Devil) -> void:
 		# or props. If no room remains, the bounded player retreat below
 		# absorbs the shortfall instead of launching the trapped enemy.
 		for i in 20:
-			var step := _resolve(d.pos.move_toward(target,4.),d.radius)
+			var step := _resolve_actor(d.pos,d.pos.move_toward(target,4.),d.radius)
 			if step.distance_to(d.pos)>6. or not _clear_path(d.pos,step,clearance) or not _clear_path(player,step) or step.is_equal_approx(d.pos):
 				break
 			d.pos = step
@@ -2019,7 +2029,7 @@ func _advance_enemy_walk(d:Devil,dt:float,walk:Vector2)->Vector2:
 		separate += offset.normalized() * maxf(0, d.radius+other.radius+8-offset.length()) * 6
 	d.velocity = d.velocity.move_toward(Vector2.ZERO,dt*(490. if d.landing_time>0. and d.mode=="stagger" else 720.))
 	var before := d.pos
-	d.pos = _resolve(d.pos + (walk+d.velocity+separate)*dt,d.radius)
+	d.pos = _resolve_actor(d.pos,d.pos + (walk+d.velocity+separate)*dt,d.radius)
 	return before
 
 func _separate_enemy_body(d:Devil)->void:
@@ -2028,11 +2038,11 @@ func _separate_enemy_body(d:Devil)->void:
 		var away := player.direction_to(d.pos)
 		var player_separation := player + (away if away!=Vector2.ZERO else Vector2.RIGHT)*space
 		if _clear_path(d.pos,player_separation):
-			d.pos = _resolve(player_separation, d.radius)
+			d.pos = _resolve_actor(d.pos,player_separation,d.radius)
 	if d.ally_target!=null and d.ally_target.alive() and d.pos.distance_to(d.ally_target.pos)<space and _clear_path(d.ally_target.pos,d.pos):
 		var away:Vector2=d.ally_target.pos.direction_to(d.pos)
 		var separation:Vector2=d.ally_target.pos+(away if away!=Vector2.ZERO else Vector2.RIGHT)*space
-		if _clear_path(d.pos,separation):d.pos=_resolve(separation,d.radius)
+		if _clear_path(d.pos,separation):d.pos=_resolve_actor(d.pos,separation,d.radius)
 	if guard:
 		_separate_from_guard(d)
 
@@ -2114,7 +2124,7 @@ func _apply_hit_damage(raw_damage:float,toward:Vector2,d:Devil)->void:
 	if god_mode():return
 	# An ordinary landed hit interrupts the grounded bash; keep its knockback.
 	_cancel_bash()
-	hp = maxi(0,hp-roundi(raw_damage * protection))
+	hp = maxi(0,hp-_mounted_hp_damage(raw_damage * protection))
 	painting.bleed(player,1.-hp/100.,true)
 	invulnerable = 0.62
 	injury = 1

@@ -7,6 +7,8 @@ uniform vec4 walls[15];
 #include "res://wall_projection.gdshaderinc"
 uniform vec2 feet;
 uniform bool materials = false;
+// Per-frame opacity for marked actor color draws only (never material IDs).
+uniform float burn_overlay_alpha = .5;
 uniform sampler2D skeleton : filter_linear, repeat_disable;
 
 // Only the camera's projected cap is removable, not the physical wall.
@@ -162,7 +164,10 @@ void fragment() {
 			float density=max(pigment.g,pigment.r*.57);
 			texel.a*=smoothstep(.043,.115,density);
 		}
-		COLOR = texel * tint;
+		if (!materials && tint.b>=4.) {
+			vec3 base=texel.rgb*vec3(tint.r,tint.g,tint.b-4.);
+			COLOR=vec4(mix(clamp(base,vec3(0.),vec3(1.)),vec3(1.,.34,.075),burn_overlay_alpha),texel.a*tint.a);
+		} else COLOR = texel * tint;
 		if (materials && tint.b<.93 && TEXTURE_PIXEL_SIZE.x < 0.01) {
 			int follower_code=int(round(tint.b*255.));
 			bool follower=follower_code>=58 && follower_code<=66 && follower_code!=60;

@@ -48,6 +48,20 @@ func run()->void:
 	g.set_process(false)
 	g.set_physics_process(false)
 	reset(g)
+	# The opacity is a mathematical continuous 50% -> 75% -> 50% cycle,
+	# independent of damage cadence. Denser bounded channels remain phased.
+	check(is_equal_approx(Burn.overlay_alpha(0.),.5) and is_equal_approx(Burn.overlay_alpha(Burn.OVERLAY_PERIOD*.5),.75) and is_equal_approx(Burn.overlay_alpha(Burn.OVERLAY_PERIOD),.5),"Burn overlay spans exactly 50 to 75 to 50 percent")
+	var minimum:=1.
+	var maximum:=0.
+	var total:=0
+	for t in range(120):
+		var time:=float(t)*.011
+		minimum=minf(minimum,Burn.overlay_alpha(time))
+		maximum=maxf(maximum,Burn.overlay_alpha(time))
+		for channel in Burn.channel_count(false,false):
+			if not Burn.burst_at(time,917,channel).is_empty():total+=1
+	check(minimum>=.5 and maximum<=.75 and maximum>.749,"Continuous overlay stays bounded at both endpoints")
+	check(total>360 and Burn.channel_count(true,false)==3 and Burn.channel_count(false,true)==7 and Burn.SPARK_BUDGET==96,"Denser stratified flame births stay bounded with size-specific budgets")
 	# Timing, refresh, old save migration and precise restore.
 	check(g.ignite_player(),"Fresh player burns")
 	check(Burn.advance(g,.99)==0,"No premature tick")
@@ -419,6 +433,115 @@ func mounted_burn(demo)->void:
 		check(visual.get("presented_foot",Vector2.INF)==stage.player_combat_foot(),"Actual mounted burn drawing uses presented rider foot exactly once")
 		var path:=ProjectSettings.globalize_path("res://.godot/burning-mounted-game.png")
 		check(root.get_texture().get_image().save_png(path)==OK,"Captured actual mounted burning player")
+		await mounted_hue_proof(stage)
+
+func mounted_hue_proof(stage)->void:
+	const Horse=preload("res://horse_art.gd")
+	stage.clock=Burn.OVERLAY_PERIOD*.5
+	Burn.clear(stage)
+	stage.painting.burn_visuals.states.clear()
+	stage.painting.burn_visuals.sparks.clear()
+	await render_frame(stage)
+	var plain:Image=stage.world_buffer.get_texture().get_image()
+	var tags:Image=stage.surface_buffer.get_texture().get_image()
+	var state:Dictionary=stage.horse_pose()
+	var horse:Image=Horse.COLOR.get_image()
+	var region:=Rect2i(state.region)
+	var horse_top:=Vector2i(((Horse.rect(stage.player).position+stage.painting.position)*.5).floor())
+	var model=stage.painting.knight
+	var rider_top:=Vector2i(((stage.player_combat_foot().snapped(Vector2(2,2))+stage.painting.position)*.5).floor())-Vector2i(model.ANCHOR)
+	var rider:Image=model.pixels.duplicate()
+	stage.ignite_player(20.)
+	await render_frame(stage)
+	var fire:Image=stage.world_buffer.get_texture().get_image()
+	var fire_tags:Image=stage.surface_buffer.get_texture().get_image()
+	var horse_pixels:=0
+	var horse_changed:=0
+	var rider_pixels:=0
+	var rider_tinted:=0
+	for y in region.size.y:
+		for x in region.size.x:
+			var cell:=Vector2i(x,y)
+			var at:=horse_top+cell
+			var rider_cell:=at-rider_top
+			if not Rect2i(Vector2i.ZERO,plain.get_size()).has_point(at):continue
+			var rider_opaque:=Rect2i(Vector2i.ZERO,rider.get_size()).has_point(rider_cell) and rider.get_pixelv(rider_cell).a>.95
+			if horse.get_pixelv(region.position+cell).a<.95 or rider_opaque:continue
+			var tag:=tags.get_pixelv(at)
+			if tag.b<.375 or tag.b>.475 or fire_tags.get_pixelv(at)!=tag:continue
+			horse_pixels+=1
+			if plain.get_pixelv(at)!=fire.get_pixelv(at):horse_changed+=1
+	for y in rider.get_height():
+		for x in rider.get_width():
+			var pos:=Vector2i(x,y)
+			var at:=rider_top+pos
+			if rider.get_pixelv(pos).a<.95 or not Rect2i(Vector2i.ZERO,plain.get_size()).has_point(at):continue
+			var tag:=tags.get_pixelv(at)
+			if tag.b<.375 or tag.b>.475 or fire_tags.get_pixelv(at)!=tag:continue
+			var expected:=plain.get_pixelv(at).lerp(Burn.OVERLAY_COLOR,.75)
+			var actual:=fire.get_pixelv(at)
+			rider_pixels+=1
+			if Vector3(actual.r-expected.r,actual.g-expected.g,actual.b-expected.b).length()<.09:rider_tinted+=1
+	print("Mounted actual pigment unchanged horse ",horse_pixels-horse_changed," / ",horse_pixels,", tinted rider ",rider_tinted," / ",rider_pixels)
+	check(horse_pixels>100 and horse_changed<5 and rider_pixels>100 and float(rider_tinted)/float(rider_pixels)>.88,"Mounted burn tints only equipped rider; actual horse pixels stay unchanged")
+
+
+# Read the actual paired SceneTree viewports, without synthetic art. Compare
+# the exact same animated pose and clock under an inactive/active burn.
+func render_frame(g)->void:
+	g._process(0.)
+	await process_frame
+	await RenderingServer.frame_post_draw
+	await process_frame
+	await RenderingServer.frame_post_draw
+
+func tint_proof(g,actors:Array,time:float,label:String)->void:
+	g.clock=time
+	Burn.clear(g)
+	for d in g.enemies:Burn.clear(d)
+	g.painting.burn_visuals.states.clear()
+	g.painting.burn_visuals.sparks.clear()
+	await render_frame(g)
+	var plain:Image=g.world_buffer.get_texture().get_image()
+	var plain_mat:Image=g.surface_buffer.get_texture().get_image()
+	g.ignite_player(20.)
+	for d in actors:g.ignite_enemy(d,20.)
+	await render_frame(g)
+	var fire:Image=g.world_buffer.get_texture().get_image()
+	var fire_mat:Image=g.surface_buffer.get_texture().get_image()
+	var totals:PackedInt32Array=PackedInt32Array()
+	var matches:PackedInt32Array=PackedInt32Array()
+	totals.resize(actors.size()+1)
+	matches.resize(totals.size())
+	var background:=0
+	var changed_background:=0
+	var alpha:=Burn.overlay_alpha(time)
+	for y in plain.get_height():
+		for x in plain.get_width():
+			var pos:=Vector2i(x,y)
+			var tag:Color=plain_mat.get_pixelv(pos)
+			if fire_mat.get_pixelv(pos)!=tag:continue # Flame tongue covers this cell now.
+			var before:=plain.get_pixelv(pos)
+			var after:=fire.get_pixelv(pos)
+			var slot:=-1
+			if tag.b>.375 and tag.b<.475:slot=0
+			else:
+				for i in actors.size():
+					var base:float=g.actor_tag(actors[i])
+					if tag.b>=base-.004 and tag.b<base+.021:slot=i+1;break
+			if slot>=0:
+				totals[slot]+=1
+				var expected:=before.lerp(Burn.OVERLAY_COLOR,alpha)
+				if Vector3(after.r-expected.r,after.g-expected.g,after.b-expected.b).length()<.09:matches[slot]+=1
+			else:
+				background+=1
+				if before!=after:changed_background+=1
+	print("Actual pigment alpha ",alpha," actor matches ",matches," / ",totals," background changes ",changed_background," / ",background)
+	var exact:=true
+	for i in totals.size():exact=exact and totals[i]>25 and float(matches[i])/float(totals[i])>.88
+	check(exact,"Orange hue matches actual hero and every enemy silhouette at "+label)
+	check(changed_background<20,"Unrelated native background and unburned actor unchanged at "+label)
+	check(root.get_texture().get_image().save_png(ProjectSettings.globalize_path("res://.godot/burning-"+label+".png"))==OK,"Captured actual orange pulse frame "+label)
 
 func preview()->void:
 	change_scene_to_file("res://abbey.tscn")
@@ -436,8 +559,12 @@ func preview()->void:
 	g.ignite_player(20.)
 	var d=foe(g,"penitent",Vector2(916,345))
 	var drake=foe(g,"drake",Vector2(956,269))
-	g.ignite_enemy(d,20.)
-	g.ignite_enemy(drake,20.)
+	var bandit=foe(g,"bandit",Vector2(817,260))
+	bandit.mode="walk"
+	bandit.stride=1.3
+	foe(g,"small_demon",Vector2(742,305))
+	await tint_proof(g,[d,drake,bandit],0.,"low-opacity-game")
+	await tint_proof(g,[d,drake,bandit],Burn.OVERLAY_PERIOD*.5,"high-opacity-game")
 	g.camera=g.player-g.view_size*.5
 	g.clock=1.
 	for i in 10:
@@ -451,7 +578,11 @@ func preview()->void:
 		for x in map.get_width():
 			if absf(map.get_pixel(x,y).b-Burn.MATERIAL_TAG)<.006:tagged+=1
 	check(tagged>30,"Actual shader material buffer has native fire pixels")
-	check(g.painting.burn_visuals.sparks.size()>0,"Actual visible world-space sparks emitted")
+	check(g.painting.burn_visuals.sparks.size()>0 and g.painting.burn_visuals.sparks.size()<=Burn.SPARK_BUDGET,"Actual visible world-space sparks emitted within budget")
+	var most:=0
+	for actor in g.painting.burn_visuals.states:
+		most=maxi(most,g.painting.burn_visuals.states[actor].get("presented_sites",[]).size())
+	check(most>=3,"Three or more distinct flame outbursts visibly attached at once")
 	print("Visible fire material pixels ",tagged," sparks ",g.painting.burn_visuals.sparks.size())
 	var path:=ProjectSettings.globalize_path("res://.godot/burning-enemies-game.png")
 	check(root.get_texture().get_image().save_png(path)==OK,"Actual in-game capture saved")

@@ -799,33 +799,6 @@ func spawn_item(item_id: String, quantity := 1) -> bool:
 	inventory.changed.emit()
 	return true
 
-
-func _can_discard_surface_item() -> bool:
-	return is_instance_valid(stage) and stage is Travel and stage.mode in ["world","town","village"] and suspended and surface_service.is_empty()
-
-func discard_surface_inventory_item(id:String,area:String,index:int)->bool:
-	return _discard_surface_item(id,area,index)
-
-func _discard_surface_item(id:String,area:String,index:int)->bool:
-	if not _can_discard_surface_item() or id.is_empty() or inventory.item_at(area,index)!=id:return false
-	var previous:=Store.export_inventory(inventory)
-	var old_supplies:=supplies()
-	if id in Inventory.PROVISIONS:
-		if int(run.get(id,0))<=0:return false
-		run[id]=0
-		inventory.sync_provisions(supplies())
-	elif inventory.take_for_ground(id,area,index).is_empty():
-		return false
-	if not checkpoint():
-		Store.restore_inventory(inventory,previous)
-		run.inventory=previous
-		for key in old_supplies:run[key]=old_supplies[key]
-		inventory.sync_provisions(old_supplies)
-		inventory.changed.emit()
-		return false
-	inventory.changed.emit()
-	return true
-
 func _show_tavern(_new_offers:=true) -> void:
 	pause_stage()
 	_panel("Tavern")
@@ -1027,7 +1000,8 @@ static func cache_bonus(seed_value:int, depth:int, id:String, chest:bool, plain_
 	var supply: String=["food","fuel","torch","potion"][rng.randi_range(0,3)]
 	return {supply:rng.randi_range(1,2) if chest and supply in ["food","fuel"] else 1}
 
-func cache_rewards(cache:Dictionary)->Dictionary:
+func _base_cache_rewards(cache:Dictionary)->Dictionary:
+	if stage.floor_state.opened.has(cache.id) or cache.get("kind","")=="player_drop":return {}
 	var prop:Dictionary=stage.prop_for_id(cache.id)
 	var revised:bool=cache.get("loot_v2",false) or prop.get("loot_v2",false)
 	var rewards:Dictionary=(prop.loot if prop.get("loot_v2",false) else cache.loot).duplicate()
@@ -1041,97 +1015,287 @@ func cache_rewards(cache:Dictionary)->Dictionary:
 	# roll; only individual stacks already taken are omitted. Old saves
 	# have no ledger and start with all unclaimed stacks intact.
 	var taken:Dictionary=stage.floor_state.get("loot_taken",{}).get(cache.id,{})
-	for item in taken: rewards.erase(item)
+	for item in taken:
+		# Boolean entries are whole-stack claims in older saves. Integer
+		# entries count the exact generated units already collected.
+		if not rewards.has(item):continue
+		var claim:Variant=taken[item]
+		var left:int=0 if claim is bool else maxi(0,int(rewards[item])-int(claim))
+		if left==0:rewards.erase(item)
+		else:rewards[item]=left
 	return rewards
 
-func collect_preview_item(id:String,item:String)->bool:
-	if loading_floor or suspended or not _in_floor() or stage.paused or stage.hp<=0:
-		return false
-	# Revalidate the live prompt, including priority, distance, reach and
-	# exposed-marker eligibility. A fading snapshot or a previous pile may
-	# never grant an item from outside the current interaction.
-	var prompt:=interaction_prompt()
-	if prompt.get("loot_id","")!=id or not prompt.get("loot",{}).has(item): return false
-	for drop:Dictionary in stage.loot_marker_records():
-		if drop.id==id: return open_cache(drop,item)
-	return false
+# User-dropped gear is a persistent overlay on a marker, not a rewrite of
+# the deterministic generated chest/corpse reward. Multiple physical units
+# may retain differing worn condition or a lantern's wick setting.
+func cache_rewards(cache:Dictionary)->Dictionary:
+	var rewards:=_base_cache_rewards(cache)
+	var items:Dictionary=stage.floor_state.get("player_drops",{}).get(cache.id,{}).get("items",{})
+	for id:String in items:
+		for unit:Dictionary in items[id]:
+			rewards[id]=int(rewards.get(id,0))+int(unit.count)
+	return rewards
 
-func open_cache(cache: Dictionary, selected: String = "") -> bool:
-	# Use the saved authoritative drop, not a caller's stale or modified
-	# payload. Corpse records remain present after collecting their loot.
-	if String(cache.get("id","")).begins_with("corpse_foe_") or String(cache.get("id","")).begins_with("corpse_debug_foe_"):
-		cache=stage.floor_state.corpses.get(cache.id,{})
-		if cache.is_empty() or cache.loot.is_empty(): return false
-	if stage.floor_state.opened.has(cache.id):
+func _can_discard_surface_item() -> bool:
+	return is_instance_valid(stage) and stage is Travel and stage.mode in ["world","town","village"] and suspended and surface_service.is_empty()
+
+func discard_surface_inventory_item(id:String,area:String,index:int)->bool:
+	return _discard_surface_item(id,area,index)
+
+func _discard_surface_item(id:String,area:String,index:int)->bool:
+	if not _can_discard_surface_item() or id.is_empty() or inventory.item_at(area,index)!=id:return false
+	var previous:=Store.export_inventory(inventory)
+	var old_supplies:=supplies()
+	if id in Inventory.PROVISIONS:
+		if int(run.get(id,0))<=0:return false
+		run[id]=0
+		inventory.sync_provisions(supplies())
+	elif inventory.take_for_ground(id,area,index).is_empty():
 		return false
-	var prop:Dictionary=stage.prop_for_id(cache.id)
-	if cache.get("locked",false) or prop.get("locked",false):
+	if not checkpoint():
+		Store.restore_inventory(inventory,previous)
+		run.inventory=previous
+		for key in old_supplies:run[key]=old_supplies[key]
+		inventory.sync_provisions(old_supplies)
+		inventory.changed.emit()
 		return false
-	if not prop.is_empty() and (prop.kind not in ["chest","explorer_remains"] and stage.prop_active(prop)):
-		return false
-	var was_solid:bool=not prop.is_empty() and stage.prop_active(prop)
-	var loot:=cache_rewards(cache)
-	if loot.is_empty(): return false
-	if not selected.is_empty() and not loot.has(selected): return false
-	var finished:=selected.is_empty() or loot.size()==1
-	var ledger:Dictionary=stage.floor_state.get_or_add("loot_taken",{})
-	if finished:
-		stage.floor_state.opened[cache.id]=true
-		ledger.erase(cache.id)
-		# An opened chest preserves its owner slot/hitbox and gets new
-		# raised-lid shadow geometry. Smashed objects remain absent.
-		if was_solid:
-			if prop.kind=="chest": stage._sync_prop_shadows()
-			elif prop.kind=="explorer_remains": pass
-			else: stage.refresh_prop_collision()
-	else:
-		var taken:Dictionary=ledger.get_or_add(cache.id,{})
-		taken[selected]=true
-	if not selected.is_empty():
-		loot={selected:loot[selected]}
-	for item: String in loot:
-		var amount: int = loot[item]
-		if item == "gold":
-			inventory.award_gold(amount)
-		elif item=="torch":
-			# A bandit's partially burnt held torch is genuine equipment, not
-			# a fresh reserve. Respect the existing duplicate-item rule rather
-			# than creating full fuel from a nearly exhausted torch.
-			var remaining:float=float(cache.get("condition",{}).get("torch",1.))
-			if cache.get("sprite","")=="bandit" and remaining<1.:
-				if not inventory.acquisition_owns("torch"):
-					inventory.add_to_backpack("torch")
-					inventory.set_condition("torch",remaining,false)
-					amount-=1
-				if amount>0:inventory.award_gold(floori(float(Inventory.ITEMS.torch.price)*.5*remaining)*amount)
-			else:
-				for i in amount: inventory.add_to_backpack("torch")
-		elif Inventory.MATERIALS.has(item):
-			inventory.add_to_backpack(item,amount)
-			continue
-		elif Inventory.ITEMS.has(item):
-			# Equipment uses one unique instance per ID. Sell a duplicate
-			# in place for a small gold reward rather than create a clone.
-			var added:=0 if inventory.acquisition_owns(item) else 1
-			if added:
-				inventory.add_to_backpack(item)
-				inventory.set_condition(item,float(cache.get("condition",{}).get(item,1.)),false)
-			if amount>added:
-				var condition:float=cache.get("condition",{}).get(item,1.)
-				var unit:=floori(float(Inventory.ITEMS[item].price)*.5*condition)
-				if not cache.has("source_enemy"): unit=maxi(1,unit)
-				var value:=unit*(amount-added)
-				inventory.award_gold(value)
-			continue
-		elif item in Inventory.PROVISIONS:
-			run[item] = int(run.get(item,0))+amount
-		else:
-			continue
-	inventory.sync_provisions(run)
 	inventory.changed.emit()
-	status = ""
-	checkpoint()
 	return true
+
+func drop_inventory_item(id:String,area:String,index:int)->bool:
+	if loading_floor or run.is_empty() or run.hp<=0 or not suspended:return false
+	if _can_discard_surface_item():
+		return _discard_surface_item(id,area,index)
+	# In the two dungeon combat scenes, a drag creates persistent ground loot.
+	if not _in_floor() or stage.hp<=0 or not stage.paused or is_instance_valid(surface_camp):return false
+	if inventory.item_at(area,index)!=id or id.is_empty():return false
+	var previous:=Store.export_inventory(inventory)
+	var prior_supplies:=supplies()
+	var data:Dictionary={}
+	if id in Inventory.PROVISIONS:
+		var count:int=int(run.get(id,0))
+		if count<=0:return false
+		data={"count":count,"condition":1.}
+		run[id]=0
+		inventory.sync_provisions(run)
+	else:
+		data=inventory.take_for_ground(id,area,index)
+		if data.is_empty():return false
+		id=str(data.get("id",id))
+	var drops:Dictionary=stage.floor_state.get_or_add("player_drops",{})
+	var previous_drops:=drops.duplicate(true)
+	var previous_serial:int=int(stage.floor_state.get("player_drop_serial",0))
+	var serial:=previous_serial
+	var marker_id:=""
+	var at:Vector2=stage.player
+	# Native marker base is roughly 9 world units wide; merge only loot
+	# physically beneath the character, not the broad interaction radius.
+	var distance:=18.
+	for record:Dictionary in stage.loot_marker_records():
+		var gap:float=stage.player.distance_to(record.position)
+		if gap>distance or not stage.interaction_clear(record.position,record.id) or cache_rewards(record).is_empty():continue
+		marker_id=record.id
+		at=record.position
+		distance=gap
+	if marker_id.is_empty():
+		while true:
+			serial+=1
+			marker_id="player_drop_%d"%serial
+			if not drops.has(marker_id):break
+		stage.floor_state.player_drop_serial=serial
+	var record:Dictionary=drops.get_or_add(marker_id,{"position":at,"items":{}})
+	var units:Array=record.items.get_or_add(id,[])
+	# Combine identical units to prevent repeatedly dropping stackables
+	# into the same marker from growing an unnecessary unbounded ledger.
+	var merged:=false
+	for unit:Dictionary in units:
+		if unit.get("condition",1.)==data.get("condition",1.) and unit.get("lantern_enabled",true)==data.get("lantern_enabled",true) and id!="torch":
+			unit.count=int(unit.count)+int(data.count)
+			merged=true
+			break
+	if not merged:units.append(data)
+	if not checkpoint():
+		stage.floor_state.player_drops=previous_drops
+		stage.floor_state.player_drop_serial=previous_serial
+		Store.restore_inventory(inventory,previous)
+		for key in prior_supplies:run[key]=prior_supplies[key]
+		inventory.sync_provisions(run)
+		run.inventory=previous
+		inventory.changed.emit()
+		return false
+	inventory.changed.emit()
+	return true
+
+func collect_preview_item(id:String,item:String)->bool:
+	return not collect_preview_items(id,[item]).is_empty()
+
+func collect_preview_items(id:String,items:Array)->Array:
+	if loading_floor or suspended or not _in_floor() or stage.paused or stage.hp<=0:return []
+	var prompt:=interaction_prompt()
+	if prompt.get("loot_id","")!=id:return []
+	var requested:Array=[]
+	for item:String in items:
+		if prompt.get("loot",{}).has(item) and item not in requested:requested.append(item)
+	if requested.is_empty():return []
+	for drop:Dictionary in stage.loot_marker_records():
+		if drop.id==id:return _take_cache(drop,requested)
+	return []
+
+func _stack_space(id:String,amount:int)->int:
+	if amount<=0:return 0
+	if Inventory.MATERIALS.has(id):return clampi(Inventory.MAX_STACK-inventory.material_count(id),0,amount)
+	if id in Inventory.PROVISIONS:return clampi(Inventory.MAX_STACK-int(run.get(id,0)),0,amount)
+	if id=="torch":return clampi(Inventory.MAX_STACK-inventory.torch_count(),0,amount)
+	return amount if id=="gold" or Inventory.ITEMS.has(id) else 0
+
+func _award_stack(item:String,amount:int,condition:float=1.,source_enemy:=false,partial_torch:=false,wick_enabled:=true,inventory_drop:=false)->void:
+	if item=="gold":inventory.award_gold(amount)
+	elif item=="torch":
+		# One partially burnt active torch plus any full reserve torches.
+		if partial_torch and condition<1.:
+			if not inventory.acquisition_owns("torch"):
+				inventory.add_to_backpack("torch")
+				inventory.set_condition("torch",condition,false)
+				amount-=1
+			elif inventory_drop:
+				inventory.award_gold(floori(float(Inventory.ITEMS.torch.price)*.5*condition))
+				amount-=1
+			# Retain the original bandit-drop valuation; only the player's
+			# dropped stack explicitly records its full reserve torches.
+			if not inventory_drop:
+				inventory.award_gold(floori(float(Inventory.ITEMS.torch.price)*.5*condition)*amount)
+				amount=0
+		if amount>0:inventory.add_to_backpack("torch",amount)
+	elif Inventory.MATERIALS.has(item):inventory.add_to_backpack(item,amount)
+	elif Inventory.ITEMS.has(item):
+		if inventory_drop and inventory.has_method("add_gear_copy"):
+			inventory.call("add_gear_copy",item,amount,condition,wick_enabled)
+			return
+		var added:=0 if inventory.acquisition_owns(item) else 1
+		if added:
+			inventory.add_to_backpack(item)
+			inventory.set_condition(item,condition,false)
+			if item=="lantern":inventory.lantern_enabled=wick_enabled
+		if amount>added:
+			var unit:=floori(float(Inventory.ITEMS[item].price)*.5*condition)
+			if not source_enemy:unit=maxi(1,unit)
+			inventory.award_gold(unit*(amount-added))
+	elif item in Inventory.PROVISIONS:run[item]=int(run.get(item,0))+amount
+
+# Only one partially burned torch can be active in inventory; reserves
+# are full torches. If an active partial conflicts, leave the other partial
+# on the marker and recover any fresh reserves instead of selling fuel.
+func _take_dropped_torches(units:Array)->Array:
+	var left:Array=[]
+	for unit:Dictionary in units:
+		var amount:int=int(unit.count)
+		var remaining:float=float(unit.get("condition",1.))
+		var partial:bool=remaining<1.
+		var conflict:bool=partial and inventory.owns("torch") and inventory.condition_of("torch")<1.
+		var grant:int=_stack_space("torch",amount-int(conflict))
+		if grant>0:
+			inventory.add_to_backpack("torch",grant)
+			if partial and not conflict:inventory.set_condition("torch",remaining,false)
+		if grant<amount:
+			var deferred:=unit.duplicate();deferred.count=amount-grant
+			if partial and not conflict and grant>0:deferred.condition=1.
+			left.append(deferred)
+	return left
+
+func open_cache(cache:Dictionary,selected:String="")->bool:
+	return not _take_cache(cache,[] if selected.is_empty() else [selected]).is_empty()
+
+func _take_cache(cache:Dictionary,requested:Array)->Array:
+	# Always use authoritative saved corpse data, including its condition.
+	var id:String=cache.get("id","")
+	if id.is_empty():return []
+	var drops:Dictionary=stage.floor_state.get_or_add("player_drops",{})
+	if id.begins_with("corpse_foe_") or id.begins_with("corpse_debug_foe_"):
+		cache=stage.floor_state.corpses.get(id,cache if drops.has(id) else {})
+		if cache.is_empty():return []
+	var prop:Dictionary=stage.prop_for_id(id)
+	if cache.get("locked",false) or prop.get("locked",false):return []
+	if not prop.is_empty() and prop.kind not in ["chest","explorer_remains"] and stage.prop_active(prop):return []
+	var base:=_base_cache_rewards(cache)
+	var rewards:=cache_rewards(cache)
+	var loose:Dictionary=drops.get(id,{}).get("items",{})
+	var taken:Array=[]
+	var copy_capacity:int=Inventory.MAX_GEAR_COPIES-inventory.gear_reserves.size()
+	for item:String in rewards:
+		if not (requested.is_empty() or item in requested) or _stack_space(item,int(rewards[item]))<=0:continue
+		if Inventory.ITEMS.has(item) and item!="torch" and loose.has(item):
+			var copies:=0
+			for unit:Dictionary in loose[item]:copies+=int(unit.count)
+			var needed:=maxi(0,copies-int(not inventory.owns(item)))
+			if needed>copy_capacity:continue
+			copy_capacity-=needed
+		taken.append(item)
+	if taken.is_empty():return []
+	var previous:=Store.export_inventory(inventory)
+	var prior_supplies:=supplies()
+	var previous_drops:=drops.duplicate(true)
+	var previous_opened:Dictionary=stage.floor_state.opened.duplicate()
+	var ledger:Dictionary=stage.floor_state.get_or_add("loot_taken",{})
+	var previous_ledger:=ledger.duplicate(true)
+	var accepted:Array=[]
+	for item:String in taken:
+		# Recover physical player equipment first; generated duplicates
+		# use their existing resale behavior and don't overwrite its wear.
+		var units:Array=loose.get(item,[])
+		var acquired:=false
+		var remaining:Array=[]
+		if item=="torch" and not units.is_empty():
+			var before_count:int=inventory.torch_count()
+			remaining=_take_dropped_torches(units)
+			acquired=inventory.torch_count()>before_count
+		else:
+			for unit:Dictionary in units:
+				var count:int=int(unit.count)
+				var grant:int=_stack_space(item,count)
+				if grant>0:
+					_award_stack(item,grant,float(unit.get("condition",1.)),true,false,bool(unit.get("lantern_enabled",true)),true)
+					acquired=true
+				if grant<count:
+					var deferred:=unit.duplicate();deferred.count=count-grant
+					remaining.append(deferred)
+		if remaining.is_empty():loose.erase(item)
+		else:loose[item]=remaining
+		if base.has(item):
+			var base_count:int=int(base[item])
+			var grant:int=_stack_space(item,base_count)
+			if grant>0:
+				_award_stack(item,grant,float(cache.get("condition",{}).get(item,1.)),cache.has("source_enemy"),cache.get("sprite","")=="bandit")
+				var claims:Dictionary=ledger.get_or_add(id,{})
+				if grant==base_count:
+					claims[item]=true
+					base.erase(item)
+				else:
+					claims[item]=int(claims.get(item,0))+grant
+					base[item]=base_count-grant
+				acquired=true
+		if acquired:accepted.append(item)
+	if accepted.is_empty():return []
+	if loose.is_empty():drops.erase(id)
+	var opened_now:bool=base.is_empty() and not stage.floor_state.opened.has(id) and cache.get("kind","")!="player_drop"
+	if opened_now:
+		stage.floor_state.opened[id]=true
+		ledger.erase(id)
+		if not prop.is_empty() and stage.prop_active(prop) and prop.kind=="chest":stage._sync_prop_shadows()
+	inventory.sync_provisions(run)
+	if not checkpoint():
+		stage.floor_state.player_drops=previous_drops
+		stage.floor_state.opened=previous_opened
+		stage.floor_state.loot_taken=previous_ledger
+		Store.restore_inventory(inventory,previous)
+		for key in prior_supplies:run[key]=prior_supplies[key]
+		inventory.sync_provisions(run)
+		run.inventory=previous
+		if opened_now and not prop.is_empty() and stage.prop_active(prop) and prop.kind=="chest":stage._sync_prop_shadows()
+		inventory.changed.emit()
+		return []
+	status=""
+	inventory.changed.emit()
+	return accepted
 
 func _show_camp() -> void:
 	pause_stage()
@@ -1709,13 +1873,21 @@ func _quick_pickup()->void:
 
 func _input(event:InputEvent)->void:
 	if not (event is InputEventKey or event is InputEventMouseButton) or event.is_echo(): return
-	var key_code:int=event.physical_keycode if event is InputEventKey else 0
+	var key_code:int=(event.physical_keycode if event.physical_keycode!=0 else event.keycode) if event is InputEventKey else 0
 	var clean_chord:bool=(not event.ctrl_pressed or key_code==KEY_CTRL) and (not event.alt_pressed or key_code==KEY_ALT) and (not event.meta_pressed or key_code==KEY_META)
 	if stage is World and Bindings.pressed(event,"encounter") and clean_chord and not event.shift_pressed:
 		if not stage.editing and not suspended and not is_instance_valid(stage.prompt_layer):
 			_start_wilderness.call_deferred()
 			get_viewport().set_input_as_handled()
 		return
+	# Q is a contextual mount interaction before its ordinary pickup alias.
+	if Bindings.pressed(event,"dismount") and clean_chord and (not event.shift_pressed or key_code==KEY_SHIFT):
+		if not suspended and _in_encounter() and not stage.paused and stage.hp>0 and stage.can_toggle_mount():
+			interaction_ctrl_stage=null
+			if stage.toggle_mount():
+				checkpoint()
+				get_viewport().set_input_as_handled()
+				return
 	if not Bindings.matches(event,"interact"):
 		if event.is_pressed(): interaction_ctrl_stage=null
 		if Bindings.pressed(event,"pickup") and clean_chord:

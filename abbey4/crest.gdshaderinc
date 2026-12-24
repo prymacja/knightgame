@@ -7,6 +7,7 @@ uniform sampler2D crest_surface : filter_nearest, repeat_disable;
 uniform sampler2D crest_sweep_mask : filter_nearest, repeat_disable;
 uniform sampler2D crest_sweep_ink : filter_nearest, repeat_disable;
 uniform float crest_sweep_alpha=0.;
+uniform float crest_burn_overlay=0.;
 
 vec3 heraldry(vec3 lit,vec2 pos) {
 	vec2 local=pos-crest_top;
@@ -28,5 +29,10 @@ vec3 heraldry(vec3 lit,vec2 pos) {
 		covered=texelFetch(crest_sweep_mask,cell,0).r*crest_sweep_alpha
 			*smoothstep(.13,.83,texelFetch(crest_sweep_ink,cell,0).a);
 	}
-	return mix(lit*(pigment_sample.rgb+.035)/(mean+.035),lit,covered);
+	// Keep the higher-resolution crest's detail and its underlying native
+	// pigment under the same burned orange overlay rather than repainting
+	// the original heraldic color through the status.
+	vec3 burned_crest_pigment=mix(pigment_sample.rgb,vec3(1.,.34,.075),crest_burn_overlay);
+	mean=mix(mean,vec3(1.,.34,.075),crest_burn_overlay);
+	return mix(lit*(burned_crest_pigment+.035)/(mean+.035),lit,covered);
 }

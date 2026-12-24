@@ -129,7 +129,7 @@ static func plan(gear,index:int)->Dictionary:
 		condition.erase(cowl_to)
 		if condition.has(cowl_from): condition[cowl_to]=condition[cowl_from]
 		condition.erase(cowl_from)
-	return {"body":target.body,"accessories":target.accessories,"backpack":bag,"condition":condition}
+	return {"body":target.body,"accessories":target.accessories,"backpack":bag,"condition":condition,"cowl_from":cowl_from}
 
 static func apply(gear,index:int,notify:=true)->bool:
 	var draft:=plan(gear,index)
@@ -144,5 +144,6 @@ static func apply(gear,index:int,notify:=true)->bool:
 		# Ordinary location-only switches do not even replace the live
 		# condition dictionary. Only the equivalent cowl-state ID can change.
 		if gear.condition!=draft.condition: gear.condition.assign(draft.condition)
+		if not draft.cowl_from.is_empty():gear._promote_spare(draft.cowl_from)
 		if notify: gear.changed.emit()
 	return true

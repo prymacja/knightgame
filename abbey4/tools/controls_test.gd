@@ -83,6 +83,15 @@ func run_test()->void:
 	tuning.values.bindings=Bindings.bindings().duplicate(true)
 	tuning._refresh_controls()
 	check(Bindings.bindings().size()==Bindings.ACTIONS.size() and Bindings.bindings().pickup==[[KEY_F,0],[KEY_Q,0]],"All actions load with F and Q as default pickup alternatives")
+	check(Bindings.bindings().dismount==[[KEY_Q,0],[]] and Bindings.conflict("dismount",0,[KEY_Q,0]).is_empty(),"Contextual Q can be shared by dismount and pickup without an ordinary conflict")
+	var old_controls:=Bindings.bindings().duplicate(true)
+	old_controls.erase("dismount")
+	old_controls.pickup=[[KEY_F,0],[]]
+	old_controls.attack=[[KEY_Q,0],[]]
+	Bindings.load_saved(old_controls)
+	check(Bindings.bindings().dismount==[[],[]] and Bindings.bindings().attack==[[KEY_Q,0],[]],"Legacy Q remap is retained; new optional horse binding clears only its conflicting default")
+	Bindings.reset()
+
 	flow.open_destination("dungeon")
 	await frames()
 	var dungeon=flow.active

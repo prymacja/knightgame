@@ -8,7 +8,8 @@ const COAT:=[Color("352f28"),Color("4d4135"),Color("64513f"),Color("827057"),Col
 const MANE:=[Color("282724"),Color("3a342c"),Color("524638")]
 const NOSE:=Color("2a2925")
 const MOUTH:=Color("392b26")
-const EYE:=Color("dbc78b")
+const EYE:=Color("ed4847")
+const EYE_NEAR:=Color("ce403e")
 const FANG:=Color("c1b292")
 const FUR_MAT:=Color(.025,.35,.01,1.)
 const EYE_MAT:=Color(.13,.62,.03,1.)
@@ -21,7 +22,7 @@ const SIDE:=[
 	[-4,"m32t"],
 	[-4,"m3332"],
 	[-4,"M33221"],
-	[-4,"M332Ee22"],
+	[-4,"M332Re22"],
 	[-4,"M322223332n"],
 	[-4,"m322211222nn"],
 	[-3,"M221111gggn"],
@@ -37,7 +38,7 @@ const FRONT_QUARTER:=[
 	[-4,"m32322"],
 	[-4,"m333322"],
 	[-4,"M32E2212"],
-	[-4,"M32223Ee2"],
+	[-4,"M32223Re2"],
 	[-4,"m322233332"],
 	[-3,"M32222322nn"],
 	[-3,"M2112232ggn"],
@@ -52,7 +53,7 @@ const FRONT:=[
 	[-4,"23.....12"],
 	[-4,"m3232322m"],
 	[-4,"M3333322M"],
-	[-4,"M32e2e22M"],
+	[-4,"M3e222e2M"],
 	[-4,"m2213121m"],
 	[-3,"3223322"],
 	[-3,"2233322"],
@@ -117,6 +118,7 @@ static func pixel(c:String,screen_x:int,y:int)->Color:
 		"n":return NOSE
 		"g":return MOUTH
 		"E":return EYE.darkened(.48)
+		"R":return EYE_NEAR
 		"e":return EYE
 		"F":return FANG
 	return COAT[0]
@@ -135,4 +137,4 @@ static func paint(ink:Image,material:Image,anchor:Vector2i,neck:Vector2,fore:Vec
 			var p:=center+Vector2i(x,y-7)
 			if not Rect2i(Vector2i.ZERO,ink.get_size()).has_point(p):continue
 			ink.set_pixelv(p,pixel(c,-x if reflected else x,y-7))
-			if material!=null:material.set_pixelv(p,EYE_MAT if c in ["e","E"] else TOOTH_MAT if c=="F" else FUR_MAT)
+			if material!=null:material.set_pixelv(p,EYE_MAT if c in ["e","E","R"] else TOOTH_MAT if c=="F" else FUR_MAT)
