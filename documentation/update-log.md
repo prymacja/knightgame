@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T17:42:10+01:00
+
+Dungeon camp regression fixture: bounded transition waits count 240 process frames under the verifier's fixed 60 FPS simulation instead of four seconds of wall time; slower software rendering cannot prematurely fail re-entry or the following rollback check. All transition and blackout assertions unchanged; no production mechanics changed. Two repeated headless runs passed 55/55. Remote graphical rerun remains separate.
+
+Affected paths: abbey4/tools/dungeon_camp_test.gd.
+
 ## 2026-12-24T17:41:58+01:00
 
 Final bestiary visual gauntlet: refined bat-only true-geometry shadow opacity after an actual bright-point-source closeup, replaced dense grazing disagreements with exact independent 3D voxel-box checks (all 122 actual GPU checks pass; no substantive mismatch), normal lighting 18/18 file hashes identical to 012ea2d. Integrated bestiary 307/307 headless and 341/341 graphical, enemy spawner 73/73 in both modes, EQ 146/146, Studio 147/147 headless, exact old-caster shadow binding 33/33. Native wolf/dog 36/36, snake 100/100, woodland 50/50, folded dragons 248/248 headless and 344/344 graphical, swarm 317/317 headless and 325/325 graphical, Cynocephalus real Studio 18/18 + height 10/10, warning 14/14 headless and 29/29 graphical. Registered 177 discovered tests, 170 headless-capable / seven graphical-only and 47 production graphical registrations. The final screenshots use the genuine Game Demo/Studio renderer, including swarming, toad hop and snake raise. Existing generated encounter distribution is not changed.

@@ -4,6 +4,10 @@ const CampFlame = preload("res://camp_flame.gd")
 
 var failures:=0
 var checks:=0
+# The graphical runner fixes simulation at 60 FPS. Count process frames,
+# not wall time: software rendering may need more than four real seconds
+# to process even a 1.15-second (69-frame) camp tween.
+const TRANSITION_FRAME_LIMIT:=240
 
 func check(ok:bool, words:String)->void:
 	checks+=1
@@ -37,8 +41,7 @@ func _press(keycode:int)->void:
 	root.push_input(event,true)
 
 func _wait(demo, opened:bool)->bool:
-	var until:=Time.get_ticks_msec()+4000
-	while Time.get_ticks_msec()<until:
+	for _frame in range(TRANSITION_FRAME_LIMIT):
 		var exists:=is_instance_valid(demo.surface_camp)
 		if opened and exists and not demo.surface_camp.transitioning: return true
 		if not opened and not exists: return true
@@ -46,8 +49,7 @@ func _wait(demo, opened:bool)->bool:
 	return false
 
 func _wait_pose(stage, low:float, high:float)->bool:
-	var until:=Time.get_ticks_msec()+4000
-	while Time.get_ticks_msec()<until:
+	for _frame in range(TRANSITION_FRAME_LIMIT):
 		if stage.camp_zoom_active and stage.camp_pose_amount>low and stage.camp_pose_amount<high: return true
 		await process_frame
 	return false
@@ -506,8 +508,8 @@ func _test()->void:
 	var invalid_change:=false
 	var first_change:=false
 	var checked_black:=false
-	var until:=Time.get_ticks_msec()+4000
-	while Time.get_ticks_msec()<until and is_instance_valid(demo.surface_camp):
+	for _frame in range(TRANSITION_FRAME_LIMIT):
+		if not is_instance_valid(demo.surface_camp):break
 		var opacity:float=demo.surface_camp.fade.color.a
 		var rest_changed:bool=demo.run.minutes!=old_time
 		if not rest_changed and opacity>.05 and opacity<.95: fade_down=true
