@@ -80,6 +80,7 @@ var view_only := false
 var supply_stacks := {}
 var supply_actions:Dictionary={}
 var gold_label: Label
+var accessories_heading:Label
 var protection_label: Label
 var body_cells: Dictionary[String, ItemCell] = {}
 var accessories_area: Panel
@@ -87,6 +88,8 @@ var backpack_area: Panel
 var column_areas:Dictionary={}
 var column_empty_cells:Dictionary={}
 var refresh_pending:=false
+var cape_palette:PanelContainer
+const CapeDyes=preload("res://natural_cloth.gd")
 
 func _ready() -> void:
 	layer = 20
@@ -134,10 +137,10 @@ func _ready() -> void:
 	# the actual knight art remains visible between the columns.
 	_body_slot("right_arm", "Right arm", Vector2(30, 218))
 	_body_slot("left_arm", "Left arm", Vector2(466, 218))
-	_body_column("head","Head",Vector2(145,91),["hood","coif_layer","head"])
-	_body_column("body","Body",Vector2(355,91),["under","padding","mail_layer","chest","outer"])
+	_body_column("head","Head",Vector2(145,72),["hood","coif_layer","head"])
+	_body_column("body","Body",Vector2(355,72),["under","padding","mail_layer","chest","outer","cape"])
 	protection_label = _label(window, "", Vector2(25, 490), MUTED, 15)
-	_label(window, "Accessories", Vector2(25, 518), GOLD, 18)
+	accessories_heading=_label(window, "Accessories", Vector2(25, 518), GOLD, 18)
 	accessories_area = _area(Vector2(25,545),Vector2(544,148))
 	_label(window, "Backpack", Vector2(590, 75), GOLD, 20)
 	backpack_area = _area(Vector2(590,100),Vector2(484,598))
@@ -153,10 +156,33 @@ func _ready() -> void:
 	tooltip_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tooltip.add_child(tooltip_label)
 	tooltip.hide()
+	cape_palette=PanelContainer.new()
+	cape_palette.add_theme_stylebox_override("panel",MenuTheme.window(6.))
+	cape_palette.theme=theme
+	shade.add_child(cape_palette)
+	var dye_row:=HBoxContainer.new()
+	cape_palette.add_child(dye_row)
+	for i in CapeDyes.SWATCHES.size():
+		var dye:=Color(CapeDyes.SWATCHES[i])
+		var swatch:=Button.new()
+		swatch.custom_minimum_size=Vector2(28,30)
+		swatch.tooltip_text=CapeDyes.NAMES[i]
+		for state in ["normal","hover","pressed","hover_pressed","focus"]:
+			var style:=MenuTheme.pointed_compact(dye,MenuTheme.GOLD if state!="normal" else dye.darkened(.25))
+			style.set_content_margin_all(0.)
+			swatch.add_theme_stylebox_override(state,style)
+		swatch.pressed.connect(func():
+			cape_palette.hide()
+			if not view_only and inventory.owns("cape"):
+				inventory.appearance.cape_color=dye
+				inventory.changed.emit())
+		dye_row.add_child(swatch)
+	cape_palette.hide()
 	visibility_changed.connect(func():
 		if not visible:
 			_reset_drag()
 			tooltip.hide()
+			cape_palette.hide()
 	)
 
 func open(gear: Gear, locked := false, supplies := {}, actions:Dictionary={}) -> void:
@@ -236,7 +262,14 @@ func _align_gold_label() -> void:
 		return
 	var cell_to_window := window.get_global_transform_with_canvas().affine_inverse() * last_accessory.get_global_transform_with_canvas()
 	var right_edge := (cell_to_window * Vector2(last_accessory.size.x, 0.0)).x
-	gold_label.size = Vector2(right_edge - gold_label.position.x, last_accessory.size.y)
+	var label_height:=gold_label.get_combined_minimum_size().y
+	gold_label.size = Vector2(right_edge - gold_label.position.x, label_height)
+	# Center the shared heading in the clear gap between the maximum
+	# six-layer stack and the first accessory row, irrespective of gear.
+	var column_bottom:float=column_areas.body.position.y+Gear.BODY_LAYERS.size()*CELL_SIDE
+	var first_row:float=(cell_to_window*Vector2.ZERO).y-CELL_SIDE-CELL_GAP
+	gold_label.position.y=roundf((column_bottom+first_row-label_height)*.5)
+	accessories_heading.position.y=gold_label.position.y
 
 func _show_cell(cell: ItemCell, id: String) -> void:
 	var base:=Gear.catalog_id(id)
@@ -299,7 +332,7 @@ func _body_column(column:String,heading:String,at:Vector2,slots:Array) -> void:
 	label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	var area:=Control.new()
 	area.position=at+Vector2(0,29)
-	area.size=Vector2(CELL_SIDE,slots.size()*(CELL_SIDE+CELL_GAP)-CELL_GAP)
+	area.size=Vector2(CELL_SIDE,slots.size()*CELL_SIDE)
 	area.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	window.add_child(area)
 	column_areas[column]=area
@@ -326,14 +359,14 @@ func _layout_column(column:String) -> void:
 	var row:=0
 	for slot:String in layers:
 		var cell:ItemCell=body_cells[slot]
-		cell.position=Vector2(0,row*(CELL_SIDE+CELL_GAP))
+		cell.position=Vector2(0,row*CELL_SIDE)
 		cell.show()
 		row+=1
 	var empty:ItemCell=column_empty_cells[column]
-	empty.position=Vector2(0,row*(CELL_SIDE+CELL_GAP))
+	empty.position=Vector2(0,row*CELL_SIDE)
 	empty.visible=inventory.column_can_expand(column)
-	# Only the shown squares and their small intervening gaps are drop zones.
-	column_areas[column].size.y=maxi(CELL_SIDE,(row+int(empty.visible))*(CELL_SIDE+CELL_GAP)-CELL_GAP)
+	# Only consecutive touching visible squares are drop zones.
+	column_areas[column].size.y=maxi(CELL_SIDE,(row+int(empty.visible))*CELL_SIDE)
 
 func _cell(destination: String, side: int) -> ItemCell:
 	var cell := ItemCell.new()
@@ -393,6 +426,15 @@ func _press_cell(event: InputEvent, cell: ItemCell) -> void:
 			toggle.call()
 		else: inventory.toggle_lantern()
 		return
+	if event.button_index==MOUSE_BUTTON_RIGHT and Gear.catalog_id(cell.item_id)=="cape":
+		cell.accept_event()
+		_reset_drag()
+		tooltip.hide()
+		var extent:=cape_palette.get_combined_minimum_size()
+		var at:Vector2=shade.get_global_transform_with_canvas().affine_inverse()*(cell.get_global_transform_with_canvas()*event.position)+Vector2(8,8)
+		cape_palette.position=Vector2(clampf(at.x,0.,maxf(0.,shade.size.x-extent.x)),clampf(at.y,0.,maxf(0.,shade.size.y-extent.y)))
+		cape_palette.show()
+		return
 	if event.button_index==MOUSE_BUTTON_RIGHT and Gear.is_cowl(cell.item_id):
 		cell.accept_event()
 		_reset_drag()
@@ -417,6 +459,12 @@ func _notification(what:int)->void:
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
+	if cape_palette.visible:
+		if event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE:
+			cape_palette.hide()
+			get_viewport().set_input_as_handled()
+			return
+		if event is InputEventMouseButton and event.pressed and not _contains(cape_palette,event.position):cape_palette.hide()
 	var preset:=Gear.Loadouts.input_slot(event,true)
 	if preset>=0:
 		# EQ owns this chord even when read-only or a drag is active.
@@ -546,6 +594,9 @@ func _equip_drop(id:String,target:ItemCell)->bool:
 
 func _process(_delta: float) -> void:
 	if not visible or is_instance_valid(preview):
+		return
+	if cape_palette.visible:
+		tooltip.hide()
 		return
 	var cell := _cell_at(pointer)
 	if not is_instance_valid(cell) or cell.details.is_empty():

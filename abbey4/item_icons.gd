@@ -32,6 +32,8 @@ var crest := ""
 var cloth := Color("68735b")
 var habit_color:="brown"
 var hood_color:=Color("625040")
+const CapeArt=preload("res://cape_art.gd")
+var cape_color:=CapeArt.DEFAULT_DYE
 var configured := false
 var dynamic_icons: Dictionary = {}
 var design_key := 0
@@ -42,20 +44,26 @@ func configure(style: Dictionary) -> void:
 	var next_cloth: Color = style.get("cloth",Color("68735b"))
 	var next_habit:=Garments.habit_color("habit",style.get("habit_color","brown"))
 	var next_hood: Color=style.get("hood_color",Color("625040"))
+	var next_cape:Color=style.get("cape_color",CapeArt.DEFAULT_DYE)
 	var next_key := 0
 	if not next_crest.is_empty():
-		next_key = hash(Heraldry.design(next_crest).inventory_shield.get_data())
-	if next_crest!=crest or next_cloth!=cloth or next_hood!=hood_color or next_habit!=habit_color or next_key!=design_key or not configured:
+		var record:=Heraldry.design(next_crest)
+		next_key = hash([record.inventory_shield.get_data(),record.inventory_cape.get_data()])
+	if next_crest!=crest or next_cloth!=cloth or next_hood!=hood_color or next_cape!=cape_color or next_habit!=habit_color or next_key!=design_key or not configured:
 		dynamic_icons.clear()
 	crest=next_crest
 	cloth=next_cloth
 	hood_color=next_hood
+	cape_color=next_cape
 	habit_color=next_habit
 	design_key=next_key
 	configured=true
 
 func icon(item: String,lantern_lit:=true) -> Texture2D:
 	if item.is_empty(): return null
+	if item in CapeArt.ITEMS:
+		if not dynamic_icons.has(item):dynamic_icons[item]=ImageTexture.create_from_image(CapeArt.icon_image(cape_color,crest if item=="heraldic_cape" else ""))
+		return dynamic_icons[item]
 	if item in ["halberd","battle_axe"]:
 		if not icons.has(item):icons[item]=ImageTexture.create_from_image(WeaponArt.icon_image(item))
 		return icons[item]

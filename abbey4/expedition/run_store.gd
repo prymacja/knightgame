@@ -211,6 +211,7 @@ static func restore_inventory(inventory, data: Dictionary) -> void:
 		inventory.body.assign(data.body)
 		inventory.body.get_or_add("under","")
 		inventory.body.get_or_add("outer","")
+		inventory.body.get_or_add("cape","")
 		inventory.body.get_or_add("padding","")
 		inventory.body.get_or_add("mail_layer","")
 		inventory.body.get_or_add("hood","")

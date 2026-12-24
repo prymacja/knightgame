@@ -9,7 +9,7 @@ const SLOT_COUNT:=10
 const ACCESSORY_CELLS:=14
 const MAX_ACCESSORY_CELLS:=7*64
 const SWITCH_DELAY:=.5
-const BODY_SLOTS:=["under","padding","mail_layer","chest","outer","hood","coif_layer","head","right_arm","left_arm"]
+const BODY_SLOTS:=["under","padding","mail_layer","chest","outer","cape","hood","coif_layer","head","right_arm","left_arm"]
 const Jewelry=preload("res://jewelry_art.gd")
 
 static func input_slot(event:InputEvent,saving:=false)->int:
@@ -30,11 +30,15 @@ static func validate(gear,raw:Variant)->Dictionary:
 	if not raw is Dictionary: return {}
 	var worn:Variant=raw.get("body")
 	var extras:Variant=raw.get("accessories")
-	if not worn is Dictionary or not extras is Array or worn.size()!=BODY_SLOTS.size() or extras.size()>MAX_ACCESSORY_CELLS: return {}
+	if not worn is Dictionary or not extras is Array or (worn.size()!=BODY_SLOTS.size() and not (worn.size()==BODY_SLOTS.size()-1 and not worn.has("cape"))) or extras.size()>MAX_ACCESSORY_CELLS: return {}
 	var body:Dictionary[String,String]={}
 	var accessories:Array[String]=[]
 	var seen:Dictionary={}
 	for slot:String in BODY_SLOTS:
+		# Old presets predate the optional cape; all other slots remain exact.
+		if slot=="cape" and not worn.has(slot):
+			body[slot]=""
+			continue
 		if not worn.has(slot) or not worn[slot] is String: return {}
 		var id:String=worn[slot]
 		if id!="":

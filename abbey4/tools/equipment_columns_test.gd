@@ -38,7 +38,7 @@ func layout_audit(head:Array,body:Array,name:String)->void:
 	shown.append(panel.body_cells.right_arm)
 	for row in [visible_cells("head"),visible_cells("body")]:
 		for i in range(1,row.size()):
-			check(row[i].position.y-row[i-1].position.y==panel.CELL_SIDE+panel.CELL_GAP,name+" no wasted or overlapping squares")
+			check(row[i].position.y-row[i-1].position.y==panel.CELL_SIDE,name+" no wasted or overlapping squares")
 	for cell in shown+panel.grid_cells:
 		check(cell.size==Vector2(68,68),name+" every slot is the same square size")
 		if cell.icon!=null:
@@ -134,7 +134,7 @@ func _initialize()->void:
 	gear=dungeon.inventory
 	for slot:String in gear.column_layers("head")+gear.column_layers("body"):
 		gear.move(gear.body[slot],"backpack")
-	for id in ["cap","coif","helmet","tunic","gambeson","mail","chestplate","surcoat","mitre","bishop_vestments","lantern","buckler","nasal","plain_surcoat"]:
+	for id in ["cap","coif","helmet","tunic","gambeson","mail","chestplate","surcoat","mitre","bishop_vestments","lantern","buckler","nasal","plain_surcoat","cape","heraldic_cape"]:
 		if not gear.owns(id):gear.add_to_backpack(id)
 	panel=flow.equipment
 	panel.open(gear,false,{"food":3,"fuel":2,"potion":1})
@@ -151,7 +151,8 @@ func _initialize()->void:
 	await drag("mail",visible_cells("body")[0])
 	await drag("tunic",visible_cells("body")[0])
 	await drag("gambeson",visible_cells("body")[0])
-	layout_audit(["helmet","coif","cap"],["surcoat","chestplate","mail","gambeson","tunic"],"Full")
+	await drag("cape",visible_cells("body")[0])
+	layout_audit(["helmet","coif","cap"],["cape","surcoat","chestplate","mail","gambeson","tunic"],"Full")
 	check(not panel.column_empty_cells.head.visible and not panel.column_empty_cells.body.visible,"Full columns do not have wasted extra squares")
 	# Check actual mouse hit-testing and save index in the new last row.
 	var accessory_last=panel.grid_cells.filter(func(cell):return cell.destination=="accessories" and cell.slot_index==13)[0]
@@ -175,7 +176,7 @@ func _initialize()->void:
 	await drag("nasal",visible_cells("head")[-1])
 	check(ids("head")==["nasal","coif","cap"] and gear.owns("helmet"),"Same category replaces the correct layer")
 	await drag("plain_surcoat",visible_cells("body")[0])
-	check(ids("body")==["plain_surcoat","chestplate","mail","gambeson","tunic"] and gear.owns("surcoat"),"Body replacement targets canonical slot regardless of square")
+	check(ids("body")==["cape","plain_surcoat","chestplate","mail","gambeson","tunic"] and gear.owns("surcoat"),"Body replacement targets canonical slot regardless of square")
 	var body_before:Dictionary=gear.body.duplicate()
 	await drag("buckler",visible_cells("body")[1])
 	check(gear.body==body_before and gear.owns("buckler"),"Incompatible equipment drop leaves every layer unchanged")
@@ -185,15 +186,15 @@ func _initialize()->void:
 	await drag("bishop_vestments",visible_cells("body")[0])
 	for id in ["cap","coif","nasal","tunic","gambeson","mail","chestplate","plain_surcoat"]:
 		check(gear.location(id)=="backpack" and source_cell(id)!=null,"Exclusive item stows and retains conflicting "+id)
-	layout_audit(["mitre"],["bishop_vestments"],"Exclusive")
-	check(not panel.column_empty_cells.head.visible and not panel.column_empty_cells.body.visible,"Exclusive clothing shows one square only")
+	layout_audit(["mitre"],["cape","bishop_vestments"],"Exclusive")
+	check(not panel.column_empty_cells.head.visible and not panel.column_empty_cells.body.visible,"Exclusive vestments retain the non-armoring cape and no further squares")
 	var exclusive_before:Dictionary=gear.body.duplicate()
 	await drag("coif",visible_cells("head")[0])
 	await drag("chestplate",visible_cells("body")[0])
 	check(gear.body==exclusive_before,"Exclusive columns refuse incompatible layers")
 	await capture("exclusive")
 	# The wearer can return to one vacant square in each column by normal drag.
-	for id in ["mitre","bishop_vestments"]:
+	for id in ["mitre","bishop_vestments","cape"]:
 		var empty=panel.grid_cells.filter(func(cell):return cell.destination=="backpack" and cell.item_id=="")[0]
 		await drag(id,empty)
 	layout_audit([""],[""],"Unequipped")

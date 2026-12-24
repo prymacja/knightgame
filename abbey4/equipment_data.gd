@@ -12,8 +12,9 @@ const HEAD_BASE := HOODS+["cap"]
 const HEAD_TOP := ["helmet","reinforced_helm","nasal","mitre"]
 const HEAD_LAYERS := ["hood","coif_layer","head"]
 const JewelryArt=preload("res://jewelry_art.gd")
-const BODY_LAYERS := ["under","padding","mail_layer","chest","outer"]
+const BODY_LAYERS := ["under","padding","mail_layer","chest","outer","cape"]
 const DEFAULT_HOOD_COLOR:=Color("625040")
+const DEFAULT_CAPE_COLOR:=Color("7a3731")
 const ITEMS := {
 	"tunic": {"label": "Belted tunic", "slot": "under", "price": 3, "description": "Long sleeves, leather boots and belt."},
 	"cassock": {"label":"Priestly cassock","slot":"under","price":4,"description":"Black cassock with a cross pendant."},
@@ -33,6 +34,8 @@ const ITEMS := {
 	"mail": {"label": "Chainmail", "slot": "mail_layer", "price": 7, "description": "Linked rings over the torso.", "protection": 0.24},
 	"plain_surcoat": {"label": "Plain surcoat", "slot": "outer", "price": 3, "description": "Unmarked single-color outer layer."},
 	"surcoat": {"label": "Heraldic surcoat", "slot": "outer", "price": 4, "description": "Sleeveless outer layer bearing your coat of arms."},
+	"cape": {"label":"Cape","slot":"cape","price":4,"description":"A wool cape."},
+	"heraldic_cape": {"label":"Heraldic cape","slot":"cape","price":5,"description":"A wool cape bearing the personal crest."},
 	"cap": {"label": "Leather cap", "slot": "hood", "price": 2, "description": "Soft leather head cover.", "protection": 0.05},
 	"coif": {"label": "Mail coif", "slot": "coif_layer", "price": 4, "description": "Linked hood with an open face.", "protection": 0.12},
 	"nasal": {"label": "Nasal helm", "slot": "head", "price": 6, "description": "Conical iron helm with a nasal bar.", "protection": 0.18},
@@ -329,10 +332,10 @@ const LOCKED := ["greatsword"]
 const SHIELDS := ["shield","wooden_shield","plain_shield","plain_wooden_shield","buckler","round_wooden_shield"]
 const HANDS := ["","sword","spear","mace","halberd","battle_axe","torch","lantern","shield","wooden_shield","plain_shield","plain_wooden_shield","buckler","round_wooden_shield"]
 const RETIRED := ["greatsword","copper_ring","hood_down"]+LEGACY_GARMENTS
-const SHOP_STOCK := ["reinforced_helm", "reinforced_cuirass", "sword","shield","helmet","chestplate","tunic","gambeson","mail","surcoat","cap","coif","nasal","lantern","spear","mace","halberd","battle_axe","wooden_shield","buckler","plain_shield","plain_wooden_shield","round_wooden_shield","plain_surcoat","mitre"]+GARMENTS+["hood_up"]
+const SHOP_STOCK := ["reinforced_helm", "reinforced_cuirass", "sword","shield","helmet","chestplate","tunic","gambeson","mail","surcoat","cap","coif","nasal","lantern","spear","mace","halberd","battle_axe","wooden_shield","buckler","plain_shield","plain_wooden_shield","round_wooden_shield","plain_surcoat","mitre"]+GARMENTS+["hood_up","cape","heraldic_cape"]
 
 var body: Dictionary[String, String] = {
-	"under":"", "outer":"", "padding":"", "mail_layer":"", "hood":"", "coif_layer":"", "head": "helmet", "chest": "chestplate", "right_arm": "sword", "left_arm": "shield"
+	"under":"", "outer":"", "cape":"", "padding":"", "mail_layer":"", "hood":"", "coif_layer":"", "head": "helmet", "chest": "chestplate", "right_arm": "sword", "left_arm": "shield"
 }
 # One unique active item per catalogue ID, plus spare full torches. A
 # condition follows the item through equipment moves, not its body slot.
@@ -398,6 +401,7 @@ func equip_studio(look: Dictionary) -> bool:
 	var garment:=str(look.get("garment",""))
 	next.under=garment if garment in GARMENTS+LEGACY_GARMENTS else ("tunic" if look.get("tunic",false) else "")
 	next.outer=("plain_surcoat" if look.get("plain_surcoat",false) else "surcoat") if look.get("surcoat",false) else ""
+	next.cape=str(look.get("cape",next.cape))
 	next.right_arm=str(look.get("right_arm",next.right_arm))
 	next.left_arm=str(look.get("left_arm",next.left_arm))
 	# A deliberately chosen exclusive liturgical piece replaces its whole
@@ -427,6 +431,7 @@ func equip_studio(look: Dictionary) -> bool:
 		if look.has(key): appearance[key]=look[key]
 	if garment=="habit":appearance.habit_color=look.get("habit_color","brown")
 	appearance.hood_color=look.get("hood_color",appearance.get("hood_color",DEFAULT_HOOD_COLOR))
+	appearance.cape_color=look.get("cape_color",appearance.get("cape_color",DEFAULT_CAPE_COLOR))
 	return true
 
 # Empty hands and single items are valid. A full two-hand loadout
@@ -512,7 +517,7 @@ func column_layers(column:String)->Array[String]:
 func column_can_expand(column:String)->bool:
 	var state:=_wear_state()
 	if column=="head": return state.body.head!="mitre" and column_layers(column).size()<HEAD_LAYERS.size()
-	if column=="body": return state.body.under!="bishop_vestments" and column_layers(column).size()<BODY_LAYERS.size()
+	if column=="body": return state.body.cape.is_empty() if state.body.under=="bishop_vestments" else column_layers(column).size()<BODY_LAYERS.size()
 	return false
 
 func column_drop_slot(id:String,column:String)->String:
@@ -532,7 +537,7 @@ func normalize_hand_loadout() -> void:
 	# Older programmatic callers could create a synthetic "hand" key.
 	# Stow its contents rather than treating an invisible slot as equipped.
 	for slot: String in body.keys():
-		if slot in ["under","outer","padding","mail_layer","hood","coif_layer","head","chest","right_arm","left_arm"]: continue
+		if slot in ["under","outer","cape","padding","mail_layer","hood","coif_layer","head","chest","right_arm","left_arm"]: continue
 		var id: String=body[slot]
 		body.erase(slot)
 		if id=="torch" and owns(id): torch_reserve=mini(MAX_STACK-1,torch_reserve+1)

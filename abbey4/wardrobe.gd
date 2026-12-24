@@ -5,6 +5,7 @@ const GarmentArt = preload("res://garment_art.gd")
 const CynocephalusArt=preload("res://cynocephalus_art.gd")
 const JewelryArt=preload("res://jewelry_art.gd")
 const NaturalCloth = preload("res://natural_cloth.gd")
+const CapeArt=preload("res://cape_art.gd")
 const SKIN := [Color("c19d81"),Color("986747"),Color("644334")]
 const LIGHTS := ["torch","lantern"]
 const HEATERS := ["shield","wooden_shield","plain_shield","plain_wooden_shield","round_wooden_shield"]
@@ -21,14 +22,14 @@ const BASIC_SWATCHES := {
 	"hair_color":["211d1a","664332","a18255","aaa59a","85878a"],
 	"beard_color":["211d1a","664332","a18255","aaa59a","85878a"],
 	"cloth":NaturalCloth.SWATCHES,
-	"hood_color":NaturalCloth.SWATCHES,
+	"hood_color":NaturalCloth.SWATCHES,"cape_color":NaturalCloth.SWATCHES,
 	"padding":["b8a37e","89563e","727661","69605d"],
 	"steel":["c5c6c1","969692","626562","393c3f"],
 }
 const DEFAULT := {
 	"skin":0,"hair":true,"beard":true,"hair_color":Color("50392b"),"beard_color":Color("50392b"),
 	"tunic":false,"garment":"","habit_color":"brown","hood":"","coif_layer":"","padding_layer":"","mail_layer":"","hood_color":Color("625040"),"cloth":Color("68735b"),"padding":Color("b8a37e"),"steel":Color("969692"),
-	"chest":"chestplate","head":"helmet","surcoat":false,
+	"chest":"chestplate","head":"helmet","surcoat":false,"cape":"","cape_color":CapeArt.DEFAULT_DYE,
 	"right_arm":"sword","left_arm":"shield","raise":0,"crest":"","plain_wooden_shield":false,"plain_surcoat":false
 }
 const FACE := ["..222..",".23332.",".23222.",".11011.",".21212.",".12221.","..111.."]
@@ -134,6 +135,8 @@ var relief := pixels.duplicate()
 # retain their normal independent depth and may cross its fabric.
 var hood_overlap:=Image.create_empty(144,162,false,Image.FORMAT_RGBA8)
 var hood_blocks_upper:=false
+var cape_overlap:=Image.create_empty(144,162,false,Image.FORMAT_RGBA8)
+var cape_overlap_ready:=false
 # Crest texels are the sole half-size pixels. Store only painted cells
 # alongside their part so a later glove, weapon or beard can cover them.
 var detail:=Image.create_empty(288,324,false,Image.FORMAT_RGBA8)
@@ -458,6 +461,7 @@ func equip(body: Dictionary,accessories: Array = []) -> void:
 	look.tunic=garment=="tunic" or not look.garment.is_empty()
 	look.surcoat=body.get("outer","") in ["surcoat","plain_surcoat"]
 	look.plain_surcoat=body.get("outer","")=="plain_surcoat"
+	look.cape=str(body.get("cape",""))
 
 func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZERO,settle:=1.,build_charge_wake:=true) -> bool:
 	# Flame time is independent of the body animation (including stationary
@@ -482,7 +486,7 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 	var crest_revision:Array=[]
 	if look.crest!="" and Heraldry.resolve(look.crest)==look.crest:
 		var record:=Heraldry.design(look.crest)
-		for field:String in ["shield","cloth","breast"]:
+		for field:String in ["shield","cloth","breast","cape"]:
 			var image:Image=record[field]
 			crest_revision.append(image.get_instance_id())
 		crest_revision.append(record.dye)
@@ -2389,6 +2393,20 @@ func clip_hood_upper()->void:
 				sheet.set_pixel(x,y,Color.TRANSPARENT)
 				surface.set_pixel(x,y,Color.TRANSPARENT)
 
+func clip_cape_upper()->void:
+	if not CapeArt.active(look):return
+	if not cape_overlap_ready:
+		cape_overlap.fill(Color.TRANSPARENT)
+		if j.fore.y<=.3:CapeArt.drape(cape_overlap,null,origin,j,look,false,mounted_heading>=0,mirror)
+		CapeArt.collar(cape_overlap,null,origin,j,look,false,mirror)
+		cape_overlap_ready=true
+	var area:=sheet.get_used_rect().intersection(cape_overlap.get_used_rect())
+	for y in range(area.position.y,mini(area.end.y,origin.y+roundi(j.torso.y)+2)):
+		for x in range(area.position.x,area.end.x):
+			if cape_overlap.get_pixel(x,y).a>0.:
+				sheet.set_pixel(x,y,Color.TRANSPARENT)
+				surface.set_pixel(x,y,Color.TRANSPARENT)
+
 # Stand with the planted weapon outside the ribs. The weapon's normal
 # native geometry is reused at its unscaled length; only its orientation
 # and the anatomical contact point change. The spear butt rests on the
@@ -2602,6 +2620,7 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 				else:stamp(start,PAULDRON,j.flip,1.,side!=j.near)
 			if hood_blocks_upper and front and not undercoat and (plate or (not raised and not lifted)):
 				clip_hood_upper()
+			if front and not undercoat:clip_cape_upper()
 			,steel if plate else sleeve,not plate)
 	if not split or undercoat!=lifted:
 		part("lower"+name+str(plate),func():garment_limb(elbow,grip,not front,plate,true),steel if plate else sleeve,not plate)
@@ -2671,6 +2690,7 @@ func rest_arm(side:int,front:bool,plate:bool,steel:Color,skin:Color)->void:
 		garment_limb(shoulder,elbow,not front,plate,false)
 		if plate and not has_hood_cape(): stamp(shoulder,PAULDRON,j.flip,1.,not front)
 		if hood_blocks_upper and front: clip_hood_upper()
+		if front:clip_cape_upper()
 		garment_limb(elbow,wrist,not front,plate,true)
 		,steel if plate else sleeve,not plate)
 	if not j.seated: return # Joined hands use one anatomically connected plate.
@@ -2700,8 +2720,19 @@ func prayer_palms(plate:bool,steel:Color,skin:Color)->void:
 		pixel(p+Vector2(1,-1),"s")
 		,steel if plate else skin,not plate)
 
+# The cape's back plane and collar are ordinary cached body parts; using
+# the part compositor preserves heraldic stamps, shield masks and materials.
+func draw_cape(front:bool)->void:
+	if not CapeArt.active(look):return
+	if front:
+		if j.fore.y<=.3:part("cape back"+str(mounted_heading>=0),func():CapeArt.drape(sheet,surface,origin,j,look,false,mounted_heading>=0,mirror))
+		part("cape collar",func():CapeArt.collar(sheet,surface,origin,j,look,false,mirror))
+	elif j.fore.y>.3:
+		part("cape back"+str(mounted_heading>=0),func():CapeArt.drape(sheet,surface,origin,j,look,false,mounted_heading>=0,mirror))
+
 func rest_dress(joints:Dictionary)->void:
 	j=joints
+	cape_overlap_ready=false
 	strike_depth=false
 	torch_angle=0.
 	var plate:bool=visible_chest() in ["chestplate","reinforced_cuirass"]
@@ -2715,6 +2746,7 @@ func rest_dress(joints:Dictionary)->void:
 	var front_r:bool=j.right.y>.3 or j.fore.y>.3
 	var front_l:bool=j.right.y<-.3 or (absf(j.fore.y)>.6 and j.seated) or (not j.seated and j.fore.y>.3)
 	if lantern_mounted and not rear: draw_mounted_lantern()
+	draw_cape(false)
 	if not front_r: rest_arm(1,false,plate,steel,skin)
 	if not front_l: rest_arm(-1,false,plate,steel,skin)
 	if not j.seated and rear: prayer_palms(plate,steel,skin)
@@ -2739,6 +2771,7 @@ func rest_dress(joints:Dictionary)->void:
 	if not bare and (not plate or look.surcoat) and (not GarmentArt.special(garment_id()) or look.surcoat or visible_chest()!=""):
 		part("rest belt",belt)
 	draw_cross_pendant()
+	draw_cape(true)
 	if has_hood_cape(): part("rest cowl"+look.hood+look.hood_color.to_html()+str(plate),func():GarmentArt.hood_cape(sheet,surface,origin,j,look.hood_color,look.hood=="hood_down",plate))
 	if lantern_mounted and rear:
 		head()
@@ -2758,6 +2791,7 @@ func rest_dress(joints:Dictionary)->void:
 	if not j.seated and not rear: prayer_palms(plate,steel,skin)
 
 func dress(joints: Dictionary) -> void:
+	cape_overlap_ready=false
 	var plate:bool=visible_chest() in ["chestplate","reinforced_cuirass"]
 	hood_blocks_upper=has_hood_cape() and (plate or (not joints.cut and not joints.guard))
 	if hood_blocks_upper:
@@ -2823,6 +2857,7 @@ func dress(joints: Dictionary) -> void:
 	# The mount is on the actor's back. In south/profile views it sits
 	# behind body and weapons; north-facing views reveal its lower socket.
 	if lantern_mounted and not rear: draw_mounted_lantern()
+	draw_cape(false)
 	if not front_r: arm(1,false,plate)
 	if near_shield:
 		depth_layer=SHIELD_LAYER
@@ -2871,6 +2906,7 @@ func dress(joints: Dictionary) -> void:
 		elif look.tunic:part("ride outer boots"+outer_key,func():ride_legs(true),Color("754e36"),true)
 		else:part("ride outer bare"+outer_key,func():ride_legs(true),skin,true)
 	draw_cross_pendant()
+	draw_cape(true)
 	if has_hood_cape():
 		part("hood cape "+look.hood+look.hood_color.to_html()+str(plate),func():GarmentArt.hood_cape(sheet,surface,origin,j,look.hood_color,look.hood=="hood_down",plate))
 	if lantern_mounted and rear:
@@ -2902,6 +2938,7 @@ func dress(joints: Dictionary) -> void:
 				clip_hood_upper()
 			garment_limb(elbow,j.shield.round(),false,plate,true)
 			if plate and not has_hood_cape(): stamp(shoulder,PAULDRON,j.flip)
+			clip_cape_upper()
 			,steel if plate else sleeve,not plate)
 		part("near grip"+str(plate)+nw_variant,func():stamp(j.shield.round(),FIST),steel if plate else skin,not plate)
 		depth_layer=BODY_LAYER
@@ -2940,6 +2977,8 @@ static func random_look(rng: RandomNumberGenerator, mounted := false) -> Diction
 		result.right_arm=result.left_arm
 		result.left_arm=hand
 	for field in BASIC_SWATCHES:
+		# The Cape is optional; do not perturb the established seeded NPC rolls.
+		if field=="cape_color":continue
 		var swatches: Array=BASIC_SWATCHES[field]
 		result[field]=Color(swatches[rng.randi_range(0,swatches.size()-1)])
 	return result

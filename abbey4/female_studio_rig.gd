@@ -72,8 +72,9 @@ const FACE_BACK := [
 	".h...h.",
 ]
 const CynocephalusArt=preload("res://cynocephalus_art.gd")
+const CapeArt=preload("res://cape_art.gd")
 var look := {"skin":0,"hair":true,"hairstyle":"shoulder","hair_color":Color("50392b"),"garment":"medieval_dress","cloth":Color("793b46"),
-	"apron":false,"hood":"","hood_color":Color("625040"),"veil":false,"veil_color":Color("393735")}
+	"apron":false,"cape":"","cape_color":CapeArt.DEFAULT_DYE,"hood":"","hood_color":Color("625040"),"veil":false,"veil_color":Color("393735")}
 var pixels := Image.create_empty(144,162,false,Image.FORMAT_RGBA8)
 var relief := Image.create_empty(144,162,false,Image.FORMAT_RGBA8)
 var art: ImageTexture
@@ -473,6 +474,11 @@ func paint_medieval_dress(torso:Vector2,neck:Vector2,fore:Vector2,right:Vector2,
 	var raised:=hood=="hood_up"
 	var veiled:=not canine and bool(look.get("veil",false))
 	var free_hair:bool=look.hair and not canine and not raised and not veiled
+	# The CapeArt skeleton follows shortened or resting female joints.
+	var cape_j:=j.duplicate()
+	cape_j.torso=torso
+	cape_j.neck=neck
+	if fore.y>.3:CapeArt.drape(pixels,relief,ANCHOR,cape_j,look,true)
 	# Hair descends away from the face. In front and profile views it is
 	# solved behind the shoulder/torso; the cap is applied at head depth.
 	if free_hair and not rear: paint_female_hair_back(neck,fore)
@@ -499,6 +505,8 @@ func paint_medieval_dress(torso:Vector2,neck:Vector2,fore:Vector2,right:Vector2,
 		for p:Vector2i in apron_overlay:
 			pixels.set_pixelv(p,apron_overlay[p])
 			relief.set_pixelv(p,APRON_MAT)
+	if fore.y<=.3:CapeArt.drape(pixels,relief,ANCHOR,cape_j,look,true)
+	CapeArt.collar(pixels,relief,ANCHOR,cape_j,look,true)
 	if not hood.is_empty():
 		paint_cowl_cape(torso,neck,fore,right,resting,hood=="hood_down",look.hood_color)
 	if canine:CynocephalusArt.paint(pixels,relief,ANCHOR,neck,fore)
