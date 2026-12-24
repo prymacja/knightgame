@@ -48,7 +48,7 @@ func configure(style: Dictionary) -> void:
 	var next_key := 0
 	if not next_crest.is_empty():
 		var record:=Heraldry.design(next_crest)
-		next_key = hash([record.inventory_shield.get_data(),record.inventory_cape.get_data()])
+		next_key = hash([record.inventory_shield.get_data(),record.inventory_cape.get_data(),record.cape_field.get_data()])
 	if next_crest!=crest or next_cloth!=cloth or next_hood!=hood_color or next_cape!=cape_color or next_habit!=habit_color or next_key!=design_key or not configured:
 		dynamic_icons.clear()
 	crest=next_crest

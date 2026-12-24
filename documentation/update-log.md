@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T15:31:30+01:00
+
+Project heraldic cape field patterns across the entire anatomically turning cloth, using a reproducible 232-pattern unmasked rectangular vector bake and separate transparent charge mounted about three native texels higher. Advanced compositions keep field and ordinary layers independent. Capes now lift/stream by gait, jump and real mounted travel/gallop axis and phase while preserving native material and foreground depth; only cape/covered arm part caches depend on horse phase. Cape audit passed 202 checks headless and 210 on actual Intel Compatibility, including all directions, four full-field patterns, mounted/air poses and actual dungeon captures.
+
+Affected paths: abbey4/art/heraldry/cape_fields.res, abbey4/tools/bake_cape_fields.gd, abbey4/heraldry.gd, abbey4/cape_art.gd, abbey4/wardrobe.gd, abbey4/painting.gd, abbey4/travel_view.gd, abbey4/item_icons.gd, abbey4/tools/cape_test.gd, documentation/clothing.md, documentation/update-log.md.
+
 ## 2026-12-24T15:30:08+01:00
 
 Aligned the flattened camp inventory viewport to whole native-size rows, with five visible at standard field-camp resolution and reserved space for dungeon anchor controls. Added full eight-follower sidebar toggle and row geometry checks against the integrated Equipment input implementation.
@@ -20,17 +26,17 @@ Equipment releases in narrow gutters and adjacent padding now snap to the neares
 
 Affected paths: abbey4/equipment.gd, abbey4/tools/equipment_gutter_snap_test.gd, documentation/equipment.md.
 
-## 2026-12-24T15:25:46+01:00
-
-Added original eight-heading Skeleton Warrior with 480 native poses, edit-ready Blender source and bone/wood/steel palette IDs. Wired reanimation on debug spawn, sword attack, frontal guard, dry bone-debris death and worn equipment drops; unchanged seeded procedural spawn tables. Added focused skeleton animation/behavior regression and extended enemy spawner coverage.
-
-Affected paths: abbey4/abbey.gd, enemy_kind.gd, enemy_spawn_cell.gd, painting.gd, expedition/corpse_loot.gd, expedition/floor.gd, art/skeleton_turn*, tools/bake_enemy_masks.gd, tools/enemy_spawner_test.gd, tools/skeleton_warrior_test.gd; asset_sources/skeleton; documentation/enemies.md, documentation/update-log.md.
-
 ## 2026-12-24T15:25:51+01:00
 
 Separated follower skill assignments into a persistent left sidebar with a right-hand flat inventory chooser and independently selectable skills. Preserved item identity, follower capacities, transactional sleep processing, player action selectors and modal key priority. Added focused actual camp input regression coverage.
 
 Affected paths: abbey4/surface_camp.gd, camp_follower_inventory.gd, game_flow.gd, tools/camp_actions_test.gd; documentation/world-travel-camp.md.
+
+## 2026-12-24T15:25:46+01:00
+
+Added original eight-heading Skeleton Warrior with 480 native poses, edit-ready Blender source and bone/wood/steel palette IDs. Wired reanimation on debug spawn, sword attack, frontal guard, dry bone-debris death and worn equipment drops; unchanged seeded procedural spawn tables. Added focused skeleton animation/behavior regression and extended enemy spawner coverage.
+
+Affected paths: abbey4/abbey.gd, enemy_kind.gd, enemy_spawn_cell.gd, painting.gd, expedition/corpse_loot.gd, expedition/floor.gd, art/skeleton_turn*, tools/bake_enemy_masks.gd, tools/enemy_spawner_test.gd, tools/skeleton_warrior_test.gd; asset_sources/skeleton; documentation/enemies.md, documentation/update-log.md.
 
 ## 2026-12-24T15:24:42+01:00
 

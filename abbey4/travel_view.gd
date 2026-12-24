@@ -388,6 +388,7 @@ func _draw_knight() -> void:
 		HorseArt.draw(self,ground,horse)
 		foot+=Vector2(horse.rider)
 	knight.mounted_heading=heading if mounted else -1
+	knight.mount_cape_frame=int(horse.frame) if mounted else -1
 	knight.mount_stirrups=horse.stirrups if mounted else PackedVector2Array()
 	if inventory:
 		knight.look.merge(inventory.appearance, true)

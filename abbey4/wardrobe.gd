@@ -127,6 +127,7 @@ var cached_reflection:=false
 var alternate_sheets:Dictionary={}
 
 var mounted_heading:=-1 # -1 is the ordinary on-foot pose
+var mount_cape_frame:=-1 # Bounded authored horse gait phase for cape motion
 var mount_stirrups:=PackedVector2Array() # exact baked native offsets relative to rider anchor
 var look := DEFAULT.duplicate()
 var art: ImageTexture
@@ -481,13 +482,13 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 	var crest_revision:Array=[]
 	if look.crest!="" and Heraldry.resolve(look.crest)==look.crest:
 		var record:=Heraldry.design(look.crest)
-		for field:String in ["shield","cloth","breast","cape"]:
+		for field:String in ["shield","cloth","breast","cape","cape_field"]:
 			var image:Image=record[field]
 			crest_revision.append(image.get_instance_id())
 		crest_revision.append(record.dye)
 	var appearance:=var_to_bytes(look)
 	var palette:=var_to_bytes([colors,metal])
-	var state := [clip,frame,heading,appearance,next_flame,sword_tatter_percent,lantern_lit,lantern_mounted,charged_mace,directed,final_settle,legacy_normal_shading,crest_revision,palette,share_parts,mounted_heading,mount_stirrups]
+	var state := [clip,frame,heading,appearance,next_flame,sword_tatter_percent,lantern_lit,lantern_mounted,charged_mace,directed,final_settle,legacy_normal_shading,crest_revision,palette,share_parts,mounted_heading,mount_stirrups,mount_cape_frame if CapeArt.active(look) else -1]
 	if state==last:
 		if build_charge_wake and charge_wake_deferred: _finish_charge_wake()
 		return false
@@ -672,6 +673,8 @@ func pixel(p: Vector2,code: String) -> void:
 	surface.set_pixelv(origin+Vector2i(p.round()),Color(.018,.28,0.))
 
 func part(name: String,draw: Callable,color := Color.WHITE,cloth := false,shield_part:=false) -> void:
+	if mounted_heading>=0 and CapeArt.active(look) and (name.begins_with("cape back") or name.begins_with("upper") or name.begins_with("near shield arm")):
+		name+="#cape-riding%d:%d"%[mounted_heading,mount_cape_frame]
 	var id := name+"@"+color.to_html()+("ease"+str(mirror) if j.clip=="AtEase" else "")
 	var transient:bool=name.begins_with("heldarm1") and j.clip=="Jab" and primary in AIMED_WEAPONS
 	var page:Parts
@@ -2774,6 +2777,9 @@ func draw_cape(front:bool)->void:
 func rest_dress(joints:Dictionary)->void:
 	_cynocephalus_landmarks(joints)
 	j=joints
+	if mounted_heading>=0:
+		j.mount_cape_frame=mount_cape_frame
+		j.mount_axis=_mounted_axis()
 	cape_overlap_ready=false
 	strike_depth=false
 	torch_angle=0.
@@ -2866,6 +2872,9 @@ func dress(joints: Dictionary) -> void:
 		hood_overlap.fill(Color.TRANSPARENT)
 		GarmentArt.hood_cape(hood_overlap,null,origin,joints,look.hood_color,look.hood=="hood_down",plate)
 	j=joints
+	if mounted_heading>=0:
+		j.mount_cape_frame=mount_cape_frame
+		j.mount_axis=_mounted_axis()
 	var steel: Color=look.steel/Color("969692")
 	var skin: Color=SKIN[look.skin]
 	cover_pose=j.guard and secondary not in SHIELDS

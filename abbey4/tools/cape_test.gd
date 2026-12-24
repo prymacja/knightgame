@@ -1,5 +1,7 @@
 extends SceneTree
 
+const Arms=preload("res://heraldry.gd")
+const Studio=preload("res://heraldry_studio.gd")
 const Gear=preload("res://equipment_data.gd")
 const Rig=preload("res://wardrobe.gd")
 const Female=preload("res://female_studio_rig.gd")
@@ -105,6 +107,57 @@ func frame_audit()->void:
 		icons.resize(icons.get_width()*3,icons.get_height()*3,Image.INTERPOLATE_NEAREST)
 		icons.save_png(out.path_join("cape-icons.png"))
 
+func pattern(division:String,charge:="") -> String:
+	return Arms.register(Studio.render_arms({"version":2,"name":"Cape test","pattern":division,"charge":charge,"colors":{"field":"#aa3839","pattern":"#345f9a","third":"#527c35","charge":"#e9d8a0","outline":"#31231b"}}))
+
+func pattern_audit()->void:
+	var ids:Array[String]=[]
+	var rig:=Rig.new()
+	rig.look.merge({"tunic":true,"cape":"heraldic_cape","surcoat":true,"right_arm":"sword","left_arm":"shield"},true)
+	var contact:=Image.create_empty(8*46,4*49,false,Image.FORMAT_RGBA8)
+	contact.fill(Color("24251e"))
+	for division in ["perpale","perfess","chequy","ih-pattern-per-chevron"]:
+		var id:=pattern(division)
+		var record:=Arms.design(id)
+		var field:Image=record.cape_field
+		check(field.get_used_rect()==Rect2i(0,0,32,40),"Full opaque rectangular field "+division)
+		check(record.cape.get_used_rect().size==Vector2i.ZERO,"No charge or shield-shaped field stamp "+division)
+		var distinct:Dictionary={}
+		for y in 40:
+			for x in 32:distinct[field.get_pixel(x,y)]=true
+		check(distinct.size()>=2,"Field retains actual distinct tinctures "+division)
+		if division=="perpale":check(field.get_pixel(1,1)==field.get_pixel(1,39) and field.get_pixel(30,1)==field.get_pixel(30,39) and field.get_pixel(1,39)!=field.get_pixel(30,39),"Vertical split extends intact to hem")
+		if division=="perfess":check(field.get_pixel(1,1)==field.get_pixel(30,1) and field.get_pixel(1,39)==field.get_pixel(30,39) and field.get_pixel(1,39)!=field.get_pixel(1,1),"Horizontal split extends intact to edges")
+		var charged:=pattern(division,"latin-cross")
+		ids.append(charged)
+		check(record.cape_field.get_data()==Arms.design(charged).cape_field.get_data(),"Adding a charge cannot alter full field "+division)
+		rig.look.crest=charged
+		for h in 8:
+			rig.render("Idle",0,h)
+			check(matching_material(rig) and cape_count(rig)>12,"Patterned cape native material/occlusion "+division+str(h))
+			copy_frame(contact,rig,h,ids.size()-1)
+	# Compare visible cloth motion with the same base pose; horse gait cannot
+	# be simply inherited from the rider's attack/idle animation frame.
+	var wind_idle:=Cape.wind_level({"gait":0.})
+	var wind_walk:=Cape.wind_level({"gait":.8,"walk":true})
+	var wind_jump:=Cape.wind_level({"jump":true})
+	var wind_ride:=Cape.wind_level({"mount_cape_frame":7},true)
+	check(wind_idle<wind_walk and wind_walk<wind_jump and wind_jump<wind_ride,"Four increasing cape blowback levels")
+	for h in 8:
+		rig.render("Jump",0,h)
+		check(cape_count(rig)>12 and matching_material(rig),"Air pose retains anchored cape "+str(h))
+		rig.mounted_heading=h
+		rig.mount_cape_frame=0
+		rig.render("Idle",0,h)
+		var still:=rig.pixels.get_data()
+		rig.mount_cape_frame=7
+		rig.render("Idle",0,h)
+		check(still!=rig.pixels.get_data() and matching_material(rig) and cape_count(rig)>12,"Mounted idle and gallop cape differ "+str(h))
+		rig.mounted_heading=-1
+		rig.mount_cape_frame=-1
+	if not out.is_empty():
+		contact.resize(contact.get_width()*4,contact.get_height()*4,Image.INTERPOLATE_NEAREST)
+		contact.save_png(out.path_join("pattern-turnarounds.png"))
 func settle()->void:
 	await process_frame
 	await process_frame
@@ -138,6 +191,7 @@ func run()->void:
 	Store.restore_inventory(restored,old)
 	check(restored.body.cape=="" and restored.loadouts[0].body.cape=="","Pre-cape saves and quickloadouts migrate safely")
 	frame_audit()
+	pattern_audit()
 	var studio:=preload("res://sprite_studio.gd").new()
 	root.add_child(studio)
 	await settle()
@@ -217,5 +271,12 @@ func run()->void:
 			await settle()
 			check(game.painting.knight.look.cape=="heraldic_cape" and game.painting.knight.key.z==h and cape_count(game.painting.knight)>12,"Actual lit hero cape heading "+str(h))
 			if not out.is_empty():root.get_texture().get_image().save_png(out.path_join("actual-dungeon-%d.png"%h))
+		for division in ["perpale","perfess","chequy","ih-pattern-per-chevron"]:
+			game.inventory.appearance.crest=pattern(division,"latin-cross")
+			game.direction=Vector2.UP
+			game._process(0.)
+			await settle()
+			check(game.painting.knight.look.crest==game.inventory.appearance.crest and cape_count(game.painting.knight)>12,"Actual full patterned dungeon cape "+division)
+			if not out.is_empty():root.get_texture().get_image().save_png(out.path_join("actual-pattern-"+division+".png"))
 	print("Cape audit: ",checks," checks, failures ",failures)
 	quit(failures)

@@ -1487,6 +1487,7 @@ func _turn(tex: Texture2D, p: Vector2, facing: Vector2, clip: String, phase: flo
 		var riding:bool=game.player_mounted() and model==knight
 		var mounted:Dictionary=game.horse_pose() if riding else {}
 		model.mounted_heading=int(mounted.side) if riding else -1
+		model.mount_cape_frame=int(mounted.frame) if riding else -1
 		model.mount_stirrups=mounted.stirrups if riding else PackedVector2Array()
 		model.set_sword_tattering(1.-game.inventory.condition_of(weapon) if weapon in game.inventory.SHARP_ITEMS or weapon=="mace" else 0.)
 		model.lantern_lit=game.inventory.is_lit("lantern")

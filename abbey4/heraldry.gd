@@ -2,6 +2,7 @@ extends RefCounted
 
 # The studio and the built-in designs share one input: a transparent heater.
 # Keep the undamaged pigments separate from the weathered menu illustration.
+const CAPE_FIELDS:Image=preload("res://art/heraldry/cape_fields.res")
 const HOUSES := {"cross":"Ash Cross", "keep":"Blackpine", "moon":"Vigil"}
 const FIELDS := {"cross":Color("913b31"), "keep":Color("315846"), "moon":Color("344461")}
 const CHARGES := {"cross":Color("e2d5ad"), "keep":Color("dbad5e"), "moon":Color("d4d7c7")}
@@ -104,6 +105,7 @@ static func register(data: Dictionary, preview:=false) -> String:
 	result.presentation=ImageTexture.create_from_image(original)
 	var split:=_divided_surcoat(data.project,source.get_used_rect())
 	if not split.is_empty(): result.surcoat_split=split
+	_cape_projection(result,data.project,source)
 	_cache[id]=result
 	return id
 
@@ -237,6 +239,15 @@ static func town_crest(slot:int,rng:RandomNumberGenerator,shape:String="",persis
 				source.set_pixel(x,y,second if use_second else first)
 	var id:="town-knight-%d"%slot if persistent_id.is_empty() else persistent_id
 	_cache[id]=from_image(source)
+	var field:=Image.create_empty(32,40,false,Image.FORMAT_RGBA8)
+	for y in 40:
+		for x in 32:
+			field.set_pixel(x,y,second if (division==1 and x>=16) or (division==2 and y>=18) else first)
+	var glyph:=source.duplicate() as Image
+	for y in glyph.get_height():
+		for x in glyph.get_width():
+			if glyph.get_pixel(x,y).to_rgba32()!=charge.to_rgba32():glyph.set_pixel(x,y,Color.TRANSPARENT)
+	_cape_record(_cache[id],field,glyph.get_region(source.get_used_rect()))
 	return id
 
 
@@ -307,6 +318,68 @@ static func from_image(source: Image) -> Dictionary:
 				c *= light+relief
 				c.a = 1.
 			icon.set_pixel(x,y,c)
-	return {"dye":dye, "icon":ImageTexture.create_from_image(icon), "shield":_reduce(cropped,9,13),
+	var record:={"dye":dye, "icon":ImageTexture.create_from_image(icon), "shield":_reduce(cropped,9,13),
 		"cloth":_reduce(cropped,9,9), "breast":_reduce(cropped,9,7),
 		"inventory_shield":_reduce(cropped,22,25), "inventory_breast":_reduce(cropped,14,13), "cape":_reduce(cropped,13,16), "inventory_cape":_reduce(cropped,19,23)}
+	# Legacy/emblem crests: identify the solid field, keeping charge pixels
+	# transparent elsewhere rather than stamping a differently shaped field.
+	var field_rect:=Image.create_empty(32,40,false,Image.FORMAT_RGBA8)
+	field_rect.fill(dye)
+	var glyph:=cropped.duplicate() as Image
+	for y in glyph.get_height():
+		for x in glyph.get_width():
+			if glyph.get_pixel(x,y)==dye:glyph.set_pixel(x,y,Color.TRANSPARENT)
+	_cape_record(record,field_rect,glyph)
+	return record
+
+static func _cape_record(record:Dictionary,field:Image,glyph:Image)->void:
+	record.cape_field=field
+	record.cape=_reduce(glyph,13,16)
+	record.inventory_cape=_reduce(glyph,19,23)
+
+static func _cape_projection(record:Dictionary,project:Dictionary,source:Image)->void:
+	var pixel=preload("res://arms_pixel_art.gd")
+	var pixels=preload("res://arms_pixel_catalog.gd")
+	var catalog:Dictionary=pixels.catalog()
+	var advanced:Variant=project.get("advanced",{})
+	if advanced is Dictionary and not advanced.is_empty():
+		var composer=preload("res://arms_composer.gd")
+		var field_design:Dictionary=advanced.duplicate(true)
+		var layers:Array=field_design.get("layers",[])
+		field_design.layers=layers.filter(func(layer):return layer.get("type","")=="ordinary")
+		var full:Image=composer.render(advanced,catalog,pixels.atlas())
+		var background:Image=composer.render(field_design,catalog,pixels.atlas())
+		var glyph:=Image.create_empty(full.get_width(),full.get_height(),false,Image.FORMAT_RGBA8)
+		for y in full.get_height():
+			for x in full.get_width():
+				var c:=full.get_pixel(x,y)
+				var base:=background.get_pixel(x,y)
+				if c.a>.5 and c!=base:glyph.set_pixel(x,y,_subdued(c))
+				if base.a>.5:background.set_pixel(x,y,_subdued(base))
+		_cape_record(record,_reduce(background,32,40),glyph)
+		return
+	var id:=str(project.get("pattern","plain"))
+	var indices:Dictionary=CAPE_FIELDS.get_meta("index")
+	if not indices.has(id):return
+	var i:int=indices[id]
+	var inks:Dictionary=project.get("colors",{})
+	var colors:Array[Color]=[Color(inks.get("field","#913b31")),Color(inks.get("third","#28642f")),Color(inks.get("field","#913b31")),Color(inks.get("pattern","#dbad5e"))]
+	var field:=Image.create_empty(32,40,false,Image.FORMAT_RGBA8)
+	var cell:=Vector2i(i%16,i/16)*Vector2i(32,40)
+	for y in 40:
+		for x in 32:
+			var region:=clampi(roundi(CAPE_FIELDS.get_pixelv(cell+Vector2i(31-x if project.get("flipPattern",false) else x,y)).r*3.),0,3)
+			field.set_pixel(x,y,_subdued(colors[region]))
+	var glyph:=Image.create_empty(128,128,false,Image.FORMAT_RGBA8)
+	for row in catalog.charges:
+		if row.id!=str(project.get("charge","")):continue
+		glyph=pixels.atlas().get_region(pixel.rect(int(row.index)))
+		if project.get("flipCharge",false):glyph.flip_x()
+		var symbol:=Color(inks.get("charge","#e2d5ad"))
+		var outline:=Color(inks.get("outline","#251f1b"))
+		for y in 128:
+			for x in 128:
+				var c:=glyph.get_pixel(x,y)
+				if c.a>.5:glyph.set_pixel(x,y,_subdued(pixel.charge_color(c,symbol,outline,false)))
+		break
+	_cape_record(record,field,glyph.get_region(source.get_used_rect()))
