@@ -18,7 +18,7 @@ const FEES:={"woman":4,"elder":6,"priest":8,"monk":7,"nun":7}
 static var historical_names:Dictionary={}
 # Temporary deterministic distribution; the future role design may replace
 # these weights without rerolling skills already persisted with a follower.
-const SKILLS:=["Combat","Cooking","Mending","Healing","Bard"]
+const SKILLS:=["Combat","Cooking","Mending","Healing","Music"]
 static func roll_skills(record:Dictionary)->Array[String]:
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=hash(str(record.get("id",""))+"-skills")
@@ -29,14 +29,14 @@ static func roll_skills(record:Dictionary)->Array[String]:
 	elif role in ["elder","monk"] and rng.randf()<.35:result.append("Cooking")
 	if rng.randf()<(.6 if role in ["woman","elder","nun"] else .25):result.append("Mending")
 	if rng.randf()<(.65 if role in ["nun","monk","priest"] else .3):result.append("Healing")
-	if rng.randf()<.2:result.append("Bard")
+	if rng.randf()<.2:result.append("Music")
 	return result
 
 static func skills_of(record:Dictionary)->Array[String]:
 	var result:Array[String]=[]
 	if record.get("skills") is Array:
 		for skill:String in SKILLS:
-			if skill in record.skills:result.append(skill)
+			if skill in record.skills or (skill=="Music" and "Bard" in record.skills):result.append(skill)
 		return result
 	return roll_skills(record)
 

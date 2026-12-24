@@ -105,6 +105,7 @@ func run()->void:
 	check(names_ok and title_samples.size()>10,"All six role labels use unique historically eligible gender-matched names, seeded knight titles and proper prefixes")
 	check(sampled_male.size()>300 and sampled_female.size()>120 and elder_sexes.size()==2,"Recruitment samples both large name pools and both elderly hairstyles across 100 visit seeds")
 	check(samples and colors.size()>5,"100 offers sessions retain all role, fee and clothing constraints with varied dyes")
+	check(Roster.skills_of({"skills":["Bard"]})==["Music"],"Legacy Bard skill renders as Music")
 	var skill_variation:Dictionary={}
 	for seed_value in range(32):
 		for offer in Roster.make_offers(seed_value):

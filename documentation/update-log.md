@@ -6,6 +6,12 @@ Record each change here before committing and pushing. Use an ISO 8601 timestamp
 
 Trimmed one native texel from the female dress's upper-back edge in north-east (screen-left) and north-west (screen-right) views, with the original skirt, hair, head and sleeve silhouettes and all six other headings retained. Exact source-edge tests cover 96 composed idle/walk frames, and actual Intel Compatibility Studio captures for both headings and both motions were reviewed (12 checks, 0 failures). Affected paths: abbey4/female_studio_rig.gd, abbey4/tools/female_back_trim_test.gd and UID, documentation/asset-pipeline.md.
 
+## 2026-12-24T14:32:12+01:00
+
+Renamed the interim Bard skill Music in recruit skills and retained the legacy Bard alias for old records.
+
+Affected paths: abbey4/expedition/follower_roster.gd, abbey4/tools/follower_roster_test.gd, documentation/playable-demo.md.
+
 ## 2026-12-24T14:32:04+01:00
 
 Added detached Horse body in Sprite Studio with five coat swatches, all eight headings, idle/walk/run/graze playback, and an isolated movable horse in the Test area. Explicit native TextureRect size fixes the otherwise invisible preview when switching between the native horse atlas and the double-density Wardrobe. Verified all 224 native poses per palette, actual controls, actual rendered viewport visibility and save isolation; horse coat audit passed 26 headless and 27 graphical checks, 0 failures. Finished Studio idle, graze and test-area captures inspected.
