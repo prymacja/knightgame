@@ -40,7 +40,7 @@ func _key(code:int)->void:
 	root.push_input(event,true)
 
 func _wait_camp(demo,opening:bool)->bool:
-	var until:=Time.get_ticks_msec()+6000
+	var until:=Time.get_ticks_msec()+20000
 	while Time.get_ticks_msec()<until:
 		var exists:=is_instance_valid(demo.surface_camp)
 		if opening and exists and not demo.surface_camp.transitioning:return true
@@ -259,6 +259,20 @@ func _test()->void:
 	check(stage.painting!=null and stage.world_buffer!=null and stage.light!=null and stage.follower_party!=null and stage.follower_party.actors.size()==1,"Dungeon painting buffers and actual hired follower actor initialized successfully")
 	if stage.painting==null or stage.world_buffer==null or stage.light==null or stage.follower_party==null:quit(failures+1);return
 	stage.player=stage._fire_position()+Vector2(-56,16)
+	# Choose a reachable position that satisfies the real interaction gate.
+	# The preferred offset can be behind a procedurally placed wall.
+	var preferred:Vector2=stage.player
+	var legal:bool=stage.camp_nearby() and stage._resolve_player(preferred).distance_to(preferred)<.2
+	if not legal:
+		for radius in [58.,50.,42.,34.]:
+			for heading in 16:
+				var candidate:Vector2=stage._fire_position()+Vector2.from_angle(heading*TAU/16.)*radius
+				stage.player=candidate
+				if stage.camp_nearby() and stage._resolve_player(candidate).distance_to(candidate)<.2:
+					legal=true
+					break
+			if legal:break
+	check(legal,"Dungeon camp test approaches from a legal, visible foot position")
 	for foe in stage.enemies:foe.hp=0.
 	demo._update_floor_status()
 	stage.set_physics_process(false)
@@ -285,6 +299,7 @@ func _test()->void:
 	demo.run.followers=records
 	_key(KEY_C)
 	var opened:=await _wait_camp(demo,true)
+	if not opened:print("Camp entry guard: near=",stage.camp_nearby()," calm=",stage.is_calm()," lit=",stage.floor_state.fire," paused=",stage.paused," suspended=",demo.suspended," loading=",demo.loading_floor," distance=",stage.player.distance_to(stage._fire_position())," instantiated=",is_instance_valid(demo.surface_camp)," transitioning=",demo.surface_camp.transitioning if is_instance_valid(demo.surface_camp) else false)
 	check(opened,"Actual lit dungeon camp starts with cooking follower")
 	if not opened:quit(failures+1);return
 	var cooking_bounds:=Rect2(stage._fire_position()+Vector2(Cook.LEFT_FOOT.x-2,Cook.APEX.y-2)*2.,Vector2(Cook.RIGHT_FOOT.x-Cook.LEFT_FOOT.x+4,Cook.FRONT_DEPTH-Cook.APEX.y+4)*2.)

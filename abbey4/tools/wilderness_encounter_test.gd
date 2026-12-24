@@ -98,7 +98,9 @@ func _check_actual_root_contacts(stage,demo,out:String)->void:
 	var old_player:Vector2=stage.player
 	var old_time:float=demo.run.minutes
 	var group:CanvasItem=stage.painting.outdoor_shadow_layer.get_parent()
-	var shade:ShaderMaterial=group.material
+	var prior_shadow_visibility:=group.visible
+	# The draw callback owns the daylight-scaled opacity, so hide the
+	# production layer for the control capture instead of overriding its uniform.
 	var site:Vector2=stage.plan.bounds.get_center()+Vector2(1.3,-95.7)
 	for i in stage.plan.trees.size():
 		stage.plan.trees[i].position=Vector2(-9000.-i*40.,-9000.)
@@ -126,7 +128,7 @@ func _check_actual_root_contacts(stage,demo,out:String)->void:
 			demo.run.minutes=minute
 			stage._process(0.)
 			stage.painting.queue_redraw()
-			shade.set_shader_parameter("shadow_opacity",0.)
+			group.hide()
 			await process_frame
 			await process_frame
 			await RenderingServer.frame_post_draw
@@ -146,13 +148,14 @@ func _check_actual_root_contacts(stage,demo,out:String)->void:
 					if int(ground_counts[key])>ground_count:
 						ground_count=ground_counts[key]
 						ground_code=key
-			shade.set_shader_parameter("shadow_opacity",.32)
+			group.show()
 			stage.painting.queue_redraw()
 			await process_frame
 			await process_frame
 			await RenderingServer.frame_post_draw
 			var shaded:Image=stage.world_buffer.get_texture().get_image()
 			var shaded_lit:Image=stage.lit.get_texture().get_image()
+			var expected_ratio:=1.-.32*float(stage.daylight())
 			var cast:=Trees.sun_shadow(species,Trees.sun_slot(minute))
 			var mask:Image=cast.texture.get_image()
 			var origin:=Vector2i(Vector2(cast.offset)*.5)
@@ -182,7 +185,7 @@ func _check_actual_root_contacts(stage,demo,out:String)->void:
 					var lit_delta:=unshaded_lit.get_pixelv(at).get_luminance()-shaded_lit.get_pixelv(at).get_luminance()
 					if is_link:
 						link_total+=1
-						var dark:=ratio<.81 and lit_delta>.008
+						var dark:=ratio<1.-(1.-expected_ratio)*.65 and lit_delta>.008
 						if dark:link_dark+=1
 						# Four actual probes under separated willow root tips.
 						if species==4 and minute==720. and sample in [Vector2i(-24,-3),Vector2i(-11,-3),Vector2i(11,-3),Vector2i(26,-3)]:
@@ -190,7 +193,7 @@ func _check_actual_root_contacts(stage,demo,out:String)->void:
 							if dark:marked_dark+=1
 					if core:
 						core_total+=1
-						if absf(ratio-.68)<.025:core_full+=1
+						if absf(ratio-expected_ratio)<.025:core_full+=1
 						else:
 							if bad_samples<12:print("Core sample discrepancy ",species,"/",minute," ",sample," ratio ",ratio," delta ",lit_delta)
 							bad_samples+=1
@@ -207,12 +210,13 @@ func _check_actual_root_contacts(stage,demo,out:String)->void:
 					var detail:=shaded_lit.get_region(crop)
 					detail.resize(crop.size.x*4,crop.size.y*4,Image.INTERPOLATE_NEAREST)
 					detail.save_png(out.path_join("root_%02d_%s.png"%[species,suffix]))
+	group.visible=prior_shadow_visibility
 	stage.plan.trees=original
 	stage.player=old_player
 	demo.run.minutes=old_time
 	stage._process(0.)
 	stage.painting.queue_redraw()
-	check(core_total>3000 and core_full==core_total and lit_confirmed==core_total,"Actual interior cells of the smaller tree shadow retain full-strength shade across all species and three sun times")
+	check(core_total>3000 and core_full==core_total and lit_confirmed==core_total,"Actual interior cells of the smaller tree shadow retain the production daylight-scaled shade across all species and three sun times")
 	check(clear_total>3000 and clear_unchanged==clear_total,"Ground outside the compact mask remains sunlit")
 	check(link_total>200 and link_dark==link_total,"Every independently identified root-to-cast gap is dark in the actual game pixels")
 	check(marked_total==4 and marked_dark==4,"All four exposed willow root-tip gap probes are shaded")

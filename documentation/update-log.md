@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T15:24:08+01:00
+
+Repaired two stale or intermittent prior graphical QA fixtures without changing gameplay: the outdoor shadow comparison now toggles the actual production CanvasGroup and checks the real sunlight-scaled opacity; camp entry finds a reachable visible foot position and permits a bounded software-rendered transition. Actual Windows Compatibility renderer passed all 116 wilderness checks and 39 camp cauldron checks; 31 headless cauldron checks passed. Registered imported Cynocephalus regression UID.
+
+Affected paths: abbey4/tools/wilderness_encounter_test.gd, camp_cauldron_test.gd, test_inventory.json, cynocephalus_height_test.gd.uid, documentation/update-log.md.
+
 ## 2026-12-24T15:20:41+01:00
 
 Allow the equipped highest-value cross pendant to show over exposed base clothing including habits, tattered robes and bishop vestments; a personal cross replaces the cassock decoration while avoiding duplicate drawing. Preserve armor, rear-facing and head-cover suppression. Jewelry audit passed 1832 headless and 1850 real Compatibility checks with dungeon captures.
