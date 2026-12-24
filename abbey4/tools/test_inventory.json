@@ -248,17 +248,37 @@
     {
       "script": "camp_actions_test.gd", "gpu_only": false,
       "reason": "Actual camp selection overlays, timing, recovery, follower tasks, craft and persistence.",
-      "args": [], "expected": ["Camp actions audit: 66 checks; 0 failures"], "timeout_seconds": 300
+      "args": [], "expected": ["Camp actions audit: 85 checks; 0 failures"], "timeout_seconds": 300
     },
     {
       "script": "cape_test.gd", "gpu_only": false,
       "reason": "Both body types, crest and color, six-layer equipment and actual dungeon rendering.",
-      "args": ["--preview"], "expected": ["Cape audit: 139 checks, failures 0"], "timeout_seconds": 300
+      "args": ["--preview"], "expected": ["Cape audit: 210 checks, failures 0"], "timeout_seconds": 300
     },
     {
       "script": "south_clothing_test.gd", "gpu_only": false,
       "reason": "Native south-facing shoulder symmetry and actual Wardrobe depth and material coverage.",
       "args": [], "expected": ["South clothing audit 7 checks, 0 failures"], "timeout_seconds": 240
+    },
+    {
+      "script": "equipment_right_click_test.gd", "gpu_only": false,
+      "reason": "Actual pointer right-click equipment stowing, action disambiguation, duplicate physical gear and persistence.",
+      "args": ["--preview"], "expected": ["Equipment right-click audit: 50 checks, failures 0"], "timeout_seconds": 240
+    },
+    {
+      "script": "equipment_gutter_snap_test.gd", "gpu_only": false,
+      "reason": "Actual inventory pointer gutter snapping, valid slot ordering, scroll clipping and outside drop preservation.",
+      "args": ["--preview"], "expected": ["Equipment gutter snap audit: 46 checks, failures 0"], "timeout_seconds": 240
+    },
+    {
+      "script": "skeleton_warrior_test.gd", "gpu_only": false,
+      "reason": "Native eight-direction skeleton animation, material registration, reanimation, damage and defense timing.",
+      "args": [], "expected": ["Skeleton warrior: 35 checks, 0 failures"], "timeout_seconds": 240
+    },
+    {
+      "script": "skeleton_warrior_render_test.gd", "gpu_only": true,
+      "reason": "Actual rendered skeleton animation states, alpha, atlas and lit material pixels.",
+      "args": ["--preview"], "expected": ["Skeleton warrior GPU render checks 280; failures 0"], "timeout_seconds": 300
     }
   ],
   "headless_timeouts": [

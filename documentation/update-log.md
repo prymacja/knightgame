@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T15:35:11+01:00
+
+Registered current camp, cape, equipment gestures and skeleton rendering in the automatic graphical regression inventory; discovered 159 scripts including 36 graphical runs. Updated the test inventory documentation.
+
+Affected paths: abbey4/tools/test_inventory.json, abbey4/tools/skeleton_warrior_render_test.gd, documentation/testing.md.
+
 ## 2026-12-24T15:31:30+01:00
 
 Project heraldic cape field patterns across the entire anatomically turning cloth, using a reproducible 232-pattern unmasked rectangular vector bake and separate transparent charge mounted about three native texels higher. Advanced compositions keep field and ordinary layers independent. Capes now lift/stream by gait, jump and real mounted travel/gallop axis and phase while preserving native material and foreground depth; only cape/covered arm part caches depend on horse phase. Cape audit passed 202 checks headless and 210 on actual Intel Compatibility, including all directions, four full-field patterns, mounted/air poses and actual dungeon captures.
