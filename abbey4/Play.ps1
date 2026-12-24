@@ -225,6 +225,7 @@ try {
         Invoke-GodotCheck 'Wilderness encounter native terrain art and combat' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/wilderness_encounter_test.gd') 'failures 0'
         Invoke-GodotCheck 'Wilderness V binding loot checkpoint and exact world return' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/encounter_flow_test.gd') 'Wilderness encounter flow audit: 22 checks, failures 0'
         Invoke-GodotCheck 'Inventory spawner and icon check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/inventory_spawner_test.gd', '--', '--icons-ready') 'Inventory/Spawner failures: 0'
+        Invoke-GodotCheck 'Ctrl quantity and right-aligned EQ gold check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/item_spawner_quantity_test.gd') 'failures 0'
         Invoke-GodotCheck 'Ordered equipment model and save migration check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/equipment_layers_test.gd') 'failures 0'
         Invoke-GodotCheck 'Dynamic Head and Body column drag check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/equipment_columns_test.gd') 'failures 0'
         Invoke-GodotCheck 'Fixed equipment silhouette and Navigation-only spawner check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/equipment_preview_test.gd') 'failures 0'

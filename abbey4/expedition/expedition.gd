@@ -764,11 +764,13 @@ func buy_supply(item: String) -> bool:
 # inventory and run-owned provision counters as gameplay. Unique gear
 # is never cloned, condition remains attached to its original ID.
 func spawn_item(item_id: String, quantity := 1) -> bool:
-	if run.is_empty() or run.hp<=0 or (_in_floor() and stage.hp<=0) or loading_floor or item_id not in Inventory.registered_ids() or quantity<1 or quantity>9999: return false
-	if not Inventory.stackable(item_id) and (quantity!=1 or inventory.acquisition_owns(item_id)): return false
+	if run.is_empty() or run.hp<=0 or (_in_floor() and stage.hp<=0) or loading_floor or item_id not in Inventory.spawn_ids() or quantity<1 or quantity>9999: return false
 	var previous:=Store.export_inventory(inventory)
 	var old_supplies:=supplies()
-	if item_id in Inventory.PROVISIONS:
+	if item_id=="gold":
+		if inventory.gold+quantity>Inventory.MAX_STACK:return false
+		inventory.gold+=quantity
+	elif item_id in Inventory.PROVISIONS:
 		if int(run.get(item_id,0))+quantity>Inventory.MAX_STACK: return false
 		run[item_id]=int(run.get(item_id,0))+quantity
 	elif item_id=="torch":
@@ -778,13 +780,39 @@ func spawn_item(item_id: String, quantity := 1) -> bool:
 		if inventory.material_count(item_id)+quantity>Inventory.MAX_STACK: return false
 		inventory.add_to_backpack(item_id,quantity)
 	else:
-		inventory.add_to_backpack(item_id)
-		inventory.set_condition(item_id,1.,false)
+		if not inventory.add_gear_copy(item_id,quantity):return false
 	inventory.sync_provisions(supplies())
 	if not checkpoint():
 		Store.restore_inventory(inventory,previous)
 		run.inventory=previous
 		for key in old_supplies: run[key]=old_supplies[key]
+		inventory.sync_provisions(old_supplies)
+		inventory.changed.emit()
+		return false
+	inventory.changed.emit()
+	return true
+
+
+func _can_discard_surface_item() -> bool:
+	return is_instance_valid(stage) and stage is Travel and stage.mode in ["world","town","village"] and suspended and surface_service.is_empty()
+
+func discard_surface_inventory_item(id:String,area:String,index:int)->bool:
+	return _discard_surface_item(id,area,index)
+
+func _discard_surface_item(id:String,area:String,index:int)->bool:
+	if not _can_discard_surface_item() or id.is_empty() or inventory.item_at(area,index)!=id:return false
+	var previous:=Store.export_inventory(inventory)
+	var old_supplies:=supplies()
+	if id in Inventory.PROVISIONS:
+		if int(run.get(id,0))<=0:return false
+		run[id]=0
+		inventory.sync_provisions(supplies())
+	elif inventory.take_for_ground(id,area,index).is_empty():
+		return false
+	if not checkpoint():
+		Store.restore_inventory(inventory,previous)
+		run.inventory=previous
+		for key in old_supplies:run[key]=old_supplies[key]
 		inventory.sync_provisions(old_supplies)
 		inventory.changed.emit()
 		return false

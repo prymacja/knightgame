@@ -186,7 +186,7 @@ static func export_inventory(inventory) -> Dictionary:
 		"gold": inventory.gold, "body": inventory.body.duplicate(),
 		"accessories": inventory.accessories.duplicate(), "backpack": inventory.backpack.duplicate(),
 		"condition": inventory.condition.duplicate(), "torch_reserve": inventory.torch_reserve, "lantern_enabled": inventory.lantern_enabled,
-		"materials": inventory.materials.duplicate(), "loadouts": inventory.loadouts.duplicate(true),
+		"materials": inventory.materials.duplicate(), "loadouts": inventory.loadouts.duplicate(true), "gear_reserves": inventory.gear_reserves.duplicate(true),
 	}
 
 static func restore_inventory(inventory, data: Dictionary) -> void:
@@ -223,6 +223,7 @@ static func restore_inventory(inventory, data: Dictionary) -> void:
 			if inventory.backpack[i]=="norse": inventory.backpack[i]="nasal"
 		inventory.normalize_hand_loadout()
 		inventory.normalize_unique_items()
+	inventory.restore_gear_reserves(data.get("gear_reserves",{}))
 	inventory.sync_materials()
 	inventory.restore_loadouts(data.get("loadouts",{}))
 

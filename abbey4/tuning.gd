@@ -93,6 +93,7 @@ var enemy_spawn_cells:Dictionary={}
 const EnemySpawnCell=preload("res://enemy_spawn_cell.gd")
 var spawn_grid:GridContainer
 var spawn_cells:Dictionary={}
+var spawner_ctrl_down := false
 var spawn_art:=preload("res://item_icons.gd").new()
 var path := ProjectSettings.globalize_path("res://").path_join("../combat-tuning.json").simplify_path()
 
@@ -470,7 +471,13 @@ func _reset_controls()->void:
 	_cancel_binding()
 	if is_instance_valid(status): status.text="Unsaved changes"
 
+func _notification(what:int)->void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		spawner_ctrl_down = false
+
 func _input(event:InputEvent)->void:
+	if event is InputEventKey and event.physical_keycode == KEY_CTRL:
+		spawner_ctrl_down = event.pressed
 	if not binding_release.is_empty() and not event.is_pressed() and Bindings.collides(Bindings.token(event),binding_release):
 		binding_release=[]
 		get_viewport().set_input_as_handled()
@@ -551,7 +558,7 @@ func _build_item_spawner() -> void:
 	spawn_grid.add_theme_constant_override("h_separation",6)
 	spawn_grid.add_theme_constant_override("v_separation",6)
 	scroller.add_child(spawn_grid)
-	for id:String in Gear.registered_ids():
+	for id:String in Gear.spawn_ids():
 		var cell:=Button.new()
 		cell.custom_minimum_size=Vector2(76,66)
 		cell.icon=spawn_art.icon(id)
@@ -629,11 +636,11 @@ func _update_spawn_cells() -> void:
 	for id:String in spawn_cells:
 		var cell:Button=spawn_cells[id]
 		cell.icon=spawn_art.icon(id)
-		cell.disabled=not _spawn_host_available() or (not Gear.stackable(id) and studio_host.inventory.acquisition_owns(id))
+		cell.disabled=not _spawn_host_available()
 
 func _grant_spawn_choice(id:String) -> void:
 	if not _spawn_host_available(): return
-	studio_host.spawn_item(id,1)
+	studio_host.spawn_item(id,10 if spawner_ctrl_down else 1)
 	_update_spawn_cells()
 
 func open_item_spawner() -> void:

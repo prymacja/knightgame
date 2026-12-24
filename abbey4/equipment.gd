@@ -111,7 +111,8 @@ func _ready() -> void:
 	MenuTheme.heading(_label(window, "Equipment", Vector2(26, 19), WHITE, 28),30)
 	directions = _label(window, "Inventory is read-only.", Vector2(26, 59), MUTED, 15)
 	directions.hide()
-	gold_label = _label(window, "", Vector2(730, 26), GOLD)
+	gold_label = _label(window, "", Vector2(25, 518), GOLD, 18)
+	gold_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var close_button := Button.new()
 	close_button.text = "Close"
 	close_button.position = Vector2(976, 21)
@@ -223,8 +224,22 @@ func _refresh() -> void:
 	grid_cells.clear()
 	_render_items(accessories_area,"accessories",inventory.accessories,7,2,CELL_SIDE)
 	_render_items(backpack_area,"backpack",inventory.backpack,6,8,CELL_SIDE)
+	_align_gold_label.call_deferred()
+
+func _align_gold_label() -> void:
+	var last_accessory: ItemCell
+	for cell: ItemCell in grid_cells:
+		if cell.destination == "accessories" and cell.slot_index == 13:
+			last_accessory = cell
+			break
+	if not is_instance_valid(last_accessory):
+		return
+	var cell_to_window := window.get_global_transform_with_canvas().affine_inverse() * last_accessory.get_global_transform_with_canvas()
+	var right_edge := (cell_to_window * Vector2(last_accessory.size.x, 0.0)).x
+	gold_label.size = Vector2(right_edge - gold_label.position.x, last_accessory.size.y)
 
 func _show_cell(cell: ItemCell, id: String) -> void:
+	var base:=Gear.catalog_id(id)
 	var count: int = supply_stacks.get(id,0)
 	var words := ""
 	if Gear.MATERIALS.has(id):
@@ -232,11 +247,11 @@ func _show_cell(cell: ItemCell, id: String) -> void:
 		words=inventory.item_tooltip(id)
 	elif count > 0:
 		words = "%s ×%d" % [inventory.item_label(id),count]
-	elif not id.is_empty() and Gear.ITEMS.has(id):
+	elif not id.is_empty() and Gear.ITEMS.has(base):
 		words = inventory.item_tooltip(id)
 	if id=="torch": count=inventory.torch_count()
-	cell.condition_fraction=inventory.condition_of(id) if Gear.CONDITION_KIND.has(id) else -1.
-	cell.icon = item_art.icon(id,inventory.is_lit("lantern"))
+	cell.condition_fraction=inventory.condition_of(id) if Gear.CONDITION_KIND.has(base) else -1.
+	cell.icon = item_art.icon(base,inventory.copy_lit(id) if base=="lantern" else true)
 	cell.show_item(id,words,count)
 
 func _render_items(area: Panel, destination: String, items: Array[String], columns: int, rows: int, side: int) -> void:
@@ -425,6 +440,10 @@ func _input(event: InputEvent) -> void:
 				_equip_drop(pressed_cell.item_id,target)
 			elif _figure_hit(event.position):
 				_consume_item(pressed_cell.item_id)
+			elif not _contains(window,event.position) and get_viewport().get_visible_rect().has_point(event.position) and supply_actions.has("surface_discard") and not view_only:
+				if supply_actions.surface_discard.call(pressed_cell.item_id,pressed_cell.destination,pressed_cell.slot_index):
+					if supply_actions.has("counts"): supply_stacks=supply_actions.counts.call()
+					refresh_pending=true
 			get_viewport().set_input_as_handled()
 		_reset_drag()
 
@@ -505,7 +524,7 @@ func _equip_drop(id:String,target:ItemCell)->bool:
 	# A shield dropped on the weapon arm while another shield is worn
 	# naturally replaces the shield; don't require users to infer which
 	# of the two paper-doll slots currently contains the real shield.
-	if id in Gear.SHIELDS and inventory.location(id)=="backpack" and target.destination in ["right_arm","left_arm"]:
+	if Gear.catalog_id(id) in Gear.SHIELDS and inventory.location(id)=="backpack" and target.destination in ["right_arm","left_arm"]:
 		var opposite:="left_arm" if target.destination=="right_arm" else "right_arm"
 		if inventory.body[opposite] in Gear.SHIELDS:
 			return inventory.move_to(id,opposite,-1)

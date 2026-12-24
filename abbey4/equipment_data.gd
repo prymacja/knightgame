@@ -353,6 +353,11 @@ var condition:Dictionary={}
 var lantern_enabled:=true
 var materials: Dictionary={}
 var torch_reserve:=0
+# Debug-granted spare equipment keeps a physical, condition-bearing backpack
+# cell; only canonical catalogue IDs reach combat, wear layers and presets.
+const COPY_PREFIX:="reserve:"
+const MAX_GEAR_COPIES:=4096
+var gear_reserves:Dictionary={}
 var accessories: Array[String] = []
 var backpack: Array[String] = []
 var gold: int = 0
@@ -508,6 +513,7 @@ func column_can_expand(column:String)->bool:
 	return false
 
 func column_drop_slot(id:String,column:String)->String:
+	id=catalog_id(id)
 	var slot:=_wear_slot(id)
 	if slot=="" or not (slot in (HEAD_LAYERS if column=="head" else (BODY_LAYERS if column=="body" else []))): return ""
 	# Exclusive garments intentionally replace the whole column.
@@ -581,7 +587,18 @@ static func registered_ids() -> Array:
 	# Keep existing gear and materials at the front of the scrollable picker.
 	return regular+PROVISION_INFO.keys()+MATERIALS.keys()+ITEMS.keys().filter(func(id):return ITEMS[id].has("jewelry"))
 
+static func spawn_ids()->Array:
+	return ["gold"]+registered_ids()
+
+static func catalog_id(item_id:String)->String:
+	if not item_id.begins_with(COPY_PREFIX):return item_id
+	var parts:=item_id.split(":")
+	if parts.size()==3 and ITEMS.has(parts[1]) and parts[1]!="torch" and parts[2].is_valid_int() and int(parts[2])>0:return parts[1]
+	return ""
+
 static func item_info(item_id: String) -> Dictionary:
+	item_id=catalog_id(item_id)
+	if item_id=="gold":return {"label":"Gold"}
 	return ITEMS.get(item_id,PROVISION_INFO.get(item_id,MATERIALS.get(item_id,{})))
 
 static func stackable(item_id: String) -> bool:
@@ -656,7 +673,64 @@ func has_weak_guard() -> bool:
 	return not can_guard() and has_weapon() and light_in_hands()
 
 func condition_of(item:String) -> float:
+	if gear_reserves.has(item):return clampf(float(gear_reserves[item].condition),0.,1.)
 	return clampf(float(condition.get(item,1.)),0.,1.) if CONDITION_KIND.has(item) else 1.
+
+func gear_copy_count(id:String)->int:
+	var count:=int(owns(id))
+	for key:String in gear_reserves:
+		if catalog_id(key)==id:count+=1
+	return count
+
+func copy_lit(id:String)->bool:
+	return bool(gear_reserves[id].get("lantern_enabled",true)) and condition_of(id)>0. if gear_reserves.has(id) else is_lit(id)
+
+func _new_copy_id(id:String)->String:
+	var n:=1
+	while gear_reserves.has(COPY_PREFIX+id+":"+str(n)):n+=1
+	return COPY_PREFIX+id+":"+str(n)
+
+func add_gear_copy(id:String,amount:=1,value:=1.,wick:=true)->bool:
+	if not ITEMS.has(id) or id=="torch" or amount<=0 or gear_reserves.size()+amount-int(not owns(id))>MAX_GEAR_COPIES:return false
+	if not owns(id):
+		_put("backpack",_first_free("backpack"),id)
+		set_condition(id,value,false)
+		if id=="lantern":lantern_enabled=wick
+		amount-=1
+	for i in amount:
+		var copy:=_new_copy_id(id)
+		gear_reserves[copy]={"condition":clampf(value,0.,1.),"lantern_enabled":wick}
+		_put("backpack",_first_free("backpack"),copy)
+	return true
+
+func _promote_spare(id:String)->void:
+	if owns(id):return
+	for i in backpack.size():
+		var copy:=backpack[i]
+		if not gear_reserves.has(copy) or catalog_id(copy)!=id:continue
+		var data:Dictionary=gear_reserves[copy]
+		backpack[i]=id
+		gear_reserves.erase(copy)
+		set_condition(id,float(data.condition),false)
+		if id=="lantern":lantern_enabled=bool(data.lantern_enabled)
+		return
+
+func restore_gear_reserves(raw:Variant)->void:
+	gear_reserves={}
+	var bases:Dictionary={}
+	for i in backpack.size():
+		var copy:=backpack[i]
+		if not copy.begins_with(COPY_PREFIX):continue
+		var base:=catalog_id(copy)
+		var data:Variant=raw.get(copy) if raw is Dictionary else null
+		if base.is_empty() or not data is Dictionary or gear_reserves.has(copy) or gear_reserves.size()>=MAX_GEAR_COPIES or not data.get("condition") is float and not data.get("condition") is int:
+			backpack[i]=""
+			continue
+		var value:=float(data.condition)
+		if not is_finite(value):value=1.
+		gear_reserves[copy]={"condition":clampf(value,0.,1.),"lantern_enabled":bool(data.get("lantern_enabled",true))}
+		bases[base]=true
+	for base:String in bases:_promote_spare(base)
 
 func set_condition(item:String,value:float,notify:=true) -> void:
 	if not CONDITION_KIND.has(item): return
@@ -781,15 +855,16 @@ func item_tooltip(item_id: String) -> String:
 	if MATERIALS.has(item_id):
 		return "%s ×%d" % [item.label,material_count(item_id)]
 	if PROVISION_INFO.has(item_id): return item.label
-	var slot_label := "Hand / Equipped accessories" if item_id=="lantern" else ("Either hand" if item_id in HANDS else ("Head" if _wear_slot(item_id) in HEAD_LAYERS else ("Body" if _wear_slot(item_id) in BODY_LAYERS else String(item.slot).replace("_", " ").capitalize())))
+	var base:=catalog_id(item_id)
+	var slot_label := "Hand / Equipped accessories" if base=="lantern" else ("Either hand" if base in HANDS else ("Head" if _wear_slot(base) in HEAD_LAYERS else ("Body" if _wear_slot(base) in BODY_LAYERS else String(item.slot).replace("_", " ").capitalize())))
 	var lines := PackedStringArray([item.label, "Slot  %s" % slot_label])
 	if item.has("protection"):
 		lines.append("Protection  −%d%% of base damage" % roundi(item.protection * 100))
-	if CONDITION_KIND.has(item_id):
-		lines.append("%s  %d%%" % [CONDITION_KIND[item_id],roundi(condition_of(item_id)*100.)])
+	if CONDITION_KIND.has(base):
+		lines.append("%s  %d%%" % [CONDITION_KIND[base],roundi(condition_of(item_id)*100.)])
 		if item_id=="torch": lines.append("Torches available  %d" % torch_count())
-		if item_id=="lantern": lines.append("Wick  %s" % ("Lit" if is_lit(item_id) else "Unlit"))
-		if item_id in SHARP_ITEMS: lines.append("Weapon damage  %d%%" % roundi(weapon_multiplier(item_id)*100.))
+		if base=="lantern": lines.append("Wick  %s" % ("Lit" if copy_lit(item_id) else "Unlit"))
+		if base in SHARP_ITEMS: lines.append("Weapon damage  %d%%" % roundi((.5+.5*condition_of(item_id))*100.))
 	lines.append("Price  %d gold   ·   Resale  %d gold" % [item.price, floori(item.price * .5)])
 	return "\n".join(lines)
 
@@ -813,7 +888,7 @@ func buy(item_id: String) -> bool:
 	return true
 
 static func is_cowl(id:String)->bool:
-	return id in HOODS
+	return catalog_id(id) in HOODS
 
 static func _other_cowl(id:String)->String:
 	return "hood_down" if id=="hood_up" else "hood_up"
@@ -824,6 +899,22 @@ func acquisition_owns(id:String)->bool:
 	return owns(id) or (is_cowl(id) and owns(_other_cowl(id)))
 
 func toggle_cowl(id:String,notify:=true)->bool:
+	# A reserve is a physical backpack item, so toggle only that cell.
+	if gear_reserves.has(id) and is_cowl(id):
+		var slot:=backpack.find(id)
+		if slot<0:return false
+		var alternate_copy:=_other_cowl(catalog_id(id))
+		var data:Dictionary=gear_reserves[id]
+		gear_reserves.erase(id)
+		if owns(alternate_copy):
+			var alias:=_new_copy_id(alternate_copy)
+			gear_reserves[alias]=data
+			backpack[slot]=alias
+		else:
+			backpack[slot]=alternate_copy
+			set_condition(alternate_copy,float(data.condition),false)
+		if notify:changed.emit()
+		return true
 	if not is_cowl(id): return false
 	var source:=location(id)
 	if source=="": return false
@@ -846,6 +937,8 @@ func toggle_cowl(id:String,notify:=true)->bool:
 	else: condition.erase(alternate)
 	if had_other: condition[id]=old_other
 	else: condition.erase(id)
+	# The old state may still have physical spares; promote one in place.
+	_promote_spare(id)
 	if notify: changed.emit()
 	return true
 
@@ -902,6 +995,34 @@ func add_to_backpack(item_id: String, amount := 1) -> void:
 	elif owns(item_id): return
 	_put("backpack",_first_free("backpack"),item_id)
 
+# Ground transfer owns the same physical cell and all its represented units.
+# Provisions live on the run and are cleared by its transaction, not here.
+func take_for_ground(id:String,area:String,index:int=-1)->Dictionary:
+	if gear_reserves.has(id):
+		if area!="backpack" or item_at(area,index)!=id:return {}
+		var copy:Dictionary=gear_reserves[id]
+		var result:Dictionary={"id":catalog_id(id),"count":1,"condition":copy.condition}
+		if result.id=="lantern":result.lantern_enabled=copy.lantern_enabled
+		_put(area,index,"")
+		gear_reserves.erase(id)
+		return result
+	if id.is_empty() or id in PROVISIONS or (not ITEMS.has(id) and not MATERIALS.has(id)) or item_at(area,index)!=id: return {}
+	var item:Dictionary={"count":1,"condition":condition_of(id)}
+	if MATERIALS.has(id):
+		item.count=material_count(id)
+		if item.count<=0:return {}
+		materials.erase(id)
+	elif id=="torch":
+		item.count=torch_count()
+		torch_reserve=0
+	elif id=="lantern":
+		item.lantern_enabled=lantern_enabled
+		lantern_enabled=true
+	_put(area,index,"")
+	condition.erase(id)
+	_promote_spare(id)
+	return item
+
 func sync_provisions(stacks: Dictionary) -> void:
 	# Counts belong to the run; their backpack squares belong to equipment.
 	for item_id in PROVISIONS:
@@ -918,7 +1039,7 @@ func sync_provisions(stacks: Dictionary) -> void:
 
 func _accepts(item_id: String, area: String) -> bool:
 	if area == "backpack":
-		return ITEMS.has(item_id) or item_id in PROVISIONS or MATERIALS.has(item_id)
+		return ITEMS.has(item_id) or item_id in PROVISIONS or MATERIALS.has(item_id) or gear_reserves.has(item_id)
 	if not ITEMS.has(item_id) or item_id in LOCKED: return false
 	if area=="accessories" and item_id=="lantern": return true
 	if area in ["left_arm","right_arm"] and item_id in HANDS: return true
@@ -996,12 +1117,34 @@ func _move_plan(item_id:String,destination:String,index:int)->Dictionary:
 	if JewelryArt.ring_count(draft.accessories)>JewelryArt.RINGS_MAX:return {}
 	return draft
 
+func _copy_move_plan(item_id:String,destination:String,index:int)->Dictionary:
+	if not gear_reserves.has(item_id) or destination=="backpack":return _move_plan(item_id,destination,index)
+	var base:=catalog_id(item_id)
+	if not owns(base):return {}
+	destination=_destination_for(base,destination)
+	if not _accepts(base,destination):return {}
+	var where:=location(base)
+	var draft:Dictionary={}
+	if where==destination and _slot_index(base,where)==index:
+		if not legal_loadout():return {}
+		draft={"body":body.duplicate(),"backpack":backpack.duplicate(),"accessories":accessories.duplicate(),"torch_reserve":torch_reserve}
+	else:draft=_move_plan(base,destination,index)
+	if not draft.is_empty():draft.copy_swap=item_id
+	return draft
+
 func can_move_to(item_id:String,destination:String,index:int=-1)->bool:
-	return not _move_plan(item_id,destination,index).is_empty()
+	return not _copy_move_plan(item_id,destination,index).is_empty()
 
 func move_to(item_id:String,destination:String,index:int=-1)->bool:
-	var draft:=_move_plan(item_id,destination,index)
+	var draft:=_copy_move_plan(item_id,destination,index)
 	if draft.is_empty(): return false
+	if draft.has("copy_swap"):
+		var alias:String=draft.copy_swap
+		var base:=catalog_id(alias)
+		var replacement:Dictionary=gear_reserves[alias]
+		gear_reserves[alias]={"condition":condition_of(base),"lantern_enabled":lantern_enabled if base=="lantern" else true}
+		set_condition(base,float(replacement.condition),false)
+		if base=="lantern":lantern_enabled=bool(replacement.lantern_enabled)
 	body.assign(draft.body)
 	backpack.assign(draft.backpack)
 	accessories.assign(draft.accessories)
