@@ -1888,10 +1888,14 @@ func _creature_sheet(id:String)->Dictionary:
 			creature_sheets[id]={}
 			return {}
 		var texture:Texture2D=load(path+".png")
-		var spec:Texture2D=load(path+"_spec.png")
-		var atlas:Resource=load(path+".tres")
+		# Fur variants have identical geometry and material registration.
+		# Share the canonically audited family spec/anchor/mask resources
+		# rather than uploading redundant 1:1 copies for each color.
+		var geometry_path:="res://art/%s_turn"%game.EnemyKind.family(id)
+		var spec:Texture2D=load(geometry_path+"_spec.png")
+		var atlas:Resource=load(geometry_path+".tres")
 		creature_sheets[id]={"texture":texture,"spec":spec,"atlas":atlas}
-		var baked_path:=path+"_hit_mask.res"
+		var baked_path:=geometry_path+"_hit_mask.res"
 		if ResourceLoader.exists(baked_path): masks[texture]=load(baked_path)
 	return creature_sheets[id]
 

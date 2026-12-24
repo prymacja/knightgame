@@ -19,7 +19,9 @@ func _initialize()->void:
 		quit(1);return
 	var original:Resource=load(RES)
 	var atlas_old:Image=original.get_meta("texture").get_image()
-	var models:Dictionary=original.get_meta("models").duplicate(true)
+	var original_models:Dictionary=original.get_meta("models")
+	var models:Dictionary=original_models.duplicate(true)
+	var replaced:Dictionary={}
 	var frame_count:=0
 	for id in models:
 		frame_count=maxi(frame_count,int(models[id].first)+models[id].bounds.size())
@@ -44,7 +46,12 @@ func _initialize()->void:
 				push_error("Replacement frame count mismatch: "+id)
 				quit(1);return
 		else:frame_count+=bounds.size()
-		models[id]={"first":first,"bounds":bounds}
+		var metadata:Dictionary={"first":first,"bounds":bounds}
+		if payload is Dictionary:
+			for field in ["max_projection_error_native_px","median_projection_error_native_px"]:
+				if payload.has(field):metadata[field]=payload[field]
+		if original_models.has(id):replaced[id]=true
+		models[id]=metadata
 		input.append({"first":first,"bytes":bytes,"count":bounds.size(),"id":id})
 	var atlas:=Image.create_empty(COLS*GRID,ceili(float(frame_count)/COLS)*GRID,false,Image.FORMAT_RGBA8)
 	atlas.blit_rect(atlas_old,Rect2i(Vector2i.ZERO,atlas_old.get_size()),Vector2i.ZERO)
@@ -54,6 +61,19 @@ func _initialize()->void:
 			var tile:=Image.create_from_data(GRID,GRID,false,Image.FORMAT_RGBA8,record.bytes.slice(i*TILE_BYTES,(i+1)*TILE_BYTES))
 			atlas.blit_rect(tile,Rect2i(Vector2i.ZERO,Vector2i(GRID,GRID)),Vector2i(index%COLS,index/COLS)*GRID)
 		print(record.id," first ",record.first," frames ",record.count)
+	# Exact guard for unrelated old caster pixels and original frame IDs.
+	var unchanged:=0
+	for id in original_models:
+		if replaced.has(id):continue
+		var m:Dictionary=original_models[id]
+		for f in m.bounds.size():
+			var index:int=int(m.first)+f
+			var rect:=Rect2i(Vector2i(index%COLS,index/COLS)*GRID,Vector2i(GRID,GRID))
+			if atlas.get_region(rect).get_data()!=atlas_old.get_region(rect).get_data():
+				push_error("Unrelated old shadow tile changed: "+str(id)+" "+str(f))
+				quit(1);return
+			unchanged+=1
+	print("Unrelated old caster frames byte-identical: ",unchanged)
 	var out:=Resource.new()
 	for key:StringName in original.get_meta_list():
 		if key not in [&"texture",&"models"]:out.set_meta(key,original.get_meta(key))

@@ -3,6 +3,7 @@ const Bindings=preload("res://input_bindings.gd")
 
 const Painting = preload("res://painting.gd")
 const EnemyKind = preload("res://enemy_kind.gd")
+const BatSwarm=preload("res://bat_swarm.gd")
 const Bandits = preload("res://bandit_enemy.gd")
 const Skeletons=preload("res://skeleton_enemy.gd")
 const BurnStatus=preload("res://burn_status.gd")
@@ -2039,6 +2040,12 @@ func _devil(d: Devil, dt: float) -> void:
 	var to_player := target-d.pos
 	var dist := to_player.length()
 	var shield_range := _contact_distance(-to_player.normalized(),d.radius) if d.ally_target==null else 0.
+	if d.creature=="bat_swarm":
+		# A flock moves through the ordinary swept terrain resolver but
+		# does not push the knight away as one imaginary solid body.
+		var cloud_walk:=BatSwarm.advance(self,d,dt,target,shield_range)
+		_advance_enemy_walk(d,dt,cloud_walk)
+		return
 	if d.creature=="bandit":
 		var bandit_walk:Vector2=Bandits.advance(self,d,dt,target,shield_range)
 		var from:=_advance_enemy_walk(d,dt,bandit_walk)

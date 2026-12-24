@@ -1,0 +1,14 @@
+[
+  {"id":"dragon","tiles":"creature_tiles/dragon.bin","bounds":"creature_tiles/dragon.json"},
+  {"id":"drake","tiles":"creature_tiles/drake.bin","bounds":"creature_tiles/drake.json"},
+  {"id":"wolf","tiles":"../canine/wolf-shadow.bin","bounds":"../canine/wolf-shadow.json"},
+  {"id":"dog","tiles":"../canine/dog-shadow.bin","bounds":"../canine/dog-shadow.json"},
+  {"id":"giant_snake","tiles":"creature_tiles/giant_snake.bin","bounds":"creature_tiles/giant_snake.json"},
+  {"id":"two_legged_snake","tiles":"creature_tiles/two_legged_snake.bin","bounds":"creature_tiles/two_legged_snake.json"},
+  {"id":"winged_snake","tiles":"creature_tiles/winged_snake.bin","bounds":"creature_tiles/winged_snake.json"},
+  {"id":"bear","tiles":"../woodland_beasts/bear-shadow.bin","bounds":"../woodland_beasts/bear-shadow.json"},
+  {"id":"boar","tiles":"../woodland_beasts/boar-shadow.bin","bounds":"../woodland_beasts/boar-shadow.json"},
+  {"id":"giant_rat","tiles":"../beasts/giant_rat_shadow.bin","bounds":"../beasts/giant_rat_shadow.json"},
+  {"id":"bat_swarm","tiles":"creature_tiles/bat_swarm.bin","bounds":"creature_tiles/bat_swarm.json"},
+  {"id":"giant_toad","tiles":"../beasts/giant_toad_shadow.bin","bounds":"../beasts/giant_toad_shadow.json"}
+]

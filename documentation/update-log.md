@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T17:23:06+01:00
+
+Integrated bat swarm behavior without fictional solid-body pushback, canonical family geometry/material sharing for canine variants, and comprehensive actual arena and detached Studio checks. Added exact little-endian voxel tile manifest and old-caster equality guard; production mask/preview and shadow-resource packing follows after final character revisions. Existing health, armor, warding, collision and committed-contact systems retained.
+
+Affected paths: abbey4/abbey.gd, painting.gd, tools/bestiary_integration_test.gd, append_bestiary_shadows.gd; asset_sources/enemy_shadows/bestiary_manifest.json and creature_tiles.
+
 ## 2026-12-24T17:18:44+01:00
 
 Prepared additive bestiary runtime integration on isolated gauntlet branch: native profiles, actual bite/gore contact phases, hopping toad locomotion, palette-aware detached Studio test actions, lazy visual spawner thumbnails, per-family shape bindings, deterministic save IDs and scalable audit coverage. Existing generation pools intentionally unchanged pending placement design; every new creature will be explicitly spawnable in both demos. Native asset and voxel imports, real render and combat checks follow before merge to main.

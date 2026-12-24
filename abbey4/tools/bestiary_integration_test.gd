@@ -1,0 +1,190 @@
+extends SceneTree
+# Actual shared renderer, AI, contact, shadow and detached creature pose
+# paths; no sample art or bypassed weapon timing. Authoring suites also
+# check every native raster and transparent padding independently.
+const Kind=preload("res://enemy_kind.gd")
+const Rig=preload("res://enemy_studio_rig.gd")
+const Area=preload("res://sprite_test_area.gd")
+var checks:=0
+var failures:=0
+var graphical:=false
+var game
+func _initialize()->void:run.call_deferred()
+func check(ok:bool,what:String)->void:
+	checks+=1
+	if not ok:
+		failures+=1
+		printerr("FAIL ",what)
+func capture(name:String)->void:
+	if not graphical:return
+	game._process(0.)
+	game.painting.queue_redraw()
+	for i in 3:await process_frame
+	await RenderingServer.frame_post_draw
+	check(root.get_texture().get_image().save_png(OS.get_temp_dir().path_join(name))==OK,"Actual production capture "+name)
+func clear_place(distance:float,radius:float)->Vector2:
+	for i in 16:
+		var p:Vector2=game.player+Vector2.from_angle(float(i)*TAU/16.)*distance
+		if game._actor_position_clear(p,radius) and game._clear_path(p,game.player):return p
+	return Vector2.INF
+func check_art(id:String)->void:
+	var path:="res://art/%s_turn"%id
+	check(Kind.atlas_available(id),id+" exact native assets imported")
+	if not Kind.atlas_available(id):return
+	var info:Resource=load(path+".tres")
+	var ink:Image=(load(path+".png") as Texture2D).get_image()
+	var spec:Image=(load(path+"_spec.png") as Texture2D).get_image()
+	if ink.is_compressed():ink.decompress()
+	if spec.is_compressed():spec.decompress()
+	ink.convert(Image.FORMAT_RGBA8);spec.convert(Image.FORMAT_RGBA8)
+	var cells:Array=info.get_meta("cells")
+	var anchors:PackedVector2Array=info.get_meta("anchors")
+	var spans:Dictionary=info.get_meta("clips")
+	var dirs:int=info.get_meta("directions")
+	check(dirs==8 and cells.size()==anchors.size() and ["Idle","Walk","Strike","Recoil","Fall"].all(func(clip):return spans.has(clip)),id+" complete native motion metadata")
+	check(ink.get_size()==spec.get_size(),id+" registered texture and material dimensions")
+	var valid:=true
+	for clip in spans:
+		var span:Vector2i=spans[clip]
+		for h in 8:
+			for f in [0,span.y/2,span.y-1]:
+				var k:int=(span.x+f)*dirs+h
+				var region:Rect2i=cells[k]
+				if not Rect2i(Vector2i.ZERO,ink.get_size()).encloses(region):valid=false;continue
+				var raw:=ink.get_region(region)
+				var mat:=spec.get_region(region)
+				var a:=raw.get_used_rect()
+				if not a.has_area() or a.position.x<1 or a.position.y<1 or a.end.x>=region.size.x or a.end.y>=region.size.y:valid=false
+				var data_a:=raw.get_data();var data_b:=mat.get_data()
+				for n in range(3,data_a.size(),4):
+					if data_a[n]!=data_b[n]:valid=false;break
+	check(valid,id+" sampled native all-direction coverage, padding and material alignment")
+	# Cropped Idle bank is an exact registered crop, never a resized asset.
+	var preview:Resource=load(path+"_preview.res")
+	check(preview!=null,id+" compact visual spawn bank")
+	if preview!=null:
+		var pr:Image=preview.get_meta("texture").get_image()
+		var pcells:Array=preview.get_meta("cells")
+		var pivots:PackedVector2Array=preview.get_meta("anchors")
+		var idle:Vector2i=spans.Idle
+		var precise:=true
+		for h in 8:
+			for f in [0,idle.y-1]:
+				var source_index:int=(idle.x+f)*8+h
+				var trim:=ink.get_region(cells[source_index]).get_used_rect()
+				var crop:=ink.get_region(Rect2i(cells[source_index].position+trim.position,trim.size))
+				if crop.get_data()!=pr.get_region(pcells[f*8+h]).get_data() or pivots[f*8+h]!=anchors[source_index]-Vector2(trim.position):precise=false
+		check(precise,id+" spawner preview exact native Idle crop and foot pivot")
+	if Kind.family(id)!=id:
+		var family_path:="res://art/%s_turn"%Kind.family(id)
+		var family_mat:Image=(load(family_path+"_spec.png") as Texture2D).get_image()
+		var family_ink:Image=(load(family_path+".png") as Texture2D).get_image()
+		family_mat.convert(Image.FORMAT_RGBA8);family_ink.convert(Image.FORMAT_RGBA8)
+		var same_alpha:=true
+		var pix:=ink.get_data();var other:=family_ink.get_data()
+		for n in range(3,pix.size(),4):
+			if pix[n]!=other[n]:same_alpha=false;break
+		check(same_alpha and family_mat.get_data()==spec.get_data() and pix!=other,id+" distinct fur pigment, same exact shape/material")
+func run()->void:
+	graphical=DisplayServer.get_name()!="headless"
+	for id:String in Kind.NEW_IDS:check_art(id)
+	change_scene_to_file("res://game_flow.tscn")
+	await process_frame
+	await process_frame
+	current_scene.open_destination("dungeon")
+	await process_frame
+	game=current_scene.active
+	game.set_process(false)
+	game.set_physics_process(false)
+	game.settings.godmode=false
+	game.settings.global_light=0.
+	game.settings.brightness=1.
+	game.settings.enemy_speed=1.
+	game.settings.enemy_attack=1.
+	game.settings.enemy_recovery=1.
+	game.player=Vector2(842,328)
+	game.phase=game.Phase.FIGHT
+	game.enemies.clear()
+	game.direction=Vector2.RIGHT
+	var outfit:Dictionary=game.inventory.body.duplicate(true)
+	var accessories:Array=game.inventory.accessories.duplicate()
+	for slot in game.inventory.body:game.inventory.body[slot]=""
+	game.inventory.accessories.clear()
+	var models:Dictionary=game.SHADOW_VOXELS.get_meta("models")
+	for id:String in Kind.NEW_IDS:
+		game.enemies.clear()
+		var d=game.Devil.new()
+		game._configure_enemy(d,id)
+		var profile:=Kind.profile(id)
+		var contact:Vector2=clear_place(maxf(d.radius+12.,float(profile.contact)-3.),d.radius)
+		check(contact.is_finite(),id+" real arena clearance")
+		if not contact.is_finite():continue
+		d.pos=contact;d.strike=d.pos.direction_to(game.player)
+		d.mode="idle";d.cooldown=0.
+		game.enemies.append(d)
+		game.guard=false;game.hp=100;game.invulnerable=0.;game.impulse=Vector2.ZERO
+		if id=="bat_swarm":
+			d.pos=game.player+Vector2(6,0)
+			var expected:=roundi(float(profile.damage)*game.inventory.damage_multiplier())
+			game._devil(d,1./60.)
+			check(game.hp==100-expected and d.pos.distance_to(game.player)<13. and game.impulse.length_squared()<.001,"Swarm actual ordinary update envelops and delivers small contact damage")
+			var hp_after:int=game.hp
+			game._devil(d,1./60.)
+			check(game.hp==hp_after,"Swarm cannot damage every physics frame")
+		else:
+			game._devil(d,1./60.)
+			check(d.mode=="wind",id+" actual AI commits to the authored attack")
+			var expected:=roundi(float(profile.damage)*game.inventory.damage_multiplier())
+			d.timer=.001
+			game._devil(d,1./60.)
+			check(d.mode=="recover" and game.hp==100-expected,id+" actual timed contact and normal armor damage")
+			var hp_after:int=game.hp
+			game._devil(d,1./60.)
+			check(game.hp==hp_after,id+" recovery does not repeat contact")
+		# All new bodies use real per-pose occupied geometry, not cylinders.
+		d.hp=d.max_hp;d.mode="idle";d.timer=0.
+		game._bind_actor_shadows()
+		var slots:PackedInt32Array=game.light.get_shader_parameter("actor_shadow_pose")
+		var model:Dictionary=models.get(Kind.family(id),{})
+		var pose:Dictionary=game.painting.enemy_shadow_pose(d)
+		check(not model.is_empty() and not pose.is_empty() and slots[0]==int(model.first)+int(pose.frame)+1,id+" exact model-derived active shadow pose")
+		var far:Vector2=clear_place(112.,d.radius)
+		if far.is_finite():
+			d.pos=far;d.mode="idle";d.cooldown=10.;d.velocity=Vector2.ZERO;d.hit_stun=0.;d.repath=0.
+			for tick in 50:game._devil(d,1./60.)
+			check(d.pos.distance_to(far)>2. and game._actor_position_clear(d.pos,d.radius),id+" actual pursuit movement retains terrain clearance")
+		# The same native sheet is available in detached Sprite Studio.
+		var rig:=Rig.new();rig.select_entity(id)
+		var actual:=Area.new();actual.configure_preview(rig,id,{})
+		root.add_child(actual)
+		await process_frame
+		actual.set_physics_process(false)
+		var start:Vector2=actual.player
+		for tick in 12:actual.advance_preview(1./60.,Vector2.RIGHT,false,false)
+		check(actual.pose_clip=="Walk" and actual.player.x>start.x,id+" Sprite Studio Test moves the actual native actor")
+		actual.request_enemy_action(rig.action());actual.advance_preview(.12,Vector2.ZERO,false,false)
+		check(actual.pose_clip=="Strike",id+" Sprite Studio Test attack")
+		actual.queue_free();await process_frame
+	# Finished captures use the real normal dungeon renderer, loaded gear
+	# and normal carried lantern, not a separately drawn mockup.
+	game.inventory.body.assign(outfit)
+	game.inventory.accessories.assign(accessories)
+	game.inventory.body.left_arm=""
+	game.inventory.body.right_arm="sword"
+	if not "lantern" in game.inventory.accessories:game.inventory.accessories.append("lantern")
+	game.inventory.set_condition("lantern",1.,false)
+	game.hp=100;game.invulnerable=0.;game.injury=0.;game.parry=0.;game.impulse=Vector2.ZERO
+	if graphical:
+		for id:String in ["wolf","dog","giant_snake","two_legged_snake","winged_snake","bear","boar","giant_rat","bat_swarm","giant_toad"]:
+			game.enemies.clear()
+			var d=game.Devil.new();game._configure_enemy(d,id)
+			var at:=clear_place(68.,d.radius)
+			if not at.is_finite():continue
+			d.pos=at;d.strike=d.pos.direction_to(game.player);d.mode="idle"
+			game.enemies.append(d)
+			await capture("bestiary-"+id+"-idle.png")
+			if id!="bat_swarm":
+				d.mode="wind";d.timer=float(Kind.profile(id).wind)*.07
+				await capture("bestiary-"+id+"-strike.png")
+	print("Bestiary integration audit: ",checks," checks, ",failures," failures")
+	quit(failures)
