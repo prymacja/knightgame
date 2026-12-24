@@ -142,7 +142,7 @@ static func tree_fade(tree_record:Dictionary,player:Vector2)->float:
 # than allowing a dark mini-arena or unbounded horizon-length shadows.
 static func sun_slot(minutes:float)->int:
 	var m:=fposmod(minutes,1440.)
-	return clampi(roundi(m/15.),27,69) if m>=360. and m<=1080. else 48
+	return clampi(roundi(m/15.),27,69) if m>=330. and m<=1140. else 48
 
 static func sun_vector(slot:int)->Vector2:
 	var day:=clampf((float(slot)*15.-360.)/720.,.06,.94)

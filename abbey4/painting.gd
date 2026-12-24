@@ -950,7 +950,7 @@ func _shade(p: Vector2, size: float) -> void:
 	_shadow_disk(p,ContactShadow.ASPECT*size,ContactShadow.INNER_ALPHA*contact_strength,contact_cell)
 
 func _submit_solar_shadow(foot:Vector2,key:Variant,info:Dictionary,_contact:=0.)->void:
-	if info.is_empty() or outdoor_shadow_layer==null:return
+	if info.is_empty() or outdoor_shadow_layer==null or game.daylight()<=0.:return
 	var canvas:=outdoor_shadow_layer.get_canvas_item()
 	var at:Vector2=(foot+Vector2(info.offset)).snapped(Vector2(2,2))
 	RenderingServer.canvas_item_add_texture_rect(canvas,Rect2(at,info.size),info.texture.get_rid(),false,Color.WHITE)
@@ -958,14 +958,14 @@ func _submit_solar_shadow(foot:Vector2,key:Variant,info:Dictionary,_contact:=0.)
 
 func submit_solar_rock(foot:Vector2,radius:float,solar:Vector2)->void:
 	# Low boulders sweep their own footprint into the same opaque union.
-	if outdoor_shadow_layer==null:return
+	if outdoor_shadow_layer==null or game.daylight()<=0.:return
 	var canvas:=outdoor_shadow_layer.get_canvas_item()
 	for fraction:float in [0.,.25,.5,.75,1.]:
 		for rect:Rect2 in ContactShadow.disk_rows(foot+solar*radius*fraction,Vector2(radius,radius*.55),2):
 			RenderingServer.canvas_item_add_rect(canvas,rect,Color.WHITE)
 
 func _cached_image_solar(foot:Vector2,model,air_height:=0.,contact:=10.)->void:
-	if outdoor_shadow_layer==null:return
+	if outdoor_shadow_layer==null or game.daylight()<=0.:return
 	var key:=str(["rig",model.get_instance_id(),model.last,roundi(air_height*.5),game.solar_slot()])
 	if not solar_shadow_cache.has(key):
 		if solar_shadow_cache.size()>=220:solar_shadow_cache.erase(solar_shadow_cache.keys()[0])
@@ -978,7 +978,7 @@ func _cached_image_solar(foot:Vector2,model,air_height:=0.,contact:=10.)->void:
 	_submit_solar_shadow(foot,key,solar_shadow_cache[key],contact)
 
 func _cached_atlas_solar(foot:Vector2,tex:Texture2D,region:Rect2,pose:Transform2D,dest:Vector2,contact:=10.)->void:
-	if outdoor_shadow_layer==null:return
+	if outdoor_shadow_layer==null or game.daylight()<=0.:return
 	foot=foot.snapped(Vector2(2,2))
 	var key:=str(["atlas",tex.get_instance_id(),region,pose.x,pose.y,pose.origin-foot,game.solar_slot()])
 	if not solar_shadow_cache.has(key):
@@ -1212,6 +1212,8 @@ func _draw() -> void:
 	if outdoor_shadow_layer!=null:
 		RenderingServer.canvas_item_clear(outdoor_shadow_layer.get_canvas_item())
 		outdoor_shadow_records.clear()
+		var shadow_group:CanvasGroup=outdoor_shadow_layer.get_parent() as CanvasGroup
+		shadow_group.material.set_shader_parameter("shadow_opacity",.32*game.daylight())
 	game.zoom.set_shader_parameter("crest_visible",false)
 	var burn_alpha:=Burn.overlay_alpha(game.clock)
 	material.set_shader_parameter("burn_overlay_alpha",burn_alpha)
@@ -1551,9 +1553,9 @@ func _hero_self_lamp(foot:Vector2,hand:int,item:String,use_rig:bool) -> Vector4:
 	return Vector4(core.x,core.y,depth,1. if item=="torch" else 0.)
 
 func _bind_lamps(p: Vector2,use_rig:=true) -> void:
-	if game.is_wilderness():
-		# Visible flames stay in the rig, but no equipped lamp casts
-		# illumination or directional shadow outdoors, including on self.
+	if game.is_wilderness() and game.daylight()>=1.:
+		# Daylit equipment flames remain visible but have no local
+		# environmental or body illumination until the sun dims.
 		game.light.set_shader_parameter("hand_lamp",Vector4.ZERO)
 		game.light.set_shader_parameter("hero_lamp_count",0)
 		game.light.set_shader_parameter("extra_count",0)

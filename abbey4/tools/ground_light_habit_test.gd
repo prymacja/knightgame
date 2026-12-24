@@ -1,6 +1,6 @@
 extends SceneTree
 # Regression through actual game flow and player physics, rather than a
-# separate mock inventory. Time passing outdoors must never drain lights.
+# separate mock inventory. Peaceful travel and full daylight preserve fuel.
 const Gear=preload("res://equipment_data.gd")
 const Rig=preload("res://wardrobe.gd")
 const Art=preload("res://garment_art.gd")
@@ -55,18 +55,34 @@ func run()->void:
 		check(gear.body.left_arm=="torch" and is_equal_approx(gear.condition_of("torch"),.6) and gear.torch_count()==torch_count,where+" time advances without consuming lit torch")
 	var world=demo.stage
 	var encounter={"seed":42,"terrain":"forest","approach":Vector2.RIGHT,"return_position":world.player,"return_zoom":world.zoom,"state":preload("res://expedition/wilderness_floor.gd").new_state()}
+	demo.run.minutes=720.
 	demo._enter_wilderness(encounter,"entry")
 	freeze(demo.stage)
 	gear.set_condition("torch",.6,false)
 	stationary(demo.stage)
 	demo._process(2.)
-	check(demo._in_encounter() and gear.body.left_arm=="torch" and is_equal_approx(gear.condition_of("torch"),.6),"Outdoor battle physics preserves torch")
+	check(demo._in_encounter() and gear.body.left_arm=="torch" and is_equal_approx(gear.condition_of("torch"),.6),"Full daylight battle physics preserves torch")
 	gear.move("torch","backpack")
 	gear.move("lantern","accessories")
 	gear.set_condition("lantern",.7,false)
 	stationary(demo.stage)
 	demo._process(2.)
-	check(gear.lantern_mounted() and is_equal_approx(gear.condition_of("lantern"),.7),"Outdoor battle physics preserves lit lantern")
+	check(gear.lantern_mounted() and is_equal_approx(gear.condition_of("lantern"),.7),"Full daylight battle physics preserves lit lantern")
+	demo.run.minutes=0.
+	stationary(demo.stage)
+	check(is_equal_approx(gear.condition_of("lantern"),.7-1./Gear.LANTERN_SECONDS),"Midnight mounted lantern consumes exact lit duration")
+	gear.lantern_enabled=false
+	gear.set_condition("lantern",.7,false)
+	stationary(demo.stage)
+	check(is_equal_approx(gear.condition_of("lantern"),.7),"Extinguished midnight lantern preserves oil")
+	gear.lantern_enabled=true
+	gear.move("lantern","backpack")
+	gear.move("torch","left_arm")
+	gear.set_condition("torch",.6,false)
+	stationary(demo.stage)
+	check(is_equal_approx(gear.condition_of("torch"),.6-1./Gear.TORCH_SECONDS),"Midnight torch consumes active burn time")
+	gear.move("torch","backpack")
+	gear.move("lantern","accessories")
 	demo._enter_floor(0,"entry")
 	freeze(demo.stage)
 	gear.set_condition("lantern",.7,false)

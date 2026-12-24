@@ -331,7 +331,7 @@ func test()->void:
 	var noon:=Trees.sun_vector(Trees.sun_slot(720.))
 	var dusk:=Trees.sun_vector(Trees.sun_slot(1020.))
 	check(dawn.x<-.5 and dusk.x>.5 and noon.length()<dawn.length() and noon.length()<dusk.length(),"Sun angles move east/west and cast longer shadows in morning/evening")
-	check(Trees.sun_slot(0.)==Trees.sun_slot(720.) and Trees.sun_slot(1439.)==Trees.sun_slot(720.),"Night world encounters use daytime noon fallback")
+	check(Trees.sun_slot(0.)==Trees.sun_slot(720.) and Trees.sun_slot(1439.)==Trees.sun_slot(720.),"Unused solar projection slots fall back to noon in complete darkness")
 	var same:=Trees.sun_shadow(0,Trees.sun_slot(420.))
 	var afternoon:=Trees.sun_shadow(0,Trees.sun_slot(1020.))
 	check(same.solar==dawn and afternoon.solar==dusk and same.offset!=afternoon.offset,"Tree projection follows time-dependent native solar direction")
@@ -391,11 +391,11 @@ func test()->void:
 		check(stage.dungeon_bounds==Land.BOUNDS and stage.roof_fissures.is_empty() and stage.ambient_light()>=.5 and stage.light.get_shader_parameter("outdoor_daylight")==1.,"Daylit outdoor bounds use neutral isolated sunlight shader")
 		demo.run.minutes=0.
 		stage._process(.01)
-		check(stage.daylight()==1. and stage.ambient_light()>=.5 and stage.light.get_shader_parameter("outdoor_daylight")==1. and demo.run.minutes==0.,"Midnight world time remains unchanged while encounter stays daylit")
+		check(stage.daylight()==0. and stage.ambient_light()>0. and stage.light.get_shader_parameter("outdoor_daylight")==0. and stage.light.get_shader_parameter("outdoor_scene") and demo.run.minutes==0.,"Midnight encounter uses moon fill and no sun")
 		demo.run.minutes=720.
 		stage._process(.01)
 		check(stage._clear_path(stage.plan.entry,stage.enemies[0].pos),"Real collision path to the foe is clear")
-		check(stage.light.get_shader_parameter("wick")==Vector3.ZERO and stage.light.get_shader_parameter("actor_shadow_count")==0,"Wilderness disables player lamp emission and dynamic actor-light blockers")
+		check(stage.light.get_shader_parameter("wick")==Vector3.ZERO and stage.light.get_shader_parameter("actor_shadow_count")==0,"Full daylight disables player lamp emission and dynamic actor-light blockers")
 		check(stage._resolve(Land.BOUNDS.position-Vector2(40,40),11.).distance_to(Land.BOUNDS.position)<.01,"Chalk perimeter matches the actual center collision clamp")
 		demo.run.minutes=420.
 		stage._process(.01)

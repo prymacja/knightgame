@@ -2,6 +2,7 @@ extends "res://expedition/floor.gd"
 
 const WildernessLayout=preload("res://expedition/wilderness_layout.gd")
 const WildernessArt=preload("res://expedition/wilderness_art.gd")
+const OutdoorGrade=preload("res://outdoor_light.gd")
 const TREE_FIRST_SLOT:=28
 const HorseDrive=preload("res://horse_drive.gd")
 const HorseArt=preload("res://horse_art.gd")
@@ -71,8 +72,8 @@ func _ready()->void:
 		horse_drive.reset(parked_heading)
 		parked_position=_safe_mount_entry(parked_position)
 		parked_origin=parked_position
-	light.set_shader_parameter("global_light",ambient_light())
-	light.set_shader_parameter("outdoor_daylight",daylight())
+	light.set_shader_parameter("outdoor_scene",true)
+	_sync_sky()
 	light.set_shader_parameter("roof_count",0)
 	light.set_shader_parameter("roof_puddle_count",0)
 	light.set_shader_parameter("roof_daylight",0.)
@@ -361,19 +362,32 @@ func _bash_move(dt:float,travel_time:float,movement:Vector2)->void:
 	var last:=clampf((BASH_STEP_END-elapsed)/maxf(dt,.00001),0.,1.) if travel_time>0. else -1.
 	player=_mount_motion(player,velocity*dt,dt,first,last)
 func daylight()->float:
-	return 1. # Always daylight; sky motion follows daytime clock without a night arena.
+	return OutdoorGrade.sunlight(float(expedition.run.minutes))
+
+func light_burn_seconds(dt:float)->float:
+	# Lamps are unnecessary in full sunshine; while the sky is fading
+	# their visible output and active burn time increase continuously.
+	return maxf(0.,dt)*(1.-daylight())
 
 func ambient_light()->float:
-	return .50
+	# Apply the photographic night wash to enough neutral sky pigment
+	# that roots, armor and paths remain readable even without a lamp.
+	return lerpf(.88,.50,daylight())
+
+func _sync_sky()->void:
+	light.set_shader_parameter("global_light",maxf(float(settings.global_light),ambient_light()))
+	light.set_shader_parameter("outdoor_daylight",daylight())
+	var grade:=OutdoorGrade.grade(float(expedition.run.minutes))
+	light.set_shader_parameter("outdoor_grade",Vector4(grade.r,grade.g,grade.b,grade.a))
 
 func _process(dt:float)->void:
 	super._process(dt)
-	light.set_shader_parameter("global_light",maxf(float(settings.global_light),ambient_light()))
-	light.set_shader_parameter("outdoor_daylight",daylight())
+	_sync_sky()
 	_sync_sun()
 	_prewarm_next_solar_slot()
 
 func _prewarm_next_solar_slot()->void:
+	if OutdoorGrade.sunlight(float(expedition.run.minutes)+15.)<=0.:return
 	var slot:=WildernessArt.sun_slot(float(expedition.run.minutes)+15.)
 	if slot==solar_slot():return
 	# One species per frame avoids a synchronized re-bake spike when
@@ -393,12 +407,18 @@ func _sync_sun()->void:
 	light.set_shader_parameter("outdoor_sun",Vector3(-v.x,-v.y,1.).normalized())
 
 func _lantern()->void:
+	if daylight()<1. and (inventory.has_torch_equipped() or not placed_lights.is_empty()):
+		super._lantern()
+		return
 	flame_power=0.
 	flame_offset=Vector2.ZERO
 	light.set_shader_parameter("wick",Vector3.ZERO)
 
 func _bind_actor_shadows()->void:
-	light.set_shader_parameter("actor_shadow_count",0)
+	if daylight()<1.:
+		super._bind_actor_shadows()
+	else:
+		light.set_shader_parameter("actor_shadow_count",0)
 
 func _register_obstacles()->void:
 	super._register_obstacles()
@@ -506,7 +526,7 @@ func draw_floor_path(canvas)->void:
 	var slot:=solar_slot()
 	var view:=Rect2(camera,view_size).grow(520.)
 	for tree:Dictionary in plan.trees:
-		if not view.has_point(tree.position): continue
+		if daylight()<=0. or not view.has_point(tree.position): continue
 		var info:=WildernessArt.sun_shadow(int(tree.species),slot)
 		# The pigment's snapped top-left and native anchor define the
 		# identical origin for the shadow; never independently round a

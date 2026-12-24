@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T14:38:24+01:00
+
+Wilderness encounters now use the real campaign daylight/dusk/night phase, with no sun at midnight, dim blue moon fill and warm native dungeon-style lamp illumination and moving tree/prop/actor shadows at night. Solar shadow union fades away smoothly, fuel use fades through twilight and follows the same dusk/night light output, and daytime stays neutral with no equipped lamp emissions; peaceful surface conservation is unchanged. Actual Intel native night rendering passed 13/13, headless 8/8; native ground checks show local heat and distant blue unchanged. Bandit 98/98, wilderness 100/100 and ground-light 110/110 passed.
+
+Affected paths: abbey4/expedition/wilderness_art.gd, abbey4/expedition/wilderness_floor.gd, abbey4/lantern.gdshader, abbey4/painting.gd, abbey4/tools/bandit_enemy_test.gd, abbey4/tools/ground_light_habit_test.gd, abbey4/tools/wilderness_encounter_test.gd, abbey4/tools/outdoor_combat_night_test.gd, abbey4/tools/outdoor_combat_night_test.gd.uid, documentation/equipment.md, documentation/lighting.md, documentation/update-log.md.
+
 ## 2026-12-24T14:38:25+01:00
 
 Field and dungeon camp followers use their native Sit clip and face the hearth, with unchanged persistent records and real combat rigs. Field seating preserves the existing ring of intended anchors, nudging the exact seated opaque masks only where a guest overlaps the settled player, another guest or the compact cooking rig. Dungeon seats begin farther from the hearth so the projected knees/boots do not extend into the flames; wall and actor clearance still use the existing resolver. The full eight-person actual camp audit has zero actor/actor and actor/tripod overlap, with 22-native-texel minimum tripod foot spacing; headless cauldron 29/29 and real Intel graphical cauldron 36/36, surface party 23/23 before the separate mounted-reversal assertions. Reviewed finished field and dungeon visuals. Affected paths: abbey4/surface_camp.gd, expedition/follower_party.gd, tools/camp_cauldron_test.gd, tools/surface_party_test.gd, documentation/cauldron-camp.md.

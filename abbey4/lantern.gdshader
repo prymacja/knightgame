@@ -6,6 +6,8 @@ uniform float global_light = 0.;
 // Wilderness only: diffuse sunlight and weaker local vignette. Zero
 // preserves every pre-existing dungeon/arena lighting path.
 uniform float outdoor_daylight = 0.;
+uniform bool outdoor_scene=false;
+uniform vec4 outdoor_grade=vec4(0.);
 uniform vec3 outdoor_sun=vec3(-.43,-.32,.84);
 uniform float tree_opacity[48];
 uniform bool show_exit_path = false;
@@ -550,7 +552,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	}
 	float substrate=stone ? float(!ceiling)*smoothstep(.078,.167,value)*(1.-cutaway) :
 		smoothstep(.04,.26,mat.r)*(1.-smoothstep(.025,.07,paper.r-paper.g));
-	if (outdoor_daylight<=0. && amount>0. && water==0. && blood==0. && !hero && !actor && !bones && !prop && !solid_prop && !fixture_flame && !burn_flame && substrate>.0) {
+	if (!outdoor_scene && outdoor_daylight<=0. && amount>0. && water==0. && blood==0. && !hero && !actor && !bones && !prop && !solid_prop && !fixture_flame && !burn_flame && substrate>.0) {
 		float green=smoothstep(.027,.064,paper.g-paper.r);
 		float moss=max(green*min(1.,amount),smoothstep(.35,.8,coating.r*amount))*substrate;
 		// Walls retain dirt/weathering, but no default green growth.
@@ -594,7 +596,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	float radius=lantern_radius();
 	if (local_wall_cover) radius=length(vec2(radius,39.));
 	float halo=light_falloff(d,radius);
-	float sight=(hero || outdoor_daylight>0.) ? 1. : 0.;
+	float sight=(hero || outdoor_scene || outdoor_daylight>0.) ? 1. : 0.;
 	// A thrust can project through a thin wall. Reject blade fragments
 	// that have emerged on the far side of the solid footprint.
 	if (!perspective && hero && dot(lamp_gap,lamp_gap)>32.*32.) {
@@ -604,7 +606,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 			if (player.y<walls[i].w && crosses(walls[i],player,inv)) sight=0.;
 		}
 	}
-	if(outdoor_daylight<=0. && !hero && (halo>0. || eruption_time>0.)) {
+	if(outdoor_daylight<1. && !hero && (halo>0. || eruption_time>0.)) {
 		vec2 ray=receiver-source;
 		// Seven weighted samples across a finite flame. The penumbra
 		// broadens beyond the blocker and stays tight at its foot.
@@ -625,6 +627,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	}
 	float pulse=held_torch ? 1.+.09*sin(clock*7.)+.04*sin(clock*15.) : 1.;
 	float wick_power=mix(.38,1.,carried_torch)*wick.z*pulse;
+	if (outdoor_scene && !carrying) wick_power=0.;
 	float beam=sight*wick_power*(.65*halo*halo+.67*halo);
 	if (!local_wall_cover) {
 		beam += cutaway*(1.-sight)*wick_power*(.65*halo*halo+.67*halo);
@@ -636,7 +639,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	vec2 coal = world-fire+vec2(0.,34.);
 	float fd = wall_face ? length(wall_fire) : length(coal);
 	float flame=0.;
-	if (outdoor_daylight<=0. && fd<140.) {
+	if (outdoor_daylight<1. && fd<140.) {
 		vec2 ray=receiver-fire;
 		vec2 side=vec2(-ray.y,ray.x)*4./max(1.,length(ray));
 		float lit=.4*visible(fire,receiver,owner)
@@ -663,8 +666,8 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	// The emitting disk still illuminates every non-hero receiver exactly
 	// as before. On the knight, replace this one contribution only.
 	if (hero) beam=0.;
-	// Carried world lamps are dungeon sources only. Outdoor encounters
-	// use the independently projected sun and remain light without them.
+	// When the sun sets, the same finite shadow-aware lamp takes over
+	// from daylight. Moon fill remains independent of the carried item.
 	beam*=1.-outdoor_daylight;
 	beam*=brightness;
 	flame*=brightness;
@@ -691,12 +694,12 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	gloss *= mix(vec3(1.),vec3(1.,.72,.33),mat.b)*mat.r*specular_strength;
 	if (bones) gloss*=bone_opacity;
 	vec3 self_haze=vec3(0.);
-	bool hero_self_lit=outdoor_daylight<=0. && hero && hero_lamp_count>0 && !held_flame && !ember && sight>0. && brightness>0. && wick.z>0.;
+	bool hero_self_lit=outdoor_daylight<1. && hero && hero_lamp_count>0 && !held_flame && !ember && sight>0. && brightness>0. && wick.z>0.;
 	if (hero_self_lit) {
 		vec3 self_diffuse;
 		vec3 self_gloss;
 		hero_self_light(world,n,mat,ior,pulse,sight,self_diffuse,self_gloss,self_haze);
-		float self_weight=mix(1.,.18,outdoor_daylight);
+		float self_weight=1.-outdoor_daylight;
 		light+=self_diffuse*self_weight;
 		gloss+=self_gloss*self_weight;
 		self_haze*=self_weight;
@@ -718,8 +721,8 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 			(.045+streak*(.60+1.26*smoothstep(.76,.97,water)));
 	}
 	vec3 fixture_light=vec3(0.);
-	int fixed_fixtures=outdoor_daylight>0. ? 0 : fixture_count;
-	int active_roof=outdoor_daylight<=0. && roof_daylight>0. ? roof_count : 0;
+	int fixed_fixtures=outdoor_daylight>=1. ? 0 : fixture_count;
+	int active_roof=!outdoor_scene && outdoor_daylight<=0. && roof_daylight>0. ? roof_count : 0;
 	int static_sources=fixed_fixtures+active_roof;
 	int source_total=static_sources+dynamic_fixture_count;
 	for (int i=0; i<source_total; i++) {
@@ -755,6 +758,9 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 			float fixture_clock=!mobile && i==campfire_fixture ? campfire_clock : clock;
 			strength*=.88+.09*sin(fixture_clock*7.+lamp.x)+.04*sin(fixture_clock*15.+lamp.y);
 			if (!mobile && i==campfire_fixture) strength*=campfire_power;
+			// Artificial carried lamps fade with sunlight. Actual burn
+			// effects remain self-luminous, even during daytime.
+			if (outdoor_scene && (!mobile || kind>0)) strength*=1.-outdoor_daylight;
 		}
 		vec3 tint=daylight_source ? vec3(1.) : mix(vec3(1.34,.73,.32),firelight,clamp((lamp.z-82.)/170.,0.,1.));
 		fixture_light+=strength*tint;
@@ -763,7 +769,8 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	}
 	// Additional full-strength torches share the player falloff, wick
 	// rhythm, occlusion and material response without any fixture sprite.
-	for (int i=0;outdoor_daylight<=0. && i<extra_count;i++) {
+	float extra_exposure=0.;
+	for (int i=0;outdoor_daylight<1. && i<extra_count;i++) {
 		// The appended second carried world lamp is already represented by
 		// its own equipped hero wick. Placed lights remain ordinary sources.
 		if (hero && i==hero_carried_extra) continue;
@@ -776,7 +783,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		float seen=perspective ? area_visibility(center,receiver,owner,height)
 			: soft_visibility(center,receiver,owner,-1,vec2(39.,height));
 		if(seen>0.) seen*=actor_visibility(center,receiver,actor_receiver,vec2(39.,height));
-		float power=brightness*wick.z*seen*(.65*fall*fall+.67*fall);
+		float power=brightness*wick.z*seen*(.65*fall*fall+.67*fall)*(1.-outdoor_daylight);
 		if (wall_face) {
 			float front=dot(center-receiver,facing);
 			power*=smoothstep(0.,3.,front)*1.24/(1.+.004*max(0.,front));
@@ -784,6 +791,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 			power*=mix((stone || solid_prop)?.16:.46,1.26,smoothstep(-.05,.95,dot(shape,normalize(ray.xzy))));
 		}
 		vec3 tint=mix(vec3(1.22,.81,.45),vec3(.92,.83,.66),smoothstep(68.,220.,gap));
+		extra_exposure=max(extra_exposure,power);
 		light+=power*tint+vec3(.026,.076,.085)*smoothstep(0.,.3,power);
 		vec2 incident=wall_face ? vec2(facing.x==0. ? ray.x : ray.z,ray.y)*.86 : ray.xz;
 		gloss+=shine(n,incident,mat.g,ior)*power*vec3(1.08,.72,.39)*mat.r*specular_strength;
@@ -801,7 +809,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	// Preserve the already-authored World Map grass/road tile pigment
 	// outdoors. Dungeon slabs and all projected actors retain their
 	// established Vermis reduction untouched.
-	bool outdoor_ground=outdoor_daylight>0. && !hero && !actor && !solid_prop && !stone && !prop && !fixture_flame && !burn_flame;
+	bool outdoor_ground=(outdoor_scene || outdoor_daylight>0.) && !hero && !actor && !solid_prop && !stone && !prop && !fixture_flame && !burn_flame;
 	if (outdoor_ground) ink=mix(ink,paper,.78);
 	ink*=1.+min(0.,wet_ring)*.25;
 	// Avoid a second abrupt quantization of averaged mortar at the base.
@@ -816,7 +824,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	if (prop || fixture_flame) {
 		// A mount can ignore its support to receive light, but the
 		// viewer still cannot see through the wall that supports it.
-		float viewer=outdoor_daylight>0. ? 1. : soft_visibility(player,receiver,-1,owner,vec2(39.,height));
+		float viewer=(outdoor_scene || outdoor_daylight>0.) ? 1. : soft_visibility(player,receiver,-1,owner,vec2(39.,height));
 		// A distant obstruction can shadow the carried lantern without
 		// extinguishing a visible flame or the light on its stand.
 		vec3 self_lit=(max(paper,vec3(.09))+.06)*fixture_light;
@@ -884,7 +892,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		}
 	}
 	float edge = smoothstep(.25,.68,length((uv-.5)*vec2(.96,1.1)/span));
-	c *= 1.-edge*mix(.8,.16,outdoor_daylight);
+	c *= 1.-edge*(outdoor_scene ? mix(.24,.16,outdoor_daylight) : mix(.8,.16,outdoor_daylight));
 	c += vec3(.43,.025,.008)*injury*(edge+.12);
 	vec2 q = floor(world*.5);
 	float threshold = (bayer(q)*4.+bayer(floor(q*.5))+.5)/16.;
@@ -898,6 +906,16 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	if (perspective && sight>0. && sight<1.) {
 		float transition=smoothstep(0.,.16,min(sight,1.-sight));
 		out_ink=mix(out_ink,c,.72*transition);
+	}
+	// Same photographic filter as the map, after the material's native
+	// reduction. Do not quantize the dim blue wash a second time: that
+	// crushes low-contrast roots into checkerboards. Local lamps reveal
+	// their warm illumination through the shared ambient grade.
+	if (outdoor_scene && !(held_flame || mounted_flame || burn_flame || bandit_flame || ember || fixture_flame)) {
+		float local_energy=max(max(beam,flame),max(max(length(fixture_light),length(self_haze)),extra_exposure));
+		if (hero_self_lit) local_energy=max(local_energy,.68*(1.-outdoor_daylight));
+		float reveal=max(smoothstep(.04,.77,local_energy),clamp(injury,0.,1.));
+		out_ink=mix(out_ink,outdoor_grade.rgb,outdoor_grade.a*(1.-reveal));
 	}
 	return ((highlight_enemies && actor) || route) ? vec3(1.,.026,.018) : max(vec3(0.),mix(vec3(dot(out_ink,LUMA)),out_ink,saturation));
 }
@@ -918,7 +936,7 @@ void fragment() {
 	// wall/material receiver offsets. Expedition wall projection can fold a
 	// distant screen pixel back toward the virtual eye, so retain its original
 	// all-fragment treatment there.
-	bool near_fixture=extra_count>0 && (perspective || outdoor_daylight>0.);
+	bool near_fixture=extra_count>0 && (perspective || outdoor_scene || outdoor_daylight>0.);
 	if (extra_count>0 && !near_fixture) {
 		for (int i=0;i<extra_count;i++) {
 			near_fixture=near_fixture || distance(world,extra_lamps[i])<512.;
@@ -956,7 +974,7 @@ void fragment() {
 		}
 		// Tree ownership is encoded exactly as solid props. The full
 		// tree silhouette and the under-view are lit independently first.
-		if (outdoor_daylight>0.) {
+		if (outdoor_scene || outdoor_daylight>0.) {
 			int tree_tag=int(round(tag.b*255.))-20;
 			int tree_index=tree_tag+24*int(floor(round(tag.g*255.)/128.));
 			if (tree_tag>=0 && tree_tag<24 && tree_index>=28 && tree_index<solid_prop_count && tree_index<48) {

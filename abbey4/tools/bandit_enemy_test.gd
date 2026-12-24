@@ -380,6 +380,7 @@ func run()->void:
 	historical.erase("bandit_pool_v1")
 	check(Land.generate(historical).enemies[0].sprite!="bandit" and Land.generate(encounter).enemies[0].sprite=="bandit","Legacy road remains its original species; newly generated road selects real bandit")
 	demo.run.horse_owned=true
+	demo.run.minutes=720.
 	demo._enter_wilderness(encounter,"entry")
 	await process_frame
 	stage=demo.stage;freeze(stage)
@@ -389,7 +390,13 @@ func run()->void:
 	var torch_condition:=B.current_condition(road_foe,"torch")
 	B.tick_light(stage,road_foe,60.)
 	stage._bind_dynamic_fire_lights()
-	check(B.current_condition(road_foe,"torch")==torch_condition and int(stage.light.get_shader_parameter("dynamic_fixture_count"))==0,"Outdoor bandit lamp remains lit without consuming fuel or creating dynamic light")
+	check(B.current_condition(road_foe,"torch")==torch_condition and int(stage.light.get_shader_parameter("dynamic_fixture_count"))==0,"Daylight bandit lamp remains lit without consuming fuel or creating dynamic light")
+	demo.run.minutes=0.
+	B.tick_light(stage,road_foe,1.)
+	stage._bind_dynamic_fire_lights()
+	check(is_equal_approx(B.current_condition(road_foe,"torch"),torch_condition-1./Gear.TORCH_SECONDS) and int(stage.light.get_shader_parameter("dynamic_fixture_count"))==1,"Midnight bandit lamp consumes fuel and produces one real dynamic source")
+	demo.run.minutes=720.
+	stage._bind_dynamic_fire_lights()
 	check(stage.player_mounted(),"Owned horse appears in actual road combat")
 	var mounted_contact:=false
 	stage.player=stage.plan.entry+Vector2(110,0)
