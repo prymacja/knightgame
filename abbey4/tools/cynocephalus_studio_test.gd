@@ -66,7 +66,7 @@ func run()->void:
 		Dog.paint(a,m,Vector2i(15,13),Vector2.ZERO,Vector2.from_angle(heading*TAU/8.))
 		var bounds:=a.get_used_rect()
 		poses[hash(a.get_data())]=true
-		native_ok=native_ok and coverage(a,m) and connected(a) and bounds.size.y<=12 and bounds.size.x<=12
+		native_ok=native_ok and coverage(a,m) and connected(a) and bounds.size.y<=12 and bounds.size.x<=13
 		var eyes:=0
 		for y in range(bounds.position.y,bounds.end.y):
 			for x in range(bounds.position.x,bounds.end.x):

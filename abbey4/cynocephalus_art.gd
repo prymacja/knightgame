@@ -33,18 +33,18 @@ const SIDE:=[
 # Three-quarter south: one near eye, one partially occluded far eye;
 # the jaw descends in screen space as the muzzle turns toward the camera.
 const FRONT_QUARTER:=[
-	[-3,"2...1"],
-	[-4,"23..12"],
-	[-4,"m32322"],
-	[-4,"m333322"],
-	[-4,"M32E2212"],
-	[-4,"M32223Re2"],
-	[-4,"m322233332"],
-	[-3,"M32222322nn"],
-	[-3,"M2112232ggn"],
-	[-3,"mM22112F2"],
-	[-3,"mM1122"],
-	[-2,"mM1"],
+	[-4,"2.....1"],
+	[-4,"23...12"],
+	[-5,"m323.322"],
+	[-5,"m33333222"],
+	[-5,"M333322E22"],
+	[-5,"M322Re32322"],
+	[-4,"M322223332nn"],
+	[-4,"mM2222332ggn"],
+	[-3,"mM221222F2"],
+	[-3,"mMM11221"],
+	[-2,"mMM11"],
+	[-1,"mM"],
 ]
 # South: the muzzle points toward the viewer rather than jutting sideways.
 # Pair of eyes shoulder the bridge; dark nose and broken jaw are foreshortened.
@@ -65,17 +65,17 @@ const FRONT:=[
 # North-east: the muzzle projects into the distance. The brow is barely
 # visible beyond the cheek; the sparse mane closes over the back of skull.
 const REAR_QUARTER:=[
-	[-3,"2....n"],
-	[-4,"23..233n"],
-	[-4,"m323332n"],
-	[-4,"M333322"],
-	[-4,"M33221"],
-	[-4,"mM322e"],
-	[-4,"mMM221"],
-	[-4,"mMM221"],
-	[-3,"mMM21"],
-	[-3,"mMm1"],
-	[-2,"mMm"],
+	[-3,"2....1"],
+	[-4,"23..12"],
+	[-5,"m323.3233"],
+	[-5,"m333333222nn"],
+	[-5,"M333322222nn"],
+	[-5,"mM3222e21"],
+	[-4,"mMM32221"],
+	[-4,"mMM3221"],
+	[-3,"mMM221"],
+	[-3,"mMm11"],
+	[-2,"mMm1"],
 	[-1,"mM"],
 ]
 # North: seen from behind. Ears frame the ridge of the away-facing muzzle;

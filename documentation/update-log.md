@@ -8,6 +8,12 @@ Integrated bat swarm behavior without fictional solid-body pushback, canonical f
 
 Affected paths: abbey4/abbey.gd, painting.gd, tools/bestiary_integration_test.gd, append_bestiary_shadows.gd; asset_sources/enemy_shadows/bestiary_manifest.json and creature_tiles.
 
+## 2026-12-24T17:22:05+01:00
+
+Created original native Wolf (grey, brown, black, white) and smaller short-haired Dog (grey, brown, black, white, blond) from editable articulated meshes. Each fixed pigment variant has 352 native directional frames, with matching specular and tagged Fur/Eyes/Teeth palette data; five clips cover idle, anatomical walk, wound-up bite, recoil, fall. Mature wolf chest and skull widened after independent review; eye geometry corrected in front/side and rear occlusion, five detached dog tail-tip pixels corrected after full-pose connectivity audit. Generated per-family 44 actual posed mesh-voxel shadow columns and bounds for the common runtime resource. Corrected Cynocephalus southeast/southwest and northeast/northwest head masters while keeping cardinal heads, native scale and exact five-texel crown difference. Native canine 36/36 (3,168 paired frames), actual graphical Studio 18/18 and height 10/10; combined gameplay registration is owned by runtime integrator.
+
+Affected paths: asset_sources/canine, abbey4/art/{wolf,dog}*_turn*, abbey4/cynocephalus_art.gd, abbey4/tools/{canine_asset_test,cynocephalus_studio_test}.gd, documentation/{asset-pipeline,cynocephalus-studio}.md.
+
 ## 2026-12-24T17:18:44+01:00
 
 Prepared additive bestiary runtime integration on isolated gauntlet branch: native profiles, actual bite/gore contact phases, hopping toad locomotion, palette-aware detached Studio test actions, lazy visual spawner thumbnails, per-family shape bindings, deterministic save IDs and scalable audit coverage. Existing generation pools intentionally unchanged pending placement design; every new creature will be explicitly spawnable in both demos. Native asset and voxel imports, real render and combat checks follow before merge to main.
