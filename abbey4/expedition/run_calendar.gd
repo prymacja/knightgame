@@ -23,6 +23,10 @@ static func date(minutes: float) -> Dictionary:
 	var epoch := Time.get_unix_time_from_datetime_dict(START)
 	return Time.get_datetime_dict_from_unix_time(epoch + day * SECONDS_PER_DAY)
 
+static func hour_label(minutes:float)->String:
+	var hour:=floori(fposmod(minutes,MINUTES_PER_DAY)/60.) if is_finite(minutes) else 0
+	return "%d %s"%[12 if hour%12==0 else hour%12,"AM" if hour<12 else "PM"]
+
 static func label(minutes: float) -> String:
 	var value := date(minutes)
-	return "Day %d   |   %s, %d %s" % [day_index(minutes) + 1, WEEKDAYS[value.weekday], value.day, MONTHS[value.month - 1]]
+	return "Day %d   |   %s, %d %s   |   %s" % [day_index(minutes) + 1, WEEKDAYS[value.weekday], value.day, MONTHS[value.month - 1],hour_label(minutes)]

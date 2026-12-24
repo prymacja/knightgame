@@ -11,6 +11,7 @@ const CampFlame = preload("res://camp_flame.gd")
 const CampCauldron = preload("res://camp_cauldron.gd")
 const WildernessArt=preload("res://expedition/wilderness_art.gd")
 const Daylight=preload("res://roof_fissures.gd")
+const Calendar=preload("res://expedition/run_calendar.gd")
 const SurfaceParty=preload("res://surface_party.gd")
 const ContactShadow=preload("res://actor_contact_shadow.gd")
 const CAMP_GROUND = preload("res://art/dungeon_props/camp_lit.png")
@@ -36,7 +37,17 @@ var party:Array=[]
 var party_layers:Array[Dictionary]=[]
 var party_cache_ready:=false
 var seed_value := 0
-var minutes := 360.
+var minutes := 360.:
+	set(value):
+		if minutes==value:return
+		minutes=value
+		# The host advances the same calendar at full black. A new hour
+		# also needs a new ground, wardrobe and fire-light composition.
+		ground=null
+		cached_base_scene=null
+		party_cache_ready=false
+		last_tick=-1
+		_update_camp_calendar()
 var rig := Rig.new()
 var elapsed := 0.
 var surface_pose_amount:=0.
@@ -57,6 +68,7 @@ var rest_button: Button
 var exit_button: Button
 var message: Label
 var title_label: Label
+var date_hud:Label
 var flame_image: Image
 var spark_image: Image
 var dungeon_stage
@@ -213,6 +225,7 @@ func _ready() -> void:
 		var image:=render_native_frame(0.)
 		scene_art=ImageTexture.create_from_image(image)
 	_build_menu()
+	_build_calendar()
 	fade=ColorRect.new()
 	fade.color=Color(0,0,0,0)
 	fade.mouse_filter=Control.MOUSE_FILTER_STOP
@@ -223,6 +236,27 @@ func _ready() -> void:
 	# cannot lose even the one frame before the deferred camera tween.
 	if dungeon_stage!=null: dungeon_stage.begin_camp_view()
 	_begin_enter.call_deferred()
+
+func _build_calendar()->void:
+	date_hud=Label.new()
+	date_hud.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	date_hud.add_theme_font_override("font",MenuTheme.FONT)
+	date_hud.add_theme_font_size_override("font_size",20)
+	date_hud.add_theme_color_override("font_color",PARCHMENT)
+	date_hud.add_theme_color_override("font_shadow_color",Color.BLACK)
+	date_hud.add_theme_constant_override("shadow_offset_y",2)
+	date_hud.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	add_child(date_hud)
+	date_hud.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	date_hud.offset_top=15
+	date_hud.offset_bottom=43
+	date_hud.hide()
+	_update_camp_calendar()
+
+func _update_camp_calendar()->void:
+	if not is_instance_valid(date_hud):return
+	date_hud.text=Calendar.label(minutes)
+	date_hud.visible=scene_visible or (dungeon_stage!=null and not transitioning)
 
 func _build_menu() -> void:
 	var view_theme:=MenuTheme.make(19)
@@ -238,8 +272,8 @@ func _build_menu() -> void:
 	title_label.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	add_child(title_label)
 	title_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	title_label.offset_top=23
-	title_label.offset_bottom=64
+	title_label.offset_top=47
+	title_label.offset_bottom=88
 	menu=CenterContainer.new()
 	add_child(menu)
 	menu.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
@@ -423,6 +457,7 @@ func show_error(words:String) -> void:
 	message.show()
 
 func _process(delta:float) -> void:
+	_update_camp_calendar()
 	if not scene_visible: return
 	elapsed+=delta
 	var tick:=CampFlame.tick_at(elapsed)

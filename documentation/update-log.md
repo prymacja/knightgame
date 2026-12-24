@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T14:24:07+01:00
+
+Added the shared whole-hour AM/PM calendar readout to travel and both camp presentations, including time/calendar rollover and camp art cache invalidation when a completed action advances the calendar. Actual surface travel and camp transition regression passed (zero failures).
+
+Affected paths: abbey4/expedition/run_calendar.gd, abbey4/surface_camp.gd, abbey4/tools/surface_travel_test.gd, documentation/game-flow.md, documentation/update-log.md.
+
 ## 2026-12-24T14:23:17+01:00
 
 Prevent horse-followers snapping on a directional reversal: walk toward recomputed surface trail positions with a bounded displacement and a detour around the mount, while preserving ordinary foot formations. Surface party regression passed 25 checks including full-speed reversals and settled clearance.
