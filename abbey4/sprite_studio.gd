@@ -9,6 +9,7 @@ signal return_requested
 const Rig = preload("res://wardrobe.gd")
 const FemaleRig = preload("res://female_studio_rig.gd")
 const ElderlyRig = preload("res://elderly_studio_rig.gd")
+const HorseRig=preload("res://horse_studio_rig.gd")
 const HabitArt=preload("res://garment_art.gd")
 const Gear = preload("res://equipment_data.gd")
 const GOLD := Color("ceb17a")
@@ -16,6 +17,9 @@ const COMPASS := ["East","South-east","South","South-west","West","North-west","
 var model := Rig.new()
 var female_model := FemaleRig.new()
 var elderly_model := ElderlyRig.new()
+var horse_model:=HorseRig.new()
+var horse_figure:VBoxContainer
+var coat_picker:OptionButton
 var body_type := "male"
 var body_picker: OptionButton
 var motion_values: Array = []
@@ -202,6 +206,7 @@ func color_row(parent: Control,words: String,key: String,swatches: Array,target:
 	if key in ["hair_color","beard_color"]:_register_human_head_controls(target_model,box.get_children())
 
 func active_preview_model() -> RefCounted:
+	if body_type=="horse":return horse_model
 	if body_type=="elderly": return elderly_model
 	return female_model if body_type=="female" else model
 
@@ -220,7 +225,7 @@ func _female_choice(parent:Control,words:String,key:String,values:Array,names:Ar
 
 
 func _refresh_motions()->void:
-	motion_values=ElderlyRig.MOTIONS.keys() if body_type=="elderly" else FemaleRig.MOTIONS.keys() if body_type=="female" else Rig.CLIPS.keys()+Rig.REST_CLIPS.keys()
+	motion_values=HorseRig.MOTIONS.keys() if body_type=="horse" else ElderlyRig.MOTIONS.keys() if body_type=="elderly" else FemaleRig.MOTIONS.keys() if body_type=="female" else Rig.CLIPS.keys()+Rig.REST_CLIPS.keys()
 	motion_picker.clear()
 	for action:String in motion_values:
 		motion_picker.add_item(action.replace("Guard","Cower").replace("Jab","Stab").capitalize())
@@ -229,12 +234,13 @@ func _refresh_motions()->void:
 
 
 func _set_body_type(value:String)->void:
-	body_type=value if value in ["male","female","elderly"] else "male"
+	body_type=value if value in ["male","female","elderly","horse"] else "male"
 	for selector in layer_selectors.values():selector.popup.hide()
 	var female:=body_type=="female"
 	var elderly:=body_type=="elderly"
 	var male:=body_type=="male"
-	body_picker.select(2 if elderly else 1 if female else 0)
+	body_picker.select(3 if body_type=="horse" else 2 if elderly else 1 if female else 0)
+	horse_figure.visible=body_type=="horse"
 	male_figure.visible=male
 	female_figure.visible=female
 	elderly_figure.visible=elderly
@@ -292,8 +298,9 @@ func _ready() -> void:
 	body_picker.add_item("Male")
 	body_picker.add_item("Female")
 	body_picker.add_item("Elderly")
+	body_picker.add_item("Horse")
 	body_row.add_child(body_picker)
-	body_picker.item_selected.connect(func(i:int): _set_body_type(["male","female","elderly"][i]))
+	body_picker.item_selected.connect(func(i:int): _set_body_type(["male","female","elderly","horse"][i]))
 	male_figure=VBoxContainer.new()
 	male_figure.add_theme_constant_override("separation",9)
 	left.add_child(male_figure)
@@ -315,6 +322,18 @@ func _ready() -> void:
 	var old_hairstyles:=ElderlyRig.hairstyles()
 	_female_choice(elderly_figure,"Hair","hairstyle",old_hairstyles.keys(),old_hairstyles.values(),elderly_model)
 	color_row(elderly_figure,"Hair color","hair_color",ElderlyRig.HAIR_SWATCHES,elderly_model)
+	horse_figure=VBoxContainer.new()
+	left.add_child(horse_figure)
+	var coat_row:=row(horse_figure,"Coat color")
+	coat_picker=OptionButton.new()
+	coat_picker.custom_minimum_size.x=170
+	for i in HorseRig.Art.COATS.size():
+		var swatch:=Image.create_empty(16,16,false,Image.FORMAT_RGBA8)
+		swatch.fill(HorseRig.Art.COAT_SWATCHES[i])
+		coat_picker.add_icon_item(ImageTexture.create_from_image(swatch),HorseRig.Art.COAT_NAMES[i])
+	coat_picker.select(HorseRig.Art.COATS.find(horse_model.look.coat))
+	coat_picker.item_selected.connect(func(i:int):horse_model.look.coat=HorseRig.Art.COATS[i])
+	coat_row.add_child(coat_picker)
 	left.add_child(HSeparator.new())
 	label(left,"II    /    Motion",20,GOLD)
 	var clips:=OptionButton.new()
@@ -346,6 +365,8 @@ func _ready() -> void:
 	stage.add_child(image)
 	image.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	image.texture=ImageTexture.create_from_image(model.fine_pixels())
+	image.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	image.size=image.texture.get_size()
 	image.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	image.scale=Vector2(3,3)
 	image.position=Vector2(220,332)-Vector2(Rig.ANCHOR)*6.
@@ -432,7 +453,7 @@ func _preview_mouse_input(event:InputEvent)->void:
 	# The GUI event already uses the shared adjusted logical coordinates.
 	# Aim from the actual preview viewport centre, with the same eight
 	# compass headings and angular rounding as the live combat renderer.
-	var aim_origin:=image.position+Vector2(Rig.ANCHOR)*2.*image.scale-Vector2(0.,30.*image.scale.y)
+	var aim_origin:=image.position+(Vector2(HorseRig.ANCHOR)*image.scale-Vector2(0.,15.*image.scale.y) if body_type=="horse" else Vector2(Rig.ANCHOR)*2.*image.scale-Vector2(0.,30.*image.scale.y))
 	var offset:Vector2=event.position-aim_origin
 	if offset.length_squared()<9.: return
 	mouse_aim_active=true
@@ -442,8 +463,9 @@ func _preview_mouse_input(event:InputEvent)->void:
 
 func _process(dt: float) -> void:
 	if playing: flame_clock+=dt
-	var count: int=ElderlyRig.MOTIONS[clip] if body_type=="elderly" else FemaleRig.MOTIONS[clip] if body_type=="female" else (Rig.REST_CLIPS[clip] if clip in Rig.REST_CLIPS else Rig.CLIPS[clip])
-	if playing: clock=minf(clock+dt*10.,count-1.) if clip in Rig.REST_CLIPS else fposmod(clock+dt*(8. if body_type=="elderly" and clip=="Walk" else 3. if body_type=="elderly" or body_type=="female" and clip=="Idle" else 10. if count<12 else 18.),count)
+	var count: int=HorseRig.MOTIONS[clip] if body_type=="horse" else ElderlyRig.MOTIONS[clip] if body_type=="elderly" else FemaleRig.MOTIONS[clip] if body_type=="female" else (Rig.REST_CLIPS[clip] if clip in Rig.REST_CLIPS else Rig.CLIPS[clip])
+	if body_type=="horse" and playing:clock=fposmod(clock+dt*(2. if clip=="Idle" else 2.4 if clip=="Graze" else 6. if clip=="Walk" else 12.),count)
+	elif playing: clock=minf(clock+dt*10.,count-1.) if clip in Rig.REST_CLIPS else fposmod(clock+dt*(8. if body_type=="elderly" and clip=="Walk" else 3. if body_type=="elderly" or body_type=="female" and clip=="Idle" else 10. if count<12 else 18.),count)
 	if turning and not mouse_aim_active:
 		rotation_time+=dt
 		if rotation_time>=.7:
@@ -458,10 +480,16 @@ func _process(dt: float) -> void:
 	image.position=Vector2(220,221+zoom*15)-Vector2(Rig.ANCHOR)*zoom
 	scrub.max_value=count-1
 	scrub.set_value_no_signal(frame)
-	if body_type!="male":
+	if body_type=="horse":
+		# Horse atlas has native 2-world-unit pixels rather than the
+		# Wardrobe's double-density crest page. Match the same visible pitch.
+		image.scale=Vector2.ONE*zoom
+		image.position=Vector2(220,221+zoom*15)-Vector2(HorseRig.ANCHOR)*zoom
+		if horse_model.render(clip,frame,heading,flame_clock):_update_preview_image(horse_model.fine_pixels())
+	elif body_type!="male":
 		var preview=active_preview_model()
 		if preview.render(clip,frame,heading,flame_clock):
-			image.texture.update(preview.fine_pixels())
+			_update_preview_image(preview.fine_pixels())
 	elif model.render(clip,frame,heading,flame_clock):
 		var actor:=model.fine_pixels()
 		if model.j.cut and model.primary in Rig.WEAPONS:
@@ -475,6 +503,13 @@ func _process(dt: float) -> void:
 					c.a*=maxf(.24,fade) if model.split_sword_sweep and frame>=4 else fade
 					trail.set_pixel(x,y,c)
 			trail.blend_rect(actor,Rect2i(Vector2i.ZERO,actor.get_size()),Vector2i.ZERO)
-			image.texture.update(trail)
-		else: image.texture.update(actor)
+			_update_preview_image(trail)
+		else: _update_preview_image(actor)
 	frame_label.text="%s     /     %s     /     %02d of %02d" % [COMPASS[heading],clip,frame+1,count]
+
+func _update_preview_image(pixels:Image)->void:
+	if image.texture==null or image.texture.get_size()!=Vector2(pixels.get_size()):image.texture=ImageTexture.create_from_image(pixels)
+	else:image.texture.update(pixels)
+	# The horse page is native size while Wardrobe stores a 2x page.
+	# A stale TextureRect minimum size scales and clips the new texture.
+	image.size=Vector2(pixels.get_size())

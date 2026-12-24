@@ -13,6 +13,7 @@ const TEST_EXTENT:=MAP_SIZE/TEST_CAMERA_ZOOM
 var preview_model
 var female:=false
 var elderly:=false
+var horse_preview:=false
 var civilian:=false
 var attack_bindings_down:Dictionary={}
 var test_return_buttons:Array[Button]=[]
@@ -43,7 +44,8 @@ var aim_valid:=false
 func configure_preview(source,body_type:String,settings:Dictionary)->void:
 	female=body_type=="female"
 	elderly=body_type=="elderly"
-	civilian=female or elderly
+	horse_preview=body_type=="horse"
+	civilian=female or elderly or horse_preview
 	attack_bindings_down.clear()
 	preview_model=source.get_script().new()
 	preview_model.look=source.look.duplicate(true)
@@ -164,7 +166,7 @@ func _notification(what:int)->void:
 
 func _unhandled_input(event:InputEvent)->void:
 	if Bindings.pressed(event,"camp"):
-		if not elderly and attack_left<=0. and jump_left<=0.: praying=not praying
+		if not elderly and not horse_preview and attack_left<=0. and jump_left<=0.: praying=not praying
 		get_viewport().set_input_as_handled()
 	elif Bindings.matches(event,"attack") and not event.is_echo():
 		_attack_edge(event)
@@ -188,6 +190,17 @@ func _attack_phase()->float:
 
 func advance_preview(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->void:
 	if preview_model==null: return
+	if horse_preview:
+		elapsed+=dt
+		is_walking=motion!=Vector2.ZERO
+		if is_walking:facing=motion
+		elif aim_valid:facing=_aim()
+		var step:=motion*155.*dt
+		player=(player+step).clamp(Vector2(50,85),Vector2(TEST_EXTENT.x-50,TEST_EXTENT.y-28))
+		horse_phase=fposmod(horse_phase+step.length()/HorseDrive.STRIDE_DISTANCE,1.)
+		pose_clip="Run" if is_walking else "Idle"
+		queue_redraw()
+		return
 	elapsed+=dt
 	tap_left=maxf(0.,tap_left-dt)
 	if not civilian and holding_attack and attack_left<=0. and attack_hold<=0.: _begin_attack()
@@ -275,6 +288,10 @@ func _draw()->void:
 	var scale_factor:=size/TEST_EXTENT
 	draw_set_transform(Vector2.ZERO,0.,scale_factor)
 	draw_rect(Rect2(Vector2.ZERO,TEST_EXTENT),Color("686868"))
+	if horse_preview:
+		HorseArt.draw_surface_shadow(self,player,facing)
+		HorseArt.draw(self,player,HorseArt.pose(facing,is_walking,horse_phase,elapsed,preview_model.look.coat))
+		return
 	var heading:=posmod(roundi(facing.angle()*8./TAU),8)
 	if not civilian: preview_model.charged_mace=attack_alternate and Cut.charged_weapon(active_weapon)
 	var settle:=clampf(attack_left/.03,0.,1.) if pose_frame==13 else 1.
