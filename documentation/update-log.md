@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T15:35:42+01:00
+
+Keep the skeleton renderer audit Godot UID beside its renamed test entry.
+
+Affected paths: abbey4/tools/skeleton_warrior_render_test.gd.uid.
+
 ## 2026-12-24T15:35:11+01:00
 
 ## 2026-12-24T15:34:00+01:00
