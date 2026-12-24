@@ -8,6 +8,10 @@ Aligned the compiled game and Sprite Studio profiles with the final native model
 
 Affected paths: abbey4/enemy_kind.gd, enemy_studio_rig.gd, tools/bake_bestiary_previews.gd.
 
+## 2026-12-24T17:25:11+01:00
+
+Final bear silhouette refinement following peer review: rounded, wider face and ears; broad shoulder mass and thicker plantigrade limbs/paws; attached small claw tips retained in material mask. All 384 bear pose/finish/palette cells and 48 canonical shadow tiles regenerated. The boar assets and boar geometry definitions remain unchanged.
+
 ## 2026-12-24T17:25:02+01:00
 
 Created production 8-heading Giant Snake, Two-Legged Snake and Winged Snake art with actual animated editable swept-body meshes, 50 poses/400 directional frames each, low slither, chest-height rising telegraph, articulated bite, recoil, fall, grounded front legs and folded/flaring wing membranes. Generated native pigment/material/palette planes and exact compressed alpha contact masks; losslessly packed 2-texel padding and native anchors, reducing padded atlas texels by about 80%. Exact posed source triangle shadow tile streams delivered to integration, not a circle proxy. All 1,200 poses alpha registered; native projected-bounds errors below 2.41 texels; all 400 frames per species reconstructed exactly from trim across all three pages. Internally iterated anatomy, wing visibility, shading and clipping; independent critic PASS; actual arena painting imported asset audit 100/100. Registry and combat behavior belong to the separate integration work.

@@ -6,7 +6,7 @@ Rebuild from repository root with Blender 5.3 (including NumPy):
 
     blender -b --python asset_sources/woodland_beasts/bake.py
 
-The editable .blend files preserve named mesh parts, material assignments, and shape-keyed animations. Cell dimensions 80x80; anchor (40,55) never moves. Eight native directions are east, southeast, south, southwest, west, northwest, north, northeast, in gameplay order. The runtime atlas images are under abbey4/art/. Each clip offset and size is identical for both species:
+Use `-- --bear-only` after the Blender script for the independent bear rebuild. The editable .blend files preserve named mesh parts, material assignments, and shape-keyed animations. Cell dimensions 80x80; anchor (40,55) never moves. Eight native directions are east, southeast, south, southwest, west, northwest, north, northeast, in gameplay order. The runtime atlas images are under abbey4/art/. Each clip offset and size is identical for both species:
 
 - Idle 0/8, Walk 8/12 (staggered grounded forward/back footfalls).
 - Strike 20/12. Index 6 of Strike (normalized phase 0.5) gives maximum forward reach; lowering/gathering windup and opened jaw/gore lead into the attack. Final frame has neutral rest geometry.

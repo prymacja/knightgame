@@ -79,24 +79,24 @@ def rig(kind,clip,i):
     def P(x,y,z): return V((x,y+shift,z+b))
     if bear:
         # Long low-loaded chest and compact rump; plantigrade feet with heel.
-        E('Barrel',P(0,-2,15),(8.2,12.4,8.0),'bear',10,20,.037)
-        E('Broad rump',P(0,-10,14.4),(7.5,7.8,7.5),'bear',9,16,.036)
-        E('Shoulder ridge',P(0,7,16.9-lean*.55),(8.9,8.0,8.6),'ruff',10,20,.045)
-        E('Chest',P(0,8,13-lean*.45),(7.7,6.4,6.8),'bear',8,16,.028)
-        E('Neck',P(0,13.2+reach*.46,19.1-lean),(5.9,6.6,5.6),'ruff',8,16,.040)
+        E('Barrel',P(0,-2,16.0),(8.5,12.4,7.6),'bear',10,20,.037)
+        E('Broad rump',P(0,-10,15.2),(7.7,7.8,7.3),'bear',9,16,.036)
+        E('Shoulder ridge',P(0,7,17.1-lean*.55),(9.7,8.2,9.3),'ruff',10,20,.045)
+        E('Chest',P(0,8,13.8-lean*.45),(8.0,6.4,6.5),'bear',8,16,.028)
+        E('Neck',P(0,13.2+reach*.46,19.4-lean),(6.5,6.0,6.2),'ruff',8,16,.040)
         head=P(0,18+reach,20.0-lean)
-        E('Head',head,(5.3,5.0,4.8),'bear_face',8,16,.025)
-        E('Muzzle',head+V((0,3.9,-1.4)),(3.6,3.0,2.55),'bear_muzzle')
-        E('Nose',head+V((0,6.25,-.85)),(2.25,1.02,1.3),'nose')
-        E('Lower jaw',head+V((0,4.1,-2.65-2.65*bite)),(2.8,3,1.2),'bear_muzzle')
-        E('Mouth',head+V((0,4.8,-2.65-1.10*bite)),(2.85,2.05,.53+1.55*bite),'jaw')
+        E('Head',head,(6.3,5.35,5.6),'bear_face',8,16,.025)
+        E('Muzzle',head+V((0,4.0,-1.4)),(4.15,3.05,2.95),'bear_muzzle')
+        E('Nose',head+V((0,6.45,-.76)),(2.6,1.0,1.48),'nose')
+        E('Lower jaw',head+V((0,4.15,-3.0-2.4*bite)),(3.35,3.0,1.4),'bear_muzzle')
+        E('Mouth',head+V((0,4.9,-3.0-1.1*bite)),(3.15,2.15,.54+1.55*bite),'jaw')
         E('Tail',P(0,-17.5,14),(1.6,1.9,1.7),'bear')
         for s in (-1,1):
-            E('Ear '+str(s),head+V((s*4.05,-1.2,4.15)),(1.90,1.45,2.05),'bear_face')
-            E('Ear cup '+str(s),head+V((s*4.05,-.10,4.55)),(1.15,.57,1.17),'ear')
-            E('Small eye '+str(s),head+V((s*3.65,3.05,.7)),(.76,.72,.69),'eye',5,9)
+            E('Ear '+str(s),head+V((s*4.8,-.9,4.95)),(2.65,1.85,2.75),'bear_face')
+            E('Ear cup '+str(s),head+V((s*4.8,.60,5.30)),(1.6,.65,1.60),'ear')
+            E('Small eye '+str(s),head+V((s*4.3,3.45,.75)),(.85,.76,.72),'eye',5,9)
             # Muzzle and forehead remain broad, not a dog-like long head.
-            E('Brow '+str(s),head+V((s*3.5,2.45,1.6)),(1.35,1.4,.75),'bear_face',5,10)
+            E('Brow '+str(s),head+V((s*4.15,2.85,1.75)),(1.60,1.4,.9),'bear_face',5,10)
     else:
         # Boar high, bristly shoulder wedges down into narrower hindquarters.
         E('Flank',P(0,-1,10.8),(6.7,12.5,7.3),'boar',9,18,.035)
@@ -132,7 +132,7 @@ def rig(kind,clip,i):
     for fore in (False,True):
         for s in (-1,1):
             key=('Fore' if fore else 'Hind')+str(s)
-            x=(5.4 if bear else 4.3)*s
+            x=(6.1 if bear else 4.3)*s
             y=(9.0 if fore else -10.) if bear else (7.2 if fore else -9.0)
             zh=(16 if fore else 14.5) if bear else (12.2 if fore else 10.1)
             phase=(t+(0 if s==1 else .5)+(.25 if fore else 0))%1.
@@ -152,17 +152,17 @@ def rig(kind,clip,i):
             foot=V((x,y+dy+shift,(1.05 if bear else .86)+dz))
             knee=(hip+foot)*.5+V((s*.25,1.8 if not fore else -1.05,1.0))
             hock=knee*.3+foot*.7+V((0,-.7 if not fore else .35,.2))
-            thick=(3.25 if bear else 2.45) if fore else (3.4 if bear else 2.7)
+            thick=(4.0 if bear else 2.45) if fore else (3.75 if bear else 2.7)
             E(key+' joint',hip,(thick,thick*1.1,thick*1.35),'bear_leg' if bear else 'boar_leg')
             mat='bear_leg' if bear else 'boar_leg'
             T(key+' upper',hip,knee,thick*.92,thick*.71,mat)
             E(key+' knee',knee,(thick*.72,thick*.78,thick*.76),mat,6,10)
-            T(key+' lower',knee,hock,thick*.78,thick*(.66 if bear else .48),mat)
-            T(key+' ankle',hock,foot,thick*(.66 if bear else .48),thick*(.65 if bear else .49),mat)
+            T(key+' lower',knee,hock,thick*(.80 if bear else .78),thick*(.76 if bear else .48),mat)
+            T(key+' ankle',hock,foot,thick*(.76 if bear else .48),thick*(.69 if bear else .49),mat)
             if bear:
-                E(key+' wide paw',foot+V((0,.65,.10)),(2.45,3.05,1.18),mat,6,12)
+                E(key+' wide paw',foot+V((0,.65,.10)),(3.0,3.45,1.26),mat,6,12)
                 for k in (-1,0,1):
-                    T(key+' nail '+str(k),foot+V((k*.91,2.45,.12)),foot+V((k*.95,3.35,-.3)),.33,.06,'claw',6)
+                    T(key+' nail '+str(k),foot+V((k*1.2,3.25,.25)),foot+V((k*1.22,4.55,-.25)),.46,.12,'claw',6)
             else:
                 for k in (-1,1):
                     E(key+' cloven '+str(k),foot+V((k*.57,.30,0)),(.64,1.15,.88),'hoof',6,10)
@@ -318,7 +318,9 @@ def make_blend(allposes,kind):
 
 
 def main():
-    for kind in ('bear','boar'):
+    import sys
+    species=('bear',) if '--bear-only' in sys.argv else ('bear','boar')
+    for kind in species:
         allposes=[(clip,i,rig(kind,clip,i)) for clip,count in CLIPS.items() for i in range(count)]
         make_blend(allposes,kind)
         count=len(allposes)*8; cols=16;rows=math.ceil(count/cols)
