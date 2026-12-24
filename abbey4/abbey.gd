@@ -518,11 +518,13 @@ func _configure_enemy(d:Devil,sprite:String,bandit_seed:Variant=null,bandit_dept
 	d.cooldown=.9 if d.dragon or d.cantor else (.5 if not d.creature.is_empty() else 0.)
 	if d.creature=="bandit":
 		Bandits.setup(d,randi() if bandit_seed==null else int(bandit_seed),bandit_depth)
+	# Prewarm the radius of every configured species, including legacy
+	# enemies and debug spawns on a previously cleared floor. The static
+	# arena still creates its two common radii; expeditions need only the
+	# grids belonging to actual live actors.
+	var radius:=int(d.radius)
+	if painting!=null and not grids.has(radius): grids[radius]=_navigation_grid(radius)
 	if not profile.is_empty():
-		# Prewarm only new species actually present in this floor/arena.
-		# Mid-strike pathfinding and rendering do not pay these setup costs.
-		var radius:=int(d.radius)
-		if grids.has(13) and not grids.has(radius): grids[radius]=_navigation_grid(radius)
 		var path:="res://art/%s_turn"%d.creature
 		if painting!=null and ResourceLoader.exists(path+".png") and ResourceLoader.exists(path+"_spec.png") and ResourceLoader.exists(path+".tres"):
 			painting._creature_sheet(d.creature)

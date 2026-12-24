@@ -43,7 +43,12 @@ var prop_hit_swings:Dictionary={}
 const TORCH_FLAME = TorchFlame.ATLAS
 const WALL_TORCH = preload("res://art/wall_torch.png")
 const CANDLES := [preload("res://art/candle_0.png"), preload("res://art/candle_1.png"), preload("res://art/candle_2.png")]
-var exit_path := PackedVector2Array()
+# The route is debug-only. Preserve direct callers' path API without
+# calculating a player grid during every disabled-overlay floor entry.
+var exit_path := PackedVector2Array():
+	get:
+		if exit_path_dirty and not plan.is_empty(): _sync_exit_path()
+		return exit_path
 var exit_path_dirty:=false
 # Transient presentation state only. It never writes to the run/save.
 var camp_zoom_active:=false
@@ -148,7 +153,8 @@ func _ready() -> void:
 		if box.grow(11.).has_point(player):
 			player=_resolve_player(player)
 			break
-	_sync_exit_path()
+	exit_path_dirty=true
+	if settings.show_exit_path: _sync_exit_path()
 	_sync_prop_shadows()
 	_sync_fixtures()
 	_bind_roof_fissures()
@@ -319,6 +325,13 @@ static func exposed_runs(box: Rect2, solids: Array) -> Array[Vector2]:
 		runs = remaining
 	return runs
 
+func _build_routes() -> void:
+	# _spawn configures each surviving enemy and builds its radius once.
+	# Followers independently use the shared radius-13 routing grid.
+	# A cleared, unaccompanied floor needs no navigation grids.
+	if follower_party!=null and not follower_party.actors.is_empty() and not grids.has(13):
+		grids[13]=_navigation_grid(13)
+
 # Abbey's full solver is still authoritative at every potentially
 # blocked sample. Cells outside all expanded obstacle bounds cannot
 # move at all, so skip the expensive solver on open dungeon ground.
@@ -397,10 +410,11 @@ func player_grid() -> AStarGrid2D:
 func _sync_exit_path() -> void:
 	exit_path_dirty=false
 	var route := player_grid()
-	exit_path = route.get_point_path(_cell(plan.entry, route), _cell(plan.exit, route))
-	if not exit_path.is_empty():
-		exit_path.insert(0,plan.entry)
-		exit_path.append(plan.exit)
+	var path:=route.get_point_path(_cell(plan.entry, route), _cell(plan.exit, route))
+	if not path.is_empty():
+		path.insert(0,plan.entry)
+		path.append(plan.exit)
+	exit_path=path
 
 func lamp_fill_seconds()->float:
 	var cycle:=float(expedition.run.get("cycle_seconds",inventory.CALENDAR_DAY_SECONDS))

@@ -229,9 +229,9 @@ func run()->void:
 		check(not camp_positions.any(func(p):return p.distance_to(member.camp_position)<20.),"Camp follower spacing avoids overlap")
 		camp_positions.append(member.camp_position)
 	for entry in party.render_entries():
-		check(entry.camp,"Standing camp uses dedicated display pose")
+		check(entry.camp,"Seated camp uses dedicated display pose")
 		if entry.rig is Rig:
-			check(entry.rig.j.clip=="Idle" and entry.rig.look.right_arm=="" and entry.rig.look.left_arm=="","Male follower stands unarmed around camp")
+			check(entry.rig.j.clip=="Sit" and entry.rig.look.right_arm=="" and entry.rig.look.left_arm=="","Male follower sits unarmed around camp")
 	check(a.rig.look.right_arm=="sword","Camp preserves equipped follower gear")
 	if not out.is_empty():
 		g.light_camp()

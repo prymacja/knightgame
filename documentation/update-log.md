@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T16:27:55+01:00
+
+Avoided eager navigation grid construction for absent expedition enemies and disabled debug exit routes, while prewarming the exact radius of each live spawned enemy, preserving follower navigation and all previous collision/prop/save semantics. Repeated warm seed-42 entry medians on the Windows development PC: floor 1 396.35 to 59.25 ms; floor 5 206.26 to 100.40 ms. Deep/boss floors still require their existing radii, with no speedup claimed. Focused floor persistence performance 49/49 (including actual legacy migration and cleared-floor/admin/follower cases), existing floor loading and seven-family prop-runtime zero failures, boss 27/27, irregular generation 693/693, store 13/13, follower party 50/50 after correcting the verified stale standing-versus-seated test expectation. The current synchronous atomic compact save remains authoritative; documented measured options for future redesign without implementing them.
+
+Affected paths: abbey4/abbey.gd, abbey4/expedition/floor.gd, abbey4/tools/floor_persistence_performance_test.gd, abbey4/tools/follower_party_test.gd, documentation/playable-demo.md, documentation/floor-performance.md.
+
 ## 2026-12-24T16:25:57+01:00
 
 Optimized noncombat world CPU work without changing behavior or native pixels: fixed road sample offsets, hoisted exact day/night grade and terrain loop invariants, conservative distant settlement pair and throwable mask rejection. Same-process alternating baseline A/B showed 44% road-query, 56% native field-camp ground, 44–64% wilderness ground, 30% resident AI and 58% dense puddle-query reductions, with full outputs identical. Actual Surface Travel, Wilderness 100/100, Settlement 28/28, Horse 70/70, Throwables 34/34 passed. Authored world geometry caching/preloading remains a proposal, not implemented. See documentation/world-cpu-audit.md for timing, scope and limitations.
@@ -31,7 +37,6 @@ Affected paths: abbey4/wardrobe.gd, painting.gd, settlement_population.gd, surfa
 Optimized player sword/straight-thrust native contact queries with conservative occupied bounds and packed mask bytes; retained physical pixel centers, body/tip and inner precedence, torch nearest-rank and point, and unchanged head-sweep logic. Exact paired 513/513 audit of 1,050 contacts measured legacy p50 11.344 ms versus optimized 0.880 ms; actual 12-target sword trace+damage median improved 16.110 to 10.670 ms. Existing follower and shared wardrobe caches remain bounded and intact. Actual current follower baseline: warm contact 0.845ms median; synchronized eight-knight actual floor attack p95 19.40ms under shared CPU load.
 
 Affected paths: abbey4/painting.gd, abbey4/tools/player_trace_profile_test.gd, documentation/combat.md.
-
 ## 2026-12-24T16:12:17+01:00
 
 Registered fatigue, modular skeleton expedition and throwable graphical regressions, bringing automatic discovery to 164 scripts (157 headless-capable, 7 graphical-only; 40 graphical registrations). Audited the final integrated application: throwable 38/38 and fatigue 373/373 on actual Intel Compatibility, enemy tier 131/131, skeleton expedition 70/70, camp 94/94. Combined throw and fatigue clip cache keys are distinct; new tier skeleton and canine gear initialization retained together.
