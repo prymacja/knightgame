@@ -1183,12 +1183,15 @@ func head() -> void:
 func garment_id()->String:
 	return GarmentArt.resolved_habit(str(look.garment),look.get("habit_color","brown"))
 
+func cross_visible()->bool:
+	# All exposed base layers accept jewelry. Armor and the surcoat retain
+	# their existing occlusion. The cassock's built-in cross is replaced,
+	# not overpainted twice, when a separate accessory is visible.
+	return not str(look.get("cross_pendant","")).is_empty() and visible_chest()=="" and not look.surcoat and not has_coif() and not has_cap() and top_head() not in ["helmet","reinforced_helm","nasal"] and j.fore.y>=-.3
+
 func draw_cross_pendant()->void:
-	var cross:=str(look.get("cross_pendant",""))
-	# No second decoration over cassock/habit, no outer layer or armor.
-	if cross.is_empty() or visible_chest()!="" or look.surcoat or GarmentArt.special(garment_id()):return
-	if has_coif() or has_cap() or top_head() in ["helmet","reinforced_helm","nasal"]:return
-	if j.fore.y<-.3:return
+	if not cross_visible():return
+	var cross:=str(look.cross_pendant)
 	part("worn cross "+cross,func():JewelryArt.draw_cross(sheet,surface,origin,j,cross))
 
 func garment_limb(a:Vector2,b:Vector2,far:bool,plate:bool,lower:bool)->void:
@@ -2813,7 +2816,7 @@ func rest_dress(joints:Dictionary)->void:
 	part("rest neck",func():stroke(j.torso,j.neck,"s",4),skin,true)
 	if look.tunic:
 		if GarmentArt.special(garment_id()):
-			part("rest garment "+garment_id(),func():GarmentArt.body(sheet,surface,origin,j,garment_id()))
+			part("rest garment "+garment_id()+str(garment_id()=="cassock" and cross_visible()),func():GarmentArt.body(sheet,surface,origin,j,garment_id(),false,not cross_visible()))
 		else: part("rest tunic",func():coat("tunic"),look.cloth,true)
 	if has_padding(): part("rest quilt"+str(has_mail()),func():coat("gambeson"),look.padding,true)
 	if has_mail(): part("rest mail"+str(plate),func():coat("mail"))
@@ -2962,7 +2965,7 @@ func dress(joints: Dictionary) -> void:
 	# and the exposed skirt/hem naturally remains below a shorter cuirass.
 	if look.tunic:
 		if GarmentArt.special(garment_id()):
-			part("garment body "+garment_id(),func():GarmentArt.body(sheet,surface,origin,j,garment_id()))
+			part("garment body "+garment_id()+str(garment_id()=="cassock" and cross_visible()),func():GarmentArt.body(sheet,surface,origin,j,garment_id(),false,not cross_visible()))
 		else: part("tunic"+("#ride"+str(mounted_heading) if mounted_heading>=0 else ""),func():coat("tunic"),look.cloth,true)
 	if has_padding():
 		part("quilt stack "+str(has_mail())+("#ride"+str(mounted_heading) if mounted_heading>=0 else ""),func():coat("gambeson"),look.padding,true)

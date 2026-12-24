@@ -300,8 +300,30 @@ func run()->void:
 						var allowed_hidden:bool=clip in ["Guard","Pray","Jab","AtEase"]
 						check(silhouette and metal_response and (changed==0 if rear else changed>0 or allowed_hidden),"%s %s %d %d %s native cross depth and material"%[garment,clip,heading,frame,metal])
 						if heading==2 and clip=="Idle":metal_digests[metal]=digest(rig.pixels)
+	# All exposed base clothing receives the equipped pendant; religious
+	# embroidery is still present, but a personal cassock cross replaces
+	# rather than duplicates the built-in decoration.
+	for garment in ["tattered_robes","habit_black","habit_brown","habit_white","cassock","bishop_vestments"]:
+		for heading in range(8):
+			gear.body.under=garment
+			gear.body.right_arm=""
+			rig.equip(gear.body,[])
+			rig.render("Idle",0,heading)
+			var baseline:Image=rig.pixels.duplicate()
+			rig.equip(gear.body,["cross_silver"])
+			rig.render("Idle",0,heading)
+			var altered:=0
+			var metallic:=0
+			var bounds:=rig.pixels.get_used_rect().merge(baseline.get_used_rect())
+			for y in range(bounds.position.y,bounds.end.y):
+				for x in range(bounds.position.x,bounds.end.x):
+					if rig.pixels.get_pixel(x,y)!=baseline.get_pixel(x,y):
+						altered+=1
+						if rig.relief.get_pixel(x,y).r>.12:metallic+=1
+			var rear:bool=Vector2.from_angle(heading*TAU/8.).y<-.3
+			check(rig.pixels.get_used_rect()==baseline.get_used_rect() and (altered==0 if rear else metallic>0),"Exposed base %s shows equipped cross in heading %d"%[garment,heading])
 	check(metal_digests.values().size()==3 and metal_digests.silver!=metal_digests.gold and metal_digests.bronze!=metal_digests.gold and metal_digests.bronze!=metal_digests.silver,"Distinct visible world cross pigments")
-	for worn in [{"padding":"gambeson"},{"mail_layer":"mail"},{"chest":"chestplate"},{"head":"helmet"},{"hood":"cap"},{"coif_layer":"coif"},{"outer":"surcoat"},{"under":"cassock"}]:
+	for worn in [{"padding":"gambeson"},{"mail_layer":"mail"},{"chest":"chestplate"},{"head":"helmet"},{"hood":"cap"},{"coif_layer":"coif"},{"outer":"surcoat"}]:
 		for slot in gear.body:gear.body[slot]=""
 		gear.body.under="tunic"
 		for slot in worn:gear.body[slot]=worn[slot]
@@ -353,5 +375,13 @@ func run()->void:
 		await frames()
 		check(game.painting.knight.look.get("cross_pendant","")=="gold" and digest(game.painting.knight.pixels)==stage_hash.gold,"Actual multi-cross dungeon render matches highest value gold")
 		check(stage_hash.bronze!=stage_hash.silver and stage_hash.silver!=stage_hash.gold,"Actual dungeon raster distinguishes metals")
+		for garment in ["tattered_robes","habit_black","bishop_vestments","cassock"]:
+			game.inventory.body.under=garment
+			game.inventory.accessories.assign(["lantern","cross_silver"])
+			game._process(0.)
+			game.painting.queue_redraw()
+			await frames()
+			check(game.painting.knight.cross_visible(),"Actual visible base garment pendant "+garment)
+			await capture("knightgame-cross-silver-"+garment+"-dungeon")
 	print("Jewelry audit: ",checks," checks, failures ",failures)
 	quit(failures)

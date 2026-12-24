@@ -76,7 +76,7 @@ static func width_at(id:String,row:int,profile:bool)->int:
 	if profile and w>2: w-=1
 	return w
 
-static func body(ink:Image,mat:Image,o:Vector2i,j:Dictionary,id:String,hem_only:=false)->void:
+static func body(ink:Image,mat:Image,o:Vector2i,j:Dictionary,id:String,hem_only:=false,builtin_cross:=true)->void:
 	var torso:Vector2=j.torso
 	var fore:Vector2=j.fore
 	var profile:=absf(fore.x)>.95
@@ -166,7 +166,7 @@ static func body(ink:Image,mat:Image,o:Vector2i,j:Dictionary,id:String,hem_only:
 			line(ink,mat,o,knot,knot+Vector2(-1,4),ROPE)
 			dot(ink,mat,o,knot+Vector2(1,3),ROPE)
 			dot(ink,mat,o,knot+Vector2(1,5),ROPE)
-	elif id=="cassock" and fore.y>-.35:
+	elif id=="cassock" and fore.y>-.35 and builtin_cross:
 		var base:=torso.round()
 		if profile:
 			# Only the forward edge of the pendant is visible in profile.

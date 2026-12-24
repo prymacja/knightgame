@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T15:20:41+01:00
+
+Allow the equipped highest-value cross pendant to show over exposed base clothing including habits, tattered robes and bishop vestments; a personal cross replaces the cassock decoration while avoiding duplicate drawing. Preserve armor, rear-facing and head-cover suppression. Jewelry audit passed 1832 headless and 1850 real Compatibility checks with dungeon captures.
+
+Affected paths: abbey4/garment_art.gd, abbey4/wardrobe.gd, abbey4/tools/jewelry_test.gd, documentation/jewelry.md, documentation/update-log.md.
+
 ## 2026-12-24T15:19:50+01:00
 
 Cynocephalus now has a distinct dark-brown male-derived anatomy. Two extra native leg texels accompany the existing taller head to produce an exact five-texel standing height increase at the same ground anchor. All eight headings, modular clothing, armor, resting and attack geometry retain the native pixel/material grid and attack contact masks. Dedicated Windows Godot height audit: 10/10 checks.
