@@ -40,6 +40,7 @@ func stamp_image(rig)->Image:
 	var art:=Image.create_empty(288,324,false,Image.FORMAT_RGBA8)
 	for at in rig.stamps:
 		var pixels:PackedColorArray=rig.stamps[at]
+		check(pixels[0]==pixels[1] and pixels[0]==pixels[2] and pixels[0]==pixels[3],"Crest must not subdivide a native texel")
 		for i in 4:
 			art.set_pixelv(at*2+Vector2i(i%2,i/2),pixels[i])
 	if rig.mirror: art.flip_x()

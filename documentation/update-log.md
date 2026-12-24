@@ -8,6 +8,12 @@ Parked horses now keep a raised-head standing pose for three seconds after dismo
 
 Affected paths: abbey4/expedition/wilderness_floor.gd, abbey4/tools/horse_test.gd, abbey4/tools/test_inventory.json, documentation/horse.md, documentation/update-log.md.
 
+## 2026-12-24T15:24:22+01:00
+
+Restore one native pigment per world texel on shield and surcoat crests, with native 9x13 and 9x9 source reductions and no separate world zoom-shader overlay. Creator and separately authored inventory artwork retain their own target dimensions. Native heraldry projection 80 assembled poses, 495 catalog plates, and 320 divided-garment pose pairs passed without failures.
+
+Affected paths: abbey4/heraldry.gd, abbey4/wardrobe.gd, abbey4/painting.gd, abbey4/tools/heraldry_pixel_test.gd, abbey4/tools/heraldry_projection_test.gd, abbey4/tools/hud_vitals_test.gd, documentation/asset-pipeline.md, documentation/update-log.md.
+
 ## 2026-12-24T15:24:08+01:00
 
 Repaired two stale or intermittent prior graphical QA fixtures without changing gameplay: the outdoor shadow comparison now toggles the actual production CanvasGroup and checks the real sunlight-scaled opacity; camp entry finds a reachable visible foot position and permits a bounded software-rendered transition. Actual Windows Compatibility renderer passed all 116 wilderness checks and 39 camp cauldron checks; 31 headless cauldron checks passed. Registered imported Cynocephalus regression UID.

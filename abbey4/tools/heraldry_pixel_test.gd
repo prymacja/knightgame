@@ -59,7 +59,7 @@ func run()->void:
 		sheet.blend_rect(art,bounds,Vector2i(i%6,i/6)*128)
 		if i<4:
 			var id:=Arms.register(data)
-			check(not id.is_empty() and Arms.design(id).shield.get_size()==Vector2i(18,26),"Registration failed")
+			check(not id.is_empty() and Arms.design(id).shield.get_size()==Vector2i(9,13),"Registration failed")
 			check(Arms.register({"project":data.project,"png":data.png})!="","Legacy PNG registration failed")
 	sheet.save_png(OS.get_temp_dir().path_join("heraldry-pixel-preview.png"))
 	print("Native plates checked: ",total," (",catalog.patterns.size()," patterns, ",catalog.charges.size()," charges). Failures: ",failures)

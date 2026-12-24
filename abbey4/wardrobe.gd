@@ -167,29 +167,20 @@ var trail_front_shield:=false
 func fine_pixels() -> Image:
 	var result:=pixels.duplicate() as Image
 	result.resize(288,324,Image.INTERPOLATE_NEAREST)
-	result.blit_rect_mask(detail,detail,detail.get_used_rect(),detail.get_used_rect().position)
 	return result
 
-# Source coordinates are evaluated per half texel, not per base texel.
-# Rounding a base row first and then reading a pair replays A,B,A,B when
-# the projected shield is taller than the reduced crest: the extra A was
-# the detached crossbar visible beneath narrow horizontal charges.
-func _quartet(at:Vector2i,badge:Image,u:Vector2,v:Vector2,light:float,base:Color) -> void:
-	var samples:=PackedColorArray()
-	var average:=Color(0,0,0,0)
+# Sample the centre of one native world texel. Keep a repeated diagnostic
+# stamp for existing occlusion and material audits, never sub-texel detail.
+func _native_crest(at:Vector2i,badge:Image,u:float,v:float,light:float,base:Color) -> void:
 	var width:=badge.get_width()
-	var height:=badge.get_height()
-	for i in 4:
-		var col:=clampi(floori(u[i%2]),0,width-1)
-		var row:=clampi(floori(v[i/2]),0,height-1)
-		var c:=badge.get_pixel(width-1-col if mirror else col,row)
-		if c.a==0.: c=base
-		c=(c*light).clamp()
-		c.a=1.
-		samples.append(c)
-		average+=c*.25
-	stamps[at]=samples
-	sheet.set_pixelv(at,average)
+	var col:=clampi(floori(u),0,width-1)
+	var row:=clampi(floori(v),0,badge.get_height()-1)
+	var c:=badge.get_pixel(width-1-col if mirror else col,row)
+	if c.a==0.: c=base
+	c=(c*light).clamp()
+	c.a=1.
+	stamps[at]=PackedColorArray([c,c,c,c])
+	sheet.set_pixelv(at,c)
 
 var sheets := {}
 # Shared, transparent part atlas pages. Local banks are aliases, never owners.
@@ -1055,14 +1046,9 @@ func coat(kind: String) -> void:
 				var panel_radius:=4.5 if absf(j.fore.x)>.95 else 5.5
 				var angle:=asin(clampf(float(x)/panel_radius,-.999,.999))-turn
 				if absf(angle)<=PI/3.:
-					# Each half texel gets its own curved torso coordinate.
-					# Keep the existing silhouette/occlusion gate on the
-					# parent native pixel, but never replay a source pair.
-					var left_angle:=asin(clampf((float(x)-.25)/panel_radius,-.999,.999))-turn
-					var right_angle:=asin(clampf((float(x)+.25)/panel_radius,-.999,.999))-turn
-					var u:=Vector2(.5+sin(left_angle)*.511111,.5+sin(right_angle)*.511111)*badge.get_width()
-					var v:=Vector2(y-first_row+.25,y-first_row+.75)*badge.get_height()/float(9-first_row)
-					_quartet(origin+Vector2i(p.round()),badge,u,v,.24+colors[code].v*1.22,cloth_dye)
+					var u:float=(.5+sin(angle)*.511111)*badge.get_width()
+					var v:float=(y-first_row+.5)*badge.get_height()/float(9-first_row)
+					_native_crest(origin+Vector2i(p.round()),badge,u,v,.24+colors[code].v*1.22,cloth_dye)
 	dye=base
 
 # Anatomically attached field colors across the whole garment. For a vertical
@@ -2403,12 +2389,10 @@ func paint_shield(p:Vector2,item:String,far:bool) -> void:
 			if far: light*=.81
 			pixel(q,"v" if x<0 and y<10 else ("u" if y<12 else "d"))
 			if badge:
-				# Use the full inset's fixed UV origin even as the heater
-				# tapers. Map the independent half-texel centers before
-				# rounding, so every source axis advances monotonically.
-				var u:=Vector2(x+width-1+.25,x+width-1+.75)*badge.get_width()/float(2*width-1)
-				var v:=Vector2(y-1+.25,y-1+.75)*badge.get_height()/float(SHIELD.size()-2)
-				_quartet(origin+Vector2i(q),badge,u,v,light,Heraldry.design(look.crest).dye)
+				# Sample the full inset at monotonically advancing native texel centres.
+				var u:float=(x+width-1+.5)*badge.get_width()/float(2*width-1)
+				var v:float=(y-1+.5)*badge.get_height()/float(SHIELD.size()-2)
+				_native_crest(origin+Vector2i(q),badge,u,v,light,Heraldry.design(look.crest).dye)
 		if bevel: pixel(row+Vector2(half+1,0),"s" if y<12 else "n")
 		# Separate the near steel lip from the similarly bright cuirass.
 		if j.clip!="AtEase" and (east_left_lip or right_lip or ((j.fore.x<-.6 or (mirror and turned)) and j.fore.y>.3)) and y>0 and y<18:

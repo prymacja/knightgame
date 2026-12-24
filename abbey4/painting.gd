@@ -1487,12 +1487,6 @@ func _turn(tex: Texture2D, p: Vector2, facing: Vector2, clip: String, phase: flo
 			bits.create_from_image_alpha(model.pixels,.42)
 			giant.sheets[model.art]=bits
 		var cell:=Rect2(Vector2.ZERO,model.art.get_size())
-		if model==knight:
-			game.zoom.set_shader_parameter("crest_visible",not model.visible_stamps.is_empty())
-			if not model.visible_stamps.is_empty():
-				game.zoom.set_shader_parameter("crest_detail",model.detail_texture)
-				game.zoom.set_shader_parameter("crest_surface",game.surface_buffer.get_texture())
-				game.zoom.set_shader_parameter("crest_top",(p.snapped(Vector2(2,2))+position)*.5-Vector2(model.ANCHOR))
 		if model==knight and clip.trim_prefix("Air") in ATTACK_CLIPS:
 			# Align the visible ribbon to the same native grid as the weapon.
 			# Jab uses exact facing; other strikes retain the authored heading.
