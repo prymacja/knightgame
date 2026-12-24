@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-24T16:38:06+01:00
+
+Registered four new performance regressions and the real graphical UI audit (168 discovered, 161 headless-capable, 7 graphical-only; 41 graphical registrations). Integrated 513 contact, 18 native cache, 49 floor, 25 UI and 50 follower checks passed; actual Intel UI and surface-party 25/25 each. Added consolidated performance measurements, scope limitations and larger architecture proposals awaiting owner approval.
+
+Affected paths: abbey4/tools/test_inventory.json, world_cpu_probe.gd.uid; documentation/README.md, testing.md, performance-gauntlet.md.
+
 ## 2026-12-24T16:27:55+01:00
 
 Avoided eager navigation grid construction for absent expedition enemies and disabled debug exit routes, while prewarming the exact radius of each live spawned enemy, preserving follower navigation and all previous collision/prop/save semantics. Repeated warm seed-42 entry medians on the Windows development PC: floor 1 396.35 to 59.25 ms; floor 5 206.26 to 100.40 ms. Deep/boss floors still require their existing radii, with no speedup claimed. Focused floor persistence performance 49/49 (including actual legacy migration and cleared-floor/admin/follower cases), existing floor loading and seven-family prop-runtime zero failures, boss 27/27, irregular generation 693/693, store 13/13, follower party 50/50 after correcting the verified stale standing-versus-seated test expectation. The current synchronous atomic compact save remains authoritative; documented measured options for future redesign without implementing them.

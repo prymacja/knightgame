@@ -22,6 +22,7 @@ Use the guide for the system you are working on. Each guide records the current 
 - [Camp cauldron](cauldron-camp.md)
 - [Cynocephalus Sprite Studio](cynocephalus-studio.md)
 - [Overnight implementation audit](overnight-gauntlet.md)
+- [Performance and debugging gauntlet](performance-gauntlet.md)
 - [Verification and test inventory](testing.md)
 - [Update log](update-log.md)
 

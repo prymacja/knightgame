@@ -296,6 +296,11 @@
       "args": [], "expected": ["Throwable audit 38 checks, 0 failures"], "timeout_seconds": 300
     },
     {
+      "script": "ui_performance_test.gd", "gpu_only": false,
+      "reason": "Real Game Flow Equipment cell retention, exact hover metadata and hit geometry, spawner, shop, Studio and camp entry paths.",
+      "args": ["--preview"], "expected": ["UI performance audit: 25 checks; 0 failures"], "timeout_seconds": 300
+    },
+    {
       "script": "skeleton_warrior_render_test.gd", "gpu_only": true,
       "reason": "Actual rendered skeleton animation states, alpha, atlas and lit material pixels.",
       "args": ["--preview"], "expected": ["Skeleton warrior GPU render checks 280; failures 0"], "timeout_seconds": 300
