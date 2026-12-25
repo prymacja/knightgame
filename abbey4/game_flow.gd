@@ -16,6 +16,7 @@ var destination := ""
 var shared_weather: SubViewport
 
 func _ready() -> void:
+	add_child(preload("res://soundscape.gd").new())
 	tuning.resume_requested.connect(_resume)
 	tuning.launch_requested.connect(_queue_launch)
 	tuning.navigate.connect(_queue_teleport)

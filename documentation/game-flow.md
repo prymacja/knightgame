@@ -150,3 +150,7 @@ All nine town merchants use the same pointed modal over the existing Town stage,
 | General Goods | Ceramic bowl, books and scrolls, crozier and beekeeper's hat |
 
 The category registry covers every currently registered item once, excludes gold and retired/locked/state-alias entries, preserves every existing gear/provision price, and prices previously unpriced material stacks by their ordinary utility and gem rarity. All repeatable stacks respect the existing maximum; unique gear retains its original ownership, dye, condition and equip semantics. See `tools/town_shop_catalog_test.gd` for direct entry, saved purchases, repair, stack cap, checkpoint rollback, distant Navigation and stubs.
+
+### Blend original woodland, settlement, fire and vault ambience
+
+Game Flow owns the audio players. The campaign solar clock blends birds and nocturnal wind. Market voices follow daylight, campfires respond to proximity, and underground rooms blend drips with a low water wash. The launcher and arena transition was captured through the Godot master bus.

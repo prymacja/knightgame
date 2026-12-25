@@ -2,6 +2,10 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-26T00:15:36+01:00 — Blend original woodland, settlement, fire and vault ambience
+
+Abbey4 audio, soundscape.gd, game_flow.gd  and documentation/game-flow.md. Game Flow owns the audio players. The campaign solar clock blends birds and nocturnal wind. Market voices follow daylight, campfires respond to proximity, and underground rooms blend drips with a low water wash. The launcher and arena transition was captured through the Godot master bus.
+
 ## 2026-12-25T22:09:44+01:00 — Editable medieval civic-building Blender source kit
 
 Six original human-scale parish church, guild/market hall, gatehouse, wayside chapel, smithy and infirmary building collections with weathered procedural materials, separate orthographic QA fixtures, exact dimension manifest and historical design sources. Geometry/pivot/material/open-passage checks pass; no game integration or sprite bake.
