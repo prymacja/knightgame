@@ -102,6 +102,11 @@
       ]
     },
     {
+      "script": "leper_village_test.gd", "gpu_only": false,
+      "reason": "Real Village D identity, guaranteed 20 varied lepers, slow Approach action, obstacle routing, five 20-member convergence runs, save/Navigation, party isolation, and actual entry/pursuit screenshots.",
+      "args": [], "expected": ["Village D leper approach audit: 19 checks, 0 failures"], "timeout_seconds": 300
+    },
+    {
       "script": "disease_status_hud_test.gd", "gpu_only": false,
       "reason": "Independent native condition medallions, actual settlement contact and save/floor/rest persistence; graphical exact rendered status pixel and nine-variant NPC captures.",
       "args": [], "expected": ["Disease status and HUD audit:", "0 failures"], "timeout_seconds": 300

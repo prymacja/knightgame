@@ -28,11 +28,14 @@ static func village_sites(spec: Dictionary) -> Array[Dictionary]:
 			"kind":"village","id":String(record.name)})
 	return sites
 
-static func village_label(id:String)->String:
+static func village_site(id:String)->Dictionary:
 	var spec:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(Region.ROOT+"map.json"))
 	for site in village_sites(spec):
-		if site.id==id: return site.label
-	return "Village"
+		if site.id==id:return site
+	return {}
+
+static func village_label(id:String)->String:
+	return village_site(id).get("label","Village")
 
 func _ready() -> void:
 	mode = "world"

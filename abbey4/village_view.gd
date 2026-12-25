@@ -2,18 +2,27 @@ extends "res://travel_view.gd"
 
 # Placeholder interior. All five overland villages share this local layout,
 # but their IDs and precise world-return positions are recorded separately.
+# The eastern POI is Village D, a dedicated leper sprite/AI test population.
+const LEPER_TEST_ID:="east"
+const LEPER_TEST_ENTRY:=Vector2(600,510)
+
+static func entry_position(id:String)->Vector2:
+	return LEPER_TEST_ENTRY if id==LEPER_TEST_ID else Vector2(416,500)
 const VILLAGE_LANDMARKS := [
 	{"position": Vector2(540, 324), "label": "Provisioner", "prompt": "Buy provisions?", "destination": "supplies"},
 	{"position": Vector2(380, 540), "label": "Village path", "prompt": "Return to the world map?", "destination": "world"},
 	{"position": Vector2(846, 396), "label": "Tavern", "prompt": "Enter the tavern?", "destination": "tavern"},
 ]
 var village_label := "Village"
+var village_id:=""
+
+func is_leper_testing()->bool:return village_id==LEPER_TEST_ID
 
 func _ready() -> void:
 	mode = "village"
 	super()
 	landmarks = VILLAGE_LANDMARKS.duplicate(true)
-	_populate_settlement()
+	_populate_settlement(-1,is_leper_testing())
 
 func _settlement_scenery()->Array[Dictionary]:
 	var houses:Array[Dictionary]=[]

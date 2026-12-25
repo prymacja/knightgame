@@ -32,6 +32,7 @@ const VISUALS := ["distance", "mouse_sensitivity", "tube_strength", "saturation"
 const HIDDEN_SETTINGS:=["wear","sword_tattering"]
 const TELEPORTS := [
 	["Character Creator", "creator"], ["World Map", "world"], ["Town", "town"],
+	["Village D", "village:east"],
 	["Map editor", "map_editor"],
 	["Armorer", "shop"], ["Provisioner", "supplies"], ["Tavern", "tavern"],
 ]

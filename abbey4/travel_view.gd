@@ -318,10 +318,10 @@ func _settlement_obstacles()->Array[Rect2]:
 	for scenery:Dictionary in _settlement_scenery(): boxes.append(scenery.bounds)
 	return boxes
 
-func _populate_settlement(seed_value:=-1)->void:
+func _populate_settlement(seed_value:=-1,leper_test:=false)->void:
 	if mode not in ["town","village"]: return
 	inhabitants=SettlementPopulation.new()
-	inhabitants.populate(mode=="town",Rect2(50,145,map_extent.x-100,475),_settlement_obstacles(),player,seed_value,settlement_offers)
+	inhabitants.populate(mode=="town",Rect2(50,145,map_extent.x-100,475),_settlement_obstacles(),player,seed_value,settlement_offers,leper_test)
 	inhabitants.leper_contacted.connect(_contract_disease)
 	inhabitants.player_contact_radius=21. if uses_horse() else SettlementPopulation.PLAYER_RADIUS
 	inhabitants.player_contact_axis=facing if uses_horse() else Vector2.ZERO

@@ -233,7 +233,7 @@ func teleport(target: String) -> void:
 	# Navigation is an explicit admin teleport, not the ordinary cleared
 	# encounter exit. Persist the current state before changing locations.
 	if is_instance_valid(surface_camp) or loading_floor or run.is_empty() or run.hp<=0 or (_in_floor() and stage.hp<=0):return
-	var valid:=target in ["map_editor","creator","world","town","shop","supplies","tavern"]
+	var valid:=target in ["map_editor","creator","world","town","shop","supplies","tavern","village:"+Village.LEPER_TEST_ID]
 	if target.begins_with("floor:"):
 		var requested:=target.trim_prefix("floor:").to_int()-1
 		valid=requested>=0 and requested<Layout.FLOOR_COUNT
@@ -252,6 +252,15 @@ func teleport(target: String) -> void:
 		elif not encounter_return.is_empty():map_editor.player=encounter_return.get("return_position",Vector2.INF)
 		map_editor.finished.connect(_close_map_editor)
 		ui.add_child(map_editor)
+		return
+	if target=="village:"+Village.LEPER_TEST_ID:
+		var site:=World.village_site(Village.LEPER_TEST_ID)
+		if not site.is_empty():
+			run.village_id=site.id
+			# An explicit admin jump returns to the real world POI, rather
+			# than a stale arrival from another village.
+			run.village_world_return=site.position
+			_open_surface("village",Village.entry_position(site.id))
 		return
 	if target.begins_with("floor:"):
 		var floor_index := target.trim_prefix("floor:").to_int() - 1
@@ -344,7 +353,8 @@ func _open_surface(location: String, position := Vector2.INF, from_monastery := 
 	if location=="world": travel=World.new()
 	elif location=="village":
 		travel=Village.new()
-		travel.village_label=World.village_label(run.get("village_id",""))
+		travel.village_id=String(run.get("village_id",""))
+		travel.village_label=World.village_label(travel.village_id)
 	else: travel=Travel.new()
 	travel.world_clock = func(): return float(run.get("minutes",720.))
 	travel.diseased=DiseaseStatus.restored(run.get("diseased",false))
@@ -362,7 +372,7 @@ func _open_surface(location: String, position := Vector2.INF, from_monastery := 
 	travel.set_horse_owned(bool(run.get("horse_owned",false)),run.get("horse_coat","brown"))
 	Roster.release_offers(hire_offers)
 	hire_offers.clear()
-	if location in ["town","village"]:
+	if location in ["town","village"] and not (travel is Village and travel.is_leper_testing()):
 		var roll:=RandomNumberGenerator.new()
 		roll.randomize()
 		hire_offers=Roster.make_offers(roll.randi(),location=="town",true)
@@ -398,7 +408,7 @@ func _travel(target: String, background := false) -> void:
 				# coordinate spaces and survive a checkpoint independently.
 				run.village_id=site.id
 				run.village_world_return=stage.player
-				_open_surface("village",Vector2(416,500))
+				_open_surface("village",Village.entry_position(site.id))
 				return
 		return
 	match target:
@@ -993,7 +1003,7 @@ func _show_tavern(_new_offers:=true) -> void:
 	if not bool(run.get("horse_owned",false)):
 		var horse:=_button("Horse   |   %d gold"%HorseDrive.PRICE,_buy_horse)
 		horse.disabled=inventory.gold<HorseDrive.PRICE
-	_button("Hire followers",_show_hire_menu)
+	if not (stage is Village and stage.is_leper_testing()):_button("Hire followers",_show_hire_menu)
 	_button("Back", resume_stage)
 
 # Tavern purchase is an ordinary saved run transaction. The horse is a
@@ -1022,7 +1032,7 @@ func _buy_horse()->bool:
 	return true
 
 func _show_hire_menu()->void:
-	if not stage is Travel or stage.mode not in ["town","village"] or run.is_empty():return
+	if not stage is Travel or stage.mode not in ["town","village"] or run.is_empty() or (stage is Village and stage.is_leper_testing()):return
 	pause_stage()
 	_panel("Hire followers")
 	surface_service="hire"

@@ -16,6 +16,12 @@ const Ease=preload("res://at_ease.gd")
 const COUNT:=20
 const LEPER_COUNT:=1
 const LEPER_VARIANTS:=9
+const APPROACHING:="Approaching"
+const APPROACH_CONTACTED:="Contacted"
+const APPROACH_SPEED_LIMIT:=32.
+const APPROACH_NAV_CELL:=16.
+const APPROACH_REPLAN:=.60
+
 const TOWN_KNIGHTS:=3
 const NATIVE_PITCH:=2.
 const CACHE_LIMIT:=48
@@ -64,6 +70,7 @@ var pose_costs:Dictionary={}
 var initial_ms:=0.
 var frame_serial:=0
 var next_knight_build:=0
+var approach_grid:AStarGrid2D
 
 func _one(list:Array)->Variant:
 	return list[rng.randi_range(0,list.size()-1)]
@@ -166,10 +173,11 @@ func _spot(player:Vector2)->Vector2:
 			best_gap=gap
 	return best
 
-func populate(town:bool,bounds:Rect2,solid:Array[Rect2],player:Vector2,seed_value:=-1,offers:Array[Dictionary]=[])->void:
+func populate(town:bool,bounds:Rect2,solid:Array[Rect2],player:Vector2,seed_value:=-1,offers:Array[Dictionary]=[],leper_test:=false)->void:
 	var initial_started:=Time.get_ticks_usec()
 	actors.clear()
 	renderers.clear()
+	approach_grid=null
 	pose_costs.clear()
 	render_cursor=0
 	last_build_count=0
@@ -180,11 +188,27 @@ func populate(town:bool,bounds:Rect2,solid:Array[Rect2],player:Vector2,seed_valu
 	area=bounds
 	obstacles.clear()
 	for box:Rect2 in solid: obstacles.append(box.grow(FOOT_RADIUS))
-	var roles:Array[String]=["priest","monk","nun","elder","elder","man","woman"]
-	for i in LEPER_COUNT:roles.append("leper")
-	while roles.size()<COUNT: roles.append("man" if rng.randf()<.5 else "woman")
-	if town:
-		for i in TOWN_KNIGHTS: roles.append("knight")
+	var roles:Array[String]=[]
+	var leper_looks:Array[Dictionary]=[]
+	if leper_test:
+		# All fifteen genuinely distinct rig combinations (six unilateral
+		# variants x both sides and three crawlers) appear on every entry;
+		# five extra rolls give natural variety without omitting a type.
+		for variant in LEPER_VARIANTS:
+			if variant<6:
+				for side:int in [-1,1]:leper_looks.append({"skin":0,"variant":variant,"missing_side":side})
+			else:leper_looks.append({"skin":0,"variant":variant,"missing_side":-1})
+		while leper_looks.size()<COUNT:leper_looks.append(_look_for("leper"))
+		for i in range(leper_looks.size()-1,0,-1):
+			var j:=rng.randi_range(0,i)
+			var look:=leper_looks[i];leper_looks[i]=leper_looks[j];leper_looks[j]=look
+		roles.resize(COUNT);roles.fill("leper")
+	else:
+		roles.assign(["priest","monk","nun","elder","elder","man","woman"])
+		for i in LEPER_COUNT:roles.append("leper")
+		while roles.size()<COUNT: roles.append("man" if rng.randf()<.5 else "woman")
+		if town:
+			for i in TOWN_KNIGHTS:roles.append("knight")
 	# Randomize spawn order without using global RNG (game loot/layout streams
 	# must remain independent); guaranteed groups stay present on every entry.
 	for i in range(roles.size()-1,0,-1):
@@ -208,7 +232,7 @@ func populate(town:bool,bounds:Rect2,solid:Array[Rect2],player:Vector2,seed_valu
 				var shape:=String(crests.pop_at(rng.randi_range(0,crests.size()-1)))
 				crest=Arms.town_crest(knight_slot,rng,shape)
 			knight_slot+=1
-		var look:Dictionary=_look_for(role,crest) if offer.is_empty() else offer.look.duplicate(true)
+		var look:Dictionary=leper_looks.pop_back() if leper_test else (_look_for(role,crest) if offer.is_empty() else offer.look.duplicate(true))
 		var actor:Dictionary={"role":role,"body":_body(role),"look":look,"position":at,"home":at,
 			"target":at,"heading":rng.randi_range(0,7),"wait":rng.randf_range(.15,3.8),"walking":false,
 			"speed":_resident_speed(role,look),"phase":rng.randf_range(0.,8.),"cache":{},"pose":{},"at_ease":false,"until_ease":rng.randf_range(8.,18.) if role=="knight" else 0.}
@@ -216,11 +240,41 @@ func populate(town:bool,bounds:Rect2,solid:Array[Rect2],player:Vector2,seed_valu
 			actor.offer_id=offer.id
 			actor.name=offer.name
 			actor.cognomen=offer.cognomen
+		if leper_test:begin_approach(actor,player)
 		actors.append(actor)
 		# Everyone has a stable first frame before the settlement is shown.
 		# Subsequent misses are serviced by the per-frame budget.
 		_prepare_pose(actor,_pose_key(actor))
 	initial_ms=float(Time.get_ticks_usec()-initial_started)/1000.
+
+# This action is independent of animation and illness. It can be started
+# on any leper, including ordinary towns if a later gameplay event asks
+# for it. Village D starts with this action active for all 20 residents.
+func begin_approach(actor:Dictionary,player:Vector2)->bool:
+	if actor.get("role","")!="leper":return false
+	actor.approach_state=APPROACHING
+	actor.approach_replan=0.
+	actor.approach_goal=Vector2.INF
+	actor.approach_path=PackedVector2Array()
+	actor.approach_turn=-1. if rng.randf()<.5 else 1.
+	actor.target=player
+	actor.walking=true
+	actor.at_ease=false
+	actor.wait=0.
+	var direction:Vector2=player-Vector2(actor.position)
+	if direction.length_squared()>.01:actor.heading=posmod(roundi(direction.angle()*8./TAU),8)
+	return true
+
+func _touch_leper(actor:Dictionary)->void:
+	if actor.role!="leper":return
+	if actor.get("approach_state","")==APPROACHING:
+		actor.approach_state=APPROACH_CONTACTED
+		actor.approach_path=PackedVector2Array()
+		actor.walking=false
+		actor.target=actor.position
+		actor.home=actor.position
+		actor.wait=.25
+	leper_contacted.emit()
 
 # Single-leg hobbling and crawling cover much less ground than ordinary
 # steps. The missing-arm resident walks at the existing adult speed.
@@ -351,7 +405,7 @@ func _push_step(from:Vector2,to:Vector2)->bool:
 	for actor:Dictionary in actors:
 		if _resident_player_gap(actor,actor.position,to)<player_contact_radius+_player_resident_radius(actor):
 			needs_push=true
-			if actor.role=="leper":leper_contacted.emit()
+			if actor.role=="leper":_touch_leper(actor)
 	if not needs_push:return true
 	var original:Array[Vector2]=[]
 	for actor:Dictionary in actors:original.append(actor.position)
@@ -457,8 +511,134 @@ func _stop(actor:Dictionary,wait:float)->void:
 		actor.wait=rng.randf_range(5.,18.)
 		actor.until_ease=rng.randf_range(12.,30.)
 
+# Only an actively approaching leper asks for a route grid. Static
+# buildings/markers use the same grown collision footprints as wandering
+# residents. Grid routes refresh at bounded intervals; ordinary traffic
+# still resolves actual step collisions every frame.
+func _approach_navigation()->AStarGrid2D:
+	if approach_grid!=null:return approach_grid
+	approach_grid=AStarGrid2D.new()
+	approach_grid.region=Rect2i(Vector2i.ZERO,Vector2i((area.size/APPROACH_NAV_CELL).ceil()))
+	approach_grid.cell_size=Vector2.ONE*APPROACH_NAV_CELL
+	approach_grid.offset=area.position+Vector2.ONE*APPROACH_NAV_CELL*.5
+	approach_grid.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	approach_grid.update()
+	for y in approach_grid.region.size.y:
+		for x in approach_grid.region.size.x:
+			var cell:=Vector2i(x,y)
+			if _blocked(approach_grid.get_point_position(cell)):approach_grid.set_point_solid(cell,true)
+	return approach_grid
+
+func _approach_cell(routes:AStarGrid2D,at:Vector2,visible:=false)->Vector2i:
+	var center:=Vector2i(((at-routes.offset)/APPROACH_NAV_CELL).round()).clamp(Vector2i.ZERO,routes.region.size-Vector2i.ONE)
+	# The knight may stand inside a placeholder building (surface rules).
+	# Pick a real reachable free cell adjacent to it, never teleport a
+	# resident through the scenery merely to reach the player's position.
+	for ring in 11:
+		var best:=Vector2i(-1,-1)
+		var score:=INF
+		for y in range(-ring,ring+1):
+			for x in range(-ring,ring+1):
+				if maxi(absi(x),absi(y))!=ring:continue
+				var cell:=center+Vector2i(x,y)
+				if not routes.region.has_point(cell) or routes.is_point_solid(cell):continue
+				var at_cell:=routes.get_point_position(cell)
+				if visible and not _clear_segment(at,at_cell):continue
+				var distance:=at.distance_squared_to(at_cell)
+				if distance<score:score=distance;best=cell
+		if best.x>=0:return best
+	return Vector2i(-1,-1)
+
+func _approach_waypoint(actor:Dictionary,dt:float,player:Vector2)->Vector2:
+	actor.approach_replan=float(actor.approach_replan)-dt
+	if actor.approach_replan<=0.:
+		actor.approach_replan=APPROACH_REPLAN+rng.randf_range(0.,.20)
+		actor.approach_goal=player
+		var route:=PackedVector2Array()
+		if not _clear_segment(actor.position,player):
+			var routes:=_approach_navigation()
+			var first:=_approach_cell(routes,actor.position,true)
+			var last:=_approach_cell(routes,player)
+			if first.x>=0 and last.x>=0:
+				route=routes.get_point_path(first,last)
+		actor.approach_path=route
+	var path:PackedVector2Array=actor.approach_path
+	while path.size()>1 and Vector2(actor.position).distance_to(path[0])<APPROACH_NAV_CELL*.58:path.remove_at(0)
+	# Smooth the next couple of grid corners when the actual segment
+	# is clear; obstacles themselves always remain solid to each step.
+	var skip:=0
+	for i in range(1,mini(path.size(),4)):
+		if _clear_segment(actor.position,path[i]):skip=i
+		else:break
+	for i in skip:path.remove_at(0)
+	actor.approach_path=path
+	if not path.is_empty() and Vector2(actor.position).distance_to(path[0])>=2.:return path[0]
+	return player
+
+func _approach_crowd_clear(actor:Dictionary,next:Vector2)->bool:
+	var radius:=_radius(actor)
+	for other:Dictionary in actors:
+		if is_same(actor,other):continue
+		var combined:=radius+_radius(other)
+		var relative:Vector2=next-Vector2(other.position)
+		if absf(relative.x)>combined+.001 or absf(relative.y)>combined*COLLISION_ASPECT.y+.001:continue
+		var gap:=_gap(next,other.position)
+		if gap<combined and gap<_gap(actor.position,other.position):return false
+	return true
+
+func _update_approach(actor:Dictionary,dt:float,player:Vector2)->void:
+	var at:Vector2=actor.position
+	var contact_radius:=player_contact_radius+_player_resident_radius(actor)
+	if _resident_player_gap(actor,at,player)<=contact_radius+CONTACT_MARGIN+.001:
+		_touch_leper(actor)
+		return
+	if dt<=0.:return
+	actor.target=player
+	var target:=_approach_waypoint(actor,dt,player)
+	var direction:=at.direction_to(target)
+	if direction.length_squared()<.001:direction=at.direction_to(player)
+	var stride:=minf(MAX_MOVE_SAMPLE,minf(float(actor.speed),APPROACH_SPEED_LIMIT)*dt)
+	# Try direct advancement then progressively wider lateral angles.
+	# A consistent per-resident side preference lets an outside ring
+	# thread around nearer residents instead of all choosing one side.
+	var turn_sign:float=actor.approach_turn
+	for turn in [0.,.28,-.28,.56,-.56,.86,-.86,1.15,-1.15,1.48,-1.48,1.81,-1.81]:
+		var axis:=direction.rotated(float(turn)*turn_sign)
+		var next:=at+axis*stride
+		if _blocked(next) or not _approach_crowd_clear(actor,next):continue
+		var heading:=posmod(roundi(axis.angle()*8./TAU),8)
+		# Turning a prone body must not swing a hand through the hero.
+		var start_gap:=_resident_player_gap(actor,at,player,heading)
+		if start_gap<contact_radius:continue
+		var end_gap:=_resident_player_gap(actor,next,player,heading)
+		if end_gap<=contact_radius+CONTACT_MARGIN:
+			# Advance to the exact physical contact plane, not a proximity
+			# radius. Solve the final small step so bodies never overlap.
+			if end_gap<contact_radius:
+				var low:=0.;var high:=1.
+				for i in 12:
+					var mid:float=(low+high)*.5
+					if _resident_player_gap(actor,at.lerp(next,mid),player,heading)>=contact_radius:low=mid
+					else:high=mid
+				next=at.lerp(next,low)
+			actor.position=next
+			actor.heading=heading
+			_touch_leper(actor)
+			return
+		actor.position=next
+		actor.heading=heading
+		actor.walking=true
+		return
+	# A packed lane or scenery may block the current direction. Keep the
+	# Approach action pending rather than switching into ordinary wandering.
+	actor.walking=false
+
 func _update_actor(actor:Dictionary,dt:float,player:Vector2)->void:
 	actor.pushed_for=maxf(0.,float(actor.get("pushed_for",0.))-dt)
+	if actor.get("approach_state","")==APPROACHING:
+		_update_approach(actor,dt,player)
+		_advance_actor_phase(actor,dt)
+		return
 	if actor.role=="knight" and not actor.at_ease:
 		actor.until_ease-=dt
 	if not actor.walking:
@@ -479,7 +659,7 @@ func _update_actor(actor:Dictionary,dt:float,player:Vector2)->void:
 		var next_gap:=_resident_player_gap(actor,next,player,heading)
 		if next_gap<player_contact_radius+_player_resident_radius(actor) and next_gap<player_gap:
 			blocked=true
-			if actor.role=="leper":leper_contacted.emit()
+			if actor.role=="leper":_touch_leper(actor)
 		if not blocked:
 			var radius:=_radius(actor)
 			for other:Dictionary in actors:
@@ -498,6 +678,9 @@ func _update_actor(actor:Dictionary,dt:float,player:Vector2)->void:
 			actor.position=next
 			actor.heading=heading
 			if delta.length_squared()<1.: _stop(actor,rng.randf_range(.7,3.5))
+	_advance_actor_phase(actor,dt)
+
+func _advance_actor_phase(actor:Dictionary,dt:float)->void:
 	var wanted:=_pose_key(actor)
 	# A missing gait frame stays requested until serviced.
 	if actor.cache.has(wanted) or actor.pose.get("key") == wanted:
@@ -552,7 +735,7 @@ func advance(dt:float,player:Vector2)->void:
 		# placed at the edge of a resident by a surface return. No sprite
 		# rectangle/proximity contagion and no infectious healthy contact.
 		if actor.role=="leper" and _resident_player_gap(actor,actor.position,player)<=player_contact_radius+_player_resident_radius(actor)+CONTACT_MARGIN+.001:
-			leper_contacted.emit()
+			_touch_leper(actor)
 		_update_actor(actor,dt,player)
 		var key:=_pose_key(actor)
 		if actor.cache.has(key): actor.pose=actor.cache[key]

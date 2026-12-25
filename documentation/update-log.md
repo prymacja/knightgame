@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T03:33:10+01:00
+
+Reserve Village D (stable eastern map POI) for exactly twenty leper sprite/AI residents. All fifteen unique appearance/side combinations are guaranteed with five extra varied rolls; no normal locals or hire candidates, existing party and ordinary village rosters remain untouched. Navigation goes directly to D, the new open entrance point avoids the path-marker footprint, and saved identity/exact overland returns work via both world entry and direct Navigation. Each test leper starts in retriggerable Approaching action: static shared route grid, slow capped gait, bounded lateral crowd steering, final step shortened to the actual projected contact plane, then ordinary wandering after contact to let remaining residents approach. No new disease mechanic, popup or remote contact. Focused 19/19 headless and actual Compatibility graphics, including 100/100 contacts across five deterministic 20-member real-layout crowds with no overlapping or out-of-bounds pivots, mounted/crawler established contact geometry, blocked-house/wall routes, save, party and hire isolation. Reviewed real D entry, pursuit and contact captures. Existing population 28/28, collision 32/32, disease 26/26, surface travel, follower roster 304/304 and UI polish 18/18 all pass.
+
+Affected paths: abbey4/{settlement_population,travel_view,village_view,world_view,tuning}.gd, abbey4/expedition/expedition.gd, abbey4/tools/{leper_village_test.gd,test_inventory.json}, documentation/{world-map,combustion-and-tactics,testing,update-log}.md.
+
 ## 2026-12-25T03:31:45+01:00
 
 Compact hennin and embroidered cap retain authored natural dye, fixed linen, eight headings and all motion anchors; both are reduced in width/height per user feedback. Female wicker headwear now shares the male basket, preserves either cowl state and its dye, excludes other crowns/veil, and hides hair. Female headwear 246/246 graphical, female wicker 10/10 headless and 16/16 graphical. Register both male and female Beekeeper tests.
