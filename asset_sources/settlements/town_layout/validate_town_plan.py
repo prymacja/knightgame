@@ -10,7 +10,7 @@ def vxy(v):return (v[0]/S+x0,y1-v[1]/S)
 im=Image.new('L',(W,H),0);dr=ImageDraw.Draw(im)
 for r in d['road_polygons']:dr.polygon([xy(p) for p in r['polygon']],fill=255)
 for a in d['instances']:
- if a['kind']=='human':continue
+ if a['kind'] in ('human','drainage'):continue
  if 'Gate' in a['collection'] and a['kind']=='fortification':
   # Verified through portal opening widths in source model regressions.
   width=2.15 if 'Postern' in a['collection'] else 2.8
@@ -60,6 +60,23 @@ for b in d['instances']:
   if xy(pos) in seen:hit=i*.125;break
  if hit is None:raise AssertionError(('NO FORWARD PAVEMENT',b['collection'],b['x'],b['y'],b['rotation_deg'],b['frontage_road_gap_m']))
  checks+=1
+# Every frontage begins directly on its measured physical cobble/setts apron,
+# and each forward apron reaches the shared paved road graph.
+assert len(d['frontage_aprons'])==sum(a['kind']=='building' for a in d['instances'])
+assert all(r['surface'] in ('cobbles','setts','market') for r in d['road_polygons'])
+rotated=[a for a in d['instances'] if a.get('diagonal_frontage_reason')]
+assert len(rotated)>=4 and all(a['rotation_deg']%90==45 for a in rotated)
+assert len([a for a in d['instances'] if 'MasonryWell' in a['collection']])>=6
+for q in d['frontage_aprons']:
+    x,y=q['frontage_m'];fx,fy=q['forward_m'];end=q['road_distance_m']+.2
+    assert any(xy((x+fx*i*.125,y+fy*i*.125)) in seen for i in range(1,math.ceil(end/.125)+1)),q['building_id']
+    checks+=1
+for path in d['drainage_paths']:
+    rows=[r for r in d['instances'] if r.get('drainage_path')==path['id']]
+    gutters=[r for r in rows if r['collection']=='Drain_Gutter_2m'];bridges=[r for r in rows if r['collection']=='Drain_Stone_Footbridge']
+    assert len(gutters)*2==path['length_m'] and len(bridges)==len(path['bridges'])
+    assert all(r['kind']=='drainage' for r in rows)
+    checks+=2
 # Independent convex footprint SAT. Conservative roof/eave bounds are used;
 # fortification module joins are the only intentional overlap family.
 def separated(a,b):
@@ -69,13 +86,14 @@ def separated(a,b):
    va=[q[0]*nx+q[1]*ny for q in a];vb=[q[0]*nx+q[1]*ny for q in b]
    if max(va)<=min(vb)+1e-5 or max(vb)<=min(va)+1e-5:return True
  return False
-solid=[a for a in d['instances'] if a['kind'] not in ('fortification','human')]
+solid=[a for a in d['instances'] if a['kind'] not in ('fortification','human','drainage')]
 for j,a in enumerate(solid):
  for b in solid[j+1:]:
   assert separated(a['footprint_m'],b['footprint_m']),('overlapping props/buildings',a['id'],b['id'])
   checks+=1
  if a['kind']=='building':
   for r in d['road_polygons']:
+   if r.get('threshold_for')==a['id']:continue # actual architectural overhang only
    assert separated(a['footprint_m'],r['polygon']),('building obstructs road',a['id'],r['id'])
    checks+=1
 for j,a in enumerate(d['burgage_plots']):

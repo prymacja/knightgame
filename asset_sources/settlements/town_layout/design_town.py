@@ -15,7 +15,7 @@ SOURCES={
  'Prop_':'props/Settlement Props.blend','Garden_':'gardens/Gardens and Scale.blend',
  'Reference_':'gardens/Gardens and Scale.blend','Urban_':'urban_houses/Urban Houses.blend',
  'Stone_':'stone_architecture/Stone Architecture.blend','Cathedral_':'cathedral/Gothic Cathedral.blend',
- 'Castle_':'castle/North Castle.blend','Cloister_':'cloister/Cloister.blend',
+ 'Castle_':'castle/North Castle.blend','Cloister_':'cloister/Cloister.blend','Drain_':'drainage/Drainage Kit.blend',
 }
 PLACEHOLDER={
  'Cathedral_Gothic':(24,46,29), 'Cloister_Hospital_Orphanage':(18.5,11.6,8.0),
@@ -542,6 +542,143 @@ if CLOISTER_NAME in A:
     # become obsolete, but no ordinary architectural or gameplay props move.
     INST[:]=[i for i in INST if not(i['kind']=='human' and overlaps(i['footprint_m'],cloister['footprint_m']))]
 
+# Selected diagonal frontages follow actual angled streets rather than random
+# rotations. Reuse exact source assets and stable instance identities.
+DIAGONALS={
+ 'Urban_Galleried_Inn_007':(9.242,-22.382,135,'East gate street marketward diagonal'),
+ 'Urban_Row_Annex_015':(38.171,-13.221,135,'Cathedral approach bend'),
+ 'Town_Hall_House_035':(-26.410,23.410,45,'North burgage lane diagonal fork'),
+ 'Urban_Row_Annex_042':(34.627,-43.687,135,'Store court diagonal approach'),
+}
+# Keep clipping convex pieces, not an extraneous straight rectangular grid.
+def clip_halfplane(poly,a,b,inside):
+    def d(p):return (b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0])
+    def keep(p):return d(p)>=-1e-8 if inside else d(p)<=1e-8
+    out=[]
+    for p,q in zip(poly,poly[1:]+poly[:1]):
+        if keep(p):out.append(rounded(p))
+        if keep(p)!=keep(q):
+            v=d(p);w=d(q);t=v/(v-w);out.append(rounded([p[i]+t*(q[i]-p[i]) for i in range(2)]))
+    v=[]
+    for p in out:
+        if not v or p!=v[-1]:v.append(p)
+    if len(v)>1 and v[0]==v[-1]:v.pop()
+    area=abs(sum(a[0]*b[1]-a[1]*b[0] for a,b in zip(v,v[1:]+v[:1])))*.5
+    return v if len(v)>=3 and area>1e-5 else []
+def subtract_convex(poly,obstacle):
+    if not overlaps(poly,obstacle):return [poly]
+    result=[];remaining=poly
+    for a,b in zip(obstacle,obstacle[1:]+obstacle[:1]):
+        if not remaining:break
+        outside=clip_halfplane(remaining,a,b,False)
+        if outside:result.append(outside)
+        remaining=clip_halfplane(remaining,a,b,True)
+    return result
+
+def expanded_foot(b,margin):
+    lo,hi=A[b['collection']]['lo'],A[b['collection']]['hi'];return [rounded(add((b['x'],b['y']),rotate(q,b['rotation_deg']))) for q in [(lo[0]-margin,lo[1]-margin),(hi[0]+margin,lo[1]-margin),(hi[0]+margin,hi[1]+margin),(lo[0]-margin,hi[1]+margin)]]
+for b in STRUCT:
+    if b['id'] not in DIAGONALS:continue
+    x,y,h,reason=DIAGONALS[b['id']];oldplots=[p['polygon'] for p in PLOTS if p['building_id']==b['id']]
+    # Rear yard fittings belonging to changed lots are retired; preserve all
+    # other props, doors, shop identities, houses and street junctions.
+    INST[:]=[r for r in INST if not(r['kind'] in ('prop','garden') and r['group'] in ('Rear yards','Rear property boundary','Burgage crofts') and any(overlaps(r['footprint_m'],p,.18) for p in oldplots))]
+    PLOTS[:]=[p for p in PLOTS if p['building_id']!=b['id']]
+    b.update(x=x,y=y,rotation_deg=h,footprint_m=foot(b['collection'],x,y,h),frontage_m=rounded(add((x,y),rotate((0,A[b['collection']]['lo'][1]),h))),diagonal_frontage_reason=reason)
+    # Only the small road corners actually intersected by the rotated eave
+    # footprint are locally trimmed. Original connected routes remain open.
+    obstacle=expanded_foot(b,.16);revised=[]
+    for r in ROADS:
+        q=r['polygon'];pieces=subtract_convex(q,obstacle)
+        if len(pieces)==1 and pieces[0]==q:revised.append(r)
+        else:
+            revised.extend(dict(r,id=r['id']+':angled:'+b['id']+':'+str(i),polygon=p) for i,p in enumerate(pieces))
+    ROADS[:]=revised
+
+# The former southern continuation of Stonemasons Lane is now the angled
+# store court's frontage, not a fictional centerline through its footprint.
+for path in PATHS:
+    if path['id']=='Stonemasons Lane':path['points'][-1]=[33,-41.0]
+# Small delivery lanes themselves are now cobbled: no building door opens
+# onto an isolated earth/grass patch. Each building receives a measured
+# frontage apron following its actual forward plane to an existing paved road.
+for r in ROADS:
+    if r['surface']=='earth':r['surface']='cobbles'
+for p in PATHS:
+    if p['surface']=='earth':p['surface']='cobbles'
+FRONTAGES=[]
+base_roads=list(ROADS)
+for b in STRUCT:
+    f=b['frontage_m'];h=math.radians(b['rotation_deg']);fwd=(math.sin(h),-math.cos(h));side=(math.cos(h),math.sin(h))
+    hit=None
+    for i in range(1,65):
+        distance=i*.125;q=add(f,scale(fwd,distance))
+        if any(inside(q,r['polygon']) for r in base_roads):hit=distance;break
+    if hit is None:raise AssertionError(('no forward paved route',b['id'],f))
+    # Broad threshold matching the actual façade; the central walkway is
+    # protected from verge erosion, and at least a 1.4m-wide apron reaches road.
+    width=min(A[b['collection']]['hi'][0]-A[b['collection']]['lo'][0]-.30,9.0)
+    if b['collection']=='Cathedral_Gothic':width=23.8
+    if b['collection']==CLOISTER_NAME:width=4.0
+    half=max(.7,width*.5)
+    corners=[add(add(f,scale(fwd,d)),scale(side,s)) for d,s in [(0.01,-half),(0.01,half),(hit+.5,half),(hit+.5,-half)]]
+    # Keep every paved apron clear of other solid house footprints; clip the
+    # rare neighboring corner without changing its coordinate or placement.
+    pieces=[[rounded(p) for p in corners]]
+    for other in STRUCT:
+        if other['id']==b['id']:continue
+        obs=expanded_foot(other,.03);pieces=[q for p in pieces for q in subtract_convex(p,obs)]
+    for i,p in enumerate(pieces):poly('Frontage '+b['id']+':'+str(i),p,'cobbles','frontage')
+    # Conservative footprint includes the projecting roof eaves. Extend the
+    # actual pavement under the eave up to the real wall/step, so no thin
+    # dirt gap survives between visible doorway and connected street. These
+    # threshold strips intentionally overlap ONLY their own footprint.
+    back=-min(.85,(A[b['collection']]['hi'][1]-A[b['collection']]['lo'][1])*.18)
+    threshold=[rounded(add(add(f,scale(fwd,d)),scale(side,s))) for d,s in [(back,-half),(.05,-half),(.05,half),(back,half)]]
+    poly('Door threshold '+b['id'],threshold,'cobbles','threshold');ROADS[-1]['threshold_for']=b['id']
+    protect_half=min(half,.72)
+    center=[rounded(add(add(f,scale(fwd,d)),scale(side,s))) for d,s in [(back,-protect_half),(back,protect_half),(hit+.4,protect_half),(hit+.4,-protect_half)]]
+    FRONTAGES.append({'building_id':b['id'],'frontage_m':f,'forward_m':rounded(fwd),'road_distance_m':round(hit,3),'protected_polygon':center})
+    b['frontage_road_gap_m']=.01
+
+# Wells distributed between public neighborhood/service nodes, not random
+# scatter. Retain the original market and west-artisan wells; add public
+# northern, eastern close and store quarter wells on dedicated aprons.
+WELL_SITES=[('Prop_02_MasonryWell_Windlass',-5.8,43.8,0,'North parish public well'),('Prop_01_MasonryWell_Open',42.75,12,0,'Cathedral close public well'),('Prop_02_MasonryWell_Windlass',40.0,-37.4,90,'Store quarter public well'),('Prop_01_MasonryWell_Open',-34.4,34.4,0,'North burgage public well')]
+for key,x,y,h,group in WELL_SITES:
+    w=prop(key,x,y,h,group,clearance=.25)
+    if not w:raise AssertionError(('well overlaps existing property',key,x,y))
+    w['id']=key+'_'+group.split()[0].lower()+'_'+str(round(x))+'_'+str(round(y))
+    # A small paved octagonal work apron around the well, cut clear of house
+    # footprints. Existing road is near each chosen public site.
+    circle=[rounded((x+1.6*math.cos(t*math.tau/8),y+1.45*math.sin(t*math.tau/8))) for t in range(8)]
+    pieces=[circle]
+    for b in STRUCT:pieces=[q for p in pieces for q in subtract_convex(p,expanded_foot(b,.05))]
+    for i,p in enumerate(pieces):poly(group+' apron '+str(i),p,'cobbles','well court')
+
+# Stone-lined drains along major paved street margins. Exact 2m modules in
+# the linked Blender source and a continuous native pigment channel in game;
+# matching low stone slabs bridge the gutter at foot routes and door approaches.
+DRAINAGE=[
+ {'id':'West gate south drain','a':[-48,-6.0],'b':[-18,-6.0],'bridges':[[-43.9,-6.0],[-36,-6.0],[-25,-6.0]]},
+ {'id':'West gate north drain','a':[-48,-2.0],'b':[-18,-2.0],'bridges':[[-43.9,-2.0],[-36,-2.0],[-30.9,-2.0]]},
+ {'id':'South high street west drain','a':[-2.2,-48],'b':[-2.2,-34],'bridges':[[-2.2,-40.5],[-2.2,-36.4]]},
+ {'id':'South high street east drain','a':[2.2,-48],'b':[2.2,-34],'bridges':[[2.2,-40.8],[2.2,-36.5]]},
+ {'id':'Copper Lane southern drain','a':[-36.8,-26],'b':[-36.8,-6],'bridges':[[-36.8,-24.8],[-36.8,-19],[-36.8,-10]]},
+ {'id':'Copper Lane northern west drain','a':[-37,-2],'b':[-37,16],'bridges':[[-37,5],[-37,11.1],[-37,15]]},
+ {'id':'Copper Lane northern east drain','a':[-35,-2],'b':[-35,16],'bridges':[[-35,4],[-35,10.9],[-35,15]]},
+ {'id':'Castle avenue east drain','a':[-24.8,32],'b':[-24.8,48],'bridges':[[-24.8,35],[-24.8,44.5],[-24.8,47]]},
+]
+if 'Drain_Gutter_2m' in A:
+    for path in DRAINAGE:
+        a,b=path['a'],path['b'];d=unit(sub(b,a));L=length(sub(b,a));h=round(math.degrees(math.atan2(d[1],d[0])))%360
+        path.update(width_m=.60,inner_width_m=.40,heading_deg=h,length_m=round(L,3))
+        for k in range(round(L/2)):
+            pos=add(a,scale(d,2*k+1));r=instance('Drain_Gutter_2m',*pos,h,'Street drainage','drainage',strict=False);r['drainage_path']=path['id']
+        for pt in path['bridges']:
+            r=instance('Drain_Stone_Footbridge',*pt,h,'Street drainage','drainage',strict=False);r['drainage_path']=path['id']
+else:DRAINAGE=[]
+
 # Clear path witness graph: exact junction points with gate endpoints plus
 # expected cart path and precinct entries. Connectivity checked on raster mask.
 ENTRIES={'south gate':[0,-49],'west gate':[-49,-4],'east gate':[49,-25],
@@ -557,12 +694,12 @@ manifest={'schema':'knightgame-settlement-layout-v1','units':'metres','up':'+Z',
            {'id':'North croft green','surface':'grass','polygon':[[-48,32],[-31,32],[-31,48],[-48,48]]},
            {'id':'Parish green','surface':'grass','polygon':[[-26,31],[1,31],[1,48],[-26,48]]},
            {'id':'South workshops yards','surface':'earth','polygon':[[-49,-49],[49,-49],[49,-34],[-49,-34]]}
-          ]+PLOTS},'burgage_plots':PLOTS,'street_paths':PATHS,'road_polygons':ROADS,'entries_m':ENTRIES,'instances':INST}
+          ]+PLOTS},'burgage_plots':PLOTS,'street_paths':PATHS,'road_polygons':ROADS,'frontage_aprons':FRONTAGES,'drainage_paths':DRAINAGE,'entries_m':ENTRIES,'instances':INST}
 # Footprints are explicit, not sprite extents. Structural overlaps allowed only
 # in documented fortress joins (gate/tower/curtain). All source art unscaled.
 manifest['statistics']={'buildings':len(STRUCT),'fortifications':sum(x['kind']=='fortification' for x in INST),
  'props':sum(x['kind']=='prop' for x in INST),'gardens':sum(x['kind']=='garden' for x in INST),
  'human_references':sum(x['kind']=='human' for x in INST),'unique_asset_types':len(set(x['collection'] for x in INST)), 'burgage_yards':len(PLOTS),
- 'placeholder_instances':sum(x['placeholder'] for x in INST)}
+ 'drainage_instances':sum(x['kind']=='drainage' for x in INST),'placeholder_instances':sum(x['placeholder'] for x in INST)}
 out=HERE/'Town Layout.json';out.write_text(json.dumps(manifest,indent=2)+'\n')
 print(json.dumps(manifest['statistics'],indent=2))

@@ -72,16 +72,46 @@ for kind,(name,query) in MATREF.items():
     mix=nt.nodes.new('ShaderNodeMixRGB');mix.blend_type='MULTIPLY';mix.inputs[0].default_value=.8
     nt.links.new(image_output,mix.inputs[1]);nt.links.new(ramp.outputs['Color'],mix.inputs[2])
     nt.links.new(mix.outputs[0],shader.inputs['Base Color']);MATS[kind]=m
+# Cut the actual shallow geometry channels through planar paving and earth;
+# source gutter bottoms remain visible instead of sitting below an opaque deck.
+# Runtime uses the same metric paths with continuous native pigment.
+DRAIN_CUTS=[]
+for path in PLAN.get('drainage_paths',[]):
+    a,b=path['a'],path['b'];w=path['inner_width_m']*.5
+    if abs(a[1]-b[1])<1e-5:DRAIN_CUTS.append((min(a[0],b[0]),a[1]-w,max(a[0],b[0]),a[1]+w))
+    elif abs(a[0]-b[0])<1e-5:DRAIN_CUTS.append((a[0]-w,min(a[1],b[1]),a[0]+w,max(a[1],b[1])))
+    else:raise ValueError('Non-orthogonal source drain requires rotated polygon cut')
+def _clip(poly,axis,limit,less):
+    def keep(p):return p[axis]<=limit+1e-8 if less else p[axis]>=limit-1e-8
+    out=[]
+    for a,b in zip(poly,poly[1:]+poly[:1]):
+        if keep(a):out.append(a)
+        if keep(a)!=keep(b):
+            t=(limit-a[axis])/(b[axis]-a[axis]);out.append([a[i]+t*(b[i]-a[i]) for i in range(2)])
+    v=[]
+    for q in out:
+        if not v or math.dist(q,v[-1])>1e-7:v.append(q)
+    if len(v)>1 and math.dist(v[0],v[-1])<1e-7:v.pop()
+    area=abs(sum(a[0]*b[1]-a[1]*b[0] for a,b in zip(v,v[1:]+v[:1])))*.5
+    return v if len(v)>=3 and area>1e-7 else []
+def _cut(poly,rect):
+    x0,y0,x1,y1=rect
+    if max(p[0] for p in poly)<=x0 or min(p[0] for p in poly)>=x1 or max(p[1] for p in poly)<=y0 or min(p[1] for p in poly)>=y1:return [poly]
+    mid=_clip(_clip(poly,0,x0,False),0,x1,True)
+    return [p for p in (_clip(poly,0,x0,True),_clip(poly,0,x1,False),_clip(mid,1,y0,True),_clip(mid,1,y1,False)) if p]
 def ground_surface(name,entries,level_start,step,container):
     mats=[];verts=[];faces=[];indices=[]
     for i,r in enumerate(entries):
         mat=r['surface'];p=r['polygon'];z=level_start+i*step
         if mat not in mats:mats.append(mat)
-        j=len(verts);verts.extend((x,y,z) for x,y in p)
-        # CCW upward normal for every polygon.
-        area=sum(a[0]*b[1]-a[1]*b[0] for a,b in zip(p,p[1:]+p[:1]))
-        faces.append(tuple(range(j,j+len(p))) if area>0 else tuple(reversed(range(j,j+len(p)))))
-        indices.append(mats.index(mat))
+        pieces=[p]
+        for cut in DRAIN_CUTS:pieces=[q for p0 in pieces for q in _cut(p0,cut)]
+        for p in pieces:
+            j=len(verts);verts.extend((x,y,z) for x,y in p)
+            # CCW upward normal for every polygon.
+            area=sum(a[0]*b[1]-a[1]*b[0] for a,b in zip(p,p[1:]+p[:1]))
+            faces.append(tuple(range(j,j+len(p))) if area>0 else tuple(reversed(range(j,j+len(p)))))
+            indices.append(mats.index(mat))
     mesh=bpy.data.meshes.new(name);mesh.from_pydata(verts,[],faces);mesh.update()
     o=bpy.data.objects.new(name,mesh);container.objects.link(o)
     for k in mats:mesh.materials.append(MATS[k])

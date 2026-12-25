@@ -14,6 +14,7 @@ from compose import Atlas, local_footprint, align_mask, draw_texture_period
 from paving import paving
 from vermis import style
 from verge import road_verge
+from drainage import DrainageArt
 OUT=REPO/'abbey4/art/settlements'
 NATIVE_X=24; NATIVE_Y=12; CHUNK=512
 CASTLE='Castle_North_Facade'
@@ -104,8 +105,8 @@ def town(castle=True,layout=ROOT/'town_layout/Town Layout.json'):
 LABELS={'shop':'Armorer','supplies':'Provisioner','tavern':'Tavern','world':'Town gate','weaponsmith':'Weaponsmith','tailor':'Tailor','saddler':'Saddler','jeweler':'Jeweler','apothecary':'Apothecary','chandler':'Chandler','general_goods':'General Goods','cathedral':'Cathedral','hospital':'Cloister'}
 ORDER=['shop','supplies','tavern','world','weaponsmith','tailor','saddler','jeweler','apothecary','chandler','general_goods','cathedral','hospital']
 class Builder:
-    def __init__(self,castle_dir,cloister_dir):
-        self.atlas=Atlas(ROOT/'bake/packs');self.castle_dir=castle_dir;self.cloister_dir=cloister_dir
+    def __init__(self,castle_dir,cloister_dir,drainage_dir):
+        self.atlas=Atlas(ROOT/'bake/packs');self.castle_dir=castle_dir;self.cloister_dir=cloister_dir;self.drainage_art=DrainageArt(drainage_dir)
     def single_path(self,key):return self.castle_dir if key==CASTLE else self.cloister_dir
     @lru_cache(maxsize=256)
     def pose(self,key,rot):
@@ -125,7 +126,21 @@ class Builder:
         return local_footprint(self.atlas.metadata(r['collection']),[r['x'],r['y'],0],rot)
     def collisions(self,r):
         name=r['collection']; p=bounds(self.footprint(r));x0,y0,x1,y1=p
-        if name.startswith(('Garden_Grain','Garden_Kitchen','Garden_Fallow')):return []
+        if name.startswith(('Garden_Grain','Garden_Kitchen','Garden_Fallow')) or r['kind']=='drainage':return []
+        # Only newly rotated buildings use row-wise conservative convex
+        # footprint strips. Empty diagonal corners remain genuinely walkable.
+        if r['kind']=='building' and int(r['rotation_deg'])%90==45:
+            polygon=self.footprint(r);rows=[];step=.5;bottom=y0
+            while bottom<y1-1e-6:
+                top=min(y1,bottom+step);xs=[]
+                for a,b in zip(polygon,polygon[1:]+polygon[:1]):
+                    if bottom<=a[1]<=top:xs.append(a[0])
+                    for yy in (bottom,top):
+                        if min(a[1],b[1])-1e-8<=yy<=max(a[1],b[1])+1e-8 and abs(a[1]-b[1])>1e-8:
+                            t=(yy-a[1])/(b[1]-a[1]);xs.append(a[0]+t*(b[0]-a[0]))
+                if xs:rows.append(rectangle(min(xs),bottom,max(xs),top))
+                bottom=top
+            return rows
         if 'Orchard' in name:
             x,y=r['x'],r['y'];return [rectangle(x-.28,y-.28,x+.28,y+.28)]
         # True through-opening dimensions from the source mesh. Preserve a
@@ -148,6 +163,7 @@ class Builder:
         seen={}
         for j in plans.values():
             for r in j['instances']:
+                if r['kind']=='drainage':continue
                 key=r['collection'];rot=int(r['rotation_deg'])%360
                 p=self.pose(key,rot)
                 if p is None or key in SINGLE:continue
@@ -187,7 +203,9 @@ class Builder:
                     for r in roads:
                         if r.get('surface') in kinds:draw.polygon([point(p) for p in r['polygon']],fill=255)
                     return mask
-                ground=road_verge(ground,grass,origin,stone_mask(('cobbles',)),stone_mask(('market','setts')))
+                protected=Image.new('L',size);pd=ImageDraw.Draw(protected)
+                for a in j.get('frontage_aprons',[]):pd.polygon([point(p) for p in a['protected_polygon']],fill=255)
+                ground=road_verge(ground,grass,origin,stone_mask(('cobbles',)),stone_mask(('market','setts')),protected=protected)
             else:
                 if any(r.get('surface')=='cobbles' for r in roads):paint([r for r in roads if r.get('surface')=='cobbles'],paving('cobbles',origin,size))
                 if any(r.get('surface') in ('market','setts') for r in roads):paint([r for r in roads if r.get('surface') in ('market','setts')],paving('setts',origin,size))
@@ -195,6 +213,7 @@ class Builder:
         sidx=json.loads((shadow_path/'shadows.json').read_text()) if shadow_path else {}
         obj=[];lookup={};proof=[]
         for r in j['instances']:
+            if r['kind']=='drainage':continue
             key=r['collection'];rot=int(r['rotation_deg'])%360; pose=self.pose(key,rot)
             if pose is None:continue
             img,a,md=pose;px=point([r['x'],r['y']]);at=[n*2 for n in px]
@@ -216,6 +235,7 @@ class Builder:
             elif shadow is not None:raise ValueError('Missing actual projected shadow for '+key+' '+str(rot))
         if make_ground:
             ground=style(ground,origin=(-origin[0],-origin[1]),ground=True)
+            if name=='town':ground=self.drainage_art.compose(ground,j,point)
             sr=np.array(shadow,dtype=np.float32)/255;rgb=np.array(ground,dtype=np.float32);rgb*=1-.29*sr[:,:,None];ground=Image.fromarray(np.round(rgb).astype(np.uint8),'RGB')
         tiles=[]
         for y in range(0,size[1],CHUNK):
@@ -246,6 +266,7 @@ class Builder:
             landmarks.append(l)
         data={'schema':1,'extent':[n*2 for n in size],'walk_bounds':world_box(rectangle(*j['walk_m'])),'entry':world(j['entry_m']),'ground_tiles':tiles,'objects':obj,'landmarks':landmarks}
         assert valid(data['entry']),data['entry']
+        if name=='town':data['drainage_paths']=[{'id':p['id'],'a':world(p['a']),'b':world(p['b']),'bridges':[world(x) for x in p['bridges']]} for p in j.get('drainage_paths',[])]
         if name=='village':data['test_entry']=world(j['test_entry_m']);data['test_area']=world_box(rectangle(*j['test_area_m']));assert valid(data['test_entry'])
         data['resident_spawns']=resident_spawns(data,j,world)
         (folder/'layout.json').write_text(json.dumps(data,indent=2)+'\n')
@@ -287,8 +308,8 @@ def resident_spawns(data,source,world):
     return result
 
 def main():
-    ap=argparse.ArgumentParser();ap.add_argument('--town-layout',type=Path,default=ROOT/'town_layout/Town Layout.json');ap.add_argument('--castle-dir',type=Path,default=OUT/'castle');ap.add_argument('--cloister-dir',type=Path,default=OUT/'cloister');ap.add_argument('--map',choices=['town','village','both'],default='both');ap.add_argument('--omit-castle',action='store_true');ap.add_argument('--requests',type=Path);ap.add_argument('--shadow-dir',type=Path);ap.add_argument('--metadata-only',action='store_true');ap.add_argument('--preview-dir',type=Path);a=ap.parse_args()
-    b=Builder(None if a.omit_castle else a.castle_dir,a.cloister_dir);plans={'town':town(not a.omit_castle,a.town_layout),'village':village()}
+    ap=argparse.ArgumentParser();ap.add_argument('--town-layout',type=Path,default=ROOT/'town_layout/Town Layout.json');ap.add_argument('--castle-dir',type=Path,default=OUT/'castle');ap.add_argument('--cloister-dir',type=Path,default=OUT/'cloister');ap.add_argument('--drainage-dir',type=Path,default=OUT/'drainage');ap.add_argument('--map',choices=['town','village','both'],default='both');ap.add_argument('--omit-castle',action='store_true');ap.add_argument('--requests',type=Path);ap.add_argument('--shadow-dir',type=Path);ap.add_argument('--metadata-only',action='store_true');ap.add_argument('--preview-dir',type=Path);a=ap.parse_args()
+    b=Builder(None if a.omit_castle else a.castle_dir,a.cloister_dir,a.drainage_dir);plans={'town':town(not a.omit_castle,a.town_layout),'village':village()}
     if a.requests:a.requests.write_text(json.dumps(b.requests(plans),indent=2)+'\n');print('Wrote',len(b.requests(plans)),'shadow requests');return
     if not a.metadata_only and not a.shadow_dir:ap.error('--shadow-dir required for production ground shadows')
     data=[b.build(name,j,a.shadow_dir,a.metadata_only,a.preview_dir) for name,j in plans.items() if a.map in ('both',name)]

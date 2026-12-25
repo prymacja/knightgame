@@ -8,10 +8,11 @@ from scipy.ndimage import distance_transform_edt
 from paving import _paving_strip
 from vermis import stain_field
 
-def road_verge(underlying,grass,origin,cobbles,setts,strip_height=160):
+def road_verge(underlying,grass,origin,cobbles,setts,strip_height=160,protected=None):
     W,H=underlying.size
     cob=np.asarray(cobbles,dtype=np.uint8)>0;sett=np.asarray(setts,dtype=np.uint8)>0
     union=cob|sett
+    protect=(np.asarray(protected,dtype=np.uint8)>0)&union if protected is not None else np.zeros_like(union)
     if not union.any():return underlying.copy()
     inside=distance_transform_edt(union).astype(np.float32)
     outside=distance_transform_edt(~union).astype(np.float32)
@@ -56,11 +57,12 @@ def road_verge(underlying,grass,origin,cobbles,setts,strip_height=160):
             face=np.clip((joint-.10)/.30,0,1)
             mortar=np.clip((d-1.6)/7.,0,1)
             coverage=np.where(d>=9,1.,keep*(face+(1-face)*mortar))
+            coverage=np.where(protect[y0:y0+h],1.,coverage)
             coverage*=owner&(d>=-7)
             # Dust/moss in surviving joints within the verge, not an outlining
             # ink stroke. Original highlights and relief remain on stone faces.
             rgb=np.asarray(img,dtype=np.float32)
-            moss=np.clip((patina+.2)*.48,0,.38)*np.clip(1-np.abs(d-1.8)/10,0,1)*(1-face)
+            moss=np.clip((patina+.2)*.48,0,.38)*np.clip(1-np.abs(d-1.8)/10,0,1)*(1-face)*(~protect[y0:y0+h])
             rgb=rgb*(1-moss[:,:,None])+green*moss[:,:,None]
             mixed=mixed*(1-coverage[:,:,None])+rgb*coverage[:,:,None]
         result.paste(Image.fromarray(np.rint(mixed).clip(0,255).astype(np.uint8),'RGB'),(0,y0))

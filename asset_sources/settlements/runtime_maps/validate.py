@@ -65,6 +65,27 @@ def main():
         if name=='town':
             castle=[o for o in d['objects'] if 'Castle_North' in o['id']];check(len(castle)==1,'one castle');c=castle[0];check(len(c['collision'])==1,'closed castle gate collision');check('Urban_Paris_Narrow_Shop_017' not in ids and 'Urban_Flint_Rubble_House_016' not in ids,'cleared processional approach')
             cloisters=[o for o in d['objects'] if 'Cloister_Hospital_Orphanage' in o['id']];check(len(cloisters)==1,'one separate cloister');cc=cloisters[0];cat=next(o for o in d['objects'] if o['id']=='Cathedral_Gothic_001');check(cc['bounds'][0]+cc['bounds'][2]<cat['bounds'][0],'cloister detached from cathedral');check('Civic_Almshouse_and_Infirmary_003' not in ids and 'Urban_Row_Annex_036' not in ids,'obsolete charity houses removed');service=d['landmarks'][12];check(service['destination']=='hospital' and service['label']=='Cloister' and service['object_id']==cc['id'],'existing hospital destination now cloister');check(service['position'][1]>cc['bounds'][1]+cc['bounds'][3],'actual southern public entrance')
+            # Source plan -> physical runtime: all 44 actual forward house
+            # approaches are accessible even at conservative mounted clearance.
+            src=json.loads((ROOT/'town_layout/Town Layout.json').read_text());rr,_=flood(d,32)
+            byid={o['id']:o for o in d['objects']};world=lambda p:[round((p[0]+56)*24)*2,round((100-p[1])*12)*2]
+            for b in [r for r in src['instances'] if r['kind']=='building']:
+                x,y=b['frontage_m'];h=math.radians(b['rotation_deg']);f=(math.sin(h),-math.cos(h))
+                side=(math.cos(h),math.sin(h))
+                coords=[world((x+f[0]*i*.125+side[0]*off,y+f[1]*i*.125+side[1]*off)) for i in range(1,49) for off in (0,-.25,.25,-.5,.5,-.7,.7)]
+                check(any(rr[round(py/4),round(px/4)] for px,py in coords),b['id']+' physical mounted frontage access')
+                if b.get('diagonal_frontage_reason'):
+                    o=byid[b['id']];bx,by,bw,bh=o['bounds'];rects=o['collision'];check(len(rects)>4,b['id']+' sliced diagonal footprint')
+                    def covered(px,py):return any(x-2<=px<=x+w+2 and y-2<=py<=y+h+2 for x,y,w,h in rects)
+                    check(sum(not covered(px,py) for px,py in [(bx,by),(bx+bw,by),(bx,by+bh),(bx+bw,by+bh)])>=3,b['id']+' empty diagonal corners')
+                    poly=b['footprint_m'];minx=min(q[0] for q in poly);maxx=max(q[0] for q in poly);miny=min(q[1] for q in poly);maxy=max(q[1] for q in poly)
+                    for mx in np.arange(minx+.12,maxx,.25):
+                        for my in np.arange(miny+.12,maxy,.25):
+                            cross=[(q[0]-p[0])*(my-p[1])-(q[1]-p[1])*(mx-p[0]) for p,q in zip(poly,poly[1:]+poly[:1])]
+                            if min(cross)>=0 or max(cross)<=0:check(covered(*world((mx,my))),b['id']+' true footprint coverage')
+            check(len(d['drainage_paths'])==len(src['drainage_paths'])==8,'eight continuous source drainage runs');check(sum(len(p['bridges']) for p in d['drainage_paths'])==22,'22 footbridges')
+            check(not any(o['id'].startswith('Drain_') for o in d['objects']),'walkable drains and bridges baked into ground, no new blockers')
+            wells=[o for o in d['objects'] if 'MasonryWell' in o['id']];check(len(wells)==6,'six public wells')
             r,_=flood(d,10);check(r[round(1238/4),round(1344/4)],'castle approach reachable')
             g=next(o for o in d['objects'] if o['id']=='Civic_Town_Gatehouse_052');check(len(g['collision'])==2,'south physical gate has opening');check(g['collision'][0][0]+g['collision'][0][2]<g['collision'][1][0],'south gate clear interval')
         else:

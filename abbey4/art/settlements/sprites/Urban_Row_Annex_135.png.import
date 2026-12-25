@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ctv6d7jx6cg16"
-path="res://.godot/imported/Urban_Galleried_Inn_0.png-dffc31e6fa74a637e80b9db47ec84c63.ctex"
+uid="uid://oewluc6jqa7p"
+path="res://.godot/imported/Urban_Row_Annex_135.png-fa97aadc20aa65bea923d0856bcdf921.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/settlements/sprites/Urban_Galleried_Inn_0.png"
-dest_files=["res://.godot/imported/Urban_Galleried_Inn_0.png-dffc31e6fa74a637e80b9db47ec84c63.ctex"]
+source_file="res://art/settlements/sprites/Urban_Row_Annex_135.png"
+dest_files=["res://.godot/imported/Urban_Row_Annex_135.png-fa97aadc20aa65bea923d0856bcdf921.ctex"]
 
 [params]
 

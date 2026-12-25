@@ -182,30 +182,6 @@
         "kind": "burgage yard"
       },
       {
-        "id": "Urban_Row_Annex_015 rear plot",
-        "building_id": "Urban_Row_Annex_015",
-        "polygon": [
-          [
-            34.99,
-            -14.93
-          ],
-          [
-            34.99,
-            -11.07
-          ],
-          [
-            31.99,
-            -11.07
-          ],
-          [
-            31.99,
-            -14.93
-          ]
-        ],
-        "surface": "earth",
-        "kind": "burgage yard"
-      },
-      {
         "id": "Village_Cot_Daub_018 rear plot",
         "building_id": "Village_Cot_Daub_018",
         "polygon": [
@@ -350,30 +326,6 @@
         "kind": "burgage yard"
       },
       {
-        "id": "Town_Hall_House_035 rear plot",
-        "building_id": "Town_Hall_House_035",
-        "polygon": [
-          [
-            -33.6,
-            26.07
-          ],
-          [
-            -25.63,
-            26.07
-          ],
-          [
-            -25.63,
-            29.87
-          ],
-          [
-            -33.6,
-            29.87
-          ]
-        ],
-        "surface": "grass",
-        "kind": "burgage yard"
-      },
-      {
         "id": "Urban_Paris_Narrow_Shop_040 rear plot",
         "building_id": "Urban_Paris_Narrow_Shop_040",
         "polygon": [
@@ -491,30 +443,6 @@
         [
           -22.165,
           -18.66
-        ]
-      ],
-      "surface": "earth",
-      "kind": "burgage yard"
-    },
-    {
-      "id": "Urban_Row_Annex_015 rear plot",
-      "building_id": "Urban_Row_Annex_015",
-      "polygon": [
-        [
-          34.99,
-          -14.93
-        ],
-        [
-          34.99,
-          -11.07
-        ],
-        [
-          31.99,
-          -11.07
-        ],
-        [
-          31.99,
-          -14.93
         ]
       ],
       "surface": "earth",
@@ -659,30 +587,6 @@
         [
           -20.455,
           12.853
-        ]
-      ],
-      "surface": "grass",
-      "kind": "burgage yard"
-    },
-    {
-      "id": "Town_Hall_House_035 rear plot",
-      "building_id": "Town_Hall_House_035",
-      "polygon": [
-        [
-          -33.6,
-          26.07
-        ],
-        [
-          -25.63,
-          26.07
-        ],
-        [
-          -25.63,
-          29.87
-        ],
-        [
-          -33.6,
-          29.87
         ]
       ],
       "surface": "grass",
@@ -945,8 +849,8 @@
           -34.0
         ],
         [
-          33.0,
-          -48.0
+          33,
+          -41.0
         ]
       ],
       "surface": "cobbles"
@@ -1103,7 +1007,7 @@
           -40.5
         ]
       ],
-      "surface": "earth"
+      "surface": "cobbles"
     },
     {
       "id": "Store court access",
@@ -1122,7 +1026,7 @@
           -40.0
         ]
       ],
-      "surface": "earth"
+      "surface": "cobbles"
     }
   ],
   "road_polygons": [
@@ -1536,11 +1440,34 @@
       "kind": "road"
     },
     {
-      "id": "North gate street:1",
+      "id": "North gate street:1:angled:Town_Hall_House_035:0",
       "polygon": [
         [
           -22.5495,
           18.4901
+        ],
+        [
+          -23.1231,
+          21.3582
+        ],
+        [
+          -18.704,
+          25.7773
+        ],
+        [
+          -17.4505,
+          19.5099
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "road"
+    },
+    {
+      "id": "North gate street:1:angled:Town_Hall_House_035:1",
+      "polygon": [
+        [
+          -24.3329,
+          27.4069
         ],
         [
           -24.5495,
@@ -1551,8 +1478,12 @@
           29.5099
         ],
         [
-          -17.4505,
-          19.5099
+          -18.704,
+          25.7773
+        ],
+        [
+          -20.7036,
+          23.7777
         ]
       ],
       "surface": "cobbles",
@@ -3226,7 +3157,7 @@
       "kind": "road"
     },
     {
-      "id": "Stonemasons Lane:1",
+      "id": "Stonemasons Lane:1:angled:Urban_Row_Annex_042:0",
       "polygon": [
         [
           34.75,
@@ -3234,15 +3165,80 @@
         ],
         [
           34.75,
-          -48.0
+          -38.3526
         ],
         [
           31.25,
-          -48.0
+          -34.8526
         ],
         [
           31.25,
           -34.0
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "road"
+    },
+    {
+      "id": "Stonemasons Lane:1:angled:Urban_Row_Annex_042:1",
+      "polygon": [
+        [
+          34.75,
+          -38.3526
+        ],
+        [
+          34.75,
+          -40.3962
+        ],
+        [
+          31.25,
+          -43.8962
+        ],
+        [
+          31.25,
+          -34.8526
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "road"
+    },
+    {
+      "id": "Stonemasons Lane:1:angled:Urban_Row_Annex_042:2",
+      "polygon": [
+        [
+          34.0044,
+          -48.0
+        ],
+        [
+          31.25,
+          -48.0
+        ],
+        [
+          31.25,
+          -45.2456
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "road"
+    },
+    {
+      "id": "Stonemasons Lane:1:angled:Urban_Row_Annex_042:3",
+      "polygon": [
+        [
+          34.75,
+          -46.7318
+        ],
+        [
+          34.75,
+          -48.0
+        ],
+        [
+          34.0044,
+          -48.0
+        ],
+        [
+          33.7431,
+          -47.7387
         ]
       ],
       "surface": "cobbles",
@@ -3343,23 +3339,73 @@
       "kind": "road"
     },
     {
-      "id": "North burgage lane:1",
+      "id": "North burgage lane:1:angled:Town_Hall_House_035:0",
+      "polygon": [
+        [
+          -25.7313,
+          18.75
+        ],
+        [
+          -20.0,
+          18.75
+        ],
+        [
+          -20.0,
+          15.25
+        ],
+        [
+          -29.2313,
+          15.25
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "road"
+    },
+    {
+      "id": "North burgage lane:1:angled:Town_Hall_House_035:1",
       "polygon": [
         [
           -36.0,
           18.75
         ],
         [
-          -20.0,
+          -35.4046,
           18.75
         ],
         [
-          -20.0,
+          -36.0,
+          18.1546
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "road"
+    },
+    {
+      "id": "North burgage lane:1:angled:Town_Hall_House_035:2",
+      "polygon": [
+        [
+          -35.4046,
+          18.75
+        ],
+        [
+          -27.8241,
+          18.75
+        ],
+        [
+          -26.7777,
+          17.7036
+        ],
+        [
+          -29.2313,
           15.25
         ],
         [
           -36.0,
           15.25
+        ],
+        [
+          -36.0,
+          18.1546
         ]
       ],
       "surface": "cobbles",
@@ -4118,7 +4164,7 @@
       "kind": "road"
     },
     {
-      "id": "Cathedral approach:3",
+      "id": "Cathedral approach:3:angled:Urban_Row_Annex_015:0",
       "polygon": [
         [
           38.118,
@@ -4133,8 +4179,35 @@
           -11.2361
         ],
         [
+          39.405,
+          -8.9976
+        ],
+        [
+          36.4691,
+          -6.0617
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "road"
+    },
+    {
+      "id": "Cathedral approach:3:angled:Urban_Row_Annex_015:1",
+      "polygon": [
+        [
+          39.2861,
+          -8.9381
+        ],
+        [
           35.882,
           -7.2361
+        ],
+        [
+          36.4691,
+          -6.0617
+        ],
+        [
+          39.3158,
+          -8.9084
         ]
       ],
       "surface": "cobbles",
@@ -4864,7 +4937,7 @@
           -42.0
         ]
       ],
-      "surface": "earth",
+      "surface": "cobbles",
       "kind": "road"
     },
     {
@@ -4887,7 +4960,7 @@
           -42.0
         ]
       ],
-      "surface": "earth",
+      "surface": "cobbles",
       "kind": "road"
     },
     {
@@ -4910,7 +4983,7 @@
           -42.0
         ]
       ],
-      "surface": "earth",
+      "surface": "cobbles",
       "kind": "road"
     },
     {
@@ -4981,7 +5054,7 @@
           -41.074
         ]
       ],
-      "surface": "earth",
+      "surface": "cobbles",
       "kind": "road"
     },
     {
@@ -5052,7 +5125,7 @@
           -41.074
         ]
       ],
-      "surface": "earth",
+      "surface": "cobbles",
       "kind": "road"
     },
     {
@@ -5075,7 +5148,7 @@
           -34.9192
         ]
       ],
-      "surface": "earth",
+      "surface": "cobbles",
       "kind": "road"
     },
     {
@@ -5098,7 +5171,7 @@
           -41.3
         ]
       ],
-      "surface": "earth",
+      "surface": "cobbles",
       "kind": "road"
     },
     {
@@ -5169,7 +5242,7 @@
           -40.4975
         ]
       ],
-      "surface": "earth",
+      "surface": "cobbles",
       "kind": "road"
     },
     {
@@ -5309,6 +5382,3778 @@
       ],
       "surface": "cobbles",
       "kind": "square"
+    },
+    {
+      "id": "Frontage Cathedral_Gothic_001:0",
+      "polygon": [
+        [
+          12.1,
+          -1.86
+        ],
+        [
+          35.9,
+          -1.86
+        ],
+        [
+          35.9,
+          -2.725
+        ],
+        [
+          12.1,
+          -2.725
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "frontage"
+    },
+    {
+      "id": "Door threshold Cathedral_Gothic_001",
+      "polygon": [
+        [
+          12.1,
+          -1.0
+        ],
+        [
+          12.1,
+          -1.9
+        ],
+        [
+          35.9,
+          -1.9
+        ],
+        [
+          35.9,
+          -1.0
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "threshold",
+      "threshold_for": "Cathedral_Gothic_001"
+    },
+    {
+      "id": "Frontage Civic_Parish_Church_002:0",
+      "polygon": [
+        [
+          -12.075,
+          26.9525
+        ],
+        [
+          -5.925,
+          26.9525
+        ],
+        [
+          -5.925,
+          25.3375
+        ],
+        [
+          -12.075,
+          25.3375
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "frontage"
+    },
+    {
+      "id": "Door threshold Civic_Parish_Church_002",
+      "polygon": [
+        [
+          -12.075,
+          27.8125
+        ],
+        [
+          -12.075,
+          26.9125
+        ],
+        [
+          -5.925,
+          26.9125
+        ],
+        [
+          -5.925,
+          27.8125
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "threshold",
+      "threshold_for": "Civic_Parish_Church_002"
+    },
+    {
+      "id": "Frontage Civic_Guild_Market_Hall_004:0",
+      "polygon": [
+        [
+          -18.23,
+          -0.1085
+        ],
+        [
+          -18.23,
+          8.1085
+        ],
+        [
+          -16.49,
+          8.1085
+        ],
+        [
+          -16.49,
+          -0.1085
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "frontage"
+    },
+    {
+      "id": "Door threshold Civic_Guild_Market_Hall_004",
+      "polygon": [
+        [
+          -19.09,
+          -0.1085
+        ],
+        [
+          -18.19,
+          -0.1085
+        ],
+        [
+          -18.19,
+          8.1085
+        ],
+        [
+          -19.09,
+          8.1085
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "threshold",
+      "threshold_for": "Civic_Guild_Market_Hall_004"
+    },
+    {
+      "id": "Frontage Stone_Romanesque_Church_005:0",
+      "polygon": [
+        [
+          -48.85,
+          18.98
+        ],
+        [
+          -41.55,
+          18.98
+        ],
+        [
+          -41.55,
+          18.24
+        ],
+        [
+          -48.85,
+          18.24
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "frontage"
+    },
+    {
+      "id": "Door threshold Stone_Romanesque_Church_005",
+      "polygon": [
+        [
+          -48.85,
+          19.84
+        ],
+        [
+          -48.85,
+          18.94
+        ],
+        [
+          -41.55,
+          18.94
+        ],
+        [
+          -41.55,
+          19.84
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "threshold",
+      "threshold_for": "Stone_Romanesque_Church_005"
+    },
+    {
+      "id": "Frontage Town_Tavern_006:0",
+      "polygon": [
+        [
+          -7.315,
+          -13.895
+        ],
+        [
+          -14.685,
+          -13.895
+        ],
+        [
+          -14.685,
+          -11.655
+        ],
+        [
+          -7.315,
+          -11.655
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "frontage"
+    },
+    {
+      "id": "Door threshold Town_Tavern_006",
+      "polygon": [
+        [
+          -7.315,
+          -14.755
+        ],
+        [
+          -7.315,
+          -13.855
+        ],
+        [
+          -14.685,
+          -13.855
+        ],
+        [
+          -14.685,
+          -14.755
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "threshold",
+      "threshold_for": "Town_Tavern_006"
+    },
+    {
+      "id": "Frontage Urban_Galleried_Inn_007:0",
+      "polygon": [
+        [
+          15.6696,
+          -21.59
+        ],
+        [
+          10.034,
+          -15.9544
+        ],
+        [
+          11.0875,
+          -14.9008
+        ],
+        [
+          16.7232,
+          -20.5365
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "frontage"
+    },
+    {
+      "id": "Door threshold Urban_Galleried_Inn_007",
+      "polygon": [
+        [
+          15.0615,
+          -22.1982
+        ],
+        [
+          15.6979,
+          -21.5618
+        ],
+        [
+          10.0622,
+          -15.9261
+        ],
+        [
+          9.4258,
+          -16.5625
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "threshold",
+      "threshold_for": "Urban_Galleried_Inn_007"
+    },
+    {
+      "id": "Frontage Civic_Open_Front_Smithy_008:0",
+      "polygon": [
+        [
+          -37.665,
+          -21.6345
+        ],
+        [
+          -37.665,
+          -16.3655
+        ],
+        [
+          -36.675,
+          -16.3655
+        ],
+        [
+          -36.675,
+          -21.6345
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "frontage"
+    },
+    {
+      "id": "Door threshold Civic_Open_Front_Smithy_008",
+      "polygon": [
+        [
+          -38.525,
+          -21.6345
+        ],
+        [
+          -37.625,
+          -21.6345
+        ],
+        [
+          -37.625,
+          -16.3655
+        ],
+        [
+          -38.525,
+          -16.3655
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "threshold",
+      "threshold_for": "Civic_Open_Front_Smithy_008"
+    },
+    {
+      "id": "Frontage Stone_Granary_Storehouse_009:0",
+      "polygon": [
+        [
+          30.0601,
+          -36.8625
+        ],
+        [
+          23.9399,
+          -36.8625
+        ],
+        [
+          23.9399,
+          -35.2475
+        ],
+        [
+          30.0601,
+          -35.2475
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "frontage"
+    },
+    {
+      "id": "Door threshold Stone_Granary_Storehouse_009",
+      "polygon": [
+        [
+          30.0601,
+          -37.7225
+        ],
+        [
+          30.0601,
+          -36.8225
+        ],
+        [
+          23.9399,
+          -36.8225
+        ],
+        [
+          23.9399,
+          -37.7225
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "threshold",
+      "threshold_for": "Stone_Granary_Storehouse_009"
+    },
+    {
+      "id": "Frontage Stone_Bell_Tower_010:0",
+      "polygon": [
+        [
+          1.1958,
+          33.9642
+        ],
+        [
+          1.1958,
+          38.0358
+        ],
+        [
+          2.1858,
+          38.0358
+        ],
+        [
+          2.1858,
+          33.9642
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "frontage"
+    },
+    {
+      "id": "Door threshold Stone_Bell_Tower_010",
+      "polygon": [
+        [
+          0.3989,
+          33.9642
+        ],
+        [
+          1.2358,
+          33.9642
+        ],
+        [
+          1.2358,
+          38.0358
+        ],
+        [
+          0.3989,
+          38.0358
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "threshold",
+      "threshold_for": "Stone_Bell_Tower_010"
+    },
+    {
+      "id": "Frontage Urban_Drapers_Arcade_011:0",
+      "polygon": [
+        [
+          -40.075,
+          -7.165
+        ],
+        [
+          -47.725,
+          -7.165
+        ],
+        [
+          -47.725,
+          -6.3
+        ],
+        [
+          -40.075,
+          -6.3
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "frontage"
+    },
+    {
+      "id": "Door threshold Urban_Drapers_Arcade_011",
+      "polygon": [
+        [
+          -40.075,
+          -8.025
+        ],
+        [
+          -40.075,
+          -7.125
+        ],
+        [
+          -47.725,
+          -7.125
+        ],
+        [
+          -47.725,
+          -8.025
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "threshold",
+      "threshold_for": "Urban_Drapers_Arcade_011"
+    },
+    {
+      "id": "Frontage Urban_Paris_Twin_Gables_012:0",
+      "polygon": [
+        [
+          -47.6185,
+          -0.263
+        ],
+        [
+          -40.1815,
+          -0.263
+        ],
+        [
+          -40.1815,
+          -1.753
+        ],
+        [
+          -47.6185,
+          -1.753
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "frontage"
+    },
+    {
+      "id": "Door threshold Urban_Paris_Twin_Gables_012",
+      "polygon": [
+        [
+          -47.6185,
+          0.597
+        ],
+        [
+          -47.6185,
+          -0.303
+        ],
+        [
+          -40.1815,
+          -0.303
+        ],
+        [
+          -40.1815,
+          0.597
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "threshold",
+      "threshold_for": "Urban_Paris_Twin_Gables_012"
+    },
+    {
+      "id": "Frontage Urban_London_Corner_Jetty_013:0",
+      "polygon": [
+        [
+          -21.825,
+          -7.285
+        ],
+        [
+          -28.175,
+          -7.285
+        ],
+        [
+          -28.175,
+          -6.295
+        ],
+        [
+          -21.825,
+          -6.295
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "frontage"
+    },
+    {
+      "id": "Door threshold Urban_London_Corner_Jetty_013",
+      "polygon": [
+        [
+          -21.825,
+          -8.145
+        ],
+        [
+          -21.825,
+          -7.245
+        ],
+        [
+          -28.175,
+          -7.245
+        ],
+        [
+          -28.175,
+          -8.145
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "threshold",
+      "threshold_for": "Urban_London_Corner_Jetty_013"
+    },
+    {
+      "id": "Frontage Urban_London_Close_Studded_014:0",
+      "polygon": [
+        [
+          22.065,
+          -31.711
+        ],
+        [
+          27.935,
+          -31.711
+        ],
+        [
+          27.935,
+          -32.701
+        ],
+        [
+          22.065,
+          -32.701
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "frontage"
+    },
+    {
+      "id": "Door threshold Urban_London_Close_Studded_014",
+      "polygon": [
+        [
+          22.065,
+          -30.851
+        ],
+        [
+          22.065,
+          -31.751
+        ],
+        [
+          27.935,
+          -31.751
+        ],
+        [
+          27.935,
+          -30.851
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "threshold",
+      "threshold_for": "Urban_London_Close_Studded_014"
+    },
+    {
+      "id": "Frontage Urban_Row_Annex_015:0",
+      "polygon": [
+        [
+          42.1584,
+          -11.963
+        ],
+        [
+          39.429,
+          -9.2336
+        ],
+        [
+          40.3942,
+          -8.2684
+        ],
+        [
+          43.1236,
+          -10.9978
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "frontage"
+    },
+    {
+      "id": "Door threshold Urban_Row_Annex_015",
+      "polygon": [
+        [
+          41.5503,
+          -12.5712
+        ],
+        [
+          42.1867,
+          -11.9348
+        ],
+        [
+          39.4572,
+          -9.2053
+        ],
+        [
+          38.8208,
+          -9.8417
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "threshold",
+      "threshold_for": "Urban_Row_Annex_015"
+    },
+    {
+      "id": "Frontage Village_Cot_Daub_018:0",
+      "polygon": [
+        [
+          -39.9597,
+          -34.925
+        ],
+        [
+          -39.9597,
+          -29.075
+        ],
+        [
+          -36.2197,
+          -29.075
+        ],
+        [
+          -36.2197,
+          -34.925
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "frontage"
+    },
+    {
+      "id": "Door threshold Village_Cot_Daub_018",
+      "polygon": [
+        [
+          -40.8086,
+          -34.925
+        ],
+        [
+          -39.9197,
+          -34.925
+        ],
+        [
+          -39.9197,
+          -29.075
+        ],
+        [
+          -40.8086,
+          -29.075
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "threshold",
+      "threshold_for": "Village_Cot_Daub_018"
+    },
+    {
+      "id": "Frontage Town_Brick_Merchant_019:0",
+      "polygon": [
+        [
+          -33.6005,
+          -0.64
+        ],
+        [
+          -28.1435,
+          -0.64
+        ],
+        [
+          -28.1435,
+          -1.755
+        ],
+        [
+          -33.6005,
+          -1.755
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "frontage"
+    },
+    {
+      "id": "Door threshold Town_Brick_Merchant_019",
+      "polygon": [
+        [
+          -33.6005,
+          0.22
+        ],
+        [
+          -33.6005,
+          -0.68
+        ],
+        [
+          -28.1435,
+          -0.68
+        ],
+        [
+          -28.1435,
+          0.22
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "threshold",
+      "threshold_for": "Town_Brick_Merchant_019"
+    },
+    {
+      "id": "Frontage Town_Jettied_Burgage_020:0",
+      "polygon": [
+        [
+          -3.51,
+          -38.5995
+        ],
+        [
+          -3.51,
+          -34.2125
+        ],
+        [
+          -2.395,
+          -34.2125
+        ],
+        [
+          -2.395,
+          -38.5995
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "frontage"
+    },
+    {
+      "id": "Door threshold Town_Jettied_Burgage_020",
+      "polygon": [
+        [
+          -4.37,
+          -38.5995
+        ],
+        [
+          -3.47,
+          -38.5995
+        ],
+        [
+          -3.47,
+          -34.2125
+        ],
+        [
+          -4.37,
+          -34.2125
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "threshold",
+      "threshold_for": "Town_Jettied_Burgage_020"
+    },
+    {
+      "id": "Frontage Stone_Merchant_House_021:0",
+      "polygon": [
+        [
+          3.51,
+          -38.0068
+        ],
+        [
+          3.51,
+          -43.6
+        ],
+        [
+          2.395,
+          -43.6
+        ],
+        [
+          2.395,
+          -38.0068
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "frontage"
+    },
+    {
+      "id": "Door threshold Stone_Merchant_House_021",
+      "polygon": [
+        [
+          4.37,
+          -38.0068
+        ],
+        [
+          3.47,
+          -38.0068
+        ],
+        [
+          3.47,
+          -43.6
+        ],
+        [
+          4.37,
+          -43.6
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "threshold",
+      "threshold_for": "Stone_Merchant_House_021"
+    },
+    {
+      "id": "Frontage Town_Weaver_Shop_022:0",
+      "polygon": [
+        [
+          -6.705,
+          -26.5094
+        ],
+        [
+          -6.705,
+          -21.8034
+        ],
+        [
+          -4.965,
+          -21.8034
+        ],
+        [
+          -4.965,
+          -26.5094
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "frontage"
+    },
+    {
+      "id": "Door threshold Town_Weaver_Shop_022",
+      "polygon": [
+        [
+          -7.565,
+          -26.5094
+        ],
+        [
+          -6.665,
+          -26.5094
+        ],
+        [
+          -6.665,
+          -21.8034
+        ],
+        [
+          -7.565,
+          -21.8034
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "threshold",
+      "threshold_for": "Town_Weaver_Shop_022"
+    },
+    {
+      "id": "Frontage Town_Weaver_Shop_023:0",
+      "polygon": [
+        [
+          -26.894,
+          -31.36
+        ],
+        [
+          -31.6,
+          -31.36
+        ],
+        [
+          -31.6,
+          -30.245
+        ],
+        [
+          -26.894,
+          -30.245
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "frontage"
+    },
+    {
+      "id": "Door threshold Town_Weaver_Shop_023",
+      "polygon": [
+        [
+          -26.894,
+          -32.22
+        ],
+        [
+          -26.894,
+          -31.32
+        ],
+        [
+          -31.6,
+          -31.32
+        ],
+        [
+          -31.6,
+          -32.22
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "threshold",
+      "threshold_for": "Town_Weaver_Shop_023"
+    },
+    {
+      "id": "Frontage Urban_Row_Annex_024:0",
+      "polygon": [
+        [
+          -22.084,
+          -31.5
+        ],
+        [
+          -25.944,
+          -31.5
+        ],
+        [
+          -25.944,
+          -30.26
+        ],
+        [
+          -22.084,
+          -30.26
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "frontage"
+    },
+    {
+      "id": "Door threshold Urban_Row_Annex_024",
+      "polygon": [
+        [
+          -22.084,
+          -32.36
+        ],
+        [
+          -22.084,
+          -31.46
+        ],
+        [
+          -25.944,
+          -31.46
+        ],
+        [
+          -25.944,
+          -32.36
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "threshold",
+      "threshold_for": "Urban_Row_Annex_024"
+    },
+    {
+      "id": "Frontage Urban_Flint_Rubble_House_025:0",
+      "polygon": [
+        [
+          -16.1705,
+          -31.64
+        ],
+        [
+          -21.1335,
+          -31.64
+        ],
+        [
+          -21.1335,
+          -30.275
+        ],
+        [
+          -16.1705,
+          -30.275
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "frontage"
+    },
+    {
+      "id": "Door threshold Urban_Flint_Rubble_House_025",
+      "polygon": [
+        [
+          -16.1705,
+          -32.5
+        ],
+        [
+          -16.1705,
+          -31.6
+        ],
+        [
+          -21.1335,
+          -31.6
+        ],
+        [
+          -21.1335,
+          -32.5
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "threshold",
+      "threshold_for": "Urban_Flint_Rubble_House_025"
+    },
+    {
+      "id": "Frontage Town_Artisan_Workshop_026:0",
+      "polygon": [
+        [
+          -32.014,
+          -26.64
+        ],
+        [
+          -26.016,
+          -26.64
+        ],
+        [
+          -26.016,
+          -27.755
+        ],
+        [
+          -32.014,
+          -27.755
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "frontage"
+    },
+    {
+      "id": "Door threshold Town_Artisan_Workshop_026",
+      "polygon": [
+        [
+          -32.014,
+          -25.78
+        ],
+        [
+          -32.014,
+          -26.68
+        ],
+        [
+          -26.016,
+          -26.68
+        ],
+        [
+          -26.016,
+          -25.78
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "threshold",
+      "threshold_for": "Town_Artisan_Workshop_026"
+    },
+    {
+      "id": "Frontage Town_Weaver_Shop_027:0",
+      "polygon": [
+        [
+          -24.652,
+          -26.5
+        ],
+        [
+          -19.946,
+          -26.5
+        ],
+        [
+          -19.946,
+          -27.74
+        ],
+        [
+          -24.652,
+          -27.74
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "frontage"
+    },
+    {
+      "id": "Door threshold Town_Weaver_Shop_027",
+      "polygon": [
+        [
+          -24.652,
+          -25.64
+        ],
+        [
+          -24.652,
+          -26.54
+        ],
+        [
+          -19.946,
+          -26.54
+        ],
+        [
+          -19.946,
+          -25.64
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "threshold",
+      "threshold_for": "Town_Weaver_Shop_027"
+    },
+    {
+      "id": "Frontage Urban_Flint_Rubble_House_028:0",
+      "polygon": [
+        [
+          18.3635,
+          -36.36
+        ],
+        [
+          13.4005,
+          -36.36
+        ],
+        [
+          13.4005,
+          -35.245
+        ],
+        [
+          18.3635,
+          -35.245
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "frontage"
+    },
+    {
+      "id": "Door threshold Urban_Flint_Rubble_House_028",
+      "polygon": [
+        [
+          18.3635,
+          -37.22
+        ],
+        [
+          18.3635,
+          -36.32
+        ],
+        [
+          13.4005,
+          -36.32
+        ],
+        [
+          13.4005,
+          -37.22
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "threshold",
+      "threshold_for": "Urban_Flint_Rubble_House_028"
+    },
+    {
+      "id": "Frontage Urban_Row_Annex_029:0",
+      "polygon": [
+        [
+          23.173,
+          -36.5
+        ],
+        [
+          19.313,
+          -36.5
+        ],
+        [
+          19.313,
+          -35.26
+        ],
+        [
+          23.173,
+          -35.26
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "frontage"
+    },
+    {
+      "id": "Door threshold Urban_Row_Annex_029",
+      "polygon": [
+        [
+          23.173,
+          -37.36
+        ],
+        [
+          23.173,
+          -36.46
+        ],
+        [
+          19.313,
+          -36.46
+        ],
+        [
+          19.313,
+          -37.36
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "threshold",
+      "threshold_for": "Urban_Row_Annex_029"
+    },
+    {
+      "id": "Frontage Town_Brick_Merchant_030:0",
+      "polygon": [
+        [
+          15.3995,
+          -31.64
+        ],
+        [
+          20.8565,
+          -31.64
+        ],
+        [
+          20.8565,
+          -32.755
+        ],
+        [
+          15.3995,
+          -32.755
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "frontage"
+    },
+    {
+      "id": "Door threshold Town_Brick_Merchant_030",
+      "polygon": [
+        [
+          15.3995,
+          -30.78
+        ],
+        [
+          15.3995,
+          -31.68
+        ],
+        [
+          20.8565,
+          -31.68
+        ],
+        [
+          20.8565,
+          -30.78
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "threshold",
+      "threshold_for": "Town_Brick_Merchant_030"
+    },
+    {
+      "id": "Frontage Town_Hall_House_031:0",
+      "polygon": [
+        [
+          23.5379,
+          -14.6644
+        ],
+        [
+          31.5079,
+          -14.6644
+        ],
+        [
+          31.5079,
+          -16.5294
+        ],
+        [
+          23.5379,
+          -16.5294
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "frontage"
+    },
+    {
+      "id": "Door threshold Town_Hall_House_031",
+      "polygon": [
+        [
+          23.5379,
+          -13.8044
+        ],
+        [
+          23.5379,
+          -14.7044
+        ],
+        [
+          31.5079,
+          -14.7044
+        ],
+        [
+          31.5079,
+          -13.8044
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "threshold",
+      "threshold_for": "Town_Hall_House_031"
+    },
+    {
+      "id": "Frontage Urban_Row_Annex_032:0",
+      "polygon": [
+        [
+          -37.5169,
+          -26.72
+        ],
+        [
+          -37.5169,
+          -22.86
+        ],
+        [
+          -36.4019,
+          -22.86
+        ],
+        [
+          -36.4019,
+          -26.72
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "frontage"
+    },
+    {
+      "id": "Door threshold Urban_Row_Annex_032",
+      "polygon": [
+        [
+          -38.3769,
+          -26.72
+        ],
+        [
+          -37.4769,
+          -26.72
+        ],
+        [
+          -37.4769,
+          -22.86
+        ],
+        [
+          -38.3769,
+          -22.86
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "threshold",
+      "threshold_for": "Urban_Row_Annex_032"
+    },
+    {
+      "id": "Frontage Urban_Stone_Underframe_033:0",
+      "polygon": [
+        [
+          -38.31,
+          8.3995
+        ],
+        [
+          -38.31,
+          13.8125
+        ],
+        [
+          -37.195,
+          13.8125
+        ],
+        [
+          -37.195,
+          8.3995
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "frontage"
+    },
+    {
+      "id": "Door threshold Urban_Stone_Underframe_033",
+      "polygon": [
+        [
+          -39.17,
+          8.3995
+        ],
+        [
+          -38.27,
+          8.3995
+        ],
+        [
+          -38.27,
+          13.8125
+        ],
+        [
+          -39.17,
+          13.8125
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "threshold",
+      "threshold_for": "Urban_Stone_Underframe_033"
+    },
+    {
+      "id": "Frontage Urban_Paris_Narrow_Shop_034:0",
+      "polygon": [
+        [
+          -33.69,
+          12.8535
+        ],
+        [
+          -33.69,
+          8.9005
+        ],
+        [
+          -34.805,
+          8.9005
+        ],
+        [
+          -34.805,
+          12.8535
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "frontage"
+    },
+    {
+      "id": "Door threshold Urban_Paris_Narrow_Shop_034",
+      "polygon": [
+        [
+          -32.83,
+          12.8535
+        ],
+        [
+          -33.73,
+          12.8535
+        ],
+        [
+          -33.73,
+          8.9005
+        ],
+        [
+          -32.83,
+          8.9005
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "threshold",
+      "threshold_for": "Urban_Paris_Narrow_Shop_034"
+    },
+    {
+      "id": "Frontage Town_Hall_House_035:0",
+      "polygon": [
+        [
+          -26.6645,
+          18.0289
+        ],
+        [
+          -21.0289,
+          23.6645
+        ],
+        [
+          -19.6218,
+          22.2574
+        ],
+        [
+          -25.2574,
+          16.6218
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "frontage"
+    },
+    {
+      "id": "Door threshold Town_Hall_House_035",
+      "polygon": [
+        [
+          -27.2727,
+          18.637
+        ],
+        [
+          -26.6363,
+          18.0006
+        ],
+        [
+          -21.0006,
+          23.6363
+        ],
+        [
+          -21.637,
+          24.2727
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "threshold",
+      "threshold_for": "Town_Hall_House_035"
+    },
+    {
+      "id": "Frontage Urban_Row_Annex_037:0",
+      "polygon": [
+        [
+          -4.6,
+          26.26
+        ],
+        [
+          -0.74,
+          26.26
+        ],
+        [
+          -0.74,
+          25.395
+        ],
+        [
+          -4.6,
+          25.395
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "frontage"
+    },
+    {
+      "id": "Door threshold Urban_Row_Annex_037",
+      "polygon": [
+        [
+          -4.6,
+          27.12
+        ],
+        [
+          -4.6,
+          26.22
+        ],
+        [
+          -0.74,
+          26.22
+        ],
+        [
+          -0.74,
+          27.12
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "threshold",
+      "threshold_for": "Urban_Row_Annex_037"
+    },
+    {
+      "id": "Frontage Urban_Stone_Underframe_038:0",
+      "polygon": [
+        [
+          -13.6865,
+          44.09
+        ],
+        [
+          -19.0995,
+          44.09
+        ],
+        [
+          -19.0995,
+          45.205
+        ],
+        [
+          -13.6865,
+          45.205
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "frontage"
+    },
+    {
+      "id": "Door threshold Urban_Stone_Underframe_038",
+      "polygon": [
+        [
+          -13.6865,
+          43.23
+        ],
+        [
+          -13.6865,
+          44.13
+        ],
+        [
+          -19.0995,
+          44.13
+        ],
+        [
+          -19.0995,
+          43.23
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "threshold",
+      "threshold_for": "Urban_Stone_Underframe_038"
+    },
+    {
+      "id": "Frontage Town_Hall_House_039:0",
+      "polygon": [
+        [
+          -42.31,
+          35.4
+        ],
+        [
+          -42.31,
+          43.37
+        ],
+        [
+          -41.195,
+          43.37
+        ],
+        [
+          -41.195,
+          35.4
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "frontage"
+    },
+    {
+      "id": "Door threshold Town_Hall_House_039",
+      "polygon": [
+        [
+          -43.17,
+          35.4
+        ],
+        [
+          -42.27,
+          35.4
+        ],
+        [
+          -42.27,
+          43.37
+        ],
+        [
+          -43.17,
+          43.37
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "threshold",
+      "threshold_for": "Town_Hall_House_039"
+    },
+    {
+      "id": "Frontage Urban_Paris_Narrow_Shop_040:0",
+      "polygon": [
+        [
+          -37.31,
+          -46.6005
+        ],
+        [
+          -37.31,
+          -42.6475
+        ],
+        [
+          -36.195,
+          -42.6475
+        ],
+        [
+          -36.195,
+          -46.6005
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "frontage"
+    },
+    {
+      "id": "Door threshold Urban_Paris_Narrow_Shop_040",
+      "polygon": [
+        [
+          -38.17,
+          -46.6005
+        ],
+        [
+          -37.27,
+          -46.6005
+        ],
+        [
+          -37.27,
+          -42.6475
+        ],
+        [
+          -38.17,
+          -42.6475
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "threshold",
+      "threshold_for": "Urban_Paris_Narrow_Shop_040"
+    },
+    {
+      "id": "Frontage Urban_Stone_Underframe_041:0",
+      "polygon": [
+        [
+          -37.45,
+          -41.6975
+        ],
+        [
+          -37.45,
+          -36.2845
+        ],
+        [
+          -36.21,
+          -36.2845
+        ],
+        [
+          -36.21,
+          -41.6975
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "frontage"
+    },
+    {
+      "id": "Door threshold Urban_Stone_Underframe_041",
+      "polygon": [
+        [
+          -38.31,
+          -41.6975
+        ],
+        [
+          -37.41,
+          -41.6975
+        ],
+        [
+          -37.41,
+          -36.2845
+        ],
+        [
+          -38.31,
+          -36.2845
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "threshold",
+      "threshold_for": "Urban_Stone_Underframe_041"
+    },
+    {
+      "id": "Frontage Urban_Row_Annex_042:0",
+      "polygon": [
+        [
+          38.6144,
+          -42.429
+        ],
+        [
+          35.885,
+          -39.6996
+        ],
+        [
+          36.7618,
+          -38.8228
+        ],
+        [
+          39.4912,
+          -41.5522
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "frontage"
+    },
+    {
+      "id": "Door threshold Urban_Row_Annex_042",
+      "polygon": [
+        [
+          38.0063,
+          -43.0372
+        ],
+        [
+          38.6427,
+          -42.4008
+        ],
+        [
+          35.9132,
+          -39.6713
+        ],
+        [
+          35.2768,
+          -40.3077
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "threshold",
+      "threshold_for": "Urban_Row_Annex_042"
+    },
+    {
+      "id": "Frontage Village_Cot_Daub_043:0",
+      "polygon": [
+        [
+          -26.75,
+          -42.51
+        ],
+        [
+          -32.6,
+          -42.51
+        ],
+        [
+          -32.6,
+          -41.395
+        ],
+        [
+          -26.75,
+          -41.395
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "frontage"
+    },
+    {
+      "id": "Door threshold Village_Cot_Daub_043",
+      "polygon": [
+        [
+          -26.75,
+          -43.3589
+        ],
+        [
+          -26.75,
+          -42.47
+        ],
+        [
+          -32.6,
+          -42.47
+        ],
+        [
+          -32.6,
+          -43.3589
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "threshold",
+      "threshold_for": "Village_Cot_Daub_043"
+    },
+    {
+      "id": "Frontage Village_Cot_Daub_044:0",
+      "polygon": [
+        [
+          -19.95,
+          -42.65
+        ],
+        [
+          -25.8,
+          -42.65
+        ],
+        [
+          -25.8,
+          -41.41
+        ],
+        [
+          -19.95,
+          -41.41
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "frontage"
+    },
+    {
+      "id": "Door threshold Village_Cot_Daub_044",
+      "polygon": [
+        [
+          -19.95,
+          -43.4989
+        ],
+        [
+          -19.95,
+          -42.61
+        ],
+        [
+          -25.8,
+          -42.61
+        ],
+        [
+          -25.8,
+          -43.4989
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "threshold",
+      "threshold_for": "Village_Cot_Daub_044"
+    },
+    {
+      "id": "Frontage Village_Log_Cottage_045:0",
+      "polygon": [
+        [
+          -12.35,
+          -42.79
+        ],
+        [
+          -19.0,
+          -42.79
+        ],
+        [
+          -19.0,
+          -41.425
+        ],
+        [
+          -12.35,
+          -41.425
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "frontage"
+    },
+    {
+      "id": "Door threshold Village_Log_Cottage_045",
+      "polygon": [
+        [
+          -12.35,
+          -43.65
+        ],
+        [
+          -12.35,
+          -42.75
+        ],
+        [
+          -19.0,
+          -42.75
+        ],
+        [
+          -19.0,
+          -43.65
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "threshold",
+      "threshold_for": "Village_Log_Cottage_045"
+    },
+    {
+      "id": "Frontage Village_Log_Cottage_046:0",
+      "polygon": [
+        [
+          -4.75,
+          -42.51
+        ],
+        [
+          -11.4,
+          -42.51
+        ],
+        [
+          -11.4,
+          -41.395
+        ],
+        [
+          -4.75,
+          -41.395
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "frontage"
+    },
+    {
+      "id": "Door threshold Village_Log_Cottage_046",
+      "polygon": [
+        [
+          -4.75,
+          -43.37
+        ],
+        [
+          -4.75,
+          -42.47
+        ],
+        [
+          -11.4,
+          -42.47
+        ],
+        [
+          -11.4,
+          -43.37
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "threshold",
+      "threshold_for": "Village_Log_Cottage_046"
+    },
+    {
+      "id": "Frontage Urban_Row_Annex_047:0",
+      "polygon": [
+        [
+          -19.1,
+          -26.64
+        ],
+        [
+          -15.24,
+          -26.64
+        ],
+        [
+          -15.24,
+          -27.755
+        ],
+        [
+          -19.1,
+          -27.755
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "frontage"
+    },
+    {
+      "id": "Door threshold Urban_Row_Annex_047",
+      "polygon": [
+        [
+          -19.1,
+          -25.78
+        ],
+        [
+          -19.1,
+          -26.68
+        ],
+        [
+          -15.24,
+          -26.68
+        ],
+        [
+          -15.24,
+          -25.78
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "threshold",
+      "threshold_for": "Urban_Row_Annex_047"
+    },
+    {
+      "id": "Frontage Cloister_Hospital_Orphanage_001:0",
+      "polygon": [
+        [
+          -9.39,
+          11.6965
+        ],
+        [
+          -5.39,
+          11.6965
+        ],
+        [
+          -5.39,
+          10.9565
+        ],
+        [
+          -9.39,
+          10.9565
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "frontage"
+    },
+    {
+      "id": "Door threshold Cloister_Hospital_Orphanage_001",
+      "polygon": [
+        [
+          -9.39,
+          12.5565
+        ],
+        [
+          -9.39,
+          11.6565
+        ],
+        [
+          -5.39,
+          11.6565
+        ],
+        [
+          -5.39,
+          12.5565
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "threshold",
+      "threshold_for": "Cloister_Hospital_Orphanage_001"
+    },
+    {
+      "id": "North parish public well apron 0",
+      "polygon": [
+        [
+          -4.2,
+          43.8
+        ],
+        [
+          -4.6686,
+          44.8253
+        ],
+        [
+          -5.8,
+          45.25
+        ],
+        [
+          -6.9314,
+          44.8253
+        ],
+        [
+          -7.4,
+          43.8
+        ],
+        [
+          -6.9314,
+          42.7747
+        ],
+        [
+          -5.8,
+          42.35
+        ],
+        [
+          -4.6686,
+          42.7747
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "well court"
+    },
+    {
+      "id": "Cathedral close public well apron 0",
+      "polygon": [
+        [
+          44.35,
+          12.0
+        ],
+        [
+          43.8814,
+          13.0253
+        ],
+        [
+          42.75,
+          13.45
+        ],
+        [
+          41.6186,
+          13.0253
+        ],
+        [
+          41.15,
+          12.0
+        ],
+        [
+          41.6186,
+          10.9747
+        ],
+        [
+          42.75,
+          10.55
+        ],
+        [
+          43.8814,
+          10.9747
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "well court"
+    },
+    {
+      "id": "Store quarter public well apron 0",
+      "polygon": [
+        [
+          41.6,
+          -37.4
+        ],
+        [
+          41.1314,
+          -36.3747
+        ],
+        [
+          40.0,
+          -35.95
+        ],
+        [
+          38.8686,
+          -36.3747
+        ],
+        [
+          38.4,
+          -37.4
+        ],
+        [
+          38.8686,
+          -38.4253
+        ],
+        [
+          40.0,
+          -38.85
+        ],
+        [
+          41.1314,
+          -38.4253
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "well court"
+    },
+    {
+      "id": "North burgage public well apron 0",
+      "polygon": [
+        [
+          -32.8,
+          34.4
+        ],
+        [
+          -33.2686,
+          35.4253
+        ],
+        [
+          -34.4,
+          35.85
+        ],
+        [
+          -35.5314,
+          35.4253
+        ],
+        [
+          -36.0,
+          34.4
+        ],
+        [
+          -35.5314,
+          33.3747
+        ],
+        [
+          -34.4,
+          32.95
+        ],
+        [
+          -33.2686,
+          33.3747
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "well court"
+    }
+  ],
+  "frontage_aprons": [
+    {
+      "building_id": "Cathedral_Gothic_001",
+      "frontage_m": [
+        24.0,
+        -1.85
+      ],
+      "forward_m": [
+        0.0,
+        -1.0
+      ],
+      "road_distance_m": 0.375,
+      "protected_polygon": [
+        [
+          23.28,
+          -1.0
+        ],
+        [
+          24.72,
+          -1.0
+        ],
+        [
+          24.72,
+          -2.625
+        ],
+        [
+          23.28,
+          -2.625
+        ]
+      ]
+    },
+    {
+      "building_id": "Civic_Parish_Church_002",
+      "frontage_m": [
+        -9.0,
+        26.9625
+      ],
+      "forward_m": [
+        0.0,
+        -1.0
+      ],
+      "road_distance_m": 1.125,
+      "protected_polygon": [
+        [
+          -9.72,
+          27.8125
+        ],
+        [
+          -8.28,
+          27.8125
+        ],
+        [
+          -8.28,
+          25.4375
+        ],
+        [
+          -9.72,
+          25.4375
+        ]
+      ]
+    },
+    {
+      "building_id": "Civic_Guild_Market_Hall_004",
+      "frontage_m": [
+        -18.24,
+        4.0
+      ],
+      "forward_m": [
+        1.0,
+        -0.0
+      ],
+      "road_distance_m": 1.25,
+      "protected_polygon": [
+        [
+          -19.09,
+          3.28
+        ],
+        [
+          -19.09,
+          4.72
+        ],
+        [
+          -16.59,
+          4.72
+        ],
+        [
+          -16.59,
+          3.28
+        ]
+      ]
+    },
+    {
+      "building_id": "Stone_Romanesque_Church_005",
+      "frontage_m": [
+        -45.2,
+        18.99
+      ],
+      "forward_m": [
+        0.0,
+        -1.0
+      ],
+      "road_distance_m": 0.25,
+      "protected_polygon": [
+        [
+          -45.92,
+          19.84
+        ],
+        [
+          -44.48,
+          19.84
+        ],
+        [
+          -44.48,
+          18.34
+        ],
+        [
+          -45.92,
+          18.34
+        ]
+      ]
+    },
+    {
+      "building_id": "Town_Tavern_006",
+      "frontage_m": [
+        -11.0,
+        -13.905
+      ],
+      "forward_m": [
+        0.0,
+        1.0
+      ],
+      "road_distance_m": 1.75,
+      "protected_polygon": [
+        [
+          -10.28,
+          -14.755
+        ],
+        [
+          -11.72,
+          -14.755
+        ],
+        [
+          -11.72,
+          -11.755
+        ],
+        [
+          -10.28,
+          -11.755
+        ]
+      ]
+    },
+    {
+      "building_id": "Urban_Galleried_Inn_007",
+      "frontage_m": [
+        12.8447,
+        -18.7793
+      ],
+      "forward_m": [
+        0.7071,
+        0.7071
+      ],
+      "road_distance_m": 1.0,
+      "protected_polygon": [
+        [
+          12.7528,
+          -19.8895
+        ],
+        [
+          11.7345,
+          -18.8712
+        ],
+        [
+          13.3255,
+          -17.2802
+        ],
+        [
+          14.3438,
+          -18.2985
+        ]
+      ]
+    },
+    {
+      "building_id": "Civic_Open_Front_Smithy_008",
+      "frontage_m": [
+        -37.675,
+        -19.0
+      ],
+      "forward_m": [
+        1.0,
+        -0.0
+      ],
+      "road_distance_m": 0.5,
+      "protected_polygon": [
+        [
+          -38.525,
+          -19.72
+        ],
+        [
+          -38.525,
+          -18.28
+        ],
+        [
+          -36.775,
+          -18.28
+        ],
+        [
+          -36.775,
+          -19.72
+        ]
+      ]
+    },
+    {
+      "building_id": "Stone_Granary_Storehouse_009",
+      "frontage_m": [
+        27.0,
+        -36.8725
+      ],
+      "forward_m": [
+        0.0,
+        1.0
+      ],
+      "road_distance_m": 1.125,
+      "protected_polygon": [
+        [
+          27.72,
+          -37.7225
+        ],
+        [
+          26.28,
+          -37.7225
+        ],
+        [
+          26.28,
+          -35.3475
+        ],
+        [
+          27.72,
+          -35.3475
+        ]
+      ]
+    },
+    {
+      "building_id": "Stone_Bell_Tower_010",
+      "frontage_m": [
+        1.1858,
+        36.0
+      ],
+      "forward_m": [
+        1.0,
+        -0.0
+      ],
+      "road_distance_m": 0.5,
+      "protected_polygon": [
+        [
+          0.3989,
+          35.28
+        ],
+        [
+          0.3989,
+          36.72
+        ],
+        [
+          2.0858,
+          36.72
+        ],
+        [
+          2.0858,
+          35.28
+        ]
+      ]
+    },
+    {
+      "building_id": "Urban_Drapers_Arcade_011",
+      "frontage_m": [
+        -43.9,
+        -7.175
+      ],
+      "forward_m": [
+        0.0,
+        1.0
+      ],
+      "road_distance_m": 0.375,
+      "protected_polygon": [
+        [
+          -43.18,
+          -8.025
+        ],
+        [
+          -44.62,
+          -8.025
+        ],
+        [
+          -44.62,
+          -6.4
+        ],
+        [
+          -43.18,
+          -6.4
+        ]
+      ]
+    },
+    {
+      "building_id": "Urban_Paris_Twin_Gables_012",
+      "frontage_m": [
+        -43.9,
+        -0.253
+      ],
+      "forward_m": [
+        0.0,
+        -1.0
+      ],
+      "road_distance_m": 1.0,
+      "protected_polygon": [
+        [
+          -44.62,
+          0.597
+        ],
+        [
+          -43.18,
+          0.597
+        ],
+        [
+          -43.18,
+          -1.653
+        ],
+        [
+          -44.62,
+          -1.653
+        ]
+      ]
+    },
+    {
+      "building_id": "Urban_London_Corner_Jetty_013",
+      "frontage_m": [
+        -25.0,
+        -7.295
+      ],
+      "forward_m": [
+        0.0,
+        1.0
+      ],
+      "road_distance_m": 0.5,
+      "protected_polygon": [
+        [
+          -24.28,
+          -8.145
+        ],
+        [
+          -25.72,
+          -8.145
+        ],
+        [
+          -25.72,
+          -6.395
+        ],
+        [
+          -24.28,
+          -6.395
+        ]
+      ]
+    },
+    {
+      "building_id": "Urban_London_Close_Studded_014",
+      "frontage_m": [
+        25.0,
+        -31.701
+      ],
+      "forward_m": [
+        0.0,
+        -1.0
+      ],
+      "road_distance_m": 0.5,
+      "protected_polygon": [
+        [
+          24.28,
+          -30.851
+        ],
+        [
+          25.72,
+          -30.851
+        ],
+        [
+          25.72,
+          -32.601
+        ],
+        [
+          24.28,
+          -32.601
+        ]
+      ]
+    },
+    {
+      "building_id": "Urban_Row_Annex_015",
+      "frontage_m": [
+        40.7866,
+        -10.6054
+      ],
+      "forward_m": [
+        0.7071,
+        0.7071
+      ],
+      "road_distance_m": 0.875,
+      "protected_polygon": [
+        [
+          40.6947,
+          -11.7156
+        ],
+        [
+          39.6764,
+          -10.6973
+        ],
+        [
+          41.179,
+          -9.1947
+        ],
+        [
+          42.1973,
+          -10.213
+        ]
+      ]
+    },
+    {
+      "building_id": "Village_Cot_Daub_018",
+      "frontage_m": [
+        -39.9697,
+        -32.0
+      ],
+      "forward_m": [
+        1.0,
+        -0.0
+      ],
+      "road_distance_m": 3.25,
+      "protected_polygon": [
+        [
+          -40.8086,
+          -32.72
+        ],
+        [
+          -40.8086,
+          -31.28
+        ],
+        [
+          -36.3197,
+          -31.28
+        ],
+        [
+          -36.3197,
+          -32.72
+        ]
+      ]
+    },
+    {
+      "building_id": "Town_Brick_Merchant_019",
+      "frontage_m": [
+        -30.872,
+        -0.63
+      ],
+      "forward_m": [
+        0.0,
+        -1.0
+      ],
+      "road_distance_m": 0.625,
+      "protected_polygon": [
+        [
+          -31.592,
+          0.22
+        ],
+        [
+          -30.152,
+          0.22
+        ],
+        [
+          -30.152,
+          -1.655
+        ],
+        [
+          -31.592,
+          -1.655
+        ]
+      ]
+    },
+    {
+      "building_id": "Town_Jettied_Burgage_020",
+      "frontage_m": [
+        -3.52,
+        -36.406
+      ],
+      "forward_m": [
+        1.0,
+        -0.0
+      ],
+      "road_distance_m": 0.625,
+      "protected_polygon": [
+        [
+          -4.37,
+          -37.126
+        ],
+        [
+          -4.37,
+          -35.686
+        ],
+        [
+          -2.495,
+          -35.686
+        ],
+        [
+          -2.495,
+          -37.126
+        ]
+      ]
+    },
+    {
+      "building_id": "Stone_Merchant_House_021",
+      "frontage_m": [
+        3.52,
+        -40.8034
+      ],
+      "forward_m": [
+        -1.0,
+        0.0
+      ],
+      "road_distance_m": 0.625,
+      "protected_polygon": [
+        [
+          4.37,
+          -40.0834
+        ],
+        [
+          4.37,
+          -41.5234
+        ],
+        [
+          2.495,
+          -41.5234
+        ],
+        [
+          2.495,
+          -40.0834
+        ]
+      ]
+    },
+    {
+      "building_id": "Town_Weaver_Shop_022",
+      "frontage_m": [
+        -6.715,
+        -24.1564
+      ],
+      "forward_m": [
+        1.0,
+        -0.0
+      ],
+      "road_distance_m": 1.25,
+      "protected_polygon": [
+        [
+          -7.565,
+          -24.8764
+        ],
+        [
+          -7.565,
+          -23.4364
+        ],
+        [
+          -5.065,
+          -23.4364
+        ],
+        [
+          -5.065,
+          -24.8764
+        ]
+      ]
+    },
+    {
+      "building_id": "Town_Weaver_Shop_023",
+      "frontage_m": [
+        -29.247,
+        -31.37
+      ],
+      "forward_m": [
+        0.0,
+        1.0
+      ],
+      "road_distance_m": 0.625,
+      "protected_polygon": [
+        [
+          -28.527,
+          -32.22
+        ],
+        [
+          -29.967,
+          -32.22
+        ],
+        [
+          -29.967,
+          -30.345
+        ],
+        [
+          -28.527,
+          -30.345
+        ]
+      ]
+    },
+    {
+      "building_id": "Urban_Row_Annex_024",
+      "frontage_m": [
+        -24.014,
+        -31.51
+      ],
+      "forward_m": [
+        0.0,
+        1.0
+      ],
+      "road_distance_m": 0.75,
+      "protected_polygon": [
+        [
+          -23.294,
+          -32.36
+        ],
+        [
+          -24.734,
+          -32.36
+        ],
+        [
+          -24.734,
+          -30.36
+        ],
+        [
+          -23.294,
+          -30.36
+        ]
+      ]
+    },
+    {
+      "building_id": "Urban_Flint_Rubble_House_025",
+      "frontage_m": [
+        -18.652,
+        -31.65
+      ],
+      "forward_m": [
+        0.0,
+        1.0
+      ],
+      "road_distance_m": 0.875,
+      "protected_polygon": [
+        [
+          -17.932,
+          -32.5
+        ],
+        [
+          -19.372,
+          -32.5
+        ],
+        [
+          -19.372,
+          -30.375
+        ],
+        [
+          -17.932,
+          -30.375
+        ]
+      ]
+    },
+    {
+      "building_id": "Town_Artisan_Workshop_026",
+      "frontage_m": [
+        -29.015,
+        -26.63
+      ],
+      "forward_m": [
+        0.0,
+        -1.0
+      ],
+      "road_distance_m": 0.625,
+      "protected_polygon": [
+        [
+          -29.735,
+          -25.78
+        ],
+        [
+          -28.295,
+          -25.78
+        ],
+        [
+          -28.295,
+          -27.655
+        ],
+        [
+          -29.735,
+          -27.655
+        ]
+      ]
+    },
+    {
+      "building_id": "Town_Weaver_Shop_027",
+      "frontage_m": [
+        -22.299,
+        -26.49
+      ],
+      "forward_m": [
+        0.0,
+        -1.0
+      ],
+      "road_distance_m": 0.75,
+      "protected_polygon": [
+        [
+          -23.019,
+          -25.64
+        ],
+        [
+          -21.579,
+          -25.64
+        ],
+        [
+          -21.579,
+          -27.64
+        ],
+        [
+          -23.019,
+          -27.64
+        ]
+      ]
+    },
+    {
+      "building_id": "Urban_Flint_Rubble_House_028",
+      "frontage_m": [
+        15.882,
+        -36.37
+      ],
+      "forward_m": [
+        0.0,
+        1.0
+      ],
+      "road_distance_m": 0.625,
+      "protected_polygon": [
+        [
+          16.602,
+          -37.22
+        ],
+        [
+          15.162,
+          -37.22
+        ],
+        [
+          15.162,
+          -35.345
+        ],
+        [
+          16.602,
+          -35.345
+        ]
+      ]
+    },
+    {
+      "building_id": "Urban_Row_Annex_029",
+      "frontage_m": [
+        21.243,
+        -36.51
+      ],
+      "forward_m": [
+        0.0,
+        1.0
+      ],
+      "road_distance_m": 0.75,
+      "protected_polygon": [
+        [
+          21.963,
+          -37.36
+        ],
+        [
+          20.523,
+          -37.36
+        ],
+        [
+          20.523,
+          -35.36
+        ],
+        [
+          21.963,
+          -35.36
+        ]
+      ]
+    },
+    {
+      "building_id": "Town_Brick_Merchant_030",
+      "frontage_m": [
+        18.128,
+        -31.63
+      ],
+      "forward_m": [
+        0.0,
+        -1.0
+      ],
+      "road_distance_m": 0.625,
+      "protected_polygon": [
+        [
+          17.408,
+          -30.78
+        ],
+        [
+          18.848,
+          -30.78
+        ],
+        [
+          18.848,
+          -32.655
+        ],
+        [
+          17.408,
+          -32.655
+        ]
+      ]
+    },
+    {
+      "building_id": "Town_Hall_House_031",
+      "frontage_m": [
+        27.5229,
+        -14.6544
+      ],
+      "forward_m": [
+        0.0,
+        -1.0
+      ],
+      "road_distance_m": 1.375,
+      "protected_polygon": [
+        [
+          26.8029,
+          -13.8044
+        ],
+        [
+          28.2429,
+          -13.8044
+        ],
+        [
+          28.2429,
+          -16.4294
+        ],
+        [
+          26.8029,
+          -16.4294
+        ]
+      ]
+    },
+    {
+      "building_id": "Urban_Row_Annex_032",
+      "frontage_m": [
+        -37.5269,
+        -24.79
+      ],
+      "forward_m": [
+        1.0,
+        -0.0
+      ],
+      "road_distance_m": 0.625,
+      "protected_polygon": [
+        [
+          -38.3769,
+          -25.51
+        ],
+        [
+          -38.3769,
+          -24.07
+        ],
+        [
+          -36.5019,
+          -24.07
+        ],
+        [
+          -36.5019,
+          -25.51
+        ]
+      ]
+    },
+    {
+      "building_id": "Urban_Stone_Underframe_033",
+      "frontage_m": [
+        -38.32,
+        11.106
+      ],
+      "forward_m": [
+        1.0,
+        -0.0
+      ],
+      "road_distance_m": 0.625,
+      "protected_polygon": [
+        [
+          -39.17,
+          10.386
+        ],
+        [
+          -39.17,
+          11.826
+        ],
+        [
+          -37.295,
+          11.826
+        ],
+        [
+          -37.295,
+          10.386
+        ]
+      ]
+    },
+    {
+      "building_id": "Urban_Paris_Narrow_Shop_034",
+      "frontage_m": [
+        -33.68,
+        10.877
+      ],
+      "forward_m": [
+        -1.0,
+        0.0
+      ],
+      "road_distance_m": 0.625,
+      "protected_polygon": [
+        [
+          -32.83,
+          11.597
+        ],
+        [
+          -32.83,
+          10.157
+        ],
+        [
+          -34.705,
+          10.157
+        ],
+        [
+          -34.705,
+          11.597
+        ]
+      ]
+    },
+    {
+      "building_id": "Town_Hall_House_035",
+      "frontage_m": [
+        -23.8538,
+        20.8538
+      ],
+      "forward_m": [
+        0.7071,
+        -0.7071
+      ],
+      "road_distance_m": 1.5,
+      "protected_polygon": [
+        [
+          -24.964,
+          20.9457
+        ],
+        [
+          -23.9457,
+          21.964
+        ],
+        [
+          -22.0012,
+          20.0194
+        ],
+        [
+          -23.0194,
+          19.0012
+        ]
+      ]
+    },
+    {
+      "building_id": "Urban_Row_Annex_037",
+      "frontage_m": [
+        -2.67,
+        26.27
+      ],
+      "forward_m": [
+        0.0,
+        -1.0
+      ],
+      "road_distance_m": 0.375,
+      "protected_polygon": [
+        [
+          -3.39,
+          27.12
+        ],
+        [
+          -1.95,
+          27.12
+        ],
+        [
+          -1.95,
+          25.495
+        ],
+        [
+          -3.39,
+          25.495
+        ]
+      ]
+    },
+    {
+      "building_id": "Urban_Stone_Underframe_038",
+      "frontage_m": [
+        -16.393,
+        44.08
+      ],
+      "forward_m": [
+        0.0,
+        1.0
+      ],
+      "road_distance_m": 0.625,
+      "protected_polygon": [
+        [
+          -15.673,
+          43.23
+        ],
+        [
+          -17.113,
+          43.23
+        ],
+        [
+          -17.113,
+          45.105
+        ],
+        [
+          -15.673,
+          45.105
+        ]
+      ]
+    },
+    {
+      "building_id": "Town_Hall_House_039",
+      "frontage_m": [
+        -42.32,
+        39.385
+      ],
+      "forward_m": [
+        1.0,
+        -0.0
+      ],
+      "road_distance_m": 0.625,
+      "protected_polygon": [
+        [
+          -43.17,
+          38.665
+        ],
+        [
+          -43.17,
+          40.105
+        ],
+        [
+          -41.295,
+          40.105
+        ],
+        [
+          -41.295,
+          38.665
+        ]
+      ]
+    },
+    {
+      "building_id": "Urban_Paris_Narrow_Shop_040",
+      "frontage_m": [
+        -37.32,
+        -44.624
+      ],
+      "forward_m": [
+        1.0,
+        -0.0
+      ],
+      "road_distance_m": 0.625,
+      "protected_polygon": [
+        [
+          -38.17,
+          -45.344
+        ],
+        [
+          -38.17,
+          -43.904
+        ],
+        [
+          -36.295,
+          -43.904
+        ],
+        [
+          -36.295,
+          -45.344
+        ]
+      ]
+    },
+    {
+      "building_id": "Urban_Stone_Underframe_041",
+      "frontage_m": [
+        -37.46,
+        -38.991
+      ],
+      "forward_m": [
+        1.0,
+        -0.0
+      ],
+      "road_distance_m": 0.75,
+      "protected_polygon": [
+        [
+          -38.31,
+          -39.711
+        ],
+        [
+          -38.31,
+          -38.271
+        ],
+        [
+          -36.31,
+          -38.271
+        ],
+        [
+          -36.31,
+          -39.711
+        ]
+      ]
+    },
+    {
+      "building_id": "Urban_Row_Annex_042",
+      "frontage_m": [
+        37.2426,
+        -41.0714
+      ],
+      "forward_m": [
+        0.7071,
+        0.7071
+      ],
+      "road_distance_m": 0.75,
+      "protected_polygon": [
+        [
+          37.1507,
+          -42.1816
+        ],
+        [
+          36.1324,
+          -41.1633
+        ],
+        [
+          37.5467,
+          -39.7491
+        ],
+        [
+          38.5649,
+          -40.7673
+        ]
+      ]
+    },
+    {
+      "building_id": "Village_Cot_Daub_043",
+      "frontage_m": [
+        -29.675,
+        -42.52
+      ],
+      "forward_m": [
+        0.0,
+        1.0
+      ],
+      "road_distance_m": 0.625,
+      "protected_polygon": [
+        [
+          -28.955,
+          -43.3589
+        ],
+        [
+          -30.395,
+          -43.3589
+        ],
+        [
+          -30.395,
+          -41.495
+        ],
+        [
+          -28.955,
+          -41.495
+        ]
+      ]
+    },
+    {
+      "building_id": "Village_Cot_Daub_044",
+      "frontage_m": [
+        -22.875,
+        -42.66
+      ],
+      "forward_m": [
+        0.0,
+        1.0
+      ],
+      "road_distance_m": 0.75,
+      "protected_polygon": [
+        [
+          -22.155,
+          -43.4989
+        ],
+        [
+          -23.595,
+          -43.4989
+        ],
+        [
+          -23.595,
+          -41.51
+        ],
+        [
+          -22.155,
+          -41.51
+        ]
+      ]
+    },
+    {
+      "building_id": "Village_Log_Cottage_045",
+      "frontage_m": [
+        -15.675,
+        -42.8
+      ],
+      "forward_m": [
+        0.0,
+        1.0
+      ],
+      "road_distance_m": 0.875,
+      "protected_polygon": [
+        [
+          -14.955,
+          -43.65
+        ],
+        [
+          -16.395,
+          -43.65
+        ],
+        [
+          -16.395,
+          -41.525
+        ],
+        [
+          -14.955,
+          -41.525
+        ]
+      ]
+    },
+    {
+      "building_id": "Village_Log_Cottage_046",
+      "frontage_m": [
+        -8.075,
+        -42.52
+      ],
+      "forward_m": [
+        0.0,
+        1.0
+      ],
+      "road_distance_m": 0.625,
+      "protected_polygon": [
+        [
+          -7.355,
+          -43.37
+        ],
+        [
+          -8.795,
+          -43.37
+        ],
+        [
+          -8.795,
+          -41.495
+        ],
+        [
+          -7.355,
+          -41.495
+        ]
+      ]
+    },
+    {
+      "building_id": "Urban_Row_Annex_047",
+      "frontage_m": [
+        -17.17,
+        -26.63
+      ],
+      "forward_m": [
+        0.0,
+        -1.0
+      ],
+      "road_distance_m": 0.625,
+      "protected_polygon": [
+        [
+          -17.89,
+          -25.78
+        ],
+        [
+          -16.45,
+          -25.78
+        ],
+        [
+          -16.45,
+          -27.655
+        ],
+        [
+          -17.89,
+          -27.655
+        ]
+      ]
+    },
+    {
+      "building_id": "Cloister_Hospital_Orphanage_001",
+      "frontage_m": [
+        -7.39,
+        11.7065
+      ],
+      "forward_m": [
+        0.0,
+        -1.0
+      ],
+      "road_distance_m": 0.25,
+      "protected_polygon": [
+        [
+          -8.11,
+          12.5565
+        ],
+        [
+          -6.67,
+          12.5565
+        ],
+        [
+          -6.67,
+          11.0565
+        ],
+        [
+          -8.11,
+          11.0565
+        ]
+      ]
+    }
+  ],
+  "drainage_paths": [
+    {
+      "id": "West gate south drain",
+      "a": [
+        -48,
+        -6.0
+      ],
+      "b": [
+        -18,
+        -6.0
+      ],
+      "bridges": [
+        [
+          -43.9,
+          -6.0
+        ],
+        [
+          -36,
+          -6.0
+        ],
+        [
+          -25,
+          -6.0
+        ]
+      ],
+      "width_m": 0.6,
+      "inner_width_m": 0.4,
+      "heading_deg": 0,
+      "length_m": 30.0
+    },
+    {
+      "id": "West gate north drain",
+      "a": [
+        -48,
+        -2.0
+      ],
+      "b": [
+        -18,
+        -2.0
+      ],
+      "bridges": [
+        [
+          -43.9,
+          -2.0
+        ],
+        [
+          -36,
+          -2.0
+        ],
+        [
+          -30.9,
+          -2.0
+        ]
+      ],
+      "width_m": 0.6,
+      "inner_width_m": 0.4,
+      "heading_deg": 0,
+      "length_m": 30.0
+    },
+    {
+      "id": "South high street west drain",
+      "a": [
+        -2.2,
+        -48
+      ],
+      "b": [
+        -2.2,
+        -34
+      ],
+      "bridges": [
+        [
+          -2.2,
+          -40.5
+        ],
+        [
+          -2.2,
+          -36.4
+        ]
+      ],
+      "width_m": 0.6,
+      "inner_width_m": 0.4,
+      "heading_deg": 90,
+      "length_m": 14.0
+    },
+    {
+      "id": "South high street east drain",
+      "a": [
+        2.2,
+        -48
+      ],
+      "b": [
+        2.2,
+        -34
+      ],
+      "bridges": [
+        [
+          2.2,
+          -40.8
+        ],
+        [
+          2.2,
+          -36.5
+        ]
+      ],
+      "width_m": 0.6,
+      "inner_width_m": 0.4,
+      "heading_deg": 90,
+      "length_m": 14.0
+    },
+    {
+      "id": "Copper Lane southern drain",
+      "a": [
+        -36.8,
+        -26
+      ],
+      "b": [
+        -36.8,
+        -6
+      ],
+      "bridges": [
+        [
+          -36.8,
+          -24.8
+        ],
+        [
+          -36.8,
+          -19
+        ],
+        [
+          -36.8,
+          -10
+        ]
+      ],
+      "width_m": 0.6,
+      "inner_width_m": 0.4,
+      "heading_deg": 90,
+      "length_m": 20.0
+    },
+    {
+      "id": "Copper Lane northern west drain",
+      "a": [
+        -37,
+        -2
+      ],
+      "b": [
+        -37,
+        16
+      ],
+      "bridges": [
+        [
+          -37,
+          5
+        ],
+        [
+          -37,
+          11.1
+        ],
+        [
+          -37,
+          15
+        ]
+      ],
+      "width_m": 0.6,
+      "inner_width_m": 0.4,
+      "heading_deg": 90,
+      "length_m": 18.0
+    },
+    {
+      "id": "Copper Lane northern east drain",
+      "a": [
+        -35,
+        -2
+      ],
+      "b": [
+        -35,
+        16
+      ],
+      "bridges": [
+        [
+          -35,
+          4
+        ],
+        [
+          -35,
+          10.9
+        ],
+        [
+          -35,
+          15
+        ]
+      ],
+      "width_m": 0.6,
+      "inner_width_m": 0.4,
+      "heading_deg": 90,
+      "length_m": 18.0
+    },
+    {
+      "id": "Castle avenue east drain",
+      "a": [
+        -24.8,
+        32
+      ],
+      "b": [
+        -24.8,
+        48
+      ],
+      "bridges": [
+        [
+          -24.8,
+          35
+        ],
+        [
+          -24.8,
+          44.5
+        ],
+        [
+          -24.8,
+          47
+        ]
+      ],
+      "width_m": 0.6,
+      "inner_width_m": 0.4,
+      "heading_deg": 90,
+      "length_m": 16.0
     }
   ],
   "entries_m": {
@@ -5401,7 +9246,7 @@
         24.0,
         -1.85
       ],
-      "frontage_road_gap_m": 0.35
+      "frontage_road_gap_m": 0.01
     },
     {
       "id": "Civic_Parish_Church_002",
@@ -5446,7 +9291,7 @@
         -9.0,
         26.9625
       ],
-      "frontage_road_gap_m": 1.212
+      "frontage_road_gap_m": 0.01
     },
     {
       "id": "Civic_Guild_Market_Hall_004",
@@ -5491,7 +9336,7 @@
         -18.24,
         4.0
       ],
-      "frontage_road_gap_m": 1.24
+      "frontage_road_gap_m": 0.01
     },
     {
       "id": "Stone_Romanesque_Church_005",
@@ -5536,7 +9381,7 @@
         -45.2,
         18.99
       ],
-      "frontage_road_gap_m": 0.24
+      "frontage_road_gap_m": 0.01
     },
     {
       "id": "Town_Tavern_006",
@@ -5581,34 +9426,34 @@
         -11.0,
         -13.905
       ],
-      "frontage_road_gap_m": 1.643
+      "frontage_road_gap_m": 0.01
     },
     {
       "id": "Urban_Galleried_Inn_007",
       "collection": "Urban_Galleried_Inn",
       "library": "urban_houses/Urban Houses.blend",
-      "x": 10.5,
-      "y": -24.5,
+      "x": 9.242,
+      "y": -22.382,
       "z": 0,
-      "rotation_deg": 0,
+      "rotation_deg": 135,
       "group": "South inns",
       "kind": "building",
       "footprint_m": [
         [
-          6.365,
-          -29.595
+          15.7686,
+          -21.7032
         ],
         [
-          14.635,
-          -29.595
+          9.9208,
+          -15.8554
         ],
         [
-          14.635,
-          -19.416
+          2.7232,
+          -23.053
         ],
         [
-          6.365,
-          -19.416
+          8.571,
+          -28.9008
         ]
       ],
       "bounds_min_m": [
@@ -5623,10 +9468,11 @@
       ],
       "placeholder": false,
       "frontage_m": [
-        10.5,
-        -29.595
+        12.8447,
+        -18.7793
       ],
-      "frontage_road_gap_m": 1.699
+      "frontage_road_gap_m": 0.01,
+      "diagonal_frontage_reason": "East gate street marketward diagonal"
     },
     {
       "id": "Civic_Open_Front_Smithy_008",
@@ -5671,7 +9517,7 @@
         -37.675,
         -19.0
       ],
-      "frontage_road_gap_m": 0.473
+      "frontage_road_gap_m": 0.01
     },
     {
       "id": "Stone_Granary_Storehouse_009",
@@ -5716,7 +9562,7 @@
         27.0,
         -36.8725
       ],
-      "frontage_road_gap_m": 1.023
+      "frontage_road_gap_m": 0.01
     },
     {
       "id": "Stone_Bell_Tower_010",
@@ -5761,7 +9607,7 @@
         1.1858,
         36.0
       ],
-      "frontage_road_gap_m": 0.414
+      "frontage_road_gap_m": 0.01
     },
     {
       "id": "Urban_Drapers_Arcade_011",
@@ -5806,7 +9652,7 @@
         -43.9,
         -7.175
       ],
-      "frontage_road_gap_m": 0.325
+      "frontage_road_gap_m": 0.01
     },
     {
       "id": "Urban_Paris_Twin_Gables_012",
@@ -5851,7 +9697,7 @@
         -43.9,
         -0.253
       ],
-      "frontage_road_gap_m": 0.897
+      "frontage_road_gap_m": 0.01
     },
     {
       "id": "Urban_London_Corner_Jetty_013",
@@ -5896,7 +9742,7 @@
         -25.0,
         -7.295
       ],
-      "frontage_road_gap_m": 0.445
+      "frontage_road_gap_m": 0.01
     },
     {
       "id": "Urban_London_Close_Studded_014",
@@ -5941,34 +9787,34 @@
         25.0,
         -31.701
       ],
-      "frontage_road_gap_m": 0.449
+      "frontage_road_gap_m": 0.01
     },
     {
       "id": "Urban_Row_Annex_015",
       "collection": "Urban_Row_Annex",
       "library": "urban_houses/Urban Houses.blend",
-      "x": 38.6,
-      "y": -13.0,
+      "x": 38.171,
+      "y": -13.221,
       "z": 0,
-      "rotation_deg": 90,
+      "rotation_deg": 135,
       "group": "East merchants",
       "kind": "building",
       "footprint_m": [
         [
-          42.299,
-          -15.08
+          42.2574,
+          -12.0762
         ],
         [
-          42.299,
-          -10.92
+          39.3158,
+          -9.1346
         ],
         [
-          35.27,
-          -10.92
+          34.3456,
+          -14.1049
         ],
         [
-          35.27,
-          -15.08
+          37.2871,
+          -17.0464
         ]
       ],
       "bounds_min_m": [
@@ -5983,10 +9829,11 @@
       ],
       "placeholder": false,
       "frontage_m": [
-        42.299,
-        -13.0
+        40.7866,
+        -10.6054
       ],
-      "frontage_road_gap_m": 0.201
+      "frontage_road_gap_m": 0.01,
+      "diagonal_frontage_reason": "Cathedral approach bend"
     },
     {
       "id": "Village_Cot_Daub_018",
@@ -6031,7 +9878,7 @@
         -39.9697,
         -32.0
       ],
-      "frontage_road_gap_m": 3.17
+      "frontage_road_gap_m": 0.01
     },
     {
       "id": "Town_Brick_Merchant_019",
@@ -6076,7 +9923,7 @@
         -30.872,
         -0.63
       ],
-      "frontage_road_gap_m": 0.52
+      "frontage_road_gap_m": 0.01
     },
     {
       "id": "Town_Jettied_Burgage_020",
@@ -6121,7 +9968,7 @@
         -3.52,
         -36.406
       ],
-      "frontage_road_gap_m": 0.52
+      "frontage_road_gap_m": 0.01
     },
     {
       "id": "Stone_Merchant_House_021",
@@ -6166,7 +10013,7 @@
         3.52,
         -40.8034
       ],
-      "frontage_road_gap_m": 0.52
+      "frontage_road_gap_m": 0.01
     },
     {
       "id": "Town_Weaver_Shop_022",
@@ -6211,7 +10058,7 @@
         -6.715,
         -24.1564
       ],
-      "frontage_road_gap_m": 1.127
+      "frontage_road_gap_m": 0.01
     },
     {
       "id": "Town_Weaver_Shop_023",
@@ -6256,7 +10103,7 @@
         -29.247,
         -31.37
       ],
-      "frontage_road_gap_m": 0.52
+      "frontage_road_gap_m": 0.01
     },
     {
       "id": "Urban_Row_Annex_024",
@@ -6301,7 +10148,7 @@
         -24.014,
         -31.51
       ],
-      "frontage_road_gap_m": 0.66
+      "frontage_road_gap_m": 0.01
     },
     {
       "id": "Urban_Flint_Rubble_House_025",
@@ -6346,7 +10193,7 @@
         -18.652,
         -31.65
       ],
-      "frontage_road_gap_m": 0.8
+      "frontage_road_gap_m": 0.01
     },
     {
       "id": "Town_Artisan_Workshop_026",
@@ -6391,7 +10238,7 @@
         -29.015,
         -26.63
       ],
-      "frontage_road_gap_m": 0.52
+      "frontage_road_gap_m": 0.01
     },
     {
       "id": "Town_Weaver_Shop_027",
@@ -6436,7 +10283,7 @@
         -22.299,
         -26.49
       ],
-      "frontage_road_gap_m": 0.66
+      "frontage_road_gap_m": 0.01
     },
     {
       "id": "Urban_Flint_Rubble_House_028",
@@ -6481,7 +10328,7 @@
         15.882,
         -36.37
       ],
-      "frontage_road_gap_m": 0.52
+      "frontage_road_gap_m": 0.01
     },
     {
       "id": "Urban_Row_Annex_029",
@@ -6526,7 +10373,7 @@
         21.243,
         -36.51
       ],
-      "frontage_road_gap_m": 0.66
+      "frontage_road_gap_m": 0.01
     },
     {
       "id": "Town_Brick_Merchant_030",
@@ -6571,7 +10418,7 @@
         18.128,
         -31.63
       ],
-      "frontage_road_gap_m": 0.52
+      "frontage_road_gap_m": 0.01
     },
     {
       "id": "Town_Hall_House_031",
@@ -6616,7 +10463,7 @@
         27.5229,
         -14.6544
       ],
-      "frontage_road_gap_m": 1.239
+      "frontage_road_gap_m": 0.01
     },
     {
       "id": "Urban_Row_Annex_032",
@@ -6661,7 +10508,7 @@
         -37.5269,
         -24.79
       ],
-      "frontage_road_gap_m": 0.557
+      "frontage_road_gap_m": 0.01
     },
     {
       "id": "Urban_Stone_Underframe_033",
@@ -6706,7 +10553,7 @@
         -38.32,
         11.106
       ],
-      "frontage_road_gap_m": 0.52
+      "frontage_road_gap_m": 0.01
     },
     {
       "id": "Urban_Paris_Narrow_Shop_034",
@@ -6751,34 +10598,34 @@
         -33.68,
         10.877
       ],
-      "frontage_road_gap_m": 0.52
+      "frontage_road_gap_m": 0.01
     },
     {
       "id": "Town_Hall_House_035",
       "collection": "Town_Hall_House",
       "library": "town/Town Buildings.blend",
-      "x": -29.615,
-      "y": 22.885,
+      "x": -26.41,
+      "y": 23.41,
       "z": 0,
-      "rotation_deg": 0,
+      "rotation_deg": 45,
       "group": "North burgages",
       "kind": "building",
       "footprint_m": [
         [
-          -33.75,
-          19.27
+          -26.7777,
+          17.9299
         ],
         [
-          -25.48,
-          19.27
+          -20.9299,
+          23.7777
         ],
         [
-          -25.48,
-          25.79
+          -25.5403,
+          28.388
         ],
         [
-          -33.75,
-          25.79
+          -31.388,
+          22.5403
         ]
       ],
       "bounds_min_m": [
@@ -6793,10 +10640,11 @@
       ],
       "placeholder": false,
       "frontage_m": [
-        -29.615,
-        19.27
+        -23.8538,
+        20.8538
       ],
-      "frontage_road_gap_m": 0.52
+      "frontage_road_gap_m": 0.01,
+      "diagonal_frontage_reason": "North burgage lane diagonal fork"
     },
     {
       "id": "Urban_Row_Annex_037",
@@ -6841,7 +10689,7 @@
         -2.67,
         26.27
       ],
-      "frontage_road_gap_m": 0.52
+      "frontage_road_gap_m": 0.01
     },
     {
       "id": "Urban_Stone_Underframe_038",
@@ -6886,7 +10734,7 @@
         -16.393,
         44.08
       ],
-      "frontage_road_gap_m": 0.52
+      "frontage_road_gap_m": 0.01
     },
     {
       "id": "Town_Hall_House_039",
@@ -6931,7 +10779,7 @@
         -42.32,
         39.385
       ],
-      "frontage_road_gap_m": 0.52
+      "frontage_road_gap_m": 0.01
     },
     {
       "id": "Urban_Paris_Narrow_Shop_040",
@@ -6976,7 +10824,7 @@
         -37.32,
         -44.624
       ],
-      "frontage_road_gap_m": 0.52
+      "frontage_road_gap_m": 0.01
     },
     {
       "id": "Urban_Stone_Underframe_041",
@@ -7021,34 +10869,34 @@
         -37.46,
         -38.991
       ],
-      "frontage_road_gap_m": 0.66
+      "frontage_road_gap_m": 0.01
     },
     {
       "id": "Urban_Row_Annex_042",
       "collection": "Urban_Row_Annex",
       "library": "urban_houses/Urban Houses.blend",
-      "x": 41.33,
-      "y": -45.519,
+      "x": 34.627,
+      "y": -43.687,
       "z": 0,
-      "rotation_deg": 180,
+      "rotation_deg": 135,
       "group": "Store quarter",
       "kind": "building",
       "footprint_m": [
         [
-          43.41,
-          -41.82
+          38.7134,
+          -42.5422
         ],
         [
-          39.25,
-          -41.82
+          35.7718,
+          -39.6006
         ],
         [
-          39.25,
-          -48.849
+          30.8016,
+          -44.5709
         ],
         [
-          43.41,
-          -48.849
+          33.7431,
+          -47.5124
         ]
       ],
       "bounds_min_m": [
@@ -7063,10 +10911,11 @@
       ],
       "placeholder": false,
       "frontage_m": [
-        41.33,
-        -41.82
+        37.2426,
+        -41.0714
       ],
-      "frontage_road_gap_m": 0.52
+      "frontage_road_gap_m": 0.01,
+      "diagonal_frontage_reason": "Store court diagonal approach"
     },
     {
       "id": "Village_Cot_Daub_043",
@@ -7111,7 +10960,7 @@
         -29.675,
         -42.52
       ],
-      "frontage_road_gap_m": 0.52
+      "frontage_road_gap_m": 0.01
     },
     {
       "id": "Village_Cot_Daub_044",
@@ -7156,7 +11005,7 @@
         -22.875,
         -42.66
       ],
-      "frontage_road_gap_m": 0.66
+      "frontage_road_gap_m": 0.01
     },
     {
       "id": "Village_Log_Cottage_045",
@@ -7201,7 +11050,7 @@
         -15.675,
         -42.8
       ],
-      "frontage_road_gap_m": 0.8
+      "frontage_road_gap_m": 0.01
     },
     {
       "id": "Village_Log_Cottage_046",
@@ -7246,7 +11095,7 @@
         -8.075,
         -42.52
       ],
-      "frontage_road_gap_m": 0.52
+      "frontage_road_gap_m": 0.01
     },
     {
       "id": "Urban_Row_Annex_047",
@@ -7291,7 +11140,7 @@
         -17.17,
         -26.63
       ],
-      "frontage_road_gap_m": 0.52
+      "frontage_road_gap_m": 0.01
     },
     {
       "id": "Stone_Round_Wall_Tower_048",
@@ -10934,86 +14783,6 @@
       "placeholder": false
     },
     {
-      "id": "Prop_15_StackedFirewood_145",
-      "collection": "Prop_15_StackedFirewood",
-      "library": "props/Settlement Props.blend",
-      "x": 33.34,
-      "y": -13.8492,
-      "z": 0,
-      "rotation_deg": 90,
-      "group": "Rear yards",
-      "kind": "prop",
-      "footprint_m": [
-        [
-          33.6771,
-          -14.6492
-        ],
-        [
-          33.6771,
-          -13.0492
-        ],
-        [
-          33.0029,
-          -13.0492
-        ],
-        [
-          33.0029,
-          -14.6492
-        ]
-      ],
-      "bounds_min_m": [
-        -0.8,
-        -0.3371,
-        0.0
-      ],
-      "bounds_max_m": [
-        0.8,
-        0.3371,
-        0.94
-      ],
-      "placeholder": false
-    },
-    {
-      "id": "Prop_13_StoneBoundary_2m_146",
-      "collection": "Prop_13_StoneBoundary_2m",
-      "library": "props/Settlement Props.blend",
-      "x": 31.91,
-      "y": -13.0,
-      "z": 0,
-      "rotation_deg": 90,
-      "group": "Rear property boundary",
-      "kind": "prop",
-      "footprint_m": [
-        [
-          32.1425,
-          -13.997
-        ],
-        [
-          32.1425,
-          -12.003
-        ],
-        [
-          31.6775,
-          -12.003
-        ],
-        [
-          31.6775,
-          -13.997
-        ]
-      ],
-      "bounds_min_m": [
-        -0.997,
-        -0.2325,
-        0.0
-      ],
-      "bounds_max_m": [
-        0.997,
-        0.2325,
-        0.8871
-      ],
-      "placeholder": false
-    },
-    {
       "id": "Prop_15_StackedFirewood_150",
       "collection": "Prop_15_StackedFirewood",
       "library": "props/Settlement Props.blend",
@@ -11799,126 +15568,6 @@
         [
           -23.5838,
           12.92
-        ]
-      ],
-      "bounds_min_m": [
-        -1.0608,
-        -0.067,
-        0.0
-      ],
-      "bounds_max_m": [
-        1.0608,
-        0.067,
-        1.0593
-      ],
-      "placeholder": false
-    },
-    {
-      "id": "Prop_15_StackedFirewood_170",
-      "collection": "Prop_15_StackedFirewood",
-      "library": "props/Settlement Props.blend",
-      "x": -31.3684,
-      "y": 28.16,
-      "z": 0,
-      "rotation_deg": 0,
-      "group": "Rear yards",
-      "kind": "prop",
-      "footprint_m": [
-        [
-          -32.1684,
-          27.8229
-        ],
-        [
-          -30.5684,
-          27.8229
-        ],
-        [
-          -30.5684,
-          28.4971
-        ],
-        [
-          -32.1684,
-          28.4971
-        ]
-      ],
-      "bounds_min_m": [
-        -0.8,
-        -0.3371,
-        0.0
-      ],
-      "bounds_max_m": [
-        0.8,
-        0.3371,
-        0.94
-      ],
-      "placeholder": false
-    },
-    {
-      "id": "Prop_07_ClosedBarrel_171",
-      "collection": "Prop_07_ClosedBarrel",
-      "library": "props/Settlement Props.blend",
-      "x": -27.7022,
-      "y": 28.16,
-      "z": 0,
-      "rotation_deg": 0,
-      "group": "Rear yards",
-      "kind": "prop",
-      "footprint_m": [
-        [
-          -28.0316,
-          27.8306
-        ],
-        [
-          -27.3728,
-          27.8306
-        ],
-        [
-          -27.3728,
-          28.4894
-        ],
-        [
-          -28.0316,
-          28.4894
-        ]
-      ],
-      "bounds_min_m": [
-        -0.3294,
-        -0.3294,
-        0.0
-      ],
-      "bounds_max_m": [
-        0.3294,
-        0.3294,
-        0.84
-      ],
-      "placeholder": false
-    },
-    {
-      "id": "Prop_11_WattleFence_2m_175",
-      "collection": "Prop_11_WattleFence_2m",
-      "library": "props/Settlement Props.blend",
-      "x": -33.6,
-      "y": 28.198,
-      "z": 0,
-      "rotation_deg": 90,
-      "group": "Rear property boundary",
-      "kind": "prop",
-      "footprint_m": [
-        [
-          -33.533,
-          27.1372
-        ],
-        [
-          -33.533,
-          29.2588
-        ],
-        [
-          -33.667,
-          29.2588
-        ],
-        [
-          -33.667,
-          27.1372
         ]
       ],
       "bounds_min_m": [
@@ -14421,17 +18070,4360 @@
         -7.39,
         11.7065
       ],
-      "frontage_road_gap_m": 0.18
+      "frontage_road_gap_m": 0.01
+    },
+    {
+      "id": "Prop_02_MasonryWell_Windlass_north_-6_44",
+      "collection": "Prop_02_MasonryWell_Windlass",
+      "library": "props/Settlement Props.blend",
+      "x": -5.8,
+      "y": 43.8,
+      "z": 0,
+      "rotation_deg": 0,
+      "group": "North parish public well",
+      "kind": "prop",
+      "footprint_m": [
+        [
+          -6.9562,
+          42.9887
+        ],
+        [
+          -4.6437,
+          42.9887
+        ],
+        [
+          -4.6437,
+          44.6113
+        ],
+        [
+          -6.9562,
+          44.6113
+        ]
+      ],
+      "bounds_min_m": [
+        -1.1562,
+        -0.8113,
+        0.0
+      ],
+      "bounds_max_m": [
+        1.1563,
+        0.8113,
+        3.21
+      ],
+      "placeholder": false
+    },
+    {
+      "id": "Prop_01_MasonryWell_Open_cathedral_43_12",
+      "collection": "Prop_01_MasonryWell_Open",
+      "library": "props/Settlement Props.blend",
+      "x": 42.75,
+      "y": 12,
+      "z": 0,
+      "rotation_deg": 0,
+      "group": "Cathedral close public well",
+      "kind": "prop",
+      "footprint_m": [
+        [
+          42.0125,
+          11.2677
+        ],
+        [
+          43.4875,
+          11.2677
+        ],
+        [
+          43.4875,
+          12.7323
+        ],
+        [
+          42.0125,
+          12.7323
+        ]
+      ],
+      "bounds_min_m": [
+        -0.7375,
+        -0.7323,
+        0.0
+      ],
+      "bounds_max_m": [
+        0.7375,
+        0.7323,
+        0.7532
+      ],
+      "placeholder": false
+    },
+    {
+      "id": "Prop_02_MasonryWell_Windlass_store_40_-37",
+      "collection": "Prop_02_MasonryWell_Windlass",
+      "library": "props/Settlement Props.blend",
+      "x": 40.0,
+      "y": -37.4,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Store quarter public well",
+      "kind": "prop",
+      "footprint_m": [
+        [
+          40.8113,
+          -38.5562
+        ],
+        [
+          40.8113,
+          -36.2437
+        ],
+        [
+          39.1887,
+          -36.2437
+        ],
+        [
+          39.1887,
+          -38.5562
+        ]
+      ],
+      "bounds_min_m": [
+        -1.1562,
+        -0.8113,
+        0.0
+      ],
+      "bounds_max_m": [
+        1.1563,
+        0.8113,
+        3.21
+      ],
+      "placeholder": false
+    },
+    {
+      "id": "Prop_01_MasonryWell_Open_north_-34_34",
+      "collection": "Prop_01_MasonryWell_Open",
+      "library": "props/Settlement Props.blend",
+      "x": -34.4,
+      "y": 34.4,
+      "z": 0,
+      "rotation_deg": 0,
+      "group": "North burgage public well",
+      "kind": "prop",
+      "footprint_m": [
+        [
+          -35.1375,
+          33.6677
+        ],
+        [
+          -33.6625,
+          33.6677
+        ],
+        [
+          -33.6625,
+          35.1323
+        ],
+        [
+          -35.1375,
+          35.1323
+        ]
+      ],
+      "bounds_min_m": [
+        -0.7375,
+        -0.7323,
+        0.0
+      ],
+      "bounds_max_m": [
+        0.7375,
+        0.7323,
+        0.7532
+      ],
+      "placeholder": false
+    },
+    {
+      "id": "Drain_Gutter_2m_221",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -47.0,
+      "y": -6.0,
+      "z": 0,
+      "rotation_deg": 0,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -48.0,
+          -6.3
+        ],
+        [
+          -46.0,
+          -6.3
+        ],
+        [
+          -46.0,
+          -5.7
+        ],
+        [
+          -48.0,
+          -5.7
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "West gate south drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_222",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -45.0,
+      "y": -6.0,
+      "z": 0,
+      "rotation_deg": 0,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -46.0,
+          -6.3
+        ],
+        [
+          -44.0,
+          -6.3
+        ],
+        [
+          -44.0,
+          -5.7
+        ],
+        [
+          -46.0,
+          -5.7
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "West gate south drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_223",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -43.0,
+      "y": -6.0,
+      "z": 0,
+      "rotation_deg": 0,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -44.0,
+          -6.3
+        ],
+        [
+          -42.0,
+          -6.3
+        ],
+        [
+          -42.0,
+          -5.7
+        ],
+        [
+          -44.0,
+          -5.7
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "West gate south drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_224",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -41.0,
+      "y": -6.0,
+      "z": 0,
+      "rotation_deg": 0,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -42.0,
+          -6.3
+        ],
+        [
+          -40.0,
+          -6.3
+        ],
+        [
+          -40.0,
+          -5.7
+        ],
+        [
+          -42.0,
+          -5.7
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "West gate south drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_225",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -39.0,
+      "y": -6.0,
+      "z": 0,
+      "rotation_deg": 0,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -40.0,
+          -6.3
+        ],
+        [
+          -38.0,
+          -6.3
+        ],
+        [
+          -38.0,
+          -5.7
+        ],
+        [
+          -40.0,
+          -5.7
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "West gate south drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_226",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -37.0,
+      "y": -6.0,
+      "z": 0,
+      "rotation_deg": 0,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -38.0,
+          -6.3
+        ],
+        [
+          -36.0,
+          -6.3
+        ],
+        [
+          -36.0,
+          -5.7
+        ],
+        [
+          -38.0,
+          -5.7
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "West gate south drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_227",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -35.0,
+      "y": -6.0,
+      "z": 0,
+      "rotation_deg": 0,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -36.0,
+          -6.3
+        ],
+        [
+          -34.0,
+          -6.3
+        ],
+        [
+          -34.0,
+          -5.7
+        ],
+        [
+          -36.0,
+          -5.7
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "West gate south drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_228",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -33.0,
+      "y": -6.0,
+      "z": 0,
+      "rotation_deg": 0,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -34.0,
+          -6.3
+        ],
+        [
+          -32.0,
+          -6.3
+        ],
+        [
+          -32.0,
+          -5.7
+        ],
+        [
+          -34.0,
+          -5.7
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "West gate south drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_229",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -31.0,
+      "y": -6.0,
+      "z": 0,
+      "rotation_deg": 0,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -32.0,
+          -6.3
+        ],
+        [
+          -30.0,
+          -6.3
+        ],
+        [
+          -30.0,
+          -5.7
+        ],
+        [
+          -32.0,
+          -5.7
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "West gate south drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_230",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -29.0,
+      "y": -6.0,
+      "z": 0,
+      "rotation_deg": 0,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -30.0,
+          -6.3
+        ],
+        [
+          -28.0,
+          -6.3
+        ],
+        [
+          -28.0,
+          -5.7
+        ],
+        [
+          -30.0,
+          -5.7
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "West gate south drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_231",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -27.0,
+      "y": -6.0,
+      "z": 0,
+      "rotation_deg": 0,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -28.0,
+          -6.3
+        ],
+        [
+          -26.0,
+          -6.3
+        ],
+        [
+          -26.0,
+          -5.7
+        ],
+        [
+          -28.0,
+          -5.7
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "West gate south drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_232",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -25.0,
+      "y": -6.0,
+      "z": 0,
+      "rotation_deg": 0,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -26.0,
+          -6.3
+        ],
+        [
+          -24.0,
+          -6.3
+        ],
+        [
+          -24.0,
+          -5.7
+        ],
+        [
+          -26.0,
+          -5.7
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "West gate south drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_233",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -23.0,
+      "y": -6.0,
+      "z": 0,
+      "rotation_deg": 0,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -24.0,
+          -6.3
+        ],
+        [
+          -22.0,
+          -6.3
+        ],
+        [
+          -22.0,
+          -5.7
+        ],
+        [
+          -24.0,
+          -5.7
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "West gate south drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_234",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -21.0,
+      "y": -6.0,
+      "z": 0,
+      "rotation_deg": 0,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -22.0,
+          -6.3
+        ],
+        [
+          -20.0,
+          -6.3
+        ],
+        [
+          -20.0,
+          -5.7
+        ],
+        [
+          -22.0,
+          -5.7
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "West gate south drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_235",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -19.0,
+      "y": -6.0,
+      "z": 0,
+      "rotation_deg": 0,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -20.0,
+          -6.3
+        ],
+        [
+          -18.0,
+          -6.3
+        ],
+        [
+          -18.0,
+          -5.7
+        ],
+        [
+          -20.0,
+          -5.7
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "West gate south drain"
+    },
+    {
+      "id": "Drain_Stone_Footbridge_236",
+      "collection": "Drain_Stone_Footbridge",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -43.9,
+      "y": -6.0,
+      "z": 0,
+      "rotation_deg": 0,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -44.475,
+          -6.43
+        ],
+        [
+          -43.325,
+          -6.43
+        ],
+        [
+          -43.325,
+          -5.57
+        ],
+        [
+          -44.475,
+          -5.57
+        ]
+      ],
+      "bounds_min_m": [
+        -0.575,
+        -0.43,
+        -0.095
+      ],
+      "bounds_max_m": [
+        0.575,
+        0.43,
+        0.1067
+      ],
+      "placeholder": false,
+      "drainage_path": "West gate south drain"
+    },
+    {
+      "id": "Drain_Stone_Footbridge_237",
+      "collection": "Drain_Stone_Footbridge",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -36,
+      "y": -6.0,
+      "z": 0,
+      "rotation_deg": 0,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -36.575,
+          -6.43
+        ],
+        [
+          -35.425,
+          -6.43
+        ],
+        [
+          -35.425,
+          -5.57
+        ],
+        [
+          -36.575,
+          -5.57
+        ]
+      ],
+      "bounds_min_m": [
+        -0.575,
+        -0.43,
+        -0.095
+      ],
+      "bounds_max_m": [
+        0.575,
+        0.43,
+        0.1067
+      ],
+      "placeholder": false,
+      "drainage_path": "West gate south drain"
+    },
+    {
+      "id": "Drain_Stone_Footbridge_238",
+      "collection": "Drain_Stone_Footbridge",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -25,
+      "y": -6.0,
+      "z": 0,
+      "rotation_deg": 0,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -25.575,
+          -6.43
+        ],
+        [
+          -24.425,
+          -6.43
+        ],
+        [
+          -24.425,
+          -5.57
+        ],
+        [
+          -25.575,
+          -5.57
+        ]
+      ],
+      "bounds_min_m": [
+        -0.575,
+        -0.43,
+        -0.095
+      ],
+      "bounds_max_m": [
+        0.575,
+        0.43,
+        0.1067
+      ],
+      "placeholder": false,
+      "drainage_path": "West gate south drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_239",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -47.0,
+      "y": -2.0,
+      "z": 0,
+      "rotation_deg": 0,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -48.0,
+          -2.3
+        ],
+        [
+          -46.0,
+          -2.3
+        ],
+        [
+          -46.0,
+          -1.7
+        ],
+        [
+          -48.0,
+          -1.7
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "West gate north drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_240",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -45.0,
+      "y": -2.0,
+      "z": 0,
+      "rotation_deg": 0,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -46.0,
+          -2.3
+        ],
+        [
+          -44.0,
+          -2.3
+        ],
+        [
+          -44.0,
+          -1.7
+        ],
+        [
+          -46.0,
+          -1.7
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "West gate north drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_241",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -43.0,
+      "y": -2.0,
+      "z": 0,
+      "rotation_deg": 0,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -44.0,
+          -2.3
+        ],
+        [
+          -42.0,
+          -2.3
+        ],
+        [
+          -42.0,
+          -1.7
+        ],
+        [
+          -44.0,
+          -1.7
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "West gate north drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_242",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -41.0,
+      "y": -2.0,
+      "z": 0,
+      "rotation_deg": 0,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -42.0,
+          -2.3
+        ],
+        [
+          -40.0,
+          -2.3
+        ],
+        [
+          -40.0,
+          -1.7
+        ],
+        [
+          -42.0,
+          -1.7
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "West gate north drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_243",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -39.0,
+      "y": -2.0,
+      "z": 0,
+      "rotation_deg": 0,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -40.0,
+          -2.3
+        ],
+        [
+          -38.0,
+          -2.3
+        ],
+        [
+          -38.0,
+          -1.7
+        ],
+        [
+          -40.0,
+          -1.7
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "West gate north drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_244",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -37.0,
+      "y": -2.0,
+      "z": 0,
+      "rotation_deg": 0,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -38.0,
+          -2.3
+        ],
+        [
+          -36.0,
+          -2.3
+        ],
+        [
+          -36.0,
+          -1.7
+        ],
+        [
+          -38.0,
+          -1.7
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "West gate north drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_245",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -35.0,
+      "y": -2.0,
+      "z": 0,
+      "rotation_deg": 0,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -36.0,
+          -2.3
+        ],
+        [
+          -34.0,
+          -2.3
+        ],
+        [
+          -34.0,
+          -1.7
+        ],
+        [
+          -36.0,
+          -1.7
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "West gate north drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_246",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -33.0,
+      "y": -2.0,
+      "z": 0,
+      "rotation_deg": 0,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -34.0,
+          -2.3
+        ],
+        [
+          -32.0,
+          -2.3
+        ],
+        [
+          -32.0,
+          -1.7
+        ],
+        [
+          -34.0,
+          -1.7
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "West gate north drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_247",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -31.0,
+      "y": -2.0,
+      "z": 0,
+      "rotation_deg": 0,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -32.0,
+          -2.3
+        ],
+        [
+          -30.0,
+          -2.3
+        ],
+        [
+          -30.0,
+          -1.7
+        ],
+        [
+          -32.0,
+          -1.7
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "West gate north drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_248",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -29.0,
+      "y": -2.0,
+      "z": 0,
+      "rotation_deg": 0,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -30.0,
+          -2.3
+        ],
+        [
+          -28.0,
+          -2.3
+        ],
+        [
+          -28.0,
+          -1.7
+        ],
+        [
+          -30.0,
+          -1.7
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "West gate north drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_249",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -27.0,
+      "y": -2.0,
+      "z": 0,
+      "rotation_deg": 0,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -28.0,
+          -2.3
+        ],
+        [
+          -26.0,
+          -2.3
+        ],
+        [
+          -26.0,
+          -1.7
+        ],
+        [
+          -28.0,
+          -1.7
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "West gate north drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_250",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -25.0,
+      "y": -2.0,
+      "z": 0,
+      "rotation_deg": 0,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -26.0,
+          -2.3
+        ],
+        [
+          -24.0,
+          -2.3
+        ],
+        [
+          -24.0,
+          -1.7
+        ],
+        [
+          -26.0,
+          -1.7
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "West gate north drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_251",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -23.0,
+      "y": -2.0,
+      "z": 0,
+      "rotation_deg": 0,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -24.0,
+          -2.3
+        ],
+        [
+          -22.0,
+          -2.3
+        ],
+        [
+          -22.0,
+          -1.7
+        ],
+        [
+          -24.0,
+          -1.7
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "West gate north drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_252",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -21.0,
+      "y": -2.0,
+      "z": 0,
+      "rotation_deg": 0,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -22.0,
+          -2.3
+        ],
+        [
+          -20.0,
+          -2.3
+        ],
+        [
+          -20.0,
+          -1.7
+        ],
+        [
+          -22.0,
+          -1.7
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "West gate north drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_253",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -19.0,
+      "y": -2.0,
+      "z": 0,
+      "rotation_deg": 0,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -20.0,
+          -2.3
+        ],
+        [
+          -18.0,
+          -2.3
+        ],
+        [
+          -18.0,
+          -1.7
+        ],
+        [
+          -20.0,
+          -1.7
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "West gate north drain"
+    },
+    {
+      "id": "Drain_Stone_Footbridge_254",
+      "collection": "Drain_Stone_Footbridge",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -43.9,
+      "y": -2.0,
+      "z": 0,
+      "rotation_deg": 0,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -44.475,
+          -2.43
+        ],
+        [
+          -43.325,
+          -2.43
+        ],
+        [
+          -43.325,
+          -1.57
+        ],
+        [
+          -44.475,
+          -1.57
+        ]
+      ],
+      "bounds_min_m": [
+        -0.575,
+        -0.43,
+        -0.095
+      ],
+      "bounds_max_m": [
+        0.575,
+        0.43,
+        0.1067
+      ],
+      "placeholder": false,
+      "drainage_path": "West gate north drain"
+    },
+    {
+      "id": "Drain_Stone_Footbridge_255",
+      "collection": "Drain_Stone_Footbridge",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -36,
+      "y": -2.0,
+      "z": 0,
+      "rotation_deg": 0,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -36.575,
+          -2.43
+        ],
+        [
+          -35.425,
+          -2.43
+        ],
+        [
+          -35.425,
+          -1.57
+        ],
+        [
+          -36.575,
+          -1.57
+        ]
+      ],
+      "bounds_min_m": [
+        -0.575,
+        -0.43,
+        -0.095
+      ],
+      "bounds_max_m": [
+        0.575,
+        0.43,
+        0.1067
+      ],
+      "placeholder": false,
+      "drainage_path": "West gate north drain"
+    },
+    {
+      "id": "Drain_Stone_Footbridge_256",
+      "collection": "Drain_Stone_Footbridge",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -30.9,
+      "y": -2.0,
+      "z": 0,
+      "rotation_deg": 0,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -31.475,
+          -2.43
+        ],
+        [
+          -30.325,
+          -2.43
+        ],
+        [
+          -30.325,
+          -1.57
+        ],
+        [
+          -31.475,
+          -1.57
+        ]
+      ],
+      "bounds_min_m": [
+        -0.575,
+        -0.43,
+        -0.095
+      ],
+      "bounds_max_m": [
+        0.575,
+        0.43,
+        0.1067
+      ],
+      "placeholder": false,
+      "drainage_path": "West gate north drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_257",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -2.2,
+      "y": -47.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -1.9,
+          -48.0
+        ],
+        [
+          -1.9,
+          -46.0
+        ],
+        [
+          -2.5,
+          -46.0
+        ],
+        [
+          -2.5,
+          -48.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "South high street west drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_258",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -2.2,
+      "y": -45.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -1.9,
+          -46.0
+        ],
+        [
+          -1.9,
+          -44.0
+        ],
+        [
+          -2.5,
+          -44.0
+        ],
+        [
+          -2.5,
+          -46.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "South high street west drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_259",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -2.2,
+      "y": -43.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -1.9,
+          -44.0
+        ],
+        [
+          -1.9,
+          -42.0
+        ],
+        [
+          -2.5,
+          -42.0
+        ],
+        [
+          -2.5,
+          -44.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "South high street west drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_260",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -2.2,
+      "y": -41.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -1.9,
+          -42.0
+        ],
+        [
+          -1.9,
+          -40.0
+        ],
+        [
+          -2.5,
+          -40.0
+        ],
+        [
+          -2.5,
+          -42.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "South high street west drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_261",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -2.2,
+      "y": -39.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -1.9,
+          -40.0
+        ],
+        [
+          -1.9,
+          -38.0
+        ],
+        [
+          -2.5,
+          -38.0
+        ],
+        [
+          -2.5,
+          -40.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "South high street west drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_262",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -2.2,
+      "y": -37.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -1.9,
+          -38.0
+        ],
+        [
+          -1.9,
+          -36.0
+        ],
+        [
+          -2.5,
+          -36.0
+        ],
+        [
+          -2.5,
+          -38.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "South high street west drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_263",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -2.2,
+      "y": -35.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -1.9,
+          -36.0
+        ],
+        [
+          -1.9,
+          -34.0
+        ],
+        [
+          -2.5,
+          -34.0
+        ],
+        [
+          -2.5,
+          -36.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "South high street west drain"
+    },
+    {
+      "id": "Drain_Stone_Footbridge_264",
+      "collection": "Drain_Stone_Footbridge",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -2.2,
+      "y": -40.5,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -1.77,
+          -41.075
+        ],
+        [
+          -1.77,
+          -39.925
+        ],
+        [
+          -2.63,
+          -39.925
+        ],
+        [
+          -2.63,
+          -41.075
+        ]
+      ],
+      "bounds_min_m": [
+        -0.575,
+        -0.43,
+        -0.095
+      ],
+      "bounds_max_m": [
+        0.575,
+        0.43,
+        0.1067
+      ],
+      "placeholder": false,
+      "drainage_path": "South high street west drain"
+    },
+    {
+      "id": "Drain_Stone_Footbridge_265",
+      "collection": "Drain_Stone_Footbridge",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -2.2,
+      "y": -36.4,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -1.77,
+          -36.975
+        ],
+        [
+          -1.77,
+          -35.825
+        ],
+        [
+          -2.63,
+          -35.825
+        ],
+        [
+          -2.63,
+          -36.975
+        ]
+      ],
+      "bounds_min_m": [
+        -0.575,
+        -0.43,
+        -0.095
+      ],
+      "bounds_max_m": [
+        0.575,
+        0.43,
+        0.1067
+      ],
+      "placeholder": false,
+      "drainage_path": "South high street west drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_266",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": 2.2,
+      "y": -47.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          2.5,
+          -48.0
+        ],
+        [
+          2.5,
+          -46.0
+        ],
+        [
+          1.9,
+          -46.0
+        ],
+        [
+          1.9,
+          -48.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "South high street east drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_267",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": 2.2,
+      "y": -45.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          2.5,
+          -46.0
+        ],
+        [
+          2.5,
+          -44.0
+        ],
+        [
+          1.9,
+          -44.0
+        ],
+        [
+          1.9,
+          -46.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "South high street east drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_268",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": 2.2,
+      "y": -43.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          2.5,
+          -44.0
+        ],
+        [
+          2.5,
+          -42.0
+        ],
+        [
+          1.9,
+          -42.0
+        ],
+        [
+          1.9,
+          -44.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "South high street east drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_269",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": 2.2,
+      "y": -41.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          2.5,
+          -42.0
+        ],
+        [
+          2.5,
+          -40.0
+        ],
+        [
+          1.9,
+          -40.0
+        ],
+        [
+          1.9,
+          -42.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "South high street east drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_270",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": 2.2,
+      "y": -39.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          2.5,
+          -40.0
+        ],
+        [
+          2.5,
+          -38.0
+        ],
+        [
+          1.9,
+          -38.0
+        ],
+        [
+          1.9,
+          -40.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "South high street east drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_271",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": 2.2,
+      "y": -37.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          2.5,
+          -38.0
+        ],
+        [
+          2.5,
+          -36.0
+        ],
+        [
+          1.9,
+          -36.0
+        ],
+        [
+          1.9,
+          -38.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "South high street east drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_272",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": 2.2,
+      "y": -35.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          2.5,
+          -36.0
+        ],
+        [
+          2.5,
+          -34.0
+        ],
+        [
+          1.9,
+          -34.0
+        ],
+        [
+          1.9,
+          -36.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "South high street east drain"
+    },
+    {
+      "id": "Drain_Stone_Footbridge_273",
+      "collection": "Drain_Stone_Footbridge",
+      "library": "drainage/Drainage Kit.blend",
+      "x": 2.2,
+      "y": -40.8,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          2.63,
+          -41.375
+        ],
+        [
+          2.63,
+          -40.225
+        ],
+        [
+          1.77,
+          -40.225
+        ],
+        [
+          1.77,
+          -41.375
+        ]
+      ],
+      "bounds_min_m": [
+        -0.575,
+        -0.43,
+        -0.095
+      ],
+      "bounds_max_m": [
+        0.575,
+        0.43,
+        0.1067
+      ],
+      "placeholder": false,
+      "drainage_path": "South high street east drain"
+    },
+    {
+      "id": "Drain_Stone_Footbridge_274",
+      "collection": "Drain_Stone_Footbridge",
+      "library": "drainage/Drainage Kit.blend",
+      "x": 2.2,
+      "y": -36.5,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          2.63,
+          -37.075
+        ],
+        [
+          2.63,
+          -35.925
+        ],
+        [
+          1.77,
+          -35.925
+        ],
+        [
+          1.77,
+          -37.075
+        ]
+      ],
+      "bounds_min_m": [
+        -0.575,
+        -0.43,
+        -0.095
+      ],
+      "bounds_max_m": [
+        0.575,
+        0.43,
+        0.1067
+      ],
+      "placeholder": false,
+      "drainage_path": "South high street east drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_275",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -36.8,
+      "y": -25.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -36.5,
+          -26.0
+        ],
+        [
+          -36.5,
+          -24.0
+        ],
+        [
+          -37.1,
+          -24.0
+        ],
+        [
+          -37.1,
+          -26.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "Copper Lane southern drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_276",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -36.8,
+      "y": -23.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -36.5,
+          -24.0
+        ],
+        [
+          -36.5,
+          -22.0
+        ],
+        [
+          -37.1,
+          -22.0
+        ],
+        [
+          -37.1,
+          -24.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "Copper Lane southern drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_277",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -36.8,
+      "y": -21.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -36.5,
+          -22.0
+        ],
+        [
+          -36.5,
+          -20.0
+        ],
+        [
+          -37.1,
+          -20.0
+        ],
+        [
+          -37.1,
+          -22.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "Copper Lane southern drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_278",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -36.8,
+      "y": -19.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -36.5,
+          -20.0
+        ],
+        [
+          -36.5,
+          -18.0
+        ],
+        [
+          -37.1,
+          -18.0
+        ],
+        [
+          -37.1,
+          -20.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "Copper Lane southern drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_279",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -36.8,
+      "y": -17.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -36.5,
+          -18.0
+        ],
+        [
+          -36.5,
+          -16.0
+        ],
+        [
+          -37.1,
+          -16.0
+        ],
+        [
+          -37.1,
+          -18.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "Copper Lane southern drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_280",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -36.8,
+      "y": -15.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -36.5,
+          -16.0
+        ],
+        [
+          -36.5,
+          -14.0
+        ],
+        [
+          -37.1,
+          -14.0
+        ],
+        [
+          -37.1,
+          -16.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "Copper Lane southern drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_281",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -36.8,
+      "y": -13.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -36.5,
+          -14.0
+        ],
+        [
+          -36.5,
+          -12.0
+        ],
+        [
+          -37.1,
+          -12.0
+        ],
+        [
+          -37.1,
+          -14.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "Copper Lane southern drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_282",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -36.8,
+      "y": -11.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -36.5,
+          -12.0
+        ],
+        [
+          -36.5,
+          -10.0
+        ],
+        [
+          -37.1,
+          -10.0
+        ],
+        [
+          -37.1,
+          -12.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "Copper Lane southern drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_283",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -36.8,
+      "y": -9.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -36.5,
+          -10.0
+        ],
+        [
+          -36.5,
+          -8.0
+        ],
+        [
+          -37.1,
+          -8.0
+        ],
+        [
+          -37.1,
+          -10.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "Copper Lane southern drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_284",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -36.8,
+      "y": -7.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -36.5,
+          -8.0
+        ],
+        [
+          -36.5,
+          -6.0
+        ],
+        [
+          -37.1,
+          -6.0
+        ],
+        [
+          -37.1,
+          -8.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "Copper Lane southern drain"
+    },
+    {
+      "id": "Drain_Stone_Footbridge_285",
+      "collection": "Drain_Stone_Footbridge",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -36.8,
+      "y": -24.8,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -36.37,
+          -25.375
+        ],
+        [
+          -36.37,
+          -24.225
+        ],
+        [
+          -37.23,
+          -24.225
+        ],
+        [
+          -37.23,
+          -25.375
+        ]
+      ],
+      "bounds_min_m": [
+        -0.575,
+        -0.43,
+        -0.095
+      ],
+      "bounds_max_m": [
+        0.575,
+        0.43,
+        0.1067
+      ],
+      "placeholder": false,
+      "drainage_path": "Copper Lane southern drain"
+    },
+    {
+      "id": "Drain_Stone_Footbridge_286",
+      "collection": "Drain_Stone_Footbridge",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -36.8,
+      "y": -19,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -36.37,
+          -19.575
+        ],
+        [
+          -36.37,
+          -18.425
+        ],
+        [
+          -37.23,
+          -18.425
+        ],
+        [
+          -37.23,
+          -19.575
+        ]
+      ],
+      "bounds_min_m": [
+        -0.575,
+        -0.43,
+        -0.095
+      ],
+      "bounds_max_m": [
+        0.575,
+        0.43,
+        0.1067
+      ],
+      "placeholder": false,
+      "drainage_path": "Copper Lane southern drain"
+    },
+    {
+      "id": "Drain_Stone_Footbridge_287",
+      "collection": "Drain_Stone_Footbridge",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -36.8,
+      "y": -10,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -36.37,
+          -10.575
+        ],
+        [
+          -36.37,
+          -9.425
+        ],
+        [
+          -37.23,
+          -9.425
+        ],
+        [
+          -37.23,
+          -10.575
+        ]
+      ],
+      "bounds_min_m": [
+        -0.575,
+        -0.43,
+        -0.095
+      ],
+      "bounds_max_m": [
+        0.575,
+        0.43,
+        0.1067
+      ],
+      "placeholder": false,
+      "drainage_path": "Copper Lane southern drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_288",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -37.0,
+      "y": -1.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -36.7,
+          -2.0
+        ],
+        [
+          -36.7,
+          0.0
+        ],
+        [
+          -37.3,
+          0.0
+        ],
+        [
+          -37.3,
+          -2.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "Copper Lane northern west drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_289",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -37.0,
+      "y": 1.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -36.7,
+          0.0
+        ],
+        [
+          -36.7,
+          2.0
+        ],
+        [
+          -37.3,
+          2.0
+        ],
+        [
+          -37.3,
+          0.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "Copper Lane northern west drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_290",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -37.0,
+      "y": 3.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -36.7,
+          2.0
+        ],
+        [
+          -36.7,
+          4.0
+        ],
+        [
+          -37.3,
+          4.0
+        ],
+        [
+          -37.3,
+          2.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "Copper Lane northern west drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_291",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -37.0,
+      "y": 5.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -36.7,
+          4.0
+        ],
+        [
+          -36.7,
+          6.0
+        ],
+        [
+          -37.3,
+          6.0
+        ],
+        [
+          -37.3,
+          4.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "Copper Lane northern west drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_292",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -37.0,
+      "y": 7.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -36.7,
+          6.0
+        ],
+        [
+          -36.7,
+          8.0
+        ],
+        [
+          -37.3,
+          8.0
+        ],
+        [
+          -37.3,
+          6.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "Copper Lane northern west drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_293",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -37.0,
+      "y": 9.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -36.7,
+          8.0
+        ],
+        [
+          -36.7,
+          10.0
+        ],
+        [
+          -37.3,
+          10.0
+        ],
+        [
+          -37.3,
+          8.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "Copper Lane northern west drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_294",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -37.0,
+      "y": 11.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -36.7,
+          10.0
+        ],
+        [
+          -36.7,
+          12.0
+        ],
+        [
+          -37.3,
+          12.0
+        ],
+        [
+          -37.3,
+          10.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "Copper Lane northern west drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_295",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -37.0,
+      "y": 13.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -36.7,
+          12.0
+        ],
+        [
+          -36.7,
+          14.0
+        ],
+        [
+          -37.3,
+          14.0
+        ],
+        [
+          -37.3,
+          12.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "Copper Lane northern west drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_296",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -37.0,
+      "y": 15.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -36.7,
+          14.0
+        ],
+        [
+          -36.7,
+          16.0
+        ],
+        [
+          -37.3,
+          16.0
+        ],
+        [
+          -37.3,
+          14.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "Copper Lane northern west drain"
+    },
+    {
+      "id": "Drain_Stone_Footbridge_297",
+      "collection": "Drain_Stone_Footbridge",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -37,
+      "y": 5,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -36.57,
+          4.425
+        ],
+        [
+          -36.57,
+          5.575
+        ],
+        [
+          -37.43,
+          5.575
+        ],
+        [
+          -37.43,
+          4.425
+        ]
+      ],
+      "bounds_min_m": [
+        -0.575,
+        -0.43,
+        -0.095
+      ],
+      "bounds_max_m": [
+        0.575,
+        0.43,
+        0.1067
+      ],
+      "placeholder": false,
+      "drainage_path": "Copper Lane northern west drain"
+    },
+    {
+      "id": "Drain_Stone_Footbridge_298",
+      "collection": "Drain_Stone_Footbridge",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -37,
+      "y": 11.1,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -36.57,
+          10.525
+        ],
+        [
+          -36.57,
+          11.675
+        ],
+        [
+          -37.43,
+          11.675
+        ],
+        [
+          -37.43,
+          10.525
+        ]
+      ],
+      "bounds_min_m": [
+        -0.575,
+        -0.43,
+        -0.095
+      ],
+      "bounds_max_m": [
+        0.575,
+        0.43,
+        0.1067
+      ],
+      "placeholder": false,
+      "drainage_path": "Copper Lane northern west drain"
+    },
+    {
+      "id": "Drain_Stone_Footbridge_299",
+      "collection": "Drain_Stone_Footbridge",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -37,
+      "y": 15,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -36.57,
+          14.425
+        ],
+        [
+          -36.57,
+          15.575
+        ],
+        [
+          -37.43,
+          15.575
+        ],
+        [
+          -37.43,
+          14.425
+        ]
+      ],
+      "bounds_min_m": [
+        -0.575,
+        -0.43,
+        -0.095
+      ],
+      "bounds_max_m": [
+        0.575,
+        0.43,
+        0.1067
+      ],
+      "placeholder": false,
+      "drainage_path": "Copper Lane northern west drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_300",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -35.0,
+      "y": -1.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -34.7,
+          -2.0
+        ],
+        [
+          -34.7,
+          0.0
+        ],
+        [
+          -35.3,
+          0.0
+        ],
+        [
+          -35.3,
+          -2.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "Copper Lane northern east drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_301",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -35.0,
+      "y": 1.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -34.7,
+          0.0
+        ],
+        [
+          -34.7,
+          2.0
+        ],
+        [
+          -35.3,
+          2.0
+        ],
+        [
+          -35.3,
+          0.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "Copper Lane northern east drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_302",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -35.0,
+      "y": 3.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -34.7,
+          2.0
+        ],
+        [
+          -34.7,
+          4.0
+        ],
+        [
+          -35.3,
+          4.0
+        ],
+        [
+          -35.3,
+          2.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "Copper Lane northern east drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_303",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -35.0,
+      "y": 5.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -34.7,
+          4.0
+        ],
+        [
+          -34.7,
+          6.0
+        ],
+        [
+          -35.3,
+          6.0
+        ],
+        [
+          -35.3,
+          4.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "Copper Lane northern east drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_304",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -35.0,
+      "y": 7.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -34.7,
+          6.0
+        ],
+        [
+          -34.7,
+          8.0
+        ],
+        [
+          -35.3,
+          8.0
+        ],
+        [
+          -35.3,
+          6.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "Copper Lane northern east drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_305",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -35.0,
+      "y": 9.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -34.7,
+          8.0
+        ],
+        [
+          -34.7,
+          10.0
+        ],
+        [
+          -35.3,
+          10.0
+        ],
+        [
+          -35.3,
+          8.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "Copper Lane northern east drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_306",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -35.0,
+      "y": 11.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -34.7,
+          10.0
+        ],
+        [
+          -34.7,
+          12.0
+        ],
+        [
+          -35.3,
+          12.0
+        ],
+        [
+          -35.3,
+          10.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "Copper Lane northern east drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_307",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -35.0,
+      "y": 13.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -34.7,
+          12.0
+        ],
+        [
+          -34.7,
+          14.0
+        ],
+        [
+          -35.3,
+          14.0
+        ],
+        [
+          -35.3,
+          12.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "Copper Lane northern east drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_308",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -35.0,
+      "y": 15.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -34.7,
+          14.0
+        ],
+        [
+          -34.7,
+          16.0
+        ],
+        [
+          -35.3,
+          16.0
+        ],
+        [
+          -35.3,
+          14.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "Copper Lane northern east drain"
+    },
+    {
+      "id": "Drain_Stone_Footbridge_309",
+      "collection": "Drain_Stone_Footbridge",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -35,
+      "y": 4,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -34.57,
+          3.425
+        ],
+        [
+          -34.57,
+          4.575
+        ],
+        [
+          -35.43,
+          4.575
+        ],
+        [
+          -35.43,
+          3.425
+        ]
+      ],
+      "bounds_min_m": [
+        -0.575,
+        -0.43,
+        -0.095
+      ],
+      "bounds_max_m": [
+        0.575,
+        0.43,
+        0.1067
+      ],
+      "placeholder": false,
+      "drainage_path": "Copper Lane northern east drain"
+    },
+    {
+      "id": "Drain_Stone_Footbridge_310",
+      "collection": "Drain_Stone_Footbridge",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -35,
+      "y": 10.9,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -34.57,
+          10.325
+        ],
+        [
+          -34.57,
+          11.475
+        ],
+        [
+          -35.43,
+          11.475
+        ],
+        [
+          -35.43,
+          10.325
+        ]
+      ],
+      "bounds_min_m": [
+        -0.575,
+        -0.43,
+        -0.095
+      ],
+      "bounds_max_m": [
+        0.575,
+        0.43,
+        0.1067
+      ],
+      "placeholder": false,
+      "drainage_path": "Copper Lane northern east drain"
+    },
+    {
+      "id": "Drain_Stone_Footbridge_311",
+      "collection": "Drain_Stone_Footbridge",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -35,
+      "y": 15,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -34.57,
+          14.425
+        ],
+        [
+          -34.57,
+          15.575
+        ],
+        [
+          -35.43,
+          15.575
+        ],
+        [
+          -35.43,
+          14.425
+        ]
+      ],
+      "bounds_min_m": [
+        -0.575,
+        -0.43,
+        -0.095
+      ],
+      "bounds_max_m": [
+        0.575,
+        0.43,
+        0.1067
+      ],
+      "placeholder": false,
+      "drainage_path": "Copper Lane northern east drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_312",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -24.8,
+      "y": 33.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -24.5,
+          32.0
+        ],
+        [
+          -24.5,
+          34.0
+        ],
+        [
+          -25.1,
+          34.0
+        ],
+        [
+          -25.1,
+          32.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "Castle avenue east drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_313",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -24.8,
+      "y": 35.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -24.5,
+          34.0
+        ],
+        [
+          -24.5,
+          36.0
+        ],
+        [
+          -25.1,
+          36.0
+        ],
+        [
+          -25.1,
+          34.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "Castle avenue east drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_314",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -24.8,
+      "y": 37.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -24.5,
+          36.0
+        ],
+        [
+          -24.5,
+          38.0
+        ],
+        [
+          -25.1,
+          38.0
+        ],
+        [
+          -25.1,
+          36.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "Castle avenue east drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_315",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -24.8,
+      "y": 39.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -24.5,
+          38.0
+        ],
+        [
+          -24.5,
+          40.0
+        ],
+        [
+          -25.1,
+          40.0
+        ],
+        [
+          -25.1,
+          38.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "Castle avenue east drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_316",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -24.8,
+      "y": 41.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -24.5,
+          40.0
+        ],
+        [
+          -24.5,
+          42.0
+        ],
+        [
+          -25.1,
+          42.0
+        ],
+        [
+          -25.1,
+          40.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "Castle avenue east drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_317",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -24.8,
+      "y": 43.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -24.5,
+          42.0
+        ],
+        [
+          -24.5,
+          44.0
+        ],
+        [
+          -25.1,
+          44.0
+        ],
+        [
+          -25.1,
+          42.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "Castle avenue east drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_318",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -24.8,
+      "y": 45.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -24.5,
+          44.0
+        ],
+        [
+          -24.5,
+          46.0
+        ],
+        [
+          -25.1,
+          46.0
+        ],
+        [
+          -25.1,
+          44.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "Castle avenue east drain"
+    },
+    {
+      "id": "Drain_Gutter_2m_319",
+      "collection": "Drain_Gutter_2m",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -24.8,
+      "y": 47.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -24.5,
+          46.0
+        ],
+        [
+          -24.5,
+          48.0
+        ],
+        [
+          -25.1,
+          48.0
+        ],
+        [
+          -25.1,
+          46.0
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3,
+        0.0292
+      ],
+      "placeholder": false,
+      "drainage_path": "Castle avenue east drain"
+    },
+    {
+      "id": "Drain_Stone_Footbridge_320",
+      "collection": "Drain_Stone_Footbridge",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -24.8,
+      "y": 35,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -24.37,
+          34.425
+        ],
+        [
+          -24.37,
+          35.575
+        ],
+        [
+          -25.23,
+          35.575
+        ],
+        [
+          -25.23,
+          34.425
+        ]
+      ],
+      "bounds_min_m": [
+        -0.575,
+        -0.43,
+        -0.095
+      ],
+      "bounds_max_m": [
+        0.575,
+        0.43,
+        0.1067
+      ],
+      "placeholder": false,
+      "drainage_path": "Castle avenue east drain"
+    },
+    {
+      "id": "Drain_Stone_Footbridge_321",
+      "collection": "Drain_Stone_Footbridge",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -24.8,
+      "y": 44.5,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -24.37,
+          43.925
+        ],
+        [
+          -24.37,
+          45.075
+        ],
+        [
+          -25.23,
+          45.075
+        ],
+        [
+          -25.23,
+          43.925
+        ]
+      ],
+      "bounds_min_m": [
+        -0.575,
+        -0.43,
+        -0.095
+      ],
+      "bounds_max_m": [
+        0.575,
+        0.43,
+        0.1067
+      ],
+      "placeholder": false,
+      "drainage_path": "Castle avenue east drain"
+    },
+    {
+      "id": "Drain_Stone_Footbridge_322",
+      "collection": "Drain_Stone_Footbridge",
+      "library": "drainage/Drainage Kit.blend",
+      "x": -24.8,
+      "y": 47,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Street drainage",
+      "kind": "drainage",
+      "footprint_m": [
+        [
+          -24.37,
+          46.425
+        ],
+        [
+          -24.37,
+          47.575
+        ],
+        [
+          -25.23,
+          47.575
+        ],
+        [
+          -25.23,
+          46.425
+        ]
+      ],
+      "bounds_min_m": [
+        -0.575,
+        -0.43,
+        -0.095
+      ],
+      "bounds_max_m": [
+        0.575,
+        0.43,
+        0.1067
+      ],
+      "placeholder": false,
+      "drainage_path": "Castle avenue east drain"
     }
   ],
   "statistics": {
     "buildings": 44,
     "fortifications": 59,
-    "props": 97,
+    "props": 96,
     "gardens": 2,
     "human_references": 19,
-    "unique_asset_types": 49,
-    "burgage_yards": 13,
+    "unique_asset_types": 51,
+    "burgage_yards": 11,
+    "drainage_instances": 102,
     "placeholder_instances": 0
   }
 }

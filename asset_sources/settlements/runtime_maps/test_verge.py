@@ -20,4 +20,7 @@ assert np.array_equal(a[d<=-12],base[d<=-12]),'weathering exceeds narrow verge'
 inside=(d>0)&(d<9);outside=(d<0)&(d>-8)
 removed=np.any(a!=raw,axis=2)&inside;loose=np.any(a!=base,axis=2)&outside
 assert removed.sum()>inside.sum()*.18 and loose.sum()>outside.sum()*.07,'verge not visibly weathered'
-print('Weathered native paving: no strip seam, exact intact paving cores, exact untouched outside, ragged changes inside/outside contour:',int(removed.sum()),int(loose.sum()),'texels.')
+protected=Image.new('L',size);ImageDraw.Draw(protected).rectangle((13,80,30,110),fill=255)
+p=np.asarray(protected)>0;finished=np.array(road_verge(earth,grass,origin,cob,sett,protected=protected))
+assert np.array_equal(finished[p&u],raw[p&u]),'protected doorstep paving lost native stones'
+print('Protected frontage threshold exact; weathered native paving: no strip seam, exact intact paving cores, exact untouched outside, ragged changes inside/outside contour:',int(removed.sum()),int(loose.sum()),'texels.')
