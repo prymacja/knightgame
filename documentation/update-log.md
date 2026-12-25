@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T20:19:00+01:00 — Restore pause-menu clicks during censer swings
+
+A committed censer swing previously consumed mouse attack/guard presses even while the game was paused, keeping the frozen swing active indefinitely and preventing pause-menu clicks. Suppress gameplay inputs only while unpaused; preserve the committed pose and recovery through menus. The actual input regression starts a mouse swing and disperses smoke, pauses with Escape and clicks Settings, Navigation and Continue. The original condition reproduced four failed checks, while the corrected path passes 10/10 headless and actual Compatibility clicks. No smoke, combat timing or GUI layout changes.
+
+Affected: abbey4/abbey.gd, abbey4/tools/incense_pause_click_test.gd, abbey4/tools/test_inventory.json, documentation/{game-flow,update-log}.md.
+
 ## 2026-12-25T20:19:00+01:00 — Simplified run choices and Navigation locations
 
 Removed visible slot-number prefixes from empty, saved and incompatible expedition choices without changing slot order, saved identity, seed or callbacks. Navigation retains Character Creator, World Map, Town, Village D, Map editor and all dungeon floors/boss; individual specialist shops, Provisioner, Tavern, Cathedral and Hospital are entered at their ordinary settlement markers rather than through visible teleport buttons. Internal destination routing remains valid for existing saves and administration. Actual entry regression verifies all three empty labels, second-slot creation and resume and the complete visible Navigation location partition (7/7 checks).

@@ -16,6 +16,11 @@
       "args": [], "expected": ["Killer hare art audit:", "0 failures"], "timeout_seconds": 180
     },
     {
+      "script": "incense_pause_click_test.gd", "gpu_only": false,
+      "reason": "Real mouse swing emission, Escape mid-commit, Settings/Navigation/Continue clicks with lingering smoke and frozen attack state.",
+      "args": [], "expected": ["Incense pause clicks:", "failures 0"], "timeout_seconds": 180
+    },
+    {
       "script": "incense_runtime_test.gd", "gpu_only": false,
       "reason": "Actual dungeon and outdoor stage incense lifecycle, passive/burst emission, fuel identity, checkpoint/absence, weighted opt-in routes, post-light pixel comparison.",
       "args": [], "expected": ["Incense runtime:", "0 failures"], "timeout_seconds": 240

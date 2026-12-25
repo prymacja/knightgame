@@ -866,7 +866,7 @@ func _input(event: InputEvent) -> void:
 	if censer_swing.route(event):
 		if not paused:get_viewport().set_input_as_handled()
 		return
-	if censer_swing.active() and event.is_pressed() and not Bindings.action_for(event,["attack","guard","dodge","throw"]).is_empty():
+	if not paused and censer_swing.active() and event.is_pressed() and not Bindings.action_for(event,["attack","guard","dodge","throw"]).is_empty():
 		get_viewport().set_input_as_handled()
 		return
 	# Committed mounted polearms keep the rider in charge stance until
