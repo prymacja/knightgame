@@ -1575,7 +1575,7 @@ func _turn(tex: Texture2D, p: Vector2, facing: Vector2, clip: String, phase: flo
 	var atlas: Resource = TURNS[tex]
 	var rest_clip:=tex==IRON and Wardrobe.REST_CLIPS.has(clip)
 	var throw_clip:=tex==IRON and clip in Wardrobe.THROW_CLIPS
-	var span:Vector2i=Vector2i(0,8) if throw_clip else Vector2i(0,Wardrobe.GROUND_CLIPS[clip]) if tex==IRON and Wardrobe.GROUND_CLIPS.has(clip) else Vector2i(0,Wardrobe.REST_CLIPS[clip]) if rest_clip else atlas.get_meta("clips")[clip]
+	var span:Vector2i=Vector2i(0,Wardrobe.CenserSwingArt.FRAMES) if tex==IRON and clip in Wardrobe.CenserSwingArt.CLIPS else Vector2i(0,8) if throw_clip else Vector2i(0,Wardrobe.GROUND_CLIPS[clip]) if tex==IRON and Wardrobe.GROUND_CLIPS.has(clip) else Vector2i(0,Wardrobe.REST_CLIPS[clip]) if rest_clip else atlas.get_meta("clips")[clip]
 	var heading:=posmod(roundi(facing.angle()*DIRECTIONS/TAU),DIRECTIONS)
 	var frame:=clampi(floori(phase*span.y),0,span.y-1)
 	if tex==IRON:
@@ -1826,7 +1826,7 @@ func _draw_knight(p: Vector2) -> void:
 		_iron_knight(game.player)
 		_bind_lamps(game.player)
 		return
-	if directional or game.swing>0 or game.attack_pose_hold or game.inventory.lantern_mounted() or game.jump_grounded_busy() or game.throwables.active():
+	if directional or game.swing>0 or game.attack_pose_hold or game.inventory.lantern_mounted() or game.jump_grounded_busy() or game.throwables.active() or game.censer_swing.active():
 		_iron_knight(p)
 		_bind_lamps(p)
 		return
@@ -1866,6 +1866,8 @@ func _iron_knight(p: Vector2) -> void:
 		phase = game.phase_time/.63
 	elif game.throwables.active():
 		clip=game.throwables.pose();phase=game.throwables.progress();facing=game.throwables.axis
+	elif game.censer_swing.active():
+		clip=game.censer_swing.pose();phase=game.censer_swing.progress();facing=game.censer_swing.axis
 	elif game.mounted_charge_active():
 		clip="Jab"
 		phase=game.mounted_charge_pose_phase()

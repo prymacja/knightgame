@@ -141,6 +141,7 @@ func configure_followers(records:Array,entry:Vector2)->void:
 func _ready() -> void:
 	super._ready()
 	throwables.restore(floor_state.get("throwables",{}))
+	incense.restore(floor_state.get("incense",{}))
 	painting.setup_passages()
 	painting.paving.remains.assign(floor_state.get("marks", []))
 	painting.paving.queue_redraw()
@@ -466,11 +467,23 @@ func _sync_exit_path() -> void:
 		path.append(plan.exit)
 	exit_path=path
 
+# Sparse indoor smoke obeys the generated floor footprint as well as
+# its physical wall rectangles. Outdoor scenery is not a sealed room.
+func incense_walkable(at:Vector2)->bool:
+	return super.incense_walkable(at) and (is_wilderness() or Layout.inside_floor(plan,at))
+
+func incense_campaign_minutes()->float:
+	return float(expedition.run.get("minutes",-1.)) if is_instance_valid(expedition) else -1.
+
+func incense_cycle_seconds()->float:
+	var cycle:float=float(expedition.run.get("cycle_seconds",inventory.CALENDAR_DAY_SECONDS)) if is_instance_valid(expedition) else inventory.CALENDAR_DAY_SECONDS
+	return cycle if is_finite(cycle) and cycle>0. else inventory.CALENDAR_DAY_SECONDS
+
 func censer_burn_days(_dt:float)->float:
 	return 0. # Expedition advances this from the campaign calendar.
 
 func lamp_fill_seconds()->float:
-	var cycle:=float(expedition.run.get("cycle_seconds",inventory.CALENDAR_DAY_SECONDS))
+	var cycle:float=float(expedition.run.get("cycle_seconds",inventory.CALENDAR_DAY_SECONDS))
 	return 2.*cycle if is_finite(cycle) and cycle>0. else inventory.LANTERN_SECONDS
 
 func _lantern() -> void:
@@ -1455,6 +1468,9 @@ func is_calm() -> bool:
 
 func snapshot() -> void:
 	floor_state.throwables=throwables.snapshot()
+	var fragrant:=incense.snapshot() if incense!=null else {}
+	if fragrant.is_empty():floor_state.erase("incense")
+	else:floor_state["incense"]=fragrant
 	if follower_party!=null:follower_party.snapshot()
 	floor_state.position = player
 	for id: String in actor_by_id:

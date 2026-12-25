@@ -3,6 +3,7 @@ extends "res://iron_rig.gd"
 const Heraldry = preload("res://heraldry.gd")
 const GarmentArt = preload("res://garment_art.gd")
 const ClericalArt=preload("res://clerical_hand_art.gd")
+const CenserSwingArt=preload("res://censer_swing_art.gd")
 const FineArt=preload("res://fine_cloth_art.gd")
 const Devotion=preload("res://devotional_pose.gd")
 const LuteArt=preload("res://lute_art.gd")
@@ -565,7 +566,7 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 	var lute_pose:=LuteArt.CLIPS.has(clip)
 	var resting:bool=(clip in REST_CLIPS and clip!="AtEase") or devotional or lute_pose
 	var next_flame:=TorchFlame.frame_at(clock) if (not resting or clip==Devotion.TAUNT) and "torch" in [look.right_arm,look.left_arm] else 0
-	var next_censer:=ClericalArt.sway(clock) if not resting and "censer" in [look.right_arm,look.left_arm] else 0
+	var next_censer:=ClericalArt.sway(clock) if not resting and clip not in CenserSwingArt.CLIPS and "censer" in [look.right_arm,look.left_arm] else 0
 	var directed:Vector2=aim.normalized() if clip.ends_with("Jab") and (look.left_arm in AIMED_WEAPONS or look.right_arm in AIMED_WEAPONS) else Vector2.ZERO
 	var final_settle:=clampf(settle,0.,1.) if clip.ends_with("Jab") and frame==13 and directed!=Vector2.ZERO else 1.
 	var reflected:bool=not resting and (look.right_arm in SHIELDS or (look.left_arm in WEAPONS and look.right_arm not in WEAPONS) or (look.left_arm=="torch" and look.right_arm not in WEAPONS) or (look.left_arm in ClericalArt.ITEMS and look.right_arm not in WEAPONS+["torch"]+ClericalArt.ITEMS))
@@ -648,6 +649,7 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 	key=Vector3i(CLIPS.size()+REST_CLIPS.size()+GROUND_CLIPS.size()+THROW_CLIPS.find(clip) if clip in THROW_CLIPS else CLIPS.size()+REST_CLIPS.size()+GROUND_CLIPS.keys().find(clip) if clip in GROUND_CLIPS else CLIPS.size()+REST_CLIPS.keys().find(clip) if clip in REST_CLIPS else CLIPS.keys().find(clip),frame,heading)
 	if devotional:key=Vector3i(CLIPS.size()+REST_CLIPS.size()+GROUND_CLIPS.size()+THROW_CLIPS.size()+Devotion.CLIPS.keys().find(clip),frame,heading)
 	if lute_pose:key=Vector3i(CLIPS.size()+REST_CLIPS.size()+GROUND_CLIPS.size()+THROW_CLIPS.size()+Devotion.CLIPS.size()+LuteArt.CLIPS.keys().find(clip),frame,heading)
+	if clip in CenserSwingArt.CLIPS:key=Vector3i(CLIPS.size()+REST_CLIPS.size()+GROUND_CLIPS.size()+THROW_CLIPS.size()+Devotion.CLIPS.size()+LuteArt.CLIPS.size()+CenserSwingArt.CLIPS.find(clip),frame,heading)
 	pixels.fill(Color.TRANSPARENT)
 	relief.fill(Color.TRANSPARENT)
 	visible_stamps.clear()
@@ -3086,6 +3088,9 @@ func pauldron_at(shoulder:Vector2,side:int,far:bool)->void:
 func south_surcoat_seam(plate:bool)->bool:
 	return plate and look.surcoat and j.fore.y>.999
 
+func censer_swing_hand(side:int)->bool:
+	return j.clip in CenserSwingArt.CLIPS and side==CenserSwingArt.side_for(j.clip)*(-1 if mirror else 1)
+
 func throwing_hand(side:int)->bool:
 	return j.clip in THROW_CLIPS and side==((-1 if j.clip=="ThrowLeft" else 1)*(-1 if mirror else 1))
 
@@ -3115,6 +3120,7 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 	var elbow: Vector2
 	var planted:bool=side==1 and j.clip=="AtEase" and item in WEAPONS and not raised
 	var held_anchor:=Vector2.INF
+	var swing_censer:=Vector2.INF
 	var planted_ground:=Vector2.INF
 	var low_jab:bool=side==1 and j.clip=="Jab" and item in AIMED_WEAPONS
 	if side==1 and item in AIMED_WEAPONS and not j.cut and not raised and not cover_pose and j.clip!="Fall":
@@ -3122,7 +3128,7 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 	# Preserve real sweep samples 3..9, but transition from/to the same
 	# near-horizontal carry at the start and end of all ordinary cuts.
 	if item in ["battle_axe","mace"] and not raised and not cover_pose:
-		if j.clip in ["Idle","Walk","Jump","Guard","JumpBrace","JumpBraceGuard"]:
+		if j.clip in ["Idle","Walk","Jump","Guard","JumpBrace","JumpBraceGuard"]+CenserSwingArt.CLIPS:
 			blade=axe_carry_axis(j.fore)
 		elif side==1 and j.cut and j.clip in Blade.CLIPS:
 			var action:=smoothstep(0.,3.,j.frame)*(1.-smoothstep(9.,13.,j.frame))
@@ -3202,6 +3208,9 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 			item=""
 		else:
 			var clergy:=ClericalArt.arm_pose(item,start,j,side)
+			if item=="censer" and censer_swing_hand(side):
+				clergy=CenserSwingArt.arm_pose(start,j,side)
+				swing_censer=clergy.center
 			grip=clergy.grip
 			elbow=clergy.elbow
 			blade=Vector2(0.,float(clergy.ground.y)-grip.y)
@@ -3224,7 +3233,7 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 		raised=false
 	if item=="censer" and not undercoat:
 		var hand:=side*(-1 if mirror else 1)
-		var lid:=ClericalArt.censer_center(grip,grip.y+blade.y,censer_sway)+Vector2.UP*3.+Vector2(.5,.5)
+		var lid:Vector2=(swing_censer if swing_censer.is_finite() else ClericalArt.censer_center(grip,grip.y+blade.y,censer_sway))+Vector2.UP*3.+Vector2(.5,.5)
 		censer_cores[hand]={"position":lid,"front":front}
 	if side==1 and not undercoat:
 		primary_arm_pose={"shoulder":start,"elbow":elbow,"grip":grip,"axis":weapon_offset(item,blade)}
@@ -3295,7 +3304,9 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 		var crest: String=look.crest if item in ["shield","wooden_shield"] and not (item=="wooden_shield" and plain_wooden_shield()) else ""
 		# Only the torch part needs separate cached flame frames of a body pose.
 		var flame_key: String="f%d"%flame_frame if item=="torch" else ("lit"+str(lantern_lit) if item=="lantern" else "c%d"%censer_sway if item=="censer" else "")
-		part("held"+name+str(mirror)+crest+flame_key,func():held(item,held_anchor if planted else grip,blade,not front,side==1 and attack_light),Color.WHITE,false,item in SHIELDS)
+		if swing_censer.is_finite():
+			part("censer swinging "+name+str(mirror),func():ClericalArt.paint_censer_at(sheet,surface,origin,grip,swing_censer,not front,mirror))
+		else:part("held"+name+str(mirror)+crest+flame_key,func():held(item,held_anchor if planted else grip,blade,not front,side==1 and attack_light),Color.WHITE,false,item in SHIELDS)
 	if item in HEATERS and shield_back():
 		# Look into the bowl. The forearm crosses the lining and the
 		# fingers wrap the vertical grip, behind the knight's shoulder.
@@ -3738,6 +3749,8 @@ func dress(joints: Dictionary) -> void:
 	# quarter views. A far arm and its whole object remain behind the torso.
 	if primary in ClericalArt.ITEMS and not throwing_hand(1):front_r=j.right.y>.25 or j.fore.y>.85
 	if secondary in ClericalArt.ITEMS and not throwing_hand(-1):front_l=j.right.y<-.25 or j.fore.y>.85
+	if censer_swing_hand(1) and primary=="censer":front_r=CenserSwingArt.front(j,1)
+	if censer_swing_hand(-1) and secondary=="censer":front_l=CenserSwingArt.front(j,-1)
 	# The mount is on the actor's back. In south/profile views it sits
 	# behind body and weapons; north-facing views reveal its lower socket.
 	if lantern_mounted and not rear: draw_mounted_lantern()

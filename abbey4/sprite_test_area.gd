@@ -5,6 +5,8 @@ extends "res://travel_view.gd"
 signal return_to_studio
 signal return_to_game
 const Devotion=preload("res://devotional_pose.gd")
+const CenserSwingArt=preload("res://censer_swing_art.gd")
+const CenserSwing=preload("res://censer_swing.gd")
 const LuteArt=preload("res://lute_art.gd")
 const CynIdle=preload("res://cynocephalus_art.gd")
 const AngelArt=preload("res://angel_art.gd")
@@ -41,6 +43,10 @@ var enemy_mark:=Vector2.ZERO
 var posed_rest:=""
 var rest_elapsed:=0.
 var attack_bindings_down:Dictionary={}
+var preview_censer_buttons:Dictionary={}
+var preview_censer_time:=-1.
+var preview_censer_hand:=""
+var preview_censer_axis:=Vector2.RIGHT
 var test_return_buttons:Array[Button]=[]
 var test_settings:Dictionary={}
 var preview_texture:Texture2D
@@ -158,7 +164,27 @@ func _begin_attack(alternate:=false)->void:
 	posed_rest=""
 	praying=false
 
+func _preview_censer_hand()->String:
+	if preview_model==null or civilian or enemy_preview or bandit_preview:return ""
+	for hand in ["right_arm","left_arm"]:
+		if preview_model.look.get(hand,"")=="censer":return hand
+	return ""
+
+func _preview_censer_action()->String:
+	return "" if _preview_censer_hand().is_empty() else "attack" if active_weapon.is_empty() else "guard"
+
+func _preview_censer_begin()->void:
+	var hand:=_preview_censer_hand()
+	if hand.is_empty() or preview_censer_time>=0. or attack_left>0. or attack_hold>0. or jump_left>0.:return
+	preview_censer_hand=hand
+	preview_censer_axis=CenserSwingArt.native_axis(_aim())
+	preview_censer_time=0.
+	posed_rest="";praying=false;pending_wing_action="";guard_held=false
+	ease.reset()
+
 func _attack_press()->void:
+	if _preview_censer_action()=="attack":_preview_censer_begin();return
+	if preview_censer_time>=0.:return
 	if enemy_preview or bandit_preview:
 		_begin_attack()
 		return
@@ -195,13 +221,26 @@ func _input(event:InputEvent)->void:
 	if event is InputEventMouse:
 		aim_local=get_global_transform_with_canvas().affine_inverse()*event.position
 		aim_valid=Rect2(Vector2.ZERO,size).has_point(aim_local)
-	if not Bindings.matches(event,"attack") or event.is_echo(): return
+	if event.is_echo():return
+	var censer_action:=_preview_censer_action()
+	var token:=str(Bindings.token(event))
+	if not event.is_pressed() and preview_censer_buttons.has(token):
+		preview_censer_buttons.erase(token);return
+	var censer_event:bool=not censer_action.is_empty() and Bindings.matches(event,censer_action)
+	if not censer_event and not Bindings.matches(event,"attack"):return
 	# Match live first-down/last-up behavior. Mouse events over return
 	# controls remain ordinary GUI clicks, not preview attacks.
 	var over_return:=false
 	if event is InputEventMouseButton:
 		for button in test_return_buttons:
 			if button.get_global_rect().has_point(event.position): over_return=true; break
+	if censer_event:
+		if event.is_pressed() and not over_return:
+			if preview_censer_buttons.is_empty():_preview_censer_begin()
+			preview_censer_buttons[token]=true
+		if not over_return and event.is_pressed():get_viewport().set_input_as_handled()
+		return
+	if preview_censer_time>=0. and event.is_pressed():return
 	_attack_edge(event,not over_return)
 	if not over_return and event.is_pressed(): get_viewport().set_input_as_handled()
 
@@ -209,6 +248,7 @@ func _notification(what:int)->void:
 	super._notification(what)
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_WM_MOUSE_EXIT]:
 		attack_bindings_down.clear()
+		preview_censer_buttons.clear()
 		aim_valid=false
 		tap_left=0.
 
@@ -283,6 +323,16 @@ func advance_preview(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->vo
 		queue_redraw()
 		return
 	elapsed+=dt
+	if preview_censer_time>=0.:
+		preview_censer_time+=dt*float(test_settings.get("attack_speed",1.))
+		pose_clip=CenserSwingArt.clip(preview_censer_hand)
+		pose_frame=mini(CenserSwingArt.FRAMES-1,floori(preview_censer_time/CenserSwing.FRAME_TIME))
+		facing=preview_censer_axis
+		player=(player+motion*122.*.55*dt*float(test_settings.get("move_speed",1.))).clamp(Vector2(28,85),Vector2(TEST_EXTENT.x-28,TEST_EXTENT.y-28))
+		is_walking=motion!=Vector2.ZERO
+		if preview_censer_time>=CenserSwingArt.FRAMES*CenserSwing.FRAME_TIME:preview_censer_time=-1.
+		queue_redraw()
+		return
 	if skeleton_preview and posed_rest in ["Fall","Reanimate"]:
 		rest_elapsed+=dt
 		pose_clip=posed_rest
@@ -485,6 +535,7 @@ func _add_action_buttons()->void:
 		else:names=["Pray","Sit","Fall"]+(Devotion.CLIPS.keys() if devotional_male else CynIdle.IDLE_CLIPS.keys() if CynIdle.active(preview_model.look) else [])
 	if devotional_male:names.append_array(LuteArt.CLIPS.keys())
 	if angel_preview:names.append_array(["WingSpread","WingFold","WingFlap"])
+	if not _preview_censer_hand().is_empty():names.append(CenserSwingArt.clip(_preview_censer_hand()))
 	if names.is_empty():return
 	var canid_actions:=enemy_preview and "Bow" in names
 	var multi_row:=canid_actions or names.size()>4
@@ -503,7 +554,7 @@ func _add_action_buttons()->void:
 	actions.theme=MenuTheme.make(17)
 	for action in names:
 		var button:=Button.new()
-		button.text=AngelArt.label(action) if AngelArt.CLIPS.has(action) else CynIdle.idle_label(action) if CynIdle.IDLE_CLIPS.has(action) else LuteArt.label(action) if LuteArt.CLIPS.has(action) else Devotion.label(action) if Devotion.CLIPS.has(action) else "Stalk L" if action=="StalkLeft" else "Stalk R" if action=="StalkRight" else str(action).trim_prefix("Idle ")
+		button.text=CenserSwingArt.label(action) if action in CenserSwingArt.CLIPS else AngelArt.label(action) if AngelArt.CLIPS.has(action) else CynIdle.idle_label(action) if CynIdle.IDLE_CLIPS.has(action) else LuteArt.label(action) if LuteArt.CLIPS.has(action) else Devotion.label(action) if Devotion.CLIPS.has(action) else "Stalk L" if action=="StalkLeft" else "Stalk R" if action=="StalkRight" else str(action).trim_prefix("Idle ")
 		button.custom_minimum_size=Vector2(105,34)
 		actions.add_child(button)
 		test_return_buttons.append(button)
@@ -514,7 +565,8 @@ func _add_action_buttons()->void:
 			if angel_preview and AngelArt.CLIPS.has(action):button.release_focus())
 
 func _trigger_pose_button(action:String)->void:
-	if angel_preview and AngelArt.CLIPS.has(action):
+	if action in CenserSwingArt.CLIPS:_preview_censer_begin()
+	elif angel_preview and AngelArt.CLIPS.has(action):
 		# Repeated commands are idempotent and a fold requested during a
 		# flap waits for the authored open endpoint before lowering.
 		if action==posed_rest:

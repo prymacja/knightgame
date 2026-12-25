@@ -1,7 +1,11 @@
 extends Node2D
+signal censer_swing_emitted(position:Vector2,fuel:String)
+var censer_swing:=preload("res://censer_swing.gd").new(self)
 const Bindings=preload("res://input_bindings.gd")
 
 const Painting = preload("res://painting.gd")
+const IncenseRuntime=preload("res://incense_runtime.gd")
+var incense:IncenseRuntime
 const ToadTongue=preload("res://toad_tongue.gd")
 const EnemyKind = preload("res://enemy_kind.gd")
 const WolfPack = preload("res://wolf_pack.gd")
@@ -230,7 +234,7 @@ func at_ease_active()->bool:
 	return not paused and hp>0 and not _ease_busy() and ease.active(inventory.body)
 
 func _ease_busy()->bool:
-	return throwables.active() or swing>0. or attack_pose_hold or attack_queue>0. or attack_held or dodge>0. or dodge_queue>0. or jump_grounded_busy() or guard or shieldless_aim or bash_remaining>0. or bash_queued or broken>0. or velocity.length_squared()>.01 or impulse.length_squared()>.01 or Bindings.held("guard") or Bindings.held("sneak")
+	return throwables.active() or censer_swing.active() or swing>0. or attack_pose_hold or attack_queue>0. or attack_held or dodge>0. or dodge_queue>0. or jump_grounded_busy() or guard or shieldless_aim or bash_remaining>0. or bash_queued or broken>0. or velocity.length_squared()>.01 or impulse.length_squared()>.01 or Bindings.held("guard") or Bindings.held("sneak")
 var flame_offset := Vector2.ZERO
 var flame_power := 1.
 
@@ -533,6 +537,9 @@ func _ready() -> void:
 	light.set_shader_parameter("wall_height",wall_face_height())
 	display.material = light
 	lit.add_child(display)
+	incense=IncenseRuntime.new()
+	incense.setup(self)
+	lit.add_child(incense)
 	var crop:=TextureRect.new()
 	crop.texture=lit.get_texture()
 	crop.size=VIEW*2.
@@ -730,7 +737,7 @@ var loadout_start_hp:=0
 func _loadout_busy()->bool:
 	# Walk while changing, but never interrupt a weapon/guard/jump pose
 	# or use a gear swap to gain an attack, block or hit-stun advantage.
-	return throwables.active() or swing>0. or attack_pose_hold or attack_linger_frames_left>0 or attack_queue>0. or attack_held or not attack_bindings_down.is_empty() or dodge>0. or dodge_queue>0. or jump_grounded_busy() or guard or shieldless_aim or not guard_bindings_down.is_empty() or Bindings.held("guard") or bash_remaining>0. or bash_queued or broken>0. or freeze>0. or mace_hit_cooldown>0.
+	return throwables.active() or censer_swing.active() or swing>0. or attack_pose_hold or attack_linger_frames_left>0 or attack_queue>0. or attack_held or not attack_bindings_down.is_empty() or dodge>0. or dodge_queue>0. or jump_grounded_busy() or guard or shieldless_aim or not guard_bindings_down.is_empty() or Bindings.held("guard") or bash_remaining>0. or bash_queued or broken>0. or freeze>0. or mace_hit_cooldown>0.
 
 func _cancel_quick_loadout()->void:
 	pending_loadout=-1
@@ -788,6 +795,7 @@ func pause_game() -> void:
 	ease.reset()
 	attack_bindings_down.clear()
 	guard_bindings_down.clear()
+	censer_swing.bindings_down.clear()
 	paused = true
 	cancel_mounted_charge()
 	attack_held = false
@@ -853,6 +861,12 @@ func _input(event: InputEvent) -> void:
 	if AtEase.activity(event): ease.reset()
 	if event is InputEventMouse:
 		pointer=event.position
+	if censer_swing.route(event):
+		if not paused:get_viewport().set_input_as_handled()
+		return
+	if censer_swing.active() and event.is_pressed() and not Bindings.action_for(event,["attack","guard","dodge","throw"]).is_empty():
+		get_viewport().set_input_as_handled()
+		return
 	# Committed mounted polearms keep the rider in charge stance until
 	# the attack binding is released. Releases still clear other bindings.
 	if mounted_polearm_mode() and attack_held and event.is_pressed() and not Bindings.action_for(event,["guard","dodge","throw"]).is_empty():
@@ -1157,6 +1171,7 @@ func _process(dt: float) -> void:
 		if painting.has_method("sync_world"):
 			painting.sync_world(dt)
 		painting.queue_redraw()
+	if incense!=null:incense.sync_view()
 	_sync_style()
 	hud.queue_redraw()
 	hud.reticle.queue_redraw()
@@ -1164,6 +1179,33 @@ func _process(dt: float) -> void:
 
 # Standalone Abbey and generated dungeon floors are underground.
 func is_wilderness()->bool: return false
+
+# Incense may drift around freestanding objects but cannot permeate
+# solid walls, dungeon voids or the exterior of the current stage.
+func incense_walkable(at:Vector2)->bool:
+	if not at.is_finite() or not dungeon_bounds.has_point(at):return false
+	for wall:Rect2 in walls:
+		if wall.has_point(at):return false
+	for empty:Rect2 in voids:
+		if empty.has_point(at):return false
+	return true
+
+func incense_campaign_minutes()->float:return -1.
+func incense_cycle_seconds()->float:return inventory.CALENDAR_DAY_SECONDS
+
+# Future creature/fuel-specific avoidance can query the exact same
+# spatial concentration as the rendered smoke. Ordinary AI does not
+# opt in yet, so all existing navigation remains unchanged.
+func incense_concentration(at:Vector2,fuel:String="")->float:
+	return incense.field.sample(at,fuel) if incense!=null else 0.
+
+func incense_avoidance_route(from:Vector2,to:Vector2,radius:float,fuel:String="",strength:=8.)->PackedVector2Array:
+	var size:=maxi(1,ceili(radius))
+	if not grids.has(size):grids[size]=_navigation_grid(size)
+	var grid:AStarGrid2D=grids[size]
+	var start:=_cell(from,grid)
+	var goal:=_cell(to,grid)
+	return incense.avoidance_route(grid,start,goal,fuel,strength) if incense!=null else grid.get_point_path(start,goal)
 
 # A lit thurible is a carried source only while that hand is available.
 # Preview rigs intentionally remain independent of expedition inventory.
@@ -1220,6 +1262,7 @@ func _physics_process(dt: float) -> void:
 	# the early returns for hitstop, death, and wave transitions.
 	if pending_loadout>=0 and _loadout_interrupted(): _cancel_quick_loadout()
 	_combat_step(dt)
+	if incense!=null:incense.tick(dt)
 	_advance_quick_loadout(dt)
 
 func _combat_step(dt:float)->void:
@@ -1235,6 +1278,7 @@ func _combat_step(dt:float)->void:
 	eruption_time = maxf(0,eruption_time-dt)
 	painting.advance(dt)
 	if phase in [Phase.WON, Phase.DEAD]:
+		censer_swing.clear()
 		return
 	throwables.advance(dt)
 	_advance_player_burn(dt)
@@ -1254,8 +1298,11 @@ func _combat_step(dt:float)->void:
 	ease.advance(dt,_ease_busy() or movement!=Vector2.ZERO,inventory.body)
 	if movement!=Vector2.ZERO and dodge<=0.:
 		last_walk=movement
-	var holding := Bindings.held("guard")
-	if throwables.active():
+	var holding := Bindings.held("guard") and censer_swing.input_action()!="guard"
+	if censer_swing.active():
+		direction=censer_swing.axis
+		holding=false
+	elif throwables.active():
 		direction=throwables.axis
 		holding=false
 	elif bash_remaining>0.:
@@ -1514,12 +1561,12 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 	barrier_shown = move_toward(clampf(barrier_shown,0.,maximum_barrier),barrier,dt*360.)
 	if bash_queued:
 		bash_queued=false
-		if not throwables.active() and swing<=0. and not pose_locked and dodge<=0. and broken<=0. and shield_lock<=0. and barrier>0. and inventory.can_guard() and not jump_grounded_busy():
+		if not censer_swing.active() and not throwables.active() and swing<=0. and not pose_locked and dodge<=0. and broken<=0. and shield_lock<=0. and barrier>0. and inventory.can_guard() and not jump_grounded_busy():
 			_begin_bash()
 	if bash_remaining>0.:
 		_advance_bash(dt,movement)
 		return
-	var ready := holding and not throwables.active() and swing <= 0 and not pose_locked and broken <= 0.
+	var ready := holding and not censer_swing.active() and not throwables.active() and swing <= 0 and not pose_locked and broken <= 0.
 	var weak_guard: bool = inventory.has_weak_guard()
 	guard = ready and shield_lock <= 0. and ((inventory.can_guard() and barrier > 0.) or weak_guard)
 	# Empty hands can aim, but only a real guard can intercept a hit.
@@ -1533,7 +1580,7 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 		else:
 			jump_prepare=0. if god_mode() else maxf(0.,jump_prepare-dt)
 			if jump_prepare<=0.:_launch_jump()
-	elif not throwables.active() and dodge_queue>0. and dodge<=0. and broken<=0. and jump_landing<=0.:
+	elif not censer_swing.active() and not throwables.active() and dodge_queue>0. and dodge<=0. and broken<=0. and jump_landing<=0.:
 		jump_effort_rate=effort_rate()
 		jump_queued_direction=queued_dir if queued_dir!=Vector2.ZERO else direction
 		jump_prepare_total=JUMP_PREP_BASE*(1./jump_effort_rate-1.)
@@ -1544,7 +1591,7 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 	if queued_stab and attack_queue<=0.:
 		queued_stab=false
 	var cost:=Cut.attack_cost(attack_weapon,queued_stab)
-	if not throwables.active() and (attack_queue>0 or (attack_held and not mounted_polearm_mode())) and inventory.can_attack() and swing<=0 and not pose_locked and broken<=0 and (not Cut.recoils(attack_weapon) or mace_hit_cooldown<=0.) and jump_landing<=0.:
+	if not censer_swing.active() and not throwables.active() and (attack_queue>0 or (attack_held and not mounted_polearm_mode())) and inventory.can_attack() and swing<=0 and not pose_locked and broken<=0 and (not Cut.recoils(attack_weapon) or mace_hit_cooldown<=0.) and jump_landing<=0.:
 		attack_effort_rate=effort_rate()
 		_spend_stamina(cost)
 		combo = not combo and combo_window > 0
@@ -1572,10 +1619,10 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 	if attack_queue<=0:
 		queued_stab=false
 	dodge_queue = maxf(0,dodge_queue-dt)
-	if dodge <= 0 and broken <= 0 and swing <= 0 and not pose_locked and not jump_grounded_busy() and not mounted_charge_active():
+	if not censer_swing.active() and dodge <= 0 and broken <= 0 and swing <= 0 and not pose_locked and not jump_grounded_busy() and not mounted_charge_active():
 		stamina = minf(stamina_cap,stamina+dt*(6 if guard else 30))
 	var speed: float = 122.*settings.move_speed
-	if throwables.active():speed*=.55
+	if throwables.active() or censer_swing.active():speed*=.55
 	if guard or shieldless_aim:
 		speed *= inventory.guard_speed_factor()
 	if jump_grounded_busy() and not player_mounted():speed=0.
@@ -1618,6 +1665,7 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 	impulse = impulse.move_toward(Vector2.ZERO, 1050*dt)
 	var previous_pos := player
 	player = _resolve_player_motion(previous_pos,(velocity+impulse)*dt,dt)
+	censer_swing.advance(dt)
 	# Resolve mace contacts with the same exact pose masks in live and
 	# headless physics, at the same snapped post-motion position the
 	# renderer uses. A full future ribbon can no longer reach the screen

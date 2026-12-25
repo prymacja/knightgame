@@ -16,6 +16,7 @@ const ToadTongue=preload("res://toad_tongue.gd")
 const Bandits=preload("res://bandit_enemy.gd")
 const HabitArt=preload("res://garment_art.gd")
 const Devotion=preload("res://devotional_pose.gd")
+const CenserSwingArt=preload("res://censer_swing_art.gd")
 const LuteArt=preload("res://lute_art.gd")
 const CynIdle=preload("res://cynocephalus_art.gd")
 const AngelArt=preload("res://angel_art.gd")
@@ -329,10 +330,12 @@ func _refresh_motions()->void:
 		var real:bool=model.look.right_arm in Gear.WEAPON_HANDS+["torch"] or model.look.left_arm in Gear.WEAPON_HANDS+["torch"]
 		if ceremonial and not real:
 			motion_values=motion_values.filter(func(action):return not str(action).trim_prefix("Air") in Rig.Blade.CLIPS+["Jab"])
+		if model.look.right_arm=="censer":motion_values.append(CenserSwingArt.CLIPS[0])
+		if model.look.left_arm=="censer":motion_values.append(CenserSwingArt.CLIPS[1])
 	if body_type=="skeleton":motion_values.append("Reanimate")
 	motion_picker.clear()
 	for action:String in motion_values:
-		motion_picker.add_item(AngelArt.label(action) if AngelArt.CLIPS.has(action) else CynIdle.idle_label(action) if CynIdle.IDLE_CLIPS.has(action) else LuteArt.label(action) if LuteArt.CLIPS.has(action) else Devotion.label(action) if Devotion.CLIPS.has(action) else action.replace("Jab","Stab").capitalize())
+		motion_picker.add_item(CenserSwingArt.label(action) if action in CenserSwingArt.CLIPS else AngelArt.label(action) if AngelArt.CLIPS.has(action) else CynIdle.idle_label(action) if CynIdle.IDLE_CLIPS.has(action) else LuteArt.label(action) if LuteArt.CLIPS.has(action) else Devotion.label(action) if Devotion.CLIPS.has(action) else action.replace("Jab","Stab").capitalize())
 	if clip not in motion_values:clip="Idle"
 	motion_picker.select(motion_values.find(clip))
 
@@ -888,7 +891,7 @@ var censer_preview:=preload("res://censer_smoke.gd").new()
 
 func _process(dt: float) -> void:
 	if playing: flame_clock+=dt
-	var count: int=AngelArt.CLIPS[clip] if body_type=="angel" and AngelArt.CLIPS.has(clip) else CynIdle.IDLE_CLIPS[clip] if body_type=="cynocephalus" and CynIdle.IDLE_CLIPS.has(clip) else LuteArt.CLIPS[clip] if LuteArt.CLIPS.has(clip) else Devotion.CLIPS[clip] if Devotion.CLIPS.has(clip) else 14 if body_type=="skeleton" and clip=="Reanimate" else enemy_model.motions()[clip] if is_enemy_sheet() else HorseRig.MOTIONS[clip] if body_type=="horse" else LeperRig.MOTIONS[clip] if body_type=="leper" else ElderlyRig.MOTIONS[clip] if body_type=="elderly" else FemaleRig.MOTIONS[clip] if body_type=="female" else (8 if clip in Rig.THROW_CLIPS else Rig.REST_CLIPS[clip] if clip in Rig.REST_CLIPS else Rig.CLIPS[clip])
+	var count: int=CenserSwingArt.FRAMES if clip in CenserSwingArt.CLIPS else AngelArt.CLIPS[clip] if body_type=="angel" and AngelArt.CLIPS.has(clip) else CynIdle.IDLE_CLIPS[clip] if body_type=="cynocephalus" and CynIdle.IDLE_CLIPS.has(clip) else LuteArt.CLIPS[clip] if LuteArt.CLIPS.has(clip) else Devotion.CLIPS[clip] if Devotion.CLIPS.has(clip) else 14 if body_type=="skeleton" and clip=="Reanimate" else enemy_model.motions()[clip] if is_enemy_sheet() else HorseRig.MOTIONS[clip] if body_type=="horse" else LeperRig.MOTIONS[clip] if body_type=="leper" else ElderlyRig.MOTIONS[clip] if body_type=="elderly" else FemaleRig.MOTIONS[clip] if body_type=="female" else (8 if clip in Rig.THROW_CLIPS else Rig.REST_CLIPS[clip] if clip in Rig.REST_CLIPS else Rig.CLIPS[clip])
 	if body_type=="skeleton" and clip=="Reanimate" and playing:clock=fposmod(clock+dt*10.,count)
 	elif is_enemy_sheet() and playing:clock=fposmod(clock+dt*enemy_model.fps(clip),count)
 	elif body_type=="horse" and playing:clock=fposmod(clock+dt*(float(HorseRig.Art.ACTION_FPS[clip]) if HorseRig.Art.ACTION_FPS.has(clip) else 2. if clip=="Idle" else 2.4 if clip=="Graze" else 6. if clip=="Walk" else 12.),count)
@@ -896,6 +899,7 @@ func _process(dt: float) -> void:
 	elif playing and body_type=="angel" and AngelArt.CLIPS.has(clip):
 		clock=fposmod(clock+dt*AngelArt.fps(clip),count) if clip=="WingFlap" else minf(clock+dt*AngelArt.fps(clip),count-1.)
 	elif playing and body_type=="cynocephalus" and CynIdle.IDLE_CLIPS.has(clip):clock=fposmod(clock+dt*CynIdle.idle_fps(clip),count)
+	elif playing and clip in CenserSwingArt.CLIPS:clock=fposmod(clock+dt*CenserSwingArt.FPS,count)
 	elif playing and LuteArt.CLIPS.has(clip):clock=fposmod(clock+dt*LuteArt.FPS,count)
 	elif playing and Devotion.CLIPS.has(clip):clock=fposmod(clock+dt*Devotion.FPS,count)
 	elif playing: clock=minf(clock+dt*10.,count-1.) if clip in Rig.REST_CLIPS else fposmod(clock+dt*(8. if body_type=="elderly" and clip=="Walk" else 3. if body_type=="elderly" or body_type=="female" and clip=="Idle" else 10. if count<12 else 18.),count)

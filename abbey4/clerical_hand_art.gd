@@ -81,6 +81,9 @@ static func censer(ink:Image,mat:Image,o:Vector2i,grip:Vector2,ground_y:float,ph
 	# The longer, taut chains suspend the vessel just above the local
 	# ground; the small pendulum arc raises it one texel at either extreme.
 	var center:=censer_center(grip,ground_y,phase)
+	paint_censer_at(ink,mat,o,grip,center,far,mirrored)
+
+static func paint_censer_at(ink:Image,mat:Image,o:Vector2i,grip:Vector2,center:Vector2,far:bool,mirrored:bool)->void:
 	# Exactly two opposed suspension chains, gathered at the hand and
 	# attached at the widest rim. The central triangular gap is open.
 	var light:=1 if mirrored else -1
