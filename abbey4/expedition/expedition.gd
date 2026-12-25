@@ -1342,7 +1342,7 @@ func drop_inventory_item(id:String,area:String,index:int)->bool:
 	# into the same marker from growing an unnecessary unbounded ledger.
 	var merged:=false
 	for unit:Dictionary in units:
-		if unit.get("condition",1.)==data.get("condition",1.) and unit.get("lantern_enabled",true)==data.get("lantern_enabled",true) and id!="torch":
+		if unit.get("condition",1.)==data.get("condition",1.) and unit.get("lantern_enabled",true)==data.get("lantern_enabled",true) and unit.get("censer_charge",{})==data.get("censer_charge",{}) and id!="torch":
 			unit.count=int(unit.count)+int(data.count)
 			merged=true
 			break
@@ -1381,7 +1381,7 @@ func _stack_space(id:String,amount:int)->int:
 	if id=="torch":return clampi(Inventory.MAX_STACK-inventory.torch_count(),0,amount)
 	return amount if id=="gold" or Inventory.ITEMS.has(id) else 0
 
-func _award_stack(item:String,amount:int,condition:float=1.,source_enemy:=false,partial_torch:=false,wick_enabled:=true,inventory_drop:=false)->void:
+func _award_stack(item:String,amount:int,condition:float=1.,source_enemy:=false,partial_torch:=false,wick_enabled:=true,inventory_drop:=false,censer_charge:Dictionary={})->void:
 	if item=="gold":inventory.award_gold(amount)
 	elif item=="torch":
 		# One partially burnt active torch plus any full reserve torches.
@@ -1402,7 +1402,7 @@ func _award_stack(item:String,amount:int,condition:float=1.,source_enemy:=false,
 	elif Inventory.MATERIALS.has(item):inventory.add_to_backpack(item,amount)
 	elif Inventory.ITEMS.has(item):
 		if inventory_drop and inventory.has_method("add_gear_copy"):
-			inventory.call("add_gear_copy",item,amount,condition,wick_enabled)
+			inventory.call("add_gear_copy",item,amount,condition,wick_enabled,censer_charge)
 			return
 		var added:=0 if inventory.acquisition_owns(item) else 1
 		if added:
@@ -1486,7 +1486,7 @@ func _take_cache(cache:Dictionary,requested:Array)->Array:
 				var count:int=int(unit.count)
 				var grant:int=_stack_space(item,count)
 				if grant>0:
-					_award_stack(item,grant,float(unit.get("condition",1.)),true,false,bool(unit.get("lantern_enabled",true)),true)
+					_award_stack(item,grant,float(unit.get("condition",1.)),true,false,bool(unit.get("lantern_enabled",true)),true,Inventory.valid_censer_charge(unit.get("censer_charge",{})))
 					acquired=true
 				if grant<count:
 					var deferred:=unit.duplicate();deferred.count=count-grant
@@ -1582,6 +1582,25 @@ func toggle_lantern()->bool:
 		return true
 	inventory.lantern_enabled=previous
 	run.inventory=Store.export_inventory(inventory)
+	inventory.changed.emit()
+	return false
+
+# Censer controls use the same whole-inventory transaction as other EQ
+# changes, including consumed stacks and independent spare vessel charges.
+func change_censer(operation:String,id:String,fuel:String="")->bool:
+	if run.is_empty():return false
+	var previous:=Store.export_inventory(inventory)
+	var success:=false
+	match operation:
+		"load":success=inventory.load_censer(id,fuel,false)
+		"empty":success=inventory.empty_censer(id,false)
+		"toggle":success=inventory.toggle_censer(id,false)
+	if not success:return false
+	if checkpoint():
+		inventory.changed.emit()
+		return true
+	Store.restore_inventory(inventory,previous)
+	run.inventory=previous
 	inventory.changed.emit()
 	return false
 
@@ -1827,6 +1846,14 @@ func _process(delta: float) -> void:
 		# Drain the movement ledger also used by paused and resumed floors.
 		stage.consume_campaign_movement_time()
 	run.minutes += minutes
+	# A charged, switched-on, actually held censer burns in daylight too:
+	# one loaded item per in-game day of active use. Camp/time skips and
+	# suspended menus never consume it, and floor physics does not double it.
+	if inventory.censer_active() and run.hp>0:
+		if _in_floor() and not stage.paused and stage.hp>0. and not stage.active_censer_hands().is_empty():
+			inventory.burn_censer(minutes/1440.,false,stage.throwables.hand if stage.throwables.active() else "")
+		elif stage is Travel and not stage is Creator and stage.mode!="shop" and not is_instance_valid(stage.prompt_layer):
+			inventory.burn_censer(minutes/1440.,false)
 	if _in_floor():
 		_update_floor_status()
 		# Dungeon physics owns recovery while below ground; do not bank surface time.

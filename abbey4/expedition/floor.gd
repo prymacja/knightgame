@@ -466,6 +466,9 @@ func _sync_exit_path() -> void:
 		path.append(plan.exit)
 	exit_path=path
 
+func censer_burn_days(_dt:float)->float:
+	return 0. # Expedition advances this from the campaign calendar.
+
 func lamp_fill_seconds()->float:
 	var cycle:=float(expedition.run.get("cycle_seconds",inventory.CALENDAR_DAY_SECONDS))
 	return 2.*cycle if is_finite(cycle) and cycle>0. else inventory.LANTERN_SECONDS
@@ -476,7 +479,7 @@ func _lantern() -> void:
 	light.set_shader_parameter("carried_torch", level)
 	# No fictional projected contact shadow from the player's old candle.
 	# The shader wick phase stays available to independently placed lamps.
-	if touch_sense!=null and level==0.:flame_power=0.
+	if touch_sense!=null and level==0. and not censer_light_active():flame_power=0.
 
 func _fire_position() -> Vector2:
 	return plan.camp - Vector2(0, 25)
@@ -599,7 +602,7 @@ func _process(dt:float) -> void:
 		light.set_shader_parameter("campfire_clock",camp_visual_clock)
 	_update_roof_daylight()
 	super._process(dt)
-	if touch_sense!=null:touch_sense.sync(self,not inventory.has_torch_equipped())
+	if touch_sense!=null:touch_sense.sync(self,not inventory.has_torch_equipped() and not censer_light_active())
 	if paused and camp_zoom_active:
 		painting.queue_redraw()
 

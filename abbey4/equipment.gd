@@ -16,7 +16,7 @@ const CELL_GAP:=6
 # Contextual right actions wait briefly in either area, so a second
 # press can equip/stow them without first changing their state.
 const RIGHT_ACTION_WINDOW:=.30
-const RIGHT_ACTIONS:={"lantern":"lantern","hood_up":"cowl","hood_down":"cowl","cape":"cape"}
+const RIGHT_ACTIONS:={"lantern":"lantern","hood_up":"cowl","hood_down":"cowl","cape":"cape","censer":"censer"}
 # Fixed native viewport around the ground pivot; a held item never changes
 # the paper doll's position or pixel size.
 const FIGURE_CROP:=Rect2i(0,0,288,324)
@@ -33,6 +33,7 @@ class ItemCell extends Panel:
 	var details := ""
 	var detail_supply_count:=-1
 	var detail_lit:=true
+	var detail_censer_fuel:=""
 	var drag_hidden := false
 	var icon: Texture2D
 
@@ -356,12 +357,14 @@ func _show_cell(cell: ItemCell, id: String) -> void:
 	var count:=inventory.material_count(id) if Gear.MATERIALS.has(id) else supply_count
 	if id=="torch":count=inventory.torch_count()
 	var fraction:float=inventory.condition_of(id) if Gear.CONDITION_KIND.has(base) else -1.
-	var lit:bool=inventory.copy_lit(id) if base=="lantern" else true
+	var lit:bool=inventory.copy_lit(id) if base=="lantern" else inventory.censer_lit(id) if base=="censer" else true
+	var fuel:String=inventory.censer_fuel(id) if base=="censer" else ""
+	if base=="censer":fraction=inventory.censer_remaining(id) if not fuel.is_empty() else -1.
 	var icon:Texture2D=item_art.icon(base,lit)
 	# The exact physical ID, counts, wear, wick, and resolved dyed icon
 	# account for all dynamic tooltip and slot data. Do not format the
 	# static technical description or redraw an unchanged cell.
-	if cell.item_id==id and cell.quantity==count and cell.condition_fraction==fraction and cell.icon==icon and cell.detail_supply_count==supply_count and cell.detail_lit==lit:return
+	if cell.item_id==id and cell.quantity==count and cell.condition_fraction==fraction and cell.icon==icon and cell.detail_supply_count==supply_count and cell.detail_lit==lit and cell.detail_censer_fuel==fuel:return
 	var words:=""
 	if Gear.MATERIALS.has(id):
 		words=inventory.item_tooltip(id)
@@ -371,6 +374,7 @@ func _show_cell(cell: ItemCell, id: String) -> void:
 		words=inventory.item_tooltip(id)
 	cell.detail_supply_count=supply_count
 	cell.detail_lit=lit
+	cell.detail_censer_fuel=fuel
 	cell.condition_fraction=fraction
 	cell.icon=icon
 	cell.show_item(id,words,count)
@@ -518,6 +522,15 @@ func _clear_right_action()->void:
 	pending_right_action.clear()
 	right_action_remaining=0.
 
+func _change_censer(operation:String,id:String,fuel: String="")->bool:
+	if view_only or selection_mode:return false
+	if supply_actions.has("censer_change"):return supply_actions.censer_change.call(operation,id,fuel)
+	match operation:
+		"load":return inventory.load_censer(id,fuel)
+		"empty":return inventory.empty_censer(id)
+		"toggle":return inventory.toggle_censer(id)
+	return false
+
 func _perform_right_action(action:Dictionary)->void:
 	var id:String=action.id
 	if view_only or selection_mode or inventory==null or inventory.item_at(action.destination,action.index)!=id:return
@@ -529,6 +542,8 @@ func _perform_right_action(action:Dictionary)->void:
 				if supply_actions.has("lantern_toggle"):supply_actions.lantern_toggle.call()
 				else:inventory.toggle_lantern()
 			else:inventory.toggle_lantern_copy(id)
+		"censer":
+			_change_censer("toggle",id)
 		"cape":
 			tooltip.hide()
 			var extent:=cape_palette.get_combined_minimum_size()
@@ -606,6 +621,11 @@ func _press_cell(event: InputEvent, cell: ItemCell) -> void:
 		# before reserving it for a press/drag. Defer the full grid rebuild
 		# until release so a frame between press and motion cannot kill it.
 		_show_cell(cell,id)
+		if event.ctrl_pressed and Gear.catalog_id(id)=="censer":
+			cell.accept_event()
+			_reset_drag()
+			_change_censer("empty",id)
+			return
 		if event.double_click and id in ["food","potion"]:
 			# Consume once on the double-click press; its release is never a
 			# drag/drop or another use. Accept before replacing the old cell.
@@ -752,6 +772,8 @@ func _cell_canvas_rect(control:Control)->Rect2:
 func _near_drop_eligible(id:String,target:ItemCell)->bool:
 	if view_only:return false
 	if id==target.item_id:return true # Releasing near one's own square is a no-op.
+	if Gear.catalog_id(target.item_id)=="censer" and id in Gear.CENSER_FUELS:
+		return inventory.can_load_censer(target.item_id,id)
 	if id=="fuel" and target.item_id=="lantern":
 		return inventory.owns("fuel") and int(supply_stacks.get("fuel",0))>0 and inventory.can_refill_lantern() and supply_actions.has("refill")
 	if not target.column.is_empty():
@@ -794,6 +816,9 @@ func _equip_drop(id:String,target:ItemCell)->bool:
 	# Oil is a run provision, not equippable gear. A drop onto the
 	# lantern is a use gesture, never a swap (even if already full).
 	if view_only: return false
+	if id in Gear.CENSER_FUELS and Gear.catalog_id(target.item_id)=="censer":
+		if inventory.item_at(target.destination,target.slot_index)!=target.item_id:return false
+		return _change_censer("load",target.item_id,id)
 	if id=="fuel" and target.item_id=="lantern":
 		if inventory.item_at(target.destination,target.slot_index)!="lantern" or not inventory.owns("fuel") or int(supply_stacks.get("fuel",0))<=0 or not inventory.can_refill_lantern():
 			return false

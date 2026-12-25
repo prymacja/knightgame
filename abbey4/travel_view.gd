@@ -571,7 +571,12 @@ func _draw_knight() -> void:
 	if mounted:
 		HorseArt.draw(self,ground,horse,true)
 		if knight.mounted_shield_box.has_area():draw_texture_rect(knight.mounted_shield_art,knight.mounted_shield_rect(foot),false)
-	censer_smoke.draw(self,elapsed,foot,knight)
+	var lit_censer_hands:Array=[]
+	if inventory:
+		for hand in ["right_arm","left_arm"]:
+			var id:String=inventory.body.get(hand,"")
+			if inventory.catalog_id(id)=="censer" and inventory.censer_lit(id):lit_censer_hands.append(1 if hand=="right_arm" else -1)
+	censer_smoke.draw(self,elapsed,foot,knight,true,lit_censer_hands)
 	for hand in held_embers:
 		var visible:bool=knight.torch_cores.has(hand)
 		var core:=foot+Vector2(knight.torch_cores.get(hand,Vector2.ZERO))*2.

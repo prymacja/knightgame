@@ -153,6 +153,7 @@ func run()->void:
 		stage.settings.godmode=true
 		stage.direction=p.direction_to(hive.position)
 		if not stage.inventory.owns("censer"):stage.inventory.add_to_backpack("censer")
+		stage.inventory.empty_censer("censer",false)
 		for hand in ["right_arm","left_arm"]:
 			var item:String=stage.inventory.body.get(hand,"")
 			if not item.is_empty():stage.inventory.move(item,"backpack")
@@ -160,6 +161,15 @@ func run()->void:
 		stage._advance_hive_smoke(2.)
 		check(stage.hive_smoke(hive)==0.,"Backpack-only censer does not calm bees")
 		check(stage.inventory.move("censer","right_arm" if host=="tree" else "left_arm"),"Actual equip censer "+host)
+		# Empty and extinguished equipped thuribles no longer affect bees.
+		check(stage.inventory.censer_fuel()=="","Unloaded legacy vessel")
+		stage._advance_hive_smoke(2.)
+		check(stage.hive_smoke(hive)==0.,"Empty equipped censer cannot calm bees")
+		stage.inventory.add_to_backpack("incense",1)
+		check(stage.inventory.load_censer("censer","incense") and not stage.inventory.censer_lit(),"Load one incense without auto-ignition")
+		stage._advance_hive_smoke(2.)
+		check(stage.hive_smoke(hive)==0.,"Extinguished loaded censer cannot calm bees")
+		check(stage.inventory.toggle_censer(),"Ignite loaded incense")
 		var blocked:=near_point(stage,hive,true)
 		if blocked.is_finite():
 			blocked_seen=true

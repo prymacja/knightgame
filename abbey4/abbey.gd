@@ -1141,6 +1141,24 @@ func _process(dt: float) -> void:
 # Standalone Abbey and generated dungeon floors are underground.
 func is_wilderness()->bool: return false
 
+# A lit thurible is a carried source only while that hand is available.
+# Preview rigs intentionally remain independent of expedition inventory.
+func active_censer_hands()->Array:
+	var hands:Array=[]
+	for hand in ["right_arm","left_arm"]:
+		var id:String=inventory.body.get(hand,"")
+		if inventory.catalog_id(id)=="censer" and inventory.censer_lit(id) and (not throwables.active() or throwables.hand!=hand):
+			hands.append(1 if hand=="right_arm" else -1)
+	return hands
+
+func censer_light_active()->bool:
+	return hp>0. and not active_censer_hands().is_empty() and not inventory.has_torch_equipped() and not (has_method("camp_avatar_pose") and bool(get("camp_zoom_active")))
+
+# Standalone demo has no campaign clock. Expedition overrides this; its
+# actual calendar delta (including overland acceleration) owns consumption.
+func censer_burn_days(dt:float)->float:
+	return maxf(0.,dt)/inventory.CALENDAR_DAY_SECONDS
+
 func light_burn_seconds(dt:float)->float:
 	return 0. if is_wilderness() else dt
 
@@ -1199,6 +1217,9 @@ func _combat_step(dt:float)->void:
 		if d.creature=="bandit":Bandits.tick_light(self,d,dt)
 	hp = health_recovery.advance(hp, dt)
 	inventory.burn_lights(light_burn_seconds(dt),lamp_fill_seconds())
+	var censer_days:=censer_burn_days(dt)
+	if censer_days>0. and inventory.censer_active():
+		inventory.burn_censer(censer_days,false,throwables.hand if throwables.active() else "")
 	var movement := _move_vector()
 	ease.advance(dt,_ease_busy() or movement!=Vector2.ZERO,inventory.body)
 	if movement!=Vector2.ZERO and dodge<=0.:

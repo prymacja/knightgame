@@ -497,7 +497,7 @@ func _sync_sun()->void:
 	light.set_shader_parameter("outdoor_sun",Vector3(-v.x,-v.y,1.).normalized())
 
 func _lantern()->void:
-	if daylight()<1. and (inventory.has_torch_equipped() or not placed_lights.is_empty()):
+	if daylight()<1. and (inventory.has_torch_equipped() or censer_light_active() or not placed_lights.is_empty()):
 		super._lantern()
 		return
 	flame_power=0.
@@ -617,9 +617,7 @@ func hive_reward_available(id:String)->bool:
 	return false
 
 func _held_censer()->bool:
-	for hand in ["right_arm","left_arm"]:
-		if inventory.body.get(hand,"")=="censer" and (not throwables.active() or throwables.hand!=hand):return true
-	return false
+	return not active_censer_hands().is_empty()
 
 # Clear reachable ground and a nearby held thurible are sufficient; the
 # hanging hive's timber host is not itself an impossible LOS endpoint.

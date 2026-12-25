@@ -48,11 +48,12 @@ static func plume(p:Dictionary,clock:float)->Array[Dictionary]:
 # Capture each particle's world position at birth, so smoke remains
 # suspended in the air as the censer swings or the player moves away.
 # Interpolate births across redraws; rendering frequency never drives RNG.
-func cells(clock:float,foot:Vector2,rig,active:=true)->Array[Dictionary]:
+func cells(clock:float,foot:Vector2,rig,active:=true,allowed_hands:Variant=null)->Array[Dictionary]:
 	if previous<0. or clock<previous or clock-previous>LIFE:clear()
 	var current:Dictionary={}
 	if active:
 		for hand in rig.censer_cores:
+			if allowed_hands!=null and not hand in allowed_hands:continue
 			var source:Dictionary=rig.censer_cores[hand]
 			current[hand]={"position":foot+Vector2(source.position)*2.,"front":source.front}
 			if previous<0. or not sources.has(hand):
@@ -82,8 +83,8 @@ func cells(clock:float,foot:Vector2,rig,active:=true)->Array[Dictionary]:
 	result.assign(output.values())
 	return result
 
-func draw(canvas:CanvasItem,clock:float,foot:Vector2,rig,active:=true)->void:
-	for cell:Dictionary in cells(clock,foot,rig,active):
+func draw(canvas:CanvasItem,clock:float,foot:Vector2,rig,active:=true,allowed_hands:Variant=null)->void:
+	for cell:Dictionary in cells(clock,foot,rig,active,allowed_hands):
 		canvas.draw_rect(Rect2(cell.position,Vector2.ONE*2.),cell.color)
 
 func composite_preview(image:Image,clock:float,rig)->void:

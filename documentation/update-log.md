@@ -2,6 +2,22 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T14:58:00+01:00 — Censer charge runtime and candle-class lighting
+
+Held switched-on censer charges now follow the actual campaign calendar: one charge lasts one full day of use, including accelerated overland travel, normal dungeon/town/encounter time and daylight smoke. Menu pauses, stowed or throwing hands, and camp time skips do not burn fuel. The same charge gate controls particle births and peaceful hive exposure; spent/disabled vessels neither disperse bees nor light the player. A lit censer with no other lit equipment uses the preexisting 94-unit, 0.38-power centered candle falloff plus attenuated local body reflection. A torch or enabled lantern supersedes the censer source, including a mounted lantern, without removing its smoke. Normal lighting remains on the existing shader branch and daylight suppresses artificial arena light as before.
+
+Verification: candle runtime 23/23 headless and 26/26 Compatibility; actual normal torch framebuffer comparison changes only 36 local smoke pixels in a 7×7 box, no surrounding lighting difference. Actual candle relative to torch: 4,582 vs 37,585 pixels above minimal intensity threshold. Live hive smoke audit 1,392/1,392 headless, 1,401/1,401 Compatibility; inventory 54/54, ordinary player area lighting 864 poses zero failures, hero self-light 2,818/2,818, ground light 110/110, lantern toggle 1,089/1,089, outdoor night 8/8, clerical art 722/722 and ambient scheduler 11/11 headless. Both natural hive types and dungeon snapshots inspected.
+
+Affected paths: abbey4/{abbey,painting,censer_smoke,enemy_tactics,travel_view}.gd, abbey4/lantern.gdshader, abbey4/expedition/{expedition,floor,wilderness_floor}.gd, abbey4/tools/{censer_light_test,censer_bees_test}.gd and manifest/UID, documentation/{lighting,wilderness-encounters,testing,update-log}.md.
+
+## 2026-12-25T14:54:30+01:00 — Physical censer fuel inventory and controls
+
+Censer loads one Incense, Amber, dried herb or registered botanical/fungus unit by dropping it onto the vessel's cell. The loaded ingredient, remaining one-day charge and switch are tracked per physical vessel, including independently stored copies and exact equipment replacement; right-click toggles, Ctrl/quick double-right equips or stows, Ctrl-left discards loaded fuel. A fresh charge starts off and replacement retains the previous switch. The tooltip and native bar expose charge without a popup. Explicit mutations checkpoint atomically alongside spent stacks and roll back failed saves. Dropping/recovering vessels carries the physical charge on the actual loose loot ledger; old saves default empty/off. The model exposes calendar-day consumption with a concealed-hand exemption for runtime use.
+
+Verification: dedicated 54/54 headless and actual Compatibility (real E menu input, inspected Amber tooltip screenshot, actual checkpoint failure and loose-item dungeon recovery); existing Equipment right-click 138/138, loot/drop 45/45, loadout 159/159 headless.
+
+Affected paths: abbey4/{equipment_data,equipment,game_flow}.gd, abbey4/expedition/{run_store,expedition}.gd, abbey4/tools/{censer_inventory_test.gd,censer_inventory_test.gd.uid,test_inventory.json}, documentation/{equipment,testing,update-log}.md.
+
 ## 2026-12-25T14:54:16+01:00 — Gentler Cynocephalus head shake and yawn depth
 
 Kept the native compass-facing head steady with only a one-texel upper-skull shake; muzzle, lower jaw, neck, body and equipment stay fixed. Corrected the near-side shield order for the west-facing yawn and reflected east-facing counterpart without changing neutral idle, other gestures or human art. The new exact visibility/material regression reproduced 32 near-shield overlap failures before the fix; all 432 shield checks and 64 constrained-motion checks now pass. Final idle audit 1,341/1,341 headless and 1,354/1,354 actual Compatibility; Studio 15/15 headless and 18/18 graphical; height 10/10 headless. Reviewed actual west/east Studio and detached Test captures and native-scale animated previews.

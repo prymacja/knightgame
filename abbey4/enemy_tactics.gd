@@ -18,10 +18,10 @@ static func dragon(d)->bool:
 	return d.dragon or d.creature=="drake"
 
 static func player_has_light(game)->bool:
-	return (not game.is_wilderness() and game.inventory.has_torch_equipped() and game.settings.brightness>.01) or (Burn.active(game) and game.settings.brightness>.01)
+	return (not game.is_wilderness() and (game.inventory.has_torch_equipped() or game.censer_light_active()) and game.settings.brightness>.01) or (Burn.active(game) and game.settings.brightness>.01)
 
 static func light_range(game)->float:
-	var radius:=267.*1.23 if not game.is_wilderness() and game.inventory.has_torch_equipped() else 0.
+	var radius:=267.*1.23 if not game.is_wilderness() and game.inventory.has_torch_equipped() else 94.*1.23 if not game.is_wilderness() and game.censer_light_active() else 0.
 	return maxf(radius,Burn.BRAZIER_RADIUS if Burn.active(game) else 0.)
 
 static func _halo(distance:float,radius:float)->float:
@@ -57,6 +57,10 @@ static func player_light_at(game,point:Vector2)->float:
 		var radius:=Vector2(267.,39.).length()
 		var near:=_halo(Vector2(distance,17.).length(),radius)
 		energy+=.65*near*near+.67*near
+	elif not game.is_wilderness() and game.censer_light_active():
+		var radius:=Vector2(94.,39.).length()
+		var near:=_halo(Vector2(distance,17.).length(),radius)
+		energy+=.38*(.65*near*near+.67*near)
 	if Burn.active(game):
 		energy+=.88*pow(1.-smoothstep(0.,Burn.BRAZIER_RADIUS,distance),1.6)
 	return energy*sight*float(game.settings.brightness)

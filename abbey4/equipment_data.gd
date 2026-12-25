@@ -366,6 +366,10 @@ const LANTERN_SECONDS:=2.*CALENDAR_DAY_SECONDS
 var condition:Dictionary={}
 # Manual wick state belongs to the unique lantern, independently of oil or slot.
 var lantern_enabled:=true
+# Physical censer state keyed by canonical or reserve item ID. Fractions
+# measure elapsed in-world days, independent of configured day length.
+const CENSER_FUELS := ["incense","amber","yarrow","chamomile","sage","mugwort","betony","st_johns_wort","mandrake","dwarf_elder","vervain","valerian","hounds_tongue","henbane","centaury","tinder_fungus","tree_fungus"]
+var censer_charges:Dictionary={}
 var materials: Dictionary={}
 var torch_reserve:=0
 # Debug-granted spare equipment keeps a physical, condition-bearing backpack
@@ -713,6 +717,84 @@ func toggle_lantern_copy(id:String,notify:=true)->bool:
 	if notify:changed.emit()
 	return true
 
+# Empty charges are absent; new and legacy vessels begin empty/off.
+static func valid_censer_charge(raw:Variant)->Dictionary:
+	if not raw is Dictionary or str(raw.get("fuel","")) not in CENSER_FUELS:return {}
+	var remaining:Variant=raw.get("remaining")
+	if not remaining is float and not remaining is int:return {}
+	var fraction:=float(remaining)
+	if not is_finite(fraction) or fraction<=0.:return {}
+	return {"fuel":str(raw.fuel),"remaining":minf(1.,fraction),"enabled":bool(raw.get("enabled",false))}
+
+func restore_censer_charges(raw:Variant)->void:
+	censer_charges={}
+	if not raw is Dictionary:return
+	for id in raw:
+		if not id is String or catalog_id(id)!="censer" or not owns(id):continue
+		if id!="censer" and not gear_reserves.has(id):continue
+		var charge:=valid_censer_charge(raw[id])
+		if not charge.is_empty():censer_charges[id]=charge
+
+func censer_fuel(id: String="censer")->String:
+	return str(censer_charges.get(id,{}).get("fuel",""))
+
+func censer_remaining(id: String="censer")->float:
+	return float(censer_charges.get(id,{}).get("remaining",0.))
+
+func censer_lit(id: String="censer")->bool:
+	return catalog_id(id)=="censer" and owns(id) and censer_remaining(id)>0. and bool(censer_charges.get(id,{}).get("enabled",false))
+
+func censer_active()->bool:
+	return censer_lit(body.right_arm) or censer_lit(body.left_arm)
+
+func can_load_censer(id:String,fuel:String)->bool:
+	return catalog_id(id)=="censer" and owns(id) and fuel in CENSER_FUELS and material_count(fuel)>0 and location(fuel)=="backpack"
+
+func load_censer(id:String,fuel:String,notify:=true)->bool:
+	if not can_load_censer(id,fuel):return false
+	var enabled:=censer_lit(id)
+	materials[fuel]=material_count(fuel)-1
+	sync_materials()
+	censer_charges[id]={"fuel":fuel,"remaining":1.,"enabled":enabled}
+	if notify:changed.emit()
+	return true
+
+func empty_censer(id:String,notify:=true)->bool:
+	if catalog_id(id)!="censer" or not owns(id) or not censer_charges.has(id):return false
+	censer_charges.erase(id)
+	if notify:changed.emit()
+	return true
+
+func toggle_censer(id:String="censer",notify:=true)->bool:
+	if catalog_id(id)!="censer" or not owns(id) or censer_remaining(id)<=0.:return false
+	censer_charges[id].enabled=not censer_lit(id)
+	if notify:changed.emit()
+	return true
+
+func burn_censer(days:float,notify:=true,excluded_hand:String="")->bool:
+	if not is_finite(days) or days<=0.:return false
+	var consumed:=false
+	for hand:String in ["right_arm","left_arm"]:
+		if hand==excluded_hand:continue
+		var id:String=body[hand]
+		if not censer_lit(id):continue
+		var remaining:=censer_remaining(id)-days
+		if remaining<=0.000000001:censer_charges.erase(id)
+		else:censer_charges[id].remaining=remaining
+		consumed=true
+	if consumed and notify:changed.emit()
+	return consumed
+
+# The alias stores a separate physical vessel, even when exchanged with
+# the canonical equipable ID. Move its charge along with the same object.
+func _swap_censer_charges(a:String,b:String)->void:
+	var first:Dictionary=censer_charges.get(a,{})
+	var second:Dictionary=censer_charges.get(b,{})
+	censer_charges.erase(a)
+	censer_charges.erase(b)
+	if not first.is_empty():censer_charges[b]=first
+	if not second.is_empty():censer_charges[a]=second
+
 func lantern_mounted() -> bool:
 	return "lantern" in accessories
 
@@ -745,16 +827,23 @@ func _new_copy_id(id:String)->String:
 	while gear_reserves.has(COPY_PREFIX+id+":"+str(n)):n+=1
 	return COPY_PREFIX+id+":"+str(n)
 
-func add_gear_copy(id:String,amount:=1,value:=1.,wick:=true)->bool:
+func add_gear_copy(id:String,amount:=1,value:=1.,wick:=true,censer_charge:Dictionary={})->bool:
 	if not ITEMS.has(id) or id=="torch" or amount<=0 or gear_reserves.size()+amount-int(not owns(id))>MAX_GEAR_COPIES:return false
 	if not owns(id):
 		_put("backpack",_first_free("backpack"),id)
 		set_condition(id,value,false)
 		if id=="lantern":lantern_enabled=wick
+		if id=="censer":
+			censer_charges.erase(id)
+			var charge:=valid_censer_charge(censer_charge)
+			if not charge.is_empty():censer_charges[id]=charge
 		amount-=1
 	for i in amount:
 		var copy:=_new_copy_id(id)
 		gear_reserves[copy]={"condition":clampf(value,0.,1.),"lantern_enabled":wick}
+		if id=="censer":
+			var charge:=valid_censer_charge(censer_charge)
+			if not charge.is_empty():censer_charges[copy]=charge
 		_put("backpack",_first_free("backpack"),copy)
 	return true
 
@@ -768,6 +857,7 @@ func _promote_spare(id:String)->void:
 		gear_reserves.erase(copy)
 		set_condition(id,float(data.condition),false)
 		if id=="lantern":lantern_enabled=bool(data.lantern_enabled)
+		if id=="censer":_swap_censer_charges(id,copy)
 		return
 
 func restore_gear_reserves(raw:Variant)->void:
@@ -927,6 +1017,11 @@ func item_tooltip(item_id: String) -> String:
 		if item_id=="torch": lines.append("Torches available  %d" % torch_count())
 		if base=="lantern": lines.append("Wick  %s" % ("Lit" if copy_lit(item_id) else "Unlit"))
 		if base in SHARP_ITEMS: lines.append("Weapon damage  %d%%" % roundi((.5+.5*condition_of(item_id))*100.))
+	if base=="censer":
+		var fuel:=censer_fuel(item_id)
+		lines.append("Loaded  %s" % (item_label(fuel) if not fuel.is_empty() else "Empty"))
+		lines.append("Burning  %s" % ("On" if censer_lit(item_id) else "Off"))
+		if not fuel.is_empty():lines.append("Fuel  %d%%" % roundi(censer_remaining(item_id)*100.))
 	lines.append("Price  %d gold   ·   Resale  %d gold" % [item.price, floori(item.price * .5)])
 	return "\n".join(lines)
 
@@ -1065,6 +1160,9 @@ func take_for_ground(id:String,area:String,index:int=-1)->Dictionary:
 		var copy:Dictionary=gear_reserves[id]
 		var result:Dictionary={"id":catalog_id(id),"count":1,"condition":copy.condition}
 		if result.id=="lantern":result.lantern_enabled=copy.lantern_enabled
+		if result.id=="censer":
+			result.censer_charge=censer_charges.get(id,{}).duplicate()
+			censer_charges.erase(id)
 		_put(area,index,"")
 		gear_reserves.erase(id)
 		return result
@@ -1080,6 +1178,9 @@ func take_for_ground(id:String,area:String,index:int=-1)->Dictionary:
 	elif id=="lantern":
 		item.lantern_enabled=lantern_enabled
 		lantern_enabled=true
+	elif id=="censer":
+		item.censer_charge=censer_charges.get(id,{}).duplicate()
+		censer_charges.erase(id)
 	_put(area,index,"")
 	condition.erase(id)
 	_promote_spare(id)
@@ -1211,6 +1312,7 @@ func move_to(item_id:String,destination:String,index:int=-1)->bool:
 		gear_reserves[alias]={"condition":condition_of(base),"lantern_enabled":lantern_enabled if base=="lantern" else true}
 		set_condition(base,float(replacement.condition),false)
 		if base=="lantern":lantern_enabled=bool(replacement.lantern_enabled)
+		if base=="censer":_swap_censer_charges(base,alias)
 	body.assign(draft.body)
 	backpack.assign(draft.backpack)
 	accessories.assign(draft.accessories)

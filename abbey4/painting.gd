@@ -1474,7 +1474,7 @@ func _draw() -> void:
 	# The presented foot already includes the mounted rider offset.
 	burn_visuals.draw_actor(self,game,knight_foot,true)
 	if not resting: _draw_held_embers(knight_foot,directional and game.hp>0.)
-	if not mask_only:censer_smoke.draw(self,game.clock,knight_foot.snapped(Vector2.ONE*2.),knight,not resting and directional and game.hp>0.)
+	if not mask_only:censer_smoke.draw(self,game.clock,knight_foot.snapped(Vector2.ONE*2.),knight,not resting and directional and game.hp>0.,game.active_censer_hands())
 	game.throwables.draw_impacts(self,view)
 	if radial:
 		# Restore only the near edge of a horizontal wall south of the knight.
@@ -1668,6 +1668,7 @@ func _bind_lamps(p: Vector2,use_rig:=true) -> void:
 		game.light.set_shader_parameter("extra_count",0)
 		game.light.set_shader_parameter("carried_torch",0.)
 		game.light.set_shader_parameter("held_torch",false)
+		game.light.set_shader_parameter("censer_light",false)
 		game.light.set_shader_parameter("hero_carried_extra",-1)
 		return
 	var lamps: PackedVector2Array=game.placed_lights.duplicate()
@@ -1685,6 +1686,16 @@ func _bind_lamps(p: Vector2,use_rig:=true) -> void:
 	if not resting and game.inventory.is_lit(left): hero_sources.append(_hero_self_lamp(foot,-1,left,use_rig))
 	if game.inventory.lantern_mounted() and game.inventory.is_lit("lantern") and right!="lantern" and left!="lantern":
 		hero_sources.append(_hero_self_lamp(foot,0,"lantern",use_rig))
+	# A weak candle-class emitter uses the existing 94-unit/.38 energy
+	# path. Do not add light or hero fill if any other lamp is equipped.
+	var censer:=false
+	if hero_sources.is_empty() and not resting and game.censer_light_active():
+		var hands:Array=game.active_censer_hands()
+		var hand:int=hands[0]
+		var lid:Vector2=knight.censer_cores.get(hand,{}).get("position",Vector2(hand*7.,-4.)) if use_rig else Vector2(hand*7.,-4.)
+		var core:=foot+lid*2.
+		hero_sources.append(Vector4(core.x,core.y,5.,0.))
+		censer=true
 	var count:=hero_sources.size()
 	var own_extra:=-1
 	if count>0:
@@ -1697,8 +1708,9 @@ func _bind_lamps(p: Vector2,use_rig:=true) -> void:
 			own_extra=lamps.size()
 			lamps.append(game.player)
 	game.light.set_shader_parameter("hand_lamp",carried)
-	game.light.set_shader_parameter("held_torch",not resting and (right=="torch" or left=="torch"))
-	game.light.set_shader_parameter("carried_torch",1. if count>0 else 0.)
+	game.light.set_shader_parameter("held_torch",not censer and not resting and (right=="torch" or left=="torch"))
+	game.light.set_shader_parameter("carried_torch",1. if count>0 and not censer else 0.)
+	game.light.set_shader_parameter("censer_light",censer)
 	game.light.set_shader_parameter("extra_count",lamps.size())
 	lamps.resize(9)
 	game.light.set_shader_parameter("extra_lamps",lamps)

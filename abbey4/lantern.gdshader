@@ -65,6 +65,7 @@ uniform vec2 player;
 uniform vec2 horse_ground;
 uniform vec4 hand_lamp; // projected body center and the same player ground anchor
 uniform bool held_torch;
+uniform bool censer_light=false; // only the weak equipped thurible self-fill
 // Character-local illumination, separate from the body-centred physical lamp.
 // XY = projected equipped wick, Z = signed depth toward the observer,
 // W = torch pulse selector. These sources read only the hero material tag.
@@ -200,7 +201,7 @@ void hero_self_light(vec2 world,vec3 n,vec3 mat,float ior,float pulse,float sigh
 		// Reflected warm light reaches all of the visible silhouette and
 		// its weapons. It is not a second point source and has no central
 		// hotspot. Two held lights cannot double this material fill.
-		float strength=sight*brightness*wick.z*mix(1.,pulse,lamp.w);
+		float strength=sight*brightness*wick.z*mix(1.,pulse,lamp.w)*(censer_light ? .38 : 1.);
 		reflected=max(reflected,strength);
 		float fall=1.-smoothstep(8.,105.,gap);
 		float incidence=mix(.22,1.3,smoothstep(-.25,.85,dot(normal,l)));

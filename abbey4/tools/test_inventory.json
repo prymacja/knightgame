@@ -1,6 +1,11 @@
 {
   "graphical": [
     {
+      "script": "censer_light_test.gd", "gpu_only": false,
+      "reason": "Actual campaign day consumption, pause, torch override, candle rendering, daylight and night encounters.",
+      "args": [], "expected": ["Censer clock and light:", "0 failures"], "timeout_seconds": 240
+    },
+    {
       "script": "ambient_idle_test.gd", "gpu_only": false,
       "reason": "Actual dungeon ambient idle lifecycle, unrelated AI and RNG preservation, eight-direction native sprite and caster registration.",
       "args": [], "expected": ["Ambient idle audit:", "0 failures"], "timeout_seconds": 240
@@ -452,6 +457,11 @@
       "script": "south_clothing_test.gd", "gpu_only": false,
       "reason": "Native south-facing shoulder symmetry and actual Wardrobe depth and material coverage.",
       "args": [], "expected": ["South clothing audit 7 checks, 0 failures"], "timeout_seconds": 240
+    },
+    {
+      "script": "censer_inventory_test.gd", "gpu_only": false,
+      "reason": "Actual Equipment censer load, replacement, extinguish, empty, reserve identity, checkpoint and dungeon drop recovery.",
+      "args": ["--preview"], "expected": ["Censer inventory audit: 54 checks, failures 0"], "timeout_seconds": 300
     },
     {
       "script": "equipment_right_click_test.gd", "gpu_only": false,
