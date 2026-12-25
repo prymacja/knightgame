@@ -6,6 +6,7 @@ const ClericalArt=preload("res://clerical_hand_art.gd")
 const FineArt=preload("res://fine_cloth_art.gd")
 const Devotion=preload("res://devotional_pose.gd")
 const CynocephalusArt=preload("res://cynocephalus_art.gd")
+const DecorativeHat=preload("res://decorative_hat_art.gd")
 const JewelryArt=preload("res://jewelry_art.gd")
 const NaturalCloth = preload("res://natural_cloth.gd")
 const CapeArt=preload("res://cape_art.gd")
@@ -43,7 +44,7 @@ const BASIC_SWATCHES := {
 }
 const DEFAULT := {
 	"skin":0,"hair":true,"beard":true,"hair_color":Color("50392b"),"beard_color":Color("50392b"),
-	"tunic":false,"garment":"","habit_color":"brown","hood":"","coif_layer":"","padding_layer":"","mail_layer":"","hood_color":Color("625040"),"cloth":Color("68735b"),"padding":Color("b8a37e"),"steel":Color("969692"),
+	"tunic":false,"garment":"","habit_color":"brown","hood":"","coif_layer":"","padding_layer":"","mail_layer":"","hood_color":Color("625040"),"decorative_hat_color":DecorativeHat.DEFAULT_DYE,"cloth":Color("68735b"),"padding":Color("b8a37e"),"steel":Color("969692"),
 	"chest":"chestplate","head":"helmet","surcoat":false,"cape":"","cape_color":CapeArt.DEFAULT_DYE,"cloak_color":CloakArt.DEFAULT_DYE,
 	"right_arm":"sword","left_arm":"shield","raise":0,"crest":"","plain_wooden_shield":false,"plain_surcoat":false
 }
@@ -465,8 +466,8 @@ func has_hood_cape() -> bool:
 	return not CynocephalusArt.active(look) and look.hood in ["hood_up","hood_down"] and not has_cap() and not CloakArt.active(look)
 
 func top_head() -> String:
-	if CloakArt.raised(look) and look.head=="mitre":return ""
-	return look.head if not CynocephalusArt.active(look) and look.head in ["helmet","reinforced_helm","nasal","mitre","beekeeper_hat"] else ""
+	if CloakArt.raised(look) and look.head in ["mitre"]+DecorativeHat.IDS:return ""
+	return look.head if not CynocephalusArt.active(look) and look.head in ["helmet","reinforced_helm","nasal","mitre","beekeeper_hat"]+DecorativeHat.IDS else ""
 
 func equip(body: Dictionary,accessories: Array = []) -> void:
 	lantern_mounted="lantern" in accessories
@@ -1576,7 +1577,7 @@ func paint_head_base() -> void:
 			stroke(n+Vector2(-2*flip,-1),n+Vector2(-2*flip,1),"t",2)
 			pixel(n+Vector2(3*flip,1),"p")
 		,SKIN[look.skin],true)
-	if not coif and kind in ["","cap","nasal","mitre"] and look.hair and not skeletal():
+	if not coif and kind in ["","cap","nasal","mitre"]+DecorativeHat.IDS and look.hair and not skeletal():
 		part("hair"+kind,func():
 			# Capped hair starts at the first scanline below the brow band.
 			if kind!="":
@@ -1595,7 +1596,7 @@ func paint_head_base() -> void:
 		var rows:=["1....","12121","12211",".211.",".11.."] if diagonal else BEARD
 		part("beard",func():stamp(face_pos+Vector2(0,3),rows,flip,.65 if profile else 1.),look.beard_color,true)
 	# Studio-only long hair respects opaque helmets/coifs and raised cowls.
-	if look.hair and bool(look.get("very_long_hair",false)) and not skeletal() and not coif and not raised_hood and not CloakArt.raised(look) and kind in ["","cap","nasal"]:
+	if look.hair and bool(look.get("very_long_hair",false)) and not skeletal() and not coif and not raised_hood and not CloakArt.raised(look) and kind in ["","cap","nasal"]+DecorativeHat.IDS:
 		part("hair very long "+kind,func():preload("res://studio_hair_beard_art.gd").male_hair(sheet,surface,origin,n,j.fore,look.hair_color,kind!="",mirror),look.hair_color,true)
 	if kind=="cap": part(kind,func():stamp(n+Vector2(0,-2),CAP,flip),Color("855338"),true)
 	if coif: draw_coif(n,flip,rear,profile)
@@ -1613,6 +1614,9 @@ func paint_head_base() -> void:
 	# A mitre has its own head slot and can be worn with any clothing.
 	if kind=="mitre":
 		part("mitre",func():GarmentArt.headcover(sheet,surface,origin,j,"mitre"))
+	if kind in DecorativeHat.IDS:
+		var dye:Color=look.get("decorative_hat_color",DecorativeHat.DEFAULT_DYE)
+		part("decorative hat "+kind+dye.to_html(),func():DecorativeHat.paint(sheet,surface,origin,n,j.fore,kind,dye,mirror))
 	if raised_hood:
 		part("hood opening "+kind+look.hood_color.to_html(),func():GarmentArt.hood_head(sheet,surface,origin,j,look.hood_color))
 

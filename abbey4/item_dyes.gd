@@ -8,13 +8,16 @@ const FIELDS={
 	"gambeson":"padding","habit":"habit_color",
 	"hood_up":"hood_color","hood_down":"hood_color",
 	"cape":"cape_color","cloak_down":"cloak_color","cloak_up":"cloak_color",
-	"horse_caparison":"horse_caparison_color"
+	"horse_caparison":"horse_caparison_color",
+	"bycocket":"decorative_hat_color","calotte":"decorative_hat_color",
+	"pileus_cornutus":"decorative_hat_color","skullcap":"decorative_hat_color"
 }
 const DEFAULTS={
 	"cloth":Color("68735b"),"surcoat_color":Color("68735b"),
 	"padding":Color("b8a37e"),"habit_color":"brown",
 	"hood_color":Color("625040"),"cape_color":Color("7a3731"),
-	"cloak_color":Color("625040"),"horse_caparison_color":Color("7a3731")
+	"cloak_color":Color("625040"),"horse_caparison_color":Color("7a3731"),
+	"decorative_hat_color":Color("69503a")
 }
 const HABIT_NAMES=["Black","Brown","White"]
 const HABIT_KEYS=["black","brown","white"]

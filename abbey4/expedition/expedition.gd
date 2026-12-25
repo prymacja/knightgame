@@ -1654,6 +1654,7 @@ func change_cloak(operation:String,id:String,dye:Color)->bool:
 	var success:=false
 	match operation:
 		"toggle":success=inventory.toggle_cloak(id,false)
+		"cowl":success=inventory.toggle_cowl(id,false)
 		"dye":success=inventory.set_item_dye(id,dye,false) if not id.is_empty() else inventory.set_cloak_color(dye,false)
 	if not success:return false
 	if checkpoint():

@@ -183,7 +183,7 @@ static func bow_point(p:Vector2,g:Dictionary)->Vector2:
 	return Transform2D(vx,vy,g.dst_hip)*(p-Vector2(g.hip))
 
 static func head_part(name:String)->bool:
-	return name in ["face","bucket","coif","nasal","mitre","cap","beard","cynocephalus head"] or name.begins_with("hair") or name.begins_with("hood opening") or name.begins_with("beekeeper") or name.begins_with("fine helmet")
+	return name in ["face","bucket","coif","nasal","mitre","cap","beard","cynocephalus head"] or name.begins_with("hair") or name.begins_with("hood opening") or name.begins_with("beekeeper") or name.begins_with("fine helmet") or name.begins_with("decorative hat")
 
 static func upper_part(name:String)->bool:
 	return head_part(name) or name.begins_with("rest garment") or name.begins_with("rest tunic") or name.begins_with("rest plate") or name.begins_with("rest belt") or name.begins_with("rest quilt") or name.begins_with("rest mail") or name.begins_with("rest surcoat") or name.begins_with("rest cowl") or name.begins_with("rest neck") or name.begins_with("rest body") or name.begins_with("cape collar") or name.begins_with("worn ") or name.begins_with("mounted")

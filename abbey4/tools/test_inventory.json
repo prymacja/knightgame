@@ -1,6 +1,11 @@
 {
   "graphical": [
     {
+      "script": "decorative_hat_art_test.gd", "gpu_only": false,
+      "reason": "Eight natural hues, fixed straw, separate native inventory icons, anatomical mirrored feather, male/female/Elder/skeleton hats across motions and prostration.",
+      "args": [], "expected": ["Decorative hat art:", "0 failures"], "timeout_seconds": 240
+    },
+    {
       "script": "arena_expansion_test.gd", "gpu_only": false,
       "reason": "Actual queued V picker, cancellation, legacy/new deterministic bounds, terrain cache, clear central space and saved encounter restoration.",
       "args": [], "expected": ["Arena expansion and picker regression: 23 checks, 0 failures"], "timeout_seconds": 300
@@ -382,7 +387,7 @@
     {
       "script": "spawner_dye_test.gd", "gpu_only": false,
       "reason": "Actual Item Spawner palette and Add, native dye variants, separate copy identity, hood changes and dungeon drop recovery.",
-      "args": ["--preview"], "expected": ["Spawner dye audit: 104 checks, failures 0"], "timeout_seconds": 300
+      "args": ["--preview"], "expected": ["Spawner dye audit: 136 checks, failures 0"], "timeout_seconds": 300
     },
     {
       "script": "spawner_copies_test.gd",
@@ -512,6 +517,11 @@
       "script": "censer_inventory_test.gd", "gpu_only": false,
       "reason": "Actual Equipment censer load, replacement, extinguish, empty, reserve identity, checkpoint and dungeon drop recovery.",
       "args": ["--preview"], "expected": ["Censer inventory audit: 54 checks, failures 0"], "timeout_seconds": 300
+    },
+    {
+      "script": "decorative_hat_equipment_test.gd", "gpu_only": false,
+      "reason": "Actual decorative hat catalogue, spawner, Equipment, physical colors and incompatible layers across all modular human Studio/Test bodies.",
+      "args": ["--preview"], "expected": ["Decorative hat equipment audit: 253 checks, failures 0"], "timeout_seconds": 300
     },
     {
       "script": "cloak_inventory_test.gd", "gpu_only": false,

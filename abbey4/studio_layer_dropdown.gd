@@ -141,7 +141,7 @@ func add_dye(studio:Control,words:String,key:String,swatches:Array)->void:
 	dyers[key]=dye_row.get_child(-1)
 	# The primary fabric has a quick color chip beside the collapsed
 	# dropdown. Other layer-specific dyes remain beside their choices.
-	if quick_dyers.is_empty() or key=="headwear_color":
+	if quick_dyers.is_empty() or key in ["headwear_color","decorative_hat_color"]:
 		var quick:=preload("res://pointed_color_picker.gd").new()
 		quick.color=target.look[key]
 		quick.custom_minimum_size.x=58
@@ -213,6 +213,19 @@ func refresh()->void:
 		if dyers.has("headwear_color"):dyers["headwear_color"].get_parent().visible=not wicker and not canine
 		quick_dyers["headwear_color"].visible=crown and not canine
 		if quick_dyers.has("hood_color"):quick_dyers["hood_color"].visible=not crown and not canine
+
+	# Decorative cloth hats have their own natural palette. A straw hat
+	# retains its fixed woven pigment; do not show controls that do nothing.
+	if dyers.has("decorative_hat_color"):
+		var hat_id:String=str(target.look.get("headwear","")) if str(target.look.get("headwear","")) in ["bycocket","straw_hat","calotte","pileus_cornutus","skullcap"] else str(target.look.get("head",""))
+		var decorative:bool=hat_id in ["bycocket","straw_hat","calotte","pileus_cornutus","skullcap"]
+		var dyed:bool=decorative and hat_id!="straw_hat" and not canine
+		dyers["decorative_hat_color"].get_parent().visible=dyed
+		if quick_dyers.has("decorative_hat_color"):quick_dyers["decorative_hat_color"].visible=dyed
+		if decorative:
+			if quick_dyers.has("headwear_color"):quick_dyers["headwear_color"].visible=false
+			if dyers.has("headwear_color"):dyers["headwear_color"].get_parent().visible=false
+			if quick_dyers.has("hood_color"):quick_dyers["hood_color"].visible=not dyed and target.look.get("hood","")=="hood_down" and not canine
 
 func open()->void:
 	refresh()

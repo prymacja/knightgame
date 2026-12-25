@@ -240,7 +240,10 @@ func _ready() -> void:
 				elif dye_target=="cape" and inventory.owns("cape"):
 					inventory.set_item_dye(dye_item_id,dye)
 				elif dye_target=="horse_caparison" and inventory.owns("horse_caparison"):
-					inventory.set_item_dye(dye_item_id,dye))
+					inventory.set_item_dye(dye_item_id,dye)
+				elif dye_target=="decorative_hat" and inventory.owns(dye_item_id):
+					if supply_actions.has("cloak_change"):supply_actions.cloak_change.call("dye",dye_item_id,dye)
+					else:inventory.set_item_dye(dye_item_id,dye))
 		dye_row.add_child(swatch)
 	cape_palette.hide()
 	visibility_changed.connect(func():
@@ -597,13 +600,15 @@ func _perform_right_action(action:Dictionary)->void:
 					var current:=inventory.item_at(cell.destination,cell.slot_index)
 					if current!=cell.item_id:_show_cell(cell,current)
 		"cowl":
-			if inventory.toggle_cowl(id):
+			var hat_conflict:bool=inventory.body.head in Gear.DECORATIVE_HATS
+			var switched:bool=supply_actions.cloak_change.call("cowl",id,Color.WHITE) if hat_conflict and supply_actions.has("cloak_change") else inventory.toggle_cowl(id)
+			if switched:
 				# Legacy state exchange can rename *both* physical cowls;
 				# coalesced input may immediately address either visible cell.
 				# No equipment location or column shape changed here.
 				for cell:ItemCell in body_cells.values()+grid_cells:
 					var current:=inventory.item_at(cell.destination,cell.slot_index)
-					if current!=cell.item_id and (Gear.is_cowl(current) or Gear.is_cowl(cell.item_id)):
+					if current!=cell.item_id and (Gear.is_cowl(current) or Gear.is_cowl(cell.item_id) or Gear.catalog_id(current) in Gear.DECORATIVE_HATS or Gear.catalog_id(cell.item_id) in Gear.DECORATIVE_HATS):
 						_show_cell(cell,current)
 
 func _finish_right_action()->void:
@@ -634,9 +639,13 @@ func _right_click(cell:ItemCell,event:InputEventMouseButton)->void:
 	# A coalesced next press on this same slot may arrive before the full
 	# deferred refresh. Keep its newly assigned state ID current now.
 	if cell.item_id!=id:_show_cell(cell,id)
-	if event.shift_pressed and not event.ctrl_pressed and Gear.is_cloak(id):
-		_open_dye_palette(at,"cloak",id)
-		return
+	if event.shift_pressed and not event.ctrl_pressed:
+		if Gear.is_cloak(id):
+			_open_dye_palette(at,"cloak",id)
+			return
+		if Gear.catalog_id(id) in Gear.DYEABLE_HATS:
+			_open_dye_palette(at,"decorative_hat",id)
+			return
 	var actionable:=not _right_action_for(id).is_empty()
 	if not actionable or event.ctrl_pressed or same:
 		# Both directions use the same validated move transactions:

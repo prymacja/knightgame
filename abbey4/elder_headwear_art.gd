@@ -5,11 +5,12 @@ extends RefCounted
 ## without transforming, scaling or modifying the Elder's body or cane.
 const Garments=preload("res://garment_art.gd")
 const Crown=preload("res://female_headwear_art.gd")
+const DecorativeHat=preload("res://decorative_hat_art.gd")
 const Wicker=preload("res://beekeeper_art.gd")
 const Rig=preload("res://wardrobe.gd")
 const FineArmor=preload("res://fine_armor_art.gd")
 const BASES:=["","hood_up","hood_down","cap"]
-const OUTER:=["","helmet","nasal","reinforced_helm","mitre","beekeeper_hat"]
+const OUTER:=["","helmet","nasal","reinforced_helm","mitre","beekeeper_hat"]+DecorativeHat.IDS
 const CROWNS:=["","hennin","embroidered_cap"]
 const MAIL_MATERIAL:=Color(.29,.83,.04,1.)
 const DARK_METAL:=Color(.025,.39,.04,1.)
@@ -17,7 +18,7 @@ const METAL_RAMP:="nstmplh"
 const LINEN=[Color("817766"),Color("a69a85"),Color("c4b8a0"),Color("ded1b9")]
 
 static func covers_hair(look:Dictionary)->bool:
-	return str(look.get("hood","")) in ["hood_up","cap"] or str(look.get("coif_layer",""))!="" or str(look.get("head",""))!="" or str(look.get("headwear",""))!="" or bool(look.get("veil",false))
+	return str(look.get("hood","")) in ["hood_up","cap"] or str(look.get("coif_layer",""))!="" or str(look.get("head","")) not in [""]+DecorativeHat.IDS or str(look.get("headwear",""))!="" or bool(look.get("veil",false))
 
 static func covers_face(look:Dictionary)->bool:
 	return str(look.get("head","")) in ["helmet","reinforced_helm","beekeeper_hat"]
@@ -83,6 +84,8 @@ static func paint(rig:RefCounted,n:Vector2,shoulder:Vector2,fore:Vector2)->void:
 			for y in range(-1,3):rig.dot(bar+Vector2(0,y),Color(Rig.PALETTE["p" if y==0 else "m"]),MAIL_MATERIAL)
 	elif outer=="mitre":
 		Garments.headcover(rig.pixels,rig.relief,rig.ANCHOR,{"neck":n,"fore":fore,"shoulder":shoulder},"mitre")
+	elif outer in DecorativeHat.IDS:
+		DecorativeHat.paint(rig.pixels,rig.relief,rig.ANCHOR,n,fore,outer,look.get("decorative_hat_color",DecorativeHat.DEFAULT_DYE))
 	elif base=="cap" and not coif and outer!="beekeeper_hat":
 		leather_cap(rig,n,fore)
 	if raised:hood_shell(rig,n,fore,hood_dye,not veiled,outer=="beekeeper_hat")

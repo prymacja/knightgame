@@ -196,6 +196,18 @@ func _layer_selector(parent:Control,id:String,words:String,target:RefCounted)->C
 					if target.look.has(excluded):target.look[excluded]=false if excluded=="veil" else ""
 			return
 		if bool(target.look.get("cynocephalus",false)) and key in ["head","hood","coif_layer","veil","headwear"]:return
+		var hat_key:="headwear" if target==female_model else "head"
+		var wearing_hat:bool=target.look.get(hat_key,"") in Gear.DECORATIVE_HATS
+		if key==hat_key and value in Gear.DECORATIVE_HATS:
+			if target.look.get("hood","")!="hood_down":target.look.hood=""
+			if target.look.has("coif_layer"):target.look.coif_layer=""
+			if target.look.has("veil"):target.look.veil=false
+			if target==elderly_model:target.look.headwear=""
+			if target.look.get("cape","")=="cloak_up":target.look.cape=""
+			target.look[key]=value
+			return
+		if wearing_hat and ((key=="hood" and value in ["hood_up","cap"]) or (key=="coif_layer" and value!="") or (key=="veil" and bool(value)) or (key=="headwear" and target==elderly_model and value!="") or (key=="cape" and value=="cloak_up")):
+			target.look[hat_key]=""
 		if key=="cape" and str(value) in ["cloak_up","cloak_down"]:
 			target.look.hood="" if target.look.get("hood","")!="cap" else "cap"
 			if value=="cloak_up" and target.look.get("head","")=="mitre":target.look.head=""
@@ -219,7 +231,7 @@ func _layer_selector(parent:Control,id:String,words:String,target:RefCounted)->C
 				if value!="beekeeper_hat":target.look.hood=""
 				target.look.veil=false
 			elif key=="veil" and bool(value):target.look.headwear=""
-			elif key=="hood" and value!="" and target.look.get("headwear","")!="beekeeper_hat":target.look.headwear=""
+			elif key=="hood" and value!="" and target.look.get("headwear","")!="beekeeper_hat" and not (value=="hood_down" and target.look.get("headwear","") in Gear.DECORATIVE_HATS):target.look.headwear=""
 		target.look[key]=value
 		if target==model:_update_layer_preview(key,value)
 	selector.setup(words,target,get_value,set_value)
@@ -414,6 +426,7 @@ func _set_body_type(value:String)->void:
 		model.look=wardrobe_looks[body_type].duplicate(true)
 		wardrobe_entity=body_type
 	if male:
+		model.look.get_or_add("decorative_hat_color",Gear.DEFAULT_DECORATIVE_HAT_COLOR)
 		model.look.cynocephalus=body_type=="cynocephalus"
 		model.look.skeleton=body_type=="skeleton"
 		_refresh_wardrobe_controls()
@@ -474,11 +487,13 @@ func restore_detached_setup(setup:Dictionary)->void:
 	# from the restored value, including secondary layer dye chips.
 	body_type=setup.body_type
 	model.look=setup.model_look.duplicate(true)
+	model.look.get_or_add("decorative_hat_color",Gear.DEFAULT_DECORATIVE_HAT_COLOR)
 	model.lantern_mounted=setup.lantern_mounted
 	model.lantern_lit=setup.lantern_lit
 	wardrobe_entity=setup.wardrobe_entity
 	wardrobe_looks=setup.wardrobe_looks.duplicate(true)
 	female_model.look=setup.female_look.duplicate(true)
+	female_model.look.get_or_add("decorative_hat_color",Gear.DEFAULT_DECORATIVE_HAT_COLOR)
 	elderly_model.look.merge(setup.elderly_look.duplicate(true),true)
 	horse_model.look.merge(setup.horse_look.duplicate(true),true)
 	leper_look=setup.leper_look.duplicate(true)
@@ -708,8 +723,9 @@ func _ready() -> void:
 	fhead.add_dye(self,"Cowl dye","hood_color",Rig.BASIC_SWATCHES.hood_color)
 	fhead.add_group("veil",[false,true],["None","Veil"],false)
 	fhead.add_dye(self,"Veil dye","veil_color",FemaleRig.VEIL_SWATCHES)
-	fhead.add_group("headwear",["","hennin","embroidered_cap","beekeeper_hat"],["None","Hennin","Embroidered cap","Beekeeper's Hat"],"")
+	fhead.add_group("headwear",["","hennin","embroidered_cap","beekeeper_hat"]+Gear.DECORATIVE_HATS,["None","Hennin","Embroidered cap","Beekeeper's Hat"]+_gear_names(Gear.DECORATIVE_HATS),"")
 	fhead.add_dye(self,"Headwear dye","headwear_color",FemaleRig.VEIL_SWATCHES)
+	fhead.add_dye(self,"Hat dye","decorative_hat_color",preload("res://natural_cloth.gd").SWATCHES)
 	female_clothes.move_child(fhead,1)
 	elderly_clothes=VBoxContainer.new()
 	elderly_clothes.add_theme_constant_override("separation",9)
@@ -719,11 +735,13 @@ func _ready() -> void:
 	ehead.add_group("hood",ElderlyRig.Headwear.BASES,_gear_names(ElderlyRig.Headwear.BASES),"")
 	ehead.add_dye(self,"Cowl dye","hood_color",Rig.BASIC_SWATCHES.hood_color)
 	ehead.add_group("coif_layer",["","coif"],["None","Mail coif"],"")
-	ehead.add_group("head",ElderlyRig.Headwear.OUTER,_gear_names(ElderlyRig.Headwear.OUTER),"")
+	var elder_outer:Array=ElderlyRig.Headwear.OUTER
+	ehead.add_group("head",elder_outer,_gear_names(elder_outer),"")
 	ehead.add_group("veil",[false,true],["None","Veil"],false)
 	ehead.add_dye(self,"Veil dye","veil_color",FemaleRig.VEIL_SWATCHES)
 	ehead.add_group("headwear",ElderlyRig.Headwear.CROWNS,["None","Hennin","Embroidered cap"],"")
 	ehead.add_dye(self,"Headwear dye","headwear_color",FemaleRig.VEIL_SWATCHES)
+	ehead.add_dye(self,"Hat dye","decorative_hat_color",preload("res://natural_cloth.gd").SWATCHES)
 	var ebody=_layer_selector(elderly_clothes,"elderly_body","Body",elderly_model)
 	ebody.add_group("garment",["coat","bishop_vestments"],["Coat",Gear.ITEMS.bishop_vestments.label],"coat")
 	ebody.add_dye(self,"Coat dye","cloth",ElderlyRig.CLOTH_SWATCHES)
@@ -735,8 +753,9 @@ func _ready() -> void:
 	mhead.add_group("hood",head_base,_gear_names(head_base),"")
 	mhead.add_dye(self,"Cowl dye","hood_color",Rig.BASIC_SWATCHES.hood_color)
 	mhead.add_group("coif_layer",["","coif"],["None","Mail coif"],"")
-	var head_outer=["","helmet","nasal","reinforced_helm","mitre","beekeeper_hat"]
+	var head_outer=["","helmet","nasal","reinforced_helm","mitre","beekeeper_hat"]+Gear.DECORATIVE_HATS
 	mhead.add_group("head",head_outer,_gear_names(head_outer),"")
+	mhead.add_dye(self,"Hat dye","decorative_hat_color",preload("res://natural_cloth.gd").SWATCHES)
 	var mbody=_layer_selector(male_clothes,"male_body","Body",model)
 	var garments:Array=Gear.GARMENTS.duplicate()
 	mbody.add_group("garment",["","tunic"]+garments,["Loincloth","Tunic and boots"]+garments.map(func(id):return Gear.ITEMS[id].label),"")
