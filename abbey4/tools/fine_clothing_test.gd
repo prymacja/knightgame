@@ -151,6 +151,44 @@ func run()->void:
 		r.look.garment=prior_id
 		r.render("Idle",0,2)
 		check(r.pixels.get_data()==ordinary.get_data(),"Ordinary cloth remains unchanged after cycling")
+	# Every visible ordinary linen sleeve texel maps to the corresponding
+	# dye shade (or the retained gold cuff) on the Fine dress, not generic
+	# flat color; this also checks non-default dyes and animated poses.
+	var dye_audit:=Female.new()
+	dye_audit.look.hair=false
+	var linen_ids:Dictionary={}
+	for i in Female.LINEN.size():linen_ids[Female.LINEN[i].to_rgba32()]=i
+	var gold_ids:Dictionary={}
+	for c:Color in Fine.GOLD:gold_ids[c.to_rgba32()]=true
+	for dye in Female.DRESS_SWATCHES:
+		dye_audit.look.cloth=Color(dye)
+		var dye_ids:Dictionary={}
+		for i in range(5):
+			# Quantize the palette to Image RGBA8 before comparison.
+			var sample:=Image.create_empty(1,1,false,Image.FORMAT_RGBA8)
+			sample.set_pixel(0,0,dye_audit.tinted(Color(dye),i))
+			dye_ids[i]=sample.get_pixel(0,0).to_rgba32()
+		var visible:=0
+		var correct:=true
+		for h in range(8):
+			for motion in Female.MOTIONS:
+				for frame in Female.MOTIONS[motion]:
+					dye_audit.look.garment="medieval_dress"
+					dye_audit.render(motion,frame,h)
+					var old:Image=dye_audit.pixels.duplicate()
+					var material:Image=dye_audit.relief.duplicate()
+					dye_audit.look.garment=Fine.DRESS
+					dye_audit.render(motion,frame,h)
+					var bounds:=old.get_used_rect()
+					for y in range(bounds.position.y,bounds.end.y):
+						for x in range(bounds.position.x,bounds.end.x):
+							var id:=old.get_pixel(x,y).to_rgba32()
+							if not linen_ids.has(id) or material.get_pixel(x,y).to_rgba32()!=dye_audit.relief.get_pixel(x,y).to_rgba32():continue
+							var actual:=dye_audit.pixels.get_pixel(x,y).to_rgba32()
+							visible+=1
+							correct=correct and (actual==dye_ids[linen_ids[id]] or gold_ids.has(actual))
+					correct=correct and alpha_equal(old,dye_audit.pixels) and alpha_equal(dye_audit.pixels,dye_audit.relief)
+		check(correct and visible>200,"Fine sleeves follow every dye shade; ordinary linens retained: "+str(dye))
 	mosaic.resize(mosaic.get_width()*4,mosaic.get_height()*4,Image.INTERPOLATE_NEAREST)
 	mosaic.save_png(out.path_join("native-turnaround.png"))
 	# Actual production Studio and detached Test in a saved expedition.

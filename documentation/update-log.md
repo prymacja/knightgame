@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T04:07:00+01:00 — Fine dress dyed sleeves
+
+The Fine female dress uses the matching five-shade dress-cloth palette for both sleeve segments while retaining the narrow gold cuffs, native limb coverage, material registration, and all poses. Ordinary dress linen and nun habit remain unchanged.
+
+Affected paths: abbey4/female_studio_rig.gd, abbey4/tools/fine_clothing_test.gd, documentation/{clothing,update-log}.md.
+
 ## 2026-12-25T03:57:12+01:00 — Fine garment trim refinement
 
 - `abbey4/wardrobe.gd`, `fine_cloth_art.gd`, `female_studio_rig.gd`: male belt is a narrow single native row, female sleeve cuff is a slim gold ribbon, male bottom hem gains exactly one connected texel per side; the tunic inventory icon follows the thinner belt and enlarged hem.

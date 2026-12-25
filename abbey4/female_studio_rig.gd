@@ -447,8 +447,11 @@ func dress_arm(side:int,torso:Vector2,fore:Vector2,right:Vector2,resting:bool,fa
 		dot(wrist+cuff_axis*1.6,cloth_at(3 if not far else 2))
 		dot(wrist-cuff_axis*1.6,cloth_at(1))
 	else:
-		segment(shoulder,elbow,1.55,LINEN,far,CLOTH_MAT)
-		segment(elbow,wrist,1.36,LINEN,far,CLOTH_MAT)
+		# Fine dress sleeves use the same shaded wool as the bodice and skirt.
+		# The ordinary dress retains its fixed white linen sleeves.
+		var sleeve_ramp:Array=NaturalCloth.ramp(look.cloth,NaturalCloth.DRESS_RATES) if is_fine() else LINEN
+		segment(shoulder,elbow,1.55,sleeve_ramp,far,CLOTH_MAT)
+		segment(elbow,wrist,1.36,sleeve_ramp,far,CLOTH_MAT)
 		if is_fine():FineArt.cuff(pixels,relief,ANCHOR,elbow,wrist,far,false,1.35,true)
 	if not resting:
 		segment(wrist,wrist+Vector2(0.,1.),.88,skin_ramp(),far,SKIN_MAT)
