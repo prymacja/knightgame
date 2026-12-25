@@ -87,7 +87,8 @@ static func _feather(ink:Image,mat:Image,base:Vector3,tip:Vector3,width:float,fo
 	var t:=Vector2(pivot)+_project(_bend(tip,stroke,down),fore,side)
 	if b.distance_to(t)<1.:return
 	# Broad vane is projected from the local wing plane. The center
-	# shaft curves slightly outwards, with a round, tapering tip.
+	# shaft curves slightly outwards; outer remiges taper to a clear
+	# pointed end, while the smaller coverts remain softly rounded.
 	var d:Vector3=(tip-base).normalized()
 	var folded_normal:=d.cross(Vector3(0.,1.,.34)).normalized()
 	var open_normal:=d.cross(Vector3(0.,1.,.25)).normalized()
@@ -107,7 +108,7 @@ static func _feather(ink:Image,mat:Image,base:Vector3,tip:Vector3,width:float,fo
 		var lateral:=w.dot(cross)
 		if absf(lateral)<minimum_vane:
 			w+=cross*((-minimum_vane if lateral<0. else minimum_vane)-lateral)
-	var tip_w:=w*lerpf(.23,.36,spread)
+	var tip_w:=w*lerpf(.23,.13 if not cover else .28,spread)
 	var plane:=PackedVector2Array([b-w*.20,b.lerp(mid,.55)-w*.73,mid-w,t.lerp(mid,.28)-w*.55,t-tip_w,t+tip_w,t.lerp(mid,.28)+w*.55,mid+w,b.lerp(mid,.55)+w*.73,b+w*.20])
 	_poly(ink,mat,plane,tone,true)
 	# Thin, subdued rachis plane and a broad feather face highlight,
@@ -139,7 +140,7 @@ static func _extended(p:Vector3)->Vector3:
 	var u:=clampf((p.x-1.6)/25.8,0.,1.)
 	var arch:=13.*sin(u*PI)-22.*pow(u,3.)
 	var forward_wrap:=10.*u*u
-	return Vector3(1.6+(p.x-1.6)*2.08,-2.4+(p.y+2.4)*1.62+forward_wrap,p.z*1.50+arch)
+	return Vector3(1.6+(p.x-1.6)*1.87,-2.4+(p.y+2.4)*1.62+forward_wrap,p.z*1.50+arch)
 
 static func _wing_geometry(fore:Vector2,side:int,spread:float,stroke:float,down:float)->Array:
 	var cell:=Vector2i(86,92) if spread==0. else CELL
@@ -162,13 +163,14 @@ static func _wing_geometry(fore:Vector2,side:int,spread:float,stroke:float,down:
 		var fb:=Vector3(2.8+7.8*sin(u*PI*.57),-4.0-8.1*u,1.+12.*sin(u*PI*.76))
 		var ft:=Vector3(3.3+8.9*sin(u*PI*.69),-5.4-10.0*u,-11.-19.5*u)
 		var ob:=Vector3(3.1+15.9*u,-3.0+8.4*u*u,1.5+7.5*sin(u*PI*.72))
-		# The long adjacent primaries hang over the outside of the
-		# crescent together, rather than tapering to a lone spike.
-		var outer_drape:=7.0*sin(u*PI)*smoothstep(.25,.78,u)
+		# The longer inner/middle primaries fill out the crescent below
+		# the existing wrist height. Stagger the neighboring vane ends
+		# slightly so individual tips remain legible even head-on.
+		var outer_drape:=15.5*sin(u*PI)*smoothstep(.05,.46,u)+2.7*sin(u*PI)*float(i%2)
 		var ot:=Vector3(5.+22.4*u,-5.0+13.5*u*u,-8.1+8.9*u+3.4*u*u-outer_drape)
 		var b:=fb.lerp(_extended(ob),spread)
 		var t:=ft.lerp(_extended(ot),spread)
-		var w:=lerpf(3.7,8.5,spread)*(1.-lerpf(.20,.12,spread)*u)
+		var w:=lerpf(3.7,7.8,spread)*(1.-lerpf(.20,.12,spread)*u)
 		# The downward-facing row is slightly warmer grey; preserve
 		# whites and upper-plane highlight on the near back feathers.
 		_feather(ink,mat,b,t,w,fore,side,stroke,down,1+int(not far)+int(i%3==1),false,spread,pivot)
@@ -275,8 +277,8 @@ static func halo_front(fore:Vector2)->bool:return fore.y<-.3
 
 static func paint_halo(ink:Image,mat:Image,anchor:Vector2i,neck:Vector2,fore:Vector2,reflected:=false)->void:
 	# A vertical golden disc lies behind the occiput. In true profile
-	# it projects to a narrow ellipse; from the rear it is translucent
-	# over the head and the hair/helmet remains visible through it.
+	# it projects to a narrow ellipse. The solid gold disc deliberately
+	# occludes the head in rear views, with the established depth order.
 	var center:=anchor+Vector2i((neck+Vector2(-fore.x*2.7,-2.2-fore.y*1.35)).round())
 	var rx:=1.1+5.0*absf(fore.y)
 	var ry:=6.
@@ -287,16 +289,6 @@ static func paint_halo(ink:Image,mat:Image,anchor:Vector2i,neck:Vector2,fore:Vec
 			var at:=center+Vector2i(x,y)
 			if not Rect2i(Vector2i.ZERO,ink.get_size()).has_point(at):continue
 			var light_x:=x*(-1 if reflected else 1)
-			var previous:=ink.get_pixelv(at)
-			var shadowed:=halo_front(fore) and previous.a>.99 and d<.82
-			var a:=.80 if d>.82 else (.24 if shadowed else .52)
 			var pigment:=HALO_LIGHT if d>.82 and light_x<0 and y<1 else HALO_RIM if d>.82 else HALO_FILL
-			if shadowed:previous=previous.darkened(.26)
-			var alpha:=a+previous.a*(1.-a)
-			var color:Color=(pigment*a+previous*previous.a*(1.-a))/maxf(.001,alpha)
-			color.a=alpha
-			ink.set_pixelv(at,color)
-			var original:=mat.get_pixelv(at)
-			var finish:Color=(HALO_MAT*a+original*original.a*(1.-a))/maxf(.001,alpha)
-			finish.a=alpha
-			mat.set_pixelv(at,finish)
+			ink.set_pixelv(at,pigment)
+			mat.set_pixelv(at,HALO_MAT)

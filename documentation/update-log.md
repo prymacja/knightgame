@@ -2,6 +2,14 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T18:14:00+01:00 — Angel tapered feather fringe and opaque halo
+
+The extended span shrinks from 112 to 100 native texels, with fuller downward middle primaries and individual tapered feather tips in all eight headings. Frontal and rear wrist crest heights are unchanged (the other headings are a texel lower); folded pigment and material plates remain exact. The halo is now fully opaque gold with a shaded rim, preserving the established wing/head depth ordering.
+
+Verification: native art 1,891/1,891, halo compositor 97/97, actual Studio and Test 70/70 in headless and Compatibility; the native test measures the fuller lower vane, the unchanged crest height, individual feather tips, exact folded plates and complete opaque halo coverage. Eight-direction open art was independently inspected against the preceding version.
+
+Affected: abbey4/angel_art.gd, abbey4/tools/angel_art_test.gd, documentation/{clothing,update-log}.md.
+
 ## 2026-12-25T18:08:00+01:00 — Reference-guided Angel crescent wing shape
 
 Reworked the native extended wing skeleton and remiges to rise through the wrist, arc downward into broad outer primaries, and curl forward in model-local depth around the Angel, as in the supplied reference silhouette (no copied pixels). The exact 112-native-pixel frontal/rear span and folded art remain intact; widened projected feather vanes preserve readable side views. The flapping downstroke adapts to the longer drooping feathers so the whole motion fits the established stage without cropping or reducing native pitch.

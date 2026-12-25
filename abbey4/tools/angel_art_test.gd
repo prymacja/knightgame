@@ -113,7 +113,7 @@ func native_wings()->void:
 				m.flip_x();mm.flip_x()
 				check(a.get_data()==m.get_data() and b.get_data()==mm.get_data(),"Reflected wing retains anatomical direction and screen lighting")
 		if heading in [2,6]:
-			check(opened.get_used_rect().size.x in range(108,117),"Full frontal/rear wings span approximately twice the original 56-native-texel span")
+			check(opened.get_used_rect().size.x in range(98,103),"Held-open frontal/rear wings have the refined 100-native-texel span")
 			# Both wing wrists crest high, and the outer primaries hang
 			# distinctly lower, making an actual enclosing arc at native scale.
 			var crescent:=true
@@ -121,9 +121,26 @@ func native_wings()->void:
 				var crest_y:=opened.get_height();var distal_y:=opened.get_height()
 				for y in opened.get_height():
 					if opened.get_pixel(Rig.ANCHOR.x+24*side,y).a>.99:crest_y=mini(crest_y,y)
-					if opened.get_pixel(Rig.ANCHOR.x+54*side,y).a>.99:distal_y=mini(distal_y,y)
-				crescent=crescent and crest_y<opened.get_height() and distal_y<opened.get_height() and distal_y-crest_y>=20
+					if opened.get_pixel(Rig.ANCHOR.x+47*side,y).a>.99:distal_y=mini(distal_y,y)
+				crescent=crescent and crest_y<opened.get_height() and distal_y<opened.get_height() and distal_y-crest_y>=18
 			check(crescent,"Held wings arch upward then descend around both sides, rather than a flat spread")
+			check(opened.get_used_rect().position.y==(32 if heading==2 else 29),"Upper crest retains its approved exact frontal/rear height")
+			var fuller:=true
+			var distinct_tips:=true
+			for side in [-1,1]:
+				var fringe:Array[int]=[]
+				for offset in range(10,48):
+					var top:=opened.get_height();var bottom:=-1
+					for y in opened.get_height():
+						if opened.get_pixel(Rig.ANCHOR.x+offset*side,y).a>.99:top=mini(top,y);bottom=maxi(bottom,y)
+					if offset==25:fuller=fuller and bottom-top+1>=40
+					fringe.append(bottom)
+				var teeth:=0
+				for i in range(1,fringe.size()-1):
+					if fringe[i]>=fringe[i-1]+1 and fringe[i]>=fringe[i+1]+1:teeth+=1
+				distinct_tips=distinct_tips and teeth>=4
+			check(fuller,"The central remiges fill the lower wing without raising the wrist")
+			check(distinct_tips,"Frontal and rear lower fringes have individually visible pointed remiges")
 		elif heading in [0,4]:
 			var bounds:=opened.get_used_rect()
 			check(bounds.size.x>=12,"True profile shows actual backward/forward crescent depth, not a single line")
@@ -140,18 +157,18 @@ func halo_audit()->void:
 		var ink:=blank();var mat:=blank()
 		Art.paint_halo(ink,mat,Rig.ANCHOR,Vector2(0,-32.),fore)
 		var rect:=ink.get_used_rect()
-		var translucent:=false
+		var fully_opaque:=true
 		for y in range(rect.position.y,rect.end.y):
 			for x in range(rect.position.x,rect.end.x):
 				var alpha:=ink.get_pixel(x,y).a
-				translucent=translucent or alpha>0. and alpha<1.
-		check(paired(ink,mat) and translucent and (rect.size.x<5 if h in [0,4] else rect.size.x>=7),"Vertical translucent disc foreshortens in profile and matches material alpha")
+				fully_opaque=fully_opaque and (alpha==0. or alpha==1.)
+		check(paired(ink,mat) and fully_opaque and (rect.size.x<5 if h in [0,4] else rect.size.x>=7),"Opaque golden disc foreshortens in profile and matches material alpha")
 	var baseline:=Color("484038")
 	var ink:=blank();var mat:=blank()
 	var center:=Rig.ANCHOR+Vector2i(0,-32)
 	ink.set_pixelv(center,baseline);mat.set_pixelv(center,Color(.025,.43,0.,1.))
 	Art.paint_halo(ink,mat,Rig.ANCHOR,Vector2(0,-32.),Vector2.UP)
-	check(ink.get_pixelv(center).a==1. and ink.get_pixelv(center).get_luminance()<Art.HALO_FILL.get_luminance()*.70,"Rear halo preserves recognizable darker head through translucent disc")
+	check(ink.get_pixelv(center).a==1. and ink.get_pixelv(center)==Art.HALO_FILL,"Opaque rear halo entirely covers the darker head with gold")
 
 func assembled()->void:
 	var rig:=Rig.new()
