@@ -125,6 +125,17 @@ def pose(kind,clip,i):
         # tail; anterior gait and bite direction remain unchanged.
         rear_phase=.7*pi*(1-smooth(s/.47))
         wave=1.16*sin(3.55*pi*s-shift+.38-rear_phase)
+        # Lateral undulation travels back from the leading head: s is
+        # tail->head, so positive time phase moves a bend toward smaller s.
+        # The more modest tangent amplitude limits lateral thrashing.
+        # Integrate physical arc coordinate (including extended posterior)
+        # so successive body sections follow the same traveling curve.
+        if clip=='Walk':
+            arc_u=float(np.interp(s,[0,.37,.47,1.],[0,.49,.59,1.]))
+            envelope=.64*(1-smooth((arc_u-.71)/.29))+.16
+            wave=envelope*sin(4*pi*arc_u+shift+.38)
+            tail=1.
+
         yaw=(wave*tail + .14*sin(cyc)*(1-tail)*(clip in ('Idle','Walk')))*(1-.70*rise*(1-tail))
         yaw*=1-0.18*fall
         # The lower trunk remains on the ground, the upper 45% arches.
@@ -235,7 +246,13 @@ def pose(kind,clip,i):
         # and upward from the wing shoulder on both sides.
         for side in (-1,1):
             A=P+lat*side*rx[j]*.66+V((0,0,.70))
-            opened=[(6.6,2.1,5.2),(14.6,6.3,5.8),(19.6,-2.6,5.3),(15.1,-13.7,.3),(5.9,-14.5,-1.1)]
+            # Frontal raised wing fan: anatomical lateral axis is fixed
+            # to the creature heading (+Y), independent of a passing
+            # trunk wave. The fan plane is near perpendicular to +Y.
+            # Small depth offsets give the membrane physical cupping.
+            opened=[(6.6,.9,6.2),(14.6,1.7,12.4),(20.0,.2,7.6),(14.9,-2.8,-1.3),(5.9,-3.6,-4.1)]
+            root=P+V((side*rx[j]*.66,0,.70))
+            A=lerp(A,root,flare)
             # In the closed pose the elbow and folded finger bundle lie
             # almost flush to the slithering upper flank. Follow the actual
             # flexed body at each attachment (a straight folded panel would
@@ -252,12 +269,15 @@ def pose(kind,clip,i):
                 surface=slat*side*rx[ring]*offset+V((0,0,rz[ring]*.80))
                 fold.append(path[ring]+surface)
                 tucked.append(path[ring]+surface*.38)
-            spread=[A+lat*side*x+forward*y+V((0,0,z)) for x,y,z in opened]
+            spread=[root+V((side*x,y,z)) for x,y,z in opened]
             W=[lerp(a,b,flare) for a,b in zip(fold,spread)]
             web=[lerp(a,b,flare) for a,b in zip(tucked,spread)]
             # Rear membrane attachment lies directly on the same trunk.
             rear_index=20+tail_samples
             rear=path[rear_index]+lat*side*rx[rear_index]*.53+V((0,0,.48))
+            # The fully deployed trailing edge joins the lower flank,
+            # rather than stretching far down the curved tail.
+            rear=lerp(rear,P+V((side*rx[j]*.53,-2.6,-.65)),flare)
             # Triangulated membrane panels with a subtle scalloped free
             # edge. At full spread the web and actual spars align exactly.
             vertices=[A,web[0],web[1],web[2],web[3],web[4],rear]

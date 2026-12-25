@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T04:24:02+01:00
+
+Refine the four serpents from their original editable physical meshes. Published kingsnake kinematics informed reversing the traveling wave toward the tail and restraining its lateral amplitude; the gait duration increases to 1.58 seconds with gameplay movement/strike stats unchanged. The actual folded wing spars follow the flank; the opened wing membrane fan rotates with the heading in the perpendicular lateral/upright plane, with true thin side profile. Increase King Cobra hood from 17.98 to 23.97 native texels at spread, assign warm red/orange pigment to its inner cervical flap faces. Rebuilt 1,600 directional poses with exact pigment, material, palette, masks and native ground anchors; scoped 200 shadow tile replacements verified the unrelated 830 tiles byte-identical. Direct geometry audit, snake art 115/115, Cobra 23/23, Studio registration 20/20, Motion 12/12 headless and Compatibility, venom 28/28, Animal Tactics 89/89 and Bestiary Integration 404/404. Inspected actual lit dungeon and Studio sprites.
+
+Affected paths: asset_sources/snakes (source/Blender models, native review sheets and audit output), asset_sources/enemy_shadows/creature_tiles/{giant_snake,two_legged_snake,winged_snake,king_cobra}.*, abbey4/art corresponding native snake atlases/masks, enemy_shadow_voxels.res, king_cobra_turn_preview.res; abbey4/enemy_kind.gd, tools/{snake_art_test,snake_motion_test}.gd, test_inventory.json, documentation/enemies.md, update-log.md.
+
 ## 2026-12-25T04:28:10+01:00
 
 Add cosmetic Stinky status as a reusable dictionary/object helper: four independently seeded fluttering dark native-pixel flies track the affected actor's real cropped body, with occasional muted wing pixels. Apply only to every ordinary and Village D leper; no icon, health, disease, collision, RNG or inventory changes, and phases freeze with the paused simulation. Actual Town and Village D rendered; exact native dark fly-pixel difference and reversible framebuffer verified. Focused 17/17 headless, 18/18 Compatibility; disease/HUD 26/26, settlement population 28/28, settlement contact 32/32 and Village D approach 19/19.

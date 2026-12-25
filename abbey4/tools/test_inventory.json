@@ -16,6 +16,11 @@
       "args": [], "expected": ["Multi hit probe checks", "failures 0"], "timeout_seconds": 300
     },
     {
+      "script": "snake_motion_test.gd", "gpu_only": false,
+      "reason": "Refined four-species serpent gait timing and all canonical shadow poses, actual eight-heading Studio hood/wing and gameplay captures.",
+      "args": [], "expected": ["Snake motion audit: 12 checks, 0 failures"], "timeout_seconds": 300
+    },
+    {
       "script": "fine_clothing_test.gd", "gpu_only": false,
       "reason": "Gold-trimmed native garments across rig poses, actual Equipment, Studio, Test and dungeon.",
       "args": [], "expected": ["Fine clothing", "0 failures"], "timeout_seconds": 300

@@ -108,12 +108,17 @@ func run()->void:
 			var folded:=native_bounds(ink,cells,anchors,"Idle",0,2)
 			var spread:=native_bounds(ink,cells,anchors,"Strike",5,2)
 			check(spread.size.x>folded.size.x+10.,"South-facing actual wing flare expands folded silhouette")
+			var front:=membrane_count(palette,cells,"Strike",5,2)
+			var back:=membrane_count(palette,cells,"Strike",5,6)
+			var east:=membrane_count(palette,cells,"Strike",5,0)
+			var west_count:=membrane_count(palette,cells,"Strike",5,4)
+			check(front>east and front>west_count and back>east and back>west_count,"True frontal/back wing membrane area exceeds its foreshortened profile")
 			for heading in range(8):
 				var exposed:=0
 				for pose in SPANS["Idle"].y:exposed+=membrane_count(palette,cells,"Idle",pose,heading)
 				for pose in SPANS["Walk"].y:exposed+=membrane_count(palette,cells,"Walk",pose,heading)
 				exposed+=membrane_count(palette,cells,"Strike",0,heading)+membrane_count(palette,cells,"Strike",15,heading)
-				check(exposed==0 and membrane_count(palette,cells,"Strike",5,heading)>90,"Folded membrane completely tucked in motion; open wing visibly flares /"+str(heading))
+				check(exposed==0 and membrane_count(palette,cells,"Strike",5,heading)>40,"Folded membrane completely tucked in motion; open wing visibly flares /"+str(heading))
 		check(game.painting.masks.has(texture),"Arena painting prewarms baked contact mask "+kind)
 		var expected:=BitMap.new()
 		expected.create_from_image_alpha(ink,.13)

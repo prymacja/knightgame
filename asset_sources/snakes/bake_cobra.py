@@ -12,10 +12,17 @@ KIND='king_cobra'
 bake.KINDS=(KIND,)
 bake.PAL[KIND]={'hide':(93,92,55),'side':(119,103,63),'saddle':(49,50,33),
     'ridge':(132,115,73),'belly':(187,157,101),'belly_dark':(125,96,60),'cheek':(92,75,47)}
+# Warm pigment belongs to the forward/ventral hood surface, not a
+# post-process color overlay. Keep it palette-editable as underside.
+bake.PAL[KIND].update({'hood_red':(200,62,38),'hood_orange':(228,135,63),'hood_dark':(158,45,31)})
+for material in ('hood_red','hood_orange','hood_dark'):
+    bake.CATEGORY[material]=3
+    bake.GLOSS[material]=.10
 base_pose=bake.pose
 
 def pose(kind,clip,i):
     parts=base_pose(kind,clip,i)
+    if kind!=KIND:return parts
     _,rise,snap,gape,flare,fall,_=bake.states(clip,i)
     verts,faces,colors=parts['Serpentine hide and scutes']
     # The first mesh is a 12-sided tube running from tail to skull. The
@@ -39,7 +46,7 @@ def pose(kind,clip,i):
         lat=bake.unit(ring[0]-ring[6])
         up=bake.unit(ring[3]-ring[9])
         old_width=float(np.linalg.norm(ring[0]-ring[6])*.5)
-        widen=1.+extent*profile[j]*(9.0/max(old_width,.01)-1.)
+        widen=1.+extent*profile[j]*(12.0/max(old_width,.01)-1.)
         # The thin cross-section follows the cervical lateral ribs; retain
         # some roundness and flesh at the central ridge, rather than a plate.
         deepen=1.-.39*extent*profile[j]
@@ -52,7 +59,11 @@ def pose(kind,clip,i):
         for k in range(12):
             v=1+j*12+k
             dorsal=np.sin(2*np.pi*(k+.5)/12)
-            if dorsal<-.28:
+            if s>.72 and s<.98 and dorsal<0. and abs(np.cos(2*np.pi*(k+.5)/12))>.28:
+                # The hood flaps are marked on the ventral face of the
+                # same physical ribs in both closed and flared shapes.
+                cs[v]='hood_orange' if dorsal>-.38 else 'hood_dark' if j%7==3 else 'hood_red'
+            elif dorsal<-.28:
                 # Pale throat and segmented scutes; an amber border glints
                 # softly on the upper edge when the hood flares.
                 cs[v]= 'belly_dark' if j%4==0 else 'belly'
@@ -76,7 +87,7 @@ def audit_hood():
     folded=max(width(c,i) for c in ('Idle','Walk') for i in range(bake.CLIPS[c]))
     flared=width('Strike',5)
     recovered=width('Strike',15)
-    assert folded<7.3 and flared>16.5 and recovered<7.3,(folded,flared,recovered)
+    assert folded<7.3 and flared>23. and recovered<7.3,(folded,flared,recovered)
     print(f'King cobra cervical width: folded {folded:.2f}, flared {flared:.2f}, recovered {recovered:.2f} native texels',flush=True)
 
 bake.pose=pose
