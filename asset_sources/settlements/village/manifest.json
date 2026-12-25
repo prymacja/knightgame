@@ -1,0 +1,233 @@
+{
+  "format": 1,
+  "unit": "metre",
+  "up": "Z",
+  "front": "-Y",
+  "human_reference_height_m": 1.75,
+  "models": [
+    {
+      "name": "Daub cot",
+      "collection": "Village_Cot_Daub",
+      "dimensions_m": [
+        6.15,
+        4.6603,
+        4.7999
+      ],
+      "local_bounds_min": [
+        -3.075,
+        -2.3303,
+        0.0
+      ],
+      "local_bounds_max": [
+        3.075,
+        2.33,
+        4.7999
+      ],
+      "ground_pivot_m": [
+        0,
+        0,
+        0
+      ],
+      "front": "-Y",
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "notes": "One-room cottar house, rough 5.2 \u00d7 3.7 m wattle-and-daub walls, low fieldstone sill and layered steep thatch.",
+      "mesh_objects": 43
+    },
+    {
+      "name": "Log cottage",
+      "collection": "Village_Log_Cottage",
+      "dimensions_m": [
+        6.95,
+        4.96,
+        5.23
+      ],
+      "local_bounds_min": [
+        -3.475,
+        -2.48,
+        0.0
+      ],
+      "local_bounds_max": [
+        3.475,
+        2.48,
+        5.23
+      ],
+      "ground_pivot_m": [
+        0,
+        0,
+        0
+      ],
+      "front": "-Y",
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "notes": "Central/Eastern European notched horizontal log cottage with wooden shingle roof and small shuttered windows.",
+      "mesh_objects": 40
+    },
+    {
+      "name": "Stone longhouse",
+      "collection": "Village_Stone_Longhouse",
+      "dimensions_m": [
+        11.35,
+        6.6807,
+        4.97
+      ],
+      "local_bounds_min": [
+        -5.675,
+        -2.7953,
+        0.0
+      ],
+      "local_bounds_max": [
+        5.675,
+        3.8854,
+        4.97
+      ],
+      "ground_pivot_m": [
+        0,
+        0,
+        0
+      ],
+      "front": "-Y",
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "notes": "Low elongated rubble longhouse with separate human and livestock entrances, thatched roof and small side shelter.",
+      "mesh_objects": 43
+    },
+    {
+      "name": "Hall farmhouse",
+      "collection": "Village_Hall_Farmhouse",
+      "dimensions_m": [
+        9.95,
+        6.2662,
+        7.453
+      ],
+      "local_bounds_min": [
+        -4.975,
+        -3.1612,
+        0.0
+      ],
+      "local_bounds_max": [
+        4.975,
+        3.105,
+        7.453
+      ],
+      "ground_pivot_m": [
+        0,
+        0,
+        0
+      ],
+      "front": "-Y",
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "notes": "Prosperous rural timber hall with higher end chambers, projecting jetty, peg-tiled roof, solid threshold and shutters.",
+      "mesh_objects": 65
+    },
+    {
+      "name": "Threshing barn",
+      "collection": "Village_Threshing_Barn",
+      "dimensions_m": [
+        10.95,
+        6.96,
+        6.96
+      ],
+      "local_bounds_min": [
+        -5.475,
+        -3.48,
+        0.0
+      ],
+      "local_bounds_max": [
+        5.475,
+        3.48,
+        6.96
+      ],
+      "ground_pivot_m": [
+        0,
+        0,
+        0
+      ],
+      "front": "-Y",
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "notes": "Large timber-framed threshing barn, weatherboarded, tall double plank doors and steep shingle roof.",
+      "mesh_objects": 45
+    },
+    {
+      "name": "Raised granary",
+      "collection": "Village_Raised_Granary",
+      "dimensions_m": [
+        4.32,
+        4.6888,
+        4.8456
+      ],
+      "local_bounds_min": [
+        -2.16,
+        -2.7888,
+        -0.0058
+      ],
+      "local_bounds_max": [
+        2.16,
+        1.9,
+        4.8398
+      ],
+      "ground_pivot_m": [
+        0,
+        0,
+        0
+      ],
+      "front": "-Y",
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "notes": "Small elevated ventilated grain store with stone footings, heavy sill and removable timber steps.",
+      "mesh_objects": 43
+    },
+    {
+      "name": "Sheepcote / byre",
+      "collection": "Village_Sheepcote",
+      "dimensions_m": [
+        7.65,
+        5.8162,
+        4.2099
+      ],
+      "local_bounds_min": [
+        -3.825,
+        -2.3559,
+        0.0
+      ],
+      "local_bounds_max": [
+        3.825,
+        3.4604,
+        4.2099
+      ],
+      "ground_pivot_m": [
+        0,
+        0,
+        0
+      ],
+      "front": "-Y",
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "notes": "Low agricultural shelter with broad cattle opening, timber weatherboarding, low stone wall and single-sided extension.",
+      "mesh_objects": 50
+    }
+  ]
+}
