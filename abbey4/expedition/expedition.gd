@@ -228,7 +228,7 @@ func _restore_location(background := false) -> void:
 			# The retired strip map only had a town and a monastery.
 			_open_surface("world", Vector2.INF, saved.is_finite() and saved.x > 1008)
 		else:
-			_open_surface(run.location, saved)
+			_open_surface(run.location, saved,false,true)
 
 func teleport(target: String) -> void:
 	# Navigation is an explicit admin teleport, not the ordinary cleared
@@ -330,7 +330,7 @@ func _clear_stage() -> void:
 		stage.queue_free()
 		stage = null
 
-func _open_surface(location: String, position := Vector2.INF, from_monastery := false) -> void:
+func _open_surface(location: String, position := Vector2.INF, from_monastery := false, restore_parked:=false) -> void:
 	# Migrate old standalone Armorer saves and admin jumps to the same
 	# in-town modal used by the Provisioner. Normal entry keeps this town.
 	if location=="shop":
@@ -380,6 +380,14 @@ func _open_surface(location: String, position := Vector2.INF, from_monastery := 
 		travel.settlement_offers=hire_offers.duplicate(true)
 	if position != Vector2.INF:
 		travel.player = position
+	# Old saves default to automatic mounting. Only a genuine resume of
+	# the same local map restores its parked horse; fresh map transitions
+	# collect the owned horse for overland travel as before.
+	var mount_value:Variant=run.get("settlement_mount",{}) if restore_parked else {}
+	var saved_mount:Dictionary=mount_value if mount_value is Dictionary else {}
+	if location==saved_mount.get("location") and (location!="village" or run.get("village_id","")==saved_mount.get("village_id","")):
+		travel.restore_parked_mount(saved_mount)
+	else:run.erase("settlement_mount")
 	travel.navigate.connect(_queue_travel)
 	stage = travel
 	run.location = location
@@ -1782,17 +1790,14 @@ func _process(delta: float) -> void:
 		return
 	notice_time = maxf(0., notice_time - delta)
 	var minutes := delta * 1440. / float(run.cycle_seconds)
-	# Speed up calendar time only on real, active surface displacement:
-	# an input blocked by the map boundary or residents is still idle.
-	if stage is Travel and stage.mode in ["world","town","village"] and stage.is_processing() and stage.can_process() and not is_instance_valid(stage.prompt_layer) and not stage.entry_pending and stage.is_walking:
+	# Only actual overland displacement advances the calendar tenfold.
+	# Settlement walking and combat (including dungeon movement) retain
+	# ordinary clock speed. Action/fuel/recovery deltas are unchanged.
+	if stage is World and stage.is_processing() and stage.can_process() and not stage.editing and not is_instance_valid(stage.prompt_layer) and not stage.entry_pending and stage.is_walking:
 		minutes*=10.
 	elif _in_floor():
-		# Physics is fixed-rate, so count actual moved seconds separately
-		# from rendered delta. This is refresh-rate independent, including
-		# frames with multiple or no physics ticks. Combat dt stays intact.
-		var moved:float=stage.consume_campaign_movement_time()
-		# Wilderness encounters are combat arenas, not accelerated travel.
-		if not _in_encounter():minutes+=moved*9.*1440./float(run.cycle_seconds)
+		# Drain the movement ledger also used by paused and resumed floors.
+		stage.consume_campaign_movement_time()
 	run.minutes += minutes
 	if _in_floor():
 		_update_floor_status()
@@ -1959,6 +1964,14 @@ func checkpoint() -> bool:
 		stage.snapshot()
 	elif is_instance_valid(stage) and stage is Control and "player" in stage:
 		run.map_position = stage.player
+	if stage is Travel and stage.mode in ["town","village"]:
+		var mount:Dictionary=stage.mount_snapshot()
+		if mount.is_empty():run.erase("settlement_mount")
+		else:
+			mount.location=stage.mode
+			if stage.mode=="village":mount.village_id=run.get("village_id","")
+			run.settlement_mount=mount
+	else:run.erase("settlement_mount")
 	if run.hp <= 0:
 		return _record_death()
 	run.inventory = Store.export_inventory(inventory)
@@ -2113,7 +2126,9 @@ func _input(event:InputEvent)->void:
 		return
 	# Q is a contextual mount interaction before its ordinary pickup alias.
 	if Bindings.pressed(event,"dismount") and clean_chord and (not event.shift_pressed or key_code==KEY_SHIFT):
-		if not suspended and _in_encounter() and not stage.paused and stage.hp>0 and stage.can_toggle_mount():
+		var outdoor_ready:bool=_in_encounter() and not stage.paused and stage.hp>0
+		var settlement_ready:bool=stage is Travel and stage.mode in ["town","village"] and not run.is_empty() and run.hp>0 and stage.can_process()
+		if not suspended and not is_instance_valid(dialog) and (outdoor_ready or settlement_ready) and stage.can_toggle_mount():
 			interaction_ctrl_stage=null
 			if stage.toggle_mount():
 				checkpoint()

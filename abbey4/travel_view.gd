@@ -61,6 +61,11 @@ var is_walking := false
 var horse_owned:=false
 var horse_coat:="brown"
 var horse_phase:=0.
+# A local parked mount belongs to the active settlement, not another map
+# coordinate space. Its exact position and delay are restored on resume.
+var parked_mount:=Vector2.INF
+var parked_mount_heading:=Vector2.DOWN
+var parked_mount_delay:=0.
 var elapsed := 0.0
 const AtEase=preload("res://at_ease.gd")
 var ease:=AtEase.new()
@@ -76,6 +81,9 @@ func _input(event:InputEvent)->void:
 		surface_interact_armed=false
 		return
 	var code:=int(event.physical_keycode) if event is InputEventKey else 0
+	if Bindings.matches(event,"dismount") and can_toggle_mount():
+		surface_interact_armed=false
+		return
 	var modifier:=code in [KEY_CTRL,KEY_ALT,KEY_SHIFT,KEY_META]
 	var modifier_entry:=modifier and (Bindings.matches(event,"surface_interact") or Bindings.surface_alias(event,"pickup"))
 	if not Bindings.surface_alias(event,"interact") and not modifier_entry:
@@ -99,18 +107,136 @@ func _advance_ease(dt:float,busy:bool)->void:
 func set_horse_owned(owned:bool,coat:Variant=null)->void:
 	horse_owned=owned
 	if coat!=null:horse_coat=HorseArt.normalize_coat(coat)
-	var lead_gap:float=HorseDrive.FOLLOWER_LEAD if owned else 0.
+	if not owned:
+		parked_mount=Vector2.INF
+		parked_mount_delay=0.
+	_sync_mount_contacts()
+
+func _sync_mount_contacts()->void:
+	var mounted:=uses_horse()
+	var lead_gap:float=HorseDrive.FOLLOWER_LEAD if mounted else 0.
 	if followers.lead_gap!=lead_gap:
 		followers.lead_gap=lead_gap
 		if not followers.actors.is_empty():followers.reset(player,facing,_valid_party_position)
 	if inhabitants!=null:
-		inhabitants.player_contact_radius=21. if owned else SettlementPopulation.PLAYER_RADIUS
-		inhabitants.player_contact_axis=facing if owned else Vector2.ZERO
+		inhabitants.player_contact_radius=HorseDrive.SETTLEMENT_BODY_RADIUS if mounted else SettlementPopulation.PLAYER_RADIUS
+		inhabitants.player_contact_axis=facing if mounted else Vector2.ZERO
+		inhabitants.bind_parked_mount(parked_mount,parked_mount_heading)
 	ease.reset()
 	queue_redraw()
 
 func uses_horse()->bool:
-	return horse_owned and mode in ["world","town","village"]
+	return horse_owned and not parked_mount.is_finite() and mode in ["world","town","village"]
+
+func _settlement_mount_context()->bool:
+	return horse_owned and mode in ["town","village"] and can_process() and _surface_entry_allowed()
+
+func _parked_gap(at:Vector2)->float:
+	return HorseDrive.settlement_gap(at,parked_mount,parked_mount_heading)
+
+func _settlement_ground(at:Vector2)->bool:
+	return at.is_finite() and at.x>=50. and at.x<=map_extent.x-50. and at.y>=145. and at.y<=620.
+
+func _foot_clear(at:Vector2)->bool:
+	if not _settlement_ground(at):return false
+	for box:Rect2 in _settlement_obstacles():
+		if box.grow(10.).has_point(at):return false
+	return inhabitants==null or inhabitants.foot_position_clear(at)
+
+func _clear_mount_link(from:Vector2,to:Vector2)->bool:
+	# The local maps permit travelling within placeholder marker boxes.
+	# Preserve that escape route, but do not step or mount through an
+	# unrelated house or marker when both ends are outside the obstacle.
+	for box:Rect2 in _settlement_obstacles():
+		if box.has_point(from) or box.has_point(to):continue
+		if Geometry2D.segment_intersects_segment(from,to,box.position,Vector2(box.end.x,box.position.y))!=null:return false
+		if Geometry2D.segment_intersects_segment(from,to,Vector2(box.end.x,box.position.y),box.end)!=null:return false
+		if Geometry2D.segment_intersects_segment(from,to,box.end,Vector2(box.position.x,box.end.y))!=null:return false
+		if Geometry2D.segment_intersects_segment(from,to,Vector2(box.position.x,box.end.y),box.position)!=null:return false
+	return true
+
+func _dismount_position()->Vector2:
+	# Prefer the visible (near/south) flank: in our elevated projection a
+	# foot position directly behind a side-on horse appears to be sitting
+	# on its saddle. Angled landings are next, then the opposite flank and
+	# ends, so tight village paths and map edges still allow dismounting.
+	var axis:=facing.normalized()
+	if axis.length_squared()<.001:axis=Vector2.DOWN
+	var side:=axis.orthogonal()
+	if side.y<0.:side=-side
+	var near_back:=(side-axis*.72).normalized()
+	var near_front:=(side+axis*.72).normalized()
+	var far_back:=(-side-axis*.72).normalized()
+	var far_front:=(-side+axis*.72).normalized()
+	var options:Array=[near_back,near_front,side] if side.y>.55 else [side,near_back,near_front]
+	options.append_array([far_back,far_front,-axis,axis,-side])
+	for direction:Vector2 in options:
+		for distance:float in [44.,52.,60.,68.]:
+			var at:=player+direction*distance
+			if HorseDrive.settlement_gap(at,player,axis)<HorseDrive.SETTLEMENT_BODY_RADIUS+SettlementPopulation.PLAYER_RADIUS+.2:continue
+			if _foot_clear(at) and _clear_mount_link(player,at):return at
+	return Vector2.INF
+
+func can_toggle_mount()->bool:
+	if not _settlement_mount_context():return false
+	if uses_horse():return _dismount_position().is_finite()
+	if not parked_mount.is_finite() or player.distance_to(parked_mount)>HorseDrive.REMOUNT_RANGE:return false
+	return _clear_mount_link(player,parked_mount)
+
+func toggle_mount()->bool:
+	if not can_toggle_mount():return false
+	if uses_horse():
+		var landing:=_dismount_position()
+		parked_mount=player
+		parked_mount_heading=facing.normalized() if facing.length_squared()>.001 else Vector2.DOWN
+		parked_mount_delay=HorseDrive.GRAZE_DELAY
+		player=landing
+	else:
+		player=parked_mount
+		facing=parked_mount_heading
+		parked_mount=Vector2.INF
+		parked_mount_delay=0.
+	horse_phase=0.
+	is_walking=false
+	surface_interact_armed=false
+	_sync_mount_contacts()
+	return true
+
+func mount_action_hint()->String:
+	if not can_toggle_mount():return ""
+	var key:String=Bindings.hint("dismount")
+	return "" if key=="Unbound" else key+(" to dismount" if uses_horse() else " to Mount")
+
+func mount_snapshot()->Dictionary:
+	if not parked_mount.is_finite() or mode not in ["town","village"]:return {}
+	return {"position":parked_mount,"heading":parked_mount_heading,"graze_delay":parked_mount_delay}
+
+func restore_parked_mount(state:Dictionary)->void:
+	if not horse_owned or mode not in ["town","village"]:return
+	var at:Variant=state.get("position")
+	if not at is Vector2 or not _settlement_ground(at):return
+	var axis:Variant=state.get("heading",Vector2.DOWN)
+	parked_mount=at
+	parked_mount_heading=axis.normalized() if axis is Vector2 and axis.is_finite() and axis.length_squared()>.001 else Vector2.DOWN
+	parked_mount_delay=clampf(float(state.get("graze_delay",0.)),0.,HorseDrive.GRAZE_DELAY)
+	_sync_mount_contacts()
+
+func _parked_step(from:Vector2,requested:Vector2)->Vector2:
+	# Standalone or test settlements need the same swept parked capsule
+	# even when there are no resident actors in their population.
+	if not parked_mount.is_finite():return requested
+	var steps:=maxi(1,ceili(from.distance_to(requested)/3.))
+	var stride:=(requested-from)/float(steps)
+	var at:=from
+	var minimum:=HorseDrive.SETTLEMENT_BODY_RADIUS+SettlementPopulation.PLAYER_RADIUS
+	for i in steps:
+		for axis:Vector2 in [stride,Vector2(stride.x,0.),Vector2(0.,stride.y)]:
+			var next:=at+axis
+			var gap:=_parked_gap(next)
+			if gap>=minimum or gap>_parked_gap(at):
+				at=next
+				break
+	return at
 
 func _advance_horse(before:Vector2)->void:
 	if uses_horse():horse_phase=fposmod(horse_phase+before.distance_to(player)/HorseDrive.STRIDE_DISTANCE,1.)
@@ -178,7 +304,7 @@ func _ready() -> void:
 
 
 func _valid_party_position(at:Vector2)->bool:
-	return at.x>=50. and at.x<=map_extent.x-50. and at.y>=145. and at.y<=620.
+	return _settlement_ground(at) and _parked_gap(at)>=HorseDrive.SETTLEMENT_BODY_RADIUS+SettlementPopulation.FOOT_RADIUS
 
 func set_party(records:Array)->void:
 	party=records
@@ -213,11 +339,12 @@ func _process(delta: float) -> void:
 		if inhabitants!=null and mode in ["town","village"]:
 			inhabitants.player_contact_axis=facing if uses_horse() else Vector2.ZERO
 			player = inhabitants.move_player(player,requested)
-		else:player=requested
+		else:player=_parked_step(player,requested)
 	is_walking=not before.is_equal_approx(player)
 	_advance_horse(before)
 	camera_offset.x = clampf(player.x - MAP_SIZE.x * .5, 0., map_extent.x - MAP_SIZE.x)
 	elapsed += delta
+	parked_mount_delay=maxf(0.,parked_mount_delay-delta)
 	_advance_party(delta)
 	if inhabitants!=null: inhabitants.advance(minf(delta,.1),player)
 	queue_redraw()
@@ -261,7 +388,9 @@ func clear_pending_entry()->void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not _surface_entry_allowed(): return
-	if _surface_enter_pressed(event):
+	if not expedition_mode and Bindings.pressed(event,"dismount") and event is InputEventWithModifiers and not event.ctrl_pressed and not event.alt_pressed and not event.shift_pressed and not event.meta_pressed and toggle_mount():
+		get_viewport().set_input_as_handled()
+	elif _surface_enter_pressed(event):
 		if _enter_nearest():get_viewport().set_input_as_handled()
 	elif Bindings.pressed(event,"surface_point"):
 		var point:=_pointer_at(event)*MAP_SIZE/size+camera_offset
@@ -321,9 +450,10 @@ func _settlement_obstacles()->Array[Rect2]:
 func _populate_settlement(seed_value:=-1,leper_test:=false)->void:
 	if mode not in ["town","village"]: return
 	inhabitants=SettlementPopulation.new()
+	inhabitants.bind_parked_mount(parked_mount,parked_mount_heading)
 	inhabitants.populate(mode=="town",Rect2(50,145,map_extent.x-100,475),_settlement_obstacles(),player,seed_value,settlement_offers,leper_test)
 	inhabitants.leper_contacted.connect(_contract_disease)
-	inhabitants.player_contact_radius=21. if uses_horse() else SettlementPopulation.PLAYER_RADIUS
+	inhabitants.player_contact_radius=HorseDrive.SETTLEMENT_BODY_RADIUS if uses_horse() else SettlementPopulation.PLAYER_RADIUS
 	inhabitants.player_contact_axis=facing if uses_horse() else Vector2.ZERO
 
 func _contract_disease()->void:
@@ -338,6 +468,7 @@ func _draw_settlement_scenery(_scenery:Dictionary)->void: pass
 func _draw_surface_shadows(include_residents:=true)->void:
 	if uses_horse():HorseArt.draw_surface_shadow(self,player,facing)
 	else:ContactShadow.draw(self,player)
+	if parked_mount.is_finite():HorseArt.draw_surface_shadow(self,parked_mount,parked_mount_heading)
 	for actor:Dictionary in followers.actors:
 		if not actor.pose.is_empty():ContactShadow.draw(self,actor.position,ContactShadow.FOLLOWER_SIZE)
 	if include_residents and inhabitants!=null:
@@ -347,6 +478,7 @@ func _draw_surface_shadows(include_residents:=true)->void:
 func _draw_settlement()->void:
 	_draw_surface_shadows()
 	var ordered:Array[Dictionary]=[{"kind":"player","y":player.y}]
+	if parked_mount.is_finite():ordered.append({"kind":"parked_horse","y":parked_mount.y})
 	for actor:Dictionary in followers.actors: ordered.append({"kind":"follower","y":actor.position.y,"record":actor})
 	for marker:Dictionary in landmarks:
 		ordered.append({"kind":"marker","y":_marker_rect(marker.position).end.y,"record":marker})
@@ -359,6 +491,9 @@ func _draw_settlement()->void:
 	for entry:Dictionary in ordered:
 		match entry.kind:
 			"player": _draw_knight()
+			"parked_horse":
+				var pose:=HorseArt.pose(parked_mount_heading,false,0.,elapsed,horse_coat) if parked_mount_delay>0. else HorseArt.grazing_pose(parked_mount_heading,elapsed,horse_coat)
+				HorseArt.draw(self,parked_mount,pose)
 			"follower": followers.draw_actor(self,entry.record)
 			"inhabitant": inhabitants.draw_actor(self,entry.record)
 			"scenery": _draw_settlement_scenery(entry.record)
@@ -378,8 +513,11 @@ func _draw_settlement_labels()->void:
 func interaction_hint_lines()->Array:
 	if mode=="shop" or is_instance_valid(prompt_layer) or entry_pending: return []
 	var landmark:=_nearest_landmark()
-	if landmark.is_empty(): return []
-	return ["%s  |  %s or %s" % [landmark.label,Bindings.hint("surface_interact"),"click" if Bindings.hint("surface_point")=="Left mouse" else Bindings.hint("surface_point")]]
+	var lines:Array=[]
+	if not landmark.is_empty():lines.append("%s  |  %s or %s" % [landmark.label,Bindings.hint("surface_interact"),"click" if Bindings.hint("surface_point")=="Left mouse" else Bindings.hint("surface_point")])
+	var mount_hint:=mount_action_hint()
+	if not mount_hint.is_empty():lines.append(mount_hint)
+	return lines
 
 func _draw_travel_hint()->void:
 	ActionHint.draw_lines(self,font,interaction_hint_lines(),TEXT)

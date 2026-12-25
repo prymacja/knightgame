@@ -1,6 +1,11 @@
 {
   "graphical": [
     {
+      "script": "settlement_horse_test.gd", "gpu_only": false,
+      "reason": "Actual town/village dismount, persisted parked horse, remapped control, native equine light receiver, day/night and distant lamp isolation.",
+      "args": [], "expected": ["Settlement horse audit: 43 checks, 0 failures"], "timeout_seconds": 300
+    },
+    {
       "script": "devotion_refinement_test.gd", "gpu_only": false,
       "reason": "Directional crossing-arm and taunt-shield depth, held/airborne flask depth, complete bow cape and upright mounted lantern, actual male/female Test captures.",
       "args": [], "expected": ["Devotional refinement:", "0 failures"], "timeout_seconds": 300

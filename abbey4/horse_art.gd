@@ -16,6 +16,10 @@ const RUN_FRAMES:=12
 const GRAZE_FRAMES:=4
 const WALK_FRAMES:=8
 const SURFACE_SHADOW_SIZE:=Vector2i(62,42)
+# Outdoor horse material uses an independent reserved tag (48-52/255)
+# rather than the hero's wick/self-light code. The atlas B channel
+# adds the original small metallic response inside this range.
+const OUTDOOR_MATERIAL_TAG:=48./255.
 const SURFACE_SHADOW_PIVOT:=SURFACE_SHADOW_SIZE/2
 static var shadows:Dictionary={}
 
@@ -49,14 +53,14 @@ static func pose(axis:Vector2,running:bool,phase:float,clock:float,coat:Variant=
 	var feet:PackedVector2Array=META.get_meta("stirrup_offsets",PackedVector2Array())
 	var index:=(frame*8+side)*2
 	var stirrups:=PackedVector2Array([feet[index],feet[index+1]]) if feet.size()>index+1 else PackedVector2Array()
-	return {"side":side,"frame":frame,"region":region,"rider":offsets[frame*8+side]*2.,"stirrups":stirrups,"tall_neck":side in [1,2,3],"texture":texture_for(coat,"horse_turn"),"foreground":texture_for(coat,"horse_turn_fore")}
+	return {"side":side,"frame":frame,"region":region,"rider":offsets[frame*8+side]*2.,"stirrups":stirrups,"tall_neck":side in [1,2,3],"texture":texture_for(coat,"horse_turn"),"foreground":texture_for(coat,"horse_turn_fore"),"material":MATERIAL,"shadow_sheet":COLOR}
 
 ## Parked horse has no rider or foreground occlusion pass. During the short
 ## strolls use the authored four-beat walking gait, not the mounted gallop.
 static func unmounted_pose(axis:Vector2,walking:bool,phase:float,clock:float,coat:Variant="brown")->Dictionary:
 	var side:=heading(axis)
 	var frame:=clampi(floori(fposmod(phase,1.)*WALK_FRAMES),0,WALK_FRAMES-1)+GRAZE_FRAMES if walking else posmod(floori(clock*2.4),GRAZE_FRAMES)
-	return {"side":side,"frame":frame,"region":Rect2(Vector2(side*CELL.x,frame*CELL.y),Vector2(CELL)),"texture":texture_for(coat,"horse_grazing"),"material":GRAZING_MATERIAL,"tall_neck":false}
+	return {"side":side,"frame":frame,"region":Rect2(Vector2(side*CELL.x,frame*CELL.y),Vector2(CELL)),"texture":texture_for(coat,"horse_grazing"),"material":GRAZING_MATERIAL,"shadow_sheet":GRAZING,"tall_neck":false}
 
 static func grazing_pose(axis:Vector2,clock:float,coat:Variant="brown")->Dictionary:
 	return unmounted_pose(axis,false,0.,clock,coat)

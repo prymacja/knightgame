@@ -5,6 +5,20 @@ extends RefCounted
 const PRICE:=40
 const WORLD_SPEED_RATIO:=2.45
 const SETTLEMENT_SPEED_RATIO:=1.22
+const SETTLEMENT_ASPECT:=Vector2(1.,.58)
+const SETTLEMENT_HALF_LENGTH:=26.
+const SETTLEMENT_BODY_RADIUS:=21.
+const REMOUNT_RANGE:=56.
+const GRAZE_DELAY:=3.
+
+# Identical projected ground capsule to the existing mounted pedestrian
+# contact. Missing horse positions are represented by Vector2.INF.
+static func settlement_gap(at:Vector2,center:Vector2,axis:Vector2)->float:
+	if not center.is_finite():return INF
+	var fore:Vector2=(axis/SETTLEMENT_ASPECT).normalized()
+	var p:Vector2=(at-center)/SETTLEMENT_ASPECT
+	return (p-fore*clampf(p.dot(fore),-SETTLEMENT_HALF_LENGTH,SETTLEMENT_HALF_LENGTH)).length()
+
 const TOP_SPEED:=362.
 const ACCELERATION:=292.
 const COAST_DECEL:=148.

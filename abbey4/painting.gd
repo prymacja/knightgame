@@ -1754,7 +1754,8 @@ func _draw_horse(at:Vector2,state:Dictionary,foreground:=false)->void:
 	var response:Texture2D=HorseArt.FORE_MATERIAL if foreground else HorseArt.MATERIAL
 	var rect:=HorseArt.rect(at)
 	draw_texture_rect_region(tex,rect,state.region,Color.WHITE)
-	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,rect,response.get_rid(),state.region,Color(1.,1.,.4))
+	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,rect,response.get_rid(),state.region,Color(1.,1.,HorseArt.OUTDOOR_MATERIAL_TAG))
+	game.light.set_shader_parameter("horse_ground",game.player.snapped(Vector2(2,2)))
 	if not foreground and outdoor_shadow_layer!=null:
 		var pose:=Transform2D(0.,Vector2(2.,2.),0.,at.snapped(Vector2(2,2)))
 		_cached_atlas_solar(game.player,HorseArt.COLOR,state.region,pose,-Vector2(HorseArt.ANCHOR),10.)
@@ -1764,10 +1765,11 @@ func _draw_parked_horse(at:Vector2,state:Dictionary)->void:
 	var response:Texture2D=state.get("material",HorseArt.MATERIAL)
 	var rect:=HorseArt.rect(at)
 	draw_texture_rect_region(tex,rect,state.region,Color.WHITE)
-	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,rect,response.get_rid(),state.region,Color(1.,1.,.4))
+	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,rect,response.get_rid(),state.region,Color(1.,1.,HorseArt.OUTDOOR_MATERIAL_TAG))
+	game.light.set_shader_parameter("horse_ground",at.snapped(Vector2(2,2)))
 	if outdoor_shadow_layer!=null:
 		var pose:=Transform2D(0.,Vector2(2.,2.),0.,at.snapped(Vector2(2,2)))
-		_cached_atlas_solar(at,HorseArt.GRAZING,state.region,pose,-Vector2(HorseArt.ANCHOR),10.)
+		_cached_atlas_solar(at,state.get("shadow_sheet",HorseArt.GRAZING),state.region,pose,-Vector2(HorseArt.ANCHOR),10.)
 
 func _draw_knight(p: Vector2) -> void:
 	if game.player_mounted():

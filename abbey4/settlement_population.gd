@@ -7,6 +7,7 @@ extends RefCounted
 signal leper_contacted
 const Leper=preload("res://leper_art.gd")
 const Stinky=preload("res://stinky_status.gd")
+const HorseDrive=preload("res://horse_drive.gd")
 const Male=preload("res://wardrobe.gd")
 const Female=preload("res://female_studio_rig.gd")
 const Elder=preload("res://elderly_studio_rig.gd")
@@ -30,10 +31,12 @@ const FRAME_BUDGET:=2
 const BUILD_BUDGET_USEC:=4000
 const FOOT_RADIUS:=17.
 # Same ground-plane convention as the actor art: depth foreshortens.
-const COLLISION_ASPECT:=Vector2(1.,.58)
+const COLLISION_ASPECT:=HorseDrive.SETTLEMENT_ASPECT
 const PLAYER_RADIUS:=13.
 var player_contact_radius:=PLAYER_RADIUS
 var player_contact_axis:=Vector2.ZERO
+var parked_mount:=Vector2.INF
+var parked_mount_heading:=Vector2.DOWN
 const RESIDENT_RADIUS:=11.
 const ELDER_RADIUS:=9.
 const KNIGHT_RADIUS:=13.
@@ -153,11 +156,28 @@ func _body(role:String)->String:
 	if role=="leper":return "leper"
 	return "female" if role in ["woman","nun"] else ("elder" if role=="elder" else "male")
 
-func _blocked(p:Vector2)->bool:
+func bind_parked_mount(center:Vector2,heading:Vector2)->void:
+	if center!=parked_mount:
+		approach_grid=null
+	parked_mount=center
+	parked_mount_heading=heading
+
+func _parked_gap(p:Vector2)->float:
+	return HorseDrive.settlement_gap(p,parked_mount,parked_mount_heading)
+
+func _blocked(p:Vector2,ignore_parked:=false)->bool:
 	if not area.has_point(p): return true
+	# A parked horse is a noninfectious physical obstacle for residents,
+	# not another player. Leper proximity therefore remains unchanged.
+	if not ignore_parked and parked_mount.is_finite() and _parked_gap(p)<HorseDrive.SETTLEMENT_BODY_RADIUS+FOOT_RADIUS:return true
 	for box:Rect2 in obstacles:
 		if box.has_point(p): return true
 	return false
+
+# An actor already within the conservative parked margin can leave
+# monotonically, but cannot move deeper into the occupied footprint.
+func _blocked_step(at:Vector2,next:Vector2)->bool:
+	return _blocked(next,true) or (parked_mount.is_finite() and _parked_gap(next)<HorseDrive.SETTLEMENT_BODY_RADIUS+FOOT_RADIUS and _parked_gap(next)<=_parked_gap(at))
 
 func _spot(player:Vector2)->Vector2:
 	# Best-of-candidates fills the open map rather than clustering all
@@ -298,7 +318,7 @@ func remove_recruited_knight(id:String)->void:
 func _clear_segment(a:Vector2,b:Vector2)->bool:
 	var samples:=maxi(1,ceili(a.distance_to(b)/9.))
 	for i in range(1,samples+1):
-		if _blocked(a.lerp(b,float(i)/float(samples))): return false
+		if _blocked_step(a,a.lerp(b,float(i)/float(samples))): return false
 	return true
 
 # Collision uses an ellipse at the person’s feet, not the rectangular
@@ -322,7 +342,7 @@ func _player_anchor(at:Vector2,center:Vector2)->Vector2:
 	if player_contact_axis.length_squared()<.001:return center
 	var axis:Vector2=(player_contact_axis/COLLISION_ASPECT).normalized()
 	var relative:Vector2=(at-center)/COLLISION_ASPECT
-	return center+axis*clampf(relative.dot(axis),-26.,26.)*COLLISION_ASPECT
+	return center+axis*clampf(relative.dot(axis),-HorseDrive.SETTLEMENT_HALF_LENGTH,HorseDrive.SETTLEMENT_HALF_LENGTH)*COLLISION_ASPECT
 
 func _player_gap(at:Vector2,center:Vector2)->float:
 	return _gap(at,_player_anchor(at,center))
@@ -338,7 +358,7 @@ func _crawler_witness(actor:Dictionary,at:Vector2,center:Vector2,heading:=-1)->D
 	var origin:=at/COLLISION_ASPECT
 	var c:=center/COLLISION_ASPECT
 	var mounted:=player_contact_axis.length_squared()>=.001
-	var horse_axis:Vector2=(player_contact_axis/COLLISION_ASPECT).normalized()*26. if mounted else Vector2.ZERO
+	var horse_axis:Vector2=(player_contact_axis/COLLISION_ASPECT).normalized()*HorseDrive.SETTLEMENT_HALF_LENGTH if mounted else Vector2.ZERO
 	var best_gap:=INF
 	var result:Dictionary={}
 	for part:Array in CRAWLER_CONTACT_PARTS:
@@ -362,6 +382,20 @@ func _crawler_witness(actor:Dictionary,at:Vector2,center:Vector2,heading:=-1)->D
 func _resident_player_gap(actor:Dictionary,at:Vector2,center:Vector2,heading:=-1)->float:
 	if not _crawler(actor):return _player_gap(at,center)
 	return _crawler_witness(actor,at,center,heading).gap
+
+# Dismount checks the intended new foot footprint, including the actual
+# limbs of a crawling resident, without displacing anyone or emitting
+# contact events. Restore the mounted witness axes immediately.
+func foot_position_clear(at:Vector2)->bool:
+	var prior_axis:=player_contact_axis
+	player_contact_axis=Vector2.ZERO
+	var clear:=true
+	for actor:Dictionary in actors:
+		if _resident_player_gap(actor,actor.position,at)<PLAYER_RADIUS+_player_resident_radius(actor)+CONTACT_MARGIN:
+			clear=false
+			break
+	player_contact_axis=prior_axis
+	return clear
 
 # Translate the entire resting body until every ground part is clear.
 # A shift can contact two lobes in one sample, so use the worst actual
@@ -405,6 +439,8 @@ func _shift(index:int,desired:Vector2,positions:Array[Vector2],original:Array[Ve
 
 func _push_step(from:Vector2,to:Vector2)->bool:
 	if from.is_equal_approx(to):return true
+	var parked_gap:=_parked_gap(to)
+	if parked_gap<HorseDrive.SETTLEMENT_BODY_RADIUS+player_contact_radius and parked_gap<=_parked_gap(from):return false
 	var needs_push:=false
 	for actor:Dictionary in actors:
 		if _resident_player_gap(actor,actor.position,to)<player_contact_radius+_player_resident_radius(actor):
@@ -462,7 +498,7 @@ func _push_step(from:Vector2,to:Vector2)->bool:
 # Contact is solid, but the knight can push a person or slide around them.
 # Only town/village hosts call this method; the world map is unaffected.
 func move_player(from:Vector2,requested:Vector2)->Vector2:
-	if actors.is_empty():return requested
+	if actors.is_empty() and not parked_mount.is_finite():return requested
 	var steps:=maxi(1,ceili(from.distance_to(requested)/MAX_MOVE_SAMPLE))
 	var step:=(requested-from)/float(steps)
 	var current:=from
@@ -609,7 +645,7 @@ func _update_approach(actor:Dictionary,dt:float,player:Vector2)->void:
 	for turn in [0.,.28,-.28,.56,-.56,.86,-.86,1.15,-1.15,1.48,-1.48,1.81,-1.81]:
 		var axis:=direction.rotated(float(turn)*turn_sign)
 		var next:=at+axis*stride
-		if _blocked(next) or not _approach_crowd_clear(actor,next):continue
+		if _blocked_step(at,next) or not _approach_crowd_clear(actor,next):continue
 		var heading:=posmod(roundi(axis.angle()*8./TAU),8)
 		# Turning a prone body must not swing a hand through the hero.
 		var start_gap:=_resident_player_gap(actor,at,player,heading)
@@ -654,7 +690,7 @@ func _update_actor(actor:Dictionary,dt:float,player:Vector2)->void:
 		var delta:Vector2=actor.target-actor.position
 		var step:Vector2=delta.limit_length(float(actor.speed)*dt)
 		var next:Vector2=actor.position+step
-		var blocked:=_blocked(next)
+		var blocked:=_blocked_step(actor.position,next)
 		# Residents also obey the same physical contact while wandering;
 		# they stop instead of walking through the knight or other people.
 		var heading:int=actor.heading

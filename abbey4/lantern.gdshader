@@ -61,6 +61,8 @@ uniform vec4 wet_impulses[16];
 uniform float dithering=1.;
 uniform float trail_alpha=0.;
 uniform vec2 player;
+// Independent horse ground receiver; its pigment is never hero self-light.
+uniform vec2 horse_ground;
 uniform vec4 hand_lamp; // projected body center and the same player ground anchor
 uniform bool held_torch;
 // Character-local illumination, separate from the body-centred physical lamp.
@@ -300,6 +302,10 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	int follower_id=follower_code-58-(follower_code>60 ? 1 : 0);
 	bool follower=follower_code>=58 && follower_code<=66 && follower_code!=60 && follower_id<follower_count;
 	bool hero=mat.b>.375 && mat.b<.475;
+	// 48..52 reserve an independent outdoor horse material range. This
+	// prevents the rider's directional self-wick and night-wash reveal
+	// from also lighting a parked horse from elsewhere on the battlefield.
+	bool equine=outdoor_scene && follower_code>=48 && follower_code<=52;
 	bool held_flame=hero && mat.g<.08 && mat.b>.429;
 	bool ember=hero && mat.b>.439 && !held_flame;
 	bool bones=mat.b>.475 && mat.b<.575;
@@ -437,6 +443,11 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		shape=normalize(vec3((world-receiver+vec2(0.,36.))/vec2(21.,40.)+n.xy*.25,.8));
 		height=clamp(receiver.y-world.y,0.,70.);
 		mat.b=0.;
+	} else if (equine) {
+		receiver=horse_ground;
+		shape=normalize(vec3((world-horse_ground+vec2(0.,36.))/vec2(44.,50.)+n.xy*.25,.8));
+		height=clamp(horse_ground.y-world.y,0.,96.);
+		mat.b=clamp((mat.b-48./255.)/.045,0.,1.);
 	} else if (hero) {
 		receiver=player;
 		shape=normalize(vec3((world-player+vec2(0.,36.))/vec2(21.,40.)+n.xy*.25,.8));
@@ -671,7 +682,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		float from_fire=wall_fire.z;
 		beam*=1.24/(1.+.004*max(0.,from_source));
 		flame*=1.24/(1.+.004*max(0.,from_fire));
-	} else if ((stone && !ceiling) || actor || hero || bones || solid_prop) {
+	} else if ((stone && !ceiling) || actor || hero || equine || bones || solid_prop) {
 		vec2 foot=(stone || solid_prop) ? receiver : world+vec2(0.,height*.65);
 		if (bones) shape=normalize(vec3(n.xy*1.35,.72));
 		vec3 L=normalize(vec3(source-foot,39.-height));
@@ -808,7 +819,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		if (wall_face) {
 			float front=dot(center-receiver,facing);
 			power*=smoothstep(0.,3.,front)*1.24/(1.+.004*max(0.,front));
-		} else if (actor || hero || stone || bones || solid_prop) {
+		} else if (actor || hero || equine || stone || bones || solid_prop) {
 			power*=mix((stone || solid_prop)?.16:.46,1.26,smoothstep(-.05,.95,dot(shape,normalize(ray.xzy))));
 		}
 		vec3 tint=mix(vec3(1.22,.81,.45),vec3(.92,.83,.66),smoothstep(68.,220.,gap));
@@ -830,7 +841,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	// Preserve the already-authored World Map grass/road tile pigment
 	// outdoors. Dungeon slabs and all projected actors retain their
 	// established Vermis reduction untouched.
-	bool outdoor_ground=(outdoor_scene || outdoor_daylight>0.) && !hero && !actor && !solid_prop && !stone && !prop && !fixture_flame && !burn_flame;
+	bool outdoor_ground=(outdoor_scene || outdoor_daylight>0.) && !hero && !equine && !actor && !solid_prop && !stone && !prop && !fixture_flame && !burn_flame;
 	if (outdoor_ground) ink=mix(ink,paper,.78);
 	ink*=1.+min(0.,wet_ring)*.25;
 	// Avoid a second abrupt quantization of averaged mortar at the base.
@@ -897,7 +908,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 			&& texelFetch(trail_shield_mask,cell,0).r>.5;
 		// Transparent padding occupies nearly all of the native trail page.
 		// Its blend factor is exactly zero; never cast fifteen wall rays for it.
-		if (stroke.a>.13 && (!hero || foreground_shield)) {
+		if (stroke.a>.13 && ((!hero && !equine) || foreground_shield)) {
 			bool blocked=false;
 			vec2 ray=world+vec2(0.,24.)-player;
 			vec2 inv=1./mix(ray,vec2(.0001),lessThan(abs(ray),vec2(.0001)));

@@ -140,7 +140,7 @@ func run()->void:
 			var actual:float=stage.player.distance_to(before)
 			print("Travel sample ",place," ",mounted," actual ",actual," expected ",speed/60.," clock ",demo.run.minutes)
 			var rate:float=1440./float(demo.run.cycle_seconds)
-			check(absf(actual-speed/60.)<.06 and absf(float(demo.run.minutes)-720.-rate/6.)<.001,place+" "+("mounted" if mounted else "foot")+" real input speed and moving-only 10x clock")
+			check(absf(actual-speed/60.)<.06 and absf(float(demo.run.minutes)-720.-rate*(10. if place=="world" else 1.)/60.)<.001,place+" "+("mounted" if mounted else "foot")+" real input speed and world-only clock multiplier")
 			var old:float=demo.run.minutes
 			stage._process(1./60.)
 			demo._process(1./60.)
@@ -235,7 +235,7 @@ func check_floor_clock(demo,place:String)->void:
 			break
 	demo._process(1./60.)
 	var rate:float=1440./float(demo.run.cycle_seconds)
-	var expected:=rate/60. if place=="wilderness" else rate/6.
+	var expected:=rate/60.
 	check(motion_found and absf(float(demo.run.minutes)-initial-expected)<.001 and not demo.day_night_dial.visible,"Real "+place+" movement uses its intended calendar rate; surface clock stays hidden")
 	initial=demo.run.minutes
 	floor_stage._physics_process(1./60.)
