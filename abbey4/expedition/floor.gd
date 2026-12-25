@@ -303,9 +303,10 @@ func _clear_path(a:Vector2,b:Vector2,margin:=0.0)->bool:
 	if not super._clear_path(a,b,margin): return false
 	var ray:=b-a
 	var inv:=Vector2(1./(ray.x if absf(ray.x)>.0001 else .0001),1./(ray.y if absf(ray.y)>.0001 else .0001))
+	var broad:=Rect2(a,b-a).abs().grow(.01)
 	for raw:Rect2 in prop_collision:
 		var box:=raw.grow(margin)
-		if not box.grow(.01).intersects(Rect2(a,b-a).abs().grow(.01)): continue
+		if not box.grow(.01).intersects(broad): continue
 		var t0:Vector2=(box.position-a)*inv
 		var t1:Vector2=(box.end-a)*inv
 		var lo:=t0.min(t1)

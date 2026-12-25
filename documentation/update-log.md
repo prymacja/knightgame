@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T21:02:50+01:00 — Reduce repeated work in exact navigation rays
+
+Hoist the invariant segment bounds and rounded wall-cross pads out of each wall/prop loop, and reject rocks only when their conservatively expanded segment bounds cannot contain the center. The precise closest-point, slab/corner, floor-region and collision decisions are unchanged. Tested the original copied predicate directly against actual standalone arena, four campaign floors including Boss-1, and all three wilderness terrains over 34,898 rays (including axis-aligned and exact rock tangent cases), with five paired full-vector runs and every exact wall/sight result. All 48 regression checks pass. Median paired CPU milliseconds per batch: arena 12.675→8.234; F1 12.202→9.115; F5 12.480→9.112; F9 11.057→8.207; Boss-1 18.529→14.187; road 21.054→11.730; plains 14.523→10.249; forest 26.106→16.081. This is diagnostic CPU work, not an FPS guarantee. Existing darkness navigation 14/14, floor performance 49/49, canid leap 87/87, mounted obstacle/charge 16/16 pass. No shader, asset or visual rules changed.
+
+Affected: abbey4/abbey.gd, abbey4/expedition/floor.gd, abbey4/tools/navigation_path_audit_test.gd and UID, documentation/{testing,update-log}.md.
+
 ## 2026-12-25T20:55:00+01:00 — Skip provably redundant Regent collision sweeps
 
 The unchanged three-pass capsule resolver now stops after a complete pass leaves the position exactly unchanged. All unresolved overlaps retain the previous pass limit. This removes redundant static boss collision work in route-grid initialization and actor movement without changing the route, occupancy, geometry, lighting, or persistent state. Copied-original oracle 111,525 exact Vector2 comparisons, zero differences. Dense solver median 131.5 → 71.2 ms; live instrumented Boss-1 warm entry median 485.5 → 264.5 ms (shared CPU, earlier unchanged median 407.4 ms). Existing actual floor-persistence audit 49/49. The current cached eight-floor full checkpoint remains fast (1.56 ms warm); no serialization restructuring.

@@ -1406,9 +1406,14 @@ func _resolve(pos: Vector2, radius: float) -> Vector2:
 func _clear_path(a: Vector2, b: Vector2, margin := 0.0) -> bool:
 	if has_regent and North.blocks(a,b,margin):
 		return false
+	# The exact closest-point test is unnecessary for rocks whose expanded
+	# bounds cannot touch this finite segment. Include a small conservative pad.
+	var broad:=Rect2(a,b-a).abs().grow(.01)
 	for rock in obstacles:
 		var p := Vector2(rock.x,rock.y)
-		if Geometry2D.get_closest_point_to_segment(p,a,b).distance_to(p) < rock.z+margin:
+		var clearance:float=rock.z+margin
+		if not broad.grow(clearance+.01).has_point(p):continue
+		if Geometry2D.get_closest_point_to_segment(p,a,b).distance_to(p) < clearance:
 			return false
 	return _walls_clear(a,b,margin)
 
@@ -1418,13 +1423,15 @@ func _walls_clear(a: Vector2, b: Vector2, margin := 0.) -> bool:
 		axis.x = 0.0001
 	if absf(axis.y)<0.0001:
 		axis.y = 0.0001
+	var broad:=Rect2(a,b-a).abs().grow(.01)
+	var pads:=[Vector2(margin,0),Vector2(0,margin)]
 	for wall in walls+voids:
 		var box: Rect2 = wall
-		if not box.grow(margin+.01).intersects(Rect2(a,b-a).abs().grow(.01)):
+		if not box.grow(margin+.01).intersects(broad):
 			continue
 		# A swept circle has rounded corners, just like _push_box. Using
 		# a fully grown rectangle here trapped large actors at wall tips.
-		for pad in [Vector2(margin,0),Vector2(0,margin)]:
+		for pad in pads:
 			var start: Vector2 = (box.position-pad-a)/axis
 			var end: Vector2 = (box.end+pad-a)/axis
 			var lo := start.min(end)
