@@ -72,7 +72,7 @@ static func make_offers(seed_value:int,town:=true,persistent_crests:=false)->Arr
 	var shape:=Population.new()
 	shape.rng.seed=seed_value
 	var rng:=shape.rng
-	var roles:Array=["knight","knight","knight","woman","elder","priest","monk","nun"] if town else ["woman","elder","priest","monk","nun"]
+	var roles:Array=["knight","woman","elder","priest","monk","nun"] if town else ["woman","elder","priest","monk","nun"]
 	var result:Array[Dictionary]=[]
 	var names:Dictionary={}
 	var catalog:Variant=JSON.parse_string(FileAccess.get_file_as_string(CATALOG_PATH))
@@ -103,14 +103,6 @@ static func make_offers(seed_value:int,town:=true,persistent_crests:=false)->Arr
 			# visibly armed follower. Built-in crests do not overwrite
 			# the town's ephemeral heraldry or the player's own design.
 			look.crest=str(_pick(rng,Heraldry.HOUSES.keys()))
-			if i==0:
-				look.chest=""
-				look.mail_layer=""
-				look.padding_layer="gambeson"
-			elif i==1:
-				look.chest=""
-				look.mail_layer="mail"
-			else:look.chest="chestplate"
 			fee=12+(4 if look.mail_layer!="" else 0)+(8 if look.chest!="" else 0)+(2 if look.head!="" else 0)
 		var title:String=""
 		if role=="knight":title=str(cognomens.pop_at(cognomen_rng.randi_range(0,cognomens.size()-1)))

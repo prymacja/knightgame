@@ -2,6 +2,7 @@ extends RefCounted
 
 ## Native (one texel per game sprite pixel) authored ecclesiastical and
 ## mendicant clothes. Planes are softly broken by sparse stitches/dither.
+const NaturalCloth=preload("res://natural_cloth.gd")
 const IDS := ["habit","cassock","habit_black","habit_brown","habit_white","bishop_vestments","tattered_robes","habit_black_down","habit_brown_down","habit_white_down"]
 const PALETTES := {
 	"cassock": ["262423","383530","49453f","605b50","7b7160"],
@@ -383,8 +384,9 @@ static func mitre_icon()->Image:
 	line(art,null,o,Vector2(8,21),Vector2(24,21),Color("e7c68b"))
 	return art
 # Reusable cloth dye ramps for arbitrary commoner/knight hoods; preserve
-# chroma and modest warm highlights even for near-black wool.
-static func hood_shade(dye:Color,t:int)->Color:
+# muted chroma and modest warm highlights even for near-black wool.
+static func hood_shade(dye:Color,t:int,muted:=true)->Color:
+	if muted:dye=NaturalCloth.finish(dye)
 	var k:=clampi(t,0,4)
 	var pigment:=dye.lerp(Color("181714"),[.65,.32,.05,0.,0.][k])
 	if k>=3: pigment=pigment.lerp(Color("e5d7b6"),.10 if k==3 else .25)

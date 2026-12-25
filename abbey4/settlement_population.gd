@@ -16,7 +16,11 @@ const Arms=preload("res://heraldry.gd")
 const Garments=preload("res://garment_art.gd")
 const Ease=preload("res://at_ease.gd")
 const COUNT:=20
-const TOWN_COUNT:=30
+const TOWN_KNIGHTS:=5
+const TOWN_PEASANTS:=10
+const TOWN_BURGHERS:=10
+const TOWN_CLERGY:=10
+const TOWN_COUNT:=TOWN_PEASANTS+TOWN_BURGHERS+TOWN_CLERGY+TOWN_KNIGHTS
 const WardrobeSets=preload("res://settlement_wardrobes.gd")
 const LEPER_COUNT:=1
 const LEPER_VARIANTS:=9
@@ -26,7 +30,6 @@ const APPROACH_SPEED_LIMIT:=32.
 const APPROACH_NAV_CELL:=16.
 const APPROACH_REPLAN:=.60
 
-const TOWN_KNIGHTS:=3
 const NATIVE_PITCH:=2.
 const CACHE_LIMIT:=48
 const FRAME_BUDGET:=2
@@ -158,16 +161,24 @@ func _spot(player:Vector2)->Vector2:
 	return best
 
 static func ordinary_roles(town:bool,dice:RandomNumberGenerator)->Array[String]:
+	if town:
+		# Ten common peasants (including two elders and the ordinary leper),
+		# ten burghers and ten clergy, plus five knights, of whom only one is offered by the Tavern.
+		var peasants:Array[String]=["elder","elder","leper","peasant_man","peasant_woman"]
+		while peasants.size()<TOWN_PEASANTS:peasants.append("peasant_man" if dice.randf()<.5 else "peasant_woman")
+		var burghers:Array[String]=["burgher_man","burgher_woman"]
+		while burghers.size()<TOWN_BURGHERS:burghers.append("burgher_man" if dice.randf()<.5 else "burgher_woman")
+		var clergy:Array[String]=["bishop","priest","monk","nun"]
+		while clergy.size()<TOWN_CLERGY:clergy.append(["priest","monk","nun"][dice.randi_range(0,2)])
+		var town_roles:Array[String]=peasants+burghers+clergy
+		for i in TOWN_KNIGHTS:town_roles.append("knight")
+		return town_roles
 	var roles:Array[String]=["priest","monk","nun","elder","elder","man","woman"]
 	for i in LEPER_COUNT:roles.append("leper")
-	if town:
-		roles.append("bishop")
-		for i in TOWN_KNIGHTS:roles.append("knight")
-	else:
-		var visitors:=dice.randf()
-		var knight_count:=2 if visitors<.10 else 1
-		for i in knight_count:roles.append("knight")
-	while roles.size()<(TOWN_COUNT if town else COUNT):roles.append("man" if dice.randf()<.5 else "woman")
+	var visitors:=dice.randf()
+	var knight_count:=2 if visitors<.10 else 1
+	for i in knight_count:roles.append("knight")
+	while roles.size()<COUNT:roles.append("man" if dice.randf()<.5 else "woman")
 	return roles
 
 func populate(town:bool,bounds:Rect2,solid:Array[Rect2],player:Vector2,seed_value:=-1,offers:Array[Dictionary]=[],leper_test:=false)->void:
@@ -211,7 +222,8 @@ func populate(town:bool,bounds:Rect2,solid:Array[Rect2],player:Vector2,seed_valu
 	var crests:Array=Arms.HOUSES.keys()
 	var knight_slot:=0
 	var recruitable_knights:=offers.filter(func(offer):return offer.role=="knight")
-	for role:String in roles:
+	for wardrobe_role:String in roles:
+		var role:=wardrobe_role.get_slice("_",1) if wardrobe_role.begins_with("burgher_") or wardrobe_role.begins_with("peasant_") else wardrobe_role
 		var at:=_spot(player)
 		if not at.is_finite(): continue
 		var crest:=""
@@ -224,7 +236,7 @@ func populate(town:bool,bounds:Rect2,solid:Array[Rect2],player:Vector2,seed_valu
 				var shape:=String(crests.pop_at(rng.randi_range(0,crests.size()-1)))
 				crest=Arms.town_crest(knight_slot,rng,shape,"" if town else "village-knight-%d"%knight_slot)
 			knight_slot+=1
-		var look:Dictionary=leper_looks.pop_back() if leper_test else (_look_for(role,crest,town) if offer.is_empty() else offer.look.duplicate(true))
+		var look:Dictionary=leper_looks.pop_back() if leper_test else (_look_for(wardrobe_role,crest,town) if offer.is_empty() else offer.look.duplicate(true))
 		var actor:Dictionary={"role":role,"body":_body(role),"look":look,"position":at,"home":at,
 			"target":at,"heading":rng.randi_range(0,7),"wait":rng.randf_range(.15,3.8),"walking":false,
 			"speed":_resident_speed(role,look),"phase":rng.randf_range(0.,8.),"cache":{},"pose":{},"at_ease":false,"until_ease":rng.randf_range(8.,18.) if role=="knight" else 0.}

@@ -123,7 +123,7 @@ static func leather_cap(rig:RefCounted,n:Vector2,fore:Vector2)->void:
 			if row[x]==".":continue
 			var sx:=(x-3)*flip
 			var level:=clampi(int(row[x])+int(sx<0)-int(sx>1),0,4)
-			rig.dot(n+Vector2(sx,y-4),Garments.hood_shade(Color("855338"),level),rig.LEATHER)
+			rig.dot(n+Vector2(sx,y-4),Garments.hood_shade(Color("855338"),level,false),rig.LEATHER)
 
 static func cowl_cape(rig:RefCounted,n:Vector2,shoulder:Vector2,fore:Vector2,dye:Color,folded:bool)->void:
 	var start:=roundi(n.y)+3
@@ -167,4 +167,4 @@ static func veil(rig:RefCounted,n:Vector2,shoulder:Vector2,fore:Vector2,dye:Colo
 			if not rear and y>=-3 and abs(x-center)<=aperture:continue
 			var tone:=2+int(x<0)-int(abs(x)==w)
 			var lining:bool=not rear and y>=-4 and abs(x-center)==aperture+1
-			rig.dot(Vector2(cx+x,head.y+y),LINEN[clampi(tone,0,3)] if lining else Garments.hood_shade(dye,tone),rig.VEIL_LINING_MAT if lining else rig.CLOTH_MAT)
+			rig.dot(Vector2(cx+x,head.y+y),LINEN[clampi(tone,0,3)] if lining else Garments.hood_shade(dye,tone,false),rig.VEIL_LINING_MAT if lining else rig.CLOTH_MAT)

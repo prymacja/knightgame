@@ -387,7 +387,7 @@ func run()->void:
 	check(await settled(camp) and not is_instance_valid(demo.surface_camp) and demo.stage.player==old_map and not demo.suspended,"Only plain camp Escape exits to the exact previous world point")
 	# Full party retains the persistent skill list; no extra menu toggle.
 	demo.run.followers=[]
-	for offer in Roster.make_offers(203212,true):Roster.recruit(demo.run,offer)
+	for offer in Roster.make_offers(203213,true).slice(0,1)+Roster.make_offers(203214,true).slice(0,1)+Roster.make_offers(203212,true):Roster.recruit(demo.run,offer)
 	demo._start_surface_camp()
 	camp=demo.surface_camp
 	check(await settled(camp) and camp.party_layers.size()==8 and is_instance_valid(camp.follower_overlay),"Full eight-person following enters with the default skills sidebar")

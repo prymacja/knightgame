@@ -19,3 +19,14 @@ static func ramp(base:Color,rates:Array=DEFAULT_RATES)->Array:
 
 static func random_dye(rng:RandomNumberGenerator)->Color:
 	return Color(SWATCHES[rng.randi_range(0,SWATCHES.size()-1)])
+
+
+# Cloth quality is a presentation property, not a new dye or a change
+# to physical item identity. Keep neutral wool/linen colors unchanged.
+static func finish(base:Color,fine:bool=false)->Color:
+	var strength:=smoothstep(.22,.42,base.s)
+	if strength<=0.:return base
+	if fine:
+		return Color.from_hsv(base.h,minf(.88,base.s*(1.+.38*strength)),minf(1.,base.v*(1.+.16*strength)),base.a)
+	var neutral:=Color(base.get_luminance(),base.get_luminance(),base.get_luminance(),base.a)
+	return base.lerp(neutral,.48*strength)

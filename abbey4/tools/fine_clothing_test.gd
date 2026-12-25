@@ -166,7 +166,7 @@ func run()->void:
 		for i in range(5):
 			# Quantize the palette to Image RGBA8 before comparison.
 			var sample:=Image.create_empty(1,1,false,Image.FORMAT_RGBA8)
-			sample.set_pixel(0,0,dye_audit.tinted(Color(dye),i))
+			sample.set_pixel(0,0,dye_audit.tinted(preload("res://natural_cloth.gd").finish(Color(dye),true),i))
 			dye_ids[i]=sample.get_pixel(0,0).to_rgba32()
 		var visible:=0
 		var correct:=true

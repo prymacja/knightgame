@@ -58,6 +58,11 @@ const STRAW:=[
 	[[-7,-2,"33333"],[-6,-3,"3333332"],[-5,-3,"3333332"],[-4,-5,"33311111333"],[-3,-7,"233333333333332"],[-2,-6,"1222222222221"],[-1,-3,"1111111"]],
 ]
 
+static func finish_dye(id:String,dye:Color)->Color:
+	if id=="straw_hat":return STRAW_DYE
+	if id=="skullcap":return Cloth.finish(dye)
+	return Cloth.finish(dye,true) if id in ["bycocket","calotte"] else dye
+
 static func shape_index(fore:Vector2)->int:
 	if fore.y>.85:return 0
 	if fore.y<-.85:return 4
@@ -104,7 +109,7 @@ static func paint(ink:Image,mat:Image,anchor:Vector2i,neck:Vector2,fore:Vector2,
 	var left:=Vector2(fore.y,-fore.x)
 	if id=="bycocket" and left.y<-.1:_feather(ink,mat,o,fore,reflected,left)
 	var material:=STRAW_MAT if id=="straw_hat" else CLOTH_MAT
-	var color:=STRAW_DYE if id=="straw_hat" else dye
+	var color:=finish_dye(id,dye)
 	for row in rows:
 		var y:int=row[0]
 		var pattern:String=row[2]
@@ -137,7 +142,7 @@ static func _poly(image:Image,points:Array,dye:Color,tone:int,woven:=false)->voi
 
 static func icon_image(id:String,dye:Color=DEFAULT_DYE)->Image:
 	var art:=Image.create_empty(32,32,false,Image.FORMAT_RGBA8)
-	var d:=STRAW_DYE if id=="straw_hat" else dye
+	var d:=finish_dye(id,dye)
 	match id:
 		"bycocket":
 			_poly(art,[Vector2(4,17),Vector2(7,12),Vector2(20,14),Vector2(28,20),Vector2(25,24),Vector2(15,24),Vector2(5,21)],d,1)

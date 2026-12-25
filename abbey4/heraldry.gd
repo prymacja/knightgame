@@ -274,10 +274,10 @@ static func _example(id: String) -> Image:
 			image.set_pixel(i,y,CHARGES[id] if mark else FIELDS[id])
 	return image
 
-# Settlement heraldry is transient. A town entry owns exactly three slots;
+# Settlement heraldry is transient. A town entry owns at most five slots;
 # new colored designs replace only those slots, never player/custom crests.
 static func town_crest(slot:int,rng:RandomNumberGenerator,shape:String="",persistent_id:="")->String:
-	if slot<0 or slot>=3:return ""
+	if slot<0 or slot>=5:return ""
 	var keys:=HOUSES.keys()
 	if not HOUSES.has(shape):shape=str(keys[rng.randi_range(0,keys.size()-1)])
 	var source:=_example(shape)

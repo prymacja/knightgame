@@ -7,6 +7,7 @@ const GOLD=[Color("74603c"),Color("a58a55"),Color("c9ac72")]
 const LINEN=[Color("817766"),Color("a69a85"),Color("c4b8a0"),Color("ded1b9")]
 
 static func paint(rig:RefCounted,kind:String,neck:Vector2,torso:Vector2,fore:Vector2,dye:Color)->void:
+	dye=Cloth.finish(dye,true)
 	var n:=neck.round()
 	var rear:=fore.y<-.4
 	var profile:=absf(fore.x)>.95

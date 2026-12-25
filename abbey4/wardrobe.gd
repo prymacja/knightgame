@@ -1354,6 +1354,9 @@ func body() -> void:
 func surcoat_dye() -> Color:
 	return SurcoatArt.dye(look)
 
+func tunic_dye()->Color:
+	return NaturalCloth.finish(look.cloth,garment_id()==FineArt.TUNIC)
+
 func coat(kind: String) -> void:
 	var fine:=garment_id()==FineArt.TUNIC and kind in ["tunic","hem"]
 	var mail := kind=="mail"
@@ -1681,7 +1684,7 @@ func garment_hem()->void:
 	if GarmentArt.special(garment_id()):
 		part("garment hem "+garment_id(),func():GarmentArt.body(sheet,surface,origin,j,garment_id(),true))
 	else:
-		part("hem"+(" fine" if garment_id()==FineArt.TUNIC else ""),func():coat("hem"),look.cloth,true)
+		part("hem"+(" fine" if garment_id()==FineArt.TUNIC else ""),func():coat("hem"),tunic_dye(),true)
 
 const REST_FLAME:=Vector2(1,-12)
 
@@ -3195,7 +3198,7 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 			torch_cores[hand]=self_light_cores[hand]
 		elif lantern_lit: wicks.append(wick)
 	var skin: Color=SKIN[look.skin]
-	var sleeve: Color=look.cloth if look.tunic else skin
+	var sleeve: Color=tunic_dye() if look.tunic else skin
 	if visible_chest()=="gambeson": sleeve=look.padding
 	elif visible_chest()=="mail": sleeve=look.steel.darkened(.28)
 	var name:="arm%s%s%s%s%s" % [side,raised,cover_pose,item,front]+str(garment_id())+visible_chest()+str(look.hood)
@@ -3321,7 +3324,7 @@ func rest_arm(side:int,front:bool,plate:bool,steel:Color,skin:Color,undercoat:=f
 	var shoulder:Vector2=a.shoulder
 	var elbow:Vector2=a.elbow
 	var wrist:Vector2=a.wrist
-	var sleeve:Color=look.cloth if look.tunic else skin
+	var sleeve:Color=tunic_dye() if look.tunic else skin
 	if visible_chest()=="gambeson": sleeve=look.padding
 	elif visible_chest()=="mail": sleeve=look.steel.darkened(.28)
 	var split:=front and south_surcoat_seam(plate)
@@ -3482,7 +3485,7 @@ func rest_dress(joints:Dictionary)->void:
 	if look.tunic:
 		if GarmentArt.special(garment_id()):
 			part("rest garment "+garment_id()+str(garment_id()=="cassock" and neckwear_visible()),func():GarmentArt.body(sheet,surface,origin,j,garment_id(),false,not neckwear_visible()))
-		else: part("rest tunic"+(" fine" if garment_id()==FineArt.TUNIC else ""),func():coat("tunic"),look.cloth,true)
+		else: part("rest tunic"+(" fine" if garment_id()==FineArt.TUNIC else ""),func():coat("tunic"),tunic_dye(),true)
 	if has_padding(): part("rest quilt"+str(has_mail()),func():coat("gambeson"),look.padding,true)
 	if has_mail(): part("rest mail"+str(plate),func():coat("mail"))
 	if plate:
@@ -3643,7 +3646,7 @@ func dress(joints: Dictionary) -> void:
 	if look.tunic:
 		if GarmentArt.special(garment_id()):
 			part("garment body "+garment_id()+str(garment_id()=="cassock" and neckwear_visible()),func():GarmentArt.body(sheet,surface,origin,j,garment_id(),false,not neckwear_visible()))
-		else: part("tunic"+(" fine" if garment_id()==FineArt.TUNIC else "")+("#ride"+str(mounted_heading) if mounted_heading>=0 else ""),func():coat("tunic"),look.cloth,true)
+		else: part("tunic"+(" fine" if garment_id()==FineArt.TUNIC else "")+("#ride"+str(mounted_heading) if mounted_heading>=0 else ""),func():coat("tunic"),tunic_dye(),true)
 	if has_padding():
 		part("quilt stack "+str(has_mail())+("#ride"+str(mounted_heading) if mounted_heading>=0 else ""),func():coat("gambeson"),look.padding,true)
 	if has_mail():
@@ -3692,7 +3695,7 @@ func dress(joints: Dictionary) -> void:
 	if near_shield:
 		# The bowl is beyond the chest, but the left arm is nearest
 		# the camera. Draw it separately so it wraps around the rim.
-		var sleeve:Color=look.cloth if look.tunic else skin
+		var sleeve:Color=tunic_dye() if look.tunic else skin
 		depth_layer=SHIELD_LAYER
 		part("near shield arm"+str(plate)+nw_variant+str(garment_id())+visible_chest(),func():
 			var shoulder:Vector2=j.torso+Vector2(-3,-1)

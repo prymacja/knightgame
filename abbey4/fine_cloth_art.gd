@@ -36,6 +36,7 @@ static func cuff(ink:Image,mat:Image,o:Vector2i,a:Vector2,b:Vector2,far:bool,mir
 			dot(ink,mat,o,p,level)
 
 static func icon_image(dye:Color)->Image:
+	dye=preload("res://natural_cloth.gd").finish(dye,true)
 	var native:=ICON_ATLAS.get_image().get_region(Rect2i(0,64,32,32))
 	var art:=native.duplicate()
 	for y in range(32):

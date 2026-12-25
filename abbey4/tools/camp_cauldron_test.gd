@@ -200,7 +200,7 @@ func _test()->void:
 	await _capture("cauldron-field-day.png")
 	# Real full-size hire roster: verify every production actor alpha mask
 	# against every projected tripod rod and actual ground contact.
-	var full_party:Array=Roster.make_offers(203212,true)
+	var full_party:Array=Roster.make_offers(203213,true).slice(0,1)+Roster.make_offers(203214,true).slice(0,1)+Roster.make_offers(203212,true)
 	camp.party=full_party
 	camp.party_cache_ready=false
 	camp.cached_base_scene=null

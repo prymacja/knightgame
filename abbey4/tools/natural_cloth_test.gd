@@ -28,6 +28,18 @@ func run()->void:
 	var choices:Array=Cloth.SWATCHES.map(func(c):return Color(c))
 	check(Cloth.NAMES.size()==8 and choices.size()==8 and choices.all(func(c):return choices.count(c)==1) and Cloth.NAMES==["Brown","Beige / yellow","White","Black","Red","Green","Blue","Grey"],"Eight named colors, including black, white and grey")
 	check(Rig.BASIC_SWATCHES.cloth==Cloth.SWATCHES and Rig.BASIC_SWATCHES.hood_color==Cloth.SWATCHES and Female.DRESS_SWATCHES==Cloth.SWATCHES and Female.VEIL_SWATCHES==Cloth.SWATCHES and Elder.CLOTH_SWATCHES==Cloth.SWATCHES and Pop.NATURAL_DYES==Cloth.SWATCHES,"Common clothing pool in all Studio rigs and population")
+	var chroma_ok:=true
+	var rgb_dyes:Array=[choices[4],choices[5],choices[6]]
+	for color:Color in rgb_dyes:
+		var muted:=Cloth.finish(color)
+		var vibrant:=Cloth.finish(color,true)
+		chroma_ok=chroma_ok and muted.s<color.s and vibrant.s>color.s and vibrant.v>color.v and absf(muted.h-color.h)<.001 and absf(vibrant.h-color.h)<.001
+		var hats=preload("res://decorative_hat_art.gd")
+		chroma_ok=chroma_ok and hats.finish_dye("skullcap",color)==muted and hats.finish_dye("bycocket",color)==vibrant and hats.finish_dye("calotte",color)==vibrant
+		chroma_ok=chroma_ok and Garments.hood_shade(color,2).s<Garments.hood_shade(color,2,false).s
+	for color:Color in [choices[2],choices[3],choices[7]]:
+		chroma_ok=chroma_ok and Cloth.finish(color)==color and Cloth.finish(color,true)==color
+	check(chroma_ok,"Natural dye identities and neutral cloth stay intact; fine fabrics deepen chroma while commonplace fabrics fade")
 	check(Gear.HABIT_COLORS==["black","brown","white"],"Habit palette remains exactly black/brown/white")
 	var gen:=RandomNumberGenerator.new()
 	gen.seed=3988745

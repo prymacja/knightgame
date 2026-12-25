@@ -99,11 +99,12 @@ func icon_variant(item:String,value:Variant,lantern_lit:=true)->Texture2D:
 			var fabric:Array=["0d160f","202d1f","394d32","667b4c","95a373","c3ca99"] if item=="tunic" else ["19160d","3e3421","6a5434","988053","c0a36e","e8c995"]
 			var reference:=Color("68735b") if item=="tunic" else Color("b8a37e")
 			var tones:Array=fabric
+			var pigment:Color=preload("res://natural_cloth.gd").finish(value) if item=="tunic" else value
 			for y in art.get_height():
 				for x in art.get_width():
 					var pixel:=art.get_pixel(x,y)
 					if pixel.a<=0. or not pixel.to_html(false) in tones:continue
-					var col:Color=value*clampf(pixel.get_luminance()/reference.get_luminance(),.12,1.5)
+					var col:Color=pigment*clampf(pixel.get_luminance()/reference.get_luminance(),.12,1.5)
 					col.a=pixel.a
 					art.set_pixel(x,y,col)
 			result=ImageTexture.create_from_image(art)
@@ -125,7 +126,7 @@ func icon(item: String,lantern_lit:=true) -> Texture2D:
 	if item in DecorativeHat.IDS:
 		if not dynamic_icons.has(item):dynamic_icons[item]=ImageTexture.create_from_image(DecorativeHat.icon_image(item,decorative_hat_color))
 		return dynamic_icons[item]
-	if configured and item in ["tunic","gambeson"]:return icon_variant(item,cloth if item=="tunic" else padding_color)
+	if item=="tunic" or (configured and item=="gambeson"):return icon_variant(item,cloth if item=="tunic" else padding_color)
 	if item in HorseGearArt.ITEMS:
 		if not dynamic_icons.has(item):dynamic_icons[item]=ImageTexture.create_from_image(HorseGearArt.icon_image(item,horse_caparison_color,crest))
 		return dynamic_icons[item]

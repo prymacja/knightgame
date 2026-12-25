@@ -17,10 +17,10 @@ const DECORATIVE_HATS:=["bycocket","straw_hat","calotte","pileus_cornutus","skul
 # mantle choices can be added only to compatible head/garment sets.
 const TOWN_SETS:={"man":[["burgher_man",82],["peasant_man",18]],"woman":[["burgher_woman",82],["peasant_woman",18]]}
 const VILLAGE_SETS:={"man":[["peasant_man",100]],"woman":[["peasant_woman",100]]}
-const PEASANT_MAN_HEAD:=[["bare",20],["hood_up",25],["hood_down",25],["cap",13],["straw_hat",12],["bycocket",3],["calotte",2]]
-const PEASANT_WOMAN_HEAD:=[["bare",20],["hood_up",25],["hood_down",25],["veil",10],["straw_hat",14],["bycocket",3],["calotte",3]]
-const BURGHER_MAN_HEAD:=[["bycocket",38],["calotte",37],["straw_hat",15],["pileus_cornutus",3],["skullcap",3],["bare",4]]
-const BURGHER_WOMAN_HEAD:=[["hennin",22],["embroidered_cap",22],["bycocket",15],["calotte",12],["straw_hat",8],["veil",18],["bare",3]]
+const PEASANT_MAN_HEAD:=[["bare",16],["hood_up",25],["hood_down",25],["cap",10],["straw_hat",12],["bycocket",3],["calotte",2],["skullcap",7]]
+const PEASANT_WOMAN_HEAD:=[["bare",17],["hood_up",25],["hood_down",25],["veil",10],["straw_hat",14],["bycocket",3],["calotte",3],["skullcap",3]]
+const BURGHER_MAN_HEAD:=[["bycocket",49],["calotte",47],["bare",4]]
+const BURGHER_WOMAN_HEAD:=[["hennin",25],["embroidered_cap",25],["bycocket",16],["calotte",13],["veil",18],["bare",3]]
 const BURGHER_MAN_OUTER:=[["",50],["cape",20],["hood_down",20],["cloak_down",10]]
 const BURGHER_WOMAN_OUTER:=[["",85],["cape",10],["hood_down",5]]
 const PRIEST_OUTER:=[["",40],["hood_down",30],["cape",17],["cloak_down",13]]
@@ -76,9 +76,9 @@ static func _outer(look:Dictionary,item:String,dye:Color)->void:
 	elif item in ["cloak_down","cloak_up"]:
 		look.cape=item;look.cloak_color=dye;look.hood=""
 
-static func _civilian(role:String,town:bool,rng:RandomNumberGenerator)->Dictionary:
+static func _civilian(role:String,town:bool,rng:RandomNumberGenerator,forced_set:="")->Dictionary:
 	var table:Dictionary=TOWN_SETS if town else VILLAGE_SETS
-	var kind:=weighted(rng,table[role])
+	var kind:=forced_set if not forced_set.is_empty() else weighted(rng,table[role])
 	var rich:=kind.begins_with("burgher")
 	var look:Dictionary
 	if role=="man":
@@ -117,6 +117,8 @@ static func _elder(rng:RandomNumberGenerator,town:bool,bishop:bool)->Dictionary:
 
 static func roll(role:String,town:bool,rng:RandomNumberGenerator)->Dictionary:
 	if role in ["man","woman"]:return _civilian(role,town,rng)
+	if role in ["burgher_man","burgher_woman","peasant_man","peasant_woman"]:
+		return _civilian(role.get_slice("_",1),town,rng,role)
 	if role in ["elder","bishop"]:return _elder(rng,town,role=="bishop")
 	var look:Dictionary
 	if role=="nun":

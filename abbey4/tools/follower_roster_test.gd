@@ -100,8 +100,8 @@ func run()->void:
 				samples=samples and offer.look.apron and offer.look.veil and (offer.look.hood=="" if offer.look.cape=="cloak_down" else offer.look.hood=="hood_up")
 			elif offer.role=="monk":names_ok=names_ok and shown=="Brother "+offer.name
 			elif offer.role=="priest":names_ok=names_ok and shown=="Father "+offer.name
-		names_ok=names_ok and session_titles.size()==3
-		samples=samples and offers.size()==8 and unique.size()==8 and roles.size()==6 and roles.knight==3 and fees[0]<fees[1] and fees[1]<fees[2]
+		names_ok=names_ok and session_titles.size()==1
+		samples=samples and offers.size()==6 and unique.size()==6 and roles.size()==6 and roles.knight==1 and fees.size()==1 and fees[0]>=12 and fees[0]<=26
 		for offer:Dictionary in Roster.make_offers(seed_value,false):
 			village_looks_ok=village_looks_ok and offer.role not in ["knight","bishop"] and (offer.role!="woman" or offer.look.wardrobe_set=="peasant_woman")
 	check(town_burghers>=70 and town_burghers<=95 and village_looks_ok,"Hiring uses the same weighted urban/village wardrobes without offering resident bishops or visitor knights")
@@ -109,7 +109,7 @@ func run()->void:
 	prior_offer.erase("cognomen")
 	check(Roster.validate(prior_offer) and Roster.label(prior_offer)=="Sir "+prior_offer.name,"Legacy follower without title retains valid name and prefix")
 	check(names_ok and title_samples.size()>10,"All six role labels use unique historically eligible gender-matched names, seeded knight titles and proper prefixes")
-	check(sampled_male.size()>300 and sampled_female.size()>120 and elder_sexes.size()==2,"Recruitment samples both large name pools and both elderly hairstyles across 100 visit seeds")
+	check(sampled_male.size()>220 and sampled_female.size()>120 and elder_sexes.size()==2,"Recruitment samples both large name pools and both elderly hairstyles across 100 visit seeds")
 	check(samples and colors.size()>5,"100 offers sessions retain all role, fee and clothing constraints with varied dyes")
 	check(Roster.skills_of({"skills":["Bard"]})==["Music"],"Legacy Bard skill renders as Music")
 	var skill_variation:Dictionary={}
@@ -121,10 +121,10 @@ func run()->void:
 	check(Roster.make_offers(124)==Roster.make_offers(124) and Roster.make_offers(124)!=Roster.make_offers(125),"Independent seed determinism and varied recruitment")
 	var test_run=Store.new().new_run(1,42,{"name":"John","cognomen":"The Brave"})
 	check(test_run.followers.is_empty() and test_run.follower_serial==0,"New run begins with no paid followers")
-	for offer in Roster.make_offers(42): Roster.recruit(test_run,offer)
-	check(test_run.followers.size()==8 and Roster.recruit(test_run,Roster.make_offers(43)[0]).is_empty(),"Party capped at eight without excess recruits")
+	for offer in Roster.make_offers(42)+Roster.make_offers(43).slice(0,2): Roster.recruit(test_run,offer)
+	check(test_run.followers.size()==8 and Roster.recruit(test_run,Roster.make_offers(44)[0]).is_empty(),"Party capped at eight without excess recruits")
 	test_run.followers[0].hp=0.
-	var replaced:=Roster.recruit(test_run,Roster.make_offers(43)[0])
+	var replaced:=Roster.recruit(test_run,Roster.make_offers(44)[0])
 	check(not replaced.is_empty() and Roster.living(test_run.followers).size()==8 and test_run.followers.size()==8 and replaced.id=="follower-8","Defeated member can be replaced without exceeding capacity or reusing ID")
 	change_scene_to_file("res://game_flow.tscn")
 	await frames()
@@ -145,7 +145,7 @@ func run()->void:
 		if offer.role!="knight":continue
 		var actors:Array=demo.stage.inhabitants.actors.filter(func(actor):return actor.get("offer_id","")==offer.id)
 		matches=matches and actors.size()==1 and actors[0].look==offer.look and actors[0].name==offer.name and actors[0].cognomen==offer.cognomen
-	check(matches and demo.stage.inhabitants.actors.filter(func(actor):return actor.role=="knight").size()==3,"Three town hire knights are the actual wandering knights with identical names, equipment and crest")
+	check(matches and demo.stage.inhabitants.actors.filter(func(actor):return actor.role=="knight").size()==5 and demo.stage.inhabitants.actors.filter(func(actor):return actor.role=="knight" and actor.has("offer_id")).size()==1,"Exactly one of five wandering knights is hireable with identical name, equipment and crest")
 	demo.resume_stage()
 	demo._show_tavern()
 	check(town_offer_snapshot==demo.hire_offers,"Reopening Tavern within same town visit does not reroll knights")
@@ -153,7 +153,7 @@ func run()->void:
 	check(press(demo.dialog,"Hire followers"),"Actual Tavern Hire followers button opens recruitment")
 	await frames()
 	var initial:Array=demo.hire_offers.duplicate(true)
-	check(initial.size()==8 and demo.surface_service=="hire","All six roles including three knights visible in Tavern")
+	check(initial.size()==6 and demo.surface_service=="hire","All six roles including one knight visible in Tavern")
 	var preview=demo.dialog.find_child("HirePreview",true,false)
 	var one:Dictionary=initial[0]
 	var knight_button:=button_for(demo,one)
@@ -173,12 +173,12 @@ func run()->void:
 	check(shown==expected,"Knight panel shows only actual equipment including armor layers and both arms")
 	check(preview.get_global_rect().position.x>row_rect.end.x and root.get_visible_rect().encloses(preview.get_global_rect()),"Hover panel is immediately to the right and within the viewport")
 	await snap("knight-tavern-recruitment")
-	var woman_button:=button_for(demo,initial[3])
+	var woman_button:=button_for(demo,initial[1])
 	point(woman_button.get_global_rect().get_center())
 	await frames()
-	check(preview.visible and preview.displayed_id==initial[3].id and preview.portrait.texture!=null and preview.displayed_gear.is_empty() and preview.gear_root.get_child_count()==0,"Actual woman hover shows only portrait with no equipment descriptor")
+	check(preview.visible and preview.displayed_id==initial[1].id and preview.portrait.texture!=null and preview.displayed_gear.is_empty() and preview.gear_root.get_child_count()==0,"Actual woman hover shows only portrait with no equipment descriptor")
 	check(knight_button.get_global_rect()==row_rect,"Row geometry remains fixed when preview changes")
-	check(preview.skills_label.text=="Skills: "+", ".join(initial[3].skills) and preview.skills_label.get_combined_minimum_size().y<=preview.skills_label.size.y and preview.get_global_rect().grow(-8.).encloses(preview.skills_label.get_global_rect()),"Civilian preview lists actual skills with room for wrapping")
+	check(preview.skills_label.text=="Skills: "+", ".join(initial[1].skills) and preview.skills_label.get_combined_minimum_size().y<=preview.skills_label.size.y and preview.get_global_rect().grow(-8.).encloses(preview.skills_label.get_global_rect()),"Civilian preview lists actual skills with room for wrapping")
 	check(preview.size==preview.CIVIL_EXTENT and absf(preview.get_global_rect().get_center().y-woman_button.get_global_rect().get_center().y)<2.,"Civilian portrait is a compact row-centered window")
 	check(preview.get_global_rect().encloses(preview.portrait.get_global_rect()),"Civilian portrait keeps its full silhouette")
 	await snap("knight-tavern-woman")
@@ -221,7 +221,7 @@ func run()->void:
 	click(knight_button.get_global_rect().get_center())
 	await frames()
 	check(demo.run.followers.size()==1,"Actual row click hires the first available knight")
-	check(demo.stage.inhabitants.actors.filter(func(actor):return actor.get("offer_id","")==one.id).is_empty() and demo.stage.inhabitants.actors.filter(func(actor):return actor.role=="knight").size()==2,"Hired knight leaves town wandering population and joins party")
+	check(demo.stage.inhabitants.actors.filter(func(actor):return actor.get("offer_id","")==one.id).is_empty() and demo.stage.inhabitants.actors.filter(func(actor):return actor.role=="knight").size()==4 and demo.hire_offers.all(func(offer):return offer.role!="knight"),"Only hireable knight leaves population; four others stay and no more knights are offered")
 	var arms:=preload("res://heraldry.gd")
 	var fingerprint:int=hash(arms.design(one.look.crest).shield.get_data())
 	var restored:=one.duplicate(true)
@@ -230,7 +230,7 @@ func run()->void:
 	check(restored.look.crest==one.look.crest and hash(arms.design(restored.look.crest).shield.get_data())==fingerprint,"Recruited random crest reconstructs exactly after a fresh process")
 	check(demo.inventory.gold==before-int(one.price) and demo.run.followers.size()==1 and demo.run.followers[0].look==one.look,"One upfront payment and unchanged recruited appearance")
 	check(not demo._hire_offer(one.id) and demo.run.followers.size()==1,"Repeated click cannot hire the same offer or charge twice")
-	var woman:Dictionary=initial[3]
+	var woman:Dictionary=initial[1]
 	var saved_gold:int=demo.inventory.gold
 	demo.inventory.gold=0
 	check(not demo._hire_offer(woman.id) and demo.inventory.gold==0 and demo.run.followers.size()==1,"Insufficient gold cannot recruit")

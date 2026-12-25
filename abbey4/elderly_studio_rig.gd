@@ -279,7 +279,7 @@ func render(clip:String,frame:int,heading:int,_clock:float=0.,_aim:=Vector2.ZERO
 	var shoulder:=hip+Vector2.UP*9.+f*3.0
 	var neck:=shoulder+Vector2.UP*2.+f*2.7
 	var head:=neck+Vector2.UP*2.0+f*1.2
-	var cloth:=ramp(look.cloth)
+	var cloth:=ramp(NaturalCloth.finish(look.cloth) if look.garment=="coat" else look.cloth)
 	var under:=ramp(Color("675344"))
 	var skin:=ramp(SKIN[clampi(int(look.skin),0,2)])
 	var near:=1 if right.y>=0. else -1
@@ -428,7 +428,7 @@ func paint_sitting(fore:Vector2,right:Vector2,f:Vector2,r:Vector2)->void:
 	var neck:=shoulder+Vector2.UP*2.+f*2.7
 	var head:=neck+Vector2.UP*2.+f*1.2
 	var near:=1 if right.y>=0. else -1
-	var cloth:=ramp(look.cloth)
+	var cloth:=ramp(NaturalCloth.finish(look.cloth) if look.garment=="coat" else look.cloth)
 	var under:=ramp(Color("675344"))
 	var skin:=ramp(SKIN[clampi(int(look.skin),0,2)])
 	var center:=hip+f*4.5

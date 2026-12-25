@@ -90,6 +90,7 @@ var j: Dictionary={}
 var primary := ""
 var sweep_pigments: Image
 var apron_overlay:Dictionary={}
+var dress_pigment:=Color.WHITE
 
 func _init() -> void:
 	super()
@@ -172,7 +173,7 @@ func is_fine()->bool:
 func cloth_at(level:int)->Color:
 	if is_nun():
 		return GarmentArt.shade(GarmentArt.resolved_habit(str(look.garment).trim_prefix("nun_"),look.get("habit_color","brown")),level)
-	return tinted(look.cloth,level)
+	return tinted(dress_pigment,level)
 
 func segment(a:Vector2,b:Vector2,width:float,ramp:Array,far:bool,mat:Color,end_width:float=-1.)->void:
 	# Pixel-space capsule with broad cloth planes and a shaded, stepped edge;
@@ -457,7 +458,7 @@ func dress_arm(side:int,torso:Vector2,fore:Vector2,right:Vector2,resting:bool,fa
 	else:
 		# Fine dress sleeves use the same shaded wool as the bodice and skirt.
 		# The ordinary dress retains its fixed white linen sleeves.
-		var sleeve_ramp:Array=NaturalCloth.ramp(look.cloth,NaturalCloth.DRESS_RATES) if is_fine() else LINEN
+		var sleeve_ramp:Array=NaturalCloth.ramp(dress_pigment,NaturalCloth.DRESS_RATES) if is_fine() else LINEN
 		if not distal_only:segment(shoulder,elbow,1.55,sleeve_ramp,far,CLOTH_MAT)
 		segment(elbow,wrist,1.36,sleeve_ramp,far,CLOTH_MAT)
 		if is_fine():FineArt.cuff(pixels,relief,ANCHOR,elbow,wrist,far,false,1.35,true)
@@ -486,6 +487,7 @@ func palms(fore:Vector2)->void:
 	dot(p+Vector2(-1.,-.8),skin[2],SKIN_MAT)
 
 func dress(joints:Dictionary)->void:
+	dress_pigment=NaturalCloth.finish(look.cloth,is_fine())
 	j=joints
 	var fore:Vector2=j.fore
 	var right:Vector2=j.right
@@ -932,4 +934,4 @@ func paint_veil(torso:Vector2,neck:Vector2,fore:Vector2,right:Vector2,resting:bo
 			if lining:
 				dot(Vector2(cx+x,py),LINEN[3-int(x>0) if not rear else 2],VEIL_LINING_MAT)
 			else:
-				dot(Vector2(cx+x,py),GarmentArt.hood_shade(dye,tone),VEIL_MAT)
+				dot(Vector2(cx+x,py),GarmentArt.hood_shade(dye,tone,false),VEIL_MAT)

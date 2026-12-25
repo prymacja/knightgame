@@ -48,7 +48,7 @@ func run()->void:
 	await frames()
 	var offers:=Roster.make_offers(73)
 	Roster.recruit(demo.run,offers[0])
-	Roster.recruit(demo.run,offers[3])
+	Roster.recruit(demo.run,offers[1])
 	demo._open_surface("world")
 	await frames()
 	var world=demo.stage
