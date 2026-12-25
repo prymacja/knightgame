@@ -16,6 +16,12 @@ func frames(n:=3)->void:
 	await RenderingServer.frame_post_draw
 func freeze(stage)->void:
 	stage.set_process(false);stage.set_physics_process(false);stage.paused=false;stage.mouse_in_window=false
+	# World HUD cues are composited inside lit, *after* the actual
+	# illumination shader. Their independent real-frame aim fade would
+	# otherwise change a 36-pixel ring while only the scene is frozen.
+	# Disable the cue nodes, rather than masking pixels in comparisons.
+	stage.hud.set_process(false)
+	for cue:Node2D in [stage.hud.reticle,stage.hud.markers,stage.hud.loot_cues]:cue.hide()
 	stage.enemies.clear();stage.settings.global_light=0.;stage.settings.brightness=1.;stage.settings.distance=16.;stage.clock=2.3;stage.direction=Vector2.RIGHT
 	stage.zoom_distance=-1.;stage._set_distance(1.)
 func params(material:ShaderMaterial)->Dictionary:
@@ -45,22 +51,30 @@ func compare(stage,label:String,timing:=false)->void:
 	await frames()
 	var values:=params(stage.light);var all_equal:=true;var ref:Array=[]
 	var before:Array[float]=[];var after:Array[float]=[]
-	# Reverse order on second pair to reduce thermal/order bias. Exactly
-	# the same world draw buffers, textures, materials, lights and eye.
-	for old:bool in [true,false,false,true]:
+	# The first old-old control and the adjacent new-new control must
+	# both match, not only the last saved pair. Four timed swaps retain
+	# the previous old-new-new-old ordering and balanced timing samples.
+	var sequence:=[true,true,false,false,true]
+	for index in sequence.size():
+		var old:bool=sequence[index]
 		apply(stage.light,old_shader if old else new_shader,values)
 		var images:=await capture(stage)
 		if ref.is_empty():ref=images
-		for i in 3:all_equal=all_equal and images[i].get_data()==ref[i].get_data()
-		for i in 3:images[i].save_png(output.path_join(label+"-"+("old" if old else "new")+"-"+str(i)+".png"))
-		if timing:
+		var exact:Array[bool]=[]
+		for i in 3:
+			exact.append(images[i].get_data()==ref[i].get_data())
+			all_equal=all_equal and exact[i]
+			# Retain each permutation in full, even on failure.
+			images[i].save_png(output.path_join(label+"-"+str(index)+"-"+("old" if old else "new")+"-"+str(i)+".png"))
+		print("PERM ",label," ",index," old ",old," exact lit/pigment/material ",exact)
+		if timing and index>0:
 			var sample:=await measure(stage)
 			if old:before.append_array(sample)
 			else:after.append_array(sample)
 	if timing:
 		before.sort();after.sort()
 		print("PAIRED ",label," median ",before[12],"/",after[12]," p95 ",before[22],"/",after[22])
-	check(all_equal and values.size()>20,"Three actual native buffers byte-identical across old-new-new-old: "+label)
+	check(all_equal and values.size()>20,"Three actual native buffers byte-identical across old-old-new-new-old: "+label)
 	apply(stage.light,new_shader,values);await frames()
 func run()->void:
 	if DisplayServer.get_name()=="headless":quit(1);return

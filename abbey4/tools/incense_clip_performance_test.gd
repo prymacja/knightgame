@@ -11,11 +11,20 @@ func frames(n:=3)->void:
 	for i in n:await process_frame
 func freeze(stage)->void:
 	stage.set_process(false);stage.set_physics_process(false);stage.enemies.clear();stage.paused=false;stage.mouse_in_window=false
+	# The aim marker is independently animated inside the lit viewport,
+	# after smoke compositing. Freeze/hide only these HUD cues so every
+	# unmasked scene pixel remains part of the exact comparison.
+	stage.hud.set_process(false)
+	for cue:Node2D in [stage.hud.reticle,stage.hud.markers,stage.hud.loot_cues]:cue.hide()
 	stage.settings.global_light=.65;stage.settings.brightness=1.;stage.settings.distance=16.;stage.clock=2.;stage.direction=Vector2.DOWN
 func capture(stage,name:String)->Array:
 	stage._process(0.);await frames();await RenderingServer.frame_post_draw
 	var out:=[stage.lit.get_texture().get_image(),stage.world_buffer.get_texture().get_image(),stage.surface_buffer.get_texture().get_image()]
+	# Save all original buffers per permutation, never overwrite a failed
+	# intermediate capture. Keep the existing lit screenshot filename.
 	out[0].save_png(OS.get_temp_dir().path_join("kg-incense-clip-"+name+".png"))
+	out[1].save_png(OS.get_temp_dir().path_join("kg-incense-clip-"+name+"-pigment.png"))
+	out[2].save_png(OS.get_temp_dir().path_join("kg-incense-clip-"+name+"-material.png"))
 	return out
 func clip_pair(stage,caption:String)->void:
 	# Enumerate real tile coordinates around the entire physical floor.
@@ -66,19 +75,24 @@ func smoke_mesh_pair(stage,caption:String)->void:
 	fog.field.set_rectangle_probe(Callable());fog.sync_view();fog.field._build_mesh()
 	var old:Mesh=fog.field._mesh
 	var old_arrays:Array=old.surface_get_arrays(0) if old!=null else []
-	var image_before:Array=[]
-	if graphical:image_before=await capture(stage,caption+"-before")
+	var image_before:Array=[];var control_before:Array=[]
+	if graphical:
+		image_before=await capture(stage,caption+"-before")
+		control_before=await capture(stage,caption+"-before-control")
 	fog.field.set_rectangle_probe(stage.incense_rect_open);fog.sync_view();fog.field._build_mesh()
 	var new:Mesh=fog.field._mesh
 	var new_arrays:Array=new.surface_get_arrays(0) if new!=null else []
 	check(old!=null and new!=null and old_arrays==new_arrays and fog.field.snapshot()==snap,"Exact mesh arrays and persisted concentration: "+caption)
 	if graphical:
 		var image_after:Array=await capture(stage,caption+"-after")
+		var control_after:Array=await capture(stage,caption+"-after-control")
 		var identical:=true
-		for i in 3:identical=identical and image_before[i].get_data()==image_after[i].get_data()
+		for i in 3:
+			var reference:PackedByteArray=image_before[i].get_data()
+			identical=identical and control_before[i].get_data()==reference and image_after[i].get_data()==reference and control_after[i].get_data()==reference
 		fog.field.clear();fog.sync_view()
 		var clear:Array=await capture(stage,caption+"-clear")
-		check(identical and image_after[0].get_data()!=clear[0].get_data(),"Actual visible smoke lit/pigment/material images byte-identical: "+caption)
+		check(identical and image_after[0].get_data()!=clear[0].get_data(),"Actual visible smoke lit/pigment/material images byte-identical across old-old/new-new controls: "+caption)
 func run()->void:
 	graphical=DisplayServer.get_name()!="headless"
 	change_scene_to_file("res://game_flow.tscn");await frames()

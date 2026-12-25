@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T21:15:00+01:00 — Isolate animated aim cues in frozen scene audits
+
+Fixed the actual graphics verification fixtures: the stage was frozen but its HUD independently faded a 36-native-pixel aim ring composited after lighting. New-vs-new comparison reproduced the exact discrepancy with unchanged pigment/material and every subsequent old/new frame matching. Freeze and hide only the non-scene reticle/marker/loot cue layers before capturing both branches; compare every full scene pixel without masks or tolerances. Retain all permutations and require exact old-old and new-new controls in both tests. No production code, light, smoke or HUD behavior changes.
+
+Affected: abbey4/tools/{lighting_zero_lobes_audit,incense_clip_performance_test}.gd, documentation/{performance-gauntlet,update-log}.md.
+
 ## 2026-12-25T21:05:00+01:00 — Skip mathematically zero-energy specular lobes
 
 Avoid `shine()` normalization, Fresnel and exponential calculations only when the exact respective beam/flame/fixture/extra source weight is zero. Keep all nonzero equations and compositing unchanged. Six-scenario fresh-process and seven-scenario old/new/new/old actual comparisons match 39/39 complete native 1280×720 RGBA lit/pigment/material images, 35,942,400 pixels, zero channel differences. Complex roof and outdoor night medians 84.39→62.73 and 64.76→52.17 ms; some simpler cases are effectively unchanged, with alternating tail measurements reported in the performance guide. Actual manual audit 7/7, frozen 18/18, roof headless 675/675 and shadow binding 33/33. No light-caster list specialization, art or shader architecture change.
