@@ -1,0 +1,607 @@
+{
+  "units": "metres",
+  "front": "-Y",
+  "up": "+Z",
+  "pivot": "local origin centered in complete bounds, ground Z=0",
+  "models": [
+    {
+      "asset_collection": "Stone_Round_Wall_Tower",
+      "name": "Stone_Round_Wall_Tower",
+      "collection": "Stone_Round_Wall_Tower",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collection_instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "description": "A tapered round stone city-defense tower with recessed apertures, corbelled roof walk and radial battlements.",
+      "local_min_m": [
+        -2.674872,
+        -2.674872,
+        0.0
+      ],
+      "local_max_m": [
+        2.674872,
+        2.674872,
+        10.0
+      ],
+      "dimensions_m": [
+        5.349744,
+        5.349744,
+        10.0
+      ],
+      "objects": 15,
+      "vertices": 23002,
+      "faces": 13803,
+      "materials": [
+        "Stone \u2022 dark 1",
+        "Stone \u2022 dark 2",
+        "Stone \u2022 dress 1",
+        "Stone \u2022 dress 2",
+        "Stone \u2022 dress 3",
+        "Stone \u2022 glass 1",
+        "Stone \u2022 iron 1",
+        "Stone \u2022 mortar 1",
+        "Stone \u2022 stone 1",
+        "Stone \u2022 stone 2",
+        "Stone \u2022 stone 3",
+        "Stone \u2022 stone 4",
+        "Stone \u2022 stone 5",
+        "Stone \u2022 stone 6",
+        "Stone \u2022 stone 7",
+        "Stone \u2022 timber 1",
+        "Stone \u2022 timber 2",
+        "Stone \u2022 timber 3",
+        "Stone \u2022 timber 4",
+        "Stone \u2022 woodend 2"
+      ]
+    },
+    {
+      "asset_collection": "Stone_Square_Watch_Tower",
+      "name": "Stone_Square_Watch_Tower",
+      "collection": "Stone_Square_Watch_Tower",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collection_instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "description": "A tall square, quoined watch tower with staged masonry and open roof parapet.",
+      "local_min_m": [
+        -2.525,
+        -2.63,
+        0.0
+      ],
+      "local_max_m": [
+        2.525,
+        2.63,
+        11.77
+      ],
+      "dimensions_m": [
+        5.05,
+        5.26,
+        11.77
+      ],
+      "objects": 18,
+      "vertices": 14958,
+      "faces": 11189,
+      "materials": [
+        "Stone \u2022 dress 1",
+        "Stone \u2022 dress 2",
+        "Stone \u2022 dress 3",
+        "Stone \u2022 glass 1",
+        "Stone \u2022 iron 1",
+        "Stone \u2022 mortar 1",
+        "Stone \u2022 stone 1",
+        "Stone \u2022 stone 2",
+        "Stone \u2022 stone 3",
+        "Stone \u2022 stone 4",
+        "Stone \u2022 stone 5",
+        "Stone \u2022 stone 6",
+        "Stone \u2022 stone 7",
+        "Stone \u2022 timber 1",
+        "Stone \u2022 woodend 2"
+      ]
+    },
+    {
+      "asset_collection": "Stone_Curtain_Straight",
+      "name": "Stone_Curtain_Straight",
+      "collection": "Stone_Curtain_Straight",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collection_instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "description": "Nominal 8 m masonry curtain segment with asymmetric crenels and low inner parapet.",
+      "local_min_m": [
+        -4.0,
+        -0.7,
+        0.0
+      ],
+      "local_max_m": [
+        4.0,
+        0.7,
+        5.2525
+      ],
+      "dimensions_m": [
+        8.0,
+        1.4,
+        5.2525
+      ],
+      "objects": 9,
+      "vertices": 3464,
+      "faces": 2598,
+      "materials": [
+        "Stone \u2022 dress 1",
+        "Stone \u2022 dress 2",
+        "Stone \u2022 dress 3",
+        "Stone \u2022 mortar 1",
+        "Stone \u2022 stone 1",
+        "Stone \u2022 stone 2",
+        "Stone \u2022 stone 3",
+        "Stone \u2022 stone 4",
+        "Stone \u2022 stone 5",
+        "Stone \u2022 stone 6",
+        "Stone \u2022 stone 7"
+      ],
+      "join_centres_m": [
+        [
+          -4,
+          0,
+          0
+        ],
+        [
+          4,
+          0,
+          0
+        ]
+      ],
+      "walk_top_z_m": 4.13
+    },
+    {
+      "asset_collection": "Stone_Curtain_Short",
+      "name": "Stone_Curtain_Short",
+      "collection": "Stone_Curtain_Short",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collection_instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "description": "Exact 4 m matching curtain section for gate and tower joins.",
+      "local_min_m": [
+        -2.0,
+        -0.7,
+        0.0
+      ],
+      "local_max_m": [
+        2.0,
+        0.7,
+        5.2525
+      ],
+      "dimensions_m": [
+        4.0,
+        1.4,
+        5.2525
+      ],
+      "objects": 9,
+      "vertices": 1872,
+      "faces": 1404,
+      "materials": [
+        "Stone \u2022 dress 1",
+        "Stone \u2022 dress 2",
+        "Stone \u2022 dress 3",
+        "Stone \u2022 mortar 1",
+        "Stone \u2022 stone 1",
+        "Stone \u2022 stone 2",
+        "Stone \u2022 stone 3",
+        "Stone \u2022 stone 4",
+        "Stone \u2022 stone 5",
+        "Stone \u2022 stone 6",
+        "Stone \u2022 stone 7"
+      ],
+      "join_centres_m": [
+        [
+          -2,
+          0,
+          0
+        ],
+        [
+          2,
+          0,
+          0
+        ]
+      ],
+      "walk_top_z_m": 4.13
+    },
+    {
+      "asset_collection": "Stone_Curtain_Corner",
+      "name": "Stone_Curtain_Corner",
+      "collection": "Stone_Curtain_Corner",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collection_instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "description": "Right-angle connection with a solid corner pier and continuous wall walk.",
+      "local_min_m": [
+        -2.428596,
+        -2.428963,
+        0.0
+      ],
+      "local_max_m": [
+        2.428596,
+        2.428963,
+        5.2525
+      ],
+      "dimensions_m": [
+        4.857192,
+        4.857926,
+        5.2525
+      ],
+      "objects": 12,
+      "vertices": 5120,
+      "faces": 3840,
+      "materials": [
+        "Stone \u2022 dress 1",
+        "Stone \u2022 dress 2",
+        "Stone \u2022 dress 3",
+        "Stone \u2022 mortar 1",
+        "Stone \u2022 stone 1",
+        "Stone \u2022 stone 2",
+        "Stone \u2022 stone 3",
+        "Stone \u2022 stone 4",
+        "Stone \u2022 stone 5",
+        "Stone \u2022 stone 6",
+        "Stone \u2022 stone 7"
+      ],
+      "join_centres_m": [
+        [
+          -2.428596149682999,
+          -1.6760374307632446,
+          0
+        ],
+        [
+          1.6764038503170013,
+          2.428962569236756,
+          0
+        ]
+      ],
+      "walk_top_z_m": 4.13
+    },
+    {
+      "asset_collection": "Stone_Postern_Gate",
+      "name": "Stone_Postern_Gate",
+      "collection": "Stone_Postern_Gate",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collection_instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "description": "Compact roofed stone gatehouse with a genuinely open arched passage and swung gates.",
+      "local_min_m": [
+        -3.244,
+        -1.824341,
+        0.0
+      ],
+      "local_max_m": [
+        3.244,
+        1.824341,
+        7.325
+      ],
+      "dimensions_m": [
+        6.488,
+        3.648682,
+        7.325
+      ],
+      "objects": 19,
+      "vertices": 15436,
+      "faces": 11566,
+      "materials": [
+        "Stone \u2022 dress 1",
+        "Stone \u2022 dress 2",
+        "Stone \u2022 dress 3",
+        "Stone \u2022 glass 1",
+        "Stone \u2022 iron 1",
+        "Stone \u2022 iron 2",
+        "Stone \u2022 mortar 1",
+        "Stone \u2022 roof 1",
+        "Stone \u2022 roof 2",
+        "Stone \u2022 roof 3",
+        "Stone \u2022 roof 4",
+        "Stone \u2022 roof 5",
+        "Stone \u2022 stone 1",
+        "Stone \u2022 stone 2",
+        "Stone \u2022 stone 3",
+        "Stone \u2022 stone 4",
+        "Stone \u2022 stone 5",
+        "Stone \u2022 stone 6",
+        "Stone \u2022 stone 7",
+        "Stone \u2022 timber 1",
+        "Stone \u2022 timber 2",
+        "Stone \u2022 timber 3",
+        "Stone \u2022 timber 4"
+      ],
+      "clear_passage_m": [
+        1.8,
+        2.52
+      ]
+    },
+    {
+      "asset_collection": "Stone_Merchant_House",
+      "name": "Stone_Merchant_House",
+      "collection": "Stone_Merchant_House",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collection_instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "description": "Narrow stone shop-house, vaulted-undercroft vocabulary, shuttered counter and two upper pointed windows.",
+      "local_min_m": [
+        -2.946578,
+        -4.1275,
+        0.0
+      ],
+      "local_max_m": [
+        2.946578,
+        4.1275,
+        9.835
+      ],
+      "dimensions_m": [
+        5.893156,
+        8.255,
+        9.835
+      ],
+      "objects": 24,
+      "vertices": 23514,
+      "faces": 17565,
+      "materials": [
+        "Stone \u2022 brick 1",
+        "Stone \u2022 brick 2",
+        "Stone \u2022 brick 3",
+        "Stone \u2022 brick 4",
+        "Stone \u2022 brick 5",
+        "Stone \u2022 brick 6",
+        "Stone \u2022 dark 1",
+        "Stone \u2022 dress 1",
+        "Stone \u2022 dress 2",
+        "Stone \u2022 dress 3",
+        "Stone \u2022 glass 1",
+        "Stone \u2022 iron 1",
+        "Stone \u2022 iron 2",
+        "Stone \u2022 mortar 1",
+        "Stone \u2022 stone 1",
+        "Stone \u2022 stone 2",
+        "Stone \u2022 stone 3",
+        "Stone \u2022 stone 4",
+        "Stone \u2022 stone 5",
+        "Stone \u2022 stone 6",
+        "Stone \u2022 stone 7",
+        "Stone \u2022 tile 1",
+        "Stone \u2022 tile 2",
+        "Stone \u2022 tile 3",
+        "Stone \u2022 tile 4",
+        "Stone \u2022 tile 5",
+        "Stone \u2022 timber 1",
+        "Stone \u2022 timber 2",
+        "Stone \u2022 timber 3",
+        "Stone \u2022 timber 4",
+        "Stone \u2022 woodend 1",
+        "Stone \u2022 woodend 2"
+      ]
+    },
+    {
+      "asset_collection": "Stone_Granary_Storehouse",
+      "name": "Stone_Granary_Storehouse",
+      "collection": "Stone_Granary_Storehouse",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collection_instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "description": "Rubble warehouse inspired by medieval port granaries, with large doors, ventilation and a loading hoist.",
+      "local_min_m": [
+        -3.210098,
+        -5.1275,
+        0.0
+      ],
+      "local_max_m": [
+        3.210098,
+        5.1275,
+        7.375
+      ],
+      "dimensions_m": [
+        6.420196,
+        10.255,
+        7.375
+      ],
+      "objects": 22,
+      "vertices": 19004,
+      "faces": 14226,
+      "materials": [
+        "Stone \u2022 dress 1",
+        "Stone \u2022 dress 2",
+        "Stone \u2022 dress 3",
+        "Stone \u2022 glass 1",
+        "Stone \u2022 iron 1",
+        "Stone \u2022 iron 2",
+        "Stone \u2022 mortar 1",
+        "Stone \u2022 roof 1",
+        "Stone \u2022 roof 2",
+        "Stone \u2022 roof 3",
+        "Stone \u2022 roof 4",
+        "Stone \u2022 roof 5",
+        "Stone \u2022 stone 1",
+        "Stone \u2022 stone 2",
+        "Stone \u2022 stone 3",
+        "Stone \u2022 stone 4",
+        "Stone \u2022 stone 5",
+        "Stone \u2022 stone 6",
+        "Stone \u2022 stone 7",
+        "Stone \u2022 timber 1",
+        "Stone \u2022 woodend 1",
+        "Stone \u2022 woodend 2"
+      ]
+    },
+    {
+      "asset_collection": "Stone_Romanesque_Church",
+      "name": "Stone_Romanesque_Church",
+      "collection": "Stone_Romanesque_Church",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collection_instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "description": "Older rounded-arched church with nave, square pyramid-roofed belfry and semicircular chancel apse.",
+      "local_min_m": [
+        -3.8,
+        -7.91,
+        0.0
+      ],
+      "local_max_m": [
+        3.8,
+        7.91,
+        10.54
+      ],
+      "dimensions_m": [
+        7.6,
+        15.82,
+        10.54
+      ],
+      "objects": 33,
+      "vertices": 47428,
+      "faces": 34756,
+      "materials": [
+        "Stone \u2022 cross 1",
+        "Stone \u2022 dark 1",
+        "Stone \u2022 dress 1",
+        "Stone \u2022 dress 2",
+        "Stone \u2022 dress 3",
+        "Stone \u2022 glass 1",
+        "Stone \u2022 iron 1",
+        "Stone \u2022 mortar 1",
+        "Stone \u2022 roof 1",
+        "Stone \u2022 roof 2",
+        "Stone \u2022 roof 3",
+        "Stone \u2022 roof 4",
+        "Stone \u2022 roof 5",
+        "Stone \u2022 stone 1",
+        "Stone \u2022 stone 2",
+        "Stone \u2022 stone 3",
+        "Stone \u2022 stone 4",
+        "Stone \u2022 stone 5",
+        "Stone \u2022 stone 6",
+        "Stone \u2022 stone 7",
+        "Stone \u2022 timber 1",
+        "Stone \u2022 timber 2",
+        "Stone \u2022 timber 3",
+        "Stone \u2022 timber 4",
+        "Stone \u2022 woodend 2"
+      ]
+    },
+    {
+      "asset_collection": "Stone_Bell_Tower",
+      "name": "Stone_Bell_Tower",
+      "collection": "Stone_Bell_Tower",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collection_instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "description": "Freestanding high civic belfry with an open bell stage and steep slate hip roof.",
+      "local_min_m": [
+        -2.185777,
+        -2.185777,
+        0.0
+      ],
+      "local_max_m": [
+        2.185777,
+        2.185777,
+        12.15
+      ],
+      "dimensions_m": [
+        4.371554,
+        4.371554,
+        12.15
+      ],
+      "objects": 22,
+      "vertices": 14836,
+      "faces": 11090,
+      "materials": [
+        "Stone \u2022 bell 1",
+        "Stone \u2022 bell 2",
+        "Stone \u2022 cross 1",
+        "Stone \u2022 dress 1",
+        "Stone \u2022 dress 2",
+        "Stone \u2022 dress 3",
+        "Stone \u2022 glass 1",
+        "Stone \u2022 iron 1",
+        "Stone \u2022 iron 2",
+        "Stone \u2022 mortar 1",
+        "Stone \u2022 roof 1",
+        "Stone \u2022 roof 2",
+        "Stone \u2022 roof 3",
+        "Stone \u2022 roof 4",
+        "Stone \u2022 roof 5",
+        "Stone \u2022 stone 1",
+        "Stone \u2022 stone 2",
+        "Stone \u2022 stone 3",
+        "Stone \u2022 stone 4",
+        "Stone \u2022 stone 5",
+        "Stone \u2022 stone 6",
+        "Stone \u2022 stone 7",
+        "Stone \u2022 timber 1",
+        "Stone \u2022 timber 2",
+        "Stone \u2022 woodend 1",
+        "Stone \u2022 woodend 2"
+      ]
+    }
+  ]
+}
