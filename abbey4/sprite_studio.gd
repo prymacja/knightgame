@@ -2,6 +2,7 @@ extends PanelContainer
 
 const MenuTheme=preload("res://menu_theme.gd")
 const LayerDropdown=preload("res://studio_layer_dropdown.gd")
+const PreviewAppearance=preload("res://studio_appearance.gd")
 
 signal closed
 signal test_requested
@@ -163,9 +164,6 @@ func choice(parent: Control,words: String,key: String,values: Array,names: Array
 	option_values[key]=values
 	if key in ["hair","beard"]:_register_human_head_controls(model,[select])
 	select.item_selected.connect(func(i):
-		if key in ["right_arm","left_arm"] and model.get("lantern_mounted")==true and values[i] in Gear.HAND_LIGHTS:
-			select.select(values.find(model.look[key]))
-			return
 		if key=="hair":
 			model.look.hair=bool(values[i]) if typeof(values[i])==TYPE_BOOL else true
 			model.look.very_long_hair=typeof(values[i])==TYPE_STRING and str(values[i])=="very_long"
@@ -173,7 +171,7 @@ func choice(parent: Control,words: String,key: String,values: Array,names: Array
 		_update_layer_preview(key,values[i])
 		if key in ["right_arm","left_arm"] and values[i]!="":
 			var other := "left_arm" if key=="right_arm" else "right_arm"
-			if not Gear.legal_hands(model.look.right_arm,model.look.left_arm,model.get("lantern_mounted")==true):
+			if not Gear.legal_hands(model.look.right_arm,model.look.left_arm,false):
 				model.look[other]=""
 				options[other].select(0)
 		if key in ["right_arm","left_arm"] and is_instance_valid(motion_picker):_refresh_motions()
@@ -290,12 +288,17 @@ func color_row(parent: Control,words: String,key: String,swatches: Array,target:
 	if target_model==model:male_dye_pickers[key]=picker
 	if key in ["hair_color","beard_color"]:_register_human_head_controls(target_model,box.get_children())
 
+func strip_preview_accessories()->void:
+	PreviewAppearance.strip_model(model)
+
 func active_preview_model() -> RefCounted:
 	if is_enemy_sheet():return enemy_model
 	if body_type=="horse":return horse_model
 	if body_type=="leper":return leper_model
 	if body_type=="elderly": return elderly_model
-	return female_model if body_type=="female" else model
+	if body_type=="female":return female_model
+	strip_preview_accessories()
+	return model
 
 
 func _female_choice(parent:Control,words:String,key:String,values:Array,names:Array,target:Variant=null)->void:
@@ -436,7 +439,7 @@ func _refresh_angel_appearance()->void:
 
 func _set_body_type(value:String)->void:
 	if not EnemyRig.species(value) in entity_values:value="male"
-	if _wardrobe_type(body_type):wardrobe_looks[body_type]=model.look.duplicate(true)
+	if _wardrobe_type(body_type):wardrobe_looks[body_type]=PreviewAppearance.copy_look(model.look)
 	elif is_enemy_sheet():
 		enemy_looks[body_type]=enemy_model.look.duplicate(true)
 		_remember_enemy_palette()
@@ -455,9 +458,10 @@ func _set_body_type(value:String)->void:
 			if body_type=="skeleton":
 				picked.merge({"skeleton":true,"hair":false,"beard":false,"head":"","hood":"","coif_layer":"","tunic":false,"chest":"","right_arm":"","left_arm":""},true)
 			wardrobe_looks[body_type]=picked
-		model.look=wardrobe_looks[body_type].duplicate(true)
+		model.look=PreviewAppearance.copy_look(wardrobe_looks[body_type])
 		wardrobe_entity=body_type
 	if male:
+		strip_preview_accessories()
 		model.look.get_or_add("decorative_hat_color",Gear.DEFAULT_DECORATIVE_HAT_COLOR)
 		model.look.cynocephalus=body_type=="cynocephalus"
 		model.look.skeleton=body_type=="skeleton"
@@ -513,11 +517,13 @@ func _refresh_leper_controls()->void:
 # textures are freed. This never updates the original inventory or slot.
 func detached_setup()->Dictionary:
 	if is_enemy_sheet():_remember_enemy_palette()
+	strip_preview_accessories()
+	for id in wardrobe_looks:PreviewAppearance.strip_look(wardrobe_looks[id])
 	return {"body_type":body_type,"model_look":model.look.duplicate(true),
-		"lantern_mounted":model.lantern_mounted,"lantern_lit":model.lantern_lit,
+		"lantern_lit":model.lantern_lit,
 		"wardrobe_entity":wardrobe_entity,"wardrobe_looks":wardrobe_looks.duplicate(true),
-		"female_look":female_model.look.duplicate(true),"elderly_look":elderly_model.look.duplicate(true),
-		"horse_look":horse_model.look.duplicate(true),"leper_look":leper_look.duplicate(true),
+		"female_look":PreviewAppearance.copy_look(female_model.look),"elderly_look":PreviewAppearance.copy_look(elderly_model.look),
+		"horse_look":PreviewAppearance.copy_look(horse_model.look),"leper_look":leper_look.duplicate(true),
 		"enemy_look":enemy_model.look.duplicate(true),"enemy_looks":enemy_looks.duplicate(true),
 		"selected_variants":selected_variants.duplicate(true),"enemy_palette_selections":enemy_palette_selections.duplicate(true),
 		"clip":clip,"heading":heading,"clock":clock,"flame_clock":flame_clock,"playing":playing,"turning":turning,"rotation_time":rotation_time}
@@ -528,16 +534,17 @@ func restore_detached_setup(setup:Dictionary)->void:
 	# Applied before entering the tree so every actual control is built
 	# from the restored value, including secondary layer dye chips.
 	body_type=setup.body_type
-	model.look=setup.model_look.duplicate(true)
+	model.look=PreviewAppearance.copy_look(setup.model_look)
 	model.look.get_or_add("decorative_hat_color",Gear.DEFAULT_DECORATIVE_HAT_COLOR)
-	model.lantern_mounted=setup.lantern_mounted
+	model.lantern_mounted=false
 	model.lantern_lit=setup.lantern_lit
 	wardrobe_entity=setup.wardrobe_entity
 	wardrobe_looks=setup.wardrobe_looks.duplicate(true)
-	female_model.look=setup.female_look.duplicate(true)
+	for id in wardrobe_looks:PreviewAppearance.strip_look(wardrobe_looks[id])
+	female_model.look=PreviewAppearance.copy_look(setup.female_look)
 	female_model.look.get_or_add("decorative_hat_color",Gear.DEFAULT_DECORATIVE_HAT_COLOR)
-	elderly_model.look.merge(setup.elderly_look.duplicate(true),true)
-	horse_model.look.merge(setup.horse_look.duplicate(true),true)
+	elderly_model.look.merge(PreviewAppearance.copy_look(setup.elderly_look),true)
+	horse_model.look.merge(PreviewAppearance.copy_look(setup.horse_look),true)
 	leper_look=setup.leper_look.duplicate(true)
 	enemy_model.look=setup.enemy_look.duplicate(true)
 	enemy_looks=setup.enemy_looks.duplicate(true)
@@ -850,13 +857,6 @@ func _ready() -> void:
 	label(male_clothes,"IV    /    Hands",20,GOLD)
 	choice(male_clothes,"Right","right_arm",Gear.HANDS)
 	choice(male_clothes,"Left","left_arm",Gear.HANDS)
-	# A mounted light is managed in Equipment, not duplicated by Studio.
-	# Property lookup remains tolerant of standalone/older preview rigs.
-	if model.get("lantern_mounted")==true:
-		for hand in ["right_arm","left_arm"]:
-			for id in Gear.HAND_LIGHTS:
-				var index:=Gear.HANDS.find(id)
-				if index>=0: options[hand].set_item_disabled(index,true)
 
 	_set_body_type(body_type)
 	if not reopened_setup.is_empty():
@@ -890,6 +890,8 @@ func _preview_mouse_input(event:InputEvent)->void:
 var censer_preview:=preload("res://censer_smoke.gd").new()
 
 func _process(dt: float) -> void:
+	# A restored or programmatically seeded preview cannot draw accessories.
+	if _wardrobe_type(body_type):strip_preview_accessories()
 	if playing: flame_clock+=dt
 	var count: int=CenserSwingArt.FRAMES if clip in CenserSwingArt.CLIPS else AngelArt.CLIPS[clip] if body_type=="angel" and AngelArt.CLIPS.has(clip) else CynIdle.IDLE_CLIPS[clip] if body_type=="cynocephalus" and CynIdle.IDLE_CLIPS.has(clip) else LuteArt.CLIPS[clip] if LuteArt.CLIPS.has(clip) else Devotion.CLIPS[clip] if Devotion.CLIPS.has(clip) else 14 if body_type=="skeleton" and clip=="Reanimate" else enemy_model.motions()[clip] if is_enemy_sheet() else HorseRig.MOTIONS[clip] if body_type=="horse" else LeperRig.MOTIONS[clip] if body_type=="leper" else ElderlyRig.MOTIONS[clip] if body_type=="elderly" else FemaleRig.MOTIONS[clip] if body_type=="female" else (8 if clip in Rig.THROW_CLIPS else Rig.REST_CLIPS[clip] if clip in Rig.REST_CLIPS else Rig.CLIPS[clip])
 	if body_type=="skeleton" and clip=="Reanimate" and playing:clock=fposmod(clock+dt*10.,count)

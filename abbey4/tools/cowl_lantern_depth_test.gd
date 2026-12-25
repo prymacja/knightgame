@@ -164,13 +164,11 @@ func run()->void:
 		head.select_layer("hood","hood_up")
 		body.select_layer("chest","chestplate")
 		studio.model.look.hood_color=Color("4e617b")
-		studio.model.lantern_mounted=true
-		studio.model.lantern_lit=true
 		for heading in [1,2,5,6,7]:
 			studio.heading=heading
 			studio.direction.select(heading)
 			studio._process(0.)
-			check(studio.model.mounted_wick.is_finite() and studio.model.look.hood=="hood_up" and studio.model.look.chest=="chestplate","Live Studio actual cowl and lantern rendered")
+			check(not studio.model.mounted_wick.is_finite() and not studio.model.lantern_mounted and studio.model.look.hood=="hood_up" and studio.model.look.chest=="chestplate","Live Studio cowl and plate without accessory lantern")
 			await snap("studio-"+str(heading))
 		studio.queue_free()
 		await frames()

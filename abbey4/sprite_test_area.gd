@@ -89,11 +89,11 @@ func configure_preview(source,body_type:String,settings:Dictionary)->void:
 	civilian=female or elderly or horse_preview or leper
 	attack_bindings_down.clear()
 	preview_model=source.get_script().new()
-	preview_model.look=source.look.duplicate(true)
+	preview_model.look=preload("res://studio_appearance.gd").copy_look(source.look)
 	if angel_preview:preview_model.look.wing_open=false
 	if enemy_preview:preview_model.motions()
 	if not civilian and not enemy_preview:
-		preview_model.lantern_mounted=source.lantern_mounted
+		preview_model.lantern_mounted=false
 		preview_model.lantern_lit=source.lantern_lit
 		preview_model.set_sword_tattering(float(source.sword_tatter_percent)/100.)
 		for item in [preview_model.look.right_arm,preview_model.look.left_arm]:

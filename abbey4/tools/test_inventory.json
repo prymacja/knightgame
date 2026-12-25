@@ -1,6 +1,11 @@
 {
   "graphical": [
     {
+      "script": "studio_accessories_test.gd", "gpu_only": false,
+      "reason": "Actual Studio/Test remove jewelry and mounted lamps only; held lanterns and integral clothing retain native art; live save unchanged.",
+      "args": [], "expected": ["Studio accessory audit:", "0 failures"], "timeout_seconds": 180
+    },
+    {
       "script": "killer_hare_art_test.gd", "gpu_only": false,
       "reason": "All 368 native white-hare pigment/material/palette/hit-mask cells, physical voxel/attack frames, actual Studio and Test, live contact rendering.",
       "args": [], "expected": ["Killer hare art audit:", "0 failures"], "timeout_seconds": 180

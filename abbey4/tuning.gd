@@ -1020,9 +1020,12 @@ func open_studio() -> void:
 	if not studio_setup.is_empty():
 		editor.restore_detached_setup(studio_setup)
 	elif source!=null:
-		editor.model.equip(source.body.duplicate(true),source.accessories.duplicate())
-		editor.model.lantern_lit=source.is_lit("lantern")
+		editor.model.equip(source.body.duplicate(true))
+		# Keep a genuinely held lamp’s own switch, but never inherit a
+		# backpack-mounted lamp or block a new handheld light choice.
+		editor.model.lantern_lit=source.is_lit("lantern") if "lantern" in source.body.values() else true
 		editor.model.look.merge(source.appearance.duplicate(true),true)
+		editor.strip_preview_accessories()
 	if is_instance_valid(studio_input_stage):
 		studio_input_flags=Vector2i(int(studio_input_stage.is_processing_input()),int(studio_input_stage.is_processing_unhandled_input()))
 		studio_input_stage.set_process_input(false)

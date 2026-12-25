@@ -2,6 +2,14 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T20:18:28+01:00 — Accessory-free Sprite Studio and Test
+
+Seed the isolated Studio only from body and hand gear, never from accessory slots. Clear gem/cross-pendant projection and mounted lamp at detached look, renderer and legacy snapshot boundaries; the independently copied Test rig never inherits them. Remove the mounted-lamp restriction on handheld lights in Studio, retaining the actual held lamp’s own switch if already equipped. The cassock’s intrinsic cross and all ordinary clothing/armor/hand art remain unchanged. Live gear, jewelry, mounted light, fuel, save bytes and return path are untouched.
+
+Focused actual Studio/Test isolation 22/22 headless, 26/26 Compatibility including visible Studio, Test, carried lantern and cassock. Exact pigment/material matching across all eight Idle/Walk/AtEase directions with independently authored accessory-free outfit, preserved original live accessory pixels and save bytes, and old snapshot sanitization. Adjacent regressions passed Studio save 29/29, Studio setup 20/20, Cowl/lantern directional depth 5,217/5,217 headless and 13/13 actual rendered cowl/lantern views, jewelry 1,832/1,832 and gem pendant 2,843/2,843 headless.
+
+Affected: abbey4/{studio_appearance,sprite_studio,sprite_test_area,tuning}.gd, abbey4/tools/{studio_accessories_test,cowl_lantern_depth_test}.gd, abbey4/tools/test_inventory.json, documentation/{game-flow,clothing,update-log}.md.
+
 ## 2026-12-25T20:02:04+01:00 — Named settlement residents, actual hire candidates and gold shop text
 
 All local inhabitants now have historically sourced given names from the exact recruitment pool and role labels, sharing one naming helper. Independent resident-name RNG preserves existing appearance and travel random streams. Every Town/Village offer claims its matching existing actor slot (including the woman's appropriate peasant/burgher wardrobe group); body, appearance, crest, name and cognomen match the menu. Successful recruitment removes the corresponding actual NPC, while failed saves leave them in place. Village D remains twenty named nonhireable lepers. Hover resolves the currently displayed opaque native texels through a compact cached BitMap and the virtual pointer's scrolled coordinates; the small charcoal nameplate under the feet hides on cursor departure/menus. All nine merchants and the village/legacy Provisioner/Armorer counter use the shared antique gold text tint; stock and prices are unchanged.
