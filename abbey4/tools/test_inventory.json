@@ -479,7 +479,7 @@
     },
     {
       "script": "passive_wildlife_test.gd", "gpu_only": false,
-      "reason": "Exact native hare, doe and stag atlas, physical shadows, passive live behavior and playable Studio/Test captures.",
+      "reason": "Exact native wildlife atlases, physical shadows, flee-first behavior and defensive stag charge; actual Studio/Test captures.",
       "args": [], "expected": ["Passive wildlife audit", "0 failures"], "timeout_seconds": 300
     },
     {

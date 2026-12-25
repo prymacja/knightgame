@@ -2,6 +2,14 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T13:29:09+01:00 — Deer gallop and defensive stag charge
+
+Reused the horse bake’s proven transverse gallop hoof timing and planar leg IK with deer-specific body, stifle and hock dimensions; calibrated stance sweep against actual travel, preserved every accepted deer Idle pixel and voxel, and drove ordinary running phase from swept distance instead of sliding on blocked geometry. The Stag adds a head-lowering, direction-locked Charge with 18 native frames in all eight headings, matching hit masks and physical shadow poses. Close or wounded Stags can rush and then cool down/flee; hare and doe remain fully passive. Contact respects ordinary body separation, shield, armor, stun and invulnerability, and cannot retarget a sidestep. Studio/Test exposes Charge while keeping nonattackable wildlife’s Idle/Run contract. New shadow frame registrations extend only the old final Stag range; 1,030 unrelated model frames remain byte-identical.
+
+Verification: final wildlife audit 48/48 headless and 60/60 actual Compatibility (game, Studio and Test screenshots); adjacent enemy spawner 97/97, shadow binding 33/33, equipment previews 146/146 and bestiary integration 404/404. Independent art/code review identified healthy charge distance and body separation corrections; both are tested and included.
+
+Affected paths: abbey4/{abbey,painting,enemy_kind,enemy_studio_rig,enemy_spawn_cell,sprite_test_area}.gd, abbey4/art/{doe_turn*,stag_turn*,enemy_shadow_voxels.res}, abbey4/tools/{append_bestiary_shadows,bake_bestiary_previews,bake_passive_wildlife_masks,enemy_shadow_binding_test,enemy_spawner_test,equipment_preview_test,passive_wildlife_test}.gd and test_inventory.json, asset_sources/passive_wildlife, documentation/enemies.md.
+
 ## 2026-12-25T13:30:48+01:00 — Independent horse lighting, settlement parking and overland-only time
 
 - `abbey4/travel_view.gd`, `expedition/expedition.gd`, `settlement_population.gd`, `horse_drive.gd`: Q dismount/remount in towns and villages, safe projected near-flank placement and alternate headings with real resident/scenery/horse clearance, locally persistent parked horse and three-second standing delay, grazing and ground shadow. Remapped Shift and legacy owned-horse saves retain their established behavior. Normal time in Town, Village, dungeon and outdoor encounters; only actual World Map displacement advances the calendar tenfold.

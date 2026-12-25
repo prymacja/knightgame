@@ -12,6 +12,7 @@
   {
     "id": "stag",
     "tiles": "stag-shadow.bin",
-    "bounds": "stag-shadow.json"
+    "bounds": "stag-shadow.json",
+    "extend_last": true
   }
 ]

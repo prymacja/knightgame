@@ -7,7 +7,7 @@ func _initialize()->void:
 	var count:=0
 	var args:=OS.get_cmdline_user_args()
 	var ids: Array = ["boar"] if "--boar-only" in args else Kind.NEW_IDS
-	if "--passive-only" in args:ids=Kind.PASSIVE_IDS
+	if "--passive-only" in args:ids=Kind.WILDLIFE_IDS
 	if "--rats-only" in args:ids=Kind.NEW_IDS.filter(func(id):return Kind.family(id)=="giant_rat")
 	for id:String in ids:
 		if not Kind.atlas_available(id):

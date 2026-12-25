@@ -43,8 +43,13 @@ func _initialize()->void:
 		if models.has(id):
 			first=int(models[id].first)
 			if models[id].bounds.size()!=bounds.size():
-				push_error("Replacement frame count mismatch: "+id)
-				quit(1);return
+				# An explicit tail-only growth preserves every existing model's
+				# absolute index while adding newly authored actions.
+				var existing:int=models[id].bounds.size()
+				if not bool(entry.get("extend_last",false)) or first+existing!=frame_count or bounds.size()<existing:
+					push_error("Replacement frame count mismatch: "+id)
+					quit(1);return
+				frame_count=first+bounds.size()
 		else:frame_count+=bounds.size()
 		var metadata:Dictionary={"first":first,"bounds":bounds}
 		if payload is Dictionary:

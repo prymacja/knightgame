@@ -6,7 +6,7 @@ extends RefCounted
 const PROFILES := {
 	"hare":{"label":"Hare","radius":5.,"hp":.7,"speed":132.,"stride":9.2,"gold":0,"gore":.28,"damage":0.,"passive":true},
 	"doe":{"label":"Doe","radius":15.,"hp":3.5,"speed":146.,"stride":8.4,"gold":0,"gore":.90,"damage":0.,"passive":true},
-	"stag":{"label":"Stag","radius":17.,"hp":4.3,"speed":143.,"stride":8.4,"gold":0,"gore":1.10,"damage":0.,"passive":true},
+	"stag":{"label":"Stag","radius":17.,"hp":4.3,"speed":143.,"stride":8.4,"gold":0,"gore":1.10,"damage":18.,"wind":.70,"recover":.48,"cooldown":2.20,"alignment":.82,"contact":56.,"trigger":82.,"wounded_trigger":106.,"attack_step":185.,"contact_phase":12./18.,"charge_start":.235},
 	"skeleton":{"label":"Skeleton Warrior","radius":11.,"hp":3.25,"speed":55.,"stride":4.1,"alignment":.66,"wind":.62,"recover":.55,"cooldown":1.25,"trigger":58.,"contact":48.,"attack_step":75.,"contact_phase":.5,"damage":16.,"gold":5,"guard":.52,"reanimate":1.4},
 	"bandit":{"label":"Bandit","radius":11.,"hp":100.,"speed":72.,"damage":12.,"gold":3},
 	"drake":{"label":"Drake","radius":20.,"hp":8.,"speed":56.,"stride":3.1,"alignment":.72,"wind":.62,"recover":.64,"cooldown":1.46,"trigger":82.,"contact":70.,"attack_step":96.,"contact_phase":.552,"damage":26.,"gold":13},
@@ -27,7 +27,8 @@ const PROFILES := {
 	"bat_swarm":{"label":"Swarm of Bats","radius":12.,"hp":2.3,"speed":94.,"stride":9.,"alignment":.0,"wind":.48,"recover":.36,"cooldown":.48,"trigger":34.,"contact":32.,"attack_step":0.,"contact_phase":.5,"damage":3.,"gold":0,"gore":.42},
 }
 
-const PASSIVE_IDS:=["hare","doe","stag"]
+const WILDLIFE_IDS:=["hare","doe","stag"]
+const PASSIVE_IDS:=["hare","doe"]
 const LEGACY_IDS:=["penitent","cantor","dragon","drake","small_demon","skeleton","bandit"]
 const NEW_IDS:=["wolf","wolf_brown","wolf_black","wolf_white","dog","dog_brown","dog_black","dog_white","dog_blond","giant_snake","king_cobra","two_legged_snake","winged_snake","bear","boar","giant_rat","giant_rat_grey","giant_rat_black","giant_rat_white","bat_swarm","giant_toad","bee_swarm"]
 const VARIANTS:={
@@ -54,12 +55,14 @@ static func new_creature(id:String)->bool:return id in NEW_IDS
 
 static func passive(id:String)->bool:return id in PASSIVE_IDS
 
+static func wildlife(id:String)->bool:return id in WILDLIFE_IDS
+
 static func loose_swarm(id:String)->bool:return id in ["bat_swarm","bee_swarm"]
 
 # Mythical winged and two-legged serpents, dragons and demons are not
 # classified as wildlife. Giant natural animals and loose real swarms are.
 static func natural_animal(id:String)->bool:
-	return passive(id) or family(id) in ["wolf","dog","giant_snake","king_cobra","bear","boar","giant_rat","giant_toad","bat_swarm","bee_swarm"]
+	return wildlife(id) or family(id) in ["wolf","dog","giant_snake","king_cobra","bear","boar","giant_rat","giant_toad","bat_swarm","bee_swarm"]
 
 static func canid(id:String)->bool:
 	return family(id) in ["wolf","dog"]
@@ -120,7 +123,7 @@ static func atlas_available(id:String)->bool:
 
 static func spawn_ids()->Array:
 	var ids:=LEGACY_IDS.duplicate()
-	for id:String in NEW_IDS+PASSIVE_IDS:
+	for id:String in NEW_IDS+WILDLIFE_IDS:
 		if atlas_available(id):ids.append(id)
 	return ids
 
@@ -130,5 +133,5 @@ static func clearance(id:String)->float:
 		"small_demon": return 15.
 		"bandit": return 18.
 		"dragon": return 26.
-	if new_creature(id) or passive(id):return float(profile(id).radius)+8.
+	if new_creature(id) or wildlife(id):return float(profile(id).radius)+8.
 	return 18.

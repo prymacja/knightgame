@@ -2094,7 +2094,7 @@ func claim_tactical_plan()->bool:
 	return true
 
 func _devil(d: Devil, dt: float) -> void:
-	if not EnemyKind.passive(d.creature):EnemyTactics.update_wounded(d,self)
+	if not EnemyKind.wildlife(d.creature):EnemyTactics.update_wounded(d,self)
 	d.canid_pose=""
 	d.tactic_rethink=maxf(0.,d.tactic_rethink-dt)
 	var pace:=1.
@@ -2111,7 +2111,8 @@ func _devil(d: Devil, dt: float) -> void:
 	d.hurt = maxf(d.hurt-dt,0)
 	if d.hp <= 0:
 		return
-	if EnemyKind.passive(d.creature):
+	if EnemyKind.wildlife(d.creature):
+		if d.creature=="stag" and _stag_charge(d,dt,pace):return
 		_passive_wildlife(d,dt)
 		return
 	# Commit to the chosen living combat ally through wind/lunge/chant;
@@ -2343,8 +2344,65 @@ func _devil(d: Devil, dt: float) -> void:
 	_separate_enemy_body(d)
 	_enemy_bleed_move(d,before)
 
-# Passive manual-spawn creatures flee from the player, never target
-# followers or commit a strike. A blocked escape turns along terrain.
+# Untamed deer and hare flee from distant players; only a closely
+# threatened stag can interrupt escape with a defensive horn charge.
+# The stag lowers its head before driving in a committed direction. No
+# nav steering during the rush; an evasive player can sidestep it. All
+# terrain, guard, armor and damage handling is the ordinary arena path.
+func _stag_charge(d:Devil,dt:float,pace:float)->bool:
+	var profile:=EnemyKind.profile("stag")
+	if d.mode=="stagger":
+		_advance_enemy_walk(d,dt,Vector2.ZERO)
+		_separate_enemy_body(d)
+		if d.timer<=0.:d.mode="idle"
+		return true
+	if d.mode=="recover":
+		_advance_enemy_walk(d,dt,Vector2.ZERO)
+		_separate_enemy_body(d)
+		if d.timer<=0.:d.mode="idle"
+		return true
+	if d.mode=="wind":
+		var elapsed:float=float(profile.wind)-d.timer
+		if elapsed>=float(profile.charge_start):
+			# Stop the center before the player body. Horns reach farther
+			# than the hoof collision; the exact shared guard ray can stop
+			# the charge earlier. Never push through the opposing actor.
+			var toward:Vector2=player-d.pos
+			var projected:float=toward.dot(d.strike)
+			var across:float=absf(toward.cross(d.strike))
+			var step:float=float(profile.attack_step)*pace
+			if across<d.radius+11. and projected>=0.:
+				step=minf(step,maxf(0.,projected-d.radius-11.)/maxf(dt,.00001))
+			_advance_enemy_walk(d,dt,d.strike*step)
+			_separate_enemy_body(d)
+			var gap:Vector2=player-d.pos
+			var guard_range:=_contact_distance(-gap.normalized(),d.radius)
+			var in_reach:bool=gap.length()<=maxf(float(profile.contact),guard_range+5.)
+			if in_reach and absf(gap.cross(d.strike))<=29. and d.strike.dot(gap.normalized())>float(profile.alignment) and _clear_path(d.pos,player):
+				d.mode="recover";d.timer=profile.recover;d.cooldown=profile.cooldown
+				_receive_enemy_target(d)
+				return true
+		else:
+			_advance_enemy_walk(d,dt,Vector2.ZERO)
+			_separate_enemy_body(d)
+		if d.timer<=0.:
+			d.mode="recover";d.timer=profile.recover;d.cooldown=profile.cooldown
+		return true
+	if d.hit_stun>0.:
+		d.mode="idle"
+		_advance_enemy_walk(d,dt,Vector2.ZERO)
+		_separate_enemy_body(d)
+		return true
+	if d.mode not in ["idle","walk"] or d.cooldown>0.:return false
+	var gap:Vector2=player-d.pos
+	var threat_range:float=profile.wounded_trigger if d.hp<d.max_hp-.05 else profile.trigger
+	if gap.length()>threat_range or not _clear_path(d.pos,player):return false
+	d.ally_target=null
+	d.mode="wind";d.timer=profile.wind
+	d.strike=gap.normalized() if gap.length_squared()>.01 else Vector2.RIGHT
+	d.tactic_facing=d.strike
+	return true
+
 func _passive_wildlife(d:Devil,dt:float)->void:
 	var gap:float=d.pos.distance_to(player)
 	var flee:=gap<160. or d.mode=="walk" and gap<235.
@@ -2365,9 +2423,16 @@ func _passive_wildlife(d:Devil,dt:float)->void:
 			break
 	d.mode="walk"
 	d.tactic_facing=steer
-	d.stride+=dt*float(profile.stride)*float(settings.enemy_speed)
-	var drive:=EnemyKind.hare_drive(d.stride*1.5/TAU) if d.creature=="hare" else 1.
-	_advance_enemy_walk(d,dt,steer*speed*drive)
+	if d.creature=="hare":
+		d.stride+=dt*float(profile.stride)*float(settings.enemy_speed)
+		_advance_enemy_walk(d,dt,steer*speed*EnemyKind.hare_drive(d.stride*1.5/TAU))
+	else:
+		# Like the mount, advance normal gallop phase from resolved
+		# forward travel, never from a blocked theoretical velocity.
+		var before:=_advance_enemy_walk(d,dt,steer*speed)
+		var travel:=clampf((d.pos-before).dot(steer),0.,speed*dt)
+		d.stride+=travel/float(profile.speed)*float(profile.stride)
+		if travel<.001:d.mode="idle"
 
 func _advance_enemy_walk(d:Devil,dt:float,walk:Vector2)->Vector2:
 	var separate := Vector2.ZERO

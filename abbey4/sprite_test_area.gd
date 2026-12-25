@@ -419,7 +419,7 @@ func _add_action_buttons()->void:
 	var names:Array=[]
 	if enemy_preview:
 		var motions:Dictionary=preview_model.motions()
-		for action in ["Bow","Play","StalkLeft","StalkRight","Leap","Recoil","Fall","Reanimate","Step"]:
+		for action in ["Bow","Play","StalkLeft","StalkRight","Leap","Charge","Recoil","Fall","Reanimate","Step"]:
 			if motions.has(action):names.append(action)
 		if motions.has("Guard"):names.append("Guard")
 		if motions.has("Fall"):names.append("Idle")
@@ -523,21 +523,27 @@ func _clamp_enemy_position(at:Vector2)->Vector2:
 	return at.clamp(minimum,maximum)
 
 func advance_enemy(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->void:
-	if enemy_preview and Kind.passive(preview_model.look.entity):
-		# Passive wildlife never responds to a combat action; movement
+	if enemy_preview and Kind.wildlife(preview_model.look.entity) and enemy_action.is_empty() and not (holding_attack and preview_model.look.entity=="stag"):
+		# Wildlife locomotion never responds to a combat action; movement
 		# uses its only authored locomotion, and turns into the tangent.
 		guard_held=false
+		elapsed+=dt
 		is_walking=motion.length_squared()>.01
 		if is_walking:
 			facing=motion.normalized()
 			if pose_clip!="Run":enemy_move_clock=0.
-			enemy_move_clock+=dt
 			pose_clip="Run"
 			var count:int=preview_model.motions().Run
-			var cycle:float=enemy_move_clock*preview_model.fps("Run")/float(count)
-			pose_frame=posmod(floori(cycle*count),count)
-			var drive:=Kind.hare_drive(cycle) if preview_model.look.entity=="hare" else 1.
-			player=_clamp_enemy_position(player+motion*preview_model.speed()*dt*drive)
+			if preview_model.look.entity=="hare":
+				enemy_move_clock+=dt
+				var cycle:float=enemy_move_clock*preview_model.fps("Run")/float(count)
+				player=_clamp_enemy_position(player+motion*preview_model.speed()*dt*Kind.hare_drive(cycle))
+			else:
+				var before:=player
+				player=_clamp_enemy_position(player+motion*preview_model.speed()*dt)
+				enemy_move_clock+=maxf(0.,(player-before).dot(facing))/preview_model.speed()
+				if player==before:pose_clip="Idle"
+			pose_frame=posmod(floori(enemy_move_clock*preview_model.fps("Run")),count) if pose_clip=="Run" else 0
 		else:
 			if aim_valid:facing=_aim()
 			pose_clip="Idle"
@@ -575,6 +581,13 @@ func advance_enemy(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->void
 			var id:String=preview_model.look.entity
 			# Native bestiary poses use the same physical wind/contact/
 			# recovery split as the real AI rather than uniform playback.
+			if id=="stag" and pose_clip=="Charge":
+				var profile:=Kind.profile(id)
+				var wind:float=profile.wind
+				var contact:float=profile.contact_phase
+				phase=clampf(enemy_action_elapsed/wind*contact,0.,contact) if enemy_action_elapsed<wind else Kind.strike_recovery_phase(profile,enemy_action_elapsed-wind)
+				pose_frame=mini(int(motions[pose_clip])-1,floori(phase*float(motions[pose_clip])))
+				if enemy_action_elapsed>=float(profile.charge_start) and enemy_action_elapsed<wind:step=float(profile.attack_step)
 			if Kind.new_creature(id) and pose_clip=="Strike":
 				var profile:=Kind.profile(id)
 				var wind:float=profile.wind

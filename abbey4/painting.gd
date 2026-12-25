@@ -1982,7 +1982,11 @@ func _creature_sheet(id:String)->Dictionary:
 	return creature_sheets[id]
 
 func creature_pose(d)->Dictionary:
-	if game.EnemyKind.passive(d.creature):
+	if game.EnemyKind.wildlife(d.creature):
+		if d.creature=="stag" and d.mode in ["wind","recover"]:
+			var charge:Dictionary=game.EnemyKind.profile("stag")
+			var phase:float=clampf((1.-d.timer/float(charge.wind))*float(charge.contact_phase),0.,.999999) if d.mode=="wind" else clampf(lerpf(float(charge.contact_phase),1.,1.-d.timer/float(charge.recover)),0.,.999999)
+			return {"clip":"Charge","phase":phase,"facing":d.strike}
 		var facing:Vector2=d.tactic_facing if d.tactic_facing.length_squared()>.01 else Vector2(d.facing,0.)
 		var running:bool=d.mode=="walk"
 		return {"clip":"Run" if running else "Idle","phase":fposmod(d.stride*1.5/TAU if running else game.clock/1.6+d.stride,1.),"facing":facing}
@@ -2085,7 +2089,7 @@ func _draw_toad_tongue(pixel:Dictionary,d)->void:
 		RenderingServer.canvas_item_add_rect(outdoor_shadow_layer.get_canvas_item(),Rect2(cast,Vector2.ONE*2.),Color.WHITE)
 
 func _draw_creature(d)->void:
-	if game.EnemyKind.passive(d.creature) and d.hp<=0.:return
+	if game.EnemyKind.wildlife(d.creature) and d.hp<=0.:return
 	if Skeletons.modular(d):
 		_draw_modular_skeleton(d)
 		return

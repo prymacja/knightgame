@@ -137,7 +137,7 @@ func run()->void:
 	tuning.enemy_spawner_button.pressed.emit()
 	await settle()
 	check(tuning.enemy_spawner_page.is_visible_in_tree() and not tuning.tabs.visible and not tuning.settings_actions.visible,"Enemy spawner opens dedicated catalog without settings footer")
-	check(tuning.enemy_spawn_cells.keys()==preload("res://enemy_kind.gd").LEGACY_IDS+preload("res://enemy_kind.gd").NEW_IDS+preload("res://enemy_kind.gd").PASSIVE_IDS,"All existing and new bestiary thumbnails retained")
+	check(tuning.enemy_spawn_cells.keys()==preload("res://enemy_kind.gd").LEGACY_IDS+preload("res://enemy_kind.gd").NEW_IDS+preload("res://enemy_kind.gd").WILDLIFE_IDS,"All existing and new bestiary thumbnails retained")
 	if DisplayServer.get_name()!="headless":
 		root.get_texture().get_image().save_png(out.path_join("enemy-spawner-standalone.png"))
 	tuning.escape()

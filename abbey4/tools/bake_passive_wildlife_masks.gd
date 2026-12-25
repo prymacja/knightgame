@@ -3,7 +3,7 @@ extends SceneTree
 const Kind=preload("res://enemy_kind.gd")
 func _initialize()->void:
 	var failed:=false
-	for kind:String in Kind.PASSIVE_IDS:
+	for kind:String in Kind.WILDLIFE_IDS:
 		var stem:="res://art/%s_turn"%kind
 		var art:Texture2D=load(stem+".png")
 		if art==null:

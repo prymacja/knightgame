@@ -1,15 +1,21 @@
 """Original model-derived European hare and red deer native wildlife.
 Run blender -b --python asset_sources/passive_wildlife/bake.py.
 """
-import math, pathlib, sys, json, numpy as np
+import math, pathlib, sys, json, importlib.util, numpy as np
 from math import sin, cos, pi
 ROOT=pathlib.Path(__file__).resolve().parents[2]
 SRC=ROOT/'asset_sources'/'passive_wildlife'
 sys.path.insert(0,str(ROOT/'asset_sources'/'woodland_beasts'))
 import bake as native
+# Reuse the authored equine four-beat hoof trajectory and fixed-length
+# two-bone IK, not the horse mesh or pixels. The hind joint retains the
+# cervid haunch/stifle/hock geometry and proportions.
+_horse_spec=importlib.util.spec_from_file_location('horse_kinematics',ROOT/'asset_sources'/'horse'/'bake.py')
+horse=importlib.util.module_from_spec(_horse_spec)
+_horse_spec.loader.exec_module(horse)
 V=native.V
 CLIPS={'Idle':6,'Run':12}
-native.CLIPS=CLIPS
+def clips(kind):return {**CLIPS,**({"Charge":18} if kind=="stag" else {})}
 native.SRC=SRC
 native.MATS={
  'fur':(121,94,65),'side':(127,101,70),'rump':(115,91,67),'chest':(106,83,59),
@@ -19,9 +25,18 @@ native.MATS={
 }
 def rig(kind,clip,i):
     hare=kind=='hare'; stag=kind=='stag'; running=clip=='Run'
-    t=i/CLIPS[clip]; a=t*2*pi
+    charging=clip=='Charge'
+    t=i/clips(kind)[clip]; a=t*2*pi
+    # Brief planted warning, then a four-beat gallop cycle beneath a
+    # head-down rack, followed by a planted brake and head recovery.
+    attack_run=charging and 4<=i<=12
+    if charging:
+        t=((i-4)/8.)%1. if attack_run else 0.
+        a=t*2*pi
+    gait=running or attack_run
     b=.22*sin(a)
     if running:b=(1.1 if hare else .7)*sin(a-0.8)+(1.9 if hare else 1.2)
+    if not hare and gait:b=.35+.55*sin(a+1.1)+1.2*max(0.,cos(a+.52))**8
     if hare and running:b=[0,.2,.4,1.9,3.8,4.2,3.6,2.4,1.0,.2,0.,0.][i]
     parts={}
     def E(name,center,scale,mat,lat=7,n=12):
@@ -71,7 +86,8 @@ def rig(kind,clip,i):
                 E(key+' foot',foot+V((0,.66 if fore else .95,0)),(.63,1.0 if fore else 1.8,.60),'side',6,10)
     else:
         size=1.10 if stag else 1.
-        def D(x,y,z):return P(x*size,y*size,z*size)
+        pitch=.055*sin(a+1.) if gait else 0.
+        def D(x,y,z):return P(x*size,y*size,(z+pitch*y)*size)
         def DE(name,x,y,z,scale,mat,lat=8,n=14):
             E(name,D(x,y,z),tuple(c*size for c in scale),mat,lat,n)
         DE('Body',0,-1.,18.5,(4.15,10.6,5.05),'fur',10,20)
@@ -80,9 +96,9 @@ def rig(kind,clip,i):
         DE('Belly',0,-2.,15.4,(3.4,6.1,1.8),'belly')
         DE('Pale rump patch',0,-12.1,18.1,(2.75,1.65,2.95),'tail')
         DE('Short tail',0,-13.6,19.5,(1.0,1.5,1.22),'rump')
-        nod=.35*sin(a+(1.2 if running else 0))
+        nod=-.85*sin(a+.7) if gait else .35*sin(a)
         neck_base=D(0,7.5,21)
-        head=D(0,12.7+nod,28.5+nod*.5)
+        head=D(0,12.7+nod+(1.0 if gait else 0.),28.5+nod*.55-(.6 if gait else 0.))
         T('Neck',neck_base,head+V((0,-.9,-1.4)),(3.75 if stag else 3.1)*size,(2.45 if stag else 2.05)*size,'mane' if stag else 'side',12)
         E('Throat',D(0,10.5,23.2), (1.95*size,2.8*size,3.5*size),'chest')
         E('Head',head,(2.25*size,3.2*size,2.6*size),'side',8,16)
@@ -104,19 +120,55 @@ def rig(kind,clip,i):
                 for k,root_idx,off in [(0,1,(s*.75,3.4,3.5)),(1,2,(s*2.10,1.7,3.65)),(2,3,(s*2.35,-.3,3.2))]:
                     q=main[root_idx];end=q+V(off)
                     S('Antler tine '+str(s)+' '+str(k),[q,q+(end-q)*.56,end],[.80,.65,.26],'tusk',8)
+        if charging:
+            # Neck/head/ear/antler geometry is reoriented together around
+            # the shoulder, not flattened into a sprite rotation. The
+            # tip of the rack now points forward and down the charge ray.
+            dip=[0,.18,.48,.83,1.,1.,1.,1.,1.,1.,1.,1.,1.,.90,.64,.34,.12,0.][i]
+            theta=-math.radians(103)*dip
+            c,ss=cos(theta),sin(theta)
+            transform=np.array([[1.,0.,0.],[0.,c,-ss],[0.,ss,c]])
+            for name in tuple(parts):
+                if name.startswith(('Neck','Throat','Head','Long muzzle','Nose','Lower lip','Eye','Ear','Antler')):
+                    v,f,m=parts[name]
+                    parts[name]=((v-neck_base)@transform.T+neck_base,f,m)
         for s in (-1,1):
             for fore in (False,True):
                 key=('fore' if fore else 'hind')+str(s)
                 x=s*(2.45 if fore else 2.65)*size;y=(6.8 if fore else -8.5)*size
-                hip=V((x,y,19.1*size+b))
-                angle=a+(0 if fore else pi*.95)+s*.47
-                reach=6.*sin(angle)*size if running else 0.
-                lift=max(0.,(-cos(angle)-.1)*5.1)*size if running else 0.
-                foot=V((x,y+reach,(.74+lift)*size))
-                # True ungulate leg silhouette: large hind haunch and
-                # forward stifle/backward hock, narrower fore cannon.
-                k=hip*.47+foot*.53+V((0,-1.05 if fore else 3.2,1.0 if not fore else .4))*size
-                hock=k*.33+foot*.67+V((0,.55 if fore else -2.35,.35))*size
+                hip=V((x,y,19.1*size+b+pitch*y))
+                if gait:
+                    delay=(.36 if s==-1 else .50) if fore else (0. if s==-1 else .14)
+                    reach,lift,_=horse.stride(t,delay,True,fore)
+                    # Cervids have a shorter torso but equivalent long
+                    # slender distal limbs. Reuse the four-beat timing;
+                    # tune length/reach to this model's actual joints.
+                    # Match the ordinary run's planted hoof sweep to
+                    # actual travel distance over its stance fraction.
+                    # A full ±reach excursion is four world units per
+                    # native model unit (two texels, two world units each).
+                    # Charge uses its faster actual drive cycle instead.
+                    speed=185. if attack_run else 143. if stag else 146.
+                    period=(.70*8/12.) if attack_run else 2*pi/(8.4*1.5)
+                    span=.33 if fore else .35
+                    reach*=speed*period*span/4./(6.9 if fore else 7.6)
+                    lift*=.88*size
+                    foot=V((x,y+reach,.74*size+lift))
+                    if fore:
+                        k,foot=horse.ik(hip,foot,10.05*size,10.15*size,1)
+                        # Short fetlock between narrow fore cannon and hoof.
+                        hock=foot*.88+k*.12
+                    else:
+                        k=hip+V((0,3.8*size+reach*.28,-6.8*size))
+                        hock,foot=horse.ik(k,foot,6.6*size,8.5*size,-1)
+                    if lift==0.:assert abs(foot[2]-.74*size)<.08,(kind,clip,i,key,foot)
+                else:
+                    # Preserve the accepted Idle silhouette. During the
+                    # planted charge windup and brake, the feet remain
+                    # anchored while the neck lowers physically.
+                    foot=V((x,y,.74*size))
+                    k=hip*.47+foot*.53+V((0,-1.05 if fore else 3.2,1.0 if not fore else .4))*size
+                    hock=k*.33+foot*.67+V((0,.55 if fore else -2.35,.35))*size
                 thickness=1.35 if fore else 2.0
                 E(key+' joint',hip,(thickness*size,thickness*1.45*size,thickness*1.9*size),'fur',7,12)
                 T(key+' thigh',hip,k,thickness*size,.91*size,'fur')
@@ -131,10 +183,19 @@ def bake(kind):
     S=56 if kind=="hare" else 96 if kind=="stag" else 80
     AX,AY=S//2,40 if kind=="hare" else 72 if kind=="stag" else 57
     native.S,native.AX,native.AY=S,AX,AY
-    poses=[(clip,i,rig(kind,clip,i)) for clip,n in CLIPS.items() for i in range(n)]
+    motion=clips(kind);native.CLIPS=motion
+    poses=[(clip,i,rig(kind,clip,i)) for clip,n in motion.items() for i in range(n)]
     native.make_blend(poses,kind)
     cols=16;rows=math.ceil(len(poses)*8/cols)
     atlas=np.zeros((rows*S,cols*S,4),np.uint8);spec=atlas.copy();palette=atlas.copy()
+    # The approved rest geometry is unchanged. Preserve existing rest
+    # pigment/finish/palette exactly where cross-platform roundoff occurs.
+    old_idle={}
+    for suffix in ('','_spec','_palette'):
+        path=native.ART/f"{kind}_turn{suffix}.png"
+        if kind!='hare' and path.exists():old_idle[suffix]=native.authored_png(path)[:3*S].copy()
+    old_shadow=SRC/f"{kind}-shadow.bin"
+    old_idle_tiles=old_shadow.read_bytes()[:6*48*48*4] if kind!='hare' and old_shadow.exists() else None
     cells=[]; anchors=[]; bounds=[];tiles=[];bboxes=[];images=[]
     for clip,frame,parts in poses:
         tile,bb=native.voxel(native.geo(parts));tiles.append(tile.tobytes());bboxes.append(bb)
@@ -146,12 +207,17 @@ def bake(kind):
             assert min(xx.min(),yy.min())>0 and max(xx.max(),yy.max())<S-1,(kind,bounds[-1])
             assert np.array_equal(c[:,:,3],m[:,:,3])
             images.append(c)
-    for suffix,data in [("",atlas),("_spec",spec),("_palette",palette)]:native.png(native.ART/f"{kind}_turn{suffix}.png",data)
-    meta='[gd_resource type="Resource" format=3]\n\n[resource]\nmetadata/clips = {"Idle": Vector2i(0, 6), "Run": Vector2i(6, 12)}\nmetadata/cells = Array[Rect2i](['+', '.join(cells)+'])\nmetadata/anchors = PackedVector2Array('+', '.join(anchors)+')\nmetadata/directions = 8\n'
+    for suffix,data in [("",atlas),("_spec",spec),("_palette",palette)]:
+        if suffix in old_idle:data[:3*S]=old_idle[suffix]
+        native.png(native.ART/f"{kind}_turn{suffix}.png",data)
+    if old_idle_tiles is not None:
+        for i in range(6):tiles[i]=old_idle_tiles[i*48*48*4:(i+1)*48*48*4]
+    for j in range(48):images[j]=atlas[j//cols*S:(j//cols+1)*S,j%cols*S:(j%cols+1)*S]
+    meta='[gd_resource type="Resource" format=3]\n\n[resource]\nmetadata/clips = {"Idle": Vector2i(0, 6), "Run": Vector2i(6, 12)'+(', "Charge": Vector2i(18, 18)' if kind=="stag" else '')+'}\nmetadata/cells = Array[Rect2i](['+', '.join(cells)+'])\nmetadata/anchors = PackedVector2Array('+', '.join(anchors)+')\nmetadata/directions = 8\n'
     (native.ART/f"{kind}_turn.tres").write_text(meta)
     (SRC/f"{kind}-shadow.bin").write_bytes(b"".join(tiles))
     (SRC/f"{kind}-shadow.json").write_text(json.dumps({"grid":48,"cell":4,"zmin":-16,"bounds":bboxes},indent=2))
-    (SRC/f"{kind}-audit.json").write_text(json.dumps({"cells":len(cells),"pivot":[AX,AY],"clips":CLIPS,"bounds":bounds},indent=2))
+    (SRC/f"{kind}-audit.json").write_text(json.dumps({"cells":len(cells),"pivot":[AX,AY],"clips":motion,"bounds":bounds},indent=2))
     bg=np.array([65,60,47],np.uint8)
     preview=np.zeros((len(poses)*S,8*S,3),np.uint8);preview[:]=bg
     for j,c in enumerate(images):x=j%8*S;y=j//8*S;mask=c[:,:,3]!=0;preview[y:y+S,x:x+S][mask]=c[:,:,:3][mask]
@@ -159,6 +225,6 @@ def bake(kind):
     print(kind,len(cells),"registered cells",bounds[:8],flush=True)
 
 if __name__=="__main__":
-    for kind in ("hare","doe","stag"):
+    for kind in (("doe","stag") if "--deer-only" in sys.argv else ("hare","doe","stag")):
         bake(kind)
-    (SRC/"shadow-manifest.json").write_text(json.dumps([{"id":k,"tiles":f"{k}-shadow.bin","bounds":f"{k}-shadow.json"} for k in ("hare","doe","stag")],indent=2))
+    (SRC/"shadow-manifest.json").write_text(json.dumps([{"id":k,"tiles":f"{k}-shadow.bin","bounds":f"{k}-shadow.json",**({"extend_last":True} if k=="stag" else {})} for k in ("hare","doe","stag")],indent=2))

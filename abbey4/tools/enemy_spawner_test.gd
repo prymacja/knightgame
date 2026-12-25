@@ -2,7 +2,7 @@ extends SceneTree
 
 # Real click-through menu test, running either headlessly or on GL compatibility.
 const Kind=preload("res://enemy_kind.gd")
-const NAMES=Kind.LEGACY_IDS+Kind.NEW_IDS+Kind.PASSIVE_IDS
+const NAMES=Kind.LEGACY_IDS+Kind.NEW_IDS+Kind.WILDLIFE_IDS
 var checks:=0
 var failures:=0
 var screenshot:=OS.get_cmdline_user_args().find("--screenshot")
