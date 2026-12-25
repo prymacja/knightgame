@@ -39,6 +39,10 @@ const HorseDrive=preload("res://horse_drive.gd")
 const HorseArt=preload("res://horse_art.gd")
 const PARCHMENT := Color("ded3bb")
 const STARTER := {"name": "John", "cognomen": "The Brave"}
+# Temporary testing escape hatch; disable this to restore immediate
+# permanent death and the original Codex/slot behavior.
+const TEMPORARY_REVIVE_ENABLED:=true
+const STAMINA_RESTED_HOURS:=14.
 
 var store := Store.new()
 var inventory := Inventory.new()
@@ -75,6 +79,10 @@ var hire_offers:Array[Dictionary]=[]
 var show_readouts := false
 var error_label: Label
 var suspended := false
+var death_choice_active:=false
+var death_finalized:=false
+var death_revive_button:Button
+var death_exit_button:Button
 # Arm the standalone left Ctrl tap on press and act on release. Other
 # keyboard commands while it is held cancel the interaction.
 var interaction_ctrl_stage: Node
@@ -315,6 +323,8 @@ func _identity(profile: Dictionary) -> String:
 	return ("%s %s" % [profile.get("name", ""), profile.get("cognomen", "")]).strip_edges()
 
 func _clear_stage() -> void:
+	death_choice_active=false
+	death_finalized=false
 	_cancel_dialog_rest()
 	camp_after_exit=Callable()
 	if is_instance_valid(surface_camp):
@@ -811,6 +821,9 @@ func _enter_floor(index: int, arrival := "entry") -> void:
 	add_child(dungeon)
 	_update_floor_status()
 	_update_hud()
+	if dungeon.hp<=0:
+		_finish_death()
+		return
 	checkpoint()
 	_prefetch_floor()
 
@@ -914,6 +927,9 @@ func _enter_wilderness(encounter:Dictionary,arrival:String,prepared:Node=null)->
 	add_child(combat)
 	_update_floor_status()
 	_update_hud()
+	if combat.hp<=0:
+		_finish_death()
+		return
 	checkpoint()
 
 func _leave_wilderness()->void:
@@ -1221,7 +1237,7 @@ func _update_floor_status() -> void:
 			stage.floor_state.discovered_exit = true
 	var awake_hours: float = (run.minutes - run.last_rest) / 60.
 	# Hunger is recorded but deliberately has no gameplay consequence yet.
-	stage.stamina_cap = 100. if stage.god_mode() else maxf(52., 100. - maxf(0., awake_hours - 14.) * 2.)
+	stage.stamina_cap = 100. if stage.god_mode() else maxf(52., 100. - maxf(0., awake_hours - STAMINA_RESTED_HOURS) * 2.)
 	stage.stamina = minf(stage.stamina, stage.stamina_cap)
 
 func _nearby(loot_only:=false) -> Array:
@@ -1927,8 +1943,8 @@ func _process(delta: float) -> void:
 		return
 	_prefetch_floor()
 	if loading_floor: return
-	if _in_floor() and stage.hp <= 0 and run.hp > 0:
-		_finish_death()
+	if _in_floor() and stage.hp<=0:
+		if not death_choice_active or not is_instance_valid(dialog):_finish_death()
 		return
 	if suspended or is_instance_valid(dialog):
 		# Do not bank any last-tick movement through a menu or camp pause.
@@ -2123,7 +2139,7 @@ func _show_survey() -> void:
 	_button("Back", resume_stage)
 
 func checkpoint() -> bool:
-	if run.is_empty():
+	if run.is_empty() or death_finalized:
 		return true
 	if _in_floor():
 		_update_floor_status()
@@ -2138,8 +2154,12 @@ func checkpoint() -> bool:
 			if stage.mode=="village":mount.village_id=run.get("village_id","")
 			run.settlement_mount=mount
 	else:run.erase("settlement_mount")
-	if run.hp <= 0:
-		return _record_death()
+	if run.hp<=0:
+		if not TEMPORARY_REVIVE_ENABLED:return _record_death()
+		# Save the actual zero-HP location, inventory and floor graph
+		# without recording an outcome before the player chooses.
+		run.death_pending=true
+	else:run.erase("death_pending")
 	run.inventory = Store.export_inventory(inventory)
 	var result := store.save_run(run,true)
 	save_elapsed = 0.
@@ -2149,19 +2169,68 @@ func checkpoint() -> bool:
 
 func _record_death() -> bool:
 	var result := store.record_death(run)
+	# If Codex committed but deleting the stale slot failed, that outcome
+	# is already authoritative. Retrying deletion is safe; revival is not.
+	death_finalized=result==OK or store.codex().any(func(entry:Dictionary):return entry.id==run.id)
 	if result != OK:
 		_message("Could not save the Codex outcome (%s)." % error_string(result))
 	return result == OK
 
+func _confirm_death()->void:
+	if run.is_empty() or run.hp>0:return
+	if _record_death():
+		_show_slots()
+	else:
+		if is_instance_valid(death_revive_button):death_revive_button.disabled=death_finalized
+		if is_instance_valid(death_exit_button):death_exit_button.text="Retry Saving Outcome"
+
 func _finish_death() -> void:
+	if not _in_floor() or stage.hp>0:return
+	if death_choice_active and is_instance_valid(dialog):return
+	death_choice_active=true
 	pause_stage()
+	stage.hp=0
+	stage.phase=stage.Phase.DEAD
 	stage.snapshot()
 	_panel("Game Over")
 	_label("%s fell in the wilderness." % _identity(run.profile) if _in_encounter() else "%s reached Floor %d." % [_identity(run.profile), run.max_depth])
-	if _record_death():
-		_button("Return to Expeditions", _show_slots)
+	if TEMPORARY_REVIVE_ENABLED:
+		death_revive_button=_button("Revive",_revive_player)
+		death_revive_button.disabled=death_finalized
+		death_exit_button=_button("Return to Expeditions",_confirm_death)
+		checkpoint()
+	elif _record_death():
+		_button("Return to Expeditions",_show_slots)
 	else:
-		_button("Retry Saving Outcome", _finish_death)
+		death_exit_button=_button("Retry Saving Outcome",_confirm_death)
+
+func _revive_player()->void:
+	if not TEMPORARY_REVIVE_ENABLED or death_finalized or not death_choice_active or not _in_floor() or stage.hp>0 or run.hp>0:return
+	var previous:Dictionary={"stamina":stage.stamina,"cap":stage.stamina_cap,"last_rest":run.last_rest,"burn":_rest_burn_state()}
+	stage.hp=100
+	stage.stamina=100.
+	stage.stamina_cap=100.
+	# Full stamina requires the ordinary cap to remain full after the
+	# next checkpoint. Reduce only excess wake fatigue, never advance time.
+	run.last_rest=maxf(float(run.last_rest),float(run.minutes)-STAMINA_RESTED_HOURS*60.)
+	BurnStatus.clear(stage)
+	PoisonStatus.clear(stage)
+	if not checkpoint():
+		stage.hp=0
+		stage.stamina=previous.stamina
+		stage.stamina_cap=previous.cap
+		run.last_rest=previous.last_rest
+		run.death_pending=true
+		_restore_rest_burn(previous.burn)
+		stage.snapshot()
+		return
+	# Only after the full-health transaction is durable can play resume.
+	# Preserve live enemies/projectiles, loot, equipment, position and time.
+	stage.revive_after_death()
+	death_choice_active=false
+	status=""
+	_update_hud()
+	resume_stage()
 
 func _close_map_editor() -> void:
 	map_editor.queue_free()

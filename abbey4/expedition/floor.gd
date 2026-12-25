@@ -131,7 +131,7 @@ func configure(host, floor_index: int, layout: Dictionary, state: Dictionary, ar
 	shield_lock = host.run.shield_lock
 	repair_wait = host.run.repair_wait
 	exploration = true
-	phase = Phase.FIGHT
+	phase = Phase.DEAD if hp<=0 else Phase.FIGHT
 
 # Host calls this after configuring the floor and before it joins the tree.
 func configure_followers(records:Array,entry:Vector2)->void:
@@ -967,6 +967,57 @@ func _notification(what:int)->void:
 		loot_click_token=[]
 		loot_click_mouse_button=-1
 	super._notification(what)
+
+# Used only by the explicit saved expedition Revive transaction. The
+# actor/world ledgers stay intact; retire only the dead hero's stale
+# motion, input and contact samples so they cannot strike on revival.
+func revive_after_death()->void:
+	phase=Phase.FIGHT
+	phase_time=0.
+	health_recovery.reset()
+	ease.reset()
+	velocity=Vector2.ZERO
+	impulse=Vector2.ZERO
+	freeze=0.
+	injury=0.
+	flash=0.
+	parry=0.
+	dodge=0.
+	jump_prepare=0.
+	jump_prepare_total=0.
+	jump_landing=0.
+	jump_landing_total=0.
+	swing=0.
+	swing_id+=1
+	attack_linger_frames_left=0
+	attack_pose_hold=false
+	combo=false
+	combo_window=0.
+	guard=false
+	guard_age=0.
+	shieldless_aim=false
+	broken=0.
+	mace_recoil_swing=-1
+	mace_hit_cooldown=0.
+	invulnerable=maxf(invulnerable,.62)
+	censer_swing.clear()
+	# Stop the unreleased animation but retain already released shots,
+	# ground zones, and the spent inventory from the normal snapshot.
+	throwables.timer=0.
+	throwables.item=""
+	throwables.released=false
+	painting.tracing=false
+	painting.traced_id=-1
+	painting.touched.clear()
+	painting.inner_touched.clear()
+	painting.sword_touched.clear()
+	painting.clear_head_contacts()
+	painting.sword_motion=null
+	painting.mace_impact_swing=-1
+	painting.burn_visuals.states.erase(self)
+	painting.poison_visuals.clear_actor(self)
+	_bind_dynamic_fire_lights()
+	painting.queue_redraw()
 
 func pause_game()->void:
 	if is_instance_valid(hud): hud.loot_sweep_end()

@@ -189,8 +189,12 @@ func codex() -> Array:
 	return _read(directory.path_join("codex.cfg"), "outcomes", [])
 
 func save_run(data: Dictionary,cache_historical:=false) -> Error:
-	if data.hp <= 0:
-		return ERR_INVALID_DATA
+	# The temporary death-choice screen is itself resumable. Only a
+	# genuine zero-HP pending combat save may bypass the normal HP guard.
+	var pending:bool=data.get("death_pending",false)==true
+	if data.hp<=0:
+		if not pending or data.hp!=0 or data.get("location","") not in ["floor","encounter"]:return ERR_INVALID_DATA
+	elif pending:return ERR_INVALID_DATA
 	return _write_run(_path(data.slot),data,cache_historical)
 
 func record_death(data: Dictionary) -> Error:

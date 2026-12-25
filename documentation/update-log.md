@@ -2,6 +2,14 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T20:42:00+01:00 — Temporary player Revive
+
+Game Over retains the same frozen stage and offers Revive alongside Return to Expeditions. A pending zero-HP checkpoint is accepted only with its explicit marker and a floor/encounter location; reopening a pending slot reopens Game Over. Revive durably restores full health and stamina, with minimal fatigue adjustment when needed, clears acute burning and poison, and retires stale action input without changing the position, mount, inventory, wear, loot, enemies, fixtures or clock. Only the original exit commits the permanent Codex outcome. Interrupted save/deletion remains retryable and cannot duplicate the outcome. The temporary option is gated by a single constant.
+
+Verification: 25/25 focused headless, run-store 24/24, snake poison 28/28, burn tactics 305/305, starter recovery passed. Actual Compatibility Game Over and resumed dungeon/wilderness screenshots inspected.
+
+Affected: abbey4/expedition/{expedition,floor,run_store}.gd, abbey4/tools/{expedition,revive_player_test}.gd and new test UID, abbey4/tools/test_inventory.json, documentation/{playable-demo,game-flow,testing,update-log}.md.
+
 ## 2026-12-25T20:22:00+01:00 — Feather and project dungeon incense above the wall footprint
 
 The lingering cloud still obeys its exact physical wall-blocked concentration, but its visible volume now shares the actual projected dungeon camera eye, with a shallow 34-world-unit airborne slab and real material-height occlusion. Low wall courses can receive a faint visible foreground veil, higher masonry remains untouched, and the final 10–16 world units before physical boundaries feather rather than cut off sharply. A nearby boundary list is rebuilt only on field revisions. Outdoor smoke, animated swirl, persistence, AI costs, lighting and pigment are unchanged. Actual four-direction regression: 15/15 headless, 32/32 Compatibility, projected-edge luma jumps 0–0.0135 (sum of three normalized channels), zero new pixels in black or high masonry, and exact pigment/material/empty frames.

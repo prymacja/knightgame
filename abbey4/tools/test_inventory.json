@@ -1,6 +1,11 @@
 {
   "graphical": [
     {
+      "script": "revive_player_test.gd", "gpu_only": false,
+      "reason": "Actual Game Over pending save, full-vitals Revive in same dungeon/encounter, transactional failure rollback and explicit permanent Codex exit.",
+      "args": [], "expected": ["Temporary player revive audit: 25 checks, failures 0"], "timeout_seconds": 180
+    },
+    {
       "script": "studio_accessories_test.gd", "gpu_only": false,
       "reason": "Actual Studio/Test remove jewelry and mounted lamps only; held lanterns and integral clothing retain native art; live save unchanged.",
       "args": [], "expected": ["Studio accessory audit:", "0 failures"], "timeout_seconds": 180
