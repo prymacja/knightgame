@@ -1,0 +1,163 @@
+{
+  "units": "m",
+  "up": "+Z",
+  "front": "-Y",
+  "assets": [
+    {
+      "name": "Garden_Kitchen_Croft",
+      "collection": "Garden_Kitchen_Croft",
+      "dimensions": [
+        4.0,
+        4.0,
+        0.5416
+      ],
+      "bounds_min": [
+        -2.0,
+        -2.0,
+        -0.09
+      ],
+      "bounds_max": [
+        2.0,
+        2.0,
+        0.4516
+      ],
+      "collection_instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "description": "4 \u00d7 4 m small domestic garden, collards/leeks/herbs and footpaths",
+      "scale_reference_only": false
+    },
+    {
+      "name": "Garden_Grain_Strip",
+      "collection": "Garden_Grain_Strip",
+      "dimensions": [
+        4.0109,
+        4.0091,
+        1.08
+      ],
+      "bounds_min": [
+        -2.0,
+        -2.0,
+        -0.09
+      ],
+      "bounds_max": [
+        2.0109,
+        2.0091,
+        0.99
+      ],
+      "collection_instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "description": "4m tiling field strip, mature cereal",
+      "scale_reference_only": false
+    },
+    {
+      "name": "Garden_Fallow_Furrows",
+      "collection": "Garden_Fallow_Furrows",
+      "dimensions": [
+        4.0,
+        4.0,
+        0.2084
+      ],
+      "bounds_min": [
+        -2.0,
+        -2.0,
+        -0.09
+      ],
+      "bounds_max": [
+        2.0,
+        2.0,
+        0.1184
+      ],
+      "collection_instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "description": "4m tiling ploughed field strip",
+      "scale_reference_only": false
+    },
+    {
+      "name": "Garden_Apple_Orchard_Tree",
+      "collection": "Garden_Apple_Orchard_Tree",
+      "dimensions": [
+        2.6946,
+        2.3906,
+        2.5988
+      ],
+      "bounds_min": [
+        -1.3306,
+        -1.2158,
+        -0.0291
+      ],
+      "bounds_max": [
+        1.364,
+        1.1748,
+        2.5697
+      ],
+      "collection_instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "description": "Old small orchard apple tree, pruned low, ripe fruit",
+      "scale_reference_only": false
+    },
+    {
+      "name": "Garden_Wicker_Skep_Apiary",
+      "collection": "Garden_Wicker_Skep_Apiary",
+      "dimensions": [
+        2.64,
+        1.56,
+        1.94
+      ],
+      "bounds_min": [
+        -1.31,
+        -0.78,
+        0.0
+      ],
+      "bounds_max": [
+        1.33,
+        0.78,
+        1.94
+      ],
+      "collection_instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "description": "Small domestic medieval apiary with sheltered wicker skeps and wooden seats",
+      "scale_reference_only": false
+    },
+    {
+      "name": "Reference_Human_175m",
+      "collection": "Reference_Human_175m",
+      "dimensions": [
+        0.5941,
+        0.305,
+        1.75
+      ],
+      "bounds_min": [
+        -0.2951,
+        -0.185,
+        0.0
+      ],
+      "bounds_max": [
+        0.299,
+        0.12,
+        1.75
+      ],
+      "collection_instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "description": "Non-game neutral clothed human metric scale witness, 1.75m tall",
+      "scale_reference_only": true
+    }
+  ]
+}
