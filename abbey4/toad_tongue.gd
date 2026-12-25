@@ -106,14 +106,24 @@ static func contact(stage,d,target:Vector2)->Dictionary:
 			return {"hit":false,"end":clear_lip,"height":TARGET_HEIGHT}
 		origin=lip
 		end=clip_terrain(stage,origin,end)
-	var shield:=guard_entry(stage,origin,end) if d.ally_target==null else INF
+	var shield:=guard_entry(stage,origin,end) if d.ally_target==null and (d.pos-stage.player).dot(stage.direction)>0. else INF
 	var body:=circle_entry(origin,end,target,12.+RADIUS)
 	var visible:bool=stage._clear_path(d.pos,target)
 	var hit:bool=visible and minf(shield,body)<INF and (d.ally_target==null or d.ally_target.alive())
 	# The endpoint remains at the struck surface during recoil. An empty
 	# attack extends to its locked point; it cannot track a dodging target.
 	var t:=minf(shield,body)
-	return {"hit":hit,"end":origin.lerp(end,t) if hit else end,"height":24. if hit and shield<body else TARGET_HEIGHT}
+	var guard_hit:=Vector2.INF
+	if hit and shield<body:
+		# Retain the actual intercepted native run, not the unrelated
+		# centre-to-centre ray used for conventional short melee attacks.
+		var local:Vector2=(origin.lerp(end,shield)-stage.player).rotated(PI*.5-stage.direction.angle())
+		var nearest:=INF
+		for run:Rect2 in stage.guard_runs():
+			var point:=local.clamp(run.position,run.end)
+			if local.distance_squared_to(point)<nearest:
+				nearest=local.distance_squared_to(point);guard_hit=point
+	return {"hit":hit,"end":origin.lerp(end,t) if hit else end,"height":24. if hit and shield<body else TARGET_HEIGHT,"guard_hit":guard_hit}
 
 static func cells(pos:Vector2,facing:Vector2,phase:float,end:Vector2,end_height:=TARGET_HEIGHT)->Array:
 	# Orthographic projection uses x,y-z, the exact toad atlas convention.

@@ -159,11 +159,14 @@ func bandit_trail_frame(d,frame:int):
 # Use the same authored Wardrobe weapon pixel raster as allies and the
 # same body-only silhouette as incoming player attacks. No radial damage.
 func bandit_attack_contact(d,frame:int)->bool:
-	if d.hp<=0. or d.mode!="wind":return false
+	return bool(bandit_attack_witness(d,frame).hit)
+
+func bandit_attack_witness(d,frame:int)->Dictionary:
+	if d.hp<=0. or d.mode!="wind":return {"hit":false,"guard_hit":Vector2.INF}
 	var target:Vector2=game._enemy_target_point(d)
-	if not game._clear_path(d.pos,target):return false
+	if not game._clear_path(d.pos,target):return {"hit":false,"guard_hit":Vector2.INF}
 	var contact=bandit_trail_frame(d,frame)
-	if target.distance_squared_to(d.pos)>160.*160. or not contact.contact_bounds.has_area():return false
+	if target.distance_squared_to(d.pos)>160.*160. or not contact.contact_bounds.has_area():return {"hit":false,"guard_hit":Vector2.INF}
 	if bandit_target_body==null:bandit_target_body=BanditBody.new()
 	var body=bandit_target_body
 	var foot:=target
@@ -174,7 +177,7 @@ func bandit_attack_contact(d,frame:int)->bool:
 	var settle:=1.
 	var player_target:bool=d.ally_target==null
 	if player_target:
-		if game.hp<=0:return false
+		if game.hp<=0:return {"hit":false,"guard_hit":Vector2.INF}
 		body.look=knight.look.duplicate(true)
 		body.look.merge(game.inventory.appearance,true)
 		body.equip(game.inventory.body,game.inventory.accessories)
@@ -190,7 +193,7 @@ func bandit_attack_contact(d,frame:int)->bool:
 		foot=Vector2(game.call("player_combat_foot")) if game.has_method("player_combat_foot") else target-Vector2(0,game.jump_height())
 	else:
 		var ally=d.ally_target
-		if not ally.alive():return false
+		if not ally.alive():return {"hit":false,"guard_hit":Vector2.INF}
 		if ally.pose_signature.is_empty():game.follower_party.prepare_visual(ally)
 		body.look=ally.rig.look.duplicate(true)
 		body.lantern_mounted=ally.rig.lantern_mounted
@@ -205,23 +208,34 @@ func bandit_attack_contact(d,frame:int)->bool:
 	var top:Vector2=d.pos.snapped(Vector2(2,2))-Vector2(contact.ANCHOR)*2.
 	var body_top:=foot.snapped(Vector2(2,2))-Vector2(body.ANCHOR)*2.
 	var width:int=contact.spark.get_width()
-	var shielded:bool=player_target and game._contact_distance(target.direction_to(d.pos),d.radius)>0.
+	var shielded:bool=player_target and game.guard and (game.inventory.can_guard() or game.inventory.has_weak_guard()) and (d.pos-target).dot(game.direction)>0.
+	var conventional:bool=shielded and game._contact_distance(target.direction_to(d.pos),d.radius)>0.
+	var body_hit:=false
 	var mounted:bool=player_target and game.has_method("player_mounted") and bool(game.call("player_mounted"))
 	var guard_runs:Array=game.guard_runs() if shielded else []
 	var guard_anchor:Vector2=foot-game.CHEST
+	var guard_bounds:=Rect2()
+	if shielded:
+		var item:String=game.inventory.shield_item()
+		guard_bounds=Rect2(-game.guard_origin(item)*game.LIGHT_CELL,game.guard_texture(item).get_size()*game.LIGHT_CELL).grow(2.)
 	for packed:int in contact.contact_pixels:
 		var index:=packed&32767
 		var cell:=Vector2i(index%width,index/width)
 		var pixel:=top+Vector2(cell)*2.+Vector2.ONE
 		if shielded:
 			var guard_pixel:Vector2=(pixel-guard_anchor).rotated(PI*.5-game.direction.angle())
-			for run:Rect2 in guard_runs:
-				if run.grow(2.).has_point(guard_pixel):return true
+			if guard_bounds.has_point(guard_pixel):
+				for run:Rect2 in guard_runs:
+					if run.grow(2.).has_point(guard_pixel):return {"hit":true,"guard_hit":guard_pixel.clamp(run.position,run.end)}
 		var point:=Vector2i(((pixel-body_top)*.5).floor())
-		if used.has_point(point) and tex.get_pixelv(point).a>.13:return true
+		if used.has_point(point) and tex.get_pixelv(point).a>.13:
+			if not shielded or conventional:return {"hit":true,"guard_hit":Vector2.INF}
+			body_hit=true
 		# The mounted knight can also be injured through the horse's body.
-		if mounted and pixel.distance_to(target-Vector2(0,18.))<20.:return true
-	return false
+		if mounted and pixel.distance_to(target-Vector2(0,18.))<20.:
+			if not shielded or conventional:return {"hit":true,"guard_hit":Vector2.INF}
+			body_hit=true
+	return {"hit":body_hit,"guard_hit":Vector2.INF}
 
 func release_bandit_masks(d)->void:
 	if d.bandit_body!=null:

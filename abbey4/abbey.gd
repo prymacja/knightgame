@@ -2414,14 +2414,14 @@ func _devil(d: Devil, dt: float) -> void:
 					d.tongue_end=result.end
 					d.tongue_height=result.height
 					d.mode="recover";d.timer=profile.recover;d.cooldown=profile.cooldown
-					if result.hit:_receive_enemy_target(d)
+					if result.hit:_receive_enemy_target(d,result.get("guard_hit",Vector2.INF))
 				elif ToadTongue.extension(ToadTongue.strike_phase("wind",d.timer))>.025:
 					# Render the live physical interception already during the
 					# extension, so the actual hit does not snap the tip backward.
 					var result:=ToadTongue.contact(self,d,target)
 					d.tongue_end=result.end;d.tongue_height=result.height
-			elif d.creature=="basilisk" and _intercept_basilisk_guard(d,previous_timer,float(profile.wind)):
-				# The bill has already physically met the raised shield during
+			elif d.creature in ["basilisk","drake"] and _intercept_extended_guard(d,previous_timer,float(profile.wind)):
+				# The mouth has already physically met the raised shield during
 				# its descent. Do not let the late body ray replace that block.
 				pass
 			elif canid and d.canid_leap:
@@ -2484,14 +2484,17 @@ func _devil(d: Devil, dt: float) -> void:
 				CanidTactics.advance_leap(self,d,target,profile,CanidTactics.recovery_phase(profile,previous_timer),CanidTactics.recovery_phase(profile,d.timer))
 				d.landing_time=CanidTactics.landing_remaining(profile,d.timer,pace)
 			if d.creature=="bear" and d.mode=="recover" and d.bear_followup:
-				var second_at:float=float(profile.recover)-float(profile.second_contact_delay)
-				# Crossing the actual frame boundary consumes the queued
-				# strike, even on a whiff or through a save/re-entry. Do not
-				# bypass the shared shield, armor or invulnerability path.
-				if previous_timer>second_at and d.timer<=second_at:
+				if _intercept_extended_guard(d,previous_timer,float(profile.wind)):
 					d.bear_followup=false
-					if dist<=maxf(float(profile.contact),shield_range+5.) and d.strike.dot(to_player.normalized())>float(profile.alignment) and _clear_path(d.pos,target):
-						_receive_enemy_target(d)
+				else:
+					var second_at:float=float(profile.recover)-float(profile.second_contact_delay)
+					# Crossing the actual frame boundary consumes the queued
+					# strike, even on a whiff or through a save/re-entry. Do not
+					# bypass the shared shield, armor or invulnerability path.
+					if previous_timer>second_at and d.timer<=second_at:
+						d.bear_followup=false
+						if dist<=maxf(float(profile.contact),shield_range+5.) and d.strike.dot(to_player.normalized())>float(profile.alignment) and _clear_path(d.pos,target):
+							_receive_enemy_target(d)
 			if d.timer <= 0 and d.landing_time<=0.:
 				if d.creature=="skeleton" and d.mode=="recover" and dist<reach*1.35 and (not Skeletons.modular(d) or Skeletons.shield(d)!=""):
 					d.mode="guard"
@@ -2695,8 +2698,8 @@ func _enemy_target_point(d:Devil)->Vector2:
 	if d.ally_target==null:return player
 	return d.ally_target.pos if d.ally_target.alive() else d.ally_mark
 
-func _receive_enemy_target(d:Devil)->void:
-	if d.ally_target==null:_receive(d)
+func _receive_enemy_target(d:Devil,guard_hit:=Vector2.INF)->void:
+	if d.ally_target==null:_receive(d,guard_hit)
 	elif follower_party!=null:follower_party.receive(d,d.ally_target)
 
 func _enemy_attack_damage(d:Devil)->float:
@@ -2705,10 +2708,10 @@ func _enemy_attack_damage(d:Devil)->float:
 func bandit_light_item(d:Devil)->String:
 	return Bandits.light_item(d) if d.creature=="bandit" else ""
 
-func _intercept_basilisk_guard(d:Devil,previous:float,wind:float)->bool:
+func _intercept_extended_guard(d:Devil,previous:float,wind:float)->bool:
 	var hit:=preload("res://basilisk_guard.gd").interception(self,d,previous,wind)
 	if not hit.is_finite():return false
-	d.cooldown=float(EnemyKind.profile("basilisk").cooldown)
+	if d.creature!="bear":d.cooldown=float(EnemyKind.profile(d.creature).cooldown)
 	_receive(d,hit)
 	return true
 

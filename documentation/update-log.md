@@ -2,6 +2,14 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T21:03:00+01:00 — Audit and close related shield contact bypasses
+
+Reproduced toad and bandit off-axis visible guard hits, Drake lateral extended-jaw hits and a bear second-paw strike that could reach the player's health after a visual shield interception. Forward native shield witnesses now reach the existing guard resolver: actual weapon/tongue pixel witnesses are carried into damage, while the Drake jaw and queued opposite paw use the bounded authored mesh sweep. No change to unguarded damage, other enemy timing, sprites, terrain, status or light. Ordinary frontal/rear checks and separate swarm/contact/poison rules retain their prior outcomes.
+
+Verification: exact prior-main audit 39 checks/8 failures; revised 40/40 headless. Across 389 tracked native/legacy lateral attack fixtures, actual moving contact witness regressions remain guarded; remaining rear directions are not granted immunity. Existing Basilisk 48, bestiary 441, wooden shield 40, bandit runtime 67, toad 38 (solo rerun), bear 57, canid 87, leaper 56, wildlife 75, serpent poison 28, bat 317, bee 354, dragon wings 249 headless; zero failures. Final real Compatibility 44/44, with separate replay captures after the deterministic witness matrix; reviewed all four actual impact scenes.
+
+Affected: abbey4/{abbey,painting,bandit_enemy,toad_tongue,basilisk_guard}.gd, abbey4/tools/{enemy_guard_contact_test,enemy_guard_geometry_fixtures}.gd, abbey4/tools/test_inventory.json, asset_sources/guard_contact_points.py, documentation/{combat,enemies,update-log}.md.
+
 ## 2026-12-25T20:48:56+01:00 — Defer canid leap corridor probes until an attack is permitted
 
 The full-body landing-corridor check now runs only after warning/pack intent has released the actor to attack, not each tick during an unused stalking slot. Native travel, attacks, contact/landing, guard and persistence are unchanged. Independent code review passed; original actual Compatibility audit 91/91 including four live flight/block screenshots, deferred-probe headless canid 87/87, pack 22/22 (identical attack starts), animal tactics 105/105. Independent test encounters clear stale injury/impact overlays before subsequent graphical captures.

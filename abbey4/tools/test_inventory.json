@@ -754,6 +754,11 @@
       "args": [], "expected": ["Canid leap audit:", "0 failures"], "timeout_seconds": 300
     },
     {
+      "script": "enemy_guard_contact_test.gd", "gpu_only": false,
+      "reason": "Actual off-axis native shield witnesses for toad, bandit, Drake and bear follow-up; model-derived tracked attacks, rear/terrain and modular skeleton checks.",
+      "args": [], "expected": ["Enemy guard contact audit: 44 checks, 0 failures"], "timeout_seconds": 300
+    },
+    {
       "script": "basilisk_test.gd", "gpu_only": false,
       "reason": "Approved native 400-frame Basilisk, Sprite Studio/Test controls, actual Boss-1 Navigation spawn, one strike damage, native shadow, death persistence and graphical captures.",
       "args": [], "expected": ["Basilisk audit:", "0 failures"], "timeout_seconds": 300

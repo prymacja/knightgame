@@ -374,11 +374,12 @@ static func advance(game,d,dt:float,target:Vector2,shield_range:float)->Vector2:
 			if game.painting.prewarm_bandit_contact(d,int(data.get("prewarm_frame",4))):data.prewarm_frame=int(data.get("prewarm_frame",4))+1
 		if not data.attack_hit:
 			for f in range(maxi(4,int(data.last_frame)+1),mini(9,frame)+1):
-				if game.painting.bandit_attack_contact(d,f):
+				var contact:Dictionary=game.painting.bandit_attack_witness(d,f)
+				if contact.hit:
 					data.attack_hit=true
 					data.hits+=1
 					wear_weapon(d)
-					game._receive_enemy_target(d)
+					game._receive_enemy_target(d,contact.guard_hit)
 					if weapon(d)=="mace" and d.mode=="wind":
 						data.recoil_frame=f
 						d.mode="recover"
