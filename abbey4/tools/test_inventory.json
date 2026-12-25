@@ -403,6 +403,11 @@
       "args": [], "expected": ["Boss-1: 28 checks, 0 failures"], "timeout_seconds": 300
     },
     {
+      "script": "boss_wall_projection_test.gd", "gpu_only": false,
+      "reason": "Actual Boss-1 and ordinary floor projected material IDs, heights, collision and lintel fade at matched camera distance.",
+      "args": ["--preview"], "expected": ["Boss wall projection audit: 26 checks, failures 0"], "timeout_seconds": 300
+    },
+    {
       "script": "outdoor_combat_night_test.gd", "gpu_only": false,
       "reason": "Actual moonlight, native carried lighting, shadow projection, fuel and daylight equivalence.",
       "args": [], "expected": ["Outdoor combat night audit: 13 checks, failures 0"], "timeout_seconds": 300

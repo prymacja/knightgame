@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T14:02:00+01:00 — Boss-1 projected wall verification
+
+The actual authored tenth dungeon floor already uses the shared expedition floor scene, physical wall rectangles, projected wall shader, masonry atlas and material/light blocker arrays. No production rendering changes are needed: the wide Regent chamber can simply place walls beyond the camera's immediate field. A new permanent audit enters Boss-1 through the live Navigation button and compares opposite walls at the same camera distance and zoom as an ordinary monastery floor, plus the north passage. It checks projected height, matching shader/material identities, collision and doorway-lintel fade. Actual Compatibility material samples use independent physical ray intersections and exclude only registered opaque hero texels; all 1,413 unobscured receiver samples match with maximum normalized height error .0026. Dedicated 21/21 headless and 26/26 Compatibility, original Boss-1 28/28 Compatibility. Matched-angle actual screenshots were reviewed.
+
+Affected paths: abbey4/tools/{boss_wall_projection_test.gd,boss_wall_projection_test.gd.uid,test_inventory.json}, documentation/{dungeon,lighting,testing,update-log}.md.
+
 ## 2026-12-25T13:58:16+01:00 — Elder bishop vestments and crozier
 
 Added an independent Elder Body choice for native fitted bishop vestments with the existing red, gold and white alb palette, unpadded shoulders, narrow gilt orphreys and ankle-length drape. The separately saved coat dye remains exclusive to the ordinary coat. A Staff selector replaces his normal right-hand cane with the same Bishop’s crozier in either anatomical hand, upright against the local ground on support frames and raised with the existing shuffle; a bent elbow and projected head clearance keep the hand connected without crossing the face or mitre. Both staff choices are set aside in Sit; the previously supported foot/contact shadows use the selected planted tip. The headwear, town defaults, player inventory and existing combat roles remain independent. Actual Studio, reopened selection and detached Test use the unchanged native Elder rig. Focused headless 1952/1952 and final Compatibility 1959/1959; original Elder Studio 21/21, Elder headwear 886/886 and Studio hair/beard 33/33 actual Compatibility passed. Native all-direction sheet and actual Studio/Test images inspected and label truncation corrected.
