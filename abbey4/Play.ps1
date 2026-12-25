@@ -294,6 +294,7 @@ try {
         Invoke-GodotCheck 'Follower exact native contact and visual rasters' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/follower_contact_test.gd') 'Follower exact raster audit: 480 checks, failures 0'
         Invoke-GodotCheck 'Shared knight cache native equivalence and cold/warm timing' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/shared_knight_cache_test.gd') 'Shared cache checks: 1089 failures: 0'
         Invoke-GodotCheck 'Shared knight cache crest, lantern, eviction and pressure edges' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/shared_knight_cache_test.gd', '--', '--edge-only') 'Shared cache edge checks: 28201 failures: 0'
+        Invoke-GodotCheck 'Mounted contact sweep and reticle alignment' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/mounted_contact_test.gd') 'Mounted contact audit: 18 checks, 0 failures'
         Invoke-GodotCheck 'Wilderness encounter native terrain art and combat' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/wilderness_encounter_test.gd') 'failures 0'
         Invoke-GodotCheck 'Incidental huntable wildlife and rare killer hare' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/ambient_wildlife_test.gd') 'Ambient wildlife audit: 36 checks, 0 failures'
         Invoke-GodotCheck 'Wilderness V binding loot checkpoint and exact world return' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/encounter_flow_test.gd') 'Wilderness encounter flow audit: 22 checks, failures 0'

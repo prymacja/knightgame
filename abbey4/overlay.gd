@@ -57,15 +57,20 @@ func _process(delta: float) -> void:
 	var active: bool = game.hp>0 and not game.paused and game.phase!=game.Phase.WON
 	var bashing:bool=active and game.bash_remaining>0.
 	var guarding: bool = active and (game.guard or game.shieldless_aim or bashing)
-	var aiming: bool = active and not guarding and game.inventory.can_attack() and game.swing<=0. and not game.attack_pose_hold
+	var charging:bool=active and game.mounted_charge_active()
+	var aiming: bool = active and not charging and not guarding and game.inventory.can_attack() and game.swing<=0. and not game.attack_pose_hold
 	if guarding:
 		guard_display_item = game.bash_shield if bashing else game.inventory.shield_item()
+		# A broken equipped metal shield cannot guard, but must not be
+		# visually reinterpreted as an unarmed/buckler-sized reticle.
+		if guard_display_item.is_empty() and not game.guard and game.shieldless_aim:
+			guard_display_item=game.equipped_shield()
 		weak_display = guard_display_item in ["","buckler"]
 	# Retain the last active shape while it fades, including the last
 	# absorbed impact. Normalize all fills to their own barrier capacity.
 	if guarding or guard_alpha>0.:
-		guard_fill = clampf(game.barrier_shown/game.guard_capacity(guard_display_item),0.,1.) if guard_display_item!="" else 1.
-	var next_sword := move_toward(sword_alpha,float(aiming),step)
+		guard_fill = (clampf(game.barrier_shown/game.guard_capacity(guard_display_item),0.,1.) if game.inventory.condition_of(guard_display_item)>0. else 0.) if guard_display_item!="" else 1.
+	var next_sword := 0. if charging else move_toward(sword_alpha,float(aiming),step)
 	var next_guard := float(game.bash_reticle_alpha()) if bashing else move_toward(guard_alpha,float(guarding),step)
 	if next_sword!=sword_alpha or next_guard!=guard_alpha:
 		sword_alpha = next_sword
@@ -172,7 +177,7 @@ func _slash_marker() -> Vector2:
 	return _native(origin+game.direction*game.Cut.marker_reach(game.inventory.weapon_item()))
 
 func _draw_markers(target: Node2D) -> void:
-	if game.paused or game.phase in [game.Phase.DEAD,game.Phase.WON]:
+	if game.paused or game.mounted_charge_active() or game.phase in [game.Phase.DEAD,game.Phase.WON]:
 		return
 	if game.arena_style!="Default":
 		if sword_alpha>0.:

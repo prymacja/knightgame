@@ -27,7 +27,7 @@ const TORCH_WICK := Vector2(0,-29.)
 const TorchFlame = preload("res://torch_flame.gd")
 const TORCH_FLAME_FRAME := Vector2(TorchFlame.CELL)
 const NO_ROCK := Vector3(-9000., -9000., 0.)
-const ENEMY_STATE := ["pos", "hp", "mode", "timer", "velocity", "cooldown", "facing",
+const ENEMY_STATE := ["pos", "hp", "mode", "timer", "velocity", "cooldown", "facing", "charge_push",
 	"strike", "recoil_facing", "mark", "landing_phase", "landing_time", "stagger_time", "hit_stun",
 	"stride", "hurt", "waypoint", "repath", "bleed_distance",
 	"tactic", "tactic_goal", "tactic_seed", "tactic_rethink", "tactic_facing"]
@@ -1072,8 +1072,8 @@ func _devil(foe: Devil, dt: float) -> void:
 				return
 	super._devil(foe, dt)
 
-func _sweep() -> void:
-	super._sweep()
+func _sweep(mounted_contacts:Dictionary={}) -> void:
+	super._sweep(mounted_contacts)
 	if _mace_recoiling() or painting.traced_id!=swing_id: return
 	var changed:=false
 	var hit:=false

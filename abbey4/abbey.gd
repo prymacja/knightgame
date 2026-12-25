@@ -65,6 +65,7 @@ class Devil:
 	var dragon := false
 	var cantor := false
 	var incidental_wildlife:=false # encounter-only huntable wildlife
+	var charge_push:=false # swept knockback from a mounted polearm
 	var creature := "" # drake / small_demon / bandit; legacy actors retain their flags
 	var bandit_data:Dictionary={}
 	var bandit_rig=null
@@ -1748,7 +1749,7 @@ func swing_phase() -> float:
 		return lerpf(.286,.705,smoothstep(0.,.36,t))
 	return lerpf(.705,.999,smoothstep(.36,1.,t))
 
-func _sweep() -> void:
+func _sweep(mounted_contacts:Dictionary={}) -> void:
 	var weapon:=_strike_weapon()
 	if Cut.recoils(weapon) and mace_recoil_swing==swing_id: return
 	var targets:=enemies
@@ -1761,13 +1762,16 @@ func _sweep() -> void:
 			var second:=_head_hit_rank(b)
 			return first<second or (first==second and player.distance_squared_to(a.pos)<player.distance_squared_to(b.pos)))
 	for d in targets:
-		var offset := d.pos-player
 		if d.hp<=0 or BeeSwarm.untouchable(d) or d.last_hit==swing_id or painting.touched.get(d,-1)!=swing_id:
 			continue
+		var contact:Dictionary=mounted_contacts.get(d,{})
+		var origin:Vector2=contact.get("position",player)
+		var thrust_axis:Vector2=contact.get("axis",direction)
+		var offset := d.pos-origin
 		var inner_hit: bool=painting.inner_touched.get(d,-1)==swing_id
 		var sword_contact:Vector2i=painting.sword_touched.get(d,Vector2i(-1,SwordRig.SwordZone.NONE))
 		var sword_zone:int=sword_contact.y if sword_contact.x==swing_id else SwordRig.SwordZone.NONE
-		if not _clear_path(player,d.pos):
+		if not _clear_path(origin,d.pos):
 			continue
 		d.last_hit = swing_id
 		var sword_hit:bool=cut!=Cut.THRUST and sword_zone!=SwordRig.SwordZone.NONE
@@ -1785,10 +1789,10 @@ func _sweep() -> void:
 		if has_method("player_attack_speed_multiplier"):applied_damage*=float(call("player_attack_speed_multiplier"))
 		var blocked:=false
 		if d.creature=="bandit":
-			var protection:Dictionary=Bandits.incoming(self,d,applied_damage,player)
+			var protection:Dictionary=Bandits.incoming(self,d,applied_damage,origin)
 			applied_damage=protection.damage
 			blocked=protection.blocked
-		if _skeleton_blocks(d,player):
+		if _skeleton_blocks(d,origin):
 			blocked=true
 			applied_damage=0.
 			if Skeletons.modular(d):Skeletons.wear_shield(d)
@@ -1805,7 +1809,7 @@ func _sweep() -> void:
 				_start_mace_recoil(d)
 				break
 			continue
-		var axis:=direction if cut==Cut.THRUST else (offset.normalized()*.65+Vector2(-direction.y,direction.x)*(.75 if cut%2==0 else -.75)).normalized()
+		var axis:=thrust_axis if cut==Cut.THRUST else (offset.normalized()*.65+Vector2(-direction.y,direction.x)*(.75 if cut%2==0 else -.75)).normalized()
 		if d.hp>0. and d.creature not in ["skeleton","bee_swarm"]: painting.bleed(d.pos,1.,true)
 		d.hurt = 0.12
 		var force: float = 304.*settings.stab_push if cut==Cut.THRUST else 165.*settings.slash_push
@@ -1824,7 +1828,13 @@ func _sweep() -> void:
 		d.hit_stun=maxf(.32,.56/settings.attack_speed+settings.attack_linger_frames/60.)
 		var committed:=d.mode in ["wind","lunge","chant"] or (Skeletons.modular(d) and d.mode in ["dormant","reanimate"])
 		if sword_hit: force*=SWORD_TIP_PUSH_SCALE if sword_tip else SWORD_BODY_PUSH_SCALE
-		if not committed and (inner_hit or sword_hit or weapon in ["mace","spear","halberd","battle_axe","torch"]):
+		if not contact.is_empty() and applied_damage>0. and d.hp>0.:
+			# A real charge hit visibly carries its target forward, even
+			# during a committed enemy attack. Preserve their attack timer
+			# rather than silently deleting it; only the shove is stronger.
+			d.velocity=thrust_axis*force*1.40*(.65 if d.elite else 1.)
+			d.charge_push=d.velocity.length_squared()>1.
+		elif not committed and (inner_hit or sword_hit or weapon in ["mace","spear","halberd","battle_axe","torch"]):
 			d.velocity=(direction if cut==Cut.THRUST else offset.normalized())*force*(.55 if d.elite else 1.)
 		if d.hp <= 0:
 			_finish_enemy_death(d,axis)
@@ -2600,7 +2610,20 @@ func _advance_enemy_walk(d:Devil,dt:float,walk:Vector2)->Vector2:
 			separate += offset.normalized() * maxf(0, d.radius+other.radius+8-offset.length()) * 6
 	d.velocity = d.velocity.move_toward(Vector2.ZERO,dt*(490. if d.landing_time>0. and d.mode=="stagger" else 720.))
 	var before := d.pos
-	d.pos = _resolve_actor(d.pos,d.pos + (walk+d.velocity+separate)*dt,d.radius)
+	var delta:Vector2=(walk+d.velocity+separate)*dt
+	if d.charge_push:
+		# Stronger charge impulses keep the whole living body outside
+		# obstacles throughout the step, never just at the endpoint.
+		var steps:=maxi(1,ceili(delta.length()/3.))
+		var step:=delta/float(steps)
+		for i in steps:
+			var goal:Vector2=d.pos+step
+			if not _actor_position_clear(goal,d.radius) or not _clear_path(d.pos,goal,maxf(0.,d.radius-.5)):
+				d.velocity=Vector2.ZERO
+				break
+			d.pos=goal
+		if d.velocity.length_squared()<1.:d.charge_push=false
+	else:d.pos = _resolve_actor(d.pos,d.pos + delta,d.radius)
 	return before
 
 func _separate_enemy_body(d:Devil)->void:

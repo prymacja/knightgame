@@ -71,6 +71,11 @@
       "args": [], "expected": ["Mounted obstacle/charge audit:", "0 failures"], "timeout_seconds": 300
     },
     {
+      "script": "mounted_contact_test.gd", "gpu_only": false,
+      "reason": "Actual both-hand polearm swept edge and angular contact, unobstructed witness, stronger collision-safe nonlethal knockback, Calm metal reticle and charge marker visibility, rendered before/after.",
+      "args": [], "expected": ["Mounted contact audit: 22 checks, 0 failures"], "timeout_seconds": 300
+    },
+    {
       "script": "mounted_charge_test.gd", "gpu_only": false,
       "reason": "Actual mounted polearm hold/release, cone bounds, stationary and moving physical contact, barding, retained saddle pose, exhaustion and foot attacks.",
       "args": [], "expected": ["Mounted charge audit:", "0 failures"], "timeout_seconds": 300

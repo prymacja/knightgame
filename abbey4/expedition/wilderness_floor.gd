@@ -21,10 +21,12 @@ var mount_maneuver:=false
 # per-tick native attack ribbon or a fast succession of ordinary jabs.
 const CHARGE_HALF_ANGLE:=TAU/18. # ±20 degrees around actual horse heading
 const CHARGE_AIM_STEP:=TAU/32.
-const CHARGE_START:=48.
-const CHARGE_REACH:=108.
-const CHARGE_RADIUS:=6.
-const CHARGE_RELEASE_GAP:=20.
+const CHARGE_START:=36.
+const CHARGE_REACH:=114.
+const CHARGE_RADIUS:=14.
+const CHARGE_RELEASE_GAP:=24.
+const CHARGE_SWEEP_STEP:=4.
+const CHARGE_SAMPLE_PAD:=2.
 const CHARGE_WINDUP:=.18
 var charge_weapon:=""
 var charge_axis:=Vector2.DOWN
@@ -377,6 +379,8 @@ func _charge_requested_axis()->Vector2:
 	return _aim_offset() if mouse_in_window and _aim_offset().length_squared()>81. else horse_drive.heading
 
 func _knight(dt:float,movement:Vector2,holding:bool)->void:
+	var was_active:=mounted_charge_active()
+	var previous_axis:=charge_axis
 	var requested:=mounted_polearm_mode() and attack_held
 	if not charge_weapon.is_empty() and (not requested or inventory.weapon_item()!=charge_weapon):
 		cancel_mounted_charge()
@@ -399,6 +403,7 @@ func _knight(dt:float,movement:Vector2,holding:bool)->void:
 	if mounted_charge_active():
 		charge_axis=constrained_charge_axis(horse_drive.heading,_charge_requested_axis())
 		direction=charge_axis
+		if not was_active:previous_axis=charge_axis
 		bash_queued=false
 		dodge_queue=0.
 	var before:=player
@@ -413,7 +418,11 @@ func _knight(dt:float,movement:Vector2,holding:bool)->void:
 	charge_wind=maxf(0.,charge_wind-dt)
 	if previous_wind>0. and charge_wind<=0.:_spend_stamina(Cut.attack_cost(charge_weapon,true))
 	if charge_wind<=0. and broken<=0. and dodge<=0. and hp>0.:
-		_charge_contacts(before,player)
+		# Only the post-windup portion of the resolved motion can hit.
+		var fraction:=clampf(previous_wind/maxf(dt,.00001),0.,1.) if previous_wind>0. else 0.
+		var first:=before.lerp(player,fraction)
+		var first_axis:=Vector2.from_angle(lerp_angle(previous_axis.angle(),charge_axis.angle(),fraction))
+		_charge_contacts(first,player,first_axis)
 
 static func charge_gap(point:Vector2,before:Vector2,after:Vector2,axis:Vector2)->float:
 	return sqrt(_charge_gap_squared(point,before,after,axis))
@@ -441,25 +450,56 @@ static func _charge_gap_squared(point:Vector2,before:Vector2,after:Vector2,axis:
 	var fourth:=point.distance_squared_to(Geometry2D.get_closest_point_to_segment(point,d,a))
 	return minf(minf(first,second),minf(third,fourth))
 
-func _charge_contacts(before:Vector2,after:Vector2)->void:
-	# A target must genuinely leave the corridor before another contact.
-	# Distant or dead targets retire without accumulating stale references.
+# Bound position/heading interpolation so the tip moves at most four
+# world units between probes. Two units of sample tolerance cover the
+# unsampled midpoint, including a fast ±20-degree aim change.
+static func charge_samples(before:Vector2,after:Vector2,prior:Vector2,axis:Vector2)->Array[Vector4]:
+	var rotation:=absf(angle_difference(prior.angle(),axis.angle()))
+	var steps:=maxi(1,ceili((before.distance_to(after)+rotation*CHARGE_REACH)/CHARGE_SWEEP_STEP))
+	var result:Array[Vector4]=[]
+	for i in range(steps+1):
+		var fraction:=float(i)/float(steps)
+		var at:=before.lerp(after,fraction)
+		var facing:=Vector2.from_angle(lerp_angle(prior.angle(),axis.angle(),fraction))
+		result.append(Vector4(at.x,at.y,facing.x,facing.y))
+	return result
+
+func _charge_contacts(before:Vector2,after:Vector2,prior:=Vector2.ZERO)->void:
+	# A target must genuinely leave the widened corridor before another
+	# contact. Distant or dead targets retire without accumulating refs.
 	for actor in charge_hits.keys():
 		if not actor in enemies or actor.hp<=0. or _charge_gap_squared(actor.pos,after,after,charge_axis)>pow(actor.radius+CHARGE_RADIUS+CHARGE_RELEASE_GAP,2.):
 			charge_hits.erase(actor)
 	var contacts:Array=[]
+	var origins:Dictionary={}
 	var travel:=before.distance_to(after)
+	var samples:Array[Vector4]=[]
+	var first_axis:=charge_axis if prior.is_zero_approx() else prior
+	var straight:=first_axis.dot(charge_axis)>.999999
 	for d:Devil in enemies:
 		if d.hp<=0. or d.mode=="dead" or BeeSwarm.untouchable(d) or charge_hits.has(d):continue
-		var far:float=CHARGE_REACH+d.radius+CHARGE_RADIUS+travel
+		var far:float=CHARGE_REACH+d.radius+CHARGE_RADIUS+CHARGE_SAMPLE_PAD+travel
 		if d.pos.distance_squared_to(after)>far*far:continue
-		if _charge_gap_squared(d.pos,before,after,charge_axis)>pow(d.radius+CHARGE_RADIUS,2.):continue
-		if not _clear_path(after,d.pos):continue
-		contacts.append(d)
+		var tolerance:float=d.radius+CHARGE_RADIUS+CHARGE_SAMPLE_PAD
+		# Cheap analytic rejection for ordinary straight motion; only
+		# remaining candidates need the bounded physical witness samples.
+		if straight and _charge_gap_squared(d.pos,before,after,charge_axis)>tolerance*tolerance:continue
+		if samples.is_empty():samples=charge_samples(before,after,first_axis,charge_axis)
+		for probe:Vector4 in samples:
+			var at:=Vector2(probe.x,probe.y)
+			var facing:=Vector2(probe.z,probe.w)
+			# No attack behind the rider; the wider tolerance accounts for
+			# both handed arm offsets and the actual enemy's body radius.
+			if (d.pos-at).dot(facing)<=12.:continue
+			if _charge_gap_squared(d.pos,at,at,facing)>tolerance*tolerance:continue
+			if not _clear_path(at,d.pos):continue
+			contacts.append(d)
+			origins[d]={"position":at,"axis":facing}
+			break
 	if contacts.is_empty():return
-	# Reuse ordinary spear/halberd thrust resistance, condition wear,
-	# knockback, gore, corpse state and effects once per contact batch.
-	# No attack ribbon/image mask is reconstructed for this cheap shape.
+	# Reuse ordinary thrust resistance, condition wear and death pipeline,
+	# with the exact unobstructed ground witness rather than the final
+	# horse center. There is no per-target native raster or trail rebuild.
 	cut=Cut.THRUST
 	swing_alt=false
 	swing_id+=1
@@ -471,7 +511,7 @@ func _charge_contacts(before:Vector2,after:Vector2)->void:
 		charge_hits[d]=true
 		painting.touched[d]=swing_id
 		painting.inner_touched[d]=swing_id
-	_sweep()
+	_sweep(origins)
 	painting.touched.clear()
 	painting.inner_touched.clear()
 	painting.sword_touched.clear()
@@ -933,8 +973,8 @@ func break_hive(hive:Dictionary)->bool:
 	painting.queue_redraw()
 	return true
 
-func _sweep()->void:
-	super._sweep()
+func _sweep(mounted_contacts:Dictionary={})->void:
+	super._sweep(mounted_contacts)
 	if _mace_recoiling() or painting.traced_id!=swing_id:return
 	for hive:Dictionary in plan.get("hives",[]):
 		if not hive_active(hive) or player.distance_squared_to(hive.position)>240.*240. or not _clear_path(player,hive.position):continue
