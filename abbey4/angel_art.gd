@@ -279,8 +279,11 @@ static func paint_halo(ink:Image,mat:Image,anchor:Vector2i,neck:Vector2,fore:Vec
 	# A vertical golden disc lies behind the occiput. In true profile
 	# it projects to a narrow ellipse. The solid gold disc deliberately
 	# occludes the head in rear views, with the established depth order.
-	var center:=anchor+Vector2i((neck+Vector2(-fore.x*2.7,-2.2-fore.y*1.35)).round())
-	var rx:=1.1+5.0*absf(fore.y)
+	var profile:=absf(fore.x)>.95
+	# A true side view sees a narrow edge behind the cranial silhouette.
+	# Offset this edge to the back of the hair, rather than into the skull.
+	var center:=anchor+Vector2i((neck+Vector2(-fore.x*(4.0 if profile else 2.7),(-3.2 if profile else -2.2)-fore.y*1.35)).round())
+	var rx:=1.65 if profile else 1.1+5.0*absf(fore.y)
 	var ry:=6.
 	for y in range(-6,7):
 		for x in range(-7,8):

@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T18:24:00+01:00 — Visible Angel profile halo
+
+In exact east/west profile the solid gold edge of the disc was obscured entirely by the extended near wing (and barely visible when folded). The edge now sits slightly higher and farther toward the occiput and shares the head's compositing plane: behind the head, above projected wing roots. Frontal, diagonal and rear depth rules remain unchanged. Actual native profile renders with and without helmet show the same readable narrow gold edge folded and extended. Added sixteen final composited material-coverage checks for standing, walking, open and flapping wings in the two profiles and two outfits; headless halo audit 113/113, native art 1,891/1,891, detached Studio 70/70.
+
+Affected: abbey4/{angel_art,wardrobe}.gd, abbey4/tools/{angel_halo_layering_test.gd,test_inventory.json}, documentation/{clothing,update-log}.md.
+
 ## 2026-12-25T18:18:00+01:00 — Correct obsolete garment regression fixture
 
 Earlier Windows clean-launch CI stopped at an assertion that the Studio had exactly six outer head options, now invalid because the five decorative hats extend that list. Reproduced the sole headless failure. The regression now checks the independent mitre/coif/hood contract and actually selects a mitre over an ordinary tunic without altering production art or item behavior. Headless garment audit 525/525, Compatibility 530/530.

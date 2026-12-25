@@ -1524,6 +1524,10 @@ func ease_nasal(n:Vector2,flip:int,rear:bool,profile:bool)->void:
 		pixel(n+Vector2(ease_light_x(),0),"t")
 
 func head() -> void:
+	# In exact profile the wing roots sit behind the head's median plane.
+	# Place the thin edge of the disc with the head, not behind the entire
+	# near-wing projection (which formerly erased the halo when extended).
+	if AngelArt.active(look) and absf(j.fore.x)>.95:draw_angel_halo(false)
 	var staff_front:Dictionary=profile_visible_item.duplicate() if profile_item=="crozier" else {}
 	# Deep forward flexion presents the crown and nape to an elevated
 	# viewer. In frontal quarters the actual face points at the floor,
@@ -3458,8 +3462,8 @@ func draw_angel_halo(front:bool)->void:
 	if not AngelArt.active(look) or AngelArt.halo_front(j.fore)!=front:return
 	var center:Vector2=j.neck
 	if j.has("bow") and j.bow.bend>.001:center=j.bow.dst_neck
-	# Direct native alpha compositing preserves the visible dark hair
-	# and helmet under the rear disc. It is an appearance, not a light.
+	# Native opaque gold pigment; actual intrinsic illumination is a
+	# separate presentation pass, independent of the halo layer.
 	AngelArt.paint_halo(pixels,relief,origin,center,j.fore,mirror)
 
 func draw_cape(front:bool)->void:
@@ -3563,7 +3567,7 @@ func rest_dress(joints:Dictionary)->void:
 	if lantern_mounted and not rear and not bow_lantern_front: draw_mounted_lantern()
 	draw_cape(false)
 	draw_angel_wings(false)
-	draw_angel_halo(false)
+	if not AngelArt.active(look) or absf(j.fore.x)<=.95:draw_angel_halo(false)
 	var taunt_plane:=Devotion.taunt_shield_plane(j.fore) if j.clip==Devotion.TAUNT else 0
 	if taunt_plane<0:draw_taunt_shields(false)
 	if not front_r: rest_arm(1,false,plate,steel,skin)
@@ -3724,7 +3728,7 @@ func dress(joints: Dictionary) -> void:
 	if lantern_mounted and not rear: draw_mounted_lantern()
 	draw_cape(false)
 	draw_angel_wings(false)
-	draw_angel_halo(false)
+	if not AngelArt.active(look) or absf(j.fore.x)<=.95:draw_angel_halo(false)
 	if not front_r: arm(1,false,plate)
 	if near_shield:
 		depth_layer=SHIELD_LAYER

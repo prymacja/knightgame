@@ -59,8 +59,19 @@ func run()->void:
 				var far_wings:=r.sequence.find("far wings")
 				var rear:=Art.halo_front(r.j.fore)
 				var correct:=halo>=0 and head>=0 and r.sequence.count("halo")==1 and r.sequence.count("head")==1
-				correct=correct and (head<halo and halo<near_wings if rear else far_wings<halo and halo<head and halo<near_wings)
+				var profile:=absf(r.j.fore.x)>.95
+				correct=correct and (head<halo and halo<near_wings if rear else far_wings<near_wings and near_wings<halo and halo<head if profile else far_wings<halo and halo<head and halo<near_wings)
 				check(correct,"Halo sits between actual head and wing planes %d/%d/%s"%[outfit,heading,pose[0]])
+				if profile and pose[0] in ["Idle","Walk","WingOpen","WingFlap"]:
+					var count:=0
+					var top:int=r.relief.get_height();var bottom:=-1
+					var bounds:Rect2i=r.relief.get_used_rect()
+					for y in range(bounds.position.y,bounds.end.y):
+						for x in range(bounds.position.x,bounds.end.x):
+							var c:Color=r.relief.get_pixel(x,y)
+							if c.a>.99 and absf(c.r-Art.HALO_MAT.r)<.005 and absf(c.g-Art.HALO_MAT.g)<.005 and absf(c.b-Art.HALO_MAT.b)<.005:
+								count+=1;top=mini(top,y);bottom=maxi(bottom,y)
+					check(count>=6 and bottom-top>=5,"Profile shows a real gold edge even with near wing spread or flapping %d/%d/%s"%[outfit,heading,pose[0]])
 	check(r.over_far_feather>0 and r.under_near_feather>0,"Real rendered overlap: halo overlays far feathers, near feathers overwrite halo")
 	print("Angel halo layering audit: ",checks," checks, ",failures," failures")
 	quit(failures)
