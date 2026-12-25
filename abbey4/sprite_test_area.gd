@@ -8,6 +8,7 @@ const Devotion=preload("res://devotional_pose.gd")
 const LuteArt=preload("res://lute_art.gd")
 const CynIdle=preload("res://cynocephalus_art.gd")
 const AngelArt=preload("res://angel_art.gd")
+const AngelLight=preload("res://angel_light.gd")
 const Cut=preload("res://blade.gd")
 const EnemyRig=preload("res://enemy_studio_rig.gd")
 const Kind=preload("res://enemy_kind.gd")
@@ -420,6 +421,8 @@ func _draw()->void:
 	var scale_factor:=size/TEST_EXTENT
 	draw_set_transform(Vector2.ZERO,0.,scale_factor)
 	draw_rect(Rect2(Vector2.ZERO,TEST_EXTENT),Color("686868"))
+	if angel_preview:
+		draw_texture_rect(AngelLight.texture(),AngelLight.bounds(player,AngelLight.WORLD_PITCH),false)
 	if horse_preview:
 		HorseArt.draw_surface_shadow(self,player,facing)
 		if HorseArt.ACTION_FRAMES.has(pose_clip):

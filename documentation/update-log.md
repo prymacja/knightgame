@@ -2,6 +2,14 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T18:16:00+01:00 — Angel's steady white illumination
+
+Added a cached, native-pitch pure-white illumination field with a soft ordered-dithered perimeter. The Angel automatically emits full-bright steady light in its detached Test area, independent of flame clocks or equipment; the smaller and subtler 38% editor field retains pale feather readability. Both fields share the same native pixel pitch. No existing dungeon shader or ordinary actor light path changed. The Angel is not yet a campaign-selectable figure.
+
+Verification: integrated 10/10 headless and 17/17 actual Compatibility Angel light checks; 70/70 Angel Studio checks in both runtimes after combining the new halo and wing art. Measured real ground samples are neutral, bright close to the Angel, smoothly attenuated, unchanged after shifting the flame clock by forty seconds, and identical at corresponding moved positions. Ordinary Test backdrop stays exactly original grey. Reviewed actual open-wing and light captures. Test inventory now 249 discovered, 242 headless-capable and 122 graphical.
+
+Affected: abbey4/{angel_light,sprite_studio,sprite_test_area}.gd, abbey4/tools/{angel_light_test.gd,test_inventory.json}, new script UIDs, documentation/{lighting,clothing,testing,update-log}.md.
+
 ## 2026-12-25T18:14:00+01:00 — Angel tapered feather fringe and opaque halo
 
 The extended span shrinks from 112 to 100 native texels, with fuller downward middle primaries and individual tapered feather tips in all eight headings. Frontal and rear wrist crest heights are unchanged (the other headings are a texel lower); folded pigment and material plates remain exact. The halo is now fully opaque gold with a shaded rim, preserving the established wing/head depth ordering.

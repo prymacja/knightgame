@@ -453,6 +453,11 @@
       "args": [], "expected": ["Cynocephalus idle audit:", "0 failures"], "timeout_seconds": 180
     },
     {
+      "script": "angel_light_test.gd", "gpu_only": false,
+      "reason": "Actual Angel Studio and Test white illumination, exact steady native field, moving anchor, and unchanged ordinary Test background.",
+      "args": [], "expected": ["Angel light audit:", "failures 0"], "timeout_seconds": 180
+    },
+    {
       "script": "angel_studio_test.gd", "gpu_only": false,
       "reason": "Actual Angel selector, finite hair controls, wardrobe, native wing endpoints, detached Test sequence and male combat interrupts.",
       "args": ["--preview"], "expected": ["Angel Studio audit: 70 checks, failures 0"], "timeout_seconds": 300

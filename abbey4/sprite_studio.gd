@@ -19,6 +19,7 @@ const Devotion=preload("res://devotional_pose.gd")
 const LuteArt=preload("res://lute_art.gd")
 const CynIdle=preload("res://cynocephalus_art.gd")
 const AngelArt=preload("res://angel_art.gd")
+const AngelLight=preload("res://angel_light.gd")
 const Gear = preload("res://equipment_data.gd")
 const GOLD := Color("ceb17a")
 const COMPASS := ["East","South-east","South","South-west","West","North-west","North","North-east"]
@@ -77,6 +78,7 @@ var image := TextureRect.new()
 var scrub := HSlider.new()
 var direction := OptionButton.new()
 var preview_stage:ColorRect
+var angel_light:TextureRect
 var mouse_aim_active:=false
 var options := {}
 var option_values := {}
@@ -743,6 +745,12 @@ func _ready() -> void:
 	stage.custom_minimum_size=Vector2(440,442)
 	stage.clip_contents=true
 	center.add_child(stage)
+	angel_light=TextureRect.new()
+	angel_light.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	angel_light.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	angel_light.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	angel_light.hide()
+	stage.add_child(angel_light)
 	stage.add_child(image)
 	image.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	image.texture=ImageTexture.create_from_image(model.fine_pixels())
@@ -902,6 +910,13 @@ func _process(dt: float) -> void:
 	# One native pixel pitch for all tools, body types and motions. A long
 	# polearm must never rescale the figure or clip its tip in the preview.
 	var zoom := 4
+	angel_light.visible=body_type=="angel"
+	if angel_light.visible:
+		if angel_light.texture==null:angel_light.texture=AngelLight.studio_texture()
+		angel_light.modulate=Color(1.,1.,1.,AngelLight.STUDIO_OPACITY)
+		var field:=AngelLight.studio_bounds(preview_stage.size,float(zoom))
+		angel_light.position=field.position
+		angel_light.size=field.size
 	if not is_enemy_sheet():
 		preview_stage.custom_minimum_size=Vector2(500 if body_type=="angel" else 440,442)
 		image.scale=Vector2.ONE*zoom*.5
