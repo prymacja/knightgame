@@ -1,0 +1,189 @@
+{
+  "schema": 1,
+  "collection": "Drain_Stone_Footbridge",
+  "source": "drainage/Drainage Kit.blend",
+  "source_sha256": "fe8e9d45c27743d2636cc85ebf8eae2e4449ae818872eeb35bda6b049aee9393",
+  "px_per_m": 24,
+  "elevation_deg": 30,
+  "heading_order": [
+    "E",
+    "SE",
+    "S",
+    "SW",
+    "W",
+    "NW",
+    "N",
+    "NE"
+  ],
+  "angles_deg": [
+    90,
+    45,
+    0,
+    -45,
+    -90,
+    -135,
+    -180,
+    -225
+  ],
+  "frames": [
+    {
+      "heading": "E",
+      "rotation_deg": 90,
+      "rect": [
+        0,
+        0,
+        22,
+        20
+      ],
+      "anchor": [
+        11,
+        10
+      ],
+      "opaque_pixels": 313
+    },
+    {
+      "heading": "SE",
+      "rotation_deg": 45,
+      "rect": [
+        22,
+        0,
+        34,
+        20
+      ],
+      "anchor": [
+        17,
+        10
+      ],
+      "opaque_pixels": 333
+    },
+    {
+      "heading": "S",
+      "rotation_deg": 0,
+      "rect": [
+        56,
+        0,
+        30,
+        14
+      ],
+      "anchor": [
+        15,
+        7
+      ],
+      "opaque_pixels": 316
+    },
+    {
+      "heading": "SW",
+      "rotation_deg": -45,
+      "rect": [
+        86,
+        0,
+        34,
+        20
+      ],
+      "anchor": [
+        17,
+        10
+      ],
+      "opaque_pixels": 332
+    },
+    {
+      "heading": "W",
+      "rotation_deg": -90,
+      "rect": [
+        0,
+        20,
+        22,
+        20
+      ],
+      "anchor": [
+        11,
+        10
+      ],
+      "opaque_pixels": 314
+    },
+    {
+      "heading": "NW",
+      "rotation_deg": -135,
+      "rect": [
+        22,
+        20,
+        34,
+        20
+      ],
+      "anchor": [
+        17,
+        10
+      ],
+      "opaque_pixels": 339
+    },
+    {
+      "heading": "N",
+      "rotation_deg": -180,
+      "rect": [
+        56,
+        20,
+        30,
+        14
+      ],
+      "anchor": [
+        15,
+        7
+      ],
+      "opaque_pixels": 314
+    },
+    {
+      "heading": "NE",
+      "rotation_deg": -225,
+      "rect": [
+        86,
+        20,
+        34,
+        20
+      ],
+      "anchor": [
+        17,
+        10
+      ],
+      "opaque_pixels": 338
+    }
+  ],
+  "metric_bounds": [
+    [
+      -0.575,
+      -0.43,
+      -0.095
+    ],
+    [
+      0.575,
+      0.43,
+      0.10671
+    ]
+  ],
+  "atlas_size_px": [
+    120,
+    40
+  ],
+  "pigment": "Drain_Stone_Footbridge.png",
+  "material": "Drain_Stone_Footbridge_spec.png",
+  "material_channels": [
+    "response_strength",
+    "gloss",
+    "warm_metal_tint",
+    "coverage"
+  ],
+  "anchor_convention": "relative to trimmed rect, top-left corner, integer pixel boundary at projected local ground origin",
+  "projection": "x=24*world_x, y=-12*world_y-24*cos(30deg)*world_z; world y points north; no independent scaling",
+  "render_samples": 48,
+  "source_responses": [
+    [
+      12,
+      47,
+      3
+    ]
+  ],
+  "coverage_rule": "half coverage",
+  "pigment_finish": "shared Vermis native-grid clustered ordered dither and clustered weathering",
+  "walkable": true,
+  "gutter_axis": "X",
+  "crossing_axis": "Y"
+}
