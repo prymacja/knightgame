@@ -1,0 +1,1777 @@
+{
+  "kit": "Medieval settlement surfaces",
+  "scale": "1 Blender unit = 1 metre",
+  "z_up": true,
+  "front": "-Y",
+  "source": "build_surfaces.py and make_textures.py",
+  "reference_human_height_m": 1.75,
+  "textures": {
+    "path": "textures/",
+    "resolution": 384,
+    "channels": [
+      "color",
+      "roughness",
+      "height"
+    ],
+    "packed": true,
+    "periodic": true
+  },
+  "assets": [
+    {
+      "name": "Rounded cobbled street",
+      "collection": "Surface_CobbledStreet",
+      "category": "road",
+      "nominal_footprint_m": [
+        4,
+        4
+      ],
+      "notes": "4m modular masonry surface; rounded hand-laid cobbles",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "local_bounds_m": [
+        [
+          -2.0,
+          -2.0,
+          -0.17000000178813934
+        ],
+        [
+          2.0,
+          2.0,
+          0.02713986486196518
+        ]
+      ],
+      "dimensions_m": [
+        4.0,
+        4.0,
+        0.19713986665010452
+      ],
+      "mesh_count": 2
+    },
+    {
+      "name": "Setts with central drain",
+      "collection": "Surface_StoneSettsDrain",
+      "category": "road",
+      "nominal_footprint_m": [
+        4,
+        4
+      ],
+      "notes": "4m modular masonry surface; quarried setts and shallow stone-lined center gutter",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "local_bounds_m": [
+        [
+          -2.0,
+          -2.0,
+          -0.17000000178813934
+        ],
+        [
+          2.0,
+          2.0,
+          0.027954377233982086
+        ]
+      ],
+      "dimensions_m": [
+        4.0,
+        4.0,
+        0.19795437902212143
+      ],
+      "mesh_count": 3
+    },
+    {
+      "name": "Worn market paving",
+      "collection": "Surface_WornMarketPaving",
+      "category": "road",
+      "nominal_footprint_m": [
+        4,
+        4
+      ],
+      "notes": "4m modular masonry surface; worn irregular market-square paving, eroded patch",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "local_bounds_m": [
+        [
+          -2.0,
+          -2.0,
+          -0.17000000178813934
+        ],
+        [
+          2.0,
+          2.0,
+          0.0286021139472723
+        ]
+      ],
+      "dimensions_m": [
+        4.0,
+        4.0,
+        0.19860211573541164
+      ],
+      "mesh_count": 2
+    },
+    {
+      "name": "Raised curb and verge",
+      "collection": "Surface_CurbAndVerge",
+      "category": "road",
+      "nominal_footprint_m": [
+        4,
+        4
+      ],
+      "notes": "4m modular masonry surface; paved carriageway with curb and broad verge",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "local_bounds_m": [
+        [
+          -2.0,
+          -2.0,
+          -0.17000000178813934
+        ],
+        [
+          2.0,
+          2.0,
+          0.09376878291368484
+        ]
+      ],
+      "dimensions_m": [
+        4.0,
+        4.0,
+        0.2637687847018242
+      ],
+      "mesh_count": 4
+    },
+    {
+      "name": "South-to-east road bend",
+      "collection": "Surface_Corner90",
+      "category": "road",
+      "nominal_footprint_m": [
+        4,
+        4
+      ],
+      "notes": "4m modular masonry surface; right-angle road bend from south to east; staggered cobbles and edge blocks",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "local_bounds_m": [
+        [
+          -2.0,
+          -2.0,
+          -0.17000000178813934
+        ],
+        [
+          2.0,
+          2.0,
+          0.07417106628417969
+        ]
+      ],
+      "dimensions_m": [
+        4.0,
+        4.0,
+        0.24417106807231903
+      ],
+      "mesh_count": 4
+    },
+    {
+      "name": "Rural beaten earth lane",
+      "collection": "Surface_EarthLane",
+      "category": "road",
+      "nominal_footprint_m": [
+        4,
+        4
+      ],
+      "notes": "4m native rural packed earth lane",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "local_bounds_m": [
+        [
+          -2.0,
+          -2.0,
+          -0.17000000178813934
+        ],
+        [
+          2.0,
+          2.0,
+          0.07480667531490326
+        ]
+      ],
+      "dimensions_m": [
+        4.0,
+        4.0,
+        0.2448066771030426
+      ],
+      "mesh_count": 3
+    },
+    {
+      "name": "Muddy cart ruts",
+      "collection": "Surface_CartRuts",
+      "category": "road",
+      "nominal_footprint_m": [
+        4,
+        4
+      ],
+      "notes": "Rural 4m wet double cart rut, embedded stones and verge",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "local_bounds_m": [
+        [
+          -2.0,
+          -2.0,
+          -0.1733858585357666
+        ],
+        [
+          2.0,
+          2.0,
+          0.07472970336675644
+        ]
+      ],
+      "dimensions_m": [
+        4.0,
+        4.0,
+        0.24811556190252304
+      ],
+      "mesh_count": 4
+    },
+    {
+      "name": "Village green",
+      "collection": "Surface_VillageGreen",
+      "category": "road",
+      "nominal_footprint_m": [
+        4,
+        4
+      ],
+      "notes": "4m village green with sparse blades and patchy worn turf",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "local_bounds_m": [
+        [
+          -2.0,
+          -2.0,
+          -0.17000000178813934
+        ],
+        [
+          2.0,
+          2.0,
+          0.0748216062784195
+        ]
+      ],
+      "dimensions_m": [
+        4.0,
+        4.0,
+        0.24482160806655884
+      ],
+      "mesh_count": 3
+    },
+    {
+      "name": "Rubble stone wall",
+      "collection": "Surface_RubbleWall",
+      "category": "wall",
+      "nominal_footprint_m": [
+        3.2,
+        0.42
+      ],
+      "notes": "Freestanding 3.2m modular rubble wall; full relief on both sides, ground anchored.",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "local_bounds_m": [
+        [
+          -1.600000023841858,
+          -0.25230443477630615,
+          0.0
+        ],
+        [
+          1.600000023841858,
+          0.2435314804315567,
+          2.200000047683716
+        ]
+      ],
+      "dimensions_m": [
+        3.200000047683716,
+        0.49583591520786285,
+        2.200000047683716
+      ],
+      "mesh_count": 3
+    },
+    {
+      "name": "Dressed ashlar wall",
+      "collection": "Surface_AshlarWall",
+      "category": "wall",
+      "nominal_footprint_m": [
+        3.2,
+        0.42
+      ],
+      "notes": "Freestanding 3.2m modular ashlar wall; full relief on both sides, ground anchored.",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "local_bounds_m": [
+        [
+          -1.600000023841858,
+          -0.25230637192726135,
+          0.0
+        ],
+        [
+          1.600000023841858,
+          0.24399688839912415,
+          2.200000047683716
+        ]
+      ],
+      "dimensions_m": [
+        3.200000047683716,
+        0.4963032603263855,
+        2.200000047683716
+      ],
+      "mesh_count": 3
+    },
+    {
+      "name": "Fired brick wall",
+      "collection": "Surface_FiredBrickWall",
+      "category": "wall",
+      "nominal_footprint_m": [
+        3.2,
+        0.42
+      ],
+      "notes": "Freestanding 3.2m modular brick wall; full relief on both sides, ground anchored.",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "local_bounds_m": [
+        [
+          -1.600000023841858,
+          -0.24442201852798462,
+          0.0
+        ],
+        [
+          1.600000023841858,
+          0.23738938570022583,
+          2.0999999046325684
+        ]
+      ],
+      "dimensions_m": [
+        3.200000047683716,
+        0.48181140422821045,
+        2.0999999046325684
+      ],
+      "mesh_count": 2
+    },
+    {
+      "name": "Weathered lime plaster",
+      "collection": "Surface_LimePlasterWall",
+      "category": "wall",
+      "nominal_footprint_m": [
+        3.2,
+        0.23
+      ],
+      "notes": "Rough limewashed wall with a recessed exposed-brick repair scar and grounded oak edges.",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "local_bounds_m": [
+        [
+          -1.600000023841858,
+          -0.15000000596046448,
+          0.0
+        ],
+        [
+          1.600000023841858,
+          0.15000000596046448,
+          2.0999999046325684
+        ]
+      ],
+      "dimensions_m": [
+        3.200000047683716,
+        0.30000001192092896,
+        2.0999999046325684
+      ],
+      "mesh_count": 3
+    },
+    {
+      "name": "Weathered timber boards",
+      "collection": "Surface_OakBoardWall",
+      "category": "wall",
+      "nominal_footprint_m": [
+        3.2,
+        0.24
+      ],
+      "notes": "Overlapping rough hewn oak boards, uneven edges and pegged support rails; front and reverse.",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "local_bounds_m": [
+        [
+          -1.600000023841858,
+          -0.09677688777446747,
+          0.0
+        ],
+        [
+          1.600000023841858,
+          0.20000000298023224,
+          2.136930227279663
+        ]
+      ],
+      "dimensions_m": [
+        3.200000047683716,
+        0.2967768907546997,
+        2.136930227279663
+      ],
+      "mesh_count": 1
+    },
+    {
+      "name": "Bundled thatch roof panel",
+      "collection": "Surface_ThatchRoofPanel",
+      "category": "wall",
+      "nominal_footprint_m": [
+        3.2,
+        1.55
+      ],
+      "notes": "Overlapping bundled reeds forming a 45-degree roof slope, 3.2m of eaves; coarse irregular weathered ends.",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "local_bounds_m": [
+        [
+          -1.600000023841858,
+          -0.9553545713424683,
+          0.024858172982931137
+        ],
+        [
+          1.600000023841858,
+          0.7599999904632568,
+          1.7394739389419556
+        ]
+      ],
+      "dimensions_m": [
+        3.200000047683716,
+        1.715354561805725,
+        1.7146157659590244
+      ],
+      "mesh_count": 1
+    },
+    {
+      "name": "Round cobble texture",
+      "collection": "Surface_Swatch_Cobbles",
+      "category": "swatch",
+      "nominal_footprint_m": [
+        1,
+        1
+      ],
+      "notes": "One metre source-texture material swatch; packed color, roughness and height maps. Unlit source pigment.",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "local_bounds_m": [
+        [
+          -0.5,
+          -0.5,
+          -0.04500000178813934
+        ],
+        [
+          0.5,
+          0.5,
+          0.0
+        ]
+      ],
+      "dimensions_m": [
+        1.0,
+        1.0,
+        0.04500000178813934
+      ],
+      "mesh_count": 1
+    },
+    {
+      "name": "Setts texture",
+      "collection": "Surface_Swatch_Setts",
+      "category": "swatch",
+      "nominal_footprint_m": [
+        1,
+        1
+      ],
+      "notes": "One metre source-texture material swatch; packed color, roughness and height maps. Unlit source pigment.",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "local_bounds_m": [
+        [
+          -0.5,
+          -0.5,
+          -0.04500000178813934
+        ],
+        [
+          0.5,
+          0.5,
+          0.0
+        ]
+      ],
+      "dimensions_m": [
+        1.0,
+        1.0,
+        0.04500000178813934
+      ],
+      "mesh_count": 1
+    },
+    {
+      "name": "Rubble texture",
+      "collection": "Surface_Swatch_Rubble",
+      "category": "swatch",
+      "nominal_footprint_m": [
+        1,
+        1
+      ],
+      "notes": "One metre source-texture material swatch; packed color, roughness and height maps. Unlit source pigment.",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "local_bounds_m": [
+        [
+          -0.5,
+          -0.5,
+          -0.04500000178813934
+        ],
+        [
+          0.5,
+          0.5,
+          0.0
+        ]
+      ],
+      "dimensions_m": [
+        1.0,
+        1.0,
+        0.04500000178813934
+      ],
+      "mesh_count": 1
+    },
+    {
+      "name": "Brick texture",
+      "collection": "Surface_Swatch_Brick",
+      "category": "swatch",
+      "nominal_footprint_m": [
+        1,
+        1
+      ],
+      "notes": "One metre source-texture material swatch; packed color, roughness and height maps. Unlit source pigment.",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "local_bounds_m": [
+        [
+          -0.5,
+          -0.5,
+          -0.04500000178813934
+        ],
+        [
+          0.5,
+          0.5,
+          0.0
+        ]
+      ],
+      "dimensions_m": [
+        1.0,
+        1.0,
+        0.04500000178813934
+      ],
+      "mesh_count": 1
+    },
+    {
+      "name": "Plaster texture",
+      "collection": "Surface_Swatch_Plaster",
+      "category": "swatch",
+      "nominal_footprint_m": [
+        1,
+        1
+      ],
+      "notes": "One metre source-texture material swatch; packed color, roughness and height maps. Unlit source pigment.",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "local_bounds_m": [
+        [
+          -0.5,
+          -0.5,
+          -0.04500000178813934
+        ],
+        [
+          0.5,
+          0.5,
+          0.0
+        ]
+      ],
+      "dimensions_m": [
+        1.0,
+        1.0,
+        0.04500000178813934
+      ],
+      "mesh_count": 1
+    },
+    {
+      "name": "Oak texture",
+      "collection": "Surface_Swatch_Oak",
+      "category": "swatch",
+      "nominal_footprint_m": [
+        1,
+        1
+      ],
+      "notes": "One metre source-texture material swatch; packed color, roughness and height maps. Unlit source pigment.",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "local_bounds_m": [
+        [
+          -0.5,
+          -0.5,
+          -0.04500000178813934
+        ],
+        [
+          0.5,
+          0.5,
+          0.0
+        ]
+      ],
+      "dimensions_m": [
+        1.0,
+        1.0,
+        0.04500000178813934
+      ],
+      "mesh_count": 1
+    },
+    {
+      "name": "Thatch texture",
+      "collection": "Surface_Swatch_Thatch",
+      "category": "swatch",
+      "nominal_footprint_m": [
+        1,
+        1
+      ],
+      "notes": "One metre source-texture material swatch; packed color, roughness and height maps. Unlit source pigment.",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "local_bounds_m": [
+        [
+          -0.5,
+          -0.5,
+          -0.04500000178813934
+        ],
+        [
+          0.5,
+          0.5,
+          0.0
+        ]
+      ],
+      "dimensions_m": [
+        1.0,
+        1.0,
+        0.04500000178813934
+      ],
+      "mesh_count": 1
+    },
+    {
+      "name": "Earth texture",
+      "collection": "Surface_Swatch_Earth",
+      "category": "swatch",
+      "nominal_footprint_m": [
+        1,
+        1
+      ],
+      "notes": "One metre source-texture material swatch; packed color, roughness and height maps. Unlit source pigment.",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "local_bounds_m": [
+        [
+          -0.5,
+          -0.5,
+          -0.04500000178813934
+        ],
+        [
+          0.5,
+          0.5,
+          0.0
+        ]
+      ],
+      "dimensions_m": [
+        1.0,
+        1.0,
+        0.04500000178813934
+      ],
+      "mesh_count": 1
+    },
+    {
+      "name": "Grass texture",
+      "collection": "Surface_Swatch_Grass",
+      "category": "swatch",
+      "nominal_footprint_m": [
+        1,
+        1
+      ],
+      "notes": "One metre source-texture material swatch; packed color, roughness and height maps. Unlit source pigment.",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "local_bounds_m": [
+        [
+          -0.5,
+          -0.5,
+          -0.04500000178813934
+        ],
+        [
+          0.5,
+          0.5,
+          0.0
+        ]
+      ],
+      "dimensions_m": [
+        1.0,
+        1.0,
+        0.04500000178813934
+      ],
+      "mesh_count": 1
+    }
+  ],
+  "collections": {
+    "Surface_CobbledStreet": {
+      "name": "Rounded cobbled street",
+      "collection": "Surface_CobbledStreet",
+      "category": "road",
+      "nominal_footprint_m": [
+        4,
+        4
+      ],
+      "notes": "4m modular masonry surface; rounded hand-laid cobbles",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "local_bounds_m": [
+        [
+          -2.0,
+          -2.0,
+          -0.17000000178813934
+        ],
+        [
+          2.0,
+          2.0,
+          0.02713986486196518
+        ]
+      ],
+      "dimensions_m": [
+        4.0,
+        4.0,
+        0.19713986665010452
+      ],
+      "mesh_count": 2
+    },
+    "Surface_StoneSettsDrain": {
+      "name": "Setts with central drain",
+      "collection": "Surface_StoneSettsDrain",
+      "category": "road",
+      "nominal_footprint_m": [
+        4,
+        4
+      ],
+      "notes": "4m modular masonry surface; quarried setts and shallow stone-lined center gutter",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "local_bounds_m": [
+        [
+          -2.0,
+          -2.0,
+          -0.17000000178813934
+        ],
+        [
+          2.0,
+          2.0,
+          0.027954377233982086
+        ]
+      ],
+      "dimensions_m": [
+        4.0,
+        4.0,
+        0.19795437902212143
+      ],
+      "mesh_count": 3
+    },
+    "Surface_WornMarketPaving": {
+      "name": "Worn market paving",
+      "collection": "Surface_WornMarketPaving",
+      "category": "road",
+      "nominal_footprint_m": [
+        4,
+        4
+      ],
+      "notes": "4m modular masonry surface; worn irregular market-square paving, eroded patch",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "local_bounds_m": [
+        [
+          -2.0,
+          -2.0,
+          -0.17000000178813934
+        ],
+        [
+          2.0,
+          2.0,
+          0.0286021139472723
+        ]
+      ],
+      "dimensions_m": [
+        4.0,
+        4.0,
+        0.19860211573541164
+      ],
+      "mesh_count": 2
+    },
+    "Surface_CurbAndVerge": {
+      "name": "Raised curb and verge",
+      "collection": "Surface_CurbAndVerge",
+      "category": "road",
+      "nominal_footprint_m": [
+        4,
+        4
+      ],
+      "notes": "4m modular masonry surface; paved carriageway with curb and broad verge",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "local_bounds_m": [
+        [
+          -2.0,
+          -2.0,
+          -0.17000000178813934
+        ],
+        [
+          2.0,
+          2.0,
+          0.09376878291368484
+        ]
+      ],
+      "dimensions_m": [
+        4.0,
+        4.0,
+        0.2637687847018242
+      ],
+      "mesh_count": 4
+    },
+    "Surface_Corner90": {
+      "name": "South-to-east road bend",
+      "collection": "Surface_Corner90",
+      "category": "road",
+      "nominal_footprint_m": [
+        4,
+        4
+      ],
+      "notes": "4m modular masonry surface; right-angle road bend from south to east; staggered cobbles and edge blocks",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "local_bounds_m": [
+        [
+          -2.0,
+          -2.0,
+          -0.17000000178813934
+        ],
+        [
+          2.0,
+          2.0,
+          0.07417106628417969
+        ]
+      ],
+      "dimensions_m": [
+        4.0,
+        4.0,
+        0.24417106807231903
+      ],
+      "mesh_count": 4
+    },
+    "Surface_EarthLane": {
+      "name": "Rural beaten earth lane",
+      "collection": "Surface_EarthLane",
+      "category": "road",
+      "nominal_footprint_m": [
+        4,
+        4
+      ],
+      "notes": "4m native rural packed earth lane",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "local_bounds_m": [
+        [
+          -2.0,
+          -2.0,
+          -0.17000000178813934
+        ],
+        [
+          2.0,
+          2.0,
+          0.07480667531490326
+        ]
+      ],
+      "dimensions_m": [
+        4.0,
+        4.0,
+        0.2448066771030426
+      ],
+      "mesh_count": 3
+    },
+    "Surface_CartRuts": {
+      "name": "Muddy cart ruts",
+      "collection": "Surface_CartRuts",
+      "category": "road",
+      "nominal_footprint_m": [
+        4,
+        4
+      ],
+      "notes": "Rural 4m wet double cart rut, embedded stones and verge",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "local_bounds_m": [
+        [
+          -2.0,
+          -2.0,
+          -0.1733858585357666
+        ],
+        [
+          2.0,
+          2.0,
+          0.07472970336675644
+        ]
+      ],
+      "dimensions_m": [
+        4.0,
+        4.0,
+        0.24811556190252304
+      ],
+      "mesh_count": 4
+    },
+    "Surface_VillageGreen": {
+      "name": "Village green",
+      "collection": "Surface_VillageGreen",
+      "category": "road",
+      "nominal_footprint_m": [
+        4,
+        4
+      ],
+      "notes": "4m village green with sparse blades and patchy worn turf",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "local_bounds_m": [
+        [
+          -2.0,
+          -2.0,
+          -0.17000000178813934
+        ],
+        [
+          2.0,
+          2.0,
+          0.0748216062784195
+        ]
+      ],
+      "dimensions_m": [
+        4.0,
+        4.0,
+        0.24482160806655884
+      ],
+      "mesh_count": 3
+    },
+    "Surface_RubbleWall": {
+      "name": "Rubble stone wall",
+      "collection": "Surface_RubbleWall",
+      "category": "wall",
+      "nominal_footprint_m": [
+        3.2,
+        0.42
+      ],
+      "notes": "Freestanding 3.2m modular rubble wall; full relief on both sides, ground anchored.",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "local_bounds_m": [
+        [
+          -1.600000023841858,
+          -0.25230443477630615,
+          0.0
+        ],
+        [
+          1.600000023841858,
+          0.2435314804315567,
+          2.200000047683716
+        ]
+      ],
+      "dimensions_m": [
+        3.200000047683716,
+        0.49583591520786285,
+        2.200000047683716
+      ],
+      "mesh_count": 3
+    },
+    "Surface_AshlarWall": {
+      "name": "Dressed ashlar wall",
+      "collection": "Surface_AshlarWall",
+      "category": "wall",
+      "nominal_footprint_m": [
+        3.2,
+        0.42
+      ],
+      "notes": "Freestanding 3.2m modular ashlar wall; full relief on both sides, ground anchored.",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "local_bounds_m": [
+        [
+          -1.600000023841858,
+          -0.25230637192726135,
+          0.0
+        ],
+        [
+          1.600000023841858,
+          0.24399688839912415,
+          2.200000047683716
+        ]
+      ],
+      "dimensions_m": [
+        3.200000047683716,
+        0.4963032603263855,
+        2.200000047683716
+      ],
+      "mesh_count": 3
+    },
+    "Surface_FiredBrickWall": {
+      "name": "Fired brick wall",
+      "collection": "Surface_FiredBrickWall",
+      "category": "wall",
+      "nominal_footprint_m": [
+        3.2,
+        0.42
+      ],
+      "notes": "Freestanding 3.2m modular brick wall; full relief on both sides, ground anchored.",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "local_bounds_m": [
+        [
+          -1.600000023841858,
+          -0.24442201852798462,
+          0.0
+        ],
+        [
+          1.600000023841858,
+          0.23738938570022583,
+          2.0999999046325684
+        ]
+      ],
+      "dimensions_m": [
+        3.200000047683716,
+        0.48181140422821045,
+        2.0999999046325684
+      ],
+      "mesh_count": 2
+    },
+    "Surface_LimePlasterWall": {
+      "name": "Weathered lime plaster",
+      "collection": "Surface_LimePlasterWall",
+      "category": "wall",
+      "nominal_footprint_m": [
+        3.2,
+        0.23
+      ],
+      "notes": "Rough limewashed wall with a recessed exposed-brick repair scar and grounded oak edges.",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "local_bounds_m": [
+        [
+          -1.600000023841858,
+          -0.15000000596046448,
+          0.0
+        ],
+        [
+          1.600000023841858,
+          0.15000000596046448,
+          2.0999999046325684
+        ]
+      ],
+      "dimensions_m": [
+        3.200000047683716,
+        0.30000001192092896,
+        2.0999999046325684
+      ],
+      "mesh_count": 3
+    },
+    "Surface_OakBoardWall": {
+      "name": "Weathered timber boards",
+      "collection": "Surface_OakBoardWall",
+      "category": "wall",
+      "nominal_footprint_m": [
+        3.2,
+        0.24
+      ],
+      "notes": "Overlapping rough hewn oak boards, uneven edges and pegged support rails; front and reverse.",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "local_bounds_m": [
+        [
+          -1.600000023841858,
+          -0.09677688777446747,
+          0.0
+        ],
+        [
+          1.600000023841858,
+          0.20000000298023224,
+          2.136930227279663
+        ]
+      ],
+      "dimensions_m": [
+        3.200000047683716,
+        0.2967768907546997,
+        2.136930227279663
+      ],
+      "mesh_count": 1
+    },
+    "Surface_ThatchRoofPanel": {
+      "name": "Bundled thatch roof panel",
+      "collection": "Surface_ThatchRoofPanel",
+      "category": "wall",
+      "nominal_footprint_m": [
+        3.2,
+        1.55
+      ],
+      "notes": "Overlapping bundled reeds forming a 45-degree roof slope, 3.2m of eaves; coarse irregular weathered ends.",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "local_bounds_m": [
+        [
+          -1.600000023841858,
+          -0.9553545713424683,
+          0.024858172982931137
+        ],
+        [
+          1.600000023841858,
+          0.7599999904632568,
+          1.7394739389419556
+        ]
+      ],
+      "dimensions_m": [
+        3.200000047683716,
+        1.715354561805725,
+        1.7146157659590244
+      ],
+      "mesh_count": 1
+    },
+    "Surface_Swatch_Cobbles": {
+      "name": "Round cobble texture",
+      "collection": "Surface_Swatch_Cobbles",
+      "category": "swatch",
+      "nominal_footprint_m": [
+        1,
+        1
+      ],
+      "notes": "One metre source-texture material swatch; packed color, roughness and height maps. Unlit source pigment.",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "local_bounds_m": [
+        [
+          -0.5,
+          -0.5,
+          -0.04500000178813934
+        ],
+        [
+          0.5,
+          0.5,
+          0.0
+        ]
+      ],
+      "dimensions_m": [
+        1.0,
+        1.0,
+        0.04500000178813934
+      ],
+      "mesh_count": 1
+    },
+    "Surface_Swatch_Setts": {
+      "name": "Setts texture",
+      "collection": "Surface_Swatch_Setts",
+      "category": "swatch",
+      "nominal_footprint_m": [
+        1,
+        1
+      ],
+      "notes": "One metre source-texture material swatch; packed color, roughness and height maps. Unlit source pigment.",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "local_bounds_m": [
+        [
+          -0.5,
+          -0.5,
+          -0.04500000178813934
+        ],
+        [
+          0.5,
+          0.5,
+          0.0
+        ]
+      ],
+      "dimensions_m": [
+        1.0,
+        1.0,
+        0.04500000178813934
+      ],
+      "mesh_count": 1
+    },
+    "Surface_Swatch_Rubble": {
+      "name": "Rubble texture",
+      "collection": "Surface_Swatch_Rubble",
+      "category": "swatch",
+      "nominal_footprint_m": [
+        1,
+        1
+      ],
+      "notes": "One metre source-texture material swatch; packed color, roughness and height maps. Unlit source pigment.",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "local_bounds_m": [
+        [
+          -0.5,
+          -0.5,
+          -0.04500000178813934
+        ],
+        [
+          0.5,
+          0.5,
+          0.0
+        ]
+      ],
+      "dimensions_m": [
+        1.0,
+        1.0,
+        0.04500000178813934
+      ],
+      "mesh_count": 1
+    },
+    "Surface_Swatch_Brick": {
+      "name": "Brick texture",
+      "collection": "Surface_Swatch_Brick",
+      "category": "swatch",
+      "nominal_footprint_m": [
+        1,
+        1
+      ],
+      "notes": "One metre source-texture material swatch; packed color, roughness and height maps. Unlit source pigment.",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "local_bounds_m": [
+        [
+          -0.5,
+          -0.5,
+          -0.04500000178813934
+        ],
+        [
+          0.5,
+          0.5,
+          0.0
+        ]
+      ],
+      "dimensions_m": [
+        1.0,
+        1.0,
+        0.04500000178813934
+      ],
+      "mesh_count": 1
+    },
+    "Surface_Swatch_Plaster": {
+      "name": "Plaster texture",
+      "collection": "Surface_Swatch_Plaster",
+      "category": "swatch",
+      "nominal_footprint_m": [
+        1,
+        1
+      ],
+      "notes": "One metre source-texture material swatch; packed color, roughness and height maps. Unlit source pigment.",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "local_bounds_m": [
+        [
+          -0.5,
+          -0.5,
+          -0.04500000178813934
+        ],
+        [
+          0.5,
+          0.5,
+          0.0
+        ]
+      ],
+      "dimensions_m": [
+        1.0,
+        1.0,
+        0.04500000178813934
+      ],
+      "mesh_count": 1
+    },
+    "Surface_Swatch_Oak": {
+      "name": "Oak texture",
+      "collection": "Surface_Swatch_Oak",
+      "category": "swatch",
+      "nominal_footprint_m": [
+        1,
+        1
+      ],
+      "notes": "One metre source-texture material swatch; packed color, roughness and height maps. Unlit source pigment.",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "local_bounds_m": [
+        [
+          -0.5,
+          -0.5,
+          -0.04500000178813934
+        ],
+        [
+          0.5,
+          0.5,
+          0.0
+        ]
+      ],
+      "dimensions_m": [
+        1.0,
+        1.0,
+        0.04500000178813934
+      ],
+      "mesh_count": 1
+    },
+    "Surface_Swatch_Thatch": {
+      "name": "Thatch texture",
+      "collection": "Surface_Swatch_Thatch",
+      "category": "swatch",
+      "nominal_footprint_m": [
+        1,
+        1
+      ],
+      "notes": "One metre source-texture material swatch; packed color, roughness and height maps. Unlit source pigment.",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "local_bounds_m": [
+        [
+          -0.5,
+          -0.5,
+          -0.04500000178813934
+        ],
+        [
+          0.5,
+          0.5,
+          0.0
+        ]
+      ],
+      "dimensions_m": [
+        1.0,
+        1.0,
+        0.04500000178813934
+      ],
+      "mesh_count": 1
+    },
+    "Surface_Swatch_Earth": {
+      "name": "Earth texture",
+      "collection": "Surface_Swatch_Earth",
+      "category": "swatch",
+      "nominal_footprint_m": [
+        1,
+        1
+      ],
+      "notes": "One metre source-texture material swatch; packed color, roughness and height maps. Unlit source pigment.",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "local_bounds_m": [
+        [
+          -0.5,
+          -0.5,
+          -0.04500000178813934
+        ],
+        [
+          0.5,
+          0.5,
+          0.0
+        ]
+      ],
+      "dimensions_m": [
+        1.0,
+        1.0,
+        0.04500000178813934
+      ],
+      "mesh_count": 1
+    },
+    "Surface_Swatch_Grass": {
+      "name": "Grass texture",
+      "collection": "Surface_Swatch_Grass",
+      "category": "swatch",
+      "nominal_footprint_m": [
+        1,
+        1
+      ],
+      "notes": "One metre source-texture material swatch; packed color, roughness and height maps. Unlit source pigment.",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset": [
+        0,
+        0,
+        0
+      ],
+      "local_bounds_m": [
+        [
+          -0.5,
+          -0.5,
+          -0.04500000178813934
+        ],
+        [
+          0.5,
+          0.5,
+          0.0
+        ]
+      ],
+      "dimensions_m": [
+        1.0,
+        1.0,
+        0.04500000178813934
+      ],
+      "mesh_count": 1
+    }
+  },
+  "references": [
+    "https://her.northamptonshire.gov.uk/Source/SNN116794",
+    "https://libraetd.lib.virginia.edu/public_view/mg74qm37v",
+    "https://www.english-heritage.org.uk/visit/places/wharram-percy-deserted-medieval-village/history/description",
+    "https://www.wealddown.co.uk/buildings/medieval-building-hangleton/"
+  ]
+}
