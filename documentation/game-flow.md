@@ -174,3 +174,7 @@ Boars, hares, toads, swarming bees, the basilisk and horses use individual field
 ### Synchronize exertion, illness and equipment sounds with player and party actions
 
 Weapon release varies breath and garment sounds, with a deeper set for heavy weapons. Jump, guard, parry, throw, bash, mounted charge, bandits, followers and disease have cues. Travel advances fabric and saddle sounds by resolved distance. Verified three sword releases followed by mace, spear and torch through the arena combat code. Physical weapon, breakage and footfall recordings remain pending.
+
+### Follow world terrain and settlement interiors in the ambient mix
+
+The world layer reads forest weights and nearby water from the map fields. Open ground, woodland, tavern and chapel have separate ambience. Verified the tavern, cathedral, town, village, world and dungeon targets on a temporary campaign. Numbered mono WAVs under abbey4/audio use the cue name plus one digit. The optional slash, heavy, cut, blunt, wood, steel, glass, splinter, stone, grass and hoof slots are wired but have no recordings. Missing slots stay silent.

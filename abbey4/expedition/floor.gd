@@ -1197,6 +1197,7 @@ func break_prop(prop:Dictionary,refresh:=true)->bool:
 	if not prop.breakable or prop.get("locked",false) or not prop_active(prop): return false
 	var visual:=prop_visual(prop)
 	floor_state.broken[prop.id]=true
+	_sfx("splinter")
 	floor_state.prop_hits[prop.id]=0
 	var count:=clampi(18+6*(int(prop.get("max_hits",Layout.prop_max_hits(prop.kind)))-1),18,64)
 	painting.burst_prop(visual,direction,count)
@@ -1206,6 +1207,7 @@ func break_prop(prop:Dictionary,refresh:=true)->bool:
 	return true
 
 func break_rubble(rubble: Dictionary) -> void:
+	_sfx("quake",-18.,1.32)
 	floor_state.broken[rubble.id] = true
 	var rock:Vector3=rocks[rubble.index]
 	rocks[rubble.index] = NO_ROCK

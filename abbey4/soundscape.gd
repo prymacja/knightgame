@@ -20,7 +20,7 @@ func _ready() -> void:
 	_prepare_samples()
 	get_tree().node_added.connect(_observe_control)
 	get_parent().equipment.visibility_changed.connect(_bag)
-	for key in ["day","night","vault","water","fire","market"]:
+	for key in ["day","night","vault","water","fire","market","river","tavern","chapel","moor","leaves"]:
 		var voice := AudioStreamPlayer.new()
 		var stream: AudioStreamOggVorbis = load("res://audio/"+key+".ogg")
 		stream.loop = true
@@ -54,6 +54,9 @@ func _mix(flow) -> void:
 	var campaign:bool = flow.destination == "expedition"
 	var stage = game.stage if campaign else game
 	if not is_instance_valid(stage):return
+	if not stage.has_method("uses_horse") and not stage.has_method("player_mounted"):
+		targets.fire=.16
+		return
 	var indoors:bool = not campaign or (game._in_floor() and not game._in_encounter())
 	var camp:bool = campaign and is_instance_valid(game.surface_camp)
 	var quiet:bool = flow.tuning.visible or flow.equipment.visible or (campaign and game.suspended)
@@ -70,11 +73,43 @@ func _mix(flow) -> void:
 		var settlement:bool = game.run.get("location","") in ["town","village"]
 		targets.day = (.19 if settlement else .38)*sun
 		targets.night = .085*(1.-sun)
-		if settlement:targets.market = .23*sun
-	targets.fire = .54 if camp else .48*fire
+		if settlement:
+			targets.market = .23*sun
+			if game.surface_service in ["tavern","hire"]:
+				targets={"tavern":.21,"fire":.28}
+			elif game.surface_service in ["cathedral","hospital","cloister_hospital","cloister_orphanage"]:
+				targets={"chapel":.12}
+			elif not game.surface_service.is_empty():
+				targets.market*=.42
+				targets.day*=.35
+		elif "region" in stage and stage.has_method("uses_horse"):
+			_region(stage)
+		elif game._in_encounter():
+			targets["leaves" if stage.plan.terrain=="forest" else "moor"]=.065
+	if not targets.has("fire"):targets.fire = .54 if camp else .48*fire
 	if not quiet:_details(indoors,stage)
 	if flow.tuning.visible or flow.equipment.visible:
 		for key in targets:targets[key] *= .35
+
+func _region(stage) -> void:
+	var region=stage.region
+	if region==null:return
+	var cell:=Vector2i((stage.player/region.PITCH).round())
+	if not region.walkable(cell):return
+	var biome:Color=region.biome_field.get_pixelv(cell)
+	var woods:=smoothstep(.15,.8,biome.r+biome.g)
+	targets.leaves=.07*woods
+	targets.moor=.045*(1.-woods)
+	# Probe the authored water channels in concentric rings, including decks.
+	for radius in [0,5,12,23,36]:
+		for axis in [Vector2i.UP,Vector2i.DOWN,Vector2i.LEFT,Vector2i.RIGHT,Vector2i.ONE,-Vector2i.ONE,Vector2i(-1,1),Vector2i(1,-1)]:
+			var point:Vector2i=cell+axis*radius
+			if not Rect2i(Vector2i.ZERO,region.SIZE).has_point(point):continue
+			var nav:Color=region.navigation.get_pixelv(point)
+			if maxf(nav.g,nav.b)>.5:
+				targets.river=.17*(1.-float(radius)/44.)
+				return
+			if radius==0:break
 
 func _details(indoors:bool,stage) -> void:
 	_travel(stage)
@@ -122,6 +157,8 @@ func _travel(stage) -> void:
 	if gear_distance>=interval:
 		gear_distance=fmod(gear_distance,interval)
 		play("leather" if mounted else "linen",-23. if mounted else -27.,1.,.22)
+		var stone:bool=targets.has("vault") or targets.has("market")
+		play("hoof" if mounted else ("stone" if stone else "grass"),-17.,1.,.16)
 
 const Kinds = preload("res://enemy_kind.gd")
 const CALLS = {
@@ -159,8 +196,8 @@ func play(cue:String,db:float=-10.,pitch:float=1.,gap:float=.075) -> void:
 		if voice.playing:continue
 		var takes:Array = samples[cue]
 		var i:=rng.randi_range(0,takes.size()-1)
-		if takes.size()>1 and i==last.get(cue,-1):
-			i=(i+1)%takes.size()
+		if takes.size()>1 and last.has(cue):
+			i=(int(last[cue])+rng.randi_range(1,takes.size()-1))%takes.size()
 		last[cue]=i
 		next_cue[cue]=now+roundi(gap*1000.)
 		voice.stream=takes[i]

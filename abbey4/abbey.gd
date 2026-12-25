@@ -1681,6 +1681,7 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 		attack_pose_hold=attack_linger_frames_left>0
 		if not recoil and previous > release_time and swing <= release_time:
 			var heavy:=_strike_weapon() in ["mace","battle_axe","halberd"]
+			_sfx("heavy" if heavy else "slash",-10.,1.24 if cut==Cut.THRUST else 1.)
 			_sfx("strain" if heavy else "effort",-16.,1.12 if cut==Cut.THRUST else 1.)
 			_sfx("linen",-19.,1.24 if cut==Cut.THRUST else 1.)
 			if cut!=Cut.THRUST and not (Cut.charged_weapon(_strike_weapon()) and swing_alt):
@@ -1837,6 +1838,8 @@ func _sweep(mounted_contacts:Dictionary={}) -> void:
 		elif Skeletons.modular(d):applied_damage=Skeletons.armor_damage(d,applied_damage)
 		applied_damage=EnemyKind.weapon_strike_damage(d.creature,d.hp,applied_damage,blocked)
 		d.hp-=applied_damage
+		if blocked:_sfx("steel")
+		elif applied_damage>0.:_sfx("blunt" if weapon in ["mace","torch"] else "cut")
 		if weapon=="torch" and applied_damage>0. and not blocked and d.hp>0.:ignite_enemy(d)
 		# One condition expenditure per successful swing, not per target.
 		if sharpness_wear_swing!=swing_id:
@@ -1919,6 +1922,7 @@ func apply_follower_hit(d:Devil,origin:Vector2,axis:Vector2,weapon:String,zone:i
 	if Skeletons.modular(d):applied_damage=Skeletons.armor_damage(d,applied_damage)
 	applied_damage=EnemyKind.weapon_strike_damage(d.creature,d.hp,applied_damage)
 	d.hp-=applied_damage
+	if applied_damage>0.:_sfx("blunt" if weapon in ["mace","torch"] else "cut",-18.)
 	if weapon=="torch" and applied_damage>0. and d.hp>0.:ignite_enemy(d)
 	d.hurt=.12
 	d.hit_stun=maxf(d.hit_stun,.32)
@@ -2118,6 +2122,7 @@ func _bash_contacts()->void:
 		var hit:=_bash_contact(d)
 		if hit.is_empty(): continue
 		bash_hit_targets[d]=true
+		_sfx("blunt")
 		_sfx("buckle",-14.,.76)
 		var away:=player.direction_to(d.pos)
 		var knockback:=(bash_direction*.7+away*.3).normalized()
@@ -2779,6 +2784,7 @@ func _receive(d: Devil, guard_hit:=Vector2.INF) -> void:
 		d.velocity = toward*(162 if perfect else 92)
 		impulse = -toward*(55. if perfect else 128.)
 		parry = 1 if perfect else 0.4
+		_sfx("wood" if wooden else "steel",-11.)
 		_sfx("leather" if wooden else "buckle",-13.,.84)
 		if perfect:_sfx("chime",-15.)
 		if weak or barrier <= 0 or not inventory.can_guard():
@@ -2826,6 +2832,7 @@ func _apply_hit_damage(raw_damage:float,toward:Vector2,d:Devil)->void:
 	_cancel_bash()
 	hp = maxi(0,hp-_mounted_hp_damage(raw_damage * protection))
 	_sfx("gasp",-11.,.84)
+	_sfx("blunt",-12.)
 	painting.bleed(player,1.-hp/100.,true)
 	invulnerable = 0.62
 	injury = 1

@@ -150,6 +150,7 @@ func first_wall(a:Vector2,b:Vector2)->Vector2:
 	return a.lerp(b,best) if best!=INF else Vector2.INF
 
 func _shatter(id:String,center:Vector2)->void:
+	game._sfx("glass")
 	game._sfx("ember" if id=="flame_flask" else ("fizz" if id=="poison_flask" else "drip"))
 	var patch:Dictionary={"id":id,"position":center,"remaining":FIRE_TIME if id=="flame_flask" else 0.,"seed":hash([center,game.clock,id,zones.size()])}
 	var limit:=MAX_FIRE if id=="flame_flask" else (MAX_POISON if id=="poison_flask" else MAX_WATER)
