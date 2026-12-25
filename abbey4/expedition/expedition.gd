@@ -966,6 +966,16 @@ func _show_town_service(id:String)->void:
 	if stage.mode=="village" and id not in ["supplies","tavern"]:return
 	if id=="tavern":
 		_show_tavern()
+	elif id=="hospital":
+		# Retain the old saved destination. The Cloister is one building
+		# with two future institutions, neither grants gameplay effects.
+		pause_stage()
+		_panel(TownShops.LABELS[id])
+		surface_service=id
+		armorer_buttons.clear()
+		_button("Hospital",_show_cloister_stub.bind("hospital"))
+		_button("Orphanage",_show_cloister_stub.bind("orphanage"))
+		_button("Back",_leave_supplies)
 	elif id in TownShops.STUBS:
 		pause_stage()
 		_panel(TownShops.LABELS[id])
@@ -974,6 +984,13 @@ func _show_town_service(id:String)->void:
 		_button("Back",_leave_supplies)
 	elif TownShops.is_merchant(id):
 		_show_shop(id)
+
+func _show_cloister_stub(kind:String)->void:
+	if not stage is Travel or stage.mode!="town" or not suspended or surface_service!="hospital" or kind not in ["hospital","orphanage"]:return
+	_panel("Hospital" if kind=="hospital" else "Orphanage")
+	surface_service="cloister_"+kind
+	armorer_buttons.clear()
+	_button("Back",_show_town_service.bind("hospital"))
 
 func _show_supplies()->void:
 	_show_shop("supplies")
@@ -2281,6 +2298,9 @@ func escape() -> void:
 	elif run.hp <= 0:
 		return
 	elif is_instance_valid(dialog):
+		if surface_service in ["cloister_hospital","cloister_orphanage"]:
+			_show_town_service("hospital")
+			return
 		surface_service = ""
 		resume_stage()
 	elif is_instance_valid(stage) and stage.has_method("dismiss_prompt") and stage.dismiss_prompt():

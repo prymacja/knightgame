@@ -7,7 +7,7 @@ const LABELS={
 	"shop":"Armorer","supplies":"Provisioner","tavern":"Tavern",
 	"weaponsmith":"Weaponsmith","tailor":"Tailor","saddler":"Saddler",
 	"jeweler":"Jeweler","apothecary":"Apothecary","chandler":"Chandler",
-	"general_goods":"General Goods","cathedral":"Cathedral","hospital":"Hospital"
+	"general_goods":"General Goods","cathedral":"Cathedral","hospital":"Cloister"
 }
 const MERCHANTS=["shop","supplies","weaponsmith","tailor","saddler","jeweler","apothecary","chandler","general_goods"]
 const STUBS=["cathedral","hospital"]

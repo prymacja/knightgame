@@ -1,5 +1,6 @@
 """Independent palette/coverage/byte reproducibility and ground seam check."""
 from pathlib import Path
+import json
 from io import BytesIO
 import sys
 import numpy as np
@@ -17,7 +18,8 @@ for p in sorted((REPO/'abbey4/art/settlements/sprites').glob('*.png')):
     assert np.array_equal(arr[arr[:,:,3]==0],result[arr[:,:,3]==0]),p
     out=BytesIO();target.save(out,format='PNG',optimize=True);assert p.read_bytes()==out.getvalue(),p
     mask=arr[:,:,3]>0;old_colors+=len(np.unique(arr[mask,:3],axis=0));new_colors+=len(np.unique(result[mask,:3],axis=0));coverage+=mask.sum();changed+=(np.any(arr[:,:,:3]!=result[:,:,:3],axis=2)&mask).sum();n+=1
-assert n==99 and new_colors<old_colors and changed/coverage>.8
+used={Path(o['texture']).name for name in ('town','village') for o in json.loads((REPO/'abbey4/art/settlements'/name/'layout.json').read_text())['objects'] if o['texture'].startswith('../sprites/')}
+assert n==len(used) and new_colors<old_colors and changed/coverage>.8
 # Exercise actual terrain with nontrivial negative world coordinates and
 # cuts through phase-grid and typical 512px tile boundaries. The same texel
 # must be exactly the same RGB regardless of where a crop's local origin is.

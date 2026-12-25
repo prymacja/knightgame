@@ -145,16 +145,17 @@ func run()->void:
 		await enter(id)
 		var wallet:int=demo.inventory.gold
 		var buttons:Array=demo.dialog.find_children("*","Button",true,false)
-		check(buttons.size()==1 and buttons[0].text=="Back" and demo.armorer_buttons.is_empty() and not demo.equipment_allowed(),"Institution is only a harmless Back stub: "+id)
+		var expected:Array=["Hospital","Orphanage","Back"] if id=="hospital" else ["Back"]
+		check(buttons.map(func(b):return b.text)==expected and demo.content.get_child(0).text==Shops.LABELS[id] and demo.armorer_buttons.is_empty() and not demo.equipment_allowed(),"Institution exposes only its placeholder routes: "+id)
 		capture(id)
-		buttons[0].pressed.emit()
+		buttons[-1].pressed.emit()
 		check(not demo.suspended and demo.inventory.gold==wallet,"Leave institution without gameplay side effects: "+id)
 	demo.teleport("jeweler")
 	await frames()
 	check(demo.surface_service=="jeweler" and demo.stage.player==Travel.service_position("jeweler"),"Admin Navigation routes to actual distant town shop")
 	demo.teleport("hospital")
 	await frames()
-	check(demo.surface_service=="hospital" and demo.stage.player==Travel.service_position("hospital"),"Admin Navigation routes to actual institution marker")
+	check(demo.surface_service=="hospital" and demo.stage.player==Travel.service_position("hospital") and demo.content.get_child(0).text=="Cloister","Legacy hospital destination routes to the actual Cloister marker and title")
 	demo._leave_supplies()
 	demo.run.location="shop"
 	demo._restore_location()

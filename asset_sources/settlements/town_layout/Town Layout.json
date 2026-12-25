@@ -969,11 +969,11 @@
         ],
         [
           -15.0,
-          24.0
+          24.7
         ],
         [
-          3.0,
-          24.0
+          3,
+          24.7
         ]
       ],
       "surface": "cobbles"
@@ -1003,19 +1003,23 @@
     },
     {
       "id": "Chapel link lane",
-      "width_m": 3.3,
+      "width_m": 2.8,
       "points": [
         [
-          8.0,
-          8.0
+          8,
+          8
         ],
         [
-          6.0,
-          16.0
+          6.35,
+          12
         ],
         [
-          3.0,
-          24.0
+          6.35,
+          24.7
+        ],
+        [
+          3,
+          24.7
         ]
       ],
       "surface": "cobbles"
@@ -1482,7 +1486,7 @@
       "kind": "road"
     },
     {
-      "id": "North gate street:0",
+      "id": "North gate street:0:cloister-west",
       "polygon": [
         [
           -17.367,
@@ -1497,8 +1501,35 @@
           20.0759
         ],
         [
+          -14.3,
+          12.7433
+        ],
+        [
+          -14.3,
+          8.3182
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "road"
+    },
+    {
+      "id": "North gate street:0:cloister-south",
+      "polygon": [
+        [
+          -13.7469,
+          11.5265
+        ],
+        [
           -12.633,
           9.0759
+        ],
+        [
+          -14.3,
+          8.3182
+        ],
+        [
+          -14.3,
+          11.5265
         ]
       ],
       "surface": "cobbles",
@@ -3335,7 +3366,7 @@
       "kind": "road"
     },
     {
-      "id": "North burgage lane:2",
+      "id": "North burgage lane:2:cloister-west",
       "polygon": [
         [
           -21.424,
@@ -3346,8 +3377,12 @@
           25.0172
         ],
         [
-          -13.576,
-          22.9828
+          -14.3,
+          23.5
+        ],
+        [
+          -14.3,
+          21.9692
         ],
         [
           -18.576,
@@ -3358,23 +3393,65 @@
       "kind": "road"
     },
     {
-      "id": "North burgage lane:3",
+      "id": "North burgage lane:2:cloister-north",
+      "polygon": [
+        [
+          -14.3,
+          23.5
+        ],
+        [
+          -13.9829,
+          23.2735
+        ],
+        [
+          -14.3,
+          23.2735
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "road"
+    },
+    {
+      "id": "North burgage lane:3:cloister-west",
       "polygon": [
         [
           -15.0,
           25.75
         ],
         [
-          3.0,
+          -14.3,
           25.75
         ],
         [
-          3.0,
+          -14.3,
           22.25
         ],
         [
           -15.0,
           22.25
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "road"
+    },
+    {
+      "id": "North burgage lane:3:cloister-north",
+      "polygon": [
+        [
+          -14.3,
+          25.75
+        ],
+        [
+          3.0,
+          25.75
+        ],
+        [
+          3.0,
+          23.2735
+        ],
+        [
+          -14.3,
+          23.2735
         ]
       ],
       "surface": "cobbles",
@@ -3523,19 +3600,11 @@
       "kind": "road"
     },
     {
-      "id": "North burgage lane:joint:3",
+      "id": "North burgage lane:joint:3:cloister-west",
       "polygon": [
         [
-          -13.25,
-          24.0
-        ],
-        [
-          -13.3832,
-          24.6697
-        ],
-        [
-          -13.7626,
-          25.2374
+          -14.3,
+          25.5966
         ],
         [
           -14.3303,
@@ -3582,8 +3651,39 @@
           22.3832
         ],
         [
+          -14.3,
+          22.4034
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "road"
+    },
+    {
+      "id": "North burgage lane:joint:3:cloister-north",
+      "polygon": [
+        [
+          -13.25,
+          24.0
+        ],
+        [
+          -13.3832,
+          24.6697
+        ],
+        [
           -13.7626,
-          22.7626
+          25.2374
+        ],
+        [
+          -14.3,
+          25.5966
+        ],
+        [
+          -14.3,
+          23.2735
+        ],
+        [
+          -13.4212,
+          23.2735
         ],
         [
           -13.3832,
@@ -3828,15 +3928,19 @@
       "kind": "road"
     },
     {
-      "id": "Chapel link lane:1",
+      "id": "Chapel link lane:1:cloister-east",
       "polygon": [
         [
           4.4551,
           15.4206
         ],
         [
-          1.4551,
-          23.4206
+          4.3,
+          15.8342
+        ],
+        [
+          4.3,
+          24.4876
         ],
         [
           4.5449,
@@ -3845,6 +3949,29 @@
         [
           7.5449,
           16.5794
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "road"
+    },
+    {
+      "id": "Chapel link lane:1:cloister-north",
+      "polygon": [
+        [
+          1.5103,
+          23.2735
+        ],
+        [
+          1.4551,
+          23.4206
+        ],
+        [
+          4.3,
+          24.4876
+        ],
+        [
+          4.3,
+          23.2735
         ]
       ],
       "surface": "cobbles",
@@ -4649,27 +4776,46 @@
       "kind": "square"
     },
     {
-      "id": "Market north extension",
+      "id": "Market north extension:cloister-west",
       "polygon": [
         [
           -17.0,
           5.0
         ],
         [
-          4.0,
-          9.0
+          -14.3,
+          5.5143
         ],
         [
-          3.0,
-          12.0
-        ],
-        [
-          -11.0,
-          14.0
+          -14.3,
+          12.35
         ],
         [
           -17.0,
           11.0
+        ]
+      ],
+      "surface": "market",
+      "kind": "square"
+    },
+    {
+      "id": "Market north extension:cloister-south",
+      "polygon": [
+        [
+          -14.3,
+          5.5143
+        ],
+        [
+          4.0,
+          9.0
+        ],
+        [
+          3.1578,
+          11.5265
+        ],
+        [
+          -14.3,
+          11.5265
         ]
       ],
       "surface": "market",
@@ -5071,6 +5217,98 @@
       ],
       "surface": "setts",
       "kind": "square"
+    },
+    {
+      "id": "Cloister front court",
+      "polygon": [
+        [
+          -14.3,
+          9.0
+        ],
+        [
+          4.3,
+          9.0
+        ],
+        [
+          4.3,
+          11.5265
+        ],
+        [
+          -14.3,
+          11.5265
+        ]
+      ],
+      "surface": "setts",
+      "kind": "square"
+    },
+    {
+      "id": "Cloister north service lane",
+      "polygon": [
+        [
+          -14.3,
+          23.2735
+        ],
+        [
+          6.65,
+          23.2735
+        ],
+        [
+          6.65,
+          25.9
+        ],
+        [
+          -14.3,
+          25.9
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "square"
+    },
+    {
+      "id": "Cloister west walkway",
+      "polygon": [
+        [
+          -16.7,
+          9.4
+        ],
+        [
+          -14.3,
+          9.4
+        ],
+        [
+          -14.3,
+          25.9
+        ],
+        [
+          -16.7,
+          25.9
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "square"
+    },
+    {
+      "id": "Cloister east charity lane",
+      "polygon": [
+        [
+          4.3,
+          10.5
+        ],
+        [
+          8.25,
+          10.5
+        ],
+        [
+          8.25,
+          25.9
+        ],
+        [
+          4.3,
+          25.9
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "square"
     }
   ],
   "entries_m": {
@@ -5113,6 +5351,10 @@
     "east close": [
       45,
       23
+    ],
+    "cloister gate": [
+      -7.39,
+      10.957
     ]
   },
   "instances": [
@@ -5205,51 +5447,6 @@
         26.9625
       ],
       "frontage_road_gap_m": 1.212
-    },
-    {
-      "id": "Civic_Almshouse_and_Infirmary_003",
-      "collection": "Civic_Almshouse_and_Infirmary",
-      "library": "civic/Civic Buildings.blend",
-      "x": -4,
-      "y": 18.05,
-      "z": 0,
-      "rotation_deg": 0,
-      "group": "Cathedral charity",
-      "kind": "building",
-      "footprint_m": [
-        [
-          -9.6625,
-          14.3915
-        ],
-        [
-          1.6625,
-          14.3915
-        ],
-        [
-          1.6625,
-          21.7085
-        ],
-        [
-          -9.6625,
-          21.7085
-        ]
-      ],
-      "bounds_min_m": [
-        -5.6625,
-        -3.6585,
-        0.0
-      ],
-      "bounds_max_m": [
-        5.6625,
-        3.6585,
-        5.925
-      ],
-      "placeholder": false,
-      "frontage_m": [
-        -4.0,
-        14.3915
-      ],
-      "frontage_road_gap_m": 1.378
     },
     {
       "id": "Civic_Guild_Market_Hall_004",
@@ -6598,51 +6795,6 @@
       "frontage_m": [
         -29.615,
         19.27
-      ],
-      "frontage_road_gap_m": 0.52
-    },
-    {
-      "id": "Urban_Row_Annex_036",
-      "collection": "Urban_Row_Annex",
-      "library": "urban_houses/Urban Houses.blend",
-      "x": -12.17,
-      "y": 18.031,
-      "z": 0,
-      "rotation_deg": 180,
-      "group": "North parish",
-      "kind": "building",
-      "footprint_m": [
-        [
-          -10.09,
-          21.73
-        ],
-        [
-          -14.25,
-          21.73
-        ],
-        [
-          -14.25,
-          14.701
-        ],
-        [
-          -10.09,
-          14.701
-        ]
-      ],
-      "bounds_min_m": [
-        -2.08,
-        -3.699,
-        0.0
-      ],
-      "bounds_max_m": [
-        2.08,
-        3.33,
-        5.794
-      ],
-      "placeholder": false,
-      "frontage_m": [
-        -12.17,
-        21.73
       ],
       "frontage_road_gap_m": 0.52
     },
@@ -14225,10 +14377,55 @@
         5.2525
       ],
       "placeholder": false
+    },
+    {
+      "id": "Cloister_Hospital_Orphanage_001",
+      "collection": "Cloister_Hospital_Orphanage",
+      "library": "cloister/Cloister.blend",
+      "x": -5,
+      "y": 17.4,
+      "z": 0,
+      "rotation_deg": 0,
+      "group": "Cathedral charity",
+      "kind": "building",
+      "footprint_m": [
+        [
+          -14.12,
+          11.7065
+        ],
+        [
+          4.12,
+          11.7065
+        ],
+        [
+          4.12,
+          23.0935
+        ],
+        [
+          -14.12,
+          23.0935
+        ]
+      ],
+      "bounds_min_m": [
+        -9.12,
+        -5.6935,
+        0.0
+      ],
+      "bounds_max_m": [
+        9.12,
+        5.6935,
+        8.13
+      ],
+      "placeholder": false,
+      "frontage_m": [
+        -7.39,
+        11.7065
+      ],
+      "frontage_road_gap_m": 0.18
     }
   ],
   "statistics": {
-    "buildings": 45,
+    "buildings": 44,
     "fortifications": 59,
     "props": 97,
     "gardens": 2,

@@ -15,10 +15,10 @@ SOURCES={
  'Prop_':'props/Settlement Props.blend','Garden_':'gardens/Gardens and Scale.blend',
  'Reference_':'gardens/Gardens and Scale.blend','Urban_':'urban_houses/Urban Houses.blend',
  'Stone_':'stone_architecture/Stone Architecture.blend','Cathedral_':'cathedral/Gothic Cathedral.blend',
- 'Castle_':'castle/North Castle.blend',
+ 'Castle_':'castle/North Castle.blend','Cloister_':'cloister/Cloister.blend',
 }
 PLACEHOLDER={
- 'Cathedral_Gothic':(24,46,29),
+ 'Cathedral_Gothic':(24,46,29), 'Cloister_Hospital_Orphanage':(18.5,11.6,8.0),
  'Urban_Paris_Narrow_Shop':(3.5,7,9),'Urban_Paris_Twin_Gables':(7,6.6,10),
  'Urban_London_Corner_Jetty':(5.3,6.6,9),'Urban_London_Close_Studded':(5.5,6.9,8.5),
  'Urban_Galleried_Inn':(7.6,8,9),'Urban_Stone_Underframe':(5,7.2,9),
@@ -483,12 +483,72 @@ if 'Castle_North_Facade' in A:
     poly('Castle processional avenue',[(-33.5,30.1),(-24.0,29.0),(-24.0,49.05),(-33.5,49.05)],'cobbles','square')
     poly('Castle forecourt',[(-33.5,43.5),(-24.0,43.5),(-24.0,49.05),(-33.5,49.05)],'setts','square')
 
+# Replace the little charity house and adjacent non-service annex with a
+# distinct enclosed cloister. Keep all original surviving instance IDs and
+# commercial plots stable; trim only road parts covered by the new footprint.
+CLOISTER_NAME='Cloister_Hospital_Orphanage'
+if CLOISTER_NAME in A:
+    remove={'Civic_Almshouse_and_Infirmary_003','Urban_Row_Annex_036'}
+    INST[:]=[i for i in INST if i['id'] not in remove]
+    STRUCT[:]=[i for i in STRUCT if i['id'] not in remove]
+    PLOTS[:]=[i for i in PLOTS if i['building_id'] not in remove]
+    cloister=instance(CLOISTER_NAME,-5,17.4,0,'Cathedral charity',strict=False)
+    cloister['id']=CLOISTER_NAME+'_001'
+    cloister['frontage_m']=[-7.39,cloister['frontage_m'][1]] # actual hospital entrance, west of orphanage
+    lx=min(q[0] for q in cloister['footprint_m']);rx=max(q[0] for q in cloister['footprint_m'])
+    sy=min(q[1] for q in cloister['footprint_m']);ny=max(q[1] for q in cloister['footprint_m'])
+    # Four disjoint convex strips outside a conservative expanded rectangle.
+    # Keeping polygon fragments rather than deleting entire older lanes avoids
+    # disturbing the market, northern residential access and commercial streets.
+    margin=.18;cliprect=(lx-margin,sy-margin,rx+margin,ny+margin)
+    def clip_axis(poly,axis,limit,less):
+        def keep(p):return p[axis]<=limit+1e-8 if less else p[axis]>=limit-1e-8
+        out=[]
+        for a,b in zip(poly,poly[1:]+poly[:1]):
+            if keep(a):out.append(rounded(a))
+            if keep(a)!=keep(b):
+                t=(limit-a[axis])/(b[axis]-a[axis]);out.append(rounded([a[i]+t*(b[i]-a[i]) for i in range(2)]))
+        cleaned=[]
+        for p in out:
+            if not cleaned or p!=cleaned[-1]:cleaned.append(p)
+        if len(cleaned)>1 and cleaned[0]==cleaned[-1]:cleaned.pop()
+        if len(cleaned)<3:return []
+        area=abs(sum(a[0]*b[1]-a[1]*b[0] for a,b in zip(cleaned,cleaned[1:]+cleaned[:1])))*.5
+        return cleaned if area>1e-5 else []
+    revised=[]
+    x0,y0,x1,y1=cliprect
+    exclusion=[(x0,y0),(x1,y0),(x1,y1),(x0,y1)]
+    for r in ROADS:
+        q=r['polygon']
+        if not overlaps(q,exclusion):revised.append(r);continue
+        middle=clip_axis(clip_axis(q,0,x0,False),0,x1,True)
+        for label,p in [('west',clip_axis(q,0,x0,True)),('east',clip_axis(q,0,x1,False)),('south',clip_axis(middle,1,y0,True)),('north',clip_axis(middle,1,y1,False))]:
+            if p:revised.append(dict(r,id=r['id']+':cloister-'+label,polygon=p))
+    ROADS[:]=revised
+    # Paved circuit, with a larger public forecourt south of the actual portal;
+    # the north service lane stays south of existing North parish houses, and
+    # the east lane retains separation from the cathedral's low boundary.
+    def cloister_road(label,xa,ya,xb,yb,surface='cobbles'):
+        if xa<xb and ya<yb:poly(label,[(xa,ya),(xb,ya),(xb,yb),(xa,yb)],surface,'square')
+    cloister_road('Cloister front court',lx-.18,9.0,rx+.18,sy-.18,'setts')
+    cloister_road('Cloister north service lane',lx-.18,ny+.18,6.65,25.9)
+    cloister_road('Cloister west walkway',-16.7,9.4,lx-.18,25.9)
+    cloister_road('Cloister east charity lane',rx+.18,10.5,8.25,25.9)
+    for p in PATHS:
+        if p['id']=='Chapel link lane':p['points']=[[8,8],[6.35,12],[6.35,24.7],[3,24.7]];p['width_m']=2.8
+        elif p['id']=='North burgage lane':p['points'][-2]=[-15.0,24.7];p['points'][-1]=[3,24.7]
+    cloister['frontage_road_gap_m']=round(near_road(cloister['frontage_m']),3)
+    # Any historical witness inside the conservative building footprint has
+    # become obsolete, but no ordinary architectural or gameplay props move.
+    INST[:]=[i for i in INST if not(i['kind']=='human' and overlaps(i['footprint_m'],cloister['footprint_m']))]
+
 # Clear path witness graph: exact junction points with gate endpoints plus
 # expected cart path and precinct entries. Connectivity checked on raster mask.
 ENTRIES={'south gate':[0,-49],'west gate':[-49,-4],'east gate':[49,-25],
          'castle gate':[-28,48.5],'market centre':[-4,-3],
          'cathedral forecourt':[24,-5],'parish lane':[-10,24],
          'west artisans':[-35,-29],'east store lane':[33,-34],'east close':[45,23]}
+if CLOISTER_NAME in A:ENTRIES['cloister gate']=[-7.39,round(sy-.75,3)]
 manifest={'schema':'knightgame-settlement-layout-v1','units':'metres','up':'+Z','asset_front':'-Y','origin_m':[0,0,0],
           'extent_m':[-56,-56,56,60],'wall_bounds_m':[-52,-52,52,52],
           'ground':{'default':'earth','polygons':[

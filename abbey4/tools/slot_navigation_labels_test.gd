@@ -86,7 +86,7 @@ func run()->void:
 	var nav:Control=flow.tuning.tabs.get_child(flow.tuning.teleport_tab)
 	var nav_labels:=labels(nav)
 	check(["Character Creator","World Map","Town","Village D","Map editor"].all(func(name):return name in nav_labels),"Navigation retains generic destinations and editor")
-	check(["Armorer","Provisioner","Tavern","Weaponsmith","Tailor","Saddler","Jeweler","Apothecary","Chandler","General Goods","Cathedral","Hospital"].all(func(name):return name not in nav_labels),"Navigation omits every individual service location")
+	check(["Armorer","Provisioner","Tavern","Weaponsmith","Tailor","Saddler","Jeweler","Apothecary","Chandler","General Goods","Cathedral","Hospital","Cloister"].all(func(name):return name not in nav_labels),"Navigation omits every individual service location")
 	check(nav_labels.any(func(name):return name.contains("Floor 1")) and nav_labels.any(func(name):return name.contains("Boss-1")),"Navigation retains dungeon floors and boss destination")
 	capture("navigation")
 	print("Slot and Navigation labels audit: ",checks," checks, failures ",failures)

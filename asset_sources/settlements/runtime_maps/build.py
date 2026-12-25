@@ -13,9 +13,12 @@ sys.path.insert(0,str(ROOT/'pixel_town_preview'))
 from compose import Atlas, local_footprint, align_mask, draw_texture_period
 from paving import paving
 from vermis import style
+from verge import road_verge
 OUT=REPO/'abbey4/art/settlements'
 NATIVE_X=24; NATIVE_Y=12; CHUNK=512
 CASTLE='Castle_North_Facade'
+CLOISTER='Cloister_Hospital_Orphanage'
+SINGLE={CASTLE:'castle',CLOISTER:'cloister'}
 
 def rectangle(x0,y0,x1,y1):return [[x0,y0],[x1,y0],[x1,y1],[x0,y1]]
 def bounds(p):return min(q[0] for q in p),min(q[1] for q in p),max(q[0] for q in p),max(q[1] for q in p)
@@ -95,20 +98,22 @@ def town(castle=True,layout=ROOT/'town_layout/Town Layout.json'):
     j['entry_m']=[0,-45.5]
     j['gate_m']=[0,-47.6]
     j['gate_object']='Civic_Town_Gatehouse_052'
-    j['services']={'shop':'Civic_Open_Front_Smithy_008','supplies':'Stone_Granary_Storehouse_009','tavern':'Town_Tavern_006','weaponsmith':'Town_Artisan_Workshop_026','tailor':'Urban_Drapers_Arcade_011','saddler':'Urban_London_Close_Studded_014','jeweler':'Urban_Paris_Narrow_Shop_034','apothecary':'Town_Brick_Merchant_019','chandler':'Urban_Paris_Twin_Gables_012','general_goods':'Urban_London_Corner_Jetty_013','cathedral':'Cathedral_Gothic_001','hospital':'Civic_Almshouse_and_Infirmary_003'}
+    j['services']={'shop':'Civic_Open_Front_Smithy_008','supplies':'Stone_Granary_Storehouse_009','tavern':'Town_Tavern_006','weaponsmith':'Town_Artisan_Workshop_026','tailor':'Urban_Drapers_Arcade_011','saddler':'Urban_London_Close_Studded_014','jeweler':'Urban_Paris_Narrow_Shop_034','apothecary':'Town_Brick_Merchant_019','chandler':'Urban_Paris_Twin_Gables_012','general_goods':'Urban_London_Corner_Jetty_013','cathedral':'Cathedral_Gothic_001','hospital':CLOISTER+'_001'}
     return j
 
-LABELS={'shop':'Armorer','supplies':'Provisioner','tavern':'Tavern','world':'Town gate','weaponsmith':'Weaponsmith','tailor':'Tailor','saddler':'Saddler','jeweler':'Jeweler','apothecary':'Apothecary','chandler':'Chandler','general_goods':'General Goods','cathedral':'Cathedral','hospital':'Hospital'}
+LABELS={'shop':'Armorer','supplies':'Provisioner','tavern':'Tavern','world':'Town gate','weaponsmith':'Weaponsmith','tailor':'Tailor','saddler':'Saddler','jeweler':'Jeweler','apothecary':'Apothecary','chandler':'Chandler','general_goods':'General Goods','cathedral':'Cathedral','hospital':'Cloister'}
 ORDER=['shop','supplies','tavern','world','weaponsmith','tailor','saddler','jeweler','apothecary','chandler','general_goods','cathedral','hospital']
 class Builder:
-    def __init__(self,castle_dir):
-        self.atlas=Atlas(ROOT/'bake/packs');self.castle_dir=castle_dir
+    def __init__(self,castle_dir,cloister_dir):
+        self.atlas=Atlas(ROOT/'bake/packs');self.castle_dir=castle_dir;self.cloister_dir=cloister_dir
+    def single_path(self,key):return self.castle_dir if key==CASTLE else self.cloister_dir
     @lru_cache(maxsize=256)
     def pose(self,key,rot):
-        if key==CASTLE:
-            if not self.castle_dir:return None
-            md=json.loads((self.castle_dir/(key+'.json')).read_text())
-            img=Image.open(self.castle_dir/(key+'.png')).convert('RGBA')
+        if key in SINGLE:
+            path=self.single_path(key)
+            if not path:return None
+            md=json.loads((path/(key+'.json')).read_text())
+            img=Image.open(path/(key+'.png')).convert('RGBA')
             # Accept explicit single-view metadata or a canonical frame.
             if 'frames' in md:f=md['frames'][0];a=f['anchor']
             else:a=md['anchor']
@@ -145,7 +150,7 @@ class Builder:
             for r in j['instances']:
                 key=r['collection'];rot=int(r['rotation_deg'])%360
                 p=self.pose(key,rot)
-                if p is None or key==CASTLE:continue
+                if p is None or key in SINGLE:continue
                 img,anchor,md=p
                 lib=md.get('source') or 'castle/Castle North Facade.blend'
                 seen[(key,rot)]={'collection':key,'library':lib,'rotation_deg':rot,'size':list(img.size),'anchor':anchor}
@@ -176,8 +181,16 @@ class Builder:
             paint([r for r in j['ground'].get('polygons',[]) if r.get('surface')=='grass'],grass)
             roads=j['road_polygons']
             paint([r for r in roads if r.get('surface')=='earth'],earth)
-            if any(r.get('surface')=='cobbles' for r in roads):paint([r for r in roads if r.get('surface')=='cobbles'],paving('cobbles',origin,size))
-            if any(r.get('surface') in ('market','setts') for r in roads):paint([r for r in roads if r.get('surface') in ('market','setts')],paving('setts',origin,size))
+            if name=='town':
+                def stone_mask(kinds):
+                    mask=Image.new('L',size);draw=ImageDraw.Draw(mask)
+                    for r in roads:
+                        if r.get('surface') in kinds:draw.polygon([point(p) for p in r['polygon']],fill=255)
+                    return mask
+                ground=road_verge(ground,grass,origin,stone_mask(('cobbles',)),stone_mask(('market','setts')))
+            else:
+                if any(r.get('surface')=='cobbles' for r in roads):paint([r for r in roads if r.get('surface')=='cobbles'],paving('cobbles',origin,size))
+                if any(r.get('surface') in ('market','setts') for r in roads):paint([r for r in roads if r.get('surface') in ('market','setts')],paving('setts',origin,size))
         shadow=Image.new('L',size) if make_ground else None
         sidx=json.loads((shadow_path/'shadows.json').read_text()) if shadow_path else {}
         obj=[];lookup={};proof=[]
@@ -186,7 +199,7 @@ class Builder:
             if pose is None:continue
             img,a,md=pose;px=point([r['x'],r['y']]);at=[n*2 for n in px]
             # Castle art lives with its own single-angle source; avoid duplication.
-            if key==CASTLE:tex='../castle/'+key+'.png'
+            if key in SINGLE:tex='../'+SINGLE[key]+'/'+key+'.png'
             else:
                 fn=f'{key}_{rot}.png';tex='../sprites/'+fn
                 path=sprites/fn
@@ -196,8 +209,8 @@ class Builder:
             o={'id':r['id'],'texture':tex,'at':at,'anchor':a,'rect':[at[0]-2*a[0],at[1]-2*a[1],img.width*2,img.height*2],'bounds':bb,'collision':c,'sort_y':bb[1]+bb[3],'occlude':height>=2.6}
             obj.append(o);lookup[r['id']]=(r,o)
             proof.append((o['sort_y'],img,(px[0]-a[0],px[1]-a[1])))
-            if shadow is not None and key==CASTLE:
-                q=md['shadow'];mask=Image.open(self.castle_dir/q['file']).convert('L');ax,ay=q['anchor'];align_mask(shadow,mask,(px[0]-ax,px[1]-ay))
+            if shadow is not None and key in SINGLE:
+                q=md['shadow'];mask=Image.open(self.single_path(key)/q['file']).convert('L');ax,ay=q['anchor'];align_mask(shadow,mask,(px[0]-ax,px[1]-ay))
             elif shadow is not None and f'{key}:{rot}' in sidx:
                 q=sidx[f'{key}:{rot}'];mask=Image.open(shadow_path/q['file']).convert('L');ax,ay=q['anchor'];align_mask(shadow,mask,(px[0]-ax,px[1]-ay))
             elif shadow is not None:raise ValueError('Missing actual projected shadow for '+key+' '+str(rot))
@@ -274,11 +287,13 @@ def resident_spawns(data,source,world):
     return result
 
 def main():
-    ap=argparse.ArgumentParser();ap.add_argument('--town-layout',type=Path,default=ROOT/'town_layout/Town Layout.json');ap.add_argument('--castle-dir',type=Path,default=OUT/'castle');ap.add_argument('--omit-castle',action='store_true');ap.add_argument('--requests',type=Path);ap.add_argument('--shadow-dir',type=Path);ap.add_argument('--metadata-only',action='store_true');ap.add_argument('--preview-dir',type=Path);a=ap.parse_args()
-    b=Builder(None if a.omit_castle else a.castle_dir);plans={'town':town(not a.omit_castle,a.town_layout),'village':village()}
+    ap=argparse.ArgumentParser();ap.add_argument('--town-layout',type=Path,default=ROOT/'town_layout/Town Layout.json');ap.add_argument('--castle-dir',type=Path,default=OUT/'castle');ap.add_argument('--cloister-dir',type=Path,default=OUT/'cloister');ap.add_argument('--map',choices=['town','village','both'],default='both');ap.add_argument('--omit-castle',action='store_true');ap.add_argument('--requests',type=Path);ap.add_argument('--shadow-dir',type=Path);ap.add_argument('--metadata-only',action='store_true');ap.add_argument('--preview-dir',type=Path);a=ap.parse_args()
+    b=Builder(None if a.omit_castle else a.castle_dir,a.cloister_dir);plans={'town':town(not a.omit_castle,a.town_layout),'village':village()}
     if a.requests:a.requests.write_text(json.dumps(b.requests(plans),indent=2)+'\n');print('Wrote',len(b.requests(plans)),'shadow requests');return
     if not a.metadata_only and not a.shadow_dir:ap.error('--shadow-dir required for production ground shadows')
-    data=[b.build(name,j,a.shadow_dir,a.metadata_only,a.preview_dir) for name,j in plans.items()]
+    data=[b.build(name,j,a.shadow_dir,a.metadata_only,a.preview_dir) for name,j in plans.items() if a.map in ('both',name)]
+    if a.map!='both':
+        other='village' if a.map=='town' else 'town';data.append(json.loads((OUT/other/'layout.json').read_text()))
     used={Path(o['texture']).name for d in data for o in d['objects'] if o['texture'].startswith('../sprites/')}
     for p in (OUT/'sprites').glob('*.png'):
         if p.name not in used:
