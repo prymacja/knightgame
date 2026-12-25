@@ -146,7 +146,7 @@ func run()->void:
 		if i==0 and DisplayServer.get_name()!="headless":
 			fog.sync_view()
 			var single:=await capture(stage,"single-swing")
-			check(lift_sum(clear_frame[0],single[0])>1000.,"A single actual swing already produces a visible mist")
+			check(lift_sum(clear_frame[0],single[0])< -1000.,"A single actual swing already produces a visible mist")
 	fog.sync_view()
 	check(fog.field.active_count()>5 and Field.opacity(fog.field.sample(center))>.24 and fog.visible,"Repeated bursts accumulate a dense visible region on real floor")
 	if DisplayServer.get_name()!="headless":
@@ -170,7 +170,7 @@ func run()->void:
 		print("Alternate warmed prior/revised median,max ms ",prior_timing2," / ",revised_timing2)
 		var prior_lift:=lift_sum(clear_frame[0],baseline[0]);var new_lift:=lift_sum(clear_frame[0],mist_frame[0])
 		print("Actual same-field smoke luminance ratio ",new_lift/maxf(1.,prior_lift)," old/new frame median,max ms ",prior_timing," / ",revised_timing)
-		check(prior_lift>0. and new_lift>prior_lift*1.35,"Revised fog is substantially more visible than the exact previous shader")
+		check(prior_lift>0. and new_lift< -1000.,"Accumulated incense absorbs light on the same floor where pale fog added light")
 		var mesh:Mesh=fog.field._mesh
 		fog.visual_clock+=1.35;fog.sync_view()
 		var shifted:=await capture(stage,"swirl-phase")
@@ -187,16 +187,17 @@ func run()->void:
 		check(mist_frame[0].get_data()!=clear_frame[0].get_data(),"Post-light mist visibly changes actual game image")
 		check(mist_frame[1].get_data()==clear_frame[1].get_data() and mist_frame[2].get_data()==clear_frame[2].get_data(),"Incense does not modify native pigment, material, actor or lighting buffers")
 		var sample_frame:Image=mist_frame[0];var raw:Image=clear_frame[0]
-		var changed:=0;var darker:=0;var black_changes:=0
+		var changed:=0;var brighter:=0;var darker:=0;var black_changes:=0
 		for y in range(raw.get_height()):
 			for x in range(raw.get_width()):
 				var old:=raw.get_pixel(x,y);var new:=sample_frame.get_pixel(x,y)
 				if old!=new:
 					changed+=1
+					if new.r>old.r or new.g>old.g or new.b>old.b:brighter+=1
 					if new.r+new.g+new.b+0.006<old.r+old.g+old.b:darker+=1
 					if old.r==0. and old.g==0. and old.b==0.:black_changes+=1
 		print("Actual mist changed ",changed," pixels; darker ",darker,"; black changed ",black_changes)
-		check(changed>100 and darker<maxi(1,roundi(changed*.02)) and black_changes==0,"White translucent overlay brightens lit surfaces, not pure black")
+		check(changed>100 and darker>100 and brighter==0 and black_changes==0,"Smoke darkens surfaces without increasing any channel or exposing black")
 		# Actual default lighting with only the lit censer equipped, not
 		# just the review control's brighter global illumination.
 		stage.settings.global_light=0.

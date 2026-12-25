@@ -3,8 +3,7 @@ render_mode unshaded;
 
 // Only active on the separate post-light/pre-zoom mist overlay. The
 // lighting/material passes and native zoom remain entirely untouched.
-// A pale mist receives existing scene illumination; it cannot reveal
-// geometry or paint a white silhouette into absolute darkness.
+// Attenuate existing light. No additive pigment, even on black actors.
 uniform sampler2D lit_screen : hint_screen_texture, repeat_disable, filter_nearest;
 uniform float smoke_clock = 0.0;
 // The fog sits in a shallow airborne slab, not painted on the floor.
@@ -18,11 +17,27 @@ uniform int boundary_count = 0;
 uniform vec4 boundaries[32];
 uniform vec4 scene_bounds = vec4(-100000.,-100000.,100000.,100000.);
 varying vec2 world;
+varying float concentration;
+
+float grain(vec2 cell) {
+    vec3 h = fract(cell.xyx * vec3(0.1031, 0.1030, 0.0973));
+    h += dot(h, h.yzx + 33.33);
+    return fract((h.x + h.y) * h.z);
+}
+
+float cloud(vec2 p) {
+    vec2 k = floor(p);
+    vec2 f = fract(p);
+    f = f*f*(3.0 - 2.0*f);
+    return mix(mix(grain(k), grain(k+vec2(1,0)), f.x),
+               mix(grain(k+vec2(0,1)), grain(k+vec2(1)), f.x), f.y);
+}
 
 void vertex() {
 	// The mesh's original positions are world coordinates. Use those,
 	// never UV or SCREEN_UV, so vortices don't jump with camera/cell seams.
 	world = VERTEX;
+	concentration = COLOR.a;
 	if (projected_walls) {
 		VERTEX = wall_eye + (VERTEX - wall_eye) / max(0.1, 1.0 - fog_height / eye_height);
 	}
@@ -30,33 +45,17 @@ void vertex() {
 
 void fragment() {
 	vec3 under = texture(lit_screen, SCREEN_UV).rgb;
-	float light_level = max(under.r, max(under.g, under.b));
-	float illuminated = smoothstep(0.012, 0.145, light_level);
-	// One coherent moving opacity distribution over the existing aggregate
-	// cloud. Native two-world-unit texels stay aligned even as the mesh
-	// or camera moves. Domain-warped counterflow curls bend fine wisps
-	// through broad billows, rather than scrolling a repeated tile.
-	vec2 native = floor(world * 0.5) * 2.0;
-	vec2 p = native * 0.075;
-	float time = smoke_clock;
-	vec2 drift = p + vec2(-0.15, 0.09) * time;
-	vec2 bend = vec2(sin(drift.y * 0.67 + time * 0.44), cos(drift.x * 0.71 - time * 0.56));
-	vec2 q = drift + bend * 1.65;
-	float roll = sin(q.x * 1.14 + q.y * 0.72 + sin(q.y * 0.88 - time * 0.46) * 1.6);
-	float return_flow = sin(q.y * 1.42 - q.x * 0.68 + cos(q.x * 0.80 + time * 0.37) * 1.8);
-	float billow = 0.5 + 0.5 * sin(q.x * 0.48 - q.y * 0.64 + roll * 1.5 + return_flow * 0.85);
-	float filament = smoothstep(-0.35, 0.92, roll * 0.62 + return_flow * 0.38);
-	float swirls = smoothstep(0.10, 0.88, billow * 0.64 + filament * 0.36);
-	// Noticeably more luminous and translucent than the old flat haze;
-	// soft troughs preserve the visible scene beneath the denser curls.
-	// The aggregate mesh still caps the concentration; this is display
-	// opacity only and never feeds back into the AI/persistent field.
-	COLOR.rgb = vec3(mix(0.94, 0.99, swirls));
-	float base = COLOR.a;
-	// Lift the medium-density wisps of a single committed swing as well
-	// as the accumulated room fog. Very sparse passive emissions retain
-	// the original subtlety, and the same cap protects scene readability.
-	float mantle = smoothstep(0.018, 0.12, base) * mix(0.02, 0.10, swirls);
+	// Advect two scales together. The slower cross-current bends the
+	// rising rolls. Only the contour stipple stays fixed to the world.
+	vec2 pixel = floor(world * 0.5);
+	float t = smoke_clock;
+	vec2 p = pixel / 8.0 + vec2(-0.09, 0.23) * t;
+	vec2 curl = vec2(cloud(p*0.81 + vec2(7.5, -0.13*t)),
+	                 cloud(p*0.73 + vec2(0.11*t, 17.0))) - 0.5;
+	vec2 q = p + curl * 1.65;
+	float roll = cloud(q);
+	float fold = cloud(q*2.35 + vec2(11.0, t*0.13));
+	float swirls = smoothstep(0.22, 0.78, roll*0.7 + fold*0.3);
 	// Fade within the last few native floor texels before the exact
 	// physical clip. A confined room remains dense, but no bright
 	// rectangle ends abruptly at the invisible collision footprint.
@@ -78,5 +77,20 @@ void fragment() {
 		// higher/nearer masonry and the nearer side of a wall cannot.
 		if (masonry) wall_depth = 1.0 - smoothstep(fog_height - 7.0, fog_height + 12.0, tag.r * eye_height);
 	}
-	COLOR.a = min(base * mix(1.05, 2.45, swirls) + mantle, 0.56) * illuminated * feather * wall_depth;
+	// The perimeter follows the field, with small scalloped bites.
+	// Use a quieter interior so objects stay readable through the folds.
+	float body = concentration * feather;
+	float edge_density = body * mix(0.39, 1.66, swirls);
+	float stipple = grain(pixel) - 0.5;
+	float coverage = smoothstep(0.011, 0.025, edge_density + stipple*0.014);
+	float rim = 1.0 - smoothstep(0.030, 0.070, edge_density);
+	// Broken bands of soot roll around pockets of clearer air. The
+	// thin crest travels with the broad fold instead of flickering.
+	float crest = 1.0 - smoothstep(0.025, 0.145, abs(swirls - 0.53));
+	float veil = smoothstep(0.18, 0.77, swirls);
+	float depth = 0.075 + 0.13*smoothstep(0.025, 0.29, body)
+	            + 0.41*veil + 0.25*crest + 0.25*rim;
+	float shade = floor(depth*9.0 + 0.5 + stipple*0.62) / 9.0;
+	float extinction = min(0.73, shade) * coverage * wall_depth;
+	COLOR = vec4(under * vec3(0.075, 0.15, 0.105), extinction);
 }

@@ -2,6 +2,11 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-26T00:32:38+01:00 — Censer smoke absorbs light
+
+- Reworked `abbey4/incense_overlay.gdshader` and `abbey4/censer_smoke.gd` with drifting folds, a broken native-pixel perimeter and thinner rising threads. Preserved field diffusion, fuel, navigation, persistence and wall projection.
+- Updated `documentation/lighting.md` and `abbey4/tools/incense_runtime_test.gd` to check absorption, unchanged black pixels and no channel brightening. Local graphical runs passed 32 runtime, 32 wall/pause and 1,401 censer/bee checks.
+
 ## 2026-12-26T00:29:44+01:00 — Synchronize exertion, illness and equipment sounds with player and party actions
 
 Abbey4 audio, soundscape.gd, game_flow.gd abbey4/abbey.gd abbey4/expedition/follower_party.gd abbey4/expedition/wilderness_floor.gd abbey4/throwables.gd and documentation/game-flow.md. Weapon release varies breath and garment sounds, with a deeper set for heavy weapons. Jump, guard, parry, throw, bash, mounted charge, bandits, followers and disease have cues. Travel advances fabric and saddle sounds by resolved distance. Verified three sword releases followed by mace, spear and torch through the arena combat code. Physical weapon, breakage and footfall recordings remain pending.

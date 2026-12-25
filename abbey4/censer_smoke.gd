@@ -3,12 +3,12 @@ extends RefCounted
 ## light source, surface material, physical actor, or gameplay RNG.
 const SLOT:=.24
 const LIFE:=1.22
-const PALETTE:=[Color("706d62"),Color("949084"),Color("b1ab99")]
+const PALETTE:=[Color("191e19"),Color("33392d"),Color("51533e")]
 const SHAPES:=[
-	["#"],
-	[".##","###",".#."],
-	[".##.","####",".###","..#."],
-	["..##.","#####",".###.","##...","..#.."]
+	[".#","##","#."],
+	[".#.","..#",".##","##."],
+	[".##.","...#","..##",".##.","#..."],
+	["..##.","....#","...#.","..##.",".#...","#...."]
 ]
 var previous:=-1.
 var sources:Dictionary={}
@@ -24,16 +24,16 @@ static func puff(seed:int,slot:int,origin:Vector2,front:bool)->Dictionary:
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=hash(Vector2i(seed,slot))
 	return {"birth":slot*SLOT,"origin":origin,"front":front,
-		"drift":rng.randf_range(-6.,6.),"rise":rng.randf_range(24.,30.),
+		"drift":rng.randf_range(-3.,3.),"rise":rng.randf_range(24.,30.),
 		"phase":rng.randf_range(0.,TAU),"flip":rng.randi_range(0,1)}
 static func plume(p:Dictionary,clock:float)->Array[Dictionary]:
 	var age:float=clock-p.birth
 	if age<0. or age>=LIFE:return []
 	var t:=age/LIFE
-	var center:Vector2=(Vector2(p.origin)+Vector2(p.drift*age+sin(p.phase+age*3.)*2.*t,-p.rise*age)).snapped(Vector2.ONE*2.)
+	var center:Vector2=(Vector2(p.origin)+Vector2(p.drift*age+sin(clock*2.1-age*4.+p.phase*.12)*5.*t,-p.rise*age*(1.12-.32*t))).snapped(Vector2.ONE*2.)
 	var shape:Array=SHAPES[clampi(floori(t*4.),0,3)]
 	var result:Array[Dictionary]=[]
-	var alpha:=.53*(1.-t)*smoothstep(0.,.09,age)
+	var alpha:=.57*(1.-t*t)*smoothstep(0.,.09,age)
 	for y in shape.size():
 		var row:String=shape[y]
 		for x in row.length():
