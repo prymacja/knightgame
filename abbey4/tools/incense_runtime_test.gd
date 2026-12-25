@@ -17,6 +17,35 @@ func capture(stage,name:String)->Array:
 	var result:=[stage.lit.get_texture().get_image(),stage.world_buffer.get_texture().get_image(),stage.surface_buffer.get_texture().get_image()]
 	root.get_texture().get_image().save_png(OS.get_temp_dir().path_join("kg-incense-"+name+".png"))
 	return result
+# Exact prior post-light shader, used only for the paired real-frame
+# regression. Both materials see the same mesh, camera, light and clock.
+func prior_material()->ShaderMaterial:
+	var shader:=Shader.new()
+	shader.code="""shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D lit_screen : hint_screen_texture, repeat_disable, filter_nearest;
+void fragment() {
+	vec3 under = texture(lit_screen, SCREEN_UV).rgb;
+	float light_level = max(under.r, max(under.g, under.b));
+	COLOR.a *= smoothstep(0.012, 0.145, light_level);
+}"""
+	var mat:=ShaderMaterial.new();mat.shader=shader
+	return mat
+func frame_profile()->Array[float]:
+	var values:Array[float]=[]
+	for i in 12:
+		var start:=Time.get_ticks_usec()
+		await process_frame;await RenderingServer.frame_post_draw
+		if i>=3:values.append(float(Time.get_ticks_usec()-start)/1000.)
+	values.sort()
+	return [values[values.size()/2],values[-1]]
+func lift_sum(base:Image,lit:Image)->float:
+	var sum:=0.
+	var a:=base.get_data();var b:=lit.get_data()
+	for i in range(0,a.size(),4):
+		sum+=float(int(b[i])+int(b[i+1])+int(b[i+2])-int(a[i])-int(a[i+1])-int(a[i+2]))
+	return sum
+
 func mass(field)->float:
 	var sum:=0.
 	for value:float in field.total.values():sum+=value
@@ -58,7 +87,9 @@ func run()->void:
 	var burst:=mass(fog.field)
 	check(burst>passive*10. and stage.incense_concentration(first,"incense")>0. and stage.incense_concentration(first,"amber")==0.,"Real swing signal deposits a stronger ingredient-specific world cloud")
 	var prior:=fog.field.snapshot()
+	var prior_clock:float=fog.visual_clock
 	stage.paused=true;fog.tick(15.);stage.paused=false
+	check(fog.visual_clock==prior_clock,"Paused menu freezes the visual-only swirl clock")
 	check(fog.field.snapshot()==prior,"Paused menu neither emits nor ages smoke")
 	gear.toggle_censer()
 	stage.player+=Vector2(96,0)
@@ -112,10 +143,47 @@ func run()->void:
 	for i in 15:
 		stage.censer_swing_emitted.emit(center,"amber")
 		for sub in 4:fog.tick(.25)
+		if i==0 and DisplayServer.get_name()!="headless":
+			fog.sync_view()
+			var single:=await capture(stage,"single-swing")
+			check(lift_sum(clear_frame[0],single[0])>1000.,"A single actual swing already produces a visible mist")
 	fog.sync_view()
 	check(fog.field.active_count()>5 and Field.opacity(fog.field.sample(center))>.24 and fog.visible,"Repeated bursts accumulate a dense visible region on real floor")
 	if DisplayServer.get_name()!="headless":
+		var revised:ShaderMaterial=fog.material
+		var frozen_field:Dictionary=fog.field.snapshot()
+		var frozen_revision:int=fog.field.revision
+		fog.material=prior_material()
+		var baseline:=await capture(stage,"prior-smoke")
+		var prior_timing:=await frame_profile()
+		fog.material=revised
 		var mist_frame:=await capture(stage,"after")
+		var revised_timing:=await frame_profile()
+		# Alternate a second pair after both shaders are warm, to expose
+		# renderer cost without confounding first-use shader compilation.
+		var prior_again:=prior_material();fog.material=prior_again
+		await frames(3);await RenderingServer.frame_post_draw
+		var prior_timing2:=await frame_profile()
+		fog.material=revised
+		await frames(3);await RenderingServer.frame_post_draw
+		var revised_timing2:=await frame_profile()
+		print("Alternate warmed prior/revised median,max ms ",prior_timing2," / ",revised_timing2)
+		var prior_lift:=lift_sum(clear_frame[0],baseline[0]);var new_lift:=lift_sum(clear_frame[0],mist_frame[0])
+		print("Actual same-field smoke luminance ratio ",new_lift/maxf(1.,prior_lift)," old/new frame median,max ms ",prior_timing," / ",revised_timing)
+		check(prior_lift>0. and new_lift>prior_lift*1.35,"Revised fog is substantially more visible than the exact previous shader")
+		var mesh:Mesh=fog.field._mesh
+		fog.visual_clock+=1.35;fog.sync_view()
+		var shifted:=await capture(stage,"swirl-phase")
+		var first_bytes:PackedByteArray=mist_frame[0].get_data();var shifted_bytes:PackedByteArray=shifted[0].get_data()
+		var changed_swirl:=0;var dark_swirl:=0
+		for k in range(0,first_bytes.size(),4):
+			if first_bytes[k]!=shifted_bytes[k] or first_bytes[k+1]!=shifted_bytes[k+1] or first_bytes[k+2]!=shifted_bytes[k+2]:changed_swirl+=1
+		var clear_bytes:PackedByteArray=clear_frame[0].get_data()
+		for k in range(0,clear_bytes.size(),4):
+			if clear_bytes[k]==0 and clear_bytes[k+1]==0 and clear_bytes[k+2]==0 and (shifted_bytes[k]!=0 or shifted_bytes[k+1]!=0 or shifted_bytes[k+2]!=0):dark_swirl+=1
+		print("Visual-only swirl changed ",changed_swirl," native lit pixels; absolute black changes ",dark_swirl)
+		check(changed_swirl>500 and dark_swirl==0 and fog.field.snapshot()==frozen_field and fog.field.revision==frozen_revision and fog.field._mesh==mesh,"Visible native cloud motion changes only opacity without simulation or mesh rebuild")
+		check(shifted[1].get_data()==mist_frame[1].get_data() and shifted[2].get_data()==mist_frame[2].get_data(),"Animated overlay leaves actual pigment/material map bytes exact")
 		check(mist_frame[0].get_data()!=clear_frame[0].get_data(),"Post-light mist visibly changes actual game image")
 		check(mist_frame[1].get_data()==clear_frame[1].get_data() and mist_frame[2].get_data()==clear_frame[2].get_data(),"Incense does not modify native pigment, material, actor or lighting buffers")
 		var sample_frame:Image=mist_frame[0];var raw:Image=clear_frame[0]
@@ -129,6 +197,11 @@ func run()->void:
 					if old.r==0. and old.g==0. and old.b==0.:black_changes+=1
 		print("Actual mist changed ",changed," pixels; darker ",darker,"; black changed ",black_changes)
 		check(changed>100 and darker<maxi(1,roundi(changed*.02)) and black_changes==0,"White translucent overlay brightens lit surfaces, not pure black")
+		# Actual default lighting with only the lit censer equipped, not
+		# just the review control's brighter global illumination.
+		stage.settings.global_light=0.
+		await capture(stage,"default-light")
+		stage.settings.global_light=.65
 		fog.field.clear();fog.sync_view()
 		var again:=await capture(stage,"cleared")
 		check(again[0].get_data()==clear_frame[0].get_data(),"Empty field returns exact original lit image")

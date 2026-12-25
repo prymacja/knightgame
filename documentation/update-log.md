@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T19:38:00+01:00 — Stronger, swirling incense cloud presentation
+
+The existing spatial incense mist now displays brighter translucent neutral-white billows and moving, curled native-pixel wisps, with medium-density opacity lifted for an individual swing and a .56 display cap for accumulated fog. Animation is world-anchored and advances with live unpaused smoke; no concentration, source timing, diffusion, persistence, route cost or wall-clip changes, and no mesh rebuild for visual time alone. On an identical frozen actual dungeon field, total RGB lift was 1.986× the prior shader; advancing only the visual clock by 1.35 seconds changed 18,291 native lit pixels and zero absolute-black pixels. Original pigment/material buffers and empty/cleared lit frames remained byte-identical. Actual single-swing, accumulated-cloud, alternate swirl phase and default censer-only lighting captures reviewed. Runtime 24/24 headless and 32/32 Compatibility, field 19/19 headless. Warm old/new complete-frame software timings fluctuated under concurrent graphics tests; alternating pairs showed both positive and negative differences, so no hardware FPS claim. No new CPU texture generation or per-frame mesh work.
+
+Affected: abbey4/{incense_overlay.gdshader,incense_runtime.gd}, abbey4/tools/incense_runtime_test.gd, documentation/{lighting,update-log}.md.
+
 ## 2026-12-25T19:35:00+01:00 — Blackened plate Barding inventory illustration
 
 Replaced only the native 32x32 Barding icon with darker forged iron: stepped shaffron and crinet, recessed eye, staggered neck lames, curved overlapping crupper/flank plates, open saddle notch, pitting and selective subdued upper-left highlights. Eight muted pigments, 420 opaque texels in one four-connected silhouette, 2/3 native pixel margins, no accidental isolated components; mean perceptual channel luminance 77.2/255. No atlas, other inventory item, equipment rule, or mounted world art modified. Real graphical Equipment and Item Spawner both match the authored native 32px image byte-for-byte, with nearest filtering; both final viewport captures visually reviewed. Horse Equipment 42/42 headless and 44/44 actual Compatibility.

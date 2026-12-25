@@ -13,6 +13,8 @@ var game
 var field=Field.new()
 var passive_ticks:Dictionary={}
 var viewed_revision:=-1
+var visual_clock:=0.
+var viewed_clock:=-1.
 var last_campaign_minute:=-1.
 
 func setup(owner_game)->void:
@@ -64,7 +66,9 @@ func tick(dt:float)->void:
 				elapsed=fposmod(elapsed,PASSIVE_INTERVAL)
 			live_hands[key]=minf(elapsed,PASSIVE_INTERVAL)
 	passive_ticks=live_hands
-	if field.has_live():field.step(dt,game.is_wilderness(),game.incense_walkable)
+	if field.has_live():
+		field.step(dt,game.is_wilderness(),game.incense_walkable)
+		visual_clock+=minf(dt,.25)
 
 func sync_view()->void:
 	if not field.has_live():
@@ -78,6 +82,10 @@ func sync_view()->void:
 		var shader:=ShaderMaterial.new()
 		shader.shader=OVERLAY
 		material=shader
+	# Shader-only time changes never invalidate/rebuild the native mesh.
+	if viewed_clock!=visual_clock:
+		material.set_shader_parameter("smoke_clock",visual_clock)
+		viewed_clock=visual_clock
 	if not visible or viewed_revision!=field.revision:
 		show()
 		viewed_revision=field.revision
