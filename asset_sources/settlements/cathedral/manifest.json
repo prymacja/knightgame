@@ -1,0 +1,31 @@
+{
+  "scale": "1 BU = 1 metre",
+  "z_up": true,
+  "front": "-Y",
+  "human_reference_m": 1.75,
+  "models": [
+    {
+      "name": "Cathedral_Gothic",
+      "collection": "Cathedral_Gothic",
+      "dimensions_m": [
+        24.8,
+        48.34,
+        28.292
+      ],
+      "origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "front": "-Y",
+      "ground_z": 0,
+      "objects": 68,
+      "vertices": 358952
+    }
+  ]
+}
