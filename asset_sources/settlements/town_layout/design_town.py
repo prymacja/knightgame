@@ -339,10 +339,10 @@ for a,b,gate in [((-50,-52),(-30,-52),None),((-26,-52),(-6.3,-52),'end'),((6.3,-
     wallspan(a,b,gate)
 
 # Populate open square edges. Preserve a clear continuous core cart route.
-def prop(name,x,y,h,group='Market',kind='prop'):
+def prop(name,x,y,h,group='Market',kind='prop',clearance=.13):
     if name not in A:return None
     f=foot(name,x,y,h)
-    if any(overlaps(f,b['footprint_m'],.13) for b in INST if b['kind'] not in ('human','ground_detail')):
+    if any(overlaps(f,b['footprint_m'],clearance) for b in INST if b['kind'] not in ('human','ground_detail')):
         return None
     return instance(name,x,y,h,group,kind,strict=False)
 for x,y,h in [(-14,-8,0),(-14,-5,90),(-14,-1,90),(-13,3,90),(5,5,-90),(2,7,180),(-2,8,180)]:
@@ -399,12 +399,12 @@ def yard(building):
                 prop('Prop_07_ClosedBarrel',*q2,h,'Rear yards')
         # Mostly timber wattle; prosperous plots may have a low masonry edge.
         fence='Prop_13_StoneBoundary_2m' if building['group'] in ('Market','West merchants','South merchants','East merchants') else 'Prop_11_WattleFence_2m'
-        fw=A[fence]['hi'][0]-A[fence]['lo'][0]
+        fw=A[fence]['hi'][0]-A[fence]['lo'][0]+.025
         count=min(4,int(width/fw))
         for i in range(count):
             px=xx-(count-1)*fw/2+i*fw
             p=add((x,y),rotate((px,behind+depth+.08),h))
-            if near_road(p)>.35:prop(fence,*p,h,'Rear property boundary')
+            if near_road(p)>.35:prop(fence,*p,h,'Rear property boundary',clearance=.001)
         # One short side delineates the plot, opposite side left open for entry.
         if depth>3.5:
             p=add((x,y),rotate((xx-width/2,behind+depth*.56),h))
@@ -418,7 +418,7 @@ for x in (9.35,40.5):
         if y in (17,19,33,35):continue
         f=foot('Prop_13_StoneBoundary_2m',x,y,90)
         if all(not overlaps(f,r['polygon'],.15) for r in ROADS):
-            prop('Prop_13_StoneBoundary_2m',x,y,90,'Cathedral close')
+            prop('Prop_13_StoneBoundary_2m',x,y,90,'Cathedral close',clearance=.001)
 for x,y,h in [(-48,-42,0),(48,32,0),(-46,41,0),(38,41,0),(-16,44,0),(37,5,0)]:
     q=foot('Garden_Apple_Orchard_Tree',x,y,h)
     if all(not overlaps(q,r['polygon'],.1) for r in ROADS):prop('Garden_Apple_Orchard_Tree',x,y,h,'Green close','garden')

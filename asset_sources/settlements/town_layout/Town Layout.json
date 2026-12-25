@@ -10936,7 +10936,7 @@
       "collection": "Prop_11_WattleFence_2m",
       "library": "props/Settlement Props.blend",
       "x": -48.485,
-      "y": -20.0608,
+      "y": -20.0733,
       "z": 0,
       "rotation_deg": 90,
       "group": "Rear property boundary",
@@ -10944,19 +10944,19 @@
       "footprint_m": [
         [
           -48.418,
-          -21.1216
+          -21.1341
         ],
         [
           -48.418,
-          -19.0
+          -19.0125
         ],
         [
           -48.552,
-          -19.0
+          -19.0125
         ],
         [
           -48.552,
-          -21.1216
+          -21.1341
         ]
       ],
       "bounds_min_m": [
@@ -10973,6 +10973,46 @@
     },
     {
       "id": "Prop_11_WattleFence_2m_139",
+      "collection": "Prop_11_WattleFence_2m",
+      "library": "props/Settlement Props.blend",
+      "x": -48.485,
+      "y": -17.9267,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Rear property boundary",
+      "kind": "prop",
+      "footprint_m": [
+        [
+          -48.418,
+          -18.9875
+        ],
+        [
+          -48.418,
+          -16.8659
+        ],
+        [
+          -48.552,
+          -16.8659
+        ],
+        [
+          -48.552,
+          -18.9875
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0608,
+        -0.067,
+        0.0
+      ],
+      "bounds_max_m": [
+        1.0608,
+        0.067,
+        1.0593
+      ],
+      "placeholder": false
+    },
+    {
+      "id": "Prop_11_WattleFence_2m_140",
       "collection": "Prop_11_WattleFence_2m",
       "library": "props/Settlement Props.blend",
       "x": -46.733,
@@ -11012,7 +11052,7 @@
       "placeholder": false
     },
     {
-      "id": "Prop_15_StackedFirewood_140",
+      "id": "Prop_15_StackedFirewood_141",
       "collection": "Prop_15_StackedFirewood",
       "library": "props/Settlement Props.blend",
       "x": -23.943,
@@ -11052,7 +11092,7 @@
       "placeholder": false
     },
     {
-      "id": "Prop_07_ClosedBarrel_141",
+      "id": "Prop_07_ClosedBarrel_142",
       "collection": "Prop_07_ClosedBarrel",
       "library": "props/Settlement Props.blend",
       "x": -26.864,
@@ -11092,10 +11132,10 @@
       "placeholder": false
     },
     {
-      "id": "Prop_11_WattleFence_2m_142",
+      "id": "Prop_11_WattleFence_2m_143",
       "collection": "Prop_11_WattleFence_2m",
       "library": "props/Settlement Props.blend",
-      "x": -24.2792,
+      "x": -24.2667,
       "y": -18.74,
       "z": 0,
       "rotation_deg": 180,
@@ -11103,19 +11143,19 @@
       "kind": "prop",
       "footprint_m": [
         [
-          -23.2184,
+          -23.2059,
           -18.673
         ],
         [
-          -25.34,
+          -25.3275,
           -18.673
         ],
         [
-          -25.34,
+          -25.3275,
           -18.807
         ],
         [
-          -23.2184,
+          -23.2059,
           -18.807
         ]
       ],
@@ -11132,7 +11172,47 @@
       "placeholder": false
     },
     {
-      "id": "Prop_15_StackedFirewood_143",
+      "id": "Prop_11_WattleFence_2m_144",
+      "collection": "Prop_11_WattleFence_2m",
+      "library": "props/Settlement Props.blend",
+      "x": -26.4133,
+      "y": -18.74,
+      "z": 0,
+      "rotation_deg": 180,
+      "group": "Rear property boundary",
+      "kind": "prop",
+      "footprint_m": [
+        [
+          -25.3525,
+          -18.673
+        ],
+        [
+          -27.4741,
+          -18.673
+        ],
+        [
+          -27.4741,
+          -18.807
+        ],
+        [
+          -25.3525,
+          -18.807
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0608,
+        -0.067,
+        0.0
+      ],
+      "bounds_max_m": [
+        1.0608,
+        0.067,
+        1.0593
+      ],
+      "placeholder": false
+    },
+    {
+      "id": "Prop_15_StackedFirewood_145",
       "collection": "Prop_15_StackedFirewood",
       "library": "props/Settlement Props.blend",
       "x": 33.34,
@@ -11172,7 +11252,47 @@
       "placeholder": false
     },
     {
-      "id": "Prop_15_StackedFirewood_144",
+      "id": "Prop_13_StoneBoundary_2m_146",
+      "collection": "Prop_13_StoneBoundary_2m",
+      "library": "props/Settlement Props.blend",
+      "x": 31.91,
+      "y": -13.0,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Rear property boundary",
+      "kind": "prop",
+      "footprint_m": [
+        [
+          32.1425,
+          -13.997
+        ],
+        [
+          32.1425,
+          -12.003
+        ],
+        [
+          31.6775,
+          -12.003
+        ],
+        [
+          31.6775,
+          -13.997
+        ]
+      ],
+      "bounds_min_m": [
+        -0.997,
+        -0.2325,
+        0.0
+      ],
+      "bounds_max_m": [
+        0.997,
+        0.2325,
+        0.8871
+      ],
+      "placeholder": false
+    },
+    {
+      "id": "Prop_15_StackedFirewood_147",
       "collection": "Prop_15_StackedFirewood",
       "library": "props/Settlement Props.blend",
       "x": -35.8,
@@ -11212,7 +11332,7 @@
       "placeholder": false
     },
     {
-      "id": "Prop_11_WattleFence_2m_145",
+      "id": "Prop_11_WattleFence_2m_148",
       "collection": "Prop_11_WattleFence_2m",
       "library": "props/Settlement Props.blend",
       "x": -37.59,
@@ -11252,7 +11372,7 @@
       "placeholder": false
     },
     {
-      "id": "Prop_11_WattleFence_2m_146",
+      "id": "Prop_11_WattleFence_2m_149",
       "collection": "Prop_11_WattleFence_2m",
       "library": "props/Settlement Props.blend",
       "x": -35.838,
@@ -11292,7 +11412,7 @@
       "placeholder": false
     },
     {
-      "id": "Prop_15_StackedFirewood_147",
+      "id": "Prop_15_StackedFirewood_150",
       "collection": "Prop_15_StackedFirewood",
       "library": "props/Settlement Props.blend",
       "x": -46.56,
@@ -11332,7 +11452,7 @@
       "placeholder": false
     },
     {
-      "id": "Prop_07_ClosedBarrel_148",
+      "id": "Prop_07_ClosedBarrel_151",
       "collection": "Prop_07_ClosedBarrel",
       "library": "props/Settlement Props.blend",
       "x": -46.56,
@@ -11372,11 +11492,11 @@
       "placeholder": false
     },
     {
-      "id": "Prop_11_WattleFence_2m_149",
+      "id": "Prop_11_WattleFence_2m_152",
       "collection": "Prop_11_WattleFence_2m",
       "library": "props/Settlement Props.blend",
       "x": -47.99,
-      "y": -33.0608,
+      "y": -33.0733,
       "z": 0,
       "rotation_deg": 90,
       "group": "Rear property boundary",
@@ -11384,19 +11504,19 @@
       "footprint_m": [
         [
           -47.923,
-          -34.1216
+          -34.1341
         ],
         [
           -47.923,
-          -32.0
+          -32.0125
         ],
         [
           -48.057,
-          -32.0
+          -32.0125
         ],
         [
           -48.057,
-          -34.1216
+          -34.1341
         ]
       ],
       "bounds_min_m": [
@@ -11412,7 +11532,47 @@
       "placeholder": false
     },
     {
-      "id": "Prop_15_StackedFirewood_150",
+      "id": "Prop_11_WattleFence_2m_153",
+      "collection": "Prop_11_WattleFence_2m",
+      "library": "props/Settlement Props.blend",
+      "x": -47.99,
+      "y": -30.9267,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Rear property boundary",
+      "kind": "prop",
+      "footprint_m": [
+        [
+          -47.923,
+          -31.9875
+        ],
+        [
+          -47.923,
+          -29.8659
+        ],
+        [
+          -48.057,
+          -29.8659
+        ],
+        [
+          -48.057,
+          -31.9875
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0608,
+        -0.067,
+        0.0
+      ],
+      "bounds_max_m": [
+        1.0608,
+        0.067,
+        1.0593
+      ],
+      "placeholder": false
+    },
+    {
+      "id": "Prop_15_StackedFirewood_154",
       "collection": "Prop_15_StackedFirewood",
       "library": "props/Settlement Props.blend",
       "x": -13.91,
@@ -11452,7 +11612,7 @@
       "placeholder": false
     },
     {
-      "id": "Prop_07_ClosedBarrel_151",
+      "id": "Prop_07_ClosedBarrel_155",
       "collection": "Prop_07_ClosedBarrel",
       "library": "props/Settlement Props.blend",
       "x": -13.91,
@@ -11492,7 +11652,87 @@
       "placeholder": false
     },
     {
-      "id": "Garden_Kitchen_Croft_152",
+      "id": "Prop_13_StoneBoundary_2m_156",
+      "collection": "Prop_13_StoneBoundary_2m",
+      "library": "props/Settlement Props.blend",
+      "x": -15.7,
+      "y": -37.416,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Rear property boundary",
+      "kind": "prop",
+      "footprint_m": [
+        [
+          -15.4675,
+          -38.413
+        ],
+        [
+          -15.4675,
+          -36.419
+        ],
+        [
+          -15.9325,
+          -36.419
+        ],
+        [
+          -15.9325,
+          -38.413
+        ]
+      ],
+      "bounds_min_m": [
+        -0.997,
+        -0.2325,
+        0.0
+      ],
+      "bounds_max_m": [
+        0.997,
+        0.2325,
+        0.8871
+      ],
+      "placeholder": false
+    },
+    {
+      "id": "Prop_13_StoneBoundary_2m_157",
+      "collection": "Prop_13_StoneBoundary_2m",
+      "library": "props/Settlement Props.blend",
+      "x": -15.7,
+      "y": -35.397,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Rear property boundary",
+      "kind": "prop",
+      "footprint_m": [
+        [
+          -15.4675,
+          -36.394
+        ],
+        [
+          -15.4675,
+          -34.4
+        ],
+        [
+          -15.9325,
+          -34.4
+        ],
+        [
+          -15.9325,
+          -36.394
+        ]
+      ],
+      "bounds_min_m": [
+        -0.997,
+        -0.2325,
+        0.0
+      ],
+      "bounds_max_m": [
+        0.997,
+        0.2325,
+        0.8871
+      ],
+      "placeholder": false
+    },
+    {
+      "id": "Garden_Kitchen_Croft_158",
       "collection": "Garden_Kitchen_Croft",
       "library": "gardens/Gardens and Scale.blend",
       "x": 15.8815,
@@ -11532,10 +11772,10 @@
       "placeholder": false
     },
     {
-      "id": "Prop_11_WattleFence_2m_153",
+      "id": "Prop_11_WattleFence_2m_159",
       "collection": "Prop_11_WattleFence_2m",
       "library": "props/Settlement Props.blend",
-      "x": 16.9423,
+      "x": 16.9548,
       "y": -48.495,
       "z": 0,
       "rotation_deg": 180,
@@ -11543,19 +11783,19 @@
       "kind": "prop",
       "footprint_m": [
         [
-          18.0031,
+          18.0156,
           -48.428
         ],
         [
-          15.8815,
+          15.894,
           -48.428
         ],
         [
-          15.8815,
+          15.894,
           -48.562
         ],
         [
-          18.0031,
+          18.0156,
           -48.562
         ]
       ],
@@ -11572,7 +11812,47 @@
       "placeholder": false
     },
     {
-      "id": "Prop_11_WattleFence_2m_154",
+      "id": "Prop_11_WattleFence_2m_160",
+      "collection": "Prop_11_WattleFence_2m",
+      "library": "props/Settlement Props.blend",
+      "x": 14.8082,
+      "y": -48.495,
+      "z": 0,
+      "rotation_deg": 180,
+      "group": "Rear property boundary",
+      "kind": "prop",
+      "footprint_m": [
+        [
+          15.869,
+          -48.428
+        ],
+        [
+          13.7474,
+          -48.428
+        ],
+        [
+          13.7474,
+          -48.562
+        ],
+        [
+          15.869,
+          -48.562
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0608,
+        -0.067,
+        0.0
+      ],
+      "bounds_max_m": [
+        1.0608,
+        0.067,
+        1.0593
+      ],
+      "placeholder": false
+    },
+    {
+      "id": "Prop_11_WattleFence_2m_161",
       "collection": "Prop_11_WattleFence_2m",
       "library": "props/Settlement Props.blend",
       "x": 18.363,
@@ -11612,7 +11892,7 @@
       "placeholder": false
     },
     {
-      "id": "Prop_15_StackedFirewood_155",
+      "id": "Prop_15_StackedFirewood_162",
       "collection": "Prop_15_StackedFirewood",
       "library": "props/Settlement Props.blend",
       "x": 22.0922,
@@ -11652,7 +11932,7 @@
       "placeholder": false
     },
     {
-      "id": "Prop_11_WattleFence_2m_156",
+      "id": "Prop_11_WattleFence_2m_163",
       "collection": "Prop_11_WattleFence_2m",
       "library": "props/Settlement Props.blend",
       "x": 21.243,
@@ -11692,7 +11972,7 @@
       "placeholder": false
     },
     {
-      "id": "Prop_11_WattleFence_2m_157",
+      "id": "Prop_11_WattleFence_2m_164",
       "collection": "Prop_11_WattleFence_2m",
       "library": "props/Settlement Props.blend",
       "x": 23.173,
@@ -11732,7 +12012,7 @@
       "placeholder": false
     },
     {
-      "id": "Prop_15_StackedFirewood_158",
+      "id": "Prop_15_StackedFirewood_165",
       "collection": "Prop_15_StackedFirewood",
       "library": "props/Settlement Props.blend",
       "x": -46.4859,
@@ -11772,7 +12052,7 @@
       "placeholder": false
     },
     {
-      "id": "Prop_11_WattleFence_2m_159",
+      "id": "Prop_11_WattleFence_2m_166",
       "collection": "Prop_11_WattleFence_2m",
       "library": "props/Settlement Props.blend",
       "x": -47.9159,
@@ -11812,7 +12092,7 @@
       "placeholder": false
     },
     {
-      "id": "Prop_15_StackedFirewood_160",
+      "id": "Prop_15_StackedFirewood_167",
       "collection": "Prop_15_StackedFirewood",
       "library": "props/Settlement Props.blend",
       "x": -22.57,
@@ -11852,7 +12132,7 @@
       "placeholder": false
     },
     {
-      "id": "Prop_11_WattleFence_2m_161",
+      "id": "Prop_11_WattleFence_2m_168",
       "collection": "Prop_11_WattleFence_2m",
       "library": "props/Settlement Props.blend",
       "x": -20.375,
@@ -11892,7 +12172,7 @@
       "placeholder": false
     },
     {
-      "id": "Prop_11_WattleFence_2m_162",
+      "id": "Prop_11_WattleFence_2m_169",
       "collection": "Prop_11_WattleFence_2m",
       "library": "props/Settlement Props.blend",
       "x": -22.523,
@@ -11932,7 +12212,7 @@
       "placeholder": false
     },
     {
-      "id": "Prop_15_StackedFirewood_163",
+      "id": "Prop_15_StackedFirewood_170",
       "collection": "Prop_15_StackedFirewood",
       "library": "props/Settlement Props.blend",
       "x": -31.3684,
@@ -11972,7 +12252,7 @@
       "placeholder": false
     },
     {
-      "id": "Prop_07_ClosedBarrel_164",
+      "id": "Prop_07_ClosedBarrel_171",
       "collection": "Prop_07_ClosedBarrel",
       "library": "props/Settlement Props.blend",
       "x": -27.7022,
@@ -12012,10 +12292,10 @@
       "placeholder": false
     },
     {
-      "id": "Prop_11_WattleFence_2m_165",
+      "id": "Prop_11_WattleFence_2m_172",
       "collection": "Prop_11_WattleFence_2m",
       "library": "props/Settlement Props.blend",
-      "x": -31.7366,
+      "x": -31.7616,
       "y": 29.95,
       "z": 0,
       "rotation_deg": 0,
@@ -12023,19 +12303,19 @@
       "kind": "prop",
       "footprint_m": [
         [
-          -32.7974,
+          -32.8224,
           29.883
         ],
         [
-          -30.6758,
+          -30.7008,
           29.883
         ],
         [
-          -30.6758,
+          -30.7008,
           30.017
         ],
         [
-          -32.7974,
+          -32.8224,
           30.017
         ]
       ],
@@ -12052,10 +12332,10 @@
       "placeholder": false
     },
     {
-      "id": "Prop_11_WattleFence_2m_166",
+      "id": "Prop_11_WattleFence_2m_173",
       "collection": "Prop_11_WattleFence_2m",
       "library": "props/Settlement Props.blend",
-      "x": -27.4934,
+      "x": -29.615,
       "y": 29.95,
       "z": 0,
       "rotation_deg": 0,
@@ -12063,19 +12343,19 @@
       "kind": "prop",
       "footprint_m": [
         [
+          -30.6758,
+          29.883
+        ],
+        [
           -28.5542,
           29.883
         ],
         [
-          -26.4326,
-          29.883
-        ],
-        [
-          -26.4326,
+          -28.5542,
           30.017
         ],
         [
-          -28.5542,
+          -30.6758,
           30.017
         ]
       ],
@@ -12092,7 +12372,47 @@
       "placeholder": false
     },
     {
-      "id": "Prop_11_WattleFence_2m_167",
+      "id": "Prop_11_WattleFence_2m_174",
+      "collection": "Prop_11_WattleFence_2m",
+      "library": "props/Settlement Props.blend",
+      "x": -27.4684,
+      "y": 29.95,
+      "z": 0,
+      "rotation_deg": 0,
+      "group": "Rear property boundary",
+      "kind": "prop",
+      "footprint_m": [
+        [
+          -28.5292,
+          29.883
+        ],
+        [
+          -26.4076,
+          29.883
+        ],
+        [
+          -26.4076,
+          30.017
+        ],
+        [
+          -28.5292,
+          30.017
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0608,
+        -0.067,
+        0.0
+      ],
+      "bounds_max_m": [
+        1.0608,
+        0.067,
+        1.0593
+      ],
+      "placeholder": false
+    },
+    {
+      "id": "Prop_11_WattleFence_2m_175",
       "collection": "Prop_11_WattleFence_2m",
       "library": "props/Settlement Props.blend",
       "x": -33.6,
@@ -12132,7 +12452,7 @@
       "placeholder": false
     },
     {
-      "id": "Prop_15_StackedFirewood_168",
+      "id": "Prop_15_StackedFirewood_176",
       "collection": "Prop_15_StackedFirewood",
       "library": "props/Settlement Props.blend",
       "x": -47.0,
@@ -12172,7 +12492,7 @@
       "placeholder": false
     },
     {
-      "id": "Prop_11_WattleFence_2m_169",
+      "id": "Prop_11_WattleFence_2m_177",
       "collection": "Prop_11_WattleFence_2m",
       "library": "props/Settlement Props.blend",
       "x": -48.025,
@@ -12212,7 +12532,7 @@
       "placeholder": false
     },
     {
-      "id": "Prop_15_StackedFirewood_170",
+      "id": "Prop_15_StackedFirewood_178",
       "collection": "Prop_15_StackedFirewood",
       "library": "props/Settlement Props.blend",
       "x": -47.193,
@@ -12252,7 +12572,7 @@
       "placeholder": false
     },
     {
-      "id": "Prop_07_ClosedBarrel_171",
+      "id": "Prop_07_ClosedBarrel_179",
       "collection": "Prop_07_ClosedBarrel",
       "library": "props/Settlement Props.blend",
       "x": -47.193,
@@ -12292,11 +12612,11 @@
       "placeholder": false
     },
     {
-      "id": "Prop_11_WattleFence_2m_172",
+      "id": "Prop_11_WattleFence_2m_180",
       "collection": "Prop_11_WattleFence_2m",
       "library": "props/Settlement Props.blend",
       "x": -48.218,
-      "y": -40.0513,
+      "y": -40.0638,
       "z": 0,
       "rotation_deg": 90,
       "group": "Rear property boundary",
@@ -12304,19 +12624,19 @@
       "footprint_m": [
         [
           -48.151,
-          -41.1121
+          -41.1246
         ],
         [
           -48.151,
-          -38.9905
+          -39.003
         ],
         [
           -48.285,
-          -38.9905
+          -39.003
         ],
         [
           -48.285,
-          -41.1121
+          -41.1246
         ]
       ],
       "bounds_min_m": [
@@ -12332,7 +12652,47 @@
       "placeholder": false
     },
     {
-      "id": "Prop_15_StackedFirewood_173",
+      "id": "Prop_11_WattleFence_2m_181",
+      "collection": "Prop_11_WattleFence_2m",
+      "library": "props/Settlement Props.blend",
+      "x": -48.218,
+      "y": -37.9172,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Rear property boundary",
+      "kind": "prop",
+      "footprint_m": [
+        [
+          -48.151,
+          -38.978
+        ],
+        [
+          -48.151,
+          -36.8564
+        ],
+        [
+          -48.285,
+          -36.8564
+        ],
+        [
+          -48.285,
+          -38.978
+        ]
+      ],
+      "bounds_min_m": [
+        -1.0608,
+        -0.067,
+        0.0
+      ],
+      "bounds_max_m": [
+        1.0608,
+        0.067,
+        1.0593
+      ],
+      "placeholder": false
+    },
+    {
+      "id": "Prop_15_StackedFirewood_182",
       "collection": "Prop_15_StackedFirewood",
       "library": "props/Settlement Props.blend",
       "x": -18.0192,
@@ -12372,7 +12732,7 @@
       "placeholder": false
     },
     {
-      "id": "Prop_11_WattleFence_2m_174",
+      "id": "Prop_11_WattleFence_2m_183",
       "collection": "Prop_11_WattleFence_2m",
       "library": "props/Settlement Props.blend",
       "x": -17.17,
@@ -12412,7 +12772,7 @@
       "placeholder": false
     },
     {
-      "id": "Prop_11_WattleFence_2m_175",
+      "id": "Prop_11_WattleFence_2m_184",
       "collection": "Prop_11_WattleFence_2m",
       "library": "props/Settlement Props.blend",
       "x": -19.1,
@@ -12452,7 +12812,7 @@
       "placeholder": false
     },
     {
-      "id": "Prop_13_StoneBoundary_2m_176",
+      "id": "Prop_13_StoneBoundary_2m_185",
       "collection": "Prop_13_StoneBoundary_2m",
       "library": "props/Settlement Props.blend",
       "x": 9.35,
@@ -12492,7 +12852,47 @@
       "placeholder": false
     },
     {
-      "id": "Prop_13_StoneBoundary_2m_177",
+      "id": "Prop_13_StoneBoundary_2m_186",
+      "collection": "Prop_13_StoneBoundary_2m",
+      "library": "props/Settlement Props.blend",
+      "x": 9.35,
+      "y": 7,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Cathedral close",
+      "kind": "prop",
+      "footprint_m": [
+        [
+          9.5825,
+          6.003
+        ],
+        [
+          9.5825,
+          7.997
+        ],
+        [
+          9.1175,
+          7.997
+        ],
+        [
+          9.1175,
+          6.003
+        ]
+      ],
+      "bounds_min_m": [
+        -0.997,
+        -0.2325,
+        0.0
+      ],
+      "bounds_max_m": [
+        0.997,
+        0.2325,
+        0.8871
+      ],
+      "placeholder": false
+    },
+    {
+      "id": "Prop_13_StoneBoundary_2m_187",
       "collection": "Prop_13_StoneBoundary_2m",
       "library": "props/Settlement Props.blend",
       "x": 9.35,
@@ -12532,7 +12932,47 @@
       "placeholder": false
     },
     {
-      "id": "Prop_13_StoneBoundary_2m_178",
+      "id": "Prop_13_StoneBoundary_2m_188",
+      "collection": "Prop_13_StoneBoundary_2m",
+      "library": "props/Settlement Props.blend",
+      "x": 9.35,
+      "y": 15,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Cathedral close",
+      "kind": "prop",
+      "footprint_m": [
+        [
+          9.5825,
+          14.003
+        ],
+        [
+          9.5825,
+          15.997
+        ],
+        [
+          9.1175,
+          15.997
+        ],
+        [
+          9.1175,
+          14.003
+        ]
+      ],
+      "bounds_min_m": [
+        -0.997,
+        -0.2325,
+        0.0
+      ],
+      "bounds_max_m": [
+        0.997,
+        0.2325,
+        0.8871
+      ],
+      "placeholder": false
+    },
+    {
+      "id": "Prop_13_StoneBoundary_2m_189",
       "collection": "Prop_13_StoneBoundary_2m",
       "library": "props/Settlement Props.blend",
       "x": 9.35,
@@ -12572,7 +13012,47 @@
       "placeholder": false
     },
     {
-      "id": "Prop_13_StoneBoundary_2m_179",
+      "id": "Prop_13_StoneBoundary_2m_190",
+      "collection": "Prop_13_StoneBoundary_2m",
+      "library": "props/Settlement Props.blend",
+      "x": 9.35,
+      "y": 23,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Cathedral close",
+      "kind": "prop",
+      "footprint_m": [
+        [
+          9.5825,
+          22.003
+        ],
+        [
+          9.5825,
+          23.997
+        ],
+        [
+          9.1175,
+          23.997
+        ],
+        [
+          9.1175,
+          22.003
+        ]
+      ],
+      "bounds_min_m": [
+        -0.997,
+        -0.2325,
+        0.0
+      ],
+      "bounds_max_m": [
+        0.997,
+        0.2325,
+        0.8871
+      ],
+      "placeholder": false
+    },
+    {
+      "id": "Prop_13_StoneBoundary_2m_191",
       "collection": "Prop_13_StoneBoundary_2m",
       "library": "props/Settlement Props.blend",
       "x": 9.35,
@@ -12612,7 +13092,47 @@
       "placeholder": false
     },
     {
-      "id": "Prop_13_StoneBoundary_2m_180",
+      "id": "Prop_13_StoneBoundary_2m_192",
+      "collection": "Prop_13_StoneBoundary_2m",
+      "library": "props/Settlement Props.blend",
+      "x": 9.35,
+      "y": 27,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Cathedral close",
+      "kind": "prop",
+      "footprint_m": [
+        [
+          9.5825,
+          26.003
+        ],
+        [
+          9.5825,
+          27.997
+        ],
+        [
+          9.1175,
+          27.997
+        ],
+        [
+          9.1175,
+          26.003
+        ]
+      ],
+      "bounds_min_m": [
+        -0.997,
+        -0.2325,
+        0.0
+      ],
+      "bounds_max_m": [
+        0.997,
+        0.2325,
+        0.8871
+      ],
+      "placeholder": false
+    },
+    {
+      "id": "Prop_13_StoneBoundary_2m_193",
       "collection": "Prop_13_StoneBoundary_2m",
       "library": "props/Settlement Props.blend",
       "x": 9.35,
@@ -12652,7 +13172,47 @@
       "placeholder": false
     },
     {
-      "id": "Prop_13_StoneBoundary_2m_181",
+      "id": "Prop_13_StoneBoundary_2m_194",
+      "collection": "Prop_13_StoneBoundary_2m",
+      "library": "props/Settlement Props.blend",
+      "x": 9.35,
+      "y": 31,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Cathedral close",
+      "kind": "prop",
+      "footprint_m": [
+        [
+          9.5825,
+          30.003
+        ],
+        [
+          9.5825,
+          31.997
+        ],
+        [
+          9.1175,
+          31.997
+        ],
+        [
+          9.1175,
+          30.003
+        ]
+      ],
+      "bounds_min_m": [
+        -0.997,
+        -0.2325,
+        0.0
+      ],
+      "bounds_max_m": [
+        0.997,
+        0.2325,
+        0.8871
+      ],
+      "placeholder": false
+    },
+    {
+      "id": "Prop_13_StoneBoundary_2m_195",
       "collection": "Prop_13_StoneBoundary_2m",
       "library": "props/Settlement Props.blend",
       "x": 9.35,
@@ -12692,7 +13252,47 @@
       "placeholder": false
     },
     {
-      "id": "Prop_13_StoneBoundary_2m_182",
+      "id": "Prop_13_StoneBoundary_2m_196",
+      "collection": "Prop_13_StoneBoundary_2m",
+      "library": "props/Settlement Props.blend",
+      "x": 9.35,
+      "y": 39,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Cathedral close",
+      "kind": "prop",
+      "footprint_m": [
+        [
+          9.5825,
+          38.003
+        ],
+        [
+          9.5825,
+          39.997
+        ],
+        [
+          9.1175,
+          39.997
+        ],
+        [
+          9.1175,
+          38.003
+        ]
+      ],
+      "bounds_min_m": [
+        -0.997,
+        -0.2325,
+        0.0
+      ],
+      "bounds_max_m": [
+        0.997,
+        0.2325,
+        0.8871
+      ],
+      "placeholder": false
+    },
+    {
+      "id": "Prop_13_StoneBoundary_2m_197",
       "collection": "Prop_13_StoneBoundary_2m",
       "library": "props/Settlement Props.blend",
       "x": 9.35,
@@ -12732,7 +13332,47 @@
       "placeholder": false
     },
     {
-      "id": "Prop_13_StoneBoundary_2m_183",
+      "id": "Prop_13_StoneBoundary_2m_198",
+      "collection": "Prop_13_StoneBoundary_2m",
+      "library": "props/Settlement Props.blend",
+      "x": 9.35,
+      "y": 43,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Cathedral close",
+      "kind": "prop",
+      "footprint_m": [
+        [
+          9.5825,
+          42.003
+        ],
+        [
+          9.5825,
+          43.997
+        ],
+        [
+          9.1175,
+          43.997
+        ],
+        [
+          9.1175,
+          42.003
+        ]
+      ],
+      "bounds_min_m": [
+        -0.997,
+        -0.2325,
+        0.0
+      ],
+      "bounds_max_m": [
+        0.997,
+        0.2325,
+        0.8871
+      ],
+      "placeholder": false
+    },
+    {
+      "id": "Prop_13_StoneBoundary_2m_199",
       "collection": "Prop_13_StoneBoundary_2m",
       "library": "props/Settlement Props.blend",
       "x": 40.5,
@@ -12772,7 +13412,47 @@
       "placeholder": false
     },
     {
-      "id": "Prop_13_StoneBoundary_2m_184",
+      "id": "Prop_13_StoneBoundary_2m_200",
+      "collection": "Prop_13_StoneBoundary_2m",
+      "library": "props/Settlement Props.blend",
+      "x": 40.5,
+      "y": 7,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Cathedral close",
+      "kind": "prop",
+      "footprint_m": [
+        [
+          40.7325,
+          6.003
+        ],
+        [
+          40.7325,
+          7.997
+        ],
+        [
+          40.2675,
+          7.997
+        ],
+        [
+          40.2675,
+          6.003
+        ]
+      ],
+      "bounds_min_m": [
+        -0.997,
+        -0.2325,
+        0.0
+      ],
+      "bounds_max_m": [
+        0.997,
+        0.2325,
+        0.8871
+      ],
+      "placeholder": false
+    },
+    {
+      "id": "Prop_13_StoneBoundary_2m_201",
       "collection": "Prop_13_StoneBoundary_2m",
       "library": "props/Settlement Props.blend",
       "x": 40.5,
@@ -12812,7 +13492,47 @@
       "placeholder": false
     },
     {
-      "id": "Prop_13_StoneBoundary_2m_185",
+      "id": "Prop_13_StoneBoundary_2m_202",
+      "collection": "Prop_13_StoneBoundary_2m",
+      "library": "props/Settlement Props.blend",
+      "x": 40.5,
+      "y": 11,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Cathedral close",
+      "kind": "prop",
+      "footprint_m": [
+        [
+          40.7325,
+          10.003
+        ],
+        [
+          40.7325,
+          11.997
+        ],
+        [
+          40.2675,
+          11.997
+        ],
+        [
+          40.2675,
+          10.003
+        ]
+      ],
+      "bounds_min_m": [
+        -0.997,
+        -0.2325,
+        0.0
+      ],
+      "bounds_max_m": [
+        0.997,
+        0.2325,
+        0.8871
+      ],
+      "placeholder": false
+    },
+    {
+      "id": "Prop_13_StoneBoundary_2m_203",
       "collection": "Prop_13_StoneBoundary_2m",
       "library": "props/Settlement Props.blend",
       "x": 40.5,
@@ -12852,7 +13572,47 @@
       "placeholder": false
     },
     {
-      "id": "Prop_13_StoneBoundary_2m_186",
+      "id": "Prop_13_StoneBoundary_2m_204",
+      "collection": "Prop_13_StoneBoundary_2m",
+      "library": "props/Settlement Props.blend",
+      "x": 40.5,
+      "y": 15,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Cathedral close",
+      "kind": "prop",
+      "footprint_m": [
+        [
+          40.7325,
+          14.003
+        ],
+        [
+          40.7325,
+          15.997
+        ],
+        [
+          40.2675,
+          15.997
+        ],
+        [
+          40.2675,
+          14.003
+        ]
+      ],
+      "bounds_min_m": [
+        -0.997,
+        -0.2325,
+        0.0
+      ],
+      "bounds_max_m": [
+        0.997,
+        0.2325,
+        0.8871
+      ],
+      "placeholder": false
+    },
+    {
+      "id": "Prop_13_StoneBoundary_2m_205",
       "collection": "Prop_13_StoneBoundary_2m",
       "library": "props/Settlement Props.blend",
       "x": 40.5,
@@ -12892,7 +13652,47 @@
       "placeholder": false
     },
     {
-      "id": "Prop_13_StoneBoundary_2m_187",
+      "id": "Prop_13_StoneBoundary_2m_206",
+      "collection": "Prop_13_StoneBoundary_2m",
+      "library": "props/Settlement Props.blend",
+      "x": 40.5,
+      "y": 23,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Cathedral close",
+      "kind": "prop",
+      "footprint_m": [
+        [
+          40.7325,
+          22.003
+        ],
+        [
+          40.7325,
+          23.997
+        ],
+        [
+          40.2675,
+          23.997
+        ],
+        [
+          40.2675,
+          22.003
+        ]
+      ],
+      "bounds_min_m": [
+        -0.997,
+        -0.2325,
+        0.0
+      ],
+      "bounds_max_m": [
+        0.997,
+        0.2325,
+        0.8871
+      ],
+      "placeholder": false
+    },
+    {
+      "id": "Prop_13_StoneBoundary_2m_207",
       "collection": "Prop_13_StoneBoundary_2m",
       "library": "props/Settlement Props.blend",
       "x": 40.5,
@@ -12932,7 +13732,47 @@
       "placeholder": false
     },
     {
-      "id": "Prop_13_StoneBoundary_2m_188",
+      "id": "Prop_13_StoneBoundary_2m_208",
+      "collection": "Prop_13_StoneBoundary_2m",
+      "library": "props/Settlement Props.blend",
+      "x": 40.5,
+      "y": 27,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Cathedral close",
+      "kind": "prop",
+      "footprint_m": [
+        [
+          40.7325,
+          26.003
+        ],
+        [
+          40.7325,
+          27.997
+        ],
+        [
+          40.2675,
+          27.997
+        ],
+        [
+          40.2675,
+          26.003
+        ]
+      ],
+      "bounds_min_m": [
+        -0.997,
+        -0.2325,
+        0.0
+      ],
+      "bounds_max_m": [
+        0.997,
+        0.2325,
+        0.8871
+      ],
+      "placeholder": false
+    },
+    {
+      "id": "Prop_13_StoneBoundary_2m_209",
       "collection": "Prop_13_StoneBoundary_2m",
       "library": "props/Settlement Props.blend",
       "x": 40.5,
@@ -12972,7 +13812,47 @@
       "placeholder": false
     },
     {
-      "id": "Prop_13_StoneBoundary_2m_189",
+      "id": "Prop_13_StoneBoundary_2m_210",
+      "collection": "Prop_13_StoneBoundary_2m",
+      "library": "props/Settlement Props.blend",
+      "x": 40.5,
+      "y": 31,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Cathedral close",
+      "kind": "prop",
+      "footprint_m": [
+        [
+          40.7325,
+          30.003
+        ],
+        [
+          40.7325,
+          31.997
+        ],
+        [
+          40.2675,
+          31.997
+        ],
+        [
+          40.2675,
+          30.003
+        ]
+      ],
+      "bounds_min_m": [
+        -0.997,
+        -0.2325,
+        0.0
+      ],
+      "bounds_max_m": [
+        0.997,
+        0.2325,
+        0.8871
+      ],
+      "placeholder": false
+    },
+    {
+      "id": "Prop_13_StoneBoundary_2m_211",
       "collection": "Prop_13_StoneBoundary_2m",
       "library": "props/Settlement Props.blend",
       "x": 40.5,
@@ -13012,7 +13892,47 @@
       "placeholder": false
     },
     {
-      "id": "Prop_13_StoneBoundary_2m_190",
+      "id": "Prop_13_StoneBoundary_2m_212",
+      "collection": "Prop_13_StoneBoundary_2m",
+      "library": "props/Settlement Props.blend",
+      "x": 40.5,
+      "y": 39,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Cathedral close",
+      "kind": "prop",
+      "footprint_m": [
+        [
+          40.7325,
+          38.003
+        ],
+        [
+          40.7325,
+          39.997
+        ],
+        [
+          40.2675,
+          39.997
+        ],
+        [
+          40.2675,
+          38.003
+        ]
+      ],
+      "bounds_min_m": [
+        -0.997,
+        -0.2325,
+        0.0
+      ],
+      "bounds_max_m": [
+        0.997,
+        0.2325,
+        0.8871
+      ],
+      "placeholder": false
+    },
+    {
+      "id": "Prop_13_StoneBoundary_2m_213",
       "collection": "Prop_13_StoneBoundary_2m",
       "library": "props/Settlement Props.blend",
       "x": 40.5,
@@ -13052,7 +13972,47 @@
       "placeholder": false
     },
     {
-      "id": "Garden_Apple_Orchard_Tree_191",
+      "id": "Prop_13_StoneBoundary_2m_214",
+      "collection": "Prop_13_StoneBoundary_2m",
+      "library": "props/Settlement Props.blend",
+      "x": 40.5,
+      "y": 43,
+      "z": 0,
+      "rotation_deg": 90,
+      "group": "Cathedral close",
+      "kind": "prop",
+      "footprint_m": [
+        [
+          40.7325,
+          42.003
+        ],
+        [
+          40.7325,
+          43.997
+        ],
+        [
+          40.2675,
+          43.997
+        ],
+        [
+          40.2675,
+          42.003
+        ]
+      ],
+      "bounds_min_m": [
+        -0.997,
+        -0.2325,
+        0.0
+      ],
+      "bounds_max_m": [
+        0.997,
+        0.2325,
+        0.8871
+      ],
+      "placeholder": false
+    },
+    {
+      "id": "Garden_Apple_Orchard_Tree_215",
       "collection": "Garden_Apple_Orchard_Tree",
       "library": "gardens/Gardens and Scale.blend",
       "x": 38,
@@ -13092,7 +14052,7 @@
       "placeholder": false
     },
     {
-      "id": "Reference_Human_175m_192",
+      "id": "Reference_Human_175m_216",
       "collection": "Reference_Human_175m",
       "library": "gardens/Gardens and Scale.blend",
       "x": -27,
@@ -13132,7 +14092,7 @@
       "placeholder": false
     },
     {
-      "id": "Reference_Human_175m_193",
+      "id": "Reference_Human_175m_217",
       "collection": "Reference_Human_175m",
       "library": "gardens/Gardens and Scale.blend",
       "x": -18,
@@ -13172,7 +14132,7 @@
       "placeholder": false
     },
     {
-      "id": "Reference_Human_175m_194",
+      "id": "Reference_Human_175m_218",
       "collection": "Reference_Human_175m",
       "library": "gardens/Gardens and Scale.blend",
       "x": -6,
@@ -13212,7 +14172,7 @@
       "placeholder": false
     },
     {
-      "id": "Reference_Human_175m_195",
+      "id": "Reference_Human_175m_219",
       "collection": "Reference_Human_175m",
       "library": "gardens/Gardens and Scale.blend",
       "x": 0,
@@ -13252,7 +14212,7 @@
       "placeholder": false
     },
     {
-      "id": "Reference_Human_175m_196",
+      "id": "Reference_Human_175m_220",
       "collection": "Reference_Human_175m",
       "library": "gardens/Gardens and Scale.blend",
       "x": 0,
@@ -13292,7 +14252,7 @@
       "placeholder": false
     },
     {
-      "id": "Reference_Human_175m_197",
+      "id": "Reference_Human_175m_221",
       "collection": "Reference_Human_175m",
       "library": "gardens/Gardens and Scale.blend",
       "x": -8,
@@ -13332,7 +14292,7 @@
       "placeholder": false
     },
     {
-      "id": "Reference_Human_175m_198",
+      "id": "Reference_Human_175m_222",
       "collection": "Reference_Human_175m",
       "library": "gardens/Gardens and Scale.blend",
       "x": -0.4,
@@ -13372,7 +14332,7 @@
       "placeholder": false
     },
     {
-      "id": "Reference_Human_175m_199",
+      "id": "Reference_Human_175m_223",
       "collection": "Reference_Human_175m",
       "library": "gardens/Gardens and Scale.blend",
       "x": -3,
@@ -13412,7 +14372,7 @@
       "placeholder": false
     },
     {
-      "id": "Reference_Human_175m_200",
+      "id": "Reference_Human_175m_224",
       "collection": "Reference_Human_175m",
       "library": "gardens/Gardens and Scale.blend",
       "x": 19,
@@ -13452,7 +14412,7 @@
       "placeholder": false
     },
     {
-      "id": "Reference_Human_175m_201",
+      "id": "Reference_Human_175m_225",
       "collection": "Reference_Human_175m",
       "library": "gardens/Gardens and Scale.blend",
       "x": 42,
@@ -13492,7 +14452,7 @@
       "placeholder": false
     },
     {
-      "id": "Reference_Human_175m_202",
+      "id": "Reference_Human_175m_226",
       "collection": "Reference_Human_175m",
       "library": "gardens/Gardens and Scale.blend",
       "x": -31,
@@ -13532,7 +14492,7 @@
       "placeholder": false
     },
     {
-      "id": "Reference_Human_175m_203",
+      "id": "Reference_Human_175m_227",
       "collection": "Reference_Human_175m",
       "library": "gardens/Gardens and Scale.blend",
       "x": -28,
@@ -13572,7 +14532,7 @@
       "placeholder": false
     },
     {
-      "id": "Reference_Human_175m_204",
+      "id": "Reference_Human_175m_228",
       "collection": "Reference_Human_175m",
       "library": "gardens/Gardens and Scale.blend",
       "x": -35,
@@ -13612,7 +14572,7 @@
       "placeholder": false
     },
     {
-      "id": "Reference_Human_175m_205",
+      "id": "Reference_Human_175m_229",
       "collection": "Reference_Human_175m",
       "library": "gardens/Gardens and Scale.blend",
       "x": 10,
@@ -13652,7 +14612,7 @@
       "placeholder": false
     },
     {
-      "id": "Reference_Human_175m_206",
+      "id": "Reference_Human_175m_230",
       "collection": "Reference_Human_175m",
       "library": "gardens/Gardens and Scale.blend",
       "x": 28,
@@ -13692,7 +14652,7 @@
       "placeholder": false
     },
     {
-      "id": "Reference_Human_175m_207",
+      "id": "Reference_Human_175m_231",
       "collection": "Reference_Human_175m",
       "library": "gardens/Gardens and Scale.blend",
       "x": 45,
@@ -13732,7 +14692,7 @@
       "placeholder": false
     },
     {
-      "id": "Reference_Human_175m_208",
+      "id": "Reference_Human_175m_232",
       "collection": "Reference_Human_175m",
       "library": "gardens/Gardens and Scale.blend",
       "x": 33,
@@ -13772,7 +14732,7 @@
       "placeholder": false
     },
     {
-      "id": "Reference_Human_175m_209",
+      "id": "Reference_Human_175m_233",
       "collection": "Reference_Human_175m",
       "library": "gardens/Gardens and Scale.blend",
       "x": -19,
@@ -13812,7 +14772,7 @@
       "placeholder": false
     },
     {
-      "id": "Reference_Human_175m_210",
+      "id": "Reference_Human_175m_234",
       "collection": "Reference_Human_175m",
       "library": "gardens/Gardens and Scale.blend",
       "x": -36,
@@ -13855,7 +14815,7 @@
   "statistics": {
     "buildings": 47,
     "fortifications": 63,
-    "props": 79,
+    "props": 103,
     "gardens": 2,
     "human_references": 19,
     "unique_asset_types": 48,
