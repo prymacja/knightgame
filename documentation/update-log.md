@@ -2627,3 +2627,5 @@ Affected paths: README.md, documentation/, insp/game-references/, insp/planning-
 - 2026-12-25 23:14:18 +0100 — Added reproducible fixed-pitch orthographic bake of previous 57 geometry assets (456 eight-direction native sprites), exact pigment/material alpha and origin metadata, compressed packs and extraction validation. Affected: `asset_sources/settlements/bake/`, source only.
 
 - 2026-12-25 23:17:02 +0100 — Native eight-direction sprite atlases for nine new commercial houses and ten stone buildings/walls/towers, with exact source SHA-256 and shared material registration. Affected: `asset_sources/settlements/bake/`; source only.
+
+- 2026-12-25 23:18:05 +0100 — Assembled a realistic linked metric medieval town with market square, gated stone wall, trade lanes, church close, 47 building instances, 79 props, fortifications and burgage yards. Validated 21,025 plan and 1,837 mesh/reopened scene assertions, including every gate traversal and shop approach. Affected: `asset_sources/settlements/town_layout/`.
