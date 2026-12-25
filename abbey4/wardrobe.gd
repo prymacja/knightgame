@@ -1581,11 +1581,24 @@ func paint_head_base() -> void:
 			pixel(n+Vector2(3*flip,1),"p")
 		,SKIN[look.skin],true)
 	if not coif and kind in ["","cap","nasal","mitre"]+DecorativeHat.IDS and look.hair and not skeletal():
-		part("hair"+kind,func():
+		var tonsure:bool=look.get("tonsure",false)
+		part("hair"+kind+(" tonsure" if tonsure else ""),func():
 			# Capped hair starts at the first scanline below the brow band.
 			if kind!="":
 				var ends:=["1222111",".21111.","..1.1.."] if rear else ["12.....","11.....",".1....."] if profile else ["1.....1","1.....1","......."]
 				stamp(n+Vector2.DOWN,ends,flip)
+				return
+			if tonsure:
+				# Rounded ring of cropped hair around the bare crown. The
+				# scalp is the underlying face plate, not a transparent hole.
+				# Keep the rear fringe full and foreshorten the ring in profile.
+				var fringe:=[".23321.","23...21","21...11","1.....1"]
+				if profile:fringe=[".23321.","23..221","21..111","11....."]
+				stamp(n+Vector2(0,-2),fringe,flip)
+				if rear:stamp(n+Vector2(0,1),["2322211","1222111",".21111.","..1.1.."],flip)
+				elif profile:stroke(n+Vector2(-2*flip,-1),n+Vector2(-2*flip,1),"s",2)
+				else:
+					for x in [-3,3]:stroke(n+Vector2(x,-1),n+Vector2(x,1),"s")
 				return
 			stamp(n+Vector2(0,-2),HAIR,flip)
 			if rear: stamp(n+Vector2(0,1),["2322211","1222111",".21111.","..1.1.."],flip)
@@ -1599,7 +1612,7 @@ func paint_head_base() -> void:
 		var rows:=["1....","12121","12211",".211.",".11.."] if diagonal else BEARD
 		part("beard",func():stamp(face_pos+Vector2(0,3),rows,flip,.65 if profile else 1.),look.beard_color,true)
 	# Studio-only long hair respects opaque helmets/coifs and raised cowls.
-	if look.hair and bool(look.get("very_long_hair",false)) and not skeletal() and not coif and not raised_hood and not CloakArt.raised(look) and kind in ["","cap","nasal"]+DecorativeHat.IDS:
+	if look.hair and bool(look.get("very_long_hair",false)) and not look.get("tonsure",false) and not skeletal() and not coif and not raised_hood and not CloakArt.raised(look) and kind in ["","cap","nasal"]+DecorativeHat.IDS:
 		part("hair very long "+kind,func():preload("res://studio_hair_beard_art.gd").male_hair(sheet,surface,origin,n,j.fore,look.hair_color,kind!="",mirror),look.hair_color,true)
 	if kind=="cap": part(kind,func():stamp(n+Vector2(0,-2),CAP,flip),Color("855338"),true)
 	if coif: draw_coif(n,flip,rear,profile)

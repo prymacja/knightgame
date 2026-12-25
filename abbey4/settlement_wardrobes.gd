@@ -119,6 +119,8 @@ static func _elder(rng:RandomNumberGenerator,town:bool,bishop:bool)->Dictionary:
 	var female:=not bishop and rng.randf()<.5
 	var look:Dictionary={"skin":0,"garment":"bishop_vestments" if bishop else "coat","staff":"crozier" if bishop else "cane","cloth":_dye(rng),"hairstyle":_pick(rng,Hair.STYLES.keys() if female else Elder.MALE_HAIRSTYLES.keys()),"hair_color":Color(_pick(rng,["74716a","a7a196","c3b9a2","aaa59a"])),"beard_length":"none" if female else weighted(rng,BEARDS),"hood":"","head":"","headwear":"","coif_layer":"","veil":false}
 	if bishop:
+		look.hairstyle="tonsure"
+		look.beard_length="none"
 		look.head="mitre"
 		look.wardrobe_set="bishop"
 		return look
@@ -166,5 +168,9 @@ static func roll(role:String,town:bool,rng:RandomNumberGenerator)->Dictionary:
 			look.head="skullcap"
 			look.decorative_hat_color=BLACK if rng.randf()<.5 else WHITE_COWL
 		_outer(look,weighted(rng,PRIEST_OUTER),BLACK)
+	if role in ["monk","priest"]:
+		look.hair=true
+		look.beard=false
+		look.tonsure=true
 	look.wardrobe_set=role
 	return look

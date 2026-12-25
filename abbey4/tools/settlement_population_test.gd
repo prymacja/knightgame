@@ -139,14 +139,14 @@ func audit_looks()->void:
 			if priest.decorative_hat_color==Sets.BLACK:priest_black+=1
 			valid=valid and priest.decorative_hat_color in [Sets.BLACK,Sets.WHITE_COWL]
 		if priest.cape!="" or priest.hood=="hood_down":priest_outer+=1
-		valid=valid and priest.garment=="cassock" and priest.head in ["","skullcap"] and priest.hood in ["","hood_down"] and Gear.legal_headwear(priest.head,priest.hood,priest.coif_layer)
+		valid=valid and priest.garment=="cassock" and priest.hair and priest.tonsure and not priest.beard and priest.head in ["","skullcap"] and priest.hood in ["","hood_down"] and Gear.legal_headwear(priest.head,priest.hood,priest.coif_layer)
 		if priest.cape=="cape":valid=valid and priest.cape_color==Sets.BLACK
 		elif priest.cape!="":valid=valid and priest.cloak_color==Sets.BLACK
 		var monk:=pop._look_for("monk")
 		var habit:=Garments.resolved_habit(monk.garment,monk.habit_color)
 		var habit_dye:=Garments.shade(habit,2)
 		if monk.hood=="hood_down":habits+=1
-		valid=valid and monk.skin==0 and monk.garment=="habit" and monk.habit_color in Sets.HABITS and monk.head=="" and (monk.hood=="" if monk.cape in ["cloak_up","cloak_down"] else monk.hood in ["hood_up","hood_down"]) and monk.hood_color==habit_dye
+		valid=valid and monk.skin==0 and monk.garment=="habit" and monk.hair and monk.tonsure and not monk.beard and monk.habit_color in Sets.HABITS and monk.head=="" and (monk.hood=="" if monk.cape in ["cloak_up","cloak_down"] else monk.hood in ["hood_up","hood_down"]) and monk.hood_color==habit_dye
 		if monk.cape!="":
 			monk_outer+=1
 			if monk.cape in ["cloak_up","cloak_down"]:monk_cloaks+=1
@@ -178,7 +178,7 @@ func audit_looks()->void:
 	check(absf(float(outer_men)/rich_men-.5)<.035 and absf(float(outer_women)/rich_women-.15)<.035,"Half burgher men and rarer women wear cape/cowl/cloak")
 	check(absf(float(priest_caps)/N-.62)<.035 and absf(float(priest_black)/priest_caps-.5)<.045 and absf(float(priest_outer)/N-.6)<.035,"Priests often wear black/white skullcaps or black mantle")
 	check(absf(float(habits)/(N-monk_cloaks)-.5)<.035 and absf(float(elder_female)/N-.5)<.035 and absf(float(monk_outer)/N-.14)<.035 and absf(float(nun_outer)/N-.14)<.035,"Traditional monastic head choices, rare matching outer cloth, both elderly hairstyles")
-	check(bishop_hair.size()==Elder.MALE_HAIRSTYLES.size() and bishop_beard.size()==4,"Bishop uses every male hairstyle and all four beard states")
+	check(bishop_hair.keys()==["tonsure"] and bishop_beard.keys()==["none"],"Bishop always has a tonsure and no beard")
 	var knight_rolls:Dictionary={}
 	for i in N:
 		var roles:=Pop.ordinary_roles(false,pop.rng)
@@ -190,6 +190,38 @@ func audit_looks()->void:
 	distribution(knight_rolls,[["1",90],["2",10]],N,"Village nonhireable knight visits")
 	print("Sampled weighted sets (",N," each): village men ",rural_men," women ",rural_women,"; town burgher men ",town_men," women ",town_women,"; village knights ",knight_rolls)
 
+
+func audit_tonsure()->void:
+	var rig=preload("res://wardrobe.gd").new()
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=1234
+	rig.look=Sets.roll("priest",true,rng)
+	rig.look.merge({"head":"","hood":"","cape":"","hair_color":Color("664332"),"beard":false},true)
+	var ok:=true
+	for heading in 8:
+		for pose in [["Idle",0],["Walk",3]]:
+			rig.look.hair=false
+			rig.look.tonsure=false
+			rig.render(pose[0],pose[1],heading)
+			var bare:Image=rig.pixels.duplicate()
+			rig.look.hair=true
+			rig.render(pose[0],pose[1],heading)
+			var short_hair:Image=rig.pixels.duplicate()
+			rig.look.tonsure=true
+			rig.render(pose[0],pose[1],heading)
+			var scalp:=0
+			var ring:=0
+			var used:=short_hair.get_used_rect()
+			for y in range(used.position.y,used.end.y):
+				for x in range(used.position.x,used.end.x):
+					var old:=short_hair.get_pixel(x,y)
+					var bald:=bare.get_pixel(x,y)
+					var new:Color=rig.pixels.get_pixel(x,y)
+					if old==bald:continue
+					if new==bald and new.a>0.:scalp+=1
+					if new==old:ring+=1
+			ok=ok and scalp>=2 and ring>=3 and rig.pixels.get_used_rect()==rig.relief.get_used_rect()
+	check(ok,"Clergy tonsure has a real shaved crown and hair ring in all eight headings and walking poses")
 
 func native_outfit_audit()->void:
 	var pop:=Pop.new()
@@ -368,6 +400,7 @@ func rendered_cost(stage,label:String,animate:=true)->void:
 func run()->void:
 	audit_matching()
 	audit_looks()
+	audit_tonsure()
 	native_outfit_audit()
 	change_scene_to_file("res://game_flow.tscn")
 	await process_frame

@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T17:37:40+01:00 — Beardless clerical tonsures
+
+All procedurally generated priests, monks and the elderly bishop use a tonsure and no beard. Male Wardrobe gains an opt-in shaved-crown hair plate with a genuine scalp surrounded by a cropped ring, foreshortened in profile and preserving the rear fringe; the Elder uses its existing tonsure. Ordinary hairstyles, saved non-clerical appearances and clerical clothing/headwear remain unchanged. Actual settlement/Tavern share the role wardrobe path. Native visual comparison of bald, ordinary hair and tonsure reviewed at all eight headings. Settlement audit 88/88 headless and 89/89 Compatibility, including a real shaved-scalp and retained hair-ring witness in all headings and walking poses.
+
+Affected: abbey4/{wardrobe,settlement_wardrobes}.gd, abbey4/tools/settlement_population_test.gd, abbey4/tools/test_inventory.json, abbey4/Play.ps1, documentation/{world-map,clothing,update-log}.md.
+
 ## 2026-12-25T17:30:00+01:00 — Coordinated civilian women’s dress and headwear
 
 Peasant and burgher women now coordinate selected dyeable hats, crowns, veils and lowered cowls with their dress on 85% of outfit rolls; remaining rolls choose independently. The same shared wardrobe path applies to Tavern candidates. Fixed straw, raised white cowls, linen, clerical garments, population quotas and uniform dress dye chances remain unchanged. Two 2,400-roll focused samples gave 86.78% peasant and 87.14% burgher fully matched outfits among eligible headwear, including accidental matches. Verified all eight garment colors, 88 native outfit combinations (704 directions), actual settlement count and visual turnaround; population 87/87 headless, 88/88 Compatibility, natural cloth 21/21, hiring 241/241 headless.
