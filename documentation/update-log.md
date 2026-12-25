@@ -2,7 +2,13 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
-## 2026-12-25T21:15:00+01:00 — Isolate animated aim cues in frozen scene audits
+## 2026-12-25T21:10:30+01:00 — Integrated evening performance Gauntlet verification
+
+Recorded the combined exact-output benchmarks, focused headless and Compatibility regressions, rejected tattering and persistence candidates, and larger proposals awaiting approval. The integrated shader and incense oracle reruns pass after controlling the independently animated HUD aim marker; no masked/cropped scene comparison and no additional production changes.
+
+Affected: documentation/{performance-gauntlet,update-log}.md.
+
+## 2026-12-25T21:09:56+01:00 — Isolate animated aim cues in frozen scene audits
 
 Fixed the actual graphics verification fixtures: the stage was frozen but its HUD independently faded a 36-native-pixel aim ring composited after lighting. New-vs-new comparison reproduced the exact discrepancy with unchanged pigment/material and every subsequent old/new frame matching. Freeze and hide only the non-scene reticle/marker/loot cue layers before capturing both branches; compare every full scene pixel without masks or tolerances. Retain all permutations and require exact old-old and new-new controls in both tests. No production code, light, smoke or HUD behavior changes.
 
