@@ -155,17 +155,17 @@
       ],
       "local_max_m": [
         2.879,
-        4.155,
-        11.14
+        4.055,
+        11.148
       ],
       "dimensions_m": [
         5.757,
-        8.633,
-        11.14
+        8.533,
+        11.148
       ],
       "objects": 31,
-      "vertices": 42432,
-      "faces": 31082,
+      "vertices": 40336,
+      "faces": 29572,
       "materials": [
         "Brick.0",
         "Brick.1",
@@ -614,17 +614,17 @@
       ],
       "local_max_m": [
         2.879,
-        4.155,
-        11.14
+        4.055,
+        11.148
       ],
       "dimensions_m": [
         5.757,
-        8.633,
-        11.14
+        8.533,
+        11.148
       ],
       "objects": 31,
-      "vertices": 42432,
-      "faces": 31082,
+      "vertices": 40336,
+      "faces": 29572,
       "materials": [
         "Brick.0",
         "Brick.1",

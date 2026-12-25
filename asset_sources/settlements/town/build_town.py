@@ -192,7 +192,7 @@ def roof(b,cx,cy,w,d,z,rise,tile='Tile.Rust',axis='y',gable='timber',plaster='Pl
  # Local q perpendicular to ridge, v along ridge. Roof planes have acute medieval pitch.
  U=Vector((1,0,0)) if axis=='y' else Vector((0,1,0));V=Vector((0,1,0)) if axis=='y' else Vector((1,0,0)); C=Vector((cx,cy,z));span=(w if axis=='y' else d)/2;run=(d if axis=='y' else w)/2
  def p(q,v,h):return C+U*q+V*v+Z*h
- e=.24;re=.20; slope=math.sqrt((span+e)**2+rise**2)
+ e=.24;re=-.23 if step_gable else .20; slope=math.sqrt((span+e)**2+rise**2)
  for sign in [-1,1]:
   base=p(sign*(span+e),0,-e*rise/span);ridge=p(0,0,rise);R=(ridge-base).normalized();N=R.cross(V).normalized();N=-N if N.z<0 else N;length=(ridge-base).length;mid=(base+ridge)*.5
   b.box('18 • Roof boards',mid,(2*(run+re),length,.095),'Oak.Dark',(V,R,N))
@@ -210,29 +210,48 @@ def roof(b,cx,cy,w,d,z,rise,tile='Tile.Rust',axis='y',gable='timber',plaster='Pl
   # Visible eaves board & projecting old rafters.
   b.beam('20 • Bargeboards and eaves',base-V*(run+re+.02),base+V*(run+re+.02),.16,.13,'Oak.Dark')
   for j in range(max(2,round(2*run/.62))+1):
-   v=-run+j*(2*run/max(2,round(2*run/.62)));b.box('20 • Eaves rafter tails',base+V*v+N*(-.10),(.10,.30,.11),wood(),(V,R,N))
+   v=(-run-re+j*(2*(run+re)/max(2,round(2*run/.62)))) if step_gable else (-run+j*(2*run/max(2,round(2*run/.62))));b.box('20 • Eaves rafter tails',base+V*v+N*(-.10),(.10,.30,.11),wood(),(V,R,N))
  # Triangular gables, wood/timber infill or brick stepped parapet.
  for sign in [-1,1]:
   normal=V*sign; vv=run*sign
-  vs=[p(q,vv+off,r) for off in [0,-sign*.17] for q,r in [(-span,0),(span,0),(0,rise)]];b.poly('21 • Gable infill',vs,[(0,1,2),(5,4,3),(0,3,4,1),(1,4,5,2),(2,5,3,0)],plaster if gable=='timber' else 'Brick.Mortar')
   if step_gable:
-   # stepped Hanseatic brick screen on street gable, with sloped tiles behind.
-   num=6
+   # The stepped silhouette is one continuous backing screen. Independent
+   # brick bands meet at shared elevations, never at overlapping courses.
+   # The tile run ends at the rear of the screen instead of emerging through it.
+   num=6; step=span/num; extension=.24; levels=[0]+[rise*j/num+extension for j in range(1,num+1)]
+   outline=[(-span,0),(span,0)]
    for j in range(num):
-    qhalf=span*(1-j/num);zz=rise*j/num;high=rise*(j+1)/num+.24;uo=p(0,vv+sign*.16,0);un=U;nn=normal
-    # stepped screen with offset courses, front opening kept in lower half by ornamental blind recess.
-    rowh=.17;h=zz;k=0
-    while h<high-.02:
-     t=min(high,h+rowh);a=-qhalf-(.19 if k%2 else 0)
+    outer=span-j*step;outline.append((outer,levels[j+1]))
+    if j<num-1:outline.append((outer-step,levels[j+1]))
+   for j in reversed(range(num)):
+    outer=span-j*step;outline.append((-outer,levels[j+1]))
+    outline.append((-outer,levels[j]))
+   # Prune coincident closing points; make the mortar backing a manifold prism.
+   compact=[]
+   for pt in outline:
+    if not compact or pt!=compact[-1]:compact.append(pt)
+   if compact[-1]==compact[0]:compact.pop()
+   verts=[p(q,vv+sign*dep,h) for dep in [-.225,.032] for q,h in compact];n=len(compact)
+   faces=[tuple(reversed(range(n))),tuple(range(n,n*2))]+[(i,(i+1)%n,(i+1)%n+n,i+n) for i in range(n)]
+   b.poly('21 • Gable infill',verts,faces,'Brick.Mortar')
+   uo=p(0,vv,0);un=U;nn=normal; k=0
+   for j in range(num):
+    qhalf=span-j*step;low,high=levels[j:j+2]
+    # Keep each brick in exactly one tier. Stagger the bond across the entire screen.
+    rows=max(2,round((high-low)/.17))
+    for row in range(rows):
+     h=low+(high-low)*row/rows;t=low+(high-low)*(row+1)/rows;a=-qhalf-(.19 if k%2 else 0)
      while a<qhalf:
       aa,bb=max(-qhalf,a),min(qhalf,a+.38)
-      if bb-aa>.025:onbox(b,'22 • Stepped brick parapets',uo,un,nn,(aa+bb)/2,(h+t)/2,bb-aa-.013,t-h-.014,.31,.06,choice('Brick'))
+      if bb-aa>.025:onbox(b,'22 • Stepped brick parapets',uo,un,nn,(aa+bb)/2,(h+t)/2,bb-aa-.013,t-h-.014,.070,.050,choice('Brick'))
       a+=.38
-     k+=1;h=t
-    # Brick coping at outer step ledges, central step included.
-    for s in [-1,1]:onbox(b,'22 • Stepped brick parapets',uo,un,nn,s*(qhalf-span/num/2),high,.22,.11,.44,.03,'Stone.Light')
-   onbox(b,'22 • Stepped brick parapets',p(0,vv+sign*.16,0),U,normal,0,rise+.27,span/num*2+.16,.12,.50,.02,'Stone.Light')
+     k+=1
+    # A tread coping only occupies the exposed ledge, not the next brick band.
+    if j<num-1:
+     for side in [-1,1]:onbox(b,'22 • Stepped brick parapets',uo,un,nn,side*(qhalf-step*.5),high+.039,step+.026,.078,.34,-.07,'Stone.Light')
+    else:onbox(b,'22 • Stepped brick parapets',uo,un,nn,0,high+.049,step*2+.06,.098,.37,-.07,'Stone.Light')
   else:
+   vs=[p(q,vv+off,r) for off in [0,-sign*.17] for q,r in [(-span,0),(span,0),(0,rise)]];b.poly('21 • Gable infill',vs,[(0,1,2),(5,4,3),(0,3,4,1),(1,4,5,2),(2,5,3,0)],plaster if gable=='timber' else 'Brick.Mortar')
    O=p(0,vv,0)
    for s in [-1,1]:b.beam('20 • Bargeboards and eaves',p(s*(span+e),vv+sign*(re+.04),-e*rise/span),p(0,vv+sign*(re+.04),rise),.19,.15,'Oak.Worn')
    if gable=='timber':
