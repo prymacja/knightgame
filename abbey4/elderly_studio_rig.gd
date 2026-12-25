@@ -6,6 +6,7 @@ const ANCHOR:=Vector2i(72,90)
 const MOTIONS:={"Walk":8,"Idle":4,"Sit":1}
 const LongHair=preload("res://long_hair_art.gd")
 const StudioHairBeard=preload("res://studio_hair_beard_art.gd")
+const Headwear=preload("res://elder_headwear_art.gd")
 const CynocephalusArt=preload("res://cynocephalus_art.gd")
 const MALE_HAIRSTYLES:={"thinning":"Thinning","bald":"Bald","short":"Bowl cut","tonsure":"Tonsure"}
 const HAIR_SWATCHES=LongHair.SWATCHES
@@ -16,6 +17,9 @@ const WOOD:=[Color("33271d"),Color("674731"),Color("94704a"),Color("b89a67")]
 const HAIR:=[Color("4b4842"),Color("74716a"),Color("a7a196"),Color("c3b9a2")]
 const BOOTS:=[Color("25231e"),Color("39332a"),Color("514638"),Color("77644e"),Color("8b795f")]
 const FABRIC:=Color(.018,.28,0.,1.)
+const CLOTH_MAT:=FABRIC
+const VEIL_LINING_MAT:=Color(.018,.31,.038,1.)
+const PENDANT_MAT:=Color(.16,.51,.08,1.)
 const FLESH:=Color(.025,.43,0.,1.)
 const LEATHER:=Color(.032,.4,0.,1.)
 const CANE_MAT:=Color(.035,.38,0.,1.)
@@ -25,7 +29,7 @@ const FRONT:=["..hhh..",".h333h.","h33333h","h12121h","h23232h",".22222.","..111
 const SIDE:=["..hhh..",".h333h.","hh3333.","hh32133",".h2333.",".h2222.","..111.."]
 const QUARTER:=["..hhh..",".h333h.","hh3333.","h31213h","h23322.",".h2222.","..111.."]
 const BACK:=["..hhh..",".hh33h.","hHHHHhh","hHHHHhh","hHHhHhh",".hhhhh.","..111.."]
-var look:={"skin":0,"cloth":Color("67684a"),"hairstyle":"thinning","hair_color":Color("aaa59a"),"beard_length":"none"}
+var look:={"skin":0,"cloth":Color("67684a"),"hairstyle":"thinning","hair_color":Color("aaa59a"),"beard_length":"none","hood":"","hood_color":Color("625040"),"head":"","coif_layer":"","headwear":"","headwear_color":Color("793b46"),"veil":false,"veil_color":Color("393735")}
 var pixels:=Image.create_empty(144,162,false,Image.FORMAT_RGBA8)
 var relief:=Image.create_empty(144,162,false,Image.FORMAT_RGBA8)
 var front_braid_layer:=Image.create_empty(144,162,false,Image.FORMAT_RGBA8)
@@ -73,6 +77,9 @@ static func hairstyles()->Dictionary:
 	for key in LongHair.STYLES: result[key]=LongHair.STYLES[key]+" (F)"
 	return result
 
+func headwear_covers_hair()->bool:
+	return Headwear.covers_hair(look)
+
 func head_plate(at:Vector2,fore:Vector2,skin:Array)->void:
 	if CynocephalusArt.active(look):
 		CynocephalusArt.paint(pixels,relief,ANCHOR,at,fore)
@@ -82,7 +89,7 @@ func head_plate(at:Vector2,fore:Vector2,skin:Array)->void:
 	elif absf(fore.x)>.95: rows=SIDE
 	elif absf(fore.x)>.35: rows=QUARTER
 	var flip:=1 if fore.x>=0 else -1
-	var style:String=look.get("hairstyle","thinning")
+	var style:String="bald" if headwear_covers_hair() else look.get("hairstyle","thinning")
 	var dye:Color=look.get("hair_color",Color("aaa59a"))
 	var hair:=ramp(dye)
 	var long_style:=LongHair.STYLES.has(style)
@@ -123,8 +130,11 @@ func head_plate(at:Vector2,fore:Vector2,skin:Array)->void:
 		# Shared directional cap mounted on this shorter rig's
 		# own head anchor rather than resized adult art.
 		LongHair.cap(pixels,relief,ANCHOR,(at+Vector2.DOWN).round(),fore,dye)
-	if str(look.get("head","")) not in ["helmet","reinforced_helm","beekeeper_hat"]:
-		StudioHairBeard.elder_beard(self,at,fore,str(look.get("beard_length","none")),dye)
+
+func paint_beard(at:Vector2,fore:Vector2)->void:
+	# A visible beard hangs in front of the neckcloth and shoulder mantle.
+	if not Headwear.covers_face(look) and not CynocephalusArt.active(look):
+		StudioHairBeard.elder_beard(self,at,fore,str(look.get("beard_length","none")),look.get("hair_color",Color("aaa59a")))
 
 func cane(grip:Vector2,tip:Vector2,fore:Vector2)->void:
 	# Pixel-wise Bresenham-style samples ensure a continuous slender shaft
@@ -173,7 +183,7 @@ func render(clip:String,frame:int,heading:int,_clock:float=0.,_aim:=Vector2.ZERO
 	var skin:=ramp(SKIN[clampi(int(look.skin),0,2)])
 	var near:=1 if right.y>=0. else -1
 	var hair_style:=str(look.get("hairstyle","thinning"))
-	var long_style:=not CynocephalusArt.active(look) and LongHair.STYLES.has(hair_style)
+	var long_style:=not CynocephalusArt.active(look) and not headwear_covers_hair() and LongHair.STYLES.has(hair_style)
 	var front_top:=shoulder+f*1.75
 	var front_bottom:=hip+f*1.35
 	var rear:=fore.y<-.4
@@ -236,7 +246,9 @@ func render(clip:String,frame:int,heading:int,_clock:float=0.,_aim:=Vector2.ZERO
 	arm(near,shoulder,hip,f,r,grip,tip,gait,cloth,skin,false)
 	if front_braids:
 		paint_braids_over_sleeves((head+Vector2.DOWN).round(),fore,hair_style,look.hair_color,gait,front_top,front_bottom)
-	head_plate(head,fore,skin)
+	if not Headwear.covers_face(look):head_plate(head,fore,skin)
+	Headwear.paint(self,head,shoulder,fore)
+	paint_beard(head,fore)
 	art.update(pixels)
 	spec.update(relief)
 	return true
@@ -334,7 +346,7 @@ func paint_sitting(fore:Vector2,right:Vector2,f:Vector2,r:Vector2)->void:
 			dot(q,cloth[clampi(tone_index,0,4)])
 	var rear:=fore.y<-.4
 	var hair_style:=str(look.get("hairstyle","thinning"))
-	var long_style:=not CynocephalusArt.active(look) and LongHair.STYLES.has(hair_style)
+	var long_style:=not CynocephalusArt.active(look) and not headwear_covers_hair() and LongHair.STYLES.has(hair_style)
 	var front_top:=shoulder+f*1.75
 	var front_bottom:=hip+f*1.35
 	if long_style and rear:
@@ -354,7 +366,9 @@ func paint_sitting(fore:Vector2,right:Vector2,f:Vector2,r:Vector2)->void:
 		seated_arm(limbs[near],cloth,false)
 		if long_style: paint_braids_over_sleeves((head+Vector2.DOWN).round(),fore,hair_style,look.hair_color,0.,front_top,front_bottom)
 		seated_hands(limbs,center,r,near,skin)
-	head_plate(head,fore,skin)
+	if not Headwear.covers_face(look):head_plate(head,fore,skin)
+	Headwear.paint(self,head,shoulder,fore)
+	paint_beard(head,fore)
 
 func seated_arm(a:Dictionary,cloth:Array,far:bool)->void:
 	segment(a.start,a.elbow,1.65,cloth,FABRIC,far)

@@ -133,5 +133,28 @@ func run()->void:
 	check(elder_area.preview_model.look.beard_length=="long","Detached Test copies elder beard")
 	elder_area.advance_preview(.2,Vector2(1.,0.),false,false)
 	await capture("test-elder-long-beard.png")
+	# Cross-feature audit: an exposed beard falls over the cowl mantle;
+	# any fully enclosed mask/helmet hides it in every heading and motion.
+	var combined:=Elder.new()
+	var preserves:=true
+	for outfit in [{"hood":"hood_up"},{"hood":"hood_down"},{"head":"nasal"},{"head":"helmet"},{"hood":"hood_up","head":"beekeeper_hat"},{"head":"reinforced_helm"}]:
+		for h in 8:
+			for motion in Elder.MOTIONS:
+				combined.look.merge({"hood":"","head":"","beard_length":"none"},true)
+				combined.look.merge(outfit,true)
+				combined.render(motion,0,h)
+				var bare:=combined.pixels.get_data()
+				combined.look.beard_length="long"
+				combined.render(motion,0,h)
+				var rear:=Vector2.from_angle(h*TAU/8.).y<-.4
+				var hidden:=Elder.Headwear.covers_face(combined.look) or rear
+				preserves=preserves and ((bare==combined.pixels.get_data())==hidden)
+	check(preserves,"Open headwear exposes beard and closed headwear/rear views conceal it")
+	elder_area.queue_free()
+	await process_frame
+	studio.elderly_model.look.merge({"hood":"hood_up","head":"","beard_length":"long"},true)
+	studio.layer_selectors["elderly_head"].select_dye("hood_color",Color("70604c"))
+	studio._process(0.)
+	await capture("studio-elder-beard-cowl.png")
 	print("Studio hair beard audit ",checks," checks, ",failures," failures")
 	quit(failures)

@@ -303,6 +303,11 @@
       "args": [], "expected": ["Studio hair beard audit", "0 failures"]
     },
     {
+      "script": "elder_headwear_test.gd", "gpu_only": false,
+      "reason": "Elder native hats and layer compatibility, real Studio and detached Test-area headwear previews.",
+      "args": ["--preview"], "expected": ["Elder headwear: 899 checks, 0 failures"]
+    },
+    {
       "script": "female_headwear_test.gd", "gpu_only": false,
       "reason": "Eight headings of both female headwear styles, native material/coverage, dye exclusivity and detached Studio visuals.",
       "args": [], "expected": ["Female headwear", "0 failures"]

@@ -2,6 +2,18 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T03:49:45+01:00 — Integrated Elder beard and headwear
+
+Ensure open headwear and cowls draw beneath the visible beard while closed masks/helms hide it in every direction; rear views remain unchanged. Preserve both added controls and register both test suites.
+
+Affected paths: abbey4/elderly_studio_rig.gd, abbey4/tools/studio_hair_beard_test.gd, documentation/{testing,update-log}.md.
+
+## 2026-12-25T03:47:45+01:00 — Elder headwear
+
+Expose the elderly Sprite Studio's Head dropdown with the complete existing male headwear stack, the female crowns and veil, and shared wicker Beekeeper's Hat. All hats are registered on the Elder's own moving head/shoulder anchors at the native pitch, with compatible base/coif/outer ordering, natural cowl/veil/crown dyes, hair concealment, no alterations to bare-head pixels or locomotion/cane joints, and exact outfit copies in detached Test. Wicker and raised/lowered cowl can coexist; integrated crowns replace other headwear; rigid helm hides the hood shell. The native contact sheet and actual Compatibility Studio/Test were inspected. Native headwear audit 886/886 headless and 899/899 Compatibility; Elder studio 16/16, front hair 4/4, braid overlap 11/11, natural cloth 10/10, female headwear 240/240, female wicker 10/10.
+
+Affected paths: abbey4/{elderly_studio_rig,elder_headwear_art,sprite_studio}.gd, abbey4/elder_headwear_art.gd.uid, abbey4/tools/{elder_headwear_test.gd,elder_headwear_test.gd.uid,test_inventory.json}, documentation/{clothing,update-log}.md.
+
 ## 2026-12-25T03:46:09+01:00 — Group enemy colour variants in Sprite Studio
 
 Wolf, Dog and Giant Rat have one Entity row each and a separate Variant picker for exact baked coat variants. Preserve existing independent per-ID palette files, native art, heading/motion on variant change, remembered edits and selected variants when browsing, and detached Test copying. Gameplay spawn cards and actor IDs remain unchanged. Actual Studio audit 184/184 headless, 194/194 Compatibility; complete 15,648-pose native registration 135/135 and gameplay enemy-spawner audit 87/87 pass. Rendered Wolf, Dog, Rat and Test area inspected.

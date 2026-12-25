@@ -184,6 +184,9 @@ func _layer_selector(parent:Control,id:String,words:String,target:RefCounted)->C
 			return
 		if key=="garment" and value in ["habit","nun_habit"]:
 			target.look.habit_color=HabitArt.habit_color(str(target.look.get("garment","")),target.look.get("habit_color","brown"))
+		if target==elderly_model and key in ["head","hood","coif_layer","veil","headwear"]:
+			ElderlyRig.Headwear.apply_choice(target.look,key,value)
+			return
 		if target==female_model:
 			if key=="headwear" and value!="":
 				# The wicker mask sits over either cowl state; other crowns
@@ -575,7 +578,14 @@ func _ready() -> void:
 	right.add_child(elderly_clothes)
 	label(elderly_clothes,"III    /    Clothing",20,GOLD)
 	var ehead=_layer_selector(elderly_clothes,"elderly_head","Head",elderly_model)
-	ehead.hide()
+	ehead.add_group("hood",ElderlyRig.Headwear.BASES,_gear_names(ElderlyRig.Headwear.BASES),"")
+	ehead.add_dye(self,"Cowl dye","hood_color",Rig.BASIC_SWATCHES.hood_color)
+	ehead.add_group("coif_layer",["","coif"],["None","Mail coif"],"")
+	ehead.add_group("head",ElderlyRig.Headwear.OUTER,_gear_names(ElderlyRig.Headwear.OUTER),"")
+	ehead.add_group("veil",[false,true],["None","Veil"],false)
+	ehead.add_dye(self,"Veil dye","veil_color",FemaleRig.VEIL_SWATCHES)
+	ehead.add_group("headwear",ElderlyRig.Headwear.CROWNS,["None","Hennin","Embroidered cap"],"")
+	ehead.add_dye(self,"Headwear dye","headwear_color",FemaleRig.VEIL_SWATCHES)
 	color_row(elderly_clothes,"Coat dye","cloth",ElderlyRig.CLOTH_SWATCHES,elderly_model)
 	label(male_clothes,"III    /    Clothing and armor",20,GOLD)
 	var mhead=_layer_selector(male_clothes,"male_head","Head",model)
