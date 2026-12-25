@@ -13,8 +13,15 @@ var previous_stage := 0
 var previous_position := Vector2.ZERO
 var gear_distance := 0.
 var rng := RandomNumberGenerator.new()
+var audio_output:=true
 
 func _ready() -> void:
+	# The Dummy audio driver has no audible sink. Starting native voices
+	# there is redundant, and Godot can retain playback references until
+	# a later mix/update even after the players are stopped at shutdown.
+	# Keep target selection and stage/detail dispatch active in silent
+	# CI; only actual stream playback requires a real output driver.
+	audio_output=AudioServer.get_driver_name()!="Dummy"
 	rng.randomize()
 	add_to_group("soundscape")
 	_prepare_samples()
@@ -29,6 +36,21 @@ func _ready() -> void:
 		add_child(voice)
 		beds[key] = voice
 
+func _exit_tree() -> void:
+	# Stop and release every stream explicitly before tree teardown. In
+	# particular, looping bed voices must not keep native playback and
+	# imported Ogg packet resources alive after the owning scene exits.
+	set_process(false)
+	for voice:AudioStreamPlayer in beds.values()+pool:
+		if not is_instance_valid(voice):continue
+		voice.stop()
+		voice.stream=null
+	beds.clear()
+	pool.clear()
+	samples.clear()
+	targets.clear()
+	tracked.clear()
+
 func _process(dt:float) -> void:
 	_nearby(get_parent(),dt)
 	refresh -= dt
@@ -38,7 +60,7 @@ func _process(dt:float) -> void:
 	for key in beds:
 		var voice:AudioStreamPlayer = beds[key]
 		var goal:float = targets.get(key,0.)
-		if goal > 0. and not voice.playing:
+		if audio_output and goal > 0. and not voice.playing:
 			voice.play(rng.randf()*voice.stream.get_length())
 		if voice.playing:
 			voice.volume_linear = lerpf(voice.volume_linear,goal,1.-exp(-dt*2.6))
@@ -87,7 +109,8 @@ func _mix(flow) -> void:
 		elif game._in_encounter():
 			targets["leaves" if stage.plan.terrain=="forest" else "moor"]=.065
 	if not targets.has("fire"):targets.fire = .54 if camp else .48*fire
-	if not quiet:_details(indoors,stage)
+	if not quiet and "player" in stage and "diseased" in stage and (stage.has_method("uses_horse") or stage.has_method("_enemy_sprite")):
+		_details(indoors,stage)
 	if flow.tuning.visible or flow.equipment.visible:
 		for key in targets:targets[key] *= .35
 
@@ -189,7 +212,7 @@ func _prepare_samples() -> void:
 		pool.append(voice)
 
 func play(cue:String,db:float=-10.,pitch:float=1.,gap:float=.075) -> void:
-	if not samples.has(cue):return
+	if not audio_output or not samples.has(cue):return
 	var now := Time.get_ticks_msec()
 	if now < next_cue.get(cue,0):return
 	for voice in pool:
