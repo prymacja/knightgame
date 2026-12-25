@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T13:25:00+01:00 — Studio leper variants and detached reopening
+
+Added one Leper entity with nine native resident Type choices and a missing-side selector for the six single-limb variants. All fifteen appearance-side combinations sample the unchanged settlement pigment/material atlases; Test uses only native Idle/Walk and role-appropriate movement. The editor now stores a detached, in-session value snapshot in Tuning when closed, restoring independent body looks, layers and dyes, selected enemy variants and custom palettes, and paused pose/heading/frame on reopening. No active inventory or save is written. Fixed general enemy registration and locomotion tests to use actual Run/Walk and only declared non-empty actions, with explicit missing-motion/picker failures. Focused 20/20 headless and 22/22 Compatibility-renderer checks passed; broad registration 182/182 headless and 242/242 Compatibility (16,080 native poses), entity Studio 199/199 and existing live-save isolation 29/29 headless. These baseline checks precede the concurrent stag charge integration.
+
+Affected paths: abbey4/{sprite_studio,sprite_test_area,tuning}.gd, abbey4/tools/{studio_setup_test,enemy_studio_registration_test,entity_studio_test}.gd, abbey4/tools/studio_setup_test.gd.uid, abbey4/tools/test_inventory.json, documentation/{game-flow,update-log}.md.
+
 ## 2026-12-25T13:23:39+01:00 — Stinky and upper-floor death sites
 
 Lift Stinky fly orbits by seven native texels. Add noninteractive death traces on floors 1–3, reconstructed from existing dead enemy and corpse records; only returning to a floor activates its old sites' sparse native flies. Loot, save format, combat, and all other environments stay unchanged. Raised/orbit and exact persistent site checks use actual Game Demo transitions. Focused 29/29 headless and 32/32 Compatibility, including exact restoration of the paired native buffers.

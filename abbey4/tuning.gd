@@ -86,6 +86,7 @@ var style_buttons := {}
 var style_note := Label.new()
 var studio_host
 var studio: Control
+var studio_setup:Dictionary={}
 var studio_test:Control
 var studio_input_stage:Node
 var studio_input_flags:=Vector2i.ZERO
@@ -911,7 +912,9 @@ func open_studio() -> void:
 	elif is_instance_valid(game) and "inventory" in game:
 		source=game.inventory
 		studio_input_stage=game
-	if source!=null:
+	if not studio_setup.is_empty():
+		editor.restore_detached_setup(studio_setup)
+	elif source!=null:
 		editor.model.equip(source.body.duplicate(true),source.accessories.duplicate())
 		editor.model.lantern_lit=source.is_lit("lantern")
 		editor.model.look.merge(source.appearance.duplicate(true),true)
@@ -951,6 +954,7 @@ func close_studio_test()->void:
 func close_studio() -> void:
 	close_studio_test()
 	if is_instance_valid(studio):
+		studio_setup=studio.detached_setup()
 		studio.hide()
 		studio.queue_free()
 	studio=null

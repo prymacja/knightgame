@@ -44,6 +44,20 @@ func run()->void:
 		studio._set_body_type(kind)
 		await settle()
 		var model:=studio.enemy_model
+		var motions:Dictionary=model.motions()
+		var locomotion:="Run" if motions.has("Run") else "Walk"
+		var action:=model.action()
+		var required:=[ "Idle",locomotion]
+		if not action.is_empty():required.append(action)
+		var registered:=true
+		for expected:String in required:
+			registered=registered and motions.has(expected) and studio.motion_values.has(expected)
+		check(registered,kind+" actual Idle/locomotion and any declared action are in the native rig and Studio picker")
+		# A broken registration is an explicit test failure, not a
+		# dictionary-access exception that hangs the runner until timeout.
+		if not registered:continue
+		if kind in ["hare","doe"]:
+			check(motions.keys()==["Idle","Run"] and action.is_empty(),kind+" passive contract has only Idle/Run and no attack")
 		var canvas_id:=model.stable_preview.get_instance_id()
 		var texture_id:=RID()
 		var fixed_foot:=Vector2.INF
@@ -94,11 +108,11 @@ func run()->void:
 		if not palette.is_empty():
 			var key:String=palette.keys()[0]
 			model.look.palette[key]="eb27b8"
-			studio.clip="Walk";studio.heading=0;studio.clock=0.;studio._process(0.)
+			studio.clip=locomotion;studio.heading=0;studio.clock=0.;studio._process(0.)
 			var edited:=model.display_texture()
 			palette_ok=edited is ImageTexture and edited.get_size()==Vector2(model.extent.size)
 			for h:int in 8:
-				studio.heading=h;studio.clock=float(h%int(model.motions().Walk));studio._process(0.)
+				studio.heading=h;studio.clock=float(h%int(motions[locomotion]));studio._process(0.)
 				palette_ok=palette_ok and model.display_texture()==edited and model.native_material.get_data()==model.relief.get_region(model.region).get_data()
 			if graphical:
 				await settle()
@@ -110,7 +124,7 @@ func run()->void:
 		if graphical:
 			var graphical_ok:=true
 			var full:=kind in ["bear","boar","giant_rat","giant_toad","dragon","drake","penitent","cantor"]
-			for clip:String in ["Idle","Walk",model.action()]:
+			for clip:String in required:
 				studio.motion_picker.select(studio.motion_values.find(clip))
 				studio.clip=clip
 				for h:int in (range(8) if full else [1]):
@@ -140,19 +154,22 @@ func run()->void:
 		check(stage_ok,kind+" actual Test movement keeps the whole body rectangle inside each diagonal and cardinal stage edge")
 		if graphical:
 			var view_ok:=true
-			for h:int in (range(8) if kind in ["bear","boar","giant_rat","giant_toad","dragon","drake"] else [1]):
-				area.player=area.TEST_EXTENT*.5
-				area.pose_clip=model.action()
-				area.pose_frame=int(model.motions()[model.action()])/2
-				area.facing=Vector2.from_angle(h*TAU/8.)
-				area.enemy_action="" # body only, separately aimed toad ribbon has dedicated tests
-				area.queue_redraw()
-				await settle()
-				var shown:=area.preview_model.display_pixels() as Image
-				var origin:Vector2=(area.player.snapped(Vector2.ONE*2.)-area.preview_model.display_anchor()*2.)*area.size/area.TEST_EXTENT
-				var screen:=root.get_texture().get_image()
-				view_ok=view_ok and area.preview_texture is AtlasTexture and framebuffer_matches(screen,shown,origin,4.)
-				if kind=="bear" and h in [0,2,4,6]:screen.save_png(OS.get_temp_dir().path_join("enemy-registration-bear-test-%d.png"%h))
+			var test_clips:=[locomotion]
+			if not action.is_empty():test_clips.append(action)
+			for test_clip:String in test_clips:
+				for h:int in (range(8) if kind in ["bear","boar","giant_rat","giant_toad","dragon","drake"] and test_clip==action else [1]):
+					area.player=area.TEST_EXTENT*.5
+					area.pose_clip=test_clip
+					area.pose_frame=int(motions[test_clip])/2
+					area.facing=Vector2.from_angle(h*TAU/8.)
+					area.enemy_action="" # body only, separately aimed toad ribbon has dedicated tests
+					area.queue_redraw()
+					await settle()
+					var shown:=area.preview_model.display_pixels() as Image
+					var origin:Vector2=(area.player.snapped(Vector2.ONE*2.)-area.preview_model.display_anchor()*2.)*area.size/area.TEST_EXTENT
+					var screen:=root.get_texture().get_image()
+					view_ok=view_ok and area.preview_texture is AtlasTexture and framebuffer_matches(screen,shown,origin,4.)
+					if kind=="bear" and test_clip==action and h in [0,2,4,6]:screen.save_png(OS.get_temp_dir().path_join("enemy-registration-bear-test-%d.png"%h))
 			check(view_ok,kind+" actual Test drawing samples the registered atlas directly")
 		area.queue_free()
 		await settle()

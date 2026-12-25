@@ -86,7 +86,7 @@ func audit()->void:
 		area.set_physics_process(false)
 		var start:Vector2=area.player
 		area.advance_preview(.2,Vector2.RIGHT,false,false)
-		check(area.pose_clip==("Run" if Kind.passive(id) else "Walk") and area.player.x>start.x,"Detached movement "+id)
+		check(area.pose_clip==("Run" if rig.motions().has("Run") else "Walk") and area.player.x>start.x,"Detached movement "+id)
 		area.request_enemy_action(rig.action())
 		area.advance_preview(.12,Vector2.ZERO,false,false)
 		if id=="giant_toad":

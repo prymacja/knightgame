@@ -10,6 +10,7 @@ const Rig = preload("res://wardrobe.gd")
 const FemaleRig = preload("res://female_studio_rig.gd")
 const ElderlyRig = preload("res://elderly_studio_rig.gd")
 const HorseRig=preload("res://horse_studio_rig.gd")
+const LeperRig=preload("res://leper_art.gd")
 const EnemyRig=preload("res://enemy_studio_rig.gd")
 const ToadTongue=preload("res://toad_tongue.gd")
 const Bandits=preload("res://bandit_enemy.gd")
@@ -22,6 +23,13 @@ var model := Rig.new()
 var female_model := FemaleRig.new()
 var elderly_model := ElderlyRig.new()
 var horse_model:=HorseRig.new()
+var leper_model:RefCounted
+var leper_look:Dictionary={"variant":0,"missing_side":-1}
+var leper_figure:VBoxContainer
+var leper_type_picker:OptionButton
+var leper_side_row:HBoxContainer
+var leper_side_picker:OptionButton
+const LEPER_TYPES:=["One leg I","One leg II","One leg III","One arm I","One arm II","One arm III","Crawler I","Crawler II","Crawler III"]
 var enemy_model:=EnemyRig.new()
 var enemy_looks:Dictionary={}
 var entity_values:Array=[]
@@ -29,6 +37,8 @@ var variant_row:HBoxContainer
 var variant_picker:OptionButton
 var variant_values:Array=[]
 var selected_variants:Dictionary={}
+var enemy_palette_selections:Dictionary={}
+var reopened_setup:Dictionary={}
 
 var wardrobe_looks:Dictionary={}
 var wardrobe_entity:="male"
@@ -255,6 +265,7 @@ func color_row(parent: Control,words: String,key: String,swatches: Array,target:
 func active_preview_model() -> RefCounted:
 	if is_enemy_sheet():return enemy_model
 	if body_type=="horse":return horse_model
+	if body_type=="leper":return leper_model
 	if body_type=="elderly": return elderly_model
 	return female_model if body_type=="female" else model
 
@@ -278,6 +289,7 @@ func _wardrobe_type(value:String)->bool:return value in ["male","cynocephalus","
 
 func _refresh_motions()->void:
 	if is_enemy_sheet():motion_values=enemy_model.motions().keys()
+	elif body_type=="leper":motion_values=LeperRig.MOTIONS.keys()
 	elif body_type=="bandit":motion_values=["Idle","Walk","Guard","Across","Jab"]
 	else:motion_values=HorseRig.MOTIONS.keys() if body_type=="horse" else ElderlyRig.MOTIONS.keys() if body_type=="elderly" else FemaleRig.MOTIONS.keys() if body_type=="female" else Rig.CLIPS.keys()+Rig.REST_CLIPS.keys()+Rig.THROW_CLIPS
 	if body_type=="male":motion_values.append_array(Devotion.CLIPS.keys())
@@ -319,6 +331,10 @@ func _load_palette(index:int)->void:
 	palette_name.text=name
 	enemy_model.last=[]
 
+func _remember_enemy_palette()->void:
+	if EnemyRig.default_palette(body_type).is_empty() or not is_instance_valid(palette_name) or palette_name.is_queued_for_deletion():return
+	enemy_palette_selections[body_type]={"name":palette_name.text,"selected":str(palette_names[palette_list.selected-1]) if palette_list.selected>0 and palette_list.selected<=palette_names.size() else ""}
+
 func _build_enemy_palette()->void:
 	for child in enemy_palette.get_children():
 		enemy_palette.remove_child(child)
@@ -351,7 +367,9 @@ func _build_enemy_palette()->void:
 	button(enemy_palette,"Save palette",func():
 		if EnemyRig.save_palette(body_type,palette_name.text,enemy_model.look.palette):_palette_refresh_list(palette_name.text.strip_edges())
 	)
-	_palette_refresh_list()
+	var saved:Dictionary=enemy_palette_selections.get(body_type,{})
+	palette_name.text=str(saved.get("name",""))
+	_palette_refresh_list(str(saved.get("selected","")))
 
 func _select_species(index:int)->void:
 	var family:String=entity_values[index]
@@ -368,7 +386,9 @@ func _refresh_variants()->void:
 func _set_body_type(value:String)->void:
 	if not EnemyRig.species(value) in entity_values:value="male"
 	if _wardrobe_type(body_type):wardrobe_looks[body_type]=model.look.duplicate(true)
-	elif is_enemy_sheet():enemy_looks[body_type]=enemy_model.look.duplicate(true)
+	elif is_enemy_sheet():
+		enemy_looks[body_type]=enemy_model.look.duplicate(true)
+		_remember_enemy_palette()
 	body_type=value
 	for selector in layer_selectors.values():selector.popup.hide()
 	var female:=body_type=="female"
@@ -393,6 +413,12 @@ func _set_body_type(value:String)->void:
 	if is_enemy_sheet():selected_variants[species]=body_type
 	_refresh_variants()
 	horse_figure.visible=body_type=="horse"
+	leper_figure.visible=body_type=="leper"
+	if body_type=="leper":
+		if leper_model==null:
+			leper_model=LeperRig.new()
+			leper_model.look=leper_look
+		_refresh_leper_controls()
 	male_figure.visible=male and body_type not in ["cynocephalus","skeleton"]
 	female_figure.visible=female
 	elderly_figure.visible=elderly
@@ -412,6 +438,50 @@ func _set_body_type(value:String)->void:
 	active_preview_model().set("last",[])
 
 
+func _refresh_leper_controls()->void:
+	variant_row.hide() # exact resident types have their own selector and anatomical side.
+	var index:=LeperRig.variant_index(leper_look.variant)
+	leper_type_picker.select(index)
+	leper_side_row.visible=index<6
+	leper_side_picker.select(0 if int(leper_look.missing_side)<0 else 1)
+
+# Tuning retains only plain detached state while the panel and preview
+# textures are freed. This never updates the original inventory or slot.
+func detached_setup()->Dictionary:
+	if is_enemy_sheet():_remember_enemy_palette()
+	return {"body_type":body_type,"model_look":model.look.duplicate(true),
+		"lantern_mounted":model.lantern_mounted,"lantern_lit":model.lantern_lit,
+		"wardrobe_entity":wardrobe_entity,"wardrobe_looks":wardrobe_looks.duplicate(true),
+		"female_look":female_model.look.duplicate(true),"elderly_look":elderly_model.look.duplicate(true),
+		"horse_look":horse_model.look.duplicate(true),"leper_look":leper_look.duplicate(true),
+		"enemy_look":enemy_model.look.duplicate(true),"enemy_looks":enemy_looks.duplicate(true),
+		"selected_variants":selected_variants.duplicate(true),"enemy_palette_selections":enemy_palette_selections.duplicate(true),
+		"clip":clip,"heading":heading,"clock":clock,"flame_clock":flame_clock,"playing":playing,"turning":turning,"rotation_time":rotation_time}
+
+func restore_detached_setup(setup:Dictionary)->void:
+	reopened_setup=setup.duplicate(true)
+	if setup.is_empty():return
+	# Applied before entering the tree so every actual control is built
+	# from the restored value, including secondary layer dye chips.
+	body_type=setup.body_type
+	model.look=setup.model_look.duplicate(true)
+	model.lantern_mounted=setup.lantern_mounted
+	model.lantern_lit=setup.lantern_lit
+	wardrobe_entity=setup.wardrobe_entity
+	wardrobe_looks=setup.wardrobe_looks.duplicate(true)
+	female_model.look=setup.female_look.duplicate(true)
+	elderly_model.look=setup.elderly_look.duplicate(true)
+	horse_model.look=setup.horse_look.duplicate(true)
+	leper_look=setup.leper_look.duplicate(true)
+	enemy_model.look=setup.enemy_look.duplicate(true)
+	enemy_looks=setup.enemy_looks.duplicate(true)
+	selected_variants=setup.selected_variants.duplicate(true)
+	enemy_palette_selections=setup.enemy_palette_selections.duplicate(true)
+	heading=setup.heading
+	playing=setup.playing
+	turning=setup.turning
+	flame_clock=setup.flame_clock
+	rotation_time=setup.rotation_time
 
 func _ready() -> void:
 	position=Vector2(42,35)
@@ -454,8 +524,8 @@ func _ready() -> void:
 	var body_row:=row(left,"Entity")
 	body_picker=OptionButton.new()
 	body_picker.custom_minimum_size.x=170
-	entity_values=["male","female","elderly","horse","cynocephalus","bandit","skeleton"]+EnemyRig.species_ids().filter(func(id):return id!="skeleton")
-	for name in ["Male","Female","Elderly","Horse","Cynocephalus","Bandit","Skeleton"]:body_picker.add_item(name)
+	entity_values=["male","female","elderly","horse","cynocephalus","bandit","skeleton","leper"]+EnemyRig.species_ids().filter(func(id):return id!="skeleton")
+	for name in ["Male","Female","Elderly","Horse","Cynocephalus","Bandit","Skeleton","Leper"]:body_picker.add_item(name)
 	for id in EnemyRig.species_ids():
 		if id!="skeleton":body_picker.add_item(EnemyRig.species_label(id))
 	# Long roster labels belong to the popup, not the fixed-width Studio.
@@ -481,6 +551,26 @@ func _ready() -> void:
 			motion_picker.select(motion_values.find(clip))
 			clock=previous_clock
 	)
+
+	leper_figure=VBoxContainer.new()
+	left.add_child(leper_figure)
+	var type_row:=row(leper_figure,"Type")
+	leper_type_picker=OptionButton.new()
+	leper_type_picker.fit_to_longest_item=false
+	leper_type_picker.custom_minimum_size.x=206
+	type_row.add_child(leper_type_picker)
+	for name_key:String in LEPER_TYPES:leper_type_picker.add_item(name_key)
+	leper_type_picker.item_selected.connect(func(i:int):
+		leper_look.variant=i
+		_refresh_leper_controls()
+	)
+	leper_side_row=row(leper_figure,"Missing side")
+	leper_side_picker=OptionButton.new()
+	leper_side_picker.custom_minimum_size.x=160
+	leper_side_row.add_child(leper_side_picker)
+	leper_side_picker.add_item("Left")
+	leper_side_picker.add_item("Right")
+	leper_side_picker.item_selected.connect(func(i:int):leper_look.missing_side=-1 if i==0 else 1)
 
 	male_figure=VBoxContainer.new()
 	male_figure.add_theme_constant_override("separation",9)
@@ -534,7 +624,8 @@ func _ready() -> void:
 	left.add_child(playbar)
 	var turn:=button(playbar,"Auto turn",func(): turning=not turning)
 	turn.toggle_mode=true
-	var pause:=button(playbar,"Pause",func(): playing=not playing)
+	turn.set_pressed_no_signal(turning)
+	var pause:=button(playbar,"Pause" if playing else "Play",func(): playing=not playing)
 	pause.pressed.connect(func(): pause.text="Pause" if playing else "Play")
 	var stage:=ColorRect.new()
 	preview_stage=stage
@@ -642,6 +733,12 @@ func _ready() -> void:
 				if index>=0: options[hand].set_item_disabled(index,true)
 
 	_set_body_type(body_type)
+	if not reopened_setup.is_empty():
+		# Entity setup must pick its native motion list first.
+		clip=str(reopened_setup.clip) if reopened_setup.clip in motion_values else "Idle"
+		clock=float(reopened_setup.clock)
+		motion_picker.select(motion_values.find(clip))
+		reopened_setup={}
 	var actions:=row(root,"")
 	var test:=button(actions,"Test",func(): test_requested.emit())
 	test.custom_minimum_size.x=152
@@ -656,7 +753,7 @@ func _preview_mouse_input(event:InputEvent)->void:
 	# Aim from the actual preview viewport centre, with the same eight
 	# compass headings and angular rounding as the live combat renderer.
 	var enemy_anchor:=Vector2(ToadTongue.PREVIEW_ANCHOR) if body_type=="giant_toad" and clip=="Strike" else enemy_model.display_anchor()
-	var aim_origin:=image.position+(enemy_anchor*image.scale-Vector2(0.,15.*image.scale.y) if is_enemy_sheet() else Vector2(HorseRig.ANCHOR)*image.scale-Vector2(0.,15.*image.scale.y) if body_type=="horse" else Vector2(Rig.ANCHOR)*2.*image.scale-Vector2(0.,30.*image.scale.y))
+	var aim_origin:=image.position+(enemy_anchor*image.scale-Vector2(0.,15.*image.scale.y) if is_enemy_sheet() else Vector2(HorseRig.ANCHOR)*image.scale-Vector2(0.,15.*image.scale.y) if body_type=="horse" else Vector2(LeperRig.ANCHOR)*image.scale-Vector2(0.,15.*image.scale.y) if body_type=="leper" else Vector2(Rig.ANCHOR)*2.*image.scale-Vector2(0.,30.*image.scale.y))
 	var offset:Vector2=event.position-aim_origin
 	if offset.length_squared()<9.: return
 	mouse_aim_active=true
@@ -666,10 +763,11 @@ func _preview_mouse_input(event:InputEvent)->void:
 
 func _process(dt: float) -> void:
 	if playing: flame_clock+=dt
-	var count: int=Devotion.CLIPS[clip] if Devotion.CLIPS.has(clip) else 14 if body_type=="skeleton" and clip=="Reanimate" else enemy_model.motions()[clip] if is_enemy_sheet() else HorseRig.MOTIONS[clip] if body_type=="horse" else ElderlyRig.MOTIONS[clip] if body_type=="elderly" else FemaleRig.MOTIONS[clip] if body_type=="female" else (8 if clip in Rig.THROW_CLIPS else Rig.REST_CLIPS[clip] if clip in Rig.REST_CLIPS else Rig.CLIPS[clip])
+	var count: int=Devotion.CLIPS[clip] if Devotion.CLIPS.has(clip) else 14 if body_type=="skeleton" and clip=="Reanimate" else enemy_model.motions()[clip] if is_enemy_sheet() else HorseRig.MOTIONS[clip] if body_type=="horse" else LeperRig.MOTIONS[clip] if body_type=="leper" else ElderlyRig.MOTIONS[clip] if body_type=="elderly" else FemaleRig.MOTIONS[clip] if body_type=="female" else (8 if clip in Rig.THROW_CLIPS else Rig.REST_CLIPS[clip] if clip in Rig.REST_CLIPS else Rig.CLIPS[clip])
 	if body_type=="skeleton" and clip=="Reanimate" and playing:clock=fposmod(clock+dt*10.,count)
 	elif is_enemy_sheet() and playing:clock=fposmod(clock+dt*enemy_model.fps(clip),count)
 	elif body_type=="horse" and playing:clock=fposmod(clock+dt*(2. if clip=="Idle" else 2.4 if clip=="Graze" else 6. if clip=="Walk" else 12.),count)
+	elif body_type=="leper" and playing:clock=fposmod(clock+dt*(1.7 if clip=="Idle" else (6. if int(leper_look.variant) in [3,4,5] else 4.5)),count)
 	elif playing and Devotion.CLIPS.has(clip):clock=fposmod(clock+dt*Devotion.FPS,count)
 	elif playing: clock=minf(clock+dt*10.,count-1.) if clip in Rig.REST_CLIPS else fposmod(clock+dt*(8. if body_type=="elderly" and clip=="Walk" else 3. if body_type=="elderly" or body_type=="female" and clip=="Idle" else 10. if count<12 else 18.),count)
 	if turning and not mouse_aim_active:
@@ -715,6 +813,14 @@ func _process(dt: float) -> void:
 		image.scale=Vector2.ONE*zoom
 		image.position=Vector2(220,221+zoom*15)-Vector2(HorseRig.ANCHOR)*zoom
 		if horse_model.render(clip,frame,heading,flame_clock):_update_preview_image(horse_model.fine_pixels())
+	elif body_type=="leper":
+		image.scale=Vector2.ONE*zoom
+		image.position=Vector2(220,221+zoom*15)-Vector2(LeperRig.ANCHOR)*zoom
+		leper_model.render(clip,frame,heading,flame_clock)
+		# The settlement resident uses the same native 2-world-unit
+		# pigment and material sheet, not a rescaled wardrobe body.
+		if image.texture!=leper_model.art:image.texture=leper_model.art
+		image.size=Vector2(leper_model.art.get_size())
 	elif not _wardrobe_type(body_type):
 		var preview=active_preview_model()
 		if preview.render(clip,frame,heading,flame_clock):

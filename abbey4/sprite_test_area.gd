@@ -19,6 +19,7 @@ var female:=false
 var devotional_male:=false
 var elderly:=false
 var horse_preview:=false
+var leper:=false
 var civilian:=false
 var enemy_preview:=false
 var bandit_preview:=false
@@ -64,10 +65,11 @@ func configure_preview(source,body_type:String,settings:Dictionary)->void:
 	devotional_male=body_type=="male"
 	elderly=body_type=="elderly"
 	horse_preview=body_type=="horse"
+	leper=body_type=="leper"
 	enemy_preview=body_type in EnemyRig.ENEMIES and body_type!="skeleton"
 	bandit_preview=body_type=="bandit"
 	skeleton_preview=body_type=="skeleton"
-	civilian=female or elderly or horse_preview
+	civilian=female or elderly or horse_preview or leper
 	attack_bindings_down.clear()
 	preview_model=source.get_script().new()
 	preview_model.look=source.look.duplicate(true)
@@ -201,7 +203,7 @@ func _unhandled_input(event:InputEvent)->void:
 	if Bindings.pressed(event,"camp"):
 		if enemy_preview:
 			if "Reanimate" in preview_model.motions():request_enemy_action("Reanimate")
-		elif bandit_preview:pass
+		elif bandit_preview or leper:pass
 		elif skeleton_preview:_trigger_pose_button("Reanimate")
 		elif horse_preview:posed_rest="" if posed_rest=="Graze" else "Graze"
 		elif elderly:posed_rest="" if posed_rest=="Sit" else "Sit"
@@ -234,6 +236,20 @@ func advance_preview(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->vo
 	if preview_model==null: return
 	if enemy_preview or bandit_preview:
 		advance_enemy(dt,motion,guard,holding_attack)
+		return
+	if leper:
+		elapsed+=dt
+		is_walking=motion.length_squared()>.01
+		if aim_valid:facing=_aim()
+		elif is_walking:facing=motion.normalized()
+		var variant:int=preview_model.look.variant
+		var speed:=17.5 if variant<3 else 63. if variant<6 else 12.5
+		var cadence:=6. if variant in [3,4,5] else 4.5
+		player=(player+motion*speed*dt).clamp(Vector2(50,85),Vector2(TEST_EXTENT.x-50,TEST_EXTENT.y-28))
+		pose_clip="Walk" if is_walking else "Idle"
+		if is_walking:move_clock+=dt
+		pose_frame=posmod(floori(move_clock*cadence),8) if is_walking else posmod(floori(elapsed*1.7),4)
+		queue_redraw()
 		return
 	if horse_preview:
 		elapsed+=dt
@@ -372,6 +388,12 @@ func _draw()->void:
 	if enemy_preview:
 		_draw_enemy_sheet(heading)
 		return
+	if leper:
+		preview_model.render(pose_clip,pose_frame,heading,elapsed)
+		ContactShadow.draw(self,player)
+		var leper_foot:Vector2=player.snapped(Vector2.ONE*2.)
+		draw_texture_rect(preview_model.art,Rect2(leper_foot-Vector2(preview_model.ANCHOR)*2.,Vector2(preview_model.art.get_size())*2.),false)
+		return
 	if not civilian: preview_model.charged_mace=attack_alternate and Cut.charged_weapon(active_weapon)
 	var settle:=clampf(attack_left/.03,0.,1.) if pose_frame==13 else 1.
 	if preview_model.render(pose_clip,pose_frame,heading,elapsed,facing,settle) or preview_texture==null:
@@ -401,7 +423,7 @@ func _add_action_buttons()->void:
 			if motions.has(action):names.append(action)
 		if motions.has("Guard"):names.append("Guard")
 		if motions.has("Fall"):names.append("Idle")
-	elif not bandit_preview:
+	elif not bandit_preview and not leper:
 		if horse_preview:names=["Graze"]
 		elif elderly:names=["Sit"]
 		elif female:names=["Pray","Sit"]+Devotion.FEMALE_CLIPS.keys()

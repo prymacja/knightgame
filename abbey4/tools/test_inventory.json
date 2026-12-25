@@ -546,6 +546,14 @@
       "timeout_seconds": 300
     },
     {
+      "script": "studio_setup_test.gd",
+      "gpu_only": false,
+      "reason": "All Leper type and side controls, native Studio/Test frames, detached setup across actual close and reopen.",
+      "args": [],
+      "expected": ["Studio setup audit:", "0 failures"],
+      "timeout_seconds": 180
+    },
+    {
       "script": "enemy_studio_registration_test.gd",
       "gpu_only": false,
       "reason": "All 27 enemy types, exact native source crops, direct atlas and custom palette, Studio and Test framebuffers.",
