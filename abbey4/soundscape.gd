@@ -103,7 +103,9 @@ const CALLS = {
 	"winged_snake":["hiss",.93],"dragon":["roar",.73],"drake":["roar",1.08],
 	"small_demon":["fiend",1.33],"cantor":["fiend",.64],"penitent":["fiend",.96],
 	"giant_rat":["squeak",1.27],"bat_swarm":["squeak",1.08],"skeleton":["bones",1.],
-	"doe":["alarm",1.08],"stag":["alarm",.72],"basilisk":["fiend",.78]
+	"doe":["alarm",1.08],"stag":["alarm",.72],"basilisk":["hawk",.6],
+	"giant_toad":["croak",.73],"boar":["boar",.83],"hare":["hare",1.],
+	"killer_hare":["hare",.63]
 }
 var samples := {}
 var pool:Array[AudioStreamPlayer] = []
@@ -145,6 +147,10 @@ func creature(stage,d,dying:=false,ambient:=false) -> void:
 	var distance:float = stage.player.distance_to(d.pos)
 	if distance>400.:return
 	var db := (-20. if ambient else -11.)-24.*smoothstep(45.,400.,distance)
+	if kind=="bee_swarm":
+		play("bees",db-7.,1.,2.6)
+		return
+	if kind=="basilisk":db-=5.
 	if kind=="dog" and ambient:
 		play("chitter",db,1.,2.)
 		return
@@ -171,7 +177,9 @@ func _nearby(flow,dt:float) -> void:
 		var id:int=d.get_instance_id()
 		var old:String=tracked.get(id,"")
 		present[id]=d.mode
-		if d.mode!=old and (d.mode in ["wind","chant","reanimate"] or (d.mode=="lunge" and old!="wind")):
+		if d.creature=="bee_swarm" and d.mode!="disperse":
+			creature(stage,d,false,d.mode=="idle")
+		elif d.mode!=old and (d.mode in ["wind","chant","reanimate","flee"] or (d.mode=="lunge" and old!="wind")):
 			creature(stage,d)
 		elif d.mode in ["idle","walk","flee"] and rng.randf()<.003:
 			creature(stage,d,false,true)

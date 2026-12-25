@@ -166,3 +166,7 @@ Buttons and dice, opening and dragging equipment, trade, recruitment, loot, stai
 ### Layer irregular cave and woodland details, magic and player condition cues
 
 Random intervals separate soft drips, rustles and birds from rare cavern groans. Censers, flask contents, fixtures, sorcery, loadouts, arena rounds, low health, exhaustion and status onsets have dedicated cues. Captured overlapping creature and status sounds on the arena master bus.
+
+### Complete wildlife voices and add mount cues
+
+Boars, hares, toads, swarming bees, the basilisk and horses use individual field recordings. The basilisk layers a lowered hawk cry with wings. Checked day and night mix targets through town, world, village and dungeon entry on an isolated run.

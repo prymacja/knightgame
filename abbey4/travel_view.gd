@@ -233,6 +233,7 @@ func can_toggle_mount()->bool:
 
 func toggle_mount()->bool:
 	if not can_toggle_mount():return false
+	if is_inside_tree():get_tree().call_group("soundscape","play","horse",-15.)
 	if uses_horse():
 		var landing:=_dismount_position()
 		parked_mount=player

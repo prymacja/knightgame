@@ -257,6 +257,7 @@ func _reset_mount_pose()->void:
 
 func toggle_mount()->bool:
 	if not can_toggle_mount():return false
+	_sfx("horse")
 	if player_mounted():
 		var dismount:=_dismount_location()
 		parked_position=player

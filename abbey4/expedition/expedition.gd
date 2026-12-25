@@ -1167,6 +1167,7 @@ func _buy_horse()->bool:
 	inventory.changed.emit()
 	_show_tavern(false)
 	_cue("coin")
+	_cue("horse")
 	return true
 
 func _show_hire_menu()->void:
