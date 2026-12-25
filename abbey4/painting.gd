@@ -1805,6 +1805,11 @@ func _draw_knight(p: Vector2) -> void:
 		_iron_knight(p)
 		_bind_lamps(p)
 		_draw_horse(ground,state,true)
+		var profile:=HorseArt.far_polearm_overlay(ground,p,state,knight)
+		if not profile.is_empty():
+			var rect:=HorseArt.far_polearm_rect(ground,profile)
+			draw_texture_rect(profile.ink,rect,false,Color.WHITE)
+			RenderingServer.canvas_item_add_texture_rect(surface_canvas,rect,profile.material.get_rid(),false,Color(1.,1.,HorseArt.OUTDOOR_MATERIAL_TAG))
 		# Only the already-visible shield pixels go over the horse neck.
 		# Match the rider's pigment/status tint and material tag exactly.
 		if not mask_only and knight.mounted_shield_box.has_area():

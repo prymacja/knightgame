@@ -92,7 +92,7 @@
     },
     {
       "script": "mounted_shield_foreground_test.gd", "gpu_only": false,
-      "reason": "Exact visible shield face and material ahead of the horse head in both handed diagonals; actual arena renderer.",
+      "reason": "Exact visible shield face and material ahead of the horse head in both handed diagonals, far polearm head depth in mirrored profiles across gear/pose states; actual arena renderer.",
       "args": [], "expected": ["Mounted shield foreground:", "0 failures"], "timeout_seconds": 240
     },
     {
@@ -108,7 +108,7 @@
     {
       "script": "clerical_hand_test.gd", "gpu_only": false,
       "reason": "Native hand-held ceremonial gear, real Inventory, Studio, Test and Dungeon Compatibility captures.",
-      "args": ["--preview"], "expected": ["Clerical hands: 736 checks, 0 failures"], "timeout_seconds": 300
+      "args": ["--preview"], "expected": ["Clerical hands: 738 checks, 0 failures"], "timeout_seconds": 300
     },
     {
       "script": "fine_clothing_test.gd", "gpu_only": false,

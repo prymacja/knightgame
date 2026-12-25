@@ -86,7 +86,33 @@ func snap(name:String)->void:
 	await process_frame
 	await RenderingServer.frame_post_draw
 	check(root.get_texture().get_image().save_png(out.path_join(name))==OK,"Actual capture "+name)
+func profile_staff_audit()->void:
+	var r:=Rig.new()
+	var complete:=true
+	var tested:=0
+	for hand in [1,-1]:
+		var h:=4 if hand==1 else 0
+		for hat in ["","mitre","helmet"]:
+			r.look.merge({"tunic":true,"garment":"bishop_vestments","chest":"","head":hat,"right_arm":"crozier" if hand==1 else "","left_arm":"" if hand==1 else "crozier"},true)
+			for clip in ["Idle","Walk","AtEase"]:
+				for frame in range(8 if clip=="Walk" else 1):
+					r.render(clip,frame,h)
+					var pose:Dictionary=r.clerical_arm_poses[hand]
+					var ink:=Image.create_empty(144,162,false,Image.FORMAT_RGBA8)
+					var mat:=ink.duplicate()
+					Art.paint(ink,mat,Rig.ANCHOR,"crozier",pose.grip,r.j.fore,pose.ground.y,0,not pose.front,r.mirror)
+					var bounds:=ink.get_used_rect()
+					for y in range(bounds.position.y,mini(bounds.end.y,roundi(Rig.ANCHOR.y+Vector2(r.j.neck).y)+1)):
+						for x in range(bounds.position.x,bounds.end.x):
+							var raw:=Vector2i(x,y)
+							if mat.get_pixelv(raw).a==0.:continue
+							var at:=Vector2i(143-x,y) if r.mirror else raw
+							complete=complete and mat.get_pixelv(raw)==r.relief.get_pixelv(at) and ink.get_pixelv(raw)==r.pixels.get_pixelv(at)
+							tested+=1
+	check(complete and tested>1000,"Exact upper crozier shaft remains in front of head in both handed profiles, all walking frames and three headwear choices")
+
 func run()->void:
+	profile_staff_audit()
 	if "--preview" in OS.get_cmdline_user_args():
 		out=OS.get_temp_dir().path_join("knightgame-clerical-hands")
 		DirAccess.make_dir_recursive_absolute(out)
@@ -209,6 +235,19 @@ func run()->void:
 		studio.heading=heading
 		studio._process(0.)
 		await snap("studio-ceremonial-"+str(heading)+".png")
+	for pair in [["left_arm",""],["right_arm","censer"],["left_arm","crozier"]]:
+		var picker:OptionButton=studio.options[pair[0]]
+		var i:int=studio.option_values[pair[0]].find(pair[1])
+		picker.select(i)
+		picker.item_selected.emit(i)
+	studio.heading=0;studio.direction.select(0)
+	studio._process(0.)
+	await snap("studio-ceremonial-mirrored-east.png")
+	for pair in [["right_arm",""],["left_arm","censer"],["right_arm","crozier"]]:
+		var picker:OptionButton=studio.options[pair[0]]
+		var i:int=studio.option_values[pair[0]].find(pair[1])
+		picker.select(i)
+		picker.item_selected.emit(i)
 	var area:=Area.new()
 	area.configure_preview(studio.model,"male",{})
 	root.add_child(area)

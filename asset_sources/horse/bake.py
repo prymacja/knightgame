@@ -263,7 +263,7 @@ def png(path,im):
  data=b''.join(b'\0'+row.tobytes() for row in im)
  path.write_bytes(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',w,h,8,ct,0,0,0))+chunk(b'IDAT',zlib.compress(data,9))+chunk(b'IEND',b''))
 
-def raster(parts,front_names,rider,h):
+def raster(parts,front_names,rider,h,foreground_headings=(1,2,3)):
  theta=h*pi/4-pi/2; ct,st=cos(theta),sin(theta)
  rot=np.array([[ct,-st,0],[st,ct,0],[0,0,1]])
  out=np.zeros((H,W,4),dtype=np.uint8); spec=out.copy(); front=np.zeros((H,W),dtype=bool)
@@ -299,7 +299,7 @@ def raster(parts,front_names,rider,h):
    rgb=np.clip(rgb+delta[:,None],0,255)
   slab[keep,:3]=rgb;slab[keep,3]=255
   spec[y0:y1,x0:x1][keep]=list(MATS[mat][1])+[255]
-  front[y0:y1,x0:x1][keep]=(h in (1,2,3) and name in front_names)
+  front[y0:y1,x0:x1][keep]=(h in foreground_headings and name in front_names)
  # Remove only detached native fragments; hoof/ears remain linked to body.
  occupied=out[:,:,3]>0; yy,xx=np.where(occupied); left=set(zip(yy.tolist(),xx.tolist())); groups=[]
  while left:

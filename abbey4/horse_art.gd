@@ -35,6 +35,8 @@ const SURFACE_SHADOW_SIZE:=Vector2i(62,42)
 const OUTDOOR_MATERIAL_TAG:=48./255.
 const SURFACE_SHADOW_PIVOT:=SURFACE_SHADOW_SIZE/2
 static var shadows:Dictionary={}
+static var profile_depth:Image
+static var profile_sources:Dictionary={}
 
 # Stable coat identity uses named palette IDs, not generated random colors.
 # Brown is the original art and the backward-compatible legacy default.
@@ -95,7 +97,11 @@ static func grazing_pose(axis:Vector2,clock:float,coat:Variant="brown")->Diction
 	return unmounted_pose(axis,false,0.,clock,coat)
 
 static func equipped_pose(state:Dictionary,gear:Dictionary,appearance:Dictionary)->Dictionary:
-	return GearArt.compose(state,gear,appearance)
+	var equipped:=GearArt.compose(state,gear,appearance)
+	var selection:=GearArt.selection(gear,appearance)
+	if not equipped.has("profile_gear") and (selection.cloth or selection.armor):
+		equipped.profile_gear=int(selection.cloth)+2*int(selection.armor)
+	return equipped
 
 static func inventory_pose(state:Dictionary,inventory)->Dictionary:
 	if inventory==null:return state
@@ -113,6 +119,64 @@ static func rect(at:Vector2)->Rect2:
 static func draw(canvas:CanvasItem,at:Vector2,state:Dictionary,foreground:=false)->void:
 	if foreground and not state.tall_neck:return
 	canvas.draw_texture_rect_region(state.get("foreground",FORE) if foreground else state.get("texture",COLOR),rect(at),state.get("fore_region",state.region) if foreground else state.region)
+
+static func _profile_source(texture:Texture2D)->Image:
+	# Leave the gear compositor's atlas cache alone. A moving barded
+	# horse can cycle many small composed textures without evicting its
+	# original full-resolution color and material pages.
+	var id:=texture.get_instance_id()
+	if not profile_sources.has(id):
+		if profile_sources.size()>=4:profile_sources.erase(profile_sources.keys()[0])
+		profile_sources[id]=texture.get_image()
+	return profile_sources[id]
+
+## Exact depth-baked profile head ownership, sampled only at visible
+## far-side polearm pixels. This is a tiny late pass from the actual
+## equipped horse pigment/material, never an approximate region or tint.
+static func far_polearm_overlay(ground:Vector2,foot:Vector2,state:Dictionary,rig)->Dictionary:
+	if rig.profile_item!="polearm" or rig.profile_visible_item.is_empty() or int(state.side) not in [0,4]:return {}
+	var native_offset:=Vector2i((foot.snapped(Vector2(2,2))-ground.snapped(Vector2(2,2)))*.5)
+	var variant:int=state.get("profile_gear",0)
+	var key:=[rig.profile_pose_revision,state.texture.get_instance_id(),state.material.get_instance_id(),state.region,state.frame,state.side,variant,native_offset]
+	if rig.profile_overlay_key==key:return rig.profile_overlay
+	rig.profile_overlay_key=key
+	rig.profile_overlay={}
+	if profile_depth==null:
+		var texture:Texture2D=load("res://art/horse_profile_depth.png")
+		profile_depth=texture.get_image()
+	var mask_origin:=Vector2i((variant*2+int(state.side==4))*CELL.x,int(state.frame)*CELL.y)
+	var hood:Variant=state.get("profile_hood",[])
+	var overlap:=PackedVector2Array()
+	var box:=Rect2i()
+	for raw:Vector2i in rig.profile_visible_item:
+		var p:=Vector2i(rig.pixels.get_width()-1-raw.x,raw.y) if rig.mirror else raw
+		var held:Array=rig.profile_visible_item[raw]
+		if rig.pixels.get_pixelv(p)!=held[0] or rig.relief.get_pixelv(p)!=held[1]:continue
+		var cell:Vector2i=p-rig.ANCHOR+ANCHOR+native_offset
+		if not Rect2i(Vector2i.ZERO,CELL).has_point(cell):continue
+		if profile_depth.get_pixelv(mask_origin+cell).a<.99 and not hood.has(cell):continue
+		box=box.merge(Rect2i(cell,Vector2i.ONE)) if box.has_area() else Rect2i(cell,Vector2i.ONE)
+		overlap.append(Vector2(cell))
+	if overlap.is_empty():return {}
+	var source:Image=_profile_source(state.texture)
+	var finish:Image=_profile_source(state.material)
+	var ink:=Image.create_empty(box.size.x,box.size.y,false,Image.FORMAT_RGBA8)
+	var mat:=ink.duplicate()
+	for point:Vector2 in overlap:
+		var cell:=Vector2i(point)
+		var src:=Vector2i(state.region.position)+cell
+		var pigment:=source.get_pixelv(src)
+		var response:=finish.get_pixelv(src)
+		if pigment.a<.99 or response.a<.99:continue
+		ink.set_pixelv(cell-box.position,pigment)
+		mat.set_pixelv(cell-box.position,response)
+	if not ink.get_used_rect().has_area():return {}
+	rig.profile_overlay={"box":box,"ink":ImageTexture.create_from_image(ink),"material":ImageTexture.create_from_image(mat)}
+	return rig.profile_overlay
+
+static func far_polearm_rect(ground:Vector2,overlay:Dictionary)->Rect2:
+	var box:Rect2i=overlay.box
+	return Rect2(ground.snapped(Vector2(2,2))+(Vector2(box.position)-Vector2(ANCHOR))*2.,Vector2(box.size)*2.)
 
 static func contact_shadow(axis:Vector2)->ImageTexture:
 	var side:=heading(axis)

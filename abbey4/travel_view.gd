@@ -570,6 +570,8 @@ func _draw_knight() -> void:
 	draw_texture_rect(knight.art, Rect2(foot-Vector2(knight.ANCHOR)*2.,knight.art.get_size()*2.),false)
 	if mounted:
 		HorseArt.draw(self,ground,horse,true)
+		var profile:=HorseArt.far_polearm_overlay(ground,foot,horse,knight)
+		if not profile.is_empty():draw_texture_rect(profile.ink,HorseArt.far_polearm_rect(ground,profile),false)
 		if knight.mounted_shield_box.has_area():draw_texture_rect(knight.mounted_shield_art,knight.mounted_shield_rect(foot),false)
 	var lit_censer_hands:Array=[]
 	if inventory:

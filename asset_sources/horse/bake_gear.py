@@ -154,7 +154,7 @@ def armor(base,rider,clip,frame):
 # Same projection and coverage as the accepted horse rasterizer.  For
 # overlay pixels barycentrically sample original model coordinates, not
 # screen coordinates; a heraldic panel thus turns with the body.
-def raster(parts,h,zbuf=None,mode=None):
+def raster(parts,h,zbuf=None,mode=None,foreground_headings=(1,2,3)):
     theta=h*pi/4-pi/2; ct,st=cos(theta),sin(theta); rot=np.array([[ct,-st,0],[st,ct,0],[0,0,1]])
     if zbuf is None:zbuf=np.full((B.H,B.W),-1e9)
     art=np.zeros((B.H,B.W,4),dtype=np.uint8);spec=art.copy();front=np.zeros((B.H,B.W),dtype=np.uint8)
@@ -196,7 +196,7 @@ def raster(parts,h,zbuf=None,mode=None):
             rgb=np.clip(np.round(np.array(B.MATS[mat][0])[None,:]*(shade[w,None]+delta[:,None])/5)*5,12,190)
         slab[keep,:3]=rgb.astype(np.uint8);slab[keep,3]=255
         spec[y0:y1,x0:x1][keep]=list(B.MATS[mat][1])+[255]
-        front[y0:y1,x0:x1][keep]=255 if h in (1,2,3) and is_fore else 0
+        front[y0:y1,x0:x1][keep]=255 if h in foreground_headings and is_fore else 0
     return zbuf,art,spec,front
 
 def base_poses():

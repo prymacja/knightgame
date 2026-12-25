@@ -2,6 +2,15 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T16:49:03+01:00 — Correct mounted far polearm and clerical profile depth
+
+West/right-hand spear and halberd, plus their east/left-hand counterparts, now disappear only where the actual horse head occludes their final visible pigment. An additive 128-cell mask uses original horse geometry and each registered tack/barding combination, with the original horse pigment and material verified byte-identical by the bake. The tiny intersection pass copies actual equipped color and material, including visible hood ownership when supplied; unchanged rider/horse poses reuse textures, source cache is separate from the gear atlas cache, all other views and near shields retain their original layering. World/town/village and arena share the same logic. Croziers in west/right-hand or east/left-hand views restore only previously visible upper shaft cells covered by final head/mitre paint. Reproduced 20 missing-shaft mitre poses before the correction; all 60 profile Idle/Walk/AtEase and headwear variants now retain exact upper staff art.
+
+Headless mounted-depth 12/12, native paired 3,184 far polearm overlap cells and 4,801 existing shield overlap cells; final Compatibility mounted-depth 16/16, including paired framebuffer changes confined to 14 ink/material cells west and 16 east, both actual sustained charge headings/cache reuse, and both actual equipped settlement profiles. Clerical hands 723/723 headless and 738/738 graphical; mounted charge 55/55 graphical with all handed headings; horse gear art 21/21 graphical. Actual arena, town, held charge and Studio screenshots visually reviewed. No gameplay or lighting algorithm changes.
+
+Affected: abbey4/{wardrobe,horse_art,painting,travel_view}.gd, abbey4/art/horse_profile_depth.png and import, abbey4/tools/{mounted_shield_foreground_test,clerical_hand_test}.gd and test_inventory.json, asset_sources/horse/{bake,bake_gear,bake_profile_depth}.py, documentation/{equipment,horse,update-log}.md.
+
+
 ## 2026-12-25T16:49:20+01:00 — Full caparison hood and field-only heraldry; horse armor inventory art
 
 Extended the caparison over the actual animated neck and skull, with fitted eye/cheek apertures, exposed ears, bridle and soft muzzle. Closed the local cloth shoulder join to avoid a bright exposed-fur gap on light coats. Original model depth and material/solar coverage remain native through all 584 cells, including grazing, head shake, paw and rise/lower. Near-facing hood contributes its true foreground pixels, covered by the original steel bard when equipped; armor-only/naked art and unaffected original barrel cloth pigment are unchanged. Heraldic fabric now samples only the rectangular crest background (no charge whatsoever, including the EQ icon). Replaced the horse armor 32px EQ icon with an original side-view joined plate silhouette, articulated shaffron/neck and readable saddle recess based on the visual principle of Minecraft horse armor, not copied pixels. References recorded in horse guide.

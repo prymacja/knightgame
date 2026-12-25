@@ -191,6 +191,14 @@ var mounted_shield_art:ImageTexture
 var mounted_shield_spec:ImageTexture
 var mounted_shield_pixels:Image
 var mounted_shield_material:Image
+# Track only exact visible far-side polearm or crozier pigment cells.
+# Scoped to the two requested profile views; no extra per-part work elsewhere.
+var profile_item: String=""
+var profile_hand:=0
+var profile_visible_item:Dictionary={}
+var profile_pose_revision:=0
+var profile_overlay_key:Array=[]
+var profile_overlay:Dictionary={}
 
 
 func fine_pixels() -> Image:
@@ -573,6 +581,16 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 		if build_charge_wake and charge_wake_deferred: _finish_charge_wake()
 		return false
 	last=state
+	profile_pose_revision+=1
+	profile_visible_item.clear()
+	profile_item=""
+	profile_hand=0
+	if mounted_heading==4 and look.right_arm in POLE_WEAPONS or mounted_heading==0 and look.left_arm in POLE_WEAPONS:
+		profile_item="polearm"
+		profile_hand=1 if mounted_heading==4 else -1
+	elif heading==4 and look.right_arm=="crozier" or heading==0 and look.left_arm=="crozier":
+		profile_item="crozier"
+		profile_hand=1 if heading==4 else -1
 	rendered_aim=directed
 	rendered_settle=final_settle
 	charge_wake_deferred=false
@@ -818,6 +836,7 @@ func pixel(p: Vector2,code: String) -> void:
 	surface.set_pixelv(origin+Vector2i(p.round()),Color(.018,.28,0.))
 
 func part(name: String,draw: Callable,color := Color.WHITE,cloth := false,shield_part:=false) -> void:
+	var profile_part:bool=profile_hand!=0 and name.begins_with("heldarm%d"%(profile_hand*(-1 if mirror else 1))) and (name.contains("spear") or name.contains("halberd") if profile_item=="polearm" else name.contains("crozier"))
 	if mounted_heading>=0 and (CapeArt.active(look) or CloakArt.active(look)) and (name.begins_with("cape back") or name.begins_with("upper") or name.begins_with("near shield arm")):
 		name+="#cape-riding%d:%d"%[mounted_heading,mount_cape_frame]
 	var id := name+"@"+color.to_html()+("ease"+str(mirror) if j.clip=="AtEase" else "")
@@ -905,6 +924,17 @@ func part(name: String,draw: Callable,color := Color.WHITE,cloth := false,shield
 	visible_stamps.merge(cell[2],true)
 	pixels.blit_rect_mask(page.ink,page.ink,cell[0],cell[1])
 	relief.blit_rect_mask(page.map,page.ink,cell[0],cell[1])
+	if profile_part:
+		for y in range(covered.position.y,covered.end.y):
+			for x in range(covered.position.x,covered.end.x):
+				var at:=Vector2i(x,y)
+				var src:Vector2i=at-covered.position+cell[0].position
+				if page.ink.get_pixelv(src).a>0.:
+					profile_visible_item[at]=[page.ink.get_pixelv(src),page.map.get_pixelv(src)]
+	elif not profile_visible_item.is_empty():
+		for at:Vector2i in profile_visible_item.keys():
+			if covered.has_point(at) and page.ink.get_pixelv(at-covered.position+cell[0].position).a>0.:
+				profile_visible_item.erase(at)
 	if shield_part:
 		for y in range(covered.position.y,covered.end.y):
 			for x in range(covered.position.x,covered.end.x):
@@ -1469,6 +1499,7 @@ func ease_nasal(n:Vector2,flip:int,rear:bool,profile:bool)->void:
 		pixel(n+Vector2(ease_light_x(),0),"t")
 
 func head() -> void:
+	var staff_front:Dictionary=profile_visible_item.duplicate() if profile_item=="crozier" else {}
 	# Deep forward flexion presents the crown and nape to an elevated
 	# viewer. In frontal quarters the actual face points at the floor,
 	# so it must not be visible as an upright face looking at the camera.
@@ -1481,6 +1512,17 @@ func head() -> void:
 		j.fore=old_fore
 		j.flip=old_flip
 	else:paint_head()
+	# The upright far-side crook is held forward of the face in the
+	# western profile (and the reflected eastern profile). Restore only
+	# the already-visible shaft pixels obscured by the newly painted head;
+	# never bring a staff through the torso, hand, or a later shield.
+	for at:Vector2i in staff_front:
+		if profile_visible_item.has(at):continue
+		var cell:Array=staff_front[at]
+		pixels.set_pixelv(at,cell[0])
+		relief.set_pixelv(at,cell[1])
+		visible_stamps.erase(at)
+		profile_visible_item[at]=cell
 
 func paint_head() -> void:
 	# The raised cloak and wicker screen are one native head layer.
