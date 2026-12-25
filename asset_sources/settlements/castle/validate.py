@@ -48,4 +48,12 @@ check(s['anchor']==[504,210],'shadow anchor')
 check(shadow.min()==0 and shadow.max()==255 and np.any((shadow>0)&(shadow<255)),'shadow feather')
 check(shadow[s['anchor'][1],s['anchor'][0]]==255,'shadow connected to actual ground anchor')
 check(meta['gate_closed'] and source['gate_closed'],'closed castle gate')
+# The requested art-only refinement retains the original geometry, complete
+# visible silhouette and physical material/shadow buffers byte-for-byte.
+check(hashlib.sha256(c[:,:,3].tobytes()).hexdigest()=='18992f48347005cbc702d9ce88aa1978aaf72e7b541d5d537795670f9c9c8881','original native alpha hash')
+check(hashlib.sha256((OUT/meta['material']).read_bytes()).hexdigest()=='2bcd71d8f85984e2583ed17d0fba941e7a2dfcc7d5c881ff17c84aa4336bffaa','original material PNG exact')
+check(hashlib.sha256((OUT/s['file']).read_bytes()).hexdigest()=='e1792a174a7ff01d8048ddd18cd01576ecd2019364907168a7970623c5de49a7','original physical shadow PNG exact')
+check(18<=len(np.unique(c[mask,:3],axis=0))<=40,'limited shared pigment palette')
+check(meta['pigment_finish'].startswith('castle material-constrained coarse patina'),'authored Vermis finish')
+
 print(checks,'castle source/native sprite checks, 0 failures.')

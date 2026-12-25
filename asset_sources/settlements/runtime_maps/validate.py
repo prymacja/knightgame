@@ -11,6 +11,7 @@ REPO=ROOT.parents[1]
 OUT=REPO/'abbey4/art/settlements'
 sys.path.insert(0,str(ROOT/'pixel_town_preview'))
 from compose import Atlas
+from vermis import style
 
 def flood(d,margin,step=4):
     w,h=d['extent'];img=Image.new('1',(w//step+1,h//step+1));draw=ImageDraw.Draw(img)
@@ -39,9 +40,10 @@ def main():
             if tex.startswith('../castle/'):
                 fp=a.castle_dir/Path(tex).name;m=json.loads((a.castle_dir/(fp.stem+'.json')).read_text());src=Image.open(fp).convert('RGBA');anchor=m['frames'][0]['anchor']
             else:
-                fp=(p/tex).resolve();used.add(fp.name);key,rot=fp.stem.rsplit('_',1);src,anchor=atlas.image(key,int(rot))
+                fp=(p/tex).resolve();used.add(fp.name);key,rot=fp.stem.rsplit('_',1);src,anchor=atlas.image(key,int(rot));source_alpha=np.asarray(src)[:,:,3].copy();src=style(src,origin=(-anchor[0],-anchor[1]))
             im=Image.open(fp).convert('RGBA')
-            check(np.array_equal(np.asarray(im),np.asarray(src)),id+' exact source pixels')
+            check(np.array_equal(np.asarray(im),np.asarray(src)),id+' exact deterministic styled source pixels')
+            if tex.startswith('../sprites/'):check(np.array_equal(np.asarray(im)[:,:,3],source_alpha),id+' unchanged native source coverage')
             check(o['anchor']==anchor,id+' exact source anchor')
             x,y,w,h=o['rect'];ax,ay=anchor;at=o['at'];check([x,y,w,h]==[at[0]-2*ax,at[1]-2*ay,2*im.width,2*im.height],id+' exact native rectangle')
             check(all(n%2==0 for n in o['rect']+at),id+' shared native grid')

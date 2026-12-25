@@ -83,6 +83,7 @@
     ]
   ],
   "coverage_rule": "half coverage",
+  "pigment_finish": "castle material-constrained coarse patina, then shared Vermis native-grid clustered ordered dither",
   "shadow": {
     "file": "Castle_North_Facade_shadow.png",
     "anchor": [

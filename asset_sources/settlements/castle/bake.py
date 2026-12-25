@@ -13,6 +13,8 @@ def load(path,name):
     spec=importlib.util.spec_from_file_location(name,path);module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module);return module
 bake=load(HERE.parent/'bake'/'bake.py','settlement_native_bake')
 shadow=load(HERE.parent/'pixel_town_preview'/'project_shadows.py','castle_projection')
+finish=load(HERE/'finish.py','castle_native_prefinish')
+vermis=load(HERE.parent/'runtime_maps'/'vermis.py','settlement_native_vermis')
 out=HERE.parents[2]/'abbey4'/'art'/'settlements'/'castle'
 src=HERE/'North Castle.blend';name='Castle_North_Facade'
 cfg=SimpleNamespace(samples=24,threads=2,max_pixels=3500000)
@@ -27,6 +29,10 @@ with tempfile.TemporaryDirectory(prefix='castle-native-') as tmp:
     raw=bake.render_pack(s,camera,aov,direction,coll,points,[2],cfg,Path(tmp))
     i,c,m,anchor=raw[0]
     color,material,anchor=bake.reduce_pixels(c,m,anchor,palette,False)
+# Final art treatment stays in the exact existing native crop; the common
+# settlement palette is shared by town, village and castle. Do not process
+# the registered material or shadow mask through the pigment finish.
+color=np.array(vermis.style(Image.fromarray(finish.prefinish(color,material)),origin=(-anchor[0],-anchor[1])))
 out.mkdir(parents=True,exist_ok=True)
 Image.fromarray(color).save(out/(name+'.png'),compress_level=8)
 Image.fromarray(material).save(out/(name+'_spec.png'),compress_level=8)
@@ -41,6 +47,7 @@ meta={'schema':1,'collection':name,'source':src.relative_to(HERE.parent).as_posi
       'anchor_convention':'relative to trimmed rect, top-left corner, integer pixel boundary at projected local ground origin',
       'projection':'x=24*world_x, y=-12*world_y-24*cos(30deg)*world_z; world y points north; no independent scaling',
       'render_samples':cfg.samples,'source_responses':palette,'coverage_rule':'half coverage',
+      'pigment_finish':'castle material-constrained coarse patina, then shared Vermis native-grid clustered ordered dither',
       'shadow':{'file':name+'_shadow.png','anchor':shadow_anchor,'size':list(footfall.size),'solar_direction':list(shadow.LIGHT)},
       'gate_closed':True}
 (out/(name+'.json')).write_text(json.dumps(meta,indent=2)+'\n')

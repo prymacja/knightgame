@@ -12,6 +12,7 @@ REPO=ROOT.parents[1]
 sys.path.insert(0,str(ROOT/'pixel_town_preview'))
 from compose import Atlas, local_footprint, align_mask, draw_texture_period
 from paving import paving
+from vermis import style
 OUT=REPO/'abbey4/art/settlements'
 NATIVE_X=24; NATIVE_Y=12; CHUNK=512
 CASTLE='Castle_North_Facade'
@@ -112,7 +113,7 @@ class Builder:
             if 'frames' in md:f=md['frames'][0];a=f['anchor']
             else:a=md['anchor']
             return img,a,md
-        img,anchor=self.atlas.image(key,rot);return img,anchor,self.atlas.metadata(key)
+        img,anchor=self.atlas.image(key,rot);return style(img,origin=(-anchor[0],-anchor[1])),anchor,self.atlas.metadata(key)
     def footprint(self,r):
         if 'footprint_m' in r:return r['footprint_m']
         rot=r.get('rotation_deg',0)
@@ -189,7 +190,7 @@ class Builder:
             else:
                 fn=f'{key}_{rot}.png';tex='../sprites/'+fn
                 path=sprites/fn
-                if not path.exists():img.save(path,optimize=True)
+                if not path.exists() or not np.array_equal(np.asarray(Image.open(path)),np.asarray(img)):img.save(path,optimize=True)
             p=self.footprint(r);bb=world_box(p);c=[world_box(p) for p in self.collisions(r)]
             height=md.get('metric_bounds',[[0,0,0],[0,0,10]])[1][2]
             o={'id':r['id'],'texture':tex,'at':at,'anchor':a,'rect':[at[0]-2*a[0],at[1]-2*a[1],img.width*2,img.height*2],'bounds':bb,'collision':c,'sort_y':bb[1]+bb[3],'occlude':height>=2.6}
@@ -201,6 +202,7 @@ class Builder:
                 q=sidx[f'{key}:{rot}'];mask=Image.open(shadow_path/q['file']).convert('L');ax,ay=q['anchor'];align_mask(shadow,mask,(px[0]-ax,px[1]-ay))
             elif shadow is not None:raise ValueError('Missing actual projected shadow for '+key+' '+str(rot))
         if make_ground:
+            ground=style(ground,origin=(-origin[0],-origin[1]),ground=True)
             sr=np.array(shadow,dtype=np.float32)/255;rgb=np.array(ground,dtype=np.float32);rgb*=1-.29*sr[:,:,None];ground=Image.fromarray(np.round(rgb).astype(np.uint8),'RGB')
         tiles=[]
         for y in range(0,size[1],CHUNK):
