@@ -557,6 +557,7 @@ func audit_input()->void:
 	tap(KEY_V)
 	await frames()
 	PickerInput.click(root,demo)
+	await PickerInput.wait_for_encounter(demo)
 	await frames()
 	check(demo._in_encounter(),"Actual world input enters a wilderness arena")
 	if demo._in_encounter():

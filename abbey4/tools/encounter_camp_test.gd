@@ -102,6 +102,7 @@ func run()->void:
 	tap(KEY_V)
 	await frames()
 	check(PickerInput.click(root,demo),"Actual V chooser accepts Random encounter")
+	await PickerInput.wait_for_encounter(demo)
 	await frames()
 	check(demo._in_encounter() and demo.stage.player_mounted(),"Real outdoor expedition scene opens with owned horse")
 	if not demo._in_encounter():quit(failures+1);return

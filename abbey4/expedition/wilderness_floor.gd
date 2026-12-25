@@ -85,7 +85,7 @@ func configure_wilderness(host,encounter:Dictionary,state:Dictionary,arrival:="e
 	# rides the existing encounter checkpoint, never the dungeon ledger.
 	if not floor_state.get("hive_smoke",{}) is Dictionary:floor_state["hive_smoke"]={}
 	floor_state.get_or_add("hive_smoke",{})
-	dungeon_bounds=WildernessLayout.BOUNDS
+	dungeon_bounds=generated.bounds
 	chalk=WildernessArt.boundary_marks(dungeon_bounds,int(encounter.seed))
 	chalk_art=WildernessArt.boundary_texture(dungeon_bounds,chalk)
 	roof_fissures=[]
@@ -779,7 +779,7 @@ func spawn_destructibles()->String:
 	return "Wilderness scenery is fixed for this encounter."
 
 func configure_paving(paving)->void:
-	paving.generated_bounds=dungeon_bounds.grow(192.)
+	paving.generated_bounds=dungeon_bounds.grow(WildernessLayout.Geometry.TERRAIN_MARGIN)
 	paving.generated_seed=int(wilderness.seed)
 	paving.environment_theme=-1
 	paving.wilderness_ground=WildernessArt.ground(plan,paving.generated_bounds)

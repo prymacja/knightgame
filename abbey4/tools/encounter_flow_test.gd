@@ -69,6 +69,7 @@ func run()->void:
 	key_v()
 	await frames()
 	PickerInput.click(root,demo)
+	await PickerInput.wait_for_encounter(demo)
 	await frames(5)
 	check(demo._in_encounter() and demo.run.location=="encounter","Real V input creates wilderness combat stage")
 	if not demo._in_encounter():quit(failures+1);return
@@ -128,6 +129,7 @@ func run()->void:
 	key_v()
 	await frames()
 	PickerInput.click(root,demo)
+	await PickerInput.wait_for_encounter(demo)
 	await frames(5)
 	check(demo._in_encounter() and demo.run.encounter.seed!=encounter.seed and not demo.stage.enemies.is_empty() and demo.stage.enemies.size()==demo.stage.plan.enemies.size(),"Second V starts fresh independently seeded encounter")
 	print("Wilderness encounter flow audit: ",checks," checks, failures ",failures)

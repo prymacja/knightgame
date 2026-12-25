@@ -12,6 +12,15 @@ const Roster=preload("res://expedition/follower_roster.gd")
 const HirePreview=preload("res://expedition/hire_preview.gd")
 const FLOOR_SCENE_PATH:="res://expedition/floor.tscn"
 var floor_scene:PackedScene
+const EncounterPreparation=preload("res://expedition/wilderness_preparation.gd")
+const EncounterBounds=preload("res://expedition/wilderness_bounds.gd")
+var encounter_preparation:=EncounterPreparation.new()
+var pending_encounter_choice:Variant=null
+var encounter_preview:Dictionary={}
+var encounter_preview_extent:=Rect2()
+# Headless direct-input suites retain their deterministic immediate API,
+# while the dedicated audit exercises the real queued picker in headless.
+var force_async_encounter_picker:=false
 const Travel = preload("res://travel_view.gd")
 const World = preload("res://world_view.gd")
 const Village = preload("res://village_view.gd")
@@ -770,6 +779,7 @@ func _request_floor(index: int, arrival := "entry") -> void:
 
 func _exit_tree() -> void:
 	plan_cache.close()
+	encounter_preparation.close()
 
 func _enter_floor(index: int, arrival := "entry") -> void:
 	if index<0 or index>=Layout.FLOOR_COUNT: return
@@ -831,9 +841,38 @@ func _show_encounter_choices()->void:
 		if theme=="snakes" and terrain=="plains":label="Giant snakes"
 		_button(label,_choose_encounter.bind(theme))
 	_button("Back",resume_stage)
+	if _async_encounter_picker():
+		var at:Vector2=stage.player
+		var heading:Vector2=stage.facing
+		if heading.length_squared()<.01:heading=Vector2.RIGHT
+		var seed_value:=hash(Vector4i(run.seed,int(run.get("encounter_serial",0)),roundi(at.x),roundi(at.y)))
+		# Terrain and seed do not depend on the selected enemy family.
+		var bounds:Rect2=EncounterBounds.WIDE
+		encounter_preview={"seed":seed_value,"terrain":terrain,"axis":heading.normalized(),"bounds":bounds}
+		encounter_preview_extent=bounds.grow(EncounterBounds.TERRAIN_MARGIN)
+		encounter_preparation.request_ground(encounter_preview,encounter_preview_extent)
+
+func _async_encounter_picker()->bool:
+	return force_async_encounter_picker or DisplayServer.get_name()!="headless"
+
+func _advance_encounter_preparation()->void:
+	encounter_preparation.collect_ground()
+	# Resource warmup occurs while in peaceful surfaces, not during combat.
+	# One main-thread compile stage at a time; texture imports are threaded.
+	if not _in_floor() and is_instance_valid(stage):encounter_preparation.step(suspended or not stage is Travel or not stage.is_walking)
+	if encounter_preview.is_empty() or not is_instance_valid(dialog) or not stage is World:return
+	encounter_preparation.request_ground(encounter_preview,encounter_preview_extent)
+	encounter_preparation.warm_sun(float(run.get("minutes",720.)))
+	if pending_encounter_choice==null or not encounter_preparation.ready() or not encounter_preparation.ground_ready(encounter_preview,encounter_preview_extent):return
+	var theme:String=pending_encounter_choice
+	resume_stage()
+	_start_wilderness(theme)
 
 func _choose_encounter(theme:String)->void:
 	if not suspended or not is_instance_valid(dialog) or not stage is World:return
+	if _async_encounter_picker():
+		if pending_encounter_choice==null:pending_encounter_choice=theme
+		return
 	resume_stage()
 	_start_wilderness(theme)
 
@@ -841,8 +880,9 @@ func _start_wilderness(theme:="")->void:
 	if run.is_empty() or run.hp<=0 or suspended or loading_floor or is_instance_valid(surface_camp):return
 	if not stage is World or stage.editing or is_instance_valid(stage.prompt_layer) or (is_instance_valid(tuning) and tuning.visible):return
 	if not checkpoint():return
-	var wilderness=load("res://expedition/wilderness_floor.gd")
-	if wilderness==null:return
+	var scene:=encounter_preparation.obtain()
+	if scene==null:return
+	var combat=scene.instantiate()
 	var serial:int=int(run.get("encounter_serial",0))
 	run.encounter_serial=serial+1
 	var at:Vector2=stage.player
@@ -851,21 +891,23 @@ func _start_wilderness(theme:="")->void:
 	var terrain:String=stage.region.encounter_terrain(at)
 	var seed_value:=hash(Vector4i(run.seed,serial,roundi(at.x),roundi(at.y)))
 	var picked:String=WildlifePool.regional_theme(seed_value,terrain,theme)
-	var encounter:Dictionary={"seed":seed_value,"difficulty":WildlifePool.REGIONAL_MODES[picked],"regional_encounter_v5":true,"regional_props_v6":true,"regional_theme":picked,"wildlife_pool_v2":true,"wildlife_coats_v3":true,"outdoor_props_v3":true,"outdoor_props_v4":true,"outdoor_hives_v1":true,
+	var encounter:Dictionary={"seed":seed_value,"difficulty":WildlifePool.REGIONAL_MODES[picked],"regional_encounter_v5":true,"regional_props_v6":true,"wide_arena_v7":true,"regional_theme":picked,"wildlife_pool_v2":true,"wildlife_coats_v3":true,"outdoor_props_v3":true,"outdoor_props_v4":true,"outdoor_hives_v1":true,
 		"terrain":terrain,"approach":heading.normalized(),"return_position":at,
-		"return_zoom":stage.zoom,"bandit_pool_v1":true,"state":wilderness.new_state()}
-	_enter_wilderness(encounter,"entry")
+		"return_zoom":stage.zoom,"bandit_pool_v1":true,"state":combat.new_state()}
+	_enter_wilderness(encounter,"entry",combat)
 
-func _enter_wilderness(encounter:Dictionary,arrival:String)->void:
-	var scene=load("res://expedition/wilderness_floor.tscn")
-	if scene==null:return
+func _enter_wilderness(encounter:Dictionary,arrival:String,prepared:Node=null)->void:
+	var combat=prepared
+	if combat==null:
+		var scene:=encounter_preparation.obtain()
+		if scene==null:return
+		combat=scene.instantiate()
 	_hide_panel()
 	_clear_stage()
 	suspended=false
 	status=""
 	run.encounter=encounter
 	run.location="encounter"
-	var combat=scene.instantiate()
 	stage=combat
 	combat.configure_wilderness(self,encounter,encounter.state,arrival)
 	if combat.has_method("configure_followers"):combat.configure_followers(run.get("followers",[]),combat.plan.entry)
@@ -1842,6 +1884,7 @@ func _restore_sleep_at(next_dawn:float)->void:
 	_update_hud()
 
 func _process(delta: float) -> void:
+	if _async_encounter_picker():_advance_encounter_preparation()
 	if run.is_empty():
 		return
 	_prefetch_floor()
@@ -2253,6 +2296,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 func _hide_panel() -> void:
+	if not encounter_preview.is_empty():encounter_preparation.cancel_ground()
+	pending_encounter_choice=null
+	encounter_preview.clear()
 	surface_service = ""
 	if is_instance_valid(dialog):
 		dialog.hide()

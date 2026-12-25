@@ -271,6 +271,7 @@ func run()->void:
 	demo.spawn_item("sword");demo.inventory.set_condition("sword",.41)
 	key(KEY_V);await frames(3)
 	PickerInput.click(root,demo);await frames(5)
+	await PickerInput.wait_for_encounter(demo)
 	check(demo._in_encounter(),"Actual encounter opens from World Map")
 	if demo._in_encounter():
 		freeze();stage.enemies.clear();cursor._set_relative_mode(false,false)

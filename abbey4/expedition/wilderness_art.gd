@@ -446,13 +446,22 @@ static func forest_grass_mix(field:FastNoiseLite,local:Vector2)->float:
 	# A broad transition and restrained maximum keep the forest floor
 	# readable as one continuous surface, even where growth is denser.
 	return .04+.40*smoothstep(-.40,.48,field.get_noise_2d(local.x,local.y))
-static func ground(plan:Dictionary,extent:Rect2)->ImageTexture:
-	var key:=str([plan.seed,plan.terrain,plan.axis,extent])
-	if _ground_cache.has(key): return _ground_cache[key]
+# Preparation only reads independent CPU Images. No texture, static cache or
+# renderer state is accessed by the worker.
+static func ground_sources()->Array[Image]:
+	return [_image(TERRAIN_PATH+"forest_floor.png"),_image(TERRAIN_PATH+"grass.png"),_image(TERRAIN_PATH+"dirt_path.png")]
+
+static func ground_key(plan:Dictionary,extent:Rect2)->String:
+	return str([plan.seed,plan.terrain,plan.axis,extent])
+
+static func ground_cached(plan:Dictionary,extent:Rect2)->bool:
+	return _ground_cache.has(ground_key(plan,extent))
+
+static func ground_image(plan:Dictionary,extent:Rect2,source:Array[Image],cancelled:=Callable())->Image:
 	var dims:=Vector2i(extent.size*.5)
-	var forest:=_image(TERRAIN_PATH+"forest_floor.png")
-	var grass:=_image(TERRAIN_PATH+"grass.png")
-	var dirt:=_image(TERRAIN_PATH+"dirt_path.png")
+	var forest:=source[0]
+	var grass:=source[1]
+	var dirt:=source[2]
 	var out:=Image.create_empty(dims.x,dims.y,false,Image.FORMAT_RGBA8)
 	var axis:Vector2=plan.axis
 	var center:Vector2=plan.bounds.get_center()
@@ -469,6 +478,7 @@ static func ground(plan:Dictionary,extent:Rect2)->ImageTexture:
 	var dirt_width:=dirt.get_width()
 	var dirt_height:=dirt.get_height()
 	for y in dims.y:
+		if y%8==0 and cancelled.is_valid() and cancelled.call():return null
 		var base_y:=y%base_height
 		var grass_y:=y%grass_height
 		var dirt_y:=y%dirt_height
@@ -496,7 +506,19 @@ static func ground(plan:Dictionary,extent:Rect2)->ImageTexture:
 				pixel=pixel.lightened(.045)
 			elif noise<.014: pixel=pixel.darkened(.055)
 			out.set_pixel(x,y,pixel)
-	var texture:=ImageTexture.create_from_image(out)
-	if _ground_cache.size()>=3: _ground_cache.clear()
+	return out
+
+static func cache_ground(plan:Dictionary,extent:Rect2,image:Image)->ImageTexture:
+	var key:=ground_key(plan,extent)
+	if _ground_cache.has(key):return _ground_cache[key]
+	var texture:=ImageTexture.create_from_image(image)
+	# Retain the most recently prepared arena without clearing unrelated
+	# cached resumes when a fourth encounter is visited.
+	if _ground_cache.size()>=3:_ground_cache.erase(_ground_cache.keys()[0])
 	_ground_cache[key]=texture
 	return texture
+
+static func ground(plan:Dictionary,extent:Rect2)->ImageTexture:
+	var key:=ground_key(plan,extent)
+	if _ground_cache.has(key):return _ground_cache[key]
+	return cache_ground(plan,extent,ground_image(plan,extent,ground_sources()))

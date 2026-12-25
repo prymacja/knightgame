@@ -442,6 +442,7 @@ func test()->void:
 		await process_frame
 		await process_frame
 		PickerInput.click(root,demo)
+		await PickerInput.wait_for_encounter(demo)
 		await process_frame
 		await process_frame
 		check(demo.run.location=="encounter" and demo._in_encounter(),"Actual V input starts "+terrain+" encounter")
@@ -449,7 +450,7 @@ func test()->void:
 		var stage=demo.stage
 		_freeze(stage)
 		check(stage.plan.terrain==terrain and stage.enemies.size()==stage.plan.enemies.size() and stage.enemies.size() in range(1,13) and stage.plan.enemies.all(func(e):return e.sprite in Wildlife.ALLOWED) and stage.plan.walls.is_empty(),"Complete versioned wildlife/bandit encounter, no dungeon masonry")
-		check(stage.dungeon_bounds==Land.BOUNDS and stage.roof_fissures.is_empty() and stage.ambient_light()>=.5 and stage.light.get_shader_parameter("outdoor_daylight")==1.,"Daylit outdoor bounds use neutral isolated sunlight shader")
+		check(stage.dungeon_bounds==Land.WIDE_BOUNDS and stage.roof_fissures.is_empty() and stage.ambient_light()>=.5 and stage.light.get_shader_parameter("outdoor_daylight")==1.,"Daylit outdoor bounds use neutral isolated sunlight shader")
 		demo.run.minutes=0.
 		stage._process(.01)
 		check(stage.daylight()==0. and stage.ambient_light()>0. and stage.light.get_shader_parameter("outdoor_daylight")==0. and stage.light.get_shader_parameter("outdoor_scene") and demo.run.minutes==0.,"Midnight encounter uses moon fill and no sun")
@@ -457,7 +458,7 @@ func test()->void:
 		stage._process(.01)
 		check(stage.enemies.all(func(e):return stage._clear_path(stage.plan.entry,e.pos,e.radius)),"Real collision paths to all encounter foes are clear")
 		check(stage.light.get_shader_parameter("wick")==Vector3.ZERO and stage.light.get_shader_parameter("actor_shadow_count")==0,"Full daylight disables player lamp emission and dynamic actor-light blockers")
-		check(stage._resolve(Land.BOUNDS.position-Vector2(40,40),11.).distance_to(Land.BOUNDS.position)<.01,"Chalk perimeter matches the actual center collision clamp")
+		check(stage._resolve(stage.dungeon_bounds.position-Vector2(40,40),11.).distance_to(stage.dungeon_bounds.position)<.01,"Chalk perimeter matches the actual center collision clamp")
 		demo.run.minutes=420.
 		stage._process(.01)
 		var morning_sun:Vector3=stage.light.get_shader_parameter("outdoor_sun")
@@ -516,7 +517,7 @@ func test()->void:
 				stage.settings.distance=16.
 				stage.zoom_distance=-1.
 				stage._set_distance(1.)
-				stage.player=Vector2(Land.BOUNDS.position.x+22.,Land.BOUNDS.get_center().y)
+				stage.player=Vector2(stage.dungeon_bounds.position.x+22.,stage.dungeon_bounds.get_center().y)
 				stage._process(.01)
 				stage.painting.queue_redraw()
 				await process_frame
@@ -649,7 +650,7 @@ func test()->void:
 				check(sampled>300 and changed<sampled*.035,"Actual illuminated background stays stable when mounting a lantern")
 				stage.inventory.accessories.assign(accessories)
 				stage.inventory.condition=old_condition
-				stage.player=Vector2(Land.BOUNDS.position.x+22.,Land.BOUNDS.get_center().y)
+				stage.player=Vector2(stage.dungeon_bounds.position.x+22.,stage.dungeon_bounds.get_center().y)
 				stage._process(.01)
 				stage.painting.queue_redraw()
 				await process_frame

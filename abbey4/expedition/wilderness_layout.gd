@@ -4,7 +4,16 @@ const Layout=preload("res://expedition/layout.gd")
 const Wildlife=preload("res://expedition/wildlife_pool.gd")
 const Scenery=preload("res://expedition/wilderness_props.gd")
 const Hives=preload("res://expedition/wilderness_hives.gd")
-const BOUNDS:=Rect2(240,-260,1152,712)
+const Geometry=preload("res://expedition/wilderness_bounds.gd")
+const BOUNDS:=Geometry.LEGACY # persisted legacy footprint
+const WIDE_BOUNDS:=Geometry.WIDE # approximately double ground area, same center
+const CLEAR_MIDDLE_SIZE:=Geometry.CLEAR_MIDDLE_SIZE
+
+static func bounds_for(encounter:Dictionary)->Rect2:
+	return WIDE_BOUNDS if encounter.get("wide_arena_v7",false) else BOUNDS
+
+static func clear_middle(bounds:Rect2)->Rect2:
+	return Rect2(bounds.get_center()-CLEAR_MIDDLE_SIZE*.5,CLEAR_MIDDLE_SIZE) if bounds==WIDE_BOUNDS else Rect2()
 const CLEAR_CORRIDOR:=44.
 const TREE_RADII:=[7.,10.,7.,13.,10.,10.,12.,8.,9.,12.]
 const STUMP:=10
@@ -17,15 +26,16 @@ static func generate(encounter:Dictionary)->Dictionary:
 	var axis:Vector2=encounter.get("approach",Vector2.RIGHT)
 	if axis.length_squared()<.01: axis=Vector2.RIGHT
 	axis=axis.normalized()
-	var center:=BOUNDS.get_center()
-	var reach:=minf((BOUNDS.size.x*.5-95.)/maxf(.001,absf(axis.x)),(BOUNDS.size.y*.5-95.)/maxf(.001,absf(axis.y)))
-	var entry:Vector2=(center-axis*minf(220.,reach)).snapped(Vector2(2,2))
+	var bounds:=bounds_for(encounter)
+	var center:=bounds.get_center()
+	var reach:=minf((bounds.size.x*.5-95.)/maxf(.001,absf(axis.x)),(bounds.size.y*.5-95.)/maxf(.001,absf(axis.y)))
+	var entry:Vector2=(center-axis*minf(300. if bounds==WIDE_BOUNDS else 220.,reach)).snapped(Vector2(2,2))
 	var foe_at:Vector2=(center+axis*110.).snapped(Vector2(2,2))
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=seed_value
 	var kind:String="bandit" if terrain=="road" else ("wild beast" if terrain=="forest" else "cultist")
 	var sprite:String="bandit" if terrain=="road" and encounter.get("bandit_pool_v1",false) else ("cantor" if terrain=="plains" and rng.randf()<.6 else "penitent")
-	var result:Dictionary={"seed":seed_value,"terrain":terrain,"axis":axis,"bounds":BOUNDS,
+	var result:Dictionary={"seed":seed_value,"terrain":terrain,"axis":axis,"bounds":bounds,
 		"entry":entry,"exit":entry,"camp":Vector2(-9000,-9000),"rooms":[entry,center,foe_at],
 		"walls":[],"arches":[],"gates":[],"fixtures":[],"containers":[],"light_openings":[],
 		"doorways":[],"rocks":[],"breakables":[],"props":[],"trees":[],"environment":-1,
@@ -42,7 +52,7 @@ static func generate(encounter:Dictionary)->Dictionary:
 		result.enemies=Wildlife.place(roster,foe_at,axis,seed_value)
 		reserved=result.enemies
 	if encounter.get("regional_props_v6",false):
-		_regional_obstacles(result,seed_value,terrain,axis,entry,foe_at,reserved)
+		_regional_obstacles(result,seed_value,terrain,axis,entry,foe_at,reserved,bounds)
 		if encounter.get("outdoor_hives_v1",false):result.hives=Hives.generate(result,seed_value)
 		return result
 	# Keep a navigable direct strip from the retreat point to each foe.
@@ -51,26 +61,26 @@ static func generate(encounter:Dictionary)->Dictionary:
 	var target:=18 if terrain=="forest" else (10 if terrain=="road" else 4)
 	for attempt in 420:
 		if result.trees.size()>=target: break
-		var point:=_point(rng)
+		var point:=_point(rng,bounds)
 		var species:=rng.randi_range(0,TREE_RADII.size()-1)
 		var radius:float=TREE_RADII[species]
-		if not _safe(point,radius,entry,foe_at,used,64.,axis,terrain,reserved): continue
+		if not _safe(point,radius,entry,foe_at,used,64.,axis,terrain,reserved,bounds): continue
 		result.trees.append({"position":point,"species":species,"radius":radius})
 		used.append(Vector3(point.x,point.y,radius))
 	# A cut trunk supplies a distinctly low woodland obstacle; its root
 	# collision uses the same native physical registry as standing trees.
 	if terrain in ["forest","road"]:
 		for attempt in 180:
-			var point:=_point(rng)
-			if not _safe(point,STUMP_RADIUS,entry,foe_at,used,30.,axis,terrain,reserved): continue
+			var point:=_point(rng,bounds)
+			if not _safe(point,STUMP_RADIUS,entry,foe_at,used,30.,axis,terrain,reserved,bounds): continue
 			result.trees.append({"position":point,"species":STUMP,"radius":STUMP_RADIUS})
 			used.append(Vector3(point.x,point.y,STUMP_RADIUS))
 			break
 	for attempt in 90:
 		if result.rocks.size()>=5: break
-		var point:=_point(rng)
+		var point:=_point(rng,bounds)
 		var radius:=float(rng.randi_range(14,24))
-		if not _safe(point,radius,entry,foe_at,used,30.,axis,terrain,reserved): continue
+		if not _safe(point,radius,entry,foe_at,used,30.,axis,terrain,reserved,bounds): continue
 		var index:int=result.rocks.size()
 		result.rocks.append(Vector3(point.x,point.y,radius))
 		used.append(Vector3(point.x,point.y,radius))
@@ -80,15 +90,15 @@ static func generate(encounter:Dictionary)->Dictionary:
 	# roll. Each hostile actor retains their ordinary independent loot.
 	var supply_kind:="barrel" if terrain=="forest" else "crate"
 	for attempt in 100:
-		var point:=_point(rng)
-		if not _safe(point,22.,entry,foe_at,used,30.,axis,terrain,reserved): continue
+		var point:=_point(rng,bounds)
+		if not _safe(point,22.,entry,foe_at,used,30.,axis,terrain,reserved,bounds): continue
 		var abandoned:=Layout._prop(supply_kind,rng.randi_range(0,7),point,"wild_"+supply_kind,{})
 		abandoned.loot_v2=true
 		result.props.append(abandoned)
 		if encounter.get("outdoor_props_v3",false):used.append(Vector3(point.x,point.y,22.))
 		break
 	if encounter.get("outdoor_props_v3",false):
-		result.scenery=_scenery(seed_value,terrain,axis,entry,foe_at,used,reserved,encounter.get("outdoor_props_v4",false))
+		result.scenery=_scenery(seed_value,terrain,axis,entry,foe_at,used,reserved,encounter.get("outdoor_props_v4",false),null,bounds)
 	if encounter.get("outdoor_hives_v1",false):result.hives=Hives.generate(result,seed_value)
 	return result
 
@@ -128,34 +138,34 @@ static func regional_obstacle_roll(seed_value:int,terrain:String)->Dictionary:
 			if rng.randf()<.65:families.append("boulder")
 	return {"trees":trees,"rocks":rocks,"cut_stump":cut_stump,"supply":supply,"families":families}
 
-static func _regional_obstacles(result:Dictionary,seed_value:int,terrain:String,axis:Vector2,entry:Vector2,foe_at:Vector2,reserved:Array)->void:
+static func _regional_obstacles(result:Dictionary,seed_value:int,terrain:String,axis:Vector2,entry:Vector2,foe_at:Vector2,reserved:Array,bounds:Rect2)->void:
 	var roll:=regional_obstacle_roll(seed_value,terrain)
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=hash(Vector2i(seed_value,0x72656771))
 	var used:Array[Vector3]=[]
 	for attempt in 420:
 		if result.trees.size()>=int(roll.trees):break
-		var point:=_point(rng)
+		var point:=_point(rng,bounds)
 		var species:=rng.randi_range(0,TREE_RADII.size()-1)
 		var radius:float=TREE_RADII[species]
-		if not _safe(point,radius,entry,foe_at,used,64.,axis,terrain,reserved):continue
+		if not _safe(point,radius,entry,foe_at,used,64.,axis,terrain,reserved,bounds):continue
 		result.trees.append({"position":point,"species":species,"radius":radius})
 		used.append(Vector3(point.x,point.y,radius))
 	if roll.cut_stump:
 		for attempt in 180:
-			var point:=_point(rng)
-			if not _safe(point,STUMP_RADIUS,entry,foe_at,used,30.,axis,terrain,reserved):continue
+			var point:=_point(rng,bounds)
+			if not _safe(point,STUMP_RADIUS,entry,foe_at,used,30.,axis,terrain,reserved,bounds):continue
 			result.trees.append({"position":point,"species":STUMP,"radius":STUMP_RADIUS})
 			used.append(Vector3(point.x,point.y,STUMP_RADIUS))
 			break
 	# Place the substantial regional silhouettes before the small rocks and
 	# cargo, so a rolled wagon is not crowded out by minor boulders.
-	result.scenery=_scenery(seed_value,terrain,axis,entry,foe_at,used,reserved,true,roll.families)
+	result.scenery=_scenery(seed_value,terrain,axis,entry,foe_at,used,reserved,true,roll.families,bounds)
 	for attempt in 120:
 		if result.rocks.size()>=int(roll.rocks):break
-		var point:=_point(rng)
+		var point:=_point(rng,bounds)
 		var radius:=float(rng.randi_range(14,24))
-		if not _safe(point,radius,entry,foe_at,used,30.,axis,terrain,reserved):continue
+		if not _safe(point,radius,entry,foe_at,used,30.,axis,terrain,reserved,bounds):continue
 		var index:int=result.rocks.size()
 		result.rocks.append(Vector3(point.x,point.y,radius))
 		used.append(Vector3(point.x,point.y,radius))
@@ -163,8 +173,8 @@ static func _regional_obstacles(result:Dictionary,seed_value:int,terrain:String,
 	if roll.supply:
 		var supply_kind:="crate" if rng.randf()<.65 else "barrel"
 		for attempt in 100:
-			var point:=_point(rng)
-			if not _safe(point,22.,entry,foe_at,used,30.,axis,terrain,reserved):continue
+			var point:=_point(rng,bounds)
+			if not _safe(point,22.,entry,foe_at,used,30.,axis,terrain,reserved,bounds):continue
 			var cargo:=Layout._prop(supply_kind,rng.randi_range(0,7),point,"wild_"+supply_kind,{})
 			cargo.loot_v2=true
 			result.props.append(cargo)
@@ -182,7 +192,7 @@ static func _wagon_variant(rng:RandomNumberGenerator,options:Array)->String:
 
 # Seed-independent of existing tree/rock/supply streams: only new
 # encounter versions receive these extra static scenery records.
-static func _scenery(seed_value:int,terrain:String,axis:Vector2,entry:Vector2,foe_at:Vector2,used:Array[Vector3],reserved:Array,loaded:bool=false,regional_families:Variant=null)->Array:
+static func _scenery(seed_value:int,terrain:String,axis:Vector2,entry:Vector2,foe_at:Vector2,used:Array[Vector3],reserved:Array,loaded:bool=false,regional_families:Variant=null,bounds:Rect2=BOUNDS)->Array:
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=hash(Vector2i(seed_value,0x70726f70))
 	var families:Array=[]
@@ -225,9 +235,9 @@ static func _scenery(seed_value:int,terrain:String,axis:Vector2,entry:Vector2,fo
 		# Favor visible peripheral scenery near the encounter center, but
 		# leave every seeded foe and the horse-width path to retreat clear.
 		for attempt in 420:
-			var point:=_point(rng)
-			if not BOUNDS.grow(-cover-16.).has_point(point) or not _safe(point,cover,entry,foe_at,used,30.,axis,terrain,reserved):continue
-			var focus:=BOUNDS.get_center()
+			var point:=_point(rng,bounds)
+			if not bounds.grow(-cover-16.).has_point(point) or not _safe(point,cover,entry,foe_at,used,30.,axis,terrain,reserved,bounds):continue
+			var focus:=bounds.get_center()
 			if regional_families!=null and family=="grain":
 				for candidate:Dictionary in out:
 					if candidate.kind=="wagon_grain":focus=candidate.position;break
@@ -241,19 +251,21 @@ static func _scenery(seed_value:int,terrain:String,axis:Vector2,entry:Vector2,fo
 		used.append(Vector3(best.x,best.y,cover))
 	return out
 
-static func _point(rng:RandomNumberGenerator)->Vector2:
-	return Vector2(rng.randf_range(BOUNDS.position.x+20.,BOUNDS.end.x-20.),
-		rng.randf_range(BOUNDS.position.y+20.,BOUNDS.end.y-20.)).snapped(Vector2(2,2))
+static func _point(rng:RandomNumberGenerator,bounds:Rect2=BOUNDS)->Vector2:
+	return Vector2(rng.randf_range(bounds.position.x+20.,bounds.end.x-20.),
+		rng.randf_range(bounds.position.y+20.,bounds.end.y-20.)).snapped(Vector2(2,2))
 
 static func _safe(at:Vector2,radius:float,entry:Vector2,enemy:Vector2,used:Array[Vector3],
-		spacing:float,axis:Vector2,terrain:String,reserved:Array=[])->bool:
+		spacing:float,axis:Vector2,terrain:String,reserved:Array=[],bounds:Rect2=BOUNDS)->bool:
+	# Reserve a horse-width perimeter around a broad unobstructed center.
+	if bounds==WIDE_BOUNDS and clear_middle(bounds).grow(radius+20.).has_point(at):return false
 	if at.distance_to(entry)<radius+65. or at.distance_to(enemy)<radius+65.: return false
 	if Geometry2D.get_closest_point_to_segment(at,entry,enemy).distance_to(at)<radius+CLEAR_CORRIDOR: return false
 	for foe:Dictionary in reserved:
 		var clearance:=Wildlife.radius(foe.sprite)
 		if at.distance_to(foe.position)<radius+clearance+32.:return false
 		if Geometry2D.get_closest_point_to_segment(at,entry,foe.position).distance_to(at)<radius+CLEAR_CORRIDOR:return false
-	if terrain=="road" and absf((at-BOUNDS.get_center()).cross(axis))<radius+58.: return false
+	if terrain=="road" and absf((at-bounds.get_center()).cross(axis))<radius+58.: return false
 	for obstacle:Vector3 in used:
 		if at.distance_to(Vector2(obstacle.x,obstacle.y))<maxf(radius+obstacle.z+20.,spacing): return false
 	return true

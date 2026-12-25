@@ -86,6 +86,7 @@ func run()->void:
 	var floors:Dictionary=demo.run.floors.duplicate(true)
 	demo.run.minutes=720.;press(KEY_V);await process_frame;await process_frame
 	PickerInput.click(root,demo)
+	await PickerInput.wait_for_encounter(demo)
 	await process_frame;await process_frame
 	check(demo._in_encounter() and demo.run.encounter.wildlife_pool_v2 and demo.run.encounter.difficulty in Pool.MODES,"Real World Map V input records the encounter version and random difficulty")
 	var stage=demo.stage

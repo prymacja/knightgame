@@ -31,6 +31,7 @@ func key(code:int)->void:
 	root.push_input(release,true)
 func click_button(demo,label:String)->bool:
 	var hit:=PickerInput.click(root,demo,label)
+	await PickerInput.wait_for_encounter(demo)
 	await settle(5)
 	return hit
 func screenshot(label:String)->void:

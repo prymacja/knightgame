@@ -17,3 +17,15 @@ static func click(viewport:Viewport,host,label:="Random encounter")->bool:
 		viewport.push_input(release,true)
 		return true
 	return false
+
+
+# The production picker prepares assets/terrain asynchronously. Tests
+# await its real entry gate, rather than assuming a driver-dependent
+# count of two/five render frames. Some diagnostics deliberately freeze
+# the expedition process; advance only its normal preparation there.
+static func wait_for_encounter(host)->bool:
+	var deadline:=Time.get_ticks_msec()+30000
+	while not host._in_encounter() and is_instance_valid(host.dialog) and Time.get_ticks_msec()<deadline:
+		if not host.is_processing():host._advance_encounter_preparation()
+		await host.get_tree().process_frame
+	return host._in_encounter()

@@ -1,6 +1,11 @@
 {
   "graphical": [
     {
+      "script": "arena_expansion_test.gd", "gpu_only": false,
+      "reason": "Actual queued V picker, cancellation, legacy/new deterministic bounds, terrain cache, clear central space and saved encounter restoration.",
+      "args": [], "expected": ["Arena expansion and picker regression: 23 checks, 0 failures"], "timeout_seconds": 300
+    },
+    {
       "script": "mount_formation_test.gd", "gpu_only": false,
       "reason": "Real Town/Village Q dismount/remount, mid-transition interruption, all eight follower positions, bounded walking and parked capsule detours.",
       "args": [], "expected": ["Mount formation audit: 21 checks, 0 failures"], "timeout_seconds": 240
