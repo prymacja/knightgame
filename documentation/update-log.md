@@ -13,6 +13,15 @@ Verification: expanded focused 16/16 headless, expanded 16/16 real Compatibility
 Affected paths: abbey4/expedition/wilderness_floor.gd, abbey4/{painting,wardrobe}.gd, abbey4/tools/{mounted_obstacle_perf_test.gd,mounted_obstacle_perf_test.gd.uid,test_inventory.json}, documentation/{horse,update-log}.md.
 
 
+## 2026-12-25T16:47:20+01:00 — Item Spawner color picker and physical garment dyes
+
+Right-clicking a dyeable catalogue item opens a compact adjacent golden-rimmed color chooser, native 32-pixel preview and Add button. Selecting Add grants one distinct item with the chosen pigment; clicking another item closes the box. Existing normal and Ctrl-stack grants stay unchanged. Natural garments, gambeson and habit use their authored color choices; heraldic items keep their crest-derived patterns. Dyes travel with exact physical items and reserve aliases through equipment, state toggles, quick loadouts, save/restore and dungeon loot recovery, preventing a new colored spare from altering the currently worn item. Native tunic/gambeson recoloring retains belt and metal pixels. The Horse EQ box gains six pixels of internal spacing per side, visible names become Caparison and Barding, and equipment hover omits redundant hand-slot, sharpness, weapon damage, price and resale (actual shop prices and mechanics remain unchanged).
+
+Verification: dedicated 104/104 headless and actual Compatibility, real right-click/preview/Add and dungeon drop/recovery; compact panel and Horse EQ 1280×720 captures inspected. Item Spawner quantity 17/17, inventory/spawner integration 0 failures, right-click 138/138, cloak 31/31, horse EQ 41/41 headless and 42/42 graphical, loadout 159/159, hood 486/486, cape 202/202 and loot/drop 45/45. Existing icon audit fixed obsolete raised-cloak duplicate expectation and explicitly verifies state toggle/distinct icon in live Equipment, 1,754 checks with zero failures.
+
+Affected paths: abbey4/{item_dyes,item_icons,equipment_data,equipment,camp_follower_inventory,quick_loadouts,tuning,sprite_studio}.gd and new item_dyes UID; abbey4/expedition/{expedition,run_store}.gd; abbey4/tools/{spawner_dye_test.gd,spawner_dye_test.gd.uid,item_icons_test.gd,test_inventory.json}; documentation/{equipment,testing,update-log}.md.
+
+
 ## 2026-12-25T16:45:03+01:00 — Fit the cloak hood to the wicker screen and enclose shoulder seams
 
 Raised cloaks now paint the actual fitted Beekeeper’s Hat frontal screen over a closed wool shell, rather than painting the full wicker cylinder under a generic face aperture. The round frontal screen, compressed diagonal, edge-on rim and entirely hidden rear views match the established raised cowl; no wicker flecks protrude from the rear hood. The mantle’s upper rows cover the actual projected shoulders and the underlying garment collar envelope, removing the disconnected red, alb and padding texels at the shoulder corners while preserving arm emergence, clasp, open triangle, full back and wind-blown hem. Male/female Studio, Test, Equipment and lit game use the same material-registered art.

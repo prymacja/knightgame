@@ -1001,8 +1001,8 @@ func can_spawn_item(item_id:String,quantity:=1)->bool:
 	else:current=inventory.material_count(item_id)
 	return current<=Inventory.MAX_STACK-quantity
 
-func spawn_item(item_id: String, quantity := 1) -> bool:
-	if not can_spawn_item(item_id,quantity):return false
+func spawn_item(item_id: String, quantity := 1,dye:Variant=null) -> bool:
+	if not can_spawn_item(item_id,quantity) or (dye!=null and not Inventory.Dyes.valid(item_id,dye)):return false
 	var previous:=Store.export_inventory(inventory)
 	var old_supplies:=supplies()
 	if item_id=="gold":
@@ -1014,7 +1014,7 @@ func spawn_item(item_id: String, quantity := 1) -> bool:
 	elif Inventory.MATERIALS.has(item_id):
 		inventory.add_to_backpack(item_id,quantity)
 	else:
-		if not inventory.add_gear_copy(item_id):return false
+		if not inventory.add_gear_copy(item_id,1,1.,true,{},dye):return false
 	inventory.sync_provisions(supplies())
 	if not checkpoint():
 		Store.restore_inventory(inventory,previous)
@@ -1342,7 +1342,7 @@ func drop_inventory_item(id:String,area:String,index:int)->bool:
 	# into the same marker from growing an unnecessary unbounded ledger.
 	var merged:=false
 	for unit:Dictionary in units:
-		if unit.get("condition",1.)==data.get("condition",1.) and unit.get("lantern_enabled",true)==data.get("lantern_enabled",true) and unit.get("censer_charge",{})==data.get("censer_charge",{}) and id!="torch":
+		if unit.get("condition",1.)==data.get("condition",1.) and unit.get("lantern_enabled",true)==data.get("lantern_enabled",true) and unit.get("censer_charge",{})==data.get("censer_charge",{}) and unit.get("dye")==data.get("dye") and id!="torch":
 			unit.count=int(unit.count)+int(data.count)
 			merged=true
 			break
@@ -1381,7 +1381,7 @@ func _stack_space(id:String,amount:int)->int:
 	if id=="torch":return clampi(Inventory.MAX_STACK-inventory.torch_count(),0,amount)
 	return amount if id=="gold" or Inventory.ITEMS.has(id) else 0
 
-func _award_stack(item:String,amount:int,condition:float=1.,source_enemy:=false,partial_torch:=false,wick_enabled:=true,inventory_drop:=false,censer_charge:Dictionary={})->void:
+func _award_stack(item:String,amount:int,condition:float=1.,source_enemy:=false,partial_torch:=false,wick_enabled:=true,inventory_drop:=false,censer_charge:Dictionary={},dye:Variant=null)->void:
 	if item=="gold":inventory.award_gold(amount)
 	elif item=="torch":
 		# One partially burnt active torch plus any full reserve torches.
@@ -1402,7 +1402,7 @@ func _award_stack(item:String,amount:int,condition:float=1.,source_enemy:=false,
 	elif Inventory.MATERIALS.has(item):inventory.add_to_backpack(item,amount)
 	elif Inventory.ITEMS.has(item):
 		if inventory_drop and inventory.has_method("add_gear_copy"):
-			inventory.call("add_gear_copy",item,amount,condition,wick_enabled,censer_charge)
+			inventory.call("add_gear_copy",item,amount,condition,wick_enabled,censer_charge,dye)
 			return
 		var added:=0 if inventory.acquisition_owns(item) else 1
 		if added:
@@ -1486,7 +1486,7 @@ func _take_cache(cache:Dictionary,requested:Array)->Array:
 				var count:int=int(unit.count)
 				var grant:int=_stack_space(item,count)
 				if grant>0:
-					_award_stack(item,grant,float(unit.get("condition",1.)),true,false,bool(unit.get("lantern_enabled",true)),true,Inventory.valid_censer_charge(unit.get("censer_charge",{})))
+					_award_stack(item,grant,float(unit.get("condition",1.)),true,false,bool(unit.get("lantern_enabled",true)),true,Inventory.valid_censer_charge(unit.get("censer_charge",{})),unit.get("dye"))
 					acquired=true
 				if grant<count:
 					var deferred:=unit.duplicate();deferred.count=count-grant
@@ -1612,7 +1612,7 @@ func change_cloak(operation:String,id:String,dye:Color)->bool:
 	var success:=false
 	match operation:
 		"toggle":success=inventory.toggle_cloak(id,false)
-		"dye":success=inventory.set_cloak_color(dye,false)
+		"dye":success=inventory.set_item_dye(id,dye,false) if not id.is_empty() else inventory.set_cloak_color(dye,false)
 	if not success:return false
 	if checkpoint():
 		inventory.changed.emit()

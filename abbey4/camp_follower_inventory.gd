@@ -142,7 +142,7 @@ func _add_cell(entry:Dictionary)->void:
 	cell.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	cell.mouse_filter=Control.MOUSE_FILTER_PASS
 	cell.condition_fraction=inventory.condition_of(id) if Gear.CONDITION_KIND.has(base) else -1.
-	cell.icon=item_art.icon(base,inventory.copy_lit(id) if base=="lantern" else true)
+	cell.icon=item_art.icon_variant(base,inventory.item_color(id),inventory.copy_lit(id) if base=="lantern" else true)
 	cell.show_item(id,words,count)
 	cell.gui_input.connect(_pick.bind(cell))
 	grid.add_child(cell)

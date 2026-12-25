@@ -210,8 +210,9 @@ func record_death(data: Dictionary) -> Error:
 
 static func export_inventory(inventory) -> Dictionary:
 	inventory.normalize_wear_layers()
+	inventory.capture_worn_dyes()
 	return {
-		"appearance": inventory.appearance.duplicate(),
+		"appearance": inventory.appearance.duplicate(), "item_colors":inventory.item_colors.duplicate(),
 		"gold": inventory.gold, "body": inventory.body.duplicate(), "horse_gear":inventory.horse_gear.duplicate(),
 		"accessories": inventory.accessories.duplicate(), "backpack": inventory.backpack.duplicate(),
 		"condition": inventory.condition.duplicate(), "torch_reserve": inventory.torch_reserve, "lantern_enabled": inventory.lantern_enabled,
@@ -220,7 +221,9 @@ static func export_inventory(inventory) -> Dictionary:
 
 static func restore_inventory(inventory, data: Dictionary) -> void:
 	inventory.appearance = data.get("appearance",{}).duplicate()
-	if inventory.appearance.has("horse_caparison_color") and not inventory.appearance.horse_caparison_color is Color:inventory.appearance.erase("horse_caparison_color")
+	for id:String in inventory.Dyes.FIELDS:
+		var field:String=inventory.Dyes.field(id)
+		if inventory.appearance.has(field) and not inventory.Dyes.valid(id,inventory.appearance[field]):inventory.appearance.erase(field)
 	inventory.gold = data.get("gold", 20)
 	inventory.condition={}
 	inventory.lantern_enabled=bool(data.get("lantern_enabled",true))
@@ -256,8 +259,10 @@ static func restore_inventory(inventory, data: Dictionary) -> void:
 		inventory.normalize_hand_loadout()
 		inventory.normalize_unique_items()
 	inventory.censer_charges={}
+	inventory.item_colors={}
 	inventory.restore_gear_reserves(data.get("gear_reserves",{}))
 	inventory.restore_censer_charges(data.get("censer_charges",{}))
+	inventory.restore_item_dyes(data.get("item_colors",{}))
 	inventory.sync_materials()
 	inventory.restore_loadouts(data.get("loadouts",{}))
 

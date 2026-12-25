@@ -120,6 +120,7 @@ var column_empty_cells:Dictionary={}
 var refresh_pending:=false
 var cape_palette:PanelContainer
 var dye_target:="cape"
+var dye_item_id:=""
 var horse_panel:Panel
 var horse_cells:Dictionary[String,ItemCell]={}
 var pending_right_action:Dictionary={}
@@ -162,19 +163,19 @@ func _ready() -> void:
 	horse_panel=Panel.new()
 	shade.add_child(horse_panel)
 	horse_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	horse_panel.offset_left=-596.
+	horse_panel.offset_left=-608.
 	horse_panel.offset_right=-504.
-	horse_panel.offset_top=-100.
-	horse_panel.offset_bottom=80.
+	horse_panel.offset_top=-106.
+	horse_panel.offset_bottom=86.
 	horse_panel.theme=theme
 	horse_panel.add_theme_stylebox_override("panel",MenuTheme.window(2.))
-	var horse_heading:=_label(horse_panel,"Horse",Vector2(12,9),GOLD,18)
+	var horse_heading:=_label(horse_panel,"Horse",Vector2(18,15),GOLD,18)
 	horse_heading.size.x=CELL_SIDE
 	horse_heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	for i:int in Gear.HORSE_SLOTS.size():
 		var slot:String=Gear.HORSE_SLOTS[i]
 		var horse_cell:=_cell(slot,CELL_SIDE)
-		horse_cell.position=Vector2(12,34+i*CELL_SIDE)
+		horse_cell.position=Vector2(18,40+i*CELL_SIDE)
 		horse_panel.add_child(horse_cell)
 		horse_cells[slot]=horse_cell
 	horse_panel.hide()
@@ -234,14 +235,12 @@ func _ready() -> void:
 			cape_palette.hide()
 			if not view_only:
 				if dye_target=="cloak" and inventory.acquisition_owns("cloak_down"):
-					if supply_actions.has("cloak_change"):supply_actions.cloak_change.call("dye","",dye)
-					else:inventory.set_cloak_color(dye)
+					if supply_actions.has("cloak_change"):supply_actions.cloak_change.call("dye",dye_item_id,dye)
+					else:inventory.set_item_dye(dye_item_id,dye)
 				elif dye_target=="cape" and inventory.owns("cape"):
-					inventory.appearance.cape_color=dye
-					inventory.changed.emit()
+					inventory.set_item_dye(dye_item_id,dye)
 				elif dye_target=="horse_caparison" and inventory.owns("horse_caparison"):
-					inventory.appearance.horse_caparison_color=dye
-					inventory.changed.emit())
+					inventory.set_item_dye(dye_item_id,dye))
 		dye_row.add_child(swatch)
 	cape_palette.hide()
 	visibility_changed.connect(func():
@@ -397,7 +396,7 @@ func _show_cell(cell: ItemCell, id: String) -> void:
 	var lit:bool=inventory.copy_lit(id) if base=="lantern" else inventory.censer_lit(id) if base=="censer" else true
 	var fuel:String=inventory.censer_fuel(id) if base=="censer" else ""
 	if base=="censer":fraction=inventory.censer_remaining(id) if not fuel.is_empty() else -1.
-	var icon:Texture2D=item_art.icon(base,lit)
+	var icon:Texture2D=item_art.icon_variant(base,inventory.item_color(id),lit)
 	# The exact physical ID, counts, wear, wick, and resolved dyed icon
 	# account for all dynamic tooltip and slot data. Do not format the
 	# static technical description or redraw an unchanged cell.
@@ -568,8 +567,9 @@ func _change_censer(operation:String,id:String,fuel: String="")->bool:
 		"toggle":return inventory.toggle_censer(id)
 	return false
 
-func _open_dye_palette(point:Vector2,target:String)->void:
+func _open_dye_palette(point:Vector2,target:String,id:String)->void:
 	dye_target=target
+	dye_item_id=id
 	tooltip.hide()
 	var extent:=cape_palette.get_combined_minimum_size()
 	var at:Vector2=shade.get_global_transform_with_canvas().affine_inverse()*point+Vector2(8,8)
@@ -589,7 +589,7 @@ func _perform_right_action(action:Dictionary)->void:
 			else:inventory.toggle_lantern_copy(id)
 		"censer":
 			_change_censer("toggle",id)
-		"cape","horse_caparison":_open_dye_palette(action.point,Gear.catalog_id(id))
+		"cape","horse_caparison":_open_dye_palette(action.point,Gear.catalog_id(id),id)
 		"cloak":
 			var changed:bool=supply_actions.cloak_change.call("toggle",id,Color.WHITE) if supply_actions.has("cloak_change") else inventory.toggle_cloak(id)
 			if changed:
@@ -635,7 +635,7 @@ func _right_click(cell:ItemCell,event:InputEventMouseButton)->void:
 	# deferred refresh. Keep its newly assigned state ID current now.
 	if cell.item_id!=id:_show_cell(cell,id)
 	if event.shift_pressed and not event.ctrl_pressed and Gear.is_cloak(id):
-		_open_dye_palette(at,"cloak")
+		_open_dye_palette(at,"cloak",id)
 		return
 	var actionable:=not _right_action_for(id).is_empty()
 	if not actionable or event.ctrl_pressed or same:

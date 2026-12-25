@@ -636,7 +636,7 @@ func _ready() -> void:
 	dye_row.visible=horse_model.look.caparison=="horse_caparison"
 	cap_picker.item_selected.connect(func(i:int):dye_row.visible=cap_ids[i]=="horse_caparison")
 	var armor_row:=row(horse_figure,"Barding")
-	var armor_picker:=CheckBox.new();armor_picker.name="HorseBarding";armor_picker.text="Horse armor";armor_picker.button_pressed=horse_model.look.armor=="horse_armor"
+	var armor_picker:=CheckBox.new();armor_picker.name="HorseBarding";armor_picker.text="Barding";armor_picker.button_pressed=horse_model.look.armor=="horse_armor"
 	armor_picker.toggled.connect(func(on:bool):horse_model.look.armor="horse_armor" if on else "")
 	armor_row.add_child(armor_picker)
 	left.add_child(HSeparator.new())

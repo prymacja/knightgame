@@ -104,6 +104,13 @@ var spawner_ctrl_down := false
 var spawn_tooltip:PanelContainer
 var spawn_tooltip_label:Label
 var spawn_art:=preload("res://item_icons.gd").new()
+var spawn_dye_panel:PanelContainer
+var spawn_dye_grid:GridContainer
+var spawn_dye_title:Label
+var spawn_dye_preview:TextureRect
+var spawn_dye_add:Button
+var spawn_dye_id:=""
+var spawn_dye_value:Variant=null
 var path := ProjectSettings.globalize_path("res://").path_join("../combat-tuning.json").simplify_path()
 
 func _box(fill: Color, border: Color) -> StyleBoxFlat:
@@ -609,6 +616,34 @@ func _build_item_spawner() -> void:
 	spawn_tooltip.add_child(spawn_tooltip_label)
 	add_child(spawn_tooltip)
 	spawn_tooltip.hide()
+	spawn_dye_panel=PanelContainer.new()
+	spawn_dye_panel.theme=panel.theme
+	spawn_dye_panel.add_theme_stylebox_override("panel",MenuTheme.window(10.))
+	spawn_dye_panel.z_index=99
+	add_child(spawn_dye_panel)
+	var colors:=VBoxContainer.new()
+	colors.custom_minimum_size.x=168.
+	colors.add_theme_constant_override("separation",10)
+	spawn_dye_panel.add_child(colors)
+	spawn_dye_title=Label.new()
+	spawn_dye_title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	spawn_dye_title.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	spawn_dye_title.add_theme_color_override("font_color",GOLD)
+	colors.add_child(spawn_dye_title)
+	spawn_dye_preview=TextureRect.new()
+	spawn_dye_preview.custom_minimum_size=Vector2(64,64)
+	spawn_dye_preview.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	spawn_dye_preview.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	spawn_dye_preview.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	colors.add_child(spawn_dye_preview)
+	spawn_dye_grid=GridContainer.new()
+	spawn_dye_grid.columns=4
+	spawn_dye_grid.size_flags_horizontal=Control.SIZE_SHRINK_CENTER
+	colors.add_child(spawn_dye_grid)
+	spawn_dye_add=_button(colors,"Add",_grant_dyed_item)
+	spawn_dye_panel.hide()
+	item_spawner_page.visibility_changed.connect(func():
+		if not item_spawner_page.is_visible_in_tree():_close_spawn_dyes())
 	_update_spawn_cells()
 
 func _ensure_item_spawn_cells()->void:
@@ -621,8 +656,72 @@ func _ensure_item_spawn_cells()->void:
 		cell.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
 		cell.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 		cell.pressed.connect(_grant_spawn_choice.bind(id))
+		cell.gui_input.connect(_spawn_color_click.bind(cell,id))
 		spawn_grid.add_child(cell)
 		spawn_cells[id]=cell
+
+func _close_spawn_dyes()->void:
+	if is_instance_valid(spawn_dye_panel):spawn_dye_panel.hide()
+	if is_instance_valid(panel) and panel.get_parent() is CenterContainer:panel.get_parent().offset_right=0.
+	spawn_dye_id=""
+	spawn_dye_value=null
+
+func _spawn_color_click(event:InputEvent,cell:Button,id:String)->void:
+	if not event is InputEventMouseButton or not event.pressed:return
+	if event.button_index==MOUSE_BUTTON_LEFT and cell.disabled and not spawn_dye_id.is_empty() and spawn_dye_id!=id:_close_spawn_dyes();return
+	if event.button_index!=MOUSE_BUTTON_RIGHT:return
+	cell.accept_event()
+	_close_spawn_dyes()
+	if not _spawn_host_available() or not studio_host.can_spawn_item(id,1):return
+	var choices:=Gear.Dyes.choices(id)
+	if choices.is_empty():return
+	spawn_dye_id=id
+	spawn_dye_title.text=Gear.item_info(id).label
+	for child in spawn_dye_grid.get_children():
+		spawn_dye_grid.remove_child(child);child.queue_free()
+	for choice:Dictionary in choices:
+		var swatch:=Button.new()
+		swatch.custom_minimum_size=Vector2(34,32)
+		swatch.tooltip_text=choice.name
+		swatch.toggle_mode=true
+		var group:ButtonGroup=spawn_dye_grid.get_child(0).button_group if spawn_dye_grid.get_child_count()>0 else ButtonGroup.new()
+		swatch.button_group=group
+		for state:String in ["normal","hover","pressed","hover_pressed","focus"]:
+			var skin:=MenuTheme.pointed_compact(choice.swatch,GOLD if state!="normal" else choice.swatch.darkened(.25))
+			skin.set_content_margin_all(0.)
+			swatch.add_theme_stylebox_override(state,skin)
+		swatch.pressed.connect(func():_select_spawn_dye(choice.value))
+		spawn_dye_grid.add_child(swatch)
+	spawn_dye_grid.get_child(0).set_pressed_no_signal(true)
+	_select_spawn_dye(choices[0].value)
+	spawn_dye_panel.reset_size()
+	spawn_dye_panel.show()
+	_position_spawn_dyes()
+
+func _select_spawn_dye(value:Variant)->void:
+	spawn_dye_value=value
+	spawn_dye_preview.texture=spawn_art.icon_variant(spawn_dye_id,value)
+
+func _position_spawn_dyes()->void:
+	if not spawn_dye_panel.visible:return
+	var extent:=spawn_dye_panel.get_combined_minimum_size()
+	spawn_dye_panel.size=extent
+	var view:=get_viewport().get_visible_rect().size
+	var main:=panel.get_global_rect()
+	# Shift the centered spawner only as much as required at narrow
+	# viewports; preserve its grid and ordinary centered location on close.
+	var unshifted_right:=view.x*.5+main.size.x*.5
+	var shift:=clampf(unshifted_right+6.+extent.x+8.-view.x,0.,maxf(0.,(view.x-main.size.x)*.5-8.))
+	if panel.get_parent() is CenterContainer:panel.get_parent().offset_right=-shift*2.
+	spawn_dye_panel.position=Vector2(minf(main.end.x+6.,view.x-extent.x-8.),clampf(main.position.y+50.,8.,maxf(8.,view.y-extent.y-8.)))
+
+func _grant_dyed_item()->void:
+	if spawn_dye_id.is_empty() or not _spawn_host_available():return
+	var id:=spawn_dye_id
+	var value:Variant=spawn_dye_value
+	_close_spawn_dyes()
+	studio_host.spawn_item(id,1,value)
+	_update_spawn_cells()
 
 func _build_enemy_spawner()->void:
 	enemy_spawner_page=_page(settings_page)
@@ -710,6 +809,7 @@ func _process(_delta:float)->void:
 		for hanging in startup_tapestries:
 			hanging.material.set_shader_parameter("clock",startup_scene_clock)
 	if not is_instance_valid(spawn_tooltip):return
+	if is_instance_valid(spawn_dye_panel) and spawn_dye_panel.visible:_position_spawn_dyes()
 	if not visible or not item_spawner_page.is_visible_in_tree():
 		spawn_tooltip.hide()
 		return
@@ -733,12 +833,14 @@ func _process(_delta:float)->void:
 	spawn_tooltip.hide()
 
 func _grant_spawn_choice(id:String) -> void:
+	_close_spawn_dyes()
 	if not _spawn_host_available(): return
 	var quantity:=10 if spawner_ctrl_down and (id=="gold" or Gear.stackable(id)) else 1
 	studio_host.spawn_item(id,quantity)
 	_update_spawn_cells()
 
 func open_item_spawner() -> void:
+	_close_spawn_dyes()
 	if not _spawn_host_available(): return
 	# Configure before the first icon build, so the active crest and cloth
 	# do not invalidate and repaint the dynamic subset immediately after.

@@ -20,6 +20,7 @@ const DEFAULT_CAPE_COLOR:=Color("7a3731")
 const HORSE_SLOTS := ["caparison","armor"]
 const HORSE_ITEMS := ["horse_caparison","heraldic_caparison","horse_armor"]
 const DEFAULT_HORSE_CAPARISON_COLOR:=Color("7a3731")
+const Dyes=preload("res://item_dyes.gd")
 const ITEMS := {
 	"fine_tunic": {"label":"Fine tunic","slot":"under","price":7,"description":"Dyed tunic with woven golden trim and belt."},
 	"tunic": {"label": "Belted tunic", "slot": "under", "price": 3, "description": "Long sleeves, leather boots and belt."},
@@ -269,9 +270,9 @@ const ITEMS := {
 	"pendant_rope_topaz": {"label":"Topaz cord pendant","slot":"accessories","price":4,"description":"","jewelry":"pendant"},
 	"pendant_rope_turquoise": {"label":"Turquoise cord pendant","slot":"accessories","price":2,"description":"","jewelry":"pendant"},
 	"copper_ring": {"label": "Copper Ring", "slot": "accessories", "price": 3, "description": "An accessory for the equipped area."},
-	"horse_caparison": {"label":"Horse caparison","slot":"caparison","price":8,"description":"Dyed draped horse cloth."},
+	"horse_caparison": {"label":"Caparison","slot":"caparison","price":8,"description":"Dyed draped horse cloth."},
 	"heraldic_caparison": {"label":"Heraldic caparison","slot":"caparison","price":12,"description":"Draped horse cloth bearing the rider's heraldry."},
-	"horse_armor": {"label":"Horse armor","slot":"armor","price":45,"description":"Protective horse barding."},
+	"horse_armor": {"label":"Barding","slot":"armor","price":45,"description":"Protective horse barding."},
 }
 # Collectibles and future consumables are stackable backpack materials,
 # separate from unique equipment. They currently have no active use effect.
@@ -392,10 +393,66 @@ var accessories: Array[String] = []
 var backpack: Array[String] = []
 var gold: int = 0
 var appearance := {}
+var item_colors:Dictionary={}
 const Loadouts=preload("res://quick_loadouts.gd")
 var loadouts:Dictionary={}
 
 # Explicit administrative loadout helper. Sprite Studio is isolated. Inventory IDs are unique.
+# Store explicit dyes on physical IDs, while current appearance remains
+# the established actor-rendering contract. Old saves resolve the existing
+# appearance until an item first moves or receives its own dye.
+func item_color(id:String)->Variant:
+	var base:=catalog_id(id)
+	var field:=Dyes.field(base)
+	if field.is_empty():return null
+	if id in body.values() or id in horse_gear.values():return Dyes.current(base,appearance)
+	return item_colors.get(id,Dyes.current(base,appearance))
+
+func capture_worn_dyes()->void:
+	for id:String in body.values()+horse_gear.values():
+		var base:=catalog_id(id)
+		if not Dyes.field(base).is_empty():item_colors[id]=Dyes.current(base,appearance)
+
+func remember_item_dye(id:String)->void:
+	var base:=catalog_id(id)
+	if not Dyes.field(base).is_empty() and not item_colors.has(id):item_colors[id]=Dyes.current(base,appearance)
+
+func sync_worn_dyes()->void:
+	for id:String in body.values()+horse_gear.values():
+		var base:=catalog_id(id)
+		var field:=Dyes.field(base)
+		if field.is_empty() or not item_colors.has(id):continue
+		var value:Variant=item_colors[id]
+		if appearance.has(field) or value!=Dyes.default_value(base):appearance[field]=value
+
+func set_item_dye(id:String,value:Variant,notify:=true)->bool:
+	var base:=catalog_id(id)
+	if not owns(id) or not Dyes.valid(base,value):return false
+	item_colors[id]=value
+	if id in body.values() or id in horse_gear.values():appearance[Dyes.field(base)]=value
+	if notify:changed.emit()
+	return true
+
+func rename_item_dye(from:String,to:String)->void:
+	if item_colors.has(from):
+		item_colors[to]=item_colors[from]
+		item_colors.erase(from)
+
+func swap_item_dyes(a:String,b:String)->void:
+	if Dyes.field(catalog_id(a)).is_empty():return
+	remember_item_dye(a)
+	remember_item_dye(b)
+	var value:Variant=item_colors[a]
+	item_colors[a]=item_colors[b]
+	item_colors[b]=value
+
+func restore_item_dyes(raw:Variant)->void:
+	item_colors={}
+	if not raw is Dictionary:return
+	for id in raw:
+		if id is String and owns(id) and Dyes.valid(catalog_id(id),raw[id]):item_colors[id]=raw[id]
+	sync_worn_dyes()
+
 func equip_studio(look: Dictionary) -> bool:
 	var state:=_wear_state()
 	var next:Dictionary=state.body
@@ -468,6 +525,7 @@ func equip_studio(look: Dictionary) -> bool:
 	appearance.hood_color=look.get("hood_color",appearance.get("hood_color",DEFAULT_HOOD_COLOR))
 	appearance.cape_color=look.get("cape_color",appearance.get("cape_color",DEFAULT_CAPE_COLOR))
 	appearance.cloak_color=look.get("cloak_color",appearance.get("cloak_color",DEFAULT_CLOAK_COLOR))
+	capture_worn_dyes()
 	return true
 
 # Empty hands and single items are valid. A full two-hand loadout
@@ -863,10 +921,12 @@ func _new_copy_id(id:String)->String:
 	while gear_reserves.has(COPY_PREFIX+id+":"+str(n)):n+=1
 	return COPY_PREFIX+id+":"+str(n)
 
-func add_gear_copy(id:String,amount:=1,value:=1.,wick:=true,censer_charge:Dictionary={})->bool:
+func add_gear_copy(id:String,amount:=1,value:=1.,wick:=true,censer_charge:Dictionary={},dye:Variant=null)->bool:
 	if not ITEMS.has(id) or id=="torch" or amount<=0 or gear_reserves.size()+amount-int(not owns(id))>MAX_GEAR_COPIES:return false
 	if not owns(id):
 		_put("backpack",_first_free("backpack"),id)
+		if Dyes.valid(id,dye):item_colors[id]=dye
+		else:remember_item_dye(id)
 		set_condition(id,value,false)
 		if id=="lantern":lantern_enabled=wick
 		if id=="censer":
@@ -881,6 +941,8 @@ func add_gear_copy(id:String,amount:=1,value:=1.,wick:=true,censer_charge:Dictio
 			var charge:=valid_censer_charge(censer_charge)
 			if not charge.is_empty():censer_charges[copy]=charge
 		_put("backpack",_first_free("backpack"),copy)
+		if Dyes.valid(id,dye):item_colors[copy]=dye
+		else:remember_item_dye(copy)
 	return true
 
 func _promote_spare(id:String)->void:
@@ -890,6 +952,7 @@ func _promote_spare(id:String)->void:
 		if not gear_reserves.has(copy) or catalog_id(copy)!=id:continue
 		var data:Dictionary=gear_reserves[copy]
 		backpack[i]=id
+		rename_item_dye(copy,id)
 		gear_reserves.erase(copy)
 		set_condition(id,float(data.condition),false)
 		if id=="lantern":lantern_enabled=bool(data.lantern_enabled)
@@ -1055,23 +1118,22 @@ func item_tooltip(item_id: String) -> String:
 	var base:=catalog_id(item_id)
 	var slot_label := "Hand / Equipped accessories" if base=="lantern" else ("Either hand" if base in HANDS else ("Head" if _wear_slot(base) in HEAD_LAYERS else ("Body" if _wear_slot(base) in BODY_LAYERS else String(item.slot).replace("_", " ").capitalize())))
 	if base in HORSE_ITEMS:slot_label="Horse"
-	var lines := PackedStringArray([item.label, "Slot  %s" % slot_label])
+	var lines := PackedStringArray([item.label])
+	if slot_label!="Either hand":lines.append("Slot  %s" % slot_label)
 	if item.has("protection"):
-		lines.append("Protection  −%d%% of base damage" % roundi(item.protection * 100))
-	if CONDITION_KIND.has(base):
+		lines.append("Protection  %d%%" % roundi(item.protection * 100))
+	if CONDITION_KIND.has(base) and base not in SHARP_ITEMS:
 		var durability:=float(item.get("durability_scale",1.))
 		var capacity:=" (%d%% capacity)"%roundi(durability*100.) if durability>1. else ""
 		lines.append("%s  %d%%%s" % [CONDITION_KIND[base],roundi(condition_of(item_id)*100.),capacity])
 		if item_id=="torch": lines.append("Torches available  %d" % torch_count())
 		if base=="lantern": lines.append("Wick  %s" % ("Lit" if copy_lit(item_id) else "Unlit"))
-		if base in SHARP_ITEMS: lines.append("Weapon damage  %d%%" % roundi((.5+.5*condition_of(item_id))*100.))
 	if base in CLOAKS:lines.append("Shift + RMB  Dye")
 	if base=="censer":
 		var fuel:=censer_fuel(item_id)
 		lines.append("Loaded  %s" % (item_label(fuel) if not fuel.is_empty() else "Empty"))
 		lines.append("Burning  %s" % ("On" if censer_lit(item_id) else "Off"))
 		if not fuel.is_empty():lines.append("Fuel  %d%%" % roundi(censer_remaining(item_id)*100.))
-	lines.append("Price  %d gold   ·   Resale  %d gold" % [item.price, floori(item.price * .5)])
 	return "\n".join(lines)
 
 func shop_items() -> Array[Dictionary]:
@@ -1105,6 +1167,8 @@ func acquisition_owns(id:String)->bool:
 	return owns(id) or (is_cowl(id) and owns(_other_cowl(id))) or (is_cloak(id) and owns(_other_cloak(id)))
 
 func toggle_cowl(id:String,notify:=true)->bool:
+	capture_worn_dyes()
+	if is_cowl(id) and owns(id):remember_item_dye(id)
 	# A reserve is a physical backpack item, so toggle only that cell.
 	if gear_reserves.has(id) and is_cowl(id):
 		var slot:=backpack.find(id)
@@ -1115,8 +1179,10 @@ func toggle_cowl(id:String,notify:=true)->bool:
 		if owns(alternate_copy):
 			var alias:=_new_copy_id(alternate_copy)
 			gear_reserves[alias]=data
+			rename_item_dye(id,alias)
 			backpack[slot]=alias
 		else:
+			rename_item_dye(id,alternate_copy)
 			backpack[slot]=alternate_copy
 			set_condition(alternate_copy,float(data.condition),false)
 		if notify:changed.emit()
@@ -1133,7 +1199,10 @@ func toggle_cowl(id:String,notify:=true)->bool:
 	# old unique-ID catalogue cannot represent two of the same state, swap
 	# their state IDs in place rather than duplicate or destroy either.
 	if other_location!="":
+		remember_item_dye(alternate)
+		swap_item_dyes(id,alternate)
 		_put(other_location,other_index,id)
+	else:rename_item_dye(id,alternate)
 	# Preserve any condition data carried by either physical legacy ID.
 	var had_id:=condition.has(id)
 	var had_other:=condition.has(alternate)
@@ -1145,6 +1214,7 @@ func toggle_cowl(id:String,notify:=true)->bool:
 	else: condition.erase(id)
 	# The old state may still have physical spares; promote one in place.
 	_promote_spare(id)
+	sync_worn_dyes()
 	if notify: changed.emit()
 	return true
 
@@ -1156,6 +1226,8 @@ static func _other_cloak(id:String)->String:
 
 func toggle_cloak(id:String,notify:=true)->bool:
 	if not is_cloak(id):return false
+	capture_worn_dyes()
+	if owns(id):remember_item_dye(id)
 	if gear_reserves.has(id):
 		var slot:=backpack.find(id)
 		if slot<0:return false
@@ -1165,8 +1237,10 @@ func toggle_cloak(id:String,notify:=true)->bool:
 		if owns(alternate):
 			var alias:=_new_copy_id(alternate)
 			gear_reserves[alias]=data
+			rename_item_dye(id,alias)
 			backpack[slot]=alias
 		else:
+			rename_item_dye(id,alternate)
 			backpack[slot]=alternate
 		_promote_spare(catalog_id(id))
 	else:
@@ -1176,32 +1250,36 @@ func toggle_cloak(id:String,notify:=true)->bool:
 		var other_location:=location(alternate)
 		var index:=_slot_index(id,source)
 		if other_location.is_empty():
+			rename_item_dye(id,alternate)
 			_put(source,index,alternate)
 		elif source=="backpack":
 			# The other physical cloak keeps its original state and slot.
 			# A newly matching backpack copy receives its own reserve ID.
 			var alias:=_new_copy_id(alternate)
 			gear_reserves[alias]={"condition":1.,"lantern_enabled":true}
+			rename_item_dye(id,alias)
 			_put(source,index,alias)
 		else:
 			# Worn state IDs are canonical. Move the other, already-stowed
 			# cloak to a reserve without changing its hood position.
 			var alias:=_new_copy_id(alternate)
 			gear_reserves[alias]={"condition":1.,"lantern_enabled":true}
+			remember_item_dye(alternate)
+			rename_item_dye(alternate,alias)
+			rename_item_dye(id,alternate)
 			_put(other_location,_slot_index(alternate,other_location),alias)
 			_put(source,index,alternate)
 		_promote_spare(id)
 	# If the raised hood is now worn, remove the incompatible mitre and
 	# keep all other worn head layers physically present under the cloth.
 	normalize_wear_layers()
+	sync_worn_dyes()
 	if notify:changed.emit()
 	return true
 
 func set_cloak_color(dye:Color,notify:=true)->bool:
-	if not acquisition_owns("cloak_down"):return false
-	appearance.cloak_color=dye
-	if notify:changed.emit()
-	return true
+	var id:String=body.cape if body.cape in CLOAKS else "cloak_down" if owns("cloak_down") else "cloak_up"
+	return set_item_dye(id,dye,notify)
 
 func location(item_id: String) -> String:
 	if item_id.is_empty():
@@ -1259,6 +1337,7 @@ func add_to_backpack(item_id: String, amount := 1) -> void:
 		torch_reserve=mini(MAX_STACK-1,torch_reserve+amount-1)
 	elif owns(item_id): return
 	_put("backpack",_first_free("backpack"),item_id)
+	remember_item_dye(item_id)
 
 # Ground transfer owns the same physical cell and all its represented units.
 # Provisions live on the run and are cleared by its transaction, not here.
@@ -1267,6 +1346,7 @@ func take_for_ground(id:String,area:String,index:int=-1)->Dictionary:
 		if area!="backpack" or item_at(area,index)!=id:return {}
 		var copy:Dictionary=gear_reserves[id]
 		var result:Dictionary={"id":catalog_id(id),"count":1,"condition":copy.condition}
+		if not Dyes.field(catalog_id(id)).is_empty():result.dye=item_color(id);item_colors.erase(id)
 		if result.id=="lantern":result.lantern_enabled=copy.lantern_enabled
 		if result.id=="censer":
 			result.censer_charge=censer_charges.get(id,{}).duplicate()
@@ -1276,6 +1356,7 @@ func take_for_ground(id:String,area:String,index:int=-1)->Dictionary:
 		return result
 	if id.is_empty() or id in PROVISIONS or (not ITEMS.has(id) and not MATERIALS.has(id)) or item_at(area,index)!=id: return {}
 	var item:Dictionary={"count":1,"condition":condition_of(id)}
+	if not Dyes.field(id).is_empty():item.dye=item_color(id);item_colors.erase(id)
 	if MATERIALS.has(id):
 		item.count=material_count(id)
 		if item.count<=0:return {}
@@ -1422,6 +1503,8 @@ func can_move_to(item_id:String,destination:String,index:int=-1)->bool:
 func move_to(item_id:String,destination:String,index:int=-1)->bool:
 	var draft:=_copy_move_plan(item_id,destination,index)
 	if draft.is_empty(): return false
+	capture_worn_dyes()
+	remember_item_dye(item_id)
 	if draft.has("copy_swap"):
 		var alias:String=draft.copy_swap
 		var base:=catalog_id(alias)
@@ -1430,11 +1513,13 @@ func move_to(item_id:String,destination:String,index:int=-1)->bool:
 		set_condition(base,float(replacement.condition),false)
 		if base=="lantern":lantern_enabled=bool(replacement.lantern_enabled)
 		if base=="censer":_swap_censer_charges(base,alias)
+		swap_item_dyes(base,alias)
 	body.assign(draft.body)
 	horse_gear.assign(draft.horse_gear)
 	backpack.assign(draft.backpack)
 	accessories.assign(draft.accessories)
 	torch_reserve=draft.torch_reserve
+	sync_worn_dyes()
 	changed.emit()
 	return true
 

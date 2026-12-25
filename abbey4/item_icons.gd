@@ -31,6 +31,7 @@ var icons: Dictionary = {}
 
 var crest := ""
 var cloth := Color("68735b")
+var padding_color:=Color("b8a37e")
 var surcoat_color:=cloth
 var habit_color:="brown"
 var hood_color:=Color("625040")
@@ -38,6 +39,7 @@ const HorseGearArt=preload("res://horse_gear_art.gd")
 const CapeArt=preload("res://cape_art.gd")
 const CloakArt=preload("res://cloak_art.gd")
 const SurcoatArt=preload("res://surcoat_art.gd")
+const Dyes=preload("res://item_dyes.gd")
 var cape_color:=CapeArt.DEFAULT_DYE
 var cloak_color:=Color("625040")
 var horse_caparison_color:=HorseGearArt.DEFAULT_DYE
@@ -49,6 +51,7 @@ func configure(style: Dictionary) -> void:
 	var next_crest := str(style.get("crest",""))
 	if Heraldry.resolve(next_crest)!=next_crest: next_crest=""
 	var next_cloth: Color = style.get("cloth",Color("68735b"))
+	var next_padding:Color=style.get("padding",Color("b8a37e"))
 	var next_surcoat:Color=style.get("surcoat_color",next_cloth)
 	var next_habit:=Garments.habit_color("habit",style.get("habit_color","brown"))
 	var next_hood: Color=style.get("hood_color",Color("625040"))
@@ -59,10 +62,11 @@ func configure(style: Dictionary) -> void:
 	if not next_crest.is_empty():
 		var record:=Heraldry.design(next_crest)
 		next_key = hash([record.inventory_shield.get_data(),record.inventory_cape.get_data(),record.cape_field.get_data(),record.inventory_surcoat_charge.get_data(),record.simple_surcoat_dye])
-	if next_crest!=crest or next_cloth!=cloth or next_surcoat!=surcoat_color or next_hood!=hood_color or next_cape!=cape_color or next_cloak!=cloak_color or next_horse!=horse_caparison_color or next_habit!=habit_color or next_key!=design_key or not configured:
+	if next_crest!=crest or next_cloth!=cloth or next_padding!=padding_color or next_surcoat!=surcoat_color or next_hood!=hood_color or next_cape!=cape_color or next_cloak!=cloak_color or next_horse!=horse_caparison_color or next_habit!=habit_color or next_key!=design_key or not configured:
 		dynamic_icons.clear()
 	crest=next_crest
 	cloth=next_cloth
+	padding_color=next_padding
 	surcoat_color=next_surcoat
 	hood_color=next_hood
 	cape_color=next_cape
@@ -72,8 +76,47 @@ func configure(style: Dictionary) -> void:
 	design_key=next_key
 	configured=true
 
+# Equip/spawner variants use their own physical dye without mutating the
+# shared catalogue style. Preserve the native garment silhouettes and trim.
+func icon_variant(item:String,value:Variant,lantern_lit:=true)->Texture2D:
+	if not Dyes.valid(item,value):return icon(item,lantern_lit)
+	if item in ["tunic","gambeson"]:
+		if value==Dyes.default_value(item):return _atlas_icon(item)
+	else:
+		var active={"fine_tunic":cloth,"hood_up":hood_color,"hood_down":hood_color,"cloak_down":cloak_color,"cloak_up":cloak_color,"cape":cape_color,"horse_caparison":horse_caparison_color,"habit":habit_color,"plain_surcoat":surcoat_color}
+		if active.get(item)==value:return icon(item,lantern_lit)
+	var key:="dye:"+item+":"+str(value)
+	if dynamic_icons.has(key):return dynamic_icons[key]
+	var result:Texture2D
+	match item:
+		"tunic","gambeson":
+			var source:AtlasTexture=_atlas_icon(item)
+			var art:Image=source.atlas.get_image().get_region(Rect2i(source.region))
+			var fabric:Array=["0d160f","202d1f","394d32","667b4c","95a373","c3ca99"] if item=="tunic" else ["19160d","3e3421","6a5434","988053","c0a36e","e8c995"]
+			var reference:=Color("68735b") if item=="tunic" else Color("b8a37e")
+			var tones:Array=fabric
+			for y in art.get_height():
+				for x in art.get_width():
+					var pixel:=art.get_pixel(x,y)
+					if pixel.a<=0. or not pixel.to_html(false) in tones:continue
+					var col:Color=value*clampf(pixel.get_luminance()/reference.get_luminance(),.12,1.5)
+					col.a=pixel.a
+					art.set_pixel(x,y,col)
+			result=ImageTexture.create_from_image(art)
+		"fine_tunic":result=ImageTexture.create_from_image(preload("res://fine_cloth_art.gd").icon_image(value))
+		"hood_up","hood_down":result=ImageTexture.create_from_image(Garments.hood_icon(value,false))
+		"cloak_up","cloak_down":result=ImageTexture.create_from_image(CloakArt.icon_image(value,item=="cloak_up"))
+		"cape":result=ImageTexture.create_from_image(CapeArt.icon_image(value,""))
+		"horse_caparison":result=ImageTexture.create_from_image(HorseGearArt.icon_image(item,value,crest))
+		"habit":result=ImageTexture.create_from_image(Garments.icon_image("habit_"+str(value)))
+		"plain_surcoat":result=_heraldic_icon(item,value)
+		_:return icon(item,lantern_lit)
+	dynamic_icons[key]=result
+	return result
+
 func icon(item: String,lantern_lit:=true) -> Texture2D:
 	if item.is_empty(): return null
+	if configured and item in ["tunic","gambeson"]:return icon_variant(item,cloth if item=="tunic" else padding_color)
 	if item in HorseGearArt.ITEMS:
 		if not dynamic_icons.has(item):dynamic_icons[item]=ImageTexture.create_from_image(HorseGearArt.icon_image(item,horse_caparison_color,crest))
 		return dynamic_icons[item]
@@ -152,7 +195,7 @@ func _unlit_lantern_icon()->ImageTexture:
 			image.set_pixel(x,y,Color("36332b") if (x+y)%5!=0 else Color("4a4435"))
 	return ImageTexture.create_from_image(image)
 
-func _heraldic_icon(item: String) -> ImageTexture:
+func _heraldic_icon(item: String,dye:Variant=null) -> ImageTexture:
 	var texture: AtlasTexture = _atlas_icon(item)
 	var original := texture.atlas.get_image().get_region(Rect2i(texture.region))
 	var result := original.duplicate() as Image
@@ -174,7 +217,7 @@ func _heraldic_icon(item: String) -> ImageTexture:
 			var shade := 1.
 			if coat:
 				# Keep garment folds at native resolution, recolor only cloth.
-				pigment=design.get("dye",surcoat_color)
+				pigment=design.get("dye",surcoat_color if dye==null else dye)
 				if item==SurcoatArt.SIMPLE:pigment=design.get("simple_surcoat_dye",pigment)
 				elif item==SurcoatArt.DETAILED and not design.is_empty():
 					var u:float=(float(x-left)+.5)/maxf(1.,right-left+1.)

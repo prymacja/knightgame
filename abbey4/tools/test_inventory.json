@@ -375,6 +375,11 @@
       "timeout_seconds": 300
     },
     {
+      "script": "spawner_dye_test.gd", "gpu_only": false,
+      "reason": "Actual Item Spawner palette and Add, native dye variants, separate copy identity, hood changes and dungeon drop recovery.",
+      "args": ["--preview"], "expected": ["Spawner dye audit: 104 checks, failures 0"], "timeout_seconds": 300
+    },
+    {
       "script": "spawner_copies_test.gd",
       "gpu_only": false,
       "reason": "Actual spawner gold, exact name hover, physical reserve gear copies, swap condition and save migration.",

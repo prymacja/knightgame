@@ -158,7 +158,7 @@ static func plan(gear,index:int)->Dictionary:
 		condition.erase(cowl_to)
 		if condition.has(cowl_from): condition[cowl_to]=condition[cowl_from]
 		condition.erase(cowl_from)
-	return {"body":target.body,"horse_gear":horse,"accessories":target.accessories,"backpack":bag,"condition":condition,"cowl_from":cowl_from,"cloak_from":cloak_from}
+	return {"body":target.body,"horse_gear":horse,"accessories":target.accessories,"backpack":bag,"condition":condition,"cowl_from":cowl_from,"cowl_to":cowl_to,"cloak_from":cloak_from,"cloak_to":cloak_to}
 
 static func apply(gear,index:int,notify:=true)->bool:
 	var draft:=plan(gear,index)
@@ -167,6 +167,10 @@ static func apply(gear,index:int,notify:=true)->bool:
 	# or unrelated item condition. UI/rig listeners see the final set only.
 	var different:bool=gear.body!=draft.body or gear.horse_gear!=draft.horse_gear or gear.accessories!=draft.accessories or gear.backpack!=draft.backpack or gear.condition!=draft.condition
 	if different:
+		gear.capture_worn_dyes()
+		for id:String in draft.body.values()+draft.horse_gear.values():gear.remember_item_dye(id)
+		if not draft.cowl_from.is_empty():gear.rename_item_dye(draft.cowl_from,draft.cowl_to)
+		if not draft.cloak_from.is_empty():gear.rename_item_dye(draft.cloak_from,draft.cloak_to)
 		gear.body.assign(draft.body)
 		gear.horse_gear.assign(draft.horse_gear)
 		gear.accessories.assign(draft.accessories)
@@ -176,5 +180,6 @@ static func apply(gear,index:int,notify:=true)->bool:
 		if gear.condition!=draft.condition: gear.condition.assign(draft.condition)
 		if not draft.cowl_from.is_empty():gear._promote_spare(draft.cowl_from)
 		if not draft.cloak_from.is_empty():gear._promote_spare(draft.cloak_from)
+		gear.sync_worn_dyes()
 		if notify: gear.changed.emit()
 	return true
