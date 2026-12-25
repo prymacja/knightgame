@@ -713,12 +713,18 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	if (bones) light += vec3(.0,.115,.087)*bounce*bone_opacity;
 	light += (1.-outdoor_daylight)*sight*(1.-smoothstep(16.,104.,d))*(flash*vec3(.7,.57,.34)+parry*vec3(.47,.81,1.1));
 	light += vec3(2.4,.36,.11)*eruption_time*3.*(1.-smoothstep(14.,72.,length(world-eruption)))*sight;
-	vec3 gloss = shine(n,local_wall_cover ? lamp_ray.xz : -delta,mat.g,ior)*beam*vec3(1.08,.72,.39)
-	           + shine(n,-coal,mat.g,ior)*flame*firelight;
-	if (wall_face) {
-		// A broad wet lobe with the same Fresnel response as rock.
-		gloss=shine(n,vec2(facing.x==0. ? lamp_ray.x : lamp_ray.z,lamp_ray.y)*.86,mat.g,ior)*beam*vec3(1.08,.72,.39)
-			+shine(n,wall_fire.xy*.86,mat.g,ior)*flame*firelight;
+	// A zero-energy lamp cannot contribute any specular lobe. Avoid the
+	// normalizations, Fresnel and exponentials for absent or fully blocked
+	// sources. Active contributions retain the exact original incidence,
+	// multiplication and addition order (including broad wet wall lobes).
+	vec3 gloss = vec3(0.);
+	if (beam!=0.) {
+		vec2 incident=wall_face ? vec2(facing.x==0. ? lamp_ray.x : lamp_ray.z,lamp_ray.y)*.86 : (local_wall_cover ? lamp_ray.xz : -delta);
+		gloss=shine(n,incident,mat.g,ior)*beam*vec3(1.08,.72,.39);
+	}
+	if (flame!=0.) {
+		vec2 incident=wall_face ? wall_fire.xy*.86 : -coal;
+		gloss+=shine(n,incident,mat.g,ior)*flame*firelight;
 	}
 	gloss *= mix(vec3(1.),vec3(1.,.72,.33),mat.b)*mat.r*specular_strength;
 	if (bones) gloss*=bone_opacity;
@@ -798,7 +804,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		vec3 tint=daylight_source ? vec3(1.) : mix(vec3(1.34,.73,.32),firelight,clamp((lamp.z-82.)/170.,0.,1.));
 		fixture_light+=strength*tint;
 		light+=strength*tint;
-		gloss+=shine(n,wall_face ? vec2(facing.x==0. ? ray.x : ray.z,ray.y) : offset,mat.g,ior)*strength*tint*mat.r*specular_strength;
+		if (strength!=0.) gloss+=shine(n,wall_face ? vec2(facing.x==0. ? ray.x : ray.z,ray.y) : offset,mat.g,ior)*strength*tint*mat.r*specular_strength;
 	}
 	// Additional full-strength torches share the player falloff, wick
 	// rhythm, occlusion and material response without any fixture sprite.
@@ -827,7 +833,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		extra_exposure=max(extra_exposure,power);
 		light+=power*tint+vec3(.026,.076,.085)*smoothstep(0.,.3,power);
 		vec2 incident=wall_face ? vec2(facing.x==0. ? ray.x : ray.z,ray.y)*.86 : ray.xz;
-		gloss+=shine(n,incident,mat.g,ior)*power*vec3(1.08,.72,.39)*mat.r*specular_strength;
+		if (power!=0.) gloss+=shine(n,incident,mat.g,ior)*power*vec3(1.08,.72,.39)*mat.r*specular_strength;
 	}
 	if (cutaway>0.) gloss*=smoothstep(0.,.1,sight);
 

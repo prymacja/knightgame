@@ -77,3 +77,21 @@ The optional full-open tile proof uses the actual stage bounds, wall and void fo
 | Forest | 97 | 14.639 / 2.583 | 14.982 / 3.075 |
 
 These are paired CPU mesh-build timings from the cloud software Compatibility environment, not claimed desktop frame rates. Actual `incense_clip_performance_test.gd` passed 8 headless checks and 12 graphical checks, including visible smoke vs clear and byte-identical actual before/after. Existing incense field 19/19, runtime 24/24 and wall/pause 15/15 headless pass. No shader, simulation, persistence, opacity, lighting or art change.
+
+## December 25 follow-up — zero-energy specular lobes
+
+The active lantern shader skips the expensive normalizations, Fresnel terms and exponentiation in `shine` only when the corresponding beam, flame, fixture strength or extra-lamp power is exactly zero. Nonzero sources preserve the original incidence vectors and multiplication/addition order. No source-list approximation, occluder, reflection, self-light, material, wet ripple, dither or compositing change; the larger specialization/tiled-light redesign remains separate and unapproved.
+
+A six-scene fresh-process frozen raw comparison repeated 18/18 exact images. An independent seven-scene, same-process old/new/new/old material swap preserves all actual stage uniforms and compares all three native buffers on every swap. It deliberately covers mixed roof/day and night with actor shadows, blood, actual Water Flask and Fire Flash, darkness, wall-fixture-only light, forest sun and night carried lamp, and flat arena. All 39 distinct before/after 1280×720 RGBA buffer pairs are exact: 35,942,400 pixels / 143,769,600 channels, zero differences without tolerances. The old/new alternation captures a pair on each side of the ordering, with 24 fenced frame/readback samples each.
+
+| Actual frozen scene (software Compatibility host) | Old/new median ms | Old/new p95 ms |
+|---|---:|---:|
+| Roof, actors, blood, water, fire | 84.390 / 62.732 | 122.717 / 83.526 |
+| Night, actors, blood, water, fire | 51.751 / 52.537 | 71.548 / 60.725 |
+| Dark dungeon | 35.651 / 33.067 | 41.824 / 54.266 |
+| Only wall fixture | 37.725 / 35.740 | 51.389 / 42.366 |
+| Forest daylight | 37.804 / 32.799 | 72.760 / 50.894 |
+| Forest night and lamp | 64.764 / 52.172 | 106.088 / 75.487 |
+| Flat arena | 34.027 / 35.081 | 45.999 / 40.771 |
+
+The main observed improvements are in the complex roof and outdoor night scenes; the night mixture and flat arena medians are effectively unchanged or modestly slower, and the dark scene tail is noisy. Do not equate cloud software full-frame timing to the user's hardware FPS. Fresh-process nearby fire median/p95 65.021/108.975→59.419/92.092 ms. Exact paired images were the acceptance gate. The manual `tools/lighting_zero_lobes_audit.gd` requires an explicitly supplied original shader (e.g. `git show adcb2e8:abbey4/lantern.gdshader > /tmp/lantern-before.gdshader`, then `godot --path abbey4 --rendering-method gl_compatibility --script res://tools/lighting_zero_lobes_audit.gd -- --baseline=/tmp/lantern-before.gdshader`). It is separate from the automatic suite; existing headless roof and shadow binding checks pass 675/675 and 33/33.

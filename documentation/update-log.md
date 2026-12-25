@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T21:05:00+01:00 — Skip mathematically zero-energy specular lobes
+
+Avoid `shine()` normalization, Fresnel and exponential calculations only when the exact respective beam/flame/fixture/extra source weight is zero. Keep all nonzero equations and compositing unchanged. Six-scenario fresh-process and seven-scenario old/new/new/old actual comparisons match 39/39 complete native 1280×720 RGBA lit/pigment/material images, 35,942,400 pixels, zero channel differences. Complex roof and outdoor night medians 84.39→62.73 and 64.76→52.17 ms; some simpler cases are effectively unchanged, with alternating tail measurements reported in the performance guide. Actual manual audit 7/7, frozen 18/18, roof headless 675/675 and shadow binding 33/33. No light-caster list specialization, art or shader architecture change.
+
+Affected: abbey4/lantern.gdshader, abbey4/tools/lighting_zero_lobes_audit.gd and UID, documentation/{lighting,performance-gauntlet,update-log}.md.
+
 ## 2026-12-25T21:02:00+01:00 — Exact native incense clip proof
 
 Use actual stage/region containment and nonintersection with walls/voids to prove fully open smoke tiles once, bypassing 144 native-centre probes only when all are known walkable. Ambiguous tiles still use the original exact clipping oracle, preserving thin walls, mesh, persistence and visual output. Four loaded-stage old/new cold mesh medians 28.904→3.777, 27.039→5.352, 30.032→4.593 and 14.639→2.583 ms; all 14,274 tile results exact, mesh/persistence identical, all 12 actual lit/pigment/material buffers byte identical. New regression 8/8 headless, 12/12 graphics; existing incense field 19/19, runtime 24/24 and wall/pause 15/15 headless. No shader, lighting or smoke appearance changes.
