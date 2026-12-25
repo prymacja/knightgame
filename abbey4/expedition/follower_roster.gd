@@ -87,7 +87,7 @@ static func make_offers(seed_value:int,town:=true,persistent_crests:=false)->Arr
 	for i in roles.size():
 		var role:String=roles[i]
 		var body:String=shape._body(role)
-		var look:Dictionary=shape._look_for(role)
+		var look:Dictionary=shape._look_for(role,"",town)
 		var female:=female_name_role(role,look)
 		var pool:=name_pool(female)
 		var choices:=pool.filter(func(n):return not names.has(n))

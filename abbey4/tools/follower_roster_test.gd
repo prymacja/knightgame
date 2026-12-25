@@ -54,6 +54,8 @@ func run()->void:
 	var names_ok:=true
 	var sampled_male:Dictionary={}
 	var sampled_female:Dictionary={}
+	var town_burghers:=0
+	var village_looks_ok:=true
 	var elder_sexes:Dictionary={}
 	var male_pool:Array=Roster.name_pool(false)
 	var female_pool:Array=Roster.name_pool(true)
@@ -92,13 +94,17 @@ func run()->void:
 			elif offer.role=="woman":
 				names_ok=names_ok and shown==offer.name
 				colors[offer.look.cloth]=true
+				if offer.look.get("wardrobe_set","")=="burgher_woman":town_burghers+=1
 			elif offer.role=="nun":
 				names_ok=names_ok and shown=="Sister "+offer.name
-				samples=samples and offer.look.apron and offer.look.veil and offer.look.hood=="hood_up"
+				samples=samples and offer.look.apron and offer.look.veil and (offer.look.hood=="" if offer.look.cape=="cloak_down" else offer.look.hood=="hood_up")
 			elif offer.role=="monk":names_ok=names_ok and shown=="Brother "+offer.name
 			elif offer.role=="priest":names_ok=names_ok and shown=="Father "+offer.name
 		names_ok=names_ok and session_titles.size()==3
 		samples=samples and offers.size()==8 and unique.size()==8 and roles.size()==6 and roles.knight==3 and fees[0]<fees[1] and fees[1]<fees[2]
+		for offer:Dictionary in Roster.make_offers(seed_value,false):
+			village_looks_ok=village_looks_ok and offer.role not in ["knight","bishop"] and (offer.role!="woman" or offer.look.wardrobe_set=="peasant_woman")
+	check(town_burghers>=70 and town_burghers<=95 and village_looks_ok,"Hiring uses the same weighted urban/village wardrobes without offering resident bishops or visitor knights")
 	var prior_offer:=Roster.make_offers(17)[0]
 	prior_offer.erase("cognomen")
 	check(Roster.validate(prior_offer) and Roster.label(prior_offer)=="Sir "+prior_offer.name,"Legacy follower without title retains valid name and prefix")

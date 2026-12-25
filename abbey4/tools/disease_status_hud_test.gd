@@ -238,7 +238,7 @@ func run()->void:
 	town.set_process(false)
 	var population:Pop=town.inhabitants
 	var lepers:Array=population.actors.filter(func(actor):return actor.role=="leper")
-	check(lepers.size()==Pop.LEPER_COUNT and population.actors.size()==23 and not town.diseased and not demo.run.get("diseased",false),"Fresh Town contains one standalone non-recruitable leper, maintains population, and starts healthy")
+	check(lepers.size()==Pop.LEPER_COUNT and population.actors.size()==30 and not town.diseased and not demo.run.get("diseased",false),"Fresh Town contains one standalone non-recruitable leper, maintains population, and starts healthy")
 	if lepers.is_empty():quit(1);return
 	check(not lepers[0].pose.is_empty() and not lepers[0].has("offer_id") and not demo.hire_offers.any(func(a):return a.role=="leper"),"Leper renders native animation and is not in the recruitment pool")
 	var actor:Dictionary=lepers[0]

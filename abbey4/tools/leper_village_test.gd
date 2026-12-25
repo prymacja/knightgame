@@ -145,7 +145,7 @@ func run()->void:
 	demo._start_run()
 	await frame()
 	demo.set_process(false)
-	check(demo.stage.inhabitants.actors.size()==23 and demo.stage.inhabitants.actors.filter(func(a):return a.role=="leper").size()==1 and not demo.hire_offers.is_empty(),"Town keeps its original residents, rare leper and hiring offers")
+	check(demo.stage.inhabitants.actors.size()==30 and demo.stage.inhabitants.actors.filter(func(a):return a.role=="leper").size()==1 and not demo.hire_offers.is_empty(),"Town contains 30 residents, rare leper and hiring offers")
 	# Existing party membership is saved and displayed as usual, not
 	# conflated with the test-only population of local residents.
 	# Inspect the clean D population first, then bring an existing

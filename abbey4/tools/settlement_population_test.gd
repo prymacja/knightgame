@@ -1,6 +1,8 @@
 extends SceneTree
 
 const Pop=preload("res://settlement_population.gd")
+const Sets=preload("res://settlement_wardrobes.gd")
+const Roster=preload("res://expedition/follower_roster.gd")
 const Gear=preload("res://equipment_data.gd")
 const Store=preload("res://expedition/run_store.gd")
 const Arms=preload("res://heraldry.gd")
@@ -26,39 +28,187 @@ func capture(path:String)->void:
 	root.get_texture().get_image().save_png(file)
 	print("Actual settlement screenshot: ",file)
 
+func male_head(look:Dictionary,rich:=false)->String:
+	if not str(look.head).is_empty():return look.head
+	if rich:return "bare"
+	return "bare" if str(look.hood).is_empty() else look.hood
+
+func female_head(look:Dictionary,rich:=false)->String:
+	if not str(look.headwear).is_empty():return look.headwear
+	if not rich and look.hood=="hood_up":return "hood_up"
+	if look.veil:return "veil"
+	if not rich and look.hood=="hood_down":return "hood_down"
+	return "bare"
+
+func bump(counts:Dictionary,key:String)->void:counts[key]=counts.get(key,0)+1
+
+func distribution(counts:Dictionary,table:Array,n:int,label:String)->void:
+	for row:Array in table:
+		check(absf(float(counts.get(row[0],0))/n-float(row[1])/100.)<.035,label+" "+str(row[0]))
+
 func audit_looks()->void:
 	var pop:=Pop.new()
 	pop.rng.seed=17795
 	const N:=2400
-	var hats:Dictionary={"":0,"cap":0,"hood_up":0,"hood_down":0}
-	var women:Dictionary={"":0,"hood_up":0,"hood_down":0,"apron":0}
-	var habits:=0
-	var elder_female:=0
+	var rural_men:Dictionary={};var rural_women:Dictionary={}
+	var town_men:Dictionary={};var town_women:Dictionary={}
+	var rich_men:=0;var rich_women:=0;var fine_men:=0;var fine_women:=0
+	var apron:=0;var outer_men:=0;var outer_women:=0
+	var habits:=0;var elder_female:=0;var priest_caps:=0;var priest_black:=0;var priest_outer:=0
+	var monk_outer:=0;var nun_outer:=0;var monk_cloaks:=0
+	var bishop_hair:Dictionary={};var bishop_beard:Dictionary={}
 	var valid:=true
+	var colors:Array=Pop.NATURAL_DYES.map(func(c):return Color(c))
 	for i in N:
 		var man:=pop._look_for("man")
-		hats[man.hood]+=1
-		valid=valid and man.skin==0 and man.tunic and man.garment=="" and man.head=="" and man.chest=="" and man.right_arm=="" and man.left_arm=="" and man.cloth in Pop.NATURAL_DYES.map(func(c):return Color(c))
+		bump(rural_men,male_head(man))
+		valid=valid and man.skin==0 and man.tunic and man.garment=="" and man.chest=="" and man.right_arm=="" and man.left_arm=="" and man.cloth in colors and man.wardrobe_set=="peasant_man"
 		var woman:=pop._look_for("woman")
-		women[woman.hood]+=1
-		if woman.apron: women.apron+=1
-		valid=valid and woman.skin==0 and woman.garment=="medieval_dress" and (woman.hood=="hood_up") == woman.veil
-		if woman.hood=="hood_up": valid=valid and woman.hood_color==Pop.WHITE_COWL
+		bump(rural_women,female_head(woman))
+		if woman.apron:apron+=1
+		valid=valid and woman.skin==0 and woman.garment=="medieval_dress" and woman.wardrobe_set=="peasant_woman"
+		if woman.hood=="hood_up":valid=valid and woman.hood_color==Pop.WHITE_COWL and woman.veil
+		for look:Dictionary in [man,woman]:
+			var head:String=look.get("head",look.get("headwear",""))
+			if head in Sets.DECORATIVE_HATS:
+				valid=valid and look.hood in ["","hood_down"] and not look.get("veil",false)
+				if head!="straw_hat":valid=valid and look.decorative_hat_color in colors
+		var town_man:=pop._look_for("man","",true)
+		if town_man.wardrobe_set=="burgher_man":
+			rich_men+=1
+			bump(town_men,male_head(town_man,true))
+			if town_man.garment=="fine_tunic":fine_men+=1
+			if town_man.cape!="" or town_man.hood=="hood_down":outer_men+=1
+			valid=valid and town_man.hood!="hood_up" and town_man.tunic and town_man.chest==""
+		var town_woman:=pop._look_for("woman","",true)
+		if town_woman.wardrobe_set=="burgher_woman":
+			rich_women+=1
+			bump(town_women,female_head(town_woman,true))
+			if town_woman.garment=="fine_dress":fine_women+=1
+			if town_woman.cape!="" or town_woman.hood=="hood_down":outer_women+=1
+			valid=valid and town_woman.hood!="hood_up" and town_woman.headwear!="beekeeping_hat"
+		for look:Dictionary in [man,town_man]:
+			valid=valid and Gear.legal_headwear(look.head,look.hood,look.coif_layer)
+			if look.head in Sets.DECORATIVE_HATS:
+				valid=valid and look.hood in ["","hood_down"] and look.cape!="cloak_up"
+				if look.head!="straw_hat":valid=valid and look.decorative_hat_color in colors
+		for look:Dictionary in [woman,town_woman]:
+			if look.headwear in Sets.DECORATIVE_HATS:
+				valid=valid and look.hood in ["","hood_down"] and not look.veil and look.cape!="cloak_up"
+				if look.headwear!="straw_hat":valid=valid and look.decorative_hat_color in colors
+		var priest:=pop._look_for("priest")
+		if priest.head=="skullcap":
+			priest_caps+=1
+			if priest.decorative_hat_color==Sets.BLACK:priest_black+=1
+			valid=valid and priest.decorative_hat_color in [Sets.BLACK,Sets.WHITE_COWL]
+		if priest.cape!="" or priest.hood=="hood_down":priest_outer+=1
+		valid=valid and priest.garment=="cassock" and priest.head in ["","skullcap"] and priest.hood in ["","hood_down"] and Gear.legal_headwear(priest.head,priest.hood,priest.coif_layer)
+		if priest.cape=="cape":valid=valid and priest.cape_color==Sets.BLACK
+		elif priest.cape!="":valid=valid and priest.cloak_color==Sets.BLACK
 		var monk:=pop._look_for("monk")
-		if monk.hood=="hood_down": habits+=1
-		valid=valid and monk.skin==0 and Garments.habit(monk.garment) and monk.head=="" and monk.hood in ["hood_up","hood_down"] and monk.hood_color==Garments.shade(monk.garment,2)
+		var habit:=Garments.resolved_habit(monk.garment,monk.habit_color)
+		var habit_dye:=Garments.shade(habit,2)
+		if monk.hood=="hood_down":habits+=1
+		valid=valid and monk.skin==0 and monk.garment=="habit" and monk.habit_color in Sets.HABITS and monk.head=="" and (monk.hood=="" if monk.cape in ["cloak_up","cloak_down"] else monk.hood in ["hood_up","hood_down"]) and monk.hood_color==habit_dye
+		if monk.cape!="":
+			monk_outer+=1
+			if monk.cape in ["cloak_up","cloak_down"]:monk_cloaks+=1
+			valid=valid and (monk.cape_color if monk.cape=="cape" else monk.cloak_color)==habit_dye
 		var nun:=pop._look_for("nun")
-		valid=valid and nun.skin==0 and nun.apron and nun.hood=="hood_up" and nun.hood_color==Pop.WHITE_COWL and nun.veil and nun.veil_color==Garments.shade(nun.garment.trim_prefix("nun_"),2)
+		var nun_dye:=Garments.shade(nun.garment.trim_prefix("nun_"),2)
+		valid=valid and nun.skin==0 and nun.apron and (nun.hood=="" if nun.cape=="cloak_down" else nun.hood=="hood_up") and nun.hood_color==Pop.WHITE_COWL and nun.veil and nun.veil_color==nun_dye
+		if nun.cape!="":
+			nun_outer+=1
+			valid=valid and (nun.cape_color if nun.cape=="cape" else nun.cloak_color)==nun_dye
 		var elder:=pop._look_for("elder")
-		if Hair.STYLES.has(elder.hairstyle): elder_female+=1
-		else: valid=valid and Elder.MALE_HAIRSTYLES.has(elder.hairstyle)
-		valid=valid and elder.skin==0
-	check(valid,"All generated outfits maintain Pale skin and their exact role constraints")
-	for name in hats: check(absf(float(hats[name])/N-.25)<.035,"Male headwear distribution: "+name)
-	check(absf(float(women[""])/N-.5)<.035 and absf(float(women.hood_up)/N-.25)<.035 and absf(float(women.hood_down)/N-.25)<.035,"Female bare/hood-up/hood-down distribution")
-	check(absf(float(women.apron)/N-.5)<.035,"Female apron independent 50% distribution")
-	check(absf(float(habits)/N-.5)<.035 and absf(float(elder_female)/N-.5)<.035,"Monk cowls and elderly haircut families near 50/50")
-	print("Sampled outfit distributions (",N," per type): men ",hats," women ",women," monk down ",habits," elder female hairstyle ",elder_female)
+		if Hair.STYLES.has(elder.hairstyle):
+			elder_female+=1
+			valid=valid and elder.beard_length=="none"
+		else:valid=valid and Elder.MALE_HAIRSTYLES.has(elder.hairstyle)
+		valid=valid and elder.skin==0 and elder.staff=="cane"
+		var bishop:=pop._look_for("bishop","",true)
+		bishop_hair[bishop.hairstyle]=true;bishop_beard[bishop.beard_length]=true
+		valid=valid and bishop.skin==0 and bishop.head=="mitre" and bishop.garment=="bishop_vestments" and bishop.staff=="crozier" and Elder.MALE_HAIRSTYLES.has(bishop.hairstyle)
+	check(valid,"All weighted outfits keep role geometry, natural dyes, clerical layers and compatible hats")
+	distribution(rural_men,Sets.PEASANT_MAN_HEAD,N,"Village male head")
+	distribution(rural_women,Sets.PEASANT_WOMAN_HEAD,N,"Village female head")
+	distribution(town_men,Sets.BURGHER_MAN_HEAD,rich_men,"Town burgher male head")
+	distribution(town_women,Sets.BURGHER_WOMAN_HEAD,rich_women,"Town burgher female head")
+	check(absf(float(apron)/N-.5)<.035,"Village apron independent 50% distribution")
+	check(absf(float(rich_men)/N-.82)<.035 and absf(float(rich_women)/N-.82)<.035 and absf(float(fine_men)/rich_men-.82)<.035 and absf(float(fine_women)/rich_women-.82)<.035,"Town commoners mostly wealthy burghers and fine clothing")
+	check(absf(float(outer_men)/rich_men-.5)<.035 and absf(float(outer_women)/rich_women-.15)<.035,"Half burgher men and rarer women wear cape/cowl/cloak")
+	check(absf(float(priest_caps)/N-.62)<.035 and absf(float(priest_black)/priest_caps-.5)<.045 and absf(float(priest_outer)/N-.6)<.035,"Priests often wear black/white skullcaps or black mantle")
+	check(absf(float(habits)/(N-monk_cloaks)-.5)<.035 and absf(float(elder_female)/N-.5)<.035 and absf(float(monk_outer)/N-.14)<.035 and absf(float(nun_outer)/N-.14)<.035,"Traditional monastic head choices, rare matching outer cloth, both elderly hairstyles")
+	check(bishop_hair.size()==Elder.MALE_HAIRSTYLES.size() and bishop_beard.size()==4,"Bishop uses every male hairstyle and all four beard states")
+	var knight_rolls:Dictionary={}
+	for i in N:
+		var roles:=Pop.ordinary_roles(false,pop.rng)
+		bump(knight_rolls,str(roles.count("knight")))
+		valid=valid and roles.size()==20 and roles.count("bishop")==0 and roles.count("leper")==1
+		roles=Pop.ordinary_roles(true,pop.rng)
+		valid=valid and roles.size()==30 and roles.count("bishop")==1 and roles.count("knight")==3 and roles.count("leper")==1
+	check(valid,"Exact total population sizes and guaranteed clergy/ordinary leper")
+	distribution(knight_rolls,[["1",90],["2",10]],N,"Village nonhireable knight visits")
+	print("Sampled weighted sets (",N," each): village men ",rural_men," women ",rural_women,"; town burgher men ",town_men," women ",town_women,"; village knights ",knight_rolls)
+
+
+func native_outfit_audit()->void:
+	var pop:=Pop.new()
+	pop.rng.seed=123791
+	var combinations:Dictionary={}
+	for i:int in 480:
+		for role:String in ["man","woman","elder","priest","monk","nun","bishop"]:
+			var look:=pop._look_for(role,"",i%2==0)
+			var key:=[role,look.wardrobe_set,look.get("head",""),look.get("headwear",""),look.get("hood",""),look.get("veil",false),look.get("cape",""),look.get("garment","")]
+			if not combinations.has(key):combinations[key]={"role":role,"body":pop._body(role),"look":look}
+	var valid:=true
+	var distinct:Dictionary={}
+	var illustrated:Dictionary={}
+	for record:Dictionary in combinations.values():
+		var rig=pop._renderer(record.body)
+		var look:Dictionary=record.look
+		var hat:String=look.get("headwear","") if record.body=="female" else look.get("head","")
+		for heading:int in 8:
+			rig.look=look.duplicate(true)
+			rig.render("Idle",0,heading,0.)
+			var pigment:PackedByteArray=rig.pixels.get_data()
+			var relief:Image=rig.relief
+			valid=valid and rig.pixels.get_used_rect()==relief.get_used_rect() and rig.pixels.get_used_rect().has_area()
+			if record.role=="bishop":valid=valid and rig.joints.get("staff_id","")=="crozier"
+			if hat in Sets.DECORATIVE_HATS:
+				# Removing a compatible selected hat must change native
+				# visible pigment, including when a lowered cowl is worn.
+				rig.look=look.duplicate(true)
+				rig.look["headwear" if record.body=="female" else "head"]=""
+				rig.render("Idle",0,heading,0.)
+				valid=valid and pigment!=rig.pixels.get_data()
+				distinct[record.body+":"+hat]=true
+		var image_key:String=record.role+":"+str(look.wardrobe_set)+":"+hat
+		if not illustrated.has(image_key):illustrated[image_key]=record
+	check(valid and combinations.size()>45,"Every sampled complete wardrobe combination renders all eight headings with visible compatible hats and matched native materials")
+	# Town/Village weights deliberately omit pileus on women and elders;
+	# all selected decorative hats must be present in their eligible roles.
+	check(distinct.has("male:pileus_cornutus") and distinct.has("female:bycocket") and distinct.has("elder:calotte") and distinct.size()>=12,"Native wardrobe audit covers actual decorative variants across the three body rigs")
+	print("Native wardrobe combinations audited: ",combinations.size()," (",combinations.size()*8," directional poses); hat witnesses ",distinct.keys())
+	if DisplayServer.get_name()!="headless":
+		# Native contact grid shows actual seeded outfit combinations and
+		# authored anchors, not separately redrawn or scaled art.
+		var samples:Array=[]
+		for key:String in ["man:peasant_man:straw_hat","man:burgher_man:bycocket","man:burgher_man:calotte","man:burgher_man:pileus_cornutus","man:burgher_man:skullcap","woman:peasant_woman:straw_hat","woman:burgher_woman:hennin","woman:burgher_woman:embroidered_cap","woman:burgher_woman:bycocket","elder:elder:calotte","priest:priest:skullcap","monk:monk:","nun:nun:","bishop:bishop:mitre"]:
+			if illustrated.has(key):samples.append(illustrated[key])
+		var sheet:=Image.create_empty(8*44,samples.size()*65,false,Image.FORMAT_RGBA8)
+		sheet.fill(Color("292a23"))
+		for y:int in samples.size():
+			var record:Dictionary=samples[y]
+			var rig=pop._renderer(record.body)
+			for h:int in 8:
+				rig.look=record.look.duplicate(true)
+				rig.render("Idle",0,h,0.)
+				var used:Rect2i=rig.pixels.get_used_rect()
+				var at:=Vector2i(h*44+22,y*65+54)+used.position-Vector2i(rig.ANCHOR)
+				sheet.blit_rect_mask(rig.pixels,rig.pixels,used,at)
+		sheet.resize(sheet.get_width()*2,sheet.get_height()*2,Image.INTERPOLATE_NEAREST)
+		check(sheet.save_png(OS.get_temp_dir().path_join("settlement-wardrobe-native.png"))==OK,"Actual authored wardrobe turnaround grid")
 
 func signatures(pop)->Array:
 	var result:Array=[]
@@ -73,7 +223,7 @@ func crest_fingerprints(pop)->Dictionary:
 
 func audit_stage(stage,town:bool)->void:
 	var pop=stage.inhabitants
-	check(pop!=null and pop.actors.size()==(23 if town else 20),"Correct actual settlement resident count")
+	check(pop!=null and pop.actors.size()==(30 if town else 20),"Correct actual settlement resident count")
 	if pop==null: return
 	var counts:Dictionary={}
 	var quarters:Dictionary={}
@@ -87,11 +237,13 @@ func audit_stage(stage,town:bool)->void:
 			if not is_same(actor,other): nearest=minf(nearest,actor.position.distance_to(other.position))
 		if actor.role=="knight":
 			var arms:Array=[actor.look.right_arm,actor.look.left_arm]
-			valid=valid and actor.look.tunic and actor.look.surcoat and actor.look.crest.begins_with("town-knight-") and arms.any(func(item):return item in ["sword","mace","spear"]) and arms.any(func(item):return item in Gear.SHIELDS)
+			valid=valid and actor.look.tunic and actor.look.surcoat and actor.look.crest.begins_with("town-knight-" if town else "village-knight-") and arms.any(func(item):return item in ["sword","mace","spear"]) and arms.any(func(item):return item in Gear.SHIELDS)
+		if actor.role=="bishop":valid=valid and actor.body=="elder" and actor.look.head=="mitre" and actor.look.staff=="crozier" and not actor.has("offer_id")
+		if not town and actor.role=="knight":valid=valid and not actor.has("offer_id")
 		var pose:Dictionary=actor.pose
 		valid=valid and pose.size==Vector2(pose.texture.get_size())*float(pose.pitch) and pose.pitch==2.
 	check(valid,"All initial actors have pale skin, safe feet, real cropped native art and valid knight equipment")
-	check(counts.get("priest",0)>=1 and counts.get("monk",0)>=1 and counts.get("nun",0)>=1 and counts.get("elder",0)==2 and counts.get("man",0)>0 and counts.get("woman",0)>0 and counts.get("knight",0)==(3 if town else 0),"Guaranteed clergy and elders, common men/women and Town-only soldiers")
+	check(counts.get("priest",0)>=1 and counts.get("monk",0)>=1 and counts.get("nun",0)>=1 and counts.get("elder",0)==2 and counts.get("man",0)>0 and counts.get("woman",0)>0 and counts.get("bishop",0)==(1 if town else 0) and (counts.get("knight",0)==3 if town else counts.get("knight",0) in [1,2]),"Guaranteed clergy, bishop in Town, common men/women, Town and rare Village knights")
 	check(quarters.size()==4 and nearest>=35.,"Residents distributed across four quarters with separation")
 	var starts:Dictionary={}
 	for i in pop.actors.size(): starts[i]=pop.actors[i].position
@@ -126,6 +278,32 @@ func audit_stage(stage,town:bool)->void:
 		print("Pose cost ",role,": median ",costs[costs.size()/2]," max ",costs[-1]," of ",costs.size())
 	stage.queue_redraw()
 
+func stress_placement(stage)->void:
+	var sample:=Pop.new()
+	sample.area=stage.inhabitants.area
+	sample.obstacles.assign(stage.inhabitants.obstacles)
+	sample.bind_parked_mount(stage.inhabitants.parked_mount,stage.inhabitants.parked_mount_heading)
+	var valid:=true
+	var closest:=INF
+	for seed:int in 48:
+		sample.rng.seed=seed+1642
+		sample.actors.clear()
+		for role:String in Pop.ordinary_roles(true,sample.rng):
+			var at:=sample._spot(stage.player)
+			valid=valid and at.is_finite() and not sample._blocked(at)
+			if not at.is_finite():break
+			for actor:Dictionary in sample.actors:closest=minf(closest,at.distance_to(actor.position))
+			sample.actors.append({"position":at,"role":role})
+		valid=valid and sample.actors.size()==30
+	check(valid and closest>=25.,"48 seeded sets fit all thirty actual town residents without skipped/overlapping positions")
+	print("Town 48-seed placement stress min spacing: ",closest)
+	for seed:int in [11,23,42]:
+		var actual:=Pop.new()
+		actual.populate(true,stage.inhabitants.area,stage._settlement_obstacles(),stage.player,seed)
+		check(actual.actors.size()==30 and actual.actors.all(func(actor):return not actual._blocked(actor.position) and not actor.pose.is_empty()),"Full native 30-actor Town pose build seed "+str(seed))
+		print("Full Town seed ",seed," initial pose/placement ms: ",actual.initial_ms)
+
+
 func rendered_cost(stage,label:String,animate:=true)->void:
 	if DisplayServer.get_name()=="headless": return
 	var samples:Array[float]=[]
@@ -142,6 +320,7 @@ func rendered_cost(stage,label:String,animate:=true)->void:
 
 func run()->void:
 	audit_looks()
+	native_outfit_audit()
 	change_scene_to_file("res://game_flow.tscn")
 	await process_frame
 	await process_frame
@@ -162,10 +341,15 @@ func run()->void:
 	var original_player:Vector2=town.player
 	var original_profile:Dictionary=demo.run.profile.duplicate(true)
 	audit_stage(town,true)
+	stress_placement(town)
 	check(town.player==original_player and Store.export_inventory(demo.inventory)==before_inventory,"Decorative movement does not modify player or gear")
 	await rendered_cost(town,"Town",false)
 	await rendered_cost(town,"Town")
 	await capture("knight-settlement-town.png")
+	var crest_rng:=RandomNumberGenerator.new()
+	crest_rng.seed=1897
+	var old_town_crest:=Arms.town_crest(0,crest_rng)
+	var old_town_pigment:PackedByteArray=Arms.design(old_town_crest).shield.get_data()
 	var previous:Array=signatures(town.inhabitants)
 	var crests:=crest_fingerprints(town.inhabitants)
 	demo._open_surface("town",original_player)
@@ -182,6 +366,20 @@ func run()->void:
 	await rendered_cost(village,"Village",false)
 	await rendered_cost(village,"Village")
 	await capture("knight-settlement-village.png")
+	# Force a deterministic ordinary village visit containing two knight
+	# visitors, while the actual Tavern still has no hireable knights.
+	var visit_seed:=-1
+	var visit_rng:=RandomNumberGenerator.new()
+	for seed:int in 100:
+		visit_rng.seed=seed
+		if Pop.ordinary_roles(false,visit_rng).count("knight")==2:visit_seed=seed;break
+	check(visit_seed>=0,"Deterministic rare two-knight village visit available")
+	if visit_seed>=0:
+		village._populate_settlement(visit_seed)
+		var visitors:Array=village.inhabitants.actors.filter(func(actor):return actor.role=="knight")
+		check(visitors.size()==2 and visitors.all(func(actor):return not actor.has("offer_id") and actor.look.crest.begins_with("village-knight-")) and demo.hire_offers.all(func(offer):return offer.role!="knight")," Actual rare second Village visitor is armed, nonhireable and separately named")
+		check(Arms.design(old_town_crest).shield.get_data()==old_town_pigment,"Village visitor crest registration cannot overwrite old Town crest")
+
 	previous=signatures(village.inhabitants)
 	demo._open_surface("village")
 	await process_frame

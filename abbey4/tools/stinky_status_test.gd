@@ -57,7 +57,7 @@ func run()->void:
 	var town=demo.stage
 	town.set_process(false)
 	town._populate_settlement(6427)
-	check(town.inhabitants.actors.size()==23 and marked(town.inhabitants),"Actual Town has exactly one Stinky leper; no ordinary residents affected")
+	check(town.inhabitants.actors.size()==30 and marked(town.inhabitants),"Actual Town has exactly one Stinky leper; no ordinary residents affected")
 	var lone:Dictionary=town.inhabitants.actors.filter(func(a):return a.role=="leper")[0]
 	var before_rng:int=town.inhabitants.rng.state
 	var initial:=flies(lone)

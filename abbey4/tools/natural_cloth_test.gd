@@ -53,7 +53,7 @@ func run()->void:
 		elder_colors[elder.cloth]=true
 		var monk:=rng_pop._look_for("monk")
 		var nun:=rng_pop._look_for("nun")
-		habits_ok=habits_ok and monk.garment in Pop.HABITS and nun.garment.trim_prefix("nun_") in Pop.HABITS and nun.veil_color==Garments.shade(nun.garment.trim_prefix("nun_"),2) and monk.hood_color==Garments.shade(monk.garment,2)
+		habits_ok=habits_ok and monk.garment=="habit" and monk.habit_color in Gear.HABIT_COLORS and nun.garment.trim_prefix("nun_") in Pop.HABITS and nun.veil_color==Garments.shade(nun.garment.trim_prefix("nun_"),2) and monk.hood_color==Garments.shade(Garments.resolved_habit(monk.garment,monk.habit_color),2)
 		for offer:Dictionary in Roster.make_offers(i):
 			if offer.role in ["woman","elder","knight"]:offers_ok=offers_ok and offer.look.cloth in choices
 	check(in_pool and player_colors.size()==8 and men_colors.size()==8 and woman_colors.size()==8 and elder_colors.size()==8,"Randomized generic cloth includes all eight colors only")

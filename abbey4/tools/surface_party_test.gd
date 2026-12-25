@@ -144,7 +144,7 @@ func run()->void:
 	town.configure("town",inventory,roster)
 	root.add_child(town)
 	town.set_process(false)
-	check(town.followers.actors.size()==8 and town.inhabitants.actors.size()==23,"Town party is independent of existing population")
+	check(town.followers.actors.size()==8 and town.inhabitants.actors.size()==30,"Town party is independent of existing population")
 	await _capture("town")
 	town.free()
 	var village:=Village.new()

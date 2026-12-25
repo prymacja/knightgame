@@ -16,6 +16,8 @@ const Arms=preload("res://heraldry.gd")
 const Garments=preload("res://garment_art.gd")
 const Ease=preload("res://at_ease.gd")
 const COUNT:=20
+const TOWN_COUNT:=30
+const WardrobeSets=preload("res://settlement_wardrobes.gd")
 const LEPER_COUNT:=1
 const LEPER_VARIANTS:=9
 const APPROACHING:="Approaching"
@@ -81,45 +83,12 @@ func _one(list:Array)->Variant:
 
 func _dye()->Color: return NaturalCloth.random_dye(rng)
 
-func _male_base()->Dictionary:
-	var look:Dictionary=Male.DEFAULT.duplicate(true)
-	look.merge({"skin":0,"tunic":true,"garment":"","cloth":_dye(),"hood":"","coif_layer":"","padding_layer":"","mail_layer":"","chest":"","head":"","surcoat":false,"right_arm":"","left_arm":"","beard":rng.randf()<.5,"hair":rng.randf()<.9,"crest":""},true)
-	look.hair_color=Color(_one(Male.BASIC_SWATCHES.hair_color))
-	look.beard_color=look.hair_color
-	return look
-
-func _female_base()->Dictionary:
-	return {"skin":0,"hair":true,"hairstyle":_one(Hair.STYLES.keys()),"hair_color":Color(_one(Hair.SWATCHES)),"garment":"medieval_dress","cloth":_dye(),"apron":rng.randf()<.5,"hood":"","hood_color":_dye(),"veil":false,"veil_color":_dye()}
-
-func _look_for(role:String,crest:="")->Dictionary:
-	var look:Dictionary
+func _look_for(role:String,crest:="",town:=false)->Dictionary:
 	match role:
 		"leper":
 			return {"skin":0,"variant":rng.randi_range(0,LEPER_VARIANTS-1),"missing_side":-1 if rng.randf()<.5 else 1}
-		"woman","nun":
-			look=_female_base()
-			if role=="nun":
-				var habit:String=_one(HABITS)
-				look.garment="nun_"+habit
-				look.cloth=Garments.shade(habit,2)
-				look.apron=true
-				look.hood="hood_up"
-				look.hood_color=WHITE_COWL
-				look.veil=true
-				look.veil_color=Garments.shade(habit,2)
-			else:
-				var roll:=rng.randf()
-				if roll<.25: look.hood="hood_down"
-				elif roll<.5:
-					look.hood="hood_up"
-					look.hood_color=WHITE_COWL
-					look.veil=true
-			return look
-		"elder":
-			var female_hair:=rng.randf()<.5
-			return {"skin":0,"cloth":Color(_one(Elder.CLOTH_SWATCHES)),"hairstyle":_one(Hair.STYLES.keys() if female_hair else Elder.MALE_HAIRSTYLES.keys()),"hair_color":Color(_one(["74716a","a7a196","c3b9a2","aaa59a"]))}
 		"knight":
-			look=Male.random_look(rng)
+			var look:=Male.random_look(rng)
 			look.skin=0
 			look.tunic=true
 			look.garment=""
@@ -132,29 +101,13 @@ func _look_for(role:String,crest:="")->Dictionary:
 			var left:=rng.randf()<.5
 			look.right_arm=shield if left else weapon
 			look.left_arm=weapon if left else shield
-			if look.chest=="" and look.padding_layer=="" and look.mail_layer=="": look.chest="chestplate"
+			if look.chest=="" and look.padding_layer=="" and look.mail_layer=="":look.chest="chestplate"
 			return look
-		_:
-			look=_male_base()
-			if role=="priest":
-				look.garment="cassock"
-			elif role=="monk":
-				# Use the separate native hood layer, in the same habit dye.
-
-				look.garment=str(_one(HABITS))
-				look.hood="hood_up" if rng.randf()<.5 else "hood_down"
-				look.hood_color=Garments.shade(look.garment,2)
-			else:
-				var roll:=rng.randf()
-				if roll<.25: look.hood="hood_up"
-				elif roll<.5: look.hood="hood_down"
-				elif roll<.75: look.hood="cap"
-				look.hood_color=_dye()
-			return look
+		_:return WardrobeSets.roll(role,town,rng)
 
 func _body(role:String)->String:
 	if role=="leper":return "leper"
-	return "female" if role in ["woman","nun"] else ("elder" if role=="elder" else "male")
+	return "female" if role in ["woman","nun"] else ("elder" if role in ["elder","bishop"] else "male")
 
 func bind_parked_mount(center:Vector2,heading:Vector2)->void:
 	if center!=parked_mount:
@@ -192,7 +145,30 @@ func _spot(player:Vector2)->Vector2:
 		if gap>best_gap:
 			best=p
 			best_gap=gap
+	# A very unlucky sample should never silently omit an inhabitant
+	# from a valid map. Only on that rare miss scan the same legal area.
+	if not best.is_finite():
+		for y:int in range(ceili(area.position.y),floori(area.end.y),12):
+			for x:int in range(ceili(area.position.x),floori(area.end.x),12):
+				var p:=Vector2(x,y).snapped(Vector2(2,2))
+				if _blocked(p):continue
+				var gap:=p.distance_squared_to(player)
+				for actor:Dictionary in actors:gap=minf(gap,p.distance_squared_to(actor.position))
+				if gap>best_gap:best=p;best_gap=gap
 	return best
+
+static func ordinary_roles(town:bool,dice:RandomNumberGenerator)->Array[String]:
+	var roles:Array[String]=["priest","monk","nun","elder","elder","man","woman"]
+	for i in LEPER_COUNT:roles.append("leper")
+	if town:
+		roles.append("bishop")
+		for i in TOWN_KNIGHTS:roles.append("knight")
+	else:
+		var visitors:=dice.randf()
+		var knight_count:=2 if visitors<.10 else 1
+		for i in knight_count:roles.append("knight")
+	while roles.size()<(TOWN_COUNT if town else COUNT):roles.append("man" if dice.randf()<.5 else "woman")
+	return roles
 
 func populate(town:bool,bounds:Rect2,solid:Array[Rect2],player:Vector2,seed_value:=-1,offers:Array[Dictionary]=[],leper_test:=false)->void:
 	var initial_started:=Time.get_ticks_usec()
@@ -224,12 +200,7 @@ func populate(town:bool,bounds:Rect2,solid:Array[Rect2],player:Vector2,seed_valu
 			var j:=rng.randi_range(0,i)
 			var look:=leper_looks[i];leper_looks[i]=leper_looks[j];leper_looks[j]=look
 		roles.resize(COUNT);roles.fill("leper")
-	else:
-		roles.assign(["priest","monk","nun","elder","elder","man","woman"])
-		for i in LEPER_COUNT:roles.append("leper")
-		while roles.size()<COUNT: roles.append("man" if rng.randf()<.5 else "woman")
-		if town:
-			for i in TOWN_KNIGHTS:roles.append("knight")
+	else:roles=ordinary_roles(town,rng)
 	# Randomize spawn order without using global RNG (game loot/layout streams
 	# must remain independent); guaranteed groups stay present on every entry.
 	for i in range(roles.size()-1,0,-1):
@@ -246,14 +217,14 @@ func populate(town:bool,bounds:Rect2,solid:Array[Rect2],player:Vector2,seed_valu
 		var crest:=""
 		var offer:Dictionary={}
 		if role=="knight":
-			if knight_slot<recruitable_knights.size():
+			if town and knight_slot<recruitable_knights.size():
 				offer=recruitable_knights[knight_slot]
 			else:
 				if crests.is_empty(): crests=Arms.HOUSES.keys()
 				var shape:=String(crests.pop_at(rng.randi_range(0,crests.size()-1)))
-				crest=Arms.town_crest(knight_slot,rng,shape)
+				crest=Arms.town_crest(knight_slot,rng,shape,"" if town else "village-knight-%d"%knight_slot)
 			knight_slot+=1
-		var look:Dictionary=leper_looks.pop_back() if leper_test else (_look_for(role,crest) if offer.is_empty() else offer.look.duplicate(true))
+		var look:Dictionary=leper_looks.pop_back() if leper_test else (_look_for(role,crest,town) if offer.is_empty() else offer.look.duplicate(true))
 		var actor:Dictionary={"role":role,"body":_body(role),"look":look,"position":at,"home":at,
 			"target":at,"heading":rng.randi_range(0,7),"wait":rng.randf_range(.15,3.8),"walking":false,
 			"speed":_resident_speed(role,look),"phase":rng.randf_range(0.,8.),"cache":{},"pose":{},"at_ease":false,"until_ease":rng.randf_range(8.,18.) if role=="knight" else 0.}
@@ -307,7 +278,7 @@ func _resident_speed(role:String,look:Dictionary)->float:
 		var variant:int=look.get("variant",0)
 		if variant<3:return rng.randf_range(14.,21.)
 		if variant>=6:return rng.randf_range(10.,15.)
-	return rng.randf_range(26.,38.) if role=="elder" else rng.randf_range(48.,78.)
+	return rng.randf_range(26.,38.) if role in ["elder","bishop"] else rng.randf_range(48.,78.)
 
 func remove_recruited_knight(id:String)->void:
 	var index:=actors.find_custom(func(actor):return actor.get("offer_id","")==id)
@@ -329,7 +300,7 @@ func _crawler(actor:Dictionary)->bool:
 
 func _radius(actor:Dictionary)->float:
 	if _crawler(actor):return 14.
-	return KNIGHT_RADIUS if actor.role=="knight" else ELDER_RADIUS if actor.role=="elder" else RESIDENT_RADIUS
+	return KNIGHT_RADIUS if actor.role=="knight" else ELDER_RADIUS if actor.role in ["elder","bishop"] else RESIDENT_RADIUS
 
 func _player_resident_radius(actor:Dictionary)->float:
 	# The prone witness already subtracts each anatomical part's radius.
