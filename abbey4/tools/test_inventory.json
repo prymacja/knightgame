@@ -191,6 +191,11 @@
       "args": [], "expected": ["Settlement nameplates audit: 26 checks, 0 failures"], "timeout_seconds": 240
     },
     {
+      "script": "settlement_native_preview_test.gd", "gpu_only": false,
+      "reason": "Actual expedition town and village surfaces, every shop route and return, castle physical gate, real native rendering and settlement exit.",
+      "args": [], "expected": ["Native settlement preview audit:", "0 failures"], "timeout_seconds": 240
+    },
+    {
       "script": "settlement_scroll_test.gd", "gpu_only": false,
       "reason": "Expanded native local maps, actual scrolled pointer and movement, building collision, service approach routes, exact arrival and Village D.",
       "args": [], "expected": ["Settlement scrolling audit:", "0 failures"], "timeout_seconds": 240

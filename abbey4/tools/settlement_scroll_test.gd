@@ -1,8 +1,10 @@
 extends SceneTree
-# Real expedition local maps, native camera/click coordinates and saved returns.
+# Actual expedition entry, both authored maps, native-pitch scenery, input,
+# camera, physical clearance/fades and migration from the retired layout.
 const Travel=preload("res://travel_view.gd")
 const Village=preload("res://village_view.gd")
 const World=preload("res://world_view.gd")
+const Layout=preload("res://settlement_layout.gd")
 var checks:=0
 var failures:=0
 func _initialize()->void:run.call_deferred()
@@ -19,6 +21,7 @@ func snap(label:String)->void:
 	await RenderingServer.frame_post_draw
 	var path:=OS.get_temp_dir().path_join("settlement-scroll-"+label+".png")
 	check(root.get_texture().get_image().save_png(path)==OK,"Actual view "+label)
+	print("CAPTURE ",path)
 func walk(stage:Travel,key:Key,seconds:float)->void:
 	var event:=InputEventKey.new()
 	event.physical_keycode=key
@@ -35,23 +38,92 @@ func tap(key:Key)->void:
 	root.push_input(event,true)
 	event.pressed=false
 	root.push_input(event,true)
+func open_lane(stage:Travel,direction:Vector2,distance:=320.)->Vector2:
+	# Search the actual scrolling region, away from clamped camera sides
+	# and on real safe ground, independently of the specific street plan.
+	var area:=stage._walking_bounds()
+	var x_bounds:=Vector2(maxf(area.position.x+70.,Travel.MAP_SIZE.x*.5+80.),minf(area.end.x-70.,stage.map_extent.x-Travel.MAP_SIZE.x*.5-80.))
+	var y_bounds:=Vector2(maxf(area.position.y+70.,Travel.MAP_SIZE.y*.5+80.),minf(area.end.y-70.,stage.map_extent.y-Travel.MAP_SIZE.y*.5-80.))
+	for y in range(ceili(y_bounds.x),floori(y_bounds.y),36):
+		for x in range(ceili(x_bounds.x),floori(x_bounds.y),36):
+			var start:=Vector2(x,y)
+			if start.x+direction.x*distance>x_bounds.y or start.y+direction.y*distance>y_bounds.y:continue
+			var clear:=true
+			for j in range(0,ceili(distance)+8,8):
+				var at:=start+direction*j
+				if not stage._scenery_clear(at,at) or stage.inhabitants._blocked(at):clear=false;break
+				if stage.inhabitants.actors.any(func(a):return Vector2(a.position).distance_to(at)<55.):clear=false;break
+			if clear:return start
+	return Vector2.INF
 func layout(stage:Travel,label:String)->void:
-	check(stage.map_extent==Travel.MAP_SIZE*2.,label+" expands both dimensions, retaining native pixel pitch")
+	check(stage.layout_version()==Layout.VERSION and stage.map_extent.x>Travel.MAP_SIZE.x*2. and stage.map_extent.y>Travel.MAP_SIZE.y*2.,label+" authored human-scale extent in both axes")
 	check(stage.inhabitants.actors.size()==(20 if stage is Village else 35),label+" exact resident count")
 	check(stage.inhabitants.actors.all(func(a):return not stage.inhabitants._blocked(a.position)),label+" all resident feet clear")
-	check(stage._settlement_scenery().size()>8,label+" dispersed simple buildings")
+	check(stage._settlement_scenery().size()>45 and not stage.native_layout.ground_tiles.is_empty(),label+" actual buildings and native ground tiles")
 	var old:=stage.player
-	stage.player=Vector2(1850,1010)
+	stage.player=stage.map_extent*.5
 	stage._update_camera()
-	check(stage.camera_offset==Vector2(1210,650),label+" camera follows both axes exactly")
-	stage.player=Vector2(2510,1340)
+	check(stage.camera_offset==((stage.map_extent-Travel.MAP_SIZE)*.5).snapped(Vector2(2,2)),label+" camera follows both axes exactly")
+	stage.player=stage.map_extent
 	stage._update_camera()
-	check(stage.camera_offset==Travel.MAP_SIZE,label+" far camera clamps without exposing void")
+	check(stage.camera_offset==stage.map_extent-Travel.MAP_SIZE,label+" far camera clamps without exposing void")
 	stage.player=old
 	stage._update_camera()
+	var dimensions:=true
+	for scenery:Dictionary in stage._settlement_scenery():
+		var texture:=stage._settlement_texture(scenery.path)
+		var box:=stage._scenery_rect(scenery)
+		dimensions=dimensions and texture!=null and box.size==texture.get_size()*2. and box.position==Vector2(scenery.at)-Vector2(scenery.anchor)*2. and box.position==box.position.snapped(Vector2(2,2))
+	for tile:Dictionary in stage.native_layout.ground_tiles:
+		var texture:=stage._settlement_texture(tile.path)
+		dimensions=dimensions and texture!=null and Rect2(tile.rect).size==texture.get_size()*2. and Rect2(tile.rect).position==Rect2(tile.rect).position.snapped(Vector2(2,2))
+	check(dimensions,label+" every actual sprite and ground tile uses the exact native 2-world-unit pitch and anchor")
+	check(stage.landmarks.all(func(v):return stage._scenery_clear(v.approach,v.approach)),label+" all physically clear service approaches")
+	var real_shops:=true
+	for site:Dictionary in stage.landmarks:
+		if site.destination=="world":continue
+		var house:Dictionary=stage.native_layout.by_id.get(site.object_id,{})
+		real_shops=real_shops and not house.is_empty() and stage._scenery_rect(house).has_area()
+	check(real_shops,label+" services physically assigned to new houses")
+func obstacle_audit(stage:Travel)->void:
+	var site:Dictionary=stage.landmarks.filter(func(v):return v.destination=="weaponsmith")[0]
+	var house:Dictionary=stage.native_layout.by_id[site.object_id]
+	var at:Vector2=site.approach
+	stage.player=at
+	stage._move_settlement_player(Rect2(house.bounds).get_center())
+	check(stage._scenery_clear(stage.player,stage.player) and not Rect2(house.bounds).has_point(stage.player),"Actual swept foot movement cannot enter a house footprint")
+	check(stage.player.distance_to(at)<at.distance_to(Rect2(house.bounds).get_center()),"Swept movement stops before facade rather than teleporting")
+	# Interior point blocks both a foot actor and oriented mount capsule.
+	var solid:=Rect2(house.bounds).get_center()
+	check(not stage._scenery_clear(solid,solid) and not stage._scenery_clear(solid,solid,true,Vector2.RIGHT),"Real house collides with both foot and mounted actors")
+func fade_witness(stage:Travel)->bool:
+	for scenery:Dictionary in stage._settlement_scenery():
+		if not scenery.occlude or not Rect2(scenery.bounds).has_area():continue
+		var box:=stage._scenery_rect(scenery)
+		var floor_box:Rect2=scenery.bounds
+		for y in range(ceili(box.position.y+75.),floori(floor_box.position.y-12.),18):
+			for x in range(ceili(box.position.x+20.),floori(box.end.x-20.),18):
+				var at:=Vector2(x,y)
+				if not stage._scenery_clear(at,at) or not stage._scenery_opaque_at(scenery,at-Vector2(0,35)):continue
+				stage.player=at;stage._update_camera();stage.scenery_fades.clear()
+				stage._advance_scenery_fades(.06)
+				var first:=float(stage.scenery_fades.get(scenery.id,1.))
+				if first>=1. or first<=Travel.OCCLUSION_ALPHA:continue
+				stage._advance_scenery_fades(.2)
+				return is_equal_approx(float(stage.scenery_fades.get(scenery.id,1.)),Travel.OCCLUSION_ALPHA)
+	return false
+func click_at(stage:Travel,point:Vector2)->void:
+	var mouse:=InputEventMouseButton.new()
+	mouse.button_index=MOUSE_BUTTON_LEFT
+	mouse.pressed=true
+	var local:Vector2=(point-stage.camera_offset)*stage.size/Travel.MAP_SIZE
+	mouse.position=stage.get_global_transform_with_canvas()*local
+	mouse.global_position=mouse.position
+	stage._unhandled_input(mouse)
 func run()->void:
 	change_scene_to_file("res://game_flow.tscn")
 	await frames()
+	check(Layout.manifests.is_empty(),"Main menu does not load settlement manifests or art")
 	var flow=current_scene
 	flow.open_destination("expedition")
 	await frames()
@@ -64,70 +136,102 @@ func run()->void:
 	demo._update_hud()
 	var town:Travel=demo.stage
 	town.set_process(false)
+	if town.layout_version()==0:
+		check(false,"Town native layout unavailable");quit(failures);return
+	check(town.scenery_textures.size()<town._settlement_scenery().size()+town.native_layout.ground_tiles.size(),"Settlement texture work is culled on entry")
+	check(town.player==Travel.town_entry_position() and demo.run.settlement_layout_version==Layout.VERSION,"Fresh expedition begins at authored town entrance and checkpoints layout version")
 	layout(town,"Town")
 	check(town.landmarks.size()==13 and town.landmarks.map(func(v):return v.destination)==["shop","supplies","tavern","world","weaponsmith","tailor","saddler","jeweler","apothecary","chandler","general_goods","cathedral","hospital"],"All Town service markers and original indices registered")
-	check(town.landmarks.filter(func(v):return v.destination!="world").all(func(v):return town._building_clear(Travel.service_position(v.destination),Travel.service_position(v.destination))),"All service approaches are open")
 	await snap("town-entry")
-	# Walking through a simple house is blocked, but entrance apron is accessible.
-	town.player=Travel.service_position("weaponsmith")
-	var at:=town.player
-	town._move_settlement_player(at-Vector2(0,200))
-	check(town.player.y>town.landmarks[4].position.y-20 and town._building_clear(town.player,town.player),"Actual swept movement cannot enter building")
-	town.player=Vector2(1340,525)
-	walk(town,KEY_D,1.8)
-	check(town.player.x>1650 and town.camera_offset.x>900,"Actual keyboard moves and scrolls the town horizontally")
-	town.player=Vector2(2300,850)
-	walk(town,KEY_S,1.2)
-	check(town.player.y>1060 and town.camera_offset.y>700-10,"Actual keyboard moves and scrolls the town vertically")
-	town.player=Travel.service_position("hospital")
-	town._update_camera()
-	await snap("town-civic")
-	town.player=Travel.service_position("jeweler")
-	town._update_camera()
-	await snap("town-trade")
-	# Native click world transform on a far service marker. Capture signal
-	# without invoking yet-unintegrated service menu routing.
+	obstacle_audit(town)
+	for movement:Array in [[Vector2.RIGHT,KEY_D,"horizontally"],[Vector2.DOWN,KEY_S,"vertically"]]:
+		var lane:=open_lane(town,movement[0])
+		check(lane.is_finite(),"Find clear real Town lane "+movement[2])
+		if not lane.is_finite():continue
+		town.player=lane;town._update_camera()
+		var before_camera:=town.camera_offset
+		walk(town,movement[1],1.15)
+		check((town.player-lane).dot(movement[0])>230. and (town.camera_offset-before_camera).dot(movement[0])>220.,"Actual keyboard moves and scrolls the town "+movement[2])
+	town.player=Travel.service_position("hospital");town._update_camera();await snap("town-civic")
+	town.player=Travel.service_position("general_goods");town._update_camera();await snap("town-market")
+	town.player=Travel.service_position("jeweler");town._update_camera();await snap("town-trade")
 	var received:Array[String]=[]
 	town.navigate.disconnect(demo._queue_travel)
 	town.navigate.connect(func(id:String):received.append(id))
-	var mouse:=InputEventMouseButton.new()
-	mouse.button_index=MOUSE_BUTTON_LEFT
-	mouse.pressed=true
-	var local:Vector2=(town.landmarks[7].position-town.camera_offset)*town.size/Travel.MAP_SIZE
-	mouse.position=town.get_global_transform_with_canvas()*local
-	mouse.global_position=mouse.position
-	town._unhandled_input(mouse)
+	click_at(town,town.landmarks[7].position)
 	check(received==["jeweler"],"Scrolled pointer click translates back to actual service world position")
 	town.clear_pending_entry()
-	# Direct resume must start at the correct camera before the first update.
-	demo._open_surface("town",Vector2(1810,1000))
-	await frames()
-	check(demo.stage.player==Vector2(1810,1000) and demo.stage.camera_offset==Vector2(1170,640),"Far settlement restoration begins on the right camera")
-	demo._travel("world")
-	await frames()
+	var jeweler:Dictionary=town.native_layout.by_id[town.landmarks[7].object_id]
+	var target:=Vector2.INF
+	var draw_box:=town._scenery_rect(jeweler)
+	for y in range(ceili(draw_box.position.y),floori(draw_box.end.y),8):
+		for x in range(ceili(draw_box.position.x),floori(draw_box.end.x),8):
+			var point:=Vector2(x,y)
+			if Rect2(town.camera_offset,Travel.MAP_SIZE).has_point(point) and not town._marker_rect(town.landmarks[7].position).grow(9.).has_point(point) and town._scenery_opaque_at(jeweler,point) and town._pointed_landmark(point).get("destination","")=="jeweler":target=point;break
+		if target.is_finite():break
+	if target.is_finite():click_at(town,target)
+	check(received==["jeweler","jeweler"],"Opaque facade itself enters its real shop beyond old marker rectangle")
+	town.clear_pending_entry()
+	# Overlay a duplicate actual opaque wall crop at the same pixels as a
+	# near foreground surface. Marker is outside this witness: the layer
+	# alone must prevent an otherwise eligible shop click.
+	if target.is_finite():
+		var foreground:=jeweler.duplicate(true)
+		foreground.id="foreground-click-witness";foreground.sort_y=float(jeweler.sort_y)+1.
+		town.settlement_scenery.append(foreground)
+		check(town._pointed_landmark(target).is_empty(),"Opaque unrelated foreground scenery prevents clicking through to a shop")
+		town.scenery_fades[foreground.id]=Travel.OCCLUSION_ALPHA
+		check(town._pointed_landmark(target).get("destination","")=="jeweler","Faded foreground reveals the same shop facade for picking")
+		town.scenery_fades.erase(foreground.id);town.settlement_scenery.pop_back()
+	else:
+		check(false,"Opaque foreground click witness available")
+	town.player=Travel.town_entry_position();town._update_camera()
+	check(town._pointed_landmark(target).is_empty(),"Distant shop facade cannot be entered through a click")
+	check(fade_witness(town),"Foreground sprite smoothly fades over actual occluded player pixels")
+	await snap("town-fade")
+	var faded:=town.scenery_fades.keys()
+	town.player=Travel.service_position("jeweler");town._update_camera();town._advance_scenery_fades(.3)
+	check(faded.all(func(id):return not town.scenery_fades.has(id)),"Opacity recovers after leaving obstruction")
+	var castles:Array=town._settlement_scenery().filter(func(v):return String(v.path).to_lower().contains("castle_north"))
+	check(castles.size()==1,"North side includes dedicated castle facade and gate")
+	if not castles.is_empty():
+		var castle:Dictionary=castles[0]
+		town.player=town._safe_position(Vector2(castle.bounds.get_center().x,castle.bounds.end.y+94.));town._update_camera();await snap("town-castle")
+	# Native positions survive direct resume and checkpoint without reprojecting.
+	var far:=Travel.service_position("hospital")
+	demo._open_surface("town",far);await frames()
+	check(demo.stage.player==far and demo.stage.camera_offset==(far-Travel.MAP_SIZE*.5).clamp(Vector2.ZERO,demo.stage.map_extent-Travel.MAP_SIZE).snapped(Vector2(2,2)),"Native far settlement restoration begins on the right camera")
+	demo.run.map_position=Vector2(587,339)
+	demo.run.erase("settlement_layout_version")
+	demo.run.horse_owned=true
+	demo.run.settlement_mount={"location":"town","position":Vector2(587,400),"heading":Vector2.RIGHT,"graze_delay":1.}
+	demo._restore_location();await frames()
+	town=demo.stage;town.set_process(false)
+	check(town.player.distance_to(Travel.service_position("shop"))<150. and town._scenery_clear(town.player,town.player) and town.parked_mount.is_finite() and town._scenery_clear(town.parked_mount,town.parked_mount,true,town.parked_mount_heading) and demo.run.settlement_layout_version==Layout.VERSION,"Legacy player/shop vicinity and parked horse safely migrate once")
+	var restored_at:=town.player
+	var restored_mount:=town.parked_mount
+	demo._restore_location();await frames()
+	check(demo.stage.player==restored_at and demo.stage.parked_mount==restored_mount,"Following resume preserves migrated player and parked mount exactly")
+	demo.run.horse_owned=false
+	demo._travel("world");await frames()
 	var world:World=demo.stage
 	var site:Dictionary=world.landmarks.filter(func(v):return v.kind=="village" and v.id!="east")[0]
 	world.player=world.region.valid_arrival(site.position)
 	var return_at:Vector2=world.player
-	demo._travel(site.destination)
-	await frames()
+	demo._travel(site.destination);await frames()
 	var village:Village=demo.stage
 	village.set_process(false)
 	layout(village,"Village")
 	await snap("village-entry")
-	village.player=Vector2(1780,850)
-	village._update_camera()
-	await snap("village-far")
+	village.player=village.landmarks[2].approach;village._update_camera();await snap("village-far")
 	village.player=village.landmarks[1].position
-	tap(KEY_SPACE)
-	await frames()
+	tap(KEY_SPACE);await frames()
 	check(demo.stage is World and demo.stage.player==return_at,"Village exit restores exact original overland coordinate")
-	# Explicitly select Village D using its ordinary Navigation ID.
 	world=demo.stage
 	var east:Dictionary=world.landmarks.filter(func(v):return v.kind=="village" and v.id=="east")[0]
 	world.player=east.position
-	demo._travel(east.destination)
-	await frames()
+	demo._travel(east.destination);await frames()
 	check(demo.stage is Village and demo.stage.is_leper_testing() and demo.stage.inhabitants.actors.size()==20 and demo.stage.inhabitants.actors.all(func(a):return a.role=="leper"),"Village D still owns its 20 dedicated test lepers")
+	if demo.stage is Village:await snap("village-d")
 	print("Settlement scrolling audit: %d checks, %d failures"%[checks,failures])
 	quit(failures)

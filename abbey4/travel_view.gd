@@ -14,6 +14,7 @@ var held_embers := {-1: TorchFlame.Emitter.new(9253), 1: TorchFlame.Emitter.new(
 const EquipmentData = preload("res://equipment_data.gd")
 const ActionHint=preload("res://action_hint.gd")
 const MenuTheme=preload("res://menu_theme.gd")
+const SettlementLayout=preload("res://settlement_layout.gd")
 const SettlementPopulation=preload("res://settlement_population.gd")
 const SurfaceParty=preload("res://surface_party.gd")
 const ContactShadow=preload("res://actor_contact_shadow.gd")
@@ -77,6 +78,16 @@ var inventory: EquipmentData
 var player := Vector2(585, 484)
 var map_extent := SETTLEMENT_SIZE
 var camera_offset := Vector2.ZERO
+var native_layout:Dictionary={}
+var walk_bounds:=Rect2()
+var physical_obstacles:Array[Rect2]=[]
+# Visible textures load lazily on entry/scroll and are retained by this stage.
+var scenery_textures:Dictionary={}
+var scenery_alpha:Dictionary={}
+var scenery_alpha_order:Array[String]=[]
+var scenery_fades:Dictionary={}
+const OCCLUSION_ALPHA:=.24
+const OCCLUSION_SPEED:=5.5
 var facing := Vector2.DOWN
 var is_walking := false
 var horse_owned:=false
@@ -136,6 +147,9 @@ func set_horse_owned(owned:bool,coat:Variant=null)->void:
 	if not owned:
 		parked_mount=Vector2.INF
 		parked_mount_delay=0.
+	elif not native_layout.is_empty() and not parked_mount.is_finite():
+		var safe:=_safe_position(player,true,facing)
+		if safe.is_finite():player=safe;_update_camera()
 	_sync_mount_contacts()
 
 func _sync_mount_contacts()->void:
@@ -160,12 +174,14 @@ func _parked_gap(at:Vector2)->float:
 	return HorseDrive.settlement_gap(at,parked_mount,parked_mount_heading)
 
 func _settlement_ground(at:Vector2)->bool:
-	return at.is_finite() and Rect2(SETTLEMENT_MARGIN,map_extent-SETTLEMENT_MARGIN-Vector2(50,100)).grow(.001).has_point(at)
+	return at.is_finite() and _walking_bounds().grow(.001).has_point(at)
 
 func _foot_clear(at:Vector2)->bool:
 	if not _settlement_ground(at):return false
-	for box:Rect2 in _settlement_obstacles():
-		if box.grow(10.).has_point(at):return false
+	if native_layout.is_empty():
+		for box:Rect2 in _settlement_obstacles():
+			if box.grow(10.).has_point(at):return false
+	elif not _scenery_clear(at,at):return false
 	return inhabitants==null or inhabitants.foot_position_clear(at)
 
 func _clear_mount_link(from:Vector2,to:Vector2)->bool:
@@ -239,10 +255,14 @@ func mount_snapshot()->Dictionary:
 func restore_parked_mount(state:Dictionary)->void:
 	if not horse_owned or mode not in ["town","village"]:return
 	var at:Variant=state.get("position")
-	if not at is Vector2 or not _settlement_ground(at):return
+	if not at is Vector2 or not at.is_finite():return
 	var axis:Variant=state.get("heading",Vector2.DOWN)
-	parked_mount=at
 	parked_mount_heading=axis.normalized() if axis is Vector2 and axis.is_finite() and axis.length_squared()>.001 else Vector2.DOWN
+	if not native_layout.is_empty():
+		at=_safe_position(at,true,parked_mount_heading,player)
+		if not at.is_finite():return
+	elif not _settlement_ground(at):return
+	parked_mount=at
 	parked_mount_delay=clampf(float(state.get("graze_delay",0.)),0.,HorseDrive.GRAZE_DELAY)
 	_sync_mount_contacts()
 
@@ -315,6 +335,8 @@ func _ready() -> void:
 	status_display.draw.connect(func():StatusIcons.draw(status_display,Vector2(12.,14.),StatusIcons.active(false,diseased,false)))
 	if mode == "world":
 		return
+	if native_layout.is_empty():
+		prepare_settlement(Vector2.INF if player==Vector2(585,484) else player)
 	landmarks = _local_landmarks()
 	if expedition_mode and mode=="town":
 		landmarks = landmarks.duplicate(true)
@@ -324,11 +346,12 @@ func _ready() -> void:
 		landmarks[2].label = "Tavern"
 		landmarks[2].prompt = "Rest at the tavern?"
 		landmarks[2].destination = "tavern"
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 347
-	# Keep the original grain density across the four visible screens.
-	for index in 840:
-		texture_marks.append(Vector2(rng.randf_range(35,map_extent.x-35),rng.randf_range(115,map_extent.y-80)))
+	if native_layout.is_empty():
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 347
+		# Old missing-art fallback remains available for stripped previews.
+		for index in 840:
+			texture_marks.append(Vector2(rng.randf_range(35,map_extent.x-35),rng.randf_range(115,map_extent.y-80)))
 	settlement_scenery=_make_settlement_scenery()
 	_update_camera()
 	_populate_settlement(-1,_leper_test())
@@ -336,7 +359,7 @@ func _ready() -> void:
 
 
 func _valid_party_position(at:Vector2)->bool:
-	return _settlement_ground(at) and _building_clear(at,at) and _parked_gap(at)>=HorseDrive.SETTLEMENT_BODY_RADIUS+SettlementPopulation.FOOT_RADIUS
+	return _settlement_ground(at) and _scenery_clear(at,at) and _parked_gap(at)>=HorseDrive.SETTLEMENT_BODY_RADIUS+SettlementPopulation.FOOT_RADIUS
 
 func set_party(records:Array)->void:
 	party=records
@@ -365,10 +388,11 @@ func _process(delta: float) -> void:
 	is_walking = motion != Vector2.ZERO
 	_advance_ease(delta,is_walking)
 	if is_walking:
-		facing = motion
+		if native_layout.is_empty() or not uses_horse() or _scenery_clear(player,player,true,motion):facing = motion
 		var speed:=SETTLEMENT_WALK_SPEED*(HorseDrive.SETTLEMENT_SPEED_RATIO if uses_horse() else 1.)
 		if uses_horse() and inventory!=null and inventory.has_method("horse_armored") and inventory.horse_armored():speed*=HorseDrive.ARMOR_SPEED_FACTOR
-		var requested := (player + motion * speed * delta).clamp(SETTLEMENT_MARGIN,map_extent-Vector2(50,100))
+		var area:=_walking_bounds()
+		var requested := (player + motion * speed * delta).clamp(area.position,area.end)
 		_move_settlement_player(requested)
 	is_walking=not before.is_equal_approx(player)
 	_advance_horse(before,delta,motion!=Vector2.ZERO)
@@ -377,20 +401,64 @@ func _process(delta: float) -> void:
 	parked_mount_delay=maxf(0.,parked_mount_delay-delta)
 	_advance_party(delta)
 	if inhabitants!=null: inhabitants.advance(minf(delta,.1),player)
+	_advance_scenery_fades(delta)
 	queue_redraw()
 
 
 func _update_camera()->void:
-	camera_offset=(player-MAP_SIZE*.5).clamp(Vector2.ZERO,map_extent-MAP_SIZE).snapped(Vector2(2,2))
+	camera_offset=(player-MAP_SIZE*.5).clamp(Vector2.ZERO,(map_extent-MAP_SIZE).max(Vector2.ZERO)).snapped(Vector2(2,2))
 	queue_redraw()
 
 # Building footprint collision is sampled on the actual walking path.
 # Old saved/debug positions inside a footprint can always walk out.
 func _building_clear(from:Vector2,to:Vector2)->bool:
-	for scenery:Dictionary in settlement_scenery:
-		var box:Rect2=scenery.bounds.grow(10.)
-		if box.has_point(to) and (from==to or not box.has_point(from)):return false
+	return _scenery_clear(from,to,uses_horse(),facing)
+
+func _walking_bounds()->Rect2:
+	return walk_bounds if walk_bounds.has_area() else Rect2(SETTLEMENT_MARGIN,map_extent-SETTLEMENT_MARGIN-Vector2(50,100))
+
+func _scenery_clear(from:Vector2,to:Vector2,mounted:=false,heading:=Vector2.DOWN)->bool:
+	if native_layout.is_empty():
+		for scenery:Dictionary in settlement_scenery:
+			var box:Rect2=scenery.bounds.grow(10.)
+			if box.has_point(to) and (from==to or not box.has_point(from)):return false
+		return true
+	if not _settlement_ground(to):return false
+	# As with pedestrian contact, compare ground-space circles after depth
+	# foreshortening. The mount tests its complete longitudinal capsule,
+	# not a rider-center point that lets its head clip.
+	var radius:=HorseDrive.SETTLEMENT_BODY_RADIUS if mounted else SettlementPopulation.PLAYER_RADIUS
+	var aspect:=HorseDrive.SETTLEMENT_ASPECT
+	var axis:Vector2=(heading/aspect).normalized()*aspect if mounted else Vector2.ZERO
+	if mounted and axis.is_zero_approx():axis=Vector2.DOWN*aspect
+	var half:=HorseDrive.SETTLEMENT_HALF_LENGTH if mounted else 0.
+	var reach:=Vector2(absf(axis.x),absf(axis.y))*half+aspect*radius
+	var region:=Rect2(to-reach,reach*2.)
+	if not _walking_bounds().grow(.01).encloses(region):return false
+	for obstacle:Rect2 in physical_obstacles:
+		if not obstacle.intersects(region,true):continue
+		var padded:=obstacle.grow_individual(radius,radius*aspect.y,radius,radius*aspect.y)
+		if _capsule_hits_box(to,axis*half,padded):
+			# Debug/older positions inside an obstacle may leave monotonically,
+			# but a clear position never enters one. Native saves are migrated
+			# before movement, so this is strictly an emergency escape route.
+			if from==to or not _capsule_hits_box(from,axis*half,padded):return false
+			if _box_inside_depth(to,padded)>=_box_inside_depth(from,padded):return false
 	return true
+
+static func _box_inside_depth(at:Vector2,box:Rect2)->float:
+	return minf(minf(at.x-box.position.x,box.end.x-at.x),minf(at.y-box.position.y,box.end.y-at.y))
+
+static func _capsule_hits_box(center:Vector2,axis:Vector2,box:Rect2)->bool:
+	if axis.is_zero_approx():return box.has_point(center)
+	# A straight longitudinal capsule versus a conservative rectangular
+	# expansion: test the entire segment, including grazing corners.
+	var a:=center-axis
+	var b:=center+axis
+	if box.has_point(a) or box.has_point(b) or box.has_point(center):return true
+	var top_right:=Vector2(box.end.x,box.position.y)
+	var bottom_left:=Vector2(box.position.x,box.end.y)
+	return Geometry2D.segment_intersects_segment(a,b,box.position,top_right)!=null or Geometry2D.segment_intersects_segment(a,b,top_right,box.end)!=null or Geometry2D.segment_intersects_segment(a,b,box.end,bottom_left)!=null or Geometry2D.segment_intersects_segment(a,b,bottom_left,box.position)!=null
 
 func _move_settlement_player(requested:Vector2)->void:
 	if inhabitants!=null:
@@ -451,11 +519,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _enter_nearest():get_viewport().set_input_as_handled()
 	elif Bindings.pressed(event,"surface_point"):
 		var point:=_pointer_at(event)*MAP_SIZE/size+camera_offset
-		for landmark in landmarks:
-			if _marker_rect(landmark.position).grow(9.0).has_point(point) and (not expedition_mode or player.distance_to(landmark.position)<INTERACTION_RADIUS):
-				get_viewport().set_input_as_handled()
-				_enter_landmark(landmark)
-				break
+		var hit:=_pointed_landmark(point)
+		if not hit.is_empty():
+			get_viewport().set_input_as_handled()
+			_enter_landmark(hit)
 
 func _nearest_landmark() -> Dictionary:
 	var nearest := {}
@@ -495,6 +562,8 @@ func _draw() -> void:
 # anchors are their ground-level facade edge, not the roof peak.
 var settlement_scenery:Array[Dictionary]=[]
 static func service_position(destination:String)->Vector2:
+	var authored:=SettlementLayout.service("town",destination)
+	if authored.is_finite():return authored
 	for marker:Dictionary in TOWN_LANDMARKS:
 		var id:String=marker.destination
 		if marker.position==Vector2(787,304):id="supplies"
@@ -502,7 +571,179 @@ static func service_position(destination:String)->Vector2:
 		if id==destination:return marker.position+Vector2(0,34)
 	return Vector2.INF
 
+# Load only after a local settlement is selected; also available before
+# _ready so a remembered rider/horse is recovered against the true layout.
+static func town_entry_position()->Vector2:
+	var authored:=SettlementLayout.entry("town")
+	return authored if authored.is_finite() else Vector2(585,484)
+
+func prepare_settlement(requested:=Vector2.INF,legacy:=false,dismounted:=false)->void:
+	if mode not in ["town","village"]:return
+	native_layout=SettlementLayout.read(mode)
+	if native_layout.is_empty():return
+	map_extent=native_layout.extent
+	walk_bounds=native_layout.walk_bounds
+	physical_obstacles.assign(native_layout.obstacles)
+	var target:=requested if requested.is_finite() else _native_entry()
+	if legacy and requested.is_finite():target=migrate_settlement_position(target)
+	player=_safe_position(target,uses_horse() and not dismounted,facing)
+	if not player.is_finite():player=_native_entry()
+
+func _native_entry()->Vector2:
+	return SettlementLayout.entry(mode,_leper_test())
+
+func layout_version()->int:
+	return 0 if native_layout.is_empty() else SettlementLayout.VERSION
+
+func migrate_settlement_position(at:Vector2)->Vector2:
+	if native_layout.is_empty() or not at.is_finite():return at
+	# Older placeholder coordinates are a different coordinate space.
+	# Keep an old shop vicinity tied to the same actual shop, otherwise
+	# map the former relative extent and recover against real footprints.
+	var old_sites:=_legacy_sites()
+	var closest:Dictionary={}
+	var gap:=180.
+	for site:Dictionary in old_sites:
+		var distance:=at.distance_to(site.position)
+		if distance<gap:closest=site;gap=distance
+	if not closest.is_empty():
+		var new_at:=SettlementLayout.service(mode,closest.destination)
+		if new_at.is_finite():return new_at+(at-Vector2(closest.position))
+	var old:=Rect2(SETTLEMENT_MARGIN,SETTLEMENT_SIZE-SETTLEMENT_MARGIN-Vector2(50,100))
+	var fraction:=((at-old.position)/old.size).clamp(Vector2.ZERO,Vector2.ONE)
+	return walk_bounds.position+walk_bounds.size*fraction
+
+func _legacy_sites()->Array:
+	var sites:Array=TOWN_LANDMARKS.duplicate(true)
+	sites[1].destination="supplies";sites[2].destination="tavern"
+	return sites
+
+func _safe_position(wanted:Vector2,mounted:=false,heading:=Vector2.DOWN,avoid:=Vector2.INF)->Vector2:
+	var area:=_walking_bounds()
+	var at:Vector2=wanted.clamp(area.position,area.end) if wanted.is_finite() else _native_entry()
+	var accepts:=func(p:Vector2)->bool:
+		return _scenery_clear(p,p,mounted,heading) and (not avoid.is_finite() or HorseDrive.settlement_gap(avoid,p,heading)>=HorseDrive.SETTLEMENT_BODY_RADIUS+SettlementPopulation.PLAYER_RADIUS+.05)
+	if accepts.call(at):return at
+	# Search nearest rings with fine native-world granularity around the
+	# requested point, then the known open entrance if a large building
+	# encloses every local sample. Never return an occupied ground anchor.
+	for ring in range(1,65):
+		var nearest:=Vector2.INF
+		var gap:=INF
+		for k in range(-ring,ring+1):
+			for offset:Vector2 in [Vector2(k,-ring),Vector2(k,ring),Vector2(-ring,k),Vector2(ring,k)]:
+				var p:=at+offset*8.
+				if not accepts.call(p):continue
+				var distance:=p.distance_squared_to(at)
+				if distance<gap:nearest=p;gap=distance
+		if nearest.is_finite():return nearest
+	var entry:=_native_entry()
+	if accepts.call(entry):return entry
+	for y in range(ceili(area.position.y),floori(area.end.y),48):
+		for x in range(ceili(area.position.x),floori(area.end.x),48):
+			var p:=Vector2(x,y)
+			if accepts.call(p):return p
+	return Vector2.INF
+
+func _settlement_texture(path:String)->Texture2D:
+	if scenery_textures.has(path):return scenery_textures[path]
+	var texture:Texture2D
+	if ResourceLoader.exists(path):texture=load(path) as Texture2D
+	elif FileAccess.file_exists(path):
+		# Source checkout before editor import; the normal shipped path
+		# uses imported, lossless PNG textures with nearest filtering.
+		var img:=Image.load_from_file(path)
+		if not img.is_empty():texture=ImageTexture.create_from_image(img)
+	scenery_textures[path]=texture
+	return texture
+
+func _scenery_rect(scenery:Dictionary)->Rect2:
+	var box:Rect2=scenery.rect
+	if not box.has_area():
+		var texture:=_settlement_texture(scenery.path)
+		if texture!=null:
+			box=Rect2(Vector2(scenery.at)-Vector2(scenery.anchor)*2.,texture.get_size()*2.)
+			scenery.rect=box
+	return box
+
+func _scenery_opaque_at(scenery:Dictionary,point:Vector2)->bool:
+	var box:=_scenery_rect(scenery)
+	if not box.has_point(point):return false
+	var path:String=scenery.path
+	if not scenery_alpha.has(path):
+		var texture:=_settlement_texture(path)
+		if texture==null:return false
+		var image:=texture.get_image()
+		if image==null or image.is_empty():return false
+		var mask:=BitMap.new()
+		mask.create_from_image_alpha(image,.35)
+		if scenery_alpha_order.size()>=24:scenery_alpha.erase(scenery_alpha_order.pop_front())
+		scenery_alpha[path]=mask;scenery_alpha_order.append(path)
+	var alpha:BitMap=scenery_alpha[path]
+	var cell:=Vector2i(((point-box.position)/2.).floor())
+	return cell.x>=0 and cell.y>=0 and cell.x<alpha.get_size().x and cell.y<alpha.get_size().y and alpha.get_bitv(cell)
+
+func _pointed_landmark(point:Vector2)->Dictionary:
+	var choice:Dictionary={}
+	var depth:=-INF
+	for landmark:Dictionary in landmarks:
+		if expedition_mode and player.distance_to(landmark.position)>=INTERACTION_RADIUS:continue
+		# Door/label marker wins over an overlapping nearby roof. A click
+		# on the actual building selects the frontmost eligible facade.
+		if _marker_rect(landmark.position).grow(9.).has_point(point):return landmark
+		if not _landmark_hit(landmark,point):continue
+		var scenery:Dictionary=native_layout.get("by_id",{}).get(landmark.get("object_id",""),{})
+		if not scenery.is_empty() and float(scenery.sort_y)>depth:
+			depth=float(scenery.sort_y);choice=landmark
+	if not choice.is_empty():
+		var owner:String=choice.get("object_id","")
+		# A visible foreground wall/house/prop wins even when it is not
+		# a service itself; never click through its opaque pixels. A
+		# faded facade exposes the building/actor behind it.
+		for scenery:Dictionary in settlement_scenery:
+			if not scenery.has("path") or scenery.id==owner or float(scenery.sort_y)<=depth or float(scenery_fades.get(scenery.id,1.))<=.60:continue
+			if _scenery_opaque_at(scenery,point):return {}
+	return choice
+
+func _landmark_hit(landmark:Dictionary,point:Vector2)->bool:
+	if _marker_rect(landmark.position).grow(9.).has_point(point):return true
+	if native_layout.is_empty():return false
+	var scenery:Dictionary=native_layout.by_id.get(landmark.get("object_id",""),{})
+	return not scenery.is_empty() and _scenery_opaque_at(scenery,point)
+
+func _advance_scenery_fades(delta:float)->void:
+	if native_layout.is_empty():return
+	var viewport:=Rect2(camera_offset,MAP_SIZE)
+	# Only the player obstructed by a foreground facade triggers a fade;
+	# civilian traffic does not make the entire town continually flicker.
+	var heights:Array=[16.,38.,62.,86.,110.] if uses_horse() else [10.,27.,48.,66.]
+	for scenery:Dictionary in settlement_scenery:
+		if not scenery.occlude:continue
+		var id:String=scenery.id
+		if not viewport.intersects(_scenery_rect(scenery)):
+			scenery_fades.erase(id)
+			continue
+		var target:=1.
+		if player.y<float(scenery.sort_y):
+			for height in heights:
+				for x in [-12.,0.,12.]:
+					if not _scenery_opaque_at(scenery,player+Vector2(x,-float(height))):continue
+					target=OCCLUSION_ALPHA
+					break
+				if target<1.:break
+		var current:=float(scenery_fades.get(id,1.))
+		var next:=move_toward(current,target,maxf(0.,delta)*OCCLUSION_SPEED)
+		if next<1.:scenery_fades[id]=next
+		else:scenery_fades.erase(id)
+
 func _local_landmarks()->Array:
+	if not native_layout.is_empty():
+		var result:Array=native_layout.landmarks.duplicate(true)
+		if expedition_mode:return result
+		result=result.slice(0,4)
+		result[1].label="Apothecary (closed)";result[1].prompt="The apothecary is closed.";result[1].destination=""
+		result[2].label="Tavern (closed)";result[2].prompt="The tavern is closed.";result[2].destination=""
+		return result
 	return TOWN_LANDMARKS.duplicate(true) if expedition_mode else TOWN_LANDMARKS.slice(0,4).duplicate(true)
 func _settlement_title()->String:return "Town Map"
 func _leper_test()->bool:return false
@@ -511,6 +752,10 @@ func _ground_color()->Color:return Color("414638")
 func _house_record(at:Vector2,width:float,roof:Color,kind:="house")->Dictionary:
 	return {"at":at,"width":width,"roof":roof,"kind":kind,"bounds":Rect2(at-Vector2(8,92),Vector2(width+16,104))}
 func _make_settlement_scenery()->Array[Dictionary]:
+	if not native_layout.is_empty():
+		var actual:Array[Dictionary]=[]
+		actual.assign(native_layout.objects)
+		return actual
 	var houses:Array[Dictionary]=[]
 	for marker:Dictionary in landmarks:
 		if marker.destination=="world":continue
@@ -523,6 +768,13 @@ func _make_settlement_scenery()->Array[Dictionary]:
 	return houses
 func _settlement_scenery()->Array[Dictionary]:return settlement_scenery
 func _draw_settlement_ground()->void:
+	if not native_layout.is_empty():
+		var viewport:=Rect2(camera_offset,MAP_SIZE)
+		for tile:Dictionary in native_layout.ground_tiles:
+			if not viewport.intersects(tile.rect):continue
+			var texture:=_settlement_texture(tile.path)
+			if texture!=null:draw_texture_rect(texture,tile.rect,false)
+		return
 	draw_rect(Rect2(Vector2.ZERO,map_extent),_ground_color())
 	var visible:=Rect2(camera_offset,MAP_SIZE).grow(6.)
 	var roads:=_road_rects()
@@ -537,6 +789,7 @@ func _draw_settlement_ground()->void:
 		draw_rect(Rect2(point,Vector2(2+2*(index%3),2)),color)
 
 func _settlement_obstacles()->Array[Rect2]:
+	if not native_layout.is_empty():return physical_obstacles
 	var boxes:Array[Rect2]=[]
 	for marker:Dictionary in landmarks: boxes.append(_marker_rect(marker.position).grow(4.))
 	for scenery:Dictionary in _settlement_scenery(): boxes.append(scenery.bounds)
@@ -547,7 +800,11 @@ func _populate_settlement(seed_value:=-1,leper_test:=false)->void:
 	inhabitants=SettlementPopulation.new()
 	inhabitants.player_path_clear=_building_clear
 	inhabitants.bind_parked_mount(parked_mount,parked_mount_heading)
-	var population_area:=Rect2(SETTLEMENT_MARGIN,(MAP_SIZE if leper_test else map_extent)-SETTLEMENT_MARGIN-Vector2(50,100))
+	var population_area:=_walking_bounds()
+	if leper_test:
+		population_area=native_layout.test_area if not native_layout.is_empty() and Rect2(native_layout.test_area).has_area() else Rect2(SETTLEMENT_MARGIN,MAP_SIZE-SETTLEMENT_MARGIN-Vector2(50,100))
+	elif not native_layout.is_empty():
+		inhabitants.resident_spawns.assign(native_layout.resident_spawns)
 	inhabitants.populate(mode=="town",population_area,_settlement_obstacles(),player,seed_value,settlement_offers,leper_test)
 	inhabitants.leper_contacted.connect(_contract_disease)
 	inhabitants.player_contact_radius=HorseDrive.SETTLEMENT_BODY_RADIUS if uses_horse() else SettlementPopulation.PLAYER_RADIUS
@@ -560,6 +817,12 @@ func _contract_disease()->void:
 	disease_contracted.emit()
 
 func _draw_settlement_scenery(scenery:Dictionary)->void:
+	if scenery.has("path"):
+		var box:=_scenery_rect(scenery)
+		if not Rect2(camera_offset,MAP_SIZE).intersects(box):return
+		var texture:=_settlement_texture(scenery.path)
+		if texture!=null:draw_texture_rect(texture,box,false,Color(1.,1.,1.,float(scenery_fades.get(scenery.id,1.))))
+		return
 	_house(scenery.at,scenery.width,scenery.roof)
 	# Two restrained identifiers distinguish the wider civic buildings.
 	if scenery.kind=="cathedral":
@@ -605,13 +868,17 @@ func _draw_settlement()->void:
 	_draw_surface_shadows()
 	var ordered:Array[Dictionary]=[{"kind":"player","y":player.y}]
 	if parked_mount.is_finite():ordered.append({"kind":"parked_horse","y":parked_mount.y})
-	for actor:Dictionary in followers.actors: ordered.append({"kind":"follower","y":actor.position.y,"record":actor})
+	var visible:=Rect2(camera_offset,MAP_SIZE).grow(192.)
+	for actor:Dictionary in followers.actors:
+		if visible.has_point(actor.position):ordered.append({"kind":"follower","y":actor.position.y,"record":actor})
 	for marker:Dictionary in landmarks:
 		ordered.append({"kind":"marker","y":_marker_rect(marker.position).end.y,"record":marker})
 	for scenery:Dictionary in _settlement_scenery():
-		ordered.append({"kind":"scenery","y":scenery.bounds.end.y,"record":scenery})
+		if scenery.has("path") and not Rect2(camera_offset,MAP_SIZE).intersects(_scenery_rect(scenery)):continue
+		ordered.append({"kind":"scenery","y":scenery.get("sort_y",scenery.bounds.end.y),"record":scenery})
 	if inhabitants!=null:
-		for actor:Dictionary in inhabitants.actors: ordered.append({"kind":"inhabitant","y":actor.position.y,"record":actor})
+		for actor:Dictionary in inhabitants.actors:
+			if visible.has_point(actor.position):ordered.append({"kind":"inhabitant","y":actor.position.y,"record":actor})
 	ordered.sort_custom(func(a,b):return float(a.y)<float(b.y))
 	var nearest:=_nearest_landmark()
 	for entry:Dictionary in ordered:
@@ -626,7 +893,7 @@ func _draw_settlement()->void:
 			"marker":
 				var marker:Dictionary=entry.record
 				var box:=_marker_rect(marker.position)
-				if marker.destination=="world":
+				if marker.destination=="world" and native_layout.is_empty():
 					draw_rect(Rect2(marker.position-Vector2(28,4),Vector2(56,8)),Color("4b4838"))
 				if nearest==marker:draw_rect(Rect2(marker.position-Vector2(14,2),Vector2(28,2)),ACCENT)
 func _draw_settlement_labels()->void:
@@ -653,6 +920,9 @@ func hovered_npc(point:Vector2)->Dictionary:
 	# Sorted opaque house fronts cover residents standing further north.
 	# Exclude those visible surfaces instead of selecting hidden actors.
 	for scenery:Dictionary in _settlement_scenery():
+		if scenery.has("path"):
+			if float(scenery.sort_y)>=actor.position.y and float(scenery_fades.get(scenery.id,1.))>.60 and _scenery_opaque_at(scenery,point):return {}
+			continue
 		if scenery.bounds.end.y<actor.position.y or not scenery.bounds.has_point(point):continue
 		var at:Vector2=scenery.at
 		var width:float=scenery.width

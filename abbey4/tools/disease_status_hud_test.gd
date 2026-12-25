@@ -187,8 +187,8 @@ func press(key:int,down:bool)->void:
 # Preserve untouched normal inhabitants and choose an open, collision-safe
 # actual Town walking lane for the contact demonstration.
 func lane(pop:Pop,leper:Dictionary)->Vector2:
-	for y in range(180,580,20):
-		for x in range(70,1100,20):
+	for y in range(ceili(pop.area.position.y+20),floori(pop.area.end.y-20),20):
+		for x in range(ceili(pop.area.position.x+20),floori(pop.area.end.x-145),20):
 			var clear:=true
 			for step in range(0,125,5):
 				var at:=Vector2(x+step,y)

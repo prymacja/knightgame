@@ -125,10 +125,11 @@ func run()->void:
 	demo._open_surface("town",Vector2(630,550));await settle()
 	var town=demo.stage;town.set_process(false);town.facing=Vector2.RIGHT
 	var parked:=false
-	for y in range(500,600,20):
-		for x in range(550,750,20):
+	var town_area:Rect2=town._walking_bounds()
+	for y in range(ceili(town_area.position.y+80),floori(town_area.end.y-100),36):
+		for x in range(ceili(town_area.position.x+100),floori(town_area.end.x-100),36):
 			town.player=Vector2(x,y)
-			if town.can_toggle_mount():parked=town.toggle_mount();break
+			if town._scenery_clear(town.player,town.player,true,town.facing) and town.can_toggle_mount():parked=town.toggle_mount();break
 		if parked:break
 	if parked:
 		town.parked_mount_delay=0.;town.parked_idle.wait=0.;town._process(.01)

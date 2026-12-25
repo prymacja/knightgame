@@ -39,11 +39,33 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE: "1"
         run: |
           set -euo pipefail
-          export XDG_DATA_HOME="$RUNNER_TEMP/render-data" XDG_CONFIG_HOME="$RUNNER_TEMP/render-config" XDG_CACHE_HOME="$RUNNER_TEMP/render-cache" XDG_RUNTIME_DIR="$RUNNER_TEMP/render-runtime" TEMP="$RUNNER_TEMP"
+          export XDG_DATA_HOME="$RUNNER_TEMP/render-data" XDG_CONFIG_HOME="$RUNNER_TEMP/render-config" XDG_CACHE_HOME="$RUNNER_TEMP/render-cache" XDG_RUNTIME_DIR="$RUNNER_TEMP/render-runtime" TEMP="$RUNNER_TEMP" TMP="$RUNNER_TEMP" TMPDIR="$RUNNER_TEMP"
           mkdir -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME" "$XDG_RUNTIME_DIR"
           chmod 700 "$XDG_RUNTIME_DIR"
           timeout --kill-after=5s 160s Godot_v4.8-stable_linux.x86_64 --headless --path abbey4 --editor --import 2>&1 | tee "$RUNNER_TEMP/render-import.log"
           if grep -Eq '^[[:space:]]*(SCRIPT ERROR:|ERROR:)' "$RUNNER_TEMP/render-import.log"; then exit 1; fi
+          # Produce settlement review evidence first, before the longer general
+          # regression inventory. Both use the same actual Compatibility path.
+          for test in settlement_native_preview_test settlement_scroll_test; do
+            timeout --kill-after=5s 240s xvfb-run -a -s '-screen 0 1280x720x24' Godot_v4.8-stable_linux.x86_64 --display-driver x11 --path abbey4 --rendering-method gl_compatibility --audio-driver Dummy --disable-vsync --fixed-fps 60 --script "res://tools/$test.gd" -- --preview 2>&1 | tee "$RUNNER_TEMP/$test.log"
+            if grep -Eq '^[[:space:]]*(SCRIPT ERROR:|ERROR:|FAIL )' "$RUNNER_TEMP/$test.log"; then exit 1; fi
+          done
+      - name: Preserve native settlement screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-settlement-previews
+          path: |
+            ${{ runner.temp }}/settlement-native-*.png
+            ${{ runner.temp }}/settlement-scroll-*.png
+            ${{ runner.temp }}/settlement_*_test.log
+          if-no-files-found: ignore
+      - name: Run full Compatibility regression inventory
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          set -euo pipefail
+          export XDG_DATA_HOME="$RUNNER_TEMP/render-data" XDG_CONFIG_HOME="$RUNNER_TEMP/render-config" XDG_CACHE_HOME="$RUNNER_TEMP/render-cache" XDG_RUNTIME_DIR="$RUNNER_TEMP/render-runtime" TEMP="$RUNNER_TEMP" TMP="$RUNNER_TEMP" TMPDIR="$RUNNER_TEMP"
           python3 -u abbey4/tools/run_graphical_tests.py --godot Godot_v4.8-stable_linux.x86_64 --logs "$RUNNER_TEMP"
       - name: Preserve render evidence on failure
         if: failure()

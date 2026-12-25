@@ -89,8 +89,8 @@ func press(key:int,down:bool)->void:
 	Input.parse_input_event(event)
 
 func find_lane(pop:Pop,index:int)->Vector2:
-	for y in range(170,599,20):
-		for x in range(70,1130,20):
+	for y in range(ceili(pop.area.position.y+20),floori(pop.area.end.y-20),20):
+		for x in range(ceili(pop.area.position.x+20),floori(pop.area.end.x-145),20):
 			var start:=Vector2(x,y)
 			var clear:=true
 			for step in range(0,126,5):

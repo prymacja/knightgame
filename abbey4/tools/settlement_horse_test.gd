@@ -37,13 +37,14 @@ func visible_frame(stage,label:String)->void:
 # Find a ground position dynamically because settlement residents are
 # genuinely rerolled on entry even under a fixed campaign seed.
 func safe_start(stage)->Vector2:
-	for y in range(500,600,20):
-		for x in range(550,750,20):
+	var area:Rect2=stage._walking_bounds()
+	for y in range(ceili(area.position.y+80),floori(area.end.y-100),36):
+		for x in range(ceili(area.position.x+100),floori(area.end.x-100),36):
 			var at:=Vector2(x,y)
 			var clear:=true
 			for actor:Dictionary in stage.inhabitants.actors:
 				if actor.position.distance_to(at)<80.:clear=false;break
-			if not clear:continue
+			if not clear or not stage._scenery_clear(at,at,true,stage.facing):continue
 			stage.player=at
 			if stage.can_toggle_mount() and stage._dismount_position().y>at.y:return at
 	return Vector2.INF
@@ -86,7 +87,8 @@ func audit_settlement(demo,place:String)->void:
 	check(stage._parked_gap(stage.player)>=Drive.SETTLEMENT_BODY_RADIUS+stage.inhabitants.PLAYER_RADIUS-.02,place+" normal movement cannot pass through parked horse")
 	var off_position:Vector2=stage.player
 	var off_mount:Vector2=stage.parked_mount
-	stage.player=Vector2(1180,590)
+	stage.player=stage._safe_position(off_mount+Vector2(300,0))
+	if stage.player.distance_to(off_mount)<=Drive.REMOUNT_RANGE:stage.player=stage._safe_position(off_mount+Vector2(-300,0))
 	tap(KEY_Q)
 	await settle()
 	check(not stage.uses_horse() and stage.parked_mount==off_mount and stage.mount_action_hint().is_empty(),place+" Q cannot remount from far away")
@@ -132,8 +134,9 @@ func audit_settlement(demo,place:String)->void:
 	check(remap_ok and parked_with_shift and stage.uses_horse(),place+" remapped Shift dismounts and remounts without false modifier chord")
 	Bindings.load_saved(old)
 	# Exact boundary positions are legal on the old settlement surface.
-	stage.restore_parked_mount({"position":Vector2(50,620),"heading":Vector2.DOWN,"graze_delay":1.})
-	check(stage.parked_mount==Vector2(50,620),place+" exact boundary parking survives saved restoration")
+	var edge:Vector2=stage._safe_position(stage._walking_bounds().position+Vector2(20,300),true,Vector2.DOWN,stage.player)
+	stage.restore_parked_mount({"position":edge,"heading":Vector2.DOWN,"graze_delay":1.})
+	check(stage.parked_mount==edge and stage._scenery_clear(edge,edge,true,Vector2.DOWN),place+" exact valid boundary parking survives saved restoration")
 
 func apply_sky(demo,stage,minutes:float,label:String)->Dictionary:
 	demo.run.minutes=minutes

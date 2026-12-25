@@ -127,7 +127,19 @@ func run()->void:
 		check(stage.process_priority<demo.process_priority and demo.day_night_dial.visible and demo.date_hud.visible,place+" calendar visible; movement resolves before clock")
 		for mounted in [false,true]:
 			stage.set_horse_owned(mounted)
-			stage.player=Vector2(1136,1066) if place=="world" else Vector2(585,484)
+			if place=="world":
+				stage.player=Vector2(1136,1066)
+			else:
+				# Use an actual clear authored street witness; the old
+				# placeholder coordinates no longer belong to Town.
+				var path_start:=Vector2.INF
+				for point:Vector2 in stage.native_layout.resident_spawns:
+					if stage._scenery_clear(point,point,mounted,Vector2.RIGHT) and stage._scenery_clear(point,point+Vector2(12.,0.),mounted,Vector2.RIGHT):
+						path_start=point
+						break
+				check(path_start.is_finite(),place+" has clear real speed-measurement street")
+				if path_start.is_finite():stage.player=path_start
+				stage.facing=Vector2.RIGHT
 			var before:Vector2=stage.player
 			var speed:=107.5 if place=="world" else 247.25
 			if place=="world":speed*=stage.region.travel_multiplier(before)

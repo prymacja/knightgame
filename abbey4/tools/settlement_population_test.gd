@@ -308,7 +308,7 @@ func audit_stage(stage,town:bool)->void:
 		civic_counts[civic_group]+=1
 		var head:String=actor.look.get("head",actor.look.get("headwear",""))
 		valid=valid and head!="pileus_cornutus" and (civic_group!="burgher" or head not in ["straw_hat","skullcap"])
-		quarters[Vector2i(int(actor.position.x>=640),int(actor.position.y>=382))]=true
+		quarters[Vector2i(int(actor.position.x>=pop.area.get_center().x),int(actor.position.y>=pop.area.get_center().y))]=true
 		valid=valid and actor.look.skin==0 and not pop._blocked(actor.position) and not actor.pose.is_empty()
 		for other:Dictionary in pop.actors:
 			if not is_same(actor,other): nearest=minf(nearest,actor.position.distance_to(other.position))
@@ -362,6 +362,7 @@ func stress_placement(stage)->void:
 	var sample:=Pop.new()
 	sample.area=stage.inhabitants.area
 	sample.obstacles.assign(stage.inhabitants.obstacles)
+	sample.resident_spawns.assign(stage.inhabitants.resident_spawns)
 	sample.bind_parked_mount(stage.inhabitants.parked_mount,stage.inhabitants.parked_mount_heading)
 	var valid:=true
 	var closest:=INF

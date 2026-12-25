@@ -71,6 +71,9 @@ var actors:Array[Dictionary]=[]
 var rng:=RandomNumberGenerator.new()
 var area:=Rect2()
 var obstacles:Array[Rect2]=[]
+# Optional authored open street/croft witnesses. Only real settlements
+# supply them; isolated tests and the Leper arena preserve uniform sampling.
+var resident_spawns:Array[Vector2]=[]
 var renderers:Dictionary={}
 var render_cursor:=0
 var last_build_count:=0
@@ -143,7 +146,7 @@ func _spot(player:Vector2)->Vector2:
 	var best:=Vector2.INF
 	var best_gap:=-1.
 	for i in 64:
-		var p:=Vector2(rng.randf_range(area.position.x,area.end.x),rng.randf_range(area.position.y,area.end.y)).snapped(Vector2(2,2))
+		var p:=Vector2(rng.randf_range(area.position.x,area.end.x),rng.randf_range(area.position.y,area.end.y)).snapped(Vector2(2,2)) if resident_spawns.is_empty() else resident_spawns[rng.randi_range(0,resident_spawns.size()-1)]
 		if _blocked(p): continue
 		var gap:=p.distance_squared_to(player)
 		for actor:Dictionary in actors: gap=minf(gap,p.distance_squared_to(actor.position))
@@ -152,6 +155,12 @@ func _spot(player:Vector2)->Vector2:
 			best_gap=gap
 	# A very unlucky sample should never silently omit an inhabitant
 	# from a valid map. Only on that rare miss scan the same legal area.
+	if not best.is_finite() or best_gap<64.*64.:
+		for p:Vector2 in resident_spawns:
+			if _blocked(p):continue
+			var gap:=p.distance_squared_to(player)
+			for actor:Dictionary in actors:gap=minf(gap,p.distance_squared_to(actor.position))
+			if gap>best_gap:best=p;best_gap=gap
 	if not best.is_finite():
 		for y:int in range(ceili(area.position.y),floori(area.end.y),12):
 			for x:int in range(ceili(area.position.x),floori(area.end.x),12):

@@ -299,7 +299,7 @@ func teleport(target: String) -> void:
 				stage._update_camera()
 				checkpoint()
 		"town":
-			_open_surface("town", Vector2(416, 480))
+			_open_surface("town", Travel.town_entry_position())
 		_:
 			if TownShops.LABELS.has(target):_open_town_service(target)
 
@@ -394,12 +394,18 @@ func _open_surface(location: String, position := Vector2.INF, from_monastery := 
 		travel.settlement_offers=hire_offers.duplicate(true)
 	if position != Vector2.INF:
 		travel.player = position
+	var old_local:=restore_parked and int(run.get("settlement_layout_version",0))<Travel.SettlementLayout.VERSION
+	if location in ["town","village"]:
+		travel.prepare_settlement(position,old_local,restore_parked and run.get("settlement_mount") is Dictionary and run.settlement_mount.get("location")==location and (location!="village" or run.get("village_id","")==run.settlement_mount.get("village_id","")))
 	# Old saves default to automatic mounting. Only a genuine resume of
 	# the same local map restores its parked horse; fresh map transitions
 	# collect the owned horse for overland travel as before.
 	var mount_value:Variant=run.get("settlement_mount",{}) if restore_parked else {}
 	var saved_mount:Dictionary=mount_value if mount_value is Dictionary else {}
 	if location==saved_mount.get("location") and (location!="village" or run.get("village_id","")==saved_mount.get("village_id","")):
+		if old_local and travel.layout_version()>0 and saved_mount.get("position") is Vector2:
+			saved_mount=saved_mount.duplicate(true)
+			saved_mount.position=travel.migrate_settlement_position(saved_mount.position)
 		travel.restore_parked_mount(saved_mount)
 	else:run.erase("settlement_mount")
 	travel.navigate.connect(_queue_travel)
@@ -439,7 +445,7 @@ func _travel(target: String, background := false) -> void:
 			if background: _request_floor(0)
 			else: _enter_floor(0)
 		"town":
-			_open_surface("town", Vector2(416, 480) if run.location == "world" else Vector2(535, 330))
+			_open_surface("town", Travel.town_entry_position())
 		"world":
 			var return_at:Vector2=run.get("village_world_return",Vector2.INF) if run.location=="village" else Vector2.INF
 			_open_surface("world",return_at)
@@ -834,7 +840,7 @@ func _travel_to_anchor(index: int) -> void:
 func _return_to_town() -> void:
 	if _in_floor():
 		stage.snapshot()
-	_open_surface("town", Vector2(416, 480))
+	_open_surface("town", Travel.town_entry_position())
 
 func _in_floor() -> bool:
 	return is_instance_valid(stage) and stage.has_method("snapshot")
@@ -2147,6 +2153,7 @@ func checkpoint() -> bool:
 	elif is_instance_valid(stage) and stage is Control and "player" in stage:
 		run.map_position = stage.player
 	if stage is Travel and stage.mode in ["town","village"]:
+		run.settlement_layout_version=stage.layout_version()
 		var mount:Dictionary=stage.mount_snapshot()
 		if mount.is_empty():run.erase("settlement_mount")
 		else:

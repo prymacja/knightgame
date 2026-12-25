@@ -182,7 +182,7 @@ func run()->void:
 	var seeds_valid:=true
 	for seed_value:int in [25,131,492,908]:
 		var sample:=Pop.new()
-		sample.populate(false,Rect2(50,145,1180,475),village._settlement_obstacles(),original_player,seed_value,[],true)
+		sample.populate(false,village.inhabitants.area,village._settlement_obstacles(),original_player,seed_value,[],true)
 		var outcome:=stress(sample,original_player,145.)
 		seeds_valid=seeds_valid and outcome.valid and outcome.completed==20 and outcome.moved==20
 	check(seeds_valid,"Four additional deterministic Village D crowds converge fully without overlap or deadlock")
