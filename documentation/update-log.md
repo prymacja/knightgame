@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T13:23:39+01:00 — Stinky and upper-floor death sites
+
+Lift Stinky fly orbits by seven native texels. Add noninteractive death traces on floors 1–3, reconstructed from existing dead enemy and corpse records; only returning to a floor activates its old sites' sparse native flies. Loot, save format, combat, and all other environments stay unchanged. Raised/orbit and exact persistent site checks use actual Game Demo transitions. Focused 29/29 headless and 32/32 Compatibility, including exact restoration of the paired native buffers.
+
+Affected paths: abbey4/{stinky_status,painting}.gd, abbey4/expedition/floor.gd, abbey4/tools/{stinky_status_test.gd,test_inventory.json}, documentation/{world-map,dungeon,update-log}.md.
+
 ## 2026-12-25T04:26:10+01:00 — Crozier and censer
 
 Added Bishop’s crozier and censer as two real unique hand objects sold at the Armorer and included in Item Spawner and Sprite Studio, with their own native inventory icons. The wooden crook is planted by the corresponding ground contact; the iron vessel hangs above the floor from three chains held together in a bent-elbow grip. Its low-amplitude five-position pendulum repeats independently of the body animation. Either hand uses native directional occlusion and can hold a distinct companion item. Clerical items alone never attack, guard or emit light; existing weapons and shields retain behavior alongside them. Idle and AtEase use the same relaxed carry, also following normal locomotion. Focused native 703/703; actual full Compatibility 716/716 before final silhouette/ground-contact polish, final Studio/Test/Equipment Compatibility 710/710 after that polish (final ring connectivity corrected and checked headless). A second complete dungeon run was killed by the shared cloud host while other render tasks were active. Equipment layers 392/392, Loadout 159/159, Item Icons 1734/1734, AtEase 1918/1918 and actual Item Spawner all passed. Native and actual screenshots inspected.

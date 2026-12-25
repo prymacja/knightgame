@@ -6,6 +6,7 @@ var touch_sense:TouchSense
 const Layout = preload("res://expedition/layout.gd")
 const FollowerParty=preload("res://expedition/follower_party.gd")
 const CorpseLoot = preload("res://expedition/corpse_loot.gd")
+const Stinky=preload("res://stinky_status.gd")
 const RoofFissures=preload("res://roof_fissures.gd")
 const DungeonProps=preload("res://dungeon_prop_art.gd")
 const PropShadowData=preload("res://prop_shadow_data.gd")
@@ -40,6 +41,8 @@ var expedition
 var depth: int
 var actor_by_id: Dictionary = {}
 var enemy_source_by_id:Dictionary={}
+# Reconstructed death sites do not add save data or interfere with loot.
+var corpse_sites:Dictionary={}
 var alerted_until: Dictionary = {}
 var rubble_swing := -1
 var prop_collision: Array[Rect2]=[]
@@ -97,6 +100,10 @@ func configure(host, floor_index: int, layout: Dictionary, state: Dictionary, ar
 	floor_state.get_or_add("corpses",{})
 	floor_state.get_or_add("spawned_enemies",[])
 	floor_state.get_or_add("enemy_spawn_serial",0)
+	corpse_sites.clear()
+	# A claimed or empty loot record is still a known death location.
+	for corpse:Dictionary in floor_state.corpses.values():
+		_remember_death_site(str(corpse.get("source_enemy","")),corpse.position,true)
 	for source:Dictionary in plan.enemies+floor_state.spawned_enemies:
 		enemy_source_by_id[source.id]=source
 		var old:Dictionary=floor_state.enemies.get(source.id,{})
@@ -748,7 +755,16 @@ func interaction_clear(at:Vector2,id:String="")->bool:
 		if not prop.is_empty(): return prop_reachable(prop)
 	return _clear_path(player,at)
 
+# Floor indices 0–2 are the upper three player-facing floors. The
+# existing dead-actor ledger also identifies no-loot deaths. Only sites
+# present at floor entry emit flies; a fresh death gains them on re-entry.
+func _remember_death_site(enemy_id:String,at:Vector2,old:bool)->void:
+	if is_wilderness() or depth<0 or depth>=3 or enemy_id.is_empty() or not at.is_finite():return
+	if not corpse_sites.has(enemy_id):
+		corpse_sites[enemy_id]={"position":at,"seed":posmod(hash([expedition.run.seed,depth,enemy_id]),65521),"returned":old}
+
 func _remember_corpse(source:Dictionary,at:Vector2,axis:Vector2,legacy:=false)->void:
+	_remember_death_site(source.id,at,legacy)
 	var id:String="corpse_"+source.id
 	if floor_state.corpses.has(id): return
 	var corpse:=CorpseLoot.record(source,at,axis,expedition.run.seed,depth,legacy)
@@ -1310,8 +1326,13 @@ func visible_props(view: Rect2) -> Array:
 			result.append([foot,payload])
 		elif floor_state.broken.has(prop.id) and not floor_state.opened.has(prop.id) and not prop.loot.is_empty():
 			result.append([foot,{"kind":"dropped_loot"}])
-	# Enemy death ledgers are loot-only; their visual remains are saved
-	# paving marks, never persistent body sprites. Archaeological props stay.
+	# Death sites are unobtrusive ground traces, not bodies or loot.
+	# Only returned-to sites have a separate, depth-sorted fly stream.
+	for site:Dictionary in corpse_sites.values():
+		var at:Vector2=site.position
+		if not area.has_point(at):continue
+		result.append([at,{"kind":"corpse_site"}])
+		if site.returned:result.append([at,{"kind":"corpse_flies","seed":site.seed}])
 	for fixture: Dictionary in plan.fixtures:
 		if area.has_point(fixture.sill) and fixture.kind!="torch" and fixture.kind!="brazier" and int(fixture.get("rock",-1))<0:
 			result.append([_fixture_foot(fixture),{"kind":"fixture","fixture":fixture,
@@ -1336,7 +1357,8 @@ func draw_prop(canvas, foot:Vector2, data:Dictionary)->void:
 	match data.kind:
 		"solid": canvas.draw_solid_prop(data.prop,data.index)
 		"dropped_loot": canvas.draw_loot_drop(foot)
-		# Enemy corpses are deliberately not submitted to the render list.
+		"corpse_site": canvas.draw_death_site(foot)
+		"corpse_flies": canvas.draw_death_flies(foot,{"seed":data.seed,"elapsed":camp_visual_clock})
 		"camp": canvas.draw_camp_ground(foot,data.get("lit",false))
 		"camp_cauldron_rear": _draw_cauldron_piece(canvas,foot,CampCauldron.rear())
 		"camp_cauldron_front": _draw_cauldron_piece(canvas,foot,CampCauldron.near(data.right))

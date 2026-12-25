@@ -38,6 +38,8 @@ The pause menu's Wear slider controls the density and strength of weathering. At
 
 Wet ground reacts to actual grounded movement: water geometry and wet blood marks are indexed in world space, avoiding false splashes on dry inlays or dried stains. The knight and enemies emit short, directional ripples and a few native-pixel droplets on footsteps; water spreads faster, blood is more viscous. The lighting shader perturbs only the matching liquid material and preserves the paired material buffer; effects expire without adding persistent stains. The deterministic headless and rendered test is `res://tools/puddle_footsteps_test.gd`.
 
+On the first three dungeon floors only, an enemy death leaves a tiny, irregular, dark ground trace. On later visits, that trace gains the same four native fly particles as Stinky. The renderer reconstructs the exact location from the existing death/loot ledgers (including no-loot deaths), seeds the fly pattern independently, and culls it using the ordinary floor visibility and depth passes. A fresh death has no flies until floor reconstruction. Collecting loot, saving, or re-entering never adds extra loot, enemies, lights, collision, or any separate saved particle record. Wilderness arenas and floors four through Boss-1 have no death trace or flies.
+
 ## Collision, visibility and navigation
 
 - `_resolve` clamps positions to the world, pushes actors out of walls, rocks and other obstacles, and applies the Regent's low-bone capsules. `_push_box` resolves rounded corners for a circular actor.

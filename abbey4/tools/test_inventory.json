@@ -7,7 +7,7 @@
     },
     {
       "script": "stinky_status_test.gd", "gpu_only": false,
-      "reason": "Cosmetic Stinky state on all lepers, native fly trajectories, real Town/Village D and exact framebuffer isolation.",
+      "reason": "Raised native fly trajectories on all lepers, real Town/Village D, upper-floor persistent death sites and re-entry fly effect, exact framebuffer isolation.",
       "args": [], "expected": ["Stinky status audit:", "0 failures"], "timeout_seconds": 300
     },
     {

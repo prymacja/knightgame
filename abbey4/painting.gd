@@ -1227,6 +1227,23 @@ func snapshot_remains(compact:=false)->Array:
 		marks=retained
 	return marks.slice(marks.size()-4800) if marks.size()>4800 else marks
 
+# A sparse, unlit native ground trace identifies a death even if its loot
+# has been claimed. No physical body, outline, collision, or light source.
+func draw_death_site(foot:Vector2)->void:
+	var at:=foot.snapped(Vector2.ONE*2.)
+	for p:Vector2 in [Vector2(-6,0),Vector2(-4,-2),Vector2(-2,0),Vector2(0,-2),Vector2(2,0),Vector2(4,2),Vector2(6,0)]:
+		var cell:=Rect2(at+p,Vector2.ONE*2.)
+		draw_rect(cell,Color("3c3028") if absf(p.x)>3. else Color("52423a"))
+		RenderingServer.canvas_item_add_rect(surface_canvas,cell,Color(0.,0.,.212))
+
+func draw_death_flies(foot:Vector2,record:Dictionary)->void:
+	var body:=Rect2(foot-Vector2(12,5),Vector2(24,10))
+	for pixel:Dictionary in preload("res://stinky_status.gd").pixels(record,body):
+		var at:Vector2=pixel.position
+		var cell:=Rect2(at,Vector2.ONE*2.)
+		draw_rect(cell,pixel.color)
+		RenderingServer.canvas_item_add_rect(surface_canvas,cell,Color(clampf((foot.y-at.y)/100.,0.,1.),0.,.212))
+
 func draw_loot_drop(foot:Vector2) -> void:
 	var tex:=DungeonProps.loot_icon()
 	var size:=tex.get_size()*2.
@@ -1291,6 +1308,9 @@ func _draw() -> void:
 			# A campsite is a ground decal, not a standing prop. Draw its
 			# stones, bedrolls and logs now, before all shadows and actors.
 			# Only the raised flames join the ordinary depth-sorted list.
+			if data.get("kind")=="corpse_site":
+				game.draw_prop(self,foot,data)
+				continue
 			if data.get("kind")=="camp":
 				game.draw_prop(self,foot,data)
 				if not data.get("lit",false): continue

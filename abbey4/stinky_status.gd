@@ -5,6 +5,8 @@ extends RefCounted
 const KEY:=&"stinky_status"
 const PITCH:=2.
 const COUNT:=4
+# Seven native texels, not seven scaled screen pixels.
+const RISE:=7.*PITCH
 const INK:=Color("171610")
 const WING:=Color("777061")
 
@@ -43,14 +45,16 @@ static func fly_position(record:Dictionary,body:Rect2,i:int)->Vector2:
 	var turn:=1. if i%2==0 else -1.
 	var angle:=phase+turn*t*(1.9+.43*float(i))+sin(t*(3.1+.48*i)+phase*1.7)*.53
 	var pulse:=.88+.12*sin(t*(4.4+.68*i)+phase*.7)
-	var center:=body.position+body.size*Vector2(.5,.43)
+	var center:=body.position+body.size*Vector2(.5,.43)-Vector2(0,RISE)
 	var extent:=Vector2(maxf(12.,body.size.x*.53+4.),maxf(10.,body.size.y*.32+4.))
 	var drift:=Vector2(sin(t*(5.2+.22*i)+phase*2.),cos(t*(4.8+.31*i)-phase))*2.4
 	return (center+Vector2(cos(angle),sin(angle))*extent*pulse+drift).snapped(Vector2.ONE*PITCH)
 
-static func draw(canvas:CanvasItem,actor:Variant,body:Rect2)->void:
-	var record:=state(actor)
-	if record.is_empty() or not body.has_area():return
+# Shared pixel stream for simple settlement drawing and the paired dungeon
+# pigment/material buffers. No RNG or per-emitter saved animation state.
+static func pixels(record:Dictionary,body:Rect2)->Array[Dictionary]:
+	var result:Array[Dictionary]=[]
+	if record.is_empty() or not body.has_area():return result
 	for i in COUNT:
 		var at:=fly_position(record,body,i)
 		# One native near-black body texel; an intermittent muted adjacent
@@ -58,5 +62,10 @@ static func draw(canvas:CanvasItem,actor:Variant,body:Rect2)->void:
 		var flicker:=posmod(floori(float(record.elapsed)*11.+i*2.+float(int(record.seed)%7)),7)
 		if flicker==0 or flicker==1:
 			var side:float=1. if flicker==0 else -1.
-			canvas.draw_rect(Rect2(at+Vector2(side*PITCH,-PITCH),Vector2.ONE*PITCH),WING)
-		canvas.draw_rect(Rect2(at,Vector2.ONE*PITCH),INK)
+			result.append({"position":at+Vector2(side*PITCH,-PITCH),"color":WING})
+		result.append({"position":at,"color":INK})
+	return result
+
+static func draw(canvas:CanvasItem,actor:Variant,body:Rect2)->void:
+	for pixel in pixels(state(actor),body):
+		canvas.draw_rect(Rect2(pixel.position,Vector2.ONE*PITCH),pixel.color)
