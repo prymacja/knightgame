@@ -6,6 +6,11 @@
       "args": [], "expected": ["Studio accessory audit:", "0 failures"], "timeout_seconds": 180
     },
     {
+      "script": "pause_focus_test.gd", "gpu_only": false,
+      "reason": "Actual Escape and application focus-loss standard pause equivalence for town, World Map and dungeon; preserve already-open menus.",
+      "args": [], "expected": ["Standard focus-loss pause audit: 15 checks, failures 0"], "timeout_seconds": 300
+    },
+    {
       "script": "slot_navigation_labels_test.gd", "gpu_only": false,
       "reason": "Actual Play slot captions and preserved callbacks, generic Navigation destinations and omission of service buttons.",
       "args": [], "expected": ["Slot and Navigation labels audit: 7 checks, failures 0"], "timeout_seconds": 300

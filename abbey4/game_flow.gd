@@ -167,5 +167,14 @@ func _process(_delta: float) -> void:
 	screen_display.present(crt,tuning.values,menu)
 
 func _notification(what: int) -> void:
+	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_instance_valid(active):
+		# Never toggle an open modal or resume on focus regain. Embedded
+		# dropdowns retain their own ordinary focus behavior.
+		if not tuning.visible and not equipment.visible:
+			if destination=="expedition":
+				active.pause_on_focus_loss()
+			elif destination=="dungeon" and not active.paused and active.phase not in [active.Phase.WON,active.Phase.DEAD]:
+				active.pause_game()
+				tuning.show_pause()
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and destination == "expedition" and is_instance_valid(active):
 		active.checkpoint()

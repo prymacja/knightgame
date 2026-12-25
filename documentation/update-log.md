@@ -16,6 +16,13 @@ A committed censer swing previously consumed mouse attack/guard presses even whi
 
 Affected: abbey4/abbey.gd, abbey4/tools/incense_pause_click_test.gd, abbey4/tools/test_inventory.json, documentation/{game-flow,update-log}.md.
 
+
+## 2026-12-25T20:20:00+01:00 — One standard Escape and focus-loss pause
+
+Centralized active-GameFlow application focus-loss handling through the same authoritative expedition Paused panel used by Escape, including town, World Map and dungeon. The retired standalone arena still owns its own ordinary pause when launched without GameFlow; attached floors no longer independently open the arena tuning overlay. Focus changes leave existing menus, creator, camp, loading and outcome states intact; focus regain never resumes a paused run. Tested actual Escape buttons and full-tree focus notification against exact menu controls, font and bounds, same stage, repeated focus and existing merchant/Equipment/Navigation; real X11 desktop focus transfer also opened the same in-town panel. Captured and inspected the paired actual dungeon and town screens.
+
+Affected: abbey4/{game_flow,abbey}.gd, abbey4/expedition/expedition.gd, abbey4/tools/pause_focus_test.gd and UID/test_inventory.json, documentation/{game-flow,testing,update-log}.md.
+
 ## 2026-12-25T20:19:00+01:00 — Simplified run choices and Navigation locations
 
 Removed visible slot-number prefixes from empty, saved and incompatible expedition choices without changing slot order, saved identity, seed or callbacks. Navigation retains Character Creator, World Map, Town, Village D, Map editor and all dungeon floors/boss; individual specialist shops, Provisioner, Tavern, Cathedral and Hospital are entered at their ordinary settlement markers rather than through visible teleport buttons. Internal destination routing remains valid for existing saves and administration. Actual entry regression verifies all three empty labels, second-slot creation and resume and the complete visible Navigation location partition (7/7 checks).

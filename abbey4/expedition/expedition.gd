@@ -2194,6 +2194,16 @@ func escape() -> void:
 	else:
 		_show_pause()
 
+# Losing focus is not a second kind of pause. Only active gameplay
+# opens the same authoritative menu as Escape; existing menus, creator,
+# camp, transitions and outcome dialogs are never dismissed by tab-out.
+func pause_on_focus_loss()->void:
+	if run.is_empty() or run.hp<=0 or suspended or loading_floor or not is_instance_valid(stage):return
+	if stage is Creator or is_instance_valid(dialog) or is_instance_valid(surface_camp) or is_instance_valid(map_editor) or is_instance_valid(dialog_rest_fade):return
+	if _in_floor() and (stage.paused or stage.hp<=0):return
+	if stage is Travel and is_instance_valid(stage.prompt_layer):return
+	_show_pause()
+
 func _show_pause() -> void:
 	pause_stage()
 	_panel("Paused")

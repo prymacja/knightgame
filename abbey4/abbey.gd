@@ -839,7 +839,8 @@ func _notification(what: int) -> void:
 		mouse_in_window = true
 	elif what == NOTIFICATION_WM_MOUSE_EXIT:
 		mouse_in_window = false
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and phase == Phase.FIGHT and not paused:
+	# With GameFlow, the host owns Escape and focus-loss routing.
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and not flow and phase not in [Phase.WON,Phase.DEAD] and not paused:
 		pause_game()
 		tuning.show_pause()
 

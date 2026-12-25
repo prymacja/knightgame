@@ -48,6 +48,8 @@ The run keeps its identity, gold, supplies, inventory, and saved floor changes a
 
 ## Pause and rendering
 
+Escape and application focus loss both open the same standard in-run Paused panel with Continue, Settings, Navigation and Save and quit. Losing focus during active town, overland or dungeon combat pauses the expedition rather than opening the retired arena pause layout. It does not dismiss an existing merchant, Equipment, Settings, Creator, camp or transition, and regaining focus never automatically resumes.
+
 Admin Commands God mode is shared by Dungeon Demo and Game Demo: health and stamina do not deplete, including the exhaustion cap, while enabled. Disabling it restores ordinary costs and damage; item durability is independent. Limitless mode remains accessible only from the internal developer arena fixture. Arena restart preserves the current Limitless setting. Game Demo pause includes Save and quit, which saves the current expedition and returns to its slot list. A committed censer swing can be paused without losing its pose or pending recovery: gameplay-only mouse suppression is inactive while paused so ordinary Settings, Navigation and Continue clicks still reach the GUI.
 
 Both demos and the launcher use the same screen CRT pass for scene, HUD and menus. Gameplay and menus use the same flat sampling coordinates. Pausing keeps the HUD and scene in place and the button bounds aligned with mouse input. Signal effects still apply to the entire frame.
