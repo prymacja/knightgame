@@ -65,7 +65,7 @@ func _release()->void:
 	var ground:Vector2=game.player
 	var release_height:=38.
 	if game.has_method("mount_rider_offset"):release_height-=Vector2(game.mount_rider_offset()).y
-	var projectile:Dictionary={"id":item,"origin":ground,"position":ground,"direction":axis,"elapsed":0.,"lift":release_height,"release_height":release_height}
+	var projectile:Dictionary={"id":item,"origin":ground,"position":ground,"direction":axis,"elapsed":0.,"lift":release_height,"release_height":release_height,"near_release":axis.x*(1. if hand=="right_arm" else -1.)>=0.}
 	var before:int=game.inventory.material_count(item)
 	var old_slots:Array[String]=game.inventory.accessories.duplicate()
 	game.inventory.materials[item]=before-1
@@ -418,7 +418,7 @@ static func flask_pixels(fire:bool,lit:bool,poison:=false)->Image:
 		art.set_pixel(3,0,Color("f7c96b"));art.set_pixel(4,1,Color("d47729"));art.set_pixel(3,1,Color("fff0ba"))
 	return art
 
-func draw_projectiles(canvas,view:Rect2)->void:
+func draw_impacts(canvas,view:Rect2)->void:
 	# Short native glass/water spray (or hot sparks) at actual collision.
 	for impact:Dictionary in impacts:
 		if not view.grow(40.).has_point(impact.position):continue
@@ -431,17 +431,25 @@ func draw_projectiles(canvas,view:Rect2)->void:
 			var shade:=Color("e39845") if impact.id=="flame_flask" else (Color("82a85c") if impact.id=="poison_flask" else Color("8ba3ad"))
 			shade.a=1.-t
 			canvas.draw_rect(Rect2((p+air).snapped(Vector2.ONE*CELL),Vector2.ONE*CELL),shade)
-	for shot:Dictionary in projectiles:
-		if not view.grow(80.).has_point(shot.position):continue
-		var id:String=shot.id
-		if not flight_art.has(id):
-			var image:=flask_pixels(id=="flame_flask",true,id=="poison_flask")
-			flight_art[id]=ImageTexture.create_from_image(image)
-		var p:Vector2=(Vector2(shot.position)-Vector2(0,float(shot.lift))).snapped(Vector2.ONE*CELL)
-		var texture:Texture2D=flight_art[id]
-		var dest:=Rect2(p-texture.get_size()*CELL*.5,texture.get_size()*CELL)
-		canvas.draw_texture_rect(texture,dest,false)
-		RenderingServer.canvas_item_add_texture_rect(canvas.surface_canvas,dest,texture.get_rid(),false,Color(.45,.4,.4))
+# Airborne glass participates in the same scene-depth order as actors.
+# Sort at ground projection, not at the elevated screen coordinate.
+# East/west ties use the actual release hand's anatomical near/far side.
+static func flight_depth(shot:Dictionary)->Vector2:
+	var ground:Vector2=shot.position
+	if absf(Vector2(shot.direction).y)<.0001:
+		ground.y+=.01 if shot.get("near_release",true) else -.01
+	return ground
+
+func draw_flight(canvas,shot:Dictionary)->void:
+	var id:String=shot.id
+	if not flight_art.has(id):
+		var image:=flask_pixels(id=="flame_flask",true,id=="poison_flask")
+		flight_art[id]=ImageTexture.create_from_image(image)
+	var p:Vector2=(Vector2(shot.position)-Vector2(0,float(shot.lift))).snapped(Vector2.ONE*CELL)
+	var texture:Texture2D=flight_art[id]
+	var dest:=Rect2(p-texture.get_size()*CELL*.5,texture.get_size()*CELL)
+	canvas.draw_texture_rect(texture,dest,false)
+	RenderingServer.canvas_item_add_texture_rect(canvas.surface_canvas,dest,texture.get_rid(),false,Color(.45,.4,.4))
 
 func snapshot()->Dictionary:
 	return {"projectiles":projectiles.duplicate(true),"zones":zones.duplicate(true)}

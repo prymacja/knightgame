@@ -53,6 +53,22 @@ static func sign_arm(j:Dictionary,torso:Vector2,neck:Vector2,female:=false)->Dic
 		left_elbow=Vector2(j.rest_arms[-1].elbow).lerp(left_shoulder.lerp(rest,.5)-gr*.8,activity)
 	return {1:{"shoulder":shoulder,"elbow":elbow,"wrist":wrist},-1:{"shoulder":left_shoulder,"elbow":left_elbow,"wrist":left_wrist}}
 
+# In the rear-right diagonal the anatomical right hand is reaching
+# around the *front* of the chest, away from the viewer. Keep the whole
+# moving limb behind the torso in both standing and kneeling gestures.
+static func sign_arm_front(j:Dictionary,side:int)->bool:
+	var front:bool=float(j.right.y)*side>.25 or j.fore.y>.3
+	if j.clip in [SIGN,KNEEL_SIGN] and side==1 and j.fore.x>.5 and j.fore.y<-.3:
+		return false
+	return front
+
+# Explicit shield depth in the three requested headings. The neutral
+# value retains the established side/diagonal hand treatment.
+static func taunt_shield_plane(fore:Vector2)->int:
+	if fore.y>.85 or (fore.y>.3 and fore.x>.5):return -1
+	if fore.y<-.85:return 1
+	return 0
+
 static func taunt_arms(j:Dictionary)->Dictionary:
 	var torso:Vector2=j.torso
 	var right:Vector2=j.right
@@ -170,4 +186,4 @@ static func head_part(name:String)->bool:
 	return name in ["face","bucket","coif","nasal","mitre","cap","beard","cynocephalus head"] or name.begins_with("hair") or name.begins_with("hood opening") or name.begins_with("beekeeper") or name.begins_with("fine helmet")
 
 static func upper_part(name:String)->bool:
-	return head_part(name) or name.begins_with("rest garment") or name.begins_with("rest tunic") or name.begins_with("rest plate") or name.begins_with("rest belt") or name.begins_with("rest quilt") or name.begins_with("rest mail") or name.begins_with("rest surcoat") or name.begins_with("rest cowl") or name.begins_with("rest neck") or name.begins_with("rest body") or name.begins_with("cape ") or name.begins_with("worn ") or name.begins_with("mounted") or name.begins_with("backpost")
+	return head_part(name) or name.begins_with("rest garment") or name.begins_with("rest tunic") or name.begins_with("rest plate") or name.begins_with("rest belt") or name.begins_with("rest quilt") or name.begins_with("rest mail") or name.begins_with("rest surcoat") or name.begins_with("rest cowl") or name.begins_with("rest neck") or name.begins_with("rest body") or name.begins_with("cape collar") or name.begins_with("worn ") or name.begins_with("mounted")

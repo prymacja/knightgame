@@ -29,7 +29,8 @@ static func arm_pose(item:String,shoulder:Vector2,j:Dictionary,side:int)->Dictio
 	# Keep the suspended container a little farther out from the coat;
 	# the hand and chain pivot are one exact anchor.
 	if item=="censer":
-		grip+=outward*.75+forward*.45
+		elbow+=Vector2.UP*.75
+		grip+=outward*.75+forward*.45+Vector2.UP*3.75
 		ground.x=grip.x
 	return {"elbow":elbow,"grip":grip,"ground":ground}
 
@@ -74,11 +75,9 @@ static func crozier(ink:Image,mat:Image,o:Vector2i,grip:Vector2,fore:Vector2,gro
 	_dot(ink,mat,o,bottom,WOOD[1],WOOD_MAT)
 
 static func censer(ink:Image,mat:Image,o:Vector2i,grip:Vector2,ground_y:float,phase:int,far:bool,mirrored:bool)->void:
-	# The bowl hangs about two native texels above the local ground.
-	# A constant drop, limited only by the ground witness, and a subtle
-	# upward pendulum arc keep the chains taut throughout the sway.
-	var center:=grip+Vector2(float(phase),13.-float(abs(phase))*.5)
-	center.y=minf(center.y,ground_y-6.)
+	# The longer, taut chains suspend the vessel just above the local
+	# ground; the small pendulum arc raises it one texel at either extreme.
+	var center:=Vector2(grip.x+float(phase),ground_y-5.-float(abs(phase))*.5)
 	center=center.round()
 	var attach:=center+Vector2(0,-2.)
 	var light:=1 if mirrored else -1

@@ -2399,6 +2399,26 @@ func mounted_fixture() -> Dictionary:
 	# or dropping the lamp; all nodes use one rotation.
 	var ends:=[base,collar,pole,bracket,center]
 	for i in range(1,ends.size()): ends[i]=(base+(ends[i]-base).rotated(angle)).round()
+	if j.has("bow"):
+		# Base is attached to the bending back. A rigid post tilts as
+		# one object in 3D; the suspended cage hangs upright rather
+		# than being resampled/stretched with the torso. Stop tilting
+		# when the cage would meet the floor in a deep bow.
+		var b:float=j.bow.bend
+		var bow_base:=Devotion.bow_point(ends[0],j.bow)
+		var pitch:=b*1.18
+		var axis:=Vector2(j.fore.x*sin(pitch),j.fore.y*.51*sin(pitch)-cos(pitch))
+		var hook:Vector2=ends[3]-ends[2]
+		var lantern_center:Vector2=bow_base+axis*(ends[0].y-ends[2].y)+hook+Vector2.DOWN*5.
+		var clearance:=minf(-6.,Vector2(j.bow.dst_torso).y-8.)
+		while lantern_center.y>clearance and pitch>.025:
+			pitch=maxf(0.,pitch-.04)
+			axis=Vector2(j.fore.x*sin(pitch),j.fore.y*.51*sin(pitch)-cos(pitch))
+			lantern_center=bow_base+axis*(ends[0].y-ends[2].y)+hook+Vector2.DOWN*5.
+		var bow_pole:Vector2=bow_base+axis*(ends[0].y-ends[2].y)
+		var bow_collar:Vector2=bow_base+axis*(ends[0].y-ends[1].y)
+		var bow_bracket:Vector2=bow_pole+hook
+		return {"base":bow_base.round(),"collar":bow_collar.round(),"pole":bow_pole.round(),"bracket":bow_bracket.round(),"center":(bow_bracket+Vector2.DOWN*5.).round(),"angle":0.}
 	return {"base":ends[0],"collar":ends[1],"pole":ends[2],"bracket":ends[3],"center":ends[4],"angle":angle}
 
 const MOUNTED_LAMP := ["...r...","..oro..",".ogoro.","rbnnnbr","roghgor","rghwgrr","roghror",".orrro.","..rnr.."]
@@ -2413,7 +2433,7 @@ func draw_mounted_lantern() -> void:
 	var center:Vector2=f.center
 	var angle:float=f.angle
 	if lantern_lit:
-		mounted_wick=(Devotion.bow_point(center,j.bow) if j.has("bow") else center)+Vector2(.5,.5)
+		mounted_wick=center+Vector2(.5,.5)
 		self_light_cores[0]=mounted_wick
 	part("backpost"+str(mirror)+str(lantern_lit),func():
 		var lip:=Vector2.LEFT.rotated(angle)
@@ -2925,6 +2945,19 @@ func pauldron_at(shoulder:Vector2,side:int,far:bool)->void:
 func south_surcoat_seam(plate:bool)->bool:
 	return plate and look.surcoat and j.fore.y>.999
 
+func throwing_hand(side:int)->bool:
+	return j.clip in THROW_CLIPS and side==((-1 if j.clip=="ThrowLeft" else 1)*(-1 if mirror else 1))
+
+# The shoulder's anatomical depth dominates the two profile views.
+# As the forearm winds back and casts, the grip approaches/recedes from
+# the camera in the facing plane; southern gestures remain foreground,
+# and the northern rear arm is naturally obscured by the ribs.
+func throwing_front(side:int)->bool:
+	var phase:=float(j.frame)/7.
+	var wind:=smoothstep(0.,.29,phase)*(1.-smoothstep(.29,.57,phase))
+	var cast:=smoothstep(.29,.57,phase)*(1.-smoothstep(.68,1.,phase))
+	return float(j.right.y)*side+float(j.fore.y)*(.72-.42*wind+.30*cast)>.01
+
 func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 	var item:=primary if side==1 else secondary
 	depth_layer=STRIKE_LAYER if side==1 else (SHIELD_LAYER if secondary in SHIELDS else BODY_LAYER)
@@ -3034,7 +3067,7 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 			raised=false
 			if not undercoat:
 				clerical_arm_poses[side*(-1 if mirror else 1)]={"item":item,"shoulder":start,"elbow":elbow,"grip":grip,"ground":clergy.ground,"front":front}
-	var throws:bool=j.clip in THROW_CLIPS and side==((-1 if j.clip=="ThrowLeft" else 1)*(-1 if mirror else 1))
+	var throws:bool=throwing_hand(side)
 	if throws:
 		# Stationary torso and lower body. Wind the elbow back, lift the
 		# wrist alongside the head, throw forward and return to normal carry.
@@ -3105,7 +3138,7 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 		part("throw flask"+name,func():
 			var bottle:=FlaskArt.flask_pixels(throw_flask!="water_bottle",true,throw_flask=="poison_flask")
 			# The same native flask as the airborne sprite, anchored into the grip.
-			var corner:=origin+Vector2i(grip.round())-Vector2i(3,6)
+			var corner:=origin+Vector2i(grip.round())-Vector2i(3,8)
 			for y in bottle.get_height():
 				for x in bottle.get_width():
 					var color:=bottle.get_pixel(x,y)
@@ -3182,6 +3215,14 @@ func taunt_shield(side:int,front:bool,elbow:Vector2,wrist:Vector2)->void:
 			stamp(center,["..mtt..",".tstst.","msbbbsm","msbrbsm","msbbbsm",".tstst.","..sss.."])
 		else:held(item,center,Vector2.UP*26.,not front),Color.WHITE,false,true)
 
+# Shield bowl is scheduled separately from the arm where perspective
+# requires it. This keeps the extended wrist and forearm connected while
+# the body occludes the strapped shield in the southern views.
+func draw_taunt_shields(front:bool)->void:
+	for side in [-1,1]:
+		var a:Dictionary=j.rest_arms[side]
+		taunt_shield(side,front,a.elbow,a.wrist)
+
 func rest_arm(side:int,front:bool,plate:bool,steel:Color,skin:Color,undercoat:=false)->void:
 	var a:Dictionary=j.rest_arms[side]
 	var shoulder:Vector2=a.shoulder
@@ -3193,7 +3234,7 @@ func rest_arm(side:int,front:bool,plate:bool,steel:Color,skin:Color,undercoat:=f
 	var split:=front and south_surcoat_seam(plate)
 	if undercoat and not split:return
 	var name:="rest arm"+str(side)+str(garment_id())+visible_chest()+str(look.hood)+str(split)+str(undercoat)
-	if j.clip==Devotion.TAUNT and not undercoat and shield_back():taunt_shield(side,front,elbow,wrist)
+	if j.clip==Devotion.TAUNT and not undercoat and shield_back() and Devotion.taunt_shield_plane(j.fore)==0:taunt_shield(side,front,elbow,wrist)
 	part(name,func():
 		if not split or undercoat:
 			garment_limb(shoulder,elbow,not front,plate,false)
@@ -3207,7 +3248,7 @@ func rest_arm(side:int,front:bool,plate:bool,steel:Color,skin:Color,undercoat:=f
 	if j.has("gesture"):
 		if j.clip==Devotion.TAUNT:
 			var item:=primary if side==1 else secondary
-			if item in SHIELDS and not shield_back():taunt_shield(side,front,elbow,wrist)
+			if item in SHIELDS and not shield_back() and Devotion.taunt_shield_plane(j.fore)==0:taunt_shield(side,front,elbow,wrist)
 			elif item not in SHIELDS and item!="":
 				if item in LIGHTS:
 					var light:=flame_center(item,wrist,Vector2.UP*26.).round()+Vector2(.5,.5)
@@ -3265,6 +3306,13 @@ func prayer_palms(plate:bool,steel:Color,skin:Color)->void:
 # the part compositor preserves heraldic stamps, shield masks and materials.
 func draw_cape(front:bool)->void:
 	if not CapeArt.active(look):return
+	if j.has("bow") and j.bow.bend>.001:
+		# Each bow layer samples the same cloth surface, exposing only
+		# the part whose projected depth lies on that side of the ribs.
+		if (front and (j.fore.y<=.3 or j.bow.bend>.15)) or (not front and j.fore.y>.3):
+			part("cape back bow "+str(front),func():CapeArt.drape(sheet,surface,origin,j,look,false,false,mirror,1 if front else -1))
+		if front:part("cape collar",func():CapeArt.collar(sheet,surface,origin,j,look,false,mirror))
+		return
 	if front:
 		if j.fore.y<=.3:part("cape back"+str(mounted_heading>=0),func():CapeArt.drape(sheet,surface,origin,j,look,false,mounted_heading>=0,mirror))
 		part("cape collar",func():CapeArt.collar(sheet,surface,origin,j,look,false,mirror))
@@ -3312,10 +3360,13 @@ func rest_dress(joints:Dictionary)->void:
 	var front_r:bool=j.right.y>.3 or j.fore.y>.3
 	var front_l:bool=j.right.y<-.3 or (absf(j.fore.y)>.6 and j.seated) or (not j.seated and j.fore.y>.3)
 	if j.has("gesture"):
-		front_r=j.right.y>.25 or j.fore.y>.3
-		front_l=j.right.y<-.25 or j.fore.y>.3
-	if lantern_mounted and not rear: draw_mounted_lantern()
+		front_r=Devotion.sign_arm_front(j,1)
+		front_l=Devotion.sign_arm_front(j,-1)
+	var bow_lantern_front:bool=j.has("bow") and j.bow.bend>.55
+	if lantern_mounted and not rear and not bow_lantern_front: draw_mounted_lantern()
 	draw_cape(false)
+	var taunt_plane:=Devotion.taunt_shield_plane(j.fore) if j.clip==Devotion.TAUNT else 0
+	if taunt_plane<0:draw_taunt_shields(false)
 	if not front_r: rest_arm(1,false,plate,steel,skin)
 	if not front_l: rest_arm(-1,false,plate,steel,skin)
 	if not j.has("gesture") and not j.seated and rear: prayer_palms(plate,steel,skin)
@@ -3347,7 +3398,7 @@ func rest_dress(joints:Dictionary)->void:
 	draw_worn_neckwear()
 	draw_cape(true)
 	if has_hood_cape(): part("rest cowl"+look.hood+look.hood_color.to_html()+str(plate),func():GarmentArt.hood_cape(sheet,surface,origin,j,look.hood_color,look.hood=="hood_down",plate))
-	if lantern_mounted and rear:
+	if lantern_mounted and (rear or bow_lantern_front):
 		head()
 		draw_mounted_lantern()
 	# Near/front bent knee and shins cross the draped hem. Only repaint
@@ -3359,9 +3410,10 @@ func rest_dress(joints:Dictionary)->void:
 		elif absf(j.fore.x)>.6:
 			var side:int=j.near
 			part("rest front leg"+str(side)+str(plate),func():rest_leg(side,true),leg_color,not plate)
-	if not (lantern_mounted and rear): head()
+	if not (lantern_mounted and (rear or bow_lantern_front)): head()
 	if front_r: rest_arm(1,true,plate,steel,skin)
 	if front_l: rest_arm(-1,true,plate,steel,skin)
+	if taunt_plane>0:draw_taunt_shields(true)
 	if not j.has("gesture") and not j.seated and not rear: prayer_palms(plate,steel,skin)
 
 # Lengthen the leg skeleton, not any painted plate: planted feet retain
@@ -3423,7 +3475,7 @@ func dress(joints: Dictionary) -> void:
 	# The shield-depth resolver below still enforces the established
 	# shield occlusion exceptions independently.
 	if primary_sleeve_front(1): front_r=true
-	if j.clip in THROW_CLIPS and ((j.clip=="ThrowRight")!=mirror):front_r=j.right.y>-.35 or not rear
+	if throwing_hand(1):front_r=throwing_front(1)
 	# Screen-left is canonical right when equipment reflects the rig.
 	# Move the complete north-west bowl and connected grip, not just
 	# the painted crest. Apply the same offset to Idle and Guard.
@@ -3438,14 +3490,14 @@ func dress(joints: Dictionary) -> void:
 	if west_rest: j.shield=Vector2(j.shield)+Vector2(-2,0)
 	var right_west:bool=right_hand_heater() and secondary in HEATERS and j.fore.x>.6 and j.fore.y>=-.01 and not west_rest
 	var front_l: bool=not rear and (right_west or j.shield_front or secondary in LIGHTS or j.guard)
-	if j.clip in THROW_CLIPS and ((j.clip=="ThrowLeft")!=mirror):front_l=j.right.y<.35 or not rear
-	var near_shield:bool=rear and j.fore.x<-.5 and secondary in SHIELDS
+	if throwing_hand(-1):front_l=throwing_front(-1)
+	var near_shield:bool=rear and j.fore.x<-.5 and secondary in SHIELDS and not throwing_hand(-1)
 	# In canonical east AND southeast the shield face turns out in front
 	# of the torso seam. Draw the far supporting arm behind the body, but
 	# the complete bowl (paint and rim) above the body. The mirrored
 	# southwest/east counterpart already follows its existing front-arm rule.
 	# A weapon attack retains its independent strike-depth policy.
-	var east_bowl:bool=(not mirror and j.fore.x>.99 or j.fore.x>.6 and j.fore.y>.3) and secondary in SHIELDS and not front_l and j.clip!="Fall"
+	var east_bowl:bool=(not mirror and j.fore.x>.99 or j.fore.x>.6 and j.fore.y>.3) and secondary in SHIELDS and not front_l and j.clip!="Fall" and not throwing_hand(-1)
 	if j.clip=="AtEase":
 		front_r=(j.right.y>.25 or j.fore.y>.85) and not ease_far_rear_diagonal()
 		front_l=j.right.y<-.25 or j.fore.y>.85
@@ -3458,8 +3510,8 @@ func dress(joints: Dictionary) -> void:
 		if secondary in LIGHTS:front_l=not rear or j.right.y<-.25
 	# Clerical arms use the real near-side shoulder plane, even in rear
 	# quarter views. A far arm and its whole object remain behind the torso.
-	if primary in ClericalArt.ITEMS:front_r=j.right.y>.25 or j.fore.y>.85
-	if secondary in ClericalArt.ITEMS:front_l=j.right.y<-.25 or j.fore.y>.85
+	if primary in ClericalArt.ITEMS and not throwing_hand(1):front_r=j.right.y>.25 or j.fore.y>.85
+	if secondary in ClericalArt.ITEMS and not throwing_hand(-1):front_l=j.right.y<-.25 or j.fore.y>.85
 	# The mount is on the actor's back. In south/profile views it sits
 	# behind body and weapons; north-facing views reveal its lower socket.
 	if lantern_mounted and not rear: draw_mounted_lantern()
@@ -3526,13 +3578,13 @@ func dress(joints: Dictionary) -> void:
 		var crest:String=look.crest if secondary in ["shield","wooden_shield"] and not (secondary=="wooden_shield" and plain_wooden_shield()) else ""
 		part("east front bowl"+secondary+crest,func():held(secondary,j.shield,j.blade,true),Color.WHITE,false,true)
 		depth_layer=BODY_LAYER
-	if front_r and j.clip!="AtEase": arm(1,true,plate)
+	if front_r and j.clip!="AtEase" and not throwing_hand(1): arm(1,true,plate)
 	# A southward-facing shield carried in front of the chest is also in
 	# front of the chin/helmet wherever their silhouettes meet. Keep the
 	# face in front of weapons and of all far/rear shields as before.
-	var head_behind_shield:bool=front_l and j.fore.y>.3 and secondary in SHIELDS
+	var head_behind_shield:bool=front_l and j.fore.y>.3 and secondary in SHIELDS and not throwing_hand(-1)
 	if head_behind_shield: head()
-	if front_l: arm(-1,true,plate)
+	if front_l and not throwing_hand(-1): arm(-1,true,plate)
 	if near_shield:
 		# The bowl is beyond the chest, but the left arm is nearest
 		# the camera. Draw it separately so it wraps around the rim.
@@ -3553,6 +3605,8 @@ func dress(joints: Dictionary) -> void:
 			else:stamp(j.shield.round(),FIST),steel if plate else skin,not plate)
 		depth_layer=BODY_LAYER
 	if not head_behind_shield and not (lantern_mounted and rear): head()
+	if front_r and throwing_hand(1):arm(1,true,plate)
+	if front_l and throwing_hand(-1):arm(-1,true,plate)
 	resolve_strike_depth()
 
 static func random_look(rng: RandomNumberGenerator, mounted := false) -> Dictionary:

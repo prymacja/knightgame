@@ -535,8 +535,8 @@ func paint_medieval_dress(torso:Vector2,neck:Vector2,fore:Vector2,right:Vector2,
 	var bow:=j.has("bow")
 	var head_fore:=Vector2.UP if bow and j.bow.bend>.65 and fore.y>.3 else fore
 	var down_face:=head_fore!=fore
-	var front_r:=right.y>.25 or fore.y>.3
-	var front_l:=right.y<-.25 or fore.y>.3
+	var front_r:=Devotion.sign_arm_front(j,1) if gesture else right.y>.25 or fore.y>.3
+	var front_l:=Devotion.sign_arm_front(j,-1) if gesture else right.y<-.25 or fore.y>.3
 	var lower_color:Image
 	var lower_material:Image
 	if gesture:
@@ -551,7 +551,7 @@ func paint_medieval_dress(torso:Vector2,neck:Vector2,fore:Vector2,right:Vector2,
 			lower_material=relief
 			pixels=Image.create_empty(144,162,false,Image.FORMAT_RGBA8)
 			relief=Image.create_empty(144,162,false,Image.FORMAT_RGBA8)
-	if fore.y>.3:CapeArt.drape(pixels,relief,ANCHOR,cape_j,look,true)
+	if not bow and fore.y>.3:CapeArt.drape(pixels,relief,ANCHOR,cape_j,look,true)
 	# Hair descends away from the face. In front and profile views it is
 	# solved behind the shoulder/torso; the cap is applied at head depth.
 	if free_hair and not rear: paint_female_hair_back(neck,fore)
@@ -579,7 +579,7 @@ func paint_medieval_dress(torso:Vector2,neck:Vector2,fore:Vector2,right:Vector2,
 		for p:Vector2i in apron_overlay:
 			pixels.set_pixelv(p,apron_overlay[p])
 			relief.set_pixelv(p,APRON_MAT)
-	if fore.y<=.3:CapeArt.drape(pixels,relief,ANCHOR,cape_j,look,true)
+	if not bow and fore.y<=.3:CapeArt.drape(pixels,relief,ANCHOR,cape_j,look,true)
 	CapeArt.collar(pixels,relief,ANCHOR,cape_j,look,true)
 	if not hood.is_empty():
 		paint_cowl_cape(torso,neck,fore,right,resting,hood=="hood_down",look.hood_color)
@@ -601,8 +601,10 @@ func paint_medieval_dress(torso:Vector2,neck:Vector2,fore:Vector2,right:Vector2,
 	if bow:
 		Devotion.warp(pixels,relief,ANCHOR,j.bow,false,true)
 		var upper_rect:=Rect2i(Vector2i.ZERO,pixels.get_size())
+		if fore.y>.3:CapeArt.drape(lower_color,lower_material,ANCHOR,cape_j,look,true,false,false,-1)
 		lower_color.blit_rect_mask(pixels,pixels,upper_rect,Vector2i.ZERO)
 		lower_material.blit_rect_mask(relief,pixels,upper_rect,Vector2i.ZERO)
+		if fore.y<=.3 or j.bow.bend>.15:CapeArt.drape(lower_color,lower_material,ANCHOR,cape_j,look,true,false,false,1)
 		pixels=lower_color
 		relief=lower_material
 	if gesture:

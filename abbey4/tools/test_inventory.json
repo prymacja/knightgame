@@ -1,6 +1,11 @@
 {
   "graphical": [
     {
+      "script": "devotion_refinement_test.gd", "gpu_only": false,
+      "reason": "Directional crossing-arm and taunt-shield depth, held/airborne flask depth, complete bow cape and upright mounted lantern, actual male/female Test captures.",
+      "args": [], "expected": ["Devotional refinement:", "0 failures"], "timeout_seconds": 300
+    },
+    {
       "script": "devotional_test.gd", "gpu_only": false,
       "reason": "All directional male/female devotional poses, male Taunt, anatomical right-hand contact, layering and actual Studio/Test.",
       "args": [], "expected": ["Devotional", "0 failures"], "timeout_seconds": 300

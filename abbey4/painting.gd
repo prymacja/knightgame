@@ -1378,6 +1378,12 @@ func _draw() -> void:
 		var bubble_item:=[origin,"poison_bubble",bubble]
 		if origin.y>game.player.y:foreground.append(bubble_item)
 		else:objects.append(bubble_item)
+	for shot:Dictionary in game.throwables.projectiles:
+		if not view.grow(80.).has_point(shot.position):continue
+		var ground:Vector2=game.throwables.flight_depth(shot)
+		var entry:=[ground,"flying_flask",shot]
+		if ground.y>game.player.y:foreground.append(entry)
+		else:objects.append(entry)
 	var follower_feet:=PackedVector2Array()
 	follower_feet.resize(8)
 	var follower_count:=0
@@ -1451,6 +1457,7 @@ func _draw() -> void:
 			"burn_spark":burn_visuals.draw_spark(self,obj[2])
 			"poison_bubble":poison_visuals.draw_bubble(self,obj[2])
 			"toad_tongue":_draw_toad_tongue(obj[2],obj[3])
+			"flying_flask":game.throwables.draw_flight(self,obj[2])
 			"follower":
 				_draw_follower(obj[2])
 			"prop":
@@ -1462,7 +1469,7 @@ func _draw() -> void:
 	# The presented foot already includes the mounted rider offset.
 	burn_visuals.draw_actor(self,game,knight_foot,true)
 	if not resting: _draw_held_embers(knight_foot,directional and game.hp>0.)
-	game.throwables.draw_projectiles(self,view)
+	game.throwables.draw_impacts(self,view)
 	if radial:
 		# Restore only the near edge of a horizontal wall south of the knight.
 		# The same material ID now masks the guard in the post-light pass.
@@ -1484,6 +1491,7 @@ func _draw() -> void:
 			"burn_spark":burn_visuals.draw_spark(self,obj[2])
 			"poison_bubble":poison_visuals.draw_bubble(self,obj[2])
 			"toad_tongue":_draw_toad_tongue(obj[2],obj[3])
+			"flying_flask":game.throwables.draw_flight(self,obj[2])
 			"follower": _draw_follower(obj[2])
 	if radial:
 		_draw_archways(view)

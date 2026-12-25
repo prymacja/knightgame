@@ -55,8 +55,11 @@ static func wind_level(j:Dictionary,mounted:=false)->float:
 	var horse_frame:=int(j.get("mount_cape_frame",-1))
 	if mounted and horse_frame>=4:wind=maxf(wind,4.8+.7*sin(float(horse_frame-4)*TAU/12.))
 	return clampf(wind,0.,5.6)
-static func drape(image:Image,material:Image,origin:Vector2i,j:Dictionary,look:Dictionary,female:=false,mounted:=false,reflect:=false)->void:
+static func drape(image:Image,material:Image,origin:Vector2i,j:Dictionary,look:Dictionary,female:=false,mounted:=false,reflect:=false,bow_plane:=0)->void:
 	if not active(look):return
+	if j.has("bow") and float(j.bow.bend)>.001:
+		bow_drape(image,material,origin,j,look,female,reflect,bow_plane)
+		return
 	var fore:Vector2=j.fore
 	var torso:Vector2=j.torso
 	var neck:Vector2=j.neck
@@ -124,6 +127,71 @@ static func drape(image:Image,material:Image,origin:Vector2i,j:Dictionary,look:D
 				var sample:=badge.get_pixel(clampi(floori(pu*badge.get_width()),0,badge.get_width()-1),clampi(floori(pv*badge.get_height()),0,badge.get_height()-1))
 				if sample.a>0.:pigment=Natural.shade(sample,tone)
 			_put(image,material,origin+Vector2i(cx+ox,y),pigment)
+
+# The prostrating back has two surfaces: cloth follows the inclined
+# shoulder/spine above the pelvis, then hangs under gravity around the
+# knees/heels. It is not a torso decal and is never passed through the
+# generic body warp (which previously stretched or erased the hem).
+static func bow_drape(image:Image,material:Image,origin:Vector2i,j:Dictionary,look:Dictionary,female:bool,reflect:bool,plane:int)->void:
+	var g:Dictionary=j.bow
+	var b:float=g.bend
+	var fore:Vector2=j.fore
+	var profile:=absf(fore.x)
+	var back:=-fore
+	var rest:float=float(j.get("rest_t",1.))
+	var start:=roundi(Vector2(j.torso).y-3.)
+	var end:=maxi(start+5,roundi(lerpf(-1.6+back.y*.9,-2.5,rest)))
+	var gf:=fore*Vector2(1.,.51)
+	var neck:Vector2=g.dst_neck
+	var torso:Vector2=g.dst_torso
+	var hip:Vector2=g.dst_hip
+	# Upper cloth lies just above the bent back, then folds downward
+	# over the tail of the hips instead of projecting past the head.
+	var shoulder_top:=torso.lerp(neck,.32)+Vector2.UP*2.
+	var hip_fold:=hip-gf*1.6+Vector2.UP*1.8
+	var hem:=Vector2(hip.x, -1.6)-gf*5.7
+	var armor:=not female and str(look.get("chest","")) in ["chestplate","reinforced_cuirass"]
+	var shoulder:=5.8 if armor else 4.7 if female else 5.2
+	var record:=_design(look)
+	var dye:=_ink(look,record)
+	var back_visible:bool=fore.y<-.3 or b>.55
+	var badge:Image=record.get("cape") if back_visible and not record.is_empty() else null
+	# Sample the projected strip at sub-texel intervals, writing only
+	# whole native texels. The transverse axis foreshortens and rotates
+	# into the ground plane for side-on bows.
+	var axis:=Vector2(1.-profile*.55,0.).lerp(Vector2(1.-profile*.65,fore.x*.43),b)
+	var rows:=maxi(24,ceili((shoulder_top.distance_to(hip_fold)+hip_fold.distance_to(hem))*3.))
+	for row in range(rows+1):
+		var t:=float(row)/rows
+		# As the southern back rotates toward the camera, expose the
+		# upper cloth progressively; the hanging hem remains behind
+		# the legs. There is no one-frame whole-cape depth flip.
+		var on_front:=fore.y<=.3 or t<smoothstep(.15,.95,b)*.90
+		if plane!=0 and (plane>0)!=on_front:continue
+		var ordinary_cx:=lerpf(Vector2(j.neck).x,Vector2(j.torso).x,minf(1.,t*5.))+back.x*(2.2+5.*t)
+		if fore.y<-.3:ordinary_cx=Vector2(j.torso).x+back.x*(1.9+3.1*t)
+		var ordinary:=Vector2(ordinary_cx,lerpf(start,end,t))
+		var bowed:=shoulder_top.lerp(hip_fold,t/.68) if t<.68 else hip_fold.lerp(hem,(t-.68)/.32)
+		var center:=ordinary.lerp(bowed,b)
+		var half:=lerpf(shoulder,7. if female else 7.8,smoothstep(.22,1.,t))
+		if t<.16:half=lerpf(2.4,shoulder,smoothstep(0.,.16,t))
+		for col in range(41):
+			var u:float=(float(col)-20.)/20.
+			# Short scalloped hem, rounded toward the two outer folds.
+			if t>1.-u*u*.085:continue
+			var at:=Vector2i((center+axis*u*half).round())
+			var tone:=_tone(at.x,at.y,u,t,reflect)
+			if absf(u)>.90 or t>.96:tone=maxi(0,tone-1)
+			var physical_u:float=-u if reflect else u
+			var physical_x:float=-fore.x if reflect else fore.x
+			var field_u:=clampf(.5-physical_u*.5*(1.-profile*.72)-physical_x*.34,0.,1.)
+			var pigment:=Natural.shade(_field(record,dye,field_u,t),tone)
+			if badge!=null and t>.13 and t<.73 and absf(u)<.84:
+				var pu:=.5+u*.595
+				if reflect:pu=1.-pu
+				var sample:=badge.get_pixel(clampi(floori(pu*badge.get_width()),0,badge.get_width()-1),clampi(floori((t-.13)/.60*badge.get_height()),0,badge.get_height()-1))
+				if sample.a>0.:pigment=Natural.shade(sample,tone)
+			_put(image,material,origin+at,pigment)
 
 static func collar(image:Image,material:Image,origin:Vector2i,j:Dictionary,look:Dictionary,female:=false,reflect:=false)->void:
 	if not active(look) or Vector2(j.fore).y<-.3:return

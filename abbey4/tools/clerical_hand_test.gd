@@ -66,7 +66,7 @@ func audit_object(r:Rig,p:Dictionary)->bool:
 	if rect.size.x<=0 or rect.size.y<=0 or not connected(source):return false
 	var ground:=Rig.ANCHOR.y+roundi(p.ground.y)
 	if p.item=="crozier" and rect.end.y-1!=ground:return false
-	if p.item=="censer" and rect.end.y-1>ground-2:return false
+	if p.item=="censer" and (rect.end.y-1>ground-2 or rect.end.y-1<ground-4):return false
 	var seen:=0
 	var cells:=0
 	for y in range(rect.position.y,rect.end.y):
@@ -136,7 +136,7 @@ func run()->void:
 					var item:String=pair[0 if hand==1 else 1]
 					if item=="":continue
 					var p:Dictionary=rig.clerical_arm_poses.get(hand,{})
-					check(not p.is_empty() and p.item==item and (Vector2(p.elbow)-Vector2(p.shoulder)).y>6. and absf(p.ground.x-p.grip.x)<.001 and p.ground.y>p.grip.y,"Bent anatomical grip and ground plane %s %d %s"%[item,h,clip])
+					check(not p.is_empty() and p.item==item and (Vector2(p.elbow)-Vector2(p.shoulder)).y>(5.6 if item=="censer" else 6.) and absf(p.ground.x-p.grip.x)<.001 and p.ground.y>p.grip.y and (item!="censer" or p.grip.y<Vector2(p.shoulder).y+7. and p.ground.y-p.grip.y>=15.),"Bent anatomical grip and ground plane %s %d %s"%[item,h,clip])
 					check(audit_object(rig,p),"Native held object or correct opaque depth occlusion %s %d %d %s"%[item,c,h,clip])
 					if p.front:
 						if item=="crozier":check(count(rig,Art.WOOD_MAT)>12,"Near crozier shaft visible")
