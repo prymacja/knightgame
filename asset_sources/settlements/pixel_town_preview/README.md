@@ -1,0 +1,21 @@
+# Native-pitch town composition proof
+
+The proof composes the actual directional atlas PNG crops, unchanged native male/female Wardrobe renders, and a material-mapped ground plane from the metric town plan. No sprite is resized for placement; the camera projection is x=24*x, y=-12*y-24*cos(30°)*z in native pixels. The existing game drawing pitch is two logical screen pixels per native texel. The optional projected mesh-depth pass correctly orders overlapping static buildings, gates, long walls, roofs and foreground details. This is a separate art diagnostic, *not* an in-game screenshot, runtime collision map or lighting engine change.
+
+## Reproduce
+
+From repository root, with Godot 4.8, Blender 4.3+, Python 3, NumPy/Pillow and (for the optional depth diagnostic on Linux) a C compiler:
+
+```sh
+python asset_sources/settlements/bake/pack.py extract --out /tmp/settlement-sprites
+godot --headless --path abbey4 --script "$PWD/asset_sources/settlements/pixel_town_preview/capture_wardrobe.gd" -- /tmp/settlement-actors
+python asset_sources/settlements/pixel_town_preview/compose.py --layout "asset_sources/settlements/town_layout/Town Layout.json" --sprites /tmp/settlement-sprites --shadow-request /tmp/settlement-shadows.json --request-only --out /tmp/town.png
+blender -b -t 2 -P asset_sources/settlements/pixel_town_preview/project_shadows.py -- --request /tmp/settlement-shadows.json --out /tmp/settlement-projections --depth
+python asset_sources/settlements/pixel_town_preview/compose.py --layout "asset_sources/settlements/town_layout/Town Layout.json" --sprites /tmp/settlement-sprites --actors /tmp/settlement-actors --shadows /tmp/settlement-projections --out /tmp/town.png --viewport Market -4 -3 --viewport WestGate -28 -4 --viewport Cathedral 24 -5
+```
+
+The optional ground-shadow projection casts actual source mesh faces along the same fixed sun ray as the sprite bake onto the physical ground z=0. Native masks use a 2× coverage raster followed by ~half-texel feathering. They are combined with a max union before applying one shade opacity, so overlapping shadows do not stack darkness. Source hashes allow `--resume` to reuse proven matching shadow/depth diagnostics. The local C rasterizer evaluates triangle depth on the same camera plane and frame anchor; 2× nearest-surface reduction captures native silhouette edge coverage. A conservative nearby depth fallback retains pigment whenever a very thin alpha sample falls between depth rays. Wardrobe actors use their exact existing foot pivot and approximate vertical depth for this still-image study. Omit `--depth` to use painter ordering with source shadow projection instead; the application does not need a compiler.
+
+Ground transitions are driven by layout polygons, not independent house rectangles or circular patches. The native proof generates continuous irregular cobbles and coursed setts with original physically sized world-coordinate stone centers, weathered palette based on the source swatches, and stepped relief, rather than tiling the small stone source maps into a visible lattice. Dirt and grass blend offset source samples to soften repetitive patterns. Run `python asset_sources/settlements/pixel_town_preview/test_paving.py` to validate byte-identical sampling across crop/chunk boundaries and non-repeating practical tile offsets. The actual existing game contact-mask exports (Player/Follower) are unioned with the source architecture cast shadow before shading, without double-darkening. The proof does not simulate dynamic sun time, inter-building light occlusion on surfaces, movement or character actions. It saves the complete native town and optional 640×360 crops with exact nearest-neighbor 1280×720 companions. All diagnostic renders go outside the game source tree.
+
+The final proof combines all 234 metric scene instances, replacing the 19 scale markers with the unchanged native game actors. All 77 instance-specific source-frame masks are projected; in the full native image the actual source geometry covered 2,919,510 of 2,919,515 visible structure/prop texels (five subpixel edge fallbacks). The native image is 2865 × 1621 pixels and the five test viewports are 640 × 360, with exact nearest-neighbor 2× exports. Source-only work, no user saves, game assets, scripts or menus are modified.
