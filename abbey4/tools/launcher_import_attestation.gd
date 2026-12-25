@@ -8,6 +8,9 @@ var cache_path:String
 var import_path:String
 var paths:PackedStringArray=[]
 var declarations:PackedStringArray=[]
+# The identical source snapshot used in the combined cache fingerprint.
+# A miss can pass this directly to the later post-import attestation.
+var last_input_fingerprint:=""
 
 func _init(project_root:="res://",signature:="")->void:
 	root_path=project_root
@@ -18,6 +21,7 @@ func _init(project_root:="res://",signature:="")->void:
 func stamp_path()->String:return cache_path.path_join("launcher-import-v2.txt")
 
 func matches()->bool:
+	last_input_fingerprint=""
 	var marker:=stamp_path()
 	var stored:=FileAccess.get_file_as_string(marker).strip_edges() if FileAccess.file_exists(marker) else ""
 	if stored.is_empty():return false
@@ -53,6 +57,15 @@ func _enumerate(path:String,base:bool=false)->bool:
 		if not _enumerate(path.path_join(folder),base):return false
 	return true
 
+# The launcher runs this in a tiny independent project, not the game's
+# autoload graph. Preserve the original v2 res:// record names so existing
+# valid stamps remain reusable regardless of the probe's working project.
+func _record(path:String,digest:String)->PackedByteArray:
+	var logical:=path
+	if root_path.is_absolute_path() and not root_path.begins_with("res://") and not root_path.begins_with("user://"):
+		logical="res://"+path.trim_prefix(root_path.trim_suffix("/")+"/")
+	return (logical+"\t"+digest+"\n").to_utf8_buffer()
+
 func input_fingerprint()->String:
 	paths.clear()
 	declarations.clear()
@@ -64,7 +77,7 @@ func input_fingerprint()->String:
 		if not FileAccess.file_exists(path):return ""
 		var digest:=FileAccess.get_sha256(path)
 		if digest.is_empty():return ""
-		context.update((path+"\t"+digest+"\n").to_utf8_buffer())
+		context.update(_record(path,digest))
 	return context.finish().hex_encode()
 
 # Capture both provenance and strong digests from the same exact byte
@@ -88,6 +101,7 @@ func _capture(path:String,hashes:Dictionary)->PackedByteArray:
 	return bytes
 
 func fingerprint(expected_input:="",verify_provenance:=true)->String:
+	last_input_fingerprint=""
 	paths.clear()
 	declarations.clear()
 	if not DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(import_path)):return ""
@@ -151,8 +165,9 @@ func fingerprint(expected_input:="",verify_provenance:=true)->String:
 		var hash_text:String=captured.get(path,"")
 		if hash_text.is_empty():hash_text=FileAccess.get_sha256(path)
 		if hash_text.is_empty():return ""
-		var record:PackedByteArray=(path+"\t"+hash_text+"\n").to_utf8_buffer()
+		var record:=_record(path,hash_text)
 		context.update(record)
 		if not path.begins_with(cache_path+"/"):input_context.update(record)
-	if not expected_input.is_empty() and input_context.finish().hex_encode()!=expected_input:return ""
+	last_input_fingerprint=input_context.finish().hex_encode()
+	if not expected_input.is_empty() and last_input_fingerprint!=expected_input:return ""
 	return context.finish().hex_encode()

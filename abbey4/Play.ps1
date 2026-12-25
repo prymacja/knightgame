@@ -6,6 +6,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $project = $PSScriptRoot
+$probeRoot = $null
 
 try {
     if (-not (Test-Path -LiteralPath (Join-Path $project 'project.godot') -PathType Leaf)) {
@@ -149,7 +150,7 @@ try {
 
     $arguments = @('--path', ('"' + $project + '"'))
 
-    function Invoke-GodotCheck([string] $Name, [string[]] $Options, [string] $Expected = '', [switch] $ReturnOutput) {
+    function Invoke-GodotCheck([string] $Name, [string[]] $Options, [string] $Expected = '', [switch] $ReturnOutput, [string] $ProbeProject) {
         $timeoutSeconds = 180
         if ($ReturnOutput) { $timeoutSeconds = 15 }
         if ($Verify) {
@@ -163,7 +164,13 @@ try {
         }
         $stdout = [IO.Path]::GetTempFileName()
         $stderr = [IO.Path]::GetTempFileName()
-        $process = Start-Process -FilePath $engine -ArgumentList ($arguments + $Options) -WorkingDirectory $project -WindowStyle Hidden -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+        $runArguments = $arguments
+        $workingDirectory = $project
+        if ($ProbeProject) {
+            $runArguments = @('--path', ('"' + $ProbeProject + '"'))
+            $workingDirectory = $ProbeProject
+        }
+        $process = Start-Process -FilePath $engine -ArgumentList ($runArguments + $Options) -WorkingDirectory $workingDirectory -WindowStyle Hidden -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
         $null = $process.Handle
         if (-not $process.WaitForExit($timeoutSeconds * 1000)) {
             $process.Kill()
@@ -200,33 +207,34 @@ try {
     # A missing/invalid stamp,
     # failed lightweight probe or -Verify always takes the full import path.
     $cacheFresh = $false
-    $cacheStamp = Join-Path $project '.godot/launcher-import-v2.txt'
-    if (-not $Verify -and (Test-Path -LiteralPath $cacheStamp -PathType Leaf)) {
+    $priorInputs = ''
+    if (-not $Verify) {
         try {
-            $probe = Invoke-GodotCheck 'Resource cache probe' @('--headless', '--script', 'res://tools/launcher_import_cache.gd', '--', '--check') -ReturnOutput
+            # On a miss, the same native process supplies the exact source
+            # snapshot it already hashed (or computes one if the stamp/cache
+            # is absent). This also allows an unchanged fresh checkout to be
+            # attested after its very first successful import.
+            # Run the verifier outside the game project: Godot otherwise
+            # initializes the pointer/HUD autoload and imports its dependent
+            # textures before the verifier, even for an empty cache.
+            $probeRoot = Join-Path ([IO.Path]::GetTempPath()) ('Abbey4-launcher-probe-' + [guid]::NewGuid().ToString('N'))
+            [void][IO.Directory]::CreateDirectory($probeRoot)
+            [IO.File]::WriteAllText((Join-Path $probeRoot 'project.godot'), "config_version=5`n[application]`nconfig/name=`"Abbey4 import verifier`"`n")
+            $probeOptions = @('--headless', '--script', ('"' + (Join-Path $project 'tools/launcher_import_cache.gd') + '"'), '--', ('"--project-root=' + $project + '"'))
+            $probe = Invoke-GodotCheck 'Resource cache probe' ($probeOptions + @('--check', '--snapshot-on-miss')) -ReturnOutput -ProbeProject $probeRoot
             $cacheFresh = $probe -match '(?m)^ABBEY_RESOURCE_CACHE_HIT\s*$'
-        } catch { $cacheFresh = $false }
+            if (-not $cacheFresh -and $probe -match '(?m)^ABBEY_RESOURCE_INPUTS=([0-9a-f]{64})\s*$') { $priorInputs = $Matches[1] }
+        } catch { $cacheFresh = $false; $priorInputs = '' }
     }
     if ($cacheFresh) {
         Write-Host 'Project resources are current.'
     } else {
-        # Capture the project inputs before importing. If Godot creates
-        # new metadata or the checkout changes during import, don't pair
-        # the edited sources with older imported products. A completely
-        # unimported checkout may need this conservative extra pass once.
-        $priorInputs = ''
-        if (-not $Verify -and (Test-Path -LiteralPath (Join-Path $project '.godot/imported') -PathType Container)) {
-            try {
-                $snapshot = Invoke-GodotCheck 'Resource input snapshot' @('--headless', '--script', 'res://tools/launcher_import_cache.gd', '--', '--inputs') -ReturnOutput
-                if ($snapshot -match '(?m)^ABBEY_RESOURCE_INPUTS=([0-9a-f]{64})\s*$') { $priorInputs = $Matches[1] }
-            } catch {}
-        }
         Write-Host 'Preparing project resources...'
         Invoke-GodotCheck 'Resource import' @('--headless', '--editor', '--import')
         if (-not $Verify -and $priorInputs) {
             # Failure to record the optimization must never prevent launch.
             try {
-                $null = Invoke-GodotCheck 'Resource cache attestation' @('--headless', '--script', 'res://tools/launcher_import_cache.gd', '--', '--write', ("--expected-input=" + $priorInputs)) -ReturnOutput
+                $null = Invoke-GodotCheck 'Resource cache attestation' ($probeOptions + @('--write', ("--expected-input=" + $priorInputs))) -ReturnOutput -ProbeProject $probeRoot
             } catch {}
         }
     }
@@ -378,4 +386,9 @@ try {
 } catch {
     Write-Host "Abbey4 could not start. $($_.Exception.Message)" -ForegroundColor Red
     exit 1
+}
+finally {
+    if ($probeRoot -and (Test-Path -LiteralPath $probeRoot -PathType Container)) {
+        Remove-Item -LiteralPath $probeRoot -Recurse -Force -ErrorAction SilentlyContinue
+    }
 }
