@@ -154,3 +154,7 @@ The category registry covers every currently registered item once, excludes gold
 ### Blend original woodland, settlement, fire and vault ambience
 
 Game Flow owns the audio players. The campaign solar clock blends birds and nocturnal wind. Market voices follow daylight, campfires respond to proximity, and underground rooms blend drips with a low water wash. The launcher and arena transition was captured through the Godot master bus.
+
+### Give bestiary encounters proximity and varied creature calls
+
+A pool of 16 voices plays dry mono calls, wing beats and bone rattles. Nearby attacks, occasional movement and deaths select by enemy family. Each cue avoids immediate repeats and has its own cooldown. Verified through the arena spawner and captured audio.

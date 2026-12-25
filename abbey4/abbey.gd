@@ -1944,6 +1944,8 @@ func _finish_enemy_death(d:Devil,axis:Vector2)->void:
 	if d.creature=="bandit":painting.release_bandit_masks(d)
 	if Skeletons.modular(d):painting.release_skeleton_masks(d)
 	d.mode="dead"
+	if is_inside_tree():
+		get_tree().call_group("soundscape","creature",self,d,true)
 	d.timer=0.
 	d.velocity=Vector2.ZERO
 	_enemy_killed(d,axis)

@@ -8,6 +8,8 @@ var rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	rng.randomize()
+	add_to_group("soundscape")
+	_prepare_samples()
 	for key in ["day","night","vault","water","fire","market"]:
 		var voice := AudioStreamPlayer.new()
 		var stream: AudioStreamOggVorbis = load("res://audio/"+key+".ogg")
@@ -18,6 +20,7 @@ func _ready() -> void:
 		beds[key] = voice
 
 func _process(dt:float) -> void:
+	_nearby(get_parent(),dt)
 	refresh -= dt
 	if refresh <= 0.:
 		refresh = .1
@@ -60,3 +63,84 @@ func _mix(flow) -> void:
 	targets.fire = .54 if camp else .48*fire
 	if flow.tuning.visible or flow.equipment.visible:
 		for key in targets:targets[key] *= .35
+
+const Kinds = preload("res://enemy_kind.gd")
+const CALLS = {
+	"wolf":["snarl",.87],"dog":["bark",1.],"bear":["bear",.85],
+	"giant_snake":["hiss",.84],"king_cobra":["hiss",1.12],"two_legged_snake":["hiss",.7],
+	"winged_snake":["hiss",.93],"dragon":["roar",.73],"drake":["roar",1.08],
+	"small_demon":["fiend",1.33],"cantor":["fiend",.64],"penitent":["fiend",.96],
+	"giant_rat":["squeak",1.27],"bat_swarm":["squeak",1.08],"skeleton":["bones",1.],
+	"doe":["alarm",1.08],"stag":["alarm",.72],"basilisk":["fiend",.78]
+}
+var samples := {}
+var pool:Array[AudioStreamPlayer] = []
+var last := {}
+var next_cue := {}
+var tracked := {}
+var animal_tick := 0.
+
+func _prepare_samples() -> void:
+	for path in ResourceLoader.list_directory("res://audio"):
+		if not path.ends_with(".wav"):continue
+		var cue := path.get_basename().left(-1)
+		samples.get_or_add(cue,[]).append(load("res://audio/"+path))
+	for i in 16:
+		var voice := AudioStreamPlayer.new()
+		add_child(voice)
+		pool.append(voice)
+
+func play(cue:String,db:float=-10.,pitch:float=1.,gap:float=.075) -> void:
+	if not samples.has(cue):return
+	var now := Time.get_ticks_msec()
+	if now < next_cue.get(cue,0):return
+	for voice in pool:
+		if voice.playing:continue
+		var takes:Array = samples[cue]
+		var i:=rng.randi_range(0,takes.size()-1)
+		if takes.size()>1 and i==last.get(cue,-1):
+			i=(i+1)%takes.size()
+		last[cue]=i
+		next_cue[cue]=now+roundi(gap*1000.)
+		voice.stream=takes[i]
+		voice.volume_db=db+rng.randf_range(-1.5,.5)
+		voice.pitch_scale=pitch*rng.randf_range(.94,1.06)
+		voice.play()
+		return
+
+func creature(stage,d,dying:=false,ambient:=false) -> void:
+	var kind := Kinds.family(stage._enemy_sprite(d))
+	var distance:float = stage.player.distance_to(d.pos)
+	if distance>400.:return
+	var db := (-20. if ambient else -11.)-24.*smoothstep(45.,400.,distance)
+	if kind=="dog" and ambient:
+		play("chitter",db,1.,2.)
+		return
+	if kind=="bat_swarm":play("swarm",db,1.3,1.8)
+	if kind in ["winged_snake","basilisk","bat_swarm","drake","dragon"] and not dying:
+		play("wings",db-4.,1.16 if kind=="bat_swarm" else .68,.42)
+	if CALLS.has(kind):
+		var call:Array = CALLS[kind]
+		play(call[0],db,call[1]*(.77 if dying else 1.),.24 if dying else .48)
+
+func _nearby(flow,dt:float) -> void:
+	animal_tick-=dt
+	if animal_tick>0.:return
+	animal_tick=.05
+	var stage=flow.active
+	if flow.destination=="expedition" and is_instance_valid(stage):stage=stage.stage
+	if not is_instance_valid(stage) or not stage.has_method("_enemy_sprite"):
+		tracked.clear()
+		return
+	if stage.paused:return
+	var present:={}
+	for d in stage.enemies:
+		if d.hp<=0 or stage.player.distance_squared_to(d.pos)>160000.:continue
+		var id:int=d.get_instance_id()
+		var old:String=tracked.get(id,"")
+		present[id]=d.mode
+		if d.mode!=old and (d.mode in ["wind","chant","reanimate"] or (d.mode=="lunge" and old!="wind")):
+			creature(stage,d)
+		elif d.mode in ["idle","walk","flee"] and rng.randf()<.003:
+			creature(stage,d,false,true)
+	tracked=present

@@ -2,6 +2,10 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-26T00:19:12+01:00 — Give bestiary encounters proximity and varied creature calls
+
+Abbey4 audio, soundscape.gd, game_flow.gd abbey4/abbey.gd abbey4/soundscape.gd.uid and documentation/game-flow.md. A pool of 16 voices plays dry mono calls, wing beats and bone rattles. Nearby attacks, occasional movement and deaths select by enemy family. Each cue avoids immediate repeats and has its own cooldown. Verified through the arena spawner and captured audio.
+
 ## 2026-12-26T00:15:36+01:00 — Blend original woodland, settlement, fire and vault ambience
 
 Abbey4 audio, soundscape.gd, game_flow.gd  and documentation/game-flow.md. Game Flow owns the audio players. The campaign solar clock blends birds and nocturnal wind. Market voices follow daylight, campfires respond to proximity, and underground rooms blend drips with a low water wash. The launcher and arena transition was captured through the Godot master bus.
