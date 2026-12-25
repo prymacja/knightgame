@@ -1231,7 +1231,10 @@ static func cache_bonus(seed_value:int, depth:int, id:String, chest:bool, plain_
 	return {supply:rng.randi_range(1,2) if chest and supply in ["food","fuel"] else 1}
 
 func _base_cache_rewards(cache:Dictionary)->Dictionary:
+	# A pristine hive is not an interactable treasure. Retain the loose
+	# player-drop overlay independently even after the generated comb was claimed.
 	if stage.floor_state.opened.has(cache.id) or cache.get("kind","")=="player_drop":return {}
+	if str(cache.id).begins_with("wild_hive_") and (not stage.has_method("hive_reward_available") or not stage.hive_reward_available(cache.id)):return {}
 	var prop:Dictionary=stage.prop_for_id(cache.id)
 	var revised:bool=cache.get("loot_v2",false) or prop.get("loot_v2",false)
 	var rewards:Dictionary=(prop.loot if prop.get("loot_v2",false) else cache.loot).duplicate()

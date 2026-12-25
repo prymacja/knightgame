@@ -259,7 +259,7 @@ static func _safe(at:Vector2,radius:float,entry:Vector2,enemy:Vector2,used:Array
 	return true
 
 static func state()->Dictionary:
-	return {"enemies":{},"opened":{},"broken":{},"corpses":{},"prop_hits":{},"loot_taken":{},
+	return {"enemies":{},"opened":{},"broken":{},"corpses":{},"prop_hits":{},"loot_taken":{},"hive_smoke":{},
 		"spawned_props":[],"spawned_enemies":[],"admin_spawn_serial":0,"enemy_spawn_serial":0,
 		"discovered_exit":false,"anchor":false,"fire":false,"marks":[],"surveyed":{},"mapped":{},
 		"lit_fixtures":{},"loot_rules_v2":true,"rare_chests_v2":false,"legacy_loot_ids":{"wild_crate":true,"wild_barrel":true}}

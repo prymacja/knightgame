@@ -23,6 +23,7 @@ const DungeonProps=preload("res://dungeon_prop_art.gd")
 const Skeletons=preload("res://skeleton_enemy.gd")
 var fallen_warrior_textures:Dictionary={}
 const CorpseLoot=preload("res://expedition/corpse_loot.gd")
+var censer_smoke:=preload("res://censer_smoke.gd").new()
 var held_embers := {-1: TorchFlame.Emitter.new(9253), 1: TorchFlame.Emitter.new(78541)}
 var knight := Wardrobe.new()
 var echo_models := {}
@@ -1473,6 +1474,7 @@ func _draw() -> void:
 	# The presented foot already includes the mounted rider offset.
 	burn_visuals.draw_actor(self,game,knight_foot,true)
 	if not resting: _draw_held_embers(knight_foot,directional and game.hp>0.)
+	if not mask_only:censer_smoke.draw(self,game.clock,knight_foot.snapped(Vector2.ONE*2.),knight,not resting and directional and game.hp>0.)
 	game.throwables.draw_impacts(self,view)
 	if radial:
 		# Restore only the near edge of a horizontal wall south of the knight.

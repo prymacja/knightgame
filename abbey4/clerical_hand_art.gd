@@ -74,11 +74,13 @@ static func crozier(ink:Image,mat:Image,o:Vector2i,grip:Vector2,fore:Vector2,gro
 	_dot(ink,mat,o,Vector2(points[3])-light,WOOD[1],WOOD_MAT)
 	_dot(ink,mat,o,bottom,WOOD[1],WOOD_MAT)
 
+static func censer_center(grip:Vector2,ground_y:float,phase:int)->Vector2:
+	return Vector2(grip.x+float(phase),ground_y-5.-float(abs(phase))*.5).round()
+
 static func censer(ink:Image,mat:Image,o:Vector2i,grip:Vector2,ground_y:float,phase:int,far:bool,mirrored:bool)->void:
 	# The longer, taut chains suspend the vessel just above the local
 	# ground; the small pendulum arc raises it one texel at either extreme.
-	var center:=Vector2(grip.x+float(phase),ground_y-5.-float(abs(phase))*.5)
-	center=center.round()
+	var center:=censer_center(grip,ground_y,phase)
 	var attach:=center+Vector2(0,-2.)
 	var light:=1 if mirrored else -1
 	for side in [-1,0,1]:

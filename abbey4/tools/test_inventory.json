@@ -1,6 +1,11 @@
 {
   "graphical": [
     {
+      "script": "censer_bees_test.gd", "gpu_only": false,
+      "reason": "Native censer smoke, progressive peaceful smoking of natural standing/fallen hives, ordinary loot and checkpoints.",
+      "args": [], "expected": ["Censer bees:", "0 failures"], "timeout_seconds": 300
+    },
+    {
       "script": "horse_idle_actions_test.gd", "gpu_only": false,
       "reason": "Eight headings, five coat and material poses, mounted tail, parked gestures, shadows and actual Studio/Test.",
       "args": [], "expected": ["Horse idle gestures audit:", "0 failures"], "timeout_seconds": 240

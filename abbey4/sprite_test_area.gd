@@ -425,6 +425,7 @@ func _draw()->void:
 		draw_texture_rect(preview_model.sweep_texture,dest,false,Color(1,1,1,maxf(.24,fade)))
 	draw_texture_rect(preview_texture,dest,false)
 	if not civilian:
+		censer_smoke.draw(self,elapsed,foot,preview_model)
 		for hand in held_embers:
 			var visible:bool=preview_model.torch_cores.has(hand)
 			var core:=foot+Vector2(preview_model.torch_cores.get(hand,Vector2.ZERO))*2.

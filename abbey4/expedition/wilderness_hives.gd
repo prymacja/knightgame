@@ -6,6 +6,8 @@ const Layout=preload("res://expedition/layout.gd")
 const ROOT:="res://art/wilderness_props/"
 const MAX_HIVES:=2
 const ACTOR_LIMIT:=12
+const SMOKE_SECONDS:=5.
+const SMOKE_RANGE:=58.
 static var _art:Dictionary={}
 static var _attachments:Dictionary={}
 static var _shadows:Dictionary={}
@@ -151,14 +153,15 @@ static func overlaps(canvas,hive:Dictionary)->bool:
 # A tiny passive emitter: continuous, differently phased wandering orbits,
 # quantized to native texels on draw. No extra gameplay actors, collision,
 # random-number consumption or save data. Visible only on intact nests.
-static func buzz_points(hive:Dictionary,clock:float)->PackedVector2Array:
+static func buzz_points(hive:Dictionary,clock:float,smoked:=0.)->PackedVector2Array:
 	var a:=hive_art(hive)
 	var result:=PackedVector2Array()
 	if a.is_empty():return result
 	var used:=Rect2(a.used)
 	var center:=rect(hive).position+used.get_center()*2.
 	var seed:=float(posmod(hash(str(hive.id)),4096))*.073
-	for i in (5 if hive.host=="tree" else 7):
+	var count: int=ceili((5. if hive.host=="tree" else 7.)*(1.-clampf(smoked/SMOKE_SECONDS,0.,1.)))
+	for i in count:
 		var phase:=seed+float(i)*2.39996323
 		var t:=clock*(2.5+.27*float(i%3))*(1. if i%2==0 else -1.)+phase
 		var orbit:=used.size+Vector2(7.+4.*sin(clock*1.6+phase),5.+4.*cos(clock*1.3+phase))
@@ -166,14 +169,14 @@ static func buzz_points(hive:Dictionary,clock:float)->PackedVector2Array:
 		if not result.has(p):result.append(p)
 	return result
 
-static func draw(pigment:RID,material:RID,hive:Dictionary,index:int,clock:=0.)->void:
+static func draw(pigment:RID,material:RID,hive:Dictionary,index:int,clock:=0.,smoked:=0.)->void:
 	var a:=hive_art(hive)
 	if a.is_empty():return
 	var dest:=rect(hive)
 	# Same owner and depth pass as its tree/log, including tree opacity.
 	RenderingServer.canvas_item_add_texture_rect(pigment,dest,a.color.get_rid(),false,Color(1.,1.,0.))
 	RenderingServer.canvas_item_add_texture_rect(material,dest,a.spec.get_rid(),false,Color(float(index)/255.,1.,.235))
-	for p:Vector2 in buzz_points(hive,clock):
+	for p:Vector2 in buzz_points(hive,clock,smoked):
 		var dot:=Rect2(p,Vector2.ONE*2.)
 		RenderingServer.canvas_item_add_rect(pigment,dot,Color("211d15"))
 		# Retain the host's fade/owner and a matte small aerial surface.

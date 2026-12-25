@@ -9,6 +9,7 @@ var status_display:Control
 
 var knight := preload("res://wardrobe.gd").new()
 const TorchFlame = preload("res://torch_flame.gd")
+var censer_smoke:=preload("res://censer_smoke.gd").new()
 var held_embers := {-1: TorchFlame.Emitter.new(9253), 1: TorchFlame.Emitter.new(78541)}
 const EquipmentData = preload("res://equipment_data.gd")
 const ActionHint=preload("res://action_hint.gd")
@@ -570,6 +571,7 @@ func _draw_knight() -> void:
 	if mounted:
 		HorseArt.draw(self,ground,horse,true)
 		if knight.mounted_shield_box.has_area():draw_texture_rect(knight.mounted_shield_art,knight.mounted_shield_rect(foot),false)
+	censer_smoke.draw(self,elapsed,foot,knight)
 	for hand in held_embers:
 		var visible:bool=knight.torch_cores.has(hand)
 		var core:=foot+Vector2(knight.torch_cores.get(hand,Vector2.ZERO))*2.

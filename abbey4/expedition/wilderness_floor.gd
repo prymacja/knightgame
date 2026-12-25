@@ -65,6 +65,10 @@ func configure_wilderness(host,encounter:Dictionary,state:Dictionary,arrival:="e
 	no_bonus.merge({"wild_crate":true,"wild_barrel":true},true)
 	# Configure against the same combat and loot ledgers, not run.floors.
 	super.configure(host,0,generated,state,arrival)
+	# Old active encounters simply start unsmoked; completed progress
+	# rides the existing encounter checkpoint, never the dungeon ledger.
+	if not floor_state.get("hive_smoke",{}) is Dictionary:floor_state["hive_smoke"]={}
+	floor_state.get_or_add("hive_smoke",{})
 	dungeon_bounds=WildernessLayout.BOUNDS
 	chalk=WildernessArt.boundary_marks(dungeon_bounds,int(encounter.seed))
 	chalk_art=WildernessArt.boundary_texture(dungeon_bounds,chalk)
@@ -306,9 +310,11 @@ func _input(event:InputEvent)->void:
 
 func _physics_process(dt:float)->void:
 	super._physics_process(dt)
-	if not paused and hp>0 and phase not in [Phase.DEAD,Phase.WON]:
-		_advance_parked_horse(dt)
-		if player_mounted():mounted_idle.advance(dt,_ease_busy() or _move_vector()!=Vector2.ZERO or horse_drive.actual_speed>12.,false,true)
+	if not paused and hp>0 and phase!=Phase.DEAD:
+		_advance_hive_smoke(dt)
+		if phase!=Phase.WON:
+			_advance_parked_horse(dt)
+			if player_mounted():mounted_idle.advance(dt,_ease_busy() or _move_vector()!=Vector2.ZERO or horse_drive.actual_speed>12.,false,true)
 
 func mount_heading()->Vector2:return horse_drive.heading
 
@@ -598,10 +604,45 @@ func _update_cover(dt:float)->void:
 func hive_active(hive:Dictionary)->bool:
 	return not floor_state.broken.has(hive.id)
 
+func hive_smoke(hive:Dictionary)->float:
+	var amount:Variant=floor_state.get("hive_smoke",{}).get(hive.id,0.)
+	return clampf(float(amount),0.,Hives.SMOKE_SECONDS) if (amount is float or amount is int) and is_finite(float(amount)) else 0.
+
+func hive_smoked(hive:Dictionary)->bool:
+	return hive_smoke(hive)>=Hives.SMOKE_SECONDS
+
+func hive_reward_available(id:String)->bool:
+	for hive:Dictionary in plan.get("hives",[]):
+		if hive.id==id:return (not hive_active(hive) or hive_smoked(hive)) and not floor_state.opened.has(id)
+	return false
+
+func _held_censer()->bool:
+	for hand in ["right_arm","left_arm"]:
+		if inventory.body.get(hand,"")=="censer" and (not throwables.active() or throwables.hand!=hand):return true
+	return false
+
+# Clear reachable ground and a nearby held thurible are sufficient; the
+# hanging hive's timber host is not itself an impossible LOS endpoint.
+# Leaving, stowing or being interrupted pauses progress. A completed
+# intact hive never regenerates its reward or angry cloud on re-entry.
+func _advance_hive_smoke(dt:float)->void:
+	if dt<=0. or paused or hp<=0. or phase==Phase.DEAD or not _held_censer() or jump_height()>5.:return
+	for hive:Dictionary in plan.get("hives",[]):
+		if not hive_active(hive) or hive_smoked(hive):continue
+		if player.distance_squared_to(hive.position)>Hives.SMOKE_RANGE*Hives.SMOKE_RANGE or not _clear_path(player,hive.position):continue
+		var previous:=hive_smoke(hive)
+		var next:=minf(Hives.SMOKE_SECONDS,previous+dt)
+		floor_state.hive_smoke[hive.id]=next
+		if next>=Hives.SMOKE_SECONDS:
+			# Publish the final reward and dispersed-bee count atomically.
+			# A failed save retries with a short bounded cooldown.
+			if not expedition.checkpoint():floor_state.hive_smoke[hive.id]=maxf(0.,minf(previous,Hives.SMOKE_SECONDS-.5))
+		painting.queue_redraw()
+
 func _hive_count()->int:
 	var count:=0
 	for hive:Dictionary in plan.get("hives",[]):
-		if hive_active(hive):count+=1
+		if hive_active(hive) and not hive_smoked(hive):count+=1
 	return count
 
 func spawn_random(sprite:="",at_player:=false)->String:
@@ -612,7 +653,7 @@ func spawn_random(sprite:="",at_player:=false)->String:
 func dropped_loot()->Array:
 	var result:=super.dropped_loot()
 	for hive:Dictionary in plan.get("hives",[]):
-		if not hive_active(hive) and not floor_state.opened.has(hive.id):
+		if hive_reward_available(hive.id):
 			var prior:=result.find_custom(func(r):return r.id==hive.id)
 			if prior>=0:result[prior]=hive
 			else:result.append(hive)
@@ -630,8 +671,15 @@ func _hive_spawn_position(hive:Dictionary,radius:float)->Vector2:
 
 func break_hive(hive:Dictionary)->bool:
 	# Both reward and angry cloud are committed by the same save snapshot.
-	if not hive_active(hive) or not EnemyKind.known("bee_swarm"):return false
-	if enemies.size()>=MAX_ENEMIES:return false
+	if not hive_active(hive):return false
+	if hive_smoked(hive):
+		# The bees already left. Breaking the empty wax shell cannot
+		# create another honeycomb or reconstruct an absent swarm.
+		floor_state.broken[hive.id]=true
+		floor_state.prop_hits[hive.id]=0
+		painting.queue_redraw()
+		return true
+	if not EnemyKind.known("bee_swarm") or enemies.size()>=MAX_ENEMIES:return false
 	var radius:=float(EnemyKind.profile("bee_swarm").radius)
 	var at:=_hive_spawn_position(hive,radius)
 	if not at.is_finite():return false
@@ -679,7 +727,7 @@ func _sweep()->void:
 
 func _draw_host_hives(pigment:RID,material:RID,host:String,host_index:int,slot:int)->void:
 	for hive:Dictionary in plan.get("hives",[]):
-		if hive.host==host and hive.host_index==host_index and hive_active(hive):Hives.draw(pigment,material,hive,slot,clock)
+		if hive.host==host and hive.host_index==host_index and hive_active(hive):Hives.draw(pigment,material,hive,slot,clock,hive_smoke(hive))
 
 func draw_prop(canvas,foot:Vector2,data:Dictionary)->void:
 	if data.kind=="parked_horse":

@@ -766,6 +766,8 @@ func _preview_mouse_input(event:InputEvent)->void:
 	direction.select(heading)
 	rotation_time=0.
 
+var censer_preview:=preload("res://censer_smoke.gd").new()
+
 func _process(dt: float) -> void:
 	if playing: flame_clock+=dt
 	var count: int=CynIdle.IDLE_CLIPS[clip] if body_type=="cynocephalus" and CynIdle.IDLE_CLIPS.has(clip) else Devotion.CLIPS[clip] if Devotion.CLIPS.has(clip) else 14 if body_type=="skeleton" and clip=="Reanimate" else enemy_model.motions()[clip] if is_enemy_sheet() else HorseRig.MOTIONS[clip] if body_type=="horse" else LeperRig.MOTIONS[clip] if body_type=="leper" else ElderlyRig.MOTIONS[clip] if body_type=="elderly" else FemaleRig.MOTIONS[clip] if body_type=="female" else (8 if clip in Rig.THROW_CLIPS else Rig.REST_CLIPS[clip] if clip in Rig.REST_CLIPS else Rig.CLIPS[clip])
@@ -783,6 +785,7 @@ func _process(dt: float) -> void:
 			heading=(heading+1)%8
 			direction.select(heading)
 	var frame:=clampi(int(clock),0,count-1)
+	if not _wardrobe_type(body_type):censer_preview.clear()
 	# One native pixel pitch for all tools, body types and motions. A long
 	# polearm must never rescale the figure or clip its tip in the preview.
 	var zoom := 4
@@ -831,7 +834,11 @@ func _process(dt: float) -> void:
 		var preview=active_preview_model()
 		if preview.render(clip,frame,heading,flame_clock):
 			_update_preview_image(preview.fine_pixels())
-	elif model.render(clip,frame,heading,flame_clock):
+	else:
+		var changed:bool=model.render(clip,frame,heading,flame_clock)
+		if not changed and model.censer_cores.is_empty() and not censer_preview.has_live():
+			frame_label.text="%s     /     %s     /     %02d of %02d" % [COMPASS[heading],clip,frame+1,count]
+			return
 		var actor:=model.fine_pixels()
 		if model.j.cut and model.primary in Rig.WEAPONS:
 			var trail:=model.sweep_pigments.duplicate() as Image
@@ -844,8 +851,11 @@ func _process(dt: float) -> void:
 					c.a*=maxf(.24,fade) if model.split_sword_sweep and frame>=4 else fade
 					trail.set_pixel(x,y,c)
 			trail.blend_rect(actor,Rect2i(Vector2i.ZERO,actor.get_size()),Vector2i.ZERO)
+			censer_preview.composite_preview(trail,flame_clock,model)
 			_update_preview_image(trail)
-		else: _update_preview_image(actor)
+		else:
+			censer_preview.composite_preview(actor,flame_clock,model)
+			_update_preview_image(actor)
 	frame_label.text="%s     /     %s     /     %02d of %02d" % [COMPASS[heading],CynIdle.idle_label(clip) if body_type=="cynocephalus" and CynIdle.IDLE_CLIPS.has(clip) else clip,frame+1,count]
 
 func _update_preview_image(pixels:Image)->void:

@@ -230,6 +230,7 @@ var skeleton_assembly:=1.
 var flame_frame := 0
 var censer_sway:=0
 var clerical_arm_poses:Dictionary={}
+var censer_cores:Dictionary={}
 var key: Vector3i
 var j: Dictionary
 var dye := Color.WHITE
@@ -574,6 +575,7 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 	flame_frame=next_flame
 	censer_sway=next_censer
 	clerical_arm_poses.clear()
+	censer_cores.clear()
 	wicks.clear()
 	torch_cores.clear()
 	self_light_cores.clear()
@@ -653,6 +655,7 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 			sweep_pigments.flip_x()
 		for i in wicks.size(): wicks[i].x=-wicks[i].x
 		for hand in torch_cores: torch_cores[hand].x=-torch_cores[hand].x
+		for hand in censer_cores:censer_cores[hand].position.x=-censer_cores[hand].position.x
 		for hand in self_light_cores: self_light_cores[hand].x=-self_light_cores[hand].x
 		if mounted_wick.is_finite(): mounted_wick.x=-mounted_wick.x
 	if mounted_wick.is_finite():
@@ -3098,6 +3101,10 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 		elbow=start.lerp(grip,.50)+Vector2(outward.x*2.,2.-3.*wind)
 		item=""
 		raised=false
+	if item=="censer" and not undercoat:
+		var hand:=side*(-1 if mirror else 1)
+		var lid:=ClericalArt.censer_center(grip,grip.y+blade.y,censer_sway)+Vector2.UP*3.+Vector2(.5,.5)
+		censer_cores[hand]={"position":lid,"front":front}
 	if side==1 and not undercoat:
 		primary_arm_pose={"shoulder":start,"elbow":elbow,"grip":grip,"axis":weapon_offset(item,blade)}
 		if planted:
