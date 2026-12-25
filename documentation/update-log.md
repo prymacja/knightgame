@@ -2,6 +2,14 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T15:11:59+01:00 — Remove canine head shake and refine bishop's vestments
+
+Removed Cynocephalus head shake from the shared scheduler, native art and both Sprite Studio/Test actions. Stale action names are safely cleared; the independent yawn, near-shield ordering and other species' ambient gestures are unchanged. Reprojected mitre rear-quarter infulae along the back of the head/neck: a foreshortened far ribbon ends higher than the near ribbon, which drapes behind the shoulder. The Elder's drape follows the stooped shoulder first. Twelve non-diagonal native male/Elder pose comparisons were pixel-identical before the subsequent vestment change. Both bishop's vestment rigs now expose a pale alb stripe beyond the red/gold panel, adding one native texel at each narrow waist edge while keeping existing shoulder breadth, sleeves and hems. One west-facing Elder walk frame where the extra alb obscured the cane was caught and corrected; the fringe cannot erase existing cane/crozier pixels.
+
+Headless Cynocephalus 949/949; scheduler 13/13; garment 524/524; Elder headwear 887/887 before the robe width update; Elder clergy 1,960/1,960 after it. Actual Compatibility Cynocephalus 956/956, Elder headwear 903/903, and final garment 529/529 with actual dungeon capture plus Elder clergy 1,968/1,968 with Studio/Test captures. Native all-direction art, both rear-quarter views, and real viewport images inspected.
+
+Affected: abbey4/{ambient_idle,cynocephalus_art,elder_headwear_art,elderly_studio_rig,garment_art}.gd, abbey4/tools/{ambient_idle_test,cynocephalus_idle_test,elder_clergy_test,elder_headwear_test,garment_test}.gd, documentation/{clothing,cynocephalus-studio,update-log}.md.
+
 ## 2026-12-25T14:58:00+01:00 — Censer charge runtime and candle-class lighting
 
 Held switched-on censer charges now follow the actual campaign calendar: one charge lasts one full day of use, including accelerated overland travel, normal dungeon/town/encounter time and daylight smoke. Menu pauses, stowed or throwing hands, and camp time skips do not burn fuel. The same charge gate controls particle births and peaceful hive exposure; spent/disabled vessels neither disperse bees nor light the player. A lit censer with no other lit equipment uses the preexisting 94-unit, 0.38-power centered candle falloff plus attenuated local body reflection. A torch or enabled lantern supersedes the censer source, including a mounted lantern, without removing its smoke. Normal lighting remains on the existing shader branch and daylight suppresses artificial arena light as before.

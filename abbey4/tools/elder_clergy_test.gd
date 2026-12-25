@@ -24,6 +24,17 @@ func capture(name:String)->void:
 func run()->void:
 	DirAccess.make_dir_recursive_absolute(out)
 	var old:=Old.new()
+	# Synthetic centered torso makes the native extra alb column
+	# directly measurable, independent of overlaid arms/staff.
+	for h in range(8):
+		var f:=Vector2.from_angle(h*TAU/8.)*Vector2(1.,.51)
+		old.pixels.fill(Color.TRANSPARENT);old.relief.fill(Color.TRANSPARENT)
+		old.joints={"foot_1":Vector2.ZERO,"foot_-1":Vector2.ZERO}
+		old.bishop_body(Vector2(0,-12),Vector2(0,-22),Vector2(0,-24),f,0.)
+		var w:=maxi(2,roundi(3.8-absf(f.x)*.65))+1
+		var left:=Old.ANCHOR+Vector2i(-w,-16)
+		var right:=Old.ANCHOR+Vector2i(w,-16)
+		check(old.pixels.get_pixelv(left).to_html()==Garment.ALB.to_html() and old.pixels.get_pixelv(right).to_html()==Garment.ALB_SHADOW.to_html() and old.relief.get_pixelv(left).a==1. and old.relief.get_pixelv(right).a==1.,"Elder alb widens both waist edges in heading %d"%h)
 	var sheet:=Image.create_empty(8*56,12*58,false,Image.FORMAT_RGBA8)
 	sheet.fill(Color("242620"))
 	for staff in Old.STAFF_OPTIONS:
@@ -54,7 +65,7 @@ func run()->void:
 					if clip=="Sit":
 						check(cane==0 and crozier==0 and not old.joints.cane_planted,"Staff safely set aside in sitting")
 					elif staff=="cane":
-						check(cane>=4 and crozier==0 and old.joints.staff_side==1,"Default cane alone remains visible")
+						check(cane>=4 and crozier==0 and old.joints.staff_side==1,"Default cane alone remains visible %s %d %s %d count %d"%[garment,h,clip,frame,cane])
 					else:
 						var p:Vector2=old.joints.staff_grip
 						var tip:Vector2=old.joints.cane_tip
@@ -83,7 +94,7 @@ func run()->void:
 		picker.select(1);picker.item_selected.emit(1)
 	check(studio.elderly_model.look.garment=="bishop_vestments" and studio.elderly_model.look.staff=="crozier" and studio.motion_values==["Walk","Idle","Sit"],"Actual clothing and staff are independent of combat")
 	check(not studio.layer_selectors.elderly_body.quick_dyers.cloth.visible,"Fixed bishop palette hides coat-only dye")
-	for h in [0,2,5,6]:
+	for h in [0,2,5,6,7]:
 		studio.heading=h
 		studio.direction.select(h)
 		studio._process(0.)

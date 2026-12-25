@@ -187,9 +187,17 @@ func bishop_body(hip:Vector2,shoulder:Vector2,neck:Vector2,f:Vector2,gait:float,
 		var w:=maxi(2,roundi(half))
 		var row:=Vector2(roundf(center),y)
 		var seam:=roundi(f.x*minf(2.4,w*.55)) if f.y>=-.2 else 0
-		for x in range(-w,w+1):
-			var edge:bool=absi(x)==w
-			var hem:bool=y>=bottom-2 or (edge and t>.70)
+		# One native cell of visible alb on each side at ribcage
+		# height; omit the extension at the neck and widening hem.
+		var alb_extra:=int(t>.20 and t<.69 and half<4.8)
+		for x in range(-w-alb_extra,w+alb_extra+1):
+			# The new alb fringe must not swallow a previously visible
+			# edge of the far-side cane/crozier during the support step.
+			if absi(x)>w:
+				var previous:=relief.get_pixelv(ANCHOR+Vector2i((row+Vector2(x,0)).round()))
+				if previous.to_html() in [CANE_MAT.to_html(),ClericalArt.WOOD_MAT.to_html()]:continue
+			var edge:bool=absi(x)==w+alb_extra
+			var hem:bool=y>=bottom-2 or (edge and t>.18)
 			var tone:=clampi(2+int(x==-1)-int(x>1)-int(edge)-int(posmod(x*11+y*7,23)==0),0,4)
 			var pigment:=GarmentArt.shade("bishop_vestments",tone)
 			var gilt:=false

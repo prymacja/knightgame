@@ -133,6 +133,12 @@ func run()->void:
 		apply(head,CASES[i])
 		studio._process(0.)
 		await snap("studio-elder-%02d.png"%i)
+	apply(head,{"head":"mitre"})
+	for h:int in [5,7]:
+		studio.heading=h
+		studio.direction.select(h)
+		studio._process(0.)
+		await snap("studio-elder-mitre-%d.png"%h)
 	apply(head,{"headwear":"embroidered_cap"})
 	head.select_dye("headwear_color",Color("575e41"))
 	var detached_look:=studio.elderly_model.look.duplicate(true)

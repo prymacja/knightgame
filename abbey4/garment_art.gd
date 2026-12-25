@@ -104,7 +104,11 @@ static func body(ink:Image,mat:Image,o:Vector2i,j:Dictionary,id:String,hem_only:
 				w+=roundi(clampf(spread-float(w),0.,4.)*flare*.85)
 				cassock_origin.x+=fore.x*float(j.gait)*flare*.75
 		var seam:=roundi(fore.x*minf(2.5,w*.55)) if fore.y>-.5 else 0
-		for x in range(-w,w+1):
+		# Keep the tailored red panel and its embroidered lines, while
+		# exposing the alb along the waist where a monk's habit narrows.
+		# The shoulders and cuffs remain their existing unpadded width.
+		var alb_extra:=int(id=="bishop_vestments" and y>=6 and y<=11)
+		for x in range(-w-alb_extra,w+alb_extra+1):
 			if id=="tattered_robes" and y>=height-3 and posmod(x*3+y*5,7)<y-(height-4): continue
 			if id=="tattered_robes" and posmod(x*17+y*5,41)<2 and y>12: continue
 			var p:=torso+Vector2(x+drift,(y-4)*lerpf(1.,.52,fall))
@@ -146,7 +150,7 @@ static func body(ink:Image,mat:Image,o:Vector2i,j:Dictionary,id:String,hem_only:
 			elif id=="bishop_vestments":
 				# Full embroidered chasuble floating on a white alb. The
 				# gold apparels are discontinuous dots, not oversized trim.
-				if y>=21 or (abs(x)==w and y>=14):
+				if y>=21 or (abs(x)==w+alb_extra and y>=4):
 					c=ALB if x<1 else ALB_SHADOW
 					if y==23: c=GOLD_SHADOW
 				elif y>=1 and (x==seam or abs(x)==w-1 and y<17):
@@ -227,9 +231,27 @@ static func headcover(ink:Image,mat:Image,o:Vector2i,j:Dictionary,id:String)->vo
 		# White mitra simplex with gold band and median orphrey; lappets
 		# on posterior aspects. This disappears beneath separately worn headgear.
 		if fore.y<-.3:
-			for side in [-1,1]:
-				line(ink,mat,o,n+Vector2(side*2,-1),n+Vector2(side*2,8),ALB_SHADOW,2)
-				line(ink,mat,o,n+Vector2(side*2,-1),n+Vector2(side*2,7),ALB)
+			if absf(fore.x)<.35:
+				for side in [-1,1]:
+					line(ink,mat,o,n+Vector2(side*2,-1),n+Vector2(side*2,8),ALB_SHADOW,2)
+					line(ink,mat,o,n+Vector2(side*2,-1),n+Vector2(side*2,7),ALB)
+			else:
+				# The two infulae emerge from the posterior rim, not the
+				# lateral edges of a screen-facing hat. In the rear
+				# quarters the far band foreshortens and ends higher.
+				# Both follow the projected back of the neck/shoulder
+				# before hanging straight down the shoulder-blades.
+				var back:float=-signf(fore.x)
+				var shoulder:Vector2=j.get("shoulder",n+Vector2.DOWN*5.)
+				var stoop:=clampf((shoulder.x-n.x)*back,0.,2.)
+				var drape:=2 if j.has("shoulder") else 0
+				for y in range(-1,9+drape):
+					var sweep:=roundf(smoothstep(-1.,5.,float(y))*(1.+stoop))
+					if y<=6+drape:
+						dot(ink,mat,o,n+Vector2(back*(sweep-1.),y),ALB if y<6+drape else ALB_SHADOW)
+					var near_x:=back*(sweep+1.)
+					dot(ink,mat,o,n+Vector2(near_x,y),ALB if y<8+drape else ALB_SHADOW)
+					dot(ink,mat,o,n+Vector2(near_x+back,y),ALB_SHADOW)
 		for y in MITRE.size():
 			var row:String=MITRE[y]
 			for x in row.length():

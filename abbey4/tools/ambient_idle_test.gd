@@ -132,6 +132,10 @@ func audit_art(game)->void:
 			var pose:Dictionary=Bandits.pose(cyno,0.)
 			cyno_ok=cyno_ok and pose.clip==clip and pose.heading==heading
 	check(cyno_ok,"Actual modular Cynocephalus bandit pose uses the head-only action and committed headings")
+	check(Idle.OPTIONS.cynocephalus.keys()==["IdleYawn"],"Only the yawn is eligible for Cynocephalus scheduling")
+	force(cyno,"IdleShake",.5,Vector2.DOWN)
+	clock_tick(cyno,.1)
+	check(cyno.idle_action_clip.is_empty() and not Idle.active(cyno) and Bandits.pose(cyno,0.).clip=="Idle","Removed action cannot survive into scheduling or pose selection")
 
 func actual_floor()->void:
 	change_scene_to_file("res://game_flow.tscn")

@@ -97,9 +97,8 @@ const REAR:=[
 
 # Head-only idle actions share the ordinary standing body pose. Their
 # finite clip durations are also the public game/Studio scheduling contract.
-const IDLE_CLIPS:={"IdleYawn":12,"IdleShake":8}
+const IDLE_CLIPS:={"IdleYawn":12}
 const YAWN_LEVELS:=[0,0,1,1,2,2,2,2,1,1,0,0]
-const SHAKE_TURNS:=[0,-1,-1,0,1,1,0,0]
 const TONGUE:=Color("8b5849")
 const TONGUE_MAT:=Color(.028,.43,.01,1.)
 
@@ -149,10 +148,10 @@ const YAWN_REAR_WIDE:=[
 ]
 
 static func idle_fps(clip:String)->float:
-	return 8. if clip=="IdleYawn" else 12.
+	return 8. if clip=="IdleYawn" else 0.
 
 static func idle_label(clip:String)->String:
-	return "Idle Yawn" if clip=="IdleYawn" else "Idle Shake"
+	return "Idle Yawn" if clip=="IdleYawn" else ""
 
 # Hold frames deliberately share identical native paint/cache entries.
 # Neutral endpoints use the existing ordinary Idle head page.
@@ -160,9 +159,6 @@ static func idle_pose_key(clip:String,frame:int)->String:
 	if clip=="IdleYawn":
 		var level:int=YAWN_LEVELS[clampi(frame,0,YAWN_LEVELS.size()-1)]
 		return "yawn:%d"%level if level!=0 else ""
-	if clip=="IdleShake":
-		var turn:int=SHAKE_TURNS[clampi(frame,0,SHAKE_TURNS.size()-1)]
-		return "shake:%d"%turn if turn!=0 else ""
 	return ""
 
 static func _yawning_rows(fore:Vector2,level:int)->Array:
@@ -203,12 +199,6 @@ static func pixel(c:String,screen_x:int,y:int)->Color:
 	return COAT[0]
 
 static func paint(ink:Image,material:Image,anchor:Vector2i,neck:Vector2,fore:Vector2,reflected:=false,idle_clip:="",idle_frame:=0)->void:
-	var turn:=0
-	if idle_clip=="IdleShake":
-		# A small upper-skull roll around the planted nape, never a
-		# jump to a different compass plate. Preserve the muzzle axis
-		# while the brow/ear silhouette flicks by one native texel.
-		turn=SHAKE_TURNS[clampi(idle_frame,0,SHAKE_TURNS.size()-1)]*(-1 if reflected else 1)
 	var gape:int=YAWN_LEVELS[clampi(idle_frame,0,YAWN_LEVELS.size()-1)] if idle_clip=="IdleYawn" else 0
 	var rows:=_yawning_rows(fore,gape)
 	# From the rear the opened mouth itself is occluded. At maximum
@@ -224,9 +214,6 @@ static func paint(ink:Image,material:Image,anchor:Vector2i,neck:Vector2,fore:Vec
 			var c:=run[i]
 			if c==".":continue
 			var x:=(int(row[0])+i)*flip
-			# Ears, brow and eyes sway one native cell; the lower muzzle,
-			# jaw and neck retain the original compass plate and anchor.
-			if turn!=0 and y<=5:x+=turn
 			var row_y:=y-7
 			var p:=center+Vector2i(x,row_y-int(rear_lift and y<=4))
 			var pigment:=pixel(c,-x if reflected else x,row_y)

@@ -4,7 +4,7 @@ extends RefCounted
 ## cooldown, position, damage, path, save record or animation speed.
 const Kind=preload("res://enemy_kind.gd")
 const OPTIONS:={
-	"cynocephalus":{"IdleYawn":1.5,"IdleShake":.667},
+	"cynocephalus":{"IdleYawn":1.5},
 	"hare":{"Idle Dig":1.8,"Idle Alert":2.4},
 	"doe":{"Idle Paw":1.8},
 	"stag":{"Idle Paw":1.8},
@@ -42,11 +42,14 @@ static func clear(d)->void:
 static func active(d)->bool:
 	# A hit may have changed the mode earlier in this frame, before
 	# the scheduler ticks. Refuse the cosmetic pose immediately.
-	return not d.idle_action_clip.is_empty() and d.mode=="idle" and d.hp>0. and d.hit_stun<=0. and d.hurt<=0. and d.burn_remaining<=0. and d.poison_remaining<=0. and d.canid_pose.is_empty()
+	return not d.idle_action_clip.is_empty() and OPTIONS.get(family(d),{}).has(d.idle_action_clip) and d.mode=="idle" and d.hp>0. and d.hit_stun<=0. and d.hurt<=0. and d.burn_remaining<=0. and d.poison_remaining<=0. and d.canid_pose.is_empty()
 
 static func advance(d,dt:float,before:Vector2,threat:Vector2,heading:Vector2,player:Vector2)->void:
 	var kind:=family(d)
 	if not OPTIONS.has(kind):return
+	if not d.idle_action_clip.is_empty() and not OPTIONS[kind].has(d.idle_action_clip):
+		clear(d)
+		d.idle_action_wait=-1.
 	var gap:float=d.pos.distance_squared_to(threat)
 	var eligible:bool=d.mode=="idle" and d.hp>0. and d.hit_stun<=0. and d.hurt<=0. and d.velocity.length_squared()<.25 and before.distance_squared_to(d.pos)<.0625 and d.burn_remaining<=0. and d.poison_remaining<=0. and d.canid_pose.is_empty() and d.tactic not in ["flee","enraged","angry","shadow"] and gap>MIN_SAFE_DISTANCE*MIN_SAFE_DISTANCE and d.pos.distance_squared_to(player)>MIN_SAFE_DISTANCE*MIN_SAFE_DISTANCE
 	if not eligible:

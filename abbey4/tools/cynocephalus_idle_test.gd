@@ -80,7 +80,7 @@ func capture(name:String)->void:
 	check(root.get_texture().get_image().save_png(OS.get_temp_dir().path_join(name))==OK,"Actual rendered "+name)
 
 func run()->void:
-	var sheet:=Image.create_empty(8*30,20*26,false,Image.FORMAT_RGBA8)
+	var sheet:=Image.create_empty(8*30,12*26,false,Image.FORMAT_RGBA8)
 	sheet.fill(Color("38362b"))
 	for h in range(8):
 		var base:Array=native_head(h)
@@ -93,34 +93,20 @@ func run()->void:
 				check(coverage(ink,mat) and connected(ink),"Connected material head %s %d/%d"%[action,h,f])
 				frames[hash(ink.get_data())]=true
 				if f in [0,Dog.IDLE_CLIPS[action]-1]:check(ink.get_data()==base[0].get_data() and mat.get_data()==base[1].get_data(),"Exact ordinary head at finite endpoint %s %d/%d"%[action,h,f])
-				var row:int=f+(0 if action=="IdleYawn" else Dog.IDLE_CLIPS.IdleYawn)
+				var row:int=f
 				sheet.blit_rect_mask(ink,ink,Rect2i(1,3,30,26),Vector2i(h*30,row*26))
 			check(frames.size()>=2,"Distinct animated heads across %s %d"%[action,h])
-		for f in Dog.IDLE_CLIPS.IdleShake:
-			var shake:Array=native_head(h,"IdleShake",f)
-			var shift:int=Dog.SHAKE_TURNS[f]
-			var localized:=absi(shift)<=1
-			# Rows y>=15 (relative mouth/neck >= -1) do not move;
-			# ears, brow and eyes alone follow a one-native-pixel roll.
-			for y in range(32):
-				for x in range(32):
-					var source_x:=x-(shift if y<15 else 0)
-					if source_x<0 or source_x>=32:continue
-					var a:Color=shake[0].get_pixel(x,y)
-					var b:Color=base[0].get_pixel(source_x,y)
-					# Fixed screen lighting can change a fur shade, but the
-					# native coverage and registered material remain exact.
-					localized=localized and a.a==b.a and shake[1].get_pixel(x,y)==base[1].get_pixel(source_x,y)
-			check(localized,"Shake is localized upper-skull motion, no compass turn %d/%d"%[h,f])
+		var removed:Array=native_head(h,"IdleShake",2)
+		check(removed[0].get_data()==base[0].get_data() and removed[1].get_data()==base[1].get_data(),"Removed shake has no head art in any heading")
 		var wide:Image=native_head(h,"IdleYawn",5)[0]
 		var teeth:=count_color(wide,Dog.FANG)
 		if h in [0,1,2,3,4]:check(teeth>count_color(base[0],Dog.FANG) and count_color(wide,Dog.MOUTH)>2 and count_color(wide,Dog.TONGUE)>0,"Open jaw exposes ivory teeth and recessed oral cavity %d"%h)
 		elif h==6:check(teeth==0 and count_color(wide,Dog.EYE)==0,"Pure rear skull occludes the mouth and eyes")
 	check(sheet.save_png(OS.get_temp_dir().path_join("cynocephalus-idle-heads.png"))==OK,"Native eight-direction head-only atlas")
-	check(Dog.idle_pose_key("IdleYawn",4)==Dog.idle_pose_key("IdleYawn",7) and Dog.idle_pose_key("IdleYawn",0).is_empty() and Dog.idle_pose_key("IdleShake",7).is_empty(),"Repeated held and neutral plates reuse bounded head cache identities")
+	check(Dog.idle_pose_key("IdleYawn",4)==Dog.idle_pose_key("IdleYawn",7) and Dog.idle_pose_key("IdleYawn",0).is_empty() and not Dog.IDLE_CLIPS.has("IdleShake") and Dog.idle_pose_key("IdleShake",7).is_empty(),"Repeated held and neutral plates reuse bounded head cache identities")
 	var body:=Rig.new()
 	body.look.merge({"cynocephalus":true,"tunic":true,"hood":"","head":"","coif_layer":"","chest":"","right_arm":"","left_arm":""},true)
-	var body_sheet:=Image.create_empty(8*48,20*52,false,Image.FORMAT_RGBA8)
+	var body_sheet:=Image.create_empty(8*48,12*52,false,Image.FORMAT_RGBA8)
 	body_sheet.fill(Color("38362b"))
 	for outfit in [{"right_arm":"","left_arm":"","chest":""},{"right_arm":"sword","left_arm":"shield","chest":"chestplate"},{"right_arm":"shield","left_arm":"sword","chest":"chestplate"}]:
 		body.look.merge(outfit,true)
@@ -137,7 +123,7 @@ func run()->void:
 					check(body.j.clip=="Idle" and body.pixels.get_used_rect().end.y==foot and coverage(body.pixels,body.relief) and body_identical_outside_head(baseline,body.pixels,center) and body_identical_outside_head(base_mat,body.relief,center),"Only solved head changes %s %s %d/%d"%[str(outfit.right_arm),action,h,f])
 					if f in [0,Dog.IDLE_CLIPS[action]-1]:check(body.pixels.get_data()==baseline.get_data() and body.relief.get_data()==base_mat.get_data(),"Registered body endpoint remains ordinary Idle")
 					if outfit.right_arm=="sword":
-						var row:int=f+(0 if action=="IdleYawn" else Dog.IDLE_CLIPS.IdleYawn)
+						var row:int=f
 						body_sheet.blit_rect_mask(body.pixels,body.pixels,Rect2i(Rig.ANCHOR-Vector2i(24,46),Vector2i(48,52)),Vector2i(h*48,row*52))
 			body.look.merge({"head":"helmet","hood":"hood_up","coif_layer":"coif"},true)
 			body.render("IdleYawn",5,h)
@@ -145,7 +131,7 @@ func run()->void:
 			body.look.merge({"head":"","hood":"","coif_layer":""},true)
 			body.render("IdleYawn",5,h)
 			check(body.pixels.get_data()==malformed,"Incompatible hats still cannot obscure the canine head")
-	check(body_sheet.save_png(OS.get_temp_dir().path_join("cynocephalus-idle-armed.png"))==OK,"Native armed yawn and shake turnaround")
+	check(body_sheet.save_png(OS.get_temp_dir().path_join("cynocephalus-idle-armed.png"))==OK,"Native armed yawn turnaround")
 	# In near-side western profiles, the left-hand shield (and the
 	# reflected right-hand/eastern equivalent) is in front of the jaw.
 	# No newly opened canine mouth pixel may erase an already visible
@@ -200,6 +186,7 @@ func run()->void:
 	await process_frame
 	check(not studio.motion_values.has("IdleYawn") and not studio.motion_values.has("IdleShake"),"Human Studio has no dog-only motions")
 	studio._set_body_type("cynocephalus")
+	check(not studio.motion_values.has("IdleShake") and studio.motion_values.has("IdleYawn"),"Only yawn remains in the Cynocephalus Studio")
 	studio.playing=false
 	studio.turning=false
 	for action:String in Dog.IDLE_CLIPS:
@@ -209,7 +196,7 @@ func run()->void:
 		for h in [0,2,4,5,6]:
 			studio.heading=h
 			studio.direction.select(h)
-			studio.clock=5. if action=="IdleYawn" else 2.
+			studio.clock=5.
 			studio._process(0.)
 			check(studio.frame_label.text.contains(Dog.idle_label(action)),"Actual Studio frame label uses spaced motion name")
 			await capture("cynocephalus-%s-studio-%d.png"%[action,h])
@@ -232,6 +219,7 @@ func run()->void:
 	root.add_child(area)
 	await process_frame
 	area.set_physics_process(false)
+	check(not area.test_return_buttons.any(func(button):return button.text=="Idle Shake"),"Removed shake has no detached Test button")
 	for action:String in Dog.IDLE_CLIPS:
 		var button:Button=null
 		for candidate:Button in area.test_return_buttons:
@@ -239,7 +227,7 @@ func run()->void:
 		check(button!=null,"Actual Test button "+action)
 		if button!=null:button.pressed.emit()
 		area.aim_valid=false
-		area.facing=Vector2.LEFT if action=="IdleYawn" else Vector2.DOWN
+		area.facing=Vector2.LEFT
 		area.advance_preview(5.1/Dog.idle_fps(action),Vector2.ZERO,false,false)
 		check(area.pose_clip==action and area.pose_frame==5,"Finite Test playback reaches authored frame "+action)
 		await capture("cynocephalus-%s-test.png"%action)

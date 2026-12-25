@@ -82,7 +82,7 @@ static func paint(rig:RefCounted,n:Vector2,shoulder:Vector2,fore:Vector2)->void:
 			var bar:=n+Vector2(roundf(fore.x*3.),0)
 			for y in range(-1,3):rig.dot(bar+Vector2(0,y),Color(Rig.PALETTE["p" if y==0 else "m"]),MAIL_MATERIAL)
 	elif outer=="mitre":
-		Garments.headcover(rig.pixels,rig.relief,rig.ANCHOR,{"neck":n,"fore":fore},"mitre")
+		Garments.headcover(rig.pixels,rig.relief,rig.ANCHOR,{"neck":n,"fore":fore,"shoulder":shoulder},"mitre")
 	elif base=="cap" and not coif and outer!="beekeeper_hat":
 		leather_cap(rig,n,fore)
 	if raised:hood_shell(rig,n,fore,hood_dye,not veiled,outer=="beekeeper_hat")

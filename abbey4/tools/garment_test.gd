@@ -24,7 +24,50 @@ func settle(game)->void:
 	await process_frame
 	await RenderingServer.frame_post_draw
 
+func mitre_projection()->void:
+	# Two foreshortened posterior bands must follow the rearward neck
+	# plane instead of hanging from the two screen-side cap edges.
+	var center:=Vector2i(16,16)
+	for heading in range(8):
+		var fore:=Vector2.from_angle(heading*TAU/8.)
+		var ink:=Image.create_empty(32,32,false,Image.FORMAT_RGBA8)
+		var relief:=Image.create_empty(32,32,false,Image.FORMAT_RGBA8)
+		Arts.headcover(ink,relief,center,{"neck":Vector2.ZERO,"fore":fore},"mitre")
+		var aligned:=true
+		for y in range(32):
+			for x in range(32):
+				aligned=aligned and ink.get_pixel(x,y).a==relief.get_pixel(x,y).a
+		check(aligned,"Mitre native pigment/material registration in heading %d"%heading)
+		if heading in [5,7]:
+			var back:=int(-signf(fore.x))
+			check(ink.get_pixelv(center+Vector2i(back*2,7)).a==1. and ink.get_pixelv(center+Vector2i(back*3,7)).a==1. and ink.get_pixelv(center+Vector2i(-back*2,7)).a==0.,"Near lappet falls along posterior shoulder, not the front, heading %d"%heading)
+			check(ink.get_pixelv(center+Vector2i(0,6)).a==1. and ink.get_pixelv(center+Vector2i(0,7)).a==0.,"Far lappet foreshortens independently, heading %d"%heading)
+			var old:=Image.create_empty(32,32,false,Image.FORMAT_RGBA8)
+			var old_mat:=Image.create_empty(32,32,false,Image.FORMAT_RGBA8)
+			Arts.headcover(old,old_mat,center,{"neck":Vector2.ZERO,"fore":fore,"shoulder":Vector2(back*3,6)},"mitre")
+			check(old.get_pixelv(center+Vector2i(back*4,9)).a==1. and old.get_pixelv(center+Vector2i(back*5,9)).a==1.,"Elder lappet follows stooped shoulder and then falls down the back, heading %d"%heading)
+		elif heading==6:
+			check(ink.get_pixelv(center+Vector2i(-2,7)).a==1. and ink.get_pixelv(center+Vector2i(2,7)).a==1.,"Pure north keeps both vertical lappets")
+		else:
+			check(ink.get_used_rect().end.y<=center.y,"Existing frontal and profile cap retained, heading %d"%heading)
+
+func bishop_alb_sides()->void:
+	var center:=Vector2i(16,12)
+	for heading in range(8):
+		var fore:=Vector2.from_angle(heading*TAU/8.)
+		var ink:=Image.create_empty(40,40,false,Image.FORMAT_RGBA8)
+		var relief:=Image.create_empty(40,40,false,Image.FORMAT_RGBA8)
+		Arts.body(ink,relief,center,{"torso":Vector2.ZERO,"fore":fore},"bishop_vestments")
+		var w:=Arts.width_at("bishop_vestments",8,absf(fore.x)>.95)+1
+		var left:=center+Vector2i(-w,4)
+		var right:=center+Vector2i(w,4)
+		check(ink.get_pixelv(left).to_html()==Arts.ALB.to_html() and ink.get_pixelv(right).to_html()==Arts.ALB_SHADOW.to_html() and relief.get_pixelv(left).a==1. and relief.get_pixelv(right).a==1.,"Bishop alb widens both waist edges by one native texel in heading %d"%heading)
+		var shoulder_w:=Arts.width_at("bishop_vestments",2,absf(fore.x)>.95)
+		check(ink.get_pixelv(center+Vector2i(-shoulder_w-1,-2)).a==0. and ink.get_pixelv(center+Vector2i(shoulder_w+1,-2)).a==0.,"Bishop does not widen shoulder cut in heading %d"%heading)
+
 func run()->void:
+	mitre_projection()
+	bishop_alb_sides()
 	var inventory:=Gear.new()
 	inventory.gold=100
 	inventory.body.head=""
@@ -209,6 +252,10 @@ func run()->void:
 			game.inventory.body.head="mitre"
 			await settle(game)
 			root.get_texture().get_image().save_png(out.path_join("bishop-with-mitre-game.png"))
+			for h:int in [5,7]:
+				game.direction=Vector2.from_angle(h*TAU/8.)
+				await settle(game)
+				root.get_texture().get_image().save_png(out.path_join("bishop-with-mitre-game-%d.png"%h))
 			for id in Gear.GARMENTS:
 				if not game.inventory.owns(id): game.inventory.add_to_backpack(id)
 			var equipment:=preload("res://equipment.gd").new()
