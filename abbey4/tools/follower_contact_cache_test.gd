@@ -1,6 +1,8 @@
 extends SceneTree
 
 const Rig=preload("res://wardrobe.gd")
+const Visual=preload("res://expedition/follower_visual_rig.gd")
+const Body=preload("res://bandit_body_rig.gd")
 const Contact=preload("res://expedition/follower_contact_rig.gd")
 const Party=preload("res://expedition/follower_party.gd")
 const DT:=1./60.
@@ -10,6 +12,47 @@ func check(ok:bool,msg:String)->void:
 	checks+=1
 	if not ok:failures+=1;push_error(msg)
 func _initialize()->void:run.call_deferred()
+
+# A body-only rendered follower (or enemy-contact body probe) must not
+# seed or read the real attacker cache using an omitted ribbon raster.
+# Previously the inherited builder polluted it with an empty image.
+func audit_shared_head_frames()->void:
+	var visible:=Visual.new()
+	var body:=Body.new()
+	var full:=Rig.new()
+	var contact_rig:=Contact.new()
+	for weapon in ["mace","halberd","battle_axe","spear","torch"]:
+		for left in [false,true]:
+			for heading in [0,3,7]:
+				var aim:=Vector2.from_angle(heading*TAU/8.)
+				var offhand:="plain_wooden_shield"
+				for model in [visible,body,full]:
+					model.look.left_arm=weapon if left else offhand
+					model.look.right_arm=offhand if left else weapon
+					model.set_sword_tattering(.36)
+					model.last=[]
+				Rig.head_frame_cache.clear()
+				full.render("Across",9,heading,0.,aim)
+				var expected:=full.spark.get_data()
+				var expected_ink:=full.sweep_pigments.get_data()
+				var expected_samples:=full.mace_samples.duplicate()
+				check(full.spark.get_used_rect().has_area(),"Actual sweep contains native contact")
+				Rig.head_frame_cache.clear()
+				visible.render("Across",9,heading,0.,aim)
+				body.render("Across",9,heading,0.,aim)
+				check(Rig.head_frame_cache.is_empty(),"Visual-only and bandit-body rigs cannot cache absent attack art")
+				full.last=[]
+				full.render("Across",9,heading,0.,aim)
+				check(full.spark.get_data()==expected and full.sweep_pigments.get_data()==expected_ink and full.mace_samples==expected_samples,"True player head contact unaffected by omitted follower trail")
+				if weapon in ["mace","halberd","battle_axe"]:
+					contact_rig.clear_contact_cache()
+					contact_rig.set_sword_tattering(.36)
+					contact_rig.build(weapon,offhand,left,9,aim)
+					check(contact_rig.spark.get_data()==expected and contact_rig.sweep_pigments.get_data()==expected_ink and contact_rig.mace_samples==expected_samples,"Actual follower shares exact player head frame and chronological samples")
+					var saved:=contact_rig.spark.get_data()
+					full.last=[]
+					full.render("Across",8,heading,0.,aim)
+					check(contact_rig.spark.get_data()==saved,"Shared canonical head frame retains independent reflected contact images")
 
 func audit_cache()->void:
 	var c:=Contact.new()
@@ -207,6 +250,7 @@ func audit_cold_prewarm(g,party,center:Vector2)->void:
 	check(party.prewarm_builds==warm_count and party.contact.cache_misses==miss_count,"Idle/walking with no committed target never builds hypothetical contact masks")
 
 func run()->void:
+	audit_shared_head_frames()
 	audit_cache()
 	change_scene_to_file("res://game_flow.tscn")
 	await process_frame;await process_frame

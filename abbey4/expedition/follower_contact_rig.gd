@@ -85,7 +85,7 @@ func build(weapon:String,offhand:String,left:bool,frame:int,aim:Vector2,cynoceph
 	mace_samples={}
 	if j.clip=="Jab":_paint_thrust()
 	elif split_sword_sweep:_prepare_sword_sweep()
-	elif tip_only_sweep:_paint_head_sweep()
+	elif tip_only_sweep:_prepare_head_sweep(true)
 	else:_paint_sweep()
 	if mirror:
 		spark.flip_x()
