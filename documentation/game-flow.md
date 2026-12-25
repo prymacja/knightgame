@@ -162,3 +162,7 @@ A pool of 16 voices plays dry mono calls, wing beats and bone rattles. Nearby at
 ### Score menu controls, equipment, camp, trade and expedition interactions
 
 Buttons and dice, opening and dragging equipment, trade, recruitment, loot, stairs, map, death, sleep and camp actions use small foley cues. Inventory uses a buckle and paper rustle. The launcher, expedition selector and arena inventory ran in Godot.
+
+### Layer irregular cave and woodland details, magic and player condition cues
+
+Random intervals separate soft drips, rustles and birds from rare cavern groans. Censers, flask contents, fixtures, sorcery, loadouts, arena rounds, low health, exhaustion and status onsets have dedicated cues. Captured overlapping creature and status sounds on the arena master bus.

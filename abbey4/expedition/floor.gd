@@ -1217,10 +1217,12 @@ func break_rubble(rubble: Dictionary) -> void:
 	painting.burst(rubble.position, direction, true)
 
 func light_camp() -> void:
+	_sfx("ember")
 	floor_state.fire = true
 	_sync_fixtures()
 
 func light_fixture(fixture: Dictionary) -> void:
+	_sfx("ember",-18.)
 	floor_state.lit_fixtures[fixture.id] = true
 	_sync_fixtures()
 

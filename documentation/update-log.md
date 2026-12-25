@@ -2,6 +2,10 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-26T00:24:00+01:00 — Layer irregular cave and woodland details, magic and player condition cues
+
+Abbey4 audio, soundscape.gd, game_flow.gd abbey4/abbey.gd abbey4/censer_swing.gd abbey4/throwables.gd abbey4/expedition/floor.gd and documentation/game-flow.md. Random intervals separate soft drips, rustles and birds from rare cavern groans. Censers, flask contents, fixtures, sorcery, loadouts, arena rounds, low health, exhaustion and status onsets have dedicated cues. Captured overlapping creature and status sounds on the arena master bus.
+
 ## 2026-12-26T00:21:53+01:00 — Score menu controls, equipment, camp, trade and expedition interactions
 
 Abbey4 audio, soundscape.gd, game_flow.gd abbey4/equipment.gd abbey4/expedition/expedition.gd and documentation/game-flow.md. Buttons and dice, opening and dragging equipment, trade, recruitment, loot, stairs, map, death, sleep and camp actions use small foley cues. Inventory uses a buckle and paper rustle. The launcher, expedition selector and arena inventory ran in Godot.

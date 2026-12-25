@@ -100,6 +100,7 @@ func begin()->bool:
 	effort=game.effort_rate()
 	time=.000001;last_frame=-1;emitted=false;hits.clear()
 	game._spend_stamina(STAMINA)
+	game._sfx("censer")
 	game._cancel_quick_loadout();game.ease.reset()
 	game.attack_queue=0.;game.queued_stab=false;game.dodge_queue=0.;game.bash_queued=false
 	game.guard=false;game.shieldless_aim=false

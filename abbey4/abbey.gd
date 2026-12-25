@@ -258,14 +258,21 @@ func _lantern() -> void:
 # Combustion is raw status damage, not another strike. It cannot consume
 # armor condition or be stopped by guard/parry/hit invulnerability.
 func ignite_player(duration:=BurnStatus.DURATION)->bool:
-	return BurnStatus.ignite(self,duration)
+	var newly:=BurnStatus.ignite(self,duration)
+	if newly:_sfx("ember")
+	return newly
+
+func _sfx(cue:String,db:float=-15.,pitch:float=1.) -> void:
+	if is_inside_tree():get_tree().call_group("soundscape","play",cue,db,pitch)
 
 func ignite_enemy(d:Devil,duration:=BurnStatus.DURATION)->bool:
 	return d.creature!="skeleton" and d.mode!="dead" and not BeeSwarm.dispersing(d) and BurnStatus.ignite(d,duration)
 
 # Poison is an independent venom status, not a physical strike.
 func poison_player(duration:=PoisonStatus.DURATION)->bool:
-	return PoisonStatus.apply(self,duration)
+	var newly:=PoisonStatus.apply(self,duration)
+	if newly:_sfx("fizz")
+	return newly
 
 func _advance_player_poison(dt:float)->void:
 	if hp<=0:
@@ -769,6 +776,7 @@ func _advance_quick_loadout(dt:float)->void:
 	# Revalidate against live ownership. A torch may have gone out
 	# during preparation. Never apply only a subset of a saved set.
 	if inventory.apply_loadout(index):
+		_sfx("buckle")
 		barrier=clampf(barrier,0.,guard_capacity())
 		barrier_shown=minf(barrier_shown,guard_capacity())
 		ease.reset()
@@ -1359,6 +1367,7 @@ func _combat_step(dt:float)->void:
 			_start_next_wave()
 			return
 		phase = Phase.WON if wave >= WAVES.size()-1 else Phase.REST
+		_sfx("bell" if phase==Phase.WON else "chime")
 		phase_time = 0
 		if phase == Phase.REST:
 			hp = mini(100, hp+15)
@@ -2417,6 +2426,7 @@ func _devil(d: Devil, dt: float) -> void:
 		"chant":
 			if d.timer <= 0:
 				eruption = d.mark
+				_sfx("quake",-11.-minf(24.,player.distance_to(eruption)*.07))
 				eruption_time = 0.34
 				d.mode = "recover"
 				d.timer = 0.47

@@ -4,6 +4,10 @@ const OutdoorGrade = preload("res://outdoor_light.gd")
 var beds := {}
 var targets := {}
 var refresh := 0.
+var detail_wait := 5.
+var deep_wait := 24.
+var breath_wait := 0.
+var heart_wait := 0.
 var rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
@@ -48,6 +52,7 @@ func _mix(flow) -> void:
 	if not is_instance_valid(stage):return
 	var indoors:bool = not campaign or (game._in_floor() and not game._in_encounter())
 	var camp:bool = campaign and is_instance_valid(game.surface_camp)
+	var quiet:bool = flow.tuning.visible or flow.equipment.visible or (campaign and game.suspended)
 	var fire := 0.
 	if indoors:
 		targets.vault = .18
@@ -63,8 +68,33 @@ func _mix(flow) -> void:
 		targets.night = .085*(1.-sun)
 		if settlement:targets.market = .23*sun
 	targets.fire = .54 if camp else .48*fire
+	if not quiet:_details(indoors,stage)
 	if flow.tuning.visible or flow.equipment.visible:
 		for key in targets:targets[key] *= .35
+
+func _details(indoors:bool,stage) -> void:
+	detail_wait-=.1
+	deep_wait-=.1
+	if detail_wait<=0.:
+		detail_wait=rng.randf_range(6.,17.)
+		if indoors:
+			play("rustle" if rng.randf()<.33 else "drip",-23.,rng.randf_range(.68,1.14))
+		elif rng.randf()<.4:
+			play("rustle",-22.)
+		else:
+			play("owl" if targets.get("night",0.)>.042 else "crow",-25.)
+	if deep_wait<=0. and indoors:
+		deep_wait=rng.randf_range(38.,102.)
+		play("groan",-24.,rng.randf_range(.48,.83))
+	if not stage.has_method("_enemy_sprite") or stage.paused or stage.hp<=0:return
+	heart_wait-=.1
+	breath_wait-=.1
+	if stage.hp<26 and heart_wait<=0.:
+		heart_wait=1.1+stage.hp*.019
+		play("pulse",-15.,.95)
+	if stage.stamina<stage.stamina_cap*.18 and breath_wait<=0.:
+		breath_wait=rng.randf_range(2.,3.8)
+		play("pant",-19.,.9)
 
 const Kinds = preload("res://enemy_kind.gd")
 const CALLS = {
