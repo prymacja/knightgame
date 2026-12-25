@@ -10,17 +10,17 @@ const ICON_ATLAS:Texture2D=preload("res://art/item_icons/items.png")
 static func gold(level:int)->Color:
 	return GOLD[clampi(level,0,GOLD.size()-1)]
 
-static func dot(ink:Image,mat:Image,o:Vector2i,p:Vector2,level:int,buckle:=false)->void:
+static func dot(ink:Image,mat:Image,o:Vector2i,p:Vector2,level:int,buckle:=false,edge:=false)->void:
 	var q:=o+Vector2i(p.round())
 	if not Rect2i(Vector2i.ZERO,ink.get_size()).has_point(q):return
-	if ink.get_pixelv(q).a<=0.:return
+	if not edge and ink.get_pixelv(q).a<=0.:return
 	ink.set_pixelv(q,gold(level))
 	if mat!=null:mat.set_pixelv(q,BUCKLE_MAT if buckle else MAT)
 
 # Recolour only already rasterized sleeve pixels, one native transverse
 # band just above the wrist. The actual forearm direction sets the cuff
 # plane, so it remains attached through attacks, prayer, sitting and riding.
-static func cuff(ink:Image,mat:Image,o:Vector2i,a:Vector2,b:Vector2,far:bool,mirrored:=false,from_wrist:=1.35)->void:
+static func cuff(ink:Image,mat:Image,o:Vector2i,a:Vector2,b:Vector2,far:bool,mirrored:=false,from_wrist:=1.35,slim:=false)->void:
 	var axis:=a.direction_to(b)
 	if axis==Vector2.ZERO:return
 	var center:=b-axis*minf(from_wrist,a.distance_to(b)*.60)
@@ -28,7 +28,7 @@ static func cuff(ink:Image,mat:Image,o:Vector2i,a:Vector2,b:Vector2,far:bool,mir
 		for x in range(floori(center.x)-3,ceili(center.x)+4):
 			var p:=Vector2(x,y)
 			var delta:=p-center
-			if absf(delta.dot(axis))>.72 or absf(delta.dot(axis.orthogonal()))>2.05:continue
+			if absf(delta.dot(axis))>(.52 if slim else .72) or absf(delta.dot(axis.orthogonal()))>(.89 if slim else 2.05):continue
 			var q:=o+Vector2i(x,y)
 			if not Rect2i(Vector2i.ZERO,ink.get_size()).has_point(q):continue
 			if ink.get_pixelv(q).a<=0.:continue
@@ -53,7 +53,7 @@ static func icon_image(dye:Color)->Image:
 					var q:Vector2i=Vector2i(x,y)+d
 					var near:=native.get_pixelv(q)
 					if q.x>=11 and q.x<=20 and q.y>=4 and q.y<=9 and near.a>0. and near.get_luminance()<.18:collar=true
-			var belt:=y in [16,17,18] and x>=9 and x<=22
+			var belt:=y==17 and x>=10 and x<=21
 			# Each band follows the authored bottom edge of its own panel.
 			var below:=native.get_pixel(x,y+1).a if y<31 else 0.
 			var below2:=native.get_pixel(x,y+2).a if y<30 else 0.
@@ -62,7 +62,10 @@ static func icon_image(dye:Color)->Image:
 			if collar or belt or cuff_edge or hem:
 				var level:=2-int(x>16)-int(src.get_luminance()<.18)
 				if belt:
-					level=2-int(y==18)-int(x>=20)
-					if x in [15,16,17] and y in [16,17]:level=3
+					level=2-int(x>=20)
+					if x in [15,16,17]:level=3
 				art.set_pixel(x,y,gold(level))
+	# One native texel at each end of the bottom band completes the wider hem.
+	art.set_pixel(11,28,gold(1))
+	art.set_pixel(21,28,gold(0))
 	return art

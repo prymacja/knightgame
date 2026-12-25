@@ -2,6 +2,11 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T03:57:12+01:00 — Fine garment trim refinement
+
+- `abbey4/wardrobe.gd`, `fine_cloth_art.gd`, `female_studio_rig.gd`: male belt is a narrow single native row, female sleeve cuff is a slim gold ribbon, male bottom hem gains exactly one connected texel per side; the tunic inventory icon follows the thinner belt and enlarged hem.
+- `tools/fine_clothing_test.gd`, `tools/garment_test.gd`: verify exact intended pixels and retain all other garment coverage, native pigment/material registration and production menu/Studio entry points.
+
 ## 2026-12-25T03:49:40+01:00
 
 Detailed heraldic surcoats now sample the complete rectangular cape field on every native cloth texel, including checkered, angled and multiple tincture patterns; the independently projected crest charge stays separate and material registration stays exact. Add simple heraldic surcoat with dominant field-only dye, deterministic crest-specific tie handling, native EQ icon, separate shop/spawner ownership, loadout/save and mutually exclusive Studio choice. Plain starter and historic detailed item IDs are preserved. Focused 51/51 headless and 55/55 actual Compatibility checks, 560 animated pose pairs, eight headings and both handednesses; old divided 320 pairs, heraldic inventory 619, projection 80, cape 202, Studio 53, Equipment 1069 and UI polish 18 pass. Inspected actual Equipment, Studio, and lit dungeon screenshots.

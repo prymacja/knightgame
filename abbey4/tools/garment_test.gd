@@ -50,8 +50,8 @@ func run()->void:
 		var exact_alpha:=true
 		for y in 32:
 			for x in 32:
-				if raw.get_pixel(x,y).a!=native.get_pixel(x,y).a: exact_alpha=false
-		check(exact_alpha,id+" exact original tunic item silhouette")
+				if raw.get_pixel(x,y).a!=native.get_pixel(x,y).a and not (id=="fine_tunic" and y==28 and x in [11,21] and raw.get_pixel(x,y).a==1.): exact_alpha=false
+		check(exact_alpha,id+" native tunic item silhouette (Fine hem extends one texel each end)")
 		var digest:=hash(raw.get_data())
 		check(not hashes.has(digest),id+" distinct artwork")
 		hashes[digest]=true

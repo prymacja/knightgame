@@ -449,7 +449,7 @@ func dress_arm(side:int,torso:Vector2,fore:Vector2,right:Vector2,resting:bool,fa
 	else:
 		segment(shoulder,elbow,1.55,LINEN,far,CLOTH_MAT)
 		segment(elbow,wrist,1.36,LINEN,far,CLOTH_MAT)
-		if is_fine():FineArt.cuff(pixels,relief,ANCHOR,elbow,wrist,far)
+		if is_fine():FineArt.cuff(pixels,relief,ANCHOR,elbow,wrist,far,false,1.35,true)
 	if not resting:
 		segment(wrist,wrist+Vector2(0.,1.),.88,skin_ramp(),far,SKIN_MAT)
 

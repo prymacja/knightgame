@@ -1252,6 +1252,7 @@ func coat(kind: String) -> void:
 		var w: int=CHEST[mini(y,18)]
 		if quilt or mail or kind=="surcoat": w+=1
 		if absf(j.fore.x)>.95 and w>2: w-=1
+		if fine and y==height-1:w+=1
 		for x in range(-w,w+1):
 			if kind=="surcoat" and y>=15:
 				# A front vent opens over the knees and turns with the body.
@@ -1337,16 +1338,19 @@ func divided_dye(split:Dictionary,x:int,w:int,y:int,height:int) -> Color:
 func belt() -> void:
 	var p: Vector2=j.torso+Vector2(0,6)
 	var w:=3 if absf(j.fore.x)>.95 else 4
+	# Fine tunic has a narrow single-texel belt, not a gilded version of
+	# the thick leather belt stroke. Other outer layers keep their belt.
+	if garment_id()==FineArt.TUNIC and visible_chest()=="" and not look.surcoat:
+		w-=1
+		for x in range(-w,w+1):
+			FineArt.dot(sheet,surface,origin,p+Vector2(x,0),2-int(x*(-1 if mirror else 1)>1),false,true)
+		if j.fore.y>-.4:
+			FineArt.dot(sheet,surface,origin,p+Vector2(roundf(j.fore.x*w),0),3,true)
+		return
 	stroke(p-Vector2(w,0),p+Vector2(w,0),"b",2)
 	stroke(p-Vector2(w,0),p+Vector2(w,0),"r")
 	if j.fore.y>-.4:
 		pixel(p+Vector2(roundf(j.fore.x*w),0),"o")
-	if garment_id()==FineArt.TUNIC and visible_chest()=="" and not look.surcoat:
-		for x in range(-w,w+1):
-			for y in range(-1,2):
-				FineArt.dot(sheet,surface,origin,p+Vector2(x,y),2-int(y>0)-int(x*(-1 if mirror else 1)>1))
-		if j.fore.y>-.4:
-			FineArt.dot(sheet,surface,origin,p+Vector2(roundf(j.fore.x*w),0),3,true)
 
 func draw_coif(n:Vector2,flip:int,rear:bool,profile:bool)->void:
 	part("coif",func():

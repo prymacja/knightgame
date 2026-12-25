@@ -7,7 +7,7 @@ const Store=preload("res://expedition/run_store.gd")
 const Icons=preload("res://item_icons.gd")
 var checks:=0
 var failures:=0
-var out:=OS.get_temp_dir().path_join("kg-fine-clothing")
+var out:=OS.get_temp_dir().path_join("kg-fine-refinement")
 func _initialize()->void:run.call_deferred()
 func check(ok:bool,msg:String)->void:
 	checks+=1
@@ -35,6 +35,27 @@ func alpha_equal(a:Image,b:Image)->bool:
 		for x in range(rect.position.x,rect.end.x):
 			if a.get_pixel(x,y).a!=b.get_pixel(x,y).a:return false
 	return true
+func precise_trim_delta(ordinary:Image,r)->bool:
+	var rect:=ordinary.get_used_rect().merge(r.pixels.get_used_rect())
+	var added:=0
+	var removed:=0
+	var belt_y:=roundi(Vector2(r.j.torso).y+6.)+Rig.ANCHOR.y
+	for y in range(rect.position.y,rect.end.y):
+		for x in range(rect.position.x,rect.end.x):
+			var old:=ordinary.get_pixel(x,y).a
+			var new:float=r.pixels.get_pixel(x,y).a
+			if old==new:continue
+			if new>old:
+				added+=1
+				# Exactly the gold hem extension, horizontally adjacent to
+				# occupied ordinary cloth; never detached edge pixels.
+				var connected:=ordinary.get_pixel(x-1,y).a>0. or ordinary.get_pixel(x+1,y).a>0.
+				if not connected or not trim_pixels(r).has(Vector2i(x,y)):return false
+			else:
+				removed+=1
+				if abs(y-belt_y)>1:return false
+	return added<=2 and removed<=14
+
 func trim_pixels(r)->Array[Vector2i]:
 	var result:Array[Vector2i]=[]
 	var rect:Rect2i=r.relief.get_used_rect()
@@ -90,7 +111,7 @@ func run()->void:
 				var ordinary:Image=r.pixels.duplicate()
 				r.look.garment=fine_id
 				r.render(pair[0],pair[1],heading)
-				check(alpha_equal(ordinary,r.pixels) and alpha_equal(r.pixels,r.relief),"Same native silhouette/material "+fine_id+str(pair)+str(heading))
+				check((alpha_equal(ordinary,r.pixels) if is_female else precise_trim_delta(ordinary,r)) and alpha_equal(r.pixels,r.relief),"Only intended hem/belt delta; registered native material "+fine_id+str(pair)+str(heading))
 				check(trim_pixels(r).size()>=5,"Visible trim "+fine_id+str(pair)+str(heading))
 				if pair[0] in ["Idle","Walk","Pray"]:
 					var row:=["Idle","Walk","Pray"].find(pair[0])+int(is_female)*3
@@ -104,6 +125,29 @@ func run()->void:
 		r.look.garment=fine_id
 		r.render("Idle",0,2)
 		check(r.pixels.get_data()!=ordinary.get_data(),"Gold trim changes ordinary garment")
+		if not is_female:
+			var belt_y:=roundi(Vector2(r.j.torso).y+6.)+Rig.ANCHOR.y
+			var center_x:=roundi(Vector2(r.j.torso).x)+Rig.ANCHOR.x
+			var belt_width:=0
+			var extra_rows:=0
+			for p in trim_pixels(r):
+				if abs(p.x-center_x)<=4:
+					if p.y==belt_y:belt_width+=1
+					elif abs(p.y-belt_y)==1:extra_rows+=1
+			check(belt_width==7 and extra_rows==0,"Exact seven-pixel, one-row frontal belt")
+			var hem_y:=roundi(Vector2(r.j.torso).y+14.)+Rig.ANCHOR.y
+			var hem_pixels:=trim_pixels(r)
+			check(hem_pixels.has(Vector2i(center_x-5,hem_y)) and hem_pixels.has(Vector2i(center_x+5,hem_y)) and ordinary.get_pixel(center_x-5,hem_y).a==0. and ordinary.get_pixel(center_x+5,hem_y).a==0.,"Exactly one extra connected hem texel at each end of frontal pose")
+			# Direct narrow cuff witness on an opaque test sleeve: three
+			# native rows of cloth but only one/two central gold texels.
+			var sleeve:=Image.create_empty(11,11,false,Image.FORMAT_RGBA8)
+			sleeve.fill(Color.WHITE)
+			Fine.cuff(sleeve,null,Vector2i.ZERO,Vector2(5,2),Vector2(5,8),false,false,1.35,true)
+			var tight_count:=0
+			for y in range(11):
+				for x in range(11):
+					if sleeve.get_pixel(x,y)!=Color.WHITE:tight_count+=1
+			check(tight_count>=1 and tight_count<=2,"Female cuff uses slim ribbon without broad gold block")
 		r.look.garment=prior_id
 		r.render("Idle",0,2)
 		check(r.pixels.get_data()==ordinary.get_data(),"Ordinary cloth remains unchanged after cycling")
