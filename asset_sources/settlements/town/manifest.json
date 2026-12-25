@@ -1,0 +1,925 @@
+{
+  "units": "metres",
+  "front": "-Y",
+  "up": "+Z",
+  "pivot": "local origin at main footprint centre, ground Z=0",
+  "human_reference_m": 1.75,
+  "models": [
+    {
+      "asset_collection": "Town_Jettied_Burgage",
+      "name": "Town_Jettied_Burgage",
+      "collection": "Town_Jettied_Burgage",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collection_instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "description": "Narrow three-storey shop-house, consecutive street jetties and peg-tile gable.",
+      "local_min_m": [
+        -2.344,
+        -4.365,
+        0.0
+      ],
+      "local_max_m": [
+        2.343,
+        3.655,
+        10.045
+      ],
+      "dimensions_m": [
+        4.686,
+        8.02,
+        10.045
+      ],
+      "objects": 32,
+      "vertices": 15040,
+      "faces": 10370,
+      "materials": [
+        "Glass",
+        "Iron",
+        "Lead",
+        "Oak.Dark",
+        "Oak.End",
+        "Oak.Peg",
+        "Oak.Worn",
+        "Plaster.Bone",
+        "Plaster.Chalk",
+        "Plaster.Gold",
+        "Plaster.Patch",
+        "Recess",
+        "Stone.0",
+        "Stone.1",
+        "Stone.2",
+        "Stone.3",
+        "Stone.4",
+        "Stone.5",
+        "Stone.Light",
+        "Stone.Mortar",
+        "Tile.Rust.0",
+        "Tile.Rust.1",
+        "Tile.Rust.2",
+        "Tile.Rust.3",
+        "Tile.Rust.4",
+        "Tile.Rust.5"
+      ]
+    },
+    {
+      "asset_collection": "Town_Artisan_Workshop",
+      "name": "Town_Artisan_Workshop",
+      "collection": "Town_Artisan_Workshop",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collection_instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "description": "Modest one-storey smith or artisan shop with lean-to and chimney.",
+      "local_min_m": [
+        -2.735,
+        -3.353,
+        0.0
+      ],
+      "local_max_m": [
+        3.563,
+        2.933,
+        5.094
+      ],
+      "dimensions_m": [
+        6.298,
+        6.286,
+        5.094
+      ],
+      "objects": 33,
+      "vertices": 8086,
+      "faces": 5564,
+      "materials": [
+        "Brick.0",
+        "Brick.1",
+        "Brick.2",
+        "Brick.3",
+        "Brick.4",
+        "Brick.Mortar",
+        "Iron",
+        "Oak.Dark",
+        "Oak.End",
+        "Oak.Peg",
+        "Oak.Worn",
+        "Plaster.Bone",
+        "Plaster.Chalk",
+        "Plaster.Grey",
+        "Plaster.Patch",
+        "Recess",
+        "Stone.0",
+        "Stone.1",
+        "Stone.2",
+        "Stone.3",
+        "Stone.4",
+        "Stone.5",
+        "Stone.Light",
+        "Stone.Mortar",
+        "Tile.Dark.0",
+        "Tile.Dark.1",
+        "Tile.Dark.2",
+        "Tile.Dark.3",
+        "Tile.Dark.4",
+        "Tile.Dark.5"
+      ]
+    },
+    {
+      "asset_collection": "Town_Brick_Merchant",
+      "name": "Town_Brick_Merchant",
+      "collection": "Town_Brick_Merchant",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collection_instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "description": "Hanseatic brick townhouse, stepped gables, ornamental stone stringcourses.",
+      "local_min_m": [
+        -2.878,
+        -4.478,
+        0.0
+      ],
+      "local_max_m": [
+        2.879,
+        4.155,
+        11.14
+      ],
+      "dimensions_m": [
+        5.757,
+        8.633,
+        11.14
+      ],
+      "objects": 31,
+      "vertices": 42432,
+      "faces": 31082,
+      "materials": [
+        "Brick.0",
+        "Brick.1",
+        "Brick.2",
+        "Brick.3",
+        "Brick.4",
+        "Brick.5",
+        "Brick.Mortar",
+        "Glass",
+        "Iron",
+        "Lead",
+        "Oak.Dark",
+        "Oak.End",
+        "Oak.Worn",
+        "Recess",
+        "Stone.0",
+        "Stone.1",
+        "Stone.2",
+        "Stone.3",
+        "Stone.4",
+        "Stone.5",
+        "Stone.Light",
+        "Stone.Mortar",
+        "Tile.Olive.0",
+        "Tile.Olive.1",
+        "Tile.Olive.2",
+        "Tile.Olive.3",
+        "Tile.Olive.4"
+      ]
+    },
+    {
+      "asset_collection": "Town_Hall_House",
+      "name": "Town_Hall_House",
+      "collection": "Town_Hall_House",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collection_instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "description": "Broader prosperous hall with projecting twin upper end bays.",
+      "local_min_m": [
+        -4.135,
+        -3.615,
+        0.0
+      ],
+      "local_max_m": [
+        4.135,
+        2.905,
+        7.275
+      ],
+      "dimensions_m": [
+        8.27,
+        6.52,
+        7.275
+      ],
+      "objects": 24,
+      "vertices": 18740,
+      "faces": 12840,
+      "materials": [
+        "Glass",
+        "Iron",
+        "Lead",
+        "Oak.Dark",
+        "Oak.End",
+        "Oak.Peg",
+        "Oak.Worn",
+        "Plaster.Bone",
+        "Plaster.Chalk",
+        "Plaster.Grey",
+        "Plaster.Patch",
+        "Recess",
+        "Stone.0",
+        "Stone.1",
+        "Stone.2",
+        "Stone.3",
+        "Stone.4",
+        "Stone.5",
+        "Stone.Light",
+        "Stone.Mortar",
+        "Tile.Dark.0",
+        "Tile.Dark.1",
+        "Tile.Dark.2",
+        "Tile.Dark.3",
+        "Tile.Dark.4",
+        "Tile.Dark.5",
+        "Tile.Rust.0",
+        "Tile.Rust.1",
+        "Tile.Rust.2",
+        "Tile.Rust.3",
+        "Tile.Rust.4",
+        "Tile.Rust.5"
+      ]
+    },
+    {
+      "asset_collection": "Town_Tavern",
+      "name": "Town_Tavern",
+      "collection": "Town_Tavern",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collection_instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "description": "Eaves-on-front two-storey inn with benches, hanging pictorial tankard.",
+      "local_min_m": [
+        -3.835,
+        -4.095,
+        0.0
+      ],
+      "local_max_m": [
+        3.835,
+        3.134,
+        8.274
+      ],
+      "dimensions_m": [
+        7.67,
+        7.229,
+        8.274
+      ],
+      "objects": 33,
+      "vertices": 14238,
+      "faces": 9770,
+      "materials": [
+        "Brick.0",
+        "Brick.1",
+        "Brick.2",
+        "Brick.3",
+        "Brick.4",
+        "Brick.5",
+        "Brick.Mortar",
+        "Cloth.Faded",
+        "Glass",
+        "Iron",
+        "Lead",
+        "Oak.Dark",
+        "Oak.End",
+        "Oak.Peg",
+        "Oak.Worn",
+        "Plaster.Bone",
+        "Plaster.Chalk",
+        "Plaster.Gold",
+        "Plaster.Ochre",
+        "Plaster.Patch",
+        "Recess",
+        "Sign.Red",
+        "Stone.0",
+        "Stone.1",
+        "Stone.2",
+        "Stone.3",
+        "Stone.4",
+        "Stone.5",
+        "Stone.Light",
+        "Stone.Mortar",
+        "Tile.Olive.0",
+        "Tile.Olive.1",
+        "Tile.Olive.2",
+        "Tile.Olive.3",
+        "Tile.Olive.4"
+      ]
+    },
+    {
+      "asset_collection": "Town_Weaver_Shop",
+      "name": "Town_Weaver_Shop",
+      "collection": "Town_Weaver_Shop",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collection_instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "description": "Small ochre framed weaver house and workshop with folded fabrics.",
+      "local_min_m": [
+        -2.503,
+        -3.853,
+        0.0
+      ],
+      "local_max_m": [
+        2.503,
+        3.43,
+        7.335
+      ],
+      "dimensions_m": [
+        5.006,
+        7.283,
+        7.335
+      ],
+      "objects": 27,
+      "vertices": 11276,
+      "faces": 7746,
+      "materials": [
+        "Cloth.Faded",
+        "Glass",
+        "Iron",
+        "Lead",
+        "Oak.Dark",
+        "Oak.End",
+        "Oak.Peg",
+        "Oak.Worn",
+        "Plaster.Bone",
+        "Plaster.Chalk",
+        "Plaster.Ochre",
+        "Plaster.Patch",
+        "Recess",
+        "Sign.Red",
+        "Stone.0",
+        "Stone.1",
+        "Stone.2",
+        "Stone.3",
+        "Stone.4",
+        "Stone.5",
+        "Stone.Light",
+        "Stone.Mortar",
+        "Tile.Dark.0",
+        "Tile.Dark.1",
+        "Tile.Dark.2",
+        "Tile.Dark.3",
+        "Tile.Dark.4",
+        "Tile.Dark.5"
+      ]
+    },
+    {
+      "asset_collection": "Town_Stone_Storehouse",
+      "name": "Town_Stone_Storehouse",
+      "collection": "Town_Stone_Storehouse",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collection_instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "description": "Rubble-stone merchant storage with upper loading hatch and hand hoist.",
+      "local_min_m": [
+        -3.105,
+        -4.205,
+        0.0
+      ],
+      "local_max_m": [
+        3.105,
+        3.755,
+        7.845
+      ],
+      "dimensions_m": [
+        6.211,
+        7.96,
+        7.845
+      ],
+      "objects": 23,
+      "vertices": 21458,
+      "faces": 15406,
+      "materials": [
+        "Brick.0",
+        "Brick.1",
+        "Brick.2",
+        "Brick.3",
+        "Brick.4",
+        "Brick.5",
+        "Brick.Mortar",
+        "Cloth.Faded",
+        "Iron",
+        "Oak.Dark",
+        "Oak.End",
+        "Oak.Worn",
+        "Recess",
+        "Stone.0",
+        "Stone.1",
+        "Stone.2",
+        "Stone.3",
+        "Stone.4",
+        "Stone.5",
+        "Stone.Light",
+        "Stone.Mortar",
+        "Tile.Rust.0",
+        "Tile.Rust.1",
+        "Tile.Rust.2",
+        "Tile.Rust.3",
+        "Tile.Rust.4",
+        "Tile.Rust.5"
+      ]
+    }
+  ],
+  "assets": {
+    "Town_Jettied_Burgage": {
+      "asset_collection": "Town_Jettied_Burgage",
+      "name": "Town_Jettied_Burgage",
+      "collection": "Town_Jettied_Burgage",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collection_instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "description": "Narrow three-storey shop-house, consecutive street jetties and peg-tile gable.",
+      "local_min_m": [
+        -2.344,
+        -4.365,
+        0.0
+      ],
+      "local_max_m": [
+        2.343,
+        3.655,
+        10.045
+      ],
+      "dimensions_m": [
+        4.686,
+        8.02,
+        10.045
+      ],
+      "objects": 32,
+      "vertices": 15040,
+      "faces": 10370,
+      "materials": [
+        "Glass",
+        "Iron",
+        "Lead",
+        "Oak.Dark",
+        "Oak.End",
+        "Oak.Peg",
+        "Oak.Worn",
+        "Plaster.Bone",
+        "Plaster.Chalk",
+        "Plaster.Gold",
+        "Plaster.Patch",
+        "Recess",
+        "Stone.0",
+        "Stone.1",
+        "Stone.2",
+        "Stone.3",
+        "Stone.4",
+        "Stone.5",
+        "Stone.Light",
+        "Stone.Mortar",
+        "Tile.Rust.0",
+        "Tile.Rust.1",
+        "Tile.Rust.2",
+        "Tile.Rust.3",
+        "Tile.Rust.4",
+        "Tile.Rust.5"
+      ]
+    },
+    "Town_Artisan_Workshop": {
+      "asset_collection": "Town_Artisan_Workshop",
+      "name": "Town_Artisan_Workshop",
+      "collection": "Town_Artisan_Workshop",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collection_instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "description": "Modest one-storey smith or artisan shop with lean-to and chimney.",
+      "local_min_m": [
+        -2.735,
+        -3.353,
+        0.0
+      ],
+      "local_max_m": [
+        3.563,
+        2.933,
+        5.094
+      ],
+      "dimensions_m": [
+        6.298,
+        6.286,
+        5.094
+      ],
+      "objects": 33,
+      "vertices": 8086,
+      "faces": 5564,
+      "materials": [
+        "Brick.0",
+        "Brick.1",
+        "Brick.2",
+        "Brick.3",
+        "Brick.4",
+        "Brick.Mortar",
+        "Iron",
+        "Oak.Dark",
+        "Oak.End",
+        "Oak.Peg",
+        "Oak.Worn",
+        "Plaster.Bone",
+        "Plaster.Chalk",
+        "Plaster.Grey",
+        "Plaster.Patch",
+        "Recess",
+        "Stone.0",
+        "Stone.1",
+        "Stone.2",
+        "Stone.3",
+        "Stone.4",
+        "Stone.5",
+        "Stone.Light",
+        "Stone.Mortar",
+        "Tile.Dark.0",
+        "Tile.Dark.1",
+        "Tile.Dark.2",
+        "Tile.Dark.3",
+        "Tile.Dark.4",
+        "Tile.Dark.5"
+      ]
+    },
+    "Town_Brick_Merchant": {
+      "asset_collection": "Town_Brick_Merchant",
+      "name": "Town_Brick_Merchant",
+      "collection": "Town_Brick_Merchant",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collection_instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "description": "Hanseatic brick townhouse, stepped gables, ornamental stone stringcourses.",
+      "local_min_m": [
+        -2.878,
+        -4.478,
+        0.0
+      ],
+      "local_max_m": [
+        2.879,
+        4.155,
+        11.14
+      ],
+      "dimensions_m": [
+        5.757,
+        8.633,
+        11.14
+      ],
+      "objects": 31,
+      "vertices": 42432,
+      "faces": 31082,
+      "materials": [
+        "Brick.0",
+        "Brick.1",
+        "Brick.2",
+        "Brick.3",
+        "Brick.4",
+        "Brick.5",
+        "Brick.Mortar",
+        "Glass",
+        "Iron",
+        "Lead",
+        "Oak.Dark",
+        "Oak.End",
+        "Oak.Worn",
+        "Recess",
+        "Stone.0",
+        "Stone.1",
+        "Stone.2",
+        "Stone.3",
+        "Stone.4",
+        "Stone.5",
+        "Stone.Light",
+        "Stone.Mortar",
+        "Tile.Olive.0",
+        "Tile.Olive.1",
+        "Tile.Olive.2",
+        "Tile.Olive.3",
+        "Tile.Olive.4"
+      ]
+    },
+    "Town_Hall_House": {
+      "asset_collection": "Town_Hall_House",
+      "name": "Town_Hall_House",
+      "collection": "Town_Hall_House",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collection_instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "description": "Broader prosperous hall with projecting twin upper end bays.",
+      "local_min_m": [
+        -4.135,
+        -3.615,
+        0.0
+      ],
+      "local_max_m": [
+        4.135,
+        2.905,
+        7.275
+      ],
+      "dimensions_m": [
+        8.27,
+        6.52,
+        7.275
+      ],
+      "objects": 24,
+      "vertices": 18740,
+      "faces": 12840,
+      "materials": [
+        "Glass",
+        "Iron",
+        "Lead",
+        "Oak.Dark",
+        "Oak.End",
+        "Oak.Peg",
+        "Oak.Worn",
+        "Plaster.Bone",
+        "Plaster.Chalk",
+        "Plaster.Grey",
+        "Plaster.Patch",
+        "Recess",
+        "Stone.0",
+        "Stone.1",
+        "Stone.2",
+        "Stone.3",
+        "Stone.4",
+        "Stone.5",
+        "Stone.Light",
+        "Stone.Mortar",
+        "Tile.Dark.0",
+        "Tile.Dark.1",
+        "Tile.Dark.2",
+        "Tile.Dark.3",
+        "Tile.Dark.4",
+        "Tile.Dark.5",
+        "Tile.Rust.0",
+        "Tile.Rust.1",
+        "Tile.Rust.2",
+        "Tile.Rust.3",
+        "Tile.Rust.4",
+        "Tile.Rust.5"
+      ]
+    },
+    "Town_Tavern": {
+      "asset_collection": "Town_Tavern",
+      "name": "Town_Tavern",
+      "collection": "Town_Tavern",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collection_instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "description": "Eaves-on-front two-storey inn with benches, hanging pictorial tankard.",
+      "local_min_m": [
+        -3.835,
+        -4.095,
+        0.0
+      ],
+      "local_max_m": [
+        3.835,
+        3.134,
+        8.274
+      ],
+      "dimensions_m": [
+        7.67,
+        7.229,
+        8.274
+      ],
+      "objects": 33,
+      "vertices": 14238,
+      "faces": 9770,
+      "materials": [
+        "Brick.0",
+        "Brick.1",
+        "Brick.2",
+        "Brick.3",
+        "Brick.4",
+        "Brick.5",
+        "Brick.Mortar",
+        "Cloth.Faded",
+        "Glass",
+        "Iron",
+        "Lead",
+        "Oak.Dark",
+        "Oak.End",
+        "Oak.Peg",
+        "Oak.Worn",
+        "Plaster.Bone",
+        "Plaster.Chalk",
+        "Plaster.Gold",
+        "Plaster.Ochre",
+        "Plaster.Patch",
+        "Recess",
+        "Sign.Red",
+        "Stone.0",
+        "Stone.1",
+        "Stone.2",
+        "Stone.3",
+        "Stone.4",
+        "Stone.5",
+        "Stone.Light",
+        "Stone.Mortar",
+        "Tile.Olive.0",
+        "Tile.Olive.1",
+        "Tile.Olive.2",
+        "Tile.Olive.3",
+        "Tile.Olive.4"
+      ]
+    },
+    "Town_Weaver_Shop": {
+      "asset_collection": "Town_Weaver_Shop",
+      "name": "Town_Weaver_Shop",
+      "collection": "Town_Weaver_Shop",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collection_instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "description": "Small ochre framed weaver house and workshop with folded fabrics.",
+      "local_min_m": [
+        -2.503,
+        -3.853,
+        0.0
+      ],
+      "local_max_m": [
+        2.503,
+        3.43,
+        7.335
+      ],
+      "dimensions_m": [
+        5.006,
+        7.283,
+        7.335
+      ],
+      "objects": 27,
+      "vertices": 11276,
+      "faces": 7746,
+      "materials": [
+        "Cloth.Faded",
+        "Glass",
+        "Iron",
+        "Lead",
+        "Oak.Dark",
+        "Oak.End",
+        "Oak.Peg",
+        "Oak.Worn",
+        "Plaster.Bone",
+        "Plaster.Chalk",
+        "Plaster.Ochre",
+        "Plaster.Patch",
+        "Recess",
+        "Sign.Red",
+        "Stone.0",
+        "Stone.1",
+        "Stone.2",
+        "Stone.3",
+        "Stone.4",
+        "Stone.5",
+        "Stone.Light",
+        "Stone.Mortar",
+        "Tile.Dark.0",
+        "Tile.Dark.1",
+        "Tile.Dark.2",
+        "Tile.Dark.3",
+        "Tile.Dark.4",
+        "Tile.Dark.5"
+      ]
+    },
+    "Town_Stone_Storehouse": {
+      "asset_collection": "Town_Stone_Storehouse",
+      "name": "Town_Stone_Storehouse",
+      "collection": "Town_Stone_Storehouse",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collection_instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "description": "Rubble-stone merchant storage with upper loading hatch and hand hoist.",
+      "local_min_m": [
+        -3.105,
+        -4.205,
+        0.0
+      ],
+      "local_max_m": [
+        3.105,
+        3.755,
+        7.845
+      ],
+      "dimensions_m": [
+        6.211,
+        7.96,
+        7.845
+      ],
+      "objects": 23,
+      "vertices": 21458,
+      "faces": 15406,
+      "materials": [
+        "Brick.0",
+        "Brick.1",
+        "Brick.2",
+        "Brick.3",
+        "Brick.4",
+        "Brick.5",
+        "Brick.Mortar",
+        "Cloth.Faded",
+        "Iron",
+        "Oak.Dark",
+        "Oak.End",
+        "Oak.Worn",
+        "Recess",
+        "Stone.0",
+        "Stone.1",
+        "Stone.2",
+        "Stone.3",
+        "Stone.4",
+        "Stone.5",
+        "Stone.Light",
+        "Stone.Mortar",
+        "Tile.Rust.0",
+        "Tile.Rust.1",
+        "Tile.Rust.2",
+        "Tile.Rust.3",
+        "Tile.Rust.4",
+        "Tile.Rust.5"
+      ]
+    }
+  }
+}
