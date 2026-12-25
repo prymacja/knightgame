@@ -146,9 +146,9 @@
         32
       ],
       "opaque_pixels": 499,
-      "ink_texels": 132,
-      "highlight_texels": 63,
-      "sha256_rgba": "f1071bf9674cd4d486ddce9f473a798e0f289cc372d0bc6019aa4ed58a24a32d"
+      "ink_texels": 147,
+      "highlight_texels": 90,
+      "sha256_rgba": "f8ea2315a7e1c4db32e08e07a2ae0d8e0e79c655810572a6f137dccbd85fd25b"
     },
     {
       "id": "nasal",
@@ -211,9 +211,9 @@
         32
       ],
       "opaque_pixels": 438,
-      "ink_texels": 157,
-      "highlight_texels": 93,
-      "sha256_rgba": "b184a70f714890799b37558d741013ccad367cbb604edfa11bb995077de02cf7"
+      "ink_texels": 152,
+      "highlight_texels": 122,
+      "sha256_rgba": "e82ffd93ae34cbc2f78ff07e46cc411109a2d56faa9505b4393f1b01574f45ca"
     },
     {
       "id": "tunic",

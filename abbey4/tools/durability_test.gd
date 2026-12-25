@@ -177,7 +177,8 @@ func run()->void:
 	demo.seed_text="42"
 	demo._start_run()
 	await process_frame
-	check(demo.buy_supply("torch") and demo.buy_supply("torch") and demo.buy_supply("fuel") and demo.buy_supply("potion"),"Provisioner stocks spare torches, oil and potions")
+	demo.inventory.gold=100 # Exercise supply/condition integration independently of the current starter budget.
+	check(demo.buy_supply("torch") and demo.buy_supply("torch") and demo.buy_supply("fuel") and demo.spawn_item("potion"),"Provisioner stocks spare torches and oil; Item Spawner grants removed potion stock")
 	demo.inventory.add_to_backpack("lantern")
 	demo.inventory.add_to_backpack("spear")
 	demo.inventory.add_to_backpack("mace")

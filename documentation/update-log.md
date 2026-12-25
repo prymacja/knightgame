@@ -2,6 +2,18 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T03:52:30+01:00
+
+Integrate the Fine Helmet gold ornament with the newly hatted Elder rig at the same native stamp, while preserving equivalent silhouette and face concealment. Fine garment and armor caches retain separate identity.
+
+Affected paths: abbey4/elder_headwear_art.gd, abbey4/wardrobe.gd, documentation/{testing,update-log}.md.
+
+## 2026-12-25T03:51:00+01:00
+
+Replace the former reinforced armor labels with Fine Helmet and Fine Plate Armor while preserving catalog IDs, save instances, existing prices and equipment compatibility. Helmet/plate protection is 30/45% versus the standard 20/30%; fine items have 160% condition capacity and live combat wear respects that capacity on player and bandit armor. Add subtle native gold lining and rivet ornamentation in every directional wardrobe pose, registered metallic material, and deterministic inventory icons; unrelated icon cells, silhouettes and ordinary armor remain unchanged. Actual Compatibility graphics and headless 21/21, including real hit damage/wear, mounting, all-layer occlusion, saves, purchases, spawner and detached Studio. Update the durability regression fixture for current starter funds and removed potion shop button (no gameplay change).
+
+Affected paths: abbey4/{equipment_data,bandit_enemy,wardrobe,fine_armor_art}.gd, abbey4/art/item_icons/{items.png,manifest.json}, asset_sources/item_icons/bake.py, abbey4/tools/{fine_armor_test,durability_test}.gd, abbey4/tools/test_inventory.json, documentation/{equipment,asset-pipeline,update-log}.md.
+
 ## 2026-12-25T03:47:00+01:00 — Fine tunic and Fine dress
 
 - `abbey4/fine_cloth_art.gd`, `wardrobe.gd`, `female_studio_rig.gd`: add gold-woven neckline, cuff, hem and belt on ordinary silhouettes with matching material coverage, preserved dye and pose-dependent edges.

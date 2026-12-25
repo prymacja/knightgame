@@ -7,6 +7,7 @@ const CynocephalusArt=preload("res://cynocephalus_art.gd")
 const JewelryArt=preload("res://jewelry_art.gd")
 const NaturalCloth = preload("res://natural_cloth.gd")
 const CapeArt=preload("res://cape_art.gd")
+const FineArmorArt=preload("res://fine_armor_art.gd")
 const BONE_RAMP := [Color("514735"),Color("76664d"),Color("988666"),Color("b3a17b"),Color("c9b68c")]
 const SKIN := [Color("c19d81"),Color("986747"),Color("644334")]
 # Three native texels of extra skull height plus two of longer legs.
@@ -352,6 +353,8 @@ class Parts:
 # across unrelated outfits. Exact Color values avoid integer HTML tint aliasing.
 func _shared_identity(name:String,color:Color,cloth:bool)->Array:
 	var common:=name in ["coif","bucket","face","beard","cap","nasal","mitre","body","neck","legs","greaves","boots","tunic","hem","belt","plate","rest body","rest neck","rest tunic","rest plate","rest belt","tunic fine","hem fine","belt fine","rest tunic fine","rest belt fine"] or name.begins_with("hair") or name.begins_with("garment body ") or name.begins_with("garment hem ") or name.begins_with("rest garment ")
+	if name=="bucket" and top_head()==FineArmorArt.HELMET:common=false
+	if name in ["plate","rest plate","greaves"] and visible_chest()==FineArmorArt.PLATE:common=false
 	return [name,color,cloth,part_common_context if common else part_context,look.skin if name in ["body","legs"] else -1]
 
 static func _prune_part_pages(protected:Array)->void:
@@ -627,11 +630,23 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 	spec.update(relief)
 	return true
 
+func _fine_stamp(at:Vector2,rows:Array,flip:int,width:float,far:bool)->void:
+	if look.head!=FineArmorArt.HELMET and look.chest!=FineArmorArt.PLATE:return
+	var kind:=""
+	if look.head==FineArmorArt.HELMET and rows in [HELM,PROFILE,QUARTER,BACK]:kind="helmet"
+	elif look.chest==FineArmorArt.PLATE:
+		if rows in [PLATE,EASE_PLATE_FRONT,EASE_PLATE_BACK,EASE_PLATE_PROFILE]:kind="plate"
+		elif rows==PAULDRON:kind="shoulder"
+		elif rows==KNEE:kind="knee"
+	if kind!="":
+		FineArmorArt.paint_stamp(sheet,surface,origin,at,rows,flip,width,kind,j.fore,mirror,far)
+
 func stamp(p:Vector2,rows:Array,flip:=1,width:=1.,shade:=false)->void:
 	# Leave pose-specific planted artwork, heraldry, grip, visor apertures,
 	# fine shield lips, wood and non-metal stamps exactly as authored.
 	if legacy_normal_shading or j.get("clip","")=="AtEase" or rows not in [HELM,PROFILE,QUARTER,BACK,PLATE,PAULDRON,KNEE]:
 		super(p,rows,flip,width,shade)
+		_fine_stamp(p,rows,flip,width,shade)
 		return
 	var source:=rows
 	if rows==PLATE:
@@ -677,6 +692,7 @@ func stamp(p:Vector2,rows:Array,flip:=1,width:=1.,shade:=false)->void:
 			if not fabric:
 				if shade: original={"h":"p","l":"m","p":"t","m":"s","t":"n","g":"o","w":"m"}.get(original,original)
 				surface.set_pixelv(origin+Vector2i(point.round()),metal[original])
+	_fine_stamp(p,rows,flip,width,shade)
 
 func limb(a:Vector2,b:Vector2,far:bool)->void:
 	if legacy_normal_shading or j.get("clip","")=="AtEase":
@@ -771,11 +787,12 @@ func part(name: String,draw: Callable,color := Color.WHITE,cloth := false,shield
 		skin_layer=false
 		fabric=false
 		if not cloth and color!=Color.WHITE:
+			var preserve_inlay:bool=look.chest==FineArmorArt.PLATE or look.head==FineArmorArt.HELMET
 			var box:=sheet.get_used_rect()
 			for y in range(box.position.y,box.end.y):
 				for x in range(box.position.x,box.end.x):
 					var c:=sheet.get_pixel(x,y)
-					if c.a>0.: sheet.set_pixel(x,y,c*color)
+					if c.a>0. and (not preserve_inlay or not FineArmorArt.is_inlay(surface.get_pixel(x,y))):sheet.set_pixel(x,y,c*color)
 		var before:=page.byte_size()
 		page.add(key,sheet,surface)
 		page.frames[key].append(stamps)
@@ -912,6 +929,7 @@ func ease_stamp(at:Vector2,rows:Array,flip:=1,width:=1.,far:=false)->void:
 				var level:=3+int(x*ease_light_x()>=0)+int(y<maxi(2,h/3))-int(y>=h*.72)-int(far)
 				code="knstmplh"[clampi(level,2,6)]
 			pixel(at+Vector2(x,y-h/2),code)
+	_fine_stamp(at,rows,flip,width,far)
 
 func ease_foot_across()->Vector2:
 	var across:=Vector2(j.right.x*3.8,j.right.y*1.6)

@@ -246,16 +246,12 @@ def helmet(g,kind):
     g.poly([(7,13),(13,13),(15,14),(16,13),(23,13),(25,14),(25,16),(7,16)],IRON[0]);g.line([(8,16),(13,16),(16,17),(23,16)],STEEL[3]);
     for x,y in [(12,19),(16,19),(20,19),(14,22),(18,22),(22,22)]:g.rect((x,y,x+1,y+1),IRON[1]);g.point((x,y+1),STEEL[3])
     g.line([(9,26),(16,27),(21,27)],IRON[1]);g.chip(9,19,STEEL)
-    if kind=='reinforced_helm':
-        g.poly([(6,9),(12,6),(22,6),(26,9),(23,11),(10,11)],BRONZE[2]);g.line([(8,9),(12,7),(22,7)],BRONZE[4]);g.line([(15,8),(15,23)],BRONZE[3],2);g.line([(15,9),(15,12)],BRONZE[5]);g.line([(10,25),(21,25)],BRONZE[3],2);g.point((12,25),BRONZE[5]);g.point((20,25),BRONZE[5])
 
 def garment(g,kind):
     if kind in ('chestplate','reinforced_cuirass'):
         pts=[(4,9),(10,5),(13,4),(19,4),(24,6),(28,10),(26,15),(23,19),(24,25),(20,28),(12,28),(8,25),(9,19),(6,15)]
         g.texture(pts,STEEL,1,4);g.texture([(5,9),(10,6),(13,8),(12,14),(7,16),(4,12)],IRON,1,4);g.texture([(21,7),(25,7),(28,10),(27,14),(24,16),(20,12)],IRON,1,3);g.line([(5,10),(10,7),(12,9)],STEEL[5]);g.line([(22,8),(26,9)],STEEL[4]);
         g.poly([(13,5),(19,5),(19,8),(16,10),(13,8)],IRON[0]);g.line([(12,8),(16,10),(20,8)],STEEL[4]);g.texture([(10,11),(16,10),(22,11),(22,17),(20,22),(12,22),(10,17)],STEEL,2,5,axis=(.9,.45));g.texture([(16,11),(22,11),(22,17),(20,21),(16,22)],STEEL,1,3);g.line([(16,11),(16,21)],STEEL[4]);g.line([(11,20),(15,23),(20,22)],IRON[2]);g.texture([(10,22),(21,22),(23,25),(20,28),(12,28),(9,25)],STEEL,1,4);g.line([(11,24),(20,24)],IRON[1]);g.line([(11,26),(20,26)],IRON[1]);g.point((11,13),STEEL[5]);g.chip(19,15,IRON)
-        if kind=='reinforced_cuirass':
-            g.line([(10,11),(16,14),(22,11)],BRONZE[2],2);g.line([(10,10),(16,13),(22,10)],BRONZE[4]);g.line([(10,15),(16,18),(22,15)],BRONZE[2],2);g.line([(10,14),(16,17),(22,14)],BRONZE[4]);g.line([(11,22),(16,20),(21,22)],BRONZE[3]);g.point((16,17),BRONZE[5]);g.point((13,25),BRONZE[4])
         return
     if kind=='tunic':
         pts=[(11,4),(15,3),(19,4),(27,8),(30,15),(25,19),(22,14),(23,25),(20,28),(12,28),(8,25),(10,14),(6,20),(1,15),(4,9)]
@@ -737,12 +733,10 @@ ENGRAVING={
     'torch':[(WOOD[0],[(8,24),(11,21),(15,17)]),(FLAME[5],[(20,10),(22,8)])],
     'lantern':[(IRON[0],[(10,23),(14,24),(20,24)]),(BRONZE[5],[(11,9),(15,9)])],
     'helmet':[(IRON[0],[(7,14),(12,14),(15,15),(24,14)]),(STEEL[4],[(8,19),(8,21)])],
-    'reinforced_helm':[(IRON[0],[(8,15),(13,15)]),(BRONZE[5],[(15,10),(15,11)]),(STEEL[3],[(21,23),(23,24)])],
     'nasal':[(IRON[0],[(17,10),(17,15)]),(STEEL[5],[(16,20),(16,24)])],
     'cap':[(LEATHER[0],[(8,13),(11,16),(14,17)]),(WOOD[4],[(8,10),(9,9)])],
     'coif':[(IRON[0],[(10,22),(14,25),(19,24),(21,22)]),(STEEL[4],[(7,18),(7,19)])],
     'chestplate':[(IRON[0],[(9,15),(12,19),(15,21)]),(STEEL[5],[(11,12),(12,13)])],
-    'reinforced_cuirass':[(IRON[0],[(20,18),(20,21),(18,22)]),(BRONZE[5],[(11,11),(13,12)])],
     'tunic':[(GREEN[2],[(10,10),(11,13),(10,15)]),(GREEN[3],[(13,21),(12,24)]),(LEATHER[0],[(11,18),(13,18)])],
     'gambeson':[(PADDING[0],[(11,10),(11,15)]),(PADDING[4],[(18,12),(18,14)])],
     'mail':[(IRON[0],[(8,11),(10,15),(10,17)]),(STEEL[4],[(11,12),(12,13)])],
@@ -802,8 +796,8 @@ def keep_margin(g):
 PAINTERS={
     'sword':sword,'greatsword':lambda g:sword(g,True),'spear':spear,'mace':mace,
     'shield':lambda g:shield(g,'shield'),'wooden_shield':lambda g:shield(g,'wooden_shield'),'buckler':lambda g:shield(g,'buckler'),'torch':torch,
-    'lantern':lantern,'helmet':lambda g:helmet(g,'helmet'),'reinforced_helm':lambda g:helmet(g,'reinforced_helm'),'nasal':lambda g:helmet(g,'nasal'),
-    'cap':lambda g:helmet(g,'cap'),'coif':lambda g:helmet(g,'coif'),'chestplate':lambda g:garment(g,'chestplate'),'reinforced_cuirass':lambda g:garment(g,'reinforced_cuirass'),
+    'lantern':lantern,'helmet':lambda g:helmet(g,'helmet'),'reinforced_helm':lambda g:helmet(g,'helmet'),'nasal':lambda g:helmet(g,'nasal'),
+    'cap':lambda g:helmet(g,'cap'),'coif':lambda g:helmet(g,'coif'),'chestplate':lambda g:garment(g,'chestplate'),'reinforced_cuirass':lambda g:garment(g,'chestplate'),
     'tunic':lambda g:garment(g,'tunic'),'gambeson':lambda g:garment(g,'gambeson'),'mail':lambda g:garment(g,'mail'),'surcoat':lambda g:garment(g,'surcoat'),
     'copper_ring':ring,'food':rations,'fuel':lambda g:bottle(g,OIL,'fuel'),'potion':lambda g:bottle(g,PURPLE,'potion'),
     'toadstool':lambda g:mushrooms(g,'toadstool'),'chanterelle':lambda g:mushrooms(g,'chanterelle'),'brown_mushroom':lambda g:mushrooms(g,'brown_mushroom'),
@@ -817,11 +811,52 @@ from gem_art import GEM_PAINTERS
 PAINTERS.update(GEM_PAINTERS)
 ALIASES={'oil':'fuel','rations':'food'}
 
+# Fine gear retains its legacy inventory ID and real ordinary finished
+# silhouette. Native inlays echo res://fine_armor_art.gd: upper-left
+# light, thin rim, central engraving and isolated golden rivets.
+FINE_RAMP=ramp('5c492f 8b6a3d ba9254 d9b677')
+FINE_BASE={'reinforced_helm':'helmet','reinforced_cuirass':'chestplate'}
+def fine_icon(base,kind):
+    im=base.copy()
+    def point(p,level=2):
+        x,y=p
+        if not (0<=x<32 and 0<=y<32) or not im.getpixel(p)[3]:return
+        ImageDraw.Draw(im).point(p,fill=FINE_RAMP[max(0,min(3,level-int(x>17)))])
+    def line(pts,level=2):
+        for a,b in zip(pts,pts[1:]):
+            n=max(1,math.ceil(math.dist(a,b)*1.5))
+            for i in range(n+1):
+                p=tuple(math.floor(a[k]+(b[k]-a[k])*i/n+.5) for k in range(2))
+                point(p,level)
+    if kind=='reinforced_helm':
+        line([(7,9),(11,7),(20,7),(24,9)],3)
+        line([(8,10),(12,9),(20,9),(24,10)],1)
+        line([(10,25),(16,26),(22,25)],2)
+        line([(15,10),(15,12)],2)
+        for p in [(12,21),(18,21)]:point(p,2)
+    elif kind=='reinforced_cuirass':
+        line([(10,7),(13,9),(16,10),(19,9),(22,7)],3)
+        line([(5,11),(7,13),(10,14)],2)
+        line([(22,14),(25,12),(26,10)],2)
+        line([(15,12),(15,17)],2)
+        line([(12,14),(15,15),(18,14)],2)
+        point((15,14),3)
+        line([(10,23),(13,24),(15,23),(20,24),(22,23)],2)
+        line([(11,26),(16,27),(20,26)],1)
+        for p in [(12,25),(18,25)]:point(p,3)
+    return im
+
 def build(dest):
     dest.mkdir(parents=True,exist_ok=True)
     rows=math.ceil(len(PAINTERS)/COLS); atlas=Image.new('RGBA',(COLS*SIZE,rows*SIZE)); records=[]; used_hash=set()
     for i,(id,paint) in enumerate(PAINTERS.items()):
-        g=Icon(id);paint(g);engrave(g);g.ink_finish();keep_margin(g)
+        g=Icon(id)
+        if id in FINE_BASE:
+            base=next(r for r in records if r['id']==FINE_BASE[id])['rect']
+            u,v,w,h=base
+            g.im=fine_icon(atlas.crop((u,v,u+w,v+h)),id)
+        else:
+            paint(g);engrave(g);g.ink_finish();keep_margin(g)
         alpha=g.im.getchannel('A');alpha_bytes=alpha.tobytes();values=set(alpha_bytes);assert values=={0,255},(id,values)
         bounds=alpha.getbbox();assert bounds and sum(p>0 for p in alpha_bytes)>=100,(id,bounds)
         digest=hashlib.sha256(g.im.tobytes()).hexdigest();assert digest not in used_hash,id;used_hash.add(digest)

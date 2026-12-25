@@ -74,6 +74,21 @@ func native()->void:
 			r.render("Idle",0,2)
 			unique[hash(r.pixels.get_data())]=true
 		check(unique.size()==8,"All eight natural dye choices affect "+key)
+	var fine_differs:=true
+	for h in 8:
+		r.look=default_look.duplicate(true)
+		r.look.head="helmet"
+		r.render("Idle",0,h)
+		var ordinary:=r.pixels.duplicate()
+		r.look.head="reinforced_helm"
+		r.render("Idle",0,h)
+		var gilt:=false
+		var rect:=r.relief.get_used_rect()
+		for y in range(rect.position.y,rect.end.y):
+			for x in range(rect.position.x,rect.end.x):
+				gilt=gilt or Art.FineArmor.is_inlay(r.relief.get_pixel(x,y))
+		fine_differs=fine_differs and gilt and ordinary.get_used_rect()==r.pixels.get_used_rect() and ordinary.get_data()!=r.pixels.get_data() and aligned(r)
+	check(fine_differs,"Fine Helmet retains standard helmet coverage and visibly gilds each Elder heading")
 	if not out.is_empty():
 		sheet.resize(sheet.get_width()*3,sheet.get_height()*3,Image.INTERPOLATE_NEAREST)
 		check(sheet.save_png(out.path_join("elder-headwear-poses.png"))==OK,"Actual native rig contact sheet")
@@ -114,7 +129,7 @@ func run()->void:
 	studio.motion_picker.item_selected.emit(studio.motion_values.find("Idle"))
 	studio.heading=0
 	studio.direction.select(0)
-	for i in [1,2,4,5,6,8,9,10,13,15,16]:
+	for i in [1,2,4,5,6,7,8,9,10,13,15,16]:
 		apply(head,CASES[i])
 		studio._process(0.)
 		await snap("studio-elder-%02d.png"%i)

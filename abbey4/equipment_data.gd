@@ -57,8 +57,8 @@ const ITEMS := {
 	"shield": {"label": "Heraldic metal shield", "slot": "left_arm", "price": 5, "description": "Enables guard."},
 	"helmet": {"label": "Bucket helmet", "slot": "head", "price": 3, "protection": 0.20, "description": "Protects the head."},
 	"chestplate": {"label": "Plate armor", "slot": "chest", "price": 4, "protection": 0.30, "description": "Protects the chest."},
-	"reinforced_helm": {"label": "Reinforced Helm", "slot": "head", "protection": 0.30, "price": 5, "description": "Adds head protection."},
-	"reinforced_cuirass": {"label": "Reinforced Cuirass", "slot": "chest", "protection": 0.45, "price": 7, "description": "Adds chest protection."},
+	"reinforced_helm": {"label": "Fine Helmet", "slot": "head", "protection": 0.30, "durability_scale":1.6, "price": 5, "description": "Well-crafted bucket helmet with gilt lining and engraved ornament."},
+	"reinforced_cuirass": {"label": "Fine Plate Armor", "slot": "chest", "protection": 0.45, "durability_scale":1.6, "price": 7, "description": "Well-crafted plate with gilt borders and ornamental inlays."},
 	# Native jewelry, generated from the independent atlas manifest.
 	"ring_bronze": {"label":"Bronze ring","slot":"accessories","price":3,"description":"","jewelry":"ring"},
 	"pendant_bronze": {"label":"Bronze pendant","slot":"accessories","price":3,"description":"","jewelry":"pendant"},
@@ -821,11 +821,16 @@ func damage_multiplier() -> float:
 		if condition_of(item)>0.: factor-=float(ITEMS.get(item,{}).get("protection",0.))
 	return maxf(.25,factor)
 
+# Fine armor keeps its historical save IDs, normalized condition and repair
+# rules, but each point of raw impact takes only 1/1.6 of ordinary wear.
+static func armor_wear_cost(item:String,raw_damage:float)->float:
+	return maxf(0.,raw_damage)*.005/float(ITEMS.get(item,{}).get("durability_scale",1.))
+
 func wear_armor(raw_damage:float) -> void:
 	var b:Dictionary=_wear_state().body
 	for item in ARMOR_PRIORITY:
 		if item in b.values() and condition_of(item)>0.:
-			set_condition(item,condition_of(item)-raw_damage*.005)
+			set_condition(item,condition_of(item)-armor_wear_cost(item,raw_damage))
 			return
 
 func wear_shield(item:String,perfect:bool) -> void:
@@ -910,7 +915,9 @@ func item_tooltip(item_id: String) -> String:
 	if item.has("protection"):
 		lines.append("Protection  −%d%% of base damage" % roundi(item.protection * 100))
 	if CONDITION_KIND.has(base):
-		lines.append("%s  %d%%" % [CONDITION_KIND[base],roundi(condition_of(item_id)*100.)])
+		var durability:=float(item.get("durability_scale",1.))
+		var capacity:=" (%d%% capacity)"%roundi(durability*100.) if durability>1. else ""
+		lines.append("%s  %d%%%s" % [CONDITION_KIND[base],roundi(condition_of(item_id)*100.),capacity])
 		if item_id=="torch": lines.append("Torches available  %d" % torch_count())
 		if base=="lantern": lines.append("Wick  %s" % ("Lit" if copy_lit(item_id) else "Unlit"))
 		if base in SHARP_ITEMS: lines.append("Weapon damage  %d%%" % roundi((.5+.5*condition_of(item_id))*100.))

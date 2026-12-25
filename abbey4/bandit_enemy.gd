@@ -14,7 +14,7 @@ const FLEE_HP:=.24
 const REACHES:={"sword":64.,"spear":94.,"mace":48.,"battle_axe":49.}
 const RAW_STRIKE:={"sword":12.,"spear":14.,"mace":15.,"battle_axe":13.}
 const GUARD_DURATION:=.46
-const ARMOR=["chestplate","mail","gambeson","helmet","nasal","coif","cap"]
+const ARMOR=["reinforced_cuirass","chestplate","mail","gambeson","reinforced_helm","helmet","nasal","coif","cap"]
 const GENERIC_CLOTHING=["tunic","hood_up","hood_down"]
 
 static func roll(seed_value:int,depth:=0,grade_cap:=2)->Dictionary:
@@ -172,7 +172,7 @@ static func incoming(game,d,raw:float,origin:Vector2)->Dictionary:
 			protection-=float(Gear.ITEMS.get(armor,{}).get("protection",0.))
 	for armor:String in Gear.ARMOR_PRIORITY:
 		if armor in d.bandit_data.gear and current_condition(d,armor)>0.:
-			d.bandit_data.condition[armor]=maxf(0.,current_condition(d,armor)-raw_human*.005)
+			d.bandit_data.condition[armor]=maxf(0.,current_condition(d,armor)-Gear.armor_wear_cost(armor,raw_human))
 			break
 	return {"damage":raw_human*maxf(.25,protection),"blocked":false}
 

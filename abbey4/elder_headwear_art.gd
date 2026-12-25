@@ -7,6 +7,7 @@ const Garments=preload("res://garment_art.gd")
 const Crown=preload("res://female_headwear_art.gd")
 const Wicker=preload("res://beekeeper_art.gd")
 const Rig=preload("res://wardrobe.gd")
+const FineArmor=preload("res://fine_armor_art.gd")
 const BASES:=["","hood_up","hood_down","cap"]
 const OUTER:=["","helmet","nasal","reinforced_helm","mitre","beekeeper_hat"]
 const CROWNS:=["","hennin","embroidered_cap"]
@@ -74,6 +75,7 @@ static func paint(rig:RefCounted,n:Vector2,shoulder:Vector2,fore:Vector2)->void:
 	if outer in ["helmet","reinforced_helm"]:
 		var rows:Array=Rig.BACK if fore.y<-.4 else Rig.PROFILE if absf(fore.x)>.95 else Rig.QUARTER if absf(fore.x)>.35 else Rig.HELM
 		metal_stamp(rig,n,rows,fore)
+		if outer==FineArmor.HELMET:FineArmor.paint_stamp(rig.pixels,rig.relief,rig.ANCHOR,n,rows,1 if fore.x>=0 else -1,1.,"helmet",fore,false,false)
 	elif outer=="nasal":
 		metal_stamp(rig,n+Vector2.UP*3,Rig.NASAL,fore)
 		if fore.y>=-.4:
