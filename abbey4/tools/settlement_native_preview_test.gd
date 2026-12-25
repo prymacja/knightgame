@@ -131,7 +131,7 @@ func run()->void:
 		var marks:Array=town.landmarks.filter(func(m):return str(m.destination)==label)
 		if marks.size()==1:
 			put(town,marks[0].position+Vector2(0,96))
-			await capture(town,label)
+			await capture(town,"cloister" if label=="hospital" else label)
 	demo.run.minutes=0.
 	demo._update_hud()
 	await capture(town,"town-night")

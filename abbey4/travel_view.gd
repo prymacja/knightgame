@@ -60,7 +60,7 @@ const TOWN_LANDMARKS := [
 	{"position": Vector2(1560, 760), "label": "Chandler", "destination": "chandler"},
 	{"position": Vector2(1240, 760), "label": "General Goods", "destination": "general_goods"},
 	{"position": Vector2(920, 1150), "label": "Cathedral", "destination": "cathedral"},
-	{"position": Vector2(1700, 1150), "label": "Hospital", "destination": "hospital"},
+	{"position": Vector2(1700, 1150), "label": "Cloister", "destination": "hospital"},
 ]
 const TOWN_ROADS := [
 	Rect2(352,470,1920,82),Rect2(350,550,64,100),Rect2(540,286,90,184),

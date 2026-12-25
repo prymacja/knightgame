@@ -7,7 +7,7 @@ tile, resampling, hard black outline or artificial bright round patches.
 """
 import numpy as np
 from PIL import Image
-def _paving_strip(name,origin,size):
+def _paving_strip(name,origin,size,fields=False):
  W,H=size
  X=(np.arange(W,dtype=np.float32)-origin[0])[None,:]/24.
  Y=(np.arange(H,dtype=np.float32)-origin[1])[:,None]/12.
@@ -54,7 +54,10 @@ def _paving_strip(name,origin,size):
  # slight granular dither, no black outline
  b=np.array([[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]])/16-.5
  jit=b[(np.arange(H)[:,None]-origin[1])%4,(np.arange(W)[None,:]-origin[0])%4]
- return Image.fromarray(np.clip(np.floor(rgb/6+.5+jit[:,:,None]*.4)*6,0,255).astype('uint8'))
+ img=Image.fromarray(np.clip(np.floor(rgb/6+.5+jit[:,:,None]*.4)*6,0,255).astype('uint8'))
+ # Optional exact Voronoi owner/center displacement and joint strength are
+ # consumed only by the weathered runtime verge; original baking unchanged.
+ return (img,bestx,besty,dx1,dy1,edge) if fields else img
 
 def paving(name, origin, size, strip_height=160):
     """Render a strip at a time; the world-coordinate hash and dither phase

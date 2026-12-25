@@ -23,7 +23,7 @@ def flood(d,margin,step=4):
     return binary_propagation(seed,mask=clear),clear
 
 def main():
-    ap=argparse.ArgumentParser();ap.add_argument('--castle-dir',type=Path,default=OUT/'castle');a=ap.parse_args()
+    ap=argparse.ArgumentParser();ap.add_argument('--castle-dir',type=Path,default=OUT/'castle');ap.add_argument('--cloister-dir',type=Path,default=OUT/'cloister');a=ap.parse_args()
     atlas=Atlas(ROOT/'bake/packs');checks=0
     def check(v,msg):
         nonlocal checks;checks+=1
@@ -37,8 +37,9 @@ def main():
         check(np.all(cover==1),name+' exact chunk coverage')
         for o in d['objects']:
             id=o['id'];tex=o['texture'];check(id not in ids,id+' unique');ids.add(id)
-            if tex.startswith('../castle/'):
-                fp=a.castle_dir/Path(tex).name;m=json.loads((a.castle_dir/(fp.stem+'.json')).read_text());src=Image.open(fp).convert('RGBA');anchor=m['frames'][0]['anchor']
+            if tex.startswith(('../castle/','../cloister/')):
+                source_dir=a.castle_dir if tex.startswith('../castle/') else a.cloister_dir
+                fp=source_dir/Path(tex).name;m=json.loads((source_dir/(fp.stem+'.json')).read_text());src=Image.open(fp).convert('RGBA');anchor=m['frames'][0]['anchor']
             else:
                 fp=(p/tex).resolve();used.add(fp.name);key,rot=fp.stem.rsplit('_',1);src,anchor=atlas.image(key,int(rot));source_alpha=np.asarray(src)[:,:,3].copy();src=style(src,origin=(-anchor[0],-anchor[1]))
             im=Image.open(fp).convert('RGBA')
@@ -63,6 +64,7 @@ def main():
             print(name,clearance,'world-unit clearance:',int(reach.sum()),'walkable cells',len(d['landmarks']),'reachable landmarks')
         if name=='town':
             castle=[o for o in d['objects'] if 'Castle_North' in o['id']];check(len(castle)==1,'one castle');c=castle[0];check(len(c['collision'])==1,'closed castle gate collision');check('Urban_Paris_Narrow_Shop_017' not in ids and 'Urban_Flint_Rubble_House_016' not in ids,'cleared processional approach')
+            cloisters=[o for o in d['objects'] if 'Cloister_Hospital_Orphanage' in o['id']];check(len(cloisters)==1,'one separate cloister');cc=cloisters[0];cat=next(o for o in d['objects'] if o['id']=='Cathedral_Gothic_001');check(cc['bounds'][0]+cc['bounds'][2]<cat['bounds'][0],'cloister detached from cathedral');check('Civic_Almshouse_and_Infirmary_003' not in ids and 'Urban_Row_Annex_036' not in ids,'obsolete charity houses removed');service=d['landmarks'][12];check(service['destination']=='hospital' and service['label']=='Cloister' and service['object_id']==cc['id'],'existing hospital destination now cloister');check(service['position'][1]>cc['bounds'][1]+cc['bounds'][3],'actual southern public entrance')
             r,_=flood(d,10);check(r[round(1238/4),round(1344/4)],'castle approach reachable')
             g=next(o for o in d['objects'] if o['id']=='Civic_Town_Gatehouse_052');check(len(g['collision'])==2,'south physical gate has opening');check(g['collision'][0][0]+g['collision'][0][2]<g['collision'][1][0],'south gate clear interval')
         else:

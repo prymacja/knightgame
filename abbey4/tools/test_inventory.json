@@ -196,6 +196,11 @@
       "args": [], "expected": ["Native settlement preview audit:", "0 failures"], "timeout_seconds": 240
     },
     {
+      "script": "settlement_cloister_test.gd", "gpu_only": false,
+      "reason": "Actual Cloister route and compatible old Hospital saves, separate Hospital/Orphanage stubs, no mutations, real smooth opaque/faded/opaque rendering for Cloister, cathedral and town/village houses.",
+      "args": [], "expected": ["Settlement Cloister audit:", "0 failures"], "timeout_seconds": 240
+    },
+    {
       "script": "settlement_quick_exit_test.gd", "gpu_only": false,
       "reason": "Actual standalone remappable Interact exits both local maps from anywhere, preserving other surface entry bindings, chords, modals, horses and exact overland return.",
       "args": [], "expected": ["Settlement quick exit audit:", "0 failures"], "timeout_seconds": 180
