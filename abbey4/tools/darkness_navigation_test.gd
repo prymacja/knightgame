@@ -93,6 +93,67 @@ func warning_frame()->Image:
 	await RenderingServer.frame_post_draw
 	return game.frame.get_texture().get_image()
 
+func probe_frame()->float:
+	await process_frame
+	await RenderingServer.frame_post_draw
+	return probe()
+
+func edge_overlap()->void:
+	# Use an actual existing candle and a clear point that is strictly
+	# beyond its radius at the player's feet/torso. Only the contact oval
+	# can see it here, so the former two-point probe must remain dark.
+	var candle:Dictionary={}
+	for fixture:Dictionary in game.plan.fixtures:
+		if fixture.kind=="candle":
+			candle=fixture
+			break
+	check(not candle.is_empty(),"A real candle is available for footprint-overlap audit")
+	if candle.is_empty():return
+	game.floor_state.lit_fixtures[candle.id]=true
+	game._sync_fixtures()
+	var ground:Vector2=game._fixture_ground(candle)
+	var found:=false
+	for distance in [104.,116.,92.,128.]:
+		for i in 12:
+			var p:=ground+Vector2.from_angle(i*TAU/12.)*float(distance)
+			if game._resolve_player(p).distance_to(p)>1. or not game._walls_clear(p,ground):continue
+			game.player=p
+			await settle()
+			if probe()<.995:continue
+			var count:int=game.touch_sense.probe_values.contact_count
+			game.touch_sense.probe_material.set_shader_parameter("contact_count",2)
+			var center_only:=await probe_frame()
+			game.touch_sense.probe_material.set_shader_parameter("contact_count",count)
+			var complete:=await probe_frame()
+			if center_only>.01 or complete<.995:continue
+			found=true
+			break
+		if found:break
+	check(found,"Contact perimeter exits nightvision before the actual player's foot/torso reaches candlelight")
+	if found:
+		# The exposure texture and composed frame are separate viewports.
+		# Wait for the restored full-footprint probe to propagate into
+		# the actual rendered overlay before capturing its equality.
+		await settle()
+		var frame:Image=game.frame.get_texture().get_image()
+		capture("03c-first-contact-overlap")
+		game.touch_sense.overlay.hide()
+		game.touch_sense.warning.hide()
+		var plain:Image=await warning_frame()
+		check(frame.get_data()==plain.get_data(),"Edge overlap restores the complete normal frame and hides warning exactly")
+		game.touch_sense.overlay.show()
+		game.touch_sense.warning.show()
+		var old_clock:float=game.clock
+		var stable:=true
+		for clock in [.0,.2,.4,.6,.8]:
+			game.clock=old_clock+clock
+			await settle()
+			stable=stable and probe()>=.995
+		game.clock=old_clock
+		check(stable,"Overlap mode stays stable across real wick-flicker phases")
+	game.floor_state.lit_fixtures.clear()
+	game._sync_fixtures()
+
 func run()->void:
 	graphical=DisplayServer.get_name()!="headless"
 	output=OS.get_temp_dir().path_join("knightgame-darkness")
@@ -247,6 +308,7 @@ func run()->void:
 	game.placed_lights.clear()
 	game.floor_state.lit_fixtures.clear()
 	game._sync_fixtures()
+	if graphical:await edge_overlap()
 	# A nearby source on the other side of a real wall must not turn
 	# night vision off merely because its radius reaches the player.
 	var across_wall:=false

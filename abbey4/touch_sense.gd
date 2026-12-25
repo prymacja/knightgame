@@ -13,9 +13,40 @@ var probe_material:ShaderMaterial
 var overlay:ColorRect
 var overlay_material:ShaderMaterial
 var probe_values:Dictionary={}
+# The same projected 43×39 native-texel ellipse as the contact shader.
+# Native ground and torso samples distinguish architectural occlusion from
+# the illumination legitimately projected into the visible contact field.
+const CONTACT_RADIUS:=Vector2(86.,78.)
+const CONTACT_CENTER:=Vector2(0.,-26.)
+const CONTACT_SAMPLE_LIMIT:=52
+var sample_anchor:=Vector2.INF
+var sample_points:=PackedVector3Array()
+
+func _contact_samples(game,anchor:Vector2)->PackedVector3Array:
+	if sample_anchor==anchor:return sample_points
+	sample_anchor=anchor
+	sample_points.clear()
+	var projected:PackedVector2Array=[anchor+CONTACT_CENTER]
+	for ring:Vector2 in [Vector2(16.,.98),Vector2(8.,.5)]:
+		for i in int(ring.x):
+			var offset:=Vector2.from_angle(float(i)*TAU/ring.x)*CONTACT_RADIUS*ring.y
+			projected.append((anchor+CONTACT_CENTER+offset).snapped(Vector2(2,2)))
+	# Preserve the original player's foot and torso samples as the first,
+	# cheap early-out when illumination is already directly on the player.
+	sample_points.append(Vector3(anchor.x,anchor.y,0.))
+	sample_points.append(Vector3(anchor.x,anchor.y,39.))
+	for p in projected:
+		for height in [0.,39.]:
+			var ground:Vector2=p+Vector2(0.,height)
+			# Don't let a sample of the oval on the far side of solid
+			# masonry suppress contact navigation in the current room.
+			if not game.dungeon_bounds.has_point(ground) or not game._walls_clear(anchor,ground):continue
+			sample_points.append(Vector3(ground.x,ground.y,height))
+	return sample_points
+
 const PHYSICAL_UNIFORMS:=[&"walls",&"rocks",&"solid_prop_count",&"solid_prop_boxes",&"solid_prop_heights",&"solid_prop_forms",&"solid_prop_kinds",&"prop_shape_data",
-	&"opening_count",&"openings",&"opening_data",&"actor_shadow_count",&"actor_shadow_body",&"actor_shadow_axis",&"actor_shadow_pose",&"actor_shadow_soft_mask",&"actor_shadow_voxels",
-	&"wick",&"brightness",&"clock",&"campfire_clock",&"campfire_power",&"campfire_fixture",&"fixture_count",&"fixtures",&"fixture_grounds",
+	&"opening_count",&"openings",&"opening_data",&"actor_shadow_count",&"actor_shadow_body",&"actor_shadow_axis",&"actor_shadow_pose",&"actor_shadow_soft_mask",&"actor_shadow_bee_fade",&"actor_shadow_voxels",
+	&"wick",&"brightness",&"campfire_power",&"campfire_fixture",&"fixture_count",&"fixtures",&"fixture_grounds",
 	&"roof_count",&"roof_fissures",&"roof_daylight",&"roof_light_radius",&"roof_light_height",&"dynamic_fixture_count",&"dynamic_fixture_lights",&"throwable_fire_count",&"throwable_fire_lights",&"throwable_fire_power"]
 
 func setup(game)->void:
@@ -87,7 +118,6 @@ func sync(game,active:bool)->void:
 	_sync_warning(game,active)
 	probe.render_target_update_mode=SubViewport.UPDATE_ALWAYS if active else SubViewport.UPDATE_DISABLED
 	if not active:return
-	_bind(&"player",game.player)
 	_bind(&"global_light",float(game.settings.global_light))
 	var has_source:=false
 	for key:StringName in [&"fixture_count",&"dynamic_fixture_count",&"throwable_fire_count",&"roof_count"]:
@@ -107,6 +137,10 @@ func sync(game,active:bool)->void:
 	# copying geometry or actor arrays at all. Textures are references,
 	# never downloaded or copied; changed uniforms are sent only once.
 	if has_source:
+		var points:=_contact_samples(game,game.player.snapped(Vector2(2,2))).duplicate()
+		_bind(&"contact_count",points.size())
+		points.resize(CONTACT_SAMPLE_LIMIT)
+		_bind(&"contact_samples",points)
 		for key:StringName in PHYSICAL_UNIFORMS:
 			var value:Variant=game.light.get_shader_parameter(key)
 			# Older builds and manual fixtures represent full-strength fires.
@@ -114,6 +148,8 @@ func sync(game,active:bool)->void:
 			if key==&"throwable_fire_power" and value==null:
 				value=PackedFloat32Array([1.,1.,1.,1.,1.,1.,1.,1.])
 			_bind(key,value)
+	else:
+		_bind(&"contact_count",0)
 	var foot:Vector2=(game.player.snapped(Vector2(2,2))+game.painting.position)*.5
 	overlay_material.set_shader_parameter("foot",foot)
 	overlay_material.set_shader_parameter("span",game.view_size.x/(game.VIEW.x*4.))

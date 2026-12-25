@@ -1161,6 +1161,39 @@ func light_fixture(fixture: Dictionary) -> void:
 	floor_state.lit_fixtures[fixture.id] = true
 	_sync_fixtures()
 
+# A Flask lights the real fixture record, not another temporary light.
+# Contact is the authored, wall-clipped fire mask on the fixture's actual
+# ground support, never its interaction marker or projected high flame tip.
+func _flask_reaches(patch:Dictionary,ground:Vector2)->bool:
+	return throwables.contains(patch,ground) and throwables.first_wall(patch.position,ground)==Vector2.INF
+
+func ignite_flask_fixtures(patch:Dictionary)->void:
+	if is_wilderness():return
+	var changed:=false
+	for fixture:Dictionary in plan.fixtures:
+		if floor_state.lit_fixtures.has(fixture.id):continue
+		var reached:=false
+		if fixture.kind=="candle":
+			for i in int(fixture.count):
+				var ground:=_candle_foot(fixture,i)+Vector2(0.,fixture.lift)
+				if fixture.get("rock",-1)>=0:ground.y=_fixture_ground(fixture).y
+				if _flask_reaches(patch,ground):
+					reached=true
+					break
+		else:reached=_flask_reaches(patch,_fixture_ground(fixture))
+		if reached:
+			floor_state.lit_fixtures[fixture.id]=true
+			changed=true
+	if not floor_state.fire and _flask_reaches(patch,_fire_position()):
+		floor_state.fire=true
+		changed=true
+	if changed:
+		_sync_fixtures()
+		# The spent airborne unit has already been removed and the clipped
+		# patch appended, so all newly lit fixtures and the zone persist
+		# atomically in the ordinary expedition checkpoint.
+		expedition.checkpoint()
+
 func _sync_fixtures() -> void:
 	var lamps := PackedVector4Array()
 	var grounds := PackedVector3Array()

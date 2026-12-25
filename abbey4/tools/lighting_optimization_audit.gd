@@ -77,6 +77,11 @@ func run()->void:
 	game.set_physics_process(false)
 	demo.set_process(false)
 	game.enemies.clear()
+	# Starter clothing may independently roll a dye in each fresh process.
+	# Freeze the pigment as well as geometry, camera and light phase.
+	game.inventory.appearance.cloth=Color("68735b")
+	game.inventory.appearance.surcoat_color=Color("68735b")
+	game.inventory.capture_worn_dyes()
 	game.settings.distance=16.
 	game.settings.wear=.40
 	game.settings.global_light=0.

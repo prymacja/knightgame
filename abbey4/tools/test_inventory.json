@@ -649,9 +649,14 @@
       "args": [], "expected": ["Throwable audit 66 checks, 0 failures"], "timeout_seconds": 300
     },
     {
+      "script": "flask_fixture_ignition_test.gd", "gpu_only": false,
+      "reason": "Actual fire flask binding, clipped patch ignition of all dungeon fixture kinds and campfire, masonry rejection, consumption/zone checkpoint and permanent re-entry.",
+      "args": [], "expected": ["Flask fixture ignition audit: 16 checks, failures 0"], "timeout_seconds": 300
+    },
+    {
       "script": "darkness_navigation_test.gd", "gpu_only": false,
-      "reason": "Physical light probe and exact binary native contact field, real tactile fixture input and normal-light equivalence.",
-      "args": [], "expected": ["Darkness navigation audit: 29 checks, failures 0"], "timeout_seconds": 300
+      "reason": "Physical light overlap across the projected footprint, wick-flicker stability, exact binary contact field, masonry occlusion, fixture input and normal-light equivalence.",
+      "args": [], "expected": ["Darkness navigation audit: 33 checks, failures 0"], "timeout_seconds": 300
     },
     {
       "script": "wolf_pack_test.gd", "gpu_only": false,

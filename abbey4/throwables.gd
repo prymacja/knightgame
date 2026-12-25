@@ -25,6 +25,7 @@ var zones:Array=[]
 var images:Dictionary={}
 var flight_art:Dictionary={}
 var impacts:Array=[]
+var fixture_checks:Dictionary={}
 var timer:=0.
 var item:=""
 var hand:="right_arm"
@@ -101,19 +102,20 @@ func advance(dt:float)->void:
 		# space from the thrower's position to the release hand.
 		var impact:=first_wall(old,point)
 		if impact!=Vector2.INF:
-			_shatter(str(shot.id),impact-Vector2(shot.direction)*.75)
 			projectiles.erase(shot)
+			_shatter(str(shot.id),impact-Vector2(shot.direction)*.75)
 			continue
 		shot.position=point
 		shot.lift=float(shot.get("release_height",38.))*(1.-t)+40.*4.*t*(1.-t)
 		if t>=1.:
-			_shatter(str(shot.id),point)
 			projectiles.erase(shot)
+			_shatter(str(shot.id),point)
 	for patch in zones.duplicate():
 		if patch.id=="flame_flask":
 			patch.remaining=maxf(0.,float(patch.remaining)-dt)
 			if patch.remaining<=0.:
-				images.erase(patch.seed);zones.erase(patch);continue
+				images.erase(patch.seed);fixture_checks.erase(patch.seed);zones.erase(patch);continue
+			_ignite_fixtures_once(patch)
 			if contains(patch,game.player) and game.jump_height()<5.:game.ignite_player()
 			for foe in game.enemies:
 				if foe.hp>0. and contains(patch,foe.pos):Burn.ignite(foe)
@@ -151,11 +153,17 @@ func _shatter(id:String,center:Vector2)->void:
 	var limit:=MAX_FIRE if id=="flame_flask" else (MAX_POISON if id=="poison_flask" else MAX_WATER)
 	var same:=zones.filter(func(z):return z.id==id)
 	if same.size()>=limit:
-		images.erase(same[0].seed);zones.erase(same[0])
+		images.erase(same[0].seed);fixture_checks.erase(same[0].seed);zones.erase(same[0])
 	zones.append(patch)
 	impacts.append({"id":id,"position":center,"age":0.,"seed":patch.seed})
 	_build_patch(patch)
+	_ignite_fixtures_once(patch)
 	if is_instance_valid(game.painting):game.painting.queue_redraw()
+
+func _ignite_fixtures_once(patch:Dictionary)->void:
+	if patch.id!="flame_flask" or fixture_checks.has(patch.seed):return
+	fixture_checks[patch.seed]=true
+	if game.has_method("ignite_flask_fixtures"):game.ignite_flask_fixtures(patch)
 
 func _mask_allows(center:Vector2,p:Vector2)->bool:
 	return first_wall(center,p)==Vector2.INF
@@ -454,7 +462,7 @@ func draw_flight(canvas,shot:Dictionary)->void:
 func snapshot()->Dictionary:
 	return {"projectiles":projectiles.duplicate(true),"zones":zones.duplicate(true)}
 func restore(raw:Dictionary)->void:
-	projectiles.clear();zones.clear();images.clear();impacts.clear();timer=0.
+	projectiles.clear();zones.clear();images.clear();impacts.clear();fixture_checks.clear();timer=0.
 	for shot in raw.get("projectiles",[]):
 		if shot is Dictionary and shot.get("id","") in IDs and shot.get("position") is Vector2 and shot.get("origin") is Vector2 and shot.get("direction") is Vector2 and float(shot.get("elapsed",AIR_TIME))<AIR_TIME:
 			projectiles.append(shot.duplicate(true))

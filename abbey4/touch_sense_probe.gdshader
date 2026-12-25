@@ -6,10 +6,9 @@ render_mode unshaded;
 // shader. Post-light colors, slash trails, sparks and damage flashes are
 // deliberately not inputs to this environmental exposure measurement.
 #include "res://lantern_visibility.gdshaderinc"
-uniform vec2 player;
+uniform int contact_count=0;
+uniform vec3 contact_samples[52];
 uniform float global_light=0.;
-uniform float clock=0.;
-uniform float campfire_clock=0.;
 uniform float campfire_power=1.65;
 uniform int campfire_fixture=-1;
 uniform int fixture_count=0;
@@ -28,7 +27,7 @@ uniform float throwable_fire_power[8];
 uniform int extra_count=0;
 uniform vec2 extra_lamps[9];
 
-float exposure_at(float height) {
+float exposure_at(vec2 player,float height) {
 	float energy=0.;
 	int active_roof=roof_daylight>0. ? roof_count : 0;
 	int static_sources=fixture_count+active_roof;
@@ -60,8 +59,9 @@ float exposure_at(float height) {
 		if (daylight_source) {
 			strength*=.88*campfire_power*roof_daylight;
 		} else {
-			float phase=!mobile && i==campfire_fixture ? campfire_clock : clock;
-			strength*=.88+.09*sin(phase*7.+lamp.x)+.04*sin(phase*15.+lamp.y);
+			// Mean wick output avoids a binary mode switch oscillating
+			// with ordinary flame flicker. Actual displayed lighting is unchanged.
+			strength*=.88;
 			if ((!mobile && i==campfire_fixture) || (mobile && kind==3)) strength*=campfire_power;
 			if (thrown) strength*=throwable_fire_power[throw_index];
 		}
@@ -81,8 +81,16 @@ float exposure_at(float height) {
 }
 
 void fragment() {
-	// A user-selected global/debug light is an explicit normal view.
-	float energy=global_light>0.001 ? 1. : max(exposure_at(0.),exposure_at(39.));
-	// Shrink the contact field smoothly into genuine local illumination.
-	COLOR=vec4(smoothstep(.025,.12,energy),0.,0.,1.);
+	// One native-pixel-scale threshold avoids triggering on an
+	// unrenderably faint sliver; use nominal, not flickering output.
+	// All source/receiver occlusion still uses the real light model.
+	float overlapped=global_light>0.001 ? 1. : 0.;
+	for(int i=0;i<contact_count;i++) {
+		vec3 sample_point=contact_samples[i];
+		if(exposure_at(sample_point.xy,sample_point.z)>=.005) {
+			overlapped=1.;
+			break;
+		}
+	}
+	COLOR=vec4(overlapped,0.,0.,1.);
 }
