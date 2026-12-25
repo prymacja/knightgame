@@ -12,8 +12,11 @@ var scenery_bounds:Array[Rect2]=[]
 var scenery_volumes:Array=[]
 var scenery_shadow_data:ImageTexture
 const HorseDrive=preload("res://horse_drive.gd")
+const HorseIdle=preload("res://horse_idle.gd")
 const HorseArt=preload("res://horse_art.gd")
 var horse_drive:=HorseDrive.new()
+var mounted_idle:=HorseIdle.new()
+var parked_idle:=HorseIdle.new()
 var horse_present:=false
 var horse_coat:="brown"
 var parked_horse:=false
@@ -246,6 +249,7 @@ func toggle_mount()->bool:
 		parked_remaining=0.
 		parked_graze_delay=0.
 	horse_drive.reset(parked_heading)
+	mounted_idle.reset();parked_idle.reset()
 	_reset_mount_pose()
 	return true
 
@@ -273,6 +277,8 @@ func _advance_parked_horse(dt:float)->void:
 		parked_graze_delay=maxf(0.,parked_graze_delay-waiting)
 		dt-=waiting
 		if dt<=.00001:return
+	parked_idle.advance(dt,parked_remaining>0.,true)
+	if parked_idle.active():return
 	if parked_remaining<=0.:
 		parked_wait-=dt
 		if parked_wait>0.:return
@@ -294,13 +300,20 @@ func _advance_parked_horse(dt:float)->void:
 	parked_remaining-=distance
 	parked_phase=fposmod(parked_phase+distance/28.,1.)
 
+func _input(event:InputEvent)->void:
+	if mounted_idle.active() and event.is_pressed() and (event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton):mounted_idle.reset()
+	super._input(event)
+
 func _physics_process(dt:float)->void:
 	super._physics_process(dt)
-	if not paused and hp>0 and phase not in [Phase.DEAD,Phase.WON]:_advance_parked_horse(dt)
+	if not paused and hp>0 and phase not in [Phase.DEAD,Phase.WON]:
+		_advance_parked_horse(dt)
+		if player_mounted():mounted_idle.advance(dt,_ease_busy() or _move_vector()!=Vector2.ZERO or horse_drive.actual_speed>12.,false,true)
 
 func mount_heading()->Vector2:return horse_drive.heading
 
 func horse_pose()->Dictionary:
+	if mounted_idle.active() and horse_drive.actual_speed<=12. and not _ease_busy():return mounted_idle.pose(horse_drive.heading,horse_coat)
 	return HorseArt.pose(horse_drive.heading,horse_drive.actual_speed>12. or dodge>0.,horse_drive.gait_phase,clock,horse_coat)
 
 func mount_rider_offset()->Vector2:
@@ -542,6 +555,7 @@ func configure_paving(paving)->void:
 	paving.wilderness_ground=WildernessArt.ground(plan,paving.generated_bounds)
 
 func parked_pose()->Dictionary:
+	if parked_idle.active():return parked_idle.pose(parked_heading,horse_coat)
 	if parked_graze_delay>0.:return HorseArt.pose(parked_heading,false,0.,clock,horse_coat)
 	return HorseArt.unmounted_pose(parked_heading,parked_remaining>0.,parked_phase,clock,horse_coat)
 

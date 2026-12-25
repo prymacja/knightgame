@@ -1,6 +1,11 @@
 {
   "graphical": [
     {
+      "script": "horse_idle_actions_test.gd", "gpu_only": false,
+      "reason": "Eight headings, five coat and material poses, mounted tail, parked gestures, shadows and actual Studio/Test.",
+      "args": [], "expected": ["Horse idle gestures audit:", "0 failures"], "timeout_seconds": 240
+    },
+    {
       "script": "elder_clergy_test.gd", "gpu_only": false,
       "reason": "Elder bishop vestments and crozier with both anatomical hands, planted staff gait, exact pigment/relief, actual Studio and Test.",
       "args": [], "expected": ["Elder clergy:", "0 failures"], "timeout_seconds": 180

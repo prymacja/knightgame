@@ -1754,14 +1754,15 @@ func _draw_follower(entry:Dictionary)->void:
 func _draw_horse(at:Vector2,state:Dictionary,foreground:=false)->void:
 	if foreground and not state.tall_neck:return
 	var tex:Texture2D=state.get("foreground",HorseArt.FORE) if foreground else state.get("texture",HorseArt.COLOR)
-	var response:Texture2D=HorseArt.FORE_MATERIAL if foreground else HorseArt.MATERIAL
+	var response:Texture2D=HorseArt.FORE_MATERIAL if foreground else state.get("material",HorseArt.MATERIAL)
 	var rect:=HorseArt.rect(at)
-	draw_texture_rect_region(tex,rect,state.region,Color.WHITE)
-	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,rect,response.get_rid(),state.region,Color(1.,1.,HorseArt.OUTDOOR_MATERIAL_TAG))
+	var region:Rect2=state.get("fore_region",state.region) if foreground else state.region
+	draw_texture_rect_region(tex,rect,region,Color.WHITE)
+	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,rect,response.get_rid(),region,Color(1.,1.,HorseArt.OUTDOOR_MATERIAL_TAG))
 	game.light.set_shader_parameter("horse_ground",game.player.snapped(Vector2(2,2)))
 	if not foreground and outdoor_shadow_layer!=null:
 		var pose:=Transform2D(0.,Vector2(2.,2.),0.,at.snapped(Vector2(2,2)))
-		_cached_atlas_solar(game.player,HorseArt.COLOR,state.region,pose,-Vector2(HorseArt.ANCHOR),10.)
+		_cached_atlas_solar(game.player,state.get("shadow_sheet",HorseArt.COLOR),state.region,pose,-Vector2(HorseArt.ANCHOR),10.)
 
 func _draw_parked_horse(at:Vector2,state:Dictionary)->void:
 	var tex:Texture2D=state.get("texture",HorseArt.COLOR)

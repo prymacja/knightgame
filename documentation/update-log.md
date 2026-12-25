@@ -2,6 +2,14 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T14:17:00+01:00 — Horse idle one-shots
+
+Added original native orthographic Paw, Head shake and Tail flick poses plus a seven-frame grazing lift/lower transition. One working foreleg with three planted supports, curved neck and attached mane with loose-tip lag, and raised curved tail rooted at the dock. All five coat variants and materials preserve the original grid and anchor; original idle/run/walk/graze files were not edited. A quiet-time cosmetic scheduler plays one varied parked gesture at a time; the mounted variant is tail-only with original seat, stirrup, approved neck/foreground and collision placement. Remount/locomotion/committed rider actions interrupt appropriately. Sprite Studio and actual detached Test offer all actions. Native action pages lazy-load, and outdoor shadow/material drawing selects the exact animated atlas with the existing independent horse lighting tag.
+
+Verification: 360 action cells (1,800 across every coat) have exact native alpha/material registration and 100% matching transition endpoints; a rear-view occluded paw was improved by coordinated poll movement. Focused actual Studio/Test/arena/settlement 30/30 headless and 31/31 Compatibility; old horse 70/70, coat 26/26 and 27/27 Compatibility, settlement 38/38 and 43/43 Compatibility. Actual unobscured mounted/parked arena, town and Studio/Test screenshots inspected. Original horse art remains unchanged.
+
+Affected paths: asset_sources/horse/{bake_idle_actions.py,Horse-idle-actions.blend,horse-idle-actions-poses.png,idle-actions-audit.json}, abbey4/art/horse_idle_actions*.png and imports, abbey4/{horse_art,horse_idle,horse_studio_rig,sprite_studio,sprite_test_area,painting,travel_view,world_view}.gd, abbey4/expedition/wilderness_floor.gd, abbey4/tools/{horse_idle_actions_test,horse_coats_test}.gd and new UIDs, documentation/horse.md.
+
 ## 2026-12-25T14:07:31+01:00 — Combat calendar top-right placement
 
 The shared campaign date and native celestial globe now occupy the same top-right position in wilderness combat as on surface maps. Regional names remain in the V chooser and internal encounter identity, but the live combat HUD no longer draws a title. Default and alternate styles reserve the same calendar space; Your Debt Is Paid moves its stamina panel beside health, and optional God mode status remains separate. Dungeon/arena titles and the existing day/night, clock, and camp logic remain intact.

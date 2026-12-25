@@ -30,10 +30,10 @@ func run()->void:
 		rig.look.coat=coat
 		for clip:String in Preview.MOTIONS:
 			var grazing:=clip in ["Walk","Graze"]
-			var atlas:=Art.GRAZING if grazing else Art.COLOR
+			var atlas:=Art.action_texture() if Art.ACTION_ROWS.has(clip) else Art.GRAZING if grazing else Art.COLOR
 			var base:=atlas.get_image()
 			var row_count:int=Preview.MOTIONS[clip]
-			var offset:=Art.GRAZE_FRAMES if clip=="Walk" else Art.IDLE_FRAMES if clip=="Run" else 0
+			var offset:=int(Art.ACTION_ROWS[clip]) if Art.ACTION_ROWS.has(clip) else Art.GRAZE_FRAMES if clip=="Walk" else Art.IDLE_FRAMES if clip=="Run" else 0
 			for h in 8:
 				for frame in row_count:
 					rig.render(clip,frame,h,0.)
@@ -45,7 +45,7 @@ func run()->void:
 						var after:=rig.fine_pixels().get_data()
 						for i in range(3,before.size(),4):
 							all_registered=all_registered and before[i]==after[i]
-		check(all_registered,"All 224 native poses preserve original registration and sampled alpha: "+coat)
+		check(all_registered,"All native standing, locomotion and action poses preserve original registration and sampled alpha: "+coat)
 		var sample:=Art.texture_for(coat,"horse_turn").get_image().get_region(Rect2i(0,0,Art.CELL.x,Art.CELL.y))
 		var data:=sample.get_data()
 		check(not palettes.has(data),"Coat pigment visibly distinct: "+coat)

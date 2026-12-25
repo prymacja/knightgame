@@ -16,6 +16,7 @@ const MenuTheme=preload("res://menu_theme.gd")
 const SettlementPopulation=preload("res://settlement_population.gd")
 const SurfaceParty=preload("res://surface_party.gd")
 const ContactShadow=preload("res://actor_contact_shadow.gd")
+const HorseIdle=preload("res://horse_idle.gd")
 const HorseArt=preload("res://horse_art.gd")
 const HorseDrive=preload("res://horse_drive.gd")
 const MAP_SIZE := Vector2(1280, 720)
@@ -61,6 +62,8 @@ var is_walking := false
 var horse_owned:=false
 var horse_coat:="brown"
 var horse_phase:=0.
+var mounted_idle:=HorseIdle.new()
+var parked_idle:=HorseIdle.new()
 # A local parked mount belongs to the active settlement, not another map
 # coordinate space. Its exact position and delay are restored on resume.
 var parked_mount:=Vector2.INF
@@ -73,7 +76,9 @@ var entry_pending:=false
 var surface_interact_armed:=false
 
 func _input(event:InputEvent)->void:
-	if AtEase.activity(event): ease.reset()
+	if AtEase.activity(event):
+		ease.reset()
+		if mounted_idle.active():mounted_idle.reset()
 	# Match dungeon standalone-interaction semantics: release Ctrl (or its
 	# remap) to activate, not the modifier press in a larger key chord.
 	if not (event is InputEventKey or event is InputEventMouseButton) or event.is_echo():return
@@ -113,6 +118,7 @@ func set_horse_owned(owned:bool,coat:Variant=null)->void:
 	_sync_mount_contacts()
 
 func _sync_mount_contacts()->void:
+	mounted_idle.reset();parked_idle.reset()
 	var mounted:=uses_horse()
 	var lead_gap:float=HorseDrive.FOLLOWER_LEAD if mounted else 0.
 	if followers.lead_gap!=lead_gap:
@@ -238,8 +244,12 @@ func _parked_step(from:Vector2,requested:Vector2)->Vector2:
 				break
 	return at
 
-func _advance_horse(before:Vector2)->void:
-	if uses_horse():horse_phase=fposmod(horse_phase+before.distance_to(player)/HorseDrive.STRIDE_DISTANCE,1.)
+func _advance_horse(before:Vector2,dt:=0.,requested_motion:=false)->void:
+	if uses_horse():
+		horse_phase=fposmod(horse_phase+before.distance_to(player)/HorseDrive.STRIDE_DISTANCE,1.)
+		mounted_idle.advance(dt,requested_motion or is_walking,false,true)
+	elif parked_mount.is_finite():
+		parked_idle.advance(dt,parked_mount_delay>0.,true)
 
 func at_ease_active()->bool:
 	return not uses_horse() and inventory!=null and not is_instance_valid(prompt_layer) and not is_walking and ease.active(inventory.body)
@@ -341,7 +351,7 @@ func _process(delta: float) -> void:
 			player = inhabitants.move_player(player,requested)
 		else:player=_parked_step(player,requested)
 	is_walking=not before.is_equal_approx(player)
-	_advance_horse(before)
+	_advance_horse(before,delta,motion!=Vector2.ZERO)
 	camera_offset.x = clampf(player.x - MAP_SIZE.x * .5, 0., map_extent.x - MAP_SIZE.x)
 	elapsed += delta
 	parked_mount_delay=maxf(0.,parked_mount_delay-delta)
@@ -492,7 +502,7 @@ func _draw_settlement()->void:
 		match entry.kind:
 			"player": _draw_knight()
 			"parked_horse":
-				var pose:=HorseArt.pose(parked_mount_heading,false,0.,elapsed,horse_coat) if parked_mount_delay>0. else HorseArt.grazing_pose(parked_mount_heading,elapsed,horse_coat)
+				var pose:=parked_idle.pose(parked_mount_heading,horse_coat) if parked_idle.active() else HorseArt.pose(parked_mount_heading,false,0.,elapsed,horse_coat) if parked_mount_delay>0. else HorseArt.grazing_pose(parked_mount_heading,elapsed,horse_coat)
 				HorseArt.draw(self,parked_mount,pose)
 			"follower": followers.draw_actor(self,entry.record)
 			"inhabitant": inhabitants.draw_actor(self,entry.record)
@@ -542,7 +552,7 @@ func _draw_knight() -> void:
 	var foot:=ground
 	var horse:Dictionary={}
 	if mounted:
-		horse=HorseArt.pose(facing,is_walking,horse_phase,elapsed,horse_coat)
+		horse=mounted_idle.pose(facing,horse_coat) if mounted_idle.active() and not is_walking else HorseArt.pose(facing,is_walking,horse_phase,elapsed,horse_coat)
 		HorseArt.draw(self,ground,horse)
 		foot+=Vector2(horse.rider)
 	knight.mounted_heading=heading if mounted else -1

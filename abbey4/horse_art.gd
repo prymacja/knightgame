@@ -9,6 +9,17 @@ const FORE_MATERIAL=preload("res://art/horse_turn_fore_spec.png")
 const META=preload("res://art/horse_turn.tres")
 const GRAZING=preload("res://art/horse_grazing.png")
 const GRAZING_MATERIAL=preload("res://art/horse_grazing_spec.png")
+static var action_sheet:Texture2D
+static var action_finish:Texture2D
+static func action_texture()->Texture2D:
+	if action_sheet==null:action_sheet=load("res://art/horse_idle_actions.png")
+	return action_sheet
+static func action_material()->Texture2D:
+	if action_finish==null:action_finish=load("res://art/horse_idle_actions_spec.png")
+	return action_finish
+const ACTION_FRAMES:={"Paw":16,"Head shake":12,"Tail flick":10,"Raise":7}
+const ACTION_ROWS:={"Paw":0,"Head shake":16,"Tail flick":28,"Raise":38}
+const ACTION_FPS:={"Paw":12.,"Head shake":15.,"Tail flick":14.,"Raise":9.}
 const CELL:=Vector2i(88,76)
 const ANCHOR:=Vector2i(44,54)
 const IDLE_FRAMES:=4
@@ -35,7 +46,7 @@ static func normalize_coat(coat:Variant)->String:
 
 static func texture_for(coat:Variant,page:String)->Texture2D:
 	var id:=normalize_coat(coat)
-	var baseline:Texture2D=FORE if page=="horse_turn_fore" else GRAZING if page=="horse_grazing" else COLOR
+	var baseline:Texture2D=FORE if page=="horse_turn_fore" else GRAZING if page=="horse_grazing" else action_texture() if page=="horse_idle_actions" else COLOR
 	if id=="brown":return baseline
 	var key:=page+"_"+id
 	if not coat_atlases.has(key):
@@ -55,6 +66,20 @@ static func pose(axis:Vector2,running:bool,phase:float,clock:float,coat:Variant=
 	var stirrups:=PackedVector2Array([feet[index],feet[index+1]]) if feet.size()>index+1 else PackedVector2Array()
 	return {"side":side,"frame":frame,"region":region,"rider":offsets[frame*8+side]*2.,"stirrups":stirrups,"tall_neck":side in [1,2,3],"texture":texture_for(coat,"horse_turn"),"foreground":texture_for(coat,"horse_turn_fore"),"material":MATERIAL,"shadow_sheet":COLOR}
 
+## Native one-shot animation. Tail flick leaves all rider anchors and
+## neck/foreground pixels identical to the accepted standing frame zero.
+static func action_pose(axis:Vector2,clip:String,frame:int,coat:Variant="brown")->Dictionary:
+	var standing:=pose(axis,false,0.,0.,coat)
+	var row:=int(ACTION_ROWS[clip])+clampi(frame,0,int(ACTION_FRAMES[clip])-1)
+	standing.fore_region=standing.region
+	standing.region=Rect2(Vector2(standing.side*CELL.x,row*CELL.y),Vector2(CELL))
+	standing.texture=texture_for(coat,"horse_idle_actions")
+	standing.material=action_material()
+	standing.shadow_sheet=action_texture()
+	standing.action=clip
+	standing.action_frame=frame
+	return standing
+
 ## Parked horse has no rider or foreground occlusion pass. During the short
 ## strolls use the authored four-beat walking gait, not the mounted gallop.
 static func unmounted_pose(axis:Vector2,walking:bool,phase:float,clock:float,coat:Variant="brown")->Dictionary:
@@ -70,7 +95,7 @@ static func rect(at:Vector2)->Rect2:
 
 static func draw(canvas:CanvasItem,at:Vector2,state:Dictionary,foreground:=false)->void:
 	if foreground and not state.tall_neck:return
-	canvas.draw_texture_rect_region(state.get("foreground",FORE) if foreground else state.get("texture",COLOR),rect(at),state.region)
+	canvas.draw_texture_rect_region(state.get("foreground",FORE) if foreground else state.get("texture",COLOR),rect(at),state.get("fore_region",state.region) if foreground else state.region)
 
 static func contact_shadow(axis:Vector2)->ImageTexture:
 	var side:=heading(axis)

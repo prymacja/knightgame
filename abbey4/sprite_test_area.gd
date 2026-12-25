@@ -261,7 +261,12 @@ func advance_preview(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->vo
 		player=(player+step).clamp(Vector2(50,85),Vector2(TEST_EXTENT.x-50,TEST_EXTENT.y-28))
 		horse_phase=fposmod(horse_phase+step.length()/HorseDrive.STRIDE_DISTANCE,1.)
 		if is_walking:posed_rest=""
-		pose_clip=("Walk" if slow else "Run") if is_walking else "Graze" if posed_rest=="Graze" else "Idle"
+		if HorseArt.ACTION_FRAMES.has(posed_rest):
+			rest_elapsed+=dt
+			pose_frame=mini(int(HorseArt.ACTION_FRAMES[posed_rest])-1,floori(rest_elapsed*float(HorseArt.ACTION_FPS[posed_rest])))
+			pose_clip=posed_rest
+			if rest_elapsed>=float(HorseArt.ACTION_FRAMES[posed_rest])/float(HorseArt.ACTION_FPS[posed_rest]):posed_rest=""
+		else:pose_clip=("Walk" if slow else "Run") if is_walking else "Graze" if posed_rest=="Graze" else "Idle"
 		queue_redraw()
 		return
 	elapsed+=dt
@@ -374,7 +379,9 @@ func _draw()->void:
 	draw_rect(Rect2(Vector2.ZERO,TEST_EXTENT),Color("686868"))
 	if horse_preview:
 		HorseArt.draw_surface_shadow(self,player,facing)
-		if pose_clip in ["Graze","Walk"]:
+		if HorseArt.ACTION_FRAMES.has(pose_clip):
+			HorseArt.draw(self,player,HorseArt.action_pose(facing,pose_clip,pose_frame,preview_model.look.coat))
+		elif pose_clip in ["Graze","Walk"]:
 			var h:=posmod(roundi(facing.angle()*8./TAU),8)
 			var frame:=floori(elapsed*(8. if pose_clip=="Walk" else 2.4))%(HorseArt.WALK_FRAMES if pose_clip=="Walk" else HorseArt.GRAZE_FRAMES)
 			preview_model.render(pose_clip,frame,h,elapsed)
@@ -424,7 +431,7 @@ func _add_action_buttons()->void:
 		if motions.has("Guard"):names.append("Guard")
 		if motions.has("Fall"):names.append("Idle")
 	elif not bandit_preview and not leper:
-		if horse_preview:names=["Graze"]
+		if horse_preview:names=["Graze","Paw","Head shake","Tail flick"]
 		elif elderly:names=["Sit"]
 		elif female:names=["Pray","Sit"]+Devotion.FEMALE_CLIPS.keys()
 		elif skeleton_preview:names=["Fall","Reanimate"]
@@ -455,6 +462,8 @@ func _add_action_buttons()->void:
 
 func _trigger_pose_button(action:String)->void:
 	if enemy_preview:request_enemy_action(action)
+	elif horse_preview and HorseArt.ACTION_FRAMES.has(action):
+		posed_rest=action;rest_elapsed=0.;pose_clip=action;pose_frame=0
 	elif skeleton_preview and action in ["Fall","Reanimate"]:
 		praying=false
 		attack_left=0.
