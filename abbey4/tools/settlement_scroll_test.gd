@@ -19,7 +19,8 @@ func snap(label:String)->void:
 	if DisplayServer.get_name()=="headless" or "--preview" not in OS.get_cmdline_user_args():return
 	await frames()
 	await RenderingServer.frame_post_draw
-	var path:=OS.get_temp_dir().path_join("settlement-scroll-"+label+".png")
+	var target_dir:=OS.get_environment("SETTLEMENT_CAPTURE_DIR") if OS.has_environment("SETTLEMENT_CAPTURE_DIR") else OS.get_temp_dir()
+	var path:=target_dir.path_join("settlement-scroll-"+label+".png")
 	check(root.get_texture().get_image().save_png(path)==OK,"Actual view "+label)
 	print("CAPTURE ",path)
 func walk(stage:Travel,key:Key,seconds:float)->void:

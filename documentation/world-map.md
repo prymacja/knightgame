@@ -1,6 +1,6 @@
 # World map, town and shop
 
-In **Game Demo**, start or resume an expedition. Leave town at the Town Map gate or choose **Escape → Navigation → World Map**. Travel with WASD or the arrows. The wheel changes the entire view between 1×, 2× and 3×. F3 toggles help. The view follows the knight on both axes.
+In **Game Demo**, start or resume an expedition. Leave town from anywhere with a standalone **Left Ctrl** tap (the remappable primary Interact action), at the Town Map gate, or choose **Escape → Navigation → World Map**. Villages support the same shortcut and return to their exact world-map arrival. Travel with WASD or the arrows. The wheel changes the entire view between 1×, 2× and 3×. F3 toggles help. The view follows the knight on both axes.
 
 | Location | Action |
 | --- | --- |
@@ -9,7 +9,7 @@ In **Game Demo**, start or resume an expedition. Leave town at the Town Map gate
 | Town Map | Visit the Armorer, Weaponsmith, Tailor, Saddler, Jeweler, Apothecary, Chandler, Provisioner, General Goods or Tavern. Cathedral and Hospital are Back-only placeholders. The town gate leads back to the region. |
 | Armorer | Buy equipment with run gold. Back to Town returns to the same expedition. |
 
-Press Space or Enter near a destination, or click the building while in range. Enterable destinations open immediately; the wall gates themselves are physical openings. Saving on the region preserves the knight's position. A save from the previous strip map resumes at the nearer of its two destinations, based on the old east-west coordinate.
+Press Space, Enter, F or Q near a destination, or click the building while in range. Default Left Ctrl leaves a Town or Village anywhere on release without selecting a nearby service; holding it for a chord cancels the shortcut. On the World Map it still enters the nearby location. Explicit surface remaps keep priority, and modal menus do not exit the settlement. Enterable destinations open immediately; the wall gates themselves are physical openings. Saving on the region preserves the knight's position. A save from the previous strip map resumes at the nearer of its two destinations, based on the old east-west coordinate.
 
 ## Map editor
 

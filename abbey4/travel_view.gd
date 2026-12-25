@@ -130,7 +130,14 @@ func _input(event:InputEvent)->void:
 	else:
 		var armed:=surface_interact_armed
 		surface_interact_armed=false
-		if armed and _enter_nearest():get_viewport().set_input_as_handled()
+		if not armed:return
+		# The shared primary interaction (Left Ctrl by default) leaves a
+		# peaceful settlement anywhere, on foot or mounted. Its ordinary
+		# World Map behavior and explicit surface remap precedence remain.
+		if mode in ["town","village"] and Bindings.surface_alias(event,"interact"):
+			_enter_landmark({"destination":"world"})
+			get_viewport().set_input_as_handled()
+		elif _enter_nearest():get_viewport().set_input_as_handled()
 
 func _notification(what:int)->void:
 	if ease!=null and what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_PAUSED,NOTIFICATION_DISABLED,NOTIFICATION_ENABLED]:
@@ -480,7 +487,7 @@ func _pointer_at(event:InputEvent)->Vector2:
 	return get_global_transform_with_canvas().affine_inverse()*p
 
 func _surface_entry_allowed()->bool:
-	return mode!="shop" and not is_instance_valid(prompt_layer) and not entry_pending and is_processing_input()
+	return mode!="shop" and not is_instance_valid(prompt_layer) and not entry_pending and is_processing_input() and can_process()
 
 func _surface_enter_pressed(event:InputEvent)->bool:
 	if not event.is_pressed() or event.is_echo():return false

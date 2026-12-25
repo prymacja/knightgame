@@ -55,7 +55,8 @@ func capture(stage:Travel,name:String)->void:
 	var img:=root.get_texture().get_image()
 	check(img!=null and img.get_size()==Vector2i(1280,720),"Native viewport "+name)
 	if img!=null:
-		var path:=OS.get_temp_dir().path_join("settlement-native-"+name+".png")
+		var target_dir:=OS.get_environment("SETTLEMENT_CAPTURE_DIR") if OS.has_environment("SETTLEMENT_CAPTURE_DIR") else OS.get_temp_dir()
+		var path:=target_dir.path_join("settlement-native-"+name+".png")
 		check(img.save_png(path)==OK,"Saved actual game screenshot "+name)
 		print("CAPTURE ",path)
 

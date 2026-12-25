@@ -39,7 +39,7 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE: "1"
         run: |
           set -euo pipefail
-          export XDG_DATA_HOME="$RUNNER_TEMP/render-data" XDG_CONFIG_HOME="$RUNNER_TEMP/render-config" XDG_CACHE_HOME="$RUNNER_TEMP/render-cache" XDG_RUNTIME_DIR="$RUNNER_TEMP/render-runtime" TEMP="$RUNNER_TEMP" TMP="$RUNNER_TEMP" TMPDIR="$RUNNER_TEMP"
+          export XDG_DATA_HOME="$RUNNER_TEMP/render-data" XDG_CONFIG_HOME="$RUNNER_TEMP/render-config" XDG_CACHE_HOME="$RUNNER_TEMP/render-cache" XDG_RUNTIME_DIR="$RUNNER_TEMP/render-runtime" TEMP="$RUNNER_TEMP" TMP="$RUNNER_TEMP" TMPDIR="$RUNNER_TEMP" SETTLEMENT_CAPTURE_DIR="$RUNNER_TEMP"
           mkdir -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME" "$XDG_RUNTIME_DIR"
           chmod 700 "$XDG_RUNTIME_DIR"
           timeout --kill-after=5s 160s Godot_v4.8-stable_linux.x86_64 --headless --path abbey4 --editor --import 2>&1 | tee "$RUNNER_TEMP/render-import.log"
@@ -59,13 +59,15 @@ jobs:
             ${{ runner.temp }}/settlement-native-*.png
             ${{ runner.temp }}/settlement-scroll-*.png
             ${{ runner.temp }}/settlement_*_test.log
+            /tmp/settlement-native-*.png
+            /tmp/settlement-scroll-*.png
           if-no-files-found: ignore
       - name: Run full Compatibility regression inventory
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
         run: |
           set -euo pipefail
-          export XDG_DATA_HOME="$RUNNER_TEMP/render-data" XDG_CONFIG_HOME="$RUNNER_TEMP/render-config" XDG_CACHE_HOME="$RUNNER_TEMP/render-cache" XDG_RUNTIME_DIR="$RUNNER_TEMP/render-runtime" TEMP="$RUNNER_TEMP" TMP="$RUNNER_TEMP" TMPDIR="$RUNNER_TEMP"
+          export XDG_DATA_HOME="$RUNNER_TEMP/render-data" XDG_CONFIG_HOME="$RUNNER_TEMP/render-config" XDG_CACHE_HOME="$RUNNER_TEMP/render-cache" XDG_RUNTIME_DIR="$RUNNER_TEMP/render-runtime" TEMP="$RUNNER_TEMP" TMP="$RUNNER_TEMP" TMPDIR="$RUNNER_TEMP" SETTLEMENT_CAPTURE_DIR="$RUNNER_TEMP"
           python3 -u abbey4/tools/run_graphical_tests.py --godot Godot_v4.8-stable_linux.x86_64 --logs "$RUNNER_TEMP"
       - name: Preserve render evidence on failure
         if: failure()

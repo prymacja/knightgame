@@ -196,6 +196,11 @@
       "args": [], "expected": ["Native settlement preview audit:", "0 failures"], "timeout_seconds": 240
     },
     {
+      "script": "settlement_quick_exit_test.gd", "gpu_only": false,
+      "reason": "Actual standalone remappable Interact exits both local maps from anywhere, preserving other surface entry bindings, chords, modals, horses and exact overland return.",
+      "args": [], "expected": ["Settlement quick exit audit:", "0 failures"], "timeout_seconds": 180
+    },
+    {
       "script": "settlement_scroll_test.gd", "gpu_only": false,
       "reason": "Expanded native local maps, actual scrolled pointer and movement, building collision, service approach routes, exact arrival and Village D.",
       "args": [], "expected": ["Settlement scrolling audit:", "0 failures"], "timeout_seconds": 240
