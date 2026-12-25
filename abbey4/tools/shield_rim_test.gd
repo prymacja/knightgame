@@ -18,6 +18,42 @@ func enclosed(img:Image,at:Vector2i)->bool:
 			var q:=at+Vector2i(dx,dy)
 			if not Rect2i(Vector2i.ZERO,img.get_size()).has_point(q) or img.get_pixelv(q).a<.99:return false
 	return true
+# Absolute silhouette, independent of stamp/crest ownership. A blank
+# heater previously passed the relative alpha test while carrying two
+# deliberately painted, dark extra columns outside the actual metal rim.
+func exact_body(r,round_shield:bool)->bool:
+	var turned:bool=absf(r.j.fore.x)>.6 if round_shield else r.j.fore.x>.6 and not r.shield_back()
+	var back:bool=r.shield_back()
+	var width:int
+	if round_shield:
+		width=4 if absf(r.j.fore.x)>.99 else (6 if turned or back else 7)
+		if r.j.clip in ["AtEase","Taunt"]:width=2 if absf(r.j.fore.x)>.95 else 5 if absf(r.j.fore.x)>.3 else 7
+	else:
+		width=4 if r.j.fore.x>.99 or (r.mirror and r.j.fore.x<-.99) else (5 if turned or back else 6)
+		if r.j.clip in ["AtEase","Taunt"]:width=2 if absf(r.j.fore.x)>.95 else 4 if absf(r.j.fore.x)>.3 else 6
+	var expected:=0
+	var center:Vector2i=r.origin
+	var rows:int=Rig.ROUND_EXTENTS.size() if round_shield else Rig.SHIELD.size()
+	for row in rows:
+		var half:int
+		if round_shield:half=roundi(Rig.ROUND_EXTENTS[row]*width/7.)
+		else:
+			var extent:int=(Rig.SHIELD[row].length()-1-Rig.SHIELD[row].count("."))/2
+			half=width-1 if row==0 else roundi(extent*width/6.)
+		var y:int=center.y+row-(7 if round_shield else 9)
+		expected+=half*2+1
+		for x in range(-half,half+1):
+			if r.sheet.get_pixel(center.x+x,y).a<.99:return false
+		# Deliberately test just outside BOTH the actual rim edges. The
+		# previous extra dark "bevel" and lip columns fail this check.
+		if r.sheet.get_pixel(center.x-half-1,y).a>0. or r.sheet.get_pixel(center.x+half+1,y).a>0.:return false
+	var count:=0
+	var box:Rect2i=r.sheet.get_used_rect()
+	for y in range(box.position.y,box.end.y):
+		for x in range(box.position.x,box.end.x):
+			if r.sheet.get_pixel(x,y).a>0.:count+=1
+	return count==expected
+
 func alpha_equal(a:Image,b:Image)->bool:
 	if a.get_used_rect()!=b.get_used_rect():return false
 	var rect:=a.get_used_rect()
@@ -65,6 +101,7 @@ func run()->void:
 					r.look.crest=""
 					clear_part(r);r.paint_shield(Vector2.ZERO,kind,false)
 					var bare:=r.sheet.duplicate()
+					check(exact_body(r,false),"Unmarked shield silhouette stops at the actual rim "+kind+clip+str(heading)+str(right))
 					for crest in crests:
 						r.look.crest=crest
 						clear_part(r);r.paint_shield(Vector2.ZERO,kind,false)
@@ -72,7 +109,7 @@ func run()->void:
 						for at:Vector2i in r.stamps:
 							if not enclosed(r.sheet,at) or r.surface.get_pixelv(at).a<.99:safe=false
 							pigment_total+=1
-						check(safe and alpha_equal(r.sheet,bare) and alpha_equal(r.sheet,r.surface),"Exact silhouette and complete protected crest inset "+kind+clip+str(heading)+str(right))
+						check(safe and exact_body(r,false) and alpha_equal(r.sheet,bare) and alpha_equal(r.sheet,r.surface),"Exact silhouette and complete protected crest inset "+kind+clip+str(heading)+str(right))
 						if not r.shield_back():check(not r.stamps.is_empty(),"Visible front still bears crest "+kind+clip)
 						else:check(r.stamps.is_empty(),"Rear never inherits heraldry "+kind+clip)
 						native_total+=1
@@ -90,7 +127,7 @@ func run()->void:
 					for x in range(bounds.position.x,bounds.end.x):
 						var pigment:Color=r.sheet.get_pixel(x,y)
 						if wood.any(func(c):return pigment.is_equal_approx(c)) and not enclosed(r.sheet,Vector2i(x,y)):wood_safe=false
-				check(wood_safe and alpha_equal(r.sheet,r.surface),"Round oak extends only inside complete iron rim "+clip+str(heading))
+				check(wood_safe and exact_body(r,true) and alpha_equal(r.sheet,r.surface),"Round oak extends only inside complete iron rim "+clip+str(heading))
 	sheet.resize(1200,1152,Image.INTERPOLATE_NEAREST)
 	check(sheet.save_png(out.path_join("native-rim-compilation.png"))==OK,"Final full pose/hand/material native comparison")
 	# Actual assembled and cached Wardrobe frames including overlays,

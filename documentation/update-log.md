@@ -2,6 +2,14 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T18:52:00+01:00 — Remove dark exterior shield side strips
+
+Reproduced the exact user-marked southwest Angel pose (left sword, right shield, wings open) in the actual detached Test renderer. The dark blue-grey strip outside the visible metal rim was not escaping heraldry: the heater painter explicitly added a second external dark bevel scanline and a second lip shadow at each side. The round shield used an analogous external strip. Removed those extra columns entirely while retaining the original stepped shield body, internal steel rim highlights, field pigment and gameplay/arm transforms. The metal rim now forms the silhouette itself. Native before/after and actual game screenshot at the specified facing show the strip gone; reviewed the reflected counterparts and profiles as well.
+
+The regression now independently calculates the absolute projected body-row footprint rather than comparing one too-wide silhouette against another. It checks both cells just outside each rim, counts all opaque cells, and checks blank/crest/round variants. Dedicated rim audit 2,397/2,397 headless and 2,421/2,421 actual Compatibility: 896 isolated native poses, 54,240 painted cells. Right-hand, northwest, south depth 2,642, continuous aim 12,936, round 7,263, mounted 12, heraldry projection 80 and Angel equipment 226 checks passed. The manual shield-views helper retains its four previously documented Rise-frame assertions, with no added failures.
+
+Affected: abbey4/wardrobe.gd, abbey4/tools/shield_rim_test.gd, documentation/{heraldic-inventory,update-log}.md.
+
 ## 2026-12-25T18:45:25+01:00 — Enclose native shield face pigment in the stepped rim
 
 The metal/heater and round wooden shield rims now follow the complete projected native silhouette, including upper corners and pointed/circular taper steps. Previously each scanline reserved only its two endpoint texels; high-contrast field pigment could touch transparent diagonal corners and look as though it protruded beyond the steel rim. One-pixel full-neighborhood erosion of the actual body rows now encloses all field, charge, oak grain and strap paint inside the closed rim. Existing shield alpha silhouette and additional steel-only bevels, grip, fore/aft occlusion, reflection, mounted foreground and combat behavior retain their original geometry. Inventory heraldic overlays independently require the same native alpha-neighbor margin before drawing color.

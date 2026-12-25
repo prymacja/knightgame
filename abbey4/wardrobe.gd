@@ -2833,7 +2833,8 @@ func wooden_front_ink(x:int,y:int,width:int) -> String:
 # the first/last cell of each scanline. A colored face pixel must have
 # a full 3x3 neighbourhood inside the projected shield body. Otherwise
 # its diagonal corner would touch the background through a taper step.
-# Side bevels are additional steel, never eligible for face pigment.
+# The stepped steel boundary is also the outer silhouette: no extra
+# dark strip exists beyond the visible rim.
 static func shield_inset(halves:Array,row:int,x:int)->bool:
 	if row<=0 or row>=halves.size()-1:return false
 	return absi(x)+1<=mini(int(halves[row-1]),mini(int(halves[row]),int(halves[row+1])))
@@ -2885,10 +2886,9 @@ func paint_round_wooden_shield(p:Vector2,far:bool)->void:
 				elif (y in [-4,4] and abs(x)==mini(half-1,maxi(1,width-2))) or (y==0 and abs(x)==half-1):
 					code="t" if y>0 else "p"
 			pixel(q,code)
-		# Distinct near rim beside the torso, with stepped native thickness.
+		# Lit near rim stays on the actual outermost silhouette texel.
 		if near_lip and row>1 and row<13:
 			pixel(p+Vector2(-half,y),"p" if row in [3,4,8] else "m")
-			pixel(p+Vector2(-half-1,y),"n")
 
 func paint_shield(p:Vector2,item:String,far:bool) -> void:
 	var plain:=item in ["plain_shield","plain_wooden_shield"]
@@ -2914,7 +2914,6 @@ func paint_shield(p:Vector2,item:String,far:bool) -> void:
 	for y in SHIELD.size():
 		var half:int=halves[y]
 		var row:=p+Vector2(0,y-9)
-		var bevel:bool=turned and j.fore.x<.99 and y>0 and y<17
 		for x in range(-half,half+1):
 			var q:=row+Vector2(x,0)
 			# Every face pigment remains inside a closed native rim,
@@ -2962,12 +2961,10 @@ func paint_shield(p:Vector2,item:String,far:bool) -> void:
 				var u:float=(x+width-1+.5)*badge.get_width()/float(2*width-1)
 				var v:float=(y-1+.5)*badge.get_height()/float(SHIELD.size()-2)
 				_native_crest(origin+Vector2i(q),badge,u,v,light,Heraldry.design(look.crest).dye)
-		if bevel: pixel(row+Vector2(half+1,0),"s" if y<12 else "n")
-		# Separate the near steel lip from the similarly bright cuirass.
+		# Light the near steel lip itself, not another dark external row.
 		if j.clip!="AtEase" and (east_left_lip or right_lip or ((j.fore.x<-.6 or (mirror and turned)) and j.fore.y>.3)) and y>0 and y<18:
 			var lip:=-1 if east_left_lip or right_lip or (mirror and turned) else 1
 			pixel(row+Vector2(lip*half,0),"l" if y in [2,3,9,13] else "p")
-			pixel(row+Vector2(lip*(half+1),0),"n")
 
 # The rig is reflected for right-hand shields; this identifies the actual
 # screen-facing northwest heading independent of the equipment hand.
