@@ -1,0 +1,1297 @@
+{
+  "units": "metres",
+  "front": "-Y",
+  "up": "+Z",
+  "pivot": "local origin at main footprint centre, ground Z=0",
+  "human_reference_m": 1.75,
+  "models": [
+    {
+      "asset_collection": "Urban_Paris_Narrow_Shop",
+      "name": "Urban_Paris_Narrow_Shop",
+      "collection": "Urban_Paris_Narrow_Shop",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collection_instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "description": "Tall narrow Parisian gable-fronted shop, ashlar lower storey, spandrel X braces.",
+      "local_min_m": [
+        -2.126,
+        -4.415,
+        0.0
+      ],
+      "local_max_m": [
+        2.127,
+        3.83,
+        12.025
+      ],
+      "dimensions_m": [
+        4.253,
+        8.245,
+        12.025
+      ],
+      "objects": 47,
+      "vertices": 19448,
+      "faces": 13810,
+      "materials": [
+        "Brick.0",
+        "Brick.1",
+        "Brick.2",
+        "Brick.3",
+        "Brick.4",
+        "Brick.5",
+        "Brick.Mortar",
+        "Glass",
+        "Glass.Dark",
+        "Iron",
+        "Lead",
+        "Oak.Dark",
+        "Oak.End",
+        "Oak.Peg",
+        "Oak.Worn",
+        "Plaster.Ash",
+        "Plaster.Bone",
+        "Plaster.Chalk",
+        "Plaster.Patch",
+        "Recess",
+        "Stone.0",
+        "Stone.1",
+        "Stone.2",
+        "Stone.3",
+        "Stone.4",
+        "Stone.5",
+        "Stone.Light",
+        "Stone.Mortar",
+        "Stone.Warm",
+        "Tile.Dark.0",
+        "Tile.Dark.1",
+        "Tile.Dark.2",
+        "Tile.Dark.3",
+        "Tile.Dark.4",
+        "Tile.Dark.5"
+      ]
+    },
+    {
+      "asset_collection": "Urban_Paris_Twin_Gables",
+      "name": "Urban_Paris_Twin_Gables",
+      "collection": "Urban_Paris_Twin_Gables",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collection_instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "description": "Adjacent contrasting timber-fronted tenements and independent steep gables.",
+      "local_min_m": [
+        -3.867,
+        -4.053,
+        0.0
+      ],
+      "local_max_m": [
+        3.87,
+        3.82,
+        9.645
+      ],
+      "dimensions_m": [
+        7.737,
+        7.873,
+        9.645
+      ],
+      "objects": 32,
+      "vertices": 25907,
+      "faces": 17911,
+      "materials": [
+        "Brick.0",
+        "Brick.2",
+        "Brick.3",
+        "Brick.4",
+        "Brick.5",
+        "Brick.Mortar",
+        "Glass",
+        "Iron",
+        "Lead",
+        "Oak.Dark",
+        "Oak.End",
+        "Oak.Peg",
+        "Oak.Worn",
+        "Plaster.Bone",
+        "Plaster.Chalk",
+        "Plaster.OchreSoft",
+        "Plaster.Patch",
+        "Recess",
+        "Stone.0",
+        "Stone.1",
+        "Stone.2",
+        "Stone.3",
+        "Stone.4",
+        "Stone.5",
+        "Stone.Light",
+        "Stone.Mortar",
+        "Tile.Dark.0",
+        "Tile.Dark.1",
+        "Tile.Dark.2",
+        "Tile.Dark.3",
+        "Tile.Dark.4",
+        "Tile.Dark.5",
+        "Tile.Rust.0",
+        "Tile.Rust.1",
+        "Tile.Rust.2",
+        "Tile.Rust.3",
+        "Tile.Rust.4",
+        "Tile.Rust.5"
+      ]
+    },
+    {
+      "asset_collection": "Urban_London_Corner_Jetty",
+      "name": "Urban_London_Corner_Jetty",
+      "collection": "Urban_London_Corner_Jetty",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collection_instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "description": "Double jettied corner commercial house with return frontage, timber oriels and carved support.",
+      "local_min_m": [
+        -2.985,
+        -4.455,
+        0.0
+      ],
+      "local_max_m": [
+        3.665,
+        3.63,
+        10.005
+      ],
+      "dimensions_m": [
+        6.649,
+        8.085,
+        10.005
+      ],
+      "objects": 43,
+      "vertices": 18466,
+      "faces": 12850,
+      "materials": [
+        "Brick.0",
+        "Brick.1",
+        "Brick.2",
+        "Brick.3",
+        "Brick.4",
+        "Brick.5",
+        "Brick.Mortar",
+        "Glass",
+        "Glass.Dark",
+        "Iron",
+        "Lead",
+        "Lead.Roof",
+        "Oak.Dark",
+        "Oak.End",
+        "Oak.Peg",
+        "Oak.Worn",
+        "Plaster.Bone",
+        "Plaster.Chalk",
+        "Plaster.Gold",
+        "Plaster.Patch",
+        "Recess",
+        "Stone.0",
+        "Stone.1",
+        "Stone.2",
+        "Stone.3",
+        "Stone.4",
+        "Stone.5",
+        "Stone.Light",
+        "Stone.Mortar",
+        "Tile.Dark.0",
+        "Tile.Dark.1",
+        "Tile.Dark.2",
+        "Tile.Dark.3",
+        "Tile.Dark.4",
+        "Tile.Dark.5"
+      ]
+    },
+    {
+      "asset_collection": "Urban_London_Close_Studded",
+      "name": "Urban_London_Close_Studded",
+      "collection": "Urban_London_Close_Studded",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collection_instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "description": "Close-studded street house, paired shallow oriels, eaves-on-front peg-tile roof and dormer.",
+      "local_min_m": [
+        -3.085,
+        -4.251,
+        0.0
+      ],
+      "local_max_m": [
+        3.085,
+        3.791,
+        8.425
+      ],
+      "dimensions_m": [
+        6.17,
+        8.042,
+        8.425
+      ],
+      "objects": 39,
+      "vertices": 16500,
+      "faces": 11484,
+      "materials": [
+        "Brick.0",
+        "Brick.1",
+        "Brick.2",
+        "Brick.3",
+        "Brick.4",
+        "Brick.5",
+        "Brick.Mortar",
+        "Glass",
+        "Glass.Dark",
+        "Iron",
+        "Lead",
+        "Lead.Roof",
+        "Oak.Dark",
+        "Oak.End",
+        "Oak.Peg",
+        "Oak.Worn",
+        "Plaster.Ash",
+        "Plaster.Bone",
+        "Plaster.Chalk",
+        "Plaster.Patch",
+        "Recess",
+        "Stone.0",
+        "Stone.1",
+        "Stone.2",
+        "Stone.3",
+        "Stone.4",
+        "Stone.5",
+        "Stone.Light",
+        "Stone.Mortar",
+        "Tile.Rust.0",
+        "Tile.Rust.1",
+        "Tile.Rust.2",
+        "Tile.Rust.3",
+        "Tile.Rust.4",
+        "Tile.Rust.5"
+      ]
+    },
+    {
+      "asset_collection": "Urban_Galleried_Inn",
+      "name": "Urban_Galleried_Inn",
+      "collection": "Urban_Galleried_Inn",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collection_instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "description": "Substantial stone-ground-floor inn and rear covered timber chamber gallery.",
+      "local_min_m": [
+        -4.135,
+        -5.095,
+        0.0
+      ],
+      "local_max_m": [
+        4.135,
+        5.084,
+        8.274
+      ],
+      "dimensions_m": [
+        8.27,
+        10.179,
+        8.274
+      ],
+      "objects": 51,
+      "vertices": 25392,
+      "faces": 17894,
+      "materials": [
+        "Brick.0",
+        "Brick.1",
+        "Brick.2",
+        "Brick.3",
+        "Brick.4",
+        "Brick.5",
+        "Brick.Mortar",
+        "Cloth.Faded",
+        "Glass",
+        "Iron",
+        "Lead",
+        "Oak.Dark",
+        "Oak.End",
+        "Oak.Peg",
+        "Oak.Worn",
+        "Plaster.Chalk",
+        "Plaster.Ochre",
+        "Plaster.Patch",
+        "Recess",
+        "Sign.Red",
+        "Stone.0",
+        "Stone.1",
+        "Stone.2",
+        "Stone.3",
+        "Stone.4",
+        "Stone.5",
+        "Stone.Light",
+        "Stone.Mortar",
+        "Stone.Warm",
+        "Tile.Dark.0",
+        "Tile.Dark.1",
+        "Tile.Dark.2",
+        "Tile.Dark.3",
+        "Tile.Dark.4",
+        "Tile.Dark.5"
+      ]
+    },
+    {
+      "asset_collection": "Urban_Stone_Underframe",
+      "name": "Urban_Stone_Underframe",
+      "collection": "Urban_Stone_Underframe",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collection_instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "description": "Wealthy merchant dwelling on dressed stone arcade with timber upper storey and glazed oriel.",
+      "local_min_m": [
+        -2.856,
+        -4.363,
+        0.0
+      ],
+      "local_max_m": [
+        2.857,
+        3.935,
+        8.245
+      ],
+      "dimensions_m": [
+        5.713,
+        8.298,
+        8.245
+      ],
+      "objects": 48,
+      "vertices": 19778,
+      "faces": 13988,
+      "materials": [
+        "Brick.0",
+        "Brick.1",
+        "Brick.2",
+        "Brick.3",
+        "Brick.4",
+        "Brick.5",
+        "Brick.Mortar",
+        "Glass",
+        "Glass.Dark",
+        "Iron",
+        "Lead",
+        "Lead.Roof",
+        "Oak.Dark",
+        "Oak.End",
+        "Oak.Peg",
+        "Oak.Worn",
+        "Plaster.Ash",
+        "Plaster.Chalk",
+        "Plaster.Patch",
+        "Recess",
+        "Stone.0",
+        "Stone.1",
+        "Stone.2",
+        "Stone.3",
+        "Stone.4",
+        "Stone.5",
+        "Stone.Light",
+        "Stone.Mortar",
+        "Stone.Warm",
+        "Tile.Olive.0",
+        "Tile.Olive.1",
+        "Tile.Olive.2",
+        "Tile.Olive.3",
+        "Tile.Olive.4"
+      ]
+    },
+    {
+      "asset_collection": "Urban_Flint_Rubble_House",
+      "name": "Urban_Flint_Rubble_House",
+      "collection": "Urban_Flint_Rubble_House",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collection_instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "description": "High-status urban flint and rubble house with long-and-short limestone quoins, steep framed gable.",
+      "local_min_m": [
+        -2.631,
+        -3.535,
+        0.0
+      ],
+      "local_max_m": [
+        2.632,
+        3.53,
+        8.135
+      ],
+      "dimensions_m": [
+        5.263,
+        7.065,
+        8.135
+      ],
+      "objects": 37,
+      "vertices": 42034,
+      "faces": 27146,
+      "materials": [
+        "Brick.0",
+        "Brick.1",
+        "Brick.3",
+        "Brick.4",
+        "Brick.5",
+        "Brick.Mortar",
+        "Flint.0",
+        "Flint.1",
+        "Flint.2",
+        "Flint.3",
+        "Flint.4",
+        "Flint.5",
+        "Flint.6",
+        "Flint.Mortar",
+        "Glass",
+        "Iron",
+        "Lead",
+        "Oak.Dark",
+        "Oak.End",
+        "Oak.Peg",
+        "Oak.Worn",
+        "Plaster.Ash",
+        "Recess",
+        "Stone.0",
+        "Stone.1",
+        "Stone.2",
+        "Stone.3",
+        "Stone.4",
+        "Stone.5",
+        "Stone.Light",
+        "Stone.Mortar",
+        "Stone.Warm",
+        "Tile.Dark.0",
+        "Tile.Dark.1",
+        "Tile.Dark.2",
+        "Tile.Dark.3",
+        "Tile.Dark.4",
+        "Tile.Dark.5"
+      ]
+    },
+    {
+      "asset_collection": "Urban_Row_Annex",
+      "name": "Urban_Row_Annex",
+      "collection": "Urban_Row_Annex",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collection_instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "description": "Modest artisan tenement with low chamber, small shuttered windows and pent roof.",
+      "local_min_m": [
+        -2.08,
+        -3.699,
+        0.0
+      ],
+      "local_max_m": [
+        2.08,
+        3.33,
+        5.794
+      ],
+      "dimensions_m": [
+        4.161,
+        7.029,
+        5.794
+      ],
+      "objects": 27,
+      "vertices": 9657,
+      "faces": 6623,
+      "materials": [
+        "Brick.0",
+        "Brick.1",
+        "Brick.2",
+        "Brick.3",
+        "Brick.4",
+        "Brick.5",
+        "Brick.Mortar",
+        "Iron",
+        "Oak.Dark",
+        "Oak.End",
+        "Oak.Peg",
+        "Oak.Worn",
+        "Plaster.Chalk",
+        "Plaster.OchreSoft",
+        "Plaster.Patch",
+        "Plaster.Soot",
+        "Recess",
+        "Stone.0",
+        "Stone.1",
+        "Stone.2",
+        "Stone.3",
+        "Stone.4",
+        "Stone.5",
+        "Stone.Light",
+        "Stone.Mortar",
+        "Tile.Dark.0",
+        "Tile.Dark.1",
+        "Tile.Dark.3",
+        "Tile.Olive.0",
+        "Tile.Olive.1",
+        "Tile.Olive.2",
+        "Tile.Olive.3",
+        "Tile.Olive.4"
+      ]
+    },
+    {
+      "asset_collection": "Urban_Drapers_Arcade",
+      "name": "Urban_Drapers_Arcade",
+      "collection": "Urban_Drapers_Arcade",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collection_instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "description": "Open-front drapers row with oak bearing posts, three counters, close-studded chambers and muted folded wares.",
+      "local_min_m": [
+        -3.975,
+        -4.625,
+        0.0
+      ],
+      "local_max_m": [
+        3.975,
+        3.692,
+        7.944
+      ],
+      "dimensions_m": [
+        7.95,
+        8.317,
+        7.944
+      ],
+      "objects": 39,
+      "vertices": 16595,
+      "faces": 11447,
+      "materials": [
+        "Brick.0",
+        "Brick.1",
+        "Brick.2",
+        "Brick.3",
+        "Brick.5",
+        "Brick.Mortar",
+        "Cloth.Faded",
+        "Glass",
+        "Iron",
+        "Lead",
+        "Oak.Dark",
+        "Oak.End",
+        "Oak.Peg",
+        "Oak.Worn",
+        "Plaster.Bone",
+        "Plaster.Chalk",
+        "Plaster.Grey",
+        "Plaster.OchreSoft",
+        "Plaster.Patch",
+        "Recess",
+        "Sign.Red",
+        "Stone.0",
+        "Stone.1",
+        "Stone.2",
+        "Stone.3",
+        "Stone.4",
+        "Stone.5",
+        "Stone.Light",
+        "Stone.Mortar",
+        "Stone.Warm",
+        "Tile.Rust.0",
+        "Tile.Rust.1",
+        "Tile.Rust.2",
+        "Tile.Rust.3",
+        "Tile.Rust.4",
+        "Tile.Rust.5"
+      ]
+    }
+  ],
+  "assets": {
+    "Urban_Paris_Narrow_Shop": {
+      "asset_collection": "Urban_Paris_Narrow_Shop",
+      "name": "Urban_Paris_Narrow_Shop",
+      "collection": "Urban_Paris_Narrow_Shop",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collection_instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "description": "Tall narrow Parisian gable-fronted shop, ashlar lower storey, spandrel X braces.",
+      "local_min_m": [
+        -2.126,
+        -4.415,
+        0.0
+      ],
+      "local_max_m": [
+        2.127,
+        3.83,
+        12.025
+      ],
+      "dimensions_m": [
+        4.253,
+        8.245,
+        12.025
+      ],
+      "objects": 47,
+      "vertices": 19448,
+      "faces": 13810,
+      "materials": [
+        "Brick.0",
+        "Brick.1",
+        "Brick.2",
+        "Brick.3",
+        "Brick.4",
+        "Brick.5",
+        "Brick.Mortar",
+        "Glass",
+        "Glass.Dark",
+        "Iron",
+        "Lead",
+        "Oak.Dark",
+        "Oak.End",
+        "Oak.Peg",
+        "Oak.Worn",
+        "Plaster.Ash",
+        "Plaster.Bone",
+        "Plaster.Chalk",
+        "Plaster.Patch",
+        "Recess",
+        "Stone.0",
+        "Stone.1",
+        "Stone.2",
+        "Stone.3",
+        "Stone.4",
+        "Stone.5",
+        "Stone.Light",
+        "Stone.Mortar",
+        "Stone.Warm",
+        "Tile.Dark.0",
+        "Tile.Dark.1",
+        "Tile.Dark.2",
+        "Tile.Dark.3",
+        "Tile.Dark.4",
+        "Tile.Dark.5"
+      ]
+    },
+    "Urban_Paris_Twin_Gables": {
+      "asset_collection": "Urban_Paris_Twin_Gables",
+      "name": "Urban_Paris_Twin_Gables",
+      "collection": "Urban_Paris_Twin_Gables",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collection_instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "description": "Adjacent contrasting timber-fronted tenements and independent steep gables.",
+      "local_min_m": [
+        -3.867,
+        -4.053,
+        0.0
+      ],
+      "local_max_m": [
+        3.87,
+        3.82,
+        9.645
+      ],
+      "dimensions_m": [
+        7.737,
+        7.873,
+        9.645
+      ],
+      "objects": 32,
+      "vertices": 25907,
+      "faces": 17911,
+      "materials": [
+        "Brick.0",
+        "Brick.2",
+        "Brick.3",
+        "Brick.4",
+        "Brick.5",
+        "Brick.Mortar",
+        "Glass",
+        "Iron",
+        "Lead",
+        "Oak.Dark",
+        "Oak.End",
+        "Oak.Peg",
+        "Oak.Worn",
+        "Plaster.Bone",
+        "Plaster.Chalk",
+        "Plaster.OchreSoft",
+        "Plaster.Patch",
+        "Recess",
+        "Stone.0",
+        "Stone.1",
+        "Stone.2",
+        "Stone.3",
+        "Stone.4",
+        "Stone.5",
+        "Stone.Light",
+        "Stone.Mortar",
+        "Tile.Dark.0",
+        "Tile.Dark.1",
+        "Tile.Dark.2",
+        "Tile.Dark.3",
+        "Tile.Dark.4",
+        "Tile.Dark.5",
+        "Tile.Rust.0",
+        "Tile.Rust.1",
+        "Tile.Rust.2",
+        "Tile.Rust.3",
+        "Tile.Rust.4",
+        "Tile.Rust.5"
+      ]
+    },
+    "Urban_London_Corner_Jetty": {
+      "asset_collection": "Urban_London_Corner_Jetty",
+      "name": "Urban_London_Corner_Jetty",
+      "collection": "Urban_London_Corner_Jetty",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collection_instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "description": "Double jettied corner commercial house with return frontage, timber oriels and carved support.",
+      "local_min_m": [
+        -2.985,
+        -4.455,
+        0.0
+      ],
+      "local_max_m": [
+        3.665,
+        3.63,
+        10.005
+      ],
+      "dimensions_m": [
+        6.649,
+        8.085,
+        10.005
+      ],
+      "objects": 43,
+      "vertices": 18466,
+      "faces": 12850,
+      "materials": [
+        "Brick.0",
+        "Brick.1",
+        "Brick.2",
+        "Brick.3",
+        "Brick.4",
+        "Brick.5",
+        "Brick.Mortar",
+        "Glass",
+        "Glass.Dark",
+        "Iron",
+        "Lead",
+        "Lead.Roof",
+        "Oak.Dark",
+        "Oak.End",
+        "Oak.Peg",
+        "Oak.Worn",
+        "Plaster.Bone",
+        "Plaster.Chalk",
+        "Plaster.Gold",
+        "Plaster.Patch",
+        "Recess",
+        "Stone.0",
+        "Stone.1",
+        "Stone.2",
+        "Stone.3",
+        "Stone.4",
+        "Stone.5",
+        "Stone.Light",
+        "Stone.Mortar",
+        "Tile.Dark.0",
+        "Tile.Dark.1",
+        "Tile.Dark.2",
+        "Tile.Dark.3",
+        "Tile.Dark.4",
+        "Tile.Dark.5"
+      ]
+    },
+    "Urban_London_Close_Studded": {
+      "asset_collection": "Urban_London_Close_Studded",
+      "name": "Urban_London_Close_Studded",
+      "collection": "Urban_London_Close_Studded",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collection_instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "description": "Close-studded street house, paired shallow oriels, eaves-on-front peg-tile roof and dormer.",
+      "local_min_m": [
+        -3.085,
+        -4.251,
+        0.0
+      ],
+      "local_max_m": [
+        3.085,
+        3.791,
+        8.425
+      ],
+      "dimensions_m": [
+        6.17,
+        8.042,
+        8.425
+      ],
+      "objects": 39,
+      "vertices": 16500,
+      "faces": 11484,
+      "materials": [
+        "Brick.0",
+        "Brick.1",
+        "Brick.2",
+        "Brick.3",
+        "Brick.4",
+        "Brick.5",
+        "Brick.Mortar",
+        "Glass",
+        "Glass.Dark",
+        "Iron",
+        "Lead",
+        "Lead.Roof",
+        "Oak.Dark",
+        "Oak.End",
+        "Oak.Peg",
+        "Oak.Worn",
+        "Plaster.Ash",
+        "Plaster.Bone",
+        "Plaster.Chalk",
+        "Plaster.Patch",
+        "Recess",
+        "Stone.0",
+        "Stone.1",
+        "Stone.2",
+        "Stone.3",
+        "Stone.4",
+        "Stone.5",
+        "Stone.Light",
+        "Stone.Mortar",
+        "Tile.Rust.0",
+        "Tile.Rust.1",
+        "Tile.Rust.2",
+        "Tile.Rust.3",
+        "Tile.Rust.4",
+        "Tile.Rust.5"
+      ]
+    },
+    "Urban_Galleried_Inn": {
+      "asset_collection": "Urban_Galleried_Inn",
+      "name": "Urban_Galleried_Inn",
+      "collection": "Urban_Galleried_Inn",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collection_instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "description": "Substantial stone-ground-floor inn and rear covered timber chamber gallery.",
+      "local_min_m": [
+        -4.135,
+        -5.095,
+        0.0
+      ],
+      "local_max_m": [
+        4.135,
+        5.084,
+        8.274
+      ],
+      "dimensions_m": [
+        8.27,
+        10.179,
+        8.274
+      ],
+      "objects": 51,
+      "vertices": 25392,
+      "faces": 17894,
+      "materials": [
+        "Brick.0",
+        "Brick.1",
+        "Brick.2",
+        "Brick.3",
+        "Brick.4",
+        "Brick.5",
+        "Brick.Mortar",
+        "Cloth.Faded",
+        "Glass",
+        "Iron",
+        "Lead",
+        "Oak.Dark",
+        "Oak.End",
+        "Oak.Peg",
+        "Oak.Worn",
+        "Plaster.Chalk",
+        "Plaster.Ochre",
+        "Plaster.Patch",
+        "Recess",
+        "Sign.Red",
+        "Stone.0",
+        "Stone.1",
+        "Stone.2",
+        "Stone.3",
+        "Stone.4",
+        "Stone.5",
+        "Stone.Light",
+        "Stone.Mortar",
+        "Stone.Warm",
+        "Tile.Dark.0",
+        "Tile.Dark.1",
+        "Tile.Dark.2",
+        "Tile.Dark.3",
+        "Tile.Dark.4",
+        "Tile.Dark.5"
+      ]
+    },
+    "Urban_Stone_Underframe": {
+      "asset_collection": "Urban_Stone_Underframe",
+      "name": "Urban_Stone_Underframe",
+      "collection": "Urban_Stone_Underframe",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collection_instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "description": "Wealthy merchant dwelling on dressed stone arcade with timber upper storey and glazed oriel.",
+      "local_min_m": [
+        -2.856,
+        -4.363,
+        0.0
+      ],
+      "local_max_m": [
+        2.857,
+        3.935,
+        8.245
+      ],
+      "dimensions_m": [
+        5.713,
+        8.298,
+        8.245
+      ],
+      "objects": 48,
+      "vertices": 19778,
+      "faces": 13988,
+      "materials": [
+        "Brick.0",
+        "Brick.1",
+        "Brick.2",
+        "Brick.3",
+        "Brick.4",
+        "Brick.5",
+        "Brick.Mortar",
+        "Glass",
+        "Glass.Dark",
+        "Iron",
+        "Lead",
+        "Lead.Roof",
+        "Oak.Dark",
+        "Oak.End",
+        "Oak.Peg",
+        "Oak.Worn",
+        "Plaster.Ash",
+        "Plaster.Chalk",
+        "Plaster.Patch",
+        "Recess",
+        "Stone.0",
+        "Stone.1",
+        "Stone.2",
+        "Stone.3",
+        "Stone.4",
+        "Stone.5",
+        "Stone.Light",
+        "Stone.Mortar",
+        "Stone.Warm",
+        "Tile.Olive.0",
+        "Tile.Olive.1",
+        "Tile.Olive.2",
+        "Tile.Olive.3",
+        "Tile.Olive.4"
+      ]
+    },
+    "Urban_Flint_Rubble_House": {
+      "asset_collection": "Urban_Flint_Rubble_House",
+      "name": "Urban_Flint_Rubble_House",
+      "collection": "Urban_Flint_Rubble_House",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collection_instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "description": "High-status urban flint and rubble house with long-and-short limestone quoins, steep framed gable.",
+      "local_min_m": [
+        -2.631,
+        -3.535,
+        0.0
+      ],
+      "local_max_m": [
+        2.632,
+        3.53,
+        8.135
+      ],
+      "dimensions_m": [
+        5.263,
+        7.065,
+        8.135
+      ],
+      "objects": 37,
+      "vertices": 42034,
+      "faces": 27146,
+      "materials": [
+        "Brick.0",
+        "Brick.1",
+        "Brick.3",
+        "Brick.4",
+        "Brick.5",
+        "Brick.Mortar",
+        "Flint.0",
+        "Flint.1",
+        "Flint.2",
+        "Flint.3",
+        "Flint.4",
+        "Flint.5",
+        "Flint.6",
+        "Flint.Mortar",
+        "Glass",
+        "Iron",
+        "Lead",
+        "Oak.Dark",
+        "Oak.End",
+        "Oak.Peg",
+        "Oak.Worn",
+        "Plaster.Ash",
+        "Recess",
+        "Stone.0",
+        "Stone.1",
+        "Stone.2",
+        "Stone.3",
+        "Stone.4",
+        "Stone.5",
+        "Stone.Light",
+        "Stone.Mortar",
+        "Stone.Warm",
+        "Tile.Dark.0",
+        "Tile.Dark.1",
+        "Tile.Dark.2",
+        "Tile.Dark.3",
+        "Tile.Dark.4",
+        "Tile.Dark.5"
+      ]
+    },
+    "Urban_Row_Annex": {
+      "asset_collection": "Urban_Row_Annex",
+      "name": "Urban_Row_Annex",
+      "collection": "Urban_Row_Annex",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collection_instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "description": "Modest artisan tenement with low chamber, small shuttered windows and pent roof.",
+      "local_min_m": [
+        -2.08,
+        -3.699,
+        0.0
+      ],
+      "local_max_m": [
+        2.08,
+        3.33,
+        5.794
+      ],
+      "dimensions_m": [
+        4.161,
+        7.029,
+        5.794
+      ],
+      "objects": 27,
+      "vertices": 9657,
+      "faces": 6623,
+      "materials": [
+        "Brick.0",
+        "Brick.1",
+        "Brick.2",
+        "Brick.3",
+        "Brick.4",
+        "Brick.5",
+        "Brick.Mortar",
+        "Iron",
+        "Oak.Dark",
+        "Oak.End",
+        "Oak.Peg",
+        "Oak.Worn",
+        "Plaster.Chalk",
+        "Plaster.OchreSoft",
+        "Plaster.Patch",
+        "Plaster.Soot",
+        "Recess",
+        "Stone.0",
+        "Stone.1",
+        "Stone.2",
+        "Stone.3",
+        "Stone.4",
+        "Stone.5",
+        "Stone.Light",
+        "Stone.Mortar",
+        "Tile.Dark.0",
+        "Tile.Dark.1",
+        "Tile.Dark.3",
+        "Tile.Olive.0",
+        "Tile.Olive.1",
+        "Tile.Olive.2",
+        "Tile.Olive.3",
+        "Tile.Olive.4"
+      ]
+    },
+    "Urban_Drapers_Arcade": {
+      "asset_collection": "Urban_Drapers_Arcade",
+      "name": "Urban_Drapers_Arcade",
+      "collection": "Urban_Drapers_Arcade",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collection_instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "description": "Open-front drapers row with oak bearing posts, three counters, close-studded chambers and muted folded wares.",
+      "local_min_m": [
+        -3.975,
+        -4.625,
+        0.0
+      ],
+      "local_max_m": [
+        3.975,
+        3.692,
+        7.944
+      ],
+      "dimensions_m": [
+        7.95,
+        8.317,
+        7.944
+      ],
+      "objects": 39,
+      "vertices": 16595,
+      "faces": 11447,
+      "materials": [
+        "Brick.0",
+        "Brick.1",
+        "Brick.2",
+        "Brick.3",
+        "Brick.5",
+        "Brick.Mortar",
+        "Cloth.Faded",
+        "Glass",
+        "Iron",
+        "Lead",
+        "Oak.Dark",
+        "Oak.End",
+        "Oak.Peg",
+        "Oak.Worn",
+        "Plaster.Bone",
+        "Plaster.Chalk",
+        "Plaster.Grey",
+        "Plaster.OchreSoft",
+        "Plaster.Patch",
+        "Recess",
+        "Sign.Red",
+        "Stone.0",
+        "Stone.1",
+        "Stone.2",
+        "Stone.3",
+        "Stone.4",
+        "Stone.5",
+        "Stone.Light",
+        "Stone.Mortar",
+        "Stone.Warm",
+        "Tile.Rust.0",
+        "Tile.Rust.1",
+        "Tile.Rust.2",
+        "Tile.Rust.3",
+        "Tile.Rust.4",
+        "Tile.Rust.5"
+      ]
+    }
+  }
+}
