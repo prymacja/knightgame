@@ -3697,6 +3697,10 @@ func dress(joints: Dictionary) -> void:
 	# left, SW and W face away behind the near bowl; retain ordinary depth.
 	var behind_left_shield:bool=not mirror and int(j.side) in [6,8]
 	strike_depth=j.cut and j.frame>0 and j.frame<13 and not behind_left_shield and (primary in WEAPONS or primary=="torch") and secondary in SHIELDS
+	# Resolve only visible shield overlap; ordinary torso/head and wing
+	# occlusion stays intact. A physical side-to-side censer crosses the
+	# shield in either handed rig, even on the ordinarily shield-first profile.
+	if primary=="censer" and secondary in SHIELDS and censer_swing_hand(1) and j.frame>0 and j.frame<CenserSwingArt.FRAMES-1:strike_depth=true
 	torch_angle=smoothstep(0.,3.,j.frame)*(1.-smoothstep(9.,13.,j.frame)) if attack_light else 0.
 	# Equipment behind the shoulder plane must not cover the head.
 	var rear: bool=j.fore.y<-.3

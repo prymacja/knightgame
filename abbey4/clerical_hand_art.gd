@@ -11,7 +11,7 @@ const IRON:=[Color("282b29"),Color("383e3c"),Color("4a5351"),Color("646e69"),Col
 
 static func sway(clock:float)->int:
 	# Five native positions, with a slow, smooth periodic oscillation.
-	return roundi(sin(clock*TAU/2.6)*2.)
+	return roundi(sin(clock*TAU/4.4)*2.)
 
 static func arm_pose(item:String,shoulder:Vector2,j:Dictionary,side:int)->Dictionary:
 	# A true vertical upper arm and horizontal, forward bent forearm.

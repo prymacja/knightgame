@@ -12,7 +12,7 @@ const DAMAGE:=.42
 const PUSH:=75.
 const STAMINA:=8.
 const MARGIN:=7.
-const FRAME_TIME:=.066
+const FRAME_TIME:=Art.FRAME_TIME
 var game
 var time:=0.
 var hand:=""
