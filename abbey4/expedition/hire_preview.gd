@@ -8,6 +8,7 @@ const Gear=preload("res://equipment_data.gd")
 const Equipment=preload("res://equipment.gd")
 const Artists=preload("res://item_icons.gd")
 const SurfaceParty=preload("res://surface_party.gd")
+const Heraldry=preload("res://heraldry.gd")
 const EXTENT:=Vector2(440,548)
 const CIVIL_EXTENT:=Vector2(268,268)
 const FOOT:=Vector2(220,254)
@@ -20,6 +21,9 @@ var gear_root:=Control.new()
 var skills_label:=Label.new()
 var displayed_id:=""
 var displayed_gear:Array[String]=[]
+var displayed_signature:Array=[]
+var portrait_cache:Dictionary={}
+const PORTRAIT_CACHE_LIMIT:=12
 
 func _ready()->void:
 	size=EXTENT
@@ -45,28 +49,55 @@ func _ready()->void:
 	add_child(skills_label)
 	hide()
 
+# A visit owns a small, static candidate roster. Cache just each final
+# cropped portrait, not full Wardrobe sheets or discarded controls. Use the
+# same crest image identities as the real native wardrobe render to detect
+# an edited design under an existing candidate ID.
+func _portrait_signature(offer:Dictionary)->Array:
+	var look:Dictionary=offer.get("look",{})
+	var crest:=str(look.get("crest",""))
+	var revision:Array=[]
+	if not crest.is_empty() and Heraldry.resolve(crest)==crest:
+		var record:=Heraldry.design(crest)
+		for field:String in ["shield","cloth","breast","cape","cape_field","surcoat_charge_front","surcoat_charge_back"]:revision.append(record[field].get_instance_id())
+		revision.append(record.dye)
+		revision.append(record.simple_surcoat_dye)
+	return [str(offer.get("role","")),str(offer.get("body","male")),look.duplicate(true),revision]
+
 func show_offer(offer:Dictionary,row:Control=null)->void:
 	var id:=str(offer.get("id",""))
-	if id==displayed_id and visible:return
-	clear_offer()
-	displayed_id=id
 	var knight:bool=offer.role=="knight"
-	size=EXTENT if knight else CIVIL_EXTENT
-	position=Vector2.ZERO
+	var extent:=EXTENT if knight else CIVIL_EXTENT
+	var desired_position:=Vector2.ZERO
 	if not knight and is_instance_valid(row):
 		# The holder remains reserved so changing portrait size never shifts
 		# the list underneath the pointer.
 		var parent_control:=get_parent() as Control
-		var desired_y:=row.get_global_rect().get_center().y-parent_control.global_position.y-size.y*.5
-		position.y=clampf(desired_y,-parent_control.global_position.y+8.,get_viewport_rect().size.y-parent_control.global_position.y-size.y-8.)
-	var pose:=rigs.pixels_for(offer,"AtEase" if knight else "Idle",0,2)
-	if pose.is_empty():return
-	var used:Rect2i=pose.used
-	var crop:Image=pose.image.get_region(used)
-	portrait.texture=ImageTexture.create_from_image(crop)
+		var desired_y:=row.get_global_rect().get_center().y-parent_control.global_position.y-extent.y*.5
+		desired_position.y=clampf(desired_y,-parent_control.global_position.y+8.,get_viewport_rect().size.y-parent_control.global_position.y-extent.y-8.)
+	var signature:=_portrait_signature(offer)
+	var skills:=Roster.skills_of(offer)
+	var visual_signature:=[signature,skills,desired_position]
+	if id==displayed_id and visible and displayed_signature==visual_signature:return
+	clear_offer()
+	displayed_id=id
+	displayed_signature=visual_signature
+	size=extent
+	position=desired_position
+	var cached:Dictionary=portrait_cache.get(id,{})
+	if cached.is_empty() or cached.signature!=signature:
+		var pose:=rigs.pixels_for(offer,"AtEase" if knight else "Idle",0,2)
+		if pose.is_empty():return
+		var used_rect:Rect2i=pose.used
+		var crop:Image=pose.image.get_region(used_rect)
+		cached={"signature":signature,"texture":ImageTexture.create_from_image(crop),"used":used_rect,"anchor":pose.anchor}
+		if not portrait_cache.has(id) and portrait_cache.size()>=PORTRAIT_CACHE_LIMIT:portrait_cache.erase(portrait_cache.keys()[0])
+		portrait_cache[id]=cached
+	var used:Rect2i=cached.used
+	portrait.texture=cached.texture
 	portrait.size=Vector2(used.size)*Equipment.FIGURE_ZOOM
 	if knight:
-		portrait.position=FOOT+Vector2(used.position-pose.anchor*2)*Equipment.FIGURE_ZOOM
+		portrait.position=FOOT+Vector2(used.position-cached.anchor*2)*Equipment.FIGURE_ZOOM
 	else:
 		portrait.position=((Vector2(size.x,190.)-portrait.size)*.5).snapped(Vector2.ONE*Equipment.FIGURE_ZOOM)
 	if offer.role=="knight":
@@ -78,7 +109,7 @@ func show_offer(offer:Dictionary,row:Control=null)->void:
 			if not item.is_empty():head.append(item)
 		var body:Array[String]=[]
 		var cape:=str(look.get("cape",""))
-		if cape in ["cape","heraldic_cape"]:body.append(cape)
+		if cape in ["cape","heraldic_cape","cloak_down","cloak_up"]:body.append(cape)
 		if look.get("surcoat",false):body.append(preload("res://surcoat_art.gd").type_for(look))
 		for key in ["chest","mail_layer","padding_layer"]:
 			var item:=str(look.get(key,""))
@@ -88,7 +119,6 @@ func show_offer(offer:Dictionary,row:Control=null)->void:
 		_column("Body",Vector2(352,41),body)
 		_column("Right arm",Vector2(129,408),[str(look.get("right_arm",""))])
 		_column("Left arm",Vector2(243,408),[str(look.get("left_arm",""))])
-	var skills:=Roster.skills_of(offer)
 	skills_label.text="Skills: "+(", ".join(skills) if not skills.is_empty() else "None")
 	skills_label.position=Vector2(12,500 if knight else 190)
 	skills_label.size=Vector2(size.x-24,size.y-skills_label.position.y-8)
@@ -124,6 +154,7 @@ func dismiss_offer(id:String)->void:
 
 func clear_offer()->void:
 	displayed_id=""
+	displayed_signature.clear()
 	displayed_gear.clear()
 	portrait.texture=null
 	for child in gear_root.get_children():

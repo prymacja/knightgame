@@ -57,6 +57,23 @@ static func price(id:String)->int:
 	if id in Gear.JewelryArt.STONES:return 4 if id in PRECIOUS else 2
 	return int(STACK_PRICES.get(id,0))
 
+# Every stock rule and price comes from fixed catalogue constants. Build
+# each ordered merchant list in one pass, retain no inventory-dependent
+# state, and return a defensive copy to every caller.
+static var _town_stock:Dictionary={}
+static func _prepare_stock()->void:
+	if not _town_stock.is_empty():return
+	for merchant:String in MERCHANTS:
+		var items:Array[String]=[]
+		_town_stock[merchant]=items
+	var seen:Dictionary={}
+	for item in Gear.SHOP_STOCK+Gear.ITEMS.keys()+Store.SUPPLIES.keys()+Gear.MATERIALS.keys():
+		var key:=str(item)
+		if seen.has(key):continue
+		seen[key]=true
+		var section:=category(key)
+		if _town_stock.has(section) and price(key)>0:_town_stock[section].append(key)
+
 static func stock(id:String,village:=false)->Array[String]:
 	id=id_for(id)
 	var result:Array[String]=[]
@@ -66,7 +83,5 @@ static func stock(id:String,village:=false)->Array[String]:
 		if id=="supplies":result.assign(["food","torch","fuel"])
 		return result
 	if id not in MERCHANTS:return result
-	for item in Gear.SHOP_STOCK+Gear.ITEMS.keys()+Store.SUPPLIES.keys()+Gear.MATERIALS.keys():
-		var key:=str(item)
-		if category(key)==id and price(key)>0 and key not in result:result.append(key)
-	return result
+	_prepare_stock()
+	return _town_stock[id].duplicate()

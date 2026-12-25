@@ -1,6 +1,11 @@
 {
   "graphical": [
     {
+      "script": "ui_shop_hire_gauntlet_test.gd", "gpu_only": false,
+      "reason": "Exact ordered stock/alias/defensive-copy oracle and real hire portraits from all seven candidates, crop bytes, cache identity, invalidation and bounded capacity.",
+      "args": [], "expected": ["UI shop/hire gauntlet:", "0 failures"], "timeout_seconds": 180
+    },
+    {
       "script": "ui_grid_gauntlet_test.gd", "gpu_only": false,
       "reason": "Actual scrolled spawner hit/tooltip, Equipment selection and gutter oracle, bounded 4096-copy backpack work, and follower camp eligibility style parity.",
       "args": [], "expected": ["UI grid gauntlet:", "0 failures"], "timeout_seconds": 240

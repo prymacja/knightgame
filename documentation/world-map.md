@@ -80,3 +80,8 @@ Press **C** (remappable Camp action) in a Calm wilderness encounter to use the o
 Run `tools/seasonal_calendar_test.gd` for actual input and save re-entry, all 800 seasonal/leap-day continuity samples, both real-world mounted and foot speeds, boundary-blocked non-movement and native day/night/lunar art. Its graphical mode also captures day, sunset and actual full moon in the game and confirms the real 1280×720 top-right layout.
 
 The remappable V encounter action uses the exact same travel corridor: any real gain over 0.75× rough speed is roadside, including path feathers, bridges and cobbled ground. Other native cells use the woods/open biome weights. The local selection panel and random regional family tables are described in [Wilderness encounters](wilderness-encounters.md); choosing Back or Escape leaves the world unchanged.
+
+
+### Merchant and hire preview reuse
+
+Town merchant stock is derived once from fixed ordered catalogue definitions, and each call gives the merchant its own independent array; stock ownership, quantities, prices and purchase persistence are unchanged. Hire previews retain up to twelve cropped native portraits, keyed by complete appearance and crest image revision, and invalidate the displayed state when the candidate's appearance, skills or row placement changes. A legal cloak appears in the knight's Body inventory preview. Independent old/new catalogue and direct native portrait oracles preserve all ordered stocks and exact cropped pixels. A controlled paired diagnostic measured cataloguing all merchants at 3.166 → 0.004 ms, repeated civilian portrait hover at 0.676 → 0.007 ms, and knight hover at 0.965 → 0.216 ms.
