@@ -178,6 +178,15 @@ var shield_face_pixels:Dictionary={}
 var shield_cover_mask:=Image.create_empty(144,162,false,Image.FORMAT_L8)
 var shield_cover_texture:=ImageTexture.create_from_image(shield_cover_mask)
 var trail_front_shield:=false
+# Mounted SW-left / mirrored SE-right shields are physically in front
+# of the horse head. Reuse the final, post-occlusion shield-face pixels
+# in a tiny second pigment/material pass, not the entire rider.
+var mounted_shield_box:=Rect2i()
+var mounted_shield_art:ImageTexture
+var mounted_shield_spec:ImageTexture
+var mounted_shield_pixels:Image
+var mounted_shield_material:Image
+
 
 func fine_pixels() -> Image:
 	var result:=pixels.duplicate() as Image
@@ -627,9 +636,43 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 		else:
 			if not split_sword_sweep and not (tip_only_sweep and primary in CHARGED_HEAD_WEAPONS and charged_mace): sweep_pigments=spark
 			sweep_texture.update(sweep_pigments)
+	_build_mounted_shield_overlay()
 	art.update(pixels)
 	spec.update(relief)
 	return true
+
+func _build_mounted_shield_overlay()->void:
+	mounted_shield_box=Rect2i()
+	if not ((mounted_heading==3 and look.left_arm in SHIELDS) or (mounted_heading==1 and look.right_arm in SHIELDS)):return
+	if shield_face_pixels.is_empty():return
+	# Reflected poses keep a canonical coverage map. The visible pigment
+	# and material are already reflected, and strike crossings erased.
+	var points:=PackedVector2Array()
+	for raw:Vector2i in shield_face_pixels:
+		var p:=Vector2i(pixels.get_width()-1-raw.x,raw.y) if mirror else raw
+		if pixels.get_pixelv(p).a<.99:continue
+		var cell:=Rect2i(p,Vector2i.ONE)
+		mounted_shield_box=mounted_shield_box.merge(cell) if mounted_shield_box.has_area() else cell
+		points.append(Vector2(p))
+	if not mounted_shield_box.has_area():return
+	var ink:=Image.create_empty(mounted_shield_box.size.x,mounted_shield_box.size.y,false,Image.FORMAT_RGBA8)
+	var mat:=Image.create_empty(ink.get_width(),ink.get_height(),false,Image.FORMAT_RGBA8)
+	for point:Vector2 in points:
+		var p:=Vector2i(point)
+		var at:=p-mounted_shield_box.position
+		ink.set_pixelv(at,pixels.get_pixelv(p))
+		mat.set_pixelv(at,relief.get_pixelv(p))
+	mounted_shield_pixels=ink
+	mounted_shield_material=mat
+	if mounted_shield_art==null or Vector2i(mounted_shield_art.get_size())!=mounted_shield_box.size:
+		mounted_shield_art=ImageTexture.create_from_image(ink)
+		mounted_shield_spec=ImageTexture.create_from_image(mat)
+	else:
+		mounted_shield_art.update(ink)
+		mounted_shield_spec.update(mat)
+
+func mounted_shield_rect(foot:Vector2)->Rect2:
+	return Rect2(foot.snapped(Vector2(2,2))+(Vector2(mounted_shield_box.position)-Vector2(ANCHOR))*2.,Vector2(mounted_shield_box.size)*2.)
 
 func _fine_stamp(at:Vector2,rows:Array,flip:int,width:float,far:bool)->void:
 	if look.head!=FineArmorArt.HELMET and look.chest!=FineArmorArt.PLATE:return

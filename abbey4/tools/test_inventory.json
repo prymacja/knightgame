@@ -1,6 +1,11 @@
 {
   "graphical": [
     {
+      "script": "mounted_shield_foreground_test.gd", "gpu_only": false,
+      "reason": "Exact visible shield face and material ahead of the horse head in both handed diagonals; actual arena renderer.",
+      "args": [], "expected": ["Mounted shield foreground:", "0 failures"], "timeout_seconds": 240
+    },
+    {
       "script": "fine_clothing_test.gd", "gpu_only": false,
       "reason": "Gold-trimmed native garments across rig poses, actual Equipment, Studio, Test and dungeon.",
       "args": [], "expected": ["Fine clothing", "0 failures"], "timeout_seconds": 300

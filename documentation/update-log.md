@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T04:25:00+01:00 — Mounted shield and horse foreground
+
+Protect the final left-shield face in SW-mounted poses and right-shield face in mirrored SE-mounted poses from horse-head occlusion. Repaint only visible native shield pigment and material pixels after the horse foreground, including exact handedness, strike occlusion, and burn/poison tint. Surface and arena share the same compact pose-local layer. Focused native/dungeon audit 4/4 headless and 6/6 real graphical; actual left and right horse-head pixel intersections verified in both pigment and material.
+
+Affected paths: abbey4/{wardrobe,painting,travel_view}.gd, abbey4/tools/{mounted_shield_foreground_test.gd,horse_test.gd,test_inventory.json}, documentation/{horse,update-log}.md.
+
 ## 2026-12-25T04:23:00+01:00 — Celestial HUD direction, moon tooltip and encounter clock
 
 Reverse the rotating globe's east/west direction without changing noon/midnight or lunar-phase orientation. A small non-blocking HUD tooltip names the current phase only over the visible native moon disk. Wilderness combat scenes advance at the normal calendar rate even when moving; surface and dungeon movement retain the established acceleration. Audit real map inputs and both floor scene types.

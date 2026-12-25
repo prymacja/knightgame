@@ -97,6 +97,8 @@ func mounted_sheet()->void:
 			var rider:=Vector2i(Vector2(state.rider)*.5)
 			sheet.blend_rect(rig.pixels,Rect2i(Vector2i.ZERO,rig.pixels.get_size()),at+rider-Vector2i(rig.ANCHOR))
 			if state.tall_neck:sheet.blend_rect(over,Rect2i(Vector2i.ZERO,Art.CELL),at-Art.ANCHOR)
+			if rig.mounted_shield_box.has_area():
+				sheet.blend_rect(rig.mounted_shield_pixels,Rect2i(Vector2i.ZERO,rig.mounted_shield_box.size),at+rider-Vector2i(rig.ANCHOR)+rig.mounted_shield_box.position)
 			all_nonempty=all_nonempty and rig.pixels.get_used_rect().has_area()
 	check(all_nonempty,"All mounted modular idle, gallop, sword and spear positions render at their saddle anchors")
 	if "--preview" in OS.get_cmdline_user_args():

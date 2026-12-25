@@ -419,7 +419,9 @@ func _draw_knight() -> void:
 	# draws at exact integer pitch with nearest filtering; no duplicate 2x
 	# texture or per-pose upload is needed.
 	draw_texture_rect(knight.art, Rect2(foot-Vector2(knight.ANCHOR)*2.,knight.art.get_size()*2.),false)
-	if mounted:HorseArt.draw(self,ground,horse,true)
+	if mounted:
+		HorseArt.draw(self,ground,horse,true)
+		if knight.mounted_shield_box.has_area():draw_texture_rect(knight.mounted_shield_art,knight.mounted_shield_rect(foot),false)
 	for hand in held_embers:
 		var visible:bool=knight.torch_cores.has(hand)
 		var core:=foot+Vector2(knight.torch_cores.get(hand,Vector2.ZERO))*2.

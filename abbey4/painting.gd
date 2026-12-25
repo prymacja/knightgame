@@ -1738,6 +1738,15 @@ func _draw_knight(p: Vector2) -> void:
 		_iron_knight(p)
 		_bind_lamps(p)
 		_draw_horse(ground,state,true)
+		# Only the already-visible shield pixels go over the horse neck.
+		# Match the rider's pigment/status tint and material tag exactly.
+		if not mask_only and knight.mounted_shield_box.has_area():
+			var shield_tint:=Color(1.05,1.06,1.09) if game.injury<.7 else Color(1.65,.53,.42)
+			if game.hp>0. and Burn.active(game):shield_tint.b+=Burn.OVERLAY_MARKER
+			if game.hp>0. and Poison.active(game):shield_tint.b+=Poison.OVERLAY_MARKER
+			var shield_rect:=knight.mounted_shield_rect(p)
+			draw_texture_rect(knight.mounted_shield_art,shield_rect,false,shield_tint)
+			RenderingServer.canvas_item_add_texture_rect(surface_canvas,shield_rect,knight.mounted_shield_spec.get_rid(),false,Color(1.,1.,.4))
 		return
 	if _camp_avatar_active():
 		_iron_knight(game.player)
