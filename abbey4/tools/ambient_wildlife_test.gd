@@ -215,12 +215,20 @@ func run()->void:
 	# Godot's texture importer can expand hidden RGB beyond alpha; compare
 	# every visible pigment and the entire alpha footprint instead.
 	var exact:=true
+	var bone_texels:=0
+	var pale_texels:=0
+	var bone_luminance:=0.
 	for y in bone.get_height():
 		for x in bone.get_width():
 			var expected:=bone.get_pixel(x,y)
 			var actual:=raster.get_pixel(x,y)
 			exact=exact and expected.a==actual.a and (expected.a==0. or expected==actual)
-	check(exact and bone.get_width()==36 and bone.get_height()==26,"Standalone bone-pile pigment preserved at exact native pitch")
+			if expected.a>0.:
+				var luminance:=expected.r*.299+expected.g*.587+expected.b*.114
+				bone_texels+=1
+				bone_luminance+=luminance
+				if luminance>160./255.:pale_texels+=1
+	check(exact and bone.get_width()==36 and bone.get_height()==26 and bone_texels>300 and bone_luminance/float(bone_texels)<.48 and pale_texels<bone_texels*.04,"Weathered bone-pile pigment, restrained pale highlights and exact native alpha pitch")
 	var components:Array[int]=[]
 	var pending:=blood_cells.duplicate()
 	while not pending.is_empty():

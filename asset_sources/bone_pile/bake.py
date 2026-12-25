@@ -1,12 +1,19 @@
-"""One fixed native ground-plane heap: authored skeletal silhouettes, no resizing.
-Run from the repository root with Pillow. Each character is one native texel.
-The bone ramp is shared with the modular skeleton warrior.
+"""Paint a native, weathered pile of skeletal debris (no scaled sprites).
+Every letter is an individual native texel. The fractured shapes are laid
+back to front, with earthy crevices, uneven mineral stains and sparse
+upper-left bone highlights.
 """
 from pathlib import Path
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[2]
-RAMP = ['#514735','#76664d','#988666','#b3a17b','#c9b68c']
+# Weather-stained bone: silt/umber, desaturated ochre, grey-brown, and
+# a very restrained pale ochre. No clean ivory or bright cream.
+PALETTE = {
+    'a':'#484235', 'b':'#5e5543', 'c':'#716449', 'd':'#8c7c60',
+    'e':'#a39573', 'f':'#b8aa89', 'g':'#6d6e52', 'h':'#83816a',
+    'i':'#927e60', 'j':'#594b3d',
+}
 im = Image.new('RGBA',(36,26))
 d = ImageDraw.Draw(im)
 
@@ -14,109 +21,149 @@ def stamp(x,y,rows):
     for j,row in enumerate(rows):
         for i,c in enumerate(row):
             if c != '.':
-                d.point((x+i,y+j),fill=RAMP[int(c)])
+                assert 0 <= x+i < 36 and 0 <= y+j < 26
+                d.point((x+i,y+j),fill=PALETTE[c])
 
-# Far-side scattered phalanges, splintered long bones and exposed joints.
+# A shadowed mat of overlapping shattered cortical fragments, with
+# ground showing through the edge and between the separate pieces.
+# There is no uniform circular shadow or outline around this footprint.
+stamp(6,7,[
+    '....bc..cb..b.........',
+    '..bbcc..cdbcb.........',
+    '.ccbba.bbdcc.bbcb.....',
+    '..bcdb.cbcbbb.dcb...',
+    '...bccdccdc.b.bdcb...',
+    '..bbc.cdcbc.b.cb....',
+    '....bdccab.dcb.bc....',
+    '...ccbbbbb.ddccb.c...',
+    '..bc.bb.dcb..bcdb....',
+    '...bdbcb.abbcb.cb....',
+    '.....bbcbcdcbcbb.....',
+    '.......bbcbbcb.......',
+])
+# Crushed jaw and a partly buried cranium at the back, rather than a
+# repeated front-facing, symmetrical skull icon. Broken socket and rim.
+stamp(7,3,[
+    '..dec...',
+    '.ehddc..',
+    'fedcbb..',
+    'dhbabdc.',
+    '.dcaacb.',
+    '..cebc..',
+    '...db...',
+])
+stamp(13,5,[
+    '...dgdc',
+    '..edbcb',
+    '.db.b..',
+    'cb.cd..',
+    '.cdb...',
+])
+# Overlapping bent rib fragments, deliberately incomplete and shifted
+# out of alignment; dark earth separates the splintered ends.
+stamp(17,4,[
+    '..cde..',
+    '.edcb..',
+    'ec.....',
+    'd......',
+    'cb.....',
+])
+stamp(20,5,[
+    '.ddc...',
+    'edc....',
+    'd.b....',
+    '.cdb...',
+    '...bc..',
+])
+stamp(22,8,[
+    '..ed...',
+    '.fdc...',
+    'eb.....',
+    'd..c...',
+    '.dbcd..',
+    '..bdb..',
+])
+# Slanted crushed long bones. A few have exposed bright chipped
+# cross-sections, others are stained almost the color of the earth.
 stamp(3,10,[
-    '43.....',
-    '342....',
-    '.132...',
-    '..232..',
-    '...232.',
-    '....343',
-    '.....21',
+    'ed........',
+    'ced.......',
+    '.dede.....',
+    '...eddc...',
+    '....bdec..',
+    '......db..',
 ])
-stamp(23,3,[
-    '...343',
-    '..3421',
-    '.332..',
-    '342...',
-    '21....',
+stamp(12,9,[
+    '.....cde',
+    '...dehcb',
+    '..edcb..',
+    'edbc....',
+    'cb......',
 ])
-stamp(25,17,[
-    '.....43',
-    '....342',
-    '...332.',
-    '..332..',
-    '.342...',
-    '343....',
-    '21.....',
+stamp(15,10,[
+    'fdb........',
+    '.edc.......',
+    '..ced......',
+    '....eddb...',
+    '.....cedc..',
+    '.......ddb.',
 ])
-stamp(4,17,[
-    '342.....',
-    '23432...',
-    '..23332.',
-    '.....343',
-    '......21',
+stamp(24,12,[
+    '......dc.',
+    '.....ehcb',
+    '...edcb..',
+    '..dcg....',
+    '.edb.....',
+    'cb.......',
 ])
-# Two distinct broken ribcages. Viewed down at the chest, ribs curve
-# around dark recesses and narrow toward the vertebral/abdominal end.
-stamp(9,3,[
-    '...3443.....',
-    '..432223....',
-    '.430..123...',
-    '4323.32123..',
-    '32.0..0.23..',
-    '433343.323..',
-    '.32.0..0.23.',
-    '.4333433323.',
-    '..32.0..23..',
-    '..4333332...',
-    '...32221....',
-    '....21......',
+stamp(7,14,[
+    '....ed...',
+    '..fddcb..',
+    '.edb.....',
+    'cbc......',
+    '.........',
 ])
-# Second cage lies crosswise, with a different rhythm of exposed ribs.
-stamp(17,12,[
-    '...33443....',
-    '.34322123...',
-    '432...0.23..',
-    '43.3433..23.',
-    '32.0..123.23',
-    '43.3433.23.2',
-    '32.0..123.23',
-    '.43.333.232.',
-    '..34322232..',
-    '....3221....',
+# Shattered rib ends and vertebrae across the middle instead of
+# whole ribcages. More heavily stained bones sit behind light chips.
+stamp(13,14,[
+    '.ed..c..',
+    'dcbcdb..',
+    '.c.edc..',
+    '..b..c..',
+    '....cb..',
 ])
-# Pelvis and sacrum, left of the second cage.
-stamp(9,15,[
-    '344..443',
-    '43.33.32',
-    '32022021',
-    '.332223.',
-    '..3212..',
+stamp(21,15,[
+    'dc.....',
+    '.eb....',
+    '..dd...',
+    '...cbd.',
+    '.....cb',
 ])
-# Three adult skulls, approximately the modular warrior's head width.
-# Crania catch upper-left highlights; sockets and nasal opening stay dark.
-stamp(2,5,[
-    '..443..',
-    '.44432.',
-    '4433321',
-    '4303231',
-    '4320231',
-    '.33221.',
-    '..321..',
+# A sideways fragment of cranium/cheek at the near edge: one shadowed
+# recess and a ragged, broken edge, with no cartoon smile or full jaw.
+stamp(12,19,[
+    '..edc...',
+    '.fehdb..',
+    'edbajdc.',
+    'dcabec..',
+    '.edcb...',
+    '..b.d...',
 ])
-stamp(24,7,[
-    '..443..',
-    '.44432.',
-    '4433321',
-    '4303031',
-    '4320211',
-    '.33232.',
-    '..312..',
+stamp(18,19,[
+    '..ed.....',
+    '.eedbb...',
+    'dc.cdc...',
+    '...bcdd..',
+    '......cb.',
 ])
-stamp(14,19,[
-    '..443..',
-    '.44432.',
-    '4433321',
-    '4303021',
-    '4320211',
-    '.33232.',
-    '..312..',
-])
-# Small detached vertebrae/joints are intentional, not random noise.
-stamp(31,13,['43','32'])
-stamp(1,15,['32','21'])
-stamp(21,2,['43','32'])
+# Loose splinters are deliberately a few uneven lengths rather than
+# isolated decorative noise. Keep most debris clustered around the heap.
+stamp(2,7,['..dc','ddcb','cb..'])
+stamp(27,4,['ed.','cdc','.b.'])
+stamp(29,8,['...d','..dc','.dc.','cb..'])
+stamp(3,19,['ed...','.cdd.','...cb'])
+stamp(28,19,['...ed','..edb','.dc..','cb...'])
+stamp(24,23,['ddc','.cb'])
+stamp(34,12,['dc','b.'])
+stamp(9,24,['ed','cb'])
 im.save(ROOT/'abbey4/art/dungeon_props/bone_pile.png')
