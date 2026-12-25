@@ -116,7 +116,7 @@ func run()->void:
 	check(straps,"Front and diagonal upper chest is exposed, with no more than two one-pixel apron straps before the low bib")
 	check(narrowed,"Five-pixel apron fall leaves visible underlying dress margins on both sides in front and diagonal views")
 	check(rear_tie,"Rear apron is only thin shoulder straps and attached waist bow, never a front panel")
-	check(count==96 and all_pose_native,"All four base garments across idle/walk/pray and eight directions retain matching material/alpha")
+	check(count==Female.GARMENTS.size()*24 and all_pose_native,"All base garments across idle/walk/pray and eight directions retain matching material/alpha")
 	var studio:=Studio.new()
 	root.add_child(studio)
 	await process_frame

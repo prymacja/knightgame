@@ -82,7 +82,7 @@ func run()->void:
 	male.popup.hide()
 	studio._set_body_type("female")
 	var female=studio.layer_selectors["female_body"]
-	check(female.values_for("garment")==["medieval_dress","nun_habit"],"One nun habit visible")
+	check(female.values_for("garment")==["medieval_dress","fine_dress","nun_habit"],"One nun habit visible")
 	female.select_layer("garment","nun_habit")
 	for dye in Gear.HABIT_COLORS:
 		female.select_layer("habit_color",dye)

@@ -1,6 +1,11 @@
 {
   "graphical": [
     {
+      "script": "fine_clothing_test.gd", "gpu_only": false,
+      "reason": "Gold-trimmed native garments across rig poses, actual Equipment, Studio, Test and dungeon.",
+      "args": [], "expected": ["Fine clothing", "0 failures"], "timeout_seconds": 300
+    },
+    {
       "script": "beekeeper_test.gd", "gpu_only": false,
       "reason": "Directional wicker basket, cowl compatibility, actual right-click and bee-contact immunity.",
       "args": [], "expected": ["Beekeeper audit:", "0 failures"], "timeout_seconds": 300

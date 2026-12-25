@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T03:47:00+01:00 — Fine tunic and Fine dress
+
+- `abbey4/fine_cloth_art.gd`, `wardrobe.gd`, `female_studio_rig.gd`: add gold-woven neckline, cuff, hem and belt on ordinary silhouettes with matching material coverage, preserved dye and pose-dependent edges.
+- `equipment_data.gd`, `item_icons.gd`, `garment_art.gd`, `sprite_studio.gd`: Fine tunic as normal non-protective garment with native dye-aware EQ icon, shop/spawner/reserve/save support; Fine dress in female Studio and Test.
+- `tools/fine_clothing_test.gd` plus existing clothing/habit tests: all directions and supported garment poses, same native silhouette, ordinary garment comparison, actual EQ/dungeon/Studio/Test routes; document in clothing and equipment guides.
+
 ## 2026-12-25T03:49:45+01:00 — Integrated Elder beard and headwear
 
 Ensure open headwear and cowls draw beneath the visible beard while closed masks/helms hide it in every direction; rear views remain unchanged. Preserve both added controls and register both test suites.

@@ -557,7 +557,7 @@ func _ready() -> void:
 	right.add_child(female_clothes)
 	label(female_clothes,"III    /    Clothing",20,GOLD)
 	var fbody=_layer_selector(female_clothes,"female_body","Body",female_model)
-	fbody.add_group("garment",["medieval_dress","nun_habit"],["Medieval dress","Nun habit"],"",false)
+	fbody.add_group("garment",["medieval_dress","fine_dress","nun_habit"],["Medieval dress","Fine dress","Nun habit"],"",false)
 	fbody.aliases["garment"]=["nun_habit_black","nun_habit_brown","nun_habit_white"]
 	fbody.add_palette("habit_color",Gear.HABIT_COLORS,["Black","Brown","White"],Gear.HABIT_DYES,"nun_habit")
 	fbody.add_dye(self,"Dress dye","cloth",FemaleRig.DRESS_SWATCHES)

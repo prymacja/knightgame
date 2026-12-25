@@ -2,7 +2,7 @@ extends RefCounted
 
 signal changed
 
-const GARMENTS := ["cassock","habit","bishop_vestments","tattered_robes"]
+const GARMENTS := ["fine_tunic","cassock","habit","bishop_vestments","tattered_robes"]
 const HABIT_COLORS := ["black","brown","white"]
 const HABIT_DYES := ["45423d","69503a","a49980"]
 # Saved test-era variants remain equippable and owned; new robe stock is hoodless.
@@ -16,6 +16,7 @@ const BODY_LAYERS := ["under","padding","mail_layer","chest","outer","cape"]
 const DEFAULT_HOOD_COLOR:=Color("625040")
 const DEFAULT_CAPE_COLOR:=Color("7a3731")
 const ITEMS := {
+	"fine_tunic": {"label":"Fine tunic","slot":"under","price":7,"description":"Dyed tunic with woven golden trim and belt."},
 	"tunic": {"label": "Belted tunic", "slot": "under", "price": 3, "description": "Long sleeves, leather boots and belt."},
 	"cassock": {"label":"Priestly cassock","slot":"under","price":4,"description":"Black cassock with a cross pendant."},
 	"habit": {"label":"Monk's habit","slot":"under","price":3,"description":"Wool habit with knotted cord."},

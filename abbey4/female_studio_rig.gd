@@ -5,11 +5,12 @@ extends "res://iron_rig.gd"
 const MOTIONS := {"Idle":4,"Walk":8,"Pray":1,"Sit":1}
 const LongHair = preload("res://long_hair_art.gd")
 const GarmentArt = preload("res://garment_art.gd")
+const FineArt=preload("res://fine_cloth_art.gd")
 const NaturalCloth = preload("res://natural_cloth.gd")
 const DRESS_SWATCHES := NaturalCloth.SWATCHES
 # Outfit registry is distinct from the female skeleton/skin/hair body type.
 # Future garments can supply their own bodice, hem and sleeve painter.
-const GARMENTS := {"medieval_dress":"Medieval dress","nun_habit_brown":"Nun habit: brown","nun_habit_white":"Nun habit: white","nun_habit_black":"Nun habit: black"}
+const GARMENTS := {"medieval_dress":"Medieval dress","fine_dress":"Fine dress","nun_habit_brown":"Nun habit: brown","nun_habit_white":"Nun habit: white","nun_habit_black":"Nun habit: black"}
 const VEIL_SWATCHES := NaturalCloth.SWATCHES
 const HeadwearArt = preload("res://female_headwear_art.gd")
 const BeekeeperArt = preload("res://beekeeper_art.gd")
@@ -157,6 +158,9 @@ func is_nun()->bool:
 	return str(look.get("garment","")).begins_with("nun_habit")
 
 
+func is_fine()->bool:
+	return look.garment==FineArt.DRESS
+
 func cloth_at(level:int)->Color:
 	if is_nun():
 		return GarmentArt.shade(GarmentArt.resolved_habit(str(look.garment).trim_prefix("nun_"),look.get("habit_color","brown")),level)
@@ -288,6 +292,11 @@ func bodice(torso:Vector2,fore:Vector2)->void:
 					dot(torso+Vector2(x,y),flesh[light],SKIN_MAT)
 				elif not rear and y==(0 if profile else 1) and absi(x-neckline_mid)<=(1 if profile else 2):
 					dot(torso+Vector2(x,y),cloth_at(2+int(x<neckline_mid)-int(x>neckline_mid)))
+				if is_fine():
+					var end_row:=(-1 if rear else 0 if profile else 1)
+					var opening:=1 if rear or profile or y<=-2 else 2
+					var rim:=((y==end_row and absi(x-neckline_mid)<=opening) or (y<end_row and absi(x-neckline_mid)==opening+1))
+					if rim:FineArt.dot(pixels,relief,ANCHOR,torso+Vector2(x,y),2+int(x<neckline_mid)-int(x>neckline_mid))
 	# At true side-on angles the fabric lies over the actual shoulder,
 	# not low behind the throat. Two native shoulder cells raise the rear
 	# collar by one texel while preserving the forward exposed neck.
@@ -304,9 +313,11 @@ func bodice(torso:Vector2,fore:Vector2)->void:
 		var buckle_x:=torso.x+roundf(shift*2.2)
 		for x in range(-2,3):
 			dot(Vector2(torso.x+x,belt_y),BELT[1 if x<=0 else 0],LEATHER_MAT)
+		if is_fine():
+			for x in range(-2,3):FineArt.dot(pixels,relief,ANCHOR,Vector2(torso.x+x,belt_y),2-int(x>0))
 		if not rear:
-			dot(Vector2(buckle_x,belt_y),BELT[2],BUCKLE_MAT)
-			dot(Vector2(buckle_x,belt_y+1),BELT[0],LEATHER_MAT)
+			dot(Vector2(buckle_x,belt_y),FineArt.gold(3) if is_fine() else BELT[2],BUCKLE_MAT)
+			dot(Vector2(buckle_x,belt_y+1),FineArt.gold(0) if is_fine() else BELT[0],LEATHER_MAT)
 
 func skirt_fold(x:int,y:int,width:float,phase:float,fore:Vector2)->Color:
 	# Broad draped pleats taper toward the waist. Texture noise tracks the
@@ -327,6 +338,7 @@ func standing_skirt(torso:Vector2,fore:Vector2,gait:float)->void:
 	# native shoes are painted first and at most their tips show.
 	var base_y:=-1.2+fore.y*.4
 	var h:=maxi(10,roundi(base_y-waist.y))
+	var edge:Dictionary={}
 	for y in range(1,h+1):
 		var t:=float(y)/h
 		var width:=lerpf(2.4,6.6 if absf(fore.x)<.95 else 5.2,smoothstep(0.,1.,t))
@@ -339,6 +351,13 @@ func standing_skirt(torso:Vector2,fore:Vector2,gait:float)->void:
 			var p:=Vector2(cx+x,waist.y+y)
 			dot(p,skirt_fold(x,y,width,gait,fore))
 			if y==h-1 and posmod(x,5)==1: dot(p,cloth_at(1))
+			if is_fine() and y>=h-2:edge[roundi(p.x)]=p
+	# Trace the actual outer hem after rasterizing gait notches; the
+	# ribbon follows the stair-stepped cloth rather than a detached line.
+	if is_fine():
+		for px:int in edge:
+			var delta:=px-roundi(waist.x)
+			FineArt.dot(pixels,relief,ANCHOR,edge[px],2+int(delta<0)-int(delta>2)-int(posmod(delta,5)==1))
 
 func kneeling_skirt(torso:Vector2,fore:Vector2,right:Vector2)->void:
 	var waist:=torso+Vector2(0,6)
@@ -372,6 +391,14 @@ func kneeling_skirt(torso:Vector2,fore:Vector2,right:Vector2)->void:
 		for i in 3:
 			var v:=p.lerp(k,float(i)/3.)
 			if Geometry2D.is_point_in_polygon(v,polygon): dot(v,cloth_at(3 if s==j.near else 1))
+	if is_fine():
+		# Trace the visible ground-facing edge of the draped skirt after
+		# the pleats. No floating edging beyond the existing convex hull.
+		for y in range(roundi(waist.y)+1,5):
+			for x in range(-14,15):
+				var p:=Vector2(x,y)
+				if Geometry2D.is_point_in_polygon(p,polygon) and (y==4 or not Geometry2D.is_point_in_polygon(p+Vector2.DOWN,polygon)):
+					FineArt.dot(pixels,relief,ANCHOR,p,2+int(x<roundi(waist.x))-int(x>roundi(waist.x)+2))
 
 func dress_arm(side:int,torso:Vector2,fore:Vector2,right:Vector2,resting:bool,far:bool)->void:
 	var shoulder:Vector2
@@ -422,6 +449,7 @@ func dress_arm(side:int,torso:Vector2,fore:Vector2,right:Vector2,resting:bool,fa
 	else:
 		segment(shoulder,elbow,1.55,LINEN,far,CLOTH_MAT)
 		segment(elbow,wrist,1.36,LINEN,far,CLOTH_MAT)
+		if is_fine():FineArt.cuff(pixels,relief,ANCHOR,elbow,wrist,far)
 	if not resting:
 		segment(wrist,wrist+Vector2(0.,1.),.88,skin_ramp(),far,SKIN_MAT)
 

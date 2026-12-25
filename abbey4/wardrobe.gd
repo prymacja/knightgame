@@ -2,6 +2,7 @@ extends "res://iron_rig.gd"
 
 const Heraldry = preload("res://heraldry.gd")
 const GarmentArt = preload("res://garment_art.gd")
+const FineArt=preload("res://fine_cloth_art.gd")
 const CynocephalusArt=preload("res://cynocephalus_art.gd")
 const JewelryArt=preload("res://jewelry_art.gd")
 const NaturalCloth = preload("res://natural_cloth.gd")
@@ -350,7 +351,7 @@ class Parts:
 # appearance/pose context for them; only audited anatomy-only parts can share
 # across unrelated outfits. Exact Color values avoid integer HTML tint aliasing.
 func _shared_identity(name:String,color:Color,cloth:bool)->Array:
-	var common:=name in ["coif","bucket","face","beard","cap","nasal","mitre","body","neck","legs","greaves","boots","tunic","hem","belt","plate","rest body","rest neck","rest tunic","rest plate","rest belt"] or name.begins_with("hair") or name.begins_with("garment body ") or name.begins_with("garment hem ") or name.begins_with("rest garment ")
+	var common:=name in ["coif","bucket","face","beard","cap","nasal","mitre","body","neck","legs","greaves","boots","tunic","hem","belt","plate","rest body","rest neck","rest tunic","rest plate","rest belt","tunic fine","hem fine","belt fine","rest tunic fine","rest belt fine"] or name.begins_with("hair") or name.begins_with("garment body ") or name.begins_with("garment hem ") or name.begins_with("rest garment ")
 	return [name,color,cloth,part_common_context if common else part_context,look.skin if name in ["body","legs"] else -1]
 
 static func _prune_part_pages(protected:Array)->void:
@@ -469,7 +470,7 @@ func equip(body: Dictionary,accessories: Array = []) -> void:
 		cuirass=""
 	look.chest=cuirass
 	var garment:=str(body.get("under",""))
-	look.garment=garment if GarmentArt.special(garment) else ""
+	look.garment=garment if GarmentArt.special(garment) or garment==FineArt.TUNIC else ""
 	look.tunic=garment=="tunic" or not look.garment.is_empty()
 	look.surcoat=body.get("outer","") in ["surcoat","plain_surcoat"]
 	look.plain_surcoat=body.get("outer","")=="plain_surcoat"
@@ -1211,6 +1212,7 @@ func surcoat_dye() -> Color:
 	return plain_dye if look.get("plain_surcoat",false) or look.crest=="" or Heraldry.resolve(look.crest)!=look.crest else Heraldry.design(look.crest).dye
 
 func coat(kind: String) -> void:
+	var fine:=garment_id()==FineArt.TUNIC and kind in ["tunic","hem"]
 	var mail := kind=="mail"
 	var quilt := kind=="gambeson"
 	var badge: Image
@@ -1273,6 +1275,18 @@ func coat(kind: String) -> void:
 				cloth_dye=divided_dye(split,x,w,y,height)
 				dye=cloth_dye
 			pixel(p,code)
+			if fine:
+				# Collar follows the foreshortened neck; the hem uses the
+				# exact lower coat row in standing, seated and mounted poses.
+				var cx:=roundi(j.fore.x*1.35)
+				var collar:bool=(y==0 and abs(x-cx)<=2)
+				if j.fore.y>=-.3:
+					# A shallow V trim continues below the head plate so
+					# the collar remains legible even in the frontal view.
+					collar=collar or (y in [1,2,3] and abs(x-cx)==2) or (y==4 and abs(x-cx)==1) or (y==5 and x==cx)
+				if collar or y==height-1:
+					var light_x:=x*(-1 if mirror else 1)
+					FineArt.dot(sheet,surface,origin,p,2+int(light_x<0)-int(light_x>=2)-int(y==height-1 and posmod(x,4)==1))
 			if badge!=null and y>=first_row and y<9:
 				# Project the visible breast or back panel around the torso.
 				# The rear panel turns the other way across a diagonal.
@@ -1311,6 +1325,12 @@ func belt() -> void:
 	stroke(p-Vector2(w,0),p+Vector2(w,0),"r")
 	if j.fore.y>-.4:
 		pixel(p+Vector2(roundf(j.fore.x*w),0),"o")
+	if garment_id()==FineArt.TUNIC and visible_chest()=="" and not look.surcoat:
+		for x in range(-w,w+1):
+			for y in range(-1,2):
+				FineArt.dot(sheet,surface,origin,p+Vector2(x,y),2-int(y>0)-int(x*(-1 if mirror else 1)>1))
+		if j.fore.y>-.4:
+			FineArt.dot(sheet,surface,origin,p+Vector2(roundf(j.fore.x*w),0),3,true)
 
 func draw_coif(n:Vector2,flip:int,rear:bool,profile:bool)->void:
 	part("coif",func():
@@ -1468,12 +1488,14 @@ func garment_limb(a:Vector2,b:Vector2,far:bool,plate:bool,lower:bool)->void:
 	else:
 		if j.clip=="AtEase":ease_limb(a,b,far)
 		else:limb(a,b,far)
+		if lower and not plate and visible_chest() not in ["gambeson","mail"] and garment_id()==FineArt.TUNIC:
+			FineArt.cuff(sheet,surface,origin,a,b,far,mirror,2.2)
 
 func garment_hem()->void:
 	if GarmentArt.special(garment_id()):
 		part("garment hem "+garment_id(),func():GarmentArt.body(sheet,surface,origin,j,garment_id(),true))
 	else:
-		part("hem",func():coat("hem"),look.cloth,true)
+		part("hem"+(" fine" if garment_id()==FineArt.TUNIC else ""),func():coat("hem"),look.cloth,true)
 
 const REST_FLAME:=Vector2(1,-12)
 
@@ -3133,7 +3155,7 @@ func rest_dress(joints:Dictionary)->void:
 	if look.tunic:
 		if GarmentArt.special(garment_id()):
 			part("rest garment "+garment_id()+str(garment_id()=="cassock" and neckwear_visible()),func():GarmentArt.body(sheet,surface,origin,j,garment_id(),false,not neckwear_visible()))
-		else: part("rest tunic",func():coat("tunic"),look.cloth,true)
+		else: part("rest tunic"+(" fine" if garment_id()==FineArt.TUNIC else ""),func():coat("tunic"),look.cloth,true)
 	if has_padding(): part("rest quilt"+str(has_mail()),func():coat("gambeson"),look.padding,true)
 	if has_mail(): part("rest mail"+str(plate),func():coat("mail"))
 	if plate:
@@ -3146,7 +3168,7 @@ func rest_dress(joints:Dictionary)->void:
 			if front_l:rest_arm(-1,true,plate,steel,skin,true)
 		part("rest surcoat"+str(look.get("plain_surcoat",false))+look.crest,func():coat("surcoat"),surcoat_dye(),true)
 	if not bare and (not plate or look.surcoat) and (not GarmentArt.special(garment_id()) or look.surcoat or visible_chest()!=""):
-		part("rest belt",belt)
+		part("rest belt"+(" fine" if garment_id()==FineArt.TUNIC and visible_chest()=="" and not look.surcoat else ""),belt)
 	draw_worn_neckwear()
 	draw_cape(true)
 	if has_hood_cape(): part("rest cowl"+look.hood+look.hood_color.to_html()+str(plate),func():GarmentArt.hood_cape(sheet,surface,origin,j,look.hood_color,look.hood=="hood_down",plate))
@@ -3289,7 +3311,7 @@ func dress(joints: Dictionary) -> void:
 	if look.tunic:
 		if GarmentArt.special(garment_id()):
 			part("garment body "+garment_id()+str(garment_id()=="cassock" and neckwear_visible()),func():GarmentArt.body(sheet,surface,origin,j,garment_id(),false,not neckwear_visible()))
-		else: part("tunic"+("#ride"+str(mounted_heading) if mounted_heading>=0 else ""),func():coat("tunic"),look.cloth,true)
+		else: part("tunic"+(" fine" if garment_id()==FineArt.TUNIC else "")+("#ride"+str(mounted_heading) if mounted_heading>=0 else ""),func():coat("tunic"),look.cloth,true)
 	if has_padding():
 		part("quilt stack "+str(has_mail())+("#ride"+str(mounted_heading) if mounted_heading>=0 else ""),func():coat("gambeson"),look.padding,true)
 	if has_mail():
@@ -3306,7 +3328,7 @@ func dress(joints: Dictionary) -> void:
 			if front_r: arm(1,true,plate,true)
 			if front_l: arm(-1,true,plate,true)
 		part("surcoat"+("plain" if look.get("plain_surcoat",false) else look.crest)+str(mirror)+("#ride"+str(mounted_heading) if mounted_heading>=0 else ""),func():coat("surcoat"),surcoat_dye(),true)
-	if not bare and (not plate or look.surcoat) and (not GarmentArt.special(garment_id()) or look.surcoat or visible_chest()!=""): part("belt",belt)
+	if not bare and (not plate or look.surcoat) and (not GarmentArt.special(garment_id()) or look.surcoat or visible_chest()!=""): part("belt"+(" fine" if garment_id()==FineArt.TUNIC and visible_chest()=="" and not look.surcoat else ""),belt)
 	if mounted_heading>=0:
 		var outer_key:=str(mounted_heading)+str(mount_stirrups)
 		if plate:part("ride outer greaves"+outer_key,func():ride_legs(true),steel)

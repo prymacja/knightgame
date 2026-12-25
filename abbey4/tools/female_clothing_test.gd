@@ -53,7 +53,7 @@ func run()->void:
 	r.look.hairstyle="waist_braided"
 	r.look.hair_color=Color("db7034")
 	var four: Array=Female.GARMENTS.keys()
-	var art:=Image.create_empty(8*36,8*44,false,Image.FORMAT_RGBA8)
+	var art:=Image.create_empty(8*36,four.size()*2*44,false,Image.FORMAT_RGBA8)
 	art.fill(Color("21231f"))
 	var variants:=Image.create_empty(8*36,6*44,false,Image.FORMAT_RGBA8)
 	variants.fill(Color("21231f"))
@@ -81,7 +81,7 @@ func run()->void:
 					var rear_waist:=roundi(float(r.j.torso.y))+Female.ANCHOR.y+7
 					for p:Vector2i in apron_pixels:
 						aprons=aprons and p.y<=rear_waist+2 # straps and tied bow only, no skirt panel
-				if i>0 and front and clip=="Walk": crosses=crosses and mask(r,Female.PENDANT_MAT).size()>=4
+				if str(four[i]).begins_with("nun_") and front and clip=="Walk": crosses=crosses and mask(r,Female.PENDANT_MAT).size()>=4
 				valid=valid and valid_native(r)
 				var src:=Rect2i(Female.ANCHOR-Vector2i(18,38),Vector2i(36,44))
 				var dst:=Vector2i(heading*36,(i*2+int(clip=="Pray"))*44)
@@ -106,13 +106,13 @@ func run()->void:
 				var outer:=mask(r,Female.VEIL_MAT)
 				linings=linings and liner.size()>=2 and outer.size()>=8 and mask(r,Hair.MATERIAL).is_empty()
 				covered_dye=covered_dye and black!=hood_only
-				if i>0 and front and clip=="Walk": crosses=crosses and mask(r,Female.PENDANT_MAT).size()>=4
+				if str(four[i]).begins_with("nun_") and front and clip=="Walk": crosses=crosses and mask(r,Female.PENDANT_MAT).size()>=4
 				r.look.veil_color=Color(Female.VEIL_SWATCHES[0])
 				r.render(clip,0,heading)
 				covered_dye=covered_dye and black!=hash(r.pixels.get_data()) and liner==mask(r,Female.VEIL_LINING_MAT)
 				valid=valid and valid_native(r)
 				count+=1
-	check(count==64 and valid,"All outfits, apron, cowl and veil combinations preserve binary native material coverage in eight headings and both motions")
+	check(count==four.size()*16 and valid,"All outfits, apron, cowl and veil combinations preserve binary native material coverage in eight headings and both motions")
 	check(aprons,"White apron has front bib and panel, with only thin straps and tied waist visible from rear")
 	check(hidden_hair,"Raised cowl completely suppresses shoulder and waist braided hair in every heading and motion")
 	check(linings and covered_dye,"Veil covers raised cowl and retains identical white underside while outer fabric dyes change")

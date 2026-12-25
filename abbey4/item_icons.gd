@@ -64,6 +64,9 @@ func configure(style: Dictionary) -> void:
 
 func icon(item: String,lantern_lit:=true) -> Texture2D:
 	if item.is_empty(): return null
+	if item=="fine_tunic":
+		if not dynamic_icons.has(item):dynamic_icons[item]=ImageTexture.create_from_image(preload("res://fine_cloth_art.gd").icon_image(cloth))
+		return dynamic_icons[item]
 	if item=="beekeeper_hat":
 		if not icons.has(item):icons[item]=ImageTexture.create_from_image(preload("res://beekeeper_art.gd").icon_image())
 		return icons[item]

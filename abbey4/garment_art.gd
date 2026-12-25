@@ -260,6 +260,7 @@ static func source_level(c:Color)->int:
 	return best
 
 static func icon_image(id:String)->Image:
+	if id=="fine_tunic":return preload("res://fine_cloth_art.gd").icon_image(Color("68735b"))
 	if id=="mitre": return mitre_icon()
 	var native:=TUNIC_ATLAS.get_image().get_region(TUNIC_CELL)
 	var art:=Image.create_empty(32,32,false,Image.FORMAT_RGBA8)
