@@ -392,6 +392,7 @@ func _knight(dt:float,movement:Vector2,holding:bool)->void:
 			requested=false
 	if requested and charge_weapon.is_empty() and attack_queue<=0. and swing<=0. and not attack_pose_hold and attack_linger_frames_left<=0 and broken<=0. and dodge<=0. and not jump_grounded_busy() and not throwables.active() and bash_remaining<=0.:
 		charge_weapon=inventory.weapon_item()
+		_sfx("strain",-16.)
 		charge_wind_total=CHARGE_WINDUP/maxf(.01,effort_rate())
 		charge_wind=charge_wind_total
 		charge_hits.clear()

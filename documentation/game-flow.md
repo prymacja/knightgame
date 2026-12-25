@@ -170,3 +170,7 @@ Random intervals separate soft drips, rustles and birds from rare cavern groans.
 ### Complete wildlife voices and add mount cues
 
 Boars, hares, toads, swarming bees, the basilisk and horses use individual field recordings. The basilisk layers a lowered hawk cry with wings. Checked day and night mix targets through town, world, village and dungeon entry on an isolated run.
+
+### Synchronize exertion, illness and equipment sounds with player and party actions
+
+Weapon release varies breath and garment sounds, with a deeper set for heavy weapons. Jump, guard, parry, throw, bash, mounted charge, bandits, followers and disease have cues. Travel advances fabric and saddle sounds by resolved distance. Verified three sword releases followed by mace, spear and torch through the arena combat code. Physical weapon, breakage and footfall recordings remain pending.

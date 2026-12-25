@@ -1538,6 +1538,7 @@ func jump_brace_phase()->float:
 	return 0.
 
 func _launch_jump()->void:
+	_sfx("effort",-16.)
 	jump_duration=JUMP_TIME/settings.jump_speed
 	dodge=jump_duration
 	dodge_queue=0.
@@ -1574,6 +1575,7 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 	if not _mace_recoiling(): mace_hit_cooldown=maxf(0.,mace_hit_cooldown-dt)
 	jump_landing=0. if god_mode() else maxf(0.,jump_landing-dt)
 	if dodge>0. and dodge<=dt:
+		_sfx("leather",-18.,.78)
 		velocity=Vector2.ZERO
 		jump_landing_total=JUMP_LAND_BASE*(1./_active_effort(jump_effort_rate)-1.)
 		jump_landing=jump_landing_total
@@ -1601,7 +1603,9 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 		return
 	var ready := holding and not censer_swing.active() and not throwables.active() and swing <= 0 and not pose_locked and broken <= 0.
 	var weak_guard: bool = inventory.has_weak_guard()
+	var was_guarding:=guard
 	guard = ready and shield_lock <= 0. and ((inventory.can_guard() and barrier > 0.) or weak_guard)
+	if guard and not was_guarding:_sfx("leather",-20.)
 	# Empty hands can aim, but only a real guard can intercept a hit.
 	shieldless_aim = ready and not inventory.can_guard() and not weak_guard
 	guard_age = guard_age + dt if guard else 0.0
@@ -1676,6 +1680,9 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 				hold_direction=direction
 		attack_pose_hold=attack_linger_frames_left>0
 		if not recoil and previous > release_time and swing <= release_time:
+			var heavy:=_strike_weapon() in ["mace","battle_axe","halberd"]
+			_sfx("strain" if heavy else "effort",-16.,1.12 if cut==Cut.THRUST else 1.)
+			_sfx("linen",-19.,1.24 if cut==Cut.THRUST else 1.)
 			if cut!=Cut.THRUST and not (Cut.charged_weapon(_strike_weapon()) and swing_alt):
 				slash_index = (slash_index+1)%Cut.CLIPS.size()
 			if dodge<=0. and not player_mounted():
@@ -2045,6 +2052,7 @@ func shield_pose() -> bool:
 ## A bash is an authored shield silhouette moving over the floor, not a
 ## free-area attack. Snapshot the facing and exact shield once per move.
 func _begin_bash()->void:
+	_sfx("strain",-14.)
 	bash_shield=inventory.shield_item()
 	bash_direction=direction.normalized() if direction.length_squared()>.01 else Vector2.RIGHT
 	direction=bash_direction
@@ -2110,6 +2118,7 @@ func _bash_contacts()->void:
 		var hit:=_bash_contact(d)
 		if hit.is_empty(): continue
 		bash_hit_targets[d]=true
+		_sfx("buckle",-14.,.76)
 		var away:=player.direction_to(d.pos)
 		var knockback:=(bash_direction*.7+away*.3).normalized()
 		var speed:=bash_push_speed(bash_shield)*(.8 if d.elite else 1.)
@@ -2770,6 +2779,8 @@ func _receive(d: Devil, guard_hit:=Vector2.INF) -> void:
 		d.velocity = toward*(162 if perfect else 92)
 		impulse = -toward*(55. if perfect else 128.)
 		parry = 1 if perfect else 0.4
+		_sfx("leather" if wooden else "buckle",-13.,.84)
+		if perfect:_sfx("chime",-15.)
 		if weak or barrier <= 0 or not inventory.can_guard():
 			shield_lock = WOOD_SHIELD_LOCK if wooden else SHIELD_LOCK
 			guard_age = 0.
@@ -2814,6 +2825,7 @@ func _apply_hit_damage(raw_damage:float,toward:Vector2,d:Devil)->void:
 	# An ordinary landed hit interrupts the grounded bash; keep its knockback.
 	_cancel_bash()
 	hp = maxi(0,hp-_mounted_hp_damage(raw_damage * protection))
+	_sfx("gasp",-11.,.84)
 	painting.bleed(player,1.-hp/100.,true)
 	invulnerable = 0.62
 	injury = 1

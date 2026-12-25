@@ -171,6 +171,7 @@ func receive(d,a:Actor)->void:
 		if id!=armor: reduction+=float(Gear.ITEMS.get(id,{}).get("protection",0.))
 	a.record.hp=maxf(0.,float(a.record.hp)-maxf(1.,raw*maxf(.25,1.-reduction)))
 	a.invulnerable=.62
+	game._sfx("gasp",-16.-minf(24.,game.player.distance_to(a.pos)*.08))
 	a.hit_stun=.28
 	a.velocity=d.pos.direction_to(a.pos)*120.
 	a.attack_time=-1.
@@ -265,6 +266,8 @@ func _attack(a:Actor,dt:float)->void:
 	a.attack_time+=dt
 	var frame:=clampi(floori(a.attack_time/CONTACT_TIME*14.),0,13)
 	var prev_frame:=clampi(floori(before/CONTACT_TIME*14.),0,13)
+	if prev_frame<4 and frame>=4:
+		game._sfx("effort",-20.-minf(24.,game.player.distance_to(a.pos)*.08),.86)
 	var clip:="Jab" if a.weapon=="spear" else "Across"
 	# Process each crossed native frame so a skipped tick cannot tunnel.
 	for f in range(maxi(4,prev_frame),mini(9,frame)+1):

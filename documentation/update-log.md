@@ -2,6 +2,10 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-26T00:29:44+01:00 — Synchronize exertion, illness and equipment sounds with player and party actions
+
+Abbey4 audio, soundscape.gd, game_flow.gd abbey4/abbey.gd abbey4/expedition/follower_party.gd abbey4/expedition/wilderness_floor.gd abbey4/throwables.gd and documentation/game-flow.md. Weapon release varies breath and garment sounds, with a deeper set for heavy weapons. Jump, guard, parry, throw, bash, mounted charge, bandits, followers and disease have cues. Travel advances fabric and saddle sounds by resolved distance. Verified three sword releases followed by mace, spear and torch through the arena combat code. Physical weapon, breakage and footfall recordings remain pending.
+
 ## 2026-12-26T00:26:40+01:00 — Complete wildlife voices and add mount cues
 
 Abbey4 audio, soundscape.gd, game_flow.gd abbey4/expedition/expedition.gd abbey4/expedition/wilderness_floor.gd abbey4/travel_view.gd and documentation/game-flow.md. Boars, hares, toads, swarming bees, the basilisk and horses use individual field recordings. The basilisk layers a lowered hawk cry with wings. Checked day and night mix targets through town, world, village and dungeon entry on an isolated run.

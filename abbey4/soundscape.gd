@@ -8,6 +8,10 @@ var detail_wait := 5.
 var deep_wait := 24.
 var breath_wait := 0.
 var heart_wait := 0.
+var cough_wait := 8.
+var previous_stage := 0
+var previous_position := Vector2.ZERO
+var gear_distance := 0.
 var rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
@@ -73,6 +77,12 @@ func _mix(flow) -> void:
 		for key in targets:targets[key] *= .35
 
 func _details(indoors:bool,stage) -> void:
+	_travel(stage)
+	if stage.diseased:
+		cough_wait-=.1
+		if cough_wait<=0.:
+			play("cough",-17.)
+			cough_wait=rng.randf_range(24.,55.)
 	detail_wait-=.1
 	deep_wait-=.1
 	if detail_wait<=0.:
@@ -96,9 +106,26 @@ func _details(indoors:bool,stage) -> void:
 		breath_wait=rng.randf_range(2.,3.8)
 		play("pant",-19.,.9)
 
+func _travel(stage) -> void:
+	var combat:bool=stage.has_method("player_mounted")
+	var delta_pos:=previous_position.distance_to(stage.player)
+	previous_position=stage.player
+	if previous_stage!=stage.get_instance_id() or delta_pos>100.:
+		previous_stage=stage.get_instance_id()
+		gear_distance=0.
+		return
+	if combat and (stage.paused or stage.dodge>0. or stage.hp<=0):return
+	if not combat and not stage.is_walking:return
+	var mounted:bool=stage.player_mounted() if combat else stage.uses_horse()
+	var interval:=69. if mounted else 36.
+	gear_distance+=delta_pos
+	if gear_distance>=interval:
+		gear_distance=fmod(gear_distance,interval)
+		play("leather" if mounted else "linen",-23. if mounted else -27.,1.,.22)
+
 const Kinds = preload("res://enemy_kind.gd")
 const CALLS = {
-	"wolf":["snarl",.87],"dog":["bark",1.],"bear":["bear",.85],
+	"wolf":["snarl",.87],"dog":["bark",1.],"bear":["bear",.85],"bandit":["strain",.87],
 	"giant_snake":["hiss",.84],"king_cobra":["hiss",1.12],"two_legged_snake":["hiss",.7],
 	"winged_snake":["hiss",.93],"dragon":["roar",.73],"drake":["roar",1.08],
 	"small_demon":["fiend",1.33],"cantor":["fiend",.64],"penitent":["fiend",.96],
@@ -147,6 +174,9 @@ func creature(stage,d,dying:=false,ambient:=false) -> void:
 	var distance:float = stage.player.distance_to(d.pos)
 	if distance>400.:return
 	var db := (-20. if ambient else -11.)-24.*smoothstep(45.,400.,distance)
+	if kind=="bandit" and (dying or ambient):
+		play("gasp" if dying else "leather",db-3.,.85)
+		return
 	if kind=="bee_swarm":
 		play("bees",db-7.,1.,2.6)
 		return

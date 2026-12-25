@@ -72,6 +72,7 @@ func _release()->void:
 	game.inventory.materials[item]=before-1
 	game.inventory.sync_materials()
 	projectiles.append(projectile)
+	game._sfx("effort",-18.,1.12)
 	# Persist the released flask and its spent quantity together.
 	if game.has_method("snapshot") and game.flow!=null and game.flow.has_method("checkpoint"):
 		var prior:Dictionary=game.flow.run.get("inventory",{}).duplicate(true)
