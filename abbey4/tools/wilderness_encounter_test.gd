@@ -532,10 +532,14 @@ func test()->void:
 			var stump_record:Dictionary=stage.plan.trees[stump_index]
 			var stump_slot:int=stage.tree_slots[stump_index]
 			var heights:PackedFloat32Array=stage.light.get_shader_parameter("solid_prop_heights")
-			check(stump_record.species==Trees.STUMP and heights[stump_slot]==Trees.STUMP_HEIGHT and stage._resolve(stump_record.position,11.).distance_to(stump_record.position)>=22.9,"Cut stump has low physical shadow and a solid root collider")
-		var crate:Dictionary=stage.plan.props[0]
-		check(stage.prop_active(crate) and stage.prop_slots.has(crate.id) and crate.loot.is_empty(),"Abandoned supply prop registers collision, shadow and no loot")
-		check(stage.break_prop(crate) and not stage.prop_active(crate),"Supply prop can be shattered through the real destructible system")
+			check((stump_record.species==Trees.STUMP and heights[stump_slot]==Trees.STUMP_HEIGHT and stage._resolve(stump_record.position,11.).distance_to(stump_record.position)>=22.9) if Land.regional_obstacle_roll(stage.wilderness.seed,terrain).cut_stump else stage.plan.trees.all(func(t):return t.species!=Trees.STUMP),"Cut stump follows regional roll; when present has low shadow and solid root")
+		if not stage.plan.props.is_empty():
+			var crate:Dictionary=stage.plan.props[0]
+			check(stage.prop_active(crate) and stage.prop_slots.has(crate.id) and crate.loot.is_empty(),"Abandoned supply prop registers collision, shadow and no loot")
+			check(stage.break_prop(crate) and not stage.prop_active(crate),"Supply prop can be shattered through the real destructible system")
+		else:
+			check(not Land.regional_obstacle_roll(stage.wilderness.seed,terrain).supply,"Absent supply agrees with regional roll")
+			check(stage.plan.props.is_empty(),"No indoor furniture in the absent supply slot")
 		check(not stage.exit_reachable(),"Retreat unavailable while enemy remains alive")
 		demo._leave_wilderness()
 		check(demo._in_encounter(),"Direct attempt to leave before Calm is refused")

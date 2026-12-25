@@ -2,6 +2,14 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T13:56:46+01:00 — Regional outdoor scenery placement
+
+New encounters use independent seed-local prop and obstacle chance tables. Roadside has sparse standing trees, common trade wagons/grain/empty supplies and very rare fallen timber. Open plains favor physical rocks and larger boulders, with rare wagons and trade supplies. Forest has a dense standing canopy, fallen trunks and low stumps, with no manufactured cargo or indoor furniture. Cargo variants share weighted existing assets and retain native shadows, obstacle geometry, approach clearance and harvestable hive attachment rules. No art, lighting shaders, enemy composition or legacy encounter identities change.
+
+Verification: 24/24 headless and actual Compatibility; 1,800 generated layout checks with measured roadside wagon 73%, grain 52%, supply 62%, fallen 3.5%, plains wagon 2.2% and forest zero manufactured cargo. All paths/hive attachments and actual native owner slots valid; cargo destructive and empty, exact checkpoint restoration. Independent pre-v6 comparison across 3,000 complete historic plans (including regional v5) returned zero mismatches; adjacent regional encounter 25/25, wilderness encounter 100/100, wilderness props 99/99, hive 28/28 headless. Actual Compatibility regional encounter 25/25 and wilderness no-preview 106/106; in-game roadside, plains and forest frames inspected.
+
+Affected paths: abbey4/expedition/{expedition,wilderness_layout}.gd, abbey4/tools/{regional_props_test,regional_encounter_test,wilderness_encounter_test}.gd and new UID; documentation/wilderness-encounters.md.
+
 ## 2026-12-25T13:55:30+01:00 — Finite hive swarm and natural dispersal
 
 Bee clouds are no longer physical attack targets. Native contact traces, follower hits, bashes and mounted ram skip them without condition loss, gore, recoil or knockback; bat clouds retain their normal behavior. An eligible sting deals two raw damage through the existing protection path, with at most three sting opportunities and an eight-second pursuit limit even if the target cannot be reached or wears a beekeeper hat. Then the existing native flying loop retreats and fades over 2.4 seconds, including the matching material, contact shadow, outdoor sun shadow and only the bee's own fractional dungeon shadow. Active fading cannot sting, shove a guard, or block dismount placement. The original sprite atlas is unchanged. The two counters, remaining fade and committed retreat heading persist across re-entry; final disappearance retires the actor/caster, ends combat, and never creates gold, meat, gore, a corpse or an upper-floor Stinky site.

@@ -41,6 +41,10 @@ static func generate(encounter:Dictionary)->Dictionary:
 		result.encounter_theme=roster.theme
 		result.enemies=Wildlife.place(roster,foe_at,axis,seed_value)
 		reserved=result.enemies
+	if encounter.get("regional_props_v6",false):
+		_regional_obstacles(result,seed_value,terrain,axis,entry,foe_at,reserved)
+		if encounter.get("outdoor_hives_v1",false):result.hives=Hives.generate(result,seed_value)
+		return result
 	# Keep a navigable direct strip from the retreat point to each foe.
 	# Every obstacle is still a real obstacle off that strip.
 	var used:Array[Vector3]=[]
@@ -88,9 +92,97 @@ static func generate(encounter:Dictionary)->Dictionary:
 	if encounter.get("outdoor_hives_v1",false):result.hives=Hives.generate(result,seed_value)
 	return result
 
+# New scenes have a separate count stream from positions and variants.
+# Furniture is not in this allowlist; only trade cargo and natural scenery.
+static func regional_obstacle_roll(seed_value:int,terrain:String)->Dictionary:
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=hash(Vector2i(seed_value,0x72656770))
+	var families:Array=[]
+	var trees:=0;var rocks:=0;var cut_stump:=false;var supply:=false
+	match terrain:
+		"road":
+			trees=rng.randi_range(2,5);rocks=rng.randi_range(2,4)
+			cut_stump=rng.randf()<.03;supply=rng.randf()<.65
+			if rng.randf()<.74:
+				families.append("wagon")
+				if rng.randf()<.15:families.append("wagon")
+			if rng.randf()<.50:families.append("grain")
+			if rng.randf()<.05:families.append("fallen")
+			if rng.randf()<.03:families.append("stump")
+			if rng.randf()<.45:families.append("boulder")
+		"forest":
+			# Twenty owner slots are reserved for trees, including cut stump.
+			trees=rng.randi_range(15,19);rocks=rng.randi_range(3,5)
+			cut_stump=rng.randf()<.65
+			for i in rng.randi_range(1,3):families.append("fallen")
+			for i in rng.randi_range(1,2):families.append("stump")
+			if rng.randf()<.45:families.append("boulder")
+		_:
+			trees=rng.randi_range(2,5);rocks=rng.randi_range(4,6)
+			cut_stump=rng.randf()<.06;supply=rng.randf()<.08
+			if rng.randf()<.03:families.append("wagon")
+			if rng.randf()<.05:families.append("grain")
+			if rng.randf()<.15:families.append("fallen")
+			if rng.randf()<.12:families.append("stump")
+			families.append("boulder")
+			if rng.randf()<.65:families.append("boulder")
+	return {"trees":trees,"rocks":rocks,"cut_stump":cut_stump,"supply":supply,"families":families}
+
+static func _regional_obstacles(result:Dictionary,seed_value:int,terrain:String,axis:Vector2,entry:Vector2,foe_at:Vector2,reserved:Array)->void:
+	var roll:=regional_obstacle_roll(seed_value,terrain)
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=hash(Vector2i(seed_value,0x72656771))
+	var used:Array[Vector3]=[]
+	for attempt in 420:
+		if result.trees.size()>=int(roll.trees):break
+		var point:=_point(rng)
+		var species:=rng.randi_range(0,TREE_RADII.size()-1)
+		var radius:float=TREE_RADII[species]
+		if not _safe(point,radius,entry,foe_at,used,64.,axis,terrain,reserved):continue
+		result.trees.append({"position":point,"species":species,"radius":radius})
+		used.append(Vector3(point.x,point.y,radius))
+	if roll.cut_stump:
+		for attempt in 180:
+			var point:=_point(rng)
+			if not _safe(point,STUMP_RADIUS,entry,foe_at,used,30.,axis,terrain,reserved):continue
+			result.trees.append({"position":point,"species":STUMP,"radius":STUMP_RADIUS})
+			used.append(Vector3(point.x,point.y,STUMP_RADIUS))
+			break
+	# Place the substantial regional silhouettes before the small rocks and
+	# cargo, so a rolled wagon is not crowded out by minor boulders.
+	result.scenery=_scenery(seed_value,terrain,axis,entry,foe_at,used,reserved,true,roll.families)
+	for attempt in 120:
+		if result.rocks.size()>=int(roll.rocks):break
+		var point:=_point(rng)
+		var radius:=float(rng.randi_range(14,24))
+		if not _safe(point,radius,entry,foe_at,used,30.,axis,terrain,reserved):continue
+		var index:int=result.rocks.size()
+		result.rocks.append(Vector3(point.x,point.y,radius))
+		used.append(Vector3(point.x,point.y,radius))
+		if index<2:result.breakables.append({"id":"wild_rubble_%d"%index,"position":point,"index":index})
+	if roll.supply:
+		var supply_kind:="crate" if rng.randf()<.65 else "barrel"
+		for attempt in 100:
+			var point:=_point(rng)
+			if not _safe(point,22.,entry,foe_at,used,30.,axis,terrain,reserved):continue
+			var cargo:=Layout._prop(supply_kind,rng.randi_range(0,7),point,"wild_"+supply_kind,{})
+			cargo.loot_v2=true
+			result.props.append(cargo)
+			break
+
+static func _wagon_variant(rng:RandomNumberGenerator,options:Array)->String:
+	const WEIGHTS:={"wagon":35,"wagon_ruined":30,"wagon_hay":20,"wagon_grain":15}
+	var total:=0
+	for id:String in options:total+=int(WEIGHTS.get(id,1))
+	var draw:=rng.randi_range(1,total)
+	for id:String in options:
+		draw-=int(WEIGHTS.get(id,1))
+		if draw<=0:return id
+	return options.back()
+
 # Seed-independent of existing tree/rock/supply streams: only new
 # encounter versions receive these extra static scenery records.
-static func _scenery(seed_value:int,terrain:String,axis:Vector2,entry:Vector2,foe_at:Vector2,used:Array[Vector3],reserved:Array,loaded:bool=false)->Array:
+static func _scenery(seed_value:int,terrain:String,axis:Vector2,entry:Vector2,foe_at:Vector2,used:Array[Vector3],reserved:Array,loaded:bool=false,regional_families:Variant=null)->Array:
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=hash(Vector2i(seed_value,0x70726f70))
 	var families:Array=[]
@@ -113,6 +205,7 @@ static func _scenery(seed_value:int,terrain:String,axis:Vector2,entry:Vector2,fo
 		if rng.randf()<grain_chance:
 			# Grain piles fit even where a long cart cannot. Prioritize road cargo.
 			families.insert(1,"grain")
+	if regional_families!=null:families=regional_families
 	var out:Array=[]
 	var already:Dictionary={}
 	for family:String in families:
@@ -122,7 +215,7 @@ static func _scenery(seed_value:int,terrain:String,axis:Vector2,entry:Vector2,fo
 		var options:Array=candidates.filter(func(id):return not already.has(id))
 		if options.is_empty():options=candidates
 		if options.is_empty():continue
-		var id:String=options[rng.randi_range(0,options.size()-1)]
+		var id:String=_wagon_variant(rng,options) if regional_families!=null and family=="wagon" else options[rng.randi_range(0,options.size()-1)]
 		var asset:=Scenery.meta(id)
 		var cover:float=asset.radius
 		var heading:=rng.randi_range(0,int(asset.directions)-1)
@@ -134,7 +227,11 @@ static func _scenery(seed_value:int,terrain:String,axis:Vector2,entry:Vector2,fo
 		for attempt in 420:
 			var point:=_point(rng)
 			if not BOUNDS.grow(-cover-16.).has_point(point) or not _safe(point,cover,entry,foe_at,used,30.,axis,terrain,reserved):continue
-			var score:=point.distance_squared_to(BOUNDS.get_center())
+			var focus:=BOUNDS.get_center()
+			if regional_families!=null and family=="grain":
+				for candidate:Dictionary in out:
+					if candidate.kind=="wagon_grain":focus=candidate.position;break
+			var score:=point.distance_squared_to(focus)
 			if score<rank:best=point;rank=score
 			count+=1
 			if count>=10:break

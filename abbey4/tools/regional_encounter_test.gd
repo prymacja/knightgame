@@ -148,7 +148,7 @@ func actual_choices(demo,terrain:String,at:Vector2,choice:String,label:String)->
 	if not await click_button(demo,label):
 		check(false,terrain+" direct selected button reachable")
 		return
-	check(demo._in_encounter() and demo.run.encounter.regional_encounter_v5 and demo.run.encounter.regional_theme==choice and demo.run.encounter.difficulty==Pool.REGIONAL_MODES[choice] and demo.run.encounter.return_position==at and demo.run.encounter.return_zoom==2,terrain+" actual clicked choice enters requested persisted composition")
+	check(demo._in_encounter() and demo.run.encounter.regional_encounter_v5 and demo.run.encounter.regional_props_v6 and demo.run.encounter.regional_theme==choice and demo.run.encounter.difficulty==Pool.REGIONAL_MODES[choice] and demo.run.encounter.return_position==at and demo.run.encounter.return_zoom==2,terrain+" actual clicked choice enters requested persisted composition")
 	if not demo._in_encounter():return
 	var stage=demo.stage
 	stage.set_process(false);stage.set_physics_process(false)

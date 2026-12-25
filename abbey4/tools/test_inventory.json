@@ -1,6 +1,11 @@
 {
   "graphical": [
     {
+      "script": "regional_props_test.gd", "gpu_only": false,
+      "reason": "Region-specific weighted outdoor scenery, eligible hive hosts, preserved legacy layouts and actual render/save re-entry.",
+      "args": [], "expected": ["Regional props audit: 24 checks, 0 failures"], "timeout_seconds": 240
+    },
+    {
       "script": "regional_encounter_test.gd", "gpu_only": false,
       "reason": "Actual road shoulder classification, weighted seeded family pools, region-specific V choices, mouse controls, exact save and return.",
       "args": [], "expected": ["Regional encounter audit: 25 checks, 0 failures"], "timeout_seconds": 240
