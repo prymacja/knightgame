@@ -1,0 +1,118 @@
+{
+  "units": "metres",
+  "front": "-Y",
+  "up": "+Z",
+  "pivot": "local groove intersection at pavement datum z=0",
+  "models": [
+    {
+      "asset_collection": "Drain_Gutter_2m",
+      "name": "Drain_Gutter_2m",
+      "collection": "Drain_Gutter_2m",
+      "description": "Stone-lined open drainage channel, exactly 2m repeat along local X, pavement datum z=0.",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collection_instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "local_min_m": [
+        -1.0,
+        -0.3,
+        -0.18
+      ],
+      "local_max_m": [
+        1.0,
+        0.3,
+        0.029171
+      ],
+      "dimensions_m": [
+        2.0,
+        0.6,
+        0.209171
+      ],
+      "objects": 6,
+      "vertices": 386,
+      "faces": 366,
+      "materials": [
+        "Drainage \u2022 damp sediment",
+        "Drainage \u2022 muddy water",
+        "Drainage \u2022 rough limestone 0",
+        "Drainage \u2022 rough limestone 1",
+        "Drainage \u2022 rough limestone 2",
+        "Drainage \u2022 rough limestone 3",
+        "Drainage \u2022 rough limestone 4",
+        "Drainage \u2022 rough limestone 5",
+        "Drainage \u2022 wet mortar stone"
+      ],
+      "ground_z": 0.0,
+      "walkable": true,
+      "nominal_length_m": 2.0,
+      "inner_channel_width_m": 0.4,
+      "coping_width_m": 0.6,
+      "nominal_depth_m": 0.16,
+      "join_centres_m": [
+        [
+          -1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "asset_collection": "Drain_Stone_Footbridge",
+      "name": "Drain_Stone_Footbridge",
+      "collection": "Drain_Stone_Footbridge",
+      "description": "Two hand-hewn slab foot crossing, spanning the local X gutter along local Y, open underneath.",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collection_instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "local_min_m": [
+        -0.575,
+        -0.43,
+        -0.095
+      ],
+      "local_max_m": [
+        0.575,
+        0.43,
+        0.106707
+      ],
+      "dimensions_m": [
+        1.15,
+        0.86,
+        0.201707
+      ],
+      "objects": 2,
+      "vertices": 124,
+      "faces": 120,
+      "materials": [
+        "Drainage \u2022 chiseled flagstone 0",
+        "Drainage \u2022 chiseled flagstone 1",
+        "Drainage \u2022 rough limestone 4",
+        "Drainage \u2022 rough limestone 5"
+      ],
+      "ground_z": 0.0,
+      "walkable": true,
+      "gutter_axis": "X",
+      "crossing_axis": "Y",
+      "nominal_width_m": 1.15,
+      "nominal_span_m": 0.86,
+      "clear_channel_width_m": 0.4
+    }
+  ]
+}
