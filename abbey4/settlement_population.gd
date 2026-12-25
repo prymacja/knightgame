@@ -320,6 +320,22 @@ func remove_recruited_actor(id:String)->void:
 
 func _clear_segment(a:Vector2,b:Vector2)->bool:
 	var samples:=maxi(1,ceili(a.distance_to(b)/9.))
+	# A long ray between points inside the convex settlement area cannot
+	# leave that area. Keep the original discrete sample positions, but no
+	# need to inspect buildings outside its conservative finite bounds.
+	# Parked horses use the existing monotonic escape rule for every sample.
+	var inside:=area.grow(-.02)
+	if samples>3 and not parked_mount.is_finite() and inside.has_point(a) and inside.has_point(b):
+		var broad:=Rect2(a,b-a).abs().grow(.02)
+		var candidates:Array[Rect2]=[]
+		for box:Rect2 in obstacles:
+			if broad.intersects(box):candidates.append(box)
+		if candidates.is_empty():return true
+		for i in range(1,samples+1):
+			var point:=a.lerp(b,float(i)/float(samples))
+			for box:Rect2 in candidates:
+				if box.has_point(point):return false
+		return true
 	for i in range(1,samples+1):
 		if _blocked_step(a,a.lerp(b,float(i)/float(samples))): return false
 	return true

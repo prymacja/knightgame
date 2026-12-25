@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T21:02:30+01:00 — Cull unrelated buildings from long settlement approach segments
+
+For long segments fully inside the settlement bounds and without a parked horse, the original sampled collision query now checks only scenery footprints intersecting its conservative bounding rectangle. The exact sample positions and occupied-footprint membership are unchanged, and near-boundary/horse/short paths keep the original monotonic escape checks. In actual Town and Village geometry, paired full vectors over 18,224 segments including exact bounds/building edges and parked-horse scenarios all match across five repetitions (22/22). Median CPU for Town ordinary 4,716 rays 61.55→18.19 ms, Village ordinary 4,396 rays 47.24→13.47 ms; parked cases unchanged in code, timings variable. Settlement contact 32/32, Village D leper approach 19/19, settlement horse 38/38; no visual changes or path replan cadence changes.
+
+Affected: abbey4/settlement_population.gd, abbey4/tools/settlement_segment_audit_test.gd and UID, documentation/{testing,update-log}.md.
+
 ## 2026-12-25T21:02:50+01:00 — Reduce repeated work in exact navigation rays
 
 Hoist the invariant segment bounds and rounded wall-cross pads out of each wall/prop loop, and reject rocks only when their conservatively expanded segment bounds cannot contain the center. The precise closest-point, slab/corner, floor-region and collision decisions are unchanged. Tested the original copied predicate directly against actual standalone arena, four campaign floors including Boss-1, and all three wilderness terrains over 34,898 rays (including axis-aligned and exact rock tangent cases), with five paired full-vector runs and every exact wall/sight result. All 48 regression checks pass. Median paired CPU milliseconds per batch: arena 12.675→8.234; F1 12.202→9.115; F5 12.480→9.112; F9 11.057→8.207; Boss-1 18.529→14.187; road 21.054→11.730; plains 14.523→10.249; forest 26.106→16.081. This is diagnostic CPU work, not an FPS guarantee. Existing darkness navigation 14/14, floor performance 49/49, canid leap 87/87, mounted obstacle/charge 16/16 pass. No shader, asset or visual rules changed.
