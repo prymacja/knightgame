@@ -2,6 +2,26 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T17:58:00+01:00 — Final Angel span and depth integration
+
+Final combined native render measures 112 pixels across the held-open Angel in both frontal and rear headings, exactly twice the previous 56 pixels at identical pixel pitch. Before/after native comparison reviewed. The widened wings and corrected halo plane order pass together: headless native 1,881/1,881, halo ordering and real overlap 97/97, Studio/Test 70/70, full enemy Studio 188/188 (19,152 poses); actual Compatibility Studio/Test 70/70 and halo 97/97. Companion native Compatibility 1,881/1,881 and Studio 70/70 at both 1280×720 and 1024×576, original folded wing samples byte-identical (64/64). Ordinary wardrobe 498/498 and lute 155/155 regression checks unchanged. Test inventory contains 248 discovered scripts (241 headless-capable; seven graphical-only) and 121 unique graphical registrations.
+
+Affected: integrated Angel art and Wardrobe/Studio paths from the following two entries; documentation/testing.md and update-log.md.
+
+## 2026-12-25T17:56:58+01:00 — Double the Angel’s outstretched wingspan
+
+Extended the solved wing skeleton and feather vanes to approximately 112 native pixels across, twice the previous 56, retaining original anchored folded geometry and the uniform pixel pitch. Adjusted feather plane and flap angles for coherent rear and profile projection. Kept the Wardrobe canvas; enlarged only the Angel Studio stage, with the original scale and a fixed foot anchor for all motions. The bounded wing cache now stores occupied rectangles instead of enlarged transparent pages.
+
+Verification: native art 1,881/1,881 headless and Compatibility; 64 old folded pigment/material plates remain byte-identical across eight headings, sides and four shoulder heights, with every phase tested against an oversized destination to prove no hidden clipping. Actual Studio/Test 70/70 headless and Compatibility at 1280×720 and 1024×576, including all wing phases inside the actual stage at unchanged texel pitch. Inspected full-size and smaller actual captures, and Test in motion, front and rear.
+
+Affected: abbey4/{angel_art,sprite_studio}.gd, abbey4/tools/{angel_art_test.gd,angel_studio_test.gd,test_inventory.json}, documentation/{clothing,update-log}.md.
+
+## 2026-12-25T17:56:00+01:00 — Correct Angel halo depth
+
+Placed the directional halo between the head and wings: front and profile views now draw far feather planes, then the disc, then the head. Rear views draw the head, translucent halo and then nearer wings, retaining actual foreground arms and gear ordering. A native overlap audit verifies gold blends over distant feathers, while foreground feather pigment and material fully replace occluded halo pixels; 96 all-heading/equipped and ordinary motion order checks plus native overlap witness passed. Existing native Angel art 1,463/1,463 prior to the companion span refinement.
+
+Affected: abbey4/wardrobe.gd, abbey4/tools/angel_halo_layering_test.gd and test_inventory.json, documentation/{clothing,update-log}.md.
+
 ## 2026-12-25T17:45:20+01:00 — Combined Angel, Bard and Basilisk integration verification
 
 Merged the original pushed Basilisk art and companion native Angel/lute/roster work without altering unrelated user art. Combined Studio exposes both angel wing and standing/seated lute clips, including real Test controls. The standing Angel's lute is solved after the taller shoulder/torso landmarks so instrument and actual wrists remain registered; movement cancels a lute performance. Oversized Basilisk preview keeps the fixed native texel pitch by increasing its stage rather than scaling the actor. Legacy clergy follower appearance is corrected on load without changing names, stats or equipment. No flight physics or combat effect from the new morale statistic is invented.

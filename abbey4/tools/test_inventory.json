@@ -51,6 +51,11 @@
       "args": [], "expected": ["Mounted charge audit:", "0 failures"], "timeout_seconds": 300
     },
     {
+      "script": "angel_halo_layering_test.gd", "gpu_only": false,
+      "reason": "Actual Wardrobe far-wing/halo/head and head/halo/near-wing ordering with native pixel overlap witnesses in all directions and poses.",
+      "args": [], "expected": ["Angel halo layering audit: 97 checks, 0 failures"], "timeout_seconds": 180
+    },
+    {
       "script": "angel_art_test.gd", "gpu_only": false,
       "reason": "Native articulated wings, halo alpha, exact +5 height, eight-heading pose, wardrobe and material registration.",
       "args": [], "expected": ["Angel native art:", "0 failures"], "timeout_seconds": 240
@@ -450,7 +455,7 @@
     {
       "script": "angel_studio_test.gd", "gpu_only": false,
       "reason": "Actual Angel selector, finite hair controls, wardrobe, native wing endpoints, detached Test sequence and male combat interrupts.",
-      "args": ["--preview"], "expected": ["Angel Studio audit: 69 checks, failures 0"], "timeout_seconds": 300
+      "args": ["--preview"], "expected": ["Angel Studio audit: 70 checks, failures 0"], "timeout_seconds": 300
     },
     {
       "script": "cynocephalus_studio_test.gd",

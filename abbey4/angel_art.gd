@@ -12,8 +12,10 @@ const FEATHER:=[Color("807b6b"),Color("a09a86"),Color("bfb8a4"),Color("d4cdb9"),
 const HALO_FILL:=Color("d9a83b")
 const HALO_RIM:=Color("f1ce6b")
 const HALO_LIGHT:=Color("f9e3a4")
-const CELL:=Vector2i(86,92)
-const PIVOT:=Vector2i(43,38)
+const CELL:=Vector2i(144,150)
+# Enlarged working canvas for extended flight feathers. The folded
+# geometry keeps its original canvas and pivot for exact prior pigment.
+const PIVOT:=Vector2i(72,67)
 # Small local texture bank: 8 directions, 2 sides, a bounded set of wing
 # keyframes. This geometry is independent of every equipped outfit.
 static var _wings:Dictionary={}
@@ -38,7 +40,7 @@ static func motion(clip:String,frame:int,open:=false)->Vector2:
 		# Anchored endpoint, then lift, powerful downstroke, recovery.
 		var t:=float(clampi(frame,0,15))/15.
 		var stroke:=sin(t*TAU) if frame not in [0,15] else 0.
-		return Vector2(1.,stroke*.90)
+		return Vector2(1.,stroke*(.48 if stroke>=0. else .52))
 	if clip=="WingOpen" or open:return Vector2(1.,0.)
 	return Vector2.ZERO
 
@@ -57,7 +59,7 @@ static func _bend(p:Vector3,stroke:float,down_scale:float)->Vector3:
 	# Rotate outboard mass around the shoulder on the vertical plane.
 	# Each distal flight feather follows its growing moment arm; root
 	# stays at the same anatomical shoulder through every flap frame.
-	var a:=stroke*clampf((p.x-2.)/23.,0.,1.)
+	var a:=stroke*clampf((p.x-2.)/48.,0.,1.)
 	var x:=p.x-2.
 	var z:=p.z
 	return Vector3(2.+x*cos(a)-z*sin(a),p.y,(x*sin(a)+z*cos(a))*(down_scale if z<0. else 1.))
@@ -80,18 +82,18 @@ static func _poly(ink:Image,mat:Image,poly:PackedVector2Array,tone:int,texture:=
 			ink.set_pixel(x,y,FEATHER[clampi(level,0,FEATHER.size()-1)])
 			mat.set_pixel(x,y,FEATHER_MAT)
 
-static func _feather(ink:Image,mat:Image,base:Vector3,tip:Vector3,width:float,fore:Vector2,side:int,stroke:float,down:float,tone:int,cover:=false,spread:=0.)->void:
-	var b:=Vector2(PIVOT)+_project(_bend(base,stroke,down),fore,side)
-	var t:=Vector2(PIVOT)+_project(_bend(tip,stroke,down),fore,side)
+static func _feather(ink:Image,mat:Image,base:Vector3,tip:Vector3,width:float,fore:Vector2,side:int,stroke:float,down:float,tone:int,cover:=false,spread:=0.,pivot:=PIVOT)->void:
+	var b:=Vector2(pivot)+_project(_bend(base,stroke,down),fore,side)
+	var t:=Vector2(pivot)+_project(_bend(tip,stroke,down),fore,side)
 	if b.distance_to(t)<1.:return
 	# Broad vane is projected from the local wing plane. The center
 	# shaft curves slightly outwards, with a round, tapering tip.
 	var d:Vector3=(tip-base).normalized()
 	var folded_normal:=d.cross(Vector3(0.,1.,.34)).normalized()
-	var open_normal:=d.cross(Vector3(0.,.60,.80)).normalized()
+	var open_normal:=d.cross(Vector3(0.,1.,.25)).normalized()
 	var normal:=folded_normal.lerp(open_normal,spread).normalized()
 	var mid_3:=base.lerp(tip,.52)+normal*.40
-	var mid:=Vector2(PIVOT)+_project(_bend(mid_3,stroke,down),fore,side)
+	var mid:=Vector2(pivot)+_project(_bend(mid_3,stroke,down),fore,side)
 	var w3:=normal*width*.5
 	var w:=_project(_bend(mid_3+w3,stroke,down),fore,side)-_project(_bend(mid_3,stroke,down),fore,side)
 	if w.length()<.40:
@@ -117,8 +119,17 @@ static func _feather(ink:Image,mat:Image,base:Vector3,tip:Vector3,width:float,fo
 				ink.set_pixelv(p,FEATHER[clampi(tone+1,0,4)])
 				mat.set_pixelv(p,FEATHER_MAT)
 
+# The longer extended bones and remiges retain their shared shoulder
+# attachment. This is native geometry, not an image magnification: the
+# individual feather vane widths, shading and rachises are rasterized
+# afresh at the same texel pitch. The folded landmarks stay untouched.
+static func _extended(p:Vector3)->Vector3:
+	return Vector3(1.6+(p.x-1.6)*2.08,-2.4+(p.y+2.4)*1.62,p.z*1.50)
+
 static func _wing_geometry(fore:Vector2,side:int,spread:float,stroke:float,down:float)->Array:
-	var ink:=Image.create_empty(CELL.x,CELL.y,false,Image.FORMAT_RGBA8)
+	var cell:=Vector2i(86,92) if spread==0. else CELL
+	var pivot:=Vector2i(43,38) if spread==0. else PIVOT
+	var ink:=Image.create_empty(cell.x,cell.y,false,Image.FORMAT_RGBA8)
 	var mat:=ink.duplicate()
 	# The elbow/wrist shelf is a thick feathered shoulder plane, with
 	# primary feathers rooted to the outer wrist and secondary remiges
@@ -127,7 +138,7 @@ static func _wing_geometry(fore:Vector2,side:int,spread:float,stroke:float,down:
 	var opened:=[Vector3(1.6,-2.4,0.),Vector3(5.,-2.7,4.),Vector3(11.,-3.8,9.),Vector3(16.,-.6,10.5),Vector3(19.2,4.9,9.5),Vector3(16.7,1.8,-1.),Vector3(5.,-2.,-5.)]
 	var shelf:=PackedVector2Array()
 	for i in folded.size():
-		shelf.append(Vector2(PIVOT)+_project(_bend(Vector3(folded[i]).lerp(opened[i],spread),stroke,down),fore,side))
+		shelf.append(Vector2(pivot)+_project(_bend(Vector3(folded[i]).lerp(_extended(opened[i]),spread),stroke,down),fore,side))
 	# Outermost primaries are longer and overlap the inner secondary
 	# row. Folded length follows the ground clearance of the pose.
 	var far:=fore.y>.3 or Vector2(-fore.y,fore.x).y*side<-.2
@@ -137,28 +148,32 @@ static func _wing_geometry(fore:Vector2,side:int,spread:float,stroke:float,down:
 		var ft:=Vector3(3.3+8.9*sin(u*PI*.69),-5.4-10.0*u,-11.-19.5*u)
 		var ob:=Vector3(3.1+15.9*u,-3.0+8.4*u*u,1.5+7.5*sin(u*PI*.72))
 		var ot:=Vector3(5.+22.4*u,-5.0+13.5*u*u,-8.1+8.9*u+3.4*u*u)
-		var b:=fb.lerp(ob,spread)
-		var t:=ft.lerp(ot,spread)
-		var w:=lerpf(3.7,4.6,spread)*(1.-.20*u)
+		var b:=fb.lerp(_extended(ob),spread)
+		var t:=ft.lerp(_extended(ot),spread)
+		var w:=lerpf(3.7,7.3,spread)*(1.-.20*u)
 		# The downward-facing row is slightly warmer grey; preserve
 		# whites and upper-plane highlight on the near back feathers.
-		_feather(ink,mat,b,t,w,fore,side,stroke,down,1+int(not far)+int(i%3==1),false,spread)
+		_feather(ink,mat,b,t,w,fore,side,stroke,down,1+int(not far)+int(i%3==1),false,spread,pivot)
 	_poly(ink,mat,shelf,2+int(not far),true)
 	# Layer shorter greater coverts over the primary/secondary roots.
 	for i in range(11):
 		var u:=float(i)/10.
-		var b:=Vector3(2.4+7.0*sin(u*PI*.58),-3.6-7.5*u,3.+10.3*sin(u*PI*.78)).lerp(Vector3(3.+15.2*u,-2.3+7.4*u*u,3.2+5.6*sin(u*PI*.74)),spread)
-		var t:=Vector3(3.2+7.6*sin(u*PI*.71),-4.7-8.5*u,-4.-7.7*u).lerp(Vector3(4.4+18.6*u,-3.0+9.1*u*u,-2.7+6.2*u),spread)
-		_feather(ink,mat,b,t,lerpf(2.9,3.5,spread),fore,side,stroke,down,3+int(not far),true,spread)
+		var b:=Vector3(2.4+7.0*sin(u*PI*.58),-3.6-7.5*u,3.+10.3*sin(u*PI*.78)).lerp(_extended(Vector3(3.+15.2*u,-2.3+7.4*u*u,3.2+5.6*sin(u*PI*.74))),spread)
+		var t:=Vector3(3.2+7.6*sin(u*PI*.71),-4.7-8.5*u,-4.-7.7*u).lerp(_extended(Vector3(4.4+18.6*u,-3.0+9.1*u*u,-2.7+6.2*u)),spread)
+		_feather(ink,mat,b,t,lerpf(2.9,5.8,spread),fore,side,stroke,down,3+int(not far),true,spread,pivot)
 	# Small overlapping marginal coverts and scapular feathers round
 	# the upper leading edge instead of producing a flat polygon fan.
 	for i in range(8):
 		var u:=float(i)/7.
-		var b:=Vector3(2.4+6.6*u,-3.0-7.3*u,3.+10.0*sin(u*PI*.66)).lerp(Vector3(2.6+16.9*u,-2.5+7.1*u*u,2.4+7.9*sin(u*PI*.7)),spread)
-		var t:=b+Vector3(1.3,0.,-3.6)
-		_feather(ink,mat,b,t,3.0,fore,side,stroke,down,3+int(not far),true,spread)
+		var b:=Vector3(2.4+6.6*u,-3.0-7.3*u,3.+10.0*sin(u*PI*.66)).lerp(_extended(Vector3(2.6+16.9*u,-2.5+7.1*u*u,2.4+7.9*sin(u*PI*.7))),spread)
+		var t:=b+Vector3(lerpf(1.3,2.7,spread),0.,lerpf(-3.6,-5.4,spread))
+		_feather(ink,mat,b,t,lerpf(3.0,5.2,spread),fore,side,stroke,down,3+int(not far),true,spread,pivot)
 	_connected_wing(ink,mat)
-	return [ink,mat]
+	var bounds:=ink.get_used_rect()
+	var unclipped:=bounds.position.x>0 and bounds.position.y>0 and bounds.end.x<cell.x and bounds.end.y<cell.y
+	# Cache only the used native region. The extended wings do not keep
+	# larger empty RGBA pages in the shared bounded atlas.
+	return [ink.get_region(bounds),mat.get_region(bounds),pivot-bounds.position,unclipped]
 
 static func _connected_wing(ink:Image,mat:Image)->void:
 	var bounds:=ink.get_used_rect()
@@ -226,7 +241,7 @@ static func paint_wing(ink:Image,mat:Image,anchor:Vector2i,root:Vector2,fore:Vec
 			var at:=Vector2i(x,y)
 			var c:=native.get_pixelv(at)
 			if c.a<=0.:continue
-			var p:=at-PIVOT
+			var p:Vector2i=at-cached[2]
 			if reflected:p.x=-p.x
 			var dst:=base+p
 			if not Rect2i(Vector2i.ZERO,ink.get_size()).has_point(dst):continue

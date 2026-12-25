@@ -134,6 +134,23 @@ func run()->void:
 	studio.heading=2;studio.direction.select(2)
 	choose(studio.motion_picker,studio.motion_values.find("WingOpen"));studio._process(0.)
 	await snap("angel-natural-open")
+	# The stage is wider at the original 4-logical-pixel native pitch.
+	# Check every animated heading and phase, not just the two holds.
+	await frames()
+	var wide_stage_ok:bool=studio.preview_stage.size.x>=500. and studio.get_global_rect().end.x<=1280.1
+	for heading in range(8):
+		studio.heading=heading;studio.direction.select(heading)
+		for motion:String in Angel.CLIPS:
+			choose(studio.motion_picker,studio.motion_values.find(motion))
+			for frame in range(Angel.CLIPS[motion]):
+				studio.clock=float(frame);studio._process(0.)
+				var bounds:Rect2i=studio.model.pixels.get_used_rect()
+				var left_edge:Vector2=studio.image.position+Vector2(bounds.position)*4.
+				var right_edge:Vector2=studio.image.position+Vector2(bounds.end)*4.
+				wide_stage_ok=wide_stage_ok and studio.image.scale==Vector2(2,2) and left_edge.x>=0. and left_edge.y>=0. and right_edge.x<=studio.preview_stage.size.x and right_edge.y<=studio.preview_stage.size.y
+	check(wide_stage_ok,"Every angel wing phase fits the actual Studio stage and panel at unchanged native texel pitch")
+	studio.heading=2;studio.direction.select(2)
+	choose(studio.motion_picker,studio.motion_values.find("WingOpen"));studio._process(0.)
 	check(studio.motion_values.has("Lute") and studio.motion_values.has("SitLute"),"New male lute clips are also selectable for Angel")
 	var angel_look:Dictionary=studio.model.look.duplicate(true)
 	choose(studio.body_picker,studio.entity_values.find("male"));await frames()

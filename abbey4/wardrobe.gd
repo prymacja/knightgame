@@ -3561,9 +3561,9 @@ func rest_dress(joints:Dictionary)->void:
 		front_l=Devotion.sign_arm_front(j,-1)
 	var bow_lantern_front:bool=j.has("bow") and j.bow.bend>.55
 	if lantern_mounted and not rear and not bow_lantern_front: draw_mounted_lantern()
-	draw_angel_halo(false)
 	draw_cape(false)
 	draw_angel_wings(false)
+	draw_angel_halo(false)
 	var taunt_plane:=Devotion.taunt_shield_plane(j.fore) if j.clip==Devotion.TAUNT else 0
 	if taunt_plane<0:draw_taunt_shields(false)
 	if not front_r: rest_arm(1,false,plate,steel,skin)
@@ -3598,9 +3598,11 @@ func rest_dress(joints:Dictionary)->void:
 	draw_worn_neckwear()
 	draw_cape(true)
 	if has_hood_cape(): part("rest cowl"+look.hood+look.hood_color.to_html()+str(plate),func():GarmentArt.hood_cape(sheet,surface,origin,j,look.hood_color,look.hood=="hood_down",plate))
+	var angel_head_drawn:=AngelArt.active(look) and AngelArt.halo_front(j.fore)
+	if angel_head_drawn:head()
 	draw_angel_wings(true)
 	if lantern_mounted and (rear or bow_lantern_front):
-		head()
+		if not angel_head_drawn:head()
 		draw_mounted_lantern()
 	# Near/front bent knee and shins cross the draped hem. Only repaint
 	# below the knee, never cut the torso or replace its heraldry.
@@ -3611,7 +3613,7 @@ func rest_dress(joints:Dictionary)->void:
 		elif absf(j.fore.x)>.6:
 			var side:int=j.near
 			part("rest front leg"+str(side)+str(plate),func():rest_leg(side,true),leg_color,not plate)
-	if not (lantern_mounted and (rear or bow_lantern_front)): head()
+	if not angel_head_drawn and not (lantern_mounted and (rear or bow_lantern_front)): head()
 	if front_r: rest_arm(1,true,plate,steel,skin)
 	if front_l: rest_arm(-1,true,plate,steel,skin)
 	if j.has("lute") and not rear:
@@ -3720,9 +3722,9 @@ func dress(joints: Dictionary) -> void:
 	# The mount is on the actor's back. In south/profile views it sits
 	# behind body and weapons; north-facing views reveal its lower socket.
 	if lantern_mounted and not rear: draw_mounted_lantern()
-	draw_angel_halo(false)
 	draw_cape(false)
 	draw_angel_wings(false)
+	draw_angel_halo(false)
 	if not front_r: arm(1,false,plate)
 	if near_shield:
 		depth_layer=SHIELD_LAYER
@@ -3776,9 +3778,11 @@ func dress(joints: Dictionary) -> void:
 	draw_cape(true)
 	if has_hood_cape():
 		part("hood cape "+look.hood+look.hood_color.to_html()+str(plate),func():GarmentArt.hood_cape(sheet,surface,origin,j,look.hood_color,look.hood=="hood_down",plate))
+	var angel_head_drawn:=AngelArt.active(look) and AngelArt.halo_front(j.fore)
+	if angel_head_drawn:head()
 	draw_angel_wings(true)
 	if lantern_mounted and rear:
-		head()
+		if not angel_head_drawn:head()
 		draw_mounted_lantern()
 	if front_r and j.clip=="AtEase":arm(1,true,plate)
 	if east_bowl:
@@ -3794,7 +3798,7 @@ func dress(joints: Dictionary) -> void:
 	# opposite hand). Neutral endpoints and all other poses are unchanged.
 	var near_yawn:bool=cyn_idle_clip=="IdleYawn" and j.fore.x<-.6 and not CynocephalusArt.idle_pose_key(cyn_idle_clip,cyn_idle_frame).is_empty()
 	var head_behind_shield:bool=front_l and (j.fore.y>.3 or near_yawn) and secondary in SHIELDS and not throwing_hand(-1)
-	if head_behind_shield: head()
+	if head_behind_shield and not angel_head_drawn: head()
 	if front_l and not throwing_hand(-1): arm(-1,true,plate)
 	if near_shield:
 		# The bowl is beyond the chest, but the left arm is nearest
@@ -3815,7 +3819,7 @@ func dress(joints: Dictionary) -> void:
 			if skeletal() and not plate:bone_hand(j.shield.round())
 			else:stamp(j.shield.round(),FIST),steel if plate else skin,not plate)
 		depth_layer=BODY_LAYER
-	if not head_behind_shield and not (lantern_mounted and rear): head()
+	if not angel_head_drawn and not head_behind_shield and not (lantern_mounted and rear): head()
 	if front_r and throwing_hand(1):arm(1,true,plate)
 	if front_l and throwing_hand(-1):arm(-1,true,plate)
 	resolve_strike_depth()

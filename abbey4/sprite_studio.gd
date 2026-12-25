@@ -487,7 +487,10 @@ func _set_body_type(value:String)->void:
 	if preview_stage!=null:
 		var stage_bounds:=enemy_model.extent if is_enemy_sheet() else Rect2i()
 		if body_type=="giant_toad":stage_bounds=stage_bounds.merge(ToadTongue.preview_ribbon_bounds())
-		preview_stage.custom_minimum_size=Vector2(440,maxf(442.,stage_bounds.size.y*4.+16.))
+		preview_stage.custom_minimum_size=Vector2(500 if body_type=="angel" else 440,maxf(442.,stage_bounds.size.y*4.+16.))
+		# Wide angel wings use the same native pixel pitch, with more room.
+		position.x=10. if body_type=="angel" else 42.
+		size.x=1260. if body_type=="angel" else 1196.
 	clip="Walk"
 	clock=0.
 	_refresh_motions()
@@ -900,9 +903,9 @@ func _process(dt: float) -> void:
 	# polearm must never rescale the figure or clip its tip in the preview.
 	var zoom := 4
 	if not is_enemy_sheet():
-		preview_stage.custom_minimum_size=Vector2(440,442)
+		preview_stage.custom_minimum_size=Vector2(500 if body_type=="angel" else 440,442)
 		image.scale=Vector2.ONE*zoom*.5
-		image.position=Vector2(220,221+zoom*15)-Vector2(Rig.ANCHOR)*zoom
+		image.position=Vector2(preview_stage.size.x*.5,352. if body_type=="angel" else 221+zoom*15)-Vector2(Rig.ANCHOR)*zoom
 	scrub.max_value=count-1
 	scrub.set_value_no_signal(frame)
 	if is_enemy_sheet():

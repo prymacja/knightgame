@@ -70,6 +70,8 @@ func body_height()->void:
 
 func native_wings()->void:
 	var phase_frames:Array=[Vector2.ZERO,Vector2(1.,0.)]
+	var folded_hash:=HashingContext.new()
+	folded_hash.start(HashingContext.HASH_SHA256)
 	for clip:String in Art.CLIPS:
 		for frame in range(Art.CLIPS[clip]):
 			var phase:=Art.motion(clip,frame)
@@ -79,6 +81,10 @@ func native_wings()->void:
 		var opened:=blank()
 		var opened_mat:=opened.duplicate()
 		for side in [-1,1]:
+			for shoulder_y in [-32.,-30.,-24.,-16.]:
+				var original_fold:=blank();var original_mat:=blank()
+				Art.paint_wing(original_fold,original_mat,Rig.ANCHOR,Vector2(0,shoulder_y),fore,side,Vector2.ZERO)
+				folded_hash.update(original_fold.get_data());folded_hash.update(original_mat.get_data())
 			var folded:=blank()
 			var finish:=folded.duplicate()
 			Art.paint_wing(folded,finish,Rig.ANCHOR,Vector2(0,-32),fore,side,Vector2.ZERO)
@@ -88,7 +94,14 @@ func native_wings()->void:
 				var ink:=blank()
 				var mat:=ink.duplicate()
 				Art.paint_wing(ink,mat,Rig.ANCHOR,Vector2(0,-32),fore,side,phase)
-				check(paired(ink,mat) and connected(ink),"Each projected feathered wing remains connected, native, registered and unclipped")
+				check(paired(ink,mat) and connected(ink),"Each projected feathered wing remains connected, native, registered and unclipped %d %d %s %s"%[heading,side,phase,ink.get_used_rect()])
+				# Comparison against a larger destination proves there is no
+				# hidden footprint cut off at the normal Wardrobe boundaries.
+				var oversize:=Image.create_empty(224,242,false,Image.FORMAT_RGBA8)
+				var oversize_mat:=oversize.duplicate()
+				Art.paint_wing(oversize,oversize_mat,Rig.ANCHOR+Vector2i(40,40),Vector2(0,-32),fore,side,phase)
+				var expected:=ink.get_used_rect();expected.position+=Vector2i(40,40)
+				check(oversize.get_used_rect()==expected and oversize_mat.get_used_rect()==expected and oversize.get_region(Rect2i(40,40,144,162)).get_data()==ink.get_data(),"All extended geometry fits the unchanged Wardrobe canvas")
 				# Handed rig reflection reproduces the same screen pigment
 				# about the exact center of the canonical anchor.
 				var a:=Image.create_empty(145,163,false,Image.FORMAT_RGBA8)
@@ -99,9 +112,11 @@ func native_wings()->void:
 				Art.paint_wing(m,mm,Vector2i(72,90),Vector2(0,-32),Vector2(-fore.x,fore.y),-side,phase,true)
 				m.flip_x();mm.flip_x()
 				check(a.get_data()==m.get_data() and b.get_data()==mm.get_data(),"Reflected wing retains anatomical direction and screen lighting")
-		if heading in [2,6]:check(opened.get_used_rect().size.x in range(50,60),"Full frontal/rear wings span approximately five adult shoulder widths")
+		if heading in [2,6]:check(opened.get_used_rect().size.x in range(108,117),"Full frontal/rear wings span approximately twice the original 56-native-texel span")
 		elif heading in [0,4]:check(opened.get_used_rect().size.x>=12,"True profile shows actual backward/forward crescent depth, not a single line")
 	check(Art.motion("WingSpread",0)==Vector2.ZERO and Art.motion("WingSpread",11)==Vector2(1.,0.) and Art.motion("WingFold",0)==Vector2(1.,0.) and Art.motion("WingFold",11)==Vector2.ZERO and Art.motion("WingFlap",0)==Vector2(1.,0.) and Art.motion("WingFlap",15)==Vector2(1.,0.),"Fold/spread and flap endpoints match exact open/folded holds")
+	check(folded_hash.finish().hex_encode()=="485ebe4894ff20d0b8d6ec5da9e849d42770770ec81b157ec479bd9b7a52e4a9","All 64 prior folded pigment and material plates remain byte-identical")
+	check(Art._wings.values().all(func(entry):return entry[3]),"Every cached native wing plate fits its local geometry canvas")
 	check(Art._wings.size()<=Art.CACHE_LIMIT,"Native wing cache remains bounded")
 
 func halo_audit()->void:
@@ -126,7 +141,7 @@ func halo_audit()->void:
 func assembled()->void:
 	var rig:=Rig.new()
 	rig.look.merge({"angel":true,"tunic":true,"cloth":Color("d4c8ae"),"head":"","chest":"","right_arm":"","left_arm":"","hair_color":Color(Art.HAIR_SWATCHES[1])},true)
-	var sheet:=Image.create_empty(8*76,6*72,false,Image.FORMAT_RGBA8)
+	var sheet:=Image.create_empty(8*132,6*112,false,Image.FORMAT_RGBA8)
 	sheet.fill(Color("38362b"))
 	for outfit in range(3):
 		if outfit==1:rig.look.merge({"cape":"cloak_down","chest":"chestplate","head":"helmet","right_arm":"sword","left_arm":"shield"},true)
@@ -137,7 +152,7 @@ func assembled()->void:
 				check(paired(rig.pixels,rig.relief),"Actual dress/arms/weapon/wing/halo native alpha registered %d/%d/%s"%[outfit,heading,pose[0]])
 				if pose==["Idle",0] or pose==["WingOpen",0]:
 					var row:=outfit*2+int(pose[0]=="WingOpen")
-					sheet.blend_rect(rig.pixels,Rect2i(Rig.ANCHOR-Vector2i(38,63),Vector2i(76,72)),Vector2i(heading*76,row*72))
+					sheet.blend_rect(rig.pixels,Rect2i(Rig.ANCHOR-Vector2i(66,94),Vector2i(132,112)),Vector2i(heading*132,row*112))
 			rig.render("WingOpen",0,heading)
 			var open:PackedByteArray=rig.pixels.get_data()
 			rig.render("WingSpread",11,heading)
