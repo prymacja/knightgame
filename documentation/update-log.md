@@ -2623,3 +2623,5 @@ Affected paths: README.md, documentation/, insp/game-references/, insp/planning-
 - 2026-12-25 23:14:14 +0100 — Added ten medieval stone architecture models including round/square towers, modular curtain walls, true traversable postern, merchant and storage buildings, Romanesque church and belfry; 667 source checks and 20 visual views. Affected: `asset_sources/settlements/stone_architecture/`.
 
 - 2026-12-25 23:14:14 +0100 — Added editable metric Gothic cathedral with aisled nave, transepts, choir, west towers, portals, rose windows, tracery and flying buttresses; 422 reopened-source checks. Affected: `asset_sources/settlements/cathedral/`.
+
+- 2026-12-25 23:14:18 +0100 — Added reproducible fixed-pitch orthographic bake of previous 57 geometry assets (456 eight-direction native sprites), exact pigment/material alpha and origin metadata, compressed packs and extraction validation. Affected: `asset_sources/settlements/bake/`, source only.

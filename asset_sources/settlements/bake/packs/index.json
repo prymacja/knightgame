@@ -1,0 +1,813 @@
+{
+  "schema": 1,
+  "px_per_m": 24,
+  "elevation_deg": 30,
+  "heading_order": [
+    "E",
+    "SE",
+    "S",
+    "SW",
+    "W",
+    "NW",
+    "N",
+    "NE"
+  ],
+  "packs": [
+    {
+      "file": "civic_01.zip",
+      "kit": "civic",
+      "collections": [
+        "Civic_Almshouse_and_Infirmary",
+        "Civic_Guild_Market_Hall",
+        "Civic_Open_Front_Smithy",
+        "Civic_Parish_Church",
+        "Civic_Town_Gatehouse",
+        "Civic_Wayside_Chapel"
+      ],
+      "bytes": 1016286,
+      "sha256": "7439f782b1192438524f094a8e8eac30ff3e20e3ad36ad1f22c1979d63f59891"
+    },
+    {
+      "file": "gardens_01.zip",
+      "kit": "gardens",
+      "collections": [
+        "Garden_Apple_Orchard_Tree",
+        "Garden_Fallow_Furrows",
+        "Garden_Grain_Strip",
+        "Garden_Kitchen_Croft",
+        "Garden_Wicker_Skep_Apiary"
+      ],
+      "bytes": 126714,
+      "sha256": "d59f605c7b07aa6a79898f459d6e1ab6560dcfb349f366f4f622566c21a6f2e2"
+    },
+    {
+      "file": "props_01.zip",
+      "kit": "props",
+      "collections": [
+        "Prop_01_MasonryWell_Open",
+        "Prop_02_MasonryWell_Windlass",
+        "Prop_03_DrawWell_Sweep",
+        "Prop_04_HewnStone_Trough",
+        "Prop_05_OakBucket",
+        "Prop_06_WaterBarrel",
+        "Prop_07_ClosedBarrel",
+        "Prop_08_MarketAwning",
+        "Prop_09_MarketProduceTable",
+        "Prop_10_CrossroadsSign",
+        "Prop_11_WattleFence_2m",
+        "Prop_12_WattleGate",
+        "Prop_13_StoneBoundary_2m",
+        "Prop_14_StoneBoundary_Corner",
+        "Prop_15_StackedFirewood",
+        "Prop_16_HorseHitchRail",
+        "Prop_17_WaysideStoneCross",
+        "Prop_18_PlainOakBench"
+      ],
+      "bytes": 145684,
+      "sha256": "0b11364a6c99c775d328952bd79bfb0a9000dd680adb0a905772ecb8e201e998"
+    },
+    {
+      "file": "surfaces_01.zip",
+      "kit": "surfaces",
+      "collections": [
+        "Surface_AshlarWall",
+        "Surface_CartRuts",
+        "Surface_CobbledStreet",
+        "Surface_Corner90",
+        "Surface_CurbAndVerge",
+        "Surface_EarthLane",
+        "Surface_FiredBrickWall",
+        "Surface_LimePlasterWall",
+        "Surface_OakBoardWall",
+        "Surface_RubbleWall",
+        "Surface_StoneSettsDrain",
+        "Surface_ThatchRoofPanel",
+        "Surface_VillageGreen",
+        "Surface_WornMarketPaving"
+      ],
+      "bytes": 311082,
+      "sha256": "73543e1ceb68f9494627aa8aa17aab18949eba2facc21a809e423b189950442d"
+    },
+    {
+      "file": "town_01.zip",
+      "kit": "town",
+      "collections": [
+        "Town_Artisan_Workshop",
+        "Town_Brick_Merchant",
+        "Town_Hall_House",
+        "Town_Jettied_Burgage",
+        "Town_Stone_Storehouse",
+        "Town_Tavern",
+        "Town_Weaver_Shop"
+      ],
+      "bytes": 1275523,
+      "sha256": "48f049d1ea1086f93c20a666f0691c8b0fc2becd1fcb55cdee047b8f07133334"
+    },
+    {
+      "file": "village_01.zip",
+      "kit": "village",
+      "collections": [
+        "Village_Cot_Daub",
+        "Village_Hall_Farmhouse",
+        "Village_Log_Cottage",
+        "Village_Raised_Granary",
+        "Village_Sheepcote",
+        "Village_Stone_Longhouse",
+        "Village_Threshing_Barn"
+      ],
+      "bytes": 844100,
+      "sha256": "79b2a80a2f84a4dd5ec6a1fc5ab92e371b8b611837af11bcb2b8c5bd5a26d54e"
+    }
+  ],
+  "assets": [
+    {
+      "collection": "Civic_Almshouse_and_Infirmary",
+      "source": "civic/Civic Buildings.blend",
+      "source_sha256": "915ce547f6c535140a8826077f66727e72b63682308b994d5acbfc61c6dc900e",
+      "atlas_size_px": [
+        1027,
+        488
+      ],
+      "frames": 8,
+      "opaque_pixels": 296827,
+      "material_classes": 5
+    },
+    {
+      "collection": "Civic_Guild_Market_Hall",
+      "source": "civic/Civic Buildings.blend",
+      "source_sha256": "915ce547f6c535140a8826077f66727e72b63682308b994d5acbfc61c6dc900e",
+      "atlas_size_px": [
+        985,
+        576
+      ],
+      "frames": 8,
+      "opaque_pixels": 356386,
+      "material_classes": 5
+    },
+    {
+      "collection": "Civic_Open_Front_Smithy",
+      "source": "civic/Civic Buildings.blend",
+      "source_sha256": "915ce547f6c535140a8826077f66727e72b63682308b994d5acbfc61c6dc900e",
+      "atlas_size_px": [
+        700,
+        385
+      ],
+      "frames": 8,
+      "opaque_pixels": 156312,
+      "material_classes": 6
+    },
+    {
+      "collection": "Civic_Parish_Church",
+      "source": "civic/Civic Buildings.blend",
+      "source_sha256": "915ce547f6c535140a8826077f66727e72b63682308b994d5acbfc61c6dc900e",
+      "atlas_size_px": [
+        1060,
+        610
+      ],
+      "frames": 8,
+      "opaque_pixels": 387481,
+      "material_classes": 5
+    },
+    {
+      "collection": "Civic_Town_Gatehouse",
+      "source": "civic/Civic Buildings.blend",
+      "source_sha256": "915ce547f6c535140a8826077f66727e72b63682308b994d5acbfc61c6dc900e",
+      "atlas_size_px": [
+        928,
+        582
+      ],
+      "frames": 8,
+      "opaque_pixels": 340044,
+      "material_classes": 5
+    },
+    {
+      "collection": "Civic_Wayside_Chapel",
+      "source": "civic/Civic Buildings.blend",
+      "source_sha256": "915ce547f6c535140a8826077f66727e72b63682308b994d5acbfc61c6dc900e",
+      "atlas_size_px": [
+        538,
+        353
+      ],
+      "frames": 8,
+      "opaque_pixels": 118116,
+      "material_classes": 5
+    },
+    {
+      "collection": "Garden_Apple_Orchard_Tree",
+      "source": "gardens/Gardens and Scale.blend",
+      "source_sha256": "0da2db8688ec8c2882fde3644f862b6ee8d219c252dcb96a71ec754515093a21",
+      "atlas_size_px": [
+        255,
+        138
+      ],
+      "frames": 8,
+      "opaque_pixels": 14805,
+      "material_classes": 2
+    },
+    {
+      "collection": "Garden_Fallow_Furrows",
+      "source": "gardens/Gardens and Scale.blend",
+      "source_sha256": "0da2db8688ec8c2882fde3644f862b6ee8d219c252dcb96a71ec754515093a21",
+      "atlas_size_px": [
+        472,
+        144
+      ],
+      "frames": 8,
+      "opaque_pixels": 39389,
+      "material_classes": 1
+    },
+    {
+      "collection": "Garden_Grain_Strip",
+      "source": "gardens/Gardens and Scale.blend",
+      "source_sha256": "0da2db8688ec8c2882fde3644f862b6ee8d219c252dcb96a71ec754515093a21",
+      "atlas_size_px": [
+        472,
+        178
+      ],
+      "frames": 8,
+      "opaque_pixels": 46318,
+      "material_classes": 2
+    },
+    {
+      "collection": "Garden_Kitchen_Croft",
+      "source": "gardens/Gardens and Scale.blend",
+      "source_sha256": "0da2db8688ec8c2882fde3644f862b6ee8d219c252dcb96a71ec754515093a21",
+      "atlas_size_px": [
+        472,
+        148
+      ],
+      "frames": 8,
+      "opaque_pixels": 39847,
+      "material_classes": 4
+    },
+    {
+      "collection": "Garden_Wicker_Skep_Apiary",
+      "source": "gardens/Gardens and Scale.blend",
+      "source_sha256": "0da2db8688ec8c2882fde3644f862b6ee8d219c252dcb96a71ec754515093a21",
+      "atlas_size_px": [
+        252,
+        144
+      ],
+      "frames": 8,
+      "opaque_pixels": 18691,
+      "material_classes": 1
+    },
+    {
+      "collection": "Prop_01_MasonryWell_Open",
+      "source": "props/Settlement Props.blend",
+      "source_sha256": "d5ba0ef9a80ca0737346fbd8931e8fb8c580243f68b159f70b4770c9aad1f96f",
+      "atlas_size_px": [
+        152,
+        68
+      ],
+      "frames": 8,
+      "opaque_pixels": 7670,
+      "material_classes": 1
+    },
+    {
+      "collection": "Prop_02_MasonryWell_Windlass",
+      "source": "props/Settlement Props.blend",
+      "source_sha256": "d5ba0ef9a80ca0737346fbd8931e8fb8c580243f68b159f70b4770c9aad1f96f",
+      "atlas_size_px": [
+        232,
+        187
+      ],
+      "frames": 8,
+      "opaque_pixels": 20839,
+      "material_classes": 4
+    },
+    {
+      "collection": "Prop_03_DrawWell_Sweep",
+      "source": "props/Settlement Props.blend",
+      "source_sha256": "d5ba0ef9a80ca0737346fbd8931e8fb8c580243f68b159f70b4770c9aad1f96f",
+      "atlas_size_px": [
+        241,
+        164
+      ],
+      "frames": 8,
+      "opaque_pixels": 10182,
+      "material_classes": 4
+    },
+    {
+      "collection": "Prop_04_HewnStone_Trough",
+      "source": "props/Settlement Props.blend",
+      "source_sha256": "d5ba0ef9a80ca0737346fbd8931e8fb8c580243f68b159f70b4770c9aad1f96f",
+      "atlas_size_px": [
+        148,
+        68
+      ],
+      "frames": 8,
+      "opaque_pixels": 5706,
+      "material_classes": 2
+    },
+    {
+      "collection": "Prop_05_OakBucket",
+      "source": "props/Settlement Props.blend",
+      "source_sha256": "d5ba0ef9a80ca0737346fbd8931e8fb8c580243f68b159f70b4770c9aad1f96f",
+      "atlas_size_px": [
+        40,
+        26
+      ],
+      "frames": 8,
+      "opaque_pixels": 559,
+      "material_classes": 2
+    },
+    {
+      "collection": "Prop_06_WaterBarrel",
+      "source": "props/Settlement Props.blend",
+      "source_sha256": "d5ba0ef9a80ca0737346fbd8931e8fb8c580243f68b159f70b4770c9aad1f96f",
+      "atlas_size_px": [
+        72,
+        54
+      ],
+      "frames": 8,
+      "opaque_pixels": 2988,
+      "material_classes": 2
+    },
+    {
+      "collection": "Prop_07_ClosedBarrel",
+      "source": "props/Settlement Props.blend",
+      "source_sha256": "d5ba0ef9a80ca0737346fbd8931e8fb8c580243f68b159f70b4770c9aad1f96f",
+      "atlas_size_px": [
+        72,
+        52
+      ],
+      "frames": 8,
+      "opaque_pixels": 2705,
+      "material_classes": 2
+    },
+    {
+      "collection": "Prop_08_MarketAwning",
+      "source": "props/Settlement Props.blend",
+      "source_sha256": "d5ba0ef9a80ca0737346fbd8931e8fb8c580243f68b159f70b4770c9aad1f96f",
+      "atlas_size_px": [
+        234,
+        163
+      ],
+      "frames": 8,
+      "opaque_pixels": 20594,
+      "material_classes": 3
+    },
+    {
+      "collection": "Prop_09_MarketProduceTable",
+      "source": "props/Settlement Props.blend",
+      "source_sha256": "d5ba0ef9a80ca0737346fbd8931e8fb8c580243f68b159f70b4770c9aad1f96f",
+      "atlas_size_px": [
+        152,
+        80
+      ],
+      "frames": 8,
+      "opaque_pixels": 4669,
+      "material_classes": 2
+    },
+    {
+      "collection": "Prop_10_CrossroadsSign",
+      "source": "props/Settlement Props.blend",
+      "source_sha256": "d5ba0ef9a80ca0737346fbd8931e8fb8c580243f68b159f70b4770c9aad1f96f",
+      "atlas_size_px": [
+        116,
+        107
+      ],
+      "frames": 8,
+      "opaque_pixels": 3094,
+      "material_classes": 2
+    },
+    {
+      "collection": "Prop_11_WattleFence_2m",
+      "source": "props/Settlement Props.blend",
+      "source_sha256": "d5ba0ef9a80ca0737346fbd8931e8fb8c580243f68b159f70b4770c9aad1f96f",
+      "atlas_size_px": [
+        134,
+        96
+      ],
+      "frames": 8,
+      "opaque_pixels": 4612,
+      "material_classes": 1
+    },
+    {
+      "collection": "Prop_12_WattleGate",
+      "source": "props/Settlement Props.blend",
+      "source_sha256": "d5ba0ef9a80ca0737346fbd8931e8fb8c580243f68b159f70b4770c9aad1f96f",
+      "atlas_size_px": [
+        122,
+        98
+      ],
+      "frames": 8,
+      "opaque_pixels": 4923,
+      "material_classes": 4
+    },
+    {
+      "collection": "Prop_13_StoneBoundary_2m",
+      "source": "props/Settlement Props.blend",
+      "source_sha256": "d5ba0ef9a80ca0737346fbd8931e8fb8c580243f68b159f70b4770c9aad1f96f",
+      "atlas_size_px": [
+        148,
+        86
+      ],
+      "frames": 8,
+      "opaque_pixels": 6871,
+      "material_classes": 1
+    },
+    {
+      "collection": "Prop_14_StoneBoundary_Corner",
+      "source": "props/Settlement Props.blend",
+      "source_sha256": "d5ba0ef9a80ca0737346fbd8931e8fb8c580243f68b159f70b4770c9aad1f96f",
+      "atlas_size_px": [
+        188,
+        98
+      ],
+      "frames": 8,
+      "opaque_pixels": 9616,
+      "material_classes": 1
+    },
+    {
+      "collection": "Prop_15_StackedFirewood",
+      "source": "props/Settlement Props.blend",
+      "source_sha256": "d5ba0ef9a80ca0737346fbd8931e8fb8c580243f68b159f70b4770c9aad1f96f",
+      "atlas_size_px": [
+        138,
+        82
+      ],
+      "frames": 8,
+      "opaque_pixels": 5127,
+      "material_classes": 1
+    },
+    {
+      "collection": "Prop_16_HorseHitchRail",
+      "source": "props/Settlement Props.blend",
+      "source_sha256": "d5ba0ef9a80ca0737346fbd8931e8fb8c580243f68b159f70b4770c9aad1f96f",
+      "atlas_size_px": [
+        152,
+        112
+      ],
+      "frames": 8,
+      "opaque_pixels": 3738,
+      "material_classes": 3
+    },
+    {
+      "collection": "Prop_17_WaysideStoneCross",
+      "source": "props/Settlement Props.blend",
+      "source_sha256": "d5ba0ef9a80ca0737346fbd8931e8fb8c580243f68b159f70b4770c9aad1f96f",
+      "atlas_size_px": [
+        100,
+        120
+      ],
+      "frames": 8,
+      "opaque_pixels": 4686,
+      "material_classes": 1
+    },
+    {
+      "collection": "Prop_18_PlainOakBench",
+      "source": "props/Settlement Props.blend",
+      "source_sha256": "d5ba0ef9a80ca0737346fbd8931e8fb8c580243f68b159f70b4770c9aad1f96f",
+      "atlas_size_px": [
+        120,
+        60
+      ],
+      "frames": 8,
+      "opaque_pixels": 2316,
+      "material_classes": 1
+    },
+    {
+      "collection": "Surface_AshlarWall",
+      "source": "surfaces/Settlement Surfaces.blend",
+      "source_sha256": "13a2e1c2b389d1a267a39258cb2e2547802475269546df3150b448c0adfbb0f1",
+      "atlas_size_px": [
+        220,
+        172
+      ],
+      "frames": 8,
+      "opaque_pixels": 22763,
+      "material_classes": 1
+    },
+    {
+      "collection": "Surface_CartRuts",
+      "source": "surfaces/Settlement Surfaces.blend",
+      "source_sha256": "13a2e1c2b389d1a267a39258cb2e2547802475269546df3150b448c0adfbb0f1",
+      "atlas_size_px": [
+        472,
+        144
+      ],
+      "frames": 8,
+      "opaque_pixels": 39430,
+      "material_classes": 4
+    },
+    {
+      "collection": "Surface_CobbledStreet",
+      "source": "surfaces/Settlement Surfaces.blend",
+      "source_sha256": "13a2e1c2b389d1a267a39258cb2e2547802475269546df3150b448c0adfbb0f1",
+      "atlas_size_px": [
+        472,
+        146
+      ],
+      "frames": 8,
+      "opaque_pixels": 39818,
+      "material_classes": 2
+    },
+    {
+      "collection": "Surface_Corner90",
+      "source": "surfaces/Settlement Surfaces.blend",
+      "source_sha256": "13a2e1c2b389d1a267a39258cb2e2547802475269546df3150b448c0adfbb0f1",
+      "atlas_size_px": [
+        472,
+        144
+      ],
+      "frames": 8,
+      "opaque_pixels": 39634,
+      "material_classes": 3
+    },
+    {
+      "collection": "Surface_CurbAndVerge",
+      "source": "surfaces/Settlement Surfaces.blend",
+      "source_sha256": "13a2e1c2b389d1a267a39258cb2e2547802475269546df3150b448c0adfbb0f1",
+      "atlas_size_px": [
+        472,
+        144
+      ],
+      "frames": 8,
+      "opaque_pixels": 39650,
+      "material_classes": 3
+    },
+    {
+      "collection": "Surface_EarthLane",
+      "source": "surfaces/Settlement Surfaces.blend",
+      "source_sha256": "13a2e1c2b389d1a267a39258cb2e2547802475269546df3150b448c0adfbb0f1",
+      "atlas_size_px": [
+        472,
+        144
+      ],
+      "frames": 8,
+      "opaque_pixels": 40078,
+      "material_classes": 3
+    },
+    {
+      "collection": "Surface_FiredBrickWall",
+      "source": "surfaces/Settlement Surfaces.blend",
+      "source_sha256": "13a2e1c2b389d1a267a39258cb2e2547802475269546df3150b448c0adfbb0f1",
+      "atlas_size_px": [
+        221,
+        168
+      ],
+      "frames": 8,
+      "opaque_pixels": 21825,
+      "material_classes": 1
+    },
+    {
+      "collection": "Surface_LimePlasterWall",
+      "source": "surfaces/Settlement Surfaces.blend",
+      "source_sha256": "13a2e1c2b389d1a267a39258cb2e2547802475269546df3150b448c0adfbb0f1",
+      "atlas_size_px": [
+        213,
+        168
+      ],
+      "frames": 8,
+      "opaque_pixels": 19399,
+      "material_classes": 3
+    },
+    {
+      "collection": "Surface_OakBoardWall",
+      "source": "surfaces/Settlement Surfaces.blend",
+      "source_sha256": "13a2e1c2b389d1a267a39258cb2e2547802475269546df3150b448c0adfbb0f1",
+      "atlas_size_px": [
+        207,
+        169
+      ],
+      "frames": 8,
+      "opaque_pixels": 18694,
+      "material_classes": 1
+    },
+    {
+      "collection": "Surface_RubbleWall",
+      "source": "surfaces/Settlement Surfaces.blend",
+      "source_sha256": "13a2e1c2b389d1a267a39258cb2e2547802475269546df3150b448c0adfbb0f1",
+      "atlas_size_px": [
+        220,
+        172
+      ],
+      "frames": 8,
+      "opaque_pixels": 22769,
+      "material_classes": 1
+    },
+    {
+      "collection": "Surface_StoneSettsDrain",
+      "source": "surfaces/Settlement Surfaces.blend",
+      "source_sha256": "13a2e1c2b389d1a267a39258cb2e2547802475269546df3150b448c0adfbb0f1",
+      "atlas_size_px": [
+        472,
+        146
+      ],
+      "frames": 8,
+      "opaque_pixels": 39940,
+      "material_classes": 2
+    },
+    {
+      "collection": "Surface_ThatchRoofPanel",
+      "source": "surfaces/Settlement Surfaces.blend",
+      "source_sha256": "13a2e1c2b389d1a267a39258cb2e2547802475269546df3150b448c0adfbb0f1",
+      "atlas_size_px": [
+        291,
+        153
+      ],
+      "frames": 8,
+      "opaque_pixels": 16315,
+      "material_classes": 1
+    },
+    {
+      "collection": "Surface_VillageGreen",
+      "source": "surfaces/Settlement Surfaces.blend",
+      "source_sha256": "13a2e1c2b389d1a267a39258cb2e2547802475269546df3150b448c0adfbb0f1",
+      "atlas_size_px": [
+        472,
+        144
+      ],
+      "frames": 8,
+      "opaque_pixels": 40079,
+      "material_classes": 3
+    },
+    {
+      "collection": "Surface_WornMarketPaving",
+      "source": "surfaces/Settlement Surfaces.blend",
+      "source_sha256": "13a2e1c2b389d1a267a39258cb2e2547802475269546df3150b448c0adfbb0f1",
+      "atlas_size_px": [
+        472,
+        145
+      ],
+      "frames": 8,
+      "opaque_pixels": 39888,
+      "material_classes": 2
+    },
+    {
+      "collection": "Town_Artisan_Workshop",
+      "source": "town/Town Buildings.blend",
+      "source_sha256": "c18bad4bf267c1cb15c2f40960cf3b9a0e8227c0abf6b08830b5c8500376ad9a",
+      "atlas_size_px": [
+        691,
+        358
+      ],
+      "frames": 8,
+      "opaque_pixels": 161519,
+      "material_classes": 5
+    },
+    {
+      "collection": "Town_Brick_Merchant",
+      "source": "town/Town Buildings.blend",
+      "source_sha256": "c18bad4bf267c1cb15c2f40960cf3b9a0e8227c0abf6b08830b5c8500376ad9a",
+      "atlas_size_px": [
+        789,
+        652
+      ],
+      "frames": 8,
+      "opaque_pixels": 393185,
+      "material_classes": 5
+    },
+    {
+      "collection": "Town_Hall_House",
+      "source": "town/Town Buildings.blend",
+      "source_sha256": "c18bad4bf267c1cb15c2f40960cf3b9a0e8227c0abf6b08830b5c8500376ad9a",
+      "atlas_size_px": [
+        861,
+        498
+      ],
+      "frames": 8,
+      "opaque_pixels": 301693,
+      "material_classes": 6
+    },
+    {
+      "collection": "Town_Jettied_Burgage",
+      "source": "town/Town Buildings.blend",
+      "source_sha256": "c18bad4bf267c1cb15c2f40960cf3b9a0e8227c0abf6b08830b5c8500376ad9a",
+      "atlas_size_px": [
+        739,
+        596
+      ],
+      "frames": 8,
+      "opaque_pixels": 314510,
+      "material_classes": 6
+    },
+    {
+      "collection": "Town_Stone_Storehouse",
+      "source": "town/Town Buildings.blend",
+      "source_sha256": "c18bad4bf267c1cb15c2f40960cf3b9a0e8227c0abf6b08830b5c8500376ad9a",
+      "atlas_size_px": [
+        810,
+        502
+      ],
+      "frames": 8,
+      "opaque_pixels": 289159,
+      "material_classes": 5
+    },
+    {
+      "collection": "Town_Tavern",
+      "source": "town/Town Buildings.blend",
+      "source_sha256": "c18bad4bf267c1cb15c2f40960cf3b9a0e8227c0abf6b08830b5c8500376ad9a",
+      "atlas_size_px": [
+        847,
+        513
+      ],
+      "frames": 8,
+      "opaque_pixels": 307178,
+      "material_classes": 6
+    },
+    {
+      "collection": "Town_Weaver_Shop",
+      "source": "town/Town Buildings.blend",
+      "source_sha256": "c18bad4bf267c1cb15c2f40960cf3b9a0e8227c0abf6b08830b5c8500376ad9a",
+      "atlas_size_px": [
+        703,
+        464
+      ],
+      "frames": 8,
+      "opaque_pixels": 229994,
+      "material_classes": 6
+    },
+    {
+      "collection": "Village_Cot_Daub",
+      "source": "village/Village_Architecture.blend",
+      "source_sha256": "ca21eab01ee3fcd31d6283929b933c4ad6482c9a081e04f4b03318db5fcc6b63",
+      "atlas_size_px": [
+        632,
+        340
+      ],
+      "frames": 8,
+      "opaque_pixels": 139099,
+      "material_classes": 6
+    },
+    {
+      "collection": "Village_Hall_Farmhouse",
+      "source": "village/Village_Architecture.blend",
+      "source_sha256": "ca21eab01ee3fcd31d6283929b933c4ad6482c9a081e04f4b03318db5fcc6b63",
+      "atlas_size_px": [
+        946,
+        532
+      ],
+      "frames": 8,
+      "opaque_pixels": 324750,
+      "material_classes": 5
+    },
+    {
+      "collection": "Village_Log_Cottage",
+      "source": "village/Village_Architecture.blend",
+      "source_sha256": "ca21eab01ee3fcd31d6283929b933c4ad6482c9a081e04f4b03318db5fcc6b63",
+      "atlas_size_px": [
+        695,
+        378
+      ],
+      "frames": 8,
+      "opaque_pixels": 168294,
+      "material_classes": 4
+    },
+    {
+      "collection": "Village_Raised_Granary",
+      "source": "village/Village_Architecture.blend",
+      "source_sha256": "ca21eab01ee3fcd31d6283929b933c4ad6482c9a081e04f4b03318db5fcc6b63",
+      "atlas_size_px": [
+        497,
+        292
+      ],
+      "frames": 8,
+      "opaque_pixels": 89484,
+      "material_classes": 4
+    },
+    {
+      "collection": "Village_Sheepcote",
+      "source": "village/Village_Architecture.blend",
+      "source_sha256": "ca21eab01ee3fcd31d6283929b933c4ad6482c9a081e04f4b03318db5fcc6b63",
+      "atlas_size_px": [
+        748,
+        350
+      ],
+      "frames": 8,
+      "opaque_pixels": 155854,
+      "material_classes": 5
+    },
+    {
+      "collection": "Village_Stone_Longhouse",
+      "source": "village/Village_Architecture.blend",
+      "source_sha256": "ca21eab01ee3fcd31d6283929b933c4ad6482c9a081e04f4b03318db5fcc6b63",
+      "atlas_size_px": [
+        1012,
+        470
+      ],
+      "frames": 8,
+      "opaque_pixels": 262222,
+      "material_classes": 5
+    },
+    {
+      "collection": "Village_Threshing_Barn",
+      "source": "village/Village_Architecture.blend",
+      "source_sha256": "ca21eab01ee3fcd31d6283929b933c4ad6482c9a081e04f4b03318db5fcc6b63",
+      "atlas_size_px": [
+        1043,
+        546
+      ],
+      "frames": 8,
+      "opaque_pixels": 359050,
+      "material_classes": 4
+    }
+  ],
+  "counts": {
+    "collections": 57,
+    "frames": 456,
+    "opaque_pixels": 5871384
+  }
+}
