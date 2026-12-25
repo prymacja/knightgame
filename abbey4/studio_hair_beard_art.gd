@@ -53,7 +53,10 @@ static func male_hair(ink:Image,mat:Image,o:Vector2i,n:Vector2,fore:Vector2,dye:
 				Hair.dot(ink,mat,o,n+Vector2(x,y-4),Cloth.shade(dye,level))
 
 static func elder_beard(rig:RefCounted,head:Vector2,fore:Vector2,length:String,dye:Color)->void:
-	if length=="none" or fore.y<-.4:return
+	if length=="none":return
+	if fore.y<-.4:
+		_elder_rear_beard(rig,head.round(),fore,length,dye)
+		return
 	var profile:=absf(fore.x)>.95
 	var front:=head.round()+Vector2(roundi(fore.x*1.6),2)
 	# Beard hangs from the jaw under gravity even as the cane moves.
@@ -87,3 +90,31 @@ static func elder_beard(rig:RefCounted,head:Vector2,fore:Vector2,length:String,d
 			if y>2 and (absf(m.r-rig.CANE_MAT.r)<.004 and absf(m.g-rig.CANE_MAT.g)<.004):continue
 			if y>4 and m.a>.99 and absf(m.r-rig.FLESH.r)<.004 and absf(m.g-rig.FLESH.g)<.004:continue
 			rig.dot(p,Cloth.shade(dye,level),BEARD_MAT)
+
+
+# Viewed from behind, the front beard is foreshortened behind the torso.
+# Only the small wisps curling around the sides of the jaw/collar are
+# visible, never a long strip painted unrealistically down the back.
+static func _elder_rear_beard(rig:RefCounted,head:Vector2,fore:Vector2,length:String,dye:Color)->void:
+	var cardinal:=absf(fore.x)<.35
+	var hood:=str(rig.look.get("hood",""))=="hood_up"
+	var start:=5 if hood else 3
+	var extra:=0 if length=="short" else 1 if length=="medium" else (2 if cardinal else 3)
+	var sides:=[-1,1] if cardinal else [1 if fore.x>0. else -1]
+	for side:int in sides:
+		# A tucked-in jaw strand is smaller from the north, and appears
+		# fuller at the visible front edge in rear-quarter views.
+		var x:=3 if not cardinal and not hood else 2
+		for y in range(start,start+2+extra):
+			var dx:=side*(x-int(y>start+1)-int(not cardinal and y>start+3))
+			var p:=head+Vector2(dx,y)
+			var q:Vector2i=rig.ANCHOR+Vector2i(p.round())
+			var m:Color=rig.relief.get_pixelv(q)
+			# Keep farther beard tips within the existing neck/shoulder
+			# silhouette, and let the cane remain in front.
+			if cardinal and y>start and m.a<.99:continue
+			if absf(m.r-rig.CANE_MAT.r)<.004 and absf(m.g-rig.CANE_MAT.g)<.004:continue
+			var level:=2+int(side<0)-int(y==start+1+extra)
+			rig.dot(p,Cloth.shade(dye,level),BEARD_MAT)
+		if not cardinal and extra>0 and not hood:
+			rig.dot(head+Vector2(side*(x-1),start+1),Cloth.shade(dye,2),BEARD_MAT)

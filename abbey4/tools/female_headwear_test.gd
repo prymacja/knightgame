@@ -22,6 +22,8 @@ func run()->void:
 	var material_matches:=true
 	var hair_hidden:=true
 	var dye_fixed_linen:=true
+	var neckline_covered:=true
+	var forehead_covered:=true
 	for item in ["hennin","embroidered_cap"]:
 		for h in range(8):
 			for clip in ["Idle","Walk","Pray","Sit"]:
@@ -34,6 +36,18 @@ func run()->void:
 					var box:=r.pixels.get_used_rect()
 					var image:=r.pixels.duplicate()
 					var relief:=r.relief.duplicate()
+					if clip=="Idle" and f==0:
+						var fore:=Vector2.from_angle(h*TAU/8.)
+						var profile:=absf(fore.x)>.95
+						var rear:=fore.y<-.4
+						var torso:=Vector2(r.j.torso)+Vector2.DOWN
+						var neck:=(Vector2(r.j.neck)+Vector2.DOWN*1.25).round()
+						var neckline:=torso+Vector2(roundf(fore.x*(2. if profile else 1.4)),-2 if rear else -1 if profile else 0)
+						var nl:Color=relief.get_pixelv(Female.ANCHOR+Vector2i(neckline.round()))
+						neckline_covered=neckline_covered and absf(nl.b-Female.VEIL_LINING_MAT.b)<.004 and nl.a>.99
+						if not rear:
+							var brow:Color=relief.get_pixelv(Female.ANCHOR+Vector2i(neck+Vector2(0,-2)))
+							forehead_covered=forehead_covered and absf(brow.b-Female.VEIL_LINING_MAT.b)<.004 and brow.a>.99
 					check(box.end.y==bare.end.y and box.position.y<=bare.position.y-2,"%s %s %d/%d adds crown without moving ground"%( [item,clip,h,f]))
 					for y in range(box.position.y,box.end.y):
 						for x in range(box.position.x,box.end.x):
@@ -54,6 +68,8 @@ func run()->void:
 	check(material_matches,"Native opaque pixels and material masks agree across every pose")
 	check(hair_hidden,"All hairstyles and incompatible hood/veil inputs are hidden")
 	check(dye_fixed_linen,"White linen unaffected by natural cloth dye")
+	check(neckline_covered,"Both integrated linen bibs cover the actual neckline in all eight headings")
+	check(forehead_covered,"Fixed white forehead band wraps each visible face")
 	check(sheet.save_png(OS.get_temp_dir().path_join("female-headwear-sheet.png"))==OK,"Saved directional native pose sheet")
 	var studio:=Studio.new()
 	root.add_child(studio)

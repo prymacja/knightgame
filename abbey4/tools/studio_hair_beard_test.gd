@@ -25,7 +25,7 @@ func run()->void:
 	proof.fill(Color("38362d"))
 	var material_alignment:=true
 	var beard_lengths:=true
-	var hidden_at_rear:=true
+	var rear_peeks:=true
 	for h in range(8):
 		var fore:=Vector2.from_angle(h*TAU/8.)
 		for clip in Elder.MOTIONS:
@@ -46,7 +46,9 @@ func run()->void:
 							material_alignment=material_alignment and m.a==elder.pixels.get_pixel(x,y).a
 							if m.a>.99 and absf(m.r-Hair.BEARD_MAT.r)<.004 and absf(m.g-Hair.BEARD_MAT.g)<.004:
 								count+=1;bottom=maxi(bottom,y-Elder.ANCHOR.y)
-					if fore.y<-.4:hidden_at_rear=hidden_at_rear and elder.pixels.get_data()==bare.get_data()
+					if fore.y<-.4:
+						var neck_y:=roundi(Vector2(elder.joints.head).y)
+						rear_peeks=rear_peeks and count>0 and count>=previous and count<12 and bottom<=neck_y+7 and elder.pixels.get_data()!=bare.get_data()
 					else:
 						beard_lengths=beard_lengths and count>=previous and count>0
 						if length=="long":beard_lengths=beard_lengths and bottom>=-3 and bottom<=-1
@@ -85,7 +87,7 @@ func run()->void:
 	check(masked.get_data()==male.pixels.get_data(),"Long hair hides under raised cloth hood")
 	male.look.hood=""
 	check(material_alignment,"Native color and material coverage agrees")
-	check(hidden_at_rear,"Rearward cameras occlude beard")
+	check(rear_peeks,"All rear views show only foreshortened beard wisps at the neck")
 	check(beard_lengths,"Visible beard length grows and longest reaches two pixels above ground")
 	check(proof.save_png(OS.get_temp_dir().path_join("studio-hair-beard-sheet.png"))==OK,"Native turnaround")
 	var studio:=Studio.new()
@@ -125,6 +127,13 @@ func run()->void:
 	check(studio.elderly_model.look.beard_length=="long","Studio chooses long beard")
 	studio._process(0.)
 	await capture("studio-elder-long-beard.png")
+	studio.playing=false
+	studio.turning=false
+	for h:int in [5,6,7]:
+		studio.heading=h
+		studio.direction.select(h)
+		studio._process(0.)
+		await capture("studio-elder-beard-rear-%d.png"%h)
 	var elder_area:=Stage.new()
 	elder_area.configure_preview(studio.elderly_model,"elderly",{})
 	root.add_child(elder_area)
@@ -133,6 +142,9 @@ func run()->void:
 	check(elder_area.preview_model.look.beard_length=="long","Detached Test copies elder beard")
 	elder_area.advance_preview(.2,Vector2(1.,0.),false,false)
 	await capture("test-elder-long-beard.png")
+	elder_area.aim_valid=false
+	elder_area.advance_preview(.2,Vector2.UP,false,false)
+	await capture("test-elder-north-beard.png")
 	# Cross-feature audit: an exposed beard falls over the cowl mantle;
 	# any fully enclosed mask/helmet hides it in every heading and motion.
 	var combined:=Elder.new()
@@ -146,10 +158,9 @@ func run()->void:
 				var bare:=combined.pixels.get_data()
 				combined.look.beard_length="long"
 				combined.render(motion,0,h)
-				var rear:=Vector2.from_angle(h*TAU/8.).y<-.4
-				var hidden:=Elder.Headwear.covers_face(combined.look) or rear
+				var hidden:=Elder.Headwear.covers_face(combined.look)
 				preserves=preserves and ((bare==combined.pixels.get_data())==hidden)
-	check(preserves,"Open headwear exposes beard and closed headwear/rear views conceal it")
+	check(preserves,"Open headwear exposes beard in every direction; closed headwear conceals it")
 	elder_area.queue_free()
 	await process_frame
 	studio.elderly_model.look.merge({"hood":"hood_up","head":"","beard_length":"long"},true)

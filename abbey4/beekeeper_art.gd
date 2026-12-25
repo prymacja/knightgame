@@ -8,18 +8,46 @@ const WICKER:=Color(.025,.31,0.,1.)
 static func paint(ink:Image,mat:Image,o:Vector2i,neck:Vector2,fore:Vector2,raised:bool=false,female:bool=false)->void:
 	var size:=.92 if female else 1.
 	var center:=neck+Vector2(0,-1.)
-	# North-facing cloth covers the rear cylinder. The front cap on a
-	# diagonal may only show its narrow outward edge past the hood.
-	if raised and fore.y<-.9:return
-	_cylinder(ink,mat,o,center,fore,4.7*size,4.6*size,3.8*size,raised)
+	if raised:
+		# The wicker screen is strapped flush to the cowl aperture. A
+		# true profile shows the thickness of the rim, not a second
+		# cylinder extending a head-length forward through the cloth.
+		_raised_screen(ink,mat,o,neck,fore,size)
+		return
+	_cylinder(ink,mat,o,center,fore,4.7*size,4.6*size,3.8*size,false)
 
-# An opaque wicker lining fills the hood's actual opening. This is
-# drawn beneath the cloth to avoid skin leaking through its profile rim.
-static func paint_core(ink:Image,mat:Image,o:Vector2i,neck:Vector2,fore:Vector2,female:bool=false)->void:
-	if fore.y<-.4:return
-	var size:=.92 if female else 1.
-	var center:=neck+Vector2(0,-1.)
-	_cylinder(ink,mat,o,center,fore,3.8*size,4.0*size,1.8*size,false)
+static func _raised_screen(ink:Image,mat:Image,o:Vector2i,neck:Vector2,fore:Vector2,size:float)->void:
+	var axis:=fore.normalized()
+	# The front face is hidden by the cowl in all three rear headings.
+	# The upright screen is round from the south and foreshortens to
+	# an almost edge-on rim in a true side view.
+	if axis.y<-.4:return
+	var center:=neck.round()+Vector2(axis.x*3.75*size,-.65+axis.y*.65)
+	var width:=maxf(.75,3.95*size*axis.y)
+	var height:=4.15*size
+	if absf(axis.x)>.95:
+		# A thin wicker rim protrudes just beyond the hood's edge. The
+		# front lip is a single column; the second column is visible
+		# only in the middle where the circular edge is broadest.
+		var edge:=roundi(neck.x)+roundi(axis.x*3.9*size)
+		var front:=edge+int(signf(axis.x))
+		for row in range(-4,4):
+			var y:=roundi(neck.y)+row
+			_dot(ink,mat,o+Vector2i(edge,y),2+int(row<-1)-int(row>1))
+			if row in [-2,-1,0,1,2]:_dot(ink,mat,o+Vector2i(front,y),3-int(posmod(row,3)==1))
+		return
+	for y in range(floori(center.y-height),ceili(center.y+height)+ 1):
+		for x in range(floori(center.x-width),ceili(center.x+width)+1):
+			var u:float=(float(x)-center.x)/width
+			var v:float=(float(y)-center.y)/height
+			var rho:=sqrt(u*u+v*v)
+			if rho>1.:continue
+			var level:=2+int(v<-.28)-int(v>.45)
+			if rho>.74:
+				level=3 if u+v<-.28 else 1
+			else:
+				level+=int(posmod(x+y*2,4)==0)-int(posmod(x-y,3)==0)
+			_dot(ink,mat,o+Vector2i(x,y),level)
 
 static func _dot(ink:Image,mat:Image,p:Vector2i,level:int)->void:
 	if not Rect2i(Vector2i.ZERO,ink.get_size()).has_point(p):return

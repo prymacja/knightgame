@@ -434,7 +434,7 @@ static func hood_point_tone(fore:Vector2,x:int,y:int,w:int,tone:int)->int:
 # Roomy hood, pointed crown, shoulder-continuous sides and generous front
 # opening. Paint over hair/coif, under rigid helmet/mitre. A rear heading
 # shows the fabric rather than a face aperture.
-static func hood_head(ink:Image,mat:Image,o:Vector2i,j:Dictionary,dye:Color)->void:
+static func hood_head(ink:Image,mat:Image,o:Vector2i,j:Dictionary,dye:Color,closed:=false)->void:
 	var n:Vector2=j.neck
 	var fore:Vector2=j.fore
 	var rear:=fore.y<-.5
@@ -450,9 +450,9 @@ static func hood_head(ink:Image,mat:Image,o:Vector2i,j:Dictionary,dye:Color)->vo
 			# dark square on top of the face or mail. Leave surrounding
 			# face pigment/material from the existing rig.
 			var aperture:=2 if y>=-2 and y<=2 else 1
-			if not rear and y>=-3 and y<=3 and abs(x-center)<=aperture: continue
+			if not closed and not rear and y>=-3 and y<=3 and abs(x-center)<=aperture: continue
 			var tone:=2-int(abs(x)==w and y<5)+int(x<0)
-			if not rear and y>=-3 and y<=3 and abs(x-center)==aperture+1: tone=2
+			if not closed and not rear and y>=-3 and y<=3 and abs(x-center)==aperture+1: tone=2
 			if rear and y>=0 and x==0: tone=1
 			tone=hood_point_tone(fore,x,y,w,tone)
 			dot(ink,mat,o,n+Vector2(x,y),hood_shade(dye,tone))

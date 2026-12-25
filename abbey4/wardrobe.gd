@@ -1471,12 +1471,11 @@ func paint_head() -> void:
 	# may project around an armored head.
 	var raised_hood:bool=has_hood_cape() and look.hood=="hood_up" and not coif and kind in ["","beekeeper_hat"]
 	# Wicker covers the head completely: leave no skin, hair or beard
-	# under its mesh. A raised cowl has a solid wicker core beneath the
-	# cloth and only its forward face/projecting side is painted above.
+	# under its mesh. A raised cowl closes the head beneath the
+	# flush wicker aperture screen, which is edge-on in profile.
 	if kind=="beekeeper_hat":
 		if raised_hood:
-			part("beekeeper inner",func():preload("res://beekeeper_art.gd").paint_core(sheet,surface,origin,n,j.fore))
-			part("beekeeper hood "+look.hood_color.to_html(),func():GarmentArt.hood_head(sheet,surface,origin,j,look.hood_color))
+			part("beekeeper hood "+look.hood_color.to_html(),func():GarmentArt.hood_head(sheet,surface,origin,j,look.hood_color,true))
 		part("beekeeper wicker "+str(raised_hood),func():preload("res://beekeeper_art.gd").paint(sheet,surface,origin,n,j.fore,raised_hood))
 		return
 	if kind in ["helmet","reinforced_helm"]:

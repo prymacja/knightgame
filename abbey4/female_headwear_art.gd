@@ -10,23 +10,13 @@ static func paint(rig:RefCounted,kind:String,neck:Vector2,torso:Vector2,fore:Vec
 	var n:=neck.round()
 	var rear:=fore.y<-.4
 	var profile:=absf(fore.x)>.95
-	var shift:=roundi(fore.x*1.5)
+	# Both crowns carry their own fitted linen, rather than a second
+	# selectable cowl. The forehead and chin frame share the same face
+	# opening and the breast-cloth covers the actual dress neckline.
+	wimple(rig,n,torso,fore)
 	if kind=="hennin":
 		hennin(rig,n,torso,fore,dye)
 	else:
-		# Linen covers the back of the skull, sides of cheeks and chin,
-		# but exposes the face, preserving nose/eyes in the profile.
-		for y in range(-4,7):
-			var w:=3
-			if not profile and y in [4,5]:w=4
-			var cx:=roundi(lerpf(n.x,torso.x,clampf(float(y-3)/4.,0.,1.)))-roundi(fore.x*clampf(float(y-2)/4.,0.,1.))
-			var opening:=2 if y<=3 else 1 if y==4 else 2
-			for x in range(-w,w+1):
-				if not rear and y<=3 and abs(x-shift)<=opening:continue
-				if not rear and y>=5 and abs(x-shift)<=opening:continue
-				if y==6 and (abs(x)==w or (abs(x)<2 and not rear)):continue
-				var tone:=2+int(x<0)-int(abs(x)==w)-int(posmod(x+floori(y*.35)+1,4)==0 and y>0)
-				rig.dot(Vector2(cx+x,n.y+y),LINEN[clampi(tone,0,3)],rig.VEIL_LINING_MAT)
 		# Flared embroidered crown, top plane compressed in projection.
 		# A native 2-row rim and tiny stitched gold rosettes instead of an
 		# outline; the face is uncovered below its bottom band.
@@ -52,6 +42,35 @@ static func paint(rig:RefCounted,kind:String,neck:Vector2,torso:Vector2,fore:Vec
 					c=GOLD[0]
 					mat=rig.PENDANT_MAT
 				rig.dot(n+Vector2(x,y),c,mat)
+
+static func wimple(rig:RefCounted,n:Vector2,torso:Vector2,fore:Vector2)->void:
+	var rear:=fore.y<-.4
+	var profile:=absf(fore.x)>.95
+	var shift:=roundi(fore.x*1.35)
+	# A narrow horizontal linen band under the crown covers the brow;
+	# the face's eyes/nose and cheek plane remain open in each view.
+	for y in range(-3,4):
+		var w:=2 if y in [-3,3] else 3
+		for x in range(-w,w+1):
+			if not rear and y>=-1 and y<=2:
+				if profile and x*fore.x>=0.:continue
+				if not profile and abs(x-shift)<=2:continue
+			var level:=2+int(x<0)-int(x>=w)-int(y==3)
+			rig.dot(n+Vector2(x,y),LINEN[clampi(level,0,3)],rig.VEIL_LINING_MAT)
+	# A fitted throat and small flared bib follow the solved neck and
+	# chest rather than a loose hanging strip beside exposed bare skin.
+	var start:=roundi(n.y)+4
+	var finish:=maxi(start+2,roundi(torso.y)+1)
+	var breast:=torso.x+(fore.x*(1.9 if profile else 1.25) if not rear else 0.)
+	for py in range(start,finish+1):
+		var t:=float(py-start)/float(finish-start)
+		var center:=roundi(lerpf(n.x+fore.x*.7,breast,t))
+		var w:=2+int(not profile and not rear and t>.46)
+		if py==finish:w-=1
+		for x in range(-w,w+1):
+			var level:=2+int(x<0)-int(abs(x)==w)-int(py==finish)
+			if x==0 and posmod(py-start,4)==2:level-=1
+			rig.dot(Vector2(center+x,py),LINEN[clampi(level,0,3)],rig.VEIL_LINING_MAT)
 
 static func hennin(rig:RefCounted,n:Vector2,torso:Vector2,fore:Vector2,dye:Color)->void:
 	# Cone axis leans away from the face; the elevation makes the rear

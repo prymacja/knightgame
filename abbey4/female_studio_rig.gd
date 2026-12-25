@@ -586,8 +586,7 @@ func paint_medieval_dress(torso:Vector2,neck:Vector2,fore:Vector2,right:Vector2,
 	if canine:CynocephalusArt.paint(pixels,relief,ANCHOR,neck,head_fore)
 	elif not beekeeper:face_plate(neck,head_fore,raised or veiled or crowned)
 	if crowned: HeadwearArt.paint(self,headwear,neck,torso,head_fore,look.get("headwear_color",Color("793b46")))
-	if beekeeper and raised: BeekeeperArt.paint_core(pixels,relief,ANCHOR,neck,head_fore,true)
-	if raised: paint_cowl_head(neck,head_fore,look.hood_color)
+	if raised: paint_cowl_head(neck,head_fore,look.hood_color,beekeeper)
 	if beekeeper:BeekeeperArt.paint(pixels,relief,ANCHOR,neck,head_fore,raised,true)
 	# Rear views see the drape on the back of the dress. Front/side
 	# drapes were painted behind the body, never as two chest strands.
@@ -835,7 +834,7 @@ func paint_cowl_cape(torso:Vector2,neck:Vector2,fore:Vector2,right:Vector2,resti
 			dot(Vector2(cx+x,py),GarmentArt.hood_shade(dye,tone),COWL_MAT)
 
 
-func paint_cowl_head(neck:Vector2,fore:Vector2,dye:Color)->void:
+func paint_cowl_head(neck:Vector2,fore:Vector2,dye:Color,closed:=false)->void:
 	var n:=neck.round()
 	var rear:=fore.y<-.4
 	var cx:=roundi(fore.x*1.35)
@@ -850,7 +849,7 @@ func paint_cowl_head(neck:Vector2,fore:Vector2,dye:Color)->void:
 		var right:=tip if fore.x<0. else 0
 		for x in range(-w-left,w+right+1):
 			var aperture:=2 if y>=-2 and y<=2 else 1
-			if not rear and y>=-3 and y<=3 and abs(x-cx)<=aperture: continue
+			if not closed and not rear and y>=-3 and y<=3 and abs(x-cx)<=aperture: continue
 			var tone:=2+int(x<0)-int(abs(x)==w)
 			tone=GarmentArt.hood_point_tone(fore,x,y,w,tone)
 			dot(n+Vector2(x,y),GarmentArt.hood_shade(dye,tone),COWL_MAT)

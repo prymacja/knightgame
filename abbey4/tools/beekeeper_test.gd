@@ -43,6 +43,25 @@ func run()->void:
 	check(g.move(Hat,"head") and g.body.hood=="" and g.column_can_expand("head"),"Hat alone can add cowl")
 	var icon:=Icons.new().icon(Hat)
 	check(icon!=null and icon.get_size()==Vector2(32,32) and Rect2i(1,1,30,30).encloses(icon.get_image().get_used_rect()),"Native icon, transparent perimeter")
+	# A flush raised face screen should never resemble a second long
+	# cylinder protruding through the side of the cowl.
+	var wicker=preload("res://beekeeper_art.gd")
+	for small:bool in [false,true]:
+		var front_width:=0
+		for heading:int in [2,1,3,0,4,5,6,7]:
+			var pigment:=Image.create_empty(32,32,false,Image.FORMAT_RGBA8)
+			var material:=pigment.duplicate()
+			wicker.paint(pigment,material,Vector2i(16,16),Vector2.ZERO,Vector2.from_angle(heading*TAU/8.),true,small)
+			var bounds:=pigment.get_used_rect()
+			if heading==2:
+				front_width=bounds.size.x
+				check(front_width>=7 and bounds.size.y>=7,"Broad upright south-facing wicker screen %s"%small)
+			elif heading in [1,3]:
+				check(bounds.size.x>=4 and bounds.size.x<front_width,"Diagonal screen genuinely foreshortens %s/%d"%[small,heading])
+			elif heading in [0,4]:
+				check(bounds.size.x==2 and bounds.size.y>=7 and bounds.position.x>=11 and bounds.end.x<=22,"Profile screen is a thin flush rim %s/%d"%[small,heading])
+			else:check(not bounds.has_area(),"Rear cowl conceals wicker screen %s/%d"%[small,heading])
+			check(bounds==material.get_used_rect(),"Registered screen material %s/%d"%[small,heading])
 	var rig:=Rig.new()
 	g.body.under="tunic"
 	g.body.right_arm=""

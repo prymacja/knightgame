@@ -83,11 +83,9 @@ static func paint(rig:RefCounted,n:Vector2,shoulder:Vector2,fore:Vector2)->void:
 			for y in range(-1,3):rig.dot(bar+Vector2(0,y),Color(Rig.PALETTE["p" if y==0 else "m"]),MAIL_MATERIAL)
 	elif outer=="mitre":
 		Garments.headcover(rig.pixels,rig.relief,rig.ANCHOR,{"neck":n,"fore":fore},"mitre")
-	elif outer=="beekeeper_hat":
-		if raised:Wicker.paint_core(rig.pixels,rig.relief,rig.ANCHOR,n,fore,true)
-	elif base=="cap" and not coif:
+	elif base=="cap" and not coif and outer!="beekeeper_hat":
 		leather_cap(rig,n,fore)
-	if raised:hood_shell(rig,n,fore,hood_dye,not veiled)
+	if raised:hood_shell(rig,n,fore,hood_dye,not veiled,outer=="beekeeper_hat")
 	if outer=="beekeeper_hat":Wicker.paint(rig.pixels,rig.relief,rig.ANCHOR,n,fore,raised,true)
 	if veiled and outer.is_empty() and not coif:veil(rig,n,shoulder,fore,look.get("veil_color",Color("393735")))
 
@@ -138,7 +136,7 @@ static func cowl_cape(rig:RefCounted,n:Vector2,shoulder:Vector2,fore:Vector2,dye
 			if y==finish:tone=1
 			rig.dot(Vector2(cx+x,y),Garments.hood_shade(dye,tone),rig.CLOTH_MAT)
 
-static func hood_shell(rig:RefCounted,n:Vector2,fore:Vector2,dye:Color,point:bool)->void:
+static func hood_shell(rig:RefCounted,n:Vector2,fore:Vector2,dye:Color,point:bool,closed:=false)->void:
 	var rear:=fore.y<-.4
 	var center:=roundi(fore.x*1.35)
 	for y in range(-5,5):
@@ -146,7 +144,7 @@ static func hood_shell(rig:RefCounted,n:Vector2,fore:Vector2,dye:Color,point:boo
 		var extension:=Garments.hood_point_extension(fore,y,true) if point else 0
 		for x in range(-w-(extension if fore.x>0. else 0),w+(extension if fore.x<0. else 0)+1):
 			var aperture:=2 if y>=-2 and y<=2 else 1
-			if not rear and y>=-3 and y<=3 and abs(x-center)<=aperture:continue
+			if not closed and not rear and y>=-3 and y<=3 and abs(x-center)<=aperture:continue
 			var tone:=2+int(x<0)-int(abs(x)==w)
 			tone=Garments.hood_point_tone(fore,x,y,w,tone)
 			rig.dot(n+Vector2(x,y),Garments.hood_shade(dye,tone),rig.CLOTH_MAT)

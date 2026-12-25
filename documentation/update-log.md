@@ -2,6 +2,11 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T13:25:59+01:00 — Wicker profile, integrated crown linen and rear Elder beards
+
+Raised Beekeeper's Hat now uses a face-plane screen against a closed cowl shell rather than projecting the unhooded cylinder through cloth. The circular face foreshortens on diagonal headings; true profiles show a tapered two-native-pixel rim, and rear headings conceal it. The standalone and lowered-cowl turnaround rows are byte-identical to the previous native sheet. Male, female and Elder all share the new plane, preserving their own neck anchors and materials. The hennin and embroidered cap retain their compact crowns and fixed linen dye, with an integrated forehead band and fitted neck/breast wimple completely covering the exposed neckline. Rear Elder beards reveal collar wisps in north and a progressively longer jaw-side lock in the rear quarters while full-face gear still conceals them. Native sheets and actual Compatibility dungeon/Studio/Test captures inspected, with independent criticism. Beekeeper 205/205 headless and 206/206 graphical, female headwear 242/242 and 248/248, Elder beard 24/24 and 33/33; female wicker 10/10 and 16/16, Elder headwear 886/886 and 901/901, cowl point 50/50 and 68/68.
+
+Affected paths: abbey4/{beekeeper_art,garment_art,wardrobe,female_studio_rig,female_headwear_art,elder_headwear_art,studio_hair_beard_art}.gd, abbey4/tools/{beekeeper_test,female_headwear_test,studio_hair_beard_test}.gd, documentation/{equipment,clothing,update-log}.md.
 
 ## 2026-12-25T13:29:55+01:00 — Pending equipment action identity audit
 
