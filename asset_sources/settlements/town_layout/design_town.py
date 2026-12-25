@@ -467,7 +467,21 @@ if 'Castle_North_Facade' in A:
         if path['id']=='North gate street':
             path['id']='Castle approach street'
             path['points']=path['points'][:-2]+[[-28,49.05]]
-    poly('Castle forecourt',[(-31.25,46.8),(-24.4,46.8),(-24.4,49.05),(-31.25,49.05)],'setts','square')
+    # Provide an unobstructed processional approach visible from the actual
+    # low-elevation game camera. Two houses formerly occupied this axis;
+    # remove their obsolete yard and fence furnishings rather than leaving a
+    # concealed doorway or losing other shop landmarks.
+    remove_houses={'Urban_Flint_Rubble_House_016','Urban_Paris_Narrow_Shop_017'}
+    remove_props={'Prop_15_StackedFirewood_147','Prop_11_WattleFence_2m_148',
+                  'Prop_11_WattleFence_2m_149','Prop_11_WattleFence_2m_172',
+                  'Prop_11_WattleFence_2m_173','Prop_11_WattleFence_2m_174'}
+    INST[:]=[i for i in INST if i['id'] not in remove_houses|remove_props]
+    STRUCT[:]=[i for i in STRUCT if i['id'] not in remove_houses]
+    PLOTS[:]=[i for i in PLOTS if i['building_id'] not in remove_houses]
+    # The taper joins the existing eastward street and broader open court.
+    # This leaves 9.5 m of unblocked width directly before the 4m portal.
+    poly('Castle processional avenue',[(-33.5,30.1),(-24.0,29.0),(-24.0,49.05),(-33.5,49.05)],'cobbles','square')
+    poly('Castle forecourt',[(-33.5,43.5),(-24.0,43.5),(-24.0,49.05),(-33.5,49.05)],'setts','square')
 
 # Clear path witness graph: exact junction points with gate endpoints plus
 # expected cart path and precinct entries. Connectivity checked on raster mask.

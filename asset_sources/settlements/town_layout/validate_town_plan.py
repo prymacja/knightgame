@@ -42,6 +42,13 @@ for k,v in {**d['entries_m'],'south exterior':[0,-54.4],'west exterior':[-54.4,-
 # Castle gate is reachable from town but the closed portal is not a map exit.
 assert 'castle gate' in d['entries_m'] and xy([-28,54.4]) not in seen
 checks+=1
+# The castle avenue must be physically clear across a ceremonial-width
+# rectangle, not merely have a one-pixel path squeezed behind foreground homes.
+for iy in range(37):
+ for ix in range(15):
+  point=(-32.0+ix*.5,30.5+iy*.5)
+  assert xy(point) in seen,('obstructed processional avenue',point)
+  checks+=1
 # Test road reach by actual forward frontage ray. Footprint points at center of
 # main facade may be a window, but door leads onto the same frontage strip.
 for b in d['instances']:

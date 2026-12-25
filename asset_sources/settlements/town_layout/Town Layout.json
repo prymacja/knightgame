@@ -206,30 +206,6 @@
         "kind": "burgage yard"
       },
       {
-        "id": "Urban_Paris_Narrow_Shop_017 rear plot",
-        "building_id": "Urban_Paris_Narrow_Shop_017",
-        "polygon": [
-          [
-            -33.71,
-            37.024
-          ],
-          [
-            -33.71,
-            40.977
-          ],
-          [
-            -37.51,
-            40.977
-          ],
-          [
-            -37.51,
-            37.024
-          ]
-        ],
-        "surface": "grass",
-        "kind": "burgage yard"
-      },
-      {
         "id": "Village_Cot_Daub_018 rear plot",
         "building_id": "Village_Cot_Daub_018",
         "polygon": [
@@ -542,30 +518,6 @@
         ]
       ],
       "surface": "earth",
-      "kind": "burgage yard"
-    },
-    {
-      "id": "Urban_Paris_Narrow_Shop_017 rear plot",
-      "building_id": "Urban_Paris_Narrow_Shop_017",
-      "polygon": [
-        [
-          -33.71,
-          37.024
-        ],
-        [
-          -33.71,
-          40.977
-        ],
-        [
-          -37.51,
-          40.977
-        ],
-        [
-          -37.51,
-          37.024
-        ]
-      ],
-      "surface": "grass",
       "kind": "burgage yard"
     },
     {
@@ -5075,22 +5027,45 @@
       "kind": "road"
     },
     {
-      "id": "Castle forecourt",
+      "id": "Castle processional avenue",
       "polygon": [
         [
-          -31.25,
-          46.8
+          -33.5,
+          30.1
         ],
         [
-          -24.4,
-          46.8
+          -24.0,
+          29.0
         ],
         [
-          -24.4,
+          -24.0,
           49.05
         ],
         [
-          -31.25,
+          -33.5,
+          49.05
+        ]
+      ],
+      "surface": "cobbles",
+      "kind": "square"
+    },
+    {
+      "id": "Castle forecourt",
+      "polygon": [
+        [
+          -33.5,
+          43.5
+        ],
+        [
+          -24.0,
+          43.5
+        ],
+        [
+          -24.0,
+          49.05
+        ],
+        [
+          -33.5,
           49.05
         ]
       ],
@@ -5815,96 +5790,6 @@
         -13.0
       ],
       "frontage_road_gap_m": 0.201
-    },
-    {
-      "id": "Urban_Flint_Rubble_House_016",
-      "collection": "Urban_Flint_Rubble_House",
-      "library": "urban_houses/Urban Houses.blend",
-      "x": -29.1,
-      "y": 33,
-      "z": 0,
-      "rotation_deg": 90,
-      "group": "North burgages",
-      "kind": "building",
-      "footprint_m": [
-        [
-          -25.565,
-          30.369
-        ],
-        [
-          -25.565,
-          35.632
-        ],
-        [
-          -32.63,
-          35.632
-        ],
-        [
-          -32.63,
-          30.369
-        ]
-      ],
-      "bounds_min_m": [
-        -2.631,
-        -3.535,
-        0.0
-      ],
-      "bounds_max_m": [
-        2.632,
-        3.53,
-        8.135
-      ],
-      "placeholder": false,
-      "frontage_m": [
-        -25.565,
-        33.0
-      ],
-      "frontage_road_gap_m": 0.965
-    },
-    {
-      "id": "Urban_Paris_Narrow_Shop_017",
-      "collection": "Urban_Paris_Narrow_Shop",
-      "library": "urban_houses/Urban Houses.blend",
-      "x": -29.6,
-      "y": 39,
-      "z": 0,
-      "rotation_deg": 90,
-      "group": "North burgages",
-      "kind": "building",
-      "footprint_m": [
-        [
-          -25.185,
-          36.874
-        ],
-        [
-          -25.185,
-          41.127
-        ],
-        [
-          -33.43,
-          41.127
-        ],
-        [
-          -33.43,
-          36.874
-        ]
-      ],
-      "bounds_min_m": [
-        -2.126,
-        -4.415,
-        0.0
-      ],
-      "bounds_max_m": [
-        2.127,
-        3.83,
-        12.025
-      ],
-      "placeholder": false,
-      "frontage_m": [
-        -25.185,
-        39.0
-      ],
-      "frontage_road_gap_m": 0.585
     },
     {
       "id": "Village_Cot_Daub_018",
@@ -10977,126 +10862,6 @@
       "placeholder": false
     },
     {
-      "id": "Prop_15_StackedFirewood_147",
-      "collection": "Prop_15_StackedFirewood",
-      "library": "props/Settlement Props.blend",
-      "x": -35.8,
-      "y": 38.1308,
-      "z": 0,
-      "rotation_deg": 90,
-      "group": "Rear yards",
-      "kind": "prop",
-      "footprint_m": [
-        [
-          -35.4629,
-          37.3308
-        ],
-        [
-          -35.4629,
-          38.9308
-        ],
-        [
-          -36.1371,
-          38.9308
-        ],
-        [
-          -36.1371,
-          37.3308
-        ]
-      ],
-      "bounds_min_m": [
-        -0.8,
-        -0.3371,
-        0.0
-      ],
-      "bounds_max_m": [
-        0.8,
-        0.3371,
-        0.94
-      ],
-      "placeholder": false
-    },
-    {
-      "id": "Prop_11_WattleFence_2m_148",
-      "collection": "Prop_11_WattleFence_2m",
-      "library": "props/Settlement Props.blend",
-      "x": -37.59,
-      "y": 39.0005,
-      "z": 0,
-      "rotation_deg": 90,
-      "group": "Rear property boundary",
-      "kind": "prop",
-      "footprint_m": [
-        [
-          -37.523,
-          37.9397
-        ],
-        [
-          -37.523,
-          40.0613
-        ],
-        [
-          -37.657,
-          40.0613
-        ],
-        [
-          -37.657,
-          37.9397
-        ]
-      ],
-      "bounds_min_m": [
-        -1.0608,
-        -0.067,
-        0.0
-      ],
-      "bounds_max_m": [
-        1.0608,
-        0.067,
-        1.0593
-      ],
-      "placeholder": false
-    },
-    {
-      "id": "Prop_11_WattleFence_2m_149",
-      "collection": "Prop_11_WattleFence_2m",
-      "library": "props/Settlement Props.blend",
-      "x": -35.838,
-      "y": 37.024,
-      "z": 0,
-      "rotation_deg": 180,
-      "group": "Rear property boundary",
-      "kind": "prop",
-      "footprint_m": [
-        [
-          -34.7772,
-          37.091
-        ],
-        [
-          -36.8988,
-          37.091
-        ],
-        [
-          -36.8988,
-          36.957
-        ],
-        [
-          -34.7772,
-          36.957
-        ]
-      ],
-      "bounds_min_m": [
-        -1.0608,
-        -0.067,
-        0.0
-      ],
-      "bounds_max_m": [
-        1.0608,
-        0.067,
-        1.0593
-      ],
-      "placeholder": false
-    },
-    {
       "id": "Prop_15_StackedFirewood_150",
       "collection": "Prop_15_StackedFirewood",
       "library": "props/Settlement Props.blend",
@@ -11973,126 +11738,6 @@
         0.3294,
         0.3294,
         0.84
-      ],
-      "placeholder": false
-    },
-    {
-      "id": "Prop_11_WattleFence_2m_172",
-      "collection": "Prop_11_WattleFence_2m",
-      "library": "props/Settlement Props.blend",
-      "x": -31.7616,
-      "y": 29.95,
-      "z": 0,
-      "rotation_deg": 0,
-      "group": "Rear property boundary",
-      "kind": "prop",
-      "footprint_m": [
-        [
-          -32.8224,
-          29.883
-        ],
-        [
-          -30.7008,
-          29.883
-        ],
-        [
-          -30.7008,
-          30.017
-        ],
-        [
-          -32.8224,
-          30.017
-        ]
-      ],
-      "bounds_min_m": [
-        -1.0608,
-        -0.067,
-        0.0
-      ],
-      "bounds_max_m": [
-        1.0608,
-        0.067,
-        1.0593
-      ],
-      "placeholder": false
-    },
-    {
-      "id": "Prop_11_WattleFence_2m_173",
-      "collection": "Prop_11_WattleFence_2m",
-      "library": "props/Settlement Props.blend",
-      "x": -29.615,
-      "y": 29.95,
-      "z": 0,
-      "rotation_deg": 0,
-      "group": "Rear property boundary",
-      "kind": "prop",
-      "footprint_m": [
-        [
-          -30.6758,
-          29.883
-        ],
-        [
-          -28.5542,
-          29.883
-        ],
-        [
-          -28.5542,
-          30.017
-        ],
-        [
-          -30.6758,
-          30.017
-        ]
-      ],
-      "bounds_min_m": [
-        -1.0608,
-        -0.067,
-        0.0
-      ],
-      "bounds_max_m": [
-        1.0608,
-        0.067,
-        1.0593
-      ],
-      "placeholder": false
-    },
-    {
-      "id": "Prop_11_WattleFence_2m_174",
-      "collection": "Prop_11_WattleFence_2m",
-      "library": "props/Settlement Props.blend",
-      "x": -27.4684,
-      "y": 29.95,
-      "z": 0,
-      "rotation_deg": 0,
-      "group": "Rear property boundary",
-      "kind": "prop",
-      "footprint_m": [
-        [
-          -28.5292,
-          29.883
-        ],
-        [
-          -26.4076,
-          29.883
-        ],
-        [
-          -26.4076,
-          30.017
-        ],
-        [
-          -28.5292,
-          30.017
-        ]
-      ],
-      "bounds_min_m": [
-        -1.0608,
-        -0.067,
-        0.0
-      ],
-      "bounds_max_m": [
-        1.0608,
-        0.067,
-        1.0593
       ],
       "placeholder": false
     },
@@ -14583,13 +14228,13 @@
     }
   ],
   "statistics": {
-    "buildings": 47,
+    "buildings": 45,
     "fortifications": 59,
-    "props": 103,
+    "props": 97,
     "gardens": 2,
     "human_references": 19,
     "unique_asset_types": 49,
-    "burgage_yards": 14,
+    "burgage_yards": 13,
     "placeholder_instances": 0
   }
 }
