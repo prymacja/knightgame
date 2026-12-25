@@ -188,7 +188,7 @@
     },
     {
       "script": "bee_swarm_test.gd", "gpu_only": false,
-      "reason": "Native bee swarm cloud, combat, materials, actual render.",
+      "reason": "Native bee swarm immunity, finite stings and fade, materials, actual render and soft-shadow retirement.",
       "args": [], "expected": ["Bee swarm audit:", "0 failures"], "timeout_seconds": 300
     },
     {
@@ -198,7 +198,7 @@
     },
     {
       "script": "wilderness_hives_test.gd", "gpu_only": false,
-      "reason": "Rare attached hives, native weapon trace, bee release, exact loot/save and removed model shadow.",
+      "reason": "Rare attached hives, native weapon trace, bee release, exact threat/fade/save lifecycle, no corpse scent or duplicate loot and fading model shadow.",
       "args": [], "expected": ["Wilderness hive audit:", "0 failures"], "timeout_seconds": 300
     },
     {
@@ -400,7 +400,7 @@
     {
       "script": "encounter_camp_test.gd", "gpu_only": false,
       "reason": "Actual outdoor date/globe layout, remapped Calm camp, threat and save gates, horse, party, loot, sleep and encounter restore.",
-      "args": ["--preview"], "expected": ["Encounter camp audit: 33 checks, failures 0"], "timeout_seconds": 300
+      "args": ["--preview"], "expected": ["Encounter camp audit: 36 checks, failures 0"], "timeout_seconds": 300
     },
     {
       "script": "camp_actions_test.gd", "gpu_only": false,

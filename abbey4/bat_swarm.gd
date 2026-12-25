@@ -2,6 +2,7 @@ extends RefCounted
 ## A swarm pursues a target's center instead of occupying a single solid
 ## body. The caller still applies ordinary wall and prop collision.
 const Tactics=preload("res://enemy_tactics.gd")
+const Bees=preload("res://bee_swarm.gd")
 const CONTACT:=32.
 const SPEED:=94.
 const TICK:=.48
@@ -14,7 +15,7 @@ static func advance(game,d,dt:float,target:Vector2,shield_range:float)->Vector2:
 	var speed_limit:=float(profile.get("speed",SPEED))
 	var tick:=float(profile.get("cooldown",TICK))
 	var damage:=float(profile.get("damage",DAMAGE))
-	if d.hp<=0.:return Vector2.ZERO
+	if d.hp<=0. or Bees.dispersing(d):return Vector2.ZERO
 	if d.mode=="stagger" and d.timer>0.:return Vector2.ZERO
 	# All free flight uses one coherent flock loop irrespective of heading.
 	d.mode="walk"
@@ -34,16 +35,23 @@ static func advance(game,d,dt:float,target:Vector2,shield_range:float)->Vector2:
 			# shield wear, spark and recovery. No repeat every frame.
 			d.cooldown=tick
 			game._receive_enemy_target(d)
+			Bees.spend_sting(d,target)
 			return Vector2.ZERO
 		elif touching:
 			if d.ally_target!=null:
-				d.cooldown=tick
-				game._receive_enemy_target(d)
+				# Bat timing is unchanged. For bees, do not consume a sting
+				# on the ally's existing invulnerability window.
+				if not Bees.untouchable(d) or d.ally_target.invulnerable<=0.:
+					d.cooldown=tick
+					game._receive_enemy_target(d)
+					Bees.spend_sting(d,target)
 			elif game.invulnerable<=0.:
 				d.cooldown=tick
 				# Bites apply ordinary armor, mounted protection, injury,
 				# God Mode and invulnerability, but not a body tackle.
 				game._apply_hit_damage(damage,target.direction_to(d.pos),d)
+				Bees.spend_sting(d,target)
+	if Bees.dispersing(d):return Vector2.ZERO
 	# A handful of world units of orbit lets the loose flock continue to
 	# move around a stationary knight. Arrive gradually, never snap.
 	var goal:=target+Vector2.from_angle(d.stride*.66)*5.

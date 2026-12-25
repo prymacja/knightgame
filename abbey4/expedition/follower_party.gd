@@ -135,7 +135,7 @@ func _combat_target(a:Actor)->Variant:
 	var best=null
 	var score:=INF
 	for d in game.enemies:
-		if d.hp<=0. or d.pos.distance_to(game.player)>LEASH+50. or d.pos.distance_to(a.pos)>LEASH: continue
+		if d.hp<=0. or d.creature=="bee_swarm" or d.pos.distance_to(game.player)>LEASH+50. or d.pos.distance_to(a.pos)>LEASH: continue
 		var distance:float=d.pos.distance_to(a.pos)
 		var clear:bool=game._clear_path(a.pos,d.pos)
 		var rank:=distance+(0. if clear else 48.)
@@ -162,7 +162,7 @@ func target_for_enemy(d,max_distance:=180.)->Variant:
 	return chosen
 func receive(d,a:Actor)->void:
 	if a==null or not a.alive() or not a.combat() or a.invulnerable>0.:return
-	if d.creature=="bee_swarm" and a.rig.look.get("head","")=="beekeeper_hat":return
+	if d.creature=="bee_swarm" and (d.mode in ["disperse","dead"] or a.rig.look.get("head","")=="beekeeper_hat"):return
 	var raw:float=game._enemy_attack_damage(d)
 	var armor:=str(a.rig.look.get("chest",""))
 	var reduction:float=Gear.ITEMS.get(armor,{}).get("protection",0.)
@@ -275,7 +275,7 @@ func _attack(a:Actor,dt:float)->void:
 			targets=targets.duplicate()
 			targets.sort_custom(func(x,y):return a.pos.distance_squared_to(x.pos)<a.pos.distance_squared_to(y.pos))
 		for d in targets:
-			if d.hp<=0. or a.hit.has(d) or a.pos.distance_to(d.pos)>105. or not game._clear_path(a.pos,d.pos):continue
+			if d.hp<=0. or d.creature=="bee_swarm" or a.hit.has(d) or a.pos.distance_to(d.pos)>105. or not game._clear_path(a.pos,d.pos):continue
 			var zone:int=game.painting.follower_hit_zone(contact,a.pos,d)
 			if zone<=0:continue
 			a.hit[d]=true

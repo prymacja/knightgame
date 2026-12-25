@@ -2,6 +2,8 @@ extends SceneTree
 # Real expedition encounter and native field-camp controls, including
 # normal time, physical horse/party/loot preservation and failed saves.
 const Bindings=preload("res://input_bindings.gd")
+const PickerInput=preload("res://tools/encounter_picker_input.gd")
+const Bees=preload("res://bee_swarm.gd")
 const Calendar=preload("res://expedition/run_calendar.gd")
 const Roster=preload("res://expedition/follower_roster.gd")
 const Store=preload("res://expedition/run_store.gd")
@@ -96,9 +98,10 @@ func run()->void:
 	var floors:Dictionary=demo.run.floors.duplicate(true)
 	var old_dir:String=demo.store.directory
 	demo.set_process(false)
-	# Exercise the authoritative real scene transition independently of
-	# the map's encounter selection UI.
-	demo._start_wilderness()
+	# Exercise the integrated actual V picker, then the ordinary camp path.
+	tap(KEY_V)
+	await frames()
+	check(PickerInput.click(root,demo),"Actual V chooser accepts Random encounter")
 	await frames()
 	check(demo._in_encounter() and demo.stage.player_mounted(),"Real outdoor expedition scene opens with owned horse")
 	if not demo._in_encounter():quit(failures+1);return
@@ -144,6 +147,13 @@ func run()->void:
 	tap(KEY_C)
 	await frames()
 	check(bee.hp>0. and not stage.is_calm() and not is_instance_valid(demo.surface_camp) and not demo.interaction_prompt().has("camp_hint"),"Live bee swarm prevents camp after the rest of the encounter is clear")
+	bee.bee_lifetime=.001
+	stage._devil(bee,1./60.)
+	tap(KEY_C)
+	await frames()
+	check(bee.mode==Bees.DISPERSE and bee.hp>0. and not stage.is_calm() and not is_instance_valid(demo.surface_camp),"Fading bee still prevents Camp")
+	for tick in ceili(Bees.FADE_SECONDS*60.)+1:stage._devil(bee,1./60.)
+	check(bee.mode=="dead" and bee.hp==0. and stage.is_calm(),"Actual completed bee dispersal permits Calm")
 	stage.enemies.erase(bee)
 	var loot:Array=loot_state(stage)
 	var party:Array=party_state(stage)

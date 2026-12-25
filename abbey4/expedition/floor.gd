@@ -764,6 +764,8 @@ func _remember_death_site(enemy_id:String,at:Vector2,old:bool)->void:
 		corpse_sites[enemy_id]={"position":at,"seed":posmod(hash([expedition.run.seed,depth,enemy_id]),65521),"returned":old}
 
 func _remember_corpse(source:Dictionary,at:Vector2,axis:Vector2,legacy:=false)->void:
+	# A disappearing hive cloud is neither a slain animal nor a corpse site.
+	if source.get("sprite","")=="bee_swarm":return
 	_remember_death_site(source.id,at,legacy)
 	var id:String="corpse_"+source.id
 	if floor_state.corpses.has(id): return
@@ -899,6 +901,9 @@ func _spawn() -> void:
 			foe.tongue_aim=record.get("tongue_aim",Vector2.INF)
 			foe.tongue_end=record.get("tongue_end",Vector2.INF)
 			foe.tongue_height=float(record.get("tongue_height",ToadTongue.TARGET_HEIGHT))
+		if foe.creature=="bee_swarm":
+			foe.bee_lifetime=clampf(float(record.get("bee_lifetime",BeeSwarm.LIFETIME)),0.,BeeSwarm.LIFETIME)
+			foe.bee_stings=clampi(int(record.get("bee_stings",BeeSwarm.STINGS)),0,BeeSwarm.STINGS)
 		if foe.creature=="bear":
 			foe.bear_followup=bool(record.get("bear_followup",false))
 			foe.bear_rear_interrupted=bool(record.get("bear_rear_interrupted",false))
@@ -1009,6 +1014,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	super._unhandled_input(event)
 
 func _devil(foe: Devil, dt: float) -> void:
+	# Bees always have a finite lifetime; floor sensing may not park
+	# one out of sight and indefinitely suspend its dispersal clock.
+	if BeeSwarm.untouchable(foe):
+		super._devil(foe,dt)
+		return
 	EnemyTactics.update_wounded(foe,self)
 	if foe.mode in ["idle", "walk"] and foe.hp > 0.:
 		var sensing := 230.
@@ -1456,6 +1466,9 @@ func snapshot() -> void:
 			status.tongue_aim=foe.tongue_aim
 			status.tongue_end=foe.tongue_end
 			status.tongue_height=foe.tongue_height
+		if foe.creature=="bee_swarm":
+			status.bee_lifetime=foe.bee_lifetime
+			status.bee_stings=foe.bee_stings
 		if foe.creature=="bear":
 			status.bear_followup=foe.bear_followup
 			status.bear_rear_interrupted=foe.bear_rear_interrupted

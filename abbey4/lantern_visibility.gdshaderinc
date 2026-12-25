@@ -26,6 +26,9 @@ uniform int actor_shadow_pose[12]; // positive mesh ID; -1 small demon; <=-2 art
 // Sparse, rapidly moving bat wings are partial (time/area averaged)
 // occluders, not a solid full-contrast wall around the point light.
 uniform int actor_shadow_soft_mask=0;
+// Default zero preserves all previous soft-swarm and solid-actor rays.
+// Only a naturally dispersing bee cloud sets a nonzero recovery value.
+uniform float actor_shadow_bee_fade[12];
 
 uint actor_column(ivec2 cell,int pose) {
 	if (cell.x<0 || cell.y<0 || cell.x>=48 || cell.y>=48) return 0u;
@@ -169,7 +172,11 @@ float actor_visibility_from(vec2 src,vec2 target,int receiver_id,int source_id,v
 			if(actor_mesh_hit(local_src,local_ray,body,form,pose)) {
 				// Exact same mesh ray; only the loose swarm has fractional
 				// opacity. All previously authored actors keep exact black.
-				if((actor_shadow_soft_mask & (1<<k))!=0) seen=min(seen,.62);
+				if((actor_shadow_soft_mask & (1<<k))!=0) {
+					float shade=.62;
+					if(actor_shadow_bee_fade[k]>0.) shade=mix(.62,1.,clamp(actor_shadow_bee_fade[k],0.,1.));
+					seen=min(seen,shade);
+				}
 				else return 0.;
 			}
 			continue;

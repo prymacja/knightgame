@@ -106,6 +106,7 @@ void fragment() {
 		var family:=Kind.family(id)
 		if family not in kinds:kinds.append(family)
 	if "--drake-only" in OS.get_cmdline_user_args():kinds=["drake"]
+	if "--bee-only" in OS.get_cmdline_user_args():kinds=["bee_swarm"]
 	for kind:String in kinds:
 		var model:Dictionary=models[kind]
 		var ids:Array=[0,model.bounds.size()-12]
@@ -163,6 +164,25 @@ void fragment() {
 				check(dark>5 and dark<SIZE*SIZE-5 and expected_dark>5,"%s %d/%d contains actual silhouette and open light"%[kind,frame,turn])
 				check(mismatches<=5,"%s %d/%d real GPU disagrees with dense CPU rays at %d pixels"%[kind,frame,turn,mismatches])
 				print(kind," pose ",frame," heading ",turn," dark ",dark,"/ CPU ",expected_dark," differences ",mismatches," native tangencies ",tangents)
+				if kind=="bee_swarm":
+					# Retire only this cloud's existing soft opacity; geometry,
+					# ray registration and all preceding solid/bat cases stay.
+					var fades:=PackedFloat32Array();fades.resize(12);fades[0]=.5
+					mat.set_shader_parameter("actor_shadow_bee_fade",fades)
+					await process_frame;await RenderingServer.frame_post_draw
+					await process_frame;await RenderingServer.frame_post_draw
+					var half:Image=view.get_texture().get_image()
+					fades[0]=1.;mat.set_shader_parameter("actor_shadow_bee_fade",fades)
+					await process_frame;await RenderingServer.frame_post_draw
+					await process_frame;await RenderingServer.frame_post_draw
+					var clear:Image=view.get_texture().get_image()
+					var valid:=true
+					for y in SIZE:
+						for x in SIZE:
+							var expected:=lerpf(img.get_pixel(x,y).r,1.,.5)
+							if absf(half.get_pixel(x,y).r-expected)>.008 or clear.get_pixel(x,y).r<.999:valid=false
+					check(valid,"Dispersing bee shadow fades existing ray opacity to clear light")
+					fades[0]=0.;mat.set_shader_parameter("actor_shadow_bee_fade",fades)
 		if Kind.loose_swarm(kind):
 			check(mask_hashes[0]!=mask_hashes[1],"Swarm scattered airborne shadow changes with individual bat poses")
 		else:

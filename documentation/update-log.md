@@ -2,6 +2,16 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T13:55:30+01:00 — Finite hive swarm and natural dispersal
+
+Bee clouds are no longer physical attack targets. Native contact traces, follower hits, bashes and mounted ram skip them without condition loss, gore, recoil or knockback; bat clouds retain their normal behavior. An eligible sting deals two raw damage through the existing protection path, with at most three sting opportunities and an eight-second pursuit limit even if the target cannot be reached or wears a beekeeper hat. Then the existing native flying loop retreats and fades over 2.4 seconds, including the matching material, contact shadow, outdoor sun shadow and only the bee's own fractional dungeon shadow. Active fading cannot sting, shove a guard, or block dismount placement. The original sprite atlas is unchanged. The two counters, remaining fade and committed retreat heading persist across re-entry; final disappearance retires the actor/caster, ends combat, and never creates gold, meat, gore, a corpse or an upper-floor Stinky site.
+
+Verification: final bee 354/354 headless and 364/364 Compatibility; wilderness hive 52/52 headless and 60/60 Compatibility including real standing/fallen hives, exact mid-fade serialized and restored state, exit availability and upper-floor absence of corpse sites. Independent review caught the guard/dismount overlap edge; corrected and tested. Native bee voxel proof 7/7 GPU and paired exact prior/new shader proof 12/12: ten 64×64 rendered comparisons for bat, bee, boar, drake and wolf are byte-identical with fade zero, two half/clear bee ray comparisons passed. Other suites: bestiary 405/405, beekeeper 205/205, bat 317/317, shadow binding 33/33 and Stinky 29/29 headless.
+
+The combined regression also exercises the V chooser and real bee dispersal as the gate to Calm camping.
+
+Affected paths: abbey4/{bee_swarm,bat_swarm,abbey,painting}.gd, bee_swarm.gd.uid, abbey4/lantern_visibility.gdshaderinc, abbey4/expedition/{floor,follower_party,wilderness_floor}.gd, abbey4/tools/{bee_swarm_test,bestiary_integration_test,wilderness_hives_test,enemy_shadow_voxel_test}.gd and test_inventory.json, documentation/enemies.md.
+
 ## 2026-12-25T13:54:00+01:00 — Regional encounters and biome-specific V picker
 
 Outdoor encounters now classify the world-map contact point from exactly the same terrain mask and feather that accelerates travel. Roadside selection strongly favors bandits, alone or with dogs; open plains favor wolves, boars and ordinary giant snakes with other suitable animals and rare brigands; the deep wilderness allows exotic snakes and rare dragons, but excludes rats and brigands. V now opens a paused native-theme chooser offering Random or a local enemy family, without spending an encounter seed until a choice is confirmed. New fights freeze their region/family recipe and show the matching biome title. Existing encounter recipes and active older battles retain their original seed results, IDs, terrain, loot and return behavior.

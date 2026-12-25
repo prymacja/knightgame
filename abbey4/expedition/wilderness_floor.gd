@@ -165,7 +165,7 @@ func _resolve_actor(from:Vector2,target:Vector2,radius:float)->Vector2:
 
 func _foot_actor_clear(pos:Vector2)->bool:
 	for d:Devil in enemies:
-		if d.hp>0. and pos.distance_to(d.pos)<d.radius+11.:return false
+		if d.hp>0. and d.creature!="bee_swarm" and pos.distance_to(d.pos)<d.radius+11.:return false
 	if follower_party!=null:
 		for a in follower_party.actors:
 			if a.alive() and pos.distance_to(a.pos)<22.:return false
@@ -258,7 +258,7 @@ func snapshot()->void:
 func _parked_legal(at:Vector2,axis:Vector2)->bool:
 	if not _mount_legal(at,axis) or not HorseDrive.follower_clear(player,at,axis):return false
 	for d:Devil in enemies:
-		if d.hp>0. and (not HorseDrive.follower_clear(d.pos,at,axis) or _parked_clearance(d.pos,at,axis)<d.radius+HorseDrive.BODY_RADIUS):return false
+		if d.hp>0. and d.creature!="bee_swarm" and (not HorseDrive.follower_clear(d.pos,at,axis) or _parked_clearance(d.pos,at,axis)<d.radius+HorseDrive.BODY_RADIUS):return false
 	if follower_party!=null:
 		for a in follower_party.actors:
 			if a.alive() and not HorseDrive.follower_clear(a.pos,at,axis):return false
@@ -392,7 +392,7 @@ func _mount_motion(from:Vector2,delta:Vector2,dt:float,contact_from:=-1.,contact
 func _ram_contacts(from:Vector2,to:Vector2)->void:
 	horse_drive.release_away(enemies,to)
 	for d:Devil in enemies:
-		if d.hp<=0. or d.elite or d.dragon or d.cantor or d.creature=="drake":continue
+		if d.hp<=0. or d.elite or d.dragon or d.cantor or d.creature in ["drake","bee_swarm"]:continue
 		if d.creature=="bandit" and int(d.bandit_data.get("grade",0))>0:continue
 		if not horse_drive.crossed(d,from,to,float(settings.move_speed)):continue
 		if not _clear_path(to,d.pos):continue

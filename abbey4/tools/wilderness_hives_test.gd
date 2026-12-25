@@ -6,6 +6,7 @@ const Trees=preload("res://expedition/wilderness_art.gd")
 const Inventory=preload("res://equipment_data.gd")
 const Icons=preload("res://item_icons.gd")
 const Blade=preload("res://blade.gd")
+const Bees=preload("res://bee_swarm.gd")
 var checks:=0
 var failures:=0
 func check(ok:bool,label:String)->void:
@@ -149,8 +150,69 @@ func run()->void:
 		var before:int=demo.inventory.materials.get("honeycomb",0)
 		stage.player=stage._resolve(hive.position+Vector2(0,14),11.)
 		check(demo.open_cache(hive) and demo.inventory.materials.get("honeycomb",0)==before+1 and not demo.open_cache(hive),host+" pickup grants exactly one honeycomb")
-		var bee=stage.actor_by_id["bees_"+hive.id]
-		bee.hp=0.;stage._finish_enemy_death(bee,Vector2.RIGHT)
-		check(not stage.floor_state.corpses.has("corpse_bees_"+hive.id),host+" dead swarm grants no duplicate honeycomb")
+		var bee_id:String="bees_"+hive.id
+		var bee=stage.actor_by_id[bee_id]
+		# Save a partially spent threat; both counters are independent of
+		# enemy HP/cooldown and must not reset when a run is resumed.
+		bee.bee_lifetime=3.25;bee.bee_stings=2
+		stage.inventory.add_to_backpack("beekeeper_hat")
+		stage.inventory.move("beekeeper_hat","head")
+		check(demo.checkpoint(),host+" partial lifetime checkpoint")
+		var saved:Dictionary=demo.store.load_slot(demo.run.slot).encounter.state.enemies[bee_id]
+		check(is_equal_approx(float(saved.bee_lifetime),3.25) and int(saved.bee_stings)==2,host+" serialized partial threat counters exact")
+		demo._resume_slot(demo.run.slot)
+		stage=demo.stage;stage.set_physics_process(false);stage.set_process(false)
+		await process_frame
+		bee=stage.actor_by_id[bee_id]
+		check(is_equal_approx(bee.bee_lifetime,3.25) and bee.bee_stings==2,host+" re-entry preserves remaining pursuit and stings")
+		bee.bee_lifetime=.035
+		for i in 4:stage._devil(bee,1./60.)
+		check(bee.mode==Bees.DISPERSE and bee.hp>0. and not stage.is_calm() and not stage.exit_reachable(),host+" fading is still present until finished")
+		for i in 55:stage._devil(bee,1./60.)
+		var saved_timer:float=bee.timer
+		var saved_direction:Vector2=bee.strike
+		check(demo.checkpoint(),host+" mid-fade checkpoint")
+		var saved_fade:Dictionary=demo.store.load_slot(demo.run.slot).encounter.state.enemies[bee_id]
+		check(saved_fade.mode==Bees.DISPERSE and is_equal_approx(float(saved_fade.timer),saved_timer) and saved_fade.strike==saved_direction,host+" serialized mid-fade state exact")
+		demo._resume_slot(demo.run.slot)
+		stage=demo.stage;stage.set_physics_process(false);stage.set_process(false)
+		await process_frame
+		bee=stage.actor_by_id[bee_id]
+		check(bee.mode==Bees.DISPERSE and is_equal_approx(bee.timer,saved_timer) and bee.strike==saved_direction and bee.bee_stings==2,host+" exact partial fade and retreat survives resume")
+		# Fading cloud cannot become a solid obstacle for a dismount.
+		for other in stage.enemies:
+			if other!=bee:other.hp=0.;other.mode="dead"
+		check(stage._foot_actor_clear(bee.pos),host+" a dispersing cloud does not obstruct dismount placement")
+		# Isolate the last remaining cloud in this disposable encounter.
+		for other in stage.enemies:
+			if other!=bee:other.hp=0.;other.mode="dead"
+		if DisplayServer.get_name()!="headless":
+			demo.run.minutes=720.;stage.injury=0.;stage.hp=100
+			stage.player=stage._resolve(bee.pos-Vector2(48,0),11.)
+			await capture(stage,"hive-"+host+"-dispersing.png")
+			check(stage.painting.outdoor_shadow_records.any(func(r):return Vector2(r.foot).distance_to(bee.pos)<3. and r.has("opacity") and is_equal_approx(float(r.opacity),Bees.opacity(bee))),host+" actual outdoor native sun-shadow draw uses exact fade opacity")
+		var before_gold:int=demo.inventory.gold
+		for i in ceili(Bees.FADE_SECONDS*60.)+1:stage._devil(bee,1./60.)
+		check(bee.hp==0. and bee.mode=="dead" and stage.is_calm() and stage.exit_reachable() and not stage.floor_state.corpses.has("corpse_"+bee_id) and demo.inventory.gold==before_gold,host+" natural dispersal ends combat without corpse or reward")
+		if DisplayServer.get_name()!="headless":
+			await capture(stage,"hive-"+host+"-dispersed.png")
+			check(not stage.painting.enemy_poses.has(bee) and not stage.painting.outdoor_shadow_records.any(func(r):return r.has("opacity")),host+" no faded native actor or residual outdoor sun shadow")
+		check(demo.checkpoint(),host+" final dispersed state checkpoint")
+		demo._resume_slot(demo.run.slot);await process_frame
+		stage=demo.stage;stage.set_physics_process(false);stage.set_process(false)
+		check(not stage.actor_by_id.has(bee_id) and stage.is_calm() and not stage.floor_state.corpses.has("corpse_"+bee_id) and not stage.corpse_sites.has(bee_id),host+" no resurrected swarm, duplicate honeycomb or corpse scent on re-entry")
+	demo._enter_floor(0,"entry");await process_frame
+	var floor=demo.stage;floor.set_physics_process(false);floor.set_process(false)
+	floor.spawn_random("bee_swarm",true)
+	var cloud=floor.enemies[-1]
+	var cloud_id:String=floor.actor_by_id.find_key(cloud)
+	check(cloud.creature=="bee_swarm" and not cloud_id.is_empty(),"Upper-floor debug cloud registered")
+	cloud.bee_lifetime=.001
+	for i in ceili(Bees.FADE_SECONDS*60.)+3:floor._devil(cloud,1./60.)
+	check(cloud.hp==0. and not floor.corpse_sites.has(cloud_id) and not floor.floor_state.corpses.has("corpse_"+cloud_id),"Upper-floor dispersal creates no Stinky death site or corpse")
+	check(demo.checkpoint(),"Upper floor dispersed state checkpoint")
+	demo._resume_slot(demo.run.slot);await process_frame
+	floor=demo.stage;floor.set_physics_process(false);floor.set_process(false)
+	check(not floor.actor_by_id.has(cloud_id) and not floor.corpse_sites.has(cloud_id) and not floor.floor_state.corpses.has("corpse_"+cloud_id),"Upper-floor resume does not reconstruct a corpse from dispersal ledger")
 	print("Wilderness hive audit: ",checks," checks, ",failures," failures")
 	quit(failures)

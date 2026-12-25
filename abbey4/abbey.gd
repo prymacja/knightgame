@@ -7,6 +7,7 @@ const EnemyKind = preload("res://enemy_kind.gd")
 const WolfPack = preload("res://wolf_pack.gd")
 const CanidTactics = preload("res://canid_tactics.gd")
 const BatSwarm=preload("res://bat_swarm.gd")
+const BeeSwarm=preload("res://bee_swarm.gd")
 const Bandits = preload("res://bandit_enemy.gd")
 const Skeletons=preload("res://skeleton_enemy.gd")
 const BurnStatus=preload("res://burn_status.gd")
@@ -86,6 +87,9 @@ class Devil:
 	# lifecycle and standard guard/stun can cancel it.
 	var bear_followup:=false
 	var bear_rear_interrupted:=false
+	# Independent finite hive threat; persisted only for bees.
+	var bee_lifetime:=BeeSwarm.LIFETIME
+	var bee_stings:=BeeSwarm.STINGS
 	# Fixed ground target and last physical tip contact; persist only for toads.
 	var tongue_aim:=Vector2.INF
 	var tongue_end:=Vector2.INF
@@ -243,7 +247,7 @@ func ignite_player(duration:=BurnStatus.DURATION)->bool:
 	return BurnStatus.ignite(self,duration)
 
 func ignite_enemy(d:Devil,duration:=BurnStatus.DURATION)->bool:
-	return d.creature!="skeleton" and d.mode!="dead" and BurnStatus.ignite(d,duration)
+	return d.creature!="skeleton" and d.mode!="dead" and not BeeSwarm.dispersing(d) and BurnStatus.ignite(d,duration)
 
 # Poison is an independent venom status, not a physical strike.
 func poison_player(duration:=PoisonStatus.DURATION)->bool:
@@ -264,7 +268,7 @@ func _advance_player_poison(dt:float)->void:
 		phase=Phase.DEAD
 		phase_time=0.
 func poison_enemy(d:Devil,duration:=PoisonStatus.DURATION)->bool:
-	return d.mode!="dead" and PoisonStatus.apply(d,duration)
+	return d.mode!="dead" and not BeeSwarm.dispersing(d) and PoisonStatus.apply(d,duration)
 
 func _advance_enemy_poison(d:Devil,dt:float)->void:
 	if d.hp<=0. or d.mode=="dead":
@@ -580,6 +584,9 @@ func _configure_enemy(d:Devil,sprite:String,bandit_seed:Variant=null,bandit_dept
 	d.radius=float(profile.get("radius",18. if d.dragon else 13.))
 	d.max_hp=float(profile.get("hp",7. if d.dragon else 3.))
 	d.hp=d.max_hp
+	if BeeSwarm.untouchable(d):
+		d.bee_lifetime=BeeSwarm.LIFETIME
+		d.bee_stings=BeeSwarm.STINGS
 	if d.creature=="skeleton":
 		d.mode="reanimate"
 		d.timer=profile.reanimate
@@ -1013,6 +1020,8 @@ func _bind_actor_shadows() -> void:
 	poses.resize(MAX_ENEMIES)
 	var count:=0
 	var soft_mask:=0
+	var bee_fades:=PackedFloat32Array()
+	bee_fades.resize(MAX_ENEMIES)
 	var models:Dictionary=SHADOW_VOXELS.get_meta("models")
 	for i in mini(enemies.size(),MAX_ENEMIES):
 		var d:=enemies[i]
@@ -1049,12 +1058,14 @@ func _bind_actor_shadows() -> void:
 			axes[i]=Vector4(facing.x,facing.y,box[2],box[5])
 			poses[i]=int(model.first)+frame+1
 			if EnemyKind.loose_swarm(kind):soft_mask|=1<<i
+			if BeeSwarm.dispersing(d):bee_fades[i]=1.-BeeSwarm.opacity(d)
 		count=i+1
 	light.set_shader_parameter("actor_shadow_count",count)
 	light.set_shader_parameter("actor_shadow_body",bodies)
 	light.set_shader_parameter("actor_shadow_axis",axes)
 	light.set_shader_parameter("actor_shadow_pose",poses)
 	light.set_shader_parameter("actor_shadow_soft_mask",soft_mask)
+	light.set_shader_parameter("actor_shadow_bee_fade",bee_fades)
 	light.set_shader_parameter("actor_shadow_voxels",SHADOW_VOXELS.get_meta("texture"))
 
 
@@ -1634,7 +1645,7 @@ func _sweep() -> void:
 			return first<second or (first==second and player.distance_squared_to(a.pos)<player.distance_squared_to(b.pos)))
 	for d in targets:
 		var offset := d.pos-player
-		if d.hp<=0 or d.last_hit==swing_id or painting.touched.get(d,-1)!=swing_id:
+		if d.hp<=0 or BeeSwarm.untouchable(d) or d.last_hit==swing_id or painting.touched.get(d,-1)!=swing_id:
 			continue
 		var inner_hit: bool=painting.inner_touched.get(d,-1)==swing_id
 		var sword_contact:Vector2i=painting.sword_touched.get(d,Vector2i(-1,SwordRig.SwordZone.NONE))
@@ -1721,7 +1732,7 @@ func _sweep() -> void:
 # Capture the actual presented heading BEFORE changing the clip. An idle
 # or walking creature may still store an unrelated historic attack vector.
 func apply_follower_hit(d:Devil,origin:Vector2,axis:Vector2,weapon:String,zone:int)->void:
-	if d.hp<=0. or d.mode=="dead" or not _clear_path(origin,d.pos):return
+	if d.hp<=0. or d.mode=="dead" or BeeSwarm.untouchable(d) or not _clear_path(origin,d.pos):return
 	var tip:=weapon=="sword" and zone==SwordRig.SwordZone.TIP
 	var damage:=SWORD_TIP_DAMAGE if tip else SWORD_BODY_DAMAGE
 	if weapon=="spear":damage=Cut.SPEAR_THRUST_DAMAGE
@@ -1771,6 +1782,9 @@ func _capture_creature_recoil(d:Devil)->void:
 # The separate reward hook persists loot without storing another actor.
 func _finish_enemy_death(d:Devil,axis:Vector2)->void:
 	if d.mode=="dead": return
+	if BeeSwarm.untouchable(d):
+		BeeSwarm.begin(d,_enemy_target_point(d))
+		return
 	BurnStatus.clear(d)
 	PoisonStatus.clear(d)
 	_capture_creature_recoil(d)
@@ -1928,7 +1942,7 @@ func _bash_contact(d:Devil)->Dictionary:
 
 func _bash_contacts()->void:
 	for d:Devil in enemies:
-		if d.hp<=0. or bash_hit_targets.has(d): continue
+		if d.hp<=0. or BeeSwarm.untouchable(d) or bash_hit_targets.has(d): continue
 		# Broad-phase cull only; the precise expanded guard pixels decide.
 		if player.distance_squared_to(d.pos)>pow(85.+d.radius,2): continue
 		var hit:=_bash_contact(d)
@@ -2024,6 +2038,8 @@ func _guard_ray_distance(ray:Vector2,radius:float,facing:Vector2,item:String)->f
 	return outer
 
 func _separate_from_guard(d: Devil) -> void:
+	# A dispersing swarm cannot shove the rider or be pushed by its guard.
+	if BeeSwarm.dispersing(d):return
 	var offset := d.pos-player
 	if offset.length_squared()>80.*80. or not _clear_path(player,d.pos):
 		return
@@ -2094,7 +2110,7 @@ func claim_tactical_plan()->bool:
 	return true
 
 func _devil(d: Devil, dt: float) -> void:
-	if not EnemyKind.wildlife(d.creature):EnemyTactics.update_wounded(d,self)
+	if not EnemyKind.wildlife(d.creature) and not BeeSwarm.untouchable(d):EnemyTactics.update_wounded(d,self)
 	d.canid_pose=""
 	d.tactic_rethink=maxf(0.,d.tactic_rethink-dt)
 	var pace:=1.
@@ -2111,6 +2127,14 @@ func _devil(d: Devil, dt: float) -> void:
 	d.hurt = maxf(d.hurt-dt,0)
 	if d.hp <= 0:
 		return
+	if BeeSwarm.untouchable(d):
+		if not BeeSwarm.dispersing(d):
+			d.bee_lifetime=maxf(0.,d.bee_lifetime-dt)
+			if d.bee_lifetime<=0. or d.bee_stings<=0:BeeSwarm.begin(d,_enemy_target_point(d))
+		if BeeSwarm.dispersing(d):
+			var retreat:=BeeSwarm.advance_fade(d,dt)
+			if d.hp>0.:_advance_enemy_walk(d,dt,retreat)
+			return
 	if EnemyKind.wildlife(d.creature):
 		if d.creature=="stag" and _stag_charge(d,dt,pace):return
 		_passive_wildlife(d,dt)
@@ -2436,11 +2460,14 @@ func _passive_wildlife(d:Devil,dt:float)->void:
 
 func _advance_enemy_walk(d:Devil,dt:float,walk:Vector2)->Vector2:
 	var separate := Vector2.ZERO
-	for other in enemies:
-		if other == d or other.hp <= 0:
-			continue
-		var offset := d.pos-other.pos
-		separate += offset.normalized() * maxf(0, d.radius+other.radius+8-offset.length()) * 6
+	# The bee cloud is not a solid body in either direction of separation.
+	# All ordinary actors retain the original forces and ordering.
+	if d.creature!="bee_swarm":
+		for other in enemies:
+			if other == d or other.hp <= 0. or other.creature=="bee_swarm":
+				continue
+			var offset := d.pos-other.pos
+			separate += offset.normalized() * maxf(0, d.radius+other.radius+8-offset.length()) * 6
 	d.velocity = d.velocity.move_toward(Vector2.ZERO,dt*(490. if d.landing_time>0. and d.mode=="stagger" else 720.))
 	var before := d.pos
 	d.pos = _resolve_actor(d.pos,d.pos + (walk+d.velocity+separate)*dt,d.radius)
@@ -2484,7 +2511,7 @@ func bandit_light_item(d:Devil)->String:
 	return Bandits.light_item(d) if d.creature=="bandit" else ""
 
 func _receive(d: Devil) -> void:
-	if d.creature=="bee_swarm" and inventory.body.head=="beekeeper_hat":return
+	if BeeSwarm.untouchable(d) and (BeeSwarm.dispersing(d) or d.mode=="dead" or inventory.body.head=="beekeeper_hat"):return
 	var raw_damage:float=_enemy_attack_damage(d)
 	if invulnerable > 0 and not guard:
 		return
@@ -2542,7 +2569,7 @@ func _receive(d: Devil) -> void:
 	if venom and hp>0:poison_player()
 
 func _apply_hit_damage(raw_damage:float,toward:Vector2,d:Devil)->void:
-	if d.creature=="bee_swarm" and inventory.body.head=="beekeeper_hat":return
+	if BeeSwarm.untouchable(d) and (BeeSwarm.dispersing(d) or d.mode=="dead" or inventory.body.head=="beekeeper_hat"):return
 	# A landed hit cannot be evaded by completing an equipment swap on
 	# this frame. Cancel before applying damage/wear to the current gear.
 	_cancel_quick_loadout()

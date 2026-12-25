@@ -6,6 +6,7 @@ const Kind=preload("res://enemy_kind.gd")
 const Rig=preload("res://enemy_studio_rig.gd")
 const Area=preload("res://sprite_test_area.gd")
 const Cut=preload("res://blade.gd")
+const Bees=preload("res://bee_swarm.gd")
 var checks:=0
 var failures:=0
 var graphical:=false
@@ -259,7 +260,28 @@ func run()->void:
 	for id:String in Kind.NEW_IDS:
 		if Kind.family(id) not in base_ids:base_ids.append(Kind.family(id))
 	for id:String in base_ids:
-		check(player_contact(id),id+" actual sword contact, death, and caster removal")
+		if id=="bee_swarm":
+			# Bees are the intentional exception to the killable native bodies.
+			game.enemies.clear()
+			var cloud=game.Devil.new();game._configure_enemy(cloud,id)
+			cloud.pos=clear_place(42.,cloud.radius)
+			game.enemies.append(cloud)
+			game.inventory.body.right_arm="sword"
+			game.inventory.set_condition("sword",1.,false)
+			game.direction=game.player.direction_to(cloud.pos);game.hold_direction=game.direction
+			game.swing_id+=1;game.cut=0;game.swing_duration=Cut.attack_duration("sword",false);game.swing=Cut.release_time("sword")*.5;game.attack_pose_hold=true
+			game.painting.trace_headless()
+			var not_traced:bool=game.painting.touched.get(cloud,-1)!=game.swing_id
+			game.painting.touched[cloud]=game.swing_id
+			game._sweep()
+			check(not_traced and cloud.hp==cloud.max_hp and game.inventory.condition_of("sword")==1.,"Bee cloud is immune to actual native and forced sword contacts")
+			game.swing=0.;game.attack_pose_hold=false
+			cloud.bee_lifetime=.001
+			game._devil(cloud,1./60.)
+			for tick in ceili(Bees.FADE_SECONDS*60.)+1:game._devil(cloud,1./60.)
+			game._bind_actor_shadows()
+			check(cloud.hp==0. and cloud.mode=="dead" and game.light.get_shader_parameter("actor_shadow_count")==0,"Bee natural dispersal retires caster")
+		else:check(player_contact(id),id+" actual sword contact, death, and caster removal")
 	game.enemies.clear()
 	for i in 12:
 		var id:String=Kind.NEW_IDS[i]

@@ -1,5 +1,6 @@
 extends Node2D
 const ToadTongue=preload("res://toad_tongue.gd")
+const Bees=preload("res://bee_swarm.gd")
 
 const REGENT = preload("res://art/regent.png")
 const KNIGHT = preload("res://art/knight.png")
@@ -417,7 +418,7 @@ func _trace_head_stroke(box:Rect2)->void:
 		cells.append(Vector2(p))
 	ordered.sort()
 	for enemy in enemy_poses:
-		if enemy.last_hit==game.swing_id or enemy.hp<=0 or touched.get(enemy,-1)==game.swing_id: continue
+		if enemy.last_hit==game.swing_id or enemy.hp<=0 or Bees.untouchable(enemy) or touched.get(enemy,-1)==game.swing_id: continue
 		var data:Array=enemy_poses[enemy]
 		var overlap:=box.intersection(data[0])
 		if not overlap.has_area(): continue
@@ -444,7 +445,7 @@ func _trace_head_stroke(box:Rect2)->void:
 		inner_touched[enemy]=game.swing_id
 
 func follower_hit_zone(model,foot:Vector2,enemy)->int:
-	if enemy.hp<=0. or not game.enemies.has(enemy):return 0
+	if enemy.hp<=0. or Bees.untouchable(enemy) or not game.enemies.has(enemy):return 0
 	var old_mask:=mask_only
 	var had:=enemy_poses.has(enemy)
 	var prior:Variant=enemy_poses.get(enemy)
@@ -511,7 +512,7 @@ func _trace_trail() -> void:
 	var has_motion:=not motion.is_empty()
 	var torch_jab:bool=game._strike_weapon()=="torch"
 	for enemy in enemy_poses:
-		if enemy.last_hit==game.swing_id or enemy.hp<=0:
+		if enemy.last_hit==game.swing_id or enemy.hp<=0 or Bees.untouchable(enemy):
 			continue
 		# A tip-only contact may become a body contact in another rendered
 		# pose before the physics tick resolves it. Never apply two hits.
@@ -964,7 +965,7 @@ func _shadow_disk(center: Vector2, radius: Vector2, opacity: float, cell: int) -
 	for rect:Rect2 in ContactShadow.disk_rows(center,radius,cell):
 		draw_rect(rect,color)
 
-func _shade(p: Vector2, size: float) -> void:
+func _shade(p: Vector2, size: float, opacity:=1.) -> void:
 	if game.is_wilderness():return # The exact sun projection is submitted with the actual pose.
 	var sunlight:float=game.daylight() if game.has_method("daylight") else 0.
 	var contact_strength:=lerpf(1.,.36,sunlight)
@@ -973,19 +974,21 @@ func _shade(p: Vector2, size: float) -> void:
 		var strength: float = game.flame_power*(1.0 - smoothstep(25.0,235.0*game.flame_power,away.length()))
 		var axis := away.normalized()
 		for i in 5:
-			_shadow_disk(p+axis*(i+1)*size*.36*game.flame_power,Vector2(1,0.72)*size*(0.78-i*0.047),0.23*strength*lerpf(1.,.15,sunlight),game.LIGHT_CELL)
+			_shadow_disk(p+axis*(i+1)*size*.36*game.flame_power,Vector2(1,0.72)*size*(0.78-i*0.047),0.23*strength*lerpf(1.,.15,sunlight)*opacity,game.LIGHT_CELL)
 	if p==game.player:
 		p-=game.flame_offset*.25
 	var contact_cell: int = game.LIGHT_CELL
-	_shadow_disk(p,ContactShadow.ASPECT*size*ContactShadow.OUTER_SCALE,ContactShadow.OUTER_ALPHA*contact_strength,contact_cell)
-	_shadow_disk(p,ContactShadow.ASPECT*size,ContactShadow.INNER_ALPHA*contact_strength,contact_cell)
+	_shadow_disk(p,ContactShadow.ASPECT*size*ContactShadow.OUTER_SCALE,ContactShadow.OUTER_ALPHA*contact_strength*opacity,contact_cell)
+	_shadow_disk(p,ContactShadow.ASPECT*size,ContactShadow.INNER_ALPHA*contact_strength*opacity,contact_cell)
 
-func _submit_solar_shadow(foot:Vector2,key:Variant,info:Dictionary,_contact:=0.)->void:
+func _submit_solar_shadow(foot:Vector2,key:Variant,info:Dictionary,_contact:=0.,opacity:=1.)->void:
 	if info.is_empty() or outdoor_shadow_layer==null or game.daylight()<=0.:return
 	var canvas:=outdoor_shadow_layer.get_canvas_item()
 	var at:Vector2=(foot+Vector2(info.offset)).snapped(Vector2(2,2))
-	RenderingServer.canvas_item_add_texture_rect(canvas,Rect2(at,info.size),info.texture.get_rid(),false,Color.WHITE)
-	outdoor_shadow_records.append({"key":key,"foot":foot,"size":info.size,"solar":info.solar})
+	RenderingServer.canvas_item_add_texture_rect(canvas,Rect2(at,info.size),info.texture.get_rid(),false,Color(1.,1.,1.,opacity))
+	var record:Dictionary={"key":key,"foot":foot,"size":info.size,"solar":info.solar}
+	if opacity<1.:record.opacity=opacity
+	outdoor_shadow_records.append(record)
 
 func submit_solar_rock(foot:Vector2,radius:float,solar:Vector2)->void:
 	# Low boulders sweep their own footprint into the same opaque union.
@@ -1016,7 +1019,7 @@ func _cached_image_solar(foot:Vector2,model,air_height:=0.,contact:=10.)->void:
 		solar_bake_peak_usec=maxi(solar_bake_peak_usec,elapsed)
 	_submit_solar_shadow(foot,key,solar_shadow_cache[key],contact)
 
-func _cached_atlas_solar(foot:Vector2,tex:Texture2D,region:Rect2,pose:Transform2D,dest:Vector2,contact:=10.)->void:
+func _cached_atlas_solar(foot:Vector2,tex:Texture2D,region:Rect2,pose:Transform2D,dest:Vector2,contact:=10.,opacity:=1.)->void:
 	if outdoor_shadow_layer==null or game.daylight()<=0.:return
 	foot=foot.snapped(Vector2(2,2))
 	var key:=str(["atlas",tex.get_instance_id(),region,pose.x,pose.y,pose.origin-foot,game.solar_slot()])
@@ -1028,7 +1031,7 @@ func _cached_atlas_solar(foot:Vector2,tex:Texture2D,region:Rect2,pose:Transform2
 		solar_bake_count+=1
 		solar_bake_usec+=elapsed
 		solar_bake_peak_usec=maxi(solar_bake_peak_usec,elapsed)
-	_submit_solar_shadow(foot,key,solar_shadow_cache[key],contact)
+	_submit_solar_shadow(foot,key,solar_shadow_cache[key],contact,opacity)
 
 func _pose(at: Vector2, tex: Texture2D, region: Rect2, pivot: float, scale_by: float, flip: float, tint: Color, squash := 1.0, tilt := 0.0, tag := 0.4, response: Texture2D = null) -> void:
 	var dest := Rect2(Vector2(-pivot,-region.size.y),region.size)
@@ -1049,7 +1052,7 @@ func _pose(at: Vector2, tex: Texture2D, region: Rect2, pivot: float, scale_by: f
 				var actor=game.enemies[id]
 				if actor.creature=="bandit" and actor.bandit_rig!=null:_cached_image_solar(actor.pos,actor.bandit_rig,0.,10.)
 				elif Skeletons.modular(actor) and actor.skeleton_rig!=null:_cached_image_solar(actor.pos,actor.skeleton_rig,0.,9.)
-				else:_cached_atlas_solar(actor.pos,tex,region,pose,dest.position,maxf(6.,actor.radius*.7))
+				else:_cached_atlas_solar(actor.pos,tex,region,pose,dest.position,maxf(6.,actor.radius*.7),Bees.opacity(actor))
 		elif tex==KNIGHT or tex==IRON:
 			_cached_atlas_solar(game.player,tex,region,pose,dest.position,10.)
 	# Mark only the real living actor pigment draw, never the material pass,
@@ -1349,7 +1352,7 @@ func _draw() -> void:
 		if d.hp<=0. or d.mode=="dead": continue
 		if not view.grow(200.).has_point(d.pos) or (radial and not game.settings.highlight_enemies and not game.in_sight(d.pos)):
 			continue
-		_shade(d.pos,d.radius*1.33)
+		_shade(d.pos,d.radius*1.33,Bees.opacity(d))
 		if d.pos.y>game.player.y:
 			foreground.append([d.pos,"enemy",d])
 		else:
@@ -1982,6 +1985,8 @@ func _creature_sheet(id:String)->Dictionary:
 	return creature_sheets[id]
 
 func creature_pose(d)->Dictionary:
+	if Bees.dispersing(d):
+		return {"clip":"Walk","phase":fposmod(d.stride*1.5/TAU,1.),"facing":d.strike}
 	if game.EnemyKind.wildlife(d.creature):
 		if d.creature=="stag" and d.mode in ["wind","recover"]:
 			var charge:Dictionary=game.EnemyKind.profile("stag")
@@ -2089,7 +2094,7 @@ func _draw_toad_tongue(pixel:Dictionary,d)->void:
 		RenderingServer.canvas_item_add_rect(outdoor_shadow_layer.get_canvas_item(),Rect2(cast,Vector2.ONE*2.),Color.WHITE)
 
 func _draw_creature(d)->void:
-	if game.EnemyKind.wildlife(d.creature) and d.hp<=0.:return
+	if (game.EnemyKind.wildlife(d.creature) or Bees.untouchable(d)) and d.hp<=0.:return
 	if Skeletons.modular(d):
 		_draw_modular_skeleton(d)
 		return
@@ -2107,7 +2112,8 @@ func _draw_creature(d)->void:
 	var region:=Rect2(atlas.get_meta("cells")[index])
 	var pivot:Vector2=atlas.get_meta("anchors")[index]
 	var tint:=Color.WHITE
-	if d.mode=="dead" and d.creature=="small_demon": tint.a=smoothstep(0.,.18,d.timer)
+	if Bees.dispersing(d):tint.a=Bees.opacity(d)
+	elif d.mode=="dead" and d.creature=="small_demon": tint.a=smoothstep(0.,.18,d.timer)
 	# The Drake's authored recoil and particles already communicate contact.
 	# Its native pigment remains unchanged, without an artificial red flash.
 	elif d.hurt>.055 and d.hp>0. and d.creature!="drake": tint=Color(2.3,1.6,1.2)
@@ -2116,7 +2122,7 @@ func _draw_creature(d)->void:
 func _draw_devil(d) -> void:
 	if not d.creature.is_empty():
 		_draw_creature(d)
-		if d.hp>0.: _health(d,d.pos)
+		if d.hp>0. and not Bees.untouchable(d): _health(d,d.pos)
 		return
 	if d.dragon:
 		_draw_dragon(d)
