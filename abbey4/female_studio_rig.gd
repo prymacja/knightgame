@@ -2,7 +2,8 @@ extends "res://iron_rig.gd"
 
 ## Studio-only female body/dress. Same native texel pitch and foot anchor as
 ## the male IronRig; intentionally no armor, combat, or inventory integration.
-const MOTIONS := {"Idle":4,"Walk":8,"Pray":1,"Sit":1}
+const MOTIONS := {"Idle":4,"Walk":8,"Pray":1,"Sit":1,"SignCross":20,"KneelingCross":20,"Prostration":17}
+const Devotion=preload("res://devotional_pose.gd")
 const LongHair = preload("res://long_hair_art.gd")
 const GarmentArt = preload("res://garment_art.gd")
 const FineArt=preload("res://fine_cloth_art.gd")
@@ -115,7 +116,12 @@ func render(clip:String,frame:int,heading:int,_clock:float=0.,_aim:=Vector2.ZERO
 	last=state
 	pixels.fill(Color.TRANSPARENT)
 	relief.fill(Color.TRANSPARENT)
-	if clip=="Pray":
+	if clip in [Devotion.KNEEL_SIGN,Devotion.PROSTRATION]:
+		var joints:=rest_joints("Pray",0,heading*2)
+		joints.clip=clip
+		joints.frame=frame
+		dress(joints)
+	elif clip=="Pray":
 		dress(rest_joints(clip,frame,heading*2))
 	elif clip=="Sit":
 		dress(lap_joints(frame,heading*2))
@@ -405,7 +411,7 @@ func dress_arm(side:int,torso:Vector2,fore:Vector2,right:Vector2,resting:bool,fa
 	var elbow:Vector2
 	var wrist:Vector2
 	var cardinal:=absf(fore.x)<.01
-	if resting and j.seated:
+	if j.has("gesture") or (resting and j.seated):
 		var arm_data:Dictionary=j.rest_arms[side]
 		shoulder=Vector2(arm_data.shoulder)
 		elbow=Vector2(arm_data.elbow)
@@ -453,7 +459,11 @@ func dress_arm(side:int,torso:Vector2,fore:Vector2,right:Vector2,resting:bool,fa
 		segment(shoulder,elbow,1.55,sleeve_ramp,far,CLOTH_MAT)
 		segment(elbow,wrist,1.36,sleeve_ramp,far,CLOTH_MAT)
 		if is_fine():FineArt.cuff(pixels,relief,ANCHOR,elbow,wrist,far,false,1.35,true)
-	if not resting:
+	if j.has("gesture"):
+		var tip:=wrist+Vector2(j.fore)*Vector2(1.,.51)*1.25
+		if j.clip in [Devotion.SIGN,Devotion.KNEEL_SIGN] and side==1:tip=wrist+Vector2.UP*1.6
+		segment(wrist,tip,.88,skin_ramp(),far,SKIN_MAT)
+	elif not resting:
 		segment(wrist,wrist+Vector2(0.,1.),.88,skin_ramp(),far,SKIN_MAT)
 
 func palms(fore:Vector2)->void:
@@ -493,6 +503,13 @@ func dress(joints:Dictionary)->void:
 		var frame:int=j.frame
 		torso.y-=1. if frame in [2,3] else 0.
 		neck.y-=(1. if frame in [1,2] else 0.)+(1. if frame==2 else 0.)
+	if Devotion.FEMALE_CLIPS.has(j.clip) and not (j.clip==Devotion.PROSTRATION and j.frame in [0,16] or j.clip==Devotion.KNEEL_SIGN and j.frame in [0,19]):
+		j.gesture=true
+		j.rest_t=1. if resting else 0.
+		if j.clip==Devotion.PROSTRATION:
+			j.bow=Devotion.bow_geometry(j,torso,neck,true)
+			j.rest_arms=j.bow.arms
+		else:j.rest_arms=Devotion.sign_arm(j,torso,neck,true)
 	# Both wool habits and the everyday dress share the solved feminine
 	# body. The habit changes its native fabric planes, sleeves and rope.
 	paint_medieval_dress(torso,neck,fore,right,resting)
@@ -514,26 +531,47 @@ func paint_medieval_dress(torso:Vector2,neck:Vector2,fore:Vector2,right:Vector2,
 	var cape_j:=j.duplicate()
 	cape_j.torso=torso
 	cape_j.neck=neck
+	var gesture:=j.has("gesture")
+	var bow:=j.has("bow")
+	var head_fore:=Vector2.UP if bow and j.bow.bend>.65 and fore.y>.3 else fore
+	var down_face:=head_fore!=fore
+	var front_r:=right.y>.25 or fore.y>.3
+	var front_l:=right.y<-.25 or fore.y>.3
+	var lower_color:Image
+	var lower_material:Image
+	if gesture:
+		# Grounded far arms and skirt first; the flexed torso is sampled
+		# separately so its lower hem never drags either planted foot.
+		if not front_r:dress_arm(1,torso,fore,right,resting,true)
+		if not front_l:dress_arm(-1,torso,fore,right,resting,true)
+		if bow:
+			draw_shoes(false,fore,right,0.)
+			kneeling_skirt(torso,fore,right)
+			lower_color=pixels
+			lower_material=relief
+			pixels=Image.create_empty(144,162,false,Image.FORMAT_RGBA8)
+			relief=Image.create_empty(144,162,false,Image.FORMAT_RGBA8)
 	if fore.y>.3:CapeArt.drape(pixels,relief,ANCHOR,cape_j,look,true)
 	# Hair descends away from the face. In front and profile views it is
 	# solved behind the shoulder/torso; the cap is applied at head depth.
 	if free_hair and not rear: paint_female_hair_back(neck,fore)
-	draw_shoes(not resting,fore,right,float(j.gait))
+	if not bow:draw_shoes(not resting,fore,right,float(j.gait))
 	# Both N/S arms are the same depth and must not occlude one another or
 	# be clipped under only one edge of the bodice.
 	var seated_rear:bool=resting and bool(j.seated) and rear
-	if not cardinal or seated_rear: dress_arm(far,torso,fore,right,resting,true)
-	if seated_rear: dress_arm(near_side,torso,fore,right,resting,false)
-	if resting and rear: palms(fore)
-	if resting: kneeling_skirt(torso,fore,right)
-	else: standing_skirt(torso,fore,float(j.gait))
+	if not gesture and (not cardinal or seated_rear): dress_arm(far,torso,fore,right,resting,true)
+	if not gesture and seated_rear: dress_arm(near_side,torso,fore,right,resting,false)
+	if resting and rear and not gesture: palms(fore)
+	if not bow:
+		if resting: kneeling_skirt(torso,fore,right)
+		else: standing_skirt(torso,fore,float(j.gait))
 	segment(torso+Vector2(0,-2),neck+Vector2(0,2),1.35,skin_ramp(),false,SKIN_MAT)
 	# Reuse the north-facing back of the bodice for both rear diagonals.
-	bodice(torso,Vector2.UP if rear else fore)
-	if look.get("apron",false):
+	bodice(torso,Vector2.UP if rear or down_face else fore)
+	if look.get("apron",false) and not down_face:
 		paint_apron(torso,fore,resting)
-	if cardinal and not seated_rear: dress_arm(far,torso,fore,right,resting,true)
-	if not seated_rear: dress_arm(near_side,torso,fore,right,resting,false)
+	if not gesture and cardinal and not seated_rear: dress_arm(far,torso,fore,right,resting,true)
+	if not gesture and not seated_rear: dress_arm(near_side,torso,fore,right,resting,false)
 	# Her walking arms swing beside/behind the frontal apron plane. Keep
 	# the exact garment-solved pixels over the projected walking sleeve;
 	# only joined praying hands and foreground drape occlude the bib.
@@ -545,22 +583,32 @@ func paint_medieval_dress(torso:Vector2,neck:Vector2,fore:Vector2,right:Vector2,
 	CapeArt.collar(pixels,relief,ANCHOR,cape_j,look,true)
 	if not hood.is_empty():
 		paint_cowl_cape(torso,neck,fore,right,resting,hood=="hood_down",look.hood_color)
-	if canine:CynocephalusArt.paint(pixels,relief,ANCHOR,neck,fore)
-	elif not beekeeper:face_plate(neck,fore,raised or veiled or crowned)
-	if crowned: HeadwearArt.paint(self,headwear,neck,torso,fore,look.get("headwear_color",Color("793b46")))
-	if beekeeper and raised: BeekeeperArt.paint_core(pixels,relief,ANCHOR,neck,fore,true)
-	if raised: paint_cowl_head(neck,fore,look.hood_color)
-	if beekeeper:BeekeeperArt.paint(pixels,relief,ANCHOR,neck,fore,raised,true)
+	if canine:CynocephalusArt.paint(pixels,relief,ANCHOR,neck,head_fore)
+	elif not beekeeper:face_plate(neck,head_fore,raised or veiled or crowned)
+	if crowned: HeadwearArt.paint(self,headwear,neck,torso,head_fore,look.get("headwear_color",Color("793b46")))
+	if beekeeper and raised: BeekeeperArt.paint_core(pixels,relief,ANCHOR,neck,head_fore,true)
+	if raised: paint_cowl_head(neck,head_fore,look.hood_color)
+	if beekeeper:BeekeeperArt.paint(pixels,relief,ANCHOR,neck,head_fore,raised,true)
 	# Rear views see the drape on the back of the dress. Front/side
 	# drapes were painted behind the body, never as two chest strands.
 	if free_hair:
 		if rear: paint_female_hair_back(neck,fore,torso+Vector2(-fore.x*1.35,-2.),Vector2(j.hip)+Vector2(-fore.x*.8,0.))
-		LongHair.cap(pixels,relief,ANCHOR,neck.round(),fore,look.hair_color)
+		LongHair.cap(pixels,relief,ANCHOR,neck.round(),head_fore,look.hair_color)
 	if veiled:
-		paint_veil(torso,neck,fore,right,resting,raised,look.veil_color)
-	if is_nun() and not rear:
+		paint_veil(torso,neck,head_fore,right,resting,raised,look.veil_color)
+	if is_nun() and not rear and not down_face:
 		paint_pendant(torso,fore)
-	if resting and not rear: palms(fore)
+	if resting and not rear and not gesture: palms(fore)
+	if bow:
+		Devotion.warp(pixels,relief,ANCHOR,j.bow,false,true)
+		var upper_rect:=Rect2i(Vector2i.ZERO,pixels.get_size())
+		lower_color.blit_rect_mask(pixels,pixels,upper_rect,Vector2i.ZERO)
+		lower_material.blit_rect_mask(relief,pixels,upper_rect,Vector2i.ZERO)
+		pixels=lower_color
+		relief=lower_material
+	if gesture:
+		if front_l:dress_arm(-1,torso,fore,right,resting,false)
+		if front_r:dress_arm(1,torso,fore,right,resting,false)
 
 
 

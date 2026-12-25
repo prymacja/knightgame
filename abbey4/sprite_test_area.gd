@@ -4,6 +4,7 @@ extends "res://travel_view.gd"
 # No inventory, expedition, game-flow host, enemies or save callbacks exist.
 signal return_to_studio
 signal return_to_game
+const Devotion=preload("res://devotional_pose.gd")
 const Cut=preload("res://blade.gd")
 const EnemyRig=preload("res://enemy_studio_rig.gd")
 const Kind=preload("res://enemy_kind.gd")
@@ -15,6 +16,7 @@ const TEST_CAMERA_ZOOM:=2.
 const TEST_EXTENT:=MAP_SIZE/TEST_CAMERA_ZOOM
 var preview_model
 var female:=false
+var devotional_male:=false
 var elderly:=false
 var horse_preview:=false
 var civilian:=false
@@ -59,6 +61,7 @@ var aim_valid:=false
 
 func configure_preview(source,body_type:String,settings:Dictionary)->void:
 	female=body_type=="female"
+	devotional_male=body_type=="male"
 	elderly=body_type=="elderly"
 	horse_preview=body_type=="horse"
 	enemy_preview=body_type in EnemyRig.ENEMIES and body_type!="skeleton"
@@ -296,7 +299,14 @@ func advance_preview(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->vo
 	if is_walking: move_clock+=dt
 	ease.advance(dt,civilian or praying or attacking or holding_attack or guard or jump_left>0. or is_walking or step!=Vector2.ZERO,preview_model.look)
 	pose_frame=0
-	if posed_rest in ["Sit","Fall","SitDown","StandUp"]:
+	if Devotion.CLIPS.has(posed_rest):
+		rest_elapsed+=dt
+		pose_clip=posed_rest
+		pose_frame=mini(Devotion.CLIPS[posed_rest]-1,floori(rest_elapsed*Devotion.FPS))
+		if rest_elapsed>=float(Devotion.CLIPS[posed_rest])/Devotion.FPS:
+			praying=posed_rest in [Devotion.KNEEL_SIGN,Devotion.PROSTRATION]
+			posed_rest=""
+	elif posed_rest in ["Sit","Fall","SitDown","StandUp"]:
 		rest_elapsed+=dt;pose_clip=posed_rest
 		if posed_rest=="Fall":pose_frame=mini(7,floori(rest_elapsed*14.))
 		elif posed_rest in ["SitDown","StandUp"]:
@@ -394,27 +404,28 @@ func _add_action_buttons()->void:
 	elif not bandit_preview:
 		if horse_preview:names=["Graze"]
 		elif elderly:names=["Sit"]
-		elif female:names=["Pray","Sit"]
+		elif female:names=["Pray","Sit"]+Devotion.FEMALE_CLIPS.keys()
 		elif skeleton_preview:names=["Fall","Reanimate"]
-		else:names=["Pray","Sit","Fall"]
+		else:names=["Pray","Sit","Fall"]+(Devotion.CLIPS.keys() if devotional_male else [])
 	if names.is_empty():return
 	var canid_actions:=enemy_preview and "Bow" in names
-	var actions:Container=GridContainer.new() if canid_actions else HBoxContainer.new()
-	if canid_actions:(actions as GridContainer).columns=4
+	var multi_row:=canid_actions or (not enemy_preview and names.size()>4)
+	var actions:Container=GridContainer.new() if multi_row else HBoxContainer.new()
+	if multi_row:(actions as GridContainer).columns=4
 	add_child(actions)
 	actions.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	actions.grow_horizontal=Control.GROW_DIRECTION_BEGIN
 	actions.offset_right=-24.
 	actions.offset_bottom=-24.
-	actions.offset_top=-110. if canid_actions else -68.
+	actions.offset_top=-110. if multi_row else -68.
 	actions.add_theme_constant_override("separation",8)
-	if canid_actions:
+	if multi_row:
 		actions.add_theme_constant_override("h_separation",8)
 		actions.add_theme_constant_override("v_separation",8)
 	actions.theme=MenuTheme.make(17)
 	for action in names:
 		var button:=Button.new()
-		button.text="Stalk L" if action=="StalkLeft" else "Stalk R" if action=="StalkRight" else action
+		button.text=Devotion.label(action) if Devotion.CLIPS.has(action) else "Stalk L" if action=="StalkLeft" else "Stalk R" if action=="StalkRight" else action
 		button.custom_minimum_size=Vector2(105,34)
 		actions.add_child(button)
 		test_return_buttons.append(button)
@@ -427,6 +438,14 @@ func _trigger_pose_button(action:String)->void:
 		attack_left=0.
 		attack_hold=0.
 		jump_left=0.
+		posed_rest=action
+		rest_elapsed=0.
+	elif Devotion.CLIPS.has(action):
+		praying=false
+		attack_left=0.
+		attack_hold=0.
+		jump_left=0.
+		guard_held=false
 		posed_rest=action
 		rest_elapsed=0.
 	elif action=="Pray":

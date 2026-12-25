@@ -25,7 +25,7 @@ func run()->void:
 	var frames:=0
 	for hood:String in ["","hood_up","hood_down"]:
 		for h:int in 8:
-			for clip:String in Female.MOTIONS:
+			for clip:String in ["Idle","Walk","Pray","Sit"]:
 				for f:int in Female.MOTIONS[clip]:
 					r.look.merge({"headwear":"","hood":hood,"veil":false,"hair":false},true)
 					r.render(clip,f,h)

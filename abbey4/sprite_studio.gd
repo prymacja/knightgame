@@ -14,6 +14,7 @@ const EnemyRig=preload("res://enemy_studio_rig.gd")
 const ToadTongue=preload("res://toad_tongue.gd")
 const Bandits=preload("res://bandit_enemy.gd")
 const HabitArt=preload("res://garment_art.gd")
+const Devotion=preload("res://devotional_pose.gd")
 const Gear = preload("res://equipment_data.gd")
 const GOLD := Color("ceb17a")
 const COMPASS := ["East","South-east","South","South-west","West","North-west","North","North-east"]
@@ -278,10 +279,11 @@ func _refresh_motions()->void:
 	if is_enemy_sheet():motion_values=enemy_model.motions().keys()
 	elif body_type=="bandit":motion_values=["Idle","Walk","Guard","Across","Jab"]
 	else:motion_values=HorseRig.MOTIONS.keys() if body_type=="horse" else ElderlyRig.MOTIONS.keys() if body_type=="elderly" else FemaleRig.MOTIONS.keys() if body_type=="female" else Rig.CLIPS.keys()+Rig.REST_CLIPS.keys()+Rig.THROW_CLIPS
+	if body_type=="male":motion_values.append_array(Devotion.CLIPS.keys())
 	if body_type=="skeleton":motion_values.append("Reanimate")
 	motion_picker.clear()
 	for action:String in motion_values:
-		motion_picker.add_item(action.replace("Jab","Stab").capitalize())
+		motion_picker.add_item(Devotion.label(action) if Devotion.CLIPS.has(action) else action.replace("Jab","Stab").capitalize())
 	if clip not in motion_values:clip="Idle"
 	motion_picker.select(motion_values.find(clip))
 
@@ -658,10 +660,11 @@ func _preview_mouse_input(event:InputEvent)->void:
 
 func _process(dt: float) -> void:
 	if playing: flame_clock+=dt
-	var count: int=14 if body_type=="skeleton" and clip=="Reanimate" else enemy_model.motions()[clip] if is_enemy_sheet() else HorseRig.MOTIONS[clip] if body_type=="horse" else ElderlyRig.MOTIONS[clip] if body_type=="elderly" else FemaleRig.MOTIONS[clip] if body_type=="female" else (8 if clip in Rig.THROW_CLIPS else Rig.REST_CLIPS[clip] if clip in Rig.REST_CLIPS else Rig.CLIPS[clip])
+	var count: int=Devotion.CLIPS[clip] if Devotion.CLIPS.has(clip) else 14 if body_type=="skeleton" and clip=="Reanimate" else enemy_model.motions()[clip] if is_enemy_sheet() else HorseRig.MOTIONS[clip] if body_type=="horse" else ElderlyRig.MOTIONS[clip] if body_type=="elderly" else FemaleRig.MOTIONS[clip] if body_type=="female" else (8 if clip in Rig.THROW_CLIPS else Rig.REST_CLIPS[clip] if clip in Rig.REST_CLIPS else Rig.CLIPS[clip])
 	if body_type=="skeleton" and clip=="Reanimate" and playing:clock=fposmod(clock+dt*10.,count)
 	elif is_enemy_sheet() and playing:clock=fposmod(clock+dt*enemy_model.fps(clip),count)
 	elif body_type=="horse" and playing:clock=fposmod(clock+dt*(2. if clip=="Idle" else 2.4 if clip=="Graze" else 6. if clip=="Walk" else 12.),count)
+	elif playing and Devotion.CLIPS.has(clip):clock=fposmod(clock+dt*Devotion.FPS,count)
 	elif playing: clock=minf(clock+dt*10.,count-1.) if clip in Rig.REST_CLIPS else fposmod(clock+dt*(8. if body_type=="elderly" and clip=="Walk" else 3. if body_type=="elderly" or body_type=="female" and clip=="Idle" else 10. if count<12 else 18.),count)
 	if turning and not mouse_aim_active:
 		rotation_time+=dt

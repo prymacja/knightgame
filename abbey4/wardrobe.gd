@@ -3,6 +3,7 @@ extends "res://iron_rig.gd"
 const Heraldry = preload("res://heraldry.gd")
 const GarmentArt = preload("res://garment_art.gd")
 const FineArt=preload("res://fine_cloth_art.gd")
+const Devotion=preload("res://devotional_pose.gd")
 const CynocephalusArt=preload("res://cynocephalus_art.gd")
 const JewelryArt=preload("res://jewelry_art.gd")
 const NaturalCloth = preload("res://natural_cloth.gd")
@@ -508,8 +509,9 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 	# Flame time is independent of the body animation (including stationary
 	# guard, idle, and attack recovery). Other equipment ignores it.
 	if clip=="AtEase" and not (look.right_arm in WEAPONS or look.left_arm in WEAPONS):clip="Idle"
-	var resting:bool=clip in REST_CLIPS and clip!="AtEase"
-	var next_flame:=TorchFlame.frame_at(clock) if not resting and "torch" in [look.right_arm,look.left_arm] else 0
+	var devotional:=Devotion.CLIPS.has(clip)
+	var resting:bool=(clip in REST_CLIPS and clip!="AtEase") or devotional
+	var next_flame:=TorchFlame.frame_at(clock) if (not resting or clip==Devotion.TAUNT) and "torch" in [look.right_arm,look.left_arm] else 0
 	var directed:Vector2=aim.normalized() if clip.ends_with("Jab") and (look.left_arm in AIMED_WEAPONS or look.right_arm in AIMED_WEAPONS) else Vector2.ZERO
 	var final_settle:=clampf(settle,0.,1.) if clip.ends_with("Jab") and frame==13 and directed!=Vector2.ZERO else 1.
 	var reflected:bool=not resting and (look.right_arm in SHIELDS or (look.left_arm in WEAPONS and look.right_arm not in WEAPONS) or (look.left_arm=="torch" and look.right_arm not in WEAPONS))
@@ -551,8 +553,8 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 	# Solve handedness in one canonical pose space. Reflect the heading and
 	# reverse swing azimuth together to retain the original world-space sweep.
 	mirror=reflected
-	primary="" if resting else (look.left_arm if mirror else look.right_arm)
-	secondary="" if resting else (look.right_arm if mirror else look.left_arm)
+	primary="" if resting and clip!=Devotion.TAUNT else (look.left_arm if mirror else look.right_arm)
+	secondary="" if resting and clip!=Devotion.TAUNT else (look.right_arm if mirror else look.left_arm)
 	thrust_aim=Vector2(-directed.x,directed.y) if mirror else directed
 	thrust_settle=final_settle
 	raised_mask=int(look.raise)
@@ -569,6 +571,7 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 		var base:=clip.trim_prefix("Air")
 		if REVERSED.has(base): clip=clip.trim_suffix(base)+REVERSED[base]
 	key=Vector3i(CLIPS.size()+REST_CLIPS.size()+GROUND_CLIPS.size()+THROW_CLIPS.find(clip) if clip in THROW_CLIPS else CLIPS.size()+REST_CLIPS.size()+GROUND_CLIPS.keys().find(clip) if clip in GROUND_CLIPS else CLIPS.size()+REST_CLIPS.keys().find(clip) if clip in REST_CLIPS else CLIPS.keys().find(clip),frame,heading)
+	if devotional:key=Vector3i(CLIPS.size()+REST_CLIPS.size()+GROUND_CLIPS.size()+THROW_CLIPS.size()+Devotion.CLIPS.keys().find(clip),frame,heading)
 	pixels.fill(Color.TRANSPARENT)
 	relief.fill(Color.TRANSPARENT)
 	visible_stamps.clear()
@@ -577,7 +580,8 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 	shield_face_pixels.clear()
 	trail_front_shield=false
 	depth_layer=BODY_LAYER
-	if resting: rest_dress(rest_joints(clip,frame,heading*2))
+	if devotional:devotional_dress(clip,frame,heading*2)
+	elif resting: rest_dress(rest_joints(clip,frame,heading*2))
 	else: pose(clip,frame,heading*2)
 	detail.fill(Color.TRANSPARENT)
 	for at in visible_stamps:
@@ -837,6 +841,9 @@ func part(name: String,draw: Callable,color := Color.WHITE,cloth := false,shield
 				for x in range(box.position.x,box.end.x):
 					var c:=sheet.get_pixel(x,y)
 					if c.a>0. and (not preserve_inlay or not FineArmorArt.is_inlay(surface.get_pixel(x,y))):sheet.set_pixel(x,y,c*color)
+		if j.has("bow") and Devotion.upper_part(name):
+			Devotion.warp(sheet,surface,origin,j.bow,Devotion.head_part(name))
+			stamps.clear()
 		var before:=page.byte_size()
 		page.add(key,sheet,surface)
 		page.frames[key].append(stamps)
@@ -1340,7 +1347,7 @@ func coat(kind: String) -> void:
 				# exact lower coat row in standing, seated and mounted poses.
 				var cx:=roundi(j.fore.x*1.35)
 				var collar:bool=(y==0 and abs(x-cx)<=2)
-				if j.fore.y>=-.3:
+				if j.fore.y>=-.3 and not (j.has("bow") and j.bow.bend>.65 and j.fore.y>.3):
 					# A shallow V trim continues below the head plate so
 					# the collar remains legible even in the frontal view.
 					collar=collar or (y in [1,2,3] and abs(x-cx)==2) or (y==4 and abs(x-cx)==1) or (y==5 and x==cx)
@@ -1418,6 +1425,20 @@ func ease_nasal(n:Vector2,flip:int,rear:bool,profile:bool)->void:
 		pixel(n+Vector2(ease_light_x(),0),"t")
 
 func head() -> void:
+	# Deep forward flexion presents the crown and nape to an elevated
+	# viewer. In frontal quarters the actual face points at the floor,
+	# so it must not be visible as an upright face looking at the camera.
+	if j.has("bow") and j.bow.bend>.65 and j.fore.y>.3:
+		var old_fore:Vector2=j.fore
+		var old_flip:int=j.flip
+		j.fore=Vector2.UP
+		j.flip=1
+		paint_head()
+		j.fore=old_fore
+		j.flip=old_flip
+	else:paint_head()
+
+func paint_head() -> void:
 	if CynocephalusArt.active(look):
 		part("cynocephalus head",func():CynocephalusArt.paint(sheet,surface,origin,j.neck,j.fore,mirror))
 		return
@@ -1507,6 +1528,7 @@ func garment_id()->String:
 	return GarmentArt.resolved_habit(str(look.garment),look.get("habit_color","brown"))
 
 func neckwear_exposed()->bool:
+	if j.has("bow") and j.bow.bend>.65 and j.fore.y>.3:return false
 	# All exposed base layers accept jewelry. Armor and the surcoat retain
 	# their existing occlusion; headgear uses the established cross rule.
 	return visible_chest()=="" and not look.surcoat and not has_coif() and not has_cap() and top_head() not in ["helmet","reinforced_helm","nasal"] and j.fore.y>=-.3
@@ -2375,7 +2397,7 @@ func draw_mounted_lantern() -> void:
 	var center:Vector2=f.center
 	var angle:float=f.angle
 	if lantern_lit:
-		mounted_wick=center+Vector2(.5,.5)
+		mounted_wick=(Devotion.bow_point(center,j.bow) if j.has("bow") else center)+Vector2(.5,.5)
 		self_light_cores[0]=mounted_wick
 	part("backpost"+str(mirror)+str(lantern_lit),func():
 		var lip:=Vector2.LEFT.rotated(angle)
@@ -2629,6 +2651,7 @@ func right_hand_heater() -> bool:
 	return mirror and look.right_arm in HEATERS
 
 func shield_back() -> bool:
+	if j.clip==Devotion.TAUNT:return j.fore.y>=-.2
 	return j.fore.y<-.3 if j.clip=="AtEase" else j.fore.y<-.3 or (right_hand_heater() and j.fore.x>.99 and not j.get("guard",false))
 
 # Future bandits can opt into this regardless of the character's crest.
@@ -2647,7 +2670,7 @@ func paint_round_wooden_shield(p:Vector2,far:bool)->void:
 	var back:=shield_back()
 	var turned:bool=absf(j.fore.x)>.6
 	var width:=4 if absf(j.fore.x)>.99 else (6 if turned or back else 7)
-	if j.clip=="AtEase":width=2 if absf(j.fore.x)>.95 else 5 if absf(j.fore.x)>.3 else 7
+	if j.clip in ["AtEase",Devotion.TAUNT]:width=2 if absf(j.fore.x)>.95 else 5 if absf(j.fore.x)>.3 else 7
 	var near_lip:bool=j.fore.x>.6 and j.fore.y>=-.01
 	for row in ROUND_EXTENTS.size():
 		var y:=row-7
@@ -2700,7 +2723,7 @@ func paint_shield(p:Vector2,item:String,far:bool) -> void:
 	var right_lip:bool=right_hand_heater() and j.fore.x>.6 and j.fore.y>=-.01
 	var east_left_lip:bool=not mirror and j.fore.x>.6 and j.fore.y>=-.01
 	var width:=4 if j.fore.x>.99 or (mirror and j.fore.x<-.99) else (5 if turned or back else 6)
-	if j.clip=="AtEase":
+	if j.clip in ["AtEase",Devotion.TAUNT]:
 		width=2 if absf(j.fore.x)>.95 else 4 if absf(j.fore.x)>.3 else 6
 		turned=false
 		right_lip=false
@@ -3117,6 +3140,15 @@ func rest_leg(side:int,lower_only:=false)->void:
 		pixel(knee+Vector2.LEFT,"m" if not far else "t")
 		pixel(knee,"s" if far else "t")
 
+func taunt_shield(side:int,front:bool,elbow:Vector2,wrist:Vector2)->void:
+	var item:=primary if side==1 else secondary
+	if item not in SHIELDS:return
+	var center:=elbow.lerp(wrist,.58)+Vector2(0,1.5)
+	part("taunt shield "+item+str(side),func():
+		if item=="buckler" and shield_back():
+			stamp(center,["..mtt..",".tstst.","msbbbsm","msbrbsm","msbbbsm",".tstst.","..sss.."])
+		else:held(item,center,Vector2.UP*26.,not front),Color.WHITE,false,true)
+
 func rest_arm(side:int,front:bool,plate:bool,steel:Color,skin:Color,undercoat:=false)->void:
 	var a:Dictionary=j.rest_arms[side]
 	var shoulder:Vector2=a.shoulder
@@ -3128,16 +3160,39 @@ func rest_arm(side:int,front:bool,plate:bool,steel:Color,skin:Color,undercoat:=f
 	var split:=front and south_surcoat_seam(plate)
 	if undercoat and not split:return
 	var name:="rest arm"+str(side)+str(garment_id())+visible_chest()+str(look.hood)+str(split)+str(undercoat)
+	if j.clip==Devotion.TAUNT and not undercoat and shield_back():taunt_shield(side,front,elbow,wrist)
 	part(name,func():
 		if not split or undercoat:
 			garment_limb(shoulder,elbow,not front,plate,false)
 			if plate and not has_hood_cape(): pauldron_at(shoulder,side,not front)
-			if hood_blocks_upper and front: clip_hood_upper()
-			if front and not undercoat:clip_cape_upper()
+			if hood_blocks_upper and front and not j.has("bow"): clip_hood_upper()
+			if front and not undercoat and not j.has("bow"):clip_cape_upper()
 		if not split or not undercoat:
 			garment_limb(elbow,wrist,not front,plate,true)
 		,steel if plate else sleeve,not plate)
 	if undercoat:return
+	if j.has("gesture"):
+		if j.clip==Devotion.TAUNT:
+			var item:=primary if side==1 else secondary
+			if item in SHIELDS and not shield_back():taunt_shield(side,front,elbow,wrist)
+			elif item not in SHIELDS and item!="":
+				if item in LIGHTS:
+					var light:=flame_center(item,wrist,Vector2.UP*26.).round()+Vector2(.5,.5)
+					if item=="torch" or lantern_lit:
+						self_light_cores[side]=light
+						wicks.append(light)
+					if item=="torch":torch_cores[side]=light
+				part("taunt held "+item+str(side)+str(flame_frame),func():held(item,wrist,Vector2.UP*26.,not front))
+		part("gesture hand "+str(side)+str(plate),func():
+			if skeletal() and not plate:bone_hand(wrist,not front)
+			else:
+				var tip:=wrist+Vector2(j.fore)*Vector2(1.,.51)*1.25
+				if j.clip in [Devotion.SIGN,Devotion.KNEEL_SIGN] and side==1:
+					tip=wrist+Vector2.UP*1.6
+				stroke(wrist,tip,"n",2)
+				stroke(wrist+Vector2.LEFT,tip+Vector2.LEFT,"t")
+			,steel if plate else skin,not plate)
+		return
 	if not j.seated: return # Joined hands use one anatomically connected plate.
 	part("rest hand"+str(side)+str(plate),func():
 		if skeletal() and not plate:
@@ -3183,6 +3238,27 @@ func draw_cape(front:bool)->void:
 	elif j.fore.y>.3:
 		part("cape back"+str(mounted_heading>=0),func():CapeArt.drape(sheet,surface,origin,j,look,false,mounted_heading>=0,mirror))
 
+func devotional_dress(clip:String,frame:int,heading:int)->void:
+	var kneel:=clip in [Devotion.KNEEL_SIGN,Devotion.PROSTRATION]
+	var joints:=rest_joints("Pray" if kneel else "SitDown",0,heading)
+	joints.clip=clip
+	joints.frame=frame
+	joints.gesture=true
+	joints.seated=false
+	if clip==Devotion.PROSTRATION and frame in [0,16] or clip==Devotion.KNEEL_SIGN and frame in [0,19]:
+		joints.erase("gesture")
+		rest_dress(joints)
+		return
+	if not kneel:joints.rest_t=0.
+	if clip==Devotion.TAUNT:joints.rest_arms=Devotion.taunt_arms(joints)
+	elif clip==Devotion.PROSTRATION:
+		joints.bow=Devotion.bow_geometry(joints,joints.torso,joints.neck)
+		joints.rest_arms=joints.bow.arms
+		for side in [-1,1]:
+			joints.rest_legs[side].hip+=Vector2(joints.bow.dst_hip)-Vector2(joints.bow.hip)
+	else:joints.rest_arms=Devotion.sign_arm(joints,joints.torso,joints.neck)
+	rest_dress(joints)
+
 func rest_dress(joints:Dictionary)->void:
 	_cynocephalus_landmarks(joints)
 	j=joints
@@ -3202,11 +3278,14 @@ func rest_dress(joints:Dictionary)->void:
 	var rear:bool=j.fore.y<-.3
 	var front_r:bool=j.right.y>.3 or j.fore.y>.3
 	var front_l:bool=j.right.y<-.3 or (absf(j.fore.y)>.6 and j.seated) or (not j.seated and j.fore.y>.3)
+	if j.has("gesture"):
+		front_r=j.right.y>.25 or j.fore.y>.3
+		front_l=j.right.y<-.25 or j.fore.y>.3
 	if lantern_mounted and not rear: draw_mounted_lantern()
 	draw_cape(false)
 	if not front_r: rest_arm(1,false,plate,steel,skin)
 	if not front_l: rest_arm(-1,false,plate,steel,skin)
-	if not j.seated and rear: prayer_palms(plate,steel,skin)
+	if not j.has("gesture") and not j.seated and rear: prayer_palms(plate,steel,skin)
 	var leg_color:Color=steel if plate else Color("754e36") if look.tunic else skin
 	for side:int in [-int(j.near),int(j.near)]:
 		part("rest leg"+str(side)+str(plate),func():rest_leg(side),leg_color,not plate)
@@ -3250,7 +3329,7 @@ func rest_dress(joints:Dictionary)->void:
 	if not (lantern_mounted and rear): head()
 	if front_r: rest_arm(1,true,plate,steel,skin)
 	if front_l: rest_arm(-1,true,plate,steel,skin)
-	if not j.seated and not rear: prayer_palms(plate,steel,skin)
+	if not j.has("gesture") and not j.seated and not rear: prayer_palms(plate,steel,skin)
 
 # Lengthen the leg skeleton, not any painted plate: planted feet retain
 # their authored ground contacts. The upper body moves as one connected

@@ -37,7 +37,7 @@ func run()->void:
 	var actual_opening:=true
 	var count:=0
 	for heading in range(8):
-		for clip in Female.MOTIONS.keys():
+		for clip in ["Idle","Walk","Pray","Sit"]:
 			for frame in range(Female.MOTIONS[clip]):
 				r.look.garment="medieval_dress"
 				r.last=[]

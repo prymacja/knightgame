@@ -171,7 +171,7 @@ func run()->void:
 		var visible:=0
 		var correct:=true
 		for h in range(8):
-			for motion in Female.MOTIONS:
+			for motion in ["Idle","Walk","Pray","Sit"]:
 				for frame in Female.MOTIONS[motion]:
 					dye_audit.look.garment="medieval_dress"
 					dye_audit.render(motion,frame,h)

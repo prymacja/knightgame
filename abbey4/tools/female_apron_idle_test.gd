@@ -123,7 +123,7 @@ func run()->void:
 	studio._set_body_type("female")
 	studio.playing=false
 	studio.layer_selectors["female_body"].select_layer("apron",true)
-	check(studio.motion_values==["Idle","Walk","Pray","Sit"],"Actual female selector includes Idle")
+	check(studio.motion_values==["Idle","Walk","Pray","Sit","SignCross","KneelingCross","Prostration"],"Actual female selector includes Idle")
 	studio.motion_picker.select(0)
 	studio.motion_picker.item_selected.emit(0)
 	studio.heading=2

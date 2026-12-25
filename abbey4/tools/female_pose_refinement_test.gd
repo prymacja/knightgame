@@ -73,7 +73,7 @@ func run()->void:
 	var hood_sheet:=Image.create_empty(8*36,4*45,false,Image.FORMAT_RGBA8)
 	hood_sheet.fill(Color("21231f"))
 	for heading in range(8):
-		for clip in Female.MOTIONS.keys():
+		for clip in ["Idle","Walk","Pray","Sit"]:
 			for fr in range(Female.MOTIONS[clip]):
 				r.look.merge({"garment":"medieval_dress","apron":true,"hood":"","veil":false,"hair":false},true)
 				r.render(clip,fr,heading)

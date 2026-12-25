@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T04:25:22+01:00 — Devotional and taunt Studio motions
+
+- `abbey4/devotional_pose.gd`, `wardrobe.gd`, `female_studio_rig.gd`: shared anatomical right-hand sign of the cross standing/kneeling, grounded kneeling prostration and return, male taunt with upright held weapon and forearm-strapped shields; native pigment/material and pose-dependent layer registration retained.
+- `sprite_studio.gd`, `sprite_test_area.gd`: corresponding motion choices, scrubber frame counts and detached Test action buttons; no gameplay control binding or inventory mutation.
+- `tools/devotional_test.gd` and existing female pose test expectations, `documentation/equipment.md`: all headings/frames, joint touch sequence, exact kneeling endpoints, layered outfit tests and real menu captures.
+
 ## 2026-12-25T04:29:30+01:00 — Shared snake/passive wildlife shadow atlas integration
 
 Regenerate passive wildlife's 54 appended shadow slots on top of the freshly updated serpent atlas. The scoped append audited all 1,030 existing tiles as byte-identical (including recently rebaked snakes), and yields 1,084 total registered frames. No other caster changed.
