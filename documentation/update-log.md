@@ -2,6 +2,14 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T14:53:15+01:00 — Compact dark steel censer
+
+Replaced the bulky three-chain vessel with a five-native-texel-wide dark steel bowl supported by exactly two slender opposing chains. The open suspension gap, quieter metallic highlights, narrower rim and smaller Equipment icon maintain the shared native pitch. Red and green material response are lowered locally for the steel; crozier, background lighting and existing censer swing and smoke lid anchor are unchanged. The vessel remains suspended just above the local ground.
+
+Verification: clerical hands 723/723 headless and 736/736 actual Compatibility, including all headings, both hands, connected pigment/material geometry, two-chain aperture, exact lid anchor and actual Equipment, Studio, Test and dungeon captures. Censer bees 1,382/1,382 headless and 1,391/1,391 actual Compatibility, confirming the unchanged smoke and hive behavior. Native pose sheet and subdued dungeon-lit appearance inspected.
+
+Affected paths: abbey4/clerical_hand_art.gd, abbey4/tools/clerical_hand_test.gd, documentation/{equipment,update-log}.md.
+
 ## 2026-12-25T14:25:00+01:00 — Integrated ambient idle runtime, atlas and regressions
 
 Combined the authored prey and predator action banks with the shared interruptible cosmetic scheduler and the previously published horse, Cynocephalus and censer systems. Every supported entity waits a deterministic independent 7–19 seconds of safe idle before a random finite action, with heading fixed and immediate cancellation for threats, movement, attacks, injury, status or warning. Existing AI, world physics, saves, and combat RNG are unaffected. The two native manifests register 132 additional physical shadow frames; the 18 hare replacements fit their original slots, existing deer and all unrelated caster tiles are unchanged. The final caster atlas contains 1,234 frames. Updated the older passive Studio expectation to list the new authored actions while retaining its explicit no-attack contract.

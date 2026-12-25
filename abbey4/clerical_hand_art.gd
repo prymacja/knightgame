@@ -1,13 +1,13 @@
 extends RefCounted
 
 ## Native clerical implements: a plain wooden shepherd's crook and
-## a suspended wrought-iron thurible. No hitboxes, flame or illumination.
+## a suspended dark steel thurible. No hitboxes, flame or illumination.
 const ITEMS:=["crozier","censer"]
 const WOOD_MAT:=Color(.025,.31,0.,1.)
-const IRON_MAT:=Color(.16,.53,.04,1.)
-const CHAIN_MAT:=Color(.12,.48,.04,1.)
+const IRON_MAT:=Color(.085,.43,.04,1.)
+const CHAIN_MAT:=Color(.065,.40,.04,1.)
 const WOOD:=[Color("483528"),Color("654a32"),Color("86623c"),Color("a17c50")]
-const IRON:=[Color("343330"),Color("51534f"),Color("6d716c"),Color("90938b"),Color("b8b8a5")]
+const IRON:=[Color("282b29"),Color("383e3c"),Color("4a5351"),Color("646e69"),Color("858b80")]
 
 static func sway(clock:float)->int:
 	# Five native positions, with a slow, smooth periodic oscillation.
@@ -81,28 +81,28 @@ static func censer(ink:Image,mat:Image,o:Vector2i,grip:Vector2,ground_y:float,ph
 	# The longer, taut chains suspend the vessel just above the local
 	# ground; the small pendulum arc raises it one texel at either extreme.
 	var center:=censer_center(grip,ground_y,phase)
-	var attach:=center+Vector2(0,-2.)
+	# Exactly two opposed suspension chains, gathered at the hand and
+	# attached at the widest rim. The central triangular gap is open.
 	var light:=1 if mirrored else -1
-	for side in [-1,0,1]:
-		var a:=attach+Vector2(side*3,abs(side)*2)
-		_stroke(ink,mat,o,grip,a,IRON,CHAIN_MAT,2 if far else 3,true)
-	# The domed pierced lid, iron rim and rounded vessel are one silhouette.
-	var rows:=[["...2...","...3..."],["..232..","..343.."],[".23332.",".34343."],["2333332","3444443"],[".22222.",".33332."],["..222..","..332.."],["...1...","...2..."]]
-	for y in range(rows.size()):
-		# Authored asymmetric native light clusters run across the lid
-		# and edge of the bowl; the orientation stays fixed in world screen.
-		var row:String=rows[y][0 if far else 1].strip_edges()
+	for side in [-1,1]:
+		var a:=center+Vector2(side*2,0.)
+		_stroke(ink,mat,o,grip,a,IRON,CHAIN_MAT,2 if far or side!=light else 3,true)
+	# Slim five-texel domed steel lid and rounded bowl. Keep the same
+	# upper lid anchor for smoke and the lower vessel close to the ground.
+	var rows:=["..2..",".232.",".323.","23332",".323.","..1.."]
+	for y in rows.size():
+		var row:String=rows[y]
 		for x in row.length():
 			if row[x]==".":continue
-			var sx:=x-3
+			var sx:=x-2
 			var col:=int(row[x])
 			if y in [1,2,3,4]:
-				col=clampi(col+int(sx==light)-int(sx==-light and abs(sx)>0),1,4)
+				# Shade relative to the upper-left world light rather than
+				# the mirrored hand. No bright rim around the full vessel.
+				col=clampi(col+int(sx==light)-int(sx==-light)-int(far),1,3)
 			_dot(ink,mat,o,center+Vector2(sx,y-3),IRON[col],IRON_MAT)
-	# One small dark vent in the central lid and a broken highlight on
-	# its left-facing rim; there is no invented flame or emitted light.
 	_dot(ink,mat,o,center+Vector2(0,-1),IRON[0],IRON_MAT)
-	_dot(ink,mat,o,center+Vector2(light,0),IRON[3 if far else 4],IRON_MAT)
+	_dot(ink,mat,o,center+Vector2(light,0),IRON[2 if far else 3],IRON_MAT)
 
 static func icon_image(item:String)->Image:
 	var art:=Image.create_empty(32,32,false,Image.FORMAT_RGBA8)
@@ -122,20 +122,18 @@ static func icon_image(item:String)->Image:
 			_stroke(art,null,o,points[i]-v,points[i+1]-v,WOOD,WOOD_MAT,3)
 		_dot(art,null,o,base,WOOD[1],WOOD_MAT)
 	else:
-		# The chain runs up toward the right, gathered in a metal ring;
-		# a squat iron bowl with pierced lid and hanging eyelets below.
+		# Two opposed suspension chains converge into an unobtrusive
+		# hand ring. The compact steel bowl is narrower than its old
+		# bulbous silhouette, keeping more of the native cell empty.
 		var ring:=Vector2(23,5)
-		for p in [Vector2(21,4),Vector2(21,5),Vector2(21,6),Vector2(22,3),Vector2(23,3),Vector2(24,3),Vector2(25,4),Vector2(25,5),Vector2(25,6),Vector2(24,7),Vector2(22,7)]:
+		for p in [Vector2(22,4),Vector2(22,5),Vector2(23,3),Vector2(24,4),Vector2(24,5),Vector2(23,6)]:
 			_dot(art,null,o,p,IRON[3 if p.x<23 else 2],CHAIN_MAT)
-		for anchor in [Vector2(7,19),Vector2(12,17),Vector2(17,19)]:
-			_stroke(art,null,o,ring+Vector2(0,2),anchor,IRON,CHAIN_MAT,2,true)
-			_stroke(art,null,o,ring+Vector2(-1,2),anchor+Vector2.LEFT,IRON,CHAIN_MAT,3,true)
-		var body:=["......33......",".....2332.....","....233322....","...23434332...","..2333223322..",".234313233221.","24434343432221","23333333332221",".344444333221.","..3433333321..","...32332221...","....222211....",".....1111....."]
+		for anchor in [Vector2(7,22),Vector2(16,22)]:
+			_stroke(art,null,o,ring+Vector2(0,1),anchor,IRON,CHAIN_MAT,2,true)
+		var body:=["....22....","...2332...","..233322..",".23313221.","2333233221","2333333221",".33233221.","..322221..","...2221...","....11...."]
 		for y in body.size():
 			var row:String=body[y]
 			for x in row.length():
 				if row[x]==".":continue
-				_dot(art,null,o,Vector2(5+x,15+y),IRON[int(row[x])],IRON_MAT)
-		for p in [Vector2(10,20),Vector2(14,20),Vector2(17,20),Vector2(12,18)]:
-			_dot(art,null,o,p,IRON[0],IRON_MAT)
+				_dot(art,null,o,Vector2(7+x,17+y),IRON[int(row[x])],IRON_MAT)
 	return art

@@ -90,6 +90,34 @@ func run()->void:
 	if "--preview" in OS.get_cmdline_user_args():
 		out=OS.get_temp_dir().path_join("knightgame-clerical-hands")
 		DirAccess.make_dir_recursive_absolute(out)
+	# Direct authored cells: narrow body, exactly two supported chain
+	# channels and an unchanged lid/smoke origin in every pendulum pose.
+	for mirrored in [false,true]:
+		for far in [false,true]:
+			for pose in range(-2,3):
+				var art:=Image.create_empty(40,40,false,Image.FORMAT_RGBA8)
+				var material:=Image.create_empty(40,40,false,Image.FORMAT_RGBA8)
+				var o:=Vector2i(20,35)
+				var grip:=Vector2(0,-24)
+				var center:=Art.censer_center(grip,0.,pose)
+				Art.censer(art,material,o,grip,0.,pose,far,mirrored)
+				var chain_gap:=false
+				var valid:=true
+				var bowl_count:=0
+				for y in range(art.get_used_rect().position.y,art.get_used_rect().end.y):
+					var runs:=0
+					var previous:=false
+					for x in 40:
+						var m:=material.get_pixel(x,y)
+						var chain:=mat_eq(m,Art.CHAIN_MAT)
+						if chain and not previous:runs+=1
+						previous=chain
+						if mat_eq(m,Art.IRON_MAT):
+							bowl_count+=1
+							valid=valid and absf(x-o.x-center.x)<=2. and y-o.y-center.y>=-3.
+					if runs>2:valid=false
+					if runs==2:chain_gap=true
+				check(connected(art) and valid and chain_gap and bowl_count==16 and mat_eq(material.get_pixelv(o+Vector2i(center+Vector2.UP*3.)),Art.IRON_MAT),"Compact steel bowl, two open chain paths and fixed smoke lid")
 	var gear:=Gear.new()
 	gear.gold=100
 	gear.body.right_arm=""
