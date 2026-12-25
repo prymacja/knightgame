@@ -125,6 +125,7 @@ func _notification(what:int)->void:
 	if ease!=null and what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_PAUSED,NOTIFICATION_DISABLED,NOTIFICATION_ENABLED]:
 		ease.reset()
 		surface_interact_armed=false
+		if what in [NOTIFICATION_DISABLED,NOTIFICATION_ENABLED]:queue_redraw()
 
 func _advance_ease(dt:float,busy:bool)->void:
 	ease.advance(dt,busy,inventory.body if inventory!=null else {})
@@ -484,6 +485,7 @@ func _draw() -> void:
 	_draw_settlement_labels()
 	draw_set_transform(Vector2.ZERO,0.,scale_factor)
 	_draw_map_heading(_settlement_title(),Vector2(640,80 if expedition_mode else 70))
+	_draw_npc_nameplate()
 	_draw_travel_hint()
 	if show_instructions:
 		_draw_centered("WASD or arrows to move", Vector2(640, 682), 19, TEXT)
@@ -640,6 +642,54 @@ func _draw_settlement_labels()->void:
 		if screen.y<106. or screen.y>655. or screen.x-half_width<16. or screen.x+half_width>MAP_SIZE.x-16.:continue
 		_draw_centered(marker.label,center,17,TEXT)
 
+const NAMEPLATE_FONT_SIZE:=16
+const NAMEPLATE_FILL:=Color("23221ddd")
+# GamePointer is the virtual, sensitivity-adjusted cursor also used for
+# actual selection; convert its screen point with the same camera offset.
+func hovered_npc(point:Vector2)->Dictionary:
+	if inhabitants==null or mode not in ["town","village"] or not can_process() or is_instance_valid(prompt_layer) or entry_pending:return {}
+	var actor:=inhabitants.actor_at(point)
+	if actor.is_empty():return {}
+	# Sorted opaque house fronts cover residents standing further north.
+	# Exclude those visible surfaces instead of selecting hidden actors.
+	for scenery:Dictionary in _settlement_scenery():
+		if scenery.bounds.end.y<actor.position.y or not scenery.bounds.has_point(point):continue
+		var at:Vector2=scenery.at
+		var width:float=scenery.width
+		if Rect2(at-Vector2(6,48),Vector2(width+12,60)).has_point(point):return {}
+		var row:=ceilf((at.y-50.-point.y)/2.)*2.
+		if row>=0. and row<42.:
+			var margin:=floorf((width*.5+8.)*row/42./2.)*2.
+			if Rect2(at+Vector2(-8.+margin,-50.-row),Vector2(width+16.-2.*margin,2.)).has_point(point):return {}
+	return actor
+
+func npc_nameplate(actor:Dictionary)->Dictionary:
+	if actor.is_empty() or actor.get("display_name","").is_empty():return {}
+	var label:String=actor.display_name
+	var width:=ceilf(font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,NAMEPLATE_FONT_SIZE).x/2.)*2.
+	var foot:Vector2=Vector2(actor.position).snapped(Vector2(2,2))-camera_offset
+	var box_size:=Vector2(width+16.,26.)
+	var top:=Vector2(foot.x-box_size.x*.5,foot.y+10.).snapped(Vector2(2,2))
+	# Keep long names readable at viewport edges; the usual anchor remains
+	# directly beneath the actual feet, and never scales with the terrain.
+	top.x=clampf(top.x,4.,MAP_SIZE.x-box_size.x-4.)
+	top.y=clampf(top.y,4.,MAP_SIZE.y-box_size.y-4.)
+	return {"rect":Rect2(top,box_size),"label":label}
+
+func pointer_npc()->Dictionary:
+	if not can_process() or not is_inside_tree() or size.x<=0. or size.y<=0.:return {}
+	var pointer=get_tree().root.get_node_or_null("GamePointer")
+	if pointer==null or not pointer.pointer_is_visible():return {}
+	var local:=get_global_transform_with_canvas().affine_inverse()*Vector2(pointer.pointer_position)
+	return hovered_npc(local*MAP_SIZE/size+camera_offset)
+
+func _draw_npc_nameplate()->void:
+	var plate:=npc_nameplate(pointer_npc())
+	if plate.is_empty():return
+	var rect:Rect2=plate.rect
+	draw_rect(rect,NAMEPLATE_FILL)
+	MenuTheme.draw_native_text(self,font,rect.position+Vector2(8.,18.),plate.label,NAMEPLATE_FONT_SIZE,TEXT)
+
 func interaction_hint_lines()->Array:
 	if mode=="shop" or is_instance_valid(prompt_layer) or entry_pending: return []
 	var landmark:=_nearest_landmark()
@@ -751,6 +801,7 @@ func _build_shop() -> void:
 	var content := _panel(center, 610)
 	content.add_child(_label("Armorer", 32))
 	balance = _label("", 20)
+	balance.add_theme_color_override("font_color",MenuTheme.GOLD)
 	content.add_child(balance)
 	if inventory:
 		var scroll := ScrollContainer.new()

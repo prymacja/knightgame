@@ -971,6 +971,7 @@ func _show_shop(id:String)->void:
 	_panel(TownShops.LABELS[id])
 	surface_service=TownShops.service_for(id)
 	armorer_gold_label=_label("Gold %d"%inventory.gold)
+	armorer_gold_label.add_theme_color_override("font_color",MenuTheme.GOLD)
 	armorer_buttons.clear()
 	var scroll:=ScrollContainer.new()
 	scroll.custom_minimum_size.y=mini(351,items.size()*45-9)
@@ -1199,7 +1200,8 @@ func _hire_offer(id:String)->bool:
 		stage.set_party(run.followers)
 		return false
 	hire_offers.remove_at(index)
-	if offer.role in ["knight","bard"] and stage.inhabitants!=null:
+	stage.settlement_offers=stage.settlement_offers.filter(func(candidate):return candidate.id!=id)
+	if stage.inhabitants!=null:
 		stage.inhabitants.remove_recruited_actor(id)
 	inventory.changed.emit()
 	stage.set_party(run.followers)

@@ -3,7 +3,7 @@ extends RefCounted
 # pose caches, attack clocks and textures belong to the current stage.
 const Population=preload("res://settlement_population.gd")
 const Rig=preload("res://wardrobe.gd")
-const Hair=preload("res://long_hair_art.gd")
+const Names=preload("res://settlement_names.gd")
 const Heraldry=preload("res://heraldry.gd")
 const Gear=preload("res://equipment_data.gd")
 const MAX_PARTY:=8
@@ -16,15 +16,14 @@ static func affinity_of(record:Dictionary)->float:
 static func affinity_label(value:float)->String:
 	return AFFINITY_LABELS[clampi(roundi(value*4.),0,4)]
 const ROLES:=["knight","woman","elder","priest","monk","nun","bard"]
-const BARD_TITLES:=["The Musician","The Bard","The Merrymaker","The Poet","The Minstrel","The Singer"]
-const CATALOG_PATH:="res://data/character_creator.json"
-const NAME_POOL_PATH:="res://data/hire_names.json"
-const PREFIXES:={"knight":"Sir","priest":"Father","monk":"Brother","nun":"Sister"}
-const FALLBACK_MEN:=["Adalbert","Benedict","Hugh","Martin","Peter","Thomas","Stephen","Matthew","Nicholas","Gregory","Anselm","Simon","Andrew","Edmund","Herman","Bernard"]
-const FALLBACK_WOMEN:=["Agnes","Cecilia","Matilda","Margaret","Clare","Isabel","Adelaide","Brigid","Agatha","Barbara","Elizabeth","Katherine","Lucy","Joan"]
+const BARD_TITLES:=Names.BARD_TITLES
+const CATALOG_PATH:=Names.CATALOG_PATH
+const NAME_POOL_PATH:=Names.NAME_POOL_PATH
+const PREFIXES:=Names.PREFIXES
+const FALLBACK_MEN:=Names.FALLBACK_MEN
+const FALLBACK_WOMEN:=Names.FALLBACK_WOMEN
 const FEES:={"woman":4,"elder":6,"priest":8,"monk":7,"nun":7,"bard":8}
 
-static var historical_names:Dictionary={}
 # Temporary deterministic distribution; the future role design may replace
 # these weights without rerolling skills already persisted with a follower.
 const SKILLS:=["Combat","Cooking","Mending","Healing","Music"]
@@ -52,18 +51,8 @@ static func skills_of(record:Dictionary)->Array[String]:
 	return roll_skills(record)
 
 
-static func name_pool(female:bool)->Array:
-	if historical_names.is_empty():
-		var parsed:Variant=JSON.parse_string(FileAccess.get_file_as_string(NAME_POOL_PATH))
-		if parsed is Dictionary:historical_names=parsed
-	var key:="female" if female else "male"
-	var pool:Variant=historical_names.get(key,[])
-	return pool if pool is Array and not pool.is_empty() else (FALLBACK_WOMEN if female else FALLBACK_MEN)
-
-static func female_name_role(role:String,look:Dictionary)->bool:
-	# The elderly body is shared by sexes; its chosen hairstyle carries
-	# the intended gender, rather than mistakenly naming every elder female.
-	return role in ["woman","nun"] or (role=="elder" and Hair.STYLES.has(look.get("hairstyle","")))
+static func name_pool(female:bool)->Array:return Names.name_pool(female)
+static func female_name_role(role:String,look:Dictionary)->bool:return Names.female_name_role(role,look)
 
 static func _pick(rng:RandomNumberGenerator,values:Array)->Variant:
 	return values[rng.randi_range(0,values.size()-1)]
@@ -78,9 +67,7 @@ static func make_offers(seed_value:int,town:=true,persistent_crests:=false)->Arr
 	var roles:Array=["knight","woman","elder","priest","monk","nun","bard"] if town else ["woman","elder","priest","monk","nun"]
 	var result:Array[Dictionary]=[]
 	var names:Dictionary={}
-	var catalog:Variant=JSON.parse_string(FileAccess.get_file_as_string(CATALOG_PATH))
-	var cognomens:Array=catalog.get("cognomens",{}).get("generic",[]).duplicate() if catalog is Dictionary else []
-	if cognomens.size()<3:cognomens=["The Brave","The Bold","The Guard"]
+	var cognomens:=Names.knight_titles()
 	var cognomen_rng:=RandomNumberGenerator.new()
 	var name_rng:=RandomNumberGenerator.new()
 	name_rng.seed=seed_value ^ 0x4e414d45
@@ -91,10 +78,7 @@ static func make_offers(seed_value:int,town:=true,persistent_crests:=false)->Arr
 		var role:String=roles[i]
 		var body:String=shape._body(role)
 		var look:Dictionary=shape._look_for(role,"",town)
-		var female:=female_name_role(role,look)
-		var pool:=name_pool(female)
-		var choices:=pool.filter(func(n):return not names.has(n))
-		var given:String=_pick(name_rng,choices if not choices.is_empty() else pool)
+		var given:=Names.pick_name(role,look,names,name_rng)
 		# Preserve the appearance RNG stream: the name draw used to occupy
 		# one sample, so separate its larger historical pool from clothing.
 		if role=="elder":rng.randi()
@@ -145,12 +129,7 @@ static func release_offers(offers:Array)->void:
 		if offer.has("crest_origin"):
 			Heraldry._cache.erase(str(offer.look.crest))
 
-static func label(record:Dictionary)->String:
-	var given:=str(record.get("name",""))
-	var role:=str(record.get("role",""))
-	var prefix:=str(PREFIXES.get(role,""))
-	var title:=str(record.get("cognomen","")) if role in ["knight","bard"] else ""
-	return ("%s %s %s"%[prefix,given,title]).strip_edges()
+static func label(record:Dictionary)->String:return Names.label(record)
 
 static func validate(record:Dictionary)->bool:
 	return record.get("role","") in ROLES and record.get("body","") in ["male","female","elder"] and (record.role!="bard" or record.body=="male") and record.get("look") is Dictionary and record.get("id") is String and record.get("name") is String and record.get("price",0) is int and int(record.price)>0 and bool(record.get("combat",false))==(record.role=="knight")

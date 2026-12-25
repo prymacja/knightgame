@@ -12,6 +12,7 @@ const Male=preload("res://wardrobe.gd")
 const Female=preload("res://female_studio_rig.gd")
 const Elder=preload("res://elderly_studio_rig.gd")
 const Hair=preload("res://long_hair_art.gd")
+const Names=preload("res://settlement_names.gd")
 const Arms=preload("res://heraldry.gd")
 const Garments=preload("res://garment_art.gd")
 const Ease=preload("res://at_ease.gd")
@@ -222,24 +223,30 @@ func populate(town:bool,bounds:Rect2,solid:Array[Rect2],player:Vector2,seed_valu
 		roles[j]=role
 	var crests:Array=Arms.HOUSES.keys()
 	var knight_slot:=0
-	var recruitable_knights:=offers.filter(func(offer):return offer.role=="knight")
-	var recruitable_bards:=offers.filter(func(offer):return offer.role=="bard")
+	# Reserve the offered identities before generating any incidental names.
+	# Every offered role is represented exactly once, preserving caste quotas
+	# by matching a hireable woman's actual wardrobe set to her resident slot.
+	var pending:=offers.duplicate()
+	var used_names:Dictionary={}
+	for candidate:Dictionary in offers:used_names[candidate.name]=true
+	var name_rng:=RandomNumberGenerator.new()
+	name_rng.seed=entry_seed ^ 0x4e50434e
+	var titles:=Names.knight_titles()
 	for wardrobe_role:String in roles:
 		var role:=wardrobe_role.get_slice("_",1) if wardrobe_role.begins_with("burgher_") or wardrobe_role.begins_with("peasant_") else wardrobe_role
 		var at:=_spot(player)
 		if not at.is_finite(): continue
 		var crest:=""
 		var offer:Dictionary={}
+		var candidate_index:=pending.find_custom(func(candidate:Dictionary):
+			return candidate.role==role and (role!="knight" or town) and (not town or role!="woman" or candidate.look.get("wardrobe_set",wardrobe_role)==wardrobe_role))
+		if candidate_index>=0:offer=pending.pop_at(candidate_index)
 		if role=="knight":
-			if town and knight_slot<recruitable_knights.size():
-				offer=recruitable_knights[knight_slot]
-			else:
+			if offer.is_empty():
 				if crests.is_empty(): crests=Arms.HOUSES.keys()
 				var shape:=String(crests.pop_at(rng.randi_range(0,crests.size()-1)))
 				crest=Arms.town_crest(knight_slot,rng,shape,"" if town else "village-knight-%d"%knight_slot)
 			knight_slot+=1
-		elif town and role=="bard" and not recruitable_bards.is_empty():
-			offer=recruitable_bards[0]
 		var look:Dictionary=leper_looks.pop_back() if leper_test else (_look_for(wardrobe_role,crest,town) if offer.is_empty() else offer.look.duplicate(true))
 		var actor:Dictionary={"role":role,"body":_body(role),"look":look,"position":at,"home":at,
 			"target":at,"heading":rng.randi_range(0,7),"wait":rng.randf_range(.15,3.8),"walking":false,
@@ -248,6 +255,15 @@ func populate(town:bool,bounds:Rect2,solid:Array[Rect2],player:Vector2,seed_valu
 			actor.offer_id=offer.id
 			actor.name=offer.name
 			actor.cognomen=offer.cognomen
+		else:
+			actor.name=Names.pick_name(role,look,used_names,name_rng)
+			used_names[actor.name]=true
+			actor.cognomen=""
+			if role=="knight":
+				actor.cognomen=str(titles[name_rng.randi_range(0,titles.size()-1)])
+			elif role=="bard":
+				actor.cognomen=str(Names.BARD_TITLES[name_rng.randi_range(0,Names.BARD_TITLES.size()-1)])
+		actor.display_name=Names.label(actor)
 		if role=="leper":
 			# The cosmetic seed never advances the resident RNG.
 			Stinky.apply(actor,hash([entry_seed,actors.size(),look.variant,look.missing_side]))
@@ -746,7 +762,11 @@ func _prepare_pose(actor:Dictionary,key:Vector3i)->void:
 	if not used.has_area(): return
 	var pitch:=NATIVE_PITCH
 	var crop:=pixels.get_region(used)
-	var pose:Dictionary={"texture":ImageTexture.create_from_image(crop),"offset":Vector2(used.position)*pitch-Vector2(rig.ANCHOR)*NATIVE_PITCH,"size":Vector2(used.size)*pitch,"key":key,"pitch":pitch}
+	# Compact CPU-only alpha mask made from the same crop, once per cached
+	# pose; hover needs no texture readback or raster generation.
+	var mask:=BitMap.new()
+	mask.create_from_image_alpha(crop,.5)
+	var pose:Dictionary={"texture":ImageTexture.create_from_image(crop),"hover_mask":mask,"offset":Vector2(used.position)*pitch-Vector2(rig.ANCHOR)*NATIVE_PITCH,"size":Vector2(used.size)*pitch,"key":key,"pitch":pitch}
 	var cache:Dictionary=actor.cache
 	if cache.size()>=CACHE_LIMIT: cache.erase(cache.keys()[0])
 	cache[key]=pose
@@ -788,6 +808,23 @@ func advance(dt:float,player:Vector2)->void:
 		if actor.role=="knight": next_knight_build=frame_serial+4
 		if actor.body=="male" or last_build_count>=FRAME_BUDGET or Time.get_ticks_usec()-start>=BUILD_BUDGET_USEC: break
 	last_build_usec=Time.get_ticks_usec()-start
+
+# Return the frontmost resident whose actual displayed native alpha
+# contains the pointer, not a coarse collider or the next animation frame.
+func actor_at(point:Vector2)->Dictionary:
+	var front:Dictionary={}
+	var depth:=-INF
+	for actor:Dictionary in actors:
+		var pose:Dictionary=actor.pose
+		if pose.is_empty() or actor.position.y<depth:continue
+		var foot:Vector2=Vector2(actor.position).snapped(Vector2.ONE*NATIVE_PITCH)
+		var rect:=Rect2(foot+Vector2(pose.offset),pose.size)
+		if not rect.has_point(point):continue
+		var cell:=Vector2i(((point-rect.position)/NATIVE_PITCH).floor())
+		if not pose.hover_mask.get_bitv(cell):continue
+		front=actor
+		depth=actor.position.y
+	return front
 
 func draw_actor(canvas:Control,actor:Dictionary)->void:
 	if actor.pose.is_empty(): return
