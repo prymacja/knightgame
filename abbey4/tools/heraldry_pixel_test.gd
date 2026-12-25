@@ -13,6 +13,9 @@ func _initialize()->void:
 
 func run()->void:
 	var catalog:=Pixels.catalog()
+	check(not ResourceLoader.has_cached("res://arms_catalog.res"),"Runtime metadata must not load the offline high-resolution atlas")
+	var original:Image=load("res://arms_catalog.res")
+	check(original!=null and catalog==original.get_meta("catalog"),"Runtime snapshot must preserve the entire typed historical catalog without changing any geometry, indices, credits or options")
 	var atlas:=Pixels.atlas()
 	var shield:=Pixel.stencil()
 	var safe:=Pixel.clearance(shield)

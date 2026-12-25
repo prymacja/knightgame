@@ -15,13 +15,17 @@ func _init(project_root:="res://",signature:="")->void:
 	cache_path=root_path.path_join(".godot")
 	import_path=cache_path.path_join("imported")
 
-func stamp_path()->String:return cache_path.path_join("launcher-import-v1.txt")
+func stamp_path()->String:return cache_path.path_join("launcher-import-v2.txt")
 
 func matches()->bool:
 	var marker:=stamp_path()
 	var stored:=FileAccess.get_file_as_string(marker).strip_edges() if FileAccess.file_exists(marker) else ""
 	if stored.is_empty():return false
-	var current:=fingerprint()
+	# A matching SHA-256 attests the exact input/declaration/product and
+	# provenance bytes already validated when the stamp was written.
+	# Re-parsing every declaration and rehashing both ends with MD5 here
+	# cannot strengthen an identical full-byte digest.
+	var current:=fingerprint("",false)
 	return not current.is_empty() and stored==current
 
 func stamp_current(expected_input:="")->bool:
@@ -63,7 +67,27 @@ func input_fingerprint()->String:
 		context.update((path+"\t"+digest+"\n").to_utf8_buffer())
 	return context.finish().hex_encode()
 
-func fingerprint(expected_input:="")->String:
+# Capture both provenance and strong digests from the same exact byte
+# buffer. A product can change while an editor process is finishing; a
+# validated old MD5 must never be paired with the newer product's SHA-256.
+func _digest(bytes:PackedByteArray,kind:HashingContext.HashType)->String:
+	var context:=HashingContext.new()
+	if context.start(kind)!=OK or context.update(bytes)!=OK:return ""
+	return context.finish().hex_encode()
+
+func _capture(path:String,hashes:Dictionary)->PackedByteArray:
+	if not path in paths:return PackedByteArray()
+	var input:=FileAccess.open(path,FileAccess.READ)
+	if input==null:return PackedByteArray()
+	var length:=input.get_length()
+	var bytes:=input.get_buffer(length)
+	if bytes.size()!=length or input.get_length()!=length:return PackedByteArray()
+	var digest:=_digest(bytes,HashingContext.HASH_SHA256)
+	if digest.is_empty() or (hashes.has(path) and hashes[path]!=digest):return PackedByteArray()
+	hashes[path]=digest
+	return bytes
+
+func fingerprint(expected_input:="",verify_provenance:=true)->String:
 	paths.clear()
 	declarations.clear()
 	if not DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(import_path)):return ""
@@ -88,9 +112,12 @@ func fingerprint(expected_input:="")->String:
 	# Do not stamp a partial successful-looking cache. Verify Godot's
 	# recorded source/product digests too, not just output existence: a
 	# source edited immediately after import must not attest stale pixels.
-	for path in declarations:
+	var captured:Dictionary={}
+	for path in declarations if verify_provenance else []:
+		var declaration:=_capture(path,captured)
+		if declaration.is_empty():return ""
 		var config:=ConfigFile.new()
-		if config.load(path)!=OK:return ""
+		if config.parse(declaration.get_string_from_utf8())!=OK:return ""
 		var targets:Variant=config.get_value("deps","dest_files",[])
 		# Current project imports are single-product (texture/font). A new
 		# importer with unrecognized multiple products conservatively misses.
@@ -98,10 +125,13 @@ func fingerprint(expected_input:="")->String:
 		var source:=root_path.path_join(str(config.get_value("deps","source_file","")).trim_prefix("res://"))
 		var target:=root_path.path_join(str(targets[0]).trim_prefix("res://"))
 		var md5_path:=target.get_basename()+".md5"
-		if not FileAccess.file_exists(source) or not FileAccess.file_exists(target) or not FileAccess.file_exists(md5_path):return ""
-		var md5_lines:=FileAccess.get_file_as_string(md5_path).replace("\r","").split("\n")
-		var source_digest:=FileAccess.get_md5(source)
-		var target_digest:=FileAccess.get_md5(target)
+		var provenance:=_capture(md5_path,captured)
+		var source_bytes:=_capture(source,captured)
+		var target_bytes:=_capture(target,captured)
+		if provenance.is_empty() or source_bytes.is_empty() or target_bytes.is_empty():return ""
+		var md5_lines:=provenance.get_string_from_utf8().replace("\r","").split("\n")
+		var source_digest:=_digest(source_bytes,HashingContext.HASH_MD5)
+		var target_digest:=_digest(target_bytes,HashingContext.HASH_MD5)
 		if source_digest.is_empty() or target_digest.is_empty():return ""
 		if not 'source_md5="%s"'%source_digest in md5_lines or not 'dest_md5="%s"'%target_digest in md5_lines:return ""
 	var signature:=engine_signature
@@ -114,11 +144,12 @@ func fingerprint(expected_input:="")->String:
 	context.start(HashingContext.HASH_SHA256)
 	var input_context:=HashingContext.new()
 	input_context.start(HashingContext.HASH_SHA256)
-	context.update(("Abbey4 import attestation v1\n"+signature+"\n").to_utf8_buffer())
+	context.update(("Abbey4 import attestation v2\n"+signature+"\n").to_utf8_buffer())
 	paths.sort()
 	for path in paths:
 		if not FileAccess.file_exists(path):return ""
-		var hash_text:=FileAccess.get_sha256(path)
+		var hash_text:String=captured.get(path,"")
+		if hash_text.is_empty():hash_text=FileAccess.get_sha256(path)
 		if hash_text.is_empty():return ""
 		var record:PackedByteArray=(path+"\t"+hash_text+"\n").to_utf8_buffer()
 		context.update(record)

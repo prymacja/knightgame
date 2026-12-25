@@ -30,4 +30,10 @@ func _initialize() -> void:
 		i+=1
 	atlas.set_meta("catalog",data)
 	print("Baked ",i," designs")
-	quit(ResourceSaver.save(atlas,"res://arms_catalog.res",ResourceSaver.FLAG_COMPRESS))
+	var result:=ResourceSaver.save(atlas,"res://arms_catalog.res",ResourceSaver.FLAG_COMPRESS)
+	if result!=OK:quit(result);return
+	# The exact same typed metadata, without retaining the high-resolution
+	# source pixels in the ordinary runtime dependency graph.
+	var metadata:=Resource.new()
+	metadata.set_meta("catalog",data)
+	quit(ResourceSaver.save(metadata,"res://art/heraldry/catalog_metadata.res",ResourceSaver.FLAG_COMPRESS))

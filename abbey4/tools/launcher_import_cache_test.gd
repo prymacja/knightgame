@@ -1,6 +1,17 @@
 extends SceneTree
 ## Isolated fixture: no actual project assets/cache or player save are mutated.
 const Attestation=preload("res://tools/launcher_import_attestation.gd")
+class RacingAttestation extends Attestation:
+	var replace_after_path:=""
+	func _capture(path:String,hashes:Dictionary)->PackedByteArray:
+		var bytes:=super._capture(path,hashes)
+		if path==replace_after_path:
+			var output:=FileAccess.open(path,FileAccess.WRITE)
+			output.store_string("cache B")
+			output.close()
+			replace_after_path=""
+		return bytes
+
 var checks:=0
 var failures:=0
 func check(ok:bool,words:String)->void:
@@ -50,6 +61,17 @@ func _initialize()->void:
 	check(not probe.matches() and not probe.stamp_current(),"Missing declared texture prevents both hit and attestation")
 	put(base.path_join(".godot/imported/source.ctex"),"cache A")
 	check(probe.matches(),"Exact imported output restored")
+	var provenance:=base.path_join(".godot/imported/source.md5")
+	var original_provenance:=FileAccess.get_file_as_string(provenance)
+	put(provenance,original_provenance.replace("source_md5=","invalid_md5="))
+	check(not probe.matches() and not probe.stamp_current(),"Changed provenance bytes invalidate a previously validated stamp and cannot form a new one")
+	put(provenance,original_provenance)
+	check(probe.matches(),"Restored provenance bytes match original strong digest")
+	var racing:=RacingAttestation.new(base,"Godot fixture A")
+	racing.replace_after_path=base.path_join(".godot/imported/source.ctex")
+	check(racing.stamp_current(pre_import) and not racing.matches(),"A product replaced during stamping cannot reuse a validated prior MD5 with a different SHA-256")
+	put(base.path_join(".godot/imported/source.ctex"),"cache A")
+	check(probe.matches(),"Restoring the exact captured product restores the attestation")
 	check(not Attestation.new(base,"Godot fixture B").matches(),"Different engine signature never reuses prior cache")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(base.path_join(".godot/uid_cache.bin")))
 	check(not probe.matches(),"Missing Godot UID cache forces full import")

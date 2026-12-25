@@ -43,8 +43,7 @@ RGB grayscale is a region code (third, field, pattern) plus a surface level.
 The original outline region code is reserved for legacy compatibility and
 never recolored as charge ink. Charge grayscale is a recolorable ink/paint value ramp.
 
-`arms_pixel_catalog.gd` loads the pages and combines them into a shared
-atlas. `pattern_edges.res` is a compact lossless coordinate/value repair
+`arms_pixel_catalog.gd` loads the exact typed catalog snapshot `catalog_metadata.res` on demand, then combines the native pages into a shared atlas. The offline source `res://arms_catalog.res` is never needed by the running game. Both metadata resources are emitted by the same historical bake, and the native plate test asserts full typed equality. `pattern_edges.res` is a compact lossless coordinate/value repair
 for the original pattern pages, generated from their original vector geometry;
 it corrects only field pixels and leaves all 263 charge cells unchanged. New
 full bakes already contain the corrected values. `heraldry_studio.gd` composes the patterned shield and main charge

@@ -142,8 +142,9 @@ func _show_slots() -> void:
 	hint.hide()
 	notice.hide()
 	_panel("Play")
+	var summaries:Array[Dictionary]=store.slot_summaries()
 	for slot in range(1, Store.SLOTS + 1):
-		var saved := store.load_slot(slot)
+		var saved := summaries[slot-1]
 		if saved.is_empty():
 			_button("Slot %d   |   New expedition" % slot, _choose_knight.bind(slot))
 		elif store.supported(saved):

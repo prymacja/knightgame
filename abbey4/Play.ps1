@@ -178,10 +178,13 @@ try {
     # The editor's project scan used to run on every ordinary launch.
     # A successful prior import may now be reused only when the exact
     # executable, all project inputs, imported products and Godot's source
-    # caches still attest to the same fingerprint. A missing/invalid stamp,
+    # caches still attest to the same byte fingerprint. At stamp creation
+    # provenance and SHA-256 are both captured from the identical bytes; a
+    # subsequent matching digest need not re-read imported assets for MD5.
+    # A missing/invalid stamp,
     # failed lightweight probe or -Verify always takes the full import path.
     $cacheFresh = $false
-    $cacheStamp = Join-Path $project '.godot/launcher-import-v1.txt'
+    $cacheStamp = Join-Path $project '.godot/launcher-import-v2.txt'
     if (-not $Verify -and (Test-Path -LiteralPath $cacheStamp -PathType Leaf)) {
         try {
             $probe = Invoke-GodotCheck 'Resource cache probe' @('--headless', '--script', 'res://tools/launcher_import_cache.gd', '--', '--check') -ReturnOutput

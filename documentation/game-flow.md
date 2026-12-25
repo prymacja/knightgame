@@ -76,6 +76,31 @@ Measured on one concurrent cloud Godot 4.8/Mesa llvmpipe Compatibility environme
 
 The first cold-floor transition itself is longer (13.304 s rather than 9.924 s on this renderer) because necessary first-use scene/resource and driver compilation are no longer forced at startup. The entire immediate route is nevertheless about 29% faster and the menu appears about 82% sooner cold. Windows hardware timing could not be measured while the desktop was disconnected.
 
+### Second startup refinement
+
+The runtime no longer decodes the historical 2560×4960 heraldic source image just to access its metadata. The existing offline bake emits a separate, lossless typed catalog snapshot (2.4 MB on disk instead of decoding the 8.86 MiB source containing 50.8 MB of raw RGBA pixels). The exact metadata and original native 128px plates are loaded on actual heraldry use. The main menu and Character Creator never load the source atlas. Every authored pattern, charge, geometry field and historical credit is unchanged.
+
+Play also reads minimal slot summaries instead of expanding thousands of decorative floor records for every unselected save. The same binary decode, packed-array structural validation, version compatibility and Codex suppression are retained; legacy text saves still work. Resume re-reads the selected slot with the existing full validation and unpacking path, so there is no new file format or stale sidecar. A saved slot's title/profile and seed come from the actual committed file. One Codex read serves the three slot summaries.
+
+Ordinary launcher cache hits verify the exact same complete input/output SHA-256 fingerprint, including all import declaration/provenance bytes, without reading both source and output a second time for MD5. The new v2 stamp establishes both MD5 provenance and SHA-256 from the same captured bytes, and never accepts a previous v1 marker. A source/product can change during stamping but cannot be paired with the strong digest of differently validated bytes. Full pre-import inventory, source and output validation, corruption and missing-file checks, and unconditional -Verify import remain in force. Windows wrapper execution was unavailable; the actual native editor import and v2 cache commands were exercised.
+
+Godot's official [4.8 ResourceLoader](https://docs.godotengine.org/en/4.8/classes/class_resourceloader.html) and [background-loading guide](https://docs.godotengine.org/en/stable/tutorials/io/background_loading.html) distinguish queuing from retrieval that can block; the earlier threaded whole-scene trial failed the shutdown lifetime audit. The [import documentation](https://docs.godotengine.org/en/4.8/tutorials/assets_pipeline/import_process.html) describes generated import products; they remain mandatory, not substituted with unchecked source PNGs. The [shader pipeline guide](https://docs.godotengine.org/en/stable/tutorials/performance/pipeline_compilations.html) notes that 2D first-draw compilation and Compatibility's lack of the shader baker limit cold-start pipeline optimization. We did not change renderers, tune shaders, hide a stall behind UI, or weaken the verification path.
+
+Measurements against public baseline dd69135 on one cloud Godot 4.8 Compatibility/llvmpipe machine, descriptive rather than timing thresholds:
+
+| Route / operation | Before | After |
+| --- | ---: | ---: |
+| Warm first menu, median of three interleaved runs | 1.572 s | 1.248 s |
+| Warm Play slots, from process start | 2.077 s | 1.661 s |
+| Warm first Town, from process start | 2.546 s | 2.189 s |
+| Warm first dungeon via Creator/Town/Studio, from process start | 4.346 s | 3.967 s |
+| Cold first menu, separate fresh shader caches | 2.425 s | 1.686 s |
+| Cold first dungeon via all stages | 16.004 s | 14.624 s |
+| Three heavy slot summaries (8 floors × 4,300 marks per slot), median of five | 42.937 ms | 1.595 ms |
+| Repeated full-byte native cache hit, median of three | 1.175 s | 1.087 s |
+
+The actual cold first-floor transition still required 11.258 s on the CPU software renderer (baseline 12.013 s, a single noisy observation; no shader improvement claimed). The largest remaining bottleneck is Compatibility driver first-use compilation, not a hidden resource preload. The main and Play screens are responsive without doing this work; Windows/hardware performance remains unmeasured.
+
 Run `tools/startup_loading_test.gd` for the actual launcher click, deferred assets, Creator, town, Studio, floor and weather lifetime; `-- --preview` captures the real graphical views. Run `tools/launcher_import_cache_test.gd` for isolated source/cache mutations, complete and incomplete attestation, engine changes and pre-import race checks. No test touches a player's real saved run.
 
 ## Controls

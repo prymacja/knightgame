@@ -45,6 +45,7 @@ func run()->void:
 	mark("first menu")
 	check(is_instance_valid(flow.tuning.main_button) and flow.tuning.main_button.is_visible_in_tree() and flow.active==null,"The first actual rendered menu has a usable Play button without an active game")
 	check(flow.shared_weather==null and not ResourceLoader.has_cached(FLOOR) and not ResourceLoader.has_cached(ARENA),"The launcher has loaded neither combat scene nor auxiliary weather renderer")
+	check(not ResourceLoader.has_cached("res://arms_catalog.res") and not ResourceLoader.has_cached("res://art/heraldry/catalog_metadata.res"),"The title loads neither historical crest pixels nor unused runtime catalog metadata")
 	check(flow.tuning.spawn_cells.is_empty() and flow.tuning.enemy_spawn_cells.is_empty(),"Unused item/caster thumbnails are not instantiated behind the title")
 	capture("menu")
 	click(flow.tuning.main_button.get_global_rect().get_center())
@@ -61,6 +62,7 @@ func run()->void:
 	await frame()
 	mark("Creator")
 	check(is_instance_valid(demo.stage) and demo.stage.expedition_setup and flow.shared_weather==null,"Creator opens with no dungeon rendering")
+	check(not ResourceLoader.has_cached("res://arms_catalog.res"),"Actual Character Creator never needs the historical high-resolution crest pixels")
 	demo.stage.seed_override="42"
 	demo.stage._name_edit.text="Martin"
 	demo.stage._confirm({})

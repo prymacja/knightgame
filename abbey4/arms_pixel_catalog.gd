@@ -2,13 +2,18 @@ extends RefCounted
 # Small losslessly compressed pages keep the editable 128px cells separate
 # from the original high-resolution source atlas and its catalog metadata.
 const Pixel=preload("res://arms_pixel_art.gd")
-const Original:Image=preload("res://arms_catalog.res")
+# Runtime needs only the catalogue metadata and native pages. The original
+# source image contains a redundant 2560×4960 high-resolution pixel bank
+# used by the offline bake, never by the native game renderer.
+const METADATA_PATH:="res://art/heraldry/catalog_metadata.res"
+static var _metadata:Resource
 static var _atlas:Image
 static var _gallery:ImageTexture
 static var _small_gallery:ImageTexture
 
 static func catalog() -> Dictionary:
-	return Original.get_meta("catalog")
+	if _metadata==null:_metadata=load(METADATA_PATH)
+	return _metadata.get_meta("catalog")
 
 static func atlas() -> Image:
 	if _atlas!=null: return _atlas

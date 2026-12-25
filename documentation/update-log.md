@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T04:23:56+01:00 — Startup resource and Play-list refinement
+
+Remove the redundant high-resolution heraldry source atlas from all runtime dependency paths; generate lossless exact metadata snapshot with the offline bake and lazily read it on use. Read lightweight validated slot summaries instead of expanding decorative marks for all saves on Play; real Resume retains the full existing path, formats and Codex safety. Ordinary v2 import attestation validates Godot source/product provenance and SHA from identical bytes when stamping; matching complete byte fingerprints no longer repeat MD5 scans. Old stamps deliberately miss and -Verify still always imports. Interleaved warm graphical first menu median 1.572→1.248 s, Play 2.077→1.661 s, full first dungeon 4.346→3.967 s; independent cold menu 2.425→1.686 s, complete route 16.004→14.624 s. Three heavy slots read 42.937→1.595 ms; native cache hit 1.175→1.087 s. Cold software-renderer first dungeon still 11.258 s (no shader change). Startup 12/12 headless and actual Compatibility; import 18/18 incl. mid-stamp product race, actual native editor/cache HIT; save 24/24; 495 heraldic native plates and 495 rendered historical references passed; Creator and actual Game Flow passed. Reviewed final actual title, town, unlit first floor captures. No shader/pixel, save schema, setting or input changes. Windows wrapper and hardware timing unmeasured.
+
+Affected paths: abbey4/Play.ps1, abbey4/arms_pixel_catalog.gd, abbey4/art/heraldry/catalog_metadata.res, abbey4/art/heraldry/README.md, abbey4/expedition/{expedition,run_store}.gd, abbey4/tools/{bake_arms,heraldry_pixel_test,launcher_import_attestation,launcher_import_cache_test,run_store_latency_test,startup_loading_test}.gd, documentation/{asset-pipeline,game-flow,update-log}.md.
+
 ## 2026-12-25T04:25:00+01:00 — Mounted shield and horse foreground
 
 Protect the final left-shield face in SW-mounted poses and right-shield face in mirrored SE-mounted poses from horse-head occlusion. Repaint only visible native shield pigment and material pixels after the horse foreground, including exact handedness, strike occlusion, and burn/poison tint. Surface and arena share the same compact pose-local layer. Focused native/dungeon audit 4/4 headless and 6/6 real graphical; actual left and right horse-head pixel intersections verified in both pigment and material.

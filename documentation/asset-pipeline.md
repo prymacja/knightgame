@@ -82,7 +82,7 @@ The modular wardrobe adds eight-heading native **Pray** and **Sit** sprites and 
 
 Run `tools/heraldry.gd` to check creator navigation, inventory art, layering and eight headings. Run `tools/studio_bridge.gd` for a native Studio roll, save, reload, tab captures and cancel check.
 
-To refresh the native catalog, run `node --max-old-space-size=4096 heraldry-studio/tools/game-catalog.cjs` from the repository root, then `godot --headless --path abbey4 --script res://tools/bake_arms.gd` and `godot --headless --path abbey4 --script res://tools/bake_pixel_arms.gd`. Ship the compressed source catalog and native pages under `abbey4/art/heraldry/`. Keep source credits in the original manifests. The native atlas contains 232 patterns and 263 charges (including scope-hidden historical compatibility entries).
+To refresh the native catalog, run `node --max-old-space-size=4096 heraldry-studio/tools/game-catalog.cjs` from the repository root, then `godot --headless --path abbey4 --script res://tools/bake_arms.gd` and `godot --headless --path abbey4 --script res://tools/bake_pixel_arms.gd`. The first bake emits the original high-resolution source `abbey4/arms_catalog.res` and the separate exact typed metadata resource `abbey4/art/heraldry/catalog_metadata.res`; ship both along with the native pages under `abbey4/art/heraldry/`. The runtime only loads the metadata and native pages when requested, not the historical source image. Keep source credits in the original manifests. The native atlas contains 232 patterns and 263 charges (including scope-hidden historical compatibility entries).
 
 Run `godot --path abbey4 --fixed-fps 60 --script res://tools/wardrobe.gd` to capture the editor and eight-heading samples and check pose bounds.
 

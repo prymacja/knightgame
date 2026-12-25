@@ -102,7 +102,7 @@ func _pack_run(data:Dictionary,cache_historical:bool)->Dictionary:
 		floors[depth]=floor_copy
 	return result
 
-func _unpack_run(data:Dictionary)->Dictionary:
+func _unpack_run(data:Dictionary,expand_marks:=true)->Dictionary:
 	var floors:Variant=data.get("floors",{})
 	if not floors is Dictionary: return {}
 	for depth in floors:
@@ -116,6 +116,10 @@ func _unpack_run(data:Dictionary)->Dictionary:
 		var flags:Variant=packed.get("flags")
 		if not rects is PackedVector4Array or not colors is PackedColorArray or not flags is PackedByteArray: return {}
 		if rects.size()!=colors.size() or rects.size()!=flags.size(): return {}
+		# The slot menu needs identity/version only. Still perform exactly the
+		# same structural validation, without allocating thousands of mark
+		# dictionaries which would immediately be discarded on that screen.
+		if not expand_marks:continue
 		var marks:Array=[]
 		marks.resize(rects.size())
 		for i in rects.size():
@@ -127,13 +131,13 @@ func _unpack_run(data:Dictionary)->Dictionary:
 		floor_data["marks"]=marks
 	return data
 
-func _read_run(path:String)->Dictionary:
+func _read_run(path:String,expand_marks:=true)->Dictionary:
 	if not FileAccess.file_exists(path): return {}
 	var input:=FileAccess.open(path,FileAccess.READ)
 	if input==null: return {}
 	if input.get_length()>=4 and input.get_32()==RUN_MAGIC:
 		var value:Variant=input.get_var(false)
-		return _unpack_run(value) if value is Dictionary else {}
+		return _unpack_run(value,expand_marks) if value is Dictionary else {}
 	input.close()
 	var old:Variant=_read(path,"run",{})
 	return old if old is Dictionary else {}
@@ -159,6 +163,24 @@ func load_slot(slot: int) -> Dictionary:
 		if entry.id == data.get("id"):
 			return {}
 	return data
+
+# Read the exact same committed slots and Codex suppression, but do not
+# unpack decorative historical floor marks or retain the full save graph.
+# Resume still independently re-reads and expands the selected save.
+func slot_summaries()->Array[Dictionary]:
+	var results:Array[Dictionary]=[]
+	var outcomes:=codex()
+	for slot in range(1,SLOTS+1):
+		var data:=_read_run(_path(slot),false)
+		var summary:Dictionary={}
+		if not data.is_empty() and not outcomes.any(func(entry:Dictionary):return entry.id==data.get("id")):
+			for key in ["id","version","generator","profile","seed"]:
+				if data.has(key):summary[key]=data[key]
+			# An invalid nonempty legacy dictionary is still an incompatible
+			# save, not an available new slot.
+			if summary.is_empty():summary["version"]=null
+		results.append(summary)
+	return results
 
 func supported(data: Dictionary) -> bool:
 	return data.get("version") == VERSION and data.get("generator") == Layout.VERSION
