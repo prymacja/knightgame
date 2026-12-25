@@ -2,6 +2,14 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T16:45:00+01:00 — Walk into the new mount formation
+
+Reproduced synchronous follower repositioning via the settlement mount-contact reset. A live mount toggle now rebuilds only the trail targets, preserves all actors' feet, facing/animation/cache and uses bounded terrain-checked walking until the new spacing is reached. The dismounted path detours around the exact projected parked horse capsule with a tiny visibility graph; no direct path crosses it. Scene arrival or genuine teleport still initializes positions.
+
+Verification: actual Town/Village Q toggle, immediate feet identity for eight followers, mid-transition remount, per-frame displacement and valid positions, stationary settling, all eight capsule orientations and both tie-break sides. Focused 15/15 headless, 21/21 actual Compatibility; native formation 25/25, target-cache 14/14 and settlement horse 38/38 headless. Six actual game captures reviewed.
+
+Affected: abbey4/{surface_party,travel_view}.gd, abbey4/tools/{mount_formation_test.gd,test_inventory.json}, documentation/{horse,update-log}.md.
+
 ## 2026-12-25T16:21:45+01:00 — Mounted burn material ownership and compact receiver fix
 
 Reproduced exact 5fe864e graphical CI failure: old mounted regression selected hero B tags for the independent equine receiver and reported 0/0 horse pixels (341/341 rider tinted). Strengthening it to use actual registered equine pixels and live coat/gear geometry exposed two real rendering problems: compact 88px dressed horse cells and small foreground shield overlays skipped the old atlas-width gate. Horse material owner now applies at all widths; only the mounted shield foreground call carries an explicit compact hero marker, decoded to ordinary alpha. No change to pigment, geometry, physical light functions, or any unrelated small material sprite.

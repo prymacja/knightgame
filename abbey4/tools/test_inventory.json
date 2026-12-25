@@ -1,6 +1,11 @@
 {
   "graphical": [
     {
+      "script": "mount_formation_test.gd", "gpu_only": false,
+      "reason": "Real Town/Village Q dismount/remount, mid-transition interruption, all eight follower positions, bounded walking and parked capsule detours.",
+      "args": [], "expected": ["Mount formation audit: 21 checks, 0 failures"], "timeout_seconds": 240
+    },
+    {
       "script": "combined_mount_cloak_test.gd", "gpu_only": false,
       "reason": "Actual Equipment shared palette, physical horse and cloak state, combined numbered presets and rollback.",
       "args": [], "expected": ["Combined cloak/horse audit:", "failures 0"], "timeout_seconds": 180

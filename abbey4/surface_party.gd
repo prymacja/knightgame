@@ -22,6 +22,7 @@ var last_build_count:=0
 # update. Moving frames continue using the original sampler directly.
 var standing_targets:=PackedVector2Array()
 var standing_gap:=-INF
+var reforming:=false
 
 static func heading(direction:Vector2)->int:
 	return posmod(roundi(direction.angle()*8./TAU),8)
@@ -68,7 +69,8 @@ func _prepare(actor:Dictionary,key:Vector3i)->void:
 
 # Initial history is behind the leader, choosing a valid heading if the
 # arrival is near a world border. Subsequent points are actual leader feet.
-func reset(leader:Vector2,facing:Vector2,valid:Callable)->void:
+func reset(leader:Vector2,facing:Vector2,valid:Callable,keep_feet:=false)->void:
+	reforming=keep_feet and not actors.is_empty()
 	history.clear()
 	standing_targets.clear()
 	history.append(leader)
@@ -86,11 +88,20 @@ func reset(leader:Vector2,facing:Vector2,valid:Callable)->void:
 		if farthest>=HISTORY_LENGTH+lead_gap: break
 	for distance in range(2,int(farthest)+1,2):
 		history.append(leader+best*distance)
+	if keep_feet:return
 	for i in actors.size():
 		var actor:Dictionary=actors[i]
 		actor.position=_sample(lead_gap+SPACING*(i+1))
 		actor.heading=heading(-best)
 		actor.walking=false
+
+# Changing a live leader's mount only redefines the destination line.
+# Arrival/scene resets still place actors immediately; toggles preserve
+# their feet, phase, facing, and already-rendered pose until the next walk.
+func reform(leader:Vector2,facing:Vector2,gap:float,valid:Callable)->void:
+	if lead_gap==gap:return
+	lead_gap=gap
+	if not actors.is_empty():reset(leader,facing,valid,true)
 
 func _sample(distance:float)->Vector2:
 	for i in range(1,history.size()):
@@ -169,7 +180,67 @@ func _mounted_step(from:Vector2,goal:Vector2,leader:Vector2,facing:Vector2,budge
 		current=candidate
 	return current
 
-func advance(leader:Vector2,facing:Vector2,delta:float,valid:Callable)->void:
+# The dismounted leader may be on the opposite flank from a follower.
+# Plan a small visibility graph around the exact projected capsule only
+# when the direct walking segment intersects it. Each exterior waypoint
+# sits beyond the curved silhouette; chords between adjacent waypoints
+# remain outside the contact radius. No path is allowed through the horse.
+func _parked_segment_clear(a:Vector2,b:Vector2,fore:Vector2,clearance:float)->bool:
+	var closest:=Geometry2D.get_closest_points_between_segments(a,b,-fore*HorseDrive.SETTLEMENT_HALF_LENGTH,fore*HorseDrive.SETTLEMENT_HALF_LENGTH)
+	return closest[0].distance_squared_to(closest[1])>=clearance*clearance-.001
+
+func _parked_waypoint(from:Vector2,goal:Vector2,center:Vector2,axis:Vector2,clearance:float,valid:Callable,index:int)->Vector2:
+	if not center.is_finite():return goal
+	var aspect:=HorseDrive.SETTLEMENT_ASPECT
+	var fore:Vector2=(axis/aspect).normalized()
+	if fore==Vector2.ZERO:fore=Vector2.DOWN
+	var a:Vector2=(from-center)/aspect
+	var b:Vector2=(goal-center)/aspect
+	if _parked_segment_clear(a,b,fore,clearance):return goal
+	var nodes:Array[Vector2]=[a,b]
+	var radius:=clearance+8.
+	# Reverse the enumeration for alternating followers to avoid a whole
+	# party choosing one lateral side when both routes cost exactly the same.
+	var sign_order:=1. if index%2==0 else -1.
+	for end:float in [1.,-1.]:
+		for i in range(-2,3):
+			var p:=fore*end*HorseDrive.SETTLEMENT_HALF_LENGTH+(fore*end).rotated(sign_order*float(i)*PI/4.)*radius
+			if valid.call(center+p*aspect):nodes.append(p)
+	var distances:Array[float]=[]
+	var first:Array[int]=[]
+	var visited:Array[bool]=[]
+	for i in nodes.size():distances.append(INF);first.append(-1);visited.append(false)
+	distances[0]=0.
+	# At most twelve nodes. Dijkstra uses ground-world distances so a
+	# projected diagonal does not take a longer detour than necessary.
+	for it in nodes.size():
+		var at:=-1
+		for i in nodes.size():
+			if not visited[i] and is_finite(distances[i]) and (at<0 or distances[i]<distances[at]):at=i
+		if at<0:break
+		if at==1:return center+nodes[first[1]]*aspect
+		visited[at]=true
+		for j in range(1,nodes.size()):
+			if visited[j] or not _parked_segment_clear(nodes[at],nodes[j],fore,clearance):continue
+			var length:=distances[at]+((nodes[at]-nodes[j])*aspect).length()
+			if length<distances[j]-.001:
+				distances[j]=length
+				first[j]=j if at==0 else first[at]
+	return from
+
+func _parked_step(from:Vector2,goal:Vector2,center:Vector2,axis:Vector2,clearance:float,budget:float,valid:Callable,index:int)->Vector2:
+	if budget<=0. or from.is_equal_approx(goal):return from
+	var waypoint:=_parked_waypoint(from,goal,center,axis,clearance,valid,index)
+	var current:=from
+	var count:=maxi(1,ceili(budget/3.))
+	var step:=budget/float(count)
+	for i in count:
+		var candidate:=current.move_toward(waypoint,step)
+		if not valid.call(candidate):break
+		current=candidate
+	return current
+
+func advance(leader:Vector2,facing:Vector2,delta:float,valid:Callable,parked:=Vector2.INF,parked_axis:=Vector2.DOWN,parked_clearance:=0.)->void:
 	if history.is_empty() or history[0].distance_to(leader)>SPACING*3.:
 		reset(leader,facing,valid)
 	var leader_step:=history[0].distance_to(leader)
@@ -191,18 +262,25 @@ func advance(leader:Vector2,facing:Vector2,delta:float,valid:Callable)->void:
 				history.resize(i+1)
 				break
 	if not trail_changes:_standing_targets()
+	var arrived:=true
 	for i in actors.size():
 		var actor:Dictionary=actors[i]
 		var raw_target:=_sample(lead_gap+SPACING*(i+1)) if trail_changes else standing_targets[i]
 		var at:=_mounted_clear_target(raw_target,leader,facing,valid)
 		# Interpolation is along real leader movement. At the irregular
 		# outer border a rounded cell can be invalid; retain valid feet.
-		if not valid.call(at): at=actor.position
-		if lead_gap>0.:
-			# Catch up at travelling pace with a modest correction allowance.
-			# The stopped rider still lets followers walk to their new goals.
+		if not valid.call(at):
+			at=actor.position
+			arrived=false
+		if lead_gap>0. or reforming:
+			# The mount toggle remains a walking transition even after
+			# returning to the shorter foot spacing. Never assign a new
+			# destination directly before every follower has reached it.
 			var budget:=maxf(215.*delta,leader_step*1.15)
-			at=_mounted_step(actor.position,at,leader,facing,budget,valid,i)
+			var goal:=at
+			if lead_gap>0.:at=_mounted_step(actor.position,goal,leader,facing,budget,valid,i)
+			else:at=_parked_step(actor.position,goal,parked,parked_axis,parked_clearance,budget,valid,i)
+			arrived=arrived and at.is_equal_approx(goal)
 		var movement:=at-Vector2(actor.position)
 		actor.position=at
 		actor.walking=movement.length_squared()>.0001
@@ -211,6 +289,7 @@ func advance(leader:Vector2,facing:Vector2,delta:float,valid:Callable)->void:
 		if actor.cache.has(key):
 			actor.pose=actor.cache[key]
 			actor.phase+=delta*(6. if actor.walking else 1.5)
+	if reforming and arrived:reforming=false
 	last_build_count=0
 	# Never rebuild eight Wardrobes on a display tick. Keep last pose
 	# until its next requested frame is ready (no disappearing follower).

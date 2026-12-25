@@ -122,9 +122,7 @@ func _sync_mount_contacts()->void:
 	mounted_idle.reset();parked_idle.reset()
 	var mounted:=uses_horse()
 	var lead_gap:float=HorseDrive.FOLLOWER_LEAD if mounted else 0.
-	if followers.lead_gap!=lead_gap:
-		followers.lead_gap=lead_gap
-		if not followers.actors.is_empty():followers.reset(player,facing,_valid_party_position)
+	followers.reform(player,facing,lead_gap,_valid_party_position)
 	if inhabitants!=null:
 		inhabitants.player_contact_radius=HorseDrive.SETTLEMENT_BODY_RADIUS if mounted else SettlementPopulation.PLAYER_RADIUS
 		inhabitants.player_contact_axis=facing if mounted else Vector2.ZERO
@@ -325,7 +323,7 @@ func set_party(records:Array)->void:
 
 func _advance_party(delta:float)->void:
 	if not followers.actors.is_empty():
-		followers.advance(player,facing,delta,_valid_party_position)
+		followers.advance(player,facing,delta,_valid_party_position,parked_mount,parked_mount_heading,HorseDrive.SETTLEMENT_BODY_RADIUS+SettlementPopulation.FOOT_RADIUS)
 
 func _motion() -> Vector2:
 	return Vector2(
