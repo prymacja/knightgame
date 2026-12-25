@@ -43,7 +43,7 @@ func check_art(id:String)->void:
 	var anchors:PackedVector2Array=info.get_meta("anchors")
 	var spans:Dictionary=info.get_meta("clips")
 	var dirs:int=info.get_meta("directions")
-	check(dirs==8 and cells.size()==anchors.size() and ["Idle","Walk","Strike","Recoil","Fall"].all(func(clip):return spans.has(clip)),id+" complete native motion metadata")
+	check(dirs==8 and cells.size()==anchors.size() and ["Idle","Run" if id=="killer_hare" else "Walk","Strike","Recoil","Fall"].all(func(clip):return spans.has(clip)),id+" complete native motion metadata")
 	check(ink.get_size()==spec.get_size(),id+" registered texture and material dimensions")
 	var valid:=true
 	for clip in spans:
@@ -255,7 +255,7 @@ func run()->void:
 		actual.set_physics_process(false)
 		var start:Vector2=actual.player
 		for tick in 12:actual.advance_preview(1./60.,Vector2.RIGHT,false,false)
-		check(actual.pose_clip=="Walk" and actual.player.x>start.x,id+" Sprite Studio Test moves the actual native actor")
+		check(actual.pose_clip==("Run" if id=="killer_hare" else "Walk") and actual.player.x>start.x,id+" Sprite Studio Test moves the actual native actor")
 		actual.request_enemy_action(rig.action())
 		for tick in 60:
 			actual.advance_preview(1./60.,Vector2.ZERO,false,false)

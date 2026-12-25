@@ -11,7 +11,7 @@ func check(ok:bool,what:String)->void:
 	checks+=1
 	if not ok:failures+=1;printerr("FAIL ",what)
 func valid_roster(plan:Dictionary,mode:String)->bool:
-	var foes:Array=plan.enemies
+	var foes:Array=Pool.primary_foes(plan)
 	if (mode=="strong" and foes.size()!=1) or (mode=="medium" and not foes.size() in range(2,6)) or (mode=="swarm" and not foes.size() in range(4,13)):return false
 	var ids:Dictionary={}
 	for d:Dictionary in foes:

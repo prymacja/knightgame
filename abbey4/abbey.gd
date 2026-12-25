@@ -64,6 +64,7 @@ class Devil:
 	var elite := false
 	var dragon := false
 	var cantor := false
+	var incidental_wildlife:=false # encounter-only huntable wildlife
 	var creature := "" # drake / small_demon / bandit; legacy actors retain their flags
 	var bandit_data:Dictionary={}
 	var bandit_rig=null
@@ -2396,6 +2397,12 @@ func _devil(d: Devil, dt: float) -> void:
 					if d.creature=="bear":d.bear_followup=true
 					if dist<=maxf(float(profile.contact),shield_range+5.) and d.strike.dot(to_player.normalized())>float(profile.alignment) and _clear_path(d.pos,target):
 						_receive_enemy_target(d)
+				elif d.creature=="killer_hare":
+					# Commit the spring toward the original bearing; cap travel
+					# at the target's body and let normal collision sweep it.
+					if d.timer<float(profile.wind)*.72:
+						var available:=maxf(0.,to_player.dot(d.strike)-d.radius-11.)
+						walk=d.strike*minf(float(profile.attack_step)*pace,available/maxf(dt,.00001))
 				elif CanidTactics.is_canid(d) and d.canid_leap:
 					# The jump moves forward during the native spring/flight,
 					# with the existing swept wall/prop/body resolver. Do not
@@ -2452,9 +2459,9 @@ func _devil(d: Devil, dt: float) -> void:
 		# The eight-direction animal gait follows the real navigated
 		# tangent around walls, rather than moonwalking toward its target.
 		d.tactic_facing=walk.normalized()
-	if d.creature=="giant_toad" and d.mode=="walk":
+	if d.creature in ["giant_toad","killer_hare"] and d.mode=="walk":
 		var gait:=fposmod(d.stride*1.5/TAU,1.)
-		walk*=EnemyKind.hop_drive(gait)
+		walk*=EnemyKind.hare_drive(gait) if d.creature=="killer_hare" else EnemyKind.hop_drive(gait)
 	var before := _advance_enemy_walk(d,dt,walk)
 	if d.creature=="giant_toad" and d.mode in ["wind","recover"] and d.tongue_end.is_finite() and before!=d.pos:
 		d.tongue_end=ToadTongue.clip_terrain(self,d.pos,ToadTongue.committed_target(d.pos,d.tongue_end))
@@ -2538,6 +2545,12 @@ func _stag_charge(d:Devil,dt:float,pace:float)->bool:
 	var gap:Vector2=player-d.pos
 	var threat_range:float=profile.wounded_trigger if d.hp<d.max_hp-.05 else profile.trigger
 	if gap.length()>threat_range or not _clear_path(d.pos,player):return false
+	# Incidental huntable stags prefer flight even at close quarters.
+	# An unwounded one charges only if every plausible escape is blocked.
+	if d.incidental_wildlife and d.hp>=d.max_hp-.05:
+		var away:=gap.normalized()*-1.
+		for offset:float in [0.,PI/4.,-PI/4.,PI/2.,-PI/2.]:
+			if _actor_position_clear(d.pos+away.rotated(offset)*maxf(18.,d.radius*1.4),d.radius):return false
 	d.ally_target=null
 	d.mode="wind";d.timer=profile.wind
 	d.strike=gap.normalized() if gap.length_squared()>.01 else Vector2.RIGHT

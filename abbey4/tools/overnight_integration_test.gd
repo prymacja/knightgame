@@ -144,7 +144,7 @@ func run()->void:
 	stage=demo.stage
 	freeze(stage)
 	check(demo._in_encounter() and stage.player_mounted() and stage.horse_pose().rider.y<0.,"Actual road combat mounts the rider and uses the native saddle anchor")
-	check(demo.run.encounter.wildlife_pool_v2 and stage.enemies.size()==stage.plan.enemies.size() and stage.plan.enemies.all(func(e):return e.sprite in Wildlife.ALLOWED),"New mounted road encounter uses the saved themed wildlife/bandit pool")
+	check(demo.run.encounter.wildlife_pool_v2 and stage.enemies.size()==stage.plan.enemies.size() and stage.plan.enemies.all(func(e):return Wildlife.allowed_encounter_sprite(e.sprite)),"New mounted road encounter uses the saved themed wildlife/bandit pool")
 	check(stage._request_quick_loadout(9),"Mounted combat accepts the stored alternate loadout")
 	stage._advance_quick_loadout(.25)
 	check(stage.pending_loadout==9 and inventory.body.right_arm=="sword","The delayed switch does not immediately equip a weapon on horseback")

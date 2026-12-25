@@ -1,0 +1,7 @@
+[
+  {
+    "id": "killer_hare",
+    "tiles": "killer_hare-shadow.bin",
+    "bounds": "killer_hare-shadow.json"
+  }
+]

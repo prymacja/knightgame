@@ -31,3 +31,21 @@ New independent voxel records preserve old absolute base slots:
 - `stag_idle`: frames 0–9 Idle Paw (atlas frames 36–45).
 
 The manifest rebuild command above replaces the 18 hare base slots, preserves the deer base slots, and appends the three idle records. Pigment, material, palette, masks and 3D geometry share the original pivots. Idle Dig/Paw take 1.8 seconds and Idle Alert 2.4 seconds in the Studio/Test.
+
+## Killer White Hare (separate aggressive creature)
+
+The Easter-egg `killer_hare` reuses the actual hare's anatomical mesh-generating functions, not its raster. Its own ivory-white fur, pink inner ears and red orbital geometry are baked on the same 56×56 cell, ground pivot (28,40). The neutral eight-heading bounds are exactly those of the wild brown hare. Native strike animates the compressing haunches, launched torso, extended front paws, trailing hind legs and opening lower jaw with small incisors, with contact at frame 6 of 12. It has six Idle, twelve Run, twelve Strike, six Recoil and ten Fall frames, 368 registered pigment/material/palette cells and 46 independently authored physical voxel poses. It is not a recolor-family member or passive wildlife; Painting displays the Run animation for its aggressive moving state, and Sprite Studio/Test use the same gait and attack clock. The normal wild hare and all its tiles remain unchanged.
+
+Rebuild just the special hare without rebuilding the other animals:
+
+```sh
+blender -b --python asset_sources/passive_wildlife/bake_killer_hare.py
+godot --headless --path abbey4 --editor --import --quit
+cd abbey4
+godot --headless --path . --script res://tools/append_bestiary_shadows.gd -- ../asset_sources/passive_wildlife/killer_hare-shadow-manifest.json
+godot --headless --path . --script res://tools/bake_bestiary_previews.gd -- --killer-hare-only
+godot --headless --path . --script res://tools/bake_enemy_masks.gd -- --killer-hare-only
+godot --headless --path . --script res://tools/killer_hare_art_test.gd
+```
+
+The art audit checks every individual cell for a connected unclipped body and identical material/palette/weapon-contact alpha, exact native spawner crops, unchanged rest dimensions relative to the ordinary hare, visibly white fur and direction-appropriate red eyes, exact closed-hold attack endpoints, mouth aperture at contact, all 46 voxel tiles and actual Studio/Test and Painting contact direction registration. The successful shadow append retained all 1,284 unrelated caster tiles byte-identically.

@@ -760,7 +760,7 @@ func advance_enemy(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->void
 				var contact:float=profile.contact_phase
 				phase=clampf(enemy_action_elapsed/wind*contact,0.,contact) if enemy_action_elapsed<wind else Kind.strike_recovery_phase(profile,enemy_action_elapsed-wind)
 				pose_frame=mini(int(motions[pose_clip])-1,floori(phase*float(motions[pose_clip])))
-				if enemy_action_elapsed<wind and (Kind.bear_wind_step(profile,wind-enemy_action_elapsed) if id=="bear" else enemy_action_elapsed>=wind*.6):
+				if enemy_action_elapsed<wind and (Kind.bear_wind_step(profile,wind-enemy_action_elapsed) if id=="bear" else enemy_action_elapsed>=wind*(.28 if id=="killer_hare" else .6)):
 					step=float(profile.attack_step)
 			match id:
 				"penitent":
@@ -794,6 +794,7 @@ func advance_enemy(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->void
 	guard_held=guard and has_guard
 	if guard_held and not old_guard:enemy_move_clock=0.
 	var move_speed:float=preview_model.speed() if enemy_preview else 72.
+	var locomotion:="Run" if enemy_preview and preview_model.look.entity=="killer_hare" else "Walk"
 	if guard_held:move_speed*=.50
 	is_walking=motion!=Vector2.ZERO
 	if enemy_preview and preview_model.look.entity=="giant_toad" and pose_clip=="Walk":
@@ -802,16 +803,19 @@ func advance_enemy(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->void
 		var cycle_time:float=(enemy_move_clock if pose_clip=="Walk" else 0.)+dt
 		var cycle:float=cycle_time*preview_model.fps("Walk")/float(motions.Walk)
 		move_speed*=Kind.hop_drive(cycle)
+	if locomotion=="Run" and is_walking:
+		var cycle_time:float=(enemy_move_clock if pose_clip=="Run" else 0.)+dt
+		move_speed*=Kind.hare_drive(cycle_time*preview_model.fps("Run")/float(motions.Run))
 	player=_clamp_enemy_position(player+motion*move_speed*dt)
 	if guard_held:
 		enemy_move_clock+=dt
 		pose_clip="Guard"
 		pose_frame=mini(int(motions.Guard)/2,int(enemy_move_clock*float(motions.Guard)/.46)) if enemy_preview else 0
 	elif is_walking:
-		if pose_clip!="Walk":enemy_move_clock=0.
+		if pose_clip!=locomotion:enemy_move_clock=0.
 		enemy_move_clock+=dt
-		pose_clip="Walk"
-		pose_frame=posmod(floori(enemy_move_clock*(preview_model.fps("Walk") if enemy_preview else 8.)),int(motions.Walk))
+		pose_clip=locomotion
+		pose_frame=posmod(floori(enemy_move_clock*(preview_model.fps(locomotion) if enemy_preview else 8.)),int(motions[locomotion]))
 	else:
 		pose_clip="Idle"
 		pose_frame=posmod(floori(elapsed*(preview_model.fps("Idle") if enemy_preview else 3.)),int(motions.Idle))

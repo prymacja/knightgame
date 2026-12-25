@@ -50,7 +50,18 @@ static func generate(encounter:Dictionary)->Dictionary:
 		result.encounter_difficulty=roster.difficulty
 		result.encounter_theme=roster.theme
 		result.enemies=Wildlife.place(roster,foe_at,axis,seed_value)
-		reserved=result.enemies
+		reserved=result.enemies.duplicate()
+	if encounter.get("ambient_wildlife_v8",false):
+		# New wide arenas have a known unobstructed center. Old narrow
+		# plans without this opt-in never acquire incidental animals.
+		var ambient:=Wildlife.place_incidental(seed_value,terrain,result.enemies,entry,clear_middle(bounds))
+		if not ambient.is_empty():
+			result.enemies.append_array(ambient)
+			# The broad center was already excluded from obstacle placement.
+			# Do not reserve additional approach corridors and thus reroll
+			# the original regional scenery for otherwise identical seeds.
+			var marks:=Wildlife.ambush_marks(seed_value,ambient)
+			if not marks.is_empty():result.ambush_marks=marks
 	if encounter.get("regional_props_v6",false):
 		_regional_obstacles(result,seed_value,terrain,axis,entry,foe_at,reserved,bounds)
 		if encounter.get("outdoor_hives_v1",false):result.hives=Hives.generate(result,seed_value)

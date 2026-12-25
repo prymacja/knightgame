@@ -197,3 +197,93 @@ static func place(roster:Dictionary,anchor:Vector2,axis:Vector2,seed_value:int)-
 
 static func radius(sprite:String)->float:
 	return float(Kind.profile(sprite).get("radius",18. if sprite=="dragon" else 13.))
+
+# Incidental huntable wildlife is an independent v8 overlay, never a new
+# difficulty family. Twelve ordinary hostiles always retain all slots.
+const AMBIENT_CHANCE:={"road":12,"plains":30,"forest":38}
+const AMBIENT_SPECIES:={"road":[65,25,10],"plains":[50,32,18],"forest":[40,40,20]}
+const AMBIENT_IDS:=["hare","doe","stag"]
+const ACTOR_LIMIT:=12
+
+static func is_incidental_source(foe:Dictionary)->bool:
+	return bool(foe.get("incidental_wildlife",false)) or str(foe.get("sprite",""))=="killer_hare" and str(foe.get("id","")).begins_with("ambient_")
+
+static func primary_foes(plan:Dictionary)->Array:
+	return plan.enemies.filter(func(foe):return not is_incidental_source(foe))
+
+static func allowed_encounter_sprite(id:String)->bool:
+	return id in ALLOWED or id in AMBIENT_IDS or id=="killer_hare"
+
+static func ambient_species(rng:RandomNumberGenerator,terrain:String)->String:
+	var roll:=rng.randi_range(0,99)
+	var weights:Array=AMBIENT_SPECIES.get(terrain,AMBIENT_SPECIES.plains)
+	for i in weights.size():
+		roll-=int(weights[i])
+		if roll<0:return AMBIENT_IDS[i]
+	return "stag"
+
+# Called only after a normal hare has been selected and its spawn site
+# actually exists. A discrete integer draw gives one of precisely 100.
+static func hare_variant(rng:RandomNumberGenerator)->String:
+	return "killer_hare" if rng.randi_range(0,99)==0 else "hare"
+
+static func place_incidental(seed_value:int,terrain:String,foes:Array,entry:Vector2,clear_area:Rect2)->Array:
+	var remaining:=ACTOR_LIMIT-foes.size()
+	if remaining<=0 or clear_area.size.x<180. or clear_area.size.y<160.:return []
+	var rng:=_rng(seed_value,0x77696c38)
+	if rng.randi_range(0,99)>=int(AMBIENT_CHANCE.get(terrain,AMBIENT_CHANCE.plains)):return []
+	var count:=mini(remaining,2 if terrain!="road" and rng.randf()<.28 else 1)
+	var result:Array=[]
+	# Placement happens before species selection and reserves the largest
+	# deer radius; every selected hare has a real site before its 1% draw.
+	var inside:=clear_area.grow(-75.)
+	for i in count:
+		var point:=Vector2.INF
+		for attempt in 100:
+			var candidate:=Vector2(rng.randf_range(inside.position.x,inside.end.x),rng.randf_range(inside.position.y,inside.end.y)).snapped(Vector2(2,2))
+			if candidate.distance_to(entry)<180.:continue
+			if foes.any(func(foe):return candidate.distance_to(foe.position)<maxf(105.,radius(foe.sprite)+48.)):continue
+			if result.any(func(animal):return candidate.distance_to(animal.position)<100.):continue
+			point=candidate;break
+		if not point.is_finite():continue
+		var species:=ambient_species(rng,terrain)
+		if species=="hare":species=hare_variant(rng)
+		var record:Dictionary={"id":"ambient_%d_%02d"%[seed_value,i],"position":point,"sprite":species,"kind":"wild beast","hp_scale":1.,"incidental_wildlife":species!="killer_hare"}
+		if species=="killer_hare":
+			# Broad central ground guarantees a reachable, unoccluded
+			# adjacent bone pile and small blood pools (not a collider).
+			record.ambush_site=point+Vector2(44. if rng.randf()<.5 else -44.,12.)
+		result.append(record)
+	return result
+
+# Existing Paving pigment/material marks at exact native two-unit pitch.
+# A damaged little pile of yellowed coarse bones over three irregular
+# separate puddles, not a second loot/prop source.
+static func ambush_marks(seed_value:int,foes:Array)->Array[Dictionary]:
+	var marks:Array[Dictionary]=[]
+	for foe:Dictionary in foes:
+		if not foe.has("ambush_site"):continue
+		var rng:=_rng(seed_value,hash(str(foe.id))^0x626f6e65)
+		var at:Vector2=foe.ambush_site
+		for offset:Vector2 in [Vector2(-20,-8),Vector2(14,8),Vector2(6,-14)]:
+			var radius_x:=rng.randi_range(6,10)
+			var radius_y:=rng.randi_range(4,6)
+			for y in range(-radius_y,radius_y+1,2):
+				var half:=sqrt(maxf(0.,1.-pow(float(y)/float(radius_y+1),2.)))*radius_x
+				var width:=maxf(2.,2.*half+rng.randf_range(-2.,2.))
+				var size:=Vector2(width,2.).snapped(Vector2(2,2))
+				var p:Vector2=(at+offset+Vector2(0,y)-size*.5).snapped(Vector2(2,2))
+				marks.append({"rect":Rect2(p,size),"color":Color("64171b",.85) if y%4==0 else Color("50191b",.88)})
+		for i in 12:
+			var center:Vector2=(at+Vector2(rng.randf_range(-12.,12.),rng.randf_range(-8.,8.))).snapped(Vector2(2,2))
+			var direction:=Vector2.from_angle(rng.randf_range(0.,TAU))
+			var length:=rng.randi_range(2,4)
+			var ink:=Color("ad9971").darkened(rng.randf_range(.05,.29))
+			var cells:Dictionary={}
+			for j in range(-length,length+1):
+				var pixel:Vector2=(center+direction*float(j)*2.).snapped(Vector2(2,2))
+				cells[pixel]=ink
+				if abs(j)==length:cells[pixel+direction.orthogonal().snapped(Vector2.ONE)*2.]=ink.darkened(.12)
+			for pixel:Vector2 in cells:
+				marks.append({"rect":Rect2(pixel,Vector2(2,2)),"color":cells[pixel],"decorative":true})
+	return marks

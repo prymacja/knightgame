@@ -1,6 +1,11 @@
 {
   "graphical": [
     {
+      "script": "killer_hare_art_test.gd", "gpu_only": false,
+      "reason": "All 368 native white-hare pigment/material/palette/hit-mask cells, physical voxel/attack frames, actual Studio and Test, live contact rendering.",
+      "args": [], "expected": ["Killer hare art audit:", "0 failures"], "timeout_seconds": 180
+    },
+    {
       "script": "incense_runtime_test.gd", "gpu_only": false,
       "reason": "Actual dungeon and outdoor stage incense lifecycle, passive/burst emission, fuel identity, checkpoint/absence, weighted opt-in routes, post-light pixel comparison.",
       "args": [], "expected": ["Incense runtime:", "0 failures"], "timeout_seconds": 240
@@ -300,6 +305,11 @@
       "script": "disease_status_hud_test.gd", "gpu_only": false,
       "reason": "Independent native condition medallions, actual settlement contact and save/floor/rest persistence; graphical exact rendered status pixel and nine-variant NPC captures.",
       "args": [], "expected": ["Disease status and HUD audit:", "0 failures"], "timeout_seconds": 300
+    },
+    {
+      "script": "ambient_wildlife_test.gd", "gpu_only": false,
+      "reason": "Independent optional regional wildlife, conditional 1% rare hare, genuine native sword hunting, no passive Calm/follower/exit block, actual bite/dodge, persistent bone and blood ground material, saved encounters.",
+      "args": [], "expected": ["Ambient wildlife audit: 36 checks, 0 failures"], "timeout_seconds": 300
     },
     {
       "script": "wildlife_pool_test.gd", "gpu_only": false,

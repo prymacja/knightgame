@@ -449,7 +449,7 @@ func test()->void:
 		if not demo._in_encounter(): quit(failures+1);return
 		var stage=demo.stage
 		_freeze(stage)
-		check(stage.plan.terrain==terrain and stage.enemies.size()==stage.plan.enemies.size() and stage.enemies.size() in range(1,13) and stage.plan.enemies.all(func(e):return e.sprite in Wildlife.ALLOWED) and stage.plan.walls.is_empty(),"Complete versioned wildlife/bandit encounter, no dungeon masonry")
+		check(stage.plan.terrain==terrain and stage.enemies.size()==stage.plan.enemies.size() and stage.enemies.size() in range(1,13) and stage.plan.enemies.all(func(e):return Wildlife.allowed_encounter_sprite(e.sprite)) and stage.plan.walls.is_empty(),"Complete versioned wildlife/bandit encounter, no dungeon masonry")
 		check(stage.dungeon_bounds==Land.WIDE_BOUNDS and stage.roof_fissures.is_empty() and stage.ambient_light()>=.5 and stage.light.get_shader_parameter("outdoor_daylight")==1.,"Daylit outdoor bounds use neutral isolated sunlight shader")
 		demo.run.minutes=0.
 		stage._process(.01)
@@ -684,6 +684,7 @@ func test()->void:
 					check(faded_cells>100 and hero_cells>10,"Graphical pass retains whole tree owner and visible underlying hero without mixed tags")
 		var foe=stage.enemies[0]
 		var initial_foes:int=stage.enemies.size()
+		var initial_hostiles:int=stage.enemies.filter(func(e):return not e.incidental_wildlife).size()
 		var foe_id:String=stage.plan.enemies[0].id
 		stage.player=foe.pos-Vector2(32.,0.)
 		stage.direction=Vector2.RIGHT
@@ -701,7 +702,7 @@ func test()->void:
 			await RenderingServer.frame_post_draw
 		stage._knight(1./60.,Vector2.ZERO,false)
 		if foe.hp>0.:finish_native_contact(stage,foe)
-		check(foe.hp<=0. and stage.is_calm()==(initial_foes==1),"Actual weapon physics kills the first enemy and only calms a solo fight")
+		check(foe.hp<=0. and stage.is_calm()==(initial_hostiles==1),"Actual weapon physics kills the first enemy and only calms a solo fight")
 		# Exercise the common kill hook for the rest, preserving the real
 		# weapon contact proof above and independent per-actor loot ledger.
 		for other in stage.enemies:

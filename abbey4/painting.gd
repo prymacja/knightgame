@@ -2047,7 +2047,7 @@ func creature_pose(d)->Dictionary:
 	var phase:=fposmod(game.clock/1.6+d.stride,1.)
 	match d.mode:
 		"walk":
-			clip="Walk"
+			clip="Run" if d.creature=="killer_hare" else "Walk"
 			phase=fposmod(d.stride*1.5/TAU,1.)
 		"wind":
 			clip="Strike"

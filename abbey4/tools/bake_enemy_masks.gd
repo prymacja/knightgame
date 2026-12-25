@@ -10,6 +10,7 @@ func _initialize() -> void:
 	if "--bestiary-only" in OS.get_cmdline_user_args():names=Kind.NEW_IDS.map(func(id):return str(id)+"_turn")
 	if "--dragons-only" in OS.get_cmdline_user_args():names=["amphisbaena","drake_turn"]
 	if "--boar-only" in OS.get_cmdline_user_args():names=["boar_turn"]
+	if "--killer-hare-only" in OS.get_cmdline_user_args():names=["killer_hare_turn"]
 	if "--toad-only" in OS.get_cmdline_user_args():names=["giant_toad_turn"]
 	if "--canine-only" in OS.get_cmdline_user_args():names=Kind.NEW_IDS.filter(func(id):return Kind.family(id) in ["wolf","dog"]).map(func(id):return str(id)+"_turn")
 	if "--animal-idles-only" in OS.get_cmdline_user_args():names=Kind.NEW_IDS.filter(func(id):return (Kind.family(id) in ["wolf","dog","bear","boar"] or id=="giant_rat")).map(func(id):return str(id)+"_turn")

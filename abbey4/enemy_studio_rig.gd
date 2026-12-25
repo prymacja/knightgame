@@ -5,6 +5,7 @@ extends RefCounted
 const Kind=preload("res://enemy_kind.gd")
 const ENEMIES:={
 	"hare":{"label":"Hare","sheet":"hare_turn","speed":132.,"attack":"","attack_time":0.,"palette":{}},
+	"killer_hare":{"label":"Killer White Hare","sheet":"killer_hare_turn","speed":148.,"attack":"Strike","attack_time":.67,"palette":{}},
 	"doe":{"label":"Doe","sheet":"doe_turn","speed":146.,"attack":"","attack_time":0.,"palette":{}},
 	"stag":{"label":"Stag","sheet":"stag_turn","speed":143.,"attack":"Charge","attack_time":1.18,"palette":{}},
 	"penitent":{"label":"Leaping Demon","sheet":"penitent_turn","speed":78.,"attack":"Strike","attack_time":.77,"palette":{"Flesh":"a29a68","Horns and claws":"af6434","Scales":"597765"}},
@@ -177,7 +178,7 @@ func fps(clip:String)->float:
 	var id:String=look.entity
 	var count:float=clips.get(clip,1)
 	if clip==action():return count/action_time()
-	if Kind.wildlife(id) and clip=="Run":return count*float(Kind.profile(id).stride)*1.5/TAU
+	if (Kind.wildlife(id) or id=="killer_hare") and clip=="Run":return count*float(Kind.profile(id).stride)*1.5/TAU
 	if clip=="Idle":return count/(2.5 if id=="dragon" else 1.78 if id in ["cantor","penitent"] else 1.6)
 	if clip=="Idle Yawn":return count/(1.8 if id=="bear" else 1.6)
 	if clip in ["Idle Root","Idle Groom","Idle Alert"]:return count/2.4

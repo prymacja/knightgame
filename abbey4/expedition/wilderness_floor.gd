@@ -107,6 +107,10 @@ func configure_wilderness(host,encounter:Dictionary,state:Dictionary,arrival:="e
 
 func _ready()->void:
 	super._ready()
+	painting.paving.permanent_remains.assign(plan.get("ambush_marks",[]))
+	painting.paving.painted_stain_count=-1
+	painting.paving.indexed_blood_count=-1
+	painting.paving.queue_redraw()
 	if not plan.get("hives",[]).is_empty() and EnemyKind.known("bee_swarm"):
 		var radius:=int(EnemyKind.profile("bee_swarm").radius)
 		if not grids.has(radius):grids[radius]=_navigation_grid(radius)
@@ -1035,6 +1039,11 @@ func _remember_corpse(source:Dictionary,at:Vector2,axis:Vector2,legacy:=false)->
 	var id:String="corpse_"+String(source.id)
 	if not legacy and floor_state.corpses.has(id) and floor_state.corpses[id].loot.is_empty():
 		floor_state.corpses[id].loot={"raw_meat":1} if source.kind=="wild beast" else {"gold":2}
+
+func is_calm()->bool:
+	for foe in enemies:
+		if foe.hp>0. and not foe.incidental_wildlife:return false
+	return true
 
 func exit_reachable()->bool:
 	return is_calm()

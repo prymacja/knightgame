@@ -130,12 +130,12 @@ func _safe_place(center:Vector2,index:int,placed:Array[Vector2])->Vector2:
 				if HorseDrive.follower_clear(p,game.player,game.mount_heading()) and not placed.any(func(q):return p.distance_to(q)<34.):return p
 	return game._resolve(center+Vector2.from_angle(index*TAU/8.)*30.,RADIUS)
 func _alive_enemies()->Array:
-	return game.enemies.filter(func(e):return e.hp>0.)
+	return game.enemies.filter(func(e):return e.hp>0. and not e.incidental_wildlife)
 func _combat_target(a:Actor)->Variant:
 	var best=null
 	var score:=INF
 	for d in game.enemies:
-		if d.hp<=0. or d.creature=="bee_swarm" or d.pos.distance_to(game.player)>LEASH+50. or d.pos.distance_to(a.pos)>LEASH: continue
+		if d.hp<=0. or d.incidental_wildlife or d.creature=="bee_swarm" or d.pos.distance_to(game.player)>LEASH+50. or d.pos.distance_to(a.pos)>LEASH: continue
 		var distance:float=d.pos.distance_to(a.pos)
 		var clear:bool=game._clear_path(a.pos,d.pos)
 		var rank:=distance+(0. if clear else 48.)
@@ -275,7 +275,7 @@ func _attack(a:Actor,dt:float)->void:
 			targets=targets.duplicate()
 			targets.sort_custom(func(x,y):return a.pos.distance_squared_to(x.pos)<a.pos.distance_squared_to(y.pos))
 		for d in targets:
-			if d.hp<=0. or d.creature=="bee_swarm" or a.hit.has(d) or a.pos.distance_to(d.pos)>105. or not game._clear_path(a.pos,d.pos):continue
+			if d.hp<=0. or d.incidental_wildlife or d.creature=="bee_swarm" or a.hit.has(d) or a.pos.distance_to(d.pos)>105. or not game._clear_path(a.pos,d.pos):continue
 			var zone:int=game.painting.follower_hit_zone(contact,a.pos,d)
 			if zone<=0:continue
 			a.hit[d]=true

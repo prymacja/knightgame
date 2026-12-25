@@ -133,6 +133,7 @@ func sync_blood_index()->void:
 	var size:=remains.size()
 	if indexed_blood_count<0 or indexed_blood_count>size or (indexed_blood_count>0 and (remains[0]!=indexed_blood_first or remains[indexed_blood_count-1]!=indexed_blood_tail)):
 		blood_bins.clear()
+		for mark:Dictionary in permanent_remains:_index_rect(blood_bins,mark.rect,mark)
 		indexed_blood_count=0
 	for i in range(indexed_blood_count,size):
 		var mark:=remains[i]
@@ -235,6 +236,9 @@ const STONE := [Color("454943"),Color("53534a"),Color("414a46"),Color("4e514b"),
 
 # Store the actual marks so later redraws leave earlier kills unchanged.
 var remains: Array[Dictionary] = []
+# Seed-derived ambient encounter traces are never in the saved dynamic
+# hit/debris quota. They remain the static prefix through every redraw.
+var permanent_remains:Array[Dictionary]=[]
 
 func _mark(p: Vector2, width: float, height: float, color: Color,decorative:=false) -> void:
 	var size := Vector2(maxf(2.,width),maxf(2.,height)).snapped(Vector2(2,2))
@@ -279,6 +283,16 @@ func spill(at: Vector2, axis: Vector2, large: bool, size_scale:=1.) -> Dictionar
 	queue_redraw()
 	return {"center":center,"radius":radius}
 
+func _draw_stain(layer:RID,pigment_layer:RID,mark:Dictionary,base:Color)->void:
+	var rect:Rect2=mark.rect
+	RenderingServer.canvas_item_add_rect(pigment_layer,rect,mark.color)
+	var wet:=base
+	if mark_is_wet(mark):
+		var seed_value:=hash(Vector2i(rect.position))
+		var tilt:=.5+.32*((seed_value&255)/127.5-1.)
+		wet=Color(clampf(rect.size.x/20.,.25,1.),tilt,.32)
+	RenderingServer.canvas_item_add_rect(layer,rect,wet)
+
 func _draw() -> void:
 	if marks_only:
 		sync_blood_index()
@@ -293,16 +307,9 @@ func _draw() -> void:
 			RenderingServer.canvas_item_clear(pigment_layer)
 			RenderingServer.canvas_item_add_rect(layer,Rect2(0,-2000,1728,2600),base)
 			painted_stain_count=0
+			for mark:Dictionary in permanent_remains:_draw_stain(layer,pigment_layer,mark,base)
 		for i in range(painted_stain_count,size):
-			var mark:=remains[i]
-			var rect:Rect2=mark.rect
-			RenderingServer.canvas_item_add_rect(pigment_layer,rect,mark.color)
-			var wet:=base
-			if mark_is_wet(mark):
-				var seed_value:=hash(Vector2i(rect.position))
-				var tilt:=.5+.32*((seed_value&255)/127.5-1.)
-				wet=Color(clampf(rect.size.x/20.,.25,1.),tilt,.32)
-			RenderingServer.canvas_item_add_rect(layer,rect,wet)
+			_draw_stain(layer,pigment_layer,remains[i],base)
 		painted_stain_count=size
 		painted_stain_first=remains[0] if size>0 else {}
 		painted_stain_tail=remains[-1] if size>0 else {}
