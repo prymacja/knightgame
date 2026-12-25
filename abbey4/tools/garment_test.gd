@@ -182,7 +182,13 @@ func run()->void:
 	await process_frame
 	var head=studio.layer_selectors["male_head"]
 	var body_layer=studio.layer_selectors["male_body"]
-	check(head.values_for("head").size()==6 and head.values_for("coif_layer").size()==2 and head.values_for("hood").size()==4,"Studio head groups include independent mitre")
+	# Decorative hats may extend the outer-head group without changing
+	# the independent mitre, coif and hood contract.
+	check("mitre" in head.values_for("head") and head.values_for("coif_layer").size()==2 and head.values_for("hood").size()==4,"Studio head groups include independent mitre")
+	body_layer.select_layer("garment","tunic")
+	head.select_layer("head","mitre")
+	check(studio.model.look.head=="mitre" and studio.model.look.garment=="" and studio.model.look.tunic,"Studio mitre remains independently selectable with ordinary tunic")
+	head.select_layer("head","")
 	check(body_layer.values_for("garment").size()==Gear.GARMENTS.size()+2,"Studio includes all garments and legacy tunic/loincloth")
 	for i in Gear.GARMENTS.size():
 		body_layer.select_layer("garment",Gear.GARMENTS[i])
