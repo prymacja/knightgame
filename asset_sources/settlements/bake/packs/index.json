@@ -14,6 +14,15 @@
   ],
   "packs": [
     {
+      "file": "cathedral_01.zip",
+      "kit": "cathedral",
+      "collections": [
+        "Cathedral_Gothic"
+      ],
+      "bytes": 2647887,
+      "sha256": "5a37d16b5385d41147d492fbb7c9d56ce8ca582560861bc02d79009c006ad6dc"
+    },
+    {
       "file": "civic_01.zip",
       "kit": "civic",
       "collections": [
@@ -156,6 +165,19 @@
   ],
   "assets": [
     {
+      "collection": "Cathedral_Gothic",
+      "source": "cathedral/Gothic Cathedral.blend",
+      "source_sha256": "28c49e2fad69adffe9ac9ea0969dabcc3b16fe950cf5e0f5586f4a11da25c80d",
+      "atlas_size_px": [
+        3786,
+        1982
+      ],
+      "frames": 8,
+      "opaque_pixels": 4305888,
+      "material_classes": 5,
+      "isolated_1_2px_components": 0
+    },
+    {
       "collection": "Civic_Almshouse_and_Infirmary",
       "source": "civic/Civic Buildings.blend",
       "source_sha256": "915ce547f6c535140a8826077f66727e72b63682308b994d5acbfc61c6dc900e",
@@ -165,7 +187,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 296827,
-      "material_classes": 5
+      "material_classes": 5,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Civic_Guild_Market_Hall",
@@ -177,7 +200,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 356386,
-      "material_classes": 5
+      "material_classes": 5,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Civic_Open_Front_Smithy",
@@ -189,7 +213,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 156312,
-      "material_classes": 6
+      "material_classes": 6,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Civic_Parish_Church",
@@ -201,7 +226,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 387481,
-      "material_classes": 5
+      "material_classes": 5,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Civic_Town_Gatehouse",
@@ -213,7 +239,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 340044,
-      "material_classes": 5
+      "material_classes": 5,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Civic_Wayside_Chapel",
@@ -225,7 +252,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 118116,
-      "material_classes": 5
+      "material_classes": 5,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Garden_Apple_Orchard_Tree",
@@ -237,7 +265,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 14805,
-      "material_classes": 2
+      "material_classes": 2,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Garden_Fallow_Furrows",
@@ -249,7 +278,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 39389,
-      "material_classes": 1
+      "material_classes": 1,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Garden_Grain_Strip",
@@ -261,7 +291,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 46318,
-      "material_classes": 2
+      "material_classes": 2,
+      "isolated_1_2px_components": 32
     },
     {
       "collection": "Garden_Kitchen_Croft",
@@ -273,7 +304,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 39847,
-      "material_classes": 4
+      "material_classes": 4,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Garden_Wicker_Skep_Apiary",
@@ -285,7 +317,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 18691,
-      "material_classes": 1
+      "material_classes": 1,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Prop_01_MasonryWell_Open",
@@ -297,7 +330,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 7670,
-      "material_classes": 1
+      "material_classes": 1,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Prop_02_MasonryWell_Windlass",
@@ -309,7 +343,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 20839,
-      "material_classes": 4
+      "material_classes": 4,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Prop_03_DrawWell_Sweep",
@@ -321,7 +356,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 10182,
-      "material_classes": 4
+      "material_classes": 4,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Prop_04_HewnStone_Trough",
@@ -333,7 +369,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 5706,
-      "material_classes": 2
+      "material_classes": 2,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Prop_05_OakBucket",
@@ -345,7 +382,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 559,
-      "material_classes": 2
+      "material_classes": 2,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Prop_06_WaterBarrel",
@@ -357,7 +395,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 2988,
-      "material_classes": 2
+      "material_classes": 2,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Prop_07_ClosedBarrel",
@@ -369,7 +408,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 2705,
-      "material_classes": 2
+      "material_classes": 2,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Prop_08_MarketAwning",
@@ -381,7 +421,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 20594,
-      "material_classes": 3
+      "material_classes": 3,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Prop_09_MarketProduceTable",
@@ -393,7 +434,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 4669,
-      "material_classes": 2
+      "material_classes": 2,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Prop_10_CrossroadsSign",
@@ -405,7 +447,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 3094,
-      "material_classes": 2
+      "material_classes": 2,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Prop_11_WattleFence_2m",
@@ -417,7 +460,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 4612,
-      "material_classes": 1
+      "material_classes": 1,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Prop_12_WattleGate",
@@ -429,7 +473,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 4923,
-      "material_classes": 4
+      "material_classes": 4,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Prop_13_StoneBoundary_2m",
@@ -441,7 +486,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 6871,
-      "material_classes": 1
+      "material_classes": 1,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Prop_14_StoneBoundary_Corner",
@@ -453,7 +499,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 9616,
-      "material_classes": 1
+      "material_classes": 1,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Prop_15_StackedFirewood",
@@ -465,7 +512,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 5127,
-      "material_classes": 1
+      "material_classes": 1,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Prop_16_HorseHitchRail",
@@ -477,7 +525,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 3738,
-      "material_classes": 3
+      "material_classes": 3,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Prop_17_WaysideStoneCross",
@@ -489,7 +538,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 4686,
-      "material_classes": 1
+      "material_classes": 1,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Prop_18_PlainOakBench",
@@ -501,7 +551,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 2316,
-      "material_classes": 1
+      "material_classes": 1,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Stone_Bell_Tower",
@@ -513,7 +564,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 226322,
-      "material_classes": 3
+      "material_classes": 3,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Stone_Curtain_Corner",
@@ -525,7 +577,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 128577,
-      "material_classes": 1
+      "material_classes": 1,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Stone_Curtain_Short",
@@ -537,7 +590,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 74043,
-      "material_classes": 1
+      "material_classes": 1,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Stone_Curtain_Straight",
@@ -549,7 +603,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 133687,
-      "material_classes": 1
+      "material_classes": 1,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Stone_Granary_Storehouse",
@@ -561,7 +616,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 336247,
-      "material_classes": 3
+      "material_classes": 3,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Stone_Merchant_House",
@@ -573,7 +629,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 357758,
-      "material_classes": 3
+      "material_classes": 3,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Stone_Postern_Gate",
@@ -585,7 +642,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 187529,
-      "material_classes": 3
+      "material_classes": 3,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Stone_Romanesque_Church",
@@ -597,7 +655,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 495594,
-      "material_classes": 3
+      "material_classes": 3,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Stone_Round_Wall_Tower",
@@ -609,7 +668,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 236956,
-      "material_classes": 3
+      "material_classes": 3,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Stone_Square_Watch_Tower",
@@ -621,7 +681,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 320396,
-      "material_classes": 3
+      "material_classes": 3,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Surface_AshlarWall",
@@ -633,7 +694,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 22763,
-      "material_classes": 1
+      "material_classes": 1,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Surface_CartRuts",
@@ -645,7 +707,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 39430,
-      "material_classes": 4
+      "material_classes": 4,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Surface_CobbledStreet",
@@ -657,7 +720,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 39818,
-      "material_classes": 2
+      "material_classes": 2,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Surface_Corner90",
@@ -669,7 +733,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 39634,
-      "material_classes": 3
+      "material_classes": 3,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Surface_CurbAndVerge",
@@ -681,7 +746,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 39650,
-      "material_classes": 3
+      "material_classes": 3,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Surface_EarthLane",
@@ -693,7 +759,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 40078,
-      "material_classes": 3
+      "material_classes": 3,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Surface_FiredBrickWall",
@@ -705,7 +772,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 21825,
-      "material_classes": 1
+      "material_classes": 1,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Surface_LimePlasterWall",
@@ -717,7 +785,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 19399,
-      "material_classes": 3
+      "material_classes": 3,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Surface_OakBoardWall",
@@ -729,7 +798,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 18694,
-      "material_classes": 1
+      "material_classes": 1,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Surface_RubbleWall",
@@ -741,7 +811,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 22769,
-      "material_classes": 1
+      "material_classes": 1,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Surface_StoneSettsDrain",
@@ -753,7 +824,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 39940,
-      "material_classes": 2
+      "material_classes": 2,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Surface_ThatchRoofPanel",
@@ -765,7 +837,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 16315,
-      "material_classes": 1
+      "material_classes": 1,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Surface_VillageGreen",
@@ -777,7 +850,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 40079,
-      "material_classes": 3
+      "material_classes": 3,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Surface_WornMarketPaving",
@@ -789,7 +863,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 39888,
-      "material_classes": 2
+      "material_classes": 2,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Town_Artisan_Workshop",
@@ -801,7 +876,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 161519,
-      "material_classes": 5
+      "material_classes": 5,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Town_Brick_Merchant",
@@ -813,7 +889,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 393185,
-      "material_classes": 5
+      "material_classes": 5,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Town_Hall_House",
@@ -825,7 +902,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 301693,
-      "material_classes": 6
+      "material_classes": 6,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Town_Jettied_Burgage",
@@ -837,7 +915,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 314510,
-      "material_classes": 6
+      "material_classes": 6,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Town_Stone_Storehouse",
@@ -849,7 +928,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 289159,
-      "material_classes": 5
+      "material_classes": 5,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Town_Tavern",
@@ -861,7 +941,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 307178,
-      "material_classes": 6
+      "material_classes": 6,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Town_Weaver_Shop",
@@ -873,7 +954,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 229994,
-      "material_classes": 6
+      "material_classes": 6,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Urban_Drapers_Arcade",
@@ -885,7 +967,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 342692,
-      "material_classes": 6
+      "material_classes": 6,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Urban_Flint_Rubble_House",
@@ -897,7 +980,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 262464,
-      "material_classes": 6
+      "material_classes": 6,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Urban_Galleried_Inn",
@@ -909,7 +993,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 412060,
-      "material_classes": 6
+      "material_classes": 6,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Urban_London_Close_Studded",
@@ -921,7 +1006,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 307529,
-      "material_classes": 6
+      "material_classes": 6,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Urban_London_Corner_Jetty",
@@ -933,7 +1019,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 371789,
-      "material_classes": 6
+      "material_classes": 6,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Urban_Paris_Narrow_Shop",
@@ -945,7 +1032,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 357543,
-      "material_classes": 6
+      "material_classes": 6,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Urban_Paris_Twin_Gables",
@@ -957,7 +1045,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 415044,
-      "material_classes": 6
+      "material_classes": 6,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Urban_Row_Annex",
@@ -969,7 +1058,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 170165,
-      "material_classes": 5
+      "material_classes": 5,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Urban_Stone_Underframe",
@@ -981,7 +1071,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 301951,
-      "material_classes": 6
+      "material_classes": 6,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Village_Cot_Daub",
@@ -993,7 +1084,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 139099,
-      "material_classes": 6
+      "material_classes": 6,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Village_Hall_Farmhouse",
@@ -1005,7 +1097,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 324750,
-      "material_classes": 5
+      "material_classes": 5,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Village_Log_Cottage",
@@ -1017,7 +1110,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 168294,
-      "material_classes": 4
+      "material_classes": 4,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Village_Raised_Granary",
@@ -1029,7 +1123,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 89484,
-      "material_classes": 4
+      "material_classes": 4,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Village_Sheepcote",
@@ -1041,7 +1136,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 155854,
-      "material_classes": 5
+      "material_classes": 5,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Village_Stone_Longhouse",
@@ -1053,7 +1149,8 @@
       ],
       "frames": 8,
       "opaque_pixels": 262222,
-      "material_classes": 5
+      "material_classes": 5,
+      "isolated_1_2px_components": 0
     },
     {
       "collection": "Village_Threshing_Barn",
@@ -1065,12 +1162,13 @@
       ],
       "frames": 8,
       "opaque_pixels": 359050,
-      "material_classes": 4
+      "material_classes": 4,
+      "isolated_1_2px_components": 0
     }
   ],
   "counts": {
-    "collections": 76,
-    "frames": 608,
-    "opaque_pixels": 11309730
+    "collections": 77,
+    "frames": 616,
+    "opaque_pixels": 15615618
   }
 }

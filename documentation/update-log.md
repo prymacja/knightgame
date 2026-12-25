@@ -2631,3 +2631,5 @@ Affected paths: README.md, documentation/, insp/game-references/, insp/planning-
 - 2026-12-25 23:18:05 +0100 — Assembled a realistic linked metric medieval town with market square, gated stone wall, trade lanes, church close, 47 building instances, 79 props, fortifications and burgage yards. Validated 21,025 plan and 1,837 mesh/reopened scene assertions, including every gate traversal and shop approach. Affected: `asset_sources/settlements/town_layout/`.
 
 - 2026-12-25 23:19:37 +0100 — Corrected cathedral precinct and burgage low-boundary placement to continuous physically joined fence/stone runs while retaining deliberate passage openings. Final layout 234 instances; 24,373 plan and 2,029 Blender checks pass. Affected: `asset_sources/settlements/town_layout/`.
+
+- 2026-12-25 23:19:38 +0100 — Completed cathedral native eight-heading sprite atlas and all-source audit; 77 asset collections and 616 native poses with registered pigment/material coverage. Affected: `asset_sources/settlements/bake/`.

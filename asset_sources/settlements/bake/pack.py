@@ -57,6 +57,7 @@ def verify(meta,read):
     lo,hi=np.asarray(meta['metric_bounds'])
     assert np.all(hi>lo) and np.isfinite(lo).all() and np.isfinite(hi).all(),n
     points=list(itertools.product(*zip(lo,hi)))
+    tiny_components=0
     for f in frames:
         x,y,w,h=f['rect'];ax,ay=f['anchor']
         assert all(isinstance(v,int) for v in (x,y,w,h,ax,ay)),n
@@ -65,6 +66,17 @@ def verify(meta,read):
         union[y:y+h,x:x+w]=1
         alpha=p[y:y+h,x:x+w,3]
         assert int(np.count_nonzero(alpha))==f['opaque_pixels']>0,n
+        # Audit disconnected one- and two-texel islands without a SciPy
+        # dependency; some foliage has intentional separate seed heads.
+        mask=alpha!=0; pad=np.pad(mask,1);degree=np.zeros(mask.shape,dtype=np.uint8)
+        for dy,dx in itertools.product(range(3),repeat=2):
+            if (dy,dx)!=(1,1):degree+=pad[dy:dy+h,dx:dx+w]
+        single=np.count_nonzero(mask&(degree==0))
+        pairmask=mask&(degree==1);pp=np.pad(pairmask,1);neighbor=np.zeros(mask.shape,dtype=np.uint8)
+        for dy,dx in itertools.product(range(3),repeat=2):
+            if (dy,dx)!=(1,1):neighbor+=pp[dy:dy+h,dx:dx+w]
+        pair=np.count_nonzero(pairmask&(neighbor==1))//2
+        tiny_components+=int(single+pair)
         # The independent transparent pixel gutters make imported filtering
         # safe and also prove the projected native asset never hit its crop.
         assert not (alpha[0].any() or alpha[-1].any() or alpha[:,0].any() or alpha[:,-1].any()),(n,f['heading'],'silhouette touches rect border')
@@ -76,7 +88,7 @@ def verify(meta,read):
         assert xs.min()-ax>=math.floor(min(a))-1 and xs.max()-ax<=math.ceil(max(a))+1,(n,f['heading'],'horizontal origin scale')
         assert ys.min()-ay>=math.floor(min(b))-1 and ys.max()-ay<=math.ceil(max(b))+1,(n,f['heading'],'vertical origin scale')
     assert np.all(p[union==0]==0),n
-    return {'collection':n,'source':meta['source'],'source_sha256':meta['source_sha256'],'atlas_size_px':meta['atlas_size_px'],'frames':len(frames),'opaque_pixels':sum(f['opaque_pixels'] for f in frames),'material_classes':len(responses)}
+    return {'collection':n,'source':meta['source'],'source_sha256':meta['source_sha256'],'atlas_size_px':meta['atlas_size_px'],'frames':len(frames),'opaque_pixels':sum(f['opaque_pixels'] for f in frames),'material_classes':len(responses),'isolated_1_2px_components':tiny_components}
 
 def verify_folder(src, optimize=False, kits=None):
     results=[]
@@ -157,7 +169,17 @@ def verify_archives(archives,out,source_root=None):
         for key,digest in expected.items():
             src=source_root/key
             assert src.is_file() and hashlib.sha256(src.read_bytes()).hexdigest()==digest,('source hash mismatch',key)
-        print('Exact Blender source SHA-256 verified for',len(expected),'libraries.')
+            mf=json.loads((src.parent/'manifest.json').read_text())
+            rec=mf.get('models',mf.get('assets',[]))
+            if isinstance(rec,dict):rec=list(rec.values())
+            collections=set()
+            for item in rec:
+                name=item.get('collection',item.get('asset_collection',item.get('collection_name')))
+                if not name or 'swatch' in name.lower() or 'reference_' in name.lower() or item.get('scale_reference_only'):continue
+                collections.add(name)
+            actual={row['collection'] for row in rows if row['source']==key}
+            assert collections==actual,(key,'source inventory mismatch',sorted(collections-actual),sorted(actual-collections))
+        print('Exact Blender source SHA-256 and manifest inventory verified for',len(expected),'libraries.')
     print('Verified',len(rows),'collections /',len(rows)*8,'native frames, registered pigment+material alpha, bounds and anchors.')
 
 def main():
