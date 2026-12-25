@@ -49,3 +49,7 @@ godot --headless --path abbey4 --script res://tools/append_bestiary_shadows.gd -
 ```
 
 The revised hare replaces its 18 canonical tiles in place; the existing doe and stag frames are unchanged. The separate `*_idle` model banks add 132 frames at the tail of the shared atlas, yielding 1,234 canonical tiles with all earlier model IDs retained. `AmbientIdle.SHADOW_START` maps each native clip's atlas offset to its new local voxel bank, prior to the original wolf/dog extension mapping. The real runtime test `ambient_idle_test.gd` verifies every supported coat's actual rendered clip, eight headings and exact caster ID.
+
+## Basilisk
+
+The approved source supplies 50 canonical tiles in `asset_sources/basilisk/basilisk_tiles.bin`, with matching physical bounds. Pack using `godot --headless --path abbey4 --script res://tools/append_bestiary_shadows.gd -- "$PWD/asset_sources/basilisk/shadow-manifest.json"`. This appends 50 tiles at 1,234–1,283 and preserves all 1,234 earlier canonical tiles byte-for-byte. The existing eight-heading rendering binds the exact native pose.

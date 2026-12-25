@@ -1136,6 +1136,28 @@ static func _seats_overlap(a:Dictionary,b:Dictionary)->bool:
 func _seat_record(feet:Vector2i,art:Dictionary)->Dictionary:
 	return {"image":art.crop,"feet":feet,"at":(feet-Vector2i(art.anchor))*2+Vector2i(art.used.position)}
 
+# For the animated bard, seat placement uses the union of every
+# native silhouette. This prevents a moving lute/elbow from clipping
+# adjacent seated people or the cauldron; lighting is baked per frame.
+func _seat_art(painter:SurfaceParty,record:Dictionary,heading:int)->Dictionary:
+	var bard:bool=record.get("role","")=="bard"
+	var art:=painter.pixels_for(record,"SitLute" if bard else "Sit",0,heading,true)
+	if art.is_empty():return {}
+	art.relief=art.relief.duplicate()
+	art.crop=art.image.get_region(art.used)
+	if not bard:return art
+	var union:Image=art.image.duplicate()
+	var frames:Array=[{"image":art.image,"relief":art.relief,"used":art.used}]
+	for frame in range(1,8):
+		var next:=painter.pixels_for(record,"SitLute",frame,heading,true)
+		if next.is_empty():return {}
+		frames.append({"image":next.image,"relief":next.relief.duplicate(),"used":next.used})
+		union.blend_rect(next.image,next.used,next.used.position)
+	art.used=union.get_used_rect()
+	art.crop=union.get_region(art.used)
+	art.frames=frames
+	return art
+
 func _prepare_party_layers()->void:
 	party_layers.clear()
 	var painter:=SurfaceParty.new()
@@ -1170,10 +1192,8 @@ func _prepare_party_layers()->void:
 			if Vector2(feet-FIRE_AT).length()<minf(20.,Vector2(target-FIRE_AT).length()):continue
 			var heading:=SurfaceParty.heading(Vector2(FIRE_AT-feet))
 			if not poses.has(heading):
-				var art:=painter.pixels_for(living[i],"Sit",0,heading,true)
+				var art:=_seat_art(painter,living[i],heading)
 				if art.is_empty():continue
-				art.relief=art.relief.duplicate()
-				art.crop=art.image.get_region(art.used)
 				poses[heading]=art
 			var test:=_seat_record(feet,poses[heading])
 			if not SEAT_BOUNDS.encloses(Rect2i(test.at,test.image.get_size())):continue
@@ -1184,15 +1204,25 @@ func _prepare_party_layers()->void:
 		if chosen.is_empty():
 			# Retain a visible seated actor even if modded, extremely wide
 			# art cannot fit any tested anchor. Ordinary party art always fits.
-			selected=painter.pixels_for(living[i],"Sit",0,SurfaceParty.heading(Vector2(FIRE_AT-target)),true)
+			selected=_seat_art(painter,living[i],SurfaceParty.heading(Vector2(FIRE_AT-target)))
 			if selected.is_empty():continue
-			selected.crop=selected.image.get_region(selected.used)
 			chosen=_seat_record(target,selected)
-		var image:Image=selected.image
-		_light_actor(image,selected.relief,chosen.feet,selected.anchor)
-		chosen.image=image.get_region(selected.used)
+		# Preserve the full union for later seats; only render actual
+		# current-frame ink, never the union itself.
+		blocked.append(chosen.duplicate())
+		if selected.has("frames"):
+			var lit_frames:Array[Image]=[]
+			for animation:Dictionary in selected.frames:
+				_light_actor(animation.image,animation.relief,chosen.feet,selected.anchor)
+				lit_frames.append(animation.image.get_region(selected.used))
+			chosen.frames=lit_frames
+			chosen.frame=0
+			chosen.image=lit_frames[0]
+		else:
+			var image:Image=selected.image
+			_light_actor(image,selected.relief,chosen.feet,selected.anchor)
+			chosen.image=image.get_region(selected.used)
 		party_layers.append(chosen)
-		blocked.append(chosen)
 	party_layers.sort_custom(func(a,b):return int(a.feet.y)<int(b.feet.y))
 	party_cache_ready=true
 
@@ -1212,6 +1242,15 @@ func _composite_cauldron(target:Image,piece:Dictionary,flame:=false)->void:
 
 func render_native_frame(clock:float)->Image:
 	if not party_cache_ready: _prepare_party_layers()
+	for layer:Dictionary in party_layers:
+		if not layer.has("frames"):continue
+		var frame:=posmod(floori(clock*6.),layer.frames.size())
+		if layer.frame==frame:continue
+		layer.frame=frame
+		layer.image=layer.frames[frame]
+		# The rear party is in the static base; front layers are composed
+		# dynamically. Only rear bard frames invalidate the base.
+		if layer.feet.y<FIRE_AT.y:cached_base_scene=null
 	if ground==null: ground=make_ground(seed_value,minutes)
 	if cached_ground_source!=ground:
 		cached_ground_source=ground

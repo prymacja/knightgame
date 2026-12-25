@@ -201,7 +201,15 @@ func run()->void:
 			var rim:Vector2=clear_place(shield_distance-1.,d.radius)
 			if rim.is_finite():d.pos=rim;game.direction=game.player.direction_to(d.pos)
 			d.mode="walk";d.cooldown=0.;d.timer=0.
-		else:d.mode="wind";d.timer=.001
+		else:
+			# An instantaneous contact fixture must be within authored strike
+			# reach; a long telegraph (Basilisk) begins appreciably farther away.
+			if d.pos.distance_to(game.player)>maxf(float(profile.contact),shield_distance+5.):
+				var rim:Vector2=clear_place(maxf(d.radius+12.,float(profile.contact)-1.),d.radius)
+				if rim.is_finite():
+					d.pos=rim;d.strike=d.pos.direction_to(game.player);game.direction=-d.strike
+					shield_distance=game._contact_distance(game.direction,d.radius)
+			d.mode="wind";d.timer=.001
 		d.hit_stun=0.;game._devil(d,1./60.)
 		check(shield_distance>0. and game.hp==100 and game.barrier<guard_before,id+" real shield front contact, no HP loss")
 		game.guard=false

@@ -16,7 +16,9 @@ const ToadTongue=preload("res://toad_tongue.gd")
 const Bandits=preload("res://bandit_enemy.gd")
 const HabitArt=preload("res://garment_art.gd")
 const Devotion=preload("res://devotional_pose.gd")
+const LuteArt=preload("res://lute_art.gd")
 const CynIdle=preload("res://cynocephalus_art.gd")
+const AngelArt=preload("res://angel_art.gd")
 const Gear = preload("res://equipment_data.gd")
 const GOLD := Color("ceb17a")
 const COMPASS := ["East","South-east","South","South-west","West","North-west","North","North-east"]
@@ -55,6 +57,9 @@ var body_type := "male"
 var body_picker: OptionButton
 var motion_values: Array = []
 var male_figure: VBoxContainer
+var angel_hair_row:HBoxContainer
+var angel_color_row:HBoxContainer
+var angel_color_buttons:Array[Button]=[]
 var female_figure: VBoxContainer
 var male_clothes: VBoxContainer
 var female_clothes: VBoxContainer
@@ -305,14 +310,17 @@ func _female_choice(parent:Control,words:String,key:String,values:Array,names:Ar
 
 func is_enemy_sheet()->bool:return body_type in EnemyRig.ENEMIES and body_type!="skeleton"
 
-func _wardrobe_type(value:String)->bool:return value in ["male","cynocephalus","bandit","skeleton"]
+func _wardrobe_type(value:String)->bool:return value in ["male","cynocephalus","bandit","skeleton","angel"]
 
 func _refresh_motions()->void:
 	if is_enemy_sheet():motion_values=enemy_model.motions().keys()
 	elif body_type=="leper":motion_values=LeperRig.MOTIONS.keys()
 	elif body_type=="bandit":motion_values=["Idle","Walk","Guard","Across","Jab"]
 	else:motion_values=HorseRig.MOTIONS.keys() if body_type=="horse" else ElderlyRig.MOTIONS.keys() if body_type=="elderly" else FemaleRig.MOTIONS.keys() if body_type=="female" else Rig.CLIPS.keys()+Rig.REST_CLIPS.keys()+Rig.THROW_CLIPS
-	if body_type=="male":motion_values.append_array(Devotion.CLIPS.keys())
+	if body_type in ["male","angel"]:
+		motion_values.append_array(Devotion.CLIPS.keys())
+		motion_values.append_array(LuteArt.CLIPS.keys())
+	if body_type=="angel":motion_values.append_array(AngelArt.CLIPS.keys())
 	if body_type=="cynocephalus":motion_values.append_array(CynIdle.IDLE_CLIPS.keys())
 	if _wardrobe_type(body_type):
 		var ceremonial:bool=model.look.right_arm in Gear.CEREMONIAL_HANDS or model.look.left_arm in Gear.CEREMONIAL_HANDS
@@ -322,7 +330,7 @@ func _refresh_motions()->void:
 	if body_type=="skeleton":motion_values.append("Reanimate")
 	motion_picker.clear()
 	for action:String in motion_values:
-		motion_picker.add_item(CynIdle.idle_label(action) if CynIdle.IDLE_CLIPS.has(action) else Devotion.label(action) if Devotion.CLIPS.has(action) else action.replace("Jab","Stab").capitalize())
+		motion_picker.add_item(AngelArt.label(action) if AngelArt.CLIPS.has(action) else CynIdle.idle_label(action) if CynIdle.IDLE_CLIPS.has(action) else LuteArt.label(action) if LuteArt.CLIPS.has(action) else Devotion.label(action) if Devotion.CLIPS.has(action) else action.replace("Jab","Stab").capitalize())
 	if clip not in motion_values:clip="Idle"
 	motion_picker.select(motion_values.find(clip))
 
@@ -404,6 +412,23 @@ func _refresh_variants()->void:
 	variant_row.visible=variant_values.size()>1
 	if variant_row.visible:variant_picker.select(variant_values.find(body_type))
 
+func _refresh_angel_appearance()->void:
+	var angel:=body_type=="angel"
+	for key in ["hair","beard"]:
+		options[key].get_parent().visible=not angel
+	for key in ["hair_color","beard_color"]:
+		male_dye_pickers[key].get_parent().visible=not angel
+	angel_hair_row.visible=angel
+	angel_color_row.visible=angel
+	if angel:
+		model.look.hair=true
+		model.look.very_long_hair=true
+		model.look.beard=false
+		var valid:Array=AngelArt.HAIR_SWATCHES.map(func(value):return Color(value))
+		if model.look.get("hair_color") not in valid:model.look.hair_color=valid[0]
+		for i in angel_color_buttons.size():angel_color_buttons[i].set_pressed_no_signal(model.look.hair_color==valid[i])
+
+
 func _set_body_type(value:String)->void:
 	if not EnemyRig.species(value) in entity_values:value="male"
 	if _wardrobe_type(body_type):wardrobe_looks[body_type]=model.look.duplicate(true)
@@ -417,9 +442,11 @@ func _set_body_type(value:String)->void:
 	var male:=_wardrobe_type(body_type)
 	if male and wardrobe_entity!=body_type:
 		if not wardrobe_looks.has(body_type):
-			var picked:Dictionary=Rig.DEFAULT.duplicate(true) if body_type in ["cynocephalus","skeleton"] else Bandits.roll(61920,1).look.duplicate(true)
+			var picked:Dictionary=Rig.DEFAULT.duplicate(true) if body_type in ["cynocephalus","skeleton","angel"] else Bandits.roll(61920,1).look.duplicate(true)
 			if body_type=="cynocephalus":
 				picked.merge({"cynocephalus":true,"skin":2,"head":"","hood":"","coif_layer":"","tunic":true,"chest":"","right_arm":"sword","left_arm":"shield"},true)
+			if body_type=="angel":
+				picked.merge({"angel":true,"skin":0,"hair":true,"very_long_hair":true,"hair_color":Color(AngelArt.HAIR_SWATCHES[0]),"beard":false,"head":"","hood":"","coif_layer":"","tunic":true,"cloth":Color("d4c8ae"),"chest":"","right_arm":"","left_arm":"","wing_open":false},true)
 			if body_type=="skeleton":
 				picked.merge({"skeleton":true,"hair":false,"beard":false,"head":"","hood":"","coif_layer":"","tunic":false,"chest":"","right_arm":"","left_arm":""},true)
 			wardrobe_looks[body_type]=picked
@@ -429,6 +456,9 @@ func _set_body_type(value:String)->void:
 		model.look.get_or_add("decorative_hat_color",Gear.DEFAULT_DECORATIVE_HAT_COLOR)
 		model.look.cynocephalus=body_type=="cynocephalus"
 		model.look.skeleton=body_type=="skeleton"
+		model.look.angel=body_type=="angel"
+		model.look.wing_open=false
+		_refresh_angel_appearance()
 		_refresh_wardrobe_controls()
 	var species:=EnemyRig.species(body_type)
 	body_picker.select(entity_values.find(species))
@@ -454,6 +484,10 @@ func _set_body_type(value:String)->void:
 		if enemy_model.look.entity!=body_type or enemy_model.look.palette.is_empty():enemy_model.select_entity(body_type)
 		if enemy_looks.has(body_type):enemy_model.look=enemy_looks[body_type].duplicate(true)
 		_build_enemy_palette()
+	if preview_stage!=null:
+		var stage_bounds:=enemy_model.extent if is_enemy_sheet() else Rect2i()
+		if body_type=="giant_toad":stage_bounds=stage_bounds.merge(ToadTongue.preview_ribbon_bounds())
+		preview_stage.custom_minimum_size=Vector2(440,maxf(442.,stage_bounds.size.y*4.+16.))
 	clip="Walk"
 	clock=0.
 	_refresh_motions()
@@ -548,8 +582,8 @@ func _ready() -> void:
 	var body_row:=row(left,"Entity")
 	body_picker=OptionButton.new()
 	body_picker.custom_minimum_size.x=170
-	entity_values=["male","female","elderly","horse","cynocephalus","bandit","skeleton","leper"]+EnemyRig.species_ids().filter(func(id):return id!="skeleton")
-	for name in ["Male","Female","Elderly","Horse","Cynocephalus","Bandit","Skeleton","Leper"]:body_picker.add_item(name)
+	entity_values=["male","female","elderly","horse","cynocephalus","angel","bandit","skeleton","leper"]+EnemyRig.species_ids().filter(func(id):return id!="skeleton")
+	for name in ["Male","Female","Elderly","Horse","Cynocephalus","Angel","Bandit","Skeleton","Leper"]:body_picker.add_item(name)
 	for id in EnemyRig.species_ids():
 		if id!="skeleton":body_picker.add_item(EnemyRig.species_label(id))
 	# Long roster labels belong to the popup, not the fixed-width Studio.
@@ -604,6 +638,27 @@ func _ready() -> void:
 	color_row(male_figure,"Hair color","hair_color",Rig.BASIC_SWATCHES.hair_color)
 	choice(male_figure,"Beard","beard",[false,true],["Shaved","Full"])
 	color_row(male_figure,"Beard color","beard_color",Rig.BASIC_SWATCHES.beard_color)
+	angel_hair_row=row(male_figure,"Hair")
+	var fixed_hair:=label(angel_hair_row,"Very long")
+	fixed_hair.custom_minimum_size.x=206
+	angel_color_row=row(male_figure,"Hair color")
+	var angel_group:=ButtonGroup.new()
+	for i in AngelArt.HAIR_SWATCHES.size():
+		var ink:=Color(AngelArt.HAIR_SWATCHES[i])
+		var b:=button(angel_color_row,"",func():
+			if body_type=="angel":model.look.hair_color=ink)
+		b.toggle_mode=true
+		b.button_group=angel_group
+		b.tooltip_text=AngelArt.HAIR_NAMES[i]
+		b.custom_minimum_size=Vector2(34,30)
+		b.size_flags_horizontal=Control.SIZE_SHRINK_CENTER
+		for state:String in ["normal","hover","pressed","hover_pressed","focus"]:
+			var skin:=MenuTheme.pointed_compact(ink,ink.darkened(.25) if state=="normal" else MenuTheme.GOLD)
+			skin.set_content_margin_all(0.)
+			b.add_theme_stylebox_override(state,skin)
+		angel_color_buttons.append(b)
+	angel_hair_row.hide()
+	angel_color_row.hide()
 	female_figure=VBoxContainer.new()
 	female_figure.add_theme_constant_override("separation",9)
 	left.add_child(female_figure)
@@ -822,12 +877,15 @@ var censer_preview:=preload("res://censer_smoke.gd").new()
 
 func _process(dt: float) -> void:
 	if playing: flame_clock+=dt
-	var count: int=CynIdle.IDLE_CLIPS[clip] if body_type=="cynocephalus" and CynIdle.IDLE_CLIPS.has(clip) else Devotion.CLIPS[clip] if Devotion.CLIPS.has(clip) else 14 if body_type=="skeleton" and clip=="Reanimate" else enemy_model.motions()[clip] if is_enemy_sheet() else HorseRig.MOTIONS[clip] if body_type=="horse" else LeperRig.MOTIONS[clip] if body_type=="leper" else ElderlyRig.MOTIONS[clip] if body_type=="elderly" else FemaleRig.MOTIONS[clip] if body_type=="female" else (8 if clip in Rig.THROW_CLIPS else Rig.REST_CLIPS[clip] if clip in Rig.REST_CLIPS else Rig.CLIPS[clip])
+	var count: int=AngelArt.CLIPS[clip] if body_type=="angel" and AngelArt.CLIPS.has(clip) else CynIdle.IDLE_CLIPS[clip] if body_type=="cynocephalus" and CynIdle.IDLE_CLIPS.has(clip) else LuteArt.CLIPS[clip] if LuteArt.CLIPS.has(clip) else Devotion.CLIPS[clip] if Devotion.CLIPS.has(clip) else 14 if body_type=="skeleton" and clip=="Reanimate" else enemy_model.motions()[clip] if is_enemy_sheet() else HorseRig.MOTIONS[clip] if body_type=="horse" else LeperRig.MOTIONS[clip] if body_type=="leper" else ElderlyRig.MOTIONS[clip] if body_type=="elderly" else FemaleRig.MOTIONS[clip] if body_type=="female" else (8 if clip in Rig.THROW_CLIPS else Rig.REST_CLIPS[clip] if clip in Rig.REST_CLIPS else Rig.CLIPS[clip])
 	if body_type=="skeleton" and clip=="Reanimate" and playing:clock=fposmod(clock+dt*10.,count)
 	elif is_enemy_sheet() and playing:clock=fposmod(clock+dt*enemy_model.fps(clip),count)
 	elif body_type=="horse" and playing:clock=fposmod(clock+dt*(float(HorseRig.Art.ACTION_FPS[clip]) if HorseRig.Art.ACTION_FPS.has(clip) else 2. if clip=="Idle" else 2.4 if clip=="Graze" else 6. if clip=="Walk" else 12.),count)
 	elif body_type=="leper" and playing:clock=fposmod(clock+dt*(1.7 if clip=="Idle" else (6. if int(leper_look.variant) in [3,4,5] else 4.5)),count)
+	elif playing and body_type=="angel" and AngelArt.CLIPS.has(clip):
+		clock=fposmod(clock+dt*AngelArt.fps(clip),count) if clip=="WingFlap" else minf(clock+dt*AngelArt.fps(clip),count-1.)
 	elif playing and body_type=="cynocephalus" and CynIdle.IDLE_CLIPS.has(clip):clock=fposmod(clock+dt*CynIdle.idle_fps(clip),count)
+	elif playing and LuteArt.CLIPS.has(clip):clock=fposmod(clock+dt*LuteArt.FPS,count)
 	elif playing and Devotion.CLIPS.has(clip):clock=fposmod(clock+dt*Devotion.FPS,count)
 	elif playing: clock=minf(clock+dt*10.,count-1.) if clip in Rig.REST_CLIPS else fposmod(clock+dt*(8. if body_type=="elderly" and clip=="Walk" else 3. if body_type=="elderly" or body_type=="female" and clip=="Idle" else 10. if count<12 else 18.),count)
 	if turning and not mouse_aim_active:
@@ -842,6 +900,7 @@ func _process(dt: float) -> void:
 	# polearm must never rescale the figure or clip its tip in the preview.
 	var zoom := 4
 	if not is_enemy_sheet():
+		preview_stage.custom_minimum_size=Vector2(440,442)
 		image.scale=Vector2.ONE*zoom*.5
 		image.position=Vector2(220,221+zoom*15)-Vector2(Rig.ANCHOR)*zoom
 	scrub.max_value=count-1
@@ -851,6 +910,9 @@ func _process(dt: float) -> void:
 		image.scale=Vector2.ONE*zoom
 		var bounds:Rect2i=enemy_model.extent
 		if body_type=="giant_toad":bounds=bounds.merge(ToadTongue.preview_ribbon_bounds())
+		# Oversized native creatures (e.g. Basilisk) need more stage, never
+		# smaller texels. Preserve the same pitch and fixed foot over all poses.
+		preview_stage.custom_minimum_size=Vector2(440,maxf(442.,bounds.size.y*zoom+16.))
 		var min_foot:=float(-bounds.position.y*zoom+8)
 		var max_foot:=float(preview_stage.size.y-bounds.end.y*zoom-8)
 		var safe_foot:=clampf(281.,minf(min_foot,max_foot),maxf(min_foot,max_foot))
@@ -889,7 +951,7 @@ func _process(dt: float) -> void:
 	else:
 		var changed:bool=model.render(clip,frame,heading,flame_clock)
 		if not changed and model.censer_cores.is_empty() and not censer_preview.has_live():
-			frame_label.text="%s     /     %s     /     %02d of %02d" % [COMPASS[heading],clip,frame+1,count]
+			frame_label.text="%s     /     %s     /     %02d of %02d" % [COMPASS[heading],AngelArt.label(clip) if body_type=="angel" and AngelArt.CLIPS.has(clip) else clip,frame+1,count]
 			return
 		var actor:=model.fine_pixels()
 		if model.j.cut and model.primary in Rig.WEAPONS:
@@ -908,7 +970,7 @@ func _process(dt: float) -> void:
 		else:
 			censer_preview.composite_preview(actor,flame_clock,model)
 			_update_preview_image(actor)
-	frame_label.text="%s     /     %s     /     %02d of %02d" % [COMPASS[heading],CynIdle.idle_label(clip) if body_type=="cynocephalus" and CynIdle.IDLE_CLIPS.has(clip) else clip,frame+1,count]
+	frame_label.text="%s     /     %s     /     %02d of %02d" % [COMPASS[heading],AngelArt.label(clip) if body_type=="angel" and AngelArt.CLIPS.has(clip) else CynIdle.idle_label(clip) if body_type=="cynocephalus" and CynIdle.IDLE_CLIPS.has(clip) else clip,frame+1,count]
 
 func _update_preview_image(pixels:Image)->void:
 	if not image.texture is ImageTexture or image.texture.get_size()!=Vector2(pixels.get_size()):image.texture=ImageTexture.create_from_image(pixels)

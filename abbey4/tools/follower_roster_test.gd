@@ -51,6 +51,8 @@ func run()->void:
 	var samples:=true
 	var colors:Dictionary={}
 	var title_samples:Dictionary={}
+	var bard_titles:Dictionary={}
+	var bard_dyes:Dictionary={}
 	var names_ok:=true
 	var sampled_male:Dictionary={}
 	var sampled_female:Dictionary={}
@@ -100,15 +102,21 @@ func run()->void:
 				samples=samples and offer.look.apron and offer.look.veil and (offer.look.hood=="" if offer.look.cape=="cloak_down" else offer.look.hood=="hood_up")
 			elif offer.role=="monk":names_ok=names_ok and shown=="Brother "+offer.name
 			elif offer.role=="priest":names_ok=names_ok and shown=="Father "+offer.name
+			elif offer.role=="bard":
+				bard_titles[offer.cognomen]=true
+				bard_dyes[offer.look.cloth]=true
+				names_ok=names_ok and shown=="%s %s"%[offer.name,offer.cognomen] and offer.cognomen in Roster.BARD_TITLES
+				samples=samples and offer.body=="male" and not offer.combat and offer.skills==["Music"] and offer.look.head=="bycocket" and offer.look.garment=="fine_tunic" and offer.look.hood==""
 		names_ok=names_ok and session_titles.size()==1
-		samples=samples and offers.size()==6 and unique.size()==6 and roles.size()==6 and roles.knight==1 and fees.size()==1 and fees[0]>=12 and fees[0]<=26
+		samples=samples and offers.size()==7 and unique.size()==7 and roles.size()==7 and roles.bard==1 and roles.knight==1 and fees.size()==1 and fees[0]>=12 and fees[0]<=26
 		for offer:Dictionary in Roster.make_offers(seed_value,false):
-			village_looks_ok=village_looks_ok and offer.role not in ["knight","bishop"] and (offer.role!="woman" or offer.look.wardrobe_set=="peasant_woman")
+			village_looks_ok=village_looks_ok and offer.role not in ["knight","bishop","bard"] and (offer.role!="woman" or offer.look.wardrobe_set=="peasant_woman")
 	check(town_burghers>=70 and town_burghers<=95 and village_looks_ok,"Hiring uses the same weighted urban/village wardrobes without offering resident bishops or visitor knights")
 	var prior_offer:=Roster.make_offers(17)[0]
 	prior_offer.erase("cognomen")
 	check(Roster.validate(prior_offer) and Roster.label(prior_offer)=="Sir "+prior_offer.name,"Legacy follower without title retains valid name and prefix")
-	check(names_ok and title_samples.size()>10,"All six role labels use unique historically eligible gender-matched names, seeded knight titles and proper prefixes")
+	check(bard_titles.size()==Roster.BARD_TITLES.size() and bard_dyes.size()==4,"All six Bard titles and rich cloth dyes occur")
+	check(names_ok and title_samples.size()>10,"All seven role labels use unique historically eligible gender-matched names, seeded knight titles and proper prefixes")
 	check(sampled_male.size()>220 and sampled_female.size()>120 and elder_sexes.size()==2,"Recruitment samples both large name pools and both elderly hairstyles across 100 visit seeds")
 	check(samples and colors.size()>5,"100 offers sessions retain all role, fee and clothing constraints with varied dyes")
 	check(Roster.skills_of({"skills":["Bard"]})==["Music"],"Legacy Bard skill renders as Music")
@@ -119,6 +127,14 @@ func run()->void:
 			skill_variation[str(offer.skills)]=true
 	check(skill_variation.size()>6,"Civilian skills vary across visit seeds")
 	check(Roster.make_offers(124)==Roster.make_offers(124) and Roster.make_offers(124)!=Roster.make_offers(125),"Independent seed determinism and varied recruitment")
+	var legacy_clergy_ok:=true
+	for role:String in ["priest","monk","nun","bard","knight"]:
+		var old:Dictionary={"id":"old","role":role,"hp":42.,"skills":["Healing"],"look":{"hair":false,"beard":true,"tonsure":false,"very_long_hair":true,"head":"skullcap","cloth":Color.RED}}
+		var expected:=old.duplicate(true)
+		if role in ["priest","monk"]:expected.look.merge({"hair":true,"beard":false,"tonsure":true,"very_long_hair":false},true)
+		Roster.restore_clergy_hair(old)
+		legacy_clergy_ok=legacy_clergy_ok and old==expected
+	check(legacy_clergy_ok,"Legacy male hired clergy migration changes only prescribed hair fields")
 	var test_run=Store.new().new_run(1,42,{"name":"John","cognomen":"The Brave"})
 	check(test_run.followers.is_empty() and test_run.follower_serial==0,"New run begins with no paid followers")
 	for offer in Roster.make_offers(42)+Roster.make_offers(43).slice(0,2): Roster.recruit(test_run,offer)
@@ -145,6 +161,9 @@ func run()->void:
 		if offer.role!="knight":continue
 		var actors:Array=demo.stage.inhabitants.actors.filter(func(actor):return actor.get("offer_id","")==offer.id)
 		matches=matches and actors.size()==1 and actors[0].look==offer.look and actors[0].name==offer.name and actors[0].cognomen==offer.cognomen
+	var bard_offer:Dictionary=demo.hire_offers.filter(func(offer):return offer.role=="bard")[0]
+	var bard_actors:Array=demo.stage.inhabitants.actors.filter(func(actor):return actor.role=="bard")
+	check(bard_actors.size()==1 and bard_actors[0].offer_id==bard_offer.id and bard_actors[0].name==bard_offer.name and bard_actors[0].look==bard_offer.look,"One hireable bard matches wandering burgher exactly")
 	check(matches and demo.stage.inhabitants.actors.filter(func(actor):return actor.role=="knight").size()==5 and demo.stage.inhabitants.actors.filter(func(actor):return actor.role=="knight" and actor.has("offer_id")).size()==1,"Exactly one of five wandering knights is hireable with identical name, equipment and crest")
 	demo.resume_stage()
 	demo._show_tavern()
@@ -153,7 +172,7 @@ func run()->void:
 	check(press(demo.dialog,"Hire followers"),"Actual Tavern Hire followers button opens recruitment")
 	await frames()
 	var initial:Array=demo.hire_offers.duplicate(true)
-	check(initial.size()==6 and demo.surface_service=="hire","All six roles including one knight visible in Tavern")
+	check(initial.size()==7 and demo.surface_service=="hire","All seven roles including one knight visible in Tavern")
 	var preview=demo.dialog.find_child("HirePreview",true,false)
 	var one:Dictionary=initial[0]
 	var knight_button:=button_for(demo,one)
@@ -217,6 +236,11 @@ func run()->void:
 		root.size=previous_size
 		await frames(4)
 
+	var bard_button:=button_for(demo,bard_offer)
+	point(bard_button.get_global_rect().get_center())
+	await frames()
+	check(preview.displayed_id==bard_offer.id and preview.skills_label.text=="Skills: Music" and preview.displayed_gear.is_empty(),"Actual Bard hover shows only Music and native portrait")
+	await snap("knight-tavern-bard")
 	var before:int=demo.inventory.gold
 	click(knight_button.get_global_rect().get_center())
 	await frames()
@@ -253,9 +277,15 @@ func run()->void:
 	demo.store.directory=old_directory
 	check(demo._hire_offer(woman.id),"Recruit noncombat woman alongside knight")
 	check(demo.run.followers.size()==2 and demo.run.followers[0].combat and not demo.run.followers[1].combat,"Party persists combat and noncombat roles")
+	var before_bard_gold:int=demo.inventory.gold
+	var hire_bard_button:=button_for(demo,bard_offer)
+	click(hire_bard_button.get_global_rect().get_center())
+	await frames()
+	check(demo.run.followers.size()==3 and demo.run.followers[2].role=="bard" and demo.run.followers[2].look==bard_offer.look and demo.inventory.gold==before_bard_gold-int(bard_offer.price),"Bard real row click recruits exact appearance and one charge")
+	check(demo.stage.inhabitants.actors.filter(func(actor):return actor.role=="bard").is_empty() and not demo._hire_offer(bard_offer.id),"Bard leaves wandering population and cannot be charged twice")
 	check(demo.checkpoint(),"Checkpoint recruitments")
 	var saved:Dictionary=demo.store.load_slot(demo.run.slot)
-	check(saved.followers==demo.run.followers and saved.inventory.gold==demo.inventory.gold and saved.follower_serial==2,"Saved exact looks, roles, IDs and gold")
+	check(saved.followers==demo.run.followers and saved.inventory.gold==demo.inventory.gold and saved.follower_serial==3,"Saved exact looks, roles, IDs and gold")
 	demo._show_tavern(false)
 	check(press(demo.dialog,"Back"),"Return from Tavern resumes Town")
 	await frames()
@@ -264,6 +294,24 @@ func run()->void:
 	demo._open_surface("world")
 	await frames()
 	check(demo.run.followers==retained and demo.stage.party==retained,"World stage has exact persistent party")
+	demo._start_surface_camp()
+	await frames(60)
+	var camp=demo.surface_camp
+	check(is_instance_valid(camp),"Actual world camp opens with hired Bard")
+	if is_instance_valid(camp):
+		camp.render_native_frame(0.)
+		var bards:Array=camp.party_layers.filter(func(layer):return layer.has("frames"))
+		check(bards.size()==1 and bards[0].frames.size()==8,"Bard seated lute has eight lit cached frames")
+		if bards.size()==1:
+			var layer:Dictionary=bards[0]
+			var feet:Vector2i=layer.feet
+			var before_image:PackedByteArray=layer.image.get_data()
+			camp.render_native_frame(.55)
+			check(layer.feet==feet and layer.image.get_data()!=before_image and layer.frame==3,"Bard really animates with unchanged seat anchor")
+			check(camp.party_layers.all(func(other):return is_same(other,layer) or not camp._seats_overlap(layer,other)),"Bard playing frame avoids adjacent seated silhouettes")
+		await snap("knight-bard-field-camp")
+		demo._exit_surface_camp()
+		await frames(10)
 	demo.run.village_id="village_west"
 	demo._open_surface("village")
 	await frames()
@@ -272,7 +320,33 @@ func run()->void:
 	await frames()
 	check(demo.run.location=="village" and press(demo.dialog,"Hire followers"),"Village Tavern opens same recruitment menu in-place")
 	check(demo.run.followers==retained,"Village recruitment preserves previously hired members")
-	check(demo.hire_offers.size()==5 and demo.hire_offers.all(func(offer):return offer.role!="knight"),"Village list contains no recruitable knights")
+	check(demo.hire_offers.size()==5 and demo.hire_offers.all(func(offer):return offer.role not in ["knight","bard"]),"Village list contains no recruitable knights")
 	await snap("knight-village-tavern")
+	# Enter an actual generated expedition floor and light its real camp.
+	demo.resume_stage()
+	demo._enter_floor(0)
+	var deadline:=Time.get_ticks_msec()+30000
+	while demo.loading_floor and Time.get_ticks_msec()<deadline:await process_frame
+	check(demo._in_floor(),"Actual dungeon loaded with Bard party")
+	if demo._in_floor():
+		var g=demo.stage
+		g.enemies.clear()
+		g.player=g._fire_position()+Vector2(0,30)
+		g.light_camp()
+		demo._start_dungeon_camp()
+		await frames(60)
+		check(is_instance_valid(demo.surface_camp) and g.camp_zoom_active,"Actual dungeon camping view")
+		var party=g.follower_party
+		var bards:Array=party.render_entries().filter(func(entry):return entry.actor.record.role=="bard")
+		check(bards.size()==1 and bards[0].camp and bards[0].rig.j.clip=="SitLute","Dungeon Bard uses dedicated native seated lute pose")
+		if bards.size()==1:
+			var entry:Dictionary=bards[0]
+			var bard_rig=entry.rig
+			var pose:PackedByteArray=bard_rig.pixels.get_data()
+			var old_clock:float=g.camp_visual_clock
+			g.camp_visual_clock=old_clock+.53
+			party.render_entries()
+			check(bard_rig.pixels.get_data()!=pose and entry.actor.rig!=bard_rig and entry.actor.record.look==bard_offer.look,"Paused dungeon visual clock animates the lute without mutating persistent gear")
+		await snap("knight-bard-dungeon-camp")
 	print("Follower roster audit: ",checks," checks, failures ",failures)
 	quit(failures)

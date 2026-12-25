@@ -47,7 +47,7 @@ func new_run(slot: int, seed_value: int, profile: Dictionary) -> Dictionary:
 		"version": VERSION, "generator": Layout.VERSION, "id": Crypto.new().generate_random_bytes(16).hex_encode(),
 		"slot": slot, "seed": seed_value, "profile": profile.duplicate(true), "location": "town", "depth": 0,
 		"floors": {}, "max_depth": 0, "finished": false, "minutes": START_TIME, "last_rest": START_TIME,
-		"followers": [], "follower_serial": 0, "encounter_serial": 0, "horse_owned": false,
+		"followers": [], "morale": .5, "follower_serial": 0, "encounter_serial": 0, "horse_owned": false,
 		"last_meal": START_TIME, "cycle_seconds": Inventory.CALENDAR_DAY_SECONDS, "hp": 100, "stamina": 100.,
 		"barrier": 65., "shield_lock": 0., "repair_wait": 0.,
 		"food": 1, "fuel": 0, "potion": 0, "inventory": export_inventory(starter),

@@ -94,6 +94,7 @@ func shot(words:String,reticle_at:=Vector2(-1,-1))->void:
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(OS.get_temp_dir().path_join("gauntlet-"+words+".png"))
 func run()->void:
+	check(Rules.morale_of({})==.5 and Rules.morale_of({"morale":"bad"})==.5 and Rules.morale_of({"morale":-1.})==0. and Rules.morale_of({"morale":2.})==1. and Rules.music_morale({"morale":.97})==1.,"Legacy, malformed and saturated party morale remain bounded")
 	check(is_equal_approx(Rules.hunger({"minutes":720.,"last_meal":360.}),.25) and Rules.hunger({"minutes":360.,"last_meal":360.})==0.,"Daily hunger is a bounded time-derived stat")
 	check(Rules.sleep_plan(21.*60.,100.,100.,360.).wake==1800.,"Ordinary evening sleep wakes next morning at 6")
 	check(not Rules.sleep_plan(12.*60.,100.,100.,360.).allowed,"Healthy daytime sleep is refused")
@@ -352,14 +353,14 @@ func run()->void:
 	var wake:float=demo.camp_sleep_plan().wake
 	demo.store.directory=old_dir.path_join("run_1.cfg")
 	var before_failed:Dictionary=demo.run.duplicate(true)
-	check(press(camp,"Sleep") and await settled(camp) and is_instance_valid(camp) and demo.run.minutes==before_failed.minutes and demo.run.food==3 and demo.inventory.material_count("bandage")==1 and demo.inventory.material_count("ointment")==1 and demo.inventory.condition_of("chestplate")==.2 and demo.run.followers[0].hp==40.,"Failed overnight checkpoint restores meal, medicine, mending, followers and clock")
+	check(press(camp,"Sleep") and await settled(camp) and is_instance_valid(camp) and demo.run.minutes==before_failed.minutes and demo.run.food==3 and demo.inventory.material_count("bandage")==1 and demo.inventory.material_count("ointment")==1 and demo.inventory.condition_of("chestplate")==.2 and demo.run.followers[0].hp==40. and Rules.morale_of(demo.run)==Rules.morale_of(before_failed),"Failed overnight checkpoint restores meal, medicine, mending, followers and clock")
 	demo.store.directory=old_dir
 	check(press(camp,"Sleep") and await settled(camp),"Actual overnight sleep completes")
 	var saved:Dictionary=demo.store.load_slot(1)
 	check(saved.minutes==wake and saved.hp==100 and saved.stamina==100.,"Exact recovery wake time and restored physiology persisted")
 	check(saved.food==2 and saved.last_meal==wake and saved.last_camp_effects.meal_fraction==1./3.,"Overnight meal consumed and split fraction persisted")
 	check(demo.inventory.condition_of("chestplate")==1. and demo.inventory.condition_of(spare)==.45 and demo.inventory.material_count("bandage")==0 and demo.inventory.material_count("ointment")==0 and saved.followers[0].hp>40.,"Selected mending and healer supplies committed")
-	check(saved.last_camp_effects.sing and saved.last_camp_effects.confess and saved.followers.all(func(record):return record.affinity==.5),"Future morale/confession stubs leave saved affinity neutral without invented effect")
+	check(saved.last_camp_effects.sing and saved.last_camp_effects.confess and is_equal_approx(Rules.morale_of(saved),.6) and saved.followers.all(func(record):return record.affinity==.5),"Selected Music raises saved party morale once, with affinity unaffected")
 	var old_map:Vector2=demo.stage.player
 	demo._start_surface_camp()
 	camp=demo.surface_camp
@@ -387,7 +388,7 @@ func run()->void:
 	check(await settled(camp) and not is_instance_valid(demo.surface_camp) and demo.stage.player==old_map and not demo.suspended,"Only plain camp Escape exits to the exact previous world point")
 	# Full party retains the persistent skill list; no extra menu toggle.
 	demo.run.followers=[]
-	for offer in Roster.make_offers(203213,true).slice(0,1)+Roster.make_offers(203214,true).slice(0,1)+Roster.make_offers(203212,true):Roster.recruit(demo.run,offer)
+	for offer in Roster.make_offers(203213,true).slice(0,1)+Roster.make_offers(203214,true).slice(0,1)+Roster.make_offers(203212,true).slice(0,6):Roster.recruit(demo.run,offer)
 	demo._start_surface_camp()
 	camp=demo.surface_camp
 	check(await settled(camp) and camp.party_layers.size()==8 and is_instance_valid(camp.follower_overlay),"Full eight-person following enters with the default skills sidebar")

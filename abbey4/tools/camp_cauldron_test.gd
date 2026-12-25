@@ -200,7 +200,7 @@ func _test()->void:
 	await _capture("cauldron-field-day.png")
 	# Real full-size hire roster: verify every production actor alpha mask
 	# against every projected tripod rod and actual ground contact.
-	var full_party:Array=Roster.make_offers(203213,true).slice(0,1)+Roster.make_offers(203214,true).slice(0,1)+Roster.make_offers(203212,true)
+	var full_party:Array=Roster.make_offers(203213,true).slice(0,1)+Roster.make_offers(203214,true).slice(0,1)+Roster.make_offers(203212,true).slice(0,6)
 	camp.party=full_party
 	camp.party_cache_ready=false
 	camp.cached_base_scene=null
@@ -237,6 +237,30 @@ func _test()->void:
 	await _capture("cauldron-field-full-party-menu.png")
 	camp.menu.hide()
 	await _capture("cauldron-field-full-party.png")
+	# Replace one of the three combat followers by the actual Bard offer;
+	# all eight animation frames must keep every original seat and rod clear.
+	var bard_party:=full_party.duplicate()
+	bard_party[0]=Roster.make_offers(203212,true).back()
+	camp.party=bard_party
+	camp.party_cache_ready=false
+	camp.cached_base_scene=null
+	var animated_clear:=true
+	var animation_hashes:Dictionary={}
+	for frame in range(8):
+		var composed:Image=camp.render_native_frame(float(frame)/6.+.005)
+		var bards:Array=camp.party_layers.filter(func(actor):return actor.has("frames"))
+		animated_clear=animated_clear and camp.party_layers.size()==8 and bards.size()==1
+		if bards.size()!=1:continue
+		var bard:Dictionary=bards[0]
+		animation_hashes[hash(bard.image.get_data())]=true
+		for piece in [Cook.rear(),Cook.near(true),Cook.near(false)]:
+			animated_clear=animated_clear and _rod_overlap(bard,piece)==0
+		for actor:Dictionary in camp.party_layers:
+			if not is_same(actor,bard):animated_clear=animated_clear and _alpha_overlap(bard,actor)==0
+		animated_clear=animated_clear and _alpha_overlap(bard,all_people.back())==0
+		camp.scene_art.update(composed)
+	check(animated_clear and animation_hashes.size()>2,"All eight Bard frames clear tripod and full-party actors in actual field camp")
+	await _capture("cauldron-field-bard-party.png")
 	camp.party=bare_party
 	camp.party_cache_ready=false
 	camp.cached_base_scene=null

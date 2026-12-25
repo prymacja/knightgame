@@ -183,9 +183,9 @@ func audit_looks()->void:
 	for i in N:
 		var roles:=Pop.ordinary_roles(false,pop.rng)
 		bump(knight_rolls,str(roles.count("knight")))
-		valid=valid and roles.size()==20 and roles.count("bishop")==0 and roles.count("leper")==1
+		valid=valid and roles.size()==20 and roles.count("bishop")==0 and roles.count("leper")==1 and roles.count("bard")==0
 		roles=Pop.ordinary_roles(true,pop.rng)
-		valid=valid and roles.size()==Pop.TOWN_COUNT and roles.count("bishop")==1 and roles.count("knight")==5 and roles.count("leper")==1 and roles.count("elder")==2 and roles.count("peasant_man")+roles.count("peasant_woman")==7 and roles.count("burgher_man")+roles.count("burgher_woman")==10 and roles.count("priest")+roles.count("monk")+roles.count("nun")==9
+		valid=valid and roles.size()==Pop.TOWN_COUNT and roles.count("bishop")==1 and roles.count("knight")==5 and roles.count("leper")==1 and roles.count("elder")==2 and roles.count("peasant_man")+roles.count("peasant_woman")==7 and roles.count("burgher_man")+roles.count("burgher_woman")==9 and roles.count("bard")==1 and roles.count("priest")+roles.count("monk")+roles.count("nun")==9
 	check(valid,"Exact 10/10/10 Town groups plus 5 knights and unchanged villages")
 	distribution(knight_rolls,[["1",90],["2",10]],N,"Village nonhireable knight visits")
 	print("Sampled weighted sets (",N," each): village men ",rural_men," women ",rural_women,"; town burgher men ",town_men," women ",town_women,"; village knights ",knight_rolls)
@@ -315,6 +315,7 @@ func audit_stage(stage,town:bool)->void:
 		if actor.role=="knight":
 			var arms:Array=[actor.look.right_arm,actor.look.left_arm]
 			valid=valid and actor.look.tunic and actor.look.surcoat and actor.look.crest.begins_with("town-knight-" if town else "village-knight-") and arms.any(func(item):return item in ["sword","mace","spear"]) and arms.any(func(item):return item in Gear.SHIELDS)
+		if actor.role=="bard":valid=valid and town and actor.look.head=="bycocket" and actor.look.garment=="fine_tunic" and actor.body=="male"
 		if actor.role=="bishop":valid=valid and actor.body=="elder" and actor.look.head=="mitre" and actor.look.staff=="crozier" and not actor.has("offer_id")
 		if not town and actor.role=="knight":valid=valid and not actor.has("offer_id")
 		var pose:Dictionary=actor.pose
@@ -322,7 +323,7 @@ func audit_stage(stage,town:bool)->void:
 	check(not town or crest_fingerprints(pop).size()==5,"All five wandering knights have distinct registered heraldry")
 	check(not town or civic_counts=={"peasant":10,"burgher":10,"clergy":10,"knight":5},"Actual town has exact caste quotas, including five knights")
 	check(valid,"All initial actors have pale skin, safe feet, real cropped native art and valid knight equipment")
-	check(counts.get("priest",0)>=1 and counts.get("monk",0)>=1 and counts.get("nun",0)>=1 and counts.get("elder",0)==2 and counts.get("man",0)>0 and counts.get("woman",0)>0 and counts.get("bishop",0)==(1 if town else 0) and (counts.get("knight",0)==5 if town else counts.get("knight",0) in [1,2]),"Guaranteed clergy, bishop in Town, common men/women, Town and rare Village knights")
+	check(counts.get("priest",0)>=1 and counts.get("monk",0)>=1 and counts.get("nun",0)>=1 and counts.get("elder",0)==2 and counts.get("man",0)>0 and counts.get("woman",0)>0 and counts.get("bard",0)==(1 if town else 0) and counts.get("bishop",0)==(1 if town else 0) and (counts.get("knight",0)==5 if town else counts.get("knight",0) in [1,2]),"Guaranteed clergy, bishop in Town, common men/women, Town and rare Village knights")
 	check(quarters.size()==4 and nearest>=35.,"Residents distributed across four quarters with separation")
 	var starts:Dictionary={}
 	for i in pop.actors.size(): starts[i]=pop.actors[i].position

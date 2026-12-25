@@ -443,7 +443,9 @@ func render_entries()->Array:
 					a.camp_rig.look.left_arm=""
 					a.camp_rig.lantern_mounted=false
 			model=a.camp_rig
-			model.render("Sit",0,posmod(roundi(facing.angle()*8./TAU),8),game.clock)
+			var bard:bool=a.record.get("role","")=="bard"
+			var camp_clock:float=float(game.get("camp_visual_clock")) if game.get("camp_visual_clock")!=null else game.clock
+			model.render("SitLute" if bard else "Sit",posmod(floori(camp_clock*6.),8) if bard else 0,posmod(roundi(facing.angle()*8./TAU),8),camp_clock)
 		result.append({"position":point,"index":a.index,"rig":model,"actor":a,"camp":camping})
 	return result
 func snapshot()->void:

@@ -15,6 +15,7 @@ const PROFILES := {
 	# authored forward bite/gore/swipe frame; all distances are world units.
 	"wolf":{"label":"Wolf (Grey)","radius":13.,"hp":3.1,"speed":91.,"stride":6.8,"alignment":.57,"wind":.37,"recover":.43,"cooldown":1.02,"trigger":58.,"contact":52.,"attack_step":86.,"contact_phase":.55,"damage":14.,"gold":0,"gore":.90},
 	"dog":{"label":"Dog (Grey)","radius":10.,"hp":2.2,"speed":84.,"stride":6.9,"alignment":.60,"wind":.32,"recover":.35,"cooldown":.87,"trigger":46.,"contact":38.,"attack_step":88.,"contact_phase":.55,"damage":9.,"gold":0,"gore":.65},
+	"basilisk":{"label":"Basilisk","radius":23.,"hp":14.,"speed":55.,"stride":3.25,"alignment":.72,"wind":.84,"recover":.84,"cooldown":1.70,"trigger":92.,"contact":78.,"attack_step":78.,"contact_phase":.5,"damage":27.,"gold":18,"gore":1.5},
 	"giant_snake":{"label":"Giant Snake","radius":12.,"hp":3.6,"speed":61.,"stride":2.65,"alignment":.65,"wind":.61,"recover":.54,"cooldown":1.21,"trigger":60.,"contact":54.,"attack_step":45.,"contact_phase":.5,"damage":17.,"gold":0,"gore":.86},
 	"king_cobra":{"label":"King Cobra","radius":12.,"hp":4.0,"speed":61.,"stride":2.65,"alignment":.65,"wind":.61,"recover":.54,"cooldown":1.21,"trigger":60.,"contact":54.,"attack_step":45.,"contact_phase":.5,"damage":17.,"gold":0,"gore":.86},
 	"two_legged_snake":{"label":"Two-Legged Snake","radius":13.,"hp":4.1,"speed":64.,"stride":2.65,"alignment":.64,"wind":.60,"recover":.56,"cooldown":1.23,"trigger":62.,"contact":55.,"attack_step":50.,"contact_phase":.5,"damage":19.,"gold":0,"gore":.94},
@@ -30,7 +31,7 @@ const PROFILES := {
 const WILDLIFE_IDS:=["hare","doe","stag"]
 const PASSIVE_IDS:=["hare","doe"]
 const LEGACY_IDS:=["penitent","cantor","dragon","drake","small_demon","skeleton","bandit"]
-const NEW_IDS:=["wolf","wolf_brown","wolf_black","wolf_white","dog","dog_brown","dog_black","dog_white","dog_blond","giant_snake","king_cobra","two_legged_snake","winged_snake","bear","boar","giant_rat","giant_rat_grey","giant_rat_black","giant_rat_white","bat_swarm","giant_toad","bee_swarm"]
+const NEW_IDS:=["wolf","wolf_brown","wolf_black","wolf_white","dog","dog_brown","dog_black","dog_white","dog_blond","giant_snake","king_cobra","two_legged_snake","winged_snake","bear","boar","giant_rat","giant_rat_grey","giant_rat_black","giant_rat_white","bat_swarm","giant_toad","bee_swarm","basilisk"]
 const VARIANTS:={
 	"giant_rat_grey":["giant_rat","Giant Rat (Dark Grey)"],"giant_rat_black":["giant_rat","Giant Rat (Black)"],"giant_rat_white":["giant_rat","Giant Rat (White)"],
 	"wolf_brown":["wolf","Wolf (Brown)"],"wolf_black":["wolf","Wolf (Black)"],"wolf_white":["wolf","Wolf (White)"],

@@ -1,6 +1,13 @@
 extends RefCounted
 ## Provisional, deliberately simple progression rules. The player is never
 ## forced to sleep or affected by hunger; no morale/faith penalties yet.
+
+static func morale_of(run:Dictionary)->float:
+	var raw:Variant=run.get("morale",.5)
+	return clampf(float(raw),0.,1.) if (raw is int or raw is float) and is_finite(float(raw)) else .5
+static func music_morale(run:Dictionary)->float:
+	return minf(1.,morale_of(run)+.1)
+
 const DAY:=1440.
 const DAWN:=360.
 const DUSK:=1080.

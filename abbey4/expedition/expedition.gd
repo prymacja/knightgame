@@ -214,6 +214,7 @@ func _resume_slot(slot: int, background := false) -> void:
 	run.get_or_add("potion",0)
 	for record:Dictionary in run.get_or_add("followers",[]):
 		Roster.restore_crest(record)
+		Roster.restore_clergy_hair(record)
 	run.get_or_add("follower_serial",0)
 	run.get_or_add("encounter_serial",0)
 	_restore_location(background)
@@ -592,8 +593,10 @@ func _commit_follower_rest(wake:float)->void:
 				record.hp=minf(100.,float(record.hp)+maxf(0.,wake-float(run.minutes))/60.*3.*float(care[id].rate))
 	inventory.sync_provisions(supplies())
 	inventory.sync_materials()
-	# Store only the requested future hooks, never apply invented morale,
-	# faith, or hearty-meal bonuses to combat statistics.
+	# A single selected Music performance raises persistent party morale,
+	# never affinity, and never modifies combat statistics yet.
+	if bool(tasks.sing) and CampRules.follower_capacity(run,"sing")>0:
+		run.morale=CampRules.music_morale(run)
 	run.last_camp_effects={"meal":"Hearty meal" if meal_count>0 else "","meal_fraction":minf(1.,float(meal_count)/float(party_size)),"sing":bool(tasks.sing) and CampRules.follower_capacity(run,"sing")>0,"confess":bool(tasks.confess) and CampRules.follower_capacity(run,"confess")>0,"mended":repaired,"healed":care.keys()}
 
 func _rest_surface_camp() -> void:
@@ -607,6 +610,8 @@ func _rest_surface_camp() -> void:
 		return
 	var before:Dictionary={"minutes":run.minutes,"last_rest":run.last_rest,"hp":run.hp,"stamina":run.stamina,"food":run.food,"last_meal":run.last_meal}
 	var previous_effects=run.get("last_camp_effects",null)
+	var had_morale:bool=run.has("morale")
+	var prior_morale:Variant=run.get("morale",null)
 	var gear_before:=Store.export_inventory(inventory)
 	var follower_hp:Dictionary={}
 	for record:Dictionary in run.get("followers",[]):follower_hp[record.id]=record.hp
@@ -619,6 +624,8 @@ func _rest_surface_camp() -> void:
 		run.merge(before,true)
 		if previous_effects==null:run.erase("last_camp_effects")
 		else:run.last_camp_effects=previous_effects
+		if had_morale:run.morale=prior_morale
+		else:run.erase("morale")
 		Store.restore_inventory(inventory,gear_before)
 		inventory.sync_provisions(supplies())
 		run.inventory=Store.export_inventory(inventory)
@@ -1164,8 +1171,8 @@ func _hire_offer(id:String)->bool:
 		stage.set_party(run.followers)
 		return false
 	hire_offers.remove_at(index)
-	if offer.role=="knight" and stage.inhabitants!=null:
-		stage.inhabitants.remove_recruited_knight(id)
+	if offer.role in ["knight","bard"] and stage.inhabitants!=null:
+		stage.inhabitants.remove_recruited_actor(id)
 	inventory.changed.emit()
 	stage.set_party(run.followers)
 	_show_hire_menu()

@@ -120,7 +120,7 @@ func run()->void:
 	demo._start_run()
 	demo.set_process(false)
 	demo.run.horse_owned=true
-	demo.run.followers=Roster.make_offers(177)+Roster.make_offers(178).slice(0,1)+Roster.make_offers(179).slice(0,1)
+	demo.run.followers=Roster.make_offers(177).slice(0,6)+Roster.make_offers(178).slice(0,1)+Roster.make_offers(179).slice(0,1)
 	await audit(demo,"town")
 	demo.run.village_id="west"
 	await audit(demo,"village")

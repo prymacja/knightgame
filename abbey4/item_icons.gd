@@ -122,6 +122,9 @@ func icon_variant(item:String,value:Variant,lantern_lit:=true)->Texture2D:
 	return result
 
 func icon(item: String,lantern_lit:=true) -> Texture2D:
+	if item=="lute":
+		if not icons.has(item):icons[item]=ImageTexture.create_from_image(preload("res://lute_art.gd").icon_image())
+		return icons[item]
 	if item.is_empty(): return null
 	if item in DecorativeHat.IDS:
 		if not dynamic_icons.has(item):dynamic_icons[item]=ImageTexture.create_from_image(DecorativeHat.icon_image(item,decorative_hat_color))

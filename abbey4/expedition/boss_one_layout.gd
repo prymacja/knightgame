@@ -35,6 +35,7 @@ const ENEMIES: Array[Dictionary]=[
 	{"id":"foe_boss1_cantor","position":Vector2(1460,390),"kind":"possessed","sprite":"cantor","hp_scale":1.},
 	{"id":"foe_boss1_small_demon","position":Vector2(1360,-620),"kind":"demon","sprite":"small_demon","hp_scale":1.},
 	{"id":"foe_boss1_penitent_ossuary","position":Vector2(340,-800),"kind":"demon","sprite":"penitent","hp_scale":1.},
+	{"id":"foe_boss1_basilisk","position":Vector2(470,-1560),"kind":"dragon","sprite":"basilisk","hp_scale":1.},
 	{"id":"foe_boss1_amphisbaena","position":Vector2(1180,-1420),"kind":"dragon","sprite":"dragon","hp_scale":1.8}
 ]
 const GATES: Array[Dictionary]=[

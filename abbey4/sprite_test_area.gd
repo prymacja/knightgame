@@ -5,7 +5,9 @@ extends "res://travel_view.gd"
 signal return_to_studio
 signal return_to_game
 const Devotion=preload("res://devotional_pose.gd")
+const LuteArt=preload("res://lute_art.gd")
 const CynIdle=preload("res://cynocephalus_art.gd")
+const AngelArt=preload("res://angel_art.gd")
 const Cut=preload("res://blade.gd")
 const EnemyRig=preload("res://enemy_studio_rig.gd")
 const Kind=preload("res://enemy_kind.gd")
@@ -18,6 +20,8 @@ const TEST_EXTENT:=MAP_SIZE/TEST_CAMERA_ZOOM
 var preview_model
 var female:=false
 var devotional_male:=false
+var angel_preview:=false
+var pending_wing_action:=""
 var elderly:=false
 var horse_preview:=false
 var leper:=false
@@ -66,7 +70,9 @@ var aim_valid:=false
 
 func configure_preview(source,body_type:String,settings:Dictionary)->void:
 	female=body_type=="female"
-	devotional_male=body_type=="male"
+	devotional_male=body_type in ["male","angel"]
+	angel_preview=body_type=="angel"
+	pending_wing_action=""
 	elderly=body_type=="elderly"
 	horse_preview=body_type=="horse"
 	leper=body_type=="leper"
@@ -77,6 +83,7 @@ func configure_preview(source,body_type:String,settings:Dictionary)->void:
 	attack_bindings_down.clear()
 	preview_model=source.get_script().new()
 	preview_model.look=source.look.duplicate(true)
+	if angel_preview:preview_model.look.wing_open=false
 	if enemy_preview:preview_model.motions()
 	if not civilian and not enemy_preview:
 		preview_model.lantern_mounted=source.lantern_mounted
@@ -146,6 +153,7 @@ func _begin_attack(alternate:=false)->void:
 	attack_left=attack_duration
 	attack_hold=0.
 	attack_facing=_aim()
+	pending_wing_action=""
 	posed_rest=""
 	praying=false
 
@@ -212,7 +220,7 @@ func _unhandled_input(event:InputEvent)->void:
 		elif horse_preview:posed_rest="" if posed_rest=="Graze" else "Graze"
 		elif elderly:posed_rest="" if posed_rest=="Sit" else "Sit"
 		elif attack_left<=0. and jump_left<=0.:
-			posed_rest="";praying=not praying
+			posed_rest="";pending_wing_action="";praying=not praying
 		get_viewport().set_input_as_handled()
 	elif Bindings.matches(event,"attack") and not event.is_echo():
 		_attack_edge(event)
@@ -300,6 +308,7 @@ func advance_preview(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->vo
 	if motion!=Vector2.ZERO:
 		praying=false
 		posed_rest=""
+		pending_wing_action=""
 		if not attacking and not aim_valid: facing=motion
 	# Male, female and elderly actors turn toward the same logical
 	# reticle whether standing or walking. A committed strike or jump
@@ -322,15 +331,38 @@ func advance_preview(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->vo
 	player=(player+step).clamp(Vector2(28,85),Vector2(TEST_EXTENT.x-28,TEST_EXTENT.y-28))
 	is_walking=motion!=Vector2.ZERO
 	if is_walking: move_clock+=dt
-	ease.advance(dt,civilian or praying or attacking or holding_attack or guard or jump_left>0. or is_walking or step!=Vector2.ZERO or CynIdle.IDLE_CLIPS.has(posed_rest),preview_model.look)
+	ease.advance(dt,civilian or praying or attacking or holding_attack or guard or jump_left>0. or is_walking or step!=Vector2.ZERO or CynIdle.IDLE_CLIPS.has(posed_rest) or LuteArt.CLIPS.has(posed_rest) or (angel_preview and AngelArt.CLIPS.has(posed_rest)),preview_model.look)
 	pose_frame=0
-	if CynIdle.IDLE_CLIPS.has(posed_rest) and (attacking or guard or jump_left>0.):
+	if (CynIdle.IDLE_CLIPS.has(posed_rest) or LuteArt.CLIPS.has(posed_rest)) and (attacking or guard or jump_left>0. or (LuteArt.CLIPS.has(posed_rest) and motion!=Vector2.ZERO)):
 		posed_rest=""
-	if CynIdle.IDLE_CLIPS.has(posed_rest):
+	if angel_preview and AngelArt.CLIPS.has(posed_rest) and (attacking or guard or jump_left>0. or motion!=Vector2.ZERO):
+		posed_rest=""
+		pending_wing_action=""
+	if angel_preview and AngelArt.CLIPS.has(posed_rest):
+		pose_clip=posed_rest
+		if posed_rest=="WingOpen":pose_frame=0
+		else:
+			rest_elapsed+=dt
+			var count:int=AngelArt.CLIPS[posed_rest]
+			pose_frame=mini(count-1,floori(rest_elapsed*AngelArt.fps(posed_rest)))
+			if rest_elapsed>=float(count)/AngelArt.fps(posed_rest):
+				if posed_rest=="WingFold":
+					posed_rest=""
+					pending_wing_action=""
+				elif posed_rest in ["WingSpread","WingFlap"] and not pending_wing_action.is_empty():
+					posed_rest=pending_wing_action
+					pending_wing_action=""
+				else:posed_rest="WingOpen"
+				rest_elapsed=0.
+	elif CynIdle.IDLE_CLIPS.has(posed_rest):
 		rest_elapsed+=dt
 		pose_clip=posed_rest
 		pose_frame=mini(CynIdle.IDLE_CLIPS[posed_rest]-1,floori(rest_elapsed*CynIdle.idle_fps(posed_rest)))
 		if rest_elapsed>=float(CynIdle.IDLE_CLIPS[posed_rest])/CynIdle.idle_fps(posed_rest):posed_rest=""
+	elif LuteArt.CLIPS.has(posed_rest):
+		rest_elapsed+=dt
+		pose_clip=posed_rest
+		pose_frame=posmod(floori(rest_elapsed*LuteArt.FPS),LuteArt.CLIPS[posed_rest])
 	elif Devotion.CLIPS.has(posed_rest):
 		rest_elapsed+=dt
 		pose_clip=posed_rest
@@ -448,6 +480,8 @@ func _add_action_buttons()->void:
 		elif female:names=["Pray","Sit"]+Devotion.FEMALE_CLIPS.keys()
 		elif skeleton_preview:names=["Fall","Reanimate"]
 		else:names=["Pray","Sit","Fall"]+(Devotion.CLIPS.keys() if devotional_male else CynIdle.IDLE_CLIPS.keys() if CynIdle.active(preview_model.look) else [])
+	if devotional_male:names.append_array(LuteArt.CLIPS.keys())
+	if angel_preview:names.append_array(["WingSpread","WingFold","WingFlap"])
 	if names.is_empty():return
 	var canid_actions:=enemy_preview and "Bow" in names
 	var multi_row:=canid_actions or names.size()>4
@@ -466,13 +500,51 @@ func _add_action_buttons()->void:
 	actions.theme=MenuTheme.make(17)
 	for action in names:
 		var button:=Button.new()
-		button.text=CynIdle.idle_label(action) if CynIdle.IDLE_CLIPS.has(action) else Devotion.label(action) if Devotion.CLIPS.has(action) else "Stalk L" if action=="StalkLeft" else "Stalk R" if action=="StalkRight" else str(action).trim_prefix("Idle ")
+		button.text=AngelArt.label(action) if AngelArt.CLIPS.has(action) else CynIdle.idle_label(action) if CynIdle.IDLE_CLIPS.has(action) else LuteArt.label(action) if LuteArt.CLIPS.has(action) else Devotion.label(action) if Devotion.CLIPS.has(action) else "Stalk L" if action=="StalkLeft" else "Stalk R" if action=="StalkRight" else str(action).trim_prefix("Idle ")
 		button.custom_minimum_size=Vector2(105,34)
 		actions.add_child(button)
 		test_return_buttons.append(button)
-		button.pressed.connect(func():_trigger_pose_button(action))
+		button.pressed.connect(func():
+			_trigger_pose_button(action)
+			# Wing buttons are action controls, not persistent keyboard focus.
+			# Otherwise Space would re-trigger the button instead of jumping.
+			if angel_preview and AngelArt.CLIPS.has(action):button.release_focus())
 
 func _trigger_pose_button(action:String)->void:
+	if angel_preview and AngelArt.CLIPS.has(action):
+		# Repeated commands are idempotent and a fold requested during a
+		# flap waits for the authored open endpoint before lowering.
+		if action==posed_rest:
+			if action=="WingSpread":pending_wing_action=""
+			return
+		if action==pending_wing_action:return
+		if posed_rest=="WingFlap":
+			pending_wing_action="WingFold" if action=="WingFold" else ""
+			return
+		var open:=posed_rest=="WingOpen"
+		praying=false
+		attack_left=0.
+		attack_hold=0.
+		jump_left=0.
+		guard_held=false
+		# Fold and flap operate from the extended state: when requested
+		# from rest, first spread the wings instead of snapping them open.
+		if action in ["WingFold","WingFlap"] and not open:
+			pending_wing_action=action
+			if posed_rest!="WingSpread":posed_rest="WingSpread";rest_elapsed=0.
+		elif action=="WingSpread" and open:
+			posed_rest="WingOpen"
+			pending_wing_action=""
+			rest_elapsed=0.
+		else:
+			posed_rest=action
+			pending_wing_action=""
+			rest_elapsed=0.
+		pose_clip=posed_rest
+		pose_frame=0
+		queue_redraw()
+		return
+	if angel_preview:pending_wing_action=""
 	if enemy_preview:request_enemy_action(action)
 	elif horse_preview and HorseArt.ACTION_FRAMES.has(action):
 		posed_rest=action;rest_elapsed=0.;pose_clip=action;pose_frame=0
@@ -490,6 +562,10 @@ func _trigger_pose_button(action:String)->void:
 		jump_left=0.
 		guard_held=false
 		posed_rest=action
+		rest_elapsed=0.
+	elif LuteArt.CLIPS.has(action):
+		praying=false;attack_left=0.;attack_hold=0.;jump_left=0.;guard_held=false
+		posed_rest="" if posed_rest==action else action
 		rest_elapsed=0.
 	elif Devotion.CLIPS.has(action):
 		praying=false

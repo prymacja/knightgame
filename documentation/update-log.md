@@ -2,6 +2,50 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T17:45:20+01:00 — Combined Angel, Bard and Basilisk integration verification
+
+Merged the original pushed Basilisk art and companion native Angel/lute/roster work without altering unrelated user art. Combined Studio exposes both angel wing and standing/seated lute clips, including real Test controls. The standing Angel's lute is solved after the taller shoulder/torso landmarks so instrument and actual wrists remain registered; movement cancels a lute performance. Oversized Basilisk preview keeps the fixed native texel pitch by increasing its stage rather than scaling the actor. Legacy clergy follower appearance is corrected on load without changing names, stats or equipment. No flight physics or combat effect from the new morale statistic is invented.
+
+Final integrated headless: settlement 88/88, hiring 287/287, native Angel 1,463/1,463, Angel Studio 69/69 (new Angel+lute cross check), lute 155/155, Basilisk 32/32, Boss-1 27/27, bestiary 423/423, all-entity Studio 188/188 (19,152 poses), camp actions 126/126, cauldron 33/33. Integrated actual Compatibility: Angel Studio 69/69, Basilisk 35/35, lute 159/159, hiring 288/288. Additional agent actual Compatibility native Angel 1,463/1,463 and cauldron preview 42/42, and adjacent devotional, cloak, wardrobe, hair, equipment and mounted regressions passed. Corrected test inventory to 247 discovered / 240 headless-capable / 7 graphical-only, 120 unique graphical registrations. Native loop preview and current gameplay captures inspected. Windows remote CI is separate.
+
+Affected: abbey4/{wardrobe,sprite_test_area}.gd, abbey4/tools/{angel_studio_test.gd,test_inventory.json}, documentation/{testing,playable-demo,world-travel-camp,update-log}.md.
+
+## 2026-12-25T17:41:10+01:00 — Angel Sprite Studio and playable wing actions
+
+Added Angel as a separately remembered wardrobe type with pale default skin, fixed very-long male hair and named white/yellow/orange swatches. Retains the male equipment, weapon and ordinary motion choices as well as native spread, fold, flap and open-wing previews. The Test area's wing buttons use finite and reversible motion transitions; a folded flap first spreads, the flap holds its open endpoint, and normal movement/guard/strike/jump interrupts the pose cleanly without altering the campaign. Verified actual Navigation → Studio → Test, native material/pose endpoint matches, UI selectors, persistence, animations, and actual rendered preview and Test captures: 63/63 headless and 63/63 Compatibility; neighboring entity Studio 199/199, studio setup 20/20, Cynocephalus Studio 15/15, devotional 1,961/1,961, decorative hat equipment 253/253, hair/beard 24/24 and equipment preview 146/146 headless. Native Angel art is recorded in its separate companion pass.
+
+Affected: abbey4/{sprite_studio,sprite_test_area}.gd, abbey4/tools/angel_studio_test.gd and UID/test_inventory.json, documentation/{equipment,testing,update-log}.md.
+
+## 2026-12-25T17:42:07+01:00 — Native modular Angel art and rig
+
+Added the five-native-pixel taller male Angel with existing modular male equipment and poses, forced long hair in three approved colours, and articulated directional paired wings/halo. Refined grounded folded feathers and true-profile depth, tapered open primary feathers, rear translucent disc and paired material registration through iterative native scrutiny. Native audit 1,463/1,463 headless and Compatibility, including exact Cynocephalus-height body comparison and all-direction feather/halo/pose checks. Adjacent Cynocephalus height 10/10, Devotional 1,961/1,961, Studio hair/beard 24/24, and Cloak 438/438 headless.
+
+Affected: abbey4/{angel_art,wardrobe}.gd, abbey4/tools/{angel_art_test.gd,test_inventory.json}, documentation/{clothing,update-log}.md.
+
+## 2026-12-25T17:41:00+01:00 — Basilisk registration and authored Boss-1 encounter
+
+Integrated the user's exact pushed Basilisk pigment/material/palette atlas (400 unchanged native frames), matching contact mask, 64 Idle preview cells, and 50 source voxel tiles. Every preceding 1,234 shadow tile remained byte-identical. One Basilisk has a separate persistent ID in Boss-1; the existing Amphisbaena and procedural pools are unchanged. Studio and Test use the native 8-heading motion bank; expanded the preview stage for oversized native poses without reducing pixel pitch. Shared attack windup/recovery uses the authored frame 8 bite; no new speculative powers. Verified actual Campaign Navigation, clear spawn site, strike/contact, native shadow, save/death/revisit, and actual Boss-1 captures (32/32 headless, 35/35 Compatibility); original Boss-1 27/27, bestiary integration 423/423, all-entity Studio 188/188 over 19,152 poses headless. No Windows execution was possible on the disconnected desktop.
+
+Affected: abbey4/{enemy_kind,enemy_studio_rig,sprite_studio}.gd, expedition/boss_one_layout.gd, art/{basilisk_turn*,enemy_shadow_voxels.res}, tools/{basilisk_test,bestiary_integration_test}.gd, tools/test_inventory.json, asset_sources/{basilisk/shadow-manifest.json,enemy_shadows/README.md}, documentation/{enemies,dungeon,update-log}.md.
+
+## 2026-12-25T17:40:00+01:00 — Hireable town Bard and camp Music
+
+One of the ten town burghers is now the seventh hireable candidate, a noncombatant male Bard with a historical given name, one of six musician cognomens, Music alone, and fine natural-dyed tunic plus contrasting feathered bycocket. Town remains 35 including five knights (one hireable); Village and Village D counts/rosters unchanged. The Bard's hire entry and wandering actor share the same identity/appearance; successful hiring removes him from the town. Camp uses the native eight-frame seated lute presentation in both surface/dungeon, with union-mask seat reservation and prelit frame cache for surface camps. Music raises saved party morale by 0.1 per successfully completed assigned overnight performance (neutral 0.5, maximum 1), separate from affinity and with no combat statistic modifier yet; failed saves roll back. Restoring legacy hired priests/monks normalizes only the tonsure/beard/hair fields.
+
+Focused evidence with companion native lute renderer: 287/287 headless recruitment/actual field and dungeon camp checks (including legacy clergy migration), 287/287 graphical before the final additional migration assertion, settlement 87/87, camp actions 126/126, cauldron 33/33 headless and 34/34 graphical without screenshot assertions. Full-party eight-frame Bard pose masks clear all seated actors and cauldron rods. Actual Tavern, field and dungeon images inspected; additional preview-mode CI verification is separate.
+
+Affected: abbey4/{settlement_wardrobes,settlement_population,surface_camp}.gd, abbey4/expedition/{follower_roster,follower_party,expedition,run_store,camp_rules}.gd, abbey4/tools/{follower_roster_test,settlement_population_test,camp_actions_test,camp_cauldron_test,mount_formation_test}.gd, abbey4/tools/test_inventory.json, documentation/{followers,world-map,update-log}.md.
+
+## 2026-12-25T17:40:20+01:00 — Native medieval lute and two playing motions
+
+Added original Vermis-style pear-shaped spruce and ribbed wooden lute art with inset rosette, bent-back pegbox, fretted neck and independently rasterized 32×32 EQ icon. The instrument is projected in anatomical left/up orientation, with a lightly tilted soundboard and darker curved bowl; its profile foreshortens realistically and the rear torso conceals the appropriate portion. The right plucking hand and left fret fingers use solved anatomical arm joints rather than a separate whole-body sheet. Both standing `Lute` and seated `SitLute` offer eight looping native frames across every heading. The instrument rests against body/lap, lies in front of sleeves with only playing fingers crossing the face, and uses registered wood/string material without hit masks or light. The actual male Studio and Test expose both motions; movement, attack, guard or jump interrupts Test playback. No audio or external music is used.
+
+Verification: dedicated Lute art 155/155 headless and 159/159 actual Compatibility, including all 128 native pose frames, paired pigment/material, grip anchors, front/rear visibility, connected padded icon, actual Studio selectors and detached playing loops. Devotional refinement 1,458/1,458, clerical hands 723/723 and cloak art 438/438 headless. Native all-direction animated compilation and actual Studio/Test screenshots inspected. Bard follower/Tavern/camp integration is recorded separately.
+
+Reference: Metropolitan Museum of Art, [The Lute](https://www.metmuseum.org/essays/the-lute).
+
+Affected paths: abbey4/{lute_art,wardrobe,item_icons,sprite_studio,sprite_test_area}.gd, abbey4/tools/{lute_art_test.gd,test_inventory.json}, documentation/{equipment,update-log}.md.
+
 ## 2026-12-25T17:37:40+01:00 — Beardless clerical tonsures
 
 All procedurally generated priests, monks and the elderly bishop use a tonsure and no beard. Male Wardrobe gains an opt-in shaved-crown hair plate with a genuine scalp surrounded by a cropped ring, foreshortened in profile and preserving the rear fringe; the Elder uses its existing tonsure. Ordinary hairstyles, saved non-clerical appearances and clerical clothing/headwear remain unchanged. Actual settlement/Tavern share the role wardrobe path. Native visual comparison of bald, ordinary hair and tonsure reviewed at all eight headings. Settlement audit 88/88 headless and 89/89 Compatibility, including a real shaved-scalp and retained hair-ring witness in all headings and walking poses.

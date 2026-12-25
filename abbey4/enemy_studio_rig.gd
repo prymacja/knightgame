@@ -22,6 +22,7 @@ const ENEMIES:={
 	"dog_black":{"label":"Dog (Black)","sheet":"dog_black_turn","speed":84.0,"attack":"Strike","attack_time":0.67,"palette":{"Fur":"393931","Eyes":"b89750","Teeth and claws":"b5a884"}},
 	"dog_white":{"label":"Dog (White)","sheet":"dog_white_turn","speed":84.0,"attack":"Strike","attack_time":0.67,"palette":{"Fur":"aca890","Eyes":"2a241d","Teeth and claws":"bfb38e"}},
 	"dog_blond":{"label":"Dog (Blond)","sheet":"dog_blond_turn","speed":84.0,"attack":"Strike","attack_time":0.67,"palette":{"Fur":"a78451","Eyes":"2c231a","Teeth and claws":"bdab86"}},
+	"basilisk":{"label":"Basilisk","sheet":"basilisk_turn","speed":55.,"attack":"Strike","attack_time":1.68,"palette":{"Scales":"5d6440","Eyes":"f4c041","Underside":"ad8b54","Teeth and claws":"c9a15b","Comb":"882d21"}},
 	"giant_snake":{"label":"Giant Snake","sheet":"giant_snake_turn","speed":61.0,"attack":"Strike","attack_time":1.15,"palette":{"Scales":"656c42","Eyes":"d59425","Underside":"b39762","Teeth and claws":"bba777"}},
 	"king_cobra":{"label":"King Cobra","sheet":"king_cobra_turn","speed":61.0,"attack":"Strike","attack_time":1.15,"palette":{"Scales":"5d5c37","Eyes":"d59425","Underside":"bb9d65","Teeth and claws":"bba777"}},
 	"two_legged_snake":{"label":"Two-Legged Snake","sheet":"two_legged_snake_turn","speed":64.0,"attack":"Strike","attack_time":1.16,"palette":{"Scales":"5a6a4a","Eyes":"d59425","Underside":"ad925b","Teeth and claws":"bba777"}},

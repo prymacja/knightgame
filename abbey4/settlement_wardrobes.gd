@@ -130,7 +130,24 @@ static func _elder(rng:RandomNumberGenerator,town:bool,bishop:bool)->Dictionary:
 	look.wardrobe_set="elder"
 	return look
 
+# Select chromatic natural cloth dyes; the existing fine-cloth finish
+# enriches them like ordinary burgher clothing. Bards always wear a
+# feathered bycocket and a fine tunic, with a different hat dye.
+const BARD_DYES:=["ad9160","7a3731","575e41","445667"]
+static func _bard(rng:RandomNumberGenerator)->Dictionary:
+	var look:=_male(rng)
+	var dye_index:=rng.randi_range(0,BARD_DYES.size()-1)
+	look.cloth=Color(BARD_DYES[dye_index])
+	look.decorative_hat_color=Color(BARD_DYES[(dye_index+rng.randi_range(1,BARD_DYES.size()-1))%BARD_DYES.size()])
+	look.garment="fine_tunic"
+	look.head="bycocket"
+	look.hood=""
+	look.cape=""
+	look.wardrobe_set="burgher_bard"
+	return look
+
 static func roll(role:String,town:bool,rng:RandomNumberGenerator)->Dictionary:
+	if role=="bard":return _bard(rng)
 	if role in ["man","woman"]:return _civilian(role,town,rng)
 	if role in ["burgher_man","burgher_woman","peasant_man","peasant_woman"]:
 		return _civilian(role.get_slice("_",1),town,rng,role)

@@ -1,14 +1,19 @@
 {
   "graphical": [
     {
+      "script": "lute_art_test.gd", "gpu_only": false,
+      "reason": "Native lute icon, original eight-direction standing and seated playing, two-hand grip and layering, actual Studio and detached Test.",
+      "args": [], "expected": ["Lute art:", "0 failures"], "timeout_seconds": 180
+    },
+    {
       "script": "settlement_population_test.gd", "gpu_only": false,
       "reason": "Actual 35-person Town (30 civilians/clergy + 5 knights) and 20-person Village, weighted civilian and clergy sets, native directional outfits and frame budget, visitor crest isolation.",
       "args": [], "expected": ["Settlement population audit 89 checks; failures 0"], "timeout_seconds": 300
     },
     {
       "script": "follower_roster_test.gd", "gpu_only": false,
-      "reason": "Actual Tavern role wardrobe selection, one matched hireable Town knight among five, compact native portraits, hiring and save persistence, nonhireable Village knight visitors.",
-      "args": [], "expected": ["Follower roster audit: 242 checks, failures 0"], "timeout_seconds": 300
+      "reason": "Actual Tavern role wardrobe selection, one matched hireable Town knight among five and one Bard within the burgher count, actual field/dungeon seated lute, compact native portraits, hiring and save persistence, nonhireable Village knight visitors.",
+      "args": [], "expected": ["Follower roster audit: 288 checks, failures 0"], "timeout_seconds": 300
     },
     {
       "script": "decorative_hat_art_test.gd", "gpu_only": false,
@@ -44,6 +49,11 @@
       "script": "mounted_charge_test.gd", "gpu_only": false,
       "reason": "Actual mounted polearm hold/release, cone bounds, stationary and moving physical contact, barding, retained saddle pose, exhaustion and foot attacks.",
       "args": [], "expected": ["Mounted charge audit:", "0 failures"], "timeout_seconds": 300
+    },
+    {
+      "script": "angel_art_test.gd", "gpu_only": false,
+      "reason": "Native articulated wings, halo alpha, exact +5 height, eight-heading pose, wardrobe and material registration.",
+      "args": [], "expected": ["Angel native art:", "0 failures"], "timeout_seconds": 240
     },
     {
       "script": "cloak_art_test.gd", "gpu_only": false,
@@ -412,7 +422,7 @@
       "gpu_only": false,
       "reason": "Actual camp overlays, eligibility, three iron ground-depth tags, full party sprite clearance and persistence.",
       "args": ["--preview"],
-      "expected": ["Camp cauldron audit 40 checks, 0 failures"],
+      "expected": ["Camp cauldron audit 42 checks, 0 failures"],
       "timeout_seconds": 300
     },
     {
@@ -436,6 +446,11 @@
       "gpu_only": false,
       "reason": "Eight-direction canine-only native yawn and shake, connected anatomy, unchanged body and humans, actual Bandit and Studio/Test action selection.",
       "args": [], "expected": ["Cynocephalus idle audit:", "0 failures"], "timeout_seconds": 180
+    },
+    {
+      "script": "angel_studio_test.gd", "gpu_only": false,
+      "reason": "Actual Angel selector, finite hair controls, wardrobe, native wing endpoints, detached Test sequence and male combat interrupts.",
+      "args": ["--preview"], "expected": ["Angel Studio audit: 69 checks, failures 0"], "timeout_seconds": 300
     },
     {
       "script": "cynocephalus_studio_test.gd",
@@ -511,7 +526,7 @@
     {
       "script": "camp_actions_test.gd", "gpu_only": false,
       "reason": "Actual camp selection overlays, timing, recovery, follower tasks, craft and persistence.",
-      "args": [], "expected": ["Camp actions audit: 125 checks; 0 failures"], "timeout_seconds": 300
+      "args": [], "expected": ["Camp actions audit: 126 checks; 0 failures"], "timeout_seconds": 300
     },
     {
       "script": "cape_test.gd", "gpu_only": false,
@@ -602,6 +617,11 @@
       "script": "animal_tactics_test.gd", "gpu_only": false,
       "reason": "Native canid warnings, pounces, grounded bites, ring and rear opening, natural wildlife retreat/rage, separate bee pursuit/fade and old-tactic migration, mid-hop landing, real save/resume and gameplay captures.",
       "args": [], "expected": ["Animal tactics audit:", "0 failures"], "timeout_seconds": 300
+    },
+    {
+      "script": "basilisk_test.gd", "gpu_only": false,
+      "reason": "Approved native 400-frame Basilisk, Sprite Studio/Test controls, actual Boss-1 Navigation spawn, one strike damage, native shadow, death persistence and graphical captures.",
+      "args": [], "expected": ["Basilisk audit:", "0 failures"], "timeout_seconds": 300
     },
     {
       "script": "king_cobra_test.gd", "gpu_only": false,
@@ -702,7 +722,7 @@
     {
       "script": "enemy_studio_registration_test.gd",
       "gpu_only": false,
-      "reason": "All 27 enemy types, exact native source crops, direct atlas and custom palette, Studio and Test framebuffers.",
+      "reason": "All registered enemy types, exact native source crops, direct atlas and custom palette, Studio and Test framebuffers.",
       "args": [],
       "expected": [
         "Enemy Studio atlas registration:",

@@ -15,13 +15,14 @@ static func affinity_of(record:Dictionary)->float:
 	return clampf(float(raw),0.,1.)
 static func affinity_label(value:float)->String:
 	return AFFINITY_LABELS[clampi(roundi(value*4.),0,4)]
-const ROLES:=["knight","woman","elder","priest","monk","nun"]
+const ROLES:=["knight","woman","elder","priest","monk","nun","bard"]
+const BARD_TITLES:=["The Musician","The Bard","The Merrymaker","The Poet","The Minstrel","The Singer"]
 const CATALOG_PATH:="res://data/character_creator.json"
 const NAME_POOL_PATH:="res://data/hire_names.json"
 const PREFIXES:={"knight":"Sir","priest":"Father","monk":"Brother","nun":"Sister"}
 const FALLBACK_MEN:=["Adalbert","Benedict","Hugh","Martin","Peter","Thomas","Stephen","Matthew","Nicholas","Gregory","Anselm","Simon","Andrew","Edmund","Herman","Bernard"]
 const FALLBACK_WOMEN:=["Agnes","Cecilia","Matilda","Margaret","Clare","Isabel","Adelaide","Brigid","Agatha","Barbara","Elizabeth","Katherine","Lucy","Joan"]
-const FEES:={"woman":4,"elder":6,"priest":8,"monk":7,"nun":7}
+const FEES:={"woman":4,"elder":6,"priest":8,"monk":7,"nun":7,"bard":8}
 
 static var historical_names:Dictionary={}
 # Temporary deterministic distribution; the future role design may replace
@@ -33,6 +34,7 @@ static func roll_skills(record:Dictionary)->Array[String]:
 	var role:=str(record.get("role",""))
 	var result:Array[String]=[]
 	if role=="knight":return ["Combat"]
+	if role=="bard":return ["Music"]
 	if role in ["woman","nun"]:result.append("Cooking")
 	elif role in ["elder","monk"] and rng.randf()<.35:result.append("Cooking")
 	if rng.randf()<(.6 if role in ["woman","elder","nun"] else .25):result.append("Mending")
@@ -42,6 +44,7 @@ static func roll_skills(record:Dictionary)->Array[String]:
 
 static func skills_of(record:Dictionary)->Array[String]:
 	var result:Array[String]=[]
+	if record.get("role","")=="bard":return ["Music"]
 	if record.get("skills") is Array:
 		for skill:String in SKILLS:
 			if skill in record.skills or (skill=="Music" and "Bard" in record.skills):result.append(skill)
@@ -72,7 +75,7 @@ static func make_offers(seed_value:int,town:=true,persistent_crests:=false)->Arr
 	var shape:=Population.new()
 	shape.rng.seed=seed_value
 	var rng:=shape.rng
-	var roles:Array=["knight","woman","elder","priest","monk","nun"] if town else ["woman","elder","priest","monk","nun"]
+	var roles:Array=["knight","woman","elder","priest","monk","nun","bard"] if town else ["woman","elder","priest","monk","nun"]
 	var result:Array[Dictionary]=[]
 	var names:Dictionary={}
 	var catalog:Variant=JSON.parse_string(FileAccess.get_file_as_string(CATALOG_PATH))
@@ -106,6 +109,7 @@ static func make_offers(seed_value:int,town:=true,persistent_crests:=false)->Arr
 			fee=12+(4 if look.mail_layer!="" else 0)+(8 if look.chest!="" else 0)+(2 if look.head!="" else 0)
 		var title:String=""
 		if role=="knight":title=str(cognomens.pop_at(cognomen_rng.randi_range(0,cognomens.size()-1)))
+		elif role=="bard":title=str(_pick(cognomen_rng,BARD_TITLES))
 		var offer:Dictionary={"id":"offer-%d-%d"%[seed_value,i],"name":given,"cognomen":title,"role":role,"body":body,
 			"look":look,"combat":role=="knight","hp":100.,"price":fee}
 		offer.skills=roll_skills(offer)
@@ -116,6 +120,15 @@ static func make_offers(seed_value:int,town:=true,persistent_crests:=false)->Arr
 			restore_crest(offer)
 		result.append(offer)
 	return result
+
+# Legacy hired clergy receive the same bare tonsure as new male clergy.
+# This touches only their hair fields, never inventory, skills or identity.
+static func restore_clergy_hair(record:Dictionary)->void:
+	if record.get("role","") not in ["priest","monk"] or not record.get("look") is Dictionary:return
+	record.look.hair=true
+	record.look.beard=false
+	record.look.tonsure=true
+	record.look.very_long_hair=false
 
 static func restore_crest(record:Dictionary)->void:
 	var origin:Dictionary=record.get("crest_origin",{})
@@ -136,11 +149,11 @@ static func label(record:Dictionary)->String:
 	var given:=str(record.get("name",""))
 	var role:=str(record.get("role",""))
 	var prefix:=str(PREFIXES.get(role,""))
-	var title:=str(record.get("cognomen","")) if role=="knight" else ""
+	var title:=str(record.get("cognomen","")) if role in ["knight","bard"] else ""
 	return ("%s %s %s"%[prefix,given,title]).strip_edges()
 
 static func validate(record:Dictionary)->bool:
-	return record.get("role","") in ROLES and record.get("body","") in ["male","female","elder"] and record.get("look") is Dictionary and record.get("id") is String and record.get("name") is String and record.get("price",0) is int and int(record.price)>0 and bool(record.get("combat",false))==(record.role=="knight")
+	return record.get("role","") in ROLES and record.get("body","") in ["male","female","elder"] and (record.role!="bard" or record.body=="male") and record.get("look") is Dictionary and record.get("id") is String and record.get("name") is String and record.get("price",0) is int and int(record.price)>0 and bool(record.get("combat",false))==(record.role=="knight")
 
 static func recruit(run:Dictionary,offer:Dictionary)->Dictionary:
 	if not validate(offer):return {}

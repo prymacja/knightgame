@@ -5,7 +5,9 @@ const GarmentArt = preload("res://garment_art.gd")
 const ClericalArt=preload("res://clerical_hand_art.gd")
 const FineArt=preload("res://fine_cloth_art.gd")
 const Devotion=preload("res://devotional_pose.gd")
+const LuteArt=preload("res://lute_art.gd")
 const CynocephalusArt=preload("res://cynocephalus_art.gd")
+const AngelArt=preload("res://angel_art.gd")
 const DecorativeHat=preload("res://decorative_hat_art.gd")
 const JewelryArt=preload("res://jewelry_art.gd")
 const NaturalCloth = preload("res://natural_cloth.gd")
@@ -20,6 +22,7 @@ const SKIN := [Color("c19d81"),Color("986747"),Color("644334")]
 const CYN_BODY_LIFT:=2.
 var cyn_idle_clip:=""
 var cyn_idle_frame:=0
+var angel_wing_phase:=Vector2.ZERO
 const THROW_CLIPS:=["ThrowRight","ThrowLeft"]
 const FlaskArt=preload("res://throwables.gd")
 var throw_flask:=""
@@ -518,6 +521,19 @@ func _serialized_pose_state()->Array:
 
 func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZERO,settle:=1.,build_charge_wake:=true,build_trail:=true) -> bool:
 	build_trail=build_trail or not clip.ends_with("Jab")
+	# Angel is the modular male anatomy with taller legs, natural skin,
+	# and the three authored very-long hair colors, not a rescaled sprite.
+	if AngelArt.active(look):
+		look.hair=true;look.very_long_hair=true;look.beard=false
+		if look.has("tonsure"):look.tonsure=false
+		if look.has("cynocephalus"):look.cynocephalus=false
+		if look.has("skeleton"):look.skeleton=false
+		if look.hair_color.to_html(false) not in AngelArt.HAIR_SWATCHES:look.hair_color=Color(AngelArt.HAIR_SWATCHES[0])
+		angel_wing_phase=AngelArt.motion(clip,frame,bool(look.get("wing_open",false)))
+	else:angel_wing_phase=Vector2.ZERO
+	if AngelArt.CLIPS.has(clip):
+		clip="Idle"
+		frame=0
 	if CynocephalusArt.active(look):look.skin=2
 	# Special dog-head motions deliberately preserve the original Idle
 	# body/weapon/cape pose and native coordinate system. Only the head
@@ -546,7 +562,8 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 		frame=0
 	if clip=="AtEase" and not (look.right_arm in WEAPONS or look.left_arm in WEAPONS or ceremonial):clip="Idle"
 	var devotional:=Devotion.CLIPS.has(clip)
-	var resting:bool=(clip in REST_CLIPS and clip!="AtEase") or devotional
+	var lute_pose:=LuteArt.CLIPS.has(clip)
+	var resting:bool=(clip in REST_CLIPS and clip!="AtEase") or devotional or lute_pose
 	var next_flame:=TorchFlame.frame_at(clock) if (not resting or clip==Devotion.TAUNT) and "torch" in [look.right_arm,look.left_arm] else 0
 	var next_censer:=ClericalArt.sway(clock) if not resting and "censer" in [look.right_arm,look.left_arm] else 0
 	var directed:Vector2=aim.normalized() if clip.ends_with("Jab") and (look.left_arm in AIMED_WEAPONS or look.right_arm in AIMED_WEAPONS) else Vector2.ZERO
@@ -578,6 +595,7 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 	if not build_trail:state.append("held-no-trail")
 	var dog_pose:=CynocephalusArt.idle_pose_key(cyn_idle_clip,cyn_idle_frame)
 	if not dog_pose.is_empty():state.append(dog_pose)
+	if AngelArt.active(look):state.append(angel_wing_phase)
 	if state==last:
 		if build_charge_wake and charge_wake_deferred: _finish_charge_wake()
 		return false
@@ -615,7 +633,7 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 	thrust_aim=Vector2(-directed.x,directed.y) if mirror else directed
 	thrust_settle=final_settle
 	raised_mask=int(look.raise)
-	var common_context:=[mirror,legacy_normal_shading,origin,palette,CynocephalusArt.active(look),skeletal()]
+	var common_context:=[mirror,legacy_normal_shading,origin,palette,CynocephalusArt.active(look),skeletal(),AngelArt.active(look)]
 	var complete_context:=[common_context,appearance,crest_revision,lantern_lit,lantern_mounted,primary,secondary,raised_mask,share_parts]
 	if complete_context!=part_context:
 		part_common_context=common_context
@@ -629,6 +647,7 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 		if REVERSED.has(base): clip=clip.trim_suffix(base)+REVERSED[base]
 	key=Vector3i(CLIPS.size()+REST_CLIPS.size()+GROUND_CLIPS.size()+THROW_CLIPS.find(clip) if clip in THROW_CLIPS else CLIPS.size()+REST_CLIPS.size()+GROUND_CLIPS.keys().find(clip) if clip in GROUND_CLIPS else CLIPS.size()+REST_CLIPS.keys().find(clip) if clip in REST_CLIPS else CLIPS.keys().find(clip),frame,heading)
 	if devotional:key=Vector3i(CLIPS.size()+REST_CLIPS.size()+GROUND_CLIPS.size()+THROW_CLIPS.size()+Devotion.CLIPS.keys().find(clip),frame,heading)
+	if lute_pose:key=Vector3i(CLIPS.size()+REST_CLIPS.size()+GROUND_CLIPS.size()+THROW_CLIPS.size()+Devotion.CLIPS.size()+LuteArt.CLIPS.keys().find(clip),frame,heading)
 	pixels.fill(Color.TRANSPARENT)
 	relief.fill(Color.TRANSPARENT)
 	visible_stamps.clear()
@@ -637,7 +656,8 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 	shield_face_pixels.clear()
 	trail_front_shield=false
 	depth_layer=BODY_LAYER
-	if devotional:devotional_dress(clip,frame,heading*2)
+	if lute_pose:lute_dress(clip,frame,heading*2)
+	elif devotional:devotional_dress(clip,frame,heading*2)
 	elif resting: rest_dress(rest_joints(clip,frame,heading*2))
 	else: pose(clip,frame,heading*2)
 	detail.fill(Color.TRANSPARENT)
@@ -1137,16 +1157,17 @@ func air_legs(hip:Vector2,fore:Vector2,right:Vector2)->void:
 				var heel:=hip+Vector2(side*(4.-3.*absf(fore.x)),7.)
 				bone_leg(root,knee,heel,heel+Vector2(fore.x*2.,1.+fore.y),far)
 		return
-	if not CynocephalusArt.active(look):
+	if not CynocephalusArt.active(look) and not AngelArt.active(look):
 		super(hip,fore,right)
 		return
+	var body_lift:=5. if AngelArt.active(look) else CYN_BODY_LIFT
 	var flank:=Vector2(right.x,right.y*.38)
 	var side:=signf(fore.x) if absf(fore.x)>.1 else -signf(right.x)
-	var lead:=hip+Vector2(side*(6.+2.*absf(fore.x)),fore.y-1.5-CYN_BODY_LIFT*.5)
+	var lead:=hip+Vector2(side*(6.+2.*absf(fore.x)),fore.y-1.5-body_lift*.5)
 	var heel:=hip+Vector2(side*(4.-3.*absf(fore.x)),7.)
 	var back:=hip+Vector2(-side*(3.+2.*absf(fore.x)),13.)
 	var raised_near:=fore.y-right.y*.55>=0.
-	var raised_hip:=hip+Vector2.UP*CYN_BODY_LIFT
+	var raised_hip:=hip+Vector2.UP*body_lift
 	for raised in [not raised_near,raised_near]:
 		var far:bool=raised!=raised_near
 		if not raised:
@@ -1527,6 +1548,7 @@ func head() -> void:
 		relief.set_pixelv(at,cell[1])
 		visible_stamps.erase(at)
 		profile_visible_item[at]=cell
+	draw_angel_halo(true)
 
 func paint_head() -> void:
 	# The raised cloak and wicker screen are one native head layer.
@@ -3413,6 +3435,33 @@ func prayer_palms(plate:bool,steel:Color,skin:Color)->void:
 
 # The cape's back plane and collar are ordinary cached body parts; using
 # the part compositor preserves heraldic stamps, shield masks and materials.
+func angel_root()->Vector2:
+	var root:Vector2=j.torso+Vector2.UP*2.
+	if j.has("bow") and j.bow.bend>.001:root=Devotion.bow_point(root,j.bow)
+	return root
+
+func draw_angel_wings(front:bool)->void:
+	if not AngelArt.active(look):return
+	var root:=angel_root()
+	# Wing-specific page key; the ordinary male body stays in its native
+	# animation bank even while the wings spread, flap or fold.
+	var previous:=key
+	key=Vector3i(previous.x,previous.y+20*(roundi(angel_wing_phase.x*64.)+128*(roundi(angel_wing_phase.y*64.)+64)),previous.z)
+	for side:int in [-int(j.near),int(j.near)]:
+		if AngelArt.front_side(j.fore,j.right,side)!=front:continue
+		var name:="angel wing %d"%side
+		if mounted_heading>=0:name+="#ride"+str(mounted_heading)+str(mount_stirrups)
+		part(name,func():AngelArt.paint_wing(sheet,surface,origin,root,j.fore,side,angel_wing_phase,mirror))
+	key=previous
+
+func draw_angel_halo(front:bool)->void:
+	if not AngelArt.active(look) or AngelArt.halo_front(j.fore)!=front:return
+	var center:Vector2=j.neck
+	if j.has("bow") and j.bow.bend>.001:center=j.bow.dst_neck
+	# Direct native alpha compositing preserves the visible dark hair
+	# and helmet under the rear disc. It is an appearance, not a light.
+	AngelArt.paint_halo(pixels,relief,origin,center,j.fore,mirror)
+
 func draw_cape(front:bool)->void:
 	if CloakArt.active(look):
 		if j.has("bow") and j.bow.bend>.001:
@@ -3435,6 +3484,33 @@ func draw_cape(front:bool)->void:
 		part("cape collar",func():CapeArt.collar(sheet,surface,origin,j,look,false,mirror))
 	elif j.fore.y>.3:
 		part("cape back"+str(mounted_heading>=0),func():CapeArt.drape(sheet,surface,origin,j,look,false,mounted_heading>=0,mirror))
+
+func lute_dress(clip:String,frame:int,heading:int)->void:
+	var sitting:=clip=="SitLute"
+	var joints:=rest_joints("SitDown",8 if sitting else 0,heading)
+	joints.clip=clip
+	joints.frame=posmod(frame,LuteArt.CLIPS[clip])
+	joints.seated=sitting
+	joints.gesture=true
+	joints.lute=LuteArt.pose(joints)
+	joints.rest_arms=joints.lute.arms
+	rest_dress(joints)
+
+func draw_lute()->void:
+	if not j.has("lute"):return
+	part("lute instrument",func():LuteArt.paint(sheet,surface,origin,j.lute))
+
+func lute_fingers(plate:bool,steel:Color,skin:Color)->void:
+	# The instrument rests in front of the sleeves. Only the hands
+	# cross its soundboard/fretboard: this keeps the full pear/neck
+	# silhouette legible without a floating wrist in the profile.
+	for side in [-1,1]:
+		var grip:Vector2=j.rest_arms[side].wrist
+		part("lute fingers "+str(side)+str(plate),func():
+			var tip:=grip+Vector2(j.lute.v)*(.85 if side==1 else -.85)
+			stroke(grip,tip,"n",2)
+			pixel(grip+Vector2.LEFT,"t")
+			,steel if plate else skin,not plate)
 
 func devotional_dress(clip:String,frame:int,heading:int)->void:
 	var kneel:=clip in [Devotion.KNEEL_SIGN,Devotion.PROSTRATION]
@@ -3459,6 +3535,10 @@ func devotional_dress(clip:String,frame:int,heading:int)->void:
 
 func rest_dress(joints:Dictionary)->void:
 	_cynocephalus_landmarks(joints)
+	# Taller Angel shoulders must lift the instrument as well as both hands.
+	if AngelArt.active(look) and joints.has("lute"):
+		joints.lute=LuteArt.pose(joints)
+		joints.rest_arms=joints.lute.arms
 	j=joints
 	if mounted_heading>=0:
 		j.mount_cape_frame=mount_cape_frame
@@ -3481,11 +3561,14 @@ func rest_dress(joints:Dictionary)->void:
 		front_l=Devotion.sign_arm_front(j,-1)
 	var bow_lantern_front:bool=j.has("bow") and j.bow.bend>.55
 	if lantern_mounted and not rear and not bow_lantern_front: draw_mounted_lantern()
+	draw_angel_halo(false)
 	draw_cape(false)
+	draw_angel_wings(false)
 	var taunt_plane:=Devotion.taunt_shield_plane(j.fore) if j.clip==Devotion.TAUNT else 0
 	if taunt_plane<0:draw_taunt_shields(false)
 	if not front_r: rest_arm(1,false,plate,steel,skin)
 	if not front_l: rest_arm(-1,false,plate,steel,skin)
+	if rear:draw_lute()
 	if not j.has("gesture") and not j.seated and rear: prayer_palms(plate,steel,skin)
 	var leg_color:Color=steel if plate else Color("754e36") if look.tunic else skin
 	for side:int in [-int(j.near),int(j.near)]:
@@ -3515,6 +3598,7 @@ func rest_dress(joints:Dictionary)->void:
 	draw_worn_neckwear()
 	draw_cape(true)
 	if has_hood_cape(): part("rest cowl"+look.hood+look.hood_color.to_html()+str(plate),func():GarmentArt.hood_cape(sheet,surface,origin,j,look.hood_color,look.hood=="hood_down",plate))
+	draw_angel_wings(true)
 	if lantern_mounted and (rear or bow_lantern_front):
 		head()
 		draw_mounted_lantern()
@@ -3530,6 +3614,9 @@ func rest_dress(joints:Dictionary)->void:
 	if not (lantern_mounted and (rear or bow_lantern_front)): head()
 	if front_r: rest_arm(1,true,plate,steel,skin)
 	if front_l: rest_arm(-1,true,plate,steel,skin)
+	if j.has("lute") and not rear:
+		draw_lute()
+		lute_fingers(plate,steel,skin)
 	if taunt_plane>0:draw_taunt_shields(true)
 	if not j.has("gesture") and not j.seated and not rear: prayer_palms(plate,steel,skin)
 
@@ -3540,9 +3627,10 @@ func rest_dress(joints:Dictionary)->void:
 # and its steel contact at the exact same height; only shoulder elevation
 # changes. Jabs derive their own mask from the actual projected wrist.
 func _cynocephalus_landmarks(pose_joints:Dictionary)->void:
-	if not CynocephalusArt.active(look):return
+	if not CynocephalusArt.active(look) and not AngelArt.active(look):return
 	var rest:bool=pose_joints.get("rest",false)
-	var lift:=CYN_BODY_LIFT*(1.-float(pose_joints.get("rest_t",0.)) if rest else 1.-float(pose_joints.get("fallen",0.)))
+	var height:=5. if AngelArt.active(look) else CYN_BODY_LIFT
+	var lift:=height*(1.-float(pose_joints.get("rest_t",0.)) if rest else 1.-float(pose_joints.get("fallen",0.)))
 	var offset:=Vector2.UP*roundf(lift)
 	for name in ["hip","torso","neck","hand","off","shield","rest_hand"]:
 		pose_joints[name]=Vector2(pose_joints[name])+offset
@@ -3632,7 +3720,9 @@ func dress(joints: Dictionary) -> void:
 	# The mount is on the actor's back. In south/profile views it sits
 	# behind body and weapons; north-facing views reveal its lower socket.
 	if lantern_mounted and not rear: draw_mounted_lantern()
+	draw_angel_halo(false)
 	draw_cape(false)
+	draw_angel_wings(false)
 	if not front_r: arm(1,false,plate)
 	if near_shield:
 		depth_layer=SHIELD_LAYER
@@ -3686,6 +3776,7 @@ func dress(joints: Dictionary) -> void:
 	draw_cape(true)
 	if has_hood_cape():
 		part("hood cape "+look.hood+look.hood_color.to_html()+str(plate),func():GarmentArt.hood_cape(sheet,surface,origin,j,look.hood_color,look.hood=="hood_down",plate))
+	draw_angel_wings(true)
 	if lantern_mounted and rear:
 		head()
 		draw_mounted_lantern()
