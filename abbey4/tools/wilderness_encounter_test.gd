@@ -1,4 +1,5 @@
 extends SceneTree
+const PickerInput=preload("res://tools/encounter_picker_input.gd")
 
 const Land=preload("res://expedition/wilderness_layout.gd")
 const Wildlife=preload("res://expedition/wildlife_pool.gd")
@@ -438,6 +439,9 @@ func test()->void:
 		world.zoom=2
 		demo.run.minutes=720.
 		_press(KEY_V)
+		await process_frame
+		await process_frame
+		PickerInput.click(root,demo)
 		await process_frame
 		await process_frame
 		check(demo.run.location=="encounter" and demo._in_encounter(),"Actual V input starts "+terrain+" encounter")

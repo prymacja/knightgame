@@ -1,4 +1,5 @@
 extends SceneTree
+const PickerInput=preload("res://tools/encounter_picker_input.gd")
 # Real Game Demo transition via V from the World Map, mid-encounter resume,
 # normal drop collection, exit lock and exact overland return. The separate
 # wilderness art/combat and follower audits cover rendering and AI.
@@ -66,6 +67,8 @@ func run()->void:
 	check(demo.run.location=="world" and not demo.run.has("encounter"),"V cannot enter encounter from paused world")
 	demo.resume_stage()
 	key_v()
+	await frames()
+	PickerInput.click(root,demo)
 	await frames(5)
 	check(demo._in_encounter() and demo.run.location=="encounter","Real V input creates wilderness combat stage")
 	if not demo._in_encounter():quit(failures+1);return
@@ -123,6 +126,8 @@ func run()->void:
 	check(not demo.run.has("encounter") and demo.run.floors==floors and demo.run.depth==depth,"Leaving clears only encounter state without modifying dungeon progress")
 	check(demo.run.followers.size()==2 and demo.run.followers[0].combat and not demo.run.followers[1].combat,"Party identity remains persistent through encounter and return")
 	key_v()
+	await frames()
+	PickerInput.click(root,demo)
 	await frames(5)
 	check(demo._in_encounter() and demo.run.encounter.seed!=encounter.seed and not demo.stage.enemies.is_empty() and demo.stage.enemies.size()==demo.stage.plan.enemies.size(),"Second V starts fresh independently seeded encounter")
 	print("Wilderness encounter flow audit: ",checks," checks, failures ",failures)

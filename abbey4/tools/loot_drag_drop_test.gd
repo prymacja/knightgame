@@ -1,4 +1,5 @@
 extends SceneTree
+const PickerInput=preload("res://tools/encounter_picker_input.gd")
 
 const Gear=preload("res://equipment_data.gd")
 const Store=preload("res://expedition/run_store.gd")
@@ -268,7 +269,8 @@ func run()->void:
 	key(KEY_E);await frames()
 	# Regrant the worn sword for the separate outdoor encounter transfer.
 	demo.spawn_item("sword");demo.inventory.set_condition("sword",.41)
-	key(KEY_V);await frames(5)
+	key(KEY_V);await frames(3)
+	PickerInput.click(root,demo);await frames(5)
 	check(demo._in_encounter(),"Actual encounter opens from World Map")
 	if demo._in_encounter():
 		freeze();stage.enemies.clear();cursor._set_relative_mode(false,false)

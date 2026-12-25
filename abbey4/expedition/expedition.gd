@@ -819,7 +819,25 @@ func _in_floor() -> bool:
 func _in_encounter()->bool:
 	return is_instance_valid(stage) and stage.has_method("is_wilderness") and stage.is_wilderness()
 
-func _start_wilderness()->void:
+func _show_encounter_choices()->void:
+	if run.is_empty() or run.hp<=0 or suspended or loading_floor or is_instance_valid(surface_camp) or is_instance_valid(dialog):return
+	if not stage is World or stage.editing or is_instance_valid(stage.prompt_layer) or (is_instance_valid(tuning) and tuning.visible):return
+	var terrain:String=stage.region.encounter_terrain(stage.player)
+	pause_stage()
+	_panel({"road":"Roadside encounter","plains":"Plains encounter","forest":"Wilderness encounter"}[terrain])
+	_button("Random encounter",_choose_encounter.bind(""))
+	for theme:String in WildlifePool.regional_choices(terrain):
+		var label:String=WildlifePool.REGIONAL_LABELS[theme]
+		if theme=="snakes" and terrain=="plains":label="Giant snakes"
+		_button(label,_choose_encounter.bind(theme))
+	_button("Back",resume_stage)
+
+func _choose_encounter(theme:String)->void:
+	if not suspended or not is_instance_valid(dialog) or not stage is World:return
+	resume_stage()
+	_start_wilderness(theme)
+
+func _start_wilderness(theme:="")->void:
 	if run.is_empty() or run.hp<=0 or suspended or loading_floor or is_instance_valid(surface_camp):return
 	if not stage is World or stage.editing or is_instance_valid(stage.prompt_layer) or (is_instance_valid(tuning) and tuning.visible):return
 	if not checkpoint():return
@@ -832,7 +850,8 @@ func _start_wilderness()->void:
 	if heading.length_squared()<.01:heading=Vector2.RIGHT
 	var terrain:String=stage.region.encounter_terrain(at)
 	var seed_value:=hash(Vector4i(run.seed,serial,roundi(at.x),roundi(at.y)))
-	var encounter:Dictionary={"seed":seed_value,"difficulty":WildlifePool.difficulty(seed_value),"wildlife_pool_v2":true,"wildlife_coats_v3":true,"outdoor_props_v3":true,"outdoor_props_v4":true,"outdoor_hives_v1":true,
+	var picked:String=WildlifePool.regional_theme(seed_value,terrain,theme)
+	var encounter:Dictionary={"seed":seed_value,"difficulty":WildlifePool.REGIONAL_MODES[picked],"regional_encounter_v5":true,"regional_theme":picked,"wildlife_pool_v2":true,"wildlife_coats_v3":true,"outdoor_props_v3":true,"outdoor_props_v4":true,"outdoor_hives_v1":true,
 		"terrain":terrain,"approach":heading.normalized(),"return_position":at,
 		"return_zoom":stage.zoom,"bandit_pool_v1":true,"state":wilderness.new_state()}
 	_enter_wilderness(encounter,"entry")
@@ -2139,9 +2158,9 @@ func _input(event:InputEvent)->void:
 	if not (event is InputEventKey or event is InputEventMouseButton) or event.is_echo(): return
 	var key_code:int=(event.physical_keycode if event.physical_keycode!=0 else event.keycode) if event is InputEventKey else 0
 	var clean_chord:bool=(not event.ctrl_pressed or key_code==KEY_CTRL) and (not event.alt_pressed or key_code==KEY_ALT) and (not event.meta_pressed or key_code==KEY_META)
-	if stage is World and Bindings.pressed(event,"encounter") and clean_chord and not event.shift_pressed:
+	if stage is World and Bindings.pressed(event,"encounter") and clean_chord and (not event.shift_pressed or key_code==KEY_SHIFT):
 		if not stage.editing and not suspended and not is_instance_valid(stage.prompt_layer):
-			_start_wilderness.call_deferred()
+			_show_encounter_choices.call_deferred()
 			get_viewport().set_input_as_handled()
 		return
 	# Q is a contextual mount interaction before its ordinary pickup alias.

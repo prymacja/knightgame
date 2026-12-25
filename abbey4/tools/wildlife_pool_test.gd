@@ -1,4 +1,5 @@
 extends SceneTree
+const PickerInput=preload("res://tools/encounter_picker_input.gd")
 const Land=preload("res://expedition/wilderness_layout.gd")
 const Pool=preload("res://expedition/wildlife_pool.gd")
 const Kind=preload("res://enemy_kind.gd")
@@ -84,6 +85,8 @@ func run()->void:
 	var world=demo.stage;var at:Vector2=world.player
 	var floors:Dictionary=demo.run.floors.duplicate(true)
 	demo.run.minutes=720.;press(KEY_V);await process_frame;await process_frame
+	PickerInput.click(root,demo)
+	await process_frame;await process_frame
 	check(demo._in_encounter() and demo.run.encounter.wildlife_pool_v2 and demo.run.encounter.difficulty in Pool.MODES,"Real World Map V input records the encounter version and random difficulty")
 	var stage=demo.stage
 	stage.set_process(false);stage.set_physics_process(false)

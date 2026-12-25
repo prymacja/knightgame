@@ -1,4 +1,5 @@
 extends SceneTree
+const PickerInput=preload("res://tools/encounter_picker_input.gd")
 # Data, real root EQ keyboard input, both demo stages, and saved-run tests.
 const Gear=preload("res://equipment_data.gd")
 const Presets=preload("res://quick_loadouts.gd")
@@ -554,6 +555,8 @@ func audit_input()->void:
 	tap(KEY_8)
 	check(active_matches(inv,0),"Bare number never swaps equipment during World Map travel")
 	tap(KEY_V)
+	await frames()
+	PickerInput.click(root,demo)
 	await frames()
 	check(demo._in_encounter(),"Actual world input enters a wilderness arena")
 	if demo._in_encounter():

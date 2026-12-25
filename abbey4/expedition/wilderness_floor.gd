@@ -756,4 +756,6 @@ func exit_reachable()->bool:
 	return is_calm()
 
 func floor_title()->String:
+	if wilderness.get("regional_encounter_v5",false):
+		return {"forest":"Wilderness","plains":"Plains","road":"Roadside"}.get(plan.terrain,"Wilderness")
 	return {"forest":"Wilderness — Forest","plains":"Wilderness — Plains","road":"Wilderness — Road"}.get(plan.terrain,"Wilderness")

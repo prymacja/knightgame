@@ -35,8 +35,8 @@ static func generate(encounter:Dictionary)->Dictionary:
 		result.enemies[0].bandit_seed=hash(Vector2i(seed_value,0x626e64))
 		result.enemies[0].bandit_depth=0
 	var reserved:Array=[]
-	if encounter.get("wildlife_pool_v2",false):
-		var roster:=Wildlife.generate(seed_value,terrain,str(encounter.get("difficulty","")),bool(encounter.get("wildlife_coats_v3",false)))
+	if encounter.get("wildlife_pool_v2",false) or encounter.get("regional_encounter_v5",false):
+		var roster:=Wildlife.generate_regional(seed_value,terrain,str(encounter.get("regional_theme","")),bool(encounter.get("wildlife_coats_v3",false))) if encounter.get("regional_encounter_v5",false) else Wildlife.generate(seed_value,terrain,str(encounter.get("difficulty","")),bool(encounter.get("wildlife_coats_v3",false)))
 		result.encounter_difficulty=roster.difficulty
 		result.encounter_theme=roster.theme
 		result.enemies=Wildlife.place(roster,foe_at,axis,seed_value)

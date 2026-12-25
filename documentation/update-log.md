@@ -2,6 +2,13 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T13:54:00+01:00 — Regional encounters and biome-specific V picker
+
+Outdoor encounters now classify the world-map contact point from exactly the same terrain mask and feather that accelerates travel. Roadside selection strongly favors bandits, alone or with dogs; open plains favor wolves, boars and ordinary giant snakes with other suitable animals and rare brigands; the deep wilderness allows exotic snakes and rare dragons, but excludes rats and brigands. V now opens a paused native-theme chooser offering Random or a local enemy family, without spending an encounter seed until a choice is confirmed. New fights freeze their region/family recipe and show the matching biome title. Existing encounter recipes and active older battles retain their original seed results, IDs, terrain, loot and return behavior.
+
+Verification: 25 focused headless and 25 actual Compatibility checks; 120,000 seeded weighted draws, 30,577 terrain cells, actual mouse clicks on picker controls and remapped Shift/Back/Escape, regional entry/exit/checkpoint restoration and dungeon-ledger preservation. A separate complete-plan comparison over 2,400 older terrain/seed/heading/version combinations found zero differences. Adjacent encounter flow, wilderness, wildlife, loot drag/drop, loadout, calendar and surface navigation checks passed, including Compatibility wilderness 116/116.
+
+Affected paths: abbey4/world_region.gd, abbey4/expedition/{expedition,wilderness_floor,wilderness_layout,wildlife_pool}.gd, abbey4/tools/{regional_encounter_test,encounter_picker_input,encounter_flow_test,wilderness_encounter_test,wildlife_pool_test,loot_drag_drop_test,loadout_test}.gd and new UIDs; documentation/{playable-demo,enemies,wilderness-encounters,world-map}.md.
 
 ## 2026-12-25T13:52:15+01:00 — Wilderness combat calendar and Calm camp
 

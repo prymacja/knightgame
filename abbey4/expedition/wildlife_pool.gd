@@ -26,6 +26,42 @@ const STRONG:={
 	"plains":["bear","bear","dragon","dragon","drake"],
 }
 
+# Version-five regional encounter weights, normalized to 100 per
+# environment. Pick a family first, then its established count/HP tier.
+# This intentionally leaves the older v2/v3 difficulty-first seeds intact.
+const REGIONAL={
+	"road":{"bandits":52,"brigands_dogs":35,"wolves":6,"rats":5,"bear":2},
+	"plains":{"wolves":21,"boars":21,"snakes":21,"toads":10,"feral_dogs":10,"rats":10,"bandits":5,"brigands_dogs":2},
+	"forest":{"wolves":25,"boars":18,"snakes":24,"bear":12,"toads":7,"feral_dogs":6,"bats":4,"dragon":3,"drake":1},
+}
+const REGIONAL_MODES={
+	"bandits":"medium","brigands_dogs":"medium","wolves":"medium","boars":"medium","snakes":"medium",
+	"rats":"swarm","feral_dogs":"swarm","toads":"swarm","bats":"swarm",
+	"bear":"strong","dragon":"strong","drake":"strong",
+}
+const REGIONAL_LABELS={
+	"bandits":"Bandits","brigands_dogs":"Bandits and dogs","wolves":"Wolves","rats":"Rats","bear":"Bear",
+	"boars":"Boars","snakes":"Snakes","toads":"Giant toads","feral_dogs":"Feral dogs","bats":"Bat swarms",
+	"dragon":"Amphisbaena","drake":"Drake",
+}
+
+static func regional_choices(terrain:String)->Array:
+	return REGIONAL.get(terrain,REGIONAL.plains).keys()
+
+static func regional_theme(seed_value:int,terrain:String,chosen:="")->String:
+	var weights:Dictionary=REGIONAL.get(terrain,REGIONAL.plains)
+	if weights.has(chosen):return chosen
+	var rng:=_rng(seed_value,0x72656735)
+	var roll:=rng.randi_range(0,99)
+	for key:String in weights:
+		roll-=int(weights[key])
+		if roll<0:return key
+	return str(weights.keys()[0])
+
+static func generate_regional(seed_value:int,terrain:String,chosen:="",coat_variants:=true)->Dictionary:
+	var theme:=regional_theme(seed_value,terrain,chosen)
+	return generate(seed_value,terrain,str(REGIONAL_MODES[theme]),coat_variants,theme,["giant_snake"] if terrain=="plains" else SNAKES)
+
 static func _rng(seed_value:int,salt:int)->RandomNumberGenerator:
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=hash(Vector2i(seed_value,salt))
@@ -44,7 +80,7 @@ static func _add(foes:Array,sprite:String,scale:=1.)->void:
 	if sprite=="bandit":spec.merge({"bandit_depth":0,"bandit_grade_cap":0})
 	foes.append(spec)
 
-static func generate(seed_value:int,terrain:String,mode:String,coat_variants:=false)->Dictionary:
+static func generate(seed_value:int,terrain:String,mode:String,coat_variants:=false,theme_override:="",snake_species:Array=SNAKES)->Dictionary:
 	var rng:=_rng(seed_value,0x77696c64)
 	if terrain not in MEDIUM:terrain="plains"
 	if mode not in MODES:mode=difficulty(seed_value)
@@ -52,10 +88,10 @@ static func generate(seed_value:int,terrain:String,mode:String,coat_variants:=fa
 	var theme:=""
 	match mode:
 		"strong":
-			theme=_pick(rng,STRONG[terrain])
+			theme=theme_override if not theme_override.is_empty() else _pick(rng,STRONG[terrain])
 			_add(foes,theme)
 		"medium":
-			theme=_pick(rng,MEDIUM[terrain])
+			theme=theme_override if not theme_override.is_empty() else _pick(rng,MEDIUM[terrain])
 			match theme:
 				"bandits":
 					for i in rng.randi_range(2,3):_add(foes,"bandit",rng.randf_range(.55,.70))
@@ -67,10 +103,10 @@ static func generate(seed_value:int,terrain:String,mode:String,coat_variants:=fa
 				"boars":
 					for i in rng.randi_range(2,3):_add(foes,"boar",.85)
 				"snakes":
-					var main:=_pick(rng,SNAKES)
-					for i in rng.randi_range(2,4):_add(foes,main if i==0 or rng.randf()<.75 else _pick(rng,SNAKES),.85)
+					var main:=_pick(rng,snake_species)
+					for i in rng.randi_range(2,4):_add(foes,main if i==0 or rng.randf()<.75 else _pick(rng,snake_species),.85)
 		"swarm":
-			theme=_pick(rng,SWARMS[terrain])
+			theme=theme_override if not theme_override.is_empty() else _pick(rng,SWARMS[terrain])
 			match theme:
 				"rats":
 					for i in rng.randi_range(7,12):_add(foes,"giant_rat",rng.randf_range(.56,.72))
