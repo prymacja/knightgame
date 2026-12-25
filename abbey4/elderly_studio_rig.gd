@@ -1,13 +1,17 @@
 extends RefCounted
 
 # A detached Studio-only native pixel rig. Anatomical sides never swap when
-# changing camera heading; the right hand always supports the wooden cane.
+# changing camera heading; the default wooden cane uses the right hand.
+# The optional bishop’s crozier may replace it in either hand.
 const ANCHOR:=Vector2i(72,90)
 const MOTIONS:={"Walk":8,"Idle":4,"Sit":1}
 const LongHair=preload("res://long_hair_art.gd")
 const StudioHairBeard=preload("res://studio_hair_beard_art.gd")
 const Headwear=preload("res://elder_headwear_art.gd")
 const CynocephalusArt=preload("res://cynocephalus_art.gd")
+const GarmentArt=preload("res://garment_art.gd")
+const ClericalArt=preload("res://clerical_hand_art.gd")
+const STAFF_OPTIONS:={"cane":"Wooden cane","crozier":"Crozier (R)","crozier_left":"Crozier (L)"}
 const MALE_HAIRSTYLES:={"thinning":"Thinning","bald":"Bald","short":"Bowl cut","tonsure":"Tonsure"}
 const HAIR_SWATCHES=LongHair.SWATCHES
 const NaturalCloth=preload("res://natural_cloth.gd")
@@ -24,12 +28,12 @@ const FLESH:=Color(.025,.43,0.,1.)
 const LEATHER:=Color(.032,.4,0.,1.)
 const CANE_MAT:=Color(.035,.38,0.,1.)
 # Distinct hand-painted directional face plates. Narrow tired eyes and
-# grey temples, sparse crown, nose and jaw; no beard or gendered clothing.
+# grey temples, sparse crown, nose and jaw.
 const FRONT:=["..hhh..",".h333h.","h33333h","h12121h","h23232h",".22222.","..111.."]
 const SIDE:=["..hhh..",".h333h.","hh3333.","hh32133",".h2333.",".h2222.","..111.."]
 const QUARTER:=["..hhh..",".h333h.","hh3333.","h31213h","h23322.",".h2222.","..111.."]
 const BACK:=["..hhh..",".hh33h.","hHHHHhh","hHHHHhh","hHHhHhh",".hhhhh.","..111.."]
-var look:={"skin":0,"cloth":Color("67684a"),"hairstyle":"thinning","hair_color":Color("aaa59a"),"beard_length":"none","hood":"","hood_color":Color("625040"),"head":"","coif_layer":"","headwear":"","headwear_color":Color("793b46"),"veil":false,"veil_color":Color("393735")}
+var look:={"garment":"coat","staff":"cane","skin":0,"cloth":Color("67684a"),"hairstyle":"thinning","hair_color":Color("aaa59a"),"beard_length":"none","hood":"","hood_color":Color("625040"),"head":"","coif_layer":"","headwear":"","headwear_color":Color("793b46"),"veil":false,"veil_color":Color("393735")}
 var pixels:=Image.create_empty(144,162,false,Image.FORMAT_RGBA8)
 var relief:=Image.create_empty(144,162,false,Image.FORMAT_RGBA8)
 var front_braid_layer:=Image.create_empty(144,162,false,Image.FORMAT_RGBA8)
@@ -150,6 +154,95 @@ func cane(grip:Vector2,tip:Vector2,fore:Vector2)->void:
 	dot(a+Vector2.UP,WOOD[3],CANE_MAT)
 	dot(a+Vector2.UP+hook_side,WOOD[2],CANE_MAT)
 
+func bishop()->bool:
+	return look.get("garment","coat")=="bishop_vestments"
+
+func crozier_selected()->bool:
+	return look.get("staff","cane") in ["crozier","crozier_left"]
+
+func staff_side()->int:
+	return -1 if look.get("staff","cane")=="crozier_left" else 1
+
+# Native white alb with a red chasuble and narrow gilt orphreys from the
+# adult bishop's existing pigment family. Shoulder width follows this
+# particular elder's stooped skeleton, never a resized adult silhouette.
+# Standing hem covers the legs except for the actual toes; sitting pools
+# over the existing bent knees rather than introducing a new body pose.
+func bishop_body(hip:Vector2,shoulder:Vector2,neck:Vector2,f:Vector2,gait:float,seated:=false)->void:
+	var top:=roundi(shoulder.y-2.)
+	var waist:=roundi(hip.y)
+	var bottom:=mini(-1,roundi(minf(Vector2(joints.get("foot_1",Vector2.ZERO)).y,Vector2(joints.get("foot_-1",Vector2.ZERO)).y)+.9)) if not seated else 2
+	bottom=maxi(top+8,bottom)
+	var profile:=absf(f.x)
+	for y in range(top,bottom+1):
+		var t:=clampf(float(y-top)/maxf(1.,bottom-top),0.,1.)
+		var upper:=clampf(float(y-top)/maxf(1.,waist-top),0.,1.)
+		var fall:=clampf(float(y-waist)/maxf(1.,bottom-waist),0.,1.)
+		var center:=lerpf(neck.x,hip.x,upper)
+		if y>waist:center=hip.x+f.x*gait*fall*.8+f.x*1.2*fall
+		var half:=lerpf(2.,3.8,smoothstep(0.,.20,t))
+		if y>=waist:half=lerpf(3.8,5.1,fall)
+		if seated:half+=1.3*smoothstep(.55,1.,t)
+		half-=profile*.65
+		var w:=maxi(2,roundi(half))
+		var row:=Vector2(roundf(center),y)
+		var seam:=roundi(f.x*minf(2.4,w*.55)) if f.y>=-.2 else 0
+		for x in range(-w,w+1):
+			var edge:bool=absi(x)==w
+			var hem:bool=y>=bottom-2 or (edge and t>.70)
+			var tone:=clampi(2+int(x==-1)-int(x>1)-int(edge)-int(posmod(x*11+y*7,23)==0),0,4)
+			var pigment:=GarmentArt.shade("bishop_vestments",tone)
+			var gilt:=false
+			if hem:
+				pigment=GarmentArt.ALB if x<1 else GarmentArt.ALB_SHADOW
+				if y==bottom-1:pigment=GarmentArt.GOLD_SHADOW
+			elif t>.11 and (x==seam or abs(x)==w-1 and t<.69):
+				pigment=GarmentArt.GOLD if (y%3==1 or y==top+3) else GarmentArt.GOLD_SHADOW
+				gilt=true
+			if y==top+5 and abs(x-seam)<=2 and not edge:
+				pigment=GarmentArt.GOLD;gilt=true
+			GarmentArt.dot(pixels,relief,ANCHOR,row+Vector2(x,0),pigment,gilt)
+
+func clothing_arm(start:Vector2,elbow:Vector2,wrist:Vector2,cloth:Array,far:bool)->void:
+	if bishop():
+		# Slender unpadded shoulder and gently widened alb cuff, the
+		# same colors/trim as the existing adult bishop; hand stays on top.
+		var linen:Array=[GarmentArt.ALB_SHADOW.darkened(.16),GarmentArt.ALB_SHADOW,GarmentArt.ALB,GarmentArt.ALB.lightened(.07),GarmentArt.ALB.lightened(.13)]
+		segment(start,elbow,1.5,linen,FABRIC,far)
+		segment(elbow,wrist,1.45,linen,FABRIC,far,1.3)
+		var normal:=elbow.direction_to(wrist).orthogonal()
+		GarmentArt.line(pixels,relief,ANCHOR,wrist-normal,wrist+normal,GarmentArt.GOLD_SHADOW)
+	else:
+		segment(start,elbow,1.6,cloth,FABRIC,far)
+		segment(elbow,wrist,1.28,cloth,FABRIC,far)
+
+# A single staff replaces the cane when selected. The upper arm hangs
+# almost vertically, while forearm reach is in the projected ground
+# plane. Its shaft remains upright and anchored at the same local ground
+# point throughout the support step, lifting together with the hand.
+func crozier_pose(shoulder:Vector2,f:Vector2,r:Vector2,walk:bool,frame:int,side:int)->Dictionary:
+	var start:=shoulder+r*side*3.15
+	var rise:=1.5 if walk and frame in [5,7] else 3. if walk and frame==6 else 0.
+	var reach:float=5.5 if not walk else [6.1,5.8,5.5,5.2,4.9,5.3,5.8,6.1][frame]
+	var elbow:=start+Vector2.DOWN*5.1+r*side*.35+f*1.2+Vector2.UP*rise*.25
+	# Keep the forearm approximately level in the body plane. The staff
+	# translates with this joint, not through a locked shoulder socket.
+	var grip:=elbow+f*reach+r*side*1.4+Vector2.UP*rise*.75
+	# Clear the stooped head/mitre in projection by a narrow margin.
+	# In quarter views whose forward/lateral vectors cancel, shift
+	# outward instead of allowing a shaft to run through the face.
+	var head_x:=shoulder.x+f.x*3.9
+	var clearance:=3.7
+	if absf(grip.x-head_x)<clearance:
+		var lateral:=signf(r.x*side) if absf(r.x)>.2 else signf(f.x)
+		if absf(grip.x-head_x)>.8:lateral=signf(grip.x-head_x)
+		var shift:=head_x+lateral*clearance-grip.x
+		grip.x+=shift
+		elbow.x+=shift*.25
+	var ground:=f*reach+r*side*4.9
+	var tip:=Vector2(grip.x,ground.y-rise)
+	return {"start":start,"elbow":elbow,"grip":grip,"tip":tip,"planted":rise==0.}
+
 func render(clip:String,frame:int,heading:int,_clock:float=0.,_aim:=Vector2.ZERO,_settle:=1.,_build_charge_wake:=true)->bool:
 	if not MOTIONS.has(clip): clip="Idle"
 	frame=posmod(frame,int(MOTIONS[clip]))
@@ -198,7 +291,15 @@ func render(clip:String,frame:int,heading:int,_clock:float=0.,_aim:=Vector2.ZERO
 	var lifted:=walk and frame in [5,6,7]
 	if lifted: tip.y-=1.5 if frame!=6 else 3.
 	var grip:=tip+Vector2.UP*13.0-f*.75
-	joints={"right_grip":grip,"cane_tip":tip,"cane_planted":not lifted,"hip":hip,"head":head,"facing":fore,"right":right,"gait":gait}
+	var staff:=staff_side()
+	if crozier_selected():
+		var carry:=crozier_pose(shoulder,f,r,walk,frame,staff)
+		grip=carry.grip
+		tip=carry.tip
+		lifted=not carry.planted
+	joints={"staff_grip":grip,"staff_side":staff,"staff_id":"crozier" if crozier_selected() else "cane","cane_tip":tip,"cane_planted":not lifted,"hip":hip,"head":head,"facing":fore,"right":right,"gait":gait}
+	joints["right_grip" if staff==1 else "left_grip"]=grip
+	if crozier_selected():joints.staff_elbow=crozier_pose(shoulder,f,r,walk,frame,staff).elbow
 	# A restrained shuffle, with one foot lifted at a time. Bent knees
 	# stay under a heavy knee-length patched wool tunic.
 	for side:int in [-near,near]:
@@ -220,25 +321,29 @@ func render(clip:String,frame:int,heading:int,_clock:float=0.,_aim:=Vector2.ZERO
 		LongHair.front_drape(pixels,relief,ANCHOR,(head+Vector2.DOWN).round(),fore,hair_style,look.hair_color,gait,front_top,front_bottom)
 	# Foreground depth is anatomical and independent of left/right screen.
 	arm(-near,shoulder,hip,f,r,grip,tip,gait,cloth,skin,true)
-	# Hem rows form a patched, tapered coat. No scaling of adult art.
-	var hem:=hip+Vector2.DOWN*5.
-	for y in range(-2,6):
-		var mid:=hip+Vector2(0,y)+f*.34
-		var w:=3.7+(float(y)+2.)*.10
-		for x in range(-4,5):
-			if absf(x)>w: continue
-			var shade:=2-int(x>1)-int(abs(x)>3)+int(x==-2)
-			if posmod(x*11+y*5,17)==0: shade-=1
-			if y==5 and x==3: continue
-			dot(mid+Vector2(x,0),cloth[clampi(shade,0,4)])
-	# Broad shoulders, rounded upper spine and forward-projecting collar.
-	segment(hip,shoulder,4.0,cloth,FABRIC,false,.90)
-	segment(shoulder,neck,2.1,cloth,FABRIC,false,.66)
-	segment(neck,head,1.7,skin,FLESH,false,.8)
-	var belt_center:=hip+Vector2.UP*1.
-	for x in range(-3,4):
-		dot(belt_center+Vector2(x,0),BOOTS[2 if x<0 else 1],LEATHER)
-	if fore.y>=-.4: dot(belt_center+f,WOOD[2],LEATHER)
+	if bishop():
+		bishop_body(hip,shoulder,neck,f,gait)
+		segment(neck,head,1.7,skin,FLESH,false,.8)
+	else:
+		# Hem rows form a patched, tapered coat. No scaling of adult art.
+		var hem:=hip+Vector2.DOWN*5.
+		for y in range(-2,6):
+			var mid:=hip+Vector2(0,y)+f*.34
+			var w:=3.7+(float(y)+2.)*.10
+			for x in range(-4,5):
+				if absf(x)>w: continue
+				var shade:=2-int(x>1)-int(abs(x)>3)+int(x==-2)
+				if posmod(x*11+y*5,17)==0: shade-=1
+				if y==5 and x==3: continue
+				dot(mid+Vector2(x,0),cloth[clampi(shade,0,4)])
+		# Broad shoulders, rounded upper spine and forward-projecting collar.
+		segment(hip,shoulder,4.0,cloth,FABRIC,false,.90)
+		segment(shoulder,neck,2.1,cloth,FABRIC,false,.66)
+		segment(neck,head,1.7,skin,FLESH,false,.8)
+		var belt_center:=hip+Vector2.UP*1.
+		for x in range(-3,4):
+			dot(belt_center+Vector2(x,0),BOOTS[2 if x<0 else 1],LEATHER)
+		if fore.y>=-.4: dot(belt_center+f,WOOD[2],LEATHER)
 	# Loose locks and profile views keep the natural arm occlusion. In
 	# frontal views the two plaits sit over the front-facing sleeves.
 	if long_style and not rear and not front_braids:
@@ -258,7 +363,7 @@ func render(clip:String,frame:int,heading:int,_clock:float=0.,_aim:=Vector2.ZERO
 # mask as the occlusion boundary rather than changing the walking joints.
 func protected_front_hair_material(m:Color)->bool:
 	if m.a<.99: return false
-	for keep in [FLESH,CANE_MAT]:
+	for keep in [FLESH,CANE_MAT,ClericalArt.WOOD_MAT]:
 		if absf(m.r-keep.r)<.006 and absf(m.g-keep.g)<.006 and absf(m.b-keep.b)<.006: return true
 	return false
 
@@ -275,8 +380,10 @@ func paint_braids_over_sleeves(n:Vector2,fore:Vector2,style:String,dye:Color,gai
 			relief.set_pixelv(p,LongHair.MATERIAL)
 func arm(side:int,shoulder:Vector2,hip:Vector2,f:Vector2,r:Vector2,grip:Vector2,tip:Vector2,gait:float,cloth:Array,skin:Array,far:bool)->void:
 	var start:=shoulder+r*side*3.15
-	if side==1:
-		cane(grip,tip,f)
+	if side==staff_side():
+		if crozier_selected():
+			ClericalArt.crozier(pixels,relief,ANCHOR,grip,f,tip.y,far,false)
+		else:cane(grip,tip,f)
 		# Solve the projected elbow on the actual shoulder-to-grip chain.
 		# Rearward bend is perpendicular to reach, so lifting the cane cannot
 		# turn the upper/lower arm into an impossible backwards elbow.
@@ -287,17 +394,21 @@ func arm(side:int,shoulder:Vector2,hip:Vector2,f:Vector2,r:Vector2,grip:Vector2,
 		bend=bend.limit_length(minf(1.25,reach.length()*.32))
 		if absf(bend.y)>absf(reach.y)*.37:
 			bend*=absf(reach.y)*.37/maxf(.001,absf(bend.y))
-		var elbow:=start+reach*.5+bend
-		joints["right_shoulder"] = start
-		joints["right_elbow"] = elbow
-		segment(start,elbow,1.6,cloth,FABRIC,far)
-		segment(elbow,grip,1.28,cloth,FABRIC,far)
+		var elbow:Vector2=joints.staff_elbow if crozier_selected() else start+reach*.5+bend
+		joints["staff_shoulder"] = start
+		joints["staff_elbow"] = elbow
+		if side==1:
+			joints["right_shoulder"] = start
+			joints["right_elbow"] = elbow
+		clothing_arm(start,elbow,grip,cloth,far)
 		segment(grip+Vector2.LEFT*.6,grip+Vector2.RIGHT*.5,.92,skin,FLESH,far)
 	else:
 		var elbow:=start+Vector2.DOWN*5.+r*side*.75-f*gait*1.6
 		var hand:=hip+r*side*4.15+f*(1.2-gait*1.6)+Vector2.DOWN*1.2
-		segment(start,elbow,1.65,cloth,FABRIC,far)
-		segment(elbow,hand,1.28,cloth,FABRIC,far)
+		if bishop():clothing_arm(start,elbow,hand,cloth,far)
+		else:
+			segment(start,elbow,1.65,cloth,FABRIC,far)
+			segment(elbow,hand,1.28,cloth,FABRIC,far)
 		segment(hand,hand+Vector2.DOWN*.75,.87,skin,FLESH,far)
 
 # Heel-sitting posture. Knees reach forward and both lower legs tuck under
@@ -343,7 +454,9 @@ func paint_sitting(fore:Vector2,right:Vector2,f:Vector2,r:Vector2)->void:
 			if not Geometry2D.is_point_in_polygon(q,polygon): continue
 			var tone_index:=2+int(x<0)-int(x>2)-int(y>0)
 			if posmod(x+floori(y*.5),5)==0: tone_index-=1
-			dot(q,cloth[clampi(tone_index,0,4)])
+			var pigment:Color=cloth[clampi(tone_index,0,4)]
+			if bishop():pigment=GarmentArt.ALB_SHADOW if x>1 else GarmentArt.ALB
+			dot(q,pigment)
 	var rear:=fore.y<-.4
 	var hair_style:=str(look.get("hairstyle","thinning"))
 	var long_style:=not CynocephalusArt.active(look) and not headwear_covers_hair() and LongHair.STYLES.has(hair_style)
@@ -356,13 +469,17 @@ func paint_sitting(fore:Vector2,right:Vector2,f:Vector2,r:Vector2)->void:
 		seated_arm(limbs[-near],cloth,true)
 		seated_arm(limbs[near],cloth,false)
 		seated_hands(limbs,center,r,near,skin)
-	segment(hip,shoulder,4.,cloth,FABRIC,false,.90)
-	segment(shoulder,neck,2.1,cloth,FABRIC,false,.66)
-	segment(neck,head,1.7,skin,FLESH,false,.8)
-	var belt_center:=hip+Vector2.UP*1.
-	for x in range(-3,4):dot(belt_center+Vector2(x,0),BOOTS[2 if x<0 else 1],LEATHER)
+	if bishop():
+		bishop_body(hip,shoulder,neck,f,0.,true)
+		segment(neck,head,1.7,skin,FLESH,false,.8)
+	else:
+		segment(hip,shoulder,4.,cloth,FABRIC,false,.90)
+		segment(shoulder,neck,2.1,cloth,FABRIC,false,.66)
+		segment(neck,head,1.7,skin,FLESH,false,.8)
+		var belt_center:=hip+Vector2.UP*1.
+		for x in range(-3,4):dot(belt_center+Vector2(x,0),BOOTS[2 if x<0 else 1],LEATHER)
+		if not rear:dot(belt_center+f,WOOD[2],LEATHER)
 	if not rear:
-		dot(belt_center+f,WOOD[2],LEATHER)
 		seated_arm(limbs[near],cloth,false)
 		if long_style: paint_braids_over_sleeves((head+Vector2.DOWN).round(),fore,hair_style,look.hair_color,0.,front_top,front_bottom)
 		seated_hands(limbs,center,r,near,skin)
@@ -371,8 +488,10 @@ func paint_sitting(fore:Vector2,right:Vector2,f:Vector2,r:Vector2)->void:
 	paint_beard(head,fore)
 
 func seated_arm(a:Dictionary,cloth:Array,far:bool)->void:
-	segment(a.start,a.elbow,1.65,cloth,FABRIC,far)
-	segment(a.elbow,a.wrist,1.28,cloth,FABRIC,far)
+	if bishop():clothing_arm(a.start,a.elbow,a.wrist,cloth,far)
+	else:
+		segment(a.start,a.elbow,1.65,cloth,FABRIC,far)
+		segment(a.elbow,a.wrist,1.28,cloth,FABRIC,far)
 
 func seated_hands(limbs:Dictionary,center:Vector2,r:Vector2,near:int,skin:Array)->void:
 	for side:int in [-near,near]:

@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T13:58:16+01:00 — Elder bishop vestments and crozier
+
+Added an independent Elder Body choice for native fitted bishop vestments with the existing red, gold and white alb palette, unpadded shoulders, narrow gilt orphreys and ankle-length drape. The separately saved coat dye remains exclusive to the ordinary coat. A Staff selector replaces his normal right-hand cane with the same Bishop’s crozier in either anatomical hand, upright against the local ground on support frames and raised with the existing shuffle; a bent elbow and projected head clearance keep the hand connected without crossing the face or mitre. Both staff choices are set aside in Sit; the previously supported foot/contact shadows use the selected planted tip. The headwear, town defaults, player inventory and existing combat roles remain independent. Actual Studio, reopened selection and detached Test use the unchanged native Elder rig. Focused headless 1952/1952 and final Compatibility 1959/1959; original Elder Studio 21/21, Elder headwear 886/886 and Studio hair/beard 33/33 actual Compatibility passed. Native all-direction sheet and actual Studio/Test images inspected and label truncation corrected.
+
+Affected paths: abbey4/{elderly_studio_rig,sprite_studio,studio_layer_dropdown}.gd, abbey4/tools/{elder_clergy_test.gd,elder_clergy_test.gd.uid,test_inventory.json}, documentation/{elderly-studio,clothing,update-log}.md.
+
 ## 2026-12-25T13:56:46+01:00 — Regional outdoor scenery placement
 
 New encounters use independent seed-local prop and obstacle chance tables. Roadside has sparse standing trees, common trade wagons/grain/empty supplies and very rare fallen timber. Open plains favor physical rocks and larger boulders, with rare wagons and trade supplies. Forest has a dense standing canopy, fallen trunks and low stumps, with no manufactured cargo or indoor furniture. Cargo variants share weighted existing assets and retain native shadows, obstacle geometry, approach clearance and harvestable hive attachment rules. No art, lighting shaders, enemy composition or legacy encounter identities change.

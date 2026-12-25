@@ -1,6 +1,11 @@
 {
   "graphical": [
     {
+      "script": "elder_clergy_test.gd", "gpu_only": false,
+      "reason": "Elder bishop vestments and crozier with both anatomical hands, planted staff gait, exact pigment/relief, actual Studio and Test.",
+      "args": [], "expected": ["Elder clergy:", "0 failures"], "timeout_seconds": 180
+    },
+    {
       "script": "regional_props_test.gd", "gpu_only": false,
       "reason": "Region-specific weighted outdoor scenery, eligible hive hosts, preserved legacy layouts and actual render/save re-entry.",
       "args": [], "expected": ["Regional props audit: 24 checks, 0 failures"], "timeout_seconds": 240

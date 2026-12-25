@@ -187,8 +187,11 @@ func refresh()->void:
 		palette.row.visible=active
 		palette.quick.visible=active
 		for value in palette.quick_buttons:palette.quick_buttons[value].set_pressed_no_signal(current_value(key)==value)
-	if quick_dyers.has("cloth"):quick_dyers["cloth"].visible=not palette_on
-	if dyers.has("cloth"):dyers["cloth"].get_parent().visible=not palette_on
+	# The elder's chasuble and alb have the authored adult-bishop palette;
+	# retain the separately remembered coat dye but hide its irrelevant controls.
+	var fixed_elder_garment:bool=target.look.has("staff") and target.look.get("garment","")=="bishop_vestments"
+	if quick_dyers.has("cloth"):quick_dyers["cloth"].visible=not palette_on and not fixed_elder_garment
+	if dyers.has("cloth"):dyers["cloth"].get_parent().visible=not palette_on and not fixed_elder_garment
 	for key in dyers:
 		dyers[key].color=target.look[key]
 	for key in quick_dyers:quick_dyers[key].color=target.look[key]

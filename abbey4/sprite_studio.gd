@@ -470,7 +470,7 @@ func restore_detached_setup(setup:Dictionary)->void:
 	wardrobe_entity=setup.wardrobe_entity
 	wardrobe_looks=setup.wardrobe_looks.duplicate(true)
 	female_model.look=setup.female_look.duplicate(true)
-	elderly_model.look=setup.elderly_look.duplicate(true)
+	elderly_model.look.merge(setup.elderly_look.duplicate(true),true)
 	horse_model.look=setup.horse_look.duplicate(true)
 	leper_look=setup.leper_look.duplicate(true)
 	enemy_model.look=setup.enemy_look.duplicate(true)
@@ -690,7 +690,10 @@ func _ready() -> void:
 	ehead.add_dye(self,"Veil dye","veil_color",FemaleRig.VEIL_SWATCHES)
 	ehead.add_group("headwear",ElderlyRig.Headwear.CROWNS,["None","Hennin","Embroidered cap"],"")
 	ehead.add_dye(self,"Headwear dye","headwear_color",FemaleRig.VEIL_SWATCHES)
-	color_row(elderly_clothes,"Coat dye","cloth",ElderlyRig.CLOTH_SWATCHES,elderly_model)
+	var ebody=_layer_selector(elderly_clothes,"elderly_body","Body",elderly_model)
+	ebody.add_group("garment",["coat","bishop_vestments"],["Coat",Gear.ITEMS.bishop_vestments.label],"coat")
+	ebody.add_dye(self,"Coat dye","cloth",ElderlyRig.CLOTH_SWATCHES)
+	_female_choice(elderly_clothes,"Staff","staff",ElderlyRig.STAFF_OPTIONS.keys(),ElderlyRig.STAFF_OPTIONS.values(),elderly_model)
 	label(male_clothes,"III    /    Clothing and armor",20,GOLD)
 	var mhead=_layer_selector(male_clothes,"male_head","Head",model)
 
