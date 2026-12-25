@@ -342,6 +342,11 @@
       "args": [], "expected": ["Disease status and HUD audit:", "0 failures"], "timeout_seconds": 300
     },
     {
+      "script": "hare_one_hit_test.gd", "gpu_only": false,
+      "reason": "Actual ordinary hare one-strike hunting with every worn weapon in both hands and both modes, physical censer, native contact and loot persistence; white killer keeps normal HP.",
+      "args": [], "expected": ["Hare one-hit audit: 34 checks, 0 failures"], "timeout_seconds": 300
+    },
+    {
       "script": "ambient_wildlife_test.gd", "gpu_only": false,
       "reason": "Independent optional regional wildlife, conditional 1% rare hare, genuine native sword hunting, no passive Calm/follower/exit block, actual bite/dodge, persistent bone and blood ground material, saved encounters.",
       "args": [], "expected": ["Ambient wildlife audit: 38 checks, 0 failures"], "timeout_seconds": 300

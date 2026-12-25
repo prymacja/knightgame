@@ -55,6 +55,11 @@ static func known(id:String)->bool:
 
 static func new_creature(id:String)->bool:return id in NEW_IDS
 
+# Hunting rule is applied only after a genuine unblocked weapon
+# contact. It does not change hit geometry, armor, status or other species.
+static func weapon_strike_damage(id:String,hp:float,damage:float,blocked:=false)->float:
+	return maxf(hp,damage) if id=="hare" and not blocked and hp>0. else damage
+
 static func passive(id:String)->bool:return id in PASSIVE_IDS
 
 static func wildlife(id:String)->bool:return id in WILDLIFE_IDS

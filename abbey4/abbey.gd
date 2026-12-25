@@ -1797,6 +1797,7 @@ func _sweep(mounted_contacts:Dictionary={}) -> void:
 			applied_damage=0.
 			if Skeletons.modular(d):Skeletons.wear_shield(d)
 		elif Skeletons.modular(d):applied_damage=Skeletons.armor_damage(d,applied_damage)
+		applied_damage=EnemyKind.weapon_strike_damage(d.creature,d.hp,applied_damage,blocked)
 		d.hp-=applied_damage
 		if weapon=="torch" and applied_damage>0. and not blocked and d.hp>0.:ignite_enemy(d)
 		# One condition expenditure per successful swing, not per target.
@@ -1878,6 +1879,7 @@ func apply_follower_hit(d:Devil,origin:Vector2,axis:Vector2,weapon:String,zone:i
 			return
 		applied_damage=protection.damage
 	if Skeletons.modular(d):applied_damage=Skeletons.armor_damage(d,applied_damage)
+	applied_damage=EnemyKind.weapon_strike_damage(d.creature,d.hp,applied_damage)
 	d.hp-=applied_damage
 	if weapon=="torch" and applied_damage>0. and d.hp>0.:ignite_enemy(d)
 	d.hurt=.12

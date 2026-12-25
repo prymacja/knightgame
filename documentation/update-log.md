@@ -2,6 +2,14 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T20:19:00+01:00 — One-hit ordinary hare hunting
+
+An actual unblocked weapon strike now kills only the ordinary passive hare, including weak worn steel, torch and the physical censer (both hands), through the existing damage/death path. Native hit masks, armor/guard, condition wear, raw meat ledger, non-damaging bashes, status and ram behavior, and the 9.5-HP Killer White Hare are unchanged. Shared ordinary follower strike damage also follows the rule for an eligible manual-spawn hare; incidental wildlife remain excluded from automatic follower targeting.
+
+Verification: 33/33 actual headless native weapon/loot tests including all six weapons, both hands and primary/alternate modes at low condition (24 full-health targets), both censer hands, natural hare loot/save/reload, and rare killer surviving real contact. Existing ambient wildlife and censer strike suites pass. Actual graphical 34/34 including naturally generated hare loot.
+
+Affected: abbey4/{enemy_kind,abbey,censer_swing}.gd, abbey4/tools/hare_one_hit_test.gd, abbey4/{Play.ps1,tools/test_inventory.json}, documentation/{enemies,update-log}.md.
+
 ## 2026-12-25T20:19:00+01:00 — Restore pause-menu clicks during censer swings
 
 A committed censer swing previously consumed mouse attack/guard presses even while the game was paused, keeping the frozen swing active indefinitely and preventing pause-menu clicks. Suppress gameplay inputs only while unpaused; preserve the committed pose and recovery through menus. The actual input regression starts a mouse swing and disperses smoke, pauses with Escape and clicks Settings, Navigation and Continue. The original condition reproduced four failed checks, while the corrected path passes 10/10 headless and actual Compatibility clicks. No smoke, combat timing or GUI layout changes.

@@ -4,6 +4,7 @@ extends RefCounted
 const Art=preload("res://censer_swing_art.gd")
 const Binding=preload("res://input_bindings.gd")
 const Gear=preload("res://equipment_data.gd")
+const Kind=preload("res://enemy_kind.gd")
 const Bee=preload("res://bee_swarm.gd")
 const Bandit=preload("res://bandit_enemy.gd")
 const Skeleton=preload("res://skeleton_enemy.gd")
@@ -120,6 +121,7 @@ func _contacts(a:Vector2,b:Vector2)->void:
 		if blocked:
 			game.painting.impact_sparks(point-Vector2(0,20),away,4)
 			continue
+		damage=Kind.weapon_strike_damage(d.creature,d.hp,damage)
 		d.hp-=damage
 		d.hurt=maxf(d.hurt,.075)
 		if d.hp<=0.:
