@@ -32,6 +32,12 @@ Verification: clerical hands 723/723 headless and 736/736 actual Compatibility, 
 
 Affected paths: abbey4/clerical_hand_art.gd, abbey4/tools/clerical_hand_test.gd, documentation/{equipment,update-log}.md.
 
+## 2026-12-25T14:56:00+01:00 — Southwest cross pendant projection
+
+Corrected the southwest chest anchor for the gold, silver and bronze worn crosses and the cassock's own cross. One native texel toward the projected front (two for tattered robes) retains both arms of the three-cell crossbar while keeping actual equipment occlusion. Cardinal side and rear rules and inventory art are unchanged. Focused 183/183 headless, 199/199 actual Compatibility dungeon checks, eight SE/SW renders visually reviewed; legacy jewelry 1,832/1,832 and cassock walking 309/309 passed.
+
+Affected paths: abbey4/{wardrobe,garment_art,jewelry_art}.gd, abbey4/tools/{cross_projection_test.gd,cross_projection_test.gd.uid,test_inventory.json}, documentation/{jewelry,clothing,update-log}.md.
+
 
 ## 2026-12-25T14:25:00+01:00 — Integrated ambient idle runtime, atlas and regressions
 

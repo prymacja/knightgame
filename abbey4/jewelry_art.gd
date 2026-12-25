@@ -107,7 +107,7 @@ static func line(ink:Image,mat:Image,o:Vector2i,a:Vector2,b:Vector2,c:Color,mate
 ## Native projected pectoral cross follows the animated torso, not the
 ## sprite canvas. Foreshortened side views expose only the leading edge.
 ## Front belt, sleeves, head and cape remain above the pendant at draw time.
-static func draw_cross(ink:Image,mat:Image,o:Vector2i,j:Dictionary,metal:String)->void:
+static func draw_cross(ink:Image,mat:Image,o:Vector2i,j:Dictionary,metal:String,southwest_bias:=1.)->void:
 	if not WORLD_METALS.has(metal):return
 	var fore:Vector2=j.fore
 	if fore.y<-.3:return
@@ -124,7 +124,13 @@ static func draw_cross(ink:Image,mat:Image,o:Vector2i,j:Dictionary,metal:String)
 		line(ink,mat,o,p,p+Vector2(0,4),mid)
 		dot(ink,mat,o,p+Vector2(0,1),glint)
 		return
-	var p:=torso+Vector2(roundf(fore.x*1.5),0.)
+	# The canonical southwest near sleeve passes one native texel
+	# farther over the sternum. Place the cross on the projected front
+	# plane, not on the shoulder seam; its far arm remains legible
+	# without painting jewelry over a genuinely foreground hand/shield.
+	var chest_x:=roundf(fore.x*1.5)
+	if fore.x<-.5 and fore.y>.3:chest_x-=southwest_bias
+	var p:=torso+Vector2(chest_x,0.)
 	var a:=torso+Vector2(-2,-3)
 	var b:=torso+Vector2(2,-3)
 	line(ink,mat,o,a,p,shade)

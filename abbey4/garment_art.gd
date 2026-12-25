@@ -178,7 +178,12 @@ static func body(ink:Image,mat:Image,o:Vector2i,j:Dictionary,id:String,hem_only:
 			for k in range(5):
 				dot(ink,mat,o,front+Vector2(0,k),GOLD if k in [1,2,3] else GOLD_SHADOW,true)
 		else:
-			var p:=base+Vector2(roundf(fore.x*2.),1.)
+			# Match the worn cross's projected southwest chest plane.
+			# The ordinary near sleeve still owns its natural depth, but
+			# no longer clips the tiny pendant's screen-right cross arm.
+			var chest_x:=roundf(fore.x*2.)
+			if fore.x<-.5 and fore.y>.3:chest_x-=1.
+			var p:=base+Vector2(chest_x,1.)
 			line(ink,mat,o,base+Vector2(-2,-3),p,GOLD_SHADOW)
 			line(ink,mat,o,base+Vector2(2,-3),p,GOLD_SHADOW)
 			line(ink,mat,o,p,p+Vector2(0,4),GOLD,1,true)

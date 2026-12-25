@@ -207,6 +207,11 @@
       "args": [], "expected": ["Wildlife pool audit: 44 checks, 0 failures"], "timeout_seconds": 300
     },
     {
+      "script": "cross_projection_test.gd", "gpu_only": false,
+      "reason": "Complete diagonal native crossbar across all visible garment/metal combinations and mirrored animation, real equipped and built-in priest cassock dungeon captures.",
+      "args": [], "expected": ["Cross projection audit:", "0 failures"], "timeout_seconds": 300
+    },
+    {
       "script": "gem_pendant_test.gd", "gpu_only": false,
       "reason": "All worn gem mounts, body/armor layering and real game captures.",
       "args": [], "expected": ["Gem pendant audit:", "0 failures"], "timeout_seconds": 300

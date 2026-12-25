@@ -1581,7 +1581,10 @@ func neckwear_visible()->bool:
 func draw_worn_neckwear()->void:
 	if cross_visible():
 		var cross:=str(look.cross_pendant)
-		part("worn cross "+cross,func():JewelryArt.draw_cross(sheet,surface,origin,j,cross))
+		# The ragged robe's wider near sleeve reaches one texel farther
+		# across its chest in the southwest projection.
+		var southwest_bias:=2. if garment_id()=="tattered_robes" and look.tunic else 1.
+		part("worn cross "+cross,func():JewelryArt.draw_cross(sheet,surface,origin,j,cross,southwest_bias))
 	elif gem_visible():
 		var gem:=str(look.gem_pendant)
 		part("worn gem "+gem,func():
