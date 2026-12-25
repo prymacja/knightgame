@@ -907,6 +907,7 @@ func _spawn() -> void:
 		if foe.creature=="bee_swarm":
 			foe.bee_lifetime=clampf(float(record.get("bee_lifetime",BeeSwarm.LIFETIME)),0.,BeeSwarm.LIFETIME)
 			foe.bee_stings=clampi(int(record.get("bee_stings",BeeSwarm.STINGS)),0,BeeSwarm.STINGS)
+			BeeSwarm.normalize_tactics(foe)
 		if foe.creature=="bear":
 			foe.bear_followup=bool(record.get("bear_followup",false))
 			foe.bear_rear_interrupted=bool(record.get("bear_rear_interrupted",false))

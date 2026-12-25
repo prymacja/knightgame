@@ -164,6 +164,11 @@ void fragment() {
 			float density=max(pigment.g,pigment.r*.57);
 			texel.a*=smoothstep(.043,.115,density);
 		}
+		// Compact mounted shield overlays explicitly reserve a hero
+		// receiver with alpha 2; decode the marker before coverage.
+		// This does not reinterpret any other small material sprite
+		// (e.g. airborne flasks use their separate small-texture path).
+		bool compact_hero = materials && tint.a>1.5 && abs(tint.b-.4)<.001;
 		if (!materials && tint.b>=8.) {
 			// Poison has no emission, coverage or material side effects. Decode
 			// the optional burn marker too, retaining original shading detail.
@@ -176,8 +181,12 @@ void fragment() {
 		} else if (!materials && tint.b>=4.) {
 			vec3 base=texel.rgb*vec3(tint.r,tint.g,tint.b-4.);
 			COLOR=vec4(mix(clamp(base,vec3(0.),vec3(1.)),vec3(1.,.34,.075),burn_overlay_alpha),texel.a*tint.a);
-		} else COLOR = texel * tint;
-		if (materials && tint.b<.93 && TEXTURE_PIXEL_SIZE.x < 0.01) {
+		} else COLOR = texel * vec4(tint.rgb,compact_hero ? 1. : tint.a);
+		// The horse's composed gear cell is 88 pixels wide, not an atlas.
+		// Its dedicated material receiver is explicit, never inferred
+		// from the image width. Preserve the existing large-atlas path.
+		bool equine_receiver = materials && abs(tint.b-48./255.)<.001;
+		if (materials && tint.b<.93 && (TEXTURE_PIXEL_SIZE.x < 0.01 || equine_receiver || compact_hero)) {
 			int follower_code=int(round(tint.b*255.));
 			bool follower=follower_code>=58 && follower_code<=66 && follower_code!=60;
 			COLOR.b = tint.b + texel.b * (follower ? 0. : (tint.b > .575 ? .016 : .045));

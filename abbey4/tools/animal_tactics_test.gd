@@ -4,6 +4,7 @@ extends SceneTree
 const Kind=preload("res://enemy_kind.gd")
 const Tactical=preload("res://enemy_tactics.gd")
 const Canid=preload("res://canid_tactics.gd")
+const Bees=preload("res://bee_swarm.gd")
 const DT:=1./60.
 var game
 var checks:=0
@@ -111,7 +112,7 @@ func run()->void:
 	game.enemies.clear()
 	game.hp=100;game.invulnerable=0.
 
-	var expected:Array=["wolf","wolf_white","dog","dog_blond","giant_snake","king_cobra","bear","boar","giant_rat","giant_rat_black","giant_toad","bat_swarm","bee_swarm"]
+	var expected:Array=["wolf","wolf_white","dog","dog_blond","giant_snake","king_cobra","bear","boar","giant_rat","giant_rat_black","giant_toad","bat_swarm"]
 	for id:String in expected:
 		var d=make_foe(id,center+Vector2.RIGHT*70.)
 		d.tactic_seed=3;d.hp=d.max_hp*.24
@@ -130,6 +131,35 @@ func run()->void:
 		d.hp=d.max_hp # terminal rage persists even if restored by debug tools
 		frame()
 		check(d.tactic=="enraged",id+" does not revert from rage")
+		game.enemies.clear();game.hp=100;game.invulnerable=0.
+	# A hive cloud has a separate finite lifecycle rather than the
+	# wounded-animal retreat/rage roll. Low environmental HP does not
+	# alter pursuit, and an obsolete saved tactic must not accelerate it.
+	for seed:int in [3,10]:
+		var bee=make_foe("bee_swarm",center+Vector2.RIGHT*70.)
+		bee.tactic_seed=seed;bee.hp=bee.max_hp*.24
+		var distance:float=bee.pos.distance_to(center)
+		Tactical.update_wounded(bee,game)
+		check(not Tactical.can_flee(bee) and bee.tactic=="","Bee cloud does not use either wounded survival roll")
+		frame(24)
+		check(bee.tactic=="" and bee.mode=="walk" and bee.pos.distance_to(center)<distance-4. and game._actor_position_clear(bee.pos,bee.radius),"Low-HP cloud still pursues through actual terrain")
+		check(is_equal_approx(bee.bee_lifetime,Bees.LIFETIME-24.*DT),"Bee pursuit spends its independent lifetime budget")
+		var before_hp:float=bee.hp
+		game.apply_follower_hit(bee,center,Vector2.RIGHT,"sword",0)
+		check(bee.hp==before_hp and bee.hit_stun==0.,"Follower sword still cannot physically wound the cloud")
+		bee.tactic="flee" if seed==3 else "enraged"
+		bee.tactic_goal=Vector2.INF
+		bee.cooldown=.4
+		frame()
+		check(bee.tactic=="" and Tactical.attack_rate(bee)==1. and Tactical.cooldown_rate(bee)==1. and Tactical.recovery_rate(bee)==1. and is_equal_approx(bee.cooldown,.4-DT),"Obsolete survival tactic removed without changing actual sting timing")
+		bee.bee_lifetime=.005
+		var health_before:float=game.hp
+		frame()
+		check(Bees.dispersing(bee) and bee.hp>0. and is_equal_approx(bee.timer,Bees.FADE_SECONDS),"Lifetime expiry triggers the committed fade rather than animal retreat")
+		frame(75)
+		check(Bees.dispersing(bee) and Bees.opacity(bee)<.5 and game.hp==health_before,"Dying cloud fades while unable to sting")
+		frame(72)
+		check(bee.hp==0. and bee.mode=="dead" and game.hp==health_before,"Cloud disappears after finite fade without another attack")
 		game.enemies.clear();game.hp=100;game.invulnerable=0.
 	# A health threshold reached midway through a toad hop cannot snap
 	# airborne anatomy to idle or make it reverse its flight in midair.
@@ -220,6 +250,16 @@ func run()->void:
 	await process_frame
 	game=demo.stage;game.set_physics_process(false);game.set_process(false)
 	game.spawn_random("wolf",true)
+	game.spawn_random("bee_swarm",true)
+	game.spawn_random("bee_swarm",true)
+	var bees:Array=game.enemies.filter(func(e):return e.creature=="bee_swarm")
+	check(bees.size()==2,"Real expedition creates two hive clouds for migration audit")
+	if bees.size()==2:
+		bees[0].tactic="flee";bees[0].hp=bees[0].max_hp*.2
+		bees[0].bee_stings=2;bees[0].bee_lifetime=3.25
+		bees[1].tactic="enraged";bees[1].hp=bees[1].max_hp*.2
+		Bees.begin(bees[1],bees[1].pos+Vector2.LEFT)
+		bees[1].timer=1.2
 	var saved=game.enemies.filter(func(e):return e.creature=="wolf")
 	check(not saved.is_empty(),"Real expedition creates a debug wolf")
 	if not saved.is_empty():
@@ -229,6 +269,15 @@ func run()->void:
 		d.tactic="flee";d.tactic_seed=3;d.flee_failures=1;d.flee_last=d.pos;d.flee_last_hp=d.hp
 		game.snapshot()
 		demo._enter_floor(0)
+		# Inspect immediately after synchronous recreation, before the next
+		# physics tick intentionally decrements the active pursuit/fade budgets.
+		game=demo.stage
+		bees=game.enemies.filter(func(e):return e.creature=="bee_swarm")
+		check(bees.size()==2 and bees.all(func(e):return e.tactic==""),"Saved obsolete bee retreat/rage intent sanitizes immediately on actual floor restore")
+		var live:Array=bees.filter(func(e):return e.mode!=Bees.DISPERSE)
+		var fading:Array=bees.filter(func(e):return e.mode==Bees.DISPERSE)
+		check(live.size()==1 and live[0].bee_stings==2 and is_equal_approx(live[0].bee_lifetime,3.25),"Legacy active cloud keeps the exact independent sting/lifetime budget")
+		check(fading.size()==1 and is_equal_approx(fading[0].timer,1.2) and fading[0].strike==Vector2.RIGHT and fading[0].hp>0.,"Legacy fading cloud retains committed heading, fade phase and live sentinel")
 		await process_frame
 		game=demo.stage;game.set_physics_process(false);game.set_process(false)
 		saved=game.enemies.filter(func(e):return e.creature=="wolf")
@@ -236,4 +285,5 @@ func run()->void:
 			var d2=saved[-1]
 			check(d2.tactic=="flee" and d2.flee_failures==1 and d2.flee_last.is_finite() and d2.canid_leap and not d2.canid_leap_ready and is_equal_approx(d2.canid_warn_left,.37) and is_equal_approx(d2.canid_circle_time,1.2),"Exact wound escape and committed canine state survives floor recreation")
 		else:check(false,"Restore exact saved canine")
+
 	print("Animal tactics audit: %d checks, %d failures"%[checks,failures]);quit(1 if failures>0 else 0)

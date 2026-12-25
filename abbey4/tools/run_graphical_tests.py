@@ -61,11 +61,20 @@ def main() -> int:
         output = log.read_text(encoding="utf-8", errors="replace")
         output = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", output)
         print(output, end="" if output.endswith("\n") else "\n", flush=True)
-        if status != 0 or fault.search(output) or not all(
-            snippet in output for snippet in entry["expected"]
-        ):
+        # A zero exit code alone is not sufficient. Distinguish stale
+        # success evidence from a real assertion or Godot runtime error.
+        missing = [snippet for snippet in entry["expected"] if snippet not in output]
+        engine_fault = fault.search(output)
+        reasons = []
+        if status != 0:
+            reasons.append(f"exit={status}")
+        if engine_fault:
+            reasons.append(f"fault={engine_fault.group().strip()}")
+        if missing:
+            reasons.append(f"missing expected evidence={missing!r}")
+        if reasons:
             failed.append(script)
-            print(f"FAIL {script}: exit={status}; log={log}", flush=True)
+            print(f"FAIL {script}: {'; '.join(reasons)}; log={log}", flush=True)
         else:
             count += 1
             print(f"PASS {script}", flush=True)

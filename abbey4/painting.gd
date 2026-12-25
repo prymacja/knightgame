@@ -1809,7 +1809,9 @@ func _draw_knight(p: Vector2) -> void:
 			if game.hp>0. and Poison.active(game):shield_tint.b+=Poison.OVERLAY_MARKER
 			var shield_rect:=knight.mounted_shield_rect(p)
 			draw_texture_rect(knight.mounted_shield_art,shield_rect,false,shield_tint)
-			RenderingServer.canvas_item_add_texture_rect(surface_canvas,shield_rect,knight.mounted_shield_spec.get_rid(),false,Color(1.,1.,.4))
+			# Alpha 2 is the compact hero receiver marker in ink.gdshader;
+			# the shader restores ordinary alpha before native coverage.
+			RenderingServer.canvas_item_add_texture_rect(surface_canvas,shield_rect,knight.mounted_shield_spec.get_rid(),false,Color(1.,1.,.4,2.))
 		return
 	if _camp_avatar_active():
 		_iron_knight(game.player)

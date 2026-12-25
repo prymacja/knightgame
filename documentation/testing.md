@@ -38,8 +38,10 @@ World Map day/night and themed paving tests also run graphically. 108 graphical 
 evidence, arguments and exceptional software-rendering budget are in the
 manifest. All registered graphical scripts run even if an earlier test
 fails; the job fails if any do. Failure logs and available render images
-are retained as artifacts. The standalone cold Mesa shader-link audit
-remains independent.
+are retained as artifacts. The graphical runner names missing success evidence
+separately from nonzero exit status or engine/assertion errors; exact-count
+entries must be updated whenever deliberate assertions are added. The standalone
+cold Mesa shader-link audit remains independent.
 
 ## Extensive native combat raster audits
 

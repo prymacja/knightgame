@@ -16,6 +16,19 @@ static func untouchable(d)->bool:
 static func dispersing(d)->bool:
 	return untouchable(d) and d.mode==DISPERSE
 
+# Earlier saves can contain the shared wounded-animal tactic. Bees now
+# always use a finite sting/lifetime budget and committed fade; old state
+# must neither steer them away prematurely nor accelerate their stings.
+static func normalize_tactics(d)->void:
+	if not untouchable(d) or d.tactic not in ["flee","enraged"]:return
+	d.tactic=""
+	d.tactic_goal=Vector2.INF
+	d.tactic_rethink=0.
+	d.repath=0.
+	d.flee_failures=0
+	d.flee_last=Vector2.INF
+	d.flee_last_hp=-1.
+
 static func opacity(d)->float:
 	if not dispersing(d):return 1.
 	return smoothstep(0.,FADE_SECONDS,d.timer)

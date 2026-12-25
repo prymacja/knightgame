@@ -408,6 +408,10 @@ func camp_rest_burn(demo)->void:
 		check(flame_pixels==0,"Actual post-rest reload shows no combustion-tagged pixels")
 
 func mounted_burn(demo)->void:
+	# Hold the host calendar as well as the stage clocks so restored lit
+	# buffers compare the same actual sun and exposure, even standalone.
+	var host_processing:bool=demo.is_processing()
+	demo.set_process(false)
 	demo.run.horse_owned=true
 	var encounter:Dictionary={"seed":421,"terrain":"plains","approach":Vector2.RIGHT,"return_position":Vector2.ZERO,"return_zoom":1.,"bandit_pool_v1":true,"state":preload("res://expedition/wilderness_floor.gd").new_state()}
 	demo._enter_wilderness(encounter,"entry")
@@ -435,57 +439,122 @@ func mounted_burn(demo)->void:
 		check(visual.get("presented_foot",Vector2.INF)==stage.player_combat_foot(),"Actual mounted burn drawing uses presented rider foot exactly once")
 		var path:=ProjectSettings.globalize_path("res://.godot/burning-mounted-game.png")
 		check(root.get_texture().get_image().save_png(path)==OK,"Captured actual mounted burning player")
-		await mounted_hue_proof(stage)
+		var bare_ok:=await mounted_hue_proof(stage,"bare-right")
+		# Exercise the independent equine tag with the current combined
+		# covering atlas and the near-head shield foreground as well.
+		stage.horse_coat="grey"
+		stage.inventory.horse_gear.assign({"caparison":"heraldic_caparison","armor":"horse_armor"})
+		stage.inventory.appearance.crest="keep"
+		stage.horse_drive.heading=Vector2(-1,1).normalized()
+		stage.direction=stage.horse_drive.heading
+		var covered_ok:=await mounted_hue_proof(stage,"barded-southwest")
+		# Mirror the foreground overlap with the opposite real shield hand
+		# on a bare coat to isolate the compact shield path from barding.
+		stage.inventory.horse_gear.assign({"caparison":"","armor":""})
+		stage.inventory.body.right_arm="shield"
+		stage.inventory.body.left_arm="sword"
+		stage.horse_drive.heading=Vector2(1,1).normalized()
+		stage.direction=stage.horse_drive.heading
+		var mirrored_ok:=await mounted_hue_proof(stage,"bare-southeast")
+		check(bare_ok and covered_ok and mirrored_ok,"Mounted burn tints only equipped rider; actual horse pixels stay unchanged")
+	demo.set_process(host_processing)
 
-func mounted_hue_proof(stage)->void:
+# Material ownership is the authoritative discriminator. Horses have
+# their own outdoor receiver (48–52), distinct from hero .375–.475.
+# Neither an overlapping rider nor its foreground shield should count as
+# horse; a real burning tongue may replace a native pixel only with its
+# explicit combustion material, never by changing the horse's pigment.
+func mounted_hue_metrics(plain:Image,tags:Image,fire:Image,fire_tags:Image,horse:Image,horse_top:Vector2i)->Dictionary:
+	const Horse=preload("res://horse_art.gd")
+	var minimum:=roundi(Horse.OUTDOOR_MATERIAL_TAG*255.)
+	var totals:={"horse":0,"horse_registered":0,"horse_covered":0,"horse_changed":0,"horse_wrong_material":0,
+		"rider":0,"rider_covered":0,"rider_tinted":0,"rider_wrong_material":0,"background":0,"background_changed":0,"background_wrong_material":0,"first_horse":Vector2i(-1,-1)}
+	var source_bounds:=Rect2i(Vector2i.ZERO,horse.get_size())
+	for y in tags.get_height():
+		for x in tags.get_width():
+			var at:=Vector2i(x,y)
+			var tag:=tags.get_pixelv(at)
+			var now:=fire_tags.get_pixelv(at)
+			var before:=plain.get_pixelv(at)
+			var after:=fire.get_pixelv(at)
+			var code:=roundi(tag.b*255.)
+			var flame:=absf(now.b-Burn.MATERIAL_TAG)<.006 and absf(tag.b-Burn.MATERIAL_TAG)>=.006
+			if code>=minimum and code<=minimum+4:
+				totals.horse+=1
+				var local:=at-horse_top
+				if source_bounds.has_point(local) and horse.get_pixelv(local).a>.95:totals.horse_registered+=1
+				if flame:totals.horse_covered+=1;continue
+				if now!=tag:totals.horse_wrong_material+=1
+				if before!=after:totals.horse_changed+=1
+				if totals.first_horse.x<0:totals.first_horse=at
+			elif tag.b>.375 and tag.b<.475:
+				totals.rider+=1
+				if flame:totals.rider_covered+=1;continue
+				if now!=tag:totals.rider_wrong_material+=1
+				var expected:=before.lerp(Burn.OVERLAY_COLOR,.75)
+				if Vector3(after.r-expected.r,after.g-expected.g,after.b-expected.b).length()<.09:totals.rider_tinted+=1
+			else:
+				if flame:continue
+				totals.background+=1
+				if now!=tag:totals.background_wrong_material+=1
+				if before!=after:totals.background_changed+=1
+	return totals
+
+func mounted_hue_proof(stage,label:String)->bool:
 	const Horse=preload("res://horse_art.gd")
 	stage.clock=Burn.OVERLAY_PERIOD*.5
+	stage.mounted_idle.reset()
 	Burn.clear(stage)
 	stage.painting.burn_visuals.states.clear()
 	stage.painting.burn_visuals.sparks.clear()
 	await render_frame(stage)
 	var plain:Image=stage.world_buffer.get_texture().get_image()
 	var tags:Image=stage.surface_buffer.get_texture().get_image()
+	var lit:Image=stage.lit.get_texture().get_image()
 	var state:Dictionary=stage.horse_pose()
-	var horse:Image=Horse.COLOR.get_image()
-	var region:=Rect2i(state.region)
-	var horse_top:=Vector2i(((Horse.rect(stage.player).position+stage.painting.position)*.5).floor())
-	var model=stage.painting.knight
-	var rider_top:=Vector2i(((stage.player_combat_foot().snapped(Vector2(2,2))+stage.painting.position)*.5).floor())-Vector2i(model.ANCHOR)
-	var rider:Image=model.pixels.duplicate()
+	var horse:Image=state.texture.get_image().get_region(Rect2i(state.region))
+	var horse_top:=Vector2i(((Horse.rect(stage.player-Vector2(0.,stage.jump_height())).position+stage.painting.position)*.5).floor())
+	var shield_count:=0;var shield_owned:=0
+	var knight=stage.painting.knight
+	if knight.mounted_shield_box.has_area():
+		var shield:Image=knight.mounted_shield_pixels
+		var shield_top:=Vector2i(((knight.mounted_shield_rect(stage.player_combat_foot()).position+stage.painting.position)*.5).floor())
+		for y in shield.get_height():
+			for x in shield.get_width():
+				if shield.get_pixel(x,y).a<.99:continue
+				var at:=shield_top+Vector2i(x,y)
+				if not Rect2i(Vector2i.ZERO,tags.get_size()).has_point(at):continue
+				shield_count+=1
+				var tag:=tags.get_pixelv(at)
+				if tag.b>.375 and tag.b<.475:shield_owned+=1
+	var shield_ok:=shield_count==0 if label=="bare-right" else shield_count>40 and shield_owned==shield_count
 	stage.ignite_player(20.)
 	await render_frame(stage)
 	var fire:Image=stage.world_buffer.get_texture().get_image()
 	var fire_tags:Image=stage.surface_buffer.get_texture().get_image()
-	var horse_pixels:=0
-	var horse_changed:=0
-	var rider_pixels:=0
-	var rider_tinted:=0
-	for y in region.size.y:
-		for x in region.size.x:
-			var cell:=Vector2i(x,y)
-			var at:=horse_top+cell
-			var rider_cell:=at-rider_top
-			if not Rect2i(Vector2i.ZERO,plain.get_size()).has_point(at):continue
-			var rider_opaque:=Rect2i(Vector2i.ZERO,rider.get_size()).has_point(rider_cell) and rider.get_pixelv(rider_cell).a>.95
-			if horse.get_pixelv(region.position+cell).a<.95 or rider_opaque:continue
-			var tag:=tags.get_pixelv(at)
-			if tag.b<.375 or tag.b>.475 or fire_tags.get_pixelv(at)!=tag:continue
-			horse_pixels+=1
-			if plain.get_pixelv(at)!=fire.get_pixelv(at):horse_changed+=1
-	for y in rider.get_height():
-		for x in rider.get_width():
-			var pos:=Vector2i(x,y)
-			var at:=rider_top+pos
-			if rider.get_pixelv(pos).a<.95 or not Rect2i(Vector2i.ZERO,plain.get_size()).has_point(at):continue
-			var tag:=tags.get_pixelv(at)
-			if tag.b<.375 or tag.b>.475 or fire_tags.get_pixelv(at)!=tag:continue
-			var expected:=plain.get_pixelv(at).lerp(Burn.OVERLAY_COLOR,.75)
-			var actual:=fire.get_pixelv(at)
-			rider_pixels+=1
-			if Vector3(actual.r-expected.r,actual.g-expected.g,actual.b-expected.b).length()<.09:rider_tinted+=1
-	print("Mounted actual pigment unchanged horse ",horse_pixels-horse_changed," / ",horse_pixels,", tinted rider ",rider_tinted," / ",rider_pixels)
-	check(horse_pixels>100 and horse_changed<5 and rider_pixels>100 and float(rider_tinted)/float(rider_pixels)>.88,"Mounted burn tints only equipped rider; actual horse pixels stay unchanged")
+	var sample:=mounted_hue_metrics(plain,tags,fire,fire_tags,horse,horse_top)
+	var horse_visible:int=sample.horse-sample.horse_covered
+	var rider_visible:int=sample.rider-sample.rider_covered
+	# Negative control: tint a genuine visible horse cell while keeping
+	# its real material ownership. The same proof must reject that leak.
+	var catches_leak:=false
+	if sample.first_horse.x>=0:
+		var injected:=fire.duplicate() as Image
+		var at:Vector2i=sample.first_horse
+		injected.set_pixelv(at,plain.get_pixelv(at).lerp(Burn.OVERLAY_COLOR,.75))
+		var bad:=mounted_hue_metrics(plain,tags,injected,fire_tags,horse,horse_top)
+		catches_leak=bad.horse_changed>sample.horse_changed
+	var out:=ProjectSettings.globalize_path("res://.godot/burning-mounted-"+label)
+	plain.save_png(out+"-plain-pigment.png");tags.save_png(out+"-plain-material.png");lit.save_png(out+"-plain-lit.png")
+	fire.save_png(out+"-fire-pigment.png");fire_tags.save_png(out+"-fire-material.png")
+	root.get_texture().get_image().save_png(out+"-game.png")
+	# Return to the exact frozen scene. Any stale burn source, pigment,
+	# material or lighting change must be visible in the paired buffers.
+	Burn.clear(stage);stage.painting.burn_visuals.states.clear();stage.painting.burn_visuals.sparks.clear()
+	await render_frame(stage)
+	var restored:bool=plain.get_data()==stage.world_buffer.get_texture().get_image().get_data() and tags.get_data()==stage.surface_buffer.get_texture().get_image().get_data() and lit.get_data()==stage.lit.get_texture().get_image().get_data()
+	print("Mounted ",label," actual unchanged horse ",horse_visible-sample.horse_changed," / ",horse_visible," (registered ",sample.horse_registered," / ",sample.horse,"; combustion covered ",sample.horse_covered,"; wrong material ",sample.horse_wrong_material,") tinted rider ",sample.rider_tinted," / ",rider_visible," background changes ",sample.background_changed," / ",sample.background," material errors ",sample.rider_wrong_material+sample.background_wrong_material," shield owner ",shield_owned," / ",shield_count," negative control ",catches_leak," exact restored buffers ",restored)
+	return horse_visible>250 and sample.horse_registered==sample.horse and sample.horse_changed==0 and sample.horse_wrong_material==0 and rider_visible>100 and float(sample.rider_tinted)/float(rider_visible)>.88 and sample.rider_wrong_material==0 and sample.background_changed==0 and sample.background_wrong_material==0 and catches_leak and restored and shield_ok
 
 
 # Read the actual paired SceneTree viewports, without synthetic art. Compare

@@ -2178,7 +2178,8 @@ func claim_tactical_plan()->bool:
 	return true
 
 func _devil(d: Devil, dt: float) -> void:
-	if not EnemyKind.wildlife(d.creature) and not BeeSwarm.untouchable(d):EnemyTactics.update_wounded(d,self)
+	if BeeSwarm.untouchable(d):BeeSwarm.normalize_tactics(d)
+	elif not EnemyKind.wildlife(d.creature):EnemyTactics.update_wounded(d,self)
 	d.canid_pose=""
 	d.tactic_rethink=maxf(0.,d.tactic_rethink-dt)
 	var pace:=1.

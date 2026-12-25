@@ -307,7 +307,7 @@ try {
         Invoke-GodotCheck 'Rear diagonal long hair and neutral grey hair audit' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/rear_hair_test.gd') '0 failures'
         Invoke-GodotCheck 'Elderly front-draped hair and cane gait audit' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/elderly_front_hair_test.gd') '0 failures'
         Invoke-GodotCheck 'Elderly front braid and cane-hand depth audit' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/elderly_braid_overlap_test.gd') '0 failures'
-        Invoke-GodotCheck 'Shared natural cloth palette and coat audit' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/natural_cloth_test.gd') 'Natural cloth audit: 10 checks; failures 0'
+        Invoke-GodotCheck 'Shared natural cloth palette and coat audit' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/natural_cloth_test.gd') 'Natural cloth audit: 20 checks; failures 0'
         Invoke-GodotCheck 'Rotating visual enemy spawner check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/enemy_spawner_test.gd') 'failures 0'
         Invoke-GodotCheck 'Oil drag refill check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/oil_drag_test.gd') '0 failures'
         Invoke-GodotCheck 'Native item icon check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/item_icons_test.gd') '0 failures'

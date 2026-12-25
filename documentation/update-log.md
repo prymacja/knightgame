@@ -2,6 +2,36 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T16:21:45+01:00 — Mounted burn material ownership and compact receiver fix
+
+Reproduced exact 5fe864e graphical CI failure: old mounted regression selected hero B tags for the independent equine receiver and reported 0/0 horse pixels (341/341 rider tinted). Strengthening it to use actual registered equine pixels and live coat/gear geometry exposed two real rendering problems: compact 88px dressed horse cells and small foreground shield overlays skipped the old atlas-width gate. Horse material owner now applies at all widths; only the mounted shield foreground call carries an explicit compact hero marker, decoded to ordinary alpha. No change to pigment, geometry, physical light functions, or any unrelated small material sprite.
+
+Verification: previous exact baseline 321/1, corrected full suite 321/0 graphical, 305/0 headless. Bare right 521/521, barded SW 556/556, mirrored bare SE 435/435 unobscured horse pixels unchanged exactly; all registered source coverage matches, 341/341, 316/316, 322/322 rider tint samples, both shield overlay hands 212/212 correct owner, zero unrelated pigment/material differences. Each case rejects an injected single horse tint pixel and restores pigment/material/lit buffers byte-identically on extinguishing at the exact same frozen calendar and pose. Controlled paired real 5fe864e/new arena captures: 12/12 bare horse and ordinary foot noon/night lit/material/pigment images exact (11,059,200 pixels). Barded noon/night pigment exact, only 769 intended owner blue bytes change (557 horse, 212 shield; all other channels unchanged), and all 766 noon / 649 midnight changed lit texels lie strictly inside those corrected owners. General arena lighting 16/16 and 13/13 before/after raw/material/CRT images pixel-identical. Adjacent headless horse gear 20/20, idle 30/30, settlement horse 38/38.
+
+Affected paths: abbey4/{ink.gdshader,painting.gd}, abbey4/tools/burn_enemy_tactics_test.gd, documentation/{combustion-and-tactics,lighting}.md.
+
+## 2026-12-25T16:18:42+01:00 — Bee lifecycle regression and old tactic migration
+
+Corrected the outdated animal-tactics test, which still expected the former wounded flee/rage behavior from the finite hive cloud. Both stable low-HP seeds now prove actual pursuit, unchanged native flight and sting timing, follower sword immunity, finite fade without further stings, and no subsequent live actor. A real backward-compatibility edge was also corrected: obsolete bee flee/enrage state from pre-specialization saves is cleared on actual floor restore and runtime dispatch, without modifying sting budget, remaining pursuit time, committed fade heading or cooldown. Generic wounded eligibility explicitly excludes bees; bats and other existing animals remain unchanged.
+
+Verification: updated animal tactics suite 105/105 headless and 108/108 Compatibility graphical; dedicated bee swarm art, contact, and lifecycle suite 354/354 headless and 364/364 Compatibility graphical, including final real dungeon pursuit/fade captures reviewed. No art, lighting, or damage balance changes.
+
+Affected paths: abbey4/{abbey,bee_swarm,enemy_tactics}.gd, abbey4/expedition/floor.gd, abbey4/tools/{animal_tactics_test.gd,test_inventory.json}, documentation/{enemies,update-log}.md.
+
+## 2026-12-25T16:18:00+01:00 — Correct Compatibility verification evidence
+
+CI's clerical hands and Elder headwear cases completed successfully but were rejected solely because their manifest expected obsolete assertion totals (716 and 901). The exact success evidence now matches the complete real suites (736 and 903); nonzero exit, engine errors, explicit failures and missing evidence continue to fail CI, with distinct reasons reported. Reproduced both actual software Compatibility runs with the production arguments and checked the manifest: 736/736 and 903/903, plus headless 722/722 and 886/886. No rendering, art, or gameplay changes in this fix.
+
+Affected: abbey4/tools/{test_inventory.json,run_graphical_tests.py}, documentation/{testing,update-log}.md.
+
+## 2026-12-25T16:17:08+01:00 — Verify the actual Elder coat palette instead of an unrelated quick chip
+
+Reproduced the Windows natural-cloth audit's 8 checks / 1 failure in the clean 5fe864e checkout. Its unrestricted last-ColorPickerButton search selected a collapsed quick chip instead of the expanded Body coat dye row. The production selector and eight natural dyes were already correct, so no UI/art change was needed. The corrected test opens the real Body popup via its trigger, checks the keyed coat dye row, eight visible enabled swatches and layout, exercises all eight preset buttons, checks expanded and compact color-chip synchronization and distinct native repaints, and verifies that the fixed bishop garment hides the dyes while returning to the coat restores them unchanged. Updated the exact Windows launcher audit count to 20 without weakening the assertion.
+
+Godot 4.8 headless audit 20/20; actual Compatibility 22/22, with visually inspected white and black coat captures showing the rendered eight-choice row. Adjacent Elder clergy 1,968/1,968 and headwear 903/903 graphical. Windows PowerShell itself is not present on the local Linux test host; the exact launcher Godot arguments and result marker were verified.
+
+Affected paths: abbey4/Play.ps1, abbey4/tools/natural_cloth_test.gd, documentation/update-log.md.
+
 ## 2026-12-25T15:20:30+01:00 — Integrated horse equipment, armor and held polearms
 
 Combined the two persistent Horse slots, native horse coverings/solar material maps, and mounted combat. The upper cell accepts either plain or heraldic caparison; the lower accepts barding. Art is modular over 584 original poses, leaving bare horses byte-identical. Barding adds a further 75% reduction to the already-halved mounted incoming HP damage, 50% greater ram damage, 12% lower maximum movement speed and 15% lower acceleration.

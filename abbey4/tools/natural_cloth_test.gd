@@ -90,19 +90,44 @@ func run()->void:
 	studio.motion_picker.item_selected.emit(1)
 	studio.heading=2
 	studio.direction.select(2)
-	var picker:ColorPickerButton
-	for node:Node in studio.elderly_clothes.find_children("*","ColorPickerButton",true,false):picker=node
-	var buttons:Array=[]
+	# Test the expanded Body selector's actual coat dye row, not whichever
+	# ColorPickerButton happens to be the last descendant of the entire
+	# clothing column (collapsed quick chips and other garments have none
+	# of the coat row's preset buttons).
+	var body=studio.layer_selectors["elderly_body"]
+	var picker:ColorPickerButton=body.dyers.get("cloth")
+	var quick:ColorPickerButton=body.quick_dyers.get("cloth")
+	var buttons:Array[Button]=[]
+	var row:Control=null
 	if is_instance_valid(picker):
-		for child:Node in picker.get_parent().get_children():
+		row=picker.get_parent()
+		for child:Node in row.get_children():
 			if child is Button and not child is ColorPickerButton:buttons.append(child)
-	check(is_instance_valid(picker) and buttons.size()==8,"Actual Elderly Studio coat row shows 8 selectable swatches")
+	body.trigger.pressed.emit()
+	await process_frame
+	await process_frame
+	var correct_row:bool=is_instance_valid(row) and row.get_parent()==body.content and row.get_child(0) is Label and row.get_child(0).text=="Coat dye"
+	check(correct_row and body.popup.visible and row.is_visible_in_tree() and buttons.size()==8 and is_instance_valid(quick) and quick.is_visible_in_tree(),"Actual Elderly Studio coat row shows 8 selectable swatches")
+	check(buttons.size()==8 and buttons.all(func(b):return b.is_visible_in_tree() and not b.disabled and row.get_global_rect().encloses(b.get_global_rect())),"All eight coat swatches fit in the opened Body dye row and are enabled")
+	var painted:Dictionary={}
 	if buttons.size()==8:
-		for index in [2,3]:
-			buttons[index].pressed.emit()
+		for index in range(8):
+			var button:Button=buttons[index]
+			button.pressed.emit()
 			studio._process(0.)
-			check(studio.elderly_model.look.cloth==choices[index] and picker.color==choices[index],"Actual coat dye button "+Cloth.NAMES[index])
-			await capture("natural-cloth-elder-"+Cloth.NAMES[index].to_lower()+".png")
+			check(studio.elderly_model.look.cloth==choices[index] and picker.color==choices[index] and quick.color==choices[index],"Actual coat dye button "+Cloth.NAMES[index])
+			painted[hash(studio.elderly_model.pixels.get_data())]=true
+			if index in [2,3]:
+				await capture("natural-cloth-elder-"+Cloth.NAMES[index].to_lower()+".png")
+	check(painted.size()==8,"All eight actual Studio choices visibly repaint the coat")
+	# Bishop vestments retain their own fixed palette. Return to coat
+	# via the real garment selector to verify the dye still exists.
+	body.select_layer("garment","bishop_vestments")
+	check(not row.visible and not quick.visible and studio.elderly_model.look.cloth==choices[7],"Fixed bishop vestments hide coat dyes without discarding the remembered color")
+	body.select_layer("garment","coat")
+	check(row.visible and quick.visible and picker.color==choices[7] and quick.color==choices[7],"Returning to coat restores both dye controls and the last natural color")
+	body.popup.hide()
+	await process_frame
 	studio.queue_free()
 	await process_frame
 	print("Natural cloth audit: ",checks," checks; failures ",failures)

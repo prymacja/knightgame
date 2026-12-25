@@ -73,7 +73,7 @@ static func initialize(d,game)->void:
 	if d.tactic_seed==0:d.tactic_seed=1
 
 static func can_flee(d)->bool:
-	return dragon(d) or Kind.natural_animal(d.creature)
+	return dragon(d) or (Kind.natural_animal(d.creature) and d.creature!="bee_swarm")
 
 static func wounded_toad_in_air(d)->bool:
 	return d.creature=="giant_toad" and d.mode=="walk" and d.hp>0. and d.hp/d.max_hp<=DRAGON_FLEE_FRACTION and Kind.hop_landing_pending(d.stride*1.5/TAU)
@@ -243,7 +243,7 @@ static func intent(game,d,threat:Vector2,reach:float)->Dictionary:
 		elif d.tactic=="kite":
 			d.tactic=""
 			d.tactic_goal=Vector2.INF
-	elif Kind.natural_animal(d.creature) and d.tactic=="flee":
+	elif can_flee(d) and Kind.natural_animal(d.creature) and d.tactic=="flee":
 		return _wildlife_flee(game,d,threat)
 	elif dragon(d) and d.tactic=="flee":
 		if d.tactic_rethink<=0. and not _reconsider(d,game,threat,false):return _move_goal(game,d,68.*float(game.settings.enemy_speed))

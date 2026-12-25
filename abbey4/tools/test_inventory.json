@@ -98,7 +98,7 @@
     {
       "script": "clerical_hand_test.gd", "gpu_only": false,
       "reason": "Native hand-held ceremonial gear, real Inventory, Studio, Test and Dungeon Compatibility captures.",
-      "args": ["--preview"], "expected": ["Clerical hands: 716 checks, 0 failures"], "timeout_seconds": 300
+      "args": ["--preview"], "expected": ["Clerical hands: 736 checks, 0 failures"], "timeout_seconds": 300
     },
     {
       "script": "fine_clothing_test.gd", "gpu_only": false,
@@ -431,7 +431,7 @@
     {
       "script": "elder_headwear_test.gd", "gpu_only": false,
       "reason": "Elder native hats and layer compatibility, real Studio and detached Test-area headwear previews.",
-      "args": ["--preview"], "expected": ["Elder headwear: 901 checks, 0 failures"]
+      "args": ["--preview"], "expected": ["Elder headwear: 903 checks, 0 failures"]
     },
     {
       "script": "female_headwear_test.gd", "gpu_only": false,
@@ -560,7 +560,7 @@
     },
     {
       "script": "animal_tactics_test.gd", "gpu_only": false,
-      "reason": "Native canid warnings, pounces, grounded bites, ring and rear opening, natural wildlife retreat/rage, mid-hop landing, real save/resume and gameplay captures.",
+      "reason": "Native canid warnings, pounces, grounded bites, ring and rear opening, natural wildlife retreat/rage, separate bee pursuit/fade and old-tactic migration, mid-hop landing, real save/resume and gameplay captures.",
       "args": [], "expected": ["Animal tactics audit:", "0 failures"], "timeout_seconds": 300
     },
     {
