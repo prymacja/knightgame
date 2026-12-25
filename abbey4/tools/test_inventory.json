@@ -6,6 +6,11 @@
       "args": [], "expected": ["Studio accessory audit:", "0 failures"], "timeout_seconds": 180
     },
     {
+      "script": "dropdown_scroll_test.gd", "gpu_only": false,
+      "reason": "Real long Studio OptionButton edge scrollbar is to right of X, with linked native scroll value, actual wheel/drag/click, ordinary short popup and independent close.",
+      "args": [], "expected": ["Native dropdown edge scrollbar audit: 8 checks, failures 0"], "timeout_seconds": 300
+    },
+    {
       "script": "pause_focus_test.gd", "gpu_only": false,
       "reason": "Actual Escape and application focus-loss standard pause equivalence for town, World Map and dungeon; preserve already-open menus.",
       "args": [], "expected": ["Standard focus-loss pause audit: 15 checks, failures 0"], "timeout_seconds": 300

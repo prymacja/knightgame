@@ -31,6 +31,13 @@ A committed censer swing previously consumed mouse attack/guard presses even whi
 Affected: abbey4/abbey.gd, abbey4/tools/incense_pause_click_test.gd, abbey4/tools/test_inventory.json, documentation/{game-flow,update-log}.md.
 
 
+
+## 2026-12-25T20:24:00+01:00 — Native dropdown scrollbar outside the plain close glyph
+
+The scrolling Sprite Studio entity selector and all shared native OptionButtons now show their genuine scrollbar on the right of the unboxed 50%-opacity X, both inside the gilded rim. The outer scrollbar shares the built-in ScrollContainer Range while the original internal bar becomes noninteractive and visually transparent, preserving actual native wheel/track/drag and row selection behavior without reparenting engine-owned controls. The right gutter grows only when scrolling is present; short menus keep their existing compact geometry and no extra top block. Real long entity popup and scrolled captures inspected. Focused test exercises actual track click, native wheel, visible thumb drag, independent X closure without changing selected index, standard popup reopening API and compact short popup. The old full-height embedded popup already failed an immediate synthetic root-click reopen because it covers its own trigger; the regression uses the ordinary popup API for reopening before actual wheel and drag input, rather than silently treating that pre-existing synthetic behavior as a new failure.
+
+Affected: abbey4/menu_theme.gd, abbey4/tools/dropdown_scroll_test.gd and UID/test_inventory.json, documentation/{game-flow,testing,update-log}.md.
+
 ## 2026-12-25T20:20:00+01:00 — One standard Escape and focus-loss pause
 
 Centralized active-GameFlow application focus-loss handling through the same authoritative expedition Paused panel used by Escape, including town, World Map and dungeon. The retired standalone arena still owns its own ordinary pause when launched without GameFlow; attached floors no longer independently open the arena tuning overlay. Focus changes leave existing menus, creator, camp, loading and outcome states intact; focus regain never resumes a paused run. Tested actual Escape buttons and full-tree focus notification against exact menu controls, font and bounds, same stage, repeated focus and existing merchant/Equipment/Navigation; real X11 desktop focus transfer also opened the same in-town panel. Captured and inspected the paired actual dungeon and town screens.

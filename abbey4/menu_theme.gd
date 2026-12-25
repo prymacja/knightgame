@@ -66,6 +66,7 @@ const DROPDOWN_HEADER:=14. # ordinary interior padding, no empty extra header
 const CLOSE_SIZE:=Vector2(32,28)
 const CLOSE_INSET:=14.
 const CLOSE_GUTTER:=52.
+const CLOSE_SCROLL_GAP:=6.
 static var _button_textures:Dictionary={}
 
 static func _pointed_mask(p:Vector2i,native_size:Vector2i,taper:int)->bool:
@@ -275,6 +276,9 @@ class PopupClose extends Button:
 	var owner_popup:PopupMenu
 	var armed:=false
 	var hovered:=false
+	var scrollbar:VScrollBar
+	var edge_scroll:VScrollBar
+	var base_gutter:=CLOSE_GUTTER
 
 	func update_hover(on:bool)->void:
 		if hovered==on:return
@@ -283,9 +287,27 @@ class PopupClose extends Button:
 	func reset()->void:
 		armed=false
 		update_hover(false)
+		if is_instance_valid(edge_scroll) and not owner_popup.visible:edge_scroll.hide()
 	func place()->void:
 		if not is_instance_valid(owner_popup):return
-		position=Vector2(maxf(CLOSE_INSET,float(owner_popup.size.x)-size.x-CLOSE_INSET),CLOSE_INSET)
+		var right:=float(owner_popup.size.x)-CLOSE_INSET
+		# Native PopupMenu activates a row on release before ordinary
+		# Control input. Keep the X outside that native clickable list.
+		# The outer bar shares the engine scrollbar's Range, so it remains
+		# genuinely scrollable without relocating an internal engine node.
+		if is_instance_valid(edge_scroll) and is_instance_valid(scrollbar):
+			var scrolling:=scrollbar.visible
+			var width:=maxf(edge_scroll.get_combined_minimum_size().x,scrollbar.size.x)
+			var panel:=owner_popup.get_theme_stylebox("panel")
+			var gutter:=base_gutter+(width+CLOSE_SCROLL_GAP if scrolling else 0.)
+			if not is_equal_approx(panel.content_margin_right,gutter):
+				panel.content_margin_right=gutter
+			edge_scroll.visible=scrolling and owner_popup.visible
+			if scrolling:
+				edge_scroll.position=Vector2(right-width,CLOSE_INSET)
+				edge_scroll.size=Vector2(width,maxf(0.,float(owner_popup.size.y)-2.*CLOSE_INSET))
+				right=edge_scroll.position.x-CLOSE_SCROLL_GAP
+		position=Vector2(maxf(CLOSE_INSET,right-size.x),CLOSE_INSET)
 	func _input(event:InputEvent)->void:
 		if not is_instance_valid(owner_popup) or not owner_popup.visible:return
 		if event is InputEventMouseMotion:
@@ -339,6 +361,15 @@ static func dropdown_close_button()->Button:
 	_configure_close(close)
 	return close
 
+# PopupMenu uses a real internal ScrollContainer. Traverse internal
+# children (not implementation-specific node names) to discover its bar.
+static func _popup_scrollbar(node:Node)->VScrollBar:
+	if node is ScrollContainer:return node.get_v_scroll_bar()
+	for child:Node in node.get_children(true):
+		var bar:=_popup_scrollbar(child)
+		if is_instance_valid(bar):return bar
+	return null
+
 static func decorate_option(option:OptionButton)->void:
 	if not is_instance_valid(option) or not option.is_inside_tree() or option.has_meta("native_dropdown_close"):return
 	# Keep the visual arrow and text fully inside both tapered shoulders,
@@ -362,6 +393,20 @@ static func decorate_option(option:OptionButton)->void:
 	popup.add_theme_stylebox_override("panel",panel)
 	var close:=PopupClose.new()
 	close.owner_popup=popup
+	close.base_gutter=panel.content_margin_right
+	close.scrollbar=_popup_scrollbar(popup)
+	if is_instance_valid(close.scrollbar):
+		var edge:=VScrollBar.new()
+		edge.name="NativeDropdownEdgeScrollbar"
+		edge.focus_mode=Control.FOCUS_NONE
+		edge.hide()
+		popup.add_child(edge)
+		close.edge_scroll=edge
+		close.scrollbar.share(edge)
+		close.scrollbar.self_modulate=Color(1.,1.,1.,0.)
+		close.scrollbar.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		close.scrollbar.visibility_changed.connect(func():close.place.call_deferred())
+		close.scrollbar.resized.connect(func():close.place.call_deferred())
 	_configure_close(close)
 	close.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	popup.add_child(close)
