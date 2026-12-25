@@ -73,7 +73,9 @@ func run()->void:
 	stage.set_physics_process(false)
 	var encounter:Dictionary=demo.run.encounter
 	check(encounter.return_position==origin and encounter.terrain==terrain and encounter.approach==heading and encounter.return_zoom==2,"Encounter records actual terrain and exact world return coordinates")
-	check(stage.plan.enemies.size()==1 and stage.enemies.size()==1 and stage.plan.walls.is_empty(),"Exactly one existing enemy, no real dungeon walls")
+	var original_ids:Array=stage.actor_by_id.keys()
+	original_ids.sort()
+	check(not original_ids.is_empty() and stage.plan.enemies.size()==original_ids.size() and stage.enemies.size()==original_ids.size() and stage.plan.walls.is_empty(),"All planned hostile actors appear once, no real dungeon walls")
 	check(demo.run.depth==depth and demo.run.floors==floors,"Wilderness does not descend or pollute dungeon floor state")
 	check(not stage.exit_reachable() and demo.interaction_prompt().get("kind","")!="encounter_exit","Exit unavailable while hostile enemy lives")
 	demo._leave_wilderness()
@@ -88,21 +90,25 @@ func run()->void:
 	await frames(5)
 	stage=demo.stage
 	stage.set_physics_process(false)
-	check(demo._in_encounter() and stage.get_instance_id()!=id and stage.player==interrupted_at and stage.enemies.size()==1,"Resume reconstructs live encounter without respawning duplicate enemy")
+	check(demo._in_encounter() and stage.get_instance_id()!=id and stage.player==interrupted_at and stage.enemies.size()==original_ids.size() and stage.actor_by_id.size()==original_ids.size() and stage.actor_by_id.keys().all(func(actor_id):return original_ids.has(actor_id)),"Resume reconstructs all live actors without duplicates")
 	await snap("knight-wilderness-encounter-active")
 	# Resolve a defeat through the actual shared death/loot hook. Dedicated
 	# combat tests independently confirm manual and AI strike contact.
-	var foe=stage.enemies[0]
-	var drop_at:Vector2=foe.pos
-	foe.hp=0.
-	stage._finish_enemy_death(foe,heading)
+	var drop_at:Vector2=stage.enemies[0].pos
+	for foe in stage.enemies.duplicate():
+		foe.hp=0.
+		stage._finish_enemy_death(foe,heading)
 	await frames()
-	check(stage.is_calm() and stage.loot_marker_records().size()==1,"Real defeat creates exactly one collectible loot marker")
-	stage.player=drop_at
-	var prompt:Dictionary=demo.interaction_prompt()
-	check(prompt.get("kind")=="loot" and not prompt.get("loot",{}).is_empty(),"Ordinary loot UI handles encounter enemy drops")
-	demo._quick_pickup()
-	check(stage.loot_marker_records().is_empty(),"Collect enemy loot through the normal pickup action")
+	var dropped:Array=stage.loot_marker_records()
+	check(stage.is_calm() and not dropped.is_empty() and dropped.size()<=original_ids.size(),"Real defeat clears the group and creates collectible loot")
+	var prompts_ok:=true
+	for drop in dropped:
+		stage.player=drop.position
+		var prompt:Dictionary=demo.interaction_prompt()
+		prompts_ok=prompts_ok and prompt.get("kind")=="loot" and not prompt.get("loot",{}).is_empty()
+		demo._quick_pickup()
+	check(prompts_ok,"Ordinary loot UI handles encounter enemy drops")
+	check(stage.loot_marker_records().is_empty(),"Collect all enemy loot through the normal pickup action")
 	check(demo.checkpoint(),"Checkpoint completed encounter and claimed loot")
 	demo._restore_location()
 	await frames(5)
@@ -118,6 +124,6 @@ func run()->void:
 	check(demo.run.followers.size()==2 and demo.run.followers[0].combat and not demo.run.followers[1].combat,"Party identity remains persistent through encounter and return")
 	key_v()
 	await frames(5)
-	check(demo._in_encounter() and demo.run.encounter.seed!=encounter.seed and demo.stage.enemies.size()==1,"Second V starts fresh independently seeded encounter")
+	check(demo._in_encounter() and demo.run.encounter.seed!=encounter.seed and not demo.stage.enemies.is_empty() and demo.stage.enemies.size()==demo.stage.plan.enemies.size(),"Second V starts fresh independently seeded encounter")
 	print("Wilderness encounter flow audit: ",checks," checks, failures ",failures)
 	quit(failures)
