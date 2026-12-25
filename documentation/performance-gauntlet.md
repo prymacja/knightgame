@@ -95,3 +95,24 @@ A six-scene fresh-process frozen raw comparison repeated 18/18 exact images. An 
 | Flat arena | 34.027 / 35.081 | 45.999 / 40.771 |
 
 The main observed improvements are in the complex roof and outdoor night scenes; the night mixture and flat arena medians are effectively unchanged or modestly slower, and the dark scene tail is noisy. Do not equate cloud software full-frame timing to the user's hardware FPS. Fresh-process nearby fire median/p95 65.021/108.975→59.419/92.092 ms. Exact paired images were the acceptance gate. The manual `tools/lighting_zero_lobes_audit.gd` requires an explicitly supplied original shader (e.g. `git show adcb2e8:abbey4/lantern.gdshader > /tmp/lantern-before.gdshader`, then `godot --path abbey4 --rendering-method gl_compatibility --script res://tools/lighting_zero_lobes_audit.gd -- --baseline=/tmp/lantern-before.gdshader`). It is separate from the automatic suite; existing headless roof and shadow binding checks pass 675/675 and 33/33.
+
+
+## Follow-up — sprite presentation CPU copies and native part page growth
+
+Paired against `adcb2e8` in isolated sequential Godot 4.8 processes (Linux, software Compatibility LLVMPipe; timings are CPU workload measurements, not guaranteed game FPS). A browser-style sequence selected seven enemies, three repetitions, with 160 default-palette animated AtlasTexture poses per selection. The new implementation no longer reads and decompresses whole pigment/material/palette images or crops the native/padded CPU canvas unless the displayed operation actually requests pixels. The original source texture, frame region, margins and integer ground pivot are identical. Explicit image/material access and edited palettes remain exact, including the independent toad tongue and existing live CPU canvas reference.
+
+| Metric | Baseline | Candidate |
+| --- | ---: | ---: |
+| Headless entity selection median | 37.765 ms | 17.143 ms |
+| Compatibility entity selection median | 46.918 ms | 17.817 ms |
+| Compatibility selection max in these 21 samples | 330.504 ms | 73.680 ms |
+| Compatibility 160 animated original-palette poses median | 1.237 ms | 0.727 ms |
+| Compatibility sampled maximum engine static allocations | 285.17 MiB | 177.15 MiB |
+| Headless 350 cold native part-frame packing median | 104.309 ms | 75.782 ms |
+| Compatibility 350 cold native part-frame packing median | 97.868 ms | 63.789 ms |
+
+The page-growth improvement removes the redundant copy/scan/blit after an in-place preserving Image.crop; color/material pages and exact frame placements remain byte-for-byte unchanged. Whole Wardrobe cold rendering remained noisy (64 armored frames roughly 187–212 ms, warm roughly 17–19 ms). Do not claim a whole-character FPS improvement from the narrow page-growth benchmark. An experimental shared inventory icon CPU readback did not produce sufficiently reliable whole-workload gains (headless 23.1→27.1 ms; Compatibility 25.2→23.7 ms for 300 dynamic crops) and was discarded. A conservative shield-depth rectangle precheck was also rejected: repeated 112-frame warmed follower attack batches showed only 49.75–50.45 → 44.91–49.24 ms while ordinary 64-frame walk batches varied from 16.0–16.86 → 16.38–20.49 ms. This did not justify touching the delicate depth compositor.
+
+Reproduce using `tools/sprite_asset_cache_profile.gd` against baseline and candidate projects in equivalent fresh processes (pass the same external script path to each). The correctness audit is `tools/sprite_asset_cache_test.gd`; existing shared cache, native pose, shield and Studio atlas regressions also exercise the affected paths. No shader, game art, combat logic, saves, variation or cache capacity changed.
+
+Larger proposals requiring approval remain the bounded, cancellable staged prewarm of exact native first-use part pages and a tightly bounded follower-only final-pose cache. Cold 64-frame armored preparation (~200 ms) is materially different from warm (~18 ms). Untrimmed complete 144×162 paired RGBA images would add ~11.4 MiB per 64-frame outfit (~91 MiB eight outfits), so a final-pose cache must store only occupied native rectangles and exact anchors, material/crest/occlusion metadata, with complete outfit/pose/aim identity and eviction. These are architecture proposals only; neither was silently adopted.

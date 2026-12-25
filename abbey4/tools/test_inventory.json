@@ -6,6 +6,11 @@
       "args": [], "expected": ["UI grid gauntlet:", "0 failures"], "timeout_seconds": 240
     },
     {
+      "script": "sprite_asset_cache_test.gd", "gpu_only": false,
+      "reason": "Exact native part page growth against original packer, no CPU atlas copies for actual original-palette Studio and detached Test, lazy explicit material/palette crops and retained CPU image identity.",
+      "args": [], "expected": ["Sprite asset cache:", "0 failures"], "timeout_seconds": 180
+    },
+    {
       "script": "revive_player_test.gd", "gpu_only": false,
       "reason": "Actual Game Over pending save, full-vitals Revive in same dungeon/encounter, transactional failure rollback and explicit permanent Codex exit.",
       "args": [], "expected": ["Temporary player revive audit: 25 checks, failures 0"], "timeout_seconds": 180

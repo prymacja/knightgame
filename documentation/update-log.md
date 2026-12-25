@@ -2584,6 +2584,8 @@ Affected paths: README.md, documentation/, insp/game-references/, insp/planning-
 
 - 2026-12-25 20:17:11 +01:00 — Attach Angel halo to the exact native head raster pivot and rigid bow warp; tuck the unarmed far arm into the torso depth on southeastern/southwestern walking for every male-derived body. Affected: `abbey4/{angel_art,wardrobe}.gd`, `abbey4/tools/halo_walk_test.gd`, `documentation/clothing.md`.
 
+- 2026-12-25 21:03:14 +01:00 — Lazy exact default-palette Studio atlas CPU readbacks/crops and redundant native part-page growth copy removal. Affected: `abbey4/{enemy_studio_rig,wardrobe}.gd`, `abbey4/tools/sprite_asset_cache_{test,profile}.gd`, test inventory and `documentation/{asset-pipeline,performance-gauntlet}.md`.
+
 - 2026-12-25T21:04:22+01:00 — Bound Item Spawner hit lookup, Equipment gutter snapping/selection shade and camp follower eligibility to actual visible cells and changed styles; exact clipped geometry oracle, 512/4096-copy diagnostics and Compatibility audit. Affected: `abbey4/{menu_theme,equipment,tuning,camp_follower_inventory}.gd`, `abbey4/tools/ui_grid_gauntlet_test.gd`, `documentation/equipment.md`.
 
 - 2026-12-25 22:03 +01:00 — Prevent visual-only follower and hidden bandit body rigs poisoning shared player attack frames with omitted art; reuse the exact canonical head masks in actual follower contacts. Focused 364 checks passed; same eight-follower hit and timing traces. Affected: `abbey4/expedition/{follower_visual_rig,follower_contact_rig}.gd`, `abbey4/tools/follower_contact_cache_test.gd`, `documentation/combat.md`.

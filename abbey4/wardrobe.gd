@@ -370,10 +370,10 @@ class Parts:
 		if cursor.x+box.size.x>256: cursor=Vector2i(0,bottom)
 		bottom=maxi(bottom,cursor.y+box.size.y)
 		while bottom>ink.get_height():
-			for page in [ink,map]:
-				var copy: Image=page.duplicate()
-				page.crop(256,page.get_height()*2)
-				page.blit_rect(copy,copy.get_used_rect(),copy.get_used_rect().position)
+			# Godot's larger crop preserves the existing top-left pixels.
+			# Grow in place; a second full atlas copy, bounds scan and
+			# redundant blit only repeated work on a cold animation page.
+			for page in [ink,map]:page.crop(256,page.get_height()*2)
 		frames[id]=[Rect2i(cursor,box.size),box.position]
 		for pair in [[ink,a],[map,b]]:
 			pair[0].blit_rect(pair[1],box,cursor)

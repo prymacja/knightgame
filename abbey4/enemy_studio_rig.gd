@@ -69,18 +69,56 @@ const ORDER:=["Idle","Idle Yawn","Idle Root","Idle Groom","Idle Dig","Idle Alert
 var look:Dictionary={"entity":"penitent","palette":{}}
 var last:Array=[]
 var clips:Dictionary={}
-var sheet:Image
-var relief:Image
-var material_ids:Image
+# Default palette presentation samples the production texture directly.
+# Material and pigment CPU copies are acquired only by actual pixel editors
+# or explicit image consumers, not merely by browsing/animating.
+var _sheet:Image
+var _relief:Image
+var _material_ids:Image
+var _palette_checked:=false
+var _native_pixels:Image
+var _native_material:Image
+var _source_path:=""
+var sheet:Image:
+	get:
+		if _sheet==null and preview_atlas!=null:_sheet=_decoded_image(preview_atlas.atlas)
+		return _sheet
+var relief:Image:
+	get:
+		if _relief==null and not _source_path.is_empty():_relief=_decoded_image(load(_source_path+"_spec.png"))
+		return _relief
+var material_ids:Image:
+	get:
+		if not _palette_checked and not _source_path.is_empty():
+			_palette_checked=true
+			if ResourceLoader.exists(_source_path+"_palette.png"):
+				_material_ids=_decoded_image(load(_source_path+"_palette.png"))
+				if _material_ids.get_size()!=Vector2i(preview_atlas.atlas.get_size()):_material_ids=null
+		return _material_ids
 var region:=Rect2i()
 var anchor:=Vector2.ZERO
-var native_pixels:Image
-var native_material:Image
+var native_pixels:Image:
+	get:
+		if _native_pixels==null and region.has_area():_native_pixels=sheet.get_region(region)
+		return _native_pixels
+var native_material:Image:
+	get:
+		if _native_material==null and region.has_area():_native_material=relief.get_region(region)
+		return _native_material
 # Studio and Test share one ground-registered native canvas. With the
 # original palette, sample the production atlas directly: no transient
 # GPU uploads, texture recreation, or control resizing per animation
 # frame. The palette editor retains its one reusable upload for edits.
-var stable_preview:Image
+var _stable_preview:Image
+var _preview_dirty:=false
+var _preview_observed:=false
+var stable_preview:Image:
+	get:
+		# Once requested, keep the same live image updated for any
+		# external holder. Ordinary preview-only users never copy it.
+		_preview_observed=true
+		_update_cpu_preview()
+		return _stable_preview
 var preview_atlas:AtlasTexture
 var recolor_texture:ImageTexture
 var presented_texture:Texture2D
@@ -125,6 +163,12 @@ func select_entity(id:String)->void:
 	last=[]
 	_prepare()
 
+static func _decoded_image(texture:Texture2D)->Image:
+	var result:=texture.get_image()
+	if result.is_compressed():result.decompress()
+	result.convert(Image.FORMAT_RGBA8)
+	return result
+
 func _prepare()->void:
 	var id:String=look.entity
 	if loaded==id:return
@@ -132,25 +176,16 @@ func _prepare()->void:
 	var path:="res://art/"+str(ENEMIES[id].sheet)
 	atlas=load(path+".tres")
 	var pigment:Texture2D=load(path+".png")
-	var spec:Texture2D=load(path+"_spec.png")
 	preview_atlas=AtlasTexture.new()
 	preview_atlas.atlas=pigment
 	preview_atlas.filter_clip=true
 	recolor_texture=null
 	presented_texture=null
-	sheet=pigment.get_image()
-	relief=spec.get_image()
-	if sheet.is_compressed():sheet.decompress()
-	if relief.is_compressed():relief.decompress()
-	sheet.convert(Image.FORMAT_RGBA8)
-	relief.convert(Image.FORMAT_RGBA8)
-	material_ids=null
-	if ResourceLoader.exists(path+"_palette.png"):
-		var tags:Texture2D=load(path+"_palette.png")
-		material_ids=tags.get_image()
-		if material_ids.is_compressed():material_ids.decompress()
-		material_ids.convert(Image.FORMAT_RGBA8)
-		if material_ids.get_size()!=sheet.get_size():material_ids=null
+	_source_path=path
+	_sheet=null;_relief=null;_material_ids=null;_palette_checked=false
+	_native_pixels=null;_native_material=null
+	region=Rect2i();anchor=Vector2.ZERO
+	_preview_dirty=false;_preview_observed=false
 	stride=int(atlas.get_meta("directions",16))
 	clips={}
 	var spans:Dictionary=atlas.get_meta("clips")
@@ -164,7 +199,7 @@ func _prepare()->void:
 	for i in cells.size():
 		var box:=Rect2i(-Vector2i(pivots[i]),Vector2i(cells[i].size))
 		extent=extent.merge(box) if extent.has_area() else box
-	stable_preview=Image.create_empty(extent.size.x,extent.size.y,false,Image.FORMAT_RGBA8)
+	_stable_preview=Image.create_empty(extent.size.x,extent.size.y,false,Image.FORMAT_RGBA8)
 
 func motions()->Dictionary:
 	_prepare()
@@ -227,8 +262,9 @@ static func pigment_group(id:String,c:Color)->String:
 
 func _group_at(c:Color,at:Vector2i)->String:
 	var id:String=look.entity
-	if material_ids!=null:
-		var tags:=material_ids.get_pixelv(at)
+	var ids_image:=material_ids
+	if ids_image!=null:
+		var tags:=ids_image.get_pixelv(at)
 		if not tags.a>0.:return ""
 		if id=="drake" or Kind.new_creature(id):
 			var idx:=roundi(tags.r*255.)
@@ -257,8 +293,8 @@ func render(clip:String,frame:int,heading:int,_clock:float=0.)->bool:
 	var index:=(span.x+clampi(frame,0,span.y-1))*stride+posmod(heading,8)*stride/8
 	region=atlas.get_meta("cells")[index]
 	anchor=atlas.get_meta("anchors")[index]
-	native_pixels=sheet.get_region(region)
-	native_material=relief.get_region(region)
+	_native_pixels=null;_native_material=null
+	_preview_dirty=true
 	var base:=default_palette(look.entity)
 	var changes:Dictionary={}
 	for key in base:
@@ -266,18 +302,18 @@ func render(clip:String,frame:int,heading:int,_clock:float=0.)->bool:
 		var target:=Color.from_string(str(look.palette.get(key,base[key])),original)
 		if target.to_html(false)!=original.to_html(false):changes[key]=target
 	if not changes.is_empty():
-		for y in native_pixels.get_height():
-			for x in native_pixels.get_width():
+		var ink:=native_pixels
+		for y in ink.get_height():
+			for x in ink.get_width():
 				var p:=Vector2i(x,y)
-				var c:=native_pixels.get_pixelv(p)
+				var c:=ink.get_pixelv(p)
 				if c.a==0.:continue
 				var key:=_group_at(c,region.position+p)
-				if changes.has(key):native_pixels.set_pixelv(p,shifted(c,Color(base[key]),changes[key]))
-	stable_preview.fill(Color.TRANSPARENT)
-	# Undo only the atlas's transparent trim: a shared world pivot with
-	# the existing crop and exact pigment/alpha, no resampling.
+				if changes.has(key):ink.set_pixelv(p,shifted(c,Color(base[key]),changes[key]))
+	# Only the palette editor (or an explicitly requested CPU canvas)
+	# needs to reconstruct the stable padded native image.
+	if not changes.is_empty() or _preview_observed:_update_cpu_preview()
 	var offset:=Vector2i(display_anchor()-anchor)
-	stable_preview.blit_rect(native_pixels,Rect2i(Vector2i.ZERO,native_pixels.get_size()),offset)
 	if changes.is_empty():
 		# AtlasTexture adds the exact transparent margins without
 		# allocating a new image or touching the production texture.
@@ -285,12 +321,22 @@ func render(clip:String,frame:int,heading:int,_clock:float=0.)->bool:
 		preview_atlas.margin=Rect2(Vector2(offset),Vector2(extent.size-region.size))
 		presented_texture=preview_atlas
 	else:
-		if recolor_texture==null:recolor_texture=ImageTexture.create_from_image(stable_preview)
-		else:recolor_texture.update(stable_preview)
+		if recolor_texture==null:recolor_texture=ImageTexture.create_from_image(_stable_preview)
+		else:recolor_texture.update(_stable_preview)
 		presented_texture=recolor_texture
 	return true
 
-func display_anchor()->Vector2:return -Vector2(extent.position) if stable_preview!=null else anchor
-func display_pixels()->Image:return stable_preview if stable_preview!=null else native_pixels
+func _update_cpu_preview()->void:
+	if not _preview_dirty or _stable_preview==null:return
+	_preview_dirty=false
+	var ink:=native_pixels
+	if ink==null:return
+	_stable_preview.fill(Color.TRANSPARENT)
+	# Undo only the transparent atlas trim at the existing world pivot.
+	var offset:=Vector2i(display_anchor()-anchor)
+	_stable_preview.blit_rect(ink,Rect2i(Vector2i.ZERO,ink.get_size()),offset)
+
+func display_anchor()->Vector2:return -Vector2(extent.position) if _stable_preview!=null else anchor
+func display_pixels()->Image:return stable_preview if _stable_preview!=null else native_pixels
 func display_texture()->Texture2D:return presented_texture
 func fine_pixels()->Image:return native_pixels
