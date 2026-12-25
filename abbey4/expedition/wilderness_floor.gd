@@ -15,6 +15,21 @@ const HorseDrive=preload("res://horse_drive.gd")
 const HorseIdle=preload("res://horse_idle.gd")
 const HorseArt=preload("res://horse_art.gd")
 var horse_drive:=HorseDrive.new()
+# Ready pose is held while the logical attack action remains pressed.
+# Physical contacts use a narrow swept ground corridor, not an expensive
+# per-tick native attack ribbon or a fast succession of ordinary jabs.
+const CHARGE_HALF_ANGLE:=TAU/18. # ±20 degrees around actual horse heading
+const CHARGE_AIM_STEP:=TAU/32.
+const CHARGE_START:=48.
+const CHARGE_REACH:=108.
+const CHARGE_RADIUS:=6.
+const CHARGE_RELEASE_GAP:=20.
+const CHARGE_WINDUP:=.18
+var charge_weapon:=""
+var charge_axis:=Vector2.DOWN
+var charge_wind:=0.
+var charge_wind_total:=0.
+var charge_hits:Dictionary={}
 var mounted_idle:=HorseIdle.new()
 var parked_idle:=HorseIdle.new()
 var horse_present:=false
@@ -195,7 +210,7 @@ func mount_action_context()->bool:
 func can_toggle_mount()->bool:
 	# A mount toggle must not truncate committed contact/recovery or jump
 	# and must never grant a faster return to a ready combat stance.
-	if swing>0. or attack_queue>0. or attack_pose_hold or attack_linger_frames_left>0 or dodge>0. or dodge_queue>0. or jump_grounded_busy() or bash_remaining>0. or bash_queued or freeze>0. or mace_hit_cooldown>0.:return false
+	if (mounted_polearm_mode() and attack_held) or swing>0. or attack_queue>0. or attack_pose_hold or attack_linger_frames_left>0 or dodge>0. or dodge_queue>0. or jump_grounded_busy() or bash_remaining>0. or bash_queued or freeze>0. or mace_hit_cooldown>0.:return false
 	return mount_action_context() and (not player_mounted() or _dismount_location()!=player)
 
 func mount_action_hint()->String:
@@ -205,6 +220,7 @@ func mount_action_hint()->String:
 	return key+(" to dismount" if player_mounted() else " to Mount")
 
 func _reset_mount_pose()->void:
+	cancel_mounted_charge()
 	velocity=Vector2.ZERO
 	_cancel_bash()
 	_cancel_quick_loadout()
@@ -318,9 +334,131 @@ func _physics_process(dt:float)->void:
 
 func mount_heading()->Vector2:return horse_drive.heading
 
+func mounted_charge_active()->bool:
+	return not charge_weapon.is_empty() and attack_held and mounted_polearm_mode() and inventory.weapon_item()==charge_weapon and not paused and hp>0. and phase not in [Phase.DEAD,Phase.WON]
+
+func mounted_charge_pose_phase()->float:
+	return .58 if charge_wind_total<=0. else .58*(1.-clampf(charge_wind/charge_wind_total,0.,1.))
+
+func mounted_charge_release_tap()->bool:
+	return charge_weapon.is_empty() or (inventory.weapon_item()==charge_weapon and charge_wind>0.)
+
+func cancel_mounted_charge()->void:
+	charge_weapon=""
+	charge_wind=0.
+	charge_wind_total=0.
+	charge_hits.clear()
+
+static func constrained_charge_axis(heading:Vector2,requested:Vector2)->Vector2:
+	var h:=heading.normalized() if not heading.is_zero_approx() else Vector2.DOWN
+	var desired:=h.angle()
+	if not requested.is_zero_approx():
+		desired+=clampf(angle_difference(h.angle(),requested.angle()),-CHARGE_HALF_ANGLE,CHARGE_HALF_ANGLE)
+	# Discrete aim steps keep the cached native held pose bounded. Pick
+	# the nearest actual direction *inside* the cone; never quantize out.
+	var index:=roundi(desired/CHARGE_AIM_STEP)
+	var best:=h
+	var gap:=INF
+	for offset:int in [-1,0,1]:
+		var angle:float=(index+offset)*CHARGE_AIM_STEP
+		if absf(angle_difference(h.angle(),angle))>CHARGE_HALF_ANGLE+.00001:continue
+		var distance:=absf(angle_difference(desired,angle))
+		if distance<gap:
+			gap=distance
+			best=Vector2.from_angle(angle)
+	return best
+
+func _charge_requested_axis()->Vector2:
+	return _aim_offset() if mouse_in_window and _aim_offset().length_squared()>81. else horse_drive.heading
+
+func _knight(dt:float,movement:Vector2,holding:bool)->void:
+	var requested:=mounted_polearm_mode() and attack_held
+	if not charge_weapon.is_empty() and (not requested or inventory.weapon_item()!=charge_weapon):
+		cancel_mounted_charge()
+		if attack_held:
+			# A programmatic equipment replacement cannot turn the held
+			# binding into a new weapon's attack without a fresh press.
+			attack_held=false
+			requested=false
+	if requested and charge_weapon.is_empty() and attack_queue<=0. and swing<=0. and not attack_pose_hold and attack_linger_frames_left<=0 and broken<=0. and dodge<=0. and not jump_grounded_busy() and not throwables.active() and bash_remaining<=0.:
+		charge_weapon=inventory.weapon_item()
+		charge_wind_total=CHARGE_WINDUP/maxf(.01,effort_rate())
+		charge_wind=charge_wind_total
+		charge_hits.clear()
+		attack_queue=0.
+		queued_stab=false
+		guard=false
+		shieldless_aim=false
+		bash_queued=false
+		dodge_queue=0.
+	if mounted_charge_active():
+		charge_axis=constrained_charge_axis(horse_drive.heading,_charge_requested_axis())
+		direction=charge_axis
+		bash_queued=false
+		dodge_queue=0.
+	var before:=player
+	# Preserve the original recovery, movement, collision and horse ram.
+	super._knight(dt,movement,holding and not requested)
+	if not mounted_charge_active():return
+	# Resolve against the heading actually reached this physics tick, not
+	# the pre-steering mouse angle or an unearned projected velocity.
+	charge_axis=constrained_charge_axis(horse_drive.heading,_charge_requested_axis())
+	direction=charge_axis
+	var previous_wind:=charge_wind
+	charge_wind=maxf(0.,charge_wind-dt)
+	if previous_wind>0. and charge_wind<=0.:_spend_stamina(Cut.attack_cost(charge_weapon,true))
+	if charge_wind<=0. and broken<=0. and dodge<=0. and hp>0.:
+		_charge_contacts(before,player)
+
+static func charge_gap(point:Vector2,before:Vector2,after:Vector2,axis:Vector2)->float:
+	var a:=before+axis*CHARGE_START
+	var b:=before+axis*CHARGE_REACH
+	var c:=after+axis*CHARGE_REACH
+	var d:=after+axis*CHARGE_START
+	if absf((c-b).cross(b-a))>.0001 and Geometry2D.is_point_in_polygon(point,PackedVector2Array([a,b,c,d])):return 0.
+	var closest:=INF
+	for segment:Array in [[a,b],[b,c],[c,d],[d,a]]:
+		closest=minf(closest,Geometry2D.get_closest_point_to_segment(point,segment[0],segment[1]).distance_squared_to(point))
+	return sqrt(closest)
+
+func _charge_contacts(before:Vector2,after:Vector2)->void:
+	# A target must genuinely leave the corridor before another contact.
+	# Distant or dead targets retire without accumulating stale references.
+	for actor in charge_hits.keys():
+		if not actor in enemies or actor.hp<=0. or charge_gap(actor.pos,after,after,charge_axis)>actor.radius+CHARGE_RADIUS+CHARGE_RELEASE_GAP:
+			charge_hits.erase(actor)
+	var contacts:Array=[]
+	for d:Devil in enemies:
+		if d.hp<=0. or d.mode=="dead" or BeeSwarm.untouchable(d) or charge_hits.has(d):continue
+		var far:float=CHARGE_REACH+d.radius+CHARGE_RADIUS+before.distance_to(after)
+		if d.pos.distance_squared_to(after)>far*far:continue
+		if charge_gap(d.pos,before,after,charge_axis)>d.radius+CHARGE_RADIUS:continue
+		if not _clear_path(after,d.pos):continue
+		contacts.append(d)
+	if contacts.is_empty():return
+	# Reuse ordinary spear/halberd thrust resistance, condition wear,
+	# knockback, gore, corpse state and effects once per contact batch.
+	# No attack ribbon/image mask is reconstructed for this cheap shape.
+	cut=Cut.THRUST
+	swing_alt=false
+	swing_id+=1
+	strike_condition_id=swing_id
+	strike_condition_weapon=charge_weapon
+	strike_condition_factor=inventory.weapon_multiplier(charge_weapon)
+	painting.traced_id=-1
+	for d:Devil in contacts:
+		charge_hits[d]=true
+		painting.touched[d]=swing_id
+		painting.inner_touched[d]=swing_id
+	_sweep()
+	painting.touched.clear()
+	painting.inner_touched.clear()
+	painting.sword_touched.clear()
+	painting.clear_head_contacts()
+
 func horse_pose()->Dictionary:
-	if mounted_idle.active() and horse_drive.actual_speed<=12. and not _ease_busy():return mounted_idle.pose(horse_drive.heading,horse_coat)
-	return HorseArt.pose(horse_drive.heading,horse_drive.actual_speed>12. or dodge>0.,horse_drive.gait_phase,clock,horse_coat)
+	if mounted_idle.active() and horse_drive.actual_speed<=12. and not _ease_busy():return HorseArt.inventory_pose(mounted_idle.pose(horse_drive.heading,horse_coat),inventory)
+	return HorseArt.inventory_pose(HorseArt.pose(horse_drive.heading,horse_drive.actual_speed>12. or dodge>0.,horse_drive.gait_phase,clock,horse_coat),inventory)
 
 func mount_rider_offset()->Vector2:
 	return Vector2(horse_pose().rider) if player_mounted() else Vector2.ZERO
@@ -348,7 +486,7 @@ func _movement_velocity(movement:Vector2,speed:float,dt:float)->Vector2:
 	if not player_mounted():return super._movement_velocity(movement,speed,dt)
 	var previous:=horse_drive.heading
 	# Stay in motion through attacks, retaining the actual speed already built.
-	var next:=horse_drive.advance(movement,dt,float(settings.move_speed),guard or shieldless_aim)
+	var next:=horse_drive.advance(movement,dt,float(settings.move_speed),guard or shieldless_aim,inventory.has_method("horse_armored") and inventory.horse_armored())
 	if not _mount_legal(player,horse_drive.heading):
 		horse_drive.heading=previous
 		horse_drive.stop()
@@ -416,7 +554,7 @@ func _ram_contacts(from:Vector2,to:Vector2)->void:
 		if not horse_drive.crossed(d,from,to,float(settings.move_speed)):continue
 		if not _clear_path(to,d.pos):continue
 		horse_drive.rammed[d]=true
-		var damage:=HorseDrive.ram_damage(horse_drive.actual_speed,float(settings.move_speed))
+		var damage:=HorseDrive.ram_damage(horse_drive.actual_speed,float(settings.move_speed),inventory.has_method("horse_armored") and inventory.horse_armored())
 		if d.creature=="bandit":damage=float(Bandits.incoming(self,d,damage,from).damage)
 		if damage<=0.:continue
 		d.hp-=damage
@@ -561,9 +699,9 @@ func configure_paving(paving)->void:
 	paving.wilderness_ground=WildernessArt.ground(plan,paving.generated_bounds)
 
 func parked_pose()->Dictionary:
-	if parked_idle.active():return parked_idle.pose(parked_heading,horse_coat)
-	if parked_graze_delay>0.:return HorseArt.pose(parked_heading,false,0.,clock,horse_coat)
-	return HorseArt.unmounted_pose(parked_heading,parked_remaining>0.,parked_phase,clock,horse_coat)
+	if parked_idle.active():return HorseArt.inventory_pose(parked_idle.pose(parked_heading,horse_coat),inventory)
+	if parked_graze_delay>0.:return HorseArt.inventory_pose(HorseArt.pose(parked_heading,false,0.,clock,horse_coat),inventory)
+	return HorseArt.inventory_pose(HorseArt.unmounted_pose(parked_heading,parked_remaining>0.,parked_phase,clock,horse_coat),inventory)
 
 func visible_props(view:Rect2)->Array:
 	var result:Array=super.visible_props(view).filter(func(p):return p[1].kind not in ["camp","camp_cauldron_rear","camp_cauldron_front"])

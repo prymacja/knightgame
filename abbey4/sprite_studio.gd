@@ -480,7 +480,7 @@ func restore_detached_setup(setup:Dictionary)->void:
 	wardrobe_looks=setup.wardrobe_looks.duplicate(true)
 	female_model.look=setup.female_look.duplicate(true)
 	elderly_model.look.merge(setup.elderly_look.duplicate(true),true)
-	horse_model.look=setup.horse_look.duplicate(true)
+	horse_model.look.merge(setup.horse_look.duplicate(true),true)
 	leper_look=setup.leper_look.duplicate(true)
 	enemy_model.look=setup.enemy_look.duplicate(true)
 	enemy_looks=setup.enemy_looks.duplicate(true)
@@ -615,6 +615,30 @@ func _ready() -> void:
 	coat_picker.select(HorseRig.Art.COATS.find(horse_model.look.coat))
 	coat_picker.item_selected.connect(func(i:int):horse_model.look.coat=HorseRig.Art.COATS[i])
 	coat_row.add_child(coat_picker)
+	if reopened_setup.is_empty() and not str(model.look.get("crest","")).is_empty():horse_model.look.crest=model.look.crest
+	var cap_row:=row(horse_figure,"Caparison")
+	cap_row.add_theme_constant_override("separation",10)
+	var cap_picker:=OptionButton.new();cap_picker.name="HorseCaparison";cap_picker.custom_minimum_size.x=170
+	var cap_ids:=["","horse_caparison","heraldic_caparison"]
+	for words in ["None","Plain caparison","Heraldic caparison"]:cap_picker.add_item(words)
+	cap_picker.select(maxi(0,cap_ids.find(horse_model.look.caparison)))
+	cap_picker.item_selected.connect(func(i:int):horse_model.look.caparison=cap_ids[i])
+	cap_row.add_child(cap_picker)
+	var dye_row:=row(horse_figure,"Cloth dye")
+	var dye_picker:=OptionButton.new();dye_picker.name="HorseCaparisonDye";dye_picker.custom_minimum_size.x=170
+	for i in HorseRig.Art.GearArt.Natural.SWATCHES.size():
+		var swatch:=Image.create_empty(16,16,false,Image.FORMAT_RGBA8)
+		swatch.fill(Color(HorseRig.Art.GearArt.Natural.SWATCHES[i]))
+		dye_picker.add_icon_item(ImageTexture.create_from_image(swatch),HorseRig.Art.GearArt.Natural.NAMES[i])
+		if swatch.get_pixel(0,0)==horse_model.look.horse_caparison_color:dye_picker.select(i)
+	dye_picker.item_selected.connect(func(i:int):horse_model.look.horse_caparison_color=Color(HorseRig.Art.GearArt.Natural.SWATCHES[i]))
+	dye_row.add_child(dye_picker)
+	dye_row.visible=horse_model.look.caparison=="horse_caparison"
+	cap_picker.item_selected.connect(func(i:int):dye_row.visible=cap_ids[i]=="horse_caparison")
+	var armor_row:=row(horse_figure,"Barding")
+	var armor_picker:=CheckBox.new();armor_picker.name="HorseBarding";armor_picker.text="Horse armor";armor_picker.button_pressed=horse_model.look.armor=="horse_armor"
+	armor_picker.toggled.connect(func(on:bool):horse_model.look.armor="horse_armor" if on else "")
+	armor_row.add_child(armor_picker)
 	left.add_child(HSeparator.new())
 	label(left,"II    /    Motion",20,GOLD)
 	var clips:=OptionButton.new()

@@ -25,6 +25,9 @@ const COAST_DECEL:=148.
 const TURN_DECEL:=302.
 const TURN_SPEED:=70.
 const RAM_THRESHOLD:=216.
+const ARMOR_SPEED_FACTOR:=.88
+const ARMOR_ACCEL_FACTOR:=.85
+const ARMOR_RAM_FACTOR:=1.5
 const STRIDE_DISTANCE:=124.
 const BODY_RADIUS:=14.
 const END_RADIUS:=10.
@@ -54,11 +57,11 @@ func reset(axis:=Vector2.DOWN)->void:
 	gait_phase=0.
 	rammed.clear()
 
-func advance(movement:Vector2,dt:float,tuning:=1.,guarding:=false)->Vector2:
+func advance(movement:Vector2,dt:float,tuning:=1.,guarding:=false,armored:=false)->Vector2:
 	if dt<=0.:return heading*speed
 	var strength:=minf(1.,movement.length())
 	var tuning_scale:=clampf(tuning,.15,4.)
-	var maximum:=TOP_SPEED*tuning_scale
+	var maximum:=TOP_SPEED*tuning_scale*(ARMOR_SPEED_FACTOR if armored else 1.)
 	if strength<.001:
 		speed=move_toward(speed,0.,COAST_DECEL*tuning_scale*dt)
 		return heading*speed
@@ -75,7 +78,7 @@ func advance(movement:Vector2,dt:float,tuning:=1.,guarding:=false)->Vector2:
 	var goal:=lerpf(TURN_SPEED*tuning_scale,maximum,smoothstep(.35,.995,alignment))*strength
 	if angle>1.18:goal=minf(goal,TURN_SPEED*tuning_scale)
 	if guarding:goal*=.82
-	var rate:=ACCELERATION if speed<goal else TURN_DECEL
+	var rate:=ACCELERATION*(ARMOR_ACCEL_FACTOR if armored else 1.) if speed<goal else TURN_DECEL
 	speed=move_toward(speed,goal,rate*tuning_scale*dt)
 	return heading*speed
 
@@ -95,8 +98,10 @@ func resolved(before:Vector2,after:Vector2,dt:float)->void:
 static func attack_scale(driven_speed:float,tuning:=1.)->float:
 	return 1.+1.05*smoothstep(0.,TOP_SPEED*maxf(tuning,.15),maxf(0.,driven_speed))
 
-static func ram_damage(driven_speed:float,tuning:=1.)->float:
-	return lerpf(.55,1.24,smoothstep(RAM_THRESHOLD*maxf(tuning,.15),TOP_SPEED*maxf(tuning,.15),driven_speed))
+static func ram_damage(driven_speed:float,tuning:=1.,armored:=false)->float:
+	var scale:=maxf(tuning,.15)
+	var cap:=TOP_SPEED*scale*(ARMOR_SPEED_FACTOR if armored else 1.)
+	return lerpf(.55,1.24,smoothstep(RAM_THRESHOLD*scale,cap,driven_speed))*(ARMOR_RAM_FACTOR if armored else 1.)
 
 # A pass lives until the body has actually left contact. A stationary
 # horse cannot keep damaging an enemy even if it is next to the muzzle.

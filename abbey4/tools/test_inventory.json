@@ -1,6 +1,21 @@
 {
   "graphical": [
     {
+      "script": "combined_mount_cloak_test.gd", "gpu_only": false,
+      "reason": "Actual Equipment shared palette, physical horse and cloak state, combined numbered presets and rollback.",
+      "args": [], "expected": ["Combined cloak/horse audit:", "failures 0"], "timeout_seconds": 180
+    },
+    {
+      "script": "horse_gear_art_test.gd", "gpu_only": false,
+      "reason": "Registered horse armor, cloth, native material/solar overlays, dyes, crest patterns, actual Studio and travel.",
+      "args": [], "expected": ["Horse gear art audit:", "0 failures"], "timeout_seconds": 240
+    },
+    {
+      "script": "mounted_charge_test.gd", "gpu_only": false,
+      "reason": "Actual mounted polearm hold/release, cone bounds, stationary and moving physical contact, barding, retained saddle pose, exhaustion and foot attacks.",
+      "args": [], "expected": ["Mounted charge audit:", "0 failures"], "timeout_seconds": 300
+    },
+    {
       "script": "cloak_art_test.gd", "gpu_only": false,
       "reason": "Eight-heading pinned cloak on both rigs, head/armor depth, natural dye icons, animated and mounted drape, actual Studio/Test and lit game.",
       "args": [], "expected": ["Cloak art:", "0 failures"], "timeout_seconds": 240
@@ -19,6 +34,11 @@
       "script": "censer_bees_test.gd", "gpu_only": false,
       "reason": "Native censer smoke, progressive peaceful smoking of natural standing/fallen hives, ordinary loot and checkpoints.",
       "args": [], "expected": ["Censer bees:", "0 failures"], "timeout_seconds": 300
+    },
+    {
+      "script": "horse_equipment_test.gd", "gpu_only": false,
+      "reason": "Actual owned-horse EQ two-slot attachment, snap gestures, natural dyes, shop/spawner grants, loadout transactions and save migration.",
+      "args": [], "expected": ["Horse Equipment audit:", "0 failures"], "timeout_seconds": 240
     },
     {
       "script": "horse_idle_actions_test.gd", "gpu_only": false,

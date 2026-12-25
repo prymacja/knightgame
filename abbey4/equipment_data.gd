@@ -17,6 +17,9 @@ const JewelryArt=preload("res://jewelry_art.gd")
 const BODY_LAYERS := ["under","padding","mail_layer","chest","outer","cape"]
 const DEFAULT_HOOD_COLOR:=Color("625040")
 const DEFAULT_CAPE_COLOR:=Color("7a3731")
+const HORSE_SLOTS := ["caparison","armor"]
+const HORSE_ITEMS := ["horse_caparison","heraldic_caparison","horse_armor"]
+const DEFAULT_HORSE_CAPARISON_COLOR:=Color("7a3731")
 const ITEMS := {
 	"fine_tunic": {"label":"Fine tunic","slot":"under","price":7,"description":"Dyed tunic with woven golden trim and belt."},
 	"tunic": {"label": "Belted tunic", "slot": "under", "price": 3, "description": "Long sleeves, leather boots and belt."},
@@ -266,6 +269,9 @@ const ITEMS := {
 	"pendant_rope_topaz": {"label":"Topaz cord pendant","slot":"accessories","price":4,"description":"","jewelry":"pendant"},
 	"pendant_rope_turquoise": {"label":"Turquoise cord pendant","slot":"accessories","price":2,"description":"","jewelry":"pendant"},
 	"copper_ring": {"label": "Copper Ring", "slot": "accessories", "price": 3, "description": "An accessory for the equipped area."},
+	"horse_caparison": {"label":"Horse caparison","slot":"caparison","price":8,"description":"Dyed draped horse cloth."},
+	"heraldic_caparison": {"label":"Heraldic caparison","slot":"caparison","price":12,"description":"Draped horse cloth bearing the rider's heraldry."},
+	"horse_armor": {"label":"Horse armor","slot":"armor","price":45,"description":"Protective horse barding."},
 }
 # Collectibles and future consumables are stackable backpack materials,
 # separate from unique equipment. They currently have no active use effect.
@@ -345,8 +351,9 @@ const LOCKED := ["greatsword"]
 const SHIELDS := ["shield","wooden_shield","plain_shield","plain_wooden_shield","buckler","round_wooden_shield"]
 const HANDS := ["","sword","spear","mace","halberd","battle_axe","torch","lantern","shield","wooden_shield","plain_shield","plain_wooden_shield","buckler","round_wooden_shield"]+CEREMONIAL_HANDS
 const RETIRED := ["greatsword","copper_ring","hood_down","cloak_up"]+LEGACY_GARMENTS
-const SHOP_STOCK := ["reinforced_helm", "reinforced_cuirass", "sword","shield","helmet","chestplate","tunic","gambeson","mail","surcoat","simple_surcoat","cap","coif","nasal","lantern","spear","mace","halberd","battle_axe","wooden_shield","buckler","plain_shield","plain_wooden_shield","round_wooden_shield","plain_surcoat","mitre","beekeeper_hat"]+GARMENTS+["hood_up","cape","heraldic_cape","cloak_down"]+CEREMONIAL_HANDS
+const SHOP_STOCK := ["reinforced_helm", "reinforced_cuirass", "sword","shield","helmet","chestplate","tunic","gambeson","mail","surcoat","simple_surcoat","cap","coif","nasal","lantern","spear","mace","halberd","battle_axe","wooden_shield","buckler","plain_shield","plain_wooden_shield","round_wooden_shield","plain_surcoat","mitre","beekeeper_hat"]+GARMENTS+["hood_up","cape","heraldic_cape","cloak_down"]+CEREMONIAL_HANDS+HORSE_ITEMS
 
+var horse_gear:Dictionary[String,String]={"caparison":"","armor":""}
 var body: Dictionary[String, String] = {
 	"under":"", "outer":"", "cape":"", "padding":"", "mail_layer":"", "hood":"", "coif_layer":"", "head": "helmet", "chest": "chestplate", "right_arm": "sword", "left_arm": "shield"
 }
@@ -543,6 +550,9 @@ func normalize_wear_layers()->void:
 		elif id!="" and not owns(id): _put("backpack",_first_free("backpack"),id)
 
 func legal_loadout() -> bool:
+	for slot:String in HORSE_SLOTS:
+		var id:String=horse_gear.get(slot,"")
+		if not id.is_empty() and not _accepts(id,slot):return false
 	var state:=_wear_state()
 	return legal_hands(body.right_arm,body.left_arm,"lantern" in accessories) and state.stowed.is_empty() and _legal_wear(state.body) and JewelryArt.ring_count(accessories)<=JewelryArt.RINGS_MAX
 
@@ -598,6 +608,14 @@ func normalize_hand_loadout() -> void:
 # remain actual spare torches, with their original active burn unchanged.
 func normalize_unique_items() -> void:
 	var seen: Dictionary={}
+	for slot:String in HORSE_SLOTS:
+		var id:String=horse_gear.get(slot,"")
+		if id.is_empty():continue
+		if not _accepts(id,slot):
+			horse_gear[slot]=""
+			if ITEMS.has(id) and not owns(id):_put("backpack",_first_free("backpack"),id)
+		elif seen.has(id):horse_gear[slot]=""
+		else:seen[id]=true
 	for slot in body:
 		var id: String=body[slot]
 		if not ITEMS.has(id): continue
@@ -1007,7 +1025,18 @@ func award_gold(amount: int) -> void:
 	changed.emit()
 
 func owns(item_id: String) -> bool:
-	return not item_id.is_empty() and (item_id in body.values() or item_id in accessories or item_id in backpack)
+	return not item_id.is_empty() and (item_id in body.values() or item_id in horse_gear.values() or item_id in accessories or item_id in backpack)
+
+func horse_armored()->bool:
+	return horse_gear.get("armor","")=="horse_armor"
+
+func restore_horse_gear(raw:Variant)->void:
+	horse_gear.assign({"caparison":"","armor":""})
+	if not raw is Dictionary:return
+	for slot:String in HORSE_SLOTS:
+		var value:Variant=raw.get(slot,"")
+		if value is String and _accepts(value,slot):horse_gear[slot]=value
+		elif value is String and ITEMS.has(value) and not owns(value):_put("backpack",_first_free("backpack"),value)
 
 func item_label(item_id: String) -> String:
 	var item: Dictionary = item_info(item_id)
@@ -1025,6 +1054,7 @@ func item_tooltip(item_id: String) -> String:
 	if PROVISION_INFO.has(item_id): return item.label
 	var base:=catalog_id(item_id)
 	var slot_label := "Hand / Equipped accessories" if base=="lantern" else ("Either hand" if base in HANDS else ("Head" if _wear_slot(base) in HEAD_LAYERS else ("Body" if _wear_slot(base) in BODY_LAYERS else String(item.slot).replace("_", " ").capitalize())))
+	if base in HORSE_ITEMS:slot_label="Horse"
 	var lines := PackedStringArray([item.label, "Slot  %s" % slot_label])
 	if item.has("protection"):
 		lines.append("Protection  −%d%% of base damage" % roundi(item.protection * 100))
@@ -1180,6 +1210,8 @@ func location(item_id: String) -> String:
 		return "backpack"
 	if item_id in accessories:
 		return "accessories"
+	for slot in HORSE_SLOTS:
+		if horse_gear.get(slot,"")==item_id:return slot
 	for slot in body:
 		if body[slot] == item_id:
 			return slot
@@ -1200,7 +1232,7 @@ func item_at(area: String, index: int = -1) -> String:
 	if area in ["backpack","accessories"]:
 		var cells := _grid(area)
 		return cells[index] if index >= 0 and index < cells.size() else ""
-	return body.get(area,"")
+	return horse_gear.get(area,"") if area in HORSE_SLOTS else body.get(area,"")
 
 func _put(area: String, index: int, item_id: String) -> void:
 	if area in ["backpack","accessories"]:
@@ -1208,6 +1240,8 @@ func _put(area: String, index: int, item_id: String) -> void:
 		while cells.size() <= index:
 			cells.append("")
 		cells[index] = item_id
+	elif area in HORSE_SLOTS:
+		horse_gear[area]=item_id
 	else:
 		body[area] = item_id
 
@@ -1279,6 +1313,7 @@ func _accepts(item_id: String, area: String) -> bool:
 		return ITEMS.has(item_id) or item_id in PROVISIONS or MATERIALS.has(item_id) or gear_reserves.has(item_id)
 	if area=="accessories" and item_id in THROWABLES:return true
 	if not ITEMS.has(item_id) or item_id in LOCKED: return false
+	if area in HORSE_SLOTS:return item_id in HORSE_ITEMS and ITEMS[item_id].slot==area
 	if area=="accessories" and item_id=="lantern": return true
 	if area in ["left_arm","right_arm"] and item_id in HANDS: return true
 	return (area in HEAD_LAYERS+BODY_LAYERS or area=="accessories") and ITEMS[item_id].slot == area
@@ -1291,6 +1326,8 @@ func _destination_for(item_id:String,destination:String)->String:
 func _draft_location(draft:Dictionary,id:String)->String:
 	if id in draft.backpack: return "backpack"
 	if id in draft.accessories: return "accessories"
+	for slot in HORSE_SLOTS:
+		if draft.horse_gear.get(slot,"")==id:return slot
 	for slot in draft.body:
 		if draft.body[slot]==id: return slot
 	return ""
@@ -1300,6 +1337,7 @@ func _draft_put(draft:Dictionary,area:String,index:int,id:String)->void:
 		var cells:Array[String]=draft[area]
 		while cells.size()<=index: cells.append("")
 		cells[index]=id
+	elif area in HORSE_SLOTS:draft.horse_gear[area]=id
 	else: draft.body[area]=id
 
 func _draft_stow(draft:Dictionary,id:String)->void:
@@ -1318,7 +1356,7 @@ func _move_plan(item_id:String,destination:String,index:int)->Dictionary:
 	destination=_destination_for(item_id,destination)
 	if not _accepts(item_id,destination): return {}
 	var state:=_wear_state()
-	var draft:Dictionary={"body":state.body,"backpack":backpack.duplicate(),"accessories":accessories.duplicate(),"torch_reserve":torch_reserve}
+	var draft:Dictionary={"body":state.body,"horse_gear":horse_gear.duplicate(),"backpack":backpack.duplicate(),"accessories":accessories.duplicate(),"torch_reserve":torch_reserve}
 	for id in state.stowed: _draft_stow(draft,id)
 	var source:=_draft_location(draft,item_id)
 	if source=="": return {}
@@ -1328,8 +1366,8 @@ func _move_plan(item_id:String,destination:String,index:int)->Dictionary:
 	var other:String=""
 	if destination in ["backpack","accessories"]:
 		if index<draft[destination].size(): other=draft[destination][index]
-	else: other=draft.body.get(destination,"")
-	if other!="" and not _accepts(other,source) and not draft.body.has(destination) and destination!="accessories": return {}
+	else: other=draft.horse_gear.get(destination,"") if destination in HORSE_SLOTS else draft.body.get(destination,"")
+	if other!="" and not _accepts(other,source) and not draft.body.has(destination) and destination not in HORSE_SLOTS and destination!="accessories": return {}
 	_draft_put(draft,destination,index,item_id)
 	if other=="" or _accepts(other,source):
 		_draft_put(draft,source,source_index,other)
@@ -1373,7 +1411,7 @@ func _copy_move_plan(item_id:String,destination:String,index:int)->Dictionary:
 	var draft:Dictionary={}
 	if where==destination and _slot_index(base,where)==index:
 		if not legal_loadout():return {}
-		draft={"body":body.duplicate(),"backpack":backpack.duplicate(),"accessories":accessories.duplicate(),"torch_reserve":torch_reserve}
+		draft={"body":body.duplicate(),"horse_gear":horse_gear.duplicate(),"backpack":backpack.duplicate(),"accessories":accessories.duplicate(),"torch_reserve":torch_reserve}
 	else:draft=_move_plan(base,destination,index)
 	if not draft.is_empty():draft.copy_swap=item_id
 	return draft
@@ -1393,6 +1431,7 @@ func move_to(item_id:String,destination:String,index:int=-1)->bool:
 		if base=="lantern":lantern_enabled=bool(replacement.lantern_enabled)
 		if base=="censer":_swap_censer_charges(base,alias)
 	body.assign(draft.body)
+	horse_gear.assign(draft.horse_gear)
 	backpack.assign(draft.backpack)
 	accessories.assign(draft.accessories)
 	torch_reserve=draft.torch_reserve
@@ -1421,6 +1460,7 @@ func quick_equip(item_id:String)->bool:
 		var current:=location(base)
 		if current!="" and current!="backpack":
 			return move_to(item_id,current,_slot_index(base,current))
+	if base in HORSE_ITEMS:return move(item_id,str(ITEMS[base].slot))
 	var wear_slot:=_wear_slot(base)
 	if wear_slot in HEAD_LAYERS:
 		var slot:=column_drop_slot(base,"head")

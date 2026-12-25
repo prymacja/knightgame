@@ -16,7 +16,7 @@ const CELL_GAP:=6
 # Contextual right actions wait briefly in either area, so a second
 # press can equip/stow them without first changing their state.
 const RIGHT_ACTION_WINDOW:=.30
-const RIGHT_ACTIONS:={"lantern":"lantern","hood_up":"cowl","hood_down":"cowl","cape":"cape","censer":"censer","cloak_up":"cloak","cloak_down":"cloak"}
+const RIGHT_ACTIONS:={"lantern":"lantern","hood_up":"cowl","hood_down":"cowl","cape":"cape","censer":"censer","cloak_up":"cloak","cloak_down":"cloak","horse_caparison":"horse_caparison"}
 # Fixed native viewport around the ground pivot; a held item never changes
 # the paper doll's position or pixel size.
 const FIGURE_CROP:=Rect2i(0,0,288,324)
@@ -120,6 +120,8 @@ var column_empty_cells:Dictionary={}
 var refresh_pending:=false
 var cape_palette:PanelContainer
 var dye_target:="cape"
+var horse_panel:Panel
+var horse_cells:Dictionary[String,ItemCell]={}
 var pending_right_action:Dictionary={}
 var right_action_remaining:=0.
 const CapeDyes=preload("res://natural_cloth.gd")
@@ -156,6 +158,26 @@ func _ready() -> void:
 	close_button.size = Vector2(98, 32)
 	close_button.pressed.connect(close)
 	window.add_child(close_button)
+
+	horse_panel=Panel.new()
+	shade.add_child(horse_panel)
+	horse_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	horse_panel.offset_left=-596.
+	horse_panel.offset_right=-504.
+	horse_panel.offset_top=-100.
+	horse_panel.offset_bottom=80.
+	horse_panel.theme=theme
+	horse_panel.add_theme_stylebox_override("panel",MenuTheme.window(2.))
+	var horse_heading:=_label(horse_panel,"Horse",Vector2(12,9),GOLD,18)
+	horse_heading.size.x=CELL_SIDE
+	horse_heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	for i:int in Gear.HORSE_SLOTS.size():
+		var slot:String=Gear.HORSE_SLOTS[i]
+		var horse_cell:=_cell(slot,CELL_SIDE)
+		horse_cell.position=Vector2(12,34+i*CELL_SIDE)
+		horse_panel.add_child(horse_cell)
+		horse_cells[slot]=horse_cell
+	horse_panel.hide()
 
 	figure.position = FIGURE_FOOT-(Vector2(knight.ANCHOR*2)-Vector2(FIGURE_CROP.position))*FIGURE_ZOOM
 	figure.size = Vector2(FIGURE_CROP.size)*FIGURE_ZOOM
@@ -216,6 +238,9 @@ func _ready() -> void:
 					else:inventory.set_cloak_color(dye)
 				elif dye_target=="cape" and inventory.owns("cape"):
 					inventory.appearance.cape_color=dye
+					inventory.changed.emit()
+				elif dye_target=="horse_caparison" and inventory.owns("horse_caparison"):
+					inventory.appearance.horse_caparison_color=dye
 					inventory.changed.emit())
 		dye_row.add_child(swatch)
 	cape_palette.hide()
@@ -227,7 +252,7 @@ func _ready() -> void:
 			cape_palette.hide()
 	)
 
-func open(gear: Gear, locked := false, supplies := {}, actions:Dictionary={}) -> void:
+func open(gear: Gear, locked := false, supplies := {}, actions:Dictionary={},horse_owned:=false) -> void:
 	_clear_right_action()
 	selection_mode=false
 	heading_label.text="Equipment"
@@ -236,6 +261,11 @@ func open(gear: Gear, locked := false, supplies := {}, actions:Dictionary={}) ->
 	if is_instance_valid(selection_shade): selection_shade.hide()
 	_reset_drag()
 	view_only = locked
+	horse_panel.visible=horse_owned
+	# Center the two attached panels as a single composition, keeping the
+	# existing paper doll and grid geometry intact.
+	window.offset_left=-504. if horse_owned else -550.
+	window.offset_right=596. if horse_owned else 550.
 	supply_stacks = supplies.duplicate()
 	supply_actions=actions
 	directions.visible = locked
@@ -331,6 +361,8 @@ func _refresh() -> void:
 	protection_label.text = "Damage taken  %d%%" % roundi(inventory.damage_multiplier()*100)
 	for slot in body_cells:
 		_show_cell(body_cells[slot],inventory.body.get(slot,""))
+	if horse_panel.visible:
+		for slot:String in horse_cells:_show_cell(horse_cells[slot],inventory.item_at(slot))
 	for column:String in column_areas: _layout_column(column)
 	grid_cells.clear()
 	_render_items(accessories_area,"accessories",inventory.accessories,7,2,CELL_SIDE)
@@ -557,7 +589,7 @@ func _perform_right_action(action:Dictionary)->void:
 			else:inventory.toggle_lantern_copy(id)
 		"censer":
 			_change_censer("toggle",id)
-		"cape":_open_dye_palette(action.point,"cape")
+		"cape","horse_caparison":_open_dye_palette(action.point,Gear.catalog_id(id))
 		"cloak":
 			var changed:bool=supply_actions.cloak_change.call("toggle",id,Color.WHITE) if supply_actions.has("cloak_change") else inventory.toggle_cloak(id)
 			if changed:
@@ -610,7 +642,7 @@ func _right_click(cell:ItemCell,event:InputEventMouseButton)->void:
 		# Both directions use the same validated move transactions:
 		# preserve wear, reserve counts, dyes and physical item identities.
 		if equipped:inventory.move(id,"backpack")
-		else:inventory.quick_equip(id)
+		elif Gear.catalog_id(id) not in Gear.HORSE_ITEMS or horse_panel.visible:inventory.quick_equip(id)
 		return
 	pending_right_action={"id":id,"destination":destination,"index":index,"point":at}
 	right_action_remaining=RIGHT_ACTION_WINDOW
@@ -703,13 +735,13 @@ func _input(event: InputEvent) -> void:
 				_equip_drop(pressed_cell.item_id,target)
 			elif _figure_hit(event.position):
 				_consume_item(pressed_cell.item_id)
-			elif not _contains(window,event.position) and get_viewport().get_visible_rect().has_point(event.position) and supply_actions.has("ground_drop") and not view_only:
+			elif not _contains_equipment(event.position) and get_viewport().get_visible_rect().has_point(event.position) and supply_actions.has("ground_drop") and not view_only:
 				# An invalid square inside EQ is never a discard. Use the actual
 				# original cell identity, even when the visible grid has scrolled.
 				if supply_actions.ground_drop.call(pressed_cell.item_id,pressed_cell.destination,pressed_cell.slot_index):
 					if supply_actions.has("counts"): supply_stacks=supply_actions.counts.call()
 					refresh_pending=true
-			elif not _contains(window,event.position) and get_viewport().get_visible_rect().has_point(event.position) and supply_actions.has("surface_discard") and not view_only:
+			elif not _contains_equipment(event.position) and get_viewport().get_visible_rect().has_point(event.position) and supply_actions.has("surface_discard") and not view_only:
 				if supply_actions.surface_discard.call(pressed_cell.item_id,pressed_cell.destination,pressed_cell.slot_index):
 					if supply_actions.has("counts"): supply_stacks=supply_actions.counts.call()
 					refresh_pending=true
@@ -749,8 +781,11 @@ func _reset_drag() -> void:
 func _contains(control: Control, point:Vector2)->bool:
 	return control.is_visible_in_tree() and Rect2(Vector2.ZERO,control.size).has_point(control.get_global_transform_with_canvas().affine_inverse()*point)
 
+func _contains_equipment(point:Vector2)->bool:
+	return _contains(window,point) or _contains(horse_panel,point)
+
 func _cell_at(point: Vector2) -> ItemCell:
-	for cell: ItemCell in body_cells.values():
+	for cell: ItemCell in body_cells.values()+horse_cells.values():
 		if _contains(cell,point):
 			return cell
 	for cell:ItemCell in column_empty_cells.values():
@@ -786,8 +821,15 @@ static func grid_cell_at(grid:GridContainer,scroll:ScrollContainer,point:Vector2
 func _cell_canvas_rect(control:Control)->Rect2:
 	return control.get_global_transform_with_canvas()*Rect2(Vector2.ZERO,control.size)
 
+func _horse_drop_slot(id:String)->String:
+	var base:=Gear.catalog_id(id)
+	return str(Gear.ITEMS[base].slot) if base in Gear.HORSE_ITEMS else ""
+
 func _near_drop_eligible(id:String,target:ItemCell)->bool:
 	if view_only:return false
+	if target.destination in Gear.HORSE_SLOTS:
+		var slot:=_horse_drop_slot(id)
+		return not slot.is_empty() and (inventory.location(id)==slot or inventory.can_move_to(id,slot))
 	if id==target.item_id:return true # Releasing near one's own square is a no-op.
 	if Gear.catalog_id(target.item_id)=="censer" and id in Gear.CENSER_FUELS:
 		return inventory.can_load_censer(target.item_id,id)
@@ -805,7 +847,7 @@ func _near_drop_eligible(id:String,target:ItemCell)->bool:
 func _drop_cell_at(point:Vector2,id:String)->ItemCell:
 	var exact:=_cell_at(point)
 	if is_instance_valid(exact):return exact # Never redirect an explicit, incompatible square.
-	if not _contains(window,point) or _figure_hit(point):return null
+	if not _contains_equipment(point) or _figure_hit(point):return null
 	var bounds:=_cell_canvas_rect(window)
 	# Nearby gutters and padding snap; the rest of the paper doll and empty
 	# window remain blank. A genuine release outside still drops/discards.
@@ -813,9 +855,10 @@ func _drop_cell_at(point:Vector2,id:String)->ItemCell:
 	var best:ItemCell
 	var best_distance:=radius*radius
 	var best_center:=INF
-	for candidate:ItemCell in body_cells.values()+column_empty_cells.values()+grid_cells:
+	for candidate:ItemCell in body_cells.values()+horse_cells.values()+column_empty_cells.values()+grid_cells:
 		if not candidate.is_visible_in_tree():continue
-		var rect:=_cell_canvas_rect(candidate).intersection(bounds)
+		var clip_bounds:=_cell_canvas_rect(horse_panel) if candidate.destination in Gear.HORSE_SLOTS else bounds
+		var rect:=_cell_canvas_rect(candidate).intersection(clip_bounds)
 		if candidate.destination in ["backpack","accessories"]:
 			var scroller:=candidate.get_parent().get_parent() as ScrollContainer
 			rect=rect.intersection(_cell_canvas_rect(scroller))
@@ -833,6 +876,9 @@ func _equip_drop(id:String,target:ItemCell)->bool:
 	# Oil is a run provision, not equippable gear. A drop onto the
 	# lantern is a use gesture, never a swap (even if already full).
 	if view_only: return false
+	if target.destination in Gear.HORSE_SLOTS:
+		var slot:=_horse_drop_slot(id)
+		return not slot.is_empty() and inventory.move_to(id,slot)
 	if id in Gear.CENSER_FUELS and Gear.catalog_id(target.item_id)=="censer":
 		if inventory.item_at(target.destination,target.slot_index)!=target.item_id:return false
 		return _change_censer("load",target.item_id,id)

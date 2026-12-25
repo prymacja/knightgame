@@ -1586,6 +1586,9 @@ func _turn(tex: Texture2D, p: Vector2, facing: Vector2, clip: String, phase: flo
 		var weapon:String=game.inventory.weapon_item()
 		var riding:bool=game.player_mounted() and model==knight
 		var mounted:Dictionary=game.horse_pose() if riding else {}
+		# A charging rider stays seated on the actual horse heading;
+		# only the Jab's separately supplied exact aim turns the weapon.
+		if riding and game.mounted_charge_active():heading=int(mounted.side)
 		model.mounted_heading=int(mounted.side) if riding else -1
 		model.mount_cape_frame=int(mounted.frame) if riding else -1
 		model.mount_stirrups=mounted.stirrups if riding else PackedVector2Array()
@@ -1600,7 +1603,7 @@ func _turn(tex: Texture2D, p: Vector2, facing: Vector2, clip: String, phase: flo
 			bits.create_from_image_alpha(model.pixels,.42)
 			giant.sheets[model.art]=bits
 		var cell:=Rect2(Vector2.ZERO,model.art.get_size())
-		if model==knight and clip.trim_prefix("Air") in ATTACK_CLIPS:
+		if model==knight and clip.trim_prefix("Air") in ATTACK_CLIPS and not game.mounted_charge_active():
 			# Align the visible ribbon to the same native grid as the weapon.
 			# Jab uses exact facing; other strikes retain the authored heading.
 			var foot:=p.snapped(Vector2(2,2))
@@ -1769,7 +1772,7 @@ func _draw_follower(entry:Dictionary)->void:
 func _draw_horse(at:Vector2,state:Dictionary,foreground:=false)->void:
 	if foreground and not state.tall_neck:return
 	var tex:Texture2D=state.get("foreground",HorseArt.FORE) if foreground else state.get("texture",HorseArt.COLOR)
-	var response:Texture2D=HorseArt.FORE_MATERIAL if foreground else state.get("material",HorseArt.MATERIAL)
+	var response:Texture2D=state.get("fore_material",HorseArt.FORE_MATERIAL) if foreground else state.get("material",HorseArt.MATERIAL)
 	var rect:=HorseArt.rect(at)
 	var region:Rect2=state.get("fore_region",state.region) if foreground else state.region
 	draw_texture_rect_region(tex,rect,region,Color.WHITE)
@@ -1777,7 +1780,7 @@ func _draw_horse(at:Vector2,state:Dictionary,foreground:=false)->void:
 	game.light.set_shader_parameter("horse_ground",game.player.snapped(Vector2(2,2)))
 	if not foreground and outdoor_shadow_layer!=null:
 		var pose:=Transform2D(0.,Vector2(2.,2.),0.,at.snapped(Vector2(2,2)))
-		_cached_atlas_solar(game.player,state.get("shadow_sheet",HorseArt.COLOR),state.region,pose,-Vector2(HorseArt.ANCHOR),10.)
+		_cached_atlas_solar(game.player,state.get("shadow_sheet",HorseArt.COLOR),state.get("shadow_region",state.region),pose,-Vector2(HorseArt.ANCHOR),10.)
 
 func _draw_parked_horse(at:Vector2,state:Dictionary)->void:
 	var tex:Texture2D=state.get("texture",HorseArt.COLOR)
@@ -1788,7 +1791,7 @@ func _draw_parked_horse(at:Vector2,state:Dictionary)->void:
 	game.light.set_shader_parameter("horse_ground",at.snapped(Vector2(2,2)))
 	if outdoor_shadow_layer!=null:
 		var pose:=Transform2D(0.,Vector2(2.,2.),0.,at.snapped(Vector2(2,2)))
-		_cached_atlas_solar(at,state.get("shadow_sheet",HorseArt.GRAZING),state.region,pose,-Vector2(HorseArt.ANCHOR),10.)
+		_cached_atlas_solar(at,state.get("shadow_sheet",HorseArt.GRAZING),state.get("shadow_region",state.region),pose,-Vector2(HorseArt.ANCHOR),10.)
 
 func _draw_knight(p: Vector2) -> void:
 	if game.player_mounted():
@@ -1852,6 +1855,10 @@ func _iron_knight(p: Vector2) -> void:
 		phase = game.phase_time/.63
 	elif game.throwables.active():
 		clip=game.throwables.pose();phase=game.throwables.progress();facing=game.throwables.axis
+	elif game.mounted_charge_active():
+		clip="Jab"
+		phase=game.mounted_charge_pose_phase()
+		facing=game.direction
 	elif game.dodge>0:
 		clip = "AirGuard" if game.shield_pose() else "Jump"
 		if game.swing>0 or game.attack_pose_hold:

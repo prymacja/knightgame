@@ -86,7 +86,9 @@ func _process(delta: float) -> void:
 		var before := player
 		if motion != Vector2.ZERO:
 			facing = motion
-			player = region.travel(player,motion,WALK_SPEED*(HorseDrive.WORLD_SPEED_RATIO if uses_horse() else 1.),delta)
+			var speed:=WALK_SPEED*(HorseDrive.WORLD_SPEED_RATIO if uses_horse() else 1.)
+			if uses_horse() and inventory!=null and inventory.has_method("horse_armored") and inventory.horse_armored():speed*=HorseDrive.ARMOR_SPEED_FACTOR
+			player = region.travel(player,motion,speed,delta)
 		is_walking = not before.is_equal_approx(player)
 		_advance_horse(before,delta,motion!=Vector2.ZERO)
 		_advance_ease(delta,motion!=Vector2.ZERO)

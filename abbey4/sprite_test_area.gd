@@ -391,7 +391,7 @@ func _draw()->void:
 	if horse_preview:
 		HorseArt.draw_surface_shadow(self,player,facing)
 		if HorseArt.ACTION_FRAMES.has(pose_clip):
-			HorseArt.draw(self,player,HorseArt.action_pose(facing,pose_clip,pose_frame,preview_model.look.coat))
+			HorseArt.draw(self,player,preview_model.visual_pose(HorseArt.action_pose(facing,pose_clip,pose_frame,preview_model.look.coat)))
 		elif pose_clip in ["Graze","Walk"]:
 			var h:=posmod(roundi(facing.angle()*8./TAU),8)
 			var frame:=floori(elapsed*(8. if pose_clip=="Walk" else 2.4))%(HorseArt.WALK_FRAMES if pose_clip=="Walk" else HorseArt.GRAZE_FRAMES)
@@ -400,7 +400,7 @@ func _draw()->void:
 			if preview_texture==null:preview_texture=ImageTexture.create_from_image(px)
 			else:preview_texture.update(px)
 			draw_texture_rect(preview_texture,Rect2(player-Vector2(preview_model.ANCHOR)*2.,Vector2(px.get_size())*2.),false)
-		else:HorseArt.draw(self,player,HorseArt.pose(facing,is_walking,horse_phase,elapsed,preview_model.look.coat))
+		else:HorseArt.draw(self,player,preview_model.visual_pose(HorseArt.pose(facing,is_walking,horse_phase,elapsed,preview_model.look.coat)))
 		return
 	var heading:=posmod(roundi(facing.angle()*8./TAU),8)
 	if enemy_preview:

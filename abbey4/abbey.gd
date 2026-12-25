@@ -288,7 +288,10 @@ func _advance_enemy_poison(d:Devil,dt:float)->void:
 	if d.hp<=0.:_finish_enemy_death(d,player.direction_to(d.pos))
 
 func _mounted_hp_damage(damage:float)->int:
-	return roundi(damage*(.5 if player_mounted() else 1.))
+	if not player_mounted():return roundi(damage)
+	# Barding protects the mounted rider after their own guard/armor:
+	# preserve the original 50% reduction, then reduce the remainder 75%.
+	return roundi(damage*.5*(.25 if inventory.has_method("horse_armored") and inventory.horse_armored() else 1.))
 
 func _advance_player_burn(dt:float)->void:
 	if hp<=0:
@@ -786,6 +789,7 @@ func pause_game() -> void:
 	attack_bindings_down.clear()
 	guard_bindings_down.clear()
 	paused = true
+	cancel_mounted_charge()
 	attack_held = false
 	attack_queue = 0.
 	tap_left = 0.
@@ -849,6 +853,11 @@ func _input(event: InputEvent) -> void:
 	if AtEase.activity(event): ease.reset()
 	if event is InputEventMouse:
 		pointer=event.position
+	# Committed mounted polearms keep the rider in charge stance until
+	# the attack binding is released. Releases still clear other bindings.
+	if mounted_polearm_mode() and attack_held and event.is_pressed() and not Bindings.action_for(event,["guard","dodge","throw"]).is_empty():
+		get_viewport().set_input_as_handled()
+		return
 	if not paused and Bindings.pressed(event,"throw"):
 		throwables.begin()
 		get_viewport().set_input_as_handled()
@@ -884,12 +893,27 @@ func _input(event: InputEvent) -> void:
 	# either event. Resolve them together in the next physics step.
 	if Bindings.matches(event,"attack") and not event.is_echo() and _binding_edge(event,attack_bindings_down):
 		if not event.is_pressed():
+			var mounted_tap:=mounted_polearm_mode() and attack_held and not paused and mounted_charge_release_tap()
 			attack_held=false
+			cancel_mounted_charge()
+			# A quick click is still the ordinary mounted weapon action;
+			# only a completed held windup enters sustained contact.
+			if mounted_tap and attack_queue<=0. and swing<=0.:
+				attack_queue=.21+jump_landing+jump_prepare
+				queued_stab=false
+				tap_left=ATTACK_DOUBLE_TAP/maxf(1.,settings.attack_speed)
 			released_after_tap=true
 		elif not paused and not attack_held and inventory.can_attack():
 			attack_held=true
 			var weapon: String=inventory.weapon_item()
-			if released_after_tap and tap_left>0. and (attack_queue>0. or (swing>Cut.release_time(_strike_weapon()) and not _mace_recoiling())):
+			var alternate_tap:=released_after_tap and tap_left>0. and (attack_queue>0. or (swing>Cut.release_time(_strike_weapon()) and not _mace_recoiling()))
+			if mounted_polearm_mode() and not alternate_tap:
+				# Hold lowers the polearm instead of immediately queuing a
+				# repeating jab. A released brief tap is handled above.
+				tap_left=0.
+				released_after_tap=false
+				return
+			if alternate_tap:
 				if attack_queue>0.:
 					queued_stab=true
 				elif not swing_alt and weapon==_strike_weapon():
@@ -1167,6 +1191,12 @@ func lamp_fill_seconds()->float:
 
 # Travel and wilderness may supply a mount without affecting dungeon rigs.
 func player_mounted()->bool:return false
+func mounted_polearm_mode()->bool:
+	return player_mounted() and inventory.weapon_item() in ["spear","halberd"]
+func mounted_charge_active()->bool:return false
+func mounted_charge_pose_phase()->float:return 0.
+func mounted_charge_release_tap()->bool:return false
+func cancel_mounted_charge()->void:pass
 func mount_rider_offset()->Vector2:return Vector2.ZERO
 func mount_heading()->Vector2:return direction.normalized()
 func horse_pose()->Dictionary:return {}
@@ -1235,7 +1265,7 @@ func _combat_step(dt:float)->void:
 		if aim_offset.length()>9.:
 			direction = aim_offset.normalized()
 	if phase == Phase.READY:
-		if movement == Vector2.ZERO and not holding and attack_queue <= 0 and dodge_queue <= 0 and not bash_queued:
+		if movement == Vector2.ZERO and not holding and attack_queue <= 0 and dodge_queue <= 0 and not bash_queued and not (mounted_polearm_mode() and attack_held):
 			return
 		phase = Phase.FIGHT
 		phase_time = 0
@@ -1514,7 +1544,7 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 	if queued_stab and attack_queue<=0.:
 		queued_stab=false
 	var cost:=Cut.attack_cost(attack_weapon,queued_stab)
-	if not throwables.active() and (attack_queue>0 or attack_held) and inventory.can_attack() and swing<=0 and not pose_locked and broken<=0 and (not Cut.recoils(attack_weapon) or mace_hit_cooldown<=0.) and jump_landing<=0.:
+	if not throwables.active() and (attack_queue>0 or (attack_held and not mounted_polearm_mode())) and inventory.can_attack() and swing<=0 and not pose_locked and broken<=0 and (not Cut.recoils(attack_weapon) or mace_hit_cooldown<=0.) and jump_landing<=0.:
 		attack_effort_rate=effort_rate()
 		_spend_stamina(cost)
 		combo = not combo and combo_window > 0
@@ -1542,7 +1572,7 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 	if attack_queue<=0:
 		queued_stab=false
 	dodge_queue = maxf(0,dodge_queue-dt)
-	if dodge <= 0 and broken <= 0 and swing <= 0 and not pose_locked and not jump_grounded_busy():
+	if dodge <= 0 and broken <= 0 and swing <= 0 and not pose_locked and not jump_grounded_busy() and not mounted_charge_active():
 		stamina = minf(stamina_cap,stamina+dt*(6 if guard else 30))
 	var speed: float = 122.*settings.move_speed
 	if throwables.active():speed*=.55

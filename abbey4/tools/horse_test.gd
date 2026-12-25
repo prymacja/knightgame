@@ -395,7 +395,7 @@ func audit_mounted_weapon_momentum(stage)->void:
 			if stage.swing>0. and stage.swing<=Cut.release_time(weapon):released=true
 			if released and stage.swing<=0. and stage.attack_linger_frames_left<=0:break
 		correct=correct and queued and stage.swing_id==old_swing+1 and released and stage.player.distance_to(origin)<.02 and stage.impulse.length()<.02 and stage.horse_drive.actual_speed<.02 and stage.horse_drive.heading.dot(Vector2.UP)>.999
-	check(correct,"Real stationary mounted sword slash and spear stab reach their ordinary release pose without sideways self-lunge or charge")
+	check(correct,"Real stationary mounted sword slash and quick spear tap reach their ordinary release pose without sideways self-lunge or charge")
 	stage.player=origin
 	stage.horse_drive.reset(Vector2.RIGHT)
 	stage.stamina=100.

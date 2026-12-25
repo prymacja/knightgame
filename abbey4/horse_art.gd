@@ -1,5 +1,7 @@
 extends RefCounted
 
+const GearArt=preload("res://horse_gear_art.gd")
+
 ## Native 2-world-unit horse atlas and matching overlay/material pages.
 ## Each exact animation frame carries the saddle seat's rider offset.
 const COLOR=preload("res://art/horse_turn.png")
@@ -64,18 +66,20 @@ static func pose(axis:Vector2,running:bool,phase:float,clock:float,coat:Variant=
 	var feet:PackedVector2Array=META.get_meta("stirrup_offsets",PackedVector2Array())
 	var index:=(frame*8+side)*2
 	var stirrups:=PackedVector2Array([feet[index],feet[index+1]]) if feet.size()>index+1 else PackedVector2Array()
-	return {"side":side,"frame":frame,"region":region,"rider":offsets[frame*8+side]*2.,"stirrups":stirrups,"tall_neck":side in [1,2,3],"texture":texture_for(coat,"horse_turn"),"foreground":texture_for(coat,"horse_turn_fore"),"material":MATERIAL,"shadow_sheet":COLOR}
+	return {"page":"horse_turn","side":side,"frame":frame,"region":region,"rider":offsets[frame*8+side]*2.,"stirrups":stirrups,"tall_neck":side in [1,2,3],"texture":texture_for(coat,"horse_turn"),"foreground":texture_for(coat,"horse_turn_fore"),"fore_material":FORE_MATERIAL,"material":MATERIAL,"shadow_sheet":COLOR}
 
 ## Native one-shot animation. Tail flick leaves all rider anchors and
 ## neck/foreground pixels identical to the accepted standing frame zero.
 static func action_pose(axis:Vector2,clip:String,frame:int,coat:Variant="brown")->Dictionary:
 	var standing:=pose(axis,false,0.,0.,coat)
 	var row:=int(ACTION_ROWS[clip])+clampi(frame,0,int(ACTION_FRAMES[clip])-1)
+	standing.page="horse_idle_actions"
 	standing.fore_region=standing.region
 	standing.region=Rect2(Vector2(standing.side*CELL.x,row*CELL.y),Vector2(CELL))
 	standing.texture=texture_for(coat,"horse_idle_actions")
 	standing.material=action_material()
 	standing.shadow_sheet=action_texture()
+	standing.tall_neck=standing.tall_neck and clip=="Tail flick"
 	standing.action=clip
 	standing.action_frame=frame
 	return standing
@@ -85,10 +89,23 @@ static func action_pose(axis:Vector2,clip:String,frame:int,coat:Variant="brown")
 static func unmounted_pose(axis:Vector2,walking:bool,phase:float,clock:float,coat:Variant="brown")->Dictionary:
 	var side:=heading(axis)
 	var frame:=clampi(floori(fposmod(phase,1.)*WALK_FRAMES),0,WALK_FRAMES-1)+GRAZE_FRAMES if walking else posmod(floori(clock*2.4),GRAZE_FRAMES)
-	return {"side":side,"frame":frame,"region":Rect2(Vector2(side*CELL.x,frame*CELL.y),Vector2(CELL)),"texture":texture_for(coat,"horse_grazing"),"material":GRAZING_MATERIAL,"shadow_sheet":GRAZING,"tall_neck":false}
+	return {"page":"horse_grazing","side":side,"frame":frame,"region":Rect2(Vector2(side*CELL.x,frame*CELL.y),Vector2(CELL)),"texture":texture_for(coat,"horse_grazing"),"material":GRAZING_MATERIAL,"shadow_sheet":GRAZING,"tall_neck":false}
 
 static func grazing_pose(axis:Vector2,clock:float,coat:Variant="brown")->Dictionary:
 	return unmounted_pose(axis,false,0.,clock,coat)
+
+static func equipped_pose(state:Dictionary,gear:Dictionary,appearance:Dictionary)->Dictionary:
+	return GearArt.compose(state,gear,appearance)
+
+static func inventory_pose(state:Dictionary,inventory)->Dictionary:
+	if inventory==null:return state
+	var gear=inventory.get("horse_gear")
+	if not gear is Dictionary or gear.is_empty():return state
+	var equipped:Dictionary={}
+	for slot in ["caparison","armor"]:
+		var item:=str(gear.get(slot,""))
+		if not item.is_empty():equipped[slot]=inventory.catalog_id(item)
+	return equipped_pose(state,equipped,inventory.appearance)
 
 static func rect(at:Vector2)->Rect2:
 	return Rect2(at.snapped(Vector2(2,2))-Vector2(ANCHOR)*2.,Vector2(CELL)*2.)

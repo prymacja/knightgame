@@ -2,6 +2,24 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T15:20:30+01:00 — Integrated horse equipment, armor and held polearms
+
+Combined the two persistent Horse slots, native horse coverings/solar material maps, and mounted combat. The upper cell accepts either plain or heraldic caparison; the lower accepts barding. Art is modular over 584 original poses, leaving bare horses byte-identical. Barding adds a further 75% reduction to the already-halved mounted incoming HP damage, 50% greater ram damage, 12% lower maximum movement speed and 15% lower acceleration.
+
+Holding Attack with spear or halberd lowers the shaft and locks the sustained stance; release returns to normal. Brief taps and alternate double-taps still execute the previous attacks, on or off horseback as appropriate. Aim is limited to ±20 degrees of actual travel with bounded direction steps; the seated torso retains the horse's native heading. The forward swept contact corridor uses the existing thrust hit, wear and armor pipeline once per contact batch, no visual strike ribbon rebuild, no repeated hit until the target leaves the corridor. Stamina controls startup and still permits exhaustion. Pending first-tick inputs, equipment replacement, menu pause and remount boundaries cannot generate ghost strikes.
+
+Final integrated local evidence: mounted charge 55/55 headless and Compatibility (real high-speed pass, scenery obstruction, both hands and weapons, all directions, tap/hold/alternate and unmounted timing), horse gear 20/20 and 21/21, Horse EQ 41/41 and 42/42, combined cloak/horse 18/18 in both modes, cloak art 251/251 and 260/260. Legacy horse 70/70, horse coats 26/26, horse idle 30/30, settlement horse 38/38, mounted shield foreground 4/4, cloak EQ 31/31, loadout 159/159, right-click 138/138, censer inventory 54/54 and ambient scheduler 13/13 headless. Actual all-direction equipped rider, Horse Studio, settlement and Equipment panels inspected. Registered the additional tests and regenerated only new Godot source UIDs. No changes to the previously approved ordinary light/shadow engine.
+
+Affected: abbey4/{abbey,painting,horse_drive,travel_view,world_view}.gd, abbey4/expedition/wilderness_floor.gd, abbey4/tools/{horse_test,horse_equipment_test,mounted_charge_test,combined_mount_cloak_test}.gd and relevant UIDs/manifest, documentation/{combat,horse,testing,update-log}.md, and the separately documented horse inventory/gear art files.
+
+## 2026-12-25T15:15:00+01:00 — Native horse caparison and barding art
+
+Added optional model-depth-resolved draped cloth (eight natural dyes or the actual full heraldic field and charge) and medieval steel barding (open shaffron, neck lames, breast, flank and croup plates) to every existing horse animation, including all idle gestures and grazing transitions. Exact saddle/stirrup and mounted neck ownership; material and solar coverage are native and independent of coat/dye. Detached Studio/Test and production mounted/parked arena, world and settlement paths use the same gear; three native EQ icons. Packed six maps total 1.1 MB compressed, lazy loaded only when used; bounded 128-cell cache averaged 7–9 µs warm. Naked horse unchanged.
+
+Verification: 584 combined poses have exact paired pigment/material/shadow coverage and mounted foreground; no detached silhouette components in any of 1,752 cloth/armor/both coverage cells. All 5 horse coats, all 8 dyes, actual divided/checker/chevron field pixels in every direction, actual isolated Studio and Test, attached inventory, mounted/dismounted arena, settlement and solar shadow passed 20/20 headless and 21/21 actual Compatibility. Adjacent headless horse 70/70, coat 26/26, idle 30/30, settlement 38/38, cape 202/202 and surcoat 51/51. Actual screenshots inspected. Historical model references recorded in horse guide. Original horse atlas files unchanged.
+
+Affected paths: asset_sources/horse/{bake_gear.py,Horse-gear.blend,gear-audit.json}, abbey4/art/horse_gear*.png and imports, abbey4/{horse_gear_art,horse_art,horse_studio_rig,item_icons,painting,sprite_studio,sprite_test_area,travel_view}.gd, abbey4/expedition/wilderness_floor.gd, abbey4/tools/horse_gear_art_test.gd and new UIDs, documentation/horse.md.
+
 ## 2026-12-25T15:12:28+01:00 — Pinned hooded cloak art and Studio
 
 A new single native wool mantle combines a full broad rear drape with opposed front panels pinned at the breast. Their widening triangular opening reveals base clothing. Its attached hood has two art states, lowered into a folded nape panel or raised outside the headgear, including the helmet, without a separate cowl or cape. The outer drape follows the solved cape's walking, attack, jump, resting and mounted pose, with shoulder clipping protecting the arms and heavier female kneeling coverage. Both male and female Studio rigs expose the cloak in the Body selector, with eight natural colors and the existing Test workflow; their ordinary capes and cowls are unchanged. The native EQ icon includes a matching folded or raised hood and small chest pin.
@@ -26,6 +44,13 @@ Verification: dedicated 31/31 headless and actual Compatibility with companion c
 
 Affected paths: abbey4/{equipment_data,equipment,item_icons,quick_loadouts,game_flow}.gd, abbey4/expedition/expedition.gd, abbey4/tools/{cloak_inventory_test.gd,cloak_inventory_test.gd.uid,test_inventory.json}, documentation/{equipment,testing,update-log}.md.
 
+## 2026-12-25T15:11:31+01:00 — Horse equipment ownership and attached EQ panel
+
+Registered normal and heraldic caparisons (8/12 gold) and horse armor (45 gold) as unique Armorer and spawner stock. The owned horse receives two separate saved slots, shown in a small attached left panel: cloth above, armor below; both squares snap compatible gear to the correct layer. Plain cloth uses the eight natural dye swatches. The existing inventory draft transaction handles swaps, physical reserve copies, stowing and ground/discard transfers. Legacy saves migrate to empty horse slots; explicit modern loadouts atomically include horse equipment, old presets leave it unchanged. The separate armor predicate leaves human damage multipliers untouched.
+
+Verification: 41/41 focused headless including actual Armorer purchases, real Equipment mouse interactions and persisted dye/preset; legacy loadout 159/159, equipment columns 1,069/1,069, item quantities 17/17 and loot/drop 45/45. Actual Compatibility layout reviewed (attached gold rim, two equal cells, balanced main window). Final native icon verification belongs to the integrated horse art branch; this isolated source change deliberately does not author or stub the visuals.
+
+Affected paths: abbey4/{equipment,equipment_data,game_flow,quick_loadouts}.gd, abbey4/expedition/run_store.gd, abbey4/tools/{horse_equipment_test.gd,horse_equipment_test.gd.uid,test_inventory.json}, documentation/{horse,equipment,update-log}.md.
 
 ## 2026-12-25T14:58:00+01:00 — Censer charge runtime and candle-class lighting
 

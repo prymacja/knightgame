@@ -57,17 +57,35 @@ static func validate(gear,raw:Variant)->Dictionary:
 	while not accessories.is_empty() and accessories.back()=="": accessories.pop_back()
 	if not gear.legal_hands(body.right_arm,body.left_arm,"lantern" in accessories) or not gear._legal_wear(body): return {}
 	if Jewelry.ring_count(accessories)>Jewelry.RINGS_MAX: return {}
-	return {"body":body,"accessories":accessories}
+	var result:Dictionary={"body":body,"accessories":accessories}
+	if raw.has("horse_gear"):
+		var mount:Variant=raw.horse_gear
+		if not mount is Dictionary or mount.size()!=gear.HORSE_SLOTS.size():return {}
+		var horse:Dictionary[String,String]={}
+		for slot:String in gear.HORSE_SLOTS:
+			if not mount.get(slot) is String:return {}
+			var id:String=mount[slot]
+			if id!="":
+				if seen.has(id) or not gear._accepts(id,slot):return {}
+				seen[id]=true
+			horse[slot]=id
+		result.horse_gear=horse
+	return result
 
 static func capture(gear,index:int)->bool:
 	if not _valid_index(index): return false
 	var body:Dictionary[String,String]={}
 	for slot:String in BODY_SLOTS:
 		body[slot]=gear.body.get(slot,"")
-	var preset:=validate(gear,{"body":body,"accessories":gear.accessories})
+	var raw:Dictionary={"body":body,"accessories":gear.accessories}
+	for id:String in gear.HORSE_ITEMS:
+		if gear.owns(id):
+			raw.horse_gear=gear.horse_gear
+			break
+	var preset:=validate(gear,raw)
 	if preset.is_empty(): return false
 	var counts:=_owned_counts(gear)
-	for id:String in preset.body.values()+preset.accessories:
+	for id:String in preset.body.values()+preset.accessories+preset.get("horse_gear",{}).values():
 		if id!="" and int(counts.get(id,0))!=1: return false
 	gear.loadouts[index]=preset
 	return true
@@ -84,7 +102,7 @@ static func restore(gear,raw:Variant)->Dictionary:
 
 static func _owned_counts(gear)->Dictionary:
 	var counts:Dictionary={}
-	for entries in [gear.body.values(),gear.accessories,gear.backpack]:
+	for entries in [gear.body.values(),gear.horse_gear.values(),gear.accessories,gear.backpack]:
 		for id:String in entries:
 			if id!="": counts[id]=int(counts.get(id,0))+1
 	return counts
@@ -104,7 +122,8 @@ static func plan(gear,index:int)->Dictionary:
 	if target.is_empty(): return {}
 	var counts:=_owned_counts(gear)
 	var selected:Dictionary={}
-	var desired_ids:Array=target.body.values()+target.accessories
+	var horse:Dictionary=target.get("horse_gear",gear.horse_gear).duplicate()
+	var desired_ids:Array=target.body.values()+target.accessories+horse.values()
 	var cowl_from:=""
 	var cowl_to:=""
 	var cloak_from:=""
@@ -124,7 +143,7 @@ static func plan(gear,index:int)->Dictionary:
 		selected[actual]=true
 	# Malformed duplicate *worn* entries cannot be stowed safely. Leave
 	# them intact rather than silently delete or increase inventory.
-	var old_worn:Array=gear.body.values()+gear.accessories
+	var old_worn:Array=gear.body.values()+gear.accessories+gear.horse_gear.values()
 	for old_id:String in old_worn:
 		if old_id!="" and int(counts.get(old_id,0))!=1: return {}
 	var bag:Array[String]=gear.backpack.duplicate()
@@ -139,16 +158,17 @@ static func plan(gear,index:int)->Dictionary:
 		condition.erase(cowl_to)
 		if condition.has(cowl_from): condition[cowl_to]=condition[cowl_from]
 		condition.erase(cowl_from)
-	return {"body":target.body,"accessories":target.accessories,"backpack":bag,"condition":condition,"cowl_from":cowl_from,"cloak_from":cloak_from}
+	return {"body":target.body,"horse_gear":horse,"accessories":target.accessories,"backpack":bag,"condition":condition,"cowl_from":cowl_from,"cloak_from":cloak_from}
 
 static func apply(gear,index:int,notify:=true)->bool:
 	var draft:=plan(gear,index)
 	if draft.is_empty(): return false
 	# Commit once, with no affected stack counts, light state, gold, dyes
 	# or unrelated item condition. UI/rig listeners see the final set only.
-	var different:bool=gear.body!=draft.body or gear.accessories!=draft.accessories or gear.backpack!=draft.backpack or gear.condition!=draft.condition
+	var different:bool=gear.body!=draft.body or gear.horse_gear!=draft.horse_gear or gear.accessories!=draft.accessories or gear.backpack!=draft.backpack or gear.condition!=draft.condition
 	if different:
 		gear.body.assign(draft.body)
+		gear.horse_gear.assign(draft.horse_gear)
 		gear.accessories.assign(draft.accessories)
 		gear.backpack.assign(draft.backpack)
 		# Ordinary location-only switches do not even replace the live

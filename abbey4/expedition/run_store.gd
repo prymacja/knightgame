@@ -212,7 +212,7 @@ static func export_inventory(inventory) -> Dictionary:
 	inventory.normalize_wear_layers()
 	return {
 		"appearance": inventory.appearance.duplicate(),
-		"gold": inventory.gold, "body": inventory.body.duplicate(),
+		"gold": inventory.gold, "body": inventory.body.duplicate(), "horse_gear":inventory.horse_gear.duplicate(),
 		"accessories": inventory.accessories.duplicate(), "backpack": inventory.backpack.duplicate(),
 		"condition": inventory.condition.duplicate(), "torch_reserve": inventory.torch_reserve, "lantern_enabled": inventory.lantern_enabled,
 		"materials": inventory.materials.duplicate(), "loadouts": inventory.loadouts.duplicate(true), "gear_reserves": inventory.gear_reserves.duplicate(true), "censer_charges": inventory.censer_charges.duplicate(true),
@@ -220,6 +220,7 @@ static func export_inventory(inventory) -> Dictionary:
 
 static func restore_inventory(inventory, data: Dictionary) -> void:
 	inventory.appearance = data.get("appearance",{}).duplicate()
+	if inventory.appearance.has("horse_caparison_color") and not inventory.appearance.horse_caparison_color is Color:inventory.appearance.erase("horse_caparison_color")
 	inventory.gold = data.get("gold", 20)
 	inventory.condition={}
 	inventory.lantern_enabled=bool(data.get("lantern_enabled",true))
@@ -251,6 +252,7 @@ static func restore_inventory(inventory, data: Dictionary) -> void:
 		if inventory.body.head=="norse": inventory.body.head="nasal"
 		for i in inventory.backpack.size():
 			if inventory.backpack[i]=="norse": inventory.backpack[i]="nasal"
+		inventory.restore_horse_gear(data.get("horse_gear",{}))
 		inventory.normalize_hand_loadout()
 		inventory.normalize_unique_items()
 	inventory.censer_charges={}

@@ -346,6 +346,7 @@ func _process(delta: float) -> void:
 	if is_walking:
 		facing = motion
 		var speed:=SETTLEMENT_WALK_SPEED*(HorseDrive.SETTLEMENT_SPEED_RATIO if uses_horse() else 1.)
+		if uses_horse() and inventory!=null and inventory.has_method("horse_armored") and inventory.horse_armored():speed*=HorseDrive.ARMOR_SPEED_FACTOR
 		var requested := (player + motion * speed * delta).clamp(Vector2(50, 145), Vector2(map_extent.x - 50, 620))
 		if inhabitants!=null and mode in ["town","village"]:
 			inhabitants.player_contact_axis=facing if uses_horse() else Vector2.ZERO
@@ -504,7 +505,7 @@ func _draw_settlement()->void:
 			"player": _draw_knight()
 			"parked_horse":
 				var pose:=parked_idle.pose(parked_mount_heading,horse_coat) if parked_idle.active() else HorseArt.pose(parked_mount_heading,false,0.,elapsed,horse_coat) if parked_mount_delay>0. else HorseArt.grazing_pose(parked_mount_heading,elapsed,horse_coat)
-				HorseArt.draw(self,parked_mount,pose)
+				HorseArt.draw(self,parked_mount,HorseArt.inventory_pose(pose,inventory))
 			"follower": followers.draw_actor(self,entry.record)
 			"inhabitant": inhabitants.draw_actor(self,entry.record)
 			"scenery": _draw_settlement_scenery(entry.record)
@@ -554,6 +555,7 @@ func _draw_knight() -> void:
 	var horse:Dictionary={}
 	if mounted:
 		horse=mounted_idle.pose(facing,horse_coat) if mounted_idle.active() and not is_walking else HorseArt.pose(facing,is_walking,horse_phase,elapsed,horse_coat)
+		horse=HorseArt.inventory_pose(horse,inventory)
 		HorseArt.draw(self,ground,horse)
 		foot+=Vector2(horse.rider)
 	knight.mounted_heading=heading if mounted else -1
