@@ -82,18 +82,6 @@ try {
         }
     }
 
-    $parent = Split-Path -Parent $project
-    foreach ($folder in @($project, $parent, (Split-Path -Parent $parent),
-            [Environment]::GetFolderPath('DesktopDirectory'),
-            (Join-Path $env:USERPROFILE 'Downloads'),
-            (Join-Path $env:LOCALAPPDATA 'Programs\Godot'),
-            (Join-Path $env:ProgramFiles 'Godot'))) {
-        Add-GodotFolder $folder
-    }
-    foreach ($folder in ($env:Path -split ';')) {
-        Add-GodotFolder $folder.Trim('"')
-    }
-
     function Get-GodotVersion([string] $path) {
         $process = $null
         try {
@@ -119,13 +107,41 @@ try {
         }
     }
 
-    $engine = $null
-    foreach ($candidate in $candidates) {
-        $version = Get-GodotVersion $candidate
-        if ($version -match '^4\.(\d+)\.' -and [int]$Matches[1] -ge 8) {
-            $engine = $candidate
-            break
+    # Probe configured candidates first. A known valid executable avoids
+    # enumerating the desktop, Downloads, installation directories and
+    # every PATH entry on every launch. Keep the same priority order and
+    # full executable-version check as before; no validation is skipped.
+    $checkedCandidates = @{}
+    function Find-GodotCandidate {
+        foreach ($candidate in $candidates) {
+            if ($checkedCandidates.ContainsKey($candidate)) { continue }
+            $checkedCandidates[$candidate] = $true
+            $candidateVersion = Get-GodotVersion $candidate
+            if ($candidateVersion -match '^4\.(\d+)\.' -and [int]$Matches[1] -ge 8) {
+                return @{ Path = $candidate; Version = $candidateVersion }
+            }
         }
+        return $null
+    }
+
+    $selectedEngine = Find-GodotCandidate
+    if (-not $selectedEngine) {
+        $parent = Split-Path -Parent $project
+        $searchFolders = @($project, $parent, (Split-Path -Parent $parent),
+                [Environment]::GetFolderPath('DesktopDirectory'),
+                (Join-Path $env:USERPROFILE 'Downloads'),
+                (Join-Path $env:LOCALAPPDATA 'Programs\Godot'),
+                (Join-Path $env:ProgramFiles 'Godot'))
+        foreach ($folder in $searchFolders + ($env:Path -split ';')) {
+            Add-GodotFolder $folder.Trim('"')
+            $selectedEngine = Find-GodotCandidate
+            if ($selectedEngine) { break }
+        }
+    }
+    $engine = $null
+    if ($selectedEngine) {
+        $engine = $selectedEngine.Path
+        $version = $selectedEngine.Version
     }
     if (-not $engine) {
         throw 'Godot 4.8 or newer was not found. Set GODOT_BIN to the full path of the Godot executable, then run Play.cmd again.'

@@ -9,6 +9,12 @@ After flushing a different pending contextual action, resolve the authoritative 
 
 Affected paths: abbey4/equipment.gd, abbey4/tools/{equipment_right_click_test.gd,test_inventory.json}, documentation/update-log.md.
 
+## 2026-12-25T13:25:46+01:00 — Launcher discovery shortcut
+
+Both Play.cmd entry points forward optional arguments, including -GodotPath. The PowerShell launcher now version-checks configured executables first and searches fallback folders only until one valid engine is found. Full import/cache attestation and unconditional -Verify import are unchanged. Documented a direct Godot shortcut only for a successfully imported, unchanged checkout; normal Play.cmd remains the safe path after updates. The isolated Linux native cache regression passed 18/18; measured median warm cache-probe process 1.746 s, direct headless game process through two simulated frames 1.478 s, warm editor import 4.270 s on the shared cloud host. Windows executable discovery and wrapper execution were not locally available, so no Windows timing claim.
+
+Affected paths: Play.cmd, abbey4/{Play.cmd,Play.ps1}, documentation/{game-flow,update-log}.md.
+
 ## 2026-12-25T13:25:30+01:00 — Symmetric right-click equipment
 
 Ordinary right-click on a backpack item now equips it through the same validated move/swap transaction as drag and drop. Correct head/body layers, mirrored hand replacements, legal free hand preference, mounted lantern fallback, first-free accessory slots, physical reserve identity, condition, and ring/exclusive-wear limits remain intact. Actionable items defer a single right-click for the existing 0.30-second window in either placement; Ctrl or a second quick press equips/stows without toggling or opening a palette. Read-only and rejected inputs remain inert. Actual headless and Mesa Compatibility right-click 108/108, equipment gestures 28/28, columns 1069/1069 and gutter 46/46 in both; headless layers 392/392, spare copies 35/35, loadouts 159/159 and lantern 1089/1089. Actual Equipment screenshots inspected.
