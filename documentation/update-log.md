@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T20:55:00+01:00 — Skip provably redundant Regent collision sweeps
+
+The unchanged three-pass capsule resolver now stops after a complete pass leaves the position exactly unchanged. All unresolved overlaps retain the previous pass limit. This removes redundant static boss collision work in route-grid initialization and actor movement without changing the route, occupancy, geometry, lighting, or persistent state. Copied-original oracle 111,525 exact Vector2 comparisons, zero differences. Dense solver median 131.5 → 71.2 ms; live instrumented Boss-1 warm entry median 485.5 → 264.5 ms (shared CPU, earlier unchanged median 407.4 ms). Existing actual floor-persistence audit 49/49. The current cached eight-floor full checkpoint remains fast (1.56 ms warm); no serialization restructuring.
+
+Affected: abbey4/north.gd, abbey4/tools/north_collision_performance_test.gd and UID, documentation/{floor-performance,testing,update-log}.md.
+
 ## 2026-12-25T21:03:00+01:00 — Audit and close related shield contact bypasses
 
 Reproduced toad and bandit off-axis visible guard hits, Drake lateral extended-jaw hits and a bear second-paw strike that could reach the player's health after a visual shield interception. Forward native shield witnesses now reach the existing guard resolver: actual weapon/tongue pixel witnesses are carried into damage, while the Drake jaw and queued opposite paw use the bounded authored mesh sweep. No change to unguarded damage, other enemy timing, sprites, terrain, status or light. Ordinary frontal/rear checks and separate swarm/contact/poison rules retain their prior outcomes.

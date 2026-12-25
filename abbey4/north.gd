@@ -34,12 +34,16 @@ static func resolve(pos:Vector2, radius:float) -> Vector2:
 	var local := pos-REGENT
 	if absf(local.x)<380. and absf(local.y)<180.:
 		for pass_index in 3:
+			var before:=local
 			for bone in BONES:
 				var contact := Geometry2D.get_closest_point_to_segment(local,bone[0],bone[1])
 				var offset := local-contact
 				var r: float = radius+bone[2]
 				if offset.length_squared()<r*r:
 					local=contact+(offset.normalized() if offset!=Vector2.ZERO else Vector2.DOWN)*r
+			# A deterministic complete sweep at a fixed point cannot move
+			# on subsequent passes. Retain all three for unresolved overlap.
+			if local==before:break
 	return REGENT+local
 
 static func blocks(a:Vector2,b:Vector2,margin:float) -> bool:
