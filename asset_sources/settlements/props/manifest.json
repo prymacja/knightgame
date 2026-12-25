@@ -1,0 +1,1605 @@
+{
+  "schema": 1,
+  "unit_m": 1.0,
+  "human_reference_height_m": 1.75,
+  "axes": {
+    "up": "+Z",
+    "front": "-Y"
+  },
+  "origin": "ground pivot centred on plan bounds; model collections original coordinates at origin, gallery contains displaced collection instances only",
+  "runtime": "Blender source only; no sprites or runtime integration in this pass",
+  "materials": "Procedural local Blender materials; no external image dependencies",
+  "models": [
+    {
+      "name": "Prop_01_MasonryWell_Open",
+      "collection_name": "Prop_01_MasonryWell_Open",
+      "category": "water",
+      "summary": "Open circular stone-lined well with separate worn coping and deeply recessed water.",
+      "references": [
+        "baltic-wells",
+        "york-finds"
+      ],
+      "origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "instance_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_m": {
+        "min": [
+          -0.7375,
+          -0.7323,
+          0.0
+        ],
+        "max": [
+          0.7375,
+          0.7323,
+          0.7532
+        ]
+      },
+      "dimensions_m": [
+        1.475,
+        1.4647,
+        0.7532
+      ],
+      "objects": 51,
+      "preview_position_m": [
+        -7.199999999999999,
+        8.4,
+        0
+      ],
+      "collection": "Prop_01_MasonryWell_Open"
+    },
+    {
+      "name": "Prop_02_MasonryWell_Windlass",
+      "collection_name": "Prop_02_MasonryWell_Windlass",
+      "category": "water",
+      "summary": "Circular masonry well with shingled timber canopy and hand-cranked windlass, hanging stave bucket.",
+      "references": [
+        "baltic-wells",
+        "water-urbanism",
+        "york-finds"
+      ],
+      "origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "instance_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_m": {
+        "min": [
+          -1.1562,
+          -0.8113,
+          0.0
+        ],
+        "max": [
+          1.1563,
+          0.8113,
+          3.21
+        ]
+      },
+      "dimensions_m": [
+        2.3125,
+        1.6225,
+        3.21
+      ],
+      "objects": 182,
+      "preview_position_m": [
+        -2.4,
+        8.4,
+        0
+      ],
+      "collection": "Prop_02_MasonryWell_Windlass"
+    },
+    {
+      "name": "Prop_03_DrawWell_Sweep",
+      "collection_name": "Prop_03_DrawWell_Sweep",
+      "category": "water",
+      "summary": "Rural counterweighted lever well: timber fork, long pole, counterweight and hanging bucket.",
+      "references": [
+        "baltic-wells",
+        "water-urbanism",
+        "york-finds"
+      ],
+      "origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "instance_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_m": {
+        "min": [
+          -1.6251,
+          -0.6231,
+          0.0
+        ],
+        "max": [
+          1.6251,
+          0.6231,
+          2.8079
+        ]
+      },
+      "dimensions_m": [
+        3.2503,
+        1.2461,
+        2.8079
+      ],
+      "objects": 80,
+      "preview_position_m": [
+        2.4,
+        8.4,
+        0
+      ],
+      "collection": "Prop_03_DrawWell_Sweep"
+    },
+    {
+      "name": "Prop_04_HewnStone_Trough",
+      "collection_name": "Prop_04_HewnStone_Trough",
+      "category": "water",
+      "summary": "Low rectangular hewn-stone livestock trough, actual recessed and dark water.",
+      "references": [
+        "bayleaf",
+        "baltic-wells"
+      ],
+      "origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "instance_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_m": {
+        "min": [
+          -0.88,
+          -0.36,
+          0.0
+        ],
+        "max": [
+          0.88,
+          0.36,
+          0.55
+        ]
+      },
+      "dimensions_m": [
+        1.76,
+        0.72,
+        0.55
+      ],
+      "objects": 8,
+      "preview_position_m": [
+        7.199999999999999,
+        8.4,
+        0
+      ],
+      "collection": "Prop_04_HewnStone_Trough"
+    },
+    {
+      "name": "Prop_05_OakBucket",
+      "collection_name": "Prop_05_OakBucket",
+      "category": "water",
+      "summary": "Hand-carried thirteen-stave oak bucket with iron rings and curved bail.",
+      "references": [
+        "london-bucket",
+        "york-finds"
+      ],
+      "origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "instance_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_m": {
+        "min": [
+          -0.1786,
+          -0.175,
+          0.0
+        ],
+        "max": [
+          0.1786,
+          0.175,
+          0.4552
+        ]
+      },
+      "dimensions_m": [
+        0.3572,
+        0.35,
+        0.4552
+      ],
+      "objects": 18,
+      "preview_position_m": [
+        -7.199999999999999,
+        4.2,
+        0
+      ],
+      "collection": "Prop_05_OakBucket"
+    },
+    {
+      "name": "Prop_06_WaterBarrel",
+      "collection_name": "Prop_06_WaterBarrel",
+      "category": "water",
+      "summary": "Bulging stave water barrel with a genuine open interior and water surface.",
+      "references": [
+        "london-bucket",
+        "york-finds",
+        "bayleaf"
+      ],
+      "origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "instance_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_m": {
+        "min": [
+          -0.3494,
+          -0.3494,
+          0.0
+        ],
+        "max": [
+          0.3494,
+          0.3494,
+          0.9
+        ]
+      },
+      "dimensions_m": [
+        0.6988,
+        0.6988,
+        0.9
+      ],
+      "objects": 22,
+      "preview_position_m": [
+        -2.4,
+        4.2,
+        0
+      ],
+      "collection": "Prop_06_WaterBarrel"
+    },
+    {
+      "name": "Prop_07_ClosedBarrel",
+      "collection_name": "Prop_07_ClosedBarrel",
+      "category": "market",
+      "summary": "Lidded oak merchant barrel with separate iron bands and lid joints.",
+      "references": [
+        "london-bucket",
+        "york-finds",
+        "sundkoebing"
+      ],
+      "origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "instance_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_m": {
+        "min": [
+          -0.3294,
+          -0.3294,
+          0.0
+        ],
+        "max": [
+          0.3294,
+          0.3294,
+          0.84
+        ]
+      },
+      "dimensions_m": [
+        0.6588,
+        0.6588,
+        0.84
+      ],
+      "objects": 27,
+      "preview_position_m": [
+        2.4,
+        4.2,
+        0
+      ],
+      "collection": "Prop_07_ClosedBarrel"
+    },
+    {
+      "name": "Prop_08_MarketAwning",
+      "collection_name": "Prop_08_MarketAwning",
+      "category": "market",
+      "summary": "Late-medieval open shop stall with faded linen awning, pegged timber, rear rack and a counter.",
+      "references": [
+        "sundkoebing"
+      ],
+      "origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "instance_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_m": {
+        "min": [
+          -1.122,
+          -0.85,
+          0.0
+        ],
+        "max": [
+          1.122,
+          0.85,
+          2.5266
+        ]
+      },
+      "dimensions_m": [
+        2.244,
+        1.6999,
+        2.5266
+      ],
+      "objects": 75,
+      "preview_position_m": [
+        7.199999999999999,
+        4.2,
+        0
+      ],
+      "collection": "Prop_08_MarketAwning"
+    },
+    {
+      "name": "Prop_09_MarketProduceTable",
+      "collection_name": "Prop_09_MarketProduceTable",
+      "category": "market",
+      "summary": "Low merchant produce table with woven baskets of cabbage, apples and turnips.",
+      "references": [
+        "sundkoebing"
+      ],
+      "origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "instance_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_m": {
+        "min": [
+          -0.78,
+          -0.4455,
+          0.0
+        ],
+        "max": [
+          0.78,
+          0.4455,
+          1.1254
+        ]
+      },
+      "dimensions_m": [
+        1.56,
+        0.891,
+        1.1254
+      ],
+      "objects": 89,
+      "preview_position_m": [
+        -7.199999999999999,
+        0.0,
+        0
+      ],
+      "collection": "Prop_09_MarketProduceTable"
+    },
+    {
+      "name": "Prop_10_CrossroadsSign",
+      "collection_name": "Prop_10_CrossroadsSign",
+      "category": "street",
+      "summary": "Timber post with worn, unlettered sign boards and forged fastenings.",
+      "references": [
+        "sundkoebing",
+        "bayleaf"
+      ],
+      "origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "instance_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_m": {
+        "min": [
+          -0.8331,
+          -0.185,
+          0.0
+        ],
+        "max": [
+          0.8331,
+          0.185,
+          2.26
+        ]
+      },
+      "dimensions_m": [
+        1.6663,
+        0.37,
+        2.26
+      ],
+      "objects": 8,
+      "preview_position_m": [
+        -2.4,
+        0.0,
+        0
+      ],
+      "collection": "Prop_10_CrossroadsSign"
+    },
+    {
+      "name": "Prop_11_WattleFence_2m",
+      "collection_name": "Prop_11_WattleFence_2m",
+      "category": "boundary",
+      "summary": "Two-metre woven hazel fence, alternating interlace on upright stakes.",
+      "references": [
+        "bayleaf"
+      ],
+      "origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "instance_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_m": {
+        "min": [
+          -1.0608,
+          -0.067,
+          0.0
+        ],
+        "max": [
+          1.0608,
+          0.067,
+          1.0593
+        ]
+      },
+      "dimensions_m": [
+        2.1216,
+        0.134,
+        1.0593
+      ],
+      "objects": 28,
+      "preview_position_m": [
+        2.4,
+        0.0,
+        0
+      ],
+      "collection": "Prop_11_WattleFence_2m"
+    },
+    {
+      "name": "Prop_12_WattleGate",
+      "collection_name": "Prop_12_WattleGate",
+      "category": "boundary",
+      "summary": "Pegged cleft-timber framed hurdle gate with wattle infill and latch.",
+      "references": [
+        "bayleaf"
+      ],
+      "origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "instance_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_m": {
+        "min": [
+          -0.87,
+          -0.1225,
+          0.0
+        ],
+        "max": [
+          0.87,
+          0.1225,
+          1.3
+        ]
+      },
+      "dimensions_m": [
+        1.74,
+        0.245,
+        1.3
+      ],
+      "objects": 37,
+      "preview_position_m": [
+        7.199999999999999,
+        0.0,
+        0
+      ],
+      "collection": "Prop_12_WattleGate"
+    },
+    {
+      "name": "Prop_13_StoneBoundary_2m",
+      "collection_name": "Prop_13_StoneBoundary_2m",
+      "category": "boundary",
+      "summary": "Short weathered rubble boundary wall, irregular courses and flat coping.",
+      "references": [
+        "bayleaf",
+        "baltic-wells"
+      ],
+      "origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "instance_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_m": {
+        "min": [
+          -0.997,
+          -0.2325,
+          0.0
+        ],
+        "max": [
+          0.997,
+          0.2325,
+          0.8871
+        ]
+      },
+      "dimensions_m": [
+        1.994,
+        0.465,
+        0.8871
+      ],
+      "objects": 36,
+      "preview_position_m": [
+        -7.199999999999999,
+        -4.2,
+        0
+      ],
+      "collection": "Prop_13_StoneBoundary_2m"
+    },
+    {
+      "name": "Prop_14_StoneBoundary_Corner",
+      "collection_name": "Prop_14_StoneBoundary_Corner",
+      "category": "boundary",
+      "summary": "Right-angle mortared stone boundary corner with masonry interlock.",
+      "references": [
+        "bayleaf",
+        "baltic-wells"
+      ],
+      "origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "instance_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_m": {
+        "min": [
+          -0.9309,
+          -0.8299,
+          0.0
+        ],
+        "max": [
+          0.9309,
+          0.8299,
+          0.8885
+        ]
+      },
+      "dimensions_m": [
+        1.8619,
+        1.6597,
+        0.8885
+      ],
+      "objects": 60,
+      "preview_position_m": [
+        -2.4,
+        -4.2,
+        0
+      ],
+      "collection": "Prop_14_StoneBoundary_Corner"
+    },
+    {
+      "name": "Prop_15_StackedFirewood",
+      "collection_name": "Prop_15_StackedFirewood",
+      "category": "farm",
+      "summary": "Split firewood stacked against a short pegged timber rack, cut ends and bark.",
+      "references": [
+        "bayleaf"
+      ],
+      "origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "instance_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_m": {
+        "min": [
+          -0.8,
+          -0.3371,
+          0.0
+        ],
+        "max": [
+          0.8,
+          0.3371,
+          0.94
+        ]
+      },
+      "dimensions_m": [
+        1.6,
+        0.6743,
+        0.94
+      ],
+      "objects": 58,
+      "preview_position_m": [
+        2.4,
+        -4.2,
+        0
+      ],
+      "collection": "Prop_15_StackedFirewood"
+    },
+    {
+      "name": "Prop_16_HorseHitchRail",
+      "collection_name": "Prop_16_HorseHitchRail",
+      "category": "street",
+      "summary": "Timber hitching rail of pegged oak on stone shoes, iron tie rings.",
+      "references": [
+        "bayleaf",
+        "sundkoebing"
+      ],
+      "origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "instance_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_m": {
+        "min": [
+          -1.1,
+          -0.16,
+          0.0
+        ],
+        "max": [
+          1.1,
+          0.16,
+          1.38
+        ]
+      },
+      "dimensions_m": [
+        2.2,
+        0.32,
+        1.38
+      ],
+      "objects": 11,
+      "preview_position_m": [
+        7.199999999999999,
+        -4.2,
+        0
+      ],
+      "collection": "Prop_16_HorseHitchRail"
+    },
+    {
+      "name": "Prop_17_WaysideStoneCross",
+      "collection_name": "Prop_17_WaysideStoneCross",
+      "category": "street",
+      "summary": "Modest local stone cross with weathered shaft, socket plinth and simple widened cross-head.",
+      "references": [
+        "binham-cross"
+      ],
+      "origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "instance_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_m": {
+        "min": [
+          -0.42,
+          -0.405,
+          0.0
+        ],
+        "max": [
+          0.42,
+          0.405,
+          2.45
+        ]
+      },
+      "dimensions_m": [
+        0.84,
+        0.81,
+        2.45
+      ],
+      "objects": 6,
+      "preview_position_m": [
+        -7.199999999999999,
+        -8.4,
+        0
+      ],
+      "collection": "Prop_17_WaysideStoneCross"
+    },
+    {
+      "name": "Prop_18_PlainOakBench",
+      "collection_name": "Prop_18_PlainOakBench",
+      "category": "street",
+      "summary": "Low simple outdoor plank bench, split oak seat, paired legs and peg joints.",
+      "references": [
+        "bayleaf",
+        "sundkoebing"
+      ],
+      "origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "instance_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_m": {
+        "min": [
+          -0.76,
+          -0.2473,
+          0.0
+        ],
+        "max": [
+          0.76,
+          0.2473,
+          0.513
+        ]
+      },
+      "dimensions_m": [
+        1.52,
+        0.4946,
+        0.513
+      ],
+      "objects": 13,
+      "preview_position_m": [
+        -2.4,
+        -8.4,
+        0
+      ],
+      "collection": "Prop_18_PlainOakBench"
+    }
+  ],
+  "references": {
+    "baltic-wells": "University of Wrocław, Water supply and waste disposal in cities of the Baltic and Sudeten-Carpathian zones in the 13th–16th centuries, https://wratislavia.antiqua.uwr.edu.pl/wp-content/uploads/sites/573/2025/02/Water-supply-and-waste-disposal-in-cities-of-the-Baltic-and-Sudeten-Carpathians-zones-in-the-13th%E2%80%9316th-centuries.-Summary.pdf",
+    "london-bucket": "London Museum, medieval wooden bucket from a Billingsgate well, https://www.londonmuseum.org.uk/collections/v/object-408284/bucket/",
+    "york-finds": "York Archaeological Trust, Craft, Industry and Everyday Life: Medieval Finds from York (AY17/15), wooden buckets and iron fittings, https://www.collections.yorkarchaeologicaltrust.co.uk/files/original/74504/GB2837-PUB-AY-17-15-Medieval-Finds-from-York_P-Ottaway-N-Rogers.pdf",
+    "bayleaf": "Weald & Downland Living Museum, Bayleaf Medieval Farmstead booklet, yard, hurdle fences, woven hazel and wood storage, https://www.wealddown.co.uk/wp-content/uploads/2020/12/The-Bayleaf-Medieval-Farmstead-booklet.pdf",
+    "binham-cross": "English Heritage, History of Binham Market Cross, https://www.english-heritage.org.uk/visit/places/binham-market-cross/history/",
+    "sundkoebing": "Middelaldercentret, Sundkøbing reconstructed fifteenth-century Danish market town, https://www.middelaldercentret.dk/sundkoebing?lang=en",
+    "water-urbanism": "Chiarenza, Haug and Müller (eds), The Power of Urban Water, Medieval and Post-Medieval Urban Water Supply and Sanitation, pp. 219–220, https://kh.aquaenergyexpo.com/wp-content/uploads/2023/01/The-Power-of-Urban-Water-1.pdf"
+  },
+  "by_collection": {
+    "Prop_01_MasonryWell_Open": {
+      "name": "Prop_01_MasonryWell_Open",
+      "collection_name": "Prop_01_MasonryWell_Open",
+      "category": "water",
+      "summary": "Open circular stone-lined well with separate worn coping and deeply recessed water.",
+      "references": [
+        "baltic-wells",
+        "york-finds"
+      ],
+      "origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "instance_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_m": {
+        "min": [
+          -0.7375,
+          -0.7323,
+          0.0
+        ],
+        "max": [
+          0.7375,
+          0.7323,
+          0.7532
+        ]
+      },
+      "dimensions_m": [
+        1.475,
+        1.4647,
+        0.7532
+      ],
+      "objects": 51,
+      "preview_position_m": [
+        -7.199999999999999,
+        8.4,
+        0
+      ],
+      "collection": "Prop_01_MasonryWell_Open"
+    },
+    "Prop_02_MasonryWell_Windlass": {
+      "name": "Prop_02_MasonryWell_Windlass",
+      "collection_name": "Prop_02_MasonryWell_Windlass",
+      "category": "water",
+      "summary": "Circular masonry well with shingled timber canopy and hand-cranked windlass, hanging stave bucket.",
+      "references": [
+        "baltic-wells",
+        "water-urbanism",
+        "york-finds"
+      ],
+      "origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "instance_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_m": {
+        "min": [
+          -1.1562,
+          -0.8113,
+          0.0
+        ],
+        "max": [
+          1.1563,
+          0.8113,
+          3.21
+        ]
+      },
+      "dimensions_m": [
+        2.3125,
+        1.6225,
+        3.21
+      ],
+      "objects": 182,
+      "preview_position_m": [
+        -2.4,
+        8.4,
+        0
+      ],
+      "collection": "Prop_02_MasonryWell_Windlass"
+    },
+    "Prop_03_DrawWell_Sweep": {
+      "name": "Prop_03_DrawWell_Sweep",
+      "collection_name": "Prop_03_DrawWell_Sweep",
+      "category": "water",
+      "summary": "Rural counterweighted lever well: timber fork, long pole, counterweight and hanging bucket.",
+      "references": [
+        "baltic-wells",
+        "water-urbanism",
+        "york-finds"
+      ],
+      "origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "instance_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_m": {
+        "min": [
+          -1.6251,
+          -0.6231,
+          0.0
+        ],
+        "max": [
+          1.6251,
+          0.6231,
+          2.8079
+        ]
+      },
+      "dimensions_m": [
+        3.2503,
+        1.2461,
+        2.8079
+      ],
+      "objects": 80,
+      "preview_position_m": [
+        2.4,
+        8.4,
+        0
+      ],
+      "collection": "Prop_03_DrawWell_Sweep"
+    },
+    "Prop_04_HewnStone_Trough": {
+      "name": "Prop_04_HewnStone_Trough",
+      "collection_name": "Prop_04_HewnStone_Trough",
+      "category": "water",
+      "summary": "Low rectangular hewn-stone livestock trough, actual recessed and dark water.",
+      "references": [
+        "bayleaf",
+        "baltic-wells"
+      ],
+      "origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "instance_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_m": {
+        "min": [
+          -0.88,
+          -0.36,
+          0.0
+        ],
+        "max": [
+          0.88,
+          0.36,
+          0.55
+        ]
+      },
+      "dimensions_m": [
+        1.76,
+        0.72,
+        0.55
+      ],
+      "objects": 8,
+      "preview_position_m": [
+        7.199999999999999,
+        8.4,
+        0
+      ],
+      "collection": "Prop_04_HewnStone_Trough"
+    },
+    "Prop_05_OakBucket": {
+      "name": "Prop_05_OakBucket",
+      "collection_name": "Prop_05_OakBucket",
+      "category": "water",
+      "summary": "Hand-carried thirteen-stave oak bucket with iron rings and curved bail.",
+      "references": [
+        "london-bucket",
+        "york-finds"
+      ],
+      "origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "instance_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_m": {
+        "min": [
+          -0.1786,
+          -0.175,
+          0.0
+        ],
+        "max": [
+          0.1786,
+          0.175,
+          0.4552
+        ]
+      },
+      "dimensions_m": [
+        0.3572,
+        0.35,
+        0.4552
+      ],
+      "objects": 18,
+      "preview_position_m": [
+        -7.199999999999999,
+        4.2,
+        0
+      ],
+      "collection": "Prop_05_OakBucket"
+    },
+    "Prop_06_WaterBarrel": {
+      "name": "Prop_06_WaterBarrel",
+      "collection_name": "Prop_06_WaterBarrel",
+      "category": "water",
+      "summary": "Bulging stave water barrel with a genuine open interior and water surface.",
+      "references": [
+        "london-bucket",
+        "york-finds",
+        "bayleaf"
+      ],
+      "origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "instance_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_m": {
+        "min": [
+          -0.3494,
+          -0.3494,
+          0.0
+        ],
+        "max": [
+          0.3494,
+          0.3494,
+          0.9
+        ]
+      },
+      "dimensions_m": [
+        0.6988,
+        0.6988,
+        0.9
+      ],
+      "objects": 22,
+      "preview_position_m": [
+        -2.4,
+        4.2,
+        0
+      ],
+      "collection": "Prop_06_WaterBarrel"
+    },
+    "Prop_07_ClosedBarrel": {
+      "name": "Prop_07_ClosedBarrel",
+      "collection_name": "Prop_07_ClosedBarrel",
+      "category": "market",
+      "summary": "Lidded oak merchant barrel with separate iron bands and lid joints.",
+      "references": [
+        "london-bucket",
+        "york-finds",
+        "sundkoebing"
+      ],
+      "origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "instance_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_m": {
+        "min": [
+          -0.3294,
+          -0.3294,
+          0.0
+        ],
+        "max": [
+          0.3294,
+          0.3294,
+          0.84
+        ]
+      },
+      "dimensions_m": [
+        0.6588,
+        0.6588,
+        0.84
+      ],
+      "objects": 27,
+      "preview_position_m": [
+        2.4,
+        4.2,
+        0
+      ],
+      "collection": "Prop_07_ClosedBarrel"
+    },
+    "Prop_08_MarketAwning": {
+      "name": "Prop_08_MarketAwning",
+      "collection_name": "Prop_08_MarketAwning",
+      "category": "market",
+      "summary": "Late-medieval open shop stall with faded linen awning, pegged timber, rear rack and a counter.",
+      "references": [
+        "sundkoebing"
+      ],
+      "origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "instance_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_m": {
+        "min": [
+          -1.122,
+          -0.85,
+          0.0
+        ],
+        "max": [
+          1.122,
+          0.85,
+          2.5266
+        ]
+      },
+      "dimensions_m": [
+        2.244,
+        1.6999,
+        2.5266
+      ],
+      "objects": 75,
+      "preview_position_m": [
+        7.199999999999999,
+        4.2,
+        0
+      ],
+      "collection": "Prop_08_MarketAwning"
+    },
+    "Prop_09_MarketProduceTable": {
+      "name": "Prop_09_MarketProduceTable",
+      "collection_name": "Prop_09_MarketProduceTable",
+      "category": "market",
+      "summary": "Low merchant produce table with woven baskets of cabbage, apples and turnips.",
+      "references": [
+        "sundkoebing"
+      ],
+      "origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "instance_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_m": {
+        "min": [
+          -0.78,
+          -0.4455,
+          0.0
+        ],
+        "max": [
+          0.78,
+          0.4455,
+          1.1254
+        ]
+      },
+      "dimensions_m": [
+        1.56,
+        0.891,
+        1.1254
+      ],
+      "objects": 89,
+      "preview_position_m": [
+        -7.199999999999999,
+        0.0,
+        0
+      ],
+      "collection": "Prop_09_MarketProduceTable"
+    },
+    "Prop_10_CrossroadsSign": {
+      "name": "Prop_10_CrossroadsSign",
+      "collection_name": "Prop_10_CrossroadsSign",
+      "category": "street",
+      "summary": "Timber post with worn, unlettered sign boards and forged fastenings.",
+      "references": [
+        "sundkoebing",
+        "bayleaf"
+      ],
+      "origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "instance_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_m": {
+        "min": [
+          -0.8331,
+          -0.185,
+          0.0
+        ],
+        "max": [
+          0.8331,
+          0.185,
+          2.26
+        ]
+      },
+      "dimensions_m": [
+        1.6663,
+        0.37,
+        2.26
+      ],
+      "objects": 8,
+      "preview_position_m": [
+        -2.4,
+        0.0,
+        0
+      ],
+      "collection": "Prop_10_CrossroadsSign"
+    },
+    "Prop_11_WattleFence_2m": {
+      "name": "Prop_11_WattleFence_2m",
+      "collection_name": "Prop_11_WattleFence_2m",
+      "category": "boundary",
+      "summary": "Two-metre woven hazel fence, alternating interlace on upright stakes.",
+      "references": [
+        "bayleaf"
+      ],
+      "origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "instance_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_m": {
+        "min": [
+          -1.0608,
+          -0.067,
+          0.0
+        ],
+        "max": [
+          1.0608,
+          0.067,
+          1.0593
+        ]
+      },
+      "dimensions_m": [
+        2.1216,
+        0.134,
+        1.0593
+      ],
+      "objects": 28,
+      "preview_position_m": [
+        2.4,
+        0.0,
+        0
+      ],
+      "collection": "Prop_11_WattleFence_2m"
+    },
+    "Prop_12_WattleGate": {
+      "name": "Prop_12_WattleGate",
+      "collection_name": "Prop_12_WattleGate",
+      "category": "boundary",
+      "summary": "Pegged cleft-timber framed hurdle gate with wattle infill and latch.",
+      "references": [
+        "bayleaf"
+      ],
+      "origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "instance_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_m": {
+        "min": [
+          -0.87,
+          -0.1225,
+          0.0
+        ],
+        "max": [
+          0.87,
+          0.1225,
+          1.3
+        ]
+      },
+      "dimensions_m": [
+        1.74,
+        0.245,
+        1.3
+      ],
+      "objects": 37,
+      "preview_position_m": [
+        7.199999999999999,
+        0.0,
+        0
+      ],
+      "collection": "Prop_12_WattleGate"
+    },
+    "Prop_13_StoneBoundary_2m": {
+      "name": "Prop_13_StoneBoundary_2m",
+      "collection_name": "Prop_13_StoneBoundary_2m",
+      "category": "boundary",
+      "summary": "Short weathered rubble boundary wall, irregular courses and flat coping.",
+      "references": [
+        "bayleaf",
+        "baltic-wells"
+      ],
+      "origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "instance_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_m": {
+        "min": [
+          -0.997,
+          -0.2325,
+          0.0
+        ],
+        "max": [
+          0.997,
+          0.2325,
+          0.8871
+        ]
+      },
+      "dimensions_m": [
+        1.994,
+        0.465,
+        0.8871
+      ],
+      "objects": 36,
+      "preview_position_m": [
+        -7.199999999999999,
+        -4.2,
+        0
+      ],
+      "collection": "Prop_13_StoneBoundary_2m"
+    },
+    "Prop_14_StoneBoundary_Corner": {
+      "name": "Prop_14_StoneBoundary_Corner",
+      "collection_name": "Prop_14_StoneBoundary_Corner",
+      "category": "boundary",
+      "summary": "Right-angle mortared stone boundary corner with masonry interlock.",
+      "references": [
+        "bayleaf",
+        "baltic-wells"
+      ],
+      "origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "instance_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_m": {
+        "min": [
+          -0.9309,
+          -0.8299,
+          0.0
+        ],
+        "max": [
+          0.9309,
+          0.8299,
+          0.8885
+        ]
+      },
+      "dimensions_m": [
+        1.8619,
+        1.6597,
+        0.8885
+      ],
+      "objects": 60,
+      "preview_position_m": [
+        -2.4,
+        -4.2,
+        0
+      ],
+      "collection": "Prop_14_StoneBoundary_Corner"
+    },
+    "Prop_15_StackedFirewood": {
+      "name": "Prop_15_StackedFirewood",
+      "collection_name": "Prop_15_StackedFirewood",
+      "category": "farm",
+      "summary": "Split firewood stacked against a short pegged timber rack, cut ends and bark.",
+      "references": [
+        "bayleaf"
+      ],
+      "origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "instance_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_m": {
+        "min": [
+          -0.8,
+          -0.3371,
+          0.0
+        ],
+        "max": [
+          0.8,
+          0.3371,
+          0.94
+        ]
+      },
+      "dimensions_m": [
+        1.6,
+        0.6743,
+        0.94
+      ],
+      "objects": 58,
+      "preview_position_m": [
+        2.4,
+        -4.2,
+        0
+      ],
+      "collection": "Prop_15_StackedFirewood"
+    },
+    "Prop_16_HorseHitchRail": {
+      "name": "Prop_16_HorseHitchRail",
+      "collection_name": "Prop_16_HorseHitchRail",
+      "category": "street",
+      "summary": "Timber hitching rail of pegged oak on stone shoes, iron tie rings.",
+      "references": [
+        "bayleaf",
+        "sundkoebing"
+      ],
+      "origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "instance_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_m": {
+        "min": [
+          -1.1,
+          -0.16,
+          0.0
+        ],
+        "max": [
+          1.1,
+          0.16,
+          1.38
+        ]
+      },
+      "dimensions_m": [
+        2.2,
+        0.32,
+        1.38
+      ],
+      "objects": 11,
+      "preview_position_m": [
+        7.199999999999999,
+        -4.2,
+        0
+      ],
+      "collection": "Prop_16_HorseHitchRail"
+    },
+    "Prop_17_WaysideStoneCross": {
+      "name": "Prop_17_WaysideStoneCross",
+      "collection_name": "Prop_17_WaysideStoneCross",
+      "category": "street",
+      "summary": "Modest local stone cross with weathered shaft, socket plinth and simple widened cross-head.",
+      "references": [
+        "binham-cross"
+      ],
+      "origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "instance_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_m": {
+        "min": [
+          -0.42,
+          -0.405,
+          0.0
+        ],
+        "max": [
+          0.42,
+          0.405,
+          2.45
+        ]
+      },
+      "dimensions_m": [
+        0.84,
+        0.81,
+        2.45
+      ],
+      "objects": 6,
+      "preview_position_m": [
+        -7.199999999999999,
+        -8.4,
+        0
+      ],
+      "collection": "Prop_17_WaysideStoneCross"
+    },
+    "Prop_18_PlainOakBench": {
+      "name": "Prop_18_PlainOakBench",
+      "collection_name": "Prop_18_PlainOakBench",
+      "category": "street",
+      "summary": "Low simple outdoor plank bench, split oak seat, paired legs and peg joints.",
+      "references": [
+        "bayleaf",
+        "sundkoebing"
+      ],
+      "origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "instance_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_m": {
+        "min": [
+          -0.76,
+          -0.2473,
+          0.0
+        ],
+        "max": [
+          0.76,
+          0.2473,
+          0.513
+        ]
+      },
+      "dimensions_m": [
+        1.52,
+        0.4946,
+        0.513
+      ],
+      "objects": 13,
+      "preview_position_m": [
+        -2.4,
+        -8.4,
+        0
+      ],
+      "collection": "Prop_18_PlainOakBench"
+    }
+  }
+}
