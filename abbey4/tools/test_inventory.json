@@ -1,6 +1,11 @@
 {
   "graphical": [
     {
+      "script": "incense_icon_test.gd", "gpu_only": false,
+      "reason": "Actual Item Spawner and Equipment share the native revised incense resin heap.",
+      "args": [], "expected": ["Incense icon audit:", "0 failures"], "timeout_seconds": 180
+    },
+    {
       "script": "shield_rim_test.gd", "gpu_only": false,
       "reason": "Full native stepped shield silhouette and protected heraldic/wood face pixels, mirrored poses and actual dungeon captures.",
       "args": [], "expected": ["Shield rim:", "0 failures"], "timeout_seconds": 240

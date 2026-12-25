@@ -405,10 +405,11 @@
         32,
         32
       ],
-      "opaque_pixels": 330,
-      "ink_texels": 198,
-      "highlight_texels": 58,
-      "sha256_rgba": "ca9b490438e61c0499e86e9af67ba7f9d186300bcbf5a0ff4fcba824c482a8eb"
+      "opaque_pixels": 423,
+      "ink_texels": 65,
+      "highlight_texels": 132,
+      "sha256_rgba": "92f85f187bc976422b1d751c09d269110547f1568fb2ee473f4eed5a87c025af",
+      "shadow_texels": 42
     },
     {
       "id": "grimoire",

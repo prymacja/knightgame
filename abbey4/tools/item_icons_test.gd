@@ -34,6 +34,7 @@ func test()->void:
 		var opaque:=0
 		var transparent:=0
 		var binary:=true
+		var shadow:=0
 		var ink:=0
 		var highlights:=0
 		for y in 32:
@@ -46,8 +47,9 @@ func test()->void:
 					if luma<48: ink+=1
 					if luma>=140: highlights+=1
 				elif alpha==0.0: transparent+=1
+				elif id=="incense" and pigment.a8==104:shadow+=1
 				else: binary=false
-		check(binary and opaque==int(record.opaque_pixels) and opaque>=100 and transparent>0,id+" alpha, coverage and manifest")
+		check(binary and opaque==int(record.opaque_pixels) and opaque>=100 and transparent>0 and shadow==int(record.get("shadow_texels",0)),id+" alpha, coverage and manifest")
 		var bounds:=image.get_used_rect()
 		check(bounds.position.x>=1 and bounds.position.y>=1 and bounds.end.x<=31 and bounds.end.y<=31,id+" transparent padding and no clipping")
 		var pale_opaque:bool=id=="chalazia"
@@ -61,6 +63,31 @@ func test()->void:
 		check(hash==record.sha256_rgba,id+" exact source digest")
 		check(not unique.has(hash),id+" distinct artwork")
 		unique[hash]=id
+	# Incense is a raw resin heap. Its lone translucent palette entry
+	# belongs only to the compact ground shadow, never the granule edges.
+	var incense:=catalog.icon("incense").get_image()
+	var pigments:Dictionary={}
+	var resin:Dictionary={}
+	var glints:=0
+	var shadow_below:=true
+	for y in 32:
+		for x in 32:
+			var p:=Vector2i(x,y)
+			var c:=incense.get_pixelv(p)
+			if c.a8==0:continue
+			pigments[c.to_rgba32()]=true
+			if c.a8==255:resin[p]=true
+			else:shadow_below=shadow_below and c.a8==104 and y>=20 and y<=28
+			if c==Color("f9e3b2"):glints+=1
+	check(pigments.size()==12 and glints==3 and shadow_below,"Incense 12-color native pigment, three single-pixel glints and compact stepped shadow")
+	var heap:Array[Vector2i]=[resin.keys()[0]]
+	resin.erase(heap[0])
+	while not heap.is_empty():
+		var at:Vector2i=heap.pop_back()
+		for delta in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
+			var p:Vector2i=at+delta
+			if resin.erase(p):heap.append(p)
+	check(resin.is_empty(),"Incense resin granules form one connected opaque heap without loose pixel artifacts")
 	# The rolled parchment must be one cohesive four-connected silhouette
 	# with no stray corner texels. Internal ink and fibers are not alpha.
 	var scroll_art:=catalog.icon("sealed_scroll").get_image()

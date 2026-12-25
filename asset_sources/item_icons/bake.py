@@ -101,7 +101,7 @@ class Icon:
         The contour is 1 px, materially colored, and discontinuous
         across a torch-facing upper rim. No extra alpha or scaling.
         """
-        if self.id=="sealed_scroll": return # vellum has its own selective material shading
+        if self.id in ["sealed_scroll","incense"]: return # vellum has its own selective material shading
         old=self.im.copy()
         for y in range(SIZE):
             for x in range(SIZE):
@@ -425,14 +425,50 @@ def herbs(g,kind):
     g.line([(11,23),(21,25)],WOOD[1],2);g.line([(12,23),(21,24)],LINEN[3]);g.line([(14,26),(20,23)],WOOD[3]);g.line([(17,24),(22,28),(26,27)],LINEN[2]);g.point((14,29),HERB[3]);g.point((18,30),HERB[2])
 
 def incense(g):
-    # Resin, charred sticks and a dish. Three angled sticks emerge above a
-    # shallow bronze thurible; wisps stay subdued, preserving the silhouette.
-    for a,b in [((13,21),(6,3)),((17,20),(15,2)),((21,20),(26,5))]:g.line([a,b],WOOD[1],2);g.line([a,b],LEATHER[3]);g.point(b,RUST[4])
-    for a,b in [((6,2),(8,1)),((15,1),(15,0)),((26,4),(28,3))]:g.line([a,b],LINEN[3]);
-    g.texture([(4,19),(11,15),(24,15),(28,19),(26,24),(21,27),(12,27),(6,24)],BRONZE,1,4)
-    g.texture([(5,18),(11,16),(23,16),(27,19),(23,22),(11,22)],BRONZE,2,5);g.poly([(8,18),(12,17),(22,17),(25,19),(21,21),(12,21)],WOOD[0]);
-    for x,y in [(11,18),(14,19),(17,18),(20,19),(22,18)]:g.point((x,y),BREAD[3]);g.point((x,y+1),WOOD[1]);
-    g.line([(7,23),(14,25),(22,25),(26,23)],BRONZE[4]);g.point((6,20),BRONZE[5]);g.point((26,20),BRONZE[4])
+    # Unburned resin in a small low heap, not a burner or sticks. Every
+    # irregular tear is painted at the final 32x32 pitch: warmed contact
+    # ink, carved planes, small orange translucent fractures and just
+    # three pale pinprick reflections. Eleven pigments + one alpha shadow.
+    p=ramp('2b1c16 54301e 794126 a65a2d d18340 e9a95c 80602b a88a3e c8a553 e2c17a f9e3b2')
+    g.ellipse((6,19,29,28),(32,22,17,104))
+    g.poly([(3,18),(5,14),(8,12),(9,10),(12,8),(14,6),(18,6),(20,8),(23,9),(25,12),(28,15),(29,19),(28,22),(25,24),(22,26),(18,26),(15,27),(11,25),(8,25),(5,22)],p[0])
+    # Each granule is a distinct lopsided volume. Top-left face catches
+    # the light, lower/right fracture is darker, natural resin is not a
+    # polished gem. Draw back-to-front to establish the heap perspective.
+    def tear(out,face,shade,lit,base,light=None,highlight=None):
+        g.poly(out,p[1]);g.poly(face,p[base]);g.poly(shade,p[lit[0]])
+        if light:g.poly(light,p[lit[1]])
+        if highlight:g.point(highlight,p[10])
+    tear([(9,10),(11,8),(14,8),(16,11),(13,15),(9,14)],[(10,10),(12,9),(14,9),(15,11),(13,14),(10,13)],[(13,11),(15,11),(13,14),(11,14)],(6,9),7,[(10,10),(12,9),(13,10),(11,11)])
+    tear([(13,7),(15,5),(18,6),(20,9),(18,12),(14,12),(12,9)],[(14,7),(15,6),(18,7),(19,9),(17,11),(14,11),(13,9)],[(17,8),(19,9),(17,11),(14,11)],(3,5),4,[(14,7),(15,6),(17,7),(15,9)],(15,7))
+    tear([(18,9),(20,7),(23,8),(25,11),(24,14),(20,15),(17,12)],[(19,9),(21,8),(23,9),(24,11),(23,13),(20,14),(18,12)],[(22,10),(24,11),(23,13),(20,14),(20,12)],(1,4),2,[(19,9),(21,8),(22,9),(20,11)])
+    tear([(5,14),(7,12),(10,12),(12,15),(10,18),(6,19),(3,17)],[(6,14),(8,13),(10,13),(11,15),(9,17),(6,18),(4,17)],[(9,15),(11,15),(9,17),(7,18)],(6,9),8,[(6,14),(8,13),(9,14),(7,16)])
+    tear([(10,13),(13,11),(16,12),(18,15),(16,18),(12,19),(9,16)],[(11,13),(13,12),(16,13),(17,15),(15,17),(12,18),(10,16)],[(14,15),(17,15),(15,17),(12,18),(12,16)],(3,5),4,[(11,13),(13,12),(14,13),(12,15)],(12,13))
+    tear([(17,13),(20,11),(23,13),(24,16),(22,19),(18,19),(15,16)],[(18,13),(20,12),(22,13),(23,16),(21,18),(18,18),(16,16)],[(20,15),(23,16),(21,18),(18,18)],(6,9),7,[(18,13),(20,12),(21,13),(19,15)])
+    tear([(23,13),(25,12),(27,14),(29,17),(27,20),(24,20),(21,17)],[(24,14),(25,13),(27,15),(28,17),(26,19),(24,19),(22,17)],[(26,16),(28,17),(26,19),(24,19)],(1,4),3,[(24,14),(25,14),(26,15),(24,16)])
+    tear([(3,19),(5,17),(9,18),(11,21),(9,24),(5,23),(3,22)],[(4,19),(5,18),(8,19),(10,21),(8,23),(5,22),(4,21)],[(8,20),(10,21),(8,23),(5,22)],(2,4),3,[(5,19),(6,19),(7,20),(5,21)])
+    tear([(9,18),(12,16),(15,17),(16,20),(14,23),(11,24),(8,21)],[(10,18),(12,17),(14,18),(15,20),(13,22),(11,23),(9,21)],[(13,19),(15,20),(13,22),(11,23)],(2,5),4,[(10,18),(12,17),(13,18),(11,20)],(11,18))
+    tear([(16,18),(19,17),(21,19),(20,22),(17,24),(14,23),(13,20)],[(16,19),(19,18),(20,19),(19,21),(17,23),(15,22),(14,20)],[(18,20),(20,19),(19,21),(17,23),(15,22)],(3,5),4,[(16,19),(18,18),(18,19),(16,21)])
+    tear([(22,18),(24,17),(27,18),(28,21),(26,24),(22,24),(20,21)],[(23,18),(24,18),(26,19),(27,21),(25,23),(22,23),(21,21)],[(25,20),(27,21),(25,23),(22,23)],(6,8),7,[(23,18),(24,18),(25,19),(23,20)])
+    tear([(8,22),(11,21),(13,23),(12,26),(9,25),(6,24)],[(8,23),(10,22),(12,23),(11,25),(9,25),(7,24)],[(11,23),(12,24),(11,25),(9,25)],(6,9),8,[(8,23),(10,22),(10,23)])
+    tear([(13,23),(15,21),(18,22),(19,25),(16,27),(13,26),(12,24)],[(14,23),(15,22),(17,23),(18,25),(16,26),(13,25)],[(16,24),(18,25),(16,26),(13,25)],(2,5),3,[(14,23),(15,22),(16,23),(15,24)])
+    tear([(20,22),(22,20),(25,21),(26,24),(23,26),(19,25),(18,24)],[(21,22),(22,21),(24,22),(25,24),(23,25),(20,24)],[(24,23),(25,24),(23,25),(20,24)],(1,4),2,[(21,22),(22,21),(23,22)])
+    # Tiny elongated seed fragments embedded in the pile, without stray
+    # alpha pixels on the transparent perimeter.
+    for a,b in [((8,16),(9,17)),((16,10),(17,11)),((21,16),(22,15)),((18,24),(19,24))]:
+        g.line([a,b],p[1]);g.point(a,p[9])
+    # Only the actual outer silhouette receives the deepest ink; internal
+    # contact crevices stay reddish brown. Lit shoulders retain warm edge
+    # colour where the outline would otherwise swallow the little tear.
+    raw=g.im.copy()
+    for y in range(1,31):
+        for x in range(1,31):
+            c=raw.getpixel((x,y))
+            if c[3]!=255:continue
+            if raw.getpixel((x+1,y))[3]<255 or raw.getpixel((x,y+1))[3]<255:
+                g.point((x,y),p[0])
+            elif (raw.getpixel((x-1,y))[3]<255 or raw.getpixel((x,y-1))[3]<255) and c[0]<160:
+                g.point((x,y),p[0])
 
 def grimoire(g):
     # Closed, tall medieval codex seen obliquely: the overhanging oak
@@ -856,13 +892,16 @@ def build(dest):
             u,v,w,h=base
             g.im=fine_icon(atlas.crop((u,v,u+w,v+h)),id)
         else:
-            paint(g);engrave(g);g.ink_finish();keep_margin(g)
-        alpha=g.im.getchannel('A');alpha_bytes=alpha.tobytes();values=set(alpha_bytes);assert values=={0,255},(id,values)
+            paint(g)
+            if id!='incense':engrave(g);g.ink_finish()
+            keep_margin(g)
+        alpha=g.im.getchannel('A');alpha_bytes=alpha.tobytes();values=set(alpha_bytes);assert values==({0,104,255} if id=='incense' else {0,255}),(id,values)
         bounds=alpha.getbbox();assert bounds and sum(p>0 for p in alpha_bytes)>=100,(id,bounds)
         digest=hashlib.sha256(g.im.tobytes()).hexdigest();assert digest not in used_hash,id;used_hash.add(digest)
-        opaque=[pixel for pixel in (g.im.getpixel((x,y)) for y in range(SIZE) for x in range(SIZE)) if pixel[3]]
+        opaque=[pixel for pixel in (g.im.getpixel((x,y)) for y in range(SIZE) for x in range(SIZE)) if pixel[3]==255]
         luma=[(3*r+6*g+b)//10 for r,g,b,_ in opaque]
         x,y=(i%COLS*SIZE,i//COLS*SIZE);atlas.paste(g.im,(x,y));records.append({'id':id,'rect':[x,y,SIZE,SIZE],'opaque_pixels':len(opaque),'ink_texels':sum(l<48 for l in luma),'highlight_texels':sum(l>=140 for l in luma),'sha256_rgba':digest})
+        if id=='incense':records[-1]['shadow_texels']=alpha_bytes.count(104)
     atlas.save(dest/'items.png',optimize=True)
     (dest/'manifest.json').write_text(json.dumps({'native_size':SIZE,'columns':COLS,'palette':'engraved chiaroscuro: deep material ink, crisp lit planes, hard-alpha native raster','aliases':ALIASES,'items':records},indent=2)+'\n')
     return atlas,records
@@ -886,4 +925,4 @@ if __name__=='__main__':
     dest=ROOT/'abbey4'/'art'/'item_icons'
     atlas,records=build(dest)
     if len(sys.argv)>1:preview(atlas,records,Path(sys.argv[1]))
-    print(f'{len(records)} individually painted icons; {atlas.size}; binary alpha and distinct hashes OK')
+    print(f'{len(records)} individually painted icons; {atlas.size}; native alpha and distinct hashes OK')

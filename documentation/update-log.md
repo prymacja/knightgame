@@ -2,6 +2,14 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T18:55:39+01:00 — Raw resin Incense inventory illustration
+
+Replaced the old brass dish/sticks icon with an original 32×32 native-pixel heap of raw resin granules: irregular amber, ochre, mustard and reddish-brown faces, warmed outline and internal contacts, upper-left lighting, three gloss pinpricks, small seeds and a compact low-alpha drop shadow. Twelve nontransparent palette entries, 423 four-connected fully opaque texels, 42 separately counted shadow texels; all other 67 atlas cells and manifest entries are byte-identical.
+
+Verified the regenerated/imported complete atlas, all inventory icon registrations and actual Equipment cells, headless and Compatibility: native inventory art 1,776/1,776; focused real Item Spawner click and Equipment icon 3/3 headless, 5/5 Compatibility including both saved actual captures. Inspected in-game screenshots at normal native pitch and the enlarged pixel grid.
+
+Affected: asset_sources/item_icons/bake.py, abbey4/art/item_icons/{items.png,manifest.json}, abbey4/tools/{item_icons_test.gd,incense_icon_test.gd,test_inventory.json}, documentation/{item-icons.md,item-icons-contact.png,update-log.md}.
+
 ## 2026-12-25T18:52:00+01:00 — Remove dark exterior shield side strips
 
 Reproduced the exact user-marked southwest Angel pose (left sword, right shield, wings open) in the actual detached Test renderer. The dark blue-grey strip outside the visible metal rim was not escaping heraldry: the heater painter explicitly added a second external dark bevel scanline and a second lip shadow at each side. The round shield used an analogous external strip. Removed those extra columns entirely while retaining the original stepped shield body, internal steel rim highlights, field pigment and gameplay/arm transforms. The metal rim now forms the silhouette itself. Native before/after and actual game screenshot at the specified facing show the strip gone; reviewed the reflected counterparts and profiles as well.
