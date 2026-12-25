@@ -1476,7 +1476,9 @@ func head() -> void:
 	else:paint_head()
 
 func paint_head() -> void:
-	paint_head_base()
+	# The raised cloak and wicker screen are one native head layer.
+	# Suppress its full cylinder before painting the closed wool shell.
+	if not (CloakArt.raised(look) and top_head()=="beekeeper_hat"):paint_head_base()
 	if CloakArt.raised(look):
 		part("hood opening cloak "+str(top_head())+str(has_coif()),func():CloakArt.hood(sheet,surface,origin,j.neck,j.fore,look,false,mirror))
 

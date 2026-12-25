@@ -2,6 +2,14 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T16:45:03+01:00 — Fit the cloak hood to the wicker screen and enclose shoulder seams
+
+Raised cloaks now paint the actual fitted Beekeeper’s Hat frontal screen over a closed wool shell, rather than painting the full wicker cylinder under a generic face aperture. The round frontal screen, compressed diagonal, edge-on rim and entirely hidden rear views match the established raised cowl; no wicker flecks protrude from the rear hood. The mantle’s upper rows cover the actual projected shoulders and the underlying garment collar envelope, removing the disconnected red, alb and padding texels at the shoulder corners while preserving arm emergence, clasp, open triangle, full back and wind-blown hem. Male/female Studio, Test, Equipment and lit game use the same material-registered art.
+
+Verification: expanded cloak art 438/438 headless and 448/448 actual Compatibility, including exact independent fitted screen pigment/coverage on all directions, varied garments, walking, underlying collar envelope, male/female Studio/Test and equipped paper doll. Existing cape 202/202, cloak inventory 31/31, beekeeper 205/205, female beekeeper 10/10 and combined horse/cloak 18/18 headless. Native before/after contact sheets and actual captures inspected.
+
+Affected paths: abbey4/{cloak_art,wardrobe,female_studio_rig}.gd, abbey4/tools/cloak_art_test.gd, documentation/{clothing,update-log}.md.
+
 ## 2026-12-25T16:45:00+01:00 — Walk into the new mount formation
 
 Reproduced synchronous follower repositioning via the settlement mount-contact reset. A live mount toggle now rebuilds only the trail targets, preserves all actors' feet, facing/animation/cache and uses bounded terrain-checked walking until the new spacing is reached. The dismounted path detours around the exact projected parked horse capsule with a tiny visibility graph; no direct path crosses it. Scene arrival or genuine teleport still initializes positions.

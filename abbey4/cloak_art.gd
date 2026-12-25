@@ -3,6 +3,7 @@ extends RefCounted
 ## surface while two enclosing front panels share the same native dye.
 const Cape=preload("res://cape_art.gd")
 const Cloth=preload("res://natural_cloth.gd")
+const Beekeeper=preload("res://beekeeper_art.gd")
 const ITEMS:=["cloak_down","cloak_up"]
 const DEFAULT_DYE:=Color("625040")
 const FABRIC:=Color(.019,.28,.009,1.)
@@ -22,6 +23,30 @@ static func back(image:Image,mat:Image,o:Vector2i,j:Dictionary,look:Dictionary,f
 	proxy.cape="cape";proxy.cape_color=dye(look);proxy.cloak_drape=true
 	Cape.drape(image,mat,o,j,proxy,female,mounted,mirror,plane)
 
+# Wrap the upper cloth around the actual projected shoulders, not a
+# generic symmetric waist plane. Far/near shoulders may be a row apart
+# on diagonals, and the neckline's previous taper could expose a bright
+# seam of the underlying alb, tunic or padded sleeve.
+static func shoulders(j:Dictionary,female:bool)->Array:
+	var torso:Vector2=j.torso
+	var result:Array=[]
+	if j.has("cloak_shoulders"):return j.cloak_shoulders
+	if j.has("rest_arms"):
+		for side in [-1,1]:result.append(Vector2(j.rest_arms[side].shoulder))
+	elif j.has("hand") and j.has("off"):
+		result=[Vector2(j.hand),Vector2(j.off)]
+	else:
+		var right:=Vector2(j.get("right",Vector2.RIGHT))
+		for side in [-1,1]:result.append(torso+Vector2(right.x*4.,right.y*1.25)*side)
+	var radius_limit:=6. if female else 8.
+	for n in result.size():
+		var p:Vector2=result[n]
+		# A raised weapon moves its grip, not the physical clavicle.
+		p.x=clampf(p.x,torso.x-radius_limit,torso.x+radius_limit)
+		p.y=clampf(p.y,torso.y-2.5,torso.y+2.5)
+		result[n]=p
+	return result
+
 static func front(image:Image,mat:Image,o:Vector2i,j:Dictionary,look:Dictionary,female:=false,mounted:=false,mirror:=false)->void:
 	if not active(look):return
 	var fore:Vector2=j.fore
@@ -33,8 +58,8 @@ static func front(image:Image,mat:Image,o:Vector2i,j:Dictionary,look:Dictionary,
 	var shoulder:=8. if plate else 5.7 if female else 6.9
 	var rest:float=float(j.get("rest_t",1. if j.get("rest",false) else 0.))
 	var wind:=Cape.wind_level(j,mounted)
-	var start:=roundi(neck.y+3.)
 	var shoulder_y:=roundi(torso.y)
+	var start:=mini(roundi(neck.y+3.),shoulder_y-(3 if female else 4))
 	var pin_y:=shoulder_y+1
 	var finish:=roundi(maxf(shoulder_y+5.,lerpf(-3.5,-1.5,rest)-wind*.6))
 	if rear:finish=shoulder_y+4
@@ -42,6 +67,7 @@ static func front(image:Image,mat:Image,o:Vector2i,j:Dictionary,look:Dictionary,
 	if j.has("bow") and float(j.bow.bend)>.001:finish=mini(finish,shoulder_y+3)
 	if float(j.get("fallen",0.))>.4:finish=mini(finish,shoulder_y+13)
 	var cloth:=dye(look)
+	var shoulder_points:=shoulders(j,female)
 	for y in range(start,finish+1):
 		var shoulder_t:=smoothstep(float(start),float(shoulder_y),float(y))
 		var low_t:=clampf(float(y-pin_y)/maxf(1.,finish-pin_y),0.,1.)
@@ -54,15 +80,38 @@ static func front(image:Image,mat:Image,o:Vector2i,j:Dictionary,look:Dictionary,
 		var opening_center:=torso.x+fore.x*(2.0+low_t*.8)
 		var opening:=low_t*(4.7 if female else 5.0)*(1.-profile*.42)
 		var width:=maxi(1,roundi(half))
-		for x in range(-width,width+1):
-			var px:=roundi(cx)+x
-			var u:=float(x)/float(width)
+		var left:=roundi(cx)-width
+		var right:=roundi(cx)+width
+		# The body collar itself starts above the projected shoulders.
+		# Enclose its known authored upper-row envelope too, including
+		# the extra padding/mail/surcoat column and the fitted dress.
+		var collar_row:=y-shoulder_y+(3 if female else 4)
+		if collar_row>=0 and y<=shoulder_y:
+			var collar_width:=mini(4,2+collar_row)
+			if not female and (plate or look.get("padding_layer","")!="" or look.get("mail_layer","")!="" or look.get("surcoat",false) or look.get("chest","") in ["gambeson","mail"]):collar_width+=1
+			if profile>.95 and collar_width>2:collar_width-=1
+			left=mini(left,roundi(torso.x)-collar_width)
+			right=maxi(right,roundi(torso.x)+collar_width)
+		# A tailored shoulder cap extends only the rows physically
+		# intersecting the arm seam. Lower forearms emerge unchanged;
+		# the pin, opening and wind-blown hem retain their design.
+		for point:Vector2 in shoulder_points:
+			var vertical:=absf(float(y)-point.y)
+			var radius:=2.7 if plate else 2.45
+			if vertical>radius:continue
+			var span:=sqrt(maxf(0.,radius*radius-vertical*vertical))
+			left=mini(left,roundi(point.x-span))
+			right=maxi(right,roundi(point.x+span))
+		for px in range(left,right+1):
+			var x:=px-roundi(cx)
+			var side_width:=maxi(1,roundi(cx)-left if x<0 else right-roundi(cx))
+			var u:=float(x)/float(side_width)
 			if not rear and y>pin_y and absf(float(px)-opening_center)<opening:continue
 			if y==finish and absf(u)>.82:continue
 			var v:float=-u if mirror else u
 			var ridge:=sin((u*2.7+low_t*.5)*PI)
 			var tone:=2+int(v<-.28)-int(v>.6)+int(ridge>.45)-int(ridge<-.55)
-			if abs(x)==width or y==finish:tone-=1
+			if px==left or px==right or y==finish:tone-=1
 			if not rear and y>pin_y and absf(absf(float(px)-opening_center)-opening)<1.1:tone+=1 if v<0. else 0
 			_put(image,mat,o+Vector2i(px,y),Cloth.shade(cloth,tone))
 	# Folded hood is a softly pointed fabric bundle laid on the nape.
@@ -94,10 +143,10 @@ static func hood(image:Image,mat:Image,o:Vector2i,neck:Vector2,fore:Vector2,look
 	# The hood's surface covers the complete head/closed helmet with
 	# a face-directed aperture. The nape and helmet rim are never
 	# visible through the hood on a rear view.
-	var start:=-8 if large else -6
+	var start:=-7 if wicker and not female else -6 if wicker else -8 if large else -6
 	for y in range(start,7):
 		var row:=float(y-start)/float(6-start)
-		var w:=roundi(lerpf(2.,5. if large else 4.,smoothstep(0.,.32,row)))
+		var w:=roundi(lerpf(2.,4. if wicker and female else 5. if large else 4.,smoothstep(0.,.32,row)))
 		if y>=4:w=maxi(2,w-int(y-3))
 		var point:=maxi(0,2-abs(y)) if profile>.2 and y in [-2,-1,0,1,2] else 0
 		var left:=point if fore.x>0. else 0
@@ -106,12 +155,17 @@ static func hood(image:Image,mat:Image,o:Vector2i,neck:Vector2,fore:Vector2,look
 		if large and y in [-3,-2,-1,0,1,2,3]:aperture=2 if profile>.8 else 3
 		var low:=-4 if large else -3
 		for x in range(-w-left,w+right+1):
-			if not rear and y>=low and y<=3 and abs(x-opening_x)<=aperture:continue
+			if not wicker and not rear and y>=low and y<=3 and abs(x-opening_x)<=aperture:continue
 			var world_x:=-x if mirror else x
 			var tone:=2+int(world_x<0)-int(abs(x)>w-1)
-			if not rear and y>=low and y<=3 and abs(x-opening_x)==aperture+1:tone=1+int(world_x<0)
+			if not wicker and not rear and y>=low and y<=3 and abs(x-opening_x)==aperture+1:tone=1+int(world_x<0)
 			if rear and y in [-2,-1,0,1,2] and x==0:tone=1
 			_put(image,mat,o+Vector2i(neck.round())+Vector2i(x,y),Cloth.shade(cloth,tone))
+
+	# Exactly the same wicker face used by a raised cowl, fitted to the
+	# outside of the cloak shell. Never draw the whole cylinder under
+	# the cloth: only the round frontal screen or profile rim is exposed.
+	if wicker:Beekeeper.paint(image,mat,o,neck,fore,true,female)
 
 static func icon_image(color:Color,up:bool)->Image:
 	var image:=Image.create_empty(32,32,false,Image.FORMAT_RGBA8)

@@ -534,6 +534,7 @@ func paint_medieval_dress(torso:Vector2,neck:Vector2,fore:Vector2,right:Vector2,
 	var cape_j:=j.duplicate()
 	cape_j.torso=torso
 	cape_j.neck=neck
+	if cloak:cape_j.cloak_shoulders=female_shoulders(torso,fore,right,resting)
 	var gesture:=j.has("gesture")
 	var bow:=j.has("bow")
 	var head_fore:=Vector2.UP if bow and j.bow.bend>.65 and fore.y>.3 else fore
@@ -604,7 +605,7 @@ func paint_medieval_dress(torso:Vector2,neck:Vector2,fore:Vector2,right:Vector2,
 	elif not beekeeper:face_plate(neck,head_fore,raised or cloak_raised or veiled or crowned)
 	if crowned: HeadwearArt.paint(self,headwear,neck,torso,head_fore,look.get("headwear_color",Color("793b46")))
 	if raised: paint_cowl_head(neck,head_fore,look.hood_color,beekeeper)
-	if beekeeper:BeekeeperArt.paint(pixels,relief,ANCHOR,neck,head_fore,raised,true)
+	if beekeeper and not cloak_raised:BeekeeperArt.paint(pixels,relief,ANCHOR,neck,head_fore,raised,true)
 	# Rear views see the drape on the back of the dress. Front/side
 	# drapes were painted behind the body, never as two chest strands.
 	if free_hair:
