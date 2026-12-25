@@ -156,11 +156,11 @@ func _show_slots() -> void:
 	for slot in range(1, Store.SLOTS + 1):
 		var saved := summaries[slot-1]
 		if saved.is_empty():
-			_button("Slot %d   |   New expedition" % slot, _choose_knight.bind(slot))
+			_button("New expedition", _choose_knight.bind(slot))
 		elif store.supported(saved):
-			_button("Slot %d   |   Resume %s   |   Seed %s" % [slot, _identity(saved.profile), saved.seed], _resume_slot.bind(slot,true))
+			_button("Resume %s   |   Seed %s" % [_identity(saved.profile), saved.seed], _resume_slot.bind(slot,true))
 		else:
-			_label("Slot %d   |   Requires its original generation version" % slot)
+			_label("Requires its original generation version")
 	_button("Main Menu", func(): exit_requested.emit())
 
 func _choose_knight(slot: int) -> void:

@@ -6,6 +6,11 @@
       "args": [], "expected": ["Studio accessory audit:", "0 failures"], "timeout_seconds": 180
     },
     {
+      "script": "slot_navigation_labels_test.gd", "gpu_only": false,
+      "reason": "Actual Play slot captions and preserved callbacks, generic Navigation destinations and omission of service buttons.",
+      "args": [], "expected": ["Slot and Navigation labels audit: 7 checks, failures 0"], "timeout_seconds": 300
+    },
+    {
       "script": "killer_hare_art_test.gd", "gpu_only": false,
       "reason": "All 368 native white-hare pigment/material/palette/hit-mask cells, physical voxel/attack frames, actual Studio and Test, live contact rendering.",
       "args": [], "expected": ["Killer hare art audit:", "0 failures"], "timeout_seconds": 180

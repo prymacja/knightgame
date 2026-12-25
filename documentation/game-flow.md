@@ -6,7 +6,7 @@ On Windows, double-click [Play.cmd](../Play.cmd). The launcher finds Godot 4.8 o
 
 Run `powershell -NoProfile -ExecutionPolicy Bypass -File abbey4/Play.ps1 -Verify` from the repository root to run the full game-flow checks without opening a window. The Windows GitHub Actions workflow runs the same checks from a fresh checkout with Godot 4.8.
 
-- **Play** opens the [expedition run slots](playable-demo.md). The retired standalone arena remains accessible only as an internal developer/test fixture and is no longer offered as a separate launcher mode. It connects the character creator, world map, town and five village services, a field-camp scene, nine procedural floors across three depth tiers, and the bespoke tenth floor Boss-1.
+- **Play** opens the [expedition run choices](playable-demo.md). Empty choices display New expedition; occupied choices show Resume, character identity and seed, without slot-number captions. The underlying save slot and its order remain unchanged. The retired standalone arena remains accessible only as an internal developer/test fixture and is no longer offered as a separate launcher mode. It connects the character creator, world map, town and five village services, a field-camp scene, nine procedural floors across three depth tiers, and the bespoke tenth floor Boss-1.
 - **Codex** opens the existing chronicle of expedition outcomes directly from the Main Menu, without starting an expedition or writing to a save. Back and Escape return to the launcher.
 - **Settings** opens the visual and combat tuning tabs without loading either demo. Studio trail tattering previews the condition-driven trail art; live attacks use equipped condition instead. **Save** writes tuning values to the root `combat-tuning.json`.
 
@@ -40,7 +40,7 @@ Press Escape and choose **Navigation**, or open the Navigation tab under in-run 
 | Item Spawner | Click native item sprites to grant unique items or stacks to the current saved run. |
 | Enemy Spawner | Click rotating enemy thumbnails to spawn near the knight on a dungeon floor. |
 | Town | Just inside the town gate. |
-| Town merchants, Tavern, Cathedral, Hospital | Inside the chosen in-town modal (Cathedral and Hospital are Back-only stubs). |
+| Village D | Arrival at the village test location. |
 | Floors 1–9 (Upper 1–3, Middle 4–6, Deep 7–9) | At the last saved position on a visited floor or the arrival gate on a new floor. |
 | Boss-1 (Floor 10) | Authored former arena including the Regent's ossuary; resumes the saved location or uses its entrance gate. |
 
@@ -133,7 +133,7 @@ A nearby enterable landmark immediately navigates on Space, Enter or its pointer
 
 Admin Navigation can also leave an uncleared wilderness encounter. Checkpoint the encounter and live inventory first; floor/town/shop transitions remove the old active encounter record, and World Map returns to the encounter's actual position, zoom and facing. Creator and map editor remain temporary overlays/editors rather than abandoning that encounter. Ordinary combat exit still requires a calm encounter.
 
-All nine town merchants use the same pointed modal over the existing Town stage, preserving the player's approach position, residents and mount state. Price buttons show plain gold amounts, and repair remains available with the corresponding trade. Stock labels omit descriptions and purchase-status flourishes; longer lists scroll. Purchases update existing rows, checkpoint the shared physical inventory and run-owned provision counters, and roll back both on save failure. Equipment opens over any merchant and closes back to its stock, with fresh affordability/ownership/counts. An old standalone Armorer save is migrated to the in-town modal. Navigation includes each real shop and institution marker; direct Space, Enter or pointer entry has no extra confirmation. The Cathedral and Hospital are only titled Back-button stubs, with no services yet. Tavern is unchanged; villages retain their original Provisioner (rations, torches and oil) and Tavern. Town Potion stock belongs only to Apothecary; there is still no direct lantern-refill service.
+All nine town merchants use the same pointed modal over the existing Town stage, preserving the player's approach position, residents and mount state. Price buttons show plain gold amounts, and repair remains available with the corresponding trade. Stock labels omit descriptions and purchase-status flourishes; longer lists scroll. Purchases update existing rows, checkpoint the shared physical inventory and run-owned provision counters, and roll back both on save failure. Equipment opens over any merchant and closes back to its stock, with fresh affordability/ownership/counts. An old standalone Armorer save is migrated to the in-town modal. Navigation includes Town and the generic travel destinations; individual shops and institutions are entered from their actual settlement markers. Direct Space, Enter or pointer entry has no extra confirmation. The Cathedral and Hospital are only titled Back-button stubs, with no services yet. Tavern is unchanged; villages retain their original Provisioner (rations, torches and oil) and Tavern. Town Potion stock belongs only to Apothecary; there is still no direct lantern-refill service.
 
 | Town shop | Stock |
 | --- | --- |
