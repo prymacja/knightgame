@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T03:46:09+01:00 — Group enemy colour variants in Sprite Studio
+
+Wolf, Dog and Giant Rat have one Entity row each and a separate Variant picker for exact baked coat variants. Preserve existing independent per-ID palette files, native art, heading/motion on variant change, remembered edits and selected variants when browsing, and detached Test copying. Gameplay spawn cards and actor IDs remain unchanged. Actual Studio audit 184/184 headless, 194/194 Compatibility; complete 15,648-pose native registration 135/135 and gameplay enemy-spawner audit 87/87 pass. Rendered Wolf, Dog, Rat and Test area inspected.
+
+Affected paths: abbey4/enemy_studio_rig.gd, abbey4/sprite_studio.gd, abbey4/tools/entity_studio_test.gd, documentation/entity-studio.md, documentation/enemies.md, documentation/update-log.md.
+
 ## 2026-12-25T03:38:50+01:00
 
 Per review, the burning icon becomes a kneeling figure with raised arms in a full-bleed yellow-orange flame field, with near-black limited to the silhouette. No blank interior pixels or change to the native frame, scale and other conditions. Actual revised HUD comparison: 29/29 checks; all exact native pixel copies matched.

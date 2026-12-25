@@ -28,10 +28,14 @@ func audit()->void:
 	studio._set_body_type("cantor")
 	await capture("entity-studio-sorcerer-demon.png")
 	for id in ["male","female","elderly","horse","cynocephalus","bandit"]+Rig.ids():
-		var idx:int=studio.entity_values.find(id)
+		var idx:int=studio.entity_values.find(Rig.species(id))
 		check(idx>=0,"Entity available "+id)
 		studio.body_picker.select(idx)
 		studio.body_picker.item_selected.emit(idx)
+		if studio.variant_row.visible:
+			var variant_idx:int=studio.variant_values.find(id)
+			studio.variant_picker.select(variant_idx)
+			studio.variant_picker.item_selected.emit(variant_idx)
 		check(studio.body_type==id and not studio.motion_values.is_empty(),"Entity and real motions "+id)
 		if not studio.is_enemy_sheet():
 			var area:=Area.new()
@@ -155,7 +159,79 @@ func audit()->void:
 	studio.motion_picker.select(studio.motion_values.find("Idle"));studio.motion_picker.item_selected.emit(studio.motion_values.find("Idle"))
 	studio.direction.select(1);studio.direction.item_selected.emit(1);studio.clock=0.;studio.playing=false;studio._process(0.)
 	await capture("entity-studio-cynocephalus.png")
+	# The real Entity picker has one row per species; exact authored coats
+	# are still selected inside the species, and each variant retains edits.
+	var grouped:=true
+	for family in Rig.COLOR_VARIANTS:
+		var variants:Dictionary=Rig.COLOR_VARIANTS[family]
+		var family_index:int=studio.entity_values.find(family)
+		grouped=grouped and family_index>=0 and studio.entity_values.count(family)==1
+		for id in variants:
+			if id!=family:grouped=grouped and not studio.entity_values.has(id)
+		studio.body_picker.select(family_index)
+		studio.body_picker.item_selected.emit(family_index)
+		grouped=grouped and studio.variant_row.visible and studio.variant_values==variants.keys()
+		for id in variants:
+			var variant_index:int=studio.variant_values.find(id)
+			studio.variant_picker.select(variant_index);studio.variant_picker.item_selected.emit(variant_index)
+			grouped=grouped and studio.enemy_model.look.entity==id and studio.body_picker.selected==family_index and studio.variant_picker.get_item_text(variant_index)==variants[id]
+			studio.enemy_model.render("Idle",0,2)
+			grouped=grouped and studio.enemy_model.native_pixels.get_data()==studio.enemy_model.sheet.get_region(studio.enemy_model.region).get_data()
+		studio.motion_picker.select(studio.motion_values.find("Idle"));studio.motion_picker.item_selected.emit(studio.motion_values.find("Idle"))
+		studio.direction.select(1);studio.direction.item_selected.emit(1);studio.clock=0.;studio._process(0.)
+		await capture("entity-studio-group-"+family+".png")
+	check(grouped,"Single Entity entry per colour family, exact built-in variant selector and production art")
+	studio._set_body_type("wolf_black")
+	var black_key:String=Rig.default_palette("wolf_black").keys()[0]
+	studio.palette_pickers[black_key].color_changed.emit(Color("6e352f"))
+	studio.palette_name.text="Regression wolf coat"
+	for button in studio.enemy_palette.find_children("*","Button",true,false):
+		if button.text=="Save palette":button.pressed.emit();break
+	check(Rig.presets("wolf_black").has("Regression wolf coat"),"Custom palette still saves against exact authored coat")
+	studio.variant_picker.item_selected.emit(studio.variant_values.find("wolf_white"))
+	check(studio.enemy_model.look.palette==Rig.default_palette("wolf_white"),"Switching coat restores matching original colors without cross-contamination")
+	studio.variant_picker.item_selected.emit(studio.variant_values.find("wolf_black"))
+	check(studio.enemy_model.look.palette[black_key]=="6e352f","Switching back restores custom edits")
+	studio._load_palette(0)
+	studio._load_palette(studio.palette_names.find("Regression wolf coat")+1)
+	check(studio.enemy_model.look.palette[black_key]=="6e352f","Existing per-variant saved palette remains independently reloadable")
+	studio._set_body_type("drake")
+	check(not studio.variant_row.visible,"Single-appearance species has no redundant selector")
+	studio.body_picker.item_selected.emit(studio.entity_values.find("wolf"))
+	check(studio.body_type=="wolf_black" and studio.enemy_model.look.palette[black_key]=="6e352f","Entity navigation retains exact selected coat and palette")
 	studio.queue_free()
 	await process_frame
+	# Verify the real Flow -> Studio -> Test signal bridge, not just a
+	# standalone Sandbox instance.
+	change_scene_to_file("res://game_flow.tscn")
+	await process_frame
+	await process_frame
+	var flow=current_scene
+	flow.tuning.open_studio()
+	await process_frame
+	var editor=flow.tuning.studio
+	editor.body_picker.item_selected.emit(editor.entity_values.find("wolf"))
+	editor.variant_picker.item_selected.emit(editor.variant_values.find("wolf_brown"))
+	editor.playing=false
+	editor.motion_picker.select(editor.motion_values.find("Idle"));editor.motion_picker.item_selected.emit(editor.motion_values.find("Idle"))
+	editor.direction.select(1);editor.direction.item_selected.emit(1);editor.clock=0.;editor._process(0.)
+	var appearance:Dictionary=editor.enemy_model.look.duplicate(true)
+	await capture("entity-studio-wolf-brown.png")
+	editor.test_requested.emit()
+	await process_frame
+	var detached=flow.tuning.studio_test
+	detached.set_physics_process(false)
+	check(detached.preview_model.look==appearance and detached.preview_model!=editor.enemy_model,"Actual Test copies exact selected variant and independent look")
+	var start:Vector2=detached.player
+	detached.advance_preview(.2,Vector2.RIGHT,false,false)
+	check(detached.player.x>start.x and detached.pose_clip=="Walk","Actual selected coat walks in detached Test")
+	detached.request_enemy_action(detached.preview_model.action())
+	detached.advance_preview(.2,Vector2.ZERO,false,false)
+	check(detached.pose_clip==detached.preview_model.action() and detached.preview_model.look.entity=="wolf_brown","Actual selected coat attacks correctly")
+	detached.queue_redraw()
+	await capture("entity-studio-wolf-brown-test.png")
+	flow.tuning.close_studio_test()
+	await process_frame
+	check(editor.enemy_model.look==appearance and editor.variant_picker.selected==editor.variant_values.find("wolf_brown"),"Returning from Test retains selected variant and palette")
 	print("Entity Studio audit ",checks," checks, ",failures," failures")
 	quit(failures)

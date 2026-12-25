@@ -24,6 +24,11 @@ var horse_model:=HorseRig.new()
 var enemy_model:=EnemyRig.new()
 var enemy_looks:Dictionary={}
 var entity_values:Array=[]
+var variant_row:HBoxContainer
+var variant_picker:OptionButton
+var variant_values:Array=[]
+var selected_variants:Dictionary={}
+
 var wardrobe_looks:Dictionary={}
 var wardrobe_entity:="male"
 var male_dye_pickers:Dictionary={}
@@ -328,8 +333,20 @@ func _build_enemy_palette()->void:
 	)
 	_palette_refresh_list()
 
+func _select_species(index:int)->void:
+	var family:String=entity_values[index]
+	_set_body_type(str(selected_variants.get(family,family)))
+
+func _refresh_variants()->void:
+	var choices:=EnemyRig.variants(body_type)
+	variant_values=choices.keys()
+	variant_picker.clear()
+	for id in variant_values:variant_picker.add_item(choices[id])
+	variant_row.visible=variant_values.size()>1
+	if variant_row.visible:variant_picker.select(variant_values.find(body_type))
+
 func _set_body_type(value:String)->void:
-	if not value in entity_values:value="male"
+	if not EnemyRig.species(value) in entity_values:value="male"
 	if _wardrobe_type(body_type):wardrobe_looks[body_type]=model.look.duplicate(true)
 	elif is_enemy_sheet():enemy_looks[body_type]=enemy_model.look.duplicate(true)
 	body_type=value
@@ -351,7 +368,10 @@ func _set_body_type(value:String)->void:
 		model.look.cynocephalus=body_type=="cynocephalus"
 		model.look.skeleton=body_type=="skeleton"
 		_refresh_wardrobe_controls()
-	body_picker.select(entity_values.find(body_type))
+	var species:=EnemyRig.species(body_type)
+	body_picker.select(entity_values.find(species))
+	if is_enemy_sheet():selected_variants[species]=body_type
+	_refresh_variants()
 	horse_figure.visible=body_type=="horse"
 	male_figure.visible=male and body_type not in ["cynocephalus","skeleton"]
 	female_figure.visible=female
@@ -414,10 +434,10 @@ func _ready() -> void:
 	var body_row:=row(left,"Entity")
 	body_picker=OptionButton.new()
 	body_picker.custom_minimum_size.x=170
-	entity_values=["male","female","elderly","horse","cynocephalus","bandit","skeleton"]+EnemyRig.ids().filter(func(id):return id!="skeleton")
+	entity_values=["male","female","elderly","horse","cynocephalus","bandit","skeleton"]+EnemyRig.species_ids().filter(func(id):return id!="skeleton")
 	for name in ["Male","Female","Elderly","Horse","Cynocephalus","Bandit","Skeleton"]:body_picker.add_item(name)
-	for id in EnemyRig.ids():
-		if id!="skeleton":body_picker.add_item(EnemyRig.ENEMIES[id].label)
+	for id in EnemyRig.species_ids():
+		if id!="skeleton":body_picker.add_item(EnemyRig.species_label(id))
 	# Long roster labels belong to the popup, not the fixed-width Studio.
 	# Otherwise adding a single species forces the whole panel off-screen.
 	body_picker.fit_to_longest_item=false
@@ -425,7 +445,23 @@ func _ready() -> void:
 	body_picker.custom_minimum_size.x=206
 	body_picker.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	body_row.add_child(body_picker)
-	body_picker.item_selected.connect(func(i:int):_set_body_type(entity_values[i]))
+	body_picker.item_selected.connect(_select_species)
+	variant_row=row(left,"Variant")
+	variant_picker=OptionButton.new()
+	variant_picker.fit_to_longest_item=false
+	variant_picker.custom_minimum_size.x=206
+	variant_picker.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	variant_row.add_child(variant_picker)
+	variant_picker.item_selected.connect(func(i:int):
+		var previous_clip:=clip
+		var previous_clock:=clock
+		_set_body_type(variant_values[i])
+		if previous_clip in motion_values:
+			clip=previous_clip
+			motion_picker.select(motion_values.find(clip))
+			clock=previous_clock
+	)
+
 	male_figure=VBoxContainer.new()
 	male_figure.add_theme_constant_override("separation",9)
 	left.add_child(male_figure)

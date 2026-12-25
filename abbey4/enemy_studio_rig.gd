@@ -33,6 +33,32 @@ const ENEMIES:={
 	"bat_swarm":{"label":"Swarm of Bats","sheet":"bat_swarm_turn","speed":94.0,"attack":"Strike","attack_time":0.84,"palette":{}},
 	"giant_toad":{"label":"Giant Toad","sheet":"giant_toad_turn","speed":65.0,"attack":"Strike","attack_time":1.18,"palette":{"Body":"616e43","Eyes":"ae893d","Underside":"988756","Teeth and claws":"b5a477"}},
 }
+# Studio-only grouping. The production IDs remain exact atlas/spawn IDs.
+const COLOR_VARIANTS:={
+	"wolf":{"wolf":"Grey","wolf_brown":"Brown","wolf_black":"Black","wolf_white":"White"},
+	"dog":{"dog":"Grey","dog_brown":"Brown","dog_black":"Black","dog_white":"White","dog_blond":"Blond"},
+	"giant_rat":{"giant_rat":"Brown","giant_rat_grey":"Dark Grey","giant_rat_black":"Black","giant_rat_white":"White"},
+}
+const SPECIES_LABELS:={"wolf":"Wolf","dog":"Dog","giant_rat":"Giant Rat"}
+
+static func species(id:String)->String:
+	for family in COLOR_VARIANTS:
+		if COLOR_VARIANTS[family].has(id):return family
+	return id
+
+static func species_ids()->Array:
+	return ids().filter(func(id):return species(id)==id)
+
+static func species_label(id:String)->String:
+	return str(SPECIES_LABELS.get(id,ENEMIES[id].label))
+
+static func variants(id:String)->Dictionary:
+	var available:=ids()
+	var result:Dictionary={}
+	for variant in COLOR_VARIANTS.get(species(id),{}):
+		if variant in available:result[variant]=COLOR_VARIANTS[species(id)][variant]
+	return result
+
 const PALETTE_FILE:="user://studio-enemy-palettes.cfg"
 const ORDER:=["Idle","Walk","Run","Strike","Bite","Chant","Cut","Return","Guard","Step","Bow","Play","StalkLeft","StalkRight","Leap","Recoil","Fall","Reanimate"]
 var look:Dictionary={"entity":"penitent","palette":{}}

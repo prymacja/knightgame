@@ -77,7 +77,7 @@ Wild beehive destruction releases an aggressive hive-specific cloud (`bee_swarm`
 
 ## Native bestiary and wildlife
 
-The visual Enemy Spawner and detached Sprite Studio now include twelve new species and ten additional fixed fur-color variants (29 enemy-spawning cards including the seven existing types). Dungeon depth tiers and authored arena waves remain unchanged. The later wilderness pool uses wildlife and bandits only for new encounters; the old seeded encounter version is preserved while an existing fight is active. Debug-created expedition actors preserve their exact creature/color ID, position, health and kill/loot state when saved and revisited.
+The visual Enemy Spawner includes twelve new species and ten additional fixed fur-color variants (29 enemy-spawning cards including the seven existing types). Sprite Studio groups the fixed wolf, dog and giant rat coats into a single Entity row per species with a native Variant selector; exact authored art and distinct gameplay spawn IDs are retained. Dungeon depth tiers and authored arena waves remain unchanged. The later wilderness pool uses wildlife and bandits only for new encounters; the old seeded encounter version is preserved while an existing fight is active. Debug-created expedition actors preserve their exact creature/color ID, position, health and kill/loot state when saved and revisited.
 
 | Species | Native appearance and attack |
 | --- | --- |
