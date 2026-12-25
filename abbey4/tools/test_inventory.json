@@ -581,6 +581,11 @@
       "timeout_seconds": 180
     },
     {
+      "script": "leaper_balance_test.gd", "gpu_only": false,
+      "reason": "Long-range pounce/body and shield contacts at eight headings and three speeds, swift genuine shelter, open-room pursuit, wall-grazing clearance and actual generated dungeon entry.",
+      "args": [], "expected": ["Leaper balance:", "0 failures"], "timeout_seconds": 180
+    },
+    {
       "script": "burn_enemy_tactics_test.gd",
       "gpu_only": false,
       "reason": "Actual dynamic light compared with stationary brazier, native fire and sparks, plus combat status and enemy navigation.",

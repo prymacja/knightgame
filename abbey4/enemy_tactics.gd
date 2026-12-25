@@ -6,6 +6,9 @@ const Kind=preload("res://enemy_kind.gd")
 const Canid=preload("res://canid_tactics.gd")
 const SHADOW_THRESHOLD:=.075
 const SHADOW_SETTLED:=.035
+const LEAPER_REACH:=148.
+const LEAPER_FLIGHT_SCALE:=1.35
+const LEAPER_SHELTER_SPEED:=96.
 const DRAGON_FLEE_FRACTION:=.28
 const ENRAGE_CHANCE_DENOMINATOR:=10
 const CANTOR_SAFE_DISTANCE:=134.
@@ -161,10 +164,14 @@ static func _choose_goal(game,d,threat:Vector2,shadow:bool,current_light:=0.)->V
 			if shadow:
 				# Consider sideways shelter even if a marginally more
 				# distant location behind the demon is equally dark.
-				if after<112. and game._clear_path(goal,threat,d.radius):continue
+				if after<=LEAPER_REACH and game._clear_path(goal,threat,d.radius):continue
 				var light:=player_light_at(game,goal)
 				if light>current_light+.015:continue
 				var improvement:=current_light-light
+				# Do not keep retreating in a well-lit open room merely to
+				# trade a tiny amount of falloff for more distance. A real
+				# occluded corner or already dark refuge remains valuable.
+				if game._clear_path(threat,goal) and (gain>36. or light>SHADOW_SETTLED):continue
 				if improvement<.012 and lateral<.65:continue
 				score=improvement*3.4+lateral*.47+clampf(gain/100.,-.24,.16)-distance*.0018
 			else:
@@ -227,12 +234,17 @@ static func intent(game,d,threat:Vector2,reach:float)->Dictionary:
 			d.tactic_rethink=.30+.18*float(posmod(d.tactic_seed,101))/100.
 			if light>SHADOW_THRESHOLD:
 				d.tactic="shadow"
-				_reconsider(d,game,game.player,true,light)
+				# If no useful reachable refuge exists, approach instead
+				# of holding in bright light indefinitely. The next bounded
+				# plan may still find refuge; only a clean leap latches anger.
+				if _reconsider(d,game,game.player,true,light) and not d.tactic_goal.is_finite():
+					d.tactic=""
+					return {}
 			elif d.tactic=="shadow" and light<SHADOW_SETTLED:
 				# Reached real shelter; hold the corner until the player
 				# moves into clean pouncing range or shines in again.
 				d.tactic_goal=Vector2.INF
-		if d.tactic=="shadow":return _move_goal(game,d,62.*float(game.settings.enemy_speed))
+		if d.tactic=="shadow":return _move_goal(game,d,LEAPER_SHELTER_SPEED*float(game.settings.enemy_speed))
 	elif d.cantor:
 		if distance<CANTOR_SAFE_DISTANCE:
 			if d.tactic!="kite" or d.tactic_rethink<=0.:

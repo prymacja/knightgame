@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T20:43:00+01:00 — More decisive Leaping Demon attack and shadow escape
+
+Increased the leaper’s clean attack trigger from 116 to 148 world units and flight travel by 35%, retaining its original 0.30-second pose, arm contact, shield response and recovery. Light avoidance now moves toward real reachable shelter at 96 rather than 62 units/sec. Open-room candidates no longer encourage endless retreat for tiny light-falloff improvements, and no viable refuge means approaching normally until a clean leap becomes available. The permanent angry transition remains, including full-radius clearance for each attack. No light/shader or asset changes. Actual headless/Compatibility regression: 56/56 (eight headings, three attack speeds, shield and body, refuge and open room, real generated dungeon). Existing burn/tactics 305/305; original leap 36 cases and 19 landing sequences pass. The retired, unregistered `stun.gd` test has the exact same 13 failures on the unchanged base and revised code.
+
+Affected: abbey4/{abbey,enemy_tactics}.gd, abbey4/tools/leaper_balance_test.gd and UID, abbey4/tools/test_inventory.json, documentation/{enemies,combustion-and-tactics,update-log}.md.
+
 ## 2026-12-25T20:42:00+01:00 — Temporary player Revive
 
 Game Over retains the same frozen stage and offers Revive alongside Return to Expeditions. A pending zero-HP checkpoint is accepted only with its explicit marker and a floor/encounter location; reopening a pending slot reopens Game Over. Revive durably restores full health and stamina, with minimal fatigue adjustment when needed, clears acute burning and poison, and retires stale action input without changing the position, mount, inventory, wear, loot, enemies, fixtures or clock. Only the original exit commits the permanent Codex outcome. Interrupted save/deletion remains retryable and cannot duplicate the outcome. The temporary option is gated by a single constant.

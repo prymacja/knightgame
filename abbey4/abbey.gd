@@ -2300,7 +2300,7 @@ func _devil(d: Devil, dt: float) -> void:
 		_enemy_bleed_move(d,from)
 		return
 	var profile:=Skeletons.profile(d) if Skeletons.modular(d) else EnemyKind.combat_profile(d)
-	var reach := float(profile.get("trigger",86. if d.dragon else 116.))
+	var reach := float(profile.get("trigger",86. if d.dragon else EnemyTactics.LEAPER_REACH if EnemyTactics.penitent(d) else 116.))
 	var walk := Vector2.ZERO
 	var tactical:Dictionary={}
 	if d.mode in ["idle","walk"] and d.hit_stun<=0.:
@@ -2357,7 +2357,7 @@ func _devil(d: Devil, dt: float) -> void:
 					d.mark = target
 				else:
 					d.mode = "idle"
-			elif not d.cantor and dist <= maxf(reach,shield_range+2.) and d.cooldown <= 0 and _clear_path(d.pos,target,d.radius if EnemyTactics.penitent(d) and d.tactic!="angry" else 0.):
+			elif not d.cantor and dist <= maxf(reach,shield_range+2.) and d.cooldown <= 0 and _clear_path(d.pos,target,d.radius if EnemyTactics.penitent(d) else 0.):
 				d.mode = "wind" if d.dragon or not profile.is_empty() else "lunge"
 				if CanidTactics.is_canid(d):
 					CanidTactics.commit_attack(d)
@@ -2468,7 +2468,7 @@ func _devil(d: Devil, dt: float) -> void:
 	var leaping:=d.mode=="lunge" and not d.dragon and profile.is_empty()
 	if leaping:
 		var progress:=clampf(1.-d.timer/.30,0.,1.)
-		walk=d.strike*pace*(125.+250.*sin(PI*progress))
+		walk=d.strike*pace*(125.+250.*sin(PI*progress))*EnemyTactics.LEAPER_FLIGHT_SCALE
 	# Toad locomotion is a launch, flight and planted recovery, not
 	# constant sliding on a hop sprite. Preserve average speed over a
 	# complete gait cycle and use the ordinary swept actor resolver.
