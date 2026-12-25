@@ -1229,6 +1229,48 @@ func move(item_id:String,destination:String)->bool:
 	return move_to(item_id,destination,index)
 
 
+# The backpack click follows the same legal move/swap transaction as drag.
+# No silent stowing of an unrelated hand item just to make a loadout legal.
+func quick_equip(item_id:String)->bool:
+	if location(item_id)!="backpack":return false
+	var base:=catalog_id(item_id)
+	# If a physical reserve's canonical copy is already worn, exchange
+	# their exact condition/identity in that same slot, not a second hand.
+	if gear_reserves.has(item_id):
+		var current:=location(base)
+		if current!="" and current!="backpack":
+			return move_to(item_id,current,_slot_index(base,current))
+	var wear_slot:=_wear_slot(base)
+	if wear_slot in HEAD_LAYERS:
+		var slot:=column_drop_slot(base,"head")
+		return not slot.is_empty() and move(item_id,slot)
+	if wear_slot in BODY_LAYERS:
+		var slot:=column_drop_slot(base,"body")
+		return not slot.is_empty() and move(item_id,slot)
+	if base in THROWABLES or str(ITEMS.get(base,{}).get("slot",""))=="accessories":
+		return move(item_id,"accessories")
+	if base not in HANDS:return false
+	var preferred:="left_arm" if base in SHIELDS+HAND_LIGHTS else "right_arm"
+	var alternate:="right_arm" if preferred=="left_arm" else "left_arm"
+	var sides:=[preferred,alternate]
+	# Replace weapons, shields and hand lights in the hand where they
+	# actually reside, including intentionally mirrored player loadouts.
+	var group:Array=WEAPON_HANDS if base in WEAPON_HANDS else (SHIELDS if base in SHIELDS else (HAND_LIGHTS if base in HAND_LIGHTS else []))
+	var choices:Array[String]=[]
+	for side:String in sides:
+		if body[side] in group:choices.append(side)
+	for side:String in sides:
+		if body[side].is_empty() and side not in choices:choices.append(side)
+	# The back pole is a legal lantern placement and preserves an already
+	# occupied sword and shield pair instead of needlessly replacing one.
+	if base=="lantern":choices.append("accessories")
+	for side:String in sides:
+		if side not in choices:choices.append(side)
+	for choice:String in choices:
+		if move(item_id,choice):return true
+	return false
+
+
 func save_loadout(index:int)->bool:
 	return Loadouts.capture(self,index)
 

@@ -399,8 +399,8 @@
     },
     {
       "script": "equipment_right_click_test.gd", "gpu_only": false,
-      "reason": "Actual pointer right-click equipment stowing, action disambiguation, duplicate physical gear and persistence.",
-      "args": ["--preview"], "expected": ["Equipment right-click audit: 50 checks, failures 0"], "timeout_seconds": 240
+      "reason": "Actual pointer right-click equipment equipping/stowing, action disambiguation, mirrored hands, duplicate physical gear and persistence.",
+      "args": ["--preview"], "expected": ["Equipment right-click audit: 138 checks, failures 0"], "timeout_seconds": 240
     },
     {
       "script": "equipment_gutter_snap_test.gd", "gpu_only": false,

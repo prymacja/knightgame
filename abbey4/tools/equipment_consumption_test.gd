@@ -181,6 +181,7 @@ func run()->void:
 	var raised=cell_for("hood_up")
 	var art=raised.icon
 	click(point(raised),MOUSE_BUTTON_RIGHT)
+	await create_timer(eq.RIGHT_ACTION_WINDOW+.05,true).timeout
 	await frames()
 	var folded=cell_for("hood_down")
 	check(index>=0 and inv.backpack[index]=="hood_down" and inv.location("hood_up")=="" and folded.icon==art,"Backpack right-click preserves index, one cowl and identical icon")

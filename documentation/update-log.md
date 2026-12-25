@@ -2,6 +2,19 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+
+## 2026-12-25T13:29:55+01:00 — Pending equipment action identity audit
+
+After flushing a different pending contextual action, resolve the authoritative item in the clicked physical slot again, including legacy pairs of cowls whose state IDs exchange in place. Synchronize both renamed cowl cells so same-frame input remains correct; bind left-drag presses even before their first motion to the refreshed item and defer layout rebuild until release, cancelling stale external mutations. Added actual rapid Ctrl/double/single, alternating-slot and press/refresh/drag regressions. Final 138/138 headless and Compatibility right-click checks, including the coalesced-input cases. Headless gesture, column, gutter, layer, loadout, spawner and lantern regressions remain green.
+
+Affected paths: abbey4/equipment.gd, abbey4/tools/{equipment_right_click_test.gd,test_inventory.json}, documentation/update-log.md.
+
+## 2026-12-25T13:25:30+01:00 — Symmetric right-click equipment
+
+Ordinary right-click on a backpack item now equips it through the same validated move/swap transaction as drag and drop. Correct head/body layers, mirrored hand replacements, legal free hand preference, mounted lantern fallback, first-free accessory slots, physical reserve identity, condition, and ring/exclusive-wear limits remain intact. Actionable items defer a single right-click for the existing 0.30-second window in either placement; Ctrl or a second quick press equips/stows without toggling or opening a palette. Read-only and rejected inputs remain inert. Actual headless and Mesa Compatibility right-click 108/108, equipment gestures 28/28, columns 1069/1069 and gutter 46/46 in both; headless layers 392/392, spare copies 35/35, loadouts 159/159 and lantern 1089/1089. Actual Equipment screenshots inspected.
+
+Affected paths: abbey4/{equipment,equipment_data}.gd, abbey4/tools/{equipment_right_click_test.gd,equipment_consumption_test.gd,test_inventory.json}, documentation/{equipment,update-log}.md.
+
 ## 2026-12-25T13:25:00+01:00 — Studio leper variants and detached reopening
 
 Added one Leper entity with nine native resident Type choices and a missing-side selector for the six single-limb variants. All fifteen appearance-side combinations sample the unchanged settlement pigment/material atlases; Test uses only native Idle/Walk and role-appropriate movement. The editor now stores a detached, in-session value snapshot in Tuning when closed, restoring independent body looks, layers and dyes, selected enemy variants and custom palettes, and paused pose/heading/frame on reopening. No active inventory or save is written. Fixed general enemy registration and locomotion tests to use actual Run/Walk and only declared non-empty actions, with explicit missing-motion/picker failures. Focused 20/20 headless and 22/22 Compatibility-renderer checks passed; broad registration 182/182 headless and 242/242 Compatibility (16,080 native poses), entity Studio 199/199 and existing live-save isolation 29/29 headless. These baseline checks precede the concurrent stag charge integration.

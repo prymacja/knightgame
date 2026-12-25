@@ -13,8 +13,8 @@ const MUTED := Color("b0a78f")
 const EDGE := Color("786444")
 const CELL_SIDE:=68
 const CELL_GAP:=6
-# Worn items with a contextual right action wait briefly, so a second
-# press can stow them without first changing their state.
+# Contextual right actions wait briefly in either area, so a second
+# press can equip/stow them without first changing their state.
 const RIGHT_ACTION_WINDOW:=.30
 const RIGHT_ACTIONS:={"lantern":"lantern","hood_up":"cowl","hood_down":"cowl","cape":"cape"}
 # Fixed native viewport around the ground pivot; a held item never changes
@@ -300,8 +300,10 @@ func close() -> void:
 func _refresh() -> void:
 	if not visible:
 		return
-	# Defer changed-signal rebuilding while a live drag owns a grid cell.
-	if is_instance_valid(preview):
+	# Defer changed-signal rebuilding as soon as a press owns a cell, not
+	# just once a drag preview exists. A delayed right action may update
+	# inventory during the left press before its first mouse motion.
+	if is_instance_valid(pressed_cell):
 		refresh_pending=true
 		return
 	_reset_drag()
@@ -534,7 +536,14 @@ func _perform_right_action(action:Dictionary)->void:
 			cape_palette.position=Vector2(clampf(at.x,0.,maxf(0.,shade.size.x-extent.x)),clampf(at.y,0.,maxf(0.,shade.size.y-extent.y)))
 			cape_palette.show()
 		"cowl":
-			inventory.toggle_cowl(id)
+			if inventory.toggle_cowl(id):
+				# Legacy state exchange can rename *both* physical cowls;
+				# coalesced input may immediately address either visible cell.
+				# No equipment location or column shape changed here.
+				for cell:ItemCell in body_cells.values()+grid_cells:
+					var current:=inventory.item_at(cell.destination,cell.slot_index)
+					if current!=cell.item_id and (Gear.is_cowl(current) or Gear.is_cowl(cell.item_id)):
+						_show_cell(cell,current)
 
 func _finish_right_action()->void:
 	if pending_right_action.is_empty():return
@@ -549,26 +558,30 @@ func _right_click(cell:ItemCell,event:InputEventMouseButton)->void:
 	var destination:=cell.destination
 	var index:=cell.slot_index
 	if inventory.item_at(destination,index)!=id:return
-	var actionable:=not _right_action_for(id).is_empty()
 	var equipped:=destination!="backpack"
 	var same:bool=not pending_right_action.is_empty() and pending_right_action.id==id and pending_right_action.destination==destination and pending_right_action.index==index
 	var at:=cell.get_global_transform_with_canvas()*event.position
 	cell.accept_event()
 	_reset_drag()
-	if equipped and (not actionable or event.ctrl_pressed or same):
-		if same:_clear_right_action()
-		else:_finish_right_action()
-		# Storage is scrollable and the model chooses the first free cell;
-		# move() preserves wear, reserve counts, dyes and all physical IDs.
-		inventory.move(id,"backpack")
+	if same:_clear_right_action()
+	else:_finish_right_action()
+	# Flushing another pending contextual action may swap the state IDs
+	# of two legacy cowls in place. The clicked slot still owns the
+	# physical item, but its old ID may now belong to the other cowl.
+	id=inventory.item_at(destination,index)
+	if id.is_empty() or view_only or selection_mode:return
+	# A coalesced next press on this same slot may arrive before the full
+	# deferred refresh. Keep its newly assigned state ID current now.
+	if cell.item_id!=id:_show_cell(cell,id)
+	var actionable:=not _right_action_for(id).is_empty()
+	if not actionable or event.ctrl_pressed or same:
+		# Both directions use the same validated move transactions:
+		# preserve wear, reserve counts, dyes and physical item identities.
+		if equipped:inventory.move(id,"backpack")
+		else:inventory.quick_equip(id)
 		return
-	_finish_right_action()
-	var action:Dictionary={"id":id,"destination":destination,"index":index,"point":at}
-	if actionable:
-		if equipped:
-			pending_right_action=action
-			right_action_remaining=RIGHT_ACTION_WINDOW
-		else:_perform_right_action(action)
+	pending_right_action={"id":id,"destination":destination,"index":index,"point":at}
+	right_action_remaining=RIGHT_ACTION_WINDOW
 
 func _press_cell(event: InputEvent, cell: ItemCell) -> void:
 	if selection_mode:
@@ -583,13 +596,22 @@ func _press_cell(event: InputEvent, cell: ItemCell) -> void:
 		_right_click(cell,event)
 		return
 	if event.button_index == MOUSE_BUTTON_LEFT:
+		var destination:=cell.destination
+		var index:=cell.slot_index
+		if inventory.item_at(destination,index)!=cell.item_id:return
 		_finish_right_action()
-		if event.double_click and cell.item_id in ["food","potion"]:
+		var id:=inventory.item_at(destination,index)
+		if id.is_empty() or view_only or selection_mode:return
+		# Refresh the clicked entry from its authoritative physical slot
+		# before reserving it for a press/drag. Defer the full grid rebuild
+		# until release so a frame between press and motion cannot kill it.
+		_show_cell(cell,id)
+		if event.double_click and id in ["food","potion"]:
 			# Consume once on the double-click press; its release is never a
 			# drag/drop or another use. Accept before replacing the old cell.
 			cell.accept_event()
 			_reset_drag()
-			_consume_item(cell.item_id)
+			_consume_item(id)
 			return
 		pressed_cell = cell
 		press_point = cell.get_global_transform_with_canvas()*event.position
@@ -621,6 +643,11 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion or event is InputEventMouseButton:
 		pointer = event.position
 	if not is_instance_valid(pressed_cell):
+		return
+	# A refresh is deferred during this gesture; an external mutation
+	# must not let an old icon move/drop a different physical item.
+	if inventory.item_at(pressed_cell.destination,pressed_cell.slot_index)!=pressed_cell.item_id:
+		_reset_drag()
 		return
 	if event is InputEventMouseMotion:
 		if not is_instance_valid(preview) and pointer.distance_to(press_point)>=4.:
