@@ -2,6 +2,14 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T20:43:20+01:00 — Basilisk physical early guard interception
+
+The full native bite telegraph could visually pass through a raised buckler while the final actor-centre ray was evaluated only after the pointer followed the descending bill past the knight. Check the original authored eight-heading bill trajectory during its committed extension against exact native shield pixel runs, only forward of the active shield, aligned, within existing reach and unobstructed. Shared guard resolution now records a single real block/recoil, existing barrier/condition cost and sparks at the contact point. Rear, depleted, broken, weak guard, damage and unrelated enemies retain their established behavior; no art or lighting changes.
+
+Verification: actual Boss-1 seed42 production physical RMB and cursor tracking reproduced four before-fix failures (lateral headings, both arms, eight assertions). Revised focused headless 48/48, including full 24 stable front windups, no repeat impact, rear/depleted/broken rejection, timed parry and partition. Existing bestiary integration 441/441, wooden guard 40/40. Actual Compatibility 52/52, including the reviewed early-impact capture.
+
+Affected: abbey4/{abbey,basilisk_guard}.gd, abbey4/tools/basilisk_test.gd, documentation/{combat,enemies,update-log}.md.
+
 ## 2026-12-25T20:43:00+01:00 — More decisive Leaping Demon attack and shadow escape
 
 Increased the leaper’s clean attack trigger from 116 to 148 world units and flight travel by 35%, retaining its original 0.30-second pose, arm contact, shield response and recovery. Light avoidance now moves toward real reachable shelter at 96 rather than 62 units/sec. Open-room candidates no longer encourage endless retreat for tiny light-falloff improvements, and no viable refuge means approaching normally until a clean leap becomes available. The permanent angry transition remains, including full-radius clearance for each attack. No light/shader or asset changes. Actual headless/Compatibility regression: 56/56 (eight headings, three attack speeds, shield and body, refuge and open room, real generated dungeon). Existing burn/tactics 305/305; original leap 36 cases and 19 landing sequences pass. The retired, unregistered `stun.gd` test has the exact same 13 failures on the unchanged base and revised code.

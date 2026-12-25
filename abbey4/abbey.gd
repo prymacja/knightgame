@@ -2403,6 +2403,10 @@ func _devil(d: Devil, dt: float) -> void:
 					# extension, so the actual hit does not snap the tip backward.
 					var result:=ToadTongue.contact(self,d,target)
 					d.tongue_end=result.end;d.tongue_height=result.height
+			elif d.creature=="basilisk" and _intercept_basilisk_guard(d,previous_timer,float(profile.wind)):
+				# The bill has already physically met the raised shield during
+				# its descent. Do not let the late body ray replace that block.
+				pass
 			elif not profile.is_empty():
 				# Each authored impact frame has exactly one contact attempt.
 				# The bear's first stroke opens a queued opposite-paw stroke
@@ -2670,13 +2674,20 @@ func _enemy_attack_damage(d:Devil)->float:
 func bandit_light_item(d:Devil)->String:
 	return Bandits.light_item(d) if d.creature=="bandit" else ""
 
-func _receive(d: Devil) -> void:
+func _intercept_basilisk_guard(d:Devil,previous:float,wind:float)->bool:
+	var hit:=preload("res://basilisk_guard.gd").interception(self,d,previous,wind)
+	if not hit.is_finite():return false
+	d.cooldown=float(EnemyKind.profile("basilisk").cooldown)
+	_receive(d,hit)
+	return true
+
+func _receive(d: Devil, guard_hit:=Vector2.INF) -> void:
 	if BeeSwarm.untouchable(d) and (BeeSwarm.dispersing(d) or d.mode=="dead" or inventory.body.head=="beekeeper_hat"):return
 	var raw_damage:float=_enemy_attack_damage(d)
 	if invulnerable > 0 and not guard:
 		return
 	var toward := (d.pos-player).normalized()
-	if _contact_distance(toward,d.radius)>0.:
+	if guard_hit.is_finite() or _contact_distance(toward,d.radius)>0.:
 		var weak: bool = inventory.has_weak_guard()
 		var perfect := not weak and guard_age <= 0.22
 		var shield_item: String = inventory.shield_item()
@@ -2705,11 +2716,12 @@ func _receive(d: Devil) -> void:
 			guard = false
 		var to_local := PI*.5-direction.angle()
 		var target := toward.rotated(to_local)*65.
-		var impact := Vector2.ZERO
-		for run in impact_runs:
-			var point := target.clamp(run.position,run.end)
-			if point.distance_squared_to(target)<impact.distance_squared_to(target):
-				impact=point
+		var impact := guard_hit if guard_hit.is_finite() else Vector2.ZERO
+		if not guard_hit.is_finite():
+			for run in impact_runs:
+				var point := target.clamp(run.position,run.end)
+				if point.distance_squared_to(target)<impact.distance_squared_to(target):
+					impact=point
 		painting.impact_sparks(player_combat_foot()-CHEST+impact.rotated(-to_local),toward,19)
 		# A weapon + held light can deflect one blow without a shield,
 		# but only absorbs 75% of its raw force. The remaining quarter

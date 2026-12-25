@@ -34,6 +34,116 @@ func button_for(node:Node,words:String)->Button:
 		if found!=null:return found
 	return null
 
+# Independent reconstruction from the authored bill centre (not the runtime
+# shield-contact helper). Drive real mouse aiming and held physical guard.
+func aimed_bill(d,axis:Vector2,wind:float)->Vector2:
+	var frame:=clampi(floori(8.*(1.-d.timer/wind)),0,8) if d.mode=="wind" else 0
+	var extension:float=[0.,0.,0.,0.,0.,0.,.14,.67,1.][frame]
+	var flare:=pow(sin(PI*frame/8.),2.)
+	var angle:float=-.39*extension+.12*flare
+	var forward:float=10.+17.*extension-5.*flare+5.*cos(angle)-.35*sin(angle)
+	var height:float=42.+3.*flare-22.*extension+.35*cos(angle)+5.*sin(angle)
+	return d.pos+axis*2.*forward-Vector2(0,2.*height)
+
+func guard_input(down:bool)->void:
+	var e:=InputEventMouseButton.new()
+	e.button_index=MOUSE_BUTTON_RIGHT;e.pressed=down
+	e.button_mask=MOUSE_BUTTON_MASK_RIGHT if down else 0
+	e.position=Vector2(640,360)
+	Input.parse_input_event(e)
+
+func guard_fixture(d,spawn:Vector2,axis:Vector2,range0:float,item:String,swapped:bool)->void:
+	game.player=spawn+axis*range0;d.pos=spawn;d.mode="idle";d.cooldown=0.;d.timer=0.;d.velocity=Vector2.ZERO;d.hit_stun=0.;d.ally_target=null
+	game.hp=100;game.invulnerable=0.;game.impulse=Vector2.ZERO;game.velocity=Vector2.ZERO;game.broken=0.;game.shield_lock=0.;game.repair_wait=10.;game.guard_age=0.;game.freeze=0.
+	game.bash_queued=false;game.bash_remaining=0.;game.bash_tap_left=0.;game.swing=0.;game.attack_queue=0.;game.attack_held=false
+	game.inventory.body.left_arm="sword" if swapped else item;game.inventory.body.right_arm=item if swapped else "sword"
+	game.inventory.set_condition(item,1.,false);game.barrier=game.guard_capacity(item);game.barrier_shown=game.barrier
+	game.painting.sparks.clear();game.parry=0.;game.mouse_in_window=true;game.aimed=true;game.guard=false
+
+func aim_at(world:Vector2)->void:
+	var chest:Vector2=game.player_combat_foot()-Vector2(0,34.)
+	game.pointer=(Vector2(world-chest)/game.view_size+Vector2.ONE*.5)*(game.VIEW*2.)
+
+func guard_audit(d,spawn:Vector2,profile:Dictionary)->void:
+	var saved:Array=game.enemies.duplicate()
+	game.enemies.assign([d])
+	game._set_distance(1.)
+	var wind:=float(profile.wind)
+	# The old final-tick body ray misses a lateral bill as its moving tip
+	# passes the knight. Both hands and both lateral sides, actual held input.
+	for h in [0,4]:
+		var axis:=Vector2.from_angle(h*TAU/8.)
+		for swapped in [false,true]:
+			guard_fixture(d,spawn,axis,56.,"buckler",swapped)
+			guard_input(true)
+			var held:=Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+			for tick in ceili((wind+.18)*60.):
+				aim_at(aimed_bill(d,axis,wind))
+				game._combat_step(1./60.)
+				if d.mode in ["stagger","recover"]:break
+			var blocked:bool=held and d.mode=="stagger" and game.hp==100 and is_equal_approx(game.barrier,66.) and is_equal_approx(game.inventory.condition_of("buckler"),.928) and not game.painting.sparks.is_empty()
+			check(blocked,"Real held buckler intercepts lateral moving bill / heading %d / swapped %s"%[h,swapped])
+			var before:float=game.barrier
+			var wear:float=game.inventory.condition_of("buckler")
+			for tick in 9:game._combat_step(1./60.)
+			check(game.hp==100 and is_equal_approx(game.barrier,before) and is_equal_approx(game.inventory.condition_of("buckler"),wear),"Intercept commits one contact, no late duplicate")
+			if h==0 and not swapped:
+				var prior_light:float=game.settings.global_light
+				game.settings.global_light=.65
+				await capture("kg-basilisk-guard-impact.png")
+				game.settings.global_light=prior_light
+			guard_input(false)
+	# Stable planted front shield protects each material/hand across all headings.
+	for item:String in ["buckler","wooden_shield","shield"]:
+		var valid:=true
+		for h in 8:
+			var axis:=Vector2.from_angle(h*TAU/8.)
+			guard_fixture(d,spawn,axis,87.,item,bool(h%2))
+			guard_input(true)
+			var cap:float=game.guard_capacity(item)
+			for tick in ceili((wind+.18)*60.):
+				aim_at(d.pos-Vector2(0,34.))
+				game._combat_step(1./60.)
+				if d.mode in ["stagger","recover"]:break
+			valid=valid and d.mode=="stagger" and game.hp==100 and is_equal_approx(game.barrier,cap-34.)
+			guard_input(false)
+		check(valid,"Full committed windup blocks across all headings / "+item)
+	# An opposite (rear) guard, an exhausted barrier, and permanent shield
+	# break must not gain protection from the early collision path.
+	for invalid in ["rear","depleted","broken"]:
+		var axis:=Vector2.RIGHT
+		guard_fixture(d,spawn,axis,70.,"shield",false)
+		if invalid=="depleted":game.barrier=0.;game.shield_lock=5.
+		if invalid=="broken":game.inventory.set_condition("shield",0.,false)
+		guard_input(true)
+		var before:float=game.barrier
+		for tick in ceili((wind+.18)*60.):
+			aim_at(game.player_combat_foot()-Vector2(0,34.)+axis*90. if invalid=="rear" else d.pos-Vector2(0,34.))
+			game._combat_step(1./60.)
+			if d.mode in ["stagger","recover"]:break
+		check(game.hp<100 and is_equal_approx(game.barrier,before) and d.mode=="recover","No extra protection for "+invalid)
+		guard_input(false)
+	# A late physical press still receives the normal 8-point perfect parry,
+	# not a separate free block. A partition prevents even a projected hit.
+	guard_fixture(d,spawn,Vector2.RIGHT,56.,"buckler",false)
+	for tick in ceili((wind+.18)*60.):
+		if d.mode=="wind" and d.timer<.25 and not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):guard_input(true)
+		aim_at(aimed_bill(d,Vector2.RIGHT,wind))
+		game._combat_step(1./60.)
+		if d.mode in ["stagger","recover"]:break
+	check(game.hp==100 and is_equal_approx(game.barrier,92.) and is_equal_approx(game.inventory.condition_of("buckler"),.9784) and game.parry>.8,"Timed native interception uses ordinary perfect parry costs and flash")
+	guard_input(false)
+	guard_fixture(d,spawn,Vector2.RIGHT,87.,"shield",false)
+	d.mode="wind";d.timer=.12;d.strike=Vector2.RIGHT
+	game.walls.append(Rect2(spawn+Vector2(40.,-18.),Vector2(5.,36.)))
+	guard_input(true)
+	for tick in 9:
+		aim_at(d.pos-Vector2(0,34.));game._combat_step(1./60.)
+	check(game.hp==100 and is_equal_approx(game.barrier,100.) and game.painting.sparks.is_empty() and d.mode=="recover","Committed bill behind partition cannot block, spark or damage")
+	guard_input(false);game.walls.pop_back()
+	game.enemies.assign(saved)
+	game.mouse_in_window=false;game.guard=false;game.inventory.body.left_arm="";game.inventory.body.right_arm=""
+
 func run()->void:
 	var plan:=Layout.generate(42,Layout.BOSS_FLOOR,true,false,true,true,true)
 	check(plan.enemies.filter(func(e):return e.sprite==ID).size()==1,"Exactly one authored Basilisk in Boss-1")
@@ -135,6 +245,7 @@ func run()->void:
 	check(d.mode=="recover" and game.hp==100-expected_damage,"Real strike contact resolves exact ordinary damage once")
 	var hp_after:int=game.hp;game._devil(d,1./60.)
 	check(game.hp==hp_after,"Recovery cannot repeat damage")
+	await guard_audit(d,spawn,profile)
 	d.hp=d.max_hp;d.mode="wind";d.timer=float(profile.wind)*.29
 	game._bind_actor_shadows()
 	var pose:Dictionary=game.painting.enemy_shadow_pose(d)
