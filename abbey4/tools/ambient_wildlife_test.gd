@@ -200,10 +200,44 @@ func run()->void:
 	var marks:Array=stage.plan.ambush_marks.duplicate(true)
 	var permanent:Array=stage.painting.paving.permanent_remains.duplicate(true)
 	check(marks==permanent and not marks.is_empty() and marks.any(func(m):return m.get("decorative",false)) and marks.any(func(m):return m.color.a<.99),"Paired native permanent bone and blood ground marks installed")
+	# Reconstruct the dedicated static asset exactly from the decorative marks.
+	var bone:Image=load(Pool.BONE_PILE_PATH).get_image()
+	var raster:=Image.create_empty(bone.get_width(),bone.get_height(),false,Image.FORMAT_RGBA8)
+	var origin:Vector2=source.ambush_site-Vector2(bone.get_width()/2,bone.get_height()/2)*2.
+	var blood_cells:Dictionary={}
+	for mark:Dictionary in marks:
+		var rect:Rect2=mark.rect
+		for x in range(int(rect.position.x),int(rect.end.x),2):
+			var pixel:=Vector2i(x,int(rect.position.y))
+			if mark.get("decorative",false):
+				raster.set_pixelv(Vector2i((Vector2(pixel)-origin)/2.),mark.color)
+			else:blood_cells[pixel]=true
+	# Godot's texture importer can expand hidden RGB beyond alpha; compare
+	# every visible pigment and the entire alpha footprint instead.
+	var exact:=true
+	for y in bone.get_height():
+		for x in bone.get_width():
+			var expected:=bone.get_pixel(x,y)
+			var actual:=raster.get_pixel(x,y)
+			exact=exact and expected.a==actual.a and (expected.a==0. or expected==actual)
+	check(exact and bone.get_width()==36 and bone.get_height()==26,"Standalone bone-pile pigment preserved at exact native pitch")
+	var components:Array[int]=[]
+	var pending:=blood_cells.duplicate()
+	while not pending.is_empty():
+		var queue:Array=[pending.keys()[0]]
+		pending.erase(queue[0])
+		var count:=0
+		while not queue.is_empty():
+			var here:Vector2i=queue.pop_back()
+			count+=1
+			for delta:Vector2i in [Vector2i(2,0),Vector2i(-2,0),Vector2i(0,2),Vector2i(0,-2)]:
+				if pending.erase(here+delta):queue.append(here+delta)
+		components.append(count)
+	check(components.size()==3 and components.min()>=100 and blood_cells.size()>350 and marks.all(func(m):return Land.clear_middle(stage.plan.bounds).encloses(m.rect)),"Three distinct broad irregular blood footprints, not small round drops")
 	var wet:=false
 	for mark:Dictionary in marks:
 		if mark.color.a<.99 and stage.painting.paving.wet_blood_at(mark.rect.get_center()):wet=true;break
-	check(wet,"Setpiece small pools participate in existing wet blood material")
+	check(wet,"Setpiece larger pools participate in existing wet blood material")
 	stage.player=source.ambush_site-Vector2(28,0)
 	var saved_killer_pos:Vector2=killer.pos
 	check(demo.checkpoint(),"Actual live killer encounter saves")

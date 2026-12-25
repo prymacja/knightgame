@@ -309,7 +309,7 @@
     {
       "script": "ambient_wildlife_test.gd", "gpu_only": false,
       "reason": "Independent optional regional wildlife, conditional 1% rare hare, genuine native sword hunting, no passive Calm/follower/exit block, actual bite/dodge, persistent bone and blood ground material, saved encounters.",
-      "args": [], "expected": ["Ambient wildlife audit: 36 checks, 0 failures"], "timeout_seconds": 300
+      "args": [], "expected": ["Ambient wildlife audit: 38 checks, 0 failures"], "timeout_seconds": 300
     },
     {
       "script": "wildlife_pool_test.gd", "gpu_only": false,

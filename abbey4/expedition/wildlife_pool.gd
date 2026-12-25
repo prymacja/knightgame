@@ -251,39 +251,67 @@ static func place_incidental(seed_value:int,terrain:String,foes:Array,entry:Vect
 		var record:Dictionary={"id":"ambient_%d_%02d"%[seed_value,i],"position":point,"sprite":species,"kind":"wild beast","hp_scale":1.,"incidental_wildlife":species!="killer_hare"}
 		if species=="killer_hare":
 			# Broad central ground guarantees a reachable, unoccluded
-			# adjacent bone pile and small blood pools (not a collider).
-			record.ambush_site=point+Vector2(44. if rng.randf()<.5 else -44.,12.)
+			# adjacent bone pile and irregular blood pools (not a collider).
+			var site:Vector2=point+Vector2(60. if rng.randf()<.5 else -60.,12.)
+			var safe:=clear_area.grow(-54.)
+			record.ambush_site=site.clamp(safe.position,safe.end).snapped(Vector2(2,2))
 		result.append(record)
 	return result
 
-# Existing Paving pigment/material marks at exact native two-unit pitch.
-# A damaged little pile of yellowed coarse bones over three irregular
-# separate puddles, not a second loot/prop source.
+# Three unequal, torn-edged native silhouettes. Rows are in native texels;
+# widening happens by authoring additional cells, never scaling old stains.
+const AMBUSH_POOL_ROWS:=[
+	[Vector2i(-4,1),Vector2i(-7,4),Vector2i(-9,6),Vector2i(-8,8),Vector2i(-10,9),Vector2i(-9,7),Vector2i(-7,8),Vector2i(-5,5),Vector2i(-2,3)],
+	[Vector2i(-2,4),Vector2i(-6,6),Vector2i(-7,9),Vector2i(-9,8),Vector2i(-8,10),Vector2i(-9,9),Vector2i(-6,7),Vector2i(-7,4),Vector2i(-3,2),Vector2i(-1,1)],
+	[Vector2i(-4,1),Vector2i(-5,5),Vector2i(-8,7),Vector2i(-10,6),Vector2i(-9,9),Vector2i(-7,10),Vector2i(-8,8),Vector2i(-6,7),Vector2i(-4,3)],
+]
+const BONE_PILE_PATH:="res://art/dungeon_props/bone_pile.png"
+static var bone_pile_rows:Array[Dictionary]=[]
+
+# Convert the standalone pigment asset to horizontal spans only once,
+# reusing the paired Paving ground-mark renderer and native contact index.
+static func _bone_rows()->Array[Dictionary]:
+	if not bone_pile_rows.is_empty():return bone_pile_rows
+	var image:Image=load(BONE_PILE_PATH).get_image()
+	var pivot:=Vector2(image.get_width()/2,image.get_height()/2)*2.
+	for y in image.get_height():
+		var x:=0
+		while x<image.get_width():
+			var pigment:=image.get_pixel(x,y)
+			var end:=x+1
+			while end<image.get_width() and image.get_pixel(end,y)==pigment:end+=1
+			if pigment.a>0.:
+				bone_pile_rows.append({"rect":Rect2(Vector2(x,y)*2.-pivot,Vector2(end-x,1)*2.),"color":pigment,"decorative":true})
+			x=end
+	return bone_pile_rows
+
 static func ambush_marks(seed_value:int,foes:Array)->Array[Dictionary]:
 	var marks:Array[Dictionary]=[]
 	for foe:Dictionary in foes:
 		if not foe.has("ambush_site"):continue
 		var rng:=_rng(seed_value,hash(str(foe.id))^0x626f6e65)
 		var at:Vector2=foe.ambush_site
-		for offset:Vector2 in [Vector2(-20,-8),Vector2(14,8),Vector2(6,-14)]:
-			var radius_x:=rng.randi_range(6,10)
-			var radius_y:=rng.randi_range(4,6)
-			for y in range(-radius_y,radius_y+1,2):
-				var half:=sqrt(maxf(0.,1.-pow(float(y)/float(radius_y+1),2.)))*radius_x
-				var width:=maxf(2.,2.*half+rng.randf_range(-2.,2.))
-				var size:=Vector2(width,2.).snapped(Vector2(2,2))
-				var p:Vector2=(at+offset+Vector2(0,y)-size*.5).snapped(Vector2(2,2))
-				marks.append({"rect":Rect2(p,size),"color":Color("64171b",.85) if y%4==0 else Color("50191b",.88)})
-		for i in 12:
-			var center:Vector2=(at+Vector2(rng.randf_range(-12.,12.),rng.randf_range(-8.,8.))).snapped(Vector2(2,2))
-			var direction:=Vector2.from_angle(rng.randf_range(0.,TAU))
-			var length:=rng.randi_range(2,4)
-			var ink:=Color("ad9971").darkened(rng.randf_range(.05,.29))
-			var cells:Dictionary={}
-			for j in range(-length,length+1):
-				var pixel:Vector2=(center+direction*float(j)*2.).snapped(Vector2(2,2))
-				cells[pixel]=ink
-				if abs(j)==length:cells[pixel+direction.orthogonal().snapped(Vector2.ONE)*2.]=ink.darkened(.12)
-			for pixel:Vector2 in cells:
-				marks.append({"rect":Rect2(pixel,Vector2(2,2)),"color":cells[pixel],"decorative":true})
+		var offsets:=[Vector2(-30,-12),Vector2(28,16),Vector2(12,-24)]
+		for i in AMBUSH_POOL_ROWS.size():
+			var rows:Array=AMBUSH_POOL_ROWS[i]
+			var center:Vector2=(at+offsets[i]).snapped(Vector2(2,2))
+			var reverse:=rng.randi_range(0,1)==1
+			for y in rows.size():
+				var bounds:Vector2i=rows[y]
+				if reverse:bounds=Vector2i(-bounds.y,-bounds.x)
+				var rect:=Rect2(center+Vector2(bounds.x,y-rows.size()/2)*2.,Vector2(bounds.y-bounds.x+1,1)*2.)
+				marks.append({"rect":rect,"color":Color("64171b",.88)})
+				# Dark irregular interior pools, not repeated alternating stripes.
+				if y in [2,3,4,5,6]:
+					var inset:=rng.randi_range(2,4)
+					var left:=bounds.x+inset
+					var right:=bounds.y-rng.randi_range(2,5)
+					if right>left:
+						marks.append({"rect":Rect2(center+Vector2(left,y-rows.size()/2)*2.,Vector2(right-left+1,1)*2.),"color":Color("50191b",.80)})
+		for row:Dictionary in _bone_rows():
+			var mark:=row.duplicate()
+			var rect:Rect2=mark.rect
+			rect.position+=at.snapped(Vector2(2,2))
+			mark.rect=rect
+			marks.append(mark)
 	return marks

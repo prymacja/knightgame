@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T19:18:50+01:00 — Dedicated rare hare bone pile and irregular blood
+
+Replaced the coarse scattered marks with an original 36×26 native static pigment asset, with three recognizable skulls, two curved ribcages, an exposed pelvis, broken long bones and joints using the skeleton warrior bone ramp. The asset is lazily converted to exact dry ground spans with the existing paired material response. Three larger asymmetrical blood pools cover 121, 128 and 126 native cells before bone overlap, with varied dark interiors and existing wet contact. The site stays beside the hare inside the obstacle-free middle; no extra enemy, loot, collision, mutable marks, lighting changes or spawn rolls. Actual natural forest seed 1042 inspected at dawn and noon. The ambient wildlife audit passes 36 headless and 38 Compatibility checks, including visible pigment and alpha registration, three distinct broad footprints, 120,000 spawn frequency samples, 240 old/new plan comparisons and active/dead checkpoint persistence.
+
+Affected: abbey4/expedition/wildlife_pool.gd, abbey4/art/dungeon_props/bone_pile.png (+ import), asset_sources/bone_pile, abbey4/tools/ambient_wildlife_test.gd, abbey4/Play.ps1, abbey4/tools/test_inventory.json, documentation/asset-pipeline.md, enemies.md, wilderness-encounters.md and update-log.md.
+
 ## 2026-12-25T19:11:00+01:00 — Integrated wildlife and rare hare verification
 
 The wildlife gameplay and native art are now integrated. Existing actor picker IDs keep their prior relative order, with the rare hare registered beside the ordinary hare in Studio and appended to the spawn roster. Actual Compatibility captures of natural forest seed 68 (hare/stag), seed 24 (doe), and seed 1042 (red-eyed Killer White Hare by the bone/blood site) were visually reviewed at noon. Exact legacy encounter plan retained its original hostile and props; the before/after material buffer was byte-identical and all terrain/lighting texels outside the player were identical. The only 111 lit texel differences were within the randomized starter tunic (red versus blue), corresponding to 109 pigment changes, not a lighting change. All 1,284 old physical shadow tiles remain exact.
