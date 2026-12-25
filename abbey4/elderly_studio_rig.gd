@@ -5,6 +5,7 @@ extends RefCounted
 const ANCHOR:=Vector2i(72,90)
 const MOTIONS:={"Walk":8,"Idle":4,"Sit":1}
 const LongHair=preload("res://long_hair_art.gd")
+const StudioHairBeard=preload("res://studio_hair_beard_art.gd")
 const CynocephalusArt=preload("res://cynocephalus_art.gd")
 const MALE_HAIRSTYLES:={"thinning":"Thinning","bald":"Bald","short":"Bowl cut","tonsure":"Tonsure"}
 const HAIR_SWATCHES=LongHair.SWATCHES
@@ -24,7 +25,7 @@ const FRONT:=["..hhh..",".h333h.","h33333h","h12121h","h23232h",".22222.","..111
 const SIDE:=["..hhh..",".h333h.","hh3333.","hh32133",".h2333.",".h2222.","..111.."]
 const QUARTER:=["..hhh..",".h333h.","hh3333.","h31213h","h23322.",".h2222.","..111.."]
 const BACK:=["..hhh..",".hh33h.","hHHHHhh","hHHHHhh","hHHhHhh",".hhhhh.","..111.."]
-var look:={"skin":0,"cloth":Color("67684a"),"hairstyle":"thinning","hair_color":Color("aaa59a")}
+var look:={"skin":0,"cloth":Color("67684a"),"hairstyle":"thinning","hair_color":Color("aaa59a"),"beard_length":"none"}
 var pixels:=Image.create_empty(144,162,false,Image.FORMAT_RGBA8)
 var relief:=Image.create_empty(144,162,false,Image.FORMAT_RGBA8)
 var front_braid_layer:=Image.create_empty(144,162,false,Image.FORMAT_RGBA8)
@@ -122,6 +123,8 @@ func head_plate(at:Vector2,fore:Vector2,skin:Array)->void:
 		# Shared directional cap mounted on this shorter rig's
 		# own head anchor rather than resized adult art.
 		LongHair.cap(pixels,relief,ANCHOR,(at+Vector2.DOWN).round(),fore,dye)
+	if str(look.get("head","")) not in ["helmet","reinforced_helm","beekeeper_hat"]:
+		StudioHairBeard.elder_beard(self,at,fore,str(look.get("beard_length","none")),dye)
 
 func cane(grip:Vector2,tip:Vector2,fore:Vector2)->void:
 	# Pixel-wise Bresenham-style samples ensure a continuous slender shaft

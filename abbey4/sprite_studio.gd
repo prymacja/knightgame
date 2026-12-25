@@ -94,6 +94,7 @@ func button(parent: Control,words: String,action: Callable) -> Button:
 	return b
 
 func _choice_value(key:String)->Variant:
+	if key=="hair" and bool(model.look.get("very_long_hair",false)) and model.look.hair:return "very_long"
 	if key=="garment" and str(model.look.get("garment","")).is_empty():
 		return "tunic" if model.look.tunic else ""
 	return model.look.get(key,"")
@@ -144,7 +145,10 @@ func choice(parent: Control,words: String,key: String,values: Array,names: Array
 		if key in ["right_arm","left_arm"] and model.get("lantern_mounted")==true and values[i] in Gear.HAND_LIGHTS:
 			select.select(values.find(model.look[key]))
 			return
-		model.look[key]=values[i]
+		if key=="hair":
+			model.look.hair=bool(values[i]) if typeof(values[i])==TYPE_BOOL else true
+			model.look.very_long_hair=typeof(values[i])==TYPE_STRING and str(values[i])=="very_long"
+		else:model.look[key]=values[i]
 		_update_layer_preview(key,values[i])
 		if key in ["right_arm","left_arm"] and values[i]!="":
 			var other := "left_arm" if key=="right_arm" else "right_arm"
@@ -466,7 +470,7 @@ func _ready() -> void:
 	male_figure.add_theme_constant_override("separation",9)
 	left.add_child(male_figure)
 	choice(male_figure,"Skin","skin",[0,1,2],["Pale","Tanned","Dark brown"])
-	choice(male_figure,"Hair","hair",[false,true],["Shaved","Short"])
+	choice(male_figure,"Hair","hair",[false,true,"very_long"],["Shaved","Short","Very long"])
 	color_row(male_figure,"Hair color","hair_color",Rig.BASIC_SWATCHES.hair_color)
 	choice(male_figure,"Beard","beard",[false,true],["Shaved","Full"])
 	color_row(male_figure,"Beard color","beard_color",Rig.BASIC_SWATCHES.beard_color)
@@ -483,6 +487,7 @@ func _ready() -> void:
 	var old_hairstyles:=ElderlyRig.hairstyles()
 	_female_choice(elderly_figure,"Hair","hairstyle",old_hairstyles.keys(),old_hairstyles.values(),elderly_model)
 	color_row(elderly_figure,"Hair color","hair_color",ElderlyRig.HAIR_SWATCHES,elderly_model)
+	_female_choice(elderly_figure,"Beard","beard_length",["none","short","medium","long"],["None","Short","Medium","Long"],elderly_model)
 	horse_figure=VBoxContainer.new()
 	left.add_child(horse_figure)
 	var coat_row:=row(horse_figure,"Coat color")

@@ -298,6 +298,11 @@
       "args": ["--preview"], "expected": ["Horse coats audit 27 checks, 0 failures"], "timeout_seconds": 300
     },
     {
+      "script": "studio_hair_beard_test.gd", "gpu_only": false,
+      "reason": "All-direction native elder beard lengths and male long hair; live Studio and detached Test captures.",
+      "args": [], "expected": ["Studio hair beard audit", "0 failures"]
+    },
+    {
       "script": "female_headwear_test.gd", "gpu_only": false,
       "reason": "Eight headings of both female headwear styles, native material/coverage, dye exclusivity and detached Studio visuals.",
       "args": [], "expected": ["Female headwear", "0 failures"]

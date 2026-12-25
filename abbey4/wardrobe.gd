@@ -1396,6 +1396,9 @@ func head() -> void:
 		var diagonal: bool=absf(j.fore.x)>.2 and not profile
 		var rows:=["1....","12121","12211",".211.",".11.."] if diagonal else BEARD
 		part("beard",func():stamp(face_pos+Vector2(0,3),rows,flip,.65 if profile else 1.),look.beard_color,true)
+	# Studio-only long hair respects opaque helmets/coifs and raised cowls.
+	if look.hair and bool(look.get("very_long_hair",false)) and not skeletal() and not coif and not raised_hood and kind in ["","cap","nasal"]:
+		part("hair very long "+kind,func():preload("res://studio_hair_beard_art.gd").male_hair(sheet,surface,origin,n,j.fore,look.hair_color,kind!="",mirror),look.hair_color,true)
 	if kind=="cap": part(kind,func():stamp(n+Vector2(0,-2),CAP,flip),Color("855338"),true)
 	if coif: draw_coif(n,flip,rear,profile)
 	if kind=="nasal":
