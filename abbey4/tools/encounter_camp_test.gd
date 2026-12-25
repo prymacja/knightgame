@@ -55,11 +55,11 @@ func shot(name:String)->void:
 	await frames()
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(OS.get_temp_dir().path_join("encounter-camp-"+name+".png"))
-func layout_ok(demo,minimum_top:float)->bool:
+func layout_ok(demo,expected_top:float)->bool:
 	var globe:Rect2=demo.day_night_dial.get_global_rect()
 	var label:Rect2=demo.date_hud.get_global_rect()
 	var visible:Rect2=root.get_visible_rect()
-	return demo.day_night_dial.visible and demo.date_hud.visible and globe.size==Vector2(80,80) and label.end.x<globe.position.x and globe.position.y>=minimum_top and visible.encloses(globe) and visible.encloses(label)
+	return demo.day_night_dial.visible and demo.date_hud.visible and globe.size==Vector2(80,80) and label.end.x<globe.position.x and is_equal_approx(globe.position.y,expected_top) and visible.encloses(globe) and visible.encloses(label)
 func party_state(stage)->Array:
 	var result:Array=[]
 	for actor in stage.follower_party.actors:
@@ -111,20 +111,30 @@ func run()->void:
 	demo.run.minutes=20.*60.
 	demo._update_hud()
 	stage._process(0.)
-	check(layout_ok(demo,104.) and demo.date_hud.text==Calendar.surface_label(demo.run.minutes) and demo.day_night_dial.mouse_filter==Control.MOUSE_FILTER_IGNORE,"Existing date and native globe occupy right HUD below location and God mode, non-interactive")
-	stage.arena_style="Your Debt Is Paid"
-	demo._update_hud()
-	check(layout_ok(demo,148.),"Clock clears alternate combat style vitals and location panels")
-	stage.arena_style="Default"
+	check(layout_ok(demo,10.) and demo.date_hud.text==Calendar.surface_label(demo.run.minutes) and demo.day_night_dial.mouse_filter==Control.MOUSE_FILTER_IGNORE and stage.hud.location_title().is_empty(),"Existing date and native globe occupy top-right without a location title, non-interactive")
+	var alternate_ok:=true
+	for style:String in ["Your Debt Is Paid","Darkwood","Cyclopean: The Great Abyss"]:
+		stage.settings.style=style
+		stage._sync_style()
+		demo._update_hud()
+		await frames()
+		alternate_ok=alternate_ok and layout_ok(demo,10.) and stage.hud.location_title().is_empty()
+		if DisplayServer.get_name()!="headless":
+			await RenderingServer.frame_post_draw
+			alternate_ok=alternate_ok and stage.hud.style_hud.level.is_empty()
+		await shot("clock-"+style.replace(" ","-").replace(":",""))
+	check(alternate_ok,"Clock occupies the same top-right across alternate combat styles")
+	stage.settings.style="Default"
+	stage._sync_style()
 	demo._update_hud()
 	if DisplayServer.get_name()!="headless":
 		var old_size:=DisplayServer.window_get_size()
 		DisplayServer.window_set_size(Vector2i(960,540))
 		await frames()
-		check(layout_ok(demo,104.),"Right-aligned native calendar fits common reduced viewport")
+		check(layout_ok(demo,10.),"Right-aligned native calendar fits common reduced viewport")
 		DisplayServer.window_set_size(old_size)
 		await frames()
-	else:check(layout_ok(demo,104.),"Calendar returns to default combat HUD layout")
+	else:check(layout_ok(demo,10.),"Calendar returns to default combat HUD layout")
 	await shot("night")
 	var minute_before:float=demo.run.minutes
 	demo._process(.25)

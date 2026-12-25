@@ -550,11 +550,16 @@ func _draw_crest() -> void:
 	draw_texture(crest_rim,at-Vector2.ONE*HUDArt.CREST_RIM)
 	draw_texture(crest_display,at)
 
+func location_title() -> String:
+	# The regional title remains part of the encounter plan; it is
+	# not duplicated on the actual combat HUD beside the campaign clock.
+	if game.is_wilderness():return ""
+	if game.has_method("floor_title"):return String(game.floor_title())
+	return "Exploration" if game.exploration else "Level %d" % (game.wave+1)
+
 func _draw() -> void:
 	var expedition: bool = game.has_method("floor_title")
-	var title := String(game.floor_title()) if expedition else "Level %d" % (game.wave+1)
-	if game.exploration and not expedition:
-		title = "Exploration"
+	var title := location_title()
 	if game.arena_style!="Default":
 		style_hud.draw(self,game,title)
 		return
@@ -567,8 +572,8 @@ func _draw() -> void:
 		StatusIcons.draw(self,status_at,StatusIcons.actor_active(game))
 		_draw_throw_slots()
 		if game.god_mode():
-			_words("God mode",Vector2(1148,91),16,GOLD)
-		_words(title,Vector2(1148,44),17)
+			_words("God mode",Vector2(1148,142 if game.is_wilderness() else 91),16,GOLD)
+		if not title.is_empty():_words(title,Vector2(1148,44),17)
 		for i in (0 if expedition else 3):
 			_diamond(Vector2(1124+24*i,63),6,GOLD)
 			_diamond(Vector2(1124+24*i,63),4,PARCHMENT if i<=game.wave else DARK)

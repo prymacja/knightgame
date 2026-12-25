@@ -1951,11 +1951,9 @@ func _update_hud() -> void:
 	date_hud.visible=encounter_clock or (is_instance_valid(stage) and stage is Travel and stage.mode in ["town","world","village"])
 	day_night_dial.visible=date_hud.visible
 	if date_hud.visible:
-		# The same 80x80 globe and paired text stay on the right, but
-		# combat already has a location title and alternate style panels
-		# there (including the optional God mode status).
+		# The shared clock occupies the top-right location-title slot
+		# in every wilderness combat style, just as on the World Map.
 		var top:=10.
-		if encounter_clock:top=104. if stage.arena_style=="Default" else 148.
 		date_hud.offset_top=top+2.
 		date_hud.offset_bottom=top+78.
 		day_night_dial.offset_top=top

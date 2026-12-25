@@ -154,7 +154,7 @@ func actual_choices(demo,terrain:String,at:Vector2,choice:String,label:String)->
 	stage.set_process(false);stage.set_physics_process(false)
 	var saved_plan:Dictionary=stage.plan.duplicate(true)
 	var roster={"difficulty":stage.plan.encounter_difficulty,"theme":stage.plan.encounter_theme,"foes":stage.plan.enemies}
-	check(stage.floor_title()=={"road":"Roadside","plains":"Plains","forest":"Wilderness"}[terrain] and stage.enemies.size()==stage.plan.enemies.size() and check_roster(roster,terrain) and stage.enemies.all(func(e):return stage._clear_path(stage.plan.entry,e.pos,e.radius)),terrain+" matching HUD title and full regional group with physical approach paths")
+	check(stage.floor_title()=={"road":"Roadside","plains":"Plains","forest":"Wilderness"}[terrain] and stage.hud.location_title().is_empty() and stage.enemies.size()==stage.plan.enemies.size() and check_roster(roster,terrain) and stage.enemies.all(func(e):return stage._clear_path(stage.plan.entry,e.pos,e.radius)),terrain+" matching regional identity, hidden combat title and full group with physical approach paths")
 	await screenshot(terrain+"-arena")
 	if terrain=="forest":
 		var first=stage.enemies[0]

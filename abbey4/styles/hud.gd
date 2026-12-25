@@ -84,6 +84,7 @@ var font: Font
 var level: String
 
 func text_at(words: String,x: int,y: int,size: int,color: Color,center := false) -> void:
+	if words.is_empty():return
 	var p := Vector2(x,y)
 	if center: p.x-=roundf(font.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x*.5)
 	Menu.draw_native_text(c,font,p,words,size,color,INK)
@@ -133,7 +134,7 @@ func cyclopean() -> void:
 	var letters := Color("78b5b2") if dream else bright
 	var trim := base.lightened(.16)
 	panel(Rect2(41,32,158,126),trim,0)
-	panel(Rect2(1081,32,158,62),trim,0)
+	if not level.is_empty():panel(Rect2(1081,32,158,62),trim,0)
 	text_at("VITALS",120,55,17,letters,true)
 	c.draw_line(Vector2(48,64),Vector2(192,64),trim,2)
 	for i in 2:
@@ -141,8 +142,9 @@ func cyclopean() -> void:
 		var y := 87+i*36
 		text_at(("%-8s %3d" % ["Health" if i==0 else "Stamina",roundi(value)]),54,y,16,letters)
 		meter(54,y+6,132,6,value,accent if i==0 else letters.darkened(.34),12)
-	text_at("LOCATION",1160,54,15,letters,true)
-	text_at(level,1160,78,18,letters,true)
+	if not level.is_empty():
+		text_at("LOCATION",1160,54,15,letters,true)
+		text_at(level,1160,78,18,letters,true)
 	emblem(c,key,Vector2(640,28),accent,bright)
 
 func darkwood() -> void:
@@ -151,12 +153,13 @@ func darkwood() -> void:
 		meter(34,y,162-42*i,10,g.hp if i==0 else g.stamina,Color("88392d") if i==0 else Color("aea99b"),4)
 		for j in 17:
 			c.draw_rect(Rect2(36+(j*31)%(158-42*i),y+j%6,2,2),Color(INK,.37))
-	var p := Vector2(1201,57)
-	c.draw_circle(p,30,Color(INK,.8))
-	for i in 12:
-		var ray := Vector2.from_angle(i*TAU/12.)
-		c.draw_line(p+ray*22,p+ray*26,bright.darkened(.35),1)
-	text_at(level,1201,62,13,bright,true)
+	if not level.is_empty():
+		var p := Vector2(1201,57)
+		c.draw_circle(p,30,Color(INK,.8))
+		for i in 12:
+			var ray := Vector2.from_angle(i*TAU/12.)
+			c.draw_line(p+ray*22,p+ray*26,bright.darkened(.35),1)
+		text_at(level,1201,62,13,bright,true)
 
 func lurker() -> void:
 	panel(Rect2(38,28,232,54),bright.darkened(.25),5)
@@ -227,7 +230,7 @@ func sun() -> void:
 func debt() -> void:
 	var paper := Color("ded5c0")
 	for i in 2:
-		var x := 53 if i==0 else 1091
+		var x := 53 if i==0 else 207 if g.is_wilderness() else 1091
 		var value: float=g.hp if i==0 else g.stamina
 		panel(Rect2(x,51,136,62),bright.darkened(.36),1)
 		text_at("HP" if i==0 else "SP",x+12,76,19,paper)
@@ -264,9 +267,10 @@ func draw(canvas: Node2D,game,title: String) -> void:
 		"Mondrayn": mondrayn()
 		"Scorched Sun": sun()
 		"Your Debt Is Paid": debt()
-	StatusIcons.draw(c,STATUS_ORIGINS.get(key,Vector2(282,14)),StatusIcons.actor_active(g))
+	var status_origin:Vector2=Vector2(360,60) if g.is_wilderness() and key=="Your Debt Is Paid" else STATUS_ORIGINS.get(key,Vector2(282,14))
+	StatusIcons.draw(c,status_origin,StatusIcons.actor_active(g))
 	if g.god_mode():
-		var y := 123 if key.begins_with("Cyclopean") else 138 if key=="Your Debt Is Paid" else 101
+		var y := 142 if g.is_wilderness() else 123 if key.begins_with("Cyclopean") else 138 if key=="Your Debt Is Paid" else 101
 		text_at("God mode",1149,y,14,bright,true)
 	if g.phase in [g.Phase.DEAD,g.Phase.WON]:
 		c.draw_rect(Rect2(0,0,1280,720),Color(INK,.76))

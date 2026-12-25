@@ -2,6 +2,14 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T14:07:31+01:00 — Combat calendar top-right placement
+
+The shared campaign date and native celestial globe now occupy the same top-right position in wilderness combat as on surface maps. Regional names remain in the V chooser and internal encounter identity, but the live combat HUD no longer draws a title. Default and alternate styles reserve the same calendar space; Your Debt Is Paid moves its stamina panel beside health, and optional God mode status remains separate. Dungeon/arena titles and the existing day/night, clock, and camp logic remain intact.
+
+Verification: updated actual V-to-camp regression 36/36 headless and Compatibility at standard and reduced viewport sizes; verified the Default, Your Debt Is Paid, Darkwood and Cyclopean HUD captures. Regional encounter 25/25, seasonal calendar 37/37 and UI polish 18/18 headless. No renderer or gameplay changes.
+
+Affected paths: abbey4/expedition/expedition.gd, abbey4/overlay.gd, abbey4/styles/hud.gd, abbey4/tools/{encounter_camp_test,regional_encounter_test}.gd, documentation/{game-flow,world-map,wilderness-encounters,update-log}.md.
+
 ## 2026-12-25T14:02:00+01:00 — Boss-1 projected wall verification
 
 The actual authored tenth dungeon floor already uses the shared expedition floor scene, physical wall rectangles, projected wall shader, masonry atlas and material/light blocker arrays. No production rendering changes are needed: the wide Regent chamber can simply place walls beyond the camera's immediate field. A new permanent audit enters Boss-1 through the live Navigation button and compares opposite walls at the same camera distance and zoom as an ordinary monastery floor, plus the north passage. It checks projected height, matching shader/material identities, collision and doorway-lintel fade. Actual Compatibility material samples use independent physical ray intersections and exclude only registered opaque hero texels; all 1,413 unobscured receiver samples match with maximum normalized height error .0026. Dedicated 21/21 headless and 26/26 Compatibility, original Boss-1 28/28 Compatibility. Matched-angle actual screenshots were reviewed.
