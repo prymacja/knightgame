@@ -148,7 +148,7 @@ func _input(event: InputEvent) -> void:
 				equipment.open(inventory)
 			elif destination == "expedition" and active.equipment_allowed():
 				active.pause_stage()
-				equipment.open(active.inventory, false, active.supplies(), {"refill":active.refill_lantern,"lantern_toggle":active.toggle_lantern,"censer_change":active.change_censer,"potion":active.drink_potion,"ration":active.eat,"counts":active.supplies,"loadout_save":active.save_quick_loadout,"ground_drop":active.drop_inventory_item,"surface_discard":active.discard_surface_inventory_item})
+				equipment.open(active.inventory, false, active.supplies(), {"refill":active.refill_lantern,"lantern_toggle":active.toggle_lantern,"censer_change":active.change_censer,"cloak_change":active.change_cloak,"potion":active.drink_potion,"ration":active.eat,"counts":active.supplies,"loadout_save":active.save_quick_loadout,"ground_drop":active.drop_inventory_item,"surface_discard":active.discard_surface_inventory_item})
 			else:
 				return
 			get_viewport().set_input_as_handled()

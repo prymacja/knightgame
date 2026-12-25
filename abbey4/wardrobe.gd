@@ -9,6 +9,7 @@ const CynocephalusArt=preload("res://cynocephalus_art.gd")
 const JewelryArt=preload("res://jewelry_art.gd")
 const NaturalCloth = preload("res://natural_cloth.gd")
 const CapeArt=preload("res://cape_art.gd")
+const CloakArt=preload("res://cloak_art.gd")
 const FineArmorArt=preload("res://fine_armor_art.gd")
 const SurcoatArt=preload("res://surcoat_art.gd")
 const BONE_RAMP := [Color("514735"),Color("76664d"),Color("988666"),Color("b3a17b"),Color("c9b68c")]
@@ -36,14 +37,14 @@ const BASIC_SWATCHES := {
 	"hair_color":["211d1a","664332","a18255","aaa59a","85878a"],
 	"beard_color":["211d1a","664332","a18255","aaa59a","85878a"],
 	"cloth":NaturalCloth.SWATCHES,
-	"hood_color":NaturalCloth.SWATCHES,"cape_color":NaturalCloth.SWATCHES,
+	"hood_color":NaturalCloth.SWATCHES,"cape_color":NaturalCloth.SWATCHES,"cloak_color":NaturalCloth.SWATCHES,
 	"padding":["b8a37e","89563e","727661","69605d"],
 	"steel":["c5c6c1","969692","626562","393c3f"],
 }
 const DEFAULT := {
 	"skin":0,"hair":true,"beard":true,"hair_color":Color("50392b"),"beard_color":Color("50392b"),
 	"tunic":false,"garment":"","habit_color":"brown","hood":"","coif_layer":"","padding_layer":"","mail_layer":"","hood_color":Color("625040"),"cloth":Color("68735b"),"padding":Color("b8a37e"),"steel":Color("969692"),
-	"chest":"chestplate","head":"helmet","surcoat":false,"cape":"","cape_color":CapeArt.DEFAULT_DYE,
+	"chest":"chestplate","head":"helmet","surcoat":false,"cape":"","cape_color":CapeArt.DEFAULT_DYE,"cloak_color":CloakArt.DEFAULT_DYE,
 	"right_arm":"sword","left_arm":"shield","raise":0,"crest":"","plain_wooden_shield":false,"plain_surcoat":false
 }
 const FACE := ["..222..",".23332.",".23222.",".11011.",".21212.",".12221.","..111.."]
@@ -453,9 +454,10 @@ func has_cap() -> bool:
 	return not CynocephalusArt.active(look) and (look.hood=="cap" or look.head=="cap")
 
 func has_hood_cape() -> bool:
-	return not CynocephalusArt.active(look) and look.hood in ["hood_up","hood_down"] and not has_cap()
+	return not CynocephalusArt.active(look) and look.hood in ["hood_up","hood_down"] and not has_cap() and not CloakArt.active(look)
 
 func top_head() -> String:
+	if CloakArt.raised(look) and look.head=="mitre":return ""
 	return look.head if not CynocephalusArt.active(look) and look.head in ["helmet","reinforced_helm","nasal","mitre","beekeeper_hat"] else ""
 
 func equip(body: Dictionary,accessories: Array = []) -> void:
@@ -562,7 +564,7 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 	var serialized:=_serialized_pose_state()
 	var appearance:PackedByteArray=serialized[0]
 	var palette:PackedByteArray=serialized[1]
-	var state := [clip,frame,heading,throw_flask if clip in THROW_CLIPS else "",skeleton_assembly,appearance,next_flame,next_censer,sword_tatter_percent,lantern_lit,lantern_mounted,charged_mace,directed,final_settle,legacy_normal_shading,crest_revision,palette,share_parts,mounted_heading,mount_stirrups,mount_cape_frame if CapeArt.active(look) else -1]
+	var state := [clip,frame,heading,throw_flask if clip in THROW_CLIPS else "",skeleton_assembly,appearance,next_flame,next_censer,sword_tatter_percent,lantern_lit,lantern_mounted,charged_mace,directed,final_settle,legacy_normal_shading,crest_revision,palette,share_parts,mounted_heading,mount_stirrups,mount_cape_frame if CapeArt.active(look) or CloakArt.active(look) else -1]
 	var dog_pose:=CynocephalusArt.idle_pose_key(cyn_idle_clip,cyn_idle_frame)
 	if not dog_pose.is_empty():state.append(dog_pose)
 	if state==last:
@@ -809,7 +811,7 @@ func pixel(p: Vector2,code: String) -> void:
 	surface.set_pixelv(origin+Vector2i(p.round()),Color(.018,.28,0.))
 
 func part(name: String,draw: Callable,color := Color.WHITE,cloth := false,shield_part:=false) -> void:
-	if mounted_heading>=0 and CapeArt.active(look) and (name.begins_with("cape back") or name.begins_with("upper") or name.begins_with("near shield arm")):
+	if mounted_heading>=0 and (CapeArt.active(look) or CloakArt.active(look)) and (name.begins_with("cape back") or name.begins_with("upper") or name.begins_with("near shield arm")):
 		name+="#cape-riding%d:%d"%[mounted_heading,mount_cape_frame]
 	var id := name+"@"+color.to_html()+("ease"+str(mirror) if j.clip=="AtEase" else "")
 	var transient:bool=name.begins_with("heldarm1") and j.clip=="Jab" and primary in AIMED_WEAPONS
@@ -1474,6 +1476,11 @@ func head() -> void:
 	else:paint_head()
 
 func paint_head() -> void:
+	paint_head_base()
+	if CloakArt.raised(look):
+		part("hood opening cloak "+str(top_head())+str(has_coif()),func():CloakArt.hood(sheet,surface,origin,j.neck,j.fore,look,false,mirror))
+
+func paint_head_base() -> void:
 	if CynocephalusArt.active(look):
 		var action_key:=CynocephalusArt.idle_pose_key(cyn_idle_clip,cyn_idle_frame)
 		var head_key:="cynocephalus head" if action_key.is_empty() else "cynocephalus head:"+action_key
@@ -1537,7 +1544,7 @@ func paint_head() -> void:
 		var rows:=["1....","12121","12211",".211.",".11.."] if diagonal else BEARD
 		part("beard",func():stamp(face_pos+Vector2(0,3),rows,flip,.65 if profile else 1.),look.beard_color,true)
 	# Studio-only long hair respects opaque helmets/coifs and raised cowls.
-	if look.hair and bool(look.get("very_long_hair",false)) and not skeletal() and not coif and not raised_hood and kind in ["","cap","nasal"]:
+	if look.hair and bool(look.get("very_long_hair",false)) and not skeletal() and not coif and not raised_hood and not CloakArt.raised(look) and kind in ["","cap","nasal"]:
 		part("hair very long "+kind,func():preload("res://studio_hair_beard_art.gd").male_hair(sheet,surface,origin,n,j.fore,look.hair_color,kind!="",mirror),look.hair_color,true)
 	if kind=="cap": part(kind,func():stamp(n+Vector2(0,-2),CAP,flip),Color("855338"),true)
 	if coif: draw_coif(n,flip,rear,profile)
@@ -2870,14 +2877,18 @@ func clip_hood_upper()->void:
 				surface.set_pixel(x,y,Color.TRANSPARENT)
 
 func clip_cape_upper()->void:
-	if not CapeArt.active(look):return
+	if not CapeArt.active(look) and not CloakArt.active(look):return
 	if not cape_overlap_ready:
 		cape_overlap.fill(Color.TRANSPARENT)
-		if j.fore.y<=.3:CapeArt.drape(cape_overlap,null,origin,j,look,false,mounted_heading>=0,mirror)
-		CapeArt.collar(cape_overlap,null,origin,j,look,false,mirror)
+		if CloakArt.active(look):
+			if j.fore.y<=.3:CloakArt.back(cape_overlap,null,origin,j,look,false,mounted_heading>=0,mirror)
+			CloakArt.front(cape_overlap,null,origin,j,look,false,mounted_heading>=0,mirror)
+		else:
+			if j.fore.y<=.3:CapeArt.drape(cape_overlap,null,origin,j,look,false,mounted_heading>=0,mirror)
+			CapeArt.collar(cape_overlap,null,origin,j,look,false,mirror)
 		cape_overlap_ready=true
 	var area:=sheet.get_used_rect().intersection(cape_overlap.get_used_rect())
-	for y in range(area.position.y,mini(area.end.y,origin.y+roundi(j.torso.y)+2)):
+	for y in range(area.position.y,mini(area.end.y,origin.y+roundi(j.torso.y)+(8 if CloakArt.active(look) else 2))):
 		for x in range(area.position.x,area.end.x):
 			if cape_overlap.get_pixel(x,y).a>0.:
 				sheet.set_pixel(x,y,Color.TRANSPARENT)
@@ -3150,7 +3161,7 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 	if not split or undercoat:
 		part("upper"+name+str(plate)+("undercoat" if split and plate else ""),func():
 			garment_limb(start,elbow,not front,plate,false)
-			if plate and not has_hood_cape():
+			if plate and not has_hood_cape() and not CloakArt.active(look):
 				pauldron_at(start,side,side!=j.near)
 			if hood_blocks_upper and front and not undercoat and (plate or (not raised and not lifted)):
 				clip_hood_upper()
@@ -3265,7 +3276,7 @@ func rest_arm(side:int,front:bool,plate:bool,steel:Color,skin:Color,undercoat:=f
 	part(name,func():
 		if not split or undercoat:
 			garment_limb(shoulder,elbow,not front,plate,false)
-			if plate and not has_hood_cape(): pauldron_at(shoulder,side,not front)
+			if plate and not has_hood_cape() and not CloakArt.active(look): pauldron_at(shoulder,side,not front)
 			if hood_blocks_upper and front and not j.has("bow"): clip_hood_upper()
 			if front and not undercoat and not j.has("bow"):clip_cape_upper()
 		if not split or not undercoat:
@@ -3332,6 +3343,14 @@ func prayer_palms(plate:bool,steel:Color,skin:Color)->void:
 # The cape's back plane and collar are ordinary cached body parts; using
 # the part compositor preserves heraldic stamps, shield masks and materials.
 func draw_cape(front:bool)->void:
+	if CloakArt.active(look):
+		if j.has("bow") and j.bow.bend>.001:
+			if (front and (j.fore.y<=.3 or j.bow.bend>.15)) or (not front and j.fore.y>.3):
+				part("cape back cloak bow "+str(front),func():CloakArt.back(sheet,surface,origin,j,look,false,false,mirror,1 if front else -1))
+		elif (front and j.fore.y<=.3) or (not front and j.fore.y>.3):
+			part("cape back cloak "+str(mounted_heading>=0),func():CloakArt.back(sheet,surface,origin,j,look,false,mounted_heading>=0,mirror))
+		if front:part("cape collar cloak",func():CloakArt.front(sheet,surface,origin,j,look,false,mounted_heading>=0,mirror))
+		return
 	if not CapeArt.active(look):return
 	if j.has("bow") and j.bow.bend>.001:
 		# Each bow layer samples the same cloth surface, exposing only
@@ -3627,7 +3646,7 @@ func dress(joints: Dictionary) -> void:
 			if plate and hood_blocks_upper:
 				clip_hood_upper()
 			garment_limb(elbow,j.shield.round(),false,plate,true)
-			if plate and not has_hood_cape(): stamp(shoulder,PAULDRON,j.flip)
+			if plate and not has_hood_cape() and not CloakArt.active(look): stamp(shoulder,PAULDRON,j.flip)
 			clip_cape_upper()
 			,steel if plate else sleeve,not plate)
 		part("near grip"+str(plate)+nw_variant,func():
@@ -3672,7 +3691,7 @@ static func random_look(rng: RandomNumberGenerator, mounted := false) -> Diction
 		result.left_arm=hand
 	for field in BASIC_SWATCHES:
 		# The Cape is optional; do not perturb the established seeded NPC rolls.
-		if field=="cape_color":continue
+		if field in ["cape_color","cloak_color"]:continue
 		var swatches: Array=BASIC_SWATCHES[field]
 		result[field]=Color(swatches[rng.randi_range(0,swatches.size()-1)])
 	return result

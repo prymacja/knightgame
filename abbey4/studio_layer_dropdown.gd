@@ -199,6 +199,12 @@ func refresh()->void:
 		if dyers.has(key):dyers[key].get_parent().visible=not canine
 		if quick_dyers.has(key):quick_dyers[key].visible=not canine
 
+	if quick_dyers.has("cloak_color"):
+		var cloak:bool=target.look.get("cape","") in ["cloak_up","cloak_down"]
+		quick_dyers["cloak_color"].visible=cloak
+		if quick_dyers.has("cape_color"):quick_dyers["cape_color"].visible=not cloak
+		if dyers.has("cloak_color"):dyers["cloak_color"].get_parent().visible=cloak
+		if dyers.has("cape_color"):dyers["cape_color"].get_parent().visible=not cloak
 	# Crown dyes replace the collapsed cowl chip whenever a hennin/cap
 	# is selected, while every dye remains available in the expanded menu.
 	if quick_dyers.has("headwear_color"):

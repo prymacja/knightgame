@@ -1,6 +1,11 @@
 {
   "graphical": [
     {
+      "script": "cloak_art_test.gd", "gpu_only": false,
+      "reason": "Eight-heading pinned cloak on both rigs, head/armor depth, natural dye icons, animated and mounted drape, actual Studio/Test and lit game.",
+      "args": [], "expected": ["Cloak art:", "0 failures"], "timeout_seconds": 240
+    },
+    {
       "script": "censer_light_test.gd", "gpu_only": false,
       "reason": "Actual campaign day consumption, pause, torch override, candle rendering, daylight and night encounters.",
       "args": [], "expected": ["Censer clock and light:", "0 failures"], "timeout_seconds": 240
@@ -467,6 +472,11 @@
       "script": "censer_inventory_test.gd", "gpu_only": false,
       "reason": "Actual Equipment censer load, replacement, extinguish, empty, reserve identity, checkpoint and dungeon drop recovery.",
       "args": ["--preview"], "expected": ["Censer inventory audit: 54 checks, failures 0"], "timeout_seconds": 300
+    },
+    {
+      "script": "cloak_inventory_test.gd", "gpu_only": false,
+      "reason": "Actual cloak EQ hood/dye controls, mutually exclusive layers, physical spares and save rollback.",
+      "args": ["--preview"], "expected": ["Cloak inventory audit: 31 checks, failures 0"], "timeout_seconds": 240
     },
     {
       "script": "equipment_right_click_test.gd", "gpu_only": false,

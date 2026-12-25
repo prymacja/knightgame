@@ -2,6 +2,14 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T15:12:28+01:00 — Pinned hooded cloak art and Studio
+
+A new single native wool mantle combines a full broad rear drape with opposed front panels pinned at the breast. Their widening triangular opening reveals base clothing. Its attached hood has two art states, lowered into a folded nape panel or raised outside the headgear, including the helmet, without a separate cowl or cape. The outer drape follows the solved cape's walking, attack, jump, resting and mounted pose, with shoulder clipping protecting the arms and heavier female kneeling coverage. Both male and female Studio rigs expose the cloak in the Body selector, with eight natural colors and the existing Test workflow; their ordinary capes and cowls are unchanged. The native EQ icon includes a matching folded or raised hood and small chest pin.
+
+Verification: cloak art 251/251 headless and 260/260 actual Compatibility; all eight directions, both hood states, female and male, helmet/headwear, mapped material coverage, mounted gait, gestures/taunt/fall, dual-state dyes, actual Studio selectors and detached Test, and three lit arena directions. Existing cape audit 202/202 headless. Native contact sheets and actual Test/arena captures visually inspected. Inventory control and compatibility implementation is tracked separately.
+
+Affected paths: abbey4/{cloak_art,cape_art,wardrobe,female_studio_rig,sprite_studio,studio_layer_dropdown}.gd, abbey4/tools/{cloak_art_test.gd,test_inventory.json}, documentation/{clothing,update-log}.md.
+
 ## 2026-12-25T15:11:59+01:00 — Remove canine head shake and refine bishop's vestments
 
 Removed Cynocephalus head shake from the shared scheduler, native art and both Sprite Studio/Test actions. Stale action names are safely cleared; the independent yawn, near-shield ordering and other species' ambient gestures are unchanged. Reprojected mitre rear-quarter infulae along the back of the head/neck: a foreshortened far ribbon ends higher than the near ribbon, which drapes behind the shoulder. The Elder's drape follows the stooped shoulder first. Twelve non-diagonal native male/Elder pose comparisons were pixel-identical before the subsequent vestment change. Both bishop's vestment rigs now expose a pale alb stripe beyond the red/gold panel, adding one native texel at each narrow waist edge while keeping existing shoulder breadth, sleeves and hems. One west-facing Elder walk frame where the extra alb obscured the cane was caught and corrected; the fringe cannot erase existing cane/crozier pixels.
@@ -9,6 +17,15 @@ Removed Cynocephalus head shake from the shared scheduler, native art and both S
 Headless Cynocephalus 949/949; scheduler 13/13; garment 524/524; Elder headwear 887/887 before the robe width update; Elder clergy 1,960/1,960 after it. Actual Compatibility Cynocephalus 956/956, Elder headwear 903/903, and final garment 529/529 with actual dungeon capture plus Elder clergy 1,968/1,968 with Studio/Test captures. Native all-direction art, both rear-quarter views, and real viewport images inspected.
 
 Affected: abbey4/{ambient_idle,cynocephalus_art,elder_headwear_art,elderly_studio_rig,garment_art}.gd, abbey4/tools/{ambient_idle_test,cynocephalus_idle_test,elder_clergy_test,elder_headwear_test,garment_test}.gd, documentation/{clothing,cynocephalus-studio,update-log}.md.
+
+## 2026-12-25T15:10:27+01:00 — Cloak inventory, attached hood and dye controls
+
+One canonical cloak shop/spawner listing equips in the outer Body layer, using attached hood raised/lowered IDs and a separate natural dye. Equipping either cloak state safely stows cowl and cape, and equipping either incompatible garment reverses that replacement. Raising the hood stows a mitre, while ordinary helmet/coif/cap protection stays equipped. A mitre may be worn with the lowered cloak. Single right-click toggles the hood; Ctrl-right/rapid double right equips or stows without toggling; Shift-right displays the eight native-color swatches. The actual tooltip identifies hood state and dye shortcut. Hoodie state and dye checkpoint with rollback on write failure; separate stored physical copies retain their own hood state; presets resolve the same owned cloak through hood changes.
+
+Verification: dedicated 31/31 headless and actual Compatibility with companion cloak art, blue raised cloak EQ preview and tooltip inspected; existing right-click 138/138, layers 392/392, hood 486/486, cape 202/202 and loadout 159/159 passed headlessly.
+
+Affected paths: abbey4/{equipment_data,equipment,item_icons,quick_loadouts,game_flow}.gd, abbey4/expedition/expedition.gd, abbey4/tools/{cloak_inventory_test.gd,cloak_inventory_test.gd.uid,test_inventory.json}, documentation/{equipment,testing,update-log}.md.
+
 
 ## 2026-12-25T14:58:00+01:00 — Censer charge runtime and candle-class lighting
 

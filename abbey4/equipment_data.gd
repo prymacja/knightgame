@@ -8,6 +8,8 @@ const HABIT_DYES := ["45423d","69503a","a49980"]
 # Saved test-era variants remain equippable and owned; new robe stock is hoodless.
 const LEGACY_GARMENTS := ["habit_black","habit_brown","habit_white","habit_black_down","habit_brown_down","habit_white_down"]
 const HOODS := ["hood_up","hood_down"]
+const CLOAKS := ["cloak_down","cloak_up"]
+const DEFAULT_CLOAK_COLOR:=Color("625040")
 const HEAD_BASE := HOODS+["cap"]
 const HEAD_TOP := ["helmet","reinforced_helm","nasal","mitre","beekeeper_hat"]
 const HEAD_LAYERS := ["hood","coif_layer","head"]
@@ -39,6 +41,8 @@ const ITEMS := {
 	"surcoat": {"label": "Heraldic surcoat (detailed)", "slot": "outer", "price": 4, "description": "Sleeveless outer layer bearing your full heraldic field and charge."},
 	"cape": {"label":"Cape","slot":"cape","price":4,"description":"A wool cape."},
 	"heraldic_cape": {"label":"Heraldic cape","slot":"cape","price":5,"description":"A wool cape bearing the personal crest."},
+	"cloak_down": {"label":"Cloak (hood lowered)","slot":"cape","price":5,"description":"Long wool cloak with attached hood."},
+	"cloak_up": {"label":"Cloak (hood raised)","slot":"cape","price":5,"description":"Long wool cloak with attached hood."},
 	"cap": {"label": "Leather cap", "slot": "hood", "price": 2, "description": "Soft leather head cover.", "protection": 0.05},
 	"coif": {"label": "Mail coif", "slot": "coif_layer", "price": 4, "description": "Linked hood with an open face.", "protection": 0.12},
 	"nasal": {"label": "Nasal helm", "slot": "head", "price": 6, "description": "Conical iron helm with a nasal bar.", "protection": 0.18},
@@ -340,8 +344,8 @@ const MAX_STACK := 999999
 const LOCKED := ["greatsword"]
 const SHIELDS := ["shield","wooden_shield","plain_shield","plain_wooden_shield","buckler","round_wooden_shield"]
 const HANDS := ["","sword","spear","mace","halberd","battle_axe","torch","lantern","shield","wooden_shield","plain_shield","plain_wooden_shield","buckler","round_wooden_shield"]+CEREMONIAL_HANDS
-const RETIRED := ["greatsword","copper_ring","hood_down"]+LEGACY_GARMENTS
-const SHOP_STOCK := ["reinforced_helm", "reinforced_cuirass", "sword","shield","helmet","chestplate","tunic","gambeson","mail","surcoat","simple_surcoat","cap","coif","nasal","lantern","spear","mace","halberd","battle_axe","wooden_shield","buckler","plain_shield","plain_wooden_shield","round_wooden_shield","plain_surcoat","mitre","beekeeper_hat"]+GARMENTS+["hood_up","cape","heraldic_cape"]+CEREMONIAL_HANDS
+const RETIRED := ["greatsword","copper_ring","hood_down","cloak_up"]+LEGACY_GARMENTS
+const SHOP_STOCK := ["reinforced_helm", "reinforced_cuirass", "sword","shield","helmet","chestplate","tunic","gambeson","mail","surcoat","simple_surcoat","cap","coif","nasal","lantern","spear","mace","halberd","battle_axe","wooden_shield","buckler","plain_shield","plain_wooden_shield","round_wooden_shield","plain_surcoat","mitre","beekeeper_hat"]+GARMENTS+["hood_up","cape","heraldic_cape","cloak_down"]+CEREMONIAL_HANDS
 
 var body: Dictionary[String, String] = {
 	"under":"", "outer":"", "cape":"", "padding":"", "mail_layer":"", "hood":"", "coif_layer":"", "head": "helmet", "chest": "chestplate", "right_arm": "sword", "left_arm": "shield"
@@ -425,6 +429,9 @@ func equip_studio(look: Dictionary) -> bool:
 	if next.head=="beekeeper_hat":
 		next.coif_layer=""
 		if next.hood=="cap":next.hood=""
+	if next.cape in CLOAKS:
+		if next.hood in HOODS:next.hood=""
+		if next.cape=="cloak_up" and next.head=="mitre":next.head=""
 	if next.under=="bishop_vestments":
 		for slot in ["padding","mail_layer","chest","outer"]: next[slot]=""
 	if not legal_hands(next.right_arm,next.left_arm,"lantern" in accessories) or not _legal_wear(next): return false
@@ -437,6 +444,9 @@ func equip_studio(look: Dictionary) -> bool:
 	if is_cowl(next.hood) and not owns(next.hood):
 		var other_cowl:=_other_cowl(next.hood)
 		if owns(other_cowl): toggle_cowl(other_cowl,false)
+	if is_cloak(next.cape) and not owns(next.cape):
+		var other_cloak:=_other_cloak(next.cape)
+		if owns(other_cloak):toggle_cloak(other_cloak,false)
 	for i in backpack.size():
 		if backpack[i] in next.values(): backpack[i]=""
 	for item in body.values():
@@ -450,6 +460,7 @@ func equip_studio(look: Dictionary) -> bool:
 	if garment=="habit":appearance.habit_color=look.get("habit_color","brown")
 	appearance.hood_color=look.get("hood_color",appearance.get("hood_color",DEFAULT_HOOD_COLOR))
 	appearance.cape_color=look.get("cape_color",appearance.get("cape_color",DEFAULT_CAPE_COLOR))
+	appearance.cloak_color=look.get("cloak_color",appearance.get("cloak_color",DEFAULT_CLOAK_COLOR))
 	return true
 
 # Empty hands and single items are valid. A full two-hand loadout
@@ -477,6 +488,8 @@ static func legal_headwear(head:String,hood:String,coif_layer:="")->bool:
 
 static func _legal_wear(b:Dictionary)->bool:
 	if not legal_headwear(b.get("head",""),b.get("hood",""),b.get("coif_layer","")): return false
+	if b.get("cape","") in CLOAKS and b.get("hood","") in HOODS:return false
+	if b.get("cape","")=="cloak_up" and b.get("head","")=="mitre":return false
 	if b.get("under","")=="bishop_vestments":
 		for slot in ["padding","mail_layer","chest","outer"]:
 			if b.get(slot,"")!="": return false
@@ -507,6 +520,10 @@ func _wear_state()->Dictionary:
 		var target:=_wear_slot(id)
 		if target!="" and next[target]=="": next[target]=id
 		elif id not in stowed or id=="torch": stowed.append(id)
+	if next.cape in CLOAKS and next.hood in HOODS:
+		stowed.append(next.hood);next.hood=""
+	if next.cape=="cloak_up" and next.head=="mitre":
+		stowed.append(next.head);next.head=""
 	if next.head=="mitre":
 		for slot in ["hood","coif_layer"]:
 			if next[slot]!="": stowed.append(next[slot]); next[slot]=""
@@ -550,8 +567,9 @@ func column_drop_slot(id:String,column:String)->String:
 	var slot:=_wear_slot(id)
 	if slot=="" or not (slot in (HEAD_LAYERS if column=="head" else (BODY_LAYERS if column=="body" else []))): return ""
 	# Exclusive garments intentionally replace the whole column.
-	if id in ["mitre","bishop_vestments","beekeeper_hat"]: return slot
+	if id in ["mitre","bishop_vestments","beekeeper_hat"]+CLOAKS: return slot
 	var b:Dictionary=_wear_state().body
+	if id in HOODS and b.cape in CLOAKS:b.cape=""
 	b[slot]=id
 	return slot if _legal_wear(b) else ""
 
@@ -1017,6 +1035,7 @@ func item_tooltip(item_id: String) -> String:
 		if item_id=="torch": lines.append("Torches available  %d" % torch_count())
 		if base=="lantern": lines.append("Wick  %s" % ("Lit" if copy_lit(item_id) else "Unlit"))
 		if base in SHARP_ITEMS: lines.append("Weapon damage  %d%%" % roundi((.5+.5*condition_of(item_id))*100.))
+	if base in CLOAKS:lines.append("Shift + RMB  Dye")
 	if base=="censer":
 		var fuel:=censer_fuel(item_id)
 		lines.append("Loaded  %s" % (item_label(fuel) if not fuel.is_empty() else "Empty"))
@@ -1053,7 +1072,7 @@ static func _other_cowl(id:String)->String:
 # Ownership of physical legacy IDs stays exact; new stock treats either
 # state as the same unique cowl to avoid buying/granting a second item.
 func acquisition_owns(id:String)->bool:
-	return owns(id) or (is_cowl(id) and owns(_other_cowl(id)))
+	return owns(id) or (is_cowl(id) and owns(_other_cowl(id))) or (is_cloak(id) and owns(_other_cloak(id)))
 
 func toggle_cowl(id:String,notify:=true)->bool:
 	# A reserve is a physical backpack item, so toggle only that cell.
@@ -1099,6 +1118,61 @@ func toggle_cowl(id:String,notify:=true)->bool:
 	if notify: changed.emit()
 	return true
 
+static func is_cloak(id:String)->bool:
+	return catalog_id(id) in CLOAKS
+
+static func _other_cloak(id:String)->String:
+	return "cloak_down" if catalog_id(id)=="cloak_up" else "cloak_up"
+
+func toggle_cloak(id:String,notify:=true)->bool:
+	if not is_cloak(id):return false
+	if gear_reserves.has(id):
+		var slot:=backpack.find(id)
+		if slot<0:return false
+		var alternate:=_other_cloak(id)
+		var data:Dictionary=gear_reserves[id]
+		gear_reserves.erase(id)
+		if owns(alternate):
+			var alias:=_new_copy_id(alternate)
+			gear_reserves[alias]=data
+			backpack[slot]=alias
+		else:
+			backpack[slot]=alternate
+		_promote_spare(catalog_id(id))
+	else:
+		var source:=location(id)
+		if source.is_empty():return false
+		var alternate:=_other_cloak(id)
+		var other_location:=location(alternate)
+		var index:=_slot_index(id,source)
+		if other_location.is_empty():
+			_put(source,index,alternate)
+		elif source=="backpack":
+			# The other physical cloak keeps its original state and slot.
+			# A newly matching backpack copy receives its own reserve ID.
+			var alias:=_new_copy_id(alternate)
+			gear_reserves[alias]={"condition":1.,"lantern_enabled":true}
+			_put(source,index,alias)
+		else:
+			# Worn state IDs are canonical. Move the other, already-stowed
+			# cloak to a reserve without changing its hood position.
+			var alias:=_new_copy_id(alternate)
+			gear_reserves[alias]={"condition":1.,"lantern_enabled":true}
+			_put(other_location,_slot_index(alternate,other_location),alias)
+			_put(source,index,alternate)
+		_promote_spare(id)
+	# If the raised hood is now worn, remove the incompatible mitre and
+	# keep all other worn head layers physically present under the cloth.
+	normalize_wear_layers()
+	if notify:changed.emit()
+	return true
+
+func set_cloak_color(dye:Color,notify:=true)->bool:
+	if not acquisition_owns("cloak_down"):return false
+	appearance.cloak_color=dye
+	if notify:changed.emit()
+	return true
+
 func location(item_id: String) -> String:
 	if item_id.is_empty():
 		return ""
@@ -1139,7 +1213,7 @@ func _put(area: String, index: int, item_id: String) -> void:
 
 func add_to_backpack(item_id: String, amount := 1) -> void:
 	if amount<=0: return
-	if is_cowl(item_id) and acquisition_owns(item_id): return
+	if (is_cowl(item_id) or is_cloak(item_id)) and acquisition_owns(item_id): return
 	if MATERIALS.has(item_id):
 		materials[item_id]=mini(MAX_STACK,material_count(item_id)+amount)
 		if item_id not in backpack and item_id not in accessories: _put("backpack",_first_free("backpack"),item_id)
@@ -1271,6 +1345,11 @@ func _move_plan(item_id:String,destination:String,index:int)->Dictionary:
 		clear_slots=["coif_layer"]
 		if draft.body.hood=="cap":clear_slots.append("hood")
 	elif item_id=="bishop_vestments" and destination=="under": clear_slots=["padding","mail_layer","chest","outer"]
+	if item_id in CLOAKS and destination=="cape":
+		if draft.body.hood in HOODS:clear_slots.append("hood")
+		if item_id=="cloak_up" and draft.body.head=="mitre":clear_slots.append("head")
+	if item_id in HOODS and destination=="hood" and draft.body.cape in CLOAKS:clear_slots.append("cape")
+	if item_id=="mitre" and destination=="head" and draft.body.cape=="cloak_up":clear_slots.append("cape")
 	for slot in clear_slots:
 		var old_id:String=draft.body[slot]
 		draft.body[slot]=""

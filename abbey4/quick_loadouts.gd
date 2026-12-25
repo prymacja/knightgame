@@ -107,6 +107,8 @@ static func plan(gear,index:int)->Dictionary:
 	var desired_ids:Array=target.body.values()+target.accessories
 	var cowl_from:=""
 	var cowl_to:=""
+	var cloak_from:=""
+	var cloak_to:=""
 	for id:String in desired_ids:
 		if id=="": continue
 		var actual:=id
@@ -114,6 +116,10 @@ static func plan(gear,index:int)->Dictionary:
 			actual=gear._other_cowl(id)
 			cowl_from=actual
 			cowl_to=id
+		if int(counts.get(actual,0))==0 and gear.is_cloak(id):
+			actual=gear._other_cloak(id)
+			cloak_from=actual
+			cloak_to=id
 		if int(counts.get(actual,0))!=1 or selected.has(actual): return {}
 		selected[actual]=true
 	# Malformed duplicate *worn* entries cannot be stowed safely. Leave
@@ -133,7 +139,7 @@ static func plan(gear,index:int)->Dictionary:
 		condition.erase(cowl_to)
 		if condition.has(cowl_from): condition[cowl_to]=condition[cowl_from]
 		condition.erase(cowl_from)
-	return {"body":target.body,"accessories":target.accessories,"backpack":bag,"condition":condition,"cowl_from":cowl_from}
+	return {"body":target.body,"accessories":target.accessories,"backpack":bag,"condition":condition,"cowl_from":cowl_from,"cloak_from":cloak_from}
 
 static func apply(gear,index:int,notify:=true)->bool:
 	var draft:=plan(gear,index)
@@ -149,5 +155,6 @@ static func apply(gear,index:int,notify:=true)->bool:
 		# condition dictionary. Only the equivalent cowl-state ID can change.
 		if gear.condition!=draft.condition: gear.condition.assign(draft.condition)
 		if not draft.cowl_from.is_empty():gear._promote_spare(draft.cowl_from)
+		if not draft.cloak_from.is_empty():gear._promote_spare(draft.cloak_from)
 		if notify: gear.changed.emit()
 	return true

@@ -1604,6 +1604,24 @@ func change_censer(operation:String,id:String,fuel:String="")->bool:
 	inventory.changed.emit()
 	return false
 
+# The hood action may safely stow another physical garment. Save all
+# affected slots and the independent dye together; failed writes roll back.
+func change_cloak(operation:String,id:String,dye:Color)->bool:
+	if run.is_empty():return false
+	var previous:=Store.export_inventory(inventory)
+	var success:=false
+	match operation:
+		"toggle":success=inventory.toggle_cloak(id,false)
+		"dye":success=inventory.set_cloak_color(dye,false)
+	if not success:return false
+	if checkpoint():
+		inventory.changed.emit()
+		return true
+	Store.restore_inventory(inventory,previous)
+	run.inventory=previous
+	inventory.changed.emit()
+	return false
+
 func refill_lantern() -> bool:
 	if run.is_empty() or run.fuel<=0 or not inventory.can_refill_lantern(): return false
 	var previous:=inventory.condition_of("lantern")

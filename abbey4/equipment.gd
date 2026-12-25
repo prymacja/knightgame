@@ -16,7 +16,7 @@ const CELL_GAP:=6
 # Contextual right actions wait briefly in either area, so a second
 # press can equip/stow them without first changing their state.
 const RIGHT_ACTION_WINDOW:=.30
-const RIGHT_ACTIONS:={"lantern":"lantern","hood_up":"cowl","hood_down":"cowl","cape":"cape","censer":"censer"}
+const RIGHT_ACTIONS:={"lantern":"lantern","hood_up":"cowl","hood_down":"cowl","cape":"cape","censer":"censer","cloak_up":"cloak","cloak_down":"cloak"}
 # Fixed native viewport around the ground pivot; a held item never changes
 # the paper doll's position or pixel size.
 const FIGURE_CROP:=Rect2i(0,0,288,324)
@@ -119,6 +119,7 @@ var column_areas:Dictionary={}
 var column_empty_cells:Dictionary={}
 var refresh_pending:=false
 var cape_palette:PanelContainer
+var dye_target:="cape"
 var pending_right_action:Dictionary={}
 var right_action_remaining:=0.
 const CapeDyes=preload("res://natural_cloth.gd")
@@ -209,9 +210,13 @@ func _ready() -> void:
 			swatch.add_theme_stylebox_override(state,style)
 		swatch.pressed.connect(func():
 			cape_palette.hide()
-			if not view_only and inventory.owns("cape"):
-				inventory.appearance.cape_color=dye
-				inventory.changed.emit())
+			if not view_only:
+				if dye_target=="cloak" and inventory.acquisition_owns("cloak_down"):
+					if supply_actions.has("cloak_change"):supply_actions.cloak_change.call("dye","",dye)
+					else:inventory.set_cloak_color(dye)
+				elif dye_target=="cape" and inventory.owns("cape"):
+					inventory.appearance.cape_color=dye
+					inventory.changed.emit())
 		dye_row.add_child(swatch)
 	cape_palette.hide()
 	visibility_changed.connect(func():
@@ -531,6 +536,14 @@ func _change_censer(operation:String,id:String,fuel: String="")->bool:
 		"toggle":return inventory.toggle_censer(id)
 	return false
 
+func _open_dye_palette(point:Vector2,target:String)->void:
+	dye_target=target
+	tooltip.hide()
+	var extent:=cape_palette.get_combined_minimum_size()
+	var at:Vector2=shade.get_global_transform_with_canvas().affine_inverse()*point+Vector2(8,8)
+	cape_palette.position=Vector2(clampf(at.x,0.,maxf(0.,shade.size.x-extent.x)),clampf(at.y,0.,maxf(0.,shade.size.y-extent.y)))
+	cape_palette.show()
+
 func _perform_right_action(action:Dictionary)->void:
 	var id:String=action.id
 	if view_only or selection_mode or inventory==null or inventory.item_at(action.destination,action.index)!=id:return
@@ -544,12 +557,13 @@ func _perform_right_action(action:Dictionary)->void:
 			else:inventory.toggle_lantern_copy(id)
 		"censer":
 			_change_censer("toggle",id)
-		"cape":
-			tooltip.hide()
-			var extent:=cape_palette.get_combined_minimum_size()
-			var at:Vector2=shade.get_global_transform_with_canvas().affine_inverse()*Vector2(action.point)+Vector2(8,8)
-			cape_palette.position=Vector2(clampf(at.x,0.,maxf(0.,shade.size.x-extent.x)),clampf(at.y,0.,maxf(0.,shade.size.y-extent.y)))
-			cape_palette.show()
+		"cape":_open_dye_palette(action.point,"cape")
+		"cloak":
+			var changed:bool=supply_actions.cloak_change.call("toggle",id,Color.WHITE) if supply_actions.has("cloak_change") else inventory.toggle_cloak(id)
+			if changed:
+				for cell:ItemCell in body_cells.values()+grid_cells:
+					var current:=inventory.item_at(cell.destination,cell.slot_index)
+					if current!=cell.item_id:_show_cell(cell,current)
 		"cowl":
 			if inventory.toggle_cowl(id):
 				# Legacy state exchange can rename *both* physical cowls;
@@ -588,6 +602,9 @@ func _right_click(cell:ItemCell,event:InputEventMouseButton)->void:
 	# A coalesced next press on this same slot may arrive before the full
 	# deferred refresh. Keep its newly assigned state ID current now.
 	if cell.item_id!=id:_show_cell(cell,id)
+	if event.shift_pressed and not event.ctrl_pressed and Gear.is_cloak(id):
+		_open_dye_palette(at,"cloak")
+		return
 	var actionable:=not _right_action_for(id).is_empty()
 	if not actionable or event.ctrl_pressed or same:
 		# Both directions use the same validated move transactions:

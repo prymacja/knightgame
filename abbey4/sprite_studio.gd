@@ -196,6 +196,13 @@ func _layer_selector(parent:Control,id:String,words:String,target:RefCounted)->C
 					if target.look.has(excluded):target.look[excluded]=false if excluded=="veil" else ""
 			return
 		if bool(target.look.get("cynocephalus",false)) and key in ["head","hood","coif_layer","veil","headwear"]:return
+		if key=="cape" and str(value) in ["cloak_up","cloak_down"]:
+			target.look.hood="" if target.look.get("hood","")!="cap" else "cap"
+			if value=="cloak_up" and target.look.get("head","")=="mitre":target.look.head=""
+		elif key=="hood" and str(value) in ["hood_up","hood_down"] and str(target.look.get("cape","")) in ["cloak_up","cloak_down"]:
+			target.look.cape=""
+		elif key=="head" and value=="mitre" and target.look.get("cape","")=="cloak_up":
+			target.look.cape="cloak_down"
 		if key=="habit_color":
 			target.look.habit_color=value
 			target.look.garment="habit" if target==model else "nun_habit"
@@ -668,8 +675,9 @@ func _ready() -> void:
 	fbody.add_palette("habit_color",Gear.HABIT_COLORS,["Black","Brown","White"],Gear.HABIT_DYES,"nun_habit")
 	fbody.add_dye(self,"Dress dye","cloth",FemaleRig.DRESS_SWATCHES)
 	fbody.add_group("apron",[false,true],["None","White apron"],false)
-	fbody.add_group("cape",["","cape"],["None","Cape"],"")
+	fbody.add_group("cape",["","cape","cloak_down","cloak_up"],["None","Cape","Cloak (hood down)","Cloak (hood up)"],"")
 	fbody.add_dye(self,"Cape dye","cape_color",Rig.BASIC_SWATCHES.cape_color)
+	fbody.add_dye(self,"Cloak dye","cloak_color",Rig.BASIC_SWATCHES.cloak_color)
 	var fhead=_layer_selector(female_clothes,"female_head","Head",female_model)
 
 	fhead.add_group("hood",["","hood_up","hood_down"],["None","Raised cowl","Lowered cowl"],"")
@@ -721,8 +729,9 @@ func _ready() -> void:
 	# Preserve the old programmatic on/off key without a second visible
 	# checkbox group; all three real item types are mutually exclusive.
 	mbody.groups["surcoat"]={"values":[false,true],"empty":false,"allow_empty":true}
-	mbody.add_group("cape",["","cape","heraldic_cape"],["None","Cape","Heraldic cape"],"")
+	mbody.add_group("cape",["","cape","heraldic_cape","cloak_down","cloak_up"],["None","Cape","Heraldic cape","Cloak (hood down)","Cloak (hood up)"],"")
 	mbody.add_dye(self,"Cape dye","cape_color",Rig.BASIC_SWATCHES.cape_color)
+	mbody.add_dye(self,"Cloak dye","cloak_color",Rig.BASIC_SWATCHES.cloak_color)
 	var house: String=Rig.Heraldry.HOUSES.get(model.look.crest,"Custom" if model.look.crest!="" else "Unmarked")
 	label(male_clothes,"Arms    /    "+house,17,GOLD)
 	male_clothes.add_child(HSeparator.new())

@@ -74,6 +74,8 @@ static func drape(image:Image,material:Image,origin:Vector2i,j:Dictionary,look:D
 	var heel_sit:=female and bool(j.get("seated",false))
 	var rest_end:=1.5+back.y*1.6 if heel_sit else -2.5
 	var end:=roundi(lerpf(-1.6+back.y*.9,rest_end,rest))
+	if look.get("cloak_drape",false) and female and rear:
+		end=maxi(end,roundi(lerpf(.5,3.8,rest)))
 	if mounted:end=mini(end,roundi(torso.y+16.))
 	var fallen:=float(j.get("fallen",0.))
 	end=mini(end,roundi(torso.y+24.-fallen*10.))
@@ -89,6 +91,7 @@ static func drape(image:Image,material:Image,origin:Vector2i,j:Dictionary,look:D
 	var flutter:=gait*1.4+sin(f*TAU/13.)*sweep*2.4+sin(float(j.get("mount_cape_frame",0))*TAU/12.)*wind*.22 if mounted else gait*1.4+sin(f*TAU/13.)*sweep*2.4
 	var armor:=not female and str(look.get("chest","")) in ["chestplate","reinforced_cuirass"]
 	var shoulder:=5.8 if armor else 4.7 if female else 5.2
+	if look.get("cloak_drape",false):shoulder+=1.8
 	var record:=_design(look)
 	var dye:=_ink(look,record)
 	var badge:Image=record.get("cape") if rear and not record.is_empty() else null
@@ -96,11 +99,11 @@ static func drape(image:Image,material:Image,origin:Vector2i,j:Dictionary,look:D
 		var t:=float(y-start)/float(height)
 		# Above the shoulder taper toward the neck; below it lay over the
 		# back as one continuous cloth, widening gently toward the feet.
-		var full:=lerpf(shoulder,7. if female else 7.8,smoothstep(.22,1.,t))
+		var full:=lerpf(shoulder,(7. if female else 7.8)+(1.1 if look.get("cloak_drape",false) else 0.),smoothstep(.22,1.,t))
 		if t<.16:full=lerpf(2.4,shoulder,smoothstep(0.,.16,t))
 		full+=wind*.43*smoothstep(.15,.80,t)
 		if heel_sit:full+=1.2*rest*smoothstep(.45,1.,t)
-		var half:=maxi(2,roundi(full*(1.-profile*.55)))
+		var half:=maxi(2,roundi(full*(1.-profile*(.35 if look.get("cloak_drape",false) else .55))))
 		var cx:=roundi(lerpf(neck.x,torso.x,minf(1.,t*5.))+back.x*(2.2+5.0*t)+flow_back.x*wind*t*1.45+flutter*t*t)
 		if rear:cx=roundi(torso.x+back.x*(1.9+3.1*t)+flow_back.x*wind*t*1.45+flutter*t*t)
 		for ox in range(-half,half+1):
@@ -152,6 +155,7 @@ static func bow_drape(image:Image,material:Image,origin:Vector2i,j:Dictionary,lo
 	var hem:=Vector2(hip.x, -1.6)-gf*5.7
 	var armor:=not female and str(look.get("chest","")) in ["chestplate","reinforced_cuirass"]
 	var shoulder:=5.8 if armor else 4.7 if female else 5.2
+	if look.get("cloak_drape",false):shoulder+=1.8
 	var record:=_design(look)
 	var dye:=_ink(look,record)
 	var back_visible:bool=fore.y<-.3 or b>.55
@@ -173,7 +177,7 @@ static func bow_drape(image:Image,material:Image,origin:Vector2i,j:Dictionary,lo
 		var ordinary:=Vector2(ordinary_cx,lerpf(start,end,t))
 		var bowed:=shoulder_top.lerp(hip_fold,t/.68) if t<.68 else hip_fold.lerp(hem,(t-.68)/.32)
 		var center:=ordinary.lerp(bowed,b)
-		var half:=lerpf(shoulder,7. if female else 7.8,smoothstep(.22,1.,t))
+		var half:=lerpf(shoulder,(7. if female else 7.8)+(1.1 if look.get("cloak_drape",false) else 0.),smoothstep(.22,1.,t))
 		if t<.16:half=lerpf(2.4,shoulder,smoothstep(0.,.16,t))
 		for col in range(41):
 			var u:float=(float(col)-20.)/20.

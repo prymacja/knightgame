@@ -77,8 +77,9 @@ const FACE_BACK := [
 ]
 const CynocephalusArt=preload("res://cynocephalus_art.gd")
 const CapeArt=preload("res://cape_art.gd")
+const CloakArt=preload("res://cloak_art.gd")
 var look := {"skin":0,"hair":true,"hairstyle":"shoulder","hair_color":Color("50392b"),"garment":"medieval_dress","cloth":Color("793b46"),
-	"apron":false,"cape":"","cape_color":CapeArt.DEFAULT_DYE,"hood":"","hood_color":Color("625040"),"veil":false,"veil_color":Color("393735"),"headwear":"","headwear_color":Color("793b46")}
+	"apron":false,"cape":"","cape_color":CapeArt.DEFAULT_DYE,"cloak_color":CloakArt.DEFAULT_DYE,"hood":"","hood_color":Color("625040"),"veil":false,"veil_color":Color("393735"),"headwear":"","headwear_color":Color("793b46")}
 var pixels := Image.create_empty(144,162,false,Image.FORMAT_RGBA8)
 var relief := Image.create_empty(144,162,false,Image.FORMAT_RGBA8)
 var art: ImageTexture
@@ -406,7 +407,7 @@ func kneeling_skirt(torso:Vector2,fore:Vector2,right:Vector2)->void:
 				if Geometry2D.is_point_in_polygon(p,polygon) and (y==4 or not Geometry2D.is_point_in_polygon(p+Vector2.DOWN,polygon)):
 					FineArt.dot(pixels,relief,ANCHOR,p,2+int(x<roundi(waist.x))-int(x>roundi(waist.x)+2))
 
-func dress_arm(side:int,torso:Vector2,fore:Vector2,right:Vector2,resting:bool,far:bool)->void:
+func dress_arm(side:int,torso:Vector2,fore:Vector2,right:Vector2,resting:bool,far:bool,distal_only:=false)->void:
 	var shoulder:Vector2
 	var elbow:Vector2
 	var wrist:Vector2
@@ -447,7 +448,7 @@ func dress_arm(side:int,torso:Vector2,fore:Vector2,right:Vector2,resting:bool,fa
 		for level in range(5): ramp.append(cloth_at(level))
 		# Slim upper sleeve, bell-shaped cuff. Same solved elbow and wrist
 		# as the dress; no loose disconnected sleeve cells.
-		segment(shoulder,elbow,1.7,ramp,far,CLOTH_MAT,1.55)
+		if not distal_only:segment(shoulder,elbow,1.7,ramp,far,CLOTH_MAT,1.55)
 		segment(elbow,wrist,1.55,ramp,far,CLOTH_MAT,2.48)
 		var cuff_axis:=elbow.direction_to(wrist).orthogonal()
 		dot(wrist+cuff_axis*1.6,cloth_at(3 if not far else 2))
@@ -456,7 +457,7 @@ func dress_arm(side:int,torso:Vector2,fore:Vector2,right:Vector2,resting:bool,fa
 		# Fine dress sleeves use the same shaded wool as the bodice and skirt.
 		# The ordinary dress retains its fixed white linen sleeves.
 		var sleeve_ramp:Array=NaturalCloth.ramp(look.cloth,NaturalCloth.DRESS_RATES) if is_fine() else LINEN
-		segment(shoulder,elbow,1.55,sleeve_ramp,far,CLOTH_MAT)
+		if not distal_only:segment(shoulder,elbow,1.55,sleeve_ramp,far,CLOTH_MAT)
 		segment(elbow,wrist,1.36,sleeve_ramp,far,CLOTH_MAT)
 		if is_fine():FineArt.cuff(pixels,relief,ANCHOR,elbow,wrist,far,false,1.35,true)
 	if j.has("gesture"):
@@ -520,13 +521,15 @@ func paint_medieval_dress(torso:Vector2,neck:Vector2,fore:Vector2,right:Vector2,
 	var cardinal:=absf(fore.x)<.01
 	var rear:=fore.y<-.4
 	var canine:=CynocephalusArt.active(look)
+	var cloak:=CloakArt.active(look)
+	var cloak_raised:=CloakArt.raised(look)
 	var headwear:="" if canine else str(look.get("headwear",""))
-	var crowned:=headwear in ["hennin","embroidered_cap"]
+	var crowned:=headwear in ["hennin","embroidered_cap"] and not cloak_raised
 	var beekeeper:=headwear=="beekeeper_hat"
-	var hood:="" if canine or crowned else str(look.get("hood",""))
+	var hood:="" if canine or crowned or cloak else str(look.get("hood",""))
 	var raised:=hood=="hood_up"
-	var veiled:=not canine and not crowned and not beekeeper and bool(look.get("veil",false))
-	var free_hair:bool=look.hair and not canine and not raised and not veiled and not crowned and not beekeeper
+	var veiled:=not canine and not crowned and not beekeeper and not cloak_raised and bool(look.get("veil",false))
+	var free_hair:bool=look.hair and not canine and not raised and not cloak_raised and not veiled and not crowned and not beekeeper
 	# The CapeArt skeleton follows shortened or resting female joints.
 	var cape_j:=j.duplicate()
 	cape_j.torso=torso
@@ -551,7 +554,9 @@ func paint_medieval_dress(torso:Vector2,neck:Vector2,fore:Vector2,right:Vector2,
 			lower_material=relief
 			pixels=Image.create_empty(144,162,false,Image.FORMAT_RGBA8)
 			relief=Image.create_empty(144,162,false,Image.FORMAT_RGBA8)
-	if not bow and fore.y>.3:CapeArt.drape(pixels,relief,ANCHOR,cape_j,look,true)
+	if not bow and fore.y>.3:
+		if cloak:CloakArt.back(pixels,relief,ANCHOR,cape_j,look,true)
+		else:CapeArt.drape(pixels,relief,ANCHOR,cape_j,look,true)
 	# Hair descends away from the face. In front and profile views it is
 	# solved behind the shoulder/torso; the cap is applied at head depth.
 	if free_hair and not rear: paint_female_hair_back(neck,fore)
@@ -579,37 +584,54 @@ func paint_medieval_dress(torso:Vector2,neck:Vector2,fore:Vector2,right:Vector2,
 		for p:Vector2i in apron_overlay:
 			pixels.set_pixelv(p,apron_overlay[p])
 			relief.set_pixelv(p,APRON_MAT)
-	if not bow and fore.y<=.3:CapeArt.drape(pixels,relief,ANCHOR,cape_j,look,true)
-	CapeArt.collar(pixels,relief,ANCHOR,cape_j,look,true)
+	if cloak:
+		if not bow and fore.y<=.3:CloakArt.back(pixels,relief,ANCHOR,cape_j,look,true)
+		if gesture and not bow:
+			if front_l:dress_arm(-1,torso,fore,right,resting,false)
+			if front_r:dress_arm(1,torso,fore,right,resting,false)
+		CloakArt.front(pixels,relief,ANCHOR,cape_j,look,true)
+		# The sleeves emerge from under the pinned shoulder drape, not
+		# over it. Only the solved forearms and hands can cross the cloth.
+		if not gesture and not rear:
+			if cardinal or front_l:dress_arm(-1,torso,fore,right,resting,false,true)
+			if cardinal or front_r:dress_arm(1,torso,fore,right,resting,false,true)
+	else:
+		if not bow and fore.y<=.3:CapeArt.drape(pixels,relief,ANCHOR,cape_j,look,true)
+		CapeArt.collar(pixels,relief,ANCHOR,cape_j,look,true)
 	if not hood.is_empty():
 		paint_cowl_cape(torso,neck,fore,right,resting,hood=="hood_down",look.hood_color)
 	if canine:CynocephalusArt.paint(pixels,relief,ANCHOR,neck,head_fore)
-	elif not beekeeper:face_plate(neck,head_fore,raised or veiled or crowned)
+	elif not beekeeper:face_plate(neck,head_fore,raised or cloak_raised or veiled or crowned)
 	if crowned: HeadwearArt.paint(self,headwear,neck,torso,head_fore,look.get("headwear_color",Color("793b46")))
 	if raised: paint_cowl_head(neck,head_fore,look.hood_color,beekeeper)
 	if beekeeper:BeekeeperArt.paint(pixels,relief,ANCHOR,neck,head_fore,raised,true)
 	# Rear views see the drape on the back of the dress. Front/side
 	# drapes were painted behind the body, never as two chest strands.
 	if free_hair:
-		if rear: paint_female_hair_back(neck,fore,torso+Vector2(-fore.x*1.35,-2.),Vector2(j.hip)+Vector2(-fore.x*.8,0.))
+		if rear and not cloak: paint_female_hair_back(neck,fore,torso+Vector2(-fore.x*1.35,-2.),Vector2(j.hip)+Vector2(-fore.x*.8,0.))
 		LongHair.cap(pixels,relief,ANCHOR,neck.round(),head_fore,look.hair_color)
 	if veiled:
 		paint_veil(torso,neck,head_fore,right,resting,raised,look.veil_color)
-	if is_nun() and not rear and not down_face:
+	if cloak_raised:CloakArt.hood(pixels,relief,ANCHOR,neck,head_fore,look,true)
+	if is_nun() and not rear and not down_face and not cloak:
 		paint_pendant(torso,fore)
 	if resting and not rear and not gesture: palms(fore)
 	if bow:
 		Devotion.warp(pixels,relief,ANCHOR,j.bow,false,true)
 		var upper_rect:=Rect2i(Vector2i.ZERO,pixels.get_size())
-		if fore.y>.3:CapeArt.drape(lower_color,lower_material,ANCHOR,cape_j,look,true,false,false,-1)
+		if fore.y>.3:
+			if cloak:CloakArt.back(lower_color,lower_material,ANCHOR,cape_j,look,true,false,false,-1)
+			else:CapeArt.drape(lower_color,lower_material,ANCHOR,cape_j,look,true,false,false,-1)
 		lower_color.blit_rect_mask(pixels,pixels,upper_rect,Vector2i.ZERO)
 		lower_material.blit_rect_mask(relief,pixels,upper_rect,Vector2i.ZERO)
-		if fore.y<=.3 or j.bow.bend>.15:CapeArt.drape(lower_color,lower_material,ANCHOR,cape_j,look,true,false,false,1)
+		if fore.y<=.3 or j.bow.bend>.15:
+			if cloak:CloakArt.back(lower_color,lower_material,ANCHOR,cape_j,look,true,false,false,1)
+			else:CapeArt.drape(lower_color,lower_material,ANCHOR,cape_j,look,true,false,false,1)
 		pixels=lower_color
 		relief=lower_material
 	if gesture:
-		if front_l:dress_arm(-1,torso,fore,right,resting,false)
-		if front_r:dress_arm(1,torso,fore,right,resting,false)
+		if front_l:dress_arm(-1,torso,fore,right,resting,false,cloak and not bow)
+		if front_r:dress_arm(1,torso,fore,right,resting,false,cloak and not bow)
 
 
 
