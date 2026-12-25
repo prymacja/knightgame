@@ -24,6 +24,9 @@ var emitted:=false
 var last_frame:=-1
 var hits:Dictionary={}
 var bindings_down:Dictionary={}
+var held_action:=""
+var held_slot:=""
+var held_item:=""
 
 func _init(owner):game=owner
 
@@ -40,19 +43,47 @@ func input_action()->String:
 	# otherwise empty hands retain LMB for the censer and RMB for guard.
 	return "guard" if Gear.catalog_id(other) in Gear.WEAPON_HANDS+["torch"] else "attack"
 
+# Physical tokens are coalesced just like normal attack bindings.
+# The contextual action, hand and item belong to this particular hold.
+func cancel_hold()->void:
+	bindings_down.clear()
+	held_action="";held_slot="";held_item=""
+
+func _hold_matches()->bool:
+	return not held_slot.is_empty() and held_hand()==held_slot and input_action()==held_action and str(game.inventory.body.get(held_slot,""))==held_item
+
 func route(event:InputEvent)->bool:
 	if event.is_echo():return false
 	var action:=input_action()
 	var token:=str(Binding.token(event))
 	if not event.is_pressed() and bindings_down.has(token):
 		bindings_down.erase(token)
+		if bindings_down.is_empty():cancel_hold()
 		return true
 	if game.paused or action.is_empty() or not Binding.matches(event,action):return false
 	if event.is_pressed():
-		if bindings_down.is_empty():begin()
+		if not bindings_down.is_empty() and not _hold_matches():cancel_hold()
+		if bindings_down.is_empty():
+			held_action=action
+			held_slot=held_hand()
+			held_item=str(game.inventory.body.get(held_slot,""))
+			begin()
 		bindings_down[token]=true
-	else:bindings_down.erase(token)
+	else:
+		bindings_down.erase(token)
+		if bindings_down.is_empty():cancel_hold()
 	return true
+
+# Run before ordinary action arbitration in the next physics tick after
+# full recovery. Each cycle begins anew (aim, hit ledger, stamina, smoke
+# release). A released input never cuts short a committed swing.
+func repeat_if_held()->void:
+	if bindings_down.is_empty():return
+	if not _hold_matches() or game.paused or game.hp<=0. or game.phase in [game.Phase.WON,game.Phase.DEAD]:
+		cancel_hold()
+		return
+	if active() or (held_action=="guard" and game.attack_held):return
+	begin()
 
 func begin()->bool:
 	var slot:=held_hand()
@@ -78,7 +109,9 @@ func begin()->bool:
 func active()->bool:return time>0.
 func pose()->String:return Art.clip(hand)
 func progress()->float:return clampf(time/(Art.FRAMES*FRAME_TIME),0.,.999)
-func clear()->void:time=0.;last_frame=-1;hits.clear()
+func clear(cancel_repeat:=true)->void:
+	time=0.;last_frame=-1;hits.clear()
+	if cancel_repeat:cancel_hold()
 func _point(frame:int)->Vector2:
 	return game.player+Art.ground_world(axis,hand,frame)
 
@@ -137,8 +170,12 @@ func _contacts(a:Vector2,b:Vector2)->void:
 
 func advance(dt:float)->void:
 	if not active():return
-	if game.hp<=0. or game.broken>0. or str(game.inventory.body.get(hand,""))!=item or game.throwables.active():
+	if game.hp<=0. or str(game.inventory.body.get(hand,""))!=item or game.throwables.active():
 		clear();return
+	if game.broken>0.:
+		# Temporary hit interruption retires this swing; a still held
+		# contextual input may start again after ordinary recovery.
+		clear(false);return
 	# Fixed active arc, fatigue lengthens only startup and recovery.
 	var rate:float=game._active_effort(effort)
 	var speed:float=maxf(.01,float(game.settings.attack_speed))
@@ -157,4 +194,4 @@ func advance(dt:float)->void:
 		_contacts(_point(maxi(Art.ACTIVE_FIRST,frame-1)),_point(frame))
 		if frame==Art.RELEASE_FRAME:_release(frame)
 	last_frame=maxi(last_frame,reached)
-	if time>=Art.FRAMES*FRAME_TIME-.000001:clear()
+	if time>=Art.FRAMES*FRAME_TIME-.000001:clear(false)

@@ -236,7 +236,7 @@ func at_ease_active()->bool:
 	return not paused and hp>0 and not _ease_busy() and ease.active(inventory.body)
 
 func _ease_busy()->bool:
-	return throwables.active() or censer_swing.active() or swing>0. or attack_pose_hold or attack_queue>0. or attack_held or dodge>0. or dodge_queue>0. or jump_grounded_busy() or guard or shieldless_aim or bash_remaining>0. or bash_queued or broken>0. or velocity.length_squared()>.01 or impulse.length_squared()>.01 or Bindings.held("guard") or Bindings.held("sneak")
+	return throwables.active() or censer_swing.active() or not censer_swing.bindings_down.is_empty() or swing>0. or attack_pose_hold or attack_queue>0. or attack_held or dodge>0. or dodge_queue>0. or jump_grounded_busy() or guard or shieldless_aim or bash_remaining>0. or bash_queued or broken>0. or velocity.length_squared()>.01 or impulse.length_squared()>.01 or Bindings.held("guard") or Bindings.held("sneak")
 var flame_offset := Vector2.ZERO
 var flame_power := 1.
 
@@ -739,7 +739,7 @@ var loadout_start_hp:=0
 func _loadout_busy()->bool:
 	# Walk while changing, but never interrupt a weapon/guard/jump pose
 	# or use a gear swap to gain an attack, block or hit-stun advantage.
-	return throwables.active() or censer_swing.active() or swing>0. or attack_pose_hold or attack_linger_frames_left>0 or attack_queue>0. or attack_held or not attack_bindings_down.is_empty() or dodge>0. or dodge_queue>0. or jump_grounded_busy() or guard or shieldless_aim or not guard_bindings_down.is_empty() or Bindings.held("guard") or bash_remaining>0. or bash_queued or broken>0. or freeze>0. or mace_hit_cooldown>0.
+	return throwables.active() or censer_swing.active() or not censer_swing.bindings_down.is_empty() or swing>0. or attack_pose_hold or attack_linger_frames_left>0 or attack_queue>0. or attack_held or not attack_bindings_down.is_empty() or dodge>0. or dodge_queue>0. or jump_grounded_busy() or guard or shieldless_aim or not guard_bindings_down.is_empty() or Bindings.held("guard") or bash_remaining>0. or bash_queued or broken>0. or freeze>0. or mace_hit_cooldown>0.
 
 func _cancel_quick_loadout()->void:
 	pending_loadout=-1
@@ -797,7 +797,7 @@ func pause_game() -> void:
 	ease.reset()
 	attack_bindings_down.clear()
 	guard_bindings_down.clear()
-	censer_swing.bindings_down.clear()
+	censer_swing.cancel_hold()
 	paused = true
 	cancel_mounted_charge()
 	attack_held = false
@@ -839,10 +839,13 @@ func _notification(what: int) -> void:
 		mouse_in_window = true
 	elif what == NOTIFICATION_WM_MOUSE_EXIT:
 		mouse_in_window = false
-	# With GameFlow, the host owns Escape and focus-loss routing.
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and not flow and phase not in [Phase.WON,Phase.DEAD] and not paused:
-		pause_game()
-		tuning.show_pause()
+		censer_swing.cancel_hold()
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		censer_swing.cancel_hold()
+		# With GameFlow, the host owns Escape and focus-loss routing.
+		if not flow and phase not in [Phase.WON,Phase.DEAD] and not paused:
+			pause_game()
+			tuning.show_pause()
 
 # A held primary and alternate binding are one logical held action. Only
 # the first physical press and last physical release can arm a double tap.
@@ -1562,6 +1565,7 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 		var rate := (40. if shield_lock>0. else 22.) if wooden else (25. if shield_lock>0. else 14.)
 		barrier = minf(maximum_barrier,barrier+dt*rate)
 	barrier_shown = move_toward(clampf(barrier_shown,0.,maximum_barrier),barrier,dt*360.)
+	censer_swing.repeat_if_held()
 	if bash_queued:
 		bash_queued=false
 		if not censer_swing.active() and not throwables.active() and swing<=0. and not pose_locked and dodge<=0. and broken<=0. and shield_lock<=0. and barrier>0. and inventory.can_guard() and not jump_grounded_busy():

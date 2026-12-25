@@ -36,6 +36,11 @@
       "args": [], "expected": ["Incense runtime:", "0 failures"], "timeout_seconds": 240
     },
     {
+      "script": "censer_repeat_test.gd", "gpu_only": false,
+      "reason": "Actual contextual held primary/secondary repeat, stamina/contact and one spatial smoke birth per cycle, physical alternates, pause/focus/recovery/storage and save safety, detached Test.",
+      "args": [], "expected": ["Censer repeat audit: 23 checks, 0 failures"], "timeout_seconds": 300
+    },
+    {
       "script": "censer_swing_test.gd", "gpu_only": false,
       "reason": "Actual contextual mouse bindings, exact single lit release, one-hit contact, fatigue, held/stowed/unlit/empty gating, all eight native headings and detached Studio test.",
       "args": [], "expected": ["Censer swing:", "0 failures"], "timeout_seconds": 180

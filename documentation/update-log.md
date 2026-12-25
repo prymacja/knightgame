@@ -2,6 +2,14 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T20:19:30+01:00 — Contextual held censer repeats
+
+Holding the existing contextual attack input (primary with shield/empty hand, secondary beside an actual weapon) now repeats a censer swing after full recovery. Each cycle reacquires aim, spends 8 stamina, resets its one-contact ledger, and emits one spatial release only at the existing lit active frame. Unlit/empty swings remain physical but emit no smoke. Releasing the last physical binding stops future cycles without cancelling the active one. Pause/focus/mouse leave, death, stow and contextual equipment changes safely retire the held latch; neither a save nor resume reconstructs held input. The detached Test mirrors repeat timing. Fatigue, other-hand attack/guard, ordinary contact, smoke geometry and effects remain unchanged.
+
+Verification: standalone 22/22 headless actual gameplay checks, three independent primary hits and exactly three queued physical smoke births, secondary release during windup, remapped alternate coalescing, focus/pause/stow/context reset, slow exhausted repetition, detached Test and live input save/reload. Existing censer swing 2,211/2,211, ambient wildlife 36/36. Final Compatibility 23/23, including an actual in-game held swing capture, visually reviewed.
+
+Affected: abbey4/{abbey,censer_swing,sprite_test_area}.gd, abbey4/tools/censer_repeat_test.gd, abbey4/{Play.ps1,tools/test_inventory.json}, documentation/{combat,equipment,update-log}.md.
+
 ## 2026-12-25T20:19:00+01:00 — One-hit ordinary hare hunting
 
 An actual unblocked weapon strike now kills only the ordinary passive hare, including weak worn steel, torch and the physical censer (both hands), through the existing damage/death path. Native hit masks, armor/guard, condition wear, raw meat ledger, non-damaging bashes, status and ram behavior, and the 9.5-HP Killer White Hare are unchanged. Shared ordinary follower strike damage also follows the rule for an eligible manual-spawn hare; incidental wildlife remain excluded from automatic follower targeting.

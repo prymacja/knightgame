@@ -323,6 +323,7 @@ func advance_preview(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->vo
 		queue_redraw()
 		return
 	elapsed+=dt
+	if preview_censer_time<0. and not preview_censer_buttons.is_empty():_preview_censer_begin()
 	if preview_censer_time>=0.:
 		preview_censer_time+=dt*float(test_settings.get("attack_speed",1.))
 		pose_clip=CenserSwingArt.clip(preview_censer_hand)
