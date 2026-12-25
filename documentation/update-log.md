@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T22:09:44+01:00 — Editable medieval civic-building Blender source kit
+
+Six original human-scale parish church, guild/market hall, gatehouse, wayside chapel, smithy and infirmary building collections with weathered procedural materials, separate orthographic QA fixtures, exact dimension manifest and historical design sources. Geometry/pivot/material/open-passage checks pass; no game integration or sprite bake.
+
+Affected: asset_sources/settlements/civic/ (Blender source, generator, validator, manifest and README), documentation/update-log.md.
+
 ## 2026-12-25T21:10:30+01:00 — Integrated evening performance Gauntlet verification
 
 Recorded the combined exact-output benchmarks, focused headless and Compatibility regressions, rejected tattering and persistence candidates, and larger proposals awaiting approval. The integrated shader and incense oracle reruns pass after controlling the independently animated HUD aim marker; no masked/cropped scene comparison and no additional production changes.

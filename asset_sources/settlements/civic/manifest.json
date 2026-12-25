@@ -1,0 +1,146 @@
+{
+  "scale": "1 BU = 1 metre",
+  "z_up": true,
+  "front": "-Y",
+  "human_reference_m": 1.75,
+  "models": [
+    {
+      "name": "Civic_Parish_Church",
+      "collection": "Civic_Parish_Church",
+      "dimensions_m": [
+        6.45,
+        13.275,
+        8.755
+      ],
+      "origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "front": "-Y",
+      "ground_z": 0,
+      "objects": 22,
+      "vertices": 27386
+    },
+    {
+      "name": "Civic_Guild_Market_Hall",
+      "collection": "Civic_Guild_Market_Hall",
+      "dimensions_m": [
+        8.517,
+        9.12,
+        8.581
+      ],
+      "origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "front": "-Y",
+      "ground_z": 0,
+      "objects": 28,
+      "vertices": 24122
+    },
+    {
+      "name": "Civic_Town_Gatehouse",
+      "collection": "Civic_Town_Gatehouse",
+      "dimensions_m": [
+        13.24,
+        4.71,
+        7.205
+      ],
+      "origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "front": "-Y",
+      "ground_z": 0,
+      "objects": 18,
+      "vertices": 19876
+    },
+    {
+      "name": "Civic_Wayside_Chapel",
+      "collection": "Civic_Wayside_Chapel",
+      "dimensions_m": [
+        3.776,
+        5.54,
+        6.2
+      ],
+      "origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "front": "-Y",
+      "ground_z": 0,
+      "objects": 21,
+      "vertices": 7608
+    },
+    {
+      "name": "Civic_Open_Front_Smithy",
+      "collection": "Civic_Open_Front_Smithy",
+      "dimensions_m": [
+        5.569,
+        6.65,
+        5.882
+      ],
+      "origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "front": "-Y",
+      "ground_z": 0,
+      "objects": 35,
+      "vertices": 10056
+    },
+    {
+      "name": "Civic_Almshouse_and_Infirmary",
+      "collection": "Civic_Almshouse_and_Infirmary",
+      "dimensions_m": [
+        11.325,
+        7.317,
+        5.925
+      ],
+      "origin_m": [
+        0,
+        0,
+        0
+      ],
+      "instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "front": "-Y",
+      "ground_z": 0,
+      "objects": 22,
+      "vertices": 20292
+    }
+  ]
+}
