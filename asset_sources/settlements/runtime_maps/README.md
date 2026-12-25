@@ -1,0 +1,23 @@
+# Playable settlement source compiler
+
+The production Town and Village maps use the **same 24 native texels/metre x, 12 texels/metre y, 30-degree projection** as the original Blender settlement source and bake. The game's two logical world units per native texel are preserved: a man's existing 36px-tall sprite corresponds to approximately 1.75m. No building, cathedral, prop, or castle has been independently shrunk to fit a cell. Camera headroom above the physically accessible district permits tall architecture; walking bounds are separate.
+
+Town derives from the linked canonical `town_layout/Town Layout.json`, including the north castle and its broad unobstructed paved processional approach. The game places the Armorer in the open-front smithy, Provisioner in the stone granary/storehouse, Tavern in the tavern, Weaponsmith in the workshop, Tailor under the draper arcade, Saddler in the close-studded house, Jeweler in the narrow shop, Apothecary in the brick merchant's house, Chandler in the twin gables, General Goods in the corner jetty, Cathedral at the cathedral and Hospital at the infirmary. The southern through gate is the existing World Map destination; the castle gate is visibly shut, not an implemented castle interior.
+
+The rural plan is independently authored in `build.py`: a linear village of 20 buildings with a lane, green/well, chapel, farmsteads, threshing barns, hay and grain crofts, domestic kitchen gardens, small orchard, wicker skeps, fences, wells and rural props. Variations in orientation and placement, softer weathered footpath margins and cropped field strips distinguish it from the tightly planned market town. Ordinary Village maps share the art; Village D retains its separate leper approach population and connected native test clearing.
+
+## Reproduction
+
+From repository root (Python 3 with Pillow, NumPy, SciPy; Blender 4.3+):
+
+```sh
+python asset_sources/settlements/runtime_maps/build.py --requests /tmp/settlement-runtime-requests.json
+blender -b -t 2 -P asset_sources/settlements/pixel_town_preview/project_shadows.py -- --request /tmp/settlement-runtime-requests.json --out /tmp/settlement-runtime-shadows --resume
+python asset_sources/settlements/runtime_maps/build.py --shadow-dir /tmp/settlement-runtime-shadows --preview-dir /tmp/settlement-runtime-preview
+python asset_sources/settlements/runtime_maps/validate.py
+godot --headless --path abbey4 --editor --import --quit
+```
+
+The castle has its own single-angle art and registered physical shadow mask from its original source bake. Its pigment is shared directly from `abbey4/art/settlements/castle`; all other used directional crops come losslessly from the original release ZIP packs. Only used frame orientations are extracted; no animation atlas, duplicated castle or unused eight-direction frames are shipped. Every frame uses its exact original trim origin and source pixels. World-position terrain uses the native non-repeating cobble/setts module and existing physical earth/grass samples. The mesh-projected shade is max-unioned **once** at native pitch before multiplying the underlying ground by a single feathered opacity; overlapping static structure shadows never double-darken. Ground is split into at-most-512-native-pixel chunks that align exactly and have no seams. The final JSON records the physical ground bounds separately from sprite draw rectangles, collision splits for unobstructed curtains and real gate passages (2.60m through the southern gate), footprint-based depth, service locations and reachable street-only resident spawn points. The runtime can fade tall foreground structures at their actual native projection; the painter order is not a flattened precompositing mask, since flattening would prevent a fade from revealing actors or adjacent architecture correctly.
+
+`validate.py` independently compares every pigment pixel and anchor against its release crop, checks complete chunk coverage and extent, all exact service IDs and order, collision rectangles, reachable foot/horse-sized approach points through actual footprints (up to a conservative 32 world-unit clearance), valid resident spawns and the leper test area, and closed castle/clear southern gate behavior. Normal-camera static source proof crops are generated into the temporary preview folder (the runtime branch performs actual game checks separately). No generated previews or source archive duplication are shipped. A mesh-depth diagnostic previously verified >99.5% static painter-order visible pixels in town, >99.9% in village; differences were overwhelmingly overlapping masonry joins/fence edges, retained as full source art to avoid destructive clipping when the runtime fades foreground sprites.

@@ -1,0 +1,4440 @@
+{
+  "schema": 1,
+  "extent": [
+    4224,
+    2232
+  ],
+  "walk_bounds": [
+    96,
+    408,
+    4032,
+    1800
+  ],
+  "entry": [
+    384,
+    1320
+  ],
+  "ground_tiles": [
+    {
+      "file": "ground_0_0.png",
+      "rect": [
+        0,
+        0,
+        1024,
+        1024
+      ]
+    },
+    {
+      "file": "ground_1_0.png",
+      "rect": [
+        1024,
+        0,
+        1024,
+        1024
+      ]
+    },
+    {
+      "file": "ground_2_0.png",
+      "rect": [
+        2048,
+        0,
+        1024,
+        1024
+      ]
+    },
+    {
+      "file": "ground_3_0.png",
+      "rect": [
+        3072,
+        0,
+        1024,
+        1024
+      ]
+    },
+    {
+      "file": "ground_4_0.png",
+      "rect": [
+        4096,
+        0,
+        128,
+        1024
+      ]
+    },
+    {
+      "file": "ground_0_1.png",
+      "rect": [
+        0,
+        1024,
+        1024,
+        1024
+      ]
+    },
+    {
+      "file": "ground_1_1.png",
+      "rect": [
+        1024,
+        1024,
+        1024,
+        1024
+      ]
+    },
+    {
+      "file": "ground_2_1.png",
+      "rect": [
+        2048,
+        1024,
+        1024,
+        1024
+      ]
+    },
+    {
+      "file": "ground_3_1.png",
+      "rect": [
+        3072,
+        1024,
+        1024,
+        1024
+      ]
+    },
+    {
+      "file": "ground_4_1.png",
+      "rect": [
+        4096,
+        1024,
+        128,
+        1024
+      ]
+    },
+    {
+      "file": "ground_0_2.png",
+      "rect": [
+        0,
+        2048,
+        1024,
+        184
+      ]
+    },
+    {
+      "file": "ground_1_2.png",
+      "rect": [
+        1024,
+        2048,
+        1024,
+        184
+      ]
+    },
+    {
+      "file": "ground_2_2.png",
+      "rect": [
+        2048,
+        2048,
+        1024,
+        184
+      ]
+    },
+    {
+      "file": "ground_3_2.png",
+      "rect": [
+        3072,
+        2048,
+        1024,
+        184
+      ]
+    },
+    {
+      "file": "ground_4_2.png",
+      "rect": [
+        4096,
+        2048,
+        128,
+        184
+      ]
+    }
+  ],
+  "objects": [
+    {
+      "id": "provisioner",
+      "texture": "../sprites/Village_Hall_Farmhouse_0.png",
+      "at": [
+        1008,
+        1104
+      ],
+      "anchor": [
+        120,
+        166
+      ],
+      "rect": [
+        768,
+        772,
+        482,
+        406
+      ],
+      "bounds": [
+        770,
+        1030,
+        476,
+        150
+      ],
+      "collision": [
+        [
+          770,
+          1030,
+          476,
+          150
+        ]
+      ],
+      "sort_y": 1180,
+      "occlude": true
+    },
+    {
+      "id": "tavern",
+      "texture": "../sprites/Town_Tavern_0.png",
+      "at": [
+        2544,
+        1080
+      ],
+      "anchor": [
+        93,
+        184
+      ],
+      "rect": [
+        2358,
+        712,
+        372,
+        452
+      ],
+      "bounds": [
+        2360,
+        1004,
+        368,
+        174
+      ],
+      "collision": [
+        [
+          2360,
+          1004,
+          368,
+          174
+        ]
+      ],
+      "sort_y": 1178,
+      "occlude": true
+    },
+    {
+      "id": "Village_Cot_Daub_-10_13",
+      "texture": "../sprites/Village_Cot_Daub_0.png",
+      "at": [
+        1632,
+        1008
+      ],
+      "anchor": [
+        75,
+        101
+      ],
+      "rect": [
+        1482,
+        806,
+        300,
+        258
+      ],
+      "bounds": [
+        1484,
+        952,
+        296,
+        112
+      ],
+      "collision": [
+        [
+          1484,
+          952,
+          296,
+          112
+        ]
+      ],
+      "sort_y": 1064,
+      "occlude": true
+    },
+    {
+      "id": "Village_Log_Cottage_20_11",
+      "texture": "../sprites/Village_Log_Cottage_0.png",
+      "at": [
+        3072,
+        1056
+      ],
+      "anchor": [
+        84,
+        110
+      ],
+      "rect": [
+        2904,
+        836,
+        336,
+        280
+      ],
+      "bounds": [
+        2906,
+        996,
+        332,
+        120
+      ],
+      "collision": [
+        [
+          2906,
+          996,
+          332,
+          120
+        ]
+      ],
+      "sort_y": 1116,
+      "occlude": true
+    },
+    {
+      "id": "Village_Stone_Longhouse_30_10",
+      "texture": "../sprites/Village_Stone_Longhouse_0.png",
+      "at": [
+        3552,
+        1080
+      ],
+      "anchor": [
+        137,
+        105
+      ],
+      "rect": [
+        3278,
+        870,
+        548,
+        276
+      ],
+      "bounds": [
+        3280,
+        986,
+        544,
+        162
+      ],
+      "collision": [
+        [
+          3280,
+          986,
+          544,
+          162
+        ]
+      ],
+      "sort_y": 1148,
+      "occlude": true
+    },
+    {
+      "id": "Village_Log_Cottage_-33_11",
+      "texture": "../sprites/Village_Log_Cottage_0.png",
+      "at": [
+        528,
+        1056
+      ],
+      "anchor": [
+        84,
+        110
+      ],
+      "rect": [
+        360,
+        836,
+        336,
+        280
+      ],
+      "bounds": [
+        362,
+        996,
+        332,
+        120
+      ],
+      "collision": [
+        [
+          362,
+          996,
+          332,
+          120
+        ]
+      ],
+      "sort_y": 1116,
+      "occlude": true
+    },
+    {
+      "id": "Village_Cot_Daub_-24_-10",
+      "texture": "../sprites/Village_Cot_Daub_180.png",
+      "at": [
+        960,
+        1560
+      ],
+      "anchor": [
+        75,
+        101
+      ],
+      "rect": [
+        810,
+        1358,
+        300,
+        252
+      ],
+      "bounds": [
+        812,
+        1504,
+        296,
+        112
+      ],
+      "collision": [
+        [
+          812,
+          1504,
+          296,
+          112
+        ]
+      ],
+      "sort_y": 1616,
+      "occlude": true
+    },
+    {
+      "id": "Village_Stone_Longhouse_-12_-11",
+      "texture": "../sprites/Village_Stone_Longhouse_180.png",
+      "at": [
+        1536,
+        1584
+      ],
+      "anchor": [
+        137,
+        105
+      ],
+      "rect": [
+        1262,
+        1374,
+        548,
+        296
+      ],
+      "bounds": [
+        1264,
+        1516,
+        544,
+        162
+      ],
+      "collision": [
+        [
+          1264,
+          1516,
+          544,
+          162
+        ]
+      ],
+      "sort_y": 1678,
+      "occlude": true
+    },
+    {
+      "id": "Village_Cot_Daub_1_-13",
+      "texture": "../sprites/Village_Cot_Daub_180.png",
+      "at": [
+        2160,
+        1632
+      ],
+      "anchor": [
+        75,
+        101
+      ],
+      "rect": [
+        2010,
+        1430,
+        300,
+        252
+      ],
+      "bounds": [
+        2012,
+        1576,
+        296,
+        112
+      ],
+      "collision": [
+        [
+          2012,
+          1576,
+          296,
+          112
+        ]
+      ],
+      "sort_y": 1688,
+      "occlude": true
+    },
+    {
+      "id": "Village_Cot_Daub_15_-11",
+      "texture": "../sprites/Village_Cot_Daub_180.png",
+      "at": [
+        2832,
+        1584
+      ],
+      "anchor": [
+        75,
+        101
+      ],
+      "rect": [
+        2682,
+        1382,
+        300,
+        252
+      ],
+      "bounds": [
+        2684,
+        1528,
+        296,
+        112
+      ],
+      "collision": [
+        [
+          2684,
+          1528,
+          296,
+          112
+        ]
+      ],
+      "sort_y": 1640,
+      "occlude": true
+    },
+    {
+      "id": "Village_Hall_Farmhouse_31_-13",
+      "texture": "../sprites/Village_Hall_Farmhouse_180.png",
+      "at": [
+        3600,
+        1632
+      ],
+      "anchor": [
+        120,
+        154
+      ],
+      "rect": [
+        3360,
+        1324,
+        480,
+        382
+      ],
+      "bounds": [
+        3362,
+        1556,
+        476,
+        150
+      ],
+      "collision": [
+        [
+          3362,
+          1556,
+          476,
+          150
+        ]
+      ],
+      "sort_y": 1706,
+      "occlude": true
+    },
+    {
+      "id": "Civic_Wayside_Chapel_-1_24",
+      "texture": "../sprites/Civic_Wayside_Chapel_0.png",
+      "at": [
+        2064,
+        744
+      ],
+      "anchor": [
+        46,
+        128
+      ],
+      "rect": [
+        1972,
+        488,
+        184,
+        324
+      ],
+      "bounds": [
+        1974,
+        678,
+        180,
+        132
+      ],
+      "collision": [
+        [
+          1974,
+          678,
+          180,
+          132
+        ]
+      ],
+      "sort_y": 810,
+      "occlude": true
+    },
+    {
+      "id": "Village_Threshing_Barn_-29_25",
+      "texture": "../sprites/Village_Threshing_Barn_90.png",
+      "at": [
+        720,
+        720
+      ],
+      "anchor": [
+        85,
+        210
+      ],
+      "rect": [
+        550,
+        300,
+        340,
+        546
+      ],
+      "bounds": [
+        552,
+        588,
+        336,
+        264
+      ],
+      "collision": [
+        [
+          552,
+          588,
+          336,
+          264
+        ]
+      ],
+      "sort_y": 852,
+      "occlude": true
+    },
+    {
+      "id": "Village_Raised_Granary_-19_25",
+      "texture": "../sprites/Village_Raised_Granary_0.png",
+      "at": [
+        1200,
+        720
+      ],
+      "anchor": [
+        53,
+        102
+      ],
+      "rect": [
+        1094,
+        516,
+        212,
+        272
+      ],
+      "bounds": [
+        1096,
+        674,
+        208,
+        112
+      ],
+      "collision": [
+        [
+          1096,
+          674,
+          208,
+          112
+        ]
+      ],
+      "sort_y": 786,
+      "occlude": true
+    },
+    {
+      "id": "Village_Sheepcote_29_25",
+      "texture": "../sprites/Village_Sheepcote_180.png",
+      "at": [
+        3504,
+        720
+      ],
+      "anchor": [
+        93,
+        89
+      ],
+      "rect": [
+        3318,
+        542,
+        372,
+        254
+      ],
+      "bounds": [
+        3320,
+        664,
+        368,
+        140
+      ],
+      "collision": [
+        [
+          3320,
+          664,
+          368,
+          140
+        ]
+      ],
+      "sort_y": 804,
+      "occlude": true
+    },
+    {
+      "id": "Village_Threshing_Barn_29_-25",
+      "texture": "../sprites/Village_Threshing_Barn_0.png",
+      "at": [
+        3504,
+        1920
+      ],
+      "anchor": [
+        132,
+        146
+      ],
+      "rect": [
+        3240,
+        1628,
+        530,
+        376
+      ],
+      "bounds": [
+        3242,
+        1836,
+        524,
+        168
+      ],
+      "collision": [
+        [
+          3242,
+          1836,
+          524,
+          168
+        ]
+      ],
+      "sort_y": 2004,
+      "occlude": true
+    },
+    {
+      "id": "Village_Raised_Granary_18_-24",
+      "texture": "../sprites/Village_Raised_Granary_315.png",
+      "at": [
+        2976,
+        1896
+      ],
+      "anchor": [
+        69,
+        119
+      ],
+      "rect": [
+        2838,
+        1658,
+        276,
+        292
+      ],
+      "bounds": [
+        2808,
+        1828,
+        306,
+        152
+      ],
+      "collision": [
+        [
+          2808,
+          1828,
+          306,
+          152
+        ]
+      ],
+      "sort_y": 1980,
+      "occlude": true
+    },
+    {
+      "id": "Village_Sheepcote_-28_-25",
+      "texture": "../sprites/Village_Sheepcote_45.png",
+      "at": [
+        768,
+        1920
+      ],
+      "anchor": [
+        105,
+        119
+      ],
+      "rect": [
+        558,
+        1682,
+        420,
+        330
+      ],
+      "bounds": [
+        520,
+        1796,
+        458,
+        228
+      ],
+      "collision": [
+        [
+          520,
+          1796,
+          458,
+          228
+        ]
+      ],
+      "sort_y": 2024,
+      "occlude": true
+    },
+    {
+      "id": "Village_Stone_Longhouse_-6_29",
+      "texture": "../sprites/Village_Stone_Longhouse_0.png",
+      "at": [
+        1824,
+        624
+      ],
+      "anchor": [
+        137,
+        105
+      ],
+      "rect": [
+        1550,
+        414,
+        548,
+        276
+      ],
+      "bounds": [
+        1552,
+        530,
+        544,
+        162
+      ],
+      "collision": [
+        [
+          1552,
+          530,
+          544,
+          162
+        ]
+      ],
+      "sort_y": 692,
+      "occlude": true
+    },
+    {
+      "id": "Village_Log_Cottage_12_25",
+      "texture": "../sprites/Village_Log_Cottage_315.png",
+      "at": [
+        2688,
+        720
+      ],
+      "anchor": [
+        102,
+        138
+      ],
+      "rect": [
+        2484,
+        444,
+        406,
+        366
+      ],
+      "bounds": [
+        2486,
+        618,
+        404,
+        204
+      ],
+      "collision": [
+        [
+          2486,
+          618,
+          404,
+          204
+        ]
+      ],
+      "sort_y": 822,
+      "occlude": true
+    },
+    {
+      "id": "Prop_03_DrawWell_Sweep_-4_5",
+      "texture": "../sprites/Prop_03_DrawWell_Sweep_0.png",
+      "at": [
+        1920,
+        1200
+      ],
+      "anchor": [
+        40,
+        60
+      ],
+      "rect": [
+        1840,
+        1080,
+        160,
+        134
+      ],
+      "bounds": [
+        1842,
+        1186,
+        156,
+        28
+      ],
+      "collision": [
+        [
+          1842,
+          1186,
+          156,
+          28
+        ]
+      ],
+      "sort_y": 1214,
+      "occlude": true
+    },
+    {
+      "id": "Prop_04_HewnStone_Trough_-6.5_5",
+      "texture": "../sprites/Prop_04_HewnStone_Trough_0.png",
+      "at": [
+        1800,
+        1200
+      ],
+      "anchor": [
+        22,
+        16
+      ],
+      "rect": [
+        1756,
+        1168,
+        88,
+        42
+      ],
+      "bounds": [
+        1758,
+        1192,
+        84,
+        16
+      ],
+      "collision": [
+        [
+          1758,
+          1192,
+          84,
+          16
+        ]
+      ],
+      "sort_y": 1208,
+      "occlude": false
+    },
+    {
+      "id": "Prop_18_PlainOakBench_5_5",
+      "texture": "../sprites/Prop_18_PlainOakBench_0.png",
+      "at": [
+        2352,
+        1200
+      ],
+      "anchor": [
+        19,
+        14
+      ],
+      "rect": [
+        2314,
+        1172,
+        76,
+        34
+      ],
+      "bounds": [
+        2316,
+        1194,
+        72,
+        12
+      ],
+      "collision": [
+        [
+          2316,
+          1194,
+          72,
+          12
+        ]
+      ],
+      "sort_y": 1206,
+      "occlude": false
+    },
+    {
+      "id": "Prop_16_HorseHitchRail_12.4_5.6",
+      "texture": "../sprites/Prop_16_HorseHitchRail_90.png",
+      "at": [
+        2708,
+        1186
+      ],
+      "anchor": [
+        5,
+        42
+      ],
+      "rect": [
+        2698,
+        1102,
+        20,
+        112
+      ],
+      "bounds": [
+        2700,
+        1160,
+        14,
+        52
+      ],
+      "collision": [
+        [
+          2700,
+          1160,
+          14,
+          52
+        ]
+      ],
+      "sort_y": 1212,
+      "occlude": false
+    },
+    {
+      "id": "Prop_10_CrossroadsSign_-37.7_-3.5",
+      "texture": "../sprites/Prop_10_CrossroadsSign_0.png",
+      "at": [
+        302,
+        1404
+      ],
+      "anchor": [
+        21,
+        49
+      ],
+      "rect": [
+        260,
+        1306,
+        84,
+        104
+      ],
+      "bounds": [
+        262,
+        1400,
+        80,
+        8
+      ],
+      "collision": [
+        [
+          262,
+          1400,
+          80,
+          8
+        ]
+      ],
+      "sort_y": 1408,
+      "occlude": false
+    },
+    {
+      "id": "Prop_17_WaysideStoneCross_-1_19.5",
+      "texture": "../sprites/Prop_17_WaysideStoneCross_0.png",
+      "at": [
+        2064,
+        852
+      ],
+      "anchor": [
+        11,
+        53
+      ],
+      "rect": [
+        2042,
+        746,
+        44,
+        118
+      ],
+      "bounds": [
+        2044,
+        842,
+        40,
+        20
+      ],
+      "collision": [
+        [
+          2044,
+          842,
+          40,
+          20
+        ]
+      ],
+      "sort_y": 862,
+      "occlude": false
+    },
+    {
+      "id": "Prop_02_MasonryWell_Windlass_34_-3.8",
+      "texture": "../sprites/Prop_02_MasonryWell_Windlass_90.png",
+      "at": [
+        3744,
+        1412
+      ],
+      "anchor": [
+        20,
+        81
+      ],
+      "rect": [
+        3704,
+        1250,
+        80,
+        188
+      ],
+      "bounds": [
+        3706,
+        1384,
+        76,
+        54
+      ],
+      "collision": [
+        [
+          3706,
+          1384,
+          76,
+          54
+        ]
+      ],
+      "sort_y": 1438,
+      "occlude": true
+    },
+    {
+      "id": "Prop_04_HewnStone_Trough_34_-5.7",
+      "texture": "../sprites/Prop_04_HewnStone_Trough_0.png",
+      "at": [
+        3744,
+        1456
+      ],
+      "anchor": [
+        22,
+        16
+      ],
+      "rect": [
+        3700,
+        1424,
+        88,
+        42
+      ],
+      "bounds": [
+        3702,
+        1448,
+        84,
+        18
+      ],
+      "collision": [
+        [
+          3702,
+          1448,
+          84,
+          18
+        ]
+      ],
+      "sort_y": 1466,
+      "occlude": false
+    },
+    {
+      "id": "Prop_15_StackedFirewood_-27.4_14.4",
+      "texture": "../sprites/Prop_15_StackedFirewood_0.png",
+      "at": [
+        796,
+        974
+      ],
+      "anchor": [
+        20,
+        23
+      ],
+      "rect": [
+        756,
+        928,
+        80,
+        56
+      ],
+      "bounds": [
+        758,
+        966,
+        78,
+        16
+      ],
+      "collision": [
+        [
+          758,
+          966,
+          78,
+          16
+        ]
+      ],
+      "sort_y": 982,
+      "occlude": false
+    },
+    {
+      "id": "Prop_15_StackedFirewood_-22_-7.2",
+      "texture": "../sprites/Prop_15_StackedFirewood_0.png",
+      "at": [
+        1056,
+        1492
+      ],
+      "anchor": [
+        20,
+        23
+      ],
+      "rect": [
+        1016,
+        1446,
+        80,
+        56
+      ],
+      "bounds": [
+        1018,
+        1484,
+        76,
+        16
+      ],
+      "collision": [
+        [
+          1018,
+          1484,
+          76,
+          16
+        ]
+      ],
+      "sort_y": 1500,
+      "occlude": false
+    },
+    {
+      "id": "Prop_15_StackedFirewood_19.2_15",
+      "texture": "../sprites/Prop_15_StackedFirewood_0.png",
+      "at": [
+        3034,
+        960
+      ],
+      "anchor": [
+        20,
+        23
+      ],
+      "rect": [
+        2994,
+        914,
+        80,
+        56
+      ],
+      "bounds": [
+        2996,
+        952,
+        76,
+        16
+      ],
+      "collision": [
+        [
+          2996,
+          952,
+          76,
+          16
+        ]
+      ],
+      "sort_y": 968,
+      "occlude": false
+    },
+    {
+      "id": "Prop_06_WaterBarrel_-19.8_5.1",
+      "texture": "../sprites/Prop_06_WaterBarrel_0.png",
+      "at": [
+        1162,
+        1198
+      ],
+      "anchor": [
+        9,
+        23
+      ],
+      "rect": [
+        1144,
+        1152,
+        36,
+        54
+      ],
+      "bounds": [
+        1144,
+        1190,
+        34,
+        16
+      ],
+      "collision": [
+        [
+          1144,
+          1190,
+          34,
+          16
+        ]
+      ],
+      "sort_y": 1206,
+      "occlude": false
+    },
+    {
+      "id": "Prop_07_ClosedBarrel_5.9_6.2",
+      "texture": "../sprites/Prop_07_ClosedBarrel_0.png",
+      "at": [
+        2396,
+        1172
+      ],
+      "anchor": [
+        9,
+        22
+      ],
+      "rect": [
+        2378,
+        1128,
+        36,
+        52
+      ],
+      "bounds": [
+        2380,
+        1164,
+        32,
+        16
+      ],
+      "collision": [
+        [
+          2380,
+          1164,
+          32,
+          16
+        ]
+      ],
+      "sort_y": 1180,
+      "occlude": false
+    },
+    {
+      "id": "Prop_07_ClosedBarrel_6.9_6.2",
+      "texture": "../sprites/Prop_07_ClosedBarrel_0.png",
+      "at": [
+        2444,
+        1172
+      ],
+      "anchor": [
+        9,
+        22
+      ],
+      "rect": [
+        2426,
+        1128,
+        36,
+        52
+      ],
+      "bounds": [
+        2428,
+        1164,
+        32,
+        16
+      ],
+      "collision": [
+        [
+          2428,
+          1164,
+          32,
+          16
+        ]
+      ],
+      "sort_y": 1180,
+      "occlude": false
+    },
+    {
+      "id": "Prop_15_StackedFirewood_26.8_-18",
+      "texture": "../sprites/Prop_15_StackedFirewood_0.png",
+      "at": [
+        3398,
+        1752
+      ],
+      "anchor": [
+        20,
+        23
+      ],
+      "rect": [
+        3358,
+        1706,
+        80,
+        56
+      ],
+      "bounds": [
+        3360,
+        1744,
+        76,
+        16
+      ],
+      "collision": [
+        [
+          3360,
+          1744,
+          76,
+          16
+        ]
+      ],
+      "sort_y": 1760,
+      "occlude": false
+    },
+    {
+      "id": "Prop_15_StackedFirewood_-31.0_-17.5",
+      "texture": "../sprites/Prop_15_StackedFirewood_0.png",
+      "at": [
+        624,
+        1740
+      ],
+      "anchor": [
+        20,
+        23
+      ],
+      "rect": [
+        584,
+        1694,
+        80,
+        56
+      ],
+      "bounds": [
+        586,
+        1732,
+        76,
+        16
+      ],
+      "collision": [
+        [
+          586,
+          1732,
+          76,
+          16
+        ]
+      ],
+      "sort_y": 1748,
+      "occlude": false
+    },
+    {
+      "id": "Prop_06_WaterBarrel_15.8_-16",
+      "texture": "../sprites/Prop_06_WaterBarrel_0.png",
+      "at": [
+        2870,
+        1704
+      ],
+      "anchor": [
+        9,
+        23
+      ],
+      "rect": [
+        2852,
+        1658,
+        36,
+        54
+      ],
+      "bounds": [
+        2854,
+        1696,
+        34,
+        16
+      ],
+      "collision": [
+        [
+          2854,
+          1696,
+          34,
+          16
+        ]
+      ],
+      "sort_y": 1712,
+      "occlude": false
+    },
+    {
+      "id": "Prop_05_OakBucket_-5.8_5.5",
+      "texture": "../sprites/Prop_05_OakBucket_0.png",
+      "at": [
+        1834,
+        1188
+      ],
+      "anchor": [
+        5,
+        10
+      ],
+      "rect": [
+        1824,
+        1168,
+        20,
+        26
+      ],
+      "bounds": [
+        1826,
+        1184,
+        16,
+        8
+      ],
+      "collision": [
+        [
+          1826,
+          1184,
+          16,
+          8
+        ]
+      ],
+      "sort_y": 1192,
+      "occlude": false
+    },
+    {
+      "id": "Garden_Kitchen_Croft_-10_20",
+      "texture": "../sprites/Garden_Kitchen_Croft_0.png",
+      "at": [
+        1632,
+        840
+      ],
+      "anchor": [
+        49,
+        28
+      ],
+      "rect": [
+        1534,
+        784,
+        196,
+        110
+      ],
+      "bounds": [
+        1536,
+        792,
+        192,
+        96
+      ],
+      "collision": [],
+      "sort_y": 888,
+      "occlude": false
+    },
+    {
+      "id": "Garden_Kitchen_Croft_21_19",
+      "texture": "../sprites/Garden_Kitchen_Croft_0.png",
+      "at": [
+        3120,
+        864
+      ],
+      "anchor": [
+        49,
+        28
+      ],
+      "rect": [
+        3022,
+        808,
+        196,
+        110
+      ],
+      "bounds": [
+        3024,
+        816,
+        192,
+        96
+      ],
+      "collision": [],
+      "sort_y": 912,
+      "occlude": false
+    },
+    {
+      "id": "Garden_Kitchen_Croft_-12_-20",
+      "texture": "../sprites/Garden_Kitchen_Croft_0.png",
+      "at": [
+        1536,
+        1800
+      ],
+      "anchor": [
+        49,
+        28
+      ],
+      "rect": [
+        1438,
+        1744,
+        196,
+        110
+      ],
+      "bounds": [
+        1440,
+        1752,
+        192,
+        96
+      ],
+      "collision": [],
+      "sort_y": 1848,
+      "occlude": false
+    },
+    {
+      "id": "Garden_Kitchen_Croft_-2_-22",
+      "texture": "../sprites/Garden_Kitchen_Croft_0.png",
+      "at": [
+        2016,
+        1848
+      ],
+      "anchor": [
+        49,
+        28
+      ],
+      "rect": [
+        1918,
+        1792,
+        196,
+        110
+      ],
+      "bounds": [
+        1920,
+        1800,
+        192,
+        96
+      ],
+      "collision": [],
+      "sort_y": 1896,
+      "occlude": false
+    },
+    {
+      "id": "Garden_Kitchen_Croft_8_-21",
+      "texture": "../sprites/Garden_Kitchen_Croft_0.png",
+      "at": [
+        2496,
+        1824
+      ],
+      "anchor": [
+        49,
+        28
+      ],
+      "rect": [
+        2398,
+        1768,
+        196,
+        110
+      ],
+      "bounds": [
+        2400,
+        1776,
+        192,
+        96
+      ],
+      "collision": [],
+      "sort_y": 1872,
+      "occlude": false
+    },
+    {
+      "id": "Garden_Kitchen_Croft_-34_-9",
+      "texture": "../sprites/Garden_Kitchen_Croft_0.png",
+      "at": [
+        480,
+        1536
+      ],
+      "anchor": [
+        49,
+        28
+      ],
+      "rect": [
+        382,
+        1480,
+        196,
+        110
+      ],
+      "bounds": [
+        384,
+        1488,
+        192,
+        96
+      ],
+      "collision": [],
+      "sort_y": 1584,
+      "occlude": false
+    },
+    {
+      "id": "Garden_Wicker_Skep_Apiary_15_30",
+      "texture": "../sprites/Garden_Wicker_Skep_Apiary_0.png",
+      "at": [
+        2832,
+        600
+      ],
+      "anchor": [
+        32,
+        43
+      ],
+      "rect": [
+        2768,
+        514,
+        130,
+        102
+      ],
+      "bounds": [
+        2770,
+        582,
+        126,
+        36
+      ],
+      "collision": [
+        [
+          2770,
+          582,
+          126,
+          36
+        ]
+      ],
+      "sort_y": 618,
+      "occlude": false
+    },
+    {
+      "id": "Garden_Apple_Orchard_Tree_-4_34",
+      "texture": "../sprites/Garden_Apple_Orchard_Tree_0.png",
+      "at": [
+        1920,
+        504
+      ],
+      "anchor": [
+        33,
+        65
+      ],
+      "rect": [
+        1854,
+        374,
+        134,
+        140
+      ],
+      "bounds": [
+        1856,
+        476,
+        130,
+        58
+      ],
+      "collision": [
+        [
+          1906,
+          498,
+          28,
+          12
+        ]
+      ],
+      "sort_y": 534,
+      "occlude": false
+    },
+    {
+      "id": "Garden_Apple_Orchard_Tree_3_34",
+      "texture": "../sprites/Garden_Apple_Orchard_Tree_0.png",
+      "at": [
+        2256,
+        504
+      ],
+      "anchor": [
+        33,
+        65
+      ],
+      "rect": [
+        2190,
+        374,
+        134,
+        140
+      ],
+      "bounds": [
+        2192,
+        476,
+        130,
+        58
+      ],
+      "collision": [
+        [
+          2242,
+          498,
+          28,
+          12
+        ]
+      ],
+      "sort_y": 534,
+      "occlude": false
+    },
+    {
+      "id": "Garden_Apple_Orchard_Tree_10_34",
+      "texture": "../sprites/Garden_Apple_Orchard_Tree_0.png",
+      "at": [
+        2592,
+        504
+      ],
+      "anchor": [
+        33,
+        65
+      ],
+      "rect": [
+        2526,
+        374,
+        134,
+        140
+      ],
+      "bounds": [
+        2528,
+        476,
+        130,
+        58
+      ],
+      "collision": [
+        [
+          2578,
+          498,
+          28,
+          12
+        ]
+      ],
+      "sort_y": 534,
+      "occlude": false
+    },
+    {
+      "id": "Garden_Apple_Orchard_Tree_17_34",
+      "texture": "../sprites/Garden_Apple_Orchard_Tree_0.png",
+      "at": [
+        2928,
+        504
+      ],
+      "anchor": [
+        33,
+        65
+      ],
+      "rect": [
+        2862,
+        374,
+        134,
+        140
+      ],
+      "bounds": [
+        2864,
+        476,
+        130,
+        58
+      ],
+      "collision": [
+        [
+          2914,
+          498,
+          28,
+          12
+        ]
+      ],
+      "sort_y": 534,
+      "occlude": false
+    },
+    {
+      "id": "Garden_Apple_Orchard_Tree_-17_-31",
+      "texture": "../sprites/Garden_Apple_Orchard_Tree_0.png",
+      "at": [
+        1296,
+        2064
+      ],
+      "anchor": [
+        33,
+        65
+      ],
+      "rect": [
+        1230,
+        1934,
+        134,
+        140
+      ],
+      "bounds": [
+        1232,
+        2036,
+        130,
+        58
+      ],
+      "collision": [
+        [
+          1282,
+          2058,
+          28,
+          12
+        ]
+      ],
+      "sort_y": 2094,
+      "occlude": false
+    },
+    {
+      "id": "Garden_Apple_Orchard_Tree_3_-31",
+      "texture": "../sprites/Garden_Apple_Orchard_Tree_0.png",
+      "at": [
+        2256,
+        2064
+      ],
+      "anchor": [
+        33,
+        65
+      ],
+      "rect": [
+        2190,
+        1934,
+        134,
+        140
+      ],
+      "bounds": [
+        2192,
+        2036,
+        130,
+        58
+      ],
+      "collision": [
+        [
+          2242,
+          2058,
+          28,
+          12
+        ]
+      ],
+      "sort_y": 2094,
+      "occlude": false
+    },
+    {
+      "id": "Garden_Apple_Orchard_Tree_-39_19",
+      "texture": "../sprites/Garden_Apple_Orchard_Tree_0.png",
+      "at": [
+        240,
+        864
+      ],
+      "anchor": [
+        33,
+        65
+      ],
+      "rect": [
+        174,
+        734,
+        134,
+        140
+      ],
+      "bounds": [
+        176,
+        836,
+        130,
+        58
+      ],
+      "collision": [
+        [
+          226,
+          858,
+          28,
+          12
+        ]
+      ],
+      "sort_y": 894,
+      "occlude": false
+    },
+    {
+      "id": "Garden_Apple_Orchard_Tree_39_16",
+      "texture": "../sprites/Garden_Apple_Orchard_Tree_0.png",
+      "at": [
+        3984,
+        936
+      ],
+      "anchor": [
+        33,
+        65
+      ],
+      "rect": [
+        3918,
+        806,
+        134,
+        140
+      ],
+      "bounds": [
+        3920,
+        908,
+        130,
+        58
+      ],
+      "collision": [
+        [
+          3970,
+          930,
+          28,
+          12
+        ]
+      ],
+      "sort_y": 966,
+      "occlude": false
+    },
+    {
+      "id": "Garden_Apple_Orchard_Tree_-40_-19",
+      "texture": "../sprites/Garden_Apple_Orchard_Tree_0.png",
+      "at": [
+        192,
+        1776
+      ],
+      "anchor": [
+        33,
+        65
+      ],
+      "rect": [
+        126,
+        1646,
+        134,
+        140
+      ],
+      "bounds": [
+        128,
+        1748,
+        130,
+        58
+      ],
+      "collision": [
+        [
+          178,
+          1770,
+          28,
+          12
+        ]
+      ],
+      "sort_y": 1806,
+      "occlude": false
+    },
+    {
+      "id": "Garden_Apple_Orchard_Tree_39_-21",
+      "texture": "../sprites/Garden_Apple_Orchard_Tree_0.png",
+      "at": [
+        3984,
+        1824
+      ],
+      "anchor": [
+        33,
+        65
+      ],
+      "rect": [
+        3918,
+        1694,
+        134,
+        140
+      ],
+      "bounds": [
+        3920,
+        1796,
+        130,
+        58
+      ],
+      "collision": [
+        [
+          3970,
+          1818,
+          28,
+          12
+        ]
+      ],
+      "sort_y": 1854,
+      "occlude": false
+    },
+    {
+      "id": "Garden_Grain_Strip_9_-31",
+      "texture": "../sprites/Garden_Grain_Strip_0.png",
+      "at": [
+        2544,
+        2064
+      ],
+      "anchor": [
+        49,
+        45
+      ],
+      "rect": [
+        2446,
+        1974,
+        196,
+        144
+      ],
+      "bounds": [
+        2448,
+        2016,
+        192,
+        96
+      ],
+      "collision": [],
+      "sort_y": 2112,
+      "occlude": false
+    },
+    {
+      "id": "Garden_Grain_Strip_13_-31",
+      "texture": "../sprites/Garden_Grain_Strip_0.png",
+      "at": [
+        2736,
+        2064
+      ],
+      "anchor": [
+        49,
+        45
+      ],
+      "rect": [
+        2638,
+        1974,
+        196,
+        144
+      ],
+      "bounds": [
+        2640,
+        2016,
+        192,
+        96
+      ],
+      "collision": [],
+      "sort_y": 2112,
+      "occlude": false
+    },
+    {
+      "id": "Garden_Grain_Strip_17_-31",
+      "texture": "../sprites/Garden_Grain_Strip_0.png",
+      "at": [
+        2928,
+        2064
+      ],
+      "anchor": [
+        49,
+        45
+      ],
+      "rect": [
+        2830,
+        1974,
+        196,
+        144
+      ],
+      "bounds": [
+        2832,
+        2016,
+        192,
+        96
+      ],
+      "collision": [],
+      "sort_y": 2112,
+      "occlude": false
+    },
+    {
+      "id": "Garden_Grain_Strip_21_-31",
+      "texture": "../sprites/Garden_Grain_Strip_0.png",
+      "at": [
+        3120,
+        2064
+      ],
+      "anchor": [
+        49,
+        45
+      ],
+      "rect": [
+        3022,
+        1974,
+        196,
+        144
+      ],
+      "bounds": [
+        3024,
+        2016,
+        192,
+        96
+      ],
+      "collision": [],
+      "sort_y": 2112,
+      "occlude": false
+    },
+    {
+      "id": "Garden_Fallow_Furrows_25_-31",
+      "texture": "../sprites/Garden_Fallow_Furrows_0.png",
+      "at": [
+        3312,
+        2064
+      ],
+      "anchor": [
+        49,
+        27
+      ],
+      "rect": [
+        3214,
+        2010,
+        196,
+        108
+      ],
+      "bounds": [
+        3216,
+        2016,
+        192,
+        96
+      ],
+      "collision": [],
+      "sort_y": 2112,
+      "occlude": false
+    },
+    {
+      "id": "Garden_Fallow_Furrows_29_-31",
+      "texture": "../sprites/Garden_Fallow_Furrows_0.png",
+      "at": [
+        3504,
+        2064
+      ],
+      "anchor": [
+        49,
+        27
+      ],
+      "rect": [
+        3406,
+        2010,
+        196,
+        108
+      ],
+      "bounds": [
+        3408,
+        2016,
+        192,
+        96
+      ],
+      "collision": [],
+      "sort_y": 2112,
+      "occlude": false
+    },
+    {
+      "id": "Garden_Fallow_Furrows_33_-31",
+      "texture": "../sprites/Garden_Fallow_Furrows_0.png",
+      "at": [
+        3696,
+        2064
+      ],
+      "anchor": [
+        49,
+        27
+      ],
+      "rect": [
+        3598,
+        2010,
+        196,
+        108
+      ],
+      "bounds": [
+        3600,
+        2016,
+        192,
+        96
+      ],
+      "collision": [],
+      "sort_y": 2112,
+      "occlude": false
+    },
+    {
+      "id": "Garden_Fallow_Furrows_37_-31",
+      "texture": "../sprites/Garden_Fallow_Furrows_0.png",
+      "at": [
+        3888,
+        2064
+      ],
+      "anchor": [
+        49,
+        27
+      ],
+      "rect": [
+        3790,
+        2010,
+        196,
+        108
+      ],
+      "bounds": [
+        3792,
+        2016,
+        192,
+        96
+      ],
+      "collision": [],
+      "sort_y": 2112,
+      "occlude": false
+    },
+    {
+      "id": "Garden_Grain_Strip_9_-35",
+      "texture": "../sprites/Garden_Grain_Strip_0.png",
+      "at": [
+        2544,
+        2160
+      ],
+      "anchor": [
+        49,
+        45
+      ],
+      "rect": [
+        2446,
+        2070,
+        196,
+        144
+      ],
+      "bounds": [
+        2448,
+        2112,
+        192,
+        96
+      ],
+      "collision": [],
+      "sort_y": 2208,
+      "occlude": false
+    },
+    {
+      "id": "Garden_Grain_Strip_13_-35",
+      "texture": "../sprites/Garden_Grain_Strip_0.png",
+      "at": [
+        2736,
+        2160
+      ],
+      "anchor": [
+        49,
+        45
+      ],
+      "rect": [
+        2638,
+        2070,
+        196,
+        144
+      ],
+      "bounds": [
+        2640,
+        2112,
+        192,
+        96
+      ],
+      "collision": [],
+      "sort_y": 2208,
+      "occlude": false
+    },
+    {
+      "id": "Garden_Grain_Strip_17_-35",
+      "texture": "../sprites/Garden_Grain_Strip_0.png",
+      "at": [
+        2928,
+        2160
+      ],
+      "anchor": [
+        49,
+        45
+      ],
+      "rect": [
+        2830,
+        2070,
+        196,
+        144
+      ],
+      "bounds": [
+        2832,
+        2112,
+        192,
+        96
+      ],
+      "collision": [],
+      "sort_y": 2208,
+      "occlude": false
+    },
+    {
+      "id": "Garden_Grain_Strip_21_-35",
+      "texture": "../sprites/Garden_Grain_Strip_0.png",
+      "at": [
+        3120,
+        2160
+      ],
+      "anchor": [
+        49,
+        45
+      ],
+      "rect": [
+        3022,
+        2070,
+        196,
+        144
+      ],
+      "bounds": [
+        3024,
+        2112,
+        192,
+        96
+      ],
+      "collision": [],
+      "sort_y": 2208,
+      "occlude": false
+    },
+    {
+      "id": "Garden_Fallow_Furrows_25_-35",
+      "texture": "../sprites/Garden_Fallow_Furrows_0.png",
+      "at": [
+        3312,
+        2160
+      ],
+      "anchor": [
+        49,
+        27
+      ],
+      "rect": [
+        3214,
+        2106,
+        196,
+        108
+      ],
+      "bounds": [
+        3216,
+        2112,
+        192,
+        96
+      ],
+      "collision": [],
+      "sort_y": 2208,
+      "occlude": false
+    },
+    {
+      "id": "Garden_Fallow_Furrows_29_-35",
+      "texture": "../sprites/Garden_Fallow_Furrows_0.png",
+      "at": [
+        3504,
+        2160
+      ],
+      "anchor": [
+        49,
+        27
+      ],
+      "rect": [
+        3406,
+        2106,
+        196,
+        108
+      ],
+      "bounds": [
+        3408,
+        2112,
+        192,
+        96
+      ],
+      "collision": [],
+      "sort_y": 2208,
+      "occlude": false
+    },
+    {
+      "id": "Garden_Fallow_Furrows_33_-35",
+      "texture": "../sprites/Garden_Fallow_Furrows_0.png",
+      "at": [
+        3696,
+        2160
+      ],
+      "anchor": [
+        49,
+        27
+      ],
+      "rect": [
+        3598,
+        2106,
+        196,
+        108
+      ],
+      "bounds": [
+        3600,
+        2112,
+        192,
+        96
+      ],
+      "collision": [],
+      "sort_y": 2208,
+      "occlude": false
+    },
+    {
+      "id": "Garden_Fallow_Furrows_37_-35",
+      "texture": "../sprites/Garden_Fallow_Furrows_0.png",
+      "at": [
+        3888,
+        2160
+      ],
+      "anchor": [
+        49,
+        27
+      ],
+      "rect": [
+        3790,
+        2106,
+        196,
+        108
+      ],
+      "bounds": [
+        3792,
+        2112,
+        192,
+        96
+      ],
+      "collision": [],
+      "sort_y": 2208,
+      "occlude": false
+    },
+    {
+      "id": "Prop_11_WattleFence_2m_-35_18",
+      "texture": "../sprites/Prop_11_WattleFence_2m_0.png",
+      "at": [
+        432,
+        888
+      ],
+      "anchor": [
+        26,
+        23
+      ],
+      "rect": [
+        380,
+        842,
+        104,
+        48
+      ],
+      "bounds": [
+        382,
+        886,
+        100,
+        4
+      ],
+      "collision": [
+        [
+          382,
+          886,
+          100,
+          4
+        ]
+      ],
+      "sort_y": 890,
+      "occlude": false
+    },
+    {
+      "id": "Prop_11_WattleFence_2m_-33_18",
+      "texture": "../sprites/Prop_11_WattleFence_2m_0.png",
+      "at": [
+        528,
+        888
+      ],
+      "anchor": [
+        26,
+        23
+      ],
+      "rect": [
+        476,
+        842,
+        104,
+        48
+      ],
+      "bounds": [
+        478,
+        886,
+        100,
+        4
+      ],
+      "collision": [
+        [
+          478,
+          886,
+          100,
+          4
+        ]
+      ],
+      "sort_y": 890,
+      "occlude": false
+    },
+    {
+      "id": "Prop_11_WattleFence_2m_-31_18",
+      "texture": "../sprites/Prop_11_WattleFence_2m_0.png",
+      "at": [
+        624,
+        888
+      ],
+      "anchor": [
+        26,
+        23
+      ],
+      "rect": [
+        572,
+        842,
+        104,
+        48
+      ],
+      "bounds": [
+        574,
+        886,
+        100,
+        4
+      ],
+      "collision": [
+        [
+          574,
+          886,
+          100,
+          4
+        ]
+      ],
+      "sort_y": 890,
+      "occlude": false
+    },
+    {
+      "id": "Prop_11_WattleFence_2m_-29_18",
+      "texture": "../sprites/Prop_11_WattleFence_2m_0.png",
+      "at": [
+        720,
+        888
+      ],
+      "anchor": [
+        26,
+        23
+      ],
+      "rect": [
+        668,
+        842,
+        104,
+        48
+      ],
+      "bounds": [
+        670,
+        886,
+        100,
+        4
+      ],
+      "collision": [
+        [
+          670,
+          886,
+          100,
+          4
+        ]
+      ],
+      "sort_y": 890,
+      "occlude": false
+    },
+    {
+      "id": "Prop_11_WattleFence_2m_-27_18",
+      "texture": "../sprites/Prop_11_WattleFence_2m_0.png",
+      "at": [
+        816,
+        888
+      ],
+      "anchor": [
+        26,
+        23
+      ],
+      "rect": [
+        764,
+        842,
+        104,
+        48
+      ],
+      "bounds": [
+        766,
+        886,
+        100,
+        4
+      ],
+      "collision": [
+        [
+          766,
+          886,
+          100,
+          4
+        ]
+      ],
+      "sort_y": 890,
+      "occlude": false
+    },
+    {
+      "id": "Prop_11_WattleFence_2m_-25_18",
+      "texture": "../sprites/Prop_11_WattleFence_2m_0.png",
+      "at": [
+        912,
+        888
+      ],
+      "anchor": [
+        26,
+        23
+      ],
+      "rect": [
+        860,
+        842,
+        104,
+        48
+      ],
+      "bounds": [
+        862,
+        886,
+        100,
+        4
+      ],
+      "collision": [
+        [
+          862,
+          886,
+          100,
+          4
+        ]
+      ],
+      "sort_y": 890,
+      "occlude": false
+    },
+    {
+      "id": "Prop_11_WattleFence_2m_-23_18",
+      "texture": "../sprites/Prop_11_WattleFence_2m_0.png",
+      "at": [
+        1008,
+        888
+      ],
+      "anchor": [
+        26,
+        23
+      ],
+      "rect": [
+        956,
+        842,
+        104,
+        48
+      ],
+      "bounds": [
+        958,
+        886,
+        100,
+        4
+      ],
+      "collision": [
+        [
+          958,
+          886,
+          100,
+          4
+        ]
+      ],
+      "sort_y": 890,
+      "occlude": false
+    },
+    {
+      "id": "Prop_11_WattleFence_2m_-21_18",
+      "texture": "../sprites/Prop_11_WattleFence_2m_0.png",
+      "at": [
+        1104,
+        888
+      ],
+      "anchor": [
+        26,
+        23
+      ],
+      "rect": [
+        1052,
+        842,
+        104,
+        48
+      ],
+      "bounds": [
+        1054,
+        886,
+        100,
+        4
+      ],
+      "collision": [
+        [
+          1054,
+          886,
+          100,
+          4
+        ]
+      ],
+      "sort_y": 890,
+      "occlude": false
+    },
+    {
+      "id": "Prop_11_WattleFence_2m_-19_18",
+      "texture": "../sprites/Prop_11_WattleFence_2m_0.png",
+      "at": [
+        1200,
+        888
+      ],
+      "anchor": [
+        26,
+        23
+      ],
+      "rect": [
+        1148,
+        842,
+        104,
+        48
+      ],
+      "bounds": [
+        1150,
+        886,
+        100,
+        4
+      ],
+      "collision": [
+        [
+          1150,
+          886,
+          100,
+          4
+        ]
+      ],
+      "sort_y": 890,
+      "occlude": false
+    },
+    {
+      "id": "Prop_11_WattleFence_2m_-17_18",
+      "texture": "../sprites/Prop_11_WattleFence_2m_0.png",
+      "at": [
+        1296,
+        888
+      ],
+      "anchor": [
+        26,
+        23
+      ],
+      "rect": [
+        1244,
+        842,
+        104,
+        48
+      ],
+      "bounds": [
+        1246,
+        886,
+        100,
+        4
+      ],
+      "collision": [
+        [
+          1246,
+          886,
+          100,
+          4
+        ]
+      ],
+      "sort_y": 890,
+      "occlude": false
+    },
+    {
+      "id": "Prop_11_WattleFence_2m_-35_-17.5",
+      "texture": "../sprites/Prop_11_WattleFence_2m_0.png",
+      "at": [
+        432,
+        1740
+      ],
+      "anchor": [
+        26,
+        23
+      ],
+      "rect": [
+        380,
+        1694,
+        104,
+        48
+      ],
+      "bounds": [
+        382,
+        1738,
+        100,
+        4
+      ],
+      "collision": [
+        [
+          382,
+          1738,
+          100,
+          4
+        ]
+      ],
+      "sort_y": 1742,
+      "occlude": false
+    },
+    {
+      "id": "Prop_11_WattleFence_2m_-33_-17.5",
+      "texture": "../sprites/Prop_11_WattleFence_2m_0.png",
+      "at": [
+        528,
+        1740
+      ],
+      "anchor": [
+        26,
+        23
+      ],
+      "rect": [
+        476,
+        1694,
+        104,
+        48
+      ],
+      "bounds": [
+        478,
+        1738,
+        100,
+        4
+      ],
+      "collision": [
+        [
+          478,
+          1738,
+          100,
+          4
+        ]
+      ],
+      "sort_y": 1742,
+      "occlude": false
+    },
+    {
+      "id": "Prop_11_WattleFence_2m_-31_-17.5",
+      "texture": "../sprites/Prop_11_WattleFence_2m_0.png",
+      "at": [
+        624,
+        1740
+      ],
+      "anchor": [
+        26,
+        23
+      ],
+      "rect": [
+        572,
+        1694,
+        104,
+        48
+      ],
+      "bounds": [
+        574,
+        1738,
+        100,
+        4
+      ],
+      "collision": [
+        [
+          574,
+          1738,
+          100,
+          4
+        ]
+      ],
+      "sort_y": 1742,
+      "occlude": false
+    },
+    {
+      "id": "Prop_11_WattleFence_2m_-29_-17.5",
+      "texture": "../sprites/Prop_11_WattleFence_2m_0.png",
+      "at": [
+        720,
+        1740
+      ],
+      "anchor": [
+        26,
+        23
+      ],
+      "rect": [
+        668,
+        1694,
+        104,
+        48
+      ],
+      "bounds": [
+        670,
+        1738,
+        100,
+        4
+      ],
+      "collision": [
+        [
+          670,
+          1738,
+          100,
+          4
+        ]
+      ],
+      "sort_y": 1742,
+      "occlude": false
+    },
+    {
+      "id": "Prop_11_WattleFence_2m_-27_-17.5",
+      "texture": "../sprites/Prop_11_WattleFence_2m_0.png",
+      "at": [
+        816,
+        1740
+      ],
+      "anchor": [
+        26,
+        23
+      ],
+      "rect": [
+        764,
+        1694,
+        104,
+        48
+      ],
+      "bounds": [
+        766,
+        1738,
+        100,
+        4
+      ],
+      "collision": [
+        [
+          766,
+          1738,
+          100,
+          4
+        ]
+      ],
+      "sort_y": 1742,
+      "occlude": false
+    },
+    {
+      "id": "Prop_11_WattleFence_2m_-25_-17.5",
+      "texture": "../sprites/Prop_11_WattleFence_2m_0.png",
+      "at": [
+        912,
+        1740
+      ],
+      "anchor": [
+        26,
+        23
+      ],
+      "rect": [
+        860,
+        1694,
+        104,
+        48
+      ],
+      "bounds": [
+        862,
+        1738,
+        100,
+        4
+      ],
+      "collision": [
+        [
+          862,
+          1738,
+          100,
+          4
+        ]
+      ],
+      "sort_y": 1742,
+      "occlude": false
+    },
+    {
+      "id": "Prop_11_WattleFence_2m_-23_-17.5",
+      "texture": "../sprites/Prop_11_WattleFence_2m_0.png",
+      "at": [
+        1008,
+        1740
+      ],
+      "anchor": [
+        26,
+        23
+      ],
+      "rect": [
+        956,
+        1694,
+        104,
+        48
+      ],
+      "bounds": [
+        958,
+        1738,
+        100,
+        4
+      ],
+      "collision": [
+        [
+          958,
+          1738,
+          100,
+          4
+        ]
+      ],
+      "sort_y": 1742,
+      "occlude": false
+    },
+    {
+      "id": "Prop_11_WattleFence_2m_-21_-17.5",
+      "texture": "../sprites/Prop_11_WattleFence_2m_0.png",
+      "at": [
+        1104,
+        1740
+      ],
+      "anchor": [
+        26,
+        23
+      ],
+      "rect": [
+        1052,
+        1694,
+        104,
+        48
+      ],
+      "bounds": [
+        1054,
+        1738,
+        100,
+        4
+      ],
+      "collision": [
+        [
+          1054,
+          1738,
+          100,
+          4
+        ]
+      ],
+      "sort_y": 1742,
+      "occlude": false
+    },
+    {
+      "id": "Prop_11_WattleFence_2m_-19_-17.5",
+      "texture": "../sprites/Prop_11_WattleFence_2m_0.png",
+      "at": [
+        1200,
+        1740
+      ],
+      "anchor": [
+        26,
+        23
+      ],
+      "rect": [
+        1148,
+        1694,
+        104,
+        48
+      ],
+      "bounds": [
+        1150,
+        1738,
+        100,
+        4
+      ],
+      "collision": [
+        [
+          1150,
+          1738,
+          100,
+          4
+        ]
+      ],
+      "sort_y": 1742,
+      "occlude": false
+    },
+    {
+      "id": "Prop_11_WattleFence_2m_-17_-17.5",
+      "texture": "../sprites/Prop_11_WattleFence_2m_0.png",
+      "at": [
+        1296,
+        1740
+      ],
+      "anchor": [
+        26,
+        23
+      ],
+      "rect": [
+        1244,
+        1694,
+        104,
+        48
+      ],
+      "bounds": [
+        1246,
+        1738,
+        100,
+        4
+      ],
+      "collision": [
+        [
+          1246,
+          1738,
+          100,
+          4
+        ]
+      ],
+      "sort_y": 1742,
+      "occlude": false
+    },
+    {
+      "id": "Prop_13_StoneBoundary_2m_34.8_22",
+      "texture": "../sprites/Prop_13_StoneBoundary_2m_90.png",
+      "at": [
+        3782,
+        792
+      ],
+      "anchor": [
+        7,
+        31
+      ],
+      "rect": [
+        3768,
+        730,
+        28,
+        86
+      ],
+      "bounds": [
+        3772,
+        768,
+        22,
+        48
+      ],
+      "collision": [
+        [
+          3772,
+          768,
+          22,
+          48
+        ]
+      ],
+      "sort_y": 816,
+      "occlude": false
+    },
+    {
+      "id": "Prop_13_StoneBoundary_2m_34.8_24",
+      "texture": "../sprites/Prop_13_StoneBoundary_2m_90.png",
+      "at": [
+        3782,
+        744
+      ],
+      "anchor": [
+        7,
+        31
+      ],
+      "rect": [
+        3768,
+        682,
+        28,
+        86
+      ],
+      "bounds": [
+        3772,
+        720,
+        22,
+        48
+      ],
+      "collision": [
+        [
+          3772,
+          720,
+          22,
+          48
+        ]
+      ],
+      "sort_y": 768,
+      "occlude": false
+    },
+    {
+      "id": "Prop_13_StoneBoundary_2m_34.8_26",
+      "texture": "../sprites/Prop_13_StoneBoundary_2m_90.png",
+      "at": [
+        3782,
+        696
+      ],
+      "anchor": [
+        7,
+        31
+      ],
+      "rect": [
+        3768,
+        634,
+        28,
+        86
+      ],
+      "bounds": [
+        3772,
+        672,
+        22,
+        48
+      ],
+      "collision": [
+        [
+          3772,
+          672,
+          22,
+          48
+        ]
+      ],
+      "sort_y": 720,
+      "occlude": false
+    },
+    {
+      "id": "Prop_13_StoneBoundary_2m_34.8_28",
+      "texture": "../sprites/Prop_13_StoneBoundary_2m_90.png",
+      "at": [
+        3782,
+        648
+      ],
+      "anchor": [
+        7,
+        31
+      ],
+      "rect": [
+        3768,
+        586,
+        28,
+        86
+      ],
+      "bounds": [
+        3772,
+        624,
+        22,
+        48
+      ],
+      "collision": [
+        [
+          3772,
+          624,
+          22,
+          48
+        ]
+      ],
+      "sort_y": 672,
+      "occlude": false
+    },
+    {
+      "id": "Prop_13_StoneBoundary_2m_34.8_30",
+      "texture": "../sprites/Prop_13_StoneBoundary_2m_90.png",
+      "at": [
+        3782,
+        600
+      ],
+      "anchor": [
+        7,
+        31
+      ],
+      "rect": [
+        3768,
+        538,
+        28,
+        86
+      ],
+      "bounds": [
+        3772,
+        576,
+        22,
+        48
+      ],
+      "collision": [
+        [
+          3772,
+          576,
+          22,
+          48
+        ]
+      ],
+      "sort_y": 624,
+      "occlude": false
+    },
+    {
+      "id": "Prop_13_StoneBoundary_2m_34.8_32",
+      "texture": "../sprites/Prop_13_StoneBoundary_2m_90.png",
+      "at": [
+        3782,
+        552
+      ],
+      "anchor": [
+        7,
+        31
+      ],
+      "rect": [
+        3768,
+        490,
+        28,
+        86
+      ],
+      "bounds": [
+        3772,
+        528,
+        22,
+        48
+      ],
+      "collision": [
+        [
+          3772,
+          528,
+          22,
+          48
+        ]
+      ],
+      "sort_y": 576,
+      "occlude": false
+    },
+    {
+      "id": "Prop_11_WattleFence_2m_38.9_-25",
+      "texture": "../sprites/Prop_11_WattleFence_2m_90.png",
+      "at": [
+        3980,
+        1920
+      ],
+      "anchor": [
+        3,
+        35
+      ],
+      "rect": [
+        3974,
+        1850,
+        12,
+        96
+      ],
+      "bounds": [
+        3976,
+        1894,
+        6,
+        52
+      ],
+      "collision": [
+        [
+          3976,
+          1894,
+          6,
+          52
+        ]
+      ],
+      "sort_y": 1946,
+      "occlude": false
+    },
+    {
+      "id": "Prop_11_WattleFence_2m_38.9_-27",
+      "texture": "../sprites/Prop_11_WattleFence_2m_90.png",
+      "at": [
+        3980,
+        1968
+      ],
+      "anchor": [
+        3,
+        35
+      ],
+      "rect": [
+        3974,
+        1898,
+        12,
+        96
+      ],
+      "bounds": [
+        3976,
+        1942,
+        6,
+        52
+      ],
+      "collision": [
+        [
+          3976,
+          1942,
+          6,
+          52
+        ]
+      ],
+      "sort_y": 1994,
+      "occlude": false
+    },
+    {
+      "id": "Prop_11_WattleFence_2m_38.9_-29",
+      "texture": "../sprites/Prop_11_WattleFence_2m_90.png",
+      "at": [
+        3980,
+        2016
+      ],
+      "anchor": [
+        3,
+        35
+      ],
+      "rect": [
+        3974,
+        1946,
+        12,
+        96
+      ],
+      "bounds": [
+        3976,
+        1990,
+        6,
+        52
+      ],
+      "collision": [
+        [
+          3976,
+          1990,
+          6,
+          52
+        ]
+      ],
+      "sort_y": 2042,
+      "occlude": false
+    },
+    {
+      "id": "Prop_11_WattleFence_2m_38.9_-31",
+      "texture": "../sprites/Prop_11_WattleFence_2m_90.png",
+      "at": [
+        3980,
+        2064
+      ],
+      "anchor": [
+        3,
+        35
+      ],
+      "rect": [
+        3974,
+        1994,
+        12,
+        96
+      ],
+      "bounds": [
+        3976,
+        2038,
+        6,
+        52
+      ],
+      "collision": [
+        [
+          3976,
+          2038,
+          6,
+          52
+        ]
+      ],
+      "sort_y": 2090,
+      "occlude": false
+    },
+    {
+      "id": "Prop_11_WattleFence_2m_38.9_-33",
+      "texture": "../sprites/Prop_11_WattleFence_2m_90.png",
+      "at": [
+        3980,
+        2112
+      ],
+      "anchor": [
+        3,
+        35
+      ],
+      "rect": [
+        3974,
+        2042,
+        12,
+        96
+      ],
+      "bounds": [
+        3976,
+        2086,
+        6,
+        52
+      ],
+      "collision": [
+        [
+          3976,
+          2086,
+          6,
+          52
+        ]
+      ],
+      "sort_y": 2138,
+      "occlude": false
+    },
+    {
+      "id": "Prop_11_WattleFence_2m_38.9_-35",
+      "texture": "../sprites/Prop_11_WattleFence_2m_90.png",
+      "at": [
+        3980,
+        2160
+      ],
+      "anchor": [
+        3,
+        35
+      ],
+      "rect": [
+        3974,
+        2090,
+        12,
+        96
+      ],
+      "bounds": [
+        3976,
+        2134,
+        6,
+        52
+      ],
+      "collision": [
+        [
+          3976,
+          2134,
+          6,
+          52
+        ]
+      ],
+      "sort_y": 2186,
+      "occlude": false
+    }
+  ],
+  "landmarks": [
+    {
+      "destination": "supplies",
+      "label": "Provisioner",
+      "position": [
+        1008,
+        1220
+      ],
+      "object_id": "provisioner"
+    },
+    {
+      "destination": "world",
+      "label": "Village path",
+      "position": [
+        288,
+        1320
+      ]
+    },
+    {
+      "destination": "tavern",
+      "label": "Tavern",
+      "position": [
+        2544,
+        1218
+      ],
+      "object_id": "tavern"
+    }
+  ],
+  "test_entry": [
+    2112,
+    1340
+  ],
+  "test_area": [
+    1392,
+    1188,
+    1488,
+    276
+  ],
+  "resident_spawns": [
+    [
+      2040,
+      900
+    ],
+    [
+      2100,
+      900
+    ],
+    [
+      2040,
+      960
+    ],
+    [
+      2100,
+      960
+    ],
+    [
+      2040,
+      1020
+    ],
+    [
+      2100,
+      1020
+    ],
+    [
+      2040,
+      1080
+    ],
+    [
+      2100,
+      1080
+    ],
+    [
+      1560,
+      1140
+    ],
+    [
+      1620,
+      1140
+    ],
+    [
+      1680,
+      1140
+    ],
+    [
+      2040,
+      1140
+    ],
+    [
+      2100,
+      1140
+    ],
+    [
+      480,
+      1200
+    ],
+    [
+      540,
+      1200
+    ],
+    [
+      1440,
+      1200
+    ],
+    [
+      1500,
+      1200
+    ],
+    [
+      1560,
+      1200
+    ],
+    [
+      1620,
+      1200
+    ],
+    [
+      1680,
+      1200
+    ],
+    [
+      2040,
+      1200
+    ],
+    [
+      2100,
+      1200
+    ],
+    [
+      2160,
+      1200
+    ],
+    [
+      2220,
+      1200
+    ],
+    [
+      2280,
+      1200
+    ],
+    [
+      2760,
+      1200
+    ],
+    [
+      2820,
+      1200
+    ],
+    [
+      2880,
+      1200
+    ],
+    [
+      3060,
+      1200
+    ],
+    [
+      3120,
+      1200
+    ],
+    [
+      3540,
+      1200
+    ],
+    [
+      3600,
+      1200
+    ],
+    [
+      480,
+      1260
+    ],
+    [
+      540,
+      1260
+    ],
+    [
+      600,
+      1260
+    ],
+    [
+      660,
+      1260
+    ],
+    [
+      720,
+      1260
+    ],
+    [
+      780,
+      1260
+    ],
+    [
+      840,
+      1260
+    ],
+    [
+      900,
+      1260
+    ],
+    [
+      960,
+      1260
+    ],
+    [
+      1020,
+      1260
+    ],
+    [
+      1080,
+      1260
+    ],
+    [
+      1140,
+      1260
+    ],
+    [
+      1200,
+      1260
+    ],
+    [
+      1260,
+      1260
+    ],
+    [
+      1320,
+      1260
+    ],
+    [
+      1380,
+      1260
+    ],
+    [
+      1440,
+      1260
+    ],
+    [
+      1500,
+      1260
+    ],
+    [
+      1560,
+      1260
+    ],
+    [
+      1620,
+      1260
+    ],
+    [
+      1680,
+      1260
+    ],
+    [
+      1740,
+      1260
+    ],
+    [
+      1800,
+      1260
+    ],
+    [
+      1860,
+      1260
+    ],
+    [
+      1920,
+      1260
+    ],
+    [
+      1980,
+      1260
+    ],
+    [
+      2040,
+      1260
+    ],
+    [
+      2100,
+      1260
+    ],
+    [
+      2160,
+      1260
+    ],
+    [
+      2220,
+      1260
+    ],
+    [
+      2280,
+      1260
+    ],
+    [
+      2340,
+      1260
+    ],
+    [
+      2400,
+      1260
+    ],
+    [
+      2460,
+      1260
+    ],
+    [
+      2520,
+      1260
+    ],
+    [
+      2580,
+      1260
+    ],
+    [
+      2640,
+      1260
+    ],
+    [
+      2700,
+      1260
+    ],
+    [
+      2760,
+      1260
+    ],
+    [
+      2820,
+      1260
+    ],
+    [
+      2880,
+      1260
+    ],
+    [
+      2940,
+      1260
+    ],
+    [
+      3000,
+      1260
+    ],
+    [
+      3060,
+      1260
+    ],
+    [
+      3120,
+      1260
+    ],
+    [
+      3540,
+      1260
+    ],
+    [
+      3600,
+      1260
+    ],
+    [
+      120,
+      1320
+    ],
+    [
+      180,
+      1320
+    ],
+    [
+      240,
+      1320
+    ],
+    [
+      300,
+      1320
+    ],
+    [
+      360,
+      1320
+    ],
+    [
+      420,
+      1320
+    ],
+    [
+      480,
+      1320
+    ],
+    [
+      540,
+      1320
+    ],
+    [
+      600,
+      1320
+    ],
+    [
+      660,
+      1320
+    ],
+    [
+      720,
+      1320
+    ],
+    [
+      780,
+      1320
+    ],
+    [
+      840,
+      1320
+    ],
+    [
+      900,
+      1320
+    ],
+    [
+      960,
+      1320
+    ],
+    [
+      1020,
+      1320
+    ],
+    [
+      1080,
+      1320
+    ],
+    [
+      1140,
+      1320
+    ],
+    [
+      1200,
+      1320
+    ],
+    [
+      1260,
+      1320
+    ],
+    [
+      1320,
+      1320
+    ],
+    [
+      1380,
+      1320
+    ],
+    [
+      1440,
+      1320
+    ],
+    [
+      1500,
+      1320
+    ],
+    [
+      1560,
+      1320
+    ],
+    [
+      1620,
+      1320
+    ],
+    [
+      1680,
+      1320
+    ],
+    [
+      1740,
+      1320
+    ],
+    [
+      1800,
+      1320
+    ],
+    [
+      1860,
+      1320
+    ],
+    [
+      1920,
+      1320
+    ],
+    [
+      1980,
+      1320
+    ],
+    [
+      2040,
+      1320
+    ],
+    [
+      2100,
+      1320
+    ],
+    [
+      2160,
+      1320
+    ],
+    [
+      2220,
+      1320
+    ],
+    [
+      2280,
+      1320
+    ],
+    [
+      2340,
+      1320
+    ],
+    [
+      2400,
+      1320
+    ],
+    [
+      2460,
+      1320
+    ],
+    [
+      2520,
+      1320
+    ],
+    [
+      2580,
+      1320
+    ],
+    [
+      2640,
+      1320
+    ],
+    [
+      2700,
+      1320
+    ],
+    [
+      2760,
+      1320
+    ],
+    [
+      2820,
+      1320
+    ],
+    [
+      2880,
+      1320
+    ],
+    [
+      2940,
+      1320
+    ],
+    [
+      3000,
+      1320
+    ],
+    [
+      3060,
+      1320
+    ],
+    [
+      3120,
+      1320
+    ],
+    [
+      3180,
+      1320
+    ],
+    [
+      3240,
+      1320
+    ],
+    [
+      3300,
+      1320
+    ],
+    [
+      3360,
+      1320
+    ],
+    [
+      3420,
+      1320
+    ],
+    [
+      3480,
+      1320
+    ],
+    [
+      3540,
+      1320
+    ],
+    [
+      3600,
+      1320
+    ],
+    [
+      3660,
+      1320
+    ],
+    [
+      3720,
+      1320
+    ],
+    [
+      3780,
+      1320
+    ],
+    [
+      3840,
+      1320
+    ],
+    [
+      3900,
+      1320
+    ],
+    [
+      3960,
+      1320
+    ],
+    [
+      4020,
+      1320
+    ],
+    [
+      4080,
+      1320
+    ],
+    [
+      900,
+      1380
+    ],
+    [
+      960,
+      1380
+    ],
+    [
+      1020,
+      1380
+    ],
+    [
+      1440,
+      1380
+    ],
+    [
+      1500,
+      1380
+    ],
+    [
+      1560,
+      1380
+    ],
+    [
+      1620,
+      1380
+    ],
+    [
+      1680,
+      1380
+    ],
+    [
+      1740,
+      1380
+    ],
+    [
+      1800,
+      1380
+    ],
+    [
+      1860,
+      1380
+    ],
+    [
+      1920,
+      1380
+    ],
+    [
+      1980,
+      1380
+    ],
+    [
+      2040,
+      1380
+    ],
+    [
+      2100,
+      1380
+    ],
+    [
+      2160,
+      1380
+    ],
+    [
+      2220,
+      1380
+    ],
+    [
+      2280,
+      1380
+    ],
+    [
+      2340,
+      1380
+    ],
+    [
+      2400,
+      1380
+    ],
+    [
+      2460,
+      1380
+    ],
+    [
+      2520,
+      1380
+    ],
+    [
+      2580,
+      1380
+    ],
+    [
+      2640,
+      1380
+    ],
+    [
+      2700,
+      1380
+    ],
+    [
+      2760,
+      1380
+    ],
+    [
+      2820,
+      1380
+    ],
+    [
+      2880,
+      1380
+    ],
+    [
+      3540,
+      1380
+    ],
+    [
+      3600,
+      1380
+    ],
+    [
+      3660,
+      1380
+    ],
+    [
+      3840,
+      1380
+    ],
+    [
+      3900,
+      1380
+    ],
+    [
+      3960,
+      1380
+    ],
+    [
+      4020,
+      1380
+    ],
+    [
+      4080,
+      1380
+    ],
+    [
+      900,
+      1440
+    ],
+    [
+      960,
+      1440
+    ],
+    [
+      1020,
+      1440
+    ],
+    [
+      1440,
+      1440
+    ],
+    [
+      1500,
+      1440
+    ],
+    [
+      1560,
+      1440
+    ],
+    [
+      1620,
+      1440
+    ],
+    [
+      1680,
+      1440
+    ],
+    [
+      1740,
+      1440
+    ],
+    [
+      1800,
+      1440
+    ],
+    [
+      1860,
+      1440
+    ],
+    [
+      1920,
+      1440
+    ],
+    [
+      1980,
+      1440
+    ],
+    [
+      2040,
+      1440
+    ],
+    [
+      2100,
+      1440
+    ],
+    [
+      2160,
+      1440
+    ],
+    [
+      2220,
+      1440
+    ],
+    [
+      2280,
+      1440
+    ],
+    [
+      2340,
+      1440
+    ],
+    [
+      2400,
+      1440
+    ],
+    [
+      2460,
+      1440
+    ],
+    [
+      2520,
+      1440
+    ],
+    [
+      2580,
+      1440
+    ],
+    [
+      2640,
+      1440
+    ],
+    [
+      2700,
+      1440
+    ],
+    [
+      2760,
+      1440
+    ],
+    [
+      2820,
+      1440
+    ],
+    [
+      2880,
+      1440
+    ],
+    [
+      3540,
+      1440
+    ],
+    [
+      3600,
+      1440
+    ],
+    [
+      3660,
+      1440
+    ],
+    [
+      2100,
+      1500
+    ],
+    [
+      2160,
+      1500
+    ],
+    [
+      2220,
+      1500
+    ],
+    [
+      2760,
+      1500
+    ],
+    [
+      2820,
+      1500
+    ],
+    [
+      2880,
+      1500
+    ],
+    [
+      3540,
+      1500
+    ],
+    [
+      3600,
+      1500
+    ],
+    [
+      3660,
+      1500
+    ],
+    [
+      1380,
+      1740
+    ],
+    [
+      1440,
+      1740
+    ]
+  ]
+}
