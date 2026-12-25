@@ -47,11 +47,8 @@ func _initialize() -> void:
 						failures+=1
 			var tip:=center+Vector2i(0,8)
 			if heading in [1,2,3,4,0] and row==0:
-				if rig.detail.get_pixelv(tip*2).a==0.:
-					print("Missing color at tip ",heading)
-					failures+=1
-				if rig.detail.get_pixelv((tip+Vector2i.DOWN)*2).a>0.:
-					print("Color over bottom rim ",heading)
+				if rig.detail.get_pixelv(tip*2).a>0. or rig.detail.get_pixelv((tip+Vector2i.DOWN)*2).a>0.:
+					print("Color over stepped bottom rim ",heading)
 					failures+=1
 	for item in ["shield","wooden_shield"]:
 		rig.look.right_arm=item

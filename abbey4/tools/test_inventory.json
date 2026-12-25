@@ -1,6 +1,11 @@
 {
   "graphical": [
     {
+      "script": "shield_rim_test.gd", "gpu_only": false,
+      "reason": "Full native stepped shield silhouette and protected heraldic/wood face pixels, mirrored poses and actual dungeon captures.",
+      "args": [], "expected": ["Shield rim:", "0 failures"], "timeout_seconds": 240
+    },
+    {
       "script": "lute_art_test.gd", "gpu_only": false,
       "reason": "Native lute icon, original eight-direction standing and seated playing, two-hand grip and layering, actual Studio and detached Test.",
       "args": [], "expected": ["Lute art:", "0 failures"], "timeout_seconds": 180

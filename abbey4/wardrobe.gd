@@ -2829,6 +2829,15 @@ func wooden_front_ink(x:int,y:int,width:int) -> String:
 	var column:=clampi(floori((float(x+width-1)+.5)*11./float(2*width-1)),0,10)
 	return WOOD_FRONT[clampi(y-1,0,WOOD_FRONT.size()-1)][column]
 
+# Native steel rim follows the complete stepped silhouette, not merely
+# the first/last cell of each scanline. A colored face pixel must have
+# a full 3x3 neighbourhood inside the projected shield body. Otherwise
+# its diagonal corner would touch the background through a taper step.
+# Side bevels are additional steel, never eligible for face pigment.
+static func shield_inset(halves:Array,row:int,x:int)->bool:
+	if row<=0 or row>=halves.size()-1:return false
+	return absi(x)+1<=mini(int(halves[row-1]),mini(int(halves[row]),int(halves[row+1])))
+
 # Independently placed native 15-row round shield, foreshortened
 # horizontally for the eight headings. Uses shared wood and iron relief.
 const ROUND_EXTENTS:=[2,4,5,6,6,7,7,7,7,7,6,6,5,4,2]
@@ -2838,14 +2847,16 @@ func paint_round_wooden_shield(p:Vector2,far:bool)->void:
 	var width:=4 if absf(j.fore.x)>.99 else (6 if turned or back else 7)
 	if j.clip in ["AtEase",Devotion.TAUNT]:width=2 if absf(j.fore.x)>.95 else 5 if absf(j.fore.x)>.3 else 7
 	var near_lip:bool=j.fore.x>.6 and j.fore.y>=-.01
+	var halves:Array=[]
+	for extent:int in ROUND_EXTENTS:halves.append(roundi(extent*width/7.))
 	for row in ROUND_EXTENTS.size():
 		var y:=row-7
-		var half:=roundi(ROUND_EXTENTS[row]*width/7.)
+		var half:int=halves[row]
 		for x in range(-half,half+1):
 			var q:=p+Vector2(x,y)
 			var u:=float(x)*7./float(width)
 			var code:="A"
-			if abs(x)==half or row in [0,14]:
+			if not shield_inset(halves,row,x):
 				code="m" if x<0 or y<0 else "s"
 				if (x<=0 and y in [-5,-4,-1]) or (y==-7 and x<1): code="p"
 				if not back and y>2 and x>=0: code="t"
@@ -2896,17 +2907,19 @@ func paint_shield(p:Vector2,item:String,far:bool) -> void:
 		east_left_lip=false
 	var badge:Image
 	if not back and not plain and look.crest!="" and Heraldry.resolve(look.crest)==look.crest and not (item=="wooden_shield" and plain_wooden_shield()): badge=Heraldry.design(look.crest).shield
+	var halves:Array=[]
 	for y in SHIELD.size():
 		var extent:int=(SHIELD[y].length()-1-SHIELD[y].count("."))/2
-		var half:=roundi(extent*width/6.)
-		if y==0: half=width-1
+		halves.append(width-1 if y==0 else roundi(extent*width/6.))
+	for y in SHIELD.size():
+		var half:int=halves[y]
 		var row:=p+Vector2(0,y-9)
 		var bevel:bool=turned and j.fore.x<.99 and y>0 and y<17
 		for x in range(-half,half+1):
 			var q:=row+Vector2(x,0)
-			# Edge pixels are never part of the painted inset. The final
-			# three-wide row still has a center texel for the field color.
-			if y==0 or abs(x)==half:
+			# Every face pigment remains inside a closed native rim,
+			# even where the tapered side steps diagonally inward.
+			if not shield_inset(halves,y,x):
 				var edge:="m" if x<0 else ("t" if back else "m")
 				if y==0: edge="l" if x<0 else "m"
 				elif turned and x>0: edge="l" if y in [2,3,10] else "p"

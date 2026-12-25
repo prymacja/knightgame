@@ -245,6 +245,11 @@ func _heraldic_icon(item: String,dye:Variant=null) -> ImageTexture:
 			else:
 				# Both heater plates retain the original wood/iron rim.
 				if x<left+2 or x>right-2 or y<6 or y>28: continue
+				var inside:=true
+				for dy in [-1,0,1]:
+					for dx in [-1,0,1]:
+						if not Rect2i(Vector2i.ZERO,original.get_size()).has_point(Vector2i(x+dx,y+dy)) or original.get_pixel(x+dx,y+dy).a<=0.:inside=false
+				if not inside:continue
 				var plate: Image = design.inventory_shield
 				pigment=plate.get_pixel(clampi(x-5,0,21),clampi(y-5,0,24))
 				if pigment.a<=0.: pigment=design.dye
