@@ -32,6 +32,40 @@ static func draw_slot_quantity(target:CanvasItem,font:Font,position:Vector2,word
 			target.draw_string(font,at+Vector2(x*2,y*2),words,HORIZONTAL_ALIGNMENT_LEFT,-1,SLOT_QUANTITY_SIZE,SLOT_QUANTITY_OUTLINE)
 	target.draw_string(font,at,words,HORIZONTAL_ALIGNMENT_LEFT,-1,SLOT_QUANTITY_SIZE,SLOT_QUANTITY_COLOR)
 
+# All equipment, spawner and camp item grids contain equal-sized native
+# slots. Use their actual canvas transforms, then the original hit rectangle
+# to reject gaps and clipped/partly visible rows even on scaled menus.
+static func regular_grid_child_at(grid:GridContainer,scroll:ScrollContainer,point:Vector2)->Control:
+	if not scroll.is_visible_in_tree() or not Rect2(Vector2.ZERO,scroll.size).has_point(scroll.get_global_transform_with_canvas().affine_inverse()*point) or grid.get_child_count()==0:return null
+	var first:=grid.get_child(0) as Control
+	var at:=grid.get_global_transform_with_canvas().affine_inverse()*point-first.position
+	var stride:=first.size+Vector2(grid.get_theme_constant("h_separation"),grid.get_theme_constant("v_separation"))
+	if at.x<0. or at.y<0. or stride.x<=0. or stride.y<=0.:return null
+	var column:=floori(at.x/stride.x)
+	var row:=floori(at.y/stride.y)
+	if column>=grid.columns:return null
+	var index:=row*grid.columns+column
+	if index>=grid.get_child_count():return null
+	var cell:=grid.get_child(index) as Control
+	if cell.is_visible_in_tree() and Rect2(Vector2.ZERO,cell.size).has_point(cell.get_global_transform_with_canvas().affine_inverse()*point):return cell
+	return null
+
+# Conservative visible-row scan for drawing clipped selection holes and
+# nearby-drop searches. Include the rows touching either clip edge; callers
+# still perform the exact rectangle intersection and eligibility checks.
+static func visible_grid_rows(grid:GridContainer,scroll:ScrollContainer)->Array[Control]:
+	var result:Array[Control]=[]
+	var count:=grid.get_child_count()
+	if count==0 or not scroll.is_visible_in_tree():return result
+	var first:=grid.get_child(0) as Control
+	var stride:=first.size.y+grid.get_theme_constant("v_separation")
+	if stride<=0.:return result
+	var clip:=grid.get_global_transform_with_canvas().affine_inverse()*(scroll.get_global_transform_with_canvas()*Rect2(Vector2.ZERO,scroll.size))
+	var begin:=maxi(0,floori((clip.position.y-first.position.y)/stride))*grid.columns
+	var end:=mini(count,maxi(0,floori((clip.end.y-first.position.y)/stride)+1)*grid.columns)
+	for index in range(begin,end):result.append(grid.get_child(index) as Control)
+	return result
+
 static func window(padding:=4.)->StyleBoxTexture:
 	var box:=StyleBoxTexture.new()
 	box.texture=FRAME

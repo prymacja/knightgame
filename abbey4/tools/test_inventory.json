@@ -1,6 +1,11 @@
 {
   "graphical": [
     {
+      "script": "ui_grid_gauntlet_test.gd", "gpu_only": false,
+      "reason": "Actual scrolled spawner hit/tooltip, Equipment selection and gutter oracle, bounded 4096-copy backpack work, and follower camp eligibility style parity.",
+      "args": [], "expected": ["UI grid gauntlet:", "0 failures"], "timeout_seconds": 240
+    },
+    {
       "script": "revive_player_test.gd", "gpu_only": false,
       "reason": "Actual Game Over pending save, full-vitals Revive in same dungeon/encounter, transactional failure rollback and explicit permanent Codex exit.",
       "args": [], "expected": ["Temporary player revive audit: 25 checks, failures 0"], "timeout_seconds": 180

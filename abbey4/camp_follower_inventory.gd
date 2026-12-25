@@ -14,6 +14,9 @@ const CELL_GAP:=6
 var inventory:Gear
 var supplies:Dictionary={}
 var selection_ids:Array=[]
+var selection_set:Dictionary={}
+var eligible_style:=MenuTheme.button(Color("0b0c0b"),Color("d2ac70"))
+var inactive_style:=MenuTheme.button(Color("0b0c0b"),Color("62583e"))
 var item_art:=Icons.new()
 var grid_cells:Array[EquipmentView.ItemCell]=[]
 var scroll:ScrollContainer
@@ -29,6 +32,8 @@ func build(gear:Gear,counts:Dictionary,eligible:Array,heading:String)->void:
 	inventory=gear
 	supplies=counts.duplicate()
 	selection_ids=eligible.duplicate()
+	selection_set.clear()
+	for id in selection_ids:selection_set[id]=true
 	item_art.configure(inventory.appearance)
 	add_theme_stylebox_override("panel",MenuTheme.window(16.))
 	mouse_filter=Control.MOUSE_FILTER_STOP
@@ -150,13 +155,19 @@ func _add_cell(entry:Dictionary)->void:
 	_style_cell(cell)
 
 func _style_cell(cell:EquipmentView.ItemCell)->void:
-	var eligible:=cell.item_id in selection_ids
+	var eligible:=selection_set.has(cell.item_id)
 	cell.self_modulate=Color.WHITE if eligible else Color(.5,.5,.5,1.)
-	cell.add_theme_stylebox_override("panel",MenuTheme.button(Color("0b0c0b"),Color("d2ac70") if eligible else Color("62583e")))
+	cell.add_theme_stylebox_override("panel",eligible_style if eligible else inactive_style)
 
 func set_eligible(eligible:Array)->void:
+	if selection_ids==eligible:return
+	var next:Dictionary={}
+	for id in eligible:next[id]=true
+	var prior:=selection_set
 	selection_ids=eligible.duplicate()
-	for cell:EquipmentView.ItemCell in grid_cells:_style_cell(cell)
+	selection_set=next
+	for cell:EquipmentView.ItemCell in grid_cells:
+		if prior.has(cell.item_id)!=selection_set.has(cell.item_id):_style_cell(cell)
 
 func _pick(event:InputEvent,cell:EquipmentView.ItemCell)->void:
 	if not event is InputEventMouseButton or event.button_index not in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:return
@@ -164,7 +175,7 @@ func _pick(event:InputEvent,cell:EquipmentView.ItemCell)->void:
 	# only a fresh eligible left press can schedule a follower item.
 	cell.accept_event()
 	if event.button_index!=MOUSE_BUTTON_LEFT or not event.pressed or event.double_click:return
-	if cell.item_id not in selection_ids:return
+	if not selection_set.has(cell.item_id):return
 	if not cell.destination.is_empty() and inventory.item_at(cell.destination,cell.slot_index)!=cell.item_id:return
 	item_selected.emit(cell.item_id)
 

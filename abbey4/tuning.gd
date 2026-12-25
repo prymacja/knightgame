@@ -650,6 +650,7 @@ func _ensure_item_spawn_cells()->void:
 	for id:String in Gear.spawn_ids():
 		var cell:=Button.new()
 		cell.custom_minimum_size=Vector2(76,66)
+		cell.set_meta("spawn_id",id)
 		cell.icon=spawn_art.icon(id)
 		cell.expand_icon=true
 		cell.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
@@ -814,22 +815,20 @@ func _process(_delta:float)->void:
 		return
 	var pointer=get_node_or_null("/root/GamePointer")
 	var at:Vector2=pointer.pointer_position if is_instance_valid(pointer) else get_viewport().get_mouse_position()
-	var scroller:Control=spawn_grid.get_parent()
-	if not Rect2(Vector2.ZERO,scroller.size).has_point(scroller.get_global_transform_with_canvas().affine_inverse()*at):
+	var cell:=_spawn_cell_at(at)
+	if not is_instance_valid(cell):
 		spawn_tooltip.hide()
 		return
-	for id:String in spawn_cells:
-		var cell:Button=spawn_cells[id]
-		if not cell.is_visible_in_tree() or not Rect2(Vector2.ZERO,cell.size).has_point(cell.get_global_transform_with_canvas().affine_inverse()*at):continue
-		var label:String=Gear.item_info(id).label
-		if spawn_tooltip_label.text!=label:
-			spawn_tooltip_label.text=label
-			spawn_tooltip.reset_size()
-		spawn_tooltip.show()
-		var limit:=get_viewport().get_visible_rect().size-spawn_tooltip.get_combined_minimum_size()-Vector2(8,8)
-		spawn_tooltip.position=(at+Vector2(14,18)).clamp(Vector2(8,8),limit.max(Vector2(8,8)))
-		return
-	spawn_tooltip.hide()
+	var label:String=Gear.item_info(str(cell.get_meta("spawn_id"))).label
+	if spawn_tooltip_label.text!=label:
+		spawn_tooltip_label.text=label
+		spawn_tooltip.reset_size()
+	spawn_tooltip.show()
+	var limit:=get_viewport().get_visible_rect().size-spawn_tooltip.get_combined_minimum_size()-Vector2(8,8)
+	spawn_tooltip.position=(at+Vector2(14,18)).clamp(Vector2(8,8),limit.max(Vector2(8,8)))
+
+func _spawn_cell_at(point:Vector2)->Button:
+	return MenuTheme.regular_grid_child_at(spawn_grid,spawn_grid.get_parent() as ScrollContainer,point) as Button
 
 func _grant_spawn_choice(id:String) -> void:
 	_close_spawn_dyes()

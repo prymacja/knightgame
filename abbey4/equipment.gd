@@ -89,6 +89,7 @@ class SelectionShade extends Control:
 		for hole:Rect2 in holes:draw_rect(hole.grow(-1),Color("d2ac70"),false,2.)
 
 var selection_ids:Array=[]
+var selection_set:Dictionary={}
 var selection_mode:=false
 var selection_shade:SelectionShade
 var inventory: Gear
@@ -260,6 +261,7 @@ func open(gear: Gear, locked := false, supplies := {}, actions:Dictionary={},hor
 	heading_label.text="Equipment"
 	heading_label.z_index=0
 	selection_ids.clear()
+	selection_set.clear()
 	if is_instance_valid(selection_shade): selection_shade.hide()
 	_reset_drag()
 	view_only = locked
@@ -289,6 +291,7 @@ func open_selection(gear:Gear,supplies:Dictionary,eligible:Array,heading:="Equip
 	heading_label.text=heading
 	heading_label.z_index=6
 	selection_ids=eligible.duplicate()
+	for id in selection_ids:selection_set[id]=true
 	directions.hide()
 	if not is_instance_valid(selection_shade):
 		selection_shade=SelectionShade.new()
@@ -302,8 +305,8 @@ func open_selection(gear:Gear,supplies:Dictionary,eligible:Array,heading:="Equip
 func _update_selection_shade()->void:
 	if not selection_mode or not is_instance_valid(selection_shade):return
 	var holes:Array[Rect2]=[]
-	for cell:ItemCell in body_cells.values()+grid_cells:
-		if not cell.is_visible_in_tree() or cell.item_id not in selection_ids:continue
+	for cell:ItemCell in body_cells.values()+_visible_grid_cells():
+		if not cell.is_visible_in_tree() or not selection_set.has(cell.item_id):continue
 		var transform:=window.get_global_transform_with_canvas().affine_inverse()*cell.get_global_transform_with_canvas()
 		var at:=Rect2(transform*Vector2.ZERO,transform*cell.size-transform*Vector2.ZERO)
 		if cell.destination in ["backpack","accessories"]:
@@ -811,19 +814,16 @@ func _cell_at(point: Vector2) -> ItemCell:
 # scroll amount is already included by its transform, including scaling.
 # Retain the final rectangle check to reject gutters and clipped edges.
 static func grid_cell_at(grid:GridContainer,scroll:ScrollContainer,point:Vector2)->ItemCell:
-	if not scroll.is_visible_in_tree() or not Rect2(Vector2.ZERO,scroll.size).has_point(scroll.get_global_transform_with_canvas().affine_inverse()*point) or grid.get_child_count()==0:return null
-	var first:ItemCell=grid.get_child(0) as ItemCell
-	var at:=grid.get_global_transform_with_canvas().affine_inverse()*point-first.position
-	var stride:=first.size+Vector2(grid.get_theme_constant("h_separation"),grid.get_theme_constant("v_separation"))
-	if at.x<0. or at.y<0. or stride.x<=0. or stride.y<=0.:return null
-	var column:=floori(at.x/stride.x)
-	var row:=floori(at.y/stride.y)
-	if column>=grid.columns:return null
-	var index:=row*grid.columns+column
-	if index>=grid.get_child_count():return null
-	var cell:ItemCell=grid.get_child(index) as ItemCell
-	if cell.is_visible_in_tree() and Rect2(Vector2.ZERO,cell.size).has_point(cell.get_global_transform_with_canvas().affine_inverse()*point):return cell
-	return null
+	return MenuTheme.regular_grid_child_at(grid,scroll,point) as ItemCell
+
+func _visible_grid_cells()->Array[ItemCell]:
+	var result:Array[ItemCell]=[]
+	for area in [accessories_area,backpack_area]:
+		if area.get_child_count()==0:continue
+		var scroll:=area.get_child(0) as ScrollContainer
+		var grid:=scroll.get_child(0) as GridContainer
+		for cell in MenuTheme.visible_grid_rows(grid,scroll):result.append(cell as ItemCell)
+	return result
 
 # Work in viewport coordinates, not local grid coordinates: the scroll pane
 # may clip a row and the centered equipment window can be scaled.
@@ -864,7 +864,7 @@ func _drop_cell_at(point:Vector2,id:String)->ItemCell:
 	var best:ItemCell
 	var best_distance:=radius*radius
 	var best_center:=INF
-	for candidate:ItemCell in body_cells.values()+horse_cells.values()+column_empty_cells.values()+grid_cells:
+	for candidate:ItemCell in body_cells.values()+horse_cells.values()+column_empty_cells.values()+_visible_grid_cells():
 		if not candidate.is_visible_in_tree():continue
 		var clip_bounds:=_cell_canvas_rect(horse_panel) if candidate.destination in Gear.HORSE_SLOTS else bounds
 		var rect:=_cell_canvas_rect(candidate).intersection(clip_bounds)
