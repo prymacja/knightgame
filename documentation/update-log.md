@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T21:04:00+01:00 — Reuse identical local world-map masonry rotations
+
+Identical authored texture-and-angle rotations within a single overview construction now reuse immutable native texture objects (41 rotations reduced to 15 unique source-angle pairs); no cross-run mutable cache or editor state retention. Independent uncached reconstruction compares all prop pixels, origins, depth and dimensions; the complete original/new map, navigation, solid and bridge footprint SHA-256 digests are byte-for-byte identical. The paired median CPU for the 41 authored rotations was 1.700→0.653 ms; the small time win also removes 26 redundant texture allocations/readbacks per construction. All 296 exact checks, world day/night 20/20 and surface travel pass. No lighting or art modifications.
+
+Affected: abbey4/world_region.gd, abbey4/tools/world_rotation_cache_test.gd and UID, documentation/{testing,update-log}.md.
+
 ## 2026-12-25T21:02:30+01:00 — Cull unrelated buildings from long settlement approach segments
 
 For long segments fully inside the settlement bounds and without a parked horse, the original sampled collision query now checks only scenery footprints intersecting its conservative bounding rectangle. The exact sample positions and occupied-footprint membership are unchanged, and near-boundary/horse/short paths keep the original monotonic escape checks. In actual Town and Village geometry, paired full vectors over 18,224 segments including exact bounds/building edges and parked-horse scenarios all match across five repetitions (22/22). Median CPU for Town ordinary 4,716 rays 61.55→18.19 ms, Village ordinary 4,396 rays 47.24→13.47 ms; parked cases unchanged in code, timings variable. Settlement contact 32/32, Village D leper approach 19/19, settlement horse 38/38; no visual changes or path replan cadence changes.

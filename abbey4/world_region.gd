@@ -53,6 +53,9 @@ func _init(path := EXTRAS) -> void:
 			var center := point(part)
 			bridges.append(_sprite(texture, center, true))
 			_stamp_deck(center, axis, footprint)
+	# Several authored wall tiles share the exact same source and angle.
+	# Cache only within this build; no region/editor state is retained.
+	var rotations:Dictionary={}
 	for prop in spec.props:
 		if prop.kind == "knight":
 			continue
@@ -60,7 +63,7 @@ func _init(path := EXTRAS) -> void:
 		anchors[prop.kind] = prop.get("anchor", "ground")
 		var image := _texture(prop.kind)
 		if absf(prop.get("angle", 0.0)) > 0.01:
-			image = _rotate_piece(image, deg_to_rad(prop.angle))
+			image = _cached_rotation(rotations,image,deg_to_rad(prop.angle))
 		props.append(_sprite(image, pos, anchors[prop.kind] == "center"))
 		var lot := Vector2i.ZERO
 		match prop.kind:
@@ -85,6 +88,15 @@ func _texture(kind: String) -> Texture2D:
 	if not textures.has(kind):
 		textures[kind] = load(ROOT + "props/" + kind + ".png")
 	return textures[kind]
+
+# Shared only by exact source identity and unmodified angle. All consumers
+# use these immutable textures for drawing; mutable map geometry stays local.
+func _cached_rotation(cache:Dictionary,source:Texture2D,angle:float)->Texture2D:
+	var key:=source.get_instance_id()
+	if not cache.has(key):cache[key]={}
+	var angles:Dictionary=cache[key]
+	if not angles.has(angle):angles[angle]=_rotate_piece(source,angle)
+	return angles[angle]
 
 # Sample rotated masonry once at native pitch. Bridges never take this path.
 func _rotate_piece(texture: Texture2D, angle: float) -> Texture2D:
