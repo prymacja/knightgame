@@ -2,6 +2,7 @@ extends Control
 # A native 40x40-pixel miniature celestial globe. The 2-logical-pixel
 # texel matches item icons and pointer art, not the changing map zoom.
 const Calendar=preload("res://expedition/run_calendar.gd")
+const MenuTheme=preload("res://menu_theme.gd")
 const NATIVE:=40
 const CENTER:=Vector2(19.5,19.5)
 const RADIUS:=15.9
@@ -13,10 +14,13 @@ const BAYER:=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5]
 var page:ImageTexture
 var previous_solar:=-1
 var previous_lunar:=-1
+var hover_phase:=""
+var tip_style:StyleBoxFlat
 
 func _ready()->void:
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
 	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	tip_style=MenuTheme.button(MenuTheme.WELL,MenuTheme.EDGE)
 
 func set_minutes(minutes:float)->void:
 	var solar:=roundi(Calendar.solar_minute(minutes)*.5)
@@ -29,8 +33,49 @@ func set_minutes(minutes:float)->void:
 	else:page.update(image)
 	queue_redraw()
 
+func _process(_delta:float)->void:
+	# The custom pointer drives hover without catching map clicks or focus.
+	var pointer:=get_tree().root.get_node_or_null("GamePointer")
+	var at:=get_local_mouse_position()
+	if is_instance_valid(pointer):at=get_global_transform_with_canvas().affine_inverse()*pointer.pointer_position
+	var next:=""
+	if is_visible_in_tree() and previous_solar>=0 and moon_at(float(previous_solar)*2.,at):
+		next=phase_label(float(previous_lunar)/512.)
+	if next!=hover_phase:
+		hover_phase=next
+		queue_redraw()
+
 func _draw()->void:
 	if page!=null:draw_texture_rect(page,Rect2(Vector2.ZERO,Vector2.ONE*NATIVE*2.),false)
+	if not hover_phase.is_empty():
+		var width:=MenuTheme.FONT.get_string_size(hover_phase,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x+16.
+		var box:=Rect2(Vector2(NATIVE*2.-width,84.),Vector2(width,28.))
+		draw_style_box(tip_style,box)
+		draw_string(MenuTheme.FONT,box.position+Vector2(8.,20.),hover_phase,HORIZONTAL_ALIGNMENT_LEFT,-1,18,MenuTheme.INK)
+
+static func phase_label(lunar:float)->String:
+	return ["New moon","Waxing crescent","First quarter","Waxing gibbous","Full moon","Waning gibbous","Last quarter","Waning crescent"][posmod(roundi(fposmod(lunar,1.)*8.),8)]
+
+static func _sun(solar:float)->Vector3:
+	var angle:float=(solar-720.)/1440.*TAU
+	return Vector3(-sin(angle),0.,cos(angle))
+
+static func _moon_geometry(sun:Vector3)->Vector3:
+	var night_width:=RADIUS*(1.-sun.z)
+	return Vector3(-signf(sun.x)*(RADIUS-night_width*.5),-2.5,minf(4.7,night_width*.34))
+
+static func moon_at(solar:float,local:Vector2)->bool:
+	# Hit the exact rendered native lunar disk (including dark new moon),
+	# not the illuminated face, the bezel, or an invisible midday moon.
+	if not Rect2(Vector2.ZERO,Vector2.ONE*NATIVE*2.).has_point(local):return false
+	var sun:=_sun(solar)
+	var moon:=_moon_geometry(sun)
+	var p:Vector2=(local*.5).floor()-CENTER
+	if p.length()>RADIUS or moon.z<1.8:return false
+	var xy:=p/RADIUS
+	var depth:=sqrt(maxf(0.,1.-xy.length_squared()))
+	return Vector3(xy.x,xy.y,depth).dot(sun)<-.10 and ((p-Vector2(moon.x,moon.y))/maxf(1.,moon.z)).length_squared()<=1.
+
 
 static func _threshold(x:int,y:int)->float:
 	return (float(BAYER[(x&3)+((y&3)*4)])+.5)/16.
@@ -44,15 +89,14 @@ static func _ink(ramp:Array,value:float,threshold:float)->Color:
 # terminator also picks up a rusty sunset rim, cool dawn on the reverse.
 static func render_native(solar:float,lunar:float)->Image:
 	var image:=Image.create(NATIVE,NATIVE,false,Image.FORMAT_RGBA8)
-	var angle:float=(solar-720.)/1440.*TAU
-	var sun:=Vector3(sin(angle),0.,cos(angle))
+	var sun:=_sun(solar)
 	var evening:=solar>=720.
 	# Fit the lunar disk inside the projected visible night segment.
 	# Near midday the segment collapses; naturally foreshorten the small
 	# glyph and stop drawing it when there is no legible room.
-	var night_width:=RADIUS*(1.-sun.z)
-	var moon_center:=Vector2(-signf(sun.x)*(RADIUS-night_width*.5),-2.5)
-	var moon_radius:=minf(4.7,night_width*.34)
+	var moon:=_moon_geometry(sun)
+	var moon_center:=Vector2(moon.x,moon.y)
+	var moon_radius:=moon.z
 	var moon_light:=Vector2(sin(lunar*TAU),-cos(lunar*TAU))
 	for y in NATIVE:
 		for x in NATIVE:

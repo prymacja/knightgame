@@ -197,7 +197,7 @@
       "args": [],
       "expected": [
         "PASS Native calendar and globe at top right, unscaled and nonintersecting",
-        "PASS Real dungeon movement accelerates the saved calendar only",
+        "PASS Real dungeon movement uses its intended calendar rate",
         "Calendar audit:",
         "0 failures"
       ],

@@ -77,6 +77,14 @@ func run()->void:
 	var waning:=Dial.render_native(0.,.75)
 	check(day.get_size()==Vector2i(40,40) and day.get_pixel(0,0).a==0. and day.get_pixel(20,20).r>day.get_pixel(20,20).b and night.get_pixel(20,28).b>night.get_pixel(20,28).r,"Native transparent 40-square gold/blue celestial globe")
 	check(full.get_pixel(20,17).get_luminance()>new_moon.get_pixel(20,17).get_luminance()+.20 and waxing.get_pixel(22,17).get_luminance()>waxing.get_pixel(17,17).get_luminance() and waning.get_pixel(17,17).get_luminance()>waning.get_pixel(22,17).get_luminance(),"Lunar art correctly distinguishes new, full and both quarter phases")
+	var dawn:=Dial.render_native(360.,.5)
+	var dusk:=Dial.render_native(1080.,.5)
+	check(dawn.get_pixel(26,25).r>dawn.get_pixel(26,25).b and dawn.get_pixel(13,25).b>dawn.get_pixel(13,25).r and dusk.get_pixel(13,25).r>dusk.get_pixel(13,25).b and dusk.get_pixel(26,25).b>dusk.get_pixel(26,25).r,"Reversed celestial rotation lights right side at dawn and left at dusk")
+	var names:=["New moon","Waxing crescent","First quarter","Waxing gibbous","Full moon","Waning gibbous","Last quarter","Waning crescent"]
+	var named:=true
+	for i in 8:named=named and Dial.phase_label(float(i)/8.)==names[i]
+	check(named and Dial.phase_label(.99)=="New moon" and Dial.moon_at(0.,Vector2(40,34)) and not Dial.moon_at(720.,Vector2(40,34)) and not Dial.moon_at(0.,Vector2(0,0)),"Eight moon names and exact visible-disk hover mask, none at noon or bezel")
+
 	# Contact sheet uses native frames, enlarged only for audit readability.
 	var sheet:=Image.create(40*6,40*2,false,Image.FORMAT_RGBA8)
 	sheet.fill(Color("212321"))
@@ -164,6 +172,23 @@ func run()->void:
 		if place=="world":
 			var to_full:=fposmod(.5-Calendar.lunar_phase(winter),1.)*Calendar.SYNODIC_DAYS
 			await save_frame(demo,winter+roundf(to_full)*1440.,"world-full-moon")
+			var pointer:=root.get_node("GamePointer")
+			var moon_point:=dial_rect.position+Vector2(40,34)
+			if DisplayServer.get_name()!="headless":
+				root.warp_mouse(moon_point)
+				await settle()
+			pointer.pointer_position=moon_point
+			demo.day_night_dial._process(0.)
+			check(demo.day_night_dial.hover_phase=="Full moon" and demo.day_night_dial.mouse_filter==Control.MOUSE_FILTER_IGNORE,"Actual world HUD only hovers lunar disk, without capturing map clicks")
+			await save_frame(demo,demo.run.minutes,"world-full-moon-hover")
+			if DisplayServer.get_name()!="headless":
+				check(demo.day_night_dial.hover_phase=="Full moon","Actual displayed hover persists through the rendered frame")
+				root.warp_mouse(dial_rect.position+Vector2(4,4))
+				await settle()
+			pointer.pointer_position=dial_rect.position+Vector2(4,4)
+			demo.day_night_dial._process(0.)
+			check(demo.day_night_dial.hover_phase.is_empty(),"Leaving moon immediately hides tooltip")
+
 		stage.set_process(true)
 	demo.run.minutes=winter+1320.
 	var prior:float=demo.run.minutes
@@ -210,7 +235,8 @@ func check_floor_clock(demo,place:String)->void:
 			break
 	demo._process(1./60.)
 	var rate:float=1440./float(demo.run.cycle_seconds)
-	check(motion_found and absf(float(demo.run.minutes)-initial-rate/6.)<.001 and not demo.day_night_dial.visible,"Real "+place+" movement accelerates the saved calendar only; surface clock stays hidden")
+	var expected:=rate/60. if place=="wilderness" else rate/6.
+	check(motion_found and absf(float(demo.run.minutes)-initial-expected)<.001 and not demo.day_night_dial.visible,"Real "+place+" movement uses its intended calendar rate; surface clock stays hidden")
 	initial=demo.run.minutes
 	floor_stage._physics_process(1./60.)
 	demo._process(1./60.)

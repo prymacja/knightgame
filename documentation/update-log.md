@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T04:23:00+01:00 — Celestial HUD direction, moon tooltip and encounter clock
+
+Reverse the rotating globe's east/west direction without changing noon/midnight or lunar-phase orientation. A small non-blocking HUD tooltip names the current phase only over the visible native moon disk. Wilderness combat scenes advance at the normal calendar rate even when moving; surface and dungeon movement retain the established acceleration. Audit real map inputs and both floor scene types.
+
+Affected paths: abbey4/expedition/{day_night_dial,expedition}.gd, abbey4/tools/seasonal_calendar_test.gd, documentation/{world-map,update-log}.md.
+
 ## 2026-12-25T04:07:00+01:00 — Fine dress dyed sleeves
 
 The Fine female dress uses the matching five-shade dress-cloth palette for both sleeve segments while retaining the narrow gold cuffs, native limb coverage, material registration, and all poses. Ordinary dress linen and nun habit remain unchanged.

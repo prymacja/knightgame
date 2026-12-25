@@ -1789,7 +1789,9 @@ func _process(delta: float) -> void:
 		# Physics is fixed-rate, so count actual moved seconds separately
 		# from rendered delta. This is refresh-rate independent, including
 		# frames with multiple or no physics ticks. Combat dt stays intact.
-		minutes+=stage.consume_campaign_movement_time()*9.*1440./float(run.cycle_seconds)
+		var moved:float=stage.consume_campaign_movement_time()
+		# Wilderness encounters are combat arenas, not accelerated travel.
+		if not _in_encounter():minutes+=moved*9.*1440./float(run.cycle_seconds)
 	run.minutes += minutes
 	if _in_floor():
 		_update_floor_status()
