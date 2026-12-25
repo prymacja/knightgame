@@ -2,6 +2,18 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T03:38:50+01:00
+
+Per review, the burning icon becomes a kneeling figure with raised arms in a full-bleed yellow-orange flame field, with near-black limited to the silhouette. No blank interior pixels or change to the native frame, scale and other conditions. Actual revised HUD comparison: 29/29 checks; all exact native pixel copies matched.
+
+Affected paths: asset_sources/status_icons/bake.py, abbey4/art/status_icons/burning.png, documentation/update-log.md.
+
+## 2026-12-25T03:34:30+01:00
+
+Redraw all three native 20×20 condition icons: dark humanoid surrounded by layered orange flames, fully fleshy inflamed field with a round, wide-open eye, and full skin field with connected green vascular branches. Preserve antialiased-free native pitch, narrow gilt rim and unchanged combat behavior/placement. All 26 headless and 29 Compatibility disease/status HUD checks passed; exact 4800 texel copy comparison and actual gameplay capture inspected.
+
+Affected paths: asset_sources/status_icons/bake.py, abbey4/art/status_icons/{burning,diseased,poisoned}.png, documentation/update-log.md.
+
 ## 2026-12-25T03:33:10+01:00
 
 Reserve Village D (stable eastern map POI) for exactly twenty leper sprite/AI residents. All fifteen unique appearance/side combinations are guaranteed with five extra varied rolls; no normal locals or hire candidates, existing party and ordinary village rosters remain untouched. Navigation goes directly to D, the new open entrance point avoids the path-marker footprint, and saved identity/exact overland returns work via both world entry and direct Navigation. Each test leper starts in retriggerable Approaching action: static shared route grid, slow capped gait, bounded lateral crowd steering, final step shortened to the actual projected contact plane, then ordinary wandering after contact to let remaining residents approach. No new disease mechanic, popup or remote contact. Focused 19/19 headless and actual Compatibility graphics, including 100/100 contacts across five deterministic 20-member real-layout crowds with no overlapping or out-of-bounds pivots, mounted/crawler established contact geometry, blocked-house/wall routes, save, party and hire isolation. Reviewed real D entry, pursuit and contact captures. Existing population 28/28, collision 32/32, disease 26/26, surface travel, follower roster 304/304 and UI polish 18/18 all pass.
