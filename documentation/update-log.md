@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T19:35:00+01:00 — Blackened plate Barding inventory illustration
+
+Replaced only the native 32x32 Barding icon with darker forged iron: stepped shaffron and crinet, recessed eye, staggered neck lames, curved overlapping crupper/flank plates, open saddle notch, pitting and selective subdued upper-left highlights. Eight muted pigments, 420 opaque texels in one four-connected silhouette, 2/3 native pixel margins, no accidental isolated components; mean perceptual channel luminance 77.2/255. No atlas, other inventory item, equipment rule, or mounted world art modified. Real graphical Equipment and Item Spawner both match the authored native 32px image byte-for-byte, with nearest filtering; both final viewport captures visually reviewed. Horse Equipment 42/42 headless and 44/44 actual Compatibility.
+
+Affected: `abbey4/horse_gear_art.gd`, `abbey4/tools/horse_equipment_test.gd`, `documentation/horse.md`.
+
 ## 2026-12-25T19:32:33+01:00 — Weathered, fractured bone pile
 
 Repainted the 36×26 rare hare bone pile from scratch in response to owner visual feedback. Replaced intact icon-like skeleton parts and uniform ivory with discolored, overlapping splinters, incomplete bent ribs, partially buried cranium and cheek fragments, dark crevices, uneven gaps and restrained chipped highlights. Average opaque native pigment luminance dropped from 148.8 to 111.0 on the 0–255 scale; only 5 of 345 opaque texels exceed 160 compared with 213 of 363 previously. Exact native pitch, blood-pool geometry, ground-mark flow, gameplay, seed streams and all surrounding art remain unchanged. Actual seed 1042 noon and dawn inspected. All 36 headless and 38 rendered ambient wildlife checks passed, including hue restraint, exact pigment/alpha, blood contact and full save/resume.

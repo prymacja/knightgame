@@ -3,6 +3,7 @@ extends SceneTree
 const Gear=preload("res://equipment_data.gd")
 const Store=preload("res://expedition/run_store.gd")
 const Natural=preload("res://natural_cloth.gd")
+const HorseArt=preload("res://horse_gear_art.gd")
 var checks:=0
 var failures:=0
 
@@ -183,8 +184,26 @@ func run()->void:
 			if folder.is_empty():folder="/tmp"
 			shot.save_png(folder.path_join("horse-equipment-verified.png"))
 		check(top.icon!=null and lower.icon!=null,"Actual equipped horse icon textures")
+		var barding:=HorseArt.icon_image("horse_armor")
+		check(lower.icon.get_size()==Vector2(32,32) and lower.icon.get_image().get_data()==barding.get_data() and lower.texture_filter==CanvasItem.TEXTURE_FILTER_NEAREST,"Actual equipped Barding uses the authored native dark steel illustration")
 	tap(KEY_E)
 	await frames()
 	check(not eq.visible and demo.checkpoint(),"Close actual EQ and checkpoint")
+	# Verify the other actual inventory presentation without granting another item.
+	demo.pause_stage();demo._open_settings(true)
+	await frames()
+	var tuning=flow.tuning
+	tuning.open_item_spawner()
+	await frames()
+	var barding_cell:Button=tuning.spawn_cells.get("horse_armor")
+	check(is_instance_valid(barding_cell) and barding_cell.icon!=null and barding_cell.icon.get_size()==Vector2(32,32) and barding_cell.icon.get_image().get_data()==HorseArt.icon_image("horse_armor").get_data() and barding_cell.texture_filter==CanvasItem.TEXTURE_FILTER_NEAREST,"Actual Item Spawner Barding uses exact authored native pixels")
+	if is_instance_valid(barding_cell):
+		barding_cell.get_parent().get_parent().ensure_control_visible(barding_cell)
+		await frames()
+		if DisplayServer.get_name()!="headless" and "--preview" in OS.get_cmdline_user_args():
+			await RenderingServer.frame_post_draw
+			var folder:=OS.get_environment("TEMP")
+			if folder.is_empty():folder="/tmp"
+			root.get_texture().get_image().save_png(folder.path_join("barding-spawner-verified.png"))
 	print("Horse Equipment audit: %d checks, %d failures"%[checks,failures])
 	quit(1 if failures>0 else 0)

@@ -146,54 +146,56 @@ static func compose(state:Dictionary,gear:Dictionary,appearance:Dictionary)->Dic
 	result.shadow_region=Rect2(Vector2(heading*CELL.x,row*CELL.y),Vector2(CELL))
 	return result
 
-## Native 32px item icons: folded tack cloth versus a compact steel bard
-## with the characteristic tapered shaffron and overlapping curved lames.
-static func _poly(image:Image,points:PackedVector2Array,fill:Color)->void:
-	for y in image.get_height():
-		for x in image.get_width():
-			if Geometry2D.is_point_in_polygon(Vector2(x+.5,y+.5),points):image.set_pixel(x,y,fill)
+## Native 32px item icons: folded tack cloth versus blackened forged barding.
+## Hand-authored steel texels: segmented neck lames, recessed eye, open saddle
+## notch, rounded overlapping flank plates and a restrained hammer-pitted
+## surface. Highlights occupy raised upper-left planes, not a uniform rim.
+const BARDING_ICON_ROWS:=[
+	"................................",
+	"................................",
+	"................................",
+	"....................b...b.......",
+	"....................bbbbe.......",
+	"....................bdeffb......",
+	"...................bbdeged......",
+	"...................bbbeeefb.....",
+	"..................bfdecdeef.....",
+	"..................fdcbbaaefb....",
+	".................eeddbbbdaeeb...",
+	".................baeeeebccdeb...",
+	"......bbbb......bdcaaaaabcrddb..",
+	".....bfffcb.....bedddbbbbbccdb..",
+	"....bfeeeecbb...baefeebabbbccb..",
+	"...bfgeedcccb...ddaaaaacb.bbbb..",
+	"...befecdccab..beddcccccbb......",
+	"..beeedccecab..bdefeerabcb......",
+	"..beeecccccabb.badecaacbcb......",
+	"..beeecccccdbbbbbaaacecbb.......",
+	"..bcerccccdddcebbcccdcbcb.......",
+	"..baecccbddedcdefecccbbcb.......",
+	"...bddddddeedcdcbccbbbcba.......",
+	"...bdeeeeeefdddddbbbccca........",
+	"...bdefeecbeddbbbbbccdba........",
+	"...bddeededbbaccccccbaa.........",
+	"....bberdbbdabccccraabb.........",
+	".....bbbbddabbbaaaabb...........",
+	"......bdbbbbb..bbbb.............",
+	"................................",
+	"................................",
+	"................................",
+]
+const BARDING_ICON_PIGMENTS:={
+	"a":"202927","b":"303c39","c":"414d49","d":"52615b",
+	"e":"62736b","f":"7e8e82","g":"9aa396","r":"514c3f",
+}
 
 static func icon_image(item:String,dye:Color=DEFAULT_DYE,crest:String="")->Image:
 	var image:=Image.create_empty(32,32,false,Image.FORMAT_RGBA8)
 	if item=="horse_armor":
-		# Readable side silhouette inspired by equine equipment inventory
-		# icons: a broad empty bard beneath a curved articulated shaffron,
-		# rather than detached plates. Original 32px plate geometry.
-		var dark:=Color("53564f");var mid:=Color("76796e");var light:=Color("a3a597");var bright:=Color("c3c0ac")
-		_poly(image,PackedVector2Array([Vector2(3,19),Vector2(7,15),Vector2(13,15),Vector2(16,16),Vector2(20,15),Vector2(22,18),Vector2(21,26),Vector2(17,29),Vector2(7,29),Vector2(3,26)]),dark)
-		# Rump and flank panels meet a real saddle gap, with offset rims
-		# and a narrow restrained glint running along the metal bend.
-		_poly(image,PackedVector2Array([Vector2(4,20),Vector2(7,16),Vector2(11,16),Vector2(12,22),Vector2(10,27),Vector2(5,27)]),mid)
-		_poly(image,PackedVector2Array([Vector2(4,20),Vector2(7,16),Vector2(9,16),Vector2(7,23),Vector2(5,24)]),light)
-		_poly(image,PackedVector2Array([Vector2(12,18),Vector2(16,17),Vector2(20,18),Vector2(19,25),Vector2(16,27),Vector2(12,26)]),mid)
-		_poly(image,PackedVector2Array([Vector2(13,18),Vector2(16,17),Vector2(18,18),Vector2(16,22),Vector2(13,22)]),light)
-		# Curved stacked neck lames turn up into the hollow head plate.
-		_poly(image,PackedVector2Array([Vector2(15,18),Vector2(17,10),Vector2(21,5),Vector2(25,6),Vector2(25,12),Vector2(23,18),Vector2(20,22),Vector2(17,23)]),mid)
-		_poly(image,PackedVector2Array([Vector2(16,17),Vector2(18,10),Vector2(21,6),Vector2(23,6),Vector2(22,11),Vector2(19,17),Vector2(18,20)]),light)
-		_poly(image,PackedVector2Array([Vector2(18,19),Vector2(21,16),Vector2(23,16),Vector2(21,20),Vector2(19,22)]),dark)
-		for y in [11,14,17]:
-			var x:int=21-(int(y)-11)/3
-			image.set_pixel(x,y,dark);image.set_pixel(x+1,y,dark);image.set_pixel(x-1,y-1,light)
-		# Tapering open-face shaffron with eye aperture and nose ridge.
-		_poly(image,PackedVector2Array([Vector2(21,6),Vector2(22,3),Vector2(24,5),Vector2(26,4),Vector2(27,8),Vector2(29,10),Vector2(30,14),Vector2(27,15),Vector2(24,13),Vector2(22,11)]),mid)
-		_poly(image,PackedVector2Array([Vector2(22,6),Vector2(22,4),Vector2(24,6),Vector2(26,6),Vector2(27,9),Vector2(29,11),Vector2(29,13),Vector2(26,12),Vector2(23,9)]),light)
-		image.set_pixel(23,6,bright);image.set_pixel(25,7,bright)
-		image.set_pixel(25,10,Color.TRANSPARENT);image.set_pixel(26,10,dark)
-		image.set_pixel(27,13,dark);image.set_pixel(28,14,dark)
-		# Open saddle notch, not a helmet shape. Keep its curved edges lit.
-		for y in range(15,18):
-			for x in range(10,15):image.set_pixel(x,y,Color.TRANSPARENT)
-		image.set_pixel(9,17,light);image.set_pixel(14,18,light)
-		image.set_pixel(7,26,light);image.set_pixel(17,26,light)
-		# Architectural plate seams and folded underside, rather than a
-		# flat horse-shaped silhouette. All highlights remain on the metal.
-		var recess:=Color("41453e")
-		for at:Vector2i in [Vector2i(10,19),Vector2i(10,20),Vector2i(11,21),Vector2i(11,22),Vector2i(10,23),Vector2i(10,24),Vector2i(9,25),Vector2i(10,26),Vector2i(11,27),Vector2i(12,27),Vector2i(15,23),Vector2i(16,24),Vector2i(17,24),Vector2i(18,23),Vector2i(19,22),Vector2i(20,21)]:
-			if image.get_pixelv(at).a>0.:image.set_pixelv(at,recess)
-		for at:Vector2i in [Vector2i(6,19),Vector2i(7,18),Vector2i(7,23),Vector2i(8,24),Vector2i(12,23),Vector2i(13,23),Vector2i(15,25),Vector2i(16,25),Vector2i(18,22),Vector2i(19,19)]:
-			if image.get_pixelv(at).a>0.:image.set_pixelv(at,light)
-		for at:Vector2i in [Vector2i(7,19),Vector2i(15,19),Vector2i(19,16),Vector2i(24,7)]:
-			if image.get_pixelv(at).a>0.:image.set_pixelv(at,bright)
+		for y in range(32):
+			for x in range(32):
+				var glyph:String=BARDING_ICON_ROWS[y][x]
+				if glyph!=".":image.set_pixel(x,y,Color(BARDING_ICON_PIGMENTS[glyph]))
 		return image
 	var look:={"dye":dye,"heraldic":item=="heraldic_caparison","crest":crest}
 	var record:=_record(look)
