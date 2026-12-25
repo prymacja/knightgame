@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T18:24:00+01:00 — Angel's native white self-light
+
+The detached Angel now illuminates its own actual body, clothing, wings and equipment pixels, in addition to the existing white ground field. A broad neutral-white material-aware fill and bounded highlight shoulder use the original native pigment/reflectivity/gloss plate without modifying the Wardrobe art, alpha, independently luminous flame pixels, or ordinary-body render branches. Native pitch and steady intensity are unchanged across motion, heading and time. The actual Test before/after pair brightened 906/933 occupied opaque native body texels, with mean luminance lift 0.1233; all 14,716 changed display pixels were within the actor, zero outside. Ordinary Studio/Test display pigment stayed byte-identical; illumination stayed identical after 40 seconds. Headless 12/12 and Compatibility 26/26, including 32 native all-heading motion samples. No campaign/global shader changes. Integrated with the profile halo correction: native art 1,891/1,891, halo compositor 113/113, actual Studio/Test 70/70 in both run modes; self-light 12/12 headless and 26/26 Compatibility. Captured 408 actual Test animation frames across wing, ordinary combat and devotional/lute actions, and visually inspected the finished directional sequences with the native grid preserved.
+
+Affected: abbey4/{angel_light,sprite_studio,sprite_test_area}.gd, abbey4/tools/angel_light_test.gd, documentation/{lighting,update-log}.md.
+
 ## 2026-12-25T18:24:00+01:00 — Visible Angel profile halo
 
 In exact east/west profile the solid gold edge of the disc was obscured entirely by the extended near wing (and barely visible when folded). The edge now sits slightly higher and farther toward the occiput and shares the head's compositing plane: behind the head, above projected wing roots. Frontal, diagonal and rear depth rules remain unchanged. Actual native profile renders with and without helmet show the same readable narrow gold edge folded and extended. Added sixteen final composited material-coverage checks for standing, walking, open and flapping wings in the two profiles and two outfits; headless halo audit 113/113, native art 1,891/1,891, detached Studio 70/70.

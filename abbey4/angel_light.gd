@@ -51,3 +51,40 @@ static func bounds(foot:Vector2,pitch:float)->Rect2:
 	var center:=snapped_foot-Vector2(0.,WORLD_HEIGHT*pitch/WORLD_PITCH)
 	var extent:=Vector2(NATIVE_SIZE)*pitch
 	return Rect2((center-extent*.5).snapped(Vector2.ONE*pitch),extent)
+
+# White reflected self-light is deliberately broad, like the knight's
+# equipment self-light floor, but with no directional wick hotspot. Use
+# the actual native pigment and reflectivity/gloss plate: matte feather,
+# fabric and skin lift diffusely, polished steel/gold add a white sheen.
+# A bounded highlight shoulder keeps the pale feather steps distinct.
+# This is a presentation copy only; the true Wardrobe art and masks remain
+# untouched, including all existing alpha coverage and hot flame.
+static func illuminate(pigment:Image,material:Image)->Image:
+	assert(pigment.get_size()==material.get_size())
+	var result:=pigment.duplicate() as Image
+	var box:=pigment.get_used_rect()
+	for y in range(box.position.y,box.end.y):
+		for x in range(box.position.x,box.end.x):
+			var c:=pigment.get_pixel(x,y)
+			if c.a<=0.:continue
+			var mat:=material.get_pixel(x,y)
+			if mat.g<.08 and mat.b>.80:continue # independently luminous torch/lantern
+			var value:=maxf(c.r,maxf(c.g,c.b))
+			var reflectivity:=clampf(mat.r,0.,1.)
+			var gloss:=clampf(mat.g,0.,1.)
+			var sheen:=reflectivity*(.25+.75*gloss)
+			# The same scalar multiplies RGB, so the diffuse source is white
+			# rather than yellow or blue, and the original dye hue survives.
+			var exposure:=2.05+.28*sheen
+			var gain:=exposure/(1.+(exposure-1.)*value)
+			var lifted:=Color(c.r*gain,c.g*gain,c.b*gain,c.a)
+			# Bounded visible atmospheric reflection on all occupied texels.
+			# Polished metal gets a little more of the neutral veiling light.
+			var haze:=(.045+.085*sqrt(value)+.18*sheen)*(1.-value*gain)
+			result.set_pixel(x,y,Color(lifted.r+haze,lifted.g+haze,lifted.b+haze,c.a))
+	return result
+
+static func lit_wardrobe_pixels(model)->Image:
+	var native:=illuminate(model.pixels,model.relief)
+	native.resize(native.get_width()*2,native.get_height()*2,Image.INTERPOLATE_NEAREST)
+	return native

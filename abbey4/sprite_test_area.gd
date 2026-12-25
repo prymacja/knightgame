@@ -450,7 +450,7 @@ func _draw()->void:
 	if not civilian: preview_model.charged_mace=attack_alternate and Cut.charged_weapon(active_weapon)
 	var settle:=clampf(attack_left/.03,0.,1.) if pose_frame==13 else 1.
 	if preview_model.render(pose_clip,pose_frame,heading,elapsed,facing,settle) or preview_texture==null:
-		var pixels:Image=preview_model.fine_pixels()
+		var pixels:Image=AngelLight.lit_wardrobe_pixels(preview_model) if angel_preview else preview_model.fine_pixels()
 		if preview_texture==null: preview_texture=ImageTexture.create_from_image(pixels)
 		else: preview_texture.update(pixels)
 	if not elderly: ContactShadow.draw(self,player)

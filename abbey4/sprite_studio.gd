@@ -971,7 +971,7 @@ func _process(dt: float) -> void:
 		if not changed and model.censer_cores.is_empty() and not censer_preview.has_live():
 			frame_label.text="%s     /     %s     /     %02d of %02d" % [COMPASS[heading],AngelArt.label(clip) if body_type=="angel" and AngelArt.CLIPS.has(clip) else clip,frame+1,count]
 			return
-		var actor:=model.fine_pixels()
+		var actor:=AngelLight.lit_wardrobe_pixels(model) if body_type=="angel" else model.fine_pixels()
 		if model.j.cut and model.primary in Rig.WEAPONS:
 			var trail:=model.sweep_pigments.duplicate() as Image
 			trail.resize(actor.get_width(),actor.get_height(),Image.INTERPOLATE_NEAREST)
