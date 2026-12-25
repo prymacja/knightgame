@@ -49,6 +49,35 @@ func distribution(counts:Dictionary,table:Array,n:int,label:String)->void:
 	for row:Array in table:
 		check(absf(float(counts.get(row[0],0))/n-float(row[1])/100.)<.035,label+" "+str(row[0]))
 
+func visible_woman_dyes(look:Dictionary)->Array:
+	var dyes:Array=[]
+	if look.headwear in Sets.DECORATIVE_HATS and look.headwear!="straw_hat":dyes.append(look.decorative_hat_color)
+	elif look.headwear in ["hennin","embroidered_cap"]:dyes.append(look.headwear_color)
+	if look.veil:dyes.append(look.veil_color)
+	if look.hood=="hood_down":dyes.append(look.hood_color)
+	return dyes
+
+func audit_matching()->void:
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=177129
+	for set_name in ["peasant_woman","burgher_woman"]:
+		var matched:=0
+		var eligible:=0
+		var seen:Dictionary={}
+		var fixed_ok:=true
+		for i in 2400:
+			var look:=Sets.roll(set_name,true,rng)
+			var dyes:=visible_woman_dyes(look)
+			if not dyes.is_empty():
+				eligible+=1
+				if dyes.all(func(c):return c==look.cloth):matched+=1
+				seen[look.cloth]=true
+			if look.hood=="hood_up":fixed_ok=fixed_ok and look.hood_color==Pop.WHITE_COWL
+			if look.headwear=="straw_hat":fixed_ok=fixed_ok and not look.has("decorative_hat_color")
+		var portion:=float(matched)/maxi(eligible,1)
+		check(portion>=.83 and portion<=.91 and seen.size()==8 and fixed_ok,"Coordinated "+set_name+" headwear strongly preferred, all natural dress dyes preserved")
+		print(set_name," matching: ",matched,"/",eligible," (",100.*portion,"%)")
+
 func audit_looks()->void:
 	var pop:=Pop.new()
 	pop.rng.seed=17795
@@ -337,6 +366,7 @@ func rendered_cost(stage,label:String,animate:=true)->void:
 	print("Completed rendered ",label," frames ","with NPC updates" if animate else "with static NPC poses"," p50 ms ",samples[18],", p95 ms ",samples[34],", max ms ",samples[-1])
 
 func run()->void:
+	audit_matching()
 	audit_looks()
 	native_outfit_audit()
 	change_scene_to_file("res://game_flow.tscn")

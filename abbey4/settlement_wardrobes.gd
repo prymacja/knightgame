@@ -24,6 +24,7 @@ const BURGHER_WOMAN_HEAD:=[["hennin",25],["embroidered_cap",25],["bycocket",16],
 const BURGHER_MAN_OUTER:=[["",50],["cape",20],["hood_down",20],["cloak_down",10]]
 const BURGHER_WOMAN_OUTER:=[["",85],["cape",10],["hood_down",5]]
 const PRIEST_OUTER:=[["",40],["hood_down",30],["cape",17],["cloak_down",13]]
+const WOMEN_MATCH_CHANCE:=.85
 const BEARDS:=[["none",40],["short",25],["medium",20],["long",15]]
 
 static func weighted(rng:RandomNumberGenerator,rows:Array)->String:
@@ -67,6 +68,17 @@ static func _female_head(look:Dictionary,head:String,rng:RandomNumberGenerator)-
 			look.hood_color=WHITE_COWL
 			look.veil=true
 
+# Coordinate all selected dyeable head pieces together, without
+# recoloring fixed straw, white raised cowl/linings, or the apron.
+static func _coordinate_woman(look:Dictionary,rng:RandomNumberGenerator)->void:
+	if rng.randf()>=WOMEN_MATCH_CHANCE:return
+	if look.headwear in DECORATIVE_HATS and look.headwear!="straw_hat":
+		look.decorative_hat_color=look.cloth
+	elif look.headwear in ["hennin","embroidered_cap"]:
+		look.headwear_color=look.cloth
+	if look.veil:look.veil_color=look.cloth
+	if look.hood=="hood_down":look.hood_color=look.cloth
+
 static func _outer(look:Dictionary,item:String,dye:Color)->void:
 	if item=="hood_down":
 		look.hood="hood_down"
@@ -99,6 +111,7 @@ static func _civilian(role:String,town:bool,rng:RandomNumberGenerator,forced_set
 			# stack another head cloth. Convert that rare mantle to a cape.
 			if outer=="hood_down" and look.headwear in ["hennin","embroidered_cap"]:outer="cape"
 			_outer(look,outer,_dye(rng))
+		_coordinate_woman(look,rng)
 	look.wardrobe_set=kind
 	return look
 

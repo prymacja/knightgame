@@ -3,7 +3,7 @@
     {
       "script": "settlement_population_test.gd", "gpu_only": false,
       "reason": "Actual 35-person Town (30 civilians/clergy + 5 knights) and 20-person Village, weighted civilian and clergy sets, native directional outfits and frame budget, visitor crest isolation.",
-      "args": [], "expected": ["Settlement population audit 86 checks; failures 0"], "timeout_seconds": 300
+      "args": [], "expected": ["Settlement population audit 88 checks; failures 0"], "timeout_seconds": 300
     },
     {
       "script": "follower_roster_test.gd", "gpu_only": false,

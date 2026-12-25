@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T17:30:00+01:00 — Coordinated civilian women’s dress and headwear
+
+Peasant and burgher women now coordinate selected dyeable hats, crowns, veils and lowered cowls with their dress on 85% of outfit rolls; remaining rolls choose independently. The same shared wardrobe path applies to Tavern candidates. Fixed straw, raised white cowls, linen, clerical garments, population quotas and uniform dress dye chances remain unchanged. Two 2,400-roll focused samples gave 86.78% peasant and 87.14% burgher fully matched outfits among eligible headwear, including accidental matches. Verified all eight garment colors, 88 native outfit combinations (704 directions), actual settlement count and visual turnaround; population 87/87 headless, 88/88 Compatibility, natural cloth 21/21, hiring 241/241 headless.
+
+Affected: abbey4/settlement_wardrobes.gd, abbey4/tools/settlement_population_test.gd, abbey4/tools/test_inventory.json, abbey4/Play.ps1, documentation/{world-map,update-log}.md.
+
 ## 2026-12-25T17:23:00+01:00 — Exact town quotas and cloth-quality finishes
 
 Town now starts with 35 inhabitants: 10 peasants (including two elders and one leper), 10 burghers, 10 clergy (one bishop, at least one priest, monk and nun), and five randomized knights. The single Tavern knight is the matching wandering knight; hiring removes only that one. Other four are never offered. Expanded bounded heraldry slots to five, preserving village and saved hired crest namespaces. Villages remain 20 including nonhireable knight visitors; Village D remains 20 approaching lepers. Burghers never roll civilian straw hats or skullcaps; priests retain prescribed black/white clerical skullcaps, and the pointed pileus is available as an item but not a generated outfit. Both classes use equal odds across all eight dyes. Rendering, not dye odds or saved identity, distinguishes faded everyday tunics/dresses/coats/cowls/skullcaps from richer fine garments, bycockets, calottes and female crowns. Neutral colors, fixed veil lining, straw, gold trim and native alpha/material geometry are preserved.
