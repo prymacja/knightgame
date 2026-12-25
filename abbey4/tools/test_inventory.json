@@ -51,6 +51,11 @@
       "args": [], "expected": ["Mounted charge audit:", "0 failures"], "timeout_seconds": 300
     },
     {
+      "script": "angel_equipment_occlusion_test.gd", "gpu_only": false,
+      "reason": "Actual near wing occlusion after both hands, held objects, strike resolver and shield masks in eight directions, including exact native pigment/material witnesses.",
+      "args": [], "expected": ["Angel equipment occlusion: 226 checks, 0 failures"], "timeout_seconds": 180
+    },
+    {
       "script": "angel_halo_layering_test.gd", "gpu_only": false,
       "reason": "Actual Wardrobe far-wing/halo/head and head/halo/near-wing ordering with native pixel overlap witnesses in all directions and poses.",
       "args": [], "expected": ["Angel halo layering audit: 113 checks, 0 failures"], "timeout_seconds": 180

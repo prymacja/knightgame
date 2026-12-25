@@ -45,11 +45,12 @@ static func motion(clip:String,frame:int,open:=false)->Vector2:
 	return Vector2.ZERO
 
 static func front_side(fore:Vector2,right:Vector2,side:int)->bool:
-	# Rear views see the two wing roots above the worn cape. In true
-	# profile only the near wing crosses the back; the far wing remains
-	# behind the torso and near foreground arm.
+	# Rear views see the two wing roots above the worn cape. In profile
+	# and front quarters, the camera-side wing crosses the equipment
+	# plane while its opposite remains behind the body. Frontal wings
+	# both remain behind the figure.
 	if fore.y<-.35:return true
-	return absf(fore.x)>.95 and right.y*side>0.
+	return right.y*side>.35
 
 static func _project(p:Vector3,fore:Vector2,side:int)->Vector2:
 	var across:=Vector2(-fore.y,fore.x)

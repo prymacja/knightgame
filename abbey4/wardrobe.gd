@@ -3603,10 +3603,10 @@ func rest_dress(joints:Dictionary)->void:
 	draw_cape(true)
 	if has_hood_cape(): part("rest cowl"+look.hood+look.hood_color.to_html()+str(plate),func():GarmentArt.hood_cape(sheet,surface,origin,j,look.hood_color,look.hood=="hood_down",plate))
 	var angel_head_drawn:=AngelArt.active(look) and AngelArt.halo_front(j.fore)
+	var angel_profile:=AngelArt.active(look) and absf(j.fore.x)>.95
 	if angel_head_drawn:head()
-	draw_angel_wings(true)
 	if lantern_mounted and (rear or bow_lantern_front):
-		if not angel_head_drawn:head()
+		if not angel_head_drawn and not angel_profile:head()
 		draw_mounted_lantern()
 	# Near/front bent knee and shins cross the draped hem. Only repaint
 	# below the knee, never cut the torso or replace its heraldry.
@@ -3617,7 +3617,7 @@ func rest_dress(joints:Dictionary)->void:
 		elif absf(j.fore.x)>.6:
 			var side:int=j.near
 			part("rest front leg"+str(side)+str(plate),func():rest_leg(side,true),leg_color,not plate)
-	if not angel_head_drawn and not (lantern_mounted and (rear or bow_lantern_front)): head()
+	if not angel_head_drawn and not angel_profile and not (lantern_mounted and (rear or bow_lantern_front)): head()
 	if front_r: rest_arm(1,true,plate,steel,skin)
 	if front_l: rest_arm(-1,true,plate,steel,skin)
 	if j.has("lute") and not rear:
@@ -3625,6 +3625,11 @@ func rest_dress(joints:Dictionary)->void:
 		lute_fingers(plate,steel,skin)
 	if taunt_plane>0:draw_taunt_shields(true)
 	if not j.has("gesture") and not j.seated and not rear: prayer_palms(plate,steel,skin)
+	# Near/rear flight feathers cover arms, hands and held objects at
+	# their intersections. Preserve the profile head/halo plane above
+	# the wing roots, just as in the standing rig.
+	draw_angel_wings(true)
+	if angel_profile:head()
 
 # Lengthen the leg skeleton, not any painted plate: planted feet retain
 # their authored ground contacts. The upper body moves as one connected
@@ -3783,10 +3788,10 @@ func dress(joints: Dictionary) -> void:
 	if has_hood_cape():
 		part("hood cape "+look.hood+look.hood_color.to_html()+str(plate),func():GarmentArt.hood_cape(sheet,surface,origin,j,look.hood_color,look.hood=="hood_down",plate))
 	var angel_head_drawn:=AngelArt.active(look) and AngelArt.halo_front(j.fore)
+	var angel_profile:=AngelArt.active(look) and absf(j.fore.x)>.95
 	if angel_head_drawn:head()
-	draw_angel_wings(true)
 	if lantern_mounted and rear:
-		if not angel_head_drawn:head()
+		if not angel_head_drawn and not angel_profile:head()
 		draw_mounted_lantern()
 	if front_r and j.clip=="AtEase":arm(1,true,plate)
 	if east_bowl:
@@ -3802,7 +3807,7 @@ func dress(joints: Dictionary) -> void:
 	# opposite hand). Neutral endpoints and all other poses are unchanged.
 	var near_yawn:bool=cyn_idle_clip=="IdleYawn" and j.fore.x<-.6 and not CynocephalusArt.idle_pose_key(cyn_idle_clip,cyn_idle_frame).is_empty()
 	var head_behind_shield:bool=front_l and (j.fore.y>.3 or near_yawn) and secondary in SHIELDS and not throwing_hand(-1)
-	if head_behind_shield and not angel_head_drawn: head()
+	if head_behind_shield and not angel_head_drawn and not angel_profile: head()
 	if front_l and not throwing_hand(-1): arm(-1,true,plate)
 	if near_shield:
 		# The bowl is beyond the chest, but the left arm is nearest
@@ -3823,10 +3828,16 @@ func dress(joints: Dictionary) -> void:
 			if skeletal() and not plate:bone_hand(j.shield.round())
 			else:stamp(j.shield.round(),FIST),steel if plate else skin,not plate)
 		depth_layer=BODY_LAYER
-	if not angel_head_drawn and not head_behind_shield and not (lantern_mounted and rear): head()
+	if not angel_head_drawn and not angel_profile and not head_behind_shield and not (lantern_mounted and rear): head()
 	if front_r and throwing_hand(1):arm(1,true,plate)
 	if front_l and throwing_hand(-1):arm(-1,true,plate)
 	resolve_strike_depth()
+	# Resolve all physical arm, shield and strike overlap first. A near
+	# wing then owns every opaque covered pixel (pigment and material),
+	# including the heraldic shield mask. No strike resolver can redraw
+	# steel through the feathers afterward.
+	draw_angel_wings(true)
+	if angel_profile:head()
 
 static func random_look(rng: RandomNumberGenerator, mounted := false) -> Dictionary:
 	var result:=DEFAULT.duplicate()
