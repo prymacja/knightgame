@@ -67,6 +67,24 @@
       "sha256": "0b11364a6c99c775d328952bd79bfb0a9000dd680adb0a905772ecb8e201e998"
     },
     {
+      "file": "stone_architecture_01.zip",
+      "kit": "stone_architecture",
+      "collections": [
+        "Stone_Bell_Tower",
+        "Stone_Curtain_Corner",
+        "Stone_Curtain_Short",
+        "Stone_Curtain_Straight",
+        "Stone_Granary_Storehouse",
+        "Stone_Merchant_House",
+        "Stone_Postern_Gate",
+        "Stone_Romanesque_Church",
+        "Stone_Round_Wall_Tower",
+        "Stone_Square_Watch_Tower"
+      ],
+      "bytes": 1369037,
+      "sha256": "a4ecc6955225bf814c94bb30186cb2247e0f91a234f5eaf2c80de62006924b1d"
+    },
+    {
       "file": "surfaces_01.zip",
       "kit": "surfaces",
       "collections": [
@@ -102,6 +120,23 @@
       ],
       "bytes": 1275523,
       "sha256": "48f049d1ea1086f93c20a666f0691c8b0fc2becd1fcb55cdee047b8f07133334"
+    },
+    {
+      "file": "urban_houses_01.zip",
+      "kit": "urban_houses",
+      "collections": [
+        "Urban_Drapers_Arcade",
+        "Urban_Flint_Rubble_House",
+        "Urban_Galleried_Inn",
+        "Urban_London_Close_Studded",
+        "Urban_London_Corner_Jetty",
+        "Urban_Paris_Narrow_Shop",
+        "Urban_Paris_Twin_Gables",
+        "Urban_Row_Annex",
+        "Urban_Stone_Underframe"
+      ],
+      "bytes": 1917727,
+      "sha256": "e89a7171424c3e6603833e9f41b5b11663857ce5a98b7ce36ea2999822f926fb"
     },
     {
       "file": "village_01.zip",
@@ -469,6 +504,126 @@
       "material_classes": 1
     },
     {
+      "collection": "Stone_Bell_Tower",
+      "source": "stone_architecture/Stone Architecture.blend",
+      "source_sha256": "dc51fab081b0fbd3924a0facc6bd5abd554a2215fdc616c46524b8819056e01e",
+      "atlas_size_px": [
+        508,
+        576
+      ],
+      "frames": 8,
+      "opaque_pixels": 226322,
+      "material_classes": 3
+    },
+    {
+      "collection": "Stone_Curtain_Corner",
+      "source": "stone_architecture/Stone Architecture.blend",
+      "source_sha256": "dc51fab081b0fbd3924a0facc6bd5abd554a2215fdc616c46524b8819056e01e",
+      "atlas_size_px": [
+        510,
+        382
+      ],
+      "frames": 8,
+      "opaque_pixels": 128577,
+      "material_classes": 1
+    },
+    {
+      "collection": "Stone_Curtain_Short",
+      "source": "stone_architecture/Stone Architecture.blend",
+      "source_sha256": "dc51fab081b0fbd3924a0facc6bd5abd554a2215fdc616c46524b8819056e01e",
+      "atlas_size_px": [
+        322,
+        314
+      ],
+      "frames": 8,
+      "opaque_pixels": 74043,
+      "material_classes": 1
+    },
+    {
+      "collection": "Stone_Curtain_Straight",
+      "source": "stone_architecture/Stone Architecture.blend",
+      "source_sha256": "dc51fab081b0fbd3924a0facc6bd5abd554a2215fdc616c46524b8819056e01e",
+      "atlas_size_px": [
+        554,
+        410
+      ],
+      "frames": 8,
+      "opaque_pixels": 133687,
+      "material_classes": 1
+    },
+    {
+      "collection": "Stone_Granary_Storehouse",
+      "source": "stone_architecture/Stone Architecture.blend",
+      "source_sha256": "dc51fab081b0fbd3924a0facc6bd5abd554a2215fdc616c46524b8819056e01e",
+      "atlas_size_px": [
+        942,
+        537
+      ],
+      "frames": 8,
+      "opaque_pixels": 336247,
+      "material_classes": 3
+    },
+    {
+      "collection": "Stone_Merchant_House",
+      "source": "stone_architecture/Stone Architecture.blend",
+      "source_sha256": "dc51fab081b0fbd3924a0facc6bd5abd554a2215fdc616c46524b8819056e01e",
+      "atlas_size_px": [
+        810,
+        599
+      ],
+      "frames": 8,
+      "opaque_pixels": 357758,
+      "material_classes": 3
+    },
+    {
+      "collection": "Stone_Postern_Gate",
+      "source": "stone_architecture/Stone Architecture.blend",
+      "source_sha256": "dc51fab081b0fbd3924a0facc6bd5abd554a2215fdc616c46524b8819056e01e",
+      "atlas_size_px": [
+        592,
+        462
+      ],
+      "frames": 8,
+      "opaque_pixels": 187529,
+      "material_classes": 3
+    },
+    {
+      "collection": "Stone_Romanesque_Church",
+      "source": "stone_architecture/Stone Architecture.blend",
+      "source_sha256": "dc51fab081b0fbd3924a0facc6bd5abd554a2215fdc616c46524b8819056e01e",
+      "atlas_size_px": [
+        1200,
+        684
+      ],
+      "frames": 8,
+      "opaque_pixels": 495594,
+      "material_classes": 3
+    },
+    {
+      "collection": "Stone_Round_Wall_Tower",
+      "source": "stone_architecture/Stone Architecture.blend",
+      "source_sha256": "dc51fab081b0fbd3924a0facc6bd5abd554a2215fdc616c46524b8819056e01e",
+      "atlas_size_px": [
+        524,
+        542
+      ],
+      "frames": 8,
+      "opaque_pixels": 236956,
+      "material_classes": 3
+    },
+    {
+      "collection": "Stone_Square_Watch_Tower",
+      "source": "stone_architecture/Stone Architecture.blend",
+      "source_sha256": "dc51fab081b0fbd3924a0facc6bd5abd554a2215fdc616c46524b8819056e01e",
+      "atlas_size_px": [
+        604,
+        658
+      ],
+      "frames": 8,
+      "opaque_pixels": 320396,
+      "material_classes": 3
+    },
+    {
       "collection": "Surface_AshlarWall",
       "source": "surfaces/Settlement Surfaces.blend",
       "source_sha256": "13a2e1c2b389d1a267a39258cb2e2547802475269546df3150b448c0adfbb0f1",
@@ -721,6 +876,114 @@
       "material_classes": 6
     },
     {
+      "collection": "Urban_Drapers_Arcade",
+      "source": "urban_houses/Urban Houses.blend",
+      "source_sha256": "66ab534f743e224e6cc8d96501a1880cd42092aa1ff18f0eecad522bad6dd991",
+      "atlas_size_px": [
+        933,
+        518
+      ],
+      "frames": 8,
+      "opaque_pixels": 342692,
+      "material_classes": 6
+    },
+    {
+      "collection": "Urban_Flint_Rubble_House",
+      "source": "urban_houses/Urban Houses.blend",
+      "source_sha256": "66ab534f743e224e6cc8d96501a1880cd42092aa1ff18f0eecad522bad6dd991",
+      "atlas_size_px": [
+        720,
+        502
+      ],
+      "frames": 8,
+      "opaque_pixels": 262464,
+      "material_classes": 6
+    },
+    {
+      "collection": "Urban_Galleried_Inn",
+      "source": "urban_houses/Urban Houses.blend",
+      "source_sha256": "66ab534f743e224e6cc8d96501a1880cd42092aa1ff18f0eecad522bad6dd991",
+      "atlas_size_px": [
+        1050,
+        552
+      ],
+      "frames": 8,
+      "opaque_pixels": 412060,
+      "material_classes": 6
+    },
+    {
+      "collection": "Urban_London_Close_Studded",
+      "source": "urban_houses/Urban Houses.blend",
+      "source_sha256": "66ab534f743e224e6cc8d96501a1880cd42092aa1ff18f0eecad522bad6dd991",
+      "atlas_size_px": [
+        827,
+        524
+      ],
+      "frames": 8,
+      "opaque_pixels": 307529,
+      "material_classes": 6
+    },
+    {
+      "collection": "Urban_London_Corner_Jetty",
+      "source": "urban_houses/Urban Houses.blend",
+      "source_sha256": "66ab534f743e224e6cc8d96501a1880cd42092aa1ff18f0eecad522bad6dd991",
+      "atlas_size_px": [
+        853,
+        594
+      ],
+      "frames": 8,
+      "opaque_pixels": 371789,
+      "material_classes": 6
+    },
+    {
+      "collection": "Urban_Paris_Narrow_Shop",
+      "source": "urban_houses/Urban Houses.blend",
+      "source_sha256": "66ab534f743e224e6cc8d96501a1880cd42092aa1ff18f0eecad522bad6dd991",
+      "atlas_size_px": [
+        716,
+        681
+      ],
+      "frames": 8,
+      "opaque_pixels": 357543,
+      "material_classes": 6
+    },
+    {
+      "collection": "Urban_Paris_Twin_Gables",
+      "source": "urban_houses/Urban Houses.blend",
+      "source_sha256": "66ab534f743e224e6cc8d96501a1880cd42092aa1ff18f0eecad522bad6dd991",
+      "atlas_size_px": [
+        896,
+        616
+      ],
+      "frames": 8,
+      "opaque_pixels": 415044,
+      "material_classes": 6
+    },
+    {
+      "collection": "Urban_Row_Annex",
+      "source": "urban_houses/Urban Houses.blend",
+      "source_sha256": "66ab534f743e224e6cc8d96501a1880cd42092aa1ff18f0eecad522bad6dd991",
+      "atlas_size_px": [
+        642,
+        396
+      ],
+      "frames": 8,
+      "opaque_pixels": 170165,
+      "material_classes": 5
+    },
+    {
+      "collection": "Urban_Stone_Underframe",
+      "source": "urban_houses/Urban Houses.blend",
+      "source_sha256": "66ab534f743e224e6cc8d96501a1880cd42092aa1ff18f0eecad522bad6dd991",
+      "atlas_size_px": [
+        812,
+        526
+      ],
+      "frames": 8,
+      "opaque_pixels": 301951,
+      "material_classes": 6
+    },
+    {
       "collection": "Village_Cot_Daub",
       "source": "village/Village_Architecture.blend",
       "source_sha256": "ca21eab01ee3fcd31d6283929b933c4ad6482c9a081e04f4b03318db5fcc6b63",
@@ -806,8 +1069,8 @@
     }
   ],
   "counts": {
-    "collections": 57,
-    "frames": 456,
-    "opaque_pixels": 5871384
+    "collections": 76,
+    "frames": 608,
+    "opaque_pixels": 11309730
   }
 }

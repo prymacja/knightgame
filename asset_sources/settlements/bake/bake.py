@@ -17,7 +17,7 @@ SCALE=24
 ELEV=30
 ANGLES=[90,45,0,-45,-90,-135,-180,-225]
 HEADINGS=['E','SE','S','SW','W','NW','N','NE']
-SOURCES={'town':'Town Buildings.blend','village':'Village_Architecture.blend','civic':'Civic Buildings.blend','props':'Settlement Props.blend','surfaces':'Settlement Surfaces.blend','gardens':'Gardens and Scale.blend'}
+SOURCES={'town':'Town Buildings.blend','village':'Village_Architecture.blend','civic':'Civic Buildings.blend','props':'Settlement Props.blend','surfaces':'Settlement Surfaces.blend','gardens':'Gardens and Scale.blend','urban_houses':'Urban Houses.blend','stone_architecture':'Stone Architecture.blend','cathedral':'Gothic Cathedral.blend'}
 SIN=math.sin(math.radians(ELEV));COS=math.cos(math.radians(ELEV))
 CAM_VECTOR=Vector((0,-COS,SIN))
 UP=Vector((0,SIN,COS))
@@ -117,9 +117,17 @@ def render_pack(s,camera,file_node,direction,coll,points,indices,cfg,tmp):
     # Space cells apart in the camera plane so neighboring instances never
     # cast a shadow on each other. The gap derives from model depth and
     # the light ray's projection; crop it away afterwards.
-    depth_span=max((p-q).length for p in (Vector((min(v[i] for v in points) for i in range(3))),) for q in (Vector((max(v[i] for v in points) for i in range(3))),))
+    lo=Vector([min(v[i] for v in points) for i in range(3)])
+    hi=Vector([max(v[i] for v in points) for i in range(3)])
+    depth_span=(hi-lo).length
     ray_forward=max(.35,direction.dot(CAM_VECTOR))
-    gap=max(4,math.ceil(depth_span*SCALE*max(abs(direction.dot(RIGHT)),abs(direction.dot(UP)))/ray_forward)+4)
+    ratio=max(abs(direction.dot(RIGHT)),abs(direction.dot(UP)))/ray_forward
+    gap=max(4,math.ceil(depth_span*SCALE*ratio)+4)
+    # The origin can be a little off the true bounds centre (shop awnings,
+    # wells, fence corners). Bound the actual depth across distinct rotations
+    # too. Six extra pixels from per-cell trim padding are guaranteed.
+    depths=[(Matrix.Rotation(math.radians(ANGLES[i]),3,'Z')@q).dot(CAM_VECTOR) for i in indices for q in points]
+    gap=max(gap,math.ceil((max(depths)-min(depths))*SCALE*ratio)-5)
     # Pack into a landscape sheet, no artificial cropping into fixed icon cells.
     nx=min(4,len(indices));ny=math.ceil(len(indices)/nx)
     # The conservative isolated gap is not part of any sprite.
@@ -232,7 +240,7 @@ def list_libraries(root):
     paths={}
     for folder in sorted(p for p in root.iterdir() if p.is_dir() and p.name!='bake'):
         files=sorted(folder.glob('*.blend'))
-        if not files:continue
+        if not files or not (folder/'manifest.json').is_file():continue
         favorite=folder/SOURCES.get(folder.name,'')
         path=favorite if favorite.is_file() else files[0]
         paths[folder.name]=path
