@@ -1557,11 +1557,16 @@ func head() -> void:
 	draw_angel_halo(true)
 
 func paint_head() -> void:
+	# Snap only the raster head, never the solved anatomy. The halo
+	# uses this same rounded neck pivot and preserves the exact +5 lift.
+	var continuous_neck:Vector2=j.neck
+	if AngelArt.active(look):j.neck=continuous_neck.round()
 	# The raised cloak and wicker screen are one native head layer.
 	# Suppress its full cylinder before painting the closed wool shell.
 	if not (CloakArt.raised(look) and top_head()=="beekeeper_hat"):paint_head_base()
 	if CloakArt.raised(look):
 		part("hood opening cloak "+str(top_head())+str(has_coif()),func():CloakArt.hood(sheet,surface,origin,j.neck,j.fore,look,false,mirror))
+	j.neck=continuous_neck
 
 func paint_head_base() -> void:
 	if CynocephalusArt.active(look):
@@ -3104,6 +3109,9 @@ func throwing_front(side:int)->bool:
 	var cast:=smoothstep(.29,.57,phase)*(1.-smoothstep(.68,1.,phase))
 	return float(j.right.y)*side+float(j.fore.y)*(.72-.42*wind+.30*cast)>.01
 
+func unarmed_far_walk(side:int)->bool:
+	return j.clip=="Walk" and primary.is_empty() and secondary.is_empty() and raised_mask==0 and absf(j.fore.x)>.6 and j.fore.y>.3 and j.right.y*side<-.3
+
 func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 	var item:=primary if side==1 else secondary
 	depth_layer=STRIKE_LAYER if side==1 else (SHIELD_LAYER if secondary in SHIELDS else BODY_LAYER)
@@ -3189,6 +3197,13 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 			grip.y-=1.5*carry_weight
 		elbow=start.lerp(grip,.52)+Vector2(0,4 if raised or j.guard else 2)
 		if item=="" and not raised: elbow+=outward*1.35
+		if unarmed_far_walk(side):
+			# The far upper arm is mostly held in the torso's projected
+			# thickness, not projected sideways like the near shoulder.
+			# Keep a short hand swing at the contour as its depth changes.
+			start=j.torso+Vector2(j.fore.x*3.3,-1.3)
+			grip=start+Vector2(j.fore.x*(.7+side*j.gait*1.7),9.8)
+			elbow=start.lerp(grip,.50)+Vector2(j.fore.x*.35,1.8)
 		if item in HEATERS and j.fore.y<-.3:
 			elbow=j.torso+Vector2(-7. if j.guard else -8.,4. if j.guard else 7.)
 		# The anatomical right elbow is on the far side in NW.
@@ -3481,11 +3496,18 @@ func draw_angel_wings(front:bool)->void:
 
 func draw_angel_halo(front:bool)->void:
 	if not AngelArt.active(look) or AngelArt.halo_front(j.fore)!=front:return
-	var center:Vector2=j.neck
-	if j.has("bow") and j.bow.bend>.001:center=j.bow.dst_neck
-	# Native opaque gold pigment; actual intrinsic illumination is a
-	# separate presentation pass, independent of the halo layer.
-	AngelArt.paint_halo(pixels,relief,origin,center,j.fore,mirror)
+	# The head stamps and disc share the same snapped rigid pivot.
+	# During a prostration, apply exactly the head's inverse native
+	# transform rather than repositioning an upright disc independently.
+	if j.has("bow") and j.bow.bend>.001:
+		sheet.fill(Color.TRANSPARENT);surface.fill(Color.TRANSPARENT)
+		AngelArt.paint_halo(sheet,surface,origin,j.neck,j.fore,mirror)
+		Devotion.warp(sheet,surface,origin,j.bow,true)
+		var box:=sheet.get_used_rect()
+		pixels.blit_rect_mask(sheet,sheet,box,box.position)
+		relief.blit_rect_mask(surface,sheet,box,box.position)
+	else:
+		AngelArt.paint_halo(pixels,relief,origin,j.neck,j.fore,mirror)
 
 func draw_cape(front:bool)->void:
 	if CloakArt.active(look):
@@ -3753,6 +3775,8 @@ func dress(joints: Dictionary) -> void:
 	# quarter views. A far arm and its whole object remain behind the torso.
 	if primary in ClericalArt.ITEMS and not throwing_hand(1):front_r=j.right.y>.25 or j.fore.y>.85
 	if secondary in ClericalArt.ITEMS and not throwing_hand(-1):front_l=j.right.y<-.25 or j.fore.y>.85
+	if unarmed_far_walk(1):front_r=false
+	if unarmed_far_walk(-1):front_l=false
 	if censer_swing_hand(1) and primary=="censer":front_r=CenserSwingArt.front(j,1)
 	if censer_swing_hand(-1) and secondary=="censer":front_l=CenserSwingArt.front(j,-1)
 	# The mount is on the actor's back. In south/profile views it sits
