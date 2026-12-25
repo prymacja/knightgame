@@ -3,7 +3,8 @@ extends SceneTree
 const KINDS=["giant_snake","two_legged_snake","winged_snake","king_cobra"]
 func _initialize()->void:
 	var failed:=false
-	for kind:String in KINDS:
+	var targets:Array=["basilisk"] if "--basilisk-only" in OS.get_cmdline_user_args() else KINDS
+	for kind:String in targets:
 		var stem:="res://art/%s_turn"%kind
 		var art:Texture2D=load(stem+".png")
 		if art==null:
