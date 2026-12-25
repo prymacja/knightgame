@@ -15,6 +15,8 @@ var passive_ticks:Dictionary={}
 var viewed_revision:=-1
 var visual_clock:=0.
 var viewed_clock:=-1.
+var viewed_eye:=Vector2.INF
+var projection:=false
 var last_campaign_minute:=-1.
 
 func setup(owner_game)->void:
@@ -82,14 +84,39 @@ func sync_view()->void:
 		var shader:=ShaderMaterial.new()
 		shader.shader=OVERLAY
 		material=shader
+		projection=not game.is_wilderness() and game.has_method("wall_eye")
+		shader.set_shader_parameter("projected_walls",projection)
+		shader.set_shader_parameter("material_map",game.surface_buffer.get_texture())
+		if projection:
+			shader.set_shader_parameter("eye_height",float(game.EYE_HEIGHT))
+			var box:Rect2=game.dungeon_bounds
+			shader.set_shader_parameter("scene_bounds",Vector4(box.position.x,box.position.y,box.end.x,box.end.y))
+	if projection:
+		var eye:Vector2=game.wall_eye()
+		if eye!=viewed_eye and material.shader==OVERLAY:
+			material.set_shader_parameter("wall_eye",eye)
+			viewed_eye=eye
 	# Shader-only time changes never invalidate/rebuild the native mesh.
 	if viewed_clock!=visual_clock:
 		material.set_shader_parameter("smoke_clock",visual_clock)
 		viewed_clock=visual_clock
 	if not visible or viewed_revision!=field.revision:
+		if projection and material.shader==OVERLAY:_bind_boundaries()
 		show()
 		viewed_revision=field.revision
 		queue_redraw()
+
+# Only nearby physical boundaries can affect an occupied or feathered
+# neighbour cell. Bind this short list on field revisions, not per frame.
+func _bind_boundaries()->void:
+	var near:Rect2=field.active_bounds().grow(Field.CELL+12.)
+	var selected:=PackedVector4Array()
+	for box:Rect2 in game.walls+game.voids:
+		if not box.has_area() or not box.intersects(near) or selected.size()>=32:continue
+		selected.append(Vector4(box.position.x,box.position.y,box.end.x,box.end.y))
+	material.set_shader_parameter("boundary_count",selected.size())
+	selected.resize(32)
+	material.set_shader_parameter("boundaries",selected)
 
 func _draw()->void:
 	if field.has_live():field.draw(self)

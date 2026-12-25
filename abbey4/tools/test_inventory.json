@@ -31,6 +31,11 @@
       "args": [], "expected": ["Incense pause clicks:", "failures 0"], "timeout_seconds": 180
     },
     {
+      "script": "incense_wall_pause_test.gd", "gpu_only": false,
+      "reason": "Actual four-direction dungeon smoke clipping, projected wall-depth and feather regression, blocked physical concentration, exact empty/pigment/material images and real paused menu clicks.",
+      "args": [], "expected": ["Incense wall/pause audit:", "failures 0"], "timeout_seconds": 240
+    },
+    {
       "script": "incense_runtime_test.gd", "gpu_only": false,
       "reason": "Actual dungeon and outdoor stage incense lifecycle, passive/burst emission, fuel identity, checkpoint/absence, weighted opt-in routes, post-light pixel comparison.",
       "args": [], "expected": ["Incense runtime:", "0 failures"], "timeout_seconds": 240
