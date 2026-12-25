@@ -15,6 +15,7 @@ SOURCES={
  'Prop_':'props/Settlement Props.blend','Garden_':'gardens/Gardens and Scale.blend',
  'Reference_':'gardens/Gardens and Scale.blend','Urban_':'urban_houses/Urban Houses.blend',
  'Stone_':'stone_architecture/Stone Architecture.blend','Cathedral_':'cathedral/Gothic Cathedral.blend',
+ 'Castle_':'castle/North Castle.blend',
 }
 PLACEHOLDER={
  'Cathedral_Gothic':(24,46,29),
@@ -431,16 +432,53 @@ for x,y,h in [(-27,-3,90),(-18,-4,45),(-6,-8,0),(0,-7,135),(0,2,90),(-8,5,45),
               (-11,17,90),(-4,29,45)]:
     prop('Reference_Human_175m',x,y,h,'Human scale references','human')
 
+# Northern enclave closes the formerly open north gate. Keep the existing
+# building/prop IDs stable; replace only the obsolete wall portions, add one
+# physically joined short curtain beside the western drum, and stop the road
+# before the closed castle entrance. The east, west and south gates remain open.
+if 'Castle_North_Facade' in A:
+    obsolete={'Stone_Postern_Gate_055','Stone_Curtain_Straight_098',
+              'Stone_Curtain_Straight_099','Stone_Curtain_Short_100',
+              'Stone_Curtain_Straight_101','Stone_Curtain_Straight_102'}
+    old_count=len(INST)
+    castle=fort('Castle_North_Facade',-28,53.55,0,'Northern castle')
+    castle['id']='Castle_North_Facade_001'
+    castle['gate_closed']=True
+    castle['gate_approach_m']=[-28,48.5]
+    connector=fort('Stone_Curtain_Short',-50.2,52,0,'Northern castle')
+    connector['id']='Stone_Curtain_Short_Castle_Join'
+    INST[:]=[i for i in INST if i['id'] not in obsolete]
+    assert len(INST)==old_count-len(obsolete)+2
+    # The geometry reserves the castle's entire conservative base. Pavement
+    # extends only to its front, with an open, directly reachable forecourt.
+    def clip_y(points,limit):
+        out=[]
+        for a,b in zip(points,points[1:]+points[:1]):
+            if a[1]<=limit:out.append(a)
+            if (a[1]<=limit)!=(b[1]<=limit):
+                q=(limit-a[1])/(b[1]-a[1])
+                out.append([round(a[0]+q*(b[0]-a[0]),4),limit])
+        return out
+    for r in ROADS:
+        if r['id'].startswith('North gate street'):
+            r['polygon']=clip_y(r['polygon'],49.05)
+    ROADS[:]=[r for r in ROADS if len(r['polygon'])>=3]
+    for path in PATHS:
+        if path['id']=='North gate street':
+            path['id']='Castle approach street'
+            path['points']=path['points'][:-2]+[[-28,49.05]]
+    poly('Castle forecourt',[(-31.25,46.8),(-24.4,46.8),(-24.4,49.05),(-31.25,49.05)],'setts','square')
+
 # Clear path witness graph: exact junction points with gate endpoints plus
 # expected cart path and precinct entries. Connectivity checked on raster mask.
 ENTRIES={'south gate':[0,-49],'west gate':[-49,-4],'east gate':[49,-25],
-         'north gate':[-28,49],'market centre':[-4,-3],
+         'castle gate':[-28,48.5],'market centre':[-4,-3],
          'cathedral forecourt':[24,-5],'parish lane':[-10,24],
          'west artisans':[-35,-29],'east store lane':[33,-34],'east close':[45,23]}
 manifest={'schema':'knightgame-settlement-layout-v1','units':'metres','up':'+Z','asset_front':'-Y','origin_m':[0,0,0],
-          'extent_m':[-56,-56,56,56],'wall_bounds_m':[-52,-52,52,52],
+          'extent_m':[-56,-56,56,60],'wall_bounds_m':[-52,-52,52,52],
           'ground':{'default':'earth','polygons':[
-           {'id':'Town ground','surface':'earth','polygon':[[-56,-56],[56,-56],[56,56],[-56,56]]},
+           {'id':'Town ground','surface':'earth','polygon':[[-56,-56],[56,-56],[56,60],[-56,60]]},
            {'id':'Cathedral green close','surface':'grass','polygon':[[8,-.4],[42,-.4],[42,46.5],[8,46.5]]},
            {'id':'North croft green','surface':'grass','polygon':[[-48,32],[-31,32],[-31,48],[-48,48]]},
            {'id':'Parish green','surface':'grass','polygon':[[-26,31],[1,31],[1,48],[-26,48]]},

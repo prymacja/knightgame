@@ -57,4 +57,26 @@ for gate in [v for v in d['instances'] if v['kind']=='fortification' and 'Gate' 
    start=ob.matrix_world@Vector((x,-8,z))
    hit=tree.ray_cast(start,direction,16)
    check(hit[0] is None,'Blocked actual portal',gate['id'],x,z,hit)
+# Closed castle gate and true connection to retained northern curtains.
+castle=next(v for v in d['instances'] if v['collection']=='Castle_North_Facade')
+check(castle.get('gate_closed'), 'castle gate is a closed facade')
+verts=[];faces=[]
+for other in [v for v in d['instances'] if v['kind']=='fortification' and v['y']>45]:
+ inst=bpy.data.objects[other['id']]
+ for src in inst.instance_collection.all_objects:
+  if src.type!='MESH':continue
+  mat=inst.matrix_world@src.matrix_world;i=len(verts)
+  verts.extend(mat@p.co for p in src.data.vertices)
+  faces.extend(tuple(i+j for j in p.vertices) for p in src.data.polygons)
+tree=BVHTree.FromPolygons(verts,faces)
+for x in (-.6,-.3,0,.3,.6):
+ for z in (.3,.9,1.55,2.1):
+  hit=tree.ray_cast(Vector((castle['x']+x,castle['y']-8,z)),Vector((0,1,0)),16)
+  check(hit[0] is not None,'Closed actual castle gate must stop entry',x,z)
+# Rays across northern enclosure at a human body height. Dense sampling
+# catches visually disconnected wall stretches, especially the new joins.
+for i in range(841):
+ x=-52+i*.05
+ hit=tree.ray_cast(Vector((x,47,1.1)),Vector((0,1,0)),14)
+ check(hit[0] is not None,'Unjoined north perimeter castle geometry',x)
 print(checks,'Blender assembly checks, 0 failures; exact bounds for',len(bounds),'instanced assets; actual gate clearances verified.',flush=True)

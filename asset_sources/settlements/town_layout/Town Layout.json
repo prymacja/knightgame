@@ -12,7 +12,7 @@
     -56,
     -56,
     56,
-    56
+    60
   ],
   "wall_bounds_m": [
     -52,
@@ -37,11 +37,11 @@
           ],
           [
             56,
-            56
+            60
           ],
           [
             -56,
-            56
+            60
           ]
         ]
       },
@@ -853,7 +853,7 @@
       "surface": "cobbles"
     },
     {
-      "id": "North gate street",
+      "id": "Castle approach street",
       "width_m": 5.2,
       "points": [
         [
@@ -873,12 +873,8 @@
           42.0
         ],
         [
-          -28.0,
-          52.0
-        ],
-        [
-          -28.0,
-          55.0
+          -28,
+          49.05
         ]
       ],
       "surface": "cobbles"
@@ -1610,39 +1606,16 @@
           40.6623
         ],
         [
-          -30.2295,
-          50.6623
+          -29.2621,
+          49.05
         ],
         [
-          -25.7705,
-          53.3377
+          -23.1979,
+          49.05
         ],
         [
           -19.7705,
           43.3377
-        ]
-      ],
-      "surface": "cobbles",
-      "kind": "road"
-    },
-    {
-      "id": "North gate street:4",
-      "polygon": [
-        [
-          -30.6,
-          52.0
-        ],
-        [
-          -30.6,
-          55.0
-        ],
-        [
-          -25.4,
-          55.0
-        ],
-        [
-          -25.4,
-          52.0
         ]
       ],
       "surface": "cobbles",
@@ -1856,77 +1829,6 @@
         [
           -19.5979,
           41.005
-        ]
-      ],
-      "surface": "cobbles",
-      "kind": "road"
-    },
-    {
-      "id": "North gate street:joint:4",
-      "polygon": [
-        [
-          -25.4,
-          52.0
-        ],
-        [
-          -25.5979,
-          52.995
-        ],
-        [
-          -26.1615,
-          53.8385
-        ],
-        [
-          -27.005,
-          54.4021
-        ],
-        [
-          -28.0,
-          54.6
-        ],
-        [
-          -28.995,
-          54.4021
-        ],
-        [
-          -29.8385,
-          53.8385
-        ],
-        [
-          -30.4021,
-          52.995
-        ],
-        [
-          -30.6,
-          52.0
-        ],
-        [
-          -30.4021,
-          51.005
-        ],
-        [
-          -29.8385,
-          50.1615
-        ],
-        [
-          -28.995,
-          49.5979
-        ],
-        [
-          -28.0,
-          49.4
-        ],
-        [
-          -27.005,
-          49.5979
-        ],
-        [
-          -26.1615,
-          50.1615
-        ],
-        [
-          -25.5979,
-          51.005
         ]
       ],
       "surface": "cobbles",
@@ -5171,6 +5073,29 @@
       ],
       "surface": "earth",
       "kind": "road"
+    },
+    {
+      "id": "Castle forecourt",
+      "polygon": [
+        [
+          -31.25,
+          46.8
+        ],
+        [
+          -24.4,
+          46.8
+        ],
+        [
+          -24.4,
+          49.05
+        ],
+        [
+          -31.25,
+          49.05
+        ]
+      ],
+      "surface": "setts",
+      "kind": "square"
     }
   ],
   "entries_m": {
@@ -5186,9 +5111,9 @@
       49,
       -25
     ],
-    "north gate": [
+    "castle gate": [
       -28,
-      49
+      48.5
     ],
     "market centre": [
       -4,
@@ -7612,46 +7537,6 @@
       "placeholder": false
     },
     {
-      "id": "Stone_Postern_Gate_055",
-      "collection": "Stone_Postern_Gate",
-      "library": "stone_architecture/Stone Architecture.blend",
-      "x": -28,
-      "y": 52,
-      "z": 0,
-      "rotation_deg": 180,
-      "group": "Medieval enceinte",
-      "kind": "fortification",
-      "footprint_m": [
-        [
-          -24.756,
-          53.8243
-        ],
-        [
-          -31.244,
-          53.8243
-        ],
-        [
-          -31.244,
-          50.1757
-        ],
-        [
-          -24.756,
-          50.1757
-        ]
-      ],
-      "bounds_min_m": [
-        -3.244,
-        -1.8243,
-        0.0
-      ],
-      "bounds_max_m": [
-        3.244,
-        1.8243,
-        7.325
-      ],
-      "placeholder": false
-    },
-    {
       "id": "Stone_Square_Watch_Tower_056",
       "collection": "Stone_Square_Watch_Tower",
       "library": "stone_architecture/Stone Architecture.blend",
@@ -9326,206 +9211,6 @@
       ],
       "bounds_max_m": [
         2.0,
-        0.7,
-        5.2525
-      ],
-      "placeholder": false
-    },
-    {
-      "id": "Stone_Curtain_Straight_098",
-      "collection": "Stone_Curtain_Straight",
-      "library": "stone_architecture/Stone Architecture.blend",
-      "x": -46.35,
-      "y": 52.0,
-      "z": 0,
-      "rotation_deg": 0,
-      "group": "Medieval enceinte",
-      "kind": "fortification",
-      "footprint_m": [
-        [
-          -50.35,
-          51.3
-        ],
-        [
-          -42.35,
-          51.3
-        ],
-        [
-          -42.35,
-          52.7
-        ],
-        [
-          -50.35,
-          52.7
-        ]
-      ],
-      "bounds_min_m": [
-        -4.0,
-        -0.7,
-        0.0
-      ],
-      "bounds_max_m": [
-        4.0,
-        0.7,
-        5.2525
-      ],
-      "placeholder": false
-    },
-    {
-      "id": "Stone_Curtain_Straight_099",
-      "collection": "Stone_Curtain_Straight",
-      "library": "stone_architecture/Stone Architecture.blend",
-      "x": -38.35,
-      "y": 52.0,
-      "z": 0,
-      "rotation_deg": 0,
-      "group": "Medieval enceinte",
-      "kind": "fortification",
-      "footprint_m": [
-        [
-          -42.35,
-          51.3
-        ],
-        [
-          -34.35,
-          51.3
-        ],
-        [
-          -34.35,
-          52.7
-        ],
-        [
-          -42.35,
-          52.7
-        ]
-      ],
-      "bounds_min_m": [
-        -4.0,
-        -0.7,
-        0.0
-      ],
-      "bounds_max_m": [
-        4.0,
-        0.7,
-        5.2525
-      ],
-      "placeholder": false
-    },
-    {
-      "id": "Stone_Curtain_Short_100",
-      "collection": "Stone_Curtain_Short",
-      "library": "stone_architecture/Stone Architecture.blend",
-      "x": -32.35,
-      "y": 52.0,
-      "z": 0,
-      "rotation_deg": 0,
-      "group": "Medieval enceinte",
-      "kind": "fortification",
-      "footprint_m": [
-        [
-          -34.35,
-          51.3
-        ],
-        [
-          -30.35,
-          51.3
-        ],
-        [
-          -30.35,
-          52.7
-        ],
-        [
-          -34.35,
-          52.7
-        ]
-      ],
-      "bounds_min_m": [
-        -2.0,
-        -0.7,
-        0.0
-      ],
-      "bounds_max_m": [
-        2.0,
-        0.7,
-        5.2525
-      ],
-      "placeholder": false
-    },
-    {
-      "id": "Stone_Curtain_Straight_101",
-      "collection": "Stone_Curtain_Straight",
-      "library": "stone_architecture/Stone Architecture.blend",
-      "x": -21.65,
-      "y": 52.0,
-      "z": 0,
-      "rotation_deg": 0,
-      "group": "Medieval enceinte",
-      "kind": "fortification",
-      "footprint_m": [
-        [
-          -25.65,
-          51.3
-        ],
-        [
-          -17.65,
-          51.3
-        ],
-        [
-          -17.65,
-          52.7
-        ],
-        [
-          -25.65,
-          52.7
-        ]
-      ],
-      "bounds_min_m": [
-        -4.0,
-        -0.7,
-        0.0
-      ],
-      "bounds_max_m": [
-        4.0,
-        0.7,
-        5.2525
-      ],
-      "placeholder": false
-    },
-    {
-      "id": "Stone_Curtain_Straight_102",
-      "collection": "Stone_Curtain_Straight",
-      "library": "stone_architecture/Stone Architecture.blend",
-      "x": -13.65,
-      "y": 52.0,
-      "z": 0,
-      "rotation_deg": 0,
-      "group": "Medieval enceinte",
-      "kind": "fortification",
-      "footprint_m": [
-        [
-          -17.65,
-          51.3
-        ],
-        [
-          -9.65,
-          51.3
-        ],
-        [
-          -9.65,
-          52.7
-        ],
-        [
-          -17.65,
-          52.7
-        ]
-      ],
-      "bounds_min_m": [
-        -4.0,
-        -0.7,
-        0.0
-      ],
-      "bounds_max_m": [
-        4.0,
         0.7,
         5.2525
       ],
@@ -14810,15 +14495,100 @@
         1.75
       ],
       "placeholder": false
+    },
+    {
+      "id": "Castle_North_Facade_001",
+      "collection": "Castle_North_Facade",
+      "library": "castle/North Castle.blend",
+      "x": -28,
+      "y": 53.55,
+      "z": 0,
+      "rotation_deg": 0,
+      "group": "Northern castle",
+      "kind": "fortification",
+      "footprint_m": [
+        [
+          -49.0774,
+          49.0765
+        ],
+        [
+          -6.9226,
+          49.0765
+        ],
+        [
+          -6.9226,
+          58.0235
+        ],
+        [
+          -49.0774,
+          58.0235
+        ]
+      ],
+      "bounds_min_m": [
+        -21.0774,
+        -4.4735,
+        0.0
+      ],
+      "bounds_max_m": [
+        21.0774,
+        4.4735,
+        15.915
+      ],
+      "placeholder": false,
+      "gate_closed": true,
+      "gate_approach_m": [
+        -28,
+        48.5
+      ]
+    },
+    {
+      "id": "Stone_Curtain_Short_Castle_Join",
+      "collection": "Stone_Curtain_Short",
+      "library": "stone_architecture/Stone Architecture.blend",
+      "x": -50.2,
+      "y": 52,
+      "z": 0,
+      "rotation_deg": 0,
+      "group": "Northern castle",
+      "kind": "fortification",
+      "footprint_m": [
+        [
+          -52.2,
+          51.3
+        ],
+        [
+          -48.2,
+          51.3
+        ],
+        [
+          -48.2,
+          52.7
+        ],
+        [
+          -52.2,
+          52.7
+        ]
+      ],
+      "bounds_min_m": [
+        -2.0,
+        -0.7,
+        0.0
+      ],
+      "bounds_max_m": [
+        2.0,
+        0.7,
+        5.2525
+      ],
+      "placeholder": false
     }
   ],
   "statistics": {
     "buildings": 47,
-    "fortifications": 63,
+    "fortifications": 59,
     "props": 103,
     "gardens": 2,
     "human_references": 19,
-    "unique_asset_types": 48,
+    "unique_asset_types": 49,
     "burgage_yards": 14,
     "placeholder_instances": 0
   }

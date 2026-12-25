@@ -124,8 +124,8 @@ def camera(name,target,azimuth,elevation,ortho,w,h):
 # Native gameplay camera fixed pitch 24px/m (1200 px = 50 metres horizontally),
 # exactly the same projection convention as the directional asset baker. The
 # aerial camera is a design study, intentionally not an in-game screenshot.
-aerial=camera('Aerial — medieval street network',(0,0,4),28,52,159,1600,1300)
-top=camera('Plan — orthographic north up',(0,0,0),0,90,120,1250,1250)
+aerial=camera('Aerial — medieval street network',(0,2,4),28,52,162,1600,1300)
+top=camera('Plan — orthographic north up',(0,2,0),0,90,124,1250,1250)
 market=camera('Market — native 24 px per metre',(-7,-3,4),0,30,50,1200,850)
 street=camera('West gate street — human scale',(-33,-4,4),0,30,31,1240,880)
 cathedral=camera('Cathedral close — forecourt',(23,18,8),22,30,61,1440,1080)

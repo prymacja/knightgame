@@ -1,0 +1,83 @@
+{
+  "units": "metres",
+  "front": "-Y",
+  "up": "+Z",
+  "pivot": "gate center in X; centered full bounds in Y; ground Z=0",
+  "models": [
+    {
+      "asset_collection": "Castle_North_Facade",
+      "name": "Castle_North_Facade",
+      "collection": "Castle_North_Facade",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collection_instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "description": "Original castle frontage with a deep closed oak portal, twin projecting drums, crenellated curtains, an old keep and a slate-roofed hall; one southward view.",
+      "local_min_m": [
+        -21.077358,
+        -4.473525,
+        0.0
+      ],
+      "local_max_m": [
+        21.077358,
+        4.473525,
+        15.915
+      ],
+      "dimensions_m": [
+        42.154716,
+        8.94705,
+        15.915
+      ],
+      "objects": 62,
+      "vertices": 174914,
+      "faces": 113059,
+      "materials": [
+        "Castle \u2022 brick 1",
+        "Castle \u2022 brick 2",
+        "Castle \u2022 brick 3",
+        "Castle \u2022 brick 4",
+        "Castle \u2022 brick 5",
+        "Castle \u2022 brick 6",
+        "Castle \u2022 dark 1",
+        "Castle \u2022 dark 2",
+        "Castle \u2022 dressed limestone 1",
+        "Castle \u2022 dressed limestone 2",
+        "Castle \u2022 dressed limestone 3",
+        "Castle \u2022 glass 1",
+        "Castle \u2022 iron 1",
+        "Castle \u2022 iron 2",
+        "Castle \u2022 mortar 1",
+        "Castle \u2022 slate roofing 1",
+        "Castle \u2022 slate roofing 2",
+        "Castle \u2022 slate roofing 3",
+        "Castle \u2022 slate roofing 4",
+        "Castle \u2022 slate roofing 5",
+        "Castle \u2022 stone 1",
+        "Castle \u2022 stone 2",
+        "Castle \u2022 stone 3",
+        "Castle \u2022 stone 4",
+        "Castle \u2022 stone 5",
+        "Castle \u2022 stone 6",
+        "Castle \u2022 stone 7",
+        "Castle \u2022 timber 1",
+        "Castle \u2022 timber 2",
+        "Castle \u2022 timber 3",
+        "Castle \u2022 timber 4",
+        "Castle \u2022 wood end grain 2"
+      ],
+      "frontage_m": [
+        0,
+        -3.393525
+      ],
+      "gate_closed": true,
+      "opening_width_m": 4.05,
+      "opening_height_m": 5.0
+    }
+  ]
+}

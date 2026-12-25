@@ -1,0 +1,103 @@
+{
+  "schema": 1,
+  "collection": "Castle_North_Facade",
+  "source": "castle/North Castle.blend",
+  "source_sha256": "230a96cacc8c9b5c4e4ea55a4ca29209f55bbb75666da50498e5448e076b9d0e",
+  "px_per_m": 24,
+  "elevation_deg": 30,
+  "heading_order": [
+    "S"
+  ],
+  "angles_deg": [
+    0
+  ],
+  "frames": [
+    {
+      "heading": "S",
+      "rotation_deg": 0,
+      "rect": [
+        0,
+        0,
+        1014,
+        437
+      ],
+      "anchor": [
+        507,
+        385
+      ],
+      "opaque_pixels": 317492
+    }
+  ],
+  "metric_bounds": [
+    [
+      -21.07736,
+      -4.47353,
+      0.0
+    ],
+    [
+      21.07736,
+      4.47352,
+      15.915
+    ]
+  ],
+  "atlas_size_px": [
+    1014,
+    437
+  ],
+  "pigment": "Castle_North_Facade.png",
+  "material": "Castle_North_Facade_spec.png",
+  "material_channels": [
+    "response_strength",
+    "gloss",
+    "warm_metal_tint",
+    "coverage"
+  ],
+  "anchor_convention": "relative to trimmed rect, top-left corner, integer pixel boundary at projected local ground origin",
+  "projection": "x=24*world_x, y=-12*world_y-24*cos(30deg)*world_z; world y points north; no independent scaling",
+  "render_samples": 24,
+  "source_responses": [
+    [
+      7,
+      36,
+      3
+    ],
+    [
+      7,
+      37,
+      5
+    ],
+    [
+      12,
+      47,
+      3
+    ],
+    [
+      29,
+      78,
+      4
+    ],
+    [
+      32,
+      73,
+      2
+    ]
+  ],
+  "coverage_rule": "half coverage",
+  "shadow": {
+    "file": "Castle_North_Facade_shadow.png",
+    "anchor": [
+      504,
+      210
+    ],
+    "size": [
+      1179,
+      264
+    ],
+    "solar_direction": [
+      -0.38,
+      -0.58,
+      0.72
+    ]
+  },
+  "gate_closed": true
+}

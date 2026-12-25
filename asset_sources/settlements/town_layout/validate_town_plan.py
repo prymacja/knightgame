@@ -3,10 +3,11 @@ from PIL import Image,ImageDraw,ImageFilter
 from collections import deque
 import json,math
 from pathlib import Path
-p=Path(__file__).resolve().with_name('Town Layout.json');d=json.loads(p.read_text());S=8;N=112*S+1
-def xy(v):return (round((v[0]+56)*S),round((56-v[1])*S))
-def vxy(v):return (v[0]/S-56,56-v[1]/S)
-im=Image.new('L',(N,N),0);dr=ImageDraw.Draw(im)
+p=Path(__file__).resolve().with_name('Town Layout.json');d=json.loads(p.read_text());S=8
+x0,y0,x1,y1=d['extent_m'];W=round((x1-x0)*S)+1;H=round((y1-y0)*S)+1
+def xy(v):return (round((v[0]-x0)*S),round((y1-v[1])*S))
+def vxy(v):return (v[0]/S+x0,y1-v[1]/S)
+im=Image.new('L',(W,H),0);dr=ImageDraw.Draw(im)
 for r in d['road_polygons']:dr.polygon([xy(p) for p in r['polygon']],fill=255)
 for a in d['instances']:
  if a['kind']=='human':continue
@@ -31,13 +32,16 @@ seen={start};todo=deque([start])
 while todo:
  x,y=todo.popleft()
  for a in ((x+1,y),(x-1,y),(x,y+1),(x,y-1)):
-  if 0<=a[0]<N and 0<=a[1]<N and pix[a] and a not in seen:seen.add(a);todo.append(a)
-for k,v in {**d['entries_m'],'south exterior':[0,-54.4],'west exterior':[-54.4,-4],'east exterior':[54.4,-26],'north exterior':[-28,54.4]}.items():
+  if 0<=a[0]<W and 0<=a[1]<H and pix[a] and a not in seen:seen.add(a);todo.append(a)
+for k,v in {**d['entries_m'],'south exterior':[0,-54.4],'west exterior':[-54.4,-4],'east exterior':[54.4,-26]}.items():
  q=xy(v);print(k,q,pix[q],q in seen)
  if q not in seen:
   # Permit 0.5 m witness adjustment if original location was on obstacle.
   raise AssertionError((k,'nearest connected point',min((math.dist(q,s)/S,vxy(s)) for s in seen)))
  checks+=1
+# Castle gate is reachable from town but the closed portal is not a map exit.
+assert 'castle gate' in d['entries_m'] and xy([-28,54.4]) not in seen
+checks+=1
 # Test road reach by actual forward frontage ray. Footprint points at center of
 # main facade may be a window, but door leads onto the same frontage strip.
 for b in d['instances']:
