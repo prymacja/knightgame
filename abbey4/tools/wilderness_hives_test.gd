@@ -63,6 +63,13 @@ func run()->void:
 	for y in art.image.get_height():
 		for x in art.image.get_width():alpha=alpha and art.image.get_pixel(x,y).a==spec.get_pixel(x,y).a
 	check(alpha and art.image.get_used_rect().has_area(),"Hive material alpha exact")
+	var small:=Hive.art(true)
+	var paired:=not small.is_empty()
+	if paired:
+		var m:Image=small.spec.get_image()
+		for y in small.image.get_height():
+			for x in small.image.get_width():paired=paired and small.image.get_pixel(x,y).a==m.get_pixel(x,y).a
+	check(paired and small.used.size.x<art.used.size.x and small.used.size.y<art.used.size.y and small.used.size.x>=art.used.size.x*.5,"Standing hive is smaller at native pitch with exact paired material alpha")
 	var icon:=Icons.new().icon("honeycomb")
 	check(Inventory.MATERIALS.has("honeycomb") and Inventory.stackable("honeycomb") and icon!=null and icon.get_size()==Vector2(32,32),"Honeycomb is a native stackable crafting ingredient")
 	var hosts:Dictionary={}
@@ -115,6 +122,13 @@ func run()->void:
 		stage.set_process(false);stage.set_physics_process(false)
 		var hive:Dictionary=stage.plan.hives.filter(func(h):return h.id==fixtures[host].id)[0]
 		var count:int=stage.enemies.size()
+		var points:=Hive.buzz_points(hive,0.)
+		var moves:=Hive.buzz_points(hive,.75)!=points
+		var on_grid:=true
+		for p:Vector2 in points:on_grid=on_grid and p==p.snapped(Vector2.ONE*2.) and p.distance_to(Hive.rect(hive).get_center())<90.
+		check(points.size()>=4 and points.size()<=7 and moves and on_grid and points==Hive.buzz_points(hive,0.),host+" passive buzzing uses bounded moving native pixels without extra actors")
+		var own:=Hive.solar(hive,stage.solar_slot(),stage.solar_vector())
+		check(not own.is_empty() and Hive.shadow_foot(hive)==Hive.rect(hive).position+Vector2(Hive.hive_art(hive).base)*2.,host+" reduced or original model retains matching shadow anchor")
 		stage.player=stage._resolve(hive.position+Vector2(32,42),11.)
 		stage.direction=Vector2.UP
 		await capture(stage,"hive-"+host+"-before.png")

@@ -11,6 +11,8 @@ const DRESS_SWATCHES := NaturalCloth.SWATCHES
 # Future garments can supply their own bodice, hem and sleeve painter.
 const GARMENTS := {"medieval_dress":"Medieval dress","nun_habit_brown":"Nun habit: brown","nun_habit_white":"Nun habit: white","nun_habit_black":"Nun habit: black"}
 const VEIL_SWATCHES := NaturalCloth.SWATCHES
+const HeadwearArt = preload("res://female_headwear_art.gd")
+const BeekeeperArt = preload("res://beekeeper_art.gd")
 const APRON_MAT := Color(.019,.31,.015,1.)
 const VEIL_MAT := Color(.021,.34,.018,1.)
 const COWL_MAT := Color(.024,.32,.008,1.)
@@ -74,7 +76,7 @@ const FACE_BACK := [
 const CynocephalusArt=preload("res://cynocephalus_art.gd")
 const CapeArt=preload("res://cape_art.gd")
 var look := {"skin":0,"hair":true,"hairstyle":"shoulder","hair_color":Color("50392b"),"garment":"medieval_dress","cloth":Color("793b46"),
-	"apron":false,"cape":"","cape_color":CapeArt.DEFAULT_DYE,"hood":"","hood_color":Color("625040"),"veil":false,"veil_color":Color("393735")}
+	"apron":false,"cape":"","cape_color":CapeArt.DEFAULT_DYE,"hood":"","hood_color":Color("625040"),"veil":false,"veil_color":Color("393735"),"headwear":"","headwear_color":Color("793b46")}
 var pixels := Image.create_empty(144,162,false,Image.FORMAT_RGBA8)
 var relief := Image.create_empty(144,162,false,Image.FORMAT_RGBA8)
 var art: ImageTexture
@@ -470,10 +472,13 @@ func paint_medieval_dress(torso:Vector2,neck:Vector2,fore:Vector2,right:Vector2,
 	var cardinal:=absf(fore.x)<.01
 	var rear:=fore.y<-.4
 	var canine:=CynocephalusArt.active(look)
-	var hood:="" if canine else str(look.get("hood",""))
+	var headwear:="" if canine else str(look.get("headwear",""))
+	var crowned:=headwear in ["hennin","embroidered_cap"]
+	var beekeeper:=headwear=="beekeeper_hat"
+	var hood:="" if canine or crowned else str(look.get("hood",""))
 	var raised:=hood=="hood_up"
-	var veiled:=not canine and bool(look.get("veil",false))
-	var free_hair:bool=look.hair and not canine and not raised and not veiled
+	var veiled:=not canine and not crowned and not beekeeper and bool(look.get("veil",false))
+	var free_hair:bool=look.hair and not canine and not raised and not veiled and not crowned and not beekeeper
 	# The CapeArt skeleton follows shortened or resting female joints.
 	var cape_j:=j.duplicate()
 	cape_j.torso=torso
@@ -510,8 +515,11 @@ func paint_medieval_dress(torso:Vector2,neck:Vector2,fore:Vector2,right:Vector2,
 	if not hood.is_empty():
 		paint_cowl_cape(torso,neck,fore,right,resting,hood=="hood_down",look.hood_color)
 	if canine:CynocephalusArt.paint(pixels,relief,ANCHOR,neck,fore)
-	else:face_plate(neck,fore,raised or veiled)
+	elif not beekeeper:face_plate(neck,fore,raised or veiled or crowned)
+	if crowned: HeadwearArt.paint(self,headwear,neck,torso,fore,look.get("headwear_color",Color("793b46")))
+	if beekeeper and raised: BeekeeperArt.paint_core(pixels,relief,ANCHOR,neck,fore,true)
 	if raised: paint_cowl_head(neck,fore,look.hood_color)
+	if beekeeper:BeekeeperArt.paint(pixels,relief,ANCHOR,neck,fore,raised,true)
 	# Rear views see the drape on the back of the dress. Front/side
 	# drapes were painted behind the body, never as two chest strands.
 	if free_hair:
@@ -756,10 +764,16 @@ func paint_cowl_head(neck:Vector2,fore:Vector2,dye:Color)->void:
 	for row in widths.size():
 		var y:=row-5
 		var w:int=widths[row]
-		for x in range(-w,w+1):
+		# A veil conceals the underlying cloth point, retaining its
+		# established slim overlay silhouette without a protruding tip.
+		var tip:=GarmentArt.hood_point_extension(fore,y,true) if not look.get("veil",false) or look.get("headwear", "")=="beekeeper_hat" else 0
+		var left:=tip if fore.x>0. else 0
+		var right:=tip if fore.x<0. else 0
+		for x in range(-w-left,w+right+1):
 			var aperture:=2 if y>=-2 and y<=2 else 1
 			if not rear and y>=-3 and y<=3 and abs(x-cx)<=aperture: continue
 			var tone:=2+int(x<0)-int(abs(x)==w)
+			tone=GarmentArt.hood_point_tone(fore,x,y,w,tone)
 			dot(n+Vector2(x,y),GarmentArt.hood_shade(dye,tone),COWL_MAT)
 
 

@@ -70,7 +70,7 @@ func run()->void:
 	demo.inventory.add_to_backpack("lantern")
 	demo.inventory.set_condition("lantern",.16,false)
 	demo.inventory.set_condition("sword",.56,false)
-	demo.inventory.set_condition("shield",.83,false)
+	demo.inventory.set_condition("wooden_shield",.83,false)
 	check(demo.checkpoint(),"save legacy-style provision counter")
 	var slot:int=demo.run.slot
 	demo._resume_slot(slot)
@@ -97,7 +97,7 @@ func run()->void:
 		await process_frame
 		await process_frame
 		check(inv.condition_of("lantern")==1. and demo.run.fuel==count-1 and inv.location("lantern")==dest,"drag oil onto "+dest+" lantern")
-		check(inv.body==before.body and inv.accessories==before.accessories and inv.condition_of("sword")==.56 and inv.condition_of("shield")==.83,"no collateral equipment mutation")
+		check(inv.body==before.body and inv.accessories==before.accessories and inv.condition_of("sword")==.56 and inv.condition_of("wooden_shield")==.83,"no collateral equipment mutation")
 		var saved:Dictionary=demo.store.load_slot(slot)
 		check(saved.fuel==count-1 and saved.inventory.condition.get("lantern",1.)==1. and saved.inventory.body==inv.body and saved.inventory.accessories==inv.accessories and saved.inventory.backpack==inv.backpack,"drag checkpoint persisted")
 		if demo.run.fuel>0:

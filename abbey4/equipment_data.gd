@@ -9,7 +9,7 @@ const HABIT_DYES := ["45423d","69503a","a49980"]
 const LEGACY_GARMENTS := ["habit_black","habit_brown","habit_white","habit_black_down","habit_brown_down","habit_white_down"]
 const HOODS := ["hood_up","hood_down"]
 const HEAD_BASE := HOODS+["cap"]
-const HEAD_TOP := ["helmet","reinforced_helm","nasal","mitre"]
+const HEAD_TOP := ["helmet","reinforced_helm","nasal","mitre","beekeeper_hat"]
 const HEAD_LAYERS := ["hood","coif_layer","head"]
 const JewelryArt=preload("res://jewelry_art.gd")
 const BODY_LAYERS := ["under","padding","mail_layer","chest","outer","cape"]
@@ -28,6 +28,7 @@ const ITEMS := {
 	"habit_brown_down": {"label":"Brown habit (legacy)","slot":"under","price":3,"description":"Brown wool habit with knotted cord."},
 	"habit_white_down": {"label":"White habit (legacy)","slot":"under","price":3,"description":"Undyed wool habit with knotted cord."},
 	"mitre": {"label":"Bishop's mitre","slot":"head","price":4,"description":"White episcopal mitre with orphrey and lappets."},
+	"beekeeper_hat": {"label":"Beekeeper's Hat","slot":"head","price":3,"description":"Woven wicker face screen against bee stings."},
 	"hood_up": {"label":"Cloth cowl (raised)","slot":"hood","price":3,"description":"Separate raised hood and shoulder cape."},
 	"hood_down": {"label":"Cloth cowl (folded)","slot":"hood","price":3,"description":"Separate lowered hood and shoulder cape."},
 	"gambeson": {"label": "Gambeson", "slot": "padding", "price": 5, "description": "Sleeveless quilted padding.", "protection": 0.15},
@@ -335,7 +336,7 @@ const LOCKED := ["greatsword"]
 const SHIELDS := ["shield","wooden_shield","plain_shield","plain_wooden_shield","buckler","round_wooden_shield"]
 const HANDS := ["","sword","spear","mace","halberd","battle_axe","torch","lantern","shield","wooden_shield","plain_shield","plain_wooden_shield","buckler","round_wooden_shield"]
 const RETIRED := ["greatsword","copper_ring","hood_down"]+LEGACY_GARMENTS
-const SHOP_STOCK := ["reinforced_helm", "reinforced_cuirass", "sword","shield","helmet","chestplate","tunic","gambeson","mail","surcoat","cap","coif","nasal","lantern","spear","mace","halberd","battle_axe","wooden_shield","buckler","plain_shield","plain_wooden_shield","round_wooden_shield","plain_surcoat","mitre"]+GARMENTS+["hood_up","cape","heraldic_cape"]
+const SHOP_STOCK := ["reinforced_helm", "reinforced_cuirass", "sword","shield","helmet","chestplate","tunic","gambeson","mail","surcoat","cap","coif","nasal","lantern","spear","mace","halberd","battle_axe","wooden_shield","buckler","plain_shield","plain_wooden_shield","round_wooden_shield","plain_surcoat","mitre","beekeeper_hat"]+GARMENTS+["hood_up","cape","heraldic_cape"]
 
 var body: Dictionary[String, String] = {
 	"under":"", "outer":"", "cape":"", "padding":"", "mail_layer":"", "hood":"", "coif_layer":"", "head": "helmet", "chest": "chestplate", "right_arm": "sword", "left_arm": "shield"
@@ -412,6 +413,9 @@ func equip_studio(look: Dictionary) -> bool:
 	if next.head=="mitre":
 		next.hood=""
 		next.coif_layer=""
+	if next.head=="beekeeper_hat":
+		next.coif_layer=""
+		if next.hood=="cap":next.hood=""
 	if next.under=="bishop_vestments":
 		for slot in ["padding","mail_layer","chest","outer"]: next[slot]=""
 	if not legal_hands(next.right_arm,next.left_arm,"lantern" in accessories) or not _legal_wear(next): return false
@@ -432,6 +436,8 @@ func equip_studio(look: Dictionary) -> bool:
 	body.assign(next)
 	for key in ["skin","hair","beard","hair_color","beard_color","cloth","padding","steel"]:
 		if look.has(key): appearance[key]=look[key]
+	if look.has("surcoat_color"):appearance.surcoat_color=look.surcoat_color
+	elif look.has("cloth") and appearance.has("surcoat_color"):appearance.surcoat_color=look.cloth
 	if garment=="habit":appearance.habit_color=look.get("habit_color","brown")
 	appearance.hood_color=look.get("hood_color",appearance.get("hood_color",DEFAULT_HOOD_COLOR))
 	appearance.cape_color=look.get("cape_color",appearance.get("cape_color",DEFAULT_CAPE_COLOR))
@@ -456,7 +462,7 @@ static func legal_headwear(head:String,hood:String,coif_layer:="")->bool:
 	elif head=="coif":
 		coif_layer="coif"
 		head=""
-	return (head=="" or head in HEAD_TOP) and (hood=="" or hood in HEAD_BASE) and coif_layer in ["","coif"] and not (head=="mitre" and (hood!="" or coif_layer!=""))
+	return (head=="" or head in HEAD_TOP) and (hood=="" or hood in HEAD_BASE) and coif_layer in ["","coif"] and not (head=="mitre" and (hood!="" or coif_layer!="")) and not (head=="beekeeper_hat" and (hood=="cap" or coif_layer!=""))
 
 static func _legal_wear(b:Dictionary)->bool:
 	if not legal_headwear(b.get("head",""),b.get("hood",""),b.get("coif_layer","")): return false
@@ -493,6 +499,9 @@ func _wear_state()->Dictionary:
 	if next.head=="mitre":
 		for slot in ["hood","coif_layer"]:
 			if next[slot]!="": stowed.append(next[slot]); next[slot]=""
+	if next.head=="beekeeper_hat":
+		for slot in ["hood","coif_layer"]:
+			if next[slot]!="" and next[slot] not in HOODS: stowed.append(next[slot]); next[slot]=""
 	if next.under=="bishop_vestments":
 		for slot in ["padding","mail_layer","chest","outer"]:
 			if next[slot]!="": stowed.append(next[slot]); next[slot]=""
@@ -519,7 +528,9 @@ func column_layers(column:String)->Array[String]:
 
 func column_can_expand(column:String)->bool:
 	var state:=_wear_state()
-	if column=="head": return state.body.head!="mitre" and column_layers(column).size()<HEAD_LAYERS.size()
+	if column=="head":
+		if state.body.head=="beekeeper_hat":return state.body.hood==""
+		return state.body.head!="mitre" and column_layers(column).size()<HEAD_LAYERS.size()
 	if column=="body": return state.body.cape.is_empty() if state.body.under=="bishop_vestments" else column_layers(column).size()<BODY_LAYERS.size()
 	return false
 
@@ -528,7 +539,7 @@ func column_drop_slot(id:String,column:String)->String:
 	var slot:=_wear_slot(id)
 	if slot=="" or not (slot in (HEAD_LAYERS if column=="head" else (BODY_LAYERS if column=="body" else []))): return ""
 	# Exclusive garments intentionally replace the whole column.
-	if id in ["mitre","bishop_vestments"]: return slot
+	if id in ["mitre","bishop_vestments","beekeeper_hat"]: return slot
 	var b:Dictionary=_wear_state().body
 	b[slot]=id
 	return slot if _legal_wear(b) else ""
@@ -1141,6 +1152,9 @@ func _move_plan(item_id:String,destination:String,index:int)->Dictionary:
 	# mutates the actual bag or condition data.
 	var clear_slots:Array=[]
 	if item_id=="mitre" and destination=="head": clear_slots=["hood","coif_layer"]
+	elif item_id=="beekeeper_hat" and destination=="head":
+		clear_slots=["coif_layer"]
+		if draft.body.hood=="cap":clear_slots.append("hood")
 	elif item_id=="bishop_vestments" and destination=="under": clear_slots=["padding","mail_layer","chest","outer"]
 	for slot in clear_slots:
 		var old_id:String=draft.body[slot]

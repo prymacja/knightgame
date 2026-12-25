@@ -2,6 +2,10 @@ extends RefCounted
 
 const Styles = preload("res://styles/catalog.gd")
 const Menu=preload("res://menu_theme.gd")
+const StatusIcons=preload("res://status_icons.gd")
+# Alternate HUDs retain their original anchors and are never covered by
+# the condition row, including intentionally bottom-mounted vitals.
+const STATUS_ORIGINS:={"Age of Harvest":Vector2(250,18),"Cyclopean: The Great Abyss":Vector2(208,70),"Cyclopean II: The Dreamlands":Vector2(208,70),"Darkwood":Vector2(208,34),"Dungeon Lurker":Vector2(282,32),"Fear & Hunger":Vector2(872,628),"Ichorous":Vector2(270,32),"Mondrayn":Vector2(288,63),"Scorched Sun":Vector2(786,620),"Your Debt Is Paid":Vector2(202,60)}
 const INK := Color("09090c")
 
 # These flourishes stay outside the combat area and never change the crop.
@@ -260,6 +264,7 @@ func draw(canvas: Node2D,game,title: String) -> void:
 		"Mondrayn": mondrayn()
 		"Scorched Sun": sun()
 		"Your Debt Is Paid": debt()
+	StatusIcons.draw(c,STATUS_ORIGINS.get(key,Vector2(282,14)),StatusIcons.actor_active(g))
 	if g.god_mode():
 		var y := 123 if key.begins_with("Cyclopean") else 138 if key=="Your Debt Is Paid" else 101
 		text_at("God mode",1149,y,14,bright,true)

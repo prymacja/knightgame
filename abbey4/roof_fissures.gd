@@ -1,4 +1,6 @@
 extends RefCounted
+
+const SolarCalendar=preload("res://expedition/run_calendar.gd")
 # Roof apertures are strictly decorative: independent deterministic stream,
 # no changed layout/version/collision or loot. Existing floor plans and saves
 # acquire the same roof on every visit without serializing transient light.
@@ -41,7 +43,7 @@ static func ray_chord(world:Vector2, eye:Vector2, eye_height:float, fissure:Dict
 
 
 static func daylight(minutes:float)->float:
-	var hour:=fposmod(minutes,1440.)/60.
+	var hour:=SolarCalendar.solar_minute(minutes)/60.
 	return smoothstep(6.,7.75,hour)*(1.-smoothstep(16.,18.,hour))
 
 static func puddles(fissures:Array)->Array:

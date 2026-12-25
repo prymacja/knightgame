@@ -596,16 +596,6 @@ func _build_item_spawner() -> void:
 	spawn_grid.add_theme_constant_override("h_separation",6)
 	spawn_grid.add_theme_constant_override("v_separation",6)
 	scroller.add_child(spawn_grid)
-	for id:String in Gear.spawn_ids():
-		var cell:=Button.new()
-		cell.custom_minimum_size=Vector2(76,66)
-		cell.icon=spawn_art.icon(id)
-		cell.expand_icon=true
-		cell.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
-		cell.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
-		cell.pressed.connect(_grant_spawn_choice.bind(id))
-		spawn_grid.add_child(cell)
-		spawn_cells[id]=cell
 	_button(page,"Back to Navigation",open_navigation)
 	spawn_tooltip=PanelContainer.new()
 	spawn_tooltip.theme=panel.theme
@@ -618,6 +608,19 @@ func _build_item_spawner() -> void:
 	add_child(spawn_tooltip)
 	spawn_tooltip.hide()
 	_update_spawn_cells()
+
+func _ensure_item_spawn_cells()->void:
+	if not spawn_cells.is_empty():return
+	for id:String in Gear.spawn_ids():
+		var cell:=Button.new()
+		cell.custom_minimum_size=Vector2(76,66)
+		cell.icon=spawn_art.icon(id)
+		cell.expand_icon=true
+		cell.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		cell.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+		cell.pressed.connect(_grant_spawn_choice.bind(id))
+		spawn_grid.add_child(cell)
+		spawn_cells[id]=cell
 
 func _build_enemy_spawner()->void:
 	enemy_spawner_page=_page(settings_page)
@@ -634,9 +637,7 @@ func _build_enemy_spawner()->void:
 	grid.add_theme_constant_override("v_separation",6)
 	scroller.add_child(grid)
 	enemy_spawner_grid=grid
-	# Keep the existing small core catalogue; new sheets are instantiated
-	# only when opening the spawner, using their Idle-only texture banks.
-	_ensure_enemy_spawn_cells(EnemySpawnCell.SHEETS.keys())
+	# Catalog artwork is needed only on the first actual spawner visit.
 	_button(page,"Back to Navigation",open_navigation)
 
 func _ensure_enemy_spawn_cells(ids:Array)->void:
@@ -687,6 +688,7 @@ func _spawn_host_available() -> bool:
 	return is_instance_valid(studio_host) and studio_host.has_method("spawn_item") and not studio_host.run.is_empty() and studio_host.run.hp>0
 
 func _update_spawn_cells() -> void:
+	if spawn_cells.is_empty():return
 	var host_available:=_spawn_host_available()
 	spawn_art.configure(studio_host.inventory.appearance if host_available else {})
 	for id:String in spawn_cells:
@@ -736,6 +738,10 @@ func _grant_spawn_choice(id:String) -> void:
 
 func open_item_spawner() -> void:
 	if not _spawn_host_available(): return
+	# Configure before the first icon build, so the active crest and cloth
+	# do not invalidate and repaint the dynamic subset immediately after.
+	spawn_art.configure(studio_host.inventory.appearance)
+	_ensure_item_spawn_cells()
 	show_settings(false)
 	tabs.hide()
 	item_spawner_page.show()
@@ -892,7 +898,7 @@ func close_settings() -> void:
 
 func open_studio() -> void:
 	if is_instance_valid(studio): return
-	var editor:=preload("res://sprite_studio.gd").new()
+	var editor=load("res://sprite_studio.gd").new()
 	editor.model.set_sword_tattering(float(values.get("sword_tattering",0.)))
 	studio=editor
 	# Only read a detached preview of the current gear. No live equip or
@@ -921,7 +927,7 @@ func open_studio() -> void:
 
 func open_studio_test()->void:
 	if not is_instance_valid(studio) or is_instance_valid(studio_test): return
-	var area:=preload("res://sprite_test_area.gd").new()
+	var area=load("res://sprite_test_area.gd").new()
 	area.configure_preview(studio.active_preview_model(),studio.body_type,values)
 	area.return_to_studio.connect(close_studio_test)
 	area.return_to_game.connect(return_studio_game)

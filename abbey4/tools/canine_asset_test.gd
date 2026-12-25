@@ -2,7 +2,7 @@ extends SceneTree
 ## Native atlas registration and anatomy/turnaround regression; no preview-only
 ## assets involved. The normal Studio/arena integration is audited separately.
 const NAMES=["wolf","wolf_brown","wolf_black","wolf_white","dog","dog_brown","dog_black","dog_white","dog_blond"]
-const CLIPS={"Idle":Vector2i(0,8),"Walk":Vector2i(8,12),"Strike":Vector2i(20,12),"Recoil":Vector2i(32,4),"Fall":Vector2i(36,8)}
+const CLIPS={"Idle":Vector2i(0,8),"Walk":Vector2i(8,12),"Strike":Vector2i(20,12),"Recoil":Vector2i(32,4),"Fall":Vector2i(36,8),"Bow":Vector2i(44,8),"Play":Vector2i(52,12),"StalkLeft":Vector2i(64,12),"StalkRight":Vector2i(76,12),"Leap":Vector2i(88,12)}
 var checks:=0
 var failures:=0
 func _initialize()->void:run.call_deferred()
@@ -40,7 +40,7 @@ func run()->void:
 		var image:=tex.get_image();var material:=spec.get_image();var pal:=palette.get_image()
 		var cells:Array[Rect2i]=meta.get_meta("cells")
 		var anchors:PackedVector2Array=meta.get_meta("anchors")
-		check(meta.get_meta("clips")==CLIPS and meta.get_meta("directions")==8 and cells.size()==352 and anchors.size()==352,name+" clip order / eight heading frame count")
+		check(meta.get_meta("clips")==CLIPS and meta.get_meta("directions")==8 and cells.size()==800 and anchors.size()==800,name+" clip order / eight heading frame count")
 		var register:=true;var anatomy:=true;var eyes_ok:=true;var seen:Dictionary={}
 		for i in cells.size():
 			var box:=cells[i];var crop:=image.get_region(box);var m:=material.get_region(box);var t:=pal.get_region(box)
@@ -65,7 +65,7 @@ func run()->void:
 				if not family_masks.has(family):family_masks[family]=[]
 				family_masks[family].append(materials)
 			else:register=register and family_masks[family][i]==materials
-		check(register,name+" all 352 pigment/material/palette frames match, transparent padding and ground anchor")
+		check(register,name+" all 800 pigment/material/palette frames match, transparent padding and ground anchor")
 		check(seen.size()==8 and anatomy,name+" all eight distinct idle directions and connected tested poses")
 		check(eyes_ok,name+" visible eyes use intended species color, rear eye may be occluded")
 	print("Canine asset audit: ",checks," checks, ",failures," failures")

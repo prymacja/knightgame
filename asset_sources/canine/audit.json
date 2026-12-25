@@ -11,10 +11,15 @@
       "Walk": 12,
       "Strike": 12,
       "Recoil": 4,
-      "Fall": 8
+      "Fall": 8,
+      "Bow": 8,
+      "Play": 12,
+      "StalkLeft": 12,
+      "StalkRight": 12,
+      "Leap": 12
     },
-    "poses": 44,
-    "cells": 352,
+    "poses": 100,
+    "cells": 800,
     "cell": [
       64,
       64
@@ -75,7 +80,7 @@
     ],
     "alpha_match": true,
     "padding": ">=1 pixel",
-    "shadow_tiles": 44
+    "shadow_tiles": 100
   },
   "dog": {
     "variants": [
@@ -90,10 +95,15 @@
       "Walk": 12,
       "Strike": 12,
       "Recoil": 4,
-      "Fall": 8
+      "Fall": 8,
+      "Bow": 8,
+      "Play": 12,
+      "StalkLeft": 12,
+      "StalkRight": 12,
+      "Leap": 12
     },
-    "poses": 44,
-    "cells": 352,
+    "poses": 100,
+    "cells": 800,
     "cell": [
       64,
       64
@@ -154,6 +164,6 @@
     ],
     "alpha_match": true,
     "padding": ">=1 pixel",
-    "shadow_tiles": 44
+    "shadow_tiles": 100
   }
 }

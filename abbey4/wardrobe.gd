@@ -435,7 +435,7 @@ func has_hood_cape() -> bool:
 	return not CynocephalusArt.active(look) and look.hood in ["hood_up","hood_down"] and not has_cap()
 
 func top_head() -> String:
-	return look.head if not CynocephalusArt.active(look) and look.head in ["helmet","reinforced_helm","nasal","mitre"] else ""
+	return look.head if not CynocephalusArt.active(look) and look.head in ["helmet","reinforced_helm","nasal","mitre","beekeeper_hat"] else ""
 
 func equip(body: Dictionary,accessories: Array = []) -> void:
 	lantern_mounted="lantern" in accessories
@@ -1207,7 +1207,8 @@ func body() -> void:
 			pixel(Vector2(center.x+x,ribs.y+y),"knstmpl"[clampi(tone,1,6)])
 
 func surcoat_dye() -> Color:
-	return look.cloth if look.get("plain_surcoat",false) or look.crest=="" or Heraldry.resolve(look.crest)!=look.crest else Heraldry.design(look.crest).dye
+	var plain_dye:Color=look.get("surcoat_color",look.cloth)
+	return plain_dye if look.get("plain_surcoat",false) or look.crest=="" or Heraldry.resolve(look.crest)!=look.crest else Heraldry.design(look.crest).dye
 
 func coat(kind: String) -> void:
 	var mail := kind=="mail"
@@ -1347,7 +1348,16 @@ func head() -> void:
 	# Only an unarmored head shows the raised cloth shell. Its independent
 	# cape is drawn at the shoulder even under coif/helmet; no rim or void
 	# may project around an armored head.
-	var raised_hood:bool=has_hood_cape() and look.hood=="hood_up" and not coif and kind==""
+	var raised_hood:bool=has_hood_cape() and look.hood=="hood_up" and not coif and kind in ["","beekeeper_hat"]
+	# Wicker covers the head completely: leave no skin, hair or beard
+	# under its mesh. A raised cowl has a solid wicker core beneath the
+	# cloth and only its forward face/projecting side is painted above.
+	if kind=="beekeeper_hat":
+		if raised_hood:
+			part("beekeeper inner",func():preload("res://beekeeper_art.gd").paint_core(sheet,surface,origin,n,j.fore))
+			part("beekeeper hood "+look.hood_color.to_html(),func():GarmentArt.hood_head(sheet,surface,origin,j,look.hood_color))
+		part("beekeeper wicker "+str(raised_hood),func():preload("res://beekeeper_art.gd").paint(sheet,surface,origin,n,j.fore,raised_hood))
+		return
 	if kind in ["helmet","reinforced_helm"]:
 		# The mail collar can protrude below the bucket's lower rim.
 		if coif: draw_coif(n,flip,rear,profile)

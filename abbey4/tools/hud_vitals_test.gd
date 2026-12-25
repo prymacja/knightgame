@@ -188,11 +188,10 @@ func run()->void:
 	game.set_process(false)
 	game.set_physics_process(false)
 	game.enemies.clear()
-	# Ordinary equipped starting torch and surcoat, in the actual first
+	# Ordinary equipped starting torch and plain surcoat, in the actual first
 	# generated room instead of the dark entry threshold. No debug light
 	# or fabricated backdrop is needed for the finished gameplay proof.
 	game.inventory.move("torch","left_arm")
-	game.inventory.move("surcoat","outer")
 	game.inventory.set_condition("torch",1.,false)
 	game.player=game.plan.rooms[0]
 	game.direction=Vector2.DOWN

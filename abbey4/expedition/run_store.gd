@@ -2,6 +2,8 @@ extends RefCounted
 
 const Layout = preload("res://expedition/layout.gd")
 const Inventory = preload("res://equipment_data.gd")
+const NaturalCloth = preload("res://natural_cloth.gd")
+const Heraldry = preload("res://heraldry.gd")
 const SLOTS := 3
 const VERSION := 1
 const START_TIME := 6. * 60.
@@ -30,20 +32,25 @@ func _write(path: String, key: String, data: Variant) -> Error:
 	return DirAccess.rename_absolute(ProjectSettings.globalize_path(temporary), ProjectSettings.globalize_path(path))
 
 func new_run(slot: int, seed_value: int, profile: Dictionary) -> Dictionary:
-	# Gift these once at run creation, without replacing an equipped item.
-	# The fully exported inventory uses exactly the usual backpack and torch rules.
+	# Only fresh expeditions use this kit. Leave Inventory.new() unchanged
+	# for the independent Dungeon Demo, tests, and legacy-save fallback.
 	var starter := Inventory.new()
-	starter.gold = 20
+	starter.body.assign({"under":"tunic","outer":"plain_surcoat","cape":"","padding":"","mail_layer":"mail","hood":"","coif_layer":"coif","head":"nasal","chest":"","right_arm":"sword","left_arm":"wooden_shield"})
+	starter.gold=10
+	var rng:=RandomNumberGenerator.new()
+	rng.randomize()
+	starter.appearance.cloth=NaturalCloth.random_dye(rng)
+	starter.appearance.surcoat_color=Heraldry.starter_surcoat_color(profile,rng,starter.appearance.cloth)
 	starter.add_to_backpack("torch")
-	starter.add_to_backpack("surcoat")
+	starter.sync_provisions({"food":1})
 	return {
 		"version": VERSION, "generator": Layout.VERSION, "id": Crypto.new().generate_random_bytes(16).hex_encode(),
 		"slot": slot, "seed": seed_value, "profile": profile.duplicate(true), "location": "town", "depth": 0,
 		"floors": {}, "max_depth": 0, "finished": false, "minutes": START_TIME, "last_rest": START_TIME,
 		"followers": [], "follower_serial": 0, "encounter_serial": 0, "horse_owned": false,
 		"last_meal": START_TIME, "cycle_seconds": Inventory.CALENDAR_DAY_SECONDS, "hp": 100, "stamina": 100.,
-		"barrier": 100., "shield_lock": 0., "repair_wait": 0.,
-		"food": 0, "fuel": 0, "potion": 0, "inventory": export_inventory(starter),
+		"barrier": 65., "shield_lock": 0., "repair_wait": 0.,
+		"food": 1, "fuel": 0, "potion": 0, "inventory": export_inventory(starter),
 	}
 
 # Binary native Variants preserve all typed coordinates, colors and inventory

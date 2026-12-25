@@ -26,6 +26,7 @@ func run()->void:
 	demo.seed_text="42"
 	demo._start_run()
 	var gear:Inventory=demo.inventory
+	gear.move("wooden_shield","backpack")
 	for item in ["spear","mace","wooden_shield","lantern"]:
 		check(demo.spawn_item(item),"Real expedition spawner grants %s"%item)
 	check(demo.spawn_item("amber",3) and demo.spawn_item("water_bottle",2) and gear.material_count("amber")==3 and gear.material_count("water_bottle")==2,"Material stacks granted through the persistent spawner")

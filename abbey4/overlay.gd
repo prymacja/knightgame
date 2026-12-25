@@ -4,6 +4,7 @@ const StyleHUDCatalog = preload("res://styles/catalog.gd")
 var style_hud = preload("res://styles/hud.gd").new()
 const Arms=preload("res://heraldry.gd")
 const HUDArt=preload("res://hud_art.gd")
+const StatusIcons=preload("res://status_icons.gd")
 var crest_source:Texture2D
 var crest_display:Texture2D
 var crest_rim:Texture2D
@@ -560,6 +561,8 @@ func _draw() -> void:
 		HUDArt.draw_meter(self,vitals_layout.health.at,HUDArt.HEALTH_SIZE,game.hp,HUDArt.HEALTH_TINT,vitals_layout.health.hidden)
 		HUDArt.draw_meter(self,vitals_layout.stamina.at,HUDArt.STAMINA_SIZE,game.stamina,HUDArt.STAMINA_TINT,vitals_layout.stamina.hidden)
 		_draw_crest()
+		var status_at:Vector2=vitals_layout.health.at+Vector2(HUDArt.HEALTH_SIZE.x*HUDArt.PITCH+8.,0.)
+		StatusIcons.draw(self,status_at,StatusIcons.actor_active(game))
 		_draw_throw_slots()
 		if game.god_mode():
 			_words("God mode",Vector2(1148,91),16,GOLD)

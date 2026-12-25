@@ -2,6 +2,10 @@ extends Control
 const Bindings=preload("res://input_bindings.gd")
 
 signal navigate(destination: String)
+signal disease_contracted
+const StatusIcons=preload("res://status_icons.gd")
+var diseased:=false
+var status_display:Control
 
 var knight := preload("res://wardrobe.gd").new()
 const TorchFlame = preload("res://torch_flame.gd")
@@ -15,7 +19,9 @@ const ContactShadow=preload("res://actor_contact_shadow.gd")
 const HorseArt=preload("res://horse_art.gd")
 const HorseDrive=preload("res://horse_drive.gd")
 const MAP_SIZE := Vector2(1280, 720)
-const WALK_SPEED := 215.0
+const ORIGINAL_WALK_SPEED:=215.0
+const WALK_SPEED:=ORIGINAL_WALK_SPEED*.5
+const SETTLEMENT_WALK_SPEED:=ORIGINAL_WALK_SPEED*1.15
 const INTERACTION_RADIUS := 112.0
 const TEXT := Color("ddd3b9")
 const MAP_HEADING_FONT=MenuTheme.HEADER
@@ -144,6 +150,14 @@ func _ready() -> void:
 	if mode == "shop":
 		_build_shop()
 		return
+	# Peaceful maps do not have vitals meters. The same compact condition
+	# medallion remains visible in the top-left without inventing bars.
+	status_display=Control.new()
+	status_display.size=Vector2(52.,54.)
+	status_display.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	status_display.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(status_display)
+	status_display.draw.connect(func():StatusIcons.draw(status_display,Vector2(12.,14.),StatusIcons.active(false,diseased,false)))
 	if mode == "world":
 		return
 	landmarks = TOWN_LANDMARKS
@@ -194,13 +208,13 @@ func _process(delta: float) -> void:
 	_advance_ease(delta,is_walking)
 	if is_walking:
 		facing = motion
-		var speed:=WALK_SPEED*(HorseDrive.SETTLEMENT_SPEED_RATIO if uses_horse() else 1.)
+		var speed:=SETTLEMENT_WALK_SPEED*(HorseDrive.SETTLEMENT_SPEED_RATIO if uses_horse() else 1.)
 		var requested := (player + motion * speed * delta).clamp(Vector2(50, 145), Vector2(map_extent.x - 50, 620))
 		if inhabitants!=null and mode in ["town","village"]:
 			inhabitants.player_contact_axis=facing if uses_horse() else Vector2.ZERO
 			player = inhabitants.move_player(player,requested)
 		else:player=requested
-	if uses_horse():is_walking=not before.is_equal_approx(player)
+	is_walking=not before.is_equal_approx(player)
 	_advance_horse(before)
 	camera_offset.x = clampf(player.x - MAP_SIZE.x * .5, 0., map_extent.x - MAP_SIZE.x)
 	elapsed += delta
@@ -308,8 +322,15 @@ func _populate_settlement(seed_value:=-1)->void:
 	if mode not in ["town","village"]: return
 	inhabitants=SettlementPopulation.new()
 	inhabitants.populate(mode=="town",Rect2(50,145,map_extent.x-100,475),_settlement_obstacles(),player,seed_value,settlement_offers)
+	inhabitants.leper_contacted.connect(_contract_disease)
 	inhabitants.player_contact_radius=21. if uses_horse() else SettlementPopulation.PLAYER_RADIUS
 	inhabitants.player_contact_axis=facing if uses_horse() else Vector2.ZERO
+
+func _contract_disease()->void:
+	if diseased:return
+	diseased=true
+	if is_instance_valid(status_display):status_display.queue_redraw()
+	disease_contracted.emit()
 
 func _draw_settlement_scenery(_scenery:Dictionary)->void: pass
 

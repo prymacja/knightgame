@@ -50,6 +50,32 @@ static func new_creature(id:String)->bool:return id in NEW_IDS
 
 static func loose_swarm(id:String)->bool:return id in ["bat_swarm","bee_swarm"]
 
+# Mythical winged and two-legged serpents, dragons and demons are not
+# classified as wildlife. Giant natural animals and loose real swarms are.
+static func natural_animal(id:String)->bool:
+	return family(id) in ["wolf","dog","giant_snake","king_cobra","bear","boar","giant_rat","giant_toad","bat_swarm","bee_swarm"]
+
+static func canid(id:String)->bool:
+	return family(id) in ["wolf","dog"]
+
+# The first pounce and successive grounded bites share the existing contact
+# pipeline, but have distinct clocks. Idle/walk predict the NEXT strike;
+# wind/recovery use the already committed strike even across save/re-entry.
+static var _wolf_attack_profiles:Array[Dictionary]=[]
+static func combat_profile(d)->Dictionary:
+	var base:=profile(d.creature)
+	if family(d.creature)!="wolf":return base
+	# Both simulation and drawing call this frequently. Reuse the two
+	# immutable derived tables rather than allocating a dictionary/tick.
+	if _wolf_attack_profiles.is_empty():
+		var jump:=base.duplicate()
+		jump.merge({"wind":.54,"recover":.46,"cooldown":1.02,"trigger":82.,"attack_step":154.,"contact_phase":7./12.},true)
+		var bite:=base.duplicate()
+		bite.merge({"wind":.22,"recover":.25,"cooldown":.48,"trigger":float(base.contact)+4.,"attack_step":58.},true)
+		_wolf_attack_profiles.assign([jump,bite])
+	var leap:bool=d.canid_leap if d.mode in ["wind","recover"] else d.canid_leap_ready
+	return _wolf_attack_profiles[0 if leap else 1]
+
 # Giant toad gait: frame 0 planted, 1 crouch, 2 takeoff, 3-5
 # airborne, 6 landing and 7 rest. Horizontal motion peaks in flight;
 # normalizing the half-sine preserves the mean ground movement speed.

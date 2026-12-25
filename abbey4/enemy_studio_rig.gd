@@ -10,10 +10,10 @@ const ENEMIES:={
 	"drake":{"label":"Drake","sheet":"drake_turn","speed":56.,"attack":"Strike","attack_time":1.26,"palette":{"Scales":"65735c","Horns and talons":"e6d39a","Wing membranes":"913128","Eyes":"ff6419","Underside":"b69560"}},
 	"small_demon":{"label":"Small Demon","sheet":"small_demon_turn","speed":83.,"attack":"Strike","attack_time":.64,"palette":{}},
 	"skeleton":{"label":"Skeleton Warrior","sheet":"skeleton_turn","speed":72.,"attack":"Strike","attack_time":1.17,"palette":{}},
-	"wolf":{"label":"Wolf (Grey)","sheet":"wolf_turn","speed":91.0,"attack":"Strike","attack_time":0.8,"palette":{"Fur":"6e6d5b","Eyes":"cb2b26","Teeth and claws":"b9aa86"}},
-	"wolf_brown":{"label":"Wolf (Brown)","sheet":"wolf_brown_turn","speed":91.0,"attack":"Strike","attack_time":0.8,"palette":{"Fur":"7b5e43","Eyes":"cb2b26","Teeth and claws":"b9aa86"}},
-	"wolf_black":{"label":"Wolf (Black)","sheet":"wolf_black_turn","speed":91.0,"attack":"Strike","attack_time":0.8,"palette":{"Fur":"363631","Eyes":"dd3028","Teeth and claws":"b9aa86"}},
-	"wolf_white":{"label":"Wolf (White)","sheet":"wolf_white_turn","speed":91.0,"attack":"Strike","attack_time":0.8,"palette":{"Fur":"a5a08b","Eyes":"c62925","Teeth and claws":"c1b492"}},
+	"wolf":{"label":"Wolf (Grey)","sheet":"wolf_turn","speed":91.0,"attack":"Strike","attack_time":0.47,"palette":{"Fur":"6e6d5b","Eyes":"cb2b26","Teeth and claws":"b9aa86"}},
+	"wolf_brown":{"label":"Wolf (Brown)","sheet":"wolf_brown_turn","speed":91.0,"attack":"Strike","attack_time":0.47,"palette":{"Fur":"7b5e43","Eyes":"cb2b26","Teeth and claws":"b9aa86"}},
+	"wolf_black":{"label":"Wolf (Black)","sheet":"wolf_black_turn","speed":91.0,"attack":"Strike","attack_time":0.47,"palette":{"Fur":"363631","Eyes":"dd3028","Teeth and claws":"b9aa86"}},
+	"wolf_white":{"label":"Wolf (White)","sheet":"wolf_white_turn","speed":91.0,"attack":"Strike","attack_time":0.47,"palette":{"Fur":"a5a08b","Eyes":"c62925","Teeth and claws":"c1b492"}},
 	"dog":{"label":"Dog (Grey)","sheet":"dog_turn","speed":84.0,"attack":"Strike","attack_time":0.67,"palette":{"Fur":"767160","Eyes":"312b22","Teeth and claws":"b5a884"}},
 	"dog_brown":{"label":"Dog (Brown)","sheet":"dog_brown_turn","speed":84.0,"attack":"Strike","attack_time":0.67,"palette":{"Fur":"845734","Eyes":"27221b","Teeth and claws":"b5a884"}},
 	"dog_black":{"label":"Dog (Black)","sheet":"dog_black_turn","speed":84.0,"attack":"Strike","attack_time":0.67,"palette":{"Fur":"393931","Eyes":"b89750","Teeth and claws":"b5a884"}},
@@ -34,7 +34,7 @@ const ENEMIES:={
 	"giant_toad":{"label":"Giant Toad","sheet":"giant_toad_turn","speed":65.0,"attack":"Strike","attack_time":1.18,"palette":{"Body":"616e43","Eyes":"ae893d","Underside":"988756","Teeth and claws":"b5a477"}},
 }
 const PALETTE_FILE:="user://studio-enemy-palettes.cfg"
-const ORDER:=["Idle","Walk","Run","Strike","Bite","Chant","Cut","Return","Guard","Step","Recoil","Fall","Reanimate"]
+const ORDER:=["Idle","Walk","Run","Strike","Bite","Chant","Cut","Return","Guard","Step","Bow","Play","StalkLeft","StalkRight","Leap","Recoil","Fall","Reanimate"]
 var look:Dictionary={"entity":"penitent","palette":{}}
 var last:Array=[]
 var clips:Dictionary={}
@@ -45,6 +45,14 @@ var region:=Rect2i()
 var anchor:=Vector2.ZERO
 var native_pixels:Image
 var native_material:Image
+# Studio and Test share one ground-registered native canvas. With the
+# original palette, sample the production atlas directly: no transient
+# GPU uploads, texture recreation, or control resizing per animation
+# frame. The palette editor retains its one reusable upload for edits.
+var stable_preview:Image
+var preview_atlas:AtlasTexture
+var recolor_texture:ImageTexture
+var presented_texture:Texture2D
 var loaded:=""
 var extent:=Rect2i()
 var atlas:Resource
@@ -94,6 +102,11 @@ func _prepare()->void:
 	atlas=load(path+".tres")
 	var pigment:Texture2D=load(path+".png")
 	var spec:Texture2D=load(path+"_spec.png")
+	preview_atlas=AtlasTexture.new()
+	preview_atlas.atlas=pigment
+	preview_atlas.filter_clip=true
+	recolor_texture=null
+	presented_texture=null
 	sheet=pigment.get_image()
 	relief=spec.get_image()
 	if sheet.is_compressed():sheet.decompress()
@@ -120,6 +133,7 @@ func _prepare()->void:
 	for i in cells.size():
 		var box:=Rect2i(-Vector2i(pivots[i]),Vector2i(cells[i].size))
 		extent=extent.merge(box) if extent.has_area() else box
+	stable_preview=Image.create_empty(extent.size.x,extent.size.y,false,Image.FORMAT_RGBA8)
 
 func motions()->Dictionary:
 	_prepare()
@@ -134,11 +148,14 @@ func fps(clip:String)->float:
 	var count:float=clips.get(clip,1)
 	if clip==action():return count/action_time()
 	if clip=="Idle":return count/(2.5 if id=="dragon" else 1.78 if id in ["cantor","penitent"] else 1.6)
-	if clip=="Walk":
+	if clip in ["Walk","StalkLeft","StalkRight"]:
 		# Share the game gait's phase rate for newly authored creatures.
 		if Kind.loose_swarm(id):return count/1.6
 		if Kind.new_creature(id):return count*float(Kind.profile(id).stride)*1.5/TAU
 		return count/1.05
+	if clip=="Bow":return count/.88
+	if clip=="Play":return count/1.14
+	if clip=="Leap":return count/1.0
 	if clip=="Guard":return count/.52
 	if clip=="Reanimate":return count/1.4
 	if clip=="Recoil":return count/.38
@@ -221,6 +238,24 @@ func render(clip:String,frame:int,heading:int,_clock:float=0.)->bool:
 				if c.a==0.:continue
 				var key:=_group_at(c,region.position+p)
 				if changes.has(key):native_pixels.set_pixelv(p,shifted(c,Color(base[key]),changes[key]))
+	stable_preview.fill(Color.TRANSPARENT)
+	# Undo only the atlas's transparent trim: a shared world pivot with
+	# the existing crop and exact pigment/alpha, no resampling.
+	var offset:=Vector2i(display_anchor()-anchor)
+	stable_preview.blit_rect(native_pixels,Rect2i(Vector2i.ZERO,native_pixels.get_size()),offset)
+	if changes.is_empty():
+		# AtlasTexture adds the exact transparent margins without
+		# allocating a new image or touching the production texture.
+		preview_atlas.region=Rect2(region)
+		preview_atlas.margin=Rect2(Vector2(offset),Vector2(extent.size-region.size))
+		presented_texture=preview_atlas
+	else:
+		if recolor_texture==null:recolor_texture=ImageTexture.create_from_image(stable_preview)
+		else:recolor_texture.update(stable_preview)
+		presented_texture=recolor_texture
 	return true
 
+func display_anchor()->Vector2:return -Vector2(extent.position) if stable_preview!=null else anchor
+func display_pixels()->Image:return stable_preview if stable_preview!=null else native_pixels
+func display_texture()->Texture2D:return presented_texture
 func fine_pixels()->Image:return native_pixels

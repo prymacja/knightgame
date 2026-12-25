@@ -55,6 +55,17 @@ def hive():
     (OUT/'beehive.json').write_text(json.dumps({'cell':[32,40],'anchor':[16,30],'attachment':[16,10],
        'directions':1,'height':20.2,'capsules':[],'shadow_points':pts},separators=(',',':'))+'\n')
     assert np.array_equal(c[:,:,3],s[:,:,3])
+    # Standing nests are a genuinely smaller volume, rebaked at the same
+    # world texel pitch (not a scaled display sprite or squeezed material).
+    native.parts[:]=[(name,v*.65,faces,mat,grain) for name,v,faces,mat,grain in native.parts]
+    native.W,native.H,native.AX,native.AY=24,30,12,22
+    native.save_blend(SRC/'Wild Hive Standing.blend')
+    sc,ss=native.bake(0)
+    native.write_png(OUT/'beehive_standing.png',sc);native.write_png(OUT/'beehive_standing_spec.png',ss)
+    (OUT/'beehive_standing.json').write_text(json.dumps({'cell':[24,30],'anchor':[12,22],'attachment':[12,9],
+       'directions':1,'height':13.13,'capsules':[],'shadow_points':native.shadow_samples()},separators=(',',':'))+'\n')
+    assert np.array_equal(sc[:,:,3],ss[:,:,3])
+    assert len(component_counts(sc[:,:,3]))==1
     return c,s
 
 # Native inventory plate, authored as polygons and hand-shaped wax cells.

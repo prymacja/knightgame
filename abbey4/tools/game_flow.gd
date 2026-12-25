@@ -111,7 +111,7 @@ func _initialize() -> void:
 	demo.seed_text = "42"
 	demo._start_run()
 	var run_id: String = demo.run.id
-	check(demo.inventory != inventory and demo.inventory.gold == 20 and demo.inventory.body.head == "helmet",
+	check(demo.inventory != inventory and demo.inventory.gold == 10 and demo.inventory.body.head == "nasal",
 		"the Game Demo begins with its own inventory and gold")
 	demo.pause_stage()
 	demo._open_settings(true)
@@ -135,7 +135,7 @@ func _initialize() -> void:
 	flow.tuning.navigate.emit("shop")
 	await process_frame
 	await process_frame
-	check(demo.stage.mode == "town" and demo.surface_service=="armorer" and demo.inventory.gold == 29, "Navigation opens the Armorer with current run gold")
+	check(demo.stage.mode == "town" and demo.surface_service=="armorer" and demo.inventory.gold == 19, "Navigation opens the Armorer with current run gold")
 	demo.armorer_buttons["reinforced_helm"].pressed.emit()
 	flow.tuning.navigate.emit("floor:2")
 	await process_frame

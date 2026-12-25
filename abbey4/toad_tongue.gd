@@ -151,6 +151,20 @@ static func cells(pos:Vector2,facing:Vector2,phase:float,end:Vector2,end_height:
 # Main Sprite Studio animation scrubber uses the same discrete ribbon at
 # a representative 94-unit range; actual Test area aim is free/shorter.
 const PREVIEW_ANCHOR:=Vector2i(64,64)
+static var _preview_ribbon_bounds:=Rect2i()
+static func preview_ribbon_bounds()->Rect2i:
+	# The body is supplied by the editor's exact atlas extent. Compute
+	# the finite native ribbon union once so its tip cannot leave the
+	# Studio window at the same fixed pixel pitch.
+	if _preview_ribbon_bounds.has_area():return _preview_ribbon_bounds
+	for h:int in 8:
+		var facing:=Vector2.from_angle(h*TAU/8.)
+		for frame:int in STRIKE_SHAPE.size():
+			for pixel:Dictionary in cells(Vector2.ZERO,facing,float(frame)/10.,facing*94.):
+				var r:=Rect2i(Vector2i(Vector2(pixel.pixel)*.5),Vector2i.ONE)
+				_preview_ribbon_bounds=_preview_ribbon_bounds.merge(r) if _preview_ribbon_bounds.has_area() else r
+	return _preview_ribbon_bounds
+
 static func preview_sprite(body:Image,anchor:Vector2,frame:int,side:int,recolor:Callable)->Image:
 	var image:=Image.create_empty(128,128,false,Image.FORMAT_RGBA8)
 	var facing:=Vector2.from_angle(side*TAU/8.)

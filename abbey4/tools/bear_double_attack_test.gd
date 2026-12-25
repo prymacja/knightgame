@@ -198,9 +198,10 @@ func run()->void:
 		bear.mode="recover";bear.timer=.65;bear.bear_followup=true;bear.bear_rear_interrupted=false
 		stage.snapshot()
 		demo._enter_floor(1);await process_frame
-		demo._enter_floor(0);await process_frame
+		demo._enter_floor(0)
 		stage=demo.stage
 		stage.set_process(false);stage.set_physics_process(false)
+		await process_frame
 		var restored=stage.enemies.filter(func(e):return e.creature=="bear")
 		print("Restored bears: ",restored.size()," queued=",restored[0].bear_followup if restored.size()>0 else false," timer=",restored[0].timer if restored.size()>0 else -1.)
 		check(restored.size()==1 and restored[0].bear_followup and absf(float(restored[0].timer)-.65)<=DT+.001,"Pending second paw and timer survive real floor re-entry")

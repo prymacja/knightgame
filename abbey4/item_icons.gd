@@ -30,6 +30,7 @@ var icons: Dictionary = {}
 
 var crest := ""
 var cloth := Color("68735b")
+var surcoat_color:=cloth
 var habit_color:="brown"
 var hood_color:=Color("625040")
 const CapeArt=preload("res://cape_art.gd")
@@ -42,6 +43,7 @@ func configure(style: Dictionary) -> void:
 	var next_crest := str(style.get("crest",""))
 	if Heraldry.resolve(next_crest)!=next_crest: next_crest=""
 	var next_cloth: Color = style.get("cloth",Color("68735b"))
+	var next_surcoat:Color=style.get("surcoat_color",next_cloth)
 	var next_habit:=Garments.habit_color("habit",style.get("habit_color","brown"))
 	var next_hood: Color=style.get("hood_color",Color("625040"))
 	var next_cape:Color=style.get("cape_color",CapeArt.DEFAULT_DYE)
@@ -49,10 +51,11 @@ func configure(style: Dictionary) -> void:
 	if not next_crest.is_empty():
 		var record:=Heraldry.design(next_crest)
 		next_key = hash([record.inventory_shield.get_data(),record.inventory_cape.get_data(),record.cape_field.get_data()])
-	if next_crest!=crest or next_cloth!=cloth or next_hood!=hood_color or next_cape!=cape_color or next_habit!=habit_color or next_key!=design_key or not configured:
+	if next_crest!=crest or next_cloth!=cloth or next_surcoat!=surcoat_color or next_hood!=hood_color or next_cape!=cape_color or next_habit!=habit_color or next_key!=design_key or not configured:
 		dynamic_icons.clear()
 	crest=next_crest
 	cloth=next_cloth
+	surcoat_color=next_surcoat
 	hood_color=next_hood
 	cape_color=next_cape
 	habit_color=next_habit
@@ -61,6 +64,9 @@ func configure(style: Dictionary) -> void:
 
 func icon(item: String,lantern_lit:=true) -> Texture2D:
 	if item.is_empty(): return null
+	if item=="beekeeper_hat":
+		if not icons.has(item):icons[item]=ImageTexture.create_from_image(preload("res://beekeeper_art.gd").icon_image())
+		return icons[item]
 	if item=="honeycomb":
 		if not icons.has(item):icons[item]=load("res://art/item_icons/honeycomb.png")
 		return icons[item]
@@ -144,7 +150,7 @@ func _heraldic_icon(item: String) -> ImageTexture:
 			if coat:
 				# Keep garment folds at native resolution, recolor only cloth.
 				var split: Dictionary = design.get("surcoat_split",{})
-				pigment=design.get("dye",cloth)
+				pigment=design.get("dye",surcoat_color)
 				if not split.is_empty():
 					pigment=split.first if (x<16 if split.axis=="vertical" else y<16) else split.second
 				if heraldic and x>=9 and x<23 and y>=7 and y<20:

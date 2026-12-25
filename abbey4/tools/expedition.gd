@@ -166,7 +166,8 @@ func _test() -> void:
 	await process_frame
 	await process_frame
 	check(demo.run.location == "town" and demo.run.seed == 42 and demo.run.profile.name == "Martin", "start a seeded expedition with the selected knight")
-	check(demo.inventory.torch_count()==1 and demo.inventory.owns("surcoat") and demo.inventory.gold == 20, "start with a free torch and surcoat in EQ")
+	check(demo.inventory.torch_count()==1 and demo.inventory.body.outer=="plain_surcoat" and demo.inventory.gold==10 and demo.run.food==1, "start with the new plain surcoat, one torch, one ration and ten gold")
+	demo.inventory.award_gold(10) # Dedicated shopping fixture.
 	check(demo.buy_supply("food") and demo.buy_supply("torch") and demo.buy_supply("fuel") and demo.buy_supply("fuel"), "purchase food, torch and fuel")
 	check(demo.inventory.gold == 9 and demo.inventory.torch_count()==2, "shop charges the correct provision prices")
 	check(not demo.hud.visible and not demo.stage.show_instructions, "map and readout help start hidden")
@@ -178,8 +179,7 @@ func _test() -> void:
 	var backpack = flow.equipment.backpack_area.get_child(0).get_child(0)
 	var cells: Array = backpack.get_children()
 	check(flow.equipment.visible and cells.any(func(cell): return cell.item_id == "torch" and cell.quantity == 2)
-		and cells.any(func(cell): return cell.item_id == "surcoat")
-		and cells.any(func(cell): return cell.item_id == "food" and cell.quantity == 1)
+		and cells.any(func(cell): return cell.item_id == "food" and cell.quantity == 2)
 		and cells.any(func(cell): return cell.item_id == "fuel" and cell.quantity == 2),
 		"Provisioner purchases are visible as backpack stacks")
 	press(KEY_E)

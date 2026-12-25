@@ -165,6 +165,60 @@ static func _divided_surcoat(project:Dictionary,shield_bounds:Rect2i) -> Diction
 	# An unknown old charge ID should never erase a saved emblem.
 	return {}
 
+# Starter cloth follows field tinctures, not the charge or the weathered
+# preview. The full rectangular native region plate avoids biasing per-fess
+# or other equal fields toward the wider top of the tapered heater.
+static func starter_surcoat_color(profile:Dictionary,rng:RandomNumberGenerator,fallback:Color)->Color:
+	var arms:Variant=profile.get("arms",{})
+	var project:Variant=arms.get("project",{}) if arms is Dictionary else {}
+	if not project is Dictionary or project.is_empty():
+		return FIELDS.get(str(profile.get("crest","")),fallback)
+	var counts:Dictionary={}
+	var advanced:Variant=project.get("advanced",{})
+	if advanced is Dictionary and not advanced.is_empty():
+		var composer=preload("res://arms_composer.gd")
+		var pixels=preload("res://arms_pixel_catalog.gd")
+		var fields:Dictionary=advanced.duplicate(true)
+		# Imported compositions include separate charge and ordinary layers.
+		# Count just the field itself (including its internal divisions).
+		fields.layers=[]
+		var image:Image=composer.render(fields,pixels.catalog(),pixels.atlas())
+		for y in image.get_height():
+			for x in image.get_width():
+				var c:=image.get_pixel(x,y)
+				if c.a>.5:counts[c]=int(counts.get(c,0))+1
+	else:
+		var inks:Variant=project.get("colors",{})
+		if not inks is Dictionary:return fallback
+		var field:=Color.from_string(str(inks.get("field","#913b31")),fallback)
+		var pattern:=Color.from_string(str(inks.get("pattern","#dbad5e")),field)
+		var third:=Color.from_string(str(inks.get("third","#28642f")),field)
+		var colors: Array[Color]=[field,third,field,pattern]
+		var indices:Dictionary=CAPE_FIELDS.get_meta("index")
+		var id:=str(project.get("pattern","plain"))
+		# These authored vectors divide the complete field into equal halves
+		# by definition; tiny plate outlines/aliasing cannot break that tie.
+		if id in ["perpale","perfess","quarterly","gyronny","persaltire","paly","barry","chequy"]:
+			return _subdued(field if rng.randi_range(0,1)==0 else pattern)
+		if not indices.has(id):return _subdued(field)
+		var i:int=indices[id]
+		var origin:=Vector2i(i%16,i/16)*Vector2i(32,40)
+		for y in 40:
+			for x in 32:
+				var region:=clampi(roundi(CAPE_FIELDS.get_pixelv(origin+Vector2i(x,y)).r*3.),0,3)
+				var c:Color=colors[region]
+				counts[c]=int(counts.get(c,0))+1
+	if counts.is_empty():return fallback
+	var largest:=0
+	var candidates:Array[Color]=[]
+	for c:Color in counts:
+		var count:int=counts[c]
+		if count>largest:
+			largest=count
+			candidates.clear()
+		if count==largest:candidates.append(c)
+	return _subdued(candidates[rng.randi_range(0,candidates.size()-1)])
+
 static func profile_id(profile: Dictionary) -> String:
 	if profile.has("arms"):
 		var id:=register(profile.arms)

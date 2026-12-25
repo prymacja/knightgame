@@ -6,7 +6,9 @@ import bpy, math, numpy as np, struct, zlib, pathlib, json, sys
 from math import sin, cos, pi
 ROOT=pathlib.Path(__file__).resolve().parents[2]
 SRC=ROOT/'asset_sources'/'canine'; ART=ROOT/'abbey4'/'art'
-CLIPS={'Idle':8,'Walk':12,'Strike':12,'Recoil':4,'Fall':8}
+BASE_CLIPS={'Idle':8,'Walk':12,'Strike':12,'Recoil':4,'Fall':8}
+CLIPS={**BASE_CLIPS,'Bow':8,'Play':12,'StalkLeft':12,'StalkRight':12,'Leap':12}
+BASE_COUNT=sum(BASE_CLIPS.values())
 S=64; AX,AY=32,40
 V=lambda a: np.array(a,dtype=float)
 # Fur, cheek/underbelly, saddle, ruff, wet nose, eye, teeth, mouth.
@@ -55,6 +57,10 @@ def spine(rings,n=12):
         for k in range(n): faces.append((j*n+k,j*n+(k+1)%n,(j+1)*n+(k+1)%n,(j+1)*n+k))
     return np.asarray(verts),faces
 
+def head_yaw(clip):
+    # +X is anatomical left from local +Y forward: E becomes N.
+    return -pi/2 if clip=='StalkLeft' else pi/2 if clip=='StalkRight' else 0.
+
 def pose(clip,i,dog=False):
     scale=.76 if dog else 1.
     # Weight is carried over the tight, narrow forelegs: rear limbs are
@@ -64,14 +70,28 @@ def pose(clip,i,dog=False):
         attack=[0,-.25,-.65,-1.,-.78,-.2,.95,1.,.72,.35,.10,0][i]
         jaw=[0,.03,.10,.27,.68,.95,1.,.22,.04,0,0,0][i]
     if clip=='Recoil':recoil=[.35,1.,.55,0][i]
-    stride=clip=='Walk'
+    # Low forequarters, spring-loaded rear, and a raised tail communicate
+    # either caution or play. Their gait is planted, not a rescaled idle.
+    bow=.95+.05*cos(p*2*pi) if clip in ('Bow','Play') else 0.
+    leap=clip=='Leap'
+    air=[0,0,0,0,2.5,5.4,6.8,5.5,2.7,0,0,0][i] if leap else 0.
+    crouch=[0,.18,.58,.82,.22,0,0,0,.05,.48,.21,0][i] if leap else 0.
+    fore_raise=[0,0,0,0,.7,1.5,2.1,1.7,.8,0,0,0][i] if leap else 0.
+    if leap:
+        attack=[0,-.18,-.45,-.58,-.15,.42,.90,1.,.70,.25,.05,0][i]
+        jaw=[0,.02,.08,.23,.55,.92,1.,.65,.10,0,0,0][i]
+    if clip=='Bow':jaw=.11+.06*sin(p*2*pi)
+    if clip=='Play':jaw=.17+.04*sin(p*2*pi)
+    stride=clip in ('Walk','StalkLeft','StalkRight')
     bob=.28*sin(p*2*pi) if clip=='Idle' else .42*cos(p*4*pi) if stride else 0.
     lean=attack*1.6-recoil*1.6
-    def P(x,y,z):return V((x,y+lean,z+bob))
+    def torso_drop(y):
+        return -bow*max(0.,min(1.,(y+7.)/13.))*8.6-crouch*3.3+fore_raise*max(0.,min(1.,(y+3.)/12.))
+    def P(x,y,z):return V((x,y+lean,z+bob+torso_drop(y)+air))
     def add(n,mesh,m):parts[n]=(mesh[0],mesh[1],MATERIALS.index(m))
     def E(n,pos,s,m='fur',lat=6,seg=10):add(n,ellipsoid(pos,s,lat,seg),m)
     def T(n,a,b,r1,r2,m='fur',seg=8):add(n,tube(a,b,r1,r2,seg),m)
-    def torso(n,r,m):add(n,spine([(y+lean,z+bob,w,h) for y,z,w,h in r]),m)
+    def torso(n,r,m):add(n,spine([(y+lean,z+bob+torso_drop(y)+air,w,h*(1.-bow*.12*max(0.,min(1.,(y+7.)/13.)))) for y,z,w,h in r]),m)
     torso('body',[(-11,14,1.9,3.8),(-8.5,15,3.5,4.7),(-4.3,15.2,3.0,4.3),(1.2,14.8,4.2,5.4),(5.5,15.4,4.8,5.8),(9,16.3,3.2,4.6),(10.7,17,1.9,2.4)],'fur')
     torso('saddle',[(-10.5,17.0,1.5,1.45),(-7,18.3,2.3,1.75),(-3,18.1,2.3,1.35),(1,19.1,3.2,1.1),(5,20,3.05,1.1),(8.2,20.0,1.8,.90)],'saddle')
     E('belly',P(0,-.1,11.55),(3.1,6.1,2.0),'cheek')
@@ -89,16 +109,27 @@ def pose(clip,i,dog=False):
             # During the bite the nearer paws advance, rear paws stay planted.
             push=max(0.,attack)*(3.1 if front else -.65)
             hip=P(side*(2.85 if front else 2.45),5.0 if front else -7.7,15.7 if front else 15.0)
-            foot=V((side*(2.45 if front else 2.3),(6.1 if front else -8.3)+forward+push,1.1+lift))
+            fore_reach=bow*7.7 if front else -bow*.65
+            tuck=([0,0,0,0,1.6,3.8,4.2,2.8,1.7,0,0,0][i] if front else [0,0,0,0,1.1,2.4,3.0,2.5,1.55,0,0,0][i]) if leap else 0.
+            leap_reach=([0,-.2,-.25,-.6,1.1,2.4,2.5,2.2,2.9,3.2,1.4,0][i] if front else [0,0,0,.5,-2.3,-1.8,-.4,.7,1.0,.2,0,0][i]) if leap else 0.
+            foot=V((side*(2.45 if front else 2.3),(6.1 if front else -8.3)+forward+push+fore_reach+leap_reach,1.1+lift+air+tuck))
             if front:
                 elbow=V((side*2.7,hip[1]-1.5+forward*.42,9.3+bob*.4))
                 wrist=V((side*2.45,foot[1]-.65,3.05+lift*.75))
+                if bow or leap:
+                    # At a bow the humerus slopes down and forward; the
+                    # lower limb and paw stay anchored in advance of it.
+                    elbow=V((side*2.7,hip[1]-1.5+forward*.42+bow*4.4,9.3+bob*.4-bow*5.2-crouch*2.1+air+tuck*.42))
+                    wrist[2]+=air+tuck*.8-bow*.85
                 T(key+' upper',hip,elbow,2.2,1.28,'ruff' if not dog else 'fur')
                 T(key+' lower',elbow,wrist,1.2,.78,'fur')
                 T(key+' pastern',wrist,foot,.75,.73,'fur')
             else:
                 knee=V((side*2.6,hip[1]+3.0+forward*.22,10.15+bob*.45))
                 hock=V((side*2.45,foot[1]-2.9,5.7+lift*.55))
+                if bow or leap:
+                    knee[2]+=air+tuck*.60-crouch*2.1
+                    hock[2]+=air+tuck*.75-crouch*.85
                 T(key+' thigh',hip,knee,2.7,1.6,'fur')
                 T(key+' shin',knee,hock,1.42,.84,'fur')
                 T(key+' metatarsal',hock,foot,.78,.70,'fur')
@@ -106,7 +137,16 @@ def pose(clip,i,dog=False):
     # Cervical mass contracts and pitches into the bite without dislocating.
     head=P(0,11.9+attack*2.1-recoil*.9,21.0-abs(attack)*1.1+recoil*.6)
     neck=P(0,7.3,17.8)
-    T('neck',neck,head+V((0,-1.2,-1.5)),4.25 if not dog else 3.4,3.1,'ruff' if not dog else 'fur',12)
+    if bow:
+        head+=V((0,2.3*bow,-3.3*bow))
+    yaw=head_yaw(clip)
+    turn=np.asarray([[cos(yaw),-sin(yaw),0],[sin(yaw),cos(yaw),0],[0,0,1.]])
+    if yaw:
+        # The cervical chain bends toward a skull rotated about its own
+        # joint, rather than revolving the whole torso or stretching muzzle.
+        head+=V((2.3 if yaw<0 else -2.3,-1.7,-.7))
+    T('neck',neck,head+turn@V((0,-1.2,-1.5)),4.25 if not dog else 3.4,3.1,'ruff' if not dog else 'fur',12)
+    head_parts=set(parts)
     E('throat',head+V((0,-2.0,-2.8)),(3.1,4.0,3.6),'cheek')
     if not dog:
         for side in (-1,1):
@@ -139,10 +179,26 @@ def pose(clip,i,dog=False):
         else:
             ear=root+V((side*.6,-.75,3.65)); T('ear'+str(side),root,ear,1.23,.12,'fur',6)
             T('ear dark'+str(side),root+V((side*.12,.34,.30)),ear+V((0,.07,-.70)),.72,.10,'saddle',5)
+    if yaw:
+        for name,(vv,f,m) in list(parts.items()):
+            if name not in head_parts and not name.startswith('ruff tuft'):
+                parts[name]=((vv-head)@turn.T+head,f,m)
     # Tail carries its weight along a tapered multi-segment curve; a dog
     # has a finer, slightly raised tail, the wolf a hanging bushy one.
     wag=(.9 if not dog else 2.6)*sin(2*pi*p)
+    if leap and i in (0,11):wag=0.
     tail=[P(0,-10.0,17.1),P(wag*.32,-13.6,15.4 if not dog else 17.1),P(wag*.72,-17.5,12.2 if not dog else 18.),P(wag,-20.3,9.25 if not dog else 19.5)]
+    if bow:
+        # A truly elevated tail with a supple distal sweep. The warning
+        # is still and upright; play repeatedly wags at the root and tip.
+        wag=(5.4 if dog else 4.7)*sin(2*pi*p) if clip=='Play' else .5*sin(2*pi*p)
+        tail=[P(0,-10.,17.1),P(wag*.20,-11.2,20.7),P(wag*.62,-12.1,24.5),P(wag,-12.6,28.0)]
+    elif leap:
+        # Keep the first and final frames grounded and exactly idle at
+        # the same pivot; spring motion progressively lifts the tail.
+        bend=min(1.,air/5.4+crouch*.4)
+        sprung=[P(0,-10.,17.1),P(wag*.32,-13.6,16.3),P(wag*.72,-17.5,15.+fore_raise*.38),P(wag,-20.3,12.8+fore_raise*.55)]
+        tail=[a+(b-a)*bend for a,b in zip(tail,sprung)]
     for j in range(3):
         widths=[1.55,1.7,1.18,.15] if not dog else [.95,.88,.78,.28]
         T('tail'+str(j),tail[j],tail[j+1],widths[j],widths[j+1],'saddle' if j==2 else 'fur',8)
@@ -167,7 +223,7 @@ def png(path,im):
     raw=b''.join(b'\0'+row.tobytes() for row in im)
     path.write_bytes(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',w,h,8,ct,0,0,0))+chunk(b'IDAT',zlib.compress(raw,9))+chunk(b'IEND',b''))
 
-def raster(parts,h):
+def raster(parts,h,yaw=0.):
     theta=h*pi/4-pi/2; ct,st=cos(theta),sin(theta)
     rot=np.asarray([[ct,-st,0],[st,ct,0],[0,0,1]])
     ids_out=np.full((S,S),-1,np.int16); shade_out=np.zeros((S,S),np.float32); Z=np.full((S,S),-1e9)
@@ -177,7 +233,9 @@ def raster(parts,h):
             # Eyes are recessed on the anterolateral skull, not luminous
             # spheres visible through the back of the head.
             side=-1. if name.endswith("-1") else 1.
-            if (rot@V((side*.84,.55,.09)))@view<.18:continue
+            eye_normal=V((side*.84,.55,.09))
+            if yaw:eye_normal=V((cos(yaw)*eye_normal[0]-sin(yaw)*eye_normal[1],sin(yaw)*eye_normal[0]+cos(yaw)*eye_normal[1],eye_normal[2]))
+            if (rot@eye_normal)@view<.18:continue
         v=verts@rot.T; xy=np.stack((AX+v[:,0],AY+.5*v[:,1]-.8660254*v[:,2]),axis=1); depth=.8660254*v[:,1]+.5*v[:,2]
         ids=np.asarray([(f[0],f[j],f[j+1]) for f in faces for j in range(1,len(f)-1)])
         p=xy[ids]; d=depth[ids]
@@ -286,7 +344,7 @@ def main():
         for j,(clip,i,parts) in enumerate(poses):
             tile,bb=voxel(parts);tiles.append(tile.tobytes());bounds.append(bb)
             for h in range(8):
-                mask,shade=raster(parts,h); occupied=mask>=0; yy,xx=np.where(occupied)
+                mask,shade=raster(parts,h,head_yaw(clip)); occupied=mask>=0; yy,xx=np.where(occupied)
                 assert len(xx)>0 and min(xx.min(),yy.min(),S-1-xx.max(),S-1-yy.max())>=1,(family,clip,i,h)
                 y,x=divmod(j*8+h,cols);y*=S;x*=S;spec[y:y+S,x:x+S]=material(mask)
                 block=tags[y:y+S,x:x+S]; keep=mask>=0;block[keep,0]=1;block[mask==5,0]=2;block[mask==6,0]=3;block[keep,3]=255
@@ -296,7 +354,7 @@ def main():
         for name in variants:
             assert np.array_equal(atlases[name][:,:,3],spec[:,:,3]);png(ART/(name+'_turn.png'),atlases[name]);png(ART/(name+'_turn_spec.png'),spec);png(ART/(name+'_turn_palette.png'),tags);(ART/(name+'_turn.tres')).write_text(meta)
         # Final native contact and palette sheets. No resampling in assets.
-        picks=[0,8,11,14,17,21,24,26,29,36,43]
+        picks=[0,8,11,14,17,21,24,26,29,36,43,44,48,52,55,58,61,64,70,76,82,88,91,94,97,99]
         sheet=np.zeros((len(picks)*S,8*S,4),np.uint8)
         for r,j in enumerate(picks):
             for h in range(8):
@@ -306,7 +364,9 @@ def main():
         for r,name in enumerate(variants):
             for k,h in enumerate([0,1,2,7]):swatch[r*S:(r+1)*S,k*S:(k+1)*S]=atlases[name][:S,h*S:(h+1)*S]
         png(SRC/(family+'-palette.png'),np.repeat(np.repeat(swatch,3,axis=0),3,axis=1))
-        (SRC/(family+'-shadow.bin')).write_bytes(b''.join(tiles));(SRC/(family+'-shadow.json')).write_text(json.dumps({'grid':48,'cell':4,'zmin':-16,'bounds':bounds},separators=(',',':'))+'\n')
+        for suffix, start,end in [('shadow',0,BASE_COUNT),('actions-shadow',BASE_COUNT,total)]:
+            (SRC/(family+'-'+suffix+'.bin')).write_bytes(b''.join(tiles[start:end]))
+            (SRC/(family+'-'+suffix+'.json')).write_text(json.dumps({'grid':48,'cell':4,'zmin':-16,'bounds':bounds[start:end]},separators=(',',':'))+'\n')
         audit[family]={'variants':variants,'clips':CLIPS,'poses':total,'cells':total*8,'cell':[S,S],'anchor':[AX,AY],'idle_bounds':headspan,'alpha_match':True,'padding':'>=1 pixel','shadow_tiles':len(tiles)}
         if '--preview-only' not in sys.argv:make_blend(poses,family)
     (SRC/'audit.json').write_text(json.dumps(audit,indent=2)+'\n')

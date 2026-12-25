@@ -4,6 +4,7 @@ const Land=preload("res://expedition/wilderness_layout.gd")
 const Wildlife=preload("res://expedition/wildlife_pool.gd")
 const Blade=preload("res://blade.gd")
 const Trees=preload("res://expedition/wilderness_art.gd")
+const Calendar=preload("res://expedition/run_calendar.gd")
 const Region=preload("res://world_region.gd")
 const World=preload("res://world_view.gd")
 var failures:=0
@@ -139,7 +140,11 @@ func _check_actual_root_contacts(stage,demo,out:String)->void:
 		var anchor_world:Vector2=dest.position+Vector2(art.anchor)*2.
 		var flare:int=Trees.ROOT_FLARE_ROWS[species]
 		for minute:float in [420.,720.,1020.]:
-			demo.run.minutes=minute
+			# Keep the original geometric/lighting fixture at the exact
+			# same *solar* phase in a seasonal campaign. This preserves
+			# the original strong lit-buffer and shade thresholds.
+			var campaign_minute:=Calendar.at_solar_minute(0.,minute)
+			demo.run.minutes=campaign_minute
 			stage._process(0.)
 			stage.painting.queue_redraw()
 			group.hide()
@@ -170,7 +175,7 @@ func _check_actual_root_contacts(stage,demo,out:String)->void:
 			var shaded:Image=stage.world_buffer.get_texture().get_image()
 			var shaded_lit:Image=stage.lit.get_texture().get_image()
 			var expected_ratio:=1.-.32*float(stage.daylight())
-			var cast:=Trees.sun_shadow(species,Trees.sun_slot(minute))
+			var cast:=Trees.sun_shadow(species,Trees.sun_slot(campaign_minute))
 			var mask:Image=cast.texture.get_image()
 			var origin:=Vector2i(Vector2(cast.offset)*.5)
 			var links:=_expected_root_links(art,flare,stage.solar_vector())

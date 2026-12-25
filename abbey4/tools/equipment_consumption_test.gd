@@ -188,7 +188,7 @@ func run()->void:
 	var helmet=eq.body_cells.head
 	drag(folded,point(helmet))
 	await frames()
-	check(inv.body.hood=="hood_down" and inv.body.head=="helmet","Folded cowl routes into correct base while the original helmet stays")
+	check(inv.body.hood=="hood_down" and inv.body.head=="nasal","Folded cowl routes into correct base while the original helmet stays")
 	click(point(cell_for("hood_down")),MOUSE_BUTTON_RIGHT)
 	await create_timer(eq.RIGHT_ACTION_WINDOW+.05,true).timeout
 	await frames()
@@ -196,9 +196,9 @@ func run()->void:
 	# For the final visual proof remove the covering helm through an actual
 	# UI drag, leaving the raised/folded native cowl fully visible.
 	var vacant=eq.grid_cells.filter(func(cell):return cell.destination=="backpack" and cell.item_id=="")[0]
-	drag(cell_for("helmet"),point(vacant))
+	drag(cell_for("nasal"),point(vacant))
 	await frames()
-	check(inv.body.head=="" and inv.body.hood=="hood_up" and inv.location("helmet")=="backpack","Raised cowl remains as outer visible headwear after stowing helm")
+	check(inv.body.head=="" and inv.body.hood=="hood_up" and inv.location("nasal")=="backpack","Raised cowl remains as outer visible headwear after stowing helm")
 	await capture("raised")
 	click(point(cell_for("hood_up")),MOUSE_BUTTON_RIGHT)
 	await create_timer(eq.RIGHT_ACTION_WINDOW+.05,true).timeout

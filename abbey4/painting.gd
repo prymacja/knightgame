@@ -1932,7 +1932,7 @@ func _creature_sheet(id:String)->Dictionary:
 	return creature_sheets[id]
 
 func creature_pose(d)->Dictionary:
-	var profile:Dictionary=game.EnemyKind.profile(d.creature)
+	var profile:Dictionary=game.EnemyKind.combat_profile(d)
 	var facing:Vector2=EnemyTactics.movement_facing(d,game._enemy_target_point(d)-d.pos)
 	if d.mode in ["wind","recover","guard","reanimate"] and d.strike.length_squared()>.01: facing=d.strike
 	elif d.mode in ["stagger","dead"] and d.recoil_facing.length_squared()>.01: facing=d.recoil_facing
@@ -1968,6 +1968,13 @@ func creature_pose(d)->Dictionary:
 		"dead":
 			clip="Fall"
 			phase=1.-d.timer/.55
+	if game.EnemyKind.canid(d.creature):
+		if d.mode in ["wind","recover"] and d.canid_leap:
+			clip="Leap"
+		elif d.mode in ["idle","walk"] and not d.canid_pose.is_empty():
+			clip=d.canid_pose
+			phase=d.canid_pose_phase
+			if d.tactic_facing.length_squared()>.01:facing=d.tactic_facing
 	return {"clip":clip,"phase":clampf(phase,0.,.999999),"facing":facing}
 
 func _draw_bandit(d)->void:

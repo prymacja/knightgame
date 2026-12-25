@@ -133,8 +133,9 @@ try {
 
     $arguments = @('--path', ('"' + $project + '"'))
 
-    function Invoke-GodotCheck([string] $Name, [string[]] $Options, [string] $Expected = '') {
+    function Invoke-GodotCheck([string] $Name, [string[]] $Options, [string] $Expected = '', [switch] $ReturnOutput) {
         $timeoutSeconds = 180
+        if ($ReturnOutput) { $timeoutSeconds = 15 }
         if ($Verify) {
             $scriptIndex = [Array]::IndexOf($Options, '--script')
             if ($scriptIndex -ge 0) {
@@ -150,6 +151,11 @@ try {
         $null = $process.Handle
         if (-not $process.WaitForExit($timeoutSeconds * 1000)) {
             $process.Kill()
+            if ($ReturnOutput) {
+                $process.WaitForExit()
+                Remove-Item -LiteralPath $stdout, $stderr -ErrorAction SilentlyContinue
+                return ''
+            }
             throw "$Name timed out after $timeoutSeconds seconds. Logs: $stdout and $stderr"
         }
         $process.WaitForExit()
@@ -157,15 +163,54 @@ try {
         $output = $output -replace '\x1B\[[0-?]*[ -/]*[@-~]', ''
         if ($process.ExitCode -ne 0 -or $output -match '(?m)^\s*(SCRIPT ERROR:|ERROR:|FAIL\b)' -or
                 ($Expected -and -not $output.Contains($Expected))) {
+            if ($ReturnOutput) {
+                Remove-Item -LiteralPath $stdout, $stderr -ErrorAction SilentlyContinue
+                return ''
+            }
             Write-Host ($output -split "\r?\n" | Select-Object -Last 25 | Out-String)
             throw "$Name failed with exit code $($process.ExitCode). Logs: $stdout and $stderr"
         }
         Remove-Item -LiteralPath $stdout, $stderr
+        if ($ReturnOutput) { return $output }
     }
 
     Write-Host "Using Godot $version"
-    Write-Host 'Preparing project resources...'
-    Invoke-GodotCheck 'Resource import' @('--headless', '--editor', '--import')
+    # The editor's project scan used to run on every ordinary launch.
+    # A successful prior import may now be reused only when the exact
+    # executable, all project inputs, imported products and Godot's source
+    # caches still attest to the same fingerprint. A missing/invalid stamp,
+    # failed lightweight probe or -Verify always takes the full import path.
+    $cacheFresh = $false
+    $cacheStamp = Join-Path $project '.godot/launcher-import-v1.txt'
+    if (-not $Verify -and (Test-Path -LiteralPath $cacheStamp -PathType Leaf)) {
+        try {
+            $probe = Invoke-GodotCheck 'Resource cache probe' @('--headless', '--script', 'res://tools/launcher_import_cache.gd', '--', '--check') -ReturnOutput
+            $cacheFresh = $probe -match '(?m)^ABBEY_RESOURCE_CACHE_HIT\s*$'
+        } catch { $cacheFresh = $false }
+    }
+    if ($cacheFresh) {
+        Write-Host 'Project resources are current.'
+    } else {
+        # Capture the project inputs before importing. If Godot creates
+        # new metadata or the checkout changes during import, don't pair
+        # the edited sources with older imported products. A completely
+        # unimported checkout may need this conservative extra pass once.
+        $priorInputs = ''
+        if (-not $Verify -and (Test-Path -LiteralPath (Join-Path $project '.godot/imported') -PathType Container)) {
+            try {
+                $snapshot = Invoke-GodotCheck 'Resource input snapshot' @('--headless', '--script', 'res://tools/launcher_import_cache.gd', '--', '--inputs') -ReturnOutput
+                if ($snapshot -match '(?m)^ABBEY_RESOURCE_INPUTS=([0-9a-f]{64})\s*$') { $priorInputs = $Matches[1] }
+            } catch {}
+        }
+        Write-Host 'Preparing project resources...'
+        Invoke-GodotCheck 'Resource import' @('--headless', '--editor', '--import')
+        if (-not $Verify -and $priorInputs) {
+            # Failure to record the optimization must never prevent launch.
+            try {
+                $null = Invoke-GodotCheck 'Resource cache attestation' @('--headless', '--script', 'res://tools/launcher_import_cache.gd', '--', '--write', ("--expected-input=" + $priorInputs)) -ReturnOutput
+            } catch {}
+        }
+    }
 
     if ($Verify) {
         Write-Host 'Checking demo startup...'

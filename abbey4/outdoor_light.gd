@@ -1,5 +1,7 @@
 extends RefCounted
 
+const SolarCalendar=preload("res://expedition/run_calendar.gd")
+
 # A shared grade based solely on campaign minutes, independent of the
 # animation clock, menu pauses, daylight fissures and camera direction.
 # Alpha is the strength (brightness wash); RGB is the photographic hue.
@@ -16,7 +18,7 @@ const PALETTE:=[NIGHT,MORNING,DAY,SUNSET]
 
 static func grade(minutes:float)->Color:
 	if not is_finite(minutes):return DAY
-	var now:=fposmod(minutes,1440.)
+	var now:=SolarCalendar.solar_minute(minutes)
 	for index in range(1,KEYFRAMES.size()):
 		var end:Vector2=KEYFRAMES[index]
 		if now>end.x:continue
@@ -38,7 +40,7 @@ static func grade(minutes:float)->Color:
 # captured by a held lamp can still be warm at dusk and reveal its source.
 static func sunlight(minutes:float)->float:
 	if not is_finite(minutes):return 1.
-	var hour:=fposmod(minutes,1440.)/60.
+	var hour:=SolarCalendar.solar_minute(minutes)/60.
 	return smoothstep(5.5,8.,hour)*(1.-smoothstep(16.,19.,hour))
 
 static func apply_grade(pigment:Color,minutes:float,exposure:=0.)->Color:

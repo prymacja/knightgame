@@ -1,11 +1,11 @@
 extends Node
 const Bindings=preload("res://input_bindings.gd")
 
-const Dungeon = preload("res://abbey.tscn")
+const DUNGEON_PATH:="res://abbey.tscn"
 const Settings = preload("res://tuning.gd")
 const Inventory = preload("res://equipment_data.gd")
 const EquipmentView = preload("res://equipment.gd")
-const Expedition = preload("res://expedition/expedition.gd")
+const EXPEDITION_PATH:="res://expedition/expedition.gd"
 
 var inventory := Inventory.new()
 var tuning := Settings.new()
@@ -26,35 +26,23 @@ func _ready() -> void:
 	equipment.hide()
 	add_child(screen_display)
 	tuning.show_startup()
-	# Render this invariant texture once while the startup menu is visible.
-	weather_texture_page()
-	# Compile the two expensive canvas programs against a tiny offscreen
-	# page while the launcher is open, not on the first dungeon frame.
-	if DisplayServer.get_name()!="headless": _warm_dungeon_shaders.call_deferred()
-
-func _warm_dungeon_shaders() -> void:
-	for shader: Shader in [preload("res://lantern.gdshader"),preload("res://ink.gdshader")]:
-		await get_tree().process_frame
-		if not is_inside_tree(): return
-		var page:=SubViewport.new()
-		page.size=Vector2i(2,2)
-		page.disable_3d=true
-		page.render_target_update_mode=SubViewport.UPDATE_ONCE
-		add_child(page)
-		var quad:=ColorRect.new()
-		quad.size=Vector2(2,2)
-		var warm:=ShaderMaterial.new()
-		warm.shader=shader
-		if shader==preload("res://lantern.gdshader"):
-			warm.set_shader_parameter("camera",Vector2(-9000,-9000))
-		quad.material=warm
-		page.add_child(quad)
-		# Retain the tiny page/material to keep the compiled shader live.
+	# Keep the initial menu limited to the menu renderer. The enormous
+	# dungeon shaders and invariant weather page are only needed after a
+	# real dungeon request, not while choosing Play, Codex or Settings.
 
 func weather_texture_page() -> SubViewport:
 	if not is_instance_valid(shared_weather):
-		shared_weather=preload("res://painting.gd").make_weather_page(self)
+		shared_weather=load("res://painting.gd").make_weather_page(self)
 	return shared_weather
+
+func prepare_dungeon_rendering()->void:
+	if is_instance_valid(shared_weather):return
+	# Render the unchanged shared weather texture during the ordinary floor
+	# preparation panel. The actual floor compiles its own lighting/ink
+	# materials; do not compile additional dummy shader variants at launch.
+	weather_texture_page()
+	if DisplayServer.get_name()!="headless":
+		await RenderingServer.frame_post_draw
 
 func _queue_launch(target: String) -> void:
 	open_destination.call_deferred(target)
@@ -83,7 +71,7 @@ func open_destination(target: String, duel := false, endless := false) -> void:
 		"":
 			tuning.show_startup()
 		"dungeon":
-			var dungeon = Dungeon.instantiate()
+			var dungeon = load(DUNGEON_PATH).instantiate()
 			dungeon.flow = self
 			dungeon.external_display = true
 			dungeon.inventory = inventory
@@ -94,7 +82,7 @@ func open_destination(target: String, duel := false, endless := false) -> void:
 			if duel:
 				dungeon.painting._start_duel()
 		"expedition":
-			var expedition := Expedition.new()
+			var expedition = load(EXPEDITION_PATH).new()
 			expedition.tuning = tuning
 			expedition.exit_requested.connect(_queue_launch.bind(""))
 			active = expedition

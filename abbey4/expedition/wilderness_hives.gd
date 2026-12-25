@@ -10,18 +10,19 @@ static var _art:Dictionary={}
 static var _attachments:Dictionary={}
 static var _shadows:Dictionary={}
 
-static func art()->Dictionary:
-	if not _art.is_empty():return _art
-	if not ResourceLoader.exists(ROOT+"beehive.png") or not ResourceLoader.exists(ROOT+"beehive_spec.png"):return {}
-	var color:Texture2D=load(ROOT+"beehive.png")
-	var spec:Texture2D=load(ROOT+"beehive_spec.png")
+static func art(standing:=false)->Dictionary:
+	if _art.has(standing):return _art[standing]
+	var stem:="beehive_standing" if standing else "beehive"
+	if not ResourceLoader.exists(ROOT+stem+".png") or not ResourceLoader.exists(ROOT+stem+"_spec.png"):return {}
+	var color:Texture2D=load(ROOT+stem+".png")
+	var spec:Texture2D=load(ROOT+stem+"_spec.png")
 	var image:=color.get_image()
 	if image.is_compressed():image.decompress()
 	if image.get_format()!=Image.FORMAT_RGBA8:image.convert(Image.FORMAT_RGBA8)
 	var used:=image.get_used_rect()
 	if not used.has_area() or color.get_size()!=spec.get_size():return {}
 	# Authored world-native anchor, attachment and actual mesh samples.
-	var data:Variant=JSON.parse_string(FileAccess.get_file_as_string(ROOT+"beehive.json"))
+	var data:Variant=JSON.parse_string(FileAccess.get_file_as_string(ROOT+stem+".json"))
 	if not data is Dictionary:return {}
 	var top:=Vector2(float(data.attachment[0]),float(data.attachment[1]))
 	var base:=Vector2(float(data.anchor[0]),float(data.anchor[1]))
@@ -29,11 +30,14 @@ static func art()->Dictionary:
 	var unique:Dictionary={}
 	for p:Array in data.shadow_points:unique[Vector3i(roundi(p[0]),roundi(p[1]),roundi(p[2]))]=true
 	for p:Vector3i in unique:points.append(Vector3(p))
-	_art={"color":color,"spec":spec,"image":image,"top":top,"base":base,"points":points,"size":color.get_size()*2.}
-	return _art
+	_art[standing]={"color":color,"spec":spec,"image":image,"top":top,"base":base,"points":points,"size":color.get_size()*2.,"used":used}
+	return _art[standing]
+
+static func hive_art(hive:Dictionary)->Dictionary:
+	return art(hive.get("host","")=="tree")
 
 static func rect(hive:Dictionary)->Rect2:
-	var a:=art()
+	var a:=hive_art(hive)
 	if a.is_empty():return Rect2()
 	return Rect2((Vector2(hive.attach)-Vector2(a.top)*2.).snapped(Vector2.ONE*2.),a.size)
 
@@ -126,7 +130,7 @@ static func generate(plan:Dictionary,seed_value:int)->Array:
 # including fresh motion masks. No distance-only damage to a branch.
 static func overlaps(canvas,hive:Dictionary)->bool:
 	if not canvas.tracing:return false
-	var a:=art()
+	var a:=hive_art(hive)
 	if a.is_empty():return false
 	var dest:=rect(hive)
 	var area:Rect2=dest.intersection(canvas._active_trace_box())
@@ -144,21 +148,45 @@ static func overlaps(canvas,hive:Dictionary)->bool:
 				return true
 	return false
 
-static func draw(pigment:RID,material:RID,hive:Dictionary,index:int)->void:
-	var a:=art()
+# A tiny passive emitter: continuous, differently phased wandering orbits,
+# quantized to native texels on draw. No extra gameplay actors, collision,
+# random-number consumption or save data. Visible only on intact nests.
+static func buzz_points(hive:Dictionary,clock:float)->PackedVector2Array:
+	var a:=hive_art(hive)
+	var result:=PackedVector2Array()
+	if a.is_empty():return result
+	var used:=Rect2(a.used)
+	var center:=rect(hive).position+used.get_center()*2.
+	var seed:=float(posmod(hash(str(hive.id)),4096))*.073
+	for i in (5 if hive.host=="tree" else 7):
+		var phase:=seed+float(i)*2.39996323
+		var t:=clock*(2.5+.27*float(i%3))*(1. if i%2==0 else -1.)+phase
+		var orbit:=used.size+Vector2(7.+4.*sin(clock*1.6+phase),5.+4.*cos(clock*1.3+phase))
+		var p:Vector2=(center+Vector2(cos(t),sin(t*1.13+phase*.31))*orbit).snapped(Vector2.ONE*2.)
+		if not result.has(p):result.append(p)
+	return result
+
+static func draw(pigment:RID,material:RID,hive:Dictionary,index:int,clock:=0.)->void:
+	var a:=hive_art(hive)
 	if a.is_empty():return
 	var dest:=rect(hive)
 	# Same owner and depth pass as its tree/log, including tree opacity.
 	RenderingServer.canvas_item_add_texture_rect(pigment,dest,a.color.get_rid(),false,Color(1.,1.,0.))
 	RenderingServer.canvas_item_add_texture_rect(material,dest,a.spec.get_rid(),false,Color(float(index)/255.,1.,.235))
+	for p:Vector2 in buzz_points(hive,clock):
+		var dot:=Rect2(p,Vector2.ONE*2.)
+		RenderingServer.canvas_item_add_rect(pigment,dot,Color("211d15"))
+		# Retain the host's fade/owner and a matte small aerial surface.
+		RenderingServer.canvas_item_add_rect(material,dot,Color(float(index)/255.,.16,.235))
 
 static func shadow_foot(hive:Dictionary)->Vector2:
-	return rect(hive).position+Vector2(art().base)*2.
+	return rect(hive).position+Vector2(hive_art(hive).base)*2.
 
 static func solar(hive:Dictionary,slot:int,ray:Vector2)->Dictionary:
-	var a:=art()
+	var a:=hive_art(hive)
 	if a.is_empty():return {}
-	if _shadows.has(slot):return _shadows[slot]
+	var key:=Vector2i(slot,1 if hive.host=="tree" else 0)
+	if _shadows.has(key):return _shadows[key]
 	var projected:=PackedVector2Array()
 	var lo:=Vector2.ZERO;var hi:=Vector2.ZERO
 	for point:Vector3 in a.points:
@@ -173,5 +201,5 @@ static func solar(hive:Dictionary,slot:int,ray:Vector2)->Dictionary:
 	for p:Vector2 in projected:
 		for delta:Vector2 in offsets:
 			img.set_pixelv(Vector2i((p+delta).round())-origin,Color.WHITE)
-	_shadows[slot]={"texture":ImageTexture.create_from_image(img),"offset":Vector2(origin)*2.,"size":Vector2(dims)*2.,"solar":ray}
-	return _shadows[slot]
+	_shadows[key]={"texture":ImageTexture.create_from_image(img),"offset":Vector2(origin)*2.,"size":Vector2(dims)*2.,"solar":ray}
+	return _shadows[key]

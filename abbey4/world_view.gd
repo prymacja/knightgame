@@ -84,7 +84,7 @@ func _process(delta: float) -> void:
 		if motion != Vector2.ZERO:
 			facing = motion
 			player = region.travel(player,motion,WALK_SPEED*(HorseDrive.WORLD_SPEED_RATIO if uses_horse() else 1.),delta)
-		is_walking = before != player
+		is_walking = not before.is_equal_approx(player)
 		_advance_horse(before)
 		_advance_ease(delta,motion!=Vector2.ZERO)
 		elapsed += delta

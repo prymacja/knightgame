@@ -60,7 +60,7 @@ func _test()->void:
 	demo.run.minutes=1439.
 	demo._process(1.)
 	demo._update_hud()
-	check(demo.date_hud.text=="Day 2   |   Tuesday, 22 February   |   12 AM","HUD advances across midnight from the run clock")
+	check(demo.date_hud.text==Calendar.surface_label(1440.),"HUD advances across midnight from the run clock")
 	var site_list:Array=world.landmarks.filter(func(site):return site.kind=="village")
 	check(site_list.size()==5 and site_list.map(func(site):return site.label)==["Village A","Village B","Village C","Village D","Village E"],"All five village POIs have stable provisional labels")
 	# Village local coordinates and exact return point are kept separately.
@@ -294,7 +294,7 @@ func _test()->void:
 		root.get_texture().get_image().save_png(OS.get_cmdline_user_args()[0].path_join("field-rest-dawn.png"))
 	var saved:Dictionary=demo.store.load_slot(1)
 	check(saved.minutes==expected_wake and saved.last_rest==expected_wake and saved.hp==100 and saved.stamina==100.,"Sleep advances to computed full recovery wake, replenishes physiology and checkpoints")
-	check(demo.date_hud.visible and demo.date_hud.text==preload("res://expedition/run_calendar.gd").label(expected_wake),"Sunrise immediately updates calendar HUD")
+	check(demo.date_hud.visible and demo.date_hud.text==Calendar.surface_label(expected_wake),"Sunrise immediately updates calendar HUD")
 	check(saved.location=="world" and saved.map_position==at and demo.stage==world,"Camp save remains an exact overworld location")
 	_press(KEY_C)
 	await process_frame

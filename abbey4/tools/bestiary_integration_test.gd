@@ -168,11 +168,17 @@ func run()->void:
 			check(game.hp==hp_after,"Swarm cannot damage every physics frame")
 		else:
 			game._devil(d,1./60.)
+			if Kind.canid(id):
+				check(d.canid_pose in ["Bow","Play"],id+" first encounters use the native warning")
+				for tick in 100:
+					if d.mode=="wind":break
+					game._devil(d,1./60.)
 			check(d.mode=="wind",id+" actual AI commits to the authored attack")
 			var expected:=roundi(float(profile.damage)*game.inventory.damage_multiplier())
 			# Execute every windup tick from the trigger distance, rather
 			# than teleporting past the authored attack approach.
-			for tick in ceili((float(profile.wind)+.12)*60.):
+			var active_profile:=Kind.combat_profile(d) if Kind.canid(id) else profile
+			for tick in ceili((float(active_profile.wind)+.12)*60.):
 				if d.mode!="wind":break
 				game._devil(d,1./60.)
 			check(d.mode=="recover" and game.hp==100-expected,id+" actual full windup and timed armor damage")

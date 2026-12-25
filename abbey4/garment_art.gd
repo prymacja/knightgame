@@ -405,6 +405,31 @@ static func hood_cape(ink:Image,mat:Image,o:Vector2i,j:Dictionary,dye:Color,fold
 		line(ink,mat,o,neck+Vector2(-3,4),neck+Vector2(0,6),hood_shade(dye,3))
 		line(ink,mat,o,neck+Vector2(0,6),neck+Vector2(3,4),hood_shade(dye,2))
 
+# A short medieval hood point, behind and below the crown rather than a
+# rigid spike or a long liripipe. Row spans are native texels, projected
+# toward the rear of the head. Front view hides it; the rear-quarter turn
+# foreshortens it by a texel. The point descends toward the nape.
+static func hood_point_extension(fore:Vector2,y:int,small:=false)->int:
+	if y<-4 or y>2 or absf(fore.x)<.2: return 0
+	var breadth:int=([0,0,1,1,2,1,0] if small else [0,1,2,2,3,2,1])[y+4]
+	return maxi(0,breadth-int(absf(fore.x)<.95 and breadth>0))
+
+# Use the same subdued dye ramp and upper-left light as the hood shell.
+# A small diagonal fold describes the triangular cloth on the rear; it
+# need not introduce a second silhouette in the north/south headings.
+static func hood_point_tone(fore:Vector2,x:int,y:int,w:int,tone:int)->int:
+	if absf(fore.x)<.2:
+		if fore.y<-.5 and y in [-3,-2,-1,0,1,2]:
+			var edge:=2 if y in [-2,-1,0] else 1
+			if x==-edge: return 3
+			if x==edge or (y==2 and x>=0): return 1
+		return tone
+	var rear_x:float=-float(x)*signf(fore.x)
+	if rear_x>=w:
+		return 2+int(x<0)-int(y>=1 or rear_x>w+1)
+	if rear_x==w-1 and y in [-3,-2,-1]: return 3 if x<0 else 2
+	return tone
+
 # Roomy hood, pointed crown, shoulder-continuous sides and generous front
 # opening. Paint over hair/coif, under rigid helmet/mitre. A rear heading
 # shows the fabric rather than a face aperture.
@@ -416,7 +441,10 @@ static func hood_head(ink:Image,mat:Image,o:Vector2i,j:Dictionary,dye:Color)->vo
 	for y in range(-5,5):
 		var w:=2 if y==-5 else 3 if y==-4 else 4
 		if absf(fore.x)>.95 and y<-2: w=3
-		for x in range(-w,w+1):
+		var tip:=hood_point_extension(fore,y)
+		var left:=tip if fore.x>0. else 0
+		var right:=tip if fore.x<0. else 0
+		for x in range(-w-left,w+right+1):
 			# Broad real opening framed by the raised cloth, no artificial
 			# dark square on top of the face or mail. Leave surrounding
 			# face pigment/material from the existing rig.
@@ -425,6 +453,7 @@ static func hood_head(ink:Image,mat:Image,o:Vector2i,j:Dictionary,dye:Color)->vo
 			var tone:=2-int(abs(x)==w and y<5)+int(x<0)
 			if not rear and y>=-3 and y<=3 and abs(x-center)==aperture+1: tone=2
 			if rear and y>=0 and x==0: tone=1
+			tone=hood_point_tone(fore,x,y,w,tone)
 			dot(ink,mat,o,n+Vector2(x,y),hood_shade(dye,tone))
 
 # Independent headwear icons use the exact same dye ramp, with the larger

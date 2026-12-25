@@ -34,7 +34,7 @@ func run()->void:
 	for pair in [[0.,1920.],[315.,1920.],[479.99,1920.],[480.,1920.],[1439.99,1920.],[1440.,3360.],[1440.+479.,3360.],[2880.+1300.,4800.]]:
 		check(Calendar.next_rest_morning(pair[0])==pair[1],"Calendar rest "+str(pair[0])+" -> "+str(pair[1]))
 	check(Store.START_TIME==360.,"New runs retain original 06:00 start; only resting changed")
-	check(Daylight.daylight(480.)==1. and World.night_factor(480.)==0.,"08:00 next-day clock means full world daylight and roof daylight")
+	check(Daylight.daylight(480.)>0. and World.night_factor(480.)<.6,"08:00 next-day clock uses the actual seasonal winter morning")
 	change_scene_to_file("res://game_flow.tscn")
 	await frame()
 	var flow=current_scene
@@ -89,7 +89,7 @@ func run()->void:
 	check(not is_instance_valid(demo.dialog_rest_fade) and not demo.suspended and demo.stage==stage and demo.stage.player==position and demo.notice_time==0. and demo.status.is_empty(),"Tavern rest returns to exact location without success popup or stuck fade")
 	var saved:Dictionary=demo.store.load_slot(1)
 	check(saved.minutes==3360. and saved.last_rest==3360. and saved.hp==100 and saved.stamina==100. and saved.location=="town" and saved.map_position==position,"Tavern saves exact 08:00 next calendar day and physiology/location")
-	check(demo.date_hud.text==Calendar.label(3360.) and demo.hud.text.contains("08:00"),"Calendar and clock display immediately reflect the next day")
+	check(demo.date_hud.text==Calendar.surface_label(3360.) and demo.hud.text.contains("08:00"),"Calendar and clock display immediately reflect the next day")
 	await capture("rest-tavern-after")
 	demo._resume_slot(1)
 	check(demo.run.minutes==3360. and demo.run.last_rest==3360. and demo.inventory.gold==18 and demo.run.hp==100,"Reload preserves exact 08:00 and paid bed fee")
@@ -116,7 +116,7 @@ func run()->void:
 	check(saved.minutes==4800. and saved.last_rest==4800. and demo.inventory.gold==16,"Rest at exactly 08:00 still goes to next day, charging the fee once")
 	demo.teleport("world")
 	await frame()
-	check(demo.stage is World and demo.stage.night_tint().a<.01 and demo.date_hud.text.begins_with("Day 4"),"Actual World Map uses same restored full-daylight clock and calendar")
+	check(demo.stage is World and demo.stage.night_tint()==preload("res://outdoor_light.gd").grade(float(demo.run.minutes)) and demo.date_hud.text.begins_with("Day 4"),"Actual World Map uses same restored seasonal morning clock and calendar")
 	await capture("rest-world-morning")
 	print("Rest clock audit: ",checks," checks; ",failures," failures")
 	quit(failures)

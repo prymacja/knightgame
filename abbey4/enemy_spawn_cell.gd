@@ -6,13 +6,13 @@ const TURN_SECONDS:=8.
 const IDLE_FPS:=9.
 const Kind=preload("res://enemy_kind.gd")
 const SHEETS:={
-	"penitent": [preload("res://art/penitent_turn.png"),preload("res://art/penitent_turn.tres"),"Leaping Demon"],
-	"cantor": [preload("res://art/cantor_turn.png"),preload("res://art/cantor_turn.tres"),"Sorcerer Demon"],
-	"dragon": [preload("res://art/amphisbaena.png"),preload("res://art/amphisbaena.tres"),"Amphisbaena"],
-	"drake": [preload("res://art/drake_turn.png"),preload("res://art/drake_turn.tres"),"Drake"],
-	"small_demon": [preload("res://art/small_demon_turn.png"),preload("res://art/small_demon_turn.tres"),"Small Demon"],
-	"skeleton": [preload("res://art/skeleton_turn.png"),preload("res://art/skeleton_turn.tres"),"Skeleton Warrior"],
-	"bandit": [preload("res://art/bandit_idle_preview.res"),preload("res://art/bandit_idle_preview.tres"),"Bandit"]}
+	"penitent": ["res://art/penitent_turn.png","res://art/penitent_turn.tres","Leaping Demon"],
+	"cantor": ["res://art/cantor_turn.png","res://art/cantor_turn.tres","Sorcerer Demon"],
+	"dragon": ["res://art/amphisbaena.png","res://art/amphisbaena.tres","Amphisbaena"],
+	"drake": ["res://art/drake_turn.png","res://art/drake_turn.tres","Drake"],
+	"small_demon": ["res://art/small_demon_turn.png","res://art/small_demon_turn.tres","Small Demon"],
+	"skeleton": ["res://art/skeleton_turn.png","res://art/skeleton_turn.tres","Skeleton Warrior"],
+	"bandit": ["res://art/bandit_idle_preview.res","res://art/bandit_idle_preview.tres","Bandit"]}
 var sprite_id: String
 var heading:=0
 var idle_frame:=0
@@ -30,7 +30,9 @@ static func ids()->Array:return Kind.spawn_ids()
 func configure(id:String)->void:
 	sprite_id=id
 	var sheet:Array=SHEETS.get(id,[])
-	if sheet.is_empty():
+	if not sheet.is_empty():
+		sheet=[load(sheet[0]),load(sheet[1]),sheet[2]]
+	else:
 		# New bestiary thumbnails are small authored native Idle banks,
 		# not entire gameplay texture loads during launcher startup.
 		var path:="res://art/%s_turn"%id

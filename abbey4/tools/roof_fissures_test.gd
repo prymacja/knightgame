@@ -32,15 +32,17 @@ func point_mean(img:Image,game,p:Vector2,radius:int)->float:
 	return total/maxi(1,count)
 
 func run_test()->void:
-	check(Roof.daylight(0.)==0. and Roof.daylight(18.*60.)==0. and Roof.daylight(23.*60.)==0.,"No night skylight")
+	var calendar=preload("res://expedition/run_calendar.gd")
+	var solar=func(minute:float)->float:return calendar.at_solar_minute(0.,minute)
+	check(Roof.daylight(0.)==0. and Roof.daylight(solar.call(18.*60.))==0. and Roof.daylight(23.*60.)==0.,"No night skylight")
 	check(Roof.daylight(12.*60.)==1. and Roof.daylight(12.*60.+1440.)==1.,"Day/night calendar wraps")
 	for i in range(1,8):
-		var a:=Roof.daylight(6.*60.+i*12.)
-		var b:=Roof.daylight(6.*60.+(i-1)*12.)
+		var a:=Roof.daylight(solar.call(6.*60.+i*12.))
+		var b:=Roof.daylight(solar.call(6.*60.+(i-1)*12.))
 		check(a>b and a-b<.25,"Smooth sunrise progression")
 	for i in range(1,9):
-		var a:=Roof.daylight(16.*60.+i*12.)
-		var b:=Roof.daylight(16.*60.+(i-1)*12.)
+		var a:=Roof.daylight(solar.call(16.*60.+i*12.))
+		var b:=Roof.daylight(solar.call(16.*60.+(i-1)*12.))
 		check(a<b and b-a<.25,"Smooth dusk progression")
 	for seed_value:int in [2,13,42,89,163]:
 		var plan:=Layout.generate(seed_value,0)
@@ -151,7 +153,7 @@ func run_test()->void:
 				var material:=map.get_pixelv(center+Vector2i(x,y))
 				if material.a>.9 and material.r>.10 and material.b>.2: stone_count+=1
 		check(stone_count>25,"Surrounding themed stone material baked on the same native page")
-		demo.run.minutes=17.*60.
+		demo.run.minutes=solar.call(17.*60.)
 		await settle(game)
 		var dusk:=game.lit.get_texture().get_image() as Image
 		root.get_texture().get_image().save_png(out.path_join("roof-fissure-dusk.png"))

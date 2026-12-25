@@ -2,6 +2,9 @@ extends SceneTree
 
 const World=preload("res://world_view.gd")
 const OutdoorGrade=preload("res://outdoor_light.gd")
+const Calendar=preload("res://expedition/run_calendar.gd")
+
+func solar(minute:float,day:=0.)->float:return Calendar.at_solar_minute(day,minute)
 var checks:=0
 var failures:=0
 
@@ -52,21 +55,21 @@ func unchanged_ink(day:Image,night:Image,area:Rect2i,pigment:Color)->Dictionary:
 
 func run()->void:
 	check(World.night_factor(720.)==0. and World.night_factor(0.)==1. and World.night_factor(1440.)==1.,"Full midday transparent; midnight at full deep-blue night")
-	check(World.night_factor(270.)==1. and World.night_factor(480.)==0. and World.night_factor(960.)==0. and World.night_factor(1140.)==1.,"Full darkness ends at dawn and resumes after the sunset")
+	check(is_equal_approx(World.night_factor(solar(270.)),1.) and is_zero_approx(World.night_factor(solar(480.))) and is_zero_approx(World.night_factor(solar(960.))) and is_equal_approx(World.night_factor(solar(1140.)),1.),"Full darkness ends at dawn and resumes after the sunset")
 	var smooth:=true
-	var previous:=World.night_factor(270.)
+	var previous:=World.night_factor(solar(270.))
 	for minute in range(271,481):
-		var value:=World.night_factor(float(minute))
+		var value:=World.night_factor(solar(float(minute)))
 		smooth=smooth and value<=previous and previous-value<.02
 		previous=value
-	previous=World.night_factor(960.)
+	previous=World.night_factor(solar(960.))
 	for minute in range(961,1141):
-		var value:=World.night_factor(float(minute))
+		var value:=World.night_factor(solar(float(minute)))
 		smooth=smooth and value>=previous and value-previous<.02
 		previous=value
-	var morning:=OutdoorGrade.grade(330.)
-	var sunset:=OutdoorGrade.grade(1020.)
-	check(smooth and morning.a<.32 and sunset.a<.32 and sunset.r>sunset.g and sunset.g>sunset.b and morning.b>morning.r and sunset==OutdoorGrade.grade(1020.+1440.),"Smooth monotonic twilight with distinct morning and orange sunset, repeated daily")
+	var morning:=OutdoorGrade.grade(solar(330.))
+	var sunset:=OutdoorGrade.grade(solar(1020.))
+	check(smooth and morning.a<.32 and sunset.a<.32 and sunset.r>sunset.g and sunset.g>sunset.b and morning.b>morning.r and sunset.is_equal_approx(OutdoorGrade.grade(solar(1020.,1440.))),"Smooth monotonic twilight with distinct morning and orange sunset, repeated daily")
 	var calm_palette:=Color(.4,.42,.3)
 	check(OutdoorGrade.apply_grade(calm_palette,720.)==calm_palette and OutdoorGrade.apply_grade(calm_palette,0.,1.)==calm_palette,"Neutral daylight and local warm exposure preserve pigment")
 
@@ -86,8 +89,8 @@ func run()->void:
 	var world=demo.stage
 	world.set_process(false)
 	check(world is World and world.world_clock.is_valid() and world.night_tint().a==0.,"Actual expedition World Map reads the saved run clock at noon")
-	demo.run.minutes=1020.
-	check(world.night_tint()==OutdoorGrade.grade(1020.),"Actual active map immediately reads the warm campaign dusk value")
+	demo.run.minutes=solar(1020.)
+	check(world.night_tint()==OutdoorGrade.grade(solar(1020.)),"Actual active map immediately reads the warm campaign dusk value")
 	var prior:float=demo.run.minutes
 	demo._process(.5)
 	check(demo.run.minutes>prior and world.night_tint().a>=OutdoorGrade.grade(prior).a,"Ordinary campaign time advancement smoothly increases dusk opacity")
@@ -110,8 +113,8 @@ func run()->void:
 		cursor.pointer_position=Vector2(90,90)
 		cursor.mouse_inside=true
 		var day:Image=await capture(demo,world,720.)
-		var morning_frame:Image=await capture(demo,world,360.)
-		var dusk:Image=await capture(demo,world,1020.)
+		var morning_frame:Image=await capture(demo,world,solar(360.))
+		var dusk:Image=await capture(demo,world,solar(1020.))
 		var night:Image=await capture(demo,world,0.)
 		var dawn_again:Image=await capture(demo,world,1440.+720.)
 		var a:=scene_mean(day)
@@ -130,7 +133,7 @@ func run()->void:
 		# Finished captures use the same common CRT setup as ordinary play.
 		flow.screen_display.present(true,flow.tuning.values,true)
 		var temp:=OS.get_temp_dir()
-		for item in [[720.,"day"],[360.,"morning"],[1020.,"dusk"],[0.,"night"]]:
+		for item in [[720.,"day"],[solar(360.),"morning"],[solar(1020.),"dusk"],[0.,"night"]]:
 			var shot:Image=await capture(demo,world,float(item[0]))
 			var path:=temp.path_join("knight-world-"+str(item[1])+".png")
 			shot.save_png(path)
@@ -152,13 +155,13 @@ func run()->void:
 		local.set_process(false)
 		demo.run.minutes=720.
 		check(local.night_tint().a==0. and local.world_clock.is_valid(),mode+" uses neutral noon display")
-		demo.run.minutes=1020.
-		check(local.night_tint()==OutdoorGrade.grade(1020.),mode+" uses identical warm sunset display")
+		demo.run.minutes=solar(1020.)
+		check(local.night_tint()==OutdoorGrade.grade(solar(1020.)),mode+" uses identical warm sunset display")
 		demo.run.minutes=0.
 		check(local.night_tint()==OutdoorGrade.NIGHT and demo.date_hud.visible,mode+" uses identical dim blue night and calendar")
 		if DisplayServer.get_name()!="headless":
 			var day:Image=await capture(demo,local,720.)
-			var dusk:Image=await capture(demo,local,1020.)
+			var dusk:Image=await capture(demo,local,solar(1020.))
 			var night:Image=await capture(demo,local,0.)
 			check(scene_mean(day).get_luminance()>scene_mean(dusk).get_luminance() and scene_mean(dusk).get_luminance()>scene_mean(night).get_luminance(),mode+" actual rendered scenes darken continuously")
 			for pair in [[day,"day"],[dusk,"dusk"],[night,"night"]]:
@@ -179,17 +182,17 @@ func run()->void:
 		var corner:=Vector2i(12,8)*2
 		var moon:=midnight.get_pixelv(corner)
 		var old_ground:Image=camp.ground
-		demo.run.minutes=1020.
+		demo.run.minutes=solar(1020.)
 		camp.minutes=float(demo.run.minutes)
 		var camp_sunset:Image=camp.render_native_frame(.3)
 		var warm:=camp_sunset.get_pixelv(corner)
-		check(camp.ground!=old_ground and camp.date_hud.text.ends_with("5 PM"),"Advancing camp clock invalidates native light cache and updates whole-hour readout")
+		check(camp.ground!=old_ground and camp.date_hud.text.ends_with(Calendar.hour_label(demo.run.minutes)),"Advancing camp clock invalidates native light cache and updates whole-hour readout")
 		demo.run.minutes=720.
 		camp.minutes=float(demo.run.minutes)
 		var midday:Image=camp.render_native_frame(.3)
 		check(midday.get_pixelv(corner).get_luminance()>moon.get_luminance() and moon.b>moon.r and warm.r>warm.b,"Actual camp ground is blue at night and golden in evening")
 		if DisplayServer.get_name()!="headless":
-			for item in [[720.,"day"],[1020.,"dusk"],[0.,"night"]]:
+			for item in [[720.,"day"],[solar(1020.),"dusk"],[0.,"night"]]:
 				demo.run.minutes=item[0]
 				camp.minutes=demo.run.minutes
 				await settle()

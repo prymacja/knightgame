@@ -4,11 +4,14 @@ extends RefCounted
 ## Inspired by Muro et al. (2011) and MacNulty et al. (2012); no rigid
 ## hierarchy or permanent alpha, and no new collision/damage paths.
 const Kind=preload("res://enemy_kind.gd")
+const Canid=preload("res://canid_tactics.gd")
 const NEIGHBOR:=205.
 const RING:=76.
 const APPROACH_DISTANCE:=150.
 const PLAN_INTERVAL:=.28
 const BITE_GAP:=.64
+const ORBIT_RATE:=.48
+const BURST_SECONDS:=3.2
 var wolves:Array=[]
 var groups:Array=[]
 var group_for:Dictionary={}
@@ -24,7 +27,7 @@ func prepare(game,dt:float)->void:
 	reconsider-=dt
 	var alive:Array=[]
 	for d in game.enemies:
-		if d.hp>0. and is_wolf(d):alive.append(d)
+		if d.hp>0. and is_wolf(d) and d.tactic not in ["flee","enraged"]:alive.append(d)
 	for d in last_bite.keys():
 		if d not in alive:last_bite.erase(d)
 	if alive.size()<2:
@@ -44,12 +47,21 @@ func prepare(game,dt:float)->void:
 		if attacking or clock<pack.next_bite:
 			pack.lead=null
 			continue
-		if not _ready(pack.lead) or clock>=pack.lead_until:
+		# A committed pounce reserves a brief close-range biting burst;
+		# other wolves hold their circle. A shove, retreat, or death releases
+		# that reservation immediately and cannot stall the whole pack.
+		var burst=pack.burst
+		if burst!=null and (burst.hp<=0. or burst.hit_stun>0. or burst.mode=="stagger" or clock>=float(pack.burst_until) or burst.pos.distance_to(_target(game,pack))>86.):
+			pack.burst=null;pack.burst_left=0
+		if pack.burst!=null:
+			pack.lead=pack.burst if _ready(pack.burst) else null
+			pack.lead_until=clock+.9
+		elif not _ready(pack.lead) or clock>=pack.lead_until:
 			pack.lead=_choose_lead(game,pack)
-			pack.lead_until=clock+.65
+			pack.lead_until=clock+1.15
 
 func _ready(d)->bool:
-	return d!=null and d.hp>0. and d.mode in ["idle","walk"] and d.cooldown<=.001 and d.hit_stun<=.001
+	return d!=null and d.hp>0. and d.mode in ["idle","walk"] and d.cooldown<=.001 and d.hit_stun<=.001 and d.canid_warn_left==0. and d.tactic not in ["flee","enraged"]
 
 func _rebuild(game,alive:Array)->void:
 	var old:Dictionary=group_for.duplicate()
@@ -75,12 +87,14 @@ func _rebuild(game,alive:Array)->void:
 		# Merge/split packs cannot reset a bite gap to obtain a free strike.
 		for d in linked:
 			next_bite=maxf(maxf(next_bite,float(old.get(d,{}).get("next_bite",0.))),float(last_bite.get(d,-INF))+BITE_GAP)
-		var pack:Dictionary={"members":linked,"ally":prey,"slots":{},"goals":{},"lead":null,"lead_until":0.,"next_bite":next_bite}
+		var pack:Dictionary={"members":linked,"ally":prey,"slots":{},"goals":{},"lead":null,"lead_until":0.,"next_bite":next_bite,"orbit_start":clock,"orbit_sign":1.,"burst":null,"burst_left":0,"burst_until":0.}
 		if unchanged:
-			pack.slots=previous.slots;pack.goals=previous.goals;pack.lead=previous.lead;pack.lead_until=previous.lead_until
+			for field in ["slots","goals","lead","lead_until","orbit_start","orbit_sign","burst","burst_left","burst_until"]:
+				pack[field]=previous[field]
 		else:
 			var target:Vector2=prey.pos if prey!=null else game.player
 			pack.slots=_slots(linked,target)
+			pack.orbit_sign=-1. if posmod(hash(Vector2i(linked[0].pos.round())),2)==0 else 1.
 		groups.append(pack)
 		for d in linked:group_for[d]=pack
 
@@ -125,12 +139,17 @@ func _choose_lead(game,pack:Dictionary):
 		if not _ready(d):continue
 		var radial:Vector2=d.pos-target
 		if radial.length()>APPROACH_DISTANCE:continue
+		# Give the initial stalking gait time to read, unless prey has
+		# closed the gap itself (or a narrow path cannot support an orbit).
+		if d.canid_circle_time<Canid.STALK_SECONDS and radial.length()>50. and d.canid_warn_left==0. and d.canid_hunt_time<2.1:continue
 		var score:=-radial.length()+24.*clampf(clock-float(last_bite.get(d,clock-4.)),0.,4.)
 		# A visible route and an exposed flank are more rewarding than a
 		# wolf which would have to run around an opaque obstacle.
 		if game._clear_path(d.pos,target):score+=100.
-		if pack.ally==null and game.guard and radial.length_squared()>1.:
-			score-=maxf(0.,radial.normalized().dot(Vector2(game.direction)))*28.
+		if pack.ally==null and radial.length_squared()>1.:
+			# Prefer a rear approach even when the player is not guarding;
+			# a forward shield makes that opening still more attractive.
+			score-=radial.normalized().dot(Vector2(game.direction))*(74. if game.guard else 48.)
 		if score>best:best=score;chosen=d
 	return chosen
 
@@ -148,6 +167,11 @@ func note_bite(d)->void:
 	var pack:Dictionary=group_for[d]
 	pack.next_bite=clock+BITE_GAP
 	pack.lead=null
+	if d.canid_leap:
+		pack.burst=d;pack.burst_left=2;pack.burst_until=clock+BURST_SECONDS
+	elif pack.burst==d:
+		pack.burst_left=int(pack.burst_left)-1
+		if int(pack.burst_left)<=0:pack.burst=null
 
 func intent(game,d,target:Vector2,reach:float)->Dictionary:
 	if not has_group(d):return {}
@@ -156,6 +180,13 @@ func intent(game,d,target:Vector2,reach:float)->Dictionary:
 		# Return to the ordinary bite, windup and contact code. The
 		# permission is consumed only when it actually starts a windup.
 		return {}
+	if pack.burst==d and float(pack.burst_until)>clock:
+		# Hold the grounded biting distance during cooldown, rather than
+		# moonwalking out to the circle and jumping again on every bite.
+		var gap:float=d.pos.distance_to(target)
+		if gap>float(Kind.profile(d.creature).contact):
+			return {"movement":game._approach(d,target)*float(Kind.profile(d.creature).speed)*float(game.settings.enemy_speed)}
+		return {"movement":Vector2.ZERO}
 	var radial:Vector2=d.pos-target
 	var distance:=radial.length()
 	var speed:=float(Kind.profile(d.creature).speed+6.*game.wave)*float(game.settings.enemy_speed)
@@ -165,10 +196,13 @@ func intent(game,d,target:Vector2,reach:float)->Dictionary:
 		var lag:=0.
 		for other in pack.members:lag=maxf(lag,other.pos.distance_to(target)-distance)
 		return {"movement":game._approach(d,target)*speed*lerpf(1.,.72,clampf(lag/100.,0.,1.))}
-	var radius:=maxf(RING,reach+12.)
+	# Different individual distances yield a loose, moving ring.
+	var radius:=maxf(RING+float(posmod(d.tactic_seed,21)),reach+8.)+float(posmod(d.tactic_seed,13))
+	var min_ring:=66.
 	if pack.ally==null and game.guard and distance>1.:
-		radius=maxf(radius,float(game._contact_distance(radial.normalized(),d.radius))+9.)
-	var angle:=float(pack.slots.get(d,radial.angle()))
+		min_ring=maxf(min_ring,float(game._contact_distance(radial.normalized(),d.radius))+9.)
+	radius=maxf(radius,min_ring)
+	var angle:=float(pack.slots.get(d,radial.angle()))+(clock-float(pack.orbit_start))*ORBIT_RATE*float(pack.orbit_sign)
 	var error:=wrapf(angle-radial.angle(),-PI,PI)
 	# Follow an arc around prey; never traverse its body to reach a slot.
 	var towards:=radial.angle()+clampf(error,-.50,.50) if distance<radius*1.6 else angle
@@ -179,10 +213,16 @@ func intent(game,d,target:Vector2,reach:float)->Dictionary:
 	var cached:Dictionary=pack.goals.get(d,{})
 	if cached.is_empty() or clock>=float(cached.until) or (clock>=float(cached.min_until) and target.distance_squared_to(cached.target)>12.*12.):
 		var planned:=Vector2.INF
-		for offset:float in [0.,.32,-.32,.62,-.62]:
-			var candidate:=target+Vector2.from_angle(towards+offset)*radius
-			if game._actor_position_clear(candidate,d.radius) and game._clear_path(candidate,target) and game._clear_path(d.pos,candidate,d.radius):
-				planned=candidate;break
+		# A wall can cut across the preferred wide orbit. Try the same
+		# angular slot at two shorter safe radii before giving up and
+		# walking radially in: otherwise multiple wolves pile up at one
+		# accessible point on a narrow ring. Still only one cached plan.
+		for candidate_radius:float in [radius,maxf(min_ring,radius-14.),maxf(min_ring,radius-28.)]:
+			for offset:float in [0.,.32,-.32]:
+				var candidate:=target+Vector2.from_angle(towards+offset)*candidate_radius
+				if game._actor_position_clear(candidate,d.radius) and game._clear_path(candidate,target) and game._clear_path(d.pos,candidate,d.radius):
+					planned=candidate;break
+			if planned.is_finite():break
 		cached={"goal":planned,"target":target,"until":clock+.20,"min_until":clock+.10}
 		pack.goals[d]=cached
 	var goal:Vector2=cached.goal
@@ -195,4 +235,4 @@ func intent(game,d,target:Vector2,reach:float)->Dictionary:
 			if game._actor_position_clear(away,d.radius) and game._clear_path(d.pos,away,d.radius):return {"movement":radial.normalized()*speed*.88}
 		return {"movement":Vector2.ZERO}
 	if d.pos.distance_to(goal)<7.:return {"movement":Vector2.ZERO}
-	return {"movement":d.pos.direction_to(goal)*speed*.93}
+	return {"movement":d.pos.direction_to(goal)*speed*.83,"stalk":true}

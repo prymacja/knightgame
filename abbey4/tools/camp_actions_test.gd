@@ -132,6 +132,8 @@ func run()->void:
 	demo.inventory.set_condition("sword",.4,false)
 	demo.inventory.add_to_backpack("spear")
 	demo.inventory.set_condition("spear",.3,false)
+	demo.inventory.add_to_backpack("chestplate")
+	demo.inventory.move("chestplate","chest")
 	demo.inventory.set_condition("chestplate",.2,false)
 	var offers:=Roster.make_offers(13)
 	var woman:Dictionary=offers.filter(func(record):return record.role=="woman")[0]

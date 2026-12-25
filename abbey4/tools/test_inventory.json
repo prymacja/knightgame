@@ -1,6 +1,23 @@
 {
   "graphical": [
     {
+      "script": "beekeeper_test.gd", "gpu_only": false,
+      "reason": "Directional wicker basket, cowl compatibility, actual right-click and bee-contact immunity.",
+      "args": [], "expected": ["Beekeeper audit:", "0 failures"], "timeout_seconds": 300
+    },
+    {
+      "script": "female_beekeeper_test.gd", "gpu_only": false,
+      "reason": "Female basket/cowl native coverage across every pose plus actual Studio and detached Test captures.",
+      "args": [], "expected": ["Female beekeeper audit:", "0 failures"], "timeout_seconds": 300
+    },
+    {
+      "script": "cowl_point_test.gd",
+      "gpu_only": false,
+      "reason": "Native directional cowl-point registration and actual male/female Studio Idle/Walk previews.",
+      "args": ["--preview"],
+      "expected": ["Cowl point: 68 checks, 0 failures"]
+    },
+    {
       "script": "south_shield_depth_test.gd",
       "gpu_only": false,
       "reason": "Native headless audit plus production render-only shader depth checks.",
@@ -85,6 +102,11 @@
       ]
     },
     {
+      "script": "disease_status_hud_test.gd", "gpu_only": false,
+      "reason": "Independent native condition medallions, actual settlement contact and save/floor/rest persistence; graphical exact rendered status pixel and nine-variant NPC captures.",
+      "args": [], "expected": ["Disease status and HUD audit:", "0 failures"], "timeout_seconds": 300
+    },
+    {
       "script": "wildlife_pool_test.gd", "gpu_only": false,
       "reason": "Seeded wildlife-only themed compositions, clear group spawns, actual World Map entry and partial save/resume.",
       "args": [], "expected": ["Wildlife pool audit: 44 checks, 0 failures"], "timeout_seconds": 300
@@ -147,6 +169,19 @@
         "World day-night audit:",
         "failures 0"
       ]
+    },
+    {
+      "script": "seasonal_calendar_test.gd",
+      "gpu_only": false,
+      "reason": "Actual native surface calendar, lunar globe, seasonal daylight and movement-dependent time; graphical screenshots for day, dusk and moon.",
+      "args": [],
+      "expected": [
+        "PASS Native calendar and globe at top right, unscaled and nonintersecting",
+        "PASS Real dungeon movement accelerates the saved calendar only",
+        "Calendar audit:",
+        "0 failures"
+      ],
+      "timeout_seconds": 240
     },
     {
       "script": "herb_icons_test.gd",
@@ -258,6 +293,11 @@
       "args": ["--preview"], "expected": ["Horse coats audit 27 checks, 0 failures"], "timeout_seconds": 300
     },
     {
+      "script": "female_headwear_test.gd", "gpu_only": false,
+      "reason": "Eight headings of both female headwear styles, native material/coverage, dye exclusivity and detached Studio visuals.",
+      "args": [], "expected": ["Female headwear", "0 failures"]
+    },
+    {
       "script": "female_back_trim_test.gd", "gpu_only": false,
       "reason": "Rear diagonal female dress contour with actual Studio idle and walk captures.",
       "args": [], "expected": ["Female back trim audit 12 checks, 0 failures"]
@@ -349,8 +389,13 @@
     },
     {
       "script": "wolf_pack_test.gd", "gpu_only": false,
-      "reason": "Real wolf group pursuit, non-stacked bites, finite alert sharing, death/stun reallocation and shield contact.",
-      "args": [], "expected": ["Wolf pack audit: 21 checks, 0 failures"], "timeout_seconds": 300
+      "reason": "Real warning, moving stalking ring, pounce and grounded follow-up bites, finite alert sharing, death/stun reallocation and shield contact.",
+      "args": [], "expected": ["Wolf pack audit: 23 checks, 0 failures"], "timeout_seconds": 300
+    },
+    {
+      "script": "animal_tactics_test.gd", "gpu_only": false,
+      "reason": "Native canid warnings, pounces, grounded bites, ring and rear opening, natural wildlife retreat/rage, mid-hop landing, real save/resume and gameplay captures.",
+      "args": [], "expected": ["Animal tactics audit:", "0 failures"], "timeout_seconds": 300
     },
     {
       "script": "king_cobra_test.gd", "gpu_only": false,
@@ -391,6 +436,82 @@
       "script": "ui_performance_test.gd", "gpu_only": false,
       "reason": "Real Game Flow Equipment cell retention, exact hover metadata and hit geometry, spawner, shop, Studio and camp entry paths.",
       "args": ["--preview"], "expected": ["UI performance audit: 25 checks; 0 failures"], "timeout_seconds": 300
+    },
+    {
+      "script": "ui_polish_test.gd",
+      "gpu_only": false,
+      "reason": "Real native viewport fit, long Entity label stress and menu entry interactions.",
+      "args": [],
+      "expected": [
+        "UI polish audit:",
+        "0 failures"
+      ],
+      "timeout_seconds": 300
+    },
+    {
+      "script": "canine_actions_test.gd",
+      "gpu_only": false,
+      "reason": "Native eight-direction bow, play, stalking and leap action playback in the detached game test area.",
+      "args": [],
+      "expected": [
+        "Canine action audit:",
+        "0 failures"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "script": "starter_recovery_test.gd",
+      "gpu_only": false,
+      "reason": "New Creator-to-town equipped mail kit, plain dominant-field surcoat and actual save/recovery.",
+      "args": [],
+      "expected": [
+        "Starter/recovery failures 0"
+      ],
+      "timeout_seconds": 300
+    },
+    {
+      "script": "leper_art_test.gd",
+      "gpu_only": false,
+      "reason": "Registered pigment/material alpha and all directional amputated resident anatomy and idle/walk frames.",
+      "args": [],
+      "expected": [
+        "Leper art:",
+        "0 failures"
+      ],
+      "timeout_seconds": 300
+    },
+    {
+      "script": "enemy_studio_registration_test.gd",
+      "gpu_only": false,
+      "reason": "All 27 enemy types, exact native source crops, direct atlas and custom palette, Studio and Test framebuffers.",
+      "args": [],
+      "expected": [
+        "Enemy Studio atlas registration:",
+        "0 failures"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "script": "snake_studio_registration_test.gd",
+      "gpu_only": false,
+      "reason": "All four serpent types, eight-heading direct native atlas and edge bounds in actual Studio/Test.",
+      "args": [],
+      "expected": [
+        "Snake Studio native registration:",
+        "0 failures"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "script": "startup_loading_test.gd",
+      "gpu_only": false,
+      "reason": "Real cold-launch action sequence, lazy resources and actual floor weather rendering.",
+      "args": [],
+      "expected": [
+        "Startup loading audit:",
+        "failures 0"
+      ],
+      "timeout_seconds": 300
     },
     {
       "script": "skeleton_warrior_render_test.gd", "gpu_only": true,

@@ -2,6 +2,8 @@ extends RefCounted
 ## Non-human combat intents. The authored windups, committed attacks,
 ## recovery, stun, contact and knockback stay in Abbey's existing machine.
 const Burn=preload("res://burn_status.gd")
+const Kind=preload("res://enemy_kind.gd")
+const Canid=preload("res://canid_tactics.gd")
 const SHADOW_THRESHOLD:=.075
 const SHADOW_SETTLED:=.035
 const DRAGON_FLEE_FRACTION:=.28
@@ -66,24 +68,43 @@ static func initialize(d,game)->void:
 	d.tactic_seed=hash([Vector2i(d.pos.round()),game._enemy_sprite(d),game.wave])+1
 	if d.tactic_seed==0:d.tactic_seed=1
 
-static func update_dragon(d,game)->void:
-	if not dragon(d):return
+static func can_flee(d)->bool:
+	return dragon(d) or Kind.natural_animal(d.creature)
+
+static func wounded_toad_in_air(d)->bool:
+	return d.creature=="giant_toad" and d.mode=="walk" and d.hp>0. and d.hp/d.max_hp<=DRAGON_FLEE_FRACTION and Kind.hop_landing_pending(d.stride*1.5/TAU)
+
+static func update_wounded(d,game)->void:
+	if not can_flee(d):return
 	initialize(d,game)
-	if d.tactic in ["flee","enraged"]:return
+	if d.tactic=="enraged":return
+	if d.tactic=="flee":
+		if Kind.natural_animal(d.creature):
+			# A second physical hit by a close visible pursuer is also a
+			# genuine chase-down. Ambient damage from afar is not rage.
+			if d.hp>0. and d.flee_last_hp>=0. and d.hp<d.flee_last_hp-.001 and d.hurt>0.:
+				var threat:Vector2=game._enemy_target_point(d)
+				if d.pos.distance_to(threat)<128. and game._clear_path(d.pos,threat):
+					d.tactic="enraged";d.tactic_goal=Vector2.INF;d.tactic_rethink=0.;d.repath=0.
+					if Canid.is_canid(d):d.canid_cower_left=0.
+			d.flee_last_hp=d.hp
+		return
 	if d.hp>0. and d.hp/d.max_hp<=DRAGON_FLEE_FRACTION:
 		d.tactic="enraged" if posmod(d.tactic_seed,ENRAGE_CHANCE_DENOMINATOR)==0 else "flee"
 		d.tactic_goal=Vector2.INF
 		d.tactic_rethink=0.
 		d.repath=0.
+		if Kind.natural_animal(d.creature) and d.tactic=="flee":d.flee_last_hp=d.hp
+		if Canid.is_canid(d) and d.tactic=="flee":d.canid_cower_left=Canid.COWER_SECONDS
 
 static func attack_rate(d)->float:
-	return 1.42 if dragon(d) and d.tactic=="enraged" else 1.
+	return 1.42 if can_flee(d) and d.tactic=="enraged" else 1.
 
 static func cooldown_rate(d)->float:
-	return 1.52 if dragon(d) and d.tactic=="enraged" else 1.
+	return 1.52 if can_flee(d) and d.tactic=="enraged" else 1.
 
 static func recovery_rate(d)->float:
-	return 1.30 if dragon(d) and d.tactic=="enraged" else 1.
+	return 1.30 if can_flee(d) and d.tactic=="enraged" else 1.
 
 static func ordinary_speed(d,speed:float)->float:
 	return minf(38.,speed*.62) if d.cantor else speed
@@ -218,8 +239,46 @@ static func intent(game,d,threat:Vector2,reach:float)->Dictionary:
 		elif d.tactic=="kite":
 			d.tactic=""
 			d.tactic_goal=Vector2.INF
+	elif Kind.natural_animal(d.creature) and d.tactic=="flee":
+		return _wildlife_flee(game,d,threat)
 	elif dragon(d) and d.tactic=="flee":
 		if d.tactic_rethink<=0. and not _reconsider(d,game,threat,false):return _move_goal(game,d,68.*float(game.settings.enemy_speed))
 		if d.tactic_goal.is_finite():return _move_goal(game,d,68.*float(game.settings.enemy_speed))
 		# Nowhere reachable to retreat: retain the original desperate bite.
 	return {}
+
+# Wildlife stays in the scene (no despawn/reward exploitation) and seeks
+# genuine accessible separation from the pursuer. Repeated failed or
+# stalled escape plans are evidence of being cornered, not a random
+# reroll. One route plan per physics tick remains the shared upper bound.
+static func _wildlife_flee(game,d,threat:Vector2)->Dictionary:
+	var distance:float=d.pos.distance_to(threat)
+	if distance>245.:
+		# Successfully got away. Stop spending path work until pursued.
+		d.tactic_goal=Vector2.INF
+		d.tactic_rethink=0.
+		d.flee_failures=0
+		return {"movement":Vector2.ZERO}
+	if d.tactic_rethink<=0.:
+		if not game.claim_tactical_plan():
+			return _move_goal(game,d,1.22*float(Kind.profile(d.creature).speed)*float(game.settings.enemy_speed))
+		var goal:=_choose_goal(game,d,threat,false)
+		var stalled:bool=d.flee_last.is_finite() and d.flee_last.distance_to(d.pos)<6.
+		var trapped:bool=not goal.is_finite()
+		# A visible nearby pursuer is required: hiding behind a wall or
+		# successfully fleeing to the edge does not create rage.
+		if distance<128. and game._clear_path(d.pos,threat) and (trapped or stalled):
+			d.flee_failures+=1
+		else:
+			d.flee_failures=0
+		d.flee_last=d.pos
+		if d.flee_failures>=2:
+			d.tactic="enraged"
+			d.tactic_goal=Vector2.INF
+			d.tactic_rethink=0.
+			d.repath=0.
+			return {}
+		if goal!=d.tactic_goal:d.repath=0.
+		d.tactic_goal=goal
+		d.tactic_rethink=.34+.18*float(posmod(d.tactic_seed,101))/100.
+	return _move_goal(game,d,1.22*float(Kind.profile(d.creature).speed)*float(game.settings.enemy_speed))

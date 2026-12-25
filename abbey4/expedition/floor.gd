@@ -30,6 +30,8 @@ const ENEMY_STATE := ["pos", "hp", "mode", "timer", "velocity", "cooldown", "fac
 	"strike", "recoil_facing", "mark", "landing_phase", "landing_time", "stagger_time", "hit_stun",
 	"stride", "hurt", "waypoint", "repath", "bleed_distance",
 	"tactic", "tactic_goal", "tactic_seed", "tactic_rethink", "tactic_facing"]
+const ANIMAL_STATE := ["flee_failures","flee_last","flee_last_hp"]
+const CANID_STATE := ["canid_warn_left","canid_warn_clip","canid_cower_left","canid_circle_time","canid_hunt_time","canid_leap_ready","canid_leap","canid_pose","canid_pose_phase"]
 
 var plan: Dictionary
 var roof_fissures:Array=[]
@@ -115,6 +117,7 @@ func configure(host, floor_index: int, layout: Dictionary, state: Dictionary, ar
 	hp = host.run.hp
 	BurnStatus.restore(self,host.run.get("burn_remaining",0.),host.run.get("burn_tick",1.))
 	PoisonStatus.restore(self,host.run.get("poison_remaining",0.),host.run.get("poison_tick",1.))
+	diseased=preload("res://disease_status.gd").restored(host.run.get("diseased",false))
 	stamina = host.run.stamina
 	barrier = clampf(float(host.run.barrier),0.,guard_capacity())
 	barrier_shown = barrier
@@ -533,6 +536,21 @@ func _update_roof_daylight()->void:
 	if not roof_fissures.is_empty():
 		light.set_shader_parameter("roof_daylight",RoofFissures.daylight(float(expedition.run.minutes)))
 
+var campaign_moved_seconds:=0.
+
+func consume_campaign_movement_time()->float:
+	var moved:=campaign_moved_seconds
+	campaign_moved_seconds=0.
+	return moved if not paused else 0.
+
+func _physics_process(dt:float)->void:
+	var before:=player
+	super._physics_process(dt)
+	if paused:
+		campaign_moved_seconds=0.
+	elif hp>0 and not before.is_equal_approx(player):
+		campaign_moved_seconds+=maxf(0.,dt)
+
 func _process(dt:float) -> void:
 	# This real-delta clock runs uninterrupted across ordinary play and
 	# the paused close-up. It freezes only in unrelated paused menus.
@@ -818,6 +836,15 @@ func _spawn() -> void:
 		for key: String in ENEMY_STATE:
 			if record.has(key):
 				foe.set(key, record[key])
+		if EnemyKind.natural_animal(foe.creature):
+			for key:String in ANIMAL_STATE:
+				if record.has(key):foe.set(key,record[key])
+		if EnemyKind.canid(foe.creature):
+			for key:String in CANID_STATE:
+				if record.has(key):foe.set(key,record[key])
+			# An old in-flight attack was a grounded bite, not a new leap.
+			if not record.has("canid_leap") and foe.mode in ["wind","recover","stagger"]:
+				foe.canid_leap=false;foe.canid_leap_ready=false;foe.canid_warn_left=0.
 		if foe.creature=="skeleton":
 			foe.hp=Skeletons.restored_health(record,foe.max_hp,float(source.get("hp_scale",1.)))
 		if foe.creature=="giant_toad":
@@ -934,7 +961,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	super._unhandled_input(event)
 
 func _devil(foe: Devil, dt: float) -> void:
-	EnemyTactics.update_dragon(foe,self)
+	EnemyTactics.update_wounded(foe,self)
 	if foe.mode in ["idle", "walk"] and foe.hp > 0.:
 		var sensing := 230.
 		if Bindings.held("sneak"):
@@ -963,6 +990,9 @@ func _devil(foe: Devil, dt: float) -> void:
 		if foe.tactic not in ["shadow","angry","flee","enraged"] and clock >= alerted_until.get(foe, 0.) and foe.velocity.length_squared() < 4.:
 			if not (foe.creature=="giant_toad" and foe.mode=="walk" and EnemyKind.hop_landing_pending(foe.stride*1.5/TAU)):
 				foe.mode = "idle"
+				foe.canid_pose=""
+				if EnemyKind.canid(foe.creature):
+					foe.canid_warn_left=-1.;foe.canid_circle_time=0.;foe.canid_hunt_time=0.;foe.canid_leap_ready=true
 				return
 	super._devil(foe, dt)
 
@@ -1364,6 +1394,10 @@ func snapshot() -> void:
 		var status := {}
 		for key: String in ENEMY_STATE:
 			status[key] = foe.get(key)
+		if EnemyKind.natural_animal(foe.creature):
+			for key:String in ANIMAL_STATE:status[key]=foe.get(key)
+		if EnemyKind.canid(foe.creature):
+			for key:String in CANID_STATE:status[key]=foe.get(key)
 		if foe.creature=="giant_toad":
 			status.tongue_aim=foe.tongue_aim
 			status.tongue_end=foe.tongue_end
@@ -1392,6 +1426,7 @@ func snapshot() -> void:
 	expedition.run.burn_tick=burn_tick
 	expedition.run.poison_remaining=poison_remaining
 	expedition.run.poison_tick=poison_tick
+	expedition.run.diseased=diseased
 	expedition.run.stamina = stamina
 	expedition.run.barrier = barrier
 	expedition.run.shield_lock = shield_lock

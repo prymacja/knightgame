@@ -108,6 +108,11 @@ func _update_layer_preview(key:String,value:Variant)->void:
 	if key=="head" and value=="mitre":
 		_set_layer_choice("hood","")
 		_set_layer_choice("coif_layer","")
+	elif key=="head" and value=="beekeeper_hat":
+		if model.look.hood=="cap":_set_layer_choice("hood","")
+		_set_layer_choice("coif_layer","")
+	elif (key=="hood" and value=="cap" or key=="coif_layer" and value!="") and model.look.head=="beekeeper_hat":
+		_set_layer_choice("head","")
 	elif key in ["hood","coif_layer"] and value!="" and model.look.head=="mitre":
 		_set_layer_choice("head","")
 	if key=="garment" and value=="bishop_vestments":
@@ -160,16 +165,24 @@ func _layer_selector(parent:Control,id:String,words:String,target:RefCounted)->C
 		if key=="cynocephalus":
 			target.look[key]=bool(value)
 			if bool(value):
-				for excluded in ["head","hood","coif_layer","veil"]:
+				for excluded in ["head","hood","coif_layer","veil","headwear"]:
 					if target.look.has(excluded):target.look[excluded]=false if excluded=="veil" else ""
 			return
-		if bool(target.look.get("cynocephalus",false)) and key in ["head","hood","coif_layer","veil"]:return
+		if bool(target.look.get("cynocephalus",false)) and key in ["head","hood","coif_layer","veil","headwear"]:return
 		if key=="habit_color":
 			target.look.habit_color=value
 			target.look.garment="habit" if target==model else "nun_habit"
 			return
 		if key=="garment" and value in ["habit","nun_habit"]:
 			target.look.habit_color=HabitArt.habit_color(str(target.look.get("garment","")),target.look.get("habit_color","brown"))
+		if target==female_model:
+			if key=="headwear" and value!="":
+				# The wicker mask sits over either cowl state; other crowns
+				# have their own fitted linen and remain mutually exclusive.
+				if value!="beekeeper_hat":target.look.hood=""
+				target.look.veil=false
+			elif key=="veil" and bool(value):target.look.headwear=""
+			elif key=="hood" and value!="" and target.look.get("headwear","")!="beekeeper_hat":target.look.headwear=""
 		target.look[key]=value
 		if target==model:_update_layer_preview(key,value)
 	selector.setup(words,target,get_value,set_value)
@@ -405,8 +418,12 @@ func _ready() -> void:
 	for name in ["Male","Female","Elderly","Horse","Cynocephalus","Bandit","Skeleton"]:body_picker.add_item(name)
 	for id in EnemyRig.ids():
 		if id!="skeleton":body_picker.add_item(EnemyRig.ENEMIES[id].label)
-	body_picker.fit_to_longest_item=true
+	# Long roster labels belong to the popup, not the fixed-width Studio.
+	# Otherwise adding a single species forces the whole panel off-screen.
+	body_picker.fit_to_longest_item=false
+	body_picker.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 	body_picker.custom_minimum_size.x=206
+	body_picker.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	body_row.add_child(body_picker)
 	body_picker.item_selected.connect(func(i:int):_set_body_type(entity_values[i]))
 	male_figure=VBoxContainer.new()
@@ -447,6 +464,8 @@ func _ready() -> void:
 	var clips:=OptionButton.new()
 	motion_picker=clips
 	_refresh_motions()
+	clips.fit_to_longest_item=false
+	clips.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 	clips.item_selected.connect(func(i): clip=motion_values[i];clock=0.)
 	left.add_child(clips)
 	choice(left,"Arms","raise",[0,1,2,3],["Automatic","Right raised","Left raised","Both raised"])
@@ -507,6 +526,8 @@ func _ready() -> void:
 	fhead.add_dye(self,"Cowl dye","hood_color",Rig.BASIC_SWATCHES.hood_color)
 	fhead.add_group("veil",[false,true],["None","Veil"],false)
 	fhead.add_dye(self,"Veil dye","veil_color",FemaleRig.VEIL_SWATCHES)
+	fhead.add_group("headwear",["","hennin","embroidered_cap","beekeeper_hat"],["None","Hennin","Embroidered cap","Beekeeper's Hat"],"")
+	fhead.add_dye(self,"Headwear dye","headwear_color",FemaleRig.VEIL_SWATCHES)
 	female_clothes.move_child(fhead,1)
 	elderly_clothes=VBoxContainer.new()
 	elderly_clothes.add_theme_constant_override("separation",9)
@@ -522,7 +543,7 @@ func _ready() -> void:
 	mhead.add_group("hood",head_base,_gear_names(head_base),"")
 	mhead.add_dye(self,"Cowl dye","hood_color",Rig.BASIC_SWATCHES.hood_color)
 	mhead.add_group("coif_layer",["","coif"],["None","Mail coif"],"")
-	var head_outer=["","helmet","nasal","reinforced_helm","mitre"]
+	var head_outer=["","helmet","nasal","reinforced_helm","mitre","beekeeper_hat"]
 	mhead.add_group("head",head_outer,_gear_names(head_outer),"")
 	var mbody=_layer_selector(male_clothes,"male_body","Body",model)
 	var garments:Array=Gear.GARMENTS.duplicate()
@@ -568,7 +589,8 @@ func _preview_mouse_input(event:InputEvent)->void:
 	# The GUI event already uses the shared adjusted logical coordinates.
 	# Aim from the actual preview viewport centre, with the same eight
 	# compass headings and angular rounding as the live combat renderer.
-	var aim_origin:=image.position+(Vector2(enemy_model.anchor)*image.scale-Vector2(0.,15.*image.scale.y) if is_enemy_sheet() else Vector2(HorseRig.ANCHOR)*image.scale-Vector2(0.,15.*image.scale.y) if body_type=="horse" else Vector2(Rig.ANCHOR)*2.*image.scale-Vector2(0.,30.*image.scale.y))
+	var enemy_anchor:=Vector2(ToadTongue.PREVIEW_ANCHOR) if body_type=="giant_toad" and clip=="Strike" else enemy_model.display_anchor()
+	var aim_origin:=image.position+(enemy_anchor*image.scale-Vector2(0.,15.*image.scale.y) if is_enemy_sheet() else Vector2(HorseRig.ANCHOR)*image.scale-Vector2(0.,15.*image.scale.y) if body_type=="horse" else Vector2(Rig.ANCHOR)*2.*image.scale-Vector2(0.,30.*image.scale.y))
 	var offset:Vector2=event.position-aim_origin
 	if offset.length_squared()<9.: return
 	mouse_aim_active=true
@@ -593,17 +615,20 @@ func _process(dt: float) -> void:
 	# One native pixel pitch for all tools, body types and motions. A long
 	# polearm must never rescale the figure or clip its tip in the preview.
 	var zoom := 4
-	image.scale=Vector2.ONE*zoom*.5
-	image.position=Vector2(220,221+zoom*15)-Vector2(Rig.ANCHOR)*zoom
+	if not is_enemy_sheet():
+		image.scale=Vector2.ONE*zoom*.5
+		image.position=Vector2(220,221+zoom*15)-Vector2(Rig.ANCHOR)*zoom
 	scrub.max_value=count-1
 	scrub.set_value_no_signal(frame)
 	if is_enemy_sheet():
 		var changed:=enemy_model.render(clip,frame,heading,flame_clock)
 		image.scale=Vector2.ONE*zoom
-		var min_foot:=float(-enemy_model.extent.position.y*zoom+8)
-		var max_foot:=float(preview_stage.size.y-enemy_model.extent.end.y*zoom-8)
+		var bounds:Rect2i=enemy_model.extent
+		if body_type=="giant_toad":bounds=bounds.merge(ToadTongue.preview_ribbon_bounds())
+		var min_foot:=float(-bounds.position.y*zoom+8)
+		var max_foot:=float(preview_stage.size.y-bounds.end.y*zoom-8)
 		var safe_foot:=clampf(281.,minf(min_foot,max_foot),maxf(min_foot,max_foot))
-		image.position=Vector2(preview_stage.size.x*.5,safe_foot)-enemy_model.anchor*zoom
+		image.position=Vector2(preview_stage.size.x*.5,safe_foot)-enemy_model.display_anchor()*zoom
 		if body_type=="giant_toad" and clip=="Strike":
 			image.position=Vector2(preview_stage.size.x*.5,safe_foot)-Vector2(ToadTongue.PREVIEW_ANCHOR)*zoom
 			if changed:
@@ -611,7 +636,12 @@ func _process(dt: float) -> void:
 				var tint:=Color.from_string(str(enemy_model.look.palette.get("Underside",base.to_html(false))),base)
 				var recolor:=func(c:Color)->Color:return EnemyRig.shifted(c,base,tint) if tint!=base else c
 				_update_preview_image(ToadTongue.preview_sprite(enemy_model.fine_pixels(),enemy_model.anchor,frame,heading,recolor))
-		elif changed:_update_preview_image(enemy_model.fine_pixels())
+		else:
+			# The original palette samples an AtlasTexture on the GPU
+			# directly; palette edits reuse one unchanged native buffer.
+			var shown:=enemy_model.display_texture()
+			if image.texture!=shown:image.texture=shown
+			image.size=Vector2(shown.get_size())
 	elif body_type=="horse":
 		# Horse atlas has native 2-world-unit pixels rather than the
 		# Wardrobe's double-density crest page. Match the same visible pitch.
@@ -640,7 +670,7 @@ func _process(dt: float) -> void:
 	frame_label.text="%s     /     %s     /     %02d of %02d" % [COMPASS[heading],clip,frame+1,count]
 
 func _update_preview_image(pixels:Image)->void:
-	if image.texture==null or image.texture.get_size()!=Vector2(pixels.get_size()):image.texture=ImageTexture.create_from_image(pixels)
+	if not image.texture is ImageTexture or image.texture.get_size()!=Vector2(pixels.get_size()):image.texture=ImageTexture.create_from_image(pixels)
 	else:image.texture.update(pixels)
 	# The horse page is native size while Wardrobe stores a 2x page.
 	# A stale TextureRect minimum size scales and clips the new texture.

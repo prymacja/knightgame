@@ -1,6 +1,7 @@
 extends RefCounted
 ## A swarm pursues a target's center instead of occupying a single solid
 ## body. The caller still applies ordinary wall and prop collision.
+const Tactics=preload("res://enemy_tactics.gd")
 const CONTACT:=32.
 const SPEED:=94.
 const TICK:=.48
@@ -19,11 +20,15 @@ static func advance(game,d,dt:float,target:Vector2,shield_range:float)->Vector2:
 	d.mode="walk"
 	d.stride+=dt*TAU/(1.5*LOOP_SECONDS)
 	if d.hit_stun>0.:return Vector2.ZERO
+	if d.tactic=="flee":
+		var retreat:=Tactics.intent(game,d,target,contact)
+		if not retreat.is_empty():return Vector2(retreat.movement)
 	var distance:float=d.pos.distance_to(target)
 	var clear:bool=game._clear_path(d.pos,target)
 	var front_contact:=shield_range>0. and distance>=contact*.6 and distance<=shield_range+2.
 	var touching:=distance<=contact and clear
-	if d.cooldown<=0. and clear and (touching or front_contact):
+	var immune:bool=d.creature=="bee_swarm" and (game.inventory.body.head=="beekeeper_hat" if d.ally_target==null else d.ally_target.rig.look.get("head","")=="beekeeper_hat")
+	if not immune and d.cooldown<=0. and clear and (touching or front_contact):
 		if front_contact and game.invulnerable<=0.:
 			# One discrete guard impact: existing guard/parry logic,
 			# shield wear, spark and recovery. No repeat every frame.

@@ -10,15 +10,18 @@ const Store = preload("res://expedition/run_store.gd")
 const CampRules=preload("res://expedition/camp_rules.gd")
 const Roster=preload("res://expedition/follower_roster.gd")
 const HirePreview=preload("res://expedition/hire_preview.gd")
-const FloorScene = preload("res://expedition/floor.tscn")
+const FLOOR_SCENE_PATH:="res://expedition/floor.tscn"
+var floor_scene:PackedScene
 const Travel = preload("res://travel_view.gd")
 const World = preload("res://world_view.gd")
 const Village = preload("res://village_view.gd")
 const FieldCamp = preload("res://surface_camp.gd")
 const MenuTheme=preload("res://menu_theme.gd")
 const Calendar = preload("res://expedition/run_calendar.gd")
+const DayNightDial=preload("res://expedition/day_night_dial.gd")
 const BurnStatus=preload("res://burn_status.gd")
 const PoisonStatus=preload("res://poison_status.gd")
+const DiseaseStatus=preload("res://disease_status.gd")
 const Creator = preload("res://character_creator.gd")
 const Inventory = preload("res://equipment_data.gd")
 const HealthRecovery = preload("res://health_recovery.gd")
@@ -42,6 +45,7 @@ var content: VBoxContainer
 var face := MenuTheme.FONT
 var hud: Label
 var date_hud: Label
+var day_night_dial:Control
 var surface_camp: FieldCamp
 var dialog_rest_fade:ColorRect
 var dialog_rest_tween:Tween
@@ -84,16 +88,27 @@ func _ready() -> void:
 	ui.add_child(hud)
 	date_hud=Label.new()
 	_style_label(date_hud)
-	date_hud.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	date_hud.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	date_hud.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
 	date_hud.add_theme_font_size_override("font_size",20)
 	date_hud.add_theme_color_override("font_shadow_color",Color.BLACK)
 	date_hud.add_theme_constant_override("shadow_offset_y",2)
 	date_hud.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	ui.add_child(date_hud)
-	date_hud.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	date_hud.offset_top=15
-	date_hud.offset_bottom=43
+	date_hud.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	date_hud.offset_left=-442.
+	date_hud.offset_right=-112.
+	date_hud.offset_top=12.
+	date_hud.offset_bottom=88.
 	date_hud.hide()
+	day_night_dial=DayNightDial.new()
+	ui.add_child(day_night_dial)
+	day_night_dial.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	day_night_dial.offset_left=-100.
+	day_night_dial.offset_right=-20.
+	day_night_dial.offset_top=10.
+	day_night_dial.offset_bottom=90.
+	day_night_dial.hide()
 	hint = Label.new()
 	_style_label(hint)
 	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
@@ -123,6 +138,7 @@ func _show_slots() -> void:
 	plan_cache.clear()
 	hud.hide()
 	date_hud.hide()
+	day_night_dial.hide()
 	hint.hide()
 	notice.hide()
 	_panel("Play")
@@ -291,6 +307,7 @@ func _clear_stage() -> void:
 		surface_camp.queue_free()
 		surface_camp=null
 	if is_instance_valid(date_hud): date_hud.hide()
+	if is_instance_valid(day_night_dial):day_night_dial.hide()
 	if is_instance_valid(stage):
 		# Direct floor entry and surface travel may bypass the stair UI.
 		# Snapshot only if this floor still belongs to the active run and
@@ -330,6 +347,10 @@ func _open_surface(location: String, position := Vector2.INF, from_monastery := 
 		travel.village_label=World.village_label(run.get("village_id",""))
 	else: travel=Travel.new()
 	travel.world_clock = func(): return float(run.get("minutes",720.))
+	travel.diseased=DiseaseStatus.restored(run.get("diseased",false))
+	travel.disease_contracted.connect(_contract_surface_disease)
+	# Resolve actual movement before the run clock reads is_walking.
+	travel.process_priority=-1
 	if travel is World:
 		travel.from_monastery = from_monastery
 		travel.player = position
@@ -354,6 +375,13 @@ func _open_surface(location: String, position := Vector2.INF, from_monastery := 
 	add_child(travel)
 	_update_hud()
 	checkpoint()
+
+# Only first physical contact changes the run. The ordinary checkpoint
+# is deferred until the accepted movement step has updated map position.
+func _contract_surface_disease()->void:
+	if run.is_empty() or run.hp<=0 or DiseaseStatus.restored(run.get("diseased",false)):return
+	run.diseased=true
+	checkpoint.call_deferred()
 
 func _queue_travel(target: String) -> void:
 	_travel.call_deferred(target,true)
@@ -687,17 +715,31 @@ func _request_floor(index: int, arrival := "entry") -> void:
 		_finish_death()
 		return
 	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask(),_enemy_tier_mask())
-	if plan_cache.ready(index):
+	if plan_cache.ready(index) and floor_scene!=null:
 		_enter_floor(index,arrival)
 		return
 	loading_floor=true
 	pause_stage()
 	_panel("Preparing "+Layout.floor_label(index))
 	_label("Generating the next chamber layout…")
+	# The surface, Creator and Studio do not depend on the complete
+	# dungeon graph. Paint the existing loading screen before loading
+	# that graph on the main thread: threaded loading of the complete
+	# GDScript dependency graph causes engine-owned RefCounted leaks.
+	# The normal layout worker can still generate its plan concurrently.
+	plan_cache.request(index)
+	await get_tree().process_frame
+	if DisplayServer.get_name()!="headless":await RenderingServer.frame_post_draw
+	if not is_inside_tree():return
+	if floor_scene==null:floor_scene=load(FLOOR_SCENE_PATH)
 	while is_inside_tree() and not plan_cache.ready(index):
 		plan_cache.request(index)
 		await get_tree().process_frame
-	if not is_inside_tree(): return
+	if not is_inside_tree():return
+	var host:=get_tree().current_scene
+	if floor_scene!=null and is_instance_valid(host) and host.has_method("prepare_dungeon_rendering"):
+		await host.prepare_dungeon_rendering()
+	if not is_inside_tree():return
 	loading_floor=false
 	_enter_floor(index,arrival)
 
@@ -711,7 +753,8 @@ func _enter_floor(index: int, arrival := "entry") -> void:
 		return
 	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask(),_enemy_tier_mask())
 	var plan := plan_cache.obtain(index)
-	if plan.is_empty():
+	if floor_scene==null:floor_scene=load(FLOOR_SCENE_PATH)
+	if plan.is_empty() or floor_scene==null:
 		pause_stage()
 		_panel("Floor unavailable")
 		_label("%s could not be loaded for seed %d." % [Layout.floor_label(index), run.seed])
@@ -723,7 +766,7 @@ func _enter_floor(index: int, arrival := "entry") -> void:
 	if leaving_encounter:run.erase("encounter")
 	suspended = false
 	status = ""
-	var dungeon = FloorScene.instantiate()
+	var dungeon = floor_scene.instantiate()
 	stage = dungeon
 	run.location = "floor"
 	run.depth = index
@@ -1723,9 +1766,20 @@ func _process(delta: float) -> void:
 		_finish_death()
 		return
 	if suspended or is_instance_valid(dialog):
+		# Do not bank any last-tick movement through a menu or camp pause.
+		if _in_floor():stage.consume_campaign_movement_time()
 		return
 	notice_time = maxf(0., notice_time - delta)
 	var minutes := delta * 1440. / float(run.cycle_seconds)
+	# Speed up calendar time only on real, active surface displacement:
+	# an input blocked by the map boundary or residents is still idle.
+	if stage is Travel and stage.mode in ["world","town","village"] and stage.is_processing() and stage.can_process() and not is_instance_valid(stage.prompt_layer) and not stage.entry_pending and stage.is_walking:
+		minutes*=10.
+	elif _in_floor():
+		# Physics is fixed-rate, so count actual moved seconds separately
+		# from rendered delta. This is refresh-rate independent, including
+		# frames with multiple or no physics ticks. Combat dt stays intact.
+		minutes+=stage.consume_campaign_movement_time()*9.*1440./float(run.cycle_seconds)
 	run.minutes += minutes
 	if _in_floor():
 		_update_floor_status()
@@ -1847,7 +1901,10 @@ func _update_hud() -> void:
 	hud.position.y = 95. if _in_floor() else 92.
 	hud.visible = show_readouts
 	date_hud.visible=is_instance_valid(stage) and stage is Travel and stage.mode in ["town","world","village"]
-	if date_hud.visible: date_hud.text=Calendar.label(run.minutes)
+	day_night_dial.visible=date_hud.visible
+	if date_hud.visible:
+		date_hud.text=Calendar.surface_label(run.minutes)
+		day_night_dial.set_minutes(float(run.minutes))
 	hint.visible = show_readouts
 	hint.text = ""
 	if _in_floor():

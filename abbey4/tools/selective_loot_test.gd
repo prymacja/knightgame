@@ -209,7 +209,7 @@ func run_test()->void:
 	single.loot={"food":3}
 	stage.floor_state.corpses[single.id]=single
 	check(approach(single),"Single-stack marker reachable")
-	check(click("food") and demo.run.food==3 and marker(single.id).is_empty(),"One-stack click removes marker immediately")
+	check(click("food") and demo.run.food==4 and marker(single.id).is_empty(),"One-stack click removes marker immediately")
 	# Ctrl whole-pile path must consume only the remainder after a click.
 	var mixed:=single.duplicate(true)
 	mixed.id="corpse_debug_foe_mixed_test"

@@ -5,6 +5,7 @@ const Painting = preload("res://painting.gd")
 const ToadTongue=preload("res://toad_tongue.gd")
 const EnemyKind = preload("res://enemy_kind.gd")
 const WolfPack = preload("res://wolf_pack.gd")
+const CanidTactics = preload("res://canid_tactics.gd")
 const BatSwarm=preload("res://bat_swarm.gd")
 const Bandits = preload("res://bandit_enemy.gd")
 const Skeletons=preload("res://skeleton_enemy.gd")
@@ -119,6 +120,20 @@ class Devil:
 	var tactic_rethink:=0.
 	var tactic_seed:=0
 	var tactic_facing:=Vector2.ZERO
+	# Persist individual adaptive behavior independent of temporary packs.
+	var flee_failures:=0
+	var flee_last:=Vector2.INF
+	var flee_last_hp:=-1.
+	var canid_warn_left:=-1.
+	var canid_warn_clip:=""
+	var canid_cower_left:=0.
+	var canid_circle_time:=0.
+	var canid_hunt_time:=0.
+	var canid_leap_ready:=true
+	var canid_leap:=false
+	# Current non-attack clip is derived once per simulation tick.
+	var canid_pose:=""
+	var canid_pose_phase:=0.
 	# Short, unsaved sensing cache avoids retracing penumbrae each tick.
 	var light_probe_wait:=0.
 	var light_probe_value:=0.
@@ -188,6 +203,7 @@ var burn_remaining:=0.
 var burn_tick:=BurnStatus.PULSE_INTERVAL
 var poison_remaining:=0.
 var poison_tick:=PoisonStatus.PULSE_INTERVAL
+var diseased:=false
 var health_recovery := HealthRecovery.new()
 var stamina := 100.0
 var phase := Phase.READY
@@ -1022,6 +1038,8 @@ func _bind_actor_shadows() -> void:
 			poses[i]=-1
 		else:
 			var info:Dictionary=painting.enemy_shadow_pose(d)
+			if kind in ["wolf","dog"] and not info.is_empty() and int(info.frame)>=44:
+				kind+="_actions";info.frame=int(info.frame)-44
 			if not models.has(kind) or info.is_empty(): continue
 			var model:Dictionary=models[kind]
 			var frame:int=clampi(int(info.frame),0,model.bounds.size()-1)
@@ -1677,7 +1695,7 @@ func _sweep() -> void:
 			d.velocity=(direction if cut==Cut.THRUST else offset.normalized())*force*(.55 if d.elite else 1.)
 		if d.hp <= 0:
 			_finish_enemy_death(d,axis)
-		elif not committed and d.landing_time<=0. and d.mode!="stagger":
+		elif not committed and not EnemyTactics.wounded_toad_in_air(d) and d.landing_time<=0. and d.mode!="stagger":
 			_capture_creature_recoil(d)
 			d.landing_phase=-1.
 			d.mode = "stagger"
@@ -1728,7 +1746,7 @@ func apply_follower_hit(d:Devil,origin:Vector2,axis:Vector2,weapon:String,zone:i
 		_finish_enemy_death(d,axis)
 	else:
 		if d.creature not in ["skeleton","bee_swarm"]:painting.bleed(d.pos,1.,true)
-		if not committed and d.landing_time<=0. and d.mode!="stagger":
+		if not committed and not EnemyTactics.wounded_toad_in_air(d) and d.landing_time<=0. and d.mode!="stagger":
 			_capture_creature_recoil(d)
 			d.mode="stagger"
 			d.timer=.19
@@ -2071,7 +2089,8 @@ func claim_tactical_plan()->bool:
 	return true
 
 func _devil(d: Devil, dt: float) -> void:
-	EnemyTactics.update_dragon(d,self)
+	EnemyTactics.update_wounded(d,self)
+	d.canid_pose=""
 	d.tactic_rethink=maxf(0.,d.tactic_rethink-dt)
 	var pace:=1.
 	if d.mode in ["wind","lunge","chant"]:
@@ -2112,26 +2131,50 @@ func _devil(d: Devil, dt: float) -> void:
 		_separate_enemy_body(d)
 		_enemy_bleed_move(d,from)
 		return
-	var profile:=Skeletons.profile(d) if Skeletons.modular(d) else EnemyKind.profile(d.creature)
+	var profile:=Skeletons.profile(d) if Skeletons.modular(d) else EnemyKind.combat_profile(d)
 	var reach := float(profile.get("trigger",86. if d.dragon else 116.))
 	var walk := Vector2.ZERO
 	var tactical:Dictionary={}
 	if d.mode in ["idle","walk"] and d.hit_stun<=0.:
-		tactical=EnemyTactics.intent(self,d,target,reach)
-		if WolfPack.is_wolf(d):tactical=wolf_pack.intent(self,d,target,reach)
+		# Committed flee and warning/cower decisions take precedence over a
+		# hunting slot. Enraged wildlife cannot be held back by its pack.
+		if CanidTactics.is_canid(d):
+			EnemyTactics.initialize(d,self)
+			tactical=CanidTactics.intent(self,d,target,dt)
+		if d.creature=="giant_toad" and d.tactic=="flee" and d.mode=="walk" and EnemyKind.hop_landing_pending(d.stride*1.5/TAU):
+			# Finish the existing ballistic hop with its committed heading.
+			# Only a planted toad may decide to turn and flee after injury.
+			var drift:Vector2=d.tactic_facing.normalized()*float(profile.speed)*float(settings.enemy_speed)
+			tactical={"movement":drift}
+		if tactical.is_empty():tactical=EnemyTactics.intent(self,d,target,reach)
+		if tactical.is_empty() and WolfPack.is_wolf(d) and d.tactic not in ["flee","enraged"]:
+			tactical=wolf_pack.intent(self,d,target,reach)
+			if wolf_pack.has_group(d) and d.canid_warn_left==0. and dist<WolfPack.APPROACH_DISTANCE:
+				d.canid_hunt_time=minf(4.,d.canid_hunt_time+dt)
 	match d.mode:
 		"idle", "walk":
 			if absf(to_player.x)>2:
 				d.facing = signf(to_player.x)
 			if d.hit_stun>0.:
 				# Disable intent only. Separation and impulse decay still run.
-				d.mode="idle"
+				# A wounded airborne toad can recoil from a real strike via
+				# its ordinary impulse without teleporting its sprite to idle.
+				if EnemyTactics.wounded_toad_in_air(d):
+					d.stride+=dt*float(profile.stride)*settings.enemy_speed
+					walk=d.tactic_facing.normalized()*float(profile.speed)*float(settings.enemy_speed)
+				else:d.mode="idle"
 			elif not tactical.is_empty():
 				walk=Vector2(tactical.movement)
 				if walk.length_squared()>.01:
+					if d.creature=="giant_toad" and d.mode!="walk":d.stride=0.
 					d.mode="walk"
 					if absf(walk.x)>2.:d.facing=signf(walk.x)
 					d.stride += dt*float(profile.get("stride",6. if d.elite else 3.65))*settings.enemy_speed
+					if bool(tactical.get("stalk",false)):
+						CanidTactics.stalking(d,walk,target,dt)
+						d.canid_pose_phase=fposmod(d.stride*1.5/TAU,1.)
+				elif d.creature=="giant_toad" and d.mode=="walk" and EnemyKind.hop_landing_pending(d.stride*1.5/TAU):
+					d.stride+=dt*float(profile.stride)*settings.enemy_speed
 				else:d.mode="idle"
 			elif d.creature=="giant_toad" and d.mode=="walk" and EnemyKind.hop_landing_pending(d.stride*1.5/TAU):
 				# Finish the authored flight and landing before a new bite
@@ -2148,6 +2191,9 @@ func _devil(d: Devil, dt: float) -> void:
 					d.mode = "idle"
 			elif not d.cantor and dist <= maxf(reach,shield_range+2.) and d.cooldown <= 0 and _clear_path(d.pos,target,d.radius if EnemyTactics.penitent(d) and d.tactic!="angry" else 0.):
 				d.mode = "wind" if d.dragon or not profile.is_empty() else "lunge"
+				if CanidTactics.is_canid(d):
+					CanidTactics.commit_attack(d)
+					profile=EnemyKind.combat_profile(d)
 				d.timer = float(profile.get("wind",BITE_WIND if d.dragon else .30))
 				pace=settings.enemy_attack*EnemyTactics.attack_rate(d)
 				d.landing_phase=-1.
@@ -2200,6 +2246,14 @@ func _devil(d: Devil, dt: float) -> void:
 					if d.creature=="bear":d.bear_followup=true
 					if dist<=maxf(float(profile.contact),shield_range+5.) and d.strike.dot(to_player.normalized())>float(profile.alignment) and _clear_path(d.pos,target):
 						_receive_enemy_target(d)
+				elif CanidTactics.is_canid(d) and d.canid_leap:
+					# The jump moves forward during the native spring/flight,
+					# with the existing swept wall/prop/body resolver. Do not
+					# slide through prey or track a sidestepping target.
+					if d.timer<.34:
+						var available:=maxf(0.,to_player.dot(d.strike)-d.radius-11.)
+						var flight_speed:=float(profile.attack_step)*pace
+						walk=d.strike*minf(flight_speed,available/maxf(dt,.00001))
 				elif (EnemyKind.bear_wind_step(profile,d.timer) if d.creature=="bear" else d.timer<float(profile.wind)*.4):
 					walk=d.strike*float(profile.attack_step)*pace
 			elif d.timer <= 0:
@@ -2331,6 +2385,7 @@ func bandit_light_item(d:Devil)->String:
 	return Bandits.light_item(d) if d.creature=="bandit" else ""
 
 func _receive(d: Devil) -> void:
+	if d.creature=="bee_swarm" and inventory.body.head=="beekeeper_hat":return
 	var raw_damage:float=_enemy_attack_damage(d)
 	if invulnerable > 0 and not guard:
 		return
@@ -2388,6 +2443,7 @@ func _receive(d: Devil) -> void:
 	if venom and hp>0:poison_player()
 
 func _apply_hit_damage(raw_damage:float,toward:Vector2,d:Devil)->void:
+	if d.creature=="bee_swarm" and inventory.body.head=="beekeeper_hat":return
 	# A landed hit cannot be evaded by completing an equipment swap on
 	# this frame. Cancel before applying damage/wear to the current gear.
 	_cancel_quick_loadout()

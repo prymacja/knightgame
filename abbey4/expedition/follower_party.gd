@@ -162,6 +162,7 @@ func target_for_enemy(d,max_distance:=180.)->Variant:
 	return chosen
 func receive(d,a:Actor)->void:
 	if a==null or not a.alive() or not a.combat() or a.invulnerable>0.:return
+	if d.creature=="bee_swarm" and a.rig.look.get("head","")=="beekeeper_hat":return
 	var raw:float=game._enemy_attack_damage(d)
 	var armor:=str(a.rig.look.get("chest",""))
 	var reduction:float=Gear.ITEMS.get(armor,{}).get("protection",0.)

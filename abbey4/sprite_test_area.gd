@@ -34,7 +34,7 @@ var rest_elapsed:=0.
 var attack_bindings_down:Dictionary={}
 var test_return_buttons:Array[Button]=[]
 var test_settings:Dictionary={}
-var preview_texture:ImageTexture
+var preview_texture:Texture2D
 var pose_clip:="Idle"
 var pose_frame:=0
 var attack_left:=0.
@@ -386,7 +386,7 @@ func _add_action_buttons()->void:
 	var names:Array=[]
 	if enemy_preview:
 		var motions:Dictionary=preview_model.motions()
-		for action in ["Recoil","Fall","Reanimate","Step"]:
+		for action in ["Bow","Play","StalkLeft","StalkRight","Leap","Recoil","Fall","Reanimate","Step"]:
 			if motions.has(action):names.append(action)
 		if motions.has("Guard"):names.append("Guard")
 		if motions.has("Fall"):names.append("Idle")
@@ -397,18 +397,23 @@ func _add_action_buttons()->void:
 		elif skeleton_preview:names=["Fall","Reanimate"]
 		else:names=["Pray","Sit","Fall"]
 	if names.is_empty():return
-	var actions:=HBoxContainer.new()
+	var canid_actions:=enemy_preview and "Bow" in names
+	var actions:Container=GridContainer.new() if canid_actions else HBoxContainer.new()
+	if canid_actions:(actions as GridContainer).columns=4
 	add_child(actions)
 	actions.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	actions.grow_horizontal=Control.GROW_DIRECTION_BEGIN
 	actions.offset_right=-24.
 	actions.offset_bottom=-24.
-	actions.offset_top=-68.
+	actions.offset_top=-110. if canid_actions else -68.
 	actions.add_theme_constant_override("separation",8)
+	if canid_actions:
+		actions.add_theme_constant_override("h_separation",8)
+		actions.add_theme_constant_override("v_separation",8)
 	actions.theme=MenuTheme.make(17)
 	for action in names:
 		var button:=Button.new()
-		button.text=action
+		button.text="Stalk L" if action=="StalkLeft" else "Stalk R" if action=="StalkRight" else action
 		button.custom_minimum_size=Vector2(105,34)
 		actions.add_child(button)
 		test_return_buttons.append(button)
@@ -464,6 +469,17 @@ func _enemy_duration(clip_name:String)->float:
 	var motions:Dictionary=preview_model.motions() if enemy_preview else {"Idle":4,"Walk":8,"Guard":8,"Across":14,"Jab":14}
 	return float(motions[clip_name])/preview_model.fps(clip_name) if enemy_preview else 1.02
 
+func _clamp_enemy_position(at:Vector2)->Vector2:
+	var minimum:=Vector2(50,100)
+	var maximum:=TEST_EXTENT-Vector2(50,35)
+	if enemy_preview:
+		# The entire long body stays visible while turning, biting or
+		# moving against any edge of the isolated gray play-test area.
+		var extent:Rect2i=preview_model.extent
+		minimum=minimum.max(-Vector2(extent.position)*2.)
+		maximum=maximum.min(TEST_EXTENT-Vector2(extent.end)*2.)
+	return at.clamp(minimum,maximum)
+
 func advance_enemy(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->void:
 	elapsed+=dt
 	var motions:Dictionary=preview_model.motions() if enemy_preview else {"Idle":4,"Walk":8,"Guard":8,"Across":14,"Jab":14}
@@ -481,6 +497,17 @@ func advance_enemy(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->void
 		pose_frame=mini(int(motions[pose_clip])-1,floori(phase*float(motions[pose_clip])))
 		facing=enemy_action_facing
 		var step:=0.
+		if enemy_preview and pose_clip=="Leap":
+			# Same authored contact and grounded recovery split as the AI.
+			var wind:=.54
+			var contact:=7./12.
+			phase=clampf(enemy_action_elapsed/wind*contact,0.,contact) if enemy_action_elapsed<wind else lerpf(contact,1.,clampf((enemy_action_elapsed-wind)/.46,0.,1.))
+			pose_frame=mini(11,floori(phase*12.))
+			if enemy_action_elapsed>=wind-.34 and enemy_action_elapsed<wind:step=154.
+		elif enemy_preview and pose_clip in ["StalkLeft","StalkRight"]:
+			step=preview_model.speed()*.65 if motion.length_squared()>.01 else 0.
+			if motion.length_squared()>.01:
+				facing=motion.normalized()
 		if enemy_preview:
 			var id:String=preview_model.look.entity
 			# Native bestiary poses use the same physical wind/contact/
@@ -504,7 +531,7 @@ func advance_enemy(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->void
 					if pose_clip=="Bite" and phase>.35 and phase<.49:step=230.
 				"warden":
 					if pose_clip=="Step":step=105.*sin(PI*phase)
-		player=(player+facing*step*dt).clamp(Vector2(50,100),TEST_EXTENT-Vector2(50,35))
+		player=_clamp_enemy_position(player+facing*step*dt)
 		if phase>=1.:
 			if pose_clip=="Fall":
 				enemy_down=true
@@ -533,7 +560,7 @@ func advance_enemy(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->void
 		var cycle_time:float=(enemy_move_clock if pose_clip=="Walk" else 0.)+dt
 		var cycle:float=cycle_time*preview_model.fps("Walk")/float(motions.Walk)
 		move_speed*=Kind.hop_drive(cycle)
-	player=(player+motion*move_speed*dt).clamp(Vector2(50,100),TEST_EXTENT-Vector2(50,35))
+	player=_clamp_enemy_position(player+motion*move_speed*dt)
 	if guard_held:
 		enemy_move_clock+=dt
 		pose_clip="Guard"
@@ -550,9 +577,7 @@ func advance_enemy(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->void
 
 func _draw_enemy_sheet(heading:int)->void:
 	if preview_model.render(pose_clip,pose_frame,heading,elapsed) or preview_texture==null:
-		var px:Image=preview_model.fine_pixels()
-		if preview_texture==null or preview_texture.get_size()!=Vector2(px.get_size()):preview_texture=ImageTexture.create_from_image(px)
-		else:preview_texture.update(px)
+		preview_texture=preview_model.display_texture()
 	if preview_model.look.entity not in ["bat_swarm","bee_swarm"]:ContactShadow.draw(self,player)
 	var foot:=player.snapped(Vector2(2,2))
 	var tongue:Array=[]
@@ -561,7 +586,7 @@ func _draw_enemy_sheet(heading:int)->void:
 		tongue=ToadTongue.cells(player,enemy_action_facing,p,enemy_mark)
 		for pixel:Dictionary in tongue:
 			if pixel.ground.y<=player.y:draw_rect(Rect2(pixel.pixel,Vector2.ONE*2.),_toad_palette(pixel.color))
-	draw_texture_rect(preview_texture,Rect2(foot-preview_model.anchor*2.,preview_texture.get_size()*2.),false)
+	draw_texture_rect(preview_texture,Rect2(foot-preview_model.display_anchor()*2.,preview_texture.get_size()*2.),false)
 	for pixel:Dictionary in tongue:
 		if pixel.ground.y>player.y:draw_rect(Rect2(pixel.pixel,Vector2.ONE*2.),_toad_palette(pixel.color))
 	# Cantor retains its real committed target mark and visible cast cue.

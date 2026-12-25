@@ -447,8 +447,9 @@ func _process(dt:float)->void:
 	_prewarm_next_solar_slot()
 
 func _prewarm_next_solar_slot()->void:
-	if OutdoorGrade.sunlight(float(expedition.run.minutes)+15.)<=0.:return
-	var slot:=WildernessArt.sun_slot(float(expedition.run.minutes)+15.)
+	var next:=WildernessArt.next_solar_sample(float(expedition.run.minutes))
+	if OutdoorGrade.sunlight(next)<=0.:return
+	var slot:=WildernessArt.sun_slot(next)
 	if slot==solar_slot():return
 	# One species per frame avoids a synchronized re-bake spike when
 	# the solar clock crosses the next quarter-hour boundary.
@@ -658,7 +659,7 @@ func _sweep()->void:
 
 func _draw_host_hives(pigment:RID,material:RID,host:String,host_index:int,slot:int)->void:
 	for hive:Dictionary in plan.get("hives",[]):
-		if hive.host==host and hive.host_index==host_index and hive_active(hive):Hives.draw(pigment,material,hive,slot)
+		if hive.host==host and hive.host_index==host_index and hive_active(hive):Hives.draw(pigment,material,hive,slot,clock)
 
 func draw_prop(canvas,foot:Vector2,data:Dictionary)->void:
 	if data.kind=="parked_horse":

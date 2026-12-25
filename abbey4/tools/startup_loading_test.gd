@@ -1,0 +1,96 @@
+extends SceneTree
+## Drive the real entry point without preloading the scene under test, and
+## report descriptive process-local timings rather than a CPU-specific threshold.
+var checks:=0
+var failures:=0
+var previous:=0
+const FLOOR:="res://expedition/floor.tscn"
+const ARENA:="res://abbey.tscn"
+func check(ok:bool,words:String)->void:
+	checks+=1
+	print("PASS " if ok else "FAIL ",words)
+	if not ok:failures+=1
+func mark(phase:String)->void:
+	var now:=Time.get_ticks_msec()
+	print("Startup timing: ",phase," ",now-previous," ms; process ",now," ms")
+	previous=now
+func frame()->void:
+	await process_frame
+	if DisplayServer.get_name()!="headless":await RenderingServer.frame_post_draw
+func capture(label:String)->void:
+	if DisplayServer.get_name()!="headless" and "--preview" in OS.get_cmdline_user_args():
+		root.get_texture().get_image().save_png(OS.get_temp_dir().path_join("abbey-startup-"+label+".png"))
+func click(at:Vector2)->void:
+	var motion:=InputEventMouseMotion.new()
+	motion.position=at
+	motion.global_position=at
+	root.push_input(motion,true)
+	for held in [true,false]:
+		var button:=InputEventMouseButton.new()
+		button.button_index=MOUSE_BUTTON_LEFT
+		button.position=at
+		button.global_position=at
+		button.pressed=held
+		root.push_input(button,true)
+func _initialize()->void:
+	run.call_deferred()
+func run()->void:
+	mark("engine")
+	var packed:PackedScene=load("res://game_flow.tscn")
+	mark("load launcher")
+	var flow:=packed.instantiate()
+	root.add_child(flow)
+	current_scene=flow
+	await frame()
+	mark("first menu")
+	check(is_instance_valid(flow.tuning.main_button) and flow.tuning.main_button.is_visible_in_tree() and flow.active==null,"The first actual rendered menu has a usable Play button without an active game")
+	check(flow.shared_weather==null and not ResourceLoader.has_cached(FLOOR) and not ResourceLoader.has_cached(ARENA),"The launcher has loaded neither combat scene nor auxiliary weather renderer")
+	check(flow.tuning.spawn_cells.is_empty() and flow.tuning.enemy_spawn_cells.is_empty(),"Unused item/caster thumbnails are not instantiated behind the title")
+	capture("menu")
+	click(flow.tuning.main_button.get_global_rect().get_center())
+	await frame()
+	await frame()
+	mark("Play slots")
+	check(flow.destination=="expedition" and is_instance_valid(flow.active),"Immediate real pointer click on Play opens the actual expedition slots")
+	if not is_instance_valid(flow.active):
+		quit(failures+1)
+		return
+	var demo=flow.active
+	demo.store.directory="user://startup-loading-audit-"+str(Time.get_ticks_usec())
+	demo._choose_knight(1)
+	await frame()
+	mark("Creator")
+	check(is_instance_valid(demo.stage) and demo.stage.expedition_setup and flow.shared_weather==null,"Creator opens with no dungeon rendering")
+	demo.stage.seed_override="42"
+	demo.stage._name_edit.text="Martin"
+	demo.stage._confirm({})
+	await frame();await frame()
+	mark("Town")
+	check(demo.run.location=="town" and not ResourceLoader.has_cached(FLOOR) and flow.shared_weather==null,"Fresh town enters without loading the complete dungeon scene")
+	capture("town")
+	demo.pause_stage()
+	demo._open_settings(true)
+	await frame()
+	flow.tuning.open_studio()
+	await frame()
+	mark("Sprite Studio")
+	check(is_instance_valid(flow.tuning.studio) and flow.tuning.studio.is_visible_in_tree() and flow.shared_weather==null and not ResourceLoader.has_cached(FLOOR),"First Sprite Studio is fully usable without any dungeon scene/weather load")
+	capture("studio")
+	flow.tuning.return_studio_game()
+	await frame()
+	demo.plan_cache.clear()
+	demo._request_floor(0)
+	check(demo.loading_floor and is_instance_valid(demo.dialog) and demo.suspended,"First real floor request uses the pre-existing preparation panel")
+	var frames:=0
+	var deadline:=Time.get_ticks_msec()+60000
+	while demo.loading_floor and Time.get_ticks_msec()<deadline:
+		await frame()
+		frames+=1
+	await frame()
+	mark("first dungeon")
+	check(frames>0 and not demo.loading_floor and demo._in_floor(),"Cold scene/layout preparation advances real frames and enters the floor")
+	check(is_instance_valid(flow.shared_weather) and flow.shared_weather.size==Vector2i(1024,1536),"Actual dungeon uses the original invariant native weather page")
+	capture("dungeon")
+	if demo._in_floor():demo.stage.set_physics_process(false)
+	print("Startup loading audit: ",checks," checks, failures ",failures)
+	quit(failures)

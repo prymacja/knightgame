@@ -1,0 +1,127 @@
+extends RefCounted
+## Byte-level attestation for the ordinary launcher only. Never substitutes
+## for the editor import on a cache miss, a fresh checkout, or -Verify.
+const REQUIRED:PackedStringArray=["uid_cache.bin","global_script_class_cache.cfg"]
+var root_path:String
+var engine_signature:String
+var cache_path:String
+var import_path:String
+var paths:PackedStringArray=[]
+var declarations:PackedStringArray=[]
+
+func _init(project_root:="res://",signature:="")->void:
+	root_path=project_root
+	engine_signature=signature
+	cache_path=root_path.path_join(".godot")
+	import_path=cache_path.path_join("imported")
+
+func stamp_path()->String:return cache_path.path_join("launcher-import-v1.txt")
+
+func matches()->bool:
+	var marker:=stamp_path()
+	var stored:=FileAccess.get_file_as_string(marker).strip_edges() if FileAccess.file_exists(marker) else ""
+	if stored.is_empty():return false
+	var current:=fingerprint()
+	return not current.is_empty() and stored==current
+
+func stamp_current(expected_input:="")->bool:
+	var current:=fingerprint(expected_input)
+	if current.is_empty():return false
+	var marker:=stamp_path()
+	var temporary:=marker+".tmp"
+	var output:=FileAccess.open(temporary,FileAccess.WRITE)
+	if output==null:return false
+	output.store_string(current+"\n")
+	output.close()
+	return DirAccess.rename_absolute(ProjectSettings.globalize_path(temporary),ProjectSettings.globalize_path(marker))==OK
+
+func _enumerate(path:String,base:bool=false)->bool:
+	var dir:=DirAccess.open(path)
+	if dir==null:return false
+	dir.include_hidden=true
+	dir.include_navigational=false
+	for file in dir.get_files():
+		var absolute:=path.path_join(file)
+		paths.append(absolute)
+		if base and file.ends_with(".import"):declarations.append(absolute)
+	for folder in dir.get_directories():
+		if base and path==root_path and folder==".godot":continue
+		if not _enumerate(path.path_join(folder),base):return false
+	return true
+
+func input_fingerprint()->String:
+	paths.clear()
+	declarations.clear()
+	if not _enumerate(root_path,true):return ""
+	var context:=HashingContext.new()
+	context.start(HashingContext.HASH_SHA256)
+	paths.sort()
+	for path in paths:
+		if not FileAccess.file_exists(path):return ""
+		var digest:=FileAccess.get_sha256(path)
+		if digest.is_empty():return ""
+		context.update((path+"\t"+digest+"\n").to_utf8_buffer())
+	return context.finish().hex_encode()
+
+func fingerprint(expected_input:="")->String:
+	paths.clear()
+	declarations.clear()
+	if not DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(import_path)):return ""
+	if not _enumerate(root_path,true):return ""
+	# Include Godot's actual import products, not just timestamps. If an
+	# asset or a generated cache byte is modified/deleted, re-import.
+	var input_count:=paths.size()
+	if declarations.is_empty() or not _enumerate(import_path) or paths.size()==input_count:return ""
+	for item in REQUIRED:
+		var path:=cache_path.path_join(item)
+		if not FileAccess.file_exists(path):return ""
+		paths.append(path)
+	var editor_path:=cache_path.path_join("editor")
+	var editor:=DirAccess.open(editor_path)
+	if editor==null:return ""
+	var scanned:=false
+	for file in editor.get_files():
+		if file.begins_with("filesystem_cache"):
+			paths.append(editor_path.path_join(file))
+			scanned=true
+	if not scanned:return ""
+	# Do not stamp a partial successful-looking cache. Verify Godot's
+	# recorded source/product digests too, not just output existence: a
+	# source edited immediately after import must not attest stale pixels.
+	for path in declarations:
+		var config:=ConfigFile.new()
+		if config.load(path)!=OK:return ""
+		var targets:Variant=config.get_value("deps","dest_files",[])
+		# Current project imports are single-product (texture/font). A new
+		# importer with unrecognized multiple products conservatively misses.
+		if not targets is Array or targets.size()!=1:return ""
+		var source:=root_path.path_join(str(config.get_value("deps","source_file","")).trim_prefix("res://"))
+		var target:=root_path.path_join(str(targets[0]).trim_prefix("res://"))
+		var md5_path:=target.get_basename()+".md5"
+		if not FileAccess.file_exists(source) or not FileAccess.file_exists(target) or not FileAccess.file_exists(md5_path):return ""
+		var md5_lines:=FileAccess.get_file_as_string(md5_path).replace("\r","").split("\n")
+		var source_digest:=FileAccess.get_md5(source)
+		var target_digest:=FileAccess.get_md5(target)
+		if source_digest.is_empty() or target_digest.is_empty():return ""
+		if not 'source_md5="%s"'%source_digest in md5_lines or not 'dest_md5="%s"'%target_digest in md5_lines:return ""
+	var signature:=engine_signature
+	if signature.is_empty():
+		var executable:=OS.get_executable_path()
+		var binary_hash:=FileAccess.get_sha256(executable)
+		if binary_hash.is_empty():return ""
+		signature=executable+"\n"+str(Engine.get_version_info().string)+"\n"+binary_hash
+	var context:=HashingContext.new()
+	context.start(HashingContext.HASH_SHA256)
+	var input_context:=HashingContext.new()
+	input_context.start(HashingContext.HASH_SHA256)
+	context.update(("Abbey4 import attestation v1\n"+signature+"\n").to_utf8_buffer())
+	paths.sort()
+	for path in paths:
+		if not FileAccess.file_exists(path):return ""
+		var hash_text:=FileAccess.get_sha256(path)
+		if hash_text.is_empty():return ""
+		var record:PackedByteArray=(path+"\t"+hash_text+"\n").to_utf8_buffer()
+		context.update(record)
+		if not path.begins_with(cache_path+"/"):input_context.update(record)
+	if not expected_input.is_empty() and input_context.finish().hex_encode()!=expected_input:return ""
+	return context.finish().hex_encode()

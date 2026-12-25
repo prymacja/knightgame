@@ -47,12 +47,16 @@ func run()->void:
 	game.player=center;game.direction=Vector2.RIGHT
 	var lone=make_wolf("wolf",center+Vector2.RIGHT*55.)
 	frame()
-	check(lone.mode=="wind" and not game.wolf_pack.has_group(lone),"Lone wolf retains ordinary committed bite")
+	check(lone.mode=="idle" and lone.canid_pose=="Bow" and not game.wolf_pack.has_group(lone),"Lone wolf warns instead of lunging without a telegraph")
+	for i in 100:
+		frame()
+		if lone.mode=="wind":break
+	check(lone.mode=="wind" and lone.canid_leap,"Lone wolf commits its first leaping bite after warning")
 	game.enemies.clear()
 	var dog=make_wolf("dog",center+Vector2.RIGHT*42.)
 	var w=make_wolf("wolf",center+Vector2.LEFT*53.)
 	frame()
-	check(not game.wolf_pack.has_group(dog) and not game.wolf_pack.has_group(w) and dog.mode=="wind" and w.mode=="wind","Dogs are independent, never pack members")
+	check(not game.wolf_pack.has_group(dog) and not game.wolf_pack.has_group(w) and dog.canid_pose in ["Bow","Play"] and w.canid_pose=="Bow","Dogs warn or play independently, never pack members")
 	game.enemies.clear()
 	var pack:Array=[]
 	for i in 4:
@@ -62,20 +66,23 @@ func run()->void:
 	check(game.wolf_pack.groups.size()==1 and pack.all(func(d):return game.wolf_pack.has_group(d)),"All four living fur variants coordinate together")
 	var slots:Dictionary=game.wolf_pack.groups[0].slots
 	check(slots.size()==4 and slots.values().all(func(a):return is_finite(float(a))),"Four separate non-overlapping ring assignments")
-	var strikes:Dictionary={};var starts:Array[int]=[];var legal:=true;var simultaneous:=false
-	for tick in 360:
+	var strikes:Dictionary={};var starts:Array[int]=[];var legal:=true;var simultaneous:=false;var stalk:=false;var ground_bite:=false
+	for tick in 900:
 		var old:Array=pack.map(func(d):return d.mode)
 		frame()
 		var attacking:=0
 		for i in pack.size():
 			var d=pack[i]
 			if not game._actor_position_clear(d.pos,d.radius):legal=false
+			if d.canid_pose in ["StalkLeft","StalkRight"]:stalk=true
 			if d.mode=="wind":
+				if not d.canid_leap:ground_bite=true
 				attacking+=1
 				if old[i]!="wind":strikes[d]=int(strikes.get(d,0))+1;starts.append(tick)
 		if attacking>1:simultaneous=true
-	check(legal,"Six seconds of pack movement retains collision clearance")
+	check(legal,"Fifteen seconds of pack movement retains collision clearance")
 	check(not simultaneous,"No synchronized stacked windups")
+	check(stalk and ground_bite,"Actual pack members stalk with turned heads and follow pounces with grounded bites")
 	check(starts.size()>=4 and strikes.size()>=3,"Alternating real attack windups from at least three wolves")
 	var gap_ok:=true
 	for i in range(1,starts.size()):
@@ -133,7 +140,10 @@ func run()->void:
 		# and spatial formation readable in the actual game capture.
 		game.settings.global_light=.62;game.settings.brightness=1.
 		for i in 4:make_wolf(["wolf","wolf_brown","wolf_black","wolf_white"][i],center+Vector2.from_angle(float(i)*TAU/4.)*76.)
-		for i in 45:frame()
+		# Capture a moving stalk instead of only the initial warning.
+		for i in 155:
+			frame()
+			if game.enemies.filter(func(e):return e.canid_pose in ["StalkLeft","StalkRight"]).size()>=2:break
 		game._process(0.);game.painting.queue_redraw()
 		for i in 4:await process_frame
 		await RenderingServer.frame_post_draw

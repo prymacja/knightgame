@@ -2,6 +2,116 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T03:31:45+01:00
+
+Compact hennin and embroidered cap retain authored natural dye, fixed linen, eight headings and all motion anchors; both are reduced in width/height per user feedback. Female wicker headwear now shares the male basket, preserves either cowl state and its dye, excludes other crowns/veil, and hides hair. Female headwear 246/246 graphical, female wicker 10/10 headless and 16/16 graphical. Register both male and female Beekeeper tests.
+
+Affected paths: abbey4/{female_headwear_art,female_studio_rig,sprite_studio,studio_layer_dropdown}.gd, abbey4/tools/{female_headwear_test,female_beekeeper_test,test_inventory.json}, documentation/{clothing,update-log}.md.
+
+## 2026-12-25T03:29:10+01:00
+
+Per user review, revert only the 32×32 cowl Equipment icon to its exact pre-point implementation; the new short directional raised cowl on actors remains. Both hood states still share the same ordinary raised equipment texture. No change to apparel dye or worn cowl layering.
+
+Affected paths: abbey4/garment_art.gd, documentation/{clothing,update-log}.md.
+
+## 2026-12-25T03:25:40+01:00 — Short pointed hood refinement
+
+Raised cowls gain a short rearward cloth point descending toward the nape, derived from the medieval hood reference. Pure profiles have the strongest extension; the diagonals foreshorten the point and the back shows a restrained cloth fold. Male and female native geometry follows the moving neck; the female has a narrower point that is concealed by an overlying veil. The shared raised inventory icon gains the same short rear profile (the folded state remains the same separate generated geometry and shares the raised EQ icon). No change to coif/helmet shell concealment, cape width, garment dye, lighting registration or mounted-lantern depth. Native eight-direction Idle and walking frames and actual Studio views audited. Focused cowl point 52/52 headless and 68/68 Compatibility; original hood 486/486 headless and 492/492 Compatibility, female pose refinement 8/8, mounted-lantern depth 5217/5217.
+
+Affected paths: abbey4/{garment_art,female_studio_rig}.gd, abbey4/tools/{cowl_point_test.gd,cowl_point_test.gd.uid,test_inventory.json}, documentation/{clothing,update-log}.md.
+
+## 2026-12-25T03:27:00+01:00 — Beekeeper's Hat
+- `abbey4/beekeeper_art.gd`, `wardrobe.gd`, `item_icons.gd`, `sprite_studio.gd`: native horizontal woven wicker mask/cylinder, matching material response, 32×32 inventory illustration and head-slot Studio selection; raised-cowl mesh sits in front of the cloth.
+- `equipment_data.gd`, `abbey.gd`, `bat_swarm.gd`, `expedition/follower_party.gd`: exclusive head item except for the two cowl states, transactional displacement and save normalization, no Bee Swarm damage, guard wear or injury for wearers.
+- `tools/beekeeper_test.gd`, `tools/garment_test.gd`, `documentation/equipment.md`: focused behavior, eight headings and native pigment/material verification.
+
+## 2026-12-25T02:58:45+01:00
+
+Final integrated regression pass: all shared AI, shader registration, travel and inventory paths retain the audited behavior. Headless/Compatibility: animal tactics 89/92, wolf pack 22/23, disease + actual crawler contact 26/29, celestial dial 33/33, hive 28/32, UI viewport 18/18 and startup 10/10. Merged bestiary 404/404, Entity Studio 173/173, snake registration 20/28 and all-enemy registration 135/189 with 15,648 exact source poses, shadow binding 33/33, wilderness 100/100, tongue 38/38, bear 57/57, venom 28/28, Camp 125/125, starter and spawner tests pass. Production import cache writes and returns a hit on the exact current project after a real import; isolated cache audit 14/14, Game Flow and floor loading pass. No shader code changes; actual graphical checks retained the exact canonical solar mask and all 918 original voxel tiles. Register 198 discovered test scripts, 191 headless-capable / seven graphical-only and 69 graphical registrations. Windows hardware and remote CI remain separate and unverified.
+
+Affected paths: abbey4/tools/test_inventory.json, documentation/{testing,update-log}.md.
+
+## 2026-12-25T02:57:50+01:00
+
+Optimize actual title startup: defer combat scene dependency graph, offscreen dungeon shader compilation, invariant weather field, Sprite Studio/Test script and both hidden spawn catalogs until requested. First descent paints the existing preparation panel before the on-demand main-thread PackedScene load; layout generation still uses its worker, and the unchanged weather page is reused. Rejected a threaded-scene trial that produced engine-owned RefCounted shutdown leaks. Final synchronous path has no leak warnings. Same-cloud Godot/Mesa cold first rendered menu 13.162→2.386 s, immediate Play→Creator→Town→Studio→first dungeon full route 24.039→17.051 s; cold descent itself 9.924→13.304 s because necessary driver work moved to actual dungeon use. Warm first menu 3.046→1.277 s; warm editor import 6.220 s versus exact native cache probe 1.270 s. Ordinary Windows Play.ps1 skips editor import only on complete executable/input/cache byte attestation, Godot source/product MD5 validation and stable pre-import input inventory; -Verify always imports, and missing/damaged/changed inputs or uncertain provenance force ordinary import. Actual startup 10/10 headless and graphical; isolated import attestation 14/14; Game Flow, floor loading, game pointer 84/84, enemy spawner 87/87, inventory spawner, Equipment preview, Studio isolation, title tapestry and starter regression pass. Main menu rendered artwork inspected; independent direct-arena weather backing image first/second frames byte-identical. No shader material/pigment or gameplay behavior changed. Windows launcher wrapper itself awaits actual Windows CI/desktop execution.
+
+Affected paths: abbey4/{Play.ps1,game_flow.gd,tuning.gd,enemy_spawn_cell.gd}, abbey4/expedition/expedition.gd, abbey4/tools/{launcher_import_attestation,launcher_import_cache,launcher_import_cache_test,startup_loading_test}.gd and corresponding UIDs, documentation/{game-flow,update-log}.md.
+
+## 2026-12-25T02:57:00+01:00 — Stable enemy Sprite Studio preview registration
+
+- Original-palette previews now draw the exact production atlas via a persistent AtlasTexture and integer registered transparent margins; all 27 non-modular enemy IDs have one stable native union-of-extents canvas. This avoids changing texture sizes or uploading image crops during turns/walks/strikes, including the reported four snake variants and bear. Edited palette poses reuse one unchanged texture allocation, then return to the production atlas on reset. Original color/material/map/atlas/physics assets unchanged. Test locomotion/attack stepping retains the whole long/tall body at the stage edge; the giant toad's separate tongue stays unchanged but its Studio presentation accounts for the ribbon's full visible extent.
+- Paths: `abbey4/{enemy_studio_rig,sprite_studio,sprite_test_area,toad_tongue}.gd`, `abbey4/tools/{snake_studio_registration_test,enemy_studio_registration_test}.gd`, `documentation/asset-pipeline.md`. Focused native crop/render checks covered 1,600 serpent motion frames (20/20 headless and 28/28 actual GL) and 15,648 total enemy poses across all 27 IDs (135/135 headless and 189/189 actual GL), fixed source atlas texture identity, all heading/clip extents, real palette edits/reset, and actual rendered Studio/Test pixel comparisons. Existing snake art 114/114, King Cobra 23/23, Entity Studio 173/173 and canine 32/32 passed. The reported desktop corruption was not reproducible on Mesa, but the per-pose texture churn and isolated edge clipping have been removed.
+
+## 2026-12-25T02:52:30+01:00
+
+Refine the prone leper’s player contact after independent review: project the authored narrow torso, crosswise bandaged knee capsule and two off-axis planted hand-stroke capsules across all eight directions, including exact mounted capsule witnesses. A bounded transactional correction moves the entire prone body out of contact without turning it on passive shoves. Both tips and both off-axis limbs transmit disease; the narrow body does not infect on a nearby side pass. All 32 directional hand/stump approaches, stationary contacts, paired side misses, 24 actual baked low-profile ground-pixel contacts and mounted tests pass. Focused 26/26 headless; existing resident population 28/28, settlement contact 32/32, vitals 17/17 and venom 28/28 unchanged. Standing resident and ordinary NPC crowd/path behavior remain unchanged; no rendering change.
+
+Affected paths: abbey4/settlement_population.gd, abbey4/tools/disease_status_hud_test.gd, documentation/{world-map,combustion-and-tactics,update-log}.md.
+
+## 2026-12-25T02:50:30+01:00
+
+Integrated the independent native sprite, wildlife AI, seasonal clock, starter inventory, disease HUD and hive passes, preserving shared floor and expedition state. Registered actual graphical UI viewport, canine action, starter kit and leper art regressions alongside the new animal tactics, celestial dial and disease checks. 194 discovered tests, 187 headless-capable, seven graphical-only and 66 graphical registrations. The merged headless menu, starter, leper, canine, Entity Studio, shadow binding, season, disease, camp and world-day/night checks all passed before the final follow-up integrations. Further checks below are separate from CI.
+
+Affected paths: abbey4/tools/test_inventory.json, documentation/{testing,update-log}.md.
+
+## 2026-12-25T02:50:00+01:00
+
+Adaptive natural wildlife and canid combat. Real wolf/dog warning bows and dog play-wag, distinct perpendicular head-turn stalking walks, varied continuously moving pack arcs that shorten safely in cramped corridors, rear-opportunity preference, a committed native leaping wolf bite and up to two faster grounded follow-ups. All ordinary natural animal types/variants choose at 28% HP a single stable 90% retreat/10% terminal rage roll; a caught or repeatedly cornered fugitive turns and fights faster. Reused the existing bounded route budget, guard, damage, obstruction and persistence paths. Swarms keep their contact method; an injured low-HP toad keeps its current hop through landing, including an actual stunned hit. New native canine frames bind their corresponding appended model shadows, while all unrelated caster IDs are untouched. Exact individual flee, warning, leap and attack state survives save/resume. Final focused headless 89/89 (including actual hit-stunned toad); preceding actual Mesa Compatibility 91/91 before the final added stunned-hop assertion, with reviewed clean torch-lit warning, dog play, leap and group stalking screenshots. Pack 22/22 headless and 23/23 graphical (13 staggered attack starts across all four wolves, 3.91 rad final angular spread); bestiary 404/404, adaptive dragon/burn 305/305, bear 57/57, toad 38/38, King Cobra 23/23, bats 317/317 and bees 321/321 headless. The legacy bear roundtrip watchdog now freezes the restored scene immediately rather than allowing load-dependent extra physics ticks between the exact save check.
+
+Affected paths: abbey4/{abbey,bat_swarm,canid_tactics,enemy_kind,enemy_tactics,painting,wolf_pack}.gd, abbey4/expedition/floor.gd, abbey4/tools/{animal_tactics_test,bear_double_attack_test,bestiary_integration_test,wolf_pack_test}.gd and test_inventory.json, documentation/{enemies,update-log}.md.
+
+## 2026-12-25T02:49:10+01:00
+
+Calendar solar-cache refinement: prewarm exactly one canonical 15-minute projection slot ahead regardless of seasonal daylight duration. Final actual Compatibility wilderness preview verified 116/116, including the original exact 18,375/18,375 shade-core pixels and lit confirmations, 53,230/53,230 unaffected clear cells and 838/838 attached root links. Actual calendar 32/32 including foot/mounted surface and floor/encounter movement, longest date text and full moon; no threshold relaxation, no shader change. Added direct seasonal prewarm slot regression (focused headless now 33/33) and mean lunar phase provenance.
+
+Affected paths: abbey4/expedition/{wilderness_art,wilderness_floor}.gd, abbey4/tools/seasonal_calendar_test.gd, documentation/{world-map,lighting,update-log}.md.
+
+## 2026-12-25T02:48:00+01:00
+
+Add three hand-authored, native 20×20 status medallions (flame, diseased eye and dripping poison fungus), drawn at the same two-logical-pixel pitch as vitals without moving the bars, crest or throwable slots. Active icons compact in fire/disease/poison order; peaceful maps display the disease icon over the terrain. One standalone non-hireable leper replaces one ordinary resident in each settlement; all nine appearance variants and both missing-side options roll, with appropriately slower one-leg/crawl locomotion and the existing bounded projected-contact/pose cache. Actual player or resident contact emits a one-time disease checkpoint; the Boolean survives surface, floor and saved-game transitions and sleep without inventing damage or treatment. The condition art and original status effects remain independent. Final focused headless 21/21, graphical 24/24 (every surface icon and combat active-icon texel exact before screen compositing, 0 mismatches), including actual nine-variant idle/walking settlement captures; existing population 28/28, contact 32/32, vitals 17/17 and venom 28/28 headless. No shader changes.
+
+Affected paths: abbey4/{abbey,overlay,status_icons,disease_status,travel_view,settlement_population}.gd, abbey4/styles/hud.gd, abbey4/expedition/{expedition,floor}.gd, abbey4/art/status_icons/, asset_sources/status_icons/, abbey4/tools/{disease_status_hud_test.gd,test_inventory.json}, documentation/{world-map,combustion-and-tactics,testing,update-log}.md.
+
+## 2026-12-25T02:47:50+01:00
+
+The completed graphical Mesa Compatibility Camp audit also passed all 125 assertions; inspected actual five-row right-hand inventory, centered gutters, and unobscured Skills/bottom action boxes. Refined the starter dye's admin reroll edge: persist the new cloth pigment in the previously explicit surcoat key so live Wardrobe instances which merge appearance cannot retain an obsolete starter tint. Added the focused check (35/35 starter/recovery headless); existing live admin randomizer and Studio isolation 29/29 pass.
+
+Affected paths: abbey4/equipment_data.gd, abbey4/tools/starter_recovery_test.gd, documentation/update-log.md.
+
+## 2026-12-25T02:47:15+01:00
+
+Correct a pre-existing Camp follower inventory viewport regression reproduced on untouched main: the five native rows required 495 logical pixels, but the default action-panel bound supplied only 492.2. Reduce only the vertical heading/scroll/Back separation by 2 pixels per gap, restoring five complete 68px rows while retaining both established pane anchors, matching left/right scrollbar gutters and exact native slot pitch. The full headless Camp actions audit now passes 125/125 (previously 124/125), including 55.0/55.8 logical outer margins and full-row cropping checks.
+
+Affected paths: abbey4/camp_follower_inventory.gd, documentation/{world-travel-camp,update-log}.md.
+
+## 2026-12-25T02:47:00+01:00
+
+Surface calendar and travel: the compact top-right two-line date and native brass celestial globe use the same persistent calendar with gold day, blue night, dithered dusk and a mean synodic moon. Actual Gregorian-season sunrise and sunset at a temperate latitude drive the existing outdoor photographic palette, roof fissures and canonical wilderness solar slots without changing the slot vector or shader code. World Map foot/mounted travel halves; local settlement travel rises 15%; actual player displacement alone accelerates the campaign clock tenfold, with dungeon/arena moving physics seconds accounted independently of combat dt. Sleep, freeze, mounted multipliers, terrain speeds and save format are preserved. Added focused actual input and graphical regression and retargeted previous fixed-hour photographic and wilderness shadow checkpoints to their seasonal solar equivalents without weakening the original pixel thresholds. Headless calendar 32/32, world day/night 20/20, roof 675/675, wilderness 100/100, rest 23/23, and horse, surface travel, world-v4 pass; actual native top-right layout visually checked in all three views, graphical world day/night 26/26 and roof pass.
+
+Affected paths: abbey4/expedition/{run_calendar,day_night_dial,expedition,floor,wilderness_art}.gd, abbey4/{outdoor_light,roof_fissures,travel_view,world_view}.gd, abbey4/tools/{seasonal_calendar_test,world_daynight_test,roof_fissures_test,rest_clock_test,surface_travel_test,wilderness_encounter_test}.gd, abbey4/tools/test_inventory.json, documentation/{world-map,horse,lighting,update-log}.md.
+
+## 2026-12-25T02:46:15+01:00
+
+Replace the fresh expedition's old plate/metal-shield kit with equipped nasal helm, coif, natural-dye tunic, torso mail, plain dominant-field surcoat, sword and heraldic wooden shield; one full torch and ration in the backpack, ten gold and full 65-point wooden guard. Count actual field regions without charge ink, preserve true 50/50 divisions despite plate aliasing, persist independent tunic/surcoat dyes and share the latter with the native inventory icon. Existing saved expeditions and the independent arena loadout remain untouched. Starter/recovery 34/34 headless and 34/34 actual Mesa Compatibility, actual Creator → town → Equipment → save/resume, Game Flow 32/32, Equipment gestures 28/28, right-click 50/50, spawner 40/40, selective loot 44/44, loadouts 159/159, HUD 17/17 and first expedition 39/39. Updated legacy test fixtures to explicitly select or grant the equipment needed by each separate mechanic.
+
+Affected paths: abbey4/{equipment_data,heraldry,item_icons,wardrobe}.gd, abbey4/expedition/run_store.gd, abbey4/tools/{starter_recovery_test,game_flow,expedition,inventory_spawner_test,equipment_consumption_test,equipment_right_click_test,selective_loot_test,camp_actions_test,loadout_test,major_expansion_integration,oil_drag_test,hud_vitals_test}.gd, documentation/{equipment,playable-demo,character-creation,update-log}.md.
+
+## 2026-12-25T02:45:54+01:00 — Standalone directional diseased resident figures
+- Added source `asset_sources/lepers/bake.py`, native color/material atlases `abbey4/art/lepers/`, resident rig `abbey4/leper_art.gd`, and `tools/leper_art_test.gd`: nine distinct tattered-robed variants, true independent left/right amputations, supported hobbling and crawling. All 1,440 poses have registered alpha, connected silhouettes, fixed pivot and distinct animation; 7/7 headless and 8/8 GL checks passed.
+
+## 2026-12-25T02:45:00+01:00
+
+Reproduced the Windows native-viewport Sprite Studio overflow at a 1,240px panel width: the longest species label was forcing the Entity control and whole fixed panel wider than the viewport. Bound the Entity and Motion selectors without clipping their popup contents; added an artificial long selected name and whole-rectangle regression. Headless/Compatibility UI audit 18/18. Re-baked a 65%-linear-size standing-tree wax hive using native color, material and real mesh solar samples. Original fallen-tree and honeycomb data remain byte-identical. Added five to seven independently orbiting black native bee texels to intact hive owner passes, without new AI actors, hit targets, or save fields. Both hosts retain true hit trace, one bee-cloud release and loot, exact re-entry and model shadow anchors. 28/28 headless and 32/32 Compatibility, actual standing/fallen screenshots inspected.
+
+Affected paths: abbey4/{sprite_studio.gd,expedition/wilderness_hives.gd,expedition/wilderness_floor.gd,tools/ui_polish_test.gd,tools/wilderness_hives_test.gd,art/wilderness_props/beehive_standing*}, asset_sources/wilderness_beehive/, documentation/{game-flow,playable-demo,lighting,update-log}.md.
+
+## 2026-12-25T02:44:00+01:00 — Canine bow, play, stalking and leaping-bite art
+
+- Added 56 native frame poses per wolf/dog, with eight headings and all nine physical coat palette variants. Warning/play bow share grounded forepaws and a raised hindquarter silhouette; the Play action wags its raised tail. Left/right stalk uses independent ±90° cervical/head yaw while retaining the body direction and original gait. Leap shows a real gather, airborne tuck, bite and planted descent.
+- Preserved every original native sprite, material, palette, preview crop, and 44 shadow pose per species. Added separately registered 56-frame model occupancy streams at shadow IDs 918..1029; regenerated the matching native contact masks. Editable Blender tracks, source recipe and the expanded studio/test selection are supplied.
+- Paths: `asset_sources/canine/`, `asset_sources/enemy_shadows/bestiary_manifest.json`, `abbey4/art/{wolf*,dog*,enemy_shadow_voxels.res}`, `abbey4/enemy_studio_rig.gd`, `abbey4/sprite_test_area.gd`, and `abbey4/tools/{canine_asset_test,canine_actions_test,bake_enemy_masks,enemy_shadow_binding_test}.gd`.
+- Audited all 7,200 aligned native frames, all 1,600 canonical-family silhouettes and 896 new exact Studio crops; all 27 original atlas planes and both old voxel streams were compared pixel/byte-for-byte against the previous commit. Headless checks 36/36 native art and 32/32 action tests, shadow binding 33/33 and actual GL renderer 112/112 including all eight headings per new action. Direct original-versus-final shadow resource comparison confirmed all 918 old tiles and complete model metadata remain byte-identical. Leap first/final pose exactly matches standing Idle in all eight headings.
+
 ## 2026-12-24T23:54:00+01:00
 
 Combined cargo, jewelry, rat/wolf coats, toad tongue, bee swarm and wild hive integration. Three new directional cargo props (24 native views) increase the scenery registry to 129 views; an exact 756-case comparison of v3 legacy geometry against the original asset registry confirmed no changes to older saved encounters. All 540 new hive layouts preserve host attachments, clear loot ground and the twelve-enemy cap; two actual sword traces release one aggressive cloud each, and save/re-entry and honeycomb pickup are exact. Real gameplay captures confirmed wax nest, bees and collectible honeycomb, loaded wagons, and gem pendants. The merged shadow resource appends 60 bee frames while preserving all 858 already integrated caster tiles byte-for-byte, including the revised toad body. Focused headless/graphical: cargo scenery 99/129, hives 23/27, toad tongue 38/44, bee swarm 321/329, rat coats 17/18, gem pendants 2843/2861, all zero failures. Existing bestiary 395/395, wilderness 100/100 headless and 106/106 graphical (18,375/18,375 shadow-core and 53,230/53,230 clear ground pixels), wildlife pool 39/39 and enemy-spawner 87/87; 189 discovered tests, 182 headless-capable / seven graphical-only and 59 graphical registrations. Retained existing UI and all previous dungeon enemy tiers.
@@ -1582,3 +1692,7 @@ Initial system documentation and repository guide.
 Affected paths: README.md, documentation/, insp/game-references/, insp/planning-visuals/.
 
 - 2026-12-24 17:17:08 +01:00 — Bat Swarm original 13-creature flapping/flight bake: bbey4/tools/bake_bat_swarm.gd, bbey4/art/bat_swarm_turn*, bbey4/bat_swarm.gd and focused bbey4/tools/bat_swarm_test.gd. Native stepped pigments and independent depth, 24-frame cyclic swarm (eight heading aliases, fixed viewing orientation), strike/recoil/fall, registered material/hit mask and matching sparse geometry occupancy. Chase targets' center without body separation, gentle repeated armor-aware damage and ordinary guard reaction. Parent integration registers the creature, spawn pool and shared shadow atlas.
+
+- 2026-12-25 03:26 +01:00 — Female hennin and embroidered cap native directional headwear, independent natural crown dye, fixed linen and gilt, exclusive selection and detached Test outfit. Affected: `abbey4/female_headwear_art.gd`, `abbey4/female_studio_rig.gd`, `abbey4/sprite_studio.gd`, `abbey4/studio_layer_dropdown.gd`, `abbey4/tools/female_headwear_test.gd`, `abbey4/tools/test_inventory.json`, `documentation/clothing.md`.
+
+- 2026-12-25 03:29 +01:00 — Compact female headwear follow-up: hennin crown reduced three native rows and slimmer base/linen trail, embroidered cap reduced two rows and two native columns, wimple ends near shoulders. Actual Studio/Test comparisons and all-heading audit. Affected: `abbey4/female_headwear_art.gd`, `abbey4/tools/female_headwear_test.gd`.

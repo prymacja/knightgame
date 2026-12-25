@@ -1,5 +1,7 @@
 extends RefCounted
 
+const SolarCalendar=preload("res://expedition/run_calendar.gd")
+
 const PropShadowData=preload("res://prop_shadow_data.gd")
 const TREE_PATHS:=[
 	"res://art/trees/pack_01/tree_birch.png","res://art/trees/pack_01/tree_dead_ash.png",
@@ -137,12 +139,17 @@ static func tree_fade(tree_record:Dictionary,player:Vector2)->float:
 				hits+=1
 	return smoothstep(0.,6.,float(hits))*smoothstep(0.,14.,depth)
 
-# Encounters remain daylight even if reached at night. During daytime,
-# 15-minute slots follow a rising/setting sun; night uses noon rather
-# than allowing a dark mini-arena or unbounded horizon-length shadows.
+# Seasonal daylight maps to the 15-minute authored solar projection slots.
+# A dark scene uses noon as its unused fallback projection, never an
+# unbounded horizon-length shadow.
 static func sun_slot(minutes:float)->int:
-	var m:=fposmod(minutes,1440.)
+	var m:=SolarCalendar.solar_minute(minutes)
 	return clampi(roundi(m/15.),27,69) if m>=330. and m<=1140. else 48
+
+# The prewarm horizon must advance one *solar slot*, not 15 civil
+# clock minutes, which could jump past a slot on short winter days.
+static func next_solar_sample(minutes:float)->float:
+	return SolarCalendar.at_solar_minute(minutes,SolarCalendar.solar_minute(minutes)+15.)
 
 static func sun_vector(slot:int)->Vector2:
 	var day:=clampf((float(slot)*15.-360.)/720.,.06,.94)

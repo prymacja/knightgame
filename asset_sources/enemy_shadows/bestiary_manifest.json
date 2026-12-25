@@ -12,5 +12,7 @@
   {"id":"bat_swarm","tiles":"creature_tiles/bat_swarm.bin","bounds":"creature_tiles/bat_swarm.json"},
   {"id":"giant_toad","tiles":"../beasts/giant_toad_shadow.bin","bounds":"../beasts/giant_toad_shadow.json"},
   {"id":"king_cobra","tiles":"creature_tiles/king_cobra.bin","bounds":"creature_tiles/king_cobra.json"},
-  {"id":"bee_swarm","tiles":"creature_tiles/bee_swarm.bin","bounds":"creature_tiles/bee_swarm.json"}
+  {"id":"bee_swarm","tiles":"creature_tiles/bee_swarm.bin","bounds":"creature_tiles/bee_swarm.json"},
+  {"id":"wolf_actions","tiles":"../canine/wolf-actions-shadow.bin","bounds":"../canine/wolf-actions-shadow.json"},
+  {"id":"dog_actions","tiles":"../canine/dog-actions-shadow.bin","bounds":"../canine/dog-actions-shadow.json"}
 ]

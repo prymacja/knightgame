@@ -481,7 +481,7 @@ func audit_input()->void:
 	var inv:Gear=demo.inventory
 	check(inv.loadouts.is_empty(),"New expedition does not inherit arena presets")
 	inv.add_to_backpack("mace")
-	inv.add_to_backpack("wooden_shield")
+	inv.add_to_backpack("shield")
 	inv.add_to_backpack("cross_gold")
 	equip(inv,"cross_gold","accessories",14)
 	var original_ownership:=counts(inv)
@@ -505,7 +505,7 @@ func audit_input()->void:
 	check(flow.equipment.visible and inv.loadouts.has(0) and active_matches(inv,0) and original_saved.inventory.loadouts[0].accessories[14]=="cross_gold" and demo.suspended,"Actual Town EQ Ctrl+0 captures and checkpoints the real imported overflow item without entering/picking up anything")
 	await capture("loadout-zero-legacy-accessory")
 	check(demo.status==previous_status,"Successful explicit EQ shortcut adds no status popup or flavor text")
-	check(inv.move("mace","right_arm") and inv.move("wooden_shield","left_arm") and inv.move("cross_gold","backpack"),"Prepare expedition alternate equipment and stow overflow pendant")
+	check(inv.move("mace","right_arm") and inv.move("shield","left_arm") and inv.move("cross_gold","backpack"),"Prepare expedition alternate equipment and stow overflow pendant")
 	await frames()
 	chord(KEY_8)
 	check(inv.loadouts.has(8) and demo.store.load_slot(demo.run.slot).inventory.loadouts==inv.loadouts,"Second chord checkpoints both numbered sets immediately")

@@ -139,7 +139,7 @@ func run()->void:
 	await process_frame
 	var head=studio.layer_selectors["male_head"]
 	var body_layer=studio.layer_selectors["male_body"]
-	check(head.values_for("head").size()==5 and head.values_for("coif_layer").size()==2 and head.values_for("hood").size()==4,"Studio head groups include independent mitre")
+	check(head.values_for("head").size()==6 and head.values_for("coif_layer").size()==2 and head.values_for("hood").size()==4,"Studio head groups include independent mitre")
 	check(body_layer.values_for("garment").size()==Gear.GARMENTS.size()+2,"Studio includes all garments and legacy tunic/loincloth")
 	for i in Gear.GARMENTS.size():
 		body_layer.select_layer("garment",Gear.GARMENTS[i])

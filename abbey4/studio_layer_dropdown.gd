@@ -141,7 +141,7 @@ func add_dye(studio:Control,words:String,key:String,swatches:Array)->void:
 	dyers[key]=dye_row.get_child(-1)
 	# The primary fabric has a quick color chip beside the collapsed
 	# dropdown. Other layer-specific dyes remain beside their choices.
-	if quick_dyers.is_empty():
+	if quick_dyers.is_empty() or key=="headwear_color":
 		var quick:=preload("res://pointed_color_picker.gd").new()
 		quick.color=target.look[key]
 		quick.custom_minimum_size.x=58
@@ -178,7 +178,7 @@ func refresh()->void:
 		var active:Variant=current_value(key)
 		for value in controls[key]:
 			controls[key][value].set_pressed_no_signal(active==value)
-			if key in ["head","hood","coif_layer","veil"]:controls[key][value].disabled=canine
+			if key in ["head","hood","coif_layer","veil","headwear"]:controls[key][value].disabled=canine
 	var palette_on:=false
 	for key in palettes:
 		var palette:Dictionary=palettes[key]
@@ -192,9 +192,18 @@ func refresh()->void:
 	for key in dyers:
 		dyers[key].color=target.look[key]
 	for key in quick_dyers:quick_dyers[key].color=target.look[key]
-	for key in ["hood_color","veil_color"]:
+	for key in ["hood_color","veil_color","headwear_color"]:
 		if dyers.has(key):dyers[key].get_parent().visible=not canine
 		if quick_dyers.has(key):quick_dyers[key].visible=not canine
+
+	# Crown dyes replace the collapsed cowl chip whenever a hennin/cap
+	# is selected, while every dye remains available in the expanded menu.
+	if quick_dyers.has("headwear_color"):
+		var crown:bool=str(target.look.get("headwear","")) in ["hennin","embroidered_cap"]
+		var wicker:bool=target.look.get("headwear","")=="beekeeper_hat"
+		if dyers.has("headwear_color"):dyers["headwear_color"].get_parent().visible=not wicker and not canine
+		quick_dyers["headwear_color"].visible=crown and not canine
+		if quick_dyers.has("hood_color"):quick_dyers["hood_color"].visible=not crown and not canine
 
 func open()->void:
 	refresh()

@@ -118,10 +118,17 @@ func run()->void:
 		var hair_label:=find_label(panel,"Hair color")
 		var skin_label:=find_label(panel,"Skin")
 		all_labels=all_labels and hair_label!=null and skin_label!=null and hair_label.get_theme_font("font")==Menu.FONT and hair_label.get_theme_font_size("font_size")==skin_label.get_theme_font_size("font_size")
-		fits=fits and studio.get_global_rect().end.x<=root.get_visible_rect().end.x and panel.get_global_rect().encloses(hair_label.get_parent().get_global_rect())
+		fits=fits and root.get_visible_rect().encloses(studio.get_global_rect()) and panel.get_global_rect().encloses(hair_label.get_parent().get_global_rect())
 		await capture("studio-"+body)
 	check(all_labels,"Studio Hair color uses identical small-text face and size across all body types")
 	check(fits,"Studio palette rows and entire panel fit real native viewport across body types")
+	# A long roster entry must expand only the popup, not the Studio panel.
+	var long_entry:int=studio.body_picker.item_count
+	studio.body_picker.add_item("A very long future creature name with a distinct coat and variant")
+	studio.body_picker.select(long_entry)
+	await frame()
+	check(root.get_visible_rect().encloses(studio.get_global_rect()),"Long roster labels cannot grow the fixed Studio panel")
+	studio.body_picker.remove_item(long_entry)
 	# The custom multiselect uses the same plain X style as native dropdowns.
 	studio._set_body_type("male")
 	await frame()

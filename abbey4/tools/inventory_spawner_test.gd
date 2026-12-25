@@ -164,7 +164,7 @@ func run()->void:
 				motion(where)
 				mouse(where,true)
 				mouse(where,false)
-			if id in Gear.PROVISIONS: granted=granted and int(demo.run[id])==3
+			if id in Gear.PROVISIONS: granted=granted and int(demo.run[id])==(4 if id=="food" else 3)
 			elif id=="torch": granted=granted and demo.inventory.torch_count()==4
 			else: granted=granted and demo.inventory.material_count(id)==3
 		else:
@@ -186,7 +186,7 @@ func run()->void:
 	var art:=true
 	for id in Gear.registered_ids():
 		var matches:=cells.filter(func(cell):return cell.item_id==id)
-		if demo.inventory.location(id) in ["head","chest","right_arm","left_arm"]:
+		if demo.inventory.location(id) in Gear.HEAD_LAYERS+Gear.BODY_LAYERS+["right_arm","left_arm"]:
 			var body_cell=flow.equipment.body_cells[demo.inventory.location(id)]
 			vis=vis and body_cell.item_id==id
 			if "--icons-ready" in OS.get_cmdline_user_args(): art=art and body_cell.icon!=null and body_cell.icon.get_size()==Vector2(32,32)
@@ -194,7 +194,7 @@ func run()->void:
 			vis=vis and matches.size()==1
 			if matches.size()==1:
 				var cell=matches[0]
-				if Gear.stackable(id): vis=vis and cell.quantity==(4 if id=="torch" else 3) and not cell.details.is_empty()
+				if Gear.stackable(id): vis=vis and cell.quantity==(4 if id in ["torch","food"] else 3) and not cell.details.is_empty()
 				if "--icons-ready" in OS.get_cmdline_user_args(): art=art and cell.icon!=null and cell.icon.get_size()==Vector2(32,32)
 	check(vis and cells.any(func(cell):return cell.destination=="backpack" and cell.item_id==""),"All catalogue items and counts occupy navigable backpack/body cells with a spare destination")
 	if "--icons-ready" in OS.get_cmdline_user_args(): check(art,"Every registered item displays an actual 32 × 32 native icon")
@@ -213,32 +213,26 @@ func run()->void:
 	await process_frame
 	await process_frame
 	var panel=flow.equipment
-	var shield_cell:=cell_for(panel,"wooden_shield")
-	if shield_cell==null:
+	var metal_cell:=cell_for(panel,"shield")
+	if metal_cell==null:
 		quit(1)
 		return
-	shield_cell.get_parent().get_parent().ensure_control_visible(shield_cell)
-	await process_frame
-	var icon_fills:bool=shield_cell.icon_rect().size.x>=shield_cell.size.x-5
-	check(icon_fills,"Inventory art fills nearly the full slot")
-	check(not "Backpack material" in demo.inventory.item_tooltip("ruby") and demo.inventory.item_tooltip("ruby")=="Ruby ×3" and not demo.inventory.item_description("wooden_shield") in demo.inventory.item_tooltip("wooden_shield"),"Tooltips retain concise labels, counts and technical values only")
-	drag(shield_cell,point(panel.body_cells.left_arm))
-	await process_frame
-	await process_frame
-	check(demo.inventory.body.left_arm=="wooden_shield" and demo.inventory.owns("shield"),"Real drag equips wooden shield and retains replaced metal shield")
-	var metal_cell:=cell_for(panel,"shield")
 	metal_cell.get_parent().get_parent().ensure_control_visible(metal_cell)
 	await process_frame
-	drag(metal_cell,point(panel.body_cells.right_arm))
+	var icon_fills:bool=metal_cell.icon_rect().size.x>=metal_cell.size.x-5
+	check(icon_fills,"Inventory art fills nearly the full slot")
+	check(not "Backpack material" in demo.inventory.item_tooltip("ruby") and demo.inventory.item_tooltip("ruby")=="Ruby ×3" and not demo.inventory.item_description("wooden_shield") in demo.inventory.item_tooltip("wooden_shield"),"Tooltips retain concise labels, counts and technical values only")
+	drag(metal_cell,point(panel.body_cells.left_arm))
 	await process_frame
 	await process_frame
-	check(demo.inventory.body.left_arm=="shield" and demo.inventory.body.right_arm=="sword","Dropping a replacement shield on the other arm correctly replaces worn shield")
-	shield_cell=cell_for(panel,"wooden_shield")
+	check(demo.inventory.body.left_arm=="shield" and demo.inventory.owns("wooden_shield"),"Real drag equips metal shield and retains replaced wooden shield")
+	var shield_cell:=cell_for(panel,"wooden_shield")
 	shield_cell.get_parent().get_parent().ensure_control_visible(shield_cell)
 	await process_frame
-	drag(shield_cell,point(panel.body_cells.left_arm))
+	drag(shield_cell,point(panel.body_cells.right_arm))
 	await process_frame
 	await process_frame
+	check(demo.inventory.body.left_arm=="wooden_shield" and demo.inventory.body.right_arm=="sword","Dropping a replacement shield on the other arm correctly replaces worn shield")
 	var torch_cell:=cell_for(panel,"torch")
 	torch_cell.get_parent().get_parent().ensure_control_visible(torch_cell)
 	await process_frame

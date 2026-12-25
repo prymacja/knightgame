@@ -34,7 +34,11 @@ func build(gear:Gear,counts:Dictionary,eligible:Array,heading:String)->void:
 	mouse_filter=Control.MOUSE_FILTER_STOP
 	var content:=VBoxContainer.new()
 	row_content=content
-	content.add_theme_constant_override("separation",10)
+	# The native default 1280x720 camp has only 492.2 px above the
+	# player actions. Four fewer chrome pixels make five complete 68px
+	# rows fit, without shrinking a row, moving the anchors or altering
+	# the mirrored scrollbar gutters.
+	content.add_theme_constant_override("separation",8)
 	add_child(content)
 	var label:=Label.new()
 	row_heading=label
