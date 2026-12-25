@@ -197,7 +197,7 @@ func intent(game,d,target:Vector2,reach:float)->Dictionary:
 		for other in pack.members:lag=maxf(lag,other.pos.distance_to(target)-distance)
 		return {"movement":game._approach(d,target)*speed*lerpf(1.,.72,clampf(lag/100.,0.,1.))}
 	# Different individual distances yield a loose, moving ring.
-	var radius:=maxf(RING+float(posmod(d.tactic_seed,21)),reach+8.)+float(posmod(d.tactic_seed,13))
+	var radius:=maxf(RING+float(posmod(d.tactic_seed,21)),minf(reach,82.)+8.)+float(posmod(d.tactic_seed,13))
 	var min_ring:=66.
 	if pack.ally==null and game.guard and distance>1.:
 		min_ring=maxf(min_ring,float(game._contact_distance(radial.normalized(),d.radius))+9.)

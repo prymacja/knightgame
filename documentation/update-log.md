@@ -2,6 +2,18 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T20:48:56+01:00 — Defer canid leap corridor probes until an attack is permitted
+
+The full-body landing-corridor check now runs only after warning/pack intent has released the actor to attack, not each tick during an unused stalking slot. Native travel, attacks, contact/landing, guard and persistence are unchanged. Independent code review passed; original actual Compatibility audit 91/91 including four live flight/block screenshots, deferred-probe headless canid 87/87, pack 22/22 (identical attack starts), animal tactics 105/105. Independent test encounters clear stale injury/impact overlays before subsequent graphical captures.
+
+Affected: abbey4/abbey.gd, abbey4/tools/canid_leap_test.gd, documentation/update-log.md.
+
+## 2026-12-25T20:46:49+01:00 — Genuine dog and wolf leaping approaches
+
+All nine canine variants now use their pre-existing native Leap animation and matching shape caster for a real attacking approach (wolf trigger 98, dog 76 world units), with planted crouch, frame-4 takeoff, frame-7 single bite and frame-9 landing. Eased fixed-heading travel uses strict body-radius swept wall/prop/actor clearance, target edge, and bounded 92/68-unit travel. Both rearm on leaving close-bite distance; rapid grounded follow-ups and leaderless pack scheduling remain intact. Guard and bash interrupts preserve descent and ordinary damage/knockback, and saved recovery remains once-only. Focused actual arena/expedition regression 87/87; existing animal tactics 105/105, wolf pack 22/22, shadow binding 33/33. Measured wind travel at near-limit approach: wolf 59.62 and dog 44.06 units. No art rebake or unrelated species changes.
+
+Affected: abbey4/{abbey,canid_tactics,enemy_kind,painting,wolf_pack}.gd, abbey4/tools/canid_leap_test.gd and UID, documentation/{enemies,update-log}.md.
+
 ## 2026-12-25T20:43:20+01:00 — Basilisk physical early guard interception
 
 The full native bite telegraph could visually pass through a raised buckler while the final actor-centre ray was evaluated only after the pointer followed the descending bill past the knight. Check the original authored eight-heading bill trajectory during its committed extension against exact native shield pixel runs, only forward of the active shield, aligned, within existing reach and unobstructed. Shared guard resolution now records a single real block/recoil, existing barrier/condition cost and sparks at the contact point. Rear, depleted, broken, weak guard, damage and unrelated enemies retain their established behavior; no art or lighting changes.

@@ -77,20 +77,28 @@ static func canid(id:String)->bool:
 # The first pounce and successive grounded bites share the existing contact
 # pipeline, but have distinct clocks. Idle/walk predict the NEXT strike;
 # wind/recovery use the already committed strike even across save/re-entry.
-static var _wolf_attack_profiles:Array[Dictionary]=[]
-static func combat_profile(d)->Dictionary:
-	var base:=profile(d.creature)
-	if family(d.creature)!="wolf":return base
-	# Both simulation and drawing call this frequently. Reuse the two
-	# immutable derived tables rather than allocating a dictionary/tick.
-	if _wolf_attack_profiles.is_empty():
+static var _canid_attack_profiles:Dictionary={}
+static func canine_attack_profile(id:String,leap:bool)->Dictionary:
+	var kind:=family(id)
+	var base:=profile(id)
+	if kind not in ["wolf","dog"]:return base
+	# Drawing, timing and contact share immutable family tables. Dogs keep
+	# their ordinary bite; both families now have real pouncing approaches.
+	if not _canid_attack_profiles.has(kind):
 		var jump:=base.duplicate()
-		jump.merge({"wind":.54,"recover":.46,"cooldown":1.02,"trigger":82.,"attack_step":154.,"contact_phase":7./12.},true)
 		var bite:=base.duplicate()
-		bite.merge({"wind":.22,"recover":.25,"cooldown":.48,"trigger":float(base.contact)+4.,"attack_step":58.},true)
-		_wolf_attack_profiles.assign([jump,bite])
+		if kind=="wolf":
+			jump.merge({"wind":.54,"recover":.46,"cooldown":1.02,"trigger":98.,"leap_distance":92.,"contact_phase":7./12.},true)
+			bite.merge({"wind":.22,"recover":.25,"cooldown":.48,"trigger":float(base.contact)+4.,"attack_step":58.},true)
+		else:
+			jump.merge({"wind":.48,"recover":.39,"cooldown":.95,"trigger":76.,"leap_distance":68.,"contact_phase":7./12.},true)
+		_canid_attack_profiles[kind]=[jump,bite]
+	return _canid_attack_profiles[kind][0 if leap else 1]
+
+static func combat_profile(d)->Dictionary:
+	if not canid(d.creature):return profile(d.creature)
 	var leap:bool=d.canid_leap if d.mode in ["wind","recover"] else d.canid_leap_ready
-	return _wolf_attack_profiles[0 if leap else 1]
+	return canine_attack_profile(d.creature,leap)
 
 # Giant toad gait: frame 0 planted, 1 crouch, 2 takeoff, 3-5
 # airborne, 6 landing and 7 rest. Horizontal motion peaks in flight;

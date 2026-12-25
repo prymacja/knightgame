@@ -2085,13 +2085,14 @@ func _bash_contacts()->void:
 		var away:=player.direction_to(d.pos)
 		var knockback:=(bash_direction*.7+away*.3).normalized()
 		var speed:=bash_push_speed(bash_shield)*(.8 if d.elite else 1.)
+		var airborne_phase:=CanidTactics.interrupted_phase(d)
 		_capture_creature_recoil(d)
 		d.mode="stagger"
 		d.timer=maxf(.34,speed/720.+.12)
 		d.stagger_time=d.timer
 		d.hit_stun=maxf(d.hit_stun,d.timer)
-		d.landing_phase=-1.
-		d.landing_time=0.
+		d.landing_phase=airborne_phase
+		d.landing_time=CanidTactics.BLOCK_LAND_SECONDS if airborne_phase>=0. else 0.
 		d.velocity=knockback*speed
 		# More intense than a perfect block, and never for an empty
 		# swing; reuse the existing light and physical pixel sparks.
@@ -2299,8 +2300,17 @@ func _devil(d: Devil, dt: float) -> void:
 		_separate_enemy_body(d)
 		_enemy_bleed_move(d,from)
 		return
+	var canid:=CanidTactics.is_canid(d)
+	if canid and d.mode in ["idle","walk"]:CanidTactics.reset_distance(d,dist)
 	var profile:=Skeletons.profile(d) if Skeletons.modular(d) else EnemyKind.combat_profile(d)
 	var reach := float(profile.get("trigger",86. if d.dragon else EnemyTactics.LEAPER_REACH if EnemyTactics.penitent(d) else 116.))
+	var leap_planned:=false
+	if canid and d.mode in ["idle","walk"]:
+		leap_planned=CanidTactics.wants_leap(d,dist)
+		if not leap_planned:
+			profile=EnemyKind.canine_attack_profile(d.creature,false)
+			reach=float(profile.trigger)
+	var advance_origin:=d.pos
 	var walk := Vector2.ZERO
 	var tactical:Dictionary={}
 	if d.mode in ["idle","walk"] and d.hit_stun<=0.:
@@ -2319,6 +2329,13 @@ func _devil(d: Devil, dt: float) -> void:
 			tactical=wolf_pack.intent(self,d,target,reach)
 			if wolf_pack.has_group(d) and d.canid_warn_left==0. and dist<WolfPack.APPROACH_DISTANCE:
 				d.canid_hunt_time=minf(4.,d.canid_hunt_time+dt)
+		# Warning/circling wolves do not need an unused leap corridor
+		# probe each tick. Test full-body clearance only for an available
+		# attack; if the landing is blocked, try a close bite or navigate.
+		if tactical.is_empty() and leap_planned and d.cooldown<=0. and dist<=maxf(reach,shield_range+2.) and not CanidTactics.leap_path_clear(self,d,target,profile):
+			leap_planned=false
+			profile=EnemyKind.canine_attack_profile(d.creature,false)
+			reach=float(profile.trigger)
 	match d.mode:
 		"idle", "walk":
 			if absf(to_player.x)>2:
@@ -2359,8 +2376,8 @@ func _devil(d: Devil, dt: float) -> void:
 					d.mode = "idle"
 			elif not d.cantor and dist <= maxf(reach,shield_range+2.) and d.cooldown <= 0 and _clear_path(d.pos,target,d.radius if EnemyTactics.penitent(d) else 0.):
 				d.mode = "wind" if d.dragon or not profile.is_empty() else "lunge"
-				if CanidTactics.is_canid(d):
-					CanidTactics.commit_attack(d)
+				if canid:
+					CanidTactics.commit_attack(d,leap_planned)
 					profile=EnemyKind.combat_profile(d)
 				d.timer = float(profile.get("wind",BITE_WIND if d.dragon else .30))
 				pace=settings.enemy_attack*EnemyTactics.attack_rate(d)
@@ -2407,6 +2424,23 @@ func _devil(d: Devil, dt: float) -> void:
 				# The bill has already physically met the raised shield during
 				# its descent. Do not let the late body ray replace that block.
 				pass
+			elif canid and d.canid_leap:
+				# Real body flight starts on authored takeoff, not the planted
+				# warning/crouch. Resolve the final fraction before testing the
+				# bite, including a tick crossing the frame boundary.
+				CanidTactics.advance_leap(self,d,target,profile,CanidTactics.wind_phase(profile,previous_timer),CanidTactics.wind_phase(profile,d.timer))
+				if d.timer<=0.:
+					d.mode="recover";d.timer=profile.recover;d.cooldown=profile.cooldown
+					d.landing_time=CanidTactics.landing_remaining(profile,d.timer,EnemyTactics.recovery_rate(d)/settings.enemy_recovery)
+					var offset:Vector2=target-d.pos
+					var biting_range:=_contact_distance(-offset.normalized(),d.radius) if d.ally_target==null else 0.
+					if offset.length()<=maxf(float(profile.contact),biting_range+5.) and d.strike.dot(offset.normalized())>float(profile.alignment) and _clear_path(d.pos,target):
+						_receive_enemy_target(d)
+						if d.mode=="stagger":
+							# A real block stops forward flight but the visible
+							# body descends through the remaining native frames.
+							d.landing_phase=CanidTactics.CONTACT_PHASE
+							d.landing_time=CanidTactics.BLOCK_LAND_SECONDS
 			elif not profile.is_empty():
 				# Each authored impact frame has exactly one contact attempt.
 				# The bear's first stroke opens a queued opposite-paw stroke
@@ -2424,14 +2458,6 @@ func _devil(d: Devil, dt: float) -> void:
 					if d.timer<float(profile.wind)*.72:
 						var available:=maxf(0.,to_player.dot(d.strike)-d.radius-11.)
 						walk=d.strike*minf(float(profile.attack_step)*pace,available/maxf(dt,.00001))
-				elif CanidTactics.is_canid(d) and d.canid_leap:
-					# The jump moves forward during the native spring/flight,
-					# with the existing swept wall/prop/body resolver. Do not
-					# slide through prey or track a sidestepping target.
-					if d.timer<.34:
-						var available:=maxf(0.,to_player.dot(d.strike)-d.radius-11.)
-						var flight_speed:=float(profile.attack_step)*pace
-						walk=d.strike*minf(flight_speed,available/maxf(dt,.00001))
 				elif (EnemyKind.bear_wind_step(profile,d.timer) if d.creature=="bear" else d.timer<float(profile.wind)*.4):
 					walk=d.strike*float(profile.attack_step)*pace
 			elif d.timer <= 0:
@@ -2452,6 +2478,11 @@ func _devil(d: Devil, dt: float) -> void:
 		"reanimate", "guard":
 			if d.timer<=0.:d.mode="idle"
 		"stagger", "recover":
+			if canid and d.canid_leap and d.mode=="recover":
+				# Keep moving along the original bearing through frame 8 and
+				# land on 9. There is no second damage attempt in recovery.
+				CanidTactics.advance_leap(self,d,target,profile,CanidTactics.recovery_phase(profile,previous_timer),CanidTactics.recovery_phase(profile,d.timer))
+				d.landing_time=CanidTactics.landing_remaining(profile,d.timer,pace)
 			if d.creature=="bear" and d.mode=="recover" and d.bear_followup:
 				var second_at:float=float(profile.recover)-float(profile.second_contact_delay)
 				# Crossing the actual frame boundary consumes the queued
@@ -2511,7 +2542,7 @@ func _devil(d: Devil, dt: float) -> void:
 			d.cooldown=1.12
 			d.velocity=d.strike*198.
 	_separate_enemy_body(d)
-	_enemy_bleed_move(d,before)
+	_enemy_bleed_move(d,advance_origin if canid else before)
 
 # Untamed deer and hare flee from distant players; only a closely
 # threatened stag can interrupt escape with a defensive horn charge.

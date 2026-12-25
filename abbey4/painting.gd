@@ -2076,6 +2076,12 @@ func creature_pose(d)->Dictionary:
 	if game.EnemyKind.canid(d.creature):
 		if d.mode in ["wind","recover"] and d.canid_leap:
 			clip="Leap"
+		elif d.mode=="stagger" and d.canid_leap and d.landing_phase>=0.:
+			# Show the committed airborne landing on a shield block or bash,
+			# with the same authored ground pivot and physical shadow.
+			facing=d.strike
+			clip="Leap" if d.landing_time>0. else "Idle"
+			phase=game.CanidTactics.blocked_landing_phase(d) if d.landing_time>0. else 0.
 		elif d.mode in ["idle","walk"] and not d.canid_pose.is_empty():
 			clip=d.canid_pose
 			phase=d.canid_pose_phase

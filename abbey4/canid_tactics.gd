@@ -9,6 +9,13 @@ const PLAY_SECONDS:=1.14
 const COWER_SECONDS:=.30
 const STALK_SECONDS:=.72
 const RESET_RANGE:=155.
+# Exact existing Leap atlas frame boundaries (12 poses): planted 0–3,
+# spring/flight 4–8, contact 7, landing 9, settling 10–11.
+const LAUNCH_PHASE:=4./12.
+const CONTACT_PHASE:=7./12.
+const LAND_PHASE:=9./12.
+const BLOCK_LAND_SECONDS:=.20
+const SWEEP_STEP:=3.
 
 static func is_canid(d)->bool:
 	return Kind.family(d.creature) in ["wolf","dog"]
@@ -20,8 +27,10 @@ static func reset_distance(d,dist:float)->void:
 		d.canid_circle_time=0.
 		d.canid_hunt_time=0.
 		d.canid_leap_ready=true
-	elif dist>118.:
-		# A withdrawn wolf can leap again on its next committed approach.
+	elif dist>float(Kind.profile(d.creature).contact)+16.:
+		# Rearm once the prey is outside a grounded bite, not only after
+		# leaving the entire hunting ring. A circling wolf and a retreating
+		# dog can pounce again; consecutive close bites remain grounded.
 		d.canid_leap_ready=true
 
 static func _bow(d,threat:Vector2,clip:String,phase:float)->Dictionary:
@@ -33,7 +42,6 @@ static func _bow(d,threat:Vector2,clip:String,phase:float)->Dictionary:
 static func intent(game,d,threat:Vector2,dt:float)->Dictionary:
 	if not is_canid(d):return {}
 	var dist:float=d.pos.distance_to(threat)
-	reset_distance(d,dist)
 	if d.tactic=="enraged":
 		d.canid_warn_left=0.
 		return {}
@@ -75,7 +83,69 @@ static func stalking(d,walk:Vector2,threat:Vector2,dt:float)->void:
 	d.canid_pose="StalkRight" if tangent.cross(prey)>0. else "StalkLeft"
 	d.canid_circle_time=minf(4.,d.canid_circle_time+dt)
 
-static func commit_attack(d)->void:
+static func wants_leap(d,dist:float)->bool:
+	# No jump-in-place when already pressed against the target's body.
+	return d.canid_leap_ready and dist>d.radius+11.+8.
+
+static func leap_path_clear(game,d,target:Vector2,profile:Dictionary)->bool:
+	var offset:Vector2=target-d.pos
+	var travel:=minf(float(profile.leap_distance),maxf(0.,offset.length()-d.radius-11.))
+	if travel<=0.:return false
+	var landing:Vector2=d.pos+offset.normalized()*travel
+	return game._actor_position_clear(landing,d.radius) and game._clear_path(d.pos,landing,maxf(0.,d.radius-.5))
+
+static func commit_attack(d,leap:bool)->void:
 	d.canid_pose=""
-	d.canid_leap=Kind.family(d.creature)=="wolf" and d.canid_leap_ready
+	d.canid_leap=leap
 	d.canid_leap_ready=false
+
+static func wind_phase(profile:Dictionary,timer:float)->float:
+	return clampf((1.-timer/float(profile.wind))*CONTACT_PHASE,0.,CONTACT_PHASE)
+
+static func recovery_phase(profile:Dictionary,timer:float)->float:
+	return clampf(lerpf(CONTACT_PHASE,1.,1.-timer/float(profile.recover)),CONTACT_PHASE,1.)
+
+static func flight_progress(phase:float)->float:
+	# Integrate the same eased fraction over the visual airborne phase.
+	# No displacement in the gathering crouch or subsequent planted pose.
+	return smoothstep(LAUNCH_PHASE,LAND_PHASE,phase)
+
+static func landing_remaining(profile:Dictionary,timer:float,pace:float)->float:
+	var planted_timer:=float(profile.recover)*(1.-LAND_PHASE)/(1.-CONTACT_PHASE)
+	return maxf(0.,timer-planted_timer)/maxf(pace,.0001)
+
+static func blocked_landing_phase(d)->float:
+	return lerpf(d.landing_phase,.999,clampf(1.-d.landing_time/BLOCK_LAND_SECONDS,0.,1.))
+
+static func interrupted_phase(d)->float:
+	if not is_canid(d) or not d.canid_leap:return -1.
+	if d.mode=="stagger" and d.landing_time>0. and d.landing_phase>=0.:return blocked_landing_phase(d)
+	if d.mode not in ["wind","recover"]:return -1.
+	var profile:=Kind.combat_profile(d)
+	var phase:=wind_phase(profile,d.timer) if d.mode=="wind" else recovery_phase(profile,d.timer)
+	return phase if phase>=LAUNCH_PHASE and phase<LAND_PHASE else -1.
+
+static func advance_leap(game,d,target:Vector2,profile:Dictionary,previous:float,next:float)->void:
+	var bearing:Vector2=d.strike.normalized()
+	if bearing.is_zero_approx():return
+	# Commit to the bearing. The prey can evade laterally; its current
+	# projection only prevents passing straight through its body. The
+	# cumulative phase budget is never replenished by a moving target.
+	var available:=maxf(0.,(target-d.pos).dot(bearing)-d.radius-11.)
+	var travel:=minf(available,float(profile.leap_distance)*maxf(0.,flight_progress(next)-flight_progress(previous)))
+	if travel<=.0001:return
+	var count:=maxi(1,ceili(travel/SWEEP_STEP))
+	var step:=bearing*(travel/float(count))
+	for i in count:
+		var candidate:Vector2=d.pos+step
+		if not game._actor_position_clear(candidate,d.radius) or not game._clear_path(d.pos,candidate,maxf(0.,d.radius-.5)):break
+		# Physical flock/pack bodies and other possible targets also block
+		# the animal; the committed attack never warps through an actor.
+		if candidate.distance_to(game.player)<d.radius+11.-.01:break
+		if d.ally_target!=null and d.ally_target.alive() and candidate.distance_to(d.ally_target.pos)<d.radius+11.-.01:break
+		var blocked:=false
+		for other in game.enemies:
+			if other==d or other.hp<=0. or Kind.loose_swarm(other.creature):continue
+			if candidate.distance_to(other.pos)<d.radius+other.radius-.01:blocked=true;break
+		if blocked:break
+		d.pos=candidate
