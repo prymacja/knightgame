@@ -51,7 +51,7 @@ func configure(id:String)->void:
 	tooltip_text=sheet[2]
 	ground_y=128. if id in ["penitent","cantor","dragon","bandit"] else 148.
 	custom_minimum_size=Vector2(192,168 if ground_y==128. else 216)
-	if Kind.new_creature(id):
+	if Kind.new_creature(id) or Kind.passive(id):
 		var above:=0.
 		var below:=0.
 		var side:=0.

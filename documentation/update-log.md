@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T04:29:30+01:00 — Shared snake/passive wildlife shadow atlas integration
+
+Regenerate passive wildlife's 54 appended shadow slots on top of the freshly updated serpent atlas. The scoped append audited all 1,030 existing tiles as byte-identical (including recently rebaked snakes), and yields 1,084 total registered frames. No other caster changed.
+
+Affected paths: abbey4/art/enemy_shadow_voxels.res, documentation/{testing,update-log}.md.
+
 ## 2026-12-25T04:24:02+01:00
 
 Refine the four serpents from their original editable physical meshes. Published kingsnake kinematics informed reversing the traveling wave toward the tail and restraining its lateral amplitude; the gait duration increases to 1.58 seconds with gameplay movement/strike stats unchanged. The actual folded wing spars follow the flank; the opened wing membrane fan rotates with the heading in the perpendicular lateral/upright plane, with true thin side profile. Increase King Cobra hood from 17.98 to 23.97 native texels at spread, assign warm red/orange pigment to its inner cervical flap faces. Rebuilt 1,600 directional poses with exact pigment, material, palette, masks and native ground anchors; scoped 200 shadow tile replacements verified the unrelated 830 tiles byte-identical. Direct geometry audit, snake art 115/115, Cobra 23/23, Studio registration 20/20, Motion 12/12 headless and Compatibility, venom 28/28, Animal Tactics 89/89 and Bestiary Integration 404/404. Inspected actual lit dungeon and Studio sprites.
@@ -1805,3 +1811,5 @@ Affected paths: README.md, documentation/, insp/game-references/, insp/planning-
 - 2026-12-25 03:29 +01:00 — Compact female headwear follow-up: hennin crown reduced three native rows and slimmer base/linen trail, embroidered cap reduced two rows and two native columns, wimple ends near shoulders. Actual Studio/Test comparisons and all-heading audit. Affected: `abbey4/female_headwear_art.gd`, `abbey4/tools/female_headwear_test.gd`.
 
 - 2026-12-25 03:47 +01:00 — Added Male Very long Studio hair and Elder None/Short/Medium/Long beard options, native directional drape, clothing occlusion, detached Test; Creator unchanged. Affected: `abbey4/studio_hair_beard_art.gd`, `abbey4/wardrobe.gd`, `abbey4/elderly_studio_rig.gd`, `abbey4/sprite_studio.gd`, `abbey4/tools/studio_hair_beard_test.gd`, `abbey4/tools/test_inventory.json`, `documentation/clothing.md`.
+
+- 2026-12-25 04:24 +01:00 — Added passive European hare, red-deer doe and stag: 432 model-derived native Idle/Run cells, 54 registered shadow tiles preserving prior atlases, manual debug-spawner flee behavior and playable Studio/Test. Affected: `asset_sources/passive_wildlife/`, `abbey4/art/{hare,doe,stag}_turn*`, `abbey4/art/enemy_shadow_voxels.res`, `abbey4/{enemy_kind,enemy_studio_rig,enemy_spawn_cell,sprite_test_area,painting,abbey}.gd`, `abbey4/tools/passive_wildlife_test.gd`, `abbey4/tools/bake_passive_wildlife_masks.gd`, `documentation/enemies.md`.

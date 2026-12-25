@@ -2094,7 +2094,7 @@ func claim_tactical_plan()->bool:
 	return true
 
 func _devil(d: Devil, dt: float) -> void:
-	EnemyTactics.update_wounded(d,self)
+	if not EnemyKind.passive(d.creature):EnemyTactics.update_wounded(d,self)
 	d.canid_pose=""
 	d.tactic_rethink=maxf(0.,d.tactic_rethink-dt)
 	var pace:=1.
@@ -2110,6 +2110,9 @@ func _devil(d: Devil, dt: float) -> void:
 	d.repath -= dt
 	d.hurt = maxf(d.hurt-dt,0)
 	if d.hp <= 0:
+		return
+	if EnemyKind.passive(d.creature):
+		_passive_wildlife(d,dt)
 		return
 	# Commit to the chosen living combat ally through wind/lunge/chant;
 	# a defeated ally leaves the original target point, never retargets
@@ -2339,6 +2342,32 @@ func _devil(d: Devil, dt: float) -> void:
 			d.velocity=d.strike*198.
 	_separate_enemy_body(d)
 	_enemy_bleed_move(d,before)
+
+# Passive manual-spawn creatures flee from the player, never target
+# followers or commit a strike. A blocked escape turns along terrain.
+func _passive_wildlife(d:Devil,dt:float)->void:
+	var gap:float=d.pos.distance_to(player)
+	var flee:=gap<160. or d.mode=="walk" and gap<235.
+	if not flee:
+		d.mode="idle"
+		_advance_enemy_walk(d,dt,Vector2.ZERO)
+		return
+	var away:Vector2=player.direction_to(d.pos)
+	if away==Vector2.ZERO:away=Vector2.RIGHT
+	var profile:=EnemyKind.profile(d.creature)
+	var speed:=float(profile.speed)*float(settings.enemy_speed)
+	var steer:=away
+	# Pick a nearby navigable tangent if the direct escape hits terrain.
+	for offset:float in [0.,PI/4.,-PI/4.,PI/2.,-PI/2.,PI*.75,-PI*.75]:
+		var direction:=away.rotated(offset)
+		if _actor_position_clear(d.pos+direction*maxf(8.,d.radius*.7),d.radius):
+			steer=direction
+			break
+	d.mode="walk"
+	d.tactic_facing=steer
+	d.stride+=dt*float(profile.stride)*float(settings.enemy_speed)
+	var drive:=EnemyKind.hare_drive(d.stride*1.5/TAU) if d.creature=="hare" else 1.
+	_advance_enemy_walk(d,dt,steer*speed*drive)
 
 func _advance_enemy_walk(d:Devil,dt:float,walk:Vector2)->Vector2:
 	var separate := Vector2.ZERO

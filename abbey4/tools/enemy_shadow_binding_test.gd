@@ -37,7 +37,7 @@ func run()->void:
 	var models:Dictionary=data.get_meta("models")
 	check(game.light.get_shader_parameter("actor_shadow_count")==5 and bodies.size()==12 and axes.size()==12 and poses.size()==12,"all five actual species and fixed slot count")
 	var required:Array=["penitent","cantor","dragon","drake","wolf_actions","dog_actions"]
-	for id:String in game.EnemyKind.NEW_IDS:
+	for id:String in game.EnemyKind.NEW_IDS+game.EnemyKind.PASSIVE_IDS:
 		var family:String=game.EnemyKind.family(id)
 		if family not in required:required.append(family)
 	var count_frames:=0

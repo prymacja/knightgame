@@ -496,4 +496,4 @@ def main():
         png(SRC/f'{kind}-turnaround.png',np.repeat(np.repeat(np.concatenate([np.where(c[:,:,3:]>0,c[:,:,:3],bg) for c in images[:8]],axis=1),3,axis=0),3,axis=1))
         (SRC/f'{kind}-audit.json').write_text(json.dumps({'cells':count,'pivot':[AX,AY],'clips':CLIPS,'bounds':bounds,'contact_frame':5 if kind=='bear' else 6,**({'second_contact_frame':9} if kind=='bear' else {})},indent=2))
         print(kind,'frames',count,'Idle bounds',bounds[:8],flush=True)
-main()
+if __name__=="__main__":main()

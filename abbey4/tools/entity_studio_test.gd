@@ -2,6 +2,7 @@ extends SceneTree
 const Studio=preload("res://sprite_studio.gd")
 const Rig=preload("res://enemy_studio_rig.gd")
 const Area=preload("res://sprite_test_area.gd")
+const Kind=preload("res://enemy_kind.gd")
 var checks:=0
 var failures:=0
 func check(ok:bool,what:String)->void:
@@ -85,7 +86,7 @@ func audit()->void:
 		area.set_physics_process(false)
 		var start:Vector2=area.player
 		area.advance_preview(.2,Vector2.RIGHT,false,false)
-		check(area.pose_clip=="Walk" and area.player.x>start.x,"Detached movement "+id)
+		check(area.pose_clip==("Run" if Kind.passive(id) else "Walk") and area.player.x>start.x,"Detached movement "+id)
 		area.request_enemy_action(rig.action())
 		area.advance_preview(.12,Vector2.ZERO,false,false)
 		if id=="giant_toad":
@@ -93,7 +94,10 @@ func audit()->void:
 			for tick in 60:
 				if area.pose_clip==rig.action():break
 				area.advance_preview(1./60.,Vector2.ZERO,false,false)
-		check(area.pose_clip==rig.action(),"Detached attack "+id)
+		if Kind.passive(id):
+			check(area.pose_clip=="Idle" and not rig.motions().has("Attack") and rig.action()=="","Passive detached area remains non-attacking "+id)
+		else:
+			check(area.pose_clip==rig.action(),"Detached attack "+id)
 		if rig.motions().has("Guard"):
 			area.request_enemy_action("Idle")
 			area.advance_preview(.2,Vector2.ZERO,true,false)

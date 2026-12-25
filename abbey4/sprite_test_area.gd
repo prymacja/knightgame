@@ -126,6 +126,7 @@ func _aim()->Vector2:
 
 func _begin_attack(alternate:=false)->void:
 	if enemy_preview or bandit_preview:
+		if enemy_preview and Kind.passive(preview_model.look.entity):return
 		var attack:String=preview_model.action() if enemy_preview else "Jab" if active_weapon=="spear" else "Across"
 		if enemy_preview or not active_weapon.is_empty():request_enemy_action(attack)
 		return
@@ -481,6 +482,27 @@ func _clamp_enemy_position(at:Vector2)->Vector2:
 	return at.clamp(minimum,maximum)
 
 func advance_enemy(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->void:
+	if enemy_preview and Kind.passive(preview_model.look.entity):
+		# Passive wildlife never responds to a combat action; movement
+		# uses its only authored locomotion, and turns into the tangent.
+		guard_held=false
+		is_walking=motion.length_squared()>.01
+		if is_walking:
+			facing=motion.normalized()
+			if pose_clip!="Run":enemy_move_clock=0.
+			enemy_move_clock+=dt
+			pose_clip="Run"
+			var count:int=preview_model.motions().Run
+			var cycle:float=enemy_move_clock*preview_model.fps("Run")/float(count)
+			pose_frame=posmod(floori(cycle*count),count)
+			var drive:=Kind.hare_drive(cycle) if preview_model.look.entity=="hare" else 1.
+			player=_clamp_enemy_position(player+motion*preview_model.speed()*dt*drive)
+		else:
+			if aim_valid:facing=_aim()
+			pose_clip="Idle"
+			pose_frame=posmod(floori(elapsed*preview_model.fps("Idle")),int(preview_model.motions().Idle))
+		queue_redraw()
+		return
 	elapsed+=dt
 	var motions:Dictionary=preview_model.motions() if enemy_preview else {"Idle":4,"Walk":8,"Guard":8,"Across":14,"Jab":14}
 	# Every implemented attack can be repeated after its authored recovery.

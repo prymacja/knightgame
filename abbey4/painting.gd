@@ -1952,6 +1952,10 @@ func _creature_sheet(id:String)->Dictionary:
 	return creature_sheets[id]
 
 func creature_pose(d)->Dictionary:
+	if game.EnemyKind.passive(d.creature):
+		var facing:Vector2=d.tactic_facing if d.tactic_facing.length_squared()>.01 else Vector2(d.facing,0.)
+		var running:bool=d.mode=="walk"
+		return {"clip":"Run" if running else "Idle","phase":fposmod(d.stride*1.5/TAU if running else game.clock/1.6+d.stride,1.),"facing":facing}
 	var profile:Dictionary=game.EnemyKind.combat_profile(d)
 	var facing:Vector2=EnemyTactics.movement_facing(d,game._enemy_target_point(d)-d.pos)
 	if d.mode in ["wind","recover","guard","reanimate"] and d.strike.length_squared()>.01: facing=d.strike
@@ -2051,6 +2055,7 @@ func _draw_toad_tongue(pixel:Dictionary,d)->void:
 		RenderingServer.canvas_item_add_rect(outdoor_shadow_layer.get_canvas_item(),Rect2(cast,Vector2.ONE*2.),Color.WHITE)
 
 func _draw_creature(d)->void:
+	if game.EnemyKind.passive(d.creature) and d.hp<=0.:return
 	if Skeletons.modular(d):
 		_draw_modular_skeleton(d)
 		return

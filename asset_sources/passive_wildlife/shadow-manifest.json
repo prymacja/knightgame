@@ -1,0 +1,17 @@
+[
+  {
+    "id": "hare",
+    "tiles": "hare-shadow.bin",
+    "bounds": "hare-shadow.json"
+  },
+  {
+    "id": "doe",
+    "tiles": "doe-shadow.bin",
+    "bounds": "doe-shadow.json"
+  },
+  {
+    "id": "stag",
+    "tiles": "stag-shadow.bin",
+    "bounds": "stag-shadow.json"
+  }
+]
