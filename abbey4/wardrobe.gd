@@ -2,6 +2,7 @@ extends "res://iron_rig.gd"
 
 const Heraldry = preload("res://heraldry.gd")
 const GarmentArt = preload("res://garment_art.gd")
+const ClericalArt=preload("res://clerical_hand_art.gd")
 const FineArt=preload("res://fine_cloth_art.gd")
 const Devotion=preload("res://devotional_pose.gd")
 const CynocephalusArt=preload("res://cynocephalus_art.gd")
@@ -225,6 +226,8 @@ var part_bindings:Dictionary={}
 var last := []
 var skeleton_assembly:=1.
 var flame_frame := 0
+var censer_sway:=0
+var clerical_arm_poses:Dictionary={}
 var key: Vector3i
 var j: Dictionary
 var dye := Color.WHITE
@@ -508,13 +511,21 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 		frame=0
 	# Flame time is independent of the body animation (including stationary
 	# guard, idle, and attack recovery). Other equipment ignores it.
-	if clip=="AtEase" and not (look.right_arm in WEAPONS or look.left_arm in WEAPONS):clip="Idle"
+	var ceremonial:bool=look.right_arm in ClericalArt.ITEMS or look.left_arm in ClericalArt.ITEMS
+	var real_weapon:bool=look.right_arm in WEAPONS+["torch"] or look.left_arm in WEAPONS+["torch"]
+	# Studio may browse arbitrary motions; a ceremonial-only outfit has
+	# no strike or trail, even when a caller requests an attack clip.
+	if ceremonial and not real_weapon and clip.trim_prefix("Air") in Blade.CLIPS+["Jab"]:
+		clip="Idle"
+		frame=0
+	if clip=="AtEase" and not (look.right_arm in WEAPONS or look.left_arm in WEAPONS or ceremonial):clip="Idle"
 	var devotional:=Devotion.CLIPS.has(clip)
 	var resting:bool=(clip in REST_CLIPS and clip!="AtEase") or devotional
 	var next_flame:=TorchFlame.frame_at(clock) if (not resting or clip==Devotion.TAUNT) and "torch" in [look.right_arm,look.left_arm] else 0
+	var next_censer:=ClericalArt.sway(clock) if not resting and "censer" in [look.right_arm,look.left_arm] else 0
 	var directed:Vector2=aim.normalized() if clip.ends_with("Jab") and (look.left_arm in AIMED_WEAPONS or look.right_arm in AIMED_WEAPONS) else Vector2.ZERO
 	var final_settle:=clampf(settle,0.,1.) if clip.ends_with("Jab") and frame==13 and directed!=Vector2.ZERO else 1.
-	var reflected:bool=not resting and (look.right_arm in SHIELDS or (look.left_arm in WEAPONS and look.right_arm not in WEAPONS) or (look.left_arm=="torch" and look.right_arm not in WEAPONS))
+	var reflected:bool=not resting and (look.right_arm in SHIELDS or (look.left_arm in WEAPONS and look.right_arm not in WEAPONS) or (look.left_arm=="torch" and look.right_arm not in WEAPONS) or (look.left_arm in ClericalArt.ITEMS and look.right_arm not in WEAPONS+["torch"]+ClericalArt.ITEMS))
 	if legacy_normal_shading!=cached_legacy_normal_shading:
 		sheets.clear()
 		alternate_sheets.clear()
@@ -537,7 +548,7 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 	var serialized:=_serialized_pose_state()
 	var appearance:PackedByteArray=serialized[0]
 	var palette:PackedByteArray=serialized[1]
-	var state := [clip,frame,heading,throw_flask if clip in THROW_CLIPS else "",skeleton_assembly,appearance,next_flame,sword_tatter_percent,lantern_lit,lantern_mounted,charged_mace,directed,final_settle,legacy_normal_shading,crest_revision,palette,share_parts,mounted_heading,mount_stirrups,mount_cape_frame if CapeArt.active(look) else -1]
+	var state := [clip,frame,heading,throw_flask if clip in THROW_CLIPS else "",skeleton_assembly,appearance,next_flame,next_censer,sword_tatter_percent,lantern_lit,lantern_mounted,charged_mace,directed,final_settle,legacy_normal_shading,crest_revision,palette,share_parts,mounted_heading,mount_stirrups,mount_cape_frame if CapeArt.active(look) else -1]
 	if state==last:
 		if build_charge_wake and charge_wake_deferred: _finish_charge_wake()
 		return false
@@ -546,6 +557,8 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 	rendered_settle=final_settle
 	charge_wake_deferred=false
 	flame_frame=next_flame
+	censer_sway=next_censer
+	clerical_arm_poses.clear()
 	wicks.clear()
 	torch_cores.clear()
 	self_light_cores.clear()
@@ -555,6 +568,10 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 	mirror=reflected
 	primary="" if resting and clip!=Devotion.TAUNT else (look.left_arm if mirror else look.right_arm)
 	secondary="" if resting and clip!=Devotion.TAUNT else (look.right_arm if mirror else look.left_arm)
+	# Ceremonial implements have carry/at-ease only, never a raised taunt.
+	if clip==Devotion.TAUNT:
+		if primary in ClericalArt.ITEMS:primary=""
+		if secondary in ClericalArt.ITEMS:secondary=""
 	thrust_aim=Vector2(-directed.x,directed.y) if mirror else directed
 	thrust_settle=final_settle
 	raised_mask=int(look.raise)
@@ -2582,6 +2599,9 @@ func ease_held(item:String,p:Vector2,axis:Vector2,far:bool)->void:
 			pixel(tip,"p")
 
 func held(item: String,p: Vector2,axis: Vector2,far: bool, striking:=false) -> void:
+	if item in ClericalArt.ITEMS:
+		ClericalArt.paint(sheet,surface,origin,item,p,j.fore,p.y+axis.y,censer_sway,far,mirror)
+		return
 	var dir:=axis.normalized()
 	if j.clip=="AtEase" and item in WEAPONS:
 		ease_held(item,p,axis,far)
@@ -3001,6 +3021,20 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 			# the lower arm does not create a second protruding elbow.
 			if not mirror and not raised and (item in WEAPONS or item==""):
 				grip.x=minf(grip.x,j.torso.x+3.)
+	# A ceremonial object uses a dedicated relaxed, right-angle grip.
+	# During normal locomotion the same fixed pose follows the moving
+	# shoulder; a weapon in the other hand retains all existing attacks.
+	if item in ClericalArt.ITEMS:
+		if j.clip=="Fall":
+			item=""
+		else:
+			var clergy:=ClericalArt.arm_pose(item,start,j,side)
+			grip=clergy.grip
+			elbow=clergy.elbow
+			blade=Vector2(0.,float(clergy.ground.y)-grip.y)
+			raised=false
+			if not undercoat:
+				clerical_arm_poses[side*(-1 if mirror else 1)]={"item":item,"shoulder":start,"elbow":elbow,"grip":grip,"ground":clergy.ground,"front":front}
 	var throws:bool=j.clip in THROW_CLIPS and side==((-1 if j.clip=="ThrowLeft" else 1)*(-1 if mirror else 1))
 	if throws:
 		# Stationary torso and lower body. Wind the elbow back, lift the
@@ -3048,7 +3082,7 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 	# A sleeveless surcoat overlaps the sleeve seam. Only a lifted
 	# forearm or an active strike crosses back over the fabric.
 	var split: bool=front and look.surcoat and ((not plate and not primary_sleeve_front(side)) or south_surcoat_seam(plate))
-	var lifted: bool=raised or j.guard or j.cut or planted or throws
+	var lifted: bool=raised or j.guard or j.cut or planted or throws or item in ClericalArt.ITEMS
 	# The near sleeve is wholly in front of the sleeveless garment in
 	# profile and rear-diagonal canonical east; don't paint it twice.
 	if undercoat and not split:
@@ -3083,7 +3117,7 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 	if item!="":
 		var crest: String=look.crest if item in ["shield","wooden_shield"] and not (item=="wooden_shield" and plain_wooden_shield()) else ""
 		# Only the torch part needs separate cached flame frames of a body pose.
-		var flame_key: String="f%d"%flame_frame if item=="torch" else ("lit"+str(lantern_lit) if item=="lantern" else "")
+		var flame_key: String="f%d"%flame_frame if item=="torch" else ("lit"+str(lantern_lit) if item=="lantern" else "c%d"%censer_sway if item=="censer" else "")
 		part("held"+name+str(mirror)+crest+flame_key,func():held(item,held_anchor if planted else grip,blade,not front,side==1 and attack_light),Color.WHITE,false,item in SHIELDS)
 	if item in HEATERS and shield_back():
 		# Look into the bowl. The forearm crosses the lining and the
@@ -3423,6 +3457,10 @@ func dress(joints: Dictionary) -> void:
 			if absf(j.fore.x)>.95:j.shield.x+=j.fore.x*1.8
 		# Held lights keep the existing forward hand visibility.
 		if secondary in LIGHTS:front_l=not rear or j.right.y<-.25
+	# Clerical arms use the real near-side shoulder plane, even in rear
+	# quarter views. A far arm and its whole object remain behind the torso.
+	if primary in ClericalArt.ITEMS:front_r=j.right.y>.25 or j.fore.y>.85
+	if secondary in ClericalArt.ITEMS:front_l=j.right.y<-.25 or j.fore.y>.85
 	# The mount is on the actor's back. In south/profile views it sits
 	# behind body and weapons; north-facing views reveal its lower socket.
 	if lantern_mounted and not rear: draw_mounted_lantern()

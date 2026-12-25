@@ -42,6 +42,8 @@ const ITEMS := {
 	"cap": {"label": "Leather cap", "slot": "hood", "price": 2, "description": "Soft leather head cover.", "protection": 0.05},
 	"coif": {"label": "Mail coif", "slot": "coif_layer", "price": 4, "description": "Linked hood with an open face.", "protection": 0.12},
 	"nasal": {"label": "Nasal helm", "slot": "head", "price": 6, "description": "Conical iron helm with a nasal bar.", "protection": 0.18},
+	"crozier": {"label": "Bishop's crozier", "slot": "hand", "price": 4, "description": "Plain wooden shepherd's crook."},
+	"censer": {"label": "Censer", "slot": "hand", "price": 4, "description": "Iron incense vessel suspended from chains."},
 	"lantern": {"label": "Lantern", "slot": "hand", "price": 5, "description": "Carry in either hand or mount atop a straight back pole just above the head."},
 	"greatsword": {"label": "Two-handed sword", "slot": "right_arm", "price": 9, "description": "Locked for revision."},
 	"spear": {"label": "Spear", "slot": "right_arm", "price": 6, "description": "One-handed spear. Long thrust; double-click for a head-only sweeping strike."},
@@ -333,12 +335,13 @@ const PROVISION_INFO := {
 }
 const WEAPON_HANDS := ["sword","spear","greatsword","mace","halberd","battle_axe"]
 const HAND_LIGHTS := ["torch","lantern"]
+const CEREMONIAL_HANDS := ["crozier","censer"]
 const MAX_STACK := 999999
 const LOCKED := ["greatsword"]
 const SHIELDS := ["shield","wooden_shield","plain_shield","plain_wooden_shield","buckler","round_wooden_shield"]
-const HANDS := ["","sword","spear","mace","halberd","battle_axe","torch","lantern","shield","wooden_shield","plain_shield","plain_wooden_shield","buckler","round_wooden_shield"]
+const HANDS := ["","sword","spear","mace","halberd","battle_axe","torch","lantern","shield","wooden_shield","plain_shield","plain_wooden_shield","buckler","round_wooden_shield"]+CEREMONIAL_HANDS
 const RETIRED := ["greatsword","copper_ring","hood_down"]+LEGACY_GARMENTS
-const SHOP_STOCK := ["reinforced_helm", "reinforced_cuirass", "sword","shield","helmet","chestplate","tunic","gambeson","mail","surcoat","simple_surcoat","cap","coif","nasal","lantern","spear","mace","halberd","battle_axe","wooden_shield","buckler","plain_shield","plain_wooden_shield","round_wooden_shield","plain_surcoat","mitre","beekeeper_hat"]+GARMENTS+["hood_up","cape","heraldic_cape"]
+const SHOP_STOCK := ["reinforced_helm", "reinforced_cuirass", "sword","shield","helmet","chestplate","tunic","gambeson","mail","surcoat","simple_surcoat","cap","coif","nasal","lantern","spear","mace","halberd","battle_axe","wooden_shield","buckler","plain_shield","plain_wooden_shield","round_wooden_shield","plain_surcoat","mitre","beekeeper_hat"]+GARMENTS+["hood_up","cape","heraldic_cape"]+CEREMONIAL_HANDS
 
 var body: Dictionary[String, String] = {
 	"under":"", "outer":"", "cape":"", "padding":"", "mail_layer":"", "hood":"", "coif_layer":"", "head": "helmet", "chest": "chestplate", "right_arm": "sword", "left_arm": "shield"
@@ -446,12 +449,14 @@ func equip_studio(look: Dictionary) -> bool:
 	return true
 
 # Empty hands and single items are valid. A full two-hand loadout
-# needs a weapon with either a shield or a light; never two of one type.
+# needs a weapon with either a shield or a light; a carried ceremonial
+# object may coexist with a distinct other hand item without being a weapon.
 static func legal_hands(right: String, left: String, mounted := false) -> bool:
 	for item: String in [right,left]:
-		if not item.is_empty() and not (item in WEAPON_HANDS or item in SHIELDS or item in HAND_LIGHTS): return false
+		if not item.is_empty() and not (item in WEAPON_HANDS or item in SHIELDS or item in HAND_LIGHTS or item in CEREMONIAL_HANDS): return false
 	if mounted and (right in HAND_LIGHTS or left in HAND_LIGHTS): return false
 	if right.is_empty() or left.is_empty(): return true
+	if right in CEREMONIAL_HANDS or left in CEREMONIAL_HANDS:return right!=left
 	return (right in WEAPON_HANDS and (left in SHIELDS or left in HAND_LIGHTS)) or (left in WEAPON_HANDS and (right in SHIELDS or right in HAND_LIGHTS)) or (right=="torch" and left in SHIELDS) or (left=="torch" and right in SHIELDS)
 
 static func legal_headwear(head:String,hood:String,coif_layer:="")->bool:

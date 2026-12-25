@@ -26,6 +26,11 @@
       "args": [], "expected": ["Snake motion audit: 12 checks, 0 failures"], "timeout_seconds": 300
     },
     {
+      "script": "clerical_hand_test.gd", "gpu_only": false,
+      "reason": "Native hand-held ceremonial gear, real Inventory, Studio, Test and Dungeon Compatibility captures.",
+      "args": ["--preview"], "expected": ["Clerical hands: 716 checks, 0 failures"], "timeout_seconds": 300
+    },
+    {
       "script": "fine_clothing_test.gd", "gpu_only": false,
       "reason": "Gold-trimmed native garments across rig poses, actual Equipment, Studio, Test and dungeon.",
       "args": [], "expected": ["Fine clothing", "0 failures"], "timeout_seconds": 300

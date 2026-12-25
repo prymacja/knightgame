@@ -2,10 +2,11 @@ extends RefCounted
 # Runtime-only inactivity, never part of a run save.
 const DELAY:=10.
 const WEAPONS:=["sword","spear","mace","halberd","battle_axe"]
+const CEREMONIAL:=["crozier","censer"]
 var seconds:=0.
 
 static func supported(body:Dictionary)->bool:
-	return body.get("left_arm","") in WEAPONS or body.get("right_arm","") in WEAPONS
+	return body.get("left_arm","") in WEAPONS+CEREMONIAL or body.get("right_arm","") in WEAPONS+CEREMONIAL
 
 static func activity(event:InputEvent)->bool:
 	if event is InputEventMouseMotion: return event.relative.length_squared()>0.

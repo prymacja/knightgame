@@ -157,6 +157,7 @@ func choice(parent: Control,words: String,key: String,values: Array,names: Array
 			if not Gear.legal_hands(model.look.right_arm,model.look.left_arm,model.get("lantern_mounted")==true):
 				model.look[other]=""
 				options[other].select(0)
+		if key in ["right_arm","left_arm"] and is_instance_valid(motion_picker):_refresh_motions()
 	)
 
 # Wardrobe choices are grouped into two multi-select menus, but each
@@ -280,6 +281,11 @@ func _refresh_motions()->void:
 	elif body_type=="bandit":motion_values=["Idle","Walk","Guard","Across","Jab"]
 	else:motion_values=HorseRig.MOTIONS.keys() if body_type=="horse" else ElderlyRig.MOTIONS.keys() if body_type=="elderly" else FemaleRig.MOTIONS.keys() if body_type=="female" else Rig.CLIPS.keys()+Rig.REST_CLIPS.keys()+Rig.THROW_CLIPS
 	if body_type=="male":motion_values.append_array(Devotion.CLIPS.keys())
+	if _wardrobe_type(body_type):
+		var ceremonial:bool=model.look.right_arm in Gear.CEREMONIAL_HANDS or model.look.left_arm in Gear.CEREMONIAL_HANDS
+		var real:bool=model.look.right_arm in Gear.WEAPON_HANDS+["torch"] or model.look.left_arm in Gear.WEAPON_HANDS+["torch"]
+		if ceremonial and not real:
+			motion_values=motion_values.filter(func(action):return not str(action).trim_prefix("Air") in Rig.Blade.CLIPS+["Jab"])
 	if body_type=="skeleton":motion_values.append("Reanimate")
 	motion_picker.clear()
 	for action:String in motion_values:

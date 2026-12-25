@@ -26,6 +26,7 @@ const RoundShield = preload("res://round_shield_art.gd")
 const JewelryArt=preload("res://jewelry_art.gd")
 const HerbArt=preload("res://herb_art.gd")
 const WeaponArt=preload("res://pole_weapon_art.gd")
+const ClericalArt=preload("res://clerical_hand_art.gd")
 var icons: Dictionary = {}
 
 var crest := ""
@@ -65,6 +66,9 @@ func configure(style: Dictionary) -> void:
 
 func icon(item: String,lantern_lit:=true) -> Texture2D:
 	if item.is_empty(): return null
+	if item in ClericalArt.ITEMS:
+		if not icons.has(item):icons[item]=ImageTexture.create_from_image(ClericalArt.icon_image(item))
+		return icons[item]
 	if item=="fine_tunic":
 		if not dynamic_icons.has(item):dynamic_icons[item]=ImageTexture.create_from_image(preload("res://fine_cloth_art.gd").icon_image(cloth))
 		return dynamic_icons[item]
