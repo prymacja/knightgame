@@ -1,0 +1,96 @@
+{
+  "units": "metres",
+  "front": "-Y",
+  "up": "+Z",
+  "pivot": "actual centered metric bounds; ground Z=0",
+  "models": [
+    {
+      "asset_collection": "Cloister_Hospital_Orphanage",
+      "name": "Cloister_Hospital_Orphanage",
+      "collection": "Cloister_Hospital_Orphanage",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collection_instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "description": "Original institutional cloister quadrangle: low crenellated ward range, two projecting Gothic door hoods, two chapel-end tracery windows, open walkways and slate rear dormitory.",
+      "local_min_m": [
+        -9.120001,
+        -5.693477,
+        0.0
+      ],
+      "local_max_m": [
+        9.120001,
+        5.693476,
+        8.13
+      ],
+      "dimensions_m": [
+        18.240002,
+        11.386953,
+        8.13
+      ],
+      "objects": 52,
+      "vertices": 72386,
+      "faces": 54097,
+      "materials": [
+        "Cloister \u2022 brick 1",
+        "Cloister \u2022 brick 2",
+        "Cloister \u2022 brick 3",
+        "Cloister \u2022 brick 4",
+        "Cloister \u2022 brick 5",
+        "Cloister \u2022 brick 6",
+        "Cloister \u2022 cross 1",
+        "Cloister \u2022 dark 1",
+        "Cloister \u2022 dark 2",
+        "Cloister \u2022 dressed limestone 1",
+        "Cloister \u2022 dressed limestone 2",
+        "Cloister \u2022 dressed limestone 3",
+        "Cloister \u2022 glass 1",
+        "Cloister \u2022 glass 2",
+        "Cloister \u2022 glass 3",
+        "Cloister \u2022 iron 1",
+        "Cloister \u2022 iron 2",
+        "Cloister \u2022 mortar 1",
+        "Cloister \u2022 slate roofing 1",
+        "Cloister \u2022 slate roofing 2",
+        "Cloister \u2022 slate roofing 3",
+        "Cloister \u2022 slate roofing 4",
+        "Cloister \u2022 slate roofing 5",
+        "Cloister \u2022 soil 1",
+        "Cloister \u2022 stone 1",
+        "Cloister \u2022 stone 2",
+        "Cloister \u2022 stone 3",
+        "Cloister \u2022 stone 4",
+        "Cloister \u2022 stone 5",
+        "Cloister \u2022 stone 6",
+        "Cloister \u2022 stone 7",
+        "Cloister \u2022 timber 1",
+        "Cloister \u2022 timber 2",
+        "Cloister \u2022 wood end grain 2"
+      ],
+      "frontage_m": [
+        -2.39,
+        -5.143476183414459
+      ],
+      "door_frontages_m": [
+        [
+          -2.39,
+          -5.143476183414459
+        ],
+        [
+          2.39,
+          -5.143476183414459
+        ]
+      ],
+      "door_width_m": 1.18,
+      "door_height_m": 2.42,
+      "courtyard_clear_inner_width_m": 6.26,
+      "courtyard_clear_inner_depth_m": 5.6
+    }
+  ]
+}

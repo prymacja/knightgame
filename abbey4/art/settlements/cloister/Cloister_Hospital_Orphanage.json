@@ -1,0 +1,119 @@
+{
+  "schema": 1,
+  "collection": "Cloister_Hospital_Orphanage",
+  "source": "cloister/Cloister.blend",
+  "source_sha256": "2cbf90ab95ef99b6cf227a239512383aa1f3b7d5e4d897d95dc2fd39b18490a9",
+  "px_per_m": 24,
+  "elevation_deg": 30,
+  "heading_order": [
+    "S"
+  ],
+  "angles_deg": [
+    0
+  ],
+  "frames": [
+    {
+      "heading": "S",
+      "rotation_deg": 0,
+      "rect": [
+        0,
+        0,
+        440,
+        274
+      ],
+      "anchor": [
+        220,
+        205
+      ],
+      "opaque_pixels": 104152
+    }
+  ],
+  "metric_bounds": [
+    [
+      -9.12,
+      -5.69348,
+      0.0
+    ],
+    [
+      9.12,
+      5.69348,
+      8.13
+    ]
+  ],
+  "atlas_size_px": [
+    440,
+    274
+  ],
+  "pigment": "Cloister_Hospital_Orphanage.png",
+  "material": "Cloister_Hospital_Orphanage_spec.png",
+  "material_channels": [
+    "response_strength",
+    "gloss",
+    "warm_metal_tint",
+    "coverage"
+  ],
+  "anchor_convention": "relative to trimmed rect, top-left corner, integer pixel boundary at projected local ground origin",
+  "projection": "x=24*world_x, y=-12*world_y-24*cos(30deg)*world_z; world y points north; no independent scaling",
+  "render_samples": 24,
+  "source_responses": [
+    [
+      5,
+      23,
+      3
+    ],
+    [
+      7,
+      36,
+      3
+    ],
+    [
+      7,
+      37,
+      5
+    ],
+    [
+      12,
+      47,
+      3
+    ],
+    [
+      29,
+      78,
+      4
+    ],
+    [
+      32,
+      73,
+      2
+    ]
+  ],
+  "coverage_rule": "half coverage",
+  "pigment_finish": "shared Vermis native-grid clustered ordered dither and clustered weathering",
+  "shadow": {
+    "file": "Cloister_Hospital_Orphanage_shadow.png",
+    "anchor": [
+      217,
+      126
+    ],
+    "size": [
+      509,
+      198
+    ],
+    "solar_direction": [
+      -0.38,
+      -0.58,
+      0.72
+    ]
+  },
+  "door_frontages_m": [
+    [
+      -2.39,
+      -5.143476183414459
+    ],
+    [
+      2.39,
+      -5.143476183414459
+    ]
+  ],
+  "exterior_only": true
+}
