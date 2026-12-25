@@ -5,6 +5,7 @@ extends "res://travel_view.gd"
 signal return_to_studio
 signal return_to_game
 const Devotion=preload("res://devotional_pose.gd")
+const CynIdle=preload("res://cynocephalus_art.gd")
 const Cut=preload("res://blade.gd")
 const EnemyRig=preload("res://enemy_studio_rig.gd")
 const Kind=preload("res://enemy_kind.gd")
@@ -318,9 +319,16 @@ func advance_preview(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->vo
 	player=(player+step).clamp(Vector2(28,85),Vector2(TEST_EXTENT.x-28,TEST_EXTENT.y-28))
 	is_walking=motion!=Vector2.ZERO
 	if is_walking: move_clock+=dt
-	ease.advance(dt,civilian or praying or attacking or holding_attack or guard or jump_left>0. or is_walking or step!=Vector2.ZERO,preview_model.look)
+	ease.advance(dt,civilian or praying or attacking or holding_attack or guard or jump_left>0. or is_walking or step!=Vector2.ZERO or CynIdle.IDLE_CLIPS.has(posed_rest),preview_model.look)
 	pose_frame=0
-	if Devotion.CLIPS.has(posed_rest):
+	if CynIdle.IDLE_CLIPS.has(posed_rest) and (attacking or guard or jump_left>0.):
+		posed_rest=""
+	if CynIdle.IDLE_CLIPS.has(posed_rest):
+		rest_elapsed+=dt
+		pose_clip=posed_rest
+		pose_frame=mini(CynIdle.IDLE_CLIPS[posed_rest]-1,floori(rest_elapsed*CynIdle.idle_fps(posed_rest)))
+		if rest_elapsed>=float(CynIdle.IDLE_CLIPS[posed_rest])/CynIdle.idle_fps(posed_rest):posed_rest=""
+	elif Devotion.CLIPS.has(posed_rest):
 		rest_elapsed+=dt
 		pose_clip=posed_rest
 		pose_frame=mini(Devotion.CLIPS[posed_rest]-1,floori(rest_elapsed*Devotion.FPS))
@@ -435,7 +443,7 @@ func _add_action_buttons()->void:
 		elif elderly:names=["Sit"]
 		elif female:names=["Pray","Sit"]+Devotion.FEMALE_CLIPS.keys()
 		elif skeleton_preview:names=["Fall","Reanimate"]
-		else:names=["Pray","Sit","Fall"]+(Devotion.CLIPS.keys() if devotional_male else [])
+		else:names=["Pray","Sit","Fall"]+(Devotion.CLIPS.keys() if devotional_male else CynIdle.IDLE_CLIPS.keys() if CynIdle.active(preview_model.look) else [])
 	if names.is_empty():return
 	var canid_actions:=enemy_preview and "Bow" in names
 	var multi_row:=canid_actions or (not enemy_preview and names.size()>4)
@@ -454,7 +462,7 @@ func _add_action_buttons()->void:
 	actions.theme=MenuTheme.make(17)
 	for action in names:
 		var button:=Button.new()
-		button.text=Devotion.label(action) if Devotion.CLIPS.has(action) else "Stalk L" if action=="StalkLeft" else "Stalk R" if action=="StalkRight" else action
+		button.text=CynIdle.idle_label(action) if CynIdle.IDLE_CLIPS.has(action) else Devotion.label(action) if Devotion.CLIPS.has(action) else "Stalk L" if action=="StalkLeft" else "Stalk R" if action=="StalkRight" else action
 		button.custom_minimum_size=Vector2(105,34)
 		actions.add_child(button)
 		test_return_buttons.append(button)
@@ -469,6 +477,14 @@ func _trigger_pose_button(action:String)->void:
 		attack_left=0.
 		attack_hold=0.
 		jump_left=0.
+		posed_rest=action
+		rest_elapsed=0.
+	elif CynIdle.IDLE_CLIPS.has(action) and CynIdle.active(preview_model.look):
+		praying=false
+		attack_left=0.
+		attack_hold=0.
+		jump_left=0.
+		guard_held=false
 		posed_rest=action
 		rest_elapsed=0.
 	elif Devotion.CLIPS.has(action):

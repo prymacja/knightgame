@@ -16,6 +16,7 @@ const ToadTongue=preload("res://toad_tongue.gd")
 const Bandits=preload("res://bandit_enemy.gd")
 const HabitArt=preload("res://garment_art.gd")
 const Devotion=preload("res://devotional_pose.gd")
+const CynIdle=preload("res://cynocephalus_art.gd")
 const Gear = preload("res://equipment_data.gd")
 const GOLD := Color("ceb17a")
 const COMPASS := ["East","South-east","South","South-west","West","North-west","North","North-east"]
@@ -293,6 +294,7 @@ func _refresh_motions()->void:
 	elif body_type=="bandit":motion_values=["Idle","Walk","Guard","Across","Jab"]
 	else:motion_values=HorseRig.MOTIONS.keys() if body_type=="horse" else ElderlyRig.MOTIONS.keys() if body_type=="elderly" else FemaleRig.MOTIONS.keys() if body_type=="female" else Rig.CLIPS.keys()+Rig.REST_CLIPS.keys()+Rig.THROW_CLIPS
 	if body_type=="male":motion_values.append_array(Devotion.CLIPS.keys())
+	if body_type=="cynocephalus":motion_values.append_array(CynIdle.IDLE_CLIPS.keys())
 	if _wardrobe_type(body_type):
 		var ceremonial:bool=model.look.right_arm in Gear.CEREMONIAL_HANDS or model.look.left_arm in Gear.CEREMONIAL_HANDS
 		var real:bool=model.look.right_arm in Gear.WEAPON_HANDS+["torch"] or model.look.left_arm in Gear.WEAPON_HANDS+["torch"]
@@ -301,7 +303,7 @@ func _refresh_motions()->void:
 	if body_type=="skeleton":motion_values.append("Reanimate")
 	motion_picker.clear()
 	for action:String in motion_values:
-		motion_picker.add_item(Devotion.label(action) if Devotion.CLIPS.has(action) else action.replace("Jab","Stab").capitalize())
+		motion_picker.add_item(CynIdle.idle_label(action) if CynIdle.IDLE_CLIPS.has(action) else Devotion.label(action) if Devotion.CLIPS.has(action) else action.replace("Jab","Stab").capitalize())
 	if clip not in motion_values:clip="Idle"
 	motion_picker.select(motion_values.find(clip))
 
@@ -766,11 +768,12 @@ func _preview_mouse_input(event:InputEvent)->void:
 
 func _process(dt: float) -> void:
 	if playing: flame_clock+=dt
-	var count: int=Devotion.CLIPS[clip] if Devotion.CLIPS.has(clip) else 14 if body_type=="skeleton" and clip=="Reanimate" else enemy_model.motions()[clip] if is_enemy_sheet() else HorseRig.MOTIONS[clip] if body_type=="horse" else LeperRig.MOTIONS[clip] if body_type=="leper" else ElderlyRig.MOTIONS[clip] if body_type=="elderly" else FemaleRig.MOTIONS[clip] if body_type=="female" else (8 if clip in Rig.THROW_CLIPS else Rig.REST_CLIPS[clip] if clip in Rig.REST_CLIPS else Rig.CLIPS[clip])
+	var count: int=CynIdle.IDLE_CLIPS[clip] if body_type=="cynocephalus" and CynIdle.IDLE_CLIPS.has(clip) else Devotion.CLIPS[clip] if Devotion.CLIPS.has(clip) else 14 if body_type=="skeleton" and clip=="Reanimate" else enemy_model.motions()[clip] if is_enemy_sheet() else HorseRig.MOTIONS[clip] if body_type=="horse" else LeperRig.MOTIONS[clip] if body_type=="leper" else ElderlyRig.MOTIONS[clip] if body_type=="elderly" else FemaleRig.MOTIONS[clip] if body_type=="female" else (8 if clip in Rig.THROW_CLIPS else Rig.REST_CLIPS[clip] if clip in Rig.REST_CLIPS else Rig.CLIPS[clip])
 	if body_type=="skeleton" and clip=="Reanimate" and playing:clock=fposmod(clock+dt*10.,count)
 	elif is_enemy_sheet() and playing:clock=fposmod(clock+dt*enemy_model.fps(clip),count)
 	elif body_type=="horse" and playing:clock=fposmod(clock+dt*(float(HorseRig.Art.ACTION_FPS[clip]) if HorseRig.Art.ACTION_FPS.has(clip) else 2. if clip=="Idle" else 2.4 if clip=="Graze" else 6. if clip=="Walk" else 12.),count)
 	elif body_type=="leper" and playing:clock=fposmod(clock+dt*(1.7 if clip=="Idle" else (6. if int(leper_look.variant) in [3,4,5] else 4.5)),count)
+	elif playing and body_type=="cynocephalus" and CynIdle.IDLE_CLIPS.has(clip):clock=fposmod(clock+dt*CynIdle.idle_fps(clip),count)
 	elif playing and Devotion.CLIPS.has(clip):clock=fposmod(clock+dt*Devotion.FPS,count)
 	elif playing: clock=minf(clock+dt*10.,count-1.) if clip in Rig.REST_CLIPS else fposmod(clock+dt*(8. if body_type=="elderly" and clip=="Walk" else 3. if body_type=="elderly" or body_type=="female" and clip=="Idle" else 10. if count<12 else 18.),count)
 	if turning and not mouse_aim_active:
@@ -843,7 +846,7 @@ func _process(dt: float) -> void:
 			trail.blend_rect(actor,Rect2i(Vector2i.ZERO,actor.get_size()),Vector2i.ZERO)
 			_update_preview_image(trail)
 		else: _update_preview_image(actor)
-	frame_label.text="%s     /     %s     /     %02d of %02d" % [COMPASS[heading],clip,frame+1,count]
+	frame_label.text="%s     /     %s     /     %02d of %02d" % [COMPASS[heading],CynIdle.idle_label(clip) if body_type=="cynocephalus" and CynIdle.IDLE_CLIPS.has(clip) else clip,frame+1,count]
 
 func _update_preview_image(pixels:Image)->void:
 	if not image.texture is ImageTexture or image.texture.get_size()!=Vector2(pixels.get_size()):image.texture=ImageTexture.create_from_image(pixels)

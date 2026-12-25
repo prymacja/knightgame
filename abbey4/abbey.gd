@@ -8,6 +8,7 @@ const WolfPack = preload("res://wolf_pack.gd")
 const CanidTactics = preload("res://canid_tactics.gd")
 const BatSwarm=preload("res://bat_swarm.gd")
 const BeeSwarm=preload("res://bee_swarm.gd")
+const AmbientIdle=preload("res://ambient_idle.gd")
 const Bandits = preload("res://bandit_enemy.gd")
 const Skeletons=preload("res://skeleton_enemy.gd")
 const BurnStatus=preload("res://burn_status.gd")
@@ -138,6 +139,13 @@ class Devil:
 	# Current non-attack clip is derived once per simulation tick.
 	var canid_pose:=""
 	var canid_pose_phase:=0.
+	# Unsaved, cosmetic scheduler state (never part of the encounter ledger).
+	var idle_action_clip:=""
+	var idle_action_phase:=0.
+	var idle_action_heading:=Vector2.ZERO
+	var idle_action_wait:=-1.
+	var idle_action_seed:=0
+	var idle_action_serial:=0
 	# Short, unsaved sensing cache avoids retracing penumbrae each tick.
 	var light_probe_wait:=0.
 	var light_probe_value:=0.
@@ -1047,7 +1055,9 @@ func _bind_actor_shadows() -> void:
 			poses[i]=-1
 		else:
 			var info:Dictionary=painting.enemy_shadow_pose(d)
-			if kind in ["wolf","dog"] and not info.is_empty() and int(info.frame)>=44:
+			if AmbientIdle.SHADOW_START.has(kind) and not info.is_empty() and int(info.frame)>=int(AmbientIdle.SHADOW_START[kind]):
+				info.frame=int(info.frame)-int(AmbientIdle.SHADOW_START[kind]);kind+="_idle"
+			elif kind in ["wolf","dog"] and not info.is_empty() and int(info.frame)>=44:
 				kind+="_actions";info.frame=int(info.frame)-44
 			if not models.has(kind) or info.is_empty(): continue
 			var model:Dictionary=models[kind]
@@ -1217,7 +1227,14 @@ func _combat_step(dt:float)->void:
 	wolf_pack.prepare(self,dt)
 	tactical_plan_budget=1
 	for d in enemies:
+		var before:Vector2=d.pos
 		_devil(d, dt)
+		if AmbientIdle.supported(d):
+			var target:=_enemy_target_point(d)
+			var face:Vector2=target-d.pos
+			if d.creature=="bandit":face=d.bandit_data.get("face",Vector2.RIGHT)
+			elif EnemyKind.wildlife(d.creature):face=d.tactic_facing if d.tactic_facing.length_squared()>.01 else Vector2(d.facing,0.)
+			AmbientIdle.advance(d,dt,before,target,face,player)
 		if phase == Phase.DEAD:
 			tactical_plan_budget=-1
 			return

@@ -95,6 +95,84 @@ const REAR:=[
 	[-1,"mMm"],
 ]
 
+# Head-only idle actions share the ordinary standing body pose. Their
+# finite clip durations are also the public game/Studio scheduling contract.
+const IDLE_CLIPS:={"IdleYawn":12,"IdleShake":8}
+const YAWN_LEVELS:=[0,0,1,1,2,2,2,2,1,1,0,0]
+const SHAKE_TURNS:=[0,-1,1,-1,1,-1,1,0]
+const TONGUE:=Color("8b5849")
+const TONGUE_MAT:=Color(.028,.43,.01,1.)
+
+# Only the lower muzzle changes during yawning. The ear roots, eyes,
+# upper cranium and nose remain registered to the existing plates.
+# Each profile has a distinct hinged mandible, intervening dark oral
+# cavity, restrained upper/lower ivory fangs and one recessed tongue.
+const YAWN_SIDE_MID:=[
+	[-3,"M2211FggFgn"],[-3,"M221ggg"],[-3,"mM211ggF"],
+	[-2,"mM11T22"],[-1,"11221"],
+]
+const YAWN_SIDE_WIDE:=[
+	[-3,"M2211FggFgn"],[-3,"M221ggFg"],[-3,"mM211ggg"],
+	[-2,"mM11gTg"],[-1,"211TgF"],[0,"12221"],[1,"12"],
+]
+const YAWN_QUARTER_MID:=[
+	[-3,"mM221FggFn"],[-3,"mMM11ggg"],[-2,"mMM1gTF"],
+	[-1,"mM11221"],[0,"1221"],
+]
+const YAWN_QUARTER_WIDE:=[
+	[-3,"mM221FggFn"],[-3,"mMM11gFg"],[-2,"mMM1gTg"],
+	[-1,"mM1ggTF"],[0,"122221"],[1,"1221"],
+]
+const YAWN_FRONT_MID:=[
+	[-3,"12FggF1"],[-3,"1ggTgg1"],[-2,"1FTF1"],
+	[-2,"12221"],[-1,"mM1"],
+]
+const YAWN_FRONT_WIDE:=[
+	[-3,"12FggF1"],[-3,"1Fggg21"],[-3,"1ggTgg1"],
+	[-3,"1gTTgF1"],[-2,"12221"],[-1,"121"],
+]
+# In the rear quarters the occiput and mane occlude most of the opening;
+# only the forward edge of the lower muzzle and a small tooth can show.
+const YAWN_REAR_QUARTER_MID:=[
+	[-5,"mM3222e21g"],[-4,"mMM32221g"],[-4,"mMM3221gF"],
+	[-3,"mMM22112"],[-3,"mMm11"],[-2,"mMm1"],[-1,"mM"],
+]
+const YAWN_REAR_QUARTER_WIDE:=[
+	[-5,"mM3222e21Fg"],[-4,"mMM32221gg"],[-4,"mMM3221ggF"],
+	[-3,"mMM221112"],[-3,"mMm112"],[-2,"mMm1"],[-1,"mM"],
+]
+const YAWN_REAR_MID:=[
+	[-3,"mMM11Mm"],[-2,"mM1Mm"],[-2,"mMm1m"],[-1,"mMm"],
+]
+const YAWN_REAR_WIDE:=[
+	[-3,"mMM11Mm"],[-3,"1mM1Mm1"],[-2,"mMm1m"],[-1,"mMm"],
+]
+
+static func idle_fps(clip:String)->float:
+	return 8. if clip=="IdleYawn" else 12.
+
+static func idle_label(clip:String)->String:
+	return "Idle Yawn" if clip=="IdleYawn" else "Idle Shake"
+
+# Hold frames deliberately share identical native paint/cache entries.
+# Neutral endpoints use the existing ordinary Idle head page.
+static func idle_pose_key(clip:String,frame:int)->String:
+	if clip=="IdleYawn":
+		var level:int=YAWN_LEVELS[clampi(frame,0,YAWN_LEVELS.size()-1)]
+		return "yawn:%d"%level if level!=0 else ""
+	if clip=="IdleShake":
+		var turn:int=SHAKE_TURNS[clampi(frame,0,SHAKE_TURNS.size()-1)]
+		return "shake:%d"%turn if turn!=0 else ""
+	return ""
+
+static func _yawning_rows(fore:Vector2,level:int)->Array:
+	var base:=_rows(fore)
+	if level<=0:return base
+	if absf(fore.x)>.95:return base.slice(0,8)+(YAWN_SIDE_WIDE if level==2 else YAWN_SIDE_MID)
+	if fore.y<-.4:
+		return base.slice(0,8)+(YAWN_REAR_WIDE if level==2 else YAWN_REAR_MID) if absf(fore.x)<.35 else base.slice(0,5)+(YAWN_REAR_QUARTER_WIDE if level==2 else YAWN_REAR_QUARTER_MID)
+	return base.slice(0,9)+(YAWN_FRONT_WIDE if level==2 else YAWN_FRONT_MID) if absf(fore.x)<.35 else base.slice(0,8)+(YAWN_QUARTER_WIDE if level==2 else YAWN_QUARTER_MID)
+
 static func active(look:Dictionary)->bool:
 	return bool(look.get("cynocephalus",false))
 
@@ -121,10 +199,22 @@ static func pixel(c:String,screen_x:int,y:int)->Color:
 		"R":return EYE_NEAR
 		"e":return EYE
 		"F":return FANG
+		"T":return TONGUE
 	return COAT[0]
 
-static func paint(ink:Image,material:Image,anchor:Vector2i,neck:Vector2,fore:Vector2,reflected:=false)->void:
-	var rows:=_rows(fore)
+static func paint(ink:Image,material:Image,anchor:Vector2i,neck:Vector2,fore:Vector2,reflected:=false,idle_clip:="",idle_frame:=0)->void:
+	var turn:=0
+	if idle_clip=="IdleShake":
+		# Alternating adjacent anatomical head plates turn around the
+		# same planted neck, not around an independently translated face.
+		turn=SHAKE_TURNS[clampi(idle_frame,0,SHAKE_TURNS.size()-1)]*(-1 if reflected else 1)
+		fore=fore.rotated(float(turn)*PI*.25)
+	var gape:int=YAWN_LEVELS[clampi(idle_frame,0,YAWN_LEVELS.size()-1)] if idle_clip=="IdleYawn" else 0
+	var rows:=_yawning_rows(fore,gape)
+	# From the rear the opened mouth itself is occluded. At maximum
+	# gape, pitch the upper skull slightly upward while its nape stays
+	# connected, so the yawn still reads in these three headings.
+	var rear_lift:=gape==2 and fore.y<-.4
 	var flip:=1 if fore.x>=0. else -1
 	var center:=anchor+Vector2i(neck.round())
 	for y in rows.size():
@@ -134,7 +224,20 @@ static func paint(ink:Image,material:Image,anchor:Vector2i,neck:Vector2,fore:Vec
 			var c:=run[i]
 			if c==".":continue
 			var x:=(int(row[0])+i)*flip
-			var p:=center+Vector2i(x,y-7)
+			# The upper skull sways one native cell at the extremes;
+			# the connected neck rows stay at their solved body anchor.
+			if turn!=0 and y<=4:x+=turn
+			var row_y:=y-7
+			var p:=center+Vector2i(x,row_y-int(rear_lift and y<=4))
+			var pigment:=pixel(c,-x if reflected else x,row_y)
+			var response:=EYE_MAT if c in ["e","E","R"] else TOOTH_MAT if c=="F" else TONGUE_MAT if c=="T" else FUR_MAT
 			if not Rect2i(Vector2i.ZERO,ink.get_size()).has_point(p):continue
-			ink.set_pixelv(p,pixel(c,-x if reflected else x,y-7))
-			if material!=null:material.set_pixelv(p,EYE_MAT if c in ["e","E","R"] else TOOTH_MAT if c=="F" else FUR_MAT)
+			ink.set_pixelv(p,pigment)
+			if material!=null:material.set_pixelv(p,response)
+			# Duplicate only the seam row, avoiding an artificial one-cell
+			# gap between the pitched cranium and the stable lower jaw.
+			if rear_lift and y==4:
+				var seam:=p+Vector2i.DOWN
+				if Rect2i(Vector2i.ZERO,ink.get_size()).has_point(seam):
+					ink.set_pixelv(seam,pigment)
+					if material!=null:material.set_pixelv(seam,response)

@@ -1,6 +1,7 @@
 extends Node2D
 const ToadTongue=preload("res://toad_tongue.gd")
 const Bees=preload("res://bee_swarm.gd")
+const AmbientIdle=preload("res://ambient_idle.gd")
 
 const REGENT = preload("res://art/regent.png")
 const KNIGHT = preload("res://art/knight.png")
@@ -1986,6 +1987,12 @@ func _creature_sheet(id:String)->Dictionary:
 	return creature_sheets[id]
 
 func creature_pose(d)->Dictionary:
+	# The authored idle one-shot is purely visual. AI, recoil, attacks
+	# and the dog play/wag behavior keep their existing priority.
+	if AmbientIdle.active(d):
+		var sheet:=_creature_sheet(d.creature)
+		if not sheet.is_empty() and sheet.atlas.get_meta("clips").has(d.idle_action_clip):
+			return {"clip":d.idle_action_clip,"phase":clampf(d.idle_action_phase,0.,.999999),"facing":d.idle_action_heading}
 	if Bees.dispersing(d):
 		return {"clip":"Walk","phase":fposmod(d.stride*1.5/TAU,1.),"facing":d.strike}
 	if game.EnemyKind.wildlife(d.creature):

@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T14:18:31+01:00 — Cynocephalus head-only idle motions
+
+Native wide yawn opens a distinct foreshortened jaw in all directions with ivory fangs, dark mouth and tongue, and lifts the rear cranium subtly without visible rear teeth. Quick head shake alternates directional anatomical plates about the nape, preserving fixed body, clothes, weapon and ground anchors. Original neutral endpoints and human idle remain pixel-identical; repeated head holds reuse their identical cache plates. Actual Cynocephalus Sprite Studio offers Idle Yawn and Idle Shake and the detached Test performs each once with ordinary movement/combat cancellation. Shared Bandits pose dispatch samples the same normalized runtime phase for visible and physical body rigs. Focused 842/842 headless and 852/852 Compatibility, original Cynocephalus Studio 15/15 headless and 18/18 graphical, height 10/10. Native and actual Studio/Test sheets inspected. Live automatic scheduling belongs to the shared idle runtime, so the isolated fixture directly exercises that dispatch contract without claiming whole-game automatic-idle verification before integration.
+
+Affected paths: abbey4/{cynocephalus_art,wardrobe,bandit_enemy,sprite_studio,sprite_test_area}.gd, abbey4/tools/{cynocephalus_idle_test.gd,cynocephalus_idle_test.gd.uid,test_inventory.json}, documentation/{cynocephalus-studio,update-log}.md.
+
 ## 2026-12-25T14:17:00+01:00 — Horse idle one-shots
 
 Added original native orthographic Paw, Head shake and Tail flick poses plus a seven-frame grazing lift/lower transition. One working foreleg with three planted supports, curved neck and attached mane with loose-tip lag, and raised curved tail rooted at the dock. All five coat variants and materials preserve the original grid and anchor; original idle/run/walk/graze files were not edited. A quiet-time cosmetic scheduler plays one varied parked gesture at a time; the mounted variant is tail-only with original seat, stirrup, approved neck/foreground and collision placement. Remount/locomotion/committed rider actions interrupt appropriately. Sprite Studio and actual detached Test offer all actions. Native action pages lazy-load, and outdoor shadow/material drawing selects the exact animated atlas with the existing independent horse lighting tag.

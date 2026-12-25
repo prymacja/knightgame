@@ -352,6 +352,12 @@
       "timeout_seconds": 180
     },
     {
+      "script": "cynocephalus_idle_test.gd",
+      "gpu_only": false,
+      "reason": "Eight-direction canine-only native yawn and shake, connected anatomy, unchanged body and humans, actual Bandit and Studio/Test action selection.",
+      "args": [], "expected": ["Cynocephalus idle audit:", "0 failures"], "timeout_seconds": 180
+    },
+    {
       "script": "cynocephalus_studio_test.gd",
       "gpu_only": false,
       "reason": "Dedicated Cynocephalus Entity and detached Studio rendering, with eight-direction native checks.",

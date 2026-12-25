@@ -16,6 +16,8 @@ const SKIN := [Color("c19d81"),Color("986747"),Color("644334")]
 # Three native texels of extra skull height plus two of longer legs.
 # The native art grid, feet origin, torso, arms and gear plates are unchanged.
 const CYN_BODY_LIFT:=2.
+var cyn_idle_clip:=""
+var cyn_idle_frame:=0
 const THROW_CLIPS:=["ThrowRight","ThrowLeft"]
 const FlaskArt=preload("res://throwables.gd")
 var throw_flask:=""
@@ -504,6 +506,17 @@ func _serialized_pose_state()->Array:
 
 func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZERO,settle:=1.,build_charge_wake:=true) -> bool:
 	if CynocephalusArt.active(look):look.skin=2
+	# Special dog-head motions deliberately preserve the original Idle
+	# body/weapon/cape pose and native coordinate system. Only the head
+	# cache identity incorporates the action frame.
+	cyn_idle_clip=""
+	cyn_idle_frame=0
+	if CynocephalusArt.IDLE_CLIPS.has(clip):
+		if CynocephalusArt.active(look):
+			cyn_idle_clip=clip
+			cyn_idle_frame=clampi(frame,0,CynocephalusArt.IDLE_CLIPS[clip]-1)
+		clip="Idle"
+		frame=0
 	skeleton_assembly=1.
 	if skeletal() and clip in ["Reanimate","Fall"]:
 		skeleton_assembly=clampf(float(frame)/13.,0.,1.) if clip=="Reanimate" else 1.-clampf(float(frame)/7.,0.,1.)
@@ -549,6 +562,8 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 	var appearance:PackedByteArray=serialized[0]
 	var palette:PackedByteArray=serialized[1]
 	var state := [clip,frame,heading,throw_flask if clip in THROW_CLIPS else "",skeleton_assembly,appearance,next_flame,next_censer,sword_tatter_percent,lantern_lit,lantern_mounted,charged_mace,directed,final_settle,legacy_normal_shading,crest_revision,palette,share_parts,mounted_heading,mount_stirrups,mount_cape_frame if CapeArt.active(look) else -1]
+	var dog_pose:=CynocephalusArt.idle_pose_key(cyn_idle_clip,cyn_idle_frame)
+	if not dog_pose.is_empty():state.append(dog_pose)
 	if state==last:
 		if build_charge_wake and charge_wake_deferred: _finish_charge_wake()
 		return false
@@ -1457,7 +1472,9 @@ func head() -> void:
 
 func paint_head() -> void:
 	if CynocephalusArt.active(look):
-		part("cynocephalus head",func():CynocephalusArt.paint(sheet,surface,origin,j.neck,j.fore,mirror))
+		var action_key:=CynocephalusArt.idle_pose_key(cyn_idle_clip,cyn_idle_frame)
+		var head_key:="cynocephalus head" if action_key.is_empty() else "cynocephalus head:"+action_key
+		part(head_key,func():CynocephalusArt.paint(sheet,surface,origin,j.neck,j.fore,mirror,cyn_idle_clip,cyn_idle_frame))
 		return
 	var n: Vector2=j.neck
 	var flip: int=j.flip

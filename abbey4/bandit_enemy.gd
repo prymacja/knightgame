@@ -285,6 +285,8 @@ static func _react_guard(game,d,dt:float,target:Vector2)->bool:
 static func wind_frame(d)->int:
 	return clampi(floori((1.-d.timer/maxf(.001,float(d.bandit_data.wind_duration)))*10.),0,9)
 
+const DogIdle=preload("res://cynocephalus_art.gd")
+
 static func pose(d,clock:float)->Dictionary:
 	var data:Dictionary=d.bandit_data
 	var face:=_facing(d)
@@ -306,6 +308,15 @@ static func pose(d,clock:float)->Dictionary:
 		"stagger","dead":
 			frame=2
 			if d.recoil_facing.length_squared()>.01:face=d.recoil_facing
+	# The shared runtime drives this only for eligible stationary canine
+	# bandits. Keep the physical body idle and lock the aim during the
+	# finite head movement; every render path samples the same frame.
+	if d.mode=="idle" and DogIdle.active(data.look) and "idle_action_clip" in d:
+		var action:=str(d.idle_action_clip)
+		if DogIdle.IDLE_CLIPS.has(action):
+			clip=action
+			frame=clampi(floori(float(d.idle_action_phase)*DogIdle.IDLE_CLIPS[action]),0,DogIdle.IDLE_CLIPS[action]-1)
+			if Vector2(d.idle_action_heading).length_squared()>.01:face=d.idle_action_heading
 	return {"clip":clip,"frame":frame,"facing":face,"heading":posmod(roundi(face.angle()*8./TAU),8)}
 
 # The modular native rig has no Blender mesh. Represent its actual body
