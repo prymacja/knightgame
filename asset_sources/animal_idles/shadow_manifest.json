@@ -1,0 +1,7 @@
+[
+  {"id":"wolf_idle","tiles":"wolf-idle-shadow.bin","bounds":"wolf-idle-shadow.json"},
+  {"id":"dog_idle","tiles":"dog-idle-shadow.bin","bounds":"dog-idle-shadow.json"},
+  {"id":"bear_idle","tiles":"bear-idle-shadow.bin","bounds":"bear-idle-shadow.json"},
+  {"id":"boar_idle","tiles":"boar-idle-shadow.bin","bounds":"boar-idle-shadow.json"},
+  {"id":"giant_rat_idle","tiles":"giant_rat-idle-shadow.bin","bounds":"giant_rat-idle-shadow.json"}
+]

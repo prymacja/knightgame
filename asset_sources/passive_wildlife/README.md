@@ -10,14 +10,24 @@ Visual reference photographs (not included or copied into the game):
 Build in the repo root:
 ```
 blender -b --python asset_sources/passive_wildlife/bake.py -- --deer-only
-# Omit --deer-only to rebuild the unchanged hare as well.
+# Omit --deer-only to rebuild all three, or use --hare-only for the hare.
 godot --headless --path abbey4 --editor --import --quit
 godot --headless --path abbey4 --script res://tools/append_bestiary_shadows.gd -- ../asset_sources/passive_wildlife/shadow-manifest.json
 godot --headless --path abbey4 --script res://tools/bake_bestiary_previews.gd -- --passive-only
 godot --headless --path abbey4 --script res://tools/bake_passive_wildlife_masks.gd
 ```
 
-- Six native Idle and twelve Run frames, each in all eight headings. Stag has eighteen additional Charge frames (planted telegraph, gallop, brake and recovery).
-- All 144 Hare/Doe or 288 Stag cells use fixed native foot registration, exact matching pigment/material/palette alpha, and no subtexel stray fragments.
+- Six native Idle and twelve Run frames, each in all eight headings. Stag has eighteen additional Charge frames (planted telegraph, gallop, brake and recovery). Hare has two extra ten-frame idle gestures, deer one each.
+- All 304 Hare, 224 Doe or 368 Stag cells use fixed native foot registration, exact matching pigment/material/palette alpha, and no subtexel stray fragments.
 - Cells: hare 56×56, ground pivot (28,40); doe 80×80, (40,57); stag 96×96, (48,72); larger cells are transparent margins, not resampling.
-- Editable .blend files preserve named geometry and shape-key poses. Shadow tile stream has 18 poses per Hare/Doe and 36 Stag poses and shares the normal actor voxel atlas. Its append utility preserves all other registered model tiles byte-for-byte. An explicit extend-last manifest flag permits the existing Stag tail slot to grow without shifting any old indices. Accepted deer Idle pixels and the first six voxel tiles are retained byte-for-byte across rebuilds.
+- Editable .blend files preserve named geometry and shape-key poses. Base shadow tile stream has 18 poses per Hare/Doe and 36 Stag poses and shares the normal actor voxel atlas. Independent idle tile streams contain 20 Hare and 10 each Doe/Stag poses. The append utility preserves all other registered model tiles byte-for-byte. Every accepted deer base pixel and voxel tile is retained byte-for-byte across rebuilds.
+
+## Idle variations
+The brown hare now has a longer, slimmer torso, longer limbs, tall black-tipped ears, amber eyes and dark-backed elongated tail; these features distinguish *Lepus europaeus* from a compact rabbit without enlarging the native ground grid. See [Mammal Society, Brown hare](https://mammal.org.uk/british-mammals/brown-hare), [Wildlife Trusts](https://www.wildlifetrusts.org/wildlife-explorer/mammals/brown-hare), and the [Woodland Trust standing hare photograph](https://www.woodlandtrust.org.uk/blog/why-do-hares-box). The two new ten-frame clips are Idle Dig (alternating shallow forepaw rakes, not a rabbit burrow) and Idle Alert (hind feet anchored, chest rising around the haunches, forepaws tucked, ears erect and face looking forwards). Doe and Stag now have a ten-frame Idle Paw in which only one foreleg rises, extends and scrapes back along the ground. All three settle back to their normal planted pose. Previous deer pigment/spec/palette and all base shadow tiles are retained byte-for-byte; hare's changed anatomy is reflected in the base and idle voxel geometry and hit mask.
+
+New independent voxel records preserve old absolute base slots:
+- `hare_idle`: frames 0–9 Idle Dig (atlas frames 18–27), 10–19 Idle Alert (28–37).
+- `doe_idle`: frames 0–9 Idle Paw (atlas frames 18–27).
+- `stag_idle`: frames 0–9 Idle Paw (atlas frames 36–45).
+
+The manifest rebuild command above replaces the 18 hare base slots, preserves the deer base slots, and appends the three idle records. Pigment, material, palette, masks and 3D geometry share the original pivots. Idle Dig/Paw take 1.8 seconds and Idle Alert 2.4 seconds in the Studio/Test.

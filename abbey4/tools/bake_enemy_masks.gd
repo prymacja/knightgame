@@ -12,6 +12,7 @@ func _initialize() -> void:
 	if "--boar-only" in OS.get_cmdline_user_args():names=["boar_turn"]
 	if "--toad-only" in OS.get_cmdline_user_args():names=["giant_toad_turn"]
 	if "--canine-only" in OS.get_cmdline_user_args():names=Kind.NEW_IDS.filter(func(id):return Kind.family(id) in ["wolf","dog"]).map(func(id):return str(id)+"_turn")
+	if "--animal-idles-only" in OS.get_cmdline_user_args():names=Kind.NEW_IDS.filter(func(id):return (Kind.family(id) in ["wolf","dog","bear","boar"] or id=="giant_rat")).map(func(id):return str(id)+"_turn")
 	for name: String in names:
 		var tex: Texture2D = load("res://art/%s.png" % name)
 		var pixels := tex.get_image()

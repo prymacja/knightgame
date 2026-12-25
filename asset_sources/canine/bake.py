@@ -370,4 +370,4 @@ def main():
         audit[family]={'variants':variants,'clips':CLIPS,'poses':total,'cells':total*8,'cell':[S,S],'anchor':[AX,AY],'idle_bounds':headspan,'alpha_match':True,'padding':'>=1 pixel','shadow_tiles':len(tiles)}
         if '--preview-only' not in sys.argv:make_blend(poses,family)
     (SRC/'audit.json').write_text(json.dumps(audit,indent=2)+'\n')
-main()
+if __name__=="__main__":main()

@@ -382,6 +382,7 @@ def main():
     (SRC/(KIND+'_audit.json')).write_text(json.dumps({'cells':count,'pivot':[AX,AY],'clips':CLIPS,'bounds':bounds,'shadow_bounds':vbounds},indent=2))
     print(KIND,'atlas',atlas.shape,'frames',count,'Idle bbox',bounds[:8],flush=True)
 
-for KIND in ('giant_rat','giant_toad'):
-    if '--' in sys.argv and KIND not in sys.argv[sys.argv.index('--')+1:]: continue
-    main()
+if __name__=="__main__":
+    for KIND in ('giant_rat','giant_toad'):
+        if '--' in sys.argv and KIND not in sys.argv[sys.argv.index('--')+1:]: continue
+        main()

@@ -28,8 +28,8 @@ func run()->void:
 		var pigment:Image=(load(base+".png") as Texture2D).get_image()
 		var relief:Image=(load(base+"_spec.png") as Texture2D).get_image()
 		var native_mask:BitMap=load(base+"_hit_mask.res")
-		var expected_clips:Array=["Idle","Run","Charge"] if id=="stag" else ["Idle","Run"]
-		var expected_cells:=288 if id=="stag" else 144
+		var expected_clips:Array=["Idle","Run","Charge","Idle Paw"] if id=="stag" else ["Idle","Run","Idle Dig","Idle Alert"] if id=="hare" else ["Idle","Run","Idle Paw"]
+		var expected_cells:=368 if id=="stag" else 304 if id=="hare" else 224
 		check(metadata.get_meta("clips").keys()==expected_clips and metadata.get_meta("directions")==8 and metadata.get_meta("cells").size()==expected_cells,id+" exact native Idle/Run and optional Charge cells")
 		var exact:=true
 		var varied:=false
@@ -50,7 +50,7 @@ func run()->void:
 		check(exact and varied,id+" native opaque pigment, material, collision masks, unchanged ground registration and real locomotion")
 		var studio_rig:=Rig.new()
 		studio_rig.select_entity(id)
-		check(studio_rig.motions().keys()==expected_clips and studio_rig.action()==("Charge" if id=="stag" else ""),id+" only implemented motions and attack action")
+		check(studio_rig.motions().size()==expected_clips.size() and expected_clips.all(func(clip):return studio_rig.motions().has(clip)) and studio_rig.action()==("Charge" if id=="stag" else ""),id+" only implemented motions and attack action")
 		var stage:=Stage.new()
 		stage.configure_preview(studio_rig,id,{})
 		root.add_child(stage)
@@ -69,6 +69,26 @@ func run()->void:
 			stage.player=keep
 		stage.advance_enemy(.1,Vector2.ZERO,true,id!="stag")
 		check(stage.pose_clip=="Idle",id+" stationary Test shows Idle")
+		for motion:String in expected_clips:
+			if not motion.begins_with("Idle "):continue
+			var duration:float=2.4 if motion=="Idle Alert" else 1.8
+			var button:Button=null
+			for candidate:Button in stage.test_return_buttons:
+				if candidate.text==motion.trim_prefix("Idle "):button=candidate;break
+			check(button!=null,id+" Test has a selectable "+motion+" button")
+			if button==null:continue
+			button.pressed.emit()
+			stage.advance_enemy(duration*.42,Vector2.ZERO,false,false)
+			check(stage.pose_clip==motion and stage.pose_frame>=3 and stage.pose_frame<=5,id+" "+motion+" uses real Test clip and physical duration")
+			await capture("passive-"+id+"-"+motion.replace(" ","-")+"-test.png")
+			var planted:Vector2=stage.player
+			stage.advance_enemy(duration*.70,Vector2.ZERO,false,false)
+			check(stage.enemy_action=="" and stage.player==planted,id+" "+motion+" completes without translation")
+			stage.advance_enemy(.01,Vector2.ZERO,false,false)
+			check(stage.pose_clip=="Idle",id+" "+motion+" returns to native Idle")
+			button.pressed.emit()
+			stage.advance_enemy(.08,Vector2.RIGHT,false,false)
+			check(stage.enemy_action=="" and stage.pose_clip=="Run",id+" "+motion+" cancels for movement")
 		if id=="stag":
 			start=stage.player
 			stage.facing=Vector2.RIGHT
@@ -88,7 +108,19 @@ func run()->void:
 	await process_frame
 	for id:String in Kind.WILDLIFE_IDS:
 		studio._set_body_type(id)
-		check(studio.motion_values==(["Idle","Run","Charge"] if id=="stag" else ["Idle","Run"]),id+" Studio exposes only authored animation list")
+		var expected:Array=["Idle","Run","Charge","Idle Paw"] if id=="stag" else ["Idle","Run","Idle Dig","Idle Alert"] if id=="hare" else ["Idle","Run","Idle Paw"]
+		check(studio.motion_values.size()==expected.size() and expected.all(func(clip):return clip in studio.motion_values),id+" Studio exposes only authored animation list")
+		for motion:String in expected:
+			if not motion.begins_with("Idle "):continue
+			var pick:int=studio.motion_values.find(motion)
+			studio.motion_picker.select(pick)
+			studio.motion_picker.item_selected.emit(pick)
+			studio.clock=4.0
+			studio.direction.select(0)
+			studio.direction.item_selected.emit(0)
+			check(studio.clip==motion and studio.heading==0,id+" Studio accepts "+motion+" motion selection")
+			studio._process(0.)
+			await capture("passive-"+id+"-"+motion.replace(" ","-")+"-studio.png")
 		studio._process(0.)
 		await capture("passive-"+id+"-studio.png")
 	studio.queue_free()
@@ -127,7 +159,8 @@ func run()->void:
 		d.pos=center+Vector2.RIGHT*(90. if id=="stag" else 64.)
 		game._configure_enemy(d,id)
 		game.enemies.append(d)
-		check(models.has(id) and models[id].bounds.size()==(36 if id=="stag" else 18),id+" exact physical shadow poses")
+		check(models.has(id) and models[id].bounds.size()==(36 if id=="stag" else 18),id+" exact physical base shadow poses")
+		check(models.has(id+"_idle") and models[id+"_idle"].bounds.size()==(20 if id=="hare" else 10),id+" independent authored idle shadow frames")
 		var before:Vector2=d.pos
 		for i in 30:game._devil(d,1./60.)
 		check(d.pos.distance_to(center)>before.distance_to(center) and d.mode=="walk" and game.hp==100. and d.strike==Vector2.ZERO,id+" distant threat actually flees, no gratuitous attack")

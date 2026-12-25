@@ -38,3 +38,14 @@ Godot_v4.8-stable_win64.exe --headless --path abbey4 --script res://tools/bake_b
 ```
 
 The append operation rejects incompatible replacement counts and verifies the unrelated original tile bytes before saving the native resource. The preview bake uses only the actual Idle atlas crops, never scales them, and preserves each ground pivot; identical bat-cloud direction rectangles are stored only once.
+
+## Ambient idle extensions
+
+Pack the prey and predator action manifests in the following order after the corresponding native pigment, material and hit-mask assets have been baked:
+
+```bash
+godot --headless --path abbey4 --script res://tools/append_bestiary_shadows.gd -- "$PWD/asset_sources/passive_wildlife/shadow-manifest.json"
+godot --headless --path abbey4 --script res://tools/append_bestiary_shadows.gd -- "$PWD/asset_sources/animal_idles/shadow_manifest.json"
+```
+
+The revised hare replaces its 18 canonical tiles in place; the existing doe and stag frames are unchanged. The separate `*_idle` model banks add 132 frames at the tail of the shared atlas, yielding 1,234 canonical tiles with all earlier model IDs retained. `AmbientIdle.SHADOW_START` maps each native clip's atlas offset to its new local voxel bank, prior to the original wolf/dog extension mapping. The real runtime test `ambient_idle_test.gd` verifies every supported coat's actual rendered clip, eight headings and exact caster ID.

@@ -1,6 +1,11 @@
 {
   "graphical": [
     {
+      "script": "ambient_idle_test.gd", "gpu_only": false,
+      "reason": "Actual dungeon ambient idle lifecycle, unrelated AI and RNG preservation, eight-direction native sprite and caster registration.",
+      "args": [], "expected": ["Ambient idle audit:", "0 failures"], "timeout_seconds": 240
+    },
+    {
       "script": "censer_bees_test.gd", "gpu_only": false,
       "reason": "Native censer smoke, progressive peaceful smoking of natural standing/fallen hives, ordinary loot and checkpoints.",
       "args": [], "expected": ["Censer bees:", "0 failures"], "timeout_seconds": 300
@@ -502,6 +507,11 @@
       "script": "wolf_pack_test.gd", "gpu_only": false,
       "reason": "Real warning, moving stalking ring, pounce and grounded follow-up bites, finite alert sharing, death/stun reallocation and shield contact.",
       "args": [], "expected": ["Wolf pack audit: 23 checks, 0 failures"], "timeout_seconds": 300
+    },
+    {
+      "script": "animal_idle_art_test.gd", "gpu_only": false,
+      "reason": "Actual native directional idle actions, old endpoint parity, visible yawning teeth, matching material/contact/shadow models, Studio action timing/cancellation and real detached graphics.",
+      "args": [], "expected": ["Animal idle art audit:", "0 failures"], "timeout_seconds": 300
     },
     {
       "script": "animal_tactics_test.gd", "gpu_only": false,

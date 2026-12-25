@@ -39,6 +39,9 @@ var attack_bindings_down:Dictionary={}
 var test_return_buttons:Array[Button]=[]
 var test_settings:Dictionary={}
 var preview_texture:Texture2D
+var idle_shadow_image:Image
+var idle_shadow_models:Dictionary={}
+var idle_shadow_records:Dictionary={}
 var pose_clip:="Idle"
 var pose_frame:=0
 var attack_left:=0.
@@ -435,7 +438,7 @@ func _add_action_buttons()->void:
 	var names:Array=[]
 	if enemy_preview:
 		var motions:Dictionary=preview_model.motions()
-		for action in ["Bow","Play","StalkLeft","StalkRight","Leap","Charge","Recoil","Fall","Reanimate","Step"]:
+		for action in ["Idle Yawn","Idle Root","Idle Groom","Idle Dig","Idle Alert","Idle Paw","Bow","Play","StalkLeft","StalkRight","Leap","Charge","Recoil","Fall","Reanimate","Step"]:
 			if motions.has(action):names.append(action)
 		if motions.has("Guard"):names.append("Guard")
 		if motions.has("Fall"):names.append("Idle")
@@ -447,7 +450,7 @@ func _add_action_buttons()->void:
 		else:names=["Pray","Sit","Fall"]+(Devotion.CLIPS.keys() if devotional_male else CynIdle.IDLE_CLIPS.keys() if CynIdle.active(preview_model.look) else [])
 	if names.is_empty():return
 	var canid_actions:=enemy_preview and "Bow" in names
-	var multi_row:=canid_actions or (not enemy_preview and names.size()>4)
+	var multi_row:=canid_actions or names.size()>4
 	var actions:Container=GridContainer.new() if multi_row else HBoxContainer.new()
 	if multi_row:(actions as GridContainer).columns=4
 	add_child(actions)
@@ -455,7 +458,7 @@ func _add_action_buttons()->void:
 	actions.grow_horizontal=Control.GROW_DIRECTION_BEGIN
 	actions.offset_right=-24.
 	actions.offset_bottom=-24.
-	actions.offset_top=-110. if multi_row else -68.
+	actions.offset_top=-(24.+float(ceili(float(names.size())/4.))*34.+float(maxi(0,ceili(float(names.size())/4.)-1))*8.) if multi_row else -68.
 	actions.add_theme_constant_override("separation",8)
 	if multi_row:
 		actions.add_theme_constant_override("h_separation",8)
@@ -463,7 +466,7 @@ func _add_action_buttons()->void:
 	actions.theme=MenuTheme.make(17)
 	for action in names:
 		var button:=Button.new()
-		button.text=CynIdle.idle_label(action) if CynIdle.IDLE_CLIPS.has(action) else Devotion.label(action) if Devotion.CLIPS.has(action) else "Stalk L" if action=="StalkLeft" else "Stalk R" if action=="StalkRight" else action
+		button.text=CynIdle.idle_label(action) if CynIdle.IDLE_CLIPS.has(action) else Devotion.label(action) if Devotion.CLIPS.has(action) else "Stalk L" if action=="StalkLeft" else "Stalk R" if action=="StalkRight" else str(action).trim_prefix("Idle ")
 		button.custom_minimum_size=Vector2(105,34)
 		actions.add_child(button)
 		test_return_buttons.append(button)
@@ -512,7 +515,11 @@ func request_enemy_action(action:String)->void:
 	if not motions.has(action):return
 	if action=="Idle":
 		enemy_down=false;enemy_action="";enemy_pending_action="";return
-	if not enemy_action.is_empty():return
+	if not enemy_action.is_empty():
+		# A voluntary rest action never prevents a deliberate attack or
+		# another chosen clip; a committed combat clip remains protected.
+		if enemy_action.begins_with("Idle ") and action!=enemy_action:enemy_action=""
+		else:return
 	if enemy_preview and preview_model.look.entity=="giant_toad" and pose_clip=="Walk" and Kind.hop_landing_pending(enemy_move_clock*preview_model.fps("Walk")/float(motions.Walk)):
 		# A requested attack waits for the authored planted recovery.
 		if enemy_pending_action.is_empty():enemy_pending_action=action
@@ -549,6 +556,8 @@ func _clamp_enemy_position(at:Vector2)->Vector2:
 	return at.clamp(minimum,maximum)
 
 func advance_enemy(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->void:
+	if enemy_action.begins_with("Idle ") and (motion.length_squared()>.01 or guard or holding_attack):
+		enemy_action="";enemy_pending_action=""
 	if enemy_preview and Kind.wildlife(preview_model.look.entity) and enemy_action.is_empty() and not (holding_attack and preview_model.look.entity=="stag"):
 		# Wildlife locomotion never responds to a combat action; movement
 		# uses its only authored locomotion, and turns into the tangent.
@@ -586,7 +595,7 @@ func advance_enemy(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->void
 			request_enemy_action(queued)
 	if holding_attack and enemy_action.is_empty() and not enemy_down:_begin_attack()
 	if not enemy_action.is_empty():
-		enemy_action_elapsed+=dt*float(test_settings.get("enemy_attack",1.))
+		enemy_action_elapsed+=dt*(1. if enemy_action.begins_with("Idle ") else float(test_settings.get("enemy_attack",1.)))
 		pose_clip=enemy_action
 		var phase:=clampf(enemy_action_elapsed/maxf(.001,enemy_action_duration),0.,1.)
 		pose_frame=mini(int(motions[pose_clip])-1,floori(phase*float(motions[pose_clip])))
@@ -677,10 +686,64 @@ func advance_enemy(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->void
 		pose_frame=posmod(floori(elapsed*(preview_model.fps("Idle") if enemy_preview else 3.)),int(motions.Idle))
 	queue_redraw()
 
+# These stationary clips can shift which anatomy actually touches the
+# floor (upright rat hind paws, boar nose, tail). A single generic ellipse
+# at the old actor anchor makes the rat appear to float in the detached
+# preview. Reuse the production canonical physical voxel contact instead.
+func _draw_idle_contact(heading:int)->bool:
+	if not pose_clip.begins_with("Idle "):return false
+	var family:=Kind.family(str(preview_model.look.entity))
+	if family not in ["wolf","dog","bear","boar","giant_rat"]:return false
+	if idle_shadow_image==null:
+		var resource:Resource=load("res://art/enemy_shadow_voxels.res")
+		idle_shadow_image=resource.get_meta("texture").get_image()
+		idle_shadow_models=resource.get_meta("models")
+	var model:Dictionary=idle_shadow_models.get(family+"_idle",{})
+	if model.is_empty():return false
+	var frame:=clampi(pose_frame,0,model.bounds.size()-1)
+	var key:=[family,frame,heading]
+	if not idle_shadow_records.has(key):
+		var index:=int(model.first)+frame
+		var bytes:=idle_shadow_image.get_region(Rect2i(Vector2i(index%16,index/16)*48,Vector2i(48,48))).get_data()
+		var core:Dictionary={}
+		var y_projection:=.5 if family in ["wolf","dog"] else 1.
+		for y:int in 48:
+			for x:int in 48:
+				# z=-4..+7 are the near-floor slices of the 4-unit
+				# occupancy mask; ignore lifted limbs and high anatomy.
+				if (int(bytes[(y*48+x)*4])&0x38)==0:continue
+				var q:=Vector2((x-23.5)*4.,(y-23.5)*4.).rotated(float(heading)*TAU/8.)
+				var pixel:=Vector2i(roundi(q.x/2.),roundi(q.y*y_projection/2.))
+				core[pixel]=true
+				core[pixel+Vector2i(1,0)]=true
+				if y_projection>.75:
+					core[pixel+Vector2i(0,1)]=true
+					core[pixel+Vector2i(1,1)]=true
+		# Close the single-cell rotation gaps in the projected occupied
+		# surface. Keep the shape's true disconnected paws and tail;
+		# never create a dithered grid or a solid body-sized blob.
+		var holes:Dictionary={}
+		for pixel:Vector2i in core:
+			for v:Vector2i in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
+				var p:=pixel+v
+				if core.has(p):continue
+				if (core.has(p+Vector2i.LEFT) and core.has(p+Vector2i.RIGHT)) and (core.has(p+Vector2i.UP) or core.has(p+Vector2i.DOWN)):holes[p]=true
+		core.merge(holes)
+		var feather:Dictionary={}
+		for pixel:Vector2i in core:
+			for v:Vector2i in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
+				if not core.has(pixel+v):feather[pixel+v]=true
+		idle_shadow_records[key]={"core":core.keys(),"feather":feather.keys()}
+	var footprint:Dictionary=idle_shadow_records[key]
+	var foot:=player.snapped(Vector2(2,2))
+	for pixel:Vector2i in footprint.feather:draw_rect(Rect2(foot+Vector2(pixel)*2.-Vector2.ONE,Vector2(2,2)),Color(0,0,0,.13))
+	for pixel:Vector2i in footprint.core:draw_rect(Rect2(foot+Vector2(pixel)*2.-Vector2.ONE,Vector2(2,2)),Color(0,0,0,.28))
+	return true
+
 func _draw_enemy_sheet(heading:int)->void:
 	if preview_model.render(pose_clip,pose_frame,heading,elapsed) or preview_texture==null:
 		preview_texture=preview_model.display_texture()
-	if preview_model.look.entity not in ["bat_swarm","bee_swarm"]:ContactShadow.draw(self,player)
+	if preview_model.look.entity not in ["bat_swarm","bee_swarm"] and not _draw_idle_contact(heading):ContactShadow.draw(self,player)
 	var foot:=player.snapped(Vector2(2,2))
 	var tongue:Array=[]
 	if preview_model.look.entity=="giant_toad" and pose_clip=="Strike" and not enemy_action.is_empty():

@@ -53,8 +53,11 @@ func _test()->void:
 		var clips:Dictionary=metadata.get_meta("clips")
 		var cells:Array=metadata.get_meta("cells")
 		var anchors:PackedVector2Array=metadata.get_meta("anchors")
-		check(clips=={"Idle":Vector2i(0,8),"Walk":Vector2i(8,12),"Strike":Vector2i(20,12),"Recoil":Vector2i(32,6),"Fall":Vector2i(38,10)},kind+" clip offsets/contact phase")
-		check(cells.size()==384 and anchors.size()==384,kind+" complete frame index")
+		var expected:Dictionary={"Idle":Vector2i(0,8),"Walk":Vector2i(8,12),"Strike":Vector2i(20,12),"Recoil":Vector2i(32,6),"Fall":Vector2i(38,10)}
+		expected["Idle Yawn" if kind=="bear" else "Idle Root"]=Vector2i(48,16 if kind=="bear" else 20)
+		check(clips==expected,kind+" original contact offsets plus additive idle")
+		var expected_count:=512 if kind=="bear" else 544
+		check(cells.size()==expected_count and anchors.size()==expected_count,kind+" complete frame index")
 		var opaque_counts:PackedInt32Array=[]
 		var tags:Dictionary={}
 		var same:=true

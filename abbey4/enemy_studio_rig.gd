@@ -63,7 +63,7 @@ static func variants(id:String)->Dictionary:
 	return result
 
 const PALETTE_FILE:="user://studio-enemy-palettes.cfg"
-const ORDER:=["Idle","Walk","Run","Strike","Bite","Chant","Cut","Return","Guard","Step","Bow","Play","StalkLeft","StalkRight","Leap","Recoil","Fall","Reanimate"]
+const ORDER:=["Idle","Idle Yawn","Idle Root","Idle Groom","Idle Dig","Idle Alert","Idle Paw","Walk","Run","Strike","Bite","Chant","Cut","Return","Guard","Step","Bow","Play","StalkLeft","StalkRight","Leap","Recoil","Fall","Reanimate"]
 var look:Dictionary={"entity":"penitent","palette":{}}
 var last:Array=[]
 var clips:Dictionary={}
@@ -178,6 +178,9 @@ func fps(clip:String)->float:
 	if clip==action():return count/action_time()
 	if Kind.wildlife(id) and clip=="Run":return count*float(Kind.profile(id).stride)*1.5/TAU
 	if clip=="Idle":return count/(2.5 if id=="dragon" else 1.78 if id in ["cantor","penitent"] else 1.6)
+	if clip=="Idle Yawn":return count/(1.8 if id=="bear" else 1.6)
+	if clip in ["Idle Root","Idle Groom","Idle Alert"]:return count/2.4
+	if clip in ["Idle Dig","Idle Paw"]:return count/1.8
 	if clip in ["Walk","StalkLeft","StalkRight"]:
 		# Share the game gait's phase rate for newly authored creatures.
 		if Kind.loose_swarm(id):return count/1.6

@@ -57,7 +57,8 @@ func run()->void:
 		# dictionary-access exception that hangs the runner until timeout.
 		if not registered:continue
 		if kind in ["hare","doe"]:
-			check(motions.keys()==["Idle","Run"] and action.is_empty(),kind+" passive contract has only Idle/Run and no attack")
+			var expected_passive:Array=["Idle","Idle Dig","Idle Alert","Run"] if kind=="hare" else ["Idle","Idle Paw","Run"]
+			check(motions.keys()==expected_passive and action.is_empty(),kind+" passive contract includes only Idle/Run and authored ambient actions, no attack")
 		var canvas_id:=model.stable_preview.get_instance_id()
 		var texture_id:=RID()
 		var fixed_foot:=Vector2.INF
