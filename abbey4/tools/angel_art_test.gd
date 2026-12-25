@@ -112,8 +112,23 @@ func native_wings()->void:
 				Art.paint_wing(m,mm,Vector2i(72,90),Vector2(0,-32),Vector2(-fore.x,fore.y),-side,phase,true)
 				m.flip_x();mm.flip_x()
 				check(a.get_data()==m.get_data() and b.get_data()==mm.get_data(),"Reflected wing retains anatomical direction and screen lighting")
-		if heading in [2,6]:check(opened.get_used_rect().size.x in range(108,117),"Full frontal/rear wings span approximately twice the original 56-native-texel span")
-		elif heading in [0,4]:check(opened.get_used_rect().size.x>=12,"True profile shows actual backward/forward crescent depth, not a single line")
+		if heading in [2,6]:
+			check(opened.get_used_rect().size.x in range(108,117),"Full frontal/rear wings span approximately twice the original 56-native-texel span")
+			# Both wing wrists crest high, and the outer primaries hang
+			# distinctly lower, making an actual enclosing arc at native scale.
+			var crescent:=true
+			for side in [-1,1]:
+				var crest_y:=opened.get_height();var distal_y:=opened.get_height()
+				for y in opened.get_height():
+					if opened.get_pixel(Rig.ANCHOR.x+24*side,y).a>.99:crest_y=mini(crest_y,y)
+					if opened.get_pixel(Rig.ANCHOR.x+54*side,y).a>.99:distal_y=mini(distal_y,y)
+				crescent=crescent and crest_y<opened.get_height() and distal_y<opened.get_height() and distal_y-crest_y>=20
+			check(crescent,"Held wings arch upward then descend around both sides, rather than a flat spread")
+		elif heading in [0,4]:
+			var bounds:=opened.get_used_rect()
+			check(bounds.size.x>=12,"True profile shows actual backward/forward crescent depth, not a single line")
+			check((bounds.end.x-Rig.ANCHOR.x if heading==0 else Rig.ANCHOR.x-bounds.position.x)>=20,"Profile projection shows the outer flight feathers actually curving forward")
+
 	check(Art.motion("WingSpread",0)==Vector2.ZERO and Art.motion("WingSpread",11)==Vector2(1.,0.) and Art.motion("WingFold",0)==Vector2(1.,0.) and Art.motion("WingFold",11)==Vector2.ZERO and Art.motion("WingFlap",0)==Vector2(1.,0.) and Art.motion("WingFlap",15)==Vector2(1.,0.),"Fold/spread and flap endpoints match exact open/folded holds")
 	check(folded_hash.finish().hex_encode()=="485ebe4894ff20d0b8d6ec5da9e849d42770770ec81b157ec479bd9b7a52e4a9","All 64 prior folded pigment and material plates remain byte-identical")
 	check(Art._wings.values().all(func(entry):return entry[3]),"Every cached native wing plate fits its local geometry canvas")

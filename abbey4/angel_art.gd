@@ -96,10 +96,18 @@ static func _feather(ink:Image,mat:Image,base:Vector3,tip:Vector3,width:float,fo
 	var mid:=Vector2(pivot)+_project(_bend(mid_3,stroke,down),fore,side)
 	var w3:=normal*width*.5
 	var w:=_project(_bend(mid_3+w3,stroke,down),fore,side)-_project(_bend(mid_3,stroke,down),fore,side)
-	if w.length()<.40:
-		# Edge-on wings still have the real narrow feather thickness.
-		w=(t-b).normalized().orthogonal()*.40
-	var tip_w:=w*.23
+	# Keep real folded feather thickness, but the broad opened
+	# remiges twist independently along their shafts. Even from a
+	# foreshortened side view they retain a readable curved vane.
+	var minimum_vane:=lerpf(.40,maxf(1.05,width*.24),spread)
+	if spread==0.:
+		if w.length()<.40:w=(t-b).normalized().orthogonal()*.40
+	else:
+		var cross:=(t-b).normalized().orthogonal()
+		var lateral:=w.dot(cross)
+		if absf(lateral)<minimum_vane:
+			w+=cross*((-minimum_vane if lateral<0. else minimum_vane)-lateral)
+	var tip_w:=w*lerpf(.23,.36,spread)
 	var plane:=PackedVector2Array([b-w*.20,b.lerp(mid,.55)-w*.73,mid-w,t.lerp(mid,.28)-w*.55,t-tip_w,t+tip_w,t.lerp(mid,.28)+w*.55,mid+w,b.lerp(mid,.55)+w*.73,b+w*.20])
 	_poly(ink,mat,plane,tone,true)
 	# Thin, subdued rachis plane and a broad feather face highlight,
@@ -124,7 +132,14 @@ static func _feather(ink:Image,mat:Image,base:Vector3,tip:Vector3,width:float,fo
 # individual feather vane widths, shading and rachises are rasterized
 # afresh at the same texel pitch. The folded landmarks stay untouched.
 static func _extended(p:Vector3)->Vector3:
-	return Vector3(1.6+(p.x-1.6)*2.08,-2.4+(p.y+2.4)*1.62,p.z*1.50)
+	# The opened scapula-to-wrist arc rises around the shoulder, then
+	# sweeps down and forward toward the long primaries. In model
+	# depth the distal wing wraps around the figure, rather than
+	# simply forming a flat spread behind it.
+	var u:=clampf((p.x-1.6)/25.8,0.,1.)
+	var arch:=13.*sin(u*PI)-22.*pow(u,3.)
+	var forward_wrap:=10.*u*u
+	return Vector3(1.6+(p.x-1.6)*2.08,-2.4+(p.y+2.4)*1.62+forward_wrap,p.z*1.50+arch)
 
 static func _wing_geometry(fore:Vector2,side:int,spread:float,stroke:float,down:float)->Array:
 	var cell:=Vector2i(86,92) if spread==0. else CELL
@@ -147,10 +162,13 @@ static func _wing_geometry(fore:Vector2,side:int,spread:float,stroke:float,down:
 		var fb:=Vector3(2.8+7.8*sin(u*PI*.57),-4.0-8.1*u,1.+12.*sin(u*PI*.76))
 		var ft:=Vector3(3.3+8.9*sin(u*PI*.69),-5.4-10.0*u,-11.-19.5*u)
 		var ob:=Vector3(3.1+15.9*u,-3.0+8.4*u*u,1.5+7.5*sin(u*PI*.72))
-		var ot:=Vector3(5.+22.4*u,-5.0+13.5*u*u,-8.1+8.9*u+3.4*u*u)
+		# The long adjacent primaries hang over the outside of the
+		# crescent together, rather than tapering to a lone spike.
+		var outer_drape:=7.0*sin(u*PI)*smoothstep(.25,.78,u)
+		var ot:=Vector3(5.+22.4*u,-5.0+13.5*u*u,-8.1+8.9*u+3.4*u*u-outer_drape)
 		var b:=fb.lerp(_extended(ob),spread)
 		var t:=ft.lerp(_extended(ot),spread)
-		var w:=lerpf(3.7,7.3,spread)*(1.-.20*u)
+		var w:=lerpf(3.7,8.5,spread)*(1.-lerpf(.20,.12,spread)*u)
 		# The downward-facing row is slightly warmer grey; preserve
 		# whites and upper-plane highlight on the near back feathers.
 		_feather(ink,mat,b,t,w,fore,side,stroke,down,1+int(not far)+int(i%3==1),false,spread,pivot)
@@ -230,7 +248,12 @@ static func paint_wing(ink:Image,mat:Image,anchor:Vector2i,root:Vector2,fore:Vec
 	var tip_x:=3.3+8.9*sin(PI*.69)
 	var tip_depth:float=(across.y*tip_x*side-fore.y*15.4)*.52
 	var folded_down:=clampf((-root.y-3.-tip_depth)/30.5,.20,1.35)
-	var down:=lerpf(folded_down,clampf((-root.y-3.)/24.,.25,1.),phase.x)
+	# The arched opened pose has long drooping primaries. On the
+	# downstroke preserve enough ground clearance for their actual
+	# vertical travel, rather than letting a standing wing sweep
+	# through the floor. The depth projection remains independent.
+	var open_down:=clampf((-root.y-3.)/maxf(24.,20.+55.*maxf(0.,-phase.y)),.20,1.)
+	var down:=lerpf(folded_down,open_down,phase.x)
 	var cached:Array=_entry(fore,side,phase,down,reflected)
 	var native:Image=cached[0]
 	var response:Image=cached[1]

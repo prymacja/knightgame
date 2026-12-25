@@ -2,6 +2,14 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T18:08:00+01:00 — Reference-guided Angel crescent wing shape
+
+Reworked the native extended wing skeleton and remiges to rise through the wrist, arc downward into broad outer primaries, and curl forward in model-local depth around the Angel, as in the supplied reference silhouette (no copied pixels). The exact 112-native-pixel frontal/rear span and folded art remain intact; widened projected feather vanes preserve readable side views. The flapping downstroke adapts to the longer drooping feathers so the whole motion fits the established stage without cropping or reducing native pitch.
+
+Verification: 1,885/1,885 native art in headless and Compatibility (including four new actual silhouette and forward-depth checks, all 64 original folded pigment/material plates byte-identical, every motion frame fits). Halo compositor 97/97 and actual Studio/Test 70/70 in both run modes. Reviewed assembled eight-direction open poses and actual Compatibility Studio screenshot; open wings crest high and hang down around the figure instead of staying horizontal.
+
+Affected: abbey4/angel_art.gd, abbey4/tools/angel_art_test.gd, documentation/{clothing,update-log}.md.
+
 ## 2026-12-25T17:58:00+01:00 — Final Angel span and depth integration
 
 Final combined native render measures 112 pixels across the held-open Angel in both frontal and rear headings, exactly twice the previous 56 pixels at identical pixel pitch. Before/after native comparison reviewed. The widened wings and corrected halo plane order pass together: headless native 1,881/1,881, halo ordering and real overlap 97/97, Studio/Test 70/70, full enemy Studio 188/188 (19,152 poses); actual Compatibility Studio/Test 70/70 and halo 97/97. Companion native Compatibility 1,881/1,881 and Studio 70/70 at both 1280×720 and 1024×576, original folded wing samples byte-identical (64/64). Ordinary wardrobe 498/498 and lute 155/155 regression checks unchanged. Test inventory contains 248 discovered scripts (241 headless-capable; seven graphical-only) and 121 unique graphical registrations.
