@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T17:15:00+01:00 — Lower bycocket fit
+
+Lowered the bycocket crown, brim and feather together by two native pixels on the solved head anchor for all supported body types, headings and animations. Other hat plates and the separate inventory icon are unchanged. Checked before/after eight-facing native rig turnarounds, with actual Compatibility Equipment preview. Native headwear audit 2,205/2,205 (including directional brim bounds), real rendered equipment/Studio audit 253/253.
+
+Affected: abbey4/decorative_hat_art.gd, abbey4/tools/decorative_hat_art_test.gd, documentation/{clothing,update-log}.md.
+
 ## 2026-12-25T17:08:26+01:00 — Historically informed settlement wardrobe sets and population
 
 Centralized weighted complete civilian and clerical outfits in a deterministic wardrobe registry, shared by actual settlement residents and hiring. Town begins with exactly thirty people including three matched Tavern knights, one elderly bishop with vestments/mitre/crozier, ordinary clergy/elders/leper and twenty commoners; ordinary villages have twenty including one visiting nonhireable knight (10% two), with the rest predominantly peasants. The separate Village D retains all twenty approaching lepers. New decorative hats, existing female crowns, finery, compatible outer cloth and natural dyes vary by urban/rural role; clergy retain recognizable cassock/habit/veil with appropriately weighted black/white skullcaps or matching capes/cloaks. Rare urban pointed hats imply no faith, illness or hostility. Village knight crests occupy their own bounded namespace. Historical primary catalogue/manuscript references and precise authored weights are documented.

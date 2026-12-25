@@ -80,7 +80,10 @@ func run()->void:
 				var ink:=Image.create_empty(32,32,false,Image.FORMAT_RGBA8)
 				var mat:=ink.duplicate()
 				Art.paint(ink,mat,Vector2i(16,16),Vector2.ZERO,fore,id,Color(Cloth.SWATCHES[hue]))
-				check(paired(ink,mat),"Connected native headwear/material %s/%d/%d"%[id,heading,hue])
+				# The front tip ends one native pixel below the solved anchor;
+				# the rear brim meets the hair one pixel above it.
+				var fitted:=id!="bycocket" or ink.get_used_rect().end.y==(16 if fore.y<-.85 else 17 if fore.y<-.01 else 18)
+				check(paired(ink,mat) and fitted,"Connected and fitted native headwear/material %s/%d/%d"%[id,heading,hue])
 				if hue==0:silhouette=mat.get_data()
 				check(mat.get_data()==silhouette,"Dye retains exact native silhouette/material "+id)
 				colors[hash(ink.get_data())]=true

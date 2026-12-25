@@ -91,6 +91,9 @@ static func _feather(ink:Image,mat:Image,o:Vector2i,fore:Vector2,reflected:bool,
 static func paint(ink:Image,mat:Image,anchor:Vector2i,neck:Vector2,fore:Vector2,id:String,dye:Color=DEFAULT_DYE,reflected:=false)->void:
 	if id not in IDS:return
 	var o:=anchor+Vector2i(neck.round())
+	# Seat the beaked brim around the brow, rather than perching the
+	# entire hat above the head. Move crown, brim and feather together.
+	if id=="bycocket":o.y+=2
 	# Solve the hat in actual screen space, then reflect only the
 	# authored pixel coordinates into the canonical rig. Thus equipment
 	# hand mirroring never swaps the anatomical feather or its lighting.
