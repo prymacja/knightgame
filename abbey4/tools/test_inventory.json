@@ -16,6 +16,11 @@
       "args": [], "expected": ["Horse gear art audit:", "0 failures"], "timeout_seconds": 240
     },
     {
+      "script": "mounted_obstacle_perf_test.gd", "gpu_only": false,
+      "reason": "Actual generated forest steering recovery, 1,500 physical clearance and 4,096 contact distance comparisons, twelve-target held charge, exact pigment/material/solar identity.",
+      "args": [], "expected": ["Mounted obstacle/charge audit:", "0 failures"], "timeout_seconds": 300
+    },
+    {
       "script": "mounted_charge_test.gd", "gpu_only": false,
       "reason": "Actual mounted polearm hold/release, cone bounds, stationary and moving physical contact, barding, retained saddle pose, exhaustion and foot attacks.",
       "args": [], "expected": ["Mounted charge audit:", "0 failures"], "timeout_seconds": 300

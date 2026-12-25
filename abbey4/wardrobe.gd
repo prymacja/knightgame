@@ -507,7 +507,8 @@ func _serialized_pose_state()->Array:
 		signature_palette=var_to_bytes([colors,metal])
 	return [signature_appearance,signature_palette]
 
-func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZERO,settle:=1.,build_charge_wake:=true) -> bool:
+func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZERO,settle:=1.,build_charge_wake:=true,build_trail:=true) -> bool:
+	build_trail=build_trail or not clip.ends_with("Jab")
 	if CynocephalusArt.active(look):look.skin=2
 	# Special dog-head motions deliberately preserve the original Idle
 	# body/weapon/cape pose and native coordinate system. Only the head
@@ -565,6 +566,7 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 	var appearance:PackedByteArray=serialized[0]
 	var palette:PackedByteArray=serialized[1]
 	var state := [clip,frame,heading,throw_flask if clip in THROW_CLIPS else "",skeleton_assembly,appearance,next_flame,next_censer,sword_tatter_percent,lantern_lit,lantern_mounted,charged_mace,directed,final_settle,legacy_normal_shading,crest_revision,palette,share_parts,mounted_heading,mount_stirrups,mount_cape_frame if CapeArt.active(look) or CloakArt.active(look) else -1]
+	if not build_trail:state.append("held-no-trail")
 	var dog_pose:=CynocephalusArt.idle_pose_key(cyn_idle_clip,cyn_idle_frame)
 	if not dog_pose.is_empty():state.append(dog_pose)
 	if state==last:
@@ -641,7 +643,12 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 	tip_only_sweep=j.cut and primary in HEAD_WEAPONS and j.clip!="Jab"
 	mace_samples.clear()
 	if j.cut:
-		if j.clip=="Jab": _paint_thrust()
+		if not build_trail:
+			# Held mounted polearms use an independent physical corridor.
+			# The invisible ribbon must not consume raster or GPU uploads.
+			spark.fill(Color.TRANSPARENT)
+			sweep_pigments=spark
+		elif j.clip=="Jab": _paint_thrust()
 		elif split_sword_sweep: _prepare_sword_sweep()
 		elif tip_only_sweep:
 			_prepare_head_sweep(build_charge_wake)
@@ -649,7 +656,7 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 	if mirror:
 		pixels.flip_x()
 		relief.flip_x()
-		if j.cut: spark.flip_x()
+		if j.cut and build_trail: spark.flip_x()
 		if split_sword_sweep:
 			sword_regions.flip_x()
 			sweep_pigments.flip_x()
@@ -669,7 +676,7 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 		var at:=Vector2i(Vector2(ANCHOR)+Vector2(torch_cores[hand]).floor())
 		if not Rect2i(Vector2i.ZERO,relief.get_size()).has_point(at) or relief.get_pixelv(at).b<.99:
 			torch_cores.erase(hand)
-	if j.cut:
+	if j.cut and build_trail:
 		if charge_wake_deferred:
 			# Actual head contact remains available; this temporary core
 			# is never presented as the full charged effect.

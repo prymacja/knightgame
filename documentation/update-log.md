@@ -2,6 +2,17 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T16:47:34+01:00 — Mounted obstacle recovery and held charge profiling
+
+Reproduced a completely blocked east-to-northwest pivot alongside a real generated forest tree (seed 421). Mounted clearance now rejects occupied samples directly against the same physical footprints, avoiding nearest-free-point searches for intentionally invalid poses. A conservative intermediate-angle sweep and bounded low-speed back/side step let the mount find turning room while preserving ground collisions and retiring forward momentum. The original fixture moved zero world units in 90 ticks; corrected it travels 283 with legal clearance and correct heading. Four further generated obstacle witnesses passed. The direct query never admitted a placement rejected by the old resolver in 1,500 sampled forest/prop/edge placements, with p95 0.017–0.027ms -> 0.007ms.
+
+Held polearm contact uses the same swept quadrilateral without temporary array allocation (4,096 distance comparisons matched). The invisible mounted Jab ribbon is no longer rastered or uploaded, and its unchanged visible pose/solar identity no longer rebuilds when sharpness changes on contact. Native pigment, material and projected shadow remain byte-identical across both weapons, all eight headings/hand layouts. The real 85-frame 12-target charge retained all kills, gore and momentum. Local Compatibility software rendering p95 204.7ms -> 63.6–95.9ms, maximum 635.0ms -> 101.95–115.7ms; hit CPU max 4.29ms -> 1.11–1.55ms. These are local comparative timings, not a hardware FPS guarantee.
+
+Verification: expanded focused 16/16 headless, expanded 16/16 real Compatibility; existing horse 70/70, mounted charge 55/55, mounted shield foreground 4/4 and horse gear art 20/20 headless. Actual forest screenshot inspected. No lighting shader or ordinary on-foot/mounted tap balance changes.
+
+Affected paths: abbey4/expedition/wilderness_floor.gd, abbey4/{painting,wardrobe}.gd, abbey4/tools/{mounted_obstacle_perf_test.gd,mounted_obstacle_perf_test.gd.uid,test_inventory.json}, documentation/{horse,update-log}.md.
+
+
 ## 2026-12-25T16:45:03+01:00 — Fit the cloak hood to the wicker screen and enclose shoulder seams
 
 Raised cloaks now paint the actual fitted Beekeeper’s Hat frontal screen over a closed wool shell, rather than painting the full wicker cylinder under a generic face aperture. The round frontal screen, compressed diagonal, edge-on rim and entirely hidden rear views match the established raised cowl; no wicker flecks protrude from the rear hood. The mantle’s upper rows cover the actual projected shoulders and the underlying garment collar envelope, removing the disconnected red, alb and padding texels at the shoulder corners while preserving arm emergence, clasp, open triangle, full back and wind-blown hem. Male/female Studio, Test, Equipment and lit game use the same material-registered art.

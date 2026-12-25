@@ -15,6 +15,7 @@ const HorseDrive=preload("res://horse_drive.gd")
 const HorseIdle=preload("res://horse_idle.gd")
 const HorseArt=preload("res://horse_art.gd")
 var horse_drive:=HorseDrive.new()
+var mount_maneuver:=false
 # Ready pose is held while the logical attack action remains pressed.
 # Physical contacts use a narrow swept ground corridor, not an expensive
 # per-tick native attack ribbon or a fast succession of ordinary jabs.
@@ -411,28 +412,44 @@ func _knight(dt:float,movement:Vector2,holding:bool)->void:
 		_charge_contacts(before,player)
 
 static func charge_gap(point:Vector2,before:Vector2,after:Vector2,axis:Vector2)->float:
+	return sqrt(_charge_gap_squared(point,before,after,axis))
+
+# Same convex swept quadrilateral and rounded edge distance, without
+# allocating a polygon and four arrays per nearby creature every tick.
+static func _charge_gap_squared(point:Vector2,before:Vector2,after:Vector2,axis:Vector2)->float:
 	var a:=before+axis*CHARGE_START
 	var b:=before+axis*CHARGE_REACH
-	var c:=after+axis*CHARGE_REACH
-	var d:=after+axis*CHARGE_START
-	if absf((c-b).cross(b-a))>.0001 and Geometry2D.is_point_in_polygon(point,PackedVector2Array([a,b,c,d])):return 0.
-	var closest:=INF
-	for segment:Array in [[a,b],[b,c],[c,d],[d,a]]:
-		closest=minf(closest,Geometry2D.get_closest_point_to_segment(point,segment[0],segment[1]).distance_squared_to(point))
-	return sqrt(closest)
+	var shift:=after-before
+	if shift.length_squared()<.00000001:
+		return point.distance_squared_to(Geometry2D.get_closest_point_to_segment(point,a,b))
+	var edge:=b-a
+	var det:=edge.cross(shift)
+	if absf(det)>.0001:
+		var v:=point-a
+		var longitudinal:=v.cross(shift)/det
+		var across:=edge.cross(v)/det
+		if longitudinal>=0. and longitudinal<=1. and across>=0. and across<=1.:return 0.
+	var c:=b+shift
+	var d:=a+shift
+	var first:=point.distance_squared_to(Geometry2D.get_closest_point_to_segment(point,a,b))
+	var second:=point.distance_squared_to(Geometry2D.get_closest_point_to_segment(point,b,c))
+	var third:=point.distance_squared_to(Geometry2D.get_closest_point_to_segment(point,c,d))
+	var fourth:=point.distance_squared_to(Geometry2D.get_closest_point_to_segment(point,d,a))
+	return minf(minf(first,second),minf(third,fourth))
 
 func _charge_contacts(before:Vector2,after:Vector2)->void:
 	# A target must genuinely leave the corridor before another contact.
 	# Distant or dead targets retire without accumulating stale references.
 	for actor in charge_hits.keys():
-		if not actor in enemies or actor.hp<=0. or charge_gap(actor.pos,after,after,charge_axis)>actor.radius+CHARGE_RADIUS+CHARGE_RELEASE_GAP:
+		if not actor in enemies or actor.hp<=0. or _charge_gap_squared(actor.pos,after,after,charge_axis)>pow(actor.radius+CHARGE_RADIUS+CHARGE_RELEASE_GAP,2.):
 			charge_hits.erase(actor)
 	var contacts:Array=[]
+	var travel:=before.distance_to(after)
 	for d:Devil in enemies:
 		if d.hp<=0. or d.mode=="dead" or BeeSwarm.untouchable(d) or charge_hits.has(d):continue
-		var far:float=CHARGE_REACH+d.radius+CHARGE_RADIUS+before.distance_to(after)
+		var far:float=CHARGE_REACH+d.radius+CHARGE_RADIUS+travel
 		if d.pos.distance_squared_to(after)>far*far:continue
-		if charge_gap(d.pos,before,after,charge_axis)>d.radius+CHARGE_RADIUS:continue
+		if _charge_gap_squared(d.pos,before,after,charge_axis)>pow(d.radius+CHARGE_RADIUS,2.):continue
 		if not _clear_path(after,d.pos):continue
 		contacts.append(d)
 	if contacts.is_empty():return
@@ -458,7 +475,7 @@ func _charge_contacts(before:Vector2,after:Vector2)->void:
 
 func horse_pose()->Dictionary:
 	if mounted_idle.active() and horse_drive.actual_speed<=12. and not _ease_busy():return HorseArt.inventory_pose(mounted_idle.pose(horse_drive.heading,horse_coat),inventory)
-	return HorseArt.inventory_pose(HorseArt.pose(horse_drive.heading,horse_drive.actual_speed>12. or dodge>0.,horse_drive.gait_phase,clock,horse_coat),inventory)
+	return HorseArt.inventory_pose(HorseArt.pose(horse_drive.heading,horse_drive.actual_speed>12. or (mount_maneuver and velocity.length_squared()>144.) or dodge>0.,horse_drive.gait_phase,clock,horse_coat),inventory)
 
 func mount_rider_offset()->Vector2:
 	return Vector2(horse_pose().rider) if player_mounted() else Vector2.ZERO
@@ -466,13 +483,79 @@ func mount_rider_offset()->Vector2:
 func player_attack_speed_multiplier()->float:
 	return HorseDrive.attack_scale(horse_drive.actual_speed,float(settings.move_speed)) if player_mounted() else 1.
 
+# Mounted clearance is a query, not a penetration-resolution request.
+# Never invoke the expensive nearest-legal search for a point we intend
+# to reject. These are the same three authored ground discs, using the
+# same round rock/wall tests, expanded prop AABBs and scenery capsules.
+func _mount_point_clear(p:Vector2,radius:float)->bool:
+	if plan.has("custom_floor"):
+		# Preserve the general resolver for future non-wilderness geometry.
+		return _resolve(p,radius).distance_squared_to(p)<=.04
+	for rock:Vector3 in obstacles:
+		var r:=rock.z+radius-.02
+		if p.distance_squared_to(Vector2(rock.x,rock.y))<r*r:return false
+	for box:Rect2 in prop_collision:
+		if box.grow(radius-.02).has_point(p):return false
+	for i:int in scenery_capsules.size():
+		if not scenery_bounds[i].grow(radius).has_point(p):continue
+		var c:Dictionary=scenery_capsules[i]
+		if Scenery.distance_to(c,p)<float(c.r)+radius-.02:return false
+	for box:Rect2 in walls:
+		if box.has_area() and p.distance_squared_to(p.clamp(box.position,box.end))<pow(radius-.02,2.):return false
+	for box:Rect2 in voids:
+		if p.distance_squared_to(p.clamp(box.position,box.end))<pow(radius-.02,2.):return false
+	return true
+
 func _mount_legal(at:Vector2,axis:Vector2)->bool:
 	var bounds:=dungeon_bounds.grow(-HorseDrive.END_RADIUS)
 	for offset:float in [-HorseDrive.HALF_LENGTH,0.,HorseDrive.HALF_LENGTH]:
 		var p:=at+axis*offset
 		var radius:=HorseDrive.BODY_RADIUS if offset==0. else HorseDrive.END_RADIUS
-		if not bounds.has_point(p) or _resolve(p,radius).distance_squared_to(p)>.04:return false
+		if not bounds.has_point(p) or not _mount_point_clear(p,radius):return false
 	return true
+
+# Check intermediate orientations as well as the end. At most ~2 world
+# units of endpoint arc travel between samples, below the translation
+# sweep's three-unit bound. This prevents a sharp turn tunneling a root.
+func _mount_turn_clear(at:Vector2,from_axis:Vector2,to_axis:Vector2)->bool:
+	var angle:=angle_difference(from_axis.angle(),to_axis.angle())
+	var steps:=maxi(1,ceili(absf(angle)*HorseDrive.HALF_LENGTH/2.))
+	for i in range(1,steps+1):
+		if not _mount_legal(at,from_axis.rotated(angle*float(i)/steps)):return false
+	return true
+
+# At rest against a root or a wall the proposed rotation may intersect
+# even though the current capsule is legal. Back/side-step a short
+# collision-checked distance to make room for that pivot. This is a
+# maneuver, never free forward momentum, ram damage or teleportation.
+func _mount_turn_escape(at:Vector2,axis:Vector2,desired_axis:Vector2,movement:Vector2,dt:float)->Vector2:
+	if movement.is_zero_approx() or dt<=0.:return Vector2.ZERO
+	var target:=movement.normalized()
+	var speed:=minf(HorseDrive.TURN_SPEED*maxf(.15,float(settings.move_speed)),HorseDrive.TURN_SPEED)
+	var step:=minf(3.,dt*speed)
+	if step<=.0001:return Vector2.ZERO
+	var best:=Vector2.ZERO
+	var best_score:=-INF
+	# Try the intended direction, backing, and lateral repositioning.
+	# Favor a route that makes the requested pivot possible soon, not
+	# an arbitrarily distant teleport or a repeated push into the prop.
+	for ray:Vector2 in [target,-axis,axis.orthogonal(),-axis.orthogonal(),(-axis+axis.orthogonal()).normalized(),(-axis-axis.orthogonal()).normalized(),axis]:
+		var clear_steps:=0
+		var turn_steps:=0
+		# The lookahead is only a score; the actual move is one bounded
+		# step (then _mount_motion sweeps that exact motion as usual).
+		for i in range(1,13):
+			var candidate:=at+ray*step*i
+			if not _mount_legal(candidate,axis):break
+			clear_steps=i
+			if _mount_turn_clear(candidate,axis,desired_axis):
+				turn_steps=i
+				break
+		if clear_steps==0:continue
+		var score:=ray.dot(target)*2.+float(clear_steps)*.025
+		if turn_steps>0:score+=10.-float(turn_steps)*.45
+		if score>best_score:best_score=score;best=ray
+	return best*(step/dt)
 
 func _safe_mount_entry(at:Vector2)->Vector2:
 	# Old encounters may have been saved on foot in a gap too small for a horse.
@@ -483,15 +566,18 @@ func _safe_mount_entry(at:Vector2)->Vector2:
 	return Vector2(plan.entry)
 
 func _movement_velocity(movement:Vector2,speed:float,dt:float)->Vector2:
+	mount_maneuver=false
 	if not player_mounted():return super._movement_velocity(movement,speed,dt)
 	var previous:=horse_drive.heading
 	# Stay in motion through attacks, retaining the actual speed already built.
 	var next:=horse_drive.advance(movement,dt,float(settings.move_speed),guard or shieldless_aim,inventory.has_method("horse_armored") and inventory.horse_armored())
-	if not _mount_legal(player,horse_drive.heading):
-		horse_drive.heading=previous
-		horse_drive.stop()
-		return Vector2.ZERO
-	return next
+	if _mount_turn_clear(player,previous,horse_drive.heading):return next
+	var blocked_axis:=horse_drive.heading
+	horse_drive.heading=previous
+	horse_drive.stop()
+	var escape:=_mount_turn_escape(player,previous,blocked_axis,movement,dt)
+	mount_maneuver=not escape.is_zero_approx()
+	return escape
 
 func _dodge_velocity(movement:Vector2,speed:float,dt:float)->Vector2:
 	if not player_mounted():return super._dodge_velocity(movement,speed,dt)

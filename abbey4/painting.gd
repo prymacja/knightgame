@@ -1588,17 +1588,21 @@ func _turn(tex: Texture2D, p: Vector2, facing: Vector2, clip: String, phase: flo
 		var mounted:Dictionary=game.horse_pose() if riding else {}
 		# A charging rider stays seated on the actual horse heading;
 		# only the Jab's separately supplied exact aim turns the weapon.
-		if riding and game.mounted_charge_active():heading=int(mounted.side)
+		var charging:bool=riding and game.mounted_charge_active()
+		if charging:heading=int(mounted.side)
 		model.mounted_heading=int(mounted.side) if riding else -1
 		model.mount_cape_frame=int(mounted.frame) if riding else -1
 		model.mount_stirrups=mounted.stirrups if riding else PackedVector2Array()
-		model.set_sword_tattering(1.-game.inventory.condition_of(weapon) if weapon in game.inventory.SHARP_ITEMS or weapon=="mace" else 0.)
+		# Sharpness tattering belongs to the ordinary visible trail, not
+		# the held polearm sprite. Its wear cannot invalidate the native
+		# pose and solar silhouette after every pierced target.
+		model.set_sword_tattering(1.-game.inventory.condition_of(weapon) if not charging and (weapon in game.inventory.SHARP_ITEMS or weapon=="mace") else 0.)
 		model.throw_flask=game.throwables.item if throw_clip else ""
 		model.lantern_lit=game.inventory.is_lit("lantern")
 		model.charged_mace=game.Cut.charged_weapon(weapon) and game.swing_alt and clip.trim_prefix("Air") in ATTACK_CLIPS
 		model.look.merge(game.inventory.appearance,true)
 		model.equip(game.inventory.body,game.inventory.accessories)
-		if model.render(clip,frame,heading,game.clock,facing,clampf(phase*span.y-frame,0.,1.),not contact_trace_only and not game._mace_recoiling()) and game.has_regent and model==knight:
+		if model.render(clip,frame,heading,game.clock,facing,clampf(phase*span.y-frame,0.,1.),not contact_trace_only and not game._mace_recoiling(),not charging) and game.has_regent and model==knight:
 			var bits:=BitMap.new()
 			bits.create_from_image_alpha(model.pixels,.42)
 			giant.sheets[model.art]=bits
