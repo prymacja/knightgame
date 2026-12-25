@@ -534,6 +534,7 @@ func camp_action_commit(action:String,id:String="",recipe:Dictionary={}) -> bool
 	if stage is CanvasItem:stage.queue_redraw()
 	status=""
 	_update_hud()
+	_cue({"pray":"bell","sharpen":"latch","cook":"simmer","craft":"buckle","eat":"paper"}[action])
 	return true
 
 func _dungeon_camp_action(action:String) -> void:
@@ -956,6 +957,7 @@ func _leave_wilderness()->void:
 # Direct Navigation/legacy shop resume builds a real town, then moves
 # to the current authored approach marker rather than an obsolete coordinate.
 func _open_town_service(id:String)->void:
+	_cue("latch")
 	_open_surface("town",Travel.service_position(id))
 	_show_town_service(id)
 
@@ -1066,6 +1068,7 @@ func _armorer_purchase(id:String,scroll:ScrollContainer)->void:
 		inventory.changed.emit()
 		return
 	if Inventory.MATERIALS.has(id):inventory.changed.emit()
+	_cue("coin")
 	_refresh_armorer_stock()
 
 func _leave_supplies() -> void:
@@ -1163,6 +1166,7 @@ func _buy_horse()->bool:
 	stage.set_horse_owned(true,run.horse_coat)
 	inventory.changed.emit()
 	_show_tavern(false)
+	_cue("coin")
 	return true
 
 func _show_hire_menu()->void:
@@ -1228,6 +1232,7 @@ func _hire_offer(id:String)->bool:
 	inventory.changed.emit()
 	stage.set_party(run.followers)
 	_show_hire_menu()
+	_cue("coin")
 	return true
 
 func _update_floor_status() -> void:
@@ -1288,6 +1293,7 @@ func _interact(background := false) -> void:
 	var spot := _nearby()
 	if spot.is_empty():
 		return
+	if spot[1] in ["up","down","encounter_exit"]:_cue("latch")
 	match spot[1]:
 		"encounter_exit": _leave_wilderness()
 		"up":
@@ -1629,6 +1635,7 @@ func _take_cache(cache:Dictionary,requested:Array)->Array:
 		return []
 	status=""
 	inventory.changed.emit()
+	_cue("lid" if prop.get("kind","")=="chest" else ("coin" if "gold" in accepted else "buckle"))
 	return accepted
 
 func _show_camp() -> void:
@@ -1680,6 +1687,7 @@ func toggle_lantern()->bool:
 	if not inventory.toggle_lantern(false): return false
 	if checkpoint():
 		inventory.changed.emit()
+		_cue("click")
 		return true
 	inventory.lantern_enabled=previous
 	run.inventory=Store.export_inventory(inventory)
@@ -1699,6 +1707,7 @@ func change_censer(operation:String,id:String,fuel:String="")->bool:
 	if not success:return false
 	if checkpoint():
 		inventory.changed.emit()
+		_cue("buckle")
 		return true
 	Store.restore_inventory(inventory,previous)
 	run.inventory=previous
@@ -1718,6 +1727,7 @@ func change_cloak(operation:String,id:String,dye:Color)->bool:
 	if not success:return false
 	if checkpoint():
 		inventory.changed.emit()
+		_cue("paper")
 		return true
 	Store.restore_inventory(inventory,previous)
 	run.inventory=previous
@@ -1734,7 +1744,9 @@ func refill_lantern() -> bool:
 	# Persist the real supply count and corresponding slot, including
 	# the disappearance of a final oil bottle, in the same checkpoint.
 	inventory.sync_provisions(supplies())
-	if checkpoint(): return true
+	if checkpoint():
+		_cue("bubble")
+		return true
 	# Failed writes must not silently consume oil. Restore both values
 	# and the provision cell; the existing checkpoint error remains shown.
 	run.fuel+=1
@@ -1757,6 +1769,7 @@ func drink_potion() -> bool:
 	inventory.sync_provisions(supplies())
 	if checkpoint():
 		_update_hud()
+		_cue("bubble")
 		return true
 	run.potion+=1
 	run.hp=before_health
@@ -1791,6 +1804,7 @@ func eat() -> bool:
 	inventory.sync_provisions(supplies())
 	if checkpoint():
 		_update_hud()
+		_cue("paper")
 		return true
 	run.merge(before,true)
 	if _in_floor():
@@ -1918,6 +1932,7 @@ func sleep_until_dawn() -> void:
 	_restore_sleep_at(Calendar.next_rest_morning(float(run.minutes)))
 
 func _restore_sleep_at(next_dawn:float)->void:
+	_cue("chime")
 	run.minutes = next_dawn
 	run.last_rest = next_dawn
 	run.hp = 100
@@ -2127,6 +2142,7 @@ func toggle_readouts() -> void:
 	_update_hud()
 
 func _show_survey() -> void:
+	_cue("paper")
 	pause_stage()
 	_panel("Floor Survey")
 	_label("%s   |   Floor %d   |   Seed %d" % [stage.plan.theme, run.depth + 1, run.seed])
@@ -2194,6 +2210,7 @@ func _confirm_death()->void:
 func _finish_death() -> void:
 	if not _in_floor() or stage.hp>0:return
 	if death_choice_active and is_instance_valid(dialog):return
+	_cue("toll")
 	death_choice_active=true
 	pause_stage()
 	stage.hp=0
@@ -2487,3 +2504,6 @@ func _message(words: String) -> void:
 	if is_instance_valid(dialog) and is_instance_valid(error_label):
 		error_label.text = words
 		error_label.show()
+
+func _cue(key:String) -> void:
+	if is_inside_tree():get_tree().call_group("soundscape","play",key,-14.)

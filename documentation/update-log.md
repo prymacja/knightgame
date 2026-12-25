@@ -2,6 +2,10 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-26T00:21:53+01:00 — Score menu controls, equipment, camp, trade and expedition interactions
+
+Abbey4 audio, soundscape.gd, game_flow.gd abbey4/equipment.gd abbey4/expedition/expedition.gd and documentation/game-flow.md. Buttons and dice, opening and dragging equipment, trade, recruitment, loot, stairs, map, death, sleep and camp actions use small foley cues. Inventory uses a buckle and paper rustle. The launcher, expedition selector and arena inventory ran in Godot.
+
 ## 2026-12-26T00:19:12+01:00 — Give bestiary encounters proximity and varied creature calls
 
 Abbey4 audio, soundscape.gd, game_flow.gd abbey4/abbey.gd abbey4/soundscape.gd.uid and documentation/game-flow.md. A pool of 16 voices plays dry mono calls, wing beats and bone rattles. Nearby attacks, occasional movement and deaths select by enemy family. Each cue avoids immediate repeats and has its own cooldown. Verified through the arena spawner and captured audio.

@@ -10,6 +10,8 @@ func _ready() -> void:
 	rng.randomize()
 	add_to_group("soundscape")
 	_prepare_samples()
+	get_tree().node_added.connect(_observe_control)
+	get_parent().equipment.visibility_changed.connect(_bag)
 	for key in ["day","night","vault","water","fire","market"]:
 		var voice := AudioStreamPlayer.new()
 		var stream: AudioStreamOggVorbis = load("res://audio/"+key+".ogg")
@@ -144,3 +146,17 @@ func _nearby(flow,dt:float) -> void:
 		elif d.mode in ["idle","walk","flee"] and rng.randf()<.003:
 			creature(stage,d,false,true)
 	tracked=present
+
+func _observe_control(control:Node) -> void:
+	if control is BaseButton and not control.pressed.is_connected(_press):
+		control.pressed.connect(_press.bind(control))
+
+func _press(control:BaseButton) -> void:
+	if control.accessibility_name.begins_with("Roll"):
+		play("dice",-16.)
+	else:
+		play("click",-20.)
+
+func _bag() -> void:
+	play("buckle",-16.,1. if get_parent().equipment.visible else .78)
+

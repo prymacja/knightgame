@@ -761,6 +761,7 @@ func _input(event: InputEvent) -> void:
 		_reset_drag()
 
 func _begin_drag(pointer: Vector2) -> void:
+	get_tree().call_group("soundscape","play","paper",-23.)
 	preview = ItemCell.new()
 	preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	preview.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -775,6 +776,8 @@ func _begin_drag(pointer: Vector2) -> void:
 	tooltip.hide()
 
 func _reset_drag() -> void:
+	if is_instance_valid(preview) and is_inside_tree():
+		get_tree().call_group("soundscape","play","buckle",-19.)
 	if is_instance_valid(pressed_cell):
 		pressed_cell.drag_hidden = false
 		pressed_cell.queue_redraw()

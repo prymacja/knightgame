@@ -158,3 +158,7 @@ Game Flow owns the audio players. The campaign solar clock blends birds and noct
 ### Give bestiary encounters proximity and varied creature calls
 
 A pool of 16 voices plays dry mono calls, wing beats and bone rattles. Nearby attacks, occasional movement and deaths select by enemy family. Each cue avoids immediate repeats and has its own cooldown. Verified through the arena spawner and captured audio.
+
+### Score menu controls, equipment, camp, trade and expedition interactions
+
+Buttons and dice, opening and dragging equipment, trade, recruitment, loot, stairs, map, death, sleep and camp actions use small foley cues. Inventory uses a buckle and paper rustle. The launcher, expedition selector and arena inventory ran in Godot.
