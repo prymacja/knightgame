@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T03:49:40+01:00
+
+Detailed heraldic surcoats now sample the complete rectangular cape field on every native cloth texel, including checkered, angled and multiple tincture patterns; the independently projected crest charge stays separate and material registration stays exact. Add simple heraldic surcoat with dominant field-only dye, deterministic crest-specific tie handling, native EQ icon, separate shop/spawner ownership, loadout/save and mutually exclusive Studio choice. Plain starter and historic detailed item IDs are preserved. Focused 51/51 headless and 55/55 actual Compatibility checks, 560 animated pose pairs, eight headings and both handednesses; old divided 320 pairs, heraldic inventory 619, projection 80, cape 202, Studio 53, Equipment 1069 and UI polish 18 pass. Inspected actual Equipment, Studio, and lit dungeon screenshots.
+
+Affected paths: abbey4/{surcoat_art.gd,heraldry.gd,wardrobe.gd,equipment_data.gd,item_icons.gd,sprite_studio.gd,expedition/hire_preview.gd,tools/surcoat_styles_test.gd,tools/test_inventory.json} and documentation/{clothing,equipment,heraldic-inventory,update-log}.md.
+
 ## 2026-12-25T03:52:30+01:00
 
 Integrate the Fine Helmet gold ornament with the newly hatted Elder rig at the same native stamp, while preserving equivalent silhouette and face concealment. Fine garment and armor caches retain separate identity.

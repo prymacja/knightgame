@@ -11,6 +11,11 @@
       "args": [], "expected": ["Fine armor audit:", "0 failures"], "timeout_seconds": 240
     },
     {
+      "script": "surcoat_styles_test.gd", "gpu_only": false,
+      "reason": "Full patterned native surcoat and separate simple field, actual EQ, detached Studio and production dungeon actors.",
+      "args": [], "expected": ["Heraldic surcoat style audit:", "0 failures"], "timeout_seconds": 300
+    },
+    {
       "script": "beekeeper_test.gd", "gpu_only": false,
       "reason": "Directional wicker basket, cowl compatibility, actual right-click and bee-contact immunity.",
       "args": [], "expected": ["Beekeeper audit:", "0 failures"], "timeout_seconds": 300

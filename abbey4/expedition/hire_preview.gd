@@ -79,7 +79,7 @@ func show_offer(offer:Dictionary,row:Control=null)->void:
 		var body:Array[String]=[]
 		var cape:=str(look.get("cape",""))
 		if cape in ["cape","heraldic_cape"]:body.append(cape)
-		if look.get("surcoat",false):body.append("plain_surcoat" if look.get("plain_surcoat",false) else "surcoat")
+		if look.get("surcoat",false):body.append(preload("res://surcoat_art.gd").type_for(look))
 		for key in ["chest","mail_layer","padding_layer"]:
 			var item:=str(look.get(key,""))
 			if not item.is_empty():body.append(item)

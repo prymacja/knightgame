@@ -95,6 +95,7 @@ func button(parent: Control,words: String,action: Callable) -> Button:
 
 func _choice_value(key:String)->Variant:
 	if key=="hair" and bool(model.look.get("very_long_hair",false)) and model.look.hair:return "very_long"
+	if key=="surcoat_type":return preload("res://surcoat_art.gd").type_for(model.look)
 	if key=="garment" and str(model.look.get("garment","")).is_empty():
 		return "tunic" if model.look.tunic else ""
 	return model.look.get(key,"")
@@ -171,6 +172,10 @@ func _layer_selector(parent:Control,id:String,words:String,target:RefCounted)->C
 			if target==female_model and garment_id.begins_with("nun_habit"):return "nun_habit"
 		return _choice_value(key) if target==model else target.look.get(key)
 	var set_value:=func(key:String,value:Variant)->void:
+		if key=="surcoat_type" and target==model:
+			preload("res://surcoat_art.gd").set_type(target.look,str(value))
+			_update_layer_preview("surcoat",target.look.surcoat)
+			return
 		if key=="cynocephalus":
 			target.look[key]=bool(value)
 			if bool(value):
@@ -608,8 +613,10 @@ func _ready() -> void:
 	var plate=["","chestplate","reinforced_cuirass"]
 	mbody.add_group("chest",plate,_gear_names(plate),"")
 	mbody.add_dye(self,"Plate dye","steel",Rig.BASIC_SWATCHES.steel)
-	mbody.add_group("surcoat",[false,true],["None","Surcoat"],false)
-	mbody.add_group("plain_surcoat",[false,true],["Heraldic","Plain single color"],false)
+	mbody.add_group("surcoat_type",["","plain_surcoat","simple_surcoat","surcoat"],["None","Plain surcoat","Heraldic surcoat (simple)","Heraldic surcoat (detailed)"],"")
+	# Preserve the old programmatic on/off key without a second visible
+	# checkbox group; all three real item types are mutually exclusive.
+	mbody.groups["surcoat"]={"values":[false,true],"empty":false,"allow_empty":true}
 	mbody.add_group("cape",["","cape","heraldic_cape"],["None","Cape","Heraldic cape"],"")
 	mbody.add_dye(self,"Cape dye","cape_color",Rig.BASIC_SWATCHES.cape_color)
 	var house: String=Rig.Heraldry.HOUSES.get(model.look.crest,"Custom" if model.look.crest!="" else "Unmarked")

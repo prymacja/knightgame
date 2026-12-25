@@ -8,6 +8,7 @@ const JewelryArt=preload("res://jewelry_art.gd")
 const NaturalCloth = preload("res://natural_cloth.gd")
 const CapeArt=preload("res://cape_art.gd")
 const FineArmorArt=preload("res://fine_armor_art.gd")
+const SurcoatArt=preload("res://surcoat_art.gd")
 const BONE_RAMP := [Color("514735"),Color("76664d"),Color("988666"),Color("b3a17b"),Color("c9b68c")]
 const SKIN := [Color("c19d81"),Color("986747"),Color("644334")]
 # Three native texels of extra skull height plus two of longer legs.
@@ -475,8 +476,7 @@ func equip(body: Dictionary,accessories: Array = []) -> void:
 	var garment:=str(body.get("under",""))
 	look.garment=garment if GarmentArt.special(garment) or garment==FineArt.TUNIC else ""
 	look.tunic=garment=="tunic" or not look.garment.is_empty()
-	look.surcoat=body.get("outer","") in ["surcoat","plain_surcoat"]
-	look.plain_surcoat=body.get("outer","")=="plain_surcoat"
+	SurcoatArt.set_type(look,str(body.get("outer","")))
 	look.cape=str(body.get("cape",""))
 
 func _serialized_pose_state()->Array:
@@ -518,10 +518,11 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 	var crest_revision:Array=[]
 	if look.crest!="" and Heraldry.resolve(look.crest)==look.crest:
 		var record:=Heraldry.design(look.crest)
-		for field:String in ["shield","cloth","breast","cape","cape_field"]:
+		for field:String in ["shield","cloth","breast","cape","cape_field","surcoat_charge_front","surcoat_charge_back"]:
 			var image:Image=record[field]
 			crest_revision.append(image.get_instance_id())
 		crest_revision.append(record.dye)
+		crest_revision.append(record.simple_surcoat_dye)
 	var serialized:=_serialized_pose_state()
 	var appearance:PackedByteArray=serialized[0]
 	var palette:PackedByteArray=serialized[1]
@@ -1226,8 +1227,7 @@ func body() -> void:
 			pixel(Vector2(center.x+x,ribs.y+y),"knstmpl"[clampi(tone,1,6)])
 
 func surcoat_dye() -> Color:
-	var plain_dye:Color=look.get("surcoat_color",look.cloth)
-	return plain_dye if look.get("plain_surcoat",false) or look.crest=="" or Heraldry.resolve(look.crest)!=look.crest else Heraldry.design(look.crest).dye
+	return SurcoatArt.dye(look)
 
 func coat(kind: String) -> void:
 	var fine:=garment_id()==FineArt.TUNIC and kind in ["tunic","hem"]
@@ -1237,12 +1237,10 @@ func coat(kind: String) -> void:
 	# The top belt stitch is row 9. Reserve two rows below the visor,
 	# keeping the hem of the front design flush with that stitch.
 	var first_row:=0 if j.fore.y<-.3 else 2
-	var split:Dictionary={}
-	if kind=="surcoat" and look.crest!="" and Heraldry.resolve(look.crest)==look.crest and not look.get("plain_surcoat",false):
-		var design:=Heraldry.design(look.crest)
-		split=design.get("surcoat_split",{})
-		var panel:="cloth" if first_row==0 else "breast"
-		badge=design[panel] if split.is_empty() else split[panel]
+	var design:Dictionary={}
+	if kind=="surcoat" and SurcoatArt.type_for(look)==SurcoatArt.DETAILED:
+		design=SurcoatArt.design(look)
+		if not design.is_empty():badge=design.get("surcoat_charge_back" if first_row==0 else "surcoat_charge_front")
 	var base:=dye
 	var height := 15 if mail or quilt else 19
 	# The layered gambeson hem and mail skirt are visible below the
@@ -1289,8 +1287,8 @@ func coat(kind: String) -> void:
 				tone=clampi(tone,3,6)
 			var code: String="knstmplh"[clampi(tone,0,6)]
 			var cloth_dye:=base
-			if not split.is_empty():
-				cloth_dye=divided_dye(split,x,w,y,height)
+			if not design.is_empty():
+				cloth_dye=SurcoatArt.field_color(design,base,SurcoatArt.field_u(x,w,j.right,mirror),(float(y)+.5)/height)
 				dye=cloth_dye
 			pixel(p,code)
 			if fine:
@@ -3184,7 +3182,7 @@ func rest_dress(joints:Dictionary)->void:
 		if south_surcoat_seam(plate):
 			if front_r:rest_arm(1,true,plate,steel,skin,true)
 			if front_l:rest_arm(-1,true,plate,steel,skin,true)
-		part("rest surcoat"+str(look.get("plain_surcoat",false))+look.crest,func():coat("surcoat"),surcoat_dye(),true)
+		part("rest surcoat"+str(look.get("plain_surcoat",false))+look.crest+("#simple" if SurcoatArt.type_for(look)==SurcoatArt.SIMPLE else ""),func():coat("surcoat"),surcoat_dye(),true)
 	if not bare and (not plate or look.surcoat) and (not GarmentArt.special(garment_id()) or look.surcoat or visible_chest()!=""):
 		part("rest belt"+(" fine" if garment_id()==FineArt.TUNIC and visible_chest()=="" and not look.surcoat else ""),belt)
 	draw_worn_neckwear()
@@ -3345,7 +3343,7 @@ func dress(joints: Dictionary) -> void:
 		if not plate or south_surcoat_seam(plate):
 			if front_r: arm(1,true,plate,true)
 			if front_l: arm(-1,true,plate,true)
-		part("surcoat"+("plain" if look.get("plain_surcoat",false) else look.crest)+str(mirror)+("#ride"+str(mounted_heading) if mounted_heading>=0 else ""),func():coat("surcoat"),surcoat_dye(),true)
+		part("surcoat"+("plain" if look.get("plain_surcoat",false) else look.crest)+str(mirror)+("#simple" if SurcoatArt.type_for(look)==SurcoatArt.SIMPLE else "")+("#ride"+str(mounted_heading) if mounted_heading>=0 else ""),func():coat("surcoat"),surcoat_dye(),true)
 	if not bare and (not plate or look.surcoat) and (not GarmentArt.special(garment_id()) or look.surcoat or visible_chest()!=""): part("belt"+(" fine" if garment_id()==FineArt.TUNIC and visible_chest()=="" and not look.surcoat else ""),belt)
 	if mounted_heading>=0:
 		var outer_key:=str(mounted_heading)+str(mount_stirrups)

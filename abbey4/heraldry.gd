@@ -106,6 +106,12 @@ static func register(data: Dictionary, preview:=false) -> String:
 	var split:=_divided_surcoat(data.project,source.get_used_rect())
 	if not split.is_empty(): result.surcoat_split=split
 	_cape_projection(result,data.project,source)
+	# Reuse the starter's exact field-only predominance rule. A tied
+	# design chooses one tincture deterministically for this crest, not
+	# anew on every frame, pose, inventory hover or reload.
+	var tie_rng:=RandomNumberGenerator.new()
+	tie_rng.seed=hash(encoded)
+	result.simple_surcoat_dye=starter_surcoat_color({"arms":{"project":data.project}},tie_rng,result.dye)
 	_cache[id]=result
 	return id
 
@@ -390,6 +396,26 @@ static func _cape_record(record:Dictionary,field:Image,glyph:Image)->void:
 	record.cape_field=field
 	record.cape=_reduce(glyph,13,16)
 	record.inventory_cape=_reduce(glyph,19,23)
+	# Both garments consume the same rectangular design plane. Native
+	# charge-only reductions remain separate from this background.
+	record.surcoat_field=field
+	record.surcoat_charge_front=_reduce(glyph,9,7)
+	record.surcoat_charge_back=_reduce(glyph,9,9)
+	record.inventory_surcoat_charge=_reduce(glyph,14,13)
+	# Built-ins and procedural Town arms have no editor project; count
+	# their actual field pigments, never the charge's painted area.
+	var counts:Dictionary={}
+	var best:=0
+	var dominant:Array[Color]=[]
+	for y in field.get_height():
+		for x in field.get_width():
+			var c:=field.get_pixel(x,y)
+			if c.a>.5:counts[c]=int(counts.get(c,0))+1
+	for c:Color in counts:
+		var count:int=counts[c]
+		if count>best:best=count;dominant.clear()
+		if count==best:dominant.append(c)
+	record.simple_surcoat_dye=record.dye if dominant.is_empty() else dominant[posmod(hash(field.get_data()),dominant.size())]
 
 static func _cape_projection(record:Dictionary,project:Dictionary,source:Image)->void:
 	var pixel=preload("res://arms_pixel_art.gd")

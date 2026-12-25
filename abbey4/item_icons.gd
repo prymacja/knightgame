@@ -19,7 +19,7 @@ const IDS := [
 	"sard","sardonyx","sideritis","thirsitis","topaz","turquoise",
 ]
 # "fuel" is the existing legacy oil save key; both label paths use one oil art.
-const ALIASES := {"oil":"fuel","rations":"food","plain_shield":"shield","plain_wooden_shield":"wooden_shield","plain_surcoat":"surcoat"}
+const ALIASES := {"oil":"fuel","rations":"food","plain_shield":"shield","plain_wooden_shield":"wooden_shield","plain_surcoat":"surcoat","simple_surcoat":"surcoat"}
 const Heraldry = preload("res://heraldry.gd")
 const Garments = preload("res://garment_art.gd")
 const RoundShield = preload("res://round_shield_art.gd")
@@ -34,6 +34,7 @@ var surcoat_color:=cloth
 var habit_color:="brown"
 var hood_color:=Color("625040")
 const CapeArt=preload("res://cape_art.gd")
+const SurcoatArt=preload("res://surcoat_art.gd")
 var cape_color:=CapeArt.DEFAULT_DYE
 var configured := false
 var dynamic_icons: Dictionary = {}
@@ -50,7 +51,7 @@ func configure(style: Dictionary) -> void:
 	var next_key := 0
 	if not next_crest.is_empty():
 		var record:=Heraldry.design(next_crest)
-		next_key = hash([record.inventory_shield.get_data(),record.inventory_cape.get_data(),record.cape_field.get_data()])
+		next_key = hash([record.inventory_shield.get_data(),record.inventory_cape.get_data(),record.cape_field.get_data(),record.inventory_surcoat_charge.get_data(),record.simple_surcoat_dye])
 	if next_crest!=crest or next_cloth!=cloth or next_surcoat!=surcoat_color or next_hood!=hood_color or next_cape!=cape_color or next_habit!=habit_color or next_key!=design_key or not configured:
 		dynamic_icons.clear()
 	crest=next_crest
@@ -110,7 +111,7 @@ func icon(item: String,lantern_lit:=true) -> Texture2D:
 		if not icons.has(item): icons[item]=ImageTexture.create_from_image(Garments.icon_image(item))
 		return icons[item]
 	var heraldic_shield := item in ["shield","wooden_shield"] and configured and not crest.is_empty()
-	var coat := item=="plain_surcoat" or (item=="surcoat" and configured)
+	var coat := item in [SurcoatArt.PLAIN,SurcoatArt.SIMPLE] or (item==SurcoatArt.DETAILED and configured)
 	if heraldic_shield or coat:
 		if not dynamic_icons.has(item):
 			dynamic_icons[item]=_heraldic_icon(item)
@@ -137,7 +138,8 @@ func _heraldic_icon(item: String) -> ImageTexture:
 	var result := original.duplicate() as Image
 	var heraldic := item!="plain_surcoat" and not crest.is_empty()
 	var design := Heraldry.design(crest) if heraldic else {}
-	var coat := item in ["surcoat","plain_surcoat"]
+	var coat := item in SurcoatArt.ITEMS
+	var used:=original.get_used_rect()
 	for y in NATIVE_SIZE:
 		var left := NATIVE_SIZE
 		var right := -1
@@ -152,15 +154,17 @@ func _heraldic_icon(item: String) -> ImageTexture:
 			var shade := 1.
 			if coat:
 				# Keep garment folds at native resolution, recolor only cloth.
-				var split: Dictionary = design.get("surcoat_split",{})
 				pigment=design.get("dye",surcoat_color)
-				if not split.is_empty():
-					pigment=split.first if (x<16 if split.axis=="vertical" else y<16) else split.second
-				if heraldic and x>=9 and x<23 and y>=7 and y<20:
-					var plate: Image = (split.get("inventory_breast") if not split.is_empty() else design.inventory_breast)
-					if plate!=null:
-						var sample := plate.get_pixel(x-9,y-7)
-						if sample.a>0.: pigment=sample
+				if item==SurcoatArt.SIMPLE:pigment=design.get("simple_surcoat_dye",pigment)
+				elif item==SurcoatArt.DETAILED and not design.is_empty():
+					var u:float=(float(x-left)+.5)/maxf(1.,right-left+1.)
+					var v:float=(float(y-used.position.y)+.5)/maxf(1.,used.size.y)
+					pigment=SurcoatArt.field_color(design,pigment,u,v)
+					if x>=9 and x<23 and y>=7 and y<20:
+						var plate:Image=design.get("inventory_surcoat_charge")
+						if plate!=null:
+							var sample:=plate.get_pixel(x-9,y-7)
+							if sample.a>0.:pigment=sample
 				shade=clampf(base.v/(.72 if x<16 else .57),.22,1.30)
 			else:
 				# Both heater plates retain the original wood/iron rim.

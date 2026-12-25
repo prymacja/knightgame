@@ -35,7 +35,8 @@ const ITEMS := {
 	"gambeson": {"label": "Gambeson", "slot": "padding", "price": 5, "description": "Sleeveless quilted padding.", "protection": 0.15},
 	"mail": {"label": "Chainmail", "slot": "mail_layer", "price": 7, "description": "Linked rings over the torso.", "protection": 0.24},
 	"plain_surcoat": {"label": "Plain surcoat", "slot": "outer", "price": 3, "description": "Unmarked single-color outer layer."},
-	"surcoat": {"label": "Heraldic surcoat", "slot": "outer", "price": 4, "description": "Sleeveless outer layer bearing your coat of arms."},
+	"simple_surcoat": {"label": "Heraldic surcoat (simple)", "slot": "outer", "price": 3, "description": "Sleeveless outer layer in your predominant heraldic field color."},
+	"surcoat": {"label": "Heraldic surcoat (detailed)", "slot": "outer", "price": 4, "description": "Sleeveless outer layer bearing your full heraldic field and charge."},
 	"cape": {"label":"Cape","slot":"cape","price":4,"description":"A wool cape."},
 	"heraldic_cape": {"label":"Heraldic cape","slot":"cape","price":5,"description":"A wool cape bearing the personal crest."},
 	"cap": {"label": "Leather cap", "slot": "hood", "price": 2, "description": "Soft leather head cover.", "protection": 0.05},
@@ -337,7 +338,7 @@ const LOCKED := ["greatsword"]
 const SHIELDS := ["shield","wooden_shield","plain_shield","plain_wooden_shield","buckler","round_wooden_shield"]
 const HANDS := ["","sword","spear","mace","halberd","battle_axe","torch","lantern","shield","wooden_shield","plain_shield","plain_wooden_shield","buckler","round_wooden_shield"]
 const RETIRED := ["greatsword","copper_ring","hood_down"]+LEGACY_GARMENTS
-const SHOP_STOCK := ["reinforced_helm", "reinforced_cuirass", "sword","shield","helmet","chestplate","tunic","gambeson","mail","surcoat","cap","coif","nasal","lantern","spear","mace","halberd","battle_axe","wooden_shield","buckler","plain_shield","plain_wooden_shield","round_wooden_shield","plain_surcoat","mitre","beekeeper_hat"]+GARMENTS+["hood_up","cape","heraldic_cape"]
+const SHOP_STOCK := ["reinforced_helm", "reinforced_cuirass", "sword","shield","helmet","chestplate","tunic","gambeson","mail","surcoat","simple_surcoat","cap","coif","nasal","lantern","spear","mace","halberd","battle_axe","wooden_shield","buckler","plain_shield","plain_wooden_shield","round_wooden_shield","plain_surcoat","mitre","beekeeper_hat"]+GARMENTS+["hood_up","cape","heraldic_cape"]
 
 var body: Dictionary[String, String] = {
 	"under":"", "outer":"", "cape":"", "padding":"", "mail_layer":"", "hood":"", "coif_layer":"", "head": "helmet", "chest": "chestplate", "right_arm": "sword", "left_arm": "shield"
@@ -405,7 +406,7 @@ func equip_studio(look: Dictionary) -> bool:
 		next.chest=""
 	var garment:=str(look.get("garment",""))
 	next.under=garment if garment in GARMENTS+LEGACY_GARMENTS else ("tunic" if look.get("tunic",false) else "")
-	next.outer=("plain_surcoat" if look.get("plain_surcoat",false) else "surcoat") if look.get("surcoat",false) else ""
+	next.outer=preload("res://surcoat_art.gd").type_for(look)
 	next.cape=str(look.get("cape",next.cape))
 	next.right_arm=str(look.get("right_arm",next.right_arm))
 	next.left_arm=str(look.get("left_arm",next.left_arm))
