@@ -2,6 +2,13 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+
+## 2026-12-25T13:52:15+01:00 — Wilderness combat calendar and Calm camp
+
+The outdoor encounter displays the same right-hand native date and moon globe at the ordinary clock rate, below existing combat title/status and alternate style panels. The remappable Camp action now opens the established transient field camp only in a live, unpaused Calm encounter after a successful checkpoint. The separate Camp action hint does not replace Ctrl loot/return. Existing Leave, Pray, Sleep, follower skills, exact recovery and full-black rollback preserve the same active encounter stage and save record, including mounted or parked horse, party, uncollected loot, corpse state and overland return; no dungeon anchors or new persistence format. Actual dedicated 33/33 headless and Mesa Compatibility, including reduced window geometry, living opponent/bee gating, remapped Camp, mounted/dismounted camp, failed checkpoint/Sleep rollback, exact recovery and resumed encounter. Native screenshots inspected. Seasonal calendar 37/37, world day/night 20/20, camp actions 125/125, dungeon camp 55/55, encounter flow 22/22, outdoor night 8/8 and surface/action-hint suites passed headlessly.
+
+Affected paths: abbey4/expedition/expedition.gd, abbey4/overlay.gd, abbey4/tools/{encounter_camp_test.gd,encounter_camp_test.gd.uid,seasonal_calendar_test.gd,test_inventory.json}, documentation/{game-flow,world-map,testing,update-log}.md.
+
 ## 2026-12-25T13:29:09+01:00 — Deer gallop and defensive stag charge
 
 Reused the horse bake’s proven transverse gallop hoof timing and planar leg IK with deer-specific body, stifle and hock dimensions; calibrated stance sweep against actual travel, preserved every accepted deer Idle pixel and voxel, and drove ordinary running phase from swept distance instead of sliding on blocked geometry. The Stag adds a head-lowering, direction-locked Charge with 18 native frames in all eight headings, matching hit masks and physical shadow poses. Close or wounded Stags can rush and then cool down/flee; hare and doe remain fully passive. Contact respects ordinary body separation, shield, armor, stun and invulnerability, and cannot retarget a sidestep. Studio/Test exposes Charge while keeping nonattackable wildlife’s Idle/Run contract. New shadow frame registrations extend only the old final Stag range; 1,030 unrelated model frames remain byte-identical.

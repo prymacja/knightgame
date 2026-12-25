@@ -393,6 +393,11 @@
       "args": [], "expected": ["Outdoor combat night audit: 13 checks, failures 0"], "timeout_seconds": 300
     },
     {
+      "script": "encounter_camp_test.gd", "gpu_only": false,
+      "reason": "Actual outdoor date/globe layout, remapped Calm camp, threat and save gates, horse, party, loot, sleep and encounter restore.",
+      "args": ["--preview"], "expected": ["Encounter camp audit: 33 checks, failures 0"], "timeout_seconds": 300
+    },
+    {
       "script": "camp_actions_test.gd", "gpu_only": false,
       "reason": "Actual camp selection overlays, timing, recovery, follower tasks, craft and persistence.",
       "args": [], "expected": ["Camp actions audit: 125 checks; 0 failures"], "timeout_seconds": 300

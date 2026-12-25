@@ -236,7 +236,7 @@ func check_floor_clock(demo,place:String)->void:
 	demo._process(1./60.)
 	var rate:float=1440./float(demo.run.cycle_seconds)
 	var expected:=rate/60.
-	check(motion_found and absf(float(demo.run.minutes)-initial-expected)<.001 and not demo.day_night_dial.visible,"Real "+place+" movement uses its intended calendar rate; surface clock stays hidden")
+	check(motion_found and absf(float(demo.run.minutes)-initial-expected)<.001 and demo.day_night_dial.visible==(place=="wilderness") and demo.date_hud.visible==(place=="wilderness"),"Real "+place+" movement uses its intended calendar rate; outdoor clock visible only in wilderness")
 	initial=demo.run.minutes
 	floor_stage._physics_process(1./60.)
 	demo._process(1./60.)

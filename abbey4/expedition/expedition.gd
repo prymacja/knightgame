@@ -434,18 +434,24 @@ func _travel(target: String, background := false) -> void:
 		"shop": _show_armorer()
 
 # Camp is a transient overlay, not a second map coordinate space. Keep the
-# same World scene frozen beneath it so exiting and save/reopen cannot
-# accidentally reposition the knight or replace his active inventory.
+# same World or Calm wilderness scene frozen beneath it so exiting and
+# save/reopen cannot reposition the knight or replace the active inventory.
 func _queue_surface_camp() -> void:
 	_start_surface_camp.call_deferred()
 
 func _start_surface_camp() -> void:
-	if run.is_empty() or run.hp<=0 or suspended or loading_floor or is_instance_valid(surface_camp): return
-	if not stage is World or stage.editing or is_instance_valid(stage.prompt_layer) or tuning.visible: return
+	if run.is_empty() or run.hp<=0 or suspended or loading_floor or is_instance_valid(surface_camp) or is_instance_valid(dialog): return
+	if is_instance_valid(tuning) and tuning.visible:return
+	if _in_encounter():
+		if stage.hp<=0 or stage.paused or not stage.is_calm():return
+	elif not stage is World or stage.editing or is_instance_valid(stage.prompt_layer):return
 	if not checkpoint(): return
 	pause_stage()
 	var camp:=FieldCamp.new()
-	camp.configure(inventory,hash(Vector3i(run.seed,roundi(stage.player.x),roundi(stage.player.y))),run.minutes,run.get("followers",[]))
+	# Seed the same field clearing from this location. This overlay has no
+	# dungeon anchors and keeps the authoritative encounter record intact.
+	var camp_seed:int=run.encounter.seed if _in_encounter() else run.seed
+	camp.configure(inventory,hash(Vector3i(camp_seed,roundi(stage.player.x),roundi(stage.player.y))),run.minutes,run.get("followers",[]))
 	camp.dungeon_host=self
 	camp.rest_requested.connect(_rest_surface_camp)
 	camp.exited.connect(_exit_surface_camp)
@@ -1861,6 +1867,10 @@ func interaction_prompt() -> Dictionary:
 				prompt["loot_id"]=drop.id
 				prompt["loot"]=cache_rewards(drop)
 			break
+	# A separate C hint never replaces the Ctrl loot or world-return
+	# prompt and is offered only for the same Calm encounter gate.
+	if _in_encounter() and stage.is_calm():
+		prompt.camp_hint=Bindings.hint("camp")+" to camp"
 	return prompt
 
 func _survey_ground() -> void:
@@ -1918,9 +1928,19 @@ func _update_hud() -> void:
 	hud.text = "%s   |   %s   |   Gold %d   |   Seed %d" % [_identity(run.profile), clock_text, inventory.gold, run.seed]
 	hud.position.y = 95. if _in_floor() else 92.
 	hud.visible = show_readouts
-	date_hud.visible=is_instance_valid(stage) and stage is Travel and stage.mode in ["town","world","village"]
+	var encounter_clock:=_in_encounter()
+	date_hud.visible=encounter_clock or (is_instance_valid(stage) and stage is Travel and stage.mode in ["town","world","village"])
 	day_night_dial.visible=date_hud.visible
 	if date_hud.visible:
+		# The same 80x80 globe and paired text stay on the right, but
+		# combat already has a location title and alternate style panels
+		# there (including the optional God mode status).
+		var top:=10.
+		if encounter_clock:top=104. if stage.arena_style=="Default" else 148.
+		date_hud.offset_top=top+2.
+		date_hud.offset_bottom=top+78.
+		day_night_dial.offset_top=top
+		day_night_dial.offset_bottom=top+80.
 		date_hud.text=Calendar.surface_label(run.minutes)
 		day_night_dial.set_minutes(float(run.minutes))
 	hint.visible = show_readouts
@@ -2155,11 +2175,15 @@ func _input(event:InputEvent)->void:
 		get_viewport().set_input_as_handled()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not event.is_pressed() or event.is_echo() or suspended or not _in_floor() or _in_encounter() or stage.hp <= 0:
+	if not event.is_pressed() or event.is_echo() or suspended or not _in_floor() or stage.hp <= 0:
 		return
 	match Bindings.action_for(event,["camp","survey"]):
-		"camp": _start_dungeon_camp.call_deferred()
-		"survey": _show_survey()
+		"camp":
+			if _in_encounter():_start_surface_camp.call_deferred()
+			else:_start_dungeon_camp.call_deferred()
+		"survey":
+			if _in_encounter():return
+			_show_survey()
 		_: return
 	get_viewport().set_input_as_handled()
 

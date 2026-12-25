@@ -195,7 +195,9 @@ func _draw_action_hint()->void:
 	if game.has_method("mount_action_hint"):
 		var hint:String=game.mount_action_hint()
 		if not hint.is_empty():lines.append(hint)
-	if not loot_prompt.is_empty():lines.append(loot_prompt.text)
+	if not loot_prompt.is_empty():
+		if loot_prompt.has("camp_hint"):lines.append(loot_prompt.camp_hint)
+		lines.append(loot_prompt.text)
 	if not lines.is_empty():ActionHint.draw_lines(action_hint_layer,face,lines,PARCHMENT)
 
 func _draw_loot_markers(target:Node2D)->void:
