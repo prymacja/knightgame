@@ -6,6 +6,7 @@ extends RefCounted
 # signalled to the owning travel stage rather than storing player state here.
 signal leper_contacted
 const Leper=preload("res://leper_art.gd")
+const Stinky=preload("res://stinky_status.gd")
 const Male=preload("res://wardrobe.gd")
 const Female=preload("res://female_studio_rig.gd")
 const Elder=preload("res://elderly_studio_rig.gd")
@@ -240,6 +241,9 @@ func populate(town:bool,bounds:Rect2,solid:Array[Rect2],player:Vector2,seed_valu
 			actor.offer_id=offer.id
 			actor.name=offer.name
 			actor.cognomen=offer.cognomen
+		if role=="leper":
+			# The cosmetic seed never advances the resident RNG.
+			Stinky.apply(actor,hash([entry_seed,actors.size(),look.variant,look.missing_side]))
 		if leper_test:begin_approach(actor,player)
 		actors.append(actor)
 		# Everyone has a stable first frame before the settlement is shown.
@@ -737,6 +741,7 @@ func advance(dt:float,player:Vector2)->void:
 		if actor.role=="leper" and _resident_player_gap(actor,actor.position,player)<=player_contact_radius+_player_resident_radius(actor)+CONTACT_MARGIN+.001:
 			_touch_leper(actor)
 		_update_actor(actor,dt,player)
+		if actor.has(Stinky.KEY):Stinky.advance(actor,dt)
 		var key:=_pose_key(actor)
 		if actor.cache.has(key): actor.pose=actor.cache[key]
 	# Never build all figures on the same display frame. The previous
@@ -764,4 +769,6 @@ func draw_actor(canvas:Control,actor:Dictionary)->void:
 	if actor.pose.is_empty(): return
 	var foot:Vector2=Vector2(actor.position).snapped(Vector2.ONE*NATIVE_PITCH)
 
-	canvas.draw_texture_rect(actor.pose.texture,Rect2(foot+Vector2(actor.pose.offset),actor.pose.size),false)
+	var body:=Rect2(foot+Vector2(actor.pose.offset),actor.pose.size)
+	canvas.draw_texture_rect(actor.pose.texture,body,false)
+	if actor.has(Stinky.KEY):Stinky.draw(canvas,actor,body)

@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T04:28:10+01:00
+
+Add cosmetic Stinky status as a reusable dictionary/object helper: four independently seeded fluttering dark native-pixel flies track the affected actor's real cropped body, with occasional muted wing pixels. Apply only to every ordinary and Village D leper; no icon, health, disease, collision, RNG or inventory changes, and phases freeze with the paused simulation. Actual Town and Village D rendered; exact native dark fly-pixel difference and reversible framebuffer verified. Focused 17/17 headless, 18/18 Compatibility; disease/HUD 26/26, settlement population 28/28, settlement contact 32/32 and Village D approach 19/19.
+
+Affected paths: abbey4/{stinky_status.gd,settlement_population.gd,tools/stinky_status_test.gd,tools/test_inventory.json} and documentation/{world-map,update-log}.md.
+
 ## 2026-12-25T04:26:00+01:00 — Multi-target impact latency
 
 Optimize the halberd and other head-based contact traces with stable chronological rank ordering, and flying fragment collision by short-lived conservative clear-sector proofs in real dungeon and outdoor encounters. Full native contact, earliest recoil, collider resolution, pigment and physical marks remain exact. Loaded-floor 12-target headless trace median 3.225→1.333 ms, worst debris tick median 10.827→0.249 ms, 45 debris ticks 65.072→8.224 ms; actual Compatibility CPU debris workload 53.545→9.296 ms. Full GPU-fenced rendering not claimed improved. Four paired lit gameplay/pigment/material/lit buffer captures byte-identical, 309/309 headless focused tests, existing combat and loot regressions pass.

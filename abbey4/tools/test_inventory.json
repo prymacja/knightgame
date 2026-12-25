@@ -1,6 +1,11 @@
 {
   "graphical": [
     {
+      "script": "stinky_status_test.gd", "gpu_only": false,
+      "reason": "Cosmetic Stinky state on all lepers, native fly trajectories, real Town/Village D and exact framebuffer isolation.",
+      "args": [], "expected": ["Stinky status audit:", "0 failures"], "timeout_seconds": 300
+    },
+    {
       "script": "mounted_shield_foreground_test.gd", "gpu_only": false,
       "reason": "Exact visible shield face and material ahead of the horse head in both handed diagonals; actual arena renderer.",
       "args": [], "expected": ["Mounted shield foreground:", "0 failures"], "timeout_seconds": 240
