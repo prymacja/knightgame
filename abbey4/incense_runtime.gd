@@ -21,6 +21,7 @@ var last_campaign_minute:=-1.
 
 func setup(owner_game)->void:
 	game=owner_game
+	field.set_rectangle_probe(game.incense_rect_open)
 	name="IncenseAtmosphere"
 	scale=Vector2.ONE*.5
 	hide()

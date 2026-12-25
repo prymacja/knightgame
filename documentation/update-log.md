@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T21:02:00+01:00 — Exact native incense clip proof
+
+Use actual stage/region containment and nonintersection with walls/voids to prove fully open smoke tiles once, bypassing 144 native-centre probes only when all are known walkable. Ambiguous tiles still use the original exact clipping oracle, preserving thin walls, mesh, persistence and visual output. Four loaded-stage old/new cold mesh medians 28.904→3.777, 27.039→5.352, 30.032→4.593 and 14.639→2.583 ms; all 14,274 tile results exact, mesh/persistence identical, all 12 actual lit/pigment/material buffers byte identical. New regression 8/8 headless, 12/12 graphics; existing incense field 19/19, runtime 24/24 and wall/pause 15/15 headless. No shader, lighting or smoke appearance changes.
+
+Affected: abbey4/{abbey,incense_field,incense_runtime}.gd, abbey4/expedition/floor.gd, abbey4/tools/incense_clip_performance_test.gd and UID, abbey4/tools/test_inventory.json, documentation/{lighting,performance-gauntlet,update-log}.md.
+
 ## 2026-12-25T21:04:00+01:00 — Reuse identical local world-map masonry rotations
 
 Identical authored texture-and-angle rotations within a single overview construction now reuse immutable native texture objects (41 rotations reduced to 15 unique source-angle pairs); no cross-run mutable cache or editor state retention. Independent uncached reconstruction compares all prop pixels, origins, depth and dimensions; the complete original/new map, navigation, solid and bridge footprint SHA-256 digests are byte-for-byte identical. The paired median CPU for the 41 authored rotations was 1.700→0.653 ms; the small time win also removes 26 redundant texture allocations/readbacks per construction. All 296 exact checks, world day/night 20/20 and surface travel pass. No lighting or art modifications.

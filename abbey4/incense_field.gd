@@ -31,6 +31,7 @@ var pending:Array[Dictionary]=[]
 var carry:=0.
 var revision:=0
 var _walkable:=Callable()
+var _whole_tile_open:=Callable()
 var _open_cache:Dictionary={}
 var _edge_cache:Dictionary={}
 var _clip_cache:Dictionary={}
@@ -64,6 +65,14 @@ func clear()->void:
 # Call only on actual topology changes, not for actor/prop movement.
 func invalidate_walkability()->void:
 	_open_cache.clear();_edge_cache.clear();_clip_cache.clear();_dirty=true;revision+=1
+
+# Optional owner-supplied conservative proof; false means unknown, not
+# blocked. Its answer must imply every native cell centre is walkable.
+# Generic callers and all ambiguous boundaries use the original oracle.
+func set_rectangle_probe(probe:Callable)->void:
+	if probe==_whole_tile_open:return
+	_whole_tile_open=probe
+	_clip_cache.clear();_dirty=true;revision+=1
 
 func _valid_key(key:Vector2i)->bool:
 	return absi(key.x)<COORD_LIMIT and absi(key.y)<COORD_LIMIT
@@ -289,6 +298,11 @@ func _clip_rects(key:Vector2i)->Array:
 	if not _walkable.is_valid():return [Rect2(Vector2.ZERO,Vector2.ONE*CELL)]
 	if _clip_cache.has(key):return _clip_cache[key]
 	var base:=Vector2(key)*CELL
+	if _whole_tile_open.is_valid() and bool(_whole_tile_open.call(Rect2(base,Vector2.ONE*CELL))):
+		var proved:=[Rect2(Vector2.ZERO,Vector2.ONE*CELL)]
+		if _clip_cache.size()>=MAX_CACHE:_clip_cache.clear()
+		_clip_cache[key]=proved
+		return proved
 	# Prove all 144 native centres, even when a narrow wall lies wholly
 	# between a coarser tile probe. Each tile caches its exact row spans.
 	# One full quad remains the compact result for an ordinary open cell.

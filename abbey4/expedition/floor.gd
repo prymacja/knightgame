@@ -473,6 +473,17 @@ func _sync_exit_path() -> void:
 func incense_walkable(at:Vector2)->bool:
 	return super.incense_walkable(at) and (is_wilderness() or Layout.inside_floor(plan,at))
 
+func incense_rect_open(rect:Rect2)->bool:
+	if not super.incense_rect_open(rect):return false
+	if is_wilderness():return true
+	var regions:Array=plan.get("floor_regions",[])
+	if regions.is_empty():return Layout.bounds_for(plan).encloses(rect)
+	# One containing region proves all centres. A tile spanning two legal
+	# regions is merely ambiguous and uses the exact native fallback.
+	for region:Rect2 in regions:
+		if region.encloses(rect):return true
+	return false
+
 func incense_campaign_minutes()->float:
 	return float(expedition.run.get("minutes",-1.)) if is_instance_valid(expedition) else -1.
 

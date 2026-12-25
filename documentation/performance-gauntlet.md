@@ -64,3 +64,16 @@ A seeded loaded floor (15 wall strips, 20 prop colliders) was stressed with a de
 | Compatibility fenced impact render | 87.638 / 93.369 ms | 85.204 / 95.729 ms |
 
 The separate 10-sample warmed arena comparison of nonlethal 12-target swings measured halberd exact trace 2.684→1.261 ms and battle axe 1.422→0.966 ms; straight spear thrust and sword paths were unchanged (0.211/0.249 ms and 1.398/1.533 ms, normal run-to-run variance). Compatibility here is software LLVMPipe; the GPU-fenced full render is not claimed faster. The major measured win is the CPU debris burst without dropping, simplifying or reducing particles, their material, collision, stains or persistence. In a separate frozen, lit, seeded-render fixture following a real 12-target nonlethal halberd strike and deterministic falling fragments, the before/after 1280×720 pigment, material, lit, and final game image were all byte-identical (3,686,400 decoded RGBA pixels). An initially unlit capture was rejected as inadequate and the final one mounted a working lantern. The optimized default test passes 309 headless checks; the graphical performance/visual run passes 30, and earlier graphical exact-rank plus load-floor audit passes 280. Existing combat latency, weapon expansion, spear/mace, recoil, corpse loot, prop loot and wilderness checks pass. No shader, save format, hit damage, particle counts or trail artwork changed.
+
+## December 25 follow-up — native incense clip proof
+
+The optional full-open tile proof uses the actual stage bounds, wall and void footprints, and a single enclosing playable floor region. Any uncertainty falls back to all 144 exact native-centre tests, so complete thin-wall and seam clipping are preserved. In the seeded loaded stages, 14,274 tile clip results match exactly, as do the old/new mesh arrays, fuel snapshot and actual smoke lit/pigment/material RGBA from four scenes. Cold mesh rebuild includes real geometry clip-cache misses, not an already warmed lookup.
+
+| Actual smoke mesh (software Compatibility host) | Occupied cells | Old/new median ms | Old/new max ms |
+|---|---:|---:|---:|
+| Floor 1 | 136 | 28.904 / 3.777 | 32.973 / 3.854 |
+| Floor 5 | 132 | 27.039 / 5.352 | 31.873 / 7.003 |
+| Boss-1 | 137 | 30.032 / 4.593 | 30.354 / 5.069 |
+| Forest | 97 | 14.639 / 2.583 | 14.982 / 3.075 |
+
+These are paired CPU mesh-build timings from the cloud software Compatibility environment, not claimed desktop frame rates. Actual `incense_clip_performance_test.gd` passed 8 headless checks and 12 graphical checks, including visible smoke vs clear and byte-identical actual before/after. Existing incense field 19/19, runtime 24/24 and wall/pause 15/15 headless pass. No shader, simulation, persistence, opacity, lighting or art change.

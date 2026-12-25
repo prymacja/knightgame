@@ -46,6 +46,11 @@
       "args": [], "expected": ["Incense wall/pause audit:", "failures 0"], "timeout_seconds": 240
     },
     {
+      "script": "incense_clip_performance_test.gd", "gpu_only": false,
+      "reason": "Exact conservative native smoke clip proof over all actual Floor 1/5/10 and forest tiles, paired cold mesh timing, persisted state and real lit/pigment/material images.",
+      "args": [], "expected": ["Incense clip performance:", "0 failures"], "timeout_seconds": 240
+    },
+    {
       "script": "incense_runtime_test.gd", "gpu_only": false,
       "reason": "Actual dungeon and outdoor stage incense lifecycle, passive/burst emission, fuel identity, checkpoint/absence, weighted opt-in routes, post-light pixel comparison.",
       "args": [], "expected": ["Incense runtime:", "0 failures"], "timeout_seconds": 240

@@ -1196,6 +1196,16 @@ func incense_walkable(at:Vector2)->bool:
 		if empty.has_point(at):return false
 	return true
 
+# Conservative tile proof for the visual smoke clip. Exact point tests
+# still handle every wall-touching or otherwise ambiguous tile.
+func incense_rect_open(rect:Rect2)->bool:
+	if not rect.has_area() or not dungeon_bounds.encloses(rect):return false
+	for wall:Rect2 in walls:
+		if wall.intersects(rect):return false
+	for empty:Rect2 in voids:
+		if empty.intersects(rect):return false
+	return true
+
 func incense_campaign_minutes()->float:return -1.
 func incense_cycle_seconds()->float:return inventory.CALENDAR_DAY_SECONDS
 
