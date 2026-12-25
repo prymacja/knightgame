@@ -40,7 +40,7 @@ Press Escape and choose **Navigation**, or open the Navigation tab under in-run 
 | Item Spawner | Click native item sprites to grant unique items or stacks to the current saved run. |
 | Enemy Spawner | Click rotating enemy thumbnails to spawn near the knight on a dungeon floor. |
 | Town | Just inside the town gate. |
-| Armorer, Provisioner, Tavern | Inside the chosen service. |
+| Town merchants, Tavern, Cathedral, Hospital | Inside the chosen in-town modal (Cathedral and Hospital are Back-only stubs). |
 | Floors 1–9 (Upper 1–3, Middle 4–6, Deep 7–9) | At the last saved position on a visited floor or the arrival gate on a new floor. |
 | Boss-1 (Floor 10) | Authored former arena including the Regent's ossuary; resumes the saved location or uses its entrance gate. |
 
@@ -133,4 +133,18 @@ A nearby enterable landmark immediately navigates on Space, Enter or its pointer
 
 Admin Navigation can also leave an uncleared wilderness encounter. Checkpoint the encounter and live inventory first; floor/town/shop transitions remove the old active encounter record, and World Map returns to the encounter's actual position, zoom and facing. Creator and map editor remain temporary overlays/editors rather than abandoning that encounter. Ordinary combat exit still requires a calm encounter.
 
-The Armorer uses the same modal over Town as the Provisioner, preserving the player's approach position and residents. Price buttons are plain gold amounts, repair remains available, and item descriptions and purchase-status flourishes are omitted. An old standalone Armorer save is migrated to the town modal. Purchases checkpoint using the shared inventory, and Equipment remains accessible from both shops. The Provisioner sells rations, torches and oil; direct potion purchases and its former lantern-refill service are removed (lantern oil still uses the Equipment drag interaction).
+All nine town merchants use the same pointed modal over the existing Town stage, preserving the player's approach position, residents and mount state. Price buttons show plain gold amounts, and repair remains available with the corresponding trade. Stock labels omit descriptions and purchase-status flourishes; longer lists scroll. Purchases update existing rows, checkpoint the shared physical inventory and run-owned provision counters, and roll back both on save failure. Equipment opens over any merchant and closes back to its stock, with fresh affordability/ownership/counts. An old standalone Armorer save is migrated to the in-town modal. Navigation includes each real shop and institution marker; direct Space, Enter or pointer entry has no extra confirmation. The Cathedral and Hospital are only titled Back-button stubs, with no services yet. Tavern is unchanged; villages retain their original Provisioner (rations, torches and oil) and Tavern. Town Potion stock belongs only to Apothecary; there is still no direct lantern-refill service.
+
+| Town shop | Stock |
+| --- | --- |
+| Armorer | Protective equipment, helmets and shields |
+| Weaponsmith | Swords, spear, mace, axe and halberd |
+| Tailor | Tunics, robes, vestments, cowls, hats, cloaks, capes and surcoats |
+| Saddler | Barding and both caparison styles |
+| Jeweler | Rings, crosses, amulets, cord pendants and loose gems/stones |
+| Apothecary | Herbs, medicinal ingredients, bandages, ointment, potion and poison flask |
+| Chandler | Lantern, torch, oil, incense, honeycomb, tinder, censer and Fire Flash |
+| Provisioner | Rations, meat, edible mushrooms and water flask |
+| General Goods | Ceramic bowl, books and scrolls, crozier and beekeeper's hat |
+
+The category registry covers every currently registered item once, excludes gold and retired/locked/state-alias entries, preserves every existing gear/provision price, and prices previously unpriced material stacks by their ordinary utility and gem rarity. All repeatable stacks respect the existing maximum; unique gear retains its original ownership, dye, condition and equip semantics. See `tools/town_shop_catalog_test.gd` for direct entry, saved purchases, repair, stack cap, checkpoint rollback, distant Navigation and stubs.

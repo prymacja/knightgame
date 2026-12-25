@@ -40,6 +40,7 @@ const COLLISION_ASPECT:=HorseDrive.SETTLEMENT_ASPECT
 const PLAYER_RADIUS:=13.
 var player_contact_radius:=PLAYER_RADIUS
 var player_contact_axis:=Vector2.ZERO
+var player_path_clear:Callable
 var parked_mount:=Vector2.INF
 var parked_mount_heading:=Vector2.DOWN
 const RESIDENT_RADIUS:=11.
@@ -425,6 +426,7 @@ func _shift(index:int,desired:Vector2,positions:Array[Vector2],original:Array[Ve
 
 func _push_step(from:Vector2,to:Vector2)->bool:
 	if from.is_equal_approx(to):return true
+	if player_path_clear.is_valid() and not player_path_clear.call(from,to):return false
 	var parked_gap:=_parked_gap(to)
 	if parked_gap<HorseDrive.SETTLEMENT_BODY_RADIUS+player_contact_radius and parked_gap<=_parked_gap(from):return false
 	var needs_push:=false
@@ -484,7 +486,7 @@ func _push_step(from:Vector2,to:Vector2)->bool:
 # Contact is solid, but the knight can push a person or slide around them.
 # Only town/village hosts call this method; the world map is unaffected.
 func move_player(from:Vector2,requested:Vector2)->Vector2:
-	if actors.is_empty() and not parked_mount.is_finite():return requested
+	if actors.is_empty() and not parked_mount.is_finite() and not player_path_clear.is_valid():return requested
 	var steps:=maxi(1,ceili(from.distance_to(requested)/MAX_MOVE_SAMPLE))
 	var step:=(requested-from)/float(steps)
 	var current:=from

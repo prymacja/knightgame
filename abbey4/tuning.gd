@@ -35,6 +35,9 @@ const TELEPORTS := [
 	["Village D", "village:east"],
 	["Map editor", "map_editor"],
 	["Armorer", "shop"], ["Provisioner", "supplies"], ["Tavern", "tavern"],
+	["Weaponsmith","weaponsmith"], ["Tailor","tailor"], ["Saddler","saddler"],
+	["Jeweler","jeweler"], ["Apothecary","apothecary"], ["Chandler","chandler"],
+	["General Goods","general_goods"], ["Cathedral","cathedral"], ["Hospital","hospital"],
 ]
 
 signal settings_closed

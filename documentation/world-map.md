@@ -4,12 +4,12 @@ In **Game Demo**, start or resume an expedition. Leave town at the Town Map gate
 
 | Location | Action |
 | --- | --- |
-| Central castle (568, 533 native) | Cross any of the five wall gates and approach the keep. Confirm **Town Gate** to open Town Map. Leaving town places the knight east of the keep. |
-| Ruined monastery (940, 853 native) | Follow the road southeast. Confirm **Monastery Gate** to enter floor one. Ascending from floor one returns to the crossroads at (940, 830). |
-| Town Map | Visit the Armorer, Provisioner or Tavern. The town gate leads back to the region. |
+| Central castle (568, 533 native) | Cross any of the five wall gates and approach the keep. Enter **Town Gate** to open Town Map. Leaving town places the knight east of the keep. |
+| Ruined monastery (940, 853 native) | Follow the road southeast. Enter **Monastery Gate** to enter floor one. Ascending from floor one returns to the crossroads at (940, 830). |
+| Town Map | Visit the Armorer, Weaponsmith, Tailor, Saddler, Jeweler, Apothecary, Chandler, Provisioner, General Goods or Tavern. Cathedral and Hospital are Back-only placeholders. The town gate leads back to the region. |
 | Armorer | Buy equipment with run gold. Back to Town returns to the same expedition. |
 
-Press Space or Enter near a destination, or click the building while in range. Escape cancels the confirmation. The wall gates themselves are physical openings. The two travel prompts belong to the castle and ruin. Saving on the region preserves the knight's position. A save from the previous strip map resumes at the nearer of its two destinations, based on the old east-west coordinate.
+Press Space or Enter near a destination, or click the building while in range. Enterable destinations open immediately; the wall gates themselves are physical openings. Saving on the region preserves the knight's position. A save from the previous strip map resumes at the nearer of its two destinations, based on the old east-west coordinate.
 
 ## Map editor
 
@@ -23,6 +23,12 @@ Placements are decorative, including any extra buildings. They do not create gat
 
 Run Godot 4.8 from the repository root with `--path abbey4 --fixed-fps 60 --script res://tools/world_v4.gd` after import. A graphical run also checks native pixel pitch and open water. Append `-- <existing-output-directory>` to save views and collision masks. [Game flow](game-flow.md), [equipment](equipment.md) and [expedition](playable-demo.md) describe the surrounding systems.
 
+
+### Local settlement layout and camera
+
+Town and all Village interiors are simple native-pixel timber-building layouts in a 2560×1440 world-unit extent (twice the visible 1280×720 width and height). Camera follows the player on both axes at fixed settlement zoom and clamps to the full extent; the overland camera and its zoom levels are unchanged. Service labels and click positions travel with the buildings, while location title, condition medallion, clock, and contextual hints stay fixed. Roads join building approaches; physical house footprints avoid player/resident/follower overlap, and old saved positions inside a footprint can escape. No detailed new art or underlying world map geometry is added.
+
+The original Town service positions and landmark indices are stable: Armorer, Provisioner, Tavern, Town gate. Nine new markers span the eastern trade streets and southern civic district: Weaponsmith, Tailor, Saddler, Jeweler, Apothecary, Chandler, General Goods, Cathedral, Hospital. Each has a simple matching facade, clear apron, exact world-space approach coordinate and the ordinary immediate entry interaction. Cathedral and Hospital use the same modest placeholder construction with distinctive small crosses. The Village retains its original Provisioner, exit path and Tavern, plus simple homes and connected dirt lanes in the expanded area. Ordinary residents choose homes spread throughout the larger area. Village D retains the original west-core 20-leper approach test population, its entry point, and precise overland return. The camera initializes from the actual saved local position, including new far-side coordinates.
 
 ### Local settlement inhabitants
 

@@ -121,6 +121,16 @@
       "args": [], "expected": ["Censer bees:", "0 failures"], "timeout_seconds": 300
     },
     {
+      "script": "settlement_scroll_test.gd", "gpu_only": false,
+      "reason": "Expanded native local maps, actual scrolled pointer and movement, building collision, service approach routes, exact arrival and Village D.",
+      "args": [], "expected": ["Settlement scrolling audit:", "0 failures"], "timeout_seconds": 240
+    },
+    {
+      "script": "town_shop_catalog_test.gd", "gpu_only": false,
+      "reason": "Exclusive complete town item catalogue, actual direct landmark entries, paid stock/repair, stack caps and checkpoint rollback, distant Navigation and harmless institution stubs.",
+      "args": [], "expected": ["Town shop catalogue audit: 85 checks, failures 0"], "timeout_seconds": 300
+    },
+    {
       "script": "horse_equipment_test.gd", "gpu_only": false,
       "reason": "Actual owned-horse EQ two-slot attachment, snap gestures, natural dyes, shop/spawner grants, loadout transactions and save migration.",
       "args": [], "expected": ["Horse Equipment audit:", "0 failures"], "timeout_seconds": 240

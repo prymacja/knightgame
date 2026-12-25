@@ -1161,8 +1161,11 @@ func shop_items() -> Array[Dictionary]:
 		result.append(item)
 	return result
 
+static func purchasable_equipment(item_id:String)->bool:
+	return item_id in SHOP_STOCK or (ITEMS.has(item_id) and ITEMS[item_id].has("jewelry") and item_id not in RETIRED)
+
 func buy(item_id: String) -> bool:
-	if item_id not in SHOP_STOCK or acquisition_owns(item_id):
+	if not purchasable_equipment(item_id) or acquisition_owns(item_id):
 		return false
 	var price: int = ITEMS[item_id].price
 	if gold < price:

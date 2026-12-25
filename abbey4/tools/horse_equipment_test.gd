@@ -127,17 +127,17 @@ func run()->void:
 	demo.run.horse_owned=true
 	demo.stage.set_horse_owned(true)
 	g.gold=100
-	demo._show_armorer()
+	demo._show_shop("saddler")
 	await frames()
 	for id:String in Gear.HORSE_ITEMS:
 		var button:Button=demo.armorer_buttons[id]
 		var scroll:ScrollContainer=button.get_parent().get_parent().get_parent()
 		scroll.ensure_control_visible(button)
 		await frames()
-		check(button.text=="%d gold"%Gear.ITEMS[id].price and not button.disabled,"Actual Armorer stock and price "+id)
+		check(button.text=="%d gold"%Gear.ITEMS[id].price and not button.disabled,"Actual Saddler stock and price "+id)
 		click(button)
 		await frames()
-		check(g.owns(id) and button.text=="Owned","Actual Armorer purchase "+id)
+		check(g.owns(id) and button.text=="Owned","Actual Saddler purchase "+id)
 	demo._leave_supplies()
 	await frames()
 	tap(KEY_E)

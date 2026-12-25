@@ -7,6 +7,7 @@ const Layout = preload("res://expedition/layout.gd")
 const WildlifePool = preload("res://expedition/wildlife_pool.gd")
 const PlanCache = preload("res://expedition/floor_plan_cache.gd")
 const Store = preload("res://expedition/run_store.gd")
+const TownShops=preload("res://expedition/town_shop_catalog.gd")
 const CampRules=preload("res://expedition/camp_rules.gd")
 const Roster=preload("res://expedition/follower_roster.gd")
 const HirePreview=preload("res://expedition/hire_preview.gd")
@@ -244,7 +245,7 @@ func teleport(target: String) -> void:
 	# Navigation is an explicit admin teleport, not the ordinary cleared
 	# encounter exit. Persist the current state before changing locations.
 	if is_instance_valid(surface_camp) or loading_floor or run.is_empty() or run.hp<=0 or (_in_floor() and stage.hp<=0):return
-	var valid:=target in ["map_editor","creator","world","town","shop","supplies","tavern","village:"+Village.LEPER_TEST_ID]
+	var valid:=target in ["map_editor","creator","world","town","village:"+Village.LEPER_TEST_ID] or TownShops.LABELS.has(target)
 	if target.begins_with("floor:"):
 		var requested:=target.trim_prefix("floor:").to_int()-1
 		valid=requested>=0 and requested<Layout.FLOOR_COUNT
@@ -291,14 +292,8 @@ func teleport(target: String) -> void:
 				checkpoint()
 		"town":
 			_open_surface("town", Vector2(416, 480))
-		"shop":
-			_open_surface("shop")
-		"supplies":
-			_open_surface("town", Vector2(787, 336))
-			_show_supplies()
-		"tavern":
-			_open_surface("town", Vector2(984, 379))
-			_show_tavern()
+		_:
+			if TownShops.LABELS.has(target):_open_town_service(target)
 
 func _edit_run_character() -> void:
 	pause_stage()
@@ -343,9 +338,8 @@ func _clear_stage() -> void:
 func _open_surface(location: String, position := Vector2.INF, from_monastery := false, restore_parked:=false) -> void:
 	# Migrate old standalone Armorer saves and admin jumps to the same
 	# in-town modal used by the Provisioner. Normal entry keeps this town.
-	if location=="shop":
-		_open_surface("town",Vector2(587,337))
-		_show_armorer()
+	if TownShops.LABELS.has(location):
+		_open_town_service(location)
 		return
 	var leaving_encounter:=_in_encounter()
 	suspended = false
@@ -439,9 +433,8 @@ func _travel(target: String, background := false) -> void:
 		"world":
 			var return_at:Vector2=run.get("village_world_return",Vector2.INF) if run.location=="village" else Vector2.INF
 			_open_surface("world",return_at)
-		"supplies": _show_supplies()
-		"tavern": _show_tavern()
-		"shop": _show_armorer()
+		_:
+			if TownShops.LABELS.has(target):_show_town_service(target)
 
 # Camp is a transient overlay, not a second map coordinate space. Keep the
 # same World or Calm wilderness scene frozen beneath it so exiting and
@@ -938,92 +931,126 @@ func _leave_wilderness()->void:
 		stage._update_camera()
 		checkpoint()
 
-func _show_supplies() -> void:
-	pause_stage()
-	_panel("Provisioner")
-	surface_service = "supplies"
-	_label("Gold %d   |   Rations %d   |   Torches %d   |   Oil %d" % [
-		inventory.gold, run.food, inventory.torch_count(), run.fuel])
-	for item: String in Store.SUPPLIES:
-		if item=="potion":continue
-		var price: int = Store.SUPPLIES[item]
-		var label: String={"food":"Ration","fuel":"Oil","torch":"Torch","potion":"Potion"}.get(item,item.capitalize())
-		var button := _button("Buy %s   |   %d gold" % [label, price], _buy_and_refresh.bind(item))
-		button.disabled = inventory.gold < price
-	_button("Back", _leave_supplies)
+# Direct Navigation/legacy shop resume builds a real town, then moves
+# to the current authored approach marker rather than an obsolete coordinate.
+func _open_town_service(id:String)->void:
+	_open_surface("town",Travel.service_position(id))
+	_show_town_service(id)
 
-# Same window, background, font, margins and buttons as the Provisioner.
-# Long stock alone uses a scroll container; no descriptions or popups.
+func _show_town_service(id:String)->void:
+	if not stage is Travel or stage.mode not in ["town","village"]:return
+	if stage.mode=="village" and id not in ["supplies","tavern"]:return
+	if id=="tavern":
+		_show_tavern()
+	elif id in TownShops.STUBS:
+		pause_stage()
+		_panel(TownShops.LABELS[id])
+		surface_service=id
+		armorer_buttons.clear()
+		_button("Back",_leave_supplies)
+	elif TownShops.is_merchant(id):
+		_show_shop(id)
+
+func _show_supplies()->void:
+	_show_shop("supplies")
+
 func _show_armorer()->void:
-	if not stage is Travel or stage.mode!="town":
-		_open_surface("shop")
+	_show_shop("shop")
+
+# All specialist merchants share the Armorer's pointed stock rows, gold
+# balance and in-place update after a successful durable transaction.
+func _show_shop(id:String)->void:
+	if not TownShops.is_merchant(id):return
+	id=TownShops.id_for(id)
+	if not stage is Travel or stage.mode not in ["town","village"]:
+		_open_town_service(id)
 		return
+	if stage.mode=="village" and id!="supplies":return
+	var items:=TownShops.stock(id,stage.mode=="village")
 	pause_stage()
-	_panel("Armorer")
-	surface_service="armorer"
+	_panel(TownShops.LABELS[id])
+	surface_service=TownShops.service_for(id)
 	armorer_gold_label=_label("Gold %d"%inventory.gold)
 	armorer_buttons.clear()
 	var scroll:=ScrollContainer.new()
-	scroll.custom_minimum_size.y=351 # Eight complete 36px stock rows and seven 9px gaps.
+	scroll.custom_minimum_size.y=mini(351,items.size()*45-9)
 	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
 	content.add_child(scroll)
 	var stock:=VBoxContainer.new()
 	stock.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	stock.add_theme_constant_override("separation",9)
 	scroll.add_child(stock)
-	for item:Dictionary in inventory.shop_items():
+	for item:String in items:
 		var row:=HBoxContainer.new()
 		row.add_theme_constant_override("separation",12)
 		stock.add_child(row)
 		var label:=Label.new()
 		_style_label(label)
-		label.text=item.label
+		label.text=inventory.item_label(item)
 		label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		row.add_child(label)
 		var buy:=Button.new()
 		buy.custom_minimum_size=Vector2(154,36)
-		buy.pressed.connect(_armorer_purchase.bind(str(item.id),scroll))
+		buy.pressed.connect(_armorer_purchase.bind(item,scroll))
 		row.add_child(buy)
-		armorer_buttons[item.id]=buy
+		armorer_buttons[item]=buy
 	_refresh_armorer_stock()
 	_button("Back",_leave_supplies)
+
+func _stock_count(id:String)->int:
+	if id in Inventory.PROVISIONS:return int(run.get(id,0))
+	if id=="torch":return inventory.torch_count()
+	return inventory.material_count(id)
 
 func _refresh_armorer_stock()->void:
 	if is_instance_valid(armorer_gold_label):armorer_gold_label.text="Gold %d"%inventory.gold
 	for id:String in armorer_buttons:
 		var buy:Button=armorer_buttons[id]
 		if not is_instance_valid(buy):continue
-		var owned:=inventory.acquisition_owns(id)
-		var repair_cost:=inventory.repair_price(id)
-		var price:int=Inventory.ITEMS[id].price
-		buy.text=("Repair   |   %d gold"%repair_cost if repair_cost>0 else "Owned") if owned else "%d gold"%price
-		buy.disabled=(repair_cost<=0 or inventory.gold<repair_cost) if owned else inventory.gold<price
+		var price:=TownShops.price(id)
+		if Inventory.stackable(id):
+			buy.text="%d gold"%price
+			buy.disabled=inventory.gold<price or _stock_count(id)>=Inventory.MAX_STACK
+		else:
+			var owned:=inventory.acquisition_owns(id)
+			var repair_cost:=inventory.repair_price(id)
+			buy.text=("Repair   |   %d gold"%repair_cost if repair_cost>0 else "Owned") if owned else "%d gold"%price
+			buy.disabled=(repair_cost<=0 or inventory.gold<repair_cost) if owned else inventory.gold<price
 
 func _armorer_purchase(id:String,scroll:ScrollContainer)->void:
+	if not is_instance_valid(scroll) or not TownShops.is_merchant(surface_service):return
+	if id not in TownShops.stock(surface_service,stage.mode=="village"):return
+	var price:=TownShops.price(id)
+	if price<=0:return
 	var old:=Store.export_inventory(inventory)
-	if not is_instance_valid(scroll):return
-	var success:=inventory.repair(id) if inventory.acquisition_owns(id) else inventory.buy(id)
+	var old_supplies:=supplies()
+	var success:=false
+	if Store.SUPPLIES.has(id):
+		success=buy_supply(id)
+	elif Inventory.MATERIALS.has(id):
+		if inventory.gold>=price and _stock_count(id)<Inventory.MAX_STACK:
+			inventory.gold-=price
+			inventory.add_to_backpack(id)
+			success=true
+	else:
+		success=inventory.repair(id) if inventory.acquisition_owns(id) else inventory.buy(id)
 	if not success:return
 	if not checkpoint():
 		Store.restore_inventory(inventory,old)
 		run.inventory=old
+		for key in old_supplies:run[key]=old_supplies[key]
+		inventory.sync_provisions(old_supplies)
 		inventory.changed.emit()
 		return
-	# Stock is static; only prices, affordability and ownership changed.
-	# Reuse the actual rows, retaining scroll position and keyboard focus.
+	if Inventory.MATERIALS.has(id):inventory.changed.emit()
 	_refresh_armorer_stock()
 
 func _leave_supplies() -> void:
 	surface_service = ""
 	resume_stage()
 
-func _buy_and_refresh(item: String) -> void:
-	if buy_supply(item):
-		checkpoint()
-		_show_supplies()
-
 func buy_supply(item: String) -> bool:
-	if not Store.SUPPLIES.has(item):
+	if not Store.SUPPLIES.has(item) or _stock_count(item)>=Inventory.MAX_STACK:
 		return false
 	var price: int = Store.SUPPLIES[item]
 	if inventory.gold < price:
@@ -1033,6 +1060,7 @@ func buy_supply(item: String) -> bool:
 		inventory.add_to_backpack(item)
 	else:
 		run[item] = int(run.get(item,0))+1
+	inventory.sync_provisions(supplies())
 	inventory.changed.emit()
 	return true
 
@@ -2217,8 +2245,10 @@ func pause_stage() -> void:
 		stage.process_mode = Node.PROCESS_MODE_DISABLED
 
 func resume_stage() -> void:
-	if surface_service in ["supplies","armorer"]:
-		# Equipment closes over the current shop, not back to travel.
+	if TownShops.is_merchant(surface_service):
+		# Equipment closes over the existing shop; consuming or discarding
+		# something there may change its available stock button state.
+		_refresh_armorer_stock()
 		return
 	_hide_panel()
 	suspended = false
@@ -2228,7 +2258,7 @@ func resume_stage() -> void:
 		stage.process_mode = Node.PROCESS_MODE_INHERIT
 
 func equipment_allowed() -> bool:
-	return not run.is_empty() and not stage is Creator and (not suspended or surface_service in ["supplies","armorer"]) and run.hp > 0
+	return not run.is_empty() and not stage is Creator and (not suspended or TownShops.is_merchant(surface_service)) and run.hp > 0
 
 # EQ's explicitly saved preset uses the same durable run checkpoint as a
 # purchase. On failure roll back only the preset, not current EQ edits.
