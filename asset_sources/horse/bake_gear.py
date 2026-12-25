@@ -12,10 +12,10 @@ import bake_coats as C
 import numpy as np
 from math import sin,cos,pi
 V=B.V
-B.MATS.update({'barding':((119,118,104),(65,180,25)), 'barding_edge':((83,83,74),(54,157,22)), 'cloth_panel':((122,102,77),(4,53,8)), 'cloth_hem':((93,78,59),(4,53,8))})
+B.MATS.update({'barding':((119,118,104),(65,180,25)), 'barding_edge':((83,83,74),(54,157,22)), 'cloth_panel':((122,102,77),(4,53,8)), 'cloth_hem':((93,78,59),(4,53,8)), 'cloth_hood':((122,102,77),(5,53,8)), 'cloth_hood_edge':((93,78,59),(5,53,8))})
 
-def add(parts,key,verts,faces,mat,front=False):
-    parts[key]=(np.asarray(verts),faces,mat,front)
+def add(parts,key,verts,faces,mat,front=False,uv=None):
+    parts[key]=(np.asarray(verts),faces,mat,front,uv)
 
 def tube(parts,key,a,b,r1,r2,mat='barding_edge',front=False):
     v,f=B.tube(a,b,r1,r2,7);add(parts,key,v,f,mat,front)
@@ -71,6 +71,40 @@ def cloth(base,rider,clip,frame):
             for b in range(3):
                 i=a*4+b;fs.append((i,i+4,i+5,i+1))
         add(out,'Cloth end '+str(k),verts,fs,'cloth_panel')
+    # Close the cloth seam over both shoulders, where the shaped
+    # shoulder muscle otherwise protrudes through the front drape.
+    # The upper textile follows the shoulder, above the mobile elbow;
+    # steel peytrals remain outside this soft shell when equipped.
+    for side in (-1,1):
+        vv,faces,_=base['Shoulder'+str(side)];center=vv.mean(axis=0)
+        fitted=center+(vv-center)*V((1.10,1.08,1.08))
+        fs=[]
+        for face in faces:
+            middle=fitted[list(face)].mean(axis=0)
+            if middle[2]>15.5+bob and middle[1]>5.4 and middle[0]*side>.7:fs.append(face)
+        add(out,'Cloth shoulder '+str(side),fitted,fs,'cloth_panel')
+    # Fitted medieval trapper hood: a continuous curved covering
+    # over the withers, neck and skull, with a genuine open cheek/eye
+    # aperture at the poll. Ears, nostrils, bit and soft muzzle remain
+    # uncovered. Both lofts follow the actual animated horse geometry,
+    # including grazing, the head shake and the raised pawing poll.
+    for key,count,u0,u1,scale in [('Neck',4,.54,.79,1.10),('Head',5,.79,1.0,1.105)]:
+        base_rings=np.asarray(base[key][0]).reshape(count,12,3); centers=base_rings.mean(axis=1)
+        vertices=[];uv=[];fs=[]
+        for r in range(count):
+            for i in range(13):
+                j=i%12;rel=base_rings[r,j]-centers[r]
+                # A soft close-fitting fabric shell, not a helmet.
+                p=centers[r]+rel*scale
+                vertices.append(p)
+                uv.append([u0+(u1-u0)*r/(count-1),.5+.5*sin(j*2*pi/12)])
+        for r in range(count-1):
+            for j in range(12):
+                # Open eye and cheek windows on both sides. The front
+                # nose ring stays behind the protruding soft muzzle.
+                if key=='Head' and r in [0,1] and j in [0,11,5,6]:continue
+                a=r*13+j;fs.append((a,a+1,a+14,a+13))
+        add(out,'Hood '+key,vertices,fs,'cloth_hood',True,np.asarray(uv))
     return out
 
 def shell_sections(out,name,verts,rings,n,indices,scale=1.07,front=False,seam=True):
@@ -126,7 +160,7 @@ def raster(parts,h,zbuf=None,mode=None):
     art=np.zeros((B.H,B.W,4),dtype=np.uint8);spec=art.copy();front=np.zeros((B.H,B.W),dtype=np.uint8)
     light=V((-.53,-.25,.81)); light/=np.linalg.norm(light)
     for name,p in parts.items():
-        verts,faces,mat=p[:3];is_fore=p[3] if len(p)>3 else False
+        verts,faces,mat=p[:3];is_fore=p[3] if len(p)>3 else False;piece_uv=p[4] if len(p)>4 else None
         if not faces:continue
         v=verts@rot.T; xy=np.stack((B.AX+v[:,0],B.AY+.5*v[:,1]-.8660254*v[:,2]),axis=1);depth=.8660254*v[:,1]+.5*v[:,2]
         ids=np.asarray([(f[0],f[j],f[j+1]) for f in faces for j in range(1,len(f)-1)])
@@ -147,8 +181,13 @@ def raster(parts,h,zbuf=None,mode=None):
         delta=np.where(grain==0,-.07,np.where(grain<3,.04,0.))
         slab=art[y0:y1,x0:x1]
         if mode=='cloth':
-            coords=verts[ids[w,0]]*a[w,yi,xi,None]+verts[ids[w,1]]*b[w,yi,xi,None]+verts[ids[w,2]]*c[w,yi,xi,None]
-            u=np.clip((coords[:,1]+17.)/32.,0,1);vv=np.clip((29.-coords[:,2])/22.,0,1)
+            uv=piece_uv
+            if uv is not None:
+                sample=uv[ids[w,0]]*a[w,yi,xi,None]+uv[ids[w,1]]*b[w,yi,xi,None]+uv[ids[w,2]]*c[w,yi,xi,None]
+                u=np.clip(sample[:,0],0,1);vv=np.clip(sample[:,1],0,1)
+            else:
+                coords=verts[ids[w,0]]*a[w,yi,xi,None]+verts[ids[w,1]]*b[w,yi,xi,None]+verts[ids[w,2]]*c[w,yi,xi,None]
+                u=np.clip((coords[:,1]+17.)/32.,0,1);vv=np.clip((29.-coords[:,2])/22.,0,1)
             # field and native print coords; grain and folds register to
             # real lit triangles. R encodes 0–1.6 original dye exposure.
             exposure=np.clip(shade[w]+delta-(.24 if mat=='cloth_hem' else 0.),0,1.6)
@@ -172,7 +211,7 @@ def base_poses():
 # pack material + foreground ownership into the non-rendered alpha code.
 # Runtime retains only one cloth map and the needed steel map, not
 # several full RGBA atlases. Coverage pages are independent of dyes.
-CLOTH_CROP=(24,20,40,36)
+CLOTH_CROP=(12,8,64,56)
 ARMOR_CROP=(12,8,64,56)
 def pack(sheets,rows):
     def crop(im,bounds):
@@ -187,6 +226,9 @@ def pack(sheets,rows):
     # Broad woven folds, not random pixel noise. Follow physical panel UV.
     folds=(.07*np.sin(u*6*pi+v*.85)+.03*np.sin(u*12*pi-v*1.1))*np.clip(v*1.4,0,1)
     cl[:,:,0][mask]=np.clip(cl[:,:,0][mask].astype(float)+folds[mask]*255,1,255).astype(np.uint8)
+    hood=sheets['cloth_spec'][:,:,0]==5
+    front=sheets['cloth_fore'][:,:,3]>0
+    cl[:,:,3][mask]=128+hood[mask].astype(np.uint8)+2*front[mask].astype(np.uint8)
     B.png(B.ART/'horse_gear_cloth.png',crop(cl,CLOTH_CROP))
     for key in ['armor','armor_over_cloth']:
         a=sheets[key].copy(); m=sheets[key+'_spec'];f=sheets[key+'_fore'];mask=a[:,:,3]>0
@@ -197,7 +239,7 @@ def pack(sheets,rows):
 
 def main():
     poses=list(base_poses());W,H=B.W,B.H; rows=len(poses)
-    names=['cloth','armor','armor_spec','armor_fore','armor_over_cloth','armor_over_cloth_spec','armor_over_cloth_fore','shadow_cloth','shadow_armor','shadow_both']
+    names=['cloth','cloth_spec','cloth_fore','armor','armor_spec','armor_fore','armor_over_cloth','armor_over_cloth_spec','armor_over_cloth_fore','shadow_cloth','shadow_armor','shadow_both']
     sheets={n:np.zeros((rows*H,8*W,4),dtype=np.uint8) for n in names}
     naked=np.concatenate([C.read_native(B.ART/f'{p}.png') for p in ['horse_turn','horse_grazing','horse_idle_actions']],axis=0)
     audit=[]; model=[]
@@ -207,7 +249,7 @@ def main():
             merged=base.copy();merged.update({k:v[:3] for k,v in cloth_parts.items()});merged.update({k:v[:3] for k,v in armor_parts.items()});model.append((clip,f,merged,foreground,rider))
         for h in range(8):
             z,_,_,_=raster(base,h)
-            zc,cl,_,_=raster(cloth_parts,h,z.copy(),'cloth')
+            zc,cl,cls,clf=raster(cloth_parts,h,z.copy(),'cloth')
             _,ar,ars,arf=raster(armor_parts,h,z.copy(),'armor')
             _,bo,bos,bof=raster(armor_parts,h,zc.copy(),'armor')
             def mask_page(mask):
@@ -215,7 +257,7 @@ def main():
             bare=naked[row*H:(row+1)*H,h*W:(h+1)*W,3]
             # Preserve every existing horse pixel in the merged coverage;
             # verify no floating gear fragments occur in the union.
-            imgs=[cl,ar,ars,mask_page(arf),bo,bos,mask_page(bof),mask_page(np.maximum(bare,cl[:,:,3])),mask_page(np.maximum(bare,ar[:,:,3])),mask_page(np.maximum(np.maximum(bare,cl[:,:,3]),bo[:,:,3]))]
+            imgs=[cl,cls,mask_page(clf),ar,ars,mask_page(arf),bo,bos,mask_page(bof),mask_page(np.maximum(bare,cl[:,:,3])),mask_page(np.maximum(bare,ar[:,:,3])),mask_page(np.maximum(np.maximum(bare,cl[:,:,3]),bo[:,:,3]))]
             for image in imgs[-3:]:
                 yy,xx=np.where(image[:,:,3]>0);left=set(zip(yy.tolist(),xx.tolist())); todo=[left.pop()]
                 while todo:

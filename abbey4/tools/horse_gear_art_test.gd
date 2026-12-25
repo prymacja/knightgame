@@ -36,6 +36,7 @@ func run()->void:
 	var full:={"caparison":"heraldic_caparison","armor":"horse_armor"};var appearance:={"horse_caparison_color":Color("575e41"),"crest":"keep"}
 	var counts:={"Idle":4,"Run":12,"Graze":4,"Walk":8,"Paw":16,"Head shake":12,"Tail flick":10,"Raise":7}
 	var total:=0;var valid:=true;var front_ok:=true;var changed:=true
+	var hood_ok:=true;var hood_visible:=0;var eye_ok:=true;var muzzle_total:=0;var muzzle_uncovered:=0;var profile_ok:=true
 	for clip:String in counts:
 		for f in counts[clip]:
 			for h in 8:
@@ -54,7 +55,35 @@ func run()->void:
 					for i in range(0,fdata.size(),4):
 						if fdata[i+3]==0:continue
 						if fdata[i]!=cdata[i] or fdata[i+1]!=cdata[i+1] or fdata[i+2]!=cdata[i+2]:front_ok=false
+				# Every actual native hood cell uses the same fabric material,
+				# and its mounted near-head foreground owns exactly the hood
+				# color. Test all gestures with lowered/turned skull geometry.
+				var cloth:=Art.equipped_pose(naked,{"caparison":"horse_caparison"},appearance)
+				var clothed:=pixels(cloth);var cloth_mat:=pixels(cloth,"material")
+				var cloth_fore:Image=pixels(cloth,"foreground") if naked.tall_neck else null
+				var old_mat:=pixels(naked,"material")
+				var row:int=int(Gear.PAGE_OFFSETS[naked.page])+int(naked.region.position.y)/Art.CELL.y
+				var uv:=Gear._map("cloth").get_region(Rect2i(Vector2i(h*Gear.CLOTH_CROP.size.x,row*Gear.CLOTH_CROP.size.y),Gear.CLOTH_CROP.size))
+				var hood_count:=0;var eye_count:=0;var eye_free:=0
+				var profile:PackedVector2Array=cloth.get("profile_hood",PackedVector2Array())
+				for y in uv.get_height():
+					for x in uv.get_width():
+						var pixel:=uv.get_pixel(x,y);var at:=Vector2i(x,y)+Gear.CLOTH_CROP.position
+						var original:=old_mat.get_pixelv(at);var code:=roundi(pixel.a*255.)-128
+						var is_hood:=pixel.a>0. and (code&1)!=0
+						if original==Color8(11,65,12):eye_count+=1;eye_free+=0 if is_hood else 1
+						if original==Color8(7,68,10):muzzle_total+=1;muzzle_uncovered+=0 if is_hood else 1
+						if not is_hood:continue
+						hood_count+=1
+						hood_ok=hood_ok and cloth_mat.get_pixelv(at)==Gear.FABRIC and clothed.get_pixelv(at).a>.99 and ((code&2)!=0)==(h in [1,2,3])
+						if cloth_fore!=null:hood_ok=hood_ok and cloth_fore.get_pixelv(at)==clothed.get_pixelv(at)
+						if h in [0,4]:profile_ok=profile_ok and profile.has(Vector2(at))
+				if hood_count>0:hood_visible+=1
+				if h in [0,4]:profile_ok=profile_ok and profile.size()==hood_count and cloth.profile_gear==1 and gear.profile_gear==3
+				eye_ok=eye_ok and (eye_count==0 or eye_free>0)
 				total+=1
+	check(hood_ok and hood_visible>=583 and profile_ok,"Fitted head/neck hood follows all 584 poses, opaque fabric and actual foreground/profile ownership; only naturally occluded rear frame may be hidden")
+	check(eye_ok and muzzle_total>1000 and float(muzzle_uncovered)/float(muzzle_total)>.90,"Every visible eye retains an aperture and the soft muzzle remains open across all animations")
 	check(valid and changed and total==584,"584 combined native poses match exact material and silhouette coverage; naked untouched")
 	check(front_ok,"Mounted active foreground pigment/material matches actual gear surface, original rider and stirrups")
 	var alternatives:Dictionary={}
@@ -78,17 +107,22 @@ func run()->void:
 	for crest:String in ["cross","keep","moon"]:
 		var pose:=Art.equipped_pose(naked,{"caparison":"heraldic_caparison"},{"crest":crest})
 		crest_colors[hash(pixels(pose).get_data())]=true
-	check(crest_colors.size()==3,"Heraldic field and charge sampled from registered crest design")
-	var patterns:Dictionary={};var pattern_ok:=true
+	check(crest_colors.size()==3,"Three different registered heraldic fabric fields are distinct")
+	var patterns:Dictionary={};var pattern_ok:=true;var no_charge:=true
 	for pattern in ["perpale","chequy","ih-pattern-per-chevron"]:
 		var design={"version":2,"name":"Horse cloth audit "+pattern,"pattern":pattern,"charge":"","colors":{"field":"#aa3839","pattern":"#345f9a","third":"#527c35","charge":"#e9d8a0","outline":"#31231b"}}
 		var uncharged:=Gear.Heraldry.register(CrestStudio.render_arms(design))
 		design.charge="latin-cross"
 		patterns[pattern]=Gear.Heraldry.register(CrestStudio.render_arms(design))
 		var field:Image=Gear.Heraldry.design(uncharged).cape_field
+		var i1:=Gear.icon_image("heraldic_caparison",Gear.DEFAULT_DYE,uncharged)
+		var i2:=Gear.icon_image("heraldic_caparison",Gear.DEFAULT_DYE,patterns[pattern])
+		no_charge=no_charge and i1.get_data()==i2.get_data()
 		for h in 8:
 			var state:=Art.equipped_pose(frame_pose("Idle",0,h),{"caparison":"heraldic_caparison"},{"crest":uncharged})
 			var color:=pixels(state)
+			var marked:=Art.equipped_pose(frame_pose("Idle",0,h),{"caparison":"heraldic_caparison"},{"crest":patterns[pattern]})
+			no_charge=no_charge and color.get_data()==pixels(marked).get_data()
 			var uv:=Gear._map("cloth").get_region(Rect2i(Vector2i(h*Gear.CLOTH_CROP.size.x,0),Gear.CLOTH_CROP.size))
 			for y in uv.get_height():
 				for x in uv.get_width():
@@ -98,7 +132,8 @@ func run()->void:
 					var expected:=Color(clampf(ink.r*p.r*1.6,0.,1.),clampf(ink.g*p.r*1.6,0.,1.),clampf(ink.b*p.r*1.6,0.,1.))
 					var actual:=color.get_pixelv(Vector2i(x,y)+Gear.CLOTH_CROP.position)
 					pattern_ok=pattern_ok and absf(actual.r-expected.r)<.006 and absf(actual.g-expected.g)<.006 and absf(actual.b-expected.b)<.006
-	check(pattern_ok,"Every uncharged per-pale, checker and chevron cloth texel samples the full correct crest field in eight headings")
+	check(pattern_ok,"Every per-pale, checker and chevron body/hood cloth texel samples the full correct crest field in eight headings")
+	check(no_charge,"Charged and uncharged versions of the same field render byte-identical caparison and EQ icon; no charge is drawn")
 	var icons:=Icons.new();icons.configure(appearance)
 	var icon_hash:Dictionary={};var icon_ok:=true
 	for item:String in Gear.ITEMS:
@@ -120,7 +155,8 @@ func run()->void:
 	check(cap!=null and cap.item_count==3 and dye.item_count==8 and armor!=null,"Actual Studio horse garment, natural dye and armor selectors")
 	studio.coat_picker.select(2);studio.coat_picker.item_selected.emit(2)
 	cap.select(1);cap.item_selected.emit(1);dye.select(4);dye.item_selected.emit(4);studio._process(0.);await capture("studio-plain")
-	cap.select(2);cap.item_selected.emit(2);armor.button_pressed=true;studio.horse_model.look.crest=patterns.perpale;studio._process(0.);await capture("studio-heraldic-armor")
+	cap.select(2);cap.item_selected.emit(2);studio.horse_model.look.crest=patterns.perpale;studio._process(0.);await capture("studio-heraldic-field-hood")
+	armor.button_pressed=true;studio._process(0.);await capture("studio-heraldic-armor")
 	menu.open_studio_test();await settle();var area=menu.studio_test;area.set_physics_process(false);area.aim_valid=false;area.facing=Vector2.RIGHT
 	area.advance_preview(.15,Vector2.RIGHT,false,false);await capture("test-running-heraldic-armor")
 	area._trigger_pose_button("Paw");area.advance_preview(.3,Vector2.ZERO,false,false);await capture("test-paw-heraldic-armor")
@@ -134,7 +170,11 @@ func run()->void:
 	var encounter={"seed":42,"terrain":"plains","approach":Vector2.RIGHT,"wildlife_pool_v2":true,"state":Land.state(),"return_position":Vector2(640,320),"return_zoom":1}
 	demo._enter_wilderness(encounter,"entry");await settle();var stage=demo.stage;stage.set_physics_process(false);stage.set_process(false)
 	stage.settings.distance=16.;stage.zoom_distance=-1.;stage._set_distance(1.);stage.mouse_in_window=false
-	check(stage.horse_pose().shadow_sheet==Gear._shadow("both"),"Actual mounted arena reads equipped inventory and registered shadow")
+	stage.inventory.horse_gear.armor=""
+	check(stage.horse_pose().shadow_sheet==Gear._shadow("cloth") and not stage.horse_pose().get("profile_hood",PackedVector2Array()).is_empty(),"Actual mounted arena reads equipped patterned head hood and its registered shadow")
+	stage._process(0.);stage.painting.queue_redraw();await capture("arena-mounted-heraldic-field-hood")
+	stage.inventory.horse_gear.armor="horse_armor"
+	check(stage.horse_pose().shadow_sheet==Gear._shadow("both"),"Actual mounted arena reads equipped armor and registered shadow")
 	stage._process(0.);stage.painting.queue_redraw();await capture("arena-mounted-heraldic-barding")
 	stage.player=stage._safe_mount_entry(stage.player);stage.horse_drive.stop();check(stage.toggle_mount(),"Actual dismount with barding")
 	stage.parked_graze_delay=0.;stage.parked_idle.begin("Paw",false);stage.parked_idle.advance(.3,false,false)
