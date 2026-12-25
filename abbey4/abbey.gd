@@ -1248,6 +1248,11 @@ func _resolve_actor(_from:Vector2,target:Vector2,radius:float)->Vector2:
 func _actor_position_clear(pos:Vector2,radius:float)->bool:
 	return _resolve(pos,radius).distance_squared_to(pos)<.04
 
+# Flying debris uses the exact same resolver by default. Generated
+# floors may reject a provably empty sector before the full collision walk.
+func resolve_debris(goal:Vector2,_clear_cells:Dictionary)->Vector2:
+	return _resolve(goal,2.)
+
 func _resolve(pos: Vector2, radius: float) -> Vector2:
 	pos = pos.clamp(dungeon_bounds.position,dungeon_bounds.end)
 	if has_regent and pos.y< -480:

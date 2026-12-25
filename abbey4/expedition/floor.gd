@@ -202,6 +202,38 @@ func _player_box(wall: Rect2) -> Rect2:
 	var north := 0. if wall.size.x>=wall.size.y else PLAYER_CLEARANCE
 	return wall.grow_individual(PLAYER_CLEARANCE,north,PLAYER_CLEARANCE,NORTHWARD_CLEARANCE)
 
+# A local 16-world-unit broad phase for the many fragment trajectories
+# after a multi-target kill. Cache only the PROOF that an entire cell is
+# clear of every expanded collider. The cache belongs to one effect tick,
+# so a smashed prop or a debug edit can never leave a stale clearance.
+# All near-wall, doorway, irregular void and outdoor scenery contacts still
+# go through the same full resolver, in its original collision order.
+const DEBRIS_CELL:=16.
+func resolve_debris(goal:Vector2,clear_cells:Dictionary)->Vector2:
+	if has_regent and goal.y<-480.:
+		return _resolve(goal,2.)
+	var key:=Vector2i((goal/DEBRIS_CELL).floor())
+	if not clear_cells.has(key):
+		clear_cells[key]=_debris_cell_clear(Rect2(Vector2(key)*DEBRIS_CELL,Vector2.ONE*DEBRIS_CELL))
+	return goal if clear_cells[key] else _resolve(goal,2.)
+
+func _debris_cell_clear(cell:Rect2)->bool:
+	var safe_bounds:=dungeon_bounds.grow(-22.) if plan.has("custom_floor") else dungeon_bounds
+	if not safe_bounds.encloses(cell):return false
+	# One region must cover the entire sector. Boundary joins are deliberately
+	# rejected even if their union happens to be safe.
+	if plan.has("floor_regions") and not plan.floor_regions.any(func(region):return region.encloses(cell)):return false
+	for wall:Rect2 in walls:
+		if wall.grow(2.).intersects(cell,true):return false
+	for outside:Rect2 in voids:
+		if outside.grow(2.).intersects(cell,true):return false
+	for rock:Vector3 in obstacles:
+		var r:=rock.z+2.
+		if Rect2(Vector2(rock.x-r,rock.y-r),Vector2.ONE*r*2.).intersects(cell,true):return false
+	for box:Rect2 in prop_collision:
+		if box.grow(2.).intersects(cell,true):return false
+	return true
+
 func _resolve(pos:Vector2,radius:float)->Vector2:
 	if plan.has("custom_floor"):
 		var inside:=dungeon_bounds.grow(-20.-radius)

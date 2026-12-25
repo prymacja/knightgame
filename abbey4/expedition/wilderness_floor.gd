@@ -108,6 +108,12 @@ func _parked_clearance(at:Vector2,center:Vector2,axis:Vector2)->float:
 # Use the actual ground capsule plus each actor's radius, not the sprite AABB.
 # The exact oriented physical capsules are shared by player, follower,
 # enemy, horse and path queries; no full sprite AABB collider.
+func _debris_cell_clear(cell:Rect2)->bool:
+	if not super._debris_cell_clear(cell):return false
+	for bounds:Rect2 in scenery_bounds:
+		if bounds.grow(2.).intersects(cell,true):return false
+	return true
+
 func _resolve(pos:Vector2,radius:float)->Vector2:
 	var result:=super._resolve(pos,radius)
 	if scenery_capsules.is_empty():return result

@@ -407,6 +407,15 @@ func _trace_head_stroke(box:Rect2)->void:
 		var p:=Vector2i(width-1-cell.x,cell.y) if knight.mirror else cell
 		if not contacts.has(p): contacts[p]=256+int(knight.mace_samples[cell])
 	if contacts.is_empty(): return
+	# Rank the original insertion order once, before querying any actor.
+	# Stable ties preserve the first cell selected by the old dictionary
+	# scan. Fresh sample rank remains strictly before the lingering ribbon.
+	var cells:=PackedVector2Array()
+	var ordered:=PackedInt32Array()
+	for p:Vector2i in contacts:
+		ordered.append((int(contacts[p])<<16)|cells.size())
+		cells.append(Vector2(p))
+	ordered.sort()
 	for enemy in enemy_poses:
 		if enemy.last_hit==game.swing_id or enemy.hp<=0 or touched.get(enemy,-1)==game.swing_id: continue
 		var data:Array=enemy_poses[enemy]
@@ -419,14 +428,15 @@ func _trace_head_stroke(box:Rect2)->void:
 		var region:Rect2=data[3]
 		var best:=2147483647
 		var best_point:=Vector2.ZERO
-		for p:Vector2i in contacts:
-			var order:int=contacts[p]
-			if order>=best or p.x<first.x or p.y<first.y or p.x>=last.x or p.y>=last.y: continue
-			var pixel:=trace_top+Vector2(p)*2.+Vector2.ONE
+		for packed:int in ordered:
+			var p:=cells[packed&65535]
+			if p.x<first.x or p.y<first.y or p.x>=last.x or p.y>=last.y: continue
+			var pixel:=trace_top+p*2.+Vector2.ONE
 			var point:Vector2=inv*pixel-data[4]+region.position
 			if region.has_point(point) and body.get_bitv(Vector2i(point)):
-				best=order
+				best=packed>>16
 				best_point=pixel
+				break
 		if best==2147483647: continue
 		touched[enemy]=game.swing_id
 		head_touched[enemy]=Vector2i(game.swing_id,head_trace_serial*1024+best)
@@ -898,13 +908,14 @@ func advance(dt: float) -> void:
 	_wet_footsteps(dt)
 	burn_visuals.advance(dt,game)
 	poison_visuals.advance(dt,self)
+	var clear_debris_cells:Dictionary={}
 	for i in range(chunks.size()-1,-1,-1):
 		var c:=chunks[i]
 		c.t+=dt
 		c.up-=600.*dt
 		c.h+=c.up*dt
 		var goal:Vector2=c.p+c.v*dt
-		c.p=game._resolve(goal,2.)
+		c.p=game.resolve_debris(goal,clear_debris_cells)
 		if c.p.distance_to(goal)>.2:c.v*=-.42
 		if c.h<=0.:
 			c.h=0.

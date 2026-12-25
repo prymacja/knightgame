@@ -47,3 +47,20 @@ Focused headless: player trace 513/513, native pose 18/18, floor performance 49/
 4. **Virtualized backpack and lazy Studio atlas loading**: instantiate only visible rows for extreme 4,096-copy inventories, preserve exact physical-item identities and keyboard/drag/scroll behavior. Large initial Studio atlas extraction can be staged similarly. Warm refreshes are already substantially faster; this is lower priority unless initial menu opening remains a practical complaint.
 
 Details and reproducibility: [floor performance](floor-performance.md), [world CPU audit](world-cpu-audit.md), [combat](combat.md), [asset pipeline](asset-pipeline.md), [equipment](equipment.md) and [lighting](lighting.md).
+
+
+## Follow-up — dense halberd hits (25 December)
+
+A seeded loaded floor (15 wall strips, 20 prop colliders) was stressed with a deliberately compact 12-target lethal halberd swing, two warm-ups and ten measured headless repetitions. The original head-rank scan and the optimized implementation were also compared independently over 256 heading/hand/weapon/pose/wear configurations, yielding 1,603 exact real overlaps including rank and chosen contact texel. The effect collision path was compared at 4,096 dungeon points and 4,096 actual forest encounter points (2,666 total collision-resolved outcomes), including walls, voids, props and actual oriented scenery capsule bounds; all resolved positions exactly matched.
+
+| Loaded dungeon, 12 lethal contacts | Baseline p50 / p95 | Optimized p50 / p95 |
+| --- | ---: | ---: |
+| Headless exact trace | 3.225 / 3.683 ms | 1.333 / 1.422 ms |
+| Headless worst debris tick per kill burst | 10.827 / 14.774 ms | 0.249 / 0.268 ms |
+| Headless 45 debris ticks | 65.072 / 66.778 ms | 8.224 / 8.400 ms |
+| Compatibility CPU trace (five samples after two warm-ups) | 4.599 / 9.318 ms | 3.256 / 3.505 ms |
+| Compatibility worst debris tick | 1.714 / 7.371 ms | 0.679 / 2.893 ms |
+| Compatibility 45 debris ticks | 53.545 / 78.322 ms | 9.296 / 13.622 ms |
+| Compatibility fenced impact render | 87.638 / 93.369 ms | 85.204 / 95.729 ms |
+
+The separate 10-sample warmed arena comparison of nonlethal 12-target swings measured halberd exact trace 2.684→1.261 ms and battle axe 1.422→0.966 ms; straight spear thrust and sword paths were unchanged (0.211/0.249 ms and 1.398/1.533 ms, normal run-to-run variance). Compatibility here is software LLVMPipe; the GPU-fenced full render is not claimed faster. The major measured win is the CPU debris burst without dropping, simplifying or reducing particles, their material, collision, stains or persistence. In a separate frozen, lit, seeded-render fixture following a real 12-target nonlethal halberd strike and deterministic falling fragments, the before/after 1280×720 pigment, material, lit, and final game image were all byte-identical (3,686,400 decoded RGBA pixels). An initially unlit capture was rejected as inadequate and the final one mounted a working lantern. The optimized default test passes 309 headless checks; the graphical performance/visual run passes 30, and earlier graphical exact-rank plus load-floor audit passes 280. Existing combat latency, weapon expansion, spear/mace, recoil, corpse loot, prop loot and wilderness checks pass. No shader, save format, hit damage, particle counts or trail artwork changed.
