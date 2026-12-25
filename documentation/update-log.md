@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-25T14:54:16+01:00 — Gentler Cynocephalus head shake and yawn depth
+
+Kept the native compass-facing head steady with only a one-texel upper-skull shake; muzzle, lower jaw, neck, body and equipment stay fixed. Corrected the near-side shield order for the west-facing yawn and reflected east-facing counterpart without changing neutral idle, other gestures or human art. The new exact visibility/material regression reproduced 32 near-shield overlap failures before the fix; all 432 shield checks and 64 constrained-motion checks now pass. Final idle audit 1,341/1,341 headless and 1,354/1,354 actual Compatibility; Studio 15/15 headless and 18/18 graphical; height 10/10 headless. Reviewed actual west/east Studio and detached Test captures and native-scale animated previews.
+
+Affected paths: abbey4/{cynocephalus_art,wardrobe}.gd, abbey4/tools/cynocephalus_idle_test.gd, documentation/{cynocephalus-studio,update-log}.md.
+
 ## 2026-12-25T14:53:15+01:00 — Compact dark steel censer
 
 Replaced the bulky three-chain vessel with a five-native-texel-wide dark steel bowl supported by exactly two slender opposing chains. The open suspension gap, quieter metallic highlights, narrower rim and smaller Equipment icon maintain the shared native pitch. Red and green material response are lowered locally for the steel; crozier, background lighting and existing censer swing and smoke lid anchor are unchanged. The vessel remains suspended just above the local ground.
@@ -9,6 +15,7 @@ Replaced the bulky three-chain vessel with a five-native-texel-wide dark steel b
 Verification: clerical hands 723/723 headless and 736/736 actual Compatibility, including all headings, both hands, connected pigment/material geometry, two-chain aperture, exact lid anchor and actual Equipment, Studio, Test and dungeon captures. Censer bees 1,382/1,382 headless and 1,391/1,391 actual Compatibility, confirming the unchanged smoke and hive behavior. Native pose sheet and subdued dungeon-lit appearance inspected.
 
 Affected paths: abbey4/clerical_hand_art.gd, abbey4/tools/clerical_hand_test.gd, documentation/{equipment,update-log}.md.
+
 
 ## 2026-12-25T14:25:00+01:00 — Integrated ambient idle runtime, atlas and regressions
 

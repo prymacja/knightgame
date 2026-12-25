@@ -99,7 +99,7 @@ const REAR:=[
 # finite clip durations are also the public game/Studio scheduling contract.
 const IDLE_CLIPS:={"IdleYawn":12,"IdleShake":8}
 const YAWN_LEVELS:=[0,0,1,1,2,2,2,2,1,1,0,0]
-const SHAKE_TURNS:=[0,-1,1,-1,1,-1,1,0]
+const SHAKE_TURNS:=[0,-1,-1,0,1,1,0,0]
 const TONGUE:=Color("8b5849")
 const TONGUE_MAT:=Color(.028,.43,.01,1.)
 
@@ -205,10 +205,10 @@ static func pixel(c:String,screen_x:int,y:int)->Color:
 static func paint(ink:Image,material:Image,anchor:Vector2i,neck:Vector2,fore:Vector2,reflected:=false,idle_clip:="",idle_frame:=0)->void:
 	var turn:=0
 	if idle_clip=="IdleShake":
-		# Alternating adjacent anatomical head plates turn around the
-		# same planted neck, not around an independently translated face.
+		# A small upper-skull roll around the planted nape, never a
+		# jump to a different compass plate. Preserve the muzzle axis
+		# while the brow/ear silhouette flicks by one native texel.
 		turn=SHAKE_TURNS[clampi(idle_frame,0,SHAKE_TURNS.size()-1)]*(-1 if reflected else 1)
-		fore=fore.rotated(float(turn)*PI*.25)
 	var gape:int=YAWN_LEVELS[clampi(idle_frame,0,YAWN_LEVELS.size()-1)] if idle_clip=="IdleYawn" else 0
 	var rows:=_yawning_rows(fore,gape)
 	# From the rear the opened mouth itself is occluded. At maximum
@@ -224,9 +224,9 @@ static func paint(ink:Image,material:Image,anchor:Vector2i,neck:Vector2,fore:Vec
 			var c:=run[i]
 			if c==".":continue
 			var x:=(int(row[0])+i)*flip
-			# The upper skull sways one native cell at the extremes;
-			# the connected neck rows stay at their solved body anchor.
-			if turn!=0 and y<=4:x+=turn
+			# Ears, brow and eyes sway one native cell; the lower muzzle,
+			# jaw and neck retain the original compass plate and anchor.
+			if turn!=0 and y<=5:x+=turn
 			var row_y:=y-7
 			var p:=center+Vector2i(x,row_y-int(rear_lift and y<=4))
 			var pigment:=pixel(c,-x if reflected else x,row_y)

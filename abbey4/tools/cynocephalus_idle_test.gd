@@ -96,6 +96,22 @@ func run()->void:
 				var row:int=f+(0 if action=="IdleYawn" else Dog.IDLE_CLIPS.IdleYawn)
 				sheet.blit_rect_mask(ink,ink,Rect2i(1,3,30,26),Vector2i(h*30,row*26))
 			check(frames.size()>=2,"Distinct animated heads across %s %d"%[action,h])
+		for f in Dog.IDLE_CLIPS.IdleShake:
+			var shake:Array=native_head(h,"IdleShake",f)
+			var shift:int=Dog.SHAKE_TURNS[f]
+			var localized:=absi(shift)<=1
+			# Rows y>=15 (relative mouth/neck >= -1) do not move;
+			# ears, brow and eyes alone follow a one-native-pixel roll.
+			for y in range(32):
+				for x in range(32):
+					var source_x:=x-(shift if y<15 else 0)
+					if source_x<0 or source_x>=32:continue
+					var a:Color=shake[0].get_pixel(x,y)
+					var b:Color=base[0].get_pixel(source_x,y)
+					# Fixed screen lighting can change a fur shade, but the
+					# native coverage and registered material remain exact.
+					localized=localized and a.a==b.a and shake[1].get_pixel(x,y)==base[1].get_pixel(source_x,y)
+			check(localized,"Shake is localized upper-skull motion, no compass turn %d/%d"%[h,f])
 		var wide:Image=native_head(h,"IdleYawn",5)[0]
 		var teeth:=count_color(wide,Dog.FANG)
 		if h in [0,1,2,3,4]:check(teeth>count_color(base[0],Dog.FANG) and count_color(wide,Dog.MOUTH)>2 and count_color(wide,Dog.TONGUE)>0,"Open jaw exposes ivory teeth and recessed oral cavity %d"%h)
@@ -130,6 +146,32 @@ func run()->void:
 			body.render("IdleYawn",5,h)
 			check(body.pixels.get_data()==malformed,"Incompatible hats still cannot obscure the canine head")
 	check(body_sheet.save_png(OS.get_temp_dir().path_join("cynocephalus-idle-armed.png"))==OK,"Native armed yawn and shake turnaround")
+	# In near-side western profiles, the left-hand shield (and the
+	# reflected right-hand/eastern equivalent) is in front of the jaw.
+	# No newly opened canine mouth pixel may erase an already visible
+	# shield face, regardless of the native shield material/shape.
+	var shield_proof:=Image.create_empty(8*48,12*52,false,Image.FORMAT_RGBA8)
+	shield_proof.fill(Color("38362b"))
+	for reflected:bool in [false,true]:
+		for shield:String in Rig.SHIELDS:
+			body.look.right_arm=shield if reflected else "sword"
+			body.look.left_arm="sword" if reflected else shield
+			body.look.chest=""
+			for h:int in ([0,1,2] if reflected else [2,3,4]):
+				body.render("Idle",0,h)
+				var face:Dictionary=body.shield_face_pixels.duplicate()
+				var idle:Image=body.pixels.duplicate()
+				var idle_mat:Image=body.relief.duplicate()
+				for f in Dog.IDLE_CLIPS.IdleYawn:
+					body.render("IdleYawn",f,h)
+					var preserved:=not face.is_empty()
+					for raw:Vector2i in face:
+						var screen:=Vector2i(body.pixels.get_width()-1-raw.x,raw.y) if body.mirror else raw
+						preserved=preserved and body.shield_face_pixels.has(raw) and body.pixels.get_pixelv(screen)==idle.get_pixelv(screen) and body.relief.get_pixelv(screen)==idle_mat.get_pixelv(screen)
+					check(preserved,"Foreground shield remains above yawn: %s %s %d/%d"%[str(reflected),shield,h,f])
+					if shield=="shield":
+						shield_proof.blit_rect_mask(body.pixels,body.pixels,Rect2i(Rig.ANCHOR-Vector2i(24,46),Vector2i(48,52)),Vector2i(h*48,f*52))
+	check(shield_proof.save_png(OS.get_temp_dir().path_join("cynocephalus-yawn-shield-layer.png"))==OK,"Actual foreground shield native poses")
 	body.look.cynocephalus=false
 	body.render("Idle",0,2)
 	var human:=body.pixels.get_data()
@@ -164,13 +206,27 @@ func run()->void:
 		var index:int=studio.motion_values.find(action)
 		check(index>=0 and studio.motion_picker.get_item_text(index)==Dog.idle_label(action),"Actual Studio labelled action "+action)
 		studio.motion_picker.select(index);studio.motion_picker.item_selected.emit(index)
-		for h in [0,2,5,6]:
+		for h in [0,2,4,5,6]:
 			studio.heading=h
 			studio.direction.select(h)
 			studio.clock=5. if action=="IdleYawn" else 2.
 			studio._process(0.)
 			check(studio.frame_label.text.contains(Dog.idle_label(action)),"Actual Studio frame label uses spaced motion name")
 			await capture("cynocephalus-%s-studio-%d.png"%[action,h])
+	var actual_look:Dictionary=studio.model.look.duplicate(true)
+	studio.model.look.right_arm="shield"
+	studio.model.look.left_arm="sword"
+	studio._refresh_wardrobe_controls()
+	var yawn_index:int=studio.motion_values.find("IdleYawn")
+	studio.motion_picker.select(yawn_index)
+	studio.motion_picker.item_selected.emit(yawn_index)
+	studio.heading=0
+	studio.direction.select(0)
+	studio.clock=5.
+	studio._process(0.)
+	await capture("cynocephalus-IdleYawn-mirrored-east.png")
+	studio.model.look=actual_look
+	studio._refresh_wardrobe_controls()
 	var area:=Area.new()
 	area.configure_preview(studio.model,"cynocephalus",{})
 	root.add_child(area)
@@ -183,7 +239,7 @@ func run()->void:
 		check(button!=null,"Actual Test button "+action)
 		if button!=null:button.pressed.emit()
 		area.aim_valid=false
-		area.facing=Vector2.DOWN
+		area.facing=Vector2.LEFT if action=="IdleYawn" else Vector2.DOWN
 		area.advance_preview(5.1/Dog.idle_fps(action),Vector2.ZERO,false,false)
 		check(area.pose_clip==action and area.pose_frame==5,"Finite Test playback reaches authored frame "+action)
 		await capture("cynocephalus-%s-test.png"%action)

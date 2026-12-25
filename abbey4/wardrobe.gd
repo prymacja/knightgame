@@ -3604,9 +3604,12 @@ func dress(joints: Dictionary) -> void:
 		depth_layer=BODY_LAYER
 	if front_r and j.clip!="AtEase" and not throwing_hand(1): arm(1,true,plate)
 	# A southward-facing shield carried in front of the chest is also in
-	# front of the chin/helmet wherever their silhouettes meet. Keep the
-	# face in front of weapons and of all far/rear shields as before.
-	var head_behind_shield:bool=front_l and j.fore.y>.3 and secondary in SHIELDS and not throwing_hand(-1)
+	# front of the chin/helmet wherever their silhouettes meet. The opened
+	# Cynocephalus jaw is longer than its ordinary silhouette: it also
+	# sits behind the near western shield (reflected to eastern with the
+	# opposite hand). Neutral endpoints and all other poses are unchanged.
+	var near_yawn:bool=cyn_idle_clip=="IdleYawn" and j.fore.x<-.6 and not CynocephalusArt.idle_pose_key(cyn_idle_clip,cyn_idle_frame).is_empty()
+	var head_behind_shield:bool=front_l and (j.fore.y>.3 or near_yawn) and secondary in SHIELDS and not throwing_hand(-1)
 	if head_behind_shield: head()
 	if front_l and not throwing_hand(-1): arm(-1,true,plate)
 	if near_shield:
