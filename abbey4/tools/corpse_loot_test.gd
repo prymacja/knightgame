@@ -49,7 +49,7 @@ func run_test()->void:
 		var b:=Corpse.record(source,pos,Vector2.UP,42,0)
 		valid=valid and a==b and a.loot.size()>=2 and not a.condition.is_empty() and a.position==pos and a.heading==6
 		for gear:String in a.condition:
-			valid=valid and Inventory.ITEMS.has(gear) and a.condition[gear]>=.04 and a.condition[gear]<=.32
+			valid=valid and Inventory.ITEMS.has(gear) and a.condition[gear]>=.05 and a.condition[gear]<=.32
 		source.kind="wild beast"
 		var meat:=Corpse.record(source,pos,Vector2.UP,42,0)
 		if meat.loot.has("raw_meat"): raw_count+=1
@@ -136,7 +136,7 @@ func run_test()->void:
 	var owned:String=body.condition.keys()[0]
 	if not demo.inventory.owns(owned): demo.inventory.add_to_backpack(owned)
 	demo.inventory.set_condition(owned,.81)
-	var old_count:int=demo.inventory.backpack.count(owned)
+	var old_count:int=demo.inventory.gear_copy_count(owned)
 	var expected:Dictionary={}
 	for key:String in body.condition:
 		if not demo.inventory.owns(key): expected[key]=body.condition[key]
@@ -228,7 +228,7 @@ func run_test()->void:
 	keypress.pressed=false
 	root.push_input(keypress)
 	await process_frame
-	check(stage.floor_state.opened.has(id) and is_equal_approx(demo.inventory.condition_of(owned),.81) and demo.inventory.backpack.count(owned)==old_count,"Real Left Ctrl search preserves previously owned gear and condition")
+	check(stage.floor_state.opened.has(id) and is_equal_approx(demo.inventory.condition_of(owned),.81) and demo.inventory.gear_copy_count(owned)==old_count+int(body.loot[owned]) and demo.inventory.gear_reserves.keys().any(func(copy):return Inventory.catalog_id(copy)==owned and is_equal_approx(demo.inventory.condition_of(copy),body.condition[owned])),"Real Left Ctrl search creates independent copies and preserves previously owned gear and condition")
 	check(demo.status=="" and not demo.interaction_prompt().has("loot"),"Successful loot shows no Found notice or stale preview")
 	stage.hud.loot_prompt=demo.interaction_prompt()
 	stage.hud._update_loot_preview(.045)

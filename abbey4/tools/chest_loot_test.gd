@@ -134,7 +134,7 @@ func run()->void:
 		if Inventory.ITEMS.has(item) and item!="torch":
 			check(demo.inventory.owns(item),"Found equipment is held in real inventory: "+item)
 	# Search the other natural chests to exercise actual gear pickups and
-	# duplicate conversion, rather than only sampling the deterministic table.
+	# physical duplicates, rather than only sampling the deterministic table.
 	var new_gear:=0
 	var duplicate_gear:=0
 	for other:Dictionary in stage.plan.containers:
@@ -144,19 +144,18 @@ func run()->void:
 		var own_before:Dictionary={}
 		for item in reward_other:
 			if Inventory.ITEMS.has(item) and item!="torch":
-				own_before[item]=demo.inventory.owns(item)
-				# Exercise duplicate payout on the first suitable bonus.
+				own_before[item]=demo.inventory.gear_copy_count(item)
+				# Exercise a physical duplicate on the first suitable bonus.
 				if not own_before[item] and duplicate_gear==0:
 					demo.inventory.add_to_backpack(item)
-					own_before[item]=true
+					own_before[item]=1
 				if own_before[item]:
-					expected_gold+=maxi(1,floori(float(Inventory.ITEMS[item].price)*.5))
 					duplicate_gear+=1
 				else: new_gear+=1
 		var gold_before:int=demo.inventory.gold
-		check(demo.open_cache(other) and demo.inventory.gold-gold_before==expected_gold,"Chest reward exact; spare gear converted, if present")
-		for item in own_before: check(demo.inventory.owns(item),"Item registered uniquely: "+item)
-	check(duplicate_gear>0 and new_gear>0,"Real new gear collected; owned gear rewarded without a second copy")
+		check(demo.open_cache(other) and demo.inventory.gold-gold_before==expected_gold,"Chest reward exact; no automatic gear sale")
+		for item in own_before: check(demo.inventory.gear_copy_count(item)==int(own_before[item])+int(reward_other[item]),"All physical copies registered: "+item)
+	check(duplicate_gear>0 and new_gear>0,"Real new gear collected; duplicate gear also appears physically")
 	check(demo.checkpoint(),"Opened chest and loot checkpointed")
 	var saved:Dictionary=demo.store.load_slot(demo.run.slot)
 	check(saved.floors[0].opened.has(chest.id) and not saved.floors[0].broken.has(chest.id),"Old-compatible opened IDs persist independently from destruction")

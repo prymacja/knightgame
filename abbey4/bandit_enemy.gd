@@ -452,15 +452,21 @@ static func advance(game,d,dt:float,target:Vector2,shield_range:float)->Vector2:
 	d.mode="idle"
 	return Vector2.ZERO
 
+# The new drop is still a physical item even if the enemy used it until
+# blunt or almost broken. Do not repair worn gear during combat, and
+# preserve actual fuel (a lamp's oil is not structural durability).
+static func drop_condition(id:String,value:float)->float:
+	return clampf(value,0. if id in ["torch","lantern"] else .05,1.)
+
 static func loot_from(data:Dictionary)->Dictionary:
 	var items:Dictionary={}
 	var condition:Dictionary={}
 	for id:String in data.get("gear",[]):
 		if id in GENERIC_CLOTHING or id not in Gear.ITEMS:continue
 		items[id]=1
-		if Gear.CONDITION_KIND.has(id):condition[id]=clampf(float(data.get("condition",{}).get(id,1.)),0.,1.)
+		if Gear.CONDITION_KIND.has(id):condition[id]=drop_condition(id,float(data.get("condition",{}).get(id,1.)))
 	for id:String in data.get("provisions",{}):
-		if id=="gold" or id in Gear.ITEMS:
+		if id=="gold" or id in Gear.ITEMS or id in Gear.PROVISIONS or Gear.MATERIALS.has(id):
 			items[id]=int(items.get(id,0))+int(data.provisions[id])
-			if Gear.CONDITION_KIND.has(id):condition[id]=clampf(float(data.condition.get(id,1.)),0.,1.)
+			if Gear.CONDITION_KIND.has(id):condition[id]=drop_condition(id,float(data.get("condition",{}).get(id,1.)))
 	return {"loot":items,"condition":condition}

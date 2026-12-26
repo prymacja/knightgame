@@ -37,7 +37,7 @@ static func record(source:Dictionary, position:Vector2, axis:Vector2, seed_value
 			return result
 		loot.sword=1
 		loot.buckler=1
-		result.condition={"sword":rng.randf_range(.04,.32),"buckler":rng.randf_range(.04,.32)}
+		result.condition={"sword":maxf(.05,rng.randf_range(.04,.32)),"buckler":maxf(.05,rng.randf_range(.04,.32))}
 		return result
 	match kind:
 		"bandit","reanimated":
@@ -61,7 +61,7 @@ static func record(source:Dictionary, position:Vector2, axis:Vector2, seed_value
 		if Inventory.CONDITION_KIND.has(item):
 			# Most abandoned equipment is nearly unusable. Exact condition
 			# is stored at death and never rerolled by save/reload.
-			result.condition[item]=rng.randf_range(.04,.32 if depth<2 else .48)
+			result.condition[item]=Bandits.drop_condition(item,rng.randf_range(.04,.32 if depth<2 else .48))
 	return result
 
 static func cell(body:Dictionary)->Rect2:

@@ -567,6 +567,11 @@
       "timeout_seconds": 300
     },
     {
+      "script": "loot_physical_copies_test.gd", "gpu_only": false,
+      "reason": "Actual inventory physical loot copies, condition floor, cap/rollback, frozen preview reflow and exact partial torch data.",
+      "args": [], "expected": ["Physical loot copies: 17 checks, 0 failures"], "timeout_seconds": 240
+    },
+    {
       "script": "loot_drag_drop_test.gd",
       "gpu_only": false,
       "reason": "Actual pointer sweep and equipment drag to persistent ground markers, including saved worn items and reserve copies.",

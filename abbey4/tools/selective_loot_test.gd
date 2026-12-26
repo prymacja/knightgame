@@ -157,7 +157,8 @@ func run_test()->void:
 	check(stage.hud.loot_preview_items.size()==5 and point_for("ruby")==Vector2.INF,"Same pile immediately reflows only remaining stacks")
 	check(not demo.collect_preview_item(ID,"ruby"),"Already-taken item cannot be granted by stale call")
 	check(click("raw_meat") and demo.inventory.material_count("raw_meat")==2,"Click grants complete displayed material stack")
-	check(click("sword") and is_equal_approx(demo.inventory.condition_of("sword"),.81) and demo.inventory.gold==gold+floori(float(Gear.ITEMS.sword.price)*.5*.64),"Duplicate worn gear preserves condition and follows normal gold conversion")
+	var sword_count:int=demo.inventory.gear_copy_count("sword")
+	check(click("sword") and is_equal_approx(demo.inventory.condition_of("sword"),.81) and demo.inventory.gold==gold and demo.inventory.gear_copy_count("sword")==sword_count+1 and demo.inventory.gear_reserves.keys().any(func(id):return Gear.catalog_id(id)=="sword" and is_equal_approx(demo.inventory.condition_of(id),.64)),"Duplicate worn gear appears as a separate physical copy with its own wear, no automatic sale")
 	var converted:int=demo.inventory.gold
 	check(click("gold") and demo.inventory.gold==converted+3,"Gold slot gives exact gold stack")
 	check(demo.run.potion==0 and not demo.inventory.owns("spear") and demo.cache_rewards(body)=={"potion":2,"spear":1},"All other item stacks remain untouched")

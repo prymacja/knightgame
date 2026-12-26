@@ -465,10 +465,17 @@ func loot_sweep_end()->void:
 	loot_sweep_cancelled=false
 	# The old marker may be fading after leaving range. Never redraw
 	# already-collected slots on release while its fade completes.
-	if not loot_sweep_taken.is_empty():
+	var reflow:=not loot_sweep_taken.is_empty()
+	if reflow:
 		loot_preview_items=loot_preview_items.filter(func(item):return not loot_sweep_taken.has(item.id))
 	loot_sweep_taken.clear()
 	loot_prompt=game.interaction_prompt()
+	# A partially accepted stack may have the same count as the original
+	# frozen snapshot (e.g. a loose unit was merged before the claim).
+	# Rebuild a still-live pile on release even in that equality case;
+	# otherwise the retained units become an invisible, unclickable slot.
+	if reflow and loot_prompt.get("loot_id","")==loot_preview_snapshot.get("loot_id","") and loot_prompt.get("loot_at",Vector2.INF)==loot_preview_snapshot.get("loot_at",Vector2.INF):
+		loot_preview_snapshot["loot"]={}
 	_update_loot_preview(0.)
 	loot_preview_layer.queue_redraw()
 	loot_cues.queue_redraw()

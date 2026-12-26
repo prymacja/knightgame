@@ -1542,41 +1542,23 @@ func _stack_space(id:String,amount:int)->int:
 	if Inventory.MATERIALS.has(id):return clampi(Inventory.MAX_STACK-inventory.material_count(id),0,amount)
 	if id in Inventory.PROVISIONS:return clampi(Inventory.MAX_STACK-int(run.get(id,0)),0,amount)
 	if id=="torch":return clampi(Inventory.MAX_STACK-inventory.torch_count(),0,amount)
-	return amount if id=="gold" or Inventory.ITEMS.has(id) else 0
+	if Inventory.ITEMS.has(id):
+		# Each physical gear cell owns an independent condition. Accept
+		# only as many copies as the existing inventory can actually hold.
+		return clampi(Inventory.MAX_GEAR_COPIES-inventory.gear_reserves.size()+int(not inventory.owns(id)),0,amount)
+	return amount if id=="gold" else 0
 
-func _award_stack(item:String,amount:int,condition:float=1.,source_enemy:=false,partial_torch:=false,wick_enabled:=true,inventory_drop:=false,censer_charge:Dictionary={},dye:Variant=null)->void:
+func _award_stack(item:String,amount:int,condition:float=1.,wick_enabled:=true,censer_charge:Dictionary={},dye:Variant=null)->bool:
+	if amount<=0:return false
 	if item=="gold":inventory.award_gold(amount)
-	elif item=="torch":
-		# One partially burnt active torch plus any full reserve torches.
-		if partial_torch and condition<1.:
-			if not inventory.acquisition_owns("torch"):
-				inventory.add_to_backpack("torch")
-				inventory.set_condition("torch",condition,false)
-				amount-=1
-			elif inventory_drop:
-				inventory.award_gold(floori(float(Inventory.ITEMS.torch.price)*.5*condition))
-				amount-=1
-			# Retain the original bandit-drop valuation; only the player's
-			# dropped stack explicitly records its full reserve torches.
-			if not inventory_drop:
-				inventory.award_gold(floori(float(Inventory.ITEMS.torch.price)*.5*condition)*amount)
-				amount=0
-		if amount>0:inventory.add_to_backpack("torch",amount)
-	elif Inventory.MATERIALS.has(item):inventory.add_to_backpack(item,amount)
+	elif item=="torch" or Inventory.MATERIALS.has(item):inventory.add_to_backpack(item,amount)
 	elif Inventory.ITEMS.has(item):
-		if inventory_drop and inventory.has_method("add_gear_copy"):
-			inventory.call("add_gear_copy",item,amount,condition,wick_enabled,censer_charge,dye)
-			return
-		var added:=0 if inventory.acquisition_owns(item) else 1
-		if added:
-			inventory.add_to_backpack(item)
-			inventory.set_condition(item,condition,false)
-			if item=="lantern":inventory.lantern_enabled=wick_enabled
-		if amount>added:
-			var unit:=floori(float(Inventory.ITEMS[item].price)*.5*condition)
-			if not source_enemy:unit=maxi(1,unit)
-			inventory.award_gold(unit*(amount-added))
+		# Loot never silently sells the player's selection. The same
+		# physical spare path as the spawner preserves independent wear.
+		return inventory.add_gear_copy(item,amount,condition,wick_enabled,censer_charge,dye)
 	elif item in Inventory.PROVISIONS:run[item]=int(run.get(item,0))+amount
+	else:return false
+	return true
 
 # Only one partially burned torch can be active in inventory; reserves
 # are full torches. If an active partial conflicts, leave the other partial
@@ -1598,6 +1580,27 @@ func _take_dropped_torches(units:Array)->Array:
 			left.append(deferred)
 	return left
 
+# Original generated torch records can contain one partial plus fresh
+# reserves. Preserve the partial independently of the integer stack ledger
+# when the existing inventory has an incompatible partially burnt torch.
+func _take_generated_torches(cache:Dictionary,amount:int,claims:Dictionary)->int:
+	var condition:=clampf(float(cache.get("condition",{}).get("torch",1.)),0.,1.)
+	if condition<1.:
+		# Older ledgers took the partial first (sometimes sold it), so
+		# preserve their claim rather than inventing a second partial.
+		var old_claim:Variant=claims.get("torch",0)
+		var partial_taken:=bool(claims.get("__torch_partial_taken",old_claim is bool and old_claim or not old_claim is bool and int(old_claim)>0))
+		if partial_taken:condition=1.
+	var left:=_take_dropped_torches([{"count":amount,"condition":condition}])
+	var remaining:=0
+	var partial_left:=false
+	for unit:Dictionary in left:
+		remaining+=int(unit.count)
+		partial_left=partial_left or float(unit.condition)<1.
+	var grant:=amount-remaining
+	if grant>0 and condition<1.:claims["__torch_partial_taken"]=not partial_left
+	return grant
+
 func open_cache(cache:Dictionary,selected:String="")->bool:
 	return not _take_cache(cache,[] if selected.is_empty() else [selected]).is_empty()
 
@@ -1606,7 +1609,7 @@ func _take_cache(cache:Dictionary,requested:Array)->Array:
 	var id:String=cache.get("id","")
 	if id.is_empty():return []
 	var drops:Dictionary=stage.floor_state.get_or_add("player_drops",{})
-	if id.begins_with("corpse_foe_") or id.begins_with("corpse_debug_foe_"):
+	if stage.floor_state.get("corpses",{}).has(id) or id.begins_with("corpse_foe_") or id.begins_with("corpse_debug_foe_"):
 		cache=stage.floor_state.corpses.get(id,cache if drops.has(id) else {})
 		if cache.is_empty():return []
 	var prop:Dictionary=stage.prop_for_id(id)
@@ -1616,16 +1619,8 @@ func _take_cache(cache:Dictionary,requested:Array)->Array:
 	var rewards:=cache_rewards(cache)
 	var loose:Dictionary=drops.get(id,{}).get("items",{})
 	var taken:Array=[]
-	var copy_capacity:int=Inventory.MAX_GEAR_COPIES-inventory.gear_reserves.size()
 	for item:String in rewards:
-		if not (requested.is_empty() or item in requested) or _stack_space(item,int(rewards[item]))<=0:continue
-		if Inventory.ITEMS.has(item) and item!="torch" and loose.has(item):
-			var copies:=0
-			for unit:Dictionary in loose[item]:copies+=int(unit.count)
-			var needed:=maxi(0,copies-int(not inventory.owns(item)))
-			if needed>copy_capacity:continue
-			copy_capacity-=needed
-		taken.append(item)
+		if (requested.is_empty() or item in requested) and _stack_space(item,int(rewards[item]))>0:taken.append(item)
 	if taken.is_empty():return []
 	var previous:=Store.export_inventory(inventory)
 	var prior_supplies:=supplies()
@@ -1635,8 +1630,8 @@ func _take_cache(cache:Dictionary,requested:Array)->Array:
 	var previous_ledger:=ledger.duplicate(true)
 	var accepted:Array=[]
 	for item:String in taken:
-		# Recover physical player equipment first; generated duplicates
-		# use their existing resale behavior and don't overwrite its wear.
+		# Recover physical player equipment first; generated copies also
+		# retain their own wear without overwriting existing equipment.
 		var units:Array=loose.get(item,[])
 		var acquired:=false
 		var remaining:Array=[]
@@ -1649,8 +1644,8 @@ func _take_cache(cache:Dictionary,requested:Array)->Array:
 				var count:int=int(unit.count)
 				var grant:int=_stack_space(item,count)
 				if grant>0:
-					_award_stack(item,grant,float(unit.get("condition",1.)),true,false,bool(unit.get("lantern_enabled",true)),true,Inventory.valid_censer_charge(unit.get("censer_charge",{})),unit.get("dye"))
-					acquired=true
+					if _award_stack(item,grant,float(unit.get("condition",1.)),bool(unit.get("lantern_enabled",true)),Inventory.valid_censer_charge(unit.get("censer_charge",{})),unit.get("dye")):acquired=true
+					else:grant=0
 				if grant<count:
 					var deferred:=unit.duplicate();deferred.count=count-grant
 					remaining.append(deferred)
@@ -1659,9 +1654,13 @@ func _take_cache(cache:Dictionary,requested:Array)->Array:
 		if base.has(item):
 			var base_count:int=int(base[item])
 			var grant:int=_stack_space(item,base_count)
+			var claims:Dictionary=ledger.get(id,{}).duplicate()
+			if item=="torch":
+				grant=_take_generated_torches(cache,base_count,claims)
+			elif grant>0 and not _award_stack(item,grant,float(cache.get("condition",{}).get(item,1.))):
+				grant=0
 			if grant>0:
-				_award_stack(item,grant,float(cache.get("condition",{}).get(item,1.)),cache.has("source_enemy"),cache.get("sprite","")=="bandit")
-				var claims:Dictionary=ledger.get_or_add(id,{})
+				ledger[id]=claims
 				if grant==base_count:
 					claims[item]=true
 					base.erase(item)

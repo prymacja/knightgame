@@ -2,6 +2,11 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-26T04:03:00+01:00 — Full-run feedback: missing loot and enemy equipment condition
+
+- Fixed actual reward paths in `expedition/expedition.gd`, `expedition/corpse_loot.gd`, `bandit_enemy.gd` and `overlay.gd`: generated duplicate equipment now enters backpack as physical independently worn copies rather than secretly converting to resale gold. Capacity and failed checkpoints leave the unclaimed amount on its original marker; partial fuel units remain exact. The HUD reflows partially claimed live cells even when a merged stack has the same displayed remaining count. Enemy equipment snapshots have at least 5% durability or sharpness, while real torch/lantern fuel and player-dropped condition are exact. Bandit food/Oil provisions are no longer omitted.
+- New real-game physical loot audit passed 17/17 headless and Compatibility, including 4,096-copy cap, mouse sweep, actual EQ, same-count stale cells, rollback, bandit/skeleton snapshots and partial torch re-looting. Existing chest/corpse, skeleton 70, selective 44 and drag/drop 45 regressions pass.
+
 ## 2026-12-26T04:02:00+01:00 — Full-run feedback: encounter exit confirmation, pause ambience and foot speed
 
 - In `expedition/expedition.gd`, `game_flow.gd`, `soundscape.gd`, `travel_view.gd` and `world_view.gd`, a standalone interaction (Ctrl by default) opens the explicit Exit to Map / Return panel in an encounter; actual reachable loot retains Loot All priority. Alert cannot exit, Calm can confirm from anywhere, Return/Escape restores the same encounter, and failed saves roll back. Ambient beds and ongoing ambient point sounds stream-pause through actual pause/focus/modal state; UI cues and active services/camp preserve expected ambience. Only overland foot pace is 15% faster; mounted, town and village values unchanged.
