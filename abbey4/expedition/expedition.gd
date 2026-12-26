@@ -1724,10 +1724,10 @@ func _show_camp() -> void:
 	var sleep := _button("Rest Until Sunrise", _start_dialog_rest.bind(0,_show_camp))
 	sleep.disabled = not stage.floor_state.fire
 	if stage.floor_state.anchor:
-		_button("Return to Town via Anchor", _return_to_town)
+		_button("Return to Town", _return_to_town)
 		for index: int in run.floors:
 			if index != run.depth and run.floors[index].anchor:
-				_button("Travel to Floor %d Anchor" % (index + 1), _travel_to_anchor.bind(index))
+				_button("Travel to Floor %d" % (index + 1), _travel_to_anchor.bind(index))
 	_button("Continue", resume_stage)
 
 func sharpen_at_camp() -> bool:

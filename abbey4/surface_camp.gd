@@ -356,12 +356,12 @@ func _build_menu() -> void:
 			anchors.add_theme_constant_override("h_separation",8)
 			anchors.add_theme_constant_override("v_separation",8)
 			content.add_child(anchors)
-			var town:=_button("Town Anchor",_request_dungeon_anchor.bind(-1))
+			var town:=_button("Town",_request_dungeon_anchor.bind(-1))
 			town.custom_minimum_size=Vector2(118,30)
 			anchors.add_child(town)
 			for index:int in dungeon_host.run.floors:
 				if index==dungeon_host.run.depth or not dungeon_host.run.floors[index].anchor: continue
-				var anchor:=_button("Floor %d Anchor"%(index+1),_request_dungeon_anchor.bind(index))
+				var anchor:=_button("Floor %d"%(index+1),_request_dungeon_anchor.bind(index))
 				anchor.custom_minimum_size=Vector2(118,30)
 				anchors.add_child(anchor)
 	refresh_dungeon_buttons()

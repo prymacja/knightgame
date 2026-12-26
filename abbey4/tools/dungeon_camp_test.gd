@@ -398,6 +398,10 @@ func _test()->void:
 	var condition_before:Dictionary=demo.inventory.condition.duplicate(true)
 	var direction_before:Vector2=floor_stage.direction
 	var visual_before_enter:float=floor_stage.camp_visual_clock
+	# Provide one unlocked and one locked destination in this disposable
+	# run so the live dungeon camp has meaningful destination buttons.
+	demo._state(1).anchor=true
+	demo._state(2).anchor=false
 	_press(KEY_C)
 	await process_frame
 	await process_frame
@@ -421,7 +425,11 @@ func _test()->void:
 	for i in visible_actions.size():
 		var action:Button=visible_actions[i]
 		packed=packed and action.size==extent and action.position.distance_to(first+Vector2((i%3)*(extent.x+8),floori(i/3.)*(extent.y+8)))<.5
-	check(packed and not demo.surface_camp.menu.find_children("*","Button",true,false).any(func(node):return node.text=="Follower actions"),"Actual dungeon player menu uses uniform packed rows of three and Leave, with no follower toggle")
+	var all_buttons:Array=demo.surface_camp.menu.find_children("*","Button",true,false)
+	var destination_texts:Array=[]
+	for node in all_buttons:
+		if node.get_parent()!=player_grid:destination_texts.append(node.text)
+	check(packed and not all_buttons.any(func(node):return node.text=="Follower actions" or "Anchor" in node.text) and destination_texts==["Town","Floor 2"],"Live dungeon menu keeps its uniform player actions and compact Town/Floor destination labels, with no Anchor or follower toggle")
 	floor_stage.painting.trace_headless()
 	floor_stage.painting._bind_lamps(floor_stage.player)
 	check(floor_stage.camp_pose_amount>=.999 and floor_stage.painting.knight.j.clip in ["Sit","SitDown"] and floor_stage.camp_avatar_pose().clip=="Sit","Finished actual scene is seated, not a held combat pose")

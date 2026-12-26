@@ -2,6 +2,10 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-26T14:31:00+01:00 — Dungeon camp destination labels
+
+- Removed the redundant Anchor wording from the live dungeon camp and legacy camp destination buttons; Town/Floor N selectors retain their existing unlocked-destination gating, travel callbacks, and layout. The live dungeon-camp regression now checks the actual visible labels and excludes locked floors without adding a menu action or changing save data. All 55 headless and 58 Compatibility dungeon camp checks passed; the actual seated menu was captured and checked at 1280x720.
+
 ## 2026-12-26T04:07:00+01:00 — Full-run feedback: snake solar shadows and true masonry obscuration
 
 - Added `expedition/snake_solar_shadow.gd` with lazy compact source-model surface points for all four snake species, baked from the actual original three-dimensional animated geometry. Their ground footprint and dynamically projected time-of-day shadows remain connected during slithering, rising and wing movement. Existing solar union, actor/material scale, daylight, soft edges and non-serpent projections retained.
