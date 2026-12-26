@@ -1,6 +1,7 @@
 extends SceneTree
 const TorchFlame = preload("res://torch_flame.gd")
 const CampFlame = preload("res://camp_flame.gd")
+const Calendar=preload("res://expedition/run_calendar.gd")
 
 var failures:=0
 var checks:=0
@@ -415,7 +416,7 @@ func _test()->void:
 	var visual_after_enter:float=floor_stage.camp_visual_clock
 	check(visual_after_enter>visual_before_enter and is_equal_approx(float(floor_stage.light.get_shader_parameter("campfire_clock")),visual_after_enter) and is_equal_approx(float(floor_stage.light.get_shader_parameter("clock")),float(floor_stage.clock)),"Camp entry preserves the monotonic bonfire clock and leaves other fixture time frozen")
 	check(demo.stage==floor_stage and floor_stage.view_size.x<before.x and floor_stage.settings.distance==before_setting and floor_stage.player==before_pos,"Live scene zooms with no teleport or settings mutation")
-	check(demo.surface_camp.dungeon_stage==floor_stage and not demo.surface_camp.scene_visible and demo.surface_camp.menu.visible,"Same field camp menu overlays live dungeon, not fabricated background")
+	check(demo.surface_camp.dungeon_stage==floor_stage and not demo.surface_camp.scene_visible and demo.surface_camp.menu.visible and demo.surface_camp.date_hud.visible and demo.surface_camp.date_hud.text==Calendar.label(demo.run.minutes) and not demo.date_hud.visible and not demo.day_night_dial.visible and demo.floor_hud.visible,"Same field camp menu overlays real dungeon with one centered calendar and no globe")
 	await process_frame
 	var player_grid:GridContainer=demo.surface_camp.player_actions_grid
 	var visible_actions:Array=player_grid.get_children().filter(func(node):return node.visible)
@@ -462,7 +463,7 @@ func _test()->void:
 	floor_stage.painting.trace_headless()
 	check(floor_stage.painting.knight.j.clip=="SitDown" and int(floor_stage.painting.knight.j.frame)<8 and int(floor_stage.painting.knight.j.frame)>0 and floor_stage.paused,"Actual painting rig rises through intermediate frame before gameplay resumes")
 	await _capture("dungeon-camp-rising.png")
-	check(await _wait(demo,false) and demo.stage==floor_stage and not demo.suspended and floor_stage.view_size==before and not floor_stage.camp_zoom_active and floor_stage.player==before_pos,"Exit reverses zoom and resumes exact same scene, position, and camera distance")
+	check(await _wait(demo,false) and demo.stage==floor_stage and not demo.suspended and floor_stage.view_size==before and not floor_stage.camp_zoom_active and floor_stage.player==before_pos and demo.date_hud.visible and not demo.day_night_dial.visible and demo.floor_hud.visible and demo.date_hud.text==Calendar.surface_label(demo.run.minutes),"Exit reverses zoom and resumes exact same scene, position, camera and dungeon clock")
 	var exit_probe:=FlameProbe.new()
 	floor_stage.draw_prop_flame(exit_probe,foot,{"kind":"camp_flame"})
 	check(floor_stage.camp_visual_clock>visual_before_exit and is_equal_approx(float(floor_stage.light.get_shader_parameter("campfire_clock")),floor_stage.camp_visual_clock) and exit_probe.draws[0].region==Rect2(CampFlame.source_at(floor_stage.camp_visual_clock,hash(Vector2i(foot)))) and exit_probe.sparks==CampFlame.sparks(floor_stage.camp_visual_clock,hash(Vector2i(foot)),foot),"Camp exit retains the uninterrupted live flame, sparks and physical fixture phase")
@@ -542,7 +543,7 @@ func _test()->void:
 		if rest_changed and opacity>.05 and opacity<.95: fade_up=true
 		await process_frame
 	check(fade_down and pre_black and restored_black and fade_up and not invalid_change,"Dungeon health, stamina and dawn advance only at full black between the two real fades")
-	check(await _wait(demo,false) and demo.status.is_empty() and demo.notice_time==0. and not floor_stage.camp_zoom_active and not demo.suspended,"Rest until sunrise exits the same dungeon after checkpoint, with no success popup or stranded seated phase")
+	check(await _wait(demo,false) and demo.status.is_empty() and demo.notice_time==0. and not floor_stage.camp_zoom_active and not demo.suspended and demo.date_hud.visible and not demo.day_night_dial.visible and demo.date_hud.text==Calendar.surface_label(demo.run.minutes),"Rest until sunrise exits the same dungeon with the new date/hour and no globe or success popup")
 	await _capture("dungeon-rest-dawn.png")
 	var saved:Dictionary=demo.store.load_slot(1)
 	check(saved.hp==100 and is_equal_approx(float(saved.stamina),100.) and saved.location=="floor" and saved.depth==0 and saved.floors[0].fire,"Rest persists real floor health and stamina with no hunger penalty and lit fire, without teleport")

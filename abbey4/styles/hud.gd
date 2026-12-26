@@ -230,7 +230,7 @@ func sun() -> void:
 func debt() -> void:
 	var paper := Color("ded5c0")
 	for i in 2:
-		var x := 53 if i==0 else 207 if g.is_wilderness() else 1091
+		var x := 53 if i==0 else 207 if g.is_wilderness() or c.uses_dungeon_clock() else 1091
 		var value: float=g.hp if i==0 else g.stamina
 		panel(Rect2(x,51,136,62),bright.darkened(.36),1)
 		text_at("HP" if i==0 else "SP",x+12,76,19,paper)
@@ -267,10 +267,10 @@ func draw(canvas: Node2D,game,title: String) -> void:
 		"Mondrayn": mondrayn()
 		"Scorched Sun": sun()
 		"Your Debt Is Paid": debt()
-	var status_origin:Vector2=Vector2(360,60) if g.is_wilderness() and key=="Your Debt Is Paid" else STATUS_ORIGINS.get(key,Vector2(282,14))
+	var status_origin:Vector2=Vector2(360,60) if (g.is_wilderness() or c.uses_dungeon_clock()) and key=="Your Debt Is Paid" else STATUS_ORIGINS.get(key,Vector2(282,14))
 	StatusIcons.draw(c,status_origin,StatusIcons.actor_active(g))
 	if g.god_mode():
-		var y := 142 if g.is_wilderness() else 123 if key.begins_with("Cyclopean") else 138 if key=="Your Debt Is Paid" else 101
+		var y := 142 if g.is_wilderness() or c.uses_dungeon_clock() else 123 if key.begins_with("Cyclopean") else 138 if key=="Your Debt Is Paid" else 101
 		text_at("God mode",1149,y,14,bright,true)
 	if g.phase in [g.Phase.DEAD,g.Phase.WON]:
 		c.draw_rect(Rect2(0,0,1280,720),Color(INK,.76))

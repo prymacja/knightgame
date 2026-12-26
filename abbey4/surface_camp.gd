@@ -390,6 +390,7 @@ func _begin_enter() -> void:
 		tween.tween_callback(func():
 			title_label.show()
 			transitioning=false
+			_update_camp_calendar()
 			_show_normal_camp_menu()
 			fade.mouse_filter=Control.MOUSE_FILTER_IGNORE
 			exit_button.grab_focus())
@@ -1042,6 +1043,7 @@ func request_exit() -> void:
 	if dungeon_stage!=null:
 		title_label.hide()
 		menu.hide()
+		_update_camp_calendar()
 		tween.tween_method(dungeon_stage.set_camp_zoom,1.,0.,.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		tween.tween_callback(dungeon_stage.end_camp_view)
 		tween.tween_callback(exited.emit)

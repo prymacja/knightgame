@@ -570,9 +570,14 @@ func location_title() -> String:
 	if game.has_method("floor_title"):return String(game.floor_title())
 	return "Exploration" if game.exploration else "Level %d" % (game.wave+1)
 
+# Expedition owns the calendar and floor label together, independent of
+# the chosen combat HUD style. Standalone arena/test titles stay intact.
+func uses_dungeon_clock()->bool:
+	return game.has_method("floor_title") and not game.is_wilderness() and is_instance_valid(game.flow) and "floor_hud" in game.flow
+
 func _draw() -> void:
 	var expedition: bool = game.has_method("floor_title")
-	var title := location_title()
+	var title := "" if uses_dungeon_clock() else location_title()
 	if game.arena_style!="Default":
 		style_hud.draw(self,game,title)
 		return
@@ -585,7 +590,7 @@ func _draw() -> void:
 		StatusIcons.draw(self,status_at,StatusIcons.actor_active(game))
 		_draw_throw_slots()
 		if game.god_mode():
-			_words("God mode",Vector2(1148,142 if game.is_wilderness() else 91),16,GOLD)
+			_words("God mode",Vector2(1148,142 if game.is_wilderness() or uses_dungeon_clock() else 91),16,GOLD)
 		if not title.is_empty():_words(title,Vector2(1148,44),17)
 		for i in (0 if expedition else 3):
 			_diamond(Vector2(1124+24*i,63),6,GOLD)

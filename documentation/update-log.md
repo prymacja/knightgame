@@ -2,6 +2,11 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-26T14:55:00+01:00 — Dungeon calendar HUD
+
+- The active expedition now draws the existing two-line date and 12-hour clock in the upper-right dungeon corner without the day/night globe, with the current floor name directly below. The default and alternate combat HUDs retain vitals, status icons and debug labels without duplicating or colliding with the floor/date; outdoor layout and actual calendar speed remain unchanged. `abbey4/expedition/expedition.gd`, `overlay.gd`, `styles/hud.gd`, `surface_camp.gd` and the game-flow/world-map guides.
+- Dungeon camp shows only its established centered calendar when the menu finishes the zoom and the floor indicator stays separate; Leave and Sleep immediately restore the ordinary corner date, including the saved wake hour. Tested: seasonal calendar 47 headless and 49 graphical checks (real midnight, Boss-1, save/reload, smaller viewport, alternate HUDs and unchanged outdoor chronology); dungeon camp 55 headless and 58 graphical, encounter camp 36 graphical, world day/night 26 graphical and exact HUD vitals 23 graphical, all zero failures. Reviewed live torchlit dungeon, alternate styles and seated/returned camp captures.
+
 ## 2026-12-26T14:54:00+01:00 — Exclusive decorative golden crown
 
 - Added `golden_crown` to the canonical Head item, Tailor, Item Spawner and Sprite Studio catalogue; a fixed-gold, non-protective piece, not part of generated NPC outfits. The dedicated eight-direction native coronet, reflective gold material and separate 32px item illustration reside in `abbey4/decorative_hat_art.gd` at the established pixel pitch.

@@ -213,7 +213,49 @@ func run()->void:
 	demo._enter_floor(0)
 	await settle()
 	check_floor_clock(demo,"dungeon")
+	check(dungeon_layout_ok(demo) and demo.floor_hud.text=="Floor 1 / 10", "Dungeon shares visible native date/hour and floor label without a celestial globe")
+	# Use actual torchlit dungeon art and the ordinary CRT for the review,
+	# not a mostly black unlit threshold or a synthetic menu backdrop.
+	demo.inventory.move("torch","left_arm")
+	demo.inventory.set_condition("torch",1.,false)
+	demo.stage.player=demo.stage.plan.rooms[0]
+	demo.stage.direction=Vector2.DOWN
+	demo.stage.mouse_in_window=false
+	demo.stage._process(0.)
+	flow.screen_display.present(true,flow.tuning.values,false)
+	await save_frame(demo,1200.,"dungeon-clock")
+	var alternates_ok:=true
+	for style:String in ["Your Debt Is Paid","Darkwood","Cyclopean: The Great Abyss"]:
+		demo.stage.settings.style=style
+		demo.stage._sync_style()
+		await settle()
+		alternates_ok=alternates_ok and dungeon_layout_ok(demo)
+		if DisplayServer.get_name()!="headless":alternates_ok=alternates_ok and demo.stage.hud.style_hud.level.is_empty()
+		await save_frame(demo,1200.,"dungeon-clock-"+style.replace(" ","-").replace(":",""))
+	check(alternates_ok,"Dungeon clock and floor have one non-overlapping layout across alternate HUD styles")
+	demo.stage.settings.style="Default"
+	demo.stage._sync_style()
+	if DisplayServer.get_name()!="headless":
+		var old_size:=DisplayServer.window_get_size()
+		DisplayServer.window_set_size(Vector2i(960,540))
+		await settle()
+		check(dungeon_layout_ok(demo),"Dungeon clock and floor fit the reduced viewport")
+		DisplayServer.window_set_size(old_size)
+		await settle()
+	# Ordinary time, including midnight, remains continuous across actual
+	# floor-entry and persisted clock restoration in the same run.
+	demo.run.minutes=1440.
+	demo._update_hud()
+	check(demo.date_hud.text==Calendar.surface_label(1440.) and dungeon_layout_ok(demo),"Dungeon clock rolls over the date at midnight without the globe")
+	var saved_day:bool=demo.checkpoint()
+	demo._resume_slot(1)
+	await settle()
+	check(saved_day and demo.run.minutes==1440. and dungeon_layout_ok(demo),"Dungeon resume restores the same visible calendar and floor label")
+	demo._enter_floor(9)
+	await settle()
+	check(dungeon_layout_ok(demo) and demo.floor_hud.text=="Boss-1","Boss floor also presents its actual location name and calendar without the globe")
 	demo._open_surface("world",Vector2(1136,1066))
+	check(demo.date_hud.visible and demo.day_night_dial.visible and not demo.floor_hud.visible and demo.date_hud.offset_right==-112.,"Returning to the World Map restores the exact surface clock layout")
 	await settle()
 	demo._start_wilderness()
 	await settle()
@@ -221,6 +263,12 @@ func run()->void:
 	if demo._in_encounter():check_floor_clock(demo,"wilderness")
 	print("Calendar audit: ",checks," checks, ",failures," failures. Screenshots in ",out)
 	quit(failures)
+
+func dungeon_layout_ok(demo)->bool:
+	var date_rect:Rect2=demo.date_hud.get_global_rect()
+	var floor_rect:Rect2=demo.floor_hud.get_global_rect()
+	var view:=root.get_visible_rect()
+	return demo.date_hud.visible and demo.floor_hud.visible and not demo.day_night_dial.visible and demo.date_hud.text==Calendar.surface_label(demo.run.minutes) and demo.floor_hud.text==demo.stage.floor_title() and demo.stage.hud.uses_dungeon_clock() and view.encloses(date_rect) and view.encloses(floor_rect) and not date_rect.intersects(floor_rect) and date_rect.position.x>=800. and is_equal_approx(date_rect.end.x,floor_rect.end.x) and demo.date_hud.get_theme_font("font")==demo.face and demo.floor_hud.get_theme_font("font")==demo.face and demo.date_hud.mouse_filter==Control.MOUSE_FILTER_IGNORE and demo.floor_hud.mouse_filter==Control.MOUSE_FILTER_IGNORE
 
 func check_floor_clock(demo,place:String)->void:
 	var floor_stage=demo.stage
@@ -248,7 +296,7 @@ func check_floor_clock(demo,place:String)->void:
 	demo._process(1./60.)
 	var rate:float=1440./float(demo.run.cycle_seconds)
 	var expected:=rate/60.
-	check(motion_found and absf(float(demo.run.minutes)-initial-expected)<.001 and demo.day_night_dial.visible==(place=="wilderness") and demo.date_hud.visible==(place=="wilderness"),"Real "+place+" movement uses its intended calendar rate; outdoor clock visible only in wilderness")
+	check(motion_found and absf(float(demo.run.minutes)-initial-expected)<.001 and demo.day_night_dial.visible==(place=="wilderness") and demo.date_hud.visible and demo.floor_hud.visible==(place=="dungeon"),"Real "+place+" movement uses its intended calendar rate; globe only in wilderness")
 	initial=demo.run.minutes
 	floor_stage._physics_process(1./60.)
 	demo._process(1./60.)

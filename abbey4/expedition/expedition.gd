@@ -63,6 +63,7 @@ var content: VBoxContainer
 var face := MenuTheme.FONT
 var hud: Label
 var date_hud: Label
+var floor_hud: Label
 var day_night_dial:Control
 var surface_camp: FieldCamp
 var dialog_rest_fade:ColorRect
@@ -123,6 +124,21 @@ func _ready() -> void:
 	date_hud.offset_top=12.
 	date_hud.offset_bottom=88.
 	date_hud.hide()
+	floor_hud=Label.new()
+	_style_label(floor_hud)
+	floor_hud.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	floor_hud.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	floor_hud.add_theme_font_size_override("font_size",17)
+	floor_hud.add_theme_color_override("font_shadow_color",Color.BLACK)
+	floor_hud.add_theme_constant_override("shadow_offset_y",2)
+	floor_hud.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	ui.add_child(floor_hud)
+	floor_hud.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	floor_hud.offset_left=-350.
+	floor_hud.offset_right=-40.
+	floor_hud.offset_top=74.
+	floor_hud.offset_bottom=106.
+	floor_hud.hide()
 	day_night_dial=DayNightDial.new()
 	ui.add_child(day_night_dial)
 	day_night_dial.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
@@ -160,6 +176,7 @@ func _show_slots() -> void:
 	plan_cache.clear()
 	hud.hide()
 	date_hud.hide()
+	floor_hud.hide()
 	day_night_dial.hide()
 	hint.hide()
 	notice.hide()
@@ -344,6 +361,7 @@ func _clear_stage() -> void:
 		surface_camp.queue_free()
 		surface_camp=null
 	if is_instance_valid(date_hud): date_hud.hide()
+	if is_instance_valid(floor_hud): floor_hud.hide()
 	if is_instance_valid(day_night_dial):day_night_dial.hide()
 	if is_instance_valid(stage):
 		# Direct floor entry and surface travel may bypass the stair UI.
@@ -502,6 +520,7 @@ func _start_dungeon_camp() -> void:
 	camp.dungeon_anchor_requested.connect(_dungeon_camp_anchor)
 	surface_camp=camp
 	ui.add_child(camp)
+	_update_hud() # The close-up owns its centered calendar, not a second corner date.
 
 # Camp actions use the same inventory and run clock as ordinary gameplay.
 # Only the explicit blackout callback may advance time; immediate food use
@@ -2174,17 +2193,25 @@ func _update_hud() -> void:
 	hud.position.y = 95. if _in_floor() else 92.
 	hud.visible = show_readouts
 	var encounter_clock:=_in_encounter()
-	date_hud.visible=encounter_clock or (is_instance_valid(stage) and stage is Travel and stage.mode in ["town","world","village"])
-	day_night_dial.visible=date_hud.visible
-	if date_hud.visible:
-		# The shared clock occupies the top-right location-title slot
-		# in every wilderness combat style, just as on the World Map.
-		var top:=10.
-		date_hud.offset_top=top+2.
-		date_hud.offset_bottom=top+78.
-		day_night_dial.offset_top=top
-		day_night_dial.offset_bottom=top+80.
+	var dungeon_clock:=_in_floor() and not encounter_clock
+	var dungeon_camp:=dungeon_clock and is_instance_valid(surface_camp)
+	var outdoor_clock:bool=encounter_clock or (is_instance_valid(stage) and stage is Travel and stage.mode in ["town","world","village"])
+	date_hud.visible=outdoor_clock or (dungeon_clock and not dungeon_camp)
+	day_night_dial.visible=outdoor_clock
+	floor_hud.visible=dungeon_clock
+	if dungeon_clock or outdoor_clock:
+		# The same persisted date/hour fits the native corner in both cases;
+		# indoors the right margin replaces the unused globe's width.
+		date_hud.offset_left=-370. if dungeon_clock else -442.
+		date_hud.offset_right=-40. if dungeon_clock else -112.
+		date_hud.offset_top=12.
+		date_hud.offset_bottom=74. if dungeon_clock else 88.
 		date_hud.text=Calendar.surface_label(run.minutes)
+	if dungeon_clock:
+		floor_hud.text=stage.floor_title()
+		floor_hud.offset_top=18. if dungeon_camp else 74.
+		floor_hud.offset_bottom=50. if dungeon_camp else 106.
+	if outdoor_clock:
 		day_night_dial.set_minutes(float(run.minutes))
 	hint.visible = show_readouts
 	hint.text = ""
