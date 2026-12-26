@@ -63,7 +63,7 @@ static func _roll(seed_value: int, floor_index: int, stream: int, attempt: int =
 	rng.seed = hash(Vector4i(seed_value, floor_index, stream + VERSION * 97, attempt))
 	return rng
 
-static func generate(seed_value: int, floor_index: int, progression := false, legacy_coffins := false, nine_floor := false, recovered_enemies := false, irregular := false, open_cells := true, bandits:=false, enemy_tiers:=false) -> Dictionary:
+static func generate(seed_value: int, floor_index: int, progression := false, legacy_coffins := false, nine_floor := false, recovered_enemies := false, irregular := false, open_cells := true, bandits:=false, enemy_tiers:=false,exit_room:=false) -> Dictionary:
 	if floor_index<0 or floor_index>=FLOOR_COUNT: return {}
 	if floor_index==BOSS_FLOOR:return _boss_one()
 	# Beyond the original four floors there is no legacy interpretation.
@@ -72,6 +72,7 @@ static func generate(seed_value: int, floor_index: int, progression := false, le
 	for attempt in (32 if nine_floor else 16):
 		var plan := _irregular_layout(_roll(seed_value,floor_index,81,attempt),floor_index,open_cells) if irregular else _layout(_roll(seed_value, floor_index, 1, attempt))
 		if plan.is_empty():continue
+		if irregular and exit_room and not _select_exit_room(plan):continue
 		_populate(plan, seed_value, floor_index, attempt,nine_floor)
 		if _valid(plan) and _add_wall_features(plan, _roll(seed_value, floor_index, 7, attempt)):
 			# A completely separate stream decorates the already accepted
@@ -467,8 +468,10 @@ static func _populate(plan: Dictionary, seed_value: int, depth: int, attempt: in
 	plan.containers = []
 	plan.rocks = []
 	plan.breakables = []
-	plan.camp = plan.camp_seed if plan.get("irregular_v1",false) else (plan.rooms[0] if plan.entry != plan.rooms[0] and plan.exit != plan.rooms[0] else plan.rooms[1])
+	if not plan.get("exit_room_v1",false):
+		plan.camp = plan.camp_seed if plan.get("irregular_v1",false) else (plan.rooms[0] if plan.entry != plan.rooms[0] and plan.exit != plan.rooms[0] else plan.rooms[1])
 	var used: Array = [plan.entry, plan.exit, plan.camp]
+	if plan.get("exit_room_v1",false):used.append(plan.camp-Vector2(0,25))
 	used.append_array(plan.doorways)
 	for index in plan.rooms.size():
 		var center: Vector2 = plan.rooms[index]
@@ -634,6 +637,95 @@ static func _add_nine_enemies(plan:Dictionary,seed_value:int,depth:int,attempt:i
 		serial+=1
 	return serial==target
 
+# Region identity, not merely Euclidean distance. Every authored irregular
+# branch/corridor is a disjoint interior rectangle; gate approaches lie inside
+# exactly one region. The camp must occupy the same actual region as descent.
+static func room_index(plan:Dictionary,point:Vector2)->int:
+	for i in plan.get("floor_regions",[]).size():
+		if Rect2(plan.floor_regions[i]).has_point(point):return i
+	return -1
+
+static func _select_exit_room(plan:Dictionary)->bool:
+	# Select the entrance, descent and bonfire BEFORE placing loot, rocks or
+	# foes. Population then reserves the real interaction points, not former
+	# provisional room centres. Upper floors have two dedicated wings: a
+	# chapel can host an entrance but never put the exit/fire among pews or
+	# within individual cells.
+	plan.rocks=[]
+	plan.props=plan.get("special_props",[]).duplicate(true)
+	var routes:=route_grid(plan)
+	var player_routes:=player_route_grid(plan)
+	var candidates:Array[Dictionary]=[]
+	var camp_sites:Dictionary={}
+	for i in plan.walls.size():
+		var wall:Rect2=plan.walls[i]
+		if wall.size.x<130. or wall.size.x<wall.size.y*2.:continue
+		for x in range(int(wall.position.x)+38,int(wall.end.x)-30,52):
+			var sill:=Vector2(x,wall.end.y)
+			var approach:=sill+Vector2(0,29)
+			var region:=room_index(plan,approach)
+			if region<0 or not exterior_gate(plan,sill):continue
+			if not _clear(approach,22.,plan.walls,plan.rocks,plan) or not _clear(sill+Vector2(0,12),9.,plan.walls,plan.rocks,plan):continue
+			if plan.props.any(func(prop):return _box_gap(prop_bounds(prop),approach)<60.):continue
+			if plan.get("special_rooms",[]).any(func(room):return room.kind=="cell_block" and Rect2(room.bounds).has_point(approach)):continue
+			var cell:=cell_at(approach)
+			if not routes.is_in_boundsv(cell) or routes.is_point_solid(cell):continue
+			var player_cell:=nearest_cell(approach,player_routes)
+			if not player_routes.is_in_boundsv(player_cell) or player_routes.is_point_solid(player_cell):continue
+			var candidate:Dictionary={"wall":i,"sill":sill,"position":approach,"room":region}
+			candidates.append(candidate)
+			if _special_reserved(plan,approach):continue
+			# Safe camp in this exit room, near rather than on the stairs,
+			# clear of walls, door throats, and reserved special fixtures.
+			var bounds:Rect2=plan.floor_regions[region]
+			var safe:Vector2=Vector2.INF
+			var score:=INF
+			for dx in [0.,-48.,48.,-96.,96.,-144.,144.,-192.,192.]:
+				for dy in [112.,144.,176.,208.,240.]:
+					var p:Vector2=(approach+Vector2(dx,dy)).snapped(Vector2(2,2))
+					if not bounds.grow(-42.).has_point(p) or p.distance_to(approach)<110. or p.distance_to(approach)>250.:continue
+					if not _clear(p,42.,plan.walls,plan.rocks,plan) or _special_reserved(plan,p,42.):continue
+					var fire:=p-Vector2(0,25)
+					if not bounds.grow(-22.).has_point(fire) or not _clear(fire,22.,plan.walls,plan.rocks,plan):continue
+					if plan.doorways.any(func(door):return p.distance_to(door)<94.):continue
+					if plan.props.any(func(prop):return _box_gap(prop_bounds(prop),p)<70.):continue
+					if not _route_reaches(routes,cell,p) or not _player_reaches(player_routes,player_cell,p):continue
+					var rank:=absf(p.distance_to(approach)-156.)+.22*p.distance_to(bounds.get_center())
+					if rank<score:safe=p;score=rank
+			if safe!=Vector2.INF:camp_sites[candidates.size()-1]=safe
+	var chosen_entry:Dictionary={}
+	var chosen_exit:Dictionary={}
+	var chosen_camp:=Vector2.INF
+	var best:=INF
+	# Preserve the seeded preference for far corners, but only accept two
+	# different rooms. Distinct connected branches are more important than
+	# the provisional distance ranking.
+	for exit_index:int in camp_sites:
+		var departure:Dictionary=candidates[exit_index]
+		var exit_at:Vector2=departure.position
+		var camp:Vector2=camp_sites[exit_index]
+		for arrival:Dictionary in candidates:
+			var entry_at:Vector2=arrival.position
+			if arrival.room==departure.room or entry_at.distance_to(exit_at)<310. or entry_at.distance_to(camp)<250.:continue
+			var rank:float=entry_at.distance_to(plan.entry)+exit_at.distance_to(plan.exit)
+			if rank>=best:continue
+			var start:=cell_at(entry_at)
+			var player_start:=nearest_cell(entry_at,player_routes)
+			if not _route_reaches(routes,start,exit_at) or not _route_reaches(routes,start,camp) or not _player_reaches(player_routes,player_start,exit_at) or not _player_reaches(player_routes,player_start,camp):continue
+			chosen_entry=arrival.duplicate()
+			chosen_exit=departure.duplicate()
+			chosen_camp=camp
+			best=rank
+	if chosen_entry.is_empty():return false
+	chosen_entry.kind="entry"
+	chosen_exit.kind="exit"
+	plan.entry=chosen_entry.position
+	plan.exit=chosen_exit.position
+	plan.camp=chosen_camp
+	plan.gates=[chosen_entry,chosen_exit]
+	plan.exit_room_v1=true
+	return true
+
 static func _add_wall_features(plan: Dictionary, rng: RandomNumberGenerator) -> bool:
 	var candidates: Array[Dictionary] = []
 	var routes := route_grid(plan)
@@ -656,28 +748,29 @@ static func _add_wall_features(plan: Dictionary, rng: RandomNumberGenerator) -> 
 					break
 			if not occupied and not routes.get_id_path(main_cell, cell_at(approach)).is_empty():
 				candidates.append({"wall": index, "sill": sill, "position": approach})
-	plan.gates = []
-	for kind: String in ["entry", "exit"]:
-		var goal: Vector2 = plan[kind]
-		var best := {}
-		var distance := INF
-		var separation := 310. if kind == "exit" else 0.
-		for candidate: Dictionary in candidates:
-			if not exterior_gate(plan,candidate.sill):continue
-			var p: Vector2 = candidate.position
-			if separation > 0. and p.distance_to(plan.entry) < separation:
-				continue
-			if plan.enemies.any(func(foe): return p.distance_to(foe.position) < (145. if kind == "entry" else 70.)):
-				continue
-			var score := p.distance_squared_to(goal)
-			if score < distance:
-				best = candidate.duplicate()
-				distance = score
-		if best.is_empty():
-			return false
-		best.kind = kind
-		plan[kind] = best.position
-		plan.gates.append(best)
+	if not plan.get("exit_room_v1",false):
+		plan.gates = []
+		for kind: String in ["entry", "exit"]:
+			var goal: Vector2 = plan[kind]
+			var best := {}
+			var distance := INF
+			var separation := 310. if kind == "exit" else 0.
+			for candidate: Dictionary in candidates:
+				if not exterior_gate(plan,candidate.sill):continue
+				var p: Vector2 = candidate.position
+				if separation > 0. and p.distance_to(plan.entry) < separation:
+					continue
+				if plan.enemies.any(func(foe): return p.distance_to(foe.position) < (145. if kind == "entry" else 70.)):
+					continue
+				var score := p.distance_squared_to(goal)
+				if score < distance:
+					best = candidate.duplicate()
+					distance = score
+			if best.is_empty():
+				return false
+			best.kind = kind
+			plan[kind] = best.position
+			plan.gates.append(best)
 	plan.fixtures = []
 	var occupied_plan := plan.duplicate()
 	occupied_plan.rocks = plan.rocks.duplicate()
@@ -727,6 +820,7 @@ static func _add_wall_features(plan: Dictionary, rng: RandomNumberGenerator) -> 
 			continue
 		var boulder: Vector3 = plan.rocks[index]
 		var at := Vector2(boulder.x,boulder.y) + Vector2(0.,boulder.z+30.)
+		if plan.get("exit_room_v1",false) and at.distance_to(plan.camp)<92.:continue
 		if not _clear(at, ROUTE_RADIUS, plan.walls, plan.rocks,plan) or _special_reserved(plan,at):
 			continue
 		if (plan.gates + plan.fixtures + plan.containers).any(func(feature): return at.distance_to(feature.position) < 72.):

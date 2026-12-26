@@ -232,6 +232,7 @@ func expedition()->void:
 	demo._start_run()
 	# The historic recovered-species generation remains a supported saved version.
 	demo._state(3).erase("enemy_tiers_v2")
+	demo._state(3).erase("exit_room_v1")
 	demo._enter_floor(3)
 	var stage=demo.stage
 	stage.set_process(false)
@@ -290,6 +291,7 @@ func expedition()->void:
 	check(not spawned.is_empty() and spawned.sprite=="small_demon" and spawned.kind=="demon","Debug spawn records independent new species")
 	check(demo.checkpoint(),"Checkpoint native creature record")
 	demo._state(6).erase("enemy_tiers_v2")
+	demo._state(6).erase("exit_room_v1")
 	demo._enter_floor(6)
 	stage=demo.stage
 	stage.set_process(false)

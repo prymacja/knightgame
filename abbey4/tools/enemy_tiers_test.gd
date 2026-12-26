@@ -142,7 +142,7 @@ func run()->void:
 	# another run, with only the old version flags and no current tier bit.
 	demo.selected_slot=2;demo.seed_text="42";demo._start_run()
 	for depth:int in [0,3,6]:
-		var old_state:Dictionary=demo._state(depth);old_state.erase("enemy_tiers_v2")
+		var old_state:Dictionary=demo._state(depth);old_state.erase("enemy_tiers_v2");old_state.erase("exit_room_v1")
 		var expected:=Layout.generate(42,depth,true,false,true,true,true,true,depth<3,false)
 		demo._enter_floor(depth)
 		stage=demo.stage;freeze(stage)

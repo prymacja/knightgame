@@ -2,6 +2,11 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-26T04:01:00+01:00 — Full-run feedback: dungeon gate and camp locations
+
+- New procedural floors use explicit `exit_room_v1` generation recorded per floor, including async plan-cache identity. Entrance and exit are placed on separate accessible room regions at genuine outer wall faces; the bonfire is safely approachable in the exit's room. Props, opponents and decorative fixture placement respect the reserved spaces. Previously visited floors and authored Boss-1 remain exactly on their earlier layout.
+- `tools/exit_room_test.gd` exercised 990 actual layouts across 110 seeds/all nine procedural depths (6,939 validation checks), actual Game Demo descent/ascent/checkpoint/resume and cache path 12/12, 31 original-plan comparisons exact, irregular topology 15, special rooms 99, enemy tiers 40, bandit 68 and recovered enemy 372 with no failures.
+
 ## 2026-12-26T04:00:00+01:00 — Full-run feedback: shield durability, jump and spear
 
 - In `abbey4/abbey.gd`, `blade.gd`, `equipment_data.gd`, `bandit_enemy.gd`, `skeleton_enemy.gd`, `overlay.gd` and `painting.gd`, full-size wooden/metal shields now expend one fifth of their former permanent block condition; broken equipment uses ordinary shieldless aiming and movement without granting a block. Temporary barrier, buckler wear, shield geometry and repair policies remain distinct. The on-foot spear's knockback is near zero; mounted charge and halberd thrust preserve force. Increase only the alternate spear's head contact by one cardinal native cell with existing rank and wall clearance. Foot jumps travel 25% farther and run at 1.10× speed, preserving fixed fatigue-invariant flight and mounted motion.

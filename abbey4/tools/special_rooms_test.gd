@@ -87,6 +87,7 @@ func run()->void:
 	# Now simulate an already visited irregular floor saved with bars. The
 	# legacy explicit false flag must retain previous placements and breakage.
 	demo._state(0).erase("open_cells_v1")
+	demo._state(0).erase("exit_room_v1")
 	demo._enter_floor(0)
 	await process_frame
 	stage=demo.stage
