@@ -1,4 +1,9 @@
 extends Node2D
+
+const Aetherial=preload("res://aetherial_art.gd")
+var aetherial_atlas:Dictionary={}
+var aetherial_modular:Dictionary={}
+var aetherial_bound:=false
 const ToadTongue=preload("res://toad_tongue.gd")
 const Bees=preload("res://bee_swarm.gd")
 const AmbientIdle=preload("res://ambient_idle.gd")
@@ -1088,6 +1093,27 @@ func _cached_snake_solar(foot:Vector2,actor)->void:
 		solar_bake_peak_usec=maxi(solar_bake_peak_usec,elapsed)
 	_submit_solar_shadow(foot,key,solar_shadow_cache[key])
 
+func _aetherial_texture(actor,tex:Texture2D,region:Rect2,scale_by:float,squash:float)->Texture2D:
+	var model=actor.bandit_rig if actor.creature=="bandit" else actor.skeleton_rig if Skeletons.modular(actor) else null
+	if model!=null:
+		var key:=[model.last,actor.aetherial]
+		var found:Dictionary=aetherial_modular.get(actor,{})
+		if found.get("key")==key:return found.texture
+		var ghost:=ImageTexture.create_from_image(Aetherial.image(model.pixels,actor.aetherial))
+		aetherial_modular[actor]={"key":key,"texture":ghost}
+		return ghost
+	var extent:=Vector2i((region.size*Vector2(scale_by,scale_by*squash)*.5).round()).max(Vector2i.ONE)
+	var key:=[tex,Rect2i(region),extent,actor.aetherial]
+	if aetherial_atlas.has(key):return aetherial_atlas[key]
+	_collect_gore_image(tex)
+	if not gore_source_images.has(tex):gore_source_images[tex]=tex.get_image()
+	var source:Image=gore_source_images[tex].get_region(Rect2i(region))
+	if source.get_size()!=extent:source.resize(extent.x,extent.y,Image.INTERPOLATE_LANCZOS)
+	var ghost:=ImageTexture.create_from_image(Aetherial.image(source,actor.aetherial))
+	if aetherial_atlas.size()>=128:aetherial_atlas.erase(aetherial_atlas.keys()[0])
+	aetherial_atlas[key]=ghost
+	return ghost
+
 func _pose(at: Vector2, tex: Texture2D, region: Rect2, pivot: float, scale_by: float, flip: float, tint: Color, squash := 1.0, tilt := 0.0, tag := 0.4, response: Texture2D = null) -> void:
 	var dest := Rect2(Vector2(-pivot,-region.size.y),region.size)
 	var pose := Transform2D(tilt,Vector2(scale_by*flip,scale_by*squash),0.0,at.snapped(Vector2(2,2)))
@@ -1111,6 +1137,20 @@ func _pose(at: Vector2, tex: Texture2D, region: Rect2, pivot: float, scale_by: f
 				else:_cached_atlas_solar(actor.pos,tex,region,pose,dest.position,maxf(6.,actor.radius*.7),Bees.opacity(actor))
 		elif tex==KNIGHT or tex==IRON:
 			_cached_atlas_solar(game.player,tex,region,pose,dest.position,10.)
+	# Keep physical contacts and authored depth. Only opaque contour
+	# replaces receiver material; faint interior blends over the ground.
+	if tag>=.59:
+		var ghost_actor=game.enemies[roundi((tag-.59)/.027)]
+		if Aetherial.active(ghost_actor.aetherial):
+			var ghost:=_aetherial_texture(ghost_actor,tex,region,scale_by,squash)
+			var source:=Rect2(Vector2.ZERO,ghost.get_size())
+			draw_set_transform_matrix(pose)
+			draw_texture_rect_region(ghost,dest,source,view_clip_tint(Color(8.,1.,1.,tint.a)))
+			draw_set_transform(Vector2.ZERO)
+			RenderingServer.canvas_item_add_set_transform(surface_canvas,pose)
+			RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,dest,ghost.get_rid(),source,view_clip_tint(Color(8.,1.,Aetherial.material_tag(ghost_actor.aetherial),tint.a)))
+			RenderingServer.canvas_item_add_set_transform(surface_canvas,Transform2D.IDENTITY)
+			return
 	# Mark only the real living actor pigment draw, never the material pass,
 	# horse, afterimages, followers or unrelated props. The ink shader mixes
 	# RGB inside the original sampled sprite alpha (one draw, no halo quad).
@@ -1335,6 +1375,13 @@ func draw_prop_flame(points: PackedVector2Array, foot: Vector2, tip: Vector2,
 	RenderingServer.canvas_item_add_polygon(surface_canvas,points,coverage)
 
 func _draw() -> void:
+	var aetherial_now:bool=game.enemies.any(func(actor):return Aetherial.active(actor.aetherial))
+	if aetherial_now!=aetherial_bound:
+		game.light.set_shader_parameter("aetherial_visible",aetherial_now)
+		aetherial_bound=aetherial_now
+	if not aetherial_modular.is_empty():
+		for actor in aetherial_modular.keys():
+			if actor not in game.enemies or not Aetherial.active(actor.aetherial):aetherial_modular.erase(actor)
 	if outdoor_shadow_layer!=null:
 		RenderingServer.canvas_item_clear(outdoor_shadow_layer.get_canvas_item())
 		outdoor_shadow_records.clear()

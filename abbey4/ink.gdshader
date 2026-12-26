@@ -88,7 +88,11 @@ void fragment() {
 	}
 	bool prop_material = materials && (abs(tint.b-.212)<.001 || abs(tint.b-.215)<.001 || abs(tint.b-.22)<.001 || abs(tint.b-.27)<.001 || abs(tint.b-.285)<.001);
 	bool prop_pigment = !materials && tint.b==0. && tint.r>=1. && tint.g>=1.;
-	if (tint.r==0. && tint.b==1. && tint.a<1. && (tint.g==0. || tint.g==1.)) {
+	if (tint.r==8.) {
+		ivec2 size=textureSize(TEXTURE,0);
+		vec4 stamp=texelFetch(TEXTURE,clamp(ivec2(UV*vec2(size)),ivec2(0),size-ivec2(1)),0);
+		COLOR=materials ? vec4(0.,0.,tint.b,step(.5,stamp.a)*step(.999,tint.a)) : vec4(stamp.rgb,stamp.a*tint.a);
+	} else if (tint.r==0. && tint.b==1. && tint.a<1. && (tint.g==0. || tint.g==1.)) {
 		vec2 delta=canvas_position-eye;
 		vec2 inv=inverse_ray(delta);
 		float nearest=2.;

@@ -27,7 +27,7 @@ const TORCH_WICK := Vector2(0,-29.)
 const TorchFlame = preload("res://torch_flame.gd")
 const TORCH_FLAME_FRAME := Vector2(TorchFlame.CELL)
 const NO_ROCK := Vector3(-9000., -9000., 0.)
-const ENEMY_STATE := ["pos", "hp", "mode", "timer", "velocity", "cooldown", "facing", "turn_heading", "turn_wait", "charge_push",
+const ENEMY_STATE := ["aetherial", "pos", "hp", "mode", "timer", "velocity", "cooldown", "facing", "turn_heading", "turn_wait", "charge_push",
 	"strike", "recoil_facing", "mark", "landing_phase", "landing_time", "stagger_time", "hit_stun",
 	"stride", "hurt", "waypoint", "repath", "bleed_distance",
 	"tactic", "tactic_goal", "tactic_seed", "tactic_rethink", "tactic_facing"]
@@ -907,6 +907,7 @@ func _spawn() -> void:
 		var outfit_seed:Variant=source.get("skeleton_seed") if source.sprite=="skeleton" else source.get("bandit_seed",hash(Vector4i(expedition.run.seed,depth,hash(source.id),0x626e64)))
 		var outfit_depth:int=int(source.get("skeleton_depth",depth)) if source.sprite=="skeleton" else int(source.get("bandit_depth",depth))
 		_configure_enemy(foe,source.sprite,outfit_seed,outfit_depth,int(source.get("bandit_grade_cap",2)))
+		foe.aetherial=int(source.get("aetherial",0))
 		foe.incidental_wildlife=bool(source.get("incidental_wildlife",false)) and EnemyKind.wildlife(foe.creature)
 		if foe.creature=="bandit" and source.get("bandit_cynocephalus",false):Bandits.apply_cynocephalus(foe)
 		foe.max_hp*=float(source.get("hp_scale",1.))

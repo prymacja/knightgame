@@ -164,3 +164,15 @@ The full authored creature and enemy-weapon suite identified four additional con
 The approved Blender source and reproducible bake are in `asset_sources/basilisk`; the original registered pigment/material/palette pages remain byte-for-byte unchanged. All eight headings of Idle (8), Walk (12), Strike (16), Recoil (6), and Fall (8) are exposed in Sprite Studio, including the detached Test area. The authored Boss-1 layout includes one Basilisk near the northwestern ossuary, separate from the existing Amphisbaena. Its stable `foe_boss1_basilisk` identity uses existing checkpoint, kill and loot persistence; the procedural dungeon/wilderness pools are unchanged. The debug Enemy Spawner also includes the same native creature. Rebuild only its resources using `tools/bake_snake_masks.gd -- --basilisk-only`, `tools/bake_bestiary_previews.gd -- --basilisk-only`, and `tools/append_bestiary_shadows.gd -- <absolute-path-to-asset_sources/basilisk/shadow-manifest.json>`.
 
 During the committed bite, the descending bill can visibly meet the shield before the old final actor-centre ray resolves. The Basilisk now checks the swept authored bill centre (native strike frames 5–8, seven-world-unit physical bill radius) against the active shield's actual pixel runs from the player's chest. Only a clear, aligned, in-range attack from the shield's forward half can intercept; an early block commits directly to the standard stagger, costs 34 barrier points (or 8 on a timed parry) and the existing item wear, impulse and sparks at the witnessed run. The windup cannot strike again. A genuinely rear-facing shield, depleted guard, broken equipment and wall-obscured attack retain their ordinary outcomes. If the bill never crosses the raised mask, the previous final-contact rule still applies. No other species or art/lighting changes.
+
+
+### Aetherial sprite state
+
+Enemy records optionally carry `aetherial` (0 Normal, 1 Light, 2 Dark).
+No species currently spawns spectral by default. Both polarities preserve
+the authored source footprint, physical hit masks, navigation, behavior,
+and draw-depth occlusion; a one-native-cell opaque inner contour is
+white or black before CRT grading, with 10% interior pigment. The interior
+does not overwrite backing surface material. Native cropped atlas cells
+and assembled rig poses are cached separately from original art. This is
+a purely visual state; no attack, movement, or stat modification.

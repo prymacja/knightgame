@@ -21,6 +21,10 @@ const CenserSwingArt=preload("res://censer_swing_art.gd")
 const LuteArt=preload("res://lute_art.gd")
 const CynIdle=preload("res://cynocephalus_art.gd")
 const AngelArt=preload("res://angel_art.gd")
+const Aetherial=preload("res://aetherial_art.gd")
+var angel_state_picker:OptionButton
+var angel_state_row:HBoxContainer
+var preview_aetherial:=-1
 const AngelLight=preload("res://angel_light.gd")
 const Gear = preload("res://equipment_data.gd")
 const GOLD := Color("ceb17a")
@@ -428,6 +432,10 @@ func _refresh_angel_appearance()->void:
 		male_dye_pickers[key].get_parent().visible=not angel
 	angel_hair_row.visible=angel
 	angel_color_row.visible=angel
+	angel_state_row.visible=angel
+	if angel:
+		model.look.aetherial=Aetherial.State.LIGHT if model.look.get("aetherial",0)==Aetherial.State.LIGHT else Aetherial.State.NORMAL
+		angel_state_picker.select(model.look.aetherial)
 	if angel:
 		model.look.hair=true
 		model.look.very_long_hair=true
@@ -672,6 +680,16 @@ func _ready() -> void:
 			skin.set_content_margin_all(0.)
 			b.add_theme_stylebox_override(state,skin)
 		angel_color_buttons.append(b)
+	angel_state_row=row(male_figure,"State")
+	angel_state_picker=OptionButton.new()
+	angel_state_picker.name="AngelAetherialState"
+	angel_state_picker.custom_minimum_size.x=206
+	angel_state_row.add_child(angel_state_picker)
+	angel_state_picker.add_item("Normal",Aetherial.State.NORMAL)
+	angel_state_picker.add_item("Aetherial (Light)",Aetherial.State.LIGHT)
+	angel_state_picker.item_selected.connect(func(i:int):
+		if body_type=="angel":model.look.aetherial=angel_state_picker.get_item_id(i))
+	angel_state_row.hide()
 	angel_hair_row.hide()
 	angel_color_row.hide()
 	female_figure=VBoxContainer.new()
@@ -916,7 +934,8 @@ func _process(dt: float) -> void:
 	# One native pixel pitch for all tools, body types and motions. A long
 	# polearm must never rescale the figure or clip its tip in the preview.
 	var zoom := 4
-	angel_light.visible=body_type=="angel"
+	var ghost_state:int=int(model.look.get("aetherial",0)) if body_type=="angel" else Aetherial.State.NORMAL
+	angel_light.visible=body_type=="angel" and not Aetherial.active(ghost_state)
 	if angel_light.visible:
 		if angel_light.texture==null:angel_light.texture=AngelLight.studio_texture()
 		angel_light.modulate=Color(1.,1.,1.,AngelLight.STUDIO_OPACITY)
@@ -974,10 +993,11 @@ func _process(dt: float) -> void:
 			_update_preview_image(preview.fine_pixels())
 	else:
 		var changed:bool=model.render(clip,frame,heading,flame_clock)
-		if not changed and model.censer_cores.is_empty() and not censer_preview.has_live():
+		if not changed and preview_aetherial==ghost_state and model.censer_cores.is_empty() and not censer_preview.has_live():
 			frame_label.text="%s     /     %s     /     %02d of %02d" % [COMPASS[heading],AngelArt.label(clip) if body_type=="angel" and AngelArt.CLIPS.has(clip) else clip,frame+1,count]
 			return
-		var actor:=AngelLight.lit_wardrobe_pixels(model) if body_type=="angel" else model.fine_pixels()
+		preview_aetherial=ghost_state
+		var actor:=Aetherial.wardrobe_pixels(model,ghost_state) if Aetherial.active(ghost_state) else AngelLight.lit_wardrobe_pixels(model) if body_type=="angel" else model.fine_pixels()
 		if model.j.cut and model.primary in Rig.WEAPONS:
 			var trail:=model.sweep_pigments.duplicate() as Image
 			trail.resize(actor.get_width(),actor.get_height(),Image.INTERPOLATE_NEAREST)

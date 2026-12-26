@@ -658,6 +658,16 @@
       "args": [], "expected": ["Cynocephalus idle audit:", "0 failures"], "timeout_seconds": 180
     },
     {
+      "script": "aetherial_state_test.gd", "gpu_only": false,
+      "reason": "Both native spectral polarities, all assembled Angel directions, detached Studio and Test selection and exact original illumination restoration.",
+      "args": [], "expected": ["Aetherial audit:", "0 failures"], "timeout_seconds": 180
+    },
+    {
+      "script": "aetherial_renderer_test.gd", "gpu_only": false,
+      "reason": "Live spectral atlas and modular enemy renderer, physical depth occlusion and exact normal pigment/material restoration.",
+      "args": [], "expected": ["Aetherial renderer audit:", "0 failures"], "timeout_seconds": 180
+    },
+    {
       "script": "angel_light_test.gd", "gpu_only": false,
       "reason": "Actual Angel Studio and Test white illumination, exact steady native field, moving anchor, and unchanged ordinary Test background.",
       "args": [], "expected": ["Angel light audit:", "failures 0"], "timeout_seconds": 180

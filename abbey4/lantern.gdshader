@@ -15,6 +15,8 @@ uniform vec3 outdoor_sun=vec3(-.43,-.32,.84);
 uniform float tree_opacity[48];
 uniform bool show_exit_path = false;
 uniform bool highlight_enemies = false;
+uniform bool aetherial_visible=false;
+bool aetherial_contour(float b) {return abs(b-87./255.)<.001 || abs(b-94./255.)<.001;}
 uniform float face_exposure[15];
 uniform float wall_height = 56.;
 uniform bool local_wall_cover = false;
@@ -277,6 +279,7 @@ float shaft_chord(vec2 origin, vec2 travel, float radius, float lower, float ray
 
 vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_size, vec2 world, vec2 lamp_gap) {
 	vec3 mat = texture(tags,uv).rgb;
+	if (aetherial_visible && aetherial_contour(mat.b)) return vec3(float(mat.b<.35));
 	vec2 h = vec2(pixel_size.x,0.), v = vec2(0.,pixel_size.y);
 	vec3 n = normalize(vec3(clamp(vec2(dot(dx,LUMA),dot(dy,LUMA))*1.65,vec2(-1.),vec2(1.)),1.));
 	vec2 receiver=world;
@@ -1010,7 +1013,7 @@ void fragment() {
 	// perspective branch now skips all flat-renderer light-list work.
 	if ((perspective && any(greaterThan(abs(uv-.5),vec2(span*.5)+3./RES))) ||
 			(!perspective && global_light<=0. && !highlight_enemies && !show_exit_path && !near_fixture && !near_bones && !near_roof && dot(lamp_gap,lamp_gap)>420.*420. && distance(world,fire)>180.
-			&& injury<=0. && eruption_time<=0.)) {
+			&& injury<=0. && eruption_time<=0. && !(aetherial_visible && aetherial_contour(surface_at(uv).b)))) {
 		COLOR=vec4(0.,0.,0.,1.);
 	} else {
 		vec2 h=vec2(TEXTURE_PIXEL_SIZE.x,0.), v=vec2(0.,TEXTURE_PIXEL_SIZE.y);

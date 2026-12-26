@@ -54,6 +54,7 @@ const WAVES := [
 enum Phase { READY, FIGHT, REST, WON, DEAD }
 
 class Devil:
+	var aetherial:=0 # visual-only, Normal by default
 	var pos: Vector2
 	var velocity := Vector2.ZERO
 	var facing := -1.0

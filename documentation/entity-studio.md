@@ -11,3 +11,13 @@ Physical enemies have native material-specific color controls. Drake uses a bake
 Use Name and Save palette to store a reusable variant per enemy in `user://studio-enemy-palettes.cfg` (a Godot ConfigFile with enemy sections and named dictionaries of group-to-hex-color values). Choose the named palette in the dropdown to restore it. Original palette always restores baseline pigments. Palette variants remain editor presets; they do not replace the ordinary enemy in a live run. To generate a variant from a saved palette, initialize `enemy_studio_rig.gd` using `select_entity(id)`, assign its `look.palette`, and render the original clip/frame/heading; each result provides exact native color and unchanged relief images plus its ground anchor.
 
 The focused `tools/entity_studio_test.gd` checks the actual picker, native frame crops for every available clip and direction, detached movement/attack/guards, anatomical Drake mask isolation, save/reload and palette isolation. `tools/cynocephalus_studio_test.gd` audits native dog art and the separate Entity controls. The dedicated `tools/skeleton_body_test.gd` audits native skeletal anatomy and equipment in all headings, material alignment, selected-gear assembly, and the actual Game Flow Test entry point.
+
+## Angel Aetherial state
+
+The Angel's State dropdown offers Normal and Aetherial (Light). Light
+replaces the silhouette's native one-cell inner boundary with pure white
+and retains only 10% interior pigment. The normal white field is hidden
+while previewing this ghostlike state and returns immediately on Normal.
+The Test area uses the same detached selection; no saved expedition actor
+or equipment is changed. Other body types and enemies expose no state
+selector yet.
