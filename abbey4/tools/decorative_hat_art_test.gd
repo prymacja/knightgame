@@ -66,9 +66,9 @@ func attaches_to_baseline(ink:Image,baseline:Image)->bool:
 
 func run()->void:
 	DirAccess.make_dir_recursive_absolute(out)
-	var icons:=Image.create_empty(8*36,5*36,false,Image.FORMAT_RGBA8)
+	var icons:=Image.create_empty(8*36,Art.IDS.size()*36,false,Image.FORMAT_RGBA8)
 	icons.fill(Color("38362b"))
-	var samples:=Image.create_empty(8*29,5*23,false,Image.FORMAT_RGBA8)
+	var samples:=Image.create_empty(8*29,Art.IDS.size()*23,false,Image.FORMAT_RGBA8)
 	samples.fill(Color("38362b"))
 	for id:String in Art.IDS:
 		var variant:=Art.IDS.find(id)
@@ -88,7 +88,7 @@ func run()->void:
 				check(mat.get_data()==silhouette,"Dye retains exact native silhouette/material "+id)
 				colors[hash(ink.get_data())]=true
 				if hue==5:samples.blit_rect_mask(ink,ink,Rect2i(2,2,29,23),Vector2i(heading*29,variant*23))
-			check(colors.size()==(1 if id=="straw_hat" else 8),"Correct fixed/dyeable hue pool "+id)
+			check(colors.size()==(8 if id in Art.DYEABLE else 1),"Correct fixed/dyeable hue pool "+id)
 			var direct:=Image.create_empty(33,33,false,Image.FORMAT_RGBA8)
 			var reflected:=direct.duplicate()
 			var direct_mat:=direct.duplicate()
@@ -103,12 +103,12 @@ func run()->void:
 			check(icon.get_size()==Vector2i(32,32) and connected(icon) and icon.get_used_rect().position.x>=1 and icon.get_used_rect().position.y>=1 and icon.get_used_rect().end.x<=31 and icon.get_used_rect().end.y<=31,"Separate connected native inventory icon "+id)
 			unique[hash(icon.get_data())]=true
 			icons.blit_rect_mask(icon,icon,Rect2i(0,0,32,32),Vector2i(hue*36+2,variant*36+2))
-		check(unique.size()==(1 if id=="straw_hat" else 8),"Inventory icons resolve correct dye pool "+id)
+		check(unique.size()==(8 if id in Art.DYEABLE else 1),"Inventory icons resolve correct dye pool "+id)
 	icons.resize(icons.get_width()*4,icons.get_height()*4,Image.INTERPOLATE_NEAREST)
 	icons.save_png(out.path_join("icons.png"))
 	samples.resize(samples.get_width()*4,samples.get_height()*4,Image.INTERPOLATE_NEAREST)
 	samples.save_png(out.path_join("native-hats.png"))
-	var sheet:=Image.create_empty(8*44,4*5*58,false,Image.FORMAT_RGBA8)
+	var sheet:=Image.create_empty(8*44,4*Art.IDS.size()*58,false,Image.FORMAT_RGBA8)
 	sheet.fill(Color("38362b"))
 	for shape in range(4):
 		var rig=Female.new() if shape==1 else Elder.new() if shape==2 else Male.new()
@@ -120,10 +120,12 @@ func run()->void:
 		rig.look.hood="hood_down"
 		for h in range(8):
 			rig.look[key]=""
+			rig.look.hood="hood_down"
 			rig.render("Idle",0,h)
 			var before:Image=rig.pixels.duplicate()
 			for id:String in Art.IDS:
 				rig.look[key]=id
+				rig.look.hood="" if id=="golden_crown" else "hood_down"
 				rig.look.decorative_hat_color=Color(Cloth.SWATCHES[5])
 				var variants:=[["Idle",0],["Walk",3],["Sit",0]] if shape in [1,2] else [["Idle",0],["Walk",3],["Guard",1],["Across",7],["Sit",0]]
 				for pose in variants:
@@ -133,7 +135,7 @@ func run()->void:
 						check(rig.pixels.get_data()!=before.get_data(),"Hat appears on actual supported native rig")
 						var anchor:Vector2i=rig.ANCHOR
 						var cell:=Rect2i(anchor-Vector2i(22,52),Vector2i(44,58))
-						sheet.blit_rect_mask(rig.pixels,rig.pixels,cell,Vector2i(h*44,(shape*5+Art.IDS.find(id))*58))
+						sheet.blit_rect_mask(rig.pixels,rig.pixels,cell,Vector2i(h*44,(shape*Art.IDS.size()+Art.IDS.find(id))*58))
 	# The real Wardrobe part cache reflects handedness, but the hat's
 	# anatomical left feather and fixed screen-lit pigment must remain
 	# registered at the solved head center in both actual sword hands.

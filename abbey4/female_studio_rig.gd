@@ -532,7 +532,7 @@ func paint_medieval_dress(torso:Vector2,neck:Vector2,fore:Vector2,right:Vector2,
 	var crowned:=headwear in ["hennin","embroidered_cap"] and not cloak_raised
 	var beekeeper:=headwear=="beekeeper_hat"
 	var hood:="" if canine or crowned or cloak else str(look.get("hood",""))
-	if decorative and hood!="hood_down":hood=""
+	if decorative and (headwear=="golden_crown" or hood!="hood_down"):hood=""
 	var raised:=hood=="hood_up"
 	var veiled:=not canine and not crowned and not decorative and not beekeeper and not cloak_raised and bool(look.get("veil",false))
 	var free_hair:bool=look.hair and not canine and not raised and not cloak_raised and not veiled and not crowned and not beekeeper

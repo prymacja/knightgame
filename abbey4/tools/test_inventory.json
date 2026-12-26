@@ -107,7 +107,7 @@
     },
     {
       "script": "decorative_hat_art_test.gd", "gpu_only": false,
-      "reason": "Eight natural hues, fixed straw, separate native inventory icons, anatomical mirrored feather, male/female/Elder/skeleton hats across motions and prostration.",
+      "reason": "Eight natural hues, fixed straw and golden crown, separate native inventory icons, anatomical mirrored feather, male/female/Elder/skeleton hats across motions and prostration.",
       "args": [], "expected": ["Decorative hat art:", "0 failures"], "timeout_seconds": 240
     },
     {
@@ -746,7 +746,7 @@
     {
       "script": "decorative_hat_equipment_test.gd", "gpu_only": false,
       "reason": "Actual decorative hat catalogue, spawner, Equipment, physical colors and incompatible layers across all modular human Studio/Test bodies.",
-      "args": ["--preview"], "expected": ["Decorative hat equipment audit: 253 checks, failures 0"], "timeout_seconds": 300
+      "args": ["--preview"], "expected": ["Decorative hat equipment audit: 372 checks, failures 0"], "timeout_seconds": 300
     },
     {
       "script": "cloak_inventory_test.gd", "gpu_only": false,

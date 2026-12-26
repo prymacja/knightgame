@@ -214,12 +214,12 @@ func refresh()->void:
 		quick_dyers["headwear_color"].visible=crown and not canine
 		if quick_dyers.has("hood_color"):quick_dyers["hood_color"].visible=not crown and not canine
 
-	# Decorative cloth hats have their own natural palette. A straw hat
-	# retains its fixed woven pigment; do not show controls that do nothing.
+	# Decorative cloth hats have their own natural palette. Straw and
+	# the golden crown have fixed pigments and no dye controls.
 	if dyers.has("decorative_hat_color"):
-		var hat_id:String=str(target.look.get("headwear","")) if str(target.look.get("headwear","")) in ["bycocket","straw_hat","calotte","pileus_cornutus","skullcap"] else str(target.look.get("head",""))
-		var decorative:bool=hat_id in ["bycocket","straw_hat","calotte","pileus_cornutus","skullcap"]
-		var dyed:bool=decorative and hat_id!="straw_hat" and not canine
+		var hat_id:String=str(target.look.get("headwear","")) if str(target.look.get("headwear","")) in ["bycocket","straw_hat","calotte","pileus_cornutus","skullcap","golden_crown"] else str(target.look.get("head",""))
+		var decorative:bool=hat_id in ["bycocket","straw_hat","calotte","pileus_cornutus","skullcap","golden_crown"]
+		var dyed:bool=decorative and hat_id not in ["straw_hat","golden_crown"] and not canine
 		dyers["decorative_hat_color"].get_parent().visible=dyed
 		if quick_dyers.has("decorative_hat_color"):quick_dyers["decorative_hat_color"].visible=dyed
 		if decorative:

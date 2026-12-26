@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-26T14:54:00+01:00 — Exclusive decorative golden crown
+
+- Added `golden_crown` to the canonical Head item, Tailor, Item Spawner and Sprite Studio catalogue; a fixed-gold, non-protective piece, not part of generated NPC outfits. The dedicated eight-direction native coronet, reflective gold material and separate 32px item illustration reside in `abbey4/decorative_hat_art.gd` at the established pixel pitch.
+- The crown excludes every other Head layer including the folded cowl, the raised cloak hood, female/Elder veil or other crown; a lowered cloak remains compatible. Actual equipment moves, quick loadouts, malformed save recovery, both conflict orders, fixed dye controls and visual head-anchor behavior preserve all displaced physical items. Human, bandit, skeleton, angel, female and Elder Studio/Test support verified, canine exclusions unchanged.
+- Updated `equipment_data.gd`, `wardrobe.gd`, `female_studio_rig.gd`, `elder_headwear_art.gd`, `sprite_studio.gd`, `studio_layer_dropdown.gd` and decorative hat audits/manifest. Native art audit 2,646 checks; actual catalogue, equipment and Studio 372 headless and Compatibility checks; existing equipment layers 392 and Town shop catalogue 85 checks, all passing. Reviewed all eight native directions and live Equipment and Studio frames.
+
 ## 2026-12-26T14:53:00+01:00 — Remove generic Potion from new dungeon loot
 
 - `abbey4/expedition/layout.gd`, `expedition/floor.gd`, and `expedition/expedition.gd`: current chest, urn, locked chest and fallback bonus rolls substitute the former generic Potion slot with a ration at the exact same quantity and RNG consumption. All ten floor variants and admin-spawned dungeon objects use the rule. Exposed, partially claimed and serialized old rewards remain exact; acquired or player-dropped stacks, Apothecary/Spawner stock, throwable flasks, and outdoor loot remain unchanged. No geometry, inventory, rarity or visual changes.

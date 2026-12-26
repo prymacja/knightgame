@@ -35,7 +35,7 @@ static func apply_choice(look:Dictionary,key:String,value:Variant)->void:
 	elif key=="head" and value!="":
 		look.headwear=""
 		look.veil=false
-		if value=="mitre":
+		if value in ["mitre","golden_crown"]:
 			look.hood=""
 			look.coif_layer=""
 		elif value=="beekeeper_hat":
@@ -44,10 +44,10 @@ static func apply_choice(look:Dictionary,key:String,value:Variant)->void:
 	elif key=="coif_layer" and value!="":
 		look.headwear=""
 		look.veil=false
-		if look.head in ["mitre","beekeeper_hat"]:look.head=""
+		if look.head in ["mitre","beekeeper_hat","golden_crown"]:look.head=""
 	elif key=="hood" and value!="":
 		look.headwear=""
-		if look.head=="mitre":look.head=""
+		if look.head in ["mitre","golden_crown"]:look.head=""
 		if value=="cap":
 			look.veil=false
 			if look.head=="beekeeper_hat":look.head=""
@@ -60,10 +60,10 @@ static func apply_choice(look:Dictionary,key:String,value:Variant)->void:
 static func paint(rig:RefCounted,n:Vector2,shoulder:Vector2,fore:Vector2)->void:
 	var look:Dictionary=rig.look
 	if bool(look.get("cynocephalus",false)):return
-	var base:=str(look.get("hood",""))
+	var base:=str(look.get("hood","")) if look.get("head","")!="golden_crown" else ""
 	var outer:=str(look.get("head",""))
-	var crown:=str(look.get("headwear",""))
-	var coif:=str(look.get("coif_layer",""))=="coif"
+	var crown:=str(look.get("headwear","")) if outer!="golden_crown" else ""
+	var coif:=str(look.get("coif_layer",""))=="coif" and outer!="golden_crown"
 	var veiled:=bool(look.get("veil",false))
 	var cape:=base in ["hood_up","hood_down"]
 	var raised:=base=="hood_up" and not coif and outer in ["","beekeeper_hat"] and crown.is_empty()

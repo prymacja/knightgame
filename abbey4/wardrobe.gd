@@ -461,13 +461,13 @@ func visible_chest() -> String:
 	return ""
 
 func has_coif() -> bool:
-	return not CynocephalusArt.active(look) and (look.coif_layer=="coif" or look.head=="coif")
+	return look.head!="golden_crown" and not CynocephalusArt.active(look) and (look.coif_layer=="coif" or look.head=="coif")
 
 func has_cap() -> bool:
-	return not CynocephalusArt.active(look) and (look.hood=="cap" or look.head=="cap")
+	return look.head!="golden_crown" and not CynocephalusArt.active(look) and (look.hood=="cap" or look.head=="cap")
 
 func has_hood_cape() -> bool:
-	return not CynocephalusArt.active(look) and look.hood in ["hood_up","hood_down"] and not has_cap() and not CloakArt.active(look)
+	return look.head!="golden_crown" and not CynocephalusArt.active(look) and look.hood in ["hood_up","hood_down"] and not has_cap() and not CloakArt.active(look)
 
 func top_head() -> String:
 	if CloakArt.raised(look) and look.head in ["mitre"]+DecorativeHat.IDS:return ""

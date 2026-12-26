@@ -205,14 +205,14 @@ func _layer_selector(parent:Control,id:String,words:String,target:RefCounted)->C
 		var hat_key:="headwear" if target==female_model else "head"
 		var wearing_hat:bool=target.look.get(hat_key,"") in Gear.DECORATIVE_HATS
 		if key==hat_key and value in Gear.DECORATIVE_HATS:
-			if target.look.get("hood","")!="hood_down":target.look.hood=""
+			if value=="golden_crown" or target.look.get("hood","")!="hood_down":target.look.hood=""
 			if target.look.has("coif_layer"):target.look.coif_layer=""
 			if target.look.has("veil"):target.look.veil=false
 			if target==elderly_model:target.look.headwear=""
 			if target.look.get("cape","")=="cloak_up":target.look.cape=""
 			target.look[key]=value
 			return
-		if wearing_hat and ((key=="hood" and value in ["hood_up","cap"]) or (key=="coif_layer" and value!="") or (key=="veil" and bool(value)) or (key=="headwear" and target==elderly_model and value!="") or (key=="cape" and value=="cloak_up")):
+		if wearing_hat and ((key=="hood" and (value in ["hood_up","cap"] or (target.look.get(hat_key,"")=="golden_crown" and value=="hood_down"))) or (key=="coif_layer" and value!="") or (key=="veil" and bool(value)) or (key=="headwear" and target==elderly_model and value!="") or (key=="cape" and value=="cloak_up")):
 			target.look[hat_key]=""
 		if key=="cape" and str(value) in ["cloak_up","cloak_down"]:
 			target.look.hood="" if target.look.get("hood","")!="cap" else "cap"

@@ -1,9 +1,9 @@
 extends RefCounted
 
-## Native headwear plates (one texel per world-pixel cell). The five
+## Native headwear plates (one texel per world-pixel cell). The six
 ## forms are deliberately distinguished by the shape, not by their dye.
 const Cloth=preload("res://natural_cloth.gd")
-const IDS:=["bycocket","straw_hat","calotte","pileus_cornutus","skullcap"]
+const IDS:=["bycocket","straw_hat","calotte","pileus_cornutus","skullcap","golden_crown"]
 const DYEABLE:=["bycocket","calotte","pileus_cornutus","skullcap"]
 const DEFAULT_DYE:=Color("69503a")
 const STRAW_DYE:=Color("ac8a50")
@@ -58,6 +58,58 @@ const STRAW:=[
 	[[-7,-2,"33333"],[-6,-3,"3333332"],[-5,-3,"3333332"],[-4,-5,"33311111333"],[-3,-7,"233333333333332"],[-2,-6,"1222222222221"],[-1,-3,"1111111"]],
 ]
 
+# An open coronet of hammered gold, with low raised fleur-like points.
+# Front/back are nearly round; quarter/profile reveal the inner far rim.
+# The band sits at the scalp rather than covering the face or hair.
+const GOLD_MAT:=Color(.29,.83,.72,1.)
+const GOLD_RAMP:=[Color("514025"),Color("836131"),Color("ac8442"),Color("d4ae64"),Color("e5c685")]
+const CROWN:=[
+	[[-8,-3,"3..4..2"],[-7,-4,"23.342.21"],[-6,-4,"223343221"],[-5,-4,"234434321"],[-4,-3,"1223221"]],
+	[[-8,-2,"3....2"],[-7,-4,"34.32.21"],[-6,-4,"234333221"],[-5,-4,"234334321"],[-4,-3,"1223321"]],
+	[[-8,-3,"3...2"],[-7,-4,"34.3.22"],[-6,-4,"23333221"],[-5,-4,"23434321"],[-4,-3,"122322"]],
+	[[-8,-3,"3..2..2"],[-7,-4,"23.34.221"],[-6,-4,"234333221"],[-5,-4,"234334321"],[-4,-3,"1223221"]],
+	[[-8,-3,"3..3..2"],[-7,-4,"23.342.21"],[-6,-4,"223343221"],[-5,-4,"233343321"],[-4,-3,"1223221"]],
+]
+
+static func _paint_crown(ink:Image,mat:Image,o:Vector2i,fore:Vector2,reflected:bool)->void:
+	var rows:Array=CROWN[shape_index(fore)]
+	var turn:=1 if fore.x>=-.01 else -1
+	for row in rows:
+		var y:int=row[0]
+		var pattern:String=row[2]
+		for i in pattern.length():
+			if pattern[i]==".":continue
+			var x:int=(int(row[1])+i)*turn
+			var tone:=int(pattern[i])
+			# The broad highlight is screen-left in either mirrored hand.
+			if tone>=2:tone+=int(x<0)-int(x>1)
+			_plot(ink,mat,o,Vector2i(x,y),GOLD_RAMP[clampi(tone,0,4)],GOLD_MAT,reflected)
+
+# Independently drawn 32px item: first the inner rim, then the open
+# front band and its raised, chased points. Dark gold stays metal,
+# never a black fill across the open interior.
+static func _gold_plane(image:Image,points:Array,rank:int)->void:
+	var path:=PackedVector2Array(points)
+	for y in range(2,30):
+		for x in range(2,30):
+			if Geometry2D.is_point_in_polygon(Vector2(x+.5,y+.5),path):
+				var r:=rank+int(x<11 and y<19)-int(x>22)
+				if rank==2 and posmod(x+2*y,9)==0:r-=1
+				image.set_pixel(x,y,GOLD_RAMP[clampi(r,0,4)])
+
+static func _crown_icon(image:Image)->void:
+	# Rear wall visible through the opening, with three lower rear points.
+	_gold_plane(image,[Vector2(4,14),Vector2(4,10),Vector2(8,13),Vector2(12,9),Vector2(12,5),Vector2(16,10),Vector2(21,8),Vector2(23,5),Vector2(25,11),Vector2(28,13),Vector2(27,18),Vector2(18,15),Vector2(10,16)],1)
+	# Front wall slopes back gently; points and open valleys are distinct.
+	_gold_plane(image,[Vector2(3,10),Vector2(7,15),Vector2(11,15),Vector2(15,9),Vector2(18,16),Vector2(22,16),Vector2(28,11),Vector2(26,23),Vector2(22,25),Vector2(12,26),Vector2(6,23)],2)
+	_gold_plane(image,[Vector2(5,20),Vector2(12,23),Vector2(22,22),Vector2(27,19),Vector2(26,23),Vector2(22,25),Vector2(12,26),Vector2(6,23)],1)
+	_gold_plane(image,[Vector2(5,18),Vector2(12,21),Vector2(22,20),Vector2(27,17),Vector2(26,19),Vector2(22,22),Vector2(12,23),Vector2(6,20)],3)
+	# Three restrained chased bosses and the tiny bright edge of each tip.
+	for p:Vector2i in [Vector2i(8,18),Vector2i(15,17),Vector2i(23,17)]:
+		image.set_pixelv(p,GOLD_RAMP[0])
+		image.set_pixelv(p+Vector2i(-1,-1),GOLD_RAMP[4])
+	for p:Vector2i in [Vector2i(4,12),Vector2i(14,11),Vector2i(27,13)]:image.set_pixelv(p,GOLD_RAMP[4])
+
 static func finish_dye(id:String,dye:Color)->Color:
 	if id=="straw_hat":return STRAW_DYE
 	if id=="skullcap":return Cloth.finish(dye)
@@ -103,6 +155,9 @@ static func paint(ink:Image,mat:Image,anchor:Vector2i,neck:Vector2,fore:Vector2,
 	# authored pixel coordinates into the canonical rig. Thus equipment
 	# hand mirroring never swaps the anatomical feather or its lighting.
 	if reflected:fore.x=-fore.x
+	if id=="golden_crown":
+		_paint_crown(ink,mat,o,fore,reflected)
+		return
 	var index:=shape_index(fore)
 	var rows:Array=(BYCOCKET if id=="bycocket" else STRAW if id=="straw_hat" else CALOTTE if id=="calotte" else PILEUS if id=="pileus_cornutus" else SKULLCAP)[index]
 	var turn:=1 if fore.x>=-.01 else -1
@@ -144,6 +199,7 @@ static func icon_image(id:String,dye:Color=DEFAULT_DYE)->Image:
 	var art:=Image.create_empty(32,32,false,Image.FORMAT_RGBA8)
 	var d:=finish_dye(id,dye)
 	match id:
+		"golden_crown":_crown_icon(art)
 		"bycocket":
 			_poly(art,[Vector2(4,17),Vector2(7,12),Vector2(20,14),Vector2(28,20),Vector2(25,24),Vector2(15,24),Vector2(5,21)],d,1)
 			_poly(art,[Vector2(7,12),Vector2(10,8),Vector2(16,7),Vector2(21,10),Vector2(23,16),Vector2(27,20),Vector2(18,20),Vector2(9,17)],d,3)

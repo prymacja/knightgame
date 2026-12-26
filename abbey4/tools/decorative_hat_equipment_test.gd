@@ -43,9 +43,14 @@ func audit_model()->void:
 		g.add_to_backpack("hood_up");g.add_to_backpack("coif");g.add_to_backpack("cap");g.add_to_backpack("mitre");g.add_to_backpack("cloak_down")
 		check(g.move("hood_up","hood") and g.move("coif","coif_layer"),"Prepare raised cowl and mail "+id)
 		check(g.quick_equip(id) and g.body.head==id and g.body.hood=="" and g.body.coif_layer=="" and g.owns("hood_up") and g.owns("coif") and g.owns("helmet") and g.legal_loadout(),"Equipping decorative hat stows all incompatible layers "+id)
-		check(g.toggle_cowl("hood_up") and g.move("hood_down","hood") and g.body.head==id and g.legal_loadout(),"Lowered cowl and decorative hat coexist "+id)
-		check(g.save_loadout(0) and g.toggle_cowl("hood_down") and g.body.head=="" and g.location(id)=="backpack" and g.body.hood=="hood_up","Raising attached cowl stows hat safely "+id)
-		check(g.apply_loadout(0) and g.body.hood=="hood_down" and g.body.head==id,"Atomic loadout restores exact hat and folded cowl "+id)
+		if id=="golden_crown":
+			check(g.toggle_cowl("hood_up") and g.move("hood_down","hood") and g.body.head=="" and g.location(id)=="backpack","Folded cowl stows exclusive crown")
+			check(g.quick_equip(id) and g.body.hood=="" and g.location("hood_down")=="backpack" and not g.column_can_expand("head"),"Exclusive crown stows even folded cowl; no extra Head layer")
+			check(g.save_loadout(0) and g.move("hood_down","hood") and g.apply_loadout(0) and g.body.hood=="" and g.body.head==id,"Atomic loadout restores exclusive crown")
+		else:
+			check(g.toggle_cowl("hood_up") and g.move("hood_down","hood") and g.body.head==id and g.legal_loadout(),"Lowered cowl and decorative hat coexist "+id)
+			check(g.save_loadout(0) and g.toggle_cowl("hood_down") and g.body.head=="" and g.location(id)=="backpack" and g.body.hood=="hood_up","Raising attached cowl stows hat safely "+id)
+			check(g.apply_loadout(0) and g.body.hood=="hood_down" and g.body.head==id,"Atomic loadout restores exact hat and folded cowl "+id)
 		check(g.move("coif","coif_layer") and g.body.head=="" and g.owns(id),"Coif equipped after hat stows hat "+id)
 		check(g.quick_equip(id) and g.body.coif_layer=="","Re-equipping hat stows coif "+id)
 		check(g.move("cap","hood") and g.body.head=="" and g.owns(id),"Leather cap replaces decorative hat "+id)
@@ -62,13 +67,31 @@ func audit_model()->void:
 			var restored:=Gear.new();Store.restore_inventory(restored,saved)
 			check(restored.item_color(id)==red and restored.item_color(alias)==blue and restored.body.head==id,"Saved physical hat and both dyes "+id)
 		else:
-			check(not g.set_item_dye(id,blue) and art.icon_variant(id,blue)==art.icon(id),"Fixed straw rejects arbitrary dye")
+			check(not g.set_item_dye(id,blue) and art.icon_variant(id,blue)==art.icon(id),"Fixed decorative headwear rejects arbitrary dye "+id)
 		var malformed:=Store.export_inventory(g)
-		malformed.body.hood="hood_up";malformed.body.coif_layer="coif"
+		malformed.body.hood="hood_down" if id=="golden_crown" else "hood_up";malformed.body.coif_layer="coif"
 		var repaired:=Gear.new();Store.restore_inventory(repaired,malformed)
-		check(repaired.body.head==id and repaired.body.hood=="" and repaired.body.coif_layer=="" and repaired.owns("hood_up") and repaired.owns("coif"),"Malformed old slot stacks normalize without losing gear "+id)
+		check(repaired.body.head==id and repaired.body.hood=="" and repaired.body.coif_layer=="" and repaired.owns("hood_down" if id=="golden_crown" else "hood_up") and repaired.owns("coif"),"Malformed old slot stacks normalize without losing gear "+id)
+func crown_exclusivity()->void:
+	var crown:="golden_crown"
+	# Every actual top/under-head item replaces the crown and is stowed
+	# in turn by equipping it. A lowered cloak is clothing, not headwear.
+	for id:String in Gear.HEAD_TOP+Gear.HEAD_BASE+["coif"]:
+		if id==crown:continue
+		var g:=Gear.new()
+		g.add_to_backpack(crown)
+		if not g.owns(id):g.add_to_backpack(id)
+		check(g.quick_equip(crown) and g.quick_equip(id) and g.location(crown)=="backpack" and g.owns(crown),"Every conflicting Head item can stow crown: "+id)
+		check(g.quick_equip(crown) and g.location(id)=="backpack" and g.body.head==crown and g.body.hood=="" and g.body.coif_layer=="" and g.legal_loadout(),"Crown stows incompatible Head item: "+id)
+	var g:=Gear.new()
+	g.add_to_backpack(crown)
+	g.quick_equip(crown)
+	var with_crown:=g.damage_multiplier()
+	check(g.move_to(crown,"backpack",g.backpack.size()) and is_equal_approx(g.damage_multiplier(),with_crown),"Crown provides no armor or wear effect")
+
 func run()->void:
 	audit_model()
+	crown_exclusivity()
 	if "--preview" in OS.get_cmdline_user_args() and DisplayServer.get_name()!="headless":
 		out=OS.get_temp_dir().path_join("knight-hat-equipment")
 		DirAccess.make_dir_recursive_absolute(out)
@@ -91,9 +114,9 @@ func run()->void:
 			click(tuning.spawn_dye_add);await frames()
 			check(g.owns(id) and g.item_color(id)==Color("445667"),"Actual Add grants selected blue "+id)
 		else:
-			check(not tuning.spawn_dye_panel.visible and not g.owns(id),"Straw has no color chooser")
+			check(not tuning.spawn_dye_panel.visible and not g.owns(id),"Fixed headwear has no color chooser "+id)
 			click(cell);await frames()
-			check(g.owns(id),"Ordinary click grants woven hat")
+			check(g.owns(id),"Ordinary click grants fixed headwear "+id)
 	demo.spawn_item("hood_up")
 	tuning.hide();demo.resume_stage();tap(KEY_E);await frames()
 	var eq=flow.equipment
@@ -105,6 +128,13 @@ func run()->void:
 	click(eq.cape_palette.get_child(0).get_child(4));await frames()
 	check(g.appearance.decorative_hat_color==Color("7a3731"),"EQ dye actually changes worn hat")
 	await snap("equipped-bycocket")
+	click(eq_cell(eq,"golden_crown"),MOUSE_BUTTON_RIGHT);await frames()
+	check(g.body.head=="golden_crown" and g.body.hood=="" and eq_cell(eq,"golden_crown").icon!=null and eq_cell(eq,"golden_crown").details.contains("Golden crown"),"Actual fixed crown equips with its native icon")
+	await snap("equipped-golden-crown")
+	tap(KEY_E);await frames()
+	await snap("town-golden-crown")
+	tap(KEY_E);await frames()
+	click(eq_cell(eq,"bycocket"),MOUSE_BUTTON_RIGHT);await frames()
 	g.toggle_cowl("hood_up");g.move("hood_down","hood");await frames()
 	click(eq_cell(eq,"hood_down"),MOUSE_BUTTON_RIGHT);await create_timer(eq.RIGHT_ACTION_WINDOW+.08,true).timeout;await frames()
 	check(g.body.hood=="hood_up" and g.body.head=="" and g.location("bycocket")=="backpack" and demo.run.inventory.body.head=="","Actual right-click conflict stows hat and checkpoints")
@@ -112,7 +142,7 @@ func run()->void:
 	var inventory_before:=Store.export_inventory(g)
 	demo.pause_stage();demo._open_settings(true);tuning.open_studio();await frames()
 	var studio=tuning.studio
-	for body_type:String in ["male","female","elderly","skeleton","bandit"]:
+	for body_type:String in ["male","female","elderly","skeleton","bandit","angel"]:
 		studio._set_body_type(body_type);await frames()
 		var key:="headwear" if body_type=="female" else "head"
 		var selector=studio.layer_selectors["female_head" if body_type=="female" else "elderly_head" if body_type=="elderly" else "male_head"]
@@ -121,13 +151,22 @@ func run()->void:
 			check(selector.values_for(key).count(id)==1,body_type+" has one selector "+id)
 			selector.select_layer("hood","hood_down")
 			selector.controls[key][id].button_pressed=true
-			check(rig.look[key]==id and rig.look.hood=="hood_down",body_type+" actual selector preserves folded cowl "+id)
-			check(selector.dyers.decorative_hat_color.get_parent().visible==(id!="straw_hat") and selector.quick_dyers.decorative_hat_color.visible==(id!="straw_hat"),body_type+" correct fixed/dyeable control visibility "+id)
-			if id!="straw_hat":
+			check(rig.look[key]==id and rig.look.hood==("" if id=="golden_crown" else "hood_down"),body_type+" actual selector enforces folded cowl compatibility "+id)
+			check(selector.dyers.decorative_hat_color.get_parent().visible==(id in Gear.DYEABLE_HATS) and selector.quick_dyers.decorative_hat_color.visible==(id in Gear.DYEABLE_HATS),body_type+" correct fixed/dyeable control visibility "+id)
+			if id in Gear.DYEABLE_HATS:
 				selector.select_dye("decorative_hat_color",Color("445667"));check(rig.look.decorative_hat_color==Color("445667"),body_type+" actual color target "+id)
 			selector.select_layer("hood","hood_up")
 			check(rig.look[key]=="" and rig.look.hood=="hood_up",body_type+" raised cowl clears decorative hat "+id)
 		selector.select_layer("hood","hood_down")
+		selector.select_layer(key,"golden_crown")
+		check(rig.look[key]=="golden_crown" and rig.look.hood=="",body_type+" exclusive crown replaces folded cowl")
+		studio.motion_picker.select(studio.motion_values.find("Idle"));studio.motion_picker.item_selected.emit(studio.motion_values.find("Idle"));studio.playing=false;studio.turning=false;studio.heading=2;studio.direction.select(2);studio._process(0.)
+		await snap(body_type+"-crown-studio")
+		tuning.open_studio_test();await frames()
+		check(is_instance_valid(tuning.studio_test) and tuning.studio_test.preview_model.look[key]=="golden_crown" and tuning.studio_test.preview_model.look.hood=="",body_type+" detached Test carries exclusive crown")
+		tuning.close_studio_test();await frames()
+		selector.select_layer("hood","hood_down")
+		check(rig.look[key]=="",body_type+" folded cowl stows exclusive crown")
 		selector.select_layer(key,"pileus_cornutus")
 		if body_type in ["female","elderly"]:
 			selector.select_layer("veil",true)

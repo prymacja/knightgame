@@ -30,6 +30,8 @@ The Bycocket, Straw hat, Calotte, Pileus cornutus and Skullcap are distinct, non
 
 These hats can be worn alone or with a lowered cowl. Equipping one stows all incompatible headwear, mail coif, raised cowl or raised cloak without deleting them; choosing a conflicting helmet, coif, cap or raised cowl instead stows the hat. A lowered cloak stays compatible; raising a worn cloak or cowl safely stows the hat. The raised-cowl action checkpoints the entire affected inventory, with rollback on write failure. No decorative headgear changes armor mechanics. Male, female, Elder, bandit and skeleton Studio Head selectors and detached Test support all five; female and Elder veils/crowns replace the decorative hat and vice versa. The dye row and compact chip appear only for a selected dyeable hat, never for fixed Straw. Cynocephali retain their separate anatomy and incompatible human headwear restrictions.
 
+The **Golden crown** is a fixed-color, non-protective decorative Head item available at the Tailor and Item Spawner. Unlike cloth hats, it excludes every other Head layer, including the folded cowl. Equipping either the crown or a conflicting item safely stows the other without deletion; a raised cloak hood also conflicts, while an ordinary lowered cloak remains clothing and can coexist. It has no dye controls and does not change armor or durability. All normal human Wardrobe-derived Studio rigs, including Angel, and female/Elder support it; Cynocephali retain existing human-headwear restrictions. No generated inhabitant wears the crown automatically.
+
 See `tools/decorative_hat_equipment_test.gd` for direct ownership/incompatibility, actual Item Spawner, Equipment and Studio controls, physical dye persistence and detached Test.
 
 ## Cloak

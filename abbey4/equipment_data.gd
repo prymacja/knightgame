@@ -11,7 +11,7 @@ const HOODS := ["hood_up","hood_down"]
 const CLOAKS := ["cloak_down","cloak_up"]
 const DEFAULT_CLOAK_COLOR:=Color("625040")
 const HEAD_BASE := HOODS+["cap"]
-const DECORATIVE_HATS := ["bycocket","straw_hat","calotte","pileus_cornutus","skullcap"]
+const DECORATIVE_HATS := ["bycocket","straw_hat","calotte","pileus_cornutus","skullcap","golden_crown"]
 const DYEABLE_HATS := ["bycocket","calotte","pileus_cornutus","skullcap"]
 const DEFAULT_DECORATIVE_HAT_COLOR:=Color("69503a")
 const HEAD_TOP := ["helmet","reinforced_helm","nasal","mitre","beekeeper_hat"]+DECORATIVE_HATS
@@ -42,6 +42,7 @@ const ITEMS := {
 	"calotte": {"label":"Calotte","slot":"head","price":3,"description":"Rounded medieval cloth cap."},
 	"pileus_cornutus": {"label":"Pileus cornutus","slot":"head","price":3,"description":"Pointed medieval horned cap."},
 	"skullcap": {"label":"Skullcap","slot":"head","price":2,"description":"Close-fitting cloth cap."},
+	"golden_crown": {"label":"Golden crown","slot":"head","price":35,"description":"An open coronet of chased gold."},
 	"mitre": {"label":"Bishop's mitre","slot":"head","price":4,"description":"White episcopal mitre with orphrey and lappets."},
 	"beekeeper_hat": {"label":"Beekeeper's Hat","slot":"head","price":3,"description":"Woven wicker face screen against bee stings."},
 	"hood_up": {"label":"Cloth cowl (raised)","slot":"hood","price":3,"description":"Separate raised hood and shoulder cape."},
@@ -500,7 +501,7 @@ func equip_studio(look: Dictionary) -> bool:
 		next.coif_layer=""
 	if next.head in DECORATIVE_HATS:
 		next.coif_layer=""
-		if next.hood!="hood_down":next.hood=""
+		if next.head=="golden_crown" or next.hood!="hood_down":next.hood=""
 	if next.head=="beekeeper_hat":
 		next.coif_layer=""
 		if next.hood=="cap":next.hood=""
@@ -561,7 +562,7 @@ static func legal_headwear(head:String,hood:String,coif_layer:="")->bool:
 	elif head=="coif":
 		coif_layer="coif"
 		head=""
-	if head in DECORATIVE_HATS and (hood not in ["","hood_down"] or not coif_layer.is_empty()):return false
+	if head in DECORATIVE_HATS and (hood not in ["","hood_down"] or not coif_layer.is_empty() or (head=="golden_crown" and hood!="")):return false
 	return (head=="" or head in HEAD_TOP) and (hood=="" or hood in HEAD_BASE) and coif_layer in ["","coif"] and not (head=="mitre" and (hood!="" or coif_layer!="")) and not (head=="beekeeper_hat" and (hood=="cap" or coif_layer!=""))
 
 static func _legal_wear(b:Dictionary)->bool:
@@ -603,7 +604,7 @@ func _wear_state()->Dictionary:
 	if next.cape=="cloak_up" and next.head in ["mitre"]+DECORATIVE_HATS:
 		stowed.append(next.head);next.head=""
 	if next.head in DECORATIVE_HATS:
-		if next.hood not in ["","hood_down"]:stowed.append(next.hood);next.hood=""
+		if next.hood!="" and (next.head=="golden_crown" or next.hood!="hood_down"):stowed.append(next.hood);next.hood=""
 		if not next.coif_layer.is_empty():stowed.append(next.coif_layer);next.coif_layer=""
 	if next.head=="mitre":
 		for slot in ["hood","coif_layer"]:
@@ -642,7 +643,7 @@ func column_can_expand(column:String)->bool:
 	var state:=_wear_state()
 	if column=="head":
 		if state.body.head=="beekeeper_hat":return state.body.hood==""
-		return state.body.head!="mitre" and column_layers(column).size()<HEAD_LAYERS.size()
+		return state.body.head not in ["mitre","golden_crown"] and column_layers(column).size()<HEAD_LAYERS.size()
 	if column=="body": return state.body.cape.is_empty() if state.body.under=="bishop_vestments" else column_layers(column).size()<BODY_LAYERS.size()
 	return false
 
@@ -654,7 +655,7 @@ func column_drop_slot(id:String,column:String)->String:
 	if id in ["mitre","bishop_vestments","beekeeper_hat"]+CLOAKS+DECORATIVE_HATS: return slot
 	var b:Dictionary=_wear_state().body
 	if id in HOODS and b.cape in CLOAKS:b.cape=""
-	if b.head in DECORATIVE_HATS and id in ["hood_up","cap","coif"]:b.head=""
+	if b.head in DECORATIVE_HATS and (id in ["hood_up","cap","coif"] or (b.head=="golden_crown" and id=="hood_down")):b.head=""
 	b[slot]=id
 	return slot if _legal_wear(b) else ""
 
@@ -1242,7 +1243,7 @@ func toggle_cowl(id:String,notify:=true)->bool:
 	else: condition.erase(id)
 	# The old state may still have physical spares; promote one in place.
 	_promote_spare(id)
-	if body.hood=="hood_up" and body.head in DECORATIVE_HATS:
+	if body.head in DECORATIVE_HATS and (body.hood=="hood_up" or (body.head=="golden_crown" and body.hood in HOODS)):
 		var hat:=body.head
 		body.head=""
 		_put("backpack",_first_free("backpack"),hat)
@@ -1502,9 +1503,9 @@ func _move_plan(item_id:String,destination:String,index:int)->Dictionary:
 	if item_id in HOODS and destination=="hood" and draft.body.cape in CLOAKS:clear_slots.append("cape")
 	if destination=="head" and item_id in ["mitre"]+DECORATIVE_HATS and draft.body.cape=="cloak_up":clear_slots.append("cape")
 	if destination=="head" and item_id in DECORATIVE_HATS:
-		if draft.body.hood not in ["","hood_down"]:clear_slots.append("hood")
+		if draft.body.hood!="" and (item_id=="golden_crown" or draft.body.hood!="hood_down"):clear_slots.append("hood")
 		clear_slots.append("coif_layer")
-	if draft.body.head in DECORATIVE_HATS and item_id in ["hood_up","cap","coif"] and destination in ["hood","coif_layer"]:clear_slots.append("head")
+	if draft.body.head in DECORATIVE_HATS and (item_id in ["hood_up","cap","coif"] or (draft.body.head=="golden_crown" and item_id=="hood_down")) and destination in ["hood","coif_layer"]:clear_slots.append("head")
 	for slot in clear_slots:
 		var old_id:String=draft.body[slot]
 		draft.body[slot]=""
