@@ -7,6 +7,11 @@ const CATALOG_PATH := "res://data/character_creator.json"
 const Studio=preload("res://heraldry_studio.gd")
 const MenuTheme=preload("res://menu_theme.gd")
 const Heraldry = preload("res://heraldry.gd")
+const Rig=preload("res://wardrobe.gd")
+# The production native art uses two logical screen pixels per texel.
+const PREVIEW_HEADINGS:=[6,2,7] # North, South, North-east
+const PREVIEW_CELL:=Vector2i(28,48)
+const PREVIEW_FOOT:=Vector2i(14,44)
 const CHOICES := {
 	"skinTone": ["lightest", "medium", "darkest"],
 	"hairstyle": ["short", "long", "bald", "tonsure"],
@@ -109,6 +114,10 @@ var _identity_title: Label
 var _result: Label
 var _continue: Button
 var _portrait: Control
+var _sprite_preview: TextureRect
+var _sprite_rig: Rig
+var _sprite_refresh_pending:=false
+var _sprite_appearance:Dictionary={}
 var _crest_view:=TextureRect.new()
 var _crest_roll:Button
 var _crest := ""
@@ -224,12 +233,13 @@ func _build_ui() -> void:
 	add_child(outer)
 	outer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["top", "bottom", "left", "right"]:
-		outer.add_theme_constant_override("margin_" + side, 44 if side in ["top","bottom"] else 55)
+		outer.add_theme_constant_override("margin_" + side, 38 if side in ["top","bottom"] else 55)
 	var layout := _column(outer, 18)
 	var header := HBoxContainer.new()
 	layout.add_child(header)
-	var title := _label(header, "Character Creator", 38, GOLD)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_identity_title = _label(header, "", 38, GOLD)
+	_identity_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_identity_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_button(header, "Back without saving", func(): back_requested.emit())
 	var columns := HBoxContainer.new()
 	columns.add_theme_constant_override("separation", 20)
@@ -237,9 +247,7 @@ func _build_ui() -> void:
 	layout.add_child(columns)
 
 	var identity := _section(columns, "")
-	identity.add_theme_constant_override("separation", 9)
-	_identity_title = _label(identity, "", 38, GOLD)
-	_identity_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	identity.add_theme_constant_override("separation", 12)
 	var details := HBoxContainer.new()
 	details.add_theme_constant_override("separation", 16)
 	identity.add_child(details)
@@ -305,23 +313,41 @@ func _build_ui() -> void:
 	_custom = profile.get("arms",{}).duplicate(true)
 	_refresh_arms()
 
-	var appearance := _section(columns, "Appearance")
+	var appearance := _section(columns, "")
+	var appearance_header:=HBoxContainer.new()
+	appearance.add_child(appearance_header)
+	var appearance_title:=_label(appearance_header,"Appearance",23,GOLD)
+	appearance_title.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	Studio.dice(appearance_header,"Roll appearance",_roll_appearance)
 	var appearance_layout := HBoxContainer.new()
 	appearance_layout.add_theme_constant_override("separation", 18)
 	appearance.add_child(appearance_layout)
-	var fields := _column(appearance_layout, 6)
+	var fields := _column(appearance_layout, 10)
 	fields.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	fields.alignment=BoxContainer.ALIGNMENT_CENTER
 	_select(fields, "Skin tone", "skinTone", ["Light", "Medium", "Dark"])
 	_select(fields, "Hairstyle", "hairstyle", ["Short", "Long", "Bald", "Tonsure"])
 	_select(fields, "Hair color", "hairColor", ["Brown", "Blonde", "Dark", "Red", "Gray", "White"])
 	_select(fields, "Beard", "beard", ["None", "Short", "Full"])
-	var likeness:=_column(appearance_layout,12)
+	var likeness:=_column(appearance_layout,8)
 	_portrait = Control.new()
 	_portrait.custom_minimum_size = Vector2(178, 212)
 	_portrait.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_portrait.draw.connect(_draw_portrait)
 	likeness.add_child(_portrait)
-	Studio.dice(likeness,"Roll appearance",_roll_appearance)
+	var sprite_frame:=PanelContainer.new()
+	sprite_frame.add_theme_stylebox_override("panel",_panel_style(Color("100f0e"),Color("694638")))
+	sprite_frame.custom_minimum_size=Vector2(178,108)
+	likeness.add_child(sprite_frame)
+	_sprite_preview=TextureRect.new()
+	_sprite_preview.texture_filter=Control.TEXTURE_FILTER_NEAREST
+	_sprite_preview.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	_sprite_preview.stretch_mode=TextureRect.STRETCH_SCALE
+	_sprite_preview.custom_minimum_size=Vector2(PREVIEW_CELL.x*3,PREVIEW_CELL.y)*2.
+	_sprite_preview.size_flags_horizontal=Control.SIZE_SHRINK_CENTER
+	_sprite_preview.size_flags_vertical=Control.SIZE_SHRINK_CENTER
+	_sprite_preview.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	sprite_frame.add_child(_sprite_preview)
 	_result = _label(appearance, "", 17, GOLD, true)
 	_result.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	_continue = _button(appearance, "Continue  ·  Save character", _submit)
@@ -427,7 +453,12 @@ func _field(parent: Control, initial: String, editable: bool) -> LineEdit:
 	return field
 
 func _refresh_identity_title() -> void:
-	_identity_title.text = ("%s %s" % [_name_edit.text.strip_edges(), _cognomen.text]).strip_edges()
+	var given:=_name_edit.text.strip_edges()
+	var cognomen:=_cognomen.text.strip_edges()
+	# The honorific and typographic lower-case article are display-only.
+	# The recognized name and selected cognomen remain exactly as entered.
+	if cognomen.begins_with("The "):cognomen="the "+cognomen.substr(4)
+	_identity_title.text=("Sir %s %s" % [given,cognomen]).strip_edges() if not given.is_empty() else "Sir"
 
 
 func _select(parent: Control, caption: String, key: String, labels: Array) -> void:
@@ -496,6 +527,29 @@ func _refresh_appearance() -> void:
 		_refresh_identity_title()
 	_result.text = ""
 	_portrait.queue_redraw()
+	if not _sprite_refresh_pending:
+		_sprite_refresh_pending=true
+		_refresh_sprite_preview.call_deferred()
+
+
+# Exactly the same appearance mapping and modular renderer used when the
+# confirmed character enters the expedition. Portrait-only cuts never
+# pretend to add a different gameplay sprite. Use a detached plain tunic,
+# without armor, accessories, crest, or a change to the player's inventory.
+func _refresh_sprite_preview()->void:
+	_sprite_refresh_pending=false
+	var selected:=_appearance()
+	if _sprite_appearance==selected:return
+	_sprite_appearance=selected.duplicate(true)
+	if _sprite_rig==null:_sprite_rig=Rig.new()
+	_sprite_rig.look=Rig.DEFAULT.duplicate(true)
+	apply_features(_sprite_rig.look,selected)
+	_sprite_rig.equip({"under":"tunic"})
+	var strip:=Image.create_empty(PREVIEW_CELL.x*3,PREVIEW_CELL.y,false,Image.FORMAT_RGBA8)
+	for i in PREVIEW_HEADINGS.size():
+		_sprite_rig.render("Idle",0,PREVIEW_HEADINGS[i])
+		strip.blit_rect(_sprite_rig.pixels,Rect2i(Rig.ANCHOR-PREVIEW_FOOT,PREVIEW_CELL),Vector2i(i*PREVIEW_CELL.x,0))
+	_sprite_preview.texture=ImageTexture.create_from_image(strip)
 
 
 func _refresh_arms() -> void:

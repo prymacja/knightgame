@@ -2,6 +2,11 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-26T15:13:00+01:00 — Knightly title and actual directional Creator likeness
+
+- `abbey4/character_creator.gd`: replaced the generic menu heading with the live gold **Sir [name] the [cognomen]** title; actual inputs, lookup, profile and seed remain unchanged. Redistributed patronage, appearance, dice and crest controls within the two framed columns, keeping the save/return actions. Below the face is a native strip of north, south and north-east plain-tunic poses from the real modular Wardrobe, sharing gameplay appearance mapping at two-logical-pixel pitch. Render only after a changed selection, coalescing UI events and keeping the rig detached from the player inventory.
+- Added `tools/creator_live_preview_test.gd` and registered both renderer and launcher checks; adjusted the existing `tools/game_flow.gd` expectation to the display-only Sir prefix. Actual fresh expedition audit passed 13 headless / 17 Compatibility checks (including byte-exact gameplay sprite crops, live skin/hair/beard changes and 1024×576 window); existing UI polish 14, bowl-hair 8, hairstyle, patronage and startup 20 headless checks also passed. Reviewed native and small-window screenshots.
+
 ## 2026-12-26T15:10:25+01:00 — Travel Rations inventory icon
 
 - Repainted only the native `food` / Rations 32×32 cell: three stacked pinholed ochre hardtack cakes, an olive-tan dried fish with an attached forked tail and dark eye, and a rust-red apple. Authored stepped facets, connected hard alpha and clear lower-right quantity margin; all 67 other atlas cells and their manifest records remain byte-identical. `asset_sources/item_icons/bake.py`, `abbey4/art/item_icons/items.png`, `manifest.json`, and the focused documentation contact cell.

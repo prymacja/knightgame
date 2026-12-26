@@ -152,7 +152,7 @@ func _initialize() -> void:
 	await process_frame
 	demo.stage._name_edit.text = "Aldred"
 	demo.stage._refresh_name()
-	check(demo.stage._identity_title.text.begins_with("Aldred "), "the Creator shows the live name")
+	check(demo.stage._identity_title.text.begins_with("Sir Aldred "), "the Creator shows the live name")
 	demo.stage.character_confirmed.emit({"name": "John"})
 	await process_frame
 	await process_frame

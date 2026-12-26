@@ -1,6 +1,11 @@
 {
   "graphical": [
     {
+      "script": "creator_live_preview_test.gd", "gpu_only": false,
+      "reason": "Live Creator identity, exact three-direction plain-tunic appearance, small-window geometry and confirmation data.",
+      "args": [], "expected": ["Creator live preview audit:", "0 failures"], "timeout_seconds": 180
+    },
+    {
       "script": "ui_shop_hire_gauntlet_test.gd", "gpu_only": false,
       "reason": "Exact ordered stock/alias/defensive-copy oracle and real hire portraits from all seven candidates, crop bytes, cache identity, invalidation and bounded capacity.",
       "args": [], "expected": ["UI shop/hire gauntlet:", "0 failures"], "timeout_seconds": 180
