@@ -72,7 +72,7 @@ func shape_matrix(stage)->void:
 			stage.enemies.erase(d)
 	check(all_valid,"8 headings, both hands, four weapons, seven live poses: native padding, registered body and material silhouettes")
 func run()->void:
-	var rng_counts:={"poor":0,"armored":0,"shield":0,"light":0,"left":0,"axe":0}
+	var rng_counts:={"poor":0,"armored":0,"shield":0,"light":0,"left":0,"axe":0,"brave":0}
 	var consistent:=true
 	for seed_value in range(600):
 		var roll:=B.roll(seed_value,0)
@@ -86,7 +86,9 @@ func run()->void:
 		rng_counts.light+=int("torch" in [look.left_arm,look.right_arm] or "lantern" in [look.left_arm,look.right_arm])
 		rng_counts.left+=int(roll.left)
 		rng_counts.axe+=int(roll.weapon=="battle_axe")
+		rng_counts.brave+=int(roll.brave)
 	check(consistent,"Deterministic actual carried gear, no heraldic or basic clothing drops")
+	check(rng_counts.brave>=450 and rng_counts.brave<=520,"Stable seed classifies a substantial majority as brave: "+str(rng_counts.brave))
 	check(rng_counts.poor>400 and rng_counts.shield>90 and rng_counts.shield<260 and rng_counts.light>50 and rng_counts.light<180 and rng_counts.left>60 and rng_counts.axe>15 and rng_counts.axe<100,"Common peasant outfits, rare equipment and lights: "+str(rng_counts))
 	var art:=Preview.get_image()
 	var spec:=PreviewSpec.get_image()
@@ -216,7 +218,15 @@ func run()->void:
 	# The player's real strike pipeline encounters a raised native bandit
 	# shield. Block damage before gore and ordinary stun are allocated.
 	var actual_guard=actor(game,sample("sword",true,false,1),game.player+Vector2(32,0))
-	actual_guard.mode="guard";actual_guard.timer=.4;actual_guard.bandit_data.face=Vector2.LEFT
+	# AI itself chooses a shield-ready stance at honest melee distance,
+	# not an injected guard flag. The player has not begun an attack yet.
+	actual_guard.cooldown=10.
+	game.swing=0.;game.attack_pose_hold=false
+	for i in 240:
+		game.clock+=1./60.
+		game._devil(actual_guard,1./60.)
+		if actual_guard.mode=="guard":break
+	check(actual_guard.mode=="guard" and B.pose(actual_guard,game.clock).clip=="Guard","Shield-owning bandit proactively raises its actual native shield in combat")
 	var actual_shield:=B.shield(actual_guard)
 	actual_guard.bandit_data.condition[actual_shield]=1.
 	game.direction=Vector2.RIGHT;game.cut=game.Cut.THRUST
@@ -286,15 +296,34 @@ func run()->void:
 	timings.sort()
 	print("Bandit group CPU ticks us: median ",timings[100]," p95 ",timings[190]," max ",timings[-1])
 	var wounded=group[0]
+	wounded.bandit_data.brave=false
 	wounded.hp=19.;wounded.mode="idle";wounded.hit_stun=0.
 	wounded.pos=game.player+Vector2(42,0)
 	var before_distance:float=wounded.pos.distance_to(game.player)
 	for i in 60:
 		game.clock+=1./60.
 		game._devil(wounded,1./60.)
-	check(wounded.mode=="flee" and wounded.pos.distance_to(game.player)>before_distance+25.,"Badly wounded bandit uses collision-safe retreat")
+	check(wounded.mode=="flee" and wounded.pos.distance_to(game.player)>before_distance+25.,"Cowardly badly wounded bandit uses collision-safe retreat")
 	game.enemies.clear()
 	for d in group:game.painting.release_bandit_masks(d)
+	# A brave bandit injured to exactly the same HP is still an active
+	# attacker. Simulate an old persisted panic mode, then exercise actual
+	# real bandit approach, proactive guard and counterattack.
+	var brave=actor(game,sample("sword",true,false,1),game.player+Vector2(46,0))
+	brave.bandit_data.brave=true
+	brave.hp=19.;brave.mode="flee";brave.bandit_data.flee_goal=brave.pos+Vector2(150,0)
+	brave.cooldown=0.;brave.hit_stun=0.;game.swing=0.;game.attack_pose_hold=false
+	var guards:=0
+	var attacks:=0
+	var panicked:=false
+	for i in 360:
+		game.clock+=1./60.
+		game._devil(brave,1./60.)
+		guards+=int(brave.mode=="guard")
+		attacks+=int(brave.mode=="wind")
+		panicked=panicked or brave.mode=="flee"
+	check(not panicked and attacks>0 and guards>0 and brave.pos.distance_to(game.player)<88.,"Wounded brave shield carrier exits legacy panic and alternates visible guard with real attacks")
+	game.painting.release_bandit_masks(brave);game.enemies.clear()
 	# Use real graphical actor/material/lighting passes for finished proof.
 	if DisplayServer.get_name()!="headless":
 		game.settings.godmode=false;game.settings.global_light=.16;game.settings.brightness=1.
@@ -339,10 +368,43 @@ func run()->void:
 	var stage=demo.stage
 	freeze(stage)
 	check(stage.floor_state.bandit_pool_v1 and stage.enemies.size()==3 and stage.enemies.all(func(d):return d.creature=="bandit" and d.max_hp==100.),"Actual upper dungeon creates three human enemies")
+	# The persistent floor has its own sensing/AI gate. Confirm a live
+	# shield carrier really reaches Guard there as well, then intercepts
+	# an ordinary follower strike through the true campaign hit pipeline.
+	var original_player:Vector2=stage.player
+	var guard_site:=Vector2.INF
+	var guard_origin:=Vector2.INF
+	for room:Vector2 in stage.plan.rooms:
+		if not stage._actor_position_clear(room,11.):continue
+		for heading in 8:
+			var candidate:=room+Vector2.from_angle(heading*TAU/8.)*36.
+			if stage._actor_position_clear(candidate,11.) and stage._clear_path(room,candidate) and stage.enemies.all(func(other):return other.pos.distance_to(candidate)>45.):
+				guard_origin=room;guard_site=candidate;break
+		if guard_site.is_finite():break
+	var actual_dungeon_guard:=false
+	if guard_site.is_finite():
+		stage.player=guard_origin
+		var witness=actor(stage,sample("sword",true,false,1),guard_site)
+		witness.bandit_data.brave=true
+		witness.hp=19.;witness.cooldown=10.
+		var item:=B.shield(witness)
+		witness.bandit_data.condition[item]=1.
+		for tick in 240:
+			stage.clock+=1./60.
+			stage._devil(witness,1./60.)
+			if witness.mode=="guard":break
+		var defended:bool=witness.mode=="guard" and B.pose(witness,stage.clock).clip=="Guard"
+		stage.apply_follower_hit(witness,stage.player,stage.player.direction_to(witness.pos),"sword",0)
+		actual_dungeon_guard=defended and witness.hp==19. and witness.bandit_data.guards==1 and B.current_condition(witness,item)<1.
+		stage.painting.release_bandit_masks(witness);stage.enemies.erase(witness)
+		stage.player=original_player
+	check(actual_dungeon_guard,"Real upper dungeon sensing activates wounded brave shield guard and genuinely intercepts a hit")
 	var source:Dictionary=stage.plan.enemies[0]
 	var live=stage.actor_by_id[source.id]
 	var exact:Dictionary=live.bandit_data.duplicate(true)
 	live.hp=61.;live.bandit_data.condition[live.bandit_data.weapon]=.083
+	live.bandit_data.brave=true
+	exact.brave=true
 	exact.condition[exact.weapon]=.083
 	var id:String=source.id
 	check(demo.checkpoint(),"Actual bandit save checkpoint")
@@ -352,7 +414,7 @@ func run()->void:
 	demo._enter_floor(0,"resume")
 	stage=demo.stage;freeze(stage)
 	live=stage.actor_by_id[id]
-	check(live.hp==61. and live.bandit_data.seed==exact.seed and live.bandit_data.look==exact.look and live.bandit_data.condition==exact.condition and live.bandit_data.gear==exact.gear,"Floor revisit preserves actual bandit HP, model, inventory and condition")
+	check(live.hp==61. and live.bandit_data.seed==exact.seed and live.bandit_data.look==exact.look and live.bandit_data.condition==exact.condition and live.bandit_data.gear==exact.gear and live.bandit_data.brave==exact.brave,"Floor revisit preserves actual bandit HP, model, inventory, condition and bravery")
 	var loot:=B.loot_from(live.bandit_data)
 	live.hp=0.
 	stage._finish_enemy_death(live,Vector2.DOWN)

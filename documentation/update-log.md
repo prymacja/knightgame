@@ -2,6 +2,11 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-26T04:04:00+01:00 — Full-run feedback: courage, bandit defense and damage flashes
+
+- In `bandit_enemy.gd`, `enemy_tactics.gd`, `abbey.gd`, `expedition/floor.gd` and `painting.gd`, bandits have a stable 80% brave classification derived independently of gear generation. Brave bandits no longer enter wounded panic; a smaller cowardly group still can. Shield carriers now use actual proactive and reactive visible guard with a deliberate counterattack window, normal frontal interception, wear and rear vulnerability. Reptiles and amphibians no longer flee/enrage because of ordinary injury; their actual species tactics remain. Existing saved incompatible flee/rage states normalize on restore.
+- Removed transient red hurt pigment modulation for all native enemy atlas branches, preserving contact/recoil, blood, poison, fire and death effects. Godot headless animal tactics 111, full bandit 102, front/rear contacts 40, toad 38, burn/tactics 305 passed; actual Compatibility bandits 73 and burn/tactics 322 passed, including eight byte-exact hurt/non-hurt pigment/material comparisons covering 5,375 opaque ownership pixels. No transient red substitute.
+
 ## 2026-12-26T04:03:00+01:00 — Full-run feedback: missing loot and enemy equipment condition
 
 - Fixed actual reward paths in `expedition/expedition.gd`, `expedition/corpse_loot.gd`, `bandit_enemy.gd` and `overlay.gd`: generated duplicate equipment now enters backpack as physical independently worn copies rather than secretly converting to resale gold. Capacity and failed checkpoints leave the unclaimed amount on its original marker; partial fuel units remain exact. The HUD reflows partially claimed live cells even when a merged stack has the same displayed remaining count. Enemy equipment snapshots have at least 5% durability or sharpness, while real torch/lantern fuel and player-dropped condition are exact. Bandit food/Oil provisions are no longer omitted.

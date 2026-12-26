@@ -177,14 +177,14 @@ func run()->void:
 		dragon.tactic_seed=1
 		dragon.hp=dragon.max_hp*.2
 		g._devil(dragon,.1)
-		check(dragon.tactic=="flee" and dragon.pos.distance_to(g.player)>70.,kind+" flees when wounded")
+		check(dragon.tactic=="" and dragon.mode in ["wind","lunge"] and dragon.pos.distance_to(g.player)<=70.,kind+" continues attacking at the former escape threshold")
 		g.enemies.clear()
 		dragon=foe(g,kind,Vector2(270,280))
 		dragon.tactic_seed=10
 		dragon.hp=dragon.max_hp*.2
 		g._devil(dragon,.01)
-		check(dragon.tactic=="enraged" and Tactics.attack_rate(dragon)>1. and Tactics.cooldown_rate(dragon)>1.,kind+" rare faster enraged attack")
-		check(dragon.mode in ["wind","lunge"],kind+" enraged remains aggressive")
+		check(dragon.tactic=="" and Tactics.attack_rate(dragon)==1. and Tactics.cooldown_rate(dragon)==1.,kind+" no wounded rate changes")
+		check(dragon.mode in ["wind","lunge"],kind+" remains aggressive")
 	g.enemies.clear()
 	actual_torch_contacts(g)
 	bandit_live_alpha(g)
@@ -566,6 +566,41 @@ func render_frame(g)->void:
 	await process_frame
 	await RenderingServer.frame_post_draw
 
+# Hold the exact authored animated pose and clock constant. A transient
+# physical hurt timer must affect neither pigment nor material; actual
+# status-overlay tests below still prove that burn colours are present.
+func no_hurt_flash_proof(g)->void:
+	var no_flash:=true
+	var visible:=true
+	for specimen:Array in [["basilisk",true],["giant_snake",true],["drake",true],["dragon",true],["penitent",true],["cantor",true],["penitent",false],["cantor",false]]:
+		g.enemies.clear()
+		g.painting.directional=specimen[1]
+		var actor=foe(g,specimen[0],g.player+Vector2(67,-28))
+		actor.mode="idle";actor.hurt=0.
+		g.clock=.71
+		await render_frame(g)
+		var plain:Image=g.world_buffer.get_texture().get_image()
+		var material:Image=g.surface_buffer.get_texture().get_image()
+		var tag:float=g.actor_tag(actor)
+		var owned:=0
+		# Decoding only the byte-sized blue owner channel is sufficient;
+		# it ensures an actually visible silhouette, not two empty frames.
+		var bytes:=material.get_data()
+		var step:=4 if material.get_format()==Image.FORMAT_RGBA8 else 3
+		var low:=ceili((tag-.004)*255.)
+		var high:=ceili((tag+.021)*255.)
+		for index in range(2,bytes.size(),step):
+			if int(bytes[index])>=low and int(bytes[index])<high:owned+=1
+		visible=visible and owned>50
+		actor.hurt=.12
+		await render_frame(g)
+		var exact:bool=plain.get_data()==g.world_buffer.get_texture().get_image().get_data() and material.get_data()==g.surface_buffer.get_texture().get_image().get_data()
+		print("Hurt flash native paired proof ",specimen," visible pixels ",owned," exact=",exact)
+		no_flash=no_flash and exact
+	g.enemies.clear()
+	g.painting.directional=true
+	check(no_flash and visible,"All actual visible enemy pigment/material buffers ignore the transient physical hurt timer")
+
 func tint_proof(g,actors:Array,time:float,label:String)->void:
 	g.clock=time
 	Burn.clear(g)
@@ -627,6 +662,7 @@ func preview()->void:
 	g.inventory.body.left_arm="shield"
 	g.player=Vector2(820,340)
 	g.direction=Vector2.DOWN
+	await no_hurt_flash_proof(g)
 	g.ignite_player(20.)
 	var d=foe(g,"penitent",Vector2(916,345))
 	var drake=foe(g,"drake",Vector2(956,269))

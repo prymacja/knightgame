@@ -2364,9 +2364,9 @@ func _devil(d: Devil, dt: float) -> void:
 		if CanidTactics.is_canid(d):
 			EnemyTactics.initialize(d,self)
 			tactical=CanidTactics.intent(self,d,target,dt)
-		if d.creature=="giant_toad" and d.tactic=="flee" and d.mode=="walk" and EnemyKind.hop_landing_pending(d.stride*1.5/TAU):
-			# Finish the existing ballistic hop with its committed heading.
-			# Only a planted toad may decide to turn and flee after injury.
+		if EnemyTactics.wounded_toad_in_air(d):
+			# Finish a wounded toad's existing ballistic hop with its
+			# committed heading. Then continue ordinary combat, not panic.
 			var drift:Vector2=d.tactic_facing.normalized()*float(profile.speed)*float(settings.enemy_speed)
 			tactical={"movement":drift}
 		if tactical.is_empty():tactical=EnemyTactics.intent(self,d,target,reach)

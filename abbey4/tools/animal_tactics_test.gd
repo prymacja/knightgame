@@ -112,7 +112,7 @@ func run()->void:
 	game.enemies.clear()
 	game.hp=100;game.invulnerable=0.
 
-	var expected:Array=["wolf","wolf_white","dog","dog_blond","giant_snake","king_cobra","bear","boar","giant_rat","giant_rat_black","giant_toad","bat_swarm"]
+	var expected:Array=["wolf","wolf_white","dog","dog_blond","bear","boar","giant_rat","giant_rat_black","bat_swarm"]
 	for id:String in expected:
 		var d=make_foe(id,center+Vector2.RIGHT*70.)
 		d.tactic_seed=3;d.hp=d.max_hp*.24
@@ -132,6 +132,18 @@ func run()->void:
 		frame()
 		check(d.tactic=="enraged",id+" does not revert from rage")
 		game.enemies.clear();game.hp=100;game.invulnerable=0.
+	# All cold-blooded enemies continue fighting even at the old 28%
+	# threshold (also the old deterministic rage outcome). Legacy flee
+	# and rage intents must no longer change their ordinary attack clocks.
+	for id:String in ["giant_snake","king_cobra","two_legged_snake","winged_snake","giant_toad","basilisk","dragon","drake"]:
+		for seed:int in [3,10]:
+			var d=make_foe(id,center+Vector2.RIGHT*45.)
+			d.tactic_seed=seed;d.hp=d.max_hp*.24
+			d.tactic="flee" if seed==3 else "enraged"
+			d.tactic_goal=d.pos+Vector2(50,0)
+			frame()
+			check(not Tactical.can_flee(d) and d.tactic=="" and not d.tactic_goal.is_finite() and Tactical.attack_rate(d)==1. and Tactical.cooldown_rate(d)==1. and Tactical.recovery_rate(d)==1. and d.mode in ["wind","lunge"],id+" wounded legacy tactic clears and genuine attack commits at normal rate")
+			game.enemies.clear();game.hp=100;game.invulnerable=0.
 	# A hive cloud has a separate finite lifecycle rather than the
 	# wounded-animal retreat/rage roll. Low environmental HP does not
 	# alter pursuit, and an obsolete saved tactic must not accelerate it.
@@ -169,9 +181,9 @@ func run()->void:
 	hopping.hp=hopping.max_hp*.24;hopping.tactic_seed=7
 	var old_pos:Vector2=hopping.pos
 	frame()
-	check(hopping.tactic=="flee" and hopping.mode=="walk" and hopping.tactic_facing==Vector2.LEFT and hopping.pos.x<old_pos.x and Kind.hop_landing_pending(hopping.stride*1.5/TAU),"Wounded airborne toad completes its existing heading before turning")
+	check(hopping.tactic=="" and hopping.mode=="walk" and hopping.tactic_facing==Vector2.LEFT and hopping.pos.x<old_pos.x and Kind.hop_landing_pending(hopping.stride*1.5/TAU),"Wounded airborne toad completes its existing heading without panic")
 	for i in 45:frame()
-	check(hopping.pos.distance_to(center)>old_pos.distance_to(center) and hopping.tactic=="flee","Toad turns away after landing and begins its real hopping retreat")
+	check(hopping.pos.distance_to(center)<=old_pos.distance_to(center) and hopping.tactic=="" and hopping.mode in ["wind","recover"],"Wounded toad lands and attacks instead of turning away")
 	game.enemies.clear()
 	var wounded_hop=make_foe("giant_toad",center+Vector2.RIGHT*68.)
 	wounded_hop.mode="walk";wounded_hop.stride=.50*TAU/1.5
@@ -180,7 +192,7 @@ func run()->void:
 	var old_stride:float=wounded_hop.stride
 	game.apply_follower_hit(wounded_hop,center,Vector2.RIGHT,"sword",0)
 	frame()
-	check(wounded_hop.hp>0. and wounded_hop.tactic=="flee" and wounded_hop.hit_stun>0. and wounded_hop.mode=="walk" and wounded_hop.stride>old_stride and wounded_hop.tactic_facing==Vector2.LEFT,"An actual hit-stunned toad crosses the wounded threshold without snapping its in-flight pose")
+	check(wounded_hop.hp>0. and wounded_hop.tactic=="" and wounded_hop.hit_stun>0. and wounded_hop.mode=="walk" and wounded_hop.stride>old_stride and wounded_hop.tactic_facing==Vector2.LEFT,"An actual hit-stunned toad crosses the wounded threshold without snapping its in-flight pose")
 	game.enemies.clear()
 	for id:String in ["winged_snake","two_legged_snake","small_demon","skeleton","bandit"]:
 		var d=make_foe(id,center+Vector2.RIGHT*70.)
@@ -250,6 +262,12 @@ func run()->void:
 	await process_frame
 	game=demo.stage;game.set_physics_process(false);game.set_process(false)
 	game.spawn_random("wolf",true)
+	game.spawn_random("giant_snake",true)
+	var legacy_snakes:Array=game.enemies.filter(func(e):return e.creature=="giant_snake")
+	check(legacy_snakes.size()==1,"Actual expedition debug spawn supplies a reptile for legacy save audit")
+	if legacy_snakes.size()==1:
+		legacy_snakes[0].tactic="flee";legacy_snakes[0].tactic_goal=legacy_snakes[0].pos+Vector2(90,0)
+		legacy_snakes[0].hp=legacy_snakes[0].max_hp*.19
 	game.spawn_random("bee_swarm",true)
 	game.spawn_random("bee_swarm",true)
 	var bees:Array=game.enemies.filter(func(e):return e.creature=="bee_swarm")
@@ -272,6 +290,8 @@ func run()->void:
 		# Inspect immediately after synchronous recreation, before the next
 		# physics tick intentionally decrements the active pursuit/fade budgets.
 		game=demo.stage
+		legacy_snakes=game.enemies.filter(func(e):return e.creature=="giant_snake")
+		check(legacy_snakes.size()==1 and legacy_snakes[0].tactic=="" and not legacy_snakes[0].tactic_goal.is_finite() and is_equal_approx(legacy_snakes[0].hp,legacy_snakes[0].max_hp*.19),"Actual floor reconstruction sanitizes obsolete reptile panic before first physics frame and preserves HP")
 		bees=game.enemies.filter(func(e):return e.creature=="bee_swarm")
 		check(bees.size()==2 and bees.all(func(e):return e.tactic==""),"Saved obsolete bee retreat/rage intent sanitizes immediately on actual floor restore")
 		var live:Array=bees.filter(func(e):return e.mode!=Bees.DISPERSE)

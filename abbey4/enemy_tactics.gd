@@ -71,17 +71,38 @@ static func player_light_at(game,point:Vector2)->float:
 static func initialize(d,game)->void:
 	if d.tactic_seed!=0:return
 	# Stable once chosen; snapshots keep the original roll. No global RNG
-	# is consumed every time a dragon crosses its wounded threshold.
+	# is consumed every time a fleeing animal crosses its wounded threshold.
 	d.tactic_seed=hash([Vector2i(d.pos.round()),game._enemy_sprite(d),game.wave])+1
 	if d.tactic_seed==0:d.tactic_seed=1
 
+# Reptiles and amphibians commit to ordinary attack/movement even at low HP.
+# Include the original two-headed dragon and Drake (reptilian monsters),
+# not just the naturally classified snake and toad families.
+static func reptilian(d)->bool:
+	return dragon(d) or d.creature in ["basilisk","giant_snake","king_cobra","two_legged_snake","winged_snake","giant_toad"]
+
 static func can_flee(d)->bool:
-	return dragon(d) or (Kind.natural_animal(d.creature) and d.creature!="bee_swarm")
+	return not reptilian(d) and Kind.natural_animal(d.creature) and d.creature!="bee_swarm"
 
 static func wounded_toad_in_air(d)->bool:
 	return d.creature=="giant_toad" and d.mode=="walk" and d.hp>0. and d.hp/d.max_hp<=DRAGON_FLEE_FRACTION and Kind.hop_landing_pending(d.stride*1.5/TAU)
 
+# Also invoked during floor creation, so a saved legacy flee/rage
+# never appears for a frame before the first active physics tick.
+static func normalize_reptilian(d)->void:
+	if reptilian(d) and d.tactic in ["flee","enraged"]:
+		d.tactic=""
+		d.tactic_goal=Vector2.INF
+		d.tactic_rethink=0.
+		d.repath=0.
+		d.flee_failures=0
+		d.flee_last=Vector2.INF
+		d.flee_last_hp=-1.
+
 static func update_wounded(d,game)->void:
+	# Leave the current attack animation, velocity and in-flight heading
+	# alone when clearing an obsolete panic or rage intent.
+	normalize_reptilian(d)
 	if not can_flee(d):return
 	initialize(d,game)
 	if d.tactic=="enraged":return
@@ -257,10 +278,6 @@ static func intent(game,d,threat:Vector2,reach:float)->Dictionary:
 			d.tactic_goal=Vector2.INF
 	elif can_flee(d) and Kind.natural_animal(d.creature) and d.tactic=="flee":
 		return _wildlife_flee(game,d,threat)
-	elif dragon(d) and d.tactic=="flee":
-		if d.tactic_rethink<=0. and not _reconsider(d,game,threat,false):return _move_goal(game,d,68.*float(game.settings.enemy_speed))
-		if d.tactic_goal.is_finite():return _move_goal(game,d,68.*float(game.settings.enemy_speed))
-		# Nowhere reachable to retreat: retain the original desperate bite.
 	return {}
 
 # Wildlife stays in the scene (no despawn/reward exploitation) and seeks

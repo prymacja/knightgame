@@ -11,11 +11,33 @@ const BodyRig=preload("res://bandit_body_rig.gd")
 const VITALITY:=100.
 const DAMAGE_UNIT:=10. # native blade units -> ordinary human health points
 const FLEE_HP:=.24
+const BRAVE_PERCENT:=80
+const GUARD_ENGAGEMENT:=88.
 const REACHES:={"sword":64.,"spear":94.,"mace":48.,"battle_axe":49.}
 const RAW_STRIKE:={"sword":12.,"spear":14.,"mace":15.,"battle_axe":13.}
-const GUARD_DURATION:=.46
+const GUARD_DURATION:=.56
 const ARMOR=["reinforced_cuirass","chestplate","mail","gambeson","reinforced_helm","helmet","nasal","coif","cap"]
 const GENERIC_CLOTHING=["tunic","hood_up","hood_down"]
+
+# Separate stable hash leaves the existing outfit and provision RNG stream
+# entirely unchanged. Older saves derive this same classification by seed.
+static func brave_seed(seed_value:int)->bool:
+	return posmod(hash(Vector2i(seed_value,0x62726176)),100)<BRAVE_PERCENT
+
+static func brave(d)->bool:
+	return bool(d.bandit_data.get("brave",brave_seed(int(d.bandit_data.get("seed",0)))))
+
+static func panics(d)->bool:
+	return d.hp>0. and d.hp<=d.max_hp*FLEE_HP and not brave(d)
+
+# Existing saved panic state is only meaningful for a cowardly bandit.
+# Clear its old escape navigation without replacing its gear or RNG state.
+static func normalize_morale(d)->void:
+	if d.mode=="flee" and not panics(d):
+		d.mode="idle"
+		d.bandit_data.flee_goal=Vector2.INF
+		d.bandit_data.flank_clock=0.
+		d.repath=0.
 
 static func roll(seed_value:int,depth:=0,grade_cap:=2)->Dictionary:
 	var rng:=RandomNumberGenerator.new()
@@ -77,7 +99,7 @@ static func roll(seed_value:int,depth:=0,grade_cap:=2)->Dictionary:
 	if rng.randf()<.24:provisions.food=1
 	if offhand!="torch" and rng.randf()<.11:provisions.torch=1;condition.torch=1.
 	if rng.randf()<.16:provisions.fuel=1
-	return {"seed":seed_value,"grade":grade,"look":look,"gear":items,"condition":condition,"provisions":provisions,"weapon":weapon,"shield":shield,"left":left,"face":Vector2.RIGHT,"rng_serial":0,"guard_seen":"","guard_delay":-1.,"guard_lock":0.,"flank_clock":0.,"flank_offset":Vector2.ZERO,"flee_goal":Vector2.INF,"attack_elapsed":0.,"attack_hit":false,"last_frame":-1,"wind_duration":.58,"recover_duration":.44,"recoil_frame":-1,"strike_condition":-1.,"prewarm_frame":4,"guards":0,"hits":0}
+	return {"seed":seed_value,"grade":grade,"brave":brave_seed(seed_value),"look":look,"gear":items,"condition":condition,"provisions":provisions,"weapon":weapon,"shield":shield,"left":left,"face":Vector2.RIGHT,"rng_serial":0,"guard_seen":"","guard_delay":-1.,"guard_lock":0.,"guard_rethink":0.,"flank_clock":0.,"flank_offset":Vector2.ZERO,"flee_goal":Vector2.INF,"attack_elapsed":0.,"attack_hit":false,"last_frame":-1,"wind_duration":.58,"recover_duration":.44,"recoil_frame":-1,"strike_condition":-1.,"prewarm_frame":4,"guards":0,"hits":0}
 
 static func setup(d,seed_value:int,depth:=0,grade_cap:=2) -> void:
 	d.bandit_data=roll(seed_value,depth,grade_cap)
@@ -186,7 +208,7 @@ static func _facing(d)->Vector2:
 static func flank_offset(game,d,target:Vector2)->Vector2:
 	var group:Array=[]
 	for other in game.enemies:
-		if other.creature=="bandit" and other.hp>other.max_hp*FLEE_HP and other.mode!="flee" and other.pos.distance_to(target)<250. and other.ally_target==d.ally_target:
+		if other.creature=="bandit" and other.hp>0. and not panics(other) and other.pos.distance_to(target)<250. and other.ally_target==d.ally_target:
 			group.append(other)
 	if group.size()<2 or d not in group:return Vector2.ZERO
 	group.sort_custom(func(a,b):return int(a.bandit_data.seed)<int(b.bandit_data.seed))
@@ -246,40 +268,66 @@ static func _flee_goal(game,d,target:Vector2)->Vector2:
 static func _incoming_signal(game,d,target:Vector2)->String:
 	var axis:=target.direction_to(d.pos)
 	if d.ally_target==null:
-		if (game.swing>0. or game.attack_pose_hold) and target.distance_to(d.pos)<124. and Vector2(game.direction).dot(axis)>.25 and game._clear_path(target,d.pos):
+		if (game.swing>0. or game.attack_pose_hold) and d.last_hit!=game.swing_id and target.distance_to(d.pos)<124. and Vector2(game.direction).dot(axis)>.25 and game._clear_path(target,d.pos):
 			return "hero:%d"%game.swing_id
 	else:
 		var ally=d.ally_target
-		if ally.alive() and ally.attack_time>=0. and ally.target==d and ally.facing.dot(axis)>.25:
+		if ally.alive() and ally.attack_time>=0. and not ally.hit.has(d) and ally.target==d and ally.facing.dot(axis)>.25 and game._clear_path(target,d.pos):
 			return "ally:"+str(ally.record.get("id",""))
 	return ""
 
+# Raise a real authored shield, never a hidden immunity. A committed
+# wind/recovery is handled before this code and cannot be cancelled by it.
+static func _raise_guard(d,target:Vector2)->void:
+	var data:Dictionary=d.bandit_data
+	data.guard_delay=-1.
+	data.face=d.pos.direction_to(target)
+	d.mode="guard"
+	d.timer=GUARD_DURATION
+	# A deliberate opening after defense allows a real counterattack.
+	data.guard_lock=GUARD_DURATION+.52
+	data.guard_rethink=maxf(float(data.get("guard_rethink",0.)),1.65)
+
 static func _react_guard(game,d,dt:float,target:Vector2)->bool:
 	var data:Dictionary=d.bandit_data
-	if shield(d)=="" or data.guard_lock>0.:
+	if shield(d)=="":
 		data.guard_delay=-1.
 		return false
 	var attack_signal:=_incoming_signal(game,d,target)
 	if attack_signal=="":
 		data.guard_delay=-1.
 		data.guard_seen=""
+	if data.guard_lock>0.:
+		data.guard_delay=-1.
+		if attack_signal!="":data.guard_seen=attack_signal
 		return false
-	if data.guard_seen!=attack_signal:
-		data.guard_seen=attack_signal
-		# One reaction roll per observed swing, not one roll every physics
-		# tick. A delayed or failed read allows the actual blade through.
-		if _roll_unit(d)<.59+float(data.grade)*.09:
-			data.guard_delay=lerpf(.065,.24,_roll_unit(d))
-		else:data.guard_delay=-1.
-	if data.guard_delay<0.:return false
-	data.guard_delay=maxf(0.,data.guard_delay-dt)
-	if data.guard_delay>0.:return false
-	data.guard_delay=-1.
-	data.face=d.pos.direction_to(target)
-	d.mode="guard"
-	d.timer=GUARD_DURATION
-	data.guard_lock=.75
-	return true
+	if attack_signal!="":
+		if data.guard_seen!=attack_signal:
+			data.guard_seen=attack_signal
+			# One imperfect early read per swing. The shorter reaction
+			# window leaves most prepared fighters time to oppose even a
+			# quick thrust, but not a guaranteed or instantaneous block.
+			if _roll_unit(d)<.82+float(data.grade)*.055:
+				data.guard_delay=lerpf(.035,.105,_roll_unit(d))
+			else:data.guard_delay=-1.
+		if data.guard_delay<0.:return false
+		data.guard_delay=maxf(0.,data.guard_delay-dt)
+		if data.guard_delay>0.:
+			# Do not immediately begin a windup while preparing a block.
+			d.mode="idle"
+			return true
+		_raise_guard(d,target)
+		return true
+	# At close, clear fighting range a shield carrier can deliberately
+	# adopt a brief ready stance BEFORE a strike is visible. This makes
+	# defense apparent in ordinary gameplay rather than depending on a
+	# lucky late reaction. Bounded rethink; unsuccessful reads can attack.
+	if data.guard_rethink<=0. and d.pos.distance_squared_to(target)<=GUARD_ENGAGEMENT*GUARD_ENGAGEMENT and game._clear_path(d.pos,target):
+		data.guard_rethink=1.55+_roll_unit(d)*.55
+		if _roll_unit(d)<.76+float(data.grade)*.055:
+			_raise_guard(d,target)
+			return true
+	return false
 
 static func wind_frame(d)->int:
 	return clampi(floori((1.-d.timer/maxf(.001,float(d.bandit_data.wind_duration)))*10.),0,9)
@@ -360,6 +408,7 @@ static func render(d,clock:float,body_only:=false,guard_shield:=false):
 static func advance(game,d,dt:float,target:Vector2,shield_range:float)->Vector2:
 	var data:Dictionary=d.bandit_data
 	data.guard_lock=maxf(0.,float(data.guard_lock)-dt)
+	data.guard_rethink=maxf(0.,float(data.get("guard_rethink",0.))-dt)
 	data.flank_clock-=dt
 	var dist:float=d.pos.distance_to(target)
 	var toward:Vector2=d.pos.direction_to(target)
@@ -398,7 +447,7 @@ static func advance(game,d,dt:float,target:Vector2,shield_range:float)->Vector2:
 	if d.mode in ["stagger","recover"]:
 		if d.timer>0.:return Vector2.ZERO
 		d.mode="idle"
-	if d.hp<=d.max_hp*FLEE_HP:
+	if panics(d):
 		if d.hit_stun>0.:return Vector2.ZERO
 		d.mode="flee"
 		if data.flank_clock<=0. or not Vector2(data.flee_goal).is_finite() or d.pos.distance_to(data.flee_goal)<10.:
@@ -408,6 +457,7 @@ static func advance(game,d,dt:float,target:Vector2,shield_range:float)->Vector2:
 		if walk.length_squared()>.01:data.face=walk
 		d.stride+=dt*8.
 		return walk*(speed*1.35)
+	normalize_morale(d)
 	if d.mode=="guard":
 		if d.timer>0. and shield(d)!="":return Vector2.ZERO
 		d.mode="idle"

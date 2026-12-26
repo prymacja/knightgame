@@ -937,7 +937,10 @@ func _spawn() -> void:
 		if foe.creature=="bear":
 			foe.bear_followup=bool(record.get("bear_followup",false))
 			foe.bear_rear_interrupted=bool(record.get("bear_rear_interrupted",false))
-		if foe.creature=="bandit" and record.has("bandit_data"):foe.bandit_data.merge(record.bandit_data.duplicate(true),true)
+		if foe.creature=="bandit":
+			if record.has("bandit_data"):foe.bandit_data.merge(record.bandit_data.duplicate(true),true)
+			Bandits.normalize_morale(foe)
+		EnemyTactics.normalize_reptilian(foe)
 		if Skeletons.modular(foe) and record.has("skeleton_data"):foe.skeleton_data.merge(record.skeleton_data.duplicate(true),true)
 		BurnStatus.restore(foe,record.get("burn_remaining",0.),record.get("burn_tick",1.))
 		PoisonStatus.restore(foe,record.get("poison_remaining",0.),record.get("poison_tick",1.))

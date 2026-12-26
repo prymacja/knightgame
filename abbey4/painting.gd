@@ -1956,8 +1956,6 @@ func _draw_dragon(d) -> void:
 	if d.mode=="dead":
 		tint.a = smoothstep(.0,.42,d.timer)
 		height = .3+.7*smoothstep(.04,.55,d.timer)
-	elif d.hurt>.055:
-		tint = Color(1.97,1.41,1.14)
 	# The sheets were tightly packed around each moved silhouette. Register
 	# all poses at the rig's floor origin, not the lowest claw or wing.
 	var foot: Vector2 = d.pos+Vector2(0.,2.*(src.size.y-pivot.y)*height)
@@ -1998,8 +1996,6 @@ func turning_enemy_pose(d) -> Dictionary:
 		else:
 			clip="Idle"
 			phase=0.
-	if d.hurt>.055 and d.hp>0:
-		tint = Color(2.3,1.6,1.2)
 	return {"clip":clip,"phase":phase,"facing":facing,"tint":tint}
 
 func _draw_turning_enemy(d) -> void:
@@ -2189,9 +2185,9 @@ func _draw_creature(d)->void:
 	var tint:=Color.WHITE
 	if Bees.dispersing(d):tint.a=Bees.opacity(d)
 	elif d.mode=="dead" and d.creature=="small_demon": tint.a=smoothstep(0.,.18,d.timer)
-	# The Drake's authored recoil and particles already communicate contact.
-	# Its native pigment remains unchanged, without an artificial red flash.
-	elif d.hurt>.055 and d.hp>0. and d.creature!="drake": tint=Color(2.3,1.6,1.2)
+	# Recoil, blood and impact particles communicate physical contact without
+	# multiplying the authored pigment. The separate burn, poison and
+	# death/dispersal passes still retain their genuine status effects.
 	_pose(d.pos+Vector2(0,2.*(region.size.y-pivot.y)),sheet.texture,region,pivot.x,2.,1.,tint,1.,0.,game.actor_tag(d),sheet.spec)
 
 func _draw_devil(d) -> void:
@@ -2223,8 +2219,6 @@ func _draw_devil(d) -> void:
 			frame = 5
 			tint.a = clampf(d.timer*3,0,1)
 			stretch = 0.74+d.timer*0.4
-	if d.hurt > 0.055:
-		tint = Color(2.3,1.6,1.2)
 	if d.cantor:
 		var pose := 0
 		if d.mode == "chant":
