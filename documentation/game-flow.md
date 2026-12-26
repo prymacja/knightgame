@@ -182,3 +182,7 @@ The world layer reads forest weights and nearby water from the map fields. Open 
 ### Give specialist merchants and character creation distinct sounds
 
 Shop activity follows the active trade and pauses behind settings and equipment. A purchase of at least ten gold produces a heavier coin sound. Uncorking a potion and signing a character or crest also have distinct cues. Checked all nine merchant types on an isolated Godot campaign and listened to the master capture.
+
+### Position creature calls in stereo and add dungeon acoustics
+
+Creature calls pan according to their position at emission. Obstructed calls lose 11 dB using the stage clearance query. In-world sounds share one room effect that fades outdoors. UI and ambience remain dry. Captured left, right and blocked calls through Godot in the arena and checked audio bus teardown.

@@ -2,6 +2,10 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-26T01:12:12+01:00 — Position creature calls in stereo and add dungeon acoustics
+
+abbey4/audio, abbey4/soundscape.gd, abbey4/abbey.gd and documentation/game-flow.md. Creature calls pan according to their position at emission. Obstructed calls lose 11 dB using the stage clearance query. In-world sounds share one room effect that fades outdoors. UI and ambience remain dry. Captured left, right and blocked calls through Godot in the arena and checked audio bus teardown.
+
 ## 2026-12-26T01:10:19+01:00 — Give specialist merchants and character creation distinct sounds
 
 abbey4/audio, abbey4/soundscape.gd, abbey4/expedition/expedition.gd abbey4/character_creator.gd abbey4/heraldry_studio.gd and documentation/game-flow.md. Shop activity follows the active trade and pauses behind settings and equipment. A purchase of at least ten gold produces a heavier coin sound. Uncorking a potion and signing a character or crest also have distinct cues. Checked all nine merchant types on an isolated Godot campaign and listened to the master capture.

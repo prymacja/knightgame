@@ -263,7 +263,7 @@ func ignite_player(duration:=BurnStatus.DURATION)->bool:
 	return newly
 
 func _sfx(cue:String,db:float=-15.,pitch:float=1.) -> void:
-	if is_inside_tree():get_tree().call_group("soundscape","play",cue,db,pitch)
+	if is_inside_tree():get_tree().call_group("soundscape","play",cue,db,pitch,.075,Vector2.ZERO)
 
 func ignite_enemy(d:Devil,duration:=BurnStatus.DURATION)->bool:
 	return d.creature!="skeleton" and d.mode!="dead" and not BeeSwarm.dispersing(d) and BurnStatus.ignite(d,duration)

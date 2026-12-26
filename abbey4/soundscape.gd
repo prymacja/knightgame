@@ -14,6 +14,10 @@ var previous_position := Vector2.ZERO
 var gear_distance := 0.
 var rng := RandomNumberGenerator.new()
 var audio_output:=true
+var room_bus:StringName
+var channels:Dictionary={}
+var room:AudioEffectReverb
+var room_wet:=0.
 const WORKSHOPS := {
 	"armorer":"forge", "weaponsmith":"forge", "tailor":"shears", "saddler":"leather",
 	"apothecary":"pestle", "chandler":"ember", "jeweler":"coin", "general_goods":"paper",
@@ -29,6 +33,7 @@ func _ready() -> void:
 	# Keep target selection and stage/detail dispatch active in silent
 	# CI; only actual stream playback requires a real output driver.
 	audio_output=AudioServer.get_driver_name()!="Dummy"
+	if audio_output:_prepare_acoustics()
 	rng.randomize()
 	add_to_group("soundscape")
 	_prepare_samples()
@@ -42,6 +47,31 @@ func _ready() -> void:
 		voice.volume_db = -80.
 		add_child(voice)
 		beds[key] = voice
+
+func _prepare_acoustics() -> void:
+	# All spatial channels feed one shared room. Keep menus and recorded
+	# environmental loops dry, even when the previous room is ringing out.
+	room_bus=StringName("Abbey Room %d"%get_instance_id())
+	AudioServer.add_bus()
+	var index:=AudioServer.bus_count-1
+	AudioServer.set_bus_name(index,room_bus)
+	room=AudioEffectReverb.new()
+	room.room_size=.69
+	room.damping=.64
+	room.predelay_msec=24.
+	room.dry=1.
+	room.wet=0.
+	AudioServer.add_bus_effect(index,room)
+	for side in [-2,-1,1,2]:
+		AudioServer.add_bus()
+		index=AudioServer.bus_count-1
+		var channel:=StringName("%s %d"%[room_bus,side])
+		channels[side]=channel
+		AudioServer.set_bus_name(index,channel)
+		AudioServer.set_bus_send(index,room_bus)
+		var panner:=AudioEffectPanner.new()
+		panner.pan=side*.29
+		AudioServer.add_bus_effect(index,panner)
 
 func _exit_tree() -> void:
 	# Stop and release every stream explicitly before tree teardown. In
@@ -57,6 +87,10 @@ func _exit_tree() -> void:
 	samples.clear()
 	targets.clear()
 	tracked.clear()
+	if room!=null:
+		for channel in channels.values()+[room_bus]:
+			var index:=AudioServer.get_bus_index(channel)
+			if index>0:AudioServer.remove_bus(index)
 
 func _process(dt:float) -> void:
 	_nearby(get_parent(),dt)
@@ -64,6 +98,9 @@ func _process(dt:float) -> void:
 	if refresh <= 0.:
 		refresh = .1
 		_mix(get_parent())
+		if room!=null:
+			room_wet=lerpf(room_wet,.19 if targets.has("vault") else 0.,.32)
+			room.wet=room_wet
 	for key in beds:
 		var voice:AudioStreamPlayer = beds[key]
 		var goal:float = targets.get(key,0.)
@@ -234,7 +271,7 @@ func _prepare_samples() -> void:
 		add_child(voice)
 		pool.append(voice)
 
-func play(cue:String,db:float=-10.,pitch:float=1.,gap:float=.075) -> void:
+func play(cue:String,db:float=-10.,pitch:float=1.,gap:float=.075,offset:=Vector2.INF) -> void:
 	if not audio_output or not samples.has(cue):return
 	var now := Time.get_ticks_msec()
 	if now < next_cue.get(cue,0):return
@@ -246,6 +283,10 @@ func play(cue:String,db:float=-10.,pitch:float=1.,gap:float=.075) -> void:
 			i=(int(last[cue])+rng.randi_range(1,takes.size()-1))%takes.size()
 		last[cue]=i
 		next_cue[cue]=now+roundi(gap*1000.)
+		voice.bus=&"Master"
+		if offset.is_finite() and room!=null:
+			var side:=roundi(2.*offset.x/maxf(100.,offset.length()))
+			voice.bus=channels.get(side,room_bus)
 		voice.stream=takes[i]
 		voice.volume_db=db+rng.randf_range(-1.5,.5)
 		voice.pitch_scale=pitch*rng.randf_range(.94,1.06)
@@ -253,26 +294,30 @@ func play(cue:String,db:float=-10.,pitch:float=1.,gap:float=.075) -> void:
 		return
 
 func creature(stage,d,dying:=false,ambient:=false) -> void:
+	if not audio_output:return
 	var kind := Kinds.family(stage._enemy_sprite(d))
-	var distance:float = stage.player.distance_to(d.pos)
+	if kind=="bee_swarm" and Time.get_ticks_msec()<next_cue.get("bees",0):return
+	var offset:Vector2=d.pos-stage.player
+	var distance:=offset.length()
 	if distance>400.:return
 	var db := (-20. if ambient else -11.)-24.*smoothstep(45.,400.,distance)
+	if not stage._clear_path(stage.player,d.pos):db-=11.
 	if kind=="bandit" and (dying or ambient):
-		play("gasp" if dying else "leather",db-3.,.85)
+		play("gasp" if dying else "leather",db-3.,.85,.075,offset)
 		return
 	if kind=="bee_swarm":
-		play("bees",db-7.,1.,2.6)
+		play("bees",db-7.,1.,2.6,offset)
 		return
 	if kind=="basilisk":db-=5.
 	if kind=="dog" and ambient:
-		play("chitter",db,1.,2.)
+		play("chitter",db,1.,2.,offset)
 		return
-	if kind=="bat_swarm":play("swarm",db,1.3,1.8)
+	if kind=="bat_swarm":play("swarm",db,1.3,1.8,offset)
 	if kind in ["winged_snake","basilisk","bat_swarm","drake","dragon"] and not dying:
-		play("wings",db-4.,1.16 if kind=="bat_swarm" else .68,.42)
+		play("wings",db-4.,1.16 if kind=="bat_swarm" else .68,.42,offset)
 	if CALLS.has(kind):
 		var call:Array = CALLS[kind]
-		play(call[0],db,call[1]*(.77 if dying else 1.),.24 if dying else .48)
+		play(call[0],db,call[1]*(.77 if dying else 1.),.24 if dying else .48,offset)
 
 func _nearby(flow,dt:float) -> void:
 	animal_tick-=dt
