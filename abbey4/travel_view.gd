@@ -782,6 +782,15 @@ func _draw_settlement_ground()->void:
 			if not viewport.intersects(tile.rect):continue
 			var texture:=_settlement_texture(tile.path)
 			if texture!=null:draw_texture_rect(texture,tile.rect,false)
+		# Small, pre-shaded native water strips. Only the changing ripple
+		# texels are opaque: the paving and bridge flagstones remain intact.
+		for flow:Dictionary in native_layout.get("drain_flow",[]):
+			if not viewport.intersects(flow.rect):continue
+			var texture:=_settlement_texture(flow.path)
+			if texture==null:continue
+			var native_size:Vector2=Rect2(flow.rect).size/SettlementLayout.NATIVE_PITCH
+			var frame:=int(fposmod(elapsed*float(flow.fps),float(flow.frames)))
+			draw_texture_rect_region(texture,flow.rect,Rect2(Vector2(0.,frame*native_size.y),native_size),Color.WHITE,false,true)
 		return
 	draw_rect(Rect2(Vector2.ZERO,map_extent),_ground_color())
 	var visible:=Rect2(camera_offset,MAP_SIZE).grow(6.)

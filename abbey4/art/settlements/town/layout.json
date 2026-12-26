@@ -7654,6 +7654,63 @@
       "object_id": "Cloister_Hospital_Orphanage_001"
     }
   ],
+  "drain_flow": [
+    {
+      "file": "drain_flow_0.png",
+      "rect": [
+        384,
+        2544,
+        1442,
+        8
+      ],
+      "frames": 8,
+      "fps": 5
+    },
+    {
+      "file": "drain_flow_1.png",
+      "rect": [
+        384,
+        2448,
+        1442,
+        8
+      ],
+      "frames": 8,
+      "fps": 5
+    },
+    {
+      "file": "drain_flow_2.png",
+      "rect": [
+        2576,
+        3216,
+        14,
+        338
+      ],
+      "frames": 8,
+      "fps": 5
+    },
+    {
+      "file": "drain_flow_3.png",
+      "rect": [
+        916,
+        2544,
+        14,
+        482
+      ],
+      "frames": 8,
+      "fps": 5
+    },
+    {
+      "file": "drain_flow_4.png",
+      "rect": [
+        906,
+        2016,
+        14,
+        434
+      ],
+      "frames": 8,
+      "fps": 5
+    }
+  ],
   "drainage_paths": [
     {
       "id": "West gate south drain",
@@ -7727,27 +7784,6 @@
       ]
     },
     {
-      "id": "South high street east drain",
-      "a": [
-        2794,
-        3552
-      ],
-      "b": [
-        2794,
-        3216
-      ],
-      "bridges": [
-        [
-          2794,
-          3380
-        ],
-        [
-          2794,
-          3276
-        ]
-      ]
-    },
-    {
       "id": "Copper Lane southern drain",
       "a": [
         922,
@@ -7794,56 +7830,6 @@
         [
           912,
           2040
-        ]
-      ]
-    },
-    {
-      "id": "Copper Lane northern east drain",
-      "a": [
-        1008,
-        2448
-      ],
-      "b": [
-        1008,
-        2016
-      ],
-      "bridges": [
-        [
-          1008,
-          2304
-        ],
-        [
-          1008,
-          2138
-        ],
-        [
-          1008,
-          2040
-        ]
-      ]
-    },
-    {
-      "id": "Castle avenue east drain",
-      "a": [
-        1498,
-        1632
-      ],
-      "b": [
-        1498,
-        1248
-      ],
-      "bridges": [
-        [
-          1498,
-          1560
-        ],
-        [
-          1498,
-          1332
-        ],
-        [
-          1498,
-          1272
         ]
       ]
     }

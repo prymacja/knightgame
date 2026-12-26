@@ -83,7 +83,10 @@ def main():
                         for my in np.arange(miny+.12,maxy,.25):
                             cross=[(q[0]-p[0])*(my-p[1])-(q[1]-p[1])*(mx-p[0]) for p,q in zip(poly,poly[1:]+poly[:1])]
                             if min(cross)>=0 or max(cross)<=0:check(covered(*world((mx,my))),b['id']+' true footprint coverage')
-            check(len(d['drainage_paths'])==len(src['drainage_paths'])==8,'eight continuous source drainage runs');check(sum(len(p['bridges']) for p in d['drainage_paths'])==22,'22 footbridges')
+            check(len(d['drainage_paths'])==len(src['drainage_paths'])==5,'five selectively placed source drainage runs');check(sum(len(p['bridges']) for p in d['drainage_paths'])==14,'14 retained footbridges')
+            check([p['id'] for p in src['drainage_paths']]==['West gate south drain','West gate north drain','South high street west drain','Copper Lane southern drain','Copper Lane northern west drain'],'two West Gate drains, single South/Copper drains, no castle avenue drain')
+            check(all(p.get('flow_reverse') for p in src['drainage_paths']),'drainage flows outward')
+            check(len(d['drain_flow'])==5,'one animated native water strip per retained drain')
             check(not any(o['id'].startswith('Drain_') for o in d['objects']),'walkable drains and bridges baked into ground, no new blockers')
             wells=[o for o in d['objects'] if 'MasonryWell' in o['id']];check(len(wells)==6,'six public wells')
             r,_=flood(d,10);check(r[round(1238/4),round(1344/4)],'castle approach reachable')

@@ -233,9 +233,15 @@ class Builder:
             elif shadow is not None and f'{key}:{rot}' in sidx:
                 q=sidx[f'{key}:{rot}'];mask=Image.open(shadow_path/q['file']).convert('L');ax,ay=q['anchor'];align_mask(shadow,mask,(px[0]-ax,px[1]-ay))
             elif shadow is not None:raise ValueError('Missing actual projected shadow for '+key+' '+str(rot))
+        flows=[]
         if make_ground:
             ground=style(ground,origin=(-origin[0],-origin[1]),ground=True)
-            if name=='town':ground=self.drainage_art.compose(ground,j,point)
+            if name=='town':
+                ground,patches=self.drainage_art.compose(ground,j,point)
+                flows=self.drainage_art.save_flow(patches,shadow,ground,folder)
+                for stale in folder.glob('drain_flow_*.png'):
+                    if stale.name not in {f['file'] for f in flows}:
+                        stale.unlink();stale.with_suffix('.png.import').unlink(missing_ok=True)
             sr=np.array(shadow,dtype=np.float32)/255;rgb=np.array(ground,dtype=np.float32);rgb*=1-.29*sr[:,:,None];ground=Image.fromarray(np.round(rgb).astype(np.uint8),'RGB')
         tiles=[]
         for y in range(0,size[1],CHUNK):
@@ -266,7 +272,9 @@ class Builder:
             landmarks.append(l)
         data={'schema':1,'extent':[n*2 for n in size],'walk_bounds':world_box(rectangle(*j['walk_m'])),'entry':world(j['entry_m']),'ground_tiles':tiles,'objects':obj,'landmarks':landmarks}
         assert valid(data['entry']),data['entry']
-        if name=='town':data['drainage_paths']=[{'id':p['id'],'a':world(p['a']),'b':world(p['b']),'bridges':[world(x) for x in p['bridges']]} for p in j.get('drainage_paths',[])]
+        if name=='town':
+            data['drain_flow']=flows if make_ground else (json.loads((folder/'layout.json').read_text()).get('drain_flow',[]) if (folder/'layout.json').exists() else [])
+            data['drainage_paths']=[{'id':p['id'],'a':world(p['a']),'b':world(p['b']),'bridges':[world(x) for x in p['bridges']]} for p in j.get('drainage_paths',[])]
         if name=='village':data['test_entry']=world(j['test_entry_m']);data['test_area']=world_box(rectangle(*j['test_area_m']));assert valid(data['test_entry'])
         data['resident_spawns']=resident_spawns(data,j,world)
         (folder/'layout.json').write_text(json.dumps(data,indent=2)+'\n')

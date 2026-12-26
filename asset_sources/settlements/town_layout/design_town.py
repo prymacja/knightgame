@@ -659,20 +659,20 @@ for key,x,y,h,group in WELL_SITES:
 # Stone-lined drains along major paved street margins. Exact 2m modules in
 # the linked Blender source and a continuous native pigment channel in game;
 # matching low stone slabs bridge the gutter at foot routes and door approaches.
+# West Gate retains both drains; narrower Copper Lane and the southern
+# trade spine have one. The ceremonial Castle avenue and side lanes have none.
+# Flow runs toward the lower outer gates, opposite each authored a-to-b axis.
 DRAINAGE=[
  {'id':'West gate south drain','a':[-48,-6.0],'b':[-18,-6.0],'bridges':[[-43.9,-6.0],[-36,-6.0],[-25,-6.0]]},
  {'id':'West gate north drain','a':[-48,-2.0],'b':[-18,-2.0],'bridges':[[-43.9,-2.0],[-36,-2.0],[-30.9,-2.0]]},
  {'id':'South high street west drain','a':[-2.2,-48],'b':[-2.2,-34],'bridges':[[-2.2,-40.5],[-2.2,-36.4]]},
- {'id':'South high street east drain','a':[2.2,-48],'b':[2.2,-34],'bridges':[[2.2,-40.8],[2.2,-36.5]]},
  {'id':'Copper Lane southern drain','a':[-36.8,-26],'b':[-36.8,-6],'bridges':[[-36.8,-24.8],[-36.8,-19],[-36.8,-10]]},
  {'id':'Copper Lane northern west drain','a':[-37,-2],'b':[-37,16],'bridges':[[-37,5],[-37,11.1],[-37,15]]},
- {'id':'Copper Lane northern east drain','a':[-35,-2],'b':[-35,16],'bridges':[[-35,4],[-35,10.9],[-35,15]]},
- {'id':'Castle avenue east drain','a':[-24.8,32],'b':[-24.8,48],'bridges':[[-24.8,35],[-24.8,44.5],[-24.8,47]]},
 ]
 if 'Drain_Gutter_2m' in A:
     for path in DRAINAGE:
         a,b=path['a'],path['b'];d=unit(sub(b,a));L=length(sub(b,a));h=round(math.degrees(math.atan2(d[1],d[0])))%360
-        path.update(width_m=.60,inner_width_m=.40,heading_deg=h,length_m=round(L,3))
+        path.update(width_m=.60,inner_width_m=.40,heading_deg=h,length_m=round(L,3),flow_reverse=True)
         for k in range(round(L/2)):
             pos=add(a,scale(d,2*k+1));r=instance('Drain_Gutter_2m',*pos,h,'Street drainage','drainage',strict=False);r['drainage_path']=path['id']
         for pt in path['bridges']:

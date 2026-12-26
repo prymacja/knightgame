@@ -29,10 +29,16 @@ static func read(mode:String)->Dictionary:
 	if extent.x<=0. or extent.y<=0.:return {}
 	var walk:=rect(value.get("walk_bounds"))
 	if not walk.has_area():walk=Rect2(Vector2.ZERO,extent)
-	var result:Dictionary={"extent":extent,"walk_bounds":walk,"entry":vector(value.get("entry"),walk.get_center()),"objects":[],"landmarks":[],"ground_tiles":[],"obstacles":[],"by_id":{},"test_entry":vector(value.get("test_entry"),Vector2.INF),"test_area":rect(value.get("test_area")),"resident_spawns":[]}
+	var result:Dictionary={"extent":extent,"walk_bounds":walk,"entry":vector(value.get("entry"),walk.get_center()),"objects":[],"landmarks":[],"ground_tiles":[],"drain_flow":[],"obstacles":[],"by_id":{},"test_entry":vector(value.get("test_entry"),Vector2.INF),"test_area":rect(value.get("test_area")),"resident_spawns":[]}
 	for record:Dictionary in value.get("ground_tiles",[]):
 		var box:=rect(record.get("rect"))
 		if box.has_area():result.ground_tiles.append({"path":(folder+String(record.file)).simplify_path(),"rect":box})
+	for record:Dictionary in value.get("drain_flow",[]):
+		var box:=rect(record.get("rect"))
+		var count:=int(record.get("frames",0))
+		var fps:=float(record.get("fps",0.))
+		if box.has_area() and count>1 and fps>0.:
+			result.drain_flow.append({"path":(folder+String(record.file)).simplify_path(),"rect":box,"frames":count,"fps":fps})
 	for record:Dictionary in value.objects:
 		var at:=vector(record.get("at"))
 		var anchor:=vector(record.get("anchor"))

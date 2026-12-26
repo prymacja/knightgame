@@ -8958,7 +8958,8 @@
       "width_m": 0.6,
       "inner_width_m": 0.4,
       "heading_deg": 0,
-      "length_m": 30.0
+      "length_m": 30.0,
+      "flow_reverse": true
     },
     {
       "id": "West gate north drain",
@@ -8987,7 +8988,8 @@
       "width_m": 0.6,
       "inner_width_m": 0.4,
       "heading_deg": 0,
-      "length_m": 30.0
+      "length_m": 30.0,
+      "flow_reverse": true
     },
     {
       "id": "South high street west drain",
@@ -9012,32 +9014,8 @@
       "width_m": 0.6,
       "inner_width_m": 0.4,
       "heading_deg": 90,
-      "length_m": 14.0
-    },
-    {
-      "id": "South high street east drain",
-      "a": [
-        2.2,
-        -48
-      ],
-      "b": [
-        2.2,
-        -34
-      ],
-      "bridges": [
-        [
-          2.2,
-          -40.8
-        ],
-        [
-          2.2,
-          -36.5
-        ]
-      ],
-      "width_m": 0.6,
-      "inner_width_m": 0.4,
-      "heading_deg": 90,
-      "length_m": 14.0
+      "length_m": 14.0,
+      "flow_reverse": true
     },
     {
       "id": "Copper Lane southern drain",
@@ -9066,7 +9044,8 @@
       "width_m": 0.6,
       "inner_width_m": 0.4,
       "heading_deg": 90,
-      "length_m": 20.0
+      "length_m": 20.0,
+      "flow_reverse": true
     },
     {
       "id": "Copper Lane northern west drain",
@@ -9095,65 +9074,8 @@
       "width_m": 0.6,
       "inner_width_m": 0.4,
       "heading_deg": 90,
-      "length_m": 18.0
-    },
-    {
-      "id": "Copper Lane northern east drain",
-      "a": [
-        -35,
-        -2
-      ],
-      "b": [
-        -35,
-        16
-      ],
-      "bridges": [
-        [
-          -35,
-          4
-        ],
-        [
-          -35,
-          10.9
-        ],
-        [
-          -35,
-          15
-        ]
-      ],
-      "width_m": 0.6,
-      "inner_width_m": 0.4,
-      "heading_deg": 90,
-      "length_m": 18.0
-    },
-    {
-      "id": "Castle avenue east drain",
-      "a": [
-        -24.8,
-        32
-      ],
-      "b": [
-        -24.8,
-        48
-      ],
-      "bridges": [
-        [
-          -24.8,
-          35
-        ],
-        [
-          -24.8,
-          44.5
-        ],
-        [
-          -24.8,
-          47
-        ]
-      ],
-      "width_m": 0.6,
-      "inner_width_m": 0.4,
-      "heading_deg": 90,
-      "length_m": 16.0
+      "length_m": 18.0,
+      "flow_reverse": true
     }
   ],
   "entries_m": {
@@ -20081,375 +20003,6 @@
       "id": "Drain_Gutter_2m_266",
       "collection": "Drain_Gutter_2m",
       "library": "drainage/Drainage Kit.blend",
-      "x": 2.2,
-      "y": -47.0,
-      "z": 0,
-      "rotation_deg": 90,
-      "group": "Street drainage",
-      "kind": "drainage",
-      "footprint_m": [
-        [
-          2.5,
-          -48.0
-        ],
-        [
-          2.5,
-          -46.0
-        ],
-        [
-          1.9,
-          -46.0
-        ],
-        [
-          1.9,
-          -48.0
-        ]
-      ],
-      "bounds_min_m": [
-        -1.0,
-        -0.3,
-        -0.18
-      ],
-      "bounds_max_m": [
-        1.0,
-        0.3,
-        0.0292
-      ],
-      "placeholder": false,
-      "drainage_path": "South high street east drain"
-    },
-    {
-      "id": "Drain_Gutter_2m_267",
-      "collection": "Drain_Gutter_2m",
-      "library": "drainage/Drainage Kit.blend",
-      "x": 2.2,
-      "y": -45.0,
-      "z": 0,
-      "rotation_deg": 90,
-      "group": "Street drainage",
-      "kind": "drainage",
-      "footprint_m": [
-        [
-          2.5,
-          -46.0
-        ],
-        [
-          2.5,
-          -44.0
-        ],
-        [
-          1.9,
-          -44.0
-        ],
-        [
-          1.9,
-          -46.0
-        ]
-      ],
-      "bounds_min_m": [
-        -1.0,
-        -0.3,
-        -0.18
-      ],
-      "bounds_max_m": [
-        1.0,
-        0.3,
-        0.0292
-      ],
-      "placeholder": false,
-      "drainage_path": "South high street east drain"
-    },
-    {
-      "id": "Drain_Gutter_2m_268",
-      "collection": "Drain_Gutter_2m",
-      "library": "drainage/Drainage Kit.blend",
-      "x": 2.2,
-      "y": -43.0,
-      "z": 0,
-      "rotation_deg": 90,
-      "group": "Street drainage",
-      "kind": "drainage",
-      "footprint_m": [
-        [
-          2.5,
-          -44.0
-        ],
-        [
-          2.5,
-          -42.0
-        ],
-        [
-          1.9,
-          -42.0
-        ],
-        [
-          1.9,
-          -44.0
-        ]
-      ],
-      "bounds_min_m": [
-        -1.0,
-        -0.3,
-        -0.18
-      ],
-      "bounds_max_m": [
-        1.0,
-        0.3,
-        0.0292
-      ],
-      "placeholder": false,
-      "drainage_path": "South high street east drain"
-    },
-    {
-      "id": "Drain_Gutter_2m_269",
-      "collection": "Drain_Gutter_2m",
-      "library": "drainage/Drainage Kit.blend",
-      "x": 2.2,
-      "y": -41.0,
-      "z": 0,
-      "rotation_deg": 90,
-      "group": "Street drainage",
-      "kind": "drainage",
-      "footprint_m": [
-        [
-          2.5,
-          -42.0
-        ],
-        [
-          2.5,
-          -40.0
-        ],
-        [
-          1.9,
-          -40.0
-        ],
-        [
-          1.9,
-          -42.0
-        ]
-      ],
-      "bounds_min_m": [
-        -1.0,
-        -0.3,
-        -0.18
-      ],
-      "bounds_max_m": [
-        1.0,
-        0.3,
-        0.0292
-      ],
-      "placeholder": false,
-      "drainage_path": "South high street east drain"
-    },
-    {
-      "id": "Drain_Gutter_2m_270",
-      "collection": "Drain_Gutter_2m",
-      "library": "drainage/Drainage Kit.blend",
-      "x": 2.2,
-      "y": -39.0,
-      "z": 0,
-      "rotation_deg": 90,
-      "group": "Street drainage",
-      "kind": "drainage",
-      "footprint_m": [
-        [
-          2.5,
-          -40.0
-        ],
-        [
-          2.5,
-          -38.0
-        ],
-        [
-          1.9,
-          -38.0
-        ],
-        [
-          1.9,
-          -40.0
-        ]
-      ],
-      "bounds_min_m": [
-        -1.0,
-        -0.3,
-        -0.18
-      ],
-      "bounds_max_m": [
-        1.0,
-        0.3,
-        0.0292
-      ],
-      "placeholder": false,
-      "drainage_path": "South high street east drain"
-    },
-    {
-      "id": "Drain_Gutter_2m_271",
-      "collection": "Drain_Gutter_2m",
-      "library": "drainage/Drainage Kit.blend",
-      "x": 2.2,
-      "y": -37.0,
-      "z": 0,
-      "rotation_deg": 90,
-      "group": "Street drainage",
-      "kind": "drainage",
-      "footprint_m": [
-        [
-          2.5,
-          -38.0
-        ],
-        [
-          2.5,
-          -36.0
-        ],
-        [
-          1.9,
-          -36.0
-        ],
-        [
-          1.9,
-          -38.0
-        ]
-      ],
-      "bounds_min_m": [
-        -1.0,
-        -0.3,
-        -0.18
-      ],
-      "bounds_max_m": [
-        1.0,
-        0.3,
-        0.0292
-      ],
-      "placeholder": false,
-      "drainage_path": "South high street east drain"
-    },
-    {
-      "id": "Drain_Gutter_2m_272",
-      "collection": "Drain_Gutter_2m",
-      "library": "drainage/Drainage Kit.blend",
-      "x": 2.2,
-      "y": -35.0,
-      "z": 0,
-      "rotation_deg": 90,
-      "group": "Street drainage",
-      "kind": "drainage",
-      "footprint_m": [
-        [
-          2.5,
-          -36.0
-        ],
-        [
-          2.5,
-          -34.0
-        ],
-        [
-          1.9,
-          -34.0
-        ],
-        [
-          1.9,
-          -36.0
-        ]
-      ],
-      "bounds_min_m": [
-        -1.0,
-        -0.3,
-        -0.18
-      ],
-      "bounds_max_m": [
-        1.0,
-        0.3,
-        0.0292
-      ],
-      "placeholder": false,
-      "drainage_path": "South high street east drain"
-    },
-    {
-      "id": "Drain_Stone_Footbridge_273",
-      "collection": "Drain_Stone_Footbridge",
-      "library": "drainage/Drainage Kit.blend",
-      "x": 2.2,
-      "y": -40.8,
-      "z": 0,
-      "rotation_deg": 90,
-      "group": "Street drainage",
-      "kind": "drainage",
-      "footprint_m": [
-        [
-          2.63,
-          -41.375
-        ],
-        [
-          2.63,
-          -40.225
-        ],
-        [
-          1.77,
-          -40.225
-        ],
-        [
-          1.77,
-          -41.375
-        ]
-      ],
-      "bounds_min_m": [
-        -0.575,
-        -0.43,
-        -0.095
-      ],
-      "bounds_max_m": [
-        0.575,
-        0.43,
-        0.1067
-      ],
-      "placeholder": false,
-      "drainage_path": "South high street east drain"
-    },
-    {
-      "id": "Drain_Stone_Footbridge_274",
-      "collection": "Drain_Stone_Footbridge",
-      "library": "drainage/Drainage Kit.blend",
-      "x": 2.2,
-      "y": -36.5,
-      "z": 0,
-      "rotation_deg": 90,
-      "group": "Street drainage",
-      "kind": "drainage",
-      "footprint_m": [
-        [
-          2.63,
-          -37.075
-        ],
-        [
-          2.63,
-          -35.925
-        ],
-        [
-          1.77,
-          -35.925
-        ],
-        [
-          1.77,
-          -37.075
-        ]
-      ],
-      "bounds_min_m": [
-        -0.575,
-        -0.43,
-        -0.095
-      ],
-      "bounds_max_m": [
-        0.575,
-        0.43,
-        0.1067
-      ],
-      "placeholder": false,
-      "drainage_path": "South high street east drain"
-    },
-    {
-      "id": "Drain_Gutter_2m_275",
-      "collection": "Drain_Gutter_2m",
-      "library": "drainage/Drainage Kit.blend",
       "x": -36.8,
       "y": -25.0,
       "z": 0,
@@ -20488,7 +20041,7 @@
       "drainage_path": "Copper Lane southern drain"
     },
     {
-      "id": "Drain_Gutter_2m_276",
+      "id": "Drain_Gutter_2m_267",
       "collection": "Drain_Gutter_2m",
       "library": "drainage/Drainage Kit.blend",
       "x": -36.8,
@@ -20529,7 +20082,7 @@
       "drainage_path": "Copper Lane southern drain"
     },
     {
-      "id": "Drain_Gutter_2m_277",
+      "id": "Drain_Gutter_2m_268",
       "collection": "Drain_Gutter_2m",
       "library": "drainage/Drainage Kit.blend",
       "x": -36.8,
@@ -20570,7 +20123,7 @@
       "drainage_path": "Copper Lane southern drain"
     },
     {
-      "id": "Drain_Gutter_2m_278",
+      "id": "Drain_Gutter_2m_269",
       "collection": "Drain_Gutter_2m",
       "library": "drainage/Drainage Kit.blend",
       "x": -36.8,
@@ -20611,7 +20164,7 @@
       "drainage_path": "Copper Lane southern drain"
     },
     {
-      "id": "Drain_Gutter_2m_279",
+      "id": "Drain_Gutter_2m_270",
       "collection": "Drain_Gutter_2m",
       "library": "drainage/Drainage Kit.blend",
       "x": -36.8,
@@ -20652,7 +20205,7 @@
       "drainage_path": "Copper Lane southern drain"
     },
     {
-      "id": "Drain_Gutter_2m_280",
+      "id": "Drain_Gutter_2m_271",
       "collection": "Drain_Gutter_2m",
       "library": "drainage/Drainage Kit.blend",
       "x": -36.8,
@@ -20693,7 +20246,7 @@
       "drainage_path": "Copper Lane southern drain"
     },
     {
-      "id": "Drain_Gutter_2m_281",
+      "id": "Drain_Gutter_2m_272",
       "collection": "Drain_Gutter_2m",
       "library": "drainage/Drainage Kit.blend",
       "x": -36.8,
@@ -20734,7 +20287,7 @@
       "drainage_path": "Copper Lane southern drain"
     },
     {
-      "id": "Drain_Gutter_2m_282",
+      "id": "Drain_Gutter_2m_273",
       "collection": "Drain_Gutter_2m",
       "library": "drainage/Drainage Kit.blend",
       "x": -36.8,
@@ -20775,7 +20328,7 @@
       "drainage_path": "Copper Lane southern drain"
     },
     {
-      "id": "Drain_Gutter_2m_283",
+      "id": "Drain_Gutter_2m_274",
       "collection": "Drain_Gutter_2m",
       "library": "drainage/Drainage Kit.blend",
       "x": -36.8,
@@ -20816,7 +20369,7 @@
       "drainage_path": "Copper Lane southern drain"
     },
     {
-      "id": "Drain_Gutter_2m_284",
+      "id": "Drain_Gutter_2m_275",
       "collection": "Drain_Gutter_2m",
       "library": "drainage/Drainage Kit.blend",
       "x": -36.8,
@@ -20857,7 +20410,7 @@
       "drainage_path": "Copper Lane southern drain"
     },
     {
-      "id": "Drain_Stone_Footbridge_285",
+      "id": "Drain_Stone_Footbridge_276",
       "collection": "Drain_Stone_Footbridge",
       "library": "drainage/Drainage Kit.blend",
       "x": -36.8,
@@ -20898,7 +20451,7 @@
       "drainage_path": "Copper Lane southern drain"
     },
     {
-      "id": "Drain_Stone_Footbridge_286",
+      "id": "Drain_Stone_Footbridge_277",
       "collection": "Drain_Stone_Footbridge",
       "library": "drainage/Drainage Kit.blend",
       "x": -36.8,
@@ -20939,7 +20492,7 @@
       "drainage_path": "Copper Lane southern drain"
     },
     {
-      "id": "Drain_Stone_Footbridge_287",
+      "id": "Drain_Stone_Footbridge_278",
       "collection": "Drain_Stone_Footbridge",
       "library": "drainage/Drainage Kit.blend",
       "x": -36.8,
@@ -20980,7 +20533,7 @@
       "drainage_path": "Copper Lane southern drain"
     },
     {
-      "id": "Drain_Gutter_2m_288",
+      "id": "Drain_Gutter_2m_279",
       "collection": "Drain_Gutter_2m",
       "library": "drainage/Drainage Kit.blend",
       "x": -37.0,
@@ -21021,7 +20574,7 @@
       "drainage_path": "Copper Lane northern west drain"
     },
     {
-      "id": "Drain_Gutter_2m_289",
+      "id": "Drain_Gutter_2m_280",
       "collection": "Drain_Gutter_2m",
       "library": "drainage/Drainage Kit.blend",
       "x": -37.0,
@@ -21062,7 +20615,7 @@
       "drainage_path": "Copper Lane northern west drain"
     },
     {
-      "id": "Drain_Gutter_2m_290",
+      "id": "Drain_Gutter_2m_281",
       "collection": "Drain_Gutter_2m",
       "library": "drainage/Drainage Kit.blend",
       "x": -37.0,
@@ -21103,7 +20656,7 @@
       "drainage_path": "Copper Lane northern west drain"
     },
     {
-      "id": "Drain_Gutter_2m_291",
+      "id": "Drain_Gutter_2m_282",
       "collection": "Drain_Gutter_2m",
       "library": "drainage/Drainage Kit.blend",
       "x": -37.0,
@@ -21144,7 +20697,7 @@
       "drainage_path": "Copper Lane northern west drain"
     },
     {
-      "id": "Drain_Gutter_2m_292",
+      "id": "Drain_Gutter_2m_283",
       "collection": "Drain_Gutter_2m",
       "library": "drainage/Drainage Kit.blend",
       "x": -37.0,
@@ -21185,7 +20738,7 @@
       "drainage_path": "Copper Lane northern west drain"
     },
     {
-      "id": "Drain_Gutter_2m_293",
+      "id": "Drain_Gutter_2m_284",
       "collection": "Drain_Gutter_2m",
       "library": "drainage/Drainage Kit.blend",
       "x": -37.0,
@@ -21226,7 +20779,7 @@
       "drainage_path": "Copper Lane northern west drain"
     },
     {
-      "id": "Drain_Gutter_2m_294",
+      "id": "Drain_Gutter_2m_285",
       "collection": "Drain_Gutter_2m",
       "library": "drainage/Drainage Kit.blend",
       "x": -37.0,
@@ -21267,7 +20820,7 @@
       "drainage_path": "Copper Lane northern west drain"
     },
     {
-      "id": "Drain_Gutter_2m_295",
+      "id": "Drain_Gutter_2m_286",
       "collection": "Drain_Gutter_2m",
       "library": "drainage/Drainage Kit.blend",
       "x": -37.0,
@@ -21308,7 +20861,7 @@
       "drainage_path": "Copper Lane northern west drain"
     },
     {
-      "id": "Drain_Gutter_2m_296",
+      "id": "Drain_Gutter_2m_287",
       "collection": "Drain_Gutter_2m",
       "library": "drainage/Drainage Kit.blend",
       "x": -37.0,
@@ -21349,7 +20902,7 @@
       "drainage_path": "Copper Lane northern west drain"
     },
     {
-      "id": "Drain_Stone_Footbridge_297",
+      "id": "Drain_Stone_Footbridge_288",
       "collection": "Drain_Stone_Footbridge",
       "library": "drainage/Drainage Kit.blend",
       "x": -37,
@@ -21390,7 +20943,7 @@
       "drainage_path": "Copper Lane northern west drain"
     },
     {
-      "id": "Drain_Stone_Footbridge_298",
+      "id": "Drain_Stone_Footbridge_289",
       "collection": "Drain_Stone_Footbridge",
       "library": "drainage/Drainage Kit.blend",
       "x": -37,
@@ -21431,7 +20984,7 @@
       "drainage_path": "Copper Lane northern west drain"
     },
     {
-      "id": "Drain_Stone_Footbridge_299",
+      "id": "Drain_Stone_Footbridge_290",
       "collection": "Drain_Stone_Footbridge",
       "library": "drainage/Drainage Kit.blend",
       "x": -37,
@@ -21470,949 +21023,6 @@
       ],
       "placeholder": false,
       "drainage_path": "Copper Lane northern west drain"
-    },
-    {
-      "id": "Drain_Gutter_2m_300",
-      "collection": "Drain_Gutter_2m",
-      "library": "drainage/Drainage Kit.blend",
-      "x": -35.0,
-      "y": -1.0,
-      "z": 0,
-      "rotation_deg": 90,
-      "group": "Street drainage",
-      "kind": "drainage",
-      "footprint_m": [
-        [
-          -34.7,
-          -2.0
-        ],
-        [
-          -34.7,
-          0.0
-        ],
-        [
-          -35.3,
-          0.0
-        ],
-        [
-          -35.3,
-          -2.0
-        ]
-      ],
-      "bounds_min_m": [
-        -1.0,
-        -0.3,
-        -0.18
-      ],
-      "bounds_max_m": [
-        1.0,
-        0.3,
-        0.0292
-      ],
-      "placeholder": false,
-      "drainage_path": "Copper Lane northern east drain"
-    },
-    {
-      "id": "Drain_Gutter_2m_301",
-      "collection": "Drain_Gutter_2m",
-      "library": "drainage/Drainage Kit.blend",
-      "x": -35.0,
-      "y": 1.0,
-      "z": 0,
-      "rotation_deg": 90,
-      "group": "Street drainage",
-      "kind": "drainage",
-      "footprint_m": [
-        [
-          -34.7,
-          0.0
-        ],
-        [
-          -34.7,
-          2.0
-        ],
-        [
-          -35.3,
-          2.0
-        ],
-        [
-          -35.3,
-          0.0
-        ]
-      ],
-      "bounds_min_m": [
-        -1.0,
-        -0.3,
-        -0.18
-      ],
-      "bounds_max_m": [
-        1.0,
-        0.3,
-        0.0292
-      ],
-      "placeholder": false,
-      "drainage_path": "Copper Lane northern east drain"
-    },
-    {
-      "id": "Drain_Gutter_2m_302",
-      "collection": "Drain_Gutter_2m",
-      "library": "drainage/Drainage Kit.blend",
-      "x": -35.0,
-      "y": 3.0,
-      "z": 0,
-      "rotation_deg": 90,
-      "group": "Street drainage",
-      "kind": "drainage",
-      "footprint_m": [
-        [
-          -34.7,
-          2.0
-        ],
-        [
-          -34.7,
-          4.0
-        ],
-        [
-          -35.3,
-          4.0
-        ],
-        [
-          -35.3,
-          2.0
-        ]
-      ],
-      "bounds_min_m": [
-        -1.0,
-        -0.3,
-        -0.18
-      ],
-      "bounds_max_m": [
-        1.0,
-        0.3,
-        0.0292
-      ],
-      "placeholder": false,
-      "drainage_path": "Copper Lane northern east drain"
-    },
-    {
-      "id": "Drain_Gutter_2m_303",
-      "collection": "Drain_Gutter_2m",
-      "library": "drainage/Drainage Kit.blend",
-      "x": -35.0,
-      "y": 5.0,
-      "z": 0,
-      "rotation_deg": 90,
-      "group": "Street drainage",
-      "kind": "drainage",
-      "footprint_m": [
-        [
-          -34.7,
-          4.0
-        ],
-        [
-          -34.7,
-          6.0
-        ],
-        [
-          -35.3,
-          6.0
-        ],
-        [
-          -35.3,
-          4.0
-        ]
-      ],
-      "bounds_min_m": [
-        -1.0,
-        -0.3,
-        -0.18
-      ],
-      "bounds_max_m": [
-        1.0,
-        0.3,
-        0.0292
-      ],
-      "placeholder": false,
-      "drainage_path": "Copper Lane northern east drain"
-    },
-    {
-      "id": "Drain_Gutter_2m_304",
-      "collection": "Drain_Gutter_2m",
-      "library": "drainage/Drainage Kit.blend",
-      "x": -35.0,
-      "y": 7.0,
-      "z": 0,
-      "rotation_deg": 90,
-      "group": "Street drainage",
-      "kind": "drainage",
-      "footprint_m": [
-        [
-          -34.7,
-          6.0
-        ],
-        [
-          -34.7,
-          8.0
-        ],
-        [
-          -35.3,
-          8.0
-        ],
-        [
-          -35.3,
-          6.0
-        ]
-      ],
-      "bounds_min_m": [
-        -1.0,
-        -0.3,
-        -0.18
-      ],
-      "bounds_max_m": [
-        1.0,
-        0.3,
-        0.0292
-      ],
-      "placeholder": false,
-      "drainage_path": "Copper Lane northern east drain"
-    },
-    {
-      "id": "Drain_Gutter_2m_305",
-      "collection": "Drain_Gutter_2m",
-      "library": "drainage/Drainage Kit.blend",
-      "x": -35.0,
-      "y": 9.0,
-      "z": 0,
-      "rotation_deg": 90,
-      "group": "Street drainage",
-      "kind": "drainage",
-      "footprint_m": [
-        [
-          -34.7,
-          8.0
-        ],
-        [
-          -34.7,
-          10.0
-        ],
-        [
-          -35.3,
-          10.0
-        ],
-        [
-          -35.3,
-          8.0
-        ]
-      ],
-      "bounds_min_m": [
-        -1.0,
-        -0.3,
-        -0.18
-      ],
-      "bounds_max_m": [
-        1.0,
-        0.3,
-        0.0292
-      ],
-      "placeholder": false,
-      "drainage_path": "Copper Lane northern east drain"
-    },
-    {
-      "id": "Drain_Gutter_2m_306",
-      "collection": "Drain_Gutter_2m",
-      "library": "drainage/Drainage Kit.blend",
-      "x": -35.0,
-      "y": 11.0,
-      "z": 0,
-      "rotation_deg": 90,
-      "group": "Street drainage",
-      "kind": "drainage",
-      "footprint_m": [
-        [
-          -34.7,
-          10.0
-        ],
-        [
-          -34.7,
-          12.0
-        ],
-        [
-          -35.3,
-          12.0
-        ],
-        [
-          -35.3,
-          10.0
-        ]
-      ],
-      "bounds_min_m": [
-        -1.0,
-        -0.3,
-        -0.18
-      ],
-      "bounds_max_m": [
-        1.0,
-        0.3,
-        0.0292
-      ],
-      "placeholder": false,
-      "drainage_path": "Copper Lane northern east drain"
-    },
-    {
-      "id": "Drain_Gutter_2m_307",
-      "collection": "Drain_Gutter_2m",
-      "library": "drainage/Drainage Kit.blend",
-      "x": -35.0,
-      "y": 13.0,
-      "z": 0,
-      "rotation_deg": 90,
-      "group": "Street drainage",
-      "kind": "drainage",
-      "footprint_m": [
-        [
-          -34.7,
-          12.0
-        ],
-        [
-          -34.7,
-          14.0
-        ],
-        [
-          -35.3,
-          14.0
-        ],
-        [
-          -35.3,
-          12.0
-        ]
-      ],
-      "bounds_min_m": [
-        -1.0,
-        -0.3,
-        -0.18
-      ],
-      "bounds_max_m": [
-        1.0,
-        0.3,
-        0.0292
-      ],
-      "placeholder": false,
-      "drainage_path": "Copper Lane northern east drain"
-    },
-    {
-      "id": "Drain_Gutter_2m_308",
-      "collection": "Drain_Gutter_2m",
-      "library": "drainage/Drainage Kit.blend",
-      "x": -35.0,
-      "y": 15.0,
-      "z": 0,
-      "rotation_deg": 90,
-      "group": "Street drainage",
-      "kind": "drainage",
-      "footprint_m": [
-        [
-          -34.7,
-          14.0
-        ],
-        [
-          -34.7,
-          16.0
-        ],
-        [
-          -35.3,
-          16.0
-        ],
-        [
-          -35.3,
-          14.0
-        ]
-      ],
-      "bounds_min_m": [
-        -1.0,
-        -0.3,
-        -0.18
-      ],
-      "bounds_max_m": [
-        1.0,
-        0.3,
-        0.0292
-      ],
-      "placeholder": false,
-      "drainage_path": "Copper Lane northern east drain"
-    },
-    {
-      "id": "Drain_Stone_Footbridge_309",
-      "collection": "Drain_Stone_Footbridge",
-      "library": "drainage/Drainage Kit.blend",
-      "x": -35,
-      "y": 4,
-      "z": 0,
-      "rotation_deg": 90,
-      "group": "Street drainage",
-      "kind": "drainage",
-      "footprint_m": [
-        [
-          -34.57,
-          3.425
-        ],
-        [
-          -34.57,
-          4.575
-        ],
-        [
-          -35.43,
-          4.575
-        ],
-        [
-          -35.43,
-          3.425
-        ]
-      ],
-      "bounds_min_m": [
-        -0.575,
-        -0.43,
-        -0.095
-      ],
-      "bounds_max_m": [
-        0.575,
-        0.43,
-        0.1067
-      ],
-      "placeholder": false,
-      "drainage_path": "Copper Lane northern east drain"
-    },
-    {
-      "id": "Drain_Stone_Footbridge_310",
-      "collection": "Drain_Stone_Footbridge",
-      "library": "drainage/Drainage Kit.blend",
-      "x": -35,
-      "y": 10.9,
-      "z": 0,
-      "rotation_deg": 90,
-      "group": "Street drainage",
-      "kind": "drainage",
-      "footprint_m": [
-        [
-          -34.57,
-          10.325
-        ],
-        [
-          -34.57,
-          11.475
-        ],
-        [
-          -35.43,
-          11.475
-        ],
-        [
-          -35.43,
-          10.325
-        ]
-      ],
-      "bounds_min_m": [
-        -0.575,
-        -0.43,
-        -0.095
-      ],
-      "bounds_max_m": [
-        0.575,
-        0.43,
-        0.1067
-      ],
-      "placeholder": false,
-      "drainage_path": "Copper Lane northern east drain"
-    },
-    {
-      "id": "Drain_Stone_Footbridge_311",
-      "collection": "Drain_Stone_Footbridge",
-      "library": "drainage/Drainage Kit.blend",
-      "x": -35,
-      "y": 15,
-      "z": 0,
-      "rotation_deg": 90,
-      "group": "Street drainage",
-      "kind": "drainage",
-      "footprint_m": [
-        [
-          -34.57,
-          14.425
-        ],
-        [
-          -34.57,
-          15.575
-        ],
-        [
-          -35.43,
-          15.575
-        ],
-        [
-          -35.43,
-          14.425
-        ]
-      ],
-      "bounds_min_m": [
-        -0.575,
-        -0.43,
-        -0.095
-      ],
-      "bounds_max_m": [
-        0.575,
-        0.43,
-        0.1067
-      ],
-      "placeholder": false,
-      "drainage_path": "Copper Lane northern east drain"
-    },
-    {
-      "id": "Drain_Gutter_2m_312",
-      "collection": "Drain_Gutter_2m",
-      "library": "drainage/Drainage Kit.blend",
-      "x": -24.8,
-      "y": 33.0,
-      "z": 0,
-      "rotation_deg": 90,
-      "group": "Street drainage",
-      "kind": "drainage",
-      "footprint_m": [
-        [
-          -24.5,
-          32.0
-        ],
-        [
-          -24.5,
-          34.0
-        ],
-        [
-          -25.1,
-          34.0
-        ],
-        [
-          -25.1,
-          32.0
-        ]
-      ],
-      "bounds_min_m": [
-        -1.0,
-        -0.3,
-        -0.18
-      ],
-      "bounds_max_m": [
-        1.0,
-        0.3,
-        0.0292
-      ],
-      "placeholder": false,
-      "drainage_path": "Castle avenue east drain"
-    },
-    {
-      "id": "Drain_Gutter_2m_313",
-      "collection": "Drain_Gutter_2m",
-      "library": "drainage/Drainage Kit.blend",
-      "x": -24.8,
-      "y": 35.0,
-      "z": 0,
-      "rotation_deg": 90,
-      "group": "Street drainage",
-      "kind": "drainage",
-      "footprint_m": [
-        [
-          -24.5,
-          34.0
-        ],
-        [
-          -24.5,
-          36.0
-        ],
-        [
-          -25.1,
-          36.0
-        ],
-        [
-          -25.1,
-          34.0
-        ]
-      ],
-      "bounds_min_m": [
-        -1.0,
-        -0.3,
-        -0.18
-      ],
-      "bounds_max_m": [
-        1.0,
-        0.3,
-        0.0292
-      ],
-      "placeholder": false,
-      "drainage_path": "Castle avenue east drain"
-    },
-    {
-      "id": "Drain_Gutter_2m_314",
-      "collection": "Drain_Gutter_2m",
-      "library": "drainage/Drainage Kit.blend",
-      "x": -24.8,
-      "y": 37.0,
-      "z": 0,
-      "rotation_deg": 90,
-      "group": "Street drainage",
-      "kind": "drainage",
-      "footprint_m": [
-        [
-          -24.5,
-          36.0
-        ],
-        [
-          -24.5,
-          38.0
-        ],
-        [
-          -25.1,
-          38.0
-        ],
-        [
-          -25.1,
-          36.0
-        ]
-      ],
-      "bounds_min_m": [
-        -1.0,
-        -0.3,
-        -0.18
-      ],
-      "bounds_max_m": [
-        1.0,
-        0.3,
-        0.0292
-      ],
-      "placeholder": false,
-      "drainage_path": "Castle avenue east drain"
-    },
-    {
-      "id": "Drain_Gutter_2m_315",
-      "collection": "Drain_Gutter_2m",
-      "library": "drainage/Drainage Kit.blend",
-      "x": -24.8,
-      "y": 39.0,
-      "z": 0,
-      "rotation_deg": 90,
-      "group": "Street drainage",
-      "kind": "drainage",
-      "footprint_m": [
-        [
-          -24.5,
-          38.0
-        ],
-        [
-          -24.5,
-          40.0
-        ],
-        [
-          -25.1,
-          40.0
-        ],
-        [
-          -25.1,
-          38.0
-        ]
-      ],
-      "bounds_min_m": [
-        -1.0,
-        -0.3,
-        -0.18
-      ],
-      "bounds_max_m": [
-        1.0,
-        0.3,
-        0.0292
-      ],
-      "placeholder": false,
-      "drainage_path": "Castle avenue east drain"
-    },
-    {
-      "id": "Drain_Gutter_2m_316",
-      "collection": "Drain_Gutter_2m",
-      "library": "drainage/Drainage Kit.blend",
-      "x": -24.8,
-      "y": 41.0,
-      "z": 0,
-      "rotation_deg": 90,
-      "group": "Street drainage",
-      "kind": "drainage",
-      "footprint_m": [
-        [
-          -24.5,
-          40.0
-        ],
-        [
-          -24.5,
-          42.0
-        ],
-        [
-          -25.1,
-          42.0
-        ],
-        [
-          -25.1,
-          40.0
-        ]
-      ],
-      "bounds_min_m": [
-        -1.0,
-        -0.3,
-        -0.18
-      ],
-      "bounds_max_m": [
-        1.0,
-        0.3,
-        0.0292
-      ],
-      "placeholder": false,
-      "drainage_path": "Castle avenue east drain"
-    },
-    {
-      "id": "Drain_Gutter_2m_317",
-      "collection": "Drain_Gutter_2m",
-      "library": "drainage/Drainage Kit.blend",
-      "x": -24.8,
-      "y": 43.0,
-      "z": 0,
-      "rotation_deg": 90,
-      "group": "Street drainage",
-      "kind": "drainage",
-      "footprint_m": [
-        [
-          -24.5,
-          42.0
-        ],
-        [
-          -24.5,
-          44.0
-        ],
-        [
-          -25.1,
-          44.0
-        ],
-        [
-          -25.1,
-          42.0
-        ]
-      ],
-      "bounds_min_m": [
-        -1.0,
-        -0.3,
-        -0.18
-      ],
-      "bounds_max_m": [
-        1.0,
-        0.3,
-        0.0292
-      ],
-      "placeholder": false,
-      "drainage_path": "Castle avenue east drain"
-    },
-    {
-      "id": "Drain_Gutter_2m_318",
-      "collection": "Drain_Gutter_2m",
-      "library": "drainage/Drainage Kit.blend",
-      "x": -24.8,
-      "y": 45.0,
-      "z": 0,
-      "rotation_deg": 90,
-      "group": "Street drainage",
-      "kind": "drainage",
-      "footprint_m": [
-        [
-          -24.5,
-          44.0
-        ],
-        [
-          -24.5,
-          46.0
-        ],
-        [
-          -25.1,
-          46.0
-        ],
-        [
-          -25.1,
-          44.0
-        ]
-      ],
-      "bounds_min_m": [
-        -1.0,
-        -0.3,
-        -0.18
-      ],
-      "bounds_max_m": [
-        1.0,
-        0.3,
-        0.0292
-      ],
-      "placeholder": false,
-      "drainage_path": "Castle avenue east drain"
-    },
-    {
-      "id": "Drain_Gutter_2m_319",
-      "collection": "Drain_Gutter_2m",
-      "library": "drainage/Drainage Kit.blend",
-      "x": -24.8,
-      "y": 47.0,
-      "z": 0,
-      "rotation_deg": 90,
-      "group": "Street drainage",
-      "kind": "drainage",
-      "footprint_m": [
-        [
-          -24.5,
-          46.0
-        ],
-        [
-          -24.5,
-          48.0
-        ],
-        [
-          -25.1,
-          48.0
-        ],
-        [
-          -25.1,
-          46.0
-        ]
-      ],
-      "bounds_min_m": [
-        -1.0,
-        -0.3,
-        -0.18
-      ],
-      "bounds_max_m": [
-        1.0,
-        0.3,
-        0.0292
-      ],
-      "placeholder": false,
-      "drainage_path": "Castle avenue east drain"
-    },
-    {
-      "id": "Drain_Stone_Footbridge_320",
-      "collection": "Drain_Stone_Footbridge",
-      "library": "drainage/Drainage Kit.blend",
-      "x": -24.8,
-      "y": 35,
-      "z": 0,
-      "rotation_deg": 90,
-      "group": "Street drainage",
-      "kind": "drainage",
-      "footprint_m": [
-        [
-          -24.37,
-          34.425
-        ],
-        [
-          -24.37,
-          35.575
-        ],
-        [
-          -25.23,
-          35.575
-        ],
-        [
-          -25.23,
-          34.425
-        ]
-      ],
-      "bounds_min_m": [
-        -0.575,
-        -0.43,
-        -0.095
-      ],
-      "bounds_max_m": [
-        0.575,
-        0.43,
-        0.1067
-      ],
-      "placeholder": false,
-      "drainage_path": "Castle avenue east drain"
-    },
-    {
-      "id": "Drain_Stone_Footbridge_321",
-      "collection": "Drain_Stone_Footbridge",
-      "library": "drainage/Drainage Kit.blend",
-      "x": -24.8,
-      "y": 44.5,
-      "z": 0,
-      "rotation_deg": 90,
-      "group": "Street drainage",
-      "kind": "drainage",
-      "footprint_m": [
-        [
-          -24.37,
-          43.925
-        ],
-        [
-          -24.37,
-          45.075
-        ],
-        [
-          -25.23,
-          45.075
-        ],
-        [
-          -25.23,
-          43.925
-        ]
-      ],
-      "bounds_min_m": [
-        -0.575,
-        -0.43,
-        -0.095
-      ],
-      "bounds_max_m": [
-        0.575,
-        0.43,
-        0.1067
-      ],
-      "placeholder": false,
-      "drainage_path": "Castle avenue east drain"
-    },
-    {
-      "id": "Drain_Stone_Footbridge_322",
-      "collection": "Drain_Stone_Footbridge",
-      "library": "drainage/Drainage Kit.blend",
-      "x": -24.8,
-      "y": 47,
-      "z": 0,
-      "rotation_deg": 90,
-      "group": "Street drainage",
-      "kind": "drainage",
-      "footprint_m": [
-        [
-          -24.37,
-          46.425
-        ],
-        [
-          -24.37,
-          47.575
-        ],
-        [
-          -25.23,
-          47.575
-        ],
-        [
-          -25.23,
-          46.425
-        ]
-      ],
-      "bounds_min_m": [
-        -0.575,
-        -0.43,
-        -0.095
-      ],
-      "bounds_max_m": [
-        0.575,
-        0.43,
-        0.1067
-      ],
-      "placeholder": false,
-      "drainage_path": "Castle avenue east drain"
     }
   ],
   "statistics": {
@@ -22423,7 +21033,7 @@
     "human_references": 19,
     "unique_asset_types": 51,
     "burgage_yards": 11,
-    "drainage_instances": 102,
+    "drainage_instances": 70,
     "placeholder_instances": 0
   }
 }

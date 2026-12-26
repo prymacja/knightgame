@@ -115,6 +115,17 @@ func run()->void:
 	demo.run.minutes=720.
 	demo._update_hud()
 	await capture(town,"town-entry")
+	check(town.native_layout.drain_flow.size()==5,"Town loads five native animated drainage strips")
+	for flow:Dictionary in town.native_layout.drain_flow:
+		var texture:=town._settlement_texture(flow.path)
+		var dest:Rect2=flow.rect
+		check(texture!=null and flow.frames==8 and flow.fps==5. and texture.get_size()==Vector2(dest.size.x/2.,dest.size.y*flow.frames/2.),"Native flow atlas and rect align: "+str(flow.path))
+	put(town,Vector2(960,2500))
+	town.elapsed=0.
+	await capture(town,"drainage-phase-a")
+	town.elapsed=.8
+	await capture(town,"drainage-phase-b")
+
 	var castle:Array=town_data.objects.filter(func(o):return str(o.texture).ends_with("Castle_North_Facade.png"))
 	check(castle.size()==1,"Northern castle present exactly once")
 	if castle.size()==1:
