@@ -3,7 +3,6 @@ extends Node2D
 const Aetherial=preload("res://aetherial_art.gd")
 var aetherial_atlas:Dictionary={}
 var aetherial_modular:Dictionary={}
-var aetherial_bound:=false
 const ToadTongue=preload("res://toad_tongue.gd")
 const Bees=preload("res://bee_swarm.gd")
 const AmbientIdle=preload("res://ambient_idle.gd")
@@ -1137,8 +1136,8 @@ func _pose(at: Vector2, tex: Texture2D, region: Rect2, pivot: float, scale_by: f
 				else:_cached_atlas_solar(actor.pos,tex,region,pose,dest.position,maxf(6.,actor.radius*.7),Bees.opacity(actor))
 		elif tex==KNIGHT or tex==IRON:
 			_cached_atlas_solar(game.player,tex,region,pose,dest.position,10.)
-	# Keep physical contacts and authored depth. Only opaque contour
-	# replaces receiver material; faint interior blends over the ground.
+	# Keep physical contacts and authored depth. Both spectral states
+	# are translucent pigment over the existing receiver material.
 	if tag>=.59:
 		var ghost_actor=game.enemies[roundi((tag-.59)/.027)]
 		if Aetherial.active(ghost_actor.aetherial):
@@ -1147,9 +1146,6 @@ func _pose(at: Vector2, tex: Texture2D, region: Rect2, pivot: float, scale_by: f
 			draw_set_transform_matrix(pose)
 			draw_texture_rect_region(ghost,dest,source,view_clip_tint(Color(8.,1.,1.,tint.a)))
 			draw_set_transform(Vector2.ZERO)
-			RenderingServer.canvas_item_add_set_transform(surface_canvas,pose)
-			RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,dest,ghost.get_rid(),source,view_clip_tint(Color(8.,1.,Aetherial.material_tag(ghost_actor.aetherial),tint.a)))
-			RenderingServer.canvas_item_add_set_transform(surface_canvas,Transform2D.IDENTITY)
 			return
 	# Mark only the real living actor pigment draw, never the material pass,
 	# horse, afterimages, followers or unrelated props. The ink shader mixes
@@ -1375,12 +1371,6 @@ func draw_prop_flame(points: PackedVector2Array, foot: Vector2, tip: Vector2,
 	RenderingServer.canvas_item_add_polygon(surface_canvas,points,coverage)
 
 func _draw() -> void:
-	# Only Dark has an opaque, unlit contour. Light leaves every backing
-	# material intact and requires no special lighting branch.
-	var aetherial_now:bool=game.enemies.any(func(actor):return actor.aetherial==Aetherial.State.DARK)
-	if aetherial_now!=aetherial_bound:
-		game.light.set_shader_parameter("aetherial_visible",aetherial_now)
-		aetherial_bound=aetherial_now
 	if not aetherial_modular.is_empty():
 		for actor in aetherial_modular.keys():
 			if actor not in game.enemies or not Aetherial.active(actor.aetherial):aetherial_modular.erase(actor)

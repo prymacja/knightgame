@@ -172,15 +172,15 @@ Enemy records optionally carry `aetherial` (0 Normal, 1 Light, 2 Dark).
 No species currently spawns spectral by default. Both polarities preserve
 the authored source footprint, physical hit masks, navigation, behavior,
 and draw-depth occlusion. Light is the original native pigment at 40%
-opacity throughout without a solid white rim. Dark retains its one-native-cell
-black inner contour and 10% interior pigment before CRT grading. Light
-and the faint Dark interior do not overwrite backing surface material. Native cropped atlas cells
+opacity throughout without a solid white rim. Dark uses a one-native-cell
+black inner contour at 35% opacity and original interior pigment at 40%
+opacity before CRT grading. Neither state overwrites backing surface material. Native cropped atlas cells
 and assembled rig poses are cached separately from original art. This is
 a purely visual state; no attack, movement, or stat modification.
 
 The Leaping Demon now exposes **Normal / Aetherial (Dark)** in Sprite
 Studio. It defaults to Normal; Dark applies the same one-native-cell
-black inner contour and 10% interior pigment to every authored directional
+black inner contour at 35% opacity and 40% original interior pigment to every authored directional
 pose, after any detached palette edit. The neutral Test area inherits the
 appearance without changing movement, strikes, recoil, fall or any
 campaign actor. Returning to Studio and reopening it in the same game

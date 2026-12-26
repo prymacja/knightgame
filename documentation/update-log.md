@@ -2,6 +2,11 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-27T00:47:13+01:00 — Refine Aetherial Dark translucency
+
+- `abbey4/aetherial_art.gd` now retains the original Dark interior pigment at 40% opacity and black inner contour at 35% opacity, with no opaque pixels. Light remains unchanged. `painting.gd` preserves underlying material and physical wall occlusion for both translucent states; no normal actor or lighting shader changes.
+- Updated the entity guides and focused tests. Actual Studio/Test passed 33/33 headless and 39/39 Compatibility, including all 848 authored Demon frames and 40 modular Angel samples. Dungeon renderer passed 12/12 Compatibility, with 443 visible and 483 masonry-hidden pigment pixels per state, exact backing material and byte-identical normal pigment, material and lit restoration. Reviewed live Studio, Test movement/strike and dungeon images.
+
 ## 2026-12-26T17:22:05+01:00 — Simplify Sprite Studio section titles
 
 - Removed Roman numeral prefixes from Figure, Motion, Palette, Clothing, Clothing and armor, and Hands in `abbey4/sprite_studio.gd`, retaining their original font, color, hierarchy and all nonnumbered dividers. `abbey4/tools/studio_setup_test.gd` checks the real headings in six representative entity views; 21/21 headless and 23/23 Compatibility. The final Aetherial Studio preview also passed its 38 Compatibility checks and was visually reviewed.

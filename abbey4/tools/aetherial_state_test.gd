@@ -32,10 +32,11 @@ func audit(source:Image,state:int)->bool:
 				if Art.contour(source,p):edge+=1
 				else:inside+=1
 			elif Art.contour(source,p):
-				if c!=Color.BLACK:return false
+				if maxf(c.r,maxf(c.g,c.b))!=0. or absf(c.a-.35)>.005:return false
 				edge+=1
 			else:
-				if absf(c.a-Art.INTERIOR_ALPHA)>.005:return false
+				var src:=source.get_pixelv(p)
+				if absf(c.a-.4)>.005 or Vector3(c.r,c.g,c.b).distance_to(Vector3(src.r,src.g,src.b))>.005:return false
 				inside+=1
 	return edge>0 and inside>0 and before==source.get_data()
 func pick(picker:OptionButton,index:int)->void:
@@ -83,17 +84,20 @@ func check_enemy(tuning,demo)->void:
 	var matched:=true
 	var tested:=0
 	var gpu_matched:=true
+	var translucent:=true
 	var reused:Texture2D=rig.display_texture()
 	for motion in rig.motions():
 		for heading in 8:
 			for frame in rig.motions()[motion]:
 				studio.clip=motion;studio.heading=heading;studio.clock=float(frame);studio._process(0.)
 				var expected:=expected_enemy(rig,Art.State.DARK)
+				translucent=translucent and audit(rig.native_pixels,Art.State.DARK)
 				matched=matched and rig.display_pixels().get_data()==expected.get_data() and rig.native_pixels.get_data()==rig.sheet.get_region(rig.region).get_data() and rig.native_material.get_data()==rig.relief.get_region(rig.region).get_data() and studio.image.scale==Vector2(4.,4.) and rig.display_texture()==reused
 				if DisplayServer.get_name()!="headless" and (frame==0 or frame==rig.motions()[motion]-1):
 					gpu_matched=gpu_matched and studio.image.texture.get_image().get_data()==expected.get_data()
 				tested+=1
 	check(matched and tested==848,"All %d authored Leaping Demon frames in eight headings preserve exact source geometry, native pitch, Dark pixels and reusable texture"%tested)
+	check(translucent,"All authored Demon frames use 35% black contours and 40% original interior; no opaque texels or filled holes")
 	check(source_bytes==rig.sheet.get_data() and source_relief==rig.relief.get_data(),"Every authored pigment and material atlas byte remains untouched")
 	if DisplayServer.get_name()!="headless":
 		check(gpu_matched,"Actual Studio uploaded Dark pixels match the native oracle at the endpoints of every directional motion")
@@ -152,7 +156,7 @@ func run()->void:
 	var raw:=Image.create_empty(9,9,false,Image.FORMAT_RGBA8)
 	raw.fill_rect(Rect2i(1,1,7,7),Color.BROWN)
 	raw.set_pixel(4,4,Color.TRANSPARENT)
-	check(audit(raw,Art.State.LIGHT) and audit(raw,Art.State.DARK),"Light preserves every native pigment at 40% opacity, with no opaque rim; Dark unchanged")
+	check(audit(raw,Art.State.LIGHT) and audit(raw,Art.State.DARK),"Light preserves every native pigment at 40% opacity, with no opaque rim; Dark keeps 40% native interior and a translucent 35% black rim")
 	check(Art.image(raw,Art.State.NORMAL)==raw,"Normal path returns unmodified source")
 	change_scene_to_file("res://game_flow.tscn");await frames()
 	var flow=current_scene

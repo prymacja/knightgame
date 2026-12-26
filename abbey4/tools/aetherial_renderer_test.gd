@@ -16,16 +16,6 @@ func pixel_changes(a:Image,b:Image)->int:
 	for i in range(0,first.size(),stride):
 		if first[i]!=second[i] or first[i+1]!=second[i+1] or first[i+2]!=second[i+2]:count+=1
 	return count
-func contour_audit(material:Image,lit:Image,code:int,white:bool)->bool:
-	var n:=0
-	for y in material.get_height():
-		for x in material.get_width():
-			if roundi(material.get_pixel(x,y).b*255.)!=code:continue
-			n+=1
-			var c:=lit.get_pixel(x,y)
-			if white and minf(c.r,minf(c.g,c.b))<.99: return false
-			if not white and maxf(c.r,maxf(c.g,c.b))>.01:return false
-	return n>20
 func run()->void:
 	change_scene_to_file("res://game_flow.tscn");await frames()
 	current_scene.open_destination("expedition");await frames()
@@ -73,19 +63,13 @@ func run()->void:
 		for state:int in [Spectral.State.LIGHT,Spectral.State.DARK]:
 			d.aetherial=state;await settle(stage)
 			var spectral:=native_buffers(stage)
-			var code:=roundi(Spectral.material_tag(state)*255.)
-			var light:=state==Spectral.State.LIGHT
-			var clipped:=pixel_changes(spectral[0],background[0]) if light else tags(spectral[1],code)
+			var clipped:=pixel_changes(spectral[0],background[0])
 			depth(stage,false);await frames(3)
 			var exposed:=native_buffers(stage)
-			var all:=pixel_changes(exposed[0],background[0]) if light else tags(exposed[1],code)
+			var all:=pixel_changes(exposed[0],background[0])
 			depth(stage,true);await frames(3)
 			check(clipped>20 and all>clipped,"Spectral pigment respects actual wall clipping (%d visible, %d hidden)"%[clipped,all-clipped])
-			if light:
-				check(spectral[1].get_data()==background[1].get_data() and tags(spectral[1],87)==0 and not p.aetherial_bound,"Light has visible translucent pigment but no opaque rim or replacement material")
-			else:
-				var lit:Image=stage.lit.get_texture().get_image()
-				check(contour_audit(spectral[1],lit,code,false),"Dark retains literal pre-CRT black native contour")
+			check(spectral[1].get_data()==background[1].get_data() and tags(spectral[1],87)==tags(background[1],87) and tags(spectral[1],94)==tags(background[1],94),"Translucent %s retains the exact backing material with no opaque contour"%("Light" if state==Spectral.State.LIGHT else "Dark"))
 			check(p.enemy_poses[d]==initial_pose,"Physical atlas pose and attack silhouette unchanged")
 			root.get_texture().get_image().save_png(OS.get_temp_dir().path_join("aetherial-demon-%d.png"%state))
 		d.aetherial=Spectral.State.NORMAL;await settle(stage)
@@ -103,7 +87,8 @@ func run()->void:
 		var bandit_light:=native_buffers(stage)
 		check(pixel_changes(bandit_light[0],bandit_ground[0])>20 and bandit_light[1].get_data()==bandit_ground[1].get_data() and tags(bandit_light[1],87)==0,"Actual modular bandit retains translucent native pigment, no opaque rim")
 		d.aetherial=Spectral.State.DARK;await settle(stage)
-		check(tags(native_buffers(stage)[1],94)>20,"Actual modular bandit emits native black outline")
+		var bandit_dark:=native_buffers(stage)
+		check(pixel_changes(bandit_dark[0],bandit_ground[0])>20 and bandit_dark[1].get_data()==bandit_ground[1].get_data(),"Actual modular Dark bandit retains translucent native detail and exact backing material")
 		d.aetherial=Spectral.State.NORMAL;await settle(stage)
 		var bandit_after:=native_buffers(stage)
 		check(bandit_before[0].get_data()==bandit_after[0].get_data() and bandit_before[1].get_data()==bandit_after[1].get_data(),"Restore normal assembled bandit exactly")

@@ -1,16 +1,14 @@
 extends RefCounted
 
-## Light is a translucent native likeness; Dark retains its one-cell black
-## inner contour. Preserve authored footprint and transparent holes.
+## Both states retain the backing scene and native pigment detail. Dark
+## has a translucent one-cell black inner contour, never a solid rim.
 enum State { NORMAL, LIGHT, DARK }
-const INTERIOR_ALPHA:=.10 # Dark interior
+const INTERIOR_ALPHA:=.40 # Dark interior
+const DARK_CONTOUR_ALPHA:=.35
 const LIGHT_ALPHA:=.40 # More of the authored texture, no solid rim
-const LIGHT_TAG:=87./255.
-const DARK_TAG:=94./255.
 const CARDINALS:=[Vector2i(-1,0),Vector2i(1,0),Vector2i(0,-1),Vector2i(0,1)]
 
 static func active(state:int)->bool:return state==State.LIGHT or state==State.DARK
-static func material_tag(state:int)->float:return LIGHT_TAG if state==State.LIGHT else DARK_TAG
 static func occupied(source:Image,point:Vector2i)->bool:
 	return Rect2i(Vector2i.ZERO,source.get_size()).has_point(point) and source.get_pixelv(point).a>=.42
 static func contour(source:Image,point:Vector2i)->bool:
@@ -27,7 +25,7 @@ static func image(source:Image,state:int)->Image:
 		for x in range(box.position.x,box.end.x):
 			var point:=Vector2i(x,y)
 			if not occupied(source,point):continue
-			if not light and contour(source,point):result.set_pixelv(point,Color.BLACK)
+			if not light and contour(source,point):result.set_pixelv(point,Color(0.,0.,0.,DARK_CONTOUR_ALPHA))
 			else:
 				var tone:=source.get_pixelv(point)
 				tone.a=LIGHT_ALPHA if light else INTERIOR_ALPHA
