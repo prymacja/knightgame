@@ -288,10 +288,10 @@
         32,
         32
       ],
-      "opaque_pixels": 458,
-      "ink_texels": 122,
-      "highlight_texels": 162,
-      "sha256_rgba": "d879f56c3d1e615601c7594c8074d8a96ecbc50695380ac77e96c4ea8b25318c"
+      "opaque_pixels": 477,
+      "ink_texels": 74,
+      "highlight_texels": 134,
+      "sha256_rgba": "2683bd422c16b7ac4ddac4f2926554395ffcc43b802c505260378317f8c28d7a"
     },
     {
       "id": "fuel",

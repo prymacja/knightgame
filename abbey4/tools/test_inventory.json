@@ -231,6 +231,11 @@
       "args": [], "expected": ["Settlement scrolling audit:", "0 failures"], "timeout_seconds": 240
     },
     {
+      "script": "ration_icon_test.gd", "gpu_only": false,
+      "reason": "Exact native Rations art in actual Equipment and Item Spawner, saved grant and Provisioner purchase, counted shop Equipment and return.",
+      "args": [], "expected": ["Ration icon live audit:", "0 failures"], "timeout_seconds": 180
+    },
+    {
       "script": "town_shop_catalog_test.gd", "gpu_only": false,
       "reason": "Exclusive complete town item catalogue, actual direct landmark entries, paid stock/repair, stack caps and checkpoint rollback, distant Navigation and harmless institution stubs.",
       "args": [], "expected": ["Town shop catalogue audit: 85 checks, failures 0"], "timeout_seconds": 300

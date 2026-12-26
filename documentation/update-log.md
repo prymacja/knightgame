@@ -2,6 +2,11 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-26T15:10:25+01:00 — Travel Rations inventory icon
+
+- Repainted only the native `food` / Rations 32×32 cell: three stacked pinholed ochre hardtack cakes, an olive-tan dried fish with an attached forked tail and dark eye, and a rust-red apple. Authored stepped facets, connected hard alpha and clear lower-right quantity margin; all 67 other atlas cells and their manifest records remain byte-identical. `asset_sources/item_icons/bake.py`, `abbey4/art/item_icons/items.png`, `manifest.json`, and the focused documentation contact cell.
+- Strengthened native item-art checks and registered `tools/ration_icon_test.gd` to verify actual Equipment and Item Spawner textures, saved grant, unchanged text-only Provisioner price, paid purchase and actual shop Equipment quantity/return. Native art audit 1,783/1,783 headless and 1,784/1,784 Compatibility; real live audit 8/8 headless and Compatibility. Reviewed actual CRT and native EQ previews, including final revision to prevent digit overlap. No gameplay, price, save or other item art changes.
+
 ## 2026-12-26T15:09:00+01:00 — Cap fresh wilderness serpent groups
 
 - `abbey4/expedition/wildlife_pool.gd`, `expedition/wilderness_layout.gd`, `expedition/expedition.gd`: new random and V-picker encounters persist `serpent_groups_v9`. Pure snake encounters retain their first two or three members (all four serpent variants share the same count limit); rare forest Amphisbaena and Drake families independently roll an equal chance to be solo or accompanied by exactly two snakes with the existing snake HP scale. Original regional probabilities, other groups, and dungeon/boss encounters are unchanged. Saved fights without v9 reproduce their prior full, including four-snake, rosters and exact kill/loot state.

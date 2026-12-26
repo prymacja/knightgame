@@ -353,13 +353,59 @@ def drumstick(g,x=0,y=0):
     for a,b in [(8,6),(12,5),(14,8),(9,10),(6,12),(12,13)]:g.point(p(a,b),COOKED[1]);g.point(p(a+1,b),COOKED[3]);
 
 def rations(g):
-    # One composite ration: cheese wedge in front, rough cut bread behind,
-    # and a dark roasted drumstick taking the left silhouette.
-    bread(g,16,2,13,10);drumstick(g,1,6)
-    g.texture([(18,19),(25,13),(30,17),(30,23),(24,28),(15,25)],CHEESE,1,4,grain=.03)
-    g.texture([(18,19),(25,13),(30,17),(20,21)],CHEESE,3,5,grain=.01);g.texture([(20,21),(30,17),(30,23),(24,28),(20,26)],CHEESE,2,4,axis=(.8,.4),grain=.02);g.line([(18,19),(20,21),(30,17)],CHEESE[5]);g.line([(16,24),(20,26),(24,28),(30,23)],CHEESE[2]);
-    for x,y in [(23,23),(27,20),(25,25)]:g.rect((x,y,x+1,y+1),CHEESE[1]);g.point((x+1,y+1),CHEESE[4])
-    g.point((25,16),CHEESE[2]);g.point((26,17),CHEESE[4])
+    # Travel provisions, not a prepared meal: three stacked, perforated
+    # hardtack cakes seen three-quarter from above; a whole leathery dried
+    # fish across the front; a small red apple beside it. All paths land
+    # directly on the native grid. The lower-right remains open for counts.
+    biscuit=ramp('2b2017 503923 805a35 a17c4d c9a870 dfc18a')
+    fish=ramp('1b201a 343a31 55594a 7c7b5b a49b76 c8b991')
+    apple=ramp('2d1b18 4d2922 773b2e 9d533a c27c55 e2aa70')
+    # Each entire biscuit has its own chipped low sidewall and top plane,
+    # so the compressed stack reads as three countable cakes, not a loaf.
+    for dx,dy in [(0,6),(1,3),(0,0)]:
+        def q(x,y):return x+dx,y+dy
+        g.poly([q(4,5),q(14,3),q(20,7),q(20,10),q(10,14),q(4,10),q(3,8)],biscuit[1])
+        g.poly([q(4,5),q(14,3),q(18,5),q(20,7),q(10,11),q(3,8)],biscuit[4])
+        g.poly([q(3,8),q(10,11),q(10,13),q(5,11),q(4,10)],biscuit[3])
+        g.poly([q(10,11),q(20,7),q(20,9),q(17,11),q(10,13)],biscuit[2])
+        g.line([q(10,14),q(16,12),q(18,11)],biscuit[0])
+        g.line([q(4,6),q(7,5),q(13,4)],biscuit[5])
+        g.line([q(5,9),q(8,10),q(10,11)],biscuit[4])
+    # Dark baked pinholes and uneven light toasted patches on the exposed
+    # top face. The pinholes lie on the two foreshortened rows of the cake.
+    for x,y in [(7,6),(11,5),(15,5),(9,8),(13,7),(16,7)]:
+        g.point((x,y),biscuit[1]);g.point((x+1,y),biscuit[3])
+    for x,y in [(5,7),(6,7),(13,9),(14,8),(18,7)]:g.point((x,y),biscuit[3])
+    # Dried fish, with an unmistakable narrow peduncle and forked tail.
+    # Paint the tail first, then the thick tapered body and blunt head.
+    g.poly([(19,13),(21,10),(23,6),(25,6),(24,10),(27,9),(29,9),(28,12),(25,14),(22,15),(20,17)],fish[1])
+    g.poly([(21,12),(23,7),(24,7),(23,12),(25,11),(28,10),(27,12),(24,14)],fish[3])
+    g.line([(21,12),(23,8)],fish[4]);g.line([(25,12),(27,10)],fish[4])
+    g.line([(20,15),(24,13)],fish[2]);g.point((24,11),fish[2])
+    body=[(3,23),(5,20),(9,17),(14,15),(18,14),(21,12),(23,13),(23,15),(19,18),(16,21),(11,26),(8,28),(5,28),(2,26)]
+    g.poly(body,fish[1])
+    # Broad sunken upper skin and leathery lower belly; a crisp dark
+    # spinal stripe and sparse diagonal drying folds follow the body.
+    g.poly([(3,23),(5,21),(9,18),(14,16),(18,15),(21,13),(22,14),(17,18),(14,20),(9,24),(5,26),(3,25)],fish[3])
+    g.poly([(4,24),(7,21),(11,19),(15,17),(19,16),(17,18),(12,21),(8,25),(5,26)],fish[4])
+    g.poly([(8,26),(13,22),(17,19),(20,16),(22,15),(18,20),(11,26),(8,27)],fish[2])
+    # Desiccated dorsal and ventral fins remain attached; no floating flecks.
+    g.poly([(10,18),(11,15),(15,14),(15,16)],fish[2]);g.line([(11,16),(14,15)],fish[3])
+    g.poly([(12,24),(16,21),(15,25),(13,25)],fish[2]);g.point((14,24),fish[3])
+    g.line([(6,26),(8,25),(10,22),(14,19),(18,17),(21,15)],fish[2]);
+    for a,b in [((10,20),(11,21)),((13,18),(14,19)),((16,17),(17,18))]:g.line([a,b],fish[2])
+    g.line([(4,22),(6,21),(8,21)],fish[4]);g.line([(8,21),(9,23),(8,25)],fish[1])
+    g.point((5,23),fish[0]);g.point((5,22),fish[5]);g.line([(3,25),(5,25)],fish[0])
+    # Small irregular red apple, its paired shoulders and depressed stalk
+    # clearly separate it from the dried fish. No polished white spot.
+    g.line([(25,15),(25,14),(26,14),(26,13)],WOOD[2]);g.point((26,13),WOOD[4])
+    g.poly([(22,14),(24,13),(27,14),(29,17),(28,20),(26,21),(23,21),(22,22),(19,22),(18,20),(18,17),(20,14)],apple[1])
+    g.poly([(22,14),(24,14),(26,14),(28,17),(27,20),(25,21),(23,21),(22,22),(19,21),(19,17),(20,15)],apple[3])
+    g.poly([(21,15),(23,15),(23,17),(21,19),(20,20),(19,19),(19,17)],apple[4])
+    g.line([(20,16),(21,15)],apple[5]);g.line([(22,14),(24,15),(25,14)],apple[1])
+    g.poly([(25,18),(28,17),(28,20),(26,21),(23,21),(24,20)],apple[2]);g.line([(19,21),(21,22),(22,22)],apple[2]);g.point((22,20),apple[3])
+    # A few aged surface patches in the larger planes (not background).
+    for pt,col in [((12,10),biscuit[3]),((13,12),biscuit[3]),((7,13),biscuit[2]),((13,20),fish[3]),((16,18),fish[3]),((21,18),apple[3]),((26,19),apple[3])]:g.point(pt,col)
 
 def mushroom(g,x,y,kind,sz):
     # Individual harvested caps deliberately vary shape/stem lean, but a
@@ -778,7 +824,7 @@ ENGRAVING={
     'mail':[(IRON[0],[(8,11),(10,15),(10,17)]),(STEEL[4],[(11,12),(12,13)])],
     'surcoat':[(LINEN[0],[(14,15),(13,21),(14,25)]),(RUST[4],[(18,17),(19,21)])],
     'copper_ring':[(BRONZE[0],[(10,11),(13,13),(17,14),(21,12)]),(BRONZE[5],[(8,9),(10,6)])],
-    'food':[(BREAD[0],[(21,4),(20,7)]),(COOKED[1],[(10,11),(13,14)]),(CHEESE[0],[(22,25),(25,27)])],
+    'food':[], # Authored hardtack perforations, dried skin and apple facets.
     'fuel':[(OIL[1],[(18,22),(19,25)]),(GLASS[5],[(12,14),(10,16)])],
     'potion':[(PURPLE[1],[(21,21),(23,22),(21,24)]),(GLASS[5],[(10,15),(12,13)])],
     'toadstool':[(BLOOD[0],[(10,9),(13,9),(16,8)]),(BONE[5],[(17,5),(18,5)])],

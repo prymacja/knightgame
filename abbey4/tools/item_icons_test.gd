@@ -152,12 +152,35 @@ func test()->void:
 				if p.a!=q.a: aligned=false
 				if p!=q: colors_differ=true
 		check(aligned and colors_differ,pair[0]+" and "+pair[1]+" share silhouette but distinct pigment")
-	# All three food icons have a rough, weathered shaft separated
-	# from the atlas boundary, a blunt cut and no pristine white end.
-	for id in ["food","raw_meat","cooked_meat"]:
+	# Rations are three perforated hardtack cakes, dried fish and an apple.
+	# Check ingredient-defining native witnesses, not the retired roast.
+	var ration:=catalog.icon("food").get_image()
+	var holes:=true
+	for p in [Vector2i(7,6),Vector2i(11,5),Vector2i(15,5),Vector2i(9,8),Vector2i(13,7),Vector2i(16,7)]:
+		holes=holes and ration.get_pixelv(p)==Color("503923") and ration.get_pixelv(p+Vector2i.RIGHT)==Color("a17c4d")
+	check(holes and ration.get_pixel(6,11)==Color("a17c4d") and ration.get_pixel(6,14)==Color("a17c4d") and ration.get_pixel(6,12).r8>190 and ration.get_pixel(6,15).r8>190,"Rations have perforated hardtack and two separate lower cake rims")
+	check(ration.get_pixel(5,23)==Color("1b201a") and ration.get_pixel(5,22)==Color("c8b991") and ration.get_pixel(23,7).a==1. and ration.get_pixel(27,10).a==1. and ration.get_pixel(25,8).a==0. and ration.get_pixel(25,9).a==0.,"Dried fish has a distinct dark eye, dull skin and forked tail")
+	check(ration.get_pixel(21,15)==Color("e2aa70") and ration.get_pixel(25,18)==Color("773b2e") and ration.get_pixel(26,13).a==1. and ration.get_pixel(26,14).a==1. and ration.get_pixel(25,14).a==1.,"Apple retains curved red form and a connected woody stalk")
+	var ration_texels:Dictionary={}
+	var count_corner:=true
+	for y in 32:
+		for x in 32:
+			if ration.get_pixel(x,y).a>0.:
+				ration_texels[Vector2i(x,y)]=true
+				if x>=23 and y>=22:count_corner=false
+	var ration_heap:Array[Vector2i]=[ration_texels.keys()[0]]
+	ration_texels.erase(ration_heap[0])
+	while not ration_heap.is_empty():
+		var here:Vector2i=ration_heap.pop_back()
+		for delta in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
+			var p:Vector2i=here+delta
+			if ration_texels.erase(p):ration_heap.append(p)
+	check(ration_texels.is_empty() and count_corner,"Rations form one connected opaque composite with a clear lower-right count corner")
+	# The two meat icons retain their rough, weathered exposed bone.
+	for id in ["raw_meat","cooked_meat"]:
 		var food:=catalog.icon(id).get_image()
 		var base_x:=4
-		var bottom_y:=27 if id=="food" else 28
+		var bottom_y:=28
 		var bottom:=0
 		var support:=0
 		var side_cap:=0
