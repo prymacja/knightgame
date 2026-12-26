@@ -7,6 +7,7 @@ mesh-derived physical shadow byte-for-byte against its fresh projector output.
 import argparse,json,math,tempfile
 from functools import lru_cache
 from pathlib import Path
+import churchyard
 from PIL import Image
 import numpy as np
 from build_editor_catalog import (EditorSources,AtlasPages,ROOT,REPO,SETTLEMENTS,OUT,save_exact_atlas,
@@ -130,6 +131,9 @@ def validate_runtime(src,work=None):
                     q=src.single(key)['shadow'];folder=Path(image_path(p['texture'])).parent
                     expected=Image.open(folder/q['file']).convert('L')
                     check(q['anchor']==p['shadow_anchor'] and np.array_equal(np.asarray(mask),np.asarray(expected)),'exact production facade mask',key)
+                elif key in churchyard.KEYS:
+                    expected,anchor=churchyard.shadow(key,rot)
+                    check(anchor==p["shadow_anchor"] and np.array_equal(np.asarray(mask),np.asarray(expected)),"exact physical churchyard prop projection",key,rot)
                 elif work:
                     q=shadows_idx[f'{key}:{rot}'];expected=Image.open(work/'shadows'/q['file']).convert('L')
                     check(q['anchor']==p['shadow_anchor'] and np.array_equal(np.asarray(mask),np.asarray(expected)),'exact source geometry projection',key,rot)

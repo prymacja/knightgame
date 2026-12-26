@@ -1,0 +1,291 @@
+{
+  "schema": 1,
+  "collection": "Town_Grave_Arched",
+  "source": "churchyard/Churchyard and civic props.blend",
+  "source_sha256": "da541fac22d12d5b2b884d228aea665518f1019d2e0791b15065e4aa93e8c112",
+  "px_per_m": 24,
+  "elevation_deg": 30,
+  "heading_order": [
+    "E",
+    "SE",
+    "S",
+    "SW",
+    "W",
+    "NW",
+    "N",
+    "NE"
+  ],
+  "angles_deg": [
+    90,
+    45,
+    0,
+    -45,
+    -90,
+    -135,
+    -180,
+    -225
+  ],
+  "frames": [
+    {
+      "heading": "E",
+      "rotation_deg": 90,
+      "rect": [
+        0,
+        0,
+        22,
+        29
+      ],
+      "anchor": [
+        11,
+        15
+      ],
+      "opaque_pixels": 475,
+      "shadow": {
+        "file": "Town_Grave_Arched_shadow.png",
+        "rect": [
+          1,
+          1,
+          31,
+          34
+        ],
+        "anchor": [
+          13,
+          17
+        ]
+      }
+    },
+    {
+      "heading": "SE",
+      "rotation_deg": 45,
+      "rect": [
+        22,
+        0,
+        47,
+        28
+      ],
+      "anchor": [
+        25,
+        15
+      ],
+      "opaque_pixels": 654,
+      "shadow": {
+        "file": "Town_Grave_Arched_shadow.png",
+        "rect": [
+          73,
+          1,
+          53,
+          30
+        ],
+        "anchor": [
+          28,
+          15
+        ]
+      }
+    },
+    {
+      "heading": "S",
+      "rotation_deg": 0,
+      "rect": [
+        69,
+        0,
+        54,
+        29
+      ],
+      "anchor": [
+        27,
+        23
+      ],
+      "opaque_pixels": 622,
+      "shadow": {
+        "file": "Town_Grave_Arched_shadow.png",
+        "rect": [
+          145,
+          1,
+          60,
+          23
+        ],
+        "anchor": [
+          30,
+          15
+        ]
+      }
+    },
+    {
+      "heading": "SW",
+      "rotation_deg": -45,
+      "rect": [
+        123,
+        0,
+        48,
+        43
+      ],
+      "anchor": [
+        25,
+        31
+      ],
+      "opaque_pixels": 704,
+      "shadow": {
+        "file": "Town_Grave_Arched_shadow.png",
+        "rect": [
+          217,
+          1,
+          53,
+          36
+        ],
+        "anchor": [
+          27,
+          22
+        ]
+      }
+    },
+    {
+      "heading": "W",
+      "rotation_deg": -90,
+      "rect": [
+        0,
+        43,
+        22,
+        48
+      ],
+      "anchor": [
+        11,
+        34
+      ],
+      "opaque_pixels": 687,
+      "shadow": {
+        "file": "Town_Grave_Arched_shadow.png",
+        "rect": [
+          1,
+          45,
+          32,
+          42
+        ],
+        "anchor": [
+          13,
+          25
+        ]
+      }
+    },
+    {
+      "heading": "NW",
+      "rotation_deg": -135,
+      "rect": [
+        22,
+        43,
+        47,
+        42
+      ],
+      "anchor": [
+        22,
+        30
+      ],
+      "opaque_pixels": 701,
+      "shadow": {
+        "file": "Town_Grave_Arched_shadow.png",
+        "rect": [
+          73,
+          45,
+          60,
+          37
+        ],
+        "anchor": [
+          25,
+          22
+        ]
+      }
+    },
+    {
+      "heading": "N",
+      "rotation_deg": -180,
+      "rect": [
+        69,
+        43,
+        54,
+        28
+      ],
+      "anchor": [
+        27,
+        22
+      ],
+      "opaque_pixels": 619,
+      "shadow": {
+        "file": "Town_Grave_Arched_shadow.png",
+        "rect": [
+          145,
+          45,
+          70,
+          22
+        ],
+        "anchor": [
+          30,
+          14
+        ]
+      }
+    },
+    {
+      "heading": "NE",
+      "rotation_deg": -225,
+      "rect": [
+        123,
+        43,
+        48,
+        28
+      ],
+      "anchor": [
+        23,
+        15
+      ],
+      "opaque_pixels": 643,
+      "shadow": {
+        "file": "Town_Grave_Arched_shadow.png",
+        "rect": [
+          217,
+          45,
+          60,
+          30
+        ],
+        "anchor": [
+          26,
+          14
+        ]
+      }
+    }
+  ],
+  "metric_bounds": [
+    [
+      -1.09,
+      -0.415,
+      0.0
+    ],
+    [
+      1.09,
+      0.415,
+      1.02
+    ]
+  ],
+  "atlas_size_px": [
+    171,
+    91
+  ],
+  "pigment": "Town_Grave_Arched.png",
+  "material": "Town_Grave_Arched_spec.png",
+  "material_channels": [
+    "response_strength",
+    "gloss",
+    "warm_metal_tint",
+    "coverage"
+  ],
+  "anchor_convention": "relative to trimmed rect, top-left corner, integer pixel boundary at projected local ground origin",
+  "projection": "x=24*world_x, y=-12*world_y-24*cos(30deg)*world_z; world y points north; no independent scaling",
+  "render_samples": 24,
+  "source_responses": [
+    [
+      12,
+      47,
+      3
+    ]
+  ],
+  "coverage_rule": "half coverage",
+  "pigment_finish": "shared Vermis native-grid clustered ordered dither and clustered weathering",
+  "walkable": false
+}

@@ -55,3 +55,13 @@ The in-game Town/Village level editor uses a separate, lazily loaded [native ass
 ### Town lawn overgrowth
 
 The shared village blade-cluster generator also grows deterministic tall grass on the actual authored Town grass material, with slightly brighter olive blade faces to remain legible on the mottled urban palette. Paved, earth, protected threshold and weathered stone verge pixels are explicitly excluded; even tips cannot cross the lawn witness. The same updated unshaded pigment enters the editor before physical maximum-union shade. `test_town_lawns.py` checks world-continuous deterministic detail, protected pixels and the exact editor base. With a copied pre-change town and editor folder, `--baseline` also proves byte-for-byte unchanged roads, drainage, geometry and paint-only brush materials. Village ground is unchanged.
+
+### Churchyard and civic furnishings
+
+The [editable churchyard kit](../churchyard/README.md) adds an empty gallows
+and wooden stocks to the lawn southwest of the castle approach, plus 23 varied
+weathered graves along both cathedral flanks inside the existing boundary
+walls. All five types have eight actual model directions, exact native pitch,
+separate material and projected shadow atlases; the editor catalogue directly
+references those regions. Existing services, buildings, paving, population
+and village layout are unchanged.

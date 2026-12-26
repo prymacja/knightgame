@@ -2,6 +2,11 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-26T04:05:00+01:00 — Full-run feedback: civic lawn and churchyard props
+
+- Modeled empty timber gallows, wooden stocks and three weathered grave styles in original editable Blender source `asset_sources/settlements/churchyard/`. Baked 40 real directional native pigment/material and physical shadows, including a readable subtle hemp loop. The town civic lawn southwest of the castle gate receives gallows/stocks; cathedral-side lawns receive 11 western and 12 eastern graves without obstructing protected approaches. Only the six affected town shadow ground chunks changed; original pigment, gutters, road routes and village unchanged.
+- Integrated complete level-editor catalogue entries, collision and anchor metadata. Source composition reviewed at native pitch; 8,800 map checks, 19,529 editor catalogue checks, 591 actual Godot settlement entry checks, and 32 exact editor-ground checks passed. Added actual native gameplay captures of civic lawn and both churchyards.
+
 ## 2026-12-26T04:04:00+01:00 — Full-run feedback: courage, bandit defense and damage flashes
 
 - In `bandit_enemy.gd`, `enemy_tactics.gd`, `abbey.gd`, `expedition/floor.gd` and `painting.gd`, bandits have a stable 80% brave classification derived independently of gear generation. Brave bandits no longer enter wounded panic; a smaller cowardly group still can. Shield carriers now use actual proactive and reactive visible guard with a deliberate counterattack window, normal frontal interception, wear and rear vulnerability. Reptiles and amphibians no longer flee/enrage because of ordinary injury; their actual species tactics remain. Existing saved incompatible flee/rage states normalize on restore.

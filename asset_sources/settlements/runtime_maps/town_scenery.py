@@ -4,6 +4,7 @@ replace obsolete ornamental garden/tree crops with actual combat art;
 cargo is confined to selected yards and market fringes, not road centers.
 """
 from village_plan import row
+from churchyard import sites
 
 def enrich_town(instances):
     output=[]
@@ -26,4 +27,5 @@ def enrich_town(instances):
         ('Grain_Sacks',5.5,-8.4,45,'town_market_grain'),
     ]
     output.extend(row('Combat_'+kind,x,y,r,'prop',id) for kind,x,y,r,id in freight)
+    output.extend(sites())
     return output

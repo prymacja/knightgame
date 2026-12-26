@@ -19,6 +19,7 @@ from town_scenery import enrich_town
 from roadside_ground import roadside_ground
 from village_detail import decorate_town_lawns
 from combat_scenery import CombatScenery
+import churchyard
 OUT=REPO/'abbey4/art/settlements'
 NATIVE_X=24; NATIVE_Y=12; CHUNK=512
 CASTLE='Castle_North_Facade'
@@ -63,6 +64,7 @@ class Builder:
     def single_path(self,key):return {CASTLE:self.castle_dir,CLOISTER:self.cloister_dir,CHURCH:self.church_dir}[key]
     @lru_cache(maxsize=256)
     def pose(self,key,rot):
+        if key in churchyard.KEYS:return churchyard.pose(key,rot)
         if self.combat.owns(key):return self.combat.pose(key,rot)
         if key in SINGLE:
             path=self.single_path(key)
@@ -78,7 +80,7 @@ class Builder:
         if 'footprint_m' in r:return r['footprint_m']
         rot=r.get('rotation_deg',0);key=r['collection']
         if self.combat.owns(key):return self.combat.footprint(key,r['x'],r['y'],rot)
-        md=self.pose(key,rot)[2] if key in SINGLE else self.atlas.metadata(key)
+        md=self.pose(key,rot)[2] if key in SINGLE or key in churchyard.KEYS else self.atlas.metadata(key)
         return local_footprint(md,[r['x'],r['y'],0],rot)
     def collisions(self,r):
         name=r['collection']; p=bounds(self.footprint(r));x0,y0,x1,y1=p
@@ -122,7 +124,7 @@ class Builder:
             for r in j['instances']:
                 if r['kind']=='drainage':continue
                 key=r['collection'];rot=int(r['rotation_deg'])%360
-                if key in SINGLE or self.combat.owns(key):continue
+                if key in SINGLE or key in churchyard.KEYS or self.combat.owns(key):continue
                 p=self.pose(key,rot)
                 if p is None or key in SINGLE:continue
                 img,anchor,md=p
@@ -183,7 +185,9 @@ class Builder:
             o={'id':r['id'],'texture':tex,'at':at,'anchor':a,'rect':[at[0]-2*a[0],at[1]-2*a[1],img.width*2,img.height*2],'bounds':bb,'collision':c,'sort_y':at[1]+2*md['sort_y_offset_native'] if self.combat.owns(key) else bb[1]+bb[3],'occlude':height>=2.6}
             obj.append(o);lookup[r['id']]=(r,o)
             proof.append((o['sort_y'],img,(px[0]-a[0],px[1]-a[1])))
-            if shadow is not None and self.combat.owns(key):
+            if shadow is not None and key in churchyard.KEYS:
+                mask,(ax,ay)=churchyard.shadow(key,rot);align_mask(shadow,mask,(px[0]-ax,px[1]-ay))
+            elif shadow is not None and self.combat.owns(key):
                 mask,(ax,ay)=self.combat.shadow(key,rot);align_mask(shadow,mask,(px[0]-ax,px[1]-ay))
             elif shadow is not None and key in SINGLE:
                 q=md['shadow'];mask=Image.open(self.single_path(key)/q['file']).convert('L');ax,ay=q['anchor'];align_mask(shadow,mask,(px[0]-ax,px[1]-ay))

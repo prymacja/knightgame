@@ -107,3 +107,8 @@ Town merchant stock is derived once from fixed ordered catalogue definitions, an
 ### Street frontages and drainage
 
 Four selected town houses follow actual street bends at diagonal headings, with their rotated footprint collision approximated by conservative half-metre slices rather than blocking open triangular corners. All 44 building frontages have protected cobbled thresholds linking to the connected street network, and all 13 existing destination records are unchanged. Stone-lined street gutters and 14 small crossings span five selected drain runs. The main West Gate route has two gutters, South High Street and Copper Lane have single-sided drainage; the castle avenue and side lanes have none. Coping blends with weathered cobbles. Narrow murky water animates in eight pre-baked native phases, culled by viewport and shaded with the same static shadow factor and outdoor tint as the paving. Stone crossings cover the flow; no new collision barriers or dynamic lights are introduced. Six publicly accessible wells serve separate districts.
+
+
+### Civic lawn and cathedral churchyards
+
+The castle's southwestern lawn now has an empty timber gallows with a muted hemp loop and separate wooden stocks. Eleven graves west and twelve east of the cathedral fill the existing narrow grass precincts, in three weathered stone/timber forms. All five models are original editable Blender collections with eight genuine directional native pigment/material/shadow frames, physical footprints, and editor palette support. Existing roads, gutters, doors, walls and the Village are unmodified; only six shaded town ground chunks were updated for the registered new props. These are decorative setpieces, not an interactive punishment system.

@@ -139,6 +139,17 @@ func run()->void:
 		await capture(town,"castle-gate")
 		put(town,Vector2(cb.position.x+250,cb.end.y+150.))
 		await capture(town,"castle-wall")
+	# The civic lawn and churchyard are actual authored world objects,
+	# physical native footprints and one single baked solar shadow each.
+	check(town.native_layout.by_id.has("town_gallows") and town.native_layout.by_id.has("town_stocks"),"Gallows and empty stocks installed on civic lawn")
+	var graves:Array=town_data.objects.filter(func(o):return str(o.id).begins_with("town_grave_"))
+	check(graves.size()==23 and graves.filter(func(o):return str(o.id).begins_with("town_grave_west_")).size()==11 and graves.filter(func(o):return str(o.id).begins_with("town_grave_east_")).size()==12,"Both sides of the cathedral contain the intended native grave rows")
+	put(town,Vector2(1040,1450))
+	await capture(town,"gallows-stocks")
+	put(town,Vector2(3100,1940))
+	await capture(town,"west-cemetery")
+	put(town,Vector2(4605,2040))
+	await capture(town,"east-cemetery")
 	# Town square centre of authored geographic plane, south of the bishop's close.
 	put(town,Vector2(2688,2460))
 	await capture(town,"market")

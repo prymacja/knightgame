@@ -1,0 +1,107 @@
+{
+  "units": "metres",
+  "front": "-Y",
+  "up": "+Z",
+  "models": [
+    {
+      "collection": "Town_Gallows",
+      "dimensions_m": [
+        2.82,
+        0.48,
+        3.595
+      ],
+      "metric_bounds": [
+        [
+          -1.41,
+          -0.24,
+          0.0
+        ],
+        [
+          1.41,
+          0.24,
+          3.595
+        ]
+      ]
+    },
+    {
+      "collection": "Town_Wooden_Stocks",
+      "dimensions_m": [
+        1.77,
+        0.66,
+        1.12
+      ],
+      "metric_bounds": [
+        [
+          -0.885,
+          -0.33,
+          0.0
+        ],
+        [
+          0.885,
+          0.33,
+          1.12
+        ]
+      ]
+    },
+    {
+      "collection": "Town_Grave_Arched",
+      "dimensions_m": [
+        2.18,
+        0.83,
+        1.02
+      ],
+      "metric_bounds": [
+        [
+          -1.09,
+          -0.415,
+          0.0
+        ],
+        [
+          1.09,
+          0.415,
+          1.02
+        ]
+      ]
+    },
+    {
+      "collection": "Town_Grave_Stone_Cross",
+      "dimensions_m": [
+        2.18,
+        0.83,
+        1.102
+      ],
+      "metric_bounds": [
+        [
+          -1.09,
+          -0.415,
+          0.0
+        ],
+        [
+          1.09,
+          0.415,
+          1.101978
+        ]
+      ]
+    },
+    {
+      "collection": "Town_Grave_Wood_Cross",
+      "dimensions_m": [
+        2.13,
+        0.83,
+        0.899
+      ],
+      "metric_bounds": [
+        [
+          -1.065,
+          -0.415,
+          0.0
+        ],
+        [
+          1.065,
+          0.415,
+          0.899469
+        ]
+      ]
+    }
+  ]
+}

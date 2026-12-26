@@ -20,6 +20,7 @@ from vermis import style
 from combat_scenery import CombatScenery, CATALOG as COMBAT_CATALOG
 from village_foliage import CATALOG as FOLIAGE
 from drainage import DrainageArt
+import churchyard
 CASTLE='Castle_North_Facade'
 CLOISTER='Cloister_Hospital_Orphanage'
 CHURCH='Village_Stone_Parish_Church'
@@ -77,6 +78,8 @@ CATEGORIES=('Town buildings','Village buildings','Civic and churches','Fortifica
             'Wagons and cargo','Trees and vegetation','Rocks and deadwood','Drainage')
 def category(key):
     if key==CASTLE or key in GATES or key.startswith(('Stone_Curtain','Stone_Round_Wall','Stone_Square_Watch')):return 'Fortifications'
+    if key in churchyard.KEYS and key.startswith("Town_Grave"):return "Civic and churches"
+    if key in churchyard.KEYS:return "Market and furniture"
     if key in (CHURCH,CLOISTER) or key.startswith(('Cathedral_','Civic_','Stone_Romanesque','Stone_Bell_')):return 'Civic and churches'
     if key.startswith(('Town_','Urban_','Stone_')):return 'Town buildings'
     if key in FOLIAGE or key.startswith('Combat_Tree') or key=='Garden_Apple_Orchard_Tree':return 'Trees and vegetation'
@@ -152,7 +155,7 @@ def source_epochs(atlas):
     return sorted(a['collection'] for a in index['assets'] if not a['collection'].startswith(('Surface_','Reference_')) and a['collection'] not in exclude)
 def production_aliases(settlement=SETTLEMENTS):
     result={};objects=[]
-    known=set(COMBAT_CATALOG)|set(FOLIAGE)|set(SPECIAL)
+    known=set(COMBAT_CATALOG)|set(FOLIAGE)|set(SPECIAL)|set(churchyard.KEYS)
     index=json.loads((ROOT/'bake/packs/index.json').read_text())
     known.update(a['collection'] for a in index['assets'])
     for name in ('town','village'):
@@ -178,7 +181,7 @@ class EditorSources:
         self.atlas=Atlas(ROOT/'bake/packs');self.special_dir=special_dir
         self.combat=CombatScenery(REPO);self.drainage=DrainageArt(SETTLEMENTS/'drainage')
         self.original_aliases,self.original_objects=production_aliases()
-        self.keys=source_epochs(self.atlas)+sorted(SPECIAL)+list(COMBAT_CATALOG)+list(FOLIAGE)+list(DRAINAGE)
+        self.keys=source_epochs(self.atlas)+sorted(SPECIAL)+list(COMBAT_CATALOG)+list(FOLIAGE)+list(DRAINAGE)+list(churchyard.KEYS)
         if len(set(self.keys))!=len(self.keys):raise ValueError('Duplicate editor asset key')
     @lru_cache(maxsize=256)
     def single(self,key):
@@ -199,6 +202,9 @@ class EditorSources:
             source=REPO/md['source']
             direct=(res(source),md['source_rect']) if source.suffix=='.png' else None
             return im,a,md,direct
+        if key in churchyard.KEYS:
+            im,a,md=churchyard.pose(key,rot);f=next(f for f in md["frames"] if f["rotation_deg"]%360==rot)
+            return im,a,md,(res(churchyard.OUT/md["pigment"]),f["rect"])
         if key in SPECIAL:
             if rot==0:
                 md=self.single(key);folder=SETTLEMENTS/SPECIAL[key]
@@ -222,7 +228,7 @@ class EditorSources:
     def shadow_requests(self):
         requests=[]
         for key in self.keys:
-            if self.combat.owns(key) or key in DRAINAGE:continue
+            if self.combat.owns(key) or key in DRAINAGE or key in churchyard.KEYS:continue
             for rot in self.rotations(key):
                 if key in SPECIAL and rot==0:continue
                 # Geometry projector only needs the authored frame's
@@ -339,7 +345,9 @@ def compile_catalog(source,shadow_dir,out):
             if region is not None:pose['texture_region']=region
             if aliases:pose['aliases']=aliases
             if tex is None:pigments.add((key,rot),im,pose,'texture','texture_region')
-            if source.combat.owns(key):
+            if key in churchyard.KEYS:
+                q=next(f["shadow"] for f in md["frames"] if f["rotation_deg"]%360==rot);pose["shadow"]=res(churchyard.OUT/q["file"]);pose["shadow_anchor"]=q["anchor"];pose["shadow_region"]=q["rect"]
+            elif source.combat.owns(key):
                 mask,anchor=source.combat.shadow(key,rot);pose['shadow_anchor']=anchor
                 shadows.add((key,rot),mask,pose,'shadow','shadow_region')
             elif key in SPECIAL and rot==0:

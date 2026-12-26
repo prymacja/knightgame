@@ -11,6 +11,7 @@ REPO=ROOT.parents[1]
 OUT=REPO/'abbey4/art/settlements'
 sys.path.insert(0,str(ROOT/'pixel_town_preview'))
 from compose import Atlas
+import churchyard
 from vermis import style
 from combat_scenery import CombatScenery
 from village_plan import village
@@ -44,7 +45,9 @@ def main():
                 fp=source_dir/Path(tex).name;m=json.loads((source_dir/(fp.stem+'.json')).read_text());src=Image.open(fp).convert('RGBA');anchor=m['frames'][0]['anchor']
             else:
                 fp=(p/tex).resolve();used.add(fp.name);key,rot=fp.stem.rsplit('_',1)
-                if combat.owns(key):
+                if key in churchyard.KEYS:
+                    src,anchor,_=churchyard.pose(key,int(rot));source_alpha=np.asarray(src)[:,:,3].copy()
+                elif combat.owns(key):
                     src,anchor,_=combat.pose(key,int(rot));source_alpha=np.asarray(src)[:,:,3].copy()
                 else:
                     src,anchor=atlas.image(key,int(rot));source_alpha=np.asarray(src)[:,:,3].copy();src=style(src,origin=(-anchor[0],-anchor[1]))
