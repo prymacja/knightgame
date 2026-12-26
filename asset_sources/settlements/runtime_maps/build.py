@@ -17,6 +17,7 @@ from drainage import DrainageArt
 from village_plan import village
 from town_scenery import enrich_town
 from roadside_ground import roadside_ground
+from village_detail import decorate_town_lawns
 from combat_scenery import CombatScenery
 OUT=REPO/'abbey4/art/settlements'
 NATIVE_X=24; NATIVE_Y=12; CHUNK=512
@@ -154,7 +155,9 @@ class Builder:
             protected=Image.new('L',size);pd=ImageDraw.Draw(protected)
             for a in j.get('frontage_aprons',[]):pd.polygon([point(p) for p in a['protected_polygon']],fill=255)
             ground=road_verge(ground,grass,origin,stone_mask(('cobbles',)),stone_mask(('market','setts')),protected=protected)
-        if name=='town':ground=style(ground,origin=(-origin[0],-origin[1]),ground=True)
+        if name=='town':
+            ground=style(ground,origin=(-origin[0],-origin[1]),ground=True)
+            ground=decorate_town_lawns(ground,j,point)
         return ground
     def build(self,name,j,shadow_path=None,metadata_only=False,preview=None):
         folder=OUT/name;folder.mkdir(parents=True,exist_ok=True);sprites=OUT/'sprites';sprites.mkdir(exist_ok=True)

@@ -2,6 +2,11 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-26T02:57:00+01:00 — Extend the native grass overgrowth to town lawns
+
+- Shared the village's actual native grass-blade cluster generator in `asset_sources/settlements/runtime_maps/village_detail.py` and applied it in the urban base compiler on true grass areas only, with slightly brighter native olive blade faces to read through the town's darker mottled grass texture. Weathered stone verges, roads, protected doorways, all animated gutters, source geometry and Village pixels remain untouched. Rebuilt town and editor base tiles with the original independently verified physical maximum-union shadows; exact comparison found 1,717,294 improved lawn texels and 2,849,546 unchanged off-lawn texels.
+- Restored the existing mounted-formation regression's live test witness to the actual authored reachable street coordinates. Its old fixed search was entirely outside the rebuilt town's walking bounds; the replacement requires a legal full mounted footprint, a real dismount landing and a clear eight-follower line. No horse behavior, collision geometry or formation assertions were changed.
+
 ## 2026-12-26T02:10:00+01:00 — Native town and village level editor
 
 - Added `abbey4/settlement_editor.gd`, `settlement_editor_model.gd`, and `settlement_editor_ground.gd` with direct alpha-aware object picking/dragging, genuine authored orientations, categorized searchable native preview palette, duplicate/Delete, snap/footprints, camera pan/zoom, widths and continuous terrain paint/erase, per-gesture undo/redo, and explicit save/reset/discard. The editor is loaded on demand from two new Navigation destinations; the existing World Map editor remains separate.

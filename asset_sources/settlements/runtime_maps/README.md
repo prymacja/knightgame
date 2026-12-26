@@ -51,3 +51,7 @@ The runtime plan retains Village extent, overland arrival/return, both existing 
 ### Editable local settlements
 
 The in-game Town/Village level editor uses a separate, lazily loaded [native asset and shadow catalogue](EDITOR_CATALOG.md) and [unshaded native terrain/brush layers](EDITOR_GROUND.md). Regenerate both editor resources when changing the source maps or settlement assets; the existing production layouts and ground outputs remain independently reproducible. Editor-only atlases include original canonical sprite mappings and additional true rotations, never resampled or mirrored. Editor-created editions live in the player's local installation until explicitly reset and do not rewrite the authored source. See [editor controls](../../../documentation/settlement-editor-ui.md) for user workflows.
+
+### Town lawn overgrowth
+
+The shared village blade-cluster generator also grows deterministic tall grass on the actual authored Town grass material, with slightly brighter olive blade faces to remain legible on the mottled urban palette. Paved, earth, protected threshold and weathered stone verge pixels are explicitly excluded; even tips cannot cross the lawn witness. The same updated unshaded pigment enters the editor before physical maximum-union shade. `test_town_lawns.py` checks world-continuous deterministic detail, protected pixels and the exact editor base. With a copied pre-change town and editor folder, `--baseline` also proves byte-for-byte unchanged roads, drainage, geometry and paint-only brush materials. Village ground is unchanged.

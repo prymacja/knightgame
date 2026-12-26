@@ -53,14 +53,30 @@ func audit(demo,place:String)->void:
 	var stage=demo.stage
 	stage.set_process(false)
 	stage.facing=Vector2.RIGHT
-	# The real NPC population is rerolled. Find a reachable landing away
-	# from it so that Q, rather than a blocked landing, is being tested.
+	# Native maps are scrollable: the old fixed 650..900 x 510..600
+	# fixture is outside the actual Town's walk bounds. Find a real
+	# authored reachable street witness with room for all eight followers
+	# and a legal full mounted footprint; never bypass collision/landing.
 	var safe:=false
-	for y in range(510,601,15):
-		for x in range(650,901,15):
-			stage.player=Vector2(x,y)
-			if stage.can_toggle_mount():safe=true;break
-		if safe:break
+	if place=="town":
+		var candidates:Array=stage.native_layout.get("resident_spawns",[]).duplicate()
+		for at:Vector2 in candidates:
+			stage.player=at
+			if not stage._scenery_clear(at,at,true,stage.facing) or not stage.can_toggle_mount():continue
+			var room:=false
+			for axis:Vector2 in [Vector2.LEFT,Vector2.RIGHT,Vector2.UP,Vector2.DOWN]:
+				var legal:=true
+				for d in range(0,Party.MAX_PARTY*int(Party.SPACING)+int(stage.followers.lead_gap)+12,8):
+					if not stage._valid_party_position(at+axis*d):legal=false;break
+				if legal:room=true;break
+			if room:safe=true;break
+	else:
+		# Retain the already valid Village test witness unchanged.
+		for y in range(510,601,15):
+			for x in range(650,901,15):
+				stage.player=Vector2(x,y)
+				if stage.can_toggle_mount():safe=true;break
+			if safe:break
 	check(safe and stage.followers.actors.size()==8 and stage.uses_horse(),place+" real mounted party and safe landing")
 	if not safe:return
 	stage.followers.reset(stage.player,stage.facing,stage._valid_party_position)

@@ -195,6 +195,17 @@ def decorate_village_ground(base,plan,point,wear,seed):
         else:
             _pixel_line(draw,[(x,y),(x+a,y+b)],dark)
             if rng.random()<.7:draw.point((x,y-1),fill=tuple(np.uint8(light)))
+    return _grass_tufts(im,plan,point,wear,rng,field)
+
+
+def _grass_tufts(im,plan,point,wear,rng,field,allowed=None):
+    """Shared native blade clusters, cast as part of the unshaded ground.
+
+    An optional urban lawn mask protects the road edge and excludes tips
+    that would extend onto stone. The original village random stream,
+    geometry and pigment stay unchanged when no mask is supplied.
+    """
+    w,h=im.size
     # The longest untouched grass emerges in small staggered blade clusters,
     # especially in sheltered yards and verges. Choose points from a
     # continuous density field, not a carpet of equally spaced identical V's.
@@ -208,7 +219,7 @@ def decorate_village_ground(base,plan,point,wear,seed):
     sheltered=np.exp(-distance_transform_edt(~house)/90.) if house.any() else np.zeros((h,w))
     verge=distance_transform_edt(wear<.24)
     clumps=np.clip((field(58,11751)+.32)*1.0+field(19,11752)*.42,0,1)
-    density=np.clip(.055+clumps*.74+sheltered*.23+np.exp(-verge/18)*.14,0,1)
+    density=np.clip(.055+clumps*.74+sheltered*.23+np.exp(-verge/18)*.14+(.08 if allowed is not None else 0.),0,1)
     # A quiet foreground of fine shoots plus uneven groups of 6–10 pixel
     # vegetation. At x2 a large tuft remains shorter than a person's shin.
     anchors=[]
@@ -216,25 +227,71 @@ def decorate_village_ground(base,plan,point,wear,seed):
         for gx in range(8,w-8,11):
             x=gx+int(rng.integers(-5,6));y=gy+int(rng.integers(-5,6))
             if wear[y,x]>.27 or rng.random()>density[y,x]*1.18:continue
+            if allowed is not None and (x<8 or x>=w-8 or y<16 or y>=h-8):continue
             anchors.append((x,y))
     anchors.sort(key=lambda p:p[1])
     for x,y in anchors:
         shade=np.median(base_pixels[y-2:y+2,x-2:x+3],axis=(0,1))
-        long=bool(rng.random()<.20+.48*clumps[y,x]);height=int(rng.integers(6,13) if long else rng.integers(2,5))
+        long=bool(rng.random()<.20+.48*clumps[y,x]+(.09 if allowed is not None else 0.));height=int(rng.integers(6,13) if long else rng.integers(2,5))
         n=int(rng.integers(4,8) if long else rng.integers(2,5))
         for i in range(n):
             bx=x+int(rng.integers(-3,4));by=y+int(rng.integers(-1,2))
             if wear[by,bx]>.33:continue
             bh=int(rng.integers(max(2,height//2),height+1));lean=int(rng.integers(-3,4))
+            if allowed is not None and not (allowed[by,bx] and allowed[by-bh,bx+lean] and allowed[by-bh//3,bx+lean//3]):continue
             # Root darkens into turf, tips take a little olive daylight.
-            root=shade*np.array([.78,.80,.71]);mid=shade+np.array([-9.,-3.,-9.])+rng.uniform(-5,5)
-            tip=shade+np.array([12.,15.,-2.])+rng.uniform(-4,7)
+            root=shade*np.array([.78,.80,.71]);mid=shade+np.array([-15.,-10.,-12.] if allowed is not None else [-9.,-3.,-9.])+rng.uniform(-5,5)
+            tip=shade+np.array([24.,27.,5.] if allowed is not None else [12.,15.,-2.])+rng.uniform(-4,7)
+            # Low-contrast native olive lawn already has a mottled palette;
+            # a few brighter blade faces distinguish the same shaped tufts.
+            if allowed is not None and rng.random()<.30:mid=shade+np.array([4.,9.,-4.])+rng.uniform(-3,4)
             _pixel_line(draw,[(bx,by),(bx+lean//3,by-bh//3)],np.clip(root,0,255))
             _pixel_line(draw,[(bx+lean//3,by-bh//3),(bx+lean,by-bh)],np.clip(mid,0,255))
             if bh>3 and rng.random()<.68:draw.point((bx+lean,by-bh),fill=tuple(np.uint8(np.clip(tip,0,255))))
         # Occasional low broadleaf/sedge accent; no standalone floating dots.
         if long and rng.random()<.10:
+            if allowed is not None and not all(allowed[py,px] for px,py in [(x,y),(x-1,y-2),(x-3,y-3),(x+2,y-2),(x+3,y-4)]):continue
             c=np.clip(shade+[7,13,-4],0,255)
             _pixel_line(draw,[(x,y),(x-1,y-2),(x-3,y-3)],c)
             _pixel_line(draw,[(x,y-1),(x+2,y-2),(x+3,y-4)],c*.92)
     return im
+
+
+def town_lawn_mask(plan,size,point):
+    """The actual grassy material areas, clear of stone verges and roads."""
+    lawn=Image.new('L',size,255);d=ImageDraw.Draw(lawn)
+    d.polygon([point(p) for p in [(-54.5,-54.5),(54.5,-54.5),(54.5,54.5),(-54.5,54.5)]],fill=0)
+    for p in plan.get('ground',{}).get('polygons',[]):
+        if p.get('surface')=='grass':d.polygon([point(v) for v in p['polygon']],fill=255)
+    road=Image.new('L',size);rd=ImageDraw.Draw(road)
+    for p in plan.get('road_polygons',[]):
+        rd.polygon([point(v) for v in p['polygon']],fill=255)
+    for a in plan.get('frontage_aprons',[]):
+        rd.polygon([point(v) for v in a['protected_polygon']],fill=255)
+    # Loose stones and weathered joint pigment extend up to ten native
+    # pixels past the authored outline. Never recolor that original verge.
+    return (np.asarray(lawn)>0)&(distance_transform_edt(np.asarray(road)==0)>10.)
+
+
+def decorate_town_lawns(base,plan,point,seed=1449):
+    """Same grass overgrowth as the village, only the urban grass material.
+
+    Preserve the existing urban palette instead of pasting rural pigment.
+    The hard material witness is intentionally independent of RGB hues:
+    olive moss at a stone verge remains stone, not an eligible lawn.
+    """
+    from roadside_ground import _field, _coordinates, arena_noise
+    w,h=base.size;allowed=town_lawn_mask(plan,(w,h),point)
+    xx,yy=_coordinates((w,h),(0,0))
+    field=lambda cell,offset:_field(xx,yy,cell,seed+offset)
+    fine=arena_noise(xx,yy,seed+4836)
+    wear=(~allowed).astype(np.float32)
+    dry=(field(76,9231)*.55+field(24,9242)*.3+field(8,9253)*.15)*(1-wear)
+    dry=np.round(dry*6+(fine-.5)*.60)/6.
+    fade=np.clip((distance_transform_edt(allowed)-1.)/5.,0.,1.)
+    mat=np.array(base,dtype=np.float32)+dry[:,:,None]*fade[:,:,None]*np.array([8.,9.,4.])
+    im=Image.fromarray(np.uint8(np.clip(mat+.5,0,255)),'RGB')
+    result=_grass_tufts(im,plan,point,wear,np.random.default_rng(seed+73115),field,allowed=allowed)
+    # Second proof: even a slanted blade crossing a curved margin cannot
+    # change any masonry, roadway or frontage pixel outside the lawn.
+    return Image.composite(result,base,Image.fromarray(np.uint8(allowed)*255,'L'))
