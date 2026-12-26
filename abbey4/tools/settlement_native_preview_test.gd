@@ -112,6 +112,10 @@ func run()->void:
 	var town_data:=data("town")
 	check(town.mode=="town" and town.player.distance_to(xy(town_data.entry))<1.,"New expedition at authored town entry")
 	verify_layout(town,town_data,"Town")
+	check(town_data.objects.any(func(o):return str(o.texture).contains("/Combat_Tree_")),"Town reuses native combat tree art")
+	check(town_data.objects.filter(func(o):return str(o.texture).contains("/Combat_Wagon")).size()==2,"Two town cargo carts, not an overwhelming quantity")
+	check(not town_data.objects.any(func(o):return str(o.texture).contains("/Garden_Kitchen_Croft") or str(o.texture).contains("/Garden_Apple_Orchard_Tree")),"No miniature ornamental gardens or artificial orchard trees")
+
 	demo.run.minutes=720.
 	demo._update_hud()
 	await capture(town,"town-entry")
@@ -179,11 +183,19 @@ func run()->void:
 	village.set_process(false)
 	var village_data:=data("village")
 	verify_layout(village,village_data,"Village")
+	check(village_data.objects.filter(func(o):return str(o.texture).contains("/Combat_Tree_")).size()>=12,"Village uses actual combat-scene trees")
+	check(village_data.objects.filter(func(o):return str(o.texture).contains("/Combat_Wagon")).size()>=5,"Village uses scattered actual cargo carts")
+	check(village_data.objects.filter(func(o):return str(o.id).begins_with("village_market_stall")).size()==4,"Four small market stalls")
+	check(village.native_layout.by_id.has("village_market_well") and village.native_layout.by_id.has("village_church"),"Well and independent stone church implemented")
+	check(not village_data.objects.any(func(o):return str(o.texture).contains("/Garden_")),"Village mini-gardens removed")
+
 	await capture(village,"village-entry")
 	put(village,Vector2(2112,1320))
-	await capture(village,"village-green")
+	await capture(village,"village-market")
+	put(village,Vector2(1850,820))
+	await capture(village,"village-church")
 	put(village,Vector2(3312,1920))
-	await capture(village,"village-fields")
+	await capture(village,"village-farmyards")
 	for marker:Dictionary in village.landmarks:
 		if marker.destination!="world":
 			put(village,marker.position)

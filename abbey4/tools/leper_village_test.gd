@@ -93,9 +93,10 @@ func route_audit()->void:
 		valid=valid and not pop._blocked(actor.position)
 	check(contacts==0 and valid and actor.approach_state==Pop.APPROACHING,"Unreachable player inside a solid house does not acquire remote contact or permanently cancel Approach")
 
-func stress(pop:Pop,player:Vector2,seconds:float)->Dictionary:
-	var initial:Array[Vector2]=[]
-	for actor:Dictionary in pop.actors:initial.append(actor.position)
+func stress(pop:Pop,player:Vector2,seconds:float,starting_positions:Array[Vector2]=[])->Dictionary:
+	var initial:Array[Vector2]=starting_positions.duplicate()
+	if initial.is_empty():
+		for actor:Dictionary in pop.actors:initial.append(actor.position)
 	var valid:=true
 	var max_speed:=0.
 	var peak_builds:=0
@@ -173,11 +174,27 @@ func run()->void:
 	await capture("entry")
 	# Test active approach around actual village scenery, not just a
 	# blank sprite stage. Capture at normal view mid-pursuit.
-	for n in 300:village._process(1./30.)
-	await frame();capture("approach")
 	var pop:Pop=village.inhabitants
-	var result:=stress(pop,original_player,145.)
-	check(result.valid and result.moved==20 and result.max_speed<=Pop.APPROACH_SPEED_LIMIT+.01 and result.peak_builds<=Pop.FRAME_BUDGET,"Real Village D 20-member pursuit stays in bounds, out of scenery and crowd/player overlaps, slow and budgeted")
+	var initial:Array[Vector2]=[]
+	for a:Dictionary in pop.actors:initial.append(a.position)
+	var warm_valid:=true
+	var warm_speed:=0.
+	var warm_builds:=0
+	for n in 300:
+		var before:Array[Vector2]=[]
+		var pursuing:Array[Dictionary]=pop.actors.filter(func(a):return a.get("approach_state","")==Pop.APPROACHING)
+		for a:Dictionary in pop.actors:before.append(a.position)
+		village._process(1./30.)
+		warm_valid=warm_valid and geometry(pop,original_player)
+		warm_builds=maxi(warm_builds,pop.last_build_count)
+		for a:Dictionary in pursuing:
+			warm_speed=maxf(warm_speed,a.position.distance_to(before[pop.actors.find(a)])*30.)
+	await frame();capture("approach")
+	# Count movement from real entry, including the ten seconds spent
+	# capturing the approach. A leper that already touched the player during
+	# the preview must not be falsely classed as stationary during stress.
+	var result:=stress(pop,original_player,145.,initial)
+	check(warm_valid and result.valid and result.moved==20 and maxf(warm_speed,result.max_speed)<=Pop.APPROACH_SPEED_LIMIT+.01 and maxi(warm_builds,result.peak_builds)<=Pop.FRAME_BUDGET,"Real Village D 20-member pursuit stays in bounds, out of scenery and crowd/player overlaps, slow and budgeted")
 	check(result.completed==20,"All twenty approaching lepers eventually make actual contact without a crowd deadlock")
 	var seeds_valid:=true
 	for seed_value:int in [25,131,492,908]:

@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-26T01:32:00+01:00 — Rebuild rural settlement from actual roadside combat terrain
+
+- Replaced the formal rural strip/croft layout with nineteen varied buildings around a loose earthen market (four stalls, one well), softer branching footpaths and a small native stone parish church with editable Blender source. Removed miniature gardens and ornamental orchard trees. Kept the same map extent, services, open Village D test area and navigation.
+- Reused exact production combat terrain, trees, wagons and cargo sprites in `asset_sources/settlements/runtime_maps/{roadside_ground,combat_scenery,village_plan,town_scenery}.py`. Retained native scale/anchors, original shadow projections and physical collisions; exact rectangle union reduces redundant collision strips. Town keeps its geometry, destinations, wells and gutters but has a few scattered carts/cargo and true combat tree art.
+- Validated actual Godot terrain reference pixels, 43 native scenery types/211 poses, church geometry and registration, all rural frontages, native shade, and actual settlement runtime entry/navigation. Kept Village D's open pursuit region within the market's unobstructed middle; its test now counts movement during the preview interval as well as the subsequent stress loop, while checking collision and speed throughout. All five seeded 20-member crowds converge. New town/village object and ground data is in `abbey4/art/settlements/`.
+
 ## 2026-12-26T01:27:35+01:00 — Match impact sounds to weapons, shield materials and breakage
 
 abbey4/audio, abbey4/soundscape.gd, abbey4/abbey.gd abbey4/bandit_enemy.gd abbey4/censer_swing.gd abbey4/expedition/floor.gd abbey4/expedition/wilderness_floor.gd and documentation/game-flow.md. Sharp and blunt strikes, steel and wood blocks, prop hits, shattered glass and splintering timber have 17 new takes. Enemy shields select the material before wear. Censer and mounted contacts also trigger their physical impact. Checked both player shield types, follower sword and mace hits and a shattering flask in an arena master capture.
@@ -9,6 +15,7 @@ abbey4/audio, abbey4/soundscape.gd, abbey4/abbey.gd abbey4/bandit_enemy.gd abbey
 ## 2026-12-26T01:24:08+01:00 — Sync weapon swings and boot and hoof sounds to movement
 
 abbey4/audio, abbey4/soundscape.gd, abbey4/abbey.gd abbey4/bandit_enemy.gd abbey4/expedition/follower_party.gd and documentation/game-flow.md. Added six sword swings, three heavy swings and distinct stone, grass and hoof recordings. Each sound cycles through all takes before reshuffling. Step timing follows animated stride and requires actual movement. World paving and bridges use hard footfalls. Bandits and followers trigger their attacks at active frames. Checked seven sword releases, a mace and walking on the arena audio bus.
+
 
 ## 2026-12-26T01:13:00+01:00 — Blend town drains into the paving and animate murky runoff
 

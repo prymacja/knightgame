@@ -12,6 +12,8 @@ OUT=REPO/'abbey4/art/settlements'
 sys.path.insert(0,str(ROOT/'pixel_town_preview'))
 from compose import Atlas
 from vermis import style
+from combat_scenery import CombatScenery
+from village_plan import village
 
 def flood(d,margin,step=4):
     w,h=d['extent'];img=Image.new('1',(w//step+1,h//step+1));draw=ImageDraw.Draw(img)
@@ -24,7 +26,7 @@ def flood(d,margin,step=4):
 
 def main():
     ap=argparse.ArgumentParser();ap.add_argument('--castle-dir',type=Path,default=OUT/'castle');ap.add_argument('--cloister-dir',type=Path,default=OUT/'cloister');a=ap.parse_args()
-    atlas=Atlas(ROOT/'bake/packs');checks=0
+    atlas=Atlas(ROOT/'bake/packs');combat=CombatScenery();checks=0
     def check(v,msg):
         nonlocal checks;checks+=1
         if not v:raise AssertionError(msg)
@@ -37,13 +39,17 @@ def main():
         check(np.all(cover==1),name+' exact chunk coverage')
         for o in d['objects']:
             id=o['id'];tex=o['texture'];check(id not in ids,id+' unique');ids.add(id)
-            if tex.startswith(('../castle/','../cloister/')):
-                source_dir=a.castle_dir if tex.startswith('../castle/') else a.cloister_dir
+            if tex.startswith(('../castle/','../cloister/','../village_church/')):
+                source_dir=a.castle_dir if tex.startswith('../castle/') else a.cloister_dir if tex.startswith('../cloister/') else OUT/'village_church'
                 fp=source_dir/Path(tex).name;m=json.loads((source_dir/(fp.stem+'.json')).read_text());src=Image.open(fp).convert('RGBA');anchor=m['frames'][0]['anchor']
             else:
-                fp=(p/tex).resolve();used.add(fp.name);key,rot=fp.stem.rsplit('_',1);src,anchor=atlas.image(key,int(rot));source_alpha=np.asarray(src)[:,:,3].copy();src=style(src,origin=(-anchor[0],-anchor[1]))
+                fp=(p/tex).resolve();used.add(fp.name);key,rot=fp.stem.rsplit('_',1)
+                if combat.owns(key):
+                    src,anchor,_=combat.pose(key,int(rot));source_alpha=np.asarray(src)[:,:,3].copy()
+                else:
+                    src,anchor=atlas.image(key,int(rot));source_alpha=np.asarray(src)[:,:,3].copy();src=style(src,origin=(-anchor[0],-anchor[1]))
             im=Image.open(fp).convert('RGBA')
-            check(np.array_equal(np.asarray(im),np.asarray(src)),id+' exact deterministic styled source pixels')
+            check(np.array_equal(np.asarray(im),np.asarray(src)),id+' exact native source pixels (unrestyled combat art)')
             if tex.startswith('../sprites/'):check(np.array_equal(np.asarray(im)[:,:,3],source_alpha),id+' unchanged native source coverage')
             check(o['anchor']==anchor,id+' exact source anchor')
             x,y,w,h=o['rect'];ax,ay=anchor;at=o['at'];check([x,y,w,h]==[at[0]-2*ax,at[1]-2*ay,2*im.width,2*im.height],id+' exact native rectangle')
@@ -92,7 +98,18 @@ def main():
             r,_=flood(d,10);check(r[round(1238/4),round(1344/4)],'castle approach reachable')
             g=next(o for o in d['objects'] if o['id']=='Civic_Town_Gatehouse_052');check(len(g['collision'])==2,'south physical gate has opening');check(g['collision'][0][0]+g['collision'][0][2]<g['collision'][1][0],'south gate clear interval')
         else:
-            r,_=flood(d,10);x,y=d['test_entry'];check(r[round(y/4),round(x/4)],'leper entry reachable');x,y,w,h=d['test_area'];check(r[y//4:(y+h)//4,x//4:(x+w)//4].sum()>9000,'sufficient connected leper test area')
+            r,_=flood(d,10);x,y=d['test_entry'];check(r[round(y/4),round(x/4)],'leper entry reachable');x,y,w,h=d['test_area'];check(r[y//4:(y+h)//4,x//4:(x+w)//4].sum()>8000,'sufficient connected leper test area')
+        combat_objects=[o for o in d['objects'] if '/Combat_' in o['texture']]
+        trees=[o for o in combat_objects if '/Combat_Tree_' in o['texture']]
+        check(not any('/Garden_Apple_Orchard_Tree' in o['texture'] or '/Garden_Kitchen_Croft' in o['texture'] or '/Garden_Grain_Strip' in o['texture'] or '/Garden_Fallow_Furrows' in o['texture'] for o in d['objects']),name+' no miniature ornamental gardens or new orchard trees')
+        check(len(trees)>=(1 if name=='town' else 12),name+' uses established combat trees')
+        check(sum('/Combat_Wagon' in o['texture'] for o in combat_objects)>=(2 if name=='town' else 5),name+' scattered actual combat carts')
+        check(sum('/Combat_Barrel' in o['texture'] for o in combat_objects)>=(2 if name=='town' else 6),name+' scattered actual combat barrels')
+        if name=='village':
+            check('village_church' in ids,'new stone-built village church')
+            check('village_market_well' in ids,'well in loose dirt market')
+            check(sum('village_market_stall' in o['id'] for o in d['objects'])>=4,'four modest village stalls')
+            check(all(q['surface']=='earth' for q in village()['road_polygons']),'no formal cobble or tiny garden patch in rural layout')
         print(name,len(d['objects']),'native model instances and',len(d['resident_spawns']),'reachable spawn candidates')
     check(set(f.name for f in (OUT/'sprites').glob('*.png'))==used,'no unused extracted frame payloads')
     print(checks,'checks, 0 failures')

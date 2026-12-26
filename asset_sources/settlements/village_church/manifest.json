@@ -1,0 +1,80 @@
+{
+  "units": "metres",
+  "front": "-Y",
+  "up": "+Z",
+  "pivot": "actual centered metric bounds; ground Z=0",
+  "models": [
+    {
+      "asset_collection": "Village_Stone_Parish_Church",
+      "name": "Village_Stone_Parish_Church",
+      "collection": "Village_Stone_Parish_Church",
+      "description": "Original compact rough fieldstone medieval village parish church, low slate-roofed nave and chancel, squat west belfry with true suspended bell and recessed oak door.",
+      "local_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collection_instance_offset_m": [
+        0,
+        0,
+        0
+      ],
+      "local_min_m": [
+        -3.4,
+        -5.45,
+        0.0
+      ],
+      "local_max_m": [
+        3.4,
+        5.45,
+        7.17
+      ],
+      "dimensions_m": [
+        6.8,
+        10.9,
+        7.17
+      ],
+      "objects": 33,
+      "vertices": 37852,
+      "faces": 25736,
+      "materials": [
+        "Village Church \u2022 bell 1",
+        "Village Church \u2022 bell 2",
+        "Village Church \u2022 cross 1",
+        "Village Church \u2022 dressed limestone 1",
+        "Village Church \u2022 dressed limestone 2",
+        "Village Church \u2022 dressed limestone 3",
+        "Village Church \u2022 glass 1",
+        "Village Church \u2022 iron 1",
+        "Village Church \u2022 mortar 1",
+        "Village Church \u2022 slate roofing 1",
+        "Village Church \u2022 slate roofing 2",
+        "Village Church \u2022 slate roofing 3",
+        "Village Church \u2022 slate roofing 4",
+        "Village Church \u2022 slate roofing 5",
+        "Village Church \u2022 stone 1",
+        "Village Church \u2022 stone 2",
+        "Village Church \u2022 stone 3",
+        "Village Church \u2022 stone 4",
+        "Village Church \u2022 stone 5",
+        "Village Church \u2022 stone 6",
+        "Village Church \u2022 stone 7",
+        "Village Church \u2022 tile 1",
+        "Village Church \u2022 tile 2",
+        "Village Church \u2022 tile 3",
+        "Village Church \u2022 tile 4",
+        "Village Church \u2022 tile 5",
+        "Village Church \u2022 timber 1",
+        "Village Church \u2022 timber 2",
+        "Village Church \u2022 wood end grain 2"
+      ],
+      "frontage_m": [
+        -0.0,
+        -5.054999723434448
+      ],
+      "door_width_m": 1.18,
+      "door_height_m": 2.28,
+      "exterior_only": true
+    }
+  ]
+}

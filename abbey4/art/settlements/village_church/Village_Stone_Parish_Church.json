@@ -1,0 +1,108 @@
+{
+  "schema": 1,
+  "collection": "Village_Stone_Parish_Church",
+  "source": "village_church/Village Church.blend",
+  "source_sha256": "a477669bab12c6a87eb0fe8753fb07e03d0a8578356e0495fcf5a6db91bd145d",
+  "px_per_m": 24,
+  "elevation_deg": 30,
+  "heading_order": [
+    "S"
+  ],
+  "angles_deg": [
+    0
+  ],
+  "frames": [
+    {
+      "heading": "S",
+      "rotation_deg": 0,
+      "rect": [
+        0,
+        0,
+        166,
+        226
+      ],
+      "anchor": [
+        83,
+        160
+      ],
+      "opaque_pixels": 28448
+    }
+  ],
+  "metric_bounds": [
+    [
+      -3.4,
+      -5.45,
+      0.0
+    ],
+    [
+      3.4,
+      5.45,
+      7.17
+    ]
+  ],
+  "atlas_size_px": [
+    166,
+    226
+  ],
+  "pigment": "Village_Stone_Parish_Church.png",
+  "material": "Village_Stone_Parish_Church_spec.png",
+  "material_channels": [
+    "response_strength",
+    "gloss",
+    "warm_metal_tint",
+    "coverage"
+  ],
+  "anchor_convention": "relative to trimmed rect, top-left corner, integer pixel boundary at projected local ground origin",
+  "projection": "x=24*world_x, y=-12*world_y-24*cos(30deg)*world_z; world y points north; no independent scaling",
+  "render_samples": 24,
+  "source_responses": [
+    [
+      7,
+      36,
+      3
+    ],
+    [
+      7,
+      37,
+      5
+    ],
+    [
+      12,
+      47,
+      3
+    ],
+    [
+      29,
+      78,
+      4
+    ],
+    [
+      32,
+      73,
+      2
+    ]
+  ],
+  "coverage_rule": "half coverage",
+  "pigment_finish": "shared Vermis native-grid clustered ordered dither and clustered weathering",
+  "shadow": {
+    "file": "Village_Stone_Parish_Church_shadow.png",
+    "anchor": [
+      84,
+      112
+    ],
+    "size": [
+      200,
+      181
+    ],
+    "solar_direction": [
+      -0.38,
+      -0.58,
+      0.72
+    ]
+  },
+  "frontage_m": [
+    -0.0,
+    -5.054999723434448
+  ],
+  "exterior_only": true
+}
