@@ -186,3 +186,7 @@ Shop activity follows the active trade and pauses behind settings and equipment.
 ### Position creature calls in stereo and add dungeon acoustics
 
 Creature calls pan according to their position at emission. Obstructed calls lose 11 dB using the stage clearance query. In-world sounds share one room effect that fades outdoors. UI and ambience remain dry. Captured left, right and blocked calls through Godot in the arena and checked audio bus teardown.
+
+### Sync weapon swings and boot and hoof sounds to movement
+
+Added six sword swings, three heavy swings and distinct stone, grass and hoof recordings. Each sound cycles through all takes before reshuffling. Step timing follows animated stride and requires actual movement. World paving and bridges use hard footfalls. Bandits and followers trigger their attacks at active frames. Checked seven sword releases, a mace and walking on the arena audio bus.

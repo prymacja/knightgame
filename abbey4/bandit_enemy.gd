@@ -368,6 +368,8 @@ static func advance(game,d,dt:float,target:Vector2,shield_range:float)->Vector2:
 	var speed:float=72.*game.settings.enemy_speed
 	if d.mode=="wind":
 		var frame:=wind_frame(d)
+		if frame>=4 and int(data.last_frame)<4:
+			game._sfx("heavy" if weapon(d) in ["mace","battle_axe","halberd"] else "slash",-17.-minf(24.,game.player.distance_to(d.pos)*.08),.84)
 		# Windup is a genuine telegraph and a CPU preparation window. Warm
 		# at most one future contact raster per host tick across the squad.
 		if frame<4 and int(data.get("prewarm_frame",4))<=9:

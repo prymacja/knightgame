@@ -2,6 +2,10 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-26T01:24:08+01:00 — Sync weapon swings and boot and hoof sounds to movement
+
+abbey4/audio, abbey4/soundscape.gd, abbey4/abbey.gd abbey4/bandit_enemy.gd abbey4/expedition/follower_party.gd and documentation/game-flow.md. Added six sword swings, three heavy swings and distinct stone, grass and hoof recordings. Each sound cycles through all takes before reshuffling. Step timing follows animated stride and requires actual movement. World paving and bridges use hard footfalls. Bandits and followers trigger their attacks at active frames. Checked seven sword releases, a mace and walking on the arena audio bus.
+
 ## 2026-12-26T01:13:00+01:00 — Blend town drains into the paving and animate murky runoff
 
 - Refine native coping and water pigment in `asset_sources/settlements/runtime_maps/drainage.py`, use varied coverage in the linked Town plan and rebuild the five affected ground chunks. Five selective runs and fourteen crossings replace eight runs and twenty-two crossings; West Gate has two drains, South High Street and Copper Lane have one, castle avenue has none. Five compact pre-shaded eight-frame ripple strips draw under actors and bridges in `abbey4/travel_view.gd`; no new lights, blockers or startup loads.

@@ -1681,7 +1681,7 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 		attack_pose_hold=attack_linger_frames_left>0
 		if not recoil and previous > release_time and swing <= release_time:
 			var heavy:=_strike_weapon() in ["mace","battle_axe","halberd"]
-			_sfx("heavy" if heavy else "slash",-10.,1.24 if cut==Cut.THRUST else 1.)
+			_sfx("heavy" if heavy else "slash",-9. if heavy else -12.,1.09 if cut==Cut.THRUST else .87)
 			_sfx("strain" if heavy else "effort",-16.,1.12 if cut==Cut.THRUST else 1.)
 			_sfx("linen",-19.,1.24 if cut==Cut.THRUST else 1.)
 			if cut!=Cut.THRUST and not (Cut.charged_weapon(_strike_weapon()) and swing_alt):

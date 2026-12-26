@@ -11,7 +11,7 @@ var heart_wait := 0.
 var cough_wait := 8.
 var previous_stage := 0
 var previous_position := Vector2.ZERO
-var gear_distance := 0.
+var last_step := -1
 var rng := RandomNumberGenerator.new()
 var audio_output:=true
 var room_bus:StringName
@@ -94,6 +94,7 @@ func _exit_tree() -> void:
 
 func _process(dt:float) -> void:
 	_nearby(get_parent(),dt)
+	if audio_output:_travel(get_parent())
 	refresh -= dt
 	if refresh <= 0.:
 		refresh = .1
@@ -195,7 +196,6 @@ func _region(stage) -> void:
 			if radius==0:break
 
 func _details(indoors:bool,stage) -> void:
-	_travel(stage)
 	if stage.diseased:
 		cough_wait-=.1
 		if cough_wait<=0.:
@@ -224,24 +224,39 @@ func _details(indoors:bool,stage) -> void:
 		breath_wait=rng.randf_range(2.,3.8)
 		play("pant",-19.,.9)
 
-func _travel(stage) -> void:
+func _travel(flow) -> void:
+	var stage=flow.active
+	if not is_instance_valid(stage):return
+	if flow.destination=="expedition":
+		if stage.suspended:return
+		stage=stage.stage
+	if not is_instance_valid(stage) or flow.tuning.visible or flow.equipment.visible:return
 	var combat:bool=stage.has_method("player_mounted")
+	if not combat and not stage.has_method("uses_horse"):return
 	var delta_pos:=previous_position.distance_to(stage.player)
 	previous_position=stage.player
 	if previous_stage!=stage.get_instance_id() or delta_pos>100.:
 		previous_stage=stage.get_instance_id()
-		gear_distance=0.
+		last_step=-1
 		return
-	if combat and (stage.paused or stage.dodge>0. or stage.hp<=0):return
-	if not combat and not stage.is_walking:return
+	if delta_pos<.001:return
+	if combat and (stage.paused or stage.dodge>0. or stage.hp<=0 or stage.velocity.length()<10.):return
+	if not combat and (not stage.is_walking or ("editing" in stage and stage.editing)):return
 	var mounted:bool=stage.player_mounted() if combat else stage.uses_horse()
-	var interval:=69. if mounted else 36.
-	gear_distance+=delta_pos
-	if gear_distance>=interval:
-		gear_distance=fmod(gear_distance,interval)
-		play("leather" if mounted else "linen",-23. if mounted else -27.,1.,.22)
-		var stone:bool=targets.has("vault") or targets.has("market")
-		play("hoof" if mounted else ("stone" if stone else "grass"),-17.,1.,.16)
+	# Two planted feet per Walk cycle. Travel draws eight frames at 12 fps.
+	var phase:float=stage.stride/TAU if combat else stage.elapsed*1.5
+	if mounted:phase=stage.horse_drive.gait_phase if combat else stage.horse_phase
+	var step:=floori(phase*2.)
+	if step==last_step:return
+	last_step=step
+	var stone:bool=targets.has("vault") or targets.has("market")
+	if "region" in stage and stage.region!=null:
+		var region=stage.region
+		var cell:=Vector2i((stage.player/region.PITCH).round())
+		if region.walkable(cell):
+			stone=region.road_field.get_pixelv(cell).g>.5 or region.settlement_field.get_pixelv(cell).r>.5 or region.decks.get_pixelv(cell).r>.5
+	play("hoof" if mounted else ("stone" if stone else "grass"),-16. if mounted else -19.,1.,.11,Vector2.ZERO)
+	if step%2==0:play("leather" if mounted else "linen",-25. if mounted else -29.,1.,.22,Vector2.ZERO)
 
 const Kinds = preload("res://enemy_kind.gd")
 const CALLS = {
@@ -257,6 +272,7 @@ const CALLS = {
 var samples := {}
 var pool:Array[AudioStreamPlayer] = []
 var last := {}
+var remaining := {}
 var next_cue := {}
 var tracked := {}
 var animal_tick := 0.
@@ -278,9 +294,13 @@ func play(cue:String,db:float=-10.,pitch:float=1.,gap:float=.075,offset:=Vector2
 	for voice in pool:
 		if voice.playing:continue
 		var takes:Array = samples[cue]
-		var i:=rng.randi_range(0,takes.size()-1)
-		if takes.size()>1 and last.has(cue):
-			i=(int(last[cue])+rng.randi_range(1,takes.size()-1))%takes.size()
+		var bag:Array=remaining.get_or_add(cue,[])
+		if bag.is_empty():
+			bag.assign(range(takes.size()))
+		var pick:=rng.randi_range(0,bag.size()-1)
+		if bag.size()>1 and bag[pick]==last.get(cue,-1):
+			pick=(pick+rng.randi_range(1,bag.size()-1))%bag.size()
+		var i:int=bag.pop_at(pick)
 		last[cue]=i
 		next_cue[cue]=now+roundi(gap*1000.)
 		voice.bus=&"Master"

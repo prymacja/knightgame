@@ -267,6 +267,7 @@ func _attack(a:Actor,dt:float)->void:
 	var frame:=clampi(floori(a.attack_time/CONTACT_TIME*14.),0,13)
 	var prev_frame:=clampi(floori(before/CONTACT_TIME*14.),0,13)
 	if prev_frame<4 and frame>=4:
+		game._sfx("heavy" if a.weapon in ["mace","halberd","battle_axe"] else "slash",-18.-minf(24.,game.player.distance_to(a.pos)*.08),.91)
 		game._sfx("effort",-20.-minf(24.,game.player.distance_to(a.pos)*.08),.86)
 	var clip:="Jab" if a.weapon=="spear" else "Across"
 	# Process each crossed native frame so a skipped tick cannot tunnel.
