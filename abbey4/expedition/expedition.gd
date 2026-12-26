@@ -53,6 +53,10 @@ var selected_slot := 1
 var seed_text := ""
 var stage: Node
 var map_editor: World
+# Loaded only when Navigation opens it, never during title or expedition startup.
+const SETTLEMENT_EDITOR_PATH:="res://settlement_editor.gd"
+var settlement_editor:Control
+var settlement_editor_mode:=""
 var ui := CanvasLayer.new()
 var dialog: CenterContainer
 var content: VBoxContainer
@@ -252,14 +256,17 @@ func _restore_location(background := false) -> void:
 func teleport(target: String) -> void:
 	# Navigation is an explicit admin teleport, not the ordinary cleared
 	# encounter exit. Persist the current state before changing locations.
-	if is_instance_valid(surface_camp) or loading_floor or run.is_empty() or run.hp<=0 or (_in_floor() and stage.hp<=0):return
-	var valid:=target in ["map_editor","creator","world","town","village:"+Village.LEPER_TEST_ID] or TownShops.LABELS.has(target)
+	if is_instance_valid(surface_camp) or is_instance_valid(settlement_editor) or loading_floor or run.is_empty() or run.hp<=0 or (_in_floor() and stage.hp<=0):return
+	var valid:=target in ["map_editor","settlement_editor:town","settlement_editor:village","creator","world","town","village:"+Village.LEPER_TEST_ID] or TownShops.LABELS.has(target)
 	if target.begins_with("floor:"):
 		var requested:=target.trim_prefix("floor:").to_int()-1
 		valid=requested>=0 and requested<Layout.FLOOR_COUNT
 	if not valid or not checkpoint():return
 	var encounter_return:Dictionary=run.get("encounter",{}).duplicate(true) if _in_encounter() else {}
 	tuning.hide()
+	if target.begins_with("settlement_editor:"):
+		_open_settlement_editor(target.trim_prefix("settlement_editor:"))
+		return
 	if target == "map_editor":
 		pause_stage()
 		_hide_panel()
@@ -323,6 +330,11 @@ func _identity(profile: Dictionary) -> String:
 	return ("%s %s" % [profile.get("name", ""), profile.get("cognomen", "")]).strip_edges()
 
 func _clear_stage() -> void:
+	if is_instance_valid(settlement_editor):
+		settlement_editor.hide()
+		settlement_editor.queue_free()
+		settlement_editor=null
+		settlement_editor_mode=""
 	death_choice_active=false
 	death_finalized=false
 	_cancel_dialog_rest()
@@ -2275,6 +2287,40 @@ func _revive_player()->void:
 	_update_hud()
 	resume_stage()
 
+func _open_settlement_editor(mode:String)->void:
+	if mode not in ["town","village"] or is_instance_valid(settlement_editor):return
+	var editor_script:Script=load(SETTLEMENT_EDITOR_PATH)
+	if not editor_script:
+		_show_pause()
+		return
+	pause_stage()
+	_hide_panel()
+	interaction_ctrl_stage=null
+	settlement_editor_mode=mode
+	settlement_editor=editor_script.new()
+	settlement_editor.process_mode=Node.PROCESS_MODE_ALWAYS
+	settlement_editor.setup(mode,_close_settlement_editor)
+	# A full-screen editor owns its own input, camera and modal panels.
+	ui.add_child(settlement_editor)
+
+func _close_settlement_editor(changed:bool)->void:
+	if not is_instance_valid(settlement_editor):return
+	var edited_mode:=settlement_editor_mode
+	settlement_editor.hide()
+	settlement_editor.queue_free()
+	settlement_editor=null
+	settlement_editor_mode=""
+	interaction_ctrl_stage=null
+	# Refresh the currently frozen local stage in place: the editor is not
+	# an admin teleport and must not reshuffle residents or discard the party.
+	var refreshed:=true
+	if changed and stage is Travel and stage.mode==edited_mode:
+		refreshed=stage.reload_settlement_layout()
+		if refreshed:checkpoint()
+	resume_stage()
+	if not refreshed:status="Map saved. Re-enter the settlement to apply it."
+	_update_hud()
+
 func _close_map_editor() -> void:
 	map_editor.queue_free()
 	map_editor = null
@@ -2284,6 +2330,9 @@ func escape() -> void:
 	if loading_floor or is_instance_valid(dialog_rest_fade): return
 	if is_instance_valid(surface_camp):
 		surface_camp.request_exit()
+		return
+	if is_instance_valid(settlement_editor):
+		settlement_editor.escape()
 		return
 	if is_instance_valid(map_editor):
 		_close_map_editor()
@@ -2314,7 +2363,7 @@ func escape() -> void:
 # camp, transitions and outcome dialogs are never dismissed by tab-out.
 func pause_on_focus_loss()->void:
 	if run.is_empty() or run.hp<=0 or suspended or loading_floor or not is_instance_valid(stage):return
-	if stage is Creator or is_instance_valid(dialog) or is_instance_valid(surface_camp) or is_instance_valid(map_editor) or is_instance_valid(dialog_rest_fade):return
+	if stage is Creator or is_instance_valid(dialog) or is_instance_valid(surface_camp) or is_instance_valid(map_editor) or is_instance_valid(settlement_editor) or is_instance_valid(dialog_rest_fade):return
 	if _in_floor() and (stage.paused or stage.hp<=0):return
 	if stage is Travel and is_instance_valid(stage.prompt_layer):return
 	_show_pause()
@@ -2409,6 +2458,7 @@ func _quick_pickup()->void:
 	if not spot.is_empty() and spot[1]=="loot": open_cache(spot[2])
 
 func _input(event:InputEvent)->void:
+	if is_instance_valid(settlement_editor):return
 	if not (event is InputEventKey or event is InputEventMouseButton) or event.is_echo(): return
 	var key_code:int=(event.physical_keycode if event.physical_keycode!=0 else event.keycode) if event is InputEventKey else 0
 	var clean_chord:bool=(not event.ctrl_pressed or key_code==KEY_CTRL) and (not event.alt_pressed or key_code==KEY_ALT) and (not event.meta_pressed or key_code==KEY_META)

@@ -128,13 +128,11 @@ class Builder:
                 lib=md.get('source') or 'castle/Castle North Facade.blend'
                 seen[(key,rot)]={'collection':key,'library':lib,'rotation_deg':rot,'size':list(img.size),'anchor':anchor}
         return list(seen.values())
-    def build(self,name,j,shadow_path=None,metadata_only=False,preview=None):
-        folder=OUT/name;folder.mkdir(parents=True,exist_ok=True);sprites=OUT/'sprites';sprites.mkdir(exist_ok=True)
-        origin,size,point,world,world_box=self.plan(j)
-        make_ground=not metadata_only
-        if make_ground and name=='village':
+    def unshaded_ground(self,name,j,origin,size,point):
+        """Actual authored base pigment before static solar shade or drainage."""
+        if name=='village':
             ground=roadside_ground(j,origin,size,point)
-        if make_ground and name=='town':
+        if name=='town':
             grass=draw_texture_period('village_grass',6.,origin,size)
             earth=draw_texture_period('packed_earth',6.,origin,size)
             ground=grass
@@ -156,6 +154,13 @@ class Builder:
             protected=Image.new('L',size);pd=ImageDraw.Draw(protected)
             for a in j.get('frontage_aprons',[]):pd.polygon([point(p) for p in a['protected_polygon']],fill=255)
             ground=road_verge(ground,grass,origin,stone_mask(('cobbles',)),stone_mask(('market','setts')),protected=protected)
+        if name=='town':ground=style(ground,origin=(-origin[0],-origin[1]),ground=True)
+        return ground
+    def build(self,name,j,shadow_path=None,metadata_only=False,preview=None):
+        folder=OUT/name;folder.mkdir(parents=True,exist_ok=True);sprites=OUT/'sprites';sprites.mkdir(exist_ok=True)
+        origin,size,point,world,world_box=self.plan(j)
+        make_ground=not metadata_only
+        ground=self.unshaded_ground(name,j,origin,size,point) if make_ground else None
         shadow=Image.new('L',size) if make_ground else None
         sidx=json.loads((shadow_path/'shadows.json').read_text()) if shadow_path else {}
         obj=[];lookup={};proof=[]
@@ -184,7 +189,6 @@ class Builder:
             elif shadow is not None:raise ValueError('Missing actual projected shadow for '+key+' '+str(rot))
         flows=[]
         if make_ground:
-            if name=='town':ground=style(ground,origin=(-origin[0],-origin[1]),ground=True)
             if name=='town':
                 ground,patches=self.drainage_art.compose(ground,j,point)
                 flows=self.drainage_art.save_flow(patches,shadow,ground,folder)

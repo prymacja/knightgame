@@ -33,7 +33,8 @@ const HIDDEN_SETTINGS:=["wear","sword_tattering"]
 const TELEPORTS := [
 	["Character Creator", "creator"], ["World Map", "world"], ["Town", "town"],
 	["Village D", "village:east"],
-	["Map editor", "map_editor"],
+	["World Map editor", "map_editor"],
+	["Town editor", "settlement_editor:town"], ["Village editor", "settlement_editor:village"],
 ]
 
 signal settings_closed

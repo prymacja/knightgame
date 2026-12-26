@@ -2,6 +2,13 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-26T02:10:00+01:00 — Native town and village level editor
+
+- Added `abbey4/settlement_editor.gd`, `settlement_editor_model.gd`, and `settlement_editor_ground.gd` with direct alpha-aware object picking/dragging, genuine authored orientations, categorized searchable native preview palette, duplicate/Delete, snap/footprints, camera pan/zoom, widths and continuous terrain paint/erase, per-gesture undo/redo, and explicit save/reset/discard. The editor is loaded on demand from two new Navigation destinations; the existing World Map editor remains separate.
+- Editor source catalogue compiler packs missing actual architecture directions and physical native shadow masks; 112 asset types, 714 native poses, including authentic remaining church/Cloister views; facade-only and single-view foliage remain fixed. No enlarged/rotated flat sprites. Preserve existing source terrain and rebuild only dirty native areas using maximum-union static shade; grass, dirt, cobbles, setts paint and original flowing gutters retain registered materials.
+- The model publishes user-local atomic map editions separate from saved expeditions. Protected service IDs remain, approaches follow moved/rotated structures, safe entry/physical recovery and connected resident/Village D routes are validated. Return refreshes the paused actual Town/Village in place, preserving party, hire identities and mounted/parked horse ownership. Default map remains unchanged, and Reset+Save restores it exactly.
+- Added real editor ground, model, UI and Navigation regression suites to the classified Compatibility inventory and actual renderer screenshot capture. Native alpha, anchor and projected shadow checks cover all catalogue poses; game tests exercise placement/rotation/paint/history, live reload, save and reset, original routes and ordinary gameplay. Research: Tiled object selection and keyboard shortcuts, Unity tile-palette brush preview and paint/erase workflow.
+
 ## 2026-12-26T02:01:00+01:00 — Enrich the rural village's working yards, church and wet terrain
 
 - Raised the editable fieldstone church tower from 7.17m to 10.12m and rebaked pigment/material/physical shadow at native pitch without changing the horizontal footprint or entrance. Fifteen of eighteen standing trees now use the established oak variants. Expanded the cargo groups, including crate stacks and grain sacks, and placed four stone horse/livestock troughs without obstructing service approaches or Village D's open market.

@@ -7,6 +7,8 @@ param(
 $ErrorActionPreference = 'Stop'
 $project = $PSScriptRoot
 $probeRoot = $null
+$previousSettlementVerify = $env:KNIGHTGAME_VERIFY_SETTLEMENTS
+if ($Verify) { $env:KNIGHTGAME_VERIFY_SETTLEMENTS = "1" }
 
 try {
     if (-not (Test-Path -LiteralPath (Join-Path $project 'project.godot') -PathType Leaf)) {
@@ -391,6 +393,7 @@ try {
     exit 1
 }
 finally {
+    if ($Verify) { $env:KNIGHTGAME_VERIFY_SETTLEMENTS = $previousSettlementVerify }
     if ($probeRoot -and (Test-Path -LiteralPath $probeRoot -PathType Container)) {
         Remove-Item -LiteralPath $probeRoot -Recurse -Force -ErrorAction SilentlyContinue
     }

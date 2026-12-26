@@ -46,7 +46,7 @@ jobs:
           if grep -Eq '^[[:space:]]*(SCRIPT ERROR:|ERROR:)' "$RUNNER_TEMP/render-import.log"; then exit 1; fi
           # Produce settlement review evidence first, before the longer general
           # regression inventory. Both use the same actual Compatibility path.
-          for test in settlement_native_preview_test settlement_scroll_test settlement_cloister_test; do
+          for test in settlement_native_preview_test settlement_scroll_test settlement_cloister_test settlement_editor_model_test settlement_editor_ui_test settlement_editor_navigation_test; do
             timeout --kill-after=5s 240s xvfb-run -a -s '-screen 0 1280x720x24' Godot_v4.8-stable_linux.x86_64 --display-driver x11 --path abbey4 --rendering-method gl_compatibility --audio-driver Dummy --disable-vsync --fixed-fps 60 --script "res://tools/$test.gd" -- --preview 2>&1 | tee "$RUNNER_TEMP/$test.log"
             if grep -Eq '^[[:space:]]*(SCRIPT ERROR:|ERROR:|FAIL )' "$RUNNER_TEMP/$test.log"; then exit 1; fi
           done
@@ -58,9 +58,11 @@ jobs:
           path: |
             ${{ runner.temp }}/settlement-native-*.png
             ${{ runner.temp }}/settlement-scroll-*.png
+            ${{ runner.temp }}/settlement-editor-*.png
             ${{ runner.temp }}/settlement_*_test.log
             /tmp/settlement-native-*.png
             /tmp/settlement-scroll-*.png
+            /tmp/settlement-editor-*.png
           if-no-files-found: ignore
       - name: Run full Compatibility regression inventory
         env:

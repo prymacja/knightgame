@@ -597,6 +597,55 @@ func prepare_settlement(requested:=Vector2.INF,legacy:=false,dismounted:=false)-
 	player=_safe_position(target,uses_horse() and not dismounted,facing)
 	if not player.is_finite():player=_native_entry()
 
+func reload_settlement_layout()->bool:
+	if mode not in ["town","village"]:return false
+	SettlementLayout.invalidate(mode)
+	var updated:=SettlementLayout.read(mode)
+	if updated.is_empty():return false
+	var previous:=native_layout
+	var old_player:=player
+	var old_parked:=parked_mount
+	native_layout=updated;map_extent=updated.extent;walk_bounds=updated.walk_bounds
+	physical_obstacles.assign(updated.obstacles)
+	# Validate both live ground anchors before changing any actor or cache.
+	var safe:=_safe_position(player,uses_horse(),facing)
+	if not safe.is_finite():
+		native_layout=previous;map_extent=previous.extent;walk_bounds=previous.walk_bounds
+		physical_obstacles.assign(previous.obstacles);return false
+	player=safe
+	if old_parked.is_finite():
+		safe=_safe_position(old_parked,true,parked_mount_heading,player)
+		if not safe.is_finite():
+			player=old_player;native_layout=previous;map_extent=previous.extent;walk_bounds=previous.walk_bounds
+			physical_obstacles.assign(previous.obstacles);return false
+		parked_mount=safe
+	landmarks=_local_landmarks()
+	settlement_scenery=_make_settlement_scenery()
+	scenery_textures.clear();scenery_alpha.clear();scenery_alpha_order.clear();scenery_fades.clear()
+	if inhabitants!=null:
+		inhabitants.obstacles.clear()
+		for obstacle:Rect2 in physical_obstacles:inhabitants.obstacles.append(obstacle.grow(SettlementPopulation.FOOT_RADIUS))
+		inhabitants.approach_grid=null
+		if not _leper_test():inhabitants.resident_spawns.assign(updated.resident_spawns)
+		inhabitants.bind_parked_mount(parked_mount,parked_mount_heading)
+		for actor:Dictionary in inhabitants.actors:
+			if actor.has("approach_path"):actor.approach_path=PackedVector2Array();actor.approach_replan=0.
+			if not inhabitants._blocked(actor.position):continue
+			var at:=inhabitants._spot(player)
+			if at.is_finite():actor.position=at
+	for actor:Dictionary in followers.actors:
+		if _valid_party_position(actor.position):continue
+		var at:=_safe_position(actor.position,false,facing)
+		if _valid_party_position(at):actor.position=at
+		else:
+			# The mount's own orientation defines clearance, not the
+			# follower's heading. Reuse an existing clear spawn witness.
+			for candidate:Vector2 in updated.resident_spawns:
+				if _valid_party_position(candidate):actor.position=candidate;break
+	followers.reset(player,facing,_valid_party_position,true)
+	_update_camera();queue_redraw()
+	return true
+
 func _native_entry()->Vector2:
 	return SettlementLayout.entry(mode,_leper_test())
 
@@ -665,10 +714,22 @@ func _settlement_texture(path:String)->Texture2D:
 	scenery_textures[path]=texture
 	return texture
 
+func _scenery_texture(scenery:Dictionary)->Texture2D:
+	var path:String=scenery.path
+	if not scenery.has("texture_region"):return _settlement_texture(path)
+	var region:Rect2=scenery.texture_region
+	var key:=path+"#"+str(region)
+	if scenery_textures.has(key):return scenery_textures[key]
+	var page:=_settlement_texture(path)
+	if page==null:return null
+	var texture:=AtlasTexture.new();texture.atlas=page;texture.region=region;texture.filter_clip=true
+	scenery_textures[key]=texture
+	return texture
+
 func _scenery_rect(scenery:Dictionary)->Rect2:
 	var box:Rect2=scenery.rect
 	if not box.has_area():
-		var texture:=_settlement_texture(scenery.path)
+		var texture:=_scenery_texture(scenery)
 		if texture!=null:
 			box=Rect2(Vector2(scenery.at)-Vector2(scenery.anchor)*2.,texture.get_size()*2.)
 			scenery.rect=box
@@ -677,11 +738,17 @@ func _scenery_rect(scenery:Dictionary)->Rect2:
 func _scenery_opaque_at(scenery:Dictionary,point:Vector2)->bool:
 	var box:=_scenery_rect(scenery)
 	if not box.has_point(point):return false
-	var path:String=scenery.path
+	var path:String=scenery.path+("#"+str(scenery.texture_region) if scenery.has("texture_region") else "")
 	if not scenery_alpha.has(path):
-		var texture:=_settlement_texture(path)
+		var texture:=_scenery_texture(scenery)
 		if texture==null:return false
-		var image:=texture.get_image()
+		var image:Image
+		if scenery.has("texture_region"):
+			var page:=_settlement_texture(scenery.path)
+			if page!=null:
+				var page_image:=page.get_image()
+				if page_image!=null:image=page_image.get_region(Rect2i(scenery.texture_region))
+		else:image=texture.get_image()
 		if image==null or image.is_empty():return false
 		var mask:=BitMap.new()
 		mask.create_from_image_alpha(image,.35)
@@ -837,7 +904,7 @@ func _draw_settlement_scenery(scenery:Dictionary)->void:
 	if scenery.has("path"):
 		var box:=_scenery_rect(scenery)
 		if not Rect2(camera_offset,MAP_SIZE).intersects(box):return
-		var texture:=_settlement_texture(scenery.path)
+		var texture:=_scenery_texture(scenery)
 		if texture!=null:draw_texture_rect(texture,box,false,Color(1.,1.,1.,float(scenery_fades.get(scenery.id,1.))))
 		return
 	_house(scenery.at,scenery.width,scenery.roof)

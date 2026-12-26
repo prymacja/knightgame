@@ -15,6 +15,7 @@ Use the guide for the system you are working on. Each guide records the current 
 - [Equipment](equipment.md)
 - [Tunic-slot clothing and historical art references](clothing.md)
 - [World map, town and shop](world-map.md)
+- [Settlement level editor controls](settlement-editor-ui.md)
 - [Botanical inventory art](herb-icons.md)
 - [Horse travel and mounted combat](horse.md)
 - [Bandits](bandits.md)

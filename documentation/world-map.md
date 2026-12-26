@@ -11,11 +11,25 @@ In **Game Demo**, start or resume an expedition. Leave town from anywhere with a
 
 Press Space, Enter, F or Q near a destination, or click the building while in range. Default Left Ctrl leaves a Town or Village anywhere on release without selecting a nearby service; holding it for a chord cancels the shortcut. On the World Map it still enters the nearby location. Explicit surface remaps keep priority, and modal menus do not exit the settlement. Enterable destinations open immediately; the wall gates themselves are physical openings. Saving on the region preserves the knight's position. A save from the previous strip map resumes at the nearer of its two destinations, based on the old east-west coordinate.
 
-## Map editor
+## Map editors
 
-Choose **Escape → Navigation → Map editor** during a run. The current stage pauses. Pan with WASD or arrows, zoom with the wheel, select a prop and click dry, unoccupied ground. The translucent preview follows the mouse. **Undo last placement** works across sessions. **Done** or Escape returns to the same stage.
+Choose **Escape → Navigation → Town editor** or **Village editor** from any active expedition. The current stage stays paused, and the editor opens the chosen complete local map without teleporting the knight. The Village editor edits the shared layout used by ordinary villages and Village D; it never changes their identities, hiring, or population rules. Use the independent map viewport and object/terrain tools:
 
-Placements are decorative, including any extra buildings. They do not create gates, change collision or alter the supplied map. All runs on this installation share the local additions in `user://world-map-props.json`. Each entry records the kind and native ground or center position. Original props, bridge crossings and gameplay destinations remain in [map.json](../abbey4/art/world_map/map.json).
+| Action | Control |
+|---|---|
+| Select/move | Click the visible part of an object; drag to reposition with the grounded preview. An object remains selectable through its native alpha mask; roofs use physical depth ordering. |
+| Rotate | Left/Down or Right/Up arrows cycle the actual authored 45° poses of the selection or placement preview. Single-view trees, plants and the castle facade remain fixed rather than rotating a flat picture. The church and Cloister have genuine directional bakes. |
+| Place | Select a category or search the native object palette, choose an asset, and click the desired location. Right click or Escape leaves placement. |
+| Paint terrain | Select Paint and Dirt path, Cobbled road, Stone setts or Grass; adjust the width, click and drag. Erase restores original authored terrain; to replace an original road, paint Grass or another material. |
+| Pan/zoom | WASD or middle-button drag; mouse wheel zooms around the pointer; F fits the whole layout. |
+| History | Ctrl+Z undo; Ctrl+Y or Ctrl+Shift+Z redo; Ctrl+D duplicate; Delete remove. One drag or brush stroke is one undo operation. The optional snap/grid and footprint view aid precise placement. |
+| Persist | Save or Ctrl+S; Return applies the saved map to the active settlement in-place, if open. Unsaved changes offer Save & return, Discard or Continue. Reset map requires confirmation and is itself undoable until saved. |
+
+Shop, Cathedral, Cloister and gate service identities cannot be deleted. Moving or rotating a service also moves its physical approach; a saved layout must retain reachable destinations, a safe arrival/mounted recovery anchor, resident clearance, and twenty connected Village D test spaces. Foot-only narrow routes can be saved with a mounted-access warning. Wall/prop footprints, depth sorting, native alpha selection, foreground fade and shading follow the real art. A successful save updates the local installation (all slots use the same local edition), not a campaign inventory or the Git repository. The original shipped source remains intact; restore it using Reset map then Save. Only editor-created revision textures are cleaned after a successful publish. Play.cmd / Play.ps1 -Verify tests the shipped maps, never reads or publishes a player’s personal edition. The editor tests use separate temporary override namespaces.
+
+The older **World Map editor** is still available from Navigation. It places decorative extra objects on dry, unoccupied overland ground, with WASD/arrows, wheel, click, **Undo last placement**, and Done. Unlike the settlement editor, it does not create physical gates or collision. All runs on the installation share its separate [world-map](../abbey4/art/world_map/map.json) decorations.
+
+The settlement workflow follows the [Tiled object editing](https://doc.mapeditor.org/en/stable/manual/objects/) and [keyboard shortcuts](https://doc.mapeditor.org/en/stable/manual/keyboard-shortcuts/) conventions: direct manipulation, placement preview, distinct terrain and object tools, cursor-centered zoom and reversible changes. See [editor terrain source](../asset_sources/settlements/runtime_maps/EDITOR_GROUND.md) and the [settlement compiler](../asset_sources/settlements/runtime_maps/README.md).
 
 ## Implementation and checks
 

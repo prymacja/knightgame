@@ -191,6 +191,26 @@
       "args": [], "expected": ["Settlement nameplates audit: 26 checks, 0 failures"], "timeout_seconds": 240
     },
     {
+      "script": "settlement_editor_ground_test.gd", "gpu_only": false,
+      "reason": "Independent exact native ground reconstruction and maximum-union shadows, terrain brush, seam, erase/replay and durable tile export.",
+      "args": [], "expected": ["Settlement editor ground:", "0 failures"], "timeout_seconds": 240
+    },
+    {
+      "script": "settlement_editor_model_test.gd", "gpu_only": false,
+      "reason": "Actual game stage with transactional placement, orientation, service routes, durable terrain and live reload, override reset, mounted and resident preservation.",
+      "args": ["--preview"], "expected": ["Settlement editor model:", "0 failures"], "timeout_seconds": 240
+    },
+    {
+      "script": "settlement_editor_ui_test.gd", "gpu_only": false,
+      "reason": "Native editor pointer gestures, camera, tool palette, rotate, history, paint, protected actions and unsaved confirmation.",
+      "args": ["--preview"], "expected": ["Settlement editor UI audit:", "0 failures"], "timeout_seconds": 240
+    },
+    {
+      "script": "settlement_editor_navigation_test.gd", "gpu_only": false,
+      "reason": "Actual Pause and Navigation buttons open the Town and Village editors without teleporting or mutating a live expedition.",
+      "args": ["--preview"], "expected": ["Settlement editor Navigation:", "0 failures"], "timeout_seconds": 180
+    },
+    {
       "script": "settlement_native_preview_test.gd", "gpu_only": false,
       "reason": "Actual expedition town and village surfaces, every shop route and return, castle physical gate, real native rendering and settlement exit.",
       "args": [], "expected": ["Native settlement preview audit:", "0 failures"], "timeout_seconds": 240

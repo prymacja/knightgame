@@ -112,6 +112,14 @@ func _input(event: InputEvent) -> void:
 	# The camp's transient EQ selector is not the global equipment instance.
 	# Keep physical Escape as an unambiguous menu-back even with remapped pause.
 	var camp_open:bool=destination=="expedition" and is_instance_valid(active) and is_instance_valid(active.surface_camp)
+	var editor_open:bool=destination=="expedition" and is_instance_valid(active) and is_instance_valid(active.settlement_editor)
+	if editor_open:
+		# Escape always dismisses editor state, even with remapped pause.
+		if event is InputEventKey and Bindings.token(event)==[KEY_ESCAPE,0]:
+			active.escape()
+			get_viewport().set_input_as_handled()
+			return
+		if action!="fullscreen":return
 	if event is InputEventKey and Bindings.token(event)==[KEY_ESCAPE,0] and (tuning.visible or equipment.visible or camp_open): action="pause"
 	match action:
 		"debug":
