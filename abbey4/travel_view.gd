@@ -16,6 +16,7 @@ const ActionHint=preload("res://action_hint.gd")
 const MenuTheme=preload("res://menu_theme.gd")
 const SettlementLayout=preload("res://settlement_layout.gd")
 const SettlementPopulation=preload("res://settlement_population.gd")
+const SettlementChatter=preload("res://settlement_chatter.gd")
 const SurfaceParty=preload("res://surface_party.gd")
 const ContactShadow=preload("res://actor_contact_shadow.gd")
 const HorseIdle=preload("res://horse_idle.gd")
@@ -311,6 +312,7 @@ func at_ease_active()->bool:
 var landmarks: Array = []
 var texture_marks: PackedVector2Array = []
 var inhabitants: SettlementPopulation
+var chatter: SettlementChatter
 var settlement_offers:Array[Dictionary]=[]
 var party:Array=[]
 var followers:=SurfaceParty.new()
@@ -418,6 +420,7 @@ func _process(delta: float) -> void:
 	_advance_party(delta)
 	if inhabitants!=null: inhabitants.advance(minf(delta,.1),player)
 	_advance_scenery_fades(delta)
+	_advance_chatter(delta)
 	queue_redraw()
 
 
@@ -595,7 +598,9 @@ func _draw() -> void:
 	_draw_settlement()
 	draw_set_transform(Vector2.ZERO,0.,scale_factor)
 	_draw_environment_tint()
-	_draw_settlement_labels()
+	var labels:=settlement_labels()
+	_draw_settlement_labels(labels)
+	_draw_chatter(labels)
 	_draw_map_heading(_settlement_title(),Vector2(640,80 if expedition_mode else 70))
 	_draw_npc_nameplate()
 	_draw_travel_hint()
@@ -919,6 +924,8 @@ func _settlement_obstacles()->Array[Rect2]:
 func _populate_settlement(seed_value:=-1,leper_test:=false)->void:
 	if mode not in ["town","village"]: return
 	inhabitants=SettlementPopulation.new()
+	chatter=SettlementChatter.new()
+	chatter.reset()
 	inhabitants.player_path_clear=_building_clear
 	inhabitants.bind_parked_mount(parked_mount,parked_mount_heading)
 	var population_area:=_walking_bounds()
@@ -1065,11 +1072,67 @@ func _pointed_settlement_label(screen:Vector2)->Dictionary:
 		if Rect2(entry.rect).has_point(screen):return marker
 	return {}
 
-func _draw_settlement_labels()->void:
-	for entry:Dictionary in settlement_labels():
+func _draw_settlement_labels(labels:Array[Dictionary])->void:
+	for entry:Dictionary in labels:
 		var rect:Rect2=entry.rect
 		draw_rect(rect,SETTLEMENT_LABEL_FILL)
 		MenuTheme.draw_native_text(self,font,rect.position+Vector2(7.,19.),entry.marker.label,SETTLEMENT_LABEL_SIZE,TEXT)
+
+# Screen-space native lettering, attached to the *displayed* sprite bounds
+# rather than a fixed human height (also works on elders, mitres and lepers).
+const CHATTER_FONT_SIZE:=16
+const CHATTER_INK:=Color("e2d7b8")
+
+func _chatter_anchor(actor:Dictionary)->Vector2:
+	var pose:Dictionary=actor.get("pose",{})
+	if pose.is_empty():return Vector2.INF
+	var foot:=Vector2(actor.position).snapped(Vector2(2,2))
+	var origin:=foot+Vector2(pose.offset)
+	var box:=Rect2(origin,pose.size)
+	if not settlement_viewport().intersects(box):return Vector2.INF
+	# Verify an opaque upper-body witness with the same depth and alpha
+	# checks as resident hover. No speech leaking through an opaque house.
+	var mask:BitMap=pose.hover_mask
+	var dims:=mask.get_size()
+	for portion:float in [.5,.35,.65,.2,.8]:
+		var x:=clampi(int(dims.x*portion),0,dims.x-1)
+		for y in range(maxi(1,ceili(dims.y*.60))):
+			if not mask.get_bit(x,y):continue
+			var point:=origin+Vector2(x,y)*2.+Vector2.ONE
+			if is_same(hovered_npc(point),actor):
+				return settlement_world_to_screen(Vector2(box.get_center().x,box.position.y))
+			break
+	return Vector2.INF
+
+func chatter_layout(actor:Dictionary,line:String,rise:float,labels:Array[Dictionary])->Dictionary:
+	if not can_process() or entry_pending or is_instance_valid(prompt_layer):return {}
+	var head:=_chatter_anchor(actor)
+	if not head.is_finite():return {}
+	var width:=ceilf(font.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,CHATTER_FONT_SIZE).x/2.)*2.
+	var baseline:=(head-Vector2(width*.5,12.+rise)).snapped(Vector2(2,2))
+	var rect:=Rect2(baseline-Vector2(2.,20.),Vector2(width+4.,24.))
+	# Keep the anchor natural: an offscreen line is hidden, never pinned
+	# to the edge or slid onto an unrelated resident. Service titles win.
+	if not SETTLEMENT_LABEL_AREA.encloses(rect):return {}
+	for entry:Dictionary in labels:
+		if Rect2(entry.rect).grow(2.).intersects(rect):return {}
+	return {"baseline":baseline,"rect":rect}
+
+func _advance_chatter(delta:float)->void:
+	if chatter==null or inhabitants==null or not can_process() or entry_pending or is_instance_valid(prompt_layer):return
+	var labels:Array[Dictionary]=[]
+	if not chatter.active() and chatter.wait<=delta:labels=settlement_labels()
+	chatter.advance(delta,inhabitants.actors,func(actor,line):
+		# Allow enough headroom for the full rising animation.
+		return not chatter_layout(actor,line,0.,labels).is_empty() and not chatter_layout(actor,line,SettlementChatter.RISE,labels).is_empty())
+
+func _draw_chatter(labels:Array[Dictionary])->void:
+	if chatter==null or inhabitants==null or not chatter.active():return
+	if not inhabitants.actors.any(func(actor):return is_same(actor,chatter.actor)):return
+	var placement:=chatter_layout(chatter.actor,chatter.line,chatter.rise(),labels)
+	if placement.is_empty():return
+	var alpha:=chatter.opacity()
+	MenuTheme.draw_native_text(self,font,placement.baseline,chatter.line,CHATTER_FONT_SIZE,Color(CHATTER_INK,alpha),Color(0,0,0,.70*alpha))
 
 const NAMEPLATE_FONT_SIZE:=16
 const NAMEPLATE_FILL:=Color("23221ddd")

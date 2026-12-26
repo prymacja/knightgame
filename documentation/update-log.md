@@ -2,6 +2,11 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-26T17:21:30+01:00 — Ambient settlement speech
+
+- Added 50 short medieval ambient lines in `abbey4/settlement_chatter.gd`; an independent RNG shuffles them without replacement, chooses only visible residents, avoids immediate speaker repetition, and spaces single active 4.5-second lines with quiet intervals. The native screen-space lettering floats 28 pixels upward and fades out, follows the displayed actor and camera zoom, respects opaque scenery and service labels, and is hidden/frozen under menus. No changes to resident RNG, identity, movement, hiring, saved state or World Map.
+- `abbey4/travel_view.gd`, `tools/settlement_chatter_test.gd`, graphical test inventory and world-map guide updated. Tests: 28/28 headless and 30/30 actual Compatibility; reviewed the actual Town/Village screenshots, 26/26 resident nameplates and 138/138 settlement scrolling checks.
+
 ## 2026-12-26T15:52:49+01:00 — Refine Aetherial Light translucency
 
 - In `abbey4/aetherial_art.gd`, Light now retains original pigment at uniform 40% opacity, including native silhouette pixels, with no solid white contour. The Dark state retains its prior black rim and 10% interior. `painting.gd` only enables the unlit contour lighting branch for Dark; Light retains the backing material, normal entities and physical depth. No changes to Protect or default Angel illumination.

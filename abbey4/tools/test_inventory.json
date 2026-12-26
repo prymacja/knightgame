@@ -201,6 +201,11 @@
       "args": [], "expected": ["Censer bees:", "0 failures"], "timeout_seconds": 300
     },
     {
+      "script": "settlement_chatter_test.gd", "gpu_only": false,
+      "reason": "Actual Town and Village floating native ambient chatter, independent RNG, fifty shuffled lines, camera, occlusion, pause, expiry and rendered pixels.",
+      "args": [], "expected": ["Settlement chatter audit:", "0 failures"], "timeout_seconds": 180
+    },
+    {
       "script": "settlement_names_test.gd", "gpu_only": false,
       "reason": "Actual Town and Village offer-to-resident identity, historical names, scrolled native alpha hover, rendered nameplates and gold-colored merchant balances.",
       "args": [], "expected": ["Settlement nameplates audit: 26 checks, 0 failures"], "timeout_seconds": 240
