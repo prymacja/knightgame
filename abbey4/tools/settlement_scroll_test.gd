@@ -5,6 +5,7 @@ const Travel=preload("res://travel_view.gd")
 const Village=preload("res://village_view.gd")
 const World=preload("res://world_view.gd")
 const Layout=preload("res://settlement_layout.gd")
+const Bindings=preload("res://input_bindings.gd")
 var checks:=0
 var failures:=0
 func _initialize()->void:run.call_deferred()
@@ -39,6 +40,131 @@ func tap(key:Key)->void:
 	root.push_input(event,true)
 	event.pressed=false
 	root.push_input(event,true)
+func wheel(button:MouseButton)->void:
+	var event:=InputEventMouseButton.new()
+	event.button_index=button
+	event.pressed=true
+	event.position=Vector2(640,360)
+	event.global_position=event.position
+	root.push_input(event,true)
+	event.pressed=false
+	root.push_input(event,true)
+func click_screen(stage:Travel,screen:Vector2)->void:
+	var event:=InputEventMouseButton.new()
+	event.button_index=MOUSE_BUTTON_LEFT
+	event.pressed=true
+	event.position=stage.get_global_transform_with_canvas()*(screen*stage.size/Travel.MAP_SIZE)
+	event.global_position=event.position
+	root.push_input(event,true)
+	event.pressed=false
+	root.push_input(event,true)
+func label_audit(stage:Travel)->bool:
+	var view:=Rect2(stage.camera_offset,Travel.MAP_SIZE/stage.settlement_zoom)
+	var expected:Array[String]=[]
+	for marker:Dictionary in stage.landmarks:
+		var doorway:Rect2=stage._marker_rect(marker.position)
+		var scenery:Dictionary=stage.native_layout.by_id.get(marker.get("object_id",""),{})
+		if view.intersects(doorway) or (not scenery.is_empty() and view.intersects(Rect2(scenery.rect))):
+			expected.append(marker.label)
+	var labels:=stage.settlement_labels()
+	if labels.map(func(record):return record.marker.label)!=expected:return false
+	for i in labels.size():
+		var rect:Rect2=labels[i].rect
+		if not Travel.SETTLEMENT_LABEL_AREA.encloses(rect) or rect.size.y!=24. or rect.position!=rect.position.snapped(Vector2(2,2)):return false
+		for j in range(i):
+			if Rect2(labels[j].rect).intersects(rect):return false
+	return true
+func zoomed_npc_hover(stage:Travel)->bool:
+	var previous:=stage.player
+	var pointer:=root.get_node("GamePointer")
+	var previous_pointer:Vector2=pointer.pointer_position
+	var previous_inside:bool=pointer.mouse_inside
+	var found:=false
+	for actor:Dictionary in stage.inhabitants.actors:
+		var pose:Dictionary=actor.pose
+		if pose.is_empty() or not pose.has("hover_mask"):continue
+		stage.player=Vector2(actor.position)+Vector2(70.,35.)
+		stage._update_camera()
+		var foot:=Vector2(actor.position).snapped(Vector2(2,2))
+		var start:=foot+Vector2(pose.offset)
+		var mask:BitMap=pose.hover_mask
+		for y in range(mask.get_size().y):
+			for x in range(mask.get_size().x):
+				if not mask.get_bit(x,y):continue
+				var at:=start+Vector2(x,y)*2.+Vector2.ONE
+				var screen:=stage.settlement_world_to_screen(at)
+				if not Rect2(Vector2.ZERO,Travel.MAP_SIZE).has_point(screen) or not is_same(stage.hovered_npc(at),actor):continue
+				pointer.pointer_position=stage.get_global_transform_with_canvas()*(screen*stage.size/Travel.MAP_SIZE)
+				pointer.mouse_inside=true
+				var plate:=stage.npc_nameplate(actor)
+				var screen_foot:=stage.settlement_world_to_screen(foot)
+				found=is_same(stage.pointer_npc(),actor) and plate.label==actor.display_name and Rect2(plate.rect).size.y==26. and Rect2(plate.rect).position.y>screen_foot.y
+				if found:break
+			if found:break
+		if found:break
+	stage.player=previous;stage._update_camera()
+	pointer.pointer_position=previous_pointer;pointer.mouse_inside=previous_inside
+	return found
+func zoom_audit(stage:Travel,demo,label:String)->void:
+	var original:=stage.player
+	var marker:Dictionary=stage.landmarks.filter(func(v):return v.destination=="supplies" if stage is Village else v.destination=="jeweler")[0]
+	stage.player=marker.position;stage._update_camera()
+	var mounted:=stage.uses_horse()
+	var inventory_gold:int=stage.inventory.gold
+	check(stage.settlement_zoom==1.,label+" enters at the original 1x camera")
+	wheel(MOUSE_BUTTON_WHEEL_DOWN);await frames()
+	check(stage.settlement_zoom==.5,label+" actual wheel-down zooms out to one screen pixel per native texel")
+	wheel(MOUSE_BUTTON_WHEEL_DOWN);await frames()
+	check(stage.settlement_zoom==.5,label+" minimum zoom clamped")
+	var remap:=Bindings.bindings().duplicate(true)
+	check(Bindings.set_slot("zoom_in",1,[KEY_Z,0]).is_empty(),label+" zoom accepts actual remap")
+	# Every zoom must maintain the precise world position and a stable
+	# screen-space hit test for both the title and the service doorway.
+	for expected:float in Travel.SETTLEMENT_ZOOMS:
+		var physical:=stage.player
+		if expected!=.5:
+			if expected==2.:tap(KEY_Z)
+			else:wheel(MOUSE_BUTTON_WHEEL_UP)
+			await frames()
+		check(stage.settlement_zoom==expected,label+" input reaches "+str(expected)+"x")
+		check(stage.player==physical and stage.uses_horse()==mounted and stage.inventory.gold==inventory_gold,label+" zoom does not edit position, horse or inventory")
+		var title:Array=stage.settlement_labels().filter(func(v):return v.marker.destination==marker.destination)
+		check(title.size()==1 and stage._pointed_settlement_label(Rect2(title[0].rect).get_center()).get("destination","")==marker.destination,label+" service title tracks its world landmark at "+str(expected)+"x")
+		var point:=stage.settlement_world_to_screen(marker.position)
+		check(stage.settlement_screen_to_world(point).is_equal_approx(marker.position) and stage.settlement_world_to_screen(marker.position+Vector2(2,2))-point==Vector2(2,2)*expected,label+" pointer inverse and native pixel pitch at "+str(expected)+"x")
+		await snap(label.to_lower()+"-zoom-"+str(expected).replace(".","_"))
+		if expected==.5:
+			var distant:=stage.settlement_labels().filter(func(v):return stage.player.distance_to(v.marker.position)>Travel.INTERACTION_RADIUS)
+			check(not distant.is_empty(),label+" zoomed-out view labels distant services")
+			if not distant.is_empty():
+				click_screen(stage,Rect2(distant[0].rect).get_center());await frames()
+				check(demo.stage==stage and not demo.suspended,label+" distant visible title cannot open service")
+		check(zoomed_npc_hover(stage),label+" zoomed virtual pointer hits actual NPC sprite and fixed-size nameplate at "+str(expected)+"x")
+		if title.size()==1:
+			click_screen(stage,Rect2(title[0].rect).get_center());await frames()
+			check(demo.stage==stage and demo.suspended and not demo.surface_service.is_empty(),label+" actual screen-space service click opens merchant at "+str(expected)+"x")
+			if demo.suspended:
+				wheel(MOUSE_BUTTON_WHEEL_DOWN);await frames()
+				check(stage.settlement_zoom==expected,label+" merchant menu wheel does not zoom background")
+				demo.escape();await frames();stage.set_process(false)
+			check(demo.stage==stage and not demo.suspended and stage.settlement_zoom==expected,label+" returns preserving zoom")
+		var labels_ok:=true
+		var samples:=0
+		for yy in range(0,int(stage.map_extent.y)+1,260):
+			for xx in range(0,int(stage.map_extent.x)+1,320):
+				stage.player=Vector2(xx,yy);stage._update_camera()
+				labels_ok=labels_ok and label_audit(stage)
+				samples+=1
+		check(labels_ok,label+" every visible service label fully present, fixed-pitch and nonoverlapping across "+str(samples)+" camera positions at "+str(expected)+"x")
+		stage.player=stage.map_extent;stage._update_camera()
+		check(Rect2(Vector2.ZERO,stage.map_extent).encloses(stage.settlement_viewport()) and (stage.map_extent-stage.settlement_viewport().end).length()<2.,label+" far map boundary clamps at "+str(expected)+"x")
+		stage.player=marker.position;stage._update_camera()
+	wheel(MOUSE_BUTTON_WHEEL_UP);await frames()
+	check(stage.settlement_zoom==3.,label+" maximum zoom clamped")
+	Bindings.load_saved(remap)
+	wheel(MOUSE_BUTTON_WHEEL_DOWN);wheel(MOUSE_BUTTON_WHEEL_DOWN);await frames()
+	check(stage.settlement_zoom==1.,label+" wheel returns to default zoom")
+	stage.player=original;stage._update_camera()
 func open_lane(stage:Travel,direction:Vector2,distance:=320.)->Vector2:
 	# Search the actual scrolling region, away from clamped camera sides
 	# and on real safe ground, independently of the specific street plan.
@@ -144,6 +270,7 @@ func run()->void:
 	layout(town,"Town")
 	check(town.landmarks.size()==13 and town.landmarks.map(func(v):return v.destination)==["shop","supplies","tavern","world","weaponsmith","tailor","saddler","jeweler","apothecary","chandler","general_goods","cathedral","hospital"],"All Town service markers and original indices registered")
 	await snap("town-entry")
+	await zoom_audit(town,demo,"Town")
 	obstacle_audit(town)
 	for movement:Array in [[Vector2.RIGHT,KEY_D,"horizontally"],[Vector2.DOWN,KEY_S,"vertically"]]:
 		var lane:=open_lane(town,movement[0])
@@ -224,6 +351,7 @@ func run()->void:
 	village.set_process(false)
 	layout(village,"Village")
 	await snap("village-entry")
+	await zoom_audit(village,demo,"Village")
 	village.player=village.landmarks[2].approach;village._update_camera();await snap("village-far")
 	village.player=village.landmarks[1].position
 	tap(KEY_SPACE);await frames()

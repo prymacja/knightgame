@@ -23,6 +23,12 @@ const HorseArt=preload("res://horse_art.gd")
 const HorseDrive=preload("res://horse_drive.gd")
 const MAP_SIZE := Vector2(1280, 720)
 const SETTLEMENT_SIZE := MAP_SIZE * 2.
+# One native texel spans 2 world units, so the lowest scale is exactly
+# one logical screen pixel per texel and higher steps stay integer.
+const SETTLEMENT_ZOOMS: Array[float] = [.5, 1., 2., 3.]
+const SETTLEMENT_LABEL_SIZE := 17
+const SETTLEMENT_LABEL_FILL := Color("23221ddd")
+const SETTLEMENT_LABEL_AREA := Rect2(16.,104.,1248.,544.)
 const SETTLEMENT_MARGIN := Vector2(50,145)
 const ORIGINAL_WALK_SPEED:=215.0
 const MOUNTED_WORLD_WALK_BASE:=ORIGINAL_WALK_SPEED*.5
@@ -79,6 +85,7 @@ var inventory: EquipmentData
 var player := Vector2(585, 484)
 var map_extent := SETTLEMENT_SIZE
 var camera_offset := Vector2.ZERO
+var settlement_zoom := 1.
 var native_layout:Dictionary={}
 var walk_bounds:=Rect2()
 var physical_obstacles:Array[Rect2]=[]
@@ -414,9 +421,28 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+func settlement_viewport()->Rect2:
+	return Rect2(camera_offset,MAP_SIZE/settlement_zoom)
+
+func settlement_world_to_screen(point:Vector2)->Vector2:
+	return (point-camera_offset)*settlement_zoom
+
+func settlement_screen_to_world(point:Vector2)->Vector2:
+	return point/settlement_zoom+camera_offset
+
 func _update_camera()->void:
-	camera_offset=(player-MAP_SIZE*.5).clamp(Vector2.ZERO,(map_extent-MAP_SIZE).max(Vector2.ZERO)).snapped(Vector2(2,2))
+	var span:=settlement_viewport().size
+	# 1280 is not divisible by six screen pixels at 3x. Clamp to
+	# the last whole native cell before the edge instead of rounding
+	# past the map and revealing a narrow unpainted strip.
+	var limit:=((map_extent-span).max(Vector2.ZERO)/2.).floor()*2.
+	camera_offset=(player-span*.5).snapped(Vector2(2,2)).clamp(Vector2.ZERO,limit)
 	queue_redraw()
+
+func _change_settlement_zoom(step:int)->void:
+	var index:=SETTLEMENT_ZOOMS.find(settlement_zoom)
+	settlement_zoom=SETTLEMENT_ZOOMS[clampi(index+step,0,SETTLEMENT_ZOOMS.size()-1)]
+	_update_camera()
 
 # Building footprint collision is sampled on the actual walking path.
 # Old saved/debug positions inside a footprint can always walk out.
@@ -522,13 +548,24 @@ func clear_pending_entry()->void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not _surface_entry_allowed(): return
+	if mode in ["town","village"] and event.is_pressed() and not event.is_echo() and (Bindings.matches(event,"zoom_in") or Bindings.matches(event,"zoom_out")):
+		_change_settlement_zoom(1 if Bindings.matches(event,"zoom_in") else -1)
+		get_viewport().set_input_as_handled()
+		return
 	if not expedition_mode and Bindings.pressed(event,"dismount") and event is InputEventWithModifiers and not event.ctrl_pressed and not event.alt_pressed and not event.shift_pressed and not event.meta_pressed and toggle_mount():
 		get_viewport().set_input_as_handled()
 	elif _surface_enter_pressed(event):
 		if _enter_nearest():get_viewport().set_input_as_handled()
 	elif Bindings.pressed(event,"surface_point"):
-		var point:=_pointer_at(event)*MAP_SIZE/size+camera_offset
-		var hit:=_pointed_landmark(point)
+		var screen:=_pointer_at(event)*MAP_SIZE/size
+		var hit:=_pointed_settlement_label(screen)
+		if not hit.is_empty():
+			# Visible distant service titles remain informative, but a
+			# click on one cannot accidentally select scenery beneath it.
+			get_viewport().set_input_as_handled()
+			if not expedition_mode or player.distance_to(hit.position)<INTERACTION_RADIUS:_enter_landmark(hit)
+			return
+		hit=_pointed_landmark(settlement_screen_to_world(screen))
 		if not hit.is_empty():
 			get_viewport().set_input_as_handled()
 			_enter_landmark(hit)
@@ -552,19 +589,18 @@ func _draw() -> void:
 	if mode == "shop" or size.x <= 0.0 or size.y <= 0.0:
 		return
 	var scale_factor := size / MAP_SIZE
-	draw_set_transform(-camera_offset * scale_factor,0.,scale_factor)
+	var world_scale:=scale_factor*settlement_zoom
+	draw_set_transform(-camera_offset*world_scale,0.,world_scale)
 	_draw_settlement_ground()
 	_draw_settlement()
 	draw_set_transform(Vector2.ZERO,0.,scale_factor)
 	_draw_environment_tint()
-	draw_set_transform(-camera_offset*scale_factor,0.,scale_factor)
 	_draw_settlement_labels()
-	draw_set_transform(Vector2.ZERO,0.,scale_factor)
 	_draw_map_heading(_settlement_title(),Vector2(640,80 if expedition_mode else 70))
 	_draw_npc_nameplate()
 	_draw_travel_hint()
 	if show_instructions:
-		_draw_centered("WASD or arrows to move", Vector2(640, 682), 19, TEXT)
+		_draw_centered("WASD or arrows to move  |  %s / %s to zoom" % [Bindings.hint("zoom_in"),Bindings.hint("zoom_out")], Vector2(640, 682), 19, TEXT)
 
 
 # Shared, deliberately simple settlement buildings. The authored house
@@ -789,7 +825,7 @@ func _landmark_hit(landmark:Dictionary,point:Vector2)->bool:
 
 func _advance_scenery_fades(delta:float)->void:
 	if native_layout.is_empty():return
-	var viewport:=Rect2(camera_offset,MAP_SIZE)
+	var viewport:=settlement_viewport()
 	# Only the player obstructed by a foreground facade triggers a fade;
 	# civilian traffic does not make the entire town continually flicker.
 	var heights:Array=[16.,38.,62.,86.,110.] if uses_horse() else [10.,27.,48.,66.]
@@ -845,7 +881,7 @@ func _make_settlement_scenery()->Array[Dictionary]:
 func _settlement_scenery()->Array[Dictionary]:return settlement_scenery
 func _draw_settlement_ground()->void:
 	if not native_layout.is_empty():
-		var viewport:=Rect2(camera_offset,MAP_SIZE)
+		var viewport:=settlement_viewport()
 		for tile:Dictionary in native_layout.ground_tiles:
 			if not viewport.intersects(tile.rect):continue
 			var texture:=_settlement_texture(tile.path)
@@ -861,7 +897,7 @@ func _draw_settlement_ground()->void:
 			draw_texture_rect_region(texture,flow.rect,Rect2(Vector2(0.,frame*native_size.y),native_size),Color.WHITE,false,true)
 		return
 	draw_rect(Rect2(Vector2.ZERO,map_extent),_ground_color())
-	var visible:=Rect2(camera_offset,MAP_SIZE).grow(6.)
+	var visible:=settlement_viewport().grow(6.)
 	var roads:=_road_rects()
 	for road:Rect2 in roads:
 		if visible.intersects(road):draw_rect(road,Color("59533e"))
@@ -904,7 +940,7 @@ func _contract_disease()->void:
 func _draw_settlement_scenery(scenery:Dictionary)->void:
 	if scenery.has("path"):
 		var box:=_scenery_rect(scenery)
-		if not Rect2(camera_offset,MAP_SIZE).intersects(box):return
+		if not settlement_viewport().intersects(box):return
 		var texture:=_scenery_texture(scenery)
 		if texture!=null:draw_texture_rect(texture,box,false,Color(1.,1.,1.,float(scenery_fades.get(scenery.id,1.))))
 		return
@@ -953,13 +989,13 @@ func _draw_settlement()->void:
 	_draw_surface_shadows()
 	var ordered:Array[Dictionary]=[{"kind":"player","y":player.y}]
 	if parked_mount.is_finite():ordered.append({"kind":"parked_horse","y":parked_mount.y})
-	var visible:=Rect2(camera_offset,MAP_SIZE).grow(192.)
+	var visible:=settlement_viewport().grow(192.)
 	for actor:Dictionary in followers.actors:
 		if visible.has_point(actor.position):ordered.append({"kind":"follower","y":actor.position.y,"record":actor})
 	for marker:Dictionary in landmarks:
 		ordered.append({"kind":"marker","y":_marker_rect(marker.position).end.y,"record":marker})
 	for scenery:Dictionary in _settlement_scenery():
-		if scenery.has("path") and not Rect2(camera_offset,MAP_SIZE).intersects(_scenery_rect(scenery)):continue
+		if scenery.has("path") and not settlement_viewport().intersects(_scenery_rect(scenery)):continue
 		ordered.append({"kind":"scenery","y":scenery.get("sort_y",scenery.bounds.end.y),"record":scenery})
 	if inhabitants!=null:
 		for actor:Dictionary in inhabitants.actors:
@@ -981,18 +1017,59 @@ func _draw_settlement()->void:
 				if marker.destination=="world" and native_layout.is_empty():
 					draw_rect(Rect2(marker.position-Vector2(28,4),Vector2(56,8)),Color("4b4838"))
 				if nearest==marker:draw_rect(Rect2(marker.position-Vector2(14,2),Vector2(28,2)),ACCENT)
-func _draw_settlement_labels()->void:
-	# Marker text remains legible even when a figure briefly passes in front,
-	# and belongs to the interface rather than the photographed scenery.
+# Shop/landmark text is screen-space ink: the same glyph pitch at every
+# magnification and after the outdoor wash. If its normal ground anchor
+# leaves the safe screen area while the building is still visible, move
+# the whole label into that area rather than hiding or truncating it.
+func settlement_labels()->Array[Dictionary]:
+	var placed:Array[Dictionary]=[]
+	if mode not in ["town","village"]:return placed
+	var view:=settlement_viewport()
 	for marker:Dictionary in landmarks:
 		var box:=_marker_rect(marker.position)
-		var center:=Vector2(box.get_center().x,box.end.y+24)
-		var screen:=center-camera_offset
-		var half_width:=font.get_string_size(marker.label,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x*.5
-		# Scrolling must not draw a service label over the fixed title,
-		# clock or action hint, or truncate one against a viewport edge.
-		if screen.y<106. or screen.y>655. or screen.x-half_width<16. or screen.x+half_width>MAP_SIZE.x-16.:continue
-		_draw_centered(marker.label,center,17,TEXT)
+		var scenery:Dictionary=native_layout.get("by_id",{}).get(marker.get("object_id",""),{})
+		if not view.intersects(box) and (scenery.is_empty() or not view.intersects(_scenery_rect(scenery))):continue
+		var at:=settlement_world_to_screen(Vector2(box.get_center().x,box.end.y))+Vector2(0.,24.)
+		var label_size:=Vector2(ceilf(font.get_string_size(marker.label,HORIZONTAL_ALIGNMENT_LEFT,-1,SETTLEMENT_LABEL_SIZE).x/2.)*2.+14.,24.)
+		var wanted:=(at-Vector2(label_size.x*.5,19.)).snapped(Vector2(2,2))
+		var low:=SETTLEMENT_LABEL_AREA.position
+		var high:=SETTLEMENT_LABEL_AREA.end-label_size
+		var top:=wanted.clamp(low,high)
+		var rect:=Rect2(top,label_size)
+		# Compactly separate adjacent service titles at the wide view and
+		# near an edge, preferring the closest native-grid vertical slot.
+		var found:=false
+		for row in range(0,20):
+			for side in [0] if row==0 else [-1,1]:
+				var candidate:=Rect2(top+Vector2(0.,28.*row*side),label_size)
+				if not SETTLEMENT_LABEL_AREA.encloses(candidate):continue
+				if placed.any(func(v):return Rect2(v.rect).grow(2.).intersects(candidate)):continue
+				rect=candidate;found=true;break
+			if found:break
+		# A custom editor layout may cluster services more tightly than
+		# the shipped town. If this vertical column has no space, find a
+		# clear whole title box elsewhere rather than losing its text.
+		if not found:
+			for y in range(int(low.y),int(high.y)+1,28):
+				for x in range(int(low.x),int(high.x)+1,ceili(label_size.x)+4):
+					var candidate:=Rect2(Vector2(x,y),label_size)
+					if placed.any(func(v):return Rect2(v.rect).grow(2.).intersects(candidate)):continue
+					rect=candidate;found=true;break
+				if found:break
+		placed.append({"marker":marker,"rect":rect})
+	return placed
+
+func _pointed_settlement_label(screen:Vector2)->Dictionary:
+	for entry:Dictionary in settlement_labels():
+		var marker:Dictionary=entry.marker
+		if Rect2(entry.rect).has_point(screen):return marker
+	return {}
+
+func _draw_settlement_labels()->void:
+	for entry:Dictionary in settlement_labels():
+		var rect:Rect2=entry.rect
+		draw_rect(rect,SETTLEMENT_LABEL_FILL)
+		MenuTheme.draw_native_text(self,font,rect.position+Vector2(7.,19.),entry.marker.label,SETTLEMENT_LABEL_SIZE,TEXT)
 
 const NAMEPLATE_FONT_SIZE:=16
 const NAMEPLATE_FILL:=Color("23221ddd")
@@ -1022,7 +1099,7 @@ func npc_nameplate(actor:Dictionary)->Dictionary:
 	if actor.is_empty() or actor.get("display_name","").is_empty():return {}
 	var label:String=actor.display_name
 	var width:=ceilf(font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,NAMEPLATE_FONT_SIZE).x/2.)*2.
-	var foot:Vector2=Vector2(actor.position).snapped(Vector2(2,2))-camera_offset
+	var foot:=settlement_world_to_screen(Vector2(actor.position).snapped(Vector2(2,2)))
 	var box_size:=Vector2(width+16.,26.)
 	var top:=Vector2(foot.x-box_size.x*.5,foot.y+10.).snapped(Vector2(2,2))
 	# Keep long names readable at viewport edges; the usual anchor remains
@@ -1036,7 +1113,7 @@ func pointer_npc()->Dictionary:
 	var pointer=get_tree().root.get_node_or_null("GamePointer")
 	if pointer==null or not pointer.pointer_is_visible():return {}
 	var local:=get_global_transform_with_canvas().affine_inverse()*Vector2(pointer.pointer_position)
-	return hovered_npc(local*MAP_SIZE/size+camera_offset)
+	return hovered_npc(settlement_screen_to_world(local*MAP_SIZE/size))
 
 func _draw_npc_nameplate()->void:
 	var plate:=npc_nameplate(pointer_npc())
