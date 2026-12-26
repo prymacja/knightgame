@@ -2,6 +2,11 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-26T14:53:00+01:00 — Remove generic Potion from new dungeon loot
+
+- `abbey4/expedition/layout.gd`, `expedition/floor.gd`, and `expedition/expedition.gd`: current chest, urn, locked chest and fallback bonus rolls substitute the former generic Potion slot with a ration at the exact same quantity and RNG consumption. All ten floor variants and admin-spawned dungeon objects use the rule. Exposed, partially claimed and serialized old rewards remain exact; acquired or player-dropped stacks, Apothecary/Spawner stock, throwable flasks, and outdoor loot remain unchanged. No geometry, inventory, rarity or visual changes.
+- `abbey4/tools/prop_loot_balance_test.gd`, `round_wooden_shield_test.gd`, `documentation/dungeon-props.md`: verified 52,000 paired prop RNG states (865 former potion rolls), 4,000 historical/current fallback rolls (156 substitutions), 30 actual seeded procedural/Boss-1 plans and corpse rewards, legacy exposed urn and fresh chest reload, saved admin loot, live loot and lock behavior. Headless prop audit 23/23, real Compatibility 24/24 (render inspected), chest regression, selective loot 44, physical loot 17, and legacy shield pool 7,263 checks passed with zero failures.
+
 ## 2026-12-26T14:35:00+01:00 — Scattered cathedral memorials and low wicker fence
 
 - Expanded the actual cathedral green close from 23 to 50 graves (22 western, 28 eastern). Five distinct weathered forms occupy irregular clustered positions instead of near-single rows; exact footprint checks leave wall breaks and all surrounding structures and paving free. Existing landmarks, walkable service routes, resident spawn cells, drainage and default Village unchanged; only four Town ground shadow chunks altered.

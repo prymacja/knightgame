@@ -115,7 +115,7 @@ func configure(host, floor_index: int, layout: Dictionary, state: Dictionary, ar
 				if saved_axis.length_squared()>.01: axis=saved_axis
 			_remember_corpse(source,old.get("pos",source.position),axis,true)
 	plan.props.append_array(floor_state.spawned_props)
-	Layout.apply_loot_rules(plan,floor_state,host.run.seed,depth)
+	Layout.apply_loot_rules(plan,floor_state,host.run.seed,depth,not is_wilderness())
 	match arrival:
 		"exit": player = plan.exit
 		"camp": player = plan.camp
@@ -721,7 +721,7 @@ func spawn_destructibles()->String:
 	var spawned:=Layout.spawn_destructibles(placement_plan,active,player,enemies,expedition.run.seed,depth,serial,5)
 	if spawned.size()!=5: return "Not enough safe space for five destructibles."
 	for prop:Dictionary in spawned:
-		Layout.assign_revised_loot(prop,expedition.run.seed,depth,floor_state.get("round_shield_loot_v1",false),floor_state.get("polearm_loot_v1",false))
+		Layout.assign_revised_loot(prop,expedition.run.seed,depth,floor_state.get("round_shield_loot_v1",false),floor_state.get("polearm_loot_v1",false),is_wilderness())
 	plan.props.append_array(spawned)
 	floor_state.spawned_props.append_array(spawned)
 	floor_state.admin_spawn_serial=serial+5

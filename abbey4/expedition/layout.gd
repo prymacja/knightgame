@@ -863,6 +863,8 @@ static func _prop(kind: String, heading: int, p: Vector2, id: String, loot: Dict
 		"breakable": breakable, "wall_index": -1, "wall_normal": Vector2.ZERO
 	}
 
+# The raw layout stream retains historical rewards for already-exposed
+# pre-v2 loot. All current dungeon reward rolls pass through apply_loot_rules.
 static func _prop_loot(kind: String, depth: int, rng: RandomNumberGenerator) -> Dictionary:
 	# A stack contains that many actual containers, so each container
 	# rolls its own normal reward rather than multiplying a single roll.
@@ -903,7 +905,7 @@ const CHEST_PREMIUM := ["reinforced_cuirass","reinforced_helm","mail","chestplat
 const WARDROBE_CLOTHING := ["tunic","plain_surcoat","cassock","habit","hood_up","cap"]
 const GEMS := ["amber","amethyst","ruby","emerald","diamond"]
 
-static func revised_prop_loot(kind:String,depth:int,rng:RandomNumberGenerator,locked:=false,round_shield_pool:=false,polearm_pool:=false)->Dictionary:
+static func revised_prop_loot(kind:String,depth:int,rng:RandomNumberGenerator,locked:=false,round_shield_pool:=false,polearm_pool:=false,legacy_potion_pool:=false)->Dictionary:
 	if kind=="chest":
 		var gear:Array=CHEST_PREMIUM if locked else (CHEST_GEAR if round_shield_pool else LEGACY_CHEST_GEAR)
 		var reward:Dictionary={"gold":rng.randi_range(5,9)+depth}
@@ -915,7 +917,9 @@ static func revised_prop_loot(kind:String,depth:int,rng:RandomNumberGenerator,lo
 			if chance<(.08 if locked else .025+float(depth)*.005): pick="halberd"
 			elif chance<(.20 if locked else .12+float(depth)*.005): pick="battle_axe"
 		reward[pick]=1
-		reward[["fuel","potion","torch"][rng.randi_range(0,2)]]=2 if locked else 1
+		# Keep the old three-way roll and subsequent RNG draws identical.
+		var supplies:=["fuel","potion" if legacy_potion_pool else "food","torch"]
+		reward[supplies[rng.randi_range(0,2)]]=2 if locked else 1
 		if locked: reward[GEMS[rng.randi_range(1,GEMS.size()-1)]]=1
 		return reward
 	if kind=="explorer_remains":
@@ -931,22 +935,34 @@ static func revised_prop_loot(kind:String,depth:int,rng:RandomNumberGenerator,lo
 		if rng.randf()>=.25: return {}
 		if kind in ["sarcophagus","upright_sarcophagus"]:
 			return {GEMS[rng.randi_range(0,GEMS.size()-1)]:1} if rng.randf()<.2 else {"gold":rng.randi_range(2,4)+depth}
-		var choices:=["fuel","food","gold"] if kind!="urn" else ["fuel","potion","gold"]
+		var choices:=["fuel","potion" if legacy_potion_pool and kind=="urn" else "food","gold"]
 		var item:String=choices[rng.randi_range(0,choices.size()-1)]
 		return {item:(1+depth if item=="gold" else rng.randi_range(1,mini(2,prop_max_hits(kind))))}
 	# Damaged benches, tables, chairs, stools and looms are just furniture.
 	return {}
 
-static func assign_revised_loot(prop:Dictionary,seed_value:int,depth:int,round_shield_pool:=false,polearm_pool:=false)->void:
+static func assign_revised_loot(prop:Dictionary,seed_value:int,depth:int,round_shield_pool:=false,polearm_pool:=false,legacy_potion_pool:=false)->void:
 	var rng:=_roll(seed_value,depth,74,hash(String(prop.id)))
-	prop.loot=revised_prop_loot(prop.kind,depth,rng,prop.get("locked",false),round_shield_pool,polearm_pool)
+	prop.loot=revised_prop_loot(prop.kind,depth,rng,prop.get("locked",false),round_shield_pool,polearm_pool,legacy_potion_pool)
 	prop.loot_v2=true
 
 # This post-layout pass runs on the private, duplicated plan before collision
 # or rendering is built. Removing surplus unused chests cannot invalidate the
 # already validated walk/attack routes. Prior visited layouts stay identical.
-static func apply_loot_rules(plan:Dictionary,state:Dictionary,seed_value:int,depth:int)->void:
+static func apply_loot_rules(plan:Dictionary,state:Dictionary,seed_value:int,depth:int,exclude_potion:=true)->void:
 	var legacy:Dictionary=state.get_or_add("legacy_loot_ids",{})
+	var potion_legacy:Dictionary=state.get_or_add("potion_legacy_ids",{})
+	if exclude_potion and not state.get("potion_loot_v1",false):
+		# Already exposed/claimed rewards reconstruct their pre-update roll.
+		# An untouched object uses the new supply substitution on entry.
+		for key in ["broken","opened","loot_taken"]:
+			for id in state.get(key,{}):potion_legacy[id]=true
+		state.potion_loot_v1=true
+	# Admin-spawned revised records already store their final reward in the
+	# save (unlike ordinary generated props); never reroll those records.
+	var saved_spawned:Dictionary={}
+	for prop:Dictionary in state.get("spawned_props",[]):
+		if prop.get("loot_v2",false):saved_spawned[prop.id]=true
 	if not state.get("loot_rules_v2",false):
 		# Preserve loot that an existing save had already exposed or partially
 		# claimed. Never replace or regenerate those saved rewards.
@@ -975,7 +991,7 @@ static func apply_loot_rules(plan:Dictionary,state:Dictionary,seed_value:int,dep
 		if legacy.has(cache.id): continue
 		var cache_rng:=_roll(seed_value,depth,74,hash(String(cache.id)))
 		cache.locked=locked_ids.has(cache.id)
-		cache.loot=revised_prop_loot("chest",depth,cache_rng,cache.locked,state.get("round_shield_loot_v1",false),state.get("polearm_loot_v1",false))
+		cache.loot=revised_prop_loot("chest",depth,cache_rng,cache.locked,state.get("round_shield_loot_v1",false),state.get("polearm_loot_v1",false),not exclude_potion or potion_legacy.has(cache.id))
 		cache.loot_v2=true
 	for prop:Dictionary in plan.props:
 		if depth>=6 and depth<PROCEDURAL_FLOOR_COUNT and plan.get("enemy_tiers_v2",false) and prop.kind=="explorer_remains":
@@ -984,7 +1000,7 @@ static func apply_loot_rules(plan:Dictionary,state:Dictionary,seed_value:int,dep
 			prop.fallen_warrior=Skeletons.fallen(hash(Vector4i(seed_value,depth,hash(prop.id),0x66616c)),depth)
 			prop.loot=prop.fallen_warrior.loot.duplicate()
 			prop.loot_v2=true
-		if legacy.has(prop.id): continue
+		if legacy.has(prop.id) or saved_spawned.has(prop.id): continue
 		if prop.has("cache_id") and caches.has(prop.cache_id):
 			var cache:Dictionary=caches[prop.cache_id]
 			prop.locked=cache.get("locked",false)
@@ -992,7 +1008,7 @@ static func apply_loot_rules(plan:Dictionary,state:Dictionary,seed_value:int,dep
 			prop.loot=cache.loot.duplicate()
 			prop.loot_v2=cache.get("loot_v2",false)
 		elif prop.kind!="brazier" and prop.kind!="explorer_remains":
-			assign_revised_loot(prop,seed_value,depth,state.get("round_shield_loot_v1",false),state.get("polearm_loot_v1",false))
+			assign_revised_loot(prop,seed_value,depth,state.get("round_shield_loot_v1",false),state.get("polearm_loot_v1",false),not exclude_potion or potion_legacy.has(prop.id))
 
 
 static func _box_gap(box: Rect2, point: Vector2) -> float:

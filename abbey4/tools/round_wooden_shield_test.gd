@@ -154,7 +154,7 @@ func _initialize()->void:
 		expected[Layout.LEGACY_CHEST_GEAR[old.randi_range(0,Layout.LEGACY_CHEST_GEAR.size()-1)]]=1
 		expected[["fuel","potion","torch"][old.randi_range(0,2)]]=1
 		old.seed=seed
-		var legacy:=Layout.revised_prop_loot("chest",0,old,false,false)
+		var legacy:=Layout.revised_prop_loot("chest",0,old,false,false,false,true)
 		check(legacy==expected,"Legacy chest seed and exact reward preserved")
 		old_drops+=int(legacy.has(Item))
 		old.seed=seed

@@ -3,6 +3,8 @@ extends SceneTree
 const Art=preload("res://dungeon_prop_art.gd")
 const Layout=preload("res://expedition/layout.gd")
 const Inventory=preload("res://equipment_data.gd")
+const Expedition=preload("res://expedition/expedition.gd")
+const CorpseLoot=preload("res://expedition/corpse_loot.gd")
 var failures:=0
 func check(ok:bool,word:String)->void:
 	print("PASS " if ok else "FAIL ",word)
@@ -71,7 +73,96 @@ func rendered_chest(stage,prop:Dictionary,slot:int)->void:
 	stage.light.set_shader_parameter("specular_strength",1.)
 	stage._process(0.)
 
+func potion_free(old:Dictionary)->Dictionary:
+	var converted:=old.duplicate()
+	if converted.has("potion"):
+		converted.food=int(converted.get("food",0))+int(converted.potion)
+		converted.erase("potion")
+	return converted
+
+func potion_pool_audit()->void:
+	var valid:=true
+	var removed:=0
+	var rng:=RandomNumberGenerator.new()
+	var old_rng:=RandomNumberGenerator.new()
+	for depth in range(Layout.FLOOR_COUNT):
+		for kind:String in Layout.PROP_KINDS+Layout.DEPTH_KINDS:
+			for i in 200:
+				var seed_value:=hash(Vector3i(depth,hash(kind),i))
+				rng.seed=seed_value
+				old_rng.seed=seed_value
+				var locked:bool=kind=="chest" and i%2==0
+				var revised:=Layout.revised_prop_loot(kind,depth,rng,locked,i%3==0,i%5==0)
+				var old:=Layout.revised_prop_loot(kind,depth,old_rng,locked,i%3==0,i%5==0,true)
+				removed+=int(old.has("potion"))
+				valid=valid and revised==potion_free(old) and rng.state==old_rng.state
+				if not valid:break
+			if not valid:break
+		if not valid:break
+	check(valid and removed>0,"All 52,000 depth/kind rolls change only old potion to ration, exact RNG state; %d substitutions"%removed)
+	var bonus_ok:=true
+	var bonus_removed:=0
+	for i in 2000:
+		for chest:bool in [true,false]:
+			var id:="cache_%d"%i
+			var old:=Expedition.cache_bonus(42,i%10,id,chest,i%2==0,true)
+			bonus_removed+=int(old.has("potion"))
+			bonus_ok=bonus_ok and Expedition.cache_bonus(42,i%10,id,chest,i%2==0)==potion_free(old)
+	check(bonus_ok and bonus_removed>0,"All 4,000 fallback bonus rolls retain gear, quantity and chance; %d potion replacements"%bonus_removed)
+	# Boss-1 has fixed geometry, so search the real authored plan's actual
+	# chest and urn records, not an artificial reward-table fixture.
+	var boss_seed:=0
+	var old_boss:Dictionary={}
+	var chest_id:=""
+	var urn_id:=""
+	for seed_value in range(1,500):
+		var candidate:=Layout.generate(seed_value,Layout.BOSS_FLOOR)
+		Layout.apply_loot_rules(candidate,{"loot_rules_v2":true},seed_value,Layout.BOSS_FLOOR,false)
+		var chests:Array=candidate.containers.filter(func(c):return c.loot.has("potion"))
+		var urns:Array=candidate.props.filter(func(p):return p.kind=="urn" and p.loot.has("potion"))
+		if not chests.is_empty() and not urns.is_empty():
+			boss_seed=seed_value;old_boss=candidate;chest_id=chests[0].id;urn_id=urns[0].id;break
+	check(boss_seed>0,"Found genuine old Boss-1 potion chest and urn")
+	if boss_seed>0:
+		var before:Dictionary={}
+		for prop:Dictionary in old_boss.props:before[prop.id]=prop.loot.duplicate()
+		var state:Dictionary={"loot_rules_v2":true,"broken":{urn_id:true},"loot_taken":{urn_id:{"gold":1}}}
+		var boss:=Layout.generate(boss_seed,Layout.BOSS_FLOOR)
+		Layout.apply_loot_rules(boss,state,boss_seed,Layout.BOSS_FLOOR)
+		var same_geometry:=true
+		var current:Dictionary={}
+		for prop:Dictionary in boss.props:
+			current[prop.id]=prop.loot.duplicate()
+			var old:Dictionary=old_boss.props.filter(func(p):return p.id==prop.id)[0]
+			var stripped:=prop.duplicate(true);stripped.erase("loot")
+			var original:=old.duplicate(true);original.erase("loot")
+			same_geometry=same_geometry and stripped==original
+		check(same_geometry and current[urn_id]==before[urn_id] and current[chest_id]==potion_free(before[chest_id]),"Old exposed urn retains its potion; unexposed chest substitutes a ration without geometry change")
+		state.broken[chest_id]=true
+		var restored:=Layout.generate(boss_seed,Layout.BOSS_FLOOR)
+		Layout.apply_loot_rules(restored,state,boss_seed,Layout.BOSS_FLOOR)
+		check(restored==boss and not state.potion_legacy_ids.has(chest_id),"Newly broken chest never reverts to previous potion pool after save/reload")
+	# All ordinary real generation branches, for resident / authored floors.
+	var all_clean:=true
+	var plan_count:=0
+	for d in range(Layout.FLOOR_COUNT):
+		for seed_value in range(1,4):
+			var generated:=Layout.generate(seed_value,d,true,false,true,true,true,true,d<3,true,true)
+			if generated.is_empty():all_clean=false;continue
+			Layout.apply_loot_rules(generated,{"loot_rules_v2":true,"rare_chests_v2":true,"round_shield_loot_v1":true,"polearm_loot_v1":true},seed_value,d)
+			all_clean=all_clean and generated.props.all(func(p):return not p.loot.has("potion")) and generated.containers.all(func(c):return not c.loot.has("potion"))
+			for source:Dictionary in generated.enemies:
+				var body:=CorpseLoot.record(source,source.position,Vector2.RIGHT,seed_value,d)
+				all_clean=all_clean and not body.get("loot",{}).has("potion")
+			plan_count+=1
+	check(all_clean and plan_count==30,"30 genuine procedural and authored floors plus corpse rolls contain no new generic potion")
+	var stored:Dictionary={"id":"stored_urn","kind":"urn","loot":{"potion":1,"gold":7},"loot_v2":true}
+	var fake_plan:Dictionary={"containers":[],"props":[stored.duplicate(true)]}
+	Layout.apply_loot_rules(fake_plan,{"loot_rules_v2":true,"spawned_props":[stored]},1,0)
+	check(fake_plan.props[0]==stored,"Existing serialized admin prop reward remains byte-equivalent")
+
 func run()->void:
+	potion_pool_audit()
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=1234
 	var rates:Dictionary={}
@@ -176,7 +267,7 @@ func run()->void:
 	if DisplayServer.get_name()!="headless":
 		await rendered_chest(stage,locked_prop,shadow_slot)
 	var good:Dictionary=demo.cache_rewards(unlocked)
-	check(good.size()>=3 and demo.open_cache(unlocked) and not demo.open_cache(unlocked),"Normal rare chest always supplies good gear, gold and provisions, exactly once")
+	check(good.size()>=3 and not good.has("potion") and demo.open_cache(unlocked) and not demo.open_cache(unlocked),"Normal rare chest always supplies good gear, gold and provisions without a generic potion, exactly once")
 
 	var empty:Dictionary={}
 	var with_loot:Dictionary={}
