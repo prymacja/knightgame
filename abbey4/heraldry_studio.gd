@@ -8,6 +8,10 @@ const Rig=preload("res://wardrobe.gd")
 const Composer=preload("res://arms_composer.gd")
 const Pixel=preload("res://arms_pixel_art.gd")
 const Pixels=preload("res://arms_pixel_catalog.gd")
+const EQUIPMENT_PREVIEW_SIZE:=Vector2i(168,96)
+const EQUIPMENT_HEADINGS:=[6,2,4] # back cape, front surcoat, broad shield face
+const HUMAN_FEET_Y:=44
+const HORSE_TOP:=54
 const SLOTS:=["field","pattern","charge","outline","third"]
 const HIDDEN_SWATCH:="Bronze" # Keep the catalog index stable for saved arts and existing templates.
 const PALETTES:=[["Traditional",0,2,4],["Royal",3,0,5],["Forest",4,5,0],["Imperial",6,0,5],["Crimson",2,5,0]]
@@ -113,7 +117,10 @@ func open(project:Dictionary,roll:bool,original:Dictionary={}) -> void:
 		art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		art.texture_filter=TEXTURE_FILTER_NEAREST
 	preview.custom_minimum_size.y=218
-	knight.custom_minimum_size.y=108
+	knight.custom_minimum_size=Vector2(EQUIPMENT_PREVIEW_SIZE*2)
+	# The assembled preview already has exactly two logical pixels per
+	# authored world texel. Keep it centered without a second scale pass.
+	knight.stretch_mode=TextureRect.STRETCH_KEEP_CENTERED
 	side.add_child(notice)
 	notice.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	notice.add_theme_font_size_override("font_size",16)
@@ -442,23 +449,47 @@ func _show() -> void:
 	source.load_png_from_buffer(Marshalls.base64_to_raw(payload.png))
 	_set_preview(source)
 	_show_knight(payload)
-	notice.text="Editing replaces the saved composition." if draft.has("advanced") else "Shield and surcoat"
+	notice.text="Editing replaces the saved composition." if draft.has("advanced") else ""
+	notice.visible=not notice.text.is_empty()
 	for slot in SLOTS: pickers[slot].color=Color(draft.colors[slot])
 	var pattern_index:=_find(catalog.patterns,str(draft.pattern))
 	color_rows.third.visible=pattern_index>=0 and catalog.patterns[pattern_index].get("third",false)
 	for key in flips: flips[key].set_pressed_no_signal(draft.get(key,false))
 	for slot in lists: _sync_list(slot)
 
-func _show_knight(data:Dictionary) -> void:
-	Arms.register(data,true)
+# The three specimens deliberately isolate the different heraldic surfaces.
+# Use the actual idle Wardrobe and horse covering compositor, never the
+# small EQ icons or a separately hand-painted imitation of the field.
+static func equipment_preview(data:Dictionary)->Image:
+	var sheet:=Image.create_empty(EQUIPMENT_PREVIEW_SIZE.x,EQUIPMENT_PREVIEW_SIZE.y,false,Image.FORMAT_RGBA8)
+	var crest:=Arms.register(data,true)
+	if crest.is_empty():return sheet
 	var rig:=Rig.new()
-	rig.look.surcoat=true
-	rig.look.crest="preview"
-	var strip:=Image.create_empty(228,104,false,Image.FORMAT_RGBA8)
-	for i in 3:
-		rig.render("Idle",0,[2,1,6][i])
-		strip.blit_rect(rig.fine_pixels(),Rect2i(106,84,76,104),Vector2i(i*76,0))
-	knight.texture=ImageTexture.create_from_image(strip)
+	rig.look.crest=crest
+	rig.look.right_arm=""
+	for i in EQUIPMENT_HEADINGS.size():
+		rig.look.cape="heraldic_cape" if i==0 else ""
+		rig.look.surcoat=i==1
+		rig.look.left_arm="shield" if i==2 else ""
+		rig.render("Idle",0,EQUIPMENT_HEADINGS[i])
+		var area:=rig.pixels.get_used_rect()
+		var feet:=Vector2i(36+i*48,HUMAN_FEET_Y)
+		sheet.blit_rect(rig.pixels,area,feet+area.position-Rig.ANCHOR)
+	# Only the editor needs this extra resource. Don't pull the large horse
+	# geometry/gear atlases into the creator or title dependency graph.
+	var horse_art=load("res://horse_art.gd")
+	var horse:=horse_art.equipped_pose(horse_art.pose(Vector2.RIGHT,false,0.,0.,"brown"),{"caparison":"heraldic_caparison"},{"crest":crest}) as Dictionary
+	var image:Image=horse.texture.get_image().get_region(Rect2i(horse.region))
+	var area:=image.get_used_rect()
+	# Keep every original horse pixel, and centre its complete profile below
+	# the figures. The production compositor omits the charge on the cloth.
+	sheet.blit_rect(image,area,Vector2i((EQUIPMENT_PREVIEW_SIZE.x-area.size.x)/2,HORSE_TOP))
+	return sheet
+
+func _show_knight(data:Dictionary) -> void:
+	var sheet:=equipment_preview(data)
+	sheet.resize(sheet.get_width()*2,sheet.get_height()*2,Image.INTERPOLATE_NEAREST)
+	knight.texture=ImageTexture.create_from_image(sheet)
 
 func apply() -> void:
 	if dirty: _compose()

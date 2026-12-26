@@ -2,6 +2,11 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-26T15:13:00+01:00 — Live heraldry equipment showcase
+
+- `abbey4/heraldry_studio.gd`: replaced the generic knight strip with native Wardrobe cape (rear), detailed surcoat (front), and full-face physical shield (side) specimens, plus a side-on horse in the actual field-only heraldic caparison below. One shared two-logical-pixel texture, original pose pixels, no duplicate explanation, and lazily loaded horse equipment. Pattern, pigment palette, charge and mirrors refresh through the ordinary deferred draft pipeline without altering saved arms until confirmation.
+- `abbey4/tools/heraldry_outfit_preview_test.gd`, `test_inventory.json`, and `documentation/character-creation.md`: exact native production-art comparisons, charge-free horse, real creator/gallery/picker/flip callbacks, unchanged original and Cancel/Apply, unclipped preview/confirmation at 1280×720 and 1024×576. All 31 headless and 32 actual Compatibility checks passed; native and reduced screenshots reviewed. Existing palette alignment 8, menu-resize headless 13, startup loading 20, projection 80 assembled poses and outline 464 pattern pairs/263 charge plates passed.
+
 ## 2026-12-26T15:13:00+01:00 — Knightly title and actual directional Creator likeness
 
 - `abbey4/character_creator.gd`: replaced the generic menu heading with the live gold **Sir [name] the [cognomen]** title; actual inputs, lookup, profile and seed remain unchanged. Redistributed patronage, appearance, dice and crest controls within the two framed columns, keeping the save/return actions. Below the face is a native strip of north, south and north-east plain-tunic poses from the real modular Wardrobe, sharing gameplay appearance mapping at two-logical-pixel pitch. Render only after a changed selection, coalescing UI events and keeping the rig detached from the player inventory.

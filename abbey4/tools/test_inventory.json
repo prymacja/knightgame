@@ -6,6 +6,11 @@
       "args": [], "expected": ["Creator live preview audit:", "0 failures"], "timeout_seconds": 180
     },
     {
+      "script": "heraldry_outfit_preview_test.gd", "gpu_only": false,
+      "reason": "Actual creator-to-heraldry navigation, native cape/surcoat/shield/horse caparison pose identity, live field and charge updates, clean save isolation and viewport resize.",
+      "args": [], "expected": ["Heraldry outfit preview audit:", "0 failures"], "timeout_seconds": 180
+    },
+    {
       "script": "ui_shop_hire_gauntlet_test.gd", "gpu_only": false,
       "reason": "Exact ordered stock/alias/defensive-copy oracle and real hire portraits from all seven candidates, crop bytes, cache identity, invalidation and bounded capacity.",
       "args": [], "expected": ["UI shop/hire gauntlet:", "0 failures"], "timeout_seconds": 180
