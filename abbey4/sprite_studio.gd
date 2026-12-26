@@ -385,7 +385,7 @@ func _build_enemy_palette()->void:
 	palette_pickers.clear()
 	var colors:=EnemyRig.default_palette(body_type)
 	if colors.is_empty():return
-	label(enemy_palette,"III    /    Palette",20,GOLD)
+	label(enemy_palette,"Palette",20,GOLD)
 	for key in colors:
 		var slot:=row(enemy_palette,key)
 		var picker:=preload("res://pointed_color_picker.gd").new()
@@ -606,7 +606,7 @@ func _ready() -> void:
 	right_scroll.add_child(right)
 	right.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	center.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	label(left,"I    /    Figure",20,GOLD)
+	label(left,"Figure",20,GOLD)
 	var body_row:=row(left,"Entity")
 	body_picker=OptionButton.new()
 	body_picker.custom_minimum_size.x=170
@@ -760,7 +760,7 @@ func _ready() -> void:
 	armor_picker.toggled.connect(func(on:bool):horse_model.look.armor="horse_armor" if on else "")
 	armor_row.add_child(armor_picker)
 	left.add_child(HSeparator.new())
-	label(left,"II    /    Motion",20,GOLD)
+	label(left,"Motion",20,GOLD)
 	var clips:=OptionButton.new()
 	motion_picker=clips
 	_refresh_motions()
@@ -818,7 +818,7 @@ func _ready() -> void:
 	female_clothes=VBoxContainer.new()
 	female_clothes.add_theme_constant_override("separation",9)
 	right.add_child(female_clothes)
-	label(female_clothes,"III    /    Clothing",20,GOLD)
+	label(female_clothes,"Clothing",20,GOLD)
 	var fbody=_layer_selector(female_clothes,"female_body","Body",female_model)
 	fbody.add_group("garment",["medieval_dress","fine_dress","nun_habit"],["Medieval dress","Fine dress","Nun habit"],"",false)
 	fbody.aliases["garment"]=["nun_habit_black","nun_habit_brown","nun_habit_white"]
@@ -841,7 +841,7 @@ func _ready() -> void:
 	elderly_clothes=VBoxContainer.new()
 	elderly_clothes.add_theme_constant_override("separation",9)
 	right.add_child(elderly_clothes)
-	label(elderly_clothes,"III    /    Clothing",20,GOLD)
+	label(elderly_clothes,"Clothing",20,GOLD)
 	var ehead=_layer_selector(elderly_clothes,"elderly_head","Head",elderly_model)
 	ehead.add_group("hood",ElderlyRig.Headwear.BASES,_gear_names(ElderlyRig.Headwear.BASES),"")
 	ehead.add_dye(self,"Cowl dye","hood_color",Rig.BASIC_SWATCHES.hood_color)
@@ -857,7 +857,7 @@ func _ready() -> void:
 	ebody.add_group("garment",["coat","bishop_vestments"],["Coat",Gear.ITEMS.bishop_vestments.label],"coat")
 	ebody.add_dye(self,"Coat dye","cloth",ElderlyRig.CLOTH_SWATCHES)
 	_female_choice(elderly_clothes,"Staff","staff",ElderlyRig.STAFF_OPTIONS.keys(),ElderlyRig.STAFF_OPTIONS.values(),elderly_model)
-	label(male_clothes,"III    /    Clothing and armor",20,GOLD)
+	label(male_clothes,"Clothing and armor",20,GOLD)
 	var mhead=_layer_selector(male_clothes,"male_head","Head",model)
 
 	var head_base=["","hood_up","hood_down","cap"]
@@ -889,7 +889,7 @@ func _ready() -> void:
 	var house: String=Rig.Heraldry.HOUSES.get(model.look.crest,"Custom" if model.look.crest!="" else "Unmarked")
 	label(male_clothes,"Arms    /    "+house,17,GOLD)
 	male_clothes.add_child(HSeparator.new())
-	label(male_clothes,"IV    /    Hands",20,GOLD)
+	label(male_clothes,"Hands",20,GOLD)
 	choice(male_clothes,"Right","right_arm",Gear.HANDS)
 	choice(male_clothes,"Left","left_arm",Gear.HANDS)
 

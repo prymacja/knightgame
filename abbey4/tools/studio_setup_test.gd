@@ -45,6 +45,19 @@ func framebuffer_matches(screen:Image,art:Image,origin:Vector2,pitch:float)->boo
 			if absf(c.r-actual.r)>.012 or absf(c.g-actual.g)>.012 or absf(c.b-actual.b)>.012:return false
 	return true
 
+func section_titles(studio:Studio)->bool:
+	var sections:Dictionary={"male":["Figure","Motion","Clothing and armor","Hands"],"female":["Figure","Motion","Clothing"],"elderly":["Figure","Motion","Clothing"],"penitent":["Figure","Motion","Palette"],"horse":["Figure","Motion"],"leper":["Figure","Motion"]}
+	var numbered:=RegEx.create_from_string("^[IV]+\\s*/")
+	for entity in sections:
+		choose(studio.body_picker,studio.entity_values.find(entity))
+		var visible:Array[String]=[]
+		for title:Label in studio.find_children("*","Label",true,false):
+			if numbered.search(title.text)!=null:return false
+			if title.is_visible_in_tree():visible.append(title.text)
+		for caption in sections[entity]:
+			if not caption in visible:return false
+	return true
+
 func run()->void:
 	graphical=DisplayServer.get_name()!="headless"
 	var studio:=Studio.new()
@@ -55,6 +68,7 @@ func run()->void:
 	if graphical:
 		root.warp_mouse(Vector2(30,40)) # keep the foreground reticle off sampled pigment
 		await frames()
+	check(section_titles(studio),"All six representative entity views use plain section headings with no Roman numeral markers")
 	choose(studio.body_picker,studio.entity_values.find("leper"))
 	check(studio.entity_values.count("leper")==1 and studio.leper_figure.visible and not studio.variant_row.visible and studio.leper_type_picker.item_count==9 and studio.motion_values==["Idle","Walk"],"One Leper entry; nine distinct authored types and only native Idle/Walk")
 	var native_ok:=true

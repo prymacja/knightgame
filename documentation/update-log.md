@@ -2,6 +2,10 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-26T17:22:05+01:00 — Simplify Sprite Studio section titles
+
+- Removed Roman numeral prefixes from Figure, Motion, Palette, Clothing, Clothing and armor, and Hands in `abbey4/sprite_studio.gd`, retaining their original font, color, hierarchy and all nonnumbered dividers. `abbey4/tools/studio_setup_test.gd` checks the real headings in six representative entity views; 21/21 headless and 23/23 Compatibility. The final Aetherial Studio preview also passed its 38 Compatibility checks and was visually reviewed.
+
 ## 2026-12-26T17:21:30+01:00 — Ambient settlement speech
 
 - Added 50 short medieval ambient lines in `abbey4/settlement_chatter.gd`; an independent RNG shuffles them without replacement, chooses only visible residents, avoids immediate speaker repetition, and spaces single active 4.5-second lines with quiet intervals. The native screen-space lettering floats 28 pixels upward and fades out, follows the displayed actor and camera zoom, respects opaque scenery and service labels, and is hidden/frozen under menus. No changes to resident RNG, identity, movement, hiring, saved state or World Map.
