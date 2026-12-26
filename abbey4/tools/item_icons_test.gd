@@ -156,11 +156,14 @@ func test()->void:
 	# Check ingredient-defining native witnesses, not the retired roast.
 	var ration:=catalog.icon("food").get_image()
 	var holes:=true
-	for p in [Vector2i(7,6),Vector2i(11,5),Vector2i(15,5),Vector2i(9,8),Vector2i(13,7),Vector2i(16,7)]:
+	for p in [Vector2i(7,6),Vector2i(11,5),Vector2i(14,5),Vector2i(9,8),Vector2i(13,7),Vector2i(16,7)]:
 		holes=holes and ration.get_pixelv(p)==Color("503923") and ration.get_pixelv(p+Vector2i.RIGHT)==Color("a17c4d")
-	check(holes and ration.get_pixel(6,11)==Color("a17c4d") and ration.get_pixel(6,14)==Color("a17c4d") and ration.get_pixel(6,12).r8>190 and ration.get_pixel(6,15).r8>190,"Rations have perforated hardtack and two separate lower cake rims")
+	var thin_rims:=true
+	for y in [10,13,16]:
+		thin_rims=thin_rims and ration.get_pixel(6,y)==Color("a17c4d") and ration.get_pixel(6,y+1).r8<=80
+	check(holes and thin_rims and ration.get_pixel(6,12).r8>190 and ration.get_pixel(6,15).r8>190 and ration.get_pixel(4,10)==Color("503923") and ration.get_pixel(9,12)==Color("503923"),"Three separate one-texel hardtack rims, rotated under a perforated top face")
 	check(ration.get_pixel(5,23)==Color("1b201a") and ration.get_pixel(5,22)==Color("c8b991") and ration.get_pixel(23,7).a==1. and ration.get_pixel(27,10).a==1. and ration.get_pixel(25,8).a==0. and ration.get_pixel(25,9).a==0.,"Dried fish has a distinct dark eye, dull skin and forked tail")
-	check(ration.get_pixel(21,15)==Color("e2aa70") and ration.get_pixel(25,18)==Color("773b2e") and ration.get_pixel(26,13).a==1. and ration.get_pixel(26,14).a==1. and ration.get_pixel(25,14).a==1.,"Apple retains curved red form and a connected woody stalk")
+	check(ration.get_pixel(21,16)==Color("e7b276") and ration.get_pixel(27,18)==Color("944134") and ration.get_pixel(26,12)==Color("c09a64") and ration.get_pixel(25,13)==Color("986c42") and ration.get_pixel(24,14)==Color("67462d") and ration.get_pixel(24,15)==Color("352218") and ration.get_pixel(24,22).a==0.,"Rounded shaded apple has a distinct connected diagonal woody stalk and clear base")
 	var ration_texels:Dictionary={}
 	var count_corner:=true
 	for y in 32:

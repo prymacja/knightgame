@@ -359,21 +359,24 @@ def rations(g):
     # directly on the native grid. The lower-right remains open for counts.
     biscuit=ramp('2b2017 503923 805a35 a17c4d c9a870 dfc18a')
     fish=ramp('1b201a 343a31 55594a 7c7b5b a49b76 c8b991')
-    apple=ramp('2d1b18 4d2922 773b2e 9d533a c27c55 e2aa70')
-    # Each entire biscuit has its own chipped low sidewall and top plane,
-    # so the compressed stack reads as three countable cakes, not a loaf.
-    for dx,dy in [(0,6),(1,3),(0,0)]:
-        def q(x,y):return x+dx,y+dy
-        g.poly([q(4,5),q(14,3),q(20,7),q(20,10),q(10,14),q(4,10),q(3,8)],biscuit[1])
-        g.poly([q(4,5),q(14,3),q(18,5),q(20,7),q(10,11),q(3,8)],biscuit[4])
-        g.poly([q(3,8),q(10,11),q(10,13),q(5,11),q(4,10)],biscuit[3])
-        g.poly([q(10,11),q(20,7),q(20,9),q(17,11),q(10,13)],biscuit[2])
-        g.line([q(10,14),q(16,12),q(18,11)],biscuit[0])
-        g.line([q(4,6),q(7,5),q(13,4)],biscuit[5])
-        g.line([q(5,9),q(8,10),q(10,11)],biscuit[4])
-    # Dark baked pinholes and uneven light toasted patches on the exposed
-    # top face. The pinholes lie on the two foreshortened rows of the cake.
-    for x,y in [(7,6),(11,5),(15,5),(9,8),(13,7),(16,7)]:
+    apple=ramp('371a18 672a23 944134 b9563e d47d56 e7b276')
+    # Three independently turned thin biscuits. Each plane has its own
+    # projected quadrilateral and one-texel rim, including exposed corners.
+    # Paint the lowest first, with slightly different front-edge slopes.
+    layers=[
+        ([(3,11),(15,8),(20,13),(9,17),(3,15)],[(3,15),(9,17),(20,13)],[(3,11),(15,8)],[(5,14),(9,16),(15,15)]),
+        ([(3,8),(13,5),(21,10),(10,14),(4,12)],[(4,12),(10,14),(21,10)],[(3,8),(13,5)],[(5,11),(9,13),(15,12)]),
+        ([(4,5),(14,3),(20,7),(9,11),(4,9)],[(4,9),(9,11),(20,7)],[(4,5),(14,3)],[(6,7),(10,9),(16,7)]),
+    ]
+    for plane,edge,highlight,shade in layers:
+        g.poly([(x,y+1) for x,y in plane],biscuit[1])
+        g.poly(plane,biscuit[4])
+        g.line([(x,y+1) for x,y in edge],biscuit[1])
+        g.line(edge,biscuit[3])
+        g.line(highlight,biscuit[5])
+        for x,y in shade:g.point((x,y),biscuit[3])
+    # Pinholes in the upper face, with baked edges and faint pits.
+    for x,y in [(7,6),(11,5),(14,5),(9,8),(13,7),(16,7)]:
         g.point((x,y),biscuit[1]);g.point((x+1,y),biscuit[3])
     for x,y in [(5,7),(6,7),(13,9),(14,8),(18,7)]:g.point((x,y),biscuit[3])
     # Dried fish, with an unmistakable narrow peduncle and forked tail.
@@ -396,16 +399,20 @@ def rations(g):
     for a,b in [((10,20),(11,21)),((13,18),(14,19)),((16,17),(17,18))]:g.line([a,b],fish[2])
     g.line([(4,22),(6,21),(8,21)],fish[4]);g.line([(8,21),(9,23),(8,25)],fish[1])
     g.point((5,23),fish[0]);g.point((5,22),fish[5]);g.line([(3,25),(5,25)],fish[0])
-    # Small irregular red apple, its paired shoulders and depressed stalk
-    # clearly separate it from the dried fish. No polished white spot.
-    g.line([(25,15),(25,14),(26,14),(26,13)],WOOD[2]);g.point((26,13),WOOD[4])
-    g.poly([(22,14),(24,13),(27,14),(29,17),(28,20),(26,21),(23,21),(22,22),(19,22),(18,20),(18,17),(20,14)],apple[1])
-    g.poly([(22,14),(24,14),(26,14),(28,17),(27,20),(25,21),(23,21),(22,22),(19,21),(19,17),(20,15)],apple[3])
-    g.poly([(21,15),(23,15),(23,17),(21,19),(20,20),(19,19),(19,17)],apple[4])
-    g.line([(20,16),(21,15)],apple[5]);g.line([(22,14),(24,15),(25,14)],apple[1])
-    g.poly([(25,18),(28,17),(28,20),(26,21),(23,21),(24,20)],apple[2]);g.line([(19,21),(21,22),(22,22)],apple[2]);g.point((22,20),apple[3])
-    # A few aged surface patches in the larger planes (not background).
-    for pt,col in [((12,10),biscuit[3]),((13,12),biscuit[3]),((7,13),biscuit[2]),((13,20),fish[3]),((16,18),fish[3]),((21,18),apple[3]),((26,19),apple[3])]:g.point(pt,col)
+    # Round red fruit; two raised shoulders frame a recessed stalk,
+    # narrowing towards the base. Place its stem AFTER the fruit so that
+    # it remains distinct from both the red skin and the fish behind it.
+    g.poly([(20,15),(21,14),(23,14),(24,15),(26,14),(27,14),(29,16),(29,18),(28,20),(26,21),(22,21),(20,20),(19,18),(19,16)],apple[1])
+    g.poly([(20,16),(21,15),(23,15),(24,16),(26,15),(27,15),(28,17),(27,20),(25,21),(22,20),(20,19)],apple[3])
+    g.poly([(20,16),(21,15),(23,16),(22,18),(21,19),(20,18)],apple[4])
+    g.point((21,16),apple[5]);g.point((22,17),apple[4])
+    g.poly([(27,16),(28,17),(28,19),(26,21),(23,21),(25,19)],apple[2])
+    g.point((26,18),apple[3]);g.point((24,20),apple[3])
+    g.line([(23,15),(24,16),(26,15)],apple[0])
+    g.line([(24,15),(25,13),(26,12)],WOOD[1])
+    g.point((26,12),WOOD[4]);g.point((25,13),WOOD[3]);g.point((24,14),WOOD[2])
+    # Dried-fish surface patches stay unchanged.
+    for pt,col in [((13,20),fish[3]),((16,18),fish[3])]:g.point(pt,col)
 
 def mushroom(g,x,y,kind,sz):
     # Individual harvested caps deliberately vary shape/stem lean, but a

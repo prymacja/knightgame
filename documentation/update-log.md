@@ -2,6 +2,11 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-27T00:49:54+01:00 — Refine Rations apple and biscuits
+
+- In `asset_sources/item_icons/bake.py`, painted three independently angled thin hardtack planes with one-texel sidewalls, perforated top and distinct rims. Redesigned the red apple as a rounded, shaded fruit with paired shoulders and exposed diagonal woody stalk. Dried fish geometry and count margin retained. Rebuilt only the changed Rations cell/manifest entry and updated its documentation contact cell. All 67 unrelated atlas cells and records remain byte-identical.
+- Native audit 1,783/1,783 headless and Compatibility; live Equipment, Item Spawner and saved Provisioner transaction audit 8/8 in both render modes. Inspected exact native and live inventory captures, including the unobstructed white quantity. No gameplay or pricing changes.
+
 ## 2026-12-27T00:47:13+01:00 — Refine Aetherial Dark translucency
 
 - `abbey4/aetherial_art.gd` now retains the original Dark interior pigment at 40% opacity and black inner contour at 35% opacity, with no opaque pixels. Light remains unchanged. `painting.gd` preserves underlying material and physical wall occlusion for both translucent states; no normal actor or lighting shader changes.
