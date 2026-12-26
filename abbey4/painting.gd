@@ -1375,7 +1375,9 @@ func draw_prop_flame(points: PackedVector2Array, foot: Vector2, tip: Vector2,
 	RenderingServer.canvas_item_add_polygon(surface_canvas,points,coverage)
 
 func _draw() -> void:
-	var aetherial_now:bool=game.enemies.any(func(actor):return Aetherial.active(actor.aetherial))
+	# Only Dark has an opaque, unlit contour. Light leaves every backing
+	# material intact and requires no special lighting branch.
+	var aetherial_now:bool=game.enemies.any(func(actor):return actor.aetherial==Aetherial.State.DARK)
 	if aetherial_now!=aetherial_bound:
 		game.light.set_shader_parameter("aetherial_visible",aetherial_now)
 		aetherial_bound=aetherial_now

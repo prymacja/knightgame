@@ -15,8 +15,8 @@ The focused `tools/entity_studio_test.gd` checks the actual picker, native frame
 ## Angel Aetherial state
 
 The Angel's State dropdown offers Normal and Aetherial (Light). Light
-replaces the silhouette's native one-cell inner boundary with pure white
-and retains only 10% interior pigment. The normal white field is hidden
+keeps the original native pigment at 40% opacity throughout, including
+the original silhouette, with no separate opaque white contour. The normal white field is hidden
 while previewing this ghostlike state and returns immediately on Normal.
 The Test area uses the same detached selection; no saved expedition actor
 or equipment is changed. Other body types and enemies expose no state

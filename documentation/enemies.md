@@ -171,8 +171,9 @@ During the committed bite, the descending bill can visibly meet the shield befor
 Enemy records optionally carry `aetherial` (0 Normal, 1 Light, 2 Dark).
 No species currently spawns spectral by default. Both polarities preserve
 the authored source footprint, physical hit masks, navigation, behavior,
-and draw-depth occlusion; a one-native-cell opaque inner contour is
-white or black before CRT grading, with 10% interior pigment. The interior
-does not overwrite backing surface material. Native cropped atlas cells
+and draw-depth occlusion. Light is the original native pigment at 40%
+opacity throughout without a solid white rim. Dark retains its one-native-cell
+black inner contour and 10% interior pigment before CRT grading. Light
+and the faint Dark interior do not overwrite backing surface material. Native cropped atlas cells
 and assembled rig poses are cached separately from original art. This is
 a purely visual state; no attack, movement, or stat modification.

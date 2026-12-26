@@ -2,6 +2,11 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-26T15:52:49+01:00 — Refine Aetherial Light translucency
+
+- In `abbey4/aetherial_art.gd`, Light now retains original pigment at uniform 40% opacity, including native silhouette pixels, with no solid white contour. The Dark state retains its prior black rim and 10% interior. `painting.gd` only enables the unlit contour lighting branch for Dark; Light retains the backing material, normal entities and physical depth. No changes to Protect or default Angel illumination.
+- The focused Studio/Test audit passed 11/11 headless and 15/15 real Compatibility, including all 40 assembled poses and combined Protect. Actual dungeon renderer passed all 12 checks, 443 visible and 483 wall-hidden Light pigment texels, exact backing material, unchanged Dark contour and restored normal pigment/material/light. Updated entity and Studio guides.
+
 ## 2026-12-26T15:38:00+01:00 — Angel Protect pose
 
 - Added held Protect action and forward-wrapped native shell geometry, with shoulder-connected wings, separate almost-touching tips, feathered silhouette and per-texel depth composition in `abbey4/{angel_art,wardrobe,sprite_test_area}.gd`. Existing spread, folded and flapping art unchanged. The actual Studio and detached Test expose the pose; normal movement/combat cancels the hold. No gameplay protection or save changes.

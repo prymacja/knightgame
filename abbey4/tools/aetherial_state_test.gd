@@ -26,8 +26,13 @@ func audit(source:Image,state:int)->bool:
 			var c:=ghost.get_pixelv(p)
 			if not Art.occupied(source,p):
 				if c.a!=0.:return false
+			elif state==Art.State.LIGHT:
+				var src:=source.get_pixelv(p)
+				if absf(c.a-.4)>.005 or Vector3(c.r,c.g,c.b).distance_to(Vector3(src.r,src.g,src.b))>.005:return false
+				if Art.contour(source,p):edge+=1
+				else:inside+=1
 			elif Art.contour(source,p):
-				if c!=(Color.WHITE if state==Art.State.LIGHT else Color.BLACK):return false
+				if c!=Color.BLACK:return false
 				edge+=1
 			else:
 				if absf(c.a-Art.INTERIOR_ALPHA)>.005:return false
@@ -37,7 +42,7 @@ func run()->void:
 	var raw:=Image.create_empty(9,9,false,Image.FORMAT_RGBA8)
 	raw.fill_rect(Rect2i(1,1,7,7),Color.BROWN)
 	raw.set_pixel(4,4,Color.TRANSPARENT)
-	check(audit(raw,Art.State.LIGHT) and audit(raw,Art.State.DARK),"Both exact native contour polarities, transparent holes, 10% interior")
+	check(audit(raw,Art.State.LIGHT) and audit(raw,Art.State.DARK),"Light preserves every native pigment at 40% opacity, with no opaque rim; Dark unchanged")
 	check(Art.image(raw,Art.State.NORMAL)==raw,"Normal path returns unmodified source")
 	change_scene_to_file("res://game_flow.tscn");await frames()
 	var flow=current_scene
@@ -84,7 +89,7 @@ func run()->void:
 	area.queue_redraw();await frames()
 	check(area.pose_clip=="Protect" and area.posed_rest=="Protect" and area.preview_model.look.aetherial==Art.State.LIGHT,"Protect holds with the independently selected Aetherial state")
 	if DisplayServer.get_name()!="headless":
-		check(area.preview_texture.get_image().get_data()==Art.wardrobe_pixels(area.preview_model,Art.State.LIGHT).get_data(),"Protect Test texture uses the same native ghost contour")
+		check(area.preview_texture.get_image().get_data()==Art.wardrobe_pixels(area.preview_model,Art.State.LIGHT).get_data(),"Protect Test texture uses the same translucent native pigment")
 		root.get_texture().get_image().save_png(OS.get_temp_dir().path_join("aetherial-angel-protect.png"))
 	tuning.close_studio_test();await frames()
 	studio.angel_state_picker.select(0);studio.angel_state_picker.item_selected.emit(0);studio._process(0.)

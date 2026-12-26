@@ -8,6 +8,14 @@ func tags(frame:Image,code:int)->int:
 	for i in range(2,bytes.size(),stride):
 		if bytes[i]==code:count+=1
 	return count
+func pixel_changes(a:Image,b:Image)->int:
+	var first:=a.get_data()
+	var second:=b.get_data()
+	var stride:=4 if a.get_format()==Image.FORMAT_RGBA8 else 3
+	var count:=0
+	for i in range(0,first.size(),stride):
+		if first[i]!=second[i] or first[i+1]!=second[i+1] or first[i+2]!=second[i+2]:count+=1
+	return count
 func contour_audit(material:Image,lit:Image,code:int,white:bool)->bool:
 	var n:=0
 	for y in material.get_height():
@@ -59,17 +67,25 @@ func run()->void:
 	if DisplayServer.get_name()!="headless":
 		var baseline:=native_buffers(stage)
 		var lit_baseline:Image=stage.lit.get_texture().get_image()
+		stage.enemies.clear();await settle(stage)
+		var background:=native_buffers(stage)
+		stage.enemies.append(d)
 		for state:int in [Spectral.State.LIGHT,Spectral.State.DARK]:
 			d.aetherial=state;await settle(stage)
 			var spectral:=native_buffers(stage)
 			var code:=roundi(Spectral.material_tag(state)*255.)
-			var clipped:=tags(spectral[1],code)
+			var light:=state==Spectral.State.LIGHT
+			var clipped:=pixel_changes(spectral[0],background[0]) if light else tags(spectral[1],code)
 			depth(stage,false);await frames(3)
-			var all:=tags(native_buffers(stage)[1],code)
+			var exposed:=native_buffers(stage)
+			var all:=pixel_changes(exposed[0],background[0]) if light else tags(exposed[1],code)
 			depth(stage,true);await frames(3)
-			check(clipped>20 and all>clipped,"Contour respects actual wall clipping (%d visible, %d hidden)"%[clipped,all-clipped])
-			var lit:Image=stage.lit.get_texture().get_image()
-			check(contour_audit(spectral[1],lit,code,state==Spectral.State.LIGHT),"Literal pre-CRT white or black contour in real native light buffer")
+			check(clipped>20 and all>clipped,"Spectral pigment respects actual wall clipping (%d visible, %d hidden)"%[clipped,all-clipped])
+			if light:
+				check(spectral[1].get_data()==background[1].get_data() and tags(spectral[1],87)==0 and not p.aetherial_bound,"Light has visible translucent pigment but no opaque rim or replacement material")
+			else:
+				var lit:Image=stage.lit.get_texture().get_image()
+				check(contour_audit(spectral[1],lit,code,false),"Dark retains literal pre-CRT black native contour")
 			check(p.enemy_poses[d]==initial_pose,"Physical atlas pose and attack silhouette unchanged")
 			root.get_texture().get_image().save_png(OS.get_temp_dir().path_join("aetherial-demon-%d.png"%state))
 		d.aetherial=Spectral.State.NORMAL;await settle(stage)
@@ -77,13 +93,15 @@ func run()->void:
 		check(baseline[0].get_data()==restored[0].get_data() and baseline[1].get_data()==restored[1].get_data(),"Restore normal atlas actor native pigment and material byte-for-byte")
 		check(lit_baseline.get_data()==stage.lit.get_texture().get_image().get_data(),"Restore normal atlas actor lit buffer byte-for-byte")
 		# Modular body uses the actual assembled Wardrobe pixels.
-		stage.enemies.clear()
+		stage.enemies.clear();await settle(stage)
+		var bandit_ground:=native_buffers(stage)
 		stage._configure_enemy(d,"bandit",11,1)
 		d.pos=witness.player+Vector2(40,0);d.mode="idle"
 		stage.enemies.append(d);await settle(stage)
 		var bandit_before:=native_buffers(stage)
 		d.aetherial=Spectral.State.LIGHT;await settle(stage)
-		check(tags(native_buffers(stage)[1],87)>20,"Actual modular bandit emits native white outline")
+		var bandit_light:=native_buffers(stage)
+		check(pixel_changes(bandit_light[0],bandit_ground[0])>20 and bandit_light[1].get_data()==bandit_ground[1].get_data() and tags(bandit_light[1],87)==0,"Actual modular bandit retains translucent native pigment, no opaque rim")
 		d.aetherial=Spectral.State.DARK;await settle(stage)
 		check(tags(native_buffers(stage)[1],94)>20,"Actual modular bandit emits native black outline")
 		d.aetherial=Spectral.State.NORMAL;await settle(stage)
