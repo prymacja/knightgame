@@ -921,4 +921,5 @@ func _confirm(patron: Dictionary) -> void:
 	}
 	if not _custom.is_empty(): profile.arms=_custom.duplicate(true)
 	_result.text = "Character ready. Patron saint %s." % patron.name if not patron.is_empty() else "Character ready without a patron saint."
+	if is_inside_tree():get_tree().call_group("soundscape","play","quill",-18.)
 	character_confirmed.emit(profile.duplicate(true))

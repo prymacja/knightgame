@@ -2,6 +2,10 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-26T01:10:19+01:00 — Give specialist merchants and character creation distinct sounds
+
+abbey4/audio, abbey4/soundscape.gd, abbey4/expedition/expedition.gd abbey4/character_creator.gd abbey4/heraldry_studio.gd and documentation/game-flow.md. Shop activity follows the active trade and pauses behind settings and equipment. A purchase of at least ten gold produces a heavier coin sound. Uncorking a potion and signing a character or crest also have distinct cues. Checked all nine merchant types on an isolated Godot campaign and listened to the master capture.
+
 ## 2026-12-26T00:34:41+01:00 — Follow world terrain and settlement interiors in the ambient mix
 
 Abbey4 audio, soundscape.gd, game_flow.gd abbey4/abbey.gd abbey4/expedition/floor.gd abbey4/throwables.gd and documentation/game-flow.md. The world layer reads forest weights and nearby water from the map fields. Open ground, woodland, tavern and chapel have separate ambience. Verified the tavern, cathedral, town, village, world and dungeon targets on a temporary campaign. Numbered mono WAVs under abbey4/audio use the cue name plus one digit. The optional slash, heavy, cut, blunt, wood, steel, glass, splinter, stone, grass and hoof slots are wired but have no recordings. Missing slots stay silent.

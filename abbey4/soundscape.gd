@@ -14,6 +14,13 @@ var previous_position := Vector2.ZERO
 var gear_distance := 0.
 var rng := RandomNumberGenerator.new()
 var audio_output:=true
+const WORKSHOPS := {
+	"armorer":"forge", "weaponsmith":"forge", "tailor":"shears", "saddler":"leather",
+	"apothecary":"pestle", "chandler":"ember", "jeweler":"coin", "general_goods":"paper",
+	"supplies":"buckle"
+}
+var last_workshop := ""
+var workshop_wait := 0.
 
 func _ready() -> void:
 	# The Dummy audio driver has no audible sink. Starting native voices
@@ -70,6 +77,10 @@ func _process(dt:float) -> void:
 func _mix(flow) -> void:
 	targets.clear()
 	var game = flow.active
+	var shop := ""
+	if flow.destination=="expedition" and is_instance_valid(game) and game.surface_service in WORKSHOPS:
+		shop=game.surface_service
+	_workshop(shop,flow.equipment.visible or flow.tuning.visible)
 	if not is_instance_valid(game):
 		targets.fire = .16
 		return
@@ -104,6 +115,8 @@ func _mix(flow) -> void:
 			elif not game.surface_service.is_empty():
 				targets.market*=.42
 				targets.day*=.35
+				targets.night*=.35
+				if game.surface_service in ["armorer","weaponsmith","chandler"]:fire=.54
 		elif "region" in stage and stage.has_method("uses_horse"):
 			_region(stage)
 		elif game._in_encounter():
@@ -113,6 +126,16 @@ func _mix(flow) -> void:
 		_details(indoors,stage)
 	if flow.tuning.visible or flow.equipment.visible:
 		for key in targets:targets[key] *= .35
+
+func _workshop(shop:String,muted:bool) -> void:
+	if last_workshop!=shop:
+		last_workshop=shop
+		workshop_wait=.4
+	if muted or shop.is_empty():return
+	workshop_wait-=.1
+	if workshop_wait>0.:return
+	play(WORKSHOPS[shop],-21.,.85 if shop=="armorer" else 1.)
+	workshop_wait=rng.randf_range(7.,16.)
 
 func _region(stage) -> void:
 	var region=stage.region

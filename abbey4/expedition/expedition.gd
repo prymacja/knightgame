@@ -1085,7 +1085,7 @@ func _armorer_purchase(id:String,scroll:ScrollContainer)->void:
 		inventory.changed.emit()
 		return
 	if Inventory.MATERIALS.has(id):inventory.changed.emit()
-	_cue("coin")
+	_cue("till" if price>=10 else "coin")
 	_refresh_armorer_stock()
 
 func _leave_supplies() -> void:
@@ -1787,6 +1787,7 @@ func drink_potion() -> bool:
 	inventory.sync_provisions(supplies())
 	if checkpoint():
 		_update_hud()
+		_cue("cork")
 		_cue("bubble")
 		return true
 	run.potion+=1

@@ -462,6 +462,7 @@ func _show_knight(data:Dictionary) -> void:
 
 func apply() -> void:
 	if dirty: _compose()
+	if is_inside_tree():get_tree().call_group("soundscape","play","quill",-18.)
 	close(payload)
 
 func close(data:Dictionary={},error:String="") -> void:

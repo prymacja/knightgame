@@ -178,3 +178,7 @@ Weapon release varies breath and garment sounds, with a deeper set for heavy wea
 ### Follow world terrain and settlement interiors in the ambient mix
 
 The world layer reads forest weights and nearby water from the map fields. Open ground, woodland, tavern and chapel have separate ambience. Verified the tavern, cathedral, town, village, world and dungeon targets on a temporary campaign. Numbered mono WAVs under abbey4/audio use the cue name plus one digit. The optional slash, heavy, cut, blunt, wood, steel, glass, splinter, stone, grass and hoof slots are wired but have no recordings. Missing slots stay silent.
+
+### Give specialist merchants and character creation distinct sounds
+
+Shop activity follows the active trade and pauses behind settings and equipment. A purchase of at least ten gold produces a heavier coin sound. Uncorking a potion and signing a character or crest also have distinct cues. Checked all nine merchant types on an isolated Godot campaign and listened to the master capture.
