@@ -164,13 +164,15 @@ var settings: Dictionary
 var last_walk := Vector2.ZERO
 var queued_dir := Vector2.ZERO
 var bleed_distance := 0.
-const JUMP_TIME := .54
+const JUMP_SPEED_SCALE:=1.10
+const JUMP_DISTANCE:=92.8*1.25
+const JUMP_TIME := .54/JUMP_SPEED_SCALE
 var jump_duration := JUMP_TIME
 # Fatigue adds grounded preparation and landing; the ballistic timer remains
-# the original jump duration. Zero stamina still permits every stamina action.
+# fixed at the configured flight duration. Zero stamina still permits every action.
 const MIN_EFFORT_RATE:=.32
-const JUMP_PREP_BASE:=.24
-const JUMP_LAND_BASE:=.18
+const JUMP_PREP_BASE:=.24/JUMP_SPEED_SCALE
+const JUMP_LAND_BASE:=.18/JUMP_SPEED_SCALE
 var jump_prepare:=0.
 var jump_prepare_total:=0.
 var jump_landing:=0.
@@ -1543,7 +1545,7 @@ func _launch_jump()->void:
 	dodge=jump_duration
 	dodge_queue=0.
 	dash_dir=jump_queued_direction
-	jump_speed=92.8*settings.jump_distance/jump_duration
+	jump_speed=JUMP_DISTANCE*settings.jump_distance/jump_duration
 	impulse=Vector2.ZERO
 	invulnerable=.19
 	_spend_stamina(settings.jump_cost)
@@ -1589,7 +1591,7 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 	var maximum_barrier := guard_capacity()
 	barrier = clampf(barrier,0.,maximum_barrier)
 	if repair_wait <= 0.:
-		var wooden := inventory.shield_type(equipped_shield())=="wooden_shield"
+		var wooden := inventory.shield_type(inventory.shield_item())=="wooden_shield"
 		var rate := (40. if shield_lock>0. else 22.) if wooden else (25. if shield_lock>0. else 14.)
 		barrier = minf(maximum_barrier,barrier+dt*rate)
 	barrier_shown = move_toward(clampf(barrier_shown,0.,maximum_barrier),barrier,dt*360.)
@@ -1860,7 +1862,7 @@ func _sweep(mounted_contacts:Dictionary={}) -> void:
 		elif weapon=="mace":
 			force=(Cut.MACE_CHARGE_PUSH if swing_alt else Cut.MACE_PUSH)*settings.slash_push
 		elif weapon=="halberd":
-			force=Cut.SPEAR_THRUST_PUSH*settings.stab_push if cut==Cut.THRUST else 165.*settings.slash_push
+			force=Cut.HALBERD_THRUST_PUSH*settings.stab_push if cut==Cut.THRUST else 165.*settings.slash_push
 		elif weapon=="battle_axe":
 			force=(Cut.AXE_CHARGE_PUSH if swing_alt else Cut.AXE_PUSH)*settings.slash_push
 		# Refresh the lockout through the next held swing, but preserve
@@ -1874,7 +1876,7 @@ func _sweep(mounted_contacts:Dictionary={}) -> void:
 			# A real charge hit visibly carries its target forward, even
 			# during a committed enemy attack. Preserve their attack timer
 			# rather than silently deleting it; only the shove is stronger.
-			d.velocity=thrust_axis*force*1.40*(.65 if d.elite else 1.)
+			d.velocity=thrust_axis*Cut.MOUNTED_POLEARM_PUSH*settings.stab_push*1.40*(.65 if d.elite else 1.)
 			d.charge_push=d.velocity.length_squared()>1.
 		elif not committed and (inner_hit or sword_hit or weapon in ["mace","spear","halberd","battle_axe","torch"]):
 			d.velocity=(direction if cut==Cut.THRUST else offset.normalized())*force*(.55 if d.elite else 1.)
@@ -1929,7 +1931,7 @@ func apply_follower_hit(d:Devil,origin:Vector2,axis:Vector2,weapon:String,zone:i
 	d.hit_stun=maxf(d.hit_stun,.32)
 	var committed:=d.mode in ["wind","lunge","chant"] or (Skeletons.modular(d) and d.mode in ["dormant","reanimate"])
 	if not committed:
-		d.velocity=axis*(125. if tip else 78.)*(.55 if d.elite else 1.)
+		d.velocity=axis*(Cut.SPEAR_THRUST_PUSH if weapon=="spear" else (125. if tip else 78.))*(.55 if d.elite else 1.)
 	if d.hp<=0.:
 		_finish_enemy_death(d,axis)
 	else:
@@ -1993,15 +1995,15 @@ func _make_wooden_guard() -> ImageTexture:
 			mask.set_pixel(38-x,y,Color("eeddb8"))
 	return ImageTexture.create_from_image(mask)
 
-# Include a worn-out shield for capacity and recovery policy. An unusable
-# shield still occupies the hand but inventory.can_guard() stays false.
+# Equipment identity remains available for presentation/inventory only. An
+# exhausted shield stays physically equipped, but ordinary guard uses shield_item().
 func equipped_shield() -> String:
 	for item: String in [inventory.body.right_arm,inventory.body.left_arm]:
 		if item in inventory.SHIELDS: return item
 	return ""
 
 func guard_capacity(item := "") -> float:
-	if item=="": item=equipped_shield()
+	if item=="": item=inventory.shield_item()
 	return WOOD_BARRIER if inventory.shield_type(item)=="wooden_shield" else 100.
 
 # Rendering and collision select the same authored texture/anchor.
@@ -2768,7 +2770,7 @@ func _receive(d: Devil, guard_hit:=Vector2.INF) -> void:
 	if invulnerable > 0 and not guard:
 		return
 	var toward := (d.pos-player).normalized()
-	if guard_hit.is_finite() or _contact_distance(toward,d.radius)>0.:
+	if (guard_hit.is_finite() and guard and (inventory.can_guard() or inventory.has_weak_guard())) or _contact_distance(toward,d.radius)>0.:
 		var weak: bool = inventory.has_weak_guard()
 		var perfect := not weak and guard_age <= 0.22
 		var shield_item: String = inventory.shield_item()

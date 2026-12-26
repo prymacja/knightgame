@@ -166,7 +166,7 @@ func run() -> void:
 		g.guard_age=.1
 		g._receive(enemy)
 		var perfect: bool=is_equal_approx(g.barrier,cap-8.) and g.hp==100 and g.parry>.8 and enemy.mode=="stagger"
-		var expected_wear:=.018*(1.55 if item=="wooden_shield" else (1.2 if item=="buckler" else 1.))
+		var expected_wear:=.018*(1.55/5. if item=="wooden_shield" else (1.2 if item=="buckler" else 1./5.))
 		check(perfect and is_equal_approx(g.inventory.condition_of(item),1.-expected_wear),"%s timed parry drains 8 barrier plus correct wear"%item)
 		g.guard_age=.4
 		g._receive(enemy)
@@ -193,11 +193,11 @@ func run() -> void:
 	check(drains==[3.,2.,3.],"wood lets two sustained blocks break the pool, iron/buckler withstand three after a parry")
 	# A permanent break disables the temporary guard even after its refill.
 	install_shield(g,"wooden_shield")
-	g.inventory.set_condition("wooden_shield",.03,false)
+	g.inventory.set_condition("wooden_shield",.01,false)
 	var foe=g.Devil.new(); foe.pos=g.player+Vector2.RIGHT*34.
 	g._receive(foe)
 	for tick in 190: g._knight(1./60.,Vector2.ZERO,true)
-	check(g.inventory.condition_of("wooden_shield")==0. and not g.guard and g.barrier<=65.,"worn-out wooden shield cannot be raised after bar recovery")
+	check(g.inventory.condition_of("wooden_shield")==0. and not g.guard and g.guard_capacity()==100. and g.shieldless_aim,"worn-out wooden shield uses shieldless behavior after bar recovery")
 	# Equip conversion clamps down instead of filling the meter; no refill
 	# when swapping back to a bigger shield. Check that the HUD normalizes.
 	install_shield(g,"shield")

@@ -1045,12 +1045,20 @@ func wear_armor(raw_damage:float) -> void:
 			set_condition(item,condition_of(item)-armor_wear_cost(item,raw_damage))
 			return
 
+# Normalized condition consumption is independent of the temporary
+# barrier. Metal and wooden full-size shields now last five times longer;
+# the small buckler keeps its existing distinct wear.
+static func shield_wear_cost(item:String,perfect:bool)->float:
+	var cost:=.018 if perfect else .06
+	match shield_type(item):
+		"shield": return cost/5.
+		"wooden_shield": return cost*1.55/5.
+		"buckler": return cost*1.2
+	return 0.
+
 func wear_shield(item:String,perfect:bool) -> void:
 	if item in SHIELDS:
-		var cost:=.018 if perfect else .06
-		if shield_type(item)=="wooden_shield": cost*=1.55
-		elif item=="buckler": cost*=1.2
-		set_condition(item,condition_of(item)-cost)
+		set_condition(item,condition_of(item)-shield_wear_cost(item,perfect))
 
 func torch_count() -> int:
 	return int(owns("torch"))+torch_reserve

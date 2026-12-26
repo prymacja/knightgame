@@ -84,7 +84,8 @@ static func profile(d)->Dictionary:
 static func wear_shield(d)->void:
 	var item:=shield(d)
 	if item=="":return
-	var condition:=maxf(0.,float(d.skeleton_data.condition.get(item,1.))-.018)
+	var cost:=.018/5. if Gear.shield_type(item) in ["shield","wooden_shield"] else .018
+	var condition:=maxf(0.,float(d.skeleton_data.condition.get(item,1.))-cost)
 	d.skeleton_data.condition[item]=condition
 	if condition<=0.:
 		var hand:="right_arm" if d.skeleton_data.left else "left_arm"

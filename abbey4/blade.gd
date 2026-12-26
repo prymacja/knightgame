@@ -17,8 +17,12 @@ const SPEAR_THRUST_DAMAGE := 2.2
 const SPEAR_SWEEP_DAMAGE := .7
 const MACE_DAMAGE := 1.4
 const MACE_CHARGE_DAMAGE := MACE_DAMAGE * 3.
-const SPEAR_THRUST_PUSH := 400.
-const SPEAR_SWEEP_PUSH := 330.
+# Deliberate foot-thrust and sweep restraint: four percent of old force.
+const SPEAR_THRUST_PUSH := 16.
+const SPEAR_SWEEP_PUSH := 13.2
+# The separate horse charge and halberd retain their proven impact.
+const HALBERD_THRUST_PUSH := 400.
+const MOUNTED_POLEARM_PUSH := 400.
 const MACE_PUSH := 240.
 const MACE_CHARGE_PUSH := 420.
 const SPEAR_COST := 8.5

@@ -168,7 +168,7 @@ func run()->void:
 	print("12 nonlethal charge shove CPU p95 %.3f ms max %.3f ms"%[timings[ceili(timings.size()*.95)-1],timings[-1]])
 	check(pushes==12 and all_clear,"All twelve nonlethal hit impulses resolve safely in the actual forest arena")
 	click_attack(false)
-	# Actual Calm stage: healthy or broken metal shape, both aliases and
+	# Actual Calm stage: healthy metal or broken shieldless shape, both aliases and
 	# both hand placements, without turning a worn shield into a guard.
 	var shield_ok:=true
 	for item:String in ["shield","plain_shield"]:
@@ -182,9 +182,9 @@ func run()->void:
 			shield_ok=shield_ok and stage.is_calm() and stage.guard and stage.hud.guard_display_item==item and not stage.hud.weak_display and stage.guard_texture(item)==stage.SHIELD and stage.hud.guard_fill>.99
 			stage.inventory.set_condition(item,0.,false)
 			stage._knight(1./60.,Vector2.ZERO,true);stage.hud._process(.2)
-			shield_ok=shield_ok and not stage.guard and stage.shieldless_aim and stage.hud.guard_display_item==item and not stage.hud.weak_display and stage.hud.guard_fill==0.
+			shield_ok=shield_ok and not stage.guard and stage.shieldless_aim and stage.hud.guard_display_item=="" and stage.hud.weak_display and stage.hud.guard_fill==1. and stage.inventory.guard_speed_factor()==.80
 			stage.inventory.set_condition(item,1.,false)
-	check(shield_ok,"Calm metal shield correct full native arc for either alias/hand; exhausted item shows empty metal not weak guard")
+	check(shield_ok,"Calm metal shield correct full native arc for either alias/hand; exhausted item shows shieldless aim and has no guard")
 	prepare(stage,origin,Vector2.RIGHT,"spear")
 	stage.painting.paving.remains.clear()
 	stage.painting.paving.queue_redraw()

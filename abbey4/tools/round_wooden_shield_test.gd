@@ -99,10 +99,10 @@ func _initialize()->void:
 		var d=g.Devil.new()
 		d.pos=g.player+Vector2.RIGHT*45.
 		g._receive(d)
-		check(g.hp==100 and g.barrier==57. and is_equal_approx(g.inventory.condition_of(Item),1.-.018*1.55),"Perfect block identical wear and capacity")
+		check(g.hp==100 and g.barrier==57. and is_equal_approx(g.inventory.condition_of(Item),1.-.018*1.55/5.),"Perfect block identical wear and capacity")
 		g.guard_age=.35
 		g._receive(d)
-		check(g.hp==100 and g.barrier==23. and is_equal_approx(g.inventory.condition_of(Item),1.-(.018+.06)*1.55),"Regular block identical wear")
+		check(g.hp==100 and g.barrier==23. and is_equal_approx(g.inventory.condition_of(Item),1.-(.018+.06)*1.55/5.),"Regular block identical wear")
 		g.inventory.set_condition(Item,0.,false)
 		check(not g.inventory.can_guard(),"Broken round shield cannot block")
 		g.inventory.set_condition(Item,.76,false)

@@ -360,6 +360,43 @@ func live()->void:
 		check(is_equal_approx(game.inventory.condition_of("spear"),.98) and not game._mace_recoiling(),"Spear multiple contacts spent more than one sharpness tick or recoiled")
 		game._sweep()
 		check(is_equal_approx(a.hp,8.-damage) and is_equal_approx(b.hp,8.-damage),"Spear repeated same target damage")
+	# A special sweep gains exactly one cardinal native cell, not a
+	# second broad hitbox. The blade/shaft sprite remains unchanged.
+	var margin_ok:=true
+	for reflected in [false,true]:
+		held_trace(game,"spear",0,true,reflected)
+		scene._advance_sword_motion()
+		var exact:Dictionary={}
+		var width:int=scene.knight.spark.get_width()
+		for index:int in scene.knight.tip_motion_cells:exact[Vector2i(index%width,index/width)]=true
+		for cell:Vector2i in scene.knight.mace_samples:
+			exact[Vector2i(width-1-cell.x,cell.y) if scene.knight.mirror else cell]=true
+		var one:=Vector2i(-1,-1)
+		var two:=Vector2i(-1,-1)
+		var bounds:=Rect2i(Vector2i.ZERO,scene.knight.spark.get_size())
+		for q:Vector2i in exact:
+			for delta in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
+				var near:Vector2i=q+delta
+				var far:Vector2i=q+delta*2
+				if not bounds.has_point(far) or exact.has(near) or exact.has(far):continue
+				var neighbor:=false
+				for cardinal in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
+					if exact.has(far+cardinal):neighbor=true
+				if neighbor:continue
+				one=near;two=far;break
+			if one.x>=0:break
+		if one.x<0:
+			margin_ok=false
+			continue
+		scene.enemy_poses.clear()
+		var near_enemy=contact_probe(game,scene,tex,one,game.player+Vector2(70,0))
+		var far_enemy=contact_probe(game,scene,tex,two,game.player+Vector2(75,0))
+		game.enemies.assign([near_enemy,far_enemy])
+		scene._trace_trail()
+		game._sweep()
+		margin_ok=margin_ok and near_enemy.hp<8. and far_enemy.hp==8.
+	check(margin_ok,"Spear special adds precisely one native head-contact cell, not two, in either hand")
+	check(Cut.SPEAR_THRUST_PUSH<=20. and Cut.SPEAR_SWEEP_PUSH<=20. and Cut.HALBERD_THRUST_PUSH==400. and Cut.MOUNTED_POLEARM_PUSH==400.,"Foot spear has minimal force while halberd and mounted charge keep original impact")
 	held_trace(game,"mace",0,false)
 	var cells:=head_pair(scene.knight.tip_motion_regions(3,9))
 	scene.enemy_poses.clear()

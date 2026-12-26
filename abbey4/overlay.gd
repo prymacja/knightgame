@@ -61,11 +61,12 @@ func _process(delta: float) -> void:
 	var aiming: bool = active and not charging and not guarding and game.inventory.can_attack() and game.swing<=0. and not game.attack_pose_hold
 	if guarding:
 		guard_display_item = game.bash_shield if bashing else game.inventory.shield_item()
-		# A broken equipped metal shield cannot guard, but must not be
-		# visually reinterpreted as an unarmed/buckler-sized reticle.
-		if guard_display_item.is_empty() and not game.guard and game.shieldless_aim:
-			guard_display_item=game.equipped_shield()
+		# A permanently broken shield occupies the hand but has no
+		# defensive function. Use the same small arc as shieldless aim.
 		weak_display = guard_display_item in ["","buckler"]
+	elif not guard_display_item.is_empty() and game.inventory.condition_of(guard_display_item)<=0.:
+		guard_display_item=""
+		weak_display=true
 	# Retain the last active shape while it fades, including the last
 	# absorbed impact. Normalize all fills to their own barrier capacity.
 	if guarding or guard_alpha>0.:

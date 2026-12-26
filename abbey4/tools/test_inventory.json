@@ -761,7 +761,7 @@
     {
       "script": "stamina_fatigue_test.gd", "gpu_only": false,
       "reason": "Fatigue thresholds, zero-stamina actions, invariant strike and jump physics, actual native jump phases.",
-      "args": ["--preview"], "expected": ["Stamina fatigue audit: 373 checks, failures 0"], "timeout_seconds": 300
+      "args": ["--preview"], "expected": ["Stamina fatigue audit: 368 checks, failures 0"], "timeout_seconds": 300
     },
     {
       "script": "poison_flask_test.gd", "gpu_only": false,

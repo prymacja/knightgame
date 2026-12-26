@@ -154,9 +154,7 @@ static func incoming(game,d,raw:float,origin:Vector2)->Dictionary:
 	var toward:Vector2=d.pos.direction_to(origin)
 	if d.mode=="guard" and item!="" and toward.length_squared()>.01 and game._guard_ray_distance(toward,11.,d.bandit_data.face,item)>0.:
 		game._guard_sound(item)
-		var cost:=.06
-		if Gear.shield_type(item)=="wooden_shield":cost*=1.55
-		elif item=="buckler":cost*=1.2
+		var cost:=Gear.shield_wear_cost(item,false)
 		d.bandit_data.condition[item]=maxf(0.,current_condition(d,item)-cost)
 		d.bandit_data.guards+=1
 		d.velocity=-toward*42.

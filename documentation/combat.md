@@ -40,8 +40,8 @@ At attack speed 1.0, excluding the configured full-extension pose hold, duration
 | --- | ---: | ---: | ---: |
 | Sword slash | 0.585 | body 1.0 / tip 0.5 | body 90.75 / tip 206.25 |
 | Sword double-click thrust | 0.37 | 1.5 | 304 |
-| Spear thrust | 0.60 | 2.2 | 400 |
-| Spear double-click tip sweep | 0.56 | 0.7 | 330 |
+| Spear thrust | 0.60 | 2.2 | 16 |
+| Spear double-click tip sweep | 0.56 | 0.7 | 13.2 |
 | Mace normal swing | 0.545 | 1.4 | 240 |
 | Mace charged overhead | 1.12 | 4.2 (triple normal) | 420 |
 
@@ -168,8 +168,16 @@ In the dungeon, a Fire Flash also permanently lights ordinary unlit candle clust
 
 The spent count and airborne projectile checkpoint together on release. The impact zone is included in floor snapshots and restored on re-entry without replenishing the spent unit. Test with `tools/throwables_test.gd`; the audit covers exact labels/recipe, input migration, hand rules, native eight-heading arm frames, parabolic travel, swept impact, precise seeded wall/corner clipping of irregular splash masks, matching reflected water material and footsteps, burn duration, smooth native fade and lighting, and actual expedition R throws, checkpoint/re-entry and rendered floor captures. `tools/poison_flask_test.gd` exercises the additional flask, exact water-mask reuse, armor bypass, status expiry, real Game Demo item spawning and save/re-entry.
 
+### Full-run spear, shield and jump refinements
+
+The spear's ordinary thrust and double-click sweep apply only 4% of their old on-foot knockback (16 and 13.2 world units/s, respectively); the halberd thrust and separate sustained mounted charge retain their original 400-base force and charge multiplier. Follower spear attacks use the same low foot-thrust force. The alternate spear sweep gains a single cardinal native contact cell (two world units) around actually occupied fresh and still-visible head cells, preserving the chronological rank, hand/pose anchors, terrain-clear requirement, one hit per target and the existing sprite/trail. Other attacks and the spear thrust remain on their exact prior contact geometry.
+
+Full-size metal and wooden shields (all aliases, in either hand) consume one fifth of their previous permanent condition on identical blocks/parries. The temporary barrier pool, delay, repair rate, shield bash and perfect window are unaffected; buckler keeps its distinct wear. Bandit and modular skeleton shield durability follows the same fivefold longevity, with their own existing block categories. A broken shield occupies its physical equipment slot but has no shield guard or movement restriction. A held no-shield aim shows the normal small reticle, not an empty full-sized shield. No free protection appears from the broken item.
+
+The foot jump's base horizontal displacement increases from 92.8 to 116 units (25%); the same ballistic animation and peak run at 1.10× speed, including the fatigue-only grounded brace/recovery clocks. Custom jump settings still multiply the new bases. Fatigue never slows flight or changes its distance, and mounted jumps preserve earned horizontal momentum rather than adding a foot-style dash. Tests measure the real initial-to-final displacement and duration, both spear-hand margin witnesses, fully blocking terrain, native contact rank and physical shield wear.
+
 ### Mounted charge and depleted shield display
 
-The held mounted polearm stance suppresses the ordinary circular weapon aim marker for its entire windup/contact period; releasing it restores ordinary marker fading. The custom screen pointer and shield reticle are independent. If a permanently broken shield is still equipped and the knight enters shieldless aim, the HUD retains that actual shield’s authored silhouette (metal, wood or buckler) at zero fill, rather than incorrectly drawing an unarmed weak-reticle shape. It remains unable to block: no physical guard eligibility, collision mask, or barrier-recovery rule changes. Both plain and heraldic metal shield types and both hands use the same full metal arc.
+The held mounted polearm stance suppresses the ordinary circular weapon aim marker for its entire windup/contact period; releasing it restores ordinary marker fading. The custom screen pointer and shield reticle are independent. If a permanently broken shield is still equipped, it no longer provides guard, guard movement speed or a full-size reticle. The small shieldless aim arc and ordinary no-shield behavior apply, including on horseback. The ruined item stays visibly equipped and repairable. Both intact plain and heraldic metal shield types and both hands use the same full metal arc.
 
 The body-only follower renderer (also used for hidden incoming-bandit body probes) bypasses the canonical head-frame builder entirely. Its omitted trail cannot populate the real shared attack cache with empty ink. Actual follower melee contact uses the same canonical head cache as the player, with reflected private copies and the existing per-follower exact angle/contact LRU. The independent follower regression now verifies omitted-art probes followed by true player contact, player/follower head ranks and pixels, and retained masks across reflected poses. It reproduces the formerly missing halberd frame exactly.

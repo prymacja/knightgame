@@ -186,6 +186,17 @@ func run()->void:
 	var jump_zero:=jump_measure(0.)
 	check(jump_full.counts.x==0 and jump_full.counts.z==0 and jump_mid.counts.x>0 and jump_mid.counts.z>0 and jump_zero.counts.x>jump_mid.counts.x and jump_zero.counts.z>jump_mid.counts.z,"Only fatigue adds graded grounded jump preparation and landing")
 	check(jump_full.heights==jump_mid.heights and jump_full.heights==jump_zero.heights and is_equal_approx(jump_full.distance,jump_zero.distance),"Identical flight ticks, trajectory, peak and horizontal distance at zero stamina")
+	# Measure the real initial-to-final ground displacement, including
+	# the first launch tick and the terminal fractional tick.
+	reset("sword",100.)
+	var takeoff:Vector2=g.player
+	jump_key()
+	g._knight(DT,Vector2.ZERO,false)
+	var flight_ticks:=1
+	while g.dodge>0. and flight_ticks<80:
+		g._knight(DT,Vector2.ZERO,false)
+		flight_ticks+=1
+	check(absf(g.player.distance_to(takeoff)-92.8*1.25)<.2 and is_equal_approx(g.jump_duration,.54/1.1) and flight_ticks<=31,"Real unobstructed jump travels exactly 25% farther with a 10% faster flight clock")
 	# Tired preparations brake into the ground stance, not sliding in a
 	# stationary crouch while a directional key remains held.
 	reset("sword",0.)

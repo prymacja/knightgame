@@ -101,6 +101,14 @@ func legacy_head(game)->Dictionary:
 	for cell:Vector2i in scene.knight.mace_samples:
 		var p:=Vector2i(width-1-cell.x,cell.y) if scene.knight.mirror else cell
 		if not contacts.has(p):contacts[p]=256+int(scene.knight.mace_samples[cell])
+	if game._strike_weapon()=="spear" and game.swing_alt and game.cut!=Cut.THRUST:
+		var old:=contacts.duplicate()
+		var size:Vector2i=scene.knight.spark.get_size()
+		for q:Vector2i in old:
+			for delta in [Vector2i(-1,0),Vector2i(1,0),Vector2i(0,-1),Vector2i(0,1)]:
+				var p:Vector2i=q+delta
+				if p.x<0 or p.y<0 or p.x>=size.x or p.y>=size.y:continue
+				if not contacts.has(p) or int(old[q])<int(contacts[p]):contacts[p]=old[q]
 	var results:Dictionary={}
 	for enemy in scene.enemy_poses:
 		var data:Array=scene.enemy_poses[enemy]

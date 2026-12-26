@@ -424,6 +424,19 @@ func _trace_head_stroke(box:Rect2)->void:
 		var p:=Vector2i(width-1-cell.x,cell.y) if knight.mirror else cell
 		if not contacts.has(p): contacts[p]=256+int(knight.mace_samples[cell])
 	if contacts.is_empty(): return
+	if game._strike_weapon()=="spear" and game.swing_alt and game.cut!=game.Cut.THRUST:
+		# Add only a single native cell (two world units) around the
+		# registered head of the spear's sweeping special. Use the same
+		# chronological ranks, never extend the reach of the shaft or
+		# regenerate a retired trail. Actual wall contact stays authoritative.
+		var exact:=contacts.duplicate()
+		var bounds:=Rect2i(Vector2i.ZERO,knight.spark.get_size())
+		for cell:Vector2i in exact:
+			var rank:int=exact[cell]
+			for offset:Vector2i in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
+				var p:=cell+offset
+				if bounds.has_point(p) and (not contacts.has(p) or rank<int(contacts[p])):
+					contacts[p]=rank
 	# Rank the original insertion order once, before querying any actor.
 	# Stable ties preserve the first cell selected by the old dictionary
 	# scan. Fresh sample rank remains strictly before the lingering ribbon.

@@ -24,8 +24,14 @@ func run()->void:
 	gear.wear_armor(16.)
 	check(is_equal_approx(gear.condition_of("mail"),.92) and gear.condition_of("gambeson")==1.,"Outer intact mail takes next hit")
 	check(gear.repair("chestplate") and gear.condition_of("chestplate")==1. and gear.gold<30,"Armorer restores broken armor for gold")
+	var full_shields:=true
+	for item in ["shield","plain_shield","wooden_shield","plain_wooden_shield","round_wooden_shield","buckler"]:
+		var multiplier:=1.55 if "wooden" in item else (1.2 if item=="buckler" else 1.)
+		var divisor:=1. if item=="buckler" else 5.
+		full_shields=full_shields and is_equal_approx(Gear.shield_wear_cost(item,false),.06*multiplier/divisor) and is_equal_approx(Gear.shield_wear_cost(item,true),.018*multiplier/divisor)
+	check(full_shields,"All full-size metal/wood variants last five times longer; buckler keeps distinct wear")
 	gear.wear_shield("shield",true)
-	check(is_equal_approx(gear.condition_of("shield"),.982),"Parry wears shield less")
+	check(is_equal_approx(gear.condition_of("shield"),.9964),"Parry wears shield less")
 	gear.set_condition("shield",.01,false)
 	gear.wear_shield("shield",false)
 	check(not gear.can_guard() and gear.condition_of("shield")==0. and gear.owns("shield"),"Broken shield does not block; remains repairable")

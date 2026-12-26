@@ -2,6 +2,11 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-26T04:00:00+01:00 — Full-run feedback: shield durability, jump and spear
+
+- In `abbey4/abbey.gd`, `blade.gd`, `equipment_data.gd`, `bandit_enemy.gd`, `skeleton_enemy.gd`, `overlay.gd` and `painting.gd`, full-size wooden/metal shields now expend one fifth of their former permanent block condition; broken equipment uses ordinary shieldless aiming and movement without granting a block. Temporary barrier, buckler wear, shield geometry and repair policies remain distinct. The on-foot spear's knockback is near zero; mounted charge and halberd thrust preserve force. Increase only the alternate spear's head contact by one cardinal native cell with existing rank and wall clearance. Foot jumps travel 25% farther and run at 1.10× speed, preserving fixed fatigue-invariant flight and mounted motion.
+- Updated actual guard, durability, mounted contact, stamina and spear/mace regressions; the independent head-rank oracle accounts only for the intentional special-sweep margin. Real focused tests: stamina 365, wooden guard 40, round shield 7,263, spear/mace 190, mounted contact 18, native head/particle audit 309; all passed. Existing enemy guard contact 40 and Basilisk 48 also passed. No sprite, shader or save-format change.
+
 ## 2026-12-26T03:34:30+01:00 — Reduce title startup and diagnose the actual Windows launcher
 
 - Kept the real title lightweight by constructing the Equipment panel and native Wardrobe/attack geometry only on first access, deferring spawner art, sourcing the floor-count/save metadata from `expedition/layout_rules.gd`, and preparing the original gameplay audio at the Play/demo transition rather than behind the title. Menu visuals/cues, frame order, pointer, equipment identity, combat audio, save and generation behavior are retained.
