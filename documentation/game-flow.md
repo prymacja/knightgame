@@ -180,7 +180,7 @@ Game Flow owns the audio players. The campaign solar clock blends birds and noct
 
 ### Give bestiary encounters proximity and varied creature calls
 
-A pool of 16 voices plays dry mono calls, wing beats and bone rattles. Nearby attacks, occasional movement and deaths select by enemy family. Each cue avoids immediate repeats and has its own cooldown. Verified through the arena spawner and captured audio.
+A pool of 16 voices plays dry mono calls, wing beats and bone rattles. Nearby attacks, occasional movement and deaths select by enemy family. Each cue avoids immediate repeats and has its own cooldown. Verified through the arena spawner and captured audio. The giant snake, two-legged snake, winged snake and king cobra share three original 48 kHz mono turbulent-air hisses with distinct exhalation envelopes and no tonal growl. The quieter idle cue, attack transition, death, distance, occlusion, shuffle bag, pitch variation and cooldowns keep their existing dispatch; depth and pitch are species-specific. The reproducible generator is `asset_sources/snakes/bake_hisses.py`. `tools/snake_hiss_test.gd` audits real spawned serpent calls; a real audio driver additionally measures decoded master-bus PCM.
 
 ### Score menu controls, equipment, camp, trade and expedition interactions
 

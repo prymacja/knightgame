@@ -2,6 +2,11 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-26T15:07:00+01:00 — Original serpent hiss bank
+
+- Replaced `abbey4/audio/hiss0.wav`, `hiss1.wav`, and `hiss2.wav` with three short original, dry, broadband turbulent-air hisses, different exhalation tails and no pitched snarls; reproducible generator `asset_sources/snakes/bake_hisses.py`. Existing cue loudness, proximity, timing, obscuration, variation, wing layer and all non-serpent calls are preserved; adjusted serpent-specific pitch to maintain sibilance on lower variants and death. `abbey4/soundscape.gd`, `documentation/game-flow.md`.
+- Three 48 kHz mono takes passed measured peak/RMS, broadband, and edge-continuity checks. New `abbey4/tools/snake_hiss_test.gd` passed 28/28 headless-Dummy and 30/30 genuine PulseAudio null-sink checks (actual decoded master-bus playback). Registered in the full test inventory; no physical listening device available.
+
 ## 2026-12-26T14:57:00+01:00 — Enemy direction boundary stability
 
 - Added `abbey4/enemy_facing.gd` and per-actor native heading/cooldown in `abbey.gd` plus `expedition/floor.gd`: five-degree hysteresis across each ordinary 45-degree sector boundary, a minimum 0.20 seconds between ordinary changes, including sensing-limited floor actors and all directional species. The ordinary heading is preserved through checkpoint/re-entry; old records without either field initialize lazily. Physical movement, swept body collision, combat target selection and attack/guard rays do not wait for the presentation timer.

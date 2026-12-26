@@ -323,8 +323,8 @@ func _travel(flow) -> void:
 const Kinds = preload("res://enemy_kind.gd")
 const CALLS = {
 	"wolf":["snarl",.87],"dog":["bark",1.],"bear":["bear",.85],"bandit":["strain",.87],
-	"giant_snake":["hiss",.84],"king_cobra":["hiss",1.12],"two_legged_snake":["hiss",.7],
-	"winged_snake":["hiss",.93],"dragon":["roar",.73],"drake":["roar",1.08],
+	"giant_snake":["hiss",.96],"king_cobra":["hiss",1.12],"two_legged_snake":["hiss",.88],
+	"winged_snake":["hiss",1.03],"dragon":["roar",.73],"drake":["roar",1.08],
 	"small_demon":["fiend",1.33],"cantor":["fiend",.64],"penitent":["fiend",.96],
 	"giant_rat":["squeak",1.27],"bat_swarm":["squeak",1.08],"skeleton":["bones",1.],
 	"doe":["alarm",1.08],"stag":["alarm",.72],"basilisk":["hawk",.6],
@@ -406,7 +406,8 @@ func creature(stage,d,dying:=false,ambient:=false) -> void:
 		play("wings",db-4.,1.16 if kind=="bat_swarm" else .68,.42,offset,true)
 	if CALLS.has(kind):
 		var call:Array = CALLS[kind]
-		play(call[0],db,call[1]*(.77 if dying else 1.),.24 if dying else .48,offset,not dying)
+		var death_pitch:=.92 if call[0]=="hiss" else .77
+		play(call[0],db,call[1]*(death_pitch if dying else 1.),.24 if dying else .48,offset,not dying)
 
 func _nearby(flow,dt:float) -> void:
 	animal_tick-=dt

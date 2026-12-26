@@ -301,6 +301,11 @@
       "args": ["--preview"], "expected": ["Projected actor occlusion audit: 9 checks, failures 0"], "timeout_seconds": 300
     },
     {
+      "script": "snake_hiss_test.gd", "gpu_only": false,
+      "reason": "Actual game-flow cue import and dispatched serpent attack, ambient, death, distance and wall-attenuation sounds.",
+      "args": [], "expected": ["Snake hiss audit:", "0 failures"], "timeout_seconds": 180
+    },
+    {
       "script": "snake_motion_test.gd", "gpu_only": false,
       "reason": "Refined four-species serpent gait timing and all canonical shadow poses, actual eight-heading Studio hood/wing and gameplay captures.",
       "args": [], "expected": ["Snake motion audit: 12 checks, 0 failures"], "timeout_seconds": 300
