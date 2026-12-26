@@ -1985,6 +1985,7 @@ func dragon_frame(d) -> int:
 	# leads into jaw closure at 45% of Bite, on the shared contact tick.
 	var facing: Vector2 = d.strike if d.mode in ["wind","lunge","recover"] else game._enemy_target_point(d)-d.pos
 	facing=EnemyTactics.movement_facing(d,facing)
+	facing=game.EnemyFacing.presented(d,facing)
 	var side := posmod(roundi(facing.angle()*DIRECTIONS/TAU),DIRECTIONS)
 	var frame := floori(game.clock*16.)%40
 	match d.mode:
@@ -2018,6 +2019,9 @@ func turning_enemy_pose(d) -> Dictionary:
 	var facing: Vector2 = EnemyTactics.movement_facing(d,game._enemy_target_point(d)-d.pos)
 	if not d.cantor and d.mode in ["wind","lunge","recover"]:
 		facing = d.strike
+	elif d.cantor and d.mode in ["chant","recover"]:
+		facing=d.mark-d.pos
+	facing=game.EnemyFacing.presented(d,facing)
 	var clip := "Idle"
 	var phase := fposmod(game.clock/1.78+d.stride,1.)
 	var tint := Color.WHITE
@@ -2112,7 +2116,7 @@ func creature_pose(d)->Dictionary:
 			return {"clip":"Charge","phase":phase,"facing":d.strike}
 		var facing:Vector2=d.tactic_facing if d.tactic_facing.length_squared()>.01 else Vector2(d.facing,0.)
 		var running:bool=d.mode=="walk"
-		return {"clip":"Run" if running else "Idle","phase":fposmod(d.stride*1.5/TAU if running else game.clock/1.6+d.stride,1.),"facing":facing}
+		return {"clip":"Run" if running else "Idle","phase":fposmod(d.stride*1.5/TAU if running else game.clock/1.6+d.stride,1.),"facing":game.EnemyFacing.presented(d,facing)}
 	var profile:Dictionary=game.EnemyKind.combat_profile(d)
 	var facing:Vector2=EnemyTactics.movement_facing(d,game._enemy_target_point(d)-d.pos)
 	if d.mode in ["wind","recover","guard","reanimate"] and d.strike.length_squared()>.01: facing=d.strike
@@ -2162,7 +2166,7 @@ func creature_pose(d)->Dictionary:
 			clip=d.canid_pose
 			phase=d.canid_pose_phase
 			if d.tactic_facing.length_squared()>.01:facing=d.tactic_facing
-	return {"clip":clip,"phase":clampf(phase,0.,.999999),"facing":facing}
+	return {"clip":clip,"phase":clampf(phase,0.,.999999),"facing":game.EnemyFacing.presented(d,facing)}
 
 func _draw_bandit(d)->void:
 	var model=Bandits.render(d,game.clock)

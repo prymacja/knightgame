@@ -27,7 +27,7 @@ const TORCH_WICK := Vector2(0,-29.)
 const TorchFlame = preload("res://torch_flame.gd")
 const TORCH_FLAME_FRAME := Vector2(TorchFlame.CELL)
 const NO_ROCK := Vector3(-9000., -9000., 0.)
-const ENEMY_STATE := ["pos", "hp", "mode", "timer", "velocity", "cooldown", "facing", "charge_push",
+const ENEMY_STATE := ["pos", "hp", "mode", "timer", "velocity", "cooldown", "facing", "turn_heading", "turn_wait", "charge_push",
 	"strike", "recoil_facing", "mark", "landing_phase", "landing_time", "stagger_time", "hit_stun",
 	"stride", "hurt", "waypoint", "repath", "bleed_distance",
 	"tactic", "tactic_goal", "tactic_seed", "tactic_rethink", "tactic_facing"]
@@ -1135,6 +1135,8 @@ func _devil(foe: Devil, dt: float) -> void:
 				foe.canid_pose=""
 				if EnemyKind.canid(foe.creature):
 					foe.canid_warn_left=-1.;foe.canid_circle_time=0.;foe.canid_hunt_time=0.;foe.canid_leap_ready=true
+				# Sleeping/sensing-limited actors use the same presentation clock.
+				EnemyFacing.advance(foe,dt,_enemy_target_point(foe)-foe.pos)
 				return
 	super._devil(foe, dt)
 

@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-26T14:57:00+01:00 — Enemy direction boundary stability
+
+- Added `abbey4/enemy_facing.gd` and per-actor native heading/cooldown in `abbey.gd` plus `expedition/floor.gd`: five-degree hysteresis across each ordinary 45-degree sector boundary, a minimum 0.20 seconds between ordinary changes, including sensing-limited floor actors and all directional species. The ordinary heading is preserved through checkpoint/re-entry; old records without either field initialize lazily. Physical movement, swept body collision, combat target selection and attack/guard rays do not wait for the presentation timer.
+- `painting.gd`, `bandit_enemy.gd` and `skeleton_enemy.gd` share this native presentation in the ordinary directional draw, material, shadow and contact mask paths; immediate committed attack/guard bearings, recovery, authored idle one-shots and locked caster target remain intact. Fixed-view swarms, player controls and Sprite Studio remain unaffected. Registered `tools/enemy_turning_test.gd` in the graphical and auto-discovered verification inventory, and documented the new behavior in `documentation/enemies.md`.
+- Actual 86/86 headless and 88/88 Compatibility turning checks passed (all 32 directional enemy IDs, 120 repeated boundary ticks per actor, all eight sector seams, 30/60/120 Hz rate tests, real wall corner detour, unlocked committed strike, caster, generated floor persistence/legacy save). In-game captures reviewed. Adjacent headless checks passed: enemy guard 40, ambient idle 13, canid leap 87, leaper 56, enemy recoil 4, wolf pack 22, snake gait 12; actual Compatibility enemy guard 44/44 also passed.
+
 ## 2026-12-26T14:55:00+01:00 — Dungeon calendar HUD
 
 - The active expedition now draws the existing two-line date and 12-hour clock in the upper-right dungeon corner without the day/night globe, with the current floor name directly below. The default and alternate combat HUDs retain vitals, status icons and debug labels without duplicating or colliding with the floor/date; outdoor layout and actual calendar speed remain unchanged. `abbey4/expedition/expedition.gd`, `overlay.gd`, `styles/hud.gd`, `surface_camp.gd` and the game-flow/world-map guides.

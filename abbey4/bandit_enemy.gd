@@ -2,6 +2,7 @@ extends RefCounted
 ## Human brigands wear the same native modular wardrobe as the player.
 ## Persist only their independent gear and decision clocks; visual rigs and
 ## weapon/body masks are stage-local, never written to a save file.
+const EnemyFacing=preload("res://enemy_facing.gd")
 const Rig=preload("res://wardrobe.gd")
 const Gear=preload("res://equipment_data.gd")
 const Cloth=preload("res://natural_cloth.gd")
@@ -336,7 +337,7 @@ const DogIdle=preload("res://cynocephalus_art.gd")
 
 static func pose(d,clock:float)->Dictionary:
 	var data:Dictionary=d.bandit_data
-	var face:=_facing(d)
+	var face:=EnemyFacing.presented(d,_facing(d))
 	var clip:="Idle"
 	var frame:=int(clock*3.+float(posmod(int(data.get("seed",0)),4)))%4
 	match d.mode:

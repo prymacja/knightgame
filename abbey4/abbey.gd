@@ -13,6 +13,7 @@ const CanidTactics = preload("res://canid_tactics.gd")
 const BatSwarm=preload("res://bat_swarm.gd")
 const BeeSwarm=preload("res://bee_swarm.gd")
 const AmbientIdle=preload("res://ambient_idle.gd")
+const EnemyFacing=preload("res://enemy_facing.gd")
 const Bandits = preload("res://bandit_enemy.gd")
 const Skeletons=preload("res://skeleton_enemy.gd")
 const BurnStatus=preload("res://burn_status.gd")
@@ -56,6 +57,8 @@ class Devil:
 	var pos: Vector2
 	var velocity := Vector2.ZERO
 	var facing := -1.0
+	var turn_heading:=-1 # lazy native facing, independent of physical intent
+	var turn_wait:=0.
 	var hp := 3.
 	var max_hp := 3.
 	var landing_phase := -1.
@@ -1358,7 +1361,7 @@ func _combat_step(dt:float)->void:
 			var face:Vector2=target-d.pos
 			if d.creature=="bandit":face=d.bandit_data.get("face",Vector2.RIGHT)
 			elif EnemyKind.wildlife(d.creature):face=d.tactic_facing if d.tactic_facing.length_squared()>.01 else Vector2(d.facing,0.)
-			AmbientIdle.advance(d,dt,before,target,face,player)
+			AmbientIdle.advance(d,dt,before,target,EnemyFacing.presented(d,face),player)
 		if phase == Phase.DEAD:
 			tactical_plan_budget=-1
 			return
@@ -2290,6 +2293,10 @@ func claim_tactical_plan()->bool:
 	return true
 
 func _devil(d: Devil, dt: float) -> void:
+	_devil_step(d,dt)
+	if d.hp>0.:EnemyFacing.advance(d,dt,_enemy_target_point(d)-d.pos)
+
+func _devil_step(d: Devil, dt: float) -> void:
 	if BeeSwarm.untouchable(d):BeeSwarm.normalize_tactics(d)
 	elif not EnemyKind.wildlife(d.creature):EnemyTactics.update_wounded(d,self)
 	d.canid_pose=""

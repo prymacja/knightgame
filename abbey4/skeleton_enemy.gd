@@ -1,6 +1,7 @@
 extends RefCounted
 ## Poorly equipped animated bones use the same detached modular Wardrobe
 ## rig as the Studio, but retain skeleton-specific slow melee and assembly.
+const EnemyFacing=preload("res://enemy_facing.gd")
 const Rig=preload("res://expedition/follower_visual_rig.gd")
 const BodyRig=preload("res://bandit_body_rig.gd")
 const Bandits=preload("res://bandit_enemy.gd")
@@ -113,7 +114,7 @@ static func armor_damage(d,raw:float)->float:
 	return raw*protection
 
 static func pose(d,clock:float,aim:Vector2)->Dictionary:
-	var facing:=aim if aim.length_squared()>.01 else Vector2(d.facing,0.)
+	var facing:=EnemyFacing.presented(d,aim if aim.length_squared()>.01 else Vector2(d.facing,0.))
 	if d.mode in ["wind","recover","guard","reanimate","dormant"] and d.strike.length_squared()>.01:facing=d.strike
 	elif d.mode=="stagger" and d.recoil_facing.length_squared()>.01:facing=d.recoil_facing
 	var clip:="Idle"
