@@ -2,6 +2,13 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-26T14:35:00+01:00 — Scattered cathedral memorials and low wicker fence
+
+- Expanded the actual cathedral green close from 23 to 50 graves (22 western, 28 eastern). Five distinct weathered forms occupy irregular clustered positions instead of near-single rows; exact footprint checks leave wall breaks and all surrounding structures and paving free. Existing landmarks, walkable service routes, resident spawn cells, drainage and default Village unchanged; only four Town ground shadow chunks altered.
+- Added `asset_sources/settlements/rural_furnishings/` with original editable Blender low woven hazel panel (nominal 2 m span, 0.83 m tall) and two compact weathered stone marker collections, 24 actual directional native pigment/material/shadow poses, matched binary alpha and connected silhouettes. Editor catalogue now exposes **Low wicker fence** under **Fences and walls**, with real collision, thin diagonal slices, rotate/place/undo, physical shadow and persistent saved edits. Direct source regions retain the original editor atlas pages; no default Village placement imposed.
+- Validation: 362 new source/geometry checks, 9,016 map checks, 20,046 catalogue checks, 55 byte-exact full ground/water recomposition checks, 624 headless and 662 actual Compatibility settlement preview checks, 65 headless and 67 Compatibility editor model checks, 55 Compatibility editor GUI checks, all passing. Reviewed native gameplay captures of each cemetery and the placed fence. No personal save changes.
+- CI maintenance: `abbey4/tools/test_inventory.json` now expects all 17 passing fire-flask fixture checks in the current generated seed-42 layout (previous CI failed a stale 16-check evidence string); no test assertion or gameplay behavior changed.
+
 ## 2026-12-26T14:35:00+01:00 — Native settlement zoom and always-visible service titles
 
 - The wheel and remappable zoom bindings now step Town and Village through ½×, 1×, 2× and 3×, preserving native pixel pitch, camera limits, collision, clock, and all actor/ground culling. Service titles are fixed-size dark-backed screen text; visible doors or buildings retain their full labels even near viewport edges, with adjacent titles separated. Clicking a title uses its genuine interaction radius; shop/pause views do not zoom the underlying map. NPC pointer/nameplate conversion uses the same inverse camera transform; no change to the World Map or editor controls.

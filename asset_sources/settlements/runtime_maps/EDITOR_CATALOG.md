@@ -48,7 +48,11 @@ logs and boulders, and the existing shallow drainage modules. It excludes
 source material swatches, miniature ornamental crop plots and orchard prop
 that were removed from the playable village, the replaced old infirmary,
 and human-scale reference witnesses. The actual wicker skep shelter remains
-a distinct optional rural furnishing. All original deployed settlement
+a distinct optional rural furnishing. The additional low wicker fence is a
+2 m modular panel with eight actual model directions and thin diagonal
+collision strips; two compact weathered gravestones come from the same
+new rural furnishings source. Their native texture and physical shadow
+regions are shared directly without repacking the existing atlas pages. All original deployed settlement
 objects have a corresponding exact pose.
 
 Existing deployed RGB/A values are reused directly from the original crop

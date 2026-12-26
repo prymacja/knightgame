@@ -1,0 +1,291 @@
+{
+  "schema": 1,
+  "collection": "Town_Grave_Marker_Cross",
+  "source": "rural_furnishings/Village fence and gravestones.blend",
+  "source_sha256": "439e6e332cd50ddc3b8b0e68398725d6ccca87b85c6fd20e1e177e7ca6837b16",
+  "px_per_m": 24,
+  "elevation_deg": 30,
+  "heading_order": [
+    "E",
+    "SE",
+    "S",
+    "SW",
+    "W",
+    "NW",
+    "N",
+    "NE"
+  ],
+  "angles_deg": [
+    90,
+    45,
+    0,
+    -45,
+    -90,
+    -135,
+    -180,
+    -225
+  ],
+  "frames": [
+    {
+      "heading": "E",
+      "rotation_deg": 90,
+      "rect": [
+        0,
+        0,
+        10,
+        25
+      ],
+      "anchor": [
+        5,
+        21
+      ],
+      "opaque_pixels": 124,
+      "shadow": {
+        "file": "Town_Grave_Marker_Cross_shadow.png",
+        "rect": [
+          1,
+          1,
+          24,
+          20
+        ],
+        "anchor": [
+          7,
+          14
+        ]
+      }
+    },
+    {
+      "heading": "SE",
+      "rotation_deg": 45,
+      "rect": [
+        10,
+        0,
+        14,
+        25
+      ],
+      "anchor": [
+        7,
+        21
+      ],
+      "opaque_pixels": 156,
+      "shadow": {
+        "file": "Town_Grave_Marker_Cross_shadow.png",
+        "rect": [
+          31,
+          1,
+          28,
+          20
+        ],
+        "anchor": [
+          10,
+          13
+        ]
+      }
+    },
+    {
+      "heading": "S",
+      "rotation_deg": 0,
+      "rect": [
+        24,
+        0,
+        14,
+        24
+      ],
+      "anchor": [
+        7,
+        21
+      ],
+      "opaque_pixels": 171,
+      "shadow": {
+        "file": "Town_Grave_Marker_Cross_shadow.png",
+        "rect": [
+          61,
+          1,
+          28,
+          18
+        ],
+        "anchor": [
+          9,
+          13
+        ]
+      }
+    },
+    {
+      "heading": "SW",
+      "rotation_deg": -45,
+      "rect": [
+        38,
+        0,
+        15,
+        25
+      ],
+      "anchor": [
+        8,
+        21
+      ],
+      "opaque_pixels": 156,
+      "shadow": {
+        "file": "Town_Grave_Marker_Cross_shadow.png",
+        "rect": [
+          91,
+          1,
+          28,
+          20
+        ],
+        "anchor": [
+          10,
+          13
+        ]
+      }
+    },
+    {
+      "heading": "W",
+      "rotation_deg": -90,
+      "rect": [
+        0,
+        25,
+        10,
+        24
+      ],
+      "anchor": [
+        5,
+        20
+      ],
+      "opaque_pixels": 120,
+      "shadow": {
+        "file": "Town_Grave_Marker_Cross_shadow.png",
+        "rect": [
+          1,
+          23,
+          24,
+          19
+        ],
+        "anchor": [
+          7,
+          13
+        ]
+      }
+    },
+    {
+      "heading": "NW",
+      "rotation_deg": -135,
+      "rect": [
+        10,
+        25,
+        14,
+        24
+      ],
+      "anchor": [
+        7,
+        20
+      ],
+      "opaque_pixels": 151,
+      "shadow": {
+        "file": "Town_Grave_Marker_Cross_shadow.png",
+        "rect": [
+          31,
+          23,
+          28,
+          19
+        ],
+        "anchor": [
+          10,
+          13
+        ]
+      }
+    },
+    {
+      "heading": "N",
+      "rotation_deg": -180,
+      "rect": [
+        24,
+        25,
+        14,
+        24
+      ],
+      "anchor": [
+        7,
+        21
+      ],
+      "opaque_pixels": 167,
+      "shadow": {
+        "file": "Town_Grave_Marker_Cross_shadow.png",
+        "rect": [
+          61,
+          23,
+          27,
+          18
+        ],
+        "anchor": [
+          9,
+          13
+        ]
+      }
+    },
+    {
+      "heading": "NE",
+      "rotation_deg": -225,
+      "rect": [
+        38,
+        25,
+        15,
+        25
+      ],
+      "anchor": [
+        7,
+        21
+      ],
+      "opaque_pixels": 158,
+      "shadow": {
+        "file": "Town_Grave_Marker_Cross_shadow.png",
+        "rect": [
+          91,
+          23,
+          27,
+          20
+        ],
+        "anchor": [
+          9,
+          13
+        ]
+      }
+    }
+  ],
+  "metric_bounds": [
+    [
+      -0.24337,
+      -0.1575,
+      0.0
+    ],
+    [
+      0.24337,
+      0.1575,
+      0.90365
+    ]
+  ],
+  "atlas_size_px": [
+    53,
+    50
+  ],
+  "pigment": "Town_Grave_Marker_Cross.png",
+  "material": "Town_Grave_Marker_Cross_spec.png",
+  "material_channels": [
+    "response_strength",
+    "gloss",
+    "warm_metal_tint",
+    "coverage"
+  ],
+  "anchor_convention": "relative to trimmed rect, top-left corner, integer pixel boundary at projected local ground origin",
+  "projection": "x=24*world_x, y=-12*world_y-24*cos(30deg)*world_z; world y points north; no independent scaling",
+  "render_samples": 24,
+  "source_responses": [
+    [
+      12,
+      47,
+      3
+    ]
+  ],
+  "coverage_rule": "half coverage",
+  "pigment_finish": "shared Vermis native-grid clustered ordered dither and clustered weathering",
+  "walkable": false
+}

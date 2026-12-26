@@ -53,9 +53,12 @@ func check_model(mode:String,stage:Travel)->void:
 	model.undo()
 	model.begin_transaction();model.move(object.id,position+Vector2(2,2));model.cancel_transaction()
 	check(model.data==original and not model.dirty,mode+" cancelled drag exact original")
-	var key:="Combat_Barrel"
+	var key:="Village_Wattle_Fence_Low" if mode=="village" else "Combat_Barrel"
+	if mode=="village":
+		var fence:Dictionary=model.catalog.get(key,{})
+		check(fence.get("category")=="Fences and walls" and fence.get("poses",[]).size()==8,"Low wicker fence is a placeable eight-direction native editor asset")
 	var pose:Dictionary=model.catalog.get(key,{}).get("poses",[{}])[0]
-	if pose.is_empty():check(false,mode+" required barrel in catalogue");return
+	if pose.is_empty():check(false,mode+" required asset in catalogue");return
 	var angle:=int(pose.rotation)
 	var at:=location_for(stage)
 	if not at.is_finite():check(false,mode+" no open placement area");return

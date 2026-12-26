@@ -801,7 +801,7 @@
     {
       "script": "flask_fixture_ignition_test.gd", "gpu_only": false,
       "reason": "Actual fire flask binding, clipped patch ignition of all dungeon fixture kinds and campfire, masonry rejection, consumption/zone checkpoint and permanent re-entry.",
-      "args": [], "expected": ["Flask fixture ignition audit: 16 checks, failures 0"], "timeout_seconds": 300
+      "args": [], "expected": ["Flask fixture ignition audit: 17 checks, failures 0"], "timeout_seconds": 300
     },
     {
       "script": "darkness_navigation_test.gd", "gpu_only": false,

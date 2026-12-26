@@ -1,0 +1,67 @@
+{
+  "units": "metres",
+  "front": "-Y",
+  "up": "+Z",
+  "models": [
+    {
+      "collection": "Village_Wattle_Fence_Low",
+      "dimensions_m": [
+        2.143,
+        0.255,
+        0.827
+      ],
+      "metric_bounds": [
+        [
+          -1.071286,
+          -0.127724,
+          0.0
+        ],
+        [
+          1.071286,
+          0.127724,
+          0.826934
+        ]
+      ]
+    },
+    {
+      "collection": "Town_Grave_Marker_Slab",
+      "dimensions_m": [
+        0.58,
+        0.31,
+        0.83
+      ],
+      "metric_bounds": [
+        [
+          -0.29,
+          -0.155,
+          0.0
+        ],
+        [
+          0.29,
+          0.155,
+          0.83
+        ]
+      ]
+    },
+    {
+      "collection": "Town_Grave_Marker_Cross",
+      "dimensions_m": [
+        0.487,
+        0.315,
+        0.904
+      ],
+      "metric_bounds": [
+        [
+          -0.243366,
+          -0.1575,
+          0.0
+        ],
+        [
+          0.243366,
+          0.1575,
+          0.903647
+        ]
+      ]
+    }
+  ]
+}

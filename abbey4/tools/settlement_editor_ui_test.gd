@@ -169,7 +169,7 @@ func run()->void:
 	editor._update_controls()
 
 	# Palette search/filter and object placement use actual controls.
-	var key_name:String=editor.model.asset_key(editor.model.record(id))
+	var key_name:String="Village_Wattle_Fence_Low"
 	var title:String=editor.model.catalog[key_name].label
 	editor._search.text=title
 	editor._search.text_changed.emit(title)
@@ -182,7 +182,8 @@ func run()->void:
 		var placed_at:Vector2=point+Vector2(100,50)
 		var before_count:int=editor.model.data.objects.size()
 		click(screen(placed_at))
-		check(editor.model.data.objects.size()==before_count+1,"Actual click places authored object")
+		check(editor.model.data.objects.size()==before_count+1 and editor.model.asset_key(editor.model.data.objects[-1])==key_name,"Actual click places the low wicker fence")
+		await capture("low-wicker-fence")
 		key(KEY_Z,true)
 		check(editor.model.data==clean,"Undo placement restores layout")
 	key(KEY_ESCAPE)

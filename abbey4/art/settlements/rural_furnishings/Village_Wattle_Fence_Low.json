@@ -1,0 +1,291 @@
+{
+  "schema": 1,
+  "collection": "Village_Wattle_Fence_Low",
+  "source": "rural_furnishings/Village fence and gravestones.blend",
+  "source_sha256": "439e6e332cd50ddc3b8b0e68398725d6ccca87b85c6fd20e1e177e7ca6837b16",
+  "px_per_m": 24,
+  "elevation_deg": 30,
+  "heading_order": [
+    "E",
+    "SE",
+    "S",
+    "SW",
+    "W",
+    "NW",
+    "N",
+    "NE"
+  ],
+  "angles_deg": [
+    90,
+    45,
+    0,
+    -45,
+    -90,
+    -135,
+    -180,
+    -225
+  ],
+  "frames": [
+    {
+      "heading": "E",
+      "rotation_deg": 90,
+      "rect": [
+        0,
+        0,
+        8,
+        45
+      ],
+      "anchor": [
+        4,
+        31
+      ],
+      "opaque_pixels": 216,
+      "shadow": {
+        "file": "Village_Wattle_Fence_Low_shadow.png",
+        "rect": [
+          1,
+          1,
+          21,
+          40
+        ],
+        "anchor": [
+          6,
+          24
+        ]
+      }
+    },
+    {
+      "heading": "SE",
+      "rotation_deg": 45,
+      "rect": [
+        8,
+        0,
+        40,
+        37
+      ],
+      "anchor": [
+        20,
+        27
+      ],
+      "opaque_pixels": 536,
+      "shadow": {
+        "file": "Village_Wattle_Fence_Low_shadow.png",
+        "rect": [
+          71,
+          1,
+          53,
+          34
+        ],
+        "anchor": [
+          22,
+          21
+        ]
+      }
+    },
+    {
+      "heading": "S",
+      "rotation_deg": 0,
+      "rect": [
+        48,
+        0,
+        54,
+        21
+      ],
+      "anchor": [
+        27,
+        19
+      ],
+      "opaque_pixels": 680,
+      "shadow": {
+        "file": "Village_Wattle_Fence_Low_shadow.png",
+        "rect": [
+          141,
+          1,
+          68,
+          16
+        ],
+        "anchor": [
+          29,
+          12
+        ]
+      }
+    },
+    {
+      "heading": "SW",
+      "rotation_deg": -45,
+      "rect": [
+        102,
+        0,
+        40,
+        37
+      ],
+      "anchor": [
+        20,
+        27
+      ],
+      "opaque_pixels": 543,
+      "shadow": {
+        "file": "Village_Wattle_Fence_Low_shadow.png",
+        "rect": [
+          211,
+          1,
+          54,
+          34
+        ],
+        "anchor": [
+          22,
+          21
+        ]
+      }
+    },
+    {
+      "heading": "W",
+      "rotation_deg": -90,
+      "rect": [
+        0,
+        45,
+        8,
+        45
+      ],
+      "anchor": [
+        4,
+        31
+      ],
+      "opaque_pixels": 215,
+      "shadow": {
+        "file": "Village_Wattle_Fence_Low_shadow.png",
+        "rect": [
+          1,
+          43,
+          20,
+          40
+        ],
+        "anchor": [
+          5,
+          24
+        ]
+      }
+    },
+    {
+      "heading": "NW",
+      "rotation_deg": -135,
+      "rect": [
+        8,
+        45,
+        40,
+        37
+      ],
+      "anchor": [
+        20,
+        27
+      ],
+      "opaque_pixels": 534,
+      "shadow": {
+        "file": "Village_Wattle_Fence_Low_shadow.png",
+        "rect": [
+          71,
+          43,
+          54,
+          33
+        ],
+        "anchor": [
+          22,
+          20
+        ]
+      }
+    },
+    {
+      "heading": "N",
+      "rotation_deg": -180,
+      "rect": [
+        48,
+        45,
+        54,
+        20
+      ],
+      "anchor": [
+        27,
+        18
+      ],
+      "opaque_pixels": 675,
+      "shadow": {
+        "file": "Village_Wattle_Fence_Low_shadow.png",
+        "rect": [
+          141,
+          43,
+          68,
+          17
+        ],
+        "anchor": [
+          29,
+          12
+        ]
+      }
+    },
+    {
+      "heading": "NE",
+      "rotation_deg": -225,
+      "rect": [
+        102,
+        45,
+        40,
+        37
+      ],
+      "anchor": [
+        20,
+        27
+      ],
+      "opaque_pixels": 532,
+      "shadow": {
+        "file": "Village_Wattle_Fence_Low_shadow.png",
+        "rect": [
+          211,
+          43,
+          54,
+          33
+        ],
+        "anchor": [
+          22,
+          20
+        ]
+      }
+    }
+  ],
+  "metric_bounds": [
+    [
+      -1.07129,
+      -0.12772,
+      0.0
+    ],
+    [
+      1.07129,
+      0.12772,
+      0.82693
+    ]
+  ],
+  "atlas_size_px": [
+    142,
+    90
+  ],
+  "pigment": "Village_Wattle_Fence_Low.png",
+  "material": "Village_Wattle_Fence_Low_spec.png",
+  "material_channels": [
+    "response_strength",
+    "gloss",
+    "warm_metal_tint",
+    "coverage"
+  ],
+  "anchor_convention": "relative to trimmed rect, top-left corner, integer pixel boundary at projected local ground origin",
+  "projection": "x=24*world_x, y=-12*world_y-24*cos(30deg)*world_z; world y points north; no independent scaling",
+  "render_samples": 24,
+  "source_responses": [
+    [
+      12,
+      47,
+      3
+    ]
+  ],
+  "coverage_rule": "half coverage",
+  "pigment_finish": "shared Vermis native-grid clustered ordered dither and clustered weathering",
+  "walkable": false
+}

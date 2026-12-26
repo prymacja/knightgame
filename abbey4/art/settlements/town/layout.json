@@ -8119,782 +8119,1700 @@
       "id": "town_grave_west_01",
       "texture": "../sprites/Town_Grave_Arched_270.png",
       "at": [
-        3196,
-        2280
+        3210,
+        2274
       ],
       "anchor": [
         11,
         34
       ],
       "rect": [
-        3174,
-        2212,
+        3188,
+        2206,
         44,
         96
       ],
       "bounds": [
-        3176,
-        2254,
+        3190,
+        2248,
         40,
         52
       ],
       "collision": [
         [
-          3176,
-          2254,
+          3190,
+          2248,
           40,
           52
         ]
       ],
-      "sort_y": 2306,
+      "sort_y": 2300,
       "occlude": false
     },
     {
       "id": "town_grave_west_02",
-      "texture": "../sprites/Town_Grave_Wood_Cross_270.png",
+      "texture": "../sprites/Town_Grave_Marker_Slab_0.png",
       "at": [
-        3200,
-        2212
+        3170,
+        2290
       ],
       "anchor": [
-        11,
-        30
+        8,
+        19
       ],
       "rect": [
-        3178,
-        2152,
-        44,
-        88
+        3154,
+        2252,
+        32,
+        44
       ],
       "bounds": [
-        3180,
-        2188,
-        40,
-        50
+        3156,
+        2288,
+        28,
+        6
       ],
       "collision": [
         [
-          3180,
-          2188,
-          40,
-          50
+          3156,
+          2288,
+          28,
+          6
         ]
       ],
-      "sort_y": 2238,
+      "sort_y": 2294,
       "occlude": false
     },
     {
       "id": "town_grave_west_03",
-      "texture": "../sprites/Town_Grave_Stone_Cross_270.png",
+      "texture": "../sprites/Town_Grave_Marker_Cross_180.png",
       "at": [
-        3192,
-        2088
+        3170,
+        2254
       ],
       "anchor": [
-        11,
-        36
+        7,
+        21
       ],
       "rect": [
-        3170,
-        2016,
-        44,
-        100
+        3156,
+        2212,
+        28,
+        48
       ],
       "bounds": [
-        3172,
-        2062,
-        40,
-        52
+        3158,
+        2250,
+        24,
+        8
       ],
       "collision": [
         [
-          3172,
-          2062,
-          40,
-          52
+          3158,
+          2250,
+          24,
+          8
         ]
       ],
-      "sort_y": 2114,
+      "sort_y": 2258,
       "occlude": false
     },
     {
       "id": "town_grave_west_04",
-      "texture": "../sprites/Town_Grave_Arched_270.png",
+      "texture": "../sprites/Town_Grave_Marker_Slab_0.png",
       "at": [
-        3196,
-        2020
+        3210,
+        2222
       ],
       "anchor": [
-        11,
-        34
+        8,
+        19
       ],
       "rect": [
-        3174,
-        1952,
-        44,
-        96
+        3194,
+        2184,
+        32,
+        44
       ],
       "bounds": [
-        3176,
-        1994,
-        40,
-        52
+        3196,
+        2218,
+        28,
+        6
       ],
       "collision": [
         [
-          3176,
-          1994,
-          40,
-          52
+          3196,
+          2218,
+          28,
+          6
         ]
       ],
-      "sort_y": 2046,
+      "sort_y": 2224,
       "occlude": false
     },
     {
       "id": "town_grave_west_05",
-      "texture": "../sprites/Town_Grave_Wood_Cross_270.png",
+      "texture": "../sprites/Town_Grave_Stone_Cross_270.png",
       "at": [
-        3200,
-        1896
+        3190,
+        2084
       ],
       "anchor": [
         11,
-        30
+        36
       ],
       "rect": [
-        3178,
-        1836,
+        3168,
+        2012,
         44,
-        88
+        100
       ],
       "bounds": [
-        3180,
-        1870,
+        3170,
+        2058,
         40,
         52
       ],
       "collision": [
         [
-          3180,
-          1870,
+          3170,
+          2058,
           40,
           52
         ]
       ],
-      "sort_y": 1922,
+      "sort_y": 2110,
       "occlude": false
     },
     {
       "id": "town_grave_west_06",
-      "texture": "../sprites/Town_Grave_Stone_Cross_270.png",
+      "texture": "../sprites/Town_Grave_Marker_Cross_0.png",
       "at": [
-        3192,
-        1824
+        3224,
+        2102
       ],
       "anchor": [
-        11,
-        36
+        7,
+        21
       ],
       "rect": [
-        3170,
-        1752,
-        44,
-        100
+        3210,
+        2060,
+        28,
+        48
       ],
       "bounds": [
-        3172,
-        1798,
-        40,
-        52
+        3212,
+        2098,
+        24,
+        8
       ],
       "collision": [
         [
-          3172,
-          1798,
-          40,
-          52
-        ]
-      ],
-      "sort_y": 1850,
-      "occlude": false
-    },
-    {
-      "id": "town_grave_west_07",
-      "texture": "../sprites/Town_Grave_Arched_270.png",
-      "at": [
-        3196,
-        1752
-      ],
-      "anchor": [
-        11,
-        34
-      ],
-      "rect": [
-        3174,
-        1684,
-        44,
-        96
-      ],
-      "bounds": [
-        3176,
-        1726,
-        40,
-        52
-      ],
-      "collision": [
-        [
-          3176,
-          1726,
-          40,
-          52
-        ]
-      ],
-      "sort_y": 1778,
-      "occlude": false
-    },
-    {
-      "id": "town_grave_west_08",
-      "texture": "../sprites/Town_Grave_Wood_Cross_270.png",
-      "at": [
-        3200,
-        1680
-      ],
-      "anchor": [
-        11,
-        30
-      ],
-      "rect": [
-        3178,
-        1620,
-        44,
-        88
-      ],
-      "bounds": [
-        3180,
-        1654,
-        40,
-        52
-      ],
-      "collision": [
-        [
-          3180,
-          1654,
-          40,
-          52
-        ]
-      ],
-      "sort_y": 1706,
-      "occlude": false
-    },
-    {
-      "id": "town_grave_west_09",
-      "texture": "../sprites/Town_Grave_Stone_Cross_270.png",
-      "at": [
-        3192,
-        1512
-      ],
-      "anchor": [
-        11,
-        36
-      ],
-      "rect": [
-        3170,
-        1440,
-        44,
-        100
-      ],
-      "bounds": [
-        3172,
-        1486,
-        40,
-        52
-      ],
-      "collision": [
-        [
-          3172,
-          1486,
-          40,
-          52
-        ]
-      ],
-      "sort_y": 1538,
-      "occlude": false
-    },
-    {
-      "id": "town_grave_west_10",
-      "texture": "../sprites/Town_Grave_Arched_270.png",
-      "at": [
-        3196,
-        1440
-      ],
-      "anchor": [
-        11,
-        34
-      ],
-      "rect": [
-        3174,
-        1372,
-        44,
-        96
-      ],
-      "bounds": [
-        3176,
-        1414,
-        40,
-        52
-      ],
-      "collision": [
-        [
-          3176,
-          1414,
-          40,
-          52
-        ]
-      ],
-      "sort_y": 1466,
-      "occlude": false
-    },
-    {
-      "id": "town_grave_west_11",
-      "texture": "../sprites/Town_Grave_Wood_Cross_270.png",
-      "at": [
-        3200,
-        1368
-      ],
-      "anchor": [
-        11,
-        30
-      ],
-      "rect": [
-        3178,
-        1308,
-        44,
-        88
-      ],
-      "bounds": [
-        3180,
-        1342,
-        40,
-        52
-      ],
-      "collision": [
-        [
-          3180,
-          1342,
-          40,
-          52
-        ]
-      ],
-      "sort_y": 1394,
-      "occlude": false
-    },
-    {
-      "id": "town_grave_east_01",
-      "texture": "../sprites/Town_Grave_Stone_Cross_270.png",
-      "at": [
-        4530,
-        2288
-      ],
-      "anchor": [
-        11,
-        36
-      ],
-      "rect": [
-        4508,
-        2216,
-        44,
-        100
-      ],
-      "bounds": [
-        4510,
-        2262,
-        40,
-        52
-      ],
-      "collision": [
-        [
-          4510,
-          2262,
-          40,
-          52
-        ]
-      ],
-      "sort_y": 2314,
-      "occlude": false
-    },
-    {
-      "id": "town_grave_east_02",
-      "texture": "../sprites/Town_Grave_Arched_270.png",
-      "at": [
-        4534,
-        2228
-      ],
-      "anchor": [
-        11,
-        34
-      ],
-      "rect": [
-        4512,
-        2160,
-        44,
-        96
-      ],
-      "bounds": [
-        4514,
-        2202,
-        40,
-        52
-      ],
-      "collision": [
-        [
-          4514,
-          2202,
-          40,
-          52
-        ]
-      ],
-      "sort_y": 2254,
-      "occlude": false
-    },
-    {
-      "id": "town_grave_east_03",
-      "texture": "../sprites/Town_Grave_Wood_Cross_270.png",
-      "at": [
-        4526,
-        2172
-      ],
-      "anchor": [
-        11,
-        30
-      ],
-      "rect": [
-        4504,
-        2112,
-        44,
-        88
-      ],
-      "bounds": [
-        4506,
-        2146,
-        40,
-        52
-      ],
-      "collision": [
-        [
-          4506,
-          2146,
-          40,
-          52
-        ]
-      ],
-      "sort_y": 2198,
-      "occlude": false
-    },
-    {
-      "id": "town_grave_east_04",
-      "texture": "../sprites/Town_Grave_Stone_Cross_270.png",
-      "at": [
-        4530,
-        2080
-      ],
-      "anchor": [
-        11,
-        36
-      ],
-      "rect": [
-        4508,
-        2008,
-        44,
-        100
-      ],
-      "bounds": [
-        4510,
-        2054,
-        40,
-        52
-      ],
-      "collision": [
-        [
-          4510,
-          2054,
-          40,
-          52
+          3212,
+          2098,
+          24,
+          8
         ]
       ],
       "sort_y": 2106,
       "occlude": false
     },
     {
-      "id": "town_grave_east_05",
+      "id": "town_grave_west_07",
+      "texture": "../sprites/Town_Grave_Marker_Slab_0.png",
+      "at": [
+        3172,
+        2036
+      ],
+      "anchor": [
+        8,
+        19
+      ],
+      "rect": [
+        3156,
+        1998,
+        32,
+        44
+      ],
+      "bounds": [
+        3158,
+        2032,
+        28,
+        6
+      ],
+      "collision": [
+        [
+          3158,
+          2032,
+          28,
+          6
+        ]
+      ],
+      "sort_y": 2038,
+      "occlude": false
+    },
+    {
+      "id": "town_grave_west_08",
+      "texture": "../sprites/Town_Grave_Marker_Cross_180.png",
+      "at": [
+        3214,
+        2024
+      ],
+      "anchor": [
+        7,
+        21
+      ],
+      "rect": [
+        3200,
+        1982,
+        28,
+        48
+      ],
+      "bounds": [
+        3202,
+        2020,
+        24,
+        8
+      ],
+      "collision": [
+        [
+          3202,
+          2020,
+          24,
+          8
+        ]
+      ],
+      "sort_y": 2028,
+      "occlude": false
+    },
+    {
+      "id": "town_grave_west_09",
       "texture": "../sprites/Town_Grave_Arched_270.png",
       "at": [
-        4534,
-        2026
+        3212,
+        1892
       ],
       "anchor": [
         11,
         34
       ],
       "rect": [
-        4512,
-        1958,
+        3190,
+        1824,
         44,
         96
       ],
       "bounds": [
-        4514,
-        2000,
+        3192,
+        1866,
         40,
         52
       ],
       "collision": [
         [
-          4514,
-          2000,
+          3192,
+          1866,
           40,
           52
         ]
       ],
-      "sort_y": 2052,
+      "sort_y": 1918,
       "occlude": false
     },
     {
-      "id": "town_grave_east_06",
+      "id": "town_grave_west_10",
+      "texture": "../sprites/Town_Grave_Marker_Cross_0.png",
+      "at": [
+        3174,
+        1882
+      ],
+      "anchor": [
+        7,
+        21
+      ],
+      "rect": [
+        3160,
+        1840,
+        28,
+        48
+      ],
+      "bounds": [
+        3162,
+        1878,
+        24,
+        8
+      ],
+      "collision": [
+        [
+          3162,
+          1878,
+          24,
+          8
+        ]
+      ],
+      "sort_y": 1886,
+      "occlude": false
+    },
+    {
+      "id": "town_grave_west_11",
       "texture": "../sprites/Town_Grave_Wood_Cross_270.png",
       "at": [
-        4526,
-        1892
+        3204,
+        1822
       ],
       "anchor": [
         11,
         30
       ],
       "rect": [
-        4504,
-        1832,
+        3182,
+        1762,
         44,
         88
       ],
       "bounds": [
-        4506,
-        1866,
+        3184,
+        1796,
         40,
-        50
+        52
       ],
       "collision": [
         [
-          4506,
-          1866,
+          3184,
+          1796,
           40,
-          50
+          52
         ]
       ],
-      "sort_y": 1916,
+      "sort_y": 1848,
       "occlude": false
     },
     {
-      "id": "town_grave_east_07",
+      "id": "town_grave_west_12",
+      "texture": "../sprites/Town_Grave_Marker_Slab_180.png",
+      "at": [
+        3168,
+        1836
+      ],
+      "anchor": [
+        8,
+        19
+      ],
+      "rect": [
+        3152,
+        1798,
+        32,
+        44
+      ],
+      "bounds": [
+        3156,
+        1832,
+        26,
+        8
+      ],
+      "collision": [
+        [
+          3156,
+          1832,
+          26,
+          8
+        ]
+      ],
+      "sort_y": 1840,
+      "occlude": false
+    },
+    {
+      "id": "town_grave_west_13",
       "texture": "../sprites/Town_Grave_Stone_Cross_270.png",
       "at": [
-        4530,
-        1824
+        3186,
+        1748
       ],
       "anchor": [
         11,
         36
       ],
       "rect": [
-        4508,
-        1752,
+        3164,
+        1676,
         44,
         100
       ],
       "bounds": [
-        4510,
-        1798,
+        3166,
+        1722,
         40,
         52
       ],
       "collision": [
         [
-          4510,
-          1798,
+          3166,
+          1722,
           40,
           52
         ]
       ],
-      "sort_y": 1850,
+      "sort_y": 1774,
       "occlude": false
     },
     {
-      "id": "town_grave_east_08",
+      "id": "town_grave_west_14",
+      "texture": "../sprites/Town_Grave_Marker_Slab_0.png",
+      "at": [
+        3224,
+        1756
+      ],
+      "anchor": [
+        8,
+        19
+      ],
+      "rect": [
+        3208,
+        1718,
+        32,
+        44
+      ],
+      "bounds": [
+        3210,
+        1754,
+        28,
+        6
+      ],
+      "collision": [
+        [
+          3210,
+          1754,
+          28,
+          6
+        ]
+      ],
+      "sort_y": 1760,
+      "occlude": false
+    },
+    {
+      "id": "town_grave_west_15",
       "texture": "../sprites/Town_Grave_Arched_270.png",
       "at": [
-        4534,
-        1756
+        3208,
+        1670
       ],
       "anchor": [
         11,
         34
       ],
       "rect": [
-        4512,
-        1688,
+        3186,
+        1602,
         44,
         96
       ],
       "bounds": [
-        4514,
-        1730,
+        3188,
+        1644,
         40,
         52
       ],
       "collision": [
         [
-          4514,
-          1730,
+          3188,
+          1644,
           40,
           52
         ]
       ],
-      "sort_y": 1782,
+      "sort_y": 1696,
       "occlude": false
     },
     {
-      "id": "town_grave_east_09",
-      "texture": "../sprites/Town_Grave_Wood_Cross_270.png",
+      "id": "town_grave_west_16",
+      "texture": "../sprites/Town_Grave_Marker_Cross_0.png",
       "at": [
-        4526,
-        1694
+        3168,
+        1716
       ],
       "anchor": [
-        11,
-        30
+        7,
+        21
       ],
       "rect": [
-        4504,
-        1634,
-        44,
-        88
+        3154,
+        1674,
+        28,
+        48
       ],
       "bounds": [
-        4506,
-        1668,
-        40,
-        52
+        3156,
+        1712,
+        24,
+        8
       ],
       "collision": [
         [
-          4506,
-          1668,
-          40,
-          52
+          3156,
+          1712,
+          24,
+          8
         ]
       ],
       "sort_y": 1720,
       "occlude": false
     },
     {
-      "id": "town_grave_east_10",
+      "id": "town_grave_west_17",
+      "texture": "../sprites/Town_Grave_Marker_Slab_180.png",
+      "at": [
+        3172,
+        1650
+      ],
+      "anchor": [
+        8,
+        19
+      ],
+      "rect": [
+        3156,
+        1612,
+        32,
+        44
+      ],
+      "bounds": [
+        3158,
+        1646,
+        28,
+        8
+      ],
+      "collision": [
+        [
+          3158,
+          1646,
+          28,
+          8
+        ]
+      ],
+      "sort_y": 1654,
+      "occlude": false
+    },
+    {
+      "id": "town_grave_west_18",
       "texture": "../sprites/Town_Grave_Stone_Cross_270.png",
       "at": [
-        4530,
-        1632
+        3210,
+        1504
       ],
       "anchor": [
         11,
         36
       ],
       "rect": [
-        4508,
-        1560,
+        3188,
+        1432,
         44,
         100
       ],
       "bounds": [
-        4510,
-        1606,
+        3190,
+        1478,
         40,
         52
       ],
       "collision": [
         [
-          4510,
-          1606,
+          3190,
+          1478,
           40,
           52
         ]
       ],
-      "sort_y": 1658,
+      "sort_y": 1530,
       "occlude": false
     },
     {
-      "id": "town_grave_east_11",
+      "id": "town_grave_west_19",
+      "texture": "../sprites/Town_Grave_Marker_Slab_0.png",
+      "at": [
+        3168,
+        1496
+      ],
+      "anchor": [
+        8,
+        19
+      ],
+      "rect": [
+        3152,
+        1458,
+        32,
+        44
+      ],
+      "bounds": [
+        3156,
+        1492,
+        26,
+        8
+      ],
+      "collision": [
+        [
+          3156,
+          1492,
+          26,
+          8
+        ]
+      ],
+      "sort_y": 1500,
+      "occlude": false
+    },
+    {
+      "id": "town_grave_west_20",
       "texture": "../sprites/Town_Grave_Arched_270.png",
       "at": [
-        4534,
-        1508
+        3200,
+        1444
       ],
       "anchor": [
         11,
         34
       ],
       "rect": [
-        4512,
-        1440,
+        3178,
+        1376,
         44,
         96
       ],
       "bounds": [
-        4514,
-        1482,
+        3180,
+        1418,
         40,
         52
       ],
       "collision": [
         [
-          4514,
-          1482,
+          3180,
+          1418,
           40,
           52
         ]
       ],
-      "sort_y": 1534,
+      "sort_y": 1470,
       "occlude": false
     },
     {
-      "id": "town_grave_east_12",
+      "id": "town_grave_west_21",
       "texture": "../sprites/Town_Grave_Wood_Cross_270.png",
       "at": [
-        4526,
-        1354
+        3212,
+        1378
       ],
       "anchor": [
         11,
         30
       ],
       "rect": [
-        4504,
-        1294,
+        3190,
+        1318,
         44,
         88
       ],
       "bounds": [
-        4506,
-        1328,
+        3192,
+        1352,
         40,
         52
       ],
       "collision": [
         [
-          4506,
-          1328,
+          3192,
+          1352,
           40,
           52
         ]
       ],
-      "sort_y": 1380,
+      "sort_y": 1404,
+      "occlude": false
+    },
+    {
+      "id": "town_grave_west_22",
+      "texture": "../sprites/Town_Grave_Marker_Cross_0.png",
+      "at": [
+        3170,
+        1388
+      ],
+      "anchor": [
+        7,
+        21
+      ],
+      "rect": [
+        3156,
+        1346,
+        28,
+        48
+      ],
+      "bounds": [
+        3158,
+        1384,
+        24,
+        6
+      ],
+      "collision": [
+        [
+          3158,
+          1384,
+          24,
+          6
+        ]
+      ],
+      "sort_y": 1390,
+      "occlude": false
+    },
+    {
+      "id": "town_grave_east_01",
+      "texture": "../sprites/Town_Grave_Stone_Cross_0.png",
+      "at": [
+        4504,
+        2282
+      ],
+      "anchor": [
+        27,
+        25
+      ],
+      "rect": [
+        4450,
+        2232,
+        108,
+        62
+      ],
+      "bounds": [
+        4452,
+        2272,
+        106,
+        20
+      ],
+      "collision": [
+        [
+          4452,
+          2272,
+          106,
+          20
+        ]
+      ],
+      "sort_y": 2292,
+      "occlude": false
+    },
+    {
+      "id": "town_grave_east_02",
+      "texture": "../sprites/Town_Grave_Arched_270.png",
+      "at": [
+        4586,
+        2230
+      ],
+      "anchor": [
+        11,
+        34
+      ],
+      "rect": [
+        4564,
+        2162,
+        44,
+        96
+      ],
+      "bounds": [
+        4566,
+        2204,
+        40,
+        52
+      ],
+      "collision": [
+        [
+          4566,
+          2204,
+          40,
+          52
+        ]
+      ],
+      "sort_y": 2256,
+      "occlude": false
+    },
+    {
+      "id": "town_grave_east_03",
+      "texture": "../sprites/Town_Grave_Marker_Slab_180.png",
+      "at": [
+        4468,
+        2230
+      ],
+      "anchor": [
+        8,
+        19
+      ],
+      "rect": [
+        4452,
+        2192,
+        32,
+        44
+      ],
+      "bounds": [
+        4454,
+        2228,
+        28,
+        6
+      ],
+      "collision": [
+        [
+          4454,
+          2228,
+          28,
+          6
+        ]
+      ],
+      "sort_y": 2234,
+      "occlude": false
+    },
+    {
+      "id": "town_grave_east_04",
+      "texture": "../sprites/Town_Grave_Arched_0.png",
+      "at": [
+        4508,
+        2176
+      ],
+      "anchor": [
+        27,
+        23
+      ],
+      "rect": [
+        4454,
+        2130,
+        108,
+        58
+      ],
+      "bounds": [
+        4454,
+        2166,
+        106,
+        20
+      ],
+      "collision": [
+        [
+          4454,
+          2166,
+          106,
+          20
+        ]
+      ],
+      "sort_y": 2186,
+      "occlude": false
+    },
+    {
+      "id": "town_grave_east_05",
+      "texture": "../sprites/Town_Grave_Wood_Cross_270.png",
+      "at": [
+        4592,
+        2120
+      ],
+      "anchor": [
+        11,
+        30
+      ],
+      "rect": [
+        4570,
+        2060,
+        44,
+        88
+      ],
+      "bounds": [
+        4572,
+        2096,
+        40,
+        50
+      ],
+      "collision": [
+        [
+          4572,
+          2096,
+          40,
+          50
+        ]
+      ],
+      "sort_y": 2146,
+      "occlude": false
+    },
+    {
+      "id": "town_grave_east_06",
+      "texture": "../sprites/Town_Grave_Marker_Cross_0.png",
+      "at": [
+        4464,
+        2110
+      ],
+      "anchor": [
+        7,
+        21
+      ],
+      "rect": [
+        4450,
+        2068,
+        28,
+        48
+      ],
+      "bounds": [
+        4452,
+        2106,
+        24,
+        8
+      ],
+      "collision": [
+        [
+          4452,
+          2106,
+          24,
+          8
+        ]
+      ],
+      "sort_y": 2114,
+      "occlude": false
+    },
+    {
+      "id": "town_grave_east_07",
+      "texture": "../sprites/Town_Grave_Stone_Cross_0.png",
+      "at": [
+        4522,
+        2054
+      ],
+      "anchor": [
+        27,
+        25
+      ],
+      "rect": [
+        4468,
+        2004,
+        108,
+        62
+      ],
+      "bounds": [
+        4470,
+        2044,
+        104,
+        20
+      ],
+      "collision": [
+        [
+          4470,
+          2044,
+          104,
+          20
+        ]
+      ],
+      "sort_y": 2064,
+      "occlude": false
+    },
+    {
+      "id": "town_grave_east_08",
+      "texture": "../sprites/Town_Grave_Marker_Slab_180.png",
+      "at": [
+        4588,
+        2026
+      ],
+      "anchor": [
+        8,
+        19
+      ],
+      "rect": [
+        4572,
+        1988,
+        32,
+        44
+      ],
+      "bounds": [
+        4574,
+        2022,
+        28,
+        8
+      ],
+      "collision": [
+        [
+          4574,
+          2022,
+          28,
+          8
+        ]
+      ],
+      "sort_y": 2030,
+      "occlude": false
+    },
+    {
+      "id": "town_grave_east_09",
+      "texture": "../sprites/Town_Grave_Marker_Slab_0.png",
+      "at": [
+        4592,
+        2288
+      ],
+      "anchor": [
+        8,
+        19
+      ],
+      "rect": [
+        4576,
+        2250,
+        32,
+        44
+      ],
+      "bounds": [
+        4578,
+        2284,
+        28,
+        8
+      ],
+      "collision": [
+        [
+          4578,
+          2284,
+          28,
+          8
+        ]
+      ],
+      "sort_y": 2292,
+      "occlude": false
+    },
+    {
+      "id": "town_grave_east_10",
+      "texture": "../sprites/Town_Grave_Marker_Cross_0.png",
+      "at": [
+        4472,
+        2144
+      ],
+      "anchor": [
+        7,
+        21
+      ],
+      "rect": [
+        4458,
+        2102,
+        28,
+        48
+      ],
+      "bounds": [
+        4460,
+        2140,
+        24,
+        8
+      ],
+      "collision": [
+        [
+          4460,
+          2140,
+          24,
+          8
+        ]
+      ],
+      "sort_y": 2148,
+      "occlude": false
+    },
+    {
+      "id": "town_grave_east_11",
+      "texture": "../sprites/Town_Grave_Marker_Slab_180.png",
+      "at": [
+        4524,
+        2134
+      ],
+      "anchor": [
+        8,
+        19
+      ],
+      "rect": [
+        4508,
+        2096,
+        32,
+        44
+      ],
+      "bounds": [
+        4510,
+        2130,
+        28,
+        6
+      ],
+      "collision": [
+        [
+          4510,
+          2130,
+          28,
+          6
+        ]
+      ],
+      "sort_y": 2136,
+      "occlude": false
+    },
+    {
+      "id": "town_grave_east_12",
+      "texture": "../sprites/Town_Grave_Arched_0.png",
+      "at": [
+        4500,
+        1894
+      ],
+      "anchor": [
+        27,
+        23
+      ],
+      "rect": [
+        4446,
+        1848,
+        108,
+        58
+      ],
+      "bounds": [
+        4448,
+        1884,
+        104,
+        20
+      ],
+      "collision": [
+        [
+          4448,
+          1884,
+          104,
+          20
+        ]
+      ],
+      "sort_y": 1904,
+      "occlude": false
+    },
+    {
+      "id": "town_grave_east_13",
+      "texture": "../sprites/Town_Grave_Stone_Cross_270.png",
+      "at": [
+        4584,
+        1836
+      ],
+      "anchor": [
+        11,
+        36
+      ],
+      "rect": [
+        4562,
+        1764,
+        44,
+        100
+      ],
+      "bounds": [
+        4564,
+        1810,
+        40,
+        52
+      ],
+      "collision": [
+        [
+          4564,
+          1810,
+          40,
+          52
+        ]
+      ],
+      "sort_y": 1862,
+      "occlude": false
+    },
+    {
+      "id": "town_grave_east_14",
+      "texture": "../sprites/Town_Grave_Marker_Slab_0.png",
+      "at": [
+        4466,
+        1828
+      ],
+      "anchor": [
+        8,
+        19
+      ],
+      "rect": [
+        4450,
+        1790,
+        32,
+        44
+      ],
+      "bounds": [
+        4452,
+        1826,
+        28,
+        6
+      ],
+      "collision": [
+        [
+          4452,
+          1826,
+          28,
+          6
+        ]
+      ],
+      "sort_y": 1832,
+      "occlude": false
+    },
+    {
+      "id": "town_grave_east_15",
+      "texture": "../sprites/Town_Grave_Wood_Cross_0.png",
+      "at": [
+        4500,
+        1778
+      ],
+      "anchor": [
+        26,
+        21
+      ],
+      "rect": [
+        4448,
+        1736,
+        104,
+        54
+      ],
+      "bounds": [
+        4450,
+        1768,
+        102,
+        20
+      ],
+      "collision": [
+        [
+          4450,
+          1768,
+          102,
+          20
+        ]
+      ],
+      "sort_y": 1788,
+      "occlude": false
+    },
+    {
+      "id": "town_grave_east_16",
+      "texture": "../sprites/Town_Grave_Arched_0.png",
+      "at": [
+        4530,
+        1702
+      ],
+      "anchor": [
+        27,
+        23
+      ],
+      "rect": [
+        4476,
+        1656,
+        108,
+        58
+      ],
+      "bounds": [
+        4478,
+        1692,
+        104,
+        20
+      ],
+      "collision": [
+        [
+          4478,
+          1692,
+          104,
+          20
+        ]
+      ],
+      "sort_y": 1712,
+      "occlude": false
+    },
+    {
+      "id": "town_grave_east_17",
+      "texture": "../sprites/Town_Grave_Stone_Cross_270.png",
+      "at": [
+        4586,
+        1660
+      ],
+      "anchor": [
+        11,
+        36
+      ],
+      "rect": [
+        4564,
+        1588,
+        44,
+        100
+      ],
+      "bounds": [
+        4566,
+        1634,
+        40,
+        52
+      ],
+      "collision": [
+        [
+          4566,
+          1634,
+          40,
+          52
+        ]
+      ],
+      "sort_y": 1686,
+      "occlude": false
+    },
+    {
+      "id": "town_grave_east_18",
+      "texture": "../sprites/Town_Grave_Marker_Cross_0.png",
+      "at": [
+        4464,
+        1722
+      ],
+      "anchor": [
+        7,
+        21
+      ],
+      "rect": [
+        4450,
+        1680,
+        28,
+        48
+      ],
+      "bounds": [
+        4452,
+        1718,
+        24,
+        8
+      ],
+      "collision": [
+        [
+          4452,
+          1718,
+          24,
+          8
+        ]
+      ],
+      "sort_y": 1726,
+      "occlude": false
+    },
+    {
+      "id": "town_grave_east_19",
+      "texture": "../sprites/Town_Grave_Marker_Cross_180.png",
+      "at": [
+        4516,
+        1846
+      ],
+      "anchor": [
+        7,
+        21
+      ],
+      "rect": [
+        4502,
+        1804,
+        28,
+        48
+      ],
+      "bounds": [
+        4506,
+        1842,
+        22,
+        8
+      ],
+      "collision": [
+        [
+          4506,
+          1842,
+          22,
+          8
+        ]
+      ],
+      "sort_y": 1850,
+      "occlude": false
+    },
+    {
+      "id": "town_grave_east_20",
+      "texture": "../sprites/Town_Grave_Marker_Slab_0.png",
+      "at": [
+        4586,
+        1752
+      ],
+      "anchor": [
+        8,
+        19
+      ],
+      "rect": [
+        4570,
+        1714,
+        32,
+        44
+      ],
+      "bounds": [
+        4572,
+        1750,
+        28,
+        6
+      ],
+      "collision": [
+        [
+          4572,
+          1750,
+          28,
+          6
+        ]
+      ],
+      "sort_y": 1756,
+      "occlude": false
+    },
+    {
+      "id": "town_grave_east_21",
+      "texture": "../sprites/Town_Grave_Marker_Cross_180.png",
+      "at": [
+        4594,
+        1894
+      ],
+      "anchor": [
+        7,
+        21
+      ],
+      "rect": [
+        4580,
+        1852,
+        28,
+        48
+      ],
+      "bounds": [
+        4582,
+        1892,
+        22,
+        6
+      ],
+      "collision": [
+        [
+          4582,
+          1892,
+          22,
+          6
+        ]
+      ],
+      "sort_y": 1898,
+      "occlude": false
+    },
+    {
+      "id": "town_grave_east_22",
+      "texture": "../sprites/Town_Grave_Marker_Slab_0.png",
+      "at": [
+        4480,
+        1652
+      ],
+      "anchor": [
+        8,
+        19
+      ],
+      "rect": [
+        4464,
+        1614,
+        32,
+        44
+      ],
+      "bounds": [
+        4466,
+        1648,
+        28,
+        6
+      ],
+      "collision": [
+        [
+          4466,
+          1648,
+          28,
+          6
+        ]
+      ],
+      "sort_y": 1654,
+      "occlude": false
+    },
+    {
+      "id": "town_grave_east_23",
+      "texture": "../sprites/Town_Grave_Stone_Cross_0.png",
+      "at": [
+        4506,
+        1518
+      ],
+      "anchor": [
+        27,
+        25
+      ],
+      "rect": [
+        4452,
+        1468,
+        108,
+        62
+      ],
+      "bounds": [
+        4454,
+        1508,
+        104,
+        20
+      ],
+      "collision": [
+        [
+          4454,
+          1508,
+          104,
+          20
+        ]
+      ],
+      "sort_y": 1528,
+      "occlude": false
+    },
+    {
+      "id": "town_grave_east_24",
+      "texture": "../sprites/Town_Grave_Arched_270.png",
+      "at": [
+        4586,
+        1462
+      ],
+      "anchor": [
+        11,
+        34
+      ],
+      "rect": [
+        4564,
+        1394,
+        44,
+        96
+      ],
+      "bounds": [
+        4566,
+        1436,
+        40,
+        52
+      ],
+      "collision": [
+        [
+          4566,
+          1436,
+          40,
+          52
+        ]
+      ],
+      "sort_y": 1488,
+      "occlude": false
+    },
+    {
+      "id": "town_grave_east_25",
+      "texture": "../sprites/Town_Grave_Marker_Cross_0.png",
+      "at": [
+        4464,
+        1468
+      ],
+      "anchor": [
+        7,
+        21
+      ],
+      "rect": [
+        4450,
+        1426,
+        28,
+        48
+      ],
+      "bounds": [
+        4452,
+        1464,
+        24,
+        8
+      ],
+      "collision": [
+        [
+          4452,
+          1464,
+          24,
+          8
+        ]
+      ],
+      "sort_y": 1472,
+      "occlude": false
+    },
+    {
+      "id": "town_grave_east_26",
+      "texture": "../sprites/Town_Grave_Marker_Slab_180.png",
+      "at": [
+        4464,
+        1398
+      ],
+      "anchor": [
+        8,
+        19
+      ],
+      "rect": [
+        4448,
+        1360,
+        32,
+        44
+      ],
+      "bounds": [
+        4450,
+        1396,
+        28,
+        6
+      ],
+      "collision": [
+        [
+          4450,
+          1396,
+          28,
+          6
+        ]
+      ],
+      "sort_y": 1402,
+      "occlude": false
+    },
+    {
+      "id": "town_grave_east_27",
+      "texture": "../sprites/Town_Grave_Wood_Cross_0.png",
+      "at": [
+        4504,
+        1368
+      ],
+      "anchor": [
+        26,
+        21
+      ],
+      "rect": [
+        4452,
+        1326,
+        104,
+        54
+      ],
+      "bounds": [
+        4452,
+        1358,
+        102,
+        20
+      ],
+      "collision": [
+        [
+          4452,
+          1358,
+          102,
+          20
+        ]
+      ],
+      "sort_y": 1378,
+      "occlude": false
+    },
+    {
+      "id": "town_grave_east_28",
+      "texture": "../sprites/Town_Grave_Marker_Slab_0.png",
+      "at": [
+        4586,
+        1378
+      ],
+      "anchor": [
+        8,
+        19
+      ],
+      "rect": [
+        4570,
+        1340,
+        32,
+        44
+      ],
+      "bounds": [
+        4572,
+        1374,
+        28,
+        8
+      ],
+      "collision": [
+        [
+          4572,
+          1374,
+          28,
+          8
+        ]
+      ],
+      "sort_y": 1382,
       "occlude": false
     }
   ],

@@ -1,0 +1,50 @@
+"""Eight genuine native directional bakes for the rural furnishing kit."""
+from pathlib import Path
+import tempfile,importlib.util,hashlib,json
+from types import SimpleNamespace
+import bpy
+import numpy as np
+from PIL import Image
+HERE=Path(__file__).resolve().parent
+def load(path,name):
+    spec=importlib.util.spec_from_file_location(name,path);module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module);return module
+bake=load(HERE.parent/'bake'/'bake.py','settlement_native_bake')
+vermis=load(HERE.parent/'runtime_maps'/'vermis.py','settlement_native_vermis')
+out=HERE.parents[2]/'abbey4'/'art'/'settlements'/'rural_furnishings'
+src=HERE/'Village fence and gravestones.blend'
+cfg=SimpleNamespace(samples=24,threads=2,max_pixels=3500000)
+out.mkdir(parents=True,exist_ok=True)
+manifest=json.loads((HERE/'manifest.json').read_text())
+for row in manifest['models']:
+    name=row['collection']
+    scene,camera,aov,direction=bake.init_scene(cfg)
+    with bpy.data.libraries.load(str(src),link=False,assets_only=True) as (available,dest):
+        assert name in available.collections
+        dest.collections=[name]
+    coll=dest.collections[0]
+    points,lo,hi=bake.bounds_of(scene,coll)
+    palette=bake.add_material_aov(coll)
+    with tempfile.TemporaryDirectory(prefix='rural-furnishing-native-') as tmp:
+        raw=bake.render_pack(scene,camera,aov,direction,coll,points,list(range(8)),cfg,Path(tmp))
+        frames=[]
+        for i,c,m,anchor in raw:
+            color,material,anchor=bake.reduce_pixels(c,m,anchor,palette,False)
+            # Apply the same native finish as roofs, cobbles, castle and
+            # cloister. Frame-local physical ground pivot registers dither.
+            color=np.array(vermis.style(Image.fromarray(color),origin=(-anchor[0],-anchor[1])))
+            frames.append((i,color,material,anchor))
+    color,material,metadata=bake.pack(frames)
+    h,w=color.shape[:2]
+    Image.fromarray(color).save(out/(name+'.png'),compress_level=8)
+    Image.fromarray(material).save(out/(name+'_spec.png'),compress_level=8)
+    meta={'schema':1,'collection':name,'source':src.relative_to(HERE.parent).as_posix(),'source_sha256':hashlib.sha256(src.read_bytes()).hexdigest(),
+      'px_per_m':24,'elevation_deg':30,'heading_order':bake.HEADINGS,'angles_deg':bake.ANGLES,
+      'frames':metadata,'metric_bounds':[[round(v,5) for v in lo],[round(v,5) for v in hi]],'atlas_size_px':[w,h],
+      'pigment':name+'.png','material':name+'_spec.png','material_channels':['response_strength','gloss','warm_metal_tint','coverage'],
+      'anchor_convention':'relative to trimmed rect, top-left corner, integer pixel boundary at projected local ground origin',
+      'projection':'x=24*world_x, y=-12*world_y-24*cos(30deg)*world_z; world y points north; no independent scaling',
+      'render_samples':cfg.samples,'source_responses':palette,'coverage_rule':'half coverage',
+      'pigment_finish':'shared Vermis native-grid clustered ordered dither and clustered weathering',
+      'walkable':False}
+    (out/(name+'.json')).write_text(json.dumps(meta,indent=2)+'\n')
+    print(name,'atlas',w,h,'8 native directions',flush=True)

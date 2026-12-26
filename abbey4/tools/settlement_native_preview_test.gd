@@ -143,7 +143,20 @@ func run()->void:
 	# physical native footprints and one single baked solar shadow each.
 	check(town.native_layout.by_id.has("town_gallows") and town.native_layout.by_id.has("town_stocks"),"Gallows and empty stocks installed on civic lawn")
 	var graves:Array=town_data.objects.filter(func(o):return str(o.id).begins_with("town_grave_"))
-	check(graves.size()==23 and graves.filter(func(o):return str(o.id).begins_with("town_grave_west_")).size()==11 and graves.filter(func(o):return str(o.id).begins_with("town_grave_east_")).size()==12,"Both sides of the cathedral contain the intended native grave rows")
+	check(graves.size()==50 and graves.filter(func(o):return str(o.id).begins_with("town_grave_west_")).size()==22 and graves.filter(func(o):return str(o.id).begins_with("town_grave_east_")).size()==28,"Fifty grave sites occupy the two actual cathedral flanks")
+	var cemetery_clear:=true
+	var grave_types:Dictionary={}
+	var grave_columns:Dictionary={}
+	for grave:Dictionary in graves:
+		var stem:=str(grave.texture).get_file().get_basename()
+		grave_types[stem.substr(0,stem.rfind("_"))]=true
+		grave_columns[int(grave.at[0])]=true
+		for other:Dictionary in town_data.objects:
+			if grave.id==other.id:continue
+			for c:Array in grave.collision:
+				for d:Array in other.collision:
+					if box(c).intersects(box(d)):cemetery_clear=false
+	check(cemetery_clear and grave_types.size()==5 and grave_columns.size()>16,"Scattered varied gravestones leave actual surrounding footprints unobstructed")
 	put(town,Vector2(1040,1450))
 	await capture(town,"gallows-stocks")
 	put(town,Vector2(3100,1940))

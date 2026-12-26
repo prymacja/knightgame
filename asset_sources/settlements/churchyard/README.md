@@ -28,9 +28,10 @@ python asset_sources/settlements/churchyard/pack_shadows.py /tmp/churchyard-shad
 ```
 
 The runtime-map compiler instantiates the gallows and stocks on the lawn
-southwest of the castle forecourt; 23 varied graves are arranged in the narrow
-green strips within the existing cathedral close walls without blocking the
-existing thoroughfares. The shared editor catalogue directly uses the new
+southwest of the castle forecourt. The three full-mound grave forms are
+interspersed among the two smaller [weathered markers](../rural_furnishings/README.md)
+in 50 irregular sites (22 west, 28 east) within the existing cathedral close
+walls, without blocking the thoroughfares. The shared editor catalogue directly uses the new
 directional atlas regions (no general atlas-page repack). Physical projected
 shadows are unioned exactly once, in the same shader-independent native
 ground pipeline as the other town furnishings. The village is unchanged.

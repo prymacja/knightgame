@@ -69,6 +69,9 @@ LABELS={
  'Village_Sheepcote':'Sheepcote','Village_Stone_Longhouse':'Stone longhouse',
  'Village_Threshing_Barn':'Threshing barn','Drain_Gutter_2m':'Stone gutter (2 m)',
  'Drain_Stone_Footbridge':'Stone footbridge',
+ churchyard.FENCE:'Low wicker fence',
+ 'Town_Grave_Marker_Slab':'Weathered gravestone',
+ 'Town_Grave_Marker_Cross':'Weathered stone-cross marker',
  'Combat_Wagon':'Wooden wagon','Combat_Wagon_Hay':'Wagon with hay','Combat_Wagon_Grain':'Wagon with grain',
  'Combat_Wagon_Ruined':'Ruined wooden wagon','Combat_Grain_Sacks':'Grain sacks',
  'Combat_Tree_Oak_1':'Oak (1)','Combat_Tree_Oak_2':'Oak (2)',
@@ -78,6 +81,7 @@ CATEGORIES=('Town buildings','Village buildings','Civic and churches','Fortifica
             'Wagons and cargo','Trees and vegetation','Rocks and deadwood','Drainage')
 def category(key):
     if key==CASTLE or key in GATES or key.startswith(('Stone_Curtain','Stone_Round_Wall','Stone_Square_Watch')):return 'Fortifications'
+    if key==churchyard.FENCE:return "Fences and walls"
     if key in churchyard.KEYS and key.startswith("Town_Grave"):return "Civic and churches"
     if key in churchyard.KEYS:return "Market and furniture"
     if key in (CHURCH,CLOISTER) or key.startswith(('Cathedral_','Civic_','Stone_Romanesque','Stone_Bell_')):return 'Civic and churches'
@@ -204,7 +208,7 @@ class EditorSources:
             return im,a,md,direct
         if key in churchyard.KEYS:
             im,a,md=churchyard.pose(key,rot);f=next(f for f in md["frames"] if f["rotation_deg"]%360==rot)
-            return im,a,md,(res(churchyard.OUT/md["pigment"]),f["rect"])
+            return im,a,md,(res(churchyard.folder(key)/md["pigment"]),f["rect"])
         if key in SPECIAL:
             if rot==0:
                 md=self.single(key);folder=SETTLEMENTS/SPECIAL[key]
@@ -346,7 +350,7 @@ def compile_catalog(source,shadow_dir,out):
             if aliases:pose['aliases']=aliases
             if tex is None:pigments.add((key,rot),im,pose,'texture','texture_region')
             if key in churchyard.KEYS:
-                q=next(f["shadow"] for f in md["frames"] if f["rotation_deg"]%360==rot);pose["shadow"]=res(churchyard.OUT/q["file"]);pose["shadow_anchor"]=q["anchor"];pose["shadow_region"]=q["rect"]
+                q=next(f["shadow"] for f in md["frames"] if f["rotation_deg"]%360==rot);pose["shadow"]=res(churchyard.folder(key)/q["file"]);pose["shadow_anchor"]=q["anchor"];pose["shadow_region"]=q["rect"]
             elif source.combat.owns(key):
                 mask,anchor=source.combat.shadow(key,rot);pose['shadow_anchor']=anchor
                 shadows.add((key,rot),mask,pose,'shadow','shadow_region')

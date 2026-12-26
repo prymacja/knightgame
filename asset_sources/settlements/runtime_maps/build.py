@@ -86,9 +86,9 @@ class Builder:
         name=r['collection']; p=bounds(self.footprint(r));x0,y0,x1,y1=p
         if self.combat.owns(name):return self.combat.collisions(name,r['x'],r['y'],r.get('rotation_deg',0))
         if name.startswith(('Garden_Grain','Garden_Kitchen','Garden_Fallow')) or r['kind']=='drainage':return []
-        # Only newly rotated buildings use row-wise conservative convex
-        # footprint strips. Empty diagonal corners remain genuinely walkable.
-        if r['kind']=='building' and int(r['rotation_deg'])%90==45:
+        # Rotated buildings and thin new furnishings share the editor's
+        # conservative physical strips; empty diagonal corners stay walkable.
+        if (r['kind']=='building' or name in churchyard.MARKERS or name==churchyard.FENCE) and int(r['rotation_deg'])%90==45:
             polygon=self.footprint(r);rows=[];step=.5;bottom=y0
             while bottom<y1-1e-6:
                 top=min(y1,bottom+step);xs=[]

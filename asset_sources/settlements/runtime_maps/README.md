@@ -59,9 +59,15 @@ The shared village blade-cluster generator also grows deterministic tall grass o
 ### Churchyard and civic furnishings
 
 The [editable churchyard kit](../churchyard/README.md) adds an empty gallows
-and wooden stocks to the lawn southwest of the castle approach, plus 23 varied
-weathered graves along both cathedral flanks inside the existing boundary
-walls. All five types have eight actual model directions, exact native pitch,
-separate material and projected shadow atlases; the editor catalogue directly
-references those regions. Existing services, buildings, paving, population
-and village layout are unchanged.
+and wooden stocks to the lawn southwest of the castle approach. Fifty varied
+graves (22 west, 28 east) now occupy irregular interrupted clusters along both
+cathedral flanks: weathered mounds are interleaved with two new compact stone
+marker forms. Exact footprint checks keep the boundary-wall breaks, streets,
+cathedral and tree unobstructed. The [rural furnishing kit](../rural_furnishings/README.md)
+also supplies a low woven hazel fence to the village editor. All new models
+have eight actual model directions, exact native pitch, separate material and
+physical projected shadow atlases; the editor catalogue directly references
+those regions. Existing services, buildings, paving, population, gutters and
+Village layout are unchanged. Only four shaded Town ground chunks differ
+from the preceding cemetery. Run `test_rural_furnishings.py` for independent
+source provenance, pixel connectivity, registration and cemetery geometry.
