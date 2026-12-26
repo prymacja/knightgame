@@ -200,7 +200,7 @@ Weapon release varies breath and garment sounds, with a deeper set for heavy wea
 
 ### Follow world terrain and settlement interiors in the ambient mix
 
-The world layer reads forest weights and nearby water from the map fields. Open ground, woodland, tavern and chapel have separate ambience. Verified the tavern, cathedral, town, village, world and dungeon targets on a temporary campaign. Numbered mono WAVs under abbey4/audio use the cue name plus one digit. The slash, heavy, cut, blunt, wood, steel, glass, splinter, stone, grass and hoof banks each contain multiple playable takes.
+The world layer reads forest weights and nearby water from the map fields. Open ground, woodland, tavern and chapel have separate ambience. A genuine active-game pause (including focus loss, Settings, Equipment and the encounter exit confirmation) uses each ambient player's native stream pause flag, freezes ambient-detail timers, and resumes playback instead of fading or restarting the beds. The currently active title, camp and merchant ambience remains available, and menu click/equipment cues are not paused. Verified the tavern, cathedral, town, village, world and dungeon targets on a temporary campaign. Numbered mono WAVs under abbey4/audio use the cue name plus one digit. The slash, heavy, cut, blunt, wood, steel, glass, splinter, stone, grass and hoof banks each contain multiple playable takes.
 
 ### Give specialist merchants and character creation distinct sounds
 
@@ -208,7 +208,7 @@ Shop activity follows the active trade and pauses behind settings and equipment.
 
 ### Position creature calls in stereo and add dungeon acoustics
 
-Creature calls pan according to their position at emission. Obstructed calls lose 11 dB using the stage clearance query. In-world sounds share one room effect that fades outdoors. UI and ambience remain dry. Captured left, right and blocked calls through Godot in the arena and checked audio bus teardown.
+Creature calls pan according to their position at emission. Obstructed calls lose 11 dB using the stage clearance query. In-world sounds share one room effect that fades outdoors. UI and ambience remain dry. Captured left, right and blocked calls through Godot in the arena and checked audio bus teardown. The encounter exit and ambient pause audit (tools/encounter_exit_pause_test.gd) exercises actual Ctrl input, both confirmation choices, failed checkpoints, focus loss and native stream pause/resume independently of UI playback.
 
 ### Sync weapon swings and boot and hoof sounds to movement
 

@@ -214,5 +214,8 @@ func _notification(what: int) -> void:
 			elif destination=="dungeon" and not active.paused and active.phase not in [active.Phase.WON,active.Phase.DEAD]:
 				active.pause_game()
 				tuning.show_pause()
+		# A tab-out may suspend rendering immediately; freeze ambience now,
+		# without waiting for the next game-loop frame.
+		if is_instance_valid(_soundscape):_soundscape._update_ambient_pause(self)
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and destination == "expedition" and is_instance_valid(active):
 		active.checkpoint()

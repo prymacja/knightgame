@@ -959,6 +959,23 @@ func _enter_wilderness(encounter:Dictionary,arrival:String,prepared:Node=null)->
 		return
 	checkpoint()
 
+func _show_encounter_exit()->void:
+	if not _in_encounter() or suspended or loading_floor or stage.paused or stage.hp<=0 or is_instance_valid(dialog):return
+	pause_stage()
+	_panel("Leave encounter?")
+	var leave:=_button("Exit to Map",_confirm_encounter_exit)
+	leave.disabled=not stage.exit_reachable()
+	if leave.disabled:leave.tooltip_text="Defeat the remaining threats before leaving."
+	_button("Return",resume_stage)
+
+func _confirm_encounter_exit()->void:
+	# The encounter remains frozen until the authoritative exit transaction
+	# succeeds. If the checkpoint fails, leave the choices available.
+	if not _in_encounter() or not suspended or not is_instance_valid(dialog):return
+	if not stage.is_calm() or not stage.exit_reachable():return
+	_cue("latch")
+	_leave_wilderness()
+
 func _leave_wilderness()->void:
 	if not _in_encounter() or not stage.is_calm() or not stage.exit_reachable():return
 	if not checkpoint():return
@@ -1327,13 +1344,14 @@ func _nearby(loot_only:=false) -> Array:
 	return nearest
 
 func _interact(background := false) -> void:
-	if loading_floor or not _in_floor(): return
+	if loading_floor or suspended or not _in_floor() or stage.paused or stage.hp<=0:return
 	var spot := _nearby()
-	if spot.is_empty():
+	if _in_encounter() and (spot.is_empty() or spot[1]=="encounter_exit"):
+		_show_encounter_exit()
 		return
-	if spot[1] in ["up","down","encounter_exit"]:_cue("latch")
+	if spot.is_empty():return
+	if spot[1] in ["up","down"]:_cue("latch")
 	match spot[1]:
-		"encounter_exit": _leave_wilderness()
 		"up":
 			stage.snapshot()
 			if run.depth > 0:
@@ -2062,7 +2080,7 @@ func interaction_prompt() -> Dictionary:
 		else:
 			return {}
 	var action: String = {
-		"up": "ascend", "down": "descend", "loot": "loot", "camp": "camp", "encounter_exit":"return to World Map",
+		"up": "ascend", "down": "descend", "loot": "loot", "camp": "camp", "encounter_exit":"leave encounter",
 		"fixture": "light",
 	}[spot[1]]
 	if spot[1] == "down" and run.depth+1 >= Layout.FLOOR_COUNT:

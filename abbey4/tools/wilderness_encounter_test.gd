@@ -738,6 +738,9 @@ func test()->void:
 		stage.player=retreat
 		demo._interact()
 		await process_frame
+		await process_frame
+		PickerInput.click(root,demo,"Exit to Map")
+		await process_frame
 		check(demo.stage is World and demo.stage.player==at and demo.stage.zoom==2 and demo.stage.facing==Vector2.RIGHT,"Actual interaction returns to exact world coordinate, zoom and heading")
 		if not demo.stage is World:quit(failures+1);return
 		check(demo.run.floors==original_floors and not demo.run.has("encounter"),"No dungeon floor IDs or anchors touched by wilderness encounter")

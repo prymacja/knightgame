@@ -2,6 +2,11 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-26T04:02:00+01:00 — Full-run feedback: encounter exit confirmation, pause ambience and foot speed
+
+- In `expedition/expedition.gd`, `game_flow.gd`, `soundscape.gd`, `travel_view.gd` and `world_view.gd`, a standalone interaction (Ctrl by default) opens the explicit Exit to Map / Return panel in an encounter; actual reachable loot retains Loot All priority. Alert cannot exit, Calm can confirm from anywhere, Return/Escape restores the same encounter, and failed saves roll back. Ambient beds and ongoing ambient point sounds stream-pause through actual pause/focus/modal state; UI cues and active services/camp preserve expected ambience. Only overland foot pace is 15% faster; mounted, town and village values unchanged.
+- Actual headless and Compatibility encounter exit/ambient controls tests both 35/35; existing encounter flow 22, seasonal calendar 41, wilderness encounter 100, encounter camp 36 and settlement quick exit 19 all passed. Inspected both real Alert and Calm modal frames; no unrelated UI change.
+
 ## 2026-12-26T04:01:00+01:00 — Full-run feedback: dungeon gate and camp locations
 
 - New procedural floors use explicit `exit_room_v1` generation recorded per floor, including async plan-cache identity. Entrance and exit are placed on separate accessible room regions at genuine outer wall faces; the bonfire is safely approachable in the exit's room. Props, opponents and decorative fixture placement respect the reserved spaces. Previously visited floors and authored Boss-1 remain exactly on their earlier layout.

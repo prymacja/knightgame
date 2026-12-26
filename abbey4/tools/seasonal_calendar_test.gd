@@ -141,7 +141,7 @@ func run()->void:
 				if path_start.is_finite():stage.player=path_start
 				stage.facing=Vector2.RIGHT
 			var before:Vector2=stage.player
-			var speed:=107.5 if place=="world" else 247.25
+			var speed:=(107.5 if mounted else 123.625) if place=="world" else 247.25
 			if place=="world":speed*=stage.region.travel_multiplier(before)
 			speed*=HorseDrive.WORLD_SPEED_RATIO if mounted and place=="world" else (HorseDrive.SETTLEMENT_SPEED_RATIO if mounted else 1.)
 			demo.run.minutes=720.

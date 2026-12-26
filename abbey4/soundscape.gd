@@ -25,6 +25,8 @@ const WORKSHOPS := {
 }
 var last_workshop := ""
 var workshop_wait := 0.
+var ambient_paused:=false
+var ambient_pause_stage:=0
 
 func _ready() -> void:
 	# The Dummy audio driver has no audible sink. Starting native voices
@@ -113,7 +115,45 @@ func _exit_tree() -> void:
 			var index:=AudioServer.get_bus_index(channel)
 			if index>0:AudioServer.remove_bus(index)
 
+# Distinguish a real gameplay pause from the title, a merchant's active
+# ambience and the active field camp. Those deliberately remain audible.
+func ambient_pause_required(flow) -> bool:
+	var game=flow.active
+	if not is_instance_valid(game):return false
+	var campaign:bool=flow.destination=="expedition"
+	var stage=game.stage if campaign else game
+	if not is_instance_valid(stage):return false
+	if not stage.has_method("uses_horse") and not stage.has_method("player_mounted"):return false
+	if flow.tuning.visible or flow.equipment_visible():return true
+	if campaign and (not game.surface_service.is_empty() or is_instance_valid(game.surface_camp)):return false
+	if campaign and game.suspended:return true
+	if stage.has_method("player_mounted"):return stage.paused
+	return is_instance_valid(stage.prompt_layer) if stage.has_method("uses_horse") else false
+
+func _ambient_stage_id(flow)->int:
+	var game=flow.active
+	if not is_instance_valid(game):return 0
+	var stage=game.stage if flow.destination=="expedition" else game
+	return stage.get_instance_id() if is_instance_valid(stage) else 0
+
+func _update_ambient_pause(flow)->void:
+	var paused:=ambient_pause_required(flow)
+	if paused==ambient_paused:return
+	ambient_paused=paused
+	var stage_id:=_ambient_stage_id(flow)
+	if paused:ambient_pause_stage=stage_id
+	# True stream pause (rather than a gain fade) preserves the exact bed
+	# position, and pauses individual environmental sounds already playing.
+	for voice:AudioStreamPlayer in beds.values():voice.stream_paused=paused
+	for voice:AudioStreamPlayer in pool:
+		if not bool(voice.get_meta("ambient_voice",false)):continue
+		if not paused and stage_id!=ambient_pause_stage:voice.stop()
+		voice.stream_paused=paused
+	if not paused:refresh=0.
+
 func _process(dt:float) -> void:
+	_update_ambient_pause(get_parent())
+	if ambient_paused:return
 	_nearby(get_parent(),dt)
 	if audio_output:_travel(get_parent())
 	refresh -= dt
@@ -194,7 +234,7 @@ func _workshop(shop:String,muted:bool) -> void:
 	if muted or shop.is_empty():return
 	workshop_wait-=.1
 	if workshop_wait>0.:return
-	play(WORKSHOPS[shop],-21.,.85 if shop=="armorer" else 1.)
+	play(WORKSHOPS[shop],-21.,.85 if shop=="armorer" else 1.,.075,Vector2.INF,true)
 	workshop_wait=rng.randf_range(7.,16.)
 
 func _region(stage) -> void:
@@ -221,30 +261,30 @@ func _details(indoors:bool,stage) -> void:
 	if stage.diseased:
 		cough_wait-=.1
 		if cough_wait<=0.:
-			play("cough",-17.)
+			play("cough",-17.,1.,.075,Vector2.INF,true)
 			cough_wait=rng.randf_range(24.,55.)
 	detail_wait-=.1
 	deep_wait-=.1
 	if detail_wait<=0.:
 		detail_wait=rng.randf_range(6.,17.)
 		if indoors:
-			play("rustle" if rng.randf()<.33 else "drip",-23.,rng.randf_range(.68,1.14))
+			play("rustle" if rng.randf()<.33 else "drip",-23.,rng.randf_range(.68,1.14),.075,Vector2.INF,true)
 		elif rng.randf()<.4:
-			play("rustle",-22.)
+			play("rustle",-22.,1.,.075,Vector2.INF,true)
 		else:
-			play("owl" if targets.get("night",0.)>.042 else "crow",-25.)
+			play("owl" if targets.get("night",0.)>.042 else "crow",-25.,1.,.075,Vector2.INF,true)
 	if deep_wait<=0. and indoors:
 		deep_wait=rng.randf_range(38.,102.)
-		play("groan",-24.,rng.randf_range(.48,.83))
+		play("groan",-24.,rng.randf_range(.48,.83),.075,Vector2.INF,true)
 	if not stage.has_method("_enemy_sprite") or stage.paused or stage.hp<=0:return
 	heart_wait-=.1
 	breath_wait-=.1
 	if stage.hp<26 and heart_wait<=0.:
 		heart_wait=1.1+stage.hp*.019
-		play("pulse",-15.,.95)
+		play("pulse",-15.,.95,.075,Vector2.INF,true)
 	if stage.stamina<stage.stamina_cap*.18 and breath_wait<=0.:
 		breath_wait=rng.randf_range(2.,3.8)
-		play("pant",-19.,.9)
+		play("pant",-19.,.9,.075,Vector2.INF,true)
 
 func _travel(flow) -> void:
 	var stage=flow.active
@@ -312,14 +352,14 @@ func _load_samples(cue:String)->void:
 	for path in sample_paths[cue]:takes.append(load(path))
 	samples[cue]=takes
 
-func play(cue:String,db:float=-10.,pitch:float=1.,gap:float=.075,offset:=Vector2.INF) -> void:
-	if not audio_output:return
+func play(cue:String,db:float=-10.,pitch:float=1.,gap:float=.075,offset:=Vector2.INF,ambient_voice:=false) -> void:
+	if not audio_output or (ambient_voice and ambient_paused):return
 	_load_samples(cue)
 	if not samples.has(cue):return
 	var now := Time.get_ticks_msec()
 	if now < next_cue.get(cue,0):return
 	for voice in pool:
-		if voice.playing:continue
+		if voice.playing or voice.stream_paused:continue
 		var takes:Array = samples[cue]
 		var bag:Array=remaining.get_or_add(cue,[])
 		if bag.is_empty():
@@ -330,6 +370,8 @@ func play(cue:String,db:float=-10.,pitch:float=1.,gap:float=.075,offset:=Vector2
 		var i:int=bag.pop_at(pick)
 		last[cue]=i
 		next_cue[cue]=now+roundi(gap*1000.)
+		voice.set_meta("ambient_voice",ambient_voice)
+		voice.stream_paused=false
 		voice.bus=&"Master"
 		if offset.is_finite() and room!=null:
 			var side:=roundi(2.*offset.x/maxf(100.,offset.length()))
@@ -350,21 +392,21 @@ func creature(stage,d,dying:=false,ambient:=false) -> void:
 	var db := (-20. if ambient else -11.)-24.*smoothstep(45.,400.,distance)
 	if not stage._clear_path(stage.player,d.pos):db-=11.
 	if kind=="bandit" and (dying or ambient):
-		play("gasp" if dying else "leather",db-3.,.85,.075,offset)
+		play("gasp" if dying else "leather",db-3.,.85,.075,offset,not dying)
 		return
 	if kind=="bee_swarm":
-		play("bees",db-7.,1.,2.6,offset)
+		play("bees",db-7.,1.,2.6,offset,not dying)
 		return
 	if kind=="basilisk":db-=5.
 	if kind=="dog" and ambient:
-		play("chitter",db,1.,2.,offset)
+		play("chitter",db,1.,2.,offset,true)
 		return
-	if kind=="bat_swarm":play("swarm",db,1.3,1.8,offset)
+	if kind=="bat_swarm":play("swarm",db,1.3,1.8,offset,not dying)
 	if kind in ["winged_snake","basilisk","bat_swarm","drake","dragon"] and not dying:
-		play("wings",db-4.,1.16 if kind=="bat_swarm" else .68,.42,offset)
+		play("wings",db-4.,1.16 if kind=="bat_swarm" else .68,.42,offset,true)
 	if CALLS.has(kind):
 		var call:Array = CALLS[kind]
-		play(call[0],db,call[1]*(.77 if dying else 1.),.24 if dying else .48,offset)
+		play(call[0],db,call[1]*(.77 if dying else 1.),.24 if dying else .48,offset,not dying)
 
 func _nearby(flow,dt:float) -> void:
 	animal_tick-=dt

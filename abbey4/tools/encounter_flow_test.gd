@@ -123,6 +123,8 @@ func run()->void:
 	check(stage.player.distance_to(stage.plan.entry)>62. and stage.exit_reachable() and demo.interaction_prompt().get("kind")=="encounter_exit","Return option after victory is immediately available away from entry")
 	demo._interact()
 	await frames()
+	PickerInput.click(root,demo,"Exit to Map")
+	await frames()
 	check(demo.run.location=="world" and demo.stage.player==origin and demo.stage.zoom==2 and demo.stage.facing==heading,"Return to exact World position, same zoom and heading")
 	check(not demo.run.has("encounter") and demo.run.floors==floors and demo.run.depth==depth,"Leaving clears only encounter state without modifying dungeon progress")
 	check(demo.run.followers.size()==2 and demo.run.followers[0].combat and not demo.run.followers[1].combat,"Party identity remains persistent through encounter and return")
