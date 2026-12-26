@@ -173,11 +173,11 @@ Boars, hares, toads, swarming bees, the basilisk and horses use individual field
 
 ### Synchronize exertion, illness and equipment sounds with player and party actions
 
-Weapon release varies breath and garment sounds, with a deeper set for heavy weapons. Jump, guard, parry, throw, bash, mounted charge, bandits, followers and disease have cues. Travel advances fabric and saddle sounds by resolved distance. Verified three sword releases followed by mace, spear and torch through the arena combat code. Physical weapon, breakage and footfall recordings remain pending.
+Weapon release varies breath and garment sounds, with a deeper set for heavy weapons. Jump, guard, parry, throw, bash, mounted charge, bandits, followers and disease have cues. Travel advances fabric and saddle sounds by resolved distance. Verified three sword releases followed by mace, spear and torch through the arena combat code.
 
 ### Follow world terrain and settlement interiors in the ambient mix
 
-The world layer reads forest weights and nearby water from the map fields. Open ground, woodland, tavern and chapel have separate ambience. Verified the tavern, cathedral, town, village, world and dungeon targets on a temporary campaign. Numbered mono WAVs under abbey4/audio use the cue name plus one digit. The optional slash, heavy, cut, blunt, wood, steel, glass, splinter, stone, grass and hoof slots are wired but have no recordings. Missing slots stay silent.
+The world layer reads forest weights and nearby water from the map fields. Open ground, woodland, tavern and chapel have separate ambience. Verified the tavern, cathedral, town, village, world and dungeon targets on a temporary campaign. Numbered mono WAVs under abbey4/audio use the cue name plus one digit. The slash, heavy, cut, blunt, wood, steel, glass, splinter, stone, grass and hoof banks each contain multiple playable takes.
 
 ### Give specialist merchants and character creation distinct sounds
 
@@ -190,3 +190,7 @@ Creature calls pan according to their position at emission. Obstructed calls los
 ### Sync weapon swings and boot and hoof sounds to movement
 
 Added six sword swings, three heavy swings and distinct stone, grass and hoof recordings. Each sound cycles through all takes before reshuffling. Step timing follows animated stride and requires actual movement. World paving and bridges use hard footfalls. Bandits and followers trigger their attacks at active frames. Checked seven sword releases, a mace and walking on the arena audio bus.
+
+### Match impact sounds to weapons, shield materials and breakage
+
+Sharp and blunt strikes, steel and wood blocks, prop hits, shattered glass and splintering timber have 17 new takes. Enemy shields select the material before wear. Censer and mounted contacts also trigger their physical impact. Checked both player shield types, follower sword and mace hits and a shattering flask in an arena master capture.

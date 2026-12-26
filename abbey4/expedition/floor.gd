@@ -1159,6 +1159,7 @@ func _sweep(mounted_contacts:Dictionary={}) -> void:
 		if remaining==0:
 			if break_prop(prop,false): changed=true
 		else:
+			_sfx("wood",-14.)
 			painting.burst_prop(prop,direction,3)
 	if hit:
 		# A solid object costs a successful contact too, but never

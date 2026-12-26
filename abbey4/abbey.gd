@@ -1832,14 +1832,14 @@ func _sweep(mounted_contacts:Dictionary={}) -> void:
 			applied_damage=protection.damage
 			blocked=protection.blocked
 		if _skeleton_blocks(d,origin):
+			_guard_sound(Skeletons.shield(d))
 			blocked=true
 			applied_damage=0.
 			if Skeletons.modular(d):Skeletons.wear_shield(d)
 		elif Skeletons.modular(d):applied_damage=Skeletons.armor_damage(d,applied_damage)
 		applied_damage=EnemyKind.weapon_strike_damage(d.creature,d.hp,applied_damage,blocked)
 		d.hp-=applied_damage
-		if blocked:_sfx("steel")
-		elif applied_damage>0.:_sfx("blunt" if weapon in ["mace","torch"] else "cut")
+		if not blocked and applied_damage>0.:_sfx("blunt" if weapon in ["mace","torch"] else "cut")
 		if weapon=="torch" and applied_damage>0. and not blocked and d.hp>0.:ignite_enemy(d)
 		# One condition expenditure per successful swing, not per target.
 		if sharpness_wear_swing!=swing_id:
@@ -1910,6 +1910,7 @@ func apply_follower_hit(d:Devil,origin:Vector2,axis:Vector2,weapon:String,zone:i
 	elif weapon=="battle_axe":damage=Cut.AXE_DAMAGE
 	var applied_damage:=damage*.76
 	if _skeleton_blocks(d,origin):
+		_guard_sound(Skeletons.shield(d))
 		if Skeletons.modular(d):Skeletons.wear_shield(d)
 		painting.impact_sparks(painting.follower_contact_point,axis,8)
 		return
@@ -2728,6 +2729,9 @@ func _separate_enemy_body(d:Devil)->void:
 	if guard:
 		_separate_from_guard(d)
 
+func _guard_sound(item:String)->void:
+	_sfx("wood" if inventory.shield_type(item)=="wooden_shield" else "steel",-11.)
+
 func _skeleton_blocks(d:Devil,origin:Vector2)->bool:
 	return d.creature=="skeleton" and (not Skeletons.modular(d) or Skeletons.shield(d)!="") and d.mode=="guard" and d.timer<.43 and d.timer>.085 and d.strike.dot((origin-d.pos).normalized())>.45
 
@@ -2784,7 +2788,7 @@ func _receive(d: Devil, guard_hit:=Vector2.INF) -> void:
 		d.velocity = toward*(162 if perfect else 92)
 		impulse = -toward*(55. if perfect else 128.)
 		parry = 1 if perfect else 0.4
-		_sfx("wood" if wooden else "steel",-11.)
+		_guard_sound(shield_item)
 		_sfx("leather" if wooden else "buckle",-13.,.84)
 		if perfect:_sfx("chime",-15.)
 		if weak or barrier <= 0 or not inventory.can_guard():

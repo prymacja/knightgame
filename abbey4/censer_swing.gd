@@ -148,6 +148,7 @@ func _contacts(a:Vector2,b:Vector2)->void:
 			var protection:Dictionary=Bandit.incoming(game,d,damage,game.player)
 			damage=protection.damage;blocked=protection.blocked
 		if game._skeleton_blocks(d,game.player):
+			game._guard_sound(Skeleton.shield(d))
 			blocked=true;damage=0.
 			if Skeleton.modular(d):Skeleton.wear_shield(d)
 		elif Skeleton.modular(d):damage=Skeleton.armor_damage(d,damage)
@@ -156,6 +157,7 @@ func _contacts(a:Vector2,b:Vector2)->void:
 			game.painting.impact_sparks(point-Vector2(0,20),away,4)
 			continue
 		damage=Kind.weapon_strike_damage(d.creature,d.hp,damage)
+		if damage>0.:game._sfx("blunt",-15.,1.16)
 		d.hp-=damage
 		d.hurt=maxf(d.hurt,.075)
 		if d.hp<=0.:

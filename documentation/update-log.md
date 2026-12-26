@@ -2,6 +2,10 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-26T01:27:35+01:00 — Match impact sounds to weapons, shield materials and breakage
+
+abbey4/audio, abbey4/soundscape.gd, abbey4/abbey.gd abbey4/bandit_enemy.gd abbey4/censer_swing.gd abbey4/expedition/floor.gd abbey4/expedition/wilderness_floor.gd and documentation/game-flow.md. Sharp and blunt strikes, steel and wood blocks, prop hits, shattered glass and splintering timber have 17 new takes. Enemy shields select the material before wear. Censer and mounted contacts also trigger their physical impact. Checked both player shield types, follower sword and mace hits and a shattering flask in an arena master capture.
+
 ## 2026-12-26T01:24:08+01:00 — Sync weapon swings and boot and hoof sounds to movement
 
 abbey4/audio, abbey4/soundscape.gd, abbey4/abbey.gd abbey4/bandit_enemy.gd abbey4/expedition/follower_party.gd and documentation/game-flow.md. Added six sword swings, three heavy swings and distinct stone, grass and hoof recordings. Each sound cycles through all takes before reshuffling. Step timing follows animated stride and requires actual movement. World paving and bridges use hard footfalls. Bandits and followers trigger their attacks at active frames. Checked seven sword releases, a mace and walking on the arena audio bus.

@@ -689,6 +689,7 @@ func _ram_contacts(from:Vector2,to:Vector2)->void:
 		var damage:=HorseDrive.ram_damage(horse_drive.actual_speed,float(settings.move_speed),inventory.has_method("horse_armored") and inventory.horse_armored())
 		if d.creature=="bandit":damage=float(Bandits.incoming(self,d,damage,from).damage)
 		if damage<=0.:continue
+		_sfx("blunt",-12.,.76)
 		d.hp-=damage
 		if d.hp<=0.:
 			_finish_enemy_death(d,horse_drive.heading)
