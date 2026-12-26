@@ -3,7 +3,10 @@ extends RefCounted
 ## Native orthographic wing rig. All coordinates are model-local texels:
 ## X across the back, Y forward, Z up. Flight feathers are rooted on
 ## the jointed scapular shelf; nothing is scaled from a prepainted sprite.
-const CLIPS:={"WingSpread":12,"WingFold":12,"WingFlap":16,"WingOpen":1}
+const CLIPS:={"WingSpread":12,"WingFold":12,"WingFlap":16,"WingOpen":1,"Protect":1}
+# Distinct held forward-wrap pose, never an interpolation of the
+# ordinary spread/fold/flap bank.
+const PROTECT_PHASE:=Vector2(1.,2.)
 const HAIR_SWATCHES:=["d4c8ae","c8aa61","b36b36"]
 const HAIR_NAMES:=["White","Yellow","Orange"]
 const FEATHER_MAT:=Color(.028,.39,.0,1.)
@@ -19,6 +22,7 @@ const PIVOT:=Vector2i(72,67)
 # Small local texture bank: 8 directions, 2 sides, a bounded set of wing
 # keyframes. This geometry is independent of every equipped outfit.
 static var _wings:Dictionary={}
+static var _protected:Dictionary={}
 static var _used:Dictionary={}
 static var _tick:=0
 const CACHE_LIMIT:=192
@@ -34,6 +38,7 @@ static func label(clip:String)->String:
 static func fps(_clip:String)->float:return 12.
 
 static func motion(clip:String,frame:int,open:=false)->Vector2:
+	if clip=="Protect":return PROTECT_PHASE
 	if clip=="WingSpread":return Vector2(smoothstep(0.,11.,float(clampi(frame,0,11))),0.)
 	if clip=="WingFold":return Vector2(1.-smoothstep(0.,11.,float(clampi(frame,0,11))),0.)
 	if clip=="WingFlap":
@@ -196,6 +201,184 @@ static func _wing_geometry(fore:Vector2,side:int,spread:float,stroke:float,down:
 	# larger empty RGBA pages in the shared bounded atlas.
 	return [ink.get_region(bounds),mat.get_region(bounds),pivot-bounds.position,unclipped]
 
+# A horizontal arc in model space: shoulder roots stay at the scapula,
+# leading shelf travels around the ribs, distal remiges sweep inward.
+# Each feather is rasterized anew instead of squeezing the open plate.
+static func protect_point(p:Vector3)->Vector3:
+	var u:=clampf((p.x-1.6)/25.8,0.,1.)
+	var angle:=3.135*u
+	var radial:=p.y-(-2.4+8.5*u*u)
+	return Vector3(maxf(.85,lerpf(1.65,.85,u*u)+(23.0+radial*.55)*sin(angle)),-2.4+19.*(1.-cos(angle))-radial*cos(angle)*.55,p.z*1.03+7.*sin(u*PI)-8.5*pow(u,3.))
+
+static func _protect_poly(ink:Image,mat:Image,depth:PackedFloat32Array,points:Array[Vector3],fore:Vector2,side:int,tone:int,bias:float,texture:=false)->void:
+	var poly:=PackedVector2Array()
+	var heights:=PackedFloat32Array()
+	var across:=Vector2(-fore.y,fore.x)
+	for raw:Vector3 in points:
+		var p:=protect_point(raw)
+		poly.append(Vector2(PIVOT)+_project(p,fore,side))
+		var ground:=across.y*p.x*side+fore.y*p.y
+		heights.append(ground+.52*p.z+bias)
+	var tri:=Geometry2D.triangulate_polygon(poly)
+	if tri.is_empty():return
+	var rect:=Rect2(poly[0],Vector2.ZERO)
+	for point in poly:rect=rect.expand(point)
+	var minp:=Vector2i(rect.position.floor()).max(Vector2i.ZERO)
+	var maxp:=Vector2i(rect.end.ceil()).min(CELL-Vector2i.ONE)
+	var center:=rect.get_center()
+	# Interpolate physical view depth in the same triangles that supply
+	# pigment. A single vane can cross from behind the torso to in front.
+	for i in range(0,tri.size(),3):
+		var a:=poly[tri[i]]
+		var b:=poly[tri[i+1]]
+		var c:=poly[tri[i+2]]
+		var ab:=b-a
+		var ac:=c-a
+		var det:=ab.cross(ac)
+		if absf(det)<.00001:continue
+		var bounds:=Rect2(a,Vector2.ZERO).expand(b).expand(c)
+		var lo:=Vector2i(bounds.position.floor()).max(minp)
+		var hi:=Vector2i(bounds.end.ceil()).min(maxp)
+		for y in range(lo.y,hi.y+1):
+			for x in range(lo.x,hi.x+1):
+				var q:=Vector2(x+.5,y+.5)
+				var v:=q-a
+				var w1:=v.cross(ac)/det
+				var w2:=ab.cross(v)/det
+				if w1<-.00001 or w2<-.00001 or w1+w2>1.00001:continue
+				var d:=heights[tri[i]]*(1.-w1-w2)+heights[tri[i+1]]*w1+heights[tri[i+2]]*w2
+				var at:=y*CELL.x+x
+				if d<depth[at]:continue
+				depth[at]=d
+				var level:=tone+int(q.x<center.x-.5 and q.y<center.y)-int(q.x>center.x+rect.size.x*.25 and q.y>center.y)
+				if texture and posmod(x*5+y*3,29)==0:level-=1
+				ink.set_pixel(x,y,FEATHER[clampi(level,0,FEATHER.size()-1)])
+				mat.set_pixel(x,y,FEATHER_MAT)
+
+static func _protect_feather(ink:Image,mat:Image,depth:PackedFloat32Array,b:Vector3,t:Vector3,width:float,fore:Vector2,side:int,tone:int,bias:float,cover:=false)->void:
+	var normal:Vector3=(t-b).normalized().cross(Vector3(0.,1.,.25)).normalized()
+	var mid:=b.lerp(t,.52)+normal*.24
+	var w:=normal*width*.5
+	var tip_w:=w*(.27 if cover else .12)
+	var edge:Array[Vector3]=[b-w*.20,b.lerp(mid,.55)-w*.73,mid-w,t.lerp(mid,.28)-w*.55,t-tip_w,t+tip_w,t.lerp(mid,.28)+w*.55,mid+w,b.lerp(mid,.55)+w*.73,b+w*.20]
+	_protect_poly(ink,mat,depth,edge,fore,side,tone,bias,true)
+	var shaft:Array[Vector3]=[b.lerp(mid,.35),mid-w*.13,t.lerp(mid,.22)-w*.12,t.lerp(mid,.20)+w*.21,mid+w*.43,b.lerp(mid,.48)+w*.42]
+	_protect_poly(ink,mat,depth,shaft,fore,side,mini(tone+1,4),bias+.012)
+	# At grazing angles a curved vane can become thinner than a texel.
+	# Retain its real center shaft, not random surrounding speckle.
+	var across:=Vector2(-fore.y,fore.x)
+	for segment:Array in [[b,mid],[mid,t]]:
+		var a:Vector3=segment[0]
+		var z:Vector3=segment[1]
+		var steps:=maxi(1,ceili(protect_point(a).distance_to(protect_point(z))*2.))
+		for q in range(steps+1):
+			var p:=protect_point(a.lerp(z,float(q)/steps))
+			var at:=Vector2i((Vector2(PIVOT)+_project(p,fore,side)).floor())
+			if not Rect2i(Vector2i.ZERO,CELL).has_point(at):continue
+			if ink.get_pixelv(at).a>.99:continue
+			var ground:=across.y*p.x*side+fore.y*p.y
+			depth[at.y*CELL.x+at.x]=ground+.52*p.z+bias
+			ink.set_pixelv(at,FEATHER[clampi(tone+1,0,4)])
+			mat.set_pixelv(at,FEATHER_MAT)
+
+static func _protect_single(fore:Vector2,side:int)->Array:
+	var heading:=posmod(roundi(fore.angle()*8./TAU),8)
+	var key:=[heading,side]
+	if _protected.has(key):return _protected[key]
+	var ink:=Image.create_empty(CELL.x,CELL.y,false,Image.FORMAT_RGBA8)
+	var mat:=ink.duplicate()
+	var depth:=PackedFloat32Array()
+	depth.resize(CELL.x*CELL.y);depth.fill(-INF)
+	var far:=fore.y>.3 or Vector2(-fore.y,fore.x).y*side<-.2
+	for i in range(13):
+		var u:=float(i)/12.
+		var b:=Vector3(3.1+15.9*u,-3.0+8.4*u*u,1.5+7.5*sin(u*PI*.72))
+		var drape:=13.*sin(u*PI)*smoothstep(.05,.46,u)+2.4*sin(u*PI)*float(i%2)
+		var t:=Vector3(5.+22.4*u,-5.0+13.5*u*u,-8.1+8.9*u+3.4*u*u-drape)
+		_protect_feather(ink,mat,depth,b,t,7.8*(1.-.12*u),fore,side,1+int(not far)+int(i%3==1),0.)
+	# Sample the curved shelf, never fill the central cavity with a flat fan.
+	for i in range(12):
+		var u:=float(i)/12.
+		var v:=float(i+1)/12.
+		var b:=Vector3(1.6+17.6*u,-2.4+7.3*u*u,9.5*sin(u*PI*.65))
+		var c:=Vector3(1.6+17.6*v,-2.4+7.3*v*v,9.5*sin(v*PI*.65))
+		var lower:=Vector3(0.,-.7,-6.5)
+		_protect_poly(ink,mat,depth,[b,c,c+lower,b+lower],fore,side,2+int(not far),.08,true)
+	for i in range(11):
+		var u:=float(i)/10.
+		var b:=Vector3(3.+15.2*u,-2.3+7.4*u*u,3.2+5.6*sin(u*PI*.74))
+		var t:=Vector3(4.4+18.6*u,-3.0+9.1*u*u,-2.7+6.2*u)
+		_protect_feather(ink,mat,depth,b,t,5.8,fore,side,3+int(not far),.22,true)
+	for i in range(8):
+		var u:=float(i)/7.
+		var b:=Vector3(2.6+16.9*u,-2.5+7.1*u*u,2.4+7.9*sin(u*PI*.7))
+		_protect_feather(ink,mat,depth,b,b+Vector3(2.7,0.,-5.4),5.2,fore,side,3+int(not far),.40,true)
+	_connected_wing(ink,mat)
+	# Close only truly isolated projection pinholes, not the intentional
+	# cavity or the serrated feather edge.
+	var box:=ink.get_used_rect()
+	var holes:Array[Vector2i]=[]
+	for y in range(box.position.y+1,box.end.y-1):
+		for x in range(box.position.x+1,box.end.x-1):
+			if ink.get_pixel(x,y).a>0.:continue
+			if ink.get_pixel(x-1,y).a>0. and ink.get_pixel(x+1,y).a>0. and ink.get_pixel(x,y-1).a>0. and ink.get_pixel(x,y+1).a>0.:holes.append(Vector2i(x,y))
+	for p in holes:
+		var q:=p+Vector2i.UP
+		ink.set_pixelv(p,ink.get_pixelv(q))
+		mat.set_pixelv(p,FEATHER_MAT)
+		depth[p.y*CELL.x+p.x]=depth[q.y*CELL.x+q.x]
+	var entry:=[ink,mat,depth]
+	_protected[key]=entry
+	return entry
+
+static func _protect_pair(fore:Vector2)->Array:
+	var heading:=posmod(roundi(fore.angle()*8./TAU),8)
+	var key:=[heading,0]
+	if _protected.has(key):return _protected[key]
+	var left:=_protect_single(fore,-1)
+	var right:=_protect_single(fore,1)
+	var rear:=Image.create_empty(CELL.x,CELL.y,false,Image.FORMAT_RGBA8)
+	var near:=rear.duplicate()
+	var rear_mat:=rear.duplicate()
+	var near_mat:=rear.duplicate()
+	for y in range(CELL.y):
+		for x in range(CELL.x):
+			var at:=y*CELL.x+x
+			var l:bool=left[0].get_pixel(x,y).a>0.
+			var r:bool=right[0].get_pixel(x,y).a>0.
+			if not l and not r:continue
+			var piece:Array=left if l and (not r or left[2][at]>=right[2][at]) else right
+			# Recover ground-plane depth from projected y and true
+			# camera depth. Positive means in front of the ribs.
+			var ground:float=(float(piece[2][at])+.52*(float(y)+.5-PIVOT.y))/1.2704
+			var out:Image=near if ground>1.8 else rear
+			var response:Image=near_mat if ground>1.8 else rear_mat
+			out.set_pixel(x,y,piece[0].get_pixel(x,y))
+			response.set_pixel(x,y,piece[1].get_pixel(x,y))
+	var result:=[rear,rear_mat,near,near_mat]
+	_protected[key]=result
+	return result
+
+static func _place_protect(ink:Image,mat:Image,native:Image,response:Image,anchor:Vector2i,root:Vector2,reflected:bool)->void:
+	var box:=native.get_used_rect()
+	var base:=anchor+Vector2i(root.round())
+	for y in range(box.position.y,box.end.y):
+		for x in range(box.position.x,box.end.x):
+			var c:=native.get_pixel(x,y)
+			if c.a<=0.:continue
+			var p:=Vector2i(x,y)-PIVOT
+			if reflected:p.x=-p.x
+			var dst:=base+p
+			if not Rect2i(Vector2i.ZERO,ink.get_size()).has_point(dst):continue
+			ink.set_pixelv(dst,c)
+			mat.set_pixelv(dst,response.get_pixel(x,y))
+
+static func paint_protect_pair(ink:Image,mat:Image,anchor:Vector2i,root:Vector2,fore:Vector2,front:bool,reflected:=false)->void:
+	var actual:=Vector2(-fore.x,fore.y) if reflected else fore
+	var entry:=_protect_pair(actual)
+	var offset:=2 if front else 0
+	_place_protect(ink,mat,entry[offset],entry[offset+1],anchor,root,reflected)
+
 static func _connected_wing(ink:Image,mat:Image)->void:
 	var bounds:=ink.get_used_rect()
 	var remaining:Dictionary={}
@@ -242,6 +425,11 @@ static func _entry(fore:Vector2,side:int,phase:Vector2,down:float,reflected:bool
 	return _wings[key]
 
 static func paint_wing(ink:Image,mat:Image,anchor:Vector2i,root:Vector2,fore:Vector2,side:int,phase:Vector2,reflected:=false)->void:
+	if phase==PROTECT_PHASE:
+		var actual:=Vector2(-fore.x,fore.y) if reflected else fore
+		var entry:=_protect_single(actual,side*(-1 if reflected else 1))
+		_place_protect(ink,mat,entry[0],entry[1],anchor,root,reflected)
+		return
 	# Large folded flight feathers stop just above the foot line even
 	# during kneeling, death and prostration. Do not bend through ground.
 	# The longest outer primary projects differently in a rear, side,

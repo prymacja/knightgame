@@ -69,7 +69,7 @@ func run()->void:
 	check(studio.model.look.hair_color==Color(Angel.HAIR_SWATCHES[0]),"White hair default")
 	check(studio.angel_hair_row.visible and studio.angel_color_row.visible and studio.angel_color_buttons.size()==3 and not studio.options.hair.get_parent().visible and not studio.options.beard.get_parent().visible and not studio.male_dye_pickers.hair_color.get_parent().visible and not studio.male_dye_pickers.beard_color.get_parent().visible,"Only Very long hair, three finite natural swatches and no incompatible beard/custom picker")
 	check(head.visible and body.visible and head.values_for("head")==original_hats and body.values_for("garment")==original_clothing and studio.male_clothes.visible,"All existing male wardrobe selectors available")
-	check(human_motions.all(func(m):return m in studio.motion_values) and Angel.CLIPS.keys().all(func(m):return m in studio.motion_values),"Every male action plus all four native wing motions")
+	check(human_motions.all(func(m):return m in studio.motion_values) and Angel.CLIPS.keys().all(func(m):return m in studio.motion_values),"Every male action plus all registered native wing motions")
 	for i in Angel.HAIR_SWATCHES.size():
 		click(studio.angel_color_buttons[i]);await frames()
 		check(studio.model.look.hair_color==Color(Angel.HAIR_SWATCHES[i]) and studio.angel_color_buttons[i].button_pressed and studio.angel_color_buttons[i].tooltip_text==Angel.HAIR_NAMES[i],"Actual Angel hair swatch "+Angel.HAIR_NAMES[i])

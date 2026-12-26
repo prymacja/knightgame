@@ -171,6 +171,11 @@
       "args": [], "expected": ["Angel native art:", "0 failures"], "timeout_seconds": 240
     },
     {
+      "script": "angel_protect_test.gd", "gpu_only": false,
+      "reason": "Actual Angel Protect Studio/Test selection and held interruption, native shell geometry, eight-heading depth and equipment occlusion, material registration and unchanged Idle.",
+      "args": [], "expected": ["Angel Protect audit:", "0 failures"], "timeout_seconds": 240
+    },
+    {
       "script": "cloak_art_test.gd", "gpu_only": false,
       "reason": "Eight-heading pinned cloak on both rigs, head/armor depth, natural dye icons, animated and mounted drape, actual Studio/Test and lit game.",
       "args": [], "expected": ["Cloak art:", "0 failures"], "timeout_seconds": 240
@@ -660,7 +665,7 @@
     {
       "script": "angel_studio_test.gd", "gpu_only": false,
       "reason": "Actual Angel selector, finite hair controls, wardrobe, native wing endpoints, detached Test sequence and male combat interrupts.",
-      "args": ["--preview"], "expected": ["Angel Studio audit: 70 checks, failures 0"], "timeout_seconds": 300
+      "args": ["--preview"], "expected": ["Angel Studio audit: 72 checks, failures 0"], "timeout_seconds": 300
     },
     {
       "script": "cynocephalus_studio_test.gd",

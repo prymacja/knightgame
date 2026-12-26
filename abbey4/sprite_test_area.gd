@@ -392,7 +392,7 @@ func advance_preview(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->vo
 		pending_wing_action=""
 	if angel_preview and AngelArt.CLIPS.has(posed_rest):
 		pose_clip=posed_rest
-		if posed_rest=="WingOpen":pose_frame=0
+		if posed_rest in ["WingOpen","Protect"]:pose_frame=0
 		else:
 			rest_elapsed+=dt
 			var count:int=AngelArt.CLIPS[posed_rest]
@@ -535,7 +535,7 @@ func _add_action_buttons()->void:
 		elif skeleton_preview:names=["Fall","Reanimate"]
 		else:names=["Pray","Sit","Fall"]+(Devotion.CLIPS.keys() if devotional_male else CynIdle.IDLE_CLIPS.keys() if CynIdle.active(preview_model.look) else [])
 	if devotional_male:names.append_array(LuteArt.CLIPS.keys())
-	if angel_preview:names.append_array(["WingSpread","WingFold","WingFlap"])
+	if angel_preview:names.append_array(["WingSpread","WingFold","WingFlap","Protect"])
 	if not _preview_censer_hand().is_empty():names.append(CenserSwingArt.clip(_preview_censer_hand()))
 	if names.is_empty():return
 	var canid_actions:=enemy_preview and "Bow" in names
@@ -575,7 +575,7 @@ func _trigger_pose_button(action:String)->void:
 			return
 		if action==pending_wing_action:return
 		if posed_rest=="WingFlap":
-			pending_wing_action="WingFold" if action=="WingFold" else ""
+			pending_wing_action=action if action in ["WingFold","Protect"] else ""
 			return
 		var open:=posed_rest=="WingOpen"
 		praying=false

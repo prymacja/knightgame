@@ -3483,6 +3483,11 @@ func angel_root()->Vector2:
 func draw_angel_wings(front:bool)->void:
 	if not AngelArt.active(look):return
 	var root:=angel_root()
+	if angel_wing_phase==AngelArt.PROTECT_PHASE:
+		# Protect wraps in front of and behind the actor in one actual
+		# pair; a scalar side order cannot describe chest crossings.
+		part("angel protect "+str(front),func():AngelArt.paint_protect_pair(sheet,surface,origin,root,j.fore,front,mirror))
+		return
 	# Wing-specific page key; the ordinary male body stays in its native
 	# animation bank even while the wings spread, flap or fold.
 	var previous:=key
@@ -3646,7 +3651,7 @@ func rest_dress(joints:Dictionary)->void:
 	draw_cape(true)
 	if has_hood_cape(): part("rest cowl"+look.hood+look.hood_color.to_html()+str(plate),func():GarmentArt.hood_cape(sheet,surface,origin,j,look.hood_color,look.hood=="hood_down",plate))
 	var angel_head_drawn:=AngelArt.active(look) and AngelArt.halo_front(j.fore)
-	var angel_profile:=AngelArt.active(look) and absf(j.fore.x)>.95
+	var angel_profile:=AngelArt.active(look) and absf(j.fore.x)>.95 and angel_wing_phase!=AngelArt.PROTECT_PHASE
 	if angel_head_drawn:head()
 	if lantern_mounted and (rear or bow_lantern_front):
 		if not angel_head_drawn and not angel_profile:head()
@@ -3839,7 +3844,7 @@ func dress(joints: Dictionary) -> void:
 	if has_hood_cape():
 		part("hood cape "+look.hood+look.hood_color.to_html()+str(plate),func():GarmentArt.hood_cape(sheet,surface,origin,j,look.hood_color,look.hood=="hood_down",plate))
 	var angel_head_drawn:=AngelArt.active(look) and AngelArt.halo_front(j.fore)
-	var angel_profile:=AngelArt.active(look) and absf(j.fore.x)>.95
+	var angel_profile:=AngelArt.active(look) and absf(j.fore.x)>.95 and angel_wing_phase!=AngelArt.PROTECT_PHASE
 	if angel_head_drawn:head()
 	if lantern_mounted and rear:
 		if not angel_head_drawn and not angel_profile:head()

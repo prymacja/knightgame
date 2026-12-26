@@ -2,6 +2,11 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-26T15:38:00+01:00 — Angel Protect pose
+
+- Added held Protect action and forward-wrapped native shell geometry, with shoulder-connected wings, separate almost-touching tips, feathered silhouette and per-texel depth composition in `abbey4/{angel_art,wardrobe,sprite_test_area}.gd`. Existing spread, folded and flapping art unchanged. The actual Studio and detached Test expose the pose; normal movement/combat cancels the hold. No gameplay protection or save changes.
+- Audited plain and armored Angel composites across eight headings, matching material/alpha, actual foreground and background gear occlusion, native bounds, cache limits, byte-exact return to Idle and detached UI/action behavior. `abbey4/tools/angel_protect_test.gd`: 64/64 headless and actual Compatibility. Existing native art 1,939/1,939, Studio/Test Compatibility 72/72, equipment occlusion 226/226, halo layering 113/113, light headless 12/12 passed. Inspected native turnaround and captured actual Studio/Test renders. Updated test manifest, Studio test description and `documentation/equipment.md`.
+
 ## 2026-12-26T15:13:00+01:00 — Live heraldry equipment showcase
 
 - `abbey4/heraldry_studio.gd`: replaced the generic knight strip with native Wardrobe cape (rear), detailed surcoat (front), and full-face physical shield (side) specimens, plus a side-on horse in the actual field-only heraldic caparison below. One shared two-logical-pixel texture, original pose pixels, no duplicate explanation, and lazily loaded horse equipment. Pattern, pigment palette, charge and mirrors refresh through the ordinary deferred draft pipeline without altering saved arms until confirmation.
