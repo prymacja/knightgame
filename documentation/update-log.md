@@ -7,6 +7,11 @@ Record each change here before committing and pushing. Use an ISO 8601 timestamp
 - Added 50 short medieval ambient lines in `abbey4/settlement_chatter.gd`; an independent RNG shuffles them without replacement, chooses only visible residents, avoids immediate speaker repetition, and spaces single active 4.5-second lines with quiet intervals. The native screen-space lettering floats 28 pixels upward and fades out, follows the displayed actor and camera zoom, respects opaque scenery and service labels, and is hidden/frozen under menus. No changes to resident RNG, identity, movement, hiring, saved state or World Map.
 - `abbey4/travel_view.gd`, `tools/settlement_chatter_test.gd`, graphical test inventory and world-map guide updated. Tests: 28/28 headless and 30/30 actual Compatibility; reviewed the actual Town/Village screenshots, 26/26 resident nameplates and 138/138 settlement scrolling checks.
 
+## 2026-12-26T17:21:15+01:00 — Leaping Demon detached Aetherial Dark
+
+- In `abbey4/sprite_studio.gd` and `enemy_studio_rig.gd`, the Leaping Demon alone gains a Normal / Aetherial (Dark) selector. The shared spectral transform applies the native opaque black inner contour and 10% interior after optional palette edits. Test inherits the detached selection, which persists through entity switches and same-session Studio reopening. Normal and all other enemy previews retain the direct atlas path; no campaign actors spawn in Dark.
+- Expanded `abbey4/tools/aetherial_state_test.gd` and its inventory description: 32/32 headless and 38/38 Compatibility including all 848 authored directional frames, original pigment and relief bytes, native pitch, texture reuse, palette restoration, actual Test movement/strike and independent reopen. Updated `documentation/enemies.md`.
+
 ## 2026-12-26T15:52:49+01:00 — Refine Aetherial Light translucency
 
 - In `abbey4/aetherial_art.gd`, Light now retains original pigment at uniform 40% opacity, including native silhouette pixels, with no solid white contour. The Dark state retains its prior black rim and 10% interior. `painting.gd` only enables the unlit contour lighting branch for Dark; Light retains the backing material, normal entities and physical depth. No changes to Protect or default Angel illumination.

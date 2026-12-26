@@ -38,6 +38,116 @@ func audit(source:Image,state:int)->bool:
 				if absf(c.a-Art.INTERIOR_ALPHA)>.005:return false
 				inside+=1
 	return edge>0 and inside>0 and before==source.get_data()
+func pick(picker:OptionButton,index:int)->void:
+	picker.select(index)
+	picker.item_selected.emit(index)
+
+func press(parent:Node,title:String)->bool:
+	for button:Button in parent.find_children("*","Button",true,false):
+		if button.text==title and button.is_visible_in_tree():
+			button.pressed.emit()
+			return true
+	return false
+
+func capture(name:String)->void:
+	if DisplayServer.get_name()=="headless":return
+	await frames()
+	var target_dir:=OS.get_environment("AETHERIAL_CAPTURE_DIR")
+	if target_dir.is_empty():target_dir=OS.get_temp_dir()
+	root.get_texture().get_image().save_png(target_dir.path_join(name))
+
+func expected_enemy(rig,state:int)->Image:
+	var crop:=Art.image(rig.native_pixels,state)
+	var expected:=Image.create_empty(rig.extent.size.x,rig.extent.size.y,false,Image.FORMAT_RGBA8)
+	expected.fill(Color.TRANSPARENT)
+	expected.blit_rect(crop,Rect2i(Vector2i.ZERO,crop.get_size()),Vector2i(rig.display_anchor()-rig.anchor))
+	return expected
+
+func check_enemy(tuning,demo)->void:
+	var studio=tuning.studio
+	studio.set_process(false)
+	choose(studio,"penitent")
+	studio.playing=false;studio.turning=false
+	pick(studio.motion_picker,studio.motion_values.find("Idle"));pick(studio.direction,2);studio.clock=0.;studio._process(0.)
+	var rig=studio.enemy_model
+	var selector:OptionButton=studio.enemy_state_picker
+	check(selector.is_visible_in_tree() and selector.item_count==2 and selector.get_item_id(1)==Art.State.DARK and selector.get_item_text(1)=="Aetherial (Dark)" and not studio.angel_state_picker.is_visible_in_tree(),"Leaping Demon uniquely exposes Normal and Aetherial (Dark)")
+	check(rig.aetherial_state()==Art.State.NORMAL and selector.selected==0 and studio.image.texture is AtlasTexture and rig._sheet==null,"Default Normal directly presents the untouched lazy production atlas")
+	root.get_node("GamePointer").pointer_position=Vector2(45,715)
+	await capture("leaping-demon-normal-studio.png")
+	pick(selector,1);studio._process(0.)
+	check(rig.aetherial_state()==Art.State.DARK and studio.image.texture is ImageTexture and studio.image.texture==rig.display_texture(),"Dark selection immediately updates the paused preview with a native texture")
+	await capture("leaping-demon-dark-studio.png")
+	var source_bytes:PackedByteArray=rig.sheet.get_data()
+	var source_relief:PackedByteArray=rig.relief.get_data()
+	var matched:=true
+	var tested:=0
+	var gpu_matched:=true
+	var reused:Texture2D=rig.display_texture()
+	for motion in rig.motions():
+		for heading in 8:
+			for frame in rig.motions()[motion]:
+				studio.clip=motion;studio.heading=heading;studio.clock=float(frame);studio._process(0.)
+				var expected:=expected_enemy(rig,Art.State.DARK)
+				matched=matched and rig.display_pixels().get_data()==expected.get_data() and rig.native_pixels.get_data()==rig.sheet.get_region(rig.region).get_data() and rig.native_material.get_data()==rig.relief.get_region(rig.region).get_data() and studio.image.scale==Vector2(4.,4.) and rig.display_texture()==reused
+				if DisplayServer.get_name()!="headless" and (frame==0 or frame==rig.motions()[motion]-1):
+					gpu_matched=gpu_matched and studio.image.texture.get_image().get_data()==expected.get_data()
+				tested+=1
+	check(matched and tested==848,"All %d authored Leaping Demon frames in eight headings preserve exact source geometry, native pitch, Dark pixels and reusable texture"%tested)
+	check(source_bytes==rig.sheet.get_data() and source_relief==rig.relief.get_data(),"Every authored pigment and material atlas byte remains untouched")
+	if DisplayServer.get_name()!="headless":
+		check(gpu_matched,"Actual Studio uploaded Dark pixels match the native oracle at the endpoints of every directional motion")
+	studio.clip="Idle";studio.heading=2;studio.clock=0.;studio._process(0.)
+	studio.palette_pickers.Flesh.color_changed.emit(Color("8e5c4a"));studio._process(0.)
+	var tinted:Image=rig.native_pixels.duplicate()
+	check(tinted.get_data()!=rig.sheet.get_region(rig.region).get_data() and rig.display_pixels().get_data()==expected_enemy(rig,Art.State.DARK).get_data(),"Custom palette remains editable below the spectral transform")
+	pick(selector,0);studio._process(0.)
+	check(rig.display_pixels().get_data()==expected_enemy(rig,Art.State.NORMAL).get_data() and rig.native_pixels.get_data()==tinted.get_data(),"Normal restores the custom palette exactly")
+	studio.palette_pickers.Flesh.color_changed.emit(Color(rig.default_palette("penitent").Flesh));studio._process(0.)
+	check(studio.image.texture is AtlasTexture and rig.native_pixels.get_data()==rig.sheet.get_region(rig.region).get_data(),"Restoring the original palette returns directly to the Normal atlas")
+	pick(selector,1);studio._process(0.)
+	choose(studio,"cantor");studio._process(0.)
+	check(not selector.is_visible_in_tree() and studio.enemy_model.aetherial_state()==Art.State.NORMAL and studio.image.texture is AtlasTexture,"Sorcerer Demon has no selector or leaked spectral state")
+	choose(studio,"male");studio._process(0.)
+	check(not selector.is_visible_in_tree() and not studio.angel_state_picker.is_visible_in_tree(),"Normal male remains free of spectral controls")
+	choose(studio,"angel");studio._process(0.)
+	check(not selector.is_visible_in_tree() and studio.angel_state_picker.is_visible_in_tree(),"Angel retains its separate Light-only selector")
+	choose(studio,"penitent");studio._process(0.)
+	check(selector.selected==1 and rig.aetherial_state()==Art.State.DARK,"Returning to the Leaping Demon retains its independent Dark selection")
+	studio.clip="Strike";studio.clock=22.;studio.heading=3;studio._process(0.)
+	var body:Dictionary=demo.inventory.body.duplicate(true)
+	var look:Dictionary=rig.look.duplicate(true)
+	check(press(studio,"Test"),"Actual Test button launches selected spectral Demon")
+	await frames()
+	var area=tuning.studio_test
+	area.set_physics_process(false)
+	area.player=Vector2(320,216);area.facing=Vector2.DOWN;area.pose_clip="Idle";area.pose_frame=0;area.queue_redraw()
+	await frames()
+	check(area.enemy_preview and area.preview_model!=rig and area.preview_model.look==look and area.preview_texture is ImageTexture,"Actual detached Test copies Dark state without sharing the original renderer")
+	if DisplayServer.get_name()!="headless":
+		check(area.preview_texture.get_image().get_data()==expected_enemy(area.preview_model,Art.State.DARK).get_data(),"Actual Test uses exact Dark native pose geometry and color")
+	await capture("leaping-demon-dark-test.png")
+	var start:Vector2=area.player
+	area.advance_preview(.2,Vector2.RIGHT,false,false)
+	area.queue_redraw();await frames()
+	check(area.player.x>start.x and area.pose_clip=="Walk" and area.preview_model.aetherial_state()==Art.State.DARK,"Spectral Demon moves normally with the same visual state")
+	area.request_enemy_action(area.preview_model.action())
+	area.advance_preview(.32,Vector2.ZERO,false,false)
+	area.queue_redraw();await frames()
+	check(area.pose_clip=="Strike" and area.preview_model.aetherial_state()==Art.State.DARK and area.preview_model.display_pixels().get_data()==expected_enemy(area.preview_model,Art.State.DARK).get_data(),"Gameplay-style Test strike retains the exact Dark transform")
+	await capture("leaping-demon-dark-strike.png")
+	area.preview_model.look.aetherial=Art.State.NORMAL
+	check(press(area,"Return to Studio"),"Actual Return to Studio closes detached Test")
+	await frames()
+	studio.set_process(false)
+	check(studio.enemy_model.look==look and studio.clip=="Strike" and int(studio.clock)==22 and studio.heading==3 and selector.selected==1,"Detached Test edits do not change the Studio state or paused pose")
+	check(press(studio,"Back to Navigation"),"Actual Back to Navigation closes Studio")
+	await frames()
+	tuning.open_studio();await frames()
+	studio=tuning.studio;studio.set_process(false)
+	check(studio.body_type=="penitent" and studio.enemy_model.look==look and studio.enemy_state_picker.selected==1 and studio.heading==3 and int(studio.clock)==22 and studio.clip=="Strike","Reopening remembers Dark state, paused heading and frame")
+	check(demo.inventory.body==body,"Spectral preview never changes active player's inventory")
+
 func run()->void:
 	var raw:=Image.create_empty(9,9,false,Image.FORMAT_RGBA8)
 	raw.fill_rect(Rect2i(1,1,7,7),Color.BROWN)
@@ -56,7 +166,7 @@ func run()->void:
 	studio.playing=false;studio.turning=false
 	check(not studio.angel_state_picker.is_visible_in_tree(),"Normal male has no Aetherial state selector")
 	choose(studio,"angel");await frames()
-	check(studio.angel_state_picker.is_visible_in_tree() and studio.angel_state_picker.item_count==2 and studio.angel_state_picker.get_item_text(1)=="Aetherial (Light)","Angel alone offers Normal and Aetherial (Light)")
+	check(studio.angel_state_picker.is_visible_in_tree() and studio.angel_state_picker.item_count==2 and studio.angel_state_picker.get_item_text(1)=="Aetherial (Light)","Angel offers Normal and Aetherial (Light)")
 	var all_ink:=true
 	for motion:String in ["Idle","Walk","WingOpen","WingFlap","Protect"]:
 		for heading in 8:
@@ -98,5 +208,6 @@ func run()->void:
 		check(studio.image.texture.get_image().get_data()==Light.lit_wardrobe_pixels(studio.model).get_data(),"Normal Angel pigment restored byte-exact")
 	choose(studio,"male");await frames()
 	check(not studio.angel_state_picker.is_visible_in_tree() and not studio.angel_light.visible,"Other body types expose no spectral options")
+	await check_enemy(tuning,demo)
 	print("Aetherial audit: ",checks," checks, ",failures," failures")
 	quit(failures)

@@ -664,7 +664,7 @@
     },
     {
       "script": "aetherial_state_test.gd", "gpu_only": false,
-      "reason": "Both native spectral polarities, all assembled Angel directions, detached Studio and Test selection and exact original illumination restoration.",
+      "reason": "Both native spectral polarities, all assembled Angel directions, every Leaping Demon authored directional pose, detached Studio and Test selection and exact original restoration.",
       "args": [], "expected": ["Aetherial audit:", "0 failures"], "timeout_seconds": 180
     },
     {

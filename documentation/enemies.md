@@ -177,3 +177,15 @@ black inner contour and 10% interior pigment before CRT grading. Light
 and the faint Dark interior do not overwrite backing surface material. Native cropped atlas cells
 and assembled rig poses are cached separately from original art. This is
 a purely visual state; no attack, movement, or stat modification.
+
+The Leaping Demon now exposes **Normal / Aetherial (Dark)** in Sprite
+Studio. It defaults to Normal; Dark applies the same one-native-cell
+black inner contour and 10% interior pigment to every authored directional
+pose, after any detached palette edit. The neutral Test area inherits the
+appearance without changing movement, strikes, recoil, fall or any
+campaign actor. Returning to Studio and reopening it in the same game
+session remembers the per-entity selection; other enemy types have no
+selector and keep their original art. Normal without palette changes
+continues to sample the original atlas directly. The shared
+`tools/aetherial_state_test.gd` covers the full directional animation
+inventory and actual Studio/Test transitions.

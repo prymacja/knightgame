@@ -3,6 +3,7 @@ extends RefCounted
 ## Integer atlas cells, direction stride and per-frame ground pivots are
 ## retained. Palette controls never replace the production atlas or relief.
 const Kind=preload("res://enemy_kind.gd")
+const Aetherial=preload("res://aetherial_art.gd")
 const ENEMIES:={
 	"hare":{"label":"Hare","sheet":"hare_turn","speed":132.,"attack":"","attack_time":0.,"palette":{}},
 	"killer_hare":{"label":"Killer White Hare","sheet":"killer_hare_turn","speed":148.,"attack":"Strike","attack_time":.67,"palette":{}},
@@ -205,6 +206,11 @@ func motions()->Dictionary:
 	_prepare()
 	return clips
 
+# The first supported spectral sheet entity is the Leaping Demon. Other
+# entity previews ignore stale or unsupported spectral values.
+func aetherial_state()->int:
+	return Aetherial.State.DARK if look.entity=="penitent" and look.get("aetherial",0)==Aetherial.State.DARK else Aetherial.State.NORMAL
+
 func action()->String:return str(ENEMIES[look.entity].attack)
 func action_time()->float:return float(ENEMIES[look.entity].attack_time)
 func speed()->float:return float(ENEMIES[look.entity].speed)
@@ -310,11 +316,12 @@ func render(clip:String,frame:int,heading:int,_clock:float=0.)->bool:
 				if c.a==0.:continue
 				var key:=_group_at(c,region.position+p)
 				if changes.has(key):ink.set_pixelv(p,shifted(c,Color(base[key]),changes[key]))
-	# Only the palette editor (or an explicitly requested CPU canvas)
-	# needs to reconstruct the stable padded native image.
-	if not changes.is_empty() or _preview_observed:_update_cpu_preview()
+	# Original palette Normal retains the untouched GPU atlas fast path.
+	# Recolored or spectral previews share one reusable padded texture.
+	var transformed:=not changes.is_empty() or Aetherial.active(aetherial_state())
+	if transformed or _preview_observed:_update_cpu_preview()
 	var offset:=Vector2i(display_anchor()-anchor)
-	if changes.is_empty():
+	if not transformed:
 		# AtlasTexture adds the exact transparent margins without
 		# allocating a new image or touching the production texture.
 		preview_atlas.region=Rect2(region)
@@ -331,6 +338,9 @@ func _update_cpu_preview()->void:
 	_preview_dirty=false
 	var ink:=native_pixels
 	if ink==null:return
+	# Apply the shared native spectral transform after any palette edit,
+	# leaving the exact pigment crop, relief and atlas ownership untouched.
+	if Aetherial.active(aetherial_state()):ink=Aetherial.image(ink,aetherial_state())
 	_stable_preview.fill(Color.TRANSPARENT)
 	# Undo only the transparent atlas trim at the existing world pivot.
 	var offset:=Vector2i(display_anchor()-anchor)

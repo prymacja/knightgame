@@ -45,6 +45,8 @@ var enemy_looks:Dictionary={}
 var entity_values:Array=[]
 var variant_row:HBoxContainer
 var variant_picker:OptionButton
+var enemy_state_row:HBoxContainer
+var enemy_state_picker:OptionButton
 var variant_values:Array=[]
 var selected_variants:Dictionary={}
 var enemy_palette_selections:Dictionary={}
@@ -501,6 +503,9 @@ func _set_body_type(value:String)->void:
 		if enemy_model.look.entity!=body_type or enemy_model.look.palette.is_empty():enemy_model.select_entity(body_type)
 		if enemy_looks.has(body_type):enemy_model.look=enemy_looks[body_type].duplicate(true)
 		_build_enemy_palette()
+	enemy_state_row.visible=body_type=="penitent"
+	if enemy_state_row.visible:
+		enemy_state_picker.select(enemy_state_picker.get_item_index(enemy_model.aetherial_state()))
 	if preview_stage!=null:
 		var stage_bounds:=enemy_model.extent if is_enemy_sheet() else Rect2i()
 		if body_type=="giant_toad":stage_bounds=stage_bounds.merge(ToadTongue.preview_ribbon_bounds())
@@ -631,6 +636,18 @@ func _ready() -> void:
 			clip=previous_clip
 			motion_picker.select(motion_values.find(clip))
 			clock=previous_clock
+	)
+	enemy_state_row=row(left,"State")
+	enemy_state_picker=OptionButton.new()
+	enemy_state_picker.name="EnemyAetherialState"
+	enemy_state_picker.fit_to_longest_item=false
+	enemy_state_picker.custom_minimum_size.x=238
+	enemy_state_picker.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	enemy_state_row.add_child(enemy_state_picker)
+	enemy_state_picker.add_item("Normal",Aetherial.State.NORMAL)
+	enemy_state_picker.add_item("Aetherial (Dark)",Aetherial.State.DARK)
+	enemy_state_picker.item_selected.connect(func(i:int):
+		if body_type=="penitent":enemy_model.look.aetherial=enemy_state_picker.get_item_id(i)
 	)
 
 	leper_figure=VBoxContainer.new()
@@ -968,8 +985,8 @@ func _process(dt: float) -> void:
 				var recolor:=func(c:Color)->Color:return EnemyRig.shifted(c,base,tint) if tint!=base else c
 				_update_preview_image(ToadTongue.preview_sprite(enemy_model.fine_pixels(),enemy_model.anchor,frame,heading,recolor))
 		else:
-			# The original palette samples an AtlasTexture on the GPU
-			# directly; palette edits reuse one unchanged native buffer.
+			# The original Normal palette samples an AtlasTexture on the GPU
+			# directly; palette and spectral edits share one native upload.
 			var shown:=enemy_model.display_texture()
 			if image.texture!=shown:image.texture=shown
 			image.size=Vector2(shown.get_size())
