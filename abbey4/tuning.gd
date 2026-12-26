@@ -103,7 +103,11 @@ var spawn_cells:Dictionary={}
 var spawner_ctrl_down := false
 var spawn_tooltip:PanelContainer
 var spawn_tooltip_label:Label
-var spawn_art:=preload("res://item_icons.gd").new()
+var _spawn_art:RefCounted
+var spawn_art:RefCounted:
+	get:
+		if _spawn_art==null:_spawn_art=load("res://item_icons.gd").new()
+		return _spawn_art
 var spawn_dye_panel:PanelContainer
 var spawn_dye_grid:GridContainer
 var spawn_dye_title:Label
@@ -303,7 +307,7 @@ func _ready() -> void:
 	navigation_sections.add_child(locations)
 	for target in TELEPORTS:
 		_button(locations, target[0], navigate.emit.bind(target[1])).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var floor_count: int = preload("res://expedition/layout.gd").FLOOR_COUNT
+	var floor_count: int = preload("res://expedition/layout_rules.gd").FLOOR_COUNT
 	for tier in ["Upper monastery","Middle catacombs","Deep cavern"]:
 		var title_label:=Label.new()
 		title_label.text=tier

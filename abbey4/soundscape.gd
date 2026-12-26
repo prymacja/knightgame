@@ -36,17 +36,37 @@ func _ready() -> void:
 	if audio_output:_prepare_acoustics()
 	rng.randomize()
 	add_to_group("soundscape")
-	_prepare_samples()
+	_prepare_sample_paths()
+	_load_samples("click")
+	_load_samples("dice")
+	for i in 16:
+		var voice := AudioStreamPlayer.new()
+		add_child(voice)
+		pool.append(voice)
 	get_tree().node_added.connect(_observe_control)
-	get_parent().equipment.visibility_changed.connect(_bag)
 	for key in ["day","night","vault","water","fire","market","river","tavern","chapel","moor","leaves"]:
 		var voice := AudioStreamPlayer.new()
-		var stream: AudioStreamOggVorbis = load("res://audio/"+key+".ogg")
-		stream.loop = true
-		voice.stream = stream
 		voice.volume_db = -80.
 		add_child(voice)
 		beds[key] = voice
+
+# Preparation belongs to the explicit Play/demo transition, not the
+# first title frame. Once gameplay is requested, keep the same preloaded
+# cue banks as before so a first strike never pays for loading its sound.
+var gameplay_audio_prepared:=false
+func prepare_gameplay_audio()->void:
+	if gameplay_audio_prepared or not audio_output:return
+	gameplay_audio_prepared=true
+	for cue in sample_paths:_load_samples(cue)
+	for key:String in beds:
+		_load_bed(key)
+
+func _load_bed(key:String)->void:
+	var voice:AudioStreamPlayer=beds[key]
+	if voice.stream!=null:return
+	var stream:AudioStreamOggVorbis=load("res://audio/"+key+".ogg")
+	stream.loop=true
+	voice.stream=stream
 
 func _prepare_acoustics() -> void:
 	# All spatial channels feed one shared room. Keep menus and recorded
@@ -85,6 +105,7 @@ func _exit_tree() -> void:
 	beds.clear()
 	pool.clear()
 	samples.clear()
+	sample_paths.clear()
 	targets.clear()
 	tracked.clear()
 	if room!=null:
@@ -106,6 +127,7 @@ func _process(dt:float) -> void:
 		var voice:AudioStreamPlayer = beds[key]
 		var goal:float = targets.get(key,0.)
 		if audio_output and goal > 0. and not voice.playing:
+			_load_bed(key)
 			voice.play(rng.randf()*voice.stream.get_length())
 		if voice.playing:
 			voice.volume_linear = lerpf(voice.volume_linear,goal,1.-exp(-dt*2.6))
@@ -118,7 +140,7 @@ func _mix(flow) -> void:
 	var shop := ""
 	if flow.destination=="expedition" and is_instance_valid(game) and game.surface_service in WORKSHOPS:
 		shop=game.surface_service
-	_workshop(shop,flow.equipment.visible or flow.tuning.visible)
+	_workshop(shop,flow.equipment_visible() or flow.tuning.visible)
 	if not is_instance_valid(game):
 		targets.fire = .16
 		return
@@ -130,7 +152,7 @@ func _mix(flow) -> void:
 		return
 	var indoors:bool = not campaign or (game._in_floor() and not game._in_encounter())
 	var camp:bool = campaign and is_instance_valid(game.surface_camp)
-	var quiet:bool = flow.tuning.visible or flow.equipment.visible or (campaign and game.suspended)
+	var quiet:bool = flow.tuning.visible or flow.equipment_visible() or (campaign and game.suspended)
 	var fire := 0.
 	if indoors:
 		targets.vault = .18
@@ -162,7 +184,7 @@ func _mix(flow) -> void:
 	if not targets.has("fire"):targets.fire = .54 if camp else .48*fire
 	if not quiet and "player" in stage and "diseased" in stage and (stage.has_method("uses_horse") or stage.has_method("_enemy_sprite")):
 		_details(indoors,stage)
-	if flow.tuning.visible or flow.equipment.visible:
+	if flow.tuning.visible or flow.equipment_visible():
 		for key in targets:targets[key] *= .35
 
 func _workshop(shop:String,muted:bool) -> void:
@@ -230,7 +252,7 @@ func _travel(flow) -> void:
 	if flow.destination=="expedition":
 		if stage.suspended:return
 		stage=stage.stage
-	if not is_instance_valid(stage) or flow.tuning.visible or flow.equipment.visible:return
+	if not is_instance_valid(stage) or flow.tuning.visible or flow.equipment_visible():return
 	var combat:bool=stage.has_method("player_mounted")
 	if not combat and not stage.has_method("uses_horse"):return
 	var delta_pos:=previous_position.distance_to(stage.player)
@@ -270,6 +292,7 @@ const CALLS = {
 	"killer_hare":["hare",.63]
 }
 var samples := {}
+var sample_paths:Dictionary={}
 var pool:Array[AudioStreamPlayer] = []
 var last := {}
 var remaining := {}
@@ -277,18 +300,22 @@ var next_cue := {}
 var tracked := {}
 var animal_tick := 0.
 
-func _prepare_samples() -> void:
+func _prepare_sample_paths() -> void:
 	for path in ResourceLoader.list_directory("res://audio"):
 		if not path.ends_with(".wav"):continue
 		var cue := path.get_basename().left(-1)
-		samples.get_or_add(cue,[]).append(load("res://audio/"+path))
-	for i in 16:
-		var voice := AudioStreamPlayer.new()
-		add_child(voice)
-		pool.append(voice)
+		sample_paths.get_or_add(cue,[]).append("res://audio/"+path)
+
+func _load_samples(cue:String)->void:
+	if samples.has(cue) or not sample_paths.has(cue):return
+	var takes:Array=[]
+	for path in sample_paths[cue]:takes.append(load(path))
+	samples[cue]=takes
 
 func play(cue:String,db:float=-10.,pitch:float=1.,gap:float=.075,offset:=Vector2.INF) -> void:
-	if not audio_output or not samples.has(cue):return
+	if not audio_output:return
+	_load_samples(cue)
+	if not samples.has(cue):return
 	var now := Time.get_ticks_msec()
 	if now < next_cue.get(cue,0):return
 	for voice in pool:
@@ -374,5 +401,5 @@ func _press(control:BaseButton) -> void:
 		play("click",-20.)
 
 func _bag() -> void:
-	play("buckle",-16.,1. if get_parent().equipment.visible else .78)
+	play("buckle",-16.,1. if get_parent().equipment_visible() else .78)
 

@@ -1,18 +1,42 @@
 param(
     [string] $GodotPath,
     [switch] $Verify,
-    [switch] $ListTests
+    [switch] $ListTests,
+    [switch] $StartupProbe
 )
 
 $ErrorActionPreference = 'Stop'
 $project = $PSScriptRoot
 $probeRoot = $null
+$startupWatch = [Diagnostics.Stopwatch]::StartNew()
+$previousStartupTrace = $env:KNIGHTGAME_STARTUP_TRACE
+$startupTrace = $null
+function Write-StartupPhase([string] $Phase) {
+    if (-not $startupTrace) { return }
+    try {
+        $line = '{0} launcher_ms={1} {2}' -f [DateTime]::UtcNow.ToString('o'), $startupWatch.ElapsedMilliseconds, $Phase
+        [IO.File]::AppendAllText($startupTrace, $line + [Environment]::NewLine)
+        if ($StartupProbe) { Write-Host $line }
+    } catch { } # Diagnostics must not block launch.
+}
 $previousSettlementVerify = $env:KNIGHTGAME_VERIFY_SETTLEMENTS
 if ($Verify) { $env:KNIGHTGAME_VERIFY_SETTLEMENTS = "1" }
 
 try {
     if (-not (Test-Path -LiteralPath (Join-Path $project 'project.godot') -PathType Leaf)) {
         throw 'project.godot was not found beside the launcher.'
+    }
+
+    if ($StartupProbe -and ($Verify -or $ListTests)) { throw '-StartupProbe is an ordinary launch only.' }
+    if (-not $Verify -and -not $ListTests) {
+        try {
+            $cacheDirectory = Join-Path $project '.godot'
+            [void][IO.Directory]::CreateDirectory($cacheDirectory)
+            $startupTrace = Join-Path $cacheDirectory 'launcher-startup-last.log'
+            [IO.File]::WriteAllText($startupTrace, '')
+            $env:KNIGHTGAME_STARTUP_TRACE = $startupTrace
+            Write-StartupPhase 'launcher_begin'
+        } catch { $startupTrace = $null }
     }
 
     # Existing explicit checks retain their special arguments and dependency
@@ -128,6 +152,19 @@ try {
     }
 
     $selectedEngine = Find-GodotCandidate
+    # Explicit file/folder arguments and configured paths still win. For
+    # repeated automatic launches, reuse the previously discovered path
+    # instead of walking folders (including unavailable PATH drives).
+    # Run the same executable-version probe; missing/stale paths fall back.
+    $autoEnginePath = Join-Path $project '.godot/launcher-engine-path.txt'
+    if (-not $selectedEngine -and -not $Verify -and (Test-Path -LiteralPath $autoEnginePath -PathType Leaf)) {
+        try {
+            Add-GodotCandidate ([IO.File]::ReadAllText($autoEnginePath).Trim())
+            $selectedEngine = Find-GodotCandidate
+            if ($selectedEngine) { Write-StartupPhase 'engine_path_cache_hit' }
+        } catch { }
+    }
+    $autoDiscovered = $false
     if (-not $selectedEngine) {
         $parent = Split-Path -Parent $project
         $searchFolders = @($project, $parent, (Split-Path -Parent $parent),
@@ -138,7 +175,7 @@ try {
         foreach ($folder in $searchFolders + ($env:Path -split ';')) {
             Add-GodotFolder $folder.Trim('"')
             $selectedEngine = Find-GodotCandidate
-            if ($selectedEngine) { break }
+            if ($selectedEngine) { $autoDiscovered = $true; break }
         }
     }
     $engine = $null
@@ -150,11 +187,19 @@ try {
         throw 'Godot 4.8 or newer was not found. Set GODOT_BIN to the full path of the Godot executable, then run Play.cmd again.'
     }
 
+    if ($autoDiscovered -and -not $Verify) {
+        try { [IO.File]::WriteAllText($autoEnginePath, $engine) } catch { }
+    }
+
     $arguments = @('--path', ('"' + $project + '"'))
 
     function Invoke-GodotCheck([string] $Name, [string[]] $Options, [string] $Expected = '', [switch] $ReturnOutput, [string] $ProbeProject) {
         $timeoutSeconds = 180
-        if ($ReturnOutput) { $timeoutSeconds = 15 }
+        # Large repositories on Windows can spend longer than 15 seconds
+        # reading exact hashes (especially under realtime scanning).
+        # A premature timeout caused a full editor import and then
+        # discarded the attestation again. Keep the watchdog, allow slow IO.
+        if ($ReturnOutput) { $timeoutSeconds = 60 }
         if ($Verify) {
             $scriptIndex = [Array]::IndexOf($Options, '--script')
             if ($scriptIndex -ge 0) {
@@ -177,6 +222,7 @@ try {
         if (-not $process.WaitForExit($timeoutSeconds * 1000)) {
             $process.Kill()
             if ($ReturnOutput) {
+                Write-StartupPhase "$Name timeout"
                 $process.WaitForExit()
                 Remove-Item -LiteralPath $stdout, $stderr -ErrorAction SilentlyContinue
                 return ''
@@ -189,6 +235,7 @@ try {
         if ($process.ExitCode -ne 0 -or $output -match '(?m)^\s*(SCRIPT ERROR:|ERROR:|FAIL\b)' -or
                 ($Expected -and -not $output.Contains($Expected))) {
             if ($ReturnOutput) {
+                Write-StartupPhase "$Name failed (exit $($process.ExitCode))"
                 Remove-Item -LiteralPath $stdout, $stderr -ErrorAction SilentlyContinue
                 return ''
             }
@@ -200,6 +247,8 @@ try {
     }
 
     Write-Host "Using Godot $version"
+    Write-StartupPhase "engine_selected version=$version"
+
     # The editor's project scan used to run on every ordinary launch.
     # A successful prior import may now be reused only when the exact
     # executable, all project inputs, imported products and Godot's source
@@ -223,6 +272,7 @@ try {
             [void][IO.Directory]::CreateDirectory($probeRoot)
             [IO.File]::WriteAllText((Join-Path $probeRoot 'project.godot'), "config_version=5`n[application]`nconfig/name=`"Abbey4 import verifier`"`n")
             $probeOptions = @('--headless', '--script', ('"' + (Join-Path $project 'tools/launcher_import_cache.gd') + '"'), '--', ('"--project-root=' + $project + '"'))
+            Write-StartupPhase 'cache_probe_begin'
             $probe = Invoke-GodotCheck 'Resource cache probe' ($probeOptions + @('--check', '--snapshot-on-miss')) -ReturnOutput -ProbeProject $probeRoot
             $cacheFresh = $probe -match '(?m)^ABBEY_RESOURCE_CACHE_HIT\s*$'
             if (-not $cacheFresh -and $probe -match '(?m)^ABBEY_RESOURCE_INPUTS=([0-9a-f]{64})\s*$') { $priorInputs = $Matches[1] }
@@ -230,14 +280,21 @@ try {
     }
     if ($cacheFresh) {
         Write-Host 'Project resources are current.'
+        Write-StartupPhase 'cache_hit'
     } else {
         Write-Host 'Preparing project resources...'
+        Write-StartupPhase 'cache_miss_import_begin'
         Invoke-GodotCheck 'Resource import' @('--headless', '--editor', '--import')
+        Write-StartupPhase 'import_complete'
         if (-not $Verify -and $priorInputs) {
             # Failure to record the optimization must never prevent launch.
             try {
-                $null = Invoke-GodotCheck 'Resource cache attestation' ($probeOptions + @('--write', ("--expected-input=" + $priorInputs))) -ReturnOutput -ProbeProject $probeRoot
-            } catch {}
+                $stampResult = Invoke-GodotCheck 'Resource cache attestation' ($probeOptions + @('--write', ("--expected-input=" + $priorInputs))) -ReturnOutput -ProbeProject $probeRoot
+                if ($stampResult -match '(?m)^ABBEY_RESOURCE_CACHE_WRITTEN\s*$') { Write-StartupPhase 'cache_stamp_written' }
+                else { Write-StartupPhase 'cache_stamp_rejected' }
+            } catch { Write-StartupPhase 'cache_stamp_failed' }
+        } elseif (-not $Verify) {
+            Write-StartupPhase 'cache_stamp_no_snapshot'
         }
     }
 
@@ -384,15 +441,26 @@ try {
     }
 
     Write-Host 'Starting Abbey4...'
-    $game = Start-Process -FilePath $engine -ArgumentList $arguments -WorkingDirectory $project -Wait -PassThru
+    Write-StartupPhase 'game_launch'
+    $launchArguments = $arguments
+    if ($StartupProbe) { $launchArguments += @('--headless', '--quit-after', '6') }
+    $game = Start-Process -FilePath $engine -ArgumentList $launchArguments -WorkingDirectory $project -Wait -PassThru
     if ($game.ExitCode -ne 0) {
         throw "Godot exited with code $($game.ExitCode)."
+    }
+    if ($StartupProbe) {
+        if (-not $startupTrace -or -not (Test-Path -LiteralPath $startupTrace) -or
+            -not (Select-String -LiteralPath $startupTrace -Pattern 'game_menu_ready' -Quiet)) {
+            throw 'The ordinary launcher did not reach the actual menu.'
+        }
+        Get-Content -LiteralPath $startupTrace
     }
 } catch {
     Write-Host "Abbey4 could not start. $($_.Exception.Message)" -ForegroundColor Red
     exit 1
 }
 finally {
+    $env:KNIGHTGAME_STARTUP_TRACE = $previousStartupTrace
     if ($Verify) { $env:KNIGHTGAME_VERIFY_SETTLEMENTS = $previousSettlementVerify }
     if ($probeRoot -and (Test-Path -LiteralPath $probeRoot -PathType Container)) {
         Remove-Item -LiteralPath $probeRoot -Recurse -Force -ErrorAction SilentlyContinue

@@ -2,10 +2,11 @@ extends RefCounted
 
 const EnemyKind = preload("res://enemy_kind.gd")
 const Skeletons=preload("res://skeleton_enemy.gd")
-const VERSION := 1
-const PROCEDURAL_FLOOR_COUNT := 9
-const BOSS_FLOOR := PROCEDURAL_FLOOR_COUNT
-const FLOOR_COUNT := PROCEDURAL_FLOOR_COUNT+1
+const Rules=preload("res://expedition/layout_rules.gd")
+const VERSION := Rules.VERSION
+const PROCEDURAL_FLOOR_COUNT := Rules.PROCEDURAL_FLOOR_COUNT
+const BOSS_FLOOR := Rules.BOSS_FLOOR
+const FLOOR_COUNT := Rules.FLOOR_COUNT
 const BossOne=preload("res://expedition/boss_one_layout.gd")
 const North=preload("res://north.gd")
 const LEGACY_FLOOR_COUNT := 4

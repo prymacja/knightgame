@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-26T03:34:30+01:00 — Reduce title startup and diagnose the actual Windows launcher
+
+- Kept the real title lightweight by constructing the Equipment panel and native Wardrobe/attack geometry only on first access, deferring spawner art, sourcing the floor-count/save metadata from `expedition/layout_rules.gd`, and preparing the original gameplay audio at the Play/demo transition rather than behind the title. Menu visuals/cues, frame order, pointer, equipment identity, combat audio, save and generation behavior are retained.
+- Parallelized exact bounded launcher SHA-256 reads and per-declaration provenance validation while retaining v2 fingerprint order, same-byte MD5/SHA validation, race guards and full editor import on a miss. Cached automatic engine path with revalidation, lengthened only the cache probe timeout, and added a local phase trace to `Play.ps1` and the real game's first rendered menu.
+- Expanded `tools/startup_loading_test.gd` and `tools/launcher_import_cache_test.gd` (20/20 and 27/27 headless). Windows CI now explicitly exercises clean ordinary launch and the successive warm cache hit before full verification, rather than only testing the forced import path. Cloud first title median 989→569 ms; exact warm probe 983→796 ms; post-import attestation 1,351→983 ms. No claim is made for the disconnected Windows hardware. See `documentation/game-flow.md` and `testing.md`.
+
 ## 2026-12-26T02:57:00+01:00 — Extend the native grass overgrowth to town lawns
 
 - Shared the village's actual native grass-blade cluster generator in `asset_sources/settlements/runtime_maps/village_detail.py` and applied it in the urban base compiler on true grass areas only, with slightly brighter native olive blade faces to read through the town's darker mottled grass texture. Weathered stone verges, roads, protected doorways, all animated gutters, source geometry and Village pixels remain untouched. Rebuilt town and editor base tiles with the original independently verified physical maximum-union shadows; exact comparison found 1,717,294 improved lawn texels and 2,849,546 unchanged off-lawn texels.

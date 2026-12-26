@@ -121,7 +121,7 @@ func _wants_relative()->bool:
 		var area:Control=tuning.get("studio_test")
 		if is_instance_valid(area) and area.is_visible_in_tree(): return true
 		if tuning.visible: return false
-	if "equipment" in scene and is_instance_valid(scene.equipment) and scene.equipment.visible: return false
+	if scene.has_method("equipment_visible") and scene.equipment_visible(): return false
 	if not is_instance_valid(game) or game.paused or game.hp<=0 or int(game.phase)>=3: return false
 	if "destination" in scene:
 		if scene.destination=="dungeon": return scene.active==game

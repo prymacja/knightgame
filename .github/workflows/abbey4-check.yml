@@ -23,6 +23,17 @@ jobs:
           }
           Expand-Archive -LiteralPath $archive -DestinationPath $destination
           "GODOT_BIN=$(Join-Path $destination 'Godot_v4.8-stable_win64.exe')" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Measure real ordinary launcher and verify warm cache reuse
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $trace = 'abbey4/.godot/launcher-startup-last.log'
+          powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -File abbey4/Play.ps1 -StartupProbe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Select-String -LiteralPath $trace -Pattern 'cache_stamp_written' -Quiet)) { throw 'Clean ordinary launch did not attest its imports.' }
+          powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -File abbey4/Play.ps1 -StartupProbe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Select-String -LiteralPath $trace -Pattern 'cache_hit' -Quiet)) { throw 'Unchanged ordinary launch repeated the full editor scan.' }
       - name: Verify clean import and demos
         shell: powershell
         run: |

@@ -47,6 +47,11 @@ func run()->void:
 	check(flow.shared_weather==null and not ResourceLoader.has_cached(FLOOR) and not ResourceLoader.has_cached(ARENA),"The launcher has loaded neither combat scene nor auxiliary weather renderer")
 	check(not ResourceLoader.has_cached("res://arms_catalog.res") and not ResourceLoader.has_cached("res://art/heraldry/catalog_metadata.res"),"The title loads neither historical crest pixels nor unused runtime catalog metadata")
 	check(flow.tuning.spawn_cells.is_empty() and flow.tuning.enemy_spawn_cells.is_empty(),"Unused item/caster thumbnails are not instantiated behind the title")
+	check(not is_instance_valid(flow._equipment) and not flow.equipment_visible() and not ResourceLoader.has_cached("res://equipment.gd"),"Title has no hidden Equipment panel or equipment script")
+	check(not ResourceLoader.has_cached("res://wardrobe.gd") and not ResourceLoader.has_cached("res://art/attack_geometry.res") and not ResourceLoader.has_cached("res://expedition/layout.gd"),"Title reads only navigation/save metadata, not actual native actor or generation resources")
+	check(flow.tuning._spawn_art==null and not ResourceLoader.has_cached("res://item_icons.gd"),"Title does not instantiate the inventory/spawner icon catalogue")
+	var sound:Node=flow._soundscape
+	check(sound.samples.keys().all(func(cue):return cue in ["click","dice"]) and sound.beds.keys().all(func(key):return key=="fire" or sound.beds[key].stream==null),"Title retains menu cues and ambience without loading unrelated combat audio")
 	capture("menu")
 	click(flow.tuning.main_button.get_global_rect().get_center())
 	await frame()
@@ -56,6 +61,19 @@ func run()->void:
 	if not is_instance_valid(flow.active):
 		quit(failures+1)
 		return
+	# Dummy output does not play audio, but this explicitly validates the
+	# same first-Play preparation routine without starting native voices.
+	var audible:bool=sound.audio_output
+	sound.audio_output=true
+	sound.prepare_gameplay_audio()
+	sound.audio_output=audible
+	var audio_complete:bool=sound.samples.size()==sound.sample_paths.size()
+	for cue:String in sound.sample_paths:
+		var takes:Array=sound.samples.get(cue,[])
+		audio_complete=audio_complete and takes.size()==sound.sample_paths[cue].size() and takes.all(func(take):return take is AudioStream)
+	for key:String in sound.beds:
+		audio_complete=audio_complete and sound.beds[key].stream is AudioStreamOggVorbis and sound.beds[key].stream.loop
+	check(audio_complete and sound.gameplay_audio_prepared,"Play prepares all actual recorded cue banks and loop streams before gameplay")
 	var demo=flow.active
 	demo.store.directory="user://startup-loading-audit-"+str(Time.get_ticks_usec())
 	demo._choose_knight(1)
@@ -70,6 +88,20 @@ func run()->void:
 	mark("Town")
 	check(demo.run.location=="town" and not ResourceLoader.has_cached(FLOOR) and flow.shared_weather==null,"Fresh town enters without loading the complete dungeon scene")
 	capture("town")
+	check(not is_instance_valid(flow._equipment),"First Town does not initialize an unopened inventory window")
+	# Open via the same hotkey handler as ordinary play. Verify retained
+	# instance, pause/resume and first-use art, without modifying inventory.
+	var open_eq:=InputEventKey.new()
+	open_eq.keycode=KEY_E
+	open_eq.physical_keycode=KEY_E
+	open_eq.pressed=true
+	root.push_input(open_eq,true)
+	await frame()
+	check(flow.equipment_visible() and is_instance_valid(flow._equipment) and demo.suspended,"First actual E opens initialized Equipment and pauses Town")
+	var first_eq=flow._equipment
+	if flow.equipment_visible():flow.equipment.close()
+	await frame()
+	check(not flow.equipment_visible() and flow._equipment==first_eq and not demo.suspended,"Closing first-use Equipment resumes Town and retains the panel")
 	demo.pause_stage()
 	demo._open_settings(true)
 	await frame()

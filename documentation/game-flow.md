@@ -120,6 +120,29 @@ One full clean editor import remains mandatory (17.307 s before, 13.566 s in the
 
 Run `tools/startup_loading_test.gd` for the actual launcher click, deferred assets, Creator, town, Studio, floor and weather lifetime; `-- --preview` captures the real graphical views. Run `tools/launcher_import_cache_test.gd` for isolated source/cache mutations, complete and incomplete attestation, engine changes and pre-import race checks. No test touches a player's real saved run.
 
+### Fourth startup refinement: title and Windows launch diagnostics
+
+The title no longer constructs the unopened Equipment panel or its Wardrobe/attack geometry, the Item Spawner icon catalogue, or the generated-floor script graph. The save version and floor count come from shared lightweight layout rules; generator semantics and worker preload paths are unchanged. Equipment is created on first real use and retained, with the same layer, pause/resume, sound and pointer behavior. The title still has its original menu cues and fire ambience. The actual Play/demo transition prepares all original gameplay audio banks before combat; the Dummy driver does not load unused audible samples. No lighting shader, art, save format or gameplay rule changed.
+
+The launcher remembers its last automatically discovered engine path locally, behind explicit paths and configuration, and checks its version normally; missing or invalid installations still trigger the original search. Four bounded independent native readers now hash project inputs/products and attest source/product provenance. Canonical sorted SHA-256 records are byte-identical to the original serial v2 stamp; each validated MD5 and strong digest derives from identical captured bytes, with conflict rejection if parallel workers see overlapping records differently. The exact full-content check and mandatory full import on a cache miss remain. The cache-only watchdog is now 60 seconds rather than 15, to avoid prematurely killing slow disk/real-time-scanning reads and causing an avoidable full import on every subsequent launch. This is defensive, not a claim that the user's PC hit the old timeout.
+
+Paired native Linux Godot headless measurements (medians, same imported project and immediate clicks; no hardware/GPU speed claim):
+
+| Operation | Original | Revised |
+|---|---:|---:|
+| First title frame / process start (5 pairs) | 989 ms | 569 ms |
+| Play slots / process start (5 pairs) | 1,405 ms | 1,376 ms |
+| Creator / process start | 1,508 ms | 1,485 ms |
+| Town / process start | 1,848 ms | 1,878 ms |
+| First dungeon / process start | 3,179 ms | 3,174 ms |
+| Exact warm cache probe (7 pairs) | 983 ms | 796 ms |
+| Post-import full provenance attestation (5 pairs) | 1,351 ms | 983 ms |
+
+A truly clean source copy with a spaced path still requires a genuine editor import (13.037 s on this cloud host). It successfully attested on the first attempt, reached the actual main scene and then reused the exact cache on the next launch. Strong cache tests cover same-size changes, missing outputs, version mismatches, races, and large parallel input/declaration batches (27 checks). The direct real-entry title, immediate selection, Creator, first-use Equipment, audio banks, Studio and floor audit has 20 checks. The user's Windows PC was offline; exact local Windows timing and cold driver performance remain unverified.
+
+Ordinary `Play.cmd` now records the latest startup phases in `abbey4/.godot/launcher-startup-last.log` (local and ignored by Git): engine discovery, cache check/hit or miss, editor import, stamp result, process launch, and actual ready menu frame with engine elapsed time. It does not record saved game data, change the game UI, or influence the imported resource digest. In the Windows CI job, `Play.ps1 -StartupProbe` uses the ordinary launcher path with a short headless run of the real main scene, asserts the first clean import stamps successfully and the unchanged second launch hits the cache, before the existing full `-Verify`. Actual graphical Compatibility remains independent. A pre-imported exported playtest package could avoid source import entirely on updated checkouts; that is a separate distribution proposal rather than silently skipping source verification.
+
+
 ## Controls
 Open Pause -> Settings -> Controls to inspect the full gameplay action list. Each action has a primary and alternate physical key or mouse button; click either slot and press the intended input. Escape cancels the capture, Backspace/Delete clears an optional slot, and conflicting simultaneous actions are rejected inline. Reset Controls restores only default bindings; Save persists them with the existing tuning settings. Native menu click/drag/context interaction remains left/right mouse, and Escape still backs out of menus. The intentional shared attack/individual-loot-click and context-specific world/dungeon controls are allowed; global menu actions cannot capture ordinary left/right clicks. Held attack and guard treat both alternatives as one logical input: only the first press and final release count toward double-tap attacks and bashes.
 The default F and Q keys collect the nearest reachable loot-only target (including an unlocked chest) even if an adjacent fixture or stair takes generic interaction priority. They never light, ascend, descend or enter camp, and add no popup or hint text. Default pickup text remains Ctrl to loot / Ctrl to Loot All; a custom primary interaction binding updates that hint, without listing the F/Q alternatives.

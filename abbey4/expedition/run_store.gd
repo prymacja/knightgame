@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Layout = preload("res://expedition/layout.gd")
+const Layout = preload("res://expedition/layout_rules.gd")
 const Inventory = preload("res://equipment_data.gd")
 const NaturalCloth = preload("res://natural_cloth.gd")
 const Heraldry = preload("res://heraldry.gd")

@@ -12,6 +12,19 @@ class RacingAttestation extends Attestation:
 			replace_after_path=""
 		return bytes
 
+class SerialAttestation extends Attestation:
+	func _hash_uncaptured(captured:Dictionary)->bool:
+		for path in paths:
+			if captured.has(path):continue
+			var digest:=FileAccess.get_sha256(path)
+			if digest.is_empty():return false
+			captured[path]=digest
+		return true
+	func _verify_declarations(captured:Dictionary)->bool:
+		for path in declarations:
+			if not _verify_declaration(path,captured):return false
+		return true
+
 var checks:=0
 var failures:=0
 func check(ok:bool,words:String)->void:
@@ -77,5 +90,32 @@ func _initialize()->void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(base.path_join(".godot/uid_cache.bin")))
 	check(not probe.matches(),"Missing Godot UID cache forces full import")
 	check(probe.last_input_fingerprint.is_empty() and not probe.input_fingerprint().is_empty(),"Incomplete caches cannot return stale source snapshots; a fresh snapshot remains available")
+	# Exercise real parallel batches, not just the tiny mutation fixture
+	# (which intentionally uses a single worker). The serial reference
+	# implements the original ordered full-byte hashing contract.
+	put(base.path_join(".godot/uid_cache.bin"),"uid")
+	for index in 180:put(base.path_join("file_%03d.dat"%index),"content_%03d"%index)
+	var serial:=SerialAttestation.new(base,"Godot fixture A")
+	check(probe.input_fingerprint()==serial.input_fingerprint(),"Large parallel source inventory equals independent serial snapshot")
+	check(probe.stamp_current(serial.input_fingerprint()) and serial.matches() and probe.matches(),"Parallel stamp matches original exact ordered serial fingerprint")
+	put(base.path_join("file_078.dat"),"content_XXX")
+	check(not probe.matches() and not serial.matches(),"Large parallel inventory detects same-size changed bytes")
+	put(base.path_join("file_078.dat"),"content_078")
+	check(probe.matches() and serial.matches(),"Restored parallel source bytes recover the identical stamp")
+	for index in 130:
+		var name:="asset_%03d"%index
+		var src:=base.path_join(name+".png")
+		var dst:=base.path_join(".godot/imported/"+name+".ctex")
+		put(src,"asset source "+name)
+		put(dst,"asset product "+name)
+		put(src+".import",'[deps]\nsource_file="res://%s.png"\ndest_files=["res://.godot/imported/%s.ctex"]\n'%[name,name])
+		put(dst.get_basename()+".md5",'source_md5="%s"\ndest_md5="%s"\n'%[FileAccess.get_md5(src),FileAccess.get_md5(dst)])
+	var large_input:=serial.input_fingerprint()
+	check(probe.stamp_current(large_input) and serial.matches(),"Parallel declaration validation produces an exact serial-compatible stamp")
+	var bad_product:=base.path_join(".godot/imported/asset_076.ctex")
+	put(bad_product,"asset product CORRUPT")
+	check(not probe.matches() and not probe.stamp_current(large_input),"One corrupt parallel declaration prevents re-attestation")
+	put(bad_product,"asset product asset_076")
+	check(probe.matches() and serial.matches(),"Restored imported product reproduces exact prior stamp")
 	print("Launcher import attestation: ",checks," checks, failures ",failures)
 	quit(failures)
