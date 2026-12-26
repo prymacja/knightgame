@@ -58,9 +58,9 @@ static func regional_theme(seed_value:int,terrain:String,chosen:="")->String:
 		if roll<0:return key
 	return str(weights.keys()[0])
 
-static func generate_regional(seed_value:int,terrain:String,chosen:="",coat_variants:=true)->Dictionary:
+static func generate_regional(seed_value:int,terrain:String,chosen:="",coat_variants:=true,serpent_groups:=true)->Dictionary:
 	var theme:=regional_theme(seed_value,terrain,chosen)
-	return generate(seed_value,terrain,str(REGIONAL_MODES[theme]),coat_variants,theme,["giant_snake"] if terrain=="plains" else SNAKES)
+	return generate(seed_value,terrain,str(REGIONAL_MODES[theme]),coat_variants,theme,["giant_snake"] if terrain=="plains" else SNAKES,serpent_groups)
 
 static func _rng(seed_value:int,salt:int)->RandomNumberGenerator:
 	var rng:=RandomNumberGenerator.new()
@@ -80,7 +80,7 @@ static func _add(foes:Array,sprite:String,scale:=1.)->void:
 	if sprite=="bandit":spec.merge({"bandit_depth":0,"bandit_grade_cap":0})
 	foes.append(spec)
 
-static func generate(seed_value:int,terrain:String,mode:String,coat_variants:=false,theme_override:="",snake_species:Array=SNAKES)->Dictionary:
+static func generate(seed_value:int,terrain:String,mode:String,coat_variants:=false,theme_override:="",snake_species:Array=SNAKES,serpent_groups:=false)->Dictionary:
 	var rng:=_rng(seed_value,0x77696c64)
 	if terrain not in MEDIUM:terrain="plains"
 	if mode not in MODES:mode=difficulty(seed_value)
@@ -90,6 +90,13 @@ static func generate(seed_value:int,terrain:String,mode:String,coat_variants:=fa
 		"strong":
 			theme=theme_override if not theme_override.is_empty() else _pick(rng,STRONG[terrain])
 			_add(foes,theme)
+			# A rare forest dragon may hunt alone or have two serpent
+			# companions. The independent roll does not change the dragon
+			# selection/health stream or any other family.
+			if serpent_groups and terrain=="forest" and theme in ["dragon","drake"]:
+				var companions:=_rng(seed_value,0x736e6b39)
+				if companions.randi_range(0,1)==0:
+					for i in 2:_add(foes,_pick(companions,snake_species),.85)
 		"medium":
 			theme=theme_override if not theme_override.is_empty() else _pick(rng,MEDIUM[terrain])
 			match theme:
@@ -104,7 +111,11 @@ static func generate(seed_value:int,terrain:String,mode:String,coat_variants:=fa
 					for i in rng.randi_range(2,3):_add(foes,"boar",.85)
 				"snakes":
 					var main:=_pick(rng,snake_species)
-					for i in rng.randi_range(2,4):_add(foes,main if i==0 or rng.randf()<.75 else _pick(rng,snake_species),.85)
+					var count:=rng.randi_range(2,4)
+					# Cap the combined family without rerolling old two/three
+					# member rosters or changing which snakes are retained.
+					if serpent_groups:count=mini(count,3)
+					for i in count:_add(foes,main if i==0 or rng.randf()<.75 else _pick(rng,snake_species),.85)
 		"swarm":
 			theme=theme_override if not theme_override.is_empty() else _pick(rng,SWARMS[terrain])
 			match theme:

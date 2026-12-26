@@ -950,7 +950,7 @@ func _start_wilderness(theme:="")->void:
 	var terrain:String=stage.region.encounter_terrain(at)
 	var seed_value:=hash(Vector4i(run.seed,serial,roundi(at.x),roundi(at.y)))
 	var picked:String=WildlifePool.regional_theme(seed_value,terrain,theme)
-	var encounter:Dictionary={"seed":seed_value,"difficulty":WildlifePool.REGIONAL_MODES[picked],"regional_encounter_v5":true,"regional_props_v6":true,"wide_arena_v7":true,"ambient_wildlife_v8":true,"regional_theme":picked,"wildlife_pool_v2":true,"wildlife_coats_v3":true,"outdoor_props_v3":true,"outdoor_props_v4":true,"outdoor_hives_v1":true,
+	var encounter:Dictionary={"seed":seed_value,"difficulty":WildlifePool.REGIONAL_MODES[picked],"regional_encounter_v5":true,"regional_props_v6":true,"wide_arena_v7":true,"ambient_wildlife_v8":true,"serpent_groups_v9":true,"regional_theme":picked,"wildlife_pool_v2":true,"wildlife_coats_v3":true,"outdoor_props_v3":true,"outdoor_props_v4":true,"outdoor_hives_v1":true,
 		"terrain":terrain,"approach":heading.normalized(),"return_position":at,
 		"return_zoom":stage.zoom,"bandit_pool_v1":true,"state":combat.new_state()}
 	_enter_wilderness(encounter,"entry",combat)

@@ -2,6 +2,11 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-26T15:09:00+01:00 — Cap fresh wilderness serpent groups
+
+- `abbey4/expedition/wildlife_pool.gd`, `expedition/wilderness_layout.gd`, `expedition/expedition.gd`: new random and V-picker encounters persist `serpent_groups_v9`. Pure snake encounters retain their first two or three members (all four serpent variants share the same count limit); rare forest Amphisbaena and Drake families independently roll an equal chance to be solo or accompanied by exactly two snakes with the existing snake HP scale. Original regional probabilities, other groups, and dungeon/boss encounters are unchanged. Saved fights without v9 reproduce their prior full, including four-snake, rosters and exact kill/loot state.
+- `abbey4/tools/regional_encounter_test.gd`, `tools/test_inventory.json`, `documentation/enemies.md`, `documentation/wilderness-encounters.md`: audited 112,000 paired modern/historical family rosters (13,032 former four-snake groups capped), 120,000 regional weights, 384 deterministic new arena plans with spacing/approach clearance, real V-button and Random entry, mixed/solo dragons, and legacy save re-entry. Final local actual 49/49 headless and 49/49 Compatibility regional checks, 39/39 adjacent legacy wildlife pool checks. Reviewed centered actual encounter captures. No engine errors in final render run.
+
 ## 2026-12-26T15:07:00+01:00 — Original serpent hiss bank
 
 - Replaced `abbey4/audio/hiss0.wav`, `hiss1.wav`, and `hiss2.wav` with three short original, dry, broadband turbulent-air hisses, different exhalation tails and no pitched snarls; reproducible generator `asset_sources/snakes/bake_hisses.py`. Existing cue loudness, proximity, timing, obscuration, variation, wing layer and all non-serpent calls are preserved; adjusted serpent-specific pitch to maintain sibilance on lower variants and death. `abbey4/soundscape.gd`, `documentation/game-flow.md`.

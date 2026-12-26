@@ -257,8 +257,8 @@
     },
     {
       "script": "regional_encounter_test.gd", "gpu_only": false,
-      "reason": "Actual road shoulder classification, weighted seeded family pools, region-specific V choices, mouse controls, exact save and return.",
-      "args": [], "expected": ["Regional encounter audit: 25 checks, 0 failures"], "timeout_seconds": 240
+      "reason": "Actual road shoulder classification, weighted seeded family pools, versioned serpent caps and mixed dragon parties, region-specific V choices, mouse controls, exact new/legacy save and return.",
+      "args": [], "expected": ["Regional encounter audit: 49 checks, 0 failures"], "timeout_seconds": 240
     },
     {
       "script": "settlement_horse_test.gd", "gpu_only": false,
